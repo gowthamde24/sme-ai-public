@@ -95,7 +95,7 @@ export function TopSearch({ label, memberships, labels, palette, who, sidebarAtL
 
   return (
     <div ref={box} className="contents">
-      <button type="button" data-top="search" onClick={show} aria-haspopup="dialog" className={`hidden min-h-11 w-full max-w-md items-center gap-2 rounded-xl border border-edge bg-surface px-3 text-left text-base text-muted hover:border-brand-edge md:inline-flex ${sidebarAtLg ? "lg:hidden" : ""}`}>
+      <button type="button" data-top="search" onClick={show} aria-haspopup="dialog" className={`hidden min-h-11 w-full max-w-md items-center gap-2 rounded-md border border-edge bg-surface px-3 text-left text-base text-muted hover:border-brand-edge md:inline-flex ${sidebarAtLg ? "lg:hidden" : ""}`}>
         <SpriteIcon id="search" className="size-5 shrink-0" />
         <span className="min-w-0 flex-1 truncate">{label}</span>
         <kbd className="shrink-0 rounded-md border border-line bg-surface-2 px-1.5 font-sans text-xs text-muted">⌘K</kbd>

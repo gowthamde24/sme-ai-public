@@ -29,8 +29,24 @@ describe("the command palette's items (owner, 6 Nov 2026)", () => {
     const te = paletteNames("te");
     expect(te.names.settings?.[0]).toMatch(/[ఀ-౿]/);
     expect(te.names.settings).toContain("Settings");
-    for (const a of ACTIONS.filter((x) => x.id !== "dnc")) expect(paletteNames("en").names[`action:${a.id}`]?.[0], a.id).toBeTruthy();
+    for (const a of ACTIONS.filter((x) => x.id !== "dnc" && x.id !== "hire")) expect(paletteNames("en").names[`action:${a.id}`]?.[0], a.id).toBeTruthy();
     expect(paletteNames("en").words["palette.ask"]).toContain("{text}");
+  });
+  it("Hire an AI employee is offered only while JOBS and EMPLOYEES are on", () => {
+    const keep = { jobs: process.env.JOBS, emp: process.env.EMPLOYEES };
+    try {
+      delete process.env.JOBS;
+      delete process.env.EMPLOYEES;
+      expect(paletteNames("en").names["action:hire"]).toBeUndefined();
+      process.env.JOBS = "1";
+      process.env.EMPLOYEES = "1";
+      expect(paletteNames("en").names["action:hire"]?.[0]).toBe("Hire an AI employee");
+    } finally {
+      for (const [k, v] of [["JOBS", keep.jobs], ["EMPLOYEES", keep.emp]] as const) {
+        if (v === undefined) delete process.env[k];
+        else process.env[k] = v;
+      }
+    }
   });
   it("the Do-Not-Call list is offered only while JOBS is on (an action without words is not drawn), in the person's own language first", () => {
     const before = process.env.JOBS;

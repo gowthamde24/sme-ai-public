@@ -126,7 +126,7 @@ export const NAV: readonly NavGroup[] = [
       { id: "employees", label: "AI employees", icon: "jobs", path: "/employees", feature: "employees", roles: ALL_ROLES },
       { id: "offerconsent", label: "Who wants offers", icon: "campaigns", path: "/marketing-consent", feature: "offers", roles: WRITERS },
       { id: "tasks", label: "Tasks", icon: "calls", path: "/tasks", feature: "tasks", roles: ALL_ROLES },
-      { id: "leadreport", label: "Lead report", icon: "report", path: "/lead-report", feature: "outreach", roles: ADMINS },
+      { id: "leadreport", label: "Analytics", icon: "report", path: "/lead-report", feature: "outreach", roles: ADMINS },
     ],
   },
   {
@@ -159,8 +159,10 @@ export const NAV: readonly NavGroup[] = [
     items: [
       { id: "integrations", label: "Integrations", icon: "integrations", path: "/integrations", module: "integrations", roles: ADMINS },
       // night 4: where leads arrive from (Meta, IndiaMART, portals, the website form, a sheet, a webhook); a tab of Settings
-      { id: "lead-sources", label: "Lead sources", icon: "integrations", path: "/lead-sources", also: ["/developers"], feature: "leads", roles: ADMINS },
+      { id: "lead-sources", label: "Sources", icon: "integrations", path: "/lead-sources", feature: "leads", roles: ADMINS },
       // 25 Nov 2026 (docs/contracts/crm-push.md): results into the business's own CRM or sheet (HubSpot, LeadSquared, Google Sheets ...); exists only while CRM_PUSH_SCREENS is on
+      // Developers (owner, 27 Nov 2026, app-structure step 1): the keys, webhooks and activity page lives at the foot of the side menu; offered while its screens are on
+      { id: "developers", label: "Developers", icon: "integrations", path: "/developers", feature: "developers", roles: ADMINS },
       { id: "connectors", label: "Connectors", icon: "integrations", path: "/connectors", feature: "connectors", roles: ADMINS },
     ],
   },
@@ -181,7 +183,7 @@ export type VisibleGroup = { id: string; label: string; items: NavItem[] };
  * the tabs; the first one the person is offered is where the row goes. Row ids are `m-<id>` (their words are `nav.item.m-<id>`); `count` names the number the row shows (C1's nav-counts, components/v2/app/nav-badges.ts);
  * `labelOf` = a page whose business-type word wins when the business type has one (Visits: "Campus visits" for a school; Catalogue: "Materials", "Programmes").
  */
-export type MenuGroupId = "overview" | "sell" | "business" | "aiteam" | "setup" | "v4" | "d-overview" | "d-customers" | "d-sales" | "d-grow" | "d-team" | "d-last" | "d-main" | "d-setup";
+export type MenuGroupId = "overview" | "sell" | "business" | "aiteam" | "setup" | "v4" | "d-overview" | "d-customers" | "d-sales" | "d-grow" | "d-team" | "d-last" | "d-main" | "d-results" | "d-calling" | "d-setup";
 export type CountKey = "today" | "leads" | "calls" | "chats" | "followups" | "visits" | "quotes" | "aiteam" | "finder";
 export type MenuId = "today" | "assistant" | "everything" | "map" | "money" | "leads" | "find" | "calls" | "chats" | "followups" | "visits" | "catalogue" | "quotes" | "orders" | "trips" | "dues" | "admissions" | "students" | "fees" | "notices" | "reports" | "aiteam" | "train" | "phone" | "sources" | "settings";
 export type MenuEntry = { id: MenuId; group: MenuGroupId; label: string; icon: IconKey; members: readonly string[]; /** A tab of the phone's bottom bar (the rest are in "More"). */ bar?: boolean; count?: CountKey; labelOf?: string };
@@ -218,7 +220,7 @@ export const MENU: readonly MenuEntry[] = [
   { id: "aiteam", group: "aiteam", label: "My AI team", icon: "aiteam", members: ["office"], count: "aiteam" },
   { id: "train", group: "aiteam", label: "Train how it talks", icon: "train", members: ["train"] },
   { id: "phone", group: "aiteam", label: "Phone number", icon: "phone", members: ["phone", "integrations"] },
-  { id: "sources", group: "setup", label: "Lead sources", icon: "sources", members: ["lead-sources", "connectors"] },
+  { id: "sources", group: "setup", label: "Lead sources", icon: "sources", members: ["lead-sources", "connectors", "developers"] },
   // Settings: the business and plan, members, language and look, security and privacy, My profile (always there for everyone); Team is its tab
   { id: "settings", group: "setup", label: "Settings", icon: "settings", members: ["settings", "team"] },
 ];
@@ -506,15 +508,30 @@ export const MENU_V6: readonly { id: MenuGroupId; label: string; rows: readonly 
     label: "",
     rows: [
       { id: "v6-today", label: "Today", icon: "today", pages: ["today", "assistant"], count: "today" },
-      // JOBS (owner 19 Nov): everything the assistant does for the shop, one row of its own; there only while JOBS is on (the page is offered by the feature "jobs")
+      // JOBS (owner 19 Nov): everything the assistant does for the shop, one row of its own; there only while JOBS is on (the page is offered by the feature "jobs"). EMPLOYEES: the AI employees are its first tab.
       { id: "v6-jobs", label: "AI Team", icon: "jobs", pages: ["employees", "jobs", "offerconsent", "calllist", "tasks"], onlyWith: "jobs" },
       { id: "v6-myassistant", label: "My assistant", icon: "assistant", pages: ["myassistant", "train", "office"], status: "assistant" },
+    ],
+  },
+  {
+    // App structure, step 1 (owner, 27 Nov 2026): what came out of the calls and chats. "Conversations" is today's Chats page (its transcripts and replies; calls are under Calling); "Performance" is the Reports page (what exists: this week, lead report, everything it did).
+    id: "d-results",
+    label: "Results",
+    rows: [
+      { id: "v6-leads", label: "Leads", icon: "leads", pages: ["leaddesk", "leads", "followups", "visits", "map", "import", "sites"], count: "leads" },
+      { id: "v6-chats", label: "Conversations", icon: "chats", pages: ["chats", "outbox", "templates"], count: "chats" },
+      { id: "v6-reports", label: "Performance", icon: "report", pages: ["report", "everything"] },
+    ],
+  },
+  {
+    // the work the assistant does by phone: calls, campaigns, the leads that arrive from outside (sources and their numbers, tabs of ONE entry) and the Lead Finder
+    id: "d-calling",
+    label: "Calling",
+    rows: [
       { id: "v6-calls", label: "Calls", icon: "calls", pages: ["phonecalls", "live"], count: "calls" },
-      { id: "v6-chats", label: "Chats", icon: "chats", pages: ["chats", "outbox", "templates"], count: "chats" },
-      { id: "v6-leads", label: "Leads", icon: "leads", pages: ["leaddesk", "leads", "followups", "visits", "map", "retailers", "import", "sites", "lead-sources", "connectors"], count: "leads" },
-      // Campaigns is its own page (owner, 13 Nov 2026: not inside the Calls tabs); the call list and the tasks are its tabs
-      { id: "v6-campaigns", label: "Campaigns", icon: "campaigns", pages: ["outreach", "outreachrules", "offerconsent", "campaigns", "calllist", "tasks"], hiddenWith: "jobs" },
-      { id: "v6-reports", label: "Reports", icon: "report", pages: ["report", "leadreport", "everything"] },
+      { id: "v6-campaigns", label: "Campaigns", icon: "campaigns", pages: ["outreach", "outreachrules", "campaigns"] },
+      { id: "v6-instant", label: "Instant leads", icon: "integrations", pages: ["lead-sources", "leadreport", "connectors"] },
+      { id: "v6-find", label: "Find customers", icon: "retailers", pages: ["retailers"] },
     ],
   },
   {
@@ -524,9 +541,11 @@ export const MENU_V6: readonly { id: MenuGroupId; label: string; rows: readonly 
       // JOBS (planner, 19 Nov): "What you sell" replaces Catalogue in this place while JOBS is on; the old pages keep their addresses and are one tap away from it
       { id: "v6-sell", label: "What you sell", icon: "catalogue", pages: ["sell"], onlyWith: "jobs" },
       { id: "v6-catalogue", label: "Catalogue", icon: "catalogue", pages: ["sarees", "catalogue", "programmes"], hiddenWith: "jobs" },
-      { id: "v6-phone", label: "Phone numbers", icon: "phone", pages: ["phone", "integrations"] },
+      { id: "v6-phone", label: "Phone numbers and channels", icon: "phone", pages: ["phone", "integrations"] },
       { id: "v6-billing", label: "Billing", icon: "dues", pages: ["billing"] },
+      // pinned to the foot of the side menu (SideNav), after Settings
       { id: "v6-settings", label: "Settings", icon: "settings", pages: ["settings", "team"] },
+      { id: "v6-developers", label: "Developers", icon: "integrations", pages: ["developers"] },
     ],
   },
 ];

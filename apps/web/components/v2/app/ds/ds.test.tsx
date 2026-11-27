@@ -47,14 +47,16 @@ describe("an empty page shows its next step", () => {
 
 describe("the v6 side menu (owner, 13 Nov 2026)", () => {
   const owner = menuGroupsV6("owner");
-  it("is Today, My assistant, Calls, Chats, Leads, Campaigns, Reports, then Setup: Catalogue, Phone numbers, Billing", () => {
+  it("is Today, AI Team, My assistant; Results: Leads, Conversations, Performance; Calling: Calls, Campaigns, Instant leads, Find customers; Setup (Settings and Developers are pinned to the foot)", () => {
     expect(MENU_V6.map((g) => [g.label, g.rows.map((r) => r.label)])).toEqual([
-      ["", ["Today", "AI Team", "My assistant", "Calls", "Chats", "Leads", "Campaigns", "Reports"]],
-      ["Setup", ["What you sell", "Catalogue", "Phone numbers", "Billing", "Settings"]],
+      ["", ["Today", "AI Team", "My assistant"]],
+      ["Results", ["Leads", "Conversations", "Performance"]],
+      ["Calling", ["Calls", "Campaigns", "Instant leads", "Find customers"]],
+      ["Setup", ["What you sell", "Catalogue", "Phone numbers and channels", "Billing", "Settings", "Developers"]],
     ]);
     const drawn = owner.map((g) => [g.label, g.items.map((i) => i.label)]);
     expect(drawn[0][0]).toBe("");
-    expect(drawn[1]).toEqual(["Setup", expect.arrayContaining(["Phone numbers", "Billing", "Settings"])]);
+    expect(drawn.find((g) => g[0] === "Setup")).toEqual(["Setup", expect.arrayContaining(["Phone numbers and channels", "Billing", "Settings"])]);
     expect(owner[0].items.slice(0, 2).map((i) => i.label)).toEqual(["Today", "My assistant"]);
   });
   it("names no assistant: the row says 'My assistant'", () => {
@@ -139,14 +141,13 @@ describe("the money box of the side menu (owner, 13 Nov 2026): the rupee balance
 describe("one tab row at most per page (owner, 13 Nov 2026)", () => {
   const view = { modules: ["enquiries", "inbox", "orders", "quotes", "visits", "reports", "campaigns"], features: ["app_v4", "outreach", "leads", "tasks"] } as unknown as Parameters<typeof menuGroupsV6>[1];
   const rows = menuGroupsV6("owner", view).flatMap((g) => g.items);
-  it("Calls is its own page (Phone calls only); Campaigns is its own row holding the lead plans, campaigns, call list and tasks", () => {
+  it("Calls is its own page (Phone calls only); Campaigns is its own row holding the campaigns and their rules", () => {
     expect(v6PagesOf(rows.find((r) => r.id === "v6-calls")!).map((p) => p.id)).toEqual(["phonecalls"]);
-    expect(v6PagesOf(rows.find((r) => r.id === "v6-campaigns")!).map((p) => p.id)).toEqual(expect.arrayContaining(["outreach", "calllist", "tasks"]));
+    expect(v6PagesOf(rows.find((r) => r.id === "v6-campaigns")!).map((p) => p.id)).toEqual(expect.arrayContaining(["outreach"]));
   });
-  it("a page of the old Calls tabs (the call list, tasks) now belongs to Campaigns", () => {
+  it("the Campaigns pages belong to the Campaigns row", () => {
     const at = (rest: string) => activeV6Id(menuGroupsV6("owner", view), `/app/tenants/22222222-2222-4222-8222-222222222222${rest}`, null);
-    expect(at("/call-list")).toBe("v6-campaigns");
-    expect(at("/tasks")).toBe("v6-campaigns");
+    expect(at("/outreach")).toBe("v6-campaigns");
     expect(at("/calls")).toBe("v6-calls");
   });
 });
@@ -154,9 +155,8 @@ describe("one tab row at most per page (owner, 13 Nov 2026)", () => {
 describe("the v6 menu with JOBS on (planner decision 19 Nov)", () => {
   const view = { modules: ["campaigns", "inbox", "office", "orders", "catalogue", "lead_desk"], features: ["jobs", "outreach", "offers", "tasks", "leads"] } as never;
   const off = { modules: ["campaigns", "inbox", "office", "orders", "catalogue", "lead_desk"], features: ["outreach", "offers", "tasks", "leads"] } as never;
-  it("Campaigns and Rules leave the menu; the Jobs row comes after Today and carries Who wants offers, Call list and Tasks as its tabs", () => {
+  it("the Jobs row comes after Today and carries Who wants offers, Call list and Tasks as its tabs", () => {
     const rows = menuGroupsV6("owner", view).flatMap((g) => g.items);
-    expect(rows.map((r) => r.label)).not.toContain("Campaigns");
     expect(rows.map((r) => r.label).slice(0, 2)).toEqual(["Today", "AI Team"]);
     const jobs = rows.find((r) => r.id === "v6-jobs");
     expect(jobs?.members).toEqual(["jobs", "offerconsent", "calllist", "tasks"].filter((m) => (jobs?.members as string[]).includes(m)));
@@ -170,3 +170,23 @@ describe("the v6 menu with JOBS on (planner decision 19 Nov)", () => {
   });
 });
 
+
+describe("the app structure, step 1 (owner, 27 Nov 2026)", () => {
+  const view = { modules: ["enquiries", "inbox", "reports", "lead_finder", "integrations"], features: ["app_v4", "outreach", "leads", "connectors", "developers", "jobs"] } as unknown as Parameters<typeof menuGroupsV6>[1];
+  const rows = menuGroupsV6("owner", view).flatMap((g) => g.items);
+  it("Instant leads is ONE entry whose tabs are Sources, Analytics and Connectors (the pages that exist); Find customers is its own entry; Campaigns is in the menu", () => {
+    expect(rows.find((r) => r.id === "v6-instant")?.members).toEqual(["lead-sources", "leadreport", "connectors"]);
+    expect(rows.find((r) => r.id === "v6-find")?.members).toEqual(["retailers"]);
+    expect(rows.map((r) => r.id)).toContain("v6-campaigns");
+  });
+  it("Developers is a row only while its screens are on, and only for an owner or admin", () => {
+    expect(rows.map((r) => r.id)).toContain("v6-developers");
+    const off = { ...view, features: (view as unknown as { features: string[] }).features.filter((f) => f !== "developers") } as unknown as Parameters<typeof menuGroupsV6>[1];
+    expect(menuGroupsV6("owner", off).flatMap((g) => g.items).map((r) => r.id)).not.toContain("v6-developers");
+    expect(menuGroupsV6("sales", view).flatMap((g) => g.items).map((r) => r.id)).not.toContain("v6-developers");
+  });
+  it("every row leads to a page of its own address, and a row is hidden when none of its pages is offered", () => {
+    for (const r of rows) expect(typeof r.path, r.id).toBe("string"); // (Today is the workspace home: its path is empty)
+    expect(menuGroupsV6("owner", { modules: [], features: [] } as unknown as Parameters<typeof menuGroupsV6>[1]).flatMap((g) => g.items).map((r) => r.id)).not.toContain("v6-find");
+  });
+});

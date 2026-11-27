@@ -61406,10 +61406,10 @@
   }
  },
  "nav.item.leadreport": {
-  "en": "Lead report",
-  "te": "లీడ్ రిపోర్ట్",
-  "hi": "लीड रिपोर्ट",
-  "kn": "ಲೀಡ್ ವರದಿ",
+  "en": "Analytics",
+  "te": "అనలిటిక్స్",
+  "hi": "एनालिटिक्स",
+  "kn": "ಅನಾಲಿಟಿಕ್ಸ್",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
@@ -61417,10 +61417,10 @@
   }
  },
  "nav.item.lead-sources": {
-  "en": "Lead sources",
-  "te": "లీడ్ మూలాలు",
-  "hi": "लीड स्रोत",
-  "kn": "ಲೀಡ್ ಮೂಲಗಳು",
+  "en": "Sources",
+  "te": "సోర్సులు",
+  "hi": "सोर्स",
+  "kn": "ಸೋರ್ಸ್‌ಗಳು",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
@@ -116087,10 +116087,10 @@
   }
  },
  "nav.item.v6-chats": {
-  "en": "Chats",
-  "te": "చాట్స్",
-  "hi": "चैट",
-  "kn": "ಚಾಟ್‌ಗಳು",
+  "en": "Conversations",
+  "te": "సంభాషణలు",
+  "hi": "बातचीत",
+  "kn": "ಸಂಭಾಷಣೆಗಳು",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
@@ -116110,7 +116110,7 @@
  },
  "nav.item.v6-campaigns": {
   "en": "Campaigns",
-  "te": "క్యాంపెయిన్‌లు",
+  "te": "క్యాంపెయిన్లు",
   "hi": "कैंपेन",
   "kn": "ಕ್ಯಾಂಪೇನ್‌ಗಳು",
   "status": {
@@ -116120,10 +116120,10 @@
   }
  },
  "nav.item.v6-reports": {
-  "en": "Reports",
-  "te": "రిపోర్టులు",
-  "hi": "रिपोर्ट",
-  "kn": "ವರದಿಗಳು",
+  "en": "Performance",
+  "te": "పెర్ఫార్మెన్స్",
+  "hi": "परफ़ॉर्मेंस",
+  "kn": "ಪರ್ಫಾರ್ಮೆನ್ಸ್",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
@@ -116142,10 +116142,10 @@
   }
  },
  "nav.item.v6-phone": {
-  "en": "Phone numbers",
-  "te": "ఫోన్ నంబర్లు",
-  "hi": "फ़ोन नंबर",
-  "kn": "ಫೋನ್ ನಂಬರ್‌ಗಳು",
+  "en": "Phone numbers and channels",
+  "te": "ఫోన్ నంబర్లు, ఛానెల్స్",
+  "hi": "फ़ोन नंबर और चैनल",
+  "kn": "ಫೋನ್ ನಂಬರ್‌ಗಳು ಮತ್ತು ಚಾನೆಲ್‌ಗಳು",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
@@ -142730,6 +142730,94 @@
   "te": "ఆఫ్",
   "hi": "बंद",
   "kn": "ಆಫ್",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "nav.group.d-results": {
+  "en": "Results",
+  "te": "రిజల్ట్స్",
+  "hi": "नतीजे",
+  "kn": "ರಿಸಲ್ಟ್ಸ್",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "nav.group.d-calling": {
+  "en": "Calling",
+  "te": "కాలింగ్",
+  "hi": "कॉलिंग",
+  "kn": "ಕಾಲಿಂಗ್",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "nav.item.v6-instant": {
+  "en": "Instant leads",
+  "te": "ఇన్‌స్టంట్ లీడ్స్",
+  "hi": "इंस्टेंट लीड",
+  "kn": "ಇನ್‌ಸ್ಟಂಟ್ ಲೀಡ್ಸ್",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "nav.item.v6-find": {
+  "en": "Find customers",
+  "te": "కస్టమర్లను వెతకండి",
+  "hi": "कस्टमर ढूँढें",
+  "kn": "ಗ್ರಾಹಕರನ್ನು ಹುಡುಕಿ",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "nav.item.v6-developers": {
+  "en": "Developers",
+  "te": "డెవలపర్స్",
+  "hi": "डेवलपर्स",
+  "kn": "ಡೆವಲಪರ್ಸ್",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "nav.item.developers": {
+  "en": "Developers",
+  "te": "డెవలపర్స్",
+  "hi": "डेवलपर्स",
+  "kn": "ಡೆವಲಪರ್ಸ್",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "frame.docs": {
+  "en": "Documentation",
+  "te": "డాక్యుమెంటేషన్",
+  "hi": "डॉक्यूमेंटेशन",
+  "kn": "ಡಾಕ್ಯುಮೆಂಟೇಶನ್",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "palette.act.hire": {
+  "en": "Hire an AI employee",
+  "te": "AI ఎంప్లాయీని చేర్చుకోండి",
+  "hi": "AI एम्प्लॉयी जोड़ें",
+  "kn": "AI ಎಂಪ್ಲಾಯಿಯನ್ನು ಸೇರಿಸಿ",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",

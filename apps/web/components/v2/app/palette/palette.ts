@@ -30,7 +30,9 @@ export const ACTIONS = [
   { id: "find", key: "palette.act.find", path: "/retailers", needs: "m-find", admins: false },
   { id: "hours", key: "palette.act.hours", path: "/settings?section=assistant", needs: "m-train", admins: false },
   { id: "train", key: "palette.act.train", path: "/ai-team/training", needs: "m-train", admins: false },
-  { id: "topup", key: "palette.act.topup", path: "/settings?section=plan", needs: null, admins: true },
+  { id: "topup", key: "palette.act.topup", path: "/billing", needs: null, admins: true },
+  /** AI employees (EMPLOYEES; names.ts gives it words only while they are on): the wizard */
+  { id: "hire", key: "palette.act.hire", path: "/employees/new", needs: null, admins: true },
   /** JOBS: the Do-Not-Call list (names.ts gives it words only while JOBS is on, and an action without words is not offered). */
   { id: "dnc", key: "jobs.dnc.title", path: "/do-not-call", needs: null, admins: false },
 ] as const;
