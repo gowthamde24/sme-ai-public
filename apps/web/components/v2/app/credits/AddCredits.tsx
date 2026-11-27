@@ -59,6 +59,16 @@ export function AddCredits({ options, words, actions, label }: { options: TopupO
       return setLine({ text: say(made.error), tone: "bad" });
     }
     const paid = await payOrder(made.order);
+    if (!paid.ok && made.order.provider === "cashfree") {
+      // Cashfree's popup can close with an error text although the payment went through (a failed try, then a success on the same order): the server asks Cashfree, and only an order that is NOT paid is reported as failed
+      const settled = await actions.confirm(made.order.orderId, `cf_${made.order.orderId}`, "cashfree_no_signature");
+      if (settled.ok) {
+        setBusy(false);
+        setLine({ text: t("cr.paid", { added: settled.addedText || inr(sum.added) }), tone: "ok" });
+        router.refresh();
+        return;
+      }
+    }
     if (!paid.ok) {
       void actions.fail(made.order.orderId, paid.reason === "closed" ? "dismissed" : "failed");
       setBusy(false);
