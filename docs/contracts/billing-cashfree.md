@@ -1,4 +1,12 @@
 # Contract: Cashfree as a billing provider (C1 -> C2), 27 Nov 2026
+
+## What the owner does in Cashfree's TEST (sandbox) dashboard, in this order
+1. Developers > API Keys (TEST): copy the App ID and the Secret Key (`cfsk_ma_test_...`); paste them at the hidden prompts of `scripts/staging_cashfree_secrets.py` (nothing is typed into a chat or a file).
+2. Developers > Webhooks > Add Webhook Endpoint: URL `https://sme-api-620338396268.asia-south1.run.app/v1/webhooks/cashfree-billing` (the staging API), webhook VERSION `2023-08-01`.
+3. Events to tick: Payment Success, Payment Failed, Payment User Dropped (and Refund Status, which we accept and ignore); save, then press Test and expect HTTP 200.
+4. If Cashfree shows a separate webhook secret, paste it at the optional prompt; if not, leave it empty (Cashfree signs with the secret key).
+5. Return URL: none needed (the checkout opens in the page and the app asks Cashfree itself whether the order is paid); do not add any redirect or "mark paid" rule on Cashfree's side.
+6. Make one Rs 100 top-up in the staging app with Cashfree's sandbox test UPI/card details; the balance rises once, the order shows paid in Cashfree's dashboard, and a second delivery of the same webhook changes nothing.
 Status: built locally on branch `c1/cashfree` against recorded-shape fixtures; NOT run against Cashfree's sandbox yet (the owner stores the sandbox keys first). Nothing is live: `BILLING_PROVIDER` stays as it is until the owner says, and in production the ClosedBilling guard closes every payment door unless the provider is LIVE (`CASHFREE_LIVE_OK` + a production key).
 
 ## What changes for the web (only the checkout step)
