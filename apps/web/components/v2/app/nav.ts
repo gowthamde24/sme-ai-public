@@ -598,5 +598,10 @@ export function activeV6Id(groups: readonly V6Group[], pathname: string, tab: st
   if (rest === "/plans" || rest.startsWith("/plans/")) return groups.flatMap((g) => g.items).find((i) => i.id === "v6-billing")?.id ?? null;
   const page = itemFor(pathname, tab);
   if (!page) return null;
-  return groups.flatMap((g) => g.items).find((i) => i.members.includes(page.item.id))?.id ?? null;
+  const items = groups.flatMap((g) => g.items);
+  const mine = items.find((i) => i.members.includes(page.item.id))?.id;
+  if (mine) return mine;
+  // the page's own entry can be switched off while another entry of the same row takes its place (JOBS on: `outreach` gives way to `outreachall`, the same address): the row is still the one
+  const row = MENU_V6.flatMap((g) => g.rows).find((r) => r.pages.includes(page.item.id));
+  return items.find((i) => i.id === row?.id)?.id ?? null;
 }

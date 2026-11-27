@@ -450,6 +450,13 @@ describe("the Calls tabs (IA step 2)", () => {
     expect(document.querySelector('[data-part="calls-tabs"]')).toBeNull();
     expect(document.querySelectorAll('[data-part="calls-table"] tbody tr')).toHaveLength(5);
   });
+  it("shows the calling rules once: the panel's own block when there is one, else the folded one (it was drawn twice, seen in a real browser)", () => {
+    const { container, rerender } = render(<CallsV6 {...props()} />);
+    expect(container.querySelectorAll('[data-part="calling-rules"]')).toHaveLength(1);
+    rerender(<CallsV6 {...props({ top: <section data-part="calling-rules">panel</section> })} />);
+    expect(container.querySelectorAll('[data-part="calling-rules"]')).toHaveLength(1);
+    expect(container.querySelector('[data-part="calling-rules"]')).toHaveTextContent("panel");
+  });
   it("a tab with no calls says no calls match (not 'make a test call') and offers to clear", () => {
     render(<CallsV6 {...props({ calls: [], query: parseCallsQuery({ bucket: "test" }), counts: { ...COUNTS, buckets: { ...COUNTS.buckets, test: 0 } } })} />);
     expect(document.querySelector('[data-part="calls-none"]')).toHaveTextContent("No calls match");

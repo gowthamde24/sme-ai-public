@@ -160,6 +160,8 @@ describe("the v6 menu with JOBS on (planner decision 19 Nov)", () => {
     expect(rows.find((r) => r.id === "v6-campaigns")?.members).toContain("outreachall");
     expect(rows.find((r) => r.id === "v6-campaigns")?.members).not.toContain("outreach");
     expect(rows.find((r) => r.id === "v6-campaigns")?.path).toBe("/outreach?all=1");
+    // the row is marked as the current one on the page it opens (seen unmarked in a real browser, 27 Nov)
+    expect(activeV6Id(menuGroupsV6("owner", view), "/app/tenants/22222222-2222-2222-2222-222222222222/outreach", null)).toBe("v6-campaigns");
     expect(rows.map((r) => r.label).slice(0, 2)).toEqual(["Today", "AI Team"]);
     const jobs = rows.find((r) => r.id === "v6-jobs");
     expect(jobs?.members).toEqual(["jobs", "offerconsent", "calllist", "tasks"].filter((m) => (jobs?.members as string[]).includes(m)));

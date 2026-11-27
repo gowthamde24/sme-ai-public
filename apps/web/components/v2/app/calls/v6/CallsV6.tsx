@@ -124,9 +124,12 @@ export function CallsV6(p: CallsV6Props) {
       {p.help}
       {header}
       <div className={open ? "hidden lg:block" : undefined}>{tabs}</div>
-      <div className="mt-4">
-        <BeforeYouCall words={p.words} open={false} />
-      </div>
+      {/* the rules are shown once: the panel (`top`) has them open; without it they are folded here */}
+      {p.top ? null : (
+        <div className="mt-4">
+          <BeforeYouCall words={p.words} open={false} />
+        </div>
+      )}
       <div className="mt-4 flex flex-col gap-4">
         {p.top ? <div className={open ? "hidden lg:block" : undefined}>{p.top}</div> : null}
         <div className={open ? "hidden lg:block" : undefined}>
