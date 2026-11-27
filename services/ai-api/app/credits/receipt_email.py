@@ -50,7 +50,7 @@ def _text(inv: InvoiceDetailOut, link: str | None, support_email: str) -> str:
     paid = inv.kind != "credit_note"
     out = [f"{'Paid' if paid else 'Credit note'} {inv.total_text}", f"{inv.title} {inv.number}, dated {inv.issued_at.date().isoformat()}", ""]
     if inv.seller and inv.seller.legal_name:
-        out += ["From: " + ", ".join(x for x in (inv.seller.legal_name, *inv.seller.address_lines) if x)]
+        out += ["From: " + ", ".join(x for x in ("Stack19", inv.seller.legal_name, *inv.seller.address_lines) if x)]
         for k, v in (("GSTIN", inv.seller.gstin), ("PAN", inv.seller.pan)):
             if v:
                 out.append(f"{k}: {v}")
@@ -74,6 +74,8 @@ def _text(inv: InvoiceDetailOut, link: str | None, support_email: str) -> str:
         out.append(f"Total: {inv.totals.total_text}")
     if inv.amount_in_words:
         out.append(inv.amount_in_words)
+    if inv.reverse_charge is not None:
+        out.append(f"Tax payable on reverse charge: {'Yes' if inv.reverse_charge else 'No'}")
     if inv.payment is not None:
         how = _how(inv)
         out += ["", f"Payment: {how}" if how else "Payment", f"Reference: {short_reference(inv)}"]
@@ -88,12 +90,11 @@ def _text(inv: InvoiceDetailOut, link: str | None, support_email: str) -> str:
 
 
 def short_reference(inv: InvoiceDetailOut) -> str | None:
-    """The reference as a person reads it: the provider and the payment id only ("Cashfree · 1479795127665141248"); the full value (with the order id) stays on the invoice page."""
+    """The reference as a person reads it: the payment id only ("1479795127665141248"; the Method row already names the provider); the full value (with the order id) stays on the invoice page."""
     if inv.payment is None:
         return None
     ref = inv.payment.reference
-    tail = ref.rsplit(".", 1)[-1] if "." in ref else ref
-    return f"{inv.payment.provider} · {tail}" if inv.payment.provider else tail
+    return ref.rsplit(".", 1)[-1] if "." in ref else ref
 
 
 def _how(inv: InvoiceDetailOut) -> str | None:
@@ -170,9 +171,10 @@ def _html(inv: InvoiceDetailOut, link: str | None, support_email: str) -> str:
         for t in totals.tax_lines:
             tot_rows += f'<tr><td style="padding:3px 0;font-size:13px;color:{MUTED};">{e(t.name)} {t.percent:g}%</td><td align="right" style="padding:3px 0;font-size:13px;color:{INK};">{e(t.amount_text)}</td></tr>'
         tot_rows += f'<tr><td style="padding:8px 0 0 0;border-top:1px solid {INK};font-size:15px;font-weight:bold;color:{INK};">Total</td><td align="right" style="padding:8px 0 0 0;border-top:1px solid {INK};font-size:15px;font-weight:bold;color:{INK};">{e(totals.total_text)}</td></tr>'
+    charge = _p(f"Tax payable on reverse charge: {'Yes' if inv.reverse_charge else 'No'}", "margin-top:8px;") if inv.reverse_charge is not None else ""
     words = f'<div style="font-size:11px;letter-spacing:1px;text-transform:uppercase;color:{MUTED};">Amount in words</div><div style="font-size:13px;font-weight:bold;color:{INK};margin-top:4px;">{e(inv.amount_in_words)}</div>' if inv.amount_in_words else ""
     totals_block = (
-        f'<tr><td colspan="2" style="padding-top:14px;"><table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td valign="top" width="55%" style="padding-right:12px;">{words}</td>'
+        f'<tr><td colspan="2" style="padding-top:14px;"><table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td valign="top" width="55%" style="padding-right:12px;">{words}{charge}</td>'
         f'<td valign="top" width="45%"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border:1px solid {LINE};border-radius:6px;"><tr><td style="padding:10px 12px;"><table role="presentation" width="100%" cellpadding="0" cellspacing="0">{tot_rows}</table></td></tr></table></td></tr></table></td></tr>'
     )
     pay = ""

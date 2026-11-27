@@ -15,7 +15,7 @@ from app.credits.service import invoice_out
 from app.credits.words import number_in_words, rupees_in_words
 from app.tenancy.repository import RepositoryError
 
-SELLER = {"seller_name": "Stack19 Technologies Pvt Ltd", "seller_gstin": "29AAGCB7383J1Z4", "seller_address": "5 MG Road\nBengaluru", "seller_sac": "998439", "seller_pan": "AAGCB7383J", "seller_email": "billing@stack19.com"}
+SELLER = {"seller_name": "Example Seller Pvt Ltd", "seller_gstin": "29AAGCB7383J1Z4", "seller_address": "5 MG Road\nBengaluru", "seller_sac": "998439", "seller_pan": "AAGCB7383J", "seller_email": "billing@stack19.com"}
 TENANT = uuid.UUID("63e9ce7f-1343-45c3-b3d4-2c1f59253aae")
 
 
@@ -117,7 +117,7 @@ def test_the_receipt_has_the_amount_the_gst_lines_the_invoice_the_payment_and_a_
     inv = invoice_out(row(**SELLER, buyer_state_code="37"))
     mail = compose_receipt(inv, "owner@example.test", TENANT, "https://staging.stack19.com")
     assert mail.subject == "Receipt from Stack19: ₹590 paid, invoice S19-2627-000019"
-    for text in ("Paid ₹590", "IGST 18%: ₹90", "S19-2627-000019", "UPI via Cashfree", "Cashfree · 1479795127665141248", "support@stack19.com", f"https://staging.stack19.com/app/tenants/{TENANT}/billing/invoices/S19-2627-000019"):
+    for text in ("Paid ₹590", "IGST 18%: ₹90", "S19-2627-000019", "UPI via Cashfree", "Reference: 1479795127665141248", "support@stack19.com", f"https://staging.stack19.com/app/tenants/{TENANT}/billing/invoices/S19-2627-000019"):
         assert text in mail.body, text
     assert mail.html is not None and "View invoice" in mail.html and "Paid ₹590" in mail.html and "not yet a tax invoice" not in mail.body
     assert "cf_ddeb7734" not in mail.html and "white-space:nowrap" in mail.html and ">SAC<" in mail.html   # the short reference, a stacked payment box, a SAC column when there is a SAC
@@ -209,10 +209,10 @@ def test_no_empty_sac_column_and_no_empty_place_of_supply_box() -> None:
 
 
 def test_the_udyam_number_is_printed_under_the_gstin_when_set_and_left_out_when_not() -> None:
-    inv = invoice_out(row(**SELLER, seller_udyam="UDYAM-AP-01-0147467"))
-    assert inv.seller is not None and inv.seller.udyam == "UDYAM-AP-01-0147467" and inv.seller_udyam == "UDYAM-AP-01-0147467"
+    inv = invoice_out(row(**SELLER, seller_udyam="UDYAM-ZZ-00-0000000"))
+    assert inv.seller is not None and inv.seller.udyam == "UDYAM-ZZ-00-0000000" and inv.seller_udyam == "UDYAM-ZZ-00-0000000"
     mail = compose_receipt(inv, "owner@example.test", TENANT, None)
-    assert "Udyam Registration No. UDYAM-AP-01-0147467" in mail.body and mail.html is not None and "Udyam Registration No. UDYAM-AP-01-0147467" in mail.html
+    assert "Udyam Registration No. UDYAM-ZZ-00-0000000" in mail.body and mail.html is not None and "Udyam Registration No. UDYAM-ZZ-00-0000000" in mail.html
     plain = compose_receipt(invoice_out(row(**SELLER)), "owner@example.test", TENANT, None)
     assert "Udyam" not in plain.body and plain.html is not None and "Udyam" not in plain.html
 
@@ -239,3 +239,15 @@ def test_the_senders_dedup_key_drops_only_a_true_retry() -> None:
     again = compose_receipt(inv, "owner@example.test", TENANT, None, attempt="a1").idempotency_key
     assert again != first.idempotency_key and again != compose_receipt(inv, "owner@example.test", TENANT, None, attempt="a2").idempotency_key   # "send again" really sends
     assert len(first.idempotency_key or "") <= 256
+
+
+def test_the_reference_is_the_id_only_and_a_tax_invoice_says_the_tax_is_not_on_reverse_charge() -> None:
+    inv = invoice_out(row(**SELLER))
+    mail = compose_receipt(inv, "owner@example.test", TENANT, None)
+    assert inv.reverse_charge is False and "Tax payable on reverse charge: No" in mail.body and mail.html is not None and "Tax payable on reverse charge: No" in mail.html
+    assert "Cashfree · " not in mail.body and "Cashfree · " not in mail.html and "Reference: 1479795127665141248" in mail.body and "From: Stack19, " in mail.body
+    note = invoice_out(row(**SELLER, kind="credit_note", payment_ref=None, paid_at=None))
+    assert note.reverse_charge is False
+    draft = compose_receipt(invoice_out(row()), "owner@example.test", TENANT, None)
+    assert invoice_out(row()).reverse_charge is None and "reverse charge" not in draft.body
+    assert invoice_out(row(**{**SELLER, "seller_gstin": None}, no_gstin_document="bill_of_supply")).reverse_charge is None

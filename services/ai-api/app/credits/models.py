@@ -232,6 +232,7 @@ class InvoiceDetailOut(_Out):
     lines: list[InvoiceLineOut] = Field(default_factory=list)
     totals: InvoiceTotalsOut | None = None
     amount_in_words: str = ""
+    reverse_charge: bool | None = None   # "Tax payable on reverse charge: No" (CGST Rule 46): false on a tax invoice and its credit note, null on any other document
     payment: PaymentOut | None = None   # null on a credit note and on an invoice with no recorded payment
     resends_left: int = 3   # how many times the Owner may still e-mail this invoice again
     # ---- the same facts as flat words, for the invoice page (each null when not known)

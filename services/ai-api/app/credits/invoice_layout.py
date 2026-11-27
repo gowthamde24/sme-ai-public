@@ -104,7 +104,8 @@ def layout(d: dict[str, Any], *, receipt_cap: int = 4) -> dict[str, Any]:
     return {
         "currency": "INR", "document": document, "title": title, "missing_seller_fields": missing, "seller": seller, "buyer": buyer, "place_of_supply_detail": place, "lines": [line],
         "totals": {"taxable_paise": taxable, "tax_lines": tax_lines, "tax_paise": tax, "total_paise": total, "taxable_text": inr(taxable), "tax_text": inr(tax), "total_text": inr(total)},
-        "amount_in_words": rupees_in_words(total), "payment": payment, "resends_left": max(0, receipt_cap - int(d.get("receipt_sends") or 0)),
+        "amount_in_words": rupees_in_words(total), "reverse_charge": False if document in ("tax_invoice", "credit_note") and not bill_of_supply else None,
+        "payment": payment, "resends_left": max(0, receipt_cap - int(d.get("receipt_sends") or 0)),
         # the effective split and the flat words (the stored figures win when the invoice has them; a draft shows the split it will have)
         "tax_split": split, "cgst_paise": cgst, "sgst_paise": sgst, "igst_paise": igst,
         "cgst_text": inr(cgst) if split == "cgst_sgst" else None, "sgst_text": inr(sgst) if split == "cgst_sgst" else None, "igst_text": inr(igst) if split == "igst" else None,

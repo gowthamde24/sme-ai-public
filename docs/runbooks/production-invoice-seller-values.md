@@ -1,29 +1,25 @@
-# Production release checklist: the seller's invoice values (27 Nov 2026)
+# Production release checklist: the seller's invoice values
 
-**Status: entered on STAGING only.** Production is written at the release, with the owner's explicit OK for this exact statement (the checklist item below), never before. These are the values printed on every invoice and receipt; they come from the owner's GST registration certificate (REG-06, issued 22 Oct 2026, regular, proprietorship) and his Udyam certificate. Nothing else from those documents (no bank detail, no personal e-mail) is stored anywhere.
+**This repository is public: the real values are NOT in it.** They are kept only on the operator's machine, in `~/Desktop/stack19-jobs/private/production-invoice-seller-values.local.md` (with the exact statement to run). Never copy them into code, tests, docs, commit messages, pull requests or logs; tests use obviously fake values.
 
-| Setting (`pricing.settings`) | Value | Note |
-|---|---|---|
-| `seller_name` | `Sodanapalli Gowtham Reddy (Proprietorship)` | the legal name must appear (GST rules); the page heading and logo say "Stack19" (the trade name) |
-| `seller_gstin` | `37DVWPR5880P1Z0` | valid from 22 Oct 2026: no tax invoice may be dated earlier |
-| `seller_state_code` | `37` (Andhra Pradesh) | also the first two digits of the GSTIN |
-| `seller_address` | Flat 5-216, Swathi Enclave, Gourav Residencies, Alamur Road, Rudrampeta, Ananthapuramu, Andhra Pradesh 515001 | the address on the GST certificate, not the Udyam spelling |
-| `seller_email` | `support@stack19.com` | |
-| `seller_sac` | `998319` (other IT services) | **TO CONFIRM WITH THE OWNER'S ACCOUNTANT before production** (NIC 62099 is consistent with it) |
-| `seller_udyam` | `UDYAM-AP-01-0147467` | optional; printed "Udyam Registration No. ..." under the GSTIN |
-| `seller_pan` | unset | the owner's choice; it is part of the GSTIN anyway |
-| `no_gstin_document` | `draft` (unused: he is registered) | |
+**Status: entered on STAGING only.** Production is written at the release, with the owner's explicit OK for that exact statement, never by a migration.
 
-Tax split (decided 27 Nov 2026): the seller's state is 37. A buyer in Andhra Pradesh (GSTIN starting 37, else the billing state 37) pays **CGST 9 % + SGST 9 %**; a buyer in any other state **IGST 18 %**. A buyer whose state is not known yet is taken to be in the seller's state (CGST + SGST): that is the statutory fallback for a B2C supply when the recipient's location is not available, and the same 18 % in total; the page then leaves "Place of supply" out (it is null) until the billing state is entered.
+| Setting (`pricing.settings`) | Rule |
+|---|---|
+| `seller_name` | the legal name (it must appear); the page heading and logo carry the trade name "Stack19" |
+| `seller_gstin`, `seller_state_code` | as on the GST registration; no tax invoice may be dated before the registration is valid |
+| `seller_address` | the address on the GST certificate |
+| `seller_email` | the support address |
+| `seller_sac` | **to be confirmed with the owner's accountant before production** |
+| `seller_pan`, `seller_udyam` | unset (owner decision 27 Nov 2026: neither is printed) |
+| `no_gstin_document` | `draft` (unused while a GSTIN is set) |
 
-## At the release (owner's OK for this exact statement, run as the database owner on PRODUCTION)
-```sql
-update pricing.settings set
-  seller_name = 'Sodanapalli Gowtham Reddy (Proprietorship)', seller_gstin = '37DVWPR5880P1Z0', seller_state_code = '37',
-  seller_address = E'Flat 5-216, Swathi Enclave, Gourav Residencies, Alamur Road,\nRudrampeta, Ananthapuramu, Andhra Pradesh 515001',
-  seller_email = 'support@stack19.com', seller_sac = '998319', seller_udyam = 'UDYAM-AP-01-0147467';
-```
-- [ ] SAC 998319 confirmed with the accountant (else change `seller_sac` in the statement)
-- [ ] Migrations 20261231992793 and 20261231992796 (invoice, receipt, Udyam) are in the release
-- [ ] `RECEIPT_EMAIL=true` declared for production API and worker together with the payment go-live, and `PUBLIC_WEB_BASE_URL` set (https)
+Tax split: the same state as the seller pays CGST + SGST (half the rate each), another state IGST. A buyer whose state is not known yet is taken to be in the seller's state (IGST Act s.12(2)(b): an unregistered recipient with no address on record is at the supplier's location); the page then leaves "Place of supply" out.
+
+## Before payments open
+- [ ] The accountant confirms the SAC code
+- [ ] **The accountant confirms the unknown-buyer-state rule** above
+- [ ] **The accountant confirms the line "Tax payable on reverse charge: No"** (CGST Rule 46)
+- [ ] The invoice migrations are in production, and the operator's statement is run **before** payments are opened: an invoice keeps what the settings said when it was issued
+- [ ] `RECEIPT_EMAIL=true` for the production API and worker together with the payment go-live, with `PUBLIC_WEB_BASE_URL` (https)
 - [ ] The payment provider is LIVE and `BILLING_PROVIDER` is set; the closed-billing guard stays on until then
