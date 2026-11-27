@@ -118,7 +118,7 @@ class SubscriptionCheckoutIn(ChangeQuoteIn):
 class SubscriptionCheckoutOut(_Out):
     """What the browser needs to open the provider's checkout for a plan. With the fake provider `key_id` and `subscription_id` are null."""
 
-    provider: Literal["razorpay", "fake"]
+    provider: Literal["razorpay", "cashfree", "fake"]
     key_id: str | None
     subscription_id: str | None
     plan_id: str
@@ -141,9 +141,10 @@ class OrderIn(_Out):
 
 
 class OrderOut(_Out):
-    provider: Literal["razorpay", "fake"]
+    provider: Literal["razorpay", "cashfree", "fake"]
     order_id: str
     key_id: str | None
+    payment_session_id: str | None = None   # Cashfree: what its hosted checkout opens with (null for the other providers)
     purpose: str
     amount_text: str              # what the customer gets / pays before GST
     gst_text: str

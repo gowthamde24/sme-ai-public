@@ -46,10 +46,11 @@ class TopupOrderIn(_Out):
 class TopupOrderOut(_Out):
     """Checkout-ready: pass `key_id`, `order_id` and `amount_paise` to Razorpay Checkout; nothing secret is here."""
 
-    provider: Literal["razorpay", "fake"]
+    provider: Literal["razorpay", "cashfree", "fake"]
     mode: Literal["test", "live", "fake"]
     order_id: str
     key_id: str | None
+    payment_session_id: str | None = None   # Cashfree: what its hosted checkout opens with (null for the other providers)
     currency: Literal["INR"]
     amount_paise: int           # what Checkout charges (the total, GST included)
     added_paise: int

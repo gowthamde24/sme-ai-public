@@ -485,8 +485,25 @@ def _billing_provider(settings: Settings) -> BillingProvider:
             and settings.billing_razorpay_webhook_secret is not None
             else None
         )
+        cf = (
+            (
+                settings.cashfree_app_id,
+                settings.cashfree_secret_key.get_secret_value(),
+                settings.cashfree_webhook_secret.get_secret_value()
+                if settings.cashfree_webhook_secret is not None
+                else None,
+                settings.cashfree_return_url,
+                settings.cashfree_notify_url,
+            )
+            if settings.cashfree_app_id and settings.cashfree_secret_key is not None
+            else None
+        )
         provider = build_provider(
-            settings.billing_provider, keys, live_ok=settings.razorpay_live_ok
+            settings.billing_provider,
+            keys,
+            live_ok=settings.razorpay_live_ok,
+            cashfree=cf,
+            cashfree_live_ok=settings.cashfree_live_ok,
         )
     except ValueError as exc:
         raise ConfigurationError(str(exc)) from None

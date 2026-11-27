@@ -72,6 +72,8 @@ class OrderCreated:
     provider: str
     order_id: str
     key_id: str | None
+    # Cashfree: the session id the hosted checkout opens with (None for the other providers)
+    payment_session_id: str | None = None
 
 
 @dataclass(frozen=True)
@@ -175,7 +177,7 @@ class ClosedBilling:
         raise NotSupportedError("payments are not open")
 
 
-def build_provider(name: str, razorpay: tuple[str, str, str] | None = None, *, live_ok: bool = False) -> BillingProvider:
+def build_provider(name: str, razorpay: tuple[str, str, str] | None = None, *, live_ok: bool = False, cashfree: tuple[str, str, str | None, str | None, str | None] | None = None, cashfree_live_ok: bool = False) -> BillingProvider:
     """The provider named by BILLING_PROVIDER: `fake` (default) or `razorpay` (key id, key secret, webhook secret; a LIVE key only with RAZORPAY_LIVE_OK). Anything else stops the process at start rather than silently choosing one."""
     if name == "fake":
         from app.billing.fake import FakeBillingProvider
@@ -187,4 +189,11 @@ def build_provider(name: str, razorpay: tuple[str, str, str] | None = None, *, l
         if razorpay is None:
             raise ValueError("BILLING_PROVIDER=razorpay needs BILLING_RAZORPAY_KEY_ID, BILLING_RAZORPAY_KEY_SECRET and BILLING_RAZORPAY_WEBHOOK_SECRET")
         return RazorpayBilling(*razorpay, live_ok=live_ok)
-    raise ValueError("BILLING_PROVIDER must be 'fake' or 'razorpay'")
+    if name == "cashfree":
+        from app.billing.cashfree import CashfreeBilling
+
+        if cashfree is None:
+            raise ValueError("BILLING_PROVIDER=cashfree needs CASHFREE_APP_ID and CASHFREE_SECRET_KEY (and CASHFREE_WEBHOOK_SECRET when it differs)")
+        app_id, secret, webhook, return_url, notify_url = cashfree
+        return CashfreeBilling(app_id, secret, webhook, live_ok=cashfree_live_ok, return_url=return_url, notify_url=notify_url)
+    raise ValueError("BILLING_PROVIDER must be 'fake', 'razorpay' or 'cashfree'")

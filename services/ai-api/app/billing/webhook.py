@@ -34,11 +34,10 @@ def _webhook_token(runtime: Any) -> str:
         raise ApiError(503, "webhooks_unavailable", "Not available right now.") from None
 
 
-@router.post("/razorpay-billing")
-async def razorpay_billing(request: Request) -> JSONResponse:
+async def _provider_webhook(request: Request, provider_name: str) -> JSONResponse:
     runtime = getattr(request.app.state, "runtime", None)
     billing = getattr(runtime, "billing", None)
-    if billing is None or billing.provider.name != "razorpay":
+    if billing is None or billing.provider.name != provider_name:
         raise not_found()
     raw = await _body(request)
     try:
@@ -68,3 +67,14 @@ async def razorpay_billing(request: Request) -> JSONResponse:
         except RepositoryError:
             raise ApiError(503, "webhooks_unavailable", "Not available right now.") from None
     return JSONResponse({"ok": True})
+
+
+@router.post("/razorpay-billing")
+async def razorpay_billing(request: Request) -> JSONResponse:
+    return await _provider_webhook(request, "razorpay")
+
+
+@router.post("/cashfree-billing")
+async def cashfree_billing(request: Request) -> JSONResponse:
+    """Cashfree's signed events (PAYMENT_SUCCESS / FAILED / USER_DROPPED): the same handling as Razorpay's; 404 unless the billing provider is Cashfree."""
+    return await _provider_webhook(request, "cashfree")

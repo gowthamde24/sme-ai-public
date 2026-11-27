@@ -218,7 +218,7 @@ def test_the_order_is_checkout_ready_and_holds_nothing_secret() -> None:
     seen: list[httpx.Request] = []
     client, ledger, _ = world(razorpay(None, seen))
     o = make_order(client, 1000)
-    assert o == {"provider": "razorpay", "mode": "test", "order_id": "order_RZP000001", "key_id": KEY, "currency": "INR", "amount_paise": 118000, "added_paise": 100000, "gst_paise": 18000, "added_text": "₹1,000",
+    assert o == {"provider": "razorpay", "mode": "test", "order_id": "order_RZP000001", "key_id": KEY, "payment_session_id": None, "currency": "INR", "amount_paise": 118000, "added_paise": 100000, "gst_paise": 18000, "added_text": "₹1,000",
                  "gst_text": "₹180", "total_text": "₹1,180", "name": "Stack19", "description": "Call balance ₹1,000 + GST"}
     sent = json.loads(next(r for r in seen if r.url.path == "/v1/orders").content)
     assert sent["amount"] == 118000 and sent["currency"] == "INR" and sent["notes"] == {"tenant_id": str(TENANT_A.id), "purpose": "topup"}

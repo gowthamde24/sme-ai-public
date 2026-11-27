@@ -164,7 +164,7 @@ class CreditsService:
         added = rupees * 100
         gst = order.total_paise - added
         return TopupOrderOut(
-            provider=order.provider, mode=_mode(provider), order_id=order.order_id, key_id=order.key_id, currency="INR", amount_paise=order.total_paise, added_paise=added, gst_paise=gst,
+            provider=order.provider, mode=_mode(provider), order_id=order.order_id, key_id=order.key_id, payment_session_id=order.payment_session_id, currency="INR", amount_paise=order.total_paise, added_paise=added, gst_paise=gst,
             added_text=inr(added), gst_text=inr(gst), total_text=inr(order.total_paise), name="Stack19", description=f"Call balance {inr(added)} + GST",
         )
 

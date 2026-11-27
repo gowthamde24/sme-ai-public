@@ -105,7 +105,7 @@ def test_a_topup_order_is_priced_by_the_server_and_paid_with_the_providers_signa
     r = client.post(f"{URL}/orders", json={"purpose": "topup", "amount_paise": 100000}, headers=auth("a_owner"))
     assert r.status_code == 200, r.text
     o = r.json()
-    assert o == {"provider": "razorpay", "order_id": "order_ABC123", "key_id": KEY, "purpose": "topup", "amount_text": "₹1,000", "gst_text": "₹180", "total_paise": 118000, "total_text": "₹1,180"}
+    assert o == {"provider": "razorpay", "order_id": "order_ABC123", "key_id": KEY, "payment_session_id": None, "purpose": "topup", "amount_text": "₹1,000", "gst_text": "₹180", "total_paise": 118000, "total_text": "₹1,180"}
     ok = client.post(f"{URL}/orders/order_ABC123/confirm", json={"payment_id": "pay_ABC123", "signature": sign("order_ABC123", "pay_ABC123")}, headers=auth("a_owner"))
     assert ok.status_code == 200 and ok.json()["balance_paise"] == 155000 + 100000, ok.text
     bad = client.post(f"{URL}/orders/order_ABC123/confirm", json={"payment_id": "pay_ABC123", "signature": sign("order_ABC123", "pay_ABC123", "wrong")}, headers=auth("a_owner"))

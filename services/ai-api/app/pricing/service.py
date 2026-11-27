@@ -264,7 +264,7 @@ class PricingService:
         stored = self._repo.order_create(token, tenant_id, made.order_id, body.purpose, body.amount_paise, body.plan_id, body.interval)
         if int(stored["total_paise"]) != base + gst:   # the database's own sum differs from what the provider was asked: never let the customer pay a different amount
             raise OrderRefusedError("22023")
-        return OrderOut(provider=made.provider, order_id=made.order_id, key_id=made.key_id, purpose=body.purpose, amount_text=inr(base), gst_text=inr(gst), total_paise=base + gst, total_text=inr(base + gst))  # type: ignore[arg-type]
+        return OrderOut(provider=made.provider, order_id=made.order_id, key_id=made.key_id, payment_session_id=made.payment_session_id, purpose=body.purpose, amount_text=inr(base), gst_text=inr(gst), total_paise=base + gst, total_text=inr(base + gst))  # type: ignore[arg-type]
 
     def confirm_order(self, token: str, tenant_id: uuid.UUID, order_id: str, payment_id: str, signature: str) -> BalanceOut:
         """The browser returned the payment id and its signature: checked here, then the stored order is settled once (the balance credited / the plan changed / the fee recorded)."""
@@ -273,7 +273,14 @@ class PricingService:
 
     def settle_checked(self, token: str, tenant_id: uuid.UUID, order_id: str, payment_id: str, signature: str) -> dict[str, Any]:
         """Check the provider's signature over "<order>|<payment>", then settle the stored order once. Answers the database's word on it ({settled, replayed, purpose}); a wrong signature settles nothing."""
-        if not self._need_provider().verify_order_payment(order_id, payment_id, signature):
+        provider = self._need_provider()
+        proof = getattr(provider, "paid_payment_id", None)
+        if callable(proof):   # a provider with no browser signature (Cashfree): the order is looked up at the provider, and ITS payment reference is the one stored
+            real = proof(order_id)
+            if not real:
+                raise PaymentNotVerifiedError(order_id)
+            return self._repo.order_settle(token, tenant_id, order_id, str(real))
+        if not provider.verify_order_payment(order_id, payment_id, signature):
             raise PaymentNotVerifiedError(order_id)
         return self._repo.order_settle(token, tenant_id, order_id, payment_id)
 
