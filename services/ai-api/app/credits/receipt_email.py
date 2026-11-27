@@ -9,6 +9,7 @@ RECEIPT_EMAIL is off by default; the owner switches it on with the payment go-li
 
 from __future__ import annotations
 
+import hashlib
 import html
 import logging
 import uuid
@@ -29,12 +30,20 @@ def invoice_link(base_url: str | None, tenant_id: uuid.UUID | str, number: str) 
     return f"{base_url.rstrip('/')}/app/tenants/{tenant_id}/billing/invoices/{number}"
 
 
-def compose_receipt(inv: InvoiceDetailOut, to: str, tenant_id: uuid.UUID | str, base_url: str | None, *, support_email: str = SUPPORT_EMAIL) -> Email:
+def compose_receipt(inv: InvoiceDetailOut, to: str, tenant_id: uuid.UUID | str, base_url: str | None, *, support_email: str = SUPPORT_EMAIL, attempt: str = "") -> Email:
     """Subject "Receipt from Stack19: ₹590 paid, invoice S19-2627-000019". A credit note is not a receipt: it gets its own subject. The HTML is the invoice sheet of the web page, built for mail clients."""
     paid = inv.kind != "credit_note"
     subject = f"Receipt from Stack19: {inv.total_text} paid, invoice {inv.number}" if paid else f"Credit note from Stack19: {inv.total_text}, {inv.number}"
     link = invoice_link(base_url, tenant_id, inv.number)
-    return Email(to=to, subject=subject, body=_text(inv, link, support_email), html=_html(inv, link, support_email), idempotency_key=f"receipt:{tenant_id}:{inv.number}")
+    body, page = _text(inv, link, support_email), _html(inv, link, support_email)
+    return Email(to=to, subject=subject, body=body, html=page, idempotency_key=_key(str(tenant_id), inv.number, to, subject, body, page, attempt))
+
+
+def _key(tenant_id: str, number: str, *content: str) -> str:
+    """The sender's de-duplication key (Resend keeps it 24 hours: the same key with the same message is dropped, with a different one it is refused). So it covers WHO and WHAT: a retry of the same message
+    after a failed mark is still sent once, while a second Owner's copy, a corrected receipt and the Owner's own "send again" (its own `attempt`) are separate messages."""
+    digest = hashlib.sha256("\x1f".join(content).encode()).hexdigest()[:24]
+    return f"receipt:{tenant_id}:{number}:{digest}"
 
 
 def _text(inv: InvoiceDetailOut, link: str | None, support_email: str) -> str:

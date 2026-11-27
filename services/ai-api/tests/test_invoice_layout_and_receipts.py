@@ -121,7 +121,7 @@ def test_the_receipt_has_the_amount_the_gst_lines_the_invoice_the_payment_and_a_
         assert text in mail.body, text
     assert mail.html is not None and "View invoice" in mail.html and "Paid ₹590" in mail.html and "not yet a tax invoice" not in mail.body
     assert "cf_ddeb7734" not in mail.html and "white-space:nowrap" in mail.html and ">SAC<" in mail.html   # the short reference, a stacked payment box, a SAC column when there is a SAC
-    assert mail.idempotency_key == f"receipt:{TENANT}:S19-2627-000019"
+    assert (mail.idempotency_key or "").startswith(f"receipt:{TENANT}:S19-2627-000019:")
 
 
 def test_a_draft_receipt_says_it_is_not_yet_a_tax_invoice_and_no_link_without_an_https_base() -> None:
@@ -228,3 +228,14 @@ def test_address_lines_lose_their_trailing_commas_and_an_unknown_method_names_on
     assert inv.seller is not None and inv.seller.address_lines == ["5 MG Road", "Bengaluru"]
     mail = compose_receipt(inv, "owner@example.test", TENANT, None)
     assert ",," not in mail.body and "Payment: Cashfree\n" in mail.body and "via Cashfree" not in mail.body and mail.html is not None and "via Cashfree" not in mail.html
+
+
+def test_the_senders_dedup_key_drops_only_a_true_retry() -> None:
+    inv = invoice_out(row(**SELLER))
+    first = compose_receipt(inv, "owner@example.test", TENANT, None)
+    assert compose_receipt(inv, "owner@example.test", TENANT, None).idempotency_key == first.idempotency_key   # the same message again (a retry after a failed mark): sent once
+    assert compose_receipt(inv, "partner@example.test", TENANT, None).idempotency_key != first.idempotency_key   # a second Owner's copy is its own message
+    assert compose_receipt(invoice_out(row(**SELLER, buyer_state_code="37")), "owner@example.test", TENANT, None).idempotency_key != first.idempotency_key   # a corrected receipt
+    again = compose_receipt(inv, "owner@example.test", TENANT, None, attempt="a1").idempotency_key
+    assert again != first.idempotency_key and again != compose_receipt(inv, "owner@example.test", TENANT, None, attempt="a2").idempotency_key   # "send again" really sends
+    assert len(first.idempotency_key or "") <= 256
