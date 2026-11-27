@@ -23,7 +23,8 @@ class CorrectionInvalid(RepositoryError):
 
 
 class CallsRepository(Protocol):
-    def list_calls(self, token: str, tenant_id: uuid.UUID, state: str, limit: int, before: datetime | None) -> list[dict[str, Any]]: ...
+    def list_calls(self, token: str, tenant_id: uuid.UUID, state: str, limit: int, before: datetime | None, bucket: str = "all", status: str | None = None) -> list[dict[str, Any]]: ...
+    def counts(self, token: str, tenant_id: uuid.UUID) -> dict[str, Any]: ...
     def get(self, token: str, tenant_id: uuid.UUID, call_id: uuid.UUID) -> dict[str, Any]: ...
     def handled(self, token: str, tenant_id: uuid.UUID, call_id: uuid.UUID) -> dict[str, Any]: ...
     def demo_start(self, token: str, tenant_id: uuid.UUID) -> dict[str, Any]: ...
@@ -41,8 +42,11 @@ class PostgrestCallsRepository:
     def close(self) -> None:
         self._rpc.close()
 
-    def list_calls(self, token: str, tenant_id: uuid.UUID, state: str, limit: int, before: datetime | None) -> list[dict[str, Any]]:
-        return self._rpc.array(token, "phone_calls_list", {"p_tenant_id": str(tenant_id), "p_state": state, "p_limit": limit, "p_before": before.isoformat() if before else None})
+    def list_calls(self, token: str, tenant_id: uuid.UUID, state: str, limit: int, before: datetime | None, bucket: str = "all", status: str | None = None) -> list[dict[str, Any]]:
+        return self._rpc.array(token, "phone_calls_list", {"p_tenant_id": str(tenant_id), "p_state": state, "p_limit": limit, "p_before": before.isoformat() if before else None, "p_bucket": bucket, "p_status": status})
+
+    def counts(self, token: str, tenant_id: uuid.UUID) -> dict[str, Any]:
+        return self._rpc.object(token, "phone_calls_counts", {"p_tenant_id": str(tenant_id)})
 
     def get(self, token: str, tenant_id: uuid.UUID, call_id: uuid.UUID) -> dict[str, Any]:
         return self._rpc.object(token, "phone_call_get", {"p_tenant_id": str(tenant_id), "p_call_id": str(call_id)})

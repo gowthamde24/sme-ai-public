@@ -1,0 +1,163 @@
+"""Two read routes under /v1/tenants/{tenant_id} (docs/contracts/insights.md):
+
+  GET /performance?days=7|30|90&include_test=false     Owner, Admin, Sales   qualified rate, never reached, callbacks, speed to first call, attempts to reach, the funnel, by day
+  GET /billing/usage-by-employee?days=7|30|90           Owner, Admin         spend, calls, averages and share per AI employee, searches, the runway, the Billing overview totals
+
+Each is ONE database function that answers only what the caller's role may read; a number with nothing under it is null, never 0 and never made up. Money is paise with a `_text` beside it.
+NOTE: no `from __future__ import annotations` (FastAPI attaches the models at registration)."""
+
+# ruff: noqa: E501
+
+from datetime import datetime
+from typing import Annotated, Any
+
+from fastapi import APIRouter, Depends, Query
+from pydantic import BaseModel, ConfigDict
+
+from app.auth.deps import Runtime, TenantContext, get_runtime, require_tenant_role
+from app.errors import ApiError
+from app.pricing.inr import inr
+from app.rpc_base import RpcClient
+from app.tenancy.models import Role
+
+router = APIRouter(prefix="/v1/tenants/{tenant_id}", tags=["insights"])
+RuntimeDep = Annotated[Runtime, Depends(get_runtime)]
+Reader = Annotated[TenantContext, Depends(require_tenant_role(Role.OWNER, Role.ADMIN, Role.SALES))]
+OwnerAdmin = Annotated[TenantContext, Depends(require_tenant_role(Role.OWNER, Role.ADMIN))]
+
+
+def _days(days: int) -> int:
+    if days not in (7, 30, 90):   # the one validation shape: the field is named, the value never echoed
+        raise ApiError(422, "validation_error", "Choose 7, 30 or 90 days.", extra={"fields": ["days"]})
+    return days
+
+
+class PostgrestInsights:
+    def __init__(self, rest_url: str, anon_key: str) -> None:
+        self._rpc = RpcClient(rest_url, anon_key, timeout=10.0)
+
+    def performance(self, token: str, tenant_id: Any, days: int, include_test: bool) -> dict[str, Any]:
+        return self._rpc.object(token, "performance_summary", {"p_tenant_id": str(tenant_id), "p_days": days, "p_include_test": include_test})
+
+    def usage_by_employee(self, token: str, tenant_id: Any, days: int) -> dict[str, Any]:
+        return self._rpc.object(token, "billing_usage_by_employee", {"p_tenant_id": str(tenant_id), "p_days": days})
+
+
+class _Out(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+
+class CallTotalsOut(_Out):
+    total: int
+    answered: int
+    qualified: int   # answered, and the category is interested, visit_booked or order_likely
+    callbacks: int   # answered, and the person asked for a call back later
+    answer_rate: float | None   # outgoing calls that were answered / outgoing calls; null with no outgoing calls
+    qualified_rate: float | None   # qualified / answered; null with no answered calls
+
+
+class FunnelOut(_Out):
+    received: int   # leads that arrived in the period
+    dialed: int   # ... of those, with at least one outgoing call
+    answered: int
+    qualified: int
+    visit_booked: int
+
+
+class DayOut(_Out):
+    day: str   # a date in India time
+    calls: int
+    answered: int
+    qualified: int
+
+
+class PerformanceOut(_Out):
+    days: int
+    include_test: bool
+    attempt_limit: int   # "never reached" = this many outgoing attempts and no answered call
+    calls: CallTotalsOut
+    never_reached: int
+    speed_to_first_call_median_s: int | None   # median seconds from a lead arriving to our first outgoing call; null when no lead was dialed
+    avg_attempts_to_reach: float | None   # outgoing attempts up to and including the first answered one, averaged; null when no lead was reached
+    funnel: FunnelOut
+    by_day: list[DayOut]
+
+
+class EmployeeUsageOut(_Out):
+    employee_id: str
+    name: str
+    role: str
+    is_default: bool
+    status: str
+    spent_paise: int
+    spent_text: str
+    calls: int
+    minutes: float
+    avg_paise_per_call: int | None
+    avg_per_call_text: str | None
+    avg_call_seconds: int | None
+    share: float | None   # of everything spent in the period; null when nothing was spent
+
+
+class SearchUsageOut(_Out):
+    spent_paise: int
+    spent_text: str
+    searches: int
+    share: float | None
+
+
+class TopUpOut(_Out):
+    at: datetime
+    amount_paise: int
+    amount_text: str
+
+
+class UsageByEmployeeOut(_Out):
+    days: int
+    total_spent_paise: int
+    total_spent_text: str
+    employees: list[EmployeeUsageOut]
+    searches: SearchUsageOut
+    balance_paise: int
+    balance_text: str
+    daily_spend_paise: int | None   # the last 14 days' spend / 14; null when nothing was spent
+    runway_days: int | None   # balance / daily spend, rounded down; null when nothing was spent in 14 days
+    runway_text: str | None   # "about 12 days"
+    spent_24h_paise: int
+    spent_24h_text: str
+    calls_30d: int
+    last_top_up: TopUpOut | None
+
+
+def _repo(runtime: Runtime) -> Any:
+    repo = getattr(runtime, "insights", None)
+    if repo is None:
+        raise ApiError(503, "insights_unavailable", "This is not available right now.")
+    return repo
+
+
+@router.get("/performance", response_model=PerformanceOut)
+def performance(ctx: Reader, runtime: RuntimeDep, days: Annotated[int, Query()] = 30, include_test: bool = False) -> PerformanceOut:
+    return PerformanceOut.model_validate(_repo(runtime).performance(ctx.principal.token, ctx.tenant.id, _days(days), include_test))
+
+
+@router.get("/billing/usage-by-employee", response_model=UsageByEmployeeOut)
+def usage_by_employee(ctx: OwnerAdmin, runtime: RuntimeDep, days: Annotated[int, Query()] = 30) -> UsageByEmployeeOut:
+    d = _repo(runtime).usage_by_employee(ctx.principal.token, ctx.tenant.id, _days(days))
+    employees = [
+        {**e, "spent_text": inr(int(e["spent_paise"])), "avg_per_call_text": inr(int(e["avg_paise_per_call"])) if e.get("avg_paise_per_call") is not None else None}
+        for e in d.get("employees") or []
+    ]
+    s = d.get("searches") or {"spent_paise": 0, "searches": 0, "share": None}
+    top = d.get("last_top_up")
+    runway = d.get("runway_days")
+    return UsageByEmployeeOut.model_validate({
+        "days": d["days"], "total_spent_paise": d["total_spent_paise"], "total_spent_text": inr(int(d["total_spent_paise"])), "employees": employees,
+        "searches": {**s, "spent_text": inr(int(s["spent_paise"]))}, "balance_paise": d["balance_paise"], "balance_text": inr(int(d["balance_paise"])),
+        "daily_spend_paise": d.get("daily_spend_paise"), "runway_days": runway, "runway_text": None if runway is None else ("about 1 day" if runway == 1 else f"about {runway} days"),
+        "spent_24h_paise": d["spent_24h_paise"], "spent_24h_text": inr(int(d["spent_24h_paise"])), "calls_30d": d["calls_30d"],
+        "last_top_up": None if not top else {**top, "amount_text": inr(int(top["amount_paise"]))},
+    })
+
+
+__all__ = ["router"]

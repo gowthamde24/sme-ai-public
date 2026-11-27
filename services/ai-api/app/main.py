@@ -159,6 +159,8 @@ from app.hardening.ops_routes import build_router as build_ops_router
 from app.hardening.originlock import OriginLockMiddleware
 from app.hardening.ratelimit import RateLimitMiddleware
 from app.how_speaks.routes import router as how_speaks_router
+from app.insights.routes import PostgrestInsights
+from app.insights.routes import router as insights_router
 from app.integrations import errors as integration_errors
 from app.integrations.policy import PolicyVersions
 from app.integrations.repository import PostgrestIntegrationsRepository
@@ -604,6 +606,7 @@ def build_runtime(settings: Settings) -> Runtime | None:
         ai_team=PostgrestAiTeamRepository(config.rest_url, config.anon_key),
         activity=PostgrestActivityRepository(config.rest_url, config.anon_key),
         search=PostgrestSearch(config.rest_url, config.anon_key),
+        insights=PostgrestInsights(config.rest_url, config.anon_key),
         timeline=PostgrestTimeline(config.rest_url, config.anon_key),
         glance=PostgrestGlance(config.rest_url, config.anon_key),
         jobs=build_jobs(settings, config.rest_url, config.anon_key),
@@ -1756,6 +1759,7 @@ def create_app(settings: Settings | None = None, *, runtime: Runtime | None = No
     app.include_router(ai_team_router)
     app.include_router(activity_log_router)
     app.include_router(search_router)
+    app.include_router(insights_router)
     app.include_router(timeline_router)
     app.include_router(glance_router)
     app.include_router(developer_router)

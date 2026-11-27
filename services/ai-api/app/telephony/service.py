@@ -116,8 +116,12 @@ class CallsService:
         """One audit entry for a take-over session event (start, whisper, hang_up, end). Numbers only: never a word that was said."""
         self._repo.takeover_event(token, tenant_id, call_id, event, {k: int(v) for k, v in detail.items()})
 
-    def list(self, token: str, tenant_id: uuid.UUID, state: str, limit: int, before: datetime | None) -> CallsOut:
-        rows = self._repo.list_calls(token, tenant_id, state, limit + 1, before)
+    def counts(self, token: str, tenant_id: uuid.UUID) -> dict[str, Any]:
+        doc = self._repo.counts(token, tenant_id)
+        return {"buckets": {k: int(v) for k, v in dict(doc.get("buckets") or {}).items()}, "statuses": {k: int(v) for k, v in dict(doc.get("statuses") or {}).items()}}
+
+    def list(self, token: str, tenant_id: uuid.UUID, state: str, limit: int, before: datetime | None, bucket: str = "all", status: str | None = None) -> CallsOut:
+        rows = self._repo.list_calls(token, tenant_id, state, limit + 1, before, bucket, status)
         page, more = rows[:limit], len(rows) > limit
         now = self._clock()
         items = [CallOut(**shape(r, now)) for r in page]
