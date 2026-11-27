@@ -24,7 +24,7 @@ select is((select billing_pin from public.business_profile where tenant_id = tes
 select is((select gstin is null from public.business_profile where tenant_id = tests.tid('a')), true, 'A10: the GSTIN was not touched');
 
 -- B. the seller's details and the split by the billing state (seller in Karnataka, 29)
-update pricing.settings set seller_name = 'Stack19 Technologies Pvt Ltd', seller_gstin = '29AAGCB7383J1Z4', seller_address = E'5 MG Road\nBengaluru', seller_sac = '998439', seller_pan = 'AAGCB7383J', seller_email = 'billing@stack19.com';
+update pricing.settings set seller_name = 'Example Seller Pvt Ltd', seller_gstin = '29AAGCB7383J1Z4', seller_address = E'5 MG Road\nBengaluru', seller_sac = '998439', seller_pan = 'AAGCB7383J', seller_email = 'billing@stack19.com';
 select pricing.invoice(tests.tid('a'), 'topup', 'pay_280A', 50000);
 select pricing.invoice(tests.tid('b'), 'topup', 'pay_280B', 50000);
 select is((select tax_split from pricing.invoices where ref = 'pay_280A'), 'igst', 'B1: a buyer billed in another state (37) pays IGST');
@@ -58,6 +58,21 @@ select is(pg_temp.sc('a_owner', 'aal1', format($q$select (public.pricing_invoice
 update pricing.invoices set receipt_sends = 4 where ref = 'pay_280A';
 select is(pg_temp.sc('a_owner', 'aal1', format($q$select (public.pricing_invoice_resend_take(%L, %L) ->> 'allowed')$q$, tests.tid('a'), pg_temp.num('pay_280A'))), 'false', 'E5: after 1 automatic and 3 more it stops');
 select is(pg_temp.sc('a_sales', 'aal1', format($q$select public.pricing_invoice_resend_take(%L, %L)::text$q$, tests.tid('a'), pg_temp.num('pay_280A'))), 'ERR:42501', 'E6: sales may not');
+
+-- F. an issued invoice is frozen (migration 20261231992797): later edits of the billing details or the seller's settings change nothing on it
+create function pg_temp.doc(p_ref text) returns jsonb language sql as $$ select pricing.invoice_detail_json((select tenant_id from pricing.invoices where ref = p_ref), pg_temp.num(p_ref)) - 'receipt_sends' - 'payment_method' $$;
+create temp table _before as select pg_temp.doc('pay_280A') as a, pg_temp.doc('pay_280B') as b;
+select is(pg_temp.bill('a_owner', 'aal2', 'a', '560001', '29') like '%560001%', true, 'F1: the Owner later moves the billing address to another state');
+select is(pg_temp.sc('b_owner', 'aal2', format($q$select public.business_profile_set_billing(%L, 'New Name', 'New street 1', 'Chennai', '33', '600001')::text$q$, tests.tid('b'))) like '%600001%', true, 'F2: a business with no billing details enters them after its invoice');
+update pricing.settings set seller_name = 'Another Name', seller_address = 'Elsewhere 12345', seller_gstin = '27AAPFU0939F1ZV', seller_state_code = '27', seller_sac = '111111', seller_pan = 'AAPFU0939F', seller_email = 'x@example.test', seller_udyam = 'UDYAM-MH-01-0000001', gst_bps = 500;
+select is(pg_temp.doc('pay_280A'), (select a from _before), 'F3: nothing on the first invoice changed: buyer, state, split, rate and seller are the stored copy');
+select is(pg_temp.doc('pay_280B'), (select b from _before), 'F4: an invoice issued with no buyer state shows none, even after one is entered');
+select is(pg_temp.doc('pay_280B') ->> 'buyer_state_code', null, 'F5: no later-entered state appears');
+select is(pg_temp.doc('pay_280B') ->> 'tax_split', 'cgst_sgst', 'F6: and it keeps its stored split');
+select is(pg_temp.sc('a_owner', 'aal1', format($q$select (public.pricing_invoice_detail(%L, %L) ->> 'seller_name')$q$, tests.tid('a'), pg_temp.num('pay_280A'))), 'Example Seller Pvt Ltd', 'F7: the Owner''s page reads the stored seller');
+select pricing.invoice(tests.tid('a'), 'credit_note', 'rf_280A', -50000, -9000, pg_temp.num('pay_280A')) where false;
+select pricing.invoice(tests.tid('a'), 'credit_note', 'rf_280A', 50000, 9000, pg_temp.num('pay_280A'));
+select is((select buyer_state_code || '|' || buyer_pin || '|' || tax_split from pricing.invoices where ref = 'rf_280A'), '37|522003|igst', 'F8: a credit note mirrors the invoice it reduces, not today''s billing details');
 
 select * from finish();
 rollback;
