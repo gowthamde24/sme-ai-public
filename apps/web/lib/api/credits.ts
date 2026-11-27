@@ -118,3 +118,22 @@ export function parseBalanceAndDebt(json: unknown): Balance {
   return { balance: parseBillingBalance(json), debtPaise: owed };
 }
 export const getBalance = async (token: string, t: string): Promise<Balance> => parseBalanceAndDebt(await apiRequest(`${base(t)}/balance`, token));
+
+/**
+ * A plan purchase or change (pricing v2, docs/contracts/pricing-v2.md; Cashfree: billing-cashfree.md): `POST /billing/orders {purpose: "plan_change", plan_id, interval: "monthly"}` answers the order the browser pays; the same confirm and checkout code as a top-up.
+ * `mode` is read when the API sends it (Cashfree sandbox while "test"); without it the order is a test one.
+ */
+export function parsePlanOrder(json: unknown, planName: string): Order {
+  const x = rec(json, "plan order");
+  const total = int(x.total_paise ?? x.amount_paise, "total_paise", 100, 10_000_000_00);
+  return { mode: x.mode === "live" || x.mode === "fake" ? x.mode : "test", provider: x.provider === "cashfree" ? "cashfree" : x.provider === "fake" ? "fake" : "razorpay", paymentSessionId: typeof x.payment_session_id === "string" && x.payment_session_id.length > 0 && x.payment_session_id.length <= 400 ? x.payment_session_id : null, orderId: str(x.order_id, "order_id", 80), keyId: typeof x.key_id === "string" && x.key_id.length <= 80 ? x.key_id : null, amountPaise: total, addedText: text(x.amount_text ?? x.total_text, "amount_text"), gstText: text(x.gst_text ?? "", "gst_text"), totalText: text(x.total_text, "total_text"), name: "Stack19", description: planName };
+}
+export async function createPlanOrder(token: string, t: string, planId: string, planName: string): Promise<Order> {
+  return parsePlanOrder(await apiRequest(`${base(t)}/orders`, token, { method: "POST", body: JSON.stringify({ purpose: "plan_change", plan_id: planId, interval: "monthly" }) }), planName);
+}
+export async function confirmPlanOrder(token: string, t: string, orderId: string, paymentId: string, signature: string): Promise<void> {
+  await apiRequest(`${base(t)}/orders/${encodeURIComponent(orderId)}/confirm`, token, { method: "POST", body: JSON.stringify({ payment_id: paymentId, signature }) });
+}
+export async function cancelPlan(token: string, t: string): Promise<void> {
+  await apiRequest(`${base(t)}/plan/cancel`, token, { method: "POST", body: JSON.stringify({}) });
+}

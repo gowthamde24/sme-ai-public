@@ -22,7 +22,7 @@ import { CallBillingFacts } from "@/components/v2/app/calls/panel/CallBillingFac
 import { balanceScreens, billingV2, callsPanel, creditsScreens, designV6, earlyAccess } from "@/lib/screens/flag";
 
 import { freeStartAction, setLimitAction, topupAction } from "./actions";
-import { confirmTopupAction, createTopupAction, failTopupAction, loadStatementAction } from "./credits-actions";
+import { cancelPlanAction, confirmPlanAction, confirmTopupAction, createPlanOrderAction, createTopupAction, failTopupAction, loadStatementAction } from "./credits-actions";
 
 export const dynamic = "force-dynamic";
 
@@ -53,11 +53,14 @@ export default async function BillingPage({ params, searchParams }: PageProps<"/
   const facts = callsPanel() ? <CallBillingFacts words={wordsFor(lang, ["cpn.bill."])} /> : null;
   // CREDITS_SCREENS (29 Nov 2026): the balance, Add credits (Razorpay Checkout), the low-balance line, the statement and the GST invoices, on C1's credits routes (a part that cannot be read is left out, never filled in)
   if (creditsScreens()) {
-    const [read, options, topups, statement] = await Promise.all([
+    const [read, options, topups, statement, pricing, planBalance] = await Promise.all([
       getBalance(user.accessToken, tenantId).catch((error) => (error instanceof ApiAuthError ? redirect("/login") : null)),
       getOptions(user.accessToken, tenantId).catch((error) => (error instanceof ApiAuthError ? redirect("/login") : null)),
       listTopups(user.accessToken, tenantId).catch((error) => (error instanceof ApiAuthError ? redirect("/login") : null)),
       getStatement(user.accessToken, tenantId, null).catch((error) => (error instanceof ApiAuthError ? redirect("/login") : null)),
+      // "Your plan" (pricing v2): the plans and their prices, and the plan this workspace is on; a part that cannot be read leaves the plan card out
+      readPricing(user.accessToken).catch((error) => (error instanceof ApiAuthError ? redirect("/login") : null)),
+      readBillingBalance(user.accessToken, tenantId).catch((error) => (error instanceof ApiAuthError ? redirect("/login") : null)),
     ]);
     return (
       <CreditsPage
@@ -72,6 +75,9 @@ export default async function BillingPage({ params, searchParams }: PageProps<"/
         statement={statement}
         owner={tenant.role === "owner"}
         facts={facts}
+        pricing={pricing}
+        planBalance={planBalance}
+        planActions={{ order: createPlanOrderAction.bind(null, tenantId), confirm: confirmPlanAction.bind(null, tenantId), cancel: cancelPlanAction.bind(null, tenantId) }}
         actions={{ create: createTopupAction.bind(null, tenantId), confirm: confirmTopupAction.bind(null, tenantId), fail: failTopupAction.bind(null, tenantId), statement: loadStatementAction.bind(null, tenantId) }}
       />
     );

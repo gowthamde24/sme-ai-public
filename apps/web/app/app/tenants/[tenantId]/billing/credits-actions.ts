@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 
 import { ApiAuthError, fetchTenant } from "@/lib/api/client";
-import { confirmOrder, createOrder, failOrder, failOf, getStatement, type CreditsFail, type Order, type Statement } from "@/lib/api/credits";
+import { cancelPlan, confirmOrder, confirmPlanOrder, createOrder, createPlanOrder, failOrder, failOf, getStatement, type CreditsFail, type Order, type Statement } from "@/lib/api/credits";
 import { isCanonicalUuid } from "@/lib/api/crm";
 import { requireUser } from "@/lib/auth/session";
 
@@ -61,6 +61,42 @@ export async function loadStatementAction(tenantId: string, before: unknown): Pr
   const user = await requireUser();
   try {
     return { ok: true, statement: await getStatement(user.accessToken, tenantId, typeof before === "string" && before.length <= 80 ? before : null) };
+  } catch (error) {
+    return failOf(error);
+  }
+}
+
+/** A plan purchase or change (Owner): the order for the chosen plan; the browser pays it (Cashfree or Razorpay), then `confirmPlanAction`. */
+export async function createPlanOrderAction(tenantId: string, planId: unknown, planName: unknown): Promise<{ ok: true; order: Order } | CreditsFail> {
+  const who = await owner(tenantId);
+  if (isFail(who)) return who;
+  if (typeof planId !== "string" || !/^[a-z0-9_]{2,40}$/.test(planId) || typeof planName !== "string" || planName.length > 60) return { ok: false, error: "unavailable" };
+  try {
+    return { ok: true, order: await createPlanOrder(who.token, tenantId, planId, planName) };
+  } catch (error) {
+    return failOf(error);
+  }
+}
+export async function confirmPlanAction(tenantId: string, orderId: unknown, paymentId: unknown, signature: unknown): Promise<{ ok: true } | CreditsFail> {
+  const who = await owner(tenantId);
+  if (isFail(who)) return who;
+  if (typeof orderId !== "string" || typeof paymentId !== "string" || typeof signature !== "string" || orderId.length > 80 || paymentId.length > 80 || signature.length > 200) return { ok: false, error: "unavailable" };
+  try {
+    await confirmPlanOrder(who.token, tenantId, orderId, paymentId, signature);
+    revalidatePath(`/app/tenants/${tenantId}/billing`);
+    return { ok: true };
+  } catch (error) {
+    return failOf(error);
+  }
+}
+/** Cancel at the end of the period (Owner): the plan keeps running until then. */
+export async function cancelPlanAction(tenantId: string): Promise<{ ok: true } | CreditsFail> {
+  const who = await owner(tenantId);
+  if (isFail(who)) return who;
+  try {
+    await cancelPlan(who.token, tenantId);
+    revalidatePath(`/app/tenants/${tenantId}/billing`);
+    return { ok: true };
   } catch (error) {
     return failOf(error);
   }
