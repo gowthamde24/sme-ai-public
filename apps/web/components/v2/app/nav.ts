@@ -529,7 +529,8 @@ export const MENU_V6: readonly { id: MenuGroupId; label: string; rows: readonly 
     label: "Calling",
     rows: [
       { id: "v6-calls", label: "Calls", icon: "calls", pages: ["phonecalls", "live"], count: "calls" },
-      { id: "v6-campaigns", label: "Campaigns", icon: "campaigns", pages: ["outreach", "outreachrules", "campaigns"] },
+      // with JOBS on, /campaigns and /outreach open the AI Team (a campaign is a job there), so the row is only where JOBS is off (checked in a real browser, 27 Nov 2026)
+      { id: "v6-campaigns", label: "Campaigns", icon: "campaigns", pages: ["outreach", "outreachrules", "campaigns"], hiddenWith: "jobs" },
       { id: "v6-instant", label: "Instant leads", icon: "integrations", pages: ["lead-sources", "leadreport", "connectors"] },
       { id: "v6-find", label: "Find customers", icon: "retailers", pages: ["retailers"] },
     ],

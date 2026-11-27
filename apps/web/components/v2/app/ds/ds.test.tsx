@@ -155,8 +155,9 @@ describe("one tab row at most per page (owner, 13 Nov 2026)", () => {
 describe("the v6 menu with JOBS on (planner decision 19 Nov)", () => {
   const view = { modules: ["campaigns", "inbox", "office", "orders", "catalogue", "lead_desk"], features: ["jobs", "outreach", "offers", "tasks", "leads"] } as never;
   const off = { modules: ["campaigns", "inbox", "office", "orders", "catalogue", "lead_desk"], features: ["outreach", "offers", "tasks", "leads"] } as never;
-  it("the Jobs row comes after Today and carries Who wants offers, Call list and Tasks as its tabs", () => {
+  it("Campaigns leaves the menu with JOBS on; the Jobs row comes after Today and carries Who wants offers, Call list and Tasks as its tabs", () => {
     const rows = menuGroupsV6("owner", view).flatMap((g) => g.items);
+    expect(rows.map((r) => r.label)).not.toContain("Campaigns");
     expect(rows.map((r) => r.label).slice(0, 2)).toEqual(["Today", "AI Team"]);
     const jobs = rows.find((r) => r.id === "v6-jobs");
     expect(jobs?.members).toEqual(["jobs", "offerconsent", "calllist", "tasks"].filter((m) => (jobs?.members as string[]).includes(m)));
@@ -174,10 +175,13 @@ describe("the v6 menu with JOBS on (planner decision 19 Nov)", () => {
 describe("the app structure, step 1 (owner, 27 Nov 2026)", () => {
   const view = { modules: ["enquiries", "inbox", "reports", "lead_finder", "integrations"], features: ["app_v4", "outreach", "leads", "connectors", "developers", "jobs"] } as unknown as Parameters<typeof menuGroupsV6>[1];
   const rows = menuGroupsV6("owner", view).flatMap((g) => g.items);
-  it("Instant leads is ONE entry whose tabs are Sources, Analytics and Connectors (the pages that exist); Find customers is its own entry; Campaigns is in the menu", () => {
+  it("Instant leads is ONE entry whose tabs are Sources, Analytics and Connectors (the pages that exist); Find customers is its own entry; Campaigns is a row only where JOBS is off", () => {
     expect(rows.find((r) => r.id === "v6-instant")?.members).toEqual(["lead-sources", "leadreport", "connectors"]);
     expect(rows.find((r) => r.id === "v6-find")?.members).toEqual(["retailers"]);
-    expect(rows.map((r) => r.id)).toContain("v6-campaigns");
+    // Campaigns: a row where JOBS is off; with JOBS on its pages open the AI Team, so the row is not drawn twice
+    expect(rows.map((r) => r.id)).not.toContain("v6-campaigns");
+    const noJobs = { ...view, features: (view as unknown as { features: string[] }).features.filter((f) => f !== "jobs") } as unknown as Parameters<typeof menuGroupsV6>[1];
+    expect(menuGroupsV6("owner", noJobs).flatMap((g) => g.items).map((r) => r.id)).toContain("v6-campaigns");
   });
   it("Developers is a row only while its screens are on, and only for an owner or admin", () => {
     expect(rows.map((r) => r.id)).toContain("v6-developers");
