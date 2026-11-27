@@ -38,6 +38,11 @@ export const CASHFREE_FRAME = {
   sandbox: "https://sdk.cashfree.com https://sandbox.cashfree.com https://payments-test.cashfree.com",
   production: "https://sdk.cashfree.com https://api.cashfree.com https://payments.cashfree.com",
 } as const;
+/** The SDK opens the checkout by submitting a FORM to Cashfree's page (observed on staging, 27 Nov 2026: "Sending form data to https://sandbox.cashfree.com/pg/view/sessions/checkout violates form-action 'self'"): its own address, and where the payment returns to, are allowed to receive a form. */
+export const CASHFREE_FORM = {
+  sandbox: "https://sandbox.cashfree.com https://payments-test.cashfree.com",
+  production: "https://api.cashfree.com https://payments.cashfree.com",
+} as const;
 export const CASHFREE_CONNECT = {
   sandbox: "https://sandbox.cashfree.com https://payments-test.cashfree.com https://sdk.cashfree.com",
   production: "https://api.cashfree.com https://payments.cashfree.com https://sdk.cashfree.com",
@@ -61,7 +66,7 @@ export function buildCsp(nonce: string, dev: boolean, imageOrigin: string | null
     `connect-src 'self'${dev ? " ws: wss:" : ""}${voiceSocket ? ` ${voiceSocket}` : ""}${razorpay ? ` ${RAZORPAY_CONNECT}` : ""}${cashfreeOn ? ` ${CASHFREE_CONNECT[cashfreeOn]}` : ""}${facebook ? ` ${FACEBOOK_CONNECT}` : ""}`, // the API's socket address too where "Talk to your assistant" is on (BROWSER_VOICE): nothing else
     "object-src 'none'",
     "base-uri 'self'",
-    "form-action 'self'",
+    `form-action 'self'${cashfreeOn ? ` ${CASHFREE_FORM[cashfreeOn]}` : ""}`,
     // the Turnstile box is a frame of Cloudflare, allowed only where the check is on (its script is loaded by our own nonced script, which 'strict-dynamic' trusts)
     ...(turnstile || razorpay || cashfreeOn || facebook ? [`frame-src${turnstile ? " https://challenges.cloudflare.com" : ""}${razorpay ? ` ${RAZORPAY_FRAME}` : ""}${cashfreeOn ? ` ${CASHFREE_FRAME[cashfreeOn]}` : ""}${facebook ? ` ${FACEBOOK_FRAME}` : ""}`] : []),
     "frame-ancestors 'none'",
