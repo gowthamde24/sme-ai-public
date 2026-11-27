@@ -20,6 +20,11 @@ describe("C1's records search (docs/contracts/search.md)", () => {
     expect(out).toHaveLength(6);
     expect(() => parseSearch({ items: [] })).toThrow();
   });
+  it("reads the four kinds C1 added (call, chat, item, campaign), and the `subtitle` when there is no `sub`", () => {
+    const out = parseSearch({ groups: [{ kind: "call", items: [{ id: ID, title: "Ravi", subtitle: "Incoming" }] }, { kind: "chat", items: [{ id: ID, title: "Anita", sub: "…3210" }] }, { kind: "item", items: [{ id: ID, title: "Kanchi pattu", sub: "silk" }] }, { kind: "campaign", items: [{ id: ID, title: "Diwali offer", sub: "draft" }] }] });
+    expect(out.map((i) => i.kind)).toEqual(["call", "chat", "item", "campaign"]);
+    expect(out[0].sub).toBe("Incoming");
+  });
   it("asks with the person's token, only for 2 to 80 characters; a server without the route yet answers nothing", async () => {
     const f = stub(200, { groups: [{ kind: "lead", items: [{ id: ID, title: "Anjali", sub: null }] }] });
     expect(await searchRecords("tok", T, "an")).toHaveLength(1);

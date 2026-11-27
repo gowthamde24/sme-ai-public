@@ -1,5 +1,6 @@
 "use client";
 
+import { Building2, GraduationCap, Megaphone, MessageSquare, Package, Phone, ReceiptText, ShoppingBag, UserRound, type LucideIcon } from "lucide-react";
 import { CALL_LANG_NAMES } from "@/lib/assistant/types";
 import { isVoiceLang, type VoiceLang } from "@/lib/browser-voice/protocol";
 import { VoiceMic } from "../voice-input/LazyVoiceMic";
@@ -11,9 +12,15 @@ import { SpriteIcon } from "../icons";
 import { withPackWords, type Labels } from "../labels";
 import { hrefOf, menuGroups, type PackFrame, type Role } from "../nav";
 import { ownWords, rowWord } from "../nav-words";
-import { ACTIONS, SETTINGS_PARTS, matchItems, parseRecent, recordHref, type PaletteItem, type PaletteNames } from "./palette";
+import { ACTIONS, RECORD_KINDS, SETTINGS_PARTS, matchItems, parseRecent, recordHref, type PaletteItem, type PaletteNames } from "./palette";
 
-type Group = { key: string; title: string; items: PaletteItem[] };
+type Group = { key: string; title: string; kind?: string; items: PaletteItem[] };
+/** The icon of a record's kind, beside its title (a line icon in the muted colour). */
+const KIND_ICON: Record<string, LucideIcon> = { lead: UserRound, customer: Building2, call: Phone, chat: MessageSquare, quote: ReceiptText, order: ShoppingBag, item: Package, campaign: Megaphone, student: GraduationCap };
+function RecordIcon({ kind }: { kind: string }) {
+  const Icon = KIND_ICON[kind];
+  return Icon ? <Icon aria-hidden="true" data-record-icon={kind} className="size-4 shrink-0 text-muted" /> : null;
+}
 const ADMINS: readonly Role[] = ["owner", "admin"];
 
 /**
@@ -85,7 +92,7 @@ export function CommandPalette({ tenantId, role, pack, labels, names, words, rec
         .then((json: { items?: { kind: string; id: string; title: string; sub: string | null }[] }) => {
           const items = (json.items ?? []).flatMap((it) => {
             const href = recordHref(base, it.kind, it.id);
-            return href ? [{ id: `record:${it.kind}:${it.id}`, kind: "record" as const, label: it.title, names: [it.title], href, ...(it.sub ? { sub: it.sub } : {}) }] : [];
+            return href ? [{ id: `record:${it.kind}:${it.id}`, kind: "record" as const, recordKind: it.kind, label: it.title, names: [it.title], href, ...(it.sub ? { sub: it.sub } : {}) }] : [];
           });
           setFound({ q: asked, items });
         })
@@ -105,7 +112,9 @@ export function CommandPalette({ tenantId, role, pack, labels, names, words, rec
   const groups: Group[] = text
     ? [
         { key: "pages", title: w("palette.pages"), items: matchItems(text, pages).slice(0, 8) },
-        { key: "records", title: w("palette.records"), items: records },
+        // the records, one group for each kind with its own header (Leads, Calls, Chats, Items, Campaigns ...)
+        ...RECORD_KINDS.map((k) => ({ key: `records:${k}`, title: w(`palette.kind.${k}`), kind: k, items: records.filter((r) => r.recordKind === k) })),
+        { key: "records", title: w("palette.records"), items: records.filter((r) => !RECORD_KINDS.some((k) => k === r.recordKind)) },
         { key: "actions", title: w("palette.actions"), items: matchItems(text, actions).slice(0, 6) },
         { key: "ask", title: "", items: [{ id: "ask", kind: "ask" as const, label: w("palette.ask", { text }), names: [], href: `${base}/talk?${new URLSearchParams({ ask: text }).toString()}` }] },
       ].filter((g) => g.items.length > 0)
@@ -196,6 +205,7 @@ export function CommandPalette({ tenantId, role, pack, labels, names, words, rec
                     onClick={() => open(it)}
                     className={`flex min-h-11 cursor-pointer items-center gap-3 rounded-lg px-3 py-2 text-base ${on ? "bg-brand-bg text-brand-text" : "text-ink"} ${it.kind === "ask" ? "font-semibold" : ""}`}
                   >
+                    {it.recordKind ? <RecordIcon kind={it.recordKind} /> : null}
                     <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">{it.label}</span>
                     {it.sub ? <span className="shrink-0 truncate text-sm text-muted">{it.sub}</span> : null}
                   </div>

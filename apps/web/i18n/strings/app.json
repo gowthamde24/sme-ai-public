@@ -142823,5 +142823,104 @@
    "hi": "reviewed",
    "kn": "reviewed"
   }
+ },
+ "palette.kind.lead": {
+  "en": "Leads",
+  "te": "లీడ్స్",
+  "hi": "लीड",
+  "kn": "ಲೀಡ್ಸ್",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "palette.kind.customer": {
+  "en": "Customers",
+  "te": "కస్టమర్లు",
+  "hi": "ग्राहक",
+  "kn": "ಗ್ರಾಹಕರು",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "palette.kind.call": {
+  "en": "Calls",
+  "te": "కాల్స్",
+  "hi": "कॉल",
+  "kn": "ಕಾಲ್‌ಗಳು",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "palette.kind.chat": {
+  "en": "Chats",
+  "te": "చాట్స్",
+  "hi": "चैट",
+  "kn": "ಚಾಟ್‌ಗಳು",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "palette.kind.quote": {
+  "en": "Quotes",
+  "te": "కొటేషన్లు",
+  "hi": "कोटेशन",
+  "kn": "ಕೊಟೇಶನ್‌ಗಳು",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "palette.kind.order": {
+  "en": "Orders",
+  "te": "ఆర్డర్లు",
+  "hi": "ऑर्डर",
+  "kn": "ಆರ್ಡರ್‌ಗಳು",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "palette.kind.item": {
+  "en": "What you sell",
+  "te": "మీరు అమ్మేవి",
+  "hi": "आप जो बेचते हैं",
+  "kn": "ನೀವು ಮಾರುವುದು",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "palette.kind.campaign": {
+  "en": "Campaigns",
+  "te": "క్యాంపెయిన్లు",
+  "hi": "कैंपेन",
+  "kn": "ಕ್ಯಾಂಪೇನ್‌ಗಳು",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "palette.kind.student": {
+  "en": "Students",
+  "te": "స్టూడెంట్లు",
+  "hi": "स्टूडेंट",
+  "kn": "ಸ್ಟೂಡೆಂಟ್‌ಗಳು",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
  }
 }

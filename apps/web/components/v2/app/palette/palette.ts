@@ -8,7 +8,9 @@
  * A label matches in every language of the app and in English (`names`: the words of each language, the person's own first), whatever the case, the spaces or the punctuation.
  */
 export type PaletteKind = "page" | "action" | "record" | "ask" | "recent";
-export type PaletteItem = { id: string; kind: PaletteKind; label: string; names: readonly string[]; href: string; sub?: string };
+export type PaletteItem = { id: string; kind: PaletteKind; label: string; names: readonly string[]; href: string; sub?: string; /** a record's own kind (lead, call, chat ...): the palette groups the records by it, with a header and an icon */ recordKind?: string };
+/** The kinds of record, in the order the palette lists them (the same as the API's). */
+export const RECORD_KINDS = ["lead", "customer", "call", "chat", "quote", "order", "item", "campaign", "student"] as const;
 /** Each item's words in the four languages of the app (the person's own first), built by the server (names.ts). */
 export type PaletteNames = Readonly<Record<string, readonly string[]>>;
 
@@ -71,6 +73,14 @@ export function recordHref(base: string, kind: string, id: string): string | nul
       return `${base}/quotes/${id}`;
     case "student":
       return `${base}/students/${id}`;
+    case "call":
+      return `${base}/calls/${id}`;
+    case "chat":
+      return `${base}/chats/${id}`; // (`id` is the lead's id: C1)
+    case "item":
+      return `${base}/catalogue/${id}`;
+    case "campaign":
+      return `${base}/campaigns/${id}`;
     default:
       return null;
   }

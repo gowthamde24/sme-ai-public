@@ -3,10 +3,12 @@ import type { ReactNode } from "react";
 
 import { EmptyNext } from "@/components/v2/app/ds/EmptyNext";
 import { BeforeYouCall } from "@/components/v2/app/lead-desk/BeforeYouCall";
+import { LinkTabs } from "@/components/v2/app/ds/LinkTabs";
 import { PageHeader } from "@/components/v2/app/ds/PageHeader";
 import type { TeachActions } from "@/components/v2/app/ds/TeachThis";
 import type { DecisionResult } from "@/components/v2/app/today/actions-types";
-import type { CallDetail, CallRow } from "@/lib/api/calls";
+import type { CallCounts, CallDetail, CallRow } from "@/lib/api/calls";
+import { CALL_BUCKETS } from "@/lib/calls/buckets";
 import type { TimelineItem } from "@/lib/api/customer-timeline";
 import { byStatus, callsHref, lineOptions, narrow, type CallsQuery } from "@/lib/calls/filter";
 import { statusCounts } from "@/lib/calls/status";
@@ -54,6 +56,8 @@ export type CallsV6Props = {
   top?: ReactNode;
   /** JOBS (the simplicity pass): the status, the date and the search are one sentence with the choice inside, the number is under "More choices" */
   simple?: boolean;
+  /** How many calls are in each tab (`GET /calls/counts`); null = the API has no such route (yet) or it could not be read: no tabs, the plain list as before */
+  counts?: CallCounts | null;
 };
 
 /**
@@ -69,8 +73,17 @@ export function CallsV6(p: CallsV6Props) {
   const shown = byStatus(narrowed, p.query.status);
   const live = all.filter((c) => c.live);
   const open = p.phoneOpen;
-  const filtered = p.query.status !== "all" || p.query.when !== "any" || p.query.line !== null || p.query.q !== "";
-  const emptyPage = p.calls !== null && all.length === 0 && !open;
+  const filtered = p.query.status !== "all" || p.query.when !== "any" || p.query.line !== null || p.query.q !== "" || p.query.bucket !== "all";
+  const emptyPage = p.calls !== null && all.length === 0 && !open && p.query.bucket === "all";
+  // the tabs All | Incoming | Outgoing | Missed | Test | Other, each a real link to `?bucket=` (the other choices of the address are kept); the counts overlap and are shown as the API sent them
+  const tabs = p.counts ? (
+    <LinkTabs
+      label={t("calls6.tabs.label")}
+      part="calls-tabs"
+      className="!mt-4"
+      tabs={CALL_BUCKETS.map((b) => ({ key: b, label: t(`calls6.tab.${b}`), href: callsHref(p.base, { ...p.query, bucket: b }), current: p.query.bucket === b, count: p.counts?.buckets[b] ?? null }))}
+    />
+  ) : null;
   const header = (
     <PageHeader
       title={t("calls6.title")}
@@ -110,6 +123,7 @@ export function CallsV6(p: CallsV6Props) {
     <main className={`${pageMain} lg:pb-28`} lang={p.lang} data-screen="calls">
       {p.help}
       {header}
+      <div className={open ? "hidden lg:block" : undefined}>{tabs}</div>
       <div className="mt-4">
         <BeforeYouCall words={p.words} open={false} />
       </div>

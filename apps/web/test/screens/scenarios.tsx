@@ -56,6 +56,8 @@ import {
 import * as EDU from "@/lib/api/education-fixtures";
 import { parseActivity, parseActivityUsage, parseEndpoints, parseEvents } from "@/lib/api/webhooks-out";
 import { parseBalanceAndDebt, parseInvoice, parseOptions, parseStatement, parseTopups } from "@/lib/api/credits";
+import { parsePerformance } from "@/lib/api/performance";
+import { parseUsageByEmployee } from "@/lib/api/usage-by-employee";
 import { parseBillingBalance } from "@/lib/billing-v6/balance";
 import { parseActivity as parseEmployeeActivity, parseEmployee, parseEmployees } from "@/lib/api/employees";
 import { parseList, parseLists, parseRows } from "@/lib/api/lists";
@@ -1687,6 +1689,8 @@ const v6Calls = (role: Role, extra: Record<string, unknown> = {}, items?: unknow
   ...base(role),
   // the panel shows the live call (or the newest) by default
   getCall: () => v6CallDetail(role, { id: V6_LIVE, live: true, state: "in_progress", answered_at: "2026-10-06T04:50:00Z", elapsed_s: 42, outcome: null, category: null, summary_short: null, summary: null }),
+  // IA step 2: the tabs' counts (C1's GET /calls/counts)
+  getCallCounts: async () => (await callsModule()).parseCallCounts({ buckets: { all: 4, incoming: 2, outgoing: 2, missed: 1, test: 1, other: 2 }, statuses: { completed: 1, transferred: 0, no_answer: 1, rejected: 1, spam: 0, live: 1 } }),
   listCalls: async () =>
     (await callsModule()).parseCallsPage({
       items: items ?? [
@@ -1705,6 +1709,8 @@ const v6CallDetail = async (role: Role, over: Record<string, unknown> = {}) =>
 add({ id: "v6-calls", roles: ["owner", "sales"], render: () => withEnv(V6, async () => (await import("@/app/app/tenants/[tenantId]/calls/page")).default(props({}))), handlers: (role) => v6Calls(role) as never });
 add({ id: "v6-calls-filtered", roles: ["owner"], render: () => withEnv(V6, async () => (await import("@/app/app/tenants/[tenantId]/calls/page")).default(props({}, { status: "no_answer", q: "sita" }))), handlers: (role) => v6Calls(role) as never });
 add({ id: "v6-calls-empty", roles: ["owner"], render: () => withEnv(V6, async () => (await import("@/app/app/tenants/[tenantId]/calls/page")).default(props({}))), handlers: (role) => v6Calls(role, {}, []) as never });
+add({ id: "v6-calls-missed-tab", roles: ["owner"], render: () => withEnv(V6, async () => (await import("@/app/app/tenants/[tenantId]/calls/page")).default(props({}, { bucket: "missed" }))), handlers: (role) => v6Calls(role, {}, [{ ...CALL_ROW, id: "99999999-9999-4999-8999-999999999934", state: "no_answer", outcome: null, category: null, summary_short: null, elapsed_s: 0, who: "Sita (synthetic)" }]) as never });
+add({ id: "v6-calls-no-counts", roles: ["owner"], render: () => withEnv(V6, async () => (await import("@/app/app/tenants/[tenantId]/calls/page")).default(props({}))), handlers: (role) => v6Calls(role, { getCallCounts: () => { throw new ApiRequestError(404, "not_found", "x"); } }) as never });
 add({ id: "v6-calls-unreadable", roles: ["owner"], render: () => withEnv(V6, async () => (await import("@/app/app/tenants/[tenantId]/calls/page")).default(props({}))), handlers: (role) => ({ ...base(role), listCalls: () => { throw new ApiRequestError(429, "rate_limited", "x", undefined, undefined, 30); } }) });
 add({
   id: "v6-call",
@@ -1856,18 +1862,42 @@ add({ id: "what-you-sell-mock-pricelist", roles: ["owner", "sales"], render: sel
 // CREDITS_SCREENS (29 Nov 2026): Credits and billing (balance, Add credits, low-balance line, statement, invoices) and one GST invoice
 const creditsEnv = <T,>(run: () => Promise<T>) => withEnv({ ...V6_ENV, CREDITS_SCREENS: "1" }, run);
 const CR_PRESETS = [500, 1000, 2000, 5000].map((r) => ({ added_paise: r * 100, gst_paise: r * 18, total_paise: r * 118, added_text: `₹${r.toLocaleString("en-IN")}`, gst_text: "", total_text: "" }));
+const CR_EMP = { name: "Priya", role: "receptionist", is_default: true, status: "on", spent_paise: 5500, spent_text: "₹55", calls: 12, minutes: 11, avg_paise_per_call: 458, avg_per_call_text: "₹4.58", avg_call_seconds: 55, share: 0.7857 };
+const CR_USAGE = {
+  days: 30, total_spent_paise: 7000, total_spent_text: "₹70",
+  employees: [{ ...CR_EMP, employee_id: "66666666-6666-4666-8666-666666666666" }, { ...CR_EMP, employee_id: "55555555-5555-4555-8555-555555555555", name: "Ravi", role: "follow_up", is_default: false, spent_paise: 1000, spent_text: "₹10", calls: 3, minutes: 2, avg_paise_per_call: 333, avg_per_call_text: "₹3.33", share: 0.1429 }],
+  searches: { spent_paise: 500, spent_text: "₹5", searches: 10, share: 0.0714 }, balance_paise: 482500, balance_text: "₹4,825", daily_spend_paise: 233, runway_days: 2070, runway_text: "about 2070 days", spent_24h_paise: 900, spent_24h_text: "₹9", calls_30d: 15,
+  last_top_up: { at: "2026-11-24T10:01:00Z", amount_paise: 100000, amount_text: "₹1,000" },
+};
 const crHandlers = (low: boolean, empty = false) => (role: Role): Record<string, Handler> => ({
   ...base(role),
   getBalance: () => parseBalanceAndDebt({ balance_paise: low ? 25000 : 482500, balance_text: low ? "₹250" : "₹4,825", low, minutes_estimate: low ? 3 : 96 }),
   getOptions: () => parseOptions({ gst_percent: 18, presets: CR_PRESETS, custom_min_rupees: 100, custom_max_rupees: 100000, mode: "fake", checkout_ready: true }),
   listTopups: () => parseTopups({ items: empty ? [] : [{ order_id: "order_1", state: "paid", added_text: "₹1,000", total_text: "₹1,180", created_at: "2026-11-24T10:00:00Z", paid_at: "2026-11-24T10:01:00Z", invoice_number: "S19-2627-000001", refunded: false }, { order_id: "order_2", state: "abandoned", added_text: "₹500", total_text: "₹590", created_at: "2026-11-23T10:00:00Z", paid_at: null, invoice_number: null, refunded: false }] }),
   getStatement: () => parseStatement({ items: empty ? [] : [{ at: "2026-11-24T10:01:00Z", kind: "credit", label: "Top-up", amount_paise: 100000, amount_text: "₹1,000", balance_after_text: "₹1,250", invoice_number: "S19-2627-000001" }, { at: "2026-11-24T12:00:00Z", kind: "usage", label: "Calls", amount_paise: -2500, amount_text: "-₹25", balance_after_text: "₹1,225", invoice_number: null }], has_more: false, balance_text: "₹1,225" }),
+  getUsageByEmployee: () => parseUsageByEmployee(CR_USAGE),
+  getWorkspaceProfile: () => parseWorkspaceProfile({ name: "Sri Lakshmi Textiles (synthetic)", type: "textiles", type_name: "Textiles", type_label: null, city: "Guntur", phone: null, address_line: "12 Main Road", area: "Brodipet", pincode: "522002", languages: ["te", "en"], logo_url: null, name_used_in: ["menu_header"], updated_at: null }),
+  getBusinessProfile: () => ({ gstin: "36ABCDE1234F1Z5", state: "Telangana" }),
   getInvoice: () => parseInvoice({ number: "S19-2627-000001", kind: "topup", issued_at: "2026-11-24T10:01:00Z", description: "Stack19 credits", subtotal_text: "₹1,000", gst_text: "₹180", total_text: "₹1,180", gst_percent: 18, tax_split: "cgst_sgst", cgst_text: "₹90", sgst_text: "₹90", buyer_name: "Sri Lakshmi Textiles", buyer_gstin: "36ABCDE1234F1Z5", seller_name: "Stack19", seller_gstin: "36AAAAA0000A1Z5", seller_details_missing: false }),
 });
 add({ id: "credits-page", roles: ["owner", "admin"], render: () => creditsEnv(async () => (await import("@/app/app/tenants/[tenantId]/billing/page")).default(props({}))), handlers: crHandlers(false) });
 add({ id: "credits-page-low", roles: ["owner"], render: () => creditsEnv(async () => (await import("@/app/app/tenants/[tenantId]/billing/page")).default(props({}))), handlers: crHandlers(true) });
 add({ id: "credits-page-empty", roles: ["owner"], render: () => creditsEnv(async () => (await import("@/app/app/tenants/[tenantId]/billing/page")).default(props({}))), handlers: crHandlers(false, true) });
 add({ id: "credits-page-debt", roles: ["owner"], render: () => creditsEnv(async () => (await import("@/app/app/tenants/[tenantId]/billing/page")).default(props({}))), handlers: (role) => ({ ...crHandlers(true)(role), getBalance: () => parseBalanceAndDebt({ balance_paise: 0, owed_paise: 3500, low: true }) }) });
+const crPage = (search: Record<string, string>) => () => creditsEnv(async () => (await import("@/app/app/tenants/[tenantId]/billing/page")).default(props({}, search)));
+add({ id: "credits-statement-tab", roles: ["owner", "admin"], render: crPage({ tab: "statement" }), handlers: crHandlers(false) });
+add({ id: "credits-details-tab", roles: ["owner", "admin"], render: crPage({ tab: "details" }), handlers: crHandlers(false) });
+add({ id: "credits-spend-90", roles: ["owner"], render: crPage({ days: "90" }), handlers: (role) => ({ ...crHandlers(false)(role), getUsageByEmployee: () => parseUsageByEmployee({ ...CR_USAGE, days: 90 }) }) });
+add({ id: "credits-spend-nothing", roles: ["owner"], render: crPage({}), handlers: (role) => ({ ...crHandlers(false)(role), getUsageByEmployee: () => parseUsageByEmployee({ ...CR_USAGE, total_spent_paise: 0, total_spent_text: "₹0", employees: [{ ...CR_EMP, employee_id: "66666666-6666-4666-8666-666666666666", spent_paise: 0, spent_text: "₹0", calls: 0, minutes: 0, avg_paise_per_call: null, avg_per_call_text: null, avg_call_seconds: null, share: null }], searches: { spent_paise: 0, spent_text: "₹0", searches: 0, share: null }, daily_spend_paise: null, runway_days: null, runway_text: null, spent_24h_paise: 0, spent_24h_text: "₹0", calls_30d: 0, last_top_up: null }) }) });
+add({ id: "credits-no-usage-route", roles: ["owner"], render: crPage({}), handlers: (role) => ({ ...crHandlers(false)(role), getUsageByEmployee: () => { throw new ApiRequestError(404, "not_found", "x"); } }) });
+// PERFORMANCE (IA step 2; C1's docs/contracts/insights.md): how the calls went, a plain page for Owner, Admin and Sales
+const PERF = { days: 30, include_test: false, attempt_limit: 3, calls: { total: 42, answered: 25, qualified: 12, callbacks: 4, answer_rate: 0.6098, qualified_rate: 0.48 }, never_reached: 5, speed_to_first_call_median_s: 190, avg_attempts_to_reach: 1.6, funnel: { received: 30, dialed: 26, answered: 20, qualified: 11, visit_booked: 6 }, by_day: Array.from({ length: 30 }, (_, i) => ({ day: `2026-11-${String(i + 1).padStart(2, "0")}`, calls: (i * 7) % 6, answered: (i * 7) % 4, qualified: (i * 7) % 2 })) };
+const PERF_NONE = { ...PERF, calls: { total: 0, answered: 0, qualified: 0, callbacks: 0, answer_rate: null, qualified_rate: null }, never_reached: 0, speed_to_first_call_median_s: null, avg_attempts_to_reach: null, funnel: { received: 0, dialed: 0, answered: 0, qualified: 0, visit_booked: 0 }, by_day: PERF.by_day.map((d) => ({ ...d, calls: 0, answered: 0, qualified: 0 })) };
+const perfPage = (search: Record<string, string> = {}) => () => import("@/app/app/tenants/[tenantId]/performance/page").then((m) => m.default(props({}, search)));
+add({ id: "performance", roles: ["owner", "admin", "sales", "viewer"], render: perfPage(), handlers: (role) => ({ ...base(role), getPerformance: () => parsePerformance(PERF) }) });
+add({ id: "performance-empty", roles: ["owner"], render: perfPage(), handlers: (role) => ({ ...base(role), getPerformance: () => parsePerformance(PERF_NONE) }) });
+add({ id: "performance-90-with-test", roles: ["owner"], render: perfPage({ days: "90", test: "1" }), handlers: (role) => ({ ...base(role), getPerformance: () => parsePerformance({ ...PERF, days: 90, include_test: true }) }) });
+add({ id: "performance-not-available", roles: ["owner"], render: perfPage(), handlers: (role) => ({ ...base(role), getPerformance: () => { throw new ApiRequestError(404, "not_found", "x"); } }) });
 add({ id: "credits-invoice", roles: ["owner", "admin"], render: () => creditsEnv(async () => (await import("@/app/app/tenants/[tenantId]/billing/invoices/[number]/page")).default(props({ number: "S19-2627-000001" }))), handlers: crHandlers(false) });
 
 // Developers > Webhooks and Activity (C1's webhooks-out.md and developer-api.md): one address that is failing and one that is fine, the five events, the counts and the requests; and the same tabs while the API has them off (404)

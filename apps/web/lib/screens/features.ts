@@ -5,7 +5,7 @@ import { appV4, crmPushScreens, developerKeysScreens, earlyAccess, employeeScree
  * only a convenience. Read by the SERVER at request time (the flags are environment variables, not baked into the bundle).
  */
 /** `app_v4`: the pages that exist only in app v4 (APP_V4), e.g. the Phone calls list. */
-export type Feature = "leads" | "outreach" | "tasks" | "topups" | "app_v4" | "offers" | "early_access" | "jobs" | "connectors" | "employees" | "developers";
+export type Feature = "leads" | "outreach" | "tasks" | "topups" | "app_v4" | "offers" | "early_access" | "jobs" | "connectors" | "employees" | "developers" | "campaigns_all";
 
 export function enabledFeatures(): Feature[] {
   const on: Feature[] = [];
@@ -15,6 +15,7 @@ export function enabledFeatures(): Feature[] {
   if (topupScreens() !== "off") on.push("topups");
   if (offerScreens() !== "off") on.push("offers"); // campaigns S4: Who wants offers, the offer form
   if (jobsScreens() !== "off") on.push("jobs"); // JOBS: the Jobs row and page
+  if (jobsScreens() !== "off" && outreachScreens() !== "off") on.push("campaigns_all"); // JOBS + OUTREACH: the Campaigns row opens the Campaigns page itself (?all=1)
   if (developerKeysScreens() !== "off") on.push("developers"); // DEVELOPER_KEYS_SCREENS: the Developers page (keys, webhooks, activity)
   if (jobsScreens() !== "off" && employeeScreens() !== "off") on.push("employees"); // EMPLOYEES: the AI Team row opens the employees
   if (crmPushScreens() !== "off") on.push("connectors"); // results into the business's own CRM or sheet

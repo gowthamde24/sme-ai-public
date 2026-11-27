@@ -1,0 +1,43 @@
+import { makeT, type Words } from "../../words";
+import { cardBox } from "../../Card";
+
+const RULES = [1, 2, 3, 4, 5, 6] as const;
+
+/** The public page that says the same in full (the site's acceptable-use page). */
+export const CALLING_RULES_HREF = "/acceptable-use";
+
+/**
+ * "Before you start calling" (owner, 27 Nov 2026; IA step 2): OUR six rules of calling in plain words, ONE component and ONE set of words (`calling.rules.`) for every screen that starts calling: the Phone numbers page, the campaign and offer start pages, the call plan,
+ * the Calls page (Lead sources folds it). A Card with the heading inside; `open` = the six lines are showing, otherwise the card is folded and the summary reads "Read the six rules". The hours are the call gate's own (10:00 to 21:00), do-not-call is automatic, the
+ * business is the caller. "Learn more" opens the public acceptable-use page. Server markup: a native <details>, no script.
+ */
+export function CallingRules({ words, open = true }: { words: Words; open?: boolean }) {
+  const t = makeT(words);
+  return (
+    <section data-part="calling-rules" data-open={open ? "true" : "false"} className={cardBox}>
+      <details open={open} className="group">
+        <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 py-1 [&::-webkit-details-marker]:hidden">
+          <h2 className="m-0 min-w-0 font-display text-[17px] font-extrabold text-ink">{t("calling.rules.title")}</h2>
+          <span data-part="rules-read" className="shrink-0 text-sm font-semibold text-muted group-open:hidden">
+            {t("calling.rules.read")}
+          </span>
+        </summary>
+        <ol role="list" className="m-0 mt-1 list-none p-0">
+          {RULES.map((n) => (
+            <li key={n} data-rule={n} className="grid grid-cols-[26px_minmax(0,1fr)] gap-3 border-t border-line py-2.5 text-[15px] text-ink">
+              <span aria-hidden="true" className="grid size-[22px] place-items-center rounded-md border border-line text-[13px] font-bold text-muted">
+                {n}
+              </span>
+              <span className="min-w-0 break-words">{t(`calling.rules.${n}`)}</span>
+            </li>
+          ))}
+        </ol>
+        <p className="m-0 border-t border-line pt-2">
+          <a data-part="rules-more" href={CALLING_RULES_HREF} className="inline-flex min-h-11 items-center text-[15px] font-semibold text-ink underline underline-offset-4">
+            {t("calling.rules.more")}
+          </a>
+        </p>
+      </details>
+    </section>
+  );
+}

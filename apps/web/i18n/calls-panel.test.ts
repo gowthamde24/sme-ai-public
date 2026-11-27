@@ -22,8 +22,7 @@ const source = (dir: string) => fs.readdirSync(dir).filter((f) => /\.tsx$/.test(
 describe("the calls panel strings", () => {
   it("has the strings (rules, hear, lines, billing)", () => {
     expect(keys.length).toBeGreaterThanOrEqual(30);
-    for (const k of ["cpn.rules.title", "cpn.rules.read", "cpn.hear.title", "cpn.hear.start", "cpn.once.title", "cpn.once.count", "cpn.once.note", "cpn.once.add", "cpn.bill.title"]) expect(keys, k).toContain(k);
-    for (const n of [1, 2, 3, 4, 5]) expect(keys).toEqual(expect.arrayContaining([`cpn.rule.${n}.b`, `cpn.rule.${n}.t`]));
+    for (const k of ["cpn.hear.title", "cpn.hear.start", "cpn.once.title", "cpn.once.count", "cpn.once.note", "cpn.once.add", "cpn.bill.title"]) expect(keys, k).toContain(k);
     for (const n of [1, 2, 3, 4]) expect(keys).toEqual(expect.arrayContaining([`cpn.bill.${n}.b`, `cpn.bill.${n}.t`]));
   });
   it("every key has all four languages, the same {placeholders}, and the three others in their own script (no other Indian script mixed in)", () => {
@@ -45,14 +44,12 @@ describe("the calls panel strings", () => {
       expect(["draft", "reviewed"]).toContain(dict[k].status.te);
     } // Telugu is approved (owner, 26 Nov 2026)
   });
-  it("the rules say what the call gate does (9 am to 9 pm) in every language, and no string writes a price", () => {
+  it("no string writes a price", () => {
     for (const lang of ["en", "te", "hi", "kn"] as const) {
-      expect(dict["cpn.rule.2.t"][lang], lang).toMatch(/9/);
       for (const k of keys) expect(dict[k][lang], `${k}:${lang}`).not.toMatch(/₹|\bRs\.?\s?\d|रु\s?\d/);
     }
   });
-  it("the machine-draft wording follows the owner's Telugu rule: అనుమతి for consent, English business words, no bookish forms", () => {
-    expect(dict["cpn.rule.1.b"].te).toContain("అనుమతి");
+  it("the wording follows the owner's Telugu rule: English business words, no bookish forms", () => {
     for (const k of keys) expect(dict[k].te, k).not.toMatch(/సందేశం|దయచేసి|నిర్ణయం/);
   });
   it("the English is plain: no fill-in-the-blank brackets, no ids, no jargon", () => {
@@ -70,13 +67,12 @@ describe("the screens of the panel", () => {
       for (const m of src.matchAll(/`(cpn\.[a-z0-9.]+\.)\$\{/g)) families.push(m[1]);
     }
     // the pages name the prefixes they ask the store for
-    for (const f of ["app/app/tenants/[tenantId]/calls/calls-v6-data.tsx", "app/app/tenants/[tenantId]/lead-sources/page.tsx", "app/app/tenants/[tenantId]/phone-number/page.tsx", "app/app/tenants/[tenantId]/billing/page.tsx"]) {
+    for (const f of ["app/app/tenants/[tenantId]/calls/calls-v6-data.tsx", "app/app/tenants/[tenantId]/phone-number/page.tsx", "app/app/tenants/[tenantId]/billing/page.tsx"]) {
       const src = fs.readFileSync(path.join(WEB, f), "utf8");
       expect(/"cpn\.[a-z.]+"/.test(src), f).toBe(true);
     }
     expect([...named].filter((k) => !(k in dict) && !families.some((p) => k.startsWith(p)))).toEqual([]);
     const unused = keys.filter((k) => !named.has(k) && !families.some((p) => k.startsWith(p)));
-    // the sub-lines of the families (`cpn.rule.${n}.b`) are reached through the template literal
     expect(unused).toEqual([]);
   });
   it("no screen of the panel has a word of its own: all text goes through the store (no English in the JSX)", () => {

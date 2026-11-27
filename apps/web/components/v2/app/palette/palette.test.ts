@@ -65,6 +65,10 @@ describe("the command palette's items (owner, 6 Nov 2026)", () => {
   it("routes a record by its kind and id only, never by an address the API wrote", () => {
     expect(recordHref(B, "lead", ID)).toBe(`${B}/leads/${ID}`);
     expect(recordHref(B, "customer", ID)).toBe(`${B}/companies/${ID}`);
+    expect(recordHref(B, "call", ID)).toBe(`${B}/calls/${ID}`);
+    expect(recordHref(B, "chat", ID)).toBe(`${B}/chats/${ID}`);
+    expect(recordHref(B, "item", ID)).toBe(`${B}/catalogue/${ID}`);
+    expect(recordHref(B, "campaign", ID)).toBe(`${B}/campaigns/${ID}`);
     expect(recordHref(B, "order", ID)).toBe(`${B}/orders/${ID}`);
     expect(recordHref(B, "quote", ID)).toBe(`${B}/quotes/${ID}`);
     expect(recordHref(B, "student", ID)).toBe(`${B}/students/${ID}`);

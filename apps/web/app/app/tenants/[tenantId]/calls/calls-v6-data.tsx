@@ -5,13 +5,13 @@ import { CallsV6 } from "@/components/v2/app/calls/v6/CallsV6";
 import { Repoll } from "@/components/v2/app/calls/v6/Lazy";
 import { wordsFor } from "@/i18n/app-words";
 import { getLang } from "@/i18n/get-lang";
-import { getCall, listCalls, type CallDetail, type CallsPage } from "@/lib/api/calls";
+import { getCall, getCallCounts, listCalls, type CallCounts, type CallDetail, type CallsPage } from "@/lib/api/calls";
 import { ApiAuthError } from "@/lib/api/client";
 import { isCanonicalUuid } from "@/lib/api/crm";
 import { fetchTimeline, type TimelineItem } from "@/lib/api/customer-timeline";
 import { callsHref, defaultCallId, parseCallsQuery, shortWhen } from "@/lib/calls/filter";
 import { refuseWhy } from "@/lib/calls/view";
-import { BeforeYouStart } from "@/components/v2/app/calls/panel/BeforeYouStart";
+import { CallingRules } from "@/components/v2/app/calls/panel/CallingRules";
 import { HearItYourself } from "@/components/v2/app/calls/panel/Lazy";
 import { browserVoice, callsPanel, jobsScreens, teachScreens, testCallScreens } from "@/lib/screens/flag";
 
@@ -49,12 +49,16 @@ export async function CallsV6Page(o: { token: string; tenantId: string; role: st
   // CALLS_PANEL: the rules, and (for the Owner and Admin, where BROWSER_VOICE is on) the browser test call with the words of the talk body it draws
   const panel = callsPanel();
   const hear = panel && writer && browserVoice();
-  const words = wordsFor(lang, ["calls6.", "bsc.", "ph.", "oc.", "outcome.cat.", "outcome.result.", "dst.teach", "today.err.", ...(simple ? ["jobs.pg.calls."] : []), ...(panel ? ["cpn.rules.", "cpn.rule.", "cpn.hear."] : []), ...(hear ? ["dst.", "bv.chat.plan.", "bv.chat.state.", "bv.chat.err.", "bv.end.", "bv.live.", "tt.practice."] : [])], ["dta.btn.working", ...(simple ? ["jobs.pg.more"] : [])]);
+  const words = wordsFor(lang, ["calls6.", "calling.rules.", "ph.", "oc.", "outcome.cat.", "outcome.result.", "dst.teach", "today.err.", ...(simple ? ["jobs.pg.calls."] : []), ...(panel ? ["cpn.hear."] : []), ...(hear ? ["dst.", "bv.chat.plan.", "bv.chat.state.", "bv.chat.err.", "bv.end.", "bv.live.", "tt.practice."] : [])], ["dta.btn.working", ...(simple ? ["jobs.pg.more"] : [])]);
   const now = clock();
   const why = (reason: string | null) => words[`ph.why.${refuseWhy(reason)}`] ?? "";
-  const listed = await Promise.allSettled([listCalls(token, tenantId, cursor)]).then(([r]) => r);
+  // the tabs' counts come with the list; an API without the counts route (404) or one that cannot be read leaves the tabs out and the plain list stays
+  const [listed, counted] = await Promise.allSettled([listCalls(token, tenantId, cursor, query.bucket), getCallCounts(token, tenantId)]);
+  let counts: CallCounts | null = null;
   if (listed.status === "fulfilled") page = listed.value;
   else if (listed.reason instanceof ApiAuthError) redirect("/login");
+  if (counted.status === "fulfilled") counts = counted.value;
+  else if (counted.reason instanceof ApiAuthError) redirect("/login");
   // the call the panel shows: the one in the address; else the live call, else the newest (approved mock). Only a call picked in the address opens the panel on a phone.
   const shownId = callId ?? (page ? defaultCallId(page.items, query, now, words, why) : null);
   if (shownId) {
@@ -79,7 +83,7 @@ export async function CallsV6Page(o: { token: string; tenantId: string; role: st
   const top = panel ? (
     <div className="flex min-w-0 flex-col gap-4">
       {hear ? <HearItYourself words={words} language={new Intl.DisplayNames([lang], { type: "language" }).of(lang) ?? lang} base={base} /> : null}
-      <BeforeYouStart words={words} open />
+      <CallingRules words={words} open />
     </div>
   ) : null;
   const takeOverUrl: string | null = null; // listening in and taking over is not offered at launch (owner, 18 Nov): the API answers 409 takeover_unavailable
@@ -117,6 +121,7 @@ export async function CallsV6Page(o: { token: string; tenantId: string; role: st
       top={top}
       repoll={anyLive && !cursor ? <Repoll seconds={page?.pollAfterS ?? 5} /> : null}
       simple={simple}
+      counts={counts}
     />
   );
 }

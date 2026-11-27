@@ -117,9 +117,11 @@ export const NAV: readonly NavGroup[] = [
       // night 4 (jobs DR, DS): Lead Desk, the core for every business, and "Ask Vijaya to do it". Each exists only while its feature flag is on (lib/screens/features.ts); they are tabs of Customers, Calls and Reports
       { id: "leaddesk", label: "Leads", icon: "leads", path: "/lead-desk", feature: "leads", roles: ALL_ROLES },
       { id: "import", label: "Add leads", icon: "customers", path: "/import", also: ["/add-lead"], feature: "leads", roles: WRITERS },
-      { id: "outreach", label: "Campaigns", icon: "campaigns", path: "/outreach", feature: "outreach", roles: WRITERS },
+      { id: "outreach", label: "Campaigns", icon: "campaigns", path: "/outreach", feature: "outreach", unlessFeature: "jobs", roles: WRITERS },
+      // JOBS on: the Campaigns page is reached with ?all=1 (the plain address opens the AI Team, where a campaign is a job): the Campaigns row of the side menu stays visible (owner, 27 Nov 2026)
+      { id: "outreachall", label: "Campaigns", icon: "campaigns", path: "/outreach?all=1", also: ["/outreach", "/outreach/new", "/outreach/batches", "/campaigns"], feature: "campaigns_all", roles: WRITERS },
       // 17 Nov (owner): the standing rules and the calling hours are a tab of their own, apart from the one-off campaigns
-      { id: "outreachrules", label: "Rules", icon: "campaigns", path: "/outreach/rules", feature: "outreach", roles: WRITERS },
+      { id: "outreachrules", label: "Rules", icon: "campaigns", path: "/outreach/rules", feature: "outreach", unlessFeature: "jobs", roles: WRITERS },
       // campaigns S4 (17 Nov, behind OFFER_SCREENS): who said yes to offers; under More on the Campaigns row
       { id: "jobs", label: "Work", icon: "jobs", path: "/jobs", also: ["/do-not-call"], feature: "jobs", roles: ALL_ROLES },
       // AI employees (owner, 26 Nov 2026): while EMPLOYEES is on the AI Team row opens the list of employees; the jobs page stays under it
@@ -202,7 +204,7 @@ export const MENU: readonly MenuEntry[] = [
   { id: "assistant", group: "overview", label: "Talk to assistant", icon: "assistant", members: ["assistant"] },
   { id: "leads", group: "sell", label: "Leads", icon: "leads", members: ["leaddesk", "leads", "customers", "import", "sites"], bar: true, count: "leads" },
   { id: "find", group: "sell", label: "Find customers", icon: "find", members: ["retailers"] },
-  { id: "calls", group: "sell", label: "Calls", icon: "calls", members: ["phonecalls", "outreach", "outreachrules", "offerconsent", "calllist", "campaigns", "tasks", "live"], bar: true, count: "calls" },
+  { id: "calls", group: "sell", label: "Calls", icon: "calls", members: ["phonecalls", "outreach", "outreachall", "outreachrules", "offerconsent", "calllist", "campaigns", "tasks", "live"], bar: true, count: "calls" },
   { id: "chats", group: "sell", label: "Chats", icon: "chats", members: ["chats", "outbox", "templates"], bar: true, count: "chats" },
   { id: "followups", group: "sell", label: "Follow-ups", icon: "followups", members: ["followups"], count: "followups" },
   { id: "visits", group: "sell", label: "Store visits", icon: "visits", members: ["visits"], count: "visits", labelOf: "visits" },
@@ -529,8 +531,8 @@ export const MENU_V6: readonly { id: MenuGroupId; label: string; rows: readonly 
     label: "Calling",
     rows: [
       { id: "v6-calls", label: "Calls", icon: "calls", pages: ["phonecalls", "live"], count: "calls" },
-      // with JOBS on, /campaigns and /outreach open the AI Team (a campaign is a job there), so the row is only where JOBS is off (checked in a real browser, 27 Nov 2026)
-      { id: "v6-campaigns", label: "Campaigns", icon: "campaigns", pages: ["outreach", "outreachrules", "campaigns"], hiddenWith: "jobs" },
+      // with JOBS on, /campaigns and /outreach open the AI Team (a campaign is a job there): the row then opens the Campaigns page with ?all=1 (page `outreachall`)
+      { id: "v6-campaigns", label: "Campaigns", icon: "campaigns", pages: ["outreachall", "outreach", "outreachrules", "campaigns"] },
       { id: "v6-instant", label: "Instant leads", icon: "integrations", pages: ["lead-sources", "leadreport", "connectors"] },
       { id: "v6-find", label: "Find customers", icon: "retailers", pages: ["retailers"] },
     ],
