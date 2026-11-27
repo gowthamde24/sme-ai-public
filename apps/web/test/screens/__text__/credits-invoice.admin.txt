@@ -1,7 +1,18 @@
 [← Credits and billing](/app/tenants/22222222-2222-2222-2222-222222222222/billing)
-# Invoice S19-2627-000001
-24 November 2026
-Stack19 GSTIN 36AAAAA0000A1Z5
-Sri Lakshmi Textiles GSTIN 36ABCDE1234F1Z5
-Stack19 credits ₹1,000 CGST 9% ₹90 SGST 9% ₹90 Total ₹1,180
 [button type=button: Print]
+Stack19 Stack19 GSTIN: 36AAAAA0000A1Z5
+# Tax invoice
+S19-2627-000001 24 Nov 2026 Paid Amount paid Paid ₹1,180 Stack19 credits Bill to Sri Lakshmi Textiles GSTIN: 36ABCDE1234F1Z5 Place of supply — Within the state: CGST and SGST apply
+table:
+  | th Description | th SAC | th Qty | th Rate | th Taxable value | th CGST 9% + SGST 9% | th Amount |
+  | Stack19 credits |  | 1 | ₹1,000 | ₹1,000 | ₹90 + ₹90 | ₹1,180 |
+Amount in words —
+Taxable value
+₹1,000
+CGST 9%
+₹90
+SGST 9%
+₹90
+Total
+₹1,180
+This is a computer-generated invoice and needs no signature. Stack19 · stack19.com · support@stack19.com

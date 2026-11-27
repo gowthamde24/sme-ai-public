@@ -822,3 +822,12 @@
 /* EVERY On/Off switch of the app reads the same (owner, 26 Nov 2026): GREEN when on, RED when off (the AA text colours, white knob). The track is the aria-hidden span inside a role=switch button. */
 [data-ui="v2"][data-ds="6"] button[role="switch"][aria-checked="true"] > span[aria-hidden="true"] { background-color: var(--v2-green-text) !important; }
 [data-ui="v2"][data-ds="6"] button[role="switch"][aria-checked="false"] > span[aria-hidden="true"] { background-color: var(--v2-red-text) !important; }
+
+/* The tax invoice (owner, 27 Nov 2026): print only the A4 sheet, no app chrome, colours as drawn (the logo and the Paid mark) */
+@page { size: A4; margin: 12mm; }
+@media print {
+  body:has([data-part="invoice-sheet"]) * { visibility: hidden !important; }
+  body:has([data-part="invoice-sheet"]) [data-part="invoice-sheet"],
+  body:has([data-part="invoice-sheet"]) [data-part="invoice-sheet"] * { visibility: visible !important; }
+  body:has([data-part="invoice-sheet"]) [data-part="invoice-sheet"] { position: absolute; left: 0; top: 0; width: 100%; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+}

@@ -142878,5 +142878,16 @@
    "hi": "reviewed",
    "kn": "reviewed"
   }
+ },
+ "sv6.biz.invoice_note": {
+  "en": "The business name, address, PIN code and GSTIN here are printed on your invoices. The state comes from your GSTIN.",
+  "te": "ఇక్కడి బిజినెస్ పేరు, అడ్రస్, పిన్ కోడ్, GSTIN మీ ఇన్వాయిస్‌లపై ప్రింట్ అవుతాయి. స్టేట్ మీ GSTIN నుంచి వస్తుంది.",
+  "hi": "यहाँ का बिज़नेस नाम, एड्रेस, पिन कोड और GSTIN आपके इनवॉइस पर छपते हैं। स्टेट आपके GSTIN से आता है।",
+  "kn": "ಇಲ್ಲಿನ ಬಿಸಿನೆಸ್ ಹೆಸರು, ಅಡ್ರೆಸ್, ಪಿನ್ ಕೋಡ್, GSTIN ನಿಮ್ಮ ಇನ್ವಾಯ್ಸ್‌ಗಳಲ್ಲಿ ಪ್ರಿಂಟ್ ಆಗುತ್ತವೆ. ಸ್ಟೇಟ್ ನಿಮ್ಮ GSTIN ನಿಂದ ಬರುತ್ತದೆ.",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
  }
 }
