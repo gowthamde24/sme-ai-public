@@ -221,3 +221,10 @@ def test_the_flat_place_of_supply_is_null_until_the_buyer_state_is_known() -> No
     unknown = invoice_out(row(**SELLER))
     assert unknown.place_of_supply is None and unknown.place_of_supply_detail is not None and "seller's state" in (unknown.place_of_supply_detail.note or "")
     assert unknown.totals is not None and [t.name for t in unknown.totals.tax_lines] == ["CGST", "SGST"]   # the statutory fallback: the supplier's own state
+
+
+def test_address_lines_lose_their_trailing_commas_and_an_unknown_method_names_only_the_provider() -> None:
+    inv = invoice_out(row(**{**SELLER, "seller_address": "5 MG Road,\nBengaluru"}, payment_method=None))
+    assert inv.seller is not None and inv.seller.address_lines == ["5 MG Road", "Bengaluru"]
+    mail = compose_receipt(inv, "owner@example.test", TENANT, None)
+    assert ",," not in mail.body and "Payment: Cashfree\n" in mail.body and "via Cashfree" not in mail.body and mail.html is not None and "via Cashfree" not in mail.html

@@ -66,7 +66,7 @@ def _text(inv: InvoiceDetailOut, link: str | None, support_email: str) -> str:
     if inv.amount_in_words:
         out.append(inv.amount_in_words)
     if inv.payment is not None:
-        how = " ".join(x for x in (inv.payment.method, "via " + inv.payment.provider if inv.payment.provider else None) if x)
+        how = _how(inv)
         out += ["", f"Payment: {how}" if how else "Payment", f"Reference: {short_reference(inv)}"]
         if inv.payment.paid_at is not None:
             out.append(f"Paid on: {inv.payment.paid_at.date().isoformat()}")
@@ -85,6 +85,14 @@ def short_reference(inv: InvoiceDetailOut) -> str | None:
     ref = inv.payment.reference
     tail = ref.rsplit(".", 1)[-1] if "." in ref else ref
     return f"{inv.payment.provider} · {tail}" if inv.payment.provider else tail
+
+
+def _how(inv: InvoiceDetailOut) -> str | None:
+    """"UPI via Cashfree"; with no method recorded just the provider, with neither nothing."""
+    p = inv.payment
+    if p is None:
+        return None
+    return f"{p.method} via {p.provider}" if p.method and p.provider else p.method or p.provider
 
 
 INK, MUTED, LINE, GREEN = "#16181d", "#5f6672", "#e3e6ee", "#15803d"
@@ -160,7 +168,7 @@ def _html(inv: InvoiceDetailOut, link: str | None, support_email: str) -> str:
     )
     pay = ""
     if inv.payment is not None:
-        how = " ".join(x for x in (inv.payment.method, "via " + inv.payment.provider if inv.payment.provider else None) if x) or None
+        how = _how(inv)
         rows_pay = [("Method", how), ("Reference", short_reference(inv)), ("Paid on", inv.payment.paid_at.date().strftime("%d %b %Y") if inv.payment.paid_at else None)]
         stacked = "".join(
             f'<tr><td valign="top" style="padding:3px 16px 3px 0;font-size:13px;color:{MUTED};white-space:nowrap;">{k}</td><td valign="top" style="padding:3px 0;font-size:13px;font-weight:bold;color:{INK};white-space:nowrap;">{e(v)}</td></tr>'

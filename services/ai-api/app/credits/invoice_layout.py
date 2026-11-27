@@ -23,7 +23,7 @@ KIND_TEXT = {"topup": "Call balance top-up (prepaid, usable for calls and messag
 
 
 def _lines(text: str | None) -> list[str]:
-    return [x.strip() for x in (text or "").replace("\r", "").split("\n") if x.strip()]
+    return [y for y in (x.strip().rstrip(",").strip() for x in (text or "").replace("\r", "").split("\n")) if y]
 
 
 def _provider_of(reference: str | None, order_id: str | None) -> str | None:
