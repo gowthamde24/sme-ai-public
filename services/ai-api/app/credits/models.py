@@ -136,6 +136,7 @@ class SellerOut(_Out):
     pan: str | None
     email: str | None
     sac: str | None
+    udyam: str | None = None   # the Udyam registration number, printed as "Udyam Registration No. ..." under the GSTIN when set
 
 
 class BuyerOut(_Out):
@@ -235,6 +236,7 @@ class InvoiceDetailOut(_Out):
     resends_left: int = 3   # how many times the Owner may still e-mail this invoice again
     # ---- the same facts as flat words, for the invoice page (each null when not known)
     seller_pan: str | None = None
+    seller_udyam: str | None = None
     seller_email: str | None = None
     seller_state: str | None = None
     buyer_address: str | None = None   # the address lines, then "City, PIN"

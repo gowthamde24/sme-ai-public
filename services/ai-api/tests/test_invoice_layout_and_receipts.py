@@ -117,9 +117,10 @@ def test_the_receipt_has_the_amount_the_gst_lines_the_invoice_the_payment_and_a_
     inv = invoice_out(row(**SELLER, buyer_state_code="37"))
     mail = compose_receipt(inv, "owner@example.test", TENANT, "https://staging.stack19.com")
     assert mail.subject == "Receipt from Stack19: ₹590 paid, invoice S19-2627-000019"
-    for text in ("Paid ₹590", "IGST 18%: ₹90", "S19-2627-000019", "UPI via Cashfree", "cf_ddeb7734.1479795127665141248", "support@stack19.com", f"https://staging.stack19.com/app/tenants/{TENANT}/billing/invoices/S19-2627-000019"):
+    for text in ("Paid ₹590", "IGST 18%: ₹90", "S19-2627-000019", "UPI via Cashfree", "Cashfree · 1479795127665141248", "support@stack19.com", f"https://staging.stack19.com/app/tenants/{TENANT}/billing/invoices/S19-2627-000019"):
         assert text in mail.body, text
     assert mail.html is not None and "View invoice" in mail.html and "Paid ₹590" in mail.html and "not yet a tax invoice" not in mail.body
+    assert "cf_ddeb7734" not in mail.html and "white-space:nowrap" in mail.html and ">SAC<" in mail.html   # the short reference, a stacked payment box, a SAC column when there is a SAC
     assert mail.idempotency_key == f"receipt:{TENANT}:S19-2627-000019"
 
 
@@ -197,3 +198,20 @@ def test_the_flat_words_the_invoice_page_reads_are_there_and_a_draft_shows_the_s
     real = invoice_out(row(**SELLER))
     assert real.status == "paid" and real.seller_state == "Karnataka" and (real.cgst_text, real.sgst_text) == ("₹45", "₹45") and real.cgst_paise == 4500
     assert invoice_out(row(**SELLER, kind="credit_note", payment_ref=None, paid_at=None)).status == "credit_note"
+
+
+def test_no_empty_sac_column_and_no_empty_place_of_supply_box() -> None:
+    inv = invoice_out(row(**{**SELLER, "seller_sac": None}))   # no SAC entered
+    mail = compose_receipt(inv, "owner@example.test", TENANT, "https://staging.stack19.com")
+    assert mail.html is not None and ">SAC<" not in mail.html and "Place of supply" not in mail.html   # no billing state either
+    with_state = compose_receipt(invoice_out(row(**SELLER, buyer_state_code="37")), "owner@example.test", TENANT, None)
+    assert with_state.html is not None and "Place of supply" in with_state.html and "Andhra Pradesh (37)" in with_state.html
+
+
+def test_the_udyam_number_is_printed_under_the_gstin_when_set_and_left_out_when_not() -> None:
+    inv = invoice_out(row(**SELLER, seller_udyam="UDYAM-AP-01-0147467"))
+    assert inv.seller is not None and inv.seller.udyam == "UDYAM-AP-01-0147467" and inv.seller_udyam == "UDYAM-AP-01-0147467"
+    mail = compose_receipt(inv, "owner@example.test", TENANT, None)
+    assert "Udyam Registration No. UDYAM-AP-01-0147467" in mail.body and mail.html is not None and "Udyam Registration No. UDYAM-AP-01-0147467" in mail.html
+    plain = compose_receipt(invoice_out(row(**SELLER)), "owner@example.test", TENANT, None)
+    assert "Udyam" not in plain.body and plain.html is not None and "Udyam" not in plain.html

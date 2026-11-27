@@ -85,7 +85,7 @@ def layout(d: dict[str, Any], *, receipt_cap: int = 4) -> dict[str, Any]:
     }
     seller = {
         "legal_name": d.get("seller_name"), "address_lines": _lines(d.get("seller_address")), "state": seller_state, "state_code": seller_code, "gstin": seller_gstin, "pan": d.get("seller_pan"),
-        "email": d.get("seller_email"), "sac": d.get("seller_sac"),
+        "email": d.get("seller_email"), "sac": d.get("seller_sac"), "udyam": d.get("seller_udyam"),
     }
     buyer = {
         "name": d.get("buyer_name"), "address_lines": _lines(d.get("buyer_address")), "city": d.get("buyer_city"), "state": buyer_state, "state_code": buyer_code, "pin": d.get("buyer_pin"), "gstin": buyer_gstin,
@@ -108,7 +108,7 @@ def layout(d: dict[str, Any], *, receipt_cap: int = 4) -> dict[str, Any]:
         # the effective split and the flat words (the stored figures win when the invoice has them; a draft shows the split it will have)
         "tax_split": split, "cgst_paise": cgst, "sgst_paise": sgst, "igst_paise": igst,
         "cgst_text": inr(cgst) if split == "cgst_sgst" else None, "sgst_text": inr(sgst) if split == "cgst_sgst" else None, "igst_text": inr(igst) if split == "igst" else None,
-        "seller_pan": d.get("seller_pan"), "seller_email": d.get("seller_email"), "seller_state": seller_state, "buyer_state": buyer_state,
+        "seller_pan": d.get("seller_pan"), "seller_udyam": d.get("seller_udyam"), "seller_email": d.get("seller_email"), "seller_state": seller_state, "buyer_state": buyer_state,
         "buyer_address": "\n".join([*_lines(d.get("buyer_address")), ", ".join(x for x in (d.get("buyer_city"), d.get("buyer_pin")) if x)]).strip() or None,
         "place_of_supply": f"{place['state']} ({place['state_code']})" if place["state"] else None,
         "payment_method": payment["method"] if payment else None, "payment_reference": payment["reference"] if payment else None, "paid_at": payment["paid_at"] if payment else None,

@@ -45,6 +45,8 @@ def _text(inv: InvoiceDetailOut, link: str | None, support_email: str) -> str:
         for k, v in (("GSTIN", inv.seller.gstin), ("PAN", inv.seller.pan)):
             if v:
                 out.append(f"{k}: {v}")
+        if inv.seller.udyam:
+            out.append(f"Udyam Registration No. {inv.seller.udyam}")
     if inv.buyer and inv.buyer.name:
         out += ["", "Bill to: " + inv.buyer.name + (f", GSTIN {inv.buyer.gstin}" if inv.buyer.gstin else "")]
         if inv.buyer_address:
@@ -65,7 +67,7 @@ def _text(inv: InvoiceDetailOut, link: str | None, support_email: str) -> str:
         out.append(inv.amount_in_words)
     if inv.payment is not None:
         how = " ".join(x for x in (inv.payment.method, "via " + inv.payment.provider if inv.payment.provider else None) if x)
-        out += ["", f"Payment: {how}" if how else "Payment", f"Reference: {inv.payment.reference}"]
+        out += ["", f"Payment: {how}" if how else "Payment", f"Reference: {short_reference(inv)}"]
         if inv.payment.paid_at is not None:
             out.append(f"Paid on: {inv.payment.paid_at.date().isoformat()}")
     if inv.document == "draft":
@@ -74,6 +76,15 @@ def _text(inv: InvoiceDetailOut, link: str | None, support_email: str) -> str:
         out += ["", f"View the invoice (sign-in needed): {link}"]
     out += ["", f"Questions? Write to {support_email}.", "", "Stack19 - stack19.com"]
     return "\n".join(out) + "\n"
+
+
+def short_reference(inv: InvoiceDetailOut) -> str | None:
+    """The reference as a person reads it: the provider and the payment id only ("Cashfree · 1479795127665141248"); the full value (with the order id) stays on the invoice page."""
+    if inv.payment is None:
+        return None
+    ref = inv.payment.reference
+    tail = ref.rsplit(".", 1)[-1] if "." in ref else ref
+    return f"{inv.payment.provider} · {tail}" if inv.payment.provider else tail
 
 
 INK, MUTED, LINE, GREEN = "#16181d", "#5f6672", "#e3e6ee", "#15803d"
@@ -91,7 +102,8 @@ def _html(inv: InvoiceDetailOut, link: str | None, support_email: str) -> str:
     seller_html = "".join([
         f'<div style="font-size:13px;line-height:19px;font-weight:bold;color:{INK};">{e(seller.legal_name)}</div>' if seller and seller.legal_name else "",
         *(_p(x) for x in (seller.address_lines if seller else [])),
-        _p(f"GSTIN: {seller.gstin}" if seller and seller.gstin else None), _p(f"PAN: {seller.pan}" if seller and seller.pan else None), _p(seller.email if seller else None),
+        _p(f"GSTIN: {seller.gstin}" if seller and seller.gstin else None), _p(f"PAN: {seller.pan}" if seller and seller.pan else None),
+        _p(f"Udyam Registration No. {seller.udyam}" if seller and seller.udyam else None), _p(seller.email if seller else None),
     ])
     mark = f'<div style="margin-top:8px;"><span style="display:inline-block;border:1px solid {GREEN};border-radius:4px;color:{GREEN};font-size:11px;font-weight:bold;letter-spacing:1px;padding:2px 8px;">PAID</span></div>' if paid else ""
     head = (
@@ -111,12 +123,14 @@ def _html(inv: InvoiceDetailOut, link: str | None, support_email: str) -> str:
         f'<div style="font-size:14px;font-weight:bold;color:{INK};margin-top:4px;">{e((buyer.name if buyer else None) or "-")}</div>'
         f'{_p(inv.buyer_address.replace(chr(10), ", ") if inv.buyer_address else None)}{_p(f"State: {inv.buyer_state}" if inv.buyer_state else None)}{_p(f"GSTIN: {buyer.gstin}" if buyer and buyer.gstin else None)}</td>'
     )
-    place_note = {"igst": "Inter-state supply: IGST applies", "cgst_sgst": "Within the state: CGST and SGST apply"}.get(inv.tax_split or "", "Tax as shown")
+    place_note = {"igst": "Inter-state supply: IGST applies", "cgst_sgst": "Within the state: CGST and SGST apply"}.get(inv.tax_split or "", "")
     supply = (
         f'<td width="50%" style="vertical-align:top;border:1px solid {LINE};border-radius:6px;padding:12px;"><div style="font-size:11px;letter-spacing:1px;text-transform:uppercase;color:{MUTED};">Place of supply</div>'
-        f'<div style="font-size:14px;font-weight:bold;color:{INK};margin-top:4px;">{e(inv.place_of_supply or "-")}</div>{_p(place_note)}</td>'
-    )
-    parties = f'<tr><td colspan="2" style="padding-top:16px;"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-collapse:separate;border-spacing:0;"><tr>{bill}<td width="12"></td>{supply}</tr></table></td></tr>'
+        f'<div style="font-size:14px;font-weight:bold;color:{INK};margin-top:4px;">{e(inv.place_of_supply or "")}</div>{_p(place_note)}</td>'
+    ) if inv.buyer_state and inv.place_of_supply else ""   # no box until the buyer's state is known
+    bill = bill.replace('width="50%"', 'width="50%"' if supply else 'width="100%"', 1)
+    gap = '<td width="12"></td>' if supply else ""
+    parties = f'<tr><td colspan="2" style="padding-top:16px;"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-collapse:separate;border-spacing:0;"><tr>{bill}{gap}{supply}</tr></table></td></tr>'
     tax_col = " + ".join(t.name for t in totals.tax_lines) if totals and totals.tax_lines else "Tax"
     ln = inv.lines[0] if inv.lines else None
     def th(label: str, align: str = "right") -> str:
@@ -128,9 +142,10 @@ def _html(inv: InvoiceDetailOut, link: str | None, support_email: str) -> str:
     items = ""
     if ln is not None:
         tax_text = " + ".join(t.amount_text for t in totals.tax_lines) if totals and totals.tax_lines else ln.tax_text
+        sac_th, sac_td = (th("SAC"), td(ln.sac)) if ln.sac else ("", "")   # no empty column while the seller's SAC is not entered
         items = (
-            f'<tr><td colspan="2" style="padding-top:16px;"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-collapse:collapse;"><tr>{th("Description", "left")}{th("SAC")}{th("Qty")}{th("Rate")}{th("Taxable")}{th(e(tax_col))}{th("Amount")}</tr>'
-            f'<tr>{td(ln.description, "left")}{td(ln.sac or "")}{td(str(ln.quantity))}{td(ln.rate_text)}{td(ln.taxable_text)}{td(tax_text)}{td(ln.amount_text, extra="font-weight:bold;")}</tr></table></td></tr>'
+            f'<tr><td colspan="2" style="padding-top:16px;"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-collapse:collapse;"><tr>{th("Description", "left")}{sac_th}{th("Qty")}{th("Rate")}{th("Taxable")}{th(e(tax_col))}{th("Amount")}</tr>'
+            f'<tr>{td(ln.description, "left")}{sac_td}{td(str(ln.quantity))}{td(ln.rate_text)}{td(ln.taxable_text)}{td(tax_text)}{td(ln.amount_text, extra="font-weight:bold;")}</tr></table></td></tr>'
         )
     tot_rows = ""
     if totals:
@@ -145,11 +160,15 @@ def _html(inv: InvoiceDetailOut, link: str | None, support_email: str) -> str:
     )
     pay = ""
     if inv.payment is not None:
-        cells = [("Method", " ".join(x for x in (inv.payment.method, "via " + inv.payment.provider if inv.payment.provider else None) if x) or None), ("Reference", inv.payment.reference), ("Paid on", inv.payment.paid_at.date().strftime("%d %b %Y") if inv.payment.paid_at else None)]
-        row = "".join(f'<td valign="top" style="padding-right:12px;"><div style="font-size:12px;color:{MUTED};">{k}</div><div style="font-size:13px;font-weight:bold;color:{INK};word-break:break-all;">{e(v)}</div></td>' for k, v in cells if v)
+        how = " ".join(x for x in (inv.payment.method, "via " + inv.payment.provider if inv.payment.provider else None) if x) or None
+        rows_pay = [("Method", how), ("Reference", short_reference(inv)), ("Paid on", inv.payment.paid_at.date().strftime("%d %b %Y") if inv.payment.paid_at else None)]
+        stacked = "".join(
+            f'<tr><td valign="top" style="padding:3px 16px 3px 0;font-size:13px;color:{MUTED};white-space:nowrap;">{k}</td><td valign="top" style="padding:3px 0;font-size:13px;font-weight:bold;color:{INK};white-space:nowrap;">{e(v)}</td></tr>'
+            for k, v in rows_pay if v
+        )
         pay = (
             f'<tr><td colspan="2" style="padding-top:14px;"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border:1px solid {LINE};border-radius:6px;"><tr><td style="padding:12px;">'
-            f'<div style="font-size:11px;letter-spacing:1px;text-transform:uppercase;color:{MUTED};margin-bottom:6px;">Payment</div><table role="presentation" cellpadding="0" cellspacing="0"><tr>{row}</tr></table></td></tr></table></td></tr>'
+            f'<div style="font-size:11px;letter-spacing:1px;text-transform:uppercase;color:{MUTED};margin-bottom:6px;">Payment</div><table role="presentation" cellpadding="0" cellspacing="0">{stacked}</table></td></tr></table></td></tr>'
         )
     draft = '<tr><td colspan="2" style="padding-top:14px;"><div style="border:1px solid #b45309;background:#fffbeb;color:#92400e;border-radius:6px;padding:10px 12px;font-size:13px;line-height:19px;">This is not yet a tax invoice: the seller\'s company details are still to be entered. We will send the final invoice when they are.</div></td></tr>' if inv.document == "draft" else ""
     button = f'<tr><td colspan="2" align="center" style="padding-top:22px;"><a href="{e(link)}" style="display:inline-block;background:{ACCENT};color:#ffffff;text-decoration:none;padding:11px 22px;border-radius:6px;font-size:14px;font-weight:bold;">View invoice</a></td></tr>' if link else ""
