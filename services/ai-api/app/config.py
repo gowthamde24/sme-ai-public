@@ -187,6 +187,8 @@ class Settings(BaseSettings):
     cashfree_return_url: str | None = None   # where the browser returns after paying
     cashfree_notify_url: str | None = None   # the webhook address (if not in the dashboard)
     cashfree_live_ok: bool = False   # a PRODUCTION key moves real money: off
+    # STAGING only: lets an API that runs as production use a TEST payment provider (never declared in production)
+    billing_test_provider_ok: bool = False
     # the billing webhook's own account (13 Nov 2026): only it settles orders; its
     # password is generated into Secret Manager
     billing_webhook_email: str | None = None

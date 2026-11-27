@@ -197,6 +197,8 @@ class PricingService:
         from datetime import UTC, datetime
 
         base, provider = self._base(token, plan_id, interval), self._need_provider()
+        if provider.name == "closed":   # the production guard (no live account): the door is closed, not an error of ours
+            raise NotSupportedError("closed")
         key_id: str | None = None
         sub_id: str | None = None
         begin = getattr(provider, "begin_checkout", None)

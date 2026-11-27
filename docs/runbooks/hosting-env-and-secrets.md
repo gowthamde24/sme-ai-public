@@ -297,6 +297,7 @@ None is part of the rehearsal. The webhook addresses these providers call are `h
 | `CASHFREE_RETURN_URL` | plain | api | Where Cashfree sends the browser after paying (the web's billing page). Unset: the order carries none. The browser's return never marks anything paid. |
 | `CASHFREE_NOTIFY_URL` | plain | api | The address of the signed webhook (`https://<api>/v1/webhooks/cashfree-billing`) when it is not set in Cashfree's dashboard. |
 | `CASHFREE_LIVE_OK` | plain | api | `false` (default). The live-mode guard of the Cashfree billing provider: a PRODUCTION key (`cfsk_ma_prod_...`) is refused at start unless this is true. The ClosedBilling guard still closes every payment door in production unless the provider is live. |
+| `BILLING_TEST_PROVIDER_OK` | plain | api | `false` (default). `true` ONLY in STAGING's declared settings (27 Nov 2026): the staging API runs with `API_ENV=production`, where the ClosedBilling guard closes every payment door unless the provider is LIVE; this lets the staging API use a TEST provider (Cashfree sandbox, Razorpay test). NEVER declared in production. |
 | `BILLING_RAZORPAY_KEY_SECRET` | secret | api | C12: the matching TEST key secret; stored by the owner at a hidden prompt, never in a file or chat. |
 | `BILLING_RAZORPAY_WEBHOOK_SECRET` | secret | api | C12: the secret of the webhook Razorpay calls (`POST /v1/webhooks/razorpay-billing`); entered at a hidden prompt. |
 | `RAZORPAY_KEY_ID` | plain | api | An identifier, not a secret (but keep it private). |

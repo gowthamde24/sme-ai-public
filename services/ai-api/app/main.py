@@ -507,7 +507,11 @@ def _billing_provider(settings: Settings) -> BillingProvider:
         )
     except ValueError as exc:
         raise ConfigurationError(str(exc)) from None
-    if settings.api_env == "production" and provider.mode != "live":
+    if (
+        settings.api_env == "production"
+        and provider.mode != "live"
+        and not settings.billing_test_provider_ok
+    ):
         # the fake provider and a Razorpay TEST payment are free money on a real wallet:
         # production takes payments only from a LIVE account
         logging.getLogger("app.billing").warning(
