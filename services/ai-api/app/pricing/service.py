@@ -3,6 +3,7 @@
 
 from __future__ import annotations
 
+import logging
 import math
 import uuid
 from typing import Any, Protocol
@@ -31,6 +32,8 @@ from app.tenancy.repository import RepositoryError
 LOW_MINUTES = 4   # a balance under about 4 minutes of calling (and no included minutes left) is "low": the database's pricing.settings.low_balance_minutes says the same (credits top-up, 24 Nov 2026)
 
 
+logger = logging.getLogger("app.pricing")
+
 class FairUseError(RepositoryError):
     """SM992: a plan with Lead Finder is unlimited up to a fair-use number of searches a month."""
 
@@ -53,6 +56,7 @@ class PricingRepository(Protocol):
     def cancel(self, token: str, tenant_id: uuid.UUID) -> dict[str, Any]: ...
     def order_create(self, token: str, tenant_id: uuid.UUID, order_id: str, purpose: str, amount_paise: int | None, plan_id: str | None, interval: str | None) -> dict[str, Any]: ...
     def order_settle(self, token: str, tenant_id: uuid.UUID, order_id: str, payment_ref: str, paid_paise: int | None = None) -> dict[str, Any]: ...
+    def order_note_method(self, token: str, tenant_id: uuid.UUID, order_id: str, method: str) -> dict[str, Any]: ...
     def order_failed(self, token: str, order_id: str, code: str) -> dict[str, Any]: ...
     def provider_event(self, token: str, tenant_id: uuid.UUID, event_id: str, kind: str, amount_paise: int | None) -> dict[str, Any]: ...
     def invoices(self, token: str, tenant_id: uuid.UUID) -> list[dict[str, Any]]: ...
@@ -94,6 +98,9 @@ class PostgrestPricingRepository:
         if paid_paise is not None:   # the webhook knows what was paid: the database refuses to credit a different amount than the order's total
             args["p_paid_paise"] = paid_paise
         return self._rpc.object(token, "pricing_order_settle", args)
+
+    def order_note_method(self, token: str, tenant_id: uuid.UUID, order_id: str, method: str) -> dict[str, Any]:
+        return self._rpc.object(token, "pricing_order_note_method", {"p_tenant_id": str(tenant_id), "p_order_id": order_id, "p_method": method})
 
     def order_failed(self, token: str, order_id: str, code: str) -> dict[str, Any]:
         return self._rpc.object(token, "pricing_order_failed", {"p_order_id": order_id, "p_code": code})
@@ -283,7 +290,7 @@ class PricingService:
         stored = self._repo.order_create(token, tenant_id, made.order_id, body.purpose, body.amount_paise, body.plan_id, body.interval)
         if int(stored["total_paise"]) != base + gst:   # the database's own sum differs from what the provider was asked: never let the customer pay a different amount
             raise OrderRefusedError("22023")
-        return OrderOut(provider=made.provider, order_id=made.order_id, key_id=made.key_id, payment_session_id=made.payment_session_id, purpose=body.purpose, amount_text=inr(base), gst_text=inr(gst), total_paise=base + gst, total_text=inr(base + gst))  # type: ignore[arg-type]
+        return OrderOut(provider=made.provider, order_id=made.order_id, key_id=made.key_id, payment_session_id=made.payment_session_id, mode=getattr(provider, "mode", None), purpose=body.purpose, amount_text=inr(base), gst_text=inr(gst), total_paise=base + gst, total_text=inr(base + gst))  # type: ignore[arg-type]
 
     def confirm_order(self, token: str, tenant_id: uuid.UUID, order_id: str, payment_id: str, signature: str) -> BalanceOut:
         """The browser returned the payment id and its signature: checked here, then the stored order is settled once (the balance credited / the plan changed / the fee recorded)."""
@@ -298,10 +305,23 @@ class PricingService:
             real = proof(order_id)
             if not real:
                 raise PaymentNotVerifiedError(order_id)
-            return self._repo.order_settle(token, tenant_id, order_id, str(real))
+            return self._settled(token, tenant_id, order_id, str(real), provider=provider)
         if not provider.verify_order_payment(order_id, payment_id, signature):
             raise PaymentNotVerifiedError(order_id)
-        return self._repo.order_settle(token, tenant_id, order_id, payment_id)
+        return self._settled(token, tenant_id, order_id, payment_id, provider=provider)
+
+    def _settled(self, token: str, tenant_id: uuid.UUID, order_id: str, payment_ref: str, paid_paise: int | None = None, *, provider: BillingProvider | None = None) -> dict[str, Any]:
+        """Settle the order, then note how it was paid (card, UPI ...) for the invoice. The note is best effort: a provider that cannot say, or a failing call, never undoes a payment."""
+        done = self._repo.order_settle(token, tenant_id, order_id, payment_ref, paid_paise)
+        method_of = getattr(provider or self.provider, "payment_method_of", None)
+        if callable(method_of):
+            try:
+                method = method_of(order_id)
+                if method:
+                    self._repo.order_note_method(token, tenant_id, order_id, str(method))
+            except Exception:   # noqa: BLE001 - never undo a settled payment for a label
+                logger.warning("payment method was not noted for an order")
+        return done
 
     @property
     def provider(self) -> BillingProvider | None:
@@ -323,7 +343,7 @@ class PricingService:
             tenant = uuid.UUID(e.tenant_id)
             if e.kind == "order_paid":
                 if e.order_id and e.payment_id:
-                    self._repo.order_settle(worker_token, tenant, e.order_id, e.payment_id, e.amount_paise)
+                    self._settled(worker_token, tenant, e.order_id, e.payment_id, e.amount_paise)
             else:
                 self._repo.provider_event(worker_token, tenant, e.event_id, e.kind, e.amount_paise)
             done += 1

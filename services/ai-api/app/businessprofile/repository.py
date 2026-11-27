@@ -18,6 +18,7 @@ logger = logging.getLogger("app.businessprofile.repository")
 class BusinessProfileRepository(Protocol):
     def get(self, token: str, tenant_id: uuid.UUID) -> dict[str, Any]: ...
     def set_gstin(self, token: str, tenant_id: uuid.UUID, gstin: str | None) -> dict[str, Any]: ...
+    def set_billing(self, token: str, tenant_id: uuid.UUID, fields: dict[str, str | None]) -> dict[str, Any]: ...
 
 
 class PostgrestBusinessProfileRepository:
@@ -51,13 +52,22 @@ class PostgrestBusinessProfileRepository:
         raise classify_error(response.status_code, body)
 
     def get(self, token: str, tenant_id: uuid.UUID) -> dict[str, Any]:
-        rows = self._send("GET", "/business_profile", token, params={"select": "gstin", "tenant_id": f"eq.{tenant_id}", "limit": "1"})
+        rows = self._send("GET", "/business_profile", token, params={"select": "gstin,legal_name,billing_address,billing_city,billing_state_code,billing_pin", "tenant_id": f"eq.{tenant_id}", "limit": "1"})
         if not isinstance(rows, list):
             raise UpstreamError("unexpected business profile shape")
         return rows[0] if rows and isinstance(rows[0], dict) else {"gstin": None}
 
     def set_gstin(self, token: str, tenant_id: uuid.UUID, gstin: str | None) -> dict[str, Any]:
         result = self._send("POST", "/rpc/business_profile_set", token, json={"p_tenant_id": str(tenant_id), "p_gstin": gstin})
+        if not isinstance(result, dict):
+            raise UpstreamError("unexpected business profile answer")
+        return result
+
+    def set_billing(self, token: str, tenant_id: uuid.UUID, fields: dict[str, str | None]) -> dict[str, Any]:
+        result = self._send(
+            "POST", "/rpc/business_profile_set_billing", token,
+            json={"p_tenant_id": str(tenant_id), "p_legal_name": fields["legal_name"], "p_address": fields["address"], "p_city": fields["city"], "p_state_code": fields["state_code"], "p_pin": fields["pin"]},
+        )
         if not isinstance(result, dict):
             raise UpstreamError("unexpected business profile answer")
         return result

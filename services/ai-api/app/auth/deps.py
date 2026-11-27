@@ -134,6 +134,9 @@ class Runtime:
     business_profile: BusinessProfileRepository | None = None
     # job DT (ADR 0115): sends the notices that follow a sensitive privacy action (None = none)
     mail_sender: EmailSender | None = None
+    # RECEIPT_EMAIL on: the worker mails each paid invoice's receipt (not the confirming request)
+    receipt_email: bool = False
+    public_web_base_url: str | None = None
     # job CK: packs and modules (the database), the sign-up cards (the files), custom fields,
     # and which sign-up providers are on
     packs: PacksRepository | None = None

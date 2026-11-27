@@ -197,6 +197,8 @@ class Settings(BaseSettings):
     # "resend" uses Resend's HTTP API with RESEND_API_KEY (from Secret Manager). Anything else
     # stops the process at start.
     billing_email_sender: str = "fake"
+    # RECEIPT_EMAIL: the worker e-mails a receipt after each payment (off until go-live)
+    receipt_email: bool = False
     resend_api_key: SecretStr | None = None
     # The address app e-mails are sent from, and where a reply goes (addresses live in the
     # environment, never in code). Needed when the sender is "resend".

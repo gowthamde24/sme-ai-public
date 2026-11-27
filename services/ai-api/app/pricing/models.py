@@ -151,6 +151,7 @@ class OrderOut(_Out):
     order_id: str
     key_id: str | None
     payment_session_id: str | None = None   # Cashfree: what its hosted checkout opens with (null for the other providers)
+    mode: str | None = None   # "test" or "live": which side of the provider this order is on (the web opens the sandbox checkout for a test one)
     purpose: str
     amount_text: str              # what the customer gets / pays before GST
     gst_text: str

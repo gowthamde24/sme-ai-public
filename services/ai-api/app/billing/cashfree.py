@@ -158,6 +158,19 @@ class CashfreeBilling:
             return None
         return None
 
+    def payment_method_of(self, order_id: str) -> str | None:
+        """How the order was paid, for the invoice: card, upi, netbanking ... (the kind only: never a card or account number). None when Cashfree does not say."""
+        if not _ID.match(order_id):
+            return None
+        try:
+            for p in self._payments(order_id):
+                if p.get("payment_status") == "SUCCESS" and isinstance(p.get("payment_method"), dict):
+                    for key in p["payment_method"]:
+                        return {"card": "card", "upi": "upi", "netbanking": "netbanking", "app": "wallet", "emi": "emi", "paylater": "paylater"}.get(str(key), "other")
+        except (NotSupportedError, PaymentMethodDeclinedError):
+            return None
+        return None
+
     def plan_order(self, request: OrderRequest) -> OrderCreated:
         """A plan purchase is an order whose purpose is `plan:<plan>:<interval>` (the tag the proof below checks)."""
         return self.create_order(request)

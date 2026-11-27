@@ -38,6 +38,7 @@ from app.credits.models import (
     TopupOrderOut,
     TopupsOut,
 )
+from app.credits.receipt_email import compose_receipt
 from app.credits.receipt_mail import send_invoice
 from app.credits.service import (
     CreditsService,
@@ -95,7 +96,7 @@ def confirm_topup(order_id: OrderId, body: TopupConfirmIn, ctx: Owner, runtime: 
     """The checkout returned its payment id and signature: checked here, then the balance is topped up once and the GST invoice written. Safe to repeat; the webhook may have done it already (`replayed: true`)."""
     try:
         done = _service(runtime).confirm_topup(ctx.principal.token, ctx.tenant.id, order_id, body.payment_id, body.signature)
-        if not done.replayed and done.invoice_number:   # the receipt, once, to the person who paid; a failure to mail never undoes the payment
+        if not runtime.receipt_email and not done.replayed and done.invoice_number:   # (with RECEIPT_EMAIL on the worker sends it) the receipt, once, to the person who paid; a failure to mail never undoes the payment
             try:
                 send_invoice(runtime.mail_sender, _service(runtime).invoice(ctx.principal.token, ctx.tenant.id, done.invoice_number), ctx.principal.email)
             except Exception:  # noqa: BLE001
@@ -135,7 +136,13 @@ def email_invoice(number: Annotated[str, Path(pattern=r"^(S19|C19)-[0-9]{4}-[0-9
     inv = _service(runtime).invoice(ctx.principal.token, ctx.tenant.id, number)
     if runtime.mail_sender is None or not ctx.principal.email:
         raise ApiError(503, "mail_unavailable", "We cannot send e-mail right now. Download the invoice from the screen instead.")
-    return InvoiceMailOut(sent=send_invoice(runtime.mail_sender, inv, ctx.principal.email))
+    if not _service(runtime).resend_take(ctx.principal.token, ctx.tenant.id, number):   # the receipt itself is the first send; the Owner may ask for it again 3 times
+        raise ApiError(429, "invoice_mail_limit", "This invoice was already e-mailed the most times allowed. Download it from the screen instead.")
+    try:
+        return InvoiceMailOut(sent=bool(runtime.mail_sender.send(compose_receipt(inv, ctx.principal.email, ctx.tenant.id, runtime.public_web_base_url))))
+    except Exception:  # noqa: BLE001 - a sender's failure is logged by the sender
+        logger.warning("the invoice e-mail was not sent")
+        return InvoiceMailOut(sent=False)
 
 
 @admin_router.post("/businesses/{tenant_id}/topups/{order_id}/refund", response_model=RefundOut)
