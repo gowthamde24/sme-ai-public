@@ -42,6 +42,17 @@ describe("the tax invoice", () => {
     expect(document.querySelector('[data-part="invoice-footer"]')).toHaveTextContent("This is a computer-generated invoice and needs no signature.");
     expect(document.querySelector('[data-part="invoice-footer"]')).toHaveTextContent("support@stack19.com");
   });
+  it("says whether tax is payable on reverse charge only when the API says; a method that already names the provider leaves the reference as the id", () => {
+    draw();
+    expect(document.querySelector('[data-part="invoice-reverse-charge"]')).toBeNull();
+    cleanup();
+    draw({ reverse_charge: false, payment_method: "Cashfree" });
+    expect(document.querySelector('[data-part="invoice-reverse-charge"]')).toHaveTextContent("Tax payable on reverse charge: No");
+    expect(document.querySelector('[data-part="invoice-ref"]')?.textContent).toBe("1000000000000000001");
+    cleanup();
+    draw({ reverse_charge: true });
+    expect(document.querySelector('[data-part="invoice-reverse-charge"]')).toHaveTextContent("Tax payable on reverse charge: Yes");
+  });
   it("another state pays IGST, and a seller with no GSTIN is a Bill of supply", () => {
     draw({ tax_split: "igst", igst_text: "₹90", seller_gstin: "", cgst_text: "", sgst_text: "" });
     expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Bill of supply");
