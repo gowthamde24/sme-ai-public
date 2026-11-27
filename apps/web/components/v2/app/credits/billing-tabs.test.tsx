@@ -42,7 +42,7 @@ describe("Billing as tabs", () => {
   it("Overview: the balance with how long it lasts, spent in 24 hours, calls in 30 days, the last top-up with its date, and Add credits", () => {
     page("overview");
     expect(part("balance")).toHaveTextContent("₹4,825");
-    expect(part("runway")).toHaveTextContent("about 2319 days at this pace");
+    expect(part("runway")).toHaveTextContent("about 2,319 days at this pace");
     expect(part("spent-24h")).toHaveTextContent("Spent in 24 hours₹3");
     expect(part("calls-30d")).toHaveTextContent("Calls in 30 days3");
     expect(part("last-topup")).toHaveTextContent("₹1,000");

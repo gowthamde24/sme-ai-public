@@ -1,0 +1,47 @@
+# Performance
+How your calls are going: who picks up, who is interested, and how fast we reach new leads.
+{label="Time period"} [7 days](/app/tenants/22222222-2222-2222-2222-222222222222/performance?days=7) [30 days](/app/tenants/22222222-2222-2222-2222-222222222222/performance current=page) [90 days](/app/tenants/22222222-2222-2222-2222-222222222222/performance?days=90)
+Test calls are left out. [Show them](/app/tenants/22222222-2222-2222-2222-222222222222/performance?test=1)
+{role=status} No calls yet Your numbers appear here after the first calls. Nothing is made up.
+Leads 0 came in Answered 0 Answer rate - Qualified - 0 qualified calls Never reached 0 Called at least 3 times, nobody answered Callbacks 0 Asked us to call again later Speed to first call - Typical wait after a lead comes in Average tries - Calls it took before someone answered
+{label="From lead to visit"}
+## From lead to visit
+- Leads received 0
+- Called 0
+- Answered 0
+- Qualified 0
+- Visit booked 0
+{label="Calls each day"}
+## Calls each day
+Calls Answered
+-
+-
+-
+-
+-
+-
+-
+-
+-
+-
+-
+-
+-
+-
+-
+-
+-
+-
+-
+-
+-
+-
+-
+-
+-
+-
+-
+-
+-
+-
+1 Nov 16 Nov 30 Nov

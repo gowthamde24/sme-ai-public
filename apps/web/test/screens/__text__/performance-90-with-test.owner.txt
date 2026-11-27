@@ -1,0 +1,45 @@
+# Performance
+How your calls are going: who picks up, who is interested, and how fast we reach new leads.
+{label="Time period"} [7 days](/app/tenants/22222222-2222-2222-2222-222222222222/performance?days=7&test=1) [30 days](/app/tenants/22222222-2222-2222-2222-222222222222/performance?test=1) [90 days](/app/tenants/22222222-2222-2222-2222-222222222222/performance?days=90&test=1 current=page)
+Test calls are included. [Leave them out](/app/tenants/22222222-2222-2222-2222-222222222222/performance?days=90) Leads 30 came in Answered 25 Answer rate 61% Qualified 48% 12 qualified calls Never reached 5 Called at least 3 times, nobody answered Callbacks 4 Asked us to call again later Speed to first call 3 min Typical wait after a lead comes in Average tries 1.6 Calls it took before someone answered
+{label="From lead to visit"}
+## From lead to visit
+- Leads received 30
+- Called 26
+- Answered 20
+- Qualified 11
+- Visit booked 6
+{label="Calls each day"}
+## Calls each day
+Calls Answered
+-
+-
+-
+-
+-
+-
+-
+-
+-
+-
+-
+-
+-
+-
+-
+-
+-
+-
+-
+-
+-
+-
+-
+-
+-
+-
+-
+-
+-
+-
+1 Nov 16 Nov 30 Nov

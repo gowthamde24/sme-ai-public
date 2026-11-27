@@ -20,8 +20,8 @@ const PANEL = path.join(WEB, "components/v2/app/calls/panel");
 const source = (dir: string) => fs.readdirSync(dir).filter((f) => /\.tsx$/.test(f) && !/\.test\./.test(f)).map((f) => [f, fs.readFileSync(path.join(dir, f), "utf8")] as const);
 
 describe("the calls panel strings", () => {
-  it("has the strings (rules, hear, lines, billing)", () => {
-    expect(keys.length).toBeGreaterThanOrEqual(30);
+  it("has the strings (hear, lines, billing; the rules are `calling.rules.` now)", () => {
+    expect(keys.length).toBeGreaterThanOrEqual(25);
     for (const k of ["cpn.hear.title", "cpn.hear.start", "cpn.once.title", "cpn.once.count", "cpn.once.note", "cpn.once.add", "cpn.bill.title"]) expect(keys, k).toContain(k);
     for (const n of [1, 2, 3, 4]) expect(keys).toEqual(expect.arrayContaining([`cpn.bill.${n}.b`, `cpn.bill.${n}.t`]));
   });

@@ -1,5 +1,17 @@
 # Make a plan
 The plan sends nothing. You look at it and approve it once. [Back to campaigns](/app/tenants/22222222-2222-2222-2222-222222222222/outreach)
+details (open):
+summary:
+## Before you start calling
+Read the six rules
+{role=list}
+- 1 Only call people who asked to hear from you or enquired in the last 7 days. Buying or scraping lists is not allowed.
+- 2 Calls are made only between 10:00 and 21:00.
+- 3 If someone asks not to be called again, we add them to your do-not-call list automatically.
+- 4 Your business is the caller on every call. You are responsible for what is said and who is called.
+- 5 Every call starts by saying it is an AI assistant calling for your business.
+- 6 Registered telemarketing rules (DND/DLT) may apply to your business.
+[Learn more](/acceptable-use)
 form:
 Who: the new leads from IndiaMART. Name of the plan
 <text label="Name of the plan" required maxlength=200 value=IndiaMART, 2026-10-06>

@@ -61,6 +61,8 @@ export type NavGroup = { id: string; label: string; items: readonly NavItem[] };
  */
 export const V6_PAGES: readonly NavItem[] = [
   { id: "myassistant", label: "My assistant", icon: "assistant", path: "/my-assistant", roles: ADMINS },
+  // IA step 2 (owner, 27 Nov 2026): how the calls went. The first tab of the Performance row; This week stays its second tab (Reports stays reachable)
+  { id: "performance", label: "Performance", icon: "report", path: "/performance", module: "reports", roles: WRITERS },
   { id: "billing", label: "Billing", icon: "dues", path: "/billing", also: ["/plans"], roles: ADMINS, unlessFeature: "early_access" }, // free early access (EARLY_ACCESS=1): the row is not offered; the page says so
   // JOBS (planner, 19 Nov): "What you sell" takes the place of Catalogue in the menu; its page is offered by the feature "jobs" (the page itself answers 404 while the flag is off). Every member reads it, Owner and Admin change it.
   { id: "sell", label: "What you sell", icon: "catalogue", path: "/what-you-sell", feature: "jobs", roles: ALL_ROLES },
@@ -522,7 +524,7 @@ export const MENU_V6: readonly { id: MenuGroupId; label: string; rows: readonly 
     rows: [
       { id: "v6-leads", label: "Leads", icon: "leads", pages: ["leaddesk", "leads", "followups", "visits", "map", "import", "sites"], count: "leads" },
       { id: "v6-chats", label: "Conversations", icon: "chats", pages: ["chats", "outbox", "templates"], count: "chats" },
-      { id: "v6-reports", label: "Performance", icon: "report", pages: ["report", "everything"] },
+      { id: "v6-reports", label: "Performance", icon: "report", pages: ["performance", "report", "everything"] },
     ],
   },
   {
