@@ -4,7 +4,7 @@ import { buildCsp, newNonce, storageOrigin, voiceSocketOrigin } from "@/lib/secu
 import { isJobsOnlyPath, notFoundPathOf } from "@/lib/jobs/closed";
 import { appV4, browserVoice, jobsScreens, staffConsole } from "@/lib/screens/flag";
 import { PREVIEW_COOKIE, parsePreview, previewAllowed } from "@/lib/screens/preview";
-import { razorpayCheckout } from "@/lib/plan/flag";
+import { cashfreeCheckout, razorpayCheckout } from "@/lib/plan/flag";
 import { turnstileSiteKey } from "@/lib/security/turnstile";
 import { isClosedPath, websiteOnly } from "@/lib/site/mode";
 import { epochMs, headerValue, inTimingScope, serverTimingOn } from "@/lib/observe/timing-format";
@@ -41,7 +41,7 @@ export async function proxy(request: NextRequest) {
   if (timing) request.headers.set("x-sme-t0", String(began));
   const nonce = newNonce();
   const onWhatsappPage = /^\/app\/tenants\/[^/]+\/integrations\/whatsapp\/?$/.test(request.nextUrl.pathname); // Meta's Embedded Signup frames and connections are allowed on this one page only
-  const csp = buildCsp(nonce, process.env.NODE_ENV === "development", storageOrigin(process.env.NEXT_PUBLIC_SUPABASE_URL), turnstileSiteKey() !== null, browserVoice() || appV4() ? voiceSocketOrigin(process.env.NEXT_PUBLIC_API_BASE_URL) : null, razorpayCheckout(), onWhatsappPage); // the API's socket: "Talk to your assistant" (BROWSER_VOICE) and, in app v4, taking over a live call
+  const csp = buildCsp(nonce, process.env.NODE_ENV === "development", storageOrigin(process.env.NEXT_PUBLIC_SUPABASE_URL), turnstileSiteKey() !== null, browserVoice() || appV4() ? voiceSocketOrigin(process.env.NEXT_PUBLIC_API_BASE_URL) : null, razorpayCheckout(), onWhatsappPage, cashfreeCheckout()); // the API's socket: "Talk to your assistant" (BROWSER_VOICE) and, in app v4, taking over a live call
   // Next.js reads the nonce from the REQUEST's policy header while it renders.
   request.headers.set("x-nonce", nonce);
   request.headers.set("Content-Security-Policy", csp);

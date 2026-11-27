@@ -34,3 +34,14 @@ describe("Turnstile on the public forms", () => {
     expect(buildCsp("n", false, null, true)).toContain("'strict-dynamic'");
   });
 });
+
+describe("Cashfree's checkout addresses (CASHFREE_CHECKOUT)", () => {
+  it("are in the page rules only while the switch is on, and only for Cashfree's checkout", () => {
+    expect(buildCsp("n", false)).not.toContain("cashfree.com");
+    const on = buildCsp("n", false, null, false, null, false, false, true);
+    expect(on).toContain("frame-src https://sdk.cashfree.com https://payments.cashfree.com");
+    expect(on).toContain("connect-src 'self' https://api.cashfree.com");
+    expect(on).toContain("frame-ancestors 'none'");
+    expect(on).not.toContain("razorpay");
+  });
+});

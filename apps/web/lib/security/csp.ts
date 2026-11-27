@@ -26,11 +26,15 @@ export const GOOGLE_PHOTOS = "https://lh3.googleusercontent.com";
 export const RAZORPAY_FRAME = "https://api.razorpay.com";
 export const RAZORPAY_CONNECT = "https://api.razorpay.com https://lumberjack.razorpay.com";
 
+/** Cashfree's hosted checkout (only while CASHFREE_CHECKOUT is on): the frames of its payment page and the addresses it talks to. Its script is loaded by our own nonced script ('strict-dynamic'). */
+export const CASHFREE_FRAME = "https://sdk.cashfree.com https://payments.cashfree.com https://payments-test.cashfree.com https://sandbox.cashfree.com";
+export const CASHFREE_CONNECT = "https://api.cashfree.com https://sandbox.cashfree.com https://sdk.cashfree.com https://payments.cashfree.com https://payments-test.cashfree.com";
+
 /** Meta's Embedded Signup (only on the WhatsApp page): the frames of its SDK and the addresses the SDK talks to. */
 export const FACEBOOK_FRAME = "https://www.facebook.com https://web.facebook.com";
 export const FACEBOOK_CONNECT = "https://graph.facebook.com https://www.facebook.com https://web.facebook.com";
 
-export function buildCsp(nonce: string, dev: boolean, imageOrigin: string | null = null, turnstile = false, voiceSocket: string | null = null, razorpay = false, facebook = false): string {
+export function buildCsp(nonce: string, dev: boolean, imageOrigin: string | null = null, turnstile = false, voiceSocket: string | null = null, razorpay = false, facebook = false, cashfreeOn = false): string {
   const directives = [
     "default-src 'self'",
     `script-src 'self' 'nonce-${nonce}' 'strict-dynamic'${dev ? " 'unsafe-eval'" : ""}`,
@@ -41,12 +45,12 @@ export function buildCsp(nonce: string, dev: boolean, imageOrigin: string | null
     "media-src 'self' blob:",
     "worker-src 'self'",
     "font-src 'self'",
-    `connect-src 'self'${dev ? " ws: wss:" : ""}${voiceSocket ? ` ${voiceSocket}` : ""}${razorpay ? ` ${RAZORPAY_CONNECT}` : ""}${facebook ? ` ${FACEBOOK_CONNECT}` : ""}`, // the API's socket address too where "Talk to your assistant" is on (BROWSER_VOICE): nothing else
+    `connect-src 'self'${dev ? " ws: wss:" : ""}${voiceSocket ? ` ${voiceSocket}` : ""}${razorpay ? ` ${RAZORPAY_CONNECT}` : ""}${cashfreeOn ? ` ${CASHFREE_CONNECT}` : ""}${facebook ? ` ${FACEBOOK_CONNECT}` : ""}`, // the API's socket address too where "Talk to your assistant" is on (BROWSER_VOICE): nothing else
     "object-src 'none'",
     "base-uri 'self'",
     "form-action 'self'",
     // the Turnstile box is a frame of Cloudflare, allowed only where the check is on (its script is loaded by our own nonced script, which 'strict-dynamic' trusts)
-    ...(turnstile || razorpay || facebook ? [`frame-src${turnstile ? " https://challenges.cloudflare.com" : ""}${razorpay ? ` ${RAZORPAY_FRAME}` : ""}${facebook ? ` ${FACEBOOK_FRAME}` : ""}`] : []),
+    ...(turnstile || razorpay || cashfreeOn || facebook ? [`frame-src${turnstile ? " https://challenges.cloudflare.com" : ""}${razorpay ? ` ${RAZORPAY_FRAME}` : ""}${cashfreeOn ? ` ${CASHFREE_FRAME}` : ""}${facebook ? ` ${FACEBOOK_FRAME}` : ""}`] : []),
     "frame-ancestors 'none'",
     ...(dev ? [] : ["upgrade-insecure-requests"]),
   ];
