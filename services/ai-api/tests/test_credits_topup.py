@@ -671,7 +671,7 @@ def test_the_owner_may_send_an_invoice_again_three_times_and_the_new_receipt_lay
     sent = [client.post(f"{URL}/gst-invoices/{number}/email", headers=headers) for _ in range(4)]
     assert [r.status_code for r in sent] == [200, 200, 200, 429] and sent[3].json()["error"]["code"] == "invoice_mail_limit"
     resent = mail.sent[-1]
-    assert resent.subject.startswith("Receipt from Stack19: ₹1,180 paid, invoice S19-") and resent.html is not None and "Paid ₹1,180" in resent.html
+    assert resent.subject.startswith("Receipt from Stack19: ₹1,180 paid, invoice S19-") and resent.html is not None and "₹1,180" in resent.html and "Bill to" in resent.html
     detail = client.get(f"{URL}/gst-invoices/{number}", headers=headers).json()
     assert detail["document"] == "draft" and detail["title"] == "Draft: not a tax invoice" and detail["currency"] == "INR" and detail["totals"]["total_paise"] == 118000
     assert detail["amount_in_words"] == "Rupees One Thousand One Hundred Eighty Only" and detail["lines"][0]["quantity"] == 1

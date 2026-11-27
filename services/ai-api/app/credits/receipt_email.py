@@ -30,54 +30,138 @@ def invoice_link(base_url: str | None, tenant_id: uuid.UUID | str, number: str) 
 
 
 def compose_receipt(inv: InvoiceDetailOut, to: str, tenant_id: uuid.UUID | str, base_url: str | None, *, support_email: str = SUPPORT_EMAIL) -> Email:
-    """Subject "Receipt from Stack19: ₹590 paid, invoice S19-2627-000019". A credit note is not a receipt: it gets its own subject."""
+    """Subject "Receipt from Stack19: ₹590 paid, invoice S19-2627-000019". A credit note is not a receipt: it gets its own subject. The HTML is the invoice sheet of the web page, built for mail clients."""
     paid = inv.kind != "credit_note"
     subject = f"Receipt from Stack19: {inv.total_text} paid, invoice {inv.number}" if paid else f"Credit note from Stack19: {inv.total_text}, {inv.number}"
-    headline = f"Paid {inv.total_text}" if paid else f"Credit note {inv.total_text}"
     link = invoice_link(base_url, tenant_id, inv.number)
-    rows: list[tuple[str, str]] = []
+    return Email(to=to, subject=subject, body=_text(inv, link, support_email), html=_html(inv, link, support_email), idempotency_key=f"receipt:{tenant_id}:{inv.number}")
+
+
+def _text(inv: InvoiceDetailOut, link: str | None, support_email: str) -> str:
+    paid = inv.kind != "credit_note"
+    out = [f"{'Paid' if paid else 'Credit note'} {inv.total_text}", f"{inv.title} {inv.number}, dated {inv.issued_at.date().isoformat()}", ""]
+    if inv.seller and inv.seller.legal_name:
+        out += ["From: " + ", ".join(x for x in (inv.seller.legal_name, *inv.seller.address_lines) if x)]
+        for k, v in (("GSTIN", inv.seller.gstin), ("PAN", inv.seller.pan)):
+            if v:
+                out.append(f"{k}: {v}")
+    if inv.buyer and inv.buyer.name:
+        out += ["", "Bill to: " + inv.buyer.name + (f", GSTIN {inv.buyer.gstin}" if inv.buyer.gstin else "")]
+        if inv.buyer_address:
+            out.append(inv.buyer_address.replace("\n", ", "))
+    if inv.place_of_supply:
+        out.append(f"Place of supply: {inv.place_of_supply}")
+    out.append("")
     if inv.lines:
-        rows.append(("For", inv.lines[0].description))
+        ln = inv.lines[0]
+        out.append(f"{ln.description}" + (f" (SAC {ln.sac})" if ln.sac else "") + f": {ln.taxable_text}")
     if inv.totals:
-        rows.append(("Amount before GST" if inv.document != "bill_of_supply" else "Amount", inv.totals.taxable_text))
         for t in inv.totals.tax_lines:
-            rows.append((f"{t.name} {t.percent:g}%", t.amount_text))
+            out.append(f"{t.name} {t.percent:g}%: {t.amount_text}")
         if inv.totals.tax_paise and not inv.totals.tax_lines:
-            rows.append((f"GST {inv.gst_percent:g}%", inv.totals.tax_text))
-        rows.append(("Total", inv.totals.total_text))
-    rows.append(("Invoice", f"{inv.number}, dated {inv.issued_at.date().isoformat()}"))
+            out.append(f"GST {inv.gst_percent:g}%: {inv.totals.tax_text}")
+        out.append(f"Total: {inv.totals.total_text}")
+    if inv.amount_in_words:
+        out.append(inv.amount_in_words)
     if inv.payment is not None:
         how = " ".join(x for x in (inv.payment.method, "via " + inv.payment.provider if inv.payment.provider else None) if x)
-        if how:
-            rows.append(("Paid by", how))
-        rows.append(("Payment reference", inv.payment.reference))
+        out += ["", f"Payment: {how}" if how else "Payment", f"Reference: {inv.payment.reference}"]
         if inv.payment.paid_at is not None:
-            rows.append(("Paid on", inv.payment.paid_at.date().isoformat()))
-    if inv.buyer and inv.buyer.name:
-        rows.append(("Billed to", inv.buyer.name + (f", GSTIN {inv.buyer.gstin}" if inv.buyer.gstin else "")))
-    note = "This is not yet a tax invoice: the seller's company details are still to be entered. We will send the final invoice when they are." if inv.document == "draft" else None
-    text_lines = [headline, "", *(f"{k}: {v}" for k, v in rows)]
-    if note:
-        text_lines += ["", note]
+            out.append(f"Paid on: {inv.payment.paid_at.date().isoformat()}")
+    if inv.document == "draft":
+        out += ["", "This is not yet a tax invoice: the seller's company details are still to be entered. We will send the final invoice when they are."]
     if link:
-        text_lines += ["", f"View the invoice (sign-in needed): {link}"]
-    text_lines += ["", f"Questions? Write to {support_email}.", "", "Stack19"]
-    return Email(to=to, subject=subject, body="\n".join(text_lines) + "\n", html=_html(headline, rows, note, link, support_email), idempotency_key=f"receipt:{tenant_id}:{inv.number}")
+        out += ["", f"View the invoice (sign-in needed): {link}"]
+    out += ["", f"Questions? Write to {support_email}.", "", "Stack19 - stack19.com"]
+    return "\n".join(out) + "\n"
 
 
-def _html(headline: str, rows: list[tuple[str, str]], note: str | None, link: str | None, support_email: str) -> str:
+INK, MUTED, LINE, GREEN = "#16181d", "#5f6672", "#e3e6ee", "#15803d"
+
+
+def _p(text: str | None, style: str = "") -> str:
+    return f'<div style="font-size:13px;line-height:19px;color:{MUTED};{style}">{html.escape(text)}</div>' if text else ""
+
+
+def _html(inv: InvoiceDetailOut, link: str | None, support_email: str) -> str:
+    """Table layout, inline CSS, 600 px, explicit light colours (a mail client's dark mode keeps a readable sheet), a hosted logo with alt text, one orange accent, sharp corners."""
     e = html.escape
-    body_rows = "".join(f'<tr><td style="padding:6px 0;color:#78716c;font-size:14px;vertical-align:top;">{e(k)}</td><td style="padding:6px 0 6px 16px;font-size:14px;text-align:right;color:#1c1917;">{e(v)}</td></tr>' for k, v in rows)
-    button = f'<p style="margin:22px 0 0 0;"><a href="{e(link)}" style="display:inline-block;background:{ACCENT};color:#ffffff;text-decoration:none;padding:10px 18px;border-radius:6px;font-size:14px;">View invoice</a></p>' if link else ""
-    warn = f'<p style="margin:16px 0 0 0;font-size:13px;line-height:19px;color:#78716c;">{e(note)}</p>' if note else ""
+    paid = inv.kind != "credit_note" and inv.payment is not None
+    seller, buyer, totals = inv.seller, inv.buyer, inv.totals
+    seller_html = "".join([
+        f'<div style="font-size:13px;line-height:19px;font-weight:bold;color:{INK};">{e(seller.legal_name)}</div>' if seller and seller.legal_name else "",
+        *(_p(x) for x in (seller.address_lines if seller else [])),
+        _p(f"GSTIN: {seller.gstin}" if seller and seller.gstin else None), _p(f"PAN: {seller.pan}" if seller and seller.pan else None), _p(seller.email if seller else None),
+    ])
+    mark = f'<div style="margin-top:8px;"><span style="display:inline-block;border:1px solid {GREEN};border-radius:4px;color:{GREEN};font-size:11px;font-weight:bold;letter-spacing:1px;padding:2px 8px;">PAID</span></div>' if paid else ""
+    head = (
+        f'<tr><td style="padding:0 0 18px 0;vertical-align:top;"><img src="{e(LOGO_URL)}" width="32" height="32" alt="Stack19" style="vertical-align:middle;border:0;"> '
+        f'<span style="font-size:22px;font-weight:bold;vertical-align:middle;margin-left:6px;color:{INK};">Stack19</span><div style="margin-top:10px;">{seller_html}</div></td>'
+        f'<td align="right" style="padding:0 0 18px 0;vertical-align:top;"><div style="font-size:22px;font-weight:bold;color:{INK};">{e(inv.title)}</div>'
+        f'<div style="font-family:Menlo,Consolas,monospace;font-size:14px;color:{INK};margin-top:2px;">{e(inv.number)}</div>'
+        f'{_p(inv.issued_at.date().strftime("%d %b %Y"))}{mark}</td></tr>'
+    )
+    headline = "Paid" if paid else ("Credit note" if inv.kind == "credit_note" else "Amount")
+    summary = (
+        f'<tr><td colspan="2" style="border-top:1px solid {LINE};border-bottom:1px solid {LINE};padding:16px 0;"><div style="font-size:11px;letter-spacing:1px;text-transform:uppercase;color:{MUTED};">{"Amount paid" if paid else "Total"}</div>'
+        f'<div style="font-size:32px;line-height:40px;font-weight:bold;color:{INK};">{e(headline)} {e(inv.total_text)}</div>{_p(inv.lines[0].description if inv.lines else None)}</td></tr>'
+    )
+    bill = (
+        f'<td width="50%" style="vertical-align:top;border:1px solid {LINE};border-radius:6px;padding:12px;"><div style="font-size:11px;letter-spacing:1px;text-transform:uppercase;color:{MUTED};">Bill to</div>'
+        f'<div style="font-size:14px;font-weight:bold;color:{INK};margin-top:4px;">{e((buyer.name if buyer else None) or "-")}</div>'
+        f'{_p(inv.buyer_address.replace(chr(10), ", ") if inv.buyer_address else None)}{_p(f"State: {inv.buyer_state}" if inv.buyer_state else None)}{_p(f"GSTIN: {buyer.gstin}" if buyer and buyer.gstin else None)}</td>'
+    )
+    place_note = {"igst": "Inter-state supply: IGST applies", "cgst_sgst": "Within the state: CGST and SGST apply"}.get(inv.tax_split or "", "Tax as shown")
+    supply = (
+        f'<td width="50%" style="vertical-align:top;border:1px solid {LINE};border-radius:6px;padding:12px;"><div style="font-size:11px;letter-spacing:1px;text-transform:uppercase;color:{MUTED};">Place of supply</div>'
+        f'<div style="font-size:14px;font-weight:bold;color:{INK};margin-top:4px;">{e(inv.place_of_supply or "-")}</div>{_p(place_note)}</td>'
+    )
+    parties = f'<tr><td colspan="2" style="padding-top:16px;"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-collapse:separate;border-spacing:0;"><tr>{bill}<td width="12"></td>{supply}</tr></table></td></tr>'
+    tax_col = " + ".join(t.name for t in totals.tax_lines) if totals and totals.tax_lines else "Tax"
+    ln = inv.lines[0] if inv.lines else None
+    def th(label: str, align: str = "right") -> str:
+        return f'<th align="{align}" style="padding:8px 4px;font-size:11px;letter-spacing:1px;text-transform:uppercase;color:{MUTED};border-top:1px solid {INK};border-bottom:1px solid {INK};font-weight:bold;">{label}</th>'
+
+    def td(text: str, align: str = "right", extra: str = "") -> str:
+        return f'<td align="{align}" valign="top" style="padding:10px 4px;font-size:13px;color:{INK};border-bottom:1px solid {LINE};{extra}">{e(text)}</td>'
+
+    items = ""
+    if ln is not None:
+        tax_text = " + ".join(t.amount_text for t in totals.tax_lines) if totals and totals.tax_lines else ln.tax_text
+        items = (
+            f'<tr><td colspan="2" style="padding-top:16px;"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-collapse:collapse;"><tr>{th("Description", "left")}{th("SAC")}{th("Qty")}{th("Rate")}{th("Taxable")}{th(e(tax_col))}{th("Amount")}</tr>'
+            f'<tr>{td(ln.description, "left")}{td(ln.sac or "")}{td(str(ln.quantity))}{td(ln.rate_text)}{td(ln.taxable_text)}{td(tax_text)}{td(ln.amount_text, extra="font-weight:bold;")}</tr></table></td></tr>'
+        )
+    tot_rows = ""
+    if totals:
+        tot_rows += f'<tr><td style="padding:3px 0;font-size:13px;color:{MUTED};">Taxable value</td><td align="right" style="padding:3px 0;font-size:13px;color:{INK};">{e(totals.taxable_text)}</td></tr>'
+        for t in totals.tax_lines:
+            tot_rows += f'<tr><td style="padding:3px 0;font-size:13px;color:{MUTED};">{e(t.name)} {t.percent:g}%</td><td align="right" style="padding:3px 0;font-size:13px;color:{INK};">{e(t.amount_text)}</td></tr>'
+        tot_rows += f'<tr><td style="padding:8px 0 0 0;border-top:1px solid {INK};font-size:15px;font-weight:bold;color:{INK};">Total</td><td align="right" style="padding:8px 0 0 0;border-top:1px solid {INK};font-size:15px;font-weight:bold;color:{INK};">{e(totals.total_text)}</td></tr>'
+    words = f'<div style="font-size:11px;letter-spacing:1px;text-transform:uppercase;color:{MUTED};">Amount in words</div><div style="font-size:13px;font-weight:bold;color:{INK};margin-top:4px;">{e(inv.amount_in_words)}</div>' if inv.amount_in_words else ""
+    totals_block = (
+        f'<tr><td colspan="2" style="padding-top:14px;"><table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td valign="top" width="55%" style="padding-right:12px;">{words}</td>'
+        f'<td valign="top" width="45%"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border:1px solid {LINE};border-radius:6px;"><tr><td style="padding:10px 12px;"><table role="presentation" width="100%" cellpadding="0" cellspacing="0">{tot_rows}</table></td></tr></table></td></tr></table></td></tr>'
+    )
+    pay = ""
+    if inv.payment is not None:
+        cells = [("Method", " ".join(x for x in (inv.payment.method, "via " + inv.payment.provider if inv.payment.provider else None) if x) or None), ("Reference", inv.payment.reference), ("Paid on", inv.payment.paid_at.date().strftime("%d %b %Y") if inv.payment.paid_at else None)]
+        row = "".join(f'<td valign="top" style="padding-right:12px;"><div style="font-size:12px;color:{MUTED};">{k}</div><div style="font-size:13px;font-weight:bold;color:{INK};word-break:break-all;">{e(v)}</div></td>' for k, v in cells if v)
+        pay = (
+            f'<tr><td colspan="2" style="padding-top:14px;"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border:1px solid {LINE};border-radius:6px;"><tr><td style="padding:12px;">'
+            f'<div style="font-size:11px;letter-spacing:1px;text-transform:uppercase;color:{MUTED};margin-bottom:6px;">Payment</div><table role="presentation" cellpadding="0" cellspacing="0"><tr>{row}</tr></table></td></tr></table></td></tr>'
+        )
+    draft = '<tr><td colspan="2" style="padding-top:14px;"><div style="border:1px solid #b45309;background:#fffbeb;color:#92400e;border-radius:6px;padding:10px 12px;font-size:13px;line-height:19px;">This is not yet a tax invoice: the seller\'s company details are still to be entered. We will send the final invoice when they are.</div></td></tr>' if inv.document == "draft" else ""
+    button = f'<tr><td colspan="2" align="center" style="padding-top:22px;"><a href="{e(link)}" style="display:inline-block;background:{ACCENT};color:#ffffff;text-decoration:none;padding:11px 22px;border-radius:6px;font-size:14px;font-weight:bold;">View invoice</a></td></tr>' if link else ""
+    footer = (
+        f'<tr><td colspan="2" align="center" style="padding-top:22px;border-top:1px solid {LINE};margin-top:22px;"><div style="padding-top:14px;font-size:12px;line-height:18px;color:{MUTED};">This is a computer-generated invoice and needs no signature.<br>'
+        f'<b style="color:{INK};">Stack19</b> &middot; stack19.com &middot; <a href="mailto:{e(support_email)}" style="color:{ACCENT};text-decoration:none;">{e(support_email)}</a></div></td></tr>'
+    )
     return (
-        '<!doctype html><html><body style="margin:0;padding:24px 12px;background:#faf7f2;"><div style="max-width:480px;margin:0 auto;background:#ffffff;border:1px solid #eadfd3;border-radius:8px;'
-        'padding:24px 28px;font-family:Arial,Helvetica,sans-serif;color:#1c1917;">'
-        f'<div style="margin-bottom:16px;"><img src="{e(LOGO_URL)}" width="36" height="36" alt="Stack19" style="vertical-align:middle;"> <span style="font-size:18px;font-weight:bold;vertical-align:middle;margin-left:8px;">Stack19</span></div>'
-        f'<h1 style="margin:0 0 14px 0;font-size:24px;line-height:30px;">{e(headline)}</h1>'
-        f'<table role="presentation" style="width:100%;border-collapse:collapse;border-top:1px solid #eadfd3;">{body_rows}</table>{warn}{button}'
-        f'<p style="margin:22px 0 0 0;font-size:13px;line-height:19px;color:#78716c;">Questions? Write to <a href="mailto:{e(support_email)}" style="color:{ACCENT};">{e(support_email)}</a>.</p>'
-        "</div></body></html>"
+        '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light"><meta name="supported-color-schemes" content="light"></head>'
+        f'<body style="margin:0;padding:0;background:#f4f5f8;" bgcolor="#f4f5f8"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" bgcolor="#f4f5f8"><tr><td align="center" style="padding:24px 12px;">'
+        f'<table role="presentation" width="600" cellpadding="0" cellspacing="0" bgcolor="#ffffff" style="width:600px;max-width:100%;background:#ffffff;border:1px solid {LINE};border-radius:6px;font-family:Arial,Helvetica,sans-serif;color:{INK};"><tr><td style="padding:28px;">'
+        f'<table role="presentation" width="100%" cellpadding="0" cellspacing="0">{head}{summary}{parties}{items}{totals_block}{pay}{draft}{button}{footer}</table></td></tr></table></td></tr></table></body></html>'
     )
 
 
