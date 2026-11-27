@@ -60,7 +60,6 @@ export function InvoiceView({ invoice, words, back }: { invoice: Invoice; words:
               {invoice.sellerAddress ? <p className="m-0 whitespace-pre-line">{invoice.sellerAddress}</p> : null}
               {invoice.sellerGstin ? <p className="m-0">GSTIN: <span className="font-mono">{invoice.sellerGstin}</span></p> : null}
               {invoice.sellerPan ? <p className="m-0">PAN: <span className="font-mono">{invoice.sellerPan}</span></p> : null}
-              {invoice.sellerUdyam ? <p className="m-0">Udyam Registration No. <span className="font-mono">{invoice.sellerUdyam}</span></p> : null}
               {invoice.sellerEmail ? <p className="m-0">{invoice.sellerEmail}</p> : null}
             </div>
           </div>
