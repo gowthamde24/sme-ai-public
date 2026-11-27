@@ -158,7 +158,7 @@ describe("the v6 menu with JOBS on (planner decision 19 Nov)", () => {
   it("Campaigns stays in the menu with JOBS on and opens its page with ?all=1; the Jobs row comes after Today and carries Who wants offers, Call list and Tasks as its tabs", () => {
     const rows = menuGroupsV6("owner", view).flatMap((g) => g.items);
     expect(rows.find((r) => r.id === "v6-campaigns")?.members).toContain("outreachall");
-    expect(rows.find((r) => r.id === "v6-campaigns")?.members).not.toContain("outreach");
+    expect(rows.find((r) => r.id === "v6-campaigns")?.members).toEqual(["outreachall"]); // one page, so no tab row; Payment reminders would only open the AI Team
     expect(rows.find((r) => r.id === "v6-campaigns")?.path).toBe("/outreach?all=1");
     // the row is marked as the current one on the page it opens (seen unmarked in a real browser, 27 Nov)
     expect(activeV6Id(menuGroupsV6("owner", view), "/app/tenants/22222222-2222-2222-2222-222222222222/outreach", null)).toBe("v6-campaigns");

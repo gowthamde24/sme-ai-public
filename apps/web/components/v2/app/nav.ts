@@ -505,7 +505,7 @@ export function itemFor(pathname: string, tab: string | null): { group: NavGroup
  * DESIGN SYSTEM v6 (DESIGN_V6; owner 13 Nov 2026): the side menu is ONE short list, Today, My assistant (with its status), Calls, Chats, Leads, Campaigns, Reports, and under "Setup": Catalogue, Phone numbers, Billing. A row is made of the PAGES (nav ids above) it holds; it goes to the first page the role and
  * the business type are offered and owns the paths of all of them, so the current marker and the way back stay right. A row with no page offered is not drawn. Every page keeps its address.
  */
-export type V6Row = { id: string; label: string; icon: IconKey; pages: readonly string[]; count?: CountKey; status?: "assistant"; /** The row exists only while this feature is on (JOBS: the Jobs row). */ onlyWith?: string; /** The row leaves the menu while this feature is on (JOBS: Campaigns and Rules are jobs; their other pages move under Jobs). */ hiddenWith?: string };
+export type V6Row = { id: string; label: string; icon: IconKey; pages: readonly string[]; count?: CountKey; status?: "assistant"; /** While this feature is on, these pages are not tabs of the row. */ withoutWhen?: { feature: string; pages: readonly string[] }; /** The row exists only while this feature is on (JOBS: the Jobs row). */ onlyWith?: string; /** The row leaves the menu while this feature is on (JOBS: Campaigns and Rules are jobs; their other pages move under Jobs). */ hiddenWith?: string };
 export const MENU_V6: readonly { id: MenuGroupId; label: string; rows: readonly V6Row[] }[] = [
   {
     id: "d-main",
@@ -534,7 +534,8 @@ export const MENU_V6: readonly { id: MenuGroupId; label: string; rows: readonly 
     rows: [
       { id: "v6-calls", label: "Calls", icon: "calls", pages: ["phonecalls", "live"], count: "calls" },
       // with JOBS on, /campaigns and /outreach open the AI Team (a campaign is a job there): the row then opens the Campaigns page with ?all=1 (page `outreachall`)
-      { id: "v6-campaigns", label: "Campaigns", icon: "campaigns", pages: ["outreachall", "outreach", "outreachrules", "campaigns"] },
+      // (Payment reminders is not a tab while JOBS is on: its address opens the AI Team, where it is a job)
+      { id: "v6-campaigns", label: "Campaigns", icon: "campaigns", pages: ["outreachall", "outreach", "outreachrules", "campaigns"], withoutWhen: { feature: "jobs", pages: ["campaigns"] } },
       { id: "v6-instant", label: "Instant leads", icon: "integrations", pages: ["lead-sources", "leadreport", "connectors"] },
       { id: "v6-find", label: "Find customers", icon: "retailers", pages: ["retailers"] },
     ],
@@ -562,7 +563,8 @@ export function menuGroupsV6(role: Role, view?: PackFrame | null): V6Group[] {
     const items = g.rows.flatMap((r): V6Item[] => {
       const features = view?.features ?? [];
       if ((r.onlyWith && !features.includes(r.onlyWith)) || (r.hiddenWith && features.includes(r.hiddenWith))) return [];
-      const mine = r.pages.flatMap((id) => pages.filter((p) => p.id === id)).filter((p) => p.roles.includes(role) && offered(p, view)).map((p) => (p.pathIf && view?.modules.includes(p.pathIf.module) ? { ...p, path: p.pathIf.path } : p));
+      const gone: readonly string[] = r.withoutWhen && features.includes(r.withoutWhen.feature) ? r.withoutWhen.pages : [];
+      const mine = r.pages.filter((id) => !gone.includes(id)).flatMap((id) => pages.filter((p) => p.id === id)).filter((p) => p.roles.includes(role) && offered(p, view)).map((p) => (p.pathIf && view?.modules.includes(p.pathIf.module) ? { ...p, path: p.pathIf.path } : p));
       const first = mine[0];
       if (!first) return [];
       return [

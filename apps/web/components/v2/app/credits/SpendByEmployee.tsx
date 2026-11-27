@@ -35,6 +35,8 @@ export function SpendByEmployee({ usage, days, base, words }: { usage: UsageByEm
   const th = "px-2 py-2 text-left text-sm font-semibold text-muted first:pl-0 last:pr-0";
   const td = "px-2 py-3 align-top text-[15px] text-ink first:pl-0 last:pr-0";
   const right = " text-right tabular-nums";
+  // on a phone Role, Minutes and the average are left out, so that Spent and Share are on the screen without sliding (seen cut off at 360 px, 27 Nov)
+  const wide = " hidden sm:table-cell";
   return (
     <Card aria-labelledby="cr-spend" headingId="cr-spend" title={t("cr.spend.title")} data-part="spend">
       {picker}
@@ -44,16 +46,16 @@ export function SpendByEmployee({ usage, days, base, words }: { usage: UsageByEm
         </p>
       ) : (
         <div className="overflow-x-auto">
-          <table className="w-full min-w-[34rem] border-collapse" data-part="spend-table">
+          <table className="w-full border-collapse sm:min-w-[34rem]" data-part="spend-table">
             <caption className="sr-only">{t("cr.spend.caption", { n: usage.days })}</caption>
             <thead>
               <tr className="border-b border-line">
                 <th scope="col" className={th}>{t("cr.spend.col.name")}</th>
-                <th scope="col" className={th}>{t("cr.spend.col.role")}</th>
+                <th scope="col" className={th + wide}>{t("cr.spend.col.role")}</th>
                 <th scope="col" className={th + right}>{t("cr.spend.col.calls")}</th>
-                <th scope="col" className={th + right}>{t("cr.spend.col.minutes")}</th>
+                <th scope="col" className={th + right + wide}>{t("cr.spend.col.minutes")}</th>
                 <th scope="col" className={th + right}>{t("cr.spend.col.spent")}</th>
-                <th scope="col" className={th + right}>{t("cr.spend.col.avg")}</th>
+                <th scope="col" className={th + right + wide}>{t("cr.spend.col.avg")}</th>
                 <th scope="col" className={th + right}>{t("cr.spend.col.share")}</th>
               </tr>
             </thead>
@@ -64,30 +66,33 @@ export function SpendByEmployee({ usage, days, base, words }: { usage: UsageByEm
                     {e.name}
                     {e.status === "archived" ? <span className="ml-1.5 text-sm font-normal text-muted">{t("emp.status.archived")}</span> : null}
                   </th>
-                  <td className={`${td} text-muted`}>{role(e.role)}</td>
+                  <td className={`${td} text-muted${wide}`}>{role(e.role)}</td>
                   <td className={td + right}>{num(e.calls)}</td>
-                  <td className={td + right}>{e.calls === 0 ? DASH : (Math.round(e.minutes * 10) / 10).toLocaleString("en-IN")}</td>
+                  <td className={td + right + wide}>{e.calls === 0 ? DASH : (Math.round(e.minutes * 10) / 10).toLocaleString("en-IN")}</td>
                   <td className={`${td}${right} font-semibold`}>{e.spentText}</td>
-                  <td className={td + right}>{e.avgPerCallText ?? DASH}</td>
+                  <td className={td + right + wide}>{e.avgPerCallText ?? DASH}</td>
                   <td className={td + right}>{share(e.share)}</td>
                 </tr>
               ))}
               <tr data-row="searches" className="border-b border-line">
                 <th scope="row" className={`${td} text-left font-semibold`}>{t("cr.spend.searches")}</th>
-                <td className={`${td} text-muted`}>{DASH}</td>
+                <td className={`${td} text-muted${wide}`}>{DASH}</td>
                 <td className={td + right}>{num(usage.searches.searches)}</td>
-                <td className={td + right}>{DASH}</td>
+                <td className={td + right + wide}>{DASH}</td>
                 <td className={`${td}${right} font-semibold`}>{usage.searches.spentText}</td>
-                <td className={td + right}>{DASH}</td>
+                <td className={td + right + wide}>{DASH}</td>
                 <td className={td + right}>{share(usage.searches.share)}</td>
               </tr>
             </tbody>
             <tfoot>
               <tr data-row="total">
                 <th scope="row" className={`${td} text-left font-bold`}>{t("cr.spend.total")}</th>
-                <td className={td} colSpan={3} />
+                <td className={td + wide} />
+                <td className={td} />
+                <td className={td + wide} />
                 <td className={`${td}${right} font-bold`}>{usage.totalSpentText}</td>
-                <td className={td} colSpan={2} />
+                <td className={td + wide} />
+                <td className={td} />
               </tr>
             </tfoot>
           </table>
