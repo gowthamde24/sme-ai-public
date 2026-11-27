@@ -30,6 +30,10 @@ export function InvoiceView({ invoice, words, back }: { invoice: Invoice; words:
   const words2 = invoice.totalPaise !== null ? rupeesInWords(invoice.totalPaise) : "";
   const buyerState = [invoice.buyerState, invoice.buyerStateCode ? `(${invoice.buyerStateCode})` : null].filter(Boolean).join(" ");
   const when = date(invoice.issuedAt);
+  // the place of supply is shown only when the buyer's state is known (the API leaves it null until then)
+  const showSupply = Boolean(invoice.placeOfSupply || buyerState);
+  // a payment reference joined as "cf_<order>.<payment id>" is shown short: the provider and the id after the last dot (the full one is the tooltip)
+  const shortRef = invoice.paymentReference ? (/^cf_/.test(invoice.paymentReference) && invoice.paymentReference.includes(".") ? `Cashfree · ${invoice.paymentReference.split(".").pop()}` : invoice.paymentReference) : null;
   return (
     <div className="mx-auto flex w-full max-w-[210mm] flex-col gap-3" data-part="invoice">
       <div className="flex flex-wrap items-center justify-between gap-3 print:hidden" data-part="invoice-toolbar">
@@ -56,6 +60,7 @@ export function InvoiceView({ invoice, words, back }: { invoice: Invoice; words:
               {invoice.sellerAddress ? <p className="m-0 whitespace-pre-line">{invoice.sellerAddress}</p> : null}
               {invoice.sellerGstin ? <p className="m-0">GSTIN: <span className="font-mono">{invoice.sellerGstin}</span></p> : null}
               {invoice.sellerPan ? <p className="m-0">PAN: <span className="font-mono">{invoice.sellerPan}</span></p> : null}
+              {invoice.sellerUdyam ? <p className="m-0">Udyam Registration No. <span className="font-mono">{invoice.sellerUdyam}</span></p> : null}
               {invoice.sellerEmail ? <p className="m-0">{invoice.sellerEmail}</p> : null}
             </div>
           </div>
@@ -78,7 +83,7 @@ export function InvoiceView({ invoice, words, back }: { invoice: Invoice; words:
           <p className="m-0 mt-1 text-[13px] text-[#5f6672]">{invoice.description}</p>
         </div>
 
-        <div className="mt-6 grid gap-4 sm:grid-cols-2">
+        <div className={`mt-6 grid gap-4 ${showSupply ? "sm:grid-cols-2" : ""}`}>
           <div className={box} data-part="invoice-billto">
             <p className={label}>Bill to</p>
             <p className="m-0 mt-1 font-semibold">{invoice.buyerName ?? "—"}</p>
@@ -86,11 +91,13 @@ export function InvoiceView({ invoice, words, back }: { invoice: Invoice; words:
             {buyerState ? <p className="m-0 text-[13px] text-[#5f6672]">State: {buyerState}</p> : null}
             {invoice.buyerGstin ? <p className="m-0 text-[13px] text-[#5f6672]">GSTIN: <span className="font-mono">{invoice.buyerGstin}</span></p> : null}
           </div>
+          {showSupply ? (
           <div className={box} data-part="invoice-supply">
             <p className={label}>Place of supply</p>
-            <p className="m-0 mt-1 font-semibold">{invoice.placeOfSupply ?? (buyerState || "—")}</p>
+            <p className="m-0 mt-1 font-semibold">{invoice.placeOfSupply ?? buyerState}</p>
             <p className="m-0 text-[13px] text-[#5f6672]">{split === "igst" ? "Inter-state supply: IGST applies" : split === "cgst_sgst" ? "Within the state: CGST and SGST apply" : "Tax as shown"}</p>
           </div>
+          ) : null}
         </div>
 
         {/* the line items */}
@@ -99,7 +106,7 @@ export function InvoiceView({ invoice, words, back }: { invoice: Invoice; words:
             <thead>
               <tr className="border-y border-[#16181d] text-xs uppercase tracking-wide text-[#5f6672]">
                 <th scope="col" className="py-2 pr-2 font-semibold">Description</th>
-                <th scope="col" className="px-2 py-2 font-semibold">SAC</th>
+                {invoice.sellerSac ? <th scope="col" className="px-2 py-2 font-semibold">SAC</th> : null}
                 <th scope="col" className={`text-right px-2 py-2 font-semibold`}>Qty</th>
                 <th scope="col" className={`text-right px-2 py-2 font-semibold`}>Rate</th>
                 <th scope="col" className={`text-right px-2 py-2 font-semibold`}>Taxable value</th>
@@ -110,7 +117,7 @@ export function InvoiceView({ invoice, words, back }: { invoice: Invoice; words:
             <tbody>
               <tr className="border-b border-[#e3e6ee] align-top">
                 <td className="py-3 pr-2">{invoice.description}</td>
-                <td className="px-2 py-3 font-mono">{invoice.sellerSac ?? ""}</td>
+                {invoice.sellerSac ? <td className="px-2 py-3 font-mono">{invoice.sellerSac}</td> : null}
                 <td className={`${num} px-2 py-3`}>1</td>
                 <td className={`${num} px-2 py-3`}>{invoice.subtotalText}</td>
                 <td className={`${num} px-2 py-3`}>{invoice.subtotalText}</td>
@@ -143,10 +150,10 @@ export function InvoiceView({ invoice, words, back }: { invoice: Invoice; words:
         {invoice.paymentMethod || invoice.paymentReference || invoice.paidAt ? (
           <div className={`${box} mt-6 text-[13px]`} data-part="invoice-payment">
             <p className={label}>Payment</p>
-            <dl className="m-0 mt-1 grid gap-x-6 gap-y-1 sm:grid-cols-3">
-              {invoice.paymentMethod ? <div><dt className="text-[#5f6672]">Method</dt><dd className="m-0 font-semibold">{invoice.paymentMethod}</dd></div> : null}
-              {invoice.paymentReference ? <div><dt className="text-[#5f6672]">Reference</dt><dd className="m-0 break-all font-mono">{invoice.paymentReference}</dd></div> : null}
-              {invoice.paidAt ? <div><dt className="text-[#5f6672]">Paid on</dt><dd className="m-0 font-semibold">{date(invoice.paidAt)}</dd></div> : null}
+            <dl className="m-0 mt-1 flex flex-col">
+              {invoice.paymentMethod ? <div className="flex flex-wrap justify-between gap-x-4 border-t border-[#e3e6ee] py-1.5 first:border-t-0"><dt className="text-[#5f6672]">Method</dt><dd className="m-0 whitespace-nowrap font-semibold">{invoice.paymentMethod}</dd></div> : null}
+              {shortRef ? <div className="flex flex-wrap justify-between gap-x-4 border-t border-[#e3e6ee] py-1.5 first:border-t-0"><dt className="text-[#5f6672]">Reference</dt><dd className="m-0 whitespace-nowrap font-mono" title={invoice.paymentReference ?? undefined} data-part="invoice-ref">{shortRef}</dd></div> : null}
+              {invoice.paidAt ? <div className="flex flex-wrap justify-between gap-x-4 border-t border-[#e3e6ee] py-1.5 first:border-t-0"><dt className="text-[#5f6672]">Paid on</dt><dd className="m-0 whitespace-nowrap font-semibold">{date(invoice.paidAt)}</dd></div> : null}
             </dl>
           </div>
         ) : null}
