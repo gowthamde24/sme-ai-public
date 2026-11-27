@@ -102,7 +102,15 @@ def layout(d: dict[str, Any], *, receipt_cap: int = 4) -> dict[str, Any]:
             "reference": str(d["payment_ref"]), "order_id": d.get("order_id"), "paid_at": paid_at if isinstance(paid_at, datetime) else datetime.fromisoformat(str(paid_at)),
         }
     return {
-        "currency": "INR", "document": document, "title": title, "missing_seller_fields": missing, "seller": seller, "buyer": buyer, "place_of_supply": place, "lines": [line],
+        "currency": "INR", "document": document, "title": title, "missing_seller_fields": missing, "seller": seller, "buyer": buyer, "place_of_supply_detail": place, "lines": [line],
         "totals": {"taxable_paise": taxable, "tax_lines": tax_lines, "tax_paise": tax, "total_paise": total, "taxable_text": inr(taxable), "tax_text": inr(tax), "total_text": inr(total)},
         "amount_in_words": rupees_in_words(total), "payment": payment, "resends_left": max(0, receipt_cap - int(d.get("receipt_sends") or 0)),
+        # the effective split and the flat words (the stored figures win when the invoice has them; a draft shows the split it will have)
+        "tax_split": split, "cgst_paise": cgst, "sgst_paise": sgst, "igst_paise": igst,
+        "cgst_text": inr(cgst) if split == "cgst_sgst" else None, "sgst_text": inr(sgst) if split == "cgst_sgst" else None, "igst_text": inr(igst) if split == "igst" else None,
+        "seller_pan": d.get("seller_pan"), "seller_email": d.get("seller_email"), "seller_state": seller_state, "buyer_state": buyer_state,
+        "buyer_address": "\n".join([*_lines(d.get("buyer_address")), ", ".join(x for x in (d.get("buyer_city"), d.get("buyer_pin")) if x)]).strip() or None,
+        "place_of_supply": f"{place['state']} ({place['state_code']})" if place["state"] else None,
+        "payment_method": payment["method"] if payment else None, "payment_reference": payment["reference"] if payment else None, "paid_at": payment["paid_at"] if payment else None,
+        "status": "credit_note" if kind == "credit_note" else "draft" if document == "draft" else "paid" if payment else None,
     }

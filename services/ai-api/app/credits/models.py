@@ -227,12 +227,26 @@ class InvoiceDetailOut(_Out):
     missing_seller_fields: list[str] = Field(default_factory=list)   # which of name, address, gstin, sac keep it a draft (empty when it is a real document)
     seller: SellerOut | None = None
     buyer: BuyerOut | None = None
-    place_of_supply: PlaceOut | None = None
+    place_of_supply_detail: PlaceOut | None = None
     lines: list[InvoiceLineOut] = Field(default_factory=list)
     totals: InvoiceTotalsOut | None = None
     amount_in_words: str = ""
     payment: PaymentOut | None = None   # null on a credit note and on an invoice with no recorded payment
     resends_left: int = 3   # how many times the Owner may still e-mail this invoice again
+    # ---- the same facts as flat words, for the invoice page (each null when not known)
+    seller_pan: str | None = None
+    seller_email: str | None = None
+    seller_state: str | None = None
+    buyer_address: str | None = None   # the address lines, then "City, PIN"
+    buyer_state: str | None = None
+    place_of_supply: str | None = None   # "Andhra Pradesh (37)"
+    payment_method: str | None = None   # "UPI", "Card" ...
+    payment_reference: str | None = None
+    paid_at: datetime | None = None
+    status: Literal["paid", "draft", "credit_note"] | None = None
+    cgst_text: str | None = None
+    sgst_text: str | None = None
+    igst_text: str | None = None
 
 
 class InvoiceMailOut(_Out):

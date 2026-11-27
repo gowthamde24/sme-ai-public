@@ -133,8 +133,8 @@ def invoice_out(d: dict[str, Any]) -> InvoiceDetailOut:
     lay = layout(d)
     return InvoiceDetailOut(
         number=d["number"], kind=d["kind"], issued_at=d["issued_at"], description=_kind_text(d["kind"]), subtotal_paise=int(d["subtotal_paise"]), gst_paise=int(d["gst_paise"]), total_paise=int(d["total_paise"]),
-        subtotal_text=inr(int(d["subtotal_paise"])), gst_text=inr(int(d["gst_paise"])), total_text=inr(int(d["total_paise"])), gst_percent=float(d["gst_percent"]), tax_split=d.get("tax_split"),
-        cgst_paise=int(d["cgst_paise"]), sgst_paise=int(d["sgst_paise"]), igst_paise=int(d["igst_paise"]), against_number=d.get("against_number"), buyer_name=d.get("buyer_name"), buyer_gstin=d.get("buyer_gstin"),
+        subtotal_text=inr(int(d["subtotal_paise"])), gst_text=inr(int(d["gst_paise"])), total_text=inr(int(d["total_paise"])), gst_percent=float(d["gst_percent"]),
+        against_number=d.get("against_number"), buyer_name=d.get("buyer_name"), buyer_gstin=d.get("buyer_gstin"),
         buyer_state_code=d.get("buyer_state_code"), seller_name=d.get("seller_name"), seller_gstin=d.get("seller_gstin"), seller_address=d.get("seller_address"), seller_sac=d.get("seller_sac"),
         seller_details_missing=bool(lay["missing_seller_fields"]), **lay,
     )

@@ -65,10 +65,10 @@ def test_entering_the_seller_details_turns_the_draft_into_a_tax_invoice_with_the
     assert same_state.seller is not None and same_state.seller.state == "Karnataka" and same_state.seller.address_lines == ["5 MG Road", "Bengaluru"] and same_state.seller.pan == "AAGCB7383J"
     other = invoice_out(row(**SELLER, buyer_state_code="37"))   # the buyer is in Andhra Pradesh (37)
     assert other.totals is not None and [(t.name, t.percent, t.amount_paise) for t in other.totals.tax_lines] == [("IGST", 18.0, 9000)]
-    assert other.place_of_supply is not None and other.place_of_supply.state == "Andhra Pradesh" and other.place_of_supply.note is None
+    assert other.place_of_supply_detail is not None and other.place_of_supply_detail.state == "Andhra Pradesh" and other.place_of_supply_detail.note is None
     unknown = invoice_out(row(**SELLER))   # no billing state: taken as the seller's state, and it says so
     assert unknown.totals is not None and [t.name for t in unknown.totals.tax_lines] == ["CGST", "SGST"]
-    assert unknown.place_of_supply is not None and unknown.place_of_supply.state == "Karnataka" and "seller's state" in (unknown.place_of_supply.note or "")
+    assert unknown.place_of_supply_detail is not None and unknown.place_of_supply_detail.state == "Karnataka" and "seller's state" in (unknown.place_of_supply_detail.note or "")
 
 
 def test_an_odd_tax_amount_splits_without_losing_a_paisa() -> None:
@@ -186,3 +186,14 @@ def test_a_database_failure_is_raised_for_the_worker_to_log_and_a_bad_item_is_sk
     repo.error = RepositoryError("down")
     with pytest.raises(RepositoryError):
         ReceiptMails(repo, FakeEmailSender(), None).run("t")
+
+
+def test_the_flat_words_the_invoice_page_reads_are_there_and_a_draft_shows_the_split_it_will_have() -> None:
+    inv = invoice_out(row(buyer_state_code="37", seller_state_code="29", seller_pan="AAGCB7383J", seller_email="billing@stack19.com"))
+    assert inv.document == "draft" and inv.status == "draft"
+    assert (inv.tax_split, inv.igst_text, inv.cgst_text) == ("igst", "₹90", None) and inv.igst_paise == 9000
+    assert inv.buyer_address == "12 Brodipet\nGuntur, 522002" and inv.buyer_state == "Andhra Pradesh" and inv.place_of_supply == "Andhra Pradesh (37)"
+    assert (inv.payment_method, inv.payment_reference) == ("UPI", "cf_ddeb7734.1479795127665141248") and inv.paid_at is not None
+    real = invoice_out(row(**SELLER))
+    assert real.status == "paid" and real.seller_state == "Karnataka" and (real.cgst_text, real.sgst_text) == ("₹45", "₹45") and real.cgst_paise == 4500
+    assert invoice_out(row(**SELLER, kind="credit_note", payment_ref=None, paid_at=None)).status == "credit_note"
