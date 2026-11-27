@@ -3,6 +3,7 @@
 import Link from "next/link";
 import * as React from "react";
 
+import { payCashfree } from "@/lib/credits/checkout";
 import { payWithRazorpay } from "@/lib/plan/razorpay-client";
 import type { PlanDef } from "@/lib/plan/types";
 
@@ -100,6 +101,12 @@ export function PlanPicker({ words, main, calls, currentId, canStart, blocked, m
                 const c = await actions.checkout!(pick.id);
                 if (!c.ok) return c;
                 if (c.provider === "fake") return actions.start(pick.id, method);
+                if (c.provider === "cashfree") {
+                  // Cashfree's hosted checkout (docs/contracts/billing-cashfree.md): the same window as a top-up, then the plan starts with the order as its reference
+                  const cf = await payCashfree({ orderId: c.orderId, mode: c.mode }, c.paymentSessionId);
+                  if (!cf.ok) return { ok: false as const, error: cf.reason === "closed" ? ("no_payment_method" as const) : ("unavailable" as const) };
+                  return actions.start(pick.id, `cf:${c.orderId}`);
+                }
                 const paid = await payWithRazorpay(c, pick.name);
                 if (!paid.ok) return { ok: false as const, error: paid.reason === "closed" ? ("no_payment_method" as const) : ("unavailable" as const) };
                 return actions.start(pick.id, paid.ref);
