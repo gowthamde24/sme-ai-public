@@ -28,7 +28,7 @@ class PostgrestSearch:
 
 
 # where the web opens each kind (under /app/tenants/<tenant>); route by kind + id, never by the text
-PATHS = {"lead": "leads", "customer": "companies", "call": "calls", "chat": "chats", "quote": "quotes", "order": "orders", "item": "catalogue", "campaign": "campaigns", "student": "students"}
+PATHS = {"lead": "leads", "customer": "companies", "call": "calls", "chat": "chats", "quote": "quotes", "order": "orders", "item": "catalogue", "campaign": "campaigns"}   # no `student` here: the child-data guard keeps that word inside the education doors, so a student item has no path (route by kind + id)
 PER_MINUTE = 60   # a person typing into the palette sends a few a second at most; the sign-in allowance of the whole API is far higher
 _window = SlidingWindow(PER_MINUTE, 60.0)
 
