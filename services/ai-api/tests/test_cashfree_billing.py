@@ -32,17 +32,20 @@ class Cf:
         self.calls: list[tuple[str, str, Any]] = []
         self.order_status = "PAID"
         self.payments: list[dict[str, Any]] = [{"cf_payment_id": 5551234, "payment_status": "SUCCESS"}]
+        self.made: dict[str, dict[str, Any]] = {}   # the orders created, by id: their tags and amount come back when the order is fetched
 
     def handler(self, request: httpx.Request) -> httpx.Response:
         body: dict[str, Any] = json.loads(request.content) if request.content else {}
         self.calls.append((request.method, request.url.path, body))
         assert request.headers["x-client-id"] == "TEST123" and request.headers["x-api-version"] == "2023-08-01" and request.headers["x-client-secret"] == TEST_KEY
         if request.method == "POST" and request.url.path == "/pg/orders":
+            self.made[body["order_id"]] = {"order_tags": body["order_tags"], "order_amount": body["order_amount"]}
             return httpx.Response(200, json={"cf_order_id": 99, "order_id": body["order_id"], "order_status": "ACTIVE", "payment_session_id": "session_abcDEF123456789", "order_amount": float(body["order_amount"])})
         if request.method == "GET" and request.url.path.endswith("/payments"):
             return httpx.Response(200, json=self.payments)
         if request.method == "GET" and "/pg/orders/" in request.url.path:
-            return httpx.Response(200, json={"order_id": request.url.path.rsplit("/", 1)[1], "order_status": self.order_status})
+            oid = request.url.path.rsplit("/", 1)[1]
+            return httpx.Response(200, json={"order_id": oid, "order_status": self.order_status, **self.made.get(oid, {})})
         if request.method == "POST" and request.url.path.endswith("/refunds"):
             return httpx.Response(200, json={"cf_refund_id": 7771, "refund_id": body["refund_id"], "refund_status": "PENDING"})
         return httpx.Response(404, json={})
@@ -236,3 +239,33 @@ def test_production_with_a_sandbox_cashfree_account_keeps_every_payment_door_clo
     assert isinstance(_billing_provider(settings), ClosedBilling)
     dev = Settings(billing_provider="cashfree", cashfree_app_id="TEST123", cashfree_secret_key=TEST_KEY, api_env="development")  # type: ignore[arg-type]
     assert _billing_provider(dev).name == "cashfree"
+
+
+def test_a_plan_is_bought_with_an_order_and_only_that_exact_paid_order_starts_it() -> None:
+    from tests.fakes import TENANT_A, auth
+
+    client, repo, cf, _ = _world()
+    url = f"/v1/tenants/{TENANT_A.id}/billing"
+    c = client.post(f"{url}/subscription-checkout", json={"plan_id": "sales_assistant", "interval": "monthly"}, headers=auth("a_owner")).json()
+    assert c["provider"] == "cashfree" and c["payment_session_id"] == "session_abcDEF123456789" and c["order_id"].startswith("cf_") and c["mode"] == "test" and c["amount_paise"] == 235882 and c["currency"] == "INR" and c["key_id"] is None
+    ref = {"plan_id": "sales_assistant", "interval": "monthly", "checkout_ref": f"cf:{c['order_id']}"}
+    cf.order_status = "ACTIVE"
+    unpaid = client.post(f"{url}/subscribe", json=ref, headers=auth("a_owner"))
+    assert unpaid.status_code == 402 and unpaid.json()["error"]["code"] == "payment_not_verified" and not [x for x in repo.calls if x[0] == "subscribe"], "an unpaid order starts nothing"
+    cf.order_status = "PAID"
+    other_plan = client.post(f"{url}/subscribe", json={**ref, "plan_id": "sales_lead_finder"}, headers=auth("a_owner"))
+    assert other_plan.status_code in (402, 422) and not [x for x in repo.calls if x[0] == "subscribe"], "an order paid for one plan never starts another"
+    for bad in ("pm_fake_ok", "cf:not valid!", "cf:cf_unknown000"):
+        assert client.post(f"{url}/subscribe", json={**ref, "checkout_ref": bad}, headers=auth("a_owner")).status_code in (402, 422), bad
+    ok = client.post(f"{url}/subscribe", json=ref, headers=auth("a_owner"))
+    assert ok.status_code == 200, ok.text
+    assert [x for x in repo.calls if x[0] == "subscribe"] == [("subscribe", ("sales_assistant", "monthly", "cashfree", c["order_id"], f"{c['order_id']}.5551234"))]
+
+
+def test_an_order_paid_for_another_workspace_or_another_amount_proves_nothing() -> None:
+    p, cf = provider()
+    made = p.plan_order(OrderRequest(tenant_id=TENANT, purpose="plan:starter:monthly", amount_paise=235882, receipt="r1"))
+    assert p.verify_plan_payment(made.order_id, TENANT, "plan:starter:monthly", 235882) == f"{made.order_id}.5551234"
+    assert p.verify_plan_payment(made.order_id, "99999999-2222-4333-8444-555555555555", "plan:starter:monthly", 235882) is None, "another workspace"
+    assert p.verify_plan_payment(made.order_id, TENANT, "plan:growth:monthly", 235882) is None, "another plan"
+    assert p.verify_plan_payment(made.order_id, TENANT, "plan:starter:monthly", 100) is None, "another amount"

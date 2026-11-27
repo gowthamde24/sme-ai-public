@@ -84,6 +84,14 @@ def main() -> int:
             say(code == 200 and isinstance(doc, dict) and doc.get("order_status") == "ACTIVE", f"2 Cashfree's sandbox holds that {label} order, ACTIVE (unpaid)", "200 ACTIVE", f"{code} {doc.get('order_status') if isinstance(doc, dict) else ''}")
             st, c = s.call(token, "POST", f"{t}/orders/{o['order_id']}/confirm", {"payment_id": "browser_says_paid", "signature": "browser_says_paid"})
             say(st == 402 and isinstance(c, dict) and c.get("error", {}).get("code") == "payment_not_verified", f"3 /confirm on the unpaid {label} order is refused: the browser's word is not proof", "402 payment_not_verified", f"{st} {c.get('error', {}).get('code') if isinstance(c, dict) and 'error' in c else ''}")
+    st, c = s.call(token, "POST", f"{t}/subscription-checkout", {"plan_id": "sales_assistant", "interval": "monthly"})
+    ok = st == 200 and isinstance(c, dict) and c.get("provider") == "cashfree" and bool(c.get("payment_session_id")) and bool(c.get("order_id")) and c.get("currency") == "INR"
+    say(ok, "1b the plan checkout is an order with a payment session (provider cashfree)", "200 cashfree + session", f"{st} {c.get('provider') if isinstance(c, dict) else c}")
+    if ok:
+        code, doc = cashfree_get(f"/orders/{c['order_id']}")
+        say(code == 200 and isinstance(doc, dict) and doc.get("order_status") == "ACTIVE", "2b Cashfree's sandbox holds the plan order, ACTIVE (unpaid)", "200 ACTIVE", code)
+        st, r = s.call(token, "POST", f"{t}/subscribe", {"plan_id": "sales_assistant", "interval": "monthly", "checkout_ref": f"cf:{c['order_id']}"})
+        say(st in (402, 403) and (st == 402 and r.get("error", {}).get("code") == "payment_not_verified" or st == 403), "3b the plan is NOT started by an unpaid order (402 payment_not_verified; a 403 would be the second-factor gate, which also starts nothing)", "402", st)
     st, bal = s.call(token, "GET", f"{t}/balance")
     say(st == 200 and int(bal.get("balance_paise", -1)) == int(bal.get("balance_paise", -2)) and not any("Cashfree" in str(x) for x in bal.get("lots", [])), "4 the balance has no Cashfree credit: nothing was settled", True, st)
 

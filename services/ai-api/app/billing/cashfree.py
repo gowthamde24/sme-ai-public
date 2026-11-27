@@ -158,6 +158,26 @@ class CashfreeBilling:
             return None
         return None
 
+    def plan_order(self, request: OrderRequest) -> OrderCreated:
+        """A plan purchase is an order whose purpose is `plan:<plan>:<interval>` (the tag the proof below checks)."""
+        return self.create_order(request)
+
+    def verify_plan_payment(self, order_id: str, tenant_id: str, purpose: str, total_paise: int) -> str | None:
+        """The proof for a plan: Cashfree says the order is PAID, it was made for THIS workspace and THIS plan, and its amount is exactly `total_paise`. Answers the payment reference, else None."""
+        if not _ID.match(order_id):
+            return None
+        try:
+            order = self._call("GET", f"/orders/{order_id}")
+        except (NotSupportedError, PaymentMethodDeclinedError):
+            return None
+        if not isinstance(order, dict):
+            return None
+        raw_tags = order.get("order_tags")
+        tags: dict[str, Any] = raw_tags if isinstance(raw_tags, dict) else {}
+        if tags.get("tenant_id") != tenant_id or tags.get("purpose") != purpose[:40] or _paise(order.get("order_amount")) != total_paise:
+            return None
+        return self.paid_payment_id(order_id)
+
     def verify_order_payment(self, order_id: str, payment_id: str, signature: str) -> bool:
         """Cashfree has no browser signature: the order is looked up at Cashfree (`paid_payment_id`)."""
         return self.paid_payment_id(order_id) is not None
@@ -223,7 +243,8 @@ class CashfreeBilling:
         if not _PAY.match(payment_no):
             return []
         reference = f"{order_id}.{payment_no}"
-        tags = order.get("order_tags") if isinstance(order.get("order_tags"), dict) else {}
+        raw_tags = order.get("order_tags")
+        tags: dict[str, Any] = raw_tags if isinstance(raw_tags, dict) else {}
         tenant = tags.get("tenant_id")
         occurred = datetime.now(UTC)
         if kind_word == "PAYMENT_SUCCESS_WEBHOOK":

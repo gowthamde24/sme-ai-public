@@ -158,7 +158,7 @@ def test_the_fake_provider_has_its_own_test_checkout() -> None:
 def test_subscribing_goes_through_the_providers_checkout_and_the_signature() -> None:
     client, repo = world(razorpay())
     c = client.post(f"{URL}/subscription-checkout", json={"plan_id": "sales_assistant", "interval": "monthly"}, headers=auth("a_owner")).json()
-    assert c == {"provider": "razorpay", "key_id": KEY, "subscription_id": "sub_XYZ789", "plan_id": "sales_assistant", "interval": "monthly", "amount_text": "₹1,999", "gst_text": "₹359.82", "total_text": "₹2,358.82"}
+    assert c == {"provider": "razorpay", "key_id": KEY, "subscription_id": "sub_XYZ789", "plan_id": "sales_assistant", "interval": "monthly", "amount_text": "₹1,999", "gst_text": "₹359.82", "total_text": "₹2,358.82", "order_id": None, "payment_session_id": None, "mode": None, "amount_paise": None, "currency": None}
     sig = hmac.new(SECRET.encode(), b"pay_ABC123|sub_XYZ789", hashlib.sha256).hexdigest()
     ok = client.post(f"{URL}/subscribe", json={"plan_id": "sales_assistant", "interval": "monthly", "checkout_ref": f"sub_XYZ789.pay_ABC123.{sig}"}, headers=auth("a_owner"))
     assert ok.status_code == 200, ok.text

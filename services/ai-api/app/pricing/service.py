@@ -204,6 +204,13 @@ class PricingService:
             session = begin(CreateSubscription(tenant_id=str(tenant_id), plan_id=plan_id, checkout_ref="", trial_days=0, price_paise=base, started_at=datetime.now(UTC), interval=interval))
             key_id, sub_id = session.key_id, session.subscription_id
         gst = _gst(base, self._repo.catalogue(token))
+        plan_order = getattr(provider, "plan_order", None)
+        if plan_order is not None:   # Cashfree: a plan is paid by an order (no mandate); the order carries our workspace, the plan and the interval, and the total the checkout charges
+            import uuid as _uuid
+
+            made = plan_order(OrderRequest(tenant_id=str(tenant_id), purpose=f"plan:{plan_id}:{interval}", amount_paise=base + gst, receipt=_uuid.uuid4().hex[:30]))
+            return SubscriptionCheckoutOut(provider=provider.name, key_id=None, subscription_id=None, plan_id=plan_id, interval=interval, amount_text=inr(base), gst_text=inr(gst), total_text=inr(base + gst),  # type: ignore[arg-type]
+                                           order_id=made.order_id, payment_session_id=made.payment_session_id, mode=getattr(provider, "mode", None), amount_paise=base + gst, currency="INR")
         return SubscriptionCheckoutOut(provider=provider.name, key_id=key_id, subscription_id=sub_id, plan_id=plan_id, interval=interval, amount_text=inr(base), gst_text=inr(gst), total_text=inr(base + gst))  # type: ignore[arg-type]
 
     def subscribe(self, token: str, tenant_id: uuid.UUID, plan_id: str, interval: str, checkout_ref: str) -> BalanceOut:
@@ -211,6 +218,16 @@ class PricingService:
         from datetime import UTC, datetime
 
         base, provider = self._base(token, plan_id, interval), self._need_provider()
+        verify_plan = getattr(provider, "verify_plan_payment", None)
+        if verify_plan is not None:   # Cashfree: `cf:<order_id>`; the ORDER is looked up at Cashfree and must be PAID, for THIS workspace, THIS plan and the exact total: a top-up's or another plan's paid order never starts a plan
+            if not checkout_ref.startswith("cf:"):
+                raise PaymentNotVerifiedError(checkout_ref)
+            total = base + _gst(base, self._repo.catalogue(token))
+            proof = verify_plan(checkout_ref[3:], str(tenant_id), f"plan:{plan_id}:{interval}", total)
+            if not proof:
+                raise PaymentNotVerifiedError(checkout_ref)
+            self._repo.subscribe(token, tenant_id, plan_id, interval, provider.name, checkout_ref[3:], str(proof)[:100])
+            return self.balance(token, tenant_id)
         made = provider.create_subscription(CreateSubscription(tenant_id=str(tenant_id), plan_id=plan_id, checkout_ref=checkout_ref, trial_days=0, price_paise=base, started_at=datetime.now(UTC), interval=interval))
         parts = checkout_ref.split(".")
         payment_ref = parts[1] if provider.name == "razorpay" and len(parts) == 3 else f"pay_{made.reference}"[:100]

@@ -86,6 +86,8 @@ def subscribe(body: SubscribeIn, ctx: OwnerStrong, runtime: RuntimeDep) -> Balan
     """Step 2: the checkout's reference. The provider checks it, then the plan starts for a month or a year and the first invoice (price + 18% GST) is written, once per payment. Owner, second factor."""
     try:
         return _service(runtime).subscribe(ctx.principal.token, ctx.tenant.id, body.plan_id, body.interval, body.checkout_ref)
+    except PaymentNotVerifiedError:
+        raise ApiError(402, "payment_not_verified", "The payment could not be verified. Nothing was started.") from None
     except OrderRefusedError:
         raise ApiError(422, "plan_unknown", "That plan does not exist.") from None
     except NotSupportedError:
