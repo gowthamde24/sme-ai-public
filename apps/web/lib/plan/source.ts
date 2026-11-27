@@ -3,9 +3,9 @@ import { redirect } from "next/navigation";
 
 import { ApiAuthError, ApiRequestError } from "@/lib/api/client";
 
-import { CHECKOUT_REF, RAZORPAY_REF, getBilling, getPlans, postCancel, postCheckout, postResume, postTrial, toWorkspacePlan as fromApi } from "./api";
+import { CASHFREE_REF, CHECKOUT_REF, RAZORPAY_REF, getBilling, getPlans, postCancel, postCheckout, postResume, postTrial, toWorkspacePlan as fromApi } from "./api";
 import { CATALOGUE, catalogueFrom } from "./catalogue";
-import { planScreens, razorpayCheckout } from "./flag";
+import { cashfreeCheckout, planScreens, razorpayCheckout } from "./flag";
 import { MOCK_COOKIE, cancel, encodeMock, endTrial, fixPayment, parseMock, startTrial, toWorkspacePlan, type MockState } from "./mock";
 import type { CheckoutResult, PlanCatalogue, PlanCtx, PlanResult, WorkspacePlan } from "./types";
 
@@ -63,16 +63,17 @@ export async function readWorkspacePlan(ctx: PlanCtx, now: Date = new Date()): P
 }
 
 /** A test choice by its name, or what Razorpay's Checkout returned (checked to the letter: a made-up ref never reaches the API). */
-const refOf = (method: string): string | null => (razorpayCheckout() && RAZORPAY_REF.test(method) ? method : (CHECKOUT_REF[method] ?? null));
+const refOf = (method: string): string | null => (razorpayCheckout() && RAZORPAY_REF.test(method) ? method : cashfreeCheckout() !== "off" && CASHFREE_REF.test(method) ? method : (CHECKOUT_REF[method] ?? null));
 
 /**
  * Step 1 of paying with the real checkout (RAZORPAY_CHECKOUT=1, PLAN_SCREENS=1): ask the API for a session. Razorpay's answer carries only PUBLIC values. Anything that means "the API has no such route yet" (404, 405) is the fake provider, so the test choices stay. The API's own words are never shown.
  */
 export async function startCheckout(ctx: PlanCtx, planId: string): Promise<CheckoutResult> {
-  if (planScreens() !== "on" || !razorpayCheckout()) return { ok: true, provider: "fake" };
+  if (planScreens() !== "on" || (!razorpayCheckout() && cashfreeCheckout() === "off")) return { ok: true, provider: "fake" };
   try {
     const c = await postCheckout(ctx, String(planId));
-    if (c.provider === "fake" || c.keyId === null || c.subscriptionId === null) return { ok: true, provider: "fake" };
+    if (c.provider === "cashfree" && c.orderId && c.paymentSessionId && cashfreeCheckout() !== "off") return { ok: true, provider: "cashfree", orderId: c.orderId, paymentSessionId: c.paymentSessionId, mode: c.mode ?? "test", amountPaise: c.amountPaise };
+    if (c.provider === "fake" || c.provider === "cashfree" || c.keyId === null || c.subscriptionId === null) return { ok: true, provider: "fake" };
     return { ok: true, provider: "razorpay", keyId: c.keyId, subscriptionId: c.subscriptionId, amountPaise: c.amountPaise };
   } catch (error) {
     if (error instanceof ApiAuthError) redirect("/login");

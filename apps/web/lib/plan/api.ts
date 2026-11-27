@@ -110,10 +110,18 @@ export const postCancel = async (c: PlanCtx): Promise<BillingOut> => parseBillin
 /**
  * What `POST /billing/checkout` answers (C1, #544): the provider, and for Razorpay the PUBLIC key id and the subscription the browser's Checkout will authorise. The fake provider has no key and no subscription. `amountPaise` is null when the plan has no price. It never holds a secret.
  */
-export type Checkout = { provider: "razorpay" | "fake"; keyId: string | null; subscriptionId: string | null; planId: string; amountPaise: number | null; currency: "INR" };
+export type Checkout = { provider: "razorpay" | "cashfree" | "fake"; keyId: string | null; subscriptionId: string | null; /** Cashfree (the contract this screen expects; C1 to confirm): the order and its payment session */ orderId?: string | null; paymentSessionId?: string | null; mode?: "test" | "live"; planId: string; amountPaise: number | null; currency: "INR" };
+const CF_ID = /^[A-Za-z0-9_-]{4,80}$/;
 const RZP_ID = /^[A-Za-z0-9_]{6,64}$/;
 export function parseCheckout(json: unknown): Checkout {
-  if (!isRecord(json) || (json.provider !== "razorpay" && json.provider !== "fake") || !isStr(json.plan_id) || json.currency !== "INR") throw new ApiContractError("Unexpected checkout in a response.");
+  if (!isRecord(json) || (json.provider !== "razorpay" && json.provider !== "cashfree" && json.provider !== "fake") || !isStr(json.plan_id) || json.currency !== "INR") throw new ApiContractError("Unexpected checkout in a response.");
+  if (json.provider === "cashfree") {
+    const oid = json.order_id ?? null;
+    const sid = json.payment_session_id ?? null;
+    const amt = json.amount_paise ?? null;
+    if (!isStr(oid) || !CF_ID.test(oid) || !isStr(sid) || sid.length < 4 || sid.length > 400 || (amt !== null && (!isNum(amt) || !Number.isInteger(amt) || amt < 0))) throw new ApiContractError("Unexpected checkout in a response.");
+    return { provider: "cashfree", keyId: null, subscriptionId: null, orderId: oid, paymentSessionId: sid, mode: json.mode === "live" ? "live" : "test", planId: json.plan_id, amountPaise: amt as number | null, currency: "INR" };
+  }
   const key = json.key_id ?? null;
   const sub = json.subscription_id ?? null;
   if (json.provider === "razorpay" && (!isStr(key) || !RZP_ID.test(key) || !isStr(sub) || !RZP_ID.test(sub))) throw new ApiContractError("Unexpected checkout in a response.");
@@ -127,6 +135,8 @@ export const postCheckout = async (c: PlanCtx, planId: string): Promise<Checkout
   parseCheckout(await apiRequest(`${tenantPath(c)}/checkout`, c.token, { method: "POST", body: JSON.stringify({ plan_id: planId }) }));
 
 /** What the browser's Checkout returns, joined as C1's `checkout_ref` ("<subscription_id>.<payment_id>.<signature>", the signature 64 hex characters). */
+/** What a Cashfree plan purchase joins as `checkout_ref`: "cf:" and the order id (Cashfree has no browser signature; the server asks Cashfree). */
+export const CASHFREE_REF = /^cf:[A-Za-z0-9_-]{4,80}$/;
 export const RAZORPAY_REF = /^sub_[A-Za-z0-9]{6,40}\.pay_[A-Za-z0-9]{6,40}\.[0-9a-f]{64}$/;
 
 /** The test choices the picker offers, and the checkout_ref the fake provider of the API knows each one by. */

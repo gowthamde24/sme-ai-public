@@ -38,10 +38,14 @@ describe("Turnstile on the public forms", () => {
 describe("Cashfree's checkout addresses (CASHFREE_CHECKOUT)", () => {
   it("are in the page rules only while the switch is on, and only for Cashfree's checkout", () => {
     expect(buildCsp("n", false)).not.toContain("cashfree.com");
-    const on = buildCsp("n", false, null, false, null, false, false, true);
-    expect(on).toContain("frame-src https://sdk.cashfree.com https://payments.cashfree.com");
-    expect(on).toContain("connect-src 'self' https://api.cashfree.com");
-    expect(on).toContain("frame-ancestors 'none'");
-    expect(on).not.toContain("razorpay");
+    const prod = buildCsp("n", false, null, false, null, false, false, "production");
+    expect(prod).toContain("frame-src https://sdk.cashfree.com https://api.cashfree.com https://payments.cashfree.com");
+    expect(prod).toContain("connect-src 'self' https://api.cashfree.com https://payments.cashfree.com");
+    expect(prod).not.toContain("sandbox.cashfree.com");
+    const sandbox = buildCsp("n", false, null, false, null, false, false, "sandbox");
+    expect(sandbox).toContain("frame-src https://sdk.cashfree.com https://sandbox.cashfree.com https://payments-test.cashfree.com");
+    expect(sandbox).not.toContain("api.cashfree.com");
+    expect(sandbox).toContain("frame-ancestors 'none'");
+    expect(sandbox).not.toContain("razorpay");
   });
 });

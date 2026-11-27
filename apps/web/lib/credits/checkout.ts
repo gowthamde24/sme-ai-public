@@ -39,6 +39,7 @@ export type Paid = { ok: true; paymentId: string; signature: string } | { ok: fa
  * Cashfree's hosted checkout (C1's docs/contracts/billing-cashfree.md): the order answers `provider: "cashfree"` with a `payment_session_id`. Cashfree's JS is loaded ONLY on this path, from Cashfree's own address ('strict-dynamic' trusts our nonced loader),
  * and opens Cashfree's page in a frame: the payment detail is typed there and never reaches this code. `sandbox` while the API says `test`, `production` otherwise. Cashfree has no browser signature: the confirm route is called with a placeholder and the server asks Cashfree.
  */
+// the script address, `Cashfree({ mode })` and `checkout({ paymentSessionId, redirectTarget: "_modal" })` (a popup; the promise answers `{ error }` or `{ redirect }`) are Cashfree's own: https://www.cashfree.com/docs/payments/online/web/redirect and https://www.cashfree.com/docs/payments/online/element/overview (read 27 Nov 2026)
 const CASHFREE_SRC = "https://sdk.cashfree.com/js/v3/cashfree.js";
 type CashfreeResult = { error?: { message?: string; code?: string }; paymentDetails?: unknown; redirect?: boolean };
 type CashfreeBox = { checkout: (o: { paymentSessionId: string; redirectTarget: "_modal" }) => Promise<CashfreeResult | undefined> };
@@ -65,7 +66,8 @@ function loadCashfree(): Promise<CashfreeFactory> {
   });
   return loadingCf;
 }
-async function payCashfree(order: Pick<Order, "orderId" | "mode">, sessionId: string): Promise<Paid> {
+/** The same hosted checkout for any Cashfree session: a top-up order and a plan purchase. The answer is the placeholders the confirm route takes (Cashfree has no browser signature). */
+export async function payCashfree(order: Pick<Order, "orderId" | "mode">, sessionId: string): Promise<Paid> {
   let factory: CashfreeFactory;
   try {
     factory = await loadCashfree();
