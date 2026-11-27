@@ -99,6 +99,10 @@ ROUTE_WORDS = frozenset(
         "talk-training",
         # 5 Nov 2026 (C1): "nav-counts"
         "nav-counts",
+        # 27 Nov 2026 (C1): IA step 1
+        "counts",
+        "performance",
+        "usage-by-employee",
         # job DT (ADR 0115, 0116): the business profile, pictures, people and the opening line
         "workspace", "logo", "picture", "people", "voice-preview", "opening-line", "mention-ai",
         "name", "price-asks", "answered",

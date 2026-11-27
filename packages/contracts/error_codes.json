@@ -2004,6 +2004,18 @@
       ]
     },
     {
+      "code": "insights_unavailable",
+      "statuses": [
+        503
+      ],
+      "areas": [
+        "insights"
+      ],
+      "default_message": "This is not available right now.",
+      "wait": false,
+      "extras": []
+    },
+    {
       "code": "integrations_unavailable",
       "statuses": [
         503
@@ -4656,6 +4668,7 @@
         "integrations",
         "lead_sources",
         "pronunciation",
+        "search",
         "signup",
         "voicesample",
         "whatsapp"
@@ -5899,6 +5912,7 @@
         "evidence",
         "followups",
         "how_speaks",
+        "insights",
         "integrations",
         "jobs",
         "lead_profile",
