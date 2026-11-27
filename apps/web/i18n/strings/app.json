@@ -142735,5 +142735,159 @@
    "hi": "reviewed",
    "kn": "reviewed"
   }
+ },
+ "cr.plan.title": {
+  "en": "Your plan",
+  "te": "మీ ప్లాన్",
+  "hi": "आपका प्लान",
+  "kn": "ನಿಮ್ಮ ಪ್ಲಾನ್",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "cr.plan.current": {
+  "en": "You are on {plan}.",
+  "te": "మీరు {plan} లో ఉన్నారు.",
+  "hi": "आप {plan} पर हैं।",
+  "kn": "ನೀವು {plan} ನಲ್ಲಿ ಇದ್ದೀರಿ.",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "cr.plan.none": {
+  "en": "You have no plan yet. You pay for the calls you use.",
+  "te": "మీకు ఇంకా ప్లాన్ లేదు. వాడిన కాల్స్‌కి మాత్రమే పే చేస్తారు.",
+  "hi": "आपका अभी कोई प्लान नहीं है। आप जितनी कॉल करते हैं उतने का ही पैसा देते हैं।",
+  "kn": "ನಿಮಗೆ ಇನ್ನೂ ಪ್ಲಾನ್ ಇಲ್ಲ. ಬಳಸಿದ ಕಾಲ್‌ಗಳಿಗೆ ಮಾತ್ರ ಪೇ ಮಾಡುತ್ತೀರಿ.",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "cr.plan.renews": {
+  "en": "Renews on {date}",
+  "te": "{date} న రెన్యూ అవుతుంది",
+  "hi": "{date} को रिन्यू होगा",
+  "kn": "{date} ರಂದು ರಿನ್ಯೂ ಆಗುತ್ತದೆ",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "cr.plan.ends": {
+  "en": "Ends on {date}",
+  "te": "{date} న ముగుస్తుంది",
+  "hi": "{date} को खत्म होगा",
+  "kn": "{date} ರಂದು ಮುಗಿಯುತ್ತದೆ",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "cr.plan.minutes": {
+  "en": "{n} call minutes included",
+  "te": "{n} కాల్ మినిట్లు ఉన్నాయి",
+  "hi": "{n} कॉल मिनट शामिल",
+  "kn": "{n} ಕಾಲ್ ಮಿನಿಟ್‌ಗಳು ಸೇರಿವೆ",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "cr.plan.choose": {
+  "en": "Choose plan",
+  "te": "ప్లాన్ ఎంచుకోండి",
+  "hi": "प्लान चुनें",
+  "kn": "ಪ್ಲಾನ್ ಆರಿಸಿ",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "cr.plan.yours": {
+  "en": "Your plan",
+  "te": "మీ ప్లాన్",
+  "hi": "आपका प्लान",
+  "kn": "ನಿಮ್ಮ ಪ್ಲಾನ್",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "cr.plan.opening": {
+  "en": "Opening payment…",
+  "te": "పేమెంట్ తెరుస్తున్నాం…",
+  "hi": "पेमेंट खुल रहा है…",
+  "kn": "ಪೇಮೆಂಟ್ ತೆರೆಯುತ್ತಿದೆ…",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "cr.plan.cancel": {
+  "en": "Cancel at the end of the period",
+  "te": "ఈ పీరియడ్ చివరలో క్యాన్సిల్ చేయండి",
+  "hi": "इस अवधि के अंत में कैंसल करें",
+  "kn": "ಈ ಅವಧಿಯ ಕೊನೆಯಲ್ಲಿ ಕ್ಯಾನ್ಸಲ್ ಮಾಡಿ",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "cr.plan.cancelled": {
+  "en": "Done. Your plan runs until the end of the period and then stops.",
+  "te": "అయింది. మీ ప్లాన్ ఈ పీరియడ్ చివరి వరకు నడుస్తుంది, తర్వాత ఆగుతుంది.",
+  "hi": "हो गया। आपका प्लान इस अवधि के अंत तक चलेगा, फिर रुक जाएगा।",
+  "kn": "ಆಯಿತು. ನಿಮ್ಮ ಪ್ಲಾನ್ ಈ ಅವಧಿಯ ಕೊನೆಯವರೆಗೆ ನಡೆಯುತ್ತದೆ, ನಂತರ ನಿಲ್ಲುತ್ತದೆ.",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "cr.plan.done": {
+  "en": "Done. You are on {plan}.",
+  "te": "అయింది. మీరు ఇప్పుడు {plan} లో ఉన్నారు.",
+  "hi": "हो गया। अब आप {plan} पर हैं।",
+  "kn": "ಆಯಿತು. ನೀವು ಈಗ {plan} ನಲ್ಲಿ ಇದ್ದೀರಿ.",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "cr.plan.err.confirm": {
+  "en": "The payment went through but the plan is not confirmed yet. Please wait a minute and refresh.",
+  "te": "పేమెంట్ అయింది కానీ ప్లాన్ ఇంకా కన్ఫర్మ్ కాలేదు. ఒక నిమిషం ఆగి రిఫ్రెష్ చేయండి.",
+  "hi": "पेमेंट हो गया लेकिन प्लान अभी कन्फ़र्म नहीं हुआ। एक मिनट रुककर रिफ़्रेश करें।",
+  "kn": "ಪೇಮೆಂಟ್ ಆಯಿತು ಆದರೆ ಪ್ಲಾನ್ ಇನ್ನೂ ಕನ್ಫರ್ಮ್ ಆಗಿಲ್ಲ. ಒಂದು ನಿಮಿಷ ಕಾದು ರಿಫ್ರೆಶ್ ಮಾಡಿ.",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "sv6.biz.invoice_note": {
+  "en": "The business name, address, PIN code and GSTIN here are printed on your invoices. The state comes from your GSTIN.",
+  "te": "ఇక్కడి బిజినెస్ పేరు, అడ్రస్, పిన్ కోడ్, GSTIN మీ ఇన్వాయిస్‌లపై ప్రింట్ అవుతాయి. స్టేట్ మీ GSTIN నుంచి వస్తుంది.",
+  "hi": "यहाँ का बिज़नेस नाम, एड्रेस, पिन कोड और GSTIN आपके इनवॉइस पर छपते हैं। स्टेट आपके GSTIN से आता है।",
+  "kn": "ಇಲ್ಲಿನ ಬಿಸಿನೆಸ್ ಹೆಸರು, ಅಡ್ರೆಸ್, ಪಿನ್ ಕೋಡ್, GSTIN ನಿಮ್ಮ ಇನ್ವಾಯ್ಸ್‌ಗಳಲ್ಲಿ ಪ್ರಿಂಟ್ ಆಗುತ್ತವೆ. ಸ್ಟೇಟ್ ನಿಮ್ಮ GSTIN ನಿಂದ ಬರುತ್ತದೆ.",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
  }
 }

@@ -64,15 +64,19 @@ export function parseStatement(json: unknown): Statement {
     balanceText: typeof x.balance_text === "string" ? x.balance_text.slice(0, 60) : "",
   };
 }
-export type Invoice = { number: string; kind: string; issuedAt: string; description: string; subtotalText: string; gstText: string; totalText: string; gstPercent: number | null; split: "cgst_sgst" | "igst" | null; buyerName: string | null; buyerGstin: string | null; sellerName: string | null; sellerGstin: string | null; draft: boolean; lines: { label: string; text: string }[] };
+export type Invoice = { number: string; kind: string; issuedAt: string; description: string; subtotalText: string; gstText: string; totalText: string; gstPercent: number | null; split: "cgst_sgst" | "igst" | null; buyerName: string | null; buyerGstin: string | null; sellerName: string | null; sellerGstin: string | null; draft: boolean; lines: { label: string; text: string }[];
+  /** the fields of a proper tax invoice (C1 adds them; each is optional and left out of the sheet when the API does not send it) */
+  totalPaise: number | null; againstNumber: string | null; sellerAddress: string | null; sellerSac: string | null; sellerPan: string | null; sellerEmail: string | null; sellerState: string | null; buyerAddress: string | null; buyerState: string | null; buyerStateCode: string | null; placeOfSupply: string | null; paymentMethod: string | null; paymentReference: string | null; paidAt: string | null; status: string | null; cgstText: string | null; sgstText: string | null; igstText: string | null };
 export function parseInvoice(json: unknown): Invoice {
   const x = rec(json, "invoice");
   const t = (k: string): string => (typeof x[k] === "string" ? (x[k] as string).slice(0, 80) : "");
+  const opt = (k: string, max: number): string | null => (typeof x[k] === "string" && (x[k] as string).trim() !== "" ? (x[k] as string).trim().slice(0, max) : null);
   const split = x.tax_split === "cgst_sgst" || x.tax_split === "igst" ? x.tax_split : null;
   const lines: { label: string; text: string }[] = [];
   if (split === "cgst_sgst") lines.push({ label: "CGST 9%", text: t("cgst_text") }, { label: "SGST 9%", text: t("sgst_text") });
   else if (split === "igst") lines.push({ label: "IGST 18%", text: t("igst_text") });
-  return { number: str(x.number, "number", 20), kind: t("kind"), issuedAt: str(x.issued_at, "issued_at", 40), description: t("description"), subtotalText: t("subtotal_text"), gstText: t("gst_text"), totalText: t("total_text"), gstPercent: typeof x.gst_percent === "number" ? x.gst_percent : null, split, buyerName: t("buyer_name") || null, buyerGstin: t("buyer_gstin") || null, sellerName: t("seller_name") || null, sellerGstin: t("seller_gstin") || null, draft: x.seller_details_missing === true, lines };
+  return { number: str(x.number, "number", 20), kind: t("kind"), issuedAt: str(x.issued_at, "issued_at", 40), description: t("description"), subtotalText: t("subtotal_text"), gstText: t("gst_text"), totalText: t("total_text"), gstPercent: typeof x.gst_percent === "number" ? x.gst_percent : null, split, buyerName: t("buyer_name") || null, buyerGstin: t("buyer_gstin") || null, sellerName: t("seller_name") || null, sellerGstin: t("seller_gstin") || null, draft: x.seller_details_missing === true, lines,
+    totalPaise: typeof x.total_paise === "number" && Number.isSafeInteger(x.total_paise) && x.total_paise >= 0 ? x.total_paise : null, againstNumber: opt("against_number", 20), sellerAddress: opt("seller_address", 300), sellerSac: opt("seller_sac", 20), sellerPan: opt("seller_pan", 20), sellerEmail: opt("seller_email", 120), sellerState: opt("seller_state", 60), buyerAddress: opt("buyer_address", 300), buyerState: opt("buyer_state", 60), buyerStateCode: opt("buyer_state_code", 4), placeOfSupply: opt("place_of_supply", 80), paymentMethod: opt("payment_method", 60), paymentReference: opt("payment_reference", 120), paidAt: opt("paid_at", 40), status: opt("status", 20), cgstText: opt("cgst_text", 40), sgstText: opt("sgst_text", 40), igstText: opt("igst_text", 40) };
 }
 
 export const REASONS = ["topup_amount_invalid", "forbidden", "mfa_required", "unavailable"] as const;
@@ -118,3 +122,22 @@ export function parseBalanceAndDebt(json: unknown): Balance {
   return { balance: parseBillingBalance(json), debtPaise: owed };
 }
 export const getBalance = async (token: string, t: string): Promise<Balance> => parseBalanceAndDebt(await apiRequest(`${base(t)}/balance`, token));
+
+/**
+ * A plan purchase or change (pricing v2, docs/contracts/pricing-v2.md; Cashfree: billing-cashfree.md): `POST /billing/orders {purpose: "plan_change", plan_id, interval: "monthly"}` answers the order the browser pays; the same confirm and checkout code as a top-up.
+ * `mode` is read when the API sends it (Cashfree sandbox while "test"); without it the order is a test one.
+ */
+export function parsePlanOrder(json: unknown, planName: string): Order {
+  const x = rec(json, "plan order");
+  const total = int(x.total_paise ?? x.amount_paise, "total_paise", 100, 10_000_000_00);
+  return { mode: x.mode === "live" || x.mode === "fake" ? x.mode : "test", provider: x.provider === "cashfree" ? "cashfree" : x.provider === "fake" ? "fake" : "razorpay", paymentSessionId: typeof x.payment_session_id === "string" && x.payment_session_id.length > 0 && x.payment_session_id.length <= 400 ? x.payment_session_id : null, orderId: str(x.order_id, "order_id", 80), keyId: typeof x.key_id === "string" && x.key_id.length <= 80 ? x.key_id : null, amountPaise: total, addedText: text(x.amount_text ?? x.total_text, "amount_text"), gstText: text(x.gst_text ?? "", "gst_text"), totalText: text(x.total_text, "total_text"), name: "Stack19", description: planName };
+}
+export async function createPlanOrder(token: string, t: string, planId: string, planName: string): Promise<Order> {
+  return parsePlanOrder(await apiRequest(`${base(t)}/orders`, token, { method: "POST", body: JSON.stringify({ purpose: "plan_change", plan_id: planId, interval: "monthly" }) }), planName);
+}
+export async function confirmPlanOrder(token: string, t: string, orderId: string, paymentId: string, signature: string): Promise<void> {
+  await apiRequest(`${base(t)}/orders/${encodeURIComponent(orderId)}/confirm`, token, { method: "POST", body: JSON.stringify({ payment_id: paymentId, signature }) });
+}
+export async function cancelPlan(token: string, t: string): Promise<void> {
+  await apiRequest(`${base(t)}/plan/cancel`, token, { method: "POST", body: JSON.stringify({}) });
+}

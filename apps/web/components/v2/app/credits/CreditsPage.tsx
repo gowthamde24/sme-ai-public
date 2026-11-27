@@ -1,3 +1,5 @@
+import type { Pricing } from "@/lib/billing-v6/pricing";
+import { PlanCard, type PlanActions } from "./PlanCard";
 import Link from "next/link";
 
 import type { Statement as StatementData, Topup, TopupOptions } from "@/lib/api/credits";
@@ -19,7 +21,7 @@ type Actions = React.ComponentProps<typeof AddCredits>["actions"] & { statement:
  * Credits and billing (mock "Credits and billing"; C1's docs/contracts/credits-topup.md; flag CREDITS_SCREENS): the balance with how many minutes of calls it covers, the last top-up and Add credits (Owner), the low-balance line when the balance covers fewer than 4 minutes,
  * the statement, the invoices (one for each paid top-up, opened as a printable page) and a link to the billing details (the workspace name and GSTIN of Settings). Open rows between hairlines; nothing boxed. Admin sees everything and cannot add.
  */
-export function CreditsPage({ words, lang, base, balance, debtPaise, options, topups, statement, owner, actions, help, facts }: { words: Words; lang: string; base: string; balance: BillingBalance | null; /** The wallet ran past zero (call billing): the debt in paise, which the next top-up pays first. */ debtPaise?: number | null; options: TopupOptions | null; topups: readonly Topup[] | null; statement: StatementData | null; owner: boolean; actions: Actions; help: React.ReactNode; /** "How calls are billed" (CALLS_PANEL), when on. */ facts?: React.ReactNode }) {
+export function CreditsPage({ words, lang, base, balance, debtPaise, options, topups, statement, owner, actions, help, facts, pricing = null, planBalance = null, planActions = null }: { /** The plans and their prices (GET /v1/pricing) and the moves of "Your plan": the plan card is there only when both are */ pricing?: Pricing | null; planBalance?: BillingBalance | null; planActions?: PlanActions | null; words: Words; lang: string; base: string; balance: BillingBalance | null; /** The wallet ran past zero (call billing): the debt in paise, which the next top-up pays first. */ debtPaise?: number | null; options: TopupOptions | null; topups: readonly Topup[] | null; statement: StatementData | null; owner: boolean; actions: Actions; help: React.ReactNode; /** "How calls are billed" (CALLS_PANEL), when on. */ facts?: React.ReactNode }) {
   const t = makeT(words);
   const minutes = balance?.minutesEstimate ?? null;
   const last = topups?.find((x) => x.state === "paid") ?? null;
@@ -52,6 +54,8 @@ export function CreditsPage({ words, lang, base, balance, debtPaise, options, to
         </div>
         <p className="m-0 border-t border-line pt-3 text-[15px] text-muted">{t("cr.note")}</p>
         </Card>
+
+        {pricing && planActions ? <PlanCard pricing={pricing} balance={planBalance ?? balance} owner={owner} words={words} actions={planActions} /> : null}
 
         {facts}
 
