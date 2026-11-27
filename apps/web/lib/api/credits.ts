@@ -32,10 +32,11 @@ export function parseOptions(json: unknown): TopupOptions {
     checkoutReady: bool(x.checkout_ready, "checkout_ready"),
   };
 }
-export type Order = { mode: "test" | "fake" | "live"; orderId: string; keyId: string | null; amountPaise: number; addedText: string; gstText: string; totalText: string; name: string; description: string };
+/** `provider` and `paymentSessionId` (C1, docs/contracts/billing-cashfree.md): with Cashfree the order carries a payment session instead of a public key. */
+export type Order = { mode: "test" | "fake" | "live"; provider: "razorpay" | "cashfree" | "fake"; paymentSessionId: string | null; orderId: string; keyId: string | null; amountPaise: number; addedText: string; gstText: string; totalText: string; name: string; description: string };
 export function parseOrder(json: unknown): Order {
   const x = rec(json, "order");
-  return { mode: x.mode === "live" || x.mode === "fake" ? x.mode : "test", orderId: str(x.order_id, "order_id", 80), keyId: typeof x.key_id === "string" && x.key_id.length <= 80 ? x.key_id : null, amountPaise: int(x.amount_paise, "amount_paise", 100, 10_000_000_00), addedText: text(x.added_text, "added_text"), gstText: text(x.gst_text, "gst_text"), totalText: text(x.total_text, "total_text"), name: str(x.name, "name", 80), description: str(x.description, "description", 120) };
+  return { mode: x.mode === "live" || x.mode === "fake" ? x.mode : "test", provider: x.provider === "cashfree" ? "cashfree" : x.provider === "fake" ? "fake" : "razorpay", paymentSessionId: typeof x.payment_session_id === "string" && x.payment_session_id.length > 0 && x.payment_session_id.length <= 400 ? x.payment_session_id : null, orderId: str(x.order_id, "order_id", 80), keyId: typeof x.key_id === "string" && x.key_id.length <= 80 ? x.key_id : null, amountPaise: int(x.amount_paise, "amount_paise", 100, 10_000_000_00), addedText: text(x.added_text, "added_text"), gstText: text(x.gst_text, "gst_text"), totalText: text(x.total_text, "total_text"), name: str(x.name, "name", 80), description: str(x.description, "description", 120) };
 }
 export type Topup = { orderId: string; state: "pending" | "paid" | "failed" | "abandoned"; addedText: string; totalText: string; failureText: string | null; createdAt: string; paidAt: string | null; invoiceNumber: string | null; refunded: boolean };
 const STATES = ["pending", "paid", "failed", "abandoned"] as const;
