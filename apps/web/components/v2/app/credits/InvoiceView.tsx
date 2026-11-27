@@ -52,7 +52,7 @@ export function InvoiceView({ invoice, words, back }: { invoice: Invoice; words:
               <span className="font-display text-2xl font-extrabold tracking-tight">{BRAND_NAME}</span>
             </div>
             <div className="mt-3 text-[13px] leading-relaxed text-[#5f6672]">
-              <p className="m-0 font-semibold text-[#16181d]">{invoice.sellerName ?? BRAND_NAME}</p>
+              {invoice.sellerName ? <p className="m-0 font-semibold text-[#16181d]">{invoice.sellerName}</p> : null}
               {invoice.sellerAddress ? <p className="m-0 whitespace-pre-line">{invoice.sellerAddress}</p> : null}
               {invoice.sellerGstin ? <p className="m-0">GSTIN: <span className="font-mono">{invoice.sellerGstin}</span></p> : null}
               {invoice.sellerPan ? <p className="m-0">PAN: <span className="font-mono">{invoice.sellerPan}</span></p> : null}
@@ -100,11 +100,11 @@ export function InvoiceView({ invoice, words, back }: { invoice: Invoice; words:
               <tr className="border-y border-[#16181d] text-xs uppercase tracking-wide text-[#5f6672]">
                 <th scope="col" className="py-2 pr-2 font-semibold">Description</th>
                 <th scope="col" className="px-2 py-2 font-semibold">SAC</th>
-                <th scope="col" className={`${num} px-2 py-2 font-semibold`}>Qty</th>
-                <th scope="col" className={`${num} px-2 py-2 font-semibold`}>Rate</th>
-                <th scope="col" className={`${num} px-2 py-2 font-semibold`}>Taxable value</th>
-                <th scope="col" className={`${num} px-2 py-2 font-semibold`}>{taxColumn}</th>
-                <th scope="col" className={`${num} py-2 pl-2 font-semibold`}>Amount</th>
+                <th scope="col" className={`text-right px-2 py-2 font-semibold`}>Qty</th>
+                <th scope="col" className={`text-right px-2 py-2 font-semibold`}>Rate</th>
+                <th scope="col" className={`text-right px-2 py-2 font-semibold`}>Taxable value</th>
+                <th scope="col" className={`text-right px-2 py-2 font-semibold`}>{taxColumn}</th>
+                <th scope="col" className={`text-right py-2 pl-2 font-semibold`}>Amount</th>
               </tr>
             </thead>
             <tbody>
