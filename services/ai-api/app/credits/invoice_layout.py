@@ -110,7 +110,7 @@ def layout(d: dict[str, Any], *, receipt_cap: int = 4) -> dict[str, Any]:
         "cgst_text": inr(cgst) if split == "cgst_sgst" else None, "sgst_text": inr(sgst) if split == "cgst_sgst" else None, "igst_text": inr(igst) if split == "igst" else None,
         "seller_pan": d.get("seller_pan"), "seller_udyam": d.get("seller_udyam"), "seller_email": d.get("seller_email"), "seller_state": seller_state, "buyer_state": buyer_state,
         "buyer_address": "\n".join([*_lines(d.get("buyer_address")), ", ".join(x for x in (d.get("buyer_city"), d.get("buyer_pin")) if x)]).strip() or None,
-        "place_of_supply": f"{place['state']} ({place['state_code']})" if place["state"] else None,
+        "place_of_supply": f"{buyer_state} ({buyer_code})" if buyer_state else None,   # hidden (null) until the buyer's state is known; place_of_supply_detail still carries the seller-state fallback and its note
         "payment_method": payment["method"] if payment else None, "payment_reference": payment["reference"] if payment else None, "paid_at": payment["paid_at"] if payment else None,
         "status": "credit_note" if kind == "credit_note" else "draft" if document == "draft" else "paid" if payment else None,
     }

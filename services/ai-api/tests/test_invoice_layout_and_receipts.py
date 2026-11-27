@@ -215,3 +215,9 @@ def test_the_udyam_number_is_printed_under_the_gstin_when_set_and_left_out_when_
     assert "Udyam Registration No. UDYAM-AP-01-0147467" in mail.body and mail.html is not None and "Udyam Registration No. UDYAM-AP-01-0147467" in mail.html
     plain = compose_receipt(invoice_out(row(**SELLER)), "owner@example.test", TENANT, None)
     assert "Udyam" not in plain.body and plain.html is not None and "Udyam" not in plain.html
+
+
+def test_the_flat_place_of_supply_is_null_until_the_buyer_state_is_known() -> None:
+    unknown = invoice_out(row(**SELLER))
+    assert unknown.place_of_supply is None and unknown.place_of_supply_detail is not None and "seller's state" in (unknown.place_of_supply_detail.note or "")
+    assert unknown.totals is not None and [t.name for t in unknown.totals.tax_lines] == ["CGST", "SGST"]   # the statutory fallback: the supplier's own state
