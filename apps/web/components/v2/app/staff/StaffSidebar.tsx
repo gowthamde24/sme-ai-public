@@ -49,12 +49,12 @@ export function StaffSidebar({ me, overview, keep, active }: { me: StaffMe; over
               {mark}
             </>
           );
-          return "href" in item ? (
+          return "href" in item && !(item.key === "money" && overview.role === "support") ? (
             <Link key={item.key} href={`${item.href}${keep}`} aria-current={active === item.key ? "page" : undefined}>
               {inner}
             </Link>
           ) : (
-            <span key={item.key} className="sc-item sc-soon" title="Not built yet">
+            <span key={item.key} className="sc-item sc-soon" title={item.key === "money" ? "Not for your role" : "Not built yet"}>
               {inner}
             </span>
           );

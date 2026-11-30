@@ -1,4 +1,5 @@
 import { apiRequest } from "@/lib/api/client";
+import { type CreditNoteDone, type InvoiceKind, type PaymentsChecked, type Register, parseCreditNote, parsePaymentsChecked, parseRegister } from "./invoices";
 
 import { type AccessGrant, type BusinessList, type BusinessRow, type GoodwillResult, type Overview, type SearchResults, type StaffMe, type SupportView, type TicketList, type TicketStatus, type TicketThread, type Unmasked, parseAccess, parseBusinessList, parseBusinessRow, parseGoodwill, parseMe, parseOverview, parseSearch, parseSupportView, parseThread, parseTicketList, parseUnmasked } from "./types";
 
@@ -55,6 +56,21 @@ export async function apiPause(token: string, tenantId: string, code: string, te
 }
 export async function apiResume(token: string, tenantId: string, code: string, text: string | null): Promise<BusinessRow> {
   return parseBusinessRow(await post(token, `/v1/admin/businesses/${enc(tenantId)}/assistant/resume`, reasonBody(code, text)));
+}
+// The invoice register and credit notes (30 Nov 2026; owner and finance)
+export type InvoiceQuery = { from: string; to: string; kind: InvoiceKind | null; q: string; cursor: string | null };
+export async function apiInvoices(token: string, query: InvoiceQuery): Promise<Register> {
+  const p = new URLSearchParams({ from: query.from, to: query.to, limit: "50" });
+  if (query.kind) p.set("kind", query.kind);
+  if (query.q) p.set("q", query.q);
+  if (query.cursor) p.set("cursor", query.cursor);
+  return parseRegister(await apiRequest(`/v1/admin/money/invoices?${p.toString()}`, token));
+}
+export async function apiCreditNote(token: string, tenantId: string, number: string, input: { totalPaise: number; code: string; text: string; key: string }): Promise<CreditNoteDone> {
+  return parseCreditNote(await post(token, `/v1/admin/businesses/${enc(tenantId)}/invoices/${enc(number)}/credit-note`, { total_paise: input.totalPaise, reason_code: input.code, reason_text: input.text, idempotency_key: input.key }));
+}
+export async function apiPaymentsCheck(token: string): Promise<PaymentsChecked> {
+  return parsePaymentsChecked(await post(token, "/v1/admin/money/payments-check", {}));
 }
 export async function apiGoodwill(token: string, tenantId: string, input: { amountPaise: number; confirmPaise: number; code: string; text: string; key: string }): Promise<GoodwillResult> {
   return parseGoodwill(await post(token, `/v1/admin/businesses/${enc(tenantId)}/goodwill-credit`, { amount_paise: input.amountPaise, confirm_paise: input.confirmPaise, reason_code: input.code, reason_text: input.text, idempotency_key: input.key }));
