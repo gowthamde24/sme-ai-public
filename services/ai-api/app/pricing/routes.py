@@ -24,6 +24,7 @@ from app.pricing.models import (
     OrderConfirmIn,
     OrderIn,
     OrderOut,
+    OrdersCheckOut,
     SubscribeIn,
     SubscriptionCheckoutIn,
     SubscriptionCheckoutOut,
@@ -82,6 +83,15 @@ def subscription_checkout(body: SubscriptionCheckoutIn, ctx: Owner, runtime: Run
         return _service(runtime).subscription_checkout(ctx.principal.token, ctx.tenant.id, body.plan_id, body.interval)
     except OrderRefusedError:
         raise ApiError(422, "plan_unknown", "That plan does not exist.") from None
+    except NotSupportedError:
+        raise _unavailable() from None
+
+
+@router.post("/orders/check", response_model=OrdersCheckOut)
+def check_orders(ctx: Owner, runtime: RuntimeDep) -> OrdersCheckOut:
+    """Call it when the Owner is back from the payment page and the balance or plan has not moved: this workspace's open payments are looked up at the payment provider and any paid one is settled. Safe to repeat."""
+    try:
+        return OrdersCheckOut(**_service(runtime).check_open_orders(ctx.principal.token, ctx.tenant.id, limit=10))
     except NotSupportedError:
         raise _unavailable() from None
 

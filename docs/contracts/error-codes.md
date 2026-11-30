@@ -54,7 +54,7 @@ Every refusal has one body: `{"error": {"code", "message", "retry_after", "reque
 | `bad_request` | 400 | connectors, errors, whatsapp |  |  | Bad request. |
 | `being_sent` | 409 | outbox |  |  | This message is being handed over right now. Look again in a minute. |
 | `billing_state_required` | 409 | businessprofile |  |  | Before you pay, choose your state in Business billing details (or add your GSTIN). It decides the GST on your invoice. |
-| `billing_unavailable` | 503 | billing, credits, main, pricing |  |  | Plans and billing are not available right now. |
+| `billing_unavailable` | 503 | admin, billing, credits, main, pricing |  |  | Payments are not set up here. |
 | `business_profile_unavailable` | 503 | businessprofile |  |  | The business profile is not available right now. |
 | `business_type_unavailable` | 422 | main |  |  | That kind of business is not available yet. Choose one of the kinds on the sign-up page. |
 | `busy` | 503 | dpdp, errors, hardening |  |  | The service is busy. Try again in a moment. |

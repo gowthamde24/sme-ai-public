@@ -20,6 +20,8 @@ from typing import Any
 # complete), plus the framework's documentation routes. Anything else in a path is user-supplied.
 ROUTE_WORDS = frozenset(
     {
+        "check",
+        "payments-check",
         "invoices.zip",
         "pdf",
         "credit-note",

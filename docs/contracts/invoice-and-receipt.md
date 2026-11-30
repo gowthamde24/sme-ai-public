@@ -48,3 +48,11 @@ Web: read `GET /business-profile` (`gstin`, `state_code`); when both are empty, 
 * **Staff, Owner and finance** (`/v1/admin/...`): `GET /money/invoices.csv?from&to` (now also `buyer_state_code, sac, cgst_inr, sgst_inr, igst_inr, against_invoice`; the first line says TEST MODE unless the API runs with live payment keys). `GET /money/invoices.zip?from&to` = that register plus `pdf/` with every document of the period; **422 `too_many_invoices`** above 200 (choose a shorter period), 503 `pdf_unavailable`.
 * **Credit note:** `POST /v1/admin/businesses/{tenant_id}/invoices/{number}/credit-note` `{total_paise (includes GST), reason_code, reason_text, idempotency_key}` -> 201 `{number, total_paise, gst_paise, against_number, replayed}`. Moves no money and no credits. Errors: 422 `reason_required`, 403 `second_confirm_required`, 422 `credit_note_too_large`, 409 `refund_in_progress`. For a refund made at the payment provider use the key `cf<its refund id>`: that clears the staff alert `refund_without_credit_note`.
 * An issued invoice or credit note cannot be changed or removed (the database refuses): corrections are credit notes.
+
+## A first plan, and a payment the browser never reported (30 Nov 2026)
+* No plan = `GET /billing/balance` has `subscription: null` or `subscription.status: "cancelled"` (`plan_id` then says `payg`: do not use it). Start one with `POST /billing/subscription-checkout`, pay, then `POST /billing/subscribe` (`checkout_ref` `cf:<order_id>`; the fake provider: `pm_fake_ok`). The checkout writes its order down first, so the provider's webhook starts the plan too; both together give one plan and one invoice.
+* `POST /billing/orders/check` (Owner) -> `{checked, settled, failed}`: this workspace's open payments are looked up at the provider and the paid ones settled. Staff: `POST /v1/admin/money/payments-check` (the same, every workspace, at most 50, logged). Nothing runs this on a timer yet.
+* Staff alert `paid_nothing_granted`: a payment that matches no order, an amount that differs from its order, or a paid order with no invoice.
+
+## The staff register list
+`GET /v1/admin/money/invoices?from&to&limit&cursor&kind&q` -> items with the tax split, `against_number`, `credit_notes`, `credited_paise`, `creditable_paise`, and `totals` `{invoices, credit_notes, net}` of the whole filtered period (not of the page).

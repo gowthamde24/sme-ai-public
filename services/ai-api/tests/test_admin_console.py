@@ -158,7 +158,7 @@ class FakeAdmin:
                 "topups": {**z, "count": 2, "total_paise": 236000}, "subscription_invoices": z, "refunds": {"count": 0, "total_paise": 0}, "goodwill": {"count": 1, "total_paise": 50000},
                 "failed_payments": {"charges_failed": 1, "halted": 0, "past_due_now": 1}}
 
-    def money_invoices(self, token: str, start: str, end: str, limit: int, after: tuple[str, uuid.UUID] | None) -> dict[str, Any]:
+    def money_invoices(self, token: str, start: str, end: str, limit: int, after: tuple[str, uuid.UUID] | None, kind: str | None = None, q: str | None = None) -> dict[str, Any]:
         self._go("money_invoices", (start, end, limit, after))
         item = {"id": str(uuid.UUID(int=43)), "number": "S19-2026-000001", "kind": "topup", "tenant_id": str(T1), "business_name": "=cmd Sri Lakshmi", "shop_gstin": "27AAPFU0939F1ZV", "subtotal_paise": 100000,
                 "gst_paise": 18000, "total_paise": 118000, "issued_at": NOW.isoformat()}

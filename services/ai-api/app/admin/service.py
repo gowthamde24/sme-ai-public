@@ -117,9 +117,10 @@ class AdminRepository(Protocol):
     def note_add(self, token: str, tenant_id: uuid.UUID, body: str) -> dict[str, Any]: ...
     def notes_list(self, token: str, tenant_id: uuid.UUID, limit: int) -> dict[str, Any]: ...
     def money_summary(self, token: str, start: str, end: str) -> dict[str, Any]: ...
-    def money_invoices(self, token: str, start: str, end: str, limit: int, after: tuple[str, uuid.UUID] | None) -> dict[str, Any]: ...
+    def money_invoices(self, token: str, start: str, end: str, limit: int, after: tuple[str, uuid.UUID] | None, kind: str | None = None, q: str | None = None) -> dict[str, Any]: ...
     def money_export(self, token: str, start: str, end: str) -> dict[str, Any]: ...
     def invoice_documents(self, token: str, start: str, end: str) -> dict[str, Any]: ...
+    def payments_check_start(self, token: str) -> dict[str, Any]: ...
     def money_failed(self, token: str) -> dict[str, Any]: ...
     def usage_google(self, token: str) -> dict[str, Any]: ...
     def usage_summary(self, token: str, start: str, end: str, limit: int) -> dict[str, Any]: ...
@@ -191,11 +192,14 @@ class PostgrestAdminRepository:
     def money_summary(self, token: str, start: str, end: str) -> dict[str, Any]:
         return self._rpc.object(token, "admin_money_summary", {"p_from": start, "p_to": end})
 
-    def money_invoices(self, token: str, start: str, end: str, limit: int, after: tuple[str, uuid.UUID] | None) -> dict[str, Any]:
-        return self._rpc.object(token, "admin_money_invoices", {"p_from": start, "p_to": end, "p_limit": limit, "p_after_at": after[0] if after else None, "p_after_id": str(after[1]) if after else None})
+    def money_invoices(self, token: str, start: str, end: str, limit: int, after: tuple[str, uuid.UUID] | None, kind: str | None = None, q: str | None = None) -> dict[str, Any]:
+        return self._rpc.object(token, "admin_money_invoices", {"p_from": start, "p_to": end, "p_limit": limit, "p_after_at": after[0] if after else None, "p_after_id": str(after[1]) if after else None, "p_kind": kind, "p_q": q})
 
     def money_export(self, token: str, start: str, end: str) -> dict[str, Any]:
         return self._rpc.object(token, "admin_money_export", {"p_from": start, "p_to": end})
+
+    def payments_check_start(self, token: str) -> dict[str, Any]:
+        return self._rpc.object(token, "admin_payments_check_start", {})
 
     def invoice_documents(self, token: str, start: str, end: str) -> dict[str, Any]:
         return self._rpc.object(token, "admin_invoice_documents", {"p_from": start, "p_to": end})
@@ -413,23 +417,54 @@ class MoneySummaryOut(_Out):
     test_mode: bool = True   # payments are in provider test mode until the owner turns real billing on
 
 
+InvoiceKind = Literal["subscription", "topup", "payg_fee", "credit_note"]
+
+
 class MoneyInvoiceOut(_Out):
     id: uuid.UUID
     number: str
-    kind: Literal["subscription", "topup", "payg_fee"]
+    kind: InvoiceKind
     tenant_id: uuid.UUID
     business_name: str
     shop_gstin: str | None
+    buyer_state_code: str | None = None
     subtotal_paise: int
+    cgst_paise: int = 0
+    sgst_paise: int = 0
+    igst_paise: int = 0
     gst_paise: int
     total_paise: int
     total_text: str
     issued_at: datetime
+    against_number: str | None = None   # a credit note: the invoice it reduces
+    credit_notes: list[str] = []   # an invoice: the notes raised against it
+    credited_paise: int = 0
+    creditable_paise: int = 0   # what a further credit note may be at most (including GST)
+
+
+class MoneySumOut(_Out):
+    subtotal_paise: int
+    cgst_paise: int
+    sgst_paise: int
+    igst_paise: int
+    gst_paise: int
+    total_paise: int
+
+
+class MoneyCountedSumOut(MoneySumOut):
+    count: int
+
+
+class MoneyTotalsOut(_Out):
+    invoices: MoneyCountedSumOut
+    credit_notes: MoneyCountedSumOut
+    net: MoneySumOut
 
 
 class MoneyInvoicesOut(_Out):
     items: list[MoneyInvoiceOut]
     next_cursor: str | None
+    totals: MoneyTotalsOut | None = None   # of the whole filtered period, not of this page
 
 
 class FailedPaymentOut(_Out):
@@ -508,7 +543,7 @@ class UsageSummaryOut(_Out):
 
 class AlertOut(_Out):
     id: uuid.UUID
-    kind: Literal["google_cap", "credential_expiry", "plivo_balance", "worker_stale", "quiet_line", "wallet_low", "webhook_failing", "kyc_pending", "abandoned_calls", "complaints_paused", "no_free_channels", "webhooks_failing", "refund_without_credit_note"]
+    kind: Literal["google_cap", "credential_expiry", "plivo_balance", "worker_stale", "quiet_line", "wallet_low", "webhook_failing", "kyc_pending", "abandoned_calls", "complaints_paused", "no_free_channels", "webhooks_failing", "refund_without_credit_note", "paid_nothing_granted"]
     severity: Literal["warn", "over"]
     title: str
     detail: str | None
@@ -1001,7 +1036,7 @@ class AdminService:
             failed_payments=FailedCountsOut.model_validate(d["failed_payments"]),
         )
 
-    def money_invoices(self, token: str, start: date, end: date, limit: int, cursor: str | None) -> MoneyInvoicesOut:
+    def money_invoices(self, token: str, start: date, end: date, limit: int, cursor: str | None, kind: str | None = None, q: str | None = None) -> MoneyInvoicesOut:
         after: tuple[str, uuid.UUID] | None = None
         if cursor:
             c = _dec(cursor)
@@ -1010,10 +1045,10 @@ class AdminService:
                 datetime.fromisoformat(after[0])
             except (KeyError, ValueError):
                 raise BadCursorError("bad cursor") from None
-        d = self._repo.money_invoices(token, start.isoformat(), end.isoformat(), limit, after)
+        d = self._repo.money_invoices(token, start.isoformat(), end.isoformat(), limit, after, kind, q)
         items = [MoneyInvoiceOut(**{**x, "total_text": inr(int(x["total_paise"]))}) for x in d["items"]]
         nxt = d.get("next")
-        return MoneyInvoicesOut(items=items, next_cursor=_enc({"t": nxt["after_at"], "i": nxt["after_id"]}) if nxt else None)
+        return MoneyInvoicesOut(items=items, next_cursor=_enc({"t": nxt["after_at"], "i": nxt["after_id"]}) if nxt else None, totals=d.get("totals"))
 
     def money_export_csv(self, token: str, start: date, end: date, *, live: bool) -> str:
         """A CSV for the CA (a comma file, one invoice a row, rupees with two decimals). Payments made with test keys say so in the first line."""
@@ -1039,6 +1074,9 @@ class AdminService:
             for name, data in files:
                 z.writestr(f"pdf/{name}", data)
         return out.getvalue()
+
+    def payments_check_start(self, token: str) -> None:
+        self._repo.payments_check_start(token)
 
     def money_failed(self, token: str) -> FailedPaymentsOut:
         return FailedPaymentsOut(items=[FailedPaymentOut.model_validate(x) for x in self._repo.money_failed(token)["items"]])

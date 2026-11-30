@@ -134,6 +134,12 @@ class SubscriptionCheckoutOut(_Out):
     currency: str | None = None
 
 
+class OrdersCheckOut(_Out):
+    checked: int
+    settled: int
+    failed: int = 0
+
+
 class SubscribeIn(ChangeQuoteIn):
     # what the checkout returned for the payment method: "<subscription_id>.<payment_id>.<signature>" (Razorpay) or a fake test reference
     checkout_ref: Annotated[str, Field(min_length=3, max_length=200, pattern=r"^[A-Za-z0-9_.:-]+$")]

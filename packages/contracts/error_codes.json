@@ -480,12 +480,13 @@
         503
       ],
       "areas": [
+        "admin",
         "billing",
         "credits",
         "main",
         "pricing"
       ],
-      "default_message": "Plans and billing are not available right now.",
+      "default_message": "Payments are not set up here.",
       "wait": false,
       "extras": []
     },

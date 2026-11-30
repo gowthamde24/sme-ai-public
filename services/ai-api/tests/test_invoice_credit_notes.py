@@ -84,3 +84,27 @@ def test_the_alert_list_carries_the_databases_kinds(kind: str) -> None:
     AlertOut.model_validate({"id": str(uuid.uuid4()), "kind": kind, "severity": "warn",
                              "title": "t", "detail": None, "acknowledged": False,
                              "created_at": "2026-11-30T10:00:00+00:00"})
+
+
+def test_the_register_carries_credit_notes_and_the_periods_totals() -> None:
+    client, fake = world()
+    zero = {"subtotal_paise": 0, "cgst_paise": 0, "sgst_paise": 0, "igst_paise": 0,
+            "gst_paise": 0, "total_paise": 0}
+    note = {"id": str(uuid.UUID(int=5)), "number": "C19-2627-000001", "kind": "credit_note",
+            "tenant_id": str(T1), "business_name": "B", "shop_gstin": None,
+            "subtotal_paise": 100, "gst_paise": 18, "total_paise": 118,
+            "issued_at": "2026-11-30T10:00:00+00:00", "against_number": "S19-2627-000004"}
+    asked: list[Any] = []
+
+    def listing(*args: Any) -> dict[str, Any]:
+        asked.append(args[-2:])
+        return {"items": [note], "next": None,
+                "totals": {"invoices": {**zero, "count": 0}, "credit_notes": {**zero, "count": 1},
+                           "net": zero}}
+
+    fake.money_invoices = listing  # type: ignore[assignment, method-assign]
+    got = client.get("/v1/admin/money/invoices?from=2026-04-01&to=2027-03-31&kind=credit_note&q=B",
+                     headers=auth("a_owner"))
+    assert got.status_code == 200, got.text
+    assert got.json()["items"][0]["kind"] == "credit_note" and asked == [("credit_note", "B")]
+    assert got.json()["totals"]["credit_notes"]["count"] == 1
