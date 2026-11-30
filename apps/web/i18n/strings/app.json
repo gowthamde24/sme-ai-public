@@ -75562,6 +75562,72 @@
    "kn": "reviewed"
   }
  },
+ "sc.meta.ret.denied": {
+  "en": "Facebook access was not allowed, so nothing is connected.",
+  "te": "Facebook యాక్సెస్ ఇవ్వలేదు, కాబట్టి ఏదీ కనెక్ట్ కాలేదు.",
+  "hi": "Facebook की इजाज़त नहीं दी गई, इसलिए कुछ कनेक्ट नहीं हुआ।",
+  "kn": "Facebook ಅನುಮತಿ ಕೊಟ್ಟಿಲ್ಲ, ಹಾಗಾಗಿ ಏನೂ ಕನೆಕ್ಟ್ ಆಗಿಲ್ಲ.",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "sc.meta.ret.missing_permission": {
+  "en": "Facebook did not give every permission needed, so nothing was kept. Connect again and allow all of them.",
+  "te": "కావాల్సిన పర్మిషన్లన్నీ Facebook ఇవ్వలేదు, అందుకే ఏదీ సేవ్ కాలేదు. మళ్ళీ కనెక్ట్ చేసి, అన్నింటికీ అనుమతి ఇవ్వండి.",
+  "hi": "Facebook ने सारी ज़रूरी अनुमति नहीं दी, इसलिए कुछ सेव नहीं हुआ। दोबारा कनेक्ट करें और सभी को अनुमति दें।",
+  "kn": "ಬೇಕಾದ ಎಲ್ಲ ಪರ್ಮಿಷನ್ Facebook ಕೊಟ್ಟಿಲ್ಲ, ಹಾಗಾಗಿ ಏನೂ ಸೇವ್ ಆಗಿಲ್ಲ. ಮತ್ತೆ ಕನೆಕ್ಟ್ ಮಾಡಿ, ಎಲ್ಲಕ್ಕೂ ಅನುಮತಿ ಕೊಡಿ.",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "sc.meta.ret.expired": {
+  "en": "That took too long. Press Continue with Facebook again.",
+  "te": "చాలా టైమ్ పట్టింది. Continue with Facebook మళ్ళీ నొక్కండి.",
+  "hi": "बहुत देर हो गई। Continue with Facebook फिर दबाएँ।",
+  "kn": "ತುಂಬಾ ಸಮಯ ಆಯಿತು. Continue with Facebook ಮತ್ತೆ ಒತ್ತಿ.",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "sc.meta.ret.error": {
+  "en": "Facebook could not be connected. Try again in a moment.",
+  "te": "Facebook కనెక్ట్ కాలేదు. కాసేపటికి మళ్ళీ ప్రయత్నించండి.",
+  "hi": "Facebook कनेक्ट नहीं हो पाया। थोड़ी देर में दोबारा कोशिश करें।",
+  "kn": "Facebook ಕನೆಕ್ಟ್ ಆಗಲಿಲ್ಲ. ಸ್ವಲ್ಪ ಹೊತ್ತಿನ ನಂತರ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "sc.meta.nopage": {
+  "en": "No Facebook Page was found for your account. Connect again with the account that runs your ads.",
+  "te": "మీ అకౌంట్‌లో Facebook Page ఏదీ కనిపించలేదు. మీ యాడ్స్ నడిపే అకౌంట్‌తో మళ్ళీ కనెక్ట్ చేయండి.",
+  "hi": "आपके अकाउंट में कोई Facebook Page नहीं मिला। उस अकाउंट से दोबारा कनेक्ट करें जो आपके ऐड चलाता है।",
+  "kn": "ನಿಮ್ಮ ಅಕೌಂಟ್‌ನಲ್ಲಿ ಯಾವ Facebook Page ಸಿಗಲಿಲ್ಲ. ನಿಮ್ಮ ಆ್ಯಡ್ ನಡೆಸುವ ಅಕೌಂಟ್‌ನಿಂದ ಮತ್ತೆ ಕನೆಕ್ಟ್ ಮಾಡಿ.",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "sc.meta.disconnect.ask": {
+  "en": "Disconnect Facebook? Leads already received stay.",
+  "te": "Facebook డిస్‌కనెక్ట్ చేయాలా? ఇప్పటికే వచ్చిన లీడ్స్ అలాగే ఉంటాయి.",
+  "hi": "Facebook डिस्कनेक्ट करें? जो लीड आ चुकी हैं, वे रहेंगी।",
+  "kn": "Facebook ಡಿಸ್‌ಕನೆಕ್ಟ್ ಮಾಡಬೇಕೇ? ಈಗಾಗಲೇ ಬಂದ ಲೀಡ್‌ಗಳು ಉಳಿಯುತ್ತವೆ.",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
  "sc.disconnect": {
   "en": "Disconnect",
   "te": "కనెక్షన్ తొలగించండి",
