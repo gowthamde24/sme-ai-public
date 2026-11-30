@@ -1,8 +1,8 @@
 import type { LegalText } from "./types";
 
 /**
- * The Acceptable Use Policy: a DRAFT written by C2 on 29 Nov 2026 for the owner to approve ("legal and privacy texts stay drafts until I approve"). Five plain rules for anyone who uses {brand} to call or message people; they are the same five as the panel "Before you
- * start calling" in the app. The page carries the "Draft, pending legal review" banner, is never indexed and exists only where LEGAL_DRAFT_PAGES is on (lib/legal/version.ts DRAFT_DOC_IDS). Nothing here promises a legal outcome: the lawyer's review comes before it goes live.
+ * The Acceptable Use Policy (approved by the owner as written, 30 Nov 2026). What a business may and may not do when it calls or messages people with {brand}. Its five rules and four duties are the same as on
+ * the short public page (/acceptable-use, i18n/strings/public.json `pub.aup.`) and in the panel "Before you start calling" in the app: a change to one is a change to all. Published at /acceptable-use/policy.
  */
 export const AUP: LegalText = {
   title: "Acceptable Use Policy",
@@ -49,9 +49,8 @@ export const AUP: LegalText = {
     },
     {
       id: "duties",
-      title: "5. Your duties as the business that calls (draft)",
+      title: "5. Your duties as the business that calls",
       blocks: [
-        { p: "Draft for the owner to review, and for our advocate to review before it is final. It may change." },
         {
           ul: [
             "Keep the records. For every person you contact, keep where and when they enquired in writing or gave consent. We may ask you to show them, and we may stop automatic calls to anyone you cannot show them for.",

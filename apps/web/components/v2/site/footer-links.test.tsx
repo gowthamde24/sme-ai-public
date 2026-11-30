@@ -83,3 +83,40 @@ describe("the public site's footers", () => {
     expect(dead).toEqual([]);
   });
 });
+
+describe("the two Acceptable use pages (both approved by the owner, 30 Nov 2026)", () => {
+  it("the short public page links to the full policy, and both open on stack19.com", async () => {
+    vi.stubEnv("SITE_MODE", "website");
+    vi.stubEnv("LEGAL_DRAFT_PAGES", "");
+    expect(await opens("/acceptable-use")).toBe(true);
+    expect(await opens("/acceptable-use/policy")).toBe(true);
+    const { SitePage } = await import("./SitePage");
+    const { renderToStaticMarkup } = await import("react-dom/server");
+    const out = renderToStaticMarkup(<SitePage lang="en" target={{ kind: "page", page: "acceptable-use" }} actions={{ contactChat: vi.fn(), quoteChat: vi.fn(), chatAvailable: false, waitlist: vi.fn(), talk: vi.fn() } as never} />);
+    expect(out).toMatch(/<a[^>]+data-part="aup-full"[^>]*>/);
+    expect(out.match(/<a[^>]+data-part="aup-full"[^>]*>/)?.[0]).toContain('href="/acceptable-use/policy"');
+  });
+  it("the full policy is published like the other legal pages: its version, no draft banner or draft words, no adviser named, and no {placeholder} left", async () => {
+    const { LegalDoc } = await import("@/components/v2/legal/LegalDoc");
+    const { LEGAL_VERSION, DRAFT_DOC_IDS } = await import("@/lib/legal/version");
+    const { container } = render(<LegalDoc id="aup" lang="en" />);
+    const text = container.textContent ?? "";
+    expect(DRAFT_DOC_IDS).not.toContain("aup");
+    expect(container.querySelector('[data-legal="draft-banner"]')).toBeNull();
+    expect(text).toContain(`Version ${LEGAL_VERSION}`);
+    expect(text).toContain("5. Your duties as the business that calls");
+    expect(text).not.toMatch(/draft|advocate|lawyer|\{[a-z_]+\}/i);
+  });
+  it("the two say the same: the calling hours, the 7 days of a written enquiry, and what happens when a rule is broken", async () => {
+    const { AUP } = await import("@/lib/legal/aup-text");
+    const { pubDict } = await import("@/i18n/public");
+    const full = JSON.stringify(AUP);
+    const short = pubDict("en");
+    expect(full).toContain("between 10 am and 9 pm India time");
+    expect(full).toContain("7 days");
+    expect(short["pub.aup.duty.2"]).toContain("7 days");
+    expect(short["pub.aup.end"]).toContain("pause your calling or close the account");
+    expect(full).toMatch(/pause your calling, switch off a job, or close the account/);
+    for (const rule of ["agreed", "proof", "stop", "who you are", "law"]) expect(full.toLowerCase(), rule).toContain(rule);
+  });
+});

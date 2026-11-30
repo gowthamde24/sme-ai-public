@@ -1276,10 +1276,10 @@
   }
  },
  "pub.aup.meta.d": {
-  "en": "Five plain rules for anyone who uses {brand} to call or message people. Draft for approval.",
-  "te": "{brand} తో ప్రజలకు కాల్ లేదా మెసేజ్ చేసే ప్రతి ఒక్కరికీ ఐదు సులువైన రూల్స్. ఆమోదం కోసం డ్రాఫ్ట్.",
-  "hi": "{brand} से लोगों को कॉल या मैसेज करने वाले हर किसी के लिए पाँच सीधे नियम। अप्रूवल के लिए ड्राफ्ट।",
-  "kn": "{brand} ಮೂಲಕ ಜನರಿಗೆ ಕಾಲ್ ಅಥವಾ ಮೆಸೇಜ್ ಮಾಡುವ ಎಲ್ಲರಿಗೂ ಐದು ಸರಳ ನಿಯಮಗಳು. ಒಪ್ಪಿಗೆಗಾಗಿ ಡ್ರಾಫ್ಟ್.",
+  "en": "Five plain rules for anyone who uses {brand} to call or message people.",
+  "te": "{brand} తో ప్రజలకు కాల్ లేదా మెసేజ్ చేసే ప్రతి ఒక్కరికీ ఐదు సులువైన రూల్స్.",
+  "hi": "{brand} से लोगों को कॉल या मैसेज करने वाले हर किसी के लिए पाँच सीधे नियम।",
+  "kn": "{brand} ಮೂಲಕ ಜನರಿಗೆ ಕಾಲ್ ಅಥವಾ ಮೆಸೇಜ್ ಮಾಡುವ ಎಲ್ಲರಿಗೂ ಐದು ಸರಳ ನಿಯಮಗಳು.",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
@@ -1434,6 +1434,17 @@
   "te": "ఈ రూల్స్ గురించి ప్రశ్నలు ఉన్నాయా? {mail} కి రాయండి.",
   "hi": "इन नियमों के बारे में सवाल हैं? {mail} पर लिखें।",
   "kn": "ಈ ನಿಯಮಗಳ ಬಗ್ಗೆ ಪ್ರಶ್ನೆಗಳಿವೆಯೇ? {mail} ಗೆ ಬರೆಯಿರಿ.",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "pub.aup.full": {
+  "en": "Read the full Acceptable Use Policy",
+  "te": "పూర్తి Acceptable Use Policy చదవండి (ఇంగ్లీష్)",
+  "hi": "पूरी Acceptable Use Policy पढ़ें (अंग्रेज़ी)",
+  "kn": "ಪೂರ್ತಿ Acceptable Use Policy ಓದಿ (ಇಂಗ್ಲಿಷ್)",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
@@ -2028,17 +2039,6 @@
   "te": "కాల్ చేసే బిజినెస్‌గా మీ బాధ్యతలు",
   "hi": "कॉल करने वाले बिज़नेस के तौर पर आपकी ज़िम्मेदारियाँ",
   "kn": "ಕಾಲ್ ಮಾಡುವ ಬಿಸಿನೆಸ್ ಆಗಿ ನಿಮ್ಮ ಜವಾಬ್ದಾರಿಗಳು",
-  "status": {
-   "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed"
-  }
- },
- "pub.aup.duty.draft": {
-  "en": "Draft: it waits for our advocate's review and may change.",
-  "te": "డ్రాఫ్ట్: మా లాయర్ చూసేంతవరకు ఇది ఖరారు కాదు, మారవచ్చు.",
-  "hi": "ड्राफ़्ट: यह हमारे वकील की जाँच तक पक्का नहीं है और बदल सकता है।",
-  "kn": "ಡ್ರಾಫ್ಟ್: ನಮ್ಮ ವಕೀಲರು ನೋಡುವವರೆಗೆ ಇದು ಅಂತಿಮವಲ್ಲ, ಬದಲಾಗಬಹುದು.",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",

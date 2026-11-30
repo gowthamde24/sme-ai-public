@@ -216,7 +216,7 @@ function RefundPage({ t, p }: { t: SiteT; p: PubT }) {
   );
 }
 
-/** Acceptable use (approved mock): a title with the Draft tag, numbered plain rules, one closing line and the contact address. Refunds is the page above. */
+/** Acceptable use (the owner approved these words, 30 Nov 2026): numbered plain rules, the business's duties, one closing line and the contact address. Refunds is the page above. */
 export function RulesPage({ t, p, kind }: { t: SiteT; p: PubT; kind: "aup" | "refund" }) {
   if (kind === "refund") return <RefundPage t={t} p={p} />;
   const v = pubVars();
@@ -224,13 +224,12 @@ export function RulesPage({ t, p, kind }: { t: SiteT; p: PubT; kind: "aup" | "re
   const items = Array.from({ length: n }, (_, i) => ({ head: p(`pub.${kind}.${i + 1}.h` as PubKey), text: p(`pub.${kind}.${i + 1}.t` as PubKey, v) }));
   return (
     <>
-      <PubHead title={p(`pub.${kind}.title` as PubKey)} sub={p(`pub.${kind}.sub` as PubKey)} draft={p("pub.c.draft")} />
+      <PubHead title={p(`pub.${kind}.title` as PubKey)} sub={p(`pub.${kind}.sub` as PubKey)} />
       <PubBody>
         <Steps items={items} />
         {(
           <section className="mt-8" data-part="aup-duties" aria-labelledby="pub-aup-duty">
             <h2 id="pub-aup-duty" className="m-0 text-xl font-semibold">{p("pub.aup.duty.h")}</h2>
-            <p className="m-0 mt-1 text-sm text-muted">{p("pub.aup.duty.draft")}</p>
             <ul className="mt-3 list-disc space-y-2 pl-6 text-base">
               {[1, 2, 3, 4].map((i) => <li key={i}>{p(`pub.aup.duty.${i}` as PubKey)}</li>)}
             </ul>
@@ -238,6 +237,12 @@ export function RulesPage({ t, p, kind }: { t: SiteT; p: PubT; kind: "aup" | "re
         )}
         <p className="mt-6 text-base">{p("pub.aup.end", v)}</p>
         <p className="mt-2 text-base text-muted">{p("pub.aup.ask", v)}</p>
+        <p className="mt-2 text-base">
+          {/* one address in every language: the full policy is English, like the Terms it is part of */}
+          <Link data-part="aup-full" href="/acceptable-use/policy" prefetch={false} className="inline-flex min-h-11 items-center font-semibold text-ink underline underline-offset-4">
+            {p("pub.aup.full")}
+          </Link>
+        </p>
         <div className="mt-3"><EmailAddress address={ADDRESSES.hello} words={emailWords(t)} /></div>
       </PubBody>
     </>
