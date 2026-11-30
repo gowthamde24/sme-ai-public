@@ -218,7 +218,7 @@ export function TalkLiveBody({ live, words, language, onType, onAttach, mock = !
   return (
     <div data-part="talk-live" data-talk-state={live.state} className="flex flex-col gap-4">
       <div className="flex items-start gap-4">
-        <div className="flex shrink-0 flex-col items-center gap-1">
+        <div className="mt-6 flex shrink-0 flex-col items-center gap-1 px-1.5">
           <Orb px={72} state={ORB[live.state]} halo analyser={live.analyser ?? null} />
           <span data-part="talk-timer" className="font-mono text-sm font-semibold tabular-nums text-red-text">
             {clock(live.seconds)}
@@ -347,7 +347,7 @@ function ScrollBox({ live, t, className, children }: { live: Live; t: ReturnType
       <div ref={ref} onScroll={onScroll} data-part="talk-lines" aria-live="polite" className={className}>
         {children}
       </div>
-      <NewPill unseen={unseen} onClick={toBottom} label={t("tv6.talk.new")} />
+      <NewPill below unseen={unseen} onClick={toBottom} label={t("tv6.talk.new")} />
     </div>
   );
 }

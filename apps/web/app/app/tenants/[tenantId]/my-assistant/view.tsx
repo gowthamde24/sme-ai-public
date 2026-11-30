@@ -14,6 +14,7 @@ import { pageMain } from "@/components/v2/app/ui";
 import { appT } from "@/i18n/app";
 import { wordsFor } from "@/i18n/app-words";
 import { getLang } from "@/i18n/get-lang";
+import { TALK_WORDS } from "@/lib/browser-voice/talk-words";
 import { practiceEmployees } from "@/lib/employees/practice";
 import { getProfile } from "@/lib/api/profile";
 import { businessLanguage } from "@/lib/assistant/business-language";
@@ -99,7 +100,7 @@ export async function renderMyAssistant(tenantId: string, which: "overview" | Se
         body={body}
         panel={
           <PracticePanel
-            words={wordsFor(lang, ["mya.p.", "pr.", "dst.", "tt.practice.", "bv.chat.plan.", "bv.chat.state.", "bv.chat.err.", "bv.end.", "bv.live."])}
+            words={wordsFor(lang, ["mya.p.", "pr.", ...TALK_WORDS, "tt.practice."])}
             language={language}
             langName={CALL_LANG_NAMES[language]}
             practice={talkTrainingScreens() ? practiceCallAction.bind(null, tenantId) : null}

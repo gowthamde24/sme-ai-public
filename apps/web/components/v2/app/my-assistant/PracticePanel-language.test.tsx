@@ -2,7 +2,7 @@ import { cleanup, render } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 const useTalkLive = vi.hoisted(() => vi.fn());
-vi.mock("../ds/talk/use-talk-live", () => ({ useTalkLive: (...a: unknown[]) => useTalkLive(...a) }));
+vi.mock("../ds/talk/use-talk-live", async (original) => ({ ...(await original<object>()), useTalkLive: (...a: unknown[]) => useTalkLive(...a) }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn() }) }));
 
 import { PracticePanel } from "./PracticePanel";
@@ -33,5 +33,13 @@ describe("the Practice conversation starts in the business's own language (owner
     draw({ voiceLanguage: "te", practice: practice as never });
     const input = document.getElementById("mya-practice-in") as HTMLInputElement;
     expect(input).toHaveAttribute("lang", "te");
+  });
+});
+
+describe("while a practice call runs", () => {
+  it("still says that nothing is saved", () => {
+    useTalkLive.mockReturnValue({ ...idle, active: true, real: true, lines: [], notice: null, problem: null, connecting: false, turnProblem: null });
+    draw();
+    expect(document.querySelector('[data-part="practice-nothing"]')).toHaveTextContent("Practice: nothing is saved");
   });
 });

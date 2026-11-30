@@ -86,6 +86,7 @@ export function PracticePanel({ words, language, langName, practice, teach, test
         </h2>
         <p className={fieldHelp}>{t("mya.p.sub")}</p>
       </div>
+      {live.active ? <p className="m-0 text-sm font-semibold text-ink" data-part="practice-nothing">{t("pr.nothing")}</p> : null}
       {live.active ? (
         <TalkLiveBody
           live={live}
@@ -99,7 +100,10 @@ export function PracticePanel({ words, language, langName, practice, teach, test
         />
       ) : (
         <div className="flex flex-col items-center gap-3" data-part="practice-idle">
-          <Orb px={96} state="ambient" halo />
+          {/* room for the orb's two rings, which spread about 40 px beyond it: they lay over the words above and below */}
+          <div className="my-8">
+            <Orb px={96} state="ambient" halo />
+          </div>
           <div className="flex w-full flex-col items-center text-center">
             <PracticeSetup words={words} employees={employees} value={chosen} onChange={setChosen} />
           </div>
