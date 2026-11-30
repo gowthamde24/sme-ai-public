@@ -188,17 +188,46 @@ export function StatusPublic({ p, health }: { p: PubT; health?: Health }) {
   );
 }
 
-/** Acceptable use and Refunds (approved mock): a title with the Draft tag, numbered plain rules, one closing line and the contact address. */
-export function RulesPage({ t, p, kind }: { t: SiteT; p: PubT; kind: "aup" | "refund" }) {
+/** Refunds (the owner's policy, 30 Nov 2026): the rule, the four cases in which a payment is refunded, how to ask, and that the law's rights stay. */
+function RefundPage({ t, p }: { t: SiteT; p: PubT }) {
   const v = pubVars();
-  const n = kind === "aup" ? 5 : 4;
+  return (
+    <>
+      <PubHead title={p("pub.refund.title")} />
+      <PubBody>
+        <div data-part="refund-policy" className="mt-4 flex flex-col gap-4 text-base leading-relaxed">
+          <p className="m-0 font-semibold text-ink">{p("pub.refund.lead")}</p>
+          <div>
+            <p className="m-0">{p("pub.refund.when")}</p>
+            <ul className="m-0 mt-2 list-disc space-y-1.5 pl-6">
+              {([1, 2, 3, 4] as const).map((i) => (
+                <li key={i}>{p(`pub.refund.when.${i}` as PubKey)}</li>
+              ))}
+            </ul>
+          </div>
+          <p className="m-0">{p("pub.refund.end", v)}</p>
+          <p className="m-0">{p("pub.refund.rights")}</p>
+          <div>
+            <EmailAddress address={ADDRESSES.hello} words={emailWords(t)} />
+          </div>
+        </div>
+      </PubBody>
+    </>
+  );
+}
+
+/** Acceptable use (approved mock): a title with the Draft tag, numbered plain rules, one closing line and the contact address. Refunds is the page above. */
+export function RulesPage({ t, p, kind }: { t: SiteT; p: PubT; kind: "aup" | "refund" }) {
+  if (kind === "refund") return <RefundPage t={t} p={p} />;
+  const v = pubVars();
+  const n = 5;
   const items = Array.from({ length: n }, (_, i) => ({ head: p(`pub.${kind}.${i + 1}.h` as PubKey), text: p(`pub.${kind}.${i + 1}.t` as PubKey, v) }));
   return (
     <>
       <PubHead title={p(`pub.${kind}.title` as PubKey)} sub={p(`pub.${kind}.sub` as PubKey)} draft={p("pub.c.draft")} />
       <PubBody>
         <Steps items={items} />
-        {kind === "aup" ? (
+        {(
           <section className="mt-8" data-part="aup-duties" aria-labelledby="pub-aup-duty">
             <h2 id="pub-aup-duty" className="m-0 text-xl font-semibold">{p("pub.aup.duty.h")}</h2>
             <p className="m-0 mt-1 text-sm text-muted">{p("pub.aup.duty.draft")}</p>
@@ -206,9 +235,9 @@ export function RulesPage({ t, p, kind }: { t: SiteT; p: PubT; kind: "aup" | "re
               {[1, 2, 3, 4].map((i) => <li key={i}>{p(`pub.aup.duty.${i}` as PubKey)}</li>)}
             </ul>
           </section>
-        ) : null}
-        <p className="mt-6 text-base">{p(kind === "aup" ? "pub.aup.end" : "pub.refund.end", v)}</p>
-        {kind === "aup" ? <p className="mt-2 text-base text-muted">{p("pub.aup.ask", v)}</p> : null}
+        )}
+        <p className="mt-6 text-base">{p("pub.aup.end", v)}</p>
+        <p className="mt-2 text-base text-muted">{p("pub.aup.ask", v)}</p>
         <div className="mt-3"><EmailAddress address={ADDRESSES.hello} words={emailWords(t)} /></div>
       </PubBody>
     </>

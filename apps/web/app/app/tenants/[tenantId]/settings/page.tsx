@@ -641,7 +641,7 @@ export default async function SettingsPage({ params, searchParams }: PageProps<"
         ) : null}
         {section === "plan" && planScreens() !== "off" ? (
           <PlanSection
-            words={wordsFor(lang, ["plan."], ["frame.notyet"])}
+            words={wordsFor(lang, ["plan.", "pay."], ["frame.notyet"])}
             plan={workspacePlan}
             def={planCatalogue ? planById(workspacePlan?.planId ?? null, planCatalogue) : null}
             trialDays={planCatalogue?.trial.days ?? CATALOGUE.trial.days}

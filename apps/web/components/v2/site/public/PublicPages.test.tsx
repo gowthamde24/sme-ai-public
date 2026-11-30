@@ -124,7 +124,7 @@ describe("status", () => {
   });
 });
 
-describe("acceptable use and refunds: drafts for approval", () => {
+describe("acceptable use (a draft for approval) and refunds", () => {
   it("acceptable use has five rules, the Draft tag and the hello@ address", () => {
     const out = html("en", page("acceptable-use"));
     expect(out.match(/data-part="draft-tag"/g)).toHaveLength(1);
@@ -146,16 +146,22 @@ describe("acceptable use and refunds: drafts for approval", () => {
     expect(t).not.toMatch(/I confirm|business confirms/);
     expect(text(out)).toContain("whose consent is recorded");
   });
-  it("refunds has four rules, the Draft tag and the hello@ address", () => {
+  it("refunds says the owner's policy word for word, with no Draft tag and none of the old promises (30 Nov 2026)", () => {
     const out = html("en", page("refunds"));
-    expect(out.match(/data-part="draft-tag"/g)).toHaveLength(1);
-    expect(out.match(/<li class="grid grid-cols-\[2rem/g)).toHaveLength(4);
-    expect(text(out)).toContain("within 14 days of the day you bought them");
-    expect(text(out)).toContain("Credits never expire.");
-    expect(text(out)).toContain("payment method you paid with");
-    expect(text(out)).toContain("We answer within 2 working days.");
-    expect(text(out)).not.toMatch(/7 days/);
-    expect(out).toContain("hello@stack19.com");
+    expect(out).not.toContain('data-part="draft-tag"');
+    const body = out.slice(out.indexOf('data-part="refund-policy"'));
+    const said = htmlText(body).replace(/&#x27;/g, "'");
+    for (const line of [
+      "Payments are non-refundable. Once you buy a plan or add credits, we don't refund it.",
+      "We will refund a payment if:",
+      "you were charged twice,",
+      "you paid but didn't receive the plan or credits,",
+      "you didn't authorise the payment, or",
+      "the law requires a refund.",
+      "Write to hello@stack19.com within 7 days of the payment. We reply within 2 working days.",
+      "This doesn't limit your legal rights.",
+    ]) expect(said, line).toContain(line);
+    expect(out).not.toMatch(/14 days|Unused credits|Credits never expire|Draft for approval/);
   });
 });
 

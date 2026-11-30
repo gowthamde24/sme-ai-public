@@ -576,7 +576,7 @@ describe("the money step: the first month of the number is held from the credits
     fireEvent.click(screen.getByRole("button", { name: "Stop and get my credits back" }));
     expect(cancel).not.toHaveBeenCalled();
     expect(screen.getByText(/gives ₹499 back to your balance/)).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "Yes, stop and refund" }));
+    fireEvent.click(screen.getByRole("button", { name: "Yes, stop and give it back" }));
     await waitFor(() => expect(cancel).toHaveBeenCalledTimes(1));
     await waitFor(() => expect(document.querySelector('[data-part="verify"]')).toHaveAttribute("data-state", "not_started"));
   });

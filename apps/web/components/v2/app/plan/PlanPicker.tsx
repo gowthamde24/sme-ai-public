@@ -7,6 +7,7 @@ import { payCashfree } from "@/lib/credits/checkout";
 import { payWithRazorpay } from "@/lib/plan/razorpay-client";
 import type { PlanDef } from "@/lib/plan/types";
 
+import { NoRefundLine } from "../NoRefundLine";
 import { btnMain, fieldHelp } from "../ui";
 import { makeT, type Words } from "../words";
 import type { PlanActions } from "./types";
@@ -129,6 +130,7 @@ export function PlanPicker({ words, main, calls, currentId, canStart, blocked, m
             <button type="submit" className={btnMain} disabled={busy || !pick}>
               {pick ? t(resuming ? "plan.resume.for" : "plan.start.for", { name: pick.name, days: trialDays }) : t(resuming ? "plan.resume.go" : "plan.start.go")}
             </button>
+            <NoRefundLine words={words} className="mt-2" />
           </div>
           {error ? (
             <p role="alert" className="mt-2 text-sm font-medium text-red-text">

@@ -137413,9 +137413,9 @@
   }
  },
  "pick.kyc.reserve.yes": {
-  "en": "Yes, stop and refund",
+  "en": "Yes, stop and give it back",
   "te": "అవును, ఆపి తిరిగి ఇవ్వండి",
-  "hi": "हाँ, रोकें और वापस करें",
+  "hi": "हाँ, रोकें और वापस दें",
   "kn": "ಹೌದು, ನಿಲ್ಲಿಸಿ ವಾಪಸ್ ಕೊಡಿ",
   "status": {
    "te": "reviewed",
@@ -144336,6 +144336,28 @@
   "te": "\"{name}\" ని రివ్యూ కోసం WhatsApp‌కి పంపాలా? వాళ్ళు చెక్ చేసేటప్పుడు దీన్ని మార్చలేం.",
   "hi": "\"{name}\" को जाँच के लिए WhatsApp को भेजें? जाँच के दौरान इसे बदला नहीं जा सकता।",
   "kn": "\"{name}\" ಅನ್ನು ರಿವ್ಯೂಗಾಗಿ WhatsApp‌ಗೆ ಕಳುಹಿಸಬೇಕೇ? ಅವರು ಪರಿಶೀಲಿಸುವಾಗ ಇದನ್ನು ಬದಲಿಸಲು ಆಗದು.",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "pay.norefund": {
+  "en": "Payments are non-refundable.",
+  "te": "పేమెంట్లకు రిఫండ్ ఉండదు.",
+  "hi": "पेमेंट का रिफ़ंड नहीं होता।",
+  "kn": "ಪೇಮೆಂಟ್‌ಗಳಿಗೆ ರಿಫಂಡ್ ಇಲ್ಲ.",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "pay.norefund.link": {
+  "en": "See the refund policy.",
+  "te": "రిఫండ్ పాలసీ చూడండి.",
+  "hi": "रिफ़ंड पॉलिसी देखें।",
+  "kn": "ರಿಫಂಡ್ ಪಾಲಿಸಿ ನೋಡಿ.",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",

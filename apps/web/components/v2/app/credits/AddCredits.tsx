@@ -6,6 +6,7 @@ import * as React from "react";
 import type { CreditsFail, Order, TopupOptions } from "@/lib/api/credits";
 import { payOrder } from "@/lib/credits/checkout";
 
+import { NoRefundLine } from "../NoRefundLine";
 import { btnMain, btnQuiet, fieldInput, fieldLabel } from "../ui";
 import { makeT, type Words } from "../words";
 
@@ -155,6 +156,7 @@ export function AddCredits({ options, words, actions, label }: { options: TopupO
                 {t("cr.sheet.close")}
               </button>
             </div>
+            <NoRefundLine words={words} className="mt-3" />
             <p className="m-0 mt-3 text-[14px] text-muted">{t("cr.sheet.never")}</p>
           </div>
         </div>

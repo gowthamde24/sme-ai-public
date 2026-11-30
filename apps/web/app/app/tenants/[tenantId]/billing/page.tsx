@@ -81,7 +81,7 @@ export default async function BillingPage({ params, searchParams }: PageProps<"/
     ]);
     return (
       <CreditsPage
-        words={wordsFor(lang, ["cr.", "emp.role.", "emp.status.archived"])}
+        words={wordsFor(lang, ["cr.", "emp.role.", "emp.status.archived", "pay."])}
         lang={lang}
         base={base}
         tab={tab}
@@ -109,7 +109,7 @@ export default async function BillingPage({ params, searchParams }: PageProps<"/
     const wallet = await readWallet(user.accessToken, tenantId, typeof demo === "string" ? demo : null);
     return (
       <BillingV2
-        words={wordsFor(lang, ["bill.", "bv6."])}
+        words={wordsFor(lang, ["bill.", "bv6.", "pay."])}
         lang={lang}
         base={base}
         help={helpTipFor(lang, base, "billing", true)}
@@ -124,7 +124,7 @@ export default async function BillingPage({ params, searchParams }: PageProps<"/
   const [balance, pricing, invoices] = await Promise.all([readBillingBalance(user.accessToken, tenantId), readPricing(user.accessToken), readInvoices()]);
   return (
     <BillingV6
-      words={wordsFor(lang, ["bv6."])}
+      words={wordsFor(lang, ["bv6.", "pay."])}
       lang={lang}
       base={base}
       help={helpTipFor(lang, base, "billing", true)}
