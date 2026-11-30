@@ -42,6 +42,9 @@ _DANGLING = {
     "rom": "ki ku ni nu tho toh to ni lo nundi nunchi gurinchi kosam mariyu kani leda ante endukante anni inka alage appudu mari aa pai meeda daggara aur lekin ya kyunki agar jab ke ko ka ki mein se par saath liye phir matlab jaise ye woh mera meri tak bhi hi kuch mattu aadare ge alli".split(),
 }
 _FILLER_ONLY = {"um", "uh", "er", "erm", "hmm", "mm", "ah", "so", "well", "ఆ", "ఏ", "అంటే", "మరి", "ఉమ్", "హ్మ్", "यानी", "मतलब", "अम", "ಅಂದ್ರೆ", "ಉಂ", "அதாவது", "ஆ", "ante", "matlab", "basically"}
+# a word that only POINTS at what comes next ("your", "our", "a"): said last, the speaker is not done, even when the recogniser put a full stop after it (owner's Telugu practice, 30 Nov 2026: "మీ" was
+# answered as a whole turn). A question mark still ends it. Number words that are also answers (एक, ಒಂದು, ఒకటి) are not here.
+_CANNOT_END = {"మీ", "మా", "మన", "నా", "నీ", "ఒక", "mee", "oka", "आपका", "आपकी", "आपके", "हमारा", "हमारी", "हमारे", "ನಿಮ್ಮ", "ನಮ್ಮ", "ನನ್ನ", "உங்கள்", "உங்க", "எங்கள்", "നിങ്ങളുടെ", "ഞങ്ങളുടെ"}
 _ENDERS = ".?!।॥…"   # (an ellipsis is an unfinished sentence: handled before this)
 _TRAIL_OPEN = re.compile(r"(?:\.{2,}|…|[,;:\-–—])\s*$")
 _BARE_NUMBER = re.compile(r"(?:^|\s)[\d][\d,.]*\s*$")
@@ -66,6 +69,8 @@ def completeness(text: str, language: str = "en") -> Completeness:
         return "incomplete"
     last = tokens[-1]
     if len(tokens) == 1 and last in _FILLER_ONLY:
+        return "incomplete"
+    if last in _CANNOT_END and not _QUESTIONISH.search(stripped):
         return "incomplete"
     dangling = set(_DANGLING.get(language, ())) | set(_DANGLING["rom"]) | set(_DANGLING["en"] if language == "en" or stripped.isascii() else ())
     if last in dangling and (last in _DANGLING["en"] or stripped[-1] not in _ENDERS):
