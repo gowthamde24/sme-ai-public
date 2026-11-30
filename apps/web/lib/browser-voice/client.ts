@@ -1,6 +1,7 @@
 import type { ConfirmAction } from "@/lib/api/turns";
 import type { LeadFinderCard } from "@/lib/lead-finder/types";
 
+import { backgroundAddress } from "./background";
 import { BARGE_IN, BARGE_IN_VERIFY, confirmMessage, endWordOf, parseServerMessage, PING, setLanguageMessage, startMessage, STOP, type EndWord, type LimitReason, type ServerMessage, type Step, type VoiceLang, type VoiceSource, type VoiceMode, type VoiceState } from "./protocol";
 
 /**
@@ -19,6 +20,8 @@ export interface AudioIO {
   flush(): void;
   /** True while a sound is queued or playing. */
   playing(): boolean;
+  /** A practice call's background sound: looped until `close()`, softer while the voice plays. It is never the voice (not counted by `playing()`, not on the voice meter). */
+  background?(sound: { url: string; gain: number; speakingGain: number }): void;
   close(): void;
   /** For the circle: follows the microphone or the voice. */
   analyser(which: "mic" | "voice"): AnalyserNode | null;
@@ -171,6 +174,10 @@ export class VoiceClient {
       case "ready":
         if (this.o.mode === "dictate" && this.ws && this.ws.readyState === 1) for (const f of this.early.splice(0)) this.ws.send(f);
         this.set({ phase: "ready", language: m.language, conversationId: m.conversationId, problem: null, sessionSeconds: m.sessionSeconds, readyAt: Date.now() });
+        if (m.background && this.o.mode === "practice_call") {
+          const url = backgroundAddress(window.location.pathname, m.background.name);
+          if (url) this.o.audio.background?.({ url, gain: m.background.gain, speakingGain: m.background.speakingGain });
+        }
         return;
       case "state":
         if (m.state === "listening" && this.serverState === "paused") this.markCut(); // it judged the sound to be the person speaking: the reply ended where it was
