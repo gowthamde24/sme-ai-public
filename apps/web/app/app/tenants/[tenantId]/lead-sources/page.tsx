@@ -6,6 +6,7 @@ import { GuideCards } from "@/components/v2/app/lead-desk/GuideCards";
 import { MoreWays } from "@/components/v2/app/lead-desk/MoreWays";
 import { CARD_KINDS, type CardKind } from "@/lib/sources/types";
 import { SourceCards } from "@/components/v2/app/lead-desk/LazySourceCards";
+import { META_RETURNS } from "@/lib/lead-desk/meta-return";
 import { PageTop } from "@/components/v2/app/parts";
 import { mutedText, pageMain } from "@/components/v2/app/ui";
 import { BRAND_NAME } from "@/design/brand";
@@ -14,7 +15,7 @@ import { getLang } from "@/i18n/get-lang";
 import { ApiAuthError } from "@/lib/api/client";
 import { readSources, sourcesMode } from "@/lib/lead-desk/sources/source";
 import { CallingRules } from "@/components/v2/app/calls/panel/CallingRules";
-import { jobsScreens } from "@/lib/screens/flag";
+import { jobsScreens, metaConnectScreens } from "@/lib/screens/flag";
 import { cardsMode, sourcesApiFor } from "@/lib/sources/server";
 
 import {
@@ -107,7 +108,9 @@ export default async function LeadSourcesRoute({
           initial={cards.data}
           endpoint={`/app/tenants/${tenantId}/lead-sources/cards`}
           base={`/app/tenants/${tenantId}`}
-          metaReturn={meta === "connected"}
+          metaReturn={meta === "connected" && metaConnectScreens() !== "off"}
+          metaConnect={metaConnectScreens()}
+          metaResult={META_RETURNS.find((r) => r === meta) ?? null}
           consentTick={jobsScreens() !== "off"}
           openCard={typeof openCard === "string" && (CARD_KINDS as readonly string[]).includes(openCard) ? (openCard as CardKind) : null}
         />

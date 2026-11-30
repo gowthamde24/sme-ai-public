@@ -31,6 +31,39 @@ beforeEach(() => {
 });
 afterEach(cleanup);
 
+describe("the Facebook card behind META_CONNECT_SCREENS (C1's meta-lead-ads contract)", () => {
+  const only = (over: Partial<Card>) => [{ ...base, kind: "meta", status: "not_connected", headline: "Not connected", action: "oauth", ...over }] as Card[];
+  it("off: it says it is not switched on and has NO button (nothing is behind Facebook's button yet), whatever the API answers", () => {
+    show({ initial: only({}), metaConnect: "off", metaResult: "denied" });
+    expect(card("meta")).toHaveTextContent("Not switched on yet.");
+    expect(within(card("meta")).queryByRole("button")).toBeNull();
+    expect(card("meta").querySelector('[data-part="meta-return"]')).toBeNull();
+    expect(calls).toHaveLength(0);
+  });
+  it("off, but already connected: the state stays, with no Connect, page list or disconnect", () => {
+    show({ initial: only({ status: "connected", state: "connected", action: "open" }), metaConnect: "off" });
+    expect(within(card("meta")).queryByRole("button")).toBeNull();
+    expect(calls).toHaveLength(0);
+  });
+  it("on: each way back from Facebook that did not connect is said in plain words on the card", () => {
+    for (const [result, words] of [["denied", "access was not allowed"], ["missing_permission", "nothing was kept"], ["expired", "took too long"], ["error", "could not be connected"]] as const) {
+      show({ initial: only({}), metaConnect: "on", metaResult: result });
+      expect(card("meta").querySelector('[data-part="meta-return"]')).toHaveTextContent(words);
+      cleanup();
+    }
+  });
+  it("on and connected with no Page: says so; Disconnect asks first, saying that received leads stay", async () => {
+    reply = (b) => (b.op === "meta_pages" ? { ok: true, data: [] } : b.op === "cards" ? { ok: true, data: only({}) } : { ok: true, data: null });
+    show({ initial: only({ status: "connected", state: "connected" }), metaConnect: "on", metaReturn: true });
+    await waitFor(() => expect(card("meta").querySelector('[data-part="meta-nopage"]')).toHaveTextContent("No Facebook Page was found"));
+    fireEvent.click(within(card("meta")).getByRole("button", { name: "Disconnect" }));
+    expect(card("meta")).toHaveTextContent("Leads already received stay.");
+    expect(calls.some((c) => c.op === "meta_disconnect")).toBe(false);
+    fireEvent.click(within(card("meta")).getByRole("button", { name: "Disconnect" }));
+    await waitFor(() => expect(calls.some((c) => c.op === "meta_disconnect")).toBe(true));
+  });
+});
+
 describe("Lead source cards: one heading, two clearly different Meta cards (owner, 17 Nov)", () => {
   it("keeps the section's own heading for screen readers only: the page's title and sub line are the visible ones", () => {
     show();

@@ -1,5 +1,6 @@
 "use client";
 
+import type { MetaReturn } from "@/lib/lead-desk/meta-return";
 import { refText } from "@/lib/sources/codes";
 import * as React from "react";
 import { Globe, Mail, Megaphone, MessageCircle, MessageSquare, PhoneMissed, Search, ShoppingBag, Table2, Upload, type LucideIcon } from "lucide-react";
@@ -35,7 +36,7 @@ const SOURCE_ICON: Record<CardKind, { Icon: LucideIcon; k: "call" | "chat" | "fi
  * copy the address to forward JustDial / Sulekha mails to, with a short Gmail guide; copy a snippet or form link for the website; add a file (the existing import); WhatsApp and missed calls say what they do. A card that has a problem says so in plain words with one tap to fix it:
  * never silent. The card's own sentences come from the API as they are; the titles, buttons and answers are this app's words. Calls go to this app's own route (`endpoint`), never the API.
  */
-export function SourceCards({ words, initial, endpoint, base, metaReturn, openCard = null, post: given, consentTick = false }: { /** JOBS: Connect (Facebook, the website form) waits for the round consent tick and sends `consentConfirmed`. */ consentTick?: boolean; words?: Words; initial: Card[]; endpoint: string; base: string; metaReturn: boolean; /** a card to open at once (the assistant's "connect my IndiaMART": `?card=indiamart`) */ openCard?: CardKind | null; post?: CardsPost }) {
+export function SourceCards({ words, initial, endpoint, base, metaReturn, openCard = null, post: given, consentTick = false, metaConnect = "on", metaResult = null }: { /** META_CONNECT_SCREENS: off = the Facebook card has no Connect (nothing behind it yet) */ metaConnect?: "off" | "mock" | "on"; /** how the way back from Facebook ended (`?meta=`), when it did not just connect */ metaResult?: MetaReturn | null; /** JOBS: Connect (Facebook, the website form) waits for the round consent tick and sends `consentConfirmed`. */ consentTick?: boolean; words?: Words; initial: Card[]; endpoint: string; base: string; metaReturn: boolean; /** a card to open at once (the assistant's "connect my IndiaMART": `?card=indiamart`) */ openCard?: CardKind | null; post?: CardsPost }) {
   const t = makeT(words);
   const post = React.useMemo(() => given ?? makeCardsPost(endpoint), [given, endpoint]);
   const [cards, setCards] = React.useState(initial);
@@ -51,7 +52,10 @@ export function SourceCards({ words, initial, endpoint, base, metaReturn, openCa
       {/* one heading on the page (owner, 17 Nov: "Lead sources" and "Where your leads come from" said the same twice): the page's title and sub line carry it, this one is for screen readers */}
       <h2 id="cards-h" className="sr-only">{t("sc.title")}</h2>
       <ul className="grid grid-cols-1 gap-3.5 md:grid-cols-2 xl:grid-cols-3" data-part="source-grid">
-        {cards.map((c, i) => {
+        {cards.map((raw, i) => {
+          // with the Connect screens off there is nothing behind Facebook's button: the card says it is not switched on (one already connected still shows its state)
+          const metaOff = raw.kind === "meta" && metaConnect === "off";
+          const c = metaOff && raw.status !== "connected" ? { ...raw, available: false } : raw;
           const { Icon, k } = SOURCE_ICON[c.kind];
           return (
           <li key={c.kind} className="flex h-full min-w-0 flex-col items-start gap-2 rounded-xl border border-line bg-surface p-[18px] text-left" data-card={c.kind} data-cstate={c.status} data-first={i === first ? "1" : undefined}>
@@ -71,11 +75,12 @@ export function SourceCards({ words, initial, endpoint, base, metaReturn, openCa
             {c.problem ? <p className={warnBox} role="alert">{refText(words, c.codes?.problemMessage, c.problem.message)}</p> : null}
             {c.kind === "website" ? <p className={fieldHelp} data-part="website-consent">{t("sc.website.consent" as "sc.meta")}</p> : null}
             {/* an ad form asks for the agreement itself (owner, 30 Nov 2026): without it that lead is not called */}
+            {c.kind === "meta" && !metaOff && metaResult ? <p className={warnBox} role="alert" data-part="meta-return">{t(`sc.meta.ret.${metaResult}` as "sc.meta.ret.error")}</p> : null}
             {c.kind === "meta" || c.kind === "google_ads" ? <p className={fieldHelp} data-part="ad-consent">{t(`sc.${c.kind}.consent` as "sc.meta")}</p> : null}
             {c.kind === "website" && (c.state === "connected" || c.state === "waiting") ? <p className={fieldHelp} data-part="website-recopy">{t("sc.website.recopy")}</p> : null}
             {!c.available ? (
               <p className="m-0 text-sm text-muted" data-part="card-off">{t("sc.unavailable")}</p>
-            ) : (
+            ) : metaOff ? null : (
               <CardBody card={c} t={t} words={words} post={post} base={base} consentTick={consentTick} open={open === c.kind} onOpen={(o) => setOpen(o ? c.kind : null)} onChanged={refresh} />
             )}
           </li>
@@ -245,6 +250,39 @@ function Tools({ card, t, words, post, onChanged }: { card: Card; t: T; words?: 
   );
 }
 
+/** "Disconnect" of a connected Facebook Page: asked once, saying what stays. */
+function MetaDisconnect({ t, post, onChanged }: { t: T; post: CardsPost; onChanged: () => Promise<void> }) {
+  const [busy, setBusy] = React.useState(false);
+  const [asking, setAsking] = React.useState(false);
+  const [error, setError] = React.useState<SourceError | null>(null);
+  const go = async () => {
+    setBusy(true);
+    setError(null);
+    const r = (await post({ op: "meta_disconnect" })) as Done<null>;
+    if (r.ok) {
+      setAsking(false);
+      await onChanged();
+    } else setError(r.error);
+    setBusy(false);
+  };
+  return (
+    <div className="flex flex-col gap-2" data-part="meta-disconnect">
+      {asking ? (
+        <div className="flex flex-col gap-2" role="group" aria-label={t("sc.disconnect")}>
+          <p className="m-0 text-sm text-ink">{t("sc.meta.disconnect.ask")}</p>
+          <div className="flex gap-2">
+            <button type="button" className={btnMain} disabled={busy} onClick={() => void go()}>{t("sc.disconnect")}</button>
+            <button type="button" className={btnQuiet} disabled={busy} onClick={() => setAsking(false)}>{t("sc.disconnect.no")}</button>
+          </div>
+        </div>
+      ) : (
+        <button type="button" className="self-start text-sm text-muted underline underline-offset-2" onClick={() => setAsking(true)}>{t("sc.disconnect")}</button>
+      )}
+      {error ? <p className={alertBox} role="alert">{sentence(t, error)}</p> : null}
+    </div>
+  );
+}
+
 function ResumeButton({ card, label, t, post, onChanged }: { card: CardKind; label: string; t: T; post: CardsPost; onChanged: () => Promise<void> }) {
   const [busy, setBusy] = React.useState(false);
   const [error, setError] = React.useState<SourceError | null>(null);
@@ -312,6 +350,7 @@ function Panel({ card, action, t, words, post, onChanged, consentTick }: { conse
       {card.kind === "meta" && connected ? (
         <>
           <p className="text-sm text-muted">{t("sc.meta.pick")}</p>
+          {pages !== null && pages.length === 0 ? <p className={warnBox} role="alert" data-part="meta-nopage">{t("sc.meta.nopage")}</p> : null}
           <ul className="flex flex-col gap-2">
             {(pages ?? []).map((p) => (
               <li key={p.id} className="flex flex-wrap items-center justify-between gap-2 text-sm">
@@ -322,6 +361,7 @@ function Panel({ card, action, t, words, post, onChanged, consentTick }: { conse
           </ul>
         </>
       ) : null}
+      {card.kind === "meta" && connected && !card.canDisconnect ? <MetaDisconnect t={t} post={post} onChanged={onChanged} /> : null}
       {action === "paste_key" ? (
         <>
           <ol className="list-decimal pl-5 text-sm text-muted">
