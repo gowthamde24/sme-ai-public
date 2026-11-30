@@ -13,10 +13,20 @@ In `GET/PUT /v1/tenants/{t}/how-assistant-speaks` (PUT: Owner):
     PUT {"follow_up_with": null}                                          # back to the default
 
 Default: `owner`; schools, clinics and other institutions: `team`. A typed name is spoken as typed (no honorific is added to one that has it).
-Per employee (job settings, like the AI mention): `{key: "follow_up_with", value: "business" | "owner" | "team" | "name", name?}`.
+Per employee: two rows in the job's `settings.more`, on every job that speaks (the ones that have `say_ai_when_greeting`):
+
+    {key: "follow_up_with", type: "choice", value: "business" | "owner" | "team" | "name", options: ["business","owner","team","name"]}
+    {key: "follow_up_name", type: "text", value: string | null, max_length: 40}     # a NEW row type; shown only while follow_up_with is "name"
+    PATCH settings: {"follow_up_with": "name", "follow_up_name": "Lakshmi madam"}   # the name is sent only with "name"; otherwise it is cleared
+
+`422 setting_invalid` (`fields: ["follow_up_name"]`) for "name" with no name or one over 40 characters.
 
 ## Today
-A new item `follow_up_owed`: `{who, why: "asked_to_be_called" | "question", callback_at: string | null, ref: {kind: "phone_call", id}}`; cleared by the existing "handled" action on the call.
+A new `needs_you` kind, in the SAME envelope as `person_requested` (no new fields):
+
+    {kind: "follow_up_owed", id: <call id>, customer: <caller's name or "A caller">, city: null, agent: "followup_desk", summary: <one server sentence>, at: <call end>, amount_paise: null, target: {type: "phone_call", id: <call id>}}
+
+The summary says why (asked to be called back, with the time when one was said; or a question the assistant had no answer to). Cleared by the existing "handled" action on the call.
 
 ## Practice
 After a turn where a real call would add one: `{type: "practice_outcome", follow_up: "asked_to_be_called" | "question", with: "owner" | "team" | "<name>"}` (beside the existing `do_not_call` field of the same message type).
