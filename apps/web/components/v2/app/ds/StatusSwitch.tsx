@@ -16,7 +16,8 @@ export function StatusSwitch({ on, label, onText, offText, busy = false, disable
       className="write-ctl inline-flex min-h-11 shrink-0 items-center gap-2 rounded-md bg-transparent px-1 text-sm font-semibold disabled:opacity-60"
     >
       <span aria-hidden="true" className={`relative inline-block h-6 w-11 shrink-0 rounded-full transition-colors ${on ? "bg-green-text" : "bg-red-text"}`}>
-        <span className={`absolute top-0.5 size-5 rounded-full bg-white shadow transition-transform ${on ? "translate-x-[22px]" : "translate-x-0.5"}`} />
+        {/* `left-0` is what keeps the knob in the track: a button centres its text (no base styles in the app), so an `absolute` knob with no `left` started in the middle and slid 22 px past the end */}
+        <span data-part="switch-knob" className={`absolute left-0 top-0.5 size-5 rounded-full bg-white shadow transition-transform ${on ? "translate-x-[22px]" : "translate-x-0.5"}`} />
       </span>
       <span className={on ? "text-green-text" : "text-red-text"}>{on ? onText : offText}</span>
     </button>
