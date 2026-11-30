@@ -15,7 +15,7 @@ from datetime import date
 from typing import Annotated, Any, Literal, TypeVar
 
 from fastapi import APIRouter, Depends, Path, Query
-from fastapi.responses import PlainTextResponse
+from fastapi.responses import PlainTextResponse, Response
 
 from app.admin.service import (
     AccessIn,
@@ -67,11 +67,13 @@ from app.admin.service import (
     TicketsOut,
     TicketStatusIn,
     TicketThreadOut,
+    TooManyInvoicesError,
     UnmaskIn,
     UnmaskOut,
     UsageSummaryOut,
 )
 from app.auth.deps import PrincipalDep, Runtime, TenantContext, get_runtime, require_tenant_role
+from app.credits import invoice_pdf
 from app.credits.receipt_mail import send_invoice
 from app.credits.service import invoice_out
 from app.errors import ApiError, not_found
@@ -256,8 +258,25 @@ def money_invoices(principal: PrincipalDep, runtime: RuntimeDep, start: Annotate
 @router.get("/money/invoices.csv", response_class=PlainTextResponse)
 def money_export(principal: PrincipalDep, runtime: RuntimeDep, start: Annotated[date, Query(alias="from")], end: Annotated[date, Query(alias="to")]) -> PlainTextResponse:
     """The invoices of the period as a CSV for the CA (at most 5,000; the first line says when they are test-mode invoices). Audited."""
-    text = _guard(lambda: _service(runtime).money_export_csv(principal.token, start, end))
+    text = _guard(lambda: _service(runtime).money_export_csv(principal.token, start, end, live=_live_payments(runtime)))
     return PlainTextResponse(text, media_type="text/csv; charset=utf-8", headers={"Content-Disposition": f'attachment; filename="stack19-invoices-{start.isoformat()}-{end.isoformat()}.csv"'})
+
+
+def _live_payments(runtime: Runtime) -> bool:
+    billing = getattr(runtime, "billing", None)
+    return getattr(getattr(billing, "provider", None), "mode", None) == "live"
+
+
+@router.get("/money/invoices.zip", response_class=Response, responses={200: {"content": {"application/zip": {}}}})
+def money_zip(principal: PrincipalDep, runtime: RuntimeDep, start: Annotated[date, Query(alias="from")], end: Annotated[date, Query(alias="to")]) -> Response:
+    """The register (CSV) and a PDF of every invoice and credit note of the period (Owner and finance staff; audited). 422 `too_many_invoices` above 200: choose a shorter period. 503 `pdf_unavailable`."""
+    try:
+        data = _guard(lambda: _service(runtime).invoices_zip(principal.token, start, end, live=_live_payments(runtime), support_email=runtime.mail_reply_to))
+    except TooManyInvoicesError as e:
+        raise ApiError(422, "too_many_invoices", f"That period has {e.count} invoices and one download holds {e.most}. Choose a shorter period.") from None
+    except invoice_pdf.PdfUnavailableError:
+        raise ApiError(503, "pdf_unavailable", "The PDFs cannot be made right now. The CSV download still works.") from None
+    return Response(content=data, media_type="application/zip", headers={"Content-Disposition": f'attachment; filename="stack19-invoices-{start.isoformat()}-{end.isoformat()}.zip"', "Cache-Control": "no-store"})
 
 
 @router.get("/money/failed-payments", response_model=FailedPaymentsOut)

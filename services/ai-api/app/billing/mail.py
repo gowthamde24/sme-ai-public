@@ -44,6 +44,8 @@ class Email:
     html: str | None = field(default=None, repr=False)
     # makes a retry of the same reminder harmless at the provider (optional)
     idempotency_key: str | None = None
+    # files to send along: (name, bytes). Never logged.
+    attachments: tuple[tuple[str, bytes], ...] = field(default=(), repr=False)
 
 
 class EmailSender(Protocol):

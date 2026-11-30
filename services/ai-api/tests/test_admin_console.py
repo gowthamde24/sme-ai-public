@@ -471,7 +471,7 @@ def test_the_money_screens() -> None:
     assert csv.status_code == 200 and csv.headers["content-type"].startswith("text/csv") and "attachment" in csv.headers["content-disposition"]
     lines = csv.text.splitlines()
     assert lines[0].startswith("# Stack19 invoices 2026-11-01 to 2026-11-14 (TEST MODE") and lines[1].startswith("number,kind,business")
-    assert lines[2] == '"S19-2026-000001","topup","\'=cmd Sri Lakshmi","27AAPFU0939F1ZV",1000.00,180.00,1180.00,"2026-11-13T10:00:00+00:00"', lines[2]   # a leading = is defused for a spreadsheet
+    assert lines[2] == '"S19-2026-000001","topup","\'=cmd Sri Lakshmi","27AAPFU0939F1ZV",1000.00,180.00,1180.00,"2026-11-13T10:00:00+00:00","","",0.00,0.00,0.00,""', lines[2]   # a leading = is defused for a spreadsheet
     assert client.get("/v1/admin/money/failed-payments", headers=h).json()["items"][0]["status"] == "past_due"
     c2, _ = world(NotStaffError("SM941"))
     for path in ("/v1/admin/money/summary?from=2026-11-01&to=2026-11-14", "/v1/admin/money/failed-payments", "/v1/admin/support/canned"):

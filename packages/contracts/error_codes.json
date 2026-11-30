@@ -4034,6 +4034,19 @@
       "extras": []
     },
     {
+      "code": "pdf_unavailable",
+      "statuses": [
+        503
+      ],
+      "areas": [
+        "admin",
+        "credits"
+      ],
+      "default_message": "The PDFs cannot be made right now. The CSV download still works.",
+      "wait": false,
+      "extras": []
+    },
+    {
       "code": "phone_code_unavailable",
       "statuses": [
         503
@@ -5731,6 +5744,18 @@
         "main"
       ],
       "default_message": "Twenty invitations are waiting. Revoke one first.",
+      "wait": false,
+      "extras": []
+    },
+    {
+      "code": "too_many_invoices",
+      "statuses": [
+        422
+      ],
+      "areas": [
+        "admin"
+      ],
+      "default_message": "",
       "wait": false,
       "extras": []
     },

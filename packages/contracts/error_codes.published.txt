@@ -322,6 +322,7 @@ payment_method_declined
 payment_not_verified
 payment_provider_failed
 payment_required
+pdf_unavailable
 phone_code_unavailable
 phone_invalid
 phone_kyc_required
@@ -459,6 +460,7 @@ token_expiring
 too_large
 too_many_calls
 too_many_invitations
+too_many_invoices
 too_many_keys
 too_many_photos
 too_many_previews

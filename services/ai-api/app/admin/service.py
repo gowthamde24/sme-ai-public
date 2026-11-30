@@ -5,13 +5,16 @@ turns the database's coded refusals into the API's. Money is rupees text next to
 from __future__ import annotations
 
 import base64
+import io
 import json
 import uuid
+import zipfile
 from datetime import date, datetime
 from typing import Any, Literal, Protocol
 
 from pydantic import BaseModel, ConfigDict, Field
 
+from app.credits import invoice_pdf
 from app.pricing.inr import inr
 from app.rpc_base import RpcClient
 from app.tenancy.repository import RepositoryError
@@ -65,6 +68,32 @@ class RefundInProgressError(RepositoryError):
 ERRORS = {"SM941": NotStaffError, "SM942": SecondFactorRequiredError, "SM943": SessionEndedError, "SM944": AccessRequiredError, "SM945": OwnerOkRequiredError, "SM946": ReasonRequiredError, "SM947": TicketClosedError, "SM963": CreditNoteTooLargeError, "SM937": RefundInProgressError}
 
 
+class TooManyInvoicesError(Exception):
+    """A period with more documents than one ZIP may hold."""
+
+    def __init__(self, count: int, most: int) -> None:
+        super().__init__(f"{count} > {most}")
+        self.count, self.most = count, most
+
+
+def _register(start: date, end: date, items: list[dict[str, Any]], live: bool) -> str:
+    def cell(v: Any) -> str:
+        t = "" if v is None else str(v)
+        if t[:1] in ("=", "+", "-", "@"):   # a leading = + - @ would be a formula in a spreadsheet
+            t = "'" + t
+        return '"' + t.replace('"', '""') + '"'
+
+    def rupees(p: Any) -> str:
+        return f"{int(p or 0) // 100}.{int(p or 0) % 100:02d}"
+
+    lines = [f'# Stack19 invoices {start.isoformat()} to {end.isoformat()}{"" if live else " (TEST MODE: not real payments)"}',
+             "number,kind,business,shop_gstin,subtotal_inr,gst_inr,total_inr,issued_at,buyer_state_code,sac,cgst_inr,sgst_inr,igst_inr,against_invoice"]
+    for x in items:
+        lines.append(",".join([cell(x["number"]), cell(x["kind"]), cell(x.get("business_name")), cell(x.get("shop_gstin")), rupees(x["subtotal_paise"]), rupees(x["gst_paise"]), rupees(x["total_paise"]), cell(x["issued_at"]),
+                               cell(x.get("buyer_state_code")), cell(x.get("sac")), rupees(x.get("cgst_paise")), rupees(x.get("sgst_paise")), rupees(x.get("igst_paise")), cell(x.get("against_number"))]))
+    return "\n".join(lines) + "\n"
+
+
 class AdminRepository(Protocol):
     def me(self, token: str) -> dict[str, Any]: ...
     def businesses(self, token: str, q: str | None, limit: int, after: tuple[str, uuid.UUID] | None, sort: str = "name") -> dict[str, Any]: ...
@@ -90,6 +119,7 @@ class AdminRepository(Protocol):
     def money_summary(self, token: str, start: str, end: str) -> dict[str, Any]: ...
     def money_invoices(self, token: str, start: str, end: str, limit: int, after: tuple[str, uuid.UUID] | None) -> dict[str, Any]: ...
     def money_export(self, token: str, start: str, end: str) -> dict[str, Any]: ...
+    def invoice_documents(self, token: str, start: str, end: str) -> dict[str, Any]: ...
     def money_failed(self, token: str) -> dict[str, Any]: ...
     def usage_google(self, token: str) -> dict[str, Any]: ...
     def usage_summary(self, token: str, start: str, end: str, limit: int) -> dict[str, Any]: ...
@@ -166,6 +196,9 @@ class PostgrestAdminRepository:
 
     def money_export(self, token: str, start: str, end: str) -> dict[str, Any]:
         return self._rpc.object(token, "admin_money_export", {"p_from": start, "p_to": end})
+
+    def invoice_documents(self, token: str, start: str, end: str) -> dict[str, Any]:
+        return self._rpc.object(token, "admin_invoice_documents", {"p_from": start, "p_to": end})
 
     def money_failed(self, token: str) -> dict[str, Any]:
         return self._rpc.object(token, "admin_money_failed", {})
@@ -982,23 +1015,30 @@ class AdminService:
         nxt = d.get("next")
         return MoneyInvoicesOut(items=items, next_cursor=_enc({"t": nxt["after_at"], "i": nxt["after_id"]}) if nxt else None)
 
-    def money_export_csv(self, token: str, start: date, end: date) -> str:
-        """A CSV for the CA (a comma file, one invoice a row, rupees with two decimals). Test-mode invoices say so in the first line."""
+    def money_export_csv(self, token: str, start: date, end: date, *, live: bool) -> str:
+        """A CSV for the CA (a comma file, one invoice a row, rupees with two decimals). Payments made with test keys say so in the first line."""
         d = self._repo.money_export(token, start.isoformat(), end.isoformat())
+        return _register(start, end, d["items"], live)
 
-        def cell(v: Any) -> str:
-            t = "" if v is None else str(v)
-            if t[:1] in ("=", "+", "-", "@"):   # a leading = + - @ would be a formula in a spreadsheet
-                t = "'" + t
-            return '"' + t.replace('"', '""') + '"'
+    def invoices_zip(self, token: str, start: date, end: date, *, live: bool, support_email: str | None) -> bytes:
+        """The register and a PDF of every invoice and credit note of the period, in one ZIP. All of the period or nothing."""
+        from app.credits.service import invoice_out  # (the credits service imports this module)
 
-        def rupees(p: Any) -> str:
-            return f"{int(p) // 100}.{int(p) % 100:02d}"
-
-        lines = [f'# Stack19 invoices {start.isoformat()} to {end.isoformat()}{" (TEST MODE: not real payments)" if d.get("test_mode") else ""}', "number,kind,business,shop_gstin,subtotal_inr,gst_inr,total_inr,issued_at"]
-        for x in d["items"]:
-            lines.append(",".join([cell(x["number"]), cell(x["kind"]), cell(x["business_name"]), cell(x.get("shop_gstin")), rupees(x["subtotal_paise"]), rupees(x["gst_paise"]), rupees(x["total_paise"]), cell(x["issued_at"])]))
-        return "\n".join(lines) + "\n"
+        d = self._repo.invoice_documents(token, start.isoformat(), end.isoformat())
+        if d.get("too_many"):
+            raise TooManyInvoicesError(int(d.get("count") or 0), int(d.get("max") or 0))
+        rows: list[dict[str, Any]] = []
+        files: list[tuple[str, bytes]] = []
+        for item in d["items"]:
+            inv = invoice_out(item)
+            files.append((invoice_pdf.file_name(inv.number), invoice_pdf.render(inv, support_email)))
+            rows.append({**item, "sac": item.get("seller_sac"), "shop_gstin": item.get("buyer_gstin")})
+        out = io.BytesIO()
+        with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as z:
+            z.writestr(f"stack19-invoices-{start.isoformat()}-{end.isoformat()}.csv", _register(start, end, rows, live))
+            for name, data in files:
+                z.writestr(f"pdf/{name}", data)
+        return out.getvalue()
 
     def money_failed(self, token: str) -> FailedPaymentsOut:
         return FailedPaymentsOut(items=[FailedPaymentOut.model_validate(x) for x in self._repo.money_failed(token)["items"]])
