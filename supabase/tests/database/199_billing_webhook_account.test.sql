@@ -15,7 +15,7 @@ begin perform tests.as_aal('aal2'); return tests.scalar_as(case when p_user = 'a
 exception when others then return 'ERR:' || sqlstate;
 end $$;
 create function pg_temp.j(p_json text, p_key text) returns text language sql as $$ select case when p_json like 'ERR:%' then p_json else (p_json::jsonb) ->> p_key end $$;
-create function pg_temp.mk(p_order text) returns text language sql as $$ select pg_temp.j(pg_temp.sc('a_owner', format($q$select public.pricing_order_create(%L, %L, 'topup', 100000, null, null)::text$q$, tests.tid('a'), p_order)), 'status') $$;
+create function pg_temp.mk(p_order text) returns text language sql as $$ select pg_temp.j(pg_temp.sc('hook', format($q$select public.pricing_order_create(%L, %L, 'topup', 100000, null, null)::text$q$, tests.tid('a'), p_order)), 'status') $$;
 create function pg_temp.settle(p_user text, p_order text, p_pay text) returns text language sql as $$ select pg_temp.sc(p_user, format($q$select public.pricing_order_settle(%L, %L, %L)::text$q$, tests.tid('a'), p_order, p_pay)) $$;
 
 -- A. registering the account (operator only; no other kind of account)
@@ -43,7 +43,7 @@ select is(pg_temp.j(pg_temp.settle('hook', 'order_HOOK000001', 'pay_HOOK000001')
 select is(pricing.balance_of(tests.tid('a')), 100000::bigint, 'B10: the wallet got the base amount');
 select is(pg_temp.j(pg_temp.settle('hook', 'order_HOOK000001', 'pay_HOOK000001'), 'replayed'), 'true', 'B11: the same event again changes nothing');
 select is(pg_temp.mk('order_HOOK000002'), 'created', 'B12: another order');
-select is(pg_temp.j(pg_temp.settle('a_owner', 'order_HOOK000002', 'pay_HOOK000002'), 'settled'), 'true', 'B13: the business''s own Owner may still settle (the browser path, after the signature is checked)');
+select is(pg_temp.j(pg_temp.settle('a_owner', 'order_HOOK000002', 'pay_HOOK000002'), 'settled'), 'ERR:42501', 'B13: the business''s own Owner may not settle: the API checks the payment and settles as the server account');
 
 -- C. crediting a wallet from a payment, and the renewal events
 select is(pg_temp.sc('sched', format($q$select public.pricing_topup_credit(%L, 'pay_HOOK000003', 5000)::text$q$, tests.tid('a'))), 'ERR:42501', 'C1: the scheduler account cannot credit a wallet from a payment');

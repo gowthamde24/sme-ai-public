@@ -26,11 +26,33 @@ export const GOOGLE_PHOTOS = "https://lh3.googleusercontent.com";
 export const RAZORPAY_FRAME = "https://api.razorpay.com";
 export const RAZORPAY_CONNECT = "https://api.razorpay.com https://lumberjack.razorpay.com";
 
+/**
+ * Cashfree's hosted checkout (only while CASHFREE_CHECKOUT is sandbox or production): the frames of its payment page and the addresses it talks to, for that mode only.
+ * Where these come from (read 27 Nov 2026): the JS SDK v3 script is https://sdk.cashfree.com/js/v3/cashfree.js and `Cashfree({ mode: "sandbox" | "production" })` picks the mode (docs: https://www.cashfree.com/docs/payments/online/web/redirect, step 2);
+ * `redirectTarget: "_modal"` opens the checkout in an iframe (docs: https://www.cashfree.com/docs/payments/online/element/overview). Cashfree's docs name no CSP list, so the addresses are the ones Cashfree's own SDK file uses:
+ * the checkout page frame `<api|sandbox>.cashfree.com/pg/view/sessions/checkout`, its component frames `sdk.cashfree.com/js/v3/<build>/atoms/*.html`, the SDK calls `<api|sandbox>.cashfree.com/pg/sdk/js/*` and
+ * `payments(-test).cashfree.com/pgbillpayuiapi/*`. The script itself is loaded by our own nonced script ('strict-dynamic'), so script-src gets no host. Cashfree also asks the merchant to whitelist the website's domain in its dashboard before go-live
+ * (https://www.cashfree.com/docs/payments/online/go-live/whitelist).
+ */
+export const CASHFREE_FRAME = {
+  sandbox: "https://sdk.cashfree.com https://sandbox.cashfree.com https://payments-test.cashfree.com",
+  production: "https://sdk.cashfree.com https://api.cashfree.com https://payments.cashfree.com",
+} as const;
+/** The SDK opens the checkout by submitting a FORM to Cashfree's page (observed on staging, 27 Nov 2026: "Sending form data to https://sandbox.cashfree.com/pg/view/sessions/checkout violates form-action 'self'"): its own address, and where the payment returns to, are allowed to receive a form. */
+export const CASHFREE_FORM = {
+  sandbox: "https://sandbox.cashfree.com https://payments-test.cashfree.com",
+  production: "https://api.cashfree.com https://payments.cashfree.com",
+} as const;
+export const CASHFREE_CONNECT = {
+  sandbox: "https://sandbox.cashfree.com https://payments-test.cashfree.com https://sdk.cashfree.com",
+  production: "https://api.cashfree.com https://payments.cashfree.com https://sdk.cashfree.com",
+} as const;
+
 /** Meta's Embedded Signup (only on the WhatsApp page): the frames of its SDK and the addresses the SDK talks to. */
 export const FACEBOOK_FRAME = "https://www.facebook.com https://web.facebook.com";
 export const FACEBOOK_CONNECT = "https://graph.facebook.com https://www.facebook.com https://web.facebook.com";
 
-export function buildCsp(nonce: string, dev: boolean, imageOrigin: string | null = null, turnstile = false, voiceSocket: string | null = null, razorpay = false, facebook = false): string {
+export function buildCsp(nonce: string, dev: boolean, imageOrigin: string | null = null, turnstile = false, voiceSocket: string | null = null, razorpay = false, facebook = false, cashfreeOn: false | "sandbox" | "production" = false): string {
   const directives = [
     "default-src 'self'",
     `script-src 'self' 'nonce-${nonce}' 'strict-dynamic'${dev ? " 'unsafe-eval'" : ""}`,
@@ -41,12 +63,12 @@ export function buildCsp(nonce: string, dev: boolean, imageOrigin: string | null
     "media-src 'self' blob:",
     "worker-src 'self'",
     "font-src 'self'",
-    `connect-src 'self'${dev ? " ws: wss:" : ""}${voiceSocket ? ` ${voiceSocket}` : ""}${razorpay ? ` ${RAZORPAY_CONNECT}` : ""}${facebook ? ` ${FACEBOOK_CONNECT}` : ""}`, // the API's socket address too where "Talk to your assistant" is on (BROWSER_VOICE): nothing else
+    `connect-src 'self'${dev ? " ws: wss:" : ""}${voiceSocket ? ` ${voiceSocket}` : ""}${razorpay ? ` ${RAZORPAY_CONNECT}` : ""}${cashfreeOn ? ` ${CASHFREE_CONNECT[cashfreeOn]}` : ""}${facebook ? ` ${FACEBOOK_CONNECT}` : ""}`, // the API's socket address too where "Talk to your assistant" is on (BROWSER_VOICE): nothing else
     "object-src 'none'",
     "base-uri 'self'",
-    "form-action 'self'",
+    `form-action 'self'${cashfreeOn ? ` ${CASHFREE_FORM[cashfreeOn]}` : ""}`,
     // the Turnstile box is a frame of Cloudflare, allowed only where the check is on (its script is loaded by our own nonced script, which 'strict-dynamic' trusts)
-    ...(turnstile || razorpay || facebook ? [`frame-src${turnstile ? " https://challenges.cloudflare.com" : ""}${razorpay ? ` ${RAZORPAY_FRAME}` : ""}${facebook ? ` ${FACEBOOK_FRAME}` : ""}`] : []),
+    ...(turnstile || razorpay || cashfreeOn || facebook ? [`frame-src${turnstile ? " https://challenges.cloudflare.com" : ""}${razorpay ? ` ${RAZORPAY_FRAME}` : ""}${cashfreeOn ? ` ${CASHFREE_FRAME[cashfreeOn]}` : ""}${facebook ? ` ${FACEBOOK_FRAME}` : ""}`] : []),
     "frame-ancestors 'none'",
     ...(dev ? [] : ["upgrade-insecure-requests"]),
   ];

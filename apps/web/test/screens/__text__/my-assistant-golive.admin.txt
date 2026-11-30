@@ -13,7 +13,7 @@ These work as they are. You can change them any time, also after going live. Add
 {role=note} Test mode: going live here only changes the status shown. No phone line is switched on.
 {label="Practice"}
 ## Practice
-Try your assistant the way a customer would.
+Try your assistant the way a customer would. Practice: nothing is saved
 [button type=button: Talk now]
 [button type=button disabled: Call my phone]
 Test calls are not switched on here.

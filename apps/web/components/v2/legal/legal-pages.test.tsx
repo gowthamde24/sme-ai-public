@@ -49,8 +49,8 @@ describe("/privacy and /terms (job BH)", () => {
     expect(screen.getByRole("heading", { level: 1, name: title })).toHaveAttribute("lang", "en");
     expect(screen.queryByRole("note")).toBeNull();
     expect(document.body.textContent).toContain(`Version ${LEGAL_VERSION}`);
-    expect(LEGAL_UPDATED).toBe("2026-11-26");
-    expect(document.body.textContent).toContain("Last updated: 26 November 2026");
+    expect(LEGAL_UPDATED).toBe("2026-11-30");
+    expect(document.body.textContent).toContain("Last updated: 30 November 2026");
     expect(document.body.textContent).not.toMatch(/pending legal review|\[EFFECTIVE DATE\]|\[CONFIRM|\[LEGAL REVIEW/);
   });
   it("the draft banner comes back, in English, when the flag is switched on again, and nothing else changes", async () => {
@@ -101,7 +101,7 @@ describe("/privacy and /terms (job BH)", () => {
   });
   it("it names what we really keep and who handles it: the groups of data, the AI, calls not recorded, cookies, the processors list from our service", () => {
     const all = textOf(PRIVACY);
-    for (const word of ["phone numbers", "e-mail", "Messages and chats", "Calls are not recorded", "AI assistant", "Phone number documents", "Website visitors", "no analytics", "read from our service"]) expect(all, word).toContain(word);
+    for (const word of ["phone numbers", "e-mail", "Messages and chats", "We do not store the sound of calls", "AI assistant", "Phone number documents", "Website visitors", "no analytics", "read from our service"]) expect(all, word).toContain(word);
   });
   it("it says the assistant is an AI and that messages to customers may be written by AI and are labelled, in both texts", () => {
     for (const doc of [PRIVACY, TERMS]) {

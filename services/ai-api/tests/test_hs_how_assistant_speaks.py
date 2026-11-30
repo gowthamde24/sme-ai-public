@@ -176,7 +176,7 @@ def test_say_ai_when_greeting_is_on_until_an_off_with_the_undertaking_then_a_boo
     assert on["value"] is True and on["saved"] is True and training.rows[TENANT_A.id]["doc"]["say_ai_when_greeting"] is True
     plain_off = client.put(URL, json={"say_ai_when_greeting": False}, headers=auth("a_owner")).json()["say_ai_when_greeting"]
     assert plain_off["value"] is True, "an OFF without the written undertaking is read as not chosen: ON"
-    off = client.put(URL, json={"say_ai_when_greeting": False, "say_ai_undertaking": {"accepted": True}}, headers=auth("a_owner")).json()["say_ai_when_greeting"]
+    off = client.put(URL, json={"say_ai_when_greeting": False, "say_ai_undertaking": {"accepted": True, "version": "ai-mention-off-2026-11-30"}}, headers=auth("a_owner")).json()["say_ai_when_greeting"]
     assert off["value"] is False and off["saved"] is True and off["undertaking_accepted_at"] is not None
     reset = client.put(URL, json={"say_ai_when_greeting": None}, headers=auth("a_owner")).json()["say_ai_when_greeting"]
     assert reset["value"] is True and reset["saved"] is False

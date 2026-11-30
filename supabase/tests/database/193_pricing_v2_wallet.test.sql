@@ -43,15 +43,15 @@ select is(pricing.gst_of(49900) || '/' || pricing.gst_of(199900) || '/' || prici
 select is(pricing.prorate(199900, 599900, 15, 30) || '/' || pricing.prorate(599900, 199900, 15, 30) || '/' || pricing.prorate(199900, 599900, 0, 30), '200000/-200000/0', 'B4: changing plan mid-period: an upgrade charges the share left, a downgrade credits it, nothing on the last day');
 
 -- C. the free start: once per workspace and once per verified phone
-select is(pg_temp.j(pg_temp.sc('a_owner', format($q$select public.pricing_free_start_grant(%L, %L)::text$q$, tests.tid('a'), repeat('a', 64))), 'granted'), 'true', 'C1: the Owner gets the free Rs 100');
+select is(pg_temp.j(pg_temp.sc('hook', format($q$select public.pricing_free_start_grant(%L, %L)::text$q$, tests.tid('a'), repeat('a', 64))), 'granted'), 'true', 'C1: the Owner gets the free Rs 100');
 select is(pg_temp.bal('a'), '10000', 'C2: it is in the balance');
 select is(pg_temp.j(pg_temp.sc('a_owner', format($q$select public.pricing_balance(%L)::text$q$, tests.tid('a'))), 'free_start_left_paise'), '10000', 'C2b: and the balance says how much of the free start is left');
-select is(pg_temp.j(pg_temp.sc('a_owner', format($q$select public.pricing_free_start_grant(%L, %L)::text$q$, tests.tid('a'), repeat('a', 64))), 'reason'), 'already_granted', 'C3: only once per workspace');
+select is(pg_temp.j(pg_temp.sc('hook', format($q$select public.pricing_free_start_grant(%L, %L)::text$q$, tests.tid('a'), repeat('a', 64))), 'reason'), 'already_granted', 'C3: only once per workspace');
 select is(pg_temp.bal('a'), '10000', 'C4: and the balance did not grow');
-select is(pg_temp.j(pg_temp.sc('b_owner', format($q$select public.pricing_free_start_grant(%L, %L)::text$q$, tests.tid('b'), repeat('a', 64))), 'reason'), 'phone_used', 'C5: the same verified phone cannot collect it for a second workspace');
+select is(pg_temp.j(pg_temp.sc('hook', format($q$select public.pricing_free_start_grant(%L, %L)::text$q$, tests.tid('b'), repeat('a', 64))), 'reason'), 'phone_used', 'C5: the same verified phone cannot collect it for a second workspace');
 select is(pg_temp.sc('a_sales', format($q$select public.pricing_free_start_grant(%L, null)::text$q$, tests.tid('a'))), 'ERR:42501', 'C6: only the Owner');
-select is(pg_temp.sc('a_owner', format($q$select public.pricing_free_start_grant(%L, 'not-a-hash')::text$q$, tests.tid('a'))), 'ERR:22023', 'C7: a hash that is not a hash is refused');
-select is(pg_temp.j(pg_temp.sc('b_owner', format($q$select public.pricing_free_start_grant(%L, null)::text$q$, tests.tid('b'))), 'granted'), 'true', 'C8: a workspace with no phone to check still gets its one start');
+select is(pg_temp.sc('hook', format($q$select public.pricing_free_start_grant(%L, 'not-a-hash')::text$q$, tests.tid('a'))), 'ERR:22023', 'C7: a hash that is not a hash is refused');
+select is(pg_temp.j(pg_temp.sc('hook', format($q$select public.pricing_free_start_grant(%L, null)::text$q$, tests.tid('b'))), 'granted'), 'true', 'C8: a workspace with no phone to check still gets its one start');
 
 -- D. top-ups and GST
 select is(pg_temp.sc('a_owner', format($q$select public.pricing_topup_credit(%L, 'pay_TEST000000001', 100000)::text$q$, tests.tid('a'))), 'ERR:42501', 'D1: a top-up is credited by the system, never by the Owner');

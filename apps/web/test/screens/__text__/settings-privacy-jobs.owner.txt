@@ -18,7 +18,7 @@ This needs your two-step code, if you turned it on. If you are asked, sign in ag
 summary: More choices Delete this workspace (owner)
 {label="Delete this workspace"}
 ## Delete this workspace
-This erases the personal data of this workspace: customers, contacts and what they wrote. It cannot be undone once it has run. Download the workspace's data first if you need a copy. Nothing happens at once. There are 7 days to change your mind, and you can cancel until the day.
+This erases the personal data of this workspace: customers, contacts and what they wrote. Records the law makes us keep stay, including invoices already issued, with the name, address and GSTIN on them. It cannot be undone once run. Download your data first if you need a copy. Nothing happens at once. There are 7 days to change your mind, and you can cancel until the day.
 ### Deletion is scheduled
 This workspace can be erased from Oct 20, 2026, 8:30 AM (in 14 days)
 [button type=button: Cancel the deletion]

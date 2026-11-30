@@ -44,6 +44,8 @@ class Email:
     html: str | None = field(default=None, repr=False)
     # makes a retry of the same reminder harmless at the provider (optional)
     idempotency_key: str | None = None
+    # files to send along: (name, bytes). Never logged.
+    attachments: tuple[tuple[str, bytes], ...] = field(default=(), repr=False)
 
 
 class EmailSender(Protocol):
@@ -179,6 +181,15 @@ class PostgrestBillingMailRepository:
 
     def pending_mark(self, token: str, tenant_id: uuid.UUID, day: int) -> None:
         self._rpc.object(token, "scheduler_billing_pending_mark", {"p_tenant_id": str(tenant_id), "p_day": day})
+
+    def receipts_due(self, token: str, limit: int) -> list[dict[str, Any]]:
+        return self._rpc.array(token, "scheduler_receipts_due", {"p_limit": limit})
+
+    def receipt_invoice(self, token: str, tenant_id: uuid.UUID, number: str) -> dict[str, Any]:
+        return self._rpc.object(token, "scheduler_receipt_invoice", {"p_tenant_id": str(tenant_id), "p_number": number})
+
+    def receipt_mark(self, token: str, tenant_id: uuid.UUID, number: str) -> None:
+        self._rpc.object(token, "scheduler_receipt_mark", {"p_tenant_id": str(tenant_id), "p_number": number})
 
     def trial_due(self, token: str, limit: int) -> list[dict[str, Any]]:
         return self._rpc.array(token, "scheduler_billing_trial_due", {"p_limit": limit})

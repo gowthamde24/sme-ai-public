@@ -30,7 +30,7 @@ OVERRIDES = ("business", "on", "off")
 
 
 def doc_of(business: bool | None, job: str, word: str) -> dict[str, Any]:
-    doc: dict[str, Any] = {"ai_off_undertaking": {"at": "2026-11-26", "by": "owner"}}   # an OFF counts only with the Owner's stored written undertaking (lawyer's opinion, 25 Nov 2026)
+    doc: dict[str, Any] = {"ai_off_undertaking": {"at": "2026-11-26", "by": "owner", "version": "ai-mention-off-2026-11-30"}}   # an OFF counts only with the Owner's stored written undertaking (lawyer's opinion, 25 Nov 2026)
     if business is not None:
         doc["say_ai_when_greeting"] = business
     if word != "business":
@@ -117,7 +117,7 @@ def test_a_speed_to_lead_call_opens_as_the_page_says(business: bool, word: str, 
 
 
 def test_a_call_that_belongs_to_no_job_follows_the_business_setting() -> None:
-    doc = {"ai_off_undertaking": {"at": "2026-11-26", "by": "owner"}, "say_ai_when_greeting": False, "say_ai_by_job": {"speed_to_lead": "on", "followups": "on", "store_visits": "on", "offers": "on", "answer_calls": "on"}}
+    doc = {"ai_off_undertaking": {"at": "2026-11-26", "by": "owner", "version": "ai-mention-off-2026-11-30"}, "say_ai_when_greeting": False, "say_ai_by_job": {"speed_to_lead": "on", "followups": "on", "store_visits": "on", "offers": "on", "answer_calls": "on"}}
     call = OutboundCall(row_id=uuid.uuid4(), language="en", purpose="sales_followup", goal=None, opening_line=opening_for("task", "en"), kind="task", tone="friendly")   # job None
     parts, _ = phone_parts(voice(), BUSINESS, "en", "haiku", doc, assistant="Priya", outbound=call)
     assert "AI" not in str(parts.greeting_for("en"))
@@ -195,7 +195,7 @@ def test_the_standing_rules_dialer_places_its_calls_for_the_speed_to_lead_job(wo
 def test_the_phone_servers_lookup_reads_the_job_override_from_the_saved_document(monkeypatch: pytest.MonkeyPatch) -> None:
     import app.talk_training.repository as repository
 
-    saved: dict[str, Any] = {"doc": {"ai_off_undertaking": {"at": "2026-11-26", "by": "owner"}, "say_ai_when_greeting": False, "say_ai_by_job": {"followups": "on"}}}
+    saved: dict[str, Any] = {"doc": {"ai_off_undertaking": {"at": "2026-11-26", "by": "owner", "version": "ai-mention-off-2026-11-30"}, "say_ai_when_greeting": False, "say_ai_by_job": {"followups": "on"}}}
 
     class Fake:
         def __init__(self, *a: Any, **k: Any) -> None: ...

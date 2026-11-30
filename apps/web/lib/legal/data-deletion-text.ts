@@ -17,7 +17,7 @@ export const DATA_DELETION: LegalText = {
         {
           ul: [
             "Your account: sign in, open Settings, then Privacy, then delete my account. You type your e-mail address to confirm. The deletion happens after {cancel_days} days, so you can change your mind; you can cancel it in the same place during those days.",
-            "Your business's records (Owners only, with the second factor): in Settings, Privacy, you can erase one customer, one company, or the whole workspace. A whole-workspace erasure has the same {cancel_days}-day cancel window.",
+            "Your business's records (Owners only, with the second factor): in Settings, Privacy, you can erase one customer, one company, or the whole workspace. A whole-workspace erasure has the same {cancel_days}-day cancel window. We delete your workspace within {workspace_delete_days} days of your request, except what the law makes us keep.",
             "Download first, if you want a copy: Settings, Privacy and data, download my data (a file with each table as JSON and CSV).",
           ],
         },
@@ -30,7 +30,7 @@ export const DATA_DELETION: LegalText = {
         { p: "Write to {privacy_email} from the e-mail address of your account, with the subject \"Delete my data\". Say what you want deleted: your account, a business's records, or the details of one person (a customer or a parent). If you cannot sign in, write from any address and tell us the e-mail address of the account; we will check who you are before we act." },
         { p: "If you are a customer or a parent of a business that uses {brand}, you can also ask us directly. We will pass your request to that business, which decides about your data, and we help it to act." },
         { p: "We answer a request to delete your data within {request_days} days. Any other complaint about your data is answered within {grievance_days} days." },
-        { p: "If you only want to stop being contacted, you do not have to delete anything. Write to {privacy_email} and say so: we stop messages, calls and campaigns to you within {withdrawal_hours} hours. Saying STOP in a message or on a call, or using the do-not-contact option in the app, takes effect at once." },
+        { p: "If you only want to stop being contacted, you do not have to delete anything. Write to {privacy_email} and say so: we stop messages, calls and campaigns to you within {withdrawal_hours} hours. Say STOP in a message, ask on a call not to be called again, or use the do-not-contact option in the app, and we add you to the do-not-contact list." },
       ],
     },
     {
@@ -40,7 +40,8 @@ export const DATA_DELETION: LegalText = {
         {
           ul: [
             "Deleted or made anonymous: your name, e-mail address, phone numbers, enquiry text, messages, drafts, notes and chats with our AI assistant, and, for a school, the student's name or initials and admission number.",
-            "Kept, without your name: accounting records such as invoices, receipts and payment amounts, because the law requires them; the security log; and a keyed fingerprint (not readable) of a phone number or e-mail address that has asked not to be contacted, used only to make sure nothing is sent to it again.",
+            "Kept as issued: the invoices and credit notes we have issued, because tax law requires them. Deleting your data never changes an issued invoice: it keeps the billing name, address and GSTIN printed on it.",
+            "Also kept: other accounting records such as receipts and payment amounts, because the law requires them; the security log; and a keyed fingerprint (not readable) of a phone number or e-mail address that has asked not to be contacted, used only to make sure nothing is sent to it again.",
             "Backups age out after about 7 days. If a backup is restored, the deletion is repeated.",
             "A file you already downloaded is yours; we cannot delete it.",
           ],

@@ -47,6 +47,7 @@ class Ledger(FakeRepo):
         self.orders: dict[str, dict[str, Any]] = {}
         self.credited: list[tuple[str, int]] = []   # (payment id, paise) each time the balance really grew
         self.invoices: list[str] = []
+        self.sends: dict[str, int] = {}   # how many times each invoice was e-mailed (the automatic receipt counts as one)
         self.refunds: dict[str, dict[str, Any]] = {}
         self.refund_calls: list[str] = []
         self.tokens: list[str] = []
@@ -78,6 +79,9 @@ class Ledger(FakeRepo):
             self.invoices.append(o["invoice"])
             return {"settled": True, "replayed": False, "purpose": "topup"}
 
+    def order_note_method(self, token: str, tenant_id: uuid.UUID, order_id: str, method: str) -> dict[str, Any]:
+        return {"noted": True}
+
     def order_failed(self, token: str, order_id: str, code: str) -> dict[str, Any]:
         self.tokens.append(token)
         with self.lock:
@@ -102,6 +106,11 @@ class Ledger(FakeRepo):
     def statement(self, token: str, tenant_id: uuid.UUID, date_from: str | None, date_to: str | None, limit: int, before: str | None) -> dict[str, Any]:
         items = [{"at": "2026-11-24T10:01:00+00:00", "kind": "credit", "label": "Top-up", "amount_paise": b, "balance_after_paise": b, "ref": p, "invoice_number": None} for p, b in self.credited]
         return {"items": items[:limit], "has_more": len(items) > limit, "next_before": None, "opening_paise": 0, "closing_paise": self.b["balance_paise"], "balance_paise": self.b["balance_paise"]}
+
+    def resend_take(self, token: str, tenant_id: uuid.UUID, number: str) -> dict[str, Any]:
+        n = self.sends.get(number, 1) + 1
+        self.sends[number] = n
+        return {"allowed": n <= 4, "sends": min(n, 4)}
 
     def invoice_detail(self, token: str, tenant_id: uuid.UUID, number: str) -> dict[str, Any]:
         if number not in self.invoices:
@@ -218,7 +227,7 @@ def test_the_order_is_checkout_ready_and_holds_nothing_secret() -> None:
     seen: list[httpx.Request] = []
     client, ledger, _ = world(razorpay(None, seen))
     o = make_order(client, 1000)
-    assert o == {"provider": "razorpay", "mode": "test", "order_id": "order_RZP000001", "key_id": KEY, "currency": "INR", "amount_paise": 118000, "added_paise": 100000, "gst_paise": 18000, "added_text": "₹1,000",
+    assert o == {"provider": "razorpay", "mode": "test", "order_id": "order_RZP000001", "key_id": KEY, "payment_session_id": None, "currency": "INR", "amount_paise": 118000, "added_paise": 100000, "gst_paise": 18000, "added_text": "₹1,000",
                  "gst_text": "₹180", "total_text": "₹1,180", "name": "Stack19", "description": "Call balance ₹1,000 + GST"}
     sent = json.loads(next(r for r in seen if r.url.path == "/v1/orders").content)
     assert sent["amount"] == 118000 and sent["currency"] == "INR" and sent["notes"] == {"tenant_id": str(TENANT_A.id), "purpose": "topup"}
@@ -648,3 +657,22 @@ def test_the_dev_outbox_shows_what_the_fake_sender_was_asked_to_send() -> None:
     seen = client.get("/v1/dev/outbox", headers=auth("a_owner")).json()
     assert [m["to"] for m in seen["emails"]] == ["o@example.test"] and "receipt" in seen["emails"][0]["subject"].lower()
     assert client.get("/v1/dev/outbox").status_code == 401
+
+
+def test_the_owner_may_send_an_invoice_again_three_times_and_the_new_receipt_layout_goes_out() -> None:
+    from app.billing.mail import FakeEmailSender
+
+    mail = FakeEmailSender()
+    client, ledger, _ = world(mail=mail)
+    o = make_order(client, 1000)
+    headers = auth("a_owner", email="owner@example.test")
+    client.post(f"{CR}/topups/{o['order_id']}/confirm", json={"payment_id": "pay_RS0001", "signature": sign(o["order_id"], "pay_RS0001")}, headers=headers)
+    number = ledger.invoices[0]
+    sent = [client.post(f"{URL}/gst-invoices/{number}/email", headers=headers) for _ in range(4)]
+    assert [r.status_code for r in sent] == [200, 200, 200, 429] and sent[3].json()["error"]["code"] == "invoice_mail_limit"
+    resent = mail.sent[-1]
+    assert len({m.idempotency_key for m in mail.sent[-3:]}) == 3, "each send-again is its own message to the sender, so none is dropped as a duplicate"
+    assert resent.subject.startswith("Receipt from Stack19: ₹1,180 paid, invoice S19-") and resent.html is not None and "₹1,180" in resent.html and "Bill to" in resent.html
+    detail = client.get(f"{URL}/gst-invoices/{number}", headers=headers).json()
+    assert detail["document"] == "draft" and detail["title"] == "Draft: not a tax invoice" and detail["currency"] == "INR" and detail["totals"]["total_paise"] == 118000
+    assert detail["amount_in_words"] == "Rupees One Thousand One Hundred Eighty Only" and detail["lines"][0]["quantity"] == 1

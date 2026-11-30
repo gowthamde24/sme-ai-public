@@ -3,6 +3,11 @@ begin;
 select no_plan();
 select tests.seed_two_tenants();
 
+-- the billing server account (the database takes these from a server identity only)
+insert into auth.users (id, instance_id, aud, role, email, email_confirmed_at, raw_user_meta_data, created_at, updated_at)
+values (tests.uid('hook'), '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', 'hook@test.local', now(), '{}'::jsonb, now(), now());
+select app.operator_register_billing_webhook('hook@test.local');
+
 create function pg_temp.sc(p_user text, p_sql text, p_aal text default 'aal2') returns text language plpgsql as $$
 begin perform tests.as_aal(p_aal); return tests.scalar_as(tests.uid(p_user), p_sql);
 exception when others then return 'ERR:' || sqlstate;
@@ -31,12 +36,12 @@ select is(pg_temp.sc('b_owner', format($q$select public.number_claim_begin(%L, '
 
 -- how far it got; attaching needs the number routed
 select is(pg_temp.sc('a_owner', format($q$select public.number_claim_attach(%L)::text$q$, (select id from t_claim))), 'ERR:SM961', 'D1: a claim that is not routed cannot be attached');
-select is(pg_temp.sc('a_owner', format($q$select public.number_claim_finish(%L, 'routed', null, 29900, 'ORD-1')::text$q$, (select id from t_claim))), '', 'D2: the API reports the claim routed, with what it cost us');
+select is(pg_temp.sc('hook', format($q$select public.number_claim_finish(%L, 'routed', null, 29900, 'ORD-1')::text$q$, (select id from t_claim))), '', 'D2: the server reports the claim routed, with what it cost us');
 select is(pg_temp.sc('b_owner', format($q$select public.number_claim_attach(%L)::text$q$, (select id from t_claim))), 'ERR:42501', 'D3: another workspace''s Owner cannot attach it');
 select is(pg_temp.sc('a_owner', format($q$select (public.number_claim_attach(%L)::jsonb) ->> 'inbound_on'$q$, (select id from t_claim))), 'false', 'D4: attached with calls OFF');
 select is((select count(*) from public.phone_numbers where tenant_id = tests.tid('a') and number = '+919000000011' and provider = 'voicelink'), 1::bigint, 'D5: it is the workspace''s VoiceLink line');
 select is((select state || ':' || cost_paise from ops.number_purchases where id = (select id::uuid from t_claim)), 'attached:29900', 'D6: the row says attached and what it cost');
-select is(pg_temp.sc('a_owner', format($q$select public.number_claim_finish(%L, 'failed')::text$q$, (select id from t_claim))), 'ERR:SM961', 'D7: an attached claim never moves again');
+select is(pg_temp.sc('hook', format($q$select public.number_claim_finish(%L, 'failed')::text$q$, (select id from t_claim))), 'ERR:SM961', 'D7: an attached claim never moves again');
 select is(pg_temp.sc('a_owner', format($q$select jsonb_array_length(public.numbers_list(%L))::text$q$, tests.tid('a'))), '1', 'E1: the workspace sees its one number');
 select is(pg_temp.sc('b_owner', format($q$select jsonb_array_length(public.numbers_list(%L))::text$q$, tests.tid('b'))), '0', 'E2: the other workspace sees none of it');
 

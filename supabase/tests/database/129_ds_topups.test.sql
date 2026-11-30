@@ -5,6 +5,7 @@
 begin;
 select no_plan();
 select tests.seed_two_tenants();
+update public.platform_flags set enabled = true where key = 'legacy_billing_selfserve';   -- these cover the older billing functions, which answer only while the operator's switch is on (rolled back with this test)
 select tests.seed_crm();
 select tests.cn_guards_off();
 select tests.open_gate('a');

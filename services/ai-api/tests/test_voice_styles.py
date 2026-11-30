@@ -38,7 +38,8 @@ def test_each_new_style_has_a_base_register_and_never_breaks_a_lookup(style: str
 @pytest.mark.parametrize("language", ["en", "te", "hi", "kn"])
 def test_an_inbound_call_prompt_gets_the_style_paragraph_on_top_of_the_base_rule(style: str, language: str) -> None:
     rule = tone.inbound_rule(language, style)
-    assert rule is not None and tone.STYLE_RULES[style] in rule
+    paragraph = tone.style_rule(language, style)  # Telugu "professional" has its own words
+    assert rule is not None and paragraph is not None and paragraph in rule
     base_rule = tone.inbound_rule(language, tone.STYLE_BASE[style])
     assert (base_rule is None) or rule.startswith(base_rule), "the base register's own paragraph comes first"
 

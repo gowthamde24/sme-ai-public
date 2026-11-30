@@ -104,8 +104,18 @@ def _can_take_over(runtime: Runtime, ctx: TenantContext, call: Any, enabled: Any
     return parsed is not None and live.line_of(ctx.tenant.id, parsed) is not None and bool(enabled())
 
 
+@router.get("/counts")
+def call_counts(ctx: Reader, runtime: RuntimeDep, response: Response) -> dict[str, Any]:
+    """How many calls are in each bucket (all, incoming, outgoing, missed, test, other: they overlap) and each status, in one answer (docs/contracts/insights.md)."""
+    response.headers["Cache-Control"] = "no-store"
+    return _service(runtime).counts(ctx.principal.token, ctx.tenant.id)
+
+
 @router.get("", response_model=CallsOut)
-def list_calls(ctx: Reader, runtime: RuntimeDep, response: Response, state: Literal["live", "finished", "all"] = "all", limit: Annotated[int, Query(ge=1, le=100)] = 50, cursor: str | None = None) -> CallsOut:
+def list_calls(
+    ctx: Reader, runtime: RuntimeDep, response: Response, state: Literal["live", "finished", "all"] = "all", limit: Annotated[int, Query(ge=1, le=100)] = 50, cursor: str | None = None,
+    bucket: Literal["all", "incoming", "outgoing", "missed", "test", "other"] = "all", status: Literal["completed", "transferred", "no_answer", "rejected", "spam", "live"] | None = None,
+) -> CallsOut:
     response.headers["Cache-Control"] = "no-store"
     before: datetime | None = None
     if cursor:
@@ -113,7 +123,7 @@ def list_calls(ctx: Reader, runtime: RuntimeDep, response: Response, state: Lite
             before = datetime.fromisoformat(cursor.replace("Z", "+00:00"))
         except ValueError:
             raise ApiError(422, "validation_error", "That page marker is not valid.") from None
-    out = _service(runtime).list(ctx.principal.token, ctx.tenant.id, state, limit, before)
+    out = _service(runtime).list(ctx.principal.token, ctx.tenant.id, state, limit, before, bucket, status)
     enabled = _takeover_gate(runtime, ctx)
     for item in out.items:
         item.can_take_over = _can_take_over(runtime, ctx, item, enabled)

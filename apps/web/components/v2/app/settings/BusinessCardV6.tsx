@@ -34,6 +34,7 @@ export function BusinessCardV6({ words, name, city, address = null, canEdit, can
       </div>
       {open ? (
         <form action={run} className="mt-3 flex flex-col gap-3" data-part="business-form">
+          <p className="m-0 text-sm text-muted" data-part="invoice-note">{t("sv6.biz.invoice_note")}</p>
           <div>
             <label htmlFor="sv6-name" className={fieldLabel}>
               {t("settings.biz.name")}

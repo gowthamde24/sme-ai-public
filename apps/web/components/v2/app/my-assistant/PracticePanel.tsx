@@ -6,14 +6,17 @@ import * as React from "react";
 
 import { Orb } from "@/components/v2/Orb";
 import type { PracticeTurn } from "@/lib/api/talk-training";
+import { firstEmployee, sentEmployee, type PracticeEmployee } from "@/lib/employees/practice-types";
 import { CALL_LANGS, type CallLang } from "@/lib/assistant/types";
 import { primeAudio } from "@/lib/browser-voice/audio-io";
 
 import type { PracticeError, PracticeFn } from "../assistant/TalkTraining";
+import { PracticeOutcome } from "../practice/PracticeOutcome";
+import { PracticeSetup } from "../practice/PracticeSetup";
 import { TalkLiveBody } from "../ds/talk/TalkLive";
 import { useTalkLive } from "../ds/talk/use-talk-live";
 import { TeachThis, type TeachActions } from "../ds/TeachThis";
-import { alertBox, btnMain, btnQuiet, fieldHelp, fieldInput, fieldLabel } from "../ui";
+import { alertBox, btnMain, btnQuiet, fieldHelp, fieldLabel, fieldTextarea } from "../ui";
 import { makeT, type Words } from "../words";
 
 const TURNS = 20; // the contract's limit on the turns of a practice call
@@ -24,10 +27,11 @@ const unique = () => `practice-${Date.now().toString(36)}`;
  * form, which rings only a phone on the deployment's test list, never a customer's number); and the assistant's answers, each with "Teach this" (source "practice"; only the Owner and Admin get `teach`). Typing as a customer uses C1's practice endpoint, the same one as Talk training.
  * Nothing is called or sent from here. `practice` null = typing is not there; `testCallHref` null = test calls are not switched on, and the button says so.
  */
-export function PracticePanel({ words, language, langName, practice, teach, testCallHref, voiceLanguage = null }: { words?: Words; language: CallLang; langName: string; practice: PracticeFn | null; teach: TeachActions | null; testCallHref: string | null; /** The business's own language (its profile, the first one that is not English): the live conversation starts in it, with the recogniser pinned to it, and its voice speaks. Null: the app's language, detecting. */ voiceLanguage?: string | null }) {
+export function PracticePanel({ words, language, langName, practice, teach, testCallHref, voiceLanguage = null, employees = [] }: { /** the AI employees a spoken practice can be held with */ employees?: readonly PracticeEmployee[]; words?: Words; language: CallLang; langName: string; practice: PracticeFn | null; teach: TeachActions | null; testCallHref: string | null; /** The business's own language (its profile, the first one that is not English): the live conversation starts in it, with the recogniser pinned to it, and its voice speaks. Null: the app's language, detecting. */ voiceLanguage?: string | null }) {
   const t = makeT(words);
   const spoken = isVoiceLang(voiceLanguage) ? voiceLanguage : null;
-  const live = useTalkLive("practice", spoken ? { language: spoken, stt: spoken } : {});
+  const [chosen, setChosen] = React.useState<string | null>(() => firstEmployee(employees));
+  const live = useTalkLive("practice", { ...(spoken ? { language: spoken } : {}), practice: { employeeId: sentEmployee(employees, chosen) } });
   // the typed practice is a customer writing in the business's language too (not the app's), when the assistant has a voice for it
   const practiceLang: CallLang = spoken !== null && (CALL_LANGS as readonly string[]).includes(spoken) ? (spoken as CallLang) : language;
   const [talkId, setTalkId] = React.useState("practice");
@@ -37,12 +41,18 @@ export function PracticePanel({ words, language, langName, practice, teach, test
   const [error, setError] = React.useState<PracticeError | null>(null);
   const [ended, setEnded] = React.useState(false);
   const [busy, start] = React.useTransition();
-  const input = React.useRef<HTMLInputElement | null>(null);
+  const input = React.useRef<HTMLTextAreaElement | null>(null);
   // the real conversation ended in a normal way (the person said bye): the panel goes back to its buttons
   const { finished, end: endTalk } = live;
   React.useEffect(() => {
     if (finished) endTalk();
   }, [finished, endTalk]);
+  React.useLayoutEffect(() => {
+    const el = input.current;
+    if (!el) return;
+    el.style.height = "auto";
+    if (el.scrollHeight > 0) el.style.height = `${Math.min(el.scrollHeight + 2, 168)}px`;
+  }, [text]);
   const full = turns.length + 1 > TURNS;
   const talk = () => {
     primeAudio(); // the microphone is asked for IN this tap
@@ -83,6 +93,7 @@ export function PracticePanel({ words, language, langName, practice, teach, test
         </h2>
         <p className={fieldHelp}>{t("mya.p.sub")}</p>
       </div>
+      {live.active ? <p className="m-0 text-sm font-semibold text-ink" data-part="practice-nothing">{t("pr.nothing")}</p> : null}
       {live.active ? (
         <TalkLiveBody
           live={live}
@@ -96,7 +107,14 @@ export function PracticePanel({ words, language, langName, practice, teach, test
         />
       ) : (
         <div className="flex flex-col items-center gap-3" data-part="practice-idle">
-          <Orb px={96} state="ambient" halo />
+          <PracticeOutcome outcome={live.outcome} words={(k) => t(k)} prefix="tv6.talk.outcome" />
+          {/* room for the orb's two rings, which spread about 40 px beyond it: they lay over the words above and below */}
+          <div className="my-8">
+            <Orb px={96} state="ambient" halo />
+          </div>
+          <div className="flex w-full flex-col items-center text-center">
+            <PracticeSetup words={words} employees={employees} value={chosen} onChange={setChosen} />
+          </div>
           <div className="flex flex-wrap justify-center gap-2">
             <button type="button" onClick={talk} data-part="practice-talk" className={btnMain}>
               {t("mya.p.talk")}
@@ -151,7 +169,12 @@ export function PracticePanel({ words, language, langName, practice, teach, test
               <label htmlFor="mya-practice-in" className={fieldLabel}>
                 {t("tt.practice.input")}
               </label>
-              <input id="mya-practice-in" ref={input} lang={practiceLang} value={text} maxLength={400} disabled={busy} onChange={(e) => setText(e.target.value)} className={fieldInput} />
+              {/* grows with what is typed, up to six lines; Enter sends, Shift+Enter makes a new line */}
+              <textarea id="mya-practice-in" ref={input} rows={1} lang={practiceLang} value={text} maxLength={400} disabled={busy} onChange={(e) => setText(e.target.value)} onKeyDown={(e) => {
+                if (e.key !== "Enter" || e.shiftKey || e.nativeEvent.isComposing) return;
+                e.preventDefault();
+                send();
+              }} className={`${fieldTextarea} block resize-none overflow-y-auto`} />
             </div>
             <button type="submit" disabled={busy || text.trim() === ""} className={btnQuiet}>
               {busy ? t("tt.practice.sending") : t("tt.practice.send")}

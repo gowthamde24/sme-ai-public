@@ -118,6 +118,6 @@ async def test_render_keeps_what_the_voice_speaks_and_survives_a_failing_voice()
             yield tone(300, OUT_RATE)
 
     clips, voice = bc.Clips(), Voice(99)
-    assert await bc.render(clips, voice, "te") == 3 and voice.said == list(bc.WORDS["te"])
+    assert await bc.render(clips, voice, "te") == len(bc.WORDS["te"]) and voice.said == list(bc.WORDS["te"])
     clips2 = bc.Clips()
     assert await bc.render(clips2, Voice(1), "hi") == 1, "a failure keeps what there is and never raises"

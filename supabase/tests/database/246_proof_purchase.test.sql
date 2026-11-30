@@ -1,4 +1,4 @@
--- Proof of request, source 7: a purchase in the last 30 days (migration 20261231984600; owner, 19 Nov 2026). The call is about the purchase; phone consent is checked separately for every call.
+-- A purchase alone is never the person's request for a call (migration 20261231993200; owner, 30 Nov 2026, replacing the 19 Nov rule). Who counts as a prospect does not change.
 begin;
 select no_plan();
 select tests.seed_two_tenants();
@@ -8,31 +8,35 @@ select tests.seed_t009();
 select tests.seed_orders();
 select tests.open_gate('a');
 
--- A. no purchase yet (the fixture order is only an approved quote): no proof
-select is(app.call_back_proof(tests.tid('a'), tests.rid('a_contact'), 30), null, 'A1 an approved quote is not a purchase: no proof');
--- B. a purchase: advance paid
+-- A. an order that has money in, three days old, and nothing else: no proof
 alter table public.orders disable trigger user;
 update public.orders set state = 'advance_paid', updated_at = now() - interval '3 days' where id = tests.rid('a_order');
 alter table public.orders enable trigger user;
-select is(app.call_back_proof(tests.tid('a'), tests.rid('a_contact'), 30) ->> 'source', 'purchase', 'B1 an order that has money in is a purchase');
-select is(app.call_back_proof(tests.tid('a'), tests.rid('a_contact'), 30) ->> 'ref', tests.rid('a_order')::text, 'B2 the order id is the proof');
-select is(app.call_back_proof(tests.tid('a'), tests.rid('a_contact'), 30) ->> 'lead_id', tests.rid('a_lead')::text, 'B3 and the lead it belongs to');
-select is(app.call_back_proof(tests.tid('b'), tests.rid('a_contact'), 30), null, 'B4 another workspace sees nothing of it');
--- C. consent is checked separately: without it the contact cannot be called, with it they can
-update public.contacts set phone = '+91 98765 43210', phone_consent = 'unknown' where id = tests.rid('a_contact');
-select is(app.can_contact(tests.rid('a_contact'), 'phone'), false, 'C1 a purchase without phone consent: the call is refused (no_consent)');
-update public.contacts set phone_consent = 'granted' where id = tests.rid('a_contact');
-select is(app.can_contact(tests.rid('a_contact'), 'phone'), true, 'C2 with phone consent (a tick or a recorded yes) it is allowed');
--- D. too old
+-- (whatever else the fixture holds is made old, so that the order is all there is)
+alter table public.lead_arrivals disable trigger user;
+alter table public.enquiries disable trigger user;
+update public.lead_arrivals set received_at = now() - interval '40 days' where tenant_id = tests.tid('a') and contact_id = tests.rid('a_contact');
+update public.enquiries set received_at = now() - interval '40 days' where tenant_id = tests.tid('a') and contact_id = tests.rid('a_contact');
+alter table public.lead_arrivals enable trigger user;
+alter table public.enquiries enable trigger user;
+update public.leads set source = 'walk_in' where tenant_id = tests.tid('a') and contact_id = tests.rid('a_contact');
+select is(app.call_back_proof(tests.tid('a'), tests.rid('a_contact'), 30), null, 'A1 a purchase alone is not the person''s request');
+select is(app.call_back_proof(tests.tid('a'), tests.rid('a_contact'), 7), null, 'A2 in any window');
+alter table public.orders disable trigger user;
+update public.orders set state = 'in_preparation' where id = tests.rid('a_order');
+alter table public.orders enable trigger user;
+select is(app.call_back_proof(tests.tid('a'), tests.rid('a_contact'), 30), null, 'A3 nor an order already in work');
+-- B. an enquiry the person made stays a proof, with or without a purchase
+update public.leads set source = 'website_form', created_at = now() - interval '2 days' where id = tests.rid('a_lead');
+select is(app.call_back_proof(tests.tid('a'), tests.rid('a_contact'), 30) ->> 'source', 'website_form', 'B1 the enquiry is the proof');
+select is(app.call_back_proof(tests.tid('a'), tests.rid('a_contact'), 30) ->> 'ref', null, 'B2 and no order is named');
+-- C. the prospect rule is as before: a recent buyer is not a stranger
+select is(app.contact_bought_lately(tests.tid('a'), tests.rid('a_contact')), true, 'C1 a recent buyer is known as one');
+select is(app.contact_bought_lately(tests.tid('b'), tests.rid('a_contact')), false, 'C2 only in their own workspace');
 alter table public.orders disable trigger user;
 update public.orders set updated_at = now() - interval '31 days' where id = tests.rid('a_order');
 alter table public.orders enable trigger user;
-select is(app.call_back_proof(tests.tid('a'), tests.rid('a_contact'), 30), null, 'D1 a purchase older than 30 days is no proof (no_proof_of_request)');
--- E. the call row keeps the order id
-alter table public.orders disable trigger user;
-update public.orders set updated_at = now() - interval '2 days' where id = tests.rid('a_order');
-alter table public.orders enable trigger user;
-select app.operator_register_scheduler('Outsider@test.local');
-select is((select count(*)::int from information_schema.columns where table_schema = 'public' and table_name = 'phone_calls' and column_name = 'request_ref'), 1, 'E1 the call row has a place for the purchase id');
+select is(app.contact_bought_lately(tests.tid('a'), tests.rid('a_contact')), false, 'C3 not after 30 days');
+select is(has_function_privilege('authenticated', 'app.contact_bought_lately(uuid, uuid)', 'execute'), false, 'C4 no member can ask it directly');
 select * from finish();
 rollback;

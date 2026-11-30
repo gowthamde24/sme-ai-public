@@ -72,7 +72,7 @@ select is(pg_temp.out('a_owner', format($q$insert into public.business_profile (
 select is(pg_temp.out('a_owner', format('delete from public.business_profile where tenant_id = %L', tests.tid('a'))), '42501', '...or deletes from it');
 select is(pg_temp.bp('a_owner', null), '{"gstin": null}', 'the Owner clears it');
 select is(pg_temp.bp('a_owner', '   '), '{"gstin": null}', '...a blank is a clear');
-select is((select count(*) from public.audit_events where tenant_id = tests.tid('a') and entity_type = 'business_profile'), 3::bigint, 'each change of the shop''s GSTIN is in the audit trail (the first set, the change, the clear; a blank on an empty value changes nothing)');
+select is((select count(*) from public.audit_events where tenant_id = tests.tid('a') and entity_type = 'business_profile'), 4::bigint, 'each change of the shop''s profile is in the audit trail (the planted billing details, the first GSTIN set, the change, the clear; a blank on an empty value changes nothing)');
 
 -- ================================================================================ D. erasure and the audit log
 select is(pg_temp.setg('a_owner', 'a_company', '24AAACC1206D1ZM'), 'rows:1', 'the planted company carries a GSTIN');

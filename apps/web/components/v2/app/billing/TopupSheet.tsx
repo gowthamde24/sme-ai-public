@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import * as React from "react";
 
+import { NoRefundLine } from "../NoRefundLine";
 import { btnMain, btnQuiet } from "../ui";
 import { makeT, type Words } from "../words";
 
@@ -82,6 +83,7 @@ export function TopupSheet({ words, amounts, available, gstText, pay }: { words:
                 </button>
               ) : null}
             </div>
+            {available ? <NoRefundLine words={words} className="mt-3 text-right" /> : null}
           </div>
         </div>
       ) : null}

@@ -65,17 +65,17 @@ class PlivoTaskDialer:
         self._ist_now = ist_now or (lambda: datetime.now(timezone(timedelta(hours=5, minutes=30))))   # (tests set the clock)
         self._employee_for = employee_for   # EMPLOYEES: the AI employee a task names (None when it names none: the default one)
         self._outbound, self._repo, self._max_wait, self._poll, self._sleep, self._clock = outbound, repo, max_wait_s, poll_s, sleep, clock
-        self._say_ai_for = say_ai_for   # the workspace's setting "Say 'AI assistant' when greeting" (default OFF); an unreadable setting is OFF
+        self._say_ai_for = say_ai_for   # the resolved "say it is an AI assistant when greeting" (ON unless the Owner's current promise stands); unreadable: ON
         self._tone_for = tone_for   # the workspace's default call tone, from its business type (packages/packs/call_tones.json); the goal text never decides it
 
     def _say_ai(self, token: str, tenant_id: uuid.UUID, job: str | None = None) -> bool:
         if self._say_ai_for is None:
-            return False
+            return True   # nothing to read the setting with: the call says it
         try:
             return bool(self._say_ai_for(token, tenant_id, job))
-        except Exception as exc:  # noqa: BLE001 - only the class is logged
+        except Exception as exc:  # noqa: BLE001 - only the class is logged; an unreadable setting says it
             log.warning("plivo_task greeting setting lookup failed %s", exc.__class__.__name__)
-            return False
+            return True
 
     def _tone(self, token: str, tenant_id: uuid.UUID) -> str:
         """Respectful for a school workspace, friendly for the rest; never casual (place() allows only the Owner's own test call to be casual). Anything that goes wrong is friendly."""

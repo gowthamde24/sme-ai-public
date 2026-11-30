@@ -17,4 +17,4 @@ Phone call A Assistant Asha, the AI assistant of Neelambari Silks. Our team is b
 WhatsApp message N Neelambari Silks Business account Hi Lakshmi! New arrivals at Neelambari Silks: Kanchipuram silk sarees. Reply YES and we will send you the photos. Reply STOP if you do not want these messages. Tell customers who said yes to messages, with photos on request
 [button type=button: Use this]
 [button type=button: Or say what you need…]
-[Do-Not-Call list Numbers your assistant never calls or messages](/app/tenants/22222222-2222-2222-2222-222222222222/do-not-call)
+[Do-Not-Call list Numbers your assistant leaves out of calls and messages](/app/tenants/22222222-2222-2222-2222-222222222222/do-not-call)

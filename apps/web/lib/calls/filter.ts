@@ -1,5 +1,7 @@
 import type { CallRow, CallStatusWord } from "@/lib/api/calls";
 
+import { CALL_BUCKETS, type CallBucket } from "./buckets";
+
 import { callStatus, callSentence, sentenceText } from "./status";
 
 /**
@@ -9,7 +11,7 @@ import { callStatus, callSentence, sentenceText } from "./status";
  */
 export const WHEN_RANGES = ["any", "today", "7d", "30d"] as const;
 export type WhenRange = (typeof WHEN_RANGES)[number];
-export type CallsQuery = { status: CallStatusWord | "all"; when: WhenRange; line: string | null; q: string };
+export type CallsQuery = { status: CallStatusWord | "all"; when: WhenRange; line: string | null; q: string; /** The tab (`?bucket=`, IA step 2): all, incoming, outgoing, missed, test or other; the API filters by it. */ bucket: CallBucket };
 
 const STATUS_SET: readonly string[] = ["completed", "transferred", "no_answer", "rejected", "spam", "live"];
 const pick = (v: string | string[] | undefined): string | undefined => (Array.isArray(v) ? v[0] : v);
@@ -19,7 +21,9 @@ export function parseCallsQuery(sp: Readonly<Record<string, string | string[] | 
   const when = pick(sp.when);
   const line = pick(sp.line);
   const q = (pick(sp.q) ?? "").replace(/\s+/g, " ").trim().slice(0, 80);
+  const bucket = pick(sp.bucket);
   return {
+    bucket: bucket && (CALL_BUCKETS as readonly string[]).includes(bucket) ? (bucket as CallBucket) : "all",
     status: status && STATUS_SET.includes(status) ? (status as CallStatusWord) : "all",
     when: (WHEN_RANGES as readonly string[]).includes(when ?? "") ? (when as WhenRange) : "any",
     line: line && /^[\w-]{1,64}$/.test(line) ? line : null,
@@ -34,6 +38,7 @@ export function callsHref(base: string, query: Partial<CallsQuery>, callId: stri
   if (query.when && query.when !== "any") p.set("when", query.when);
   if (query.line) p.set("line", query.line);
   if (query.q) p.set("q", query.q);
+  if (query.bucket && query.bucket !== "all") p.set("bucket", query.bucket);
   const s = p.toString();
   return `${base}/calls${callId ? `/${callId}` : ""}${s ? `?${s}` : ""}`;
 }

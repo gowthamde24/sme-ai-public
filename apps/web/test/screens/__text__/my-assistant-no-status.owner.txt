@@ -4,7 +4,7 @@ What your assistant knows, how it sounds and its rules. Everything already has a
 Your assistant's status could not be read. Check your business name and phone number in Settings. [Open Settings](/app/tenants/22222222-2222-2222-2222-222222222222/settings?section=business)
 {label="Practice"}
 ## Practice
-Try your assistant the way a customer would.
+Try your assistant the way a customer would. Practice: nothing is saved
 [button type=button: Talk now]
 [button type=button disabled: Call my phone]
 Test calls are not switched on here.

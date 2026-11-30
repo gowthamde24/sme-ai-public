@@ -3,6 +3,11 @@ begin;
 select no_plan();
 select tests.seed_two_tenants();
 
+-- the billing server account (the database takes these from a server identity only)
+insert into auth.users (id, instance_id, aud, role, email, email_confirmed_at, raw_user_meta_data, created_at, updated_at)
+values (tests.uid('hook'), '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', 'hook@test.local', now(), '{}'::jsonb, now(), now());
+select app.operator_register_billing_webhook('hook@test.local');
+
 create function pg_temp.at(p_user text, p_sql text) returns text language plpgsql as $$
 begin perform tests.as_aal('aal2'); return tests.scalar_as(case when p_user = 'anon' then null else tests.uid(p_user) end, p_sql);
 exception when others then return 'ERR:' || sqlstate;
@@ -11,7 +16,7 @@ end $$;
 
 -- A. closed by default; the switch is for system accounts only
 select is(pg_temp.at('a_owner', $q$select (public.signup_status() ->> 'open')$q$), 'false', 'A1: sign-up is closed until the operator opens it');
-select is(pg_temp.at('a_owner', $q$select public.signup_phone_start(encode(sha256(convert_to('p1', 'UTF8')), 'hex'), encode(sha256(convert_to('c1', 'UTF8')), 'hex'), null) ->> 'reason'$q$), 'closed', 'A2: no phone code while closed');
+select is(pg_temp.at('hook', format($q$select public.signup_phone_start_for(%L, encode(sha256(convert_to('p1', 'UTF8')), 'hex'), encode(sha256(convert_to('c1', 'UTF8')), 'hex'), null) ->> 'reason'$q$, tests.uid('a_owner'))), 'closed', 'A2: no phone code while closed');
 select is(pg_temp.at('a_owner', $q$select public.ops_signup_set(true, null, null, null, null, null, null, null)::text$q$), 'ERR:42501', 'A3: a member cannot open it');
 select is(pg_temp.at('anon', $q$select public.signup_status()::text$q$), 'ERR:42501', 'A4: nor a stranger read the status');
 select is(pg_temp.at('a_owner', format($q$select public.signup_trial_claim(%L) ->> 'reason'$q$, tests.tid('a'))), 'closed', 'A5: no credit while closed');
@@ -32,7 +37,7 @@ select is(pg_temp.at('a_owner', format($q$select public.signup_trial_claim(%L) -
 
 -- C. the phone code: wrong tries are counted and kept, five is the end, the right code verifies
 select is(pg_temp.at('a_owner', $q$select public.signup_phone_verify(encode(sha256(convert_to('c1', 'UTF8')), 'hex'))::text$q$), '{"ok": false, "reason": "no_code"}', 'C1: no code was asked for');
-select is(pg_temp.at('a_owner', $q$select (public.signup_phone_start(encode(sha256(convert_to('p1', 'UTF8')), 'hex'), encode(sha256(convert_to('c1', 'UTF8')), 'hex'), encode(sha256(convert_to('ip1', 'UTF8')), 'hex'))) ->> 'ok'$q$), 'true', 'C2: a code is started');
+select is(pg_temp.at('hook', format($q$select (public.signup_phone_start_for(%L, encode(sha256(convert_to('p1', 'UTF8')), 'hex'), encode(sha256(convert_to('c1', 'UTF8')), 'hex'), encode(sha256(convert_to('ip1', 'UTF8')), 'hex'))) ->> 'ok'$q$, tests.uid('a_owner'))), 'true', 'C2: a code is started');
 select is(pg_temp.at('a_owner', $q$select public.signup_phone_verify(encode(sha256(convert_to('bad', 'UTF8')), 'hex'))::text$q$), '{"ok": false, "reason": "wrong_code", "tries_left": 4}', 'C3: a wrong code costs a try');
 select is(pg_temp.at('a_owner', $q$select public.signup_phone_verify(encode(sha256(convert_to('bad', 'UTF8')), 'hex'))::text$q$), '{"ok": false, "reason": "wrong_code", "tries_left": 3}', 'C4: and the count stays');
 select is((select attempts from signup.phone_challenges where user_id = tests.uid('a_owner')), 2, 'C5: two tries recorded');
@@ -40,13 +45,13 @@ select is(pg_temp.at('a_owner', $q$select public.signup_phone_verify(encode(sha2
 select is(pg_temp.at('a_owner', $q$select public.signup_phone_verify(encode(sha256(convert_to('bad', 'UTF8')), 'hex'))::text$q$) like '%wrong_code%', true, 'C7: fourth');
 select is(pg_temp.at('a_owner', $q$select public.signup_phone_verify(encode(sha256(convert_to('bad', 'UTF8')), 'hex'))::text$q$) like '%wrong_code%', true, 'C8: fifth');
 select is(pg_temp.at('a_owner', $q$select public.signup_phone_verify(encode(sha256(convert_to('c1', 'UTF8')), 'hex'))::text$q$), '{"ok": false, "reason": "too_many_tries"}', 'C9: after five wrong tries even the right code is refused');
-select is(pg_temp.at('a_owner', $q$select (public.signup_phone_start(encode(sha256(convert_to('p1', 'UTF8')), 'hex'), encode(sha256(convert_to('c2', 'UTF8')), 'hex'), encode(sha256(convert_to('ip1', 'UTF8')), 'hex'))) ->> 'ok'$q$), 'true', 'C10: a new code resets the tries');
+select is(pg_temp.at('hook', format($q$select (public.signup_phone_start_for(%L, encode(sha256(convert_to('p1', 'UTF8')), 'hex'), encode(sha256(convert_to('c2', 'UTF8')), 'hex'), encode(sha256(convert_to('ip1', 'UTF8')), 'hex'))) ->> 'ok'$q$, tests.uid('a_owner'))), 'true', 'C10: a new code resets the tries');
 update signup.phone_challenges set expires_at = now() - interval '1 minute' where user_id = tests.uid('a_owner');
 select is(pg_temp.at('a_owner', $q$select public.signup_phone_verify(encode(sha256(convert_to('c2', 'UTF8')), 'hex'))::text$q$), '{"ok": false, "reason": "expired"}', 'C11: an old code is refused');
-select is(pg_temp.at('a_owner', $q$select (public.signup_phone_start(encode(sha256(convert_to('p1', 'UTF8')), 'hex'), encode(sha256(convert_to('c3', 'UTF8')), 'hex'), encode(sha256(convert_to('ip1', 'UTF8')), 'hex'))) ->> 'ok'$q$), 'true', 'C12: the third code for one phone in an hour still goes');
-select is(pg_temp.at('a_owner', $q$select (public.signup_phone_start(encode(sha256(convert_to('p1', 'UTF8')), 'hex'), encode(sha256(convert_to('c4', 'UTF8')), 'hex'), encode(sha256(convert_to('ip1', 'UTF8')), 'hex'))) ->> 'reason'$q$), 'rate', 'C12b: the fourth is refused (three an hour for one phone)');
+select is(pg_temp.at('hook', format($q$select (public.signup_phone_start_for(%L, encode(sha256(convert_to('p1', 'UTF8')), 'hex'), encode(sha256(convert_to('c3', 'UTF8')), 'hex'), encode(sha256(convert_to('ip1', 'UTF8')), 'hex'))) ->> 'ok'$q$, tests.uid('a_owner'))), 'true', 'C12: the third code for one phone in an hour still goes');
+select is(pg_temp.at('hook', format($q$select (public.signup_phone_start_for(%L, encode(sha256(convert_to('p1', 'UTF8')), 'hex'), encode(sha256(convert_to('c4', 'UTF8')), 'hex'), encode(sha256(convert_to('ip1', 'UTF8')), 'hex'))) ->> 'reason'$q$, tests.uid('a_owner'))), 'rate', 'C12b: the fourth is refused (three an hour for one phone)');
 update signup.hits set n = 0;
-select is(pg_temp.at('a_owner', $q$select (public.signup_phone_start(encode(sha256(convert_to('p1', 'UTF8')), 'hex'), encode(sha256(convert_to('c3', 'UTF8')), 'hex'), encode(sha256(convert_to('ip1', 'UTF8')), 'hex'))) ->> 'ok'$q$), 'true', 'C13: after the hour the limit is open again');
+select is(pg_temp.at('hook', format($q$select (public.signup_phone_start_for(%L, encode(sha256(convert_to('p1', 'UTF8')), 'hex'), encode(sha256(convert_to('c3', 'UTF8')), 'hex'), encode(sha256(convert_to('ip1', 'UTF8')), 'hex'))) ->> 'ok'$q$, tests.uid('a_owner'))), 'true', 'C13: after the hour the limit is open again');
 select is(pg_temp.at('a_owner', $q$select public.signup_phone_verify(encode(sha256(convert_to('c3', 'UTF8')), 'hex'))::text$q$), '{"ok": true}', 'C14: the right code verifies');
 select is(pg_temp.at('a_owner', $q$select public.signup_status() ->> 'phone_verified'$q$), 'true', 'C15: the phone is verified');
 select is((select count(*) from signup.phone_challenges where user_id = tests.uid('a_owner')), 0::bigint, 'C16: the challenge is gone');
@@ -64,8 +69,8 @@ select is(pg_temp.at('b_owner', $q$select signup.hit('x:0000000000000000', 1)::t
 select is(pg_temp.at('b_owner', $q$select public.signup_consent_record('terms', '2026-11')::text$q$), '{"ok": true}', 'E1: b consents (terms)');
 select is(pg_temp.at('b_owner', $q$select public.signup_consent_record('privacy', '2026-11')::text$q$), '{"ok": true}', 'E2: (privacy)');
 select is(pg_temp.at('b_owner', $q$select public.signup_consent_record('aup', '2026-11')::text$q$), '{"ok": true}', 'E2b: (acceptable use)');
-select is(pg_temp.at('b_owner', $q$select public.signup_phone_start(encode(sha256(convert_to('p1', 'UTF8')), 'hex'), encode(sha256(convert_to('c9', 'UTF8')), 'hex'), encode(sha256(convert_to('ip2', 'UTF8')), 'hex'))::text$q$), '{"ok": false, "reason": "phone_taken"}', 'E3: a phone already proved by someone else is refused');
-select is(pg_temp.at('b_owner', $q$select (public.signup_phone_start(encode(sha256(convert_to('p2', 'UTF8')), 'hex'), encode(sha256(convert_to('c9', 'UTF8')), 'hex'), encode(sha256(convert_to('ip2', 'UTF8')), 'hex'))) ->> 'ok'$q$), 'true', 'E4: another phone starts');
+select is(pg_temp.at('hook', format($q$select public.signup_phone_start_for(%L, encode(sha256(convert_to('p1', 'UTF8')), 'hex'), encode(sha256(convert_to('c9', 'UTF8')), 'hex'), encode(sha256(convert_to('ip2', 'UTF8')), 'hex'))::text$q$, tests.uid('b_owner'))), '{"ok": false, "reason": "phone_taken"}', 'E3: a phone already proved by someone else is refused');
+select is(pg_temp.at('hook', format($q$select (public.signup_phone_start_for(%L, encode(sha256(convert_to('p2', 'UTF8')), 'hex'), encode(sha256(convert_to('c9', 'UTF8')), 'hex'), encode(sha256(convert_to('ip2', 'UTF8')), 'hex'))) ->> 'ok'$q$, tests.uid('b_owner'))), 'true', 'E4: another phone starts');
 select is(pg_temp.at('b_owner', $q$select public.signup_phone_verify(encode(sha256(convert_to('c9', 'UTF8')), 'hex'))::text$q$), '{"ok": true}', 'E5: and verifies');
 update signup.settings set trial_daily_cap = 1;
 select is(pg_temp.at('b_owner', format($q$select public.signup_trial_claim(%L) ->> 'reason'$q$, tests.tid('b'))), 'daily_cap', 'E6: the day''s cap stops the next credit');

@@ -5,6 +5,7 @@
 from __future__ import annotations
 
 import logging
+from collections.abc import Callable
 from typing import Any
 
 from app.config import Settings
@@ -15,7 +16,7 @@ from app.telephony.voicelink_api import VoicelinkApi
 log = logging.getLogger("app.numbers.wiring")
 
 
-def build_numbers(settings: Settings, rest_url: str, anon_key: str, business_kyc: Any = None) -> NumberService | None:
+def build_numbers(settings: Settings, rest_url: str, anon_key: str, business_kyc: Any = None, server_token: Callable[[], str] | None = None) -> NumberService | None:
     if not settings.phone_picker:
         return None
     user = settings.voicelink_username.get_secret_value() if settings.voicelink_username else ""
@@ -25,4 +26,4 @@ def build_numbers(settings: Settings, rest_url: str, anon_key: str, business_kyc
         return None
     api = VoicelinkApi(user, password, base_url=settings.voicelink_api_base)
     buyer = BuyerSettings(client_id=int(settings.picker_client_id), bot_id=int(settings.picker_bot_id), wallet_floor_inr=float(settings.picker_wallet_floor_inr), max_total_inr=float(settings.picker_max_total_inr))
-    return NumberService(PostgrestNumberRepository(rest_url, anon_key), api, buyer, kyc=business_kyc)   # KYC_PER_CLIENT: the number goes to the workspace's own client
+    return NumberService(PostgrestNumberRepository(rest_url, anon_key, server_token=server_token, from_request=True), api, buyer, kyc=business_kyc)   # KYC_PER_CLIENT: the number goes to the workspace's own client

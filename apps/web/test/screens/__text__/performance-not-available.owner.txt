@@ -1,0 +1,4 @@
+# Performance
+How your calls are going: who picks up, who is interested, and how fast we reach new leads.
+{label="Time period"} [7 days](/app/tenants/22222222-2222-2222-2222-222222222222/performance?days=7) [30 days](/app/tenants/22222222-2222-2222-2222-222222222222/performance current=page) [90 days](/app/tenants/22222222-2222-2222-2222-222222222222/performance?days=90)
+{role=status} Performance is not available just now. Try again in a minute.

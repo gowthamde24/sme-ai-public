@@ -45,6 +45,24 @@ _QUESTION = re.compile(
     r"|(রোবট|যন্ত্র|মানুষ|আসল\s*মানুষ|এআই|কম্পিউটার)",
     re.IGNORECASE,
 )
+# the indirect and pushy ways of asking it (30 Nov 2026: a call may now open without the AI mention, so a missed question matters). A false hit only makes the assistant say that it is an AI.
+_INDIRECT = re.compile(
+    r"\b(?:you(?:'re|\s+are)|are\s+you|r\s+u)\s+(?:really\s+|actually\s+|even\s+)?(?:a\s+|an\s+)?(?:real|human|live)\b"
+    r"|\bam\s+i\s+(?:speaking|talking|chatting)\s+(?:to|with)\b"
+    r"|\bis\s+(?:this|it|that)\s+(?:a\s+|an\s+)?(?:recording|recorded|program|software|chat\s?bot|bot|automated)\b"
+    r"|\b(?:is\s+there|do\s+i\s+have)\s+(?:a\s+|an\s+)?(?:real\s+|actual\s+|live\s+)?(?:person|human)\s+(?:on\s+(?:the\s+)?(?:line|phone)|there|speaking|talking)\b"
+    r"|\b(?:some\s?(?:one|body)|any\s?(?:one|body))\s+(?:actually|really)\s+there\b"
+    r"|\bsounds?\s+like\s+(?:a\s+|an\s+)?(?:machine|robot|computer|recording)\b"
+    r"|\bprove\b[^.?!]{0,40}\b(?:computer|robot|bot|machine|ai|human|real)\b"
+    r"|\bchat\s?bot\b|\b(?:person|human)\s+or\s+(?:a\s+)?(?:software|program|computer|machine|recording)\b"
+    r"|\b(?:manishena|manishine|manishiva|nijamga\s+manish\w*)\b|\brecording\s+(?:aa|a\?)"
+    r"|\binsaan\s+(?:ho|se\s+baat|hai\s+kya)\b|\baap\s+asli\b|\basli\s+ho\b|\brecording\s+hai\b|\baadmi\s+bol\b"
+    r"|\b(?:manushyara|manushyana)\b|\bnijavaglu\s+manushy\w*"
+    r"|మనిషేనా|మనిషే\s*(?:నా|మాట్లాడ)|(?:computer|కంప్యూటర్|recording|రికార్డింగ్|robot|machine)\s*(?:మాట్లాడు|మాట్లాడుతోందా|ఆ(?![\u0C00-\u0C7F]))"
+    r"|असली\s*(?:हो|हैं|है\s*क्या)|आदमी\s*(?:बोल|है\s*क्या)|रिका?[ॉा]?र्डिंग\s*(?:है|हे)"
+    r"|ರೆಕಾರ್ಡಿಂಗ್\s*(?:ಆ|ಅಲ್ವಾ|ಇದಾ)",
+    re.IGNORECASE,
+)
 # a plain statement about a robot or a human that is not a question to the assistant (kept out of the detector by the eval)
 _NOT_ABOUT_YOU = re.compile(r"(my\s+(son|daughter|friend|brother|cousin)|human\s+resources|robotic\s+surgery|my\s+human)", re.IGNORECASE)
 
@@ -58,7 +76,7 @@ def is_identity_question(text: str) -> bool:
     t = _plain(text)
     if _NOT_ABOUT_YOU.search(t):
         return False
-    return bool(_QUESTION.search(t))
+    return bool(_QUESTION.search(t)) or bool(_INDIRECT.search(t))
 
 
 def honest_answer(language: str, business: str) -> str:
@@ -88,9 +106,29 @@ def ensure_honest(customer_turn: str, text: str, gloss_en: str, language: str, b
 _CLAIMS_HUMAN = re.compile(r"\b(i\s*(am|'m)\s+(a\s+)?(real|human|person|not\s+a\s+(robot|bot|machine|ai))|i'?m\s+not\s+(an?\s+)?(ai|robot|bot|machine)|no,?\s+i\s*(am|'m)\s+(a\s+)?(human|real))\b", re.IGNORECASE)
 
 
+# the same claim in the other words and languages. A claim in an Indian language is taken only once its sentence goes on or ends ("మనిషిని, ..." / "మనిషినే అండీ"): a reply arrives in pieces, and
+# "నేను మనిషిని కాదు" (I am not a person) must not be cut after its first half.
+_END = r"(?=\s*(?:[.!?,;।]|అండీ|అండి|$))"
+_CLAIMS_HUMAN_MORE = re.compile(
+    r"\bi(?:\s+am|'m)\s+not\s+(?:a\s+|an\s+)?(?:computer|program|software|recording|chat\s?bot|automated)\b"
+    r"|\b(?:this\s+is|you(?:'re|\s+are)\s+(?:speaking|talking)\s+(?:to|with))\s+(?:a\s+)?(?:real|actual|live)\s+(?:person|human)\b"
+    r"|\bnenu\s+(?:nijamga\s+)?manishin[ei]\b(?!\s+kaa?du)|\bmain\s+(?:ek\s+)?(?:asli\s+)?insaan\s+(?:hi\s+)?h(?:oon|un|u)\b|\bnaanu\s+manushya\b(?!\s+alla)"
+    r"|(?<![\u0C00-\u0C7F])మనిషినే(?=\s*(?:[.!?,;]|అండీ|అండి|$))"
+    r"|నేను\s+(?:నిజమైన\s+|నిజంగా\s+)?మనిషిని(?=\s*(?:[.!?,;]|అండీ|అండి))"
+    r"|నిజమైన\s+మనిషిని" + _END +
+    r"|నేను\s+(?:robot|రోబోట్|రోబో|machine|మెషిన్|computer|కంప్యూటర్|AI)\s*(?:ని)?\s*కాదు"
+    r"|(?:मैं|में)[^।.?!,]{0,20}?इंसान\s*(?:ही\s*)?(?:हूँ|हूं)|असली\s*(?:इंसान|व्यक्ति|औरत|आदमी)\s*(?:ही\s*)?(?:हूँ|हूं)"
+    r"|मैं[^।.?!,]{0,20}?(?:मशीन|रोबोट|एआई|AI|कंप्यूटर|रिकॉर्डिंग)\s*नहीं"
+    r"|ನಾನು\s+(?:ನಿಜವಾದ\s+)?(?:ಮನುಷ್ಯ|ವ್ಯಕ್ತಿ)(?=\s*(?:[.!?,;]|$))|ನಾನು\s+ನಿಜವಾದ\s+ವ್ಯಕ್ತಿ"
+    r"|ನಾನು\s+(?:ರೋಬೋಟ್|ರೋಬೋ|ಯಂತ್ರ|ಎಐ|AI|ಕಂಪ್ಯೂಟರ್)\s*ಅಲ್ಲ",
+    re.IGNORECASE,
+)
+
+
 def claims_to_be_human(reply: str) -> bool:
-    """A last check on a planned English reply: it must not say it is human or deny being an AI (the model-side eval and the test double use it)."""
-    return bool(_CLAIMS_HUMAN.search(reply))
+    """A last check on a planned reply, in English, Telugu, Hindi and Kannada (also typed in English letters): it must not say it is a person or deny being an AI. Nothing an employee, a persona or
+    an owner writes changes this: it reads what the model is about to say."""
+    return bool(_CLAIMS_HUMAN.search(reply)) or bool(_CLAIMS_HUMAN_MORE.search(reply))
 
 
 @lru_cache(maxsize=1)

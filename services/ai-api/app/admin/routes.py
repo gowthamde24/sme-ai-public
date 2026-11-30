@@ -15,7 +15,7 @@ from datetime import date
 from typing import Annotated, Any, Literal, TypeVar
 
 from fastapi import APIRouter, Depends, Path, Query
-from fastapi.responses import PlainTextResponse
+from fastapi.responses import PlainTextResponse, Response
 
 from app.admin.service import (
     AccessIn,
@@ -33,11 +33,15 @@ from app.admin.service import (
     CannedIn,
     CannedListOut,
     CannedOut,
+    CreditNoteIn,
+    CreditNoteOut,
+    CreditNoteTooLargeError,
     FailedPaymentsOut,
     GoodwillIn,
     GoodwillLimitError,
     GoodwillOut,
     GoogleUsageOut,
+    InvoiceKind,
     MeOut,
     MoneyInvoicesOut,
     MoneySummaryOut,
@@ -48,6 +52,7 @@ from app.admin.service import (
     OverviewOut,
     OwnerOkRequiredError,
     ReasonRequiredError,
+    RefundInProgressError,
     ResendIn,
     SearchOut,
     SecondConfirmRequiredError,
@@ -63,11 +68,14 @@ from app.admin.service import (
     TicketsOut,
     TicketStatusIn,
     TicketThreadOut,
+    TooManyInvoicesError,
     UnmaskIn,
     UnmaskOut,
     UsageSummaryOut,
 )
 from app.auth.deps import PrincipalDep, Runtime, TenantContext, get_runtime, require_tenant_role
+from app.billing.errors import NotSupportedError
+from app.credits import invoice_pdf
 from app.credits.receipt_mail import send_invoice
 from app.credits.service import invoice_out
 from app.errors import ApiError, not_found
@@ -107,6 +115,10 @@ def _guard(call: Callable[[], T]) -> T:
         raise ApiError(409, "goodwill_limit", "That is over the goodwill limit: ₹3,000 per business in 30 days.") from None
     except ReasonRequiredError:
         raise ApiError(422, "reason_required", "Say why you need to look at this business.") from None
+    except CreditNoteTooLargeError:
+        raise ApiError(422, "credit_note_too_large", "That is more than is left on this invoice after its earlier credit notes.") from None
+    except RefundInProgressError:
+        raise ApiError(409, "refund_in_progress", "A refund of this payment is in progress. It makes its own credit note.") from None
     except TicketClosedError:
         raise ApiError(409, "ticket_closed", "This ticket is closed. Reopen it to reply.") from None
     except BadCursorError:
@@ -241,15 +253,47 @@ def money_summary(principal: PrincipalDep, runtime: RuntimeDep, start: Annotated
 
 @router.get("/money/invoices", response_model=MoneyInvoicesOut)
 def money_invoices(principal: PrincipalDep, runtime: RuntimeDep, start: Annotated[date, Query(alias="from")], end: Annotated[date, Query(alias="to")],
-                   limit: Annotated[int, Query(ge=1, le=200)] = 50, cursor: Annotated[str | None, Query(max_length=400)] = None) -> MoneyInvoicesOut:
-    return _guard(lambda: _service(runtime).money_invoices(principal.token, start, end, limit, cursor))
+                   limit: Annotated[int, Query(ge=1, le=200)] = 50, cursor: Annotated[str | None, Query(max_length=400)] = None,
+                   kind: InvoiceKind | None = None, q: Annotated[str | None, Query(max_length=80)] = None) -> MoneyInvoicesOut:
+    """The register of the period (at most 366 days), newest first, with the totals of the whole filtered period net of credit notes. `kind` and `q` (business name or invoice number) filter. Owner and finance staff; logged."""
+    return _guard(lambda: _service(runtime).money_invoices(principal.token, start, end, limit, cursor, kind, q))
 
 
 @router.get("/money/invoices.csv", response_class=PlainTextResponse)
 def money_export(principal: PrincipalDep, runtime: RuntimeDep, start: Annotated[date, Query(alias="from")], end: Annotated[date, Query(alias="to")]) -> PlainTextResponse:
     """The invoices of the period as a CSV for the CA (at most 5,000; the first line says when they are test-mode invoices). Audited."""
-    text = _guard(lambda: _service(runtime).money_export_csv(principal.token, start, end))
+    text = _guard(lambda: _service(runtime).money_export_csv(principal.token, start, end, live=_live_payments(runtime)))
     return PlainTextResponse(text, media_type="text/csv; charset=utf-8", headers={"Content-Disposition": f'attachment; filename="stack19-invoices-{start.isoformat()}-{end.isoformat()}.csv"'})
+
+
+def _live_payments(runtime: Runtime) -> bool:
+    billing = getattr(runtime, "billing", None)
+    return getattr(getattr(billing, "provider", None), "mode", None) == "live"
+
+
+@router.get("/money/invoices.zip", response_class=Response, responses={200: {"content": {"application/zip": {}}}})
+def money_zip(principal: PrincipalDep, runtime: RuntimeDep, start: Annotated[date, Query(alias="from")], end: Annotated[date, Query(alias="to")]) -> Response:
+    """The register (CSV) and a PDF of every invoice and credit note of the period (Owner and finance staff; audited). 422 `too_many_invoices` above 200: choose a shorter period. 503 `pdf_unavailable`."""
+    try:
+        data = _guard(lambda: _service(runtime).invoices_zip(principal.token, start, end, live=_live_payments(runtime), support_email=runtime.mail_reply_to))
+    except TooManyInvoicesError as e:
+        raise ApiError(422, "too_many_invoices", f"That period has {e.count} invoices and one download holds {e.most}. Choose a shorter period.") from None
+    except invoice_pdf.PdfUnavailableError:
+        raise ApiError(503, "pdf_unavailable", "The PDFs cannot be made right now. The CSV download still works.") from None
+    return Response(content=data, media_type="application/zip", headers={"Content-Disposition": f'attachment; filename="stack19-invoices-{start.isoformat()}-{end.isoformat()}.zip"', "Cache-Control": "no-store"})
+
+
+@router.post("/money/payments-check")
+def money_payments_check(principal: PrincipalDep, runtime: RuntimeDep) -> dict[str, int]:
+    """Owner and finance staff. Looks every payment still open (the last 7 days, at most 50) up at the payment provider and settles the paid ones. Answers {checked, settled, failed}. Logged. 503 when payments are not set up."""
+    _guard(lambda: _service(runtime).payments_check_start(principal.token))
+    pricing = getattr(runtime, "pricing", None)
+    if pricing is None:
+        raise ApiError(503, "billing_unavailable", "Payments are not set up here.")
+    try:
+        return dict(pricing.check_open_orders(principal.token, None))
+    except NotSupportedError:
+        raise ApiError(503, "billing_unavailable", "Payments are not set up here.") from None
 
 
 @router.get("/money/failed-payments", response_model=FailedPaymentsOut)
@@ -281,6 +325,13 @@ def business_statement(tenant_id: uuid.UUID, principal: PrincipalDep, runtime: R
 def wallet_debit(tenant_id: uuid.UUID, body: GoodwillIn, principal: PrincipalDep, runtime: RuntimeDep) -> dict[str, Any]:
     """Owner and finance only. Takes Rs 1 to Rs 3,000 back from the business's balance (never below zero); the same checks as the goodwill credit: the amount typed twice, a reason in words, a fresh authenticator code, one key per click."""
     return _guard(lambda: _service(runtime).wallet_debit(principal.token, tenant_id, body))
+
+
+@router.post("/businesses/{tenant_id}/invoices/{number}/credit-note", response_model=CreditNoteOut, status_code=201)
+def credit_note(tenant_id: uuid.UUID, number: Annotated[str, Path(pattern=r"^S19-[0-9]{4}-[0-9]{6}$")], body: CreditNoteIn, principal: PrincipalDep, runtime: RuntimeDep) -> CreditNoteOut:
+    """Owner and finance only. Raises a credit note against one issued invoice (the total includes GST; its tax is the invoice's own share). It moves no money and no credits: the refund itself is made separately.
+    The same `idempotency_key` answers the same note. Needs a reason (422 `reason_required`) and a fresh authenticator code (403 `second_confirm_required`). 422 `credit_note_too_large`, 409 `refund_in_progress`."""
+    return _guard(lambda: _service(runtime).credit_note(principal.token, tenant_id, number, body))
 
 
 @router.post("/businesses/{tenant_id}/invoices/{number}/resend")

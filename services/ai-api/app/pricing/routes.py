@@ -10,6 +10,7 @@ from fastapi import APIRouter, Depends, Path
 
 from app.auth.deps import PrincipalDep, Runtime, TenantContext, get_runtime, require_tenant_role
 from app.billing.errors import NotSupportedError
+from app.businessprofile.routes import require_billing_state
 from app.errors import ApiError, not_found
 from app.pricing.models import (
     BalanceOut,
@@ -23,6 +24,7 @@ from app.pricing.models import (
     OrderConfirmIn,
     OrderIn,
     OrderOut,
+    OrdersCheckOut,
     SubscribeIn,
     SubscriptionCheckoutIn,
     SubscriptionCheckoutOut,
@@ -58,7 +60,10 @@ def balance(ctx: AnyMember, runtime: RuntimeDep) -> BalanceOut:
 @router.post("/free-start", response_model=FreeStartOut)
 def free_start(ctx: Owner, runtime: RuntimeDep) -> FreeStartOut:
     """The free start (₹50 of usage, no card): once per business. The "once per verified phone" check runs when the sign-up passes the verified phone's keyed hash (the web's phone step)."""
-    return _service(runtime).free_start(ctx.principal.token, ctx.tenant.id)
+    try:
+        return _service(runtime).free_start(ctx.principal.token, ctx.tenant.id)
+    except NotSupportedError:
+        raise _unavailable() from None
 
 
 @router.post("/estimate", response_model=EstimateOut)
@@ -73,10 +78,20 @@ def _unavailable() -> ApiError:
 @router.post("/subscription-checkout", response_model=SubscriptionCheckoutOut)
 def subscription_checkout(body: SubscriptionCheckoutIn, ctx: Owner, runtime: RuntimeDep) -> SubscriptionCheckoutOut:
     """Step 1 of subscribing to a plan: what the browser opens the provider's checkout with (nothing is charged). The fake provider answers no key and no subscription."""
+    require_billing_state(runtime, ctx.principal.token, ctx.tenant.id)
     try:
         return _service(runtime).subscription_checkout(ctx.principal.token, ctx.tenant.id, body.plan_id, body.interval)
     except OrderRefusedError:
         raise ApiError(422, "plan_unknown", "That plan does not exist.") from None
+    except NotSupportedError:
+        raise _unavailable() from None
+
+
+@router.post("/orders/check", response_model=OrdersCheckOut)
+def check_orders(ctx: Owner, runtime: RuntimeDep) -> OrdersCheckOut:
+    """Call it when the Owner is back from the payment page and the balance or plan has not moved: this workspace's open payments are looked up at the payment provider and any paid one is settled. Safe to repeat."""
+    try:
+        return OrdersCheckOut(**_service(runtime).check_open_orders(ctx.principal.token, ctx.tenant.id, limit=10))
     except NotSupportedError:
         raise _unavailable() from None
 
@@ -86,6 +101,8 @@ def subscribe(body: SubscribeIn, ctx: OwnerStrong, runtime: RuntimeDep) -> Balan
     """Step 2: the checkout's reference. The provider checks it, then the plan starts for a month or a year and the first invoice (price + 18% GST) is written, once per payment. Owner, second factor."""
     try:
         return _service(runtime).subscribe(ctx.principal.token, ctx.tenant.id, body.plan_id, body.interval, body.checkout_ref)
+    except PaymentNotVerifiedError:
+        raise ApiError(402, "payment_not_verified", "The payment could not be verified. Nothing was started.") from None
     except OrderRefusedError:
         raise ApiError(422, "plan_unknown", "That plan does not exist.") from None
     except NotSupportedError:
@@ -108,6 +125,8 @@ def change_plan_free(body: ChangeQuoteIn, ctx: OwnerStrong, runtime: RuntimeDep)
         return _service(runtime).downgrade(ctx.principal.token, ctx.tenant.id, body.plan_id, body.interval)
     except OrderRefusedError:
         raise ApiError(422, "payment_required", "This change has an amount to pay. Pay it first.") from None
+    except NotSupportedError:
+        raise _unavailable() from None
 
 
 @router.post("/plan/cancel", response_model=BalanceOut)
@@ -122,6 +141,7 @@ def cancel_plan(ctx: OwnerStrong, runtime: RuntimeDep) -> BalanceOut:
 @router.post("/orders", response_model=OrderOut)
 def create_order(body: OrderIn, ctx: Owner, runtime: RuntimeDep) -> OrderOut:
     """A one-time payment on the provider's page: a balance top-up (₹100 to ₹1,00,000), the pay-as-you-go monthly fee, or the prorated amount of an upgrade. The amount is fixed by the stored order, never by the caller later."""
+    require_billing_state(runtime, ctx.principal.token, ctx.tenant.id)
     try:
         return _service(runtime).create_order(ctx.principal.token, ctx.tenant.id, body)
     except OrderRefusedError:

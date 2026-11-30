@@ -10,7 +10,7 @@ import { TALK_TIMES, TALK_TYPES, type TalkTime, type TalkType } from "./data";
 export const MAX_TALK_NAME = 80;
 export const MAX_TALK_WHAT = 200;
 
-export type TalkInput = { name: string; phone: string | null; email: string | null; type: TalkType; time: TalkTime; what: string; lang: string };
+export type TalkInput = { name: string; phone: string | null; email: string | null; type: TalkType; time: TalkTime; what: string; lang: string; /** the optional, never pre-ticked "Yes, call me about my enquiry"; only ever true with a phone number */ callOk?: boolean };
 export type TalkError = "name" | "contact" | "consent" | "rate" | "check" | "invalid" | "busy" | "down";
 /** `reference` (TQ-...) is there only when the API stored the request: the page then shows it ("We received it. Reference TQ-...."). */
 export type TalkResult = { ok: true; reference?: string } | { ok: false; error: TalkError };
@@ -27,7 +27,7 @@ export function readTalk(input: unknown): { ok: true; value: TalkInput } | { ok:
   const time = (TALK_TIMES as readonly unknown[]).includes(raw.time) ? (raw.time as TalkTime) : "morning";
   const what = oneLine(raw.what, MAX_TALK_WHAT) ?? "";
   const lang = typeof raw.lang === "string" && /^[a-z]{2}$/.test(raw.lang) ? raw.lang : "en";
-  return { ok: true, value: { name, ...contact, type, time, what, lang } };
+  return { ok: true, value: { name, ...contact, type, time, what, lang, ...(raw.callOk === true && contact.phone ? { callOk: true } : {}) } };
 }
 
 /**
@@ -37,7 +37,7 @@ export function readTalk(input: unknown): { ok: true; value: TalkInput } | { ok:
  */
 export const TALK_REFERENCE = /^TQ-[0-9A-Z]{4,16}$/;
 export function contactBody(v: TalkInput, versions: { terms: string; privacy: string }): Record<string, unknown> {
-  return { name: v.name, ...(v.phone ? { phone: v.phone } : {}), ...(v.email ? { email: v.email } : {}), business_kind: v.type, good_time: v.time, ...(v.what ? { sells: v.what } : {}), consent: true, terms_version: versions.terms, notice_version: versions.privacy, captcha_token: null };
+  return { name: v.name, ...(v.phone ? { phone: v.phone } : {}), ...(v.email ? { email: v.email } : {}), business_kind: v.type, good_time: v.time, ...(v.what ? { sells: v.what } : {}), consent: true, ...(v.callOk && v.phone ? { call_ok: true } : {}), terms_version: versions.terms, notice_version: versions.privacy, captcha_token: null };
 }
 export async function storeTalk(value: TalkInput, mode: "off" | "mock" | "on" = waitlistMode()): Promise<TalkResult> {
   if (mode !== "on") return { ok: true };

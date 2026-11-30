@@ -17,11 +17,13 @@ import uuid
 from datetime import date, datetime
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, Path, Query
+from fastapi import APIRouter, Depends, Path, Query, Response
 
 from app.admin.routes import _guard
 from app.auth.deps import PrincipalDep, Runtime, TenantContext, get_runtime, require_tenant_role
 from app.billing.errors import NotSupportedError
+from app.businessprofile.routes import require_billing_state
+from app.credits import invoice_pdf
 from app.credits.errors import AlreadyRefundedError, NotAPaidTopupError, NothingUnusedError
 from app.credits.models import (
     InvoiceDetailOut,
@@ -38,6 +40,7 @@ from app.credits.models import (
     TopupOrderOut,
     TopupsOut,
 )
+from app.credits.receipt_email import compose_receipt
 from app.credits.receipt_mail import send_invoice
 from app.credits.service import (
     CreditsService,
@@ -77,6 +80,7 @@ def topup_options(ctx: OwnerAdmin, runtime: RuntimeDep) -> TopupOptionsOut:
 @router.post("/credits/topups", response_model=TopupOrderOut)
 def create_topup(body: TopupOrderIn, ctx: Owner, runtime: RuntimeDep) -> TopupOrderOut:
     """The order the browser's checkout pays. The amount added to the balance is the amount before GST; 18% GST is added on top and is shown separately. The amount is fixed by the stored order: a later call cannot change it."""
+    require_billing_state(runtime, ctx.principal.token, ctx.tenant.id)
     try:
         return _service(runtime).create_topup(ctx.principal.token, ctx.tenant.id, body.amount_rupees)
     except TopupAmountInvalidError:
@@ -95,7 +99,7 @@ def confirm_topup(order_id: OrderId, body: TopupConfirmIn, ctx: Owner, runtime: 
     """The checkout returned its payment id and signature: checked here, then the balance is topped up once and the GST invoice written. Safe to repeat; the webhook may have done it already (`replayed: true`)."""
     try:
         done = _service(runtime).confirm_topup(ctx.principal.token, ctx.tenant.id, order_id, body.payment_id, body.signature)
-        if not done.replayed and done.invoice_number:   # the receipt, once, to the person who paid; a failure to mail never undoes the payment
+        if not runtime.receipt_email and not done.replayed and done.invoice_number:   # (with RECEIPT_EMAIL on the worker sends it) the receipt, once, to the person who paid; a failure to mail never undoes the payment
             try:
                 send_invoice(runtime.mail_sender, _service(runtime).invoice(ctx.principal.token, ctx.tenant.id, done.invoice_number), ctx.principal.email)
             except Exception:  # noqa: BLE001
@@ -129,13 +133,30 @@ def invoice_detail(number: Annotated[str, Path(pattern=r"^(S19|C19)-[0-9]{4}-[0-
     return _service(runtime).invoice(ctx.principal.token, ctx.tenant.id, number)
 
 
+@router.get("/gst-invoices/{number}/pdf", response_class=Response, responses={200: {"content": {"application/pdf": {}}}})
+def invoice_pdf_download(number: Annotated[str, Path(pattern=r"^(S19|C19)-[0-9]{4}-[0-9]{6}$")], ctx: OwnerAdmin, runtime: RuntimeDep) -> Response:
+    """The invoice or credit note as a PDF file. 503 `pdf_unavailable` when it cannot be made."""
+    inv = _service(runtime).invoice(ctx.principal.token, ctx.tenant.id, number)
+    try:
+        data = invoice_pdf.render(inv, runtime.mail_reply_to)
+    except invoice_pdf.PdfUnavailableError:
+        raise ApiError(503, "pdf_unavailable", "The PDF cannot be made right now. The invoice is on the screen, and you can print it from there.") from None
+    return Response(content=data, media_type="application/pdf", headers={"Content-Disposition": f'attachment; filename="{invoice_pdf.file_name(inv.number)}"', "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff"})
+
+
 @router.post("/gst-invoices/{number}/email", response_model=InvoiceMailOut)
 def email_invoice(number: Annotated[str, Path(pattern=r"^(S19|C19)-[0-9]{4}-[0-9]{6}$")], ctx: OwnerAdmin, runtime: RuntimeDep) -> InvoiceMailOut:
     """The invoice goes to the address of the signed-in account only (never to an address typed into the request), so this cannot be used to send mail to a stranger."""
     inv = _service(runtime).invoice(ctx.principal.token, ctx.tenant.id, number)
     if runtime.mail_sender is None or not ctx.principal.email:
         raise ApiError(503, "mail_unavailable", "We cannot send e-mail right now. Download the invoice from the screen instead.")
-    return InvoiceMailOut(sent=send_invoice(runtime.mail_sender, inv, ctx.principal.email))
+    if not _service(runtime).resend_take(ctx.principal.token, ctx.tenant.id, number):   # the receipt itself is the first send; the Owner may ask for it again 3 times
+        raise ApiError(429, "invoice_mail_limit", "This invoice was already e-mailed the most times allowed. Download it from the screen instead.")
+    try:
+        return InvoiceMailOut(sent=bool(runtime.mail_sender.send(compose_receipt(inv, ctx.principal.email, ctx.tenant.id, runtime.public_web_base_url, support_email=runtime.mail_reply_to, attempt=uuid.uuid4().hex))))
+    except Exception:  # noqa: BLE001 - a sender's failure is logged by the sender
+        logger.warning("the invoice e-mail was not sent")
+        return InvoiceMailOut(sent=False)
 
 
 @admin_router.post("/businesses/{tenant_id}/topups/{order_id}/refund", response_model=RefundOut)

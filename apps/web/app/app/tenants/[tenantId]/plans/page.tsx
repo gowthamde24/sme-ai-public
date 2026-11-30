@@ -67,7 +67,7 @@ export default async function PlansPage({ params }: PageProps<"/app/tenants/[ten
           <p className="text-sm text-muted">{t("frame.notyet")}</p>
         ) : (
           <PlanPicker
-            words={wordsFor(lang, ["plan.", "tu.picker."])}
+            words={wordsFor(lang, ["plan.", "tu.picker.", "pay."])}
             main={mainPlans(catalogue)}
             calls={callsPlans(catalogue)}
             currentId={plan && plan.state !== "cancelled" ? plan.planId : null}

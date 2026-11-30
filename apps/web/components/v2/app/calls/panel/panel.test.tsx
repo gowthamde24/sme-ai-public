@@ -12,7 +12,7 @@ import { MOCK_LINES, type Lines } from "@/lib/phone-lines/types";
 import { expectNoSentenceForm } from "@/test/helpers/no-sentence-form";
 
 import { cardBox } from "../../Card";
-import { BeforeYouStart } from "./BeforeYouStart";
+import { CallingRules } from "./CallingRules";
 import { CallBillingFacts } from "./CallBillingFacts";
 import { CallsAtOnce } from "./CallsAtOnce";
 import { HearItYourself } from "./HearItYourself";
@@ -26,33 +26,36 @@ afterEach(() => {
 });
 
 describe("Before you start calling", () => {
-  it("is open on the Calls page: the five rules as numbered open rows, calling hours 10 am to 9 pm, do-not-call automatic, the business is the caller", () => {
-    const { container } = render(<BeforeYouStart words={W} open />);
+  it("is open on the Calls page: OUR six rules as numbered open rows, then 'Learn more' to the acceptable-use page", () => {
+    const { container } = render(<CallingRules words={W} open />);
     const details = container.querySelector("details") as HTMLDetailsElement;
     expect(details.open).toBe(true);
     const rows = within(container.querySelector("ol") as HTMLElement).getAllByRole("listitem");
-    expect(rows).toHaveLength(5);
-    expect(rows[0]).toHaveTextContent("Only call people who agreed.");
-    expect(rows[1]).toHaveTextContent("We fix the calling hours. Calls go out between 10 am and 9 pm.");
-    expect(rows[2]).toHaveTextContent("Do-not-call is automatic.");
-    expect(rows[3]).toHaveTextContent("Your business is the caller.");
-    expect(rows[4]).toHaveTextContent("Phone rules may apply.");
+    expect(rows).toHaveLength(6);
+    expect(rows[0]).toHaveTextContent("Call only people with a recorded agreement to be phoned, who also wrote to you in the last 7 days (admission applications: 3 months) or have consent registered with a consent registrar. Buying or scraping lists is not allowed.");
+    expect(rows[1]).toHaveTextContent("Calls are made only between 10:00 and 21:00.");
+    expect(rows[2]).toHaveTextContent("If someone asks not to be called again, we add them to your do-not-call list automatically.");
+    expect(rows[3]).toHaveTextContent("Your business is the caller on every call. You are responsible for what is said and who is called.");
+    expect(rows[4]).toHaveTextContent("By default every call starts by saying it is an AI assistant calling for your business. It never claims to be a person, and says it is an AI when asked.");
+    expect(rows[5]).toHaveTextContent("Registered telemarketing rules (DND/DLT) may apply to your business.");
     expect(screen.getByRole("heading", { name: "Before you start calling" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Learn more" })).toHaveAttribute("href", "/acceptable-use");
   });
-  it("is folded on Lead sources: the summary offers 'Read the five rules', the rules are one tap away", () => {
-    const { container } = render(<BeforeYouStart words={W} open={false} />);
+  it("is folded on Lead sources: the summary offers 'Read the six rules', the rules are one tap away", () => {
+    const { container } = render(<CallingRules words={W} open={false} />);
     expect((container.querySelector("details") as HTMLDetailsElement).open).toBe(false);
-    expect(screen.getByText("Read the five rules")).toBeInTheDocument();
+    expect(screen.getByText("Read the six rules")).toBeInTheDocument();
     fireEvent.click(container.querySelector("summary") as HTMLElement);
     // (jsdom toggles the attribute on a click of the summary)
-    expect(container.querySelectorAll("li")).toHaveLength(5);
+    expect(container.querySelectorAll("li")).toHaveLength(6);
   });
-  it("is one Card (the shared box, heading inside): no card per rule, no control, no sentence form", () => {
-    const { container } = render(<BeforeYouStart words={W} open />);
+  it("is one Card (the shared box, heading inside): no card per rule, no control, no sentence form, sharp corners", () => {
+    const { container } = render(<CallingRules words={W} open />);
     expect(container.querySelector("input,select,textarea,button")).toBeNull();
     expect(container.querySelector("section")?.className).toBe(cardBox);
     expect(container.querySelector("section h2")).not.toBeNull();
-    for (const li of container.querySelectorAll("li")) expect(li.className).not.toMatch(/rounded-(xl|2xl|\[14px\])|shadow/);
+    for (const li of container.querySelectorAll("li")) expect(li.className).not.toMatch(/rounded|shadow/);
+    expect(container.innerHTML).not.toMatch(/rounded-(full|xl|2xl|lg)/);
     expectNoSentenceForm(container);
   });
 });
@@ -80,7 +83,35 @@ describe("Hear it yourself", () => {
 
 describe("Calls at once", () => {
   const draw = (lines: Lines | null, owner = true, test = false) => render(<CallsAtOnce words={W} lines={lines} owner={owner} test={test} />);
-  it("says '1 of 2 calls at once', that the lines are shared, and draws one tile per line: Open (dashed) or On a call (with the calls dot)", () => {
+  it("is ONE collapsible Card: folded with '1 of 2 calls at once' in the summary while a line is free; the heading is inside the summary", () => {
+    const { container } = draw(MOCK_LINES);
+    const details = container.querySelector('[data-part="calls-at-once"] details') as HTMLDetailsElement;
+    expect(details.open).toBe(false);
+    expect(container.querySelector('[data-part="calls-at-once"]')?.className).toContain(cardBox);
+    expect(details.querySelector("summary h2")).toHaveTextContent("Calls at once");
+    expect(details.querySelector("summary")).toHaveTextContent("1 of 2 calls at once");
+    fireEvent.click(details.querySelector("summary") as HTMLElement);
+    expect(details.open).toBe(true);
+    expect(within(details).getByText("Shared by all your numbers.")).toBeInTheDocument();
+  });
+  it("opens by itself when every line is in use: says so and offers Add a line as the main button", () => {
+    const { container } = draw({ total: 2, inUse: 2, lines: [1, 2].map((n) => ({ n, state: "on_call" as const })) });
+    const details = container.querySelector("details") as HTMLDetailsElement;
+    expect(details.open).toBe(true);
+    expect(container.querySelector('[data-part="once-full"]')).toHaveTextContent("All your lines are in use. Add a line to make more calls at once.");
+    expect(container.querySelector('[data-part="once-note"]')).toBeNull();
+    expect(screen.getByRole("link", { name: "Add a line" }).className).toContain("bg-");
+  });
+  it("with no line at all the Owner gets 'Buy a number'; a member does not", () => {
+    const none: Lines = { total: 0, inUse: 0, lines: [] };
+    const a = render(<CallsAtOnce words={W} lines={none} owner buyHref="/b?buy=1" />);
+    expect(a.container.querySelector("details")).toHaveProperty("open", false);
+    expect(screen.getByRole("link", { name: "Buy a number" })).toHaveAttribute("href", "/b?buy=1");
+    cleanup();
+    render(<CallsAtOnce words={W} lines={none} owner={false} buyHref="/b?buy=1" />);
+    expect(screen.queryByRole("link", { name: "Buy a number" })).toBeNull();
+  });
+  it("says '1 of 2 calls at once', that the lines are shared, and draws one box per line: Open (dashed) or In use (solid edge); sharp corners", () => {
     const { container } = draw(MOCK_LINES);
     expect(screen.getByRole("heading", { name: "Calls at once" })).toBeInTheDocument();
     expect(screen.getByText("1 of 2 calls at once")).toBeInTheDocument();
@@ -90,11 +121,10 @@ describe("Calls at once", () => {
     expect(tiles[1]).toHaveAttribute("data-state", "open");
     expect(tiles[1]).toHaveTextContent("Line 2Open");
     expect(tiles[1].className).toContain("border-dashed");
-    expect(tiles[1].querySelector("[data-k]")).toBeNull();
     expect(tiles[0]).toHaveAttribute("data-state", "on_call");
-    expect(tiles[0]).toHaveTextContent("Line 1On a call");
+    expect(tiles[0]).toHaveTextContent("Line 1In use");
     expect(tiles[0].className).not.toContain("border-dashed");
-    expect(tiles[0].querySelector('[data-k="call"]')).not.toBeNull();
+    for (const t of tiles) expect(t.className).not.toMatch(/rounded-(full|xl|2xl|lg)/);
   });
   it("0 of 3 with every line open; all busy is '3 of 3'", () => {
     draw({ total: 3, inUse: 0, lines: [1, 2, 3].map((n) => ({ n, state: "open" as const })) });

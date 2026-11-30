@@ -13,9 +13,9 @@ exception when others then return 'ERR:' || sqlstate;
 end $$;
 create function pg_temp.j(p_json text, p_key text) returns text language sql as $$ select case when p_json like 'ERR:%' then p_json else (p_json::jsonb) ->> p_key end $$;
 create function pg_temp.oc(p_user text, p_tenant text, p_order text, p_purpose text, p_amount bigint default null, p_plan text default null, p_int text default null) returns text language plpgsql as $$
-begin return pg_temp.sc(p_user, format('select public.pricing_order_create(%L, %L, %L, %s, %L, %L)::text', tests.tid(p_tenant), p_order, p_purpose, coalesce(p_amount::text, 'null'), p_plan, p_int)); end $$;
+begin return pg_temp.sc(case when p_user = p_tenant || '_owner' then 'hook' else p_user end, format('select public.pricing_order_create(%L, %L, %L, %s, %L, %L)::text', tests.tid(p_tenant), p_order, p_purpose, coalesce(p_amount::text, 'null'), p_plan, p_int)); end $$;
 create function pg_temp.os(p_user text, p_tenant text, p_order text, p_pay text) returns text language plpgsql as $$
-begin return pg_temp.sc(p_user, format('select public.pricing_order_settle(%L, %L, %L)::text', tests.tid(p_tenant), p_order, p_pay)); end $$;
+begin return pg_temp.sc(case when p_user = p_tenant || '_owner' then 'hook' else p_user end, format('select public.pricing_order_settle(%L, %L, %L)::text', tests.tid(p_tenant), p_order, p_pay)); end $$;
 
 -- A. a top-up
 select is(pg_temp.oc('a_admin', 'a', 'order_TEST000001', 'topup', 100000), 'ERR:42501', 'A1: only the Owner creates an order');

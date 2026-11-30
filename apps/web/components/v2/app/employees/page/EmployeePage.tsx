@@ -82,7 +82,7 @@ export function EmployeePage(props: EmployeePageProps) {
           {t("emp.only_owner")}
         </p>
       ) : null}
-      <div role="tablist" aria-label={t("emp.page.tabs")} className="-mx-4 flex gap-5 overflow-x-auto border-b border-line px-4 md:mx-0 md:px-0">
+      <div role="tablist" aria-label={t("emp.page.tabs")} className="-mx-4 flex gap-5 overflow-x-auto overflow-y-hidden border-b border-line px-4 md:mx-0 md:px-0">
         {TAB_KEYS.map((k, i) => (
           <button
             key={k}
@@ -102,14 +102,14 @@ export function EmployeePage(props: EmployeePageProps) {
               e.preventDefault();
               move(to);
             }}
-            className={`-mb-px inline-flex min-h-11 shrink-0 items-center whitespace-nowrap border-b-2 text-[16px] ${on === k ? "border-ink font-semibold text-ink" : "border-transparent font-medium text-muted"}`}
+            className={`inline-flex min-h-11 shrink-0 items-center whitespace-nowrap border-b-2 text-[16px] ${on === k ? "border-ink font-semibold text-ink" : "border-transparent font-medium text-muted"}`}
           >
             {t(`emp.page.tab.${k}`)}
           </button>
         ))}
       </div>
       {TAB_KEYS.map((k) => (
-        <div key={k} role="tabpanel" id={`emp-panel-${k}`} aria-labelledby={`emp-tab-${k}`} hidden={on !== k} className="flex flex-col gap-4">
+        <div key={k} role="tabpanel" id={`emp-panel-${k}`} aria-labelledby={`emp-tab-${k}`} hidden={on !== k} className={on === k ? "flex flex-col gap-4" : "hidden"}>
           {seen.has(k) ? (
             k === "overview" ? (
               <OverviewTab {...common} />

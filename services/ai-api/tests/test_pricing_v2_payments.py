@@ -62,6 +62,28 @@ class PayRepo(FakeRepo):
         self.calls.append(("order_settle", (order_id, payment_ref)))
         return {"settled": first}
 
+    def order_note_method(self, token: str, tenant_id: uuid.UUID, order_id: str, method: str) -> dict[str, Any]:
+        self.calls.append(("note_method", (order_id, method)))
+        return {"noted": True}
+
+    def plan_order_record(self, token: str, tenant_id: uuid.UUID, order_id: str, plan_id: str, interval: str, total_paise: int) -> dict[str, Any]:
+        self.calls.append(("plan_order_record", (order_id, plan_id, interval, total_paise)))
+        self.orders[order_id] = {"purpose": "plan_start", "tenant_id": str(tenant_id), "order_id": order_id, "plan_id": plan_id, "interval": interval, "total_paise": total_paise, "status": "created"}
+        return {"recorded": True}
+
+    def orders_open(self, token: str, tenant_id: uuid.UUID | None, limit: int) -> list[dict[str, Any]]:
+        return [dict(o) for o in self.orders.values() if o.get("status") != "paid" and (tenant_id is None or o.get("tenant_id") == str(tenant_id))][:limit]
+
+    def paid_unmatched(self, token: str, tenant_id: uuid.UUID, payment_ref: str) -> dict[str, Any]:
+        self.tokens.append(token)
+        self.calls.append(("paid_unmatched", payment_ref))
+        return {"recorded": True}
+
+    def refund_seen(self, token: str, order_id: str, refund_id: str) -> dict[str, Any]:
+        self.tokens.append(token)
+        self.calls.append(("refund_seen", (order_id, refund_id)))
+        return {"recorded": True}
+
     def order_failed(self, token: str, order_id: str, code: str) -> dict[str, Any]:
         self.tokens.append(token)
         self.calls.append(("order_failed", (order_id, code)))
@@ -105,7 +127,7 @@ def test_a_topup_order_is_priced_by_the_server_and_paid_with_the_providers_signa
     r = client.post(f"{URL}/orders", json={"purpose": "topup", "amount_paise": 100000}, headers=auth("a_owner"))
     assert r.status_code == 200, r.text
     o = r.json()
-    assert o == {"provider": "razorpay", "order_id": "order_ABC123", "key_id": KEY, "purpose": "topup", "amount_text": "₹1,000", "gst_text": "₹180", "total_paise": 118000, "total_text": "₹1,180"}
+    assert o == {"provider": "razorpay", "order_id": "order_ABC123", "key_id": KEY, "payment_session_id": None, "mode": "test", "purpose": "topup", "amount_text": "₹1,000", "gst_text": "₹180", "total_paise": 118000, "total_text": "₹1,180"}
     ok = client.post(f"{URL}/orders/order_ABC123/confirm", json={"payment_id": "pay_ABC123", "signature": sign("order_ABC123", "pay_ABC123")}, headers=auth("a_owner"))
     assert ok.status_code == 200 and ok.json()["balance_paise"] == 155000 + 100000, ok.text
     bad = client.post(f"{URL}/orders/order_ABC123/confirm", json={"payment_id": "pay_ABC123", "signature": sign("order_ABC123", "pay_ABC123", "wrong")}, headers=auth("a_owner"))
@@ -158,7 +180,7 @@ def test_the_fake_provider_has_its_own_test_checkout() -> None:
 def test_subscribing_goes_through_the_providers_checkout_and_the_signature() -> None:
     client, repo = world(razorpay())
     c = client.post(f"{URL}/subscription-checkout", json={"plan_id": "sales_assistant", "interval": "monthly"}, headers=auth("a_owner")).json()
-    assert c == {"provider": "razorpay", "key_id": KEY, "subscription_id": "sub_XYZ789", "plan_id": "sales_assistant", "interval": "monthly", "amount_text": "₹1,999", "gst_text": "₹359.82", "total_text": "₹2,358.82"}
+    assert c == {"provider": "razorpay", "key_id": KEY, "subscription_id": "sub_XYZ789", "plan_id": "sales_assistant", "interval": "monthly", "amount_text": "₹1,999", "gst_text": "₹359.82", "total_text": "₹2,358.82", "order_id": None, "payment_session_id": None, "mode": None, "amount_paise": None, "currency": None}
     sig = hmac.new(SECRET.encode(), b"pay_ABC123|sub_XYZ789", hashlib.sha256).hexdigest()
     ok = client.post(f"{URL}/subscribe", json={"plan_id": "sales_assistant", "interval": "monthly", "checkout_ref": f"sub_XYZ789.pay_ABC123.{sig}"}, headers=auth("a_owner"))
     assert ok.status_code == 200, ok.text

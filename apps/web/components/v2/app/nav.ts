@@ -61,6 +61,8 @@ export type NavGroup = { id: string; label: string; items: readonly NavItem[] };
  */
 export const V6_PAGES: readonly NavItem[] = [
   { id: "myassistant", label: "My assistant", icon: "assistant", path: "/my-assistant", roles: ADMINS },
+  // IA step 2 (owner, 27 Nov 2026): how the calls went. The first tab of the Performance row; This week stays its second tab (Reports stays reachable)
+  { id: "performance", label: "Performance", icon: "report", path: "/performance", module: "reports", roles: WRITERS },
   { id: "billing", label: "Billing", icon: "dues", path: "/billing", also: ["/plans"], roles: ADMINS, unlessFeature: "early_access" }, // free early access (EARLY_ACCESS=1): the row is not offered; the page says so
   // JOBS (planner, 19 Nov): "What you sell" takes the place of Catalogue in the menu; its page is offered by the feature "jobs" (the page itself answers 404 while the flag is off). Every member reads it, Owner and Admin change it.
   { id: "sell", label: "What you sell", icon: "catalogue", path: "/what-you-sell", feature: "jobs", roles: ALL_ROLES },
@@ -117,16 +119,18 @@ export const NAV: readonly NavGroup[] = [
       // night 4 (jobs DR, DS): Lead Desk, the core for every business, and "Ask Vijaya to do it". Each exists only while its feature flag is on (lib/screens/features.ts); they are tabs of Customers, Calls and Reports
       { id: "leaddesk", label: "Leads", icon: "leads", path: "/lead-desk", feature: "leads", roles: ALL_ROLES },
       { id: "import", label: "Add leads", icon: "customers", path: "/import", also: ["/add-lead"], feature: "leads", roles: WRITERS },
-      { id: "outreach", label: "Campaigns", icon: "campaigns", path: "/outreach", feature: "outreach", roles: WRITERS },
+      { id: "outreach", label: "Campaigns", icon: "campaigns", path: "/outreach", feature: "outreach", unlessFeature: "jobs", roles: WRITERS },
+      // JOBS on: the Campaigns page is reached with ?all=1 (the plain address opens the AI Team, where a campaign is a job): the Campaigns row of the side menu stays visible (owner, 27 Nov 2026)
+      { id: "outreachall", label: "Campaigns", icon: "campaigns", path: "/outreach?all=1", also: ["/outreach", "/outreach/new", "/outreach/batches", "/campaigns"], feature: "campaigns_all", roles: WRITERS },
       // 17 Nov (owner): the standing rules and the calling hours are a tab of their own, apart from the one-off campaigns
-      { id: "outreachrules", label: "Rules", icon: "campaigns", path: "/outreach/rules", feature: "outreach", roles: WRITERS },
+      { id: "outreachrules", label: "Rules", icon: "campaigns", path: "/outreach/rules", feature: "outreach", unlessFeature: "jobs", roles: WRITERS },
       // campaigns S4 (17 Nov, behind OFFER_SCREENS): who said yes to offers; under More on the Campaigns row
       { id: "jobs", label: "Work", icon: "jobs", path: "/jobs", also: ["/do-not-call"], feature: "jobs", roles: ALL_ROLES },
       // AI employees (owner, 26 Nov 2026): while EMPLOYEES is on the AI Team row opens the list of employees; the jobs page stays under it
       { id: "employees", label: "AI employees", icon: "jobs", path: "/employees", feature: "employees", roles: ALL_ROLES },
       { id: "offerconsent", label: "Who wants offers", icon: "campaigns", path: "/marketing-consent", feature: "offers", roles: WRITERS },
       { id: "tasks", label: "Tasks", icon: "calls", path: "/tasks", feature: "tasks", roles: ALL_ROLES },
-      { id: "leadreport", label: "Lead report", icon: "report", path: "/lead-report", feature: "outreach", roles: ADMINS },
+      { id: "leadreport", label: "Analytics", icon: "report", path: "/lead-report", feature: "outreach", roles: ADMINS },
     ],
   },
   {
@@ -159,8 +163,10 @@ export const NAV: readonly NavGroup[] = [
     items: [
       { id: "integrations", label: "Integrations", icon: "integrations", path: "/integrations", module: "integrations", roles: ADMINS },
       // night 4: where leads arrive from (Meta, IndiaMART, portals, the website form, a sheet, a webhook); a tab of Settings
-      { id: "lead-sources", label: "Lead sources", icon: "integrations", path: "/lead-sources", also: ["/developers"], feature: "leads", roles: ADMINS },
+      { id: "lead-sources", label: "Sources", icon: "integrations", path: "/lead-sources", feature: "leads", roles: ADMINS },
       // 25 Nov 2026 (docs/contracts/crm-push.md): results into the business's own CRM or sheet (HubSpot, LeadSquared, Google Sheets ...); exists only while CRM_PUSH_SCREENS is on
+      // Developers (owner, 27 Nov 2026, app-structure step 1): the keys, webhooks and activity page lives at the foot of the side menu; offered while its screens are on
+      { id: "developers", label: "Developers", icon: "integrations", path: "/developers", feature: "developers", roles: ADMINS },
       { id: "connectors", label: "Connectors", icon: "integrations", path: "/connectors", feature: "connectors", roles: ADMINS },
     ],
   },
@@ -181,7 +187,7 @@ export type VisibleGroup = { id: string; label: string; items: NavItem[] };
  * the tabs; the first one the person is offered is where the row goes. Row ids are `m-<id>` (their words are `nav.item.m-<id>`); `count` names the number the row shows (C1's nav-counts, components/v2/app/nav-badges.ts);
  * `labelOf` = a page whose business-type word wins when the business type has one (Visits: "Campus visits" for a school; Catalogue: "Materials", "Programmes").
  */
-export type MenuGroupId = "overview" | "sell" | "business" | "aiteam" | "setup" | "v4" | "d-overview" | "d-customers" | "d-sales" | "d-grow" | "d-team" | "d-last" | "d-main" | "d-setup";
+export type MenuGroupId = "overview" | "sell" | "business" | "aiteam" | "setup" | "v4" | "d-overview" | "d-customers" | "d-sales" | "d-grow" | "d-team" | "d-last" | "d-main" | "d-results" | "d-calling" | "d-setup";
 export type CountKey = "today" | "leads" | "calls" | "chats" | "followups" | "visits" | "quotes" | "aiteam" | "finder";
 export type MenuId = "today" | "assistant" | "everything" | "map" | "money" | "leads" | "find" | "calls" | "chats" | "followups" | "visits" | "catalogue" | "quotes" | "orders" | "trips" | "dues" | "admissions" | "students" | "fees" | "notices" | "reports" | "aiteam" | "train" | "phone" | "sources" | "settings";
 export type MenuEntry = { id: MenuId; group: MenuGroupId; label: string; icon: IconKey; members: readonly string[]; /** A tab of the phone's bottom bar (the rest are in "More"). */ bar?: boolean; count?: CountKey; labelOf?: string };
@@ -200,7 +206,7 @@ export const MENU: readonly MenuEntry[] = [
   { id: "assistant", group: "overview", label: "Talk to assistant", icon: "assistant", members: ["assistant"] },
   { id: "leads", group: "sell", label: "Leads", icon: "leads", members: ["leaddesk", "leads", "customers", "import", "sites"], bar: true, count: "leads" },
   { id: "find", group: "sell", label: "Find customers", icon: "find", members: ["retailers"] },
-  { id: "calls", group: "sell", label: "Calls", icon: "calls", members: ["phonecalls", "outreach", "outreachrules", "offerconsent", "calllist", "campaigns", "tasks", "live"], bar: true, count: "calls" },
+  { id: "calls", group: "sell", label: "Calls", icon: "calls", members: ["phonecalls", "outreach", "outreachall", "outreachrules", "offerconsent", "calllist", "campaigns", "tasks", "live"], bar: true, count: "calls" },
   { id: "chats", group: "sell", label: "Chats", icon: "chats", members: ["chats", "outbox", "templates"], bar: true, count: "chats" },
   { id: "followups", group: "sell", label: "Follow-ups", icon: "followups", members: ["followups"], count: "followups" },
   { id: "visits", group: "sell", label: "Store visits", icon: "visits", members: ["visits"], count: "visits", labelOf: "visits" },
@@ -218,7 +224,7 @@ export const MENU: readonly MenuEntry[] = [
   { id: "aiteam", group: "aiteam", label: "My AI team", icon: "aiteam", members: ["office"], count: "aiteam" },
   { id: "train", group: "aiteam", label: "Train how it talks", icon: "train", members: ["train"] },
   { id: "phone", group: "aiteam", label: "Phone number", icon: "phone", members: ["phone", "integrations"] },
-  { id: "sources", group: "setup", label: "Lead sources", icon: "sources", members: ["lead-sources", "connectors"] },
+  { id: "sources", group: "setup", label: "Lead sources", icon: "sources", members: ["lead-sources", "connectors", "developers"] },
   // Settings: the business and plan, members, language and look, security and privacy, My profile (always there for everyone); Team is its tab
   { id: "settings", group: "setup", label: "Settings", icon: "settings", members: ["settings", "team"] },
 ];
@@ -499,22 +505,39 @@ export function itemFor(pathname: string, tab: string | null): { group: NavGroup
  * DESIGN SYSTEM v6 (DESIGN_V6; owner 13 Nov 2026): the side menu is ONE short list, Today, My assistant (with its status), Calls, Chats, Leads, Campaigns, Reports, and under "Setup": Catalogue, Phone numbers, Billing. A row is made of the PAGES (nav ids above) it holds; it goes to the first page the role and
  * the business type are offered and owns the paths of all of them, so the current marker and the way back stay right. A row with no page offered is not drawn. Every page keeps its address.
  */
-export type V6Row = { id: string; label: string; icon: IconKey; pages: readonly string[]; count?: CountKey; status?: "assistant"; /** The row exists only while this feature is on (JOBS: the Jobs row). */ onlyWith?: string; /** The row leaves the menu while this feature is on (JOBS: Campaigns and Rules are jobs; their other pages move under Jobs). */ hiddenWith?: string };
+export type V6Row = { id: string; label: string; icon: IconKey; pages: readonly string[]; count?: CountKey; status?: "assistant"; /** While this feature is on, these pages are not tabs of the row. */ withoutWhen?: { feature: string; pages: readonly string[] }; /** The row exists only while this feature is on (JOBS: the Jobs row). */ onlyWith?: string; /** The row leaves the menu while this feature is on (JOBS: Campaigns and Rules are jobs; their other pages move under Jobs). */ hiddenWith?: string };
 export const MENU_V6: readonly { id: MenuGroupId; label: string; rows: readonly V6Row[] }[] = [
   {
     id: "d-main",
     label: "",
     rows: [
       { id: "v6-today", label: "Today", icon: "today", pages: ["today", "assistant"], count: "today" },
-      // JOBS (owner 19 Nov): everything the assistant does for the shop, one row of its own; there only while JOBS is on (the page is offered by the feature "jobs")
+      // JOBS (owner 19 Nov): everything the assistant does for the shop, one row of its own; there only while JOBS is on (the page is offered by the feature "jobs"). EMPLOYEES: the AI employees are its first tab.
       { id: "v6-jobs", label: "AI Team", icon: "jobs", pages: ["employees", "jobs", "offerconsent", "calllist", "tasks"], onlyWith: "jobs" },
       { id: "v6-myassistant", label: "My assistant", icon: "assistant", pages: ["myassistant", "train", "office"], status: "assistant" },
+    ],
+  },
+  {
+    // App structure, step 1 (owner, 27 Nov 2026): what came out of the calls and chats. "Conversations" is today's Chats page (its transcripts and replies; calls are under Calling); "Performance" is the Reports page (what exists: this week, lead report, everything it did).
+    id: "d-results",
+    label: "Results",
+    rows: [
+      { id: "v6-leads", label: "Leads", icon: "leads", pages: ["leaddesk", "leads", "followups", "visits", "map", "import", "sites"], count: "leads" },
+      { id: "v6-chats", label: "Conversations", icon: "chats", pages: ["chats", "outbox", "templates"], count: "chats" },
+      { id: "v6-reports", label: "Performance", icon: "report", pages: ["performance", "report", "everything"] },
+    ],
+  },
+  {
+    // the work the assistant does by phone: calls, campaigns, the leads that arrive from outside (sources and their numbers, tabs of ONE entry) and the Lead Finder
+    id: "d-calling",
+    label: "Calling",
+    rows: [
       { id: "v6-calls", label: "Calls", icon: "calls", pages: ["phonecalls", "live"], count: "calls" },
-      { id: "v6-chats", label: "Chats", icon: "chats", pages: ["chats", "outbox", "templates"], count: "chats" },
-      { id: "v6-leads", label: "Leads", icon: "leads", pages: ["leaddesk", "leads", "followups", "visits", "map", "retailers", "import", "sites", "lead-sources", "connectors"], count: "leads" },
-      // Campaigns is its own page (owner, 13 Nov 2026: not inside the Calls tabs); the call list and the tasks are its tabs
-      { id: "v6-campaigns", label: "Campaigns", icon: "campaigns", pages: ["outreach", "outreachrules", "offerconsent", "campaigns", "calllist", "tasks"], hiddenWith: "jobs" },
-      { id: "v6-reports", label: "Reports", icon: "report", pages: ["report", "leadreport", "everything"] },
+      // with JOBS on, /campaigns and /outreach open the AI Team (a campaign is a job there): the row then opens the Campaigns page with ?all=1 (page `outreachall`)
+      // (Payment reminders is not a tab while JOBS is on: its address opens the AI Team, where it is a job)
+      { id: "v6-campaigns", label: "Campaigns", icon: "campaigns", pages: ["outreachall", "outreach", "outreachrules", "campaigns"], withoutWhen: { feature: "jobs", pages: ["campaigns"] } },
+      { id: "v6-instant", label: "Instant leads", icon: "integrations", pages: ["lead-sources", "leadreport", "connectors"] },
+      { id: "v6-find", label: "Find customers", icon: "retailers", pages: ["retailers"] },
     ],
   },
   {
@@ -524,9 +547,11 @@ export const MENU_V6: readonly { id: MenuGroupId; label: string; rows: readonly 
       // JOBS (planner, 19 Nov): "What you sell" replaces Catalogue in this place while JOBS is on; the old pages keep their addresses and are one tap away from it
       { id: "v6-sell", label: "What you sell", icon: "catalogue", pages: ["sell"], onlyWith: "jobs" },
       { id: "v6-catalogue", label: "Catalogue", icon: "catalogue", pages: ["sarees", "catalogue", "programmes"], hiddenWith: "jobs" },
-      { id: "v6-phone", label: "Phone numbers", icon: "phone", pages: ["phone", "integrations"] },
+      { id: "v6-phone", label: "Phone numbers and channels", icon: "phone", pages: ["phone", "integrations"] },
       { id: "v6-billing", label: "Billing", icon: "dues", pages: ["billing"] },
+      // pinned to the foot of the side menu (SideNav), after Settings
       { id: "v6-settings", label: "Settings", icon: "settings", pages: ["settings", "team"] },
+      { id: "v6-developers", label: "Developers", icon: "integrations", pages: ["developers"] },
     ],
   },
 ];
@@ -538,7 +563,8 @@ export function menuGroupsV6(role: Role, view?: PackFrame | null): V6Group[] {
     const items = g.rows.flatMap((r): V6Item[] => {
       const features = view?.features ?? [];
       if ((r.onlyWith && !features.includes(r.onlyWith)) || (r.hiddenWith && features.includes(r.hiddenWith))) return [];
-      const mine = r.pages.flatMap((id) => pages.filter((p) => p.id === id)).filter((p) => p.roles.includes(role) && offered(p, view)).map((p) => (p.pathIf && view?.modules.includes(p.pathIf.module) ? { ...p, path: p.pathIf.path } : p));
+      const gone: readonly string[] = r.withoutWhen && features.includes(r.withoutWhen.feature) ? r.withoutWhen.pages : [];
+      const mine = r.pages.filter((id) => !gone.includes(id)).flatMap((id) => pages.filter((p) => p.id === id)).filter((p) => p.roles.includes(role) && offered(p, view)).map((p) => (p.pathIf && view?.modules.includes(p.pathIf.module) ? { ...p, path: p.pathIf.path } : p));
       const first = mine[0];
       if (!first) return [];
       return [
@@ -574,5 +600,10 @@ export function activeV6Id(groups: readonly V6Group[], pathname: string, tab: st
   if (rest === "/plans" || rest.startsWith("/plans/")) return groups.flatMap((g) => g.items).find((i) => i.id === "v6-billing")?.id ?? null;
   const page = itemFor(pathname, tab);
   if (!page) return null;
-  return groups.flatMap((g) => g.items).find((i) => i.members.includes(page.item.id))?.id ?? null;
+  const items = groups.flatMap((g) => g.items);
+  const mine = items.find((i) => i.members.includes(page.item.id))?.id;
+  if (mine) return mine;
+  // the page's own entry can be switched off while another entry of the same row takes its place (JOBS on: `outreach` gives way to `outreachall`, the same address): the row is still the one
+  const row = MENU_V6.flatMap((g) => g.rows).find((r) => r.pages.includes(page.item.id));
+  return items.find((i) => i.id === row?.id)?.id ?? null;
 }

@@ -32,10 +32,11 @@ export function parseOptions(json: unknown): TopupOptions {
     checkoutReady: bool(x.checkout_ready, "checkout_ready"),
   };
 }
-export type Order = { mode: "test" | "fake" | "live"; orderId: string; keyId: string | null; amountPaise: number; addedText: string; gstText: string; totalText: string; name: string; description: string };
+/** `provider` and `paymentSessionId` (C1, docs/contracts/billing-cashfree.md): with Cashfree the order carries a payment session instead of a public key. */
+export type Order = { mode: "test" | "fake" | "live"; provider: "razorpay" | "cashfree" | "fake"; paymentSessionId: string | null; orderId: string; keyId: string | null; amountPaise: number; addedText: string; gstText: string; totalText: string; name: string; description: string };
 export function parseOrder(json: unknown): Order {
   const x = rec(json, "order");
-  return { mode: x.mode === "live" || x.mode === "fake" ? x.mode : "test", orderId: str(x.order_id, "order_id", 80), keyId: typeof x.key_id === "string" && x.key_id.length <= 80 ? x.key_id : null, amountPaise: int(x.amount_paise, "amount_paise", 100, 10_000_000_00), addedText: text(x.added_text, "added_text"), gstText: text(x.gst_text, "gst_text"), totalText: text(x.total_text, "total_text"), name: str(x.name, "name", 80), description: str(x.description, "description", 120) };
+  return { mode: x.mode === "live" || x.mode === "fake" ? x.mode : "test", provider: x.provider === "cashfree" ? "cashfree" : x.provider === "fake" ? "fake" : "razorpay", paymentSessionId: typeof x.payment_session_id === "string" && x.payment_session_id.length > 0 && x.payment_session_id.length <= 400 ? x.payment_session_id : null, orderId: str(x.order_id, "order_id", 80), keyId: typeof x.key_id === "string" && x.key_id.length <= 80 ? x.key_id : null, amountPaise: int(x.amount_paise, "amount_paise", 100, 10_000_000_00), addedText: text(x.added_text, "added_text"), gstText: text(x.gst_text, "gst_text"), totalText: text(x.total_text, "total_text"), name: str(x.name, "name", 80), description: str(x.description, "description", 120) };
 }
 export type Topup = { orderId: string; state: "pending" | "paid" | "failed" | "abandoned"; addedText: string; totalText: string; failureText: string | null; createdAt: string; paidAt: string | null; invoiceNumber: string | null; refunded: boolean };
 const STATES = ["pending", "paid", "failed", "abandoned"] as const;
@@ -63,25 +64,30 @@ export function parseStatement(json: unknown): Statement {
     balanceText: typeof x.balance_text === "string" ? x.balance_text.slice(0, 60) : "",
   };
 }
-export type Invoice = { number: string; kind: string; issuedAt: string; description: string; subtotalText: string; gstText: string; totalText: string; gstPercent: number | null; split: "cgst_sgst" | "igst" | null; buyerName: string | null; buyerGstin: string | null; sellerName: string | null; sellerGstin: string | null; draft: boolean; lines: { label: string; text: string }[] };
+export type Invoice = { number: string; kind: string; issuedAt: string; description: string; subtotalText: string; gstText: string; totalText: string; gstPercent: number | null; split: "cgst_sgst" | "igst" | null; buyerName: string | null; buyerGstin: string | null; sellerName: string | null; sellerGstin: string | null; draft: boolean; lines: { label: string; text: string }[];
+  /** the fields of a proper tax invoice (C1 adds them; each is optional and left out of the sheet when the API does not send it) */
+  totalPaise: number | null; reverseCharge: boolean | null; againstNumber: string | null; sellerAddress: string | null; sellerSac: string | null; sellerPan: string | null; sellerEmail: string | null; sellerState: string | null; buyerAddress: string | null; buyerState: string | null; buyerStateCode: string | null; placeOfSupply: string | null; paymentMethod: string | null; paymentReference: string | null; paidAt: string | null; status: string | null; cgstText: string | null; sgstText: string | null; igstText: string | null };
 export function parseInvoice(json: unknown): Invoice {
   const x = rec(json, "invoice");
   const t = (k: string): string => (typeof x[k] === "string" ? (x[k] as string).slice(0, 80) : "");
+  const opt = (k: string, max: number): string | null => (typeof x[k] === "string" && (x[k] as string).trim() !== "" ? (x[k] as string).trim().slice(0, max) : null);
   const split = x.tax_split === "cgst_sgst" || x.tax_split === "igst" ? x.tax_split : null;
   const lines: { label: string; text: string }[] = [];
   if (split === "cgst_sgst") lines.push({ label: "CGST 9%", text: t("cgst_text") }, { label: "SGST 9%", text: t("sgst_text") });
   else if (split === "igst") lines.push({ label: "IGST 18%", text: t("igst_text") });
-  return { number: str(x.number, "number", 20), kind: t("kind"), issuedAt: str(x.issued_at, "issued_at", 40), description: t("description"), subtotalText: t("subtotal_text"), gstText: t("gst_text"), totalText: t("total_text"), gstPercent: typeof x.gst_percent === "number" ? x.gst_percent : null, split, buyerName: t("buyer_name") || null, buyerGstin: t("buyer_gstin") || null, sellerName: t("seller_name") || null, sellerGstin: t("seller_gstin") || null, draft: x.seller_details_missing === true, lines };
+  return { number: str(x.number, "number", 20), kind: t("kind"), issuedAt: str(x.issued_at, "issued_at", 40), description: t("description"), subtotalText: t("subtotal_text"), gstText: t("gst_text"), totalText: t("total_text"), gstPercent: typeof x.gst_percent === "number" ? x.gst_percent : null, split, buyerName: t("buyer_name") || null, buyerGstin: t("buyer_gstin") || null, sellerName: t("seller_name") || null, sellerGstin: t("seller_gstin") || null, draft: x.seller_details_missing === true, lines,
+    totalPaise: typeof x.total_paise === "number" && Number.isSafeInteger(x.total_paise) && x.total_paise >= 0 ? x.total_paise : null, reverseCharge: typeof x.reverse_charge === "boolean" ? x.reverse_charge : null, againstNumber: opt("against_number", 20), sellerAddress: opt("seller_address", 300), sellerSac: opt("seller_sac", 20), sellerPan: opt("seller_pan", 20), sellerEmail: opt("seller_email", 120), sellerState: opt("seller_state", 60), buyerAddress: opt("buyer_address", 300), buyerState: opt("buyer_state", 60), buyerStateCode: opt("buyer_state_code", 4), placeOfSupply: opt("place_of_supply", 80), paymentMethod: opt("payment_method", 60), paymentReference: opt("payment_reference", 120), paidAt: opt("paid_at", 40), status: opt("status", 20), cgstText: opt("cgst_text", 40), sgstText: opt("sgst_text", 40), igstText: opt("igst_text", 40) };
 }
 
 export const REASONS = ["topup_amount_invalid", "forbidden", "mfa_required", "unavailable"] as const;
-export type CreditsFail = { ok: false; error: "amount" | "forbidden" | "mfa" | "unavailable" };
+export type CreditsFail = { ok: false; error: "amount" | "forbidden" | "mfa" | "billing_state" | "unavailable" };
 export function failOf(error: unknown): CreditsFail {
   if (error instanceof ApiAuthError) throw error;
   if (error instanceof ApiRequestError) {
     const w = error.reason ?? error.code;
     if (w === "topup_amount_invalid" || error.status === 422) return { ok: false, error: "amount" };
     if (w === "mfa_required") return { ok: false, error: "mfa" };
+    if (w === "billing_state_required") return { ok: false, error: "billing_state" }; // 409: no GSTIN and no chosen state yet; nothing was asked of the payment provider
     if (error.status === 403) return { ok: false, error: "forbidden" };
   }
   return { ok: false, error: "unavailable" };
@@ -117,3 +123,44 @@ export function parseBalanceAndDebt(json: unknown): Balance {
   return { balance: parseBillingBalance(json), debtPaise: owed };
 }
 export const getBalance = async (token: string, t: string): Promise<Balance> => parseBalanceAndDebt(await apiRequest(`${base(t)}/balance`, token));
+
+/**
+ * A plan purchase or change (pricing v2, docs/contracts/pricing-v2.md; Cashfree: billing-cashfree.md): `POST /billing/orders {purpose: "plan_change", plan_id, interval: "monthly"}` answers the order the browser pays; the same confirm and checkout code as a top-up.
+ * `mode` is read when the API sends it (Cashfree sandbox while "test"); without it the order is a test one.
+ */
+export function parsePlanOrder(json: unknown, planName: string): Order {
+  const x = rec(json, "plan order");
+  const total = int(x.total_paise ?? x.amount_paise, "total_paise", 100, 10_000_000_00);
+  return { mode: x.mode === "live" || x.mode === "fake" ? x.mode : "test", provider: x.provider === "cashfree" ? "cashfree" : x.provider === "fake" ? "fake" : "razorpay", paymentSessionId: typeof x.payment_session_id === "string" && x.payment_session_id.length > 0 && x.payment_session_id.length <= 400 ? x.payment_session_id : null, orderId: str(x.order_id, "order_id", 80), keyId: typeof x.key_id === "string" && x.key_id.length <= 80 ? x.key_id : null, amountPaise: total, addedText: text(x.amount_text ?? x.total_text, "amount_text"), gstText: text(x.gst_text ?? "", "gst_text"), totalText: text(x.total_text, "total_text"), name: "Stack19", description: planName };
+}
+export async function createPlanOrder(token: string, t: string, planId: string, planName: string): Promise<Order> {
+  return parsePlanOrder(await apiRequest(`${base(t)}/orders`, token, { method: "POST", body: JSON.stringify({ purpose: "plan_change", plan_id: planId, interval: "monthly" }) }), planName);
+}
+export async function confirmPlanOrder(token: string, t: string, orderId: string, paymentId: string, signature: string): Promise<void> {
+  await apiRequest(`${base(t)}/orders/${encodeURIComponent(orderId)}/confirm`, token, { method: "POST", body: JSON.stringify({ payment_id: paymentId, signature }) });
+}
+/**
+ * The FIRST plan (or a new one after a cancelled one; C1's docs/contracts/billing-cashfree.md): `POST /subscription-checkout` makes what the browser pays (nothing is charged yet), then `POST /subscribe`
+ * with the checkout's reference starts the plan only when the provider says it is paid. A running plan is CHANGED with an order instead (`createPlanOrder`).
+ */
+export function parseFirstPlanOrder(json: unknown, planName: string): Order {
+  const x = rec(json, "subscription checkout");
+  const provider = x.provider === "cashfree" ? "cashfree" : x.provider === "fake" ? "fake" : null;
+  if (provider === null) throw new ApiContractError("this checkout cannot be opened here"); // (Razorpay's subscription checkout is not built: it is never sent where plans are sold)
+  const session = typeof x.payment_session_id === "string" && x.payment_session_id.length > 0 && x.payment_session_id.length <= 400 ? x.payment_session_id : null;
+  if (provider === "cashfree" && session === null) throw new ApiContractError("payment_session_id");
+  const amount = typeof x.amount_paise === "number" && Number.isSafeInteger(x.amount_paise) && x.amount_paise >= 0 ? x.amount_paise : 0;
+  return { mode: x.mode === "live" || x.mode === "fake" ? x.mode : "test", provider, paymentSessionId: session, orderId: provider === "fake" ? "fake" : str(x.order_id, "order_id", 80), keyId: null, amountPaise: amount, addedText: text(x.amount_text, "amount_text"), gstText: text(x.gst_text ?? "", "gst_text"), totalText: text(x.total_text, "total_text"), name: "Stack19", description: planName };
+}
+export async function createFirstPlanOrder(token: string, t: string, planId: string, planName: string): Promise<Order> {
+  return parseFirstPlanOrder(await apiRequest(`${base(t)}/subscription-checkout`, token, { method: "POST", body: JSON.stringify({ plan_id: planId, interval: "monthly" }) }), planName);
+}
+/** Safe to repeat with the same reference. */
+export async function startPlan(token: string, t: string, planId: string, checkoutRef: string): Promise<void> {
+  await apiRequest(`${base(t)}/subscribe`, token, { method: "POST", body: JSON.stringify({ plan_id: planId, interval: "monthly", checkout_ref: checkoutRef }) });
+}
+export type StartFail = CreditsFail | { ok: false; error: "not_verified" };
+
+export async function cancelPlan(token: string, t: string): Promise<void> {
+  await apiRequest(`${base(t)}/plan/cancel`, token, { method: "POST", body: JSON.stringify({}) });
+}

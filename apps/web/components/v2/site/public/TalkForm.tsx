@@ -7,7 +7,7 @@ import { btnPrimary } from "@/components/v2/site/ui";
 import type { TalkAction } from "@/lib/public/demo";
 
 export type TalkWords = {
-  name: string; contact: string; type: string; choose: string; time: string; what: string; consent: string; privacy: string; submit: string; note: string;
+  name: string; contact: string; type: string; choose: string; time: string; what: string; consent: string; /** the optional box about a phone call */ callOk: string; privacy: string; submit: string; note: string;
   okTitle: string; okBody: string; errName: string; errContact: string; errConsent: string; errRate: string; errCheck: string; errGeneric: string; errBusy: string; /** "We received it. Reference {ref}." (a stored request only). */ okRef: string;
   types: readonly { id: string; label: string }[]; times: readonly { id: string; label: string }[];
 };
@@ -26,6 +26,7 @@ export function TalkForm({ lang, words, action, privacyHref, turnstile = null }:
   const [time, setTime] = useState(words.times[0]?.id ?? "morning");
   const [what, setWhat] = useState("");
   const [consent, setConsent] = useState(false);
+  const [callOk, setCallOk] = useState(false); // never pre-ticked, never required (owner, 30 Nov 2026)
   const [trap, setTrap] = useState("");
   const [problem, setProblem] = useState<string | null>(null);
   const [done, setDone] = useState(false);
@@ -59,7 +60,7 @@ export function TalkForm({ lang, words, action, privacyHref, turnstile = null }:
         setProblem(null);
         start(async () => {
           try {
-            const out = await action({ lang, name, contact, type: type || "other", time, what, consent, website: trap, turnstileToken: token });
+            const out = await action({ lang, name, contact, type: type || "other", time, what, consent, callOk: callOk && !contact.includes("@"), website: trap, turnstileToken: token });
             if (out.ok) {
               setReference(out.reference ?? null);
               setDone(true);
@@ -118,6 +119,12 @@ export function TalkForm({ lang, words, action, privacyHref, turnstile = null }:
           <a href={privacyHref} target="_blank" rel="noopener" className="font-semibold text-brand-text underline underline-offset-2">{words.privacy}</a>
         </span>
       </label>
+      {contact.includes("@") ? null : (
+        <label className="flex items-start gap-3 text-base" data-part="talk-call-ok">
+          <input type="checkbox" checked={callOk} onChange={(e) => setCallOk(e.target.checked)} className="mt-0.5 size-6 shrink-0 accent-brand-text" />
+          <span>{words.callOk}</span>
+        </label>
+      )}
       {problem ? <p role="alert" className="flex items-center gap-3 text-base font-medium text-ink"><span aria-hidden="true" className="size-2.5 shrink-0 rounded-full bg-[#c2410c]" />{problem}</p> : null}
       {turnstile ? <Turnstile siteKey={turnstile} lang={lang} onToken={setToken} again={again} /> : null}
       <button type="submit" disabled={pending || (turnstile !== null && token === null)} className={`${btnPrimary} self-start disabled:opacity-60 max-sm:w-full`}>

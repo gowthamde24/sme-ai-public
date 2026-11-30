@@ -1,3 +1,4 @@
+import { parseBackground, type CallBackground } from "./background";
 import { readChatCard } from "@/lib/api/lead-finder-card";
 import type { ConfirmAction } from "@/lib/api/turns";
 import { languageTag, parseWhen } from "@/lib/api/plan-when";
@@ -23,13 +24,15 @@ export type LimitReason = "session" | "daily_limit" | "idle" | "goodbye";
 export type VoiceSource = { kind: string; label: string };
 
 export type ServerMessage =
-  | { type: "ready"; sessionId: string; language: VoiceLang; sessionSeconds: number | null; daySecondsLeft: number | null; /** The conversation the spoken turns belong to (the written chat's own thread); null from an older API. */ conversationId: string | null }
+  | { type: "ready"; sessionId: string; language: VoiceLang; /** practice_call: the call\'s background sound to loop; absent or null = none */ background?: CallBackground | null; sessionSeconds: number | null; daySecondsLeft: number | null; /** The conversation the spoken turns belong to (the written chat's own thread); null from an older API. */ conversationId: string | null }
   | { type: "state"; state: VoiceState; step: Step | null }
   | { type: "caption"; who: "user" | "assistant"; text: string; final: boolean; spoken: boolean }
   /** What the person is saying, word by word (final: false), then once settled (final: true). */
   | { type: "transcript"; text: string; final: boolean }
   /** An ACTION is proposed: the plan waits for the owner's yes (a tap, or a spoken "yes" the API recognises). */
   | { type: "confirm_action"; action: ConfirmAction }
+  /** practice_call: what a real call would do with what was just said (nothing is saved in practice) */
+  | { type: "practice_outcome"; doNotCall: "yes" | "unsure" }
   /** The Lead Finder's card (docs/contracts/lead-finder.md 1b): a search's plan waiting for the OK, or its result after a spoken "yes". Read with the same SearchOut reader as the typed chat's. */
   | { type: "lead_finder"; card: LeadFinderCard }
   /** The owner's answer to a plan went through (by tap or by voice). */
@@ -67,7 +70,7 @@ export function parseServerMessage(raw: unknown): ServerMessage | null {
   switch (json.type) {
     case "ready": {
       const limits = isRec(json.limits) ? json.limits : {};
-      return isVoiceLang(json.language) && typeof json.session_id === "string" ? { type: "ready", sessionId: json.session_id.slice(0, 80), language: json.language, sessionSeconds: num(limits.session_seconds), daySecondsLeft: num(limits.day_seconds_left), conversationId: typeof json.conversation_id === "string" && UUID.test(json.conversation_id) ? json.conversation_id : null } : null;
+      return isVoiceLang(json.language) && typeof json.session_id === "string" ? { type: "ready", sessionId: json.session_id.slice(0, 80), language: json.language, ...(parseBackground(json.background) ? { background: parseBackground(json.background) } : {}), sessionSeconds: num(limits.session_seconds), daySecondsLeft: num(limits.day_seconds_left), conversationId: typeof json.conversation_id === "string" && UUID.test(json.conversation_id) ? json.conversation_id : null } : null;
     }
     case "state": {
       if (json.state !== "listening" && json.state !== "thinking" && json.state !== "speaking" && json.state !== "paused") return null;
@@ -98,6 +101,8 @@ export function parseServerMessage(raw: unknown): ServerMessage | null {
       if ((json.who !== "user" && json.who !== "assistant") || t === null) return null;
       return { type: "caption", who: json.who, text: t, final: json.final !== false, spoken: json.spoken !== false };
     }
+    case "practice_outcome":
+      return json.do_not_call === "yes" || json.do_not_call === "unsure" ? { type: "practice_outcome", doNotCall: json.do_not_call } : null;
     case "audio_end":
       return { type: "audio_end", turn: num(json.turn) ?? 0 };
     case "audio_stop":
@@ -177,8 +182,8 @@ export function endWordOf(close: { code: number; reason?: string } | null, last:
 /** The messages to the API. `sttLanguage` pins the recogniser to one language (partials come in that script from the first word; absent = the API listens for any language). `mode` "dictate" = words only (no answer, no voice, nothing stored); `conversationId` = the written chat's thread, so typed, dictated and spoken turns are ONE conversation. */
 /** "practice_call" (app v4, C1 #402): the Owner plays a customer and hears the phone assistant exactly as a caller would (the saved training, the inbound opening line); nothing is stored. */
 export type VoiceMode = "live" | "dictate" | "practice_call";
-export const startMessage = (accessToken: string, language: VoiceLang, extra: { mode?: VoiceMode; conversationId?: string | null; sttLanguage?: VoiceLang | null } = {}): string =>
-  JSON.stringify({ type: "start", access_token: accessToken, language, ...(extra.mode === "dictate" || extra.mode === "practice_call" ? { mode: extra.mode } : {}), ...(extra.sttLanguage ? { stt_language: extra.sttLanguage } : {}), ...(extra.conversationId && UUID.test(extra.conversationId) ? { conversation_id: extra.conversationId } : {}) });
+export const startMessage = (accessToken: string, language: VoiceLang, extra: { mode?: VoiceMode; conversationId?: string | null; sttLanguage?: VoiceLang | null; /** practice_call only: the AI employee who answers (absent or unknown = the main one, as on a real call) */ employeeId?: string | null } = {}): string =>
+  JSON.stringify({ type: "start", access_token: accessToken, language, ...(extra.mode === "practice_call" && extra.employeeId && UUID.test(extra.employeeId) ? { employee_id: extra.employeeId } : {}), ...(extra.mode === "dictate" || extra.mode === "practice_call" ? { mode: extra.mode } : {}), ...(extra.sttLanguage ? { stt_language: extra.sttLanguage } : {}), ...(extra.conversationId && UUID.test(extra.conversationId) ? { conversation_id: extra.conversationId } : {}) });
 export const BARGE_IN = JSON.stringify({ type: "barge_in" });
 /** "Something made a sound while it spoke": the API pauses the reply and judges it (a cough, "hmm", "haan", "ok" = it resumes after a short quiet; real words = it ends the reply and those words are the next turn). An API that does not know it treats it as a plain barge_in. */
 export const BARGE_IN_VERIFY = JSON.stringify({ type: "barge_in", verify: true });

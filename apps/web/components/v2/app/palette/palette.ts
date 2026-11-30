@@ -8,7 +8,9 @@
  * A label matches in every language of the app and in English (`names`: the words of each language, the person's own first), whatever the case, the spaces or the punctuation.
  */
 export type PaletteKind = "page" | "action" | "record" | "ask" | "recent";
-export type PaletteItem = { id: string; kind: PaletteKind; label: string; names: readonly string[]; href: string; sub?: string };
+export type PaletteItem = { id: string; kind: PaletteKind; label: string; names: readonly string[]; href: string; sub?: string; /** a record's own kind (lead, call, chat ...): the palette groups the records by it, with a header and an icon */ recordKind?: string };
+/** The kinds of record, in the order the palette lists them (the same as the API's). */
+export const RECORD_KINDS = ["lead", "customer", "call", "chat", "quote", "order", "item", "campaign", "student"] as const;
 /** Each item's words in the four languages of the app (the person's own first), built by the server (names.ts). */
 export type PaletteNames = Readonly<Record<string, readonly string[]>>;
 
@@ -30,7 +32,9 @@ export const ACTIONS = [
   { id: "find", key: "palette.act.find", path: "/retailers", needs: "m-find", admins: false },
   { id: "hours", key: "palette.act.hours", path: "/settings?section=assistant", needs: "m-train", admins: false },
   { id: "train", key: "palette.act.train", path: "/ai-team/training", needs: "m-train", admins: false },
-  { id: "topup", key: "palette.act.topup", path: "/settings?section=plan", needs: null, admins: true },
+  { id: "topup", key: "palette.act.topup", path: "/billing", needs: null, admins: true },
+  /** AI employees (EMPLOYEES; names.ts gives it words only while they are on): the wizard */
+  { id: "hire", key: "palette.act.hire", path: "/employees/new", needs: null, admins: true },
   /** JOBS: the Do-Not-Call list (names.ts gives it words only while JOBS is on, and an action without words is not offered). */
   { id: "dnc", key: "jobs.dnc.title", path: "/do-not-call", needs: null, admins: false },
 ] as const;
@@ -69,6 +73,14 @@ export function recordHref(base: string, kind: string, id: string): string | nul
       return `${base}/quotes/${id}`;
     case "student":
       return `${base}/students/${id}`;
+    case "call":
+      return `${base}/calls/${id}`;
+    case "chat":
+      return `${base}/chats/${id}`; // (`id` is the lead's id: C1)
+    case "item":
+      return `${base}/catalogue/${id}`;
+    case "campaign":
+      return `${base}/campaigns/${id}`;
     default:
       return null;
   }

@@ -36,33 +36,35 @@ const step = (n: number) => document.querySelector(`[data-step="${n}"]`) as HTML
 const states = () => [1, 2, 3, 4].map((n) => step(n).getAttribute("data-state-of"));
 
 describe("Get a phone number: four steps in one page", () => {
-  it("one step in hand at a time; Choose a number first, with Mobile and Landline, the digits, the numbers, never a price", async () => {
+  it("one step in hand at a time; Choose a number first, with Mobile and Landline tabs, the digits box, the numbers as radios, one Next", async () => {
     const { container } = await drawBuy();
     expect(states()).toEqual(["now", "off", "off", "off"]);
     expect([1, 2, 3, 4].map((n) => within(step(n)).getAllByRole("heading")[0].textContent)).toEqual(["Choose a number", "Your calling account", "Verification", "How you will use this number"]);
-    expect(screen.getByRole("button", { name: "Mobile" })).toHaveAttribute("aria-pressed", "true");
-    expect(screen.getByRole("button", { name: "Landline" })).toHaveAttribute("aria-pressed", "false");
-    expect(screen.getByLabelText("Starts with (optional)")).toBeInTheDocument();
+    expect(screen.getByRole("tab", { name: "Mobile" })).toHaveAttribute("aria-selected", "true");
+    expect(screen.getByRole("tab", { name: "Landline" })).toHaveAttribute("aria-selected", "false");
+    expect(screen.getByRole("searchbox", { name: "Search digits, e.g. 786" })).toBeInTheDocument();
     expect(screen.getAllByRole("radio")).toHaveLength(2);
-    expect(screen.getByRole("button", { name: "Use this number" })).toBeDisabled();
-    expect(container.textContent).not.toMatch(/₹|Rs\.?\s?\d|price|per month/i);
+    expect(screen.getByRole("button", { name: "Next" })).toBeDisabled();
+    // the workspace's first number comes with the plan: no price is invented for it
+    expect(container.textContent).not.toMatch(/₹|Rs\.?\s?\d|per month/i);
+    expect(screen.getAllByText("Mobile · Included in your plan")).toHaveLength(2);
     expectNoSentenceForm(container);
   });
 
-  it("the Landline tab asks for landline numbers; the digits go with Search", async () => {
+  it("the Landline tab asks for landline numbers; the digits filter the list and Enter asks the server for numbers that start with them", async () => {
     const a = buyActions();
     await drawBuy(a);
-    fireEvent.click(screen.getByRole("button", { name: "Landline" }));
+    fireEvent.click(screen.getByRole("tab", { name: "Landline" }));
     await waitFor(() => expect(a.search).toHaveBeenCalledWith("landline", "", 1));
-    fireEvent.change(screen.getByLabelText("Starts with (optional)"), { target: { value: "40" } });
-    fireEvent.click(screen.getByRole("button", { name: "Search" }));
+    fireEvent.change(screen.getByRole("searchbox"), { target: { value: "40" } });
+    fireEvent.keyDown(screen.getByRole("searchbox"), { key: "Enter" });
     await waitFor(() => expect(a.search).toHaveBeenLastCalledWith("landline", "40", 1));
   });
 
   it("step 2: Individual | Business, a name, the e-mail you signed in with (not editable), and 'You cannot change these later'", async () => {
     const { container } = await drawBuy();
     fireEvent.click(screen.getAllByRole("radio")[0]);
-    fireEvent.click(screen.getByRole("button", { name: "Use this number" }));
+    fireEvent.click(screen.getByRole("button", { name: "Next" }));
     expect(states()).toEqual(["done", "now", "off", "off"]);
     expect(step(1)).toHaveTextContent("+91 94294 92465");
     expect(screen.getByRole("button", { name: "Individual" })).toHaveAttribute("aria-pressed", "true");
@@ -88,7 +90,7 @@ describe("Get a phone number: four steps in one page", () => {
   it("step 3 says: you verify yourself after you buy; PAN and Aadhaar make you, not us, the registered owner; no calls until it is done", async () => {
     await drawBuy();
     fireEvent.click(screen.getAllByRole("radio")[0]);
-    fireEvent.click(screen.getByRole("button", { name: "Use this number" }));
+    fireEvent.click(screen.getByRole("button", { name: "Next" }));
     fireEvent.change(screen.getByLabelText("Full name"), { target: { value: "Asha Rao" } });
     fireEvent.click(screen.getByRole("button", { name: "Continue" }));
     expect(states()).toEqual(["done", "done", "now", "off"]);
@@ -100,7 +102,7 @@ describe("Get a phone number: four steps in one page", () => {
   async function toStep4(a: ReturnType<typeof buyActions>, canEdit = true) {
     await drawBuy(a, { canEdit });
     fireEvent.click(screen.getAllByRole("radio")[1]);
-    fireEvent.click(screen.getByRole("button", { name: "Use this number" }));
+    fireEvent.click(screen.getByRole("button", { name: "Next" }));
     fireEvent.click(screen.getByRole("button", { name: "Business" }));
     fireEvent.change(screen.getByLabelText("Full name"), { target: { value: "Asha Rao" } });
     fireEvent.click(screen.getByRole("button", { name: "Continue" }));
@@ -336,7 +338,7 @@ describe("Get a phone number: step 3 offers Verify now, on this page (owner, 26 
     const out = render(<PhoneBuy words={WORDS} actions={buyActions()} canEdit email="asha@shop.in" verifyHref="/v?verify=1" kyc={kyc} kycFirst={first} />);
     await screen.findByText("+91 94294 92465");
     fireEvent.click(screen.getAllByRole("radio")[0]);
-    fireEvent.click(screen.getByRole("button", { name: "Use this number" }));
+    fireEvent.click(screen.getByRole("button", { name: "Next" }));
     fireEvent.change(screen.getByLabelText("Full name"), { target: { value: "Asha Rao" } });
     fireEvent.click(screen.getByRole("button", { name: "Continue" }));
     return out;
@@ -450,7 +452,7 @@ describe("Get a phone number: verification first, then buy (owner, 26 Nov 2026)"
     render(<PhoneBuy words={WORDS} actions={buyActions()} canEdit email="asha@shop.in" verifyHref="/v?verify=1" kyc={{ status, actions: verifyActions() }} kycFirst />);
     await screen.findByText("+91 94294 92465");
     fireEvent.click(screen.getAllByRole("radio")[0]);
-    fireEvent.click(screen.getByRole("button", { name: "Use this number" }));
+    fireEvent.click(screen.getByRole("button", { name: "Next" }));
     fireEvent.change(screen.getByLabelText("Full name"), { target: { value: "Asha Rao" } });
     fireEvent.click(screen.getByRole("button", { name: "Continue" }));
   };
@@ -557,7 +559,7 @@ describe("the money step: the first month of the number is held from the credits
     render(<PhoneBuy words={WORDS} actions={buyActions()} canEdit email="asha@shop.in" verifyHref="/v" kycFirst kyc={{ status: STATUS({ state: "not_started", accountType: null }), actions: verifyActions({ start, creditsHref: "/app/tenants/t1/billing" }) }} />);
     await screen.findByText("+91 94294 92465");
     fireEvent.click(screen.getAllByRole("radio")[0]);
-    fireEvent.click(screen.getByRole("button", { name: "Use this number" }));
+    fireEvent.click(screen.getByRole("button", { name: "Next" }));
     fireEvent.change(screen.getByLabelText("Full name"), { target: { value: "Asha Rao" } });
     fireEvent.click(screen.getByRole("button", { name: "Continue" }));
     expect(screen.getByText(/₹499 for the first month of your number is held from your credits/)).toBeInTheDocument();
@@ -574,7 +576,7 @@ describe("the money step: the first month of the number is held from the credits
     fireEvent.click(screen.getByRole("button", { name: "Stop and get my credits back" }));
     expect(cancel).not.toHaveBeenCalled();
     expect(screen.getByText(/gives ₹499 back to your balance/)).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "Yes, stop and refund" }));
+    fireEvent.click(screen.getByRole("button", { name: "Yes, stop and give it back" }));
     await waitFor(() => expect(cancel).toHaveBeenCalledTimes(1));
     await waitFor(() => expect(document.querySelector('[data-part="verify"]')).toHaveAttribute("data-state", "not_started"));
   });

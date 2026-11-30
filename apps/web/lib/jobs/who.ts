@@ -31,7 +31,7 @@ export type SpeaksPatch = Partial<Pick<Speaks, "language" | "tone" | "voice">>;
 
 const LISTS = { language: WHO_LANGUAGES, tone: WHO_TONES } as const;
 export type SpeaksKey = keyof typeof LISTS | "voice";
-export const isSpeaksKey = (k: unknown): k is SpeaksKey => typeof k === "string" && (k in LISTS || k === "voice");
+export const isSpeaksKey = (k: unknown): k is SpeaksKey => typeof k === "string" && (Object.prototype.hasOwnProperty.call(LISTS, k) || k === "voice"); // (its own keys only, not the ones every object inherits)
 /** Is `value` allowed for this key: one of the closed words, or (the voice) a catalogue id. */
 const allowed = (key: SpeaksKey, value: unknown): boolean => (key === "voice" ? isWhoVoice(value) : typeof value === "string" && (LISTS[key] as readonly string[]).includes(value));
 

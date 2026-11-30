@@ -7,6 +7,8 @@ import type { PlanResult, WorkspacePlan } from "@/lib/plan/types";
 
 const refresh = vi.fn();
 const payWithRazorpay = vi.fn();
+const payCashfree = vi.fn();
+vi.mock("@/lib/credits/checkout", () => ({ payCashfree: (...a: unknown[]) => payCashfree(...a) }));
 vi.mock("@/lib/plan/razorpay-client", () => ({ payWithRazorpay: (...a: unknown[]) => payWithRazorpay(...a) }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh }) }));
 
@@ -281,6 +283,23 @@ describe("the real checkout in the picker (RAZORPAY_CHECKOUT)", () => {
     await waitFor(() => expect(a.start).toHaveBeenCalledWith("growth", REF));
     expect(payWithRazorpay).toHaveBeenCalledWith(razorpay, "Growth");
     expect(await screen.findByRole("status")).toBeInTheDocument();
+  });
+
+  it("Cashfree: opens its hosted checkout with the session, then starts the plan with the order as the reference; Razorpay is not opened", async () => {
+    payCashfree.mockResolvedValue({ ok: true, paymentId: "cf_order_9", signature: "cashfree_no_signature" });
+    const a = drawWith(vi.fn(async () => ({ ok: true as const, provider: "cashfree" as const, orderId: "order_9", paymentSessionId: "session_abc", mode: "test" as const, amountPaise: 249900 })));
+    await submit();
+    await waitFor(() => expect(a.start).toHaveBeenCalledWith("growth", "cf:order_9"));
+    expect(payCashfree).toHaveBeenCalledWith({ orderId: "order_9", mode: "test" }, "session_abc");
+    expect(payWithRazorpay).not.toHaveBeenCalled();
+  });
+
+  it("closing Cashfree's window starts nothing and asks for a payment method again", async () => {
+    payCashfree.mockResolvedValue({ ok: false, reason: "closed" });
+    const a = drawWith(vi.fn(async () => ({ ok: true as const, provider: "cashfree" as const, orderId: "order_9", paymentSessionId: "session_abc", mode: "test" as const, amountPaise: null })));
+    await submit();
+    expect(await screen.findByRole("alert")).toHaveTextContent(words["plan.err.no_payment_method"]);
+    expect(a.start).not.toHaveBeenCalled();
   });
 
   it("closing Razorpay's window starts nothing and asks for a payment method again, in our words", async () => {

@@ -12,7 +12,7 @@ Every refusal has one body: `{"error": {"code", "message", "retry_after", "reque
 - Extras are optional and differ by code. The common ones: `reason` (a closed word), `until` (a time), `fields` (the NAMES of the refused fields). Some codes carry others (the Extras column lists the keys per code). They do not repeat what the person submitted. **A client must treat every extra field as optional and ignore one it does not know.**
 - A code the web does not know yet: show `message` (the server's English sentence) or the generic "Something went wrong", plus `request_id`.
 
-## Codes (504)
+## Codes (513)
 
 | Code | Status | Area | Wait | Extras | Sentence the server sends today |
 |---|---|---|---|---|---|
@@ -26,6 +26,7 @@ Every refusal has one body: `{"error": {"code", "message", "retry_after", "reque
 | `agents_disabled` | 409 | assistant, main |  |  | Agents are not enabled for this workspace. |
 | `agents_unavailable` | 503 | agent_runs |  |  | Agents are not available right now. |
 | `ai_limit` | 429 | jobs | yes | reason | That is enough describing for today. Try again tomorrow. |
+| `ai_promise_stale` | 409 | talk_training |  |  | The wording has changed. Read the new one and accept it. |
 | `ai_team_unavailable` | 503 | ai_team |  |  | This is not available right now. |
 | `ai_undertaking_required` | 409 | talk_training |  |  | To stop saying it is an AI assistant, first accept the written undertaking. |
 | `already_has_number` | 409 | phone_numbers |  |  | This business already has a phone number. Give it back first. |
@@ -52,7 +53,8 @@ Every refusal has one body: `{"error": {"code", "message", "retry_after", "reque
 | `bad_cursor` | 422 | admin, knowledge, lead_finder |  |  | That page marker is not valid. |
 | `bad_request` | 400 | connectors, errors, whatsapp |  |  | Bad request. |
 | `being_sent` | 409 | outbox |  |  | This message is being handed over right now. Look again in a minute. |
-| `billing_unavailable` | 503 | billing, credits, main, pricing |  |  | Plans and billing are not available right now. |
+| `billing_state_required` | 409 | businessprofile |  |  | Before you pay, choose your state in Business billing details (or add your GSTIN). It decides the GST on your invoice. |
+| `billing_unavailable` | 503 | admin, billing, credits, main, pricing |  |  | Payments are not set up here. |
 | `business_profile_unavailable` | 503 | businessprofile |  |  | The business profile is not available right now. |
 | `business_type_unavailable` | 422 | main |  |  | That kind of business is not available yet. Choose one of the kinds on the sign-up page. |
 | `busy` | 503 | dpdp, errors, hardening |  |  | The service is busy. Try again in a moment. |
@@ -104,6 +106,7 @@ Every refusal has one body: `{"error": {"code", "message", "retry_after", "reque
 | `cooling_off` | 409 | main |  |  | The waiting period has not ended yet. Try again after it. |
 | `correction_invalid` | 422 | telephony |  |  | A note can't hold a phone number or an e-mail address. |
 | `credentials_invalid` | 422 | crm_push |  |  | Fill in every key. A key has no spaces. |
+| `credit_note_too_large` | 422 | admin |  |  | That is more than is left on this invoice after its earlier credit notes. |
 | `credits_needed` | 402 | business_kyc |  | balance_paise, needed_paise, needed_text | (the sentence varies: show `message`) |
 | `crm_push_unavailable` | 503 | crm_push | yes |  | (the sentence varies: show `message`) |
 | `custom_field_limit` | 409 | main |  |  | This business has the most fields it can have for that. |
@@ -177,6 +180,7 @@ Every refusal has one body: `{"error": {"code", "message", "retry_after", "reque
 | `import_state` | 409 | assistant_work, main |  |  | That import is not in a state that allows this. Check the file again. |
 | `indiamart_key_unreadable` | 503 | lead_sources |  |  | Your IndiaMART key could not be read right now. Try again in a minute. |
 | `individuals_not_allowed` | 422 | lead_finder |  | audience | (the sentence varies: show `message`) |
+| `insights_unavailable` | 503 | insights |  |  | This is not available right now. |
 | `integrations_unavailable` | 503 | integrations |  |  | This is not available on this system. |
 | `internal_error` | 500 | errors |  |  | Something went wrong on our side. |
 | `invalid` | 422 | activity |  | field | Say which limit to tighten. |
@@ -198,6 +202,7 @@ Every refusal has one body: `{"error": {"code", "message", "retry_after", "reque
 | `invitation_invalid` | 400 | team |  |  | That code is not valid. Check it and try again, or ask for a new one. |
 | `invitation_locked` | 429 | team | yes |  | Too many tries. Wait a little and try again. |
 | `invitation_not_pending` | 409 | main |  |  | That invitation was already used. |
+| `invoice_mail_limit` | 429 | credits | yes |  | This invoice was already e-mailed the most times allowed. Download it from the screen instead. |
 | `invoice_number_used` | 409 | main |  |  | That invoice number is already used. |
 | `job_locked` | 409 | jobs |  |  | This was approved or set up in another way, so it cannot be changed here. |
 | `job_not_set_up` | 409 | jobs |  |  | There is nothing to change here yet. Set the job up first. |
@@ -335,6 +340,7 @@ Every refusal has one body: `{"error": {"code", "message", "retry_after", "reque
 | `payment_not_verified` | 402 | pricing |  |  | The payment could not be verified. Nothing was added. |
 | `payment_provider_failed` | 502 | connectors |  |  | The payment service could not make the link. Nothing was sent to the customer. |
 | `payment_required` | 422 | pricing |  |  | This change has an amount to pay. Pay it first. |
+| `pdf_unavailable` | 503 | admin, credits |  |  | The PDFs cannot be made right now. The CSV download still works. |
 | `phone_code_unavailable` | 503 | signup |  |  | We cannot send a code right now. Please try again later. |
 | `phone_invalid` | 422 | jobs |  |  | That is not a phone number we can use. Check the digits. |
 | `phone_kyc_required` | 409 | phone_numbers |  |  | The phone provider has not accepted your business registration. A number can be taken once it has. |
@@ -389,7 +395,7 @@ Every refusal has one body: `{"error": {"code", "message", "retry_after", "reque
 | `quote_text_refused` | 409 | quotes |  |  | The stored quote cannot be rendered. |
 | `quote_text_unavailable` | 503 | quotes |  |  | Quote text is not available right now. |
 | `quotes_unavailable` | 503 | lead_finder, quotes |  |  | Quotes are not available right now. |
-| `rate_limited` | 429 | conversation, developer_api, dpdp, errors, hardening, integrations, lead_sources, pronunciation, signup, voicesample, whatsapp | yes |  | Request failed. |
+| `rate_limited` | 429 | conversation, developer_api, dpdp, errors, hardening, integrations, lead_sources, pronunciation, search, signup, voicesample, whatsapp | yes |  | Request failed. |
 | `reader_unavailable` | 503 | knowledge |  |  | Pictures and scanned pages cannot be read yet. Type or paste the text instead. |
 | `real_data_gate_closed` | 409 | main |  |  | This workspace accepts synthetic data only for now: use an e-mail address on a reserved domain (such as example.test) and a phone number that starts with +00. |
 | `real_data_not_open` | 422 | assistant_work |  |  | (the sentence varies: show `message`) |
@@ -401,6 +407,7 @@ Every refusal has one body: `{"error": {"code", "message", "retry_after", "reque
 | `recordings_not_removed` | 502 | ownvoice |  |  | The recordings could not be removed right now. Press delete again in a moment. |
 | `refund_already_done` | 409 | credits |  |  | That top-up already has a refund. |
 | `refund_declined` | 502 | credits |  |  | The payment provider did not refund. Nothing changed: the balance is back. |
+| `refund_in_progress` | 409 | admin |  |  | A refund of this payment is in progress. It makes its own credit note. |
 | `refund_not_a_topup` | 404 | credits |  |  | That is not a paid top-up of this business. |
 | `refund_nothing_unused` | 409 | credits |  |  | Nothing is left to refund: the balance from that top-up was used. |
 | `refund_unconfirmed` | 502 | credits |  |  | The refund was asked for but not confirmed. Do not repeat it: check the payment at Razorpay first. The unused balance stays taken out until you do. |
@@ -437,6 +444,7 @@ Every refusal has one body: `{"error": {"code", "message", "retry_after", "reque
 | `shop_closed` | 409 | main |  |  | The shop is closed that day. |
 | `signup_closed` | 409 | signup |  |  | Sign-up is not open yet. |
 | `signup_refused` | 409 | signup |  |  | That did not work. Please try again. |
+| `signup_unavailable` | 503 | signup |  |  | Sign-up is not available right now. |
 | `site_contact_invalid` | 422 | main |  |  | That site contact is not a contact of this business. |
 | `sites_unavailable` | 503 | sites |  |  | Sites are not available right now. |
 | `slot_full` | 409 | main |  |  | Every place in that time is taken. Choose another time. |
@@ -470,6 +478,7 @@ Every refusal has one body: `{"error": {"code", "message", "retry_after", "reque
 | `too_large` | 413 | calendar_in, commerce, connectors, lead_sources |  |  | Too large. |
 | `too_many_calls` | 429 | developer_api | yes |  | Ten calls are already open in this workspace. Wait for one to finish. |
 | `too_many_invitations` | 409 | main |  |  | Twenty invitations are waiting. Revoke one first. |
+| `too_many_invoices` | 422 | admin |  |  | (the sentence varies: show `message`) |
 | `too_many_keys` | 409 | developer_api |  |  | This workspace already has 10 active keys. Revoke one first. |
 | `too_many_photos` | 409 | main |  |  | An item can have at most 8 photos. |
 | `too_many_previews` | 429 | voice_notes | yes |  | Too many samples this hour. Try again later. |
@@ -487,7 +496,7 @@ Every refusal has one body: `{"error": {"code", "message", "retry_after", "reque
 | `unsupported_type` | 415 | knowledge, lead_sources |  |  | That kind of body is not accepted. |
 | `upstream_error` | 502 | agent_runs, assistant, catalogue, erasure, main, materials, today, voice_notes |  |  | The data layer failed. |
 | `upstream_unavailable` | 502 | lead_sources |  |  | Try again shortly. |
-| `validation_error` | 422 | agent_runs, assistant, assistant_context, assistant_work, campaigns, catalogue, connectors, conversation, crm, crm_push, dues, education, erasure, errors, evidence, followups, how_speaks, integrations, jobs, lead_profile, lead_sources, main, materials, numbers, opening, orders, outbox, outcomes, search, signup, sites, telephony, tenancy, visits, voice, voice_notes, voicesample, websearch |  | fields, reason | Invalid input. |
+| `validation_error` | 422 | agent_runs, assistant, assistant_context, assistant_work, campaigns, catalogue, connectors, conversation, crm, crm_push, dues, education, erasure, errors, evidence, followups, how_speaks, insights, integrations, jobs, lead_profile, lead_sources, main, materials, numbers, opening, orders, outbox, outcomes, search, signup, sites, telephony, tenancy, visits, voice, voice_notes, voicesample, websearch |  | fields, reason | Invalid input. |
 | `value_not_accepted` | 422 | enquiries |  |  | (the sentence varies: show `message`) |
 | `vision_unavailable` | 503 | assistant_context |  |  | Reading pictures and PDFs is not switched on for this system. Paste the text instead. |
 | `visit_state` | 409 | main |  |  | That cannot be done in the state the visit is in now. Reload and look again. |

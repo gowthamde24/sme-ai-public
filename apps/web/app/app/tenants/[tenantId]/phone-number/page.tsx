@@ -10,8 +10,10 @@ import { getLang } from "@/i18n/get-lang";
 import { ApiAuthError, ApiRequestError, fetchTenant } from "@/lib/api/client";
 import { isCanonicalUuid } from "@/lib/api/crm";
 import { escalate } from "@/lib/api/failure";
+import { CallingRules } from "@/components/v2/app/calls/panel/CallingRules";
 import { CallsAtOnce } from "@/components/v2/app/calls/panel/CallsAtOnce";
 import { readExtraLines } from "@/lib/extra-lines/source";
+import { PLAN_FACTS, rupees } from "@/lib/site/plans";
 import { readPhoneLines } from "@/lib/phone-lines/source";
 import { tiles } from "@/lib/phone-lines/types";
 import { callsPanel, extraLines, kycPerClient, phonePicker } from "@/lib/screens/flag";
@@ -67,6 +69,8 @@ export default async function PhoneNumberPage({ params, searchParams }: PageProp
         }
       : null;
   const shown = read.mode === "ok" ? (read.mock && lines.mode === "ok" && lines.mock ? tiles(lines.data.total, Math.min(1, lines.data.total)) : read.lines) : null;
+  // BEFORE YOU START CALLING (owner, 27 Nov 2026): our six rules, one component and one set of words for every screen that starts calling
+  const rules = <CallingRules words={wordsFor(lang, ["calling.rules."])} />;
   const once =
     read.mode === "off" ? null : (
       <CallsAtOnce words={wordsFor(lang, ["cpn.once.", "ln."])} lines={shown} owner={tenant.role === "owner"} test={read.mode === "ok" && read.mock} extra={extra} />
@@ -113,6 +117,10 @@ export default async function PhoneNumberPage({ params, searchParams }: PageProp
                 }}
               />
             </div>
+            <div className="mt-6 flex min-w-0 flex-col gap-4">
+              {once}
+              {rules}
+            </div>
           </main>
         );
       }
@@ -142,6 +150,10 @@ export default async function PhoneNumberPage({ params, searchParams }: PageProp
               }}
             />
           </div>
+          <div className="mt-6 flex min-w-0 flex-col gap-4">
+            {once}
+            {rules}
+          </div>
         </main>
       );
     }
@@ -155,10 +167,12 @@ export default async function PhoneNumberPage({ params, searchParams }: PageProp
             own={own}
             canEdit={tenant.role === "owner"}
             mock={phonePicker() === "mock"}
+            price={own ? rupees(PLAN_FACTS.extraNumber) : null}
             actions={{ search: searchNumbersAction.bind(null, tenantId), claim: claimNumberAction.bind(null, tenantId), poll: ownNumberAction.bind(null, tenantId) }}
           />
         </div>
         {once}
+        <div className="mt-4">{rules}</div>
       </main>
     );
   }
@@ -169,6 +183,7 @@ export default async function PhoneNumberPage({ params, searchParams }: PageProp
       <PageTop title={await menuTitle("phone", lang, user.accessToken, tenantId)} sub={t("phn.sub")} />
       <PhoneNumberSimple words={wordsFor(lang, ["phn.", "pick.type.short."])} own={own} />
       {once}
+      <div className="mt-4">{rules}</div>
     </main>
   );
 }

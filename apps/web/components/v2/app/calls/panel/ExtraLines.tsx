@@ -43,7 +43,7 @@ function Row({ n, line, locale, t, busy, onCancel, onKeep }: { n: number; line: 
   );
 }
 
-export function ExtraLines({ words, overview, actions, creditsHref, locale = "en-IN", test = false }: { words: Words; overview: Overview; actions: LineActions; creditsHref: string; locale?: string; test?: boolean }) {
+export function ExtraLines({ words, overview, actions, creditsHref, locale = "en-IN", test = false, primary = false }: { words: Words; overview: Overview; actions: LineActions; creditsHref: string; locale?: string; test?: boolean; primary?: boolean }) {
   const t = makeT(words);
   const router = useRouter();
   const [open, setOpen] = React.useState(false);
@@ -88,7 +88,7 @@ export function ExtraLines({ words, overview, actions, creditsHref, locale = "en
         </>
       ) : null}
       {overview.canAdd && !open ? (
-        <button type="button" data-part="add-line" onClick={() => setOpen(true)} className="mt-1 inline-flex min-h-11 items-center text-base font-semibold text-ink underline underline-offset-4">
+        <button type="button" data-part="add-line" onClick={() => setOpen(true)} className={primary ? `${btnMain} mt-3` : "mt-1 inline-flex min-h-11 items-center text-base font-semibold text-ink underline underline-offset-4"}>
           {t("cpn.once.add")}
         </button>
       ) : null}

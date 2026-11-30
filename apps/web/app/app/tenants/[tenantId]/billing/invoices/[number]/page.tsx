@@ -16,8 +16,9 @@ export const metadata = { title: `Invoice · ${BRAND_NAME}` };
 export const dynamic = "force-dynamic";
 
 /** /billing/invoices/[number] (Owner and Admin; flag CREDITS_SCREENS): one GST invoice as a plain printable page. */
-export default async function InvoicePage({ params }: PageProps<"/app/tenants/[tenantId]/billing/invoices/[number]">) {
+export default async function InvoicePage({ params, searchParams }: PageProps<"/app/tenants/[tenantId]/billing/invoices/[number]">) {
   const { tenantId, number } = await params;
+  const pdfFailed = (await searchParams)?.pdf === "unavailable";
   if (!creditsScreens() || !isCanonicalUuid(tenantId) || !/^[A-Z0-9-]{5,20}$/.test(number)) notFound();
   const user = await requireUser();
   let role: string;
@@ -40,7 +41,7 @@ export default async function InvoicePage({ params }: PageProps<"/app/tenants/[t
   const lang = await getLang();
   return (
     <main className={pageMain} lang={lang}>
-      <InvoiceView invoice={invoice} words={wordsFor(lang, ["cr."])} back={`/app/tenants/${tenantId}/billing`} />
+      <InvoiceView invoice={invoice} words={wordsFor(lang, ["cr."])} back={`/app/tenants/${tenantId}/billing`} pdfHref={`/app/tenants/${tenantId}/billing/invoices/${number}/pdf`} pdfFailed={pdfFailed} />
     </main>
   );
 }

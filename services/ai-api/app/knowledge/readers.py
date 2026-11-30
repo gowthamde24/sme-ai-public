@@ -5,7 +5,7 @@
   * a PDF with real text is read with the standard library (best effort: the text operators of the page streams); a scanned PDF or a PDF whose fonts hide the text gives too little and is treated as an image;
   * an image (png, jpeg, webp) and a scanned PDF need an OCR/vision reader: a `DocumentReader` that is configured separately (none today: 503 `reader_unavailable`, "type or paste it instead").
 
-The file type is decided by its first bytes, not by the name or the type the browser claimed. A zip bigger than 20 MB once opened is refused (a decompression bomb). Nothing here reads the network."""
+The file type is decided by its first bytes, not by the name or the type the browser claimed. A Word file or a PDF bigger than 20 MB once opened is refused. Nothing here reads the network."""
 
 from __future__ import annotations
 
@@ -139,10 +139,65 @@ def _streams(data: bytes) -> Iterator[bytes]:
         body = data[start.end() : end]
         yield body[:-1] if body.endswith(b"\r") else body
         pos = end + len(_STREAM_END)
-_TEXT_BLOCK = re.compile(rb"BT(.*?)ET", re.DOTALL)
-_LITERAL = re.compile(rb"\(((?:\\.|[^\\()])*)\)")
-_ARRAY = re.compile(rb"\[(.*?)\]\s*TJ", re.DOTALL)
-_SHOW = re.compile(rb"\(((?:\\.|[^\\()])*)\)\s*(?:Tj|'|\")")
+# every scan below reads its input ONCE: an uploaded file must never make the work grow faster than its size (a pattern with an open middle starts again from every opening mark)
+_LITERAL_MARK = re.compile(rb"\\.|[()]")   # an escaped byte, or an opening or closing mark of a literal string
+_PDF_SPACE = frozenset(b" \t\n\r\f\v")
+
+
+def _is_shown(body: bytes, end: int) -> bool:
+    """Does a text-showing operator (Tj, ' or ") follow the string that ended at `end`? Plain steps over the blanks: each is looked at once."""
+    while end < len(body) and body[end] in _PDF_SPACE:
+        end += 1
+    return body.startswith((b"Tj", b"'", b'"'), end)
+_ARRAY_END = re.compile(rb"\]\s*TJ")
+
+
+def _text_blocks(raw: bytes) -> Iterator[bytes]:
+    """The bodies between `BT` and `ET`, in order."""
+    pos = 0
+    while (start := raw.find(b"BT", pos)) >= 0:
+        end = raw.find(b"ET", start + 2)
+        if end < 0:
+            return
+        yield raw[start + 2 : end]
+        pos = end + 2
+
+
+def _literals(body: bytes) -> Iterator[tuple[bytes, int]]:
+    """Each literal string `( … )` without an unescaped mark inside, with where it ends."""
+    start: int | None = None
+    for mark in _LITERAL_MARK.finditer(body):
+        token = mark.group()
+        if token == b"(":
+            start = mark.end()
+        elif token == b")" and start is not None:
+            yield body[start : mark.start()], mark.end()
+            start = None
+
+
+def _arrays(body: bytes) -> Iterator[bytes]:
+    """The inside of each `[ … ] TJ`."""
+    pos = 0
+    for end in _ARRAY_END.finditer(body):
+        start = body.find(b"[", pos, end.start())
+        if start >= 0:
+            yield body[start + 1 : end.start()]
+            pos = end.end()
+
+
+def _inflate(raw: bytes, room: int) -> bytes:
+    """A compressed page stream, opened up to `room` bytes (more than that is refused); a stream that is not compressed comes back as it is."""
+    opener = zlib.decompressobj()
+    try:
+        out = opener.decompress(raw, room + 1)
+    except zlib.error:
+        out = raw
+    else:
+        if not opener.eof and len(out) <= room:   # cut short: treated as not compressed, as before
+            out = raw
+    if len(out) > room:
+        raise TooLarge
+    return out
 _ESCAPES = {ord("n"): b"\n", ord("r"): b"\n", ord("t"): b"\t", ord("b"): b"", ord("f"): b"", ord("("): b"(", ord(")"): b")", ord("\\"): b"\\"}
 
 
@@ -175,18 +230,14 @@ def _unescape(raw: bytes) -> bytes:
 def _pdf_text(data: bytes) -> str:
     """Best effort with the standard library: inflate the page streams and read the text-showing operators. A PDF whose fonts do not map characters plainly (most Indian-language PDFs) yields little: the caller then treats it as a scan."""
     chunks: list[str] = []
-    for raw in _streams(data):
-        try:
-            raw = zlib.decompress(raw)
-        except zlib.error:
-            pass
-        for block in _TEXT_BLOCK.finditer(raw):
-            body = block.group(1)
-            line: list[bytes] = []
-            for shown in _SHOW.finditer(body):
-                line.append(_unescape(shown.group(1)))
-            for arr in _ARRAY.finditer(body):
-                line.append(b"".join(_unescape(s) for s in _LITERAL.findall(arr.group(1))))
+    room = MAX_UNZIPPED
+    for packed in _streams(data):
+        raw = _inflate(packed, room)
+        room -= len(raw)
+        for body in _text_blocks(raw):
+            line: list[bytes] = [_unescape(shown) for shown, end in _literals(body) if _is_shown(body, end)]
+            for inside in _arrays(body):
+                line.append(b"".join(_unescape(piece) for piece, _ in _literals(inside)))
             if line:
                 chunks.append(b" ".join(line).decode("latin-1"))
     text = "\n".join(chunks)
@@ -201,7 +252,8 @@ def _readable(text: str) -> bool:
 def clean(text: str) -> str:
     """The text as it is kept: no zero-width or control characters the database refuses, blank lines folded, at most 60,000 characters."""
     text = re.sub(r"[\u0001-\u0008\u000b\u000c\u000e-\u001f\u007f-\u009f​  ‪-‮⁠-⁤⁦-⁩﻿]", "", text)
-    text = re.sub(r"[ \t]+\n", "\n", text)
+    *lines, last = text.split("\n")
+    text = "\n".join([*(line.rstrip(" \t") for line in lines), last])   # blanks at the ends of lines go
     text = re.sub(r"\n{3,}", "\n\n", text).strip()
     return text[:MAX_PASTE_CHARS]
 

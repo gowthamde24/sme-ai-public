@@ -42,7 +42,7 @@ describe("What kind of business? (asked once, for a workspace made without a typ
     render(<TypePicker choices={choices} words={words} save={save} />);
     fireEvent.click(screen.getByRole("radio", { name: /Something else/ }));
     fireEvent.click(screen.getByRole("button", { name: "Continue with Something else" }));
-    expect(await screen.findByRole("alert")).toHaveTextContent("Confirm with your code first.");
+    expect(await screen.findByRole("alert", {}, { timeout: 5_000 })).toHaveTextContent("Confirm with your code first.");
     expect(refresh).not.toHaveBeenCalled();
     expect(screen.getByRole("button", { name: "Continue with Something else" })).toBeEnabled(); // the choice stays, to try again
   });

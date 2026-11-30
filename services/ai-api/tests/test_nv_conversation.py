@@ -48,7 +48,8 @@ def pieces(*deltas: str) -> list[str]:
 
 def test_the_first_clause_goes_at_the_first_comma_and_later_ones_at_sentence_ends() -> None:
     got = pieces("హా అండీ, ", "ఆ saree రెండు వేల ఆరు వందలండీ, చాలా బాగుంది. ", "Photos పంపనా?")
-    assert got == ["హా అండీ,", "ఆ saree రెండు వేల ఆరు వందలండీ, చాలా బాగుంది.", "Photos పంపనా?"]
+    # (30 Nov 2026) the short opener is not a request of its own: it is spoken with the words that follow it
+    assert got == ["హా అండీ, ఆ saree రెండు వేల ఆరు వందలండీ,", "చాలా బాగుంది.", "Photos పంపనా?"]
 
 
 def test_a_comma_in_a_later_sentence_does_not_cut() -> None:
@@ -65,7 +66,7 @@ def test_a_reply_with_no_mark_is_cut_at_a_space_before_44_characters_for_the_fir
 
 def test_a_decimal_point_is_not_a_sentence_end_and_the_danda_is() -> None:
     assert pieces("It costs 2.5", " lakh. Fine.") == ["It costs 2.5 lakh.", "Fine."]
-    assert pieces("సరే అండీ। ", "చూద్దాం") == ["సరే అండీ।", "చూద్దాం"]
+    assert pieces("సరే అండీ మరి చూద్దాం అండీ। ", "ఇప్పుడే") == ["సరే అండీ మరి చూద్దాం అండీ।", "ఇప్పుడే"]
 
 
 def test_nothing_is_dropped_and_nothing_empty_is_sent() -> None:
@@ -131,7 +132,9 @@ def test_every_component_stays_inside_its_budget_and_the_first_audio_beats_the_e
     async def go() -> list[Any]:
         out = []
         for _ in range(7):
-            conv, llm, tts, playout = make()
+            # a reply that starts with a whole clause (one that starts with a bare "హా అండీ," waits for the words after it: test_one_voice_one_level.py)
+            reply = ("ఆ saree ఉందండీ, ", "ధర రెండు వేల ఆరు వందలు. ", "Photos WhatsApp లో పంపనా?")
+            conv, llm, tts, playout = make(llm=FakeLlm(pieces=reply, first_token_delay=LLM_FIRST, gap=LLM_GAP))
             tm = await conv.run_turn(FakeAudioSource())
             out.append((tm, llm, playout))
         return out
@@ -168,7 +171,7 @@ def test_the_first_clause_reaches_the_voice_before_the_model_finishes() -> None:
         return seen, llm.finished
 
     seen, finished = run(go())
-    assert seen[0] == "హా అండీ," and finished
+    assert seen[0] == "హా అండీ, ఆ saree రెండు వేల ఆరు వందలండీ." and finished
 
 
 def test_the_voice_connection_is_opened_while_the_model_is_thinking() -> None:
@@ -353,13 +356,14 @@ def test_the_call_style_is_strict_short_one_filler_mirroring_and_never_a_list(la
     assert len(prompt.split("HOW TO SOUND ON A CALL")[1]) < 2400  # the block is paid for by the token on every turn
 
 
-def test_the_assistant_always_says_it_is_an_ai_whatever_the_switch_says_and_the_honesty_rule_is_always_there() -> None:
+def test_the_style_rules_follow_the_opening_setting_and_the_honesty_rule_is_always_there() -> None:
     from app.opening.honesty import HONESTY_RULE
 
     off = call_prompt(speaking_style="everyday_mixed", mention_ai=False)
     on = call_prompt(speaking_style="everyday_mixed", mention_ai=True)
-    assert "already told the caller you are an AI assistant" in off and "already told the caller you are an AI assistant" in on, "the switch is read and ignored (owner, 18 Nov 2026)"
-    assert "Do NOT say that you are an AI assistant on your own" not in off and "Do NOT say that you are an AI assistant on your own" not in on
+    assert "already told the caller you are an AI assistant" in on and "already told the caller you are an AI assistant" not in off
+    # with the mention off (the Owner's promise, 30 Nov 2026) it is not brought up unasked, and a sincere question is still answered truthfully
+    assert "Do NOT say that you are an AI assistant on your own" in off and "answer truthfully" in off
     assert HONESTY_RULE in off and HONESTY_RULE in on and HONESTY_RULE in call_prompt()
 
 

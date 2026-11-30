@@ -38,7 +38,7 @@ export const TERMS: LegalText = {
       id: "who",
       title: "3. Who you may call and message",
       blocks: [
-        { p: "Only people who asked to hear from you: they filled your form or ad, wrote or called you, or are your customers who agreed. No cold calls, no bought or scraped lists, no Lead Finder prospects, no promotions to people who never said yes. {brand} refuses a call without a recorded request from that person (at most 30 days old), and it never contacts someone who said STOP. You are still responsible for having their permission. Every call starts by saying it is an AI assistant, and calls are not recorded. The first chat message the assistant writes to a customer says it is an AI assistant; messages you write yourself, and WhatsApp templates, are your own words." },
+        { p: "Only people who asked to hear from you: they filled your form or ad, wrote or called you, or are your customers who agreed. No cold calls, no bought or scraped lists, no Lead Finder prospects, no promotions to people who never said yes. {brand} refuses an automatic call to a customer unless it has their recorded agreement to be phoned, and also either a written enquiry from them in the last 7 days (for an admission application, the last 3 months) or their consent registered with a consent registrar. Someone who says STOP in a message, or asks on a call not to be called again, is added to the do-not-contact list. You are still responsible for having their permission. By default every call starts by saying it is an AI assistant. It never claims to be a person, and says it is an AI when asked. {brand} does not store the sound of calls; what was said is kept as written text. The first chat message the assistant writes to a customer says it is an AI assistant; messages you write yourself, and WhatsApp templates, are your own words." },
       ],
     },
     {
@@ -50,7 +50,7 @@ export const TERMS: LegalText = {
             "It is yours. We use it only to run {brand} for you. We do not sell it.",
             "Our service providers handle it only for us. The list is in the Privacy notice.",
             "It is kept in India (Mumbai). A few providers (speech and AI) may handle a request outside India: the Privacy notice says which.",
-            "You can download your data at any time and ask us to delete it. We delete your workspace within 30 days of your request (draft: the owner confirms the number), except what the law makes us keep.",
+            "You can download your data at any time and ask us to delete it. We delete your workspace within {workspace_delete_days} days of your request, except what the law makes us keep.",
             "Phone-number registration documents (GST or Udyam) are given by you to VoiceLink, the phone provider. Stack19 does not keep the file. We only keep the registration number, its status and the type of document.",
           ],
         },
@@ -67,7 +67,7 @@ export const TERMS: LegalText = {
       id: "stopping",
       title: "6. Stopping",
       blocks: [
-        { p: "You can leave any time. We can end Free Early Access with 30 days' notice (draft: the owner confirms the number), and we keep your data available to download during that time. We can pause a business that breaks these terms or puts others at risk, and we say why." },
+        { p: "You can leave any time. We can end Free Early Access with {early_end_days} days' notice, and we keep your data available to download during that time. We can pause a business that breaks these terms or puts others at risk, and we say why." },
       ],
     },
     {

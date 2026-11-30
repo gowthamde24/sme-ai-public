@@ -33,3 +33,15 @@ describe("credits: C1's answers, checked", () => {
     expect(failOf(new ApiRequestError(500, "x", "x"))).toEqual({ ok: false, error: "unavailable" });
   });
 });
+
+describe("the order's provider (C1, billing-cashfree.md)", () => {
+  const base = { mode: "test", order_id: "order_1", key_id: null, amount_paise: 50000, added_text: "₹500", gst_text: "₹90", total_text: "₹590", name: "Stack19", description: "Credits" };
+  it("reads cashfree with its payment session", async () => {
+    const { parseOrder } = await import("./credits");
+    expect(parseOrder({ ...base, provider: "cashfree", payment_session_id: "session_abc" })).toMatchObject({ provider: "cashfree", paymentSessionId: "session_abc", keyId: null });
+  });
+  it("an order with no provider is the razorpay path, with no session", async () => {
+    const { parseOrder } = await import("./credits");
+    expect(parseOrder(base)).toMatchObject({ provider: "razorpay", paymentSessionId: null });
+  });
+});

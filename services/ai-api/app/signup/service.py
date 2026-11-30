@@ -9,10 +9,12 @@ import hmac
 import re
 import secrets
 import uuid
+from collections.abc import Callable
 from typing import Any
 
 from app.errors import ApiError
 from app.rpc_base import RpcClient
+from app.scheduler.session import SignInError
 from app.signup.sender import FakeSender, PhoneCodeSender, PhoneCodeUnavailable
 
 _PHONE = re.compile(r"^\+[1-9][0-9]{9,14}$")
@@ -33,8 +35,16 @@ def clean_phone(raw: str) -> str | None:
 
 
 class SignupRepository:
-    def __init__(self, rest_url: str, anon_key: str, *, rpc: RpcClient | None = None) -> None:
+    def __init__(
+        self,
+        rest_url: str,
+        anon_key: str,
+        *,
+        rpc: RpcClient | None = None,
+        server_token: Callable[[], str] | None = None,
+    ) -> None:
         self._rpc = rpc or RpcClient(rest_url, anon_key, {})
+        self._server_token = server_token
 
     def status(self, token: str) -> dict[str, Any]:
         return self._rpc.object(token, "signup_status", {})
@@ -45,12 +55,25 @@ class SignupRepository:
         )
 
     def phone_start(
-        self, token: str, phone_hash: str, code_hash: str, ip_hash: str | None
+        self, user_id: uuid.UUID, phone_hash: str, code_hash: str, ip_hash: str | None
     ) -> dict[str, Any]:
+        """The server makes and sends the code, so the database takes a new phone check from the
+        server's identity only, for the signed-in person it names."""
+        if self._server_token is None:
+            raise ApiError(503, "signup_unavailable", "Sign-up is not available right now.")
+        try:
+            server = self._server_token()
+        except SignInError:
+            raise ApiError(503, "signup_unavailable", "Sign-up is not available right now.") from None
         return self._rpc.object(
-            token,
-            "signup_phone_start",
-            {"p_phone_hash": phone_hash, "p_code_hash": code_hash, "p_ip_hash": ip_hash},
+            server,
+            "signup_phone_start_for",
+            {
+                "p_user": str(user_id),
+                "p_phone_hash": phone_hash,
+                "p_code_hash": code_hash,
+                "p_ip_hash": ip_hash,
+            },
         )
 
     def phone_verify(self, token: str, code_hash: str) -> dict[str, Any]:
@@ -125,7 +148,7 @@ class SignupService:
             )
         code = f"{secrets.randbelow(1_000_000):06d}"
         out = self._repo.phone_start(
-            token,
+            user_id,
             self._mac("phone:" + phone),
             self._mac(f"code:{user_id}:{code}"),
             self._mac("ip:" + ip)[:32] if ip else None,

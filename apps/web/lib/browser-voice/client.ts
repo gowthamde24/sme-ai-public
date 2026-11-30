@@ -1,6 +1,7 @@
 import type { ConfirmAction } from "@/lib/api/turns";
 import type { LeadFinderCard } from "@/lib/lead-finder/types";
 
+import { backgroundAddress } from "./background";
 import { BARGE_IN, BARGE_IN_VERIFY, confirmMessage, endWordOf, parseServerMessage, PING, setLanguageMessage, startMessage, STOP, type EndWord, type LimitReason, type ServerMessage, type Step, type VoiceLang, type VoiceSource, type VoiceMode, type VoiceState } from "./protocol";
 
 /**
@@ -19,6 +20,8 @@ export interface AudioIO {
   flush(): void;
   /** True while a sound is queued or playing. */
   playing(): boolean;
+  /** A practice call's background sound: looped until `close()`, softer while the voice plays. It is never the voice (not counted by `playing()`, not on the voice meter). */
+  background?(sound: { url: string; gain: number; speakingGain: number }): void;
   close(): void;
   /** For the circle: follows the microphone or the voice. */
   analyser(which: "mic" | "voice"): AnalyserNode | null;
@@ -35,7 +38,7 @@ export interface SocketLike {
 }
 export type Phase = "connecting" | "ready" | "ended";
 export type Caption = { id: number; who: "user" | "assistant"; text: string; final: boolean; spoken: boolean; /** The person spoke over it: only the words up to here were heard (the thread marks it "Interrupted"). */ cut?: boolean };
-export type Snapshot = { phase: Phase; state: VoiceState | null; step: Step | null; captions: Caption[]; sources: VoiceSource[]; language: VoiceLang; end: EndWord | null; micDenied: boolean; /** The plan the assistant proposed in this turn, waiting for the owner (null otherwise). */ plan: ConfirmAction | null; /** The Lead Finder's card of this turn (a search's plan or result; absent or null otherwise). */ leadFinder?: LeadFinderCard | null; /** The answers to plans so far (by tap or by voice), in order. */ decided: { actionId: string; status: "confirmed" | "declined" | "expired" }[]; /** The voice speaking now (its name and language), as the API said at the start of the turn; null until it says. */ voice: { id: string; name: string | null; language: VoiceLang | null } | null; /** The conversation the spoken turns are stored in (the written chat's thread); null until the API says. */ conversationId: string | null; /** A refusal that does not end the session (the hourly limit, ...): its code, until the next turn. */ problem: string | null; /** When that refusal came (ms), so a refusal that repeats can still be told from the one before; absent before the first. */ problemAt?: number; /** The length of one conversation in seconds, as the API said at the start (null: it did not say), and when it started (ms): the screen warns before the end. */ sessionSeconds: number | null; readyAt: number | null; /** The API said the session ends in this many seconds (a soft warning before its limit), and when that was said (ms); null before. */ endingIn: number | null; endingAt: number | null };
+export type Snapshot = { phase: Phase; /** practice_call only: what a real call would do about not being called; "yes" is never taken back by a later "unsure" */ outcome?: "yes" | "unsure"; state: VoiceState | null; step: Step | null; captions: Caption[]; sources: VoiceSource[]; language: VoiceLang; end: EndWord | null; micDenied: boolean; /** The plan the assistant proposed in this turn, waiting for the owner (null otherwise). */ plan: ConfirmAction | null; /** The Lead Finder's card of this turn (a search's plan or result; absent or null otherwise). */ leadFinder?: LeadFinderCard | null; /** The answers to plans so far (by tap or by voice), in order. */ decided: { actionId: string; status: "confirmed" | "declined" | "expired" }[]; /** The voice speaking now (its name and language), as the API said at the start of the turn; null until it says. */ voice: { id: string; name: string | null; language: VoiceLang | null } | null; /** The conversation the spoken turns are stored in (the written chat's thread); null until the API says. */ conversationId: string | null; /** A refusal that does not end the session (the hourly limit, ...): its code, until the next turn. */ problem: string | null; /** When that refusal came (ms), so a refusal that repeats can still be told from the one before; absent before the first. */ problemAt?: number; /** The length of one conversation in seconds, as the API said at the start (null: it did not say), and when it started (ms): the screen warns before the end. */ sessionSeconds: number | null; readyAt: number | null; /** The API said the session ends in this many seconds (a soft warning before its limit), and when that was said (ms); null before. */ endingIn: number | null; endingAt: number | null };
 
 /** A level above this (0..1, after the browser's echo cancelling) is the person speaking; it must hold for this many frames in a row, so a click or a cough does not cut the assistant off. */
 export const SPEECH_LEVEL = 0.06;
@@ -43,7 +46,7 @@ export const SPEECH_FRAMES = 3;
 /** How many microphone frames dictation keeps while the socket opens. */
 export const EARLY_FRAMES = 80;
 
-export type Options = { /** Pin the recogniser to this language (dictation in the app language: the first words come in its script, not as Latin guesses); default: any language. */ sttLanguage?: VoiceLang | null; /** "dictate": words only (the API never answers); default "live". */ mode?: VoiceMode; /** The written chat's conversation: the spoken turns join it. */ conversationId?: string | null; url: string; token: string; language: VoiceLang; audio: AudioIO; socket: (url: string) => SocketLike; onChange: (s: Snapshot) => void; /** A restart the person did not ask to hear a greeting for: the greeting (its sound and its caption) is left out until they speak. */ quietStart?: boolean };
+export type Options = { /** practice_call only: the AI employee who answers. */ employeeId?: string | null; /** Pin the recogniser to this language (dictation in the app language: the first words come in its script, not as Latin guesses); default: any language. */ sttLanguage?: VoiceLang | null; /** "dictate": words only (the API never answers); default "live". */ mode?: VoiceMode; /** The written chat's conversation: the spoken turns join it. */ conversationId?: string | null; url: string; token: string; language: VoiceLang; audio: AudioIO; socket: (url: string) => SocketLike; onChange: (s: Snapshot) => void; /** A restart the person did not ask to hear a greeting for: the greeting (its sound and its caption) is left out until they speak. */ quietStart?: boolean };
 
 export class VoiceClient {
   private ws: SocketLike | null = null;
@@ -51,6 +54,7 @@ export class VoiceClient {
   private serverState: VoiceState | null = null;
   private loud = 0;
   private seq = 0;
+  private spokenDone = false; // the assistant's turn has been spoken to its end: its next words are a new line (a check-in after a goodbye is not glued to it)
   private last: { limit?: LimitReason; errorCode?: string } = {};
   private ping: ReturnType<typeof setInterval> | null = null;
   /** Dictation: the first words are spoken while the socket is still opening; the frames are kept (about 6 s at most) and sent as soon as the API is ready, so the start of the sentence is not lost. */
@@ -83,7 +87,7 @@ export class VoiceClient {
     const ws = this.o.socket(this.o.url);
     this.ws = ws;
     ws.binaryType = "arraybuffer";
-    ws.onopen = () => ws.send(startMessage(this.o.token, this.snap.language, { mode: this.o.mode, conversationId: this.o.conversationId, sttLanguage: this.o.sttLanguage }));
+    ws.onopen = () => ws.send(startMessage(this.o.token, this.snap.language, { mode: this.o.mode, conversationId: this.o.conversationId, sttLanguage: this.o.sttLanguage, employeeId: this.o.employeeId }));
     ws.onmessage = (event) => this.message(event.data);
     ws.onclose = (event) => this.closed(event);
     ws.onerror = () => undefined; // a close follows
@@ -170,6 +174,10 @@ export class VoiceClient {
       case "ready":
         if (this.o.mode === "dictate" && this.ws && this.ws.readyState === 1) for (const f of this.early.splice(0)) this.ws.send(f);
         this.set({ phase: "ready", language: m.language, conversationId: m.conversationId, problem: null, sessionSeconds: m.sessionSeconds, readyAt: Date.now() });
+        if (m.background && this.o.mode === "practice_call") {
+          const url = backgroundAddress(window.location.pathname, m.background.name);
+          if (url) this.o.audio.background?.({ url, gain: m.background.gain, speakingGain: m.background.speakingGain });
+        }
         return;
       case "state":
         if (m.state === "listening" && this.serverState === "paused") this.markCut(); // it judged the sound to be the person speaking: the reply ended where it was
@@ -185,6 +193,9 @@ export class VoiceClient {
       case "confirm_action":
         this.set({ plan: m.action });
         return;
+      case "practice_outcome":
+        if (this.o.mode === "practice_call") this.set({ outcome: this.snap.outcome === "yes" ? "yes" : m.doNotCall });
+        return;
       case "lead_finder":
         this.set({ leadFinder: m.card });
         return;
@@ -196,12 +207,17 @@ export class VoiceClient {
         if (this.quiet) return;
         const list = this.snap.captions.slice();
         const lastOne = list[list.length - 1];
-        // the assistant's words come in pieces (a few letters each, final each): they are one text, joined as they are, never a line per piece
-        if (lastOne && lastOne.who === "assistant" && m.spoken === lastOne.spoken) list[list.length - 1] = { ...lastOne, text: lastOne.final ? lastOne.text + m.text : m.text, final: m.final };
+        // the assistant's words come in pieces (a few letters each, final each): they are one text, joined as they are, never a line per piece; what comes after the turn's end is a new line
+        const joined = !this.spokenDone;
+        this.spokenDone = false;
+        if (joined && lastOne && lastOne.who === "assistant" && m.spoken === lastOne.spoken) list[list.length - 1] = { ...lastOne, text: lastOne.final ? lastOne.text + m.text : m.text, final: m.final };
         else list.push({ id: ++this.seq, who: "assistant", text: m.text, final: m.final, spoken: m.spoken });
         this.set({ captions: list.slice(-30) });
         return;
       }
+      case "audio_end":
+        this.spokenDone = true;
+        return;
       case "audio_stop":
         this.o.audio.flush();
         return;

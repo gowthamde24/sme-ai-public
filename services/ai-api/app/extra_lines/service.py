@@ -64,8 +64,14 @@ class LinesRepository(Protocol):
 
 
 class PostgrestLinesRepository:
-    def __init__(self, rest_url: str, anon_key: str, *, client: Any = None) -> None:
+    def __init__(self, rest_url: str, anon_key: str, *, client: Any = None, server_token: Callable[[], str] | None = None, from_request: bool = False) -> None:
         self._rpc = RpcClient(rest_url, anon_key, {"SM954": _Paused, "SM955": _AtLimit, "SM956": _NoNumber, "SM957": _NotEnough, "SM958": _NotFound}, client=client)
+        self._server_token = server_token
+        self._from_request = from_request   # True in the API, where the caller's token is a person's; the worker passes its own scheduler token
+
+    def can_report(self) -> bool:
+        """May this process tell the database how a channel purchase ended? The database takes that from a server identity only (the billing account, or the worker's scheduler account)."""
+        return not self._from_request or self._server_token is not None
 
     def get(self, token: str, tenant_id: uuid.UUID) -> dict[str, Any]:
         return self._rpc.object(token, "extra_lines_get", {"p_tenant_id": str(tenant_id)})
@@ -74,6 +80,8 @@ class PostgrestLinesRepository:
         return self._rpc.object(token, "extra_line_buy", {"p_tenant_id": str(tenant_id), "p_key": key})
 
     def channel_result(self, token: str, line_id: uuid.UUID, ok: bool, ref: str | None) -> dict[str, Any]:
+        if self._server_token is not None:
+            token = self._server_token()
         return self._rpc.object(token, "extra_line_channel_result", {"p_id": str(line_id), "p_ok": ok, "p_ref": ref})
 
     def cancel(self, token: str, tenant_id: uuid.UUID, line_id: uuid.UUID, cancel: bool) -> dict[str, Any]:
@@ -107,7 +115,7 @@ class ExtraLinesService:
 
     def add(self, token: str, tenant_id: uuid.UUID, key: str) -> dict[str, Any]:
         row = self._repo.buy(token, tenant_id, key)   # every rule and the wallet charge, atomically, or a closed refusal
-        if row.get("channel_state") == "pending":
+        if row.get("channel_state") == "pending" and getattr(self._repo, "can_report", lambda: True)():   # else it stays pending: the worker buys the channel and reports it
             row = self._buy_channel(token, tenant_id, row)
         self._changed(tenant_id)
         return row

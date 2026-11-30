@@ -5,12 +5,18 @@ Every call your assistant answered or made
 Search calls . Looks in names, numbers and what happened. The exact words said on a call are not searched yet.
 <search name=q label="Search calls. Looks in names, numbers and what happened. The exact words said on a call are not searched yet." placeholder="Search name, number or what they said" maxlength=80 value=sita>
 [button type=submit: Search]
-summary: Before you start calling Read the five rules
-- 1 Only call people who agreed. People who asked about your business, or said yes to calls. Not bought or collected lists.
-- 2 We fix the calling hours. Calls go out between 10 am and 9 pm. Outside these hours they wait.
-- 3 Do-not-call is automatic. When someone asks you to stop, they are added to your do-not-call list and are never called again.
-- 4 Your business is the caller. You are responsible for who is called and what is said. We place the call for you.
-- 5 Phone rules may apply. The national do-not-disturb list and phone company rules can stop some calls, mostly calls about offers.
+{label="Kinds of calls"} [All 4](/app/tenants/22222222-2222-2222-2222-222222222222/calls?status=no_answer&q=sita current=page) [Incoming 2](/app/tenants/22222222-2222-2222-2222-222222222222/calls?status=no_answer&q=sita&bucket=incoming) [Outgoing 2](/app/tenants/22222222-2222-2222-2222-222222222222/calls?status=no_answer&q=sita&bucket=outgoing) [Missed 1](/app/tenants/22222222-2222-2222-2222-222222222222/calls?status=no_answer&q=sita&bucket=missed) [Test 1](/app/tenants/22222222-2222-2222-2222-222222222222/calls?status=no_answer&q=sita&bucket=test) [Other 2](/app/tenants/22222222-2222-2222-2222-222222222222/calls?status=no_answer&q=sita&bucket=other)
+summary:
+## Before you start calling
+Read the six rules
+{role=list}
+- 1 Call only people with a recorded agreement to be phoned, who also wrote to you in the last 7 days (admission applications: 3 months) or have consent registered with a consent registrar. Buying or scraping lists is not allowed.
+- 2 Calls are made only between 10:00 and 21:00.
+- 3 If someone asks not to be called again, we add them to your do-not-call list automatically.
+- 4 Your business is the caller on every call. You are responsible for what is said and who is called.
+- 5 By default every call starts by saying it is an AI assistant calling for your business. It never claims to be a person, and says it is an AI when asked.
+- 6 Registered telemarketing rules (DND/DLT) may apply to your business.
+[Learn more](/acceptable-use)
 {label="Filter calls by status"} [All 1](/app/tenants/22222222-2222-2222-2222-222222222222/calls?q=sita) [Completed 0](/app/tenants/22222222-2222-2222-2222-222222222222/calls?status=completed&q=sita) [Transferred 0](/app/tenants/22222222-2222-2222-2222-222222222222/calls?status=transferred&q=sita) [No answer 1](/app/tenants/22222222-2222-2222-2222-222222222222/calls?status=no_answer&q=sita current=true) [Rejected 0](/app/tenants/22222222-2222-2222-2222-222222222222/calls?status=rejected&q=sita) [Spam 0](/app/tenants/22222222-2222-2222-2222-222222222222/calls?status=spam&q=sita) [Live 0](/app/tenants/22222222-2222-2222-2222-222222222222/calls?status=live&q=sita)
 summary: Any time
 - [Any time](/app/tenants/22222222-2222-2222-2222-222222222222/calls?status=no_answer&q=sita current=true)

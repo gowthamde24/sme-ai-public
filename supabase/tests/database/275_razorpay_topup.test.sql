@@ -17,9 +17,9 @@ exception when others then return 'ERR:' || sqlstate;
 end $$;
 create function pg_temp.j(p_json text, p_key text) returns text language sql as $$ select case when p_json like 'ERR:%' then p_json else (p_json::jsonb) ->> p_key end $$;
 create function pg_temp.oc(p_user text, p_tenant text, p_order text, p_amount bigint) returns text language sql as $$
-  select pg_temp.sc(p_user, format('select public.pricing_order_create(%L, %L, ''topup'', %s, null, null)::text', tests.tid(p_tenant), p_order, p_amount)) $$;
+  select pg_temp.sc(case when p_user = p_tenant || '_owner' then 'hook' else p_user end, format('select public.pricing_order_create(%L, %L, ''topup'', %s, null, null)::text', tests.tid(p_tenant), p_order, p_amount)) $$;
 create function pg_temp.os(p_user text, p_tenant text, p_order text, p_pay text, p_paid text default 'null') returns text language sql as $$
-  select pg_temp.sc(p_user, format('select public.pricing_order_settle(%L, %L, %L, %s)::text', tests.tid(p_tenant), p_order, p_pay, p_paid)) $$;
+  select pg_temp.sc(case when p_user = p_tenant || '_owner' then 'hook' else p_user end, format('select public.pricing_order_settle(%L, %L, %L, %s)::text', tests.tid(p_tenant), p_order, p_pay, p_paid)) $$;
 create function pg_temp.of(p_user text, p_order text, p_code text) returns text language sql as $$
   select pg_temp.sc(p_user, format('select public.pricing_order_failed(%L, %L)::text', p_order, p_code)) $$;
 -- a staff member's call: a token with the sign-in steps (a code entered p_age seconds ago)

@@ -46,10 +46,11 @@ class TopupOrderIn(_Out):
 class TopupOrderOut(_Out):
     """Checkout-ready: pass `key_id`, `order_id` and `amount_paise` to Razorpay Checkout; nothing secret is here."""
 
-    provider: Literal["razorpay", "fake"]
+    provider: Literal["razorpay", "cashfree", "fake"]
     mode: Literal["test", "live", "fake"]
     order_id: str
     key_id: str | None
+    payment_session_id: str | None = None   # Cashfree: what its hosted checkout opens with (null for the other providers)
     currency: Literal["INR"]
     amount_paise: int           # what Checkout charges (the total, GST included)
     added_paise: int
@@ -126,6 +127,75 @@ class StatementOut(_Out):
     balance_text: str
 
 
+class SellerOut(_Out):
+    legal_name: str | None
+    address_lines: list[str]
+    state: str | None
+    state_code: str | None
+    gstin: str | None
+    pan: str | None
+    email: str | None
+    sac: str | None
+    udyam: str | None = None   # the Udyam registration number, printed as "Udyam Registration No. ..." under the GSTIN when set
+
+
+class BuyerOut(_Out):
+    name: str | None
+    address_lines: list[str]
+    city: str | None
+    state: str | None
+    state_code: str | None
+    pin: str | None
+    gstin: str | None
+
+
+class PlaceOut(_Out):
+    state: str | None
+    state_code: str | None
+    note: str | None   # e.g. "Taken as the seller's state: the billing state is not entered"
+
+
+class InvoiceLineOut(_Out):
+    description: str
+    sac: str | None
+    quantity: int
+    rate_paise: int
+    taxable_paise: int
+    tax_percent: float
+    tax_paise: int
+    amount_paise: int
+    rate_text: str
+    taxable_text: str
+    tax_text: str
+    amount_text: str
+
+
+class TaxLineOut(_Out):
+    name: Literal["CGST", "SGST", "IGST"]
+    percent: float
+    amount_paise: int
+    amount_text: str
+
+
+class InvoiceTotalsOut(_Out):
+    taxable_paise: int
+    tax_lines: list[TaxLineOut]   # CGST + SGST (half the rate each) in the seller's state, IGST elsewhere; empty on a bill of supply or while the split is unknown
+    tax_paise: int
+    total_paise: int
+    taxable_text: str
+    tax_text: str
+    total_text: str
+
+
+class PaymentOut(_Out):
+    status: Literal["paid"]
+    method: str | None   # "Card", "UPI" ... never a card or account number
+    provider: str | None   # "Cashfree", "Razorpay"
+    reference: str   # the payment reference at the provider
+    order_id: str | None
+    paid_at: datetime | None
+
+
 class InvoiceDetailOut(_Out):
     number: str
     kind: Literal["subscription", "topup", "payg_fee", "credit_note"]
@@ -150,7 +220,36 @@ class InvoiceDetailOut(_Out):
     seller_gstin: str | None
     seller_address: str | None
     seller_sac: str | None
-    seller_details_missing: bool   # true until the owner of the product has entered the company name and GSTIN: such an invoice is not yet a valid tax invoice
+    seller_details_missing: bool   # true while the document is a draft: the company details the layout needs are not entered yet (never a valid tax invoice then)
+    # ---- the professional layout (27 Nov 2026): everything a printed Indian tax invoice shows
+    currency: Literal["INR"] = "INR"
+    document: Literal["tax_invoice", "bill_of_supply", "credit_note", "draft"] = "draft"
+    title: str = "Draft: not a tax invoice"   # the heading to print: "Tax invoice", "Bill of supply", "Credit note" or "Draft: not a tax invoice"
+    missing_seller_fields: list[str] = Field(default_factory=list)   # which of name, address, gstin, sac keep it a draft (empty when it is a real document)
+    seller: SellerOut | None = None
+    buyer: BuyerOut | None = None
+    place_of_supply_detail: PlaceOut | None = None
+    lines: list[InvoiceLineOut] = Field(default_factory=list)
+    totals: InvoiceTotalsOut | None = None
+    amount_in_words: str = ""
+    reverse_charge: bool | None = None   # "Tax payable on reverse charge: No" (CGST Rule 46): false on a tax invoice and its credit note, null on any other document
+    payment: PaymentOut | None = None   # null on a credit note and on an invoice with no recorded payment
+    resends_left: int = 3   # how many times the Owner may still e-mail this invoice again
+    # ---- the same facts as flat words, for the invoice page (each null when not known)
+    seller_pan: str | None = None
+    seller_udyam: str | None = None
+    seller_email: str | None = None
+    seller_state: str | None = None
+    buyer_address: str | None = None   # the address lines, then "City, PIN"
+    buyer_state: str | None = None
+    place_of_supply: str | None = None   # "Andhra Pradesh (37)"
+    payment_method: str | None = None   # "UPI", "Card" ...
+    payment_reference: str | None = None
+    paid_at: datetime | None = None
+    status: Literal["paid", "draft", "credit_note"] | None = None
+    cgst_text: str | None = None
+    sgst_text: str | None = None
+    igst_text: str | None = None
 
 
 class InvoiceMailOut(_Out):

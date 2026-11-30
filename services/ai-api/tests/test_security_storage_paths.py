@@ -38,6 +38,10 @@ def client() -> HttpStorageClient:
     ("Cat alogue", "tenant/x.jpg"),
     ("catalogue/..", "tenant/x.jpg"),
     ("", "tenant/x.jpg"),
+    ("catalogue", "tenant/%2e%2e/x.jpg"),
+    ("catalogue", "tenant/.hidden.jpg"),
+    ("catalogue", "tenant/a name.jpg"),
+    ("catalogue", "tenant/" + "x" * 201),
 ])
 def test_a_bucket_or_path_that_could_leave_its_place_is_refused_before_any_request(bucket: str, path: str) -> None:
     SEEN.clear()

@@ -1,8 +1,8 @@
 import type { LegalText } from "./types";
 
 /**
- * The Acceptable Use Policy: a DRAFT written by C2 on 29 Nov 2026 for the owner to approve ("legal and privacy texts stay drafts until I approve"). Five plain rules for anyone who uses {brand} to call or message people; they are the same five as the panel "Before you
- * start calling" in the app. The page carries the "Draft, pending legal review" banner, is never indexed and exists only where LEGAL_DRAFT_PAGES is on (lib/legal/version.ts DRAFT_DOC_IDS). Nothing here promises a legal outcome: the lawyer's review comes before it goes live.
+ * The Acceptable Use Policy (approved by the owner as written, 30 Nov 2026). What a business may and may not do when it calls or messages people with {brand}. Its five rules and four duties are the same as on
+ * the short public page (/acceptable-use, i18n/strings/public.json `pub.aup.`) and in the panel "Before you start calling" in the app: a change to one is a change to all. Published at /acceptable-use/policy.
  */
 export const AUP: LegalText = {
   title: "Acceptable Use Policy",
@@ -16,8 +16,8 @@ export const AUP: LegalText = {
           ul: [
             "Contact only people who agreed. That means people who wrote to you about your business (their enquiry is in writing), or whose consent is recorded. Never use lists that were bought, scraped or collected without their agreement.",
             "Keep proof. Be able to show where each person's details came from and when they agreed. We may ask you to show it.",
-            "Respect stop requests. When someone asks you to stop, they are never contacted again. We add them to your do-not-call list for you, and you must not remove them.",
-            "Say who you are. Your business is the caller. The assistant says that it is an assistant and never pretends to be a person.",
+            "Respect stop requests. When someone asks you to stop, do not contact them again. When they ask on a call or send STOP, we add them to your do-not-call list for you, and you must not remove them.",
+            "Say who you are. Your business is the caller. The assistant never pretends to be a person, and says it is an AI assistant when asked; by default it says so at the start.",
             "Follow the law. Calling hours, the national do-not-disturb list and phone company rules apply. You are responsible for who you call and what is said.",
           ],
         },
@@ -49,13 +49,12 @@ export const AUP: LegalText = {
     },
     {
       id: "duties",
-      title: "5. Your duties as the business that calls (draft)",
+      title: "5. Your duties as the business that calls",
       blocks: [
-        { p: "Draft for the owner to review, and for our advocate to review before it is final. It may change." },
         {
           ul: [
-            "Keep the records. For every person you contact, keep where and when they enquired in writing or gave consent. We may ask you to show them, and we may stop automatic calls to anyone you cannot show them for.",
-            "A written enquiry (a form, a WhatsApp message, an e-mail) lets you follow up for a short time only: 7 days. After that you need the person's consent on record. A spoken enquiry at the counter does not count.",
+            "Keep the records. For every person you contact, keep where and when they enquired in writing or gave consent, and, for anyone you phone, where and when they agreed to be phoned. We may ask you to show them, and we may stop automatic calls to anyone you cannot show them for.",
+            "A written enquiry (a form, a WhatsApp message, an e-mail) lets you follow up for a short time only: 7 days (for an admission application, 3 months). After that an automatic call needs consent registered with a consent registrar: your own note that the person agreed is not enough. Every automatic call, also within those days, needs the person's recorded agreement to be phoned. A spoken enquiry at the counter does not count.",
             "Penalties, blocks and claims from the phone company or the telecom regulator that come from your calls, for example after complaints, are yours, as the business that makes them. They are not ours.",
             "We may pause or stop calling on your account at any time, for example after complaints or when proof of consent is missing. We tell you why.",
           ],

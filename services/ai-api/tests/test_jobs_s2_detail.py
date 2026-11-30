@@ -597,7 +597,7 @@ def test_the_greeting_override_is_one_setting_of_every_job_that_speaks_and_the_p
     assert all("AI" in s["text"] for s in business_on.get("followups").json()["says"])
     no_undertaking = World(doc={"say_ai_when_greeting": True, "say_ai_by_job": {"followups": "off"}})
     assert all("AI" in s["text"] for s in no_undertaking.get("followups").json()["says"]), "an off without the stored undertaking is read as on"
-    off = World(doc={"say_ai_when_greeting": True, "say_ai_by_job": {"followups": "off"}, "ai_off_undertaking": {"at": "2026-11-26T09:00:00+00:00", "by": "u1"}})
+    off = World(doc={"say_ai_when_greeting": True, "say_ai_by_job": {"followups": "off"}, "ai_off_undertaking": {"at": "2026-11-26T09:00:00+00:00", "by": "u1", "version": "ai-mention-off-2026-11-30"}})
     assert not any("AI" in s["text"] for s in off.get("followups").json()["says"]) and all("AI" in s["text"] for s in off.get("offers").json()["says"])
 
 

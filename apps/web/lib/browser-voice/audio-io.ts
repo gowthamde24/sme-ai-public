@@ -44,6 +44,26 @@ export function browserAudio(outRate: number = OUT_RATE): AudioIO {
   let voiceAnalyser: AnalyserNode | null = null;
   let nextAt = 0;
   const active = new Set<AudioBufferSourceNode>();
+  // the practice call's background: its own gain straight to the speaker (never through the voice's meter, never in `active`), softer while the voice is on
+  let bed: { gain: GainNode; source: AudioBufferSourceNode; quiet: number; speaking: number } | null = null;
+  let bedAsked = 0;
+  const level_ = () => {
+    if (!bed || !ctx) return;
+    const to = active.size > 0 ? bed.speaking : bed.quiet;
+    bed.gain.gain.cancelScheduledValues(ctx.currentTime);
+    bed.gain.gain.setTargetAtTime(to, ctx.currentTime, 0.05); // (about 150 ms to get there)
+  };
+  const stopBed = () => {
+    bedAsked += 1;
+    try {
+      bed?.source.stop();
+    } catch {
+      /* already stopped */
+    }
+    bed?.source.disconnect();
+    bed?.gain.disconnect();
+    bed = null;
+  };
 
   return {
     async startMic(onFrame) {
@@ -100,7 +120,34 @@ export function browserAudio(outRate: number = OUT_RATE): AudioIO {
       src.start(at);
       nextAt = at + buffer.duration;
       active.add(src);
-      src.onended = () => active.delete(src);
+      src.onended = () => {
+        active.delete(src);
+        level_();
+      };
+      level_();
+    },
+    background(sound) {
+      stopBed();
+      const asked = bedAsked;
+      const at = ctx;
+      if (!at) return;
+      // a background that cannot be fetched or read is simply not heard: the practice call goes on
+      void fetch(sound.url, { credentials: "same-origin" })
+        .then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(new Error("no sound"))))
+        .then((bytes) => at.decodeAudioData(bytes))
+        .then((buffer) => {
+          if (asked !== bedAsked || ctx !== at) return; // the call ended meanwhile
+          const gain = at.createGain();
+          gain.gain.value = active.size > 0 ? sound.speakingGain : sound.gain;
+          gain.connect(at.destination);
+          const source = at.createBufferSource();
+          source.buffer = buffer;
+          source.loop = true;
+          source.connect(gain);
+          source.start();
+          bed = { gain, source, quiet: sound.gain, speaking: sound.speakingGain };
+        })
+        .catch(() => undefined);
     },
     flush() {
       for (const src of active) {
@@ -112,9 +159,11 @@ export function browserAudio(outRate: number = OUT_RATE): AudioIO {
       }
       active.clear();
       nextAt = 0;
+      level_();
     },
     playing: () => active.size > 0,
     close() {
+      stopBed();
       this.flush();
       this.stopMic();
       void ctx?.close().catch(() => undefined);

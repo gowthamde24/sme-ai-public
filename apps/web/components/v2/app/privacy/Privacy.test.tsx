@@ -178,7 +178,7 @@ describe("delete my account and the workspace", () => {
     fireEvent.change(section.getByLabelText(/Type the workspace name/), { target: { value: "Acme Silks" } });
     await act(async () => fireEvent.click(go));
     expect(a.executeWorkspaceDeletion).toHaveBeenCalledWith("44444444-4444-4444-8444-444444444444");
-    expect(section.getAllByText("The personal data of this workspace has been erased.").length).toBeGreaterThan(0);
+    expect(section.getAllByText("The personal data of this workspace has been erased, except records the law makes us keep, including invoices already issued.").length).toBeGreaterThan(0);
   });
   it("a blocked deletion says why (the only owner), an executed one says it is done", () => {
     render(<DeleteData {...base} actions={actions()} isOwner={false} accountDeletion={del({ status: "blocked", blocked_reason: "sole_owner" })} workspaceDeletion={null} />);

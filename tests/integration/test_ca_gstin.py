@@ -83,10 +83,13 @@ def test_the_shops_gstin_through_the_business_profile(client: TestClient, eval_w
         token = aal1_token(eval_world.stack, person) if weak else person.token
         return client.request(method, f"/v1/tenants/{tenant.id}/business-profile", json=body, headers={"Authorization": f"Bearer {token}"})
 
-    assert call("GET", "viewer").json() == {"gstin": None, "state": None}
+    def shop(gstin: str | None, state: str | None) -> dict[str, Any]:   # (the billing details beside it are unset here)
+        return {"gstin": gstin, "state": state, "legal_name": None, "address": None, "city": None, "state_code": None, "billing_state": None, "pin": None}
+
+    assert call("GET", "viewer").json() == shop(None, None)
     put = call("PUT", "owner", body={"gstin": "24 aaacc1206d1zm"})
-    assert put.status_code == 200 and put.json() == {"gstin": "24AAACC1206D1ZM", "state": "Gujarat"}
-    assert call("GET", "sales").json() == {"gstin": "24AAACC1206D1ZM", "state": "Gujarat"}
+    assert put.status_code == 200 and put.json() == shop("24AAACC1206D1ZM", "Gujarat")
+    assert call("GET", "sales").json() == shop("24AAACC1206D1ZM", "Gujarat")
     assert call("PUT", "admin", body={"gstin": "29AAGCB7383J1Z4"}).json()["state"] == "Karnataka"
     assert call("PUT", "sales", body={"gstin": "24AAACC1206D1ZM"}).status_code == 403
     assert call("PUT", "viewer", body={"gstin": "24AAACC1206D1ZM"}).status_code == 403
@@ -94,7 +97,7 @@ def test_the_shops_gstin_through_the_business_profile(client: TestClient, eval_w
     assert weak.status_code == 403 and weak.json()["error"]["code"] == "mfa_required"
     assert call("PUT", "owner", body={"gstin": "24AAACC1206D1ZX"}).status_code == 422
     assert call("PUT", "owner", body={}).status_code == 422
-    assert call("GET", "owner", tenant=b).json() == {"gstin": None, "state": None}, "another business has its own"
+    assert call("GET", "owner", tenant=b).json() == shop(None, None), "another business has its own"
     assert client.get(path, headers={"Authorization": f"Bearer {b.users['owner'].token}"}).status_code == 404, "and cannot read this one's"
     assert operator_sql.sql(f"select gstin from public.business_profile where tenant_id = '{a.id}'") == "29AAGCB7383J1Z4"
     assert call("PUT", "owner", body={"gstin": "24AAACC1206D1ZM"}).status_code == 200

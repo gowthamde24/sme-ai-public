@@ -67,9 +67,9 @@ class FakeRepo:
         self.tokens.append(token)
         return self.line or None
 
-    def begin(self, token: str, tenant_id: uuid.UUID, purpose: str, language: str, refuse_reason: str | None = None) -> uuid.UUID:
+    def begin(self, token: str, tenant_id: uuid.UUID, purpose: str, language: str, refuse_reason: str | None = None, ai_disclosed: bool = True) -> uuid.UUID:
         row = uuid.uuid4()
-        self.rows[row] = {"state": "refused" if refuse_reason else "queued", "refuse_reason": refuse_reason, "purpose": purpose, "language": language, "end_reason": None, "provider_call_sid": None, "direction": "outbound", "provider": "plivo"}
+        self.rows[row] = {"ai_disclosed": ai_disclosed, "state": "refused" if refuse_reason else "queued", "refuse_reason": refuse_reason, "purpose": purpose, "language": language, "end_reason": None, "provider_call_sid": None, "direction": "outbound", "provider": "plivo"}
         return row
 
     def ringing(self, token: str, tenant_id: uuid.UUID, call_id: uuid.UUID, provider_call_id: str) -> None:
@@ -559,3 +559,12 @@ def test_a_person_who_asked_to_be_called_is_not_refused_for_an_unknown_do_not_di
     out, _, api = _live()
     out.place("tok", TENANT, PERSON, lead_id=LEAD, approval_kind="standing_rule", purpose="sales_followup", kind="task")
     assert len(api.placed) == 1, "a sales_followup is promotional, but THIS call answers the person's own request"
+
+
+@pytest.mark.parametrize("purpose", ["sales_followup", "payment_reminder", "visit_reminder"])
+def test_a_purchase_alone_allows_no_automatic_call(purpose: str) -> None:
+    out, repo, api = _live(proof_source="purchase", enquiry_age_days=None)
+    with pytest.raises(OutboundRefused) as caught:
+        out.place("tok", TENANT, PERSON, lead_id=LEAD, approval_kind="standing_rule",
+                  purpose=purpose, kind="task")
+    assert caught.value.reason == "no_proof_of_request" and api.placed == []

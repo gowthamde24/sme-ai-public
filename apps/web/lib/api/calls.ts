@@ -1,6 +1,7 @@
 import { ApiContractError, apiRequest } from "./client";
 import type { TestTone } from "@/lib/calls/test-call";
 import { introduceToApi, parseIntroduceAs, type IntroduceAs } from "@/lib/talk-training/introduce";
+import { CALL_BUCKETS, type CallBucket } from "@/lib/calls/buckets";
 import { isCanonicalUuid } from "./crm";
 
 /**
@@ -167,10 +168,35 @@ const callsBase = (tenantId: string): string => {
   if (!isCanonicalUuid(tenantId)) throw new ApiContractError("id");
   return `/v1/tenants/${tenantId}/calls`;
 };
-export async function listCalls(token: string, tenantId: string, cursor?: string | null): Promise<CallsPage> {
+export async function listCalls(token: string, tenantId: string, cursor?: string | null, bucket?: CallBucket | null): Promise<CallsPage> {
   const q = new URLSearchParams({ state: "all", limit: "50" });
   if (cursor && iso(cursor)) q.set("cursor", cursor);
+  if (bucket && bucket !== "all" && (CALL_BUCKETS as readonly string[]).includes(bucket)) q.set("bucket", bucket);
   return parseCallsPage(await apiRequest(`${callsBase(tenantId)}?${q}`, token));
+}
+
+/**
+ * The tabs of the Calls page (IA step 1, C1's docs/contracts/insights.md section 1): `GET /calls?bucket=` and `GET /calls/counts`. The buckets OVERLAP (an unanswered general incoming call is incoming, missed and other), so the counts are never added up. `test` is a sandbox or
+ * simulated call; `other` has no sales or campaign purpose. A route the API does not have yet answers 404: the page then shows the plain list.
+ */
+export { CALL_BUCKETS, type CallBucket };
+export type CallCounts = { buckets: Record<CallBucket, number>; statuses: Record<CallStatusWord, number> };
+export function parseCallCounts(json: unknown): CallCounts {
+  if (!isRecord(json) || !isRecord(json.buckets) || !isRecord(json.statuses)) throw new ApiContractError("Unexpected call counts.");
+  const n = (v: unknown): number => {
+    if (typeof v !== "number" || !Number.isSafeInteger(v) || v < 0) throw new ApiContractError("Unexpected call count.");
+    return v;
+  };
+  const b = json.buckets;
+  const s = json.statuses;
+  return {
+    buckets: { all: n(b.all), incoming: n(b.incoming), outgoing: n(b.outgoing), missed: n(b.missed), test: n(b.test), other: n(b.other) },
+    statuses: { completed: n(s.completed), transferred: n(s.transferred), no_answer: n(s.no_answer), rejected: n(s.rejected), spam: n(s.spam), live: n(s.live) },
+  };
+}
+/** How many calls are in each tab (Owner, Admin, Sales). Counts cover every call of the workspace, not one page. */
+export async function getCallCounts(token: string, tenantId: string): Promise<CallCounts> {
+  return parseCallCounts(await apiRequest(`${callsBase(tenantId)}/counts`, token));
 }
 /** The calls that are live now (`GET /calls?state=live`: ringing or on the line), for the live bar. */
 export async function listLiveCalls(token: string, tenantId: string): Promise<CallsPage> {
