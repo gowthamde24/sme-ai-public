@@ -65,4 +65,23 @@ describe("a transcript that follows the newest line", () => {
     rerender(<Box n={5} k="b" />);
     expect(top.v).toBe(1000);
   });
+
+  it("the late scroll event of OUR OWN move does not count as the reader scrolling up, even when a tall line made the bottom lower meanwhile (the pill showed in a practice call, 30 Nov)", () => {
+    const top = { v: 0 };
+    let height = 1000;
+    const { rerender } = render(<Box n={1} />);
+    const box = screen.getByTestId("box");
+    layout(box, top);
+    Object.defineProperty(box, "scrollHeight", { configurable: true, get: () => height });
+    rerender(<Box n={2} />);
+    height = 1600; // a tall bubble lands before the event of our move is delivered
+    fireEvent.scroll(box);
+    rerender(<Box n={3} />);
+    expect(top.v).toBe(1600);
+    expect(screen.queryByRole("button")).toBeNull();
+  });
+  it("the pill under the box takes a row of its own and covers no line", () => {
+    render(<NewPill below unseen onClick={() => undefined} label="New" />);
+    expect(screen.getByRole("button", { name: "New" }).className).not.toMatch(/\babsolute\b/);
+  });
 });

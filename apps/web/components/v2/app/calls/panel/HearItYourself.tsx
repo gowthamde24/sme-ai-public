@@ -34,7 +34,7 @@ export function HearItYourself({ words, language, base, employees = [] }: { /** 
   };
   return (
     <section data-part="hear-it-yourself" aria-label={t("cpn.hear.title")} className="min-w-0 rounded-xl border border-line bg-surface p-4 sm:px-[18px]">
-      {live.active ? <p className="m-0 mb-2 text-sm font-semibold text-ink" data-part="practice-nothing">{t("pr.nothing")}</p> : <div className="mb-3"><PracticeSetup words={words} employees={employees} value={chosen} onChange={setChosen} /></div>}
+      {live.active ? <p className="m-0 mb-4 text-sm font-semibold text-ink" data-part="practice-nothing">{t("pr.nothing")}</p> : <div className="mb-3"><PracticeSetup words={words} employees={employees} value={chosen} onChange={setChosen} /></div>}
       {live.active ? (
         <TalkLiveBody
           live={live}

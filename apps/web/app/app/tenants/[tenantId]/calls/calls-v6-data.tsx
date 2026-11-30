@@ -5,6 +5,7 @@ import { CallsV6 } from "@/components/v2/app/calls/v6/CallsV6";
 import { Repoll } from "@/components/v2/app/calls/v6/Lazy";
 import { wordsFor } from "@/i18n/app-words";
 import { getLang } from "@/i18n/get-lang";
+import { TALK_WORDS } from "@/lib/browser-voice/talk-words";
 import { getCall, getCallCounts, listCalls, type CallCounts, type CallDetail, type CallsPage } from "@/lib/api/calls";
 import { ApiAuthError } from "@/lib/api/client";
 import { isCanonicalUuid } from "@/lib/api/crm";
@@ -51,7 +52,7 @@ export async function CallsV6Page(o: { token: string; tenantId: string; role: st
   const panel = callsPanel();
   const hear = panel && writer && browserVoice();
   const practising = hear ? await practiceEmployees(token, tenantId) : [];
-  const words = wordsFor(lang, ["calls6.", "calling.rules.", "ph.", "oc.", "outcome.cat.", "outcome.result.", "dst.teach", "today.err.", ...(simple ? ["jobs.pg.calls."] : []), ...(panel ? ["cpn.hear."] : []), ...(hear ? ["pr.", "dst.", "bv.chat.plan.", "bv.chat.state.", "bv.chat.err.", "bv.end.", "bv.live.", "tt.practice."] : [])], ["dta.btn.working", ...(simple ? ["jobs.pg.more"] : [])]);
+  const words = wordsFor(lang, ["calls6.", "calling.rules.", "ph.", "oc.", "outcome.cat.", "outcome.result.", "dst.teach", "today.err.", ...(simple ? ["jobs.pg.calls."] : []), ...(panel ? ["cpn.hear."] : []), ...(hear ? ["pr.", ...TALK_WORDS, "tt.practice."] : [])], ["dta.btn.working", ...(simple ? ["jobs.pg.more"] : [])]);
   const now = clock();
   const why = (reason: string | null) => words[`ph.why.${refuseWhy(reason)}`] ?? "";
   // the tabs' counts come with the list; an API without the counts route (404) or one that cannot be read leaves the tabs out and the plain list stays
