@@ -10,6 +10,7 @@ from fastapi import APIRouter, Depends, Path
 
 from app.auth.deps import PrincipalDep, Runtime, TenantContext, get_runtime, require_tenant_role
 from app.billing.errors import NotSupportedError
+from app.businessprofile.routes import require_billing_state
 from app.errors import ApiError, not_found
 from app.pricing.models import (
     BalanceOut,
@@ -23,6 +24,7 @@ from app.pricing.models import (
     OrderConfirmIn,
     OrderIn,
     OrderOut,
+    OrdersCheckOut,
     SubscribeIn,
     SubscriptionCheckoutIn,
     SubscriptionCheckoutOut,
@@ -76,10 +78,20 @@ def _unavailable() -> ApiError:
 @router.post("/subscription-checkout", response_model=SubscriptionCheckoutOut)
 def subscription_checkout(body: SubscriptionCheckoutIn, ctx: Owner, runtime: RuntimeDep) -> SubscriptionCheckoutOut:
     """Step 1 of subscribing to a plan: what the browser opens the provider's checkout with (nothing is charged). The fake provider answers no key and no subscription."""
+    require_billing_state(runtime, ctx.principal.token, ctx.tenant.id)
     try:
         return _service(runtime).subscription_checkout(ctx.principal.token, ctx.tenant.id, body.plan_id, body.interval)
     except OrderRefusedError:
         raise ApiError(422, "plan_unknown", "That plan does not exist.") from None
+    except NotSupportedError:
+        raise _unavailable() from None
+
+
+@router.post("/orders/check", response_model=OrdersCheckOut)
+def check_orders(ctx: Owner, runtime: RuntimeDep) -> OrdersCheckOut:
+    """Call it when the Owner is back from the payment page and the balance or plan has not moved: this workspace's open payments are looked up at the payment provider and any paid one is settled. Safe to repeat."""
+    try:
+        return OrdersCheckOut(**_service(runtime).check_open_orders(ctx.principal.token, ctx.tenant.id, limit=10))
     except NotSupportedError:
         raise _unavailable() from None
 
@@ -129,6 +141,7 @@ def cancel_plan(ctx: OwnerStrong, runtime: RuntimeDep) -> BalanceOut:
 @router.post("/orders", response_model=OrderOut)
 def create_order(body: OrderIn, ctx: Owner, runtime: RuntimeDep) -> OrderOut:
     """A one-time payment on the provider's page: a balance top-up (₹100 to ₹1,00,000), the pay-as-you-go monthly fee, or the prorated amount of an upgrade. The amount is fixed by the stored order, never by the caller later."""
+    require_billing_state(runtime, ctx.principal.token, ctx.tenant.id)
     try:
         return _service(runtime).create_order(ctx.principal.token, ctx.tenant.id, body)
     except OrderRefusedError:

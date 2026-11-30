@@ -12,7 +12,7 @@ Every refusal has one body: `{"error": {"code", "message", "retry_after", "reque
 - Extras are optional and differ by code. The common ones: `reason` (a closed word), `until` (a time), `fields` (the NAMES of the refused fields). Some codes carry others (the Extras column lists the keys per code). They do not repeat what the person submitted. **A client must treat every extra field as optional and ignore one it does not know.**
 - A code the web does not know yet: show `message` (the server's English sentence) or the generic "Something went wrong", plus `request_id`.
 
-## Codes (508)
+## Codes (513)
 
 | Code | Status | Area | Wait | Extras | Sentence the server sends today |
 |---|---|---|---|---|---|
@@ -53,7 +53,8 @@ Every refusal has one body: `{"error": {"code", "message", "retry_after", "reque
 | `bad_cursor` | 422 | admin, knowledge, lead_finder |  |  | That page marker is not valid. |
 | `bad_request` | 400 | connectors, errors, whatsapp |  |  | Bad request. |
 | `being_sent` | 409 | outbox |  |  | This message is being handed over right now. Look again in a minute. |
-| `billing_unavailable` | 503 | billing, credits, main, pricing |  |  | Plans and billing are not available right now. |
+| `billing_state_required` | 409 | businessprofile |  |  | Before you pay, choose your state in Business billing details (or add your GSTIN). It decides the GST on your invoice. |
+| `billing_unavailable` | 503 | admin, billing, credits, main, pricing |  |  | Payments are not set up here. |
 | `business_profile_unavailable` | 503 | businessprofile |  |  | The business profile is not available right now. |
 | `business_type_unavailable` | 422 | main |  |  | That kind of business is not available yet. Choose one of the kinds on the sign-up page. |
 | `busy` | 503 | dpdp, errors, hardening |  |  | The service is busy. Try again in a moment. |
@@ -105,6 +106,7 @@ Every refusal has one body: `{"error": {"code", "message", "retry_after", "reque
 | `cooling_off` | 409 | main |  |  | The waiting period has not ended yet. Try again after it. |
 | `correction_invalid` | 422 | telephony |  |  | A note can't hold a phone number or an e-mail address. |
 | `credentials_invalid` | 422 | crm_push |  |  | Fill in every key. A key has no spaces. |
+| `credit_note_too_large` | 422 | admin |  |  | That is more than is left on this invoice after its earlier credit notes. |
 | `credits_needed` | 402 | business_kyc |  | balance_paise, needed_paise, needed_text | (the sentence varies: show `message`) |
 | `crm_push_unavailable` | 503 | crm_push | yes |  | (the sentence varies: show `message`) |
 | `custom_field_limit` | 409 | main |  |  | This business has the most fields it can have for that. |
@@ -338,6 +340,7 @@ Every refusal has one body: `{"error": {"code", "message", "retry_after", "reque
 | `payment_not_verified` | 402 | pricing |  |  | The payment could not be verified. Nothing was added. |
 | `payment_provider_failed` | 502 | connectors |  |  | The payment service could not make the link. Nothing was sent to the customer. |
 | `payment_required` | 422 | pricing |  |  | This change has an amount to pay. Pay it first. |
+| `pdf_unavailable` | 503 | admin, credits |  |  | The PDFs cannot be made right now. The CSV download still works. |
 | `phone_code_unavailable` | 503 | signup |  |  | We cannot send a code right now. Please try again later. |
 | `phone_invalid` | 422 | jobs |  |  | That is not a phone number we can use. Check the digits. |
 | `phone_kyc_required` | 409 | phone_numbers |  |  | The phone provider has not accepted your business registration. A number can be taken once it has. |
@@ -404,6 +407,7 @@ Every refusal has one body: `{"error": {"code", "message", "retry_after", "reque
 | `recordings_not_removed` | 502 | ownvoice |  |  | The recordings could not be removed right now. Press delete again in a moment. |
 | `refund_already_done` | 409 | credits |  |  | That top-up already has a refund. |
 | `refund_declined` | 502 | credits |  |  | The payment provider did not refund. Nothing changed: the balance is back. |
+| `refund_in_progress` | 409 | admin |  |  | A refund of this payment is in progress. It makes its own credit note. |
 | `refund_not_a_topup` | 404 | credits |  |  | That is not a paid top-up of this business. |
 | `refund_nothing_unused` | 409 | credits |  |  | Nothing is left to refund: the balance from that top-up was used. |
 | `refund_unconfirmed` | 502 | credits |  |  | The refund was asked for but not confirmed. Do not repeat it: check the payment at Razorpay first. The unused balance stays taken out until you do. |
@@ -474,6 +478,7 @@ Every refusal has one body: `{"error": {"code", "message", "retry_after", "reque
 | `too_large` | 413 | calendar_in, commerce, connectors, lead_sources |  |  | Too large. |
 | `too_many_calls` | 429 | developer_api | yes |  | Ten calls are already open in this workspace. Wait for one to finish. |
 | `too_many_invitations` | 409 | main |  |  | Twenty invitations are waiting. Revoke one first. |
+| `too_many_invoices` | 422 | admin |  |  | (the sentence varies: show `message`) |
 | `too_many_keys` | 409 | developer_api |  |  | This workspace already has 10 active keys. Revoke one first. |
 | `too_many_photos` | 409 | main |  |  | An item can have at most 8 photos. |
 | `too_many_previews` | 429 | voice_notes | yes |  | Too many samples this hour. Try again later. |

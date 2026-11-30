@@ -58,7 +58,7 @@ async def _provider_webhook(request: Request, provider_name: str) -> JSONRespons
         return JSONResponse({"ok": True})
     token = _token(_connectors(request))   # only the old billing path needs the connectors runtime (billing v2 does not: production may have none)
     for event in events:
-        if event.kind in ("order_paid", "payment_failed"):   # only billing v2 knows paid and failed orders
+        if event.kind in ("order_paid", "payment_failed", "refund_seen"):   # only billing v2 knows paid, failed and refunded orders
             continue
         try:
             billing.apply(token, event)

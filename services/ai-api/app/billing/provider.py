@@ -19,7 +19,7 @@ from typing import Literal, Protocol
 
 from app.billing.errors import NotSupportedError
 
-EventKind = Literal["charge_succeeded", "charge_failed", "halted", "cancelled", "order_paid", "payment_failed"]
+EventKind = Literal["charge_succeeded", "charge_failed", "halted", "cancelled", "order_paid", "payment_failed", "refund_seen"]
 
 
 @dataclass(frozen=True)
@@ -55,6 +55,8 @@ class ProviderEvent:
     payment_id: str | None = None
     # a payment_failed event: the provider's reason as a plain word (payment_failed, payment_cancelled, ...)
     reason: str | None = None
+    # a refund_seen event: the provider's id of a refund that went through (it needs a credit note)
+    refund_id: str | None = None
 
 
 @dataclass(frozen=True)

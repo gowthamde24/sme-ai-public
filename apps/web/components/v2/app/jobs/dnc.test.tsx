@@ -18,9 +18,9 @@ const acts = (over = {}) => ({
 const show = (a = acts(), over: Partial<Parameters<typeof DoNotCallList>[0]> = {}) => render(<DoNotCallList page={page} q="" words={words} base={BASE} actions={a} moreHref={null} {...over} />);
 
 describe("the Do-Not-Call list", () => {
-  it("says how many numbers there are and that the assistant never calls or messages them", () => {
+  it("says how many numbers there are and that the assistant leaves them out", () => {
     show();
-    expect(screen.getByText("128 numbers. The assistant never calls or messages these.")).toBeInTheDocument();
+    expect(screen.getByText("128 numbers. The assistant leaves these out of calls and messages.")).toBeInTheDocument();
   });
   it("shows each number masked, the reason in words and the date", () => {
     show();
@@ -57,7 +57,7 @@ describe("the Do-Not-Call list", () => {
     expect(a.add).toHaveBeenCalledTimes(1);
     expect(await screen.findByText("Added. The assistant will not call or message this number.")).toBeInTheDocument();
     expect((document.querySelector("[data-dnc]") as HTMLElement).textContent).toContain("+91 98480 ••• 99");
-    expect(screen.getByText("129 numbers. The assistant never calls or messages these.")).toBeInTheDocument();
+    expect(screen.getByText("129 numbers. The assistant leaves these out of calls and messages.")).toBeInTheDocument();
     expect(screen.queryByLabelText("Mobile number")).toBeNull();
   });
   it("Add: a refusal of the server is said in its words and the form stays", async () => {
@@ -83,7 +83,7 @@ describe("the Do-Not-Call list", () => {
     await waitFor(() => expect(a.remove).toHaveBeenCalledWith(MOCK_DNC[2].id));
     expect(await screen.findByText("Removed from the list.")).toBeInTheDocument();
     expect(document.querySelectorAll("[data-dnc]")).toHaveLength(4);
-    expect(screen.getByText("127 numbers. The assistant never calls or messages these.")).toBeInTheDocument();
+    expect(screen.getByText("127 numbers. The assistant leaves these out of calls and messages.")).toBeInTheDocument();
   });
   it("a number that said STOP itself has NO Remove, for anyone: it says it was stopped by the customer; the numbers use the theme font, not a monospace one", () => {
     show(acts());
@@ -127,7 +127,7 @@ describe("the Do-Not-Call list", () => {
     expect(within(row).getByText("+91 88850 ••• 33")).toBeInTheDocument();
     expect(within(row).queryByRole("button")).toBeNull();
     // the count of the list is still the list's own
-    expect(screen.getByText("128 numbers. The assistant never calls or messages these.")).toBeInTheDocument();
+    expect(screen.getByText("128 numbers. The assistant leaves these out of calls and messages.")).toBeInTheDocument();
     cleanup();
     show(acts(), { lifted: [], liftedHref: `${BASE}/do-not-call` });
     expect(screen.getByText("No number has come off the list.")).toBeInTheDocument();

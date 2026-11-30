@@ -37,3 +37,22 @@ Noted when the order settles (card, upi, netbanking, wallet, emi, paylater, othe
 * A failed send is not marked and is tried again on the next pass; a payment is never undone by a mail. With `RECEIPT_EMAIL` on the confirming request no longer mails the receipt itself (no duplicate).
 * **Resend:** `POST .../gst-invoices/{number}/email` (Owner, Admin) mails the invoice to the signed-in person's own address: 3 times at most after the automatic one, then 429 `invoice_mail_limit`.
 * **PDF attachment: not built.** No PDF library is shipped (Pillow only draws pictures); WeasyPrint needs system libraries in the image and reportlab a second layout. Phase 2, the owner's call. The web invoice page prints to PDF from the browser.
+
+## The buyer's state comes before a payment (30 Nov 2026)
+`POST /billing/orders`, `POST /billing/credits/topups` and `POST /billing/subscription-checkout` answer **409 `billing_state_required`** while the workspace has neither a GSTIN nor a chosen billing state. Nothing is asked of the payment provider. The message: "Before you pay, choose your state in Business billing details (or add your GSTIN). It decides the GST on your invoice."
+Web: read `GET /business-profile` (`gstin`, `state_code`); when both are empty, ask for the state first (`PUT /business-profile/billing`, Owner or Admin with the second factor; every field of that body is required, `null` clears it). Confirming a payment already made is never blocked.
+
+## The PDF, credit notes and the staff register (30 Nov 2026)
+* **Customer download:** `GET /v1/tenants/{t}/billing/gst-invoices/{number}/pdf` (Owner, Admin) answers `application/pdf` as an attachment named `Stack19-<number>.pdf` (invoices `S19-…` and credit notes `C19-…`). **503 `pdf_unavailable`** when it cannot be made: keep the on-screen invoice and its print button. The request needs the signed-in token, so the web fetches it and saves the file (a plain link will not carry the token).
+* **Receipt e-mail:** carries the same PDF. When the PDF cannot be made the receipt goes without it; a payment is never held up.
+* **Staff, Owner and finance** (`/v1/admin/...`): `GET /money/invoices.csv?from&to` (now also `buyer_state_code, sac, cgst_inr, sgst_inr, igst_inr, against_invoice`; the first line says TEST MODE unless the API runs with live payment keys). `GET /money/invoices.zip?from&to` = that register plus `pdf/` with every document of the period; **422 `too_many_invoices`** above 200 (choose a shorter period), 503 `pdf_unavailable`.
+* **Credit note:** `POST /v1/admin/businesses/{tenant_id}/invoices/{number}/credit-note` `{total_paise (includes GST), reason_code, reason_text, idempotency_key}` -> 201 `{number, total_paise, gst_paise, against_number, replayed}`. Moves no money and no credits. Errors: 422 `reason_required`, 403 `second_confirm_required`, 422 `credit_note_too_large`, 409 `refund_in_progress`. For a refund made at the payment provider use the key `cf<its refund id>`: that clears the staff alert `refund_without_credit_note`.
+* An issued invoice or credit note cannot be changed or removed (the database refuses): corrections are credit notes.
+
+## A first plan, and a payment the browser never reported (30 Nov 2026)
+* No plan = `GET /billing/balance` has `subscription: null` or `subscription.status: "cancelled"` (`plan_id` then says `payg`: do not use it). Start one with `POST /billing/subscription-checkout`, pay, then `POST /billing/subscribe` (`checkout_ref` `cf:<order_id>`; the fake provider: `pm_fake_ok`). The checkout writes its order down first, so the provider's webhook starts the plan too; both together give one plan and one invoice.
+* `POST /billing/orders/check` (Owner) -> `{checked, settled, failed}`: this workspace's open payments are looked up at the provider and the paid ones settled. Staff: `POST /v1/admin/money/payments-check` (the same, every workspace, at most 50, logged). Nothing runs this on a timer yet.
+* Staff alert `paid_nothing_granted`: a payment that matches no order, an amount that differs from its order, or a paid order with no invoice.
+
+## The staff register list
+`GET /v1/admin/money/invoices?from&to&limit&cursor&kind&q` -> items with the tax split, `against_number`, `credit_notes`, `credited_paise`, `creditable_paise`, and `totals` `{invoices, credit_notes, net}` of the whole filtered period (not of the page).

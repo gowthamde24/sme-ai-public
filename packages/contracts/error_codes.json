@@ -463,17 +463,30 @@
       "extras": []
     },
     {
+      "code": "billing_state_required",
+      "statuses": [
+        409
+      ],
+      "areas": [
+        "businessprofile"
+      ],
+      "default_message": "Before you pay, choose your state in Business billing details (or add your GSTIN). It decides the GST on your invoice.",
+      "wait": false,
+      "extras": []
+    },
+    {
       "code": "billing_unavailable",
       "statuses": [
         503
       ],
       "areas": [
+        "admin",
         "billing",
         "credits",
         "main",
         "pricing"
       ],
-      "default_message": "Plans and billing are not available right now.",
+      "default_message": "Payments are not set up here.",
       "wait": false,
       "extras": []
     },
@@ -1104,6 +1117,18 @@
         "crm_push"
       ],
       "default_message": "Fill in every key. A key has no spaces.",
+      "wait": false,
+      "extras": []
+    },
+    {
+      "code": "credit_note_too_large",
+      "statuses": [
+        422
+      ],
+      "areas": [
+        "admin"
+      ],
+      "default_message": "That is more than is left on this invoice after its earlier credit notes.",
       "wait": false,
       "extras": []
     },
@@ -4010,6 +4035,19 @@
       "extras": []
     },
     {
+      "code": "pdf_unavailable",
+      "statuses": [
+        503
+      ],
+      "areas": [
+        "admin",
+        "credits"
+      ],
+      "default_message": "The PDFs cannot be made right now. The CSV download still works.",
+      "wait": false,
+      "extras": []
+    },
+    {
       "code": "phone_code_unavailable",
       "statuses": [
         503
@@ -4830,6 +4868,18 @@
         "credits"
       ],
       "default_message": "The payment provider did not refund. Nothing changed: the balance is back.",
+      "wait": false,
+      "extras": []
+    },
+    {
+      "code": "refund_in_progress",
+      "statuses": [
+        409
+      ],
+      "areas": [
+        "admin"
+      ],
+      "default_message": "A refund of this payment is in progress. It makes its own credit note.",
       "wait": false,
       "extras": []
     },
@@ -5695,6 +5745,18 @@
         "main"
       ],
       "default_message": "Twenty invitations are waiting. Revoke one first.",
+      "wait": false,
+      "extras": []
+    },
+    {
+      "code": "too_many_invoices",
+      "statuses": [
+        422
+      ],
+      "areas": [
+        "admin"
+      ],
+      "default_message": "",
       "wait": false,
       "extras": []
     },

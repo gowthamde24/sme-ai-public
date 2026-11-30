@@ -17,11 +17,13 @@ import uuid
 from datetime import date, datetime
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, Path, Query
+from fastapi import APIRouter, Depends, Path, Query, Response
 
 from app.admin.routes import _guard
 from app.auth.deps import PrincipalDep, Runtime, TenantContext, get_runtime, require_tenant_role
 from app.billing.errors import NotSupportedError
+from app.businessprofile.routes import require_billing_state
+from app.credits import invoice_pdf
 from app.credits.errors import AlreadyRefundedError, NotAPaidTopupError, NothingUnusedError
 from app.credits.models import (
     InvoiceDetailOut,
@@ -78,6 +80,7 @@ def topup_options(ctx: OwnerAdmin, runtime: RuntimeDep) -> TopupOptionsOut:
 @router.post("/credits/topups", response_model=TopupOrderOut)
 def create_topup(body: TopupOrderIn, ctx: Owner, runtime: RuntimeDep) -> TopupOrderOut:
     """The order the browser's checkout pays. The amount added to the balance is the amount before GST; 18% GST is added on top and is shown separately. The amount is fixed by the stored order: a later call cannot change it."""
+    require_billing_state(runtime, ctx.principal.token, ctx.tenant.id)
     try:
         return _service(runtime).create_topup(ctx.principal.token, ctx.tenant.id, body.amount_rupees)
     except TopupAmountInvalidError:
@@ -128,6 +131,17 @@ def statement(
 @router.get("/gst-invoices/{number}", response_model=InvoiceDetailOut)
 def invoice_detail(number: Annotated[str, Path(pattern=r"^(S19|C19)-[0-9]{4}-[0-9]{6}$")], ctx: OwnerAdmin, runtime: RuntimeDep) -> InvoiceDetailOut:
     return _service(runtime).invoice(ctx.principal.token, ctx.tenant.id, number)
+
+
+@router.get("/gst-invoices/{number}/pdf", response_class=Response, responses={200: {"content": {"application/pdf": {}}}})
+def invoice_pdf_download(number: Annotated[str, Path(pattern=r"^(S19|C19)-[0-9]{4}-[0-9]{6}$")], ctx: OwnerAdmin, runtime: RuntimeDep) -> Response:
+    """The invoice or credit note as a PDF file. 503 `pdf_unavailable` when it cannot be made."""
+    inv = _service(runtime).invoice(ctx.principal.token, ctx.tenant.id, number)
+    try:
+        data = invoice_pdf.render(inv, runtime.mail_reply_to)
+    except invoice_pdf.PdfUnavailableError:
+        raise ApiError(503, "pdf_unavailable", "The PDF cannot be made right now. The invoice is on the screen, and you can print it from there.") from None
+    return Response(content=data, media_type="application/pdf", headers={"Content-Disposition": f'attachment; filename="{invoice_pdf.file_name(inv.number)}"', "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff"})
 
 
 @router.post("/gst-invoices/{number}/email", response_model=InvoiceMailOut)

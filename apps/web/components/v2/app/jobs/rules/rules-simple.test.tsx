@@ -147,7 +147,7 @@ describe("calling hours and tries as sentences", () => {
     expect(part.querySelector("[data-setting-line=tries]")).toHaveTextContent("If nobody answers, try 3 times, 18 hours apart.");
     expect(part).toHaveTextContent("called the next morning at 9:30 am");
     expect(part).toHaveTextContent("reminded after 15 minutes");
-    expect(part).toHaveTextContent("never contacted again");
+    expect(part).toHaveTextContent("is added to the do-not-call list");
     expect(screen.getByRole("link", { name: "Change the calling hours" })).toHaveAttribute("href", "/app/tenants/t/settings?section=assistant");
   });
   it("with the retry steps it names them", () => {

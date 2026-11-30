@@ -29,6 +29,10 @@ audio-turn = [
 speaker = [
     "kaldi-native-fbank>=1.22,<2",
 ]
+# the invoice PDF (app/credits/invoice_pdf.py): in the API and worker images, which also install its system libraries and fonts; without it the PDF is unavailable and nothing else changes
+pdf = [
+    "weasyprint>=70,<71",   # BSD
+]
 dev = [
     "pytest>=8",
     "ruff>=0.6",
