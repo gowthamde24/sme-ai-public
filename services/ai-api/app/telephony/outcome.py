@@ -63,6 +63,22 @@ def cost_paise(duration_s: float, per_minute_paise: int, pulse_s: int = 60) -> i
     return math.ceil(duration_s / pulse) * per_pulse
 
 
+def mark_follow_up(result: CallOutcome, direction: str) -> CallOutcome:
+    """An INCOMING call after which a person owes the caller something: they asked to be called back, or the assistant said somebody would find out or get back. Written as `captured.follow_up`, which puts the
+    call on Today until it is marked done. Only this code sets it (whatever the summary model answered is removed). Not for do-not-call, and not where Today has its own item (asked for a person, a visit time)."""
+    from app.telephony import promises
+
+    captured = {k: v for k, v in result.captured.items() if k != "follow_up"}
+    why = ""
+    if direction == "inbound" and not result.do_not_call and result.category != "do_not_call" and not result.handover and "visit_at" not in captured:
+        if result.category == "call_back_later" or result.callback_at is not None:
+            why = "asked_to_be_called"
+        elif promises.follow_up_promised([str(t.get("text", "")) for t in result.transcript or [] if isinstance(t, dict) and t.get("who") == "assistant"]):
+            why = "question"
+    result.captured = {**captured, "follow_up": why} if why else captured
+    return result
+
+
 def deterministic(*, answered: bool, transcript: Sequence[dict[str, Any]], end_reason: str | None, voicemail: bool, stop_requested: bool, handover: bool, stop_unsure: bool = False) -> CallOutcome:
     """What the line itself showed, without a model."""
     lines = list(transcript)

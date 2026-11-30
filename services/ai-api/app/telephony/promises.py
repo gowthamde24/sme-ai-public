@@ -63,6 +63,28 @@ def _norm(text: str) -> str:
     return unicodedata.normalize("NFC", text).replace("‌", "").replace("‍", "")
 
 
+# "I'll ask and tell you", "they will get back to you": what an INCOMING call may say about a question it cannot answer. Saying it creates a to-do for the business (follow_up_owed below).
+_ASK_AND_TELL = tuple(re.compile(rx, re.IGNORECASE | re.DOTALL) for rx in (
+    r"\b(?:ask|check\s+with|confirm\s+with)\b[^.?!]{0,30}\b(?:and|then)\b[^.?!]{0,20}\b(?:tell|let\s+you\s+know|get\s+back|inform)\b",
+    r"\b(?:will|'ll|shall)\b[^.?!]{0,20}\b(?:get\s+back\s+to\s+you|let\s+you\s+know)\b",
+    r"(?:అడిగి|కనుక్కుని|తెలుసుకుని|చూసి)\s*(?:మీకు\s*)?(?:చెప్తా|చెబుతా|చెప్తాం|చెబుతాం|చెప్తాను|చెబుతాను|చెప్తారు|చెబుతారు)",
+    r"(?:పూछ|पूछ|पता)\s*(?:कर|के)[^.?!।]{0,20}(?:बता|बताऊ|बताएं|बताएँ|बताएंगे)",
+    r"(?:ಕೇಳಿ|ತಿಳಿದುಕೊಂಡು)\s*(?:ನಿಮಗೆ\s*)?(?:ಹೇಳ|ತಿಳಿಸ)",
+    r"(?:கேட்டு|விசாரித்து)[^.?!]{0,15}(?:சொல்|தெரிவிக்)",
+    r"(?:ചോദിച്ച്|ചോദിച്ചിട്ട്|അന്വേഷിച്ച്)[^.?!]{0,15}(?:പറയ|അറിയിക്)",
+    r"(?:विचारून)[^.?!।]{0,15}(?:सांग|कळव)",
+))
+
+
+def follow_up_promised(lines: list[str]) -> bool:
+    """Did any of these SPOKEN lines say that somebody will find out, call or get back? (The words are never kept or logged.)"""
+    for text in lines:
+        line = _norm(text)
+        if find(line) in ("callback", "pass_on") or any(rx.search(line) for rx in _ASK_AND_TELL):
+            return True
+    return False
+
+
 def find(text: str) -> str | None:
     """The closed word of the first promise in `text`, or None."""
     line = _norm(text)

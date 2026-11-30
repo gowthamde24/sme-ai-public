@@ -409,6 +409,7 @@ async def run_call(
             result = await asyncio.wait_for(outcome_mod.from_model(outcome_llm, model, result, plan.language, today(), offered_slots=plan.visit_slots, questions=plan.task_questions, goal=plan.goal), SUMMARY_TIMEOUT_S)
         except TimeoutError:
             log.warning("phone_call_summary_timeout")   # the record is written without a summary rather than not at all
+    result = outcome_mod.mark_follow_up(result, plan.direction)
     if plan.caller_hidden:
         result.captured = {**result.captured, "caller_number": caller_guard.HIDDEN}
     elif plan.caller_ending:
