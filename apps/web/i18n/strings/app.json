@@ -143868,5 +143868,27 @@
    "hi": "reviewed",
    "kn": "reviewed"
   }
+ },
+ "dst.expand": {
+  "en": "Expand",
+  "te": "పెద్దది చేయండి",
+  "hi": "बड़ा करें",
+  "kn": "ದೊಡ್ಡದು ಮಾಡಿ",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "dst.collapse": {
+  "en": "Collapse",
+  "te": "చిన్నది చేయండి",
+  "hi": "छोटा करें",
+  "kn": "ಚಿಕ್ಕದು ಮಾಡಿ",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
  }
 }

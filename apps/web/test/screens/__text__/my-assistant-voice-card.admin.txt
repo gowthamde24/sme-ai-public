@@ -114,5 +114,5 @@ Test calls are not switched on here.
 Press Talk now, or type what a customer would ask.
 form:
 What the customer says
-<text label="What the customer says" maxlength=400>
+<textarea label="What the customer says" maxlength=400>
 [button type=submit disabled: Send]

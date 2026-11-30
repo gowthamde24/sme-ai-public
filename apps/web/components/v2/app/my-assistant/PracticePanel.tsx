@@ -15,7 +15,7 @@ import { PracticeSetup } from "../practice/PracticeSetup";
 import { TalkLiveBody } from "../ds/talk/TalkLive";
 import { useTalkLive } from "../ds/talk/use-talk-live";
 import { TeachThis, type TeachActions } from "../ds/TeachThis";
-import { alertBox, btnMain, btnQuiet, fieldHelp, fieldInput, fieldLabel } from "../ui";
+import { alertBox, btnMain, btnQuiet, fieldHelp, fieldLabel, fieldTextarea } from "../ui";
 import { makeT, type Words } from "../words";
 
 const TURNS = 20; // the contract's limit on the turns of a practice call
@@ -40,12 +40,18 @@ export function PracticePanel({ words, language, langName, practice, teach, test
   const [error, setError] = React.useState<PracticeError | null>(null);
   const [ended, setEnded] = React.useState(false);
   const [busy, start] = React.useTransition();
-  const input = React.useRef<HTMLInputElement | null>(null);
+  const input = React.useRef<HTMLTextAreaElement | null>(null);
   // the real conversation ended in a normal way (the person said bye): the panel goes back to its buttons
   const { finished, end: endTalk } = live;
   React.useEffect(() => {
     if (finished) endTalk();
   }, [finished, endTalk]);
+  React.useLayoutEffect(() => {
+    const el = input.current;
+    if (!el) return;
+    el.style.height = "auto";
+    if (el.scrollHeight > 0) el.style.height = `${Math.min(el.scrollHeight + 2, 168)}px`;
+  }, [text]);
   const full = turns.length + 1 > TURNS;
   const talk = () => {
     primeAudio(); // the microphone is asked for IN this tap
@@ -161,7 +167,12 @@ export function PracticePanel({ words, language, langName, practice, teach, test
               <label htmlFor="mya-practice-in" className={fieldLabel}>
                 {t("tt.practice.input")}
               </label>
-              <input id="mya-practice-in" ref={input} lang={practiceLang} value={text} maxLength={400} disabled={busy} onChange={(e) => setText(e.target.value)} className={fieldInput} />
+              {/* grows with what is typed, up to six lines; Enter sends, Shift+Enter makes a new line */}
+              <textarea id="mya-practice-in" ref={input} rows={1} lang={practiceLang} value={text} maxLength={400} disabled={busy} onChange={(e) => setText(e.target.value)} onKeyDown={(e) => {
+                if (e.key !== "Enter" || e.shiftKey || e.nativeEvent.isComposing) return;
+                e.preventDefault();
+                send();
+              }} className={`${fieldTextarea} block resize-none overflow-y-auto`} />
             </div>
             <button type="submit" disabled={busy || text.trim() === ""} className={btnQuiet}>
               {busy ? t("tt.practice.sending") : t("tt.practice.send")}

@@ -1,4 +1,4 @@
-import { cleanup, render } from "@testing-library/react";
+import { cleanup, render, act, fireEvent } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 const useTalkLive = vi.hoisted(() => vi.fn());
@@ -41,5 +41,21 @@ describe("while a practice call runs", () => {
     useTalkLive.mockReturnValue({ ...idle, active: true, real: true, lines: [], notice: null, problem: null, connecting: false, turnProblem: null });
     draw();
     expect(document.querySelector('[data-part="practice-nothing"]')).toHaveTextContent("Practice: nothing is saved");
+  });
+});
+
+describe("the typed practice box (owner, 30 Nov: it should grow with more lines)", () => {
+  it("is a box of several lines: Shift+Enter makes a new line, Enter sends what is typed", async () => {
+    useTalkLive.mockReturnValue(idle);
+    const practice = vi.fn(async () => ({ ok: true as const, data: { reply: "ok", ended: false, handover: false } }));
+    draw({ practice: practice as never });
+    const box = document.getElementById("mya-practice-in") as HTMLTextAreaElement;
+    expect(box.tagName).toBe("TEXTAREA");
+    fireEvent.change(box, { target: { value: "Do you have silk sarees?" } });
+    fireEvent.keyDown(box, { key: "Enter", shiftKey: true });
+    expect(practice).not.toHaveBeenCalled();
+    await act(async () => void fireEvent.keyDown(box, { key: "Enter" }));
+    expect(practice).toHaveBeenCalledTimes(1);
+    expect(box.value).toBe("");
   });
 });
