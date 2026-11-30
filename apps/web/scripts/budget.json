@@ -8,6 +8,7 @@
     "public": 153000,
     "app": 189100,
     "routes": {
+      "/app/tenants/[tenantId]/billing/page": 189300,
       "/app/tenants/[tenantId]/ai-team/page": 189200,
       "/app/tenants/[tenantId]/assistant-work-preview/page": 189300,
       "/page": 155000,
