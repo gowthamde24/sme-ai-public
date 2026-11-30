@@ -234,6 +234,8 @@ class Runtime:
     activity: Any = None
     # the ⌘K palette's search (app/search: one database read, the caller's own RLS)
     search: Any = None
+    # IA step 1: the performance summary and the usage by AI employee (app/insights)
+    insights: Any = None
     timeline: Any = None   # app v4: one customer's timeline (app/timeline)
     glance: Any = None   # app v4: money at a glance, low stock (app/glance)
     # the developer API (app/developer_api.DeveloperApi)
