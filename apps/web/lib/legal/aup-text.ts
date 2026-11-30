@@ -16,7 +16,7 @@ export const AUP: LegalText = {
           ul: [
             "Contact only people who agreed. That means people who wrote to you about your business (their enquiry is in writing), or whose consent is recorded. Never use lists that were bought, scraped or collected without their agreement.",
             "Keep proof. Be able to show where each person's details came from and when they agreed. We may ask you to show it.",
-            "Respect stop requests. When someone asks you to stop, they are never contacted again. We add them to your do-not-call list for you, and you must not remove them.",
+            "Respect stop requests. When someone asks you to stop, do not contact them again. When they ask on a call or send STOP, we add them to your do-not-call list for you, and you must not remove them.",
             "Say who you are. Your business is the caller. The assistant never pretends to be a person, and says it is an AI assistant when asked; by default it says so at the start.",
             "Follow the law. Calling hours, the national do-not-disturb list and phone company rules apply. You are responsible for who you call and what is said.",
           ],

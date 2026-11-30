@@ -107,16 +107,16 @@ describe("the bulk buttons", () => {
     expect(screen.getByRole("alert")).toHaveTextContent("Tick at least one business first.");
     expect(a.act).not.toHaveBeenCalled();
   });
-  it.each(["Not interested", "Do not call"])("%s asks first (it is for good) and sends only after Yes", async (label) => {
+  it.each(["Not interested", "Do not call"])("%s asks first and sends only after Yes", async (label) => {
     const a = list(true);
     fireEvent.click(screen.getByRole("checkbox", { name: "Tick all on this page" }));
     fireEvent.click(screen.getByRole("button", { name: label }));
     expect(a.act).not.toHaveBeenCalled();
-    expect(screen.getByRole("alertdialog")).toHaveTextContent("Mark 3 for good? They are never called again from this workspace.");
+    expect(screen.getByRole("alertdialog")).toHaveTextContent("Mark 3? They are left out of your Find customers lists from now on.");
     fireEvent.click(screen.getByRole("button", { name: "No, go back" }));
     expect(screen.queryByRole("alertdialog")).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: label }));
-    fireEvent.click(screen.getByRole("button", { name: "Yes, never call them" }));
+    fireEvent.click(screen.getByRole("button", { name: "Yes, mark them" }));
     await waitFor(() => expect(a.act).toHaveBeenCalledWith([P1, P2, P3], label === "Do not call" ? "do_not_call" : "not_interested"));
   });
 });
@@ -160,16 +160,16 @@ describe("the Lead Finder's cards (app v4)", () => {
     await waitFor(() => expect(a.act).toHaveBeenLastCalledWith([P2], "later"));
     expect(refresh).toHaveBeenCalled();
   });
-  it("Skip is under More, and Not interested and Do not call (for good) ask once more before they go through", async () => {
+  it("Skip is under More, and Not interested and Do not call ask once more before they go through", async () => {
     const a = cards();
     fireEvent.click(card(P1).getByText("More"));
     fireEvent.click(card(P1).getByRole("button", { name: "Not interested" }));
     expect(a.act).not.toHaveBeenCalled();
-    expect(card(P1).getByRole("alertdialog")).toHaveTextContent("never called again");
+    expect(card(P1).getByRole("alertdialog")).toHaveTextContent("left out of your Find customers lists");
     fireEvent.click(card(P1).getByRole("button", { name: "No, go back" }));
     expect(card(P1).queryByRole("alertdialog")).toBeNull();
     fireEvent.click(card(P1).getByRole("button", { name: "Do not call" }));
-    fireEvent.click(card(P1).getByRole("button", { name: "Yes, never call them" }));
+    fireEvent.click(card(P1).getByRole("button", { name: "Yes, mark them" }));
     await waitFor(() => expect(a.act).toHaveBeenCalledWith([P1], "do_not_call"));
   });
   it('no button at all when nothing waits for the owner', () => {
