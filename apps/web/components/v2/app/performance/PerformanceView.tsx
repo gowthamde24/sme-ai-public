@@ -104,7 +104,10 @@ export function PerformanceView({ words, lang, base, data, days, test }: { words
               <li key={s.key} data-step={s.key} className="grid grid-cols-[minmax(0,8.5rem)_minmax(0,1fr)_auto] items-center gap-x-3 text-[15px]">
                 <span className="text-ink">{s.label}</span>
                 <span className="block h-3 rounded-[4px] bg-surface-2" aria-hidden="true">
-                  <span className="block h-full rounded-[4px] bg-brand" style={{ width: `${s.n === 0 ? 0 : Math.max(1, Math.round((s.n / peak) * 100))}%` }} />
+                  {/* the size is a number from the data: it sits on a bare element, the look on its child (an element never carries both, scripts/lib source check) */}
+                  <span style={{ display: "block", height: "100%", width: `${s.n === 0 ? 0 : Math.max(1, Math.round((s.n / peak) * 100))}%` }}>
+                    <span className="block size-full rounded-[4px] bg-brand" />
+                  </span>
                 </span>
                 <b className="min-w-8 text-right font-bold text-ink">{num(s.n)}</b>
               </li>
@@ -128,8 +131,12 @@ export function PerformanceView({ words, lang, base, data, days, test }: { words
               const label = t("perf.chart.day", { day: dayName(d.day), calls: d.calls, answered: d.answered });
               return (
                 <li key={d.day} data-day={d.day} title={label} aria-label={label} className="flex h-full min-w-0 flex-1 items-end justify-center gap-px">
-                  <span className="block w-1/2 rounded-t-[2px] bg-edge" style={{ height: `${d.calls === 0 ? 0 : Math.max(2, Math.round((d.calls / topCalls) * 100))}%` }} />
-                  <span className="block w-1/2 rounded-t-[2px] bg-brand" style={{ height: `${d.answered === 0 ? 0 : Math.max(2, Math.round((d.answered / topCalls) * 100))}%` }} />
+                  <span style={{ display: "block", width: "50%", height: `${d.calls === 0 ? 0 : Math.max(2, Math.round((d.calls / topCalls) * 100))}%` }}>
+                    <span className="block size-full rounded-t-[2px] bg-edge" />
+                  </span>
+                  <span style={{ display: "block", width: "50%", height: `${d.answered === 0 ? 0 : Math.max(2, Math.round((d.answered / topCalls) * 100))}%` }}>
+                    <span className="block size-full rounded-t-[2px] bg-brand" />
+                  </span>
                 </li>
               );
             })}

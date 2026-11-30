@@ -12,6 +12,7 @@ import { fetchTimeline, type TimelineItem } from "@/lib/api/customer-timeline";
 import { callsHref, defaultCallId, parseCallsQuery, shortWhen } from "@/lib/calls/filter";
 import { refuseWhy } from "@/lib/calls/view";
 import { CallingRules } from "@/components/v2/app/calls/panel/CallingRules";
+import { practiceEmployees } from "@/lib/employees/practice";
 import { HearItYourself } from "@/components/v2/app/calls/panel/Lazy";
 import { browserVoice, callsPanel, jobsScreens, teachScreens, testCallScreens } from "@/lib/screens/flag";
 
@@ -49,7 +50,8 @@ export async function CallsV6Page(o: { token: string; tenantId: string; role: st
   // CALLS_PANEL: the rules, and (for the Owner and Admin, where BROWSER_VOICE is on) the browser test call with the words of the talk body it draws
   const panel = callsPanel();
   const hear = panel && writer && browserVoice();
-  const words = wordsFor(lang, ["calls6.", "calling.rules.", "ph.", "oc.", "outcome.cat.", "outcome.result.", "dst.teach", "today.err.", ...(simple ? ["jobs.pg.calls."] : []), ...(panel ? ["cpn.hear."] : []), ...(hear ? ["dst.", "bv.chat.plan.", "bv.chat.state.", "bv.chat.err.", "bv.end.", "bv.live.", "tt.practice."] : [])], ["dta.btn.working", ...(simple ? ["jobs.pg.more"] : [])]);
+  const practising = hear ? await practiceEmployees(token, tenantId) : [];
+  const words = wordsFor(lang, ["calls6.", "calling.rules.", "ph.", "oc.", "outcome.cat.", "outcome.result.", "dst.teach", "today.err.", ...(simple ? ["jobs.pg.calls."] : []), ...(panel ? ["cpn.hear."] : []), ...(hear ? ["pr.", "dst.", "bv.chat.plan.", "bv.chat.state.", "bv.chat.err.", "bv.end.", "bv.live.", "tt.practice."] : [])], ["dta.btn.working", ...(simple ? ["jobs.pg.more"] : [])]);
   const now = clock();
   const why = (reason: string | null) => words[`ph.why.${refuseWhy(reason)}`] ?? "";
   // the tabs' counts come with the list; an API without the counts route (404) or one that cannot be read leaves the tabs out and the plain list stays
@@ -82,7 +84,7 @@ export async function CallsV6Page(o: { token: string; tenantId: string; role: st
   }
   const top = panel ? (
     <div className="flex min-w-0 flex-col gap-4">
-      {hear ? <HearItYourself words={words} language={new Intl.DisplayNames([lang], { type: "language" }).of(lang) ?? lang} base={base} /> : null}
+      {hear ? <HearItYourself employees={practising} words={words} language={new Intl.DisplayNames([lang], { type: "language" }).of(lang) ?? lang} base={base} /> : null}
       <CallingRules words={words} open />
     </div>
   ) : null;

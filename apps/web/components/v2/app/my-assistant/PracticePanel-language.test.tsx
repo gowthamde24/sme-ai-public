@@ -16,16 +16,16 @@ afterEach(() => {
 });
 
 describe("the Practice conversation starts in the business's own language (owner, 15 Nov: it started in English, so Telugu got the English voice)", () => {
-  it("Telugu ticked: the live conversation is started in Telugu with the recogniser pinned to it", () => {
+  it("Telugu ticked: the practice call is started in Telugu (the voice with it); the recogniser is not pinned, as it is not on a real call", () => {
     useTalkLive.mockReturnValue(idle);
     draw({ voiceLanguage: "te" });
-    expect(useTalkLive).toHaveBeenCalledWith("practice", { language: "te", stt: "te" });
+    expect(useTalkLive).toHaveBeenCalledWith("practice", { language: "te", practice: { employeeId: null } });
   });
   it("no business language known, or one the voice does not speak: the app's language, detecting, as before", () => {
     useTalkLive.mockReturnValue(idle);
     draw({ voiceLanguage: null });
     draw({ voiceLanguage: "xx" });
-    for (const call of useTalkLive.mock.calls) expect(call).toEqual(["practice", {}]);
+    for (const call of useTalkLive.mock.calls) expect(call).toEqual(["practice", { practice: { employeeId: null } }]);
   });
   it("the typed practice speaks the same language as the call", async () => {
     useTalkLive.mockReturnValue(idle);

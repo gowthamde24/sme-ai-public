@@ -143836,6 +143836,39 @@
    "kn": "reviewed"
   }
  },
+ "pr.nothing": {
+  "en": "Practice: nothing is saved",
+  "te": "ప్రాక్టీస్: ఏదీ సేవ్ కాదు",
+  "hi": "प्रैक्टिस: कुछ भी सेव नहीं होता",
+  "kn": "ಪ್ರಾಕ್ಟೀಸ್: ಏನೂ ಸೇವ್ ಆಗುವುದಿಲ್ಲ",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "pr.employee": {
+  "en": "Which AI employee answers",
+  "te": "ఏ AI ఎంప్లాయీ మాట్లాడాలి",
+  "hi": "कौन-सा AI एम्प्लॉयी जवाब दे",
+  "kn": "ಯಾವ AI ಎಂಪ್ಲಾಯಿ ಉತ್ತರಿಸಬೇಕು",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "pr.main": {
+  "en": "{name} (main assistant)",
+  "te": "{name} (మెయిన్ అసిస్టెంట్)",
+  "hi": "{name} (मुख्य असिस्टेंट)",
+  "kn": "{name} (ಮುಖ್ಯ ಅಸಿಸ್ಟೆಂಟ್)",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
  "cr.plan.title": {
   "en": "Your plan",
   "te": "మీ ప్లాన్",

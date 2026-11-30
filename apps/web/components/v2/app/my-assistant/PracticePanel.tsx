@@ -6,10 +6,12 @@ import * as React from "react";
 
 import { Orb } from "@/components/v2/Orb";
 import type { PracticeTurn } from "@/lib/api/talk-training";
+import { firstEmployee, sentEmployee, type PracticeEmployee } from "@/lib/employees/practice-types";
 import { CALL_LANGS, type CallLang } from "@/lib/assistant/types";
 import { primeAudio } from "@/lib/browser-voice/audio-io";
 
 import type { PracticeError, PracticeFn } from "../assistant/TalkTraining";
+import { PracticeSetup } from "../practice/PracticeSetup";
 import { TalkLiveBody } from "../ds/talk/TalkLive";
 import { useTalkLive } from "../ds/talk/use-talk-live";
 import { TeachThis, type TeachActions } from "../ds/TeachThis";
@@ -24,10 +26,11 @@ const unique = () => `practice-${Date.now().toString(36)}`;
  * form, which rings only a phone on the deployment's test list, never a customer's number); and the assistant's answers, each with "Teach this" (source "practice"; only the Owner and Admin get `teach`). Typing as a customer uses C1's practice endpoint, the same one as Talk training.
  * Nothing is called or sent from here. `practice` null = typing is not there; `testCallHref` null = test calls are not switched on, and the button says so.
  */
-export function PracticePanel({ words, language, langName, practice, teach, testCallHref, voiceLanguage = null }: { words?: Words; language: CallLang; langName: string; practice: PracticeFn | null; teach: TeachActions | null; testCallHref: string | null; /** The business's own language (its profile, the first one that is not English): the live conversation starts in it, with the recogniser pinned to it, and its voice speaks. Null: the app's language, detecting. */ voiceLanguage?: string | null }) {
+export function PracticePanel({ words, language, langName, practice, teach, testCallHref, voiceLanguage = null, employees = [] }: { /** the AI employees a spoken practice can be held with */ employees?: readonly PracticeEmployee[]; words?: Words; language: CallLang; langName: string; practice: PracticeFn | null; teach: TeachActions | null; testCallHref: string | null; /** The business's own language (its profile, the first one that is not English): the live conversation starts in it, with the recogniser pinned to it, and its voice speaks. Null: the app's language, detecting. */ voiceLanguage?: string | null }) {
   const t = makeT(words);
   const spoken = isVoiceLang(voiceLanguage) ? voiceLanguage : null;
-  const live = useTalkLive("practice", spoken ? { language: spoken, stt: spoken } : {});
+  const [chosen, setChosen] = React.useState<string | null>(() => firstEmployee(employees));
+  const live = useTalkLive("practice", { ...(spoken ? { language: spoken } : {}), practice: { employeeId: sentEmployee(employees, chosen) } });
   // the typed practice is a customer writing in the business's language too (not the app's), when the assistant has a voice for it
   const practiceLang: CallLang = spoken !== null && (CALL_LANGS as readonly string[]).includes(spoken) ? (spoken as CallLang) : language;
   const [talkId, setTalkId] = React.useState("practice");
@@ -97,6 +100,9 @@ export function PracticePanel({ words, language, langName, practice, teach, test
       ) : (
         <div className="flex flex-col items-center gap-3" data-part="practice-idle">
           <Orb px={96} state="ambient" halo />
+          <div className="flex w-full flex-col items-center text-center">
+            <PracticeSetup words={words} employees={employees} value={chosen} onChange={setChosen} />
+          </div>
           <div className="flex flex-wrap justify-center gap-2">
             <button type="button" onClick={talk} data-part="practice-talk" className={btnMain}>
               {t("mya.p.talk")}

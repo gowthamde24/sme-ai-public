@@ -59,9 +59,9 @@ describe("the Performance page", () => {
     const cols = [...part("perf-bars").querySelectorAll("li")];
     expect(cols).toHaveLength(3);
     expect(cols[1]).toHaveAttribute("aria-label", "26 Nov: 4 calls, 1 answered");
-    const bars = [...cols[1].querySelectorAll("span")] as HTMLElement[];
+    const bars = [...cols[1].querySelectorAll(":scope > span")] as HTMLElement[]; // the sized wrappers; each holds its coloured bar
     expect(bars.map((b) => b.style.height)).toEqual(["100%", "25%"]);
-    expect([...cols[0].querySelectorAll("span")].map((b) => (b as HTMLElement).style.height)).toEqual(["0%", "0%"]);
+    expect([...cols[0].querySelectorAll(":scope > span")].map((b) => (b as HTMLElement).style.height)).toEqual(["0%", "0%"]);
     expect(part("perf-days-chart")).toHaveTextContent("25 Nov");
     expect(document.querySelector("svg")).toBeNull(); // no chart library
   });

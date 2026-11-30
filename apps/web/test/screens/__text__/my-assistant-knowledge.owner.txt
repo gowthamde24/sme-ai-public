@@ -74,7 +74,7 @@ One plain sentence, no links. You still approve it.
 Paste the text of your website or Instagram page and your assistant learns from it. You can also connect it as a source of enquiries under Lead sources. [Add your website](#faq)
 {label="Practice"}
 ## Practice
-Try your assistant the way a customer would.
+Try your assistant the way a customer would. Practice: nothing is saved
 [button type=button: Talk now]
 [button type=button disabled: Call my phone]
 Test calls are not switched on here.

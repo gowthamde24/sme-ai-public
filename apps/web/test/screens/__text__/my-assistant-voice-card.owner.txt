@@ -119,7 +119,7 @@ Say it like this Nothing yet.
 [button type=button disabled: Save]
 {label="Practice"}
 ## Practice
-Try your assistant the way a customer would.
+Try your assistant the way a customer would. Practice: nothing is saved
 [button type=button: Talk now]
 [Call my phone](/app/tenants/22222222-2222-2222-2222-222222222222/calls?test=1) Calls a phone on your test list so you hear your assistant. It never calls a customer.
 {label="Your assistant's answers"}
