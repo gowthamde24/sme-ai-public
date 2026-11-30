@@ -41,6 +41,7 @@ from app.admin.service import (
     GoodwillLimitError,
     GoodwillOut,
     GoogleUsageOut,
+    InvoiceKind,
     MeOut,
     MoneyInvoicesOut,
     MoneySummaryOut,
@@ -73,6 +74,7 @@ from app.admin.service import (
     UsageSummaryOut,
 )
 from app.auth.deps import PrincipalDep, Runtime, TenantContext, get_runtime, require_tenant_role
+from app.billing.errors import NotSupportedError
 from app.credits import invoice_pdf
 from app.credits.receipt_mail import send_invoice
 from app.credits.service import invoice_out
@@ -251,8 +253,10 @@ def money_summary(principal: PrincipalDep, runtime: RuntimeDep, start: Annotated
 
 @router.get("/money/invoices", response_model=MoneyInvoicesOut)
 def money_invoices(principal: PrincipalDep, runtime: RuntimeDep, start: Annotated[date, Query(alias="from")], end: Annotated[date, Query(alias="to")],
-                   limit: Annotated[int, Query(ge=1, le=200)] = 50, cursor: Annotated[str | None, Query(max_length=400)] = None) -> MoneyInvoicesOut:
-    return _guard(lambda: _service(runtime).money_invoices(principal.token, start, end, limit, cursor))
+                   limit: Annotated[int, Query(ge=1, le=200)] = 50, cursor: Annotated[str | None, Query(max_length=400)] = None,
+                   kind: InvoiceKind | None = None, q: Annotated[str | None, Query(max_length=80)] = None) -> MoneyInvoicesOut:
+    """The register of the period (at most 366 days), newest first, with the totals of the whole filtered period net of credit notes. `kind` and `q` (business name or invoice number) filter. Owner and finance staff; logged."""
+    return _guard(lambda: _service(runtime).money_invoices(principal.token, start, end, limit, cursor, kind, q))
 
 
 @router.get("/money/invoices.csv", response_class=PlainTextResponse)
@@ -277,6 +281,19 @@ def money_zip(principal: PrincipalDep, runtime: RuntimeDep, start: Annotated[dat
     except invoice_pdf.PdfUnavailableError:
         raise ApiError(503, "pdf_unavailable", "The PDFs cannot be made right now. The CSV download still works.") from None
     return Response(content=data, media_type="application/zip", headers={"Content-Disposition": f'attachment; filename="stack19-invoices-{start.isoformat()}-{end.isoformat()}.zip"', "Cache-Control": "no-store"})
+
+
+@router.post("/money/payments-check")
+def money_payments_check(principal: PrincipalDep, runtime: RuntimeDep) -> dict[str, int]:
+    """Owner and finance staff. Looks every payment still open (the last 7 days, at most 50) up at the payment provider and settles the paid ones. Answers {checked, settled, failed}. Logged. 503 when payments are not set up."""
+    _guard(lambda: _service(runtime).payments_check_start(principal.token))
+    pricing = getattr(runtime, "pricing", None)
+    if pricing is None:
+        raise ApiError(503, "billing_unavailable", "Payments are not set up here.")
+    try:
+        return dict(pricing.check_open_orders(principal.token, None))
+    except NotSupportedError:
+        raise ApiError(503, "billing_unavailable", "Payments are not set up here.") from None
 
 
 @router.get("/money/failed-payments", response_model=FailedPaymentsOut)

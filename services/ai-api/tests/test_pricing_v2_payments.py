@@ -66,6 +66,19 @@ class PayRepo(FakeRepo):
         self.calls.append(("note_method", (order_id, method)))
         return {"noted": True}
 
+    def plan_order_record(self, token: str, tenant_id: uuid.UUID, order_id: str, plan_id: str, interval: str, total_paise: int) -> dict[str, Any]:
+        self.calls.append(("plan_order_record", (order_id, plan_id, interval, total_paise)))
+        self.orders[order_id] = {"purpose": "plan_start", "tenant_id": str(tenant_id), "order_id": order_id, "plan_id": plan_id, "interval": interval, "total_paise": total_paise, "status": "created"}
+        return {"recorded": True}
+
+    def orders_open(self, token: str, tenant_id: uuid.UUID | None, limit: int) -> list[dict[str, Any]]:
+        return [dict(o) for o in self.orders.values() if o.get("status") != "paid" and (tenant_id is None or o.get("tenant_id") == str(tenant_id))][:limit]
+
+    def paid_unmatched(self, token: str, tenant_id: uuid.UUID, payment_ref: str) -> dict[str, Any]:
+        self.tokens.append(token)
+        self.calls.append(("paid_unmatched", payment_ref))
+        return {"recorded": True}
+
     def refund_seen(self, token: str, order_id: str, refund_id: str) -> dict[str, Any]:
         self.tokens.append(token)
         self.calls.append(("refund_seen", (order_id, refund_id)))

@@ -16,7 +16,7 @@ insert into allowed (fn, guard) values
   ('scheduler_receipt_mark', 'worker'), ('scheduler_usage_alert_mark', 'worker'), ('ops_signup_set', 'system accounts'),
   -- Stack19 staff
   ('admin_goodwill_credit', 'staff role and fresh second factor'), ('admin_topup_refund_begin', 'staff role and fresh second factor'), ('admin_topup_refund_finish', 'staff role'),
-  ('admin_invoice_credit_note', 'staff role and fresh second factor'), ('scheduler_billing_refund_seen', 'the billing server account only'),
+  ('admin_invoice_credit_note', 'staff role and fresh second factor'), ('pricing_plan_order_record', 'the billing server account only'), ('scheduler_billing_paid_unmatched', 'the billing server account only'), ('scheduler_billing_refund_seen', 'the billing server account only'),
   ('admin_wallet_debit', 'staff role and fresh second factor'),
   -- the older billing system: Owner, second factor, AND the operator's switch (off)
   ('billing_start_trial', 'operator switch legacy_billing_selfserve'), ('billing_resume', 'operator switch legacy_billing_selfserve'), ('billing_upgrade', 'operator switch legacy_billing_selfserve'),
