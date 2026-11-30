@@ -107,7 +107,7 @@ export async function startPlanAction(tenantId: string, planId: unknown, orderId
   if (isFail(who)) return who;
   if (typeof planId !== "string" || !/^[a-z0-9_]{2,40}$/.test(planId) || typeof orderId !== "string" || !/^[A-Za-z0-9_-]{1,80}$/.test(orderId) || (provider !== "cashfree" && provider !== "fake")) return { ok: false, error: "unavailable" };
   try {
-    await startPlan(who.token, tenantId, planId, provider === "cashfree" ? `cf:${orderId}` : `fake:${planId}`);
+    await startPlan(who.token, tenantId, planId, provider === "cashfree" ? `cf:${orderId}` : "pm_fake_ok"); // (the API's fake provider accepts exactly this test reference)
     revalidatePath(`/app/tenants/${tenantId}/billing`);
     return { ok: true };
   } catch (error) {
