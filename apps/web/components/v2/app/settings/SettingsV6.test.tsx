@@ -200,10 +200,10 @@ describe("Settings (design system v6)", () => {
     expect(lang).toHaveTextContent("Your assistant speaks: తెలుగు, English");
   });
 
-  it("Privacy and data is a draft that only links to the existing Privacy screen: no delete or export button here", () => {
+  it("Privacy and data only links to the existing Privacy screen: no delete or export button here, and (owner, 30 Nov 2026) no draft mark and no claim of a legal review", () => {
     render(<SettingsV6 {...props()} />);
     const priv = card("settings-privacy");
-    expect(within(priv).getByRole("note")).toHaveTextContent("Draft wording");
+    expect(priv.textContent).not.toMatch(/draft|reviewed|legal/i);
     expect(within(priv).getByRole("link", { name: "Open Privacy" })).toHaveAttribute("href", "/app/tenants/t1/settings?section=privacy");
     expect(within(priv).queryAllByRole("button")).toHaveLength(0);
     for (const k of ["export", "delete", "consent"]) expect(priv.querySelector(`[data-part="privacy-${k}"]`)).not.toBeNull();

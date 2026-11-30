@@ -5,7 +5,7 @@ import type { WorkspaceProfile } from "@/lib/api/workspace";
 
 import { Card } from "../Card";
 import { makeT, type Words } from "../words";
-import { BillingAddressForm } from "./BillingAddressForm";
+import { BillingAddressForm } from "./LazyBillingAddressForm";
 import type { SaveAddressResult } from "@/app/app/tenants/[tenantId]/billing/billing-address-actions";
 
 export type AddressEdit = { save: (input: unknown) => Promise<SaveAddressResult>; securityHref: string };
