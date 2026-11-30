@@ -68,7 +68,7 @@ async function buy(lang: Lang) {
   await waitFor(() => expect(container.querySelectorAll('input[type="radio"]').length).toBe(3));
   take("buy-1", lang, container);
   fireEvent.click(container.querySelectorAll('input[type="radio"]')[0]);
-  fireEvent.click(container.querySelector('[data-part="use"]')!);
+  fireEvent.click(container.querySelector('[data-part="next"]')!);
   fireEvent.click(container.querySelector('[data-seg="business"]')!);
   fireEvent.change(container.querySelector("#buy-name")!, { target: { value: "Venkata Subrahmanyeswara Prasad Gundlapalli" } });
   take("buy-2", lang, container);
