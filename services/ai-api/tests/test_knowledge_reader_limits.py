@@ -35,7 +35,7 @@ def test_the_scans_find_what_the_patterns_found() -> None:
         if b"\\" not in body:
             found = list(readers._literals(body))  # noqa: SLF001
             assert [t for t, _ in found] == _OLD_LITERAL.findall(body), body
-            shown = [t for t, end in found if readers._AFTER_SHOW.match(body, end)]  # noqa: SLF001
+            shown = [t for t, end in found if readers._is_shown(body, end)]  # noqa: SLF001
             assert shown == _OLD_SHOW.findall(body), body
 
 
