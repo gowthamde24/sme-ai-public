@@ -8,6 +8,7 @@ import { isVoiceLang } from "@/lib/browser-voice/protocol";
 import { askVoiceToken } from "@/lib/browser-voice/token";
 import { firstEmployee, sentEmployee, type PracticeEmployee } from "@/lib/employees/practice-types";
 
+import { PracticeOutcome } from "../practice/PracticeOutcome";
 import { PracticeSetup } from "../practice/PracticeSetup";
 import { alertBox, btnMain, btnQuiet, fieldHelp } from "../ui";
 
@@ -64,6 +65,7 @@ export function VoicePractice({ w, url, tokenUrl, language, unsaved, employees =
           {w["tt.voice.start"]}
         </button>
       )}
+      <PracticeOutcome outcome={snap?.outcome} words={(k) => w[k]} prefix="tt.voice.outcome" />
       <p className="m-0 text-sm text-muted" data-part="tt-voice-honest">
         {w["tt.voice.honest"]}
       </p>

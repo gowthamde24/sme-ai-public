@@ -31,6 +31,8 @@ export type ServerMessage =
   | { type: "transcript"; text: string; final: boolean }
   /** An ACTION is proposed: the plan waits for the owner's yes (a tap, or a spoken "yes" the API recognises). */
   | { type: "confirm_action"; action: ConfirmAction }
+  /** practice_call: what a real call would do with what was just said (nothing is saved in practice) */
+  | { type: "practice_outcome"; doNotCall: "yes" | "unsure" }
   /** The Lead Finder's card (docs/contracts/lead-finder.md 1b): a search's plan waiting for the OK, or its result after a spoken "yes". Read with the same SearchOut reader as the typed chat's. */
   | { type: "lead_finder"; card: LeadFinderCard }
   /** The owner's answer to a plan went through (by tap or by voice). */
@@ -99,6 +101,8 @@ export function parseServerMessage(raw: unknown): ServerMessage | null {
       if ((json.who !== "user" && json.who !== "assistant") || t === null) return null;
       return { type: "caption", who: json.who, text: t, final: json.final !== false, spoken: json.spoken !== false };
     }
+    case "practice_outcome":
+      return json.do_not_call === "yes" || json.do_not_call === "unsure" ? { type: "practice_outcome", doNotCall: json.do_not_call } : null;
     case "audio_end":
       return { type: "audio_end", turn: num(json.turn) ?? 0 };
     case "audio_stop":

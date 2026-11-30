@@ -10,6 +10,7 @@ import { firstEmployee, sentEmployee, type PracticeEmployee } from "@/lib/employ
 
 import { TalkLiveBody } from "../../ds/talk/TalkLive";
 import { useTalkLive } from "../../ds/talk/use-talk-live";
+import { PracticeOutcome } from "../../practice/PracticeOutcome";
 import { PracticeSetup } from "../../practice/PracticeSetup";
 import { btnMain } from "../../ui";
 import { makeT, type Words } from "../../words";
@@ -35,6 +36,11 @@ export function HearItYourself({ words, language, base, employees = [] }: { /** 
   return (
     <section data-part="hear-it-yourself" aria-label={t("cpn.hear.title")} className="min-w-0 rounded-xl border border-line bg-surface p-4 sm:px-[18px]">
       {live.active ? <p className="m-0 mb-4 text-sm font-semibold text-ink" data-part="practice-nothing">{t("pr.nothing")}</p> : <div className="mb-3"><PracticeSetup words={words} employees={employees} value={chosen} onChange={setChosen} /></div>}
+      {!live.active && live.outcome ? (
+        <div className="mb-3">
+          <PracticeOutcome outcome={live.outcome} words={(k) => t(k)} prefix="tv6.talk.outcome" />
+        </div>
+      ) : null}
       {live.active ? (
         <TalkLiveBody
           live={live}

@@ -87,6 +87,7 @@ export function useRealTalk(voice: BrowserVoice | null, o: Omit<RealTalkOptions,
   const [finished, setFinished] = React.useState(false);
   const [seconds, setSeconds] = React.useState(0);
   const [muted, setMuted] = React.useState(false);
+  const [outcome, setOutcome] = React.useState<"yes" | "unsure" | null>(null); // (not cleared by reset(): the line stays when the card goes back to its button)
   const [decided, setDecided] = React.useState<{ id: string; status: ActionStatus } | null>(null);
   const [planBusy, setPlanBusy] = React.useState(false);
   const [planError, setPlanError] = React.useState<string | null>(null);
@@ -180,6 +181,7 @@ export function useRealTalk(voice: BrowserVoice | null, o: Omit<RealTalkOptions,
     const run = ++runId.current;
     timedOut.current = false;
     reset();
+    setOutcome(null);
     setActive(true);
     if (token.current === null || Date.now() - token.current.at > TOKEN_FRESH_MS) {
       const out = await askVoiceToken(voice.tokenUrl);
@@ -215,6 +217,7 @@ export function useRealTalk(voice: BrowserVoice | null, o: Omit<RealTalkOptions,
           return;
         }
         setSnap(next);
+        if (next.outcome) setOutcome(next.outcome);
         if (next.phase === "ready") {
           clearConnect();
           if (next.conversationId) o.conversation?.adopt(next.conversationId);
@@ -391,6 +394,7 @@ export function useRealTalk(voice: BrowserVoice | null, o: Omit<RealTalkOptions,
 
   return {
     real: true,
+    outcome,
     active,
     state,
     seconds,

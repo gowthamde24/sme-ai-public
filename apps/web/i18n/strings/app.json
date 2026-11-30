@@ -87002,6 +87002,50 @@
    "kn": "reviewed"
   }
  },
+ "tv6.talk.outcome.yes": {
+  "en": "In a real call, this number would be added to your do-not-call list.",
+  "te": "నిజమైన కాల్‌లో అయితే, ఈ నంబర్ మీ డూ-నాట్-కాల్ లిస్ట్‌లో చేరేది.",
+  "hi": "असली कॉल में यह नंबर आपकी डू-नॉट-कॉल लिस्ट में जुड़ जाता।",
+  "kn": "ನಿಜವಾದ ಕಾಲ್‌ನಲ್ಲಿ ಈ ನಂಬರ್ ನಿಮ್ಮ ಡು-ನಾಟ್-ಕಾಲ್ ಲಿಸ್ಟ್‌ಗೆ ಸೇರುತ್ತಿತ್ತು.",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "tv6.talk.outcome.unsure": {
+  "en": "In a real call, this number would be added to your do-not-call list for you to check.",
+  "te": "నిజమైన కాల్‌లో అయితే, మీరు చెక్ చేసేలా ఈ నంబర్ మీ డూ-నాట్-కాల్ లిస్ట్‌లో చేరేది.",
+  "hi": "असली कॉल में यह नंबर आपकी जाँच के लिए डू-नॉट-कॉल लिस्ट में जुड़ जाता।",
+  "kn": "ನಿಜವಾದ ಕಾಲ್‌ನಲ್ಲಿ, ನೀವು ಚೆಕ್ ಮಾಡಲು ಈ ನಂಬರ್ ಡು-ನಾಟ್-ಕಾಲ್ ಲಿಸ್ಟ್‌ಗೆ ಸೇರುತ್ತಿತ್ತು.",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "tt.voice.outcome.yes": {
+  "en": "In a real call, this number would be added to your do-not-call list.",
+  "te": "నిజమైన కాల్‌లో అయితే, ఈ నంబర్ మీ డూ-నాట్-కాల్ లిస్ట్‌లో చేరేది.",
+  "hi": "असली कॉल में यह नंबर आपकी डू-नॉट-कॉल लिस्ट में जुड़ जाता।",
+  "kn": "ನಿಜವಾದ ಕಾಲ್‌ನಲ್ಲಿ ಈ ನಂಬರ್ ನಿಮ್ಮ ಡು-ನಾಟ್-ಕಾಲ್ ಲಿಸ್ಟ್‌ಗೆ ಸೇರುತ್ತಿತ್ತು.",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "tt.voice.outcome.unsure": {
+  "en": "In a real call, this number would be added to your do-not-call list for you to check.",
+  "te": "నిజమైన కాల్‌లో అయితే, మీరు చెక్ చేసేలా ఈ నంబర్ మీ డూ-నాట్-కాల్ లిస్ట్‌లో చేరేది.",
+  "hi": "असली कॉल में यह नंबर आपकी जाँच के लिए डू-नॉट-कॉल लिस्ट में जुड़ जाता।",
+  "kn": "ನಿಜವಾದ ಕಾಲ್‌ನಲ್ಲಿ, ನೀವು ಚೆಕ್ ಮಾಡಲು ಈ ನಂಬರ್ ಡು-ನಾಟ್-ಕಾಲ್ ಲಿಸ್ಟ್‌ಗೆ ಸೇರುತ್ತಿತ್ತು.",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
  "tt.caller.link": {
   "en": "Change the voice",
   "te": "గొంతును మార్చండి",
