@@ -34,6 +34,17 @@ ROOT = Path(__file__).resolve().parents[2]
 BILLING = json.loads((ROOT / "packages" / "contracts" / "billing.schema.json").read_text(encoding="utf-8"))
 
 
+@pytest.fixture(autouse=True)
+def _older_billing_system() -> Any:
+    """The older billing system answers only while the operator's switch is on (it is off everywhere: migration 20261231992798). These tests are about that system, so they turn it on, and off again."""
+    operator_sql.sql("update public.platform_flags set enabled = true where key = 'legacy_billing_selfserve'")
+    try:
+        yield
+    finally:
+        operator_sql.sql("update public.platform_flags set enabled = false where key = 'legacy_billing_selfserve'")
+
+
+
 def conforms(instance: Any, definition: str) -> None:
     jsonschema.Draft202012Validator({"$schema": BILLING["$schema"], "$ref": f"#/$defs/{definition}", "$defs": BILLING["$defs"]}, format_checker=jsonschema.FormatChecker()).validate(instance)
 
