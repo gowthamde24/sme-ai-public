@@ -5,6 +5,7 @@ import { notFound, redirect } from "next/navigation";
 import { ApprovalPanel } from "@/components/v2/app/campaigns/ApprovalPanel";
 import { AudiencePanel } from "@/components/v2/app/campaigns/AudiencePanel";
 import { CampaignControls } from "@/components/v2/app/campaigns/CampaignControls";
+import { CallingRules } from "@/components/v2/app/calls/panel/CallingRules";
 import { CampaignForm } from "@/components/v2/app/campaigns/CampaignForm";
 import { OfferAudience, OfferForm } from "@/components/v2/app/campaigns/LazyOffer";
 import { CampaignHub, TABS, type Tab } from "@/components/v2/app/campaigns/CampaignHub";
@@ -138,6 +139,7 @@ export async function CampaignFormPage(ctx: CampaignContext & { campaignId: stri
   return (
     <main className={pageMain} lang={lang}>
       <h1 className="mb-4 font-display text-[26px] font-semibold leading-[1.15] md:text-4xl">{campaignWords(lang)[campaign ? "camp.edit.title" : ctx.announcements ? "camp.ann.add" : "camp.new.title"]}</h1>
+      {!campaign && !ctx.announcements ? <div className="mb-4 max-w-3xl"><CallingRules words={wordsFor(lang, ["calling.rules."])} /></div> : null}
       <CampaignForm base={base} campaignId={id} campaign={campaign} kinds={kinds} templates={templates} words={campaignWords(lang)} actions={{ save: saveCampaignAction.bind(null, tenantId) }} {...(ctx.announcements ? { afterTab: "audience" } : {})} />
     </main>
   );
@@ -176,6 +178,7 @@ export async function OfferFormPage(ctx: CampaignContext & { campaignId: string 
   return (
     <main className={pageMain} lang={lang}>
       <h1 className="mb-4 font-display text-[26px] font-semibold leading-[1.15] md:text-4xl">{words[campaign ? "of.edit.title" : "of.new.title"]}</h1>
+      {!campaign ? <div className="mb-4 max-w-3xl"><CallingRules words={wordsFor(lang, ["calling.rules."])} /></div> : null}
       <OfferForm base={base} campaignId={id} campaign={campaign} templates={templates} business={tenant.name ?? ""} words={words} actions={{ save: saveOfferAction.bind(null, tenantId) }} />
     </main>
   );

@@ -135,7 +135,7 @@ describe("the design menu's rows", () => {
   it("Settings is at the foot, above the balance box (not in the Setup group); the Setup group keeps its other rows in order", () => {
     side();
     const setup = within(menu()).getByRole("group", { name: "Setup" });
-    expect(within(setup).getAllByRole("link").map((l) => l.textContent)).toEqual(["Catalogue", "Phone numbers", "Billing"]);
+    expect(within(setup).getAllByRole("link").map((l) => l.textContent)).toEqual(["Catalogue", "Phone numbers and channels", "Billing"]);
     expect(within(setup).queryByRole("link", { name: "Settings" })).toBeNull();
     expect(within(menu()).queryByRole("link", { name: "Settings" })).toBeNull();
     const foot = aside().querySelector('[data-part="menu-foot-rows"]') as HTMLElement;

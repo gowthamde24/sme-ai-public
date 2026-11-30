@@ -5,14 +5,15 @@ import { useRouter } from "next/navigation";
 import * as React from "react";
 
 import type { AccountType, KycStatus } from "@/lib/api/business-kyc";
-import { NUMBER_TYPES, isPrefix, type NumberType, type PickNumber, type SearchResult } from "@/lib/phone-picker/types";
+import { NUMBER_TYPES, type NumberType, type PickNumber, type SearchResult } from "@/lib/phone-picker/types";
 
 import { Tick } from "../ds/Tick";
-import { btnMain, btnQuiet, fieldHelp, fieldInput, fieldLabel } from "../ui";
+import { btnMain, btnQuiet, fieldHelp, fieldInput } from "../ui";
 import { makeT, type Words } from "../words";
 import { KycInline, type VerifyActions } from "./KycFlow";
 import { RequiredField, describedBy } from "./kyc-field";
 import { emailProblem, nameProblem } from "@/lib/phone-kyc/rules";
+import { NumberChoice } from "./NumberChoice";
 import { Notice, Seg, Step } from "./steps";
 import { PREFILL_KEY, refusalSentence } from "./kyc-shared";
 import { cardBox } from "../Card";
@@ -34,22 +35,18 @@ export type BuyActions = { search: (type: NumberType, prefix: string, page: numb
 export type InlineKyc = { status: KycStatus; actions: VerifyActions };
 
 /** `kycFirst` (owner, 26 Nov 2026): verification comes BEFORE the purchase and is the only way for a new number; Buy opens only when the status is verified. false = the earlier two choices (Verify now | Verify after buying). */
-export function PhoneBuy({ words, actions, canEdit, email, mock = false, verifyHref, kyc = null, kycFirst = true }: { words: Words; actions: BuyActions; canEdit: boolean; email: string | null; mock?: boolean; verifyHref: string; kyc?: InlineKyc | null; kycFirst?: boolean }) {
+export function PhoneBuy({ words, actions, canEdit, email, mock = false, verifyHref, kyc = null, kycFirst = true, types = NUMBER_TYPES, price = null }: { words: Words; actions: BuyActions; canEdit: boolean; email: string | null; mock?: boolean; verifyHref: string; kyc?: InlineKyc | null; kycFirst?: boolean; types?: readonly NumberType[]; price?: string | null }) {
   const t = makeT(words);
   const router = useRouter();
   const [now, setNow] = React.useState(1);
-  const [type, setType] = React.useState<NumberType>("mobile");
-  const [prefix, setPrefix] = React.useState("");
-  const [rows, setRows] = React.useState<PickNumber[] | null>(null);
-  const [more, setMore] = React.useState(false);
-  const [page, setPage] = React.useState(1);
-  const [shown, setShown] = React.useState(6);
+  const [reload, setReload] = React.useState(0);
   const [picked, setPicked] = React.useState<PickNumber | null>(null);
   const [account, setAccount] = React.useState<AccountType>("individual");
   const [name, setName] = React.useState("");
   const [agree, setAgree] = React.useState(false);
   const [busy, setBusy] = React.useState(false);
   const [fail, setFail] = React.useState<{ error: string; reason?: string } | null>(null);
+  const [searchFail, setSearchFail] = React.useState<{ error: string; reason?: string } | null>(null);
   const [nameError, setNameError] = React.useState(false);
   const first = kyc !== null && kycFirst;
   const [verifyWhen, setVerifyWhen] = React.useState<"now" | "later">(kyc && canEdit ? "now" : "later");
@@ -57,36 +54,6 @@ export function PhoneBuy({ words, actions, canEdit, email, mock = false, verifyH
   const verified = kycState === "verified";
   const nameShown = nameError && nameProblem(name) !== null;
   const accountOk = nameProblem(name) === null && emailProblem(email) === null;
-
-  const look = React.useCallback(
-    async (nextType: NumberType, nextPrefix: string, nextPage: number) => {
-      if (!isPrefix(nextPrefix)) {
-        setFail({ error: "invalid" });
-        return;
-      }
-      setBusy(true);
-      setFail(null);
-      const r = await actions.search(nextType, nextPrefix, nextPage);
-      setBusy(false);
-      if (!r.ok) {
-        setFail({ error: r.error, reason: r.reason });
-        return;
-      }
-      setRows((cur) => (nextPage > 1 && cur ? [...cur, ...r.numbers] : r.numbers));
-      if (nextPage === 1) {
-        setShown(6);
-        setPicked((p) => (p && r.numbers.some((n) => n.number === p.number) ? p : null));
-      }
-      setMore(r.more);
-      setPage(r.page);
-    },
-    [actions],
-  );
-  // the numbers of the tab are there at once (and again when the tab changes), like the mock
-  React.useEffect(() => {
-    queueMicrotask(() => void look(type, "", 1));
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [type]);
 
   async function confirm() {
     if (!picked || !agree) return;
@@ -97,7 +64,7 @@ export function PhoneBuy({ words, actions, canEdit, email, mock = false, verifyH
     if (!r.ok) {
       if (r.error === "taken") {
         setNow(1);
-        void look(type, prefix, 1);
+        setReload((n) => n + 1);
       }
       setFail({ error: r.error, reason: r.reason });
       return;
@@ -111,10 +78,11 @@ export function PhoneBuy({ words, actions, canEdit, email, mock = false, verifyH
   }
 
   const state = (n: number) => (now === n ? "now" : now > n ? "done" : "off");
-  const error = fail ? (
-    <p role="alert" data-part="buy-error" data-error={fail.error} className="m-0 mt-3 text-[15px] text-ink">
-      {refusalSentence(t, fail.error, fail.reason)}
-      {fail.reason === "kyc_required" ? (
+  const shownFail = fail ?? searchFail;
+  const error = shownFail ? (
+    <p role="alert" data-part="buy-error" data-error={shownFail.error} className="m-0 mt-3 text-[15px] text-ink">
+      {refusalSentence(t, shownFail.error, shownFail.reason)}
+      {shownFail.reason === "kyc_required" ? (
         <>
           {" "}
           <Link href={verifyHref} prefetch={false} data-part="verify-link" className="font-semibold text-ink underline underline-offset-4">
@@ -124,7 +92,6 @@ export function PhoneBuy({ words, actions, canEdit, email, mock = false, verifyH
       ) : null}
     </p>
   ) : null;
-  const typeOptions = NUMBER_TYPES.map((x) => ({ value: x, label: t(`pick.type.short.${x}` as "pick.type.short.mobile") }));
 
   return (
     <div className="flex max-w-3xl flex-col gap-3" data-part="phone-buy">
@@ -137,48 +104,21 @@ export function PhoneBuy({ words, actions, canEdit, email, mock = false, verifyH
         <Step n={1} title={t("pick.buy.s1.t")} state={state(1)} summary={picked && now > 1 ? <span className="tabular-nums">{picked.display}</span> : undefined}>
           {now === 1 ? (
             <div className="mt-3 flex flex-col gap-4">
-              <Seg label={t("pick.type")} value={type} options={typeOptions} disabled={busy} onChange={(v) => setType(v)} />
-              <div className="flex flex-wrap items-end gap-3">
-                <div className="flex min-w-0 flex-col">
-                  <label htmlFor="buy-prefix" className={fieldLabel}>
-                    {t("pick.prefix")}
-                  </label>
-                  <input id="buy-prefix" inputMode="numeric" maxLength={6} value={prefix} disabled={busy} onChange={(e) => setPrefix(e.target.value.replace(/\D/g, ""))} onKeyDown={(e) => e.key === "Enter" && (e.preventDefault(), void look(type, prefix, 1))} className={`${fieldInput} w-44`} />
-                </div>
-                <button type="button" disabled={busy} onClick={() => void look(type, prefix, 1)} className={btnQuiet}>
-                  {t("pick.search")}
-                </button>
-              </div>
-              {rows !== null && rows.length > 0 ? (
-                <fieldset className="m-0 border-0 p-0" data-part="number-list">
-                  <legend className="sr-only">{t("pick.list")}</legend>
-                  <div className="flex flex-col">
-                    {rows.slice(0, shown).map((n) => (
-                      <label key={n.number} className="flex min-h-12 cursor-pointer items-center gap-3 border-b border-line py-2 first:border-t first:border-t-ink">
-                        <input type="radio" name="buy-number" value={n.number} checked={picked?.number === n.number} onChange={() => setPicked(n)} className="size-5 shrink-0 accent-ink" />
-                        <b className="min-w-0 text-[17px] font-semibold tabular-nums text-ink">{n.display}</b>
-                        <small className="ml-auto text-sm text-muted">{t(`pick.type.short.${n.type}` as "pick.type.short.mobile")}</small>
-                      </label>
-                    ))}
-                  </div>
-                  {more || shown < rows.length ? (
-                    <button type="button" disabled={busy} onClick={() => (shown < rows.length ? setShown(shown + 6) : void look(type, prefix, page + 1))} className="mt-2 min-h-11 text-sm text-muted underline underline-offset-4">
-                      {t("pick.more")}
-                    </button>
-                  ) : null}
-                </fieldset>
-              ) : rows !== null && !fail ? (
-                <p className="m-0 text-[15px] text-muted" data-part="none">
-                  {t("pick.none")}
-                </p>
-              ) : null}
-              <p className={`${fieldHelp} m-0`}>{t("pick.buy.s1.note")}</p>
-              {error}
-              <div>
-                <button type="button" data-part="use" disabled={busy || !picked} onClick={() => (setFail(null), setNow(2))} className={btnMain}>
-                  {t("pick.use")}
-                </button>
-              </div>
+              <NumberChoice
+                t={t}
+                search={actions.search}
+                types={types}
+                price={price}
+                picked={picked}
+                onPick={setPicked}
+                nextLabel={t("pick.next")}
+                onNext={() => (setFail(null), setNow(2))}
+                busy={busy}
+                reload={reload}
+                onFail={setSearchFail}
+                error={error}
+                idPrefix="buy"
+              />
             </div>
           ) : null}
         </Step>

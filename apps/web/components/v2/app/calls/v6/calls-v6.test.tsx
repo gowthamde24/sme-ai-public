@@ -417,6 +417,52 @@ describe("callsHref", () => {
   it("keeps a call and the query together", () => {
     expect(callsHref(BASE, parseCallsQuery({ status: "spam" }), id(1))).toBe(`${BASE}/calls/${id(1)}?status=spam`);
   });
+  it("keeps the tab (`?bucket=`) and leaves out All; a word that is not a tab is All", () => {
+    expect(callsHref(BASE, parseCallsQuery({ bucket: "missed", when: "7d" }))).toBe(`${BASE}/calls?when=7d&bucket=missed`);
+    expect(callsHref(BASE, parseCallsQuery({ bucket: "all" }))).toBe(`${BASE}/calls`);
+    expect(parseCallsQuery({ bucket: "../x" }).bucket).toBe("all");
+    expect(parseCallsQuery({ bucket: ["test", "other"] }).bucket).toBe("test");
+  });
+});
+
+describe("the Calls tabs (IA step 2)", () => {
+  const COUNTS = { buckets: { all: 8, incoming: 2, outgoing: 6, missed: 1, test: 1, other: 2 }, statuses: { completed: 4, transferred: 0, no_answer: 4, rejected: 0, spam: 0, live: 0 } };
+  const props = (over: Partial<React.ComponentProps<typeof CallsV6>> = {}): React.ComponentProps<typeof CallsV6> => ({
+    words: W, lang: "en", base: BASE, query: parseCallsQuery({}), calls: ROWS, now: NOW, olderHref: null, selectedId: null, phoneOpen: false, shortWhen: when, selected: null, when, language: "Telugu", canRead: true, teach: null, approve: null, liveControls: null,
+    help: <i data-help />, testHref: null, repoll: null, counts: COUNTS, ...over,
+  });
+  it("six real links with the counts from the API, the open one marked", () => {
+    render(<CallsV6 {...props({ query: parseCallsQuery({ bucket: "missed" }) })} />);
+    const nav = screen.getByRole("navigation", { name: "Kinds of calls" });
+    const tabs = within(nav).getAllByRole("link");
+    expect(tabs.map((a) => a.textContent)).toEqual(["All8", "Incoming2", "Outgoing6", "Missed1", "Test1", "Other2"]);
+    expect(within(nav).getByRole("link", { name: /Missed/ })).toHaveAttribute("aria-current", "page");
+    expect(within(nav).getByRole("link", { name: /Missed/ })).toHaveAttribute("href", `${BASE}/calls?bucket=missed`);
+    expect(within(nav).getByRole("link", { name: /^All/ })).toHaveAttribute("href", `${BASE}/calls`);
+    expect(within(nav).getByRole("link", { name: /Test/ })).not.toHaveAttribute("aria-current");
+  });
+  it("a tab keeps the date and the search that were chosen", () => {
+    render(<CallsV6 {...props({ query: parseCallsQuery({ when: "7d", q: "sita" }) })} />);
+    expect(screen.getByRole("link", { name: /Outgoing/ })).toHaveAttribute("href", `${BASE}/calls?when=7d&q=sita&bucket=outgoing`);
+  });
+  it("without counts (the API answered 404) there are no tabs and the old list is whole", () => {
+    render(<CallsV6 {...props({ counts: null })} />);
+    expect(document.querySelector('[data-part="calls-tabs"]')).toBeNull();
+    expect(document.querySelectorAll('[data-part="calls-table"] tbody tr')).toHaveLength(5);
+  });
+  it("shows the calling rules once: the panel's own block when there is one, else the folded one (it was drawn twice, seen in a real browser)", () => {
+    const { container, rerender } = render(<CallsV6 {...props()} />);
+    expect(container.querySelectorAll('[data-part="calling-rules"]')).toHaveLength(1);
+    rerender(<CallsV6 {...props({ top: <section data-part="calling-rules">panel</section> })} />);
+    expect(container.querySelectorAll('[data-part="calling-rules"]')).toHaveLength(1);
+    expect(container.querySelector('[data-part="calling-rules"]')).toHaveTextContent("panel");
+  });
+  it("a tab with no calls says no calls match (not 'make a test call') and offers to clear", () => {
+    render(<CallsV6 {...props({ calls: [], query: parseCallsQuery({ bucket: "test" }), counts: { ...COUNTS, buckets: { ...COUNTS.buckets, test: 0 } } })} />);
+    expect(document.querySelector('[data-part="calls-none"]')).toHaveTextContent("No calls match");
+    expect(screen.getByRole("link", { name: "Clear filters" })).toHaveAttribute("href", `${BASE}/calls`);
+    expect(document.querySelector('[data-part="calls-tabs"]')).not.toBeNull();
+  });
 });
 
 void waitFor;

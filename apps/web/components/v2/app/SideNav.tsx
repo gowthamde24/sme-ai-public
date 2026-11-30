@@ -58,8 +58,11 @@ export function SideNav({ memberships, labels: given_labels, frame: given, email
   const v6 = current && frame.ds ? menuGroupsV6(current.role, frame.pack) : null;
   const badge = frame.pack && !frame.pack.validated ? frame.pack : null;
   // v6: Settings leaves its group and sits at the foot, above the money box (the group "Setup" keeps the other rows, in their order)
-  const settings = v6?.flatMap((g) => g.items).find((i) => i.id === "v6-settings") ?? null;
-  const v6rows = v6 && settings ? v6.map((g) => ({ ...g, items: g.items.filter((i) => i.id !== "v6-settings") })).filter((g) => g.items.length > 0) : v6;
+  // the foot (pinned): Settings, then Developers (owner, 27 Nov 2026)
+  const footIds = ["v6-settings", "v6-developers"] as const;
+  const footRows = v6 ? footIds.flatMap((id) => v6.flatMap((g) => g.items).filter((i) => i.id === id)) : [];
+  const settings = footRows[0] ?? null;
+  const v6rows = v6 && footRows.length ? v6.map((g) => ({ ...g, items: g.items.filter((i) => !(footIds as readonly string[]).includes(i.id)) })).filter((g) => g.items.length > 0) : v6;
   const activeV6 = v6 ? activeV6Id(v6, pathname, tab) : null;
   const closeWord = word(labels, "frame.sidebar.close", "Close the sidebar");
   const openWord = word(labels, "frame.sidebar.open", "Open the sidebar");
@@ -133,7 +136,9 @@ export function SideNav({ memberships, labels: given_labels, frame: given, email
       <div className="mt-auto space-y-1.5 border-t border-line p-2">
         {frame.ds && current && settings ? (
           <div data-part="menu-foot-rows">
-            <NavLink item={settings} tenantId={current.id} on={activeV6 === settings.id} labels={labels} collapsed={collapsed} own={ownWords(frame.pack, given_labels)} design />
+            {footRows.map((row) => (
+              <NavLink key={row.id} item={row} tenantId={current.id} on={activeV6 === row.id} labels={labels} collapsed={collapsed} own={ownWords(frame.pack, given_labels)} design />
+            ))}
           </div>
         ) : null}
         {current && collapsed && !frame.ds ? (

@@ -3,107 +3,157 @@ import { PlanCard, type PlanActions } from "./PlanCard";
 import Link from "next/link";
 
 import type { Statement as StatementData, Topup, TopupOptions } from "@/lib/api/credits";
+import type { BusinessProfile } from "@/lib/api/gstin";
+import type { UsageByEmployee, UsageDays } from "@/lib/api/usage-by-employee";
+import type { WorkspaceProfile } from "@/lib/api/workspace";
 import type { BillingBalance } from "@/lib/billing-v6/balance";
 
 import { formatRupeesShort } from "@/lib/money";
 
 import { AddCredits } from "./AddCredits";
+import { BillingDetails } from "./BillingDetails";
+import { CallCosts } from "./CallCosts";
 import { LowBalance } from "./LowBalance";
+import { SpendByEmployee } from "./SpendByEmployee";
 import { Statement } from "./Statement";
+import { LinkTabs } from "../ds/LinkTabs";
 import { PageTop } from "../parts";
 import { pageMain } from "../ui";
 import { makeT, type Words } from "../words";
 import { Card, cardBox } from "../Card";
 
+export const BILLING_TABS = ["overview", "statement", "details"] as const;
+export type BillingTab = (typeof BILLING_TABS)[number];
+/** The address of one tab of the Billing page (Overview is the page itself). */
+export const billingTabHref = (base: string, tab: BillingTab): string => `${base}/billing${tab === "overview" ? "" : `?tab=${tab}`}`;
+
 type Actions = React.ComponentProps<typeof AddCredits>["actions"] & { statement: React.ComponentProps<typeof Statement>["load"] };
 
 /**
- * Credits and billing (mock "Credits and billing"; C1's docs/contracts/credits-topup.md; flag CREDITS_SCREENS): the balance with how many minutes of calls it covers, the last top-up and Add credits (Owner), the low-balance line when the balance covers fewer than 4 minutes,
- * the statement, the invoices (one for each paid top-up, opened as a printable page) and a link to the billing details (the workspace name and GSTIN of Settings). Open rows between hairlines; nothing boxed. Admin sees everything and cannot add.
+ * Credits and billing (mock "Credits and billing"; C1's docs/contracts/credits-topup.md and insights.md; flag CREDITS_SCREENS) as three tabs that are real links (`?tab=`): OVERVIEW (the default: the balance with how long it lasts at this pace, Add credits (Owner), the low-balance and debt lines,
+ * spent in 24 hours, calls in 30 days, the last top-up, spending by AI employee over 7, 30 or 90 days, and what calls cost), STATEMENT (the statement and the invoices, one for each paid top-up, opened as a printable page) and BILLING DETAILS (what is printed on the invoices, read only,
+ * with the way to Settings). A part the API cannot give is said in its place and the rest still draws. Admin sees everything and cannot add.
  */
-export function CreditsPage({ words, lang, base, balance, debtPaise, options, topups, statement, owner, actions, help, facts, pricing = null, planBalance = null, planActions = null }: { /** The plans and their prices (GET /v1/pricing) and the moves of "Your plan": the plan card is there only when both are */ pricing?: Pricing | null; planBalance?: BillingBalance | null; planActions?: PlanActions | null; words: Words; lang: string; base: string; balance: BillingBalance | null; /** The wallet ran past zero (call billing): the debt in paise, which the next top-up pays first. */ debtPaise?: number | null; options: TopupOptions | null; topups: readonly Topup[] | null; statement: StatementData | null; owner: boolean; actions: Actions; help: React.ReactNode; /** "How calls are billed" (CALLS_PANEL), when on. */ facts?: React.ReactNode }) {
+export function CreditsPage({ words, lang, base, tab = "overview", balance, debtPaise, options, topups, statement, owner, actions, help, usage = null, usageDays = 30, workspace = null, business = null, pricing = null, planBalance = null, planActions = null }: { /** The plans and their prices (GET /v1/pricing) and the moves of "Your plan": the plan card is there only when both are */ pricing?: Pricing | null; planBalance?: BillingBalance | null; planActions?: PlanActions | null; words: Words; lang: string; base: string; /** the open tab (`?tab=`) */ tab?: BillingTab; balance: BillingBalance | null; /** The wallet ran past zero (call billing): the debt in paise, which the next top-up pays first. */ debtPaise?: number | null; options: TopupOptions | null; topups: readonly Topup[] | null; statement: StatementData | null; owner: boolean; actions: Actions; help: React.ReactNode; /** Spending by employee and the overview numbers (`GET /billing/usage-by-employee`); null = the API has none yet or it could not be read */ usage?: UsageByEmployee | null; usageDays?: UsageDays; /** the Billing details tab */ workspace?: WorkspaceProfile | null; business?: BusinessProfile | null }) {
   const t = makeT(words);
   const minutes = balance?.minutesEstimate ?? null;
   const last = topups?.find((x) => x.state === "paid") ?? null;
   const add = owner && options ? <AddCredits options={options} words={words} actions={actions} /> : null;
+  const paid = last ? { text: last.addedText, at: last.paidAt ?? last.createdAt } : null;
+  const lastTop = usage ? (usage.lastTopUp ? { text: usage.lastTopUp.amountText, at: usage.lastTopUp.at } : null) : paid;
+  const day = (iso: string) => new Intl.DateTimeFormat(`${lang}-IN`, { timeZone: "Asia/Kolkata", day: "numeric", month: "short", year: "numeric" }).format(new Date(iso));
+  const runway = usage ? (usage.runwayDays === null ? t("cr.ov.runway.none") : usage.runwayDays === 1 ? t("cr.ov.runway.one") : t("cr.ov.runway", { n: usage.runwayDays.toLocaleString("en-IN") })) : null;
+  const stat = (part: string, label: string, value: string, sub?: string) => (
+    <div data-part={part} className={`${cardBox} flex flex-col gap-1`}>
+      <p className="m-0 text-sm text-muted">{label}</p>
+      <p className="m-0 font-display text-[26px] font-bold leading-none tracking-tight text-ink">{value}</p>
+      {sub ? <p className="m-0 text-sm text-muted">{sub}</p> : null}
+    </div>
+  );
+  const tabs = (
+    <LinkTabs
+      label={t("cr.tabs.label")}
+      part="billing-tabs"
+      className="!mt-4"
+      tabs={BILLING_TABS.map((k) => ({ key: k, label: t(`cr.tab.${k}`), href: billingTabHref(base, k), current: k === tab }))}
+    />
+  );
   return (
-    <main className={pageMain} lang={lang} data-screen="credits">
+    <main className={pageMain} lang={lang} data-screen="credits" data-tab={tab}>
       {help}
       <PageTop title={t("cr.title")} sub={t("cr.sub")} />
+      {tabs}
       <div className="mt-4 flex flex-col gap-4">
-        {debtPaise ? (
-          <p role="status" data-part="debt" className={`${cardBox} m-0 flex items-start gap-2 text-[15px] font-semibold text-ink`}>
-            <span aria-hidden="true" className="mt-2 size-2 shrink-0 rounded-full bg-brand" />
-            <span className="min-w-0 flex-1">{t("cr.debt", { n: formatRupeesShort(debtPaise) })}</span>
-            {add}
-          </p>
+        {tab === "overview" ? (
+          <>
+            {debtPaise ? (
+              <p role="status" data-part="debt" className={`${cardBox} m-0 flex items-start gap-2 text-[15px] font-semibold text-ink`}>
+                <span aria-hidden="true" className="mt-2 size-2 shrink-0 rounded-full bg-brand" />
+                <span className="min-w-0 flex-1">{t("cr.debt", { n: formatRupeesShort(debtPaise) })}</span>
+                {add}
+              </p>
+            ) : null}
+            {!debtPaise && balance?.low && minutes !== null ? <LowBalance minutes={minutes} words={words} add={add} /> : null}
+            <Card data-part="balance" className="flex flex-col gap-3">
+              <div className="flex flex-wrap items-end gap-x-9 gap-y-3">
+                <div>
+                  <p className="m-0 text-sm text-muted">{t("cr.balance")}</p>
+                  <p className="m-0 font-display text-[40px] font-bold leading-none tracking-tight text-ink">{balance?.text ?? "—"}</p>
+                  {minutes !== null ? <p className="m-0 mt-1 text-sm text-muted">{t("cr.minutes", { n: minutes })}</p> : null}
+                  {runway ? (
+                    <p data-part="runway" className="m-0 mt-1 text-sm text-muted">
+                      {runway}
+                    </p>
+                  ) : null}
+                </div>
+                {!balance?.low && !debtPaise && add ? <div className="md:ml-auto">{add}</div> : null}
+              </div>
+              <p className="m-0 border-t border-line pt-3 text-[15px] text-muted">{t("cr.note")}</p>
+            </Card>
+
+            <div data-part="overview-stats" className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+              {usage ? stat("spent-24h", t("cr.ov.spent24"), usage.spent24hText) : null}
+              {usage ? stat("calls-30d", t("cr.ov.calls30"), usage.calls30d.toLocaleString("en-IN")) : null}
+              {stat("last-topup", t("cr.last"), lastTop ? lastTop.text : t("cr.none"), lastTop ? day(lastTop.at) : undefined)}
+            </div>
+            {usage === null ? (
+              <p role="status" data-part="usage-na" className="m-0 text-sm text-muted">
+                {t("cr.ov.na")}
+              </p>
+            ) : null}
+
+            {pricing && planActions ? <PlanCard pricing={pricing} balance={planBalance ?? balance} owner={owner} words={words} actions={planActions} /> : null}
+
+            <SpendByEmployee usage={usage} days={usageDays} base={base} words={words} />
+
+            <CallCosts words={words} />
+          </>
         ) : null}
-        {!debtPaise && balance?.low && minutes !== null ? <LowBalance minutes={minutes} words={words} add={add} /> : null}
-        <Card data-part="balance" className="flex flex-col gap-3">
-        <div className="flex flex-wrap items-end gap-x-9 gap-y-3">
-          <div>
-            <p className="m-0 text-sm text-muted">{t("cr.balance")}</p>
-            <p className="m-0 font-display text-[40px] font-bold leading-none tracking-tight text-ink">{balance?.text ?? "—"}</p>
-            {minutes !== null ? <p className="m-0 mt-1 text-sm text-muted">{t("cr.minutes", { n: minutes })}</p> : null}
-          </div>
-          <div>
-            <p className="m-0 text-sm text-muted">{t("cr.last")}</p>
-            <p className="m-0 text-[22px] font-bold text-ink">{last ? last.addedText : t("cr.none")}</p>
-          </div>
-          {!balance?.low && !debtPaise && add ? <div className="md:ml-auto">{add}</div> : null}
-        </div>
-        <p className="m-0 border-t border-line pt-3 text-[15px] text-muted">{t("cr.note")}</p>
-        </Card>
 
-        {pricing && planActions ? <PlanCard pricing={pricing} balance={planBalance ?? balance} owner={owner} words={words} actions={planActions} /> : null}
+        {tab === "statement" ? (
+          <>
+            <Card aria-labelledby="cr-st" headingId="cr-st" title={t("cr.statement")}>
+              {statement ? <Statement first={statement} words={words} base={base} load={actions.statement} /> : <p className="m-0 text-[15px] text-muted">{t("cr.err.unavailable")}</p>}
+            </Card>
 
-        {facts}
+            <Card aria-labelledby="cr-inv" headingId="cr-inv" title={t("cr.invoices")}>
+              {topups && topups.some((x) => x.invoiceNumber) ? (
+                <ul className="m-0 flex list-none flex-col border-t border-line p-0" data-part="invoices">
+                  {topups
+                    .filter((x) => x.invoiceNumber)
+                    .map((x) => (
+                      <li key={x.orderId} className="flex flex-wrap items-baseline justify-between gap-x-4 border-b border-line py-3">
+                        <Link href={`${base}/billing/invoices/${x.invoiceNumber}`} className="text-[16px] font-semibold text-ink underline underline-offset-2">
+                          {t("cr.invoice", { n: x.invoiceNumber ?? "" })}
+                        </Link>
+                        <span className="text-[15px] text-muted">
+                          {x.totalText}
+                          {x.refunded ? " · " + t("cr.kind.refund") : ""}
+                        </span>
+                      </li>
+                    ))}
+                </ul>
+              ) : (
+                <p className="m-0 text-[15px] text-muted">{t("cr.invoices.none")}</p>
+              )}
+              {topups && topups.some((x) => x.state !== "paid") ? (
+                <ul className="m-0 mt-3 flex list-none flex-col p-0" data-part="topup-attempts">
+                  {topups
+                    .filter((x) => x.state !== "paid")
+                    .slice(0, 3)
+                    .map((x) => (
+                      <li key={x.orderId} className="py-1 text-[14px] text-muted">
+                        {x.addedText} · {t(`cr.state.${x.state}` as "cr.state.pending")}
+                        {x.failureText ? ` · ${x.failureText}` : ""}
+                      </li>
+                    ))}
+                </ul>
+              ) : null}
+            </Card>
+          </>
+        ) : null}
 
-        <Card aria-labelledby="cr-st" headingId="cr-st" title={t("cr.statement")}>
-          {statement ? <Statement first={statement} words={words} base={base} load={actions.statement} /> : <p className="m-0 text-[15px] text-muted">{t("cr.err.unavailable")}</p>}
-        </Card>
-
-        <Card aria-labelledby="cr-inv" headingId="cr-inv" title={t("cr.invoices")}>
-          {topups && topups.some((x) => x.invoiceNumber) ? (
-            <ul className="m-0 flex list-none flex-col border-t border-line p-0" data-part="invoices">
-              {topups
-                .filter((x) => x.invoiceNumber)
-                .map((x) => (
-                  <li key={x.orderId} className="flex flex-wrap items-baseline justify-between gap-x-4 border-b border-line py-3">
-                    <Link href={`${base}/billing/invoices/${x.invoiceNumber}`} className="text-[16px] font-semibold text-ink underline underline-offset-2">
-                      {t("cr.invoice", { n: x.invoiceNumber ?? "" })}
-                    </Link>
-                    <span className="text-[15px] text-muted">
-                      {x.totalText}
-                      {x.refunded ? " · " + t("cr.kind.refund") : ""}
-                    </span>
-                  </li>
-                ))}
-            </ul>
-          ) : (
-            <p className="m-0 text-[15px] text-muted">{t("cr.invoices.none")}</p>
-          )}
-          {topups && topups.some((x) => x.state !== "paid") ? (
-            <ul className="m-0 mt-3 flex list-none flex-col p-0" data-part="topup-attempts">
-              {topups
-                .filter((x) => x.state !== "paid")
-                .slice(0, 3)
-                .map((x) => (
-                  <li key={x.orderId} className="py-1 text-[14px] text-muted">
-                    {x.addedText} · {t(`cr.state.${x.state}` as "cr.state.pending")}
-                    {x.failureText ? ` · ${x.failureText}` : ""}
-                  </li>
-                ))}
-            </ul>
-          ) : null}
-        </Card>
-
-        <Card aria-labelledby="cr-det" headingId="cr-det" title={t("cr.details")}>
-          <p className="m-0 text-[15px] text-muted">{t("cr.details.t")}</p>
-          <Link href={`${base}/settings?section=business`} className="mt-2 inline-flex min-h-11 items-center text-[15px] font-semibold text-ink underline underline-offset-4">
-            {t("cr.details.go")}
-          </Link>
-        </Card>
+        {tab === "details" ? <BillingDetails workspace={workspace} business={business} base={base} words={words} /> : null}
       </div>
     </main>
   );

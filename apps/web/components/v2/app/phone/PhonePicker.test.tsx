@@ -39,41 +39,39 @@ describe("the number picker", () => {
     expect([...container.querySelectorAll("[data-step]")].map((e) => e.getAttribute("data-state-of"))).toEqual(["now", "off", "off"]);
     expect(container.textContent).not.toMatch(/₹|Rs\.?\s?\d|price/i);
     expect(screen.getByRole("button", { name: "Use this number" })).toBeDisabled();
+    expect(screen.getByRole("tab", { name: "Mobile" })).toHaveAttribute("aria-selected", "true");
   });
 
-  it("searches, lists the numbers as +91 XXXXX XXXXX radio rows, picks the first, and claims it with ONE orange button", async () => {
+  it("lists the numbers at once as +91 XXXXX XXXXX radio rows, nothing picked until you pick, and claims it with ONE button", async () => {
     const a = actions();
     render(<PhonePicker words={WORDS} actions={a} own={null} canEdit />);
-    fireEvent.change(screen.getByLabelText("Starts with (optional)"), { target: { value: "94" } });
-    fireEvent.click(screen.getByRole("button", { name: "Search" }));
     await screen.findByText("+91 94294 92465");
-    expect(a.search).toHaveBeenCalledWith("mobile", "94", 1);
+    expect(a.search).toHaveBeenCalledWith("mobile", "", 1);
     expect(screen.getAllByRole("radio")).toHaveLength(2);
-    expect(screen.getAllByRole("radio")[0]).toBeChecked();
+    expect(screen.getByRole("button", { name: "Use this number" })).toBeDisabled();
     fireEvent.click(screen.getAllByRole("radio")[1]);
+    expect(screen.getAllByRole("radio")[1]).toBeChecked();
     fireEvent.click(screen.getByRole("button", { name: "Use this number" }));
     await waitFor(() => expect(a.claim).toHaveBeenCalledWith("+919429492466", "mobile"));
     await screen.findByText(/We are connecting/);
     expect(document.querySelector('[data-part="my-number"]')).toHaveTextContent("+91 94294 92465");
   });
 
-  it("says so in plain words when no number matches, when it is taken, and when the picker is off for the plan", async () => {
+  it("says so in plain words when no number matches, and when the picker is off for the plan", async () => {
     const none = actions({ search: { ok: true, numbers: [], page: 1, more: false } });
     const { unmount } = render(<PhonePicker words={WORDS} actions={none} own={null} canEdit />);
-    fireEvent.click(screen.getByRole("button", { name: "Search" }));
     await screen.findByText("No number starts with that. Try fewer digits.");
     unmount();
     const plan = actions({ search: { ok: false, error: "unavailable", reason: "not_on_plan" } });
     render(<PhonePicker words={WORDS} actions={plan} own={null} canEdit />);
-    fireEvent.click(screen.getByRole("button", { name: "Search" }));
     await screen.findByText("An extra number is on paid plans. Your first number is included in every plan.");
   });
 
   it("a number someone just took: the sentence, and the list is asked again", async () => {
     const a = actions({ claim: { ok: false, error: "taken" } });
     render(<PhonePicker words={WORDS} actions={a} own={null} canEdit />);
-    fireEvent.click(screen.getByRole("button", { name: "Search" }));
     await screen.findByText("+91 94294 92465");
+    fireEvent.click(screen.getAllByRole("radio")[0]);
     fireEvent.click(screen.getByRole("button", { name: "Use this number" }));
     await screen.findByText("Someone just took that number. Pick another one from the list.");
     await waitFor(() => expect(a.search).toHaveBeenCalledTimes(2));

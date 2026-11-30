@@ -67,8 +67,8 @@ describe("what the row also carries now (cost, length, number)", () => {
 
 describe("the address of the page", () => {
   it("reads the query, ignoring anything unknown", () => {
-    expect(parseCallsQuery({ status: "spam", when: "7d", line: "l1", q: "  priya   rao " })).toEqual({ status: "spam", when: "7d", line: "l1", q: "priya rao" });
-    expect(parseCallsQuery({ status: "x", when: "year", line: "a b", q: ["one", "two"] })).toEqual({ status: "all", when: "any", line: null, q: "one" });
+    expect(parseCallsQuery({ status: "spam", when: "7d", line: "l1", q: "  priya   rao " })).toEqual({ bucket: "all", status: "spam", when: "7d", line: "l1", q: "priya rao" });
+    expect(parseCallsQuery({ status: "x", when: "year", line: "a b", q: ["one", "two"] })).toEqual({ bucket: "all", status: "all", when: "any", line: null, q: "one" });
     expect(parseCallsQuery({}).q).toBe("");
   });
   it("writes only what differs from the defaults, and can point at one call", () => {

@@ -61406,10 +61406,10 @@
   }
  },
  "nav.item.leadreport": {
-  "en": "Lead report",
-  "te": "లీడ్ రిపోర్ట్",
-  "hi": "लीड रिपोर्ट",
-  "kn": "ಲೀಡ್ ವರದಿ",
+  "en": "Analytics",
+  "te": "అనలిటిక్స్",
+  "hi": "एनालिटिक्स",
+  "kn": "ಅನಾಲಿಟಿಕ್ಸ್",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
@@ -61417,10 +61417,10 @@
   }
  },
  "nav.item.lead-sources": {
-  "en": "Lead sources",
-  "te": "లీడ్ మూలాలు",
-  "hi": "लीड स्रोत",
-  "kn": "ಲೀಡ್ ಮೂಲಗಳು",
+  "en": "Sources",
+  "te": "సోర్సులు",
+  "hi": "सोर्स",
+  "kn": "ಸೋರ್ಸ್‌ಗಳು",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
@@ -116087,10 +116087,10 @@
   }
  },
  "nav.item.v6-chats": {
-  "en": "Chats",
-  "te": "చాట్స్",
-  "hi": "चैट",
-  "kn": "ಚಾಟ್‌ಗಳು",
+  "en": "Conversations",
+  "te": "సంభాషణలు",
+  "hi": "बातचीत",
+  "kn": "ಸಂಭಾಷಣೆಗಳು",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
@@ -116110,7 +116110,7 @@
  },
  "nav.item.v6-campaigns": {
   "en": "Campaigns",
-  "te": "క్యాంపెయిన్‌లు",
+  "te": "క్యాంపెయిన్లు",
   "hi": "कैंपेन",
   "kn": "ಕ್ಯಾಂಪೇನ್‌ಗಳು",
   "status": {
@@ -116120,10 +116120,10 @@
   }
  },
  "nav.item.v6-reports": {
-  "en": "Reports",
-  "te": "రిపోర్టులు",
-  "hi": "रिपोर्ट",
-  "kn": "ವರದಿಗಳು",
+  "en": "Performance",
+  "te": "పెర్ఫార్మెన్స్",
+  "hi": "परफ़ॉर्मेंस",
+  "kn": "ಪರ್ಫಾರ್ಮೆನ್ಸ್",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
@@ -116142,10 +116142,10 @@
   }
  },
  "nav.item.v6-phone": {
-  "en": "Phone numbers",
-  "te": "ఫోన్ నంబర్లు",
-  "hi": "फ़ोन नंबर",
-  "kn": "ಫೋನ್ ನಂಬರ್‌ಗಳು",
+  "en": "Phone numbers and channels",
+  "te": "ఫోన్ నంబర్లు, ఛానెల్స్",
+  "hi": "फ़ोन नंबर और चैनल",
+  "kn": "ಫೋನ್ ನಂಬರ್‌ಗಳು ಮತ್ತು ಚಾನೆಲ್‌ಗಳು",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
@@ -127544,138 +127544,6 @@
    "kn": "reviewed"
   }
  },
- "bsc.title": {
-  "en": "Before you start calling",
-  "te": "కాల్ చేయడం మొదలుపెట్టే ముందు",
-  "hi": "कॉल शुरू करने से पहले",
-  "kn": "ಕರೆ ಮಾಡಲು ಶುರುಮಾಡುವ ಮೊದಲು",
-  "status": {
-   "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed"
-  }
- },
- "bsc.read": {
-  "en": "Read the five rules",
-  "te": "ఐదు రూల్స్ చదవండి",
-  "hi": "पाँच नियम पढ़ें",
-  "kn": "ಐದು ನಿಯಮಗಳನ್ನು ಓದಿ",
-  "status": {
-   "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed"
-  }
- },
- "bsc.r1.t": {
-  "en": "Only call people who agreed.",
-  "te": "అంగీకరించిన వాళ్ళకే కాల్ చేయండి.",
-  "hi": "सिर्फ़ उन्हीं को कॉल करें जिन्होंने हाँ कहा है।",
-  "kn": "ಒಪ್ಪಿಗೆ ನೀಡಿದವರಿಗೆ ಮಾತ್ರ ಕರೆ ಮಾಡಿ.",
-  "status": {
-   "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed"
-  }
- },
- "bsc.r1.x": {
-  "en": "People who asked about your business, or said yes to calls. Not bought or collected lists.",
-  "te": "మీ బిజినెస్ గురించి అడిగినవాళ్ళు, లేదా కాల్స్‌కి అవును అన్నవాళ్ళు. కొన్న లేదా సేకరించిన లిస్ట్‌లు కాదు.",
-  "hi": "जिन्होंने आपके बिज़नेस के बारे में पूछा या कॉल के लिए हाँ कहा। ख़रीदी या जमा की हुई लिस्ट नहीं।",
-  "kn": "ನಿಮ್ಮ ಬಿಸಿನೆಸ್ ಬಗ್ಗೆ ಕೇಳಿದವರು, ಅಥವಾ ಕರೆಗೆ ಹೌದು ಎಂದವರು. ಕೊಂಡ ಅಥವಾ ಸಂಗ್ರಹಿಸಿದ ಲಿಸ್ಟ್‌ಗಳಲ್ಲ.",
-  "status": {
-   "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed"
-  }
- },
- "bsc.r2.t": {
-  "en": "We fix the calling hours.",
-  "te": "కాలింగ్ అవర్స్‌ని మేమే ఫిక్స్ చేస్తాం.",
-  "hi": "कॉल के घंटे हम तय करते हैं।",
-  "kn": "ಕರೆ ಮಾಡುವ ಸಮಯವನ್ನು ನಾವು ನಿಗದಿಪಡಿಸುತ್ತೇವೆ.",
-  "status": {
-   "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed"
-  }
- },
- "bsc.r2.x": {
-  "en": "Calls go out between 10 am and 9 pm. Outside these hours they wait.",
-  "te": "కాల్స్ ఉదయం 10 నుంచి రాత్రి 9 మధ్యే వెళ్తాయి. ఆ సమయం బయట అవి వేచి ఉంటాయి.",
-  "hi": "कॉल सुबह 10 से रात 9 बजे के बीच ही जाते हैं। इसके बाहर वे इंतज़ार करते हैं।",
-  "kn": "ಕರೆಗಳು ಬೆಳಿಗ್ಗೆ 10 ರಿಂದ ರಾತ್ರಿ 9 ರ ನಡುವೆ ಮಾತ್ರ ಹೋಗುತ್ತವೆ. ಆ ಸಮಯದ ಹೊರಗೆ ಕಾಯುತ್ತವೆ.",
-  "status": {
-   "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed"
-  }
- },
- "bsc.r3.t": {
-  "en": "Do-not-call is automatic.",
-  "te": "డూ-నాట్-కాల్ ఆటోమేటిక్.",
-  "hi": "डू-नॉट-कॉल अपने आप होता है।",
-  "kn": "ಡೂ-ನಾಟ್-ಕಾಲ್ ತಾನಾಗಿಯೇ ಆಗುತ್ತದೆ.",
-  "status": {
-   "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed"
-  }
- },
- "bsc.r3.x": {
-  "en": "When someone asks you to stop, they are added to your do-not-call list and are never called again.",
-  "te": "ఎవరైనా ఆపమని అడిగితే, వాళ్ళు మీ డూ-నాట్-కాల్ లిస్ట్‌లో చేరతారు, మళ్ళీ ఎప్పుడూ కాల్ చేయరు.",
-  "hi": "कोई रुकने को कहे तो वह आपकी डू-नॉट-कॉल लिस्ट में जुड़ जाता है और उसे दोबारा कॉल नहीं किया जाता।",
-  "kn": "ಯಾರಾದರೂ ನಿಲ್ಲಿಸಲು ಹೇಳಿದರೆ, ಅವರು ನಿಮ್ಮ ಡೂ-ನಾಟ್-ಕಾಲ್ ಲಿಸ್ಟ್‌ಗೆ ಸೇರುತ್ತಾರೆ, ಮತ್ತೆ ಕರೆ ಮಾಡುವುದಿಲ್ಲ.",
-  "status": {
-   "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed"
-  }
- },
- "bsc.r4.t": {
-  "en": "Your business is the caller.",
-  "te": "కాల్ చేసేది మీ బిజినెస్.",
-  "hi": "कॉल करने वाला आपका बिज़नेस है।",
-  "kn": "ಕರೆ ಮಾಡುವವರು ನಿಮ್ಮ ಬಿಸಿನೆಸ್.",
-  "status": {
-   "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed"
-  }
- },
- "bsc.r4.x": {
-  "en": "You are responsible for who is called and what is said. We place the call for you.",
-  "te": "ఎవరికి కాల్ చేస్తారో, ఏం చెబుతారో దానికి మీరే బాధ్యులు. కాల్‌ని మేము మీ తరఫున చేస్తాం.",
-  "hi": "किसे कॉल हो और क्या कहा जाए, इसकी ज़िम्मेदारी आपकी है। कॉल हम आपकी ओर से लगाते हैं।",
-  "kn": "ಯಾರಿಗೆ ಕರೆ ಮಾಡುತ್ತೀರಿ, ಏನು ಹೇಳುತ್ತೀರಿ ಎಂಬುದಕ್ಕೆ ನೀವೇ ಜವಾಬ್ದಾರರು. ಕರೆಯನ್ನು ನಾವು ನಿಮ್ಮ ಪರವಾಗಿ ಮಾಡುತ್ತೇವೆ.",
-  "status": {
-   "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed"
-  }
- },
- "bsc.r5.t": {
-  "en": "Phone rules may apply.",
-  "te": "ఫోన్ రూల్స్ వర్తించవచ్చు.",
-  "hi": "फ़ोन के नियम लागू हो सकते हैं।",
-  "kn": "ಫೋನ್ ನಿಯಮಗಳು ಅನ್ವಯಿಸಬಹುದು.",
-  "status": {
-   "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed"
-  }
- },
- "bsc.r5.x": {
-  "en": "The national do-not-disturb list and phone company rules can stop some calls, mostly calls about offers.",
-  "te": "నేషనల్ డూ-నాట్-డిస్టర్బ్ లిస్ట్, ఫోన్ కంపెనీ రూల్స్ కొన్ని కాల్స్‌ని ఆపవచ్చు, ముఖ్యంగా ఆఫర్ల కాల్స్‌ని.",
-  "hi": "राष्ट्रीय डू-नॉट-डिस्टर्ब लिस्ट और फ़ोन कंपनी के नियम कुछ कॉल रोक सकते हैं, ज़्यादातर ऑफ़र वाले कॉल।",
-  "kn": "ರಾಷ್ಟ್ರೀಯ ಡೂ-ನಾಟ್-ಡಿಸ್ಟರ್ಬ್ ಲಿಸ್ಟ್ ಮತ್ತು ಫೋನ್ ಕಂಪನಿ ನಿಯಮಗಳು ಕೆಲವು ಕರೆಗಳನ್ನು ತಡೆಯಬಹುದು, ವಿಶೇಷವಾಗಿ ಆಫರ್ ಕರೆಗಳನ್ನು.",
-  "status": {
-   "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed"
-  }
- },
  "lsg.fb.t": {
   "en": "Facebook and Instagram",
   "te": "ఫేస్‌బుక్, ఇన్‌స్టాగ్రామ్",
@@ -130888,138 +130756,6 @@
    "kn": "reviewed"
   }
  },
- "cpn.rules.title": {
-  "en": "Before you start calling",
-  "te": "కాల్ చేయడం మొదలుపెట్టే ముందు",
-  "hi": "कॉल शुरू करने से पहले",
-  "kn": "ಕರೆ ಮಾಡುವ ಮೊದಲು",
-  "status": {
-   "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed"
-  }
- },
- "cpn.rules.read": {
-  "en": "Read the five rules",
-  "te": "ఐదు రూల్స్ చదవండి",
-  "hi": "पाँच नियम पढ़ें",
-  "kn": "ಐದು ನಿಯಮಗಳನ್ನು ಓದಿ",
-  "status": {
-   "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed"
-  }
- },
- "cpn.rule.1.b": {
-  "en": "Only call people who agreed.",
-  "te": "అనుమతి ఇచ్చినవాళ్లకే కాల్ చేయండి.",
-  "hi": "सिर्फ़ उन्हीं को कॉल करें जिन्होंने अनुमति दी है।",
-  "kn": "ಅನುಮತಿ ಕೊಟ್ಟವರಿಗೆ ಮಾತ್ರ ಕರೆ ಮಾಡಿ.",
-  "status": {
-   "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed"
-  }
- },
- "cpn.rule.1.t": {
-  "en": "People who asked about your business, or said yes to calls. Not bought or collected lists.",
-  "te": "మీ బిజినెస్ గురించి అడిగినవాళ్లు, లేదా కాల్స్‌కి అనుమతి ఇచ్చినవాళ్లు. కొన్న లేదా సేకరించిన లిస్ట్‌లు వద్దు.",
-  "hi": "जिन्होंने आपके बिज़नेस के बारे में पूछा, या कॉल के लिए हाँ कहा। ख़रीदी या जमा की हुई लिस्ट नहीं।",
-  "kn": "ನಿಮ್ಮ ಬಿಸಿನೆಸ್ ಬಗ್ಗೆ ಕೇಳಿದವರು, ಅಥವಾ ಕರೆಗಳಿಗೆ ಹೌದು ಎಂದವರು. ಖರೀದಿಸಿದ ಅಥವಾ ಸಂಗ್ರಹಿಸಿದ ಲಿಸ್ಟ್ ಬೇಡ.",
-  "status": {
-   "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed"
-  }
- },
- "cpn.rule.2.b": {
-  "en": "We fix the calling hours.",
-  "te": "కాల్ చేసే టైమ్ మేమే ఫిక్స్ చేస్తాం.",
-  "hi": "कॉल का समय हम तय करते हैं।",
-  "kn": "ಕರೆ ಮಾಡುವ ಸಮಯ ನಾವು ನಿಗದಿ ಮಾಡುತ್ತೇವೆ.",
-  "status": {
-   "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed"
-  }
- },
- "cpn.rule.2.t": {
-  "en": "Calls go out between 10 am and 9 pm. Outside these hours they wait.",
-  "te": "కాల్స్ ఉదయం 10 నుంచి రాత్రి 9 లోపే వెళ్తాయి. ఆ టైమ్ దాటితే వేచి ఉంటాయి.",
-  "hi": "कॉल सुबह 10 बजे से रात 9 बजे के बीच जाते हैं। इस समय के बाहर वे रुके रहते हैं।",
-  "kn": "ಕರೆಗಳು ಬೆಳಿಗ್ಗೆ 10 ರಿಂದ ರಾತ್ರಿ 9 ರೊಳಗೆ ಹೋಗುತ್ತವೆ. ಆ ಸಮಯದ ಹೊರಗೆ ಕಾಯುತ್ತವೆ.",
-  "status": {
-   "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed"
-  }
- },
- "cpn.rule.3.b": {
-  "en": "Do-not-call is automatic.",
-  "te": "డు-నాట్-కాల్ ఆటోమేటిక్.",
-  "hi": "डू-नॉट-कॉल अपने आप होता है।",
-  "kn": "ಡು-ನಾಟ್-ಕಾಲ್ ತಾನಾಗಿ ಆಗುತ್ತದೆ.",
-  "status": {
-   "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed"
-  }
- },
- "cpn.rule.3.t": {
-  "en": "When someone asks you to stop, they are added to your do-not-call list and are never called again.",
-  "te": "ఎవరైనా ఆపమని అడిగితే, వాళ్లు మీ డు-నాట్-కాల్ లిస్ట్‌లో చేరతారు. మళ్లీ ఎప్పుడూ కాల్ చేయం.",
-  "hi": "जब कोई रोकने को कहता है, वह आपकी डू-नॉट-कॉल लिस्ट में जुड़ जाता है और उसे दोबारा कॉल नहीं किया जाता।",
-  "kn": "ಯಾರಾದರೂ ನಿಲ್ಲಿಸಿ ಎಂದರೆ, ಅವರು ನಿಮ್ಮ ಡು-ನಾಟ್-ಕಾಲ್ ಲಿಸ್ಟ್‌ಗೆ ಸೇರುತ್ತಾರೆ. ಅವರಿಗೆ ಮತ್ತೆ ಕರೆ ಮಾಡುವುದಿಲ್ಲ.",
-  "status": {
-   "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed"
-  }
- },
- "cpn.rule.4.b": {
-  "en": "Your business is the caller.",
-  "te": "కాల్ చేసేది మీ బిజినెస్.",
-  "hi": "कॉल करने वाला आपका बिज़नेस है।",
-  "kn": "ಕರೆ ಮಾಡುವವರು ನಿಮ್ಮ ಬಿಸಿನೆಸ್.",
-  "status": {
-   "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed"
-  }
- },
- "cpn.rule.4.t": {
-  "en": "You are responsible for who is called and what is said. We place the call for you.",
-  "te": "ఎవరికి కాల్ చేస్తారో, ఏం చెప్తారో బాధ్యత మీదే. కాల్ మేము చేసిపెడతాం.",
-  "hi": "किसे कॉल हो और क्या कहा जाए, यह ज़िम्मेदारी आपकी है। कॉल हम आपके लिए लगाते हैं।",
-  "kn": "ಯಾರಿಗೆ ಕರೆ ಮಾಡುತ್ತೀರಿ, ಏನು ಹೇಳುತ್ತೀರಿ ಎಂಬ ಜವಾಬ್ದಾರಿ ನಿಮ್ಮದು. ಕರೆಯನ್ನು ನಾವು ನಿಮ್ಮ ಪರವಾಗಿ ಮಾಡುತ್ತೇವೆ.",
-  "status": {
-   "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed"
-  }
- },
- "cpn.rule.5.b": {
-  "en": "Phone rules may apply.",
-  "te": "ఫోన్ రూల్స్ వర్తించవచ్చు.",
-  "hi": "फ़ोन के नियम लागू हो सकते हैं।",
-  "kn": "ಫೋನ್ ನಿಯಮಗಳು ಅನ್ವಯಿಸಬಹುದು.",
-  "status": {
-   "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed"
-  }
- },
- "cpn.rule.5.t": {
-  "en": "The national do-not-disturb list and phone company rules can stop some calls, mostly calls about offers.",
-  "te": "నేషనల్ డు-నాట్-డిస్టర్బ్ లిస్ట్, ఫోన్ కంపెనీ రూల్స్ వల్ల కొన్ని కాల్స్ ఆగిపోవచ్చు, ముఖ్యంగా ఆఫర్ల కాల్స్.",
-  "hi": "नेशनल डू-नॉट-डिस्टर्ब लिस्ट और फ़ोन कंपनी के नियम कुछ कॉल रोक सकते हैं, ज़्यादातर ऑफ़र वाले कॉल।",
-  "kn": "ನ್ಯಾಷನಲ್ ಡು-ನಾಟ್-ಡಿಸ್ಟರ್ಬ್ ಲಿಸ್ಟ್ ಮತ್ತು ಫೋನ್ ಕಂಪನಿ ನಿಯಮಗಳು ಕೆಲವು ಕರೆಗಳನ್ನು ನಿಲ್ಲಿಸಬಹುದು, ಹೆಚ್ಚಾಗಿ ಆಫರ್ ಕರೆಗಳನ್ನು.",
-  "status": {
-   "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed"
-  }
- },
  "cpn.hear.title": {
   "en": "Hear it yourself",
   "te": "మీరే వినండి",
@@ -131109,10 +130845,10 @@
   }
  },
  "cpn.once.busy": {
-  "en": "On a call",
-  "te": "కాల్‌లో ఉంది",
-  "hi": "कॉल पर",
-  "kn": "ಕರೆಯಲ್ಲಿದೆ",
+  "en": "In use",
+  "te": "వాడుకలో ఉంది",
+  "hi": "इस्तेमाल में",
+  "kn": "ಬಳಕೆಯಲ್ಲಿದೆ",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
@@ -142730,6 +142466,1370 @@
   "te": "ఆఫ్",
   "hi": "बंद",
   "kn": "ಆಫ್",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "nav.group.d-results": {
+  "en": "Results",
+  "te": "రిజల్ట్స్",
+  "hi": "नतीजे",
+  "kn": "ರಿಸಲ್ಟ್ಸ್",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "nav.group.d-calling": {
+  "en": "Calling",
+  "te": "కాలింగ్",
+  "hi": "कॉलिंग",
+  "kn": "ಕಾಲಿಂಗ್",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "nav.item.v6-instant": {
+  "en": "Instant leads",
+  "te": "ఇన్‌స్టంట్ లీడ్స్",
+  "hi": "इंस्टेंट लीड",
+  "kn": "ಇನ್‌ಸ್ಟಂಟ್ ಲೀಡ್ಸ್",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "nav.item.v6-find": {
+  "en": "Find customers",
+  "te": "కస్టమర్లను వెతకండి",
+  "hi": "कस्टमर ढूँढें",
+  "kn": "ಗ್ರಾಹಕರನ್ನು ಹುಡುಕಿ",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "nav.item.v6-developers": {
+  "en": "Developers",
+  "te": "డెవలపర్స్",
+  "hi": "डेवलपर्स",
+  "kn": "ಡೆವಲಪರ್ಸ್",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "nav.item.developers": {
+  "en": "Developers",
+  "te": "డెవలపర్స్",
+  "hi": "डेवलपर्स",
+  "kn": "ಡೆವಲಪರ್ಸ್",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "frame.docs": {
+  "en": "Documentation",
+  "te": "డాక్యుమెంటేషన్",
+  "hi": "डॉक्यूमेंटेशन",
+  "kn": "ಡಾಕ್ಯುಮೆಂಟೇಶನ್",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "palette.act.hire": {
+  "en": "Hire an AI employee",
+  "te": "AI ఎంప్లాయీని చేర్చుకోండి",
+  "hi": "AI एम्प्लॉयी जोड़ें",
+  "kn": "AI ಎಂಪ್ಲಾಯಿಯನ್ನು ಸೇರಿಸಿ",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "palette.kind.lead": {
+  "en": "Leads",
+  "te": "లీడ్స్",
+  "hi": "लीड",
+  "kn": "ಲೀಡ್ಸ್",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "palette.kind.customer": {
+  "en": "Customers",
+  "te": "కస్టమర్లు",
+  "hi": "ग्राहक",
+  "kn": "ಗ್ರಾಹಕರು",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "palette.kind.call": {
+  "en": "Calls",
+  "te": "కాల్స్",
+  "hi": "कॉल",
+  "kn": "ಕಾಲ್‌ಗಳು",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "palette.kind.chat": {
+  "en": "Chats",
+  "te": "చాట్స్",
+  "hi": "चैट",
+  "kn": "ಚಾಟ್‌ಗಳು",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "palette.kind.quote": {
+  "en": "Quotes",
+  "te": "కొటేషన్లు",
+  "hi": "कोटेशन",
+  "kn": "ಕೊಟೇಶನ್‌ಗಳು",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "palette.kind.order": {
+  "en": "Orders",
+  "te": "ఆర్డర్లు",
+  "hi": "ऑर्डर",
+  "kn": "ಆರ್ಡರ್‌ಗಳು",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "palette.kind.item": {
+  "en": "What you sell",
+  "te": "మీరు అమ్మేవి",
+  "hi": "आप जो बेचते हैं",
+  "kn": "ನೀವು ಮಾರುವುದು",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "palette.kind.campaign": {
+  "en": "Campaigns",
+  "te": "క్యాంపెయిన్లు",
+  "hi": "कैंपेन",
+  "kn": "ಕ್ಯಾಂಪೇನ್‌ಗಳು",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "palette.kind.student": {
+  "en": "Students",
+  "te": "స్టూడెంట్లు",
+  "hi": "स्टूडेंट",
+  "kn": "ಸ್ಟೂಡೆಂಟ್‌ಗಳು",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "calls6.tabs.label": {
+  "en": "Kinds of calls",
+  "te": "కాల్స్ రకాలు",
+  "hi": "कॉल के प्रकार",
+  "kn": "ಕಾಲ್‌ಗಳ ವಿಧಗಳು",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "calls6.tab.all": {
+  "en": "All",
+  "te": "అన్నీ",
+  "hi": "सभी",
+  "kn": "ಎಲ್ಲಾ",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "calls6.tab.incoming": {
+  "en": "Incoming",
+  "te": "వచ్చినవి",
+  "hi": "आने वाले",
+  "kn": "ಬಂದವು",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "calls6.tab.outgoing": {
+  "en": "Outgoing",
+  "te": "చేసినవి",
+  "hi": "किए गए",
+  "kn": "ಮಾಡಿದವು",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "calls6.tab.missed": {
+  "en": "Missed",
+  "te": "మిస్డ్",
+  "hi": "मिस्ड",
+  "kn": "ಮಿಸ್ಡ್",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "calls6.tab.test": {
+  "en": "Test",
+  "te": "టెస్ట్",
+  "hi": "टेस्ट",
+  "kn": "ಟೆಸ್ಟ್",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "calls6.tab.other": {
+  "en": "Other",
+  "te": "మిగతావి",
+  "hi": "बाकी",
+  "kn": "ಉಳಿದವು",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "perf.title": {
+  "en": "Performance",
+  "te": "పర్ఫార్మెన్స్",
+  "hi": "परफॉर्मेंस",
+  "kn": "ಪರ್ಫಾರ್ಮೆನ್ಸ್",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "perf.sub": {
+  "en": "How your calls are going: who picks up, who is interested, and how fast we reach new leads.",
+  "te": "మీ కాల్స్ ఎలా నడుస్తున్నాయి: ఎవరు ఎత్తుతున్నారు, ఎవరికి ఆసక్తి ఉంది, కొత్త లీడ్స్‌ని మనం ఎంత త్వరగా కలుస్తున్నాం.",
+  "hi": "आपके कॉल कैसे चल रहे हैं: कौन उठाता है, किसे दिलचस्पी है, और नए लीड तक हम कितनी जल्दी पहुँचते हैं।",
+  "kn": "ನಿಮ್ಮ ಕಾಲ್‌ಗಳು ಹೇಗೆ ನಡೆಯುತ್ತಿವೆ: ಯಾರು ಎತ್ತುತ್ತಾರೆ, ಯಾರಿಗೆ ಆಸಕ್ತಿ ಇದೆ, ಹೊಸ ಲೀಡ್‌ಗಳನ್ನು ನಾವು ಎಷ್ಟು ಬೇಗ ತಲುಪುತ್ತೇವೆ.",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "perf.days.label": {
+  "en": "Time period",
+  "te": "ఎన్ని రోజులు",
+  "hi": "कितने दिन",
+  "kn": "ಎಷ್ಟು ದಿನ",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "perf.days.7": {
+  "en": "7 days",
+  "te": "7 రోజులు",
+  "hi": "7 दिन",
+  "kn": "7 ದಿನ",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "perf.days.30": {
+  "en": "30 days",
+  "te": "30 రోజులు",
+  "hi": "30 दिन",
+  "kn": "30 ದಿನ",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "perf.days.90": {
+  "en": "90 days",
+  "te": "90 రోజులు",
+  "hi": "90 दिन",
+  "kn": "90 ದಿನ",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "perf.test.off": {
+  "en": "Test calls are left out.",
+  "te": "టెస్ట్ కాల్స్ లెక్కలోకి తీసుకోలేదు.",
+  "hi": "टेस्ट कॉल शामिल नहीं हैं।",
+  "kn": "ಟೆಸ್ಟ್ ಕಾಲ್‌ಗಳನ್ನು ಲೆಕ್ಕಕ್ಕೆ ತೆಗೆದುಕೊಂಡಿಲ್ಲ.",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "perf.test.off.go": {
+  "en": "Show them",
+  "te": "చూపించండి",
+  "hi": "दिखाएँ",
+  "kn": "ತೋರಿಸಿ",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "perf.test.on": {
+  "en": "Test calls are included.",
+  "te": "టెస్ట్ కాల్స్ కూడా లెక్కలో ఉన్నాయి.",
+  "hi": "टेस्ट कॉल भी शामिल हैं।",
+  "kn": "ಟೆಸ್ಟ್ ಕಾಲ್‌ಗಳೂ ಲೆಕ್ಕದಲ್ಲಿವೆ.",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "perf.test.on.go": {
+  "en": "Leave them out",
+  "te": "తీసేయండి",
+  "hi": "हटा दें",
+  "kn": "ತೆಗೆದುಹಾಕಿ",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "perf.none": {
+  "en": "No calls yet",
+  "te": "ఇంకా కాల్స్ లేవు",
+  "hi": "अभी कोई कॉल नहीं",
+  "kn": "ಇನ್ನೂ ಕಾಲ್‌ಗಳಿಲ್ಲ",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "perf.none.text": {
+  "en": "Your numbers appear here after the first calls. Nothing is made up.",
+  "te": "మొదటి కాల్స్ అయ్యాక మీ లెక్కలు ఇక్కడ కనిపిస్తాయి. ఏదీ ఊహించి రాయం.",
+  "hi": "पहले कॉल होने के बाद आपके आँकड़े यहाँ दिखेंगे। कुछ भी अंदाज़े से नहीं लिखा जाता।",
+  "kn": "ಮೊದಲ ಕಾಲ್‌ಗಳ ನಂತರ ನಿಮ್ಮ ಲೆಕ್ಕಗಳು ಇಲ್ಲಿ ಕಾಣುತ್ತವೆ. ಯಾವುದನ್ನೂ ಊಹಿಸಿ ಬರೆಯುವುದಿಲ್ಲ.",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "perf.na": {
+  "en": "Performance is not available just now. Try again in a minute.",
+  "te": "పర్ఫార్మెన్స్ ఇప్పుడు చూపించలేకపోతున్నాం. ఒక నిమిషం తర్వాత మళ్ళీ ట్రై చేయండి.",
+  "hi": "परफॉर्मेंस अभी नहीं दिख पा रहा। एक मिनट बाद फिर कोशिश करें।",
+  "kn": "ಪರ್ಫಾರ್ಮೆನ್ಸ್ ಈಗ ತೋರಿಸಲು ಆಗುತ್ತಿಲ್ಲ. ಒಂದು ನಿಮಿಷದ ನಂತರ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "perf.noview": {
+  "en": "Performance is not shown to your role.",
+  "te": "మీ రోల్‌కి పర్ఫార్మెన్స్ కనిపించదు.",
+  "hi": "आपके रोल को परफॉर्मेंस नहीं दिखता।",
+  "kn": "ನಿಮ್ಮ ರೋಲ್‌ಗೆ ಪರ್ಫಾರ್ಮೆನ್ಸ್ ಕಾಣಿಸುವುದಿಲ್ಲ.",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "perf.card.leads": {
+  "en": "Leads",
+  "te": "లీడ్స్",
+  "hi": "लीड",
+  "kn": "ಲೀಡ್‌ಗಳು",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "perf.card.leads.sub": {
+  "en": "came in",
+  "te": "వచ్చాయి",
+  "hi": "आए",
+  "kn": "ಬಂದಿವೆ",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "perf.card.answered": {
+  "en": "Answered",
+  "te": "ఎత్తారు",
+  "hi": "उठाए गए",
+  "kn": "ಎತ್ತಿದರು",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "perf.card.answered.sub": {
+  "en": "Answer rate {p}",
+  "te": "ఆన్సర్ రేట్ {p}",
+  "hi": "आंसर रेट {p}",
+  "kn": "ಆನ್ಸರ್ ರೇಟ್ {p}",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "perf.card.qualified": {
+  "en": "Qualified",
+  "te": "క్వాలిఫైడ్",
+  "hi": "क्वालिफाइड",
+  "kn": "ಕ್ವಾಲಿಫೈಡ್",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "perf.card.qualified.sub": {
+  "en": "{n} qualified calls",
+  "te": "{n} క్వాలిఫైడ్ కాల్స్",
+  "hi": "{n} क्वालिफाइड कॉल",
+  "kn": "{n} ಕ್ವಾಲಿಫೈಡ್ ಕಾಲ್‌ಗಳು",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "perf.card.never": {
+  "en": "Never reached",
+  "te": "ఎప్పుడూ దొరకలేదు",
+  "hi": "कभी नहीं मिले",
+  "kn": "ಯಾವತ್ತೂ ಸಿಗಲಿಲ್ಲ",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "perf.card.never.sub": {
+  "en": "Called at least {n} times, nobody answered",
+  "te": "కనీసం {n} సార్లు కాల్ చేశాం, ఎవరూ ఎత్తలేదు",
+  "hi": "कम से कम {n} बार कॉल किया, किसी ने नहीं उठाया",
+  "kn": "ಕನಿಷ್ಠ {n} ಬಾರಿ ಕಾಲ್ ಮಾಡಿದೆವು, ಯಾರೂ ಎತ್ತಲಿಲ್ಲ",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "perf.card.callbacks": {
+  "en": "Callbacks",
+  "te": "కాల్‌బ్యాక్స్",
+  "hi": "कॉलबैक",
+  "kn": "ಕಾಲ್‌ಬ್ಯಾಕ್",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "perf.card.callbacks.sub": {
+  "en": "Asked us to call again later",
+  "te": "తర్వాత మళ్ళీ కాల్ చేయమన్నారు",
+  "hi": "बाद में फिर कॉल करने को कहा",
+  "kn": "ನಂತರ ಮತ್ತೆ ಕಾಲ್ ಮಾಡಿ ಅಂದರು",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "perf.card.speed": {
+  "en": "Speed to first call",
+  "te": "మొదటి కాల్‌కి ఎంత సమయం",
+  "hi": "पहले कॉल में कितना समय",
+  "kn": "ಮೊದಲ ಕಾಲ್‌ಗೆ ಎಷ್ಟು ಸಮಯ",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "perf.card.speed.sub": {
+  "en": "Typical wait after a lead comes in",
+  "te": "లీడ్ వచ్చాక సాధారణంగా ఎంత వేచి ఉండాలి",
+  "hi": "लीड आने के बाद आमतौर पर कितना इंतज़ार",
+  "kn": "ಲೀಡ್ ಬಂದ ಮೇಲೆ ಸಾಮಾನ್ಯವಾಗಿ ಎಷ್ಟು ಕಾಯುವುದು",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "perf.card.attempts": {
+  "en": "Average tries",
+  "te": "సగటు ప్రయత్నాలు",
+  "hi": "औसत कोशिशें",
+  "kn": "ಸರಾಸರಿ ಪ್ರಯತ್ನಗಳು",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "perf.card.attempts.sub": {
+  "en": "Calls it took before someone answered",
+  "te": "ఎవరైనా ఎత్తే వరకు చేసిన కాల్స్",
+  "hi": "किसी के उठाने तक किए गए कॉल",
+  "kn": "ಯಾರಾದರೂ ಎತ್ತುವವರೆಗೆ ಮಾಡಿದ ಕಾಲ್‌ಗಳು",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "perf.funnel.title": {
+  "en": "From lead to visit",
+  "te": "లీడ్ నుంచి విజిట్ వరకు",
+  "hi": "लीड से विज़िट तक",
+  "kn": "ಲೀಡ್‌ನಿಂದ ವಿಸಿಟ್‌ವರೆಗೆ",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "perf.funnel.received": {
+  "en": "Leads received",
+  "te": "వచ్చిన లీడ్స్",
+  "hi": "आए लीड",
+  "kn": "ಬಂದ ಲೀಡ್‌ಗಳು",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "perf.funnel.dialed": {
+  "en": "Called",
+  "te": "కాల్ చేశాం",
+  "hi": "कॉल किया",
+  "kn": "ಕಾಲ್ ಮಾಡಿದೆವು",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "perf.funnel.answered": {
+  "en": "Answered",
+  "te": "ఎత్తారు",
+  "hi": "उठाए गए",
+  "kn": "ಎತ್ತಿದರು",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "perf.funnel.qualified": {
+  "en": "Qualified",
+  "te": "క్వాలిఫైడ్",
+  "hi": "क्वालिफाइड",
+  "kn": "ಕ್ವಾಲಿಫೈಡ್",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "perf.funnel.visit_booked": {
+  "en": "Visit booked",
+  "te": "విజిట్ బుక్ అయింది",
+  "hi": "विज़िट बुक हुई",
+  "kn": "ವಿಸಿಟ್ ಬುಕ್ ಆಯಿತು",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "perf.chart.title": {
+  "en": "Calls each day",
+  "te": "రోజువారీ కాల్స్",
+  "hi": "हर दिन के कॉल",
+  "kn": "ದಿನದ ಕಾಲ್‌ಗಳು",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "perf.chart.calls": {
+  "en": "Calls",
+  "te": "కాల్స్",
+  "hi": "कॉल",
+  "kn": "ಕಾಲ್‌ಗಳು",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "perf.chart.answered": {
+  "en": "Answered",
+  "te": "ఎత్తారు",
+  "hi": "उठाए गए",
+  "kn": "ಎತ್ತಿದರು",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "perf.chart.day": {
+  "en": "{day}: {calls} calls, {answered} answered",
+  "te": "{day}: {calls} కాల్స్, {answered} ఎత్తారు",
+  "hi": "{day}: {calls} कॉल, {answered} उठाए गए",
+  "kn": "{day}: {calls} ಕಾಲ್‌ಗಳು, {answered} ಎತ್ತಿದರು",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "perf.unit.s": {
+  "en": "{n} s",
+  "te": "{n} సెకన్లు",
+  "hi": "{n} सेकंड",
+  "kn": "{n} ಸೆಕೆಂಡ್",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "perf.unit.min": {
+  "en": "{n} min",
+  "te": "{n} నిమిషాలు",
+  "hi": "{n} मिनट",
+  "kn": "{n} ನಿಮಿಷ",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "perf.unit.h": {
+  "en": "{n} h",
+  "te": "{n} గంటలు",
+  "hi": "{n} घंटे",
+  "kn": "{n} ಗಂಟೆ",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "cr.tabs.label": {
+  "en": "Billing sections",
+  "te": "బిల్లింగ్ భాగాలు",
+  "hi": "बिलिंग के हिस्से",
+  "kn": "ಬಿಲ್ಲಿಂಗ್ ವಿಭಾಗಗಳು",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "cr.tab.overview": {
+  "en": "Overview",
+  "te": "ఓవర్‌వ్యూ",
+  "hi": "ओवरव्यू",
+  "kn": "ಓವರ್‌ವ್ಯೂ",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "cr.tab.statement": {
+  "en": "Statement",
+  "te": "స్టేట్‌మెంట్",
+  "hi": "स्टेटमेंट",
+  "kn": "ಸ್ಟೇಟ್‌ಮೆಂಟ್",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "cr.tab.details": {
+  "en": "Billing details",
+  "te": "బిల్లింగ్ వివరాలు",
+  "hi": "बिलिंग विवरण",
+  "kn": "ಬಿಲ್ಲಿಂಗ್ ವಿವರ",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "cr.ov.runway": {
+  "en": "about {n} days at this pace",
+  "te": "ఇదే వేగంతో సుమారు {n} రోజులు",
+  "hi": "इसी रफ़्तार से करीब {n} दिन",
+  "kn": "ಇದೇ ವೇಗದಲ್ಲಿ ಸುಮಾರು {n} ದಿನ",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "cr.ov.runway.one": {
+  "en": "about 1 day at this pace",
+  "te": "ఇదే వేగంతో సుమారు 1 రోజు",
+  "hi": "इसी रफ़्तार से करीब 1 दिन",
+  "kn": "ಇದೇ ವೇಗದಲ್ಲಿ ಸುಮಾರು 1 ದಿನ",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "cr.ov.runway.none": {
+  "en": "No spending yet, so we cannot say how long it lasts",
+  "te": "ఇంకా ఖర్చు లేదు, కాబట్టి ఎంతకాలం వస్తుందో చెప్పలేం",
+  "hi": "अभी खर्च नहीं हुआ, इसलिए यह नहीं बता सकते कि कितना चलेगा",
+  "kn": "ಇನ್ನೂ ಖರ್ಚಾಗಿಲ್ಲ, ಹಾಗಾಗಿ ಎಷ್ಟು ಕಾಲ ಬರುತ್ತದೆ ಎಂದು ಹೇಳಲಾಗದು",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "cr.ov.spent24": {
+  "en": "Spent in 24 hours",
+  "te": "24 గంటల్లో ఖర్చు",
+  "hi": "24 घंटे में खर्च",
+  "kn": "24 ಗಂಟೆಗಳಲ್ಲಿ ಖರ್ಚು",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "cr.ov.calls30": {
+  "en": "Calls in 30 days",
+  "te": "30 రోజుల్లో కాల్స్",
+  "hi": "30 दिन में कॉल",
+  "kn": "30 ದಿನಗಳಲ್ಲಿ ಕಾಲ್‌ಗಳು",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "cr.ov.na": {
+  "en": "Spending numbers are not available yet.",
+  "te": "ఖర్చు లెక్కలు ఇంకా అందుబాటులో లేవు.",
+  "hi": "खर्च के आँकड़े अभी उपलब्ध नहीं हैं।",
+  "kn": "ಖರ್ಚಿನ ಲೆಕ್ಕಗಳು ಇನ್ನೂ ಲಭ್ಯವಿಲ್ಲ.",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "cr.spend.title": {
+  "en": "Spending by employee",
+  "te": "AI ఎంప్లాయీ వారీగా ఖర్చు",
+  "hi": "AI एम्प्लॉयी के हिसाब से खर्च",
+  "kn": "AI ಎಂಪ್ಲಾಯಿ ಪ್ರಕಾರ ಖರ್ಚು",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "cr.spend.days.label": {
+  "en": "Time period",
+  "te": "ఎన్ని రోజులు",
+  "hi": "कितने दिन",
+  "kn": "ಎಷ್ಟು ದಿನ",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "cr.spend.days.7": {
+  "en": "7 days",
+  "te": "7 రోజులు",
+  "hi": "7 दिन",
+  "kn": "7 ದಿನ",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "cr.spend.days.30": {
+  "en": "30 days",
+  "te": "30 రోజులు",
+  "hi": "30 दिन",
+  "kn": "30 ದಿನ",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "cr.spend.days.90": {
+  "en": "90 days",
+  "te": "90 రోజులు",
+  "hi": "90 दिन",
+  "kn": "90 ದಿನ",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "cr.spend.na": {
+  "en": "Spending by employee is not available yet.",
+  "te": "ఎంప్లాయీ వారీ ఖర్చు ఇంకా అందుబాటులో లేదు.",
+  "hi": "एम्प्लॉयी के हिसाब से खर्च अभी उपलब्ध नहीं है।",
+  "kn": "ಎಂಪ್ಲಾಯಿ ಪ್ರಕಾರ ಖರ್ಚು ಇನ್ನೂ ಲಭ್ಯವಿಲ್ಲ.",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "cr.spend.none": {
+  "en": "Nothing spent in the last {n} days.",
+  "te": "గత {n} రోజుల్లో ఖర్చు ఏమీ లేదు.",
+  "hi": "पिछले {n} दिनों में कुछ खर्च नहीं हुआ।",
+  "kn": "ಕಳೆದ {n} ದಿನಗಳಲ್ಲಿ ಏನೂ ಖರ್ಚಾಗಿಲ್ಲ.",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "cr.spend.caption": {
+  "en": "What each AI employee spent in the last {n} days",
+  "te": "గత {n} రోజుల్లో ప్రతి AI ఎంప్లాయీ ఖర్చు",
+  "hi": "पिछले {n} दिनों में हर AI एम्प्लॉयी का खर्च",
+  "kn": "ಕಳೆದ {n} ದಿನಗಳಲ್ಲಿ ಪ್ರತಿ AI ಎಂಪ್ಲಾಯಿಯ ಖರ್ಚು",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "cr.spend.col.name": {
+  "en": "Name",
+  "te": "పేరు",
+  "hi": "नाम",
+  "kn": "ಹೆಸರು",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "cr.spend.col.role": {
+  "en": "Role",
+  "te": "రోల్",
+  "hi": "रोल",
+  "kn": "ರೋಲ್",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "cr.spend.col.calls": {
+  "en": "Calls",
+  "te": "కాల్స్",
+  "hi": "कॉल",
+  "kn": "ಕಾಲ್‌ಗಳು",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "cr.spend.col.minutes": {
+  "en": "Minutes",
+  "te": "నిమిషాలు",
+  "hi": "मिनट",
+  "kn": "ನಿಮಿಷ",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "cr.spend.col.spent": {
+  "en": "Spent",
+  "te": "ఖర్చు",
+  "hi": "खर्च",
+  "kn": "ಖರ್ಚು",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "cr.spend.col.avg": {
+  "en": "Average per call",
+  "te": "కాల్‌కి సగటు",
+  "hi": "प्रति कॉल औसत",
+  "kn": "ಕಾಲ್‌ಗೆ ಸರಾಸರಿ",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "cr.spend.col.share": {
+  "en": "Share",
+  "te": "వాటా",
+  "hi": "हिस्सा",
+  "kn": "ಪಾಲು",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "cr.spend.searches": {
+  "en": "Lead Finder searches",
+  "te": "లీడ్ ఫైండర్ సెర్చ్‌లు",
+  "hi": "लीड फ़ाइंडर सर्च",
+  "kn": "ಲೀಡ್ ಫೈಂಡರ್ ಹುಡುಕಾಟಗಳು",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "cr.spend.total": {
+  "en": "Total",
+  "te": "మొత్తం",
+  "hi": "कुल",
+  "kn": "ಒಟ್ಟು",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "cr.spend.note": {
+  "en": "Minutes are billed minutes, counted in 30-second blocks.",
+  "te": "నిమిషాలు అంటే బిల్ అయిన నిమిషాలు, 30 సెకన్ల బ్లాకులుగా లెక్కిస్తాం.",
+  "hi": "मिनट यानी बिल हुए मिनट, 30 सेकंड के ब्लॉक में गिने जाते हैं।",
+  "kn": "ನಿಮಿಷ ಎಂದರೆ ಬಿಲ್ ಆದ ನಿಮಿಷಗಳು, 30 ಸೆಕೆಂಡ್ ಬ್ಲಾಕ್‌ಗಳಲ್ಲಿ ಲೆಕ್ಕ.",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "cr.spend.team": {
+  "en": "Open your AI team",
+  "te": "మీ AI టీమ్ తెరవండి",
+  "hi": "अपनी AI टीम खोलें",
+  "kn": "ನಿಮ್ಮ AI ಟೀಮ್ ತೆರೆಯಿರಿ",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "cr.cost.title": {
+  "en": "What calls cost",
+  "te": "కాల్స్‌కి ఎంత ఖర్చు",
+  "hi": "कॉल का खर्च",
+  "kn": "ಕಾಲ್‌ಗಳಿಗೆ ಎಷ್ಟು ಖರ್ಚು",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "cr.cost.1": {
+  "en": "₹5 a minute",
+  "te": "నిమిషానికి ₹5",
+  "hi": "₹5 प्रति मिनट",
+  "kn": "ನಿಮಿಷಕ್ಕೆ ₹5",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "cr.cost.2": {
+  "en": "Nobody picks up: it costs nothing",
+  "te": "ఎవరూ ఎత్తకపోతే ఖర్చు ఉండదు",
+  "hi": "कोई न उठाए तो कोई खर्च नहीं",
+  "kn": "ಯಾರೂ ಎತ್ತದಿದ್ದರೆ ಖರ್ಚಿಲ್ಲ",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "cr.cost.3": {
+  "en": "Calls are billed in 30-second blocks",
+  "te": "కాల్స్ 30 సెకన్ల బ్లాకులుగా బిల్ అవుతాయి",
+  "hi": "कॉल 30 सेकंड के ब्लॉक में बिल होते हैं",
+  "kn": "ಕಾಲ್‌ಗಳು 30 ಸೆಕೆಂಡ್ ಬ್ಲಾಕ್‌ಗಳಲ್ಲಿ ಬಿಲ್ ಆಗುತ್ತವೆ",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "cr.cost.4": {
+  "en": "Calls you receive cost the same as calls we make",
+  "te": "మీకు వచ్చే కాల్స్‌కి, మనం చేసే కాల్స్‌కి ఒకే ఖర్చు",
+  "hi": "आपके पास आने वाले कॉल का खर्च भी हमारे किए कॉल जितना ही है",
+  "kn": "ನಿಮಗೆ ಬರುವ ಕಾಲ್‌ಗಳಿಗೂ ನಾವು ಮಾಡುವ ಕಾಲ್‌ಗಳಿಗೂ ಒಂದೇ ಖರ್ಚು",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "cr.cost.5": {
+  "en": "Testing is free",
+  "te": "టెస్టింగ్ ఉచితం",
+  "hi": "टेस्टिंग मुफ़्त है",
+  "kn": "ಟೆಸ್ಟಿಂಗ್ ಉಚಿತ",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "cr.det.unset": {
+  "en": "Not set",
+  "te": "సెట్ చేయలేదు",
+  "hi": "सेट नहीं है",
+  "kn": "ಸೆಟ್ ಮಾಡಿಲ್ಲ",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "cr.det.name": {
+  "en": "Business name",
+  "te": "బిజినెస్ పేరు",
+  "hi": "बिज़नेस का नाम",
+  "kn": "ಬಿಸಿನೆಸ್ ಹೆಸರು",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "cr.det.address": {
+  "en": "Address",
+  "te": "అడ్రస్",
+  "hi": "पता",
+  "kn": "ವಿಳಾಸ",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "cr.det.pin": {
+  "en": "PIN code",
+  "te": "పిన్ కోడ్",
+  "hi": "पिन कोड",
+  "kn": "ಪಿನ್ ಕೋಡ್",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "cr.det.gstin": {
+  "en": "GSTIN",
+  "te": "GSTIN",
+  "hi": "GSTIN",
+  "kn": "GSTIN",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "calling.rules.title": {
+  "en": "Before you start calling",
+  "te": "కాల్ చేయడం మొదలుపెట్టే ముందు",
+  "hi": "कॉल शुरू करने से पहले",
+  "kn": "ಕರೆ ಮಾಡುವ ಮೊದಲು",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "calling.rules.read": {
+  "en": "Read the six rules",
+  "te": "ఆరు రూల్స్ చదవండి",
+  "hi": "छह नियम पढ़ें",
+  "kn": "ಆರು ನಿಯಮಗಳನ್ನು ಓದಿ",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "calling.rules.1": {
+  "en": "Only call people who asked to hear from you or enquired in the last 7 days. Buying or scraping lists is not allowed.",
+  "te": "మీ నుంచి కాల్ కావాలని అడిగినవాళ్లకి, లేదా గత 7 రోజుల్లో ఎంక్వైరీ చేసినవాళ్లకి మాత్రమే కాల్ చేయండి. లిస్ట్‌లు కొనడం, స్క్రాప్ చేయడం కుదరదు.",
+  "hi": "सिर्फ़ उन्हीं को कॉल करें जिन्होंने आपसे बात करने को कहा या पिछले 7 दिनों में इन्क्वायरी की। लिस्ट ख़रीदना या स्क्रैप करना मना है।",
+  "kn": "ನಿಮ್ಮಿಂದ ಕರೆ ಬೇಕು ಎಂದು ಕೇಳಿದವರಿಗೆ, ಅಥವಾ ಕಳೆದ 7 ದಿನಗಳಲ್ಲಿ ಎಂಕ್ವೈರಿ ಮಾಡಿದವರಿಗೆ ಮಾತ್ರ ಕರೆ ಮಾಡಿ. ಲಿಸ್ಟ್ ಖರೀದಿಸಬಾರದು, ಸ್ಕ್ರೇಪ್ ಮಾಡಬಾರದು.",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "calling.rules.2": {
+  "en": "Calls are made only between 10:00 and 21:00.",
+  "te": "కాల్స్ 10:00 నుంచి 21:00 మధ్యలోనే చేస్తాం.",
+  "hi": "कॉल सिर्फ़ 10:00 से 21:00 के बीच किए जाते हैं।",
+  "kn": "ಕರೆಗಳನ್ನು 10:00 ರಿಂದ 21:00 ರ ನಡುವೆ ಮಾತ್ರ ಮಾಡುತ್ತೇವೆ.",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "calling.rules.3": {
+  "en": "If someone asks not to be called again, we add them to your do-not-call list automatically.",
+  "te": "ఎవరైనా మళ్లీ కాల్ చేయొద్దు అంటే, వాళ్లని మేమే ఆటోమేటిక్‌గా మీ డు-నాట్-కాల్ లిస్ట్‌లో చేరుస్తాం.",
+  "hi": "अगर कोई कहे कि दोबारा कॉल न करें, तो हम उसे अपने आप आपकी डू-नॉट-कॉल लिस्ट में जोड़ देते हैं।",
+  "kn": "ಯಾರಾದರೂ ಮತ್ತೆ ಕರೆ ಮಾಡಬೇಡಿ ಎಂದರೆ, ಅವರನ್ನು ನಾವೇ ತಾನಾಗಿ ನಿಮ್ಮ ಡು-ನಾಟ್-ಕಾಲ್ ಲಿಸ್ಟ್‌ಗೆ ಸೇರಿಸುತ್ತೇವೆ.",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "calling.rules.4": {
+  "en": "Your business is the caller on every call. You are responsible for what is said and who is called.",
+  "te": "ప్రతి కాల్‌లో కాల్ చేసేది మీ బిజినెస్. ఏం చెప్తారు, ఎవరికి కాల్ చేస్తారు అనే బాధ్యత మీదే.",
+  "hi": "हर कॉल में कॉल करने वाला आपका बिज़नेस है। क्या कहा जाए और किसे कॉल हो, यह ज़िम्मेदारी आपकी है।",
+  "kn": "ಪ್ರತಿ ಕರೆಯಲ್ಲಿ ಕರೆ ಮಾಡುವವರು ನಿಮ್ಮ ಬಿಸಿನೆಸ್. ಏನು ಹೇಳುತ್ತಾರೆ, ಯಾರಿಗೆ ಕರೆ ಮಾಡುತ್ತಾರೆ ಎಂಬ ಜವಾಬ್ದಾರಿ ನಿಮ್ಮದು.",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "calling.rules.5": {
+  "en": "Every call starts by saying it is an AI assistant calling for your business.",
+  "te": "ప్రతి కాల్ మొదట్లోనే, ఇది మీ బిజినెస్ తరఫున AI అసిస్టెంట్ చేస్తున్న కాల్ అని చెప్తుంది.",
+  "hi": "हर कॉल में सबसे पहले बताया जाता है कि आपके बिज़नेस की तरफ़ से AI असिस्टेंट कॉल कर रहा है।",
+  "kn": "ಪ್ರತಿ ಕರೆ ಶುರುವಾಗುವಾಗಲೇ, ಇದು ನಿಮ್ಮ ಬಿಸಿನೆಸ್ ಪರವಾಗಿ AI ಅಸಿಸ್ಟೆಂಟ್ ಮಾಡುತ್ತಿರುವ ಕರೆ ಎಂದು ಹೇಳುತ್ತದೆ.",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "calling.rules.6": {
+  "en": "Registered telemarketing rules (DND/DLT) may apply to your business.",
+  "te": "రిజిస్టర్డ్ టెలిమార్కెటింగ్ రూల్స్ (DND/DLT) మీ బిజినెస్‌కి వర్తించవచ్చు.",
+  "hi": "रजिस्टर्ड टेलीमार्केटिंग के नियम (DND/DLT) आपके बिज़नेस पर लागू हो सकते हैं।",
+  "kn": "ರಿಜಿಸ್ಟರ್ಡ್ ಟೆಲಿಮಾರ್ಕೆಟಿಂಗ್ ನಿಯಮಗಳು (DND/DLT) ನಿಮ್ಮ ಬಿಸಿನೆಸ್‌ಗೆ ಅನ್ವಯಿಸಬಹುದು.",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "calling.rules.more": {
+  "en": "Learn more",
+  "te": "ఇంకా తెలుసుకోండి",
+  "hi": "और जानिए",
+  "kn": "ಇನ್ನಷ್ಟು ತಿಳಿಯಿರಿ",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "cpn.once.full": {
+  "en": "All your lines are in use. Add a line to make more calls at once.",
+  "te": "మీ లైన్లన్నీ వాడుకలో ఉన్నాయి. ఒకేసారి ఎక్కువ కాల్స్ కోసం లైన్ జోడించండి.",
+  "hi": "आपकी सभी लाइनें इस्तेमाल में हैं। एक साथ ज़्यादा कॉल के लिए लाइन जोड़ें।",
+  "kn": "ನಿಮ್ಮ ಎಲ್ಲಾ ಲೈನ್‌ಗಳು ಬಳಕೆಯಲ್ಲಿವೆ. ಒಂದೇ ಸಮಯದಲ್ಲಿ ಹೆಚ್ಚು ಕರೆಗಳಿಗೆ ಲೈನ್ ಸೇರಿಸಿ.",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "cpn.once.buy": {
+  "en": "Buy a number",
+  "te": "నంబర్ తీసుకోండి",
+  "hi": "नंबर लीजिए",
+  "kn": "ನಂಬರ್ ಪಡೆಯಿರಿ",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "pick.next": {
+  "en": "Next",
+  "te": "నెక్స్ట్",
+  "hi": "आगे",
+  "kn": "ಮುಂದೆ",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "pick.q": {
+  "en": "Search digits, e.g. 786",
+  "te": "అంకెలతో వెతకండి, ఉదా. 786",
+  "hi": "अंक खोजिए, जैसे 786",
+  "kn": "ಅಂಕೆಗಳಿಂದ ಹುಡುಕಿ, ಉದಾ. 786",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "pick.q.none": {
+  "en": "No number has these digits. Try fewer digits.",
+  "te": "ఈ అంకెలు ఉన్న నంబర్ లేదు. తక్కువ అంకెలు ప్రయత్నించండి.",
+  "hi": "इन अंकों वाला कोई नंबर नहीं है। कम अंक आज़माइए।",
+  "kn": "ಈ ಅಂಕೆಗಳ ನಂಬರ್ ಇಲ್ಲ. ಕಡಿಮೆ ಅಂಕೆ ಪ್ರಯತ್ನಿಸಿ.",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "pick.q.all": {
+  "en": "Look for more numbers with these digits",
+  "te": "ఈ అంకెలతో ఇంకా నంబర్లు వెతకండి",
+  "hi": "इन अंकों वाले और नंबर खोजिए",
+  "kn": "ಈ ಅಂಕೆಗಳ ಇನ್ನಷ್ಟು ನಂಬರ್ ಹುಡುಕಿ",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "pick.row": {
+  "en": "{type} · {price}/mo",
+  "te": "{type} · {price}/నెల",
+  "hi": "{type} · {price}/महीना",
+  "kn": "{type} · {price}/ತಿಂಗಳು",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "pick.row.inc": {
+  "en": "{type} · Included in your plan",
+  "te": "{type} · మీ ప్లాన్‌లో ఉంది",
+  "hi": "{type} · आपके प्लान में शामिल",
+  "kn": "{type} · ನಿಮ್ಮ ಪ್ಲಾನ್‌ನಲ್ಲಿ ಸೇರಿದೆ",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "nav.item.outreachall": {
+  "en": "Campaigns",
+  "te": "క్యాంపెయిన్‌లు",
+  "hi": "कैंपेन",
+  "kn": "ಕ್ಯಾಂಪೇನ್‌ಗಳು",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "nav.item.performance": {
+  "en": "Performance",
+  "te": "పర్ఫార్మెన్స్",
+  "hi": "परफॉर्मेंस",
+  "kn": "ಪರ್ಫಾರ್ಮೆನ್ಸ್",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",

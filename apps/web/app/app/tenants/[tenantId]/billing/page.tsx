@@ -1,7 +1,7 @@
 import { notFound, redirect } from "next/navigation";
 
 import { BillingV2 } from "@/components/v2/app/billing/v2/BillingV2";
-import { CreditsPage } from "@/components/v2/app/credits/CreditsPage";
+import { BILLING_TABS, CreditsPage, type BillingTab } from "@/components/v2/app/credits/CreditsPage";
 import { BillingV6 } from "@/components/v2/app/billing/BillingV6";
 import { helpTipFor } from "@/components/v2/app/help/help-tip";
 import { ApiDownV2, NotShownV2, PageTop } from "@/components/v2/app/parts";
@@ -18,6 +18,9 @@ import { readBillingBalance, readInvoices, readPricing } from "@/lib/billing-v6/
 import { TOPUP_CHOICES } from "@/lib/billing-v6/mock-state";
 import { formatRupeesShort } from "@/lib/money";
 import { getBalance, getOptions, getStatement, listTopups } from "@/lib/api/credits";
+import { getBusinessProfile } from "@/lib/api/gstin";
+import { getUsageByEmployee, USAGE_DAYS, type UsageDays } from "@/lib/api/usage-by-employee";
+import { getWorkspaceProfile } from "@/lib/api/workspace";
 import { CallBillingFacts } from "@/components/v2/app/calls/panel/CallBillingFacts";
 import { balanceScreens, billingV2, callsPanel, creditsScreens, designV6, earlyAccess } from "@/lib/screens/flag";
 
@@ -25,6 +28,8 @@ import { freeStartAction, setLimitAction, topupAction } from "./actions";
 import { cancelPlanAction, confirmPlanAction, confirmTopupAction, createPlanOrderAction, createTopupAction, failTopupAction, loadStatementAction } from "./credits-actions";
 
 export const dynamic = "force-dynamic";
+
+const pick = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v);
 
 /**
  * /app/tenants/[tenantId]/billing (DESIGN_V6; Owner and Admin): the plan (name and price from `GET /v1/pricing`), the balance in rupees (`GET /billing/balance`) with the free start and Add money, and the invoices. Choosing or changing a plan is the plan picker's page
@@ -53,20 +58,33 @@ export default async function BillingPage({ params, searchParams }: PageProps<"/
   const facts = callsPanel() ? <CallBillingFacts words={wordsFor(lang, ["cpn.bill."])} /> : null;
   // CREDITS_SCREENS (29 Nov 2026): the balance, Add credits (Razorpay Checkout), the low-balance line, the statement and the GST invoices, on C1's credits routes (a part that cannot be read is left out, never filled in)
   if (creditsScreens()) {
-    const [read, options, topups, statement, pricing, planBalance] = await Promise.all([
-      getBalance(user.accessToken, tenantId).catch((error) => (error instanceof ApiAuthError ? redirect("/login") : null)),
-      getOptions(user.accessToken, tenantId).catch((error) => (error instanceof ApiAuthError ? redirect("/login") : null)),
-      listTopups(user.accessToken, tenantId).catch((error) => (error instanceof ApiAuthError ? redirect("/login") : null)),
-      getStatement(user.accessToken, tenantId, null).catch((error) => (error instanceof ApiAuthError ? redirect("/login") : null)),
+    // three tabs that are real links (`?tab=`): Overview (default), Statement, Billing details; each reads only what it draws. The spending table reads `?days=`.
+    const sp = await searchParams;
+    const tabRaw = pick(sp.tab);
+    const tab: BillingTab = (BILLING_TABS as readonly string[]).includes(tabRaw ?? "") ? (tabRaw as BillingTab) : "overview";
+    const daysRaw = Number(pick(sp.days));
+    const usageDays: UsageDays = (USAGE_DAYS as readonly number[]).includes(daysRaw) ? (daysRaw as UsageDays) : 30;
+    const auth = (error: unknown) => (error instanceof ApiAuthError ? redirect("/login") : null); // (a read that fails says so in its place; only a rejected session leaves the page)
+    const overview = tab === "overview";
+    const statementTab = tab === "statement";
+    const [read, options, topups, statement, usage, workspace, business, pricing, planBalance] = await Promise.all([
+      overview ? getBalance(user.accessToken, tenantId).catch(auth) : null,
+      overview ? getOptions(user.accessToken, tenantId).catch(auth) : null,
+      overview || statementTab ? listTopups(user.accessToken, tenantId).catch(auth) : null,
+      statementTab ? getStatement(user.accessToken, tenantId, null).catch(auth) : null,
+      overview ? getUsageByEmployee(user.accessToken, tenantId, usageDays).catch(auth) : null,
+      tab === "details" ? getWorkspaceProfile(user.accessToken, tenantId).catch(auth) : null,
+      tab === "details" ? getBusinessProfile(user.accessToken, tenantId).catch(auth) : null,
       // "Your plan" (pricing v2): the plans and their prices, and the plan this workspace is on; a part that cannot be read leaves the plan card out
-      readPricing(user.accessToken).catch((error) => (error instanceof ApiAuthError ? redirect("/login") : null)),
-      readBillingBalance(user.accessToken, tenantId).catch((error) => (error instanceof ApiAuthError ? redirect("/login") : null)),
+      overview ? readPricing(user.accessToken).catch(auth) : null,
+      overview ? readBillingBalance(user.accessToken, tenantId).catch(auth) : null,
     ]);
     return (
       <CreditsPage
-        words={wordsFor(lang, ["cr."])}
+        words={wordsFor(lang, ["cr.", "emp.role.", "emp.status.archived"])}
         lang={lang}
         base={base}
+        tab={tab}
         help={helpTipFor(lang, base, "billing", true)}
         balance={read?.balance ?? null}
         debtPaise={read?.debtPaise ?? null}
@@ -74,7 +92,10 @@ export default async function BillingPage({ params, searchParams }: PageProps<"/
         topups={topups}
         statement={statement}
         owner={tenant.role === "owner"}
-        facts={facts}
+        usage={usage}
+        usageDays={usageDays}
+        workspace={workspace}
+        business={business}
         pricing={pricing}
         planBalance={planBalance}
         planActions={{ order: createPlanOrderAction.bind(null, tenantId), confirm: confirmPlanAction.bind(null, tenantId), cancel: cancelPlanAction.bind(null, tenantId) }}

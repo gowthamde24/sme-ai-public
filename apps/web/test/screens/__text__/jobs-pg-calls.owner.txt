@@ -1,11 +1,17 @@
 # Calls
 Every call your assistant answered or made
-summary: Before you start calling Read the five rules
-- 1 Only call people who agreed. People who asked about your business, or said yes to calls. Not bought or collected lists.
-- 2 We fix the calling hours. Calls go out between 10 am and 9 pm. Outside these hours they wait.
-- 3 Do-not-call is automatic. When someone asks you to stop, they are added to your do-not-call list and are never called again.
-- 4 Your business is the caller. You are responsible for who is called and what is said. We place the call for you.
-- 5 Phone rules may apply. The national do-not-disturb list and phone company rules can stop some calls, mostly calls about offers.
+{label="Kinds of calls"} [All 4](/app/tenants/22222222-2222-2222-2222-222222222222/calls current=page) [Incoming 2](/app/tenants/22222222-2222-2222-2222-222222222222/calls?bucket=incoming) [Outgoing 2](/app/tenants/22222222-2222-2222-2222-222222222222/calls?bucket=outgoing) [Missed 1](/app/tenants/22222222-2222-2222-2222-222222222222/calls?bucket=missed) [Test 1](/app/tenants/22222222-2222-2222-2222-222222222222/calls?bucket=test) [Other 2](/app/tenants/22222222-2222-2222-2222-222222222222/calls?bucket=other)
+summary:
+## Before you start calling
+Read the six rules
+{role=list}
+- 1 Only call people who asked to hear from you or enquired in the last 7 days. Buying or scraping lists is not allowed.
+- 2 Calls are made only between 10:00 and 21:00.
+- 3 If someone asks not to be called again, we add them to your do-not-call list automatically.
+- 4 Your business is the caller on every call. You are responsible for what is said and who is called.
+- 5 Every call starts by saying it is an AI assistant calling for your business.
+- 6 Registered telemarketing rules (DND/DLT) may apply to your business.
+[Learn more](/acceptable-use)
 {label="Filter calls by status"} Show
 <select label="Which calls">
   options: all (4)=all* | completed (1)=completed | transferred (0)=transferred | unanswered (1)=no_answer | refused (1)=rejected | spam (0)=spam | live (1)=live
