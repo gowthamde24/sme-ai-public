@@ -39,7 +39,9 @@ CMD ["sh", "-c", "exec uvicorn app.main:app --host 0.0.0.0 --port ${PORT} --no-s
 # packages. `python -m app.voice.convert` is the self-test that `make container-smoke` runs on it. docker build --target worker -f deploy/Dockerfile.api -t <image> .
 FROM base AS worker
 USER root
-RUN apt-get update && apt-get install -y --no-install-recommends ffmpeg && rm -rf /var/lib/apt/lists/*
+# the invoice PDF (receipts go out from the worker too): the renderer, the libraries it draws with and fonts for the rupee sign and Indian scripts; the last step fails the build when it cannot render
+RUN apt-get update && apt-get install -y --no-install-recommends ffmpeg libpango-1.0-0 libpangoft2-1.0-0 libharfbuzz-subset0 fonts-dejavu-core fonts-noto-core && rm -rf /var/lib/apt/lists/*
+RUN pip install ".[pdf]" && python -c "import weasyprint; weasyprint.HTML(string='<p>\u20b9 \u0c2a\u0c26\u0c4d\u0c2e</p>').write_pdf()"
 USER 10001
 
 # The API's image: no ffmpeg (the API never codes audio), so it stays small and starts fast.
@@ -54,5 +56,6 @@ RUN pip install ".[audio-turn,speaker]" && python /tmp/fetch_audio_turn_model.py
 # Job assistant-does-the-work A3 (owner decision 5 Nov 2026): a PDF, a scan or a photo dropped in the chat is read ON THIS SERVER first. poppler's pdftotext (a PDF's own text) and pdftoppm (its pages as
 # images), and Tesseract with English, Telugu, Hindi and Kannada (local OCR: nothing leaves the server). Debian's packages, no recommended packages, about 45 MB. The AI model reads page images only
 # when this found nothing, and never for a school (app/assistant_work/extract.py). Without them the API still starts: a PDF's text is read by the standard library and a scan goes to the model.
-RUN apt-get update && apt-get install -y --no-install-recommends poppler-utils tesseract-ocr tesseract-ocr-eng tesseract-ocr-tel tesseract-ocr-hin tesseract-ocr-kan && rm -rf /var/lib/apt/lists/*
+RUN apt-get update && apt-get install -y --no-install-recommends poppler-utils tesseract-ocr tesseract-ocr-eng tesseract-ocr-tel tesseract-ocr-hin tesseract-ocr-kan libpango-1.0-0 libpangoft2-1.0-0 libharfbuzz-subset0 fonts-dejavu-core fonts-noto-core && rm -rf /var/lib/apt/lists/*
+RUN pip install ".[pdf]" && python -c "import weasyprint; weasyprint.HTML(string='<p>\u20b9 \u0c2a\u0c26\u0c4d\u0c2e</p>').write_pdf()"
 USER 10001

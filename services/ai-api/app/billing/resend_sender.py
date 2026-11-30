@@ -6,6 +6,7 @@ Resend domain settings, and the messages carry no images or tracking links. A re
 
 from __future__ import annotations
 
+import base64
 import logging
 import re
 
@@ -42,6 +43,8 @@ class ResendEmailSender:
             payload["reply_to"] = self._reply_to
         if message.html:
             payload["html"] = message.html
+        if message.attachments:
+            payload["attachments"] = [{"filename": name, "content": base64.b64encode(data).decode("ascii")} for name, data in message.attachments]
         try:
             response = self._client.post(API_URL, json=payload, headers=headers)
         except httpx.HTTPError as exc:

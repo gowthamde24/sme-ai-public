@@ -8,6 +8,7 @@ A number that is not a well-formed GSTIN (state code, PAN shape, check character
 
 NOTE: no `from __future__ import annotations` here (request models are attached to the endpoint signatures at registration time)."""
 
+import uuid
 from typing import Annotated, Any
 
 from fastapi import APIRouter, Depends
@@ -64,6 +65,16 @@ def _out(gstin: str | None, row: dict[str, Any] | None = None) -> BusinessProfil
         gstin=gstin, state=gstin_module.state_of(gstin) if gstin else None, legal_name=r.get("legal_name"), address=r.get("billing_address"), city=r.get("billing_city"),
         state_code=code, billing_state=gstin_module.STATE_NAMES.get(code) if code else None, pin=r.get("billing_pin"),
     )
+
+
+def require_billing_state(runtime: Runtime, token: str, tenant_id: uuid.UUID) -> None:
+    """Before a payment STARTS: the buyer's state must be known (the GSTIN's, else the one chosen in Business billing details), because it decides the tax on the invoice, and an issued invoice is never changed.
+    Never asked of a payment already made. An unreadable profile stops the payment (nothing has been charged)."""
+    if runtime.business_profile is None:
+        return
+    row = runtime.business_profile.get(token, tenant_id) or {}
+    if not (row.get("gstin") or row.get("billing_state_code")):
+        raise ApiError(409, "billing_state_required", "Before you pay, choose your state in Business billing details (or add your GSTIN). It decides the GST on your invoice.")
 
 
 def _repo(runtime: Runtime) -> BusinessProfileRepository:

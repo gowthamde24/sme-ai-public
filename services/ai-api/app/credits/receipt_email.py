@@ -16,6 +16,7 @@ import uuid
 from typing import Any, Protocol
 
 from app.billing.mail import ACCENT, LOGO_URL, Email, EmailSender
+from app.credits import invoice_pdf
 from app.credits.models import InvoiceDetailOut
 from app.credits.service import invoice_out
 from app.tenancy.repository import RepositoryError
@@ -35,7 +36,17 @@ def compose_receipt(inv: InvoiceDetailOut, to: str, tenant_id: uuid.UUID | str, 
     subject = f"Receipt from Stack19: {inv.total_text} paid, invoice {inv.number}" if paid else f"Credit note from Stack19: {inv.total_text}, {inv.number}"
     link = invoice_link(base_url, tenant_id, inv.number)
     body, page = _text(inv, link, support_email), _html(inv, link, support_email)
-    return Email(to=to, subject=subject, body=body, html=page, idempotency_key=_key(str(tenant_id), inv.number, to, subject, body, page, attempt))
+    attachments: tuple[tuple[str, bytes], ...] = ()
+    try:
+        attachments = ((invoice_pdf.file_name(inv.number), invoice_pdf.render(inv, support_email)),)
+    except invoice_pdf.PdfUnavailableError:
+        logger.warning("the receipt goes without its PDF")   # never held back for the attachment
+    return Email(to=to, subject=subject, body=body, html=page, idempotency_key=_key(str(tenant_id), inv.number, to, subject, body, page, attempt, *("pdf" for _ in attachments)), attachments=attachments)
+
+
+def sheet(inv: InvoiceDetailOut, support_email: str | None) -> str:
+    """The invoice sheet without the button that opens the app: what the PDF prints."""
+    return _html(inv, None, support_email)
 
 
 def _key(tenant_id: str, number: str, *content: str) -> str:
