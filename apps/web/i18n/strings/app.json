@@ -143989,5 +143989,324 @@
    "hi": "reviewed",
    "kn": "reviewed"
   }
+ },
+ "wa.tpl.new.open": {
+  "en": "New template",
+  "te": "కొత్త టెంప్లేట్",
+  "hi": "नया टेम्पलेट",
+  "kn": "ಹೊಸ ಟೆಂಪ್ಲೇಟ್",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "wa.tpl.new.title": {
+  "en": "New template",
+  "te": "కొత్త టెంప్లేట్",
+  "hi": "नया टेम्पलेट",
+  "kn": "ಹೊಸ ಟೆಂಪ್ಲೇಟ್",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "wa.tpl.new.name": {
+  "en": "Name",
+  "te": "పేరు",
+  "hi": "नाम",
+  "kn": "ಹೆಸರು",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "wa.tpl.new.name.hint": {
+  "en": "Small letters, numbers and _ only, starting with a letter. Customers do not see the name.",
+  "te": "చిన్న అక్షరాలు (a-z), నంబర్లు, _ మాత్రమే; అక్షరంతో మొదలవాలి. కస్టమర్లకు ఈ పేరు కనిపించదు.",
+  "hi": "सिर्फ़ छोटे अक्षर (a-z), नंबर और _; शुरुआत अक्षर से हो। कस्टमर को यह नाम नहीं दिखता।",
+  "kn": "ಸಣ್ಣ ಅಕ್ಷರಗಳು (a-z), ನಂಬರ್‌ಗಳು ಮತ್ತು _ ಮಾತ್ರ; ಅಕ್ಷರದಿಂದ ಶುರುವಾಗಬೇಕು. ಕಸ್ಟಮರ್‌ಗಳಿಗೆ ಈ ಹೆಸರು ಕಾಣಿಸುವುದಿಲ್ಲ.",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "wa.tpl.new.language": {
+  "en": "Language",
+  "te": "భాష",
+  "hi": "भाषा",
+  "kn": "ಭಾಷೆ",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "wa.tpl.new.category": {
+  "en": "Category",
+  "te": "కేటగిరీ",
+  "hi": "कैटेगरी",
+  "kn": "ಕೆಟಗರಿ",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "wa.tpl.new.category.utility": {
+  "en": "Utility",
+  "te": "యుటిలిటీ",
+  "hi": "यूटिलिटी",
+  "kn": "ಯುಟಿಲಿಟಿ",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "wa.tpl.new.category.marketing": {
+  "en": "Marketing",
+  "te": "మార్కెటింగ్",
+  "hi": "मार्केटिंग",
+  "kn": "ಮಾರ್ಕೆಟಿಂಗ್",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "wa.tpl.new.category.utility.hint": {
+  "en": "About something the customer already asked for: a visit, an order, an enquiry.",
+  "te": "కస్టమర్ ముందే అడిగిన విషయం గురించి: విజిట్, ఆర్డర్, ఎంక్వైరీ.",
+  "hi": "जो कस्टमर ने पहले ही माँगा है उसके बारे में: विज़िट, ऑर्डर, पूछताछ।",
+  "kn": "ಕಸ್ಟಮರ್ ಈಗಾಗಲೇ ಕೇಳಿದ ವಿಷಯದ ಬಗ್ಗೆ: ವಿಸಿಟ್, ಆರ್ಡರ್, ಎನ್‌ಕ್ವೈರಿ.",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "wa.tpl.new.category.marketing.hint": {
+  "en": "Offers, new arrivals and other news. Only for people who agreed to get offers.",
+  "te": "ఆఫర్లు, కొత్త స్టాక్, ఇతర వార్తలు. ఆఫర్లు పంపడానికి ఒప్పుకున్నవారికి మాత్రమే.",
+  "hi": "ऑफ़र, नया स्टॉक और दूसरी खबरें। सिर्फ़ उन्हें जिन्होंने ऑफ़र पाने की सहमति दी है।",
+  "kn": "ಆಫರ್‌ಗಳು, ಹೊಸ ಸ್ಟಾಕ್ ಮತ್ತು ಇತರ ಸುದ್ದಿ. ಆಫರ್ ಪಡೆಯಲು ಒಪ್ಪಿದವರಿಗೆ ಮಾತ್ರ.",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "wa.tpl.new.body": {
+  "en": "Message",
+  "te": "మెసేజ్",
+  "hi": "मैसेज",
+  "kn": "ಮೆಸೇಜ್",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "wa.tpl.new.insert": {
+  "en": "Add {{1}}",
+  "te": "{{1}} చేర్చండి",
+  "hi": "{{1}} जोड़ें",
+  "kn": "{{1}} ಸೇರಿಸಿ",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "wa.tpl.new.body.hint": {
+  "en": "Write {{1}} once, where the changing words go, with words before and after it. 10 to 1024 characters.",
+  "te": "మారే మాటలు వచ్చే చోట {{1}} ఒకసారి రాయండి; దాని ముందు, వెనక మాటలు ఉండాలి. 10 నుంచి 1024 అక్షరాలు.",
+  "hi": "जहाँ बदलने वाले शब्द आएँगे वहाँ {{1}} एक बार लिखें; उसके पहले और बाद में शब्द हों। 10 से 1024 अक्षर।",
+  "kn": "ಬದಲಾಗುವ ಪದಗಳು ಬರುವಲ್ಲಿ {{1}} ಒಮ್ಮೆ ಬರೆಯಿರಿ; ಅದರ ಮೊದಲು ಮತ್ತು ನಂತರ ಪದಗಳಿರಬೇಕು. 10 ರಿಂದ 1024 ಅಕ್ಷರಗಳು.",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "wa.tpl.new.review": {
+  "en": "Saving keeps it here as a draft. WhatsApp reviews every template you submit; it can refuse one or move it to another category.",
+  "te": "సేవ్ చేస్తే ఇది ఇక్కడ డ్రాఫ్ట్‌గా ఉంటుంది. మీరు పంపిన ప్రతి టెంప్లేట్‌ని WhatsApp రివ్యూ చేస్తుంది; అది రిజెక్ట్ చేయవచ్చు లేదా వేరే కేటగిరీకి మార్చవచ్చు.",
+  "hi": "सेव करने पर यह यहाँ ड्राफ़्ट रहता है। आप जो भी टेम्पलेट भेजते हैं, WhatsApp उसकी जाँच करता है; वह उसे मना कर सकता है या दूसरी कैटेगरी में डाल सकता है।",
+  "kn": "ಸೇವ್ ಮಾಡಿದರೆ ಇದು ಇಲ್ಲಿ ಡ್ರಾಫ್ಟ್ ಆಗಿರುತ್ತದೆ. ನೀವು ಕಳುಹಿಸುವ ಪ್ರತಿ ಟೆಂಪ್ಲೇಟ್ ಅನ್ನು WhatsApp ರಿವ್ಯೂ ಮಾಡುತ್ತದೆ; ಅದು ತಿರಸ್ಕರಿಸಬಹುದು ಅಥವಾ ಬೇರೆ ಕೆಟಗರಿಗೆ ಬದಲಿಸಬಹುದು.",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "wa.tpl.new.save": {
+  "en": "Save draft",
+  "te": "డ్రాఫ్ట్ సేవ్ చేయండి",
+  "hi": "ड्राफ़्ट सेव करें",
+  "kn": "ಡ್ರಾಫ್ಟ್ ಸೇವ್ ಮಾಡಿ",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "wa.tpl.new.saved": {
+  "en": "Saved as a draft. Nothing has gone to WhatsApp yet: use \"Submit to WhatsApp\" on its row.",
+  "te": "డ్రాఫ్ట్‌గా సేవ్ అయింది. ఇంకా WhatsApp‌కి ఏమీ వెళ్ళలేదు: దాని లైన్‌లో \"WhatsApp‌కి పంపండి\" నొక్కండి.",
+  "hi": "ड्राफ़्ट सेव हो गया। अभी WhatsApp को कुछ नहीं गया है: उसकी लाइन में \"WhatsApp को भेजें\" दबाएँ।",
+  "kn": "ಡ್ರಾಫ್ಟ್ ಆಗಿ ಸೇವ್ ಆಯಿತು. ಇನ್ನೂ WhatsApp‌ಗೆ ಏನೂ ಹೋಗಿಲ್ಲ: ಅದರ ಸಾಲಿನಲ್ಲಿ \"WhatsApp‌ಗೆ ಕಳುಹಿಸಿ\" ಒತ್ತಿ.",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "wa.tpl.new.err.name_empty": {
+  "en": "Give the template a name.",
+  "te": "టెంప్లేట్‌కి పేరు ఇవ్వండి.",
+  "hi": "टेम्पलेट को नाम दें।",
+  "kn": "ಟೆಂಪ್ಲೇಟ್‌ಗೆ ಹೆಸರು ಕೊಡಿ.",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "wa.tpl.new.err.name_shape": {
+  "en": "Use small letters, numbers and _ only, and start with a letter.",
+  "te": "చిన్న అక్షరాలు (a-z), నంబర్లు, _ మాత్రమే వాడండి; అక్షరంతో మొదలుపెట్టండి.",
+  "hi": "सिर्फ़ छोटे अक्षर (a-z), नंबर और _ लिखें, और शुरुआत अक्षर से करें।",
+  "kn": "ಸಣ್ಣ ಅಕ್ಷರಗಳು (a-z), ನಂಬರ್‌ಗಳು ಮತ್ತು _ ಮಾತ್ರ ಬಳಸಿ; ಅಕ್ಷರದಿಂದ ಶುರುಮಾಡಿ.",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "wa.tpl.new.err.name_used": {
+  "en": "You already have a template with this name in this language. Choose another name.",
+  "te": "ఈ భాషలో ఇదే పేరుతో టెంప్లేట్ ఇప్పటికే ఉంది. వేరే పేరు ఎంచుకోండి.",
+  "hi": "इस भाषा में इस नाम का टेम्पलेट पहले से है। दूसरा नाम चुनें।",
+  "kn": "ಈ ಭಾಷೆಯಲ್ಲಿ ಇದೇ ಹೆಸರಿನ ಟೆಂಪ್ಲೇಟ್ ಈಗಾಗಲೇ ಇದೆ. ಬೇರೆ ಹೆಸರು ಆರಿಸಿ.",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "wa.tpl.new.err.state": {
+  "en": "This template is already with WhatsApp, so it cannot be changed. Make a new one with another name.",
+  "te": "ఈ టెంప్లేట్ ఇప్పటికే WhatsApp దగ్గర ఉంది, కాబట్టి మార్చలేం. వేరే పేరుతో కొత్తది చేయండి.",
+  "hi": "यह टेम्पलेट पहले से WhatsApp के पास है, इसलिए बदला नहीं जा सकता। दूसरे नाम से नया बनाएँ।",
+  "kn": "ಈ ಟೆಂಪ್ಲೇಟ್ ಈಗಾಗಲೇ WhatsApp ಬಳಿ ಇದೆ, ಹಾಗಾಗಿ ಬದಲಿಸಲು ಆಗದು. ಬೇರೆ ಹೆಸರಿನಲ್ಲಿ ಹೊಸದು ಮಾಡಿ.",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "wa.tpl.new.err.body_short": {
+  "en": "Write at least 10 characters.",
+  "te": "కనీసం 10 అక్షరాలు రాయండి.",
+  "hi": "कम से कम 10 अक्षर लिखें।",
+  "kn": "ಕನಿಷ್ಠ 10 ಅಕ್ಷರಗಳನ್ನು ಬರೆಯಿರಿ.",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "wa.tpl.new.err.body_long": {
+  "en": "Keep it to 1024 characters.",
+  "te": "1024 అక్షరాల లోపు ఉంచండి.",
+  "hi": "इसे 1024 अक्षरों के अंदर रखें।",
+  "kn": "1024 ಅಕ್ಷರಗಳ ಒಳಗೆ ಇರಿಸಿ.",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "wa.tpl.new.err.body_blank": {
+  "en": "Add {{1}} where the changing words go.",
+  "te": "మారే మాటలు వచ్చే చోట {{1}} చేర్చండి.",
+  "hi": "जहाँ बदलने वाले शब्द आएँगे वहाँ {{1}} जोड़ें।",
+  "kn": "ಬದಲಾಗುವ ಪದಗಳು ಬರುವಲ್ಲಿ {{1}} ಸೇರಿಸಿ.",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "wa.tpl.new.err.body_other": {
+  "en": "Use {{1}} once and no other {{ }} blank.",
+  "te": "{{1}} ఒక్కసారే వాడండి; వేరే {{ }} ఖాళీ వద్దు.",
+  "hi": "{{1}} सिर्फ़ एक बार लिखें और कोई दूसरा {{ }} खाली स्थान न रखें।",
+  "kn": "{{1}} ಅನ್ನು ಒಮ್ಮೆ ಮಾತ್ರ ಬಳಸಿ; ಬೇರೆ {{ }} ಖಾಲಿ ಜಾಗ ಬೇಡ.",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "wa.tpl.new.err.body_braces": {
+  "en": "Remove the stray {{ or }}.",
+  "te": "అదనంగా ఉన్న {{ లేదా }} తీసేయండి.",
+  "hi": "फ़ालतू {{ या }} हटाएँ।",
+  "kn": "ಹೆಚ್ಚುವರಿ {{ ಅಥವಾ }} ತೆಗೆಯಿರಿ.",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "wa.tpl.new.err.body_edge": {
+  "en": "{{1}} cannot be at the start or the end: write words before and after it.",
+  "te": "{{1}} మొదట్లో లేదా చివర్లో ఉండకూడదు: దాని ముందు, వెనక మాటలు రాయండి.",
+  "hi": "{{1}} शुरू या आखिर में नहीं हो सकता: उसके पहले और बाद में शब्द लिखें।",
+  "kn": "{{1}} ಆರಂಭದಲ್ಲಿ ಅಥವಾ ಕೊನೆಯಲ್ಲಿ ಇರಬಾರದು: ಅದರ ಮೊದಲು ಮತ್ತು ನಂತರ ಪದಗಳನ್ನು ಬರೆಯಿರಿ.",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "wa.tpl.new.err.body_chars": {
+  "en": "The message has a hidden character. Type that part again.",
+  "te": "మెసేజ్‌లో కనిపించని ఒక అక్షరం ఉంది. ఆ భాగాన్ని మళ్ళీ టైప్ చేయండి.",
+  "hi": "मैसेज में एक छिपा हुआ अक्षर है। वह हिस्सा दोबारा टाइप करें।",
+  "kn": "ಮೆಸೇಜ್‌ನಲ್ಲಿ ಕಾಣದ ಒಂದು ಅಕ್ಷರವಿದೆ. ಆ ಭಾಗವನ್ನು ಮತ್ತೆ ಟೈಪ್ ಮಾಡಿ.",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "wa.tpl.one.submit": {
+  "en": "Submit to WhatsApp",
+  "te": "WhatsApp‌కి పంపండి",
+  "hi": "WhatsApp को भेजें",
+  "kn": "WhatsApp‌ಗೆ ಕಳುಹಿಸಿ",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "wa.tpl.one.confirm": {
+  "en": "Send \"{name}\" to WhatsApp for review? It cannot be changed while they check it.",
+  "te": "\"{name}\" ని రివ్యూ కోసం WhatsApp‌కి పంపాలా? వాళ్ళు చెక్ చేసేటప్పుడు దీన్ని మార్చలేం.",
+  "hi": "\"{name}\" को जाँच के लिए WhatsApp को भेजें? जाँच के दौरान इसे बदला नहीं जा सकता।",
+  "kn": "\"{name}\" ಅನ್ನು ರಿವ್ಯೂಗಾಗಿ WhatsApp‌ಗೆ ಕಳುಹಿಸಬೇಕೇ? ಅವರು ಪರಿಶೀಲಿಸುವಾಗ ಇದನ್ನು ಬದಲಿಸಲು ಆಗದು.",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
  }
 }

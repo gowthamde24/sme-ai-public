@@ -11,6 +11,7 @@ import { makeT, type Words } from "../words";
 import { waSentence } from "./wa-model";
 import type { TemplateActions } from "./wa-types";
 import { cardBox } from "../Card";
+import { NewTemplate } from "./NewTemplate";
 
 const btn = "inline-flex min-h-11 items-center justify-center rounded-xl border border-line bg-surface px-3.5 text-sm font-semibold text-ink hover:bg-surface-2 disabled:opacity-60";
 const btnPrimary = "inline-flex min-h-11 items-center justify-center rounded-xl bg-brand px-3.5 text-sm font-bold text-on-brand disabled:opacity-60";
@@ -33,6 +34,36 @@ export function TemplatesList({ words, items: initial, actions = null, plain = f
   const drafts = items.filter((x) => x.status === "draft");
 
   const merge = (changed: readonly Template[], replaceAll: boolean) => setItems((cur) => (replaceAll ? [...changed] : cur.map((x) => changed.find((c) => c.id === x.id) ?? x)));
+  // plain rows: the ONE message that is being asked about before it goes to WhatsApp
+  const [asked, setAsked] = React.useState<string | null>(null);
+  const added = (saved: Template) => {
+    setItems((cur) => (cur.some((x) => x.id === saved.id) ? cur.map((x) => (x.id === saved.id ? saved : x)) : [...cur, saved]));
+    setFailure(null);
+    setNotAccepted([]);
+    setSaid(t("wa.tpl.new.saved"));
+  };
+  const form = actions?.create ? <NewTemplate words={words} taken={items} create={actions.create} onSaved={added} /> : null;
+  // every language of one message that is still a draft, one after the other; the first refusal is said and the rest stay drafts
+  const submitRows = async (key: string, ids: readonly string[]) => {
+    if (!actions) return;
+    await go(
+      key,
+      async () => {
+        const done: Template[] = [];
+        for (const id of ids) {
+          const r = await actions.submitOne(id);
+          if (!r.ok) {
+            if (done.length > 0) merge(done, false);
+            return r;
+          }
+          done.push(...r.data.templates);
+        }
+        return { ok: true as const, data: { templates: done } };
+      },
+      () => t("wa.tpl.done.one"),
+      false,
+    );
+  };
   async function go(what: string, work: () => ReturnType<TemplateActions["sync"]>, after: (r: { submitted?: number; refused?: number; changed?: number }) => string, all: boolean) {
     setBusy(what);
     setFailure(null);
@@ -91,6 +122,7 @@ export function TemplatesList({ words, items: initial, actions = null, plain = f
             </button>
           </div>
         ) : null}
+        {form}
         <FailureNote failure={failure} words={words} own={(code) => (code === "whatsapp_refused" && failure?.error ? failure.error : waSentence(code, t))} />
         {said ? (
           <p role="status" className="m-0 text-base font-medium text-ink" data-part="template-said">
@@ -116,10 +148,34 @@ export function TemplatesList({ words, items: initial, actions = null, plain = f
               return (
                 <li key={name} data-tpl={name} data-tstate={status} className="flex flex-wrap items-center gap-x-4 gap-y-1 border-b border-line py-4">
                   <div className="min-w-0 flex-1">
-                    <p className="m-0 text-[17px] font-semibold text-ink">{plainName(name)}</p>
+                    <p className="m-0 break-words text-[17px] font-semibold text-ink">{plainName(name)}</p>
                     <p className="m-0 text-[15px] text-muted">{[...new Set(rows.map((r) => t(`today.lang.${r.language}`)))].join(" · ")}</p>
+                    {/* a message the owner wrote: the name WhatsApp reviews it under, and its words */}
+                    {!words[`wa.tpl.plain.${name}`] && rows[0].body ? (
+                      <>
+                        <p className="m-0 mt-1 break-all font-mono text-sm text-muted" data-part="tpl-technical">{rows[0].name}</p>
+                        <p className="m-0 mt-1 whitespace-pre-wrap break-words text-[15px] text-ink" data-part="tpl-body">{rows[0].body}</p>
+                      </>
+                    ) : null}
                   </div>
                   <span className={`shrink-0 text-[15px] ${status === "draft" ? "text-muted" : status === "approved" ? "text-ink" : "font-semibold text-brand-text"}`}>{t(`wa.tpl.plain.${key}`)}</span>
+                  {actions && rows.some((r) => r.status === "draft") ? (
+                    asked === name ? (
+                      <div role="group" aria-label={t("wa.tpl.one.submit")} className="flex w-full flex-wrap items-center gap-3" data-part="send-one-confirm">
+                        <p className="m-0 min-w-0 text-[15px] font-medium text-ink">{t("wa.tpl.one.confirm", { name: plainName(name) })}</p>
+                        <button type="button" className={btnPrimary} disabled={busy !== null} onClick={() => (setAsked(null), void submitRows(name, rows.filter((r) => r.status === "draft").map((r) => r.id)))}>
+                          {t("wa.tpl.send_one")}
+                        </button>
+                        <button type="button" className="min-h-11 text-[15px] font-semibold text-muted underline underline-offset-4" onClick={() => setAsked(null)}>
+                          {t("wa.tpl.cancel")}
+                        </button>
+                      </div>
+                    ) : (
+                      <button type="button" className={btn} disabled={busy !== null} onClick={() => setAsked(name)} data-part="send-one">
+                        {busy === name ? t("dta.btn.working") : t("wa.tpl.one.submit")}
+                      </button>
+                    )
+                  ) : null}
                 </li>
               );
             })}
@@ -141,6 +197,7 @@ export function TemplatesList({ words, items: initial, actions = null, plain = f
         {t("wa.tpl.title")}
       </h2>
       <p className="text-base text-muted">{t("wa.tpl.intro")}</p>
+      {form ? <div className="mb-3">{form}</div> : null}
       {actions ? (
         <div className="mb-3 flex flex-wrap items-center gap-2" data-part="template-tools">
           <button type="button" className={btn} disabled={busy !== null || drafts.length === 0} onClick={() => setAsking(true)} data-part="send-drafts">
