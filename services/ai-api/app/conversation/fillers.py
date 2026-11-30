@@ -12,6 +12,8 @@ import random
 from collections.abc import Awaitable, Callable
 from pathlib import Path
 
+from app.voice import loudness
+
 FILLER_AFTER_MS = 600
 
 FILLERS: dict[str, tuple[str, ...]] = {
@@ -63,7 +65,7 @@ class FillerBank:
         done: dict[str, bytes] = {}
         chars = 0
         for text in FILLERS.get(language, FILLERS["en"]):
-            done[text] = await render(text)
+            done[text] = loudness.normalise_clip(await render(text))
             chars += len(text)
         self._audio[(language, voice)] = done
         return chars
@@ -91,7 +93,8 @@ class FillerBank:
             return bank
         data = json.loads(index.read_text(encoding="utf-8"))
         for voice_id, entry in data.items():
-            audio = {line["text"]: (directory / line["file"]).read_bytes() for line in entry["lines"] if (directory / line["file"]).is_file()}
+            # a stored clip does not pass the levelling of live speech: it gets the same level here (30 Nov 2026: one voice's fillers were about 16 dB quieter than another's)
+            audio = {line["text"]: loudness.normalise_clip((directory / line["file"]).read_bytes()) for line in entry["lines"] if (directory / line["file"]).is_file()}
             if audio:
                 bank._audio[(entry["language"], voice_id)] = audio
         return bank

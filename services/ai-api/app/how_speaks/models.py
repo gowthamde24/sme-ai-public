@@ -5,9 +5,9 @@
 from __future__ import annotations
 
 from datetime import datetime
-from typing import Literal
+from typing import Annotated, Literal
 
-from pydantic import BaseModel, ConfigDict, StrictBool
+from pydantic import BaseModel, ConfigDict, Field, StrictBool
 
 Tone = Literal["friendly", "respectful", "quick", "professional", "calm_caring", "cheerful", "confident"]
 Background = Literal["off", "quiet_office", "busy_office", "call_centre", "shop", "market", "showroom", "clinic_reception", "home", "street"]
@@ -110,6 +110,7 @@ class IntroduceIn(_Strict):
 
 class UndertakingIn(_Strict):
     accepted: Literal[True]   # the Owner ticked "I accept this undertaking"
+    version: Annotated[str, Field(max_length=40)]   # the version of the wording the screen showed (GET /talk-training/ai-undertaking)
 
 
 class HowAssistantSpeaksIn(_Strict):
