@@ -16,7 +16,7 @@ dependencies = [
     # security audit (job DT): certifi before 2026.10.19 has a published advisory (PYSEC-2026-4320); httpx pulls it in
     "certifi>=2026.10.19",
     # job DP part 6: error reporting (Sentry). Imported and started ONLY when SENTRY_DSN is set; scrubbed before anything leaves (app/observability/sentry.py)
-    "sentry-sdk>=2.30,<3",
+    "sentry-sdk>=2.30,<4",
 ]
 
 [project.optional-dependencies]
