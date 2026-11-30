@@ -32,8 +32,9 @@ export function InvoiceView({ invoice, words, back }: { invoice: Invoice; words:
   const when = date(invoice.issuedAt);
   // the place of supply is shown only when the buyer's state is known (the API leaves it null until then)
   const showSupply = Boolean(invoice.placeOfSupply || buyerState);
-  // a payment reference joined as "cf_<order>.<payment id>" is shown short: the provider and the id after the last dot (the full one is the tooltip)
-  const shortRef = invoice.paymentReference ? (/^cf_/.test(invoice.paymentReference) && invoice.paymentReference.includes(".") ? `Cashfree · ${invoice.paymentReference.split(".").pop()}` : invoice.paymentReference) : null;
+  // a payment reference joined as "cf_<order>.<payment id>" is shown short: the id after the last dot (the full one is the tooltip), with the provider in front
+  // unless the Method row already names it (the API says just the provider when it does not know the method)
+  const shortRef = invoice.paymentReference ? (/^cf_/.test(invoice.paymentReference) && invoice.paymentReference.includes(".") ? `${/cashfree/i.test(invoice.paymentMethod ?? "") ? "" : "Cashfree · "}${invoice.paymentReference.split(".").pop()}` : invoice.paymentReference) : null;
   return (
     <div className="mx-auto flex w-full max-w-[210mm] flex-col gap-3" data-part="invoice">
       <div className="flex flex-wrap items-center justify-between gap-3 print:hidden" data-part="invoice-toolbar">
@@ -145,6 +146,7 @@ export function InvoiceView({ invoice, words, back }: { invoice: Invoice; words:
             <div className="mt-1 flex justify-between border-t border-[#16181d] pt-2 text-[15px] font-bold"><dt>Total</dt><dd className="m-0 font-mono tabular-nums">{invoice.totalText}</dd></div>
           </dl>
         </div>
+        {invoice.reverseCharge !== null ? <p className="m-0 mt-2 text-right text-[13px]" data-part="invoice-reverse-charge">Tax payable on reverse charge: {invoice.reverseCharge ? "Yes" : "No"}</p> : null}
 
         {invoice.paymentMethod || invoice.paymentReference || invoice.paidAt ? (
           <div className={`${box} mt-6 text-[13px]`} data-part="invoice-payment">
