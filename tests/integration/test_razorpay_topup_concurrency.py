@@ -1,6 +1,6 @@
 """Credits top-up on the real local stack (migrations 20261231992200 and 20261231992210): the same payment settling from many connections at once credits exactly once, with exactly one invoice and no hole in
 the invoice numbers; two different payments racing for one order credit one; the amount that must equal the order's total; a failure recorded while a payment settles never un-pays it. Real Postgres and PostgREST
-(PostgREST runs every call in its own transaction, so these are true concurrent transactions); the caller is the workspace Owner with a real token. All data is synthetic."""
+(PostgREST runs every call in its own transaction, so these are true concurrent transactions); orders are made and settled by the billing server account, the only identity the database lets record money. All data is synthetic."""
 
 # ruff: noqa: E501, S608
 
@@ -12,11 +12,23 @@ from typing import Any
 
 import httpx
 import operator_sql
+import pytest
 from conftest import Stack, User
 
 
 def rpc(stack: Stack, user: User, name: str, body: dict[str, Any]) -> httpx.Response:
     return httpx.post(f"{stack.rest}/rpc/{name}", headers=stack.headers(user.token), json=body, timeout=30)
+
+
+@pytest.fixture
+def server(signup: Any) -> Any:
+    """The billing server account: its own sign-in, no workspace, registered by the operator."""
+    user = signup("billing-server", mfa=False)
+    operator_sql.sql(f"select app.operator_register_billing_webhook('{user.email}')")
+    try:
+        yield user
+    finally:
+        operator_sql.sql(f"select app.operator_remove_billing_webhook('{user.email}')")
 
 
 def make_order(stack: Stack, owner: User, tenant: str, order: str, paise: int = 100000) -> dict[str, Any]:
@@ -29,15 +41,16 @@ def balance(tenant: str) -> int:
     return int(operator_sql.sql(f"select pricing.balance_of('{tenant}')"))
 
 
-def test_the_same_payment_from_many_connections_credits_once(eval_world: Any, stack: Stack) -> None:
+def test_the_same_payment_from_many_connections_credits_once(eval_world: Any, stack: Stack, server: User) -> None:
     owner, tenant = eval_world.a.users["owner"], eval_world.a.id
     order = f"order_CC{uuid.uuid4().hex[:12]}"
     pay = f"pay_CC{uuid.uuid4().hex[:12]}"
-    made = make_order(stack, owner, tenant, order, 100000)
+    made = make_order(stack, server, tenant, order, 100000)
     assert made["total_paise"] == 118000 and made["gst_paise"] == 18000
+    assert rpc(stack, owner, "pricing_order_settle", {"p_tenant_id": tenant, "p_order_id": order, "p_payment_ref": pay}).status_code == 403, "not even the Owner records money"
 
     def settle(_: int) -> httpx.Response:
-        return rpc(stack, owner, "pricing_order_settle", {"p_tenant_id": tenant, "p_order_id": order, "p_payment_ref": pay})
+        return rpc(stack, server, "pricing_order_settle", {"p_tenant_id": tenant, "p_order_id": order, "p_payment_ref": pay})
 
     with ThreadPoolExecutor(max_workers=12) as pool:
         results = list(pool.map(settle, range(24)))
@@ -48,15 +61,15 @@ def test_the_same_payment_from_many_connections_credits_once(eval_world: Any, st
     assert operator_sql.sql(f"select count(*) from pricing.invoices where tenant_id = '{tenant}' and ref = '{pay}'") == "1"
 
 
-def test_two_different_payments_racing_for_one_order_credit_one(eval_world: Any, stack: Stack) -> None:
-    owner, tenant = eval_world.a.users["owner"], eval_world.a.id
+def test_two_different_payments_racing_for_one_order_credit_one(eval_world: Any, stack: Stack, server: User) -> None:
+    tenant = eval_world.a.id
     order = f"order_TW{uuid.uuid4().hex[:12]}"
     before = balance(tenant)
-    make_order(stack, owner, tenant, order, 50000)
+    make_order(stack, server, tenant, order, 50000)
     pays = [f"pay_TW{uuid.uuid4().hex[:12]}" for _ in range(2)]
 
     def settle(pay: str) -> httpx.Response:
-        return rpc(stack, owner, "pricing_order_settle", {"p_tenant_id": tenant, "p_order_id": order, "p_payment_ref": pay})
+        return rpc(stack, server, "pricing_order_settle", {"p_tenant_id": tenant, "p_order_id": order, "p_payment_ref": pay})
 
     with ThreadPoolExecutor(max_workers=2) as pool:
         results = list(pool.map(settle, pays))
@@ -66,14 +79,14 @@ def test_two_different_payments_racing_for_one_order_credit_one(eval_world: Any,
     assert operator_sql.sql(f"select count(*) from pricing.orders where order_id = '{order}' and status = 'paid'") == "1"
 
 
-def test_invoice_numbers_have_no_gaps_when_payments_settle_at_once(eval_world: Any, stack: Stack) -> None:
-    owner, tenant = eval_world.a.users["owner"], eval_world.a.id
+def test_invoice_numbers_have_no_gaps_when_payments_settle_at_once(eval_world: Any, stack: Stack, server: User) -> None:
+    tenant = eval_world.a.id
     orders = [(f"order_GP{uuid.uuid4().hex[:12]}", f"pay_GP{uuid.uuid4().hex[:12]}") for _ in range(10)]
     for order, _ in orders:
-        make_order(stack, owner, tenant, order, 20000)
+        make_order(stack, server, tenant, order, 20000)
 
     def settle(pair: tuple[str, str]) -> httpx.Response:
-        return rpc(stack, owner, "pricing_order_settle", {"p_tenant_id": tenant, "p_order_id": pair[0], "p_payment_ref": pair[1]})
+        return rpc(stack, server, "pricing_order_settle", {"p_tenant_id": tenant, "p_order_id": pair[0], "p_payment_ref": pair[1]})
 
     with ThreadPoolExecutor(max_workers=10) as pool:
         assert [r.status_code for r in pool.map(settle, orders)] == [200] * 10
@@ -86,15 +99,15 @@ def test_invoice_numbers_have_no_gaps_when_payments_settle_at_once(eval_world: A
     assert operator_sql.sql(f"select count(*) from pricing.invoices where number ~ '^S19-{fy}-[0-9]{{6}}$' and ref in ({refs})") == "10"
 
 
-def test_the_paid_amount_must_equal_the_order_and_a_failure_never_unpays(eval_world: Any, stack: Stack) -> None:
+def test_the_paid_amount_must_equal_the_order_and_a_failure_never_unpays(eval_world: Any, stack: Stack, server: User) -> None:
     owner, tenant = eval_world.a.users["owner"], eval_world.a.id
     order = f"order_AM{uuid.uuid4().hex[:12]}"
     pay = f"pay_AM{uuid.uuid4().hex[:12]}"
     before = balance(tenant)
-    make_order(stack, owner, tenant, order, 100000)
-    short = rpc(stack, owner, "pricing_order_settle", {"p_tenant_id": tenant, "p_order_id": order, "p_payment_ref": pay, "p_paid_paise": 117999})
+    make_order(stack, server, tenant, order, 100000)
+    short = rpc(stack, server, "pricing_order_settle", {"p_tenant_id": tenant, "p_order_id": order, "p_payment_ref": pay, "p_paid_paise": 117999})
     assert short.status_code == 200 and short.json()["reason"] == "amount_mismatch" and balance(tenant) == before
-    ok = rpc(stack, owner, "pricing_order_settle", {"p_tenant_id": tenant, "p_order_id": order, "p_payment_ref": pay, "p_paid_paise": 118000})
+    ok = rpc(stack, server, "pricing_order_settle", {"p_tenant_id": tenant, "p_order_id": order, "p_payment_ref": pay, "p_paid_paise": 118000})
     assert ok.json()["settled"] is True and balance(tenant) == before + 100000
 
     def fail(_: int) -> httpx.Response:
@@ -105,10 +118,10 @@ def test_the_paid_amount_must_equal_the_order_and_a_failure_never_unpays(eval_wo
     assert operator_sql.sql(f"select status from pricing.orders where order_id = '{order}'") == "paid"
 
 
-def test_another_business_cannot_settle_or_fail_our_order(eval_world: Any, stack: Stack) -> None:
-    a_owner, b_owner, tenant = eval_world.a.users["owner"], eval_world.b.users["owner"], eval_world.a.id
+def test_another_business_cannot_settle_or_fail_our_order(eval_world: Any, stack: Stack, server: User) -> None:
+    b_owner, tenant = eval_world.b.users["owner"], eval_world.a.id
     order = f"order_XB{uuid.uuid4().hex[:12]}"
-    make_order(stack, a_owner, tenant, order, 10000)
+    make_order(stack, server, tenant, order, 10000)
     assert rpc(stack, b_owner, "pricing_order_settle", {"p_tenant_id": tenant, "p_order_id": order, "p_payment_ref": f"pay_XB{uuid.uuid4().hex[:12]}"}).status_code in (401, 403)
     assert rpc(stack, b_owner, "pricing_order_failed", {"p_order_id": order, "p_code": "payment_failed"}).json()["reason"] == "unknown_order"
     assert operator_sql.sql(f"select status from pricing.orders where order_id = '{order}'") == "created"
