@@ -13,6 +13,7 @@ import logging
 import threading
 import uuid
 from collections.abc import Callable
+from contextlib import suppress
 from typing import Any
 
 from fastapi import APIRouter, WebSocket
@@ -305,14 +306,46 @@ class PracticeCallSession(CallVoiceSession):
             self.end_after_turn = True
             self.closing = True   # after the closing line: no "are you there?" and no second goodbye
 
+    CLOSE_GRACE_S = 1.5   # after the closing line has PLAYED, this long for the other person to start speaking; then the call is over (a real line hangs up the same way)
+    CLOSE_SPEECH_MAX_S = 12.0   # they started to speak in that moment: this long at most for their words before the end (a sound that is no words must not keep the call open)
+    _close_at: float | None = None
+
     async def _answer(self, text: str, tm: Any) -> None:
+        # (words after a closing line are answered like any turn: the call is open again until a reply closes it)
+        self.closing, self.end_after_turn, self._close_at = False, False, None
         await super()._answer(text, tm)
         if self.would_do_not_call is not None:
             await self._send({"type": "practice_outcome", "do_not_call": self.would_do_not_call})
             self.would_do_not_call = None
         if self.end_after_turn:
-            self._ended = "goodbye"
-            await self._send({"type": "limit", "reason": "goodbye", "fatal": True})
+            unplayed = float(getattr(self.playout, "unplayed_seconds", lambda: 0.0)())
+            self._close_at = self.clock() + unplayed + self.CLOSE_GRACE_S
+
+    async def _listen_for_turn(self, tm: Any) -> str | None:
+        deadline = self._close_at
+        if deadline is None:
+            return await super()._listen_for_turn(tm)
+        task = asyncio.ensure_future(self.conv.listen(self.bus, tm))
+        try:
+            while True:
+                done, _ = await asyncio.wait({task}, timeout=0.1)
+                if done:
+                    return task.result()
+                now = self.clock()
+                if now >= deadline and (tm.speech_start_at is None or now >= deadline + self.CLOSE_SPEECH_MAX_S):
+                    raise TimeoutError
+        finally:
+            if not task.done():
+                task.cancel()
+                with suppress(asyncio.CancelledError, Exception):
+                    await task
+
+    async def _end_for_silence(self) -> None:
+        if self._close_at is None:
+            await super()._end_for_silence()
+            return
+        self._ended = "goodbye"   # the goodbye has been said: nothing more is spoken
+        await self._send({"type": "limit", "reason": "goodbye", "fatal": True})
 
 
 def _saved_assistant_name(runtime: Runtime, ctx: TenantContext) -> str | None:
