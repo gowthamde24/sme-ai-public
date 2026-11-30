@@ -840,7 +840,7 @@ def test_a_practice_call_is_for_the_owner_and_admin_and_speaks_as_the_phone_assi
         assert ws.receive_json()["type"] == "ready" and seen["language"] == "te"
 
 
-def test_the_practice_parts_are_the_phone_calls_with_the_training_and_never_cartesia(monkeypatch: pytest.MonkeyPatch) -> None:
+def test_the_practice_parts_are_the_phone_calls_with_the_training_and_follow_the_live_talk_voice_switch(monkeypatch: pytest.MonkeyPatch) -> None:
     from types import SimpleNamespace
 
     import app.talk_training.routes as tt
@@ -852,7 +852,11 @@ def test_the_practice_parts_are_the_phone_calls_with_the_training_and_never_cart
     ctx: Any = SimpleNamespace(principal=SimpleNamespace(token="t"), tenant=SimpleNamespace(id=TENANT_A.id, name="Padma Silks"))
     parts = asyncio.run(bv_routes.practice_parts(bv_of(), runtime, ctx, "te"))
     tts: Any = parts.tts
-    assert tts.primary_budget == 0, "Sarvam only: Cartesia is for real test calls"
+    assert tts.primary_budget == 0, "where Live talk's switch is off, the rehearsal speaks with Sarvam only"
+    on = bv_of()
+    on.talk_primary = True
+    live: Any = asyncio.run(bv_routes.practice_parts(on, runtime, ctx, "en")).tts
+    assert live.primary_budget is None and live.strict, "where the switch is on, the chosen voice speaks (English voices have no other engine to fall to)"
     assert "AI" in str(parts.greeting_for("te")) and "Padma Silks" in str(parts.greeting_for("te")) and "Padma Silks" in str(parts.system_for("te"))
     assert bv_routes.PracticeCallSession.is_practice and issubclass(bv_routes.PracticeCallSession, VoiceSession)
 
