@@ -106,7 +106,7 @@ class OutboundFacts:
     workspace_paused: bool = False
     billing_ok: bool = True
     prospect: bool = False                # a Lead Finder prospect that has not made a request: the AI NEVER calls it, in any mode (owner, 18 Nov 2026; TRAI promotional-call directions)
-    proof_of_request: bool | None = None   # live only: the person asked for this call (a written/digital request within 7 days, or a purchase within 30 days; TRAI Third Amendment); None = not asked (sandbox)
+    proof_of_request: bool | None = None   # live only: the person asked for this call (a written/digital request within 7 days; never a purchase alone (30 Nov 2026); TRAI Third Amendment); None = not asked (sandbox)
     recent_complaints: int = 0            # customers who asked us to stop on or after our call or WhatsApp in the last 10 days (app.outbound_complaints)
     allowed_purposes: Collection[str] = field(default_factory=lambda: tuple(PROMOTIONAL | TRANSACTIONAL))
     is_school: bool = False

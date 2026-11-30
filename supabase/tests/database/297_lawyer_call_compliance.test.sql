@@ -14,15 +14,19 @@ select is((select count(*) from pg_constraint where conrelid = 'public.outreach_
 select is((select column_default from information_schema.columns where table_schema = 'public' and table_name = 'outreach_policy' and column_name = 'night_call_minute'), '600', 'A3: and defaults to 10:00');
 
 -- B. the usage statement: Owner only, with a second factor, dated, one per workspace
-select is(pg_temp.sc('a_owner', 'aal1', format($q$select public.number_usage_ack_accept(%L, '2026-11')::text$q$, tests.tid('a'))) like 'ERR:%', true, 'B1: without a fresh second factor it is refused');
-select is(pg_temp.sc('a_admin', 'aal2', format($q$select public.number_usage_ack_accept(%L, '2026-11')::text$q$, tests.tid('a'))), 'ERR:42501', 'B2: an Admin cannot accept for the Owner');
+select is(pg_temp.sc('a_owner', 'aal1', format($q$select public.number_usage_ack_accept(%L, '2026-11-30')::text$q$, tests.tid('a'))) like 'ERR:%', true, 'B1: without a fresh second factor it is refused');
+select is(pg_temp.sc('a_admin', 'aal2', format($q$select public.number_usage_ack_accept(%L, '2026-11-30')::text$q$, tests.tid('a'))), 'ERR:42501', 'B2: an Admin cannot accept for the Owner');
 select is(pg_temp.sc('a_owner', 'aal2', format($q$select public.number_usage_ack_accept(%L, 'Not A Version')::text$q$, tests.tid('a'))), 'ERR:22023', 'B3: the version is a plain label');
-select is(pg_temp.sc('a_owner', 'aal2', format($q$select public.number_usage_ack_accept(%L, '2026-11') ->> 'accepted'$q$, tests.tid('a'))), 'true', 'B4: the Owner accepts');
-select is(pg_temp.sc('a_admin', 'aal2', format($q$select (public.number_usage_ack_get(%L) ->> 'version')$q$, tests.tid('a'))), '2026-11', 'B5: an Admin can read it');
+select is(pg_temp.sc('a_owner', 'aal2', format($q$select public.number_usage_ack_accept(%L, '2026-11-30') ->> 'accepted'$q$, tests.tid('a'))), 'true', 'B4: the Owner accepts');
+select is(pg_temp.sc('a_admin', 'aal2', format($q$select (public.number_usage_ack_get(%L) ->> 'version')$q$, tests.tid('a'))), '2026-11-30', 'B5: an Admin can read it');
 select is(pg_temp.sc('b_owner', 'aal2', format($q$select public.number_usage_ack_get(%L)::text$q$, tests.tid('a'))), 'ERR:42501', 'B6: another workspace cannot');
 select is(pg_temp.sc('a_owner', 'aal2', format($q$select (public.number_usage_ack_get(%L) ->> 'accepted')$q$, tests.tid('b'))), 'ERR:42501', 'B7: nor can this Owner read the other one''s');
 select is((select count(*) from telephony.number_usage_acks where tenant_id = tests.tid('a') and accepted_by = tests.uid('a_owner')), 1::bigint, 'B8: the date and who are kept');
 select is(has_table_privilege('authenticated', 'telephony.number_usage_acks', 'select'), false, 'B9: the table is closed to every client role');
+select is(pg_temp.sc('a_owner', 'aal2', format($q$select public.number_usage_ack_accept(%L, '2026-11')::text$q$, tests.tid('a'))), 'ERR:22023', 'B10: the earlier wording can no longer be accepted');
+update telephony.number_usage_acks set version = '2026-11' where tenant_id = tests.tid('a');
+select is(pg_temp.sc('a_owner', 'aal2', format($q$select public.number_usage_ack_get(%L) ->> 'accepted'$q$, tests.tid('a'))), 'false', 'B11: an acceptance of the earlier wording no longer counts: it is asked again');
+update telephony.number_usage_acks set version = '2026-11-30' where tenant_id = tests.tid('a');
 
 -- C. where a consent came from
 insert into public.companies (id, tenant_id, name) values (tests.rid('lc_company'), tests.tid('a'), 'Lawyer test company');

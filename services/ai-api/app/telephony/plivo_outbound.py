@@ -298,8 +298,8 @@ class PlivoOutbound:
                 facts_unread = True
         proof = None   # a LIVE call-back needs a request the person made (owner, 18 Nov 2026): found by the database from the lead's contact; the sandbox does not ask
         if self._gate.mode == "live":
-            # a purchase (the last 30 days) is proof for a call ABOUT that purchase, never for a promotional one (30 Nov 2026)
-            proof = bool(facts is not None and facts.get("proof") is True and not (facts.get("proof_source") == "purchase" and gate.is_promotional(purpose)))
+            # a purchase alone never allows an automatic call (owner, 30 Nov 2026), also from a database that still names it
+            proof = bool(facts is not None and facts.get("proof") is True and facts.get("proof_source") != "purchase")
         prospect = False   # a Lead Finder prospect is never called (every mode); an answer we could not get counts as yes
         if number is not None and line is not None and self._gate.mode != "off":
             try:
