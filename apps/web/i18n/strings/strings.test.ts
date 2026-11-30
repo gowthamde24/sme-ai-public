@@ -109,7 +109,7 @@ describe("honesty: no claims we cannot prove today", () => {
   });
   it("the Lead Desk copy says the call happens in calling hours (no number of minutes), says whom we call, names no price or number it cannot back, and puts no third-party logo or praise in words", () => {
     expect(en["ld.aim"]).toBe("{assistant} calls your leads in your calling hours.");
-    expect(en["ld.rules"]).toBe("We call only people who gave their number to the business. We follow calling hours and do-not-disturb rules.");
+    expect(en["ld.rules"]).toBe("We call only people who asked to hear from the business, only in calling hours, and not after they ask us to stop.");
     expect(en["ld.plans.wf.d"]).toBe("Everything in your assistant, plus your industry pack and research."); // 19 Nov 2026: the product name is gone from the public words
     expect(en["ld.pack.education.note"]).toMatch(/never talks about fees, marks or dues/);
     const ld = Object.keys(en).filter((k) => k.startsWith("ld."));

@@ -7,7 +7,7 @@ summary:
 ## Before you start calling
 Read the six rules
 {role=list}
-- 1 Only call people who asked to hear from you or enquired in the last 7 days. Buying or scraping lists is not allowed.
+- 1 Call only people who agreed to be phoned and who also wrote to you in the last 7 days (3 months for an application, such as an admission), bought from you in the last 30 days (about that purchase only), or have consent registered with a consent registrar. Buying or scraping lists is not allowed.
 - 2 Calls are made only between 10:00 and 21:00.
 - 3 If someone asks not to be called again, we add them to your do-not-call list automatically.
 - 4 Your business is the caller on every call. You are responsible for what is said and who is called.

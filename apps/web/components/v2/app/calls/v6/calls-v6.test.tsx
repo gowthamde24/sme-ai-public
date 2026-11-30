@@ -253,7 +253,7 @@ describe("the panel's lower part (outcome, recording, transcript, buttons)", () 
     vi.useFakeTimers();
     render(panel());
     const rec = document.querySelector('[data-part="call-recording"]') as HTMLElement;
-    expect(rec).toHaveTextContent("Calls are not recorded today");
+    expect(rec).toHaveTextContent("The sound of calls is not stored");
     expect(rec).toHaveTextContent("0:00 / 2:06");
     fireEvent.click(within(rec).getByRole("button", { name: "Play" }));
     act(() => void vi.advanceTimersByTime(3000));

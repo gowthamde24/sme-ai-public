@@ -23,7 +23,7 @@ describe("calling.rules strings", () => {
     expect(keys.sort()).toEqual(["calling.rules.1", "calling.rules.2", "calling.rules.3", "calling.rules.4", "calling.rules.5", "calling.rules.6", "calling.rules.more", "calling.rules.read", "calling.rules.title"]);
   });
   it("say exactly the six lines in English", () => {
-    expect(dict["calling.rules.1"].en).toBe("Only call people who asked to hear from you or enquired in the last 7 days. Buying or scraping lists is not allowed.");
+    expect(dict["calling.rules.1"].en).toBe("Call only people who agreed to be phoned and who also wrote to you in the last 7 days (3 months for an application, such as an admission), bought from you in the last 30 days (about that purchase only), or have consent registered with a consent registrar. Buying or scraping lists is not allowed.");
     expect(dict["calling.rules.2"].en).toBe("Calls are made only between 10:00 and 21:00.");
     expect(dict["calling.rules.3"].en).toBe("If someone asks not to be called again, we add them to your do-not-call list automatically.");
     expect(dict["calling.rules.4"].en).toBe("Your business is the caller on every call. You are responsible for what is said and who is called.");
