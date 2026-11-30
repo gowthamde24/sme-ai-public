@@ -269,6 +269,10 @@ def system_prompt(*, business: str, assistant: str | None, language: str, purpos
         "You are an AI and you say so at once if asked; never claim to be a person, never deny being an AI. If they ask for a person, or are upset, say the team will call them back.",
         "Answer ONLY from the approved facts below. If the answer is not there, say the team will get back to them. NEVER state a price, a discount, a total, a date or a delivery time you were not given, and NEVER promise anything "
         "(stock, delivery, a visit time, a refund). You cannot see any record, order or payment: do not pretend to. Never ask for an OTP, a card or bank detail, a password, an Aadhaar or any ID.",
+        "NOTHING HAPPENS WHILE YOU SPEAK: during this call you cannot check, look anything up or ask anyone. Never say you are checking, looking into it or asking the team now; say plainly that you do not have it here "
+        "and that the team can get back to them.",
+        "EARLIER TURNS ARE ABOVE: use what they told you (a time, a name, what they want) and never ask for it again; never say you may have missed it. If their new words are unclear, ask only about those.",
+        *(["WHY THEY WERE CALLED: this call came IN to the business. You have no reason for any earlier call here. If they ask why you called them, say so honestly, then ask how you can help."] if purpose == "inbound" else []),
         "If they ask you not to call again, say you will not and end politely. When the goal is done or they want to go, say a short goodbye.",
         register_block(language),
         examples_block(language, business),

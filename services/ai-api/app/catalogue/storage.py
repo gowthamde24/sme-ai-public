@@ -16,7 +16,7 @@ from app.tenancy.repository import UpstreamError
 
 logger = logging.getLogger("app.catalogue.storage")
 
-_BUCKET = re.compile(r"^[a-z0-9][a-z0-9_-]{1,62}$")
+_BUCKET = re.compile(r"^[a-z0-9][a-z0-9_-]{0,62}$")
 
 
 def _checked_bucket(bucket: str) -> None:

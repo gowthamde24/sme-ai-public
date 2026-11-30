@@ -19,7 +19,7 @@ from app.telephony import persona, triggers
 VOICEMAIL_LOOKS = 2   # only the first lines of a call can be a mailbox greeting
 
 
-GOODBYE_AT_END = re.compile(r"(?:\bbye(?:\s+bye)?|\bgoodbye|బై|బాయ్|అలవిదా|अलविदा|ಬೈ|பை)[\s!.\u0964,)\"']*$", re.IGNORECASE)   # the reply ends on a goodbye word
+GOODBYE_AT_END = re.compile(r"(?:\bbye(?:\s+bye)?|\bgoodbye|\bhave an? (?:good|nice|great|lovely|wonderful) (?:day|evening|night|one)(?:,? [a-z'’]{1,12})?|\btake care|బై|బాయ్|అలవిదా|अलविदा|ಬೈ|பை)[\s!.\u0964,)\"']*$", re.IGNORECASE)   # the reply ends on a goodbye word
 
 
 class PhoneLlm:
