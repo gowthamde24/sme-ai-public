@@ -76,7 +76,7 @@ def valid_choice(language: str, style: str, region: str) -> bool:
     return language in LANGUAGES and style in STYLES and region in REGIONS.get(language, ())
 
 
-def register_block(language: str, style: str = DEFAULT_STYLE, region: str = "neutral") -> str:
+def register_block(language: str, style: str = DEFAULT_STYLE, region: str = "neutral", *, address_line: str | None = None) -> str:
     """The register block of a prompt: how to talk in `language`, with the owner's own lines as examples. English instructions (the model reads them best), the examples in the language."""
     if language not in LANGUAGES:
         raise ValueError("unknown language")
@@ -95,7 +95,7 @@ def register_block(language: str, style: str = DEFAULT_STYLE, region: str = "neu
         lines += [f"  * {text}" for _, text in _spread(shots, EXAMPLES_PER_BLOCK)]
         if status(language) != "approved":
             lines.append("(These examples are drafts for native review.)")
-    lines.append(f"- {address_rule(language)}")
+    lines.append(f"- {address_line or address_rule(language)}")   # (`address_line`: a call's own rule, app/agents/register/address.py call_address_rule)
     return "\n".join(lines)
 
 

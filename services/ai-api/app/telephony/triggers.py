@@ -19,6 +19,9 @@ _STOP_INDIAN = (
     "വിളിക്കരുത്", "വിളിക്കല്ലേ", "ഫോൺ ചെയ്യരുത്", "നമ്പർ ഒഴിവാക്കൂ",
     "कॉल करू नका", "फोन करू नका", "पुन्हा कॉल करू नका", "पुन्हा फोन करू नका", "नंबर काढून टाका", "त्रास देऊ नका",   # Marathi (job M1, drafts)
 )
+# the way it is said and written on calls, "call" in English letters inside Telugu (30 Nov 2026) ...
+_STOP_MIXED = re.compile(r"(?:call|phone|కాల్|ఫోన్)\s*(?:చేయొద్దు|చెయ్యొద్దు|చేయద్దు|చేయవద్దు|చేయకండి|చెయ్యకండి)")
+_NOT_NOW = ("ఇప్పుడు", "ఇప్పుడే", "తర్వాత", "తరువాత", "తరవాత", "later")   # ... but "not now, call later" is not "never again"
 _VOICEMAIL_LATIN = re.compile(
     r"\b(?:leave\s+(?:a|your)\s+message|after\s+the\s+(?:tone|beep)|at\s+the\s+(?:tone|beep)|voice\s?mail|mail\s?box|(?:is|are)\s+(?:not\s+available|unavailable|switched\s+off|out\s+of\s+(?:coverage|reach))|"
     r"(?:number|subscriber)\s+you\s+(?:have\s+)?(?:dialled|dialed|called)|cannot\s+be\s+reached|not\s+reachable|please\s+record)\b"
@@ -54,6 +57,8 @@ def _norm(text: str) -> str:
 def stop_requested(text: str) -> bool:
     """The caller asks not to be called again."""
     t = _norm(text)
+    if _STOP_MIXED.search(t) and not any(_norm(w) in t for w in _NOT_NOW):
+        return True
     return bool(_STOP_LATIN.search(t)) or any(w in t for w in _STOP_INDIAN)
 
 

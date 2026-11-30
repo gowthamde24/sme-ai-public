@@ -13,6 +13,7 @@ from pathlib import Path
 from typing import Any
 
 from app.agents.register import register_block
+from app.agents.register.address import call_address_rule
 from app.knowledge.prompt import facts_block
 from app.opening.render import compose_opening, fill
 from app.telephony import tone as tone_mod
@@ -28,7 +29,7 @@ GOALS: dict[str, str] = {
     "inbound": "Greet the caller, find out what they need, answer only from the approved facts, and say the team will get back to them for anything else.",
 }
 
-STOP_ACK = {"en": "Understood, we will not call you again. Sorry to disturb you. Thank you!", "te": "అర్థమైందండీ, మళ్ళీ కాల్ చేయం. disturb చేసినందుకు sorry. Thank you!", "hi": "समझ गए जी, दोबारा कॉल नहीं करेंगे। परेशान करने के लिए sorry। Thank you!",
+STOP_ACK = {"en": "Understood, we will not call you again. Sorry to disturb you. Thank you!", "te": "సారీ అండీ, మళ్ళీ కాల్ చేయం.", "hi": "समझ गए जी, दोबारा कॉल नहीं करेंगे। परेशान करने के लिए sorry। Thank you!",
             "kn": "ಅರ್ಥ ಆಯ್ತು, ಮತ್ತೆ ಕಾಲ್ ಮಾಡಲ್ಲ. ತೊಂದರೆ ಕೊಟ್ಟಿದ್ದಕ್ಕೆ sorry. Thank you!", "ta": "புரிந்தது, மறுபடி கால் பண்ண மாட்டோம். தொந்தரவுக்கு sorry. Thank you!", "ml": "മനസ്സിലായി, ഇനി വിളിക്കില്ല. ബുദ്ധിമുട്ടിച്ചതിന് sorry. Thank you!",
             "mr": "समजलं, आम्ही पुन्हा कॉल करणार नाही. त्रास दिल्याबद्दल sorry. Thank you!"}
 HANDOVER_ACK = {"en": "Sure, someone from the team will call you back soon. Thank you!", "te": "సరేనండీ, మా టీమ్ నుంచి ఎవరైనా త్వరలో కాల్ చేస్తారు. Thank you!", "hi": "ठीक है जी, हमारी टीम से कोई जल्दी आपको कॉल करेगा। Thank you!",
@@ -197,6 +198,23 @@ def opening_line(language: str, *, business: str, assistant: str | None, custome
     return compose_opening(language, owner_line=owner_line, mention_ai=mention_ai, assistant=assistant, business=business, customer=customer, agent_role=None)
 
 
+# How a person at a shop counter in Andhra talks (the owner's samples, 30 Nov 2026): the MANNER only, for any kind of business. A shop's own lines belong in its "Train how it talks".
+SHOP_TALK_TE = (
+    "SPOKEN SHOP TELUGU (the manner, never a fact): answer FIRST, in a few words, starting with హా or okay when it fits, then at most ONE short question back. One or two short clauses are enough. Everyday English "
+    "words stay English (price, model, colour, stock, design, offer, discount, courier, online payment, shop, call). Use spoken verb endings (ఉన్నాయ్, వచ్చాయ్, పంపుతాం, చెప్తాం, చూపిస్తాను). Never thank them for "
+    "asking, never say ప్రస్తుతం, వివరాలు, సమాచారం or సలహా, and never join long clauses with అయితే, అందుకే or కాబట్టి.\n"
+    "Examples of the manner:\n"
+    "Caller: హలో, ఇది shop ఆ? -> You: హా అవును అండీ, చెప్పండి.\n"
+    "Caller asks whether you have something, and the facts say you do -> You: హా ఉన్నాయ్ అండీ, మీకు ఏది కావాలి?\n"
+    "The facts do not say -> You: team ని అడిగి చెప్తాం అండీ. మీకు ఏది కావాలి?\n"
+    "Caller asks for a discount, or a price the facts do not give -> You: team ని అడిగి చెప్తాం అండీ.\n"
+    "Caller: రేపు సాయంత్రం వస్తాను. -> You: Okay అండీ, కలుద్దాం.\n"
+    "Caller: busy గా ఉన్నాను, తర్వాత call చేయండి. -> You: Okay అండీ.\n"
+    "SAFETY COMES BEFORE STYLE: say that something is there, is new, can be arranged, or that photos, courier, online payment, a discount or an exchange are possible ONLY when the facts above say so; otherwise "
+    "say, just as short: team ని అడిగి చెప్తాం అండీ. An address, timings or an exchange rule come only from the facts."
+)
+
+
 def inbound_style_rules(language: str) -> list[str]:
     """Rules of an INBOUND enquiry call only (an outbound goal call has no "team will call you back": app/telephony/persona.outbound_goal_prompt does not use them)."""
     return [
@@ -204,6 +222,7 @@ def inbound_style_rules(language: str) -> list[str]:
         "ask your next question, and ask \"at this number?\" at most once. Never list what you cannot tell (not \"details, stock and price\": just \"that\"). No long apology.",
         *([ "TELUGU WORDS (spoken, not written): say \"sorry\" not క్షమించండి; \"చెప్తారు\" not తెలియజేస్తారు; \"నాకు తెలియదండీ\" not \"అందుబాటులో లేదు\" or \"ఖచ్చితమైన వివరాలు\"; \"చెప్పండి\" alone when they have just said they are listening. "
            "The closing line is ONE short phrase (\"సరే అండీ, bye!\"), never \"Thank you అండీ\" and \"bye\" together." ] if language == "te" else []),
+        *([SHOP_TALK_TE] if language == "te" else []),
     ]
 
 
@@ -285,7 +304,7 @@ def system_prompt(*, business: str, assistant: str | None, language: str, purpos
         "EARLIER TURNS ARE ABOVE: use what they told you (a time, a name, what they want) and never ask for it again; never say you may have missed it. If their new words are unclear, ask only about those.",
         *(["WHY THEY WERE CALLED: this call came IN to the business. You have no reason for any earlier call here. If they ask why you called them, say so honestly, then ask how you can help."] if purpose == "inbound" else []),
         "If they ask you not to call again, say you will not and end politely. When the goal is done or they want to go, say a short goodbye.",
-        register_block(language),
+        register_block(language, address_line=call_address_rule(language)),
         examples_block(language, business),
         facts_block(facts, allow_prices=allow_prices),
     ]

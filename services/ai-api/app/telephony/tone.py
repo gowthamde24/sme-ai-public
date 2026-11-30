@@ -430,8 +430,16 @@ def inbound_rule(language: str, tone: str) -> str | None:
     """The TONE paragraph an inbound call's prompt gets for this tone, or None for friendly (the call's own base wording IS friendly). Built by code; no model call."""
     style = tone
     rule = _inbound_base_rule(language, tone)
-    extra = STYLE_RULES.get(style)
+    extra = style_rule(language, style)
     return f"{rule} {extra}" if rule and extra else (extra or rule)
+
+
+# a style's paragraph where one language needs its own (30 Nov 2026: "complete sentences, no slang" made the Telugu sound read aloud)
+_STYLE_RULES_OWN = {("te", "professional"): "STYLE: professional. Clear and to the point, in everyday SPOKEN Telugu, never written or bookish words; one thing at a time. Never cold or rude."}
+
+
+def style_rule(language: str, style: str) -> str | None:
+    return _STYLE_RULES_OWN.get((language, style)) or STYLE_RULES.get(style)
 
 
 def _inbound_base_rule(language: str, tone: str) -> str | None:
