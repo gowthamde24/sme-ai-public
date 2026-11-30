@@ -6,7 +6,7 @@ import * as React from "react";
 
 import { primeAudio } from "@/lib/browser-voice/audio-io";
 
-import { firstEmployee, type PracticeEmployee } from "@/lib/employees/practice-types";
+import { firstEmployee, sentEmployee, type PracticeEmployee } from "@/lib/employees/practice-types";
 
 import { TalkLiveBody } from "../../ds/talk/TalkLive";
 import { useTalkLive } from "../../ds/talk/use-talk-live";
@@ -23,7 +23,7 @@ export function HearItYourself({ words, language, base, employees = [] }: { /** 
   const t = makeT(words);
   const router = useRouter();
   const [chosen, setChosen] = React.useState<string | null>(() => firstEmployee(employees));
-  const live = useTalkLive("practice", { practice: { employeeId: chosen } });
+  const live = useTalkLive("practice", { practice: { employeeId: sentEmployee(employees, chosen) } });
   const { finished, end } = live;
   React.useEffect(() => {
     if (finished) end(); // the conversation ended in a normal way (the person said bye): the card goes back to its button

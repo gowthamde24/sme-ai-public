@@ -2,7 +2,7 @@ import { act, cleanup, fireEvent, render, screen } from "@testing-library/react"
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { startMessage } from "@/lib/browser-voice/protocol";
-import { firstEmployee } from "@/lib/employees/practice-types";
+import { firstEmployee, sentEmployee } from "@/lib/employees/practice-types";
 
 import { PracticeSetup } from "./PracticeSetup";
 
@@ -25,6 +25,15 @@ describe("above a practice call", () => {
     expect(screen.getByRole("option", { name: "Assistant (main assistant)" })).toBeInTheDocument();
     act(() => void fireEvent.change(box, { target: { value: PRIYA } }));
     expect(onChange).toHaveBeenCalledWith(PRIYA);
+  });
+});
+
+describe("which id is sent", () => {
+  it("none for the main assistant (an API from before the field still takes the call), the chosen one otherwise", () => {
+    expect(sentEmployee(TWO, MAIN)).toBeNull();
+    expect(sentEmployee(TWO, PRIYA)).toBe(PRIYA);
+    expect(sentEmployee([], null)).toBeNull();
+    expect(sentEmployee(TWO, "33333333-3333-4333-8333-333333333333")).toBeNull();
   });
 });
 

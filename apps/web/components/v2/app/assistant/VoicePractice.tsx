@@ -6,7 +6,7 @@ import { browserAudio } from "@/lib/browser-voice/audio-io";
 import { VoiceClient, type AudioIO, type Snapshot, type SocketLike } from "@/lib/browser-voice/client";
 import { isVoiceLang } from "@/lib/browser-voice/protocol";
 import { askVoiceToken } from "@/lib/browser-voice/token";
-import { firstEmployee, type PracticeEmployee } from "@/lib/employees/practice-types";
+import { firstEmployee, sentEmployee, type PracticeEmployee } from "@/lib/employees/practice-types";
 
 import { PracticeSetup } from "../practice/PracticeSetup";
 import { alertBox, btnMain, btnQuiet, fieldHelp } from "../ui";
@@ -28,7 +28,7 @@ export function VoicePractice({ w, url, tokenUrl, language, unsaved, employees =
     setFailed(null);
     const t = await askVoiceToken(tokenUrl);
     if (!t.ok) return setFailed("signin");
-    const c = new VoiceClient({ url, token: t.token, language: lang, mode: "practice_call", employeeId: chosen, audio: (audioFactory ?? (() => browserAudio()))(), socket: socketFactory ?? ((u) => new WebSocket(u) as unknown as SocketLike), onChange: setSnap });
+    const c = new VoiceClient({ url, token: t.token, language: lang, mode: "practice_call", employeeId: sentEmployee(employees, chosen), audio: (audioFactory ?? (() => browserAudio()))(), socket: socketFactory ?? ((u) => new WebSocket(u) as unknown as SocketLike), onChange: setSnap });
     client.current = c;
     setSnap(c.snapshot); // "Connecting…" and End at once, before the API answers
     await c.start();

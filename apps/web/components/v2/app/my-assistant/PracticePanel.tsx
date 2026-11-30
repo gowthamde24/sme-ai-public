@@ -6,7 +6,7 @@ import * as React from "react";
 
 import { Orb } from "@/components/v2/Orb";
 import type { PracticeTurn } from "@/lib/api/talk-training";
-import { firstEmployee, type PracticeEmployee } from "@/lib/employees/practice-types";
+import { firstEmployee, sentEmployee, type PracticeEmployee } from "@/lib/employees/practice-types";
 import { CALL_LANGS, type CallLang } from "@/lib/assistant/types";
 import { primeAudio } from "@/lib/browser-voice/audio-io";
 
@@ -30,7 +30,7 @@ export function PracticePanel({ words, language, langName, practice, teach, test
   const t = makeT(words);
   const spoken = isVoiceLang(voiceLanguage) ? voiceLanguage : null;
   const [chosen, setChosen] = React.useState<string | null>(() => firstEmployee(employees));
-  const live = useTalkLive("practice", { ...(spoken ? { language: spoken } : {}), practice: { employeeId: chosen } });
+  const live = useTalkLive("practice", { ...(spoken ? { language: spoken } : {}), practice: { employeeId: sentEmployee(employees, chosen) } });
   // the typed practice is a customer writing in the business's language too (not the app's), when the assistant has a voice for it
   const practiceLang: CallLang = spoken !== null && (CALL_LANGS as readonly string[]).includes(spoken) ? (spoken as CallLang) : language;
   const [talkId, setTalkId] = React.useState("practice");
