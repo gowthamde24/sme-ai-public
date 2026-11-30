@@ -115,6 +115,20 @@ def consent_of(graph_lead: object) -> dict[str, Any] | None:
     return {"checkbox_key": ticks[0][0], "ticked": all(t for _, t in ticks)}
 
 
+def ticked_keys_of(graph_lead: object) -> list[str]:
+    """The keys of the boxes the person ticked."""
+    answers = graph_lead.get("custom_disclaimer_responses") if isinstance(graph_lead, dict) else None
+    return [str(a.get("checkbox_key") or "")[:60] for a in (answers if isinstance(answers, list) else [])[:10] if isinstance(a, dict) and str(a.get("is_checked")).strip().lower() in ("1", "true")]
+
+
+def box_texts_of(form: object) -> dict[str, str]:
+    """Each box's own words, by its key."""
+    legal = form.get("legal_content") if isinstance(form, dict) else None
+    disclaimer = legal.get("custom_disclaimer") if isinstance(legal, dict) else None
+    boxes = disclaimer.get("checkboxes") if isinstance(disclaimer, dict) else None
+    return {str(b.get("key") or "")[:60]: " ".join(str(b["text"]).split())[:300] for b in (boxes if isinstance(boxes, list) else [])[:10] if isinstance(b, dict) and isinstance(b.get("text"), str)}
+
+
 def disclaimer_text_of(form: object) -> str | None:
     """The wording a form showed, from `legal_content.custom_disclaimer` (title, text, each checkbox's label), at most 800 characters; never a person's answer."""
     legal = form.get("legal_content") if isinstance(form, dict) else None
@@ -140,6 +154,7 @@ class GraphLeadFetcher:
         self._base = base_url.rstrip("/")
         self._client = client or httpx.Client(timeout=httpx.Timeout(15.0, connect=5.0))
         self._forms: dict[str, tuple[float, str | None]] = {}   # form id -> (when it was read, its wording)
+        self._boxes: dict[str, dict[str, str]] = {}   # form id -> each box's own words (read with the wording)
         self._lock = threading.Lock()
 
     def __repr__(self) -> str:
@@ -167,8 +182,11 @@ class GraphLeadFetcher:
         form_id = str(body.get("form_id") or ref.form_id or "")
         if re.fullmatch(r"[0-9]{1,30}", form_id):
             answer = consent_of(body)
+            wording = (early.result() if early is not None and form_id == hint else self._disclaimer(form_id)) if answer else None
+            # the words of the box(es) the person TICKED: only these can be an agreement to be phoned (the whole disclaimer may mention a call in a paragraph)
+            ticked = " ".join(t for k, t in self._boxes.get(form_id, {}).items() if k in ticked_keys_of(body))[:800] if wording else ""
             row["_consent"] = {"leadgen_id": str(body.get("id") or ref.leadgen_id)[:30], "form_id": form_id, "checkbox_key": answer["checkbox_key"] if answer else None,
-                               "ticked": answer["ticked"] if answer else None, "disclaimer": (early.result() if early is not None and form_id == hint else self._disclaimer(form_id)) if answer else None}
+                               "ticked": answer["ticked"] if answer else None, "disclaimer": wording, "box_text": ticked or None}
         return row
 
     def _kept(self, form_id: str) -> bool:
@@ -186,7 +204,9 @@ class GraphLeadFetcher:
         try:
             response = self._client.get(f"{self._base}/{form_id}", params={"access_token": self._token, "fields": "legal_content"})
             if response.status_code == 200:
-                text = disclaimer_text_of(response.json())
+                form = response.json()
+                text = disclaimer_text_of(form)
+                self._boxes[form_id] = box_texts_of(form) if len(self._boxes) < 100 or form_id in self._boxes else {}
         except (httpx.HTTPError, ValueError):
             logger.warning("meta: the wording of a lead form could not be read")
             return None   # not kept: the next lead asks again
