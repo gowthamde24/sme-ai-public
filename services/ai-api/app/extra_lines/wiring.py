@@ -17,7 +17,7 @@ from app.telephony.voicelink_api import VoicelinkApi
 log = logging.getLogger("app.extra_lines.wiring")
 
 
-def build_extra_lines(settings: Settings, rest_url: str, anon_key: str, business_kyc: Any = None, phone: Any = None, alert: Callable[[str], None] | None = None) -> ExtraLinesService | None:
+def build_extra_lines(settings: Settings, rest_url: str, anon_key: str, business_kyc: Any = None, phone: Any = None, alert: Callable[[str], None] | None = None, server_token: Callable[[], str] | None = None) -> ExtraLinesService | None:
     if not settings.extra_lines:
         return None
     channels: ChannelProvider = FakeChannels()
@@ -32,7 +32,7 @@ def build_extra_lines(settings: Settings, rest_url: str, anon_key: str, business
     tell = getattr(store, "telephony_alert", None)
     limits = getattr(store, "workspace_lines", None)
     return ExtraLinesService(
-        PostgrestLinesRepository(rest_url, anon_key), channels,
+        PostgrestLinesRepository(rest_url, anon_key, server_token=server_token, from_request=True), channels,
         alert=alert if alert is not None else ((lambda detail: tell(False, detail)) if tell is not None else None),
         forget=limits.forget if limits is not None else None,
         is_production=not settings.is_development and settings.admin_environment == "production",

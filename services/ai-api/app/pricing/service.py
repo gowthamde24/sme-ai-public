@@ -6,6 +6,7 @@ from __future__ import annotations
 import logging
 import math
 import uuid
+from collections.abc import Callable
 from typing import Any, Protocol
 
 from app.billing.errors import NotSupportedError
@@ -27,6 +28,7 @@ from app.pricing.models import (
     SubscriptionOut,
 )
 from app.rpc_base import RpcClient
+from app.scheduler.session import SignInError
 from app.tenancy.repository import RepositoryError
 
 LOW_MINUTES = 4   # a balance under about 4 minutes of calling (and no included minutes left) is "low": the database's pricing.settings.low_balance_minutes says the same (credits top-up, 24 Nov 2026)
@@ -63,11 +65,30 @@ class PricingRepository(Protocol):
 
 
 class PostgrestPricingRepository:
-    def __init__(self, rest_url: str, anon_key: str, *, client: Any = None) -> None:
+    def __init__(
+        self,
+        rest_url: str,
+        anon_key: str,
+        *,
+        client: Any = None,
+        server_token: Callable[[], str] | None = None,
+    ) -> None:
         self._rpc = RpcClient(rest_url, anon_key, {"SM992": FairUseError, "22023": OrderRefusedError}, client=client)
+        self._server_token = server_token
 
     def close(self) -> None:
         self._rpc.close()
+
+    def _server(self) -> str:
+        """The billing server identity's token. The database records money for this identity only; the route has already proved that the caller is the workspace's Owner, and the payment is checked
+        with the provider before anything is settled. Without that account (or when it cannot sign in) payments are unavailable: nothing is sent."""
+        if self._server_token is None:
+            raise NotSupportedError("the billing server account is not configured")
+        try:
+            return str(self._server_token())
+        except SignInError:
+            logger.error("billing: the server account could not sign in")
+            raise NotSupportedError("the billing server account could not sign in") from None
 
     def catalogue(self, token: str) -> dict[str, Any]:
         return self._rpc.object(token, "pricing_catalogue", {})
@@ -76,31 +97,31 @@ class PostgrestPricingRepository:
         return self._rpc.object(token, "pricing_balance", {"p_tenant_id": str(tenant_id)})
 
     def free_start(self, token: str, tenant_id: uuid.UUID, phone_hash: str | None) -> dict[str, Any]:
-        return self._rpc.object(token, "pricing_free_start_grant", {"p_tenant_id": str(tenant_id), "p_phone_hash": phone_hash})
+        return self._rpc.object(self._server(), "pricing_free_start_grant", {"p_tenant_id": str(tenant_id), "p_phone_hash": phone_hash})
 
     def subscribe(self, token: str, tenant_id: uuid.UUID, plan_id: str, interval: str, provider: str, provider_ref: str | None, payment_ref: str) -> dict[str, Any]:
-        return self._rpc.object(token, "pricing_subscribe", {"p_tenant_id": str(tenant_id), "p_plan_id": plan_id, "p_interval": interval, "p_provider": provider, "p_provider_ref": provider_ref, "p_payment_ref": payment_ref})
+        return self._rpc.object(self._server(), "pricing_subscribe", {"p_tenant_id": str(tenant_id), "p_plan_id": plan_id, "p_interval": interval, "p_provider": provider, "p_provider_ref": provider_ref, "p_payment_ref": payment_ref})
 
     def change_quote(self, token: str, tenant_id: uuid.UUID, plan_id: str, interval: str) -> dict[str, Any]:
         return self._rpc.object(token, "pricing_change_quote", {"p_tenant_id": str(tenant_id), "p_plan_id": plan_id, "p_interval": interval})
 
     def change_apply(self, token: str, tenant_id: uuid.UUID, plan_id: str, interval: str, ref: str) -> dict[str, Any]:
-        return self._rpc.object(token, "pricing_change_apply", {"p_tenant_id": str(tenant_id), "p_plan_id": plan_id, "p_interval": interval, "p_payment_ref": ref})
+        return self._rpc.object(self._server(), "pricing_change_apply", {"p_tenant_id": str(tenant_id), "p_plan_id": plan_id, "p_interval": interval, "p_payment_ref": ref})
 
     def cancel(self, token: str, tenant_id: uuid.UUID) -> dict[str, Any]:
         return self._rpc.object(token, "pricing_cancel", {"p_tenant_id": str(tenant_id)})
 
     def order_create(self, token: str, tenant_id: uuid.UUID, order_id: str, purpose: str, amount_paise: int | None, plan_id: str | None, interval: str | None) -> dict[str, Any]:
-        return self._rpc.object(token, "pricing_order_create", {"p_tenant_id": str(tenant_id), "p_order_id": order_id, "p_purpose": purpose, "p_amount_paise": amount_paise, "p_plan_id": plan_id, "p_interval": interval})
+        return self._rpc.object(self._server(), "pricing_order_create", {"p_tenant_id": str(tenant_id), "p_order_id": order_id, "p_purpose": purpose, "p_amount_paise": amount_paise, "p_plan_id": plan_id, "p_interval": interval})
 
     def order_settle(self, token: str, tenant_id: uuid.UUID, order_id: str, payment_ref: str, paid_paise: int | None = None) -> dict[str, Any]:
         args: dict[str, Any] = {"p_tenant_id": str(tenant_id), "p_order_id": order_id, "p_payment_ref": payment_ref}
         if paid_paise is not None:   # the webhook knows what was paid: the database refuses to credit a different amount than the order's total
             args["p_paid_paise"] = paid_paise
-        return self._rpc.object(token, "pricing_order_settle", args)
+        return self._rpc.object(self._server(), "pricing_order_settle", args)
 
     def order_note_method(self, token: str, tenant_id: uuid.UUID, order_id: str, method: str) -> dict[str, Any]:
-        return self._rpc.object(token, "pricing_order_note_method", {"p_tenant_id": str(tenant_id), "p_order_id": order_id, "p_method": method})
+        return self._rpc.object(self._server(), "pricing_order_note_method", {"p_tenant_id": str(tenant_id), "p_order_id": order_id, "p_method": method})
 
     def order_failed(self, token: str, order_id: str, code: str) -> dict[str, Any]:
         return self._rpc.object(token, "pricing_order_failed", {"p_order_id": order_id, "p_code": code})

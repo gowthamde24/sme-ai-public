@@ -554,7 +554,12 @@ def build_runtime(settings: Settings) -> Runtime | None:
     billing_webhook = _billing_webhook_session(settings, config)
     pricing_service = (
         PricingService(
-            PostgrestPricingRepository(config.rest_url, config.anon_key), billing_provider
+            PostgrestPricingRepository(
+                config.rest_url,
+                config.anon_key,
+                server_token=billing_webhook.token if billing_webhook is not None else None,
+            ),
+            billing_provider
         )
         if settings.pricing_v2
         else None
@@ -730,7 +735,12 @@ def build_runtime(settings: Settings) -> Runtime | None:
         numbers=build_numbers(settings, config.rest_url, config.anon_key, business_kyc),
         compliance=ComplianceService(RpcClient(config.rest_url, config.anon_key)),
         extra_lines=build_extra_lines(
-            settings, config.rest_url, config.anon_key, business_kyc, phone_inbound
+            settings,
+            config.rest_url,
+            config.anon_key,
+            business_kyc,
+            phone_inbound,
+            server_token=billing_webhook.token if billing_webhook is not None else None,
         ),
         business_kyc=business_kyc,
         contact_form=settings.contact_form,

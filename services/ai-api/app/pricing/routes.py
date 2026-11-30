@@ -58,7 +58,10 @@ def balance(ctx: AnyMember, runtime: RuntimeDep) -> BalanceOut:
 @router.post("/free-start", response_model=FreeStartOut)
 def free_start(ctx: Owner, runtime: RuntimeDep) -> FreeStartOut:
     """The free start (₹50 of usage, no card): once per business. The "once per verified phone" check runs when the sign-up passes the verified phone's keyed hash (the web's phone step)."""
-    return _service(runtime).free_start(ctx.principal.token, ctx.tenant.id)
+    try:
+        return _service(runtime).free_start(ctx.principal.token, ctx.tenant.id)
+    except NotSupportedError:
+        raise _unavailable() from None
 
 
 @router.post("/estimate", response_model=EstimateOut)
@@ -110,6 +113,8 @@ def change_plan_free(body: ChangeQuoteIn, ctx: OwnerStrong, runtime: RuntimeDep)
         return _service(runtime).downgrade(ctx.principal.token, ctx.tenant.id, body.plan_id, body.interval)
     except OrderRefusedError:
         raise ApiError(422, "payment_required", "This change has an amount to pay. Pay it first.") from None
+    except NotSupportedError:
+        raise _unavailable() from None
 
 
 @router.post("/plan/cancel", response_model=BalanceOut)
