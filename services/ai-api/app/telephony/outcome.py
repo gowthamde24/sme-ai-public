@@ -47,6 +47,7 @@ class CallOutcome:
     transcript: list[dict[str, Any]] = field(default_factory=list)
     cost_paise: int = 0
     do_not_call: bool = False             # the caller asked not to be called again: the caller of this module adds them to the suppression list
+    do_not_call_unsure: bool = False      # it could not be made sure (asked once, no clear answer): on the list all the same, but the Owner can take it off after looking
     handover: bool = False                # the caller pressed 1 / asked for a person: the team is told
     answers: dict[str, Any] = field(default_factory=dict)       # a Lead Desk task call: the checked answers to the plan's questions, by question key (amounts in paise)
     answers_how: dict[str, dict[str, Any]] = field(default_factory=dict)   # for each answer: how it was known (said | implied) and the transcript line it came from
@@ -62,7 +63,7 @@ def cost_paise(duration_s: float, per_minute_paise: int, pulse_s: int = 60) -> i
     return math.ceil(duration_s / pulse) * per_pulse
 
 
-def deterministic(*, answered: bool, transcript: Sequence[dict[str, Any]], end_reason: str | None, voicemail: bool, stop_requested: bool, handover: bool) -> CallOutcome:
+def deterministic(*, answered: bool, transcript: Sequence[dict[str, Any]], end_reason: str | None, voicemail: bool, stop_requested: bool, handover: bool, stop_unsure: bool = False) -> CallOutcome:
     """What the line itself showed, without a model."""
     lines = list(transcript)
     caller_lines = [t for t in lines if t.get("who") == "caller"]
@@ -72,6 +73,8 @@ def deterministic(*, answered: bool, transcript: Sequence[dict[str, Any]], end_r
         return CallOutcome("voicemail", "voicemail", "no_answer", None, transcript=lines)
     if stop_requested:
         return CallOutcome("completed", end_reason or "goodbye", "negative", "do_not_call", transcript=lines, do_not_call=True)
+    if stop_unsure:
+        return CallOutcome("completed", end_reason or "goodbye", "unclear", "do_not_call", captured={"do_not_call": "not sure: please check before calling again"}, transcript=lines, do_not_call=True, do_not_call_unsure=True)
     if handover:
         return CallOutcome("completed", end_reason or "handover", "unclear", "call_back_later", captured={"handover": "asked for a person"}, transcript=lines, handover=True)
     if not caller_lines:
@@ -271,6 +274,8 @@ async def from_model(llm: StreamingLlm, model: str, base: CallOutcome, language:
             base.outcome = "positive"
     if "callback_at" in data:
         base.callback_at = data["callback_at"]
+    if base.category == "do_not_call":   # the record read from the conversation says it too: on the list, and no call back is ever planned
+        base.do_not_call, base.callback_at = True, None
     if data.get("captured"):
         base.captured = {**base.captured, **data["captured"]}
     if questions and "answers_raw" in data:

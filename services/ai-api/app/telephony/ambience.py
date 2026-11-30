@@ -27,11 +27,12 @@ log = logging.getLogger("app.telephony.ambience")
 
 BACKGROUNDS: tuple[str, ...] = ("off", "quiet_office", "busy_office", "call_centre", "shop", "market", "showroom", "clinic_reception", "home", "street")   # the 10 of docs/contracts/voice-styles.md section 2, in that order
 DEFAULT_BACKGROUND = "off"   # owner, 24 Nov 2026: a business that has not chosen hears no bed; a saved choice is never touched
-BED_DB = -28.0                  # under the voice's own level, never louder (planner, 25 Nov 2026: -28 dB, and it ducks while the voice speaks)
-DUCK_DB = -9.0                  # while OUR voice speaks the bed goes this much lower again: the voice always wins
+BED_DB = -26.0                  # under the voice's own level, in the pauses: clearly there, never over the voice (planner, 30 Nov 2026: 25 to 30 dB under speech, measured on a real sample)
+DUCK_DB = -4.0                  # while OUR voice speaks the bed goes this much lower (30 dB under): the voice always wins
 DUCK_ABOVE = 0.25               # a chunk whose RMS is above this share of the voice target counts as speech (not a breath or a pause)
 RELEASE_CHUNKS = 8              # the bed comes back over this many chunks after the voice stops (the duck itself takes one chunk: no word starts over a loud bed)
 BED_RATE = 8000                 # the rate of the files
+PREVIEW_DBFS = -22.5            # the level of the stored preview loops (measured; tests hold it)
 MIN_LOOP_S = 2.0                # a shorter file is refused (it would sound like a buzz)
 CROSSFADE_MS = 200              # the end of the loop is faded into its start, so the seam is not heard
 DATA = Path(__file__).resolve().parent / "data" / "ambience"
@@ -50,6 +51,16 @@ LABELS: dict[str, dict[str, str]] = {
     "home": {"en": "Home", "te": "ఇల్లు", "hi": "घर", "kn": "ಮನೆ", "ta": "வீடு", "ml": "വീട്", "mr": "घर"},
     "street": {"en": "Street", "te": "వీధి", "hi": "सड़क", "kn": "ರಸ್ತೆ", "ta": "தெரு", "ml": "തെരുവ്", "mr": "रस्ता"},
 }
+
+
+def browser_bed(sound: str, preview_url: str | None) -> dict[str, object] | None:
+    """What a rehearsal in the browser loops as the call's background: the sound's own stored loop, and the gains that put it where a call has it (in the pauses, and while the assistant speaks).
+    The stored loops are at PREVIEW_DBFS; the voice is at the target level of app/voice/loudness.py."""
+    if sound == "off" or sound not in BACKGROUNDS or not preview_url:
+        return None
+    voice_dbfs = 20 * math.log10(loudness.TARGET_RMS / 32768)
+    gain = round(voice_dbfs + BED_DB - PREVIEW_DBFS, 1)
+    return {"id": sound, "url": preview_url, "gain_db": gain, "speaking_gain_db": round(gain + DUCK_DB, 1)}
 
 
 def bed_rms() -> float:

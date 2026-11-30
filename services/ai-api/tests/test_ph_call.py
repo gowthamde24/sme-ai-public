@@ -74,7 +74,7 @@ class Call:
         await self.sim.connect()
         assert await self.line.open(2.0) is not None
 
-        def dnc() -> None:
+        def dnc(result: Any, call_id: Any) -> None:
             self.hooks["dnc"] += 1
 
         def handover() -> None:

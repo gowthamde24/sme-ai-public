@@ -103,6 +103,7 @@ class InboundService:
     plivo: Any = None   # app/telephony/plivo_routes.PlivoConfig when Plivo calls are switched on here; None: the Plivo addresses answer "off"
     charge: Any = None   # app/billing/call_charge.CallCharger: the wallet's charge at the end of a call (BILLING_CHARGE_CALLS); None: no charge
     employees_on: bool = False   # EMPLOYEES (26 Nov 2026): a call reads the AI employee that answers it (app/employees/apply.py); off: the single business assistant, as before
+    key_ring: Any = None   # app/suppression/keys.KeyRing: the keyed hash a do-not-call number without a saved contact is listed by
     usage: Any = None   # app/ops/usage.UsageRecorder: what each provider was used for at the end of a call (the usage ledger); None: nothing is recorded
 
 
@@ -436,6 +437,24 @@ def caller_marks(settings: gate.Settings, start: Any, outbound: Any) -> tuple[st
     return caller_ending(start.from_number), False
 
 
+def _do_not_call_recorder(service: InboundService, tenant: uuid.UUID, number: str, hidden: bool) -> Callable[[Any, uuid.UUID | None], Any]:
+    """Puts the other person's number on the do-not-call list when the call says so (`start.from_number` is THE PERSON on every provider, also on a call we placed). A caller hidden by forwarding cannot be
+    listed (the number shown is the shop's own): the call's row says do_not_call and the log says why nothing was listed."""
+
+    async def record(result: Any, call_id: uuid.UUID | None) -> None:
+        if hidden or not number or call_id is None:
+            log.error("phone_do_not_call not_recorded reason=%s", "number_hidden" if hidden else ("no_number" if not number else "no_call_row"))
+            return
+        keys = None
+        if service.key_ring is not None:
+            made, _ = service.key_ring.keys_of(None, number)
+            keys = made if made.get("phone") else None
+        out = await asyncio.to_thread(service.store.do_not_call, tenant, call_id, number, keys, bool(result.do_not_call_unsure))
+        log.info("phone_do_not_call recorded=%s unsure=%s", "yes" if out.get("recorded") else "NO", "yes" if result.do_not_call_unsure else "no")
+
+    return record
+
+
 def text_model(bv: Any, *, max_tokens: int) -> tuple[Any, str]:
     """A short text request after or beside a call (the record of the call, an English line), on the fast model. (None, "") when no key is set."""
     from app.conversation.providers import AnthropicStream, SarvamChatStream
@@ -554,6 +573,7 @@ async def run_admitted(service: InboundService, bv: Any, live: Any, wire: Any, l
     parts, model, slots = prepared.parts, prepared.model, prepared.slots
     with suppress(Exception):   # never a failed call because of the bed (no file, no bed)
         line.ambience = ambience.load_bed(prepared.background, int(getattr(line, "rate", ambience.BED_RATE)))
+        getattr(line, "start_bed", lambda: None)()   # the same bed goes on in the pauses
     if prepared.listening_tts is not None and getattr(service, "backchannels", True):   # the assistant's small listening sounds (21 Nov 2026 audit): rendered once per call in the call's own voice, a few characters
         line.backchannel.enabled = True
         asyncio.ensure_future(backchannel.render(line.backchannel_clips, prepared.listening_tts, language))
@@ -598,7 +618,8 @@ async def run_admitted(service: InboundService, bv: Any, live: Any, wire: Any, l
     try:
         summary_llm, summary_model = text_model(bv, max_tokens=500) if service.call_summaries else (None, model)
         result = await run_call(plan, line, parts, service.store.for_call(tenant), ledger=Ledger(bv.limits), model=summary_model, call_id_ready=begin_row, outcome_llm=summary_llm,
-                                today=lambda: inbound.now_utc().astimezone(timezone(timedelta(hours=5, minutes=30))).date().isoformat(), usage_recorder=service.usage, call_charger=service.charge)
+                                today=lambda: inbound.now_utc().astimezone(timezone(timedelta(hours=5, minutes=30))).date().isoformat(), usage_recorder=service.usage, call_charger=service.charge,
+                                on_do_not_call=_do_not_call_recorder(service, tenant, str(getattr(start, "from_number", "") or ""), hidden))
         outcome_name, cost = result.outcome or result.state, result.cost_paise
     except Exception as exc:  # noqa: BLE001 - only the class is kept
         log.error("phone_inbound crashed %s", exc.__class__.__name__)

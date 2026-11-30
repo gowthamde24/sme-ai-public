@@ -13,6 +13,7 @@ import logging
 import threading
 import uuid
 from collections.abc import Callable
+from contextlib import suppress
 from typing import Any
 
 from fastapi import APIRouter, WebSocket
@@ -39,6 +40,7 @@ from app.conversation.style import conversation_style_block
 from app.errors import ApiError
 from app.opening.routes import assistant_name, rendered_opening
 from app.pronunciation.words import owner_words
+from app.telephony import ambience, background_samples
 from app.telephony.call_session import CallVoiceSession
 from app.tenancy.models import Role
 from app.turns.models import TurnIn
@@ -294,18 +296,56 @@ class PracticeCallSession(CallVoiceSession):
 
     is_practice = True
     is_phone = False   # only labels the turn's log line: a rehearsal must not mix into the figures of real calls
+    would_do_not_call: str | None = None   # "yes" | "unsure": a real call with these words would put the person on the do-not-call list (shown to the owner)
     end_after_turn = False   # the call is closing (the model's end mark, "stop", or "give me a person", as on a real line): this turn's line plays, then the session ends
 
     def note_event(self, name: str) -> None:
-        if name in ("end", "stop", "handover"):   # there is no voicemail in a browser
+        if name in ("stop", "stop_unsure"):   # a rehearsal records nothing: it SHOWS what a real call would do with these words
+            self.would_do_not_call = "unsure" if name == "stop_unsure" else "yes"
+        if name in ("end", "stop", "stop_unsure", "handover"):   # there is no voicemail in a browser
             self.end_after_turn = True
             self.closing = True   # after the closing line: no "are you there?" and no second goodbye
 
+    CLOSE_GRACE_S = 1.5   # after the closing line has PLAYED, this long for the other person to start speaking; then the call is over (a real line hangs up the same way)
+    CLOSE_SPEECH_MAX_S = 12.0   # they started to speak in that moment: this long at most for their words before the end (a sound that is no words must not keep the call open)
+    _close_at: float | None = None
+
     async def _answer(self, text: str, tm: Any) -> None:
+        # (words after a closing line are answered like any turn: the call is open again until a reply closes it)
+        self.closing, self.end_after_turn, self._close_at = False, False, None
         await super()._answer(text, tm)
+        if self.would_do_not_call is not None:
+            await self._send({"type": "practice_outcome", "do_not_call": self.would_do_not_call})
+            self.would_do_not_call = None
         if self.end_after_turn:
-            self._ended = "goodbye"
-            await self._send({"type": "limit", "reason": "goodbye", "fatal": True})
+            unplayed = float(getattr(self.playout, "unplayed_seconds", lambda: 0.0)())
+            self._close_at = self.clock() + unplayed + self.CLOSE_GRACE_S
+
+    async def _listen_for_turn(self, tm: Any) -> str | None:
+        deadline = self._close_at
+        if deadline is None:
+            return await super()._listen_for_turn(tm)
+        task = asyncio.ensure_future(self.conv.listen(self.bus, tm))
+        try:
+            while True:
+                done, _ = await asyncio.wait({task}, timeout=0.1)
+                if done:
+                    return task.result()
+                now = self.clock()
+                if now >= deadline and (tm.speech_start_at is None or now >= deadline + self.CLOSE_SPEECH_MAX_S):
+                    raise TimeoutError
+        finally:
+            if not task.done():
+                task.cancel()
+                with suppress(asyncio.CancelledError, Exception):
+                    await task
+
+    async def _end_for_silence(self) -> None:
+        if self._close_at is None:
+            await super()._end_for_silence()
+            return
+        self._ended = "goodbye"   # the goodbye has been said: nothing more is spoken
+        await self._send({"type": "limit", "reason": "goodbye", "fatal": True})
 
 
 def _saved_assistant_name(runtime: Runtime, ctx: TenantContext) -> str | None:
@@ -332,15 +372,20 @@ async def practice_parts(bv: BrowserVoice, runtime: Runtime, ctx: TenantContext,
             return None
 
     service = getattr(runtime, "phone_inbound", None)
+    training: Any
     if service is None:   # no phone side on this system: the training and the call's own rules
         choice = "haiku"
-        parts, _ = phone_parts(bv, ctx.tenant.name, language, choice, await run_in_threadpool(own_training))
+        training = await run_in_threadpool(own_training)
+        parts, _ = phone_parts(bv, ctx.tenant.name, language, choice, training)
     else:
         assistant = await run_in_threadpool(_saved_assistant_name, runtime, ctx)
         inputs = await gather_call_inputs(service, ctx.tenant.id, assistant=assistant, employee_id=employee_id)
         if inputs.training is None:
             inputs.training = await run_in_threadpool(own_training)
         parts, _ = build_call_parts(service, bv, ctx.tenant.name, language, inputs)
+        training = inputs.training
+    sound = ambience.valid(training.get("background") if isinstance(training, dict) else None)   # the same choice a real call reads
+    parts.background = ambience.browser_bed(sound, background_samples.sample_url(sound))
     set_budget = getattr(parts.tts, "set_primary_budget", None)
     if callable(set_budget) and not bv.talk_primary:
         set_budget(0)

@@ -110,6 +110,7 @@ class Parts:
     voice_name: Callable[[str], str] = lambda language: ""  # its name for the screen ("Ramya")
     refresh: Callable[[], None] | None = None   # reads the workspace's voice settings again (called at the start of every turn, so a change in Settings speaks from the next turn)
     fillers: FillerBank | None = None
+    background: dict[str, object] | None = None   # a rehearsal: the call's background for the browser to loop (app/telephony/ambience.py browser_bed); None: no background
     # job EA: the owner's yes or no to a plan the assistant proposed -> {action_id, status, task}; raises ApiError (mfa_required, action_expired, ...). None: the socket cannot confirm.
     confirm: Callable[..., dict[str, Any]] | None = None
     # live talk is one thread with the typed chat: every turn goes through the written chat's turn (router, history, storage) instead of the voice's own fast model
@@ -394,6 +395,7 @@ class VoiceSession:
                 "limits": {"session_seconds": self.limits.session_seconds, "day_seconds_left": self.ledger.seconds_left(self.tenant_id)},
                 "mode": self.mode,
                 "pinned": self.parts.pinned_language() is not None,
+                **({"background": self.parts.background} if self.parts.background else {}),
                 **({"conversation_id": self.parts.conversation_id} if self.parts.conversation_id else {}),
             }
         )

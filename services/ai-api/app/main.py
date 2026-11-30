@@ -554,7 +554,7 @@ def build_runtime(settings: Settings) -> Runtime | None:
     live_calls = LiveCalls()
     business_kyc = build_business_kyc(settings, config.rest_url, config.anon_key)
     phone_inbound = build_phone_inbound(
-        settings, config.rest_url, config.supabase_url, config.anon_key, live_calls
+        settings, config.rest_url, config.supabase_url, config.anon_key, live_calls, key_ring
     )
     billing_provider = _billing_provider(settings)
     # the provider usage ledger, as the scheduler account; None when that account is not configured
