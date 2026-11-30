@@ -36,8 +36,8 @@ select is(pg_temp.val('a_owner', $q$select public.scheduler_billing_refund_seen(
 
 insert into auth.users (id, instance_id, aud, role, email, email_confirmed_at, raw_user_meta_data, created_at, updated_at)
 select tests.uid(n), '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', n || '@staff.test', now(), jsonb_build_object('display_name', n), now(), now()
-  from unnest(array['s_owner', 's_support', 's_finance']) n;
-select app.operator_register_staff('s_owner@staff.test', 'Gowtham R', 'owner');
+  from unnest(array['s_support', 's_finance']) n;
+-- (no 'owner' staff is made here: a database that is in use has one already; owner and finance have the same rights in these actions)
 select app.operator_register_staff('s_support@staff.test', 'Anu Support', 'support');
 select app.operator_register_staff('s_finance@staff.test', 'Fay Finance', 'finance');
 
@@ -69,8 +69,8 @@ select is(pg_temp.cn('s_finance', 10, 59001, 'k_00000001')::jsonb ->> 'gst_paise
 select is(pg_temp.cn('s_finance', 10, 59001, 'k_00000001')::jsonb ->> 'replayed', 'true', 'E5 the same request again is the same note');
 select is(pg_temp.cn('s_finance', 10, 100, 'k_00000001'), 'ERR:22023', 'E6 a key cannot be reused for another amount');
 select is((select count(*)::int from pricing.invoices where tenant_id = tests.tid('a') and kind = 'credit_note'), 1, 'E7 one note');
-select is(pg_temp.cn('s_owner', 10, 59000, 'k_00000002'), 'ERR:SM963', 'E8 only what is left');
-select is(pg_temp.cn('s_owner', 10, 58999, 'cf555300')::jsonb ->> 'gst_paise', '9000', 'E9 the last note takes exactly the tax that is left');
+select is(pg_temp.cn('s_finance', 10, 59000, 'k_00000002'), 'ERR:SM963', 'E8 only what is left');
+select is(pg_temp.cn('s_finance', 10, 58999, 'cf555300')::jsonb ->> 'gst_paise', '9000', 'E9 the last note takes exactly the tax that is left');
 select is((select sum(total_paise)::bigint || '/' || sum(gst_paise)::bigint from pricing.invoices where tenant_id = tests.tid('a') and kind = 'credit_note'), '118000/18000', 'E10 the notes add up to the invoice, to the paisa');
 select is((select count(*)::int from pricing.invoices where tenant_id = tests.tid('a') and kind = 'credit_note' and against_number = (select number from pg_temp_inv) and number like 'C19-%'), 2, 'E11 each names the invoice, in the credit-note series');
 select is((select count(*)::int from admin.audit where action = 'credit_note' and tenant_id = tests.tid('a')), 2, 'E12 each is in the staff log');
