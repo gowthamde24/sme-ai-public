@@ -39,6 +39,7 @@ from app.conversation.style import conversation_style_block
 from app.errors import ApiError
 from app.opening.routes import assistant_name, rendered_opening
 from app.pronunciation.words import owner_words
+from app.telephony import ambience, background_samples
 from app.telephony.call_session import CallVoiceSession
 from app.tenancy.models import Role
 from app.turns.models import TurnIn
@@ -332,15 +333,20 @@ async def practice_parts(bv: BrowserVoice, runtime: Runtime, ctx: TenantContext,
             return None
 
     service = getattr(runtime, "phone_inbound", None)
+    training: Any
     if service is None:   # no phone side on this system: the training and the call's own rules
         choice = "haiku"
-        parts, _ = phone_parts(bv, ctx.tenant.name, language, choice, await run_in_threadpool(own_training))
+        training = await run_in_threadpool(own_training)
+        parts, _ = phone_parts(bv, ctx.tenant.name, language, choice, training)
     else:
         assistant = await run_in_threadpool(_saved_assistant_name, runtime, ctx)
         inputs = await gather_call_inputs(service, ctx.tenant.id, assistant=assistant, employee_id=employee_id)
         if inputs.training is None:
             inputs.training = await run_in_threadpool(own_training)
         parts, _ = build_call_parts(service, bv, ctx.tenant.name, language, inputs)
+        training = inputs.training
+    sound = ambience.valid(training.get("background") if isinstance(training, dict) else None)   # the same choice a real call reads
+    parts.background = ambience.browser_bed(sound, background_samples.sample_url(sound))
     set_budget = getattr(parts.tts, "set_primary_budget", None)
     if callable(set_budget) and not bv.talk_primary:
         set_budget(0)

@@ -7,3 +7,8 @@
 **Different from a real call:** the sound is the browser's (not a phone line), there is no keypad, take-over or whisper, no voicemail, the business name is the workspace's (a line's own spoken name is not applied), no caller number (so no store-order lookup), and no outbound goal (it rehearses an incoming call). **Nothing is saved:** no call, no summary, no booking, no lead, no conversation (a visit "booked" in a rehearsal is not booked). Limits as for Talk: the session and daily seconds.
 
 Screen: say plainly "Practice: nothing is saved", and offer the employee picker when the workspace has more than one AI employee.
+
+## The call's background (30 Nov 2026)
+When the workspace chose a background ("Train how it talks" / the employee), `ready` carries `background: {id, url, gain_db, speaking_gain_db}` (absent = Off). **The web plays it**, so a rehearsal sounds like the call: fetch `url` from the API (public, the same loop as the Settings sample), loop it with no gap through WebAudio at `gain_db` while the assistant is quiet and at `speaking_gain_db` while its audio plays (ramp over about 150 ms), start at `ready`, stop when the session ends. It is page audio, so the browser's echo cancellation removes it from the microphone; it must NOT feed the speaking state, the barge-in detector or the loudness meter. Play it as call audio would sound: no other effects.
+
+On a phone call the server mixes the same sound itself, in the assistant's words and now also in the pauses (26 dB under the voice, 30 dB under while it speaks).
