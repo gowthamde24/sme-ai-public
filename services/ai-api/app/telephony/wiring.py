@@ -31,7 +31,7 @@ from app.voice.budget import RpcVoiceBudget
 from app.workspace_secrets import GcpSecretStore
 
 
-def build_phone_inbound(settings: Settings, rest_url: str, supabase_url: str, anon_key: str, live: Any = None) -> InboundService | None:
+def build_phone_inbound(settings: Settings, rest_url: str, supabase_url: str, anon_key: str, live: Any = None, key_ring: Any = None) -> InboundService | None:
     """Inbound calls on the Exotel sandbox (job phone-calls part 5). None unless TELEPHONY_MODE is
     sandbox or live AND the stream secret, the public address and the scheduler account are set.
     Exotel's own key (to confirm each call) is optional here: without it every call is refused."""
@@ -92,7 +92,7 @@ def build_phone_inbound(settings: Settings, rest_url: str, supabase_url: str, an
         plivo=PlivoConfig(auth_token=plivo_token, public_base=base, token_for=tokens) if len(plivo_token) >= 16 else None,
         voicelink=VoicelinkConfig(ws_token=vl_token, public_base=base) if len(vl_token) >= 32 else None,
         usage=PostgrestUsageRecorder(RpcClient(rest_url, anon_key, timeout=USAGE_TIMEOUT_S), principal),   # the provider usage ledger, as the same scheduler account
-        outbound=placer, outbound_repo=outbound_repo,
+        outbound=placer, outbound_repo=outbound_repo, key_ring=key_ring,
         trial=trial_rule(settings.exotel_trial_number, settings.exotel_trial_caller, settings.exotel_sid, settings.exotel_trial_app_id,
                          max_calls_per_day=settings.exotel_trial_calls_per_day, max_call_s=settings.exotel_trial_max_call_s) if gs.mode == "sandbox" else None,
     )

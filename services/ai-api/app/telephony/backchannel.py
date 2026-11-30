@@ -16,7 +16,7 @@ from typing import Any
 # the words, per call language (drafts for a native read; short, spoken, no honorific that a tone could forbid)
 WORDS: dict[str, tuple[str, ...]] = {
     "en": ("Hmm.", "Okay.", "I see."),
-    "te": ("హ్మ్.", "అవును.", "సరే."),
+    "te": ("ఆ.", "హా.", "అవును అండీ.", "సరే."),   # (30 Nov 2026: the sounds a shop in Andhra makes while listening)
     "hi": ("हम्म.", "हाँ जी.", "अच्छा."),
     "kn": ("ಹ್ಮ್.", "ಹೌದು.", "ಸರಿ."),
     "ta": ("ம்ம்.", "சரி.", "ஆமாம்."),

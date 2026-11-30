@@ -263,7 +263,7 @@ async def run_call(
     outcome_llm: StreamingLlm | None = None,
     model: str = "",
     today: Callable[[], str] = lambda: "",
-    on_do_not_call: Callable[[], Awaitable[None] | None] | None = None,
+    on_do_not_call: Callable[[CallOutcome, uuid.UUID | None], Awaitable[None] | None] | None = None,
     on_handover: Callable[[], Awaitable[None] | None] | None = None,
     clock: Callable[[], float] | None = None,
     call_id_ready: Awaitable[uuid.UUID] | None = None,
@@ -324,7 +324,8 @@ async def run_call(
         """From the phone model, before it replies: the reply of this turn is the last, the line closes when it has played."""
         if flags["stop"] or flags["handover"]:
             return
-        if name == "stop":
+        if name in ("stop", "stop_unsure"):
+            flags[name] = True
             flags["stop"] = True
             line.hang_up_after_next_turn("goodbye")
         elif name == "handover":
@@ -399,7 +400,9 @@ async def run_call(
     if translator is not None:
         with suppress(Exception):
             await translator.settle()   # the last lines' English, so the saved transcript has it too
-    result = outcome_mod.deterministic(answered=True, transcript=line.transcript, end_reason=line.end_reason, voicemail=flags["voicemail"], stop_requested=flags["stop"], handover=flags["handover"])
+    # "shall we not call you again?" left unanswered (they hung up or said nothing): do not call, for the Owner to check
+    unsure = bool(flags.get("stop_unsure")) or bool(phone_llm.awaiting_confirm)
+    result = outcome_mod.deterministic(answered=True, transcript=line.transcript, end_reason=line.end_reason, voicemail=flags["voicemail"], stop_requested=flags["stop"] and not flags.get("stop_unsure"), handover=flags["handover"], stop_unsure=unsure)
     result.cost_paise = outcome_mod.cost_paise(duration, plan.cost_paise_per_minute, plan.cost_pulse_s)
     if outcome_llm is not None:
         try:
@@ -432,10 +435,19 @@ async def run_call(
     if call_charger is not None and row_id is not None and duration > 0:   # the wallet: answered seconds, once per call (the database makes a repeat a replay); a failure is the worker's reconcile pass's to mend
         with suppress(Exception):
             await asyncio.to_thread(call_charger.charge, plan.tenant_id, row_id, int(duration))
-    for hook, wanted in ((on_do_not_call, result.do_not_call), (on_handover, result.handover)):
-        if wanted and hook is not None:
-            with suppress(Exception):
-                out = hook()
-                if out is not None:
-                    await out
+    if result.do_not_call:   # what was said on the call is put on the do-not-call list: a failure is loud in the log, never silent
+        if on_do_not_call is None:
+            log.error("phone_do_not_call not_recorded reason=no_recorder")
+        else:
+            try:
+                done = on_do_not_call(result, row_id)
+                if done is not None:
+                    await done
+            except Exception as exc:  # noqa: BLE001 - only the class is kept; the call's row still says do_not_call
+                log.error("phone_do_not_call not_recorded reason=%s", exc.__class__.__name__)
+    if result.handover and on_handover is not None:
+        with suppress(Exception):
+            out = on_handover()
+            if out is not None:
+                await out
     return result

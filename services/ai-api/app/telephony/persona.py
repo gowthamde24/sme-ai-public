@@ -29,6 +29,9 @@ GOALS: dict[str, str] = {
     "inbound": "Greet the caller, find out what they need, answer only from the approved facts, and say the team will get back to them for anything else.",
 }
 
+# one short question when a refusal and "call" are mixed up (30 Nov 2026); a yes, a refusal or no clear answer means: do not call again
+DNC_CONFIRM = {"en": "Sorry, shall we not call you again?", "te": "సారీ అండీ, మళ్ళీ call చేయొద్దా?", "hi": "सॉरी जी, दोबारा call न करें?", "kn": "ಸಾರಿ, ಮತ್ತೆ call ಮಾಡಬಾರದಾ?",
+               "ta": "சாரி, மறுபடி call பண்ண வேண்டாமா?", "ml": "സോറി, ഇനി വിളിക്കേണ്ടേ?", "mr": "सॉरी, पुन्हा call करू नको का?"}
 STOP_ACK = {"en": "Understood, we will not call you again. Sorry to disturb you. Thank you!", "te": "సారీ అండీ, మళ్ళీ కాల్ చేయం.", "hi": "समझ गए जी, दोबारा कॉल नहीं करेंगे। परेशान करने के लिए sorry। Thank you!",
             "kn": "ಅರ್ಥ ಆಯ್ತು, ಮತ್ತೆ ಕಾಲ್ ಮಾಡಲ್ಲ. ತೊಂದರೆ ಕೊಟ್ಟಿದ್ದಕ್ಕೆ sorry. Thank you!", "ta": "புரிந்தது, மறுபடி கால் பண்ண மாட்டோம். தொந்தரவுக்கு sorry. Thank you!", "ml": "മനസ്സിലായി, ഇനി വിളിക്കില്ല. ബുദ്ധിമുട്ടിച്ചതിന് sorry. Thank you!",
             "mr": "समजलं, आम्ही पुन्हा कॉल करणार नाही. त्रास दिल्याबद्दल sorry. Thank you!"}
@@ -305,6 +308,8 @@ def system_prompt(*, business: str, assistant: str | None, language: str, purpos
         "EARLIER TURNS ARE ABOVE: use what they told you (a time, a name, what they want) and never ask for it again; never say you may have missed it. If their new words are unclear, ask only about those.",
         *(["WHY THEY WERE CALLED: this call came IN to the business. You have no reason for any earlier call here. If they ask why you called them, say so honestly, then ask how you can help."] if purpose == "inbound" else []),
         "If they ask you not to call again, say you will not and end politely. When the goal is done or they want to go, say a short goodbye.",
+        f"ENDING WELL: a wrong number, \"no\" or \"not interested\", or someone who is busy gets one short, warm line (sorry for the trouble, or no problem), never a push and never a \"why\"; if they are busy you may ask once "
+        f"when would suit them. Then a short goodbye and {END_MARK}. Never end without a goodbye, and never say the line or the call broke.",
         register_block(language, address_line=call_address_rule(language)),
         examples_block(language, business),
         facts_block(facts, allow_prices=allow_prices),

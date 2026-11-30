@@ -82,6 +82,11 @@ class InboundStore:
                                                "p_ai_disclosed": bool(ai_disclosed), "p_refuse_reason": refuse_reason})
         return uuid.UUID(str(out["id"]))
 
+    def do_not_call(self, tenant_id: uuid.UUID, call_id: uuid.UUID, phone: str, keys: dict[str, object] | None, unsure: bool) -> dict[str, Any]:
+        """What the person said on this call goes on the business's do-not-call list. `unsure`: asked once and not clearly answered (on the list, but the Owner can take it off after looking)."""
+        out = self._call("phone_do_not_call_record", {"p_tenant_id": str(tenant_id), "p_call_id": str(call_id), "p_phone": phone, "p_keys": keys, "p_unsure": unsure})
+        return out if isinstance(out, dict) else {}
+
     def for_call(self, tenant_id: uuid.UUID) -> CallRow:
         return CallRow(self, tenant_id)
 

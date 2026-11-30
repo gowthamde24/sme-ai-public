@@ -113,3 +113,16 @@ def test_the_instructions_forbid_claiming_to_check_and_asking_again() -> None:
         assert rule in inbound, rule
     assert "WHY THEY WERE CALLED" not in _prompt("callback")
     assert "check" not in guard.SAFE["en"].lower()
+
+
+def test_wrong_number_no_and_busy_end_politely_and_no_line_claims_a_broken_line() -> None:
+    prompt = _prompt("inbound")
+    for words in ("wrong number", "not interested", "busy", "Never end without a goodbye"):
+        assert words in prompt, words
+    from app.telephony import apology, backchannel
+
+    claims = ("line is", "లైన్", "लाइन", "ಲೈನ್", "லைன்", "ലൈൻ")
+    for language, lines in apology.LINES.items():
+        assert len(lines) == 2 and lines[0] != lines[1], language
+        assert not any(word in line for line in lines for word in claims), language
+    assert {"ఆ.", "హా.", "అవును అండీ.", "సరే."} == set(backchannel.words_of("te"))

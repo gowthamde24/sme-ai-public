@@ -888,6 +888,7 @@ def test_a_practice_call_runs_through_the_phone_model_with_captions_and_ends_whe
     assert not session.end_after_turn and not session.closing, "there is no voicemail in a browser"
     session.note_event("stop")
     assert session.end_after_turn and session.closing, "as on a real line: this turn's line plays, then the call is over"
+    assert session.would_do_not_call == "yes", "a rehearsal records nothing; it shows what a real call would do"
 
 
 def test_talk_live_barge_in_uses_the_phones_450_ms_and_stop_words_always_interrupt() -> None:
