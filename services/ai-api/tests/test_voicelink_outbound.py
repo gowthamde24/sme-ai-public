@@ -156,7 +156,7 @@ class OutRepo:
     def line_for_tenant(self, token: str, tenant_id: uuid.UUID) -> dict[str, Any] | None:
         return self.line
 
-    def begin(self, token: str, tenant_id: uuid.UUID, purpose: str, language: str, refuse_reason: str | None = None) -> uuid.UUID:
+    def begin(self, token: str, tenant_id: uuid.UUID, purpose: str, language: str, refuse_reason: str | None = None, ai_disclosed: bool = True) -> uuid.UUID:
         self.calls.append(("begin", refuse_reason))
         return ROW
 

@@ -126,6 +126,18 @@
       ]
     },
     {
+      "code": "ai_promise_stale",
+      "statuses": [
+        409
+      ],
+      "areas": [
+        "talk_training"
+      ],
+      "default_message": "The wording has changed. Read the new one and accept it.",
+      "wait": false,
+      "extras": []
+    },
+    {
       "code": "ai_team_unavailable",
       "statuses": [
         503

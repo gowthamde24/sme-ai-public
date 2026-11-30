@@ -41,9 +41,9 @@ class PostgrestTalkTraining:
         return self._rpc.object(token, "talk_training_save", {"p_tenant_id": str(tenant_id), "p_doc": doc})
 
     def save_undertaking(self, token: str, tenant_id: uuid.UUID, doc: dict[str, Any], by: str, at: str, version: str) -> dict[str, Any]:
-        """Stores the Owner's acceptance in the document (the only writer of the key)."""
-        doc = {**doc, greeting.UNDERTAKING_KEY: {"at": at, "by": by, "version": version}}
-        return self._rpc.object(token, "talk_training_save", {"p_tenant_id": str(tenant_id), "p_doc": doc})
+        """The Owner accepts the written promise. The database writes who, when and which wording itself (`by` and `at` are what the caller expects it to write); `doc` is kept when none is saved yet."""
+        keep = {k: v for k, v in doc.items() if k not in (greeting.UNDERTAKING_KEY, "say_ai_when_greeting", "say_ai_by_job")}
+        return self._rpc.object(token, "talk_training_accept_ai_promise", {"p_tenant_id": str(tenant_id), "p_version": version, "p_default_doc": keep})
 
     def reset(self, token: str, tenant_id: uuid.UUID) -> None:
         self._rpc.call(token, "talk_training_reset", {"p_tenant_id": str(tenant_id)})

@@ -18,7 +18,7 @@ from app.telephony import persona
 from app.telephony.call_opening import call_opening
 from tests.fakes import TENANT_A, auth, make_client
 
-UNDERTAKING = {"at": "2026-11-26T09:00:00+00:00", "by": "11111111-1111-1111-1111-111111111111", "version": "2026-11"}
+UNDERTAKING = {"at": "2026-11-26T09:00:00+00:00", "by": "11111111-1111-1111-1111-111111111111", "version": "ai-mention-off-2026-11-30"}
 
 
 # ------------------------------------------------------------------------------------------------ the AI mention: default ON, off only with the undertaking
@@ -32,13 +32,20 @@ def test_the_mention_is_on_by_default_and_an_off_needs_the_stored_undertaking() 
     assert greeting.has_undertaking({"ai_off_undertaking": {"at": "x"}}) is False, "when and who, both"
 
 
+accepted: list[dict[str, Any]] = []   # what the acceptance function was called with
+
+
 def repo_with(stored_doc: dict[str, Any] | None) -> tuple[PostgrestTalkTraining, list[dict[str, Any]]]:
     saved: list[dict[str, Any]] = []
+    accepted.clear()
 
     def handler(request: httpx.Request) -> httpx.Response:
         body = json.loads(request.content or b"{}")
         if request.url.path.endswith("/rpc/talk_training_get"):
             return httpx.Response(200, json={"doc": stored_doc, "updated_at": "2026-11-26T09:00:00+00:00"} if stored_doc is not None else None)
+        if request.url.path.endswith("/rpc/talk_training_accept_ai_promise"):
+            accepted.append(body)
+            return httpx.Response(200, json={"doc": body["p_default_doc"], "updated_at": "2026-11-26T09:01:00+00:00"})
         if request.url.path.endswith("/rpc/talk_training_save"):
             saved.append(body["p_doc"])
             return httpx.Response(200, json={"doc": body["p_doc"], "updated_at": "2026-11-26T09:01:00+00:00"})
@@ -68,10 +75,12 @@ def test_the_stored_undertaking_is_kept_and_allows_the_off_and_a_stored_off_with
     assert saved2[-1]["say_ai_when_greeting"] is None and saved2[-1]["say_ai_by_job"] == {} and saved2[-1]["tone"] == "calm_caring"
 
 
-def test_accepting_the_undertaking_stores_when_and_who() -> None:
+def test_accepting_the_promise_asks_the_database_to_write_it_and_sends_no_choice() -> None:
     repo, saved = repo_with({"say_ai_when_greeting": None})
-    repo.save_undertaking("tok", TENANT_A.id, {"tone": None}, "user-1", "2026-11-26T09:00:00+00:00", "2026-11")
-    assert saved[-1]["ai_off_undertaking"] == {"at": "2026-11-26T09:00:00+00:00", "by": "user-1", "version": "2026-11"} and greeting.has_undertaking(saved[-1])
+    repo.save_undertaking("tok", TENANT_A.id, {"tone": None, "say_ai_when_greeting": False, "ai_off_undertaking": UNDERTAKING}, "user-1", "2026-11-26T09:00:00+00:00", greeting.UNDERTAKING_VERSION)
+    assert saved == [] and accepted[-1]["p_version"] == "ai-mention-off-2026-11-30", "who and when are the database's own"
+    assert accepted[-1]["p_default_doc"] == {"tone": None}, "accepting changes nothing else"
+    assert not greeting.has_undertaking({"ai_off_undertaking": {**UNDERTAKING, "version": "2026-11"}}), "an older wording no longer counts"
 
 
 # ------------------------------------------------------------------------------------------------ the monitoring line

@@ -14,10 +14,10 @@ NOTE: no `from __future__ import annotations` here (FastAPI reads the endpoint s
 import asyncio
 import time
 from collections import defaultdict, deque
-from typing import Annotated, Any, get_args
+from typing import Annotated, Any, Literal, get_args
 
 from fastapi import APIRouter, Body, Depends
-from pydantic import ValidationError
+from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
 from app.auth.deps import OwnerOrAdmin, Runtime, TenantContext, get_runtime, require_tenant_role
 from app.errors import ApiError
@@ -120,8 +120,44 @@ def put_talk_training(ctx: Owner, runtime: RuntimeDep, doc: Annotated[dict[str, 
     return _out(runtime, ctx, row)
 
 
+class AiPromiseOut(BaseModel):
+    """The written promise as the screen shows it, and whether the Owner's acceptance of THIS wording stands."""
+
+    version: str
+    title: str
+    lead: str
+    points: list[str]
+    accepted: bool
+    accepted_at: str | None = None
+
+
+class AiPromiseIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    accepted: Literal[True]
+    version: Annotated[str, Field(max_length=40)]   # the wording the screen showed
+
+
+def check_promise_version(version: str) -> None:
+    from app.opening import greeting
+
+    if version != greeting.UNDERTAKING_VERSION:
+        raise ApiError(409, "ai_promise_stale", "The wording has changed. Read the new one and accept it.")
+
+
+@router.get("/talk-training/ai-undertaking", response_model=AiPromiseOut)
+def get_ai_undertaking(ctx: OwnerOrAdmin, runtime: RuntimeDep) -> AiPromiseOut:
+    from app.how_speaks.routes import _row_and_training
+    from app.opening import greeting
+
+    _, training = _row_and_training(runtime, ctx)
+    doc = training.model_dump(mode="json")
+    held = doc.get(greeting.UNDERTAKING_KEY) if greeting.has_undertaking(doc) else None
+    return AiPromiseOut(version=greeting.UNDERTAKING_VERSION, title=greeting.PROMISE_TITLE, lead=greeting.PROMISE_LEAD, points=list(greeting.PROMISE_POINTS), accepted=held is not None,
+                        accepted_at=str(held["at"]) if isinstance(held, dict) else None)
+
+
 @router.post("/talk-training/ai-undertaking", response_model=TalkTrainingOut, status_code=201)
-def accept_ai_undertaking(ctx: OwnerStrong, runtime: RuntimeDep) -> TalkTrainingOut:
+def accept_ai_undertaking(body: AiPromiseIn, ctx: OwnerStrong, runtime: RuntimeDep) -> TalkTrainingOut:
     """The Owner accepts the written undertaking that allows the greeting to stop saying it is an AI assistant (never claim to be a person, say so when asked, every call without the mention is logged). Stored with the
     date and who; it changes nothing else: the setting itself is still chosen on the "How I speak" screen."""
     from datetime import UTC, datetime
@@ -129,6 +165,7 @@ def accept_ai_undertaking(ctx: OwnerStrong, runtime: RuntimeDep) -> TalkTraining
     from app.how_speaks.routes import _row_and_training
     from app.opening import greeting
 
+    check_promise_version(body.version)
     row, training = _row_and_training(runtime, ctx)
     doc = training.model_dump(mode="json")
     saved = _repo(runtime).save_undertaking(ctx.principal.token, ctx.tenant.id, doc, str(ctx.principal.user_id), datetime.now(UTC).isoformat(timespec="seconds"), greeting.UNDERTAKING_VERSION)

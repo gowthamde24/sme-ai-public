@@ -25,7 +25,7 @@ from tests.test_dv_browser_voice import arun
 from tests.test_ph_inbound import FakeStore
 
 TENANT = uuid.UUID(int=0x0B0F)
-UND = {"at": "2026-11-26", "by": "owner"}   # the written undertaking an OFF needs (lawyer's opinion, 25 Nov 2026)
+UND = {"at": "2026-11-26", "by": "owner", "version": "ai-mention-off-2026-11-30"}   # the written undertaking an OFF needs (lawyer's opinion, 25 Nov 2026)
 TRAINED = "Namaste! Welcome to {business}. This is {assistant}. How can I help you?"   # a trained greeting that does not say it is an AI
 
 
