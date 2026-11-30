@@ -1,14 +1,15 @@
 /**
  * The version of the Terms of Use AND the Privacy Policy (one number for both: they are accepted together at sign-up, and the database records one `terms_version`
  * with the time, `public.terms_acceptances`). A new text means a new version here, never an edit under the same name. Format of the database: `^[a-z0-9][a-z0-9.-]{0,29}$`.
+ * 2026-11-30: the Terms' two numbers are confirmed by the owner (a workspace is deleted within 30 days of the request; 7 days' notice before Free Early Access ends, data downloadable meanwhile) and their "draft" notes are gone; the data-deletion page says the 30 days too. The API's TERMS_VERSION and PRIVACY_VERSION must move with this.
  * 2026-11-26: the telephony provider named in the phone-number documents line (privacy notice, all four languages) and in the Terms is VoiceLink, not Plivo (the processors list itself is read from the API); the owner's dated review of the text is NOT renewed by this change. Job DQ (2026-10-27): the Privacy notice was rewritten for India's DPDP Act (what data and why, the two purposes, the processors read from the API, abroad, how long, rights and withdrawal, the Grievance Officer and the Data Protection Board, a breach): a MATERIAL change, so the version moves and every account is asked to accept it again; C1's consent records and `GET /v1/privacy/notice` carry the same number.
  * Job DM (2026-10-25): the free trial is 14 days, counted from the day the workspace's WhatsApp is connected (owner decision of 25 October); the Terms text and its summary say so.
  * Job DB (2026-10-24): the texts were rewritten from the owner's facts (Stack19, Mumbai hosting, the four addresses, the trial). Job DD (2026-10-24.2): the response times became two, 7 days to access, correct or erase and 30 days for any other grievance.
  */
-export const LEGAL_VERSION = "2026-11-26";
+export const LEGAL_VERSION = "2026-11-30";
 
 /** The day the texts were last changed, shown on every legal page as "Last updated". Moves together with LEGAL_VERSION. ISO date. */
-export const LEGAL_UPDATED = "2026-11-26";
+export const LEGAL_UPDATED = "2026-11-30";
 
 /**
  * While true, the legal pages show a "Draft, pending legal review" banner. Job DB: the owner asked for the pages to carry no such line (Meta and Google read them), so it is false; "pending lawyer review" is said in the report
@@ -17,4 +18,4 @@ export const LEGAL_UPDATED = "2026-11-26";
 export const LEGAL_IS_DRAFT = false;
 
 /** Texts that are DRAFTS until the owner approves them (owner, 12 Nov 2026): their page always shows the "Draft, pending legal review" banner, is never indexed, and exists only where LEGAL_DRAFT_PAGES is on (staging). */
-export const DRAFT_DOC_IDS: readonly string[] = ["refund", "aup"];
+export const DRAFT_DOC_IDS: readonly string[] = ["aup"];

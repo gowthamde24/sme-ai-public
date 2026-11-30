@@ -50,7 +50,7 @@ export const TERMS: LegalText = {
             "It is yours. We use it only to run {brand} for you. We do not sell it.",
             "Our service providers handle it only for us. The list is in the Privacy notice.",
             "It is kept in India (Mumbai). A few providers (speech and AI) may handle a request outside India: the Privacy notice says which.",
-            "You can download your data at any time and ask us to delete it. We delete your workspace within 30 days of your request (draft: the owner confirms the number), except what the law makes us keep.",
+            "You can download your data at any time and ask us to delete it. We delete your workspace within {workspace_delete_days} days of your request, except what the law makes us keep.",
             "Phone-number registration documents (GST or Udyam) are given by you to VoiceLink, the phone provider. Stack19 does not keep the file. We only keep the registration number, its status and the type of document.",
           ],
         },
@@ -67,7 +67,7 @@ export const TERMS: LegalText = {
       id: "stopping",
       title: "6. Stopping",
       blocks: [
-        { p: "You can leave any time. We can end Free Early Access with 30 days' notice (draft: the owner confirms the number), and we keep your data available to download during that time. We can pause a business that breaks these terms or puts others at risk, and we say why." },
+        { p: "You can leave any time. We can end Free Early Access with {early_end_days} days' notice, and we keep your data available to download during that time. We can pause a business that breaks these terms or puts others at risk, and we say why." },
       ],
     },
     {
