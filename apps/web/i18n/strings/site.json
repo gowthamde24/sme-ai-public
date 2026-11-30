@@ -12977,17 +12977,17 @@
   "ta": "Only people who said yes"
  },
  "v9.guard.4": {
-  "en": "It calls only where an enquiry or consent is on record. STOP works at once.",
-  "te": "ఎంక్వైరీ లేదా అనుమతి రికార్డ్‌లో ఉన్నవాళ్లకే కాల్ చేస్తుంది. STOP అంటే వెంటనే ఆగుతుంది.",
-  "hi": "यह सिर्फ़ वहीं कॉल करता है जहाँ इंक्वायरी या अनुमति रिकॉर्ड में है। STOP तुरंत काम करता है।",
-  "kn": "ಎನ್‌ಕ್ವೈರಿ ಅಥವಾ ಒಪ್ಪಿಗೆ ದಾಖಲೆಯಲ್ಲಿ ಇರುವಲ್ಲಿ ಮಾತ್ರ ಕಾಲ್ ಮಾಡುತ್ತದೆ. STOP ತಕ್ಷಣ ಕೆಲಸ ಮಾಡುತ್ತದೆ.",
+  "en": "It calls only people who agreed to be phoned and who asked recently or registered their consent. STOP works at once.",
+  "te": "ఫోన్‌కి అనుమతి ఇచ్చి, ఇటీవల అడిగిన లేదా అనుమతి రిజిస్టర్ చేసిన వాళ్లకే కాల్ చేస్తుంది. STOP అంటే వెంటనే ఆగుతుంది.",
+  "hi": "यह सिर्फ़ उन्हें कॉल करता है जिन्होंने फ़ोन की अनुमति दी और हाल में पूछा या अनुमति रजिस्टर की। STOP तुरंत काम करता है।",
+  "kn": "ಫೋನ್‌ಗೆ ಒಪ್ಪಿ, ಇತ್ತೀಚೆಗೆ ಕೇಳಿದ ಅಥವಾ ಒಪ್ಪಿಗೆ ರಿಜಿಸ್ಟರ್ ಮಾಡಿದವರಿಗೆ ಮಾತ್ರ ಕಾಲ್ ಮಾಡುತ್ತದೆ. STOP ತಕ್ಷಣ ಕೆಲಸ ಮಾಡುತ್ತದೆ.",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
    "kn": "reviewed",
    "ta": "draft"
   },
-  "ta": "It calls only where an enquiry or consent is on record. STOP works at once."
+  "ta": "It calls only people who agreed to be phoned and who asked recently or registered their consent. STOP works at once."
  },
  "v9.guard.5": {
   "en": "Yes, call me ✓",
@@ -13016,17 +13016,17 @@
   "ta": "Call scheduled · 10:00"
  },
  "v9.guard.7": {
-  "en": "consent on record",
-  "te": "అనుమతి రికార్డ్‌లో ఉంది",
-  "hi": "अनुमति रिकॉर्ड में",
-  "kn": "ಒಪ್ಪಿಗೆ ದಾಖಲೆಯಲ್ಲಿ ಇದೆ",
+  "en": "agreed to a call",
+  "te": "కాల్‌కి ఒప్పుకున్నారు",
+  "hi": "कॉल के लिए हाँ कहा",
+  "kn": "ಕಾಲ್‌ಗೆ ಒಪ್ಪಿದ್ದಾರೆ",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
    "kn": "reviewed",
    "ta": "draft"
   },
-  "ta": "consent on record"
+  "ta": "agreed to a call"
  },
  "v9.guard.8": {
   "en": "STOP",

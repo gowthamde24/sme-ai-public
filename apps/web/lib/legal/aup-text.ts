@@ -53,8 +53,8 @@ export const AUP: LegalText = {
       blocks: [
         {
           ul: [
-            "Keep the records. For every person you contact, keep where and when they enquired in writing or gave consent. We may ask you to show them, and we may stop automatic calls to anyone you cannot show them for.",
-            "A written enquiry (a form, a WhatsApp message, an e-mail) lets you follow up for a short time only: 7 days (3 months for an application, such as an admission). A purchase in the last 30 days allows a call about that purchase, not a sales call. Otherwise an automatic call needs consent registered with a consent registrar: your own note that the person agreed is not enough. In every case, the person's agreement to be phoned must be on record. A spoken enquiry at the counter does not count.",
+            "Keep the records. For every person you contact, keep where and when they enquired in writing or gave consent, and, for anyone you phone, where and when they agreed to be phoned. We may ask you to show them, and we may stop automatic calls to anyone you cannot show them for.",
+            "A written enquiry (a form, a WhatsApp message, an e-mail) lets you follow up for a short time only: 7 days (for an admission application, 3 months). After that an automatic call needs consent registered with a consent registrar: your own note that the person agreed is not enough. Every automatic call, also within those days, needs the person's recorded agreement to be phoned. A spoken enquiry at the counter does not count.",
             "Penalties, blocks and claims from the phone company or the telecom regulator that come from your calls, for example after complaints, are yours, as the business that makes them. They are not ours.",
             "We may pause or stop calling on your account at any time, for example after complaints or when proof of consent is missing. We tell you why.",
           ],
