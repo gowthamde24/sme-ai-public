@@ -3,7 +3,7 @@
 import { useRouter } from "next/navigation";
 import * as React from "react";
 
-import type { CreditsFail, Order } from "@/lib/api/credits";
+import type { CreditsFail, Order, StartFail } from "@/lib/api/credits";
 import type { BillingBalance } from "@/lib/billing-v6/balance";
 import type { Pricing } from "@/lib/billing-v6/pricing";
 import { payOrder } from "@/lib/credits/checkout";
@@ -17,6 +17,9 @@ export type PlanActions = {
   order: (planId: string, planName: string) => Promise<{ ok: true; order: Order } | CreditsFail>;
   confirm: (orderId: string, paymentId: string, signature: string) => Promise<{ ok: true } | CreditsFail>;
   cancel: () => Promise<{ ok: true } | CreditsFail>;
+  /** The first plan, when there is none (or the last one was cancelled): make the checkout, then start the plan with what was paid. */
+  first: (planId: string, planName: string) => Promise<{ ok: true; order: Order } | CreditsFail>;
+  start: (planId: string, orderId: string, provider: "cashfree" | "fake") => Promise<{ ok: true } | StartFail>;
 };
 
 /**
@@ -28,12 +31,45 @@ export function PlanCard({ pricing, balance, owner, words, actions, detailsHref 
   const router = useRouter();
   const [busy, setBusy] = React.useState<string | null>(null);
   const [line, setLine] = React.useState<{ text: string; tone: "ok" | "bad" | "info"; details?: boolean } | null>(null);
-  const current = balance?.planId ?? null;
-  const sub = balance?.subscription ?? null;
-  const currentName = pricing.plans.find((p) => p.id === current)?.name ?? balance?.planName ?? null;
+  // A plan is a subscription that is not cancelled (C1: `plan_id` says "payg" without one, so it is not used then). A balance that could not be read says nothing either way.
+  const sub = balance?.subscription && balance.subscription.status !== "cancelled" ? balance.subscription : null;
+  const noPlan = balance !== null && sub === null;
+  const current = noPlan ? null : (balance?.planId ?? null);
+  /** A first-plan checkout that is not confirmed yet: "Check the payment" asks the server again (safe to repeat; nothing is paid twice). */
+  const [waiting, setWaiting] = React.useState<{ planId: string; planName: string; orderId: string; provider: "cashfree" | "fake" } | null>(null);
+  const currentName = noPlan ? null : (pricing.plans.find((p) => p.id === current)?.name ?? balance?.planName ?? null);
+  const begin = async (w: NonNullable<typeof waiting>, closed: "closed" | "failed" | null) => {
+    const out = await actions.start(w.planId, w.orderId, w.provider);
+    setBusy(null);
+    if (out.ok) {
+      setWaiting(null);
+      setLine({ text: t("cr.plan.done", { plan: w.planName }), tone: "ok" });
+      return router.refresh();
+    }
+    if (out.error === "not_verified") {
+      setWaiting(w);
+      // the payment page was closed or failed and the provider has no payment: say that; otherwise it may only be late
+      return setLine({ text: t(closed === "closed" ? "cr.err.closed" : closed === "failed" ? "cr.err.failed" : "cr.plan.notyet"), tone: closed === "closed" ? "info" : "bad" });
+    }
+    setWaiting(w);
+    setLine({ text: t(out.error === "mfa" ? "cr.plan.mfa" : out.error === "forbidden" ? "cr.err.forbidden" : "cr.plan.notyet"), tone: "bad" });
+  };
+  const buyFirst = async (planId: string, planName: string) => {
+    const made = await actions.first(planId, planName);
+    if (!made.ok) {
+      setBusy(null);
+      return setLine({ text: t(made.error === "forbidden" ? "cr.err.forbidden" : made.error === "billing_state" ? "cr.err.billing_state" : "cr.err.unavailable"), tone: "bad", details: made.error === "billing_state" });
+    }
+    const provider = made.order.provider === "cashfree" ? "cashfree" : "fake";
+    const paid = provider === "cashfree" ? await payOrder(made.order) : ({ ok: true } as const);
+    // asked either way: Cashfree's popup can close with an error text although the payment went through, and the server asks Cashfree
+    await begin({ planId, planName, orderId: made.order.orderId, provider }, paid.ok ? null : paid.reason);
+  };
   const choose = async (planId: string, planName: string) => {
     setBusy(planId);
     setLine(null);
+    setWaiting(null);
+    if (noPlan) return buyFirst(planId, planName);
     const made = await actions.order(planId, planName);
     if (!made.ok) {
       setBusy(null);
@@ -88,6 +124,22 @@ export function PlanCard({ pricing, balance, owner, words, actions, detailsHref 
         <p className="m-0 mt-3">
           <button type="button" disabled={busy !== null} onClick={() => void cancel()} className={btnQuiet} data-part="cancel-plan">
             {t("cr.plan.cancel")}
+          </button>
+        </p>
+      ) : null}
+      {waiting ? (
+        <p className="m-0 mt-3">
+          <button
+            type="button"
+            disabled={busy !== null}
+            onClick={() => {
+              setBusy("check");
+              void begin(waiting, null);
+            }}
+            className={btnQuiet}
+            data-part="check-payment"
+          >
+            {t("cr.plan.check")}
           </button>
         </p>
       ) : null}

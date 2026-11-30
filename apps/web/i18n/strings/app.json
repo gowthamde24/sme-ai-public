@@ -144264,6 +144264,39 @@
    "kn": "reviewed"
   }
  },
+ "cr.plan.check": {
+  "en": "Check the payment",
+  "te": "పేమెంట్ చెక్ చేయండి",
+  "hi": "पेमेंट चेक करें",
+  "kn": "ಪೇಮೆಂಟ್ ಚೆಕ್ ಮಾಡಿ",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "cr.plan.notyet": {
+  "en": "The payment is not confirmed, so the plan has not started yet. If money left your account, press Check the payment in a minute.",
+  "te": "పేమెంట్ కన్ఫర్మ్ కాలేదు, అందుకే ప్లాన్ ఇంకా మొదలవలేదు. మీ ఖాతా నుంచి డబ్బు కట్ అయితే, ఒక నిమిషంలో పేమెంట్ చెక్ చేయండి నొక్కండి.",
+  "hi": "पेमेंट कन्फ़र्म नहीं हुआ, इसलिए प्लान अभी शुरू नहीं हुआ। अगर आपके खाते से पैसे कटे हैं, तो एक मिनट में पेमेंट चेक करें दबाएँ।",
+  "kn": "ಪೇಮೆಂಟ್ ದೃಢವಾಗಿಲ್ಲ, ಹಾಗಾಗಿ ಪ್ಲಾನ್ ಇನ್ನೂ ಶುರುವಾಗಿಲ್ಲ. ನಿಮ್ಮ ಖಾತೆಯಿಂದ ಹಣ ಕಡಿತವಾಗಿದ್ದರೆ, ಒಂದು ನಿಮಿಷದಲ್ಲಿ ಪೇಮೆಂಟ್ ಚೆಕ್ ಮಾಡಿ ಒತ್ತಿ.",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "cr.plan.mfa": {
+  "en": "Starting the plan needs your two-step code. Enter it in Settings, Security, then press Check the payment.",
+  "te": "ప్లాన్ మొదలుపెట్టడానికి మీ టూ-స్టెప్ కోడ్ కావాలి. Settings, Security లో ఎంటర్ చేసి, పేమెంట్ చెక్ చేయండి నొక్కండి.",
+  "hi": "प्लान शुरू करने के लिए आपका टू-स्टेप कोड चाहिए। Settings, Security में डालें, फिर पेमेंट चेक करें दबाएँ।",
+  "kn": "ಪ್ಲಾನ್ ಶುರು ಮಾಡಲು ನಿಮ್ಮ ಟೂ-ಸ್ಟೆಪ್ ಕೋಡ್ ಬೇಕು. Settings, Security ನಲ್ಲಿ ನಮೂದಿಸಿ, ನಂತರ ಪೇಮೆಂಟ್ ಚೆಕ್ ಮಾಡಿ ಒತ್ತಿ.",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
  "sv6.biz.invoice_note": {
   "en": "The business name, address, PIN code and GSTIN here are printed on your invoices. The state comes from your GSTIN.",
   "te": "ఇక్కడి బిజినెస్ పేరు, అడ్రస్, పిన్ కోడ్, GSTIN మీ ఇన్వాయిస్‌లపై ప్రింట్ అవుతాయి. స్టేట్ మీ GSTIN నుంచి వస్తుంది.",
