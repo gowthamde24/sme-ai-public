@@ -5,12 +5,16 @@ import type { WorkspaceProfile } from "@/lib/api/workspace";
 
 import { Card } from "../Card";
 import { makeT, type Words } from "../words";
+import { BillingAddressForm } from "./BillingAddressForm";
+import type { SaveAddressResult } from "@/app/app/tenants/[tenantId]/billing/billing-address-actions";
+
+export type AddressEdit = { save: (input: unknown) => Promise<SaveAddressResult>; securityHref: string };
 
 /**
  * The Billing details tab: what is printed on the invoices, read only (the business name, the address, the PIN code and the GSTIN), from the business profile Settings already keeps; Settings > Business is where they change. A part that could not be read is said, never made up;
  * one that is not set says "Not set". Server markup.
  */
-export function BillingDetails({ workspace, business, base, words }: { workspace: WorkspaceProfile | null; business: BusinessProfile | null; base: string; words: Words }) {
+export function BillingDetails({ workspace, business, base, words, address: edit = null }: { workspace: WorkspaceProfile | null; business: BusinessProfile | null; base: string; words: Words; address?: AddressEdit | null }) {
   const t = makeT(words);
   const unset = t("cr.det.unset");
   const address = workspace ? [workspace.addressLine, workspace.area, workspace.city].filter((x): x is string => !!x).join(", ") : "";
@@ -34,6 +38,7 @@ export function BillingDetails({ workspace, business, base, words }: { workspace
       <Link href={`${base}/settings?section=business`} className="mt-2 inline-flex min-h-11 items-center text-[15px] font-semibold text-ink underline underline-offset-4">
         {t("cr.details.go")}
       </Link>
+      {business && edit ? <BillingAddressForm business={business} words={words} save={edit.save} securityHref={edit.securityHref} /> : null}
     </Card>
   );
 }

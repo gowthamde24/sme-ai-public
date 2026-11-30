@@ -129876,6 +129876,226 @@
    "kn": "reviewed"
   }
  },
+ "cr.err.billing_state": {
+  "en": "Before you pay, choose your state in Billing details (or add your GSTIN). It decides the GST on your invoice. Nothing was charged.",
+  "te": "చెల్లించే ముందు, Billing details లో మీ రాష్ట్రాన్ని ఎంచుకోండి (లేదా GSTIN ఇవ్వండి). మీ ఇన్‌వాయిస్‌లో GST దానిపైనే ఆధారపడుతుంది. ఏమీ ఛార్జ్ కాలేదు.",
+  "hi": "भुगतान से पहले Billing details में अपना राज्य चुनें (या GSTIN जोड़ें)। आपके इनवॉइस का GST इसी से तय होता है। कुछ भी चार्ज नहीं हुआ।",
+  "kn": "ಪಾವತಿಸುವ ಮೊದಲು Billing details ನಲ್ಲಿ ನಿಮ್ಮ ರಾಜ್ಯ ಆರಿಸಿ (ಅಥವಾ GSTIN ಸೇರಿಸಿ). ನಿಮ್ಮ ಇನ್‌ವಾಯ್ಸ್‌ನ GST ಅದರಿಂದಲೇ ನಿರ್ಧಾರವಾಗುತ್ತದೆ. ಏನೂ ಚಾರ್ಜ್ ಆಗಿಲ್ಲ.",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "cr.err.billing_state.go": {
+  "en": "Open Billing details",
+  "te": "Billing details తెరవండి",
+  "hi": "Billing details खोलें",
+  "kn": "Billing details ತೆರೆಯಿರಿ",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "cr.addr.title": {
+  "en": "Business billing details",
+  "te": "బిజినెస్ బిల్లింగ్ వివరాలు",
+  "hi": "बिज़नेस बिलिंग जानकारी",
+  "kn": "ಬಿಸಿನೆಸ್ ಬಿಲ್ಲಿಂಗ್ ವಿವರಗಳು",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "cr.addr.sub": {
+  "en": "Printed on your invoice. Without a GSTIN, the state is needed before you can pay: it decides the GST.",
+  "te": "మీ ఇన్‌వాయిస్‌పై ప్రింట్ అవుతాయి. GSTIN లేకపోతే చెల్లించే ముందు రాష్ట్రం అవసరం: GST దానిపైనే ఆధారపడుతుంది.",
+  "hi": "ये आपके इनवॉइस पर छपती हैं। GSTIN न हो तो भुगतान से पहले राज्य ज़रूरी है: GST इसी से तय होता है।",
+  "kn": "ನಿಮ್ಮ ಇನ್‌ವಾಯ್ಸ್‌ನಲ್ಲಿ ಮುದ್ರಣವಾಗುತ್ತವೆ. GSTIN ಇಲ್ಲದಿದ್ದರೆ ಪಾವತಿಗೆ ಮೊದಲು ರಾಜ್ಯ ಬೇಕು: GST ಅದರಿಂದ ನಿರ್ಧಾರವಾಗುತ್ತದೆ.",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "cr.addr.state": {
+  "en": "State",
+  "te": "రాష్ట్రం",
+  "hi": "राज्य",
+  "kn": "ರಾಜ್ಯ",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "cr.addr.state.choose": {
+  "en": "Choose your state",
+  "te": "మీ రాష్ట్రం ఎంచుకోండి",
+  "hi": "अपना राज्य चुनें",
+  "kn": "ನಿಮ್ಮ ರಾಜ್ಯ ಆರಿಸಿ",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "cr.addr.name": {
+  "en": "Business or legal name",
+  "te": "బిజినెస్ లేదా లీగల్ పేరు",
+  "hi": "बिज़नेस या क़ानूनी नाम",
+  "kn": "ಬಿಸಿನೆಸ್ ಅಥವಾ ಕಾನೂನು ಹೆಸರು",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "cr.addr.address": {
+  "en": "Address",
+  "te": "చిరునామా",
+  "hi": "पता",
+  "kn": "ವಿಳಾಸ",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "cr.addr.city": {
+  "en": "City or town",
+  "te": "నగరం లేదా ఊరు",
+  "hi": "शहर या कस्बा",
+  "kn": "ನಗರ ಅಥವಾ ಊರು",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "cr.addr.pin": {
+  "en": "PIN code",
+  "te": "పిన్ కోడ్",
+  "hi": "पिन कोड",
+  "kn": "ಪಿನ್ ಕೋಡ್",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "cr.addr.save": {
+  "en": "Save billing details",
+  "te": "బిల్లింగ్ వివరాలు సేవ్ చేయండి",
+  "hi": "बिलिंग जानकारी सेव करें",
+  "kn": "ಬಿಲ್ಲಿಂಗ್ ವಿವರ ಸೇವ್ ಮಾಡಿ",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "cr.addr.saved": {
+  "en": "Saved.",
+  "te": "సేవ్ అయింది.",
+  "hi": "सेव हो गया।",
+  "kn": "ಸೇವ್ ಆಯಿತು.",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "cr.addr.mfa": {
+  "en": "Saving this needs your two-step code.",
+  "te": "దీన్ని సేవ్ చేయడానికి మీ టూ-స్టెప్ కోడ్ కావాలి.",
+  "hi": "इसे सेव करने के लिए आपका टू-स्टेप कोड चाहिए।",
+  "kn": "ಇದನ್ನು ಸೇವ್ ಮಾಡಲು ನಿಮ್ಮ ಟೂ-ಸ್ಟೆಪ್ ಕೋಡ್ ಬೇಕು.",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "cr.addr.mfa.go": {
+  "en": "Open Security",
+  "te": "Security తెరవండి",
+  "hi": "Security खोलें",
+  "kn": "Security ತೆರೆಯಿರಿ",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "cr.addr.forbidden": {
+  "en": "Only the Owner or an Admin can change this.",
+  "te": "ఓనర్ లేదా అడ్మిన్ మాత్రమే దీన్ని మార్చగలరు.",
+  "hi": "सिर्फ़ ओनर या एडमिन इसे बदल सकते हैं।",
+  "kn": "ಓನರ್ ಅಥವಾ ಅಡ್ಮಿನ್ ಮಾತ್ರ ಇದನ್ನು ಬದಲಿಸಬಹುದು.",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "cr.addr.err.stateCode": {
+  "en": "Choose a state from the list.",
+  "te": "లిస్ట్ నుంచి ఒక రాష్ట్రం ఎంచుకోండి.",
+  "hi": "सूची से एक राज्य चुनें।",
+  "kn": "ಪಟ್ಟಿಯಿಂದ ಒಂದು ರಾಜ್ಯ ಆರಿಸಿ.",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "cr.addr.err.legalName": {
+  "en": "Use at most 200 characters.",
+  "te": "గరిష్ఠంగా 200 అక్షరాలు వాడండి.",
+  "hi": "ज़्यादा से ज़्यादा 200 अक्षर रखें।",
+  "kn": "ಗರಿಷ್ಠ 200 ಅಕ್ಷರ ಬಳಸಿ.",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "cr.addr.err.address": {
+  "en": "Write 5 to 300 characters, or leave it empty.",
+  "te": "5 నుంచి 300 అక్షరాలు రాయండి, లేదా ఖాళీగా వదలండి.",
+  "hi": "5 से 300 अक्षर लिखें, या खाली छोड़ें।",
+  "kn": "5 ರಿಂದ 300 ಅಕ್ಷರ ಬರೆಯಿರಿ, ಅಥವಾ ಖಾಲಿ ಬಿಡಿ.",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "cr.addr.err.city": {
+  "en": "Write 2 to 80 characters, or leave it empty.",
+  "te": "2 నుంచి 80 అక్షరాలు రాయండి, లేదా ఖాళీగా వదలండి.",
+  "hi": "2 से 80 अक्षर लिखें, या खाली छोड़ें।",
+  "kn": "2 ರಿಂದ 80 ಅಕ್ಷರ ಬರೆಯಿರಿ, ಅಥವಾ ಖಾಲಿ ಬಿಡಿ.",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "cr.addr.err.pin": {
+  "en": "A PIN code is six digits and does not start with 0.",
+  "te": "పిన్ కోడ్ ఆరు అంకెలు, 0 తో మొదలవదు.",
+  "hi": "पिन कोड छह अंकों का होता है और 0 से शुरू नहीं होता।",
+  "kn": "ಪಿನ್ ಕೋಡ್ ಆರು ಅಂಕಿ, 0 ಇಂದ ಶುರುವಾಗುವುದಿಲ್ಲ.",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
  "cr.kind.credit": {
   "en": "Added",
   "te": "యాడ్ అయింది",
