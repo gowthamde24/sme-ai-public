@@ -100,7 +100,7 @@ export async function saveSpeaks(ctx: Ctx, change: SpeaksChange, facts: Facts, n
   if (change.sayAi !== undefined) {
     if (change.sayAi === null) { delete k.a; delete k.u; }
     else if (change.sayAi === false) {
-      if (change.sayAiUndertaking !== true) throw new ApiRequestError(422, "validation_error", "undertaking_required");
+      if (!change.sayAiUndertaking) throw new ApiRequestError(409, "ai_undertaking_required", "undertaking_required");
       k.a = false;
       k.u = new Date(now).toISOString();
     } else { k.a = true; delete k.u; }

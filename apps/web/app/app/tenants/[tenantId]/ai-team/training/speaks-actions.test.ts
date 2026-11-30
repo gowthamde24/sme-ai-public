@@ -41,7 +41,13 @@ describe("How your assistant speaks: the Owner's save", () => {
     expect(await saveSpeaksAction(T, { tone: "friendly" })).toEqual({ ok: false, error: "forbidden" });
     h.tenant.mockResolvedValue({ role: "admin" });
     expect(await saveSpeaksAction(T, { tone: "quick" })).toEqual({ ok: true, data: { tone: { value: "respectful" } } });
-    expect(await saveSpeaksAction(T, { background: "shop", sayAi: true })).toMatchObject({ ok: true });
+    expect(await saveSpeaksAction(T, { background: "shop" })).toMatchObject({ ok: true });
+    // the AI mention is the Owner's alone (30 Nov 2026): an Admin cannot change it, either way
+    h.save.mockClear();
+    for (const change of [{ sayAi: true }, { sayAi: false, sayAiUndertaking: "ai-mention-off-2026-11-30" }]) expect(await saveSpeaksAction(T, { background: "shop", ...change })).toEqual({ ok: false, error: "forbidden" });
+    expect(h.save).not.toHaveBeenCalled();
+    h.tenant.mockResolvedValue({ role: "owner" });
+    expect(await saveSpeaksAction(T, { sayAi: false, sayAiUndertaking: "ai-mention-off-2026-11-30" })).toMatchObject({ ok: true });
     h.save.mockClear();
     vi.stubEnv("SPEAKS_PANEL_SCREENS", "");
     h.tenant.mockResolvedValue({ role: "owner" });

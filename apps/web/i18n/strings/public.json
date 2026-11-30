@@ -1276,10 +1276,10 @@
   }
  },
  "pub.aup.meta.d": {
-  "en": "Five plain rules for anyone who uses {brand} to call or message people. Draft for approval.",
-  "te": "{brand} తో ప్రజలకు కాల్ లేదా మెసేజ్ చేసే ప్రతి ఒక్కరికీ ఐదు సులువైన రూల్స్. ఆమోదం కోసం డ్రాఫ్ట్.",
-  "hi": "{brand} से लोगों को कॉल या मैसेज करने वाले हर किसी के लिए पाँच सीधे नियम। अप्रूवल के लिए ड्राफ्ट।",
-  "kn": "{brand} ಮೂಲಕ ಜನರಿಗೆ ಕಾಲ್ ಅಥವಾ ಮೆಸೇಜ್ ಮಾಡುವ ಎಲ್ಲರಿಗೂ ಐದು ಸರಳ ನಿಯಮಗಳು. ಒಪ್ಪಿಗೆಗಾಗಿ ಡ್ರಾಫ್ಟ್.",
+  "en": "Five plain rules for anyone who uses {brand} to call or message people.",
+  "te": "{brand} తో ప్రజలకు కాల్ లేదా మెసేజ్ చేసే ప్రతి ఒక్కరికీ ఐదు సులువైన రూల్స్.",
+  "hi": "{brand} से लोगों को कॉल या मैसेज करने वाले हर किसी के लिए पाँच सीधे नियम।",
+  "kn": "{brand} ಮೂಲಕ ಜನರಿಗೆ ಕಾಲ್ ಅಥವಾ ಮೆಸೇಜ್ ಮಾಡುವ ಎಲ್ಲರಿಗೂ ಐದು ಸರಳ ನಿಯಮಗಳು.",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
@@ -1386,10 +1386,10 @@
   }
  },
  "pub.aup.4.t": {
-  "en": "Your business is the caller. The assistant says it is an assistant, and never pretends to be a person.",
-  "te": "కాల్ చేసేది మీ బిజినెస్. అసిస్టెంట్ తాను అసిస్టెంట్ అని చెబుతుంది, మనిషిలా నటించదు.",
-  "hi": "कॉल करने वाला आपका बिज़नेस है। असिस्टेंट बताता है कि वह असिस्टेंट है, और इंसान होने का दिखावा नहीं करता।",
-  "kn": "ಕಾಲ್ ಮಾಡುವುದು ನಿಮ್ಮ ಬಿಸಿನೆಸ್. ಅಸಿಸ್ಟೆಂಟ್ ತಾನು ಅಸಿಸ್ಟೆಂಟ್ ಎಂದು ಹೇಳುತ್ತದೆ, ಮನುಷ್ಯನಂತೆ ನಟಿಸುವುದಿಲ್ಲ.",
+  "en": "Your business is the caller. The assistant never pretends to be a person, and says it is an AI assistant when asked; by default it says so at the start.",
+  "te": "కాల్ చేసేది మీ బిజినెస్. అసిస్టెంట్ మనిషిలా ఎప్పుడూ నటించదు; అడిగితే తాను AI అసిస్టెంట్ అని చెబుతుంది; డిఫాల్ట్‌గా మొదట్లోనే ఆ విషయం చెబుతుంది.",
+  "hi": "कॉल करने वाला आपका बिज़नेस है। असिस्टेंट कभी इंसान होने का दिखावा नहीं करता, और पूछने पर बताता है कि वह AI असिस्टेंट है; डिफ़ॉल्ट रूप से वह शुरुआत में ही यह बता देता है।",
+  "kn": "ಕಾಲ್ ಮಾಡುವುದು ನಿಮ್ಮ ಬಿಸಿನೆಸ್. ಅಸಿಸ್ಟೆಂಟ್ ಮನುಷ್ಯನಂತೆ ಎಂದಿಗೂ ನಟಿಸುವುದಿಲ್ಲ; ಕೇಳಿದರೆ ತಾನು AI ಅಸಿಸ್ಟೆಂಟ್ ಎಂದು ಹೇಳುತ್ತದೆ; ಡಿಫಾಲ್ಟ್ ಆಗಿ ಆರಂಭದಲ್ಲೇ ಅದನ್ನು ಹೇಳುತ್ತದೆ.",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
@@ -1440,6 +1440,17 @@
    "kn": "reviewed"
   }
  },
+ "pub.aup.full": {
+  "en": "Read the full Acceptable Use Policy",
+  "te": "పూర్తి Acceptable Use Policy చదవండి (ఇంగ్లీష్)",
+  "hi": "पूरी Acceptable Use Policy पढ़ें (अंग्रेज़ी)",
+  "kn": "ಪೂರ್ತಿ Acceptable Use Policy ಓದಿ (ಇಂಗ್ಲಿಷ್)",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
  "pub.refund.meta.t": {
   "en": "Refunds: {brand}",
   "te": "రిఫండ్స్: {brand}",
@@ -1452,10 +1463,10 @@
   }
  },
  "pub.refund.meta.d": {
-  "en": "What you can get back, in plain words. Draft for approval.",
-  "te": "మీకు ఏం తిరిగి వస్తుంది, సులువైన మాటల్లో. ఆమోదం కోసం డ్రాఫ్ట్.",
-  "hi": "आपको क्या वापस मिल सकता है, आसान शब्दों में। अप्रूवल के लिए ड्राफ्ट।",
-  "kn": "ನಿಮಗೆ ಏನು ವಾಪಸ್ ಸಿಗುತ್ತದೆ, ಸರಳ ಮಾತುಗಳಲ್ಲಿ. ಒಪ್ಪಿಗೆಗಾಗಿ ಡ್ರಾಫ್ಟ್.",
+  "en": "Payments are non-refundable. When we do refund a payment, and how to ask.",
+  "te": "పేమెంట్లకు రిఫండ్ ఉండదు. ఏ సందర్భాల్లో రిఫండ్ చేస్తాం, ఎలా అడగాలి.",
+  "hi": "पेमेंट का रिफ़ंड नहीं होता। हम किन हालात में रिफ़ंड करते हैं, और कैसे माँगें।",
+  "kn": "ಪೇಮೆಂಟ್‌ಗಳಿಗೆ ರಿಫಂಡ್ ಇಲ್ಲ. ಯಾವ ಸಂದರ್ಭಗಳಲ್ಲಿ ರಿಫಂಡ್ ಮಾಡುತ್ತೇವೆ, ಹೇಗೆ ಕೇಳಬೇಕು.",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
@@ -1473,99 +1484,66 @@
    "kn": "reviewed"
   }
  },
- "pub.refund.sub": {
-  "en": "What you can get back, in plain words.",
-  "te": "మీకు ఏం తిరిగి వస్తుంది, సులువైన మాటల్లో.",
-  "hi": "आपको क्या वापस मिल सकता है, आसान शब्दों में।",
-  "kn": "ನಿಮಗೆ ಏನು ವಾಪಸ್ ಸಿಗುತ್ತದೆ, ಸರಳ ಮಾತುಗಳಲ್ಲಿ.",
+ "pub.refund.lead": {
+  "en": "Payments are non-refundable. Once you buy a plan or add credits, we don't refund it.",
+  "te": "పేమెంట్లకు రిఫండ్ ఉండదు. మీరు ప్లాన్ కొన్నా, క్రెడిట్స్ యాడ్ చేసినా, ఆ డబ్బు తిరిగి ఇవ్వం.",
+  "hi": "पेमेंट का रिफ़ंड नहीं होता। प्लान ख़रीदने या क्रेडिट जोड़ने के बाद हम वह पैसा वापस नहीं करते।",
+  "kn": "ಪೇಮೆಂಟ್‌ಗಳಿಗೆ ರಿಫಂಡ್ ಇಲ್ಲ. ನೀವು ಪ್ಲಾನ್ ಕೊಂಡರೂ ಕ್ರೆಡಿಟ್ ಸೇರಿಸಿದರೂ, ಆ ಹಣವನ್ನು ವಾಪಸ್ ಕೊಡುವುದಿಲ್ಲ.",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
    "kn": "reviewed"
   }
  },
- "pub.refund.1.h": {
-  "en": "Unused credits.",
-  "te": "వాడని క్రెడిట్స్.",
-  "hi": "बिना इस्तेमाल के क्रेडिट।",
-  "kn": "ಬಳಸದ ಕ್ರೆಡಿಟ್‌ಗಳು.",
+ "pub.refund.when": {
+  "en": "We will refund a payment if:",
+  "te": "ఈ సందర్భాల్లో పేమెంట్ రిఫండ్ చేస్తాం:",
+  "hi": "इन हालात में हम पेमेंट रिफ़ंड करेंगे:",
+  "kn": "ಈ ಸಂದರ್ಭಗಳಲ್ಲಿ ಪೇಮೆಂಟ್ ರಿಫಂಡ್ ಮಾಡುತ್ತೇವೆ:",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
    "kn": "reviewed"
   }
  },
- "pub.refund.1.t": {
-  "en": "Credits you have not used can be refunded within {refund_days} days of the day you bought them.",
-  "te": "మీరు వాడని క్రెడిట్స్‌ని, కొన్న రోజు నుంచి {refund_days} రోజుల్లోపు రిఫండ్ చేయవచ్చు.",
-  "hi": "जो क्रेडिट आपने इस्तेमाल नहीं किए, वे ख़रीदने के दिन से {refund_days} दिन के अंदर रिफ़ंड हो सकते हैं।",
-  "kn": "ನೀವು ಬಳಸದ ಕ್ರೆಡಿಟ್‌ಗಳನ್ನು ಕೊಂಡ ದಿನದಿಂದ {refund_days} ದಿನಗಳೊಳಗೆ ರಿಫಂಡ್ ಮಾಡಬಹುದು.",
+ "pub.refund.when.1": {
+  "en": "you were charged twice,",
+  "te": "మీకు రెండుసార్లు ఛార్జ్ అయితే,",
+  "hi": "आपसे दो बार पैसे कट गए हों,",
+  "kn": "ನಿಮಗೆ ಎರಡು ಬಾರಿ ಚಾರ್ಜ್ ಆಗಿದ್ದರೆ,",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
    "kn": "reviewed"
   }
  },
- "pub.refund.2.h": {
-  "en": "Credits never expire.",
-  "te": "క్రెడిట్స్ ఎప్పటికీ అయిపోవు.",
-  "hi": "क्रेडिट कभी ख़त्म नहीं होते।",
-  "kn": "ಕ್ರೆಡಿಟ್‌ಗಳು ಎಂದಿಗೂ ಮುಗಿಯುವುದಿಲ್ಲ.",
+ "pub.refund.when.2": {
+  "en": "you paid but didn't receive the plan or credits,",
+  "te": "మీరు పే చేసినా ప్లాన్ లేదా క్రెడిట్స్ రాకపోతే,",
+  "hi": "आपने पेमेंट किया पर प्लान या क्रेडिट नहीं मिले,",
+  "kn": "ನೀವು ಪೇ ಮಾಡಿದರೂ ಪ್ಲಾನ್ ಅಥವಾ ಕ್ರೆಡಿಟ್ ಸಿಗದಿದ್ದರೆ,",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
    "kn": "reviewed"
   }
  },
- "pub.refund.2.t": {
-  "en": "You can keep them for later. You only need to ask for a refund if you want your money back.",
-  "te": "తర్వాత కోసం ఉంచుకోవచ్చు. డబ్బు వెనక్కి కావాలంటేనే రిఫండ్ అడగండి.",
-  "hi": "आप उन्हें बाद के लिए रख सकते हैं। पैसे वापस चाहिए तभी रिफ़ंड माँगें।",
-  "kn": "ನಂತರಕ್ಕಾಗಿ ಇಟ್ಟುಕೊಳ್ಳಬಹುದು. ಹಣ ವಾಪಸ್ ಬೇಕಾದರೆ ಮಾತ್ರ ರಿಫಂಡ್ ಕೇಳಿ.",
+ "pub.refund.when.3": {
+  "en": "you didn't authorise the payment, or",
+  "te": "ఆ పేమెంట్‌కి మీరు అనుమతి ఇవ్వకపోతే, లేదా",
+  "hi": "वह पेमेंट आपकी इजाज़त के बिना हुआ हो, या",
+  "kn": "ಆ ಪೇಮೆಂಟ್‌ಗೆ ನೀವು ಒಪ್ಪಿಗೆ ಕೊಡದಿದ್ದರೆ, ಅಥವಾ",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
    "kn": "reviewed"
   }
  },
- "pub.refund.3.h": {
-  "en": "Only unused credits.",
-  "te": "వాడని క్రెడిట్స్‌కి మాత్రమే.",
-  "hi": "सिर्फ़ बिना इस्तेमाल वाले क्रेडिट।",
-  "kn": "ಬಳಸದ ಕ್ರೆಡಿಟ್‌ಗಳಿಗೆ ಮಾತ್ರ.",
-  "status": {
-   "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed"
-  }
- },
- "pub.refund.3.t": {
-  "en": "Credits already used for calls or messages are not refunded. The free start credits cannot be paid out or refunded.",
-  "te": "కాల్స్ లేదా మెసేజ్‌లకు ఇప్పటికే వాడిన క్రెడిట్స్‌కి రిఫండ్ లేదు. ఉచిత స్టార్ట్ క్రెడిట్స్‌ని డబ్బుగా ఇవ్వడం, రిఫండ్ చేయడం కుదరదు.",
-  "hi": "कॉल या मैसेज में पहले ही इस्तेमाल हो चुके क्रेडिट का रिफ़ंड नहीं होता। फ्री स्टार्ट क्रेडिट को पैसे में नहीं दिया जा सकता और उनका रिफ़ंड नहीं होता।",
-  "kn": "ಕಾಲ್ ಅಥವಾ ಮೆಸೇಜ್‌ಗೆ ಈಗಾಗಲೇ ಬಳಸಿದ ಕ್ರೆಡಿಟ್‌ಗಳಿಗೆ ರಿಫಂಡ್ ಇಲ್ಲ. ಉಚಿತ ಶುರುವಿನ ಕ್ರೆಡಿಟ್‌ಗಳನ್ನು ಹಣವಾಗಿ ಕೊಡಲು, ರಿಫಂಡ್ ಮಾಡಲು ಆಗುವುದಿಲ್ಲ.",
-  "status": {
-   "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed"
-  }
- },
- "pub.refund.4.h": {
-  "en": "Back to where it came from.",
-  "te": "ఎక్కడి నుంచి వచ్చిందో అక్కడికే.",
-  "hi": "जहाँ से आया, वहीं वापस।",
-  "kn": "ಎಲ್ಲಿಂದ ಬಂತೋ ಅಲ್ಲಿಗೇ.",
-  "status": {
-   "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed"
-  }
- },
- "pub.refund.4.t": {
-  "en": "A refund goes back to the payment method you paid with. We do not pay it out any other way.",
-  "te": "రిఫండ్ మీరు చెల్లించిన పేమెంట్ పద్ధతికే తిరిగి వెళ్తుంది. వేరే విధంగా ఇవ్వం.",
-  "hi": "रिफ़ंड उसी पेमेंट तरीक़े पर वापस जाता है जिससे आपने पेमेंट किया था। हम किसी और तरह से नहीं देते।",
-  "kn": "ರಿಫಂಡ್ ನೀವು ಪೇಮೆಂಟ್ ಮಾಡಿದ ವಿಧಾನಕ್ಕೇ ವಾಪಸ್ ಹೋಗುತ್ತದೆ. ಬೇರೆ ರೀತಿಯಲ್ಲಿ ಕೊಡುವುದಿಲ್ಲ.",
+ "pub.refund.when.4": {
+  "en": "the law requires a refund.",
+  "te": "చట్టం ప్రకారం రిఫండ్ ఇవ్వాల్సి ఉంటే.",
+  "hi": "क़ानून के हिसाब से रिफ़ंड देना ज़रूरी हो।",
+  "kn": "ಕಾನೂನಿನ ಪ್ರಕಾರ ರಿಫಂಡ್ ಕೊಡಬೇಕಿದ್ದರೆ.",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
@@ -1573,10 +1551,21 @@
   }
  },
  "pub.refund.end": {
-  "en": "To ask for a refund write to {mail}. We answer within 2 working days.",
-  "te": "రిఫండ్ అడగాలంటే {mail} కి రాయండి. 2 పని రోజుల్లో జవాబు ఇస్తాం.",
-  "hi": "रिफ़ंड माँगने के लिए {mail} पर लिखें। हम 2 कार्य-दिवस में जवाब देते हैं।",
-  "kn": "ರಿಫಂಡ್ ಕೇಳಲು {mail} ಗೆ ಬರೆಯಿರಿ. 2 ಕೆಲಸದ ದಿನಗಳಲ್ಲಿ ಉತ್ತರಿಸುತ್ತೇವೆ.",
+  "en": "Write to {mail} within {refund_days} days of the payment. We reply within 2 working days.",
+  "te": "పేమెంట్ చేసిన {refund_days} రోజుల్లోపు {mail} కి రాయండి. 2 పని రోజుల్లో జవాబు ఇస్తాం.",
+  "hi": "पेमेंट के {refund_days} दिन के अंदर {mail} पर लिखें। हम 2 कार्य-दिवस में जवाब देते हैं।",
+  "kn": "ಪೇಮೆಂಟ್ ಮಾಡಿದ {refund_days} ದಿನಗಳೊಳಗೆ {mail} ಗೆ ಬರೆಯಿರಿ. 2 ಕೆಲಸದ ದಿನಗಳಲ್ಲಿ ಉತ್ತರಿಸುತ್ತೇವೆ.",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "pub.refund.rights": {
+  "en": "This doesn't limit your legal rights.",
+  "te": "ఇది మీ చట్టపరమైన హక్కులను తగ్గించదు.",
+  "hi": "इससे आपके क़ानूनी अधिकार कम नहीं होते।",
+  "kn": "ಇದು ನಿಮ್ಮ ಕಾನೂನು ಹಕ್ಕುಗಳನ್ನು ಕಡಿಮೆ ಮಾಡುವುದಿಲ್ಲ.",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
@@ -2050,17 +2039,6 @@
   "te": "కాల్ చేసే బిజినెస్‌గా మీ బాధ్యతలు",
   "hi": "कॉल करने वाले बिज़नेस के तौर पर आपकी ज़िम्मेदारियाँ",
   "kn": "ಕಾಲ್ ಮಾಡುವ ಬಿಸಿನೆಸ್ ಆಗಿ ನಿಮ್ಮ ಜವಾಬ್ದಾರಿಗಳು",
-  "status": {
-   "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed"
-  }
- },
- "pub.aup.duty.draft": {
-  "en": "Draft: it waits for our advocate's review and may change.",
-  "te": "డ్రాఫ్ట్: మా లాయర్ చూసేంతవరకు ఇది ఖరారు కాదు, మారవచ్చు.",
-  "hi": "ड्राफ़्ट: यह हमारे वकील की जाँच तक पक्का नहीं है और बदल सकता है।",
-  "kn": "ಡ್ರಾಫ್ಟ್: ನಮ್ಮ ವಕೀಲರು ನೋಡುವವರೆಗೆ ಇದು ಅಂತಿಮವಲ್ಲ, ಬದಲಾಗಬಹುದು.",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",

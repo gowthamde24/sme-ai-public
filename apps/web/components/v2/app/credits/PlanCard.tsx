@@ -8,6 +8,7 @@ import type { BillingBalance } from "@/lib/billing-v6/balance";
 import type { Pricing } from "@/lib/billing-v6/pricing";
 import { payOrder } from "@/lib/credits/checkout";
 
+import { NoRefundLine } from "../NoRefundLine";
 import { Card } from "../Card";
 import { alertBox, btnMain, btnQuiet, okBox } from "../ui";
 import { makeT, type Words } from "../words";
@@ -82,6 +83,7 @@ export function PlanCard({ pricing, balance, owner, words, actions }: { pricing:
           );
         })}
       </ul>
+      {owner ? <NoRefundLine words={words} className="mt-3" /> : null}
       {owner && sub && !sub.cancelAtPeriodEnd ? (
         <p className="m-0 mt-3">
           <button type="button" disabled={busy !== null} onClick={() => void cancel()} className={btnQuiet} data-part="cancel-plan">

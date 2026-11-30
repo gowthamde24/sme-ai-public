@@ -36,7 +36,7 @@ describe("Before you start calling", () => {
     expect(rows[1]).toHaveTextContent("Calls are made only between 10:00 and 21:00.");
     expect(rows[2]).toHaveTextContent("If someone asks not to be called again, we add them to your do-not-call list automatically.");
     expect(rows[3]).toHaveTextContent("Your business is the caller on every call. You are responsible for what is said and who is called.");
-    expect(rows[4]).toHaveTextContent("Every call starts by saying it is an AI assistant calling for your business.");
+    expect(rows[4]).toHaveTextContent("By default every call starts by saying it is an AI assistant calling for your business. It never claims to be a person, and says it is an AI when asked.");
     expect(rows[5]).toHaveTextContent("Registered telemarketing rules (DND/DLT) may apply to your business.");
     expect(screen.getByRole("heading", { name: "Before you start calling" })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Learn more" })).toHaveAttribute("href", "/acceptable-use");

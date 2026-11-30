@@ -27,7 +27,7 @@ describe("calling.rules strings", () => {
     expect(dict["calling.rules.2"].en).toBe("Calls are made only between 10:00 and 21:00.");
     expect(dict["calling.rules.3"].en).toBe("If someone asks not to be called again, we add them to your do-not-call list automatically.");
     expect(dict["calling.rules.4"].en).toBe("Your business is the caller on every call. You are responsible for what is said and who is called.");
-    expect(dict["calling.rules.5"].en).toBe("Every call starts by saying it is an AI assistant calling for your business.");
+    expect(dict["calling.rules.5"].en).toBe("By default every call starts by saying it is an AI assistant calling for your business. It never claims to be a person, and says it is an AI when asked.");
     expect(dict["calling.rules.6"].en).toBe("Registered telemarketing rules (DND/DLT) may apply to your business.");
   });
   it("every key has all four languages, the three others in their own script (no other Indian script mixed in), none of the banned bookish words", () => {

@@ -13,8 +13,8 @@ import talk from "./talk-types.json";
  */
 export const FREE_START = { rupees: 100, minutes: 20 } as const;
 
-/** Unused credits can be refunded within this many days of the purchase (planner decision, 29 Nov 2026; the same number as the legal draft's 14-day window). */
-export const REFUND_DAYS = 14;
+/** Payments are non-refundable; in the few cases where one is refunded, the person writes within this many days of the payment (the owner's refund policy, 30 Nov 2026). */
+export const REFUND_DAYS = 7;
 
 export type HelpArticle = { slug: string; key: "setup" | "sell" | "number" | "sources" | "billing" | "rules" | "recording" | "delete" | "languages" | "contact"; /** The wording waits for the owner's approval (what the product tells people on a call): shown with the Draft tag. */ draft?: true };
 

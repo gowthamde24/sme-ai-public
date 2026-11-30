@@ -64,7 +64,7 @@ describe("SEO with the launch switch on", () => {
     const urls = s.map((e) => e.url);
     // every page of the site in every language, then the three legal pages
     const expected = allTargets().flatMap((t) => LANDING_LANGS.map((l) => `https://stack19.com${sitePath(l, t) === "/" ? "/" : sitePath(l, t)}`));
-    expect(urls).toEqual([...expected, "https://stack19.com/privacy", "https://stack19.com/terms", "https://stack19.com/data-deletion"]);
+    expect(urls).toEqual([...expected, "https://stack19.com/privacy", "https://stack19.com/terms", "https://stack19.com/data-deletion", "https://stack19.com/acceptable-use/policy"]);
     expect(urls).toEqual(expect.arrayContaining(["https://stack19.com/pricing", "https://stack19.com/te/pricing", "https://stack19.com/hi/construction", "https://stack19.com/kn/education", "https://stack19.com/ta/pricing", "https://stack19.com/textiles"]));
     expect(new Set(urls).size).toBe(urls.length);
     for (const e of s.filter((x) => x.url.includes("/pricing"))) expect(Object.keys(e.alternates?.languages ?? {}).sort()).toEqual(["en-IN", "hi-IN", "kn-IN", "ta-IN", "te-IN"]);

@@ -16,7 +16,7 @@ const chip = (on: boolean) => `min-h-11 rounded-md border px-4 text-sm font-semi
 const hearBtn = "mt-2 inline-flex min-h-11 items-center rounded-md border border-edge bg-surface px-4 text-sm font-semibold text-ink hover:bg-surface-2";
 
 export type SpeaksOut = { ok: true; data: HowSpeaks } | { ok: false; error: string };
-export type SpeaksPanel = { initial: HowSpeaks; /** the test mode (made-up choices kept in this browser): the panel says so */ demo: boolean; save: (change: SpeaksChange) => Promise<SpeaksOut> };
+export type SpeaksPanel = { initial: HowSpeaks; /** the test mode (made-up choices kept in this browser): the panel says so */ demo: boolean; save: (change: SpeaksChange) => Promise<SpeaksOut>; /** the written promise, as the API words it (needed to turn the AI mention off; without it the switch can only be turned on) */ promise?: () => Promise<{ ok: true; data: import("@/lib/talk-training/ai-undertaking").AiUndertaking } | { ok: false; error: string }> };
 
 export type Draft = { tone: SpeakTone; words: Record<SpeakLang, { style: SpeakStyle }>; introduceAs: IntroduceAs };
 export const draftOf = (h: HowSpeaks): Draft => ({
