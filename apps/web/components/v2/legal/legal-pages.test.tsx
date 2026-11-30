@@ -101,7 +101,7 @@ describe("/privacy and /terms (job BH)", () => {
   });
   it("it names what we really keep and who handles it: the groups of data, the AI, calls not recorded, cookies, the processors list from our service", () => {
     const all = textOf(PRIVACY);
-    for (const word of ["phone numbers", "e-mail", "Messages and chats", "Calls are not recorded", "AI assistant", "Phone number documents", "Website visitors", "no analytics", "read from our service"]) expect(all, word).toContain(word);
+    for (const word of ["phone numbers", "e-mail", "Messages and chats", "We do not store the sound of calls", "AI assistant", "Phone number documents", "Website visitors", "no analytics", "read from our service"]) expect(all, word).toContain(word);
   });
   it("it says the assistant is an AI and that messages to customers may be written by AI and are labelled, in both texts", () => {
     for (const doc of [PRIVACY, TERMS]) {

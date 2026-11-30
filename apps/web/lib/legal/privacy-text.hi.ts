@@ -22,7 +22,7 @@ export const PRIVACY_HI: LegalText = {
               ["Your business", "The business name, team members, type of business, opening times, quiet hours and sending settings.", "To run the service for the business."],
               ["Your customers", "Names, phone numbers, e-mail addresses, what they asked for; whether each person agreed to be contacted, and who said STOP.", "So the business can answer and follow up people who asked to hear from it. We handle this only for the business."],
               ["Messages and chats", "Messages drafted for or sent to customers, their status and history, who approved them; your chats with our AI assistant.", "To prepare, send and track messages; to answer you."],
-              ["Calls", "If the business uses our AI assistant to call people who enquired: the words of the call written out as text, with its time, length, language and outcome. Calls are not recorded.", "So the business can read what was said."],
+              ["Calls", "If the business uses our AI assistant to call people who enquired: the words of the call written out as text, with its time, length, language and outcome. We do not store the sound of calls.", "So the business can read what was said."],
               ["Phone number documents", "Documents needed to register your business phone number are given by you to our telephony provider (VoiceLink); Stack19 does not keep them. We keep only the application status.", "To register a business phone number for you."],
               ["Website visitors", "If you join the waitlist: your name, kind of business, city, phone number or e-mail, language, and whether you ticked the box for news. If you write to us: what you send.", "To reply and to keep the list you asked to join."],
               ["Records of use", "A security log of who did what in a workspace and when; counts of AI use; short-lived records of sign-in attempts.", "To keep the service safe and working."],
@@ -62,7 +62,7 @@ export const PRIVACY_HI: LegalText = {
         {
           ul: [
             "Your business's records, chats and call text: while the business uses {brand}. When the workspace is deleted, they are deleted with it.",
-            "Calls are not recorded, so there is no recording to keep.",
+            "We do not store the sound of calls, so we have no recording to keep.",
             "The security log: {log_days} days. Waitlist sign-ups and complaints: 12 months.",
             "Phone number documents: not stored by us (section 1). We keep only the registration number, its status and the type of document.",
             "Business details from Google Maps in the Lead Finder: not more than a month.",
