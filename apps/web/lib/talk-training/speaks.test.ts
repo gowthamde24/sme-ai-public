@@ -45,8 +45,10 @@ describe("How your assistant speaks (C1's fixed contract): the shapes and the ru
     expect(speaksProblem({ sayAi: true })).toBeNull();
     expect(speaksProblem({ sayAi: "yes" })).toBe("say_ai");
     expect(speaksProblem({ sayAi: false })).toBe("say_ai_undertaking"); // off only with the written undertaking
-    expect(speaksProblem({ sayAi: false, sayAiUndertaking: true })).toBeNull();
-    expect(speaksToApi({ sayAi: false, sayAiUndertaking: true })).toEqual({ say_ai_when_greeting: false, say_ai_undertaking: { accepted: true } });
+    expect(speaksProblem({ sayAi: false, sayAiUndertaking: "ai-mention-off-2026-11-30" })).toBeNull();
+    expect(speaksProblem({ sayAi: false, sayAiUndertaking: true as never })).toBe("say_ai_undertaking"); // the old shape: no version, the API would refuse it
+    expect(speaksProblem({ sayAi: false, sayAiUndertaking: "not a version!" })).toBe("say_ai_undertaking");
+    expect(speaksToApi({ sayAi: false, sayAiUndertaking: "ai-mention-off-2026-11-30" })).toEqual({ say_ai_when_greeting: false, say_ai_undertaking: { accepted: true, version: "ai-mention-off-2026-11-30" } });
     expect(speaksProblem({ words: { ml: { style: "everyday_pure" } } })).toBe("language");
     expect(speaksProblem({ words: { te: {} } })).toBe("language");
     expect(speaksProblem({ introduceAs: { kind: "custom", text: "Gowtham's AI assistant" } })).toBeNull();

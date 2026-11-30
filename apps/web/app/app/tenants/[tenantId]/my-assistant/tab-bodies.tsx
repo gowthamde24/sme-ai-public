@@ -24,7 +24,7 @@ import { chooseVoiceAction, hearVoiceAction, toneExampleAction } from "../voice-
 import { saveCallLimitAction } from "../call-limit-actions";
 import { loadTalkPrefsAction, previewTalkPrefsAction, saveTalkPrefsAction, undoTalkPrefsAction } from "../talk-prefs-actions";
 import { addFactAction, addFileAction, addPasteAction, decideFactAction, discardSourceAction, draftFactsAction, editFactAction } from "../lead-setup-actions";
-import { saveSpeaksAction } from "../ai-team/training/speaks-actions";
+import { readUndertakingAction, saveSpeaksAction } from "../ai-team/training/speaks-actions";
 import { SpeedToLead } from "@/components/v2/app/assistant/LazySpeedToLead";
 import { saveSpeedRulesAction } from "../outreach-actions";
 import type { readKnowledgeTab, readRulesTab, readVoiceTab } from "./my-assistant-data";
@@ -106,7 +106,7 @@ export function voiceTab({ lang, t, tenantId, base, owner, data, business, owner
   // the name of the voice that speaks in each language now (the greeting's "Hear it" says it)
   const voiceNames: Partial<Record<string, string>> = {};
   if (pickerOn) for (const l of data.languages) voiceNames[l] = pickerOn.voices.find((v) => v.id === pickerOn.active[l] && v.language === l)?.name ?? pickerOn.voices.find((v) => v.language === l && v.gender === pickerOn.gender && (v.id === pickerOn.choices[l] || (!pickerOn.choices[l] && v.isDefault)))?.name;
-  const speaksPanel = speaks ? { ...speaks, save: saveSpeaksAction.bind(null, tenantId) } : null;
+  const speaksPanel = speaks ? { ...speaks, save: saveSpeaksAction.bind(null, tenantId), promise: readUndertakingAction.bind(null, tenantId) } : null;
   const cards = (
     <>
       {!picker && !training && !speaks ? <EmptyNext title={t("mya.v.empty.t")} text={t("mya.v.empty.d")} action={{ href: `${base}/settings?section=assistant`, label: t("mya.v.empty.go") }} /> : null}

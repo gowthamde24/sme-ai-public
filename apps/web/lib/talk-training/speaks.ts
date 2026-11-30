@@ -1,3 +1,4 @@
+import { UNDERTAKING_VERSION } from "./ai-undertaking";
 import { introduceProblem, introduceToApi, parseIntroduceAs, type IntroduceAs } from "./introduce";
 
 /**
@@ -43,7 +44,7 @@ export type HowSpeaks = {
   updatedAt: string | null;
 };
 /** What the Owner changes: any subset (a key left out is not changed). `tone: null` resets to the business type's usual. */
-export type SpeaksChange = { tone?: SpeakTone | null; words?: Partial<Record<SpeakLang, { style?: SpeakStyle }>>; introduceAs?: IntroduceAs; background?: Background | null; sayAi?: boolean | null; /** Needed with `sayAi: false`: the Owner accepted the written undertaking (the API keeps the date and who). */ sayAiUndertaking?: true };
+export type SpeaksChange = { tone?: SpeakTone | null; words?: Partial<Record<SpeakLang, { style?: SpeakStyle }>>; introduceAs?: IntroduceAs; background?: Background | null; sayAi?: boolean | null; /** Needed with `sayAi: false`: the Owner accepted the written undertaking (the API keeps the date and who). */ sayAiUndertaking?: /** the version of the promise that was shown and accepted */ string };
 
 const isRec = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
 const one = <T extends string>(list: readonly T[], v: unknown): T | null => ((list as readonly unknown[]).includes(v) ? (v as T) : null);
@@ -137,8 +138,8 @@ export function speaksProblem(c: unknown): SpeaksProblem | null {
   }
   if (c.background !== undefined && c.background !== null && one(BACKGROUNDS, c.background) === null) return "background";
   if (c.sayAi !== undefined && c.sayAi !== null && typeof c.sayAi !== "boolean") return "say_ai";
-  if (c.sayAiUndertaking !== undefined && c.sayAiUndertaking !== true) return "say_ai";
-  if (c.sayAi === false && c.sayAiUndertaking !== true) return "say_ai_undertaking"; // switching the greeting off needs the written undertaking (lawyer's opinion, 25 Nov 2026)
+  if (c.sayAiUndertaking !== undefined && (typeof c.sayAiUndertaking !== "string" || !UNDERTAKING_VERSION.test(c.sayAiUndertaking))) return "say_ai_undertaking";
+  if (c.sayAi === false && c.sayAiUndertaking === undefined) return "say_ai_undertaking"; // off only with the written promise, in the version that was shown (C1, greeting-disclosure.md)
   if (c.introduceAs !== undefined) {
     const ia = parseIntroduceAs(c.introduceAs);
     if (!ia || introduceProblem(ia) !== null) return "introduce";
@@ -154,6 +155,6 @@ export function speaksToApi(c: SpeaksChange): Record<string, unknown> {
     ...(c.introduceAs ? { introduce_as: introduceToApi(c.introduceAs) } : {}),
     ...(c.background !== undefined ? { background: c.background } : {}),
     ...(c.sayAi !== undefined ? { say_ai_when_greeting: c.sayAi } : {}),
-    ...(c.sayAiUndertaking ? { say_ai_undertaking: { accepted: true } } : {}),
+    ...(c.sayAiUndertaking ? { say_ai_undertaking: { accepted: true, version: c.sayAiUndertaking } } : {}),
   };
 }

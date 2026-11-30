@@ -88823,10 +88823,10 @@
   }
  },
  "tc.no.no_ai_disclosure": {
-  "en": "'Say AI assistant when greeting' is on, but the opening line does not say it is an AI assistant, so the call was not placed. No call was made. Change the opening line, or turn that switch off in Your assistant's voice, then try again.",
-  "te": "'గ్రీటింగ్‌లో AI అసిస్టెంట్ అని చెప్పండి' ఆన్‌లో ఉంది, కానీ ఓపెనింగ్ లైన్‌లో AI అసిస్టెంట్ అని లేదు, అందుకే కాల్ చేయలేదు. కాల్ వెళ్ళలేదు. ఓపెనింగ్ లైన్ మార్చండి, లేదా 'మీ అసిస్టెంట్ వాయిస్'లో ఆ స్విచ్ ఆఫ్ చేసి మళ్లీ ప్రయత్నించండి.",
-  "hi": "'ग्रीटिंग में AI असिस्टेंट बोलें' चालू है, पर ओपनिंग लाइन में AI असिस्टेंट नहीं लिखा, इसलिए कॉल नहीं की गई। कोई कॉल नहीं हुई। ओपनिंग लाइन बदलें, या 'आपके असिस्टेंट की आवाज़' में वह स्विच बंद करके फिर कोशिश करें।",
-  "kn": "'ಗ್ರೀಟಿಂಗ್‌ನಲ್ಲಿ AI ಅಸಿಸ್ಟೆಂಟ್ ಎಂದು ಹೇಳಿ' ಆನ್ ಇದೆ, ಆದರೆ ಓಪನಿಂಗ್ ಲೈನ್‌ನಲ್ಲಿ AI ಅಸಿಸ್ಟೆಂಟ್ ಎಂದು ಇಲ್ಲ, ಅದಕ್ಕೆ ಕಾಲ್ ಮಾಡಲಿಲ್ಲ. ಕಾಲ್ ಹೋಗಿಲ್ಲ. ಓಪನಿಂಗ್ ಲೈನ್ ಬದಲಿಸಿ, ಅಥವಾ 'ನಿಮ್ಮ ಅಸಿಸ್ಟೆಂಟ್ ಧ್ವನಿ'ಯಲ್ಲಿ ಆ ಸ್ವಿಚ್ ಆಫ್ ಮಾಡಿ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.",
+  "en": "\"Say it's an AI assistant in the opening line\" is on, but the opening line does not say it is an AI assistant, so the call was not placed. No call was made. Change the opening line, or turn that switch off in Your assistant's voice, then try again.",
+  "te": "\"ఓపెనింగ్ లైన్‌లో ఇది AI అసిస్టెంట్ అని చెప్పాలి\" ఆన్‌లో ఉంది, కానీ ఓపెనింగ్ లైన్‌లో AI అసిస్టెంట్ అని లేదు, అందుకే కాల్ చేయలేదు. కాల్ వెళ్ళలేదు. ఓపెనింగ్ లైన్ మార్చండి, లేదా 'మీ అసిస్టెంట్ వాయిస్'లో ఆ స్విచ్ ఆఫ్ చేసి మళ్లీ ప్రయత్నించండి.",
+  "hi": "\"ओपनिंग लाइन में बताएँ कि यह AI असिस्टेंट है\" चालू है, पर ओपनिंग लाइन में AI असिस्टेंट नहीं लिखा, इसलिए कॉल नहीं की गई। कोई कॉल नहीं हुई। ओपनिंग लाइन बदलें, या 'आपके असिस्टेंट की आवाज़' में वह स्विच बंद करके फिर कोशिश करें।",
+  "kn": "\"ಓಪನಿಂಗ್ ಲೈನ್‌ನಲ್ಲಿ ಇದು AI ಅಸಿಸ್ಟೆಂಟ್ ಎಂದು ಹೇಳಬೇಕು\" ಆನ್ ಇದೆ, ಆದರೆ ಓಪನಿಂಗ್ ಲೈನ್‌ನಲ್ಲಿ AI ಅಸಿಸ್ಟೆಂಟ್ ಎಂದು ಇಲ್ಲ, ಅದಕ್ಕೆ ಕಾಲ್ ಮಾಡಲಿಲ್ಲ. ಕಾಲ್ ಹೋಗಿಲ್ಲ. ಓಪನಿಂಗ್ ಲೈನ್ ಬದಲಿಸಿ, ಅಥವಾ 'ನಿಮ್ಮ ಅಸಿಸ್ಟೆಂಟ್ ಧ್ವನಿ'ಯಲ್ಲಿ ಆ ಸ್ವಿಚ್ ಆಫ್ ಮಾಡಿ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
@@ -124509,10 +124509,10 @@
   }
  },
  "vc.ai.t": {
-  "en": "Say 'AI assistant' when greeting",
-  "te": "గ్రీటింగ్‌లో 'AI అసిస్టెంట్' అని చెప్పండి",
-  "hi": "ग्रीटिंग में 'AI असिस्टेंट' बोलें",
-  "kn": "ಗ್ರೀಟಿಂಗ್‌ನಲ್ಲಿ 'AI ಅಸಿಸ್ಟೆಂಟ್' ಎಂದು ಹೇಳಿ",
+  "en": "Say it's an AI assistant in the opening line",
+  "te": "ఓపెనింగ్ లైన్‌లో ఇది AI అసిస్టెంట్ అని చెప్పాలి",
+  "hi": "ओपनिंग लाइन में बताएँ कि यह AI असिस्टेंट है",
+  "kn": "ಓಪನಿಂಗ್ ಲೈನ್‌ನಲ್ಲಿ ಇದು AI ಅಸಿಸ್ಟೆಂಟ್ ಎಂದು ಹೇಳಬೇಕು",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
@@ -124520,10 +124520,10 @@
   }
  },
  "vc.ai.d": {
-  "en": "On unless you turn it off. If a customer asks, it always says it's your AI assistant.",
-  "te": "మీరు ఆఫ్ చేస్తే తప్ప ఆన్‌లో ఉంటుంది. కస్టమర్ అడిగితే, అది ఎప్పుడూ మీ AI అసిస్టెంట్ అనే చెబుతుంది.",
-  "hi": "आप बंद न करें तो चालू रहता है। अगर कस्टमर पूछे, तो वह हमेशा बताता है कि वह आपका AI असिस्टेंट है।",
-  "kn": "ನೀವು ಆಫ್ ಮಾಡದಿದ್ದರೆ ಆನ್ ಆಗಿರುತ್ತದೆ. ಕಸ್ಟಮರ್ ಕೇಳಿದರೆ, ಅದು ಯಾವಾಗಲೂ ನಿಮ್ಮ AI ಅಸಿಸ್ಟೆಂಟ್ ಎಂದು ಹೇಳುತ್ತದೆ.",
+  "en": "If a caller asks, it will always say it is an AI. This cannot be turned off.",
+  "te": "కాల్‌లో ఎవరైనా అడిగితే, ఇది AI అని ఎప్పుడూ చెబుతుంది. దీన్ని ఆఫ్ చేయలేరు.",
+  "hi": "कॉल करने वाला पूछे तो यह हमेशा बताएगा कि यह AI है। इसे बंद नहीं किया जा सकता।",
+  "kn": "ಕಾಲ್‌ನಲ್ಲಿ ಯಾರಾದರೂ ಕೇಳಿದರೆ, ಇದು AI ಎಂದು ಯಾವಾಗಲೂ ಹೇಳುತ್ತದೆ. ಇದನ್ನು ಆಫ್ ಮಾಡಲು ಆಗುವುದಿಲ್ಲ.",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
@@ -136795,88 +136795,11 @@
    "kn": "reviewed"
   }
  },
- "vc.ai.off.t": {
-  "en": "Switch off the AI greeting",
-  "te": "AI గ్రీటింగ్ ఆఫ్ చేయండి",
-  "hi": "AI ग्रीटिंग बंद करें",
-  "kn": "AI ಗ್ರೀಟಿಂಗ್ ಆಫ್ ಮಾಡಿ",
-  "status": {
-   "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed"
-  }
- },
- "vc.ai.off.draft": {
-  "en": "Draft: the wording waits for the advocate's review.",
-  "te": "డ్రాఫ్ట్: ఈ మాటలు లాయర్ చూసేంతవరకు ఖరారు కాలేదు.",
-  "hi": "ड्राफ़्ट: ये शब्द वकील की जाँच तक पक्के नहीं हैं।",
-  "kn": "ಡ್ರಾಫ್ಟ್: ಈ ಮಾತುಗಳು ವಕೀಲರು ನೋಡುವವರೆಗೆ ಅಂತಿಮವಲ್ಲ.",
-  "status": {
-   "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed"
-  }
- },
- "vc.ai.off.1": {
-  "en": "The assistant will never say it is a person.",
-  "te": "అసిస్టెంట్ తాను మనిషినని ఎప్పుడూ చెప్పదు.",
-  "hi": "असिस्टेंट कभी नहीं कहेगा कि वह इंसान है।",
-  "kn": "ಅಸಿಸ್ಟೆಂಟ್ ತಾನು ಮನುಷ್ಯ ಎಂದು ಎಂದಿಗೂ ಹೇಳುವುದಿಲ್ಲ.",
-  "status": {
-   "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed"
-  }
- },
- "vc.ai.off.2": {
-  "en": "If a customer asks, it says it is your AI assistant.",
-  "te": "కస్టమర్ అడిగితే, అది మీ AI అసిస్టెంట్ అని చెబుతుంది.",
-  "hi": "कस्टमर पूछे तो वह बताएगा कि वह आपका AI असिस्टेंट है।",
-  "kn": "ಕಸ್ಟಮರ್ ಕೇಳಿದರೆ, ಅದು ನಿಮ್ಮ AI ಅಸಿಸ್ಟೆಂಟ್ ಎಂದು ಹೇಳುತ್ತದೆ.",
-  "status": {
-   "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed"
-  }
- },
- "vc.ai.off.3": {
-  "en": "Every call made without the AI greeting is logged.",
-  "te": "AI గ్రీటింగ్ లేకుండా చేసిన ప్రతి కాల్ లాగ్ అవుతుంది.",
-  "hi": "AI ग्रीटिंग के बिना की गई हर कॉल लॉग होती है।",
-  "kn": "AI ಗ್ರೀಟಿಂಗ್ ಇಲ್ಲದೆ ಮಾಡಿದ ಪ್ರತಿ ಕಾಲ್ ಲಾಗ್ ಆಗುತ್ತದೆ.",
-  "status": {
-   "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed"
-  }
- },
- "vc.ai.off.4": {
-  "en": "You are responsible for any rule that says people must be told they are speaking to an AI.",
-  "te": "ఎవరితో మాట్లాడుతున్నారో AI అని చెప్పాలనే ఏ నియమానికైనా మీరే బాధ్యులు.",
-  "hi": "लोगों को बताना ज़रूरी हो कि वे AI से बात कर रहे हैं, ऐसे किसी भी नियम की ज़िम्मेदारी आपकी है।",
-  "kn": "ಜನರಿಗೆ AI ಜೊತೆ ಮಾತಾಡುತ್ತಿದ್ದೀರಿ ಎಂದು ಹೇಳಬೇಕೆಂಬ ಯಾವುದೇ ನಿಯಮಕ್ಕೆ ನೀವೇ ಜವಾಬ್ದಾರರು.",
-  "status": {
-   "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed"
-  }
- },
  "vc.ai.off.accept": {
-  "en": "I accept this undertaking",
-  "te": "ఈ హామీని నేను అంగీకరిస్తున్నాను",
-  "hi": "मैं यह वचन स्वीकार करता/करती हूँ",
-  "kn": "ಈ ಭರವಸೆಯನ್ನು ನಾನು ಒಪ್ಪುತ್ತೇನೆ",
-  "status": {
-   "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed"
-  }
- },
- "vc.ai.off.date": {
-  "en": "Date: {date}",
-  "te": "తేదీ: {date}",
-  "hi": "तारीख़: {date}",
-  "kn": "ದಿನಾಂಕ: {date}",
+  "en": "I accept",
+  "te": "నేను అంగీకరిస్తున్నాను",
+  "hi": "मैं स्वीकार करता हूँ",
+  "kn": "ನಾನು ಒಪ್ಪುತ್ತೇನೆ",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
@@ -136884,7 +136807,7 @@
   }
  },
  "vc.ai.off.go": {
-  "en": "Switch it off",
+  "en": "Turn off",
   "te": "ఆఫ్ చేయండి",
   "hi": "बंद करें",
   "kn": "ಆಫ್ ಮಾಡಿ",
@@ -136895,10 +136818,10 @@
   }
  },
  "vc.ai.off.keep": {
-  "en": "Keep it on",
-  "te": "ఆన్‌లో ఉంచండి",
-  "hi": "चालू रखें",
-  "kn": "ಆನ್ ಆಗಿಯೇ ಇಡಿ",
+  "en": "Cancel",
+  "te": "రద్దు",
+  "hi": "रद्द करें",
+  "kn": "ರದ್ದು",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
@@ -136906,10 +136829,10 @@
   }
  },
  "vc.ai.off.since": {
-  "en": "Switched off on {date}, with your written undertaking.",
-  "te": "{date} న ఆఫ్ చేశారు, మీ రాతపూర్వక హామీతో.",
-  "hi": "{date} को बंद किया गया, आपके लिखित वचन के साथ।",
-  "kn": "{date} ರಂದು ಆಫ್ ಮಾಡಲಾಗಿದೆ, ನಿಮ್ಮ ಲಿಖಿತ ಭರವಸೆಯೊಂದಿಗೆ.",
+  "en": "Off since {date}: the Owner accepted the written promise.",
+  "te": "{date} నుంచి ఆఫ్: ఓనర్ రాతపూర్వక హామీని అంగీకరించారు.",
+  "hi": "{date} से बंद: मालिक ने लिखित वादा स्वीकार किया।",
+  "kn": "{date} ರಿಂದ ಆಫ್: ಓನರ್ ಲಿಖಿತ ಭರವಸೆಯನ್ನು ಒಪ್ಪಿದ್ದಾರೆ.",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
@@ -144358,6 +144281,39 @@
   "te": "రిఫండ్ పాలసీ చూడండి.",
   "hi": "रिफ़ंड पॉलिसी देखें।",
   "kn": "ರಿಫಂಡ್ ಪಾಲಿಸಿ ನೋಡಿ.",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "vc.ai.off.loading": {
+  "en": "Reading the promise…",
+  "te": "హామీ చదువుతున్నాం…",
+  "hi": "वादा पढ़ा जा रहा है…",
+  "kn": "ಭರವಸೆ ಓದುತ್ತಿದ್ದೇವೆ…",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "vc.ai.off.unread": {
+  "en": "The promise could not be read just now, so the mention stays on. Try again in a minute.",
+  "te": "ఇప్పుడు హామీని చదవలేకపోయాం, కాబట్టి ఇది ఆన్‌లోనే ఉంటుంది. ఒక నిమిషంలో మళ్ళీ ప్రయత్నించండి.",
+  "hi": "अभी वादा नहीं पढ़ा जा सका, इसलिए यह चालू रहेगा। एक मिनट में फिर कोशिश करें।",
+  "kn": "ಈಗ ಭರವಸೆಯನ್ನು ಓದಲಾಗಲಿಲ್ಲ, ಹಾಗಾಗಿ ಇದು ಆನ್ ಆಗಿಯೇ ಇರುತ್ತದೆ. ಒಂದು ನಿಮಿಷದಲ್ಲಿ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "sp.err.say_ai_stale": {
+  "en": "The wording of the promise changed. Read it again and accept it. Nothing was changed.",
+  "te": "హామీ మాటలు మారాయి. మళ్ళీ చదివి అంగీకరించండి. ఏమీ మారలేదు.",
+  "hi": "वादे के शब्द बदल गए हैं। दोबारा पढ़कर स्वीकार करें। कुछ नहीं बदला।",
+  "kn": "ಭರವಸೆಯ ಮಾತುಗಳು ಬದಲಾಗಿವೆ. ಮತ್ತೆ ಓದಿ ಒಪ್ಪಿ. ಏನೂ ಬದಲಾಗಿಲ್ಲ.",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",

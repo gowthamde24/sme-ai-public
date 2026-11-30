@@ -5,6 +5,8 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import * as React from "react";
 
+import type { AiUndertaking } from "@/lib/talk-training/ai-undertaking";
+
 import type { CallLang } from "@/lib/assistant/types";
 import type { Preview } from "@/lib/opening-line/types";
 import { BASE_TONE, type HowSpeaks, type SpeakTone } from "@/lib/talk-training/speaks";
@@ -173,6 +175,14 @@ export function VoiceCard({ words, uiLang, picker, languages, first, langNames, 
 
   const [offAsk, setOffAsk] = React.useState(false);
   const [accepted, setAccepted] = React.useState(false);
+  // the written promise, read from the API each time it is about to be accepted ("loading", then its words, or why it could not be read)
+  const [promise, setPromise] = React.useState<"loading" | { data: AiUndertaking } | { error: string } | null>(null);
+  const readPromise = async () => {
+    setAccepted(false);
+    setPromise("loading");
+    const out = speaks?.promise ? await speaks.promise().catch(() => ({ ok: false as const, error: "down" })) : { ok: false as const, error: "not_available" };
+    setPromise(out.ok ? { data: out.data } : { error: out.error });
+  };
   const change = (c: Parameters<SpeaksPanel["save"]>[0]) => {
     if (!speaks || saving) return;
     startSpeaks(async () => {
@@ -182,7 +192,13 @@ export function VoiceCard({ words, uiLang, picker, languages, first, langNames, 
         setState(out.data);
         setSpeaksNote({ ok: true });
         router.refresh();
-      } else setSpeaksNote({ ok: false, error: out.error });
+      } else {
+        setSpeaksNote({ ok: false, error: out.error });
+        if (out.error === "say_ai_stale") {
+          setOffAsk(true);
+          void readPromise(); // the new words are shown, to be read and accepted again
+        }
+      }
     });
   };
 
@@ -444,7 +460,7 @@ export function VoiceCard({ words, uiLang, picker, languages, first, langNames, 
 
       {sayAi ? (
         <div data-part="vc-sayai" className="flex flex-col">
-          <button type="button" role="switch" aria-checked={sayAi.value} disabled={!canEdit} onClick={() => (sayAi.value ? (setAccepted(false), setOffAsk((o) => !o)) : change({ sayAi: true }))} aria-expanded={sayAi.value ? offAsk : undefined} className="inline-flex min-h-12 items-center gap-3 self-start rounded-lg pr-2 text-left text-[16px] font-semibold text-ink disabled:opacity-60">
+          <button type="button" role="switch" aria-checked={sayAi.value} disabled={!canEdit} onClick={() => { if (!sayAi.value) return change({ sayAi: true }); if (offAsk) return setOffAsk(false); setOffAsk(true); void readPromise(); }} aria-expanded={sayAi.value ? offAsk : undefined} className="inline-flex min-h-12 items-center gap-3 self-start rounded-lg pr-2 text-left text-[16px] font-semibold text-ink disabled:opacity-60">
             <span aria-hidden="true" className={`relative inline-flex h-7 w-12 shrink-0 items-center rounded-full border ${sayAi.value ? "border-brand-edge bg-brand" : "border-edge bg-surface-2"}`}>
               <span className={`absolute size-5 rounded-full shadow ${sayAi.value ? "left-6 bg-on-brand" : "left-1 bg-muted"}`} />
             </span>
@@ -454,17 +470,29 @@ export function VoiceCard({ words, uiLang, picker, languages, first, langNames, 
           {!sayAi.value && sayAi.undertakingAt ? <p className={`${fieldHelp} mt-0`}>{t("vc.ai.off.since", { date: new Date(sayAi.undertakingAt).toLocaleDateString(uiLang === "en" ? "en-IN" : uiLang, { day: "numeric", month: "short", year: "numeric" }) })}</p> : null}
           {sayAi.value && offAsk ? (
             <div role="group" aria-labelledby="vc-ai-off-t" data-part="vc-ai-undertaking" className="mt-3 flex flex-col gap-3 border-y border-line py-4">
-              <h3 id="vc-ai-off-t" className="m-0 text-[16px] font-semibold text-ink">{t("vc.ai.off.t")}</h3>
-              <p className={`${fieldHelp} m-0`}>{t("vc.ai.off.draft")}</p>
-              <ul className="m-0 list-disc pl-5 text-[15px] text-ink">
-                {[1, 2, 3, 4].map((n) => <li key={n}>{t(`vc.ai.off.${n}` as "vc.ai.off.1")}</li>)}
-              </ul>
-              <Tick id="vc-ai-accept" checked={accepted} onChange={(e) => setAccepted(e.target.checked)} label={<span className="text-[15px] font-semibold text-ink">{t("vc.ai.off.accept")}</span>} />
-              <p className={`${fieldHelp} m-0`}>{t("vc.ai.off.date", { date: new Date().toLocaleDateString(uiLang === "en" ? "en-IN" : uiLang, { day: "numeric", month: "short", year: "numeric" }) })}</p>
-              <div className="flex flex-wrap gap-2">
-                <button type="button" className={btnMain} disabled={!accepted || saving} onClick={() => { change({ sayAi: false, sayAiUndertaking: true }); setOffAsk(false); }}>{t("vc.ai.off.go")}</button>
-                <button type="button" className={btnQuiet} onClick={() => setOffAsk(false)}>{t("vc.ai.off.keep")}</button>
-              </div>
+              {promise !== null && typeof promise === "object" && "data" in promise ? (
+                <>
+                  {/* the API's own words, shown exactly (the owner approved them there) */}
+                  <h3 id="vc-ai-off-t" className="m-0 text-[16px] font-semibold text-ink">{promise.data.title}</h3>
+                  <p className="m-0 text-[15px] text-ink">{promise.data.lead}</p>
+                  <ol className="m-0 list-decimal pl-5 text-[15px] text-ink">
+                    {promise.data.points.map((point) => <li key={point}>{point}</li>)}
+                  </ol>
+                  <Tick id="vc-ai-accept" checked={accepted} onChange={(e) => setAccepted(e.target.checked)} label={<span className="text-[15px] font-semibold text-ink">{t("vc.ai.off.accept")}</span>} />
+                  <div className="flex flex-wrap gap-2">
+                    <button type="button" className={btnQuiet} onClick={() => setOffAsk(false)}>{t("vc.ai.off.keep")}</button>
+                    <button type="button" className={btnMain} disabled={!accepted || saving} onClick={() => { change({ sayAi: false, sayAiUndertaking: promise.data.version }); setOffAsk(false); }}>{t("vc.ai.off.go")}</button>
+                  </div>
+                </>
+              ) : (
+                <>
+                  <p id="vc-ai-off-t" role={promise !== null && typeof promise === "object" ? "alert" : "status"} className="m-0 text-[15px] text-ink">
+                    {promise !== null && typeof promise === "object" ? (promise.error === "mfa" ? t("sp.err.mfa") : promise.error === "forbidden" ? t("sp.err.forbidden") : t("vc.ai.off.unread")) : t("vc.ai.off.loading")}
+                  </p>
+                  {promise !== null && typeof promise === "object" && promise.error === "mfa" ? <a href={securityHref} className="font-semibold text-brand-text underline underline-offset-4">{t("today.err.mfa.link")}</a> : null}
+                  <button type="button" className={`${btnQuiet} self-start`} onClick={() => setOffAsk(false)}>{t("vc.ai.off.keep")}</button>
+                </>
+              )}
             </div>
           ) : null}
         </div>

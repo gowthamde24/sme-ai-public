@@ -55,8 +55,8 @@ Shop
 <radio name=vc-bg label="Off" value=off>
 Off
 A very quiet sound behind the voice on calls.
-[button type=button: Say 'AI assistant' when greeting]
-On unless you turn it off. If a customer asks, it always says it's your AI assistant.
+[button type=button: Say it's an AI assistant in the opening line]
+If a caller asks, it will always say it is an AI. This cannot be turned off.
 {label="Greeting and more choices"}
 ## Greeting and more choices
 Test mode: these choices are kept in this browser only. Nothing is sent to your assistant yet. Only the owner can change this.
