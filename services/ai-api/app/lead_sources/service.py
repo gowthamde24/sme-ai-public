@@ -55,12 +55,19 @@ _FORM_ALIASES = {
     "external_id": ("external_id", "lead_id", "id", "callsid", "call_sid", "calluuid", "call_uuid"),
 }
 # The consent checkbox of the website form (hosted page and snippet), the same wording pattern as Meta's lead form. The wording STORED with a lead is always this one, filled in by the server: never the sender's.
-CONSENT_WORDING = "I agree that {business} may call or WhatsApp me about my enquiry"
+CONSENT_WORDING = "Yes, {business} may call or WhatsApp me about my enquiry"   # an unticked box the person MAY tick (owner, 30 Nov 2026): without it the lead is shown and not called
+# our own earlier wordings: a snippet already pasted on a website still shows one, and a tick under it is stored with the words the person saw
+EARLIER_CONSENT_WORDINGS: tuple[str, ...] = ("I agree that {business} may call or WhatsApp me about my enquiry",)
 _CONSENT_YES = frozenset({"1", "true", "yes", "on", "y"})
 
 
-def consent_text(business: str | None) -> str:
-    return CONSENT_WORDING.format(business=" ".join((business or "this business").split())[:100] or "this business")
+def consent_text(business: str | None, wording: str = CONSENT_WORDING) -> str:
+    return wording.format(business=" ".join((business or "this business").split())[:100] or "this business")
+
+
+def our_consent_texts(business: str | None) -> tuple[str, ...]:
+    """Every wording OUR OWN form and snippet have shown for this business: today's and the earlier ones."""
+    return tuple(consent_text(business, w) for w in (CONSENT_WORDING, *EARLIER_CONSENT_WORDINGS))
 
 
 # Google Ads lead form webhook: {"lead_id": ..., "user_column_data": [{"column_id": "FULL_NAME", "string_value": "..."}, ...]}
@@ -641,7 +648,7 @@ class LeadSourcesService:
                 '  <input type="tel" name="phone" placeholder="Phone or WhatsApp number" required>\n'
                 '  <input type="email" name="email" placeholder="E-mail (optional)">\n'
                 '  <textarea name="message" placeholder="What do you need?"></textarea>\n'
-                f'  <label><input type="checkbox" name="consent" value="yes" required> {html.escape(consent_text(self.form_business(secret)), quote=True)}</label>\n'
+                f'  <label><input type="checkbox" name="consent" value="yes"> {html.escape(consent_text(self.form_business(secret)), quote=True)}</label>\n'
                 f'  <input type="hidden" name="consent_text" value="{html.escape(consent_text(self.form_business(secret)), quote=True)}">\n'
                 '  <input type="text" name="_hp" tabindex="-1" autocomplete="off" style="position:absolute;left:-9999px" aria-hidden="true">\n'
                 '  <button type="submit">Send</button>\n</form>'
@@ -842,14 +849,14 @@ class LeadSourcesService:
     @staticmethod
     def consent_evidence(business: str | None, text: str | None, given_at: str | None, form: str | None, now: datetime | None = None) -> dict[str, Any] | None:
         """What a tick is worth (owner, 18 Nov 2026): the stored consent of a post that says "consent: yes". Believed only with its evidence:
-          * our own hosted form and snippet send the wording they showed (the server's exact words for this business): stored as before, with the time we received it;
+          * our own hosted form and snippet send the wording they showed (the server's exact words for this business, today's or an earlier one): stored with those words and the time we received it;
           * a connected tool sends `consent_text` (the wording the person saw, 10 to 800 characters) AND `consent_at` (when they agreed: ISO 8601, not in the future, at most 30 days old), and may name the form or page
             (`consent_form`): stored as the tool's own say-so, with those three;
           * anything else (no wording, no time, a time that does not fit) is ask-first: nothing is consented."""
         now = now or datetime.now(UTC)
         if not text or not (10 <= len(text) <= 800) or not text.isprintable():
             return None
-        if text == consent_text(business):
+        if text in our_consent_texts(business):
             return {"checkbox_key": "consent", "ticked": True, "disclaimer": text, "given_at": now.isoformat()}
         if not given_at:
             return None

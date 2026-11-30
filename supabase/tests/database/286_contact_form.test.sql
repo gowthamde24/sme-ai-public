@@ -35,5 +35,12 @@ select is(has_table_privilege('authenticated', 'privacy.contact_requests', 'sele
 update privacy.contact_requests set created_at = now() - interval '13 months' where reference = (select reference from privacy.contact_requests order by created_at limit 1);
 select pg_temp.at('anon', $q$select (public.contact_submit('Later', '+919800000003', null, null, null, null, '2026-11', '2026-11'))::text$q$);
 select is((select count(*) from privacy.contact_requests where created_at < now() - interval '12 months'), 0::bigint, 'D1: a message older than 12 months is removed');
+-- the optional "you may call me" box (30 Nov 2026), after the counts above
+select pg_temp.at('anon', $q$select (public.contact_submit('No Tick', '+919800000006', null, null, null, null, '2026-11', '2026-11'))::text$q$);
+select is((select call_ok from privacy.contact_requests where phone = '+919800000006'), false, 'T1: no tick sent means no agreement to be phoned');
+select is(pg_temp.at('anon', $q$select (public.contact_submit('Yes Please', '+919800000004', null, null, null, null, '2026-11', '2026-11', true)) ->> 'status'$q$), 'received', 'T2: the tick is accepted');
+select is((select call_ok from privacy.contact_requests where phone = '+919800000004'), true, 'T3: and kept with the message');
+select pg_temp.at('anon', $q$select (public.contact_submit('Mail Only', null, 'only@example.com', null, null, null, '2026-11', '2026-11', true))::text$q$);
+select is((select call_ok from privacy.contact_requests where email = 'only@example.com'), false, 'T4: with no phone number there is nothing to agree to');
 select * from finish();
 rollback;

@@ -71,5 +71,15 @@ select pg_temp.pin('2026-11-02T13:30:00+05:30');
 select pg_temp.live('+919833300005', 'Odd Key', '{"checkbox_key": "bad key!", "ticked": true, "disclaimer": "x"}');
 select is((select checkbox_key from public.lead_consent_evidence where tenant_id = tests.tid('a') and disclaimer_text = 'x'), null, 'F1 a checkbox name that is not a plain word is not kept');
 
+-- G. phone agreement only from words that mention a phone call
+select pg_temp.pin('2026-11-02T14:30:00+05:30');
+select pg_temp.live('+919833300006', 'Chat Only', '{"checkbox_key": "consent", "ticked": true, "disclaimer": "I agree that Shop may WhatsApp me about my order."}');
+select is(pg_temp.wcons('+919833300006'), 'granted', 'G1 WhatsApp is recorded as before');
+select is((pg_temp.contact('+919833300006')).phone_consent::text, 'unknown', 'G2 words that never mention a call give no agreement to be phoned');
+select is((select count(*) from public.consent_events ev where ev.contact_id = (pg_temp.contact('+919833300006')).id and ev.channel = 'phone'), 0::bigint, 'G3 and no phone event is made up');
+select is((select count(*) from public.lead_consent_evidence e where e.tenant_id = tests.tid('a') and e.disclaimer_text = 'I agree that Shop may WhatsApp me about my order.' and e.ticked), 1::bigint, 'G4 the words the person ticked are kept');
+select is((select array_agg(w order by n) from unnest(array['I accept the terms and the privacy policy.', 'We keep your phone number safe.', 'I agree to be contacted.', '', null]) with ordinality t(w, n) where app.consent_words_mention_a_call(w)), null, 'G5 terms, a privacy line, "contacted" or nothing are not a call');
+select is((select count(*)::int from unnest(array['Yes, Shop may call or WhatsApp me about my enquiry', 'You can phone me about this', 'Contact me by phone', 'I agree to receive calls', 'మీరు నాకు కాల్ చేయవచ్చు', 'आप मुझे कॉल कर सकते हैं', 'ನನಗೆ ಕರೆ ಮಾಡಬಹುದು']) w where app.consent_words_mention_a_call(w)), 7, 'G6 words that name a call count, in the languages we serve');
+
 select * from finish();
 rollback;

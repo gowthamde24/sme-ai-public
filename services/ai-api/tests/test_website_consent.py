@@ -1,4 +1,4 @@
-"""The Website form carries consent per lead (migration 20261231982100, 17 Nov 2026): a required checkbox on the hosted form and in the snippet, "I agree that {business} may call or WhatsApp me about my enquiry"; a ticked
+"""The Website form carries consent per lead (migration 20261231982100, 17 Nov 2026): a checkbox on the hosted form and in the snippet. Since 30 Nov 2026 it is never required and never pre-ticked: "Yes, {business} may call or WhatsApp me about my enquiry"; a ticked
 submission goes to the database with the SERVER's wording (never the sender's); an unticked one is ask-first. The database's own rules are proved in supabase/tests/database/230_website_form_consent.test.sql."""
 
 # ruff: noqa: E501
@@ -10,18 +10,19 @@ from typing import Any
 from tests.fakes import auth
 from tests.test_dr_lead_sources import T, make_source, world
 
-WORDS = "I agree that Neelambari Silks may call or WhatsApp me about my enquiry"
+WORDS = "Yes, Neelambari Silks may call or WhatsApp me about my enquiry"
+EARLIER = "I agree that Neelambari Silks may call or WhatsApp me about my enquiry"
 
 
 def token_of(made: dict[str, Any]) -> str:
     return str(made["secret"]["url"]).rsplit("/", 1)[1]
 
 
-def test_the_snippet_has_a_required_consent_checkbox_with_the_business_name() -> None:
+def test_the_snippet_has_an_optional_unticked_checkbox_with_the_business_name() -> None:
     client, _, _ = world()
     made = make_source(client)
     snippet = made["secret"]["snippet_html"]
-    assert 'type="checkbox" name="consent" value="yes" required' in snippet
+    assert '<input type="checkbox" name="consent" value="yes"> ' in snippet, "not required, not ticked for them"
     assert WORDS in snippet
     assert snippet.index('name="phone"') < snippet.index('name="consent"') < snippet.index('type="submit"'), "the box sits before the button"
 
@@ -31,13 +32,13 @@ def test_the_hosted_form_has_the_same_checkbox_and_the_same_words() -> None:
     token = token_of(make_source(client))
     page = client.get(f"/v1/lead-intake/{token}/form")
     assert page.status_code == 200
-    assert 'name="consent" value="yes" required' in page.text and WORDS in page.text
+    assert '<input type="checkbox" name="consent" value="yes"> ' in page.text and WORDS in page.text
 
 
 def test_an_unknown_address_shows_the_same_page_with_a_generic_business() -> None:
     client, _, _ = world()
     page = client.get("/v1/lead-intake/" + "a" * 32 + "/form")
-    assert page.status_code == 200 and "I agree that this business may call or WhatsApp me about my enquiry" in page.text, "no business name leaks for an address that is not live"
+    assert page.status_code == 200 and "Yes, this business may call or WhatsApp me about my enquiry" in page.text, "no business name leaks for an address that is not live"
 
 
 def test_a_business_name_is_escaped_in_the_page_and_the_snippet() -> None:
@@ -57,6 +58,14 @@ def test_our_own_form_sends_the_wording_it_showed_and_that_is_what_is_stored() -
     assert r.status_code == 202, r.text
     consent = repo.sent[-1]["consent"]
     assert {k: consent[k] for k in ("checkbox_key", "ticked", "disclaimer")} == {"checkbox_key": "consent", "ticked": True, "disclaimer": WORDS} and consent["given_at"]
+
+
+def test_a_snippet_already_on_a_website_keeps_working_and_the_words_it_showed_are_stored() -> None:
+    client, repo, _ = world()
+    token = token_of(make_source(client))
+    r = client.post(f"/v1/lead-intake/{token}", data={"name": "Meena", "phone": "9876543217", "consent": "yes", "consent_text": EARLIER})
+    assert r.status_code == 202, r.text
+    assert repo.sent[-1]["consent"]["disclaimer"] == EARLIER and repo.sent[-1]["consent"]["given_at"]
 
 
 def test_the_page_and_the_snippet_carry_the_wording_as_a_hidden_field() -> None:

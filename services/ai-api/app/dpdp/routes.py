@@ -136,7 +136,7 @@ def contact(body: ContactIn, request: Request, runtime: RuntimeDep) -> JSONRespo
     if body.notice_version != privacy or body.terms_version != terms:
         raise ApiError(409, "policy_version_outdated", "The terms or the privacy notice have changed. Please read them again and send the form again.")
     dpdp.guard(address=_address(request), contact=body.email or body.phone or "", token=body.captcha_token)
-    answer = dpdp.repository.contact_submit({"p_name": body.name, "p_phone": body.phone, "p_email": body.email, "p_business_kind": body.business_kind, "p_good_time": body.good_time, "p_sells": body.sells, "p_terms_version": body.terms_version, "p_notice_version": body.notice_version})
+    answer = dpdp.repository.contact_submit({"p_name": body.name, "p_phone": body.phone, "p_email": body.email, "p_business_kind": body.business_kind, "p_good_time": body.good_time, "p_sells": body.sells, "p_call_ok": body.call_ok, "p_terms_version": body.terms_version, "p_notice_version": body.notice_version})
     if answer.get("status") == "busy":
         raise ApiError(503, "busy", "We are getting many messages right now. Please try again a little later.")
     logger.info("contact status=%s", one_line(answer.get("status")))
