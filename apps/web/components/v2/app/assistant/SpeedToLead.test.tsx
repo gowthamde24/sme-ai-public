@@ -16,7 +16,7 @@ describe("How fast your assistant follows up", () => {
     expect((screen.getByLabelText("In calling hours, call within") as HTMLSelectElement).value).toBe("2");
     expect(screen.getByText("10:00")).toBeTruthy();
     expect(document.querySelectorAll('[data-own="no"]')).toHaveLength(8);
-    expect(screen.getByText(/never called or messaged/)).toBeTruthy();
+    expect(screen.getByText(/is on the do-not-contact list and is left out/)).toBeTruthy();
   });
   it("saves the whole rule, including one place's own rule, and says it applies to the next enquiry", async () => {
     const save = vi.fn(async (r: SpeedRules) => ({ ok: true as const, value: r }));

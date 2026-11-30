@@ -1,7 +1,7 @@
 # Do-Not-Call list
 {label="Do-Not-Call list"}
 ## Do-Not-Call list
-128 numbers. The assistant never calls or messages these.
+128 numbers. The assistant leaves these out of calls and messages.
 {role=search} Search a number
 <search name=q label="Search a number" placeholder="Search a number" maxlength=40 inputmode=tel>
 [button type=submit: Search]

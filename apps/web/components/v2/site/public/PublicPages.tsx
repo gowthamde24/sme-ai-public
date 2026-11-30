@@ -197,6 +197,7 @@ function RefundPage({ t, p }: { t: SiteT; p: PubT }) {
       <PubBody>
         <div data-part="refund-policy" className="mt-4 flex flex-col gap-4 text-base leading-relaxed">
           <p className="m-0 font-semibold text-ink">{p("pub.refund.lead")}</p>
+          <p className="m-0" data-part="refund-noexpiry">{p("pub.refund.noexpiry")}</p>
           <div>
             <p className="m-0">{p("pub.refund.when")}</p>
             <ul className="m-0 mt-2 list-disc space-y-1.5 pl-6">

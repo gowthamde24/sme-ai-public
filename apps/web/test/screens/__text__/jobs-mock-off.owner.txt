@@ -4,4 +4,4 @@ What your assistant is doing for you
 [button type=button: New team member]
 [Diwali calls Paused on 14 Nov Telugu Ramya voice Shop number](/app/tenants/22222222-2222-2222-2222-222222222222/jobs/66666666-6666-4666-8666-666666666610)
 [button type=button: Turn on]
-[Do-Not-Call list Numbers your assistant never calls or messages](/app/tenants/22222222-2222-2222-2222-222222222222/do-not-call)
+[Do-Not-Call list Numbers your assistant leaves out of calls and messages](/app/tenants/22222222-2222-2222-2222-222222222222/do-not-call)
