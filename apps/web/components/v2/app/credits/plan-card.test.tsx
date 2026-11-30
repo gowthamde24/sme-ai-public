@@ -67,6 +67,14 @@ describe("Your plan on the Billing page", () => {
     fireEvent.click(within(document.querySelector('[data-plan="payg"]') as HTMLElement).getByRole("button", { name: "Choose plan" }));
     expect(await screen.findByRole("alert")).toBeInTheDocument();
   });
+  it("when the API asks for the billing state first, it says so with a way there, and nothing is paid", async () => {
+    payOrder.mockClear();
+    render(<PlanCard pricing={MOCK_PRICING} balance={balance()} owner words={words} actions={acts({ order: vi.fn(async () => ({ ok: false as const, error: "billing_state" as const })) })} detailsHref="/b/billing?tab=details" />);
+    fireEvent.click(within(document.querySelector('[data-plan="payg"]') as HTMLElement).getByRole("button", { name: "Choose plan" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("choose your state in Billing details");
+    expect(screen.getByRole("link", { name: "Open Billing details" })).toHaveAttribute("href", "/b/billing?tab=details");
+    expect(payOrder).not.toHaveBeenCalled();
+  });
   it("a member who is not the owner sees the plans but no buttons", () => {
     draw(balance(), acts(), false);
     expect(screen.queryByRole("button", { name: "Choose plan" })).toBeNull();

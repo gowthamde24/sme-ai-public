@@ -25,6 +25,7 @@ import { CallBillingFacts } from "@/components/v2/app/calls/panel/CallBillingFac
 import { balanceScreens, billingV2, callsPanel, creditsScreens, designV6, earlyAccess } from "@/lib/screens/flag";
 
 import { freeStartAction, setLimitAction, topupAction } from "./actions";
+import { saveBillingAddressAction } from "./billing-address-actions";
 import { cancelPlanAction, confirmPlanAction, confirmTopupAction, createPlanOrderAction, createTopupAction, failTopupAction, loadStatementAction } from "./credits-actions";
 
 export const dynamic = "force-dynamic";
@@ -92,6 +93,7 @@ export default async function BillingPage({ params, searchParams }: PageProps<"/
         topups={topups}
         statement={statement}
         owner={tenant.role === "owner"}
+        address={tab === "details" && (tenant.role === "owner" || tenant.role === "admin") ? { save: saveBillingAddressAction.bind(null, tenantId), securityHref: `${base}/settings?section=security` } : null}
         usage={usage}
         usageDays={usageDays}
         workspace={workspace}

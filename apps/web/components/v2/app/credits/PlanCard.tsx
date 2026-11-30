@@ -23,11 +23,11 @@ export type PlanActions = {
  * "Your plan" on the Billing page (pricing v2, docs/contracts/pricing-v2.md): the plan the business is on, the three plans with their prices and "Choose plan", which makes a plan order and opens the provider's checkout (Cashfree's hosted checkout or Razorpay; the same code as Add credits),
  * then confirms it. A running plan can be cancelled at the end of its period. Every price is C1's own text from `GET /v1/pricing`; the plans are looped, never named.
  */
-export function PlanCard({ pricing, balance, owner, words, actions }: { pricing: Pricing; balance: BillingBalance | null; owner: boolean; words: Words; actions: PlanActions }) {
+export function PlanCard({ pricing, balance, owner, words, actions, detailsHref }: { pricing: Pricing; balance: BillingBalance | null; owner: boolean; words: Words; actions: PlanActions; /** Billing details, offered when the API asks for the state first */ detailsHref?: string }) {
   const t = makeT(words);
   const router = useRouter();
   const [busy, setBusy] = React.useState<string | null>(null);
-  const [line, setLine] = React.useState<{ text: string; tone: "ok" | "bad" | "info" } | null>(null);
+  const [line, setLine] = React.useState<{ text: string; tone: "ok" | "bad" | "info"; details?: boolean } | null>(null);
   const current = balance?.planId ?? null;
   const sub = balance?.subscription ?? null;
   const currentName = pricing.plans.find((p) => p.id === current)?.name ?? balance?.planName ?? null;
@@ -37,7 +37,7 @@ export function PlanCard({ pricing, balance, owner, words, actions }: { pricing:
     const made = await actions.order(planId, planName);
     if (!made.ok) {
       setBusy(null);
-      return setLine({ text: t(made.error === "forbidden" ? "cr.err.forbidden" : "cr.err.unavailable"), tone: "bad" });
+      return setLine({ text: t(made.error === "forbidden" ? "cr.err.forbidden" : made.error === "billing_state" ? "cr.err.billing_state" : "cr.err.unavailable"), tone: "bad", details: made.error === "billing_state" });
     }
     const paid = await payOrder(made.order);
     if (!paid.ok) {
@@ -94,6 +94,14 @@ export function PlanCard({ pricing, balance, owner, words, actions }: { pricing:
       {line ? (
         <p role={line.tone === "bad" ? "alert" : "status"} className={`${line.tone === "bad" ? alertBox : line.tone === "ok" ? okBox : "mt-3 text-sm text-muted"} m-0`}>
           {line.text}
+          {line.details && detailsHref ? (
+            <>
+              {" "}
+              <a href={detailsHref} data-part="billing-details-go" className="font-semibold underline underline-offset-4">
+                {t("cr.err.billing_state.go")}
+              </a>
+            </>
+          ) : null}
         </p>
       ) : null}
     </Card>

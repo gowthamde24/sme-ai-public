@@ -11,7 +11,7 @@ import type { BillingBalance } from "@/lib/billing-v6/balance";
 import { formatRupeesShort } from "@/lib/money";
 
 import { AddCredits } from "./AddCredits";
-import { BillingDetails } from "./BillingDetails";
+import { BillingDetails, type AddressEdit } from "./BillingDetails";
 import { CallCosts } from "./CallCosts";
 import { LowBalance } from "./LowBalance";
 import { SpendByEmployee } from "./SpendByEmployee";
@@ -34,11 +34,11 @@ type Actions = React.ComponentProps<typeof AddCredits>["actions"] & { statement:
  * spent in 24 hours, calls in 30 days, the last top-up, spending by AI employee over 7, 30 or 90 days, and what calls cost), STATEMENT (the statement and the invoices, one for each paid top-up, opened as a printable page) and BILLING DETAILS (what is printed on the invoices, read only,
  * with the way to Settings). A part the API cannot give is said in its place and the rest still draws. Admin sees everything and cannot add.
  */
-export function CreditsPage({ words, lang, base, tab = "overview", balance, debtPaise, options, topups, statement, owner, actions, help, usage = null, usageDays = 30, workspace = null, business = null, pricing = null, planBalance = null, planActions = null }: { /** The plans and their prices (GET /v1/pricing) and the moves of "Your plan": the plan card is there only when both are */ pricing?: Pricing | null; planBalance?: BillingBalance | null; planActions?: PlanActions | null; words: Words; lang: string; base: string; /** the open tab (`?tab=`) */ tab?: BillingTab; balance: BillingBalance | null; /** The wallet ran past zero (call billing): the debt in paise, which the next top-up pays first. */ debtPaise?: number | null; options: TopupOptions | null; topups: readonly Topup[] | null; statement: StatementData | null; owner: boolean; actions: Actions; help: React.ReactNode; /** Spending by employee and the overview numbers (`GET /billing/usage-by-employee`); null = the API has none yet or it could not be read */ usage?: UsageByEmployee | null; usageDays?: UsageDays; /** the Billing details tab */ workspace?: WorkspaceProfile | null; business?: BusinessProfile | null }) {
+export function CreditsPage({ words, lang, base, tab = "overview", balance, debtPaise, options, topups, statement, owner, actions, help, usage = null, usageDays = 30, workspace = null, business = null, pricing = null, planBalance = null, planActions = null, address = null }: { /** Business billing details' form: Owner and Admin only */ address?: AddressEdit | null; /** The plans and their prices (GET /v1/pricing) and the moves of "Your plan": the plan card is there only when both are */ pricing?: Pricing | null; planBalance?: BillingBalance | null; planActions?: PlanActions | null; words: Words; lang: string; base: string; /** the open tab (`?tab=`) */ tab?: BillingTab; balance: BillingBalance | null; /** The wallet ran past zero (call billing): the debt in paise, which the next top-up pays first. */ debtPaise?: number | null; options: TopupOptions | null; topups: readonly Topup[] | null; statement: StatementData | null; owner: boolean; actions: Actions; help: React.ReactNode; /** Spending by employee and the overview numbers (`GET /billing/usage-by-employee`); null = the API has none yet or it could not be read */ usage?: UsageByEmployee | null; usageDays?: UsageDays; /** the Billing details tab */ workspace?: WorkspaceProfile | null; business?: BusinessProfile | null }) {
   const t = makeT(words);
   const minutes = balance?.minutesEstimate ?? null;
   const last = topups?.find((x) => x.state === "paid") ?? null;
-  const add = owner && options ? <AddCredits options={options} words={words} actions={actions} /> : null;
+  const add = owner && options ? <AddCredits options={options} words={words} actions={actions} detailsHref={billingTabHref(base, "details")} /> : null;
   const paid = last ? { text: last.addedText, at: last.paidAt ?? last.createdAt } : null;
   const lastTop = usage ? (usage.lastTopUp ? { text: usage.lastTopUp.amountText, at: usage.lastTopUp.at } : null) : paid;
   const day = (iso: string) => new Intl.DateTimeFormat(`${lang}-IN`, { timeZone: "Asia/Kolkata", day: "numeric", month: "short", year: "numeric" }).format(new Date(iso));
@@ -102,7 +102,7 @@ export function CreditsPage({ words, lang, base, tab = "overview", balance, debt
               </p>
             ) : null}
 
-            {pricing && planActions ? <PlanCard pricing={pricing} balance={planBalance ?? balance} owner={owner} words={words} actions={planActions} /> : null}
+            {pricing && planActions ? <PlanCard pricing={pricing} balance={planBalance ?? balance} owner={owner} words={words} actions={planActions} detailsHref={billingTabHref(base, "details")} /> : null}
 
             <SpendByEmployee usage={usage} days={usageDays} base={base} words={words} />
 
@@ -153,7 +153,7 @@ export function CreditsPage({ words, lang, base, tab = "overview", balance, debt
           </>
         ) : null}
 
-        {tab === "details" ? <BillingDetails workspace={workspace} business={business} base={base} words={words} /> : null}
+        {tab === "details" ? <BillingDetails workspace={workspace} business={business} base={base} words={words} address={address} /> : null}
       </div>
     </main>
   );
