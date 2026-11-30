@@ -42,6 +42,14 @@ describe("the page of one AI employee: tabs", () => {
     expect(await screen.findByRole("heading", { name: "What it may do alone" })).toBeVisible();
     expect(screen.queryByRole("heading", { name: "Status" })).toBeNull();
   });
+
+  it("takes the display class off every panel but the open one, so that only its content is on the screen (the utilities are !important and beat `hidden`)", () => {
+    show();
+    for (const name of ["Responsibilities", "Rules"]) fireEvent.click(screen.getByRole("tab", { name }));
+    const panels = [...document.querySelectorAll('[role="tabpanel"]')];
+    expect(panels.filter((p) => p.classList.contains("flex")).map((p) => p.id)).toEqual(["emp-panel-rules"]);
+    expect(panels.filter((p) => !p.classList.contains("hidden")).map((p) => p.id)).toEqual(["emp-panel-rules"]);
+  });
 });
 
 describe("Overview", () => {
