@@ -11,7 +11,7 @@ table:
   | th Priya | Receptionist | 12 | 11 | ₹55 | ₹4.58 | 79% |
   | th Ravi | Follow-up helper | 3 | 2 | ₹10 | ₹3.33 | 14% |
   | th Lead Finder searches | - | 10 | - | ₹5 | - | 7% |
-  | th Total |  | ₹70 |  |
+  | th Total |  |  |  | ₹70 |  |  |
 Minutes are billed minutes, counted in 30-second blocks. [Open your AI team](/app/tenants/22222222-2222-2222-2222-222222222222/employees)
 {label="What calls cost"}
 ## What calls cost
