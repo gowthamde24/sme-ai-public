@@ -14,6 +14,7 @@ import { voiceSocketUrl } from "@/lib/browser-voice/protocol";
 import { isCanonicalUuid } from "@/lib/api/crm";
 import { escalate } from "@/lib/api/failure";
 import { getTalkTraining } from "@/lib/api/talk-training";
+import { practiceEmployees } from "@/lib/employees/practice";
 import { requireUser } from "@/lib/auth/session";
 import { appV4, designV6, moreLanguages, openingLineScreens, talkTrainingScreens, voicePickerScreens } from "@/lib/screens/flag";
 import { offeredLangs } from "@/lib/languages";
@@ -81,7 +82,7 @@ export default async function TrainingPage({ params, searchParams }: PageProps<"
           <TalkTraining
             offered={offeredLangs(moreLanguages())}
             assistantName={currentAssistantName()}
-            words={wordsFor(lang, ["tt.", "bv.end.", "sp.", "vt.intro."], ["today.err.mfa.link", "ope.insert", "ope.preview", "ope.err.unknown", "ope.ai.label", "ope.ai.help", "ope.ai.ok"])}
+            words={wordsFor(lang, ["tt.", "bv.end.", "sp.", "vt.intro.", "pr."], ["today.err.mfa.link", "ope.insert", "ope.preview", "ope.err.unknown", "ope.ai.label", "ope.ai.help", "ope.ai.ok"])}
             initial={training}
             langNames={CALL_LANG_NAMES}
             canEdit
@@ -91,7 +92,7 @@ export default async function TrainingPage({ params, searchParams }: PageProps<"
             v4={appV4()}
             speaks={speaks}
             practice={appV4() ? practiceCallAction.bind(null, tenantId) : null}
-            voice={voiceUrl ? { url: voiceUrl, tokenUrl: `/app/tenants/${tenantId}/ai-team/training/practice-token` } : null}
+            voice={voiceUrl ? { url: voiceUrl, tokenUrl: `/app/tenants/${tenantId}/ai-team/training/practice-token`, employees: await practiceEmployees(user.accessToken, tenantId) } : null}
           />
         ) : (
           <section className={surface} data-part="tt-unread">
