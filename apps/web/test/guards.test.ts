@@ -214,6 +214,9 @@ describe("server-only code stays on the server", () => {
     const LEAD_IMPORT = path.join("components", "v2", "app", "lead-desk", "ImportScreen.tsx");
     // And the voice preview's words (night 5): Settings > AI assistant asks this app's OWN route `<workspace>/voice-sample?...&text=1` (a relative path) for the words the preview says: no token, never the API.
     const PREVIEW_WORDS = path.join("components", "v2", "app", "assistant", "AssistantSettings.tsx");
+    // And a practice call's background sound (30 Nov): the browser's audio reads one loop from this app's OWN route `<workspace>/background-bed?name=` (a path built from the workspace id): no token, never the API.
+    const PRACTICE_BED = path.join("lib", "browser-voice", "audio-io.ts");
+    expect(read(path.join(WEB_ROOT, PRACTICE_BED))).not.toMatch(/Authorization|apiBaseUrl|NEXT_PUBLIC_API/i);
     // And the voice chat's and the conversation panel's sign-in (job DV, lib/browser-voice/token.ts): it asks this app's OWN route `<workspace>/voice-token` (a path it is given) for the sign-in that the API's socket wants in its first message; the socket itself is a WebSocket, not fetch().
     const VOICE_CHAT = path.join("lib", "browser-voice", "token.ts");
     // And the conversation panel's side calls (the plan's Yes / No, the history): this app's OWN route `<workspace>/conversation` (a path it is given): no token, never the API.
@@ -252,7 +255,7 @@ describe("server-only code stays on the server", () => {
     // And My AI team v2 (job ai-team-v2): the day's poll every 20 s, a helper's panel and the stand-up's sound, from this app's OWN routes `<workspace>/ai-team/day|panel|standup-audio` (paths built from the workspace id): no token, never the API.
     const AITEAM = ["AiTeamView.tsx", "HelperPanel.tsx", "StandupCard.tsx"].map((f) => path.join("components", "v2", "app", "aiteam", f));
     for (const f of AITEAM) expect(read(path.join(WEB_ROOT, f))).not.toMatch(/Authorization|apiBaseUrl|NEXT_PUBLIC_API/i);
-    expect(callers).toEqual([...AITEAM, KYC_UPLOAD, PIN_LOOKUP, NAV_COUNTS, PALETTE_SEARCH, ACTIVITY_POLL, LIVE_CALLS, VOICE_INPUT, ASK_TRANSPORT, CHAT_LANGUAGE_POST, AUTHORIZE_PROBE, BELL_POLL, CARDS_POST, CC_POST, CONTEXT_POST, CONVERSATION_CALLS, LEAD_IMPORT, PREVIEW_WORDS, PRON_POST, SELL_UPLOAD, SESSION_CHECK, VOICE_CHAT, WORK_POST, path.join("lib", "api", "client.ts")].sort());
+    expect(callers).toEqual([...AITEAM, KYC_UPLOAD, PIN_LOOKUP, NAV_COUNTS, PALETTE_SEARCH, ACTIVITY_POLL, LIVE_CALLS, VOICE_INPUT, ASK_TRANSPORT, CHAT_LANGUAGE_POST, AUTHORIZE_PROBE, BELL_POLL, CARDS_POST, CC_POST, CONTEXT_POST, CONVERSATION_CALLS, LEAD_IMPORT, PREVIEW_WORDS, PRON_POST, SELL_UPLOAD, SESSION_CHECK, PRACTICE_BED, VOICE_CHAT, WORK_POST, path.join("lib", "api", "client.ts")].sort());
     expect(read(path.join(WEB_ROOT, WORK_POST))).not.toMatch(/Authorization|apiBaseUrl|NEXT_PUBLIC_API/i);
     expect(read(path.join(WEB_ROOT, LIVE_CALLS))).not.toMatch(/Authorization|apiBaseUrl|NEXT_PUBLIC_API/i);
     expect(read(path.join(WEB_ROOT, VOICE_INPUT))).not.toMatch(/Authorization|apiBaseUrl|NEXT_PUBLIC_API/i);
