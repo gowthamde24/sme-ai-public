@@ -129,3 +129,12 @@ def test_the_declared_full_files_carry_no_value_that_is_not_for_git() -> None:
         name, _, value = line.partition("=")
         assert "sb_" not in value and "eyJ" not in value and "@" not in value.replace("@env:", ""), name   # no key, no token, no address in the file (only @env: placeholders)
     assert "min_instances=1" in (FULL_DIR / "api.scale").read_text() and "max_instances=1" in (FULL_DIR / "api.scale").read_text()
+
+
+def test_every_setting_the_workers_declared_file_turns_on_is_passed_by_a_deploy_script() -> None:
+    """1 Dec 2026: the declared file said EMPLOYEES=true and no deploy passed it, so the live job ran without it (since release 4)."""
+    scripts = (ROOT / "deploy" / "production.sh").read_text() + (ROOT / "deploy" / "cloudrun.sh").read_text()
+    names = [line.split("=", 1)[0] for line in (ROOT / "deploy" / "settings" / "production" / "worker.env").read_text().splitlines() if "=" in line and not line.startswith("#")]
+    assert "EMPLOYEES" in names and [n for n in names if n not in scripts] == []
+    assert "TELEPHONY_MAX_CALL_S=${TELEPHONY_MAX_CALL_S:-300},EMPLOYEES=true" in scripts
+
