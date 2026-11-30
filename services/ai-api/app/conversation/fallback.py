@@ -63,7 +63,8 @@ class FallbackTts:
         self._engines: dict[tuple[str, str, str, str], StreamingTts] = {}
         self._skip_primary_until: dict[str, float] = {}
         self._fallback_in_turn = False
-        self._loud = StreamNormaliser(self.sample_rate)   # one loudness for every voice and engine (app/voice/loudness.py); started again at every turn
+        # one loudness for every voice and engine (app/voice/loudness.py): each voice's level is learned once and KEPT for the call, so a reply never starts at a different level from how it goes on
+        self._louds: dict[str, StreamNormaliser] = {}
         self.style: str | None = None   # the speaking style of the call (app/conversation/style_voice.py): friendly or None = the engine's own sound
         self.pace = 1.0   # the speaking speed of the workspace (1.0 = the engine's own); passed to an engine that can take it
         self.served_engine = ""  # the engine that spoke the most recent piece: cartesia | sarvam_v4
@@ -99,7 +100,6 @@ class FallbackTts:
 
     def begin_turn(self) -> None:
         self._fallback_in_turn = False
-        self._loud = StreamNormaliser(self.sample_rate)
         self.served_engine = self.fallback_reason = ""
         self.first_audio_ms = None
 
@@ -125,10 +125,15 @@ class FallbackTts:
 
     async def stream(self, text: str, language: str) -> AsyncIterator[bytes]:
         """The audio of one piece, at the one loudness every voice has (the engines' own levels differ: owner finding of 19 Nov 2026)."""
+        voice = self.voice_id(language)
+        loud = self._louds.get(voice)
+        if loud is None:
+            loud = self._louds[voice] = StreamNormaliser(self.sample_rate)
+        loud.new_piece()
         inner = self._stream_raw(text, language)
         try:
             async for chunk in inner:
-                yield self._loud.process(chunk)
+                yield loud.process(chunk)
         finally:
             await _close(inner)
 
