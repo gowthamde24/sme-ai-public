@@ -1,3 +1,4 @@
+import { parseBackground, type CallBackground } from "./background";
 import { readChatCard } from "@/lib/api/lead-finder-card";
 import type { ConfirmAction } from "@/lib/api/turns";
 import { languageTag, parseWhen } from "@/lib/api/plan-when";
@@ -23,7 +24,7 @@ export type LimitReason = "session" | "daily_limit" | "idle" | "goodbye";
 export type VoiceSource = { kind: string; label: string };
 
 export type ServerMessage =
-  | { type: "ready"; sessionId: string; language: VoiceLang; sessionSeconds: number | null; daySecondsLeft: number | null; /** The conversation the spoken turns belong to (the written chat's own thread); null from an older API. */ conversationId: string | null }
+  | { type: "ready"; sessionId: string; language: VoiceLang; /** practice_call: the call\'s background sound to loop; absent or null = none */ background?: CallBackground | null; sessionSeconds: number | null; daySecondsLeft: number | null; /** The conversation the spoken turns belong to (the written chat's own thread); null from an older API. */ conversationId: string | null }
   | { type: "state"; state: VoiceState; step: Step | null }
   | { type: "caption"; who: "user" | "assistant"; text: string; final: boolean; spoken: boolean }
   /** What the person is saying, word by word (final: false), then once settled (final: true). */
@@ -67,7 +68,7 @@ export function parseServerMessage(raw: unknown): ServerMessage | null {
   switch (json.type) {
     case "ready": {
       const limits = isRec(json.limits) ? json.limits : {};
-      return isVoiceLang(json.language) && typeof json.session_id === "string" ? { type: "ready", sessionId: json.session_id.slice(0, 80), language: json.language, sessionSeconds: num(limits.session_seconds), daySecondsLeft: num(limits.day_seconds_left), conversationId: typeof json.conversation_id === "string" && UUID.test(json.conversation_id) ? json.conversation_id : null } : null;
+      return isVoiceLang(json.language) && typeof json.session_id === "string" ? { type: "ready", sessionId: json.session_id.slice(0, 80), language: json.language, ...(parseBackground(json.background) ? { background: parseBackground(json.background) } : {}), sessionSeconds: num(limits.session_seconds), daySecondsLeft: num(limits.day_seconds_left), conversationId: typeof json.conversation_id === "string" && UUID.test(json.conversation_id) ? json.conversation_id : null } : null;
     }
     case "state": {
       if (json.state !== "listening" && json.state !== "thinking" && json.state !== "speaking" && json.state !== "paused") return null;
