@@ -138,6 +138,27 @@ describe("a practice call (C1's practice-call contract)", () => {
     act(() => s.open());
     expect(JSON.parse(s.sent[0] as string)).toEqual({ type: "start", access_token: "tok", language: "te", mode: "practice_call", employee_id: "22222222-2222-4222-8222-222222222222" });
   });
+  it("keeps what a real call would do about not being called: 'yes' is not taken back, it stays after the card closes, and the next call starts clean", async () => {
+    const h = practising();
+    await begin(h as unknown as ReturnType<typeof setup>);
+    const s = sockets.at(-1) as FakeSocket;
+    act(() => {
+      s.open();
+      s.say({ type: "ready", session_id: "s", language: "te", limits: {} });
+      s.say({ type: "practice_outcome", do_not_call: "unsure" });
+    });
+    expect(h.result.current.outcome).toBe("unsure");
+    act(() => {
+      s.say({ type: "practice_outcome", do_not_call: "yes" });
+      s.say({ type: "practice_outcome", do_not_call: "unsure" });
+    });
+    expect(h.result.current.outcome).toBe("yes");
+    act(() => h.result.current.end());
+    await flush();
+    expect([h.result.current.active, h.result.current.outcome]).toEqual([false, "yes"]);
+    await begin(h as unknown as ReturnType<typeof setup>);
+    expect(h.result.current.outcome).toBeNull();
+  });
   it("has no 30 second stop and no countdown of its own (the API asks 'are you there?'), and its quiet hang-up is a normal end", async () => {
     vi.useFakeTimers();
     const h = practising();

@@ -11,6 +11,7 @@ import { CALL_LANGS, type CallLang } from "@/lib/assistant/types";
 import { primeAudio } from "@/lib/browser-voice/audio-io";
 
 import type { PracticeError, PracticeFn } from "../assistant/TalkTraining";
+import { PracticeOutcome } from "../practice/PracticeOutcome";
 import { PracticeSetup } from "../practice/PracticeSetup";
 import { TalkLiveBody } from "../ds/talk/TalkLive";
 import { useTalkLive } from "../ds/talk/use-talk-live";
@@ -106,6 +107,7 @@ export function PracticePanel({ words, language, langName, practice, teach, test
         />
       ) : (
         <div className="flex flex-col items-center gap-3" data-part="practice-idle">
+          <PracticeOutcome outcome={live.outcome} words={(k) => t(k)} prefix="tv6.talk.outcome" />
           {/* room for the orb's two rings, which spread about 40 px beyond it: they lay over the words above and below */}
           <div className="my-8">
             <Orb px={96} state="ambient" halo />

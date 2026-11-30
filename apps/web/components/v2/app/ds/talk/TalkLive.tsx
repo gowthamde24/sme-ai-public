@@ -8,6 +8,7 @@ import { Orb, type OrbState } from "@/components/v2/Orb";
 import { todayInIndia } from "@/components/v2/app/visits/dates";
 import { formatWhen } from "@/lib/conversation/format-when";
 
+import { PracticeOutcome } from "../../practice/PracticeOutcome";
 import { btnMain, btnQuiet } from "../../ui";
 import { makeT, type Words } from "../../words";
 import { pieces, type TalkLine, type TalkPlan, type TalkState } from "./script";
@@ -151,6 +152,11 @@ function Notes({ live, t }: { live: Live; t: ReturnType<typeof makeT> }) {
     : null;
   return (
     <>
+      {live.outcome ? (
+        <div className="mt-2">
+          <PracticeOutcome outcome={live.outcome} words={(k) => t(k)} prefix="tv6.talk.outcome" />
+        </div>
+      ) : null}
       {live.connecting ? (
         <p role="status" data-part="talk-connecting" className="mt-2 text-sm text-muted">
           {t("dst.connecting")}
