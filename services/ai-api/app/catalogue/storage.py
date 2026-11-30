@@ -19,10 +19,16 @@ logger = logging.getLogger("app.catalogue.storage")
 _BUCKET = re.compile(r"^[a-z0-9][a-z0-9_-]{1,62}$")
 
 
+def _checked_bucket(bucket: str) -> None:
+    if not _BUCKET.fullmatch(bucket):
+        raise ValueError("storage path refused")
+
+
 def _checked(bucket: str, path: str) -> None:
     """A bucket name and an object path become parts of a URL on the storage service: refuse anything that could leave that place (a dot segment, a backslash, a scheme, a query)."""
+    _checked_bucket(bucket)
     parts = path.split("/")
-    if not _BUCKET.fullmatch(bucket) or not path or any(p in ("", ".", "..") for p in parts) or "\\" in path or "?" in path or "#" in path or "\x00" in path:
+    if not path or any(p in ("", ".", "..") for p in parts) or "\\" in path or "?" in path or "#" in path or "\x00" in path:
         raise ValueError("storage path refused")
 
 SIGNED_URL_SECONDS = 600
@@ -97,6 +103,7 @@ class HttpStorageClient:
         """path -> an absolute signed URL that works for `expires` seconds (SIGNED_URL_SECONDS by default). A path storage could not sign is left out."""
         if not paths:
             return {}
+        _checked_bucket(bucket)   # the paths go in the request's body; the bucket is part of the address
         try:
             response = self._client.post(
                 f"{self._base}/object/sign/{bucket}",
@@ -128,6 +135,7 @@ class HttpStorageClient:
         """Best effort: used to clean up files of an upload that did not complete."""
         if not paths:
             return
+        _checked_bucket(bucket)
         try:
             self._client.request(
                 "DELETE",
@@ -143,6 +151,7 @@ class HttpStorageClient:
         empty list both for a file that is not there and for one the caller's rights hide, so a path missing from the answer is looked up before it is called gone."""
         if not paths:
             return True
+        _checked_bucket(bucket)
         try:
             response = self._client.request(
                 "DELETE",
