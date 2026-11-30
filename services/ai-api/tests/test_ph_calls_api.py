@@ -28,6 +28,7 @@ def row(call_id: uuid.UUID, **kw: Any) -> dict[str, Any]:
 
 class FakeCallsRepo:
     def __init__(self) -> None:
+        self.filters: list[tuple[str, str | None]] = []
         self.rows = {
             LIVE_ID: row(LIVE_ID, state="in_progress", ended_at=None, duration_s=None, outcome=None, category=None, summary=None, captured=None, cost_paise=0, created_at=(NOW - timedelta(seconds=40)).isoformat(),
                          answered_at=(NOW - timedelta(seconds=30)).isoformat(), end_reason=None, transcript=[{"who": "assistant", "text": "Hello", "t": 0.0}], contact_name="Enquiry 8a297f", contact_phone=None),
@@ -53,12 +54,16 @@ class FakeCallsRepo:
             raise RuntimeError("audit down")
         self.events.append((event, detail))
 
-    def list_calls(self, token: str, tenant_id: uuid.UUID, state: str, limit: int, before: datetime | None) -> list[dict[str, Any]]:
+    def list_calls(self, token: str, tenant_id: uuid.UUID, state: str, limit: int, before: datetime | None, bucket: str = "all", status: str | None = None) -> list[dict[str, Any]]:
         self.calls.append((state, limit, before))
+        self.filters.append((bucket, status))
         live = [r for r in self.rows.values() if r["state"] in ("queued", "ringing", "in_progress")]
         done = [r for r in self.rows.values() if r["state"] not in ("queued", "ringing", "in_progress")]
         picked = {"live": live, "finished": done, "all": live + done}[state]
         return [{k: v for k, v in r.items() if k != "transcript"} for r in picked][:limit]
+
+    def counts(self, token: str, tenant_id: uuid.UUID) -> dict[str, Any]:
+        return {"buckets": {"all": 8, "incoming": 2, "outgoing": 6, "missed": 1, "test": 1, "other": 2}, "statuses": {"completed": 4, "transferred": 0, "no_answer": 4, "rejected": 0, "spam": 0, "live": 0}}
 
     def get(self, token: str, tenant_id: uuid.UUID, call_id: uuid.UUID) -> dict[str, Any]:
         if call_id not in self.rows:
@@ -221,3 +226,23 @@ def test_can_take_over_is_true_only_for_a_live_answered_call_this_server_holds_f
     ghost.rows[LIVE_ID] = {**ghost.rows[LIVE_ID], "answered_at": None}
     live.add(TENANT_A.id, LIVE_ID, line)
     assert client(ghost, live).get(f"{URL}/{LIVE_ID}", headers=auth("a_owner")).json()["can_take_over"] is False, "not answered yet"
+
+
+def test_the_calls_list_passes_the_bucket_and_status_filters_and_refuses_an_unknown_one() -> None:
+    repo = FakeCallsRepo()
+    c = client(repo)
+    assert c.get(URL, headers=auth("a_owner")).status_code == 200
+    assert c.get(URL, params={"bucket": "missed", "status": "no_answer"}, headers=auth("a_sales")).status_code == 200
+    assert repo.filters == [("all", None), ("missed", "no_answer")]
+    for bad in ({"bucket": "weird"}, {"status": "weird"}, {"bucket": ""}):
+        assert c.get(URL, params=bad, headers=auth("a_owner")).status_code == 422, bad
+
+
+def test_the_counts_come_in_one_answer_for_owner_admin_and_sales_only() -> None:
+    c = client()
+    got = c.get(f"{URL}/counts", headers=auth("a_owner"))
+    assert got.status_code == 200 and got.json()["buckets"] == {"all": 8, "incoming": 2, "outgoing": 6, "missed": 1, "test": 1, "other": 2}
+    assert got.json()["statuses"]["no_answer"] == 4 and got.headers["cache-control"] == "no-store"
+    assert c.get(f"{URL}/counts", headers=auth("a_sales")).status_code == 200
+    assert c.get(f"{URL}/counts", headers=auth("a_viewer")).status_code == 403
+    assert c.get(f"{URL}/counts").status_code == 401

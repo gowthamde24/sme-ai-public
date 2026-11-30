@@ -51,3 +51,23 @@ def test_the_closed_provider_pays_nothing_and_credits_nothing() -> None:
     with pytest.raises(NotSupportedError):
         closed.verify_webhook({}, b"{}")
     assert closed.events_until(datetime.now(UTC)) == []
+
+
+CASHFREE: dict[str, Any] = {"cashfree_app_id": "TEST1138078515901d5c0c792e5f27e058708311", "cashfree_secret_key": "cfsk_ma_test_" + "a" * 24}
+
+
+def test_the_staging_opt_in_lets_a_test_provider_through_and_nothing_else_does() -> None:
+    from app.billing.cashfree import CashfreeBilling
+
+    closed = _billing_provider(settings(api_env="production", billing_provider="cashfree", **CASHFREE))
+    assert isinstance(closed, ClosedBilling), "production without the opt-in stays closed, even with a sandbox key"
+    opened = _billing_provider(settings(api_env="production", billing_provider="cashfree", billing_test_provider_ok=True, **CASHFREE))
+    assert isinstance(opened, CashfreeBilling) and opened.mode == "test"
+
+
+def test_the_production_declared_settings_never_carry_the_staging_opt_in() -> None:
+    from pathlib import Path
+
+    root = Path(__file__).resolve().parents[3] / "deploy" / "settings"
+    assert "BILLING_TEST_PROVIDER_OK" not in (root / "production" / "api.env").read_text()
+    assert "BILLING_TEST_PROVIDER_OK=true" in (root / "staging" / "api.env").read_text()

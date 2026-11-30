@@ -31,7 +31,7 @@ class FakeRepo:
         self.calls.append(("consent", (kind, version)))
         return {"ok": True}
 
-    def phone_start(self, token: str, phone_hash: str, code_hash: str, ip_hash: str | None) -> dict[str, Any]:
+    def phone_start(self, user_id: Any, phone_hash: str, code_hash: str, ip_hash: str | None) -> dict[str, Any]:
         self.calls.append(("start", (phone_hash, code_hash, ip_hash)))
         return self.start_out
 

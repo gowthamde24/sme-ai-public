@@ -51,7 +51,7 @@ def world(*, saved_line: str | None = None, mention_ai: bool = False) -> tuple[A
     from tests.test_tt_talk_training import FakeRepo as TrainingRepo
 
     training = TrainingRepo()   # these tests are about the words, with the AI sentence OFF (the Owner's written undertaking is stored): the default is ON since the lawyer's opinion of 25 Nov 2026
-    training.rows[TENANT_A.id] = {"doc": {"say_ai_when_greeting": False, "ai_off_undertaking": {"at": "2026-11-26", "by": "owner"}}, "updated_at": "2026-11-26T00:00:00+00:00"}
+    training.rows[TENANT_A.id] = {"doc": {"say_ai_when_greeting": False, "ai_off_undertaking": {"at": "2026-11-26", "by": "owner", "version": "ai-mention-off-2026-11-30"}}, "updated_at": "2026-11-26T00:00:00+00:00"}
     client, _ = make_client(workspace=repo, talk_training=training, call_voice=CallVoicePreview(default_config(), factory, today=lambda: "2026-10-29"))
     return client, repo, texts
 

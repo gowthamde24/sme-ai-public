@@ -4,7 +4,7 @@ Use your assistant from your own tools: send leads, place calls, and get every r
 Test keys never call anyone.
 {label="Developer API keys"}
 ## Developer API keys
-Test mode only sv6.dk.text
-{role=note} sv6.dk.mock
-No keys yet sv6.dk.usage
-[button type=button: sv6.dk.make]
+Test mode only Keys let your own software send enquiries to your assistant. Only test keys exist for now: nothing real is called or sent. A key is shown once, when you make it.
+{role=note} Test data kept in this browser. These keys open nothing.
+No keys yet Test use: 0 requests today, 0 this month
+[button type=button: Create a test key]

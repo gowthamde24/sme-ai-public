@@ -20,6 +20,11 @@ from typing import Any
 # complete), plus the framework's documentation routes. Anything else in a path is user-supplied.
 ROUTE_WORDS = frozenset(
     {
+        "check",
+        "payments-check",
+        "invoices.zip",
+        "pdf",
+        "credit-note",
         "lists", "columns", "commit", "mappings", "starters", "employees",   # lists (28 Nov)
         "undo-price",   # POST /catalogue/items/{id}/undo-price (28 Nov)
         "phone-lines",   # GET /phone-lines (28 Nov)
@@ -71,6 +76,7 @@ ROUTE_WORDS = frozenset(
         "first", "submit-drafts",   # POST /whatsapp/templates/first and /submit-drafts (13 Nov)
         "checkout",   # POST /billing/checkout (C12)
         "razorpay-billing",   # POST /webhooks/razorpay-billing (C12: signed billing events)
+        "cashfree-billing",   # POST /webhooks/cashfree-billing (27 Nov 2026)
         "draft",   # POST /talk-training/draft (C15)
         "mark-sent",   # POST /outbox/messages/{id}/mark-sent (C10: "I sent it")
         "timeline",   # GET /customers/{id}/timeline (app v4)
@@ -99,6 +105,10 @@ ROUTE_WORDS = frozenset(
         "talk-training",
         # 5 Nov 2026 (C1): "nav-counts"
         "nav-counts",
+        # 27 Nov 2026 (C1): IA step 1
+        "counts",
+        "performance",
+        "usage-by-employee",
         # job DT (ADR 0115, 0116): the business profile, pictures, people and the opening line
         "workspace", "logo", "picture", "people", "voice-preview", "opening-line", "mention-ai",
         "name", "price-asks", "answered",

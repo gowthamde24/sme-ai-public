@@ -12,7 +12,7 @@ describe("How you will use this number: the acceptance is stored before the purc
   it("posts the version label to /numbers/usage-ack", async () => {
     request.mockResolvedValue({ accepted: true });
     await acceptUsage("tok", T);
-    expect(request).toHaveBeenCalledWith(`/v1/tenants/${T}/numbers/usage-ack`, "tok", { method: "POST", body: JSON.stringify({ version: "2026-11" }) });
-    expect(USAGE_VERSION).toBe("2026-11");
+    expect(request).toHaveBeenCalledWith(`/v1/tenants/${T}/numbers/usage-ack`, "tok", { method: "POST", body: JSON.stringify({ version: "2026-11-30" }) });
+    expect(USAGE_VERSION).toBe("2026-11-30");
   });
 });

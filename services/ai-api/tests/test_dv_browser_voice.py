@@ -825,8 +825,8 @@ async def test_a_filler_of_another_voice_or_language_is_never_played_and_a_langu
 def test_a_practice_call_is_for_the_owner_and_admin_and_speaks_as_the_phone_assistant_with_sarvam_only(monkeypatch: pytest.MonkeyPatch) -> None:
     seen: dict[str, Any] = {}
 
-    def parts_of(bv: Any, runtime: Any, ctx: Any, language: str) -> Any:
-        seen["language"] = language
+    async def parts_of(bv: Any, runtime: Any, ctx: Any, language: str, employee_id: Any = None) -> Any:
+        seen["language"], seen["employee_id"] = language, employee_id
         return fake_parts()
 
     client, _ = make_client(browser_voice=bv_of())
@@ -840,7 +840,7 @@ def test_a_practice_call_is_for_the_owner_and_admin_and_speaks_as_the_phone_assi
         assert ws.receive_json()["type"] == "ready" and seen["language"] == "te"
 
 
-def test_the_practice_parts_are_the_phone_calls_with_the_training_and_never_cartesia(monkeypatch: pytest.MonkeyPatch) -> None:
+def test_the_practice_parts_are_the_phone_calls_with_the_training_and_follow_the_live_talk_voice_switch(monkeypatch: pytest.MonkeyPatch) -> None:
     from types import SimpleNamespace
 
     import app.talk_training.routes as tt
@@ -850,9 +850,13 @@ def test_the_practice_parts_are_the_phone_calls_with_the_training_and_never_cart
     monkeypatch.setattr(tt, "training_for", lambda runtime, ctx: training)
     runtime: Any = SimpleNamespace(phone_inbound=None)
     ctx: Any = SimpleNamespace(principal=SimpleNamespace(token="t"), tenant=SimpleNamespace(id=TENANT_A.id, name="Padma Silks"))
-    parts = bv_routes.practice_parts(bv_of(), runtime, ctx, "te")
+    parts = asyncio.run(bv_routes.practice_parts(bv_of(), runtime, ctx, "te"))
     tts: Any = parts.tts
-    assert tts.primary_budget == 0, "Sarvam only: Cartesia is for real test calls"
+    assert tts.primary_budget == 0, "where Live talk's switch is off, the rehearsal speaks with Sarvam only"
+    on = bv_of()
+    on.talk_primary = True
+    live: Any = asyncio.run(bv_routes.practice_parts(on, runtime, ctx, "en")).tts
+    assert live.primary_budget is None and live.strict, "where the switch is on, the chosen voice speaks (English voices have no other engine to fall to)"
     assert "AI" in str(parts.greeting_for("te")) and "Padma Silks" in str(parts.greeting_for("te")) and "Padma Silks" in str(parts.system_for("te"))
     assert bv_routes.PracticeCallSession.is_practice and issubclass(bv_routes.PracticeCallSession, VoiceSession)
 
@@ -870,17 +874,21 @@ def test_a_practice_call_runs_through_the_phone_model_with_captions_and_ends_whe
         captured["session"] = self
 
     monkeypatch.setattr(bv_routes.PracticeCallSession, "__init__", spy)
-    monkeypatch.setattr(bv_routes, "practice_parts", lambda bv, runtime, ctx, language: fake_parts())
+    async def practice_fake(bv: Any, runtime: Any, ctx: Any, language: str, employee_id: Any = None) -> Any:
+        return fake_parts()
+
+    monkeypatch.setattr(bv_routes, "practice_parts", practice_fake)
     client, _ = make_client(browser_voice=bv_of())
     with client.websocket_connect(f"/v1/tenants/{TENANT_A.id}/voice-chat", headers={"origin": "https://staging.stack19.com"}) as ws:
         ws.send_json({"type": "start", "access_token": token_of("a_owner"), "language": "kn", "mode": "practice_call"})
         assert ws.receive_json()["type"] == "ready"
     session = captured["session"]
     assert isinstance(session.conv.llm, CaptionLlm) and isinstance(session.conv.llm._inner, PhoneLlm)  # noqa: SLF001
+    session.note_event("voicemail")
+    assert not session.end_after_turn and not session.closing, "there is no voicemail in a browser"
     session.note_event("stop")
-    assert not session.end_after_turn, "only the model's end mark closes a practice call"
-    session.note_event("end")
-    assert session.end_after_turn
+    assert session.end_after_turn and session.closing, "as on a real line: this turn's line plays, then the call is over"
+    assert session.would_do_not_call == "yes", "a rehearsal records nothing; it shows what a real call would do"
 
 
 def test_talk_live_barge_in_uses_the_phones_450_ms_and_stop_words_always_interrupt() -> None:
@@ -925,3 +933,71 @@ async def test_the_session_end_records_what_it_used_in_the_ledger_and_a_down_led
         if recorder.fail is None:
             assert len(recorder.calls) == 1 and recorder.calls[0][0] == TENANT
             assert [(ln.provider, ln.unit) for ln in recorder.calls[0][1]][0] == ("sarvam", "second")
+
+
+class _ReadsOnlyStore:
+    """The telephony store a rehearsal may use: every read a call makes. There is no write on it: a rehearsal that tried to record anything would fail."""
+
+    def __init__(self) -> None:
+        self.read: list[str] = []
+        self.employee_asked: list[tuple[Any, Any]] = []
+
+    def _say(self, name: str, value: Any) -> Any:
+        self.read.append(name)
+        return value
+
+    def talk_training(self, tenant: Any) -> Any:
+        return self._say("talk_training", {"never_say": ["guarantee"]})
+
+    def visit_slots(self, tenant: Any) -> Any:
+        return self._say("visit_slots", [{"starts_at": "2026-12-01T11:00:00+05:30", "label": "Tue 11 am"}])
+
+    def call_corrections(self, tenant: Any) -> Any:
+        return self._say("call_corrections", ["we open at ten"])
+
+    def call_sound(self, tenant: Any) -> Any:
+        return self._say("call_sound", None)
+
+    def fact_pack(self, tenant: Any) -> Any:
+        return self._say("fact_pack", {"marker": "facts"})
+
+    def monitored(self, tenant: Any) -> Any:
+        return self._say("monitored", True)
+
+    def employee_runtime(self, tenant: Any, employee_id: Any, line: Any) -> Any:
+        self.employee_asked.append((employee_id, line))
+        return None
+
+
+def test_a_rehearsal_is_built_from_the_same_reads_and_the_same_builder_as_a_real_call(monkeypatch: pytest.MonkeyPatch) -> None:
+    from types import SimpleNamespace
+
+    import app.telephony.inbound_routes as inbound
+
+    built: dict[str, Any] = {}
+
+    def fake_phone_parts(bv: Any, business: str, language: str, llm_choice: str, training: Any = None, visit_labels: Any = (), **kw: Any) -> Any:
+        built.update({"business": business, "language": language, "training": training, "labels": visit_labels, **kw})
+        return fake_parts(), "model"
+
+    monkeypatch.setattr(inbound, "phone_parts", fake_phone_parts)
+    monkeypatch.setattr("app.telephony.fact_pack.build", lambda raw: ("built", raw["marker"]))
+    store = _ReadsOnlyStore()
+    service: Any = SimpleNamespace(store=store, employees_on=True, monitor_allowed=True, recording_notice=True, llm_choice="haiku", first_token_s=1.2)
+    runtime: Any = SimpleNamespace(phone_inbound=service, assistant_settings=SimpleNamespace(get=lambda token, tenant: SimpleNamespace(settings=SimpleNamespace(name="Meera"))))
+    ctx: Any = SimpleNamespace(principal=SimpleNamespace(token="t"), tenant=SimpleNamespace(id=TENANT_A.id, name="Padma Silks"))
+    chosen = uuid.UUID("33333333-3333-4333-8333-333333333333")
+    asyncio.run(bv_routes.practice_parts(bv_of(), runtime, ctx, "te", chosen))
+    assert sorted(store.read) == sorted(["talk_training", "visit_slots", "call_corrections", "call_sound", "fact_pack", "monitored"]) and store.employee_asked == [(chosen, None)]
+    assert built["business"] == "Padma Silks" and built["assistant"] == "Meera" and built["training"] == {"never_say": ["guarantee"]} and built["corrections"] == ("we open at ten",)
+    assert built["pack"] == ("built", "facts") and len(built["labels"]) == 1 and built["recording_notice"] is True and built["monitor_notice"] is True and "outbound" not in built
+
+
+def test_the_rehearsal_is_the_phone_calls_session_and_labels_its_turns_as_talk() -> None:
+    from app.telephony.call_session import CallVoiceSession
+
+    assert issubclass(bv_routes.PracticeCallSession, CallVoiceSession) and bv_routes.PracticeCallSession.is_practice and not bv_routes.PracticeCallSession.is_phone
+    assert bv_routes.PracticeCallSession.PHONE_SILENCE_S == CallVoiceSession.PHONE_SILENCE_S
+    assert bv_routes._employee_id({"employee_id": "33333333-3333-4333-8333-333333333333"}) == uuid.UUID("33333333-3333-4333-8333-333333333333")
+    for bad in ({}, {"employee_id": None}, {"employee_id": "someone"}, {"employee_id": 7}):
+        assert bv_routes._employee_id(bad) is None, bad

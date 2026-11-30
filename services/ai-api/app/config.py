@@ -180,6 +180,15 @@ class Settings(BaseSettings):
     billing_razorpay_key_id: str | None = None
     billing_razorpay_key_secret: SecretStr | None = None
     billing_razorpay_webhook_secret: SecretStr | None = None
+    # Cashfree (27 Nov 2026): BILLING_PROVIDER=cashfree; secrets from Secret Manager only
+    cashfree_app_id: str | None = None
+    cashfree_secret_key: SecretStr | None = None
+    cashfree_webhook_secret: SecretStr | None = None   # only when it differs
+    cashfree_return_url: str | None = None   # where the browser returns after paying
+    cashfree_notify_url: str | None = None   # the webhook address (if not in the dashboard)
+    cashfree_live_ok: bool = False   # a PRODUCTION key moves real money: off
+    # STAGING only: lets a production-mode API use a TEST payment provider (never in production)
+    billing_test_provider_ok: bool = False
     # the billing webhook's own account (13 Nov 2026): only it settles orders; its
     # password is generated into Secret Manager
     billing_webhook_email: str | None = None
@@ -188,6 +197,8 @@ class Settings(BaseSettings):
     # "resend" uses Resend's HTTP API with RESEND_API_KEY (from Secret Manager). Anything else
     # stops the process at start.
     billing_email_sender: str = "fake"
+    # RECEIPT_EMAIL: the worker e-mails a receipt after each payment (off until go-live)
+    receipt_email: bool = False
     resend_api_key: SecretStr | None = None
     # The address app e-mails are sent from, and where a reply goes (addresses live in the
     # environment, never in code). Needed when the sender is "resend".
@@ -322,6 +333,18 @@ class Settings(BaseSettings):
     terms_effective_from: date | None = None
     privacy_effective_from: date | None = None
     policy_enforce: bool = False
+
+    @model_validator(mode="after")
+    def _a_production_cashfree_key_needs_an_explicit_yes(self) -> "Settings":
+        """A Cashfree PRODUCTION key is refused at start unless CASHFREE_LIVE_OK is true."""
+        secret = self.cashfree_secret_key
+        key = secret.get_secret_value() if secret is not None else ""
+        if key.startswith("cfsk_ma_prod_") and not self.cashfree_live_ok:
+            raise ValueError(
+                "CASHFREE_SECRET_KEY is a Cashfree PRODUCTION key: set CASHFREE_LIVE_OK=true "
+                "to allow live payments, or use a cfsk_ma_test_ key"
+            )
+        return self
 
     @model_validator(mode="after")
     def _a_live_razorpay_key_needs_an_explicit_yes(self) -> "Settings":

@@ -97,12 +97,12 @@ describe("Settings > AI assistant", () => {
     expect(screen.queryByText(/Give your assistant a name to save/)).toBeNull();
     expect(screen.getByRole("button", { name: /^Save/ })).not.toBeDisabled();
   });
-  it("starts from the defaults of the business type, says so, and says that mentioning 'AI assistant' in the greeting is the owner's choice", () => {
+  it("starts from the defaults of the business type, says so, and says that the greeting mentions 'AI assistant' by default and can be changed", () => {
     draw();
     expect(screen.getByRole("heading", { name: "Set up your assistant" })).toBeInTheDocument();
     expect(screen.getByText(/standard settings for your kind of business/)).toBeInTheDocument();
     expect(screen.getByLabelText("Assistant name")).toHaveValue("your assistant");
-    expect(screen.getByText(/Customers hear: “your assistant, the assistant of Acme Silks\.” Whether the greeting also says it is an AI assistant is your choice, in the opening line below\./)).toBeInTheDocument();
+    expect(screen.getByText(/Customers hear: “your assistant, the assistant of Acme Silks\.” By default the greeting also says it is an AI assistant; you can change that in the opening line below\./)).toBeInTheDocument();
     expect(screen.getByText("Test mode: your choices are kept on this device only.")).toBeInTheDocument();
   });
   it("the preview follows the name and the language, and the circle speaks", () => {
@@ -277,7 +277,7 @@ describe("Settings > AI assistant", () => {
     it("shows the AI disclosure in the preview, and 'Hear it' plays the chosen voice", () => {
       install();
       draw({ samples });
-      expect(screen.getByText(/A call opens by saying it is an AI assistant only if you turned on/)).toBeInTheDocument();
+      expect(screen.getByText(/By default a call opens by saying it is an AI assistant\./)).toBeInTheDocument();
       fireEvent.click(screen.getByRole("button", { name: /Hear it/ }));
       expect(made).toHaveLength(1);
     });

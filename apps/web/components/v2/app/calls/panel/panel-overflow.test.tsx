@@ -13,7 +13,7 @@ vi.mock("@/components/v2/Orb", () => ({ Orb: () => null }));
 import { appDict } from "@/i18n/app";
 import { MOCK_LINES } from "@/lib/phone-lines/types";
 
-import { BeforeYouStart } from "./BeforeYouStart";
+import { CallingRules } from "./CallingRules";
 import { CallBillingFacts } from "./CallBillingFacts";
 import { CallsAtOnce } from "./CallsAtOnce";
 import { HearItYourself } from "./HearItYourself";
@@ -54,18 +54,19 @@ afterAll(async () => {
 
 function pageFor(lang: (typeof LANGS)[number], scheme: (typeof SCHEMES)[number]): string {
   const words = appDict(lang) as Record<string, string>;
-  const body = renderToStaticMarkup(
+  const markup = renderToStaticMarkup(
     <main className="mx-auto w-full max-w-[1200px] px-4 pb-28 pt-6 md:px-8 md:py-6">
       <div className="flex min-w-0 flex-col gap-4">
         <HearItYourself words={words} language="X" base={BASE} />
-        <BeforeYouStart words={words} open />
+        <CallingRules words={words} open />
       </div>
-      <BeforeYouStart words={words} open={false} />
+      <CallingRules words={words} open={false} />
       <CallsAtOnce words={words} lines={MOCK_LINES} owner test />
       <CallsAtOnce words={words} lines={many} owner />
       <CallBillingFacts words={words} />
     </main>,
   );
+  const body = markup.replace(/<details(?![^>]*\bopen\b)/g, "<details open"); // (every folded part is drawn open: the widest it can be)
   return `<!doctype html><html lang="${lang}"><head><meta name="viewport" content="width=device-width,initial-scale=1"><style>${css}</style></head><body style="margin:0"><div data-ui="v2" data-ds="6" data-theme="${scheme}" style="min-height:100vh;background:var(--v2-bg);color:var(--v2-ink)">${body}</div></body></html>`;
 }
 

@@ -148,6 +148,9 @@ class PhoneLine:
         self._bc_until = 0.0           # our own listening sound is playing until then: the caller talking over it is not a barge-in
         self._bc_task: asyncio.Future[None] | None = None
         self.backchannels_said = 0
+        self._bed_until = 0.0              # when the provider will have played the bed pieces sent into a pause
+        self._bed_task: asyncio.Future[None] | None = None
+        self.bed_chunks_out = 0
         self.ambience: Bed | None = None   # the quiet background bed (app/telephony/ambience.py), set by the call's preparation once the line's rate is known; mixed into OUR audio only
         # how the call ended, for the end-of-call log (names and numbers only, 5 Nov 2026: the 11:57 UTC call ended 0.4 s after admission and the log could not say whether Exotel sent `stop` or dropped
         # the socket, nor whether any of our audio had gone out)
@@ -213,7 +216,43 @@ class PhoneLine:
             self.end_reason = self.end_reason or reason
             self._q.put_nowait(("close", None))
 
+    # ---- the background in the pauses ------------------------------------------------------------------------------------------------------------
+
+    def start_bed(self) -> None:
+        """The chosen background goes on in the pauses too (owner, 30 Nov 2026: mixed only into our own words it could not be heard). Call once the bed is set and the call has started."""
+        if self.ambience is not None and self.start is not None and self._bed_task is None and not self._closed:
+            self._bed_task = asyncio.ensure_future(self._fill_pauses())
+
+    async def fill_one(self) -> float:
+        """One step of the pause filling: sends one piece of bed when nothing is queued at the provider, and says how long to wait before the next look.
+        A bed piece is NEVER our speaking: it changes nothing the barge-in, the silence check, the listening sounds or the hang-up read (`_play_until`, the speech's start, what was sent)."""
+        piece = self.chunk / 2 / self.rate
+        now = self._clock()
+        queued_until = max(self._play_until, self._bed_until)
+        if now < queued_until:
+            return min(piece, queued_until - now)
+        if self.ambience is None or self.start is None or self._closed or self.taken_over or self._pending:
+            return piece
+        chunk = self.ambience.mix_into(bytes(self.chunk))
+        self._bed_until = now + piece
+        self.bed_chunks_out += 1
+        await self._wire.send_text(self._p.media_message(self.start.stream_sid, chunk, self.rate))
+        return piece
+
+    async def _fill_pauses(self) -> None:
+        try:
+            while not self._closed:
+                await self._sleep(max(0.005, await self.fill_one()))
+        except asyncio.CancelledError:
+            raise
+        except Exception as exc:  # noqa: BLE001 - the background is never the reason a call fails
+            log.warning("phone_bed stopped: %s", exc.__class__.__name__)
+
     async def close(self) -> None:
+        if self._bed_task is not None and not self._bed_task.done():
+            self._bed_task.cancel()
+            with suppress(asyncio.CancelledError, Exception):
+                await self._bed_task
         if self._pump_task is not None and not self._pump_task.done():
             self._pump_task.cancel()
             with suppress(asyncio.CancelledError, Exception):
@@ -409,7 +448,7 @@ class PhoneLine:
         self._pending.clear()
         await self._wire.send_text(self._p.clear_message(self.start.stream_sid))
         self._clear_sent_at = self._last_clear_at = self._clock()
-        self._play_until = now
+        self._play_until = self._bed_until = now   # (the clear takes a queued bed piece with it)
         if unplayed < 0.04 or not self._sent:
             self._faded_at = self.chunks_out
             return 0
@@ -526,7 +565,7 @@ class PhoneLine:
         if self.first_out_s is None:
             self.first_out_s = self._clock() - self._began
         now = self._clock()
-        self._play_until = max(self._play_until, now) + len(chunk) / 2 / self.rate
+        self._play_until = max(self._play_until, self._bed_until, now) + len(chunk) / 2 / self.rate   # (behind the one bed piece that may still be queued)
         await self._wire.send_text(self._p.media_message(self.start.stream_sid, chunk, self.rate))
 
     async def hang_up(self, reason: str) -> None:

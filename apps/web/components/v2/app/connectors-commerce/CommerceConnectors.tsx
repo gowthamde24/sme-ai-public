@@ -82,6 +82,7 @@ export function CommerceConnectors({ words, ui, data, actions, readOnly = false,
         <section aria-labelledby="cn-forms" data-part="commerce-group" data-group="forms">
           <h2 id="cn-forms" className="m-0 text-[17px] font-semibold text-ink">{t("cn.group.forms")}</h2>
           <p className="m-0 mt-1 text-[14px] text-muted">{t("cn.group.forms.sub")}</p>
+          <p className="m-0 mt-1 text-[14px] text-ink" data-part="forms-consent">{t("cn.group.forms.consent")}</p>
           <div className="mt-3">
             <FormTemplates items={data.forms} words={words} actions={actions} readOnly={readOnly} />
           </div>

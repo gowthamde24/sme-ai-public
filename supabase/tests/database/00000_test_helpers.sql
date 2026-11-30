@@ -586,6 +586,9 @@ begin
     (tests.rid(p || '_er_cmp'), t, 'Cmpq7 reminder', 'payment_due', 'en', 'Dear {{name}}, Cmpq7 shop reminds you of {{amount}} due on {{due_date}}', '[{"offset_days": 0, "time": "10:00"}]'::jsonb, tests.uid(p || '_owner'));
   -- job DP part 4: the hand-over person's name and number (a team member) carry canaries, erased with the workspace
   insert into public.call_handover_rules (tenant_id, topic, person_name, phone, updated_by) values (t, 'pricing', 'Hndq7 Person', '+917000011122', tests.uid(p || '_owner'));
+  -- the billing details printed on invoices (personal data): canaries, erased with the workspace and swept
+  insert into public.business_profile (tenant_id, legal_name, billing_address, billing_city, billing_pin) values (t, 'Bplq7 Silks', 'Bplq7 street 12', 'Bplq7 city', '591777')
+  on conflict (tenant_id) do update set legal_name = excluded.legal_name, billing_address = excluded.billing_address, billing_city = excluded.billing_city, billing_pin = excluded.billing_pin;
   -- job DM: an outcome's one-line reason is free text about an adult customer: it carries a canary, erased with the workspace and swept
   insert into public.outcomes (id, tenant_id, contact_id, kind, source_id, outcome, category, reason, recorded_by_kind, ai_outcome, ai_category, occurred_at)
   values (tests.rid(p || '_er_out'), t, k, 'call', tests.rid(p || '_er_out'), 'unclear', 'call_back_later', 'Outq7 asked to be called later', 'ai', 'unclear', 'call_back_later', now());

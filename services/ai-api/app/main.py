@@ -159,6 +159,8 @@ from app.hardening.ops_routes import build_router as build_ops_router
 from app.hardening.originlock import OriginLockMiddleware
 from app.hardening.ratelimit import RateLimitMiddleware
 from app.how_speaks.routes import router as how_speaks_router
+from app.insights.routes import PostgrestInsights
+from app.insights.routes import router as insights_router
 from app.integrations import errors as integration_errors
 from app.integrations.policy import PolicyVersions
 from app.integrations.repository import PostgrestIntegrationsRepository
@@ -395,7 +397,9 @@ def _call_commands(settings: Settings, config: AuthConfig, phone: Any, live: Liv
     )
 
 
-def _signup_service(settings: Settings, config: AuthConfig) -> SignupService | None:
+def _signup_service(
+    settings: Settings, config: AuthConfig, billing_webhook: Any = None
+) -> SignupService | None:
     """Opening sign-up: None unless SIGNUP_OPEN.
 
     The phone and code hashes are keyed with the suppression key (refused at start-up without
@@ -432,7 +436,11 @@ def _signup_service(settings: Settings, config: AuthConfig) -> SignupService | N
         )
     secret = hashlib.sha256(b"signup-opening:" + key.get_secret_value().encode()).digest()
     return SignupService(
-        SignupRepository(config.rest_url, config.anon_key),
+        SignupRepository(
+            config.rest_url,
+            config.anon_key,
+            server_token=billing_webhook.token if billing_webhook is not None else None,
+        ),
         secret,
         sender,
         echo_code=echo,
@@ -485,12 +493,33 @@ def _billing_provider(settings: Settings) -> BillingProvider:
             and settings.billing_razorpay_webhook_secret is not None
             else None
         )
+        cf = (
+            (
+                settings.cashfree_app_id,
+                settings.cashfree_secret_key.get_secret_value(),
+                settings.cashfree_webhook_secret.get_secret_value()
+                if settings.cashfree_webhook_secret is not None
+                else None,
+                settings.cashfree_return_url,
+                settings.cashfree_notify_url,
+            )
+            if settings.cashfree_app_id and settings.cashfree_secret_key is not None
+            else None
+        )
         provider = build_provider(
-            settings.billing_provider, keys, live_ok=settings.razorpay_live_ok
+            settings.billing_provider,
+            keys,
+            live_ok=settings.razorpay_live_ok,
+            cashfree=cf,
+            cashfree_live_ok=settings.cashfree_live_ok,
         )
     except ValueError as exc:
         raise ConfigurationError(str(exc)) from None
-    if settings.api_env == "production" and provider.mode != "live":
+    if (
+        settings.api_env == "production"
+        and provider.mode != "live"
+        and not settings.billing_test_provider_ok
+    ):
         # the fake provider and a Razorpay TEST payment are free money on a real wallet:
         # production takes payments only from a LIVE account
         logging.getLogger("app.billing").warning(
@@ -525,7 +554,7 @@ def build_runtime(settings: Settings) -> Runtime | None:
     live_calls = LiveCalls()
     business_kyc = build_business_kyc(settings, config.rest_url, config.anon_key)
     phone_inbound = build_phone_inbound(
-        settings, config.rest_url, config.supabase_url, config.anon_key, live_calls
+        settings, config.rest_url, config.supabase_url, config.anon_key, live_calls, key_ring
     )
     billing_provider = _billing_provider(settings)
     # the provider usage ledger, as the scheduler account; None when that account is not configured
@@ -533,7 +562,12 @@ def build_runtime(settings: Settings) -> Runtime | None:
     billing_webhook = _billing_webhook_session(settings, config)
     pricing_service = (
         PricingService(
-            PostgrestPricingRepository(config.rest_url, config.anon_key), billing_provider
+            PostgrestPricingRepository(
+                config.rest_url,
+                config.anon_key,
+                server_token=billing_webhook.token if billing_webhook is not None else None,
+            ),
+            billing_provider
         )
         if settings.pricing_v2
         else None
@@ -604,6 +638,7 @@ def build_runtime(settings: Settings) -> Runtime | None:
         ai_team=PostgrestAiTeamRepository(config.rest_url, config.anon_key),
         activity=PostgrestActivityRepository(config.rest_url, config.anon_key),
         search=PostgrestSearch(config.rest_url, config.anon_key),
+        insights=PostgrestInsights(config.rest_url, config.anon_key),
         timeline=PostgrestTimeline(config.rest_url, config.anon_key),
         glance=PostgrestGlance(config.rest_url, config.anon_key),
         jobs=build_jobs(settings, config.rest_url, config.anon_key),
@@ -650,6 +685,9 @@ def build_runtime(settings: Settings) -> Runtime | None:
         auto_reply=PostgrestAutoReplySwitch(config.rest_url, config.anon_key),
         workspace=PostgrestWorkspaceRepository(config.rest_url, config.anon_key),
         mail_sender=_notice_sender(settings),
+        receipt_email=settings.receipt_email,
+        public_web_base_url=settings.public_web_base_url,
+        mail_reply_to=settings.mail_reply_to,
         notifications=build_notifications(settings, config),
         research_web=build_research_web(settings),
         research_usage=PostgrestResearchUsageRepository(config.rest_url, config.anon_key),
@@ -691,7 +729,7 @@ def build_runtime(settings: Settings) -> Runtime | None:
             if pricing_service is not None
             else None
         ),
-        signup=_signup_service(settings, config),
+        signup=_signup_service(settings, config, billing_webhook),
         billing_webhook=billing_webhook,
         admin=(
             AdminService(
@@ -704,10 +742,21 @@ def build_runtime(settings: Settings) -> Runtime | None:
         assistant_status=AssistantStatusService(
             PostgrestStatusRepository(config.rest_url, config.anon_key)
         ),
-        numbers=build_numbers(settings, config.rest_url, config.anon_key, business_kyc),
+        numbers=build_numbers(
+            settings,
+            config.rest_url,
+            config.anon_key,
+            business_kyc,
+            server_token=billing_webhook.token if billing_webhook is not None else None,
+        ),
         compliance=ComplianceService(RpcClient(config.rest_url, config.anon_key)),
         extra_lines=build_extra_lines(
-            settings, config.rest_url, config.anon_key, business_kyc, phone_inbound
+            settings,
+            config.rest_url,
+            config.anon_key,
+            business_kyc,
+            phone_inbound,
+            server_token=billing_webhook.token if billing_webhook is not None else None,
         ),
         business_kyc=business_kyc,
         contact_form=settings.contact_form,
@@ -1756,6 +1805,7 @@ def create_app(settings: Settings | None = None, *, runtime: Runtime | None = No
     app.include_router(ai_team_router)
     app.include_router(activity_log_router)
     app.include_router(search_router)
+    app.include_router(insights_router)
     app.include_router(timeline_router)
     app.include_router(glance_router)
     app.include_router(developer_router)

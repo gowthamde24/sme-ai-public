@@ -26,7 +26,7 @@ Load a price list from a file or paste it. Each upload makes a new version. [Upl
 Paste the text of your website or Instagram page and your assistant learns from it. You can also connect it as a source of enquiries under Lead sources. [Add your website](/app/tenants/22222222-2222-2222-2222-222222222222/lead-sources)
 {label="Practice"}
 ## Practice
-Try your assistant the way a customer would.
+Try your assistant the way a customer would. Practice: nothing is saved
 [button type=button: Talk now]
 [button type=button disabled: Call my phone]
 Test calls are not switched on here.

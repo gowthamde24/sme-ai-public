@@ -36,5 +36,7 @@ export interface TemplatesOut {
 export interface TemplateActions {
   submitDrafts: () => Promise<Out<TemplatesOut>>;
   submitOne: (templateId: string) => Promise<Out<TemplatesOut>>;
+  /** Save a new template as a draft (the form "New template"). Absent = no form. */
+  create?: (input: import("@/lib/templates/new-template").NewTemplate) => Promise<Out<TemplatesOut>>;
   sync: () => Promise<Out<TemplatesOut>>;
 }

@@ -8,12 +8,14 @@ import { Orb, type OrbState } from "@/components/v2/Orb";
 import { todayInIndia } from "@/components/v2/app/visits/dates";
 import { formatWhen } from "@/lib/conversation/format-when";
 
+import { PracticeOutcome } from "../../practice/PracticeOutcome";
 import { btnMain, btnQuiet } from "../../ui";
 import { makeT, type Words } from "../../words";
 import { pieces, type TalkLine, type TalkPlan, type TalkState } from "./script";
 import { BigFigures, capVars, PlanExtraLines, SecondStep, usePlanStep } from "./PlanBig";
 import { clock, type TalkLive as Live } from "./use-talk-live";
 import { NewPill, useStickyScroll } from "../sticky-scroll";
+import { useExpanded } from "./use-expanded";
 
 const stateWordOf = (live: Live, t: ReturnType<typeof makeT>): string => (live.connecting ? t("dst.connecting.label") : live.muted ? t("dst.muted.label") : t(live.state === "speaking" ? "dst.speaking" : live.state === "thinking" ? "dst.thinking" : "dst.listening"));
 const ORB: Record<TalkState, OrbState> = { listening: "listen", thinking: "think", speaking: "speak" };
@@ -150,6 +152,11 @@ function Notes({ live, t }: { live: Live; t: ReturnType<typeof makeT> }) {
     : null;
   return (
     <>
+      {live.outcome ? (
+        <div className="mt-2">
+          <PracticeOutcome outcome={live.outcome} words={(k) => t(k)} prefix="tv6.talk.outcome" />
+        </div>
+      ) : null}
       {live.connecting ? (
         <p role="status" data-part="talk-connecting" className="mt-2 text-sm text-muted">
           {t("dst.connecting")}
@@ -217,8 +224,9 @@ export function TalkLiveBody({ live, words, language, onType, onAttach, mock = !
   const stateWord = stateWordOf(live, t);
   return (
     <div data-part="talk-live" data-talk-state={live.state} className="flex flex-col gap-4">
-      <div className="flex items-start gap-4">
-        <div className="flex shrink-0 flex-col items-center gap-1">
+      <div className="@container">
+      <div className="flex flex-col gap-3 @min-[520px]:flex-row @min-[520px]:items-start @min-[520px]:gap-4">
+        <div className="mt-6 flex shrink-0 items-center gap-4 self-center px-1.5 @min-[520px]:flex-col @min-[520px]:gap-1 @min-[520px]:self-auto">
           <Orb px={72} state={ORB[live.state]} halo analyser={live.analyser ?? null} />
           <span data-part="talk-timer" className="font-mono text-sm font-semibold tabular-nums text-red-text">
             {clock(live.seconds)}
@@ -229,7 +237,7 @@ export function TalkLiveBody({ live, words, language, onType, onAttach, mock = !
             <span aria-hidden="true">● </span>
             {t("dst.live_with")} · {stateWord}
           </p>
-          <ScrollBox live={live} t={t} className="mt-2 flex max-h-56 flex-col gap-2 overflow-y-auto">
+          <ScrollBox live={live} t={t} expandable className="mt-2 flex flex-col gap-2 overflow-y-auto">
             {live.lines.map((l, i) => (
               <div key={i}>
                 <Bubble l={l} t={t} />
@@ -296,9 +304,13 @@ export function TalkLiveBody({ live, words, language, onType, onAttach, mock = !
           ) : null}
         </div>
       </div>
-      <div data-part="talk-controls" className="flex flex-wrap items-center gap-3 border-t border-line pt-3">
-        <LevelBars analyser={live.analyser} />
-        <span className="min-w-0 basis-full text-sm text-muted">{t("dst.just_talk")}</span>
+      </div>
+      {/* the buttons stay on the screen while a tall conversation is read (above the phone's bottom bar) */}
+      <div data-part="talk-controls" className="sticky bottom-16 z-10 flex flex-wrap items-center gap-3 border-t border-line bg-surface py-3 sm:bottom-0">
+        <span className="hidden sm:contents">
+          <LevelBars analyser={live.analyser} />
+          <span className="min-w-0 basis-full text-sm text-muted">{t("dst.just_talk")}</span>
+        </span>
         {live.real && live.state === "speaking" && live.bargeIn ? (
           <button type="button" onClick={live.bargeIn} data-part="talk-interrupt" className={btnQuiet}>
             {t("dst.interrupt")}
@@ -339,15 +351,34 @@ function Bubble({ l, t }: { l: TalkLine; t: ReturnType<typeof makeT> }) {
 }
 
 /** The transcript's own scrolling box: it follows the newest line, and a reader who scrolled up on purpose gets a "↓ New" pill instead (owner, 14 Nov). */
-function ScrollBox({ live, t, className, children }: { live: Live; t: ReturnType<typeof makeT>; className: string; children: React.ReactNode }) {
+function ScrollBox({ live, t, className, expandable = false, children }: { live: Live; t: ReturnType<typeof makeT>; className: string; /** the practice card: the box grows with the talk, and "Expand" makes it tall (owner, 30 Nov: it was small and clipped long lines) */ expandable?: boolean; children: React.ReactNode }) {
   const last = live.lines[live.lines.length - 1];
+  const [big, setBig] = useExpanded();
+  const id = React.useId();
+  // (the height is part of what is drawn: after Expand or Collapse someone at the bottom is still at the bottom)
   const { ref, onScroll, unseen, toBottom } = useStickyScroll<HTMLDivElement>(`${live.lines.length}:${last ? last.text.length : 0}`);
+  // as tall as the talk needs, up to a good part of the screen; the orb above and the buttons below stay on the screen
+  // (the numbers taken off are what else is on the screen with it, measured at 360 x 780 and 1440 x 900, so that neither the buttons nor the newest line is covered)
+  const size = !expandable ? "" : big ? "scroll-mt-20 h-[max(16rem,min(75dvh,calc(100dvh-22rem)))] max-h-[85dvh] sm:h-[max(16rem,min(75dvh,calc(100dvh-19rem)))] sm:resize-y" : "max-h-[max(12rem,min(45dvh,calc(100dvh-31.5rem)))] sm:max-h-[max(14rem,min(45dvh,calc(100dvh-24rem)))]";
+  const toggle = () => {
+    if (ref.current) ref.current.style.height = ""; // a height dragged by hand does not survive a change of size
+    setBig(!big);
+    // a taller box is brought up the screen, so that it and the buttons are seen together
+    if (!big) requestAnimationFrame(() => ref.current?.scrollIntoView?.({ block: "start" }));
+  };
   return (
     <div className="relative">
-      <div ref={ref} onScroll={onScroll} data-part="talk-lines" aria-live="polite" className={className}>
+      {expandable ? (
+        <div className="mt-1 flex justify-end">
+          <button type="button" aria-expanded={big} aria-controls={id} onClick={toggle} data-part="talk-expand" className="inline-flex min-h-11 items-center text-sm font-semibold text-muted underline underline-offset-4">
+            {t(big ? "dst.collapse" : "dst.expand")}
+          </button>
+        </div>
+      ) : null}
+      <div ref={ref} onScroll={onScroll} id={id} data-part="talk-lines" data-size={expandable ? (big ? "big" : "grows") : undefined} aria-live="polite" tabIndex={0} className={`${className} ${size}`}>
         {children}
       </div>
-      <NewPill unseen={unseen} onClick={toBottom} label={t("tv6.talk.new")} />
+      <NewPill below unseen={unseen} onClick={toBottom} label={t("tv6.talk.new")} />
     </div>
   );
 }

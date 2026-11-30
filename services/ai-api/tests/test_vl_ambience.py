@@ -28,11 +28,11 @@ def db(a: float, b: float) -> float:
     return 20 * math.log10(a / b)
 
 
-def test_the_bed_is_28_db_under_the_voice_and_never_louder() -> None:
-    assert abs(db(ambience.bed_rms(), ld.TARGET_RMS) + 28.0) < 0.01 and ambience.bed_rms() < ld.TARGET_RMS
+def test_the_bed_is_26_db_under_the_voice_and_never_louder() -> None:
+    assert abs(db(ambience.bed_rms(), ld.TARGET_RMS) + 26.0) < 0.01 and ambience.bed_rms() < ld.TARGET_RMS
     bed = ambience.Bed(ambience.scale_to(ambience.placeholder("quiet_office"), ambience.bed_rms()))
     heard = bed.frame(len(ambience.placeholder("quiet_office")))   # the whole loop
-    assert abs(db(ld.rms_of(heard), ld.TARGET_RMS) + 28.0) < 0.6
+    assert abs(db(ld.rms_of(heard), ld.TARGET_RMS) + 26.0) < 0.6
     voice = sine(ld.TARGET_RMS * math.sqrt(2))   # a voice at the target level
     mixed = ambience.mix(voice, bed.frame(len(voice)))
     assert abs(db(ld.rms_of(mixed), ld.rms_of(voice))) < 0.3   # the bed adds almost nothing to the level
@@ -179,4 +179,5 @@ def test_the_bed_ducks_while_the_voice_speaks_and_comes_back_after() -> None:
     for _ in range(ambience.RELEASE_CHUNKS + 1):
         bed.mix_into(quiet)
         gains.append(bed._gain)   # noqa: SLF001
-    assert gains == sorted(gains) and gains[-1] == 1.0 and gains[0] < 0.6, gains
+    first = 10 ** (ambience.DUCK_DB / 20) + 0.1   # it comes back a step at a time, not at once
+    assert gains == sorted(gains) and gains[-1] == 1.0 and gains[0] < first, gains

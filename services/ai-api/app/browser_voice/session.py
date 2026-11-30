@@ -110,6 +110,7 @@ class Parts:
     voice_name: Callable[[str], str] = lambda language: ""  # its name for the screen ("Ramya")
     refresh: Callable[[], None] | None = None   # reads the workspace's voice settings again (called at the start of every turn, so a change in Settings speaks from the next turn)
     fillers: FillerBank | None = None
+    background: dict[str, object] | None = None   # a rehearsal: the call's background for the browser to loop (app/telephony/ambience.py browser_bed); None: no background
     # job EA: the owner's yes or no to a plan the assistant proposed -> {action_id, status, task}; raises ApiError (mfa_required, action_expired, ...). None: the socket cannot confirm.
     confirm: Callable[..., dict[str, Any]] | None = None
     # live talk is one thread with the typed chat: every turn goes through the written chat's turn (router, history, storage) instead of the voice's own fast model
@@ -208,6 +209,7 @@ class VoiceSession:
             command_hold_ms=limits.command_wait_ms,
             audio_tail=self.bus.recent,
         )
+        self._tune_fillers()
         # the speaker check (owner, 31 Oct 2026): a signature of this session's speaker, in memory, dropped at the end; browser sessions only (a phone call never has one)
         self._voice = speaker.new_session_voice(speaker.load(limits.speaker_model)) if limits.speaker_check in ("shadow", "on") and mode == "live" and not getattr(self, "is_phone", False) and not getattr(self, "is_practice", False) else None
         self._previous: TurnKind | None = None
@@ -393,6 +395,7 @@ class VoiceSession:
                 "limits": {"session_seconds": self.limits.session_seconds, "day_seconds_left": self.ledger.seconds_left(self.tenant_id)},
                 "mode": self.mode,
                 "pinned": self.parts.pinned_language() is not None,
+                **({"background": self.parts.background} if self.parts.background else {}),
                 **({"conversation_id": self.parts.conversation_id} if self.parts.conversation_id else {}),
             }
         )
@@ -682,7 +685,8 @@ class VoiceSession:
             tm = TurnTimings()
             try:
                 carried, self._carry = self._carry, None
-                text = carried if carried is not None else await self._listen_for_turn(tm)   # (carried: they spoke over us and it was a real interruption: already their turn)
+                # (carried: they spoke over us and it was a real interruption: already their turn, with whatever they are still saying)
+                text = await self.conv.finish_turn(self.bus, tm, carried) if carried is not None else await self._listen_for_turn(tm)
             except TimeoutError:
                 await self._end_for_silence()
                 return
@@ -862,6 +866,7 @@ class VoiceSession:
 
     async def _answer(self, text: str, tm: TurnTimings) -> None:
         if is_about_assistant(normalise(text)):   # "what can you do?": the fixed, accurate answer, spoken at once (no model call, nothing to wait for), the same words as the written chat
+            self.conv.session.history.append({"role": "user", "content": text})
             await self._say(about_words(is_identity_question(normalise(text)), self.language))
             return
         try:
@@ -913,12 +918,28 @@ class VoiceSession:
 
     async def _say(self, text: str) -> None:
         """A short fixed line, spoken and captioned (the answer to a spoken yes or no)."""
+        self._remember_said(text)
         await self._set_state("speaking")
         await self._send({"type": "caption", "who": "assistant", "text": text, "final": True, "spoken": True})
         with suppress(asyncio.CancelledError, Exception):
             async for pcm in self.tts.stream(text, self.language):
                 await self.playout.write(pcm)
         await self._audio_end(self.usage.turns)
+
+    def _tune_fillers(self) -> None:
+        """When a "one moment" line may be said. Live talk: its own limits (the defaults of the Conversation). A call has its own rules (CallVoiceSession)."""
+
+    def _remember_said(self, text: str) -> None:
+        """A fixed line ("are you there?", "sorry, say that again?") is part of what was said: the model must see it, or the caller's answer to it reads as a new remark. Nothing is added before the
+        caller's first words (the instructions already hold the opening, and a history starts with the caller)."""
+        history = self.conv.session.history
+        if not history or not text:
+            return
+        last = history[-1]
+        if last.get("role") == "assistant":
+            history[-1] = {"role": "assistant", "content": f"{last['content'].rstrip()} {text}"}
+        else:
+            history.append({"role": "assistant", "content": text})
 
     async def _greet(self) -> bool:
         text = self.parts.greeting_for(self.language) if self.limits.greeting else None

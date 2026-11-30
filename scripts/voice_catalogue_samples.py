@@ -52,6 +52,8 @@ def main() -> None:
                 print(f"{c.id}: {len(r.content) // 1024} KB")
     else:
         print("no CARTESIA_API_KEY: samples not rendered")
+    if key:
+        print("now level them: python3 scripts/voice_sample_loudness.py --apply")
     print("characters sent to Cartesia:", chars)
     if args.check_fallbacks:
         skey, sent, seen = os.environ["SARVAM_API_KEY"], 0, set()

@@ -1,5 +1,6 @@
 "use client";
 
+import { BookOpen } from "lucide-react";
 import Link from "next/link";
 import type { ReactNode } from "react";
 
@@ -11,6 +12,7 @@ import { FeelParts } from "./feel/LazyFeel";
 import { LiveBar, LiveIsland, LivePing } from "./live/LazyLiveCalls";
 import { NotificationBell } from "./notify/NotificationBell";
 import { BrandMark } from "./frame-parts";
+import { topIconButton } from "./frame-style";
 import { word, type Labels } from "./labels";
 import { TopSearch } from "./LazyTopSearch";
 import type { PaletteSetup } from "./TopSearch";
@@ -33,12 +35,18 @@ export function TopBar({ memberships, labels, email, signOut, mark, children, pa
       <Link href={current ? `/app/tenants/${current.id}` : "/app"} className={current ? "inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg max-[380px]:hidden md:hidden" : "inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg md:hidden"} aria-label={current?.name ?? "Home"}>
         <BrandMark px={32} />
       </Link>
-      {current && palette ? <TopSearch label={word(labels, "frame.search", "Search or ask anything")} memberships={memberships} labels={labels} palette={palette} who={email ?? ""} sidebarAtLg={v4} /> : null}
+      {current && palette ? <TopSearch label={word(labels, "frame.search", "Search or ask anything")} memberships={memberships} labels={labels} palette={palette} who={email ?? ""} sidebarAtLg={v4 && frame?.ds !== true} /> : null}
       <div className="ml-auto flex min-w-0 items-center gap-2">
         {/* "Start demo" (a demo workspace only) is drawn here by the guided demo */}
         <span id="demo-start-slot" className="contents" />
         {v4 && current ? <FeelParts tenantId={current.id} labels={labels} /> : null}
         {v4 && current ? <LiveBar tenantId={current.id} labels={labels} enabled /> : null}
+        {/* the documentation: the help center (owner, 27 Nov 2026) */}
+        {current && frame?.ds ? (
+          <Link href={`/app/tenants/${current.id}/help`} data-top="docs" aria-label={word(labels, "frame.docs", "Documentation")} title={word(labels, "frame.docs", "Documentation")} className={`${topIconButton} max-md:hidden`}>
+            <BookOpen aria-hidden="true" className="size-5" />
+          </Link>
+        ) : null}
         {current ? (
           <span className={v4 ? "max-md:hidden" : "contents"}>
             <HelpButton base={`/app/tenants/${current.id}`} labels={labels} legal={legalLinks} />

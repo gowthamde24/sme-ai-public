@@ -13,6 +13,7 @@ import { startCheckout, startPlanTrial } from "./source";
 
 const CTX = { token: "tok", tenantId: "22222222-2222-4222-8222-222222222222" };
 const RZP = { provider: "razorpay", key_id: "rzp_test_AbC123xyz", subscription_id: "sub_Qw12Er34Ty", plan_id: "growth", amount_paise: 249900, currency: "INR" };
+const CF = { provider: "cashfree", key_id: null, subscription_id: null, order_id: "order_9", payment_session_id: "session_abc123", mode: "test", plan_id: "growth", amount_paise: 249900, currency: "INR" };
 const FAKE = { provider: "fake", key_id: null, subscription_id: null, plan_id: "growth", amount_paise: null, currency: "INR" };
 const SIG = "a".repeat(64);
 const REF = `sub_Qw12Er34Ty.pay_Zx98Cv76Bn.${SIG}`;
@@ -106,3 +107,20 @@ describe("starting the plan with what Razorpay's Checkout returned", () => {
     for (const v of ["", "0", "true", "mock"]) expect(razorpayCheckout(v)).toBe(false);
   });
 });
+
+describe("Cashfree on the plan checkout (docs/contracts/billing-cashfree.md)", () => {
+  it("parses an order with its payment session, and rejects one without", () => {
+    expect(parseCheckout(CF)).toMatchObject({ provider: "cashfree", orderId: "order_9", paymentSessionId: "session_abc123", mode: "test", keyId: null, subscriptionId: null });
+    expect(() => parseCheckout({ ...CF, payment_session_id: null })).toThrow();
+    expect(() => parseCheckout({ ...CF, order_id: "x" })).toThrow();
+  });
+  it("is asked for only while CASHFREE_CHECKOUT is on; off, a Cashfree answer is the fake path", async () => {
+    vi.stubEnv("RAZORPAY_CHECKOUT", "");
+    vi.stubEnv("CASHFREE_CHECKOUT", "sandbox");
+    apiRequest.mockResolvedValueOnce(CF);
+    expect(await startCheckout(CTX, "growth")).toEqual({ ok: true, provider: "cashfree", orderId: "order_9", paymentSessionId: "session_abc123", mode: "test", amountPaise: 249900 });
+    vi.stubEnv("CASHFREE_CHECKOUT", "");
+    expect(await startCheckout(CTX, "growth")).toEqual({ ok: true, provider: "fake" });
+  });
+});
+

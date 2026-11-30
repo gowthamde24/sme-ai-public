@@ -124,7 +124,7 @@ select is(app.outbox_mention_ai(tests.tid('b')), true, 'B8: a business that neve
 update public.talk_training set doc = '{"say_ai_when_greeting": false}' where tenant_id = tests.tid('a');
 select is(app.outbox_mention_ai(tests.tid('a')), true, 'B9: an OFF without the stored written undertaking is read as not chosen: the line stays');
 update public.talk_training set doc = '{"say_ai_when_greeting": false, "ai_off_undertaking": {"at": "2026-11-26", "by": "owner"}}' where tenant_id = tests.tid('a');
-select is(app.outbox_mention_ai(tests.tid('a')), false, 'B9b: turned off with the undertaking: no line');
+select is(app.outbox_mention_ai(tests.tid('a')), true, 'B9b: WhatsApp is not part of the opening-line setting (30 Nov 2026): the line stays');
 update public.talk_training set doc = '{"say_ai_when_greeting": "yes"}' where tenant_id = tests.tid('a');
 select is(app.outbox_mention_ai(tests.tid('a')), true, 'B10: anything but a real true/false counts as not chosen: the default, ON');
 

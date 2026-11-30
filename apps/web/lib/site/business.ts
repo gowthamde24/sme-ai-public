@@ -45,7 +45,7 @@ export const RESPONSE_HOURS = { withdrawal: 48 } as const;
  * is read-only for `lapsedReadOnlyDays`, the Owner is e-mailed `erasureWarningHours` before it is erased, an account or workspace deletion can be cancelled for `deletionCancelDays`, and the security and audit log is kept `securityLogDays`
  * and then purged. Written here and nowhere else (a test checks).
  */
-export const RETENTION = { lapsedReadOnlyDays: 90, erasureWarningHours: 48, deletionCancelDays: 7, securityLogDays: 395 } as const;
+export const RETENTION = { lapsedReadOnlyDays: 90, erasureWarningHours: 48, deletionCancelDays: 7, securityLogDays: 395, /** A workspace asked to be deleted is deleted within this many days (owner, 30 Nov 2026). */ workspaceDeletionDays: 30, /** The notice before Free Early Access ends; the data stays downloadable meanwhile (owner, 30 Nov 2026). */ earlyAccessEndNoticeDays: 7 } as const;
 
 /** The role of each public address, in the order the contact page lists them. */
 export const ADDRESS_KEYS = ["hello", "support", "billing", "privacy"] as const;
@@ -79,6 +79,8 @@ export const LEGAL_TOKENS: Readonly<Record<string, string>> = {
   lapsed_days: String(RETENTION.lapsedReadOnlyDays),
   erasure_warning_hours: String(RETENTION.erasureWarningHours),
   cancel_days: String(RETENTION.deletionCancelDays),
+  workspace_delete_days: String(RETENTION.workspaceDeletionDays),
+  early_end_days: String(RETENTION.earlyAccessEndNoticeDays),
   log_days: String(RETENTION.securityLogDays),
   domain: DOMAIN,
 };

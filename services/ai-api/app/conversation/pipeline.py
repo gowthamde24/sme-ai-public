@@ -111,6 +111,11 @@ class Conversation:
         # overtaken by the answer (the bank itself never repeats the line it said last)
         self.filler_on_casual = filler_on_casual
         self._last_filler_turn = -10
+        # a call's own rules (30 Nov 2026, set by the call session): never on two turns in a row, never for some of the caller's words, and only some of the lines
+        self.filler_never_twice = False
+        self.filler_wanted: Callable[[str], bool] | None = None
+        self.filler_line_ok: Callable[[str], bool] | None = None
+        self._said_to_us = ""
         self.router = router or (lambda text, tools, turn: route(text, tools_available=tools, turn_number=turn))   # the browser session routes by the conversational assistant's intent (job EA)
         self.on_stt = on_stt  # the browser session shows the caller's words as they come (partials and the final); the phone loop leaves it None
         self._epoch = 0
@@ -162,16 +167,24 @@ class Conversation:
         `interrupt=False`: the first sound does not stop our own reply (the session is only judging a possible interruption); `hold=False`: the end of the turn is not held back for an unfinished thought."""
         return await self._listen(source, tm, interrupt=interrupt, hold=hold)
 
-    async def _listen(self, source: AudioSource, tm: TurnTimings, *, interrupt: bool = True, hold: bool = True) -> str | None:
+    CARRY_GRACE_S = 0.7   # after an interruption, how long the rest of the sentence is waited for even when the first words already look finished
+
+    async def finish_turn(self, source: AudioSource, tm: TurnTimings, heard: str) -> str:
+        """The caller spoke over us and `heard` is the first piece the recogniser gave while that sound was judged: the rest of what they are saying is listened for and joined to it."""
+        return await self._listen(source, tm, heard=heard) or heard
+
+    async def _listen(self, source: AudioSource, tm: TurnTimings, *, interrupt: bool = True, hold: bool = True, heard: str | None = None) -> str | None:
         """One caller turn. With semantic turns on, a thought that is not finished ("2000 sq ft ki...") is not answered: the line is listened to for a little longer and what comes next is joined to it."""
         set_silence = getattr(self.stt, "set_silence_ms", None)
         if self.semantic_turns and set_silence is not None:
             set_silence(self.pauses.silence_ms(endpoint_ms(self.session.language)))   # the speaker's own pause, learned in this session
-        parts: list[str] = []
+        parts: list[str] = [heard] if heard else []
         gap_from: float | None = None
         self._command_turn = False
         while True:
             wait_s = None if not parts else self._hold_s(" ".join(parts))
+            if heard and len(parts) == 1:
+                wait_s = max(wait_s or 0.0, self.CARRY_GRACE_S)
             text = await self._listen_once(source, tm, wait_s, interrupt)
             if text is None:
                 break
@@ -438,6 +451,7 @@ class Conversation:
         epoch = self._epoch
         self._clauses = []
         self._tail = bytearray()
+        self._said_to_us = user_text
         tier = self.router(user_text, self.tools_available, self.turns)
         tm.model_tier = tier
         messages = [*self.session.history, {"role": "user", "content": user_text}]
@@ -528,8 +542,12 @@ class Conversation:
         await asyncio.sleep(self.filler_after_ms / 1000.0)
         if tm.first_audio_at is not None or epoch != self._epoch:
             return
+        if self.filler_never_twice and self._last_filler_turn == self.turns - 1:
+            return
+        if self.filler_wanted is not None and not self.filler_wanted(self._said_to_us):
+            return
         voice = self.voice(self.session.language) if callable(self.voice) else self.voice  # the browser voice has a different catalogue voice per language
-        picked = self.fillers.pick(self.session.language, voice)
+        picked = self.fillers.pick(self.session.language, voice, self.filler_line_ok) if self.filler_line_ok is not None else self.fillers.pick(self.session.language, voice)
         if picked is None:
             return
         async with self._write_lock:

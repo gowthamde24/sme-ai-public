@@ -5,6 +5,11 @@ select no_plan();
 select tests.seed_two_tenants();
 select app.operator_register_scheduler('outsider@test.local');
 
+-- the billing server account: money functions answer only it (migration 20261231992798); a workspace's own Owner acting through the API is, in the database, this account
+insert into auth.users (id, instance_id, aud, role, email, email_confirmed_at, raw_user_meta_data, created_at, updated_at)
+values (tests.uid('hook'), '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', 'hook@test.local', now(), '{}'::jsonb, now(), now());
+select app.operator_register_billing_webhook('hook@test.local');
+
 create function pg_temp.sc(p_user text, p_sql text) returns text language plpgsql as $$
 begin perform tests.as_aal('aal1'); return tests.scalar_as(case when p_user = 'anon' then null else tests.uid(p_user) end, p_sql);
 exception when others then return 'ERR:' || sqlstate;
@@ -13,7 +18,7 @@ create function pg_temp.j(p_json text, p_key text) returns text language sql as 
 create function pg_temp.buy(p_user text, p_tenant text, p_key text) returns text language plpgsql as $$
 begin return pg_temp.sc(p_user, format('select public.extra_line_buy(%L, %L)::text', tests.tid(p_tenant), p_key)); end $$;
 create function pg_temp.chan(p_user text, p_id text, p_ok boolean) returns text language plpgsql as $$
-begin return pg_temp.sc(p_user, format('select public.extra_line_channel_result(%L, %L, %L)::text', p_id, p_ok, 'order_1')); end $$;
+begin return pg_temp.sc(case when p_user like '%\_owner' then 'hook' else p_user end, format('select public.extra_line_channel_result(%L, %L, %L)::text', p_id, p_ok, 'order_1')); end $$;
 create function pg_temp.get(p_user text, p_tenant text, p_key text) returns text language plpgsql as $$
 begin return pg_temp.j(pg_temp.sc(p_user, format('select public.extra_lines_get(%L)::text', tests.tid(p_tenant))), p_key); end $$;
 create function pg_temp.renew() returns jsonb language plpgsql as $$

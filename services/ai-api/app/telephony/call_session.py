@@ -22,9 +22,10 @@ from typing import Any, Protocol
 from app.browser_voice.limits import Ledger, Limits, Usage
 from app.browser_voice.session import Kind, Parts, VoiceSession
 from app.conversation.parts import StreamingLlm
+from app.conversation.turntaking import is_goodbye
 from app.ops.usage import UsageRecorder, record_best_effort
 from app.telephony import apology as apology_mod
-from app.telephony import call_usage, caller_guard, language_rule, persona
+from app.telephony import call_usage, caller_guard, language_rule, persona, triggers
 from app.telephony import outcome as outcome_mod
 from app.telephony import tone as tone_mod
 from app.telephony.handover import FINISHED
@@ -67,6 +68,21 @@ class CallStore(Protocol):
     def finish(self, call_id: uuid.UUID, outcome: CallOutcome, duration_s: float) -> None: ...
 
 
+# counted from the recogniser's final words; with the quiet that ends the caller's turn before it (about 0.3 s) this is about 2.5 s of silence. A normal answer starts to sound after about 1 s.
+CALL_FILLER_AFTER_MS = 2200
+_CLAIMS_TO_CHECK = ("check", "look that up", "चेक")   # on a call nothing is being checked or looked up while it speaks: such a line is never said there
+
+
+def filler_wanted(said: str) -> bool:
+    """Is this a turn a "one moment" may follow? Not a yes, a no or a greeting (two words or fewer), not a goodbye, not "do not call me"."""
+    words = said.split()
+    return len(words) > 2 and not is_goodbye(said) and not triggers.stop_requested(said)
+
+
+def filler_line_ok(line: str) -> bool:
+    return not any(w in line for w in _CLAIMS_TO_CHECK)
+
+
 class CallVoiceSession(VoiceSession):
     is_phone = True   # a phone call never gets the speaker check (owner decision 31 Oct 2026: off until the December lawyer review)
     # silence on a phone (owner, 6 Nov 2026): about 4 s quiet, one "హలో, ఉన్నారా?"; about 8 s in all, a short bye and the hang-up. Not while a person has taken the call over.
@@ -74,6 +90,15 @@ class CallVoiceSession(VoiceSession):
     VOICE_DOWN_END_AFTER = 3   # (26 Nov 2026, no fallback voices) the chosen voice could not speak for 3 turns in a row: the call ends instead of going on in another voice or in silence
 
     closing = False   # the goodbye has been said (owner, 11 Nov 2026): no "are you there?" check and no second goodbye after it; the line closes when the closing line has played
+
+    def _tune_fillers(self) -> None:
+        """Owner, 30 Nov 2026 ("one moment" was said between every answer): a call says it only when the answer is really late, once, never on two turns running, and never after a yes or no, a goodbye or
+        "do not call me". The old rule (800 ms, Live talk's) sat just under the normal time to the first sound of an answer, so it fired almost every time."""
+        self.conv.filler_after_ms = CALL_FILLER_AFTER_MS
+        self.conv.filler_on_casual = True   # what decides is the wait and the words, not the router's tier (it chooses no model on a call)
+        self.conv.filler_never_twice = True
+        self.conv.filler_wanted = filler_wanted
+        self.conv.filler_line_ok = filler_line_ok
 
     @property
     def silence_s(self) -> tuple[float, float]:   # type: ignore[override]
@@ -238,7 +263,7 @@ async def run_call(
     outcome_llm: StreamingLlm | None = None,
     model: str = "",
     today: Callable[[], str] = lambda: "",
-    on_do_not_call: Callable[[], Awaitable[None] | None] | None = None,
+    on_do_not_call: Callable[[CallOutcome, uuid.UUID | None], Awaitable[None] | None] | None = None,
     on_handover: Callable[[], Awaitable[None] | None] | None = None,
     clock: Callable[[], float] | None = None,
     call_id_ready: Awaitable[uuid.UUID] | None = None,
@@ -299,7 +324,8 @@ async def run_call(
         """From the phone model, before it replies: the reply of this turn is the last, the line closes when it has played."""
         if flags["stop"] or flags["handover"]:
             return
-        if name == "stop":
+        if name in ("stop", "stop_unsure"):
+            flags[name] = True
             flags["stop"] = True
             line.hang_up_after_next_turn("goodbye")
         elif name == "handover":
@@ -374,7 +400,9 @@ async def run_call(
     if translator is not None:
         with suppress(Exception):
             await translator.settle()   # the last lines' English, so the saved transcript has it too
-    result = outcome_mod.deterministic(answered=True, transcript=line.transcript, end_reason=line.end_reason, voicemail=flags["voicemail"], stop_requested=flags["stop"], handover=flags["handover"])
+    # "shall we not call you again?" left unanswered (they hung up or said nothing): do not call, for the Owner to check
+    unsure = bool(flags.get("stop_unsure")) or bool(phone_llm.awaiting_confirm)
+    result = outcome_mod.deterministic(answered=True, transcript=line.transcript, end_reason=line.end_reason, voicemail=flags["voicemail"], stop_requested=flags["stop"] and not flags.get("stop_unsure"), handover=flags["handover"], stop_unsure=unsure)
     result.cost_paise = outcome_mod.cost_paise(duration, plan.cost_paise_per_minute, plan.cost_pulse_s)
     if outcome_llm is not None:
         try:
@@ -407,10 +435,19 @@ async def run_call(
     if call_charger is not None and row_id is not None and duration > 0:   # the wallet: answered seconds, once per call (the database makes a repeat a replay); a failure is the worker's reconcile pass's to mend
         with suppress(Exception):
             await asyncio.to_thread(call_charger.charge, plan.tenant_id, row_id, int(duration))
-    for hook, wanted in ((on_do_not_call, result.do_not_call), (on_handover, result.handover)):
-        if wanted and hook is not None:
-            with suppress(Exception):
-                out = hook()
-                if out is not None:
-                    await out
+    if result.do_not_call:   # what was said on the call is put on the do-not-call list: a failure is loud in the log, never silent
+        if on_do_not_call is None:
+            log.error("phone_do_not_call not_recorded reason=no_recorder")
+        else:
+            try:
+                done = on_do_not_call(result, row_id)
+                if done is not None:
+                    await done
+            except Exception as exc:  # noqa: BLE001 - only the class is kept; the call's row still says do_not_call
+                log.error("phone_do_not_call not_recorded reason=%s", exc.__class__.__name__)
+    if result.handover and on_handover is not None:
+        with suppress(Exception):
+            out = on_handover()
+            if out is not None:
+                await out
     return result

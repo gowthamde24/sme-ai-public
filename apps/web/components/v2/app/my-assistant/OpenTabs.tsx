@@ -51,12 +51,12 @@ export function OpenTabs({ customers, you, labels }: { customers: ReactNode; you
           ))}
         </div>
       ) : null}
-      <div role="tabpanel" id="mya-panel-customers" aria-labelledby="mya-tab-customers" hidden={on !== "customers"} className="flex flex-col gap-6">
+      <div role="tabpanel" id="mya-panel-customers" aria-labelledby="mya-tab-customers" hidden={on !== "customers"} className={on === "customers" ? "flex flex-col gap-6" : "hidden"}>
         {labels.customersCap ? <p data-part="mya-cap" className="m-0 text-[15px] text-muted">{labels.customersCap}</p> : null}
         {customers}
       </div>
       {you ? (
-        <div role="tabpanel" id="mya-panel-you" aria-labelledby="mya-tab-you" hidden={on !== "you"} className="flex flex-col gap-6">
+        <div role="tabpanel" id="mya-panel-you" aria-labelledby="mya-tab-you" hidden={on !== "you"} className={on === "you" ? "flex flex-col gap-6" : "hidden"}>
           {labels.youCap ? <p data-part="mya-cap" className="m-0 text-[15px] text-muted">{labels.youCap}</p> : null}
           {you}
         </div>

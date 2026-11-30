@@ -115,6 +115,7 @@ def test_the_company_routes_check_the_gstin() -> None:
 class FakeProfile:
     def __init__(self) -> None:
         self.gstin: dict[uuid.UUID, str | None] = {}
+        self.billing: dict[uuid.UUID, dict[str, str | None]] = {}
         self.calls: list[tuple[str, str]] = []
         self.error: Exception | None = None
 
@@ -122,7 +123,15 @@ class FakeProfile:
         self.calls.append(("get", token))
         if self.error is not None:
             raise self.error
-        return {"gstin": self.gstin.get(tenant_id)}
+        b = self.billing.get(tenant_id, {})
+        return {"gstin": self.gstin.get(tenant_id), "legal_name": b.get("legal_name"), "billing_address": b.get("address"), "billing_city": b.get("city"), "billing_state_code": b.get("state_code"), "billing_pin": b.get("pin")}
+
+    def set_billing(self, token: str, tenant_id: uuid.UUID, fields: dict[str, str | None]) -> dict[str, Any]:
+        self.calls.append(("set_billing", token))
+        if self.error is not None:
+            raise self.error
+        self.billing[tenant_id] = dict(fields)
+        return dict(fields)
 
     def set_gstin(self, token: str, tenant_id: uuid.UUID, gstin_: str | None) -> dict[str, Any]:
         self.calls.append(("set", token))
@@ -133,6 +142,7 @@ class FakeProfile:
 
 
 URL = f"/v1/tenants/{TENANT_A.id}/business-profile"
+NO_BILLING: dict[str, Any] = {"legal_name": None, "address": None, "city": None, "state_code": None, "billing_state": None, "pin": None}
 
 
 def test_every_member_reads_the_shops_gstin() -> None:
@@ -141,7 +151,7 @@ def test_every_member_reads_the_shops_gstin() -> None:
     client, _ = make_client(business_profile=profile)
     for user in ("a_owner", "a_admin", "a_sales", "a_viewer"):
         r = client.get(URL, headers=auth(user))
-        assert r.status_code == 200 and r.json() == {"gstin": "27AAPFU0939F1ZV", "state": "Maharashtra"}, user
+        assert r.status_code == 200 and r.json() == {**NO_BILLING, "gstin": "27AAPFU0939F1ZV", "state": "Maharashtra"}, user
     assert client.get(URL, headers=auth("outsider")).status_code == 404
     assert client.get(URL).status_code == 401
 
@@ -150,9 +160,9 @@ def test_owner_and_admin_set_and_clear_it_with_a_second_factor() -> None:
     profile = FakeProfile()
     client, _ = make_client(business_profile=profile)
     r = client.put(URL, json={"gstin": " 27aapfu0939f1zv"}, headers=auth("a_owner"))
-    assert r.status_code == 200 and r.json() == {"gstin": "27AAPFU0939F1ZV", "state": "Maharashtra"}
+    assert r.status_code == 200 and r.json() == {**NO_BILLING, "gstin": "27AAPFU0939F1ZV", "state": "Maharashtra"}
     assert profile.gstin[TENANT_A.id] == "27AAPFU0939F1ZV"
-    assert client.put(URL, json={"gstin": None}, headers=auth("a_admin")).json() == {"gstin": None, "state": None}
+    assert client.put(URL, json={"gstin": None}, headers=auth("a_admin")).json() == {**NO_BILLING, "gstin": None, "state": None}
     for user, code in (("a_sales", 403), ("a_viewer", 403), ("outsider", 404), ("b_owner", 404)):
         assert client.put(URL, json={"gstin": "27AAPFU0939F1ZV"}, headers=auth(user)).status_code == code, user
     weak = client.put(URL, json={"gstin": "27AAPFU0939F1ZV"}, headers=auth("a_owner", aal="aal1"))
@@ -261,3 +271,28 @@ def test_an_export_without_gstins_is_the_same_as_before() -> None:
     assert acc.shop_gstin == "" and acc.party_gstins() == {}
     text = plain.csv_bytes(acc).decode("utf-8").splitlines()
     assert all(line.endswith(",") or "Seller GSTIN" in line for line in text)
+
+
+BILLING = {"legal_name": "Lakshmi Silks Pvt Ltd", "address": "12 Brodipet\nGuntur", "city": "Guntur", "state_code": "37", "pin": "522002"}
+
+
+def test_owner_and_admin_set_the_billing_details_printed_on_invoices() -> None:
+    profile = FakeProfile()
+    client, _ = make_client(business_profile=profile)
+    r = client.put(f"{URL}/billing", json=BILLING, headers=auth("a_owner"))
+    assert r.status_code == 200 and r.json() == {"gstin": None, "state": None, "legal_name": "Lakshmi Silks Pvt Ltd", "address": "12 Brodipet\nGuntur", "city": "Guntur", "state_code": "37", "billing_state": "Andhra Pradesh", "pin": "522002"}
+    assert client.get(URL, headers=auth("a_viewer")).json()["pin"] == "522002"
+    cleared = client.put(f"{URL}/billing", json={k: None for k in BILLING}, headers=auth("a_admin"))
+    assert cleared.status_code == 200 and cleared.json()["address"] is None
+    for user, code in (("a_sales", 403), ("a_viewer", 403), ("outsider", 404)):
+        assert client.put(f"{URL}/billing", json=BILLING, headers=auth(user)).status_code == code, user
+    weak = client.put(f"{URL}/billing", json=BILLING, headers=auth("a_owner", aal="aal1"))
+    assert weak.status_code == 403 and weak.json()["error"]["code"] == "mfa_required"
+
+
+def test_a_bad_billing_detail_is_a_422_and_nothing_is_written() -> None:
+    profile = FakeProfile()
+    client, _ = make_client(business_profile=profile)
+    for bad in ({**BILLING, "pin": "12345"}, {**BILLING, "pin": "052002"}, {**BILLING, "state_code": "40"}, {**BILLING, "state_code": "9"}, {**BILLING, "city": "x"}, {"city": "Guntur"}, {**BILLING, "extra": 1}):
+        assert client.put(f"{URL}/billing", json=bad, headers=auth("a_owner")).status_code == 422, bad
+    assert [c for c in profile.calls if c[0] == "set_billing"] == []

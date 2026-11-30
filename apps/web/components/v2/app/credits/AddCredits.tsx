@@ -6,6 +6,7 @@ import * as React from "react";
 import type { CreditsFail, Order, TopupOptions } from "@/lib/api/credits";
 import { payOrder } from "@/lib/credits/checkout";
 
+import { NoRefundLine } from "../NoRefundLine";
 import { btnMain, btnQuiet, fieldInput, fieldLabel } from "../ui";
 import { makeT, type Words } from "../words";
 
@@ -33,14 +34,14 @@ const inr = (paise: number): string => {
  * Add credits (mock "Add credits"; C1's docs/contracts/credits-topup.md): four amounts or another whole-rupee amount, credits + GST + total as three lines, then Razorpay's Checkout (or the faked payment on staging); after payment the top-up is confirmed once (the server checks the
  * signature) and the page is read again. A test or fake mode says so in one line. Every refusal is one plain sentence (`cr.err.*`). Owner only: the button is not drawn for anyone else.
  */
-export function AddCredits({ options, words, actions, label }: { options: TopupOptions; words: Words; actions: Actions; label?: string }) {
+export function AddCredits({ options, words, actions, label, detailsHref }: { options: TopupOptions; words: Words; actions: Actions; label?: string; /** Billing details, offered when the API asks for the state first */ detailsHref?: string }) {
   const t = makeT(words);
   const router = useRouter();
   const [open, setOpen] = React.useState(false);
   const [rupees, setRupees] = React.useState(() => Math.round((options.presets[1]?.addedPaise ?? options.presets[0]?.addedPaise ?? 100000) / 100));
   const [custom, setCustom] = React.useState("");
   const [busy, setBusy] = React.useState(false);
-  const [line, setLine] = React.useState<{ text: string; tone: "ok" | "info" | "bad" } | null>(null);
+  const [line, setLine] = React.useState<{ text: string; tone: "ok" | "info" | "bad"; details?: boolean } | null>(null);
   const sum = preview(rupees, options.gstPercent);
   const valid = Number.isInteger(rupees) && rupees >= options.customMin && rupees <= options.customMax;
   const pick = (r: number) => {
@@ -56,9 +57,19 @@ export function AddCredits({ options, words, actions, label }: { options: TopupO
     const made = await actions.create(rupees);
     if (!made.ok) {
       setBusy(false);
-      return setLine({ text: say(made.error), tone: "bad" });
+      return setLine({ text: say(made.error), tone: "bad", details: made.error === "billing_state" });
     }
     const paid = await payOrder(made.order);
+    if (!paid.ok && made.order.provider === "cashfree") {
+      // Cashfree's popup can close with an error text although the payment went through (a failed try, then a success on the same order): the server asks Cashfree, and only an order that is NOT paid is reported as failed
+      const settled = await actions.confirm(made.order.orderId, `cf_${made.order.orderId}`, "cashfree_no_signature");
+      if (settled.ok) {
+        setBusy(false);
+        setLine({ text: t("cr.paid", { added: settled.addedText || inr(sum.added) }), tone: "ok" });
+        router.refresh();
+        return;
+      }
+    }
     if (!paid.ok) {
       void actions.fail(made.order.orderId, paid.reason === "closed" ? "dismissed" : "failed");
       setBusy(false);
@@ -135,6 +146,14 @@ export function AddCredits({ options, words, actions, label }: { options: TopupO
             {line ? (
               <p role={line.tone === "bad" ? "alert" : "status"} className={`m-0 mt-3 text-[15px] ${line.tone === "bad" ? "font-semibold text-ink" : "text-muted"}`}>
                 {line.text}
+                {line.details && detailsHref ? (
+                  <>
+                    {" "}
+                    <a href={detailsHref} data-part="billing-details-go" className="font-semibold underline underline-offset-4">
+                      {t("cr.err.billing_state.go")}
+                    </a>
+                  </>
+                ) : null}
               </p>
             ) : null}
             <div className="mt-4 flex flex-wrap items-center gap-3">
@@ -145,6 +164,7 @@ export function AddCredits({ options, words, actions, label }: { options: TopupO
                 {t("cr.sheet.close")}
               </button>
             </div>
+            <NoRefundLine words={words} className="mt-3" />
             <p className="m-0 mt-3 text-[14px] text-muted">{t("cr.sheet.never")}</p>
           </div>
         </div>

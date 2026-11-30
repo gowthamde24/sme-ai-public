@@ -118,7 +118,7 @@ class SubscriptionCheckoutIn(ChangeQuoteIn):
 class SubscriptionCheckoutOut(_Out):
     """What the browser needs to open the provider's checkout for a plan. With the fake provider `key_id` and `subscription_id` are null."""
 
-    provider: Literal["razorpay", "fake"]
+    provider: Literal["razorpay", "cashfree", "fake"]
     key_id: str | None
     subscription_id: str | None
     plan_id: str
@@ -126,11 +126,23 @@ class SubscriptionCheckoutOut(_Out):
     amount_text: str
     gst_text: str
     total_text: str
+    # Cashfree: the plan is bought with an ORDER (its hosted checkout opens with `payment_session_id`); the browser then starts the plan with checkout_ref `cf:<order_id>`
+    order_id: str | None = None
+    payment_session_id: str | None = None
+    mode: str | None = None
+    amount_paise: int | None = None
+    currency: str | None = None
+
+
+class OrdersCheckOut(_Out):
+    checked: int
+    settled: int
+    failed: int = 0
 
 
 class SubscribeIn(ChangeQuoteIn):
     # what the checkout returned for the payment method: "<subscription_id>.<payment_id>.<signature>" (Razorpay) or a fake test reference
-    checkout_ref: Annotated[str, Field(min_length=3, max_length=200, pattern=r"^[A-Za-z0-9_.-]+$")]
+    checkout_ref: Annotated[str, Field(min_length=3, max_length=200, pattern=r"^[A-Za-z0-9_.:-]+$")]
 
 
 class OrderIn(_Out):
@@ -141,9 +153,11 @@ class OrderIn(_Out):
 
 
 class OrderOut(_Out):
-    provider: Literal["razorpay", "fake"]
+    provider: Literal["razorpay", "cashfree", "fake"]
     order_id: str
     key_id: str | None
+    payment_session_id: str | None = None   # Cashfree: what its hosted checkout opens with (null for the other providers)
+    mode: str | None = None   # "test" or "live": which side of the provider this order is on (the web opens the sandbox checkout for a test one)
     purpose: str
     amount_text: str              # what the customer gets / pays before GST
     gst_text: str

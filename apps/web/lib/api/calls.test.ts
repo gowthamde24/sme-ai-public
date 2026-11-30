@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { goalLength, goalProblem, isTestNumberId, refusedKey, REFUSED_REASONS, REVIEW_REASONS } from "@/lib/calls/test-call";
 import { callClock, callerNamed, capturedLabel, correctionBody, refuseGroup, refuseWhy, splitCalls, stagesDone } from "@/lib/calls/view";
 
-import { correctCall, getCall, getCallBrief, hangUpCall, listCalls, markCallHandled, parseCallsPage, listTestNumbers, placeTestCall } from "./calls";
+import { correctCall, getCall, getCallBrief, getCallCounts, parseCallCounts, hangUpCall, listCalls, markCallHandled, parseCallsPage, listTestNumbers, placeTestCall } from "./calls";
 
 const T = "11111111-1111-4111-8111-111111111111";
 const C = "33333333-3333-4333-8333-333333333333";
@@ -213,5 +213,34 @@ describe("outcome_code (C1, 26 Nov 2026)", () => {
     expect(page("category_visit_booked")).toBe("category_visit_booked");
     expect(page(undefined)).toBeNull();
     for (const bad of ["Visit booked", "../x", 5, "", "A_B"]) expect(page(bad), String(bad)).toBeNull();
+  });
+});
+
+describe("the Calls tabs (C1's /calls?bucket= and /calls/counts)", () => {
+  const COUNTS = { buckets: { all: 8, incoming: 2, outgoing: 6, missed: 1, test: 1, other: 2 }, statuses: { completed: 4, transferred: 0, no_answer: 4, rejected: 0, spam: 0, live: 0 } };
+  it("reads the counts of every tab and status", () => {
+    expect(parseCallCounts(COUNTS)).toEqual(COUNTS);
+  });
+  it("refuses a body that is not the contract's shape (a missing tab, a negative or fractional count, a string)", () => {
+    expect(() => parseCallCounts(null)).toThrow();
+    expect(() => parseCallCounts({ buckets: { ...COUNTS.buckets, test: undefined }, statuses: COUNTS.statuses })).toThrow();
+    expect(() => parseCallCounts({ buckets: { ...COUNTS.buckets, all: -1 }, statuses: COUNTS.statuses })).toThrow();
+    expect(() => parseCallCounts({ buckets: { ...COUNTS.buckets, all: 1.5 }, statuses: COUNTS.statuses })).toThrow();
+    expect(() => parseCallCounts({ buckets: { ...COUNTS.buckets, all: "8" }, statuses: COUNTS.statuses })).toThrow();
+    expect(() => parseCallCounts({ buckets: COUNTS.buckets })).toThrow();
+  });
+  it("asks /calls/counts with the person's token", async () => {
+    const f = stub(COUNTS);
+    expect(await getCallCounts("tok", T)).toEqual(COUNTS);
+    expect(String((f.mock.calls[0] as unknown[])[0])).toContain(`/v1/tenants/${T}/calls/counts`);
+  });
+  it("sends the tab to the list (All is the default and is not sent), and refuses a word that is not a tab", async () => {
+    const f = stub({ items: [], next_cursor: null, poll_after_s: 5 });
+    await listCalls("tok", T, null, "missed");
+    expect(String((f.mock.calls[0] as unknown[])[0])).toContain("bucket=missed");
+    await listCalls("tok", T, null, "all");
+    expect(String((f.mock.calls[1] as unknown[])[0])).not.toContain("bucket");
+    await listCalls("tok", T, null, "x&y=1" as never);
+    expect(String((f.mock.calls[2] as unknown[])[0])).not.toContain("bucket");
   });
 });

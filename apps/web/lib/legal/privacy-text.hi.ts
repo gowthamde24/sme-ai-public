@@ -22,7 +22,7 @@ export const PRIVACY_HI: LegalText = {
               ["Your business", "The business name, team members, type of business, opening times, quiet hours and sending settings.", "To run the service for the business."],
               ["Your customers", "Names, phone numbers, e-mail addresses, what they asked for; whether each person agreed to be contacted, and who said STOP.", "So the business can answer and follow up people who asked to hear from it. We handle this only for the business."],
               ["Messages and chats", "Messages drafted for or sent to customers, their status and history, who approved them; your chats with our AI assistant.", "To prepare, send and track messages; to answer you."],
-              ["Calls", "If the business uses our AI assistant to call people who enquired: the words of the call written out as text, with its time, length, language and outcome. Calls are not recorded.", "So the business can read what was said."],
+              ["Calls", "If the business uses our AI assistant to call people who enquired: the words of the call written out as text, with its time, length, language and outcome. We do not store the sound of calls.", "So the business can read what was said."],
               ["Phone number documents", "Documents needed to register your business phone number are given by you to our telephony provider (VoiceLink); Stack19 does not keep them. We keep only the application status.", "To register a business phone number for you."],
               ["Website visitors", "If you join the waitlist: your name, kind of business, city, phone number or e-mail, language, and whether you ticked the box for news. If you write to us: what you send.", "To reply and to keep the list you asked to join."],
               ["Records of use", "A security log of who did what in a workspace and when; counts of AI use; short-lived records of sign-in attempts.", "To keep the service safe and working."],
@@ -37,7 +37,7 @@ export const PRIVACY_HI: LegalText = {
       id: "ai",
       title: "2. Our assistant is an AI",
       blocks: [
-        { p: "The assistant in {brand} is an AI. Every call it makes starts by saying so. The first chat message it writes to a customer says it comes from the business's AI assistant; later messages in that chat do not repeat it, and messages the business writes itself, and WhatsApp templates (the business's own approved words), do not carry it. It follows the business's own rules: it does not contact anyone who did not ask to hear from the business, and it stops at once when someone says STOP." },
+        { p: "The assistant in {brand} is an AI. By default, every call it makes starts by saying so. It never claims to be a person, and says it is an AI when asked. The first chat message it writes to a customer says it comes from the business's AI assistant; later messages in that chat do not repeat it, and messages the business writes itself, and WhatsApp templates (the business's own approved words), do not carry it. It follows the business's own rules: it does not contact anyone who did not ask to hear from the business, and someone who says STOP is added to the do-not-contact list." },
       ],
     },
     {
@@ -62,7 +62,8 @@ export const PRIVACY_HI: LegalText = {
         {
           ul: [
             "Your business's records, chats and call text: while the business uses {brand}. When the workspace is deleted, they are deleted with it.",
-            "Calls are not recorded, so there is no recording to keep.",
+            "Invoices and credit notes we have issued: kept, because tax law requires them. Deleting your data never changes an issued invoice: it keeps the billing name, address and GSTIN printed on it.",
+            "We do not store the sound of calls, so we have no recording to keep.",
             "The security log: {log_days} days. Waitlist sign-ups and complaints: 12 months.",
             "Phone number documents: not stored by us (section 1). We keep only the registration number, its status and the type of document.",
             "Business details from Google Maps in the Lead Finder: not more than a month.",
@@ -77,7 +78,7 @@ export const PRIVACY_HI: LegalText = {
         {
           ul: [
             "To see, correct or delete data: a business can export and erase its own records in the app (Settings, then Privacy and data). To delete your account, see the page {domain}/data-deletion. A person whose details a business holds can ask the business, or write to us at {privacy_email}. We answer within {request_days} days.",
-            "To stop messages or calls: say STOP in a message or on a call and it works at once and for good. If you ask by e-mail to {privacy_email}, we act on it within {withdrawal_hours} hours. A business can also mark a person as do-not-contact in the app.",
+            "Say STOP in a message, or ask on a call not to be called again, and we add you to the do-not-contact list. If you are still contacted after that, write to {privacy_email}. If you ask by e-mail to {privacy_email}, we act on it within {withdrawal_hours} hours. A business can also mark a person as do-not-contact in the app.",
             "Consent is only what the person gave: the tick box on a form, or a yes the business recorded and how it was given. Nothing is assumed from a list. A person can withdraw it at any time, as in the line above.",
             "Complaints: write to {proprietor} at {privacy_email}. We answer within {grievance_days} days.",
           ],

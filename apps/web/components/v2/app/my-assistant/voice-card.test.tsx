@@ -327,32 +327,79 @@ describe("the voice card, \"Your assistant's voice\" (owner, 20 Nov 2026)", () =
     expect(document.querySelector('[data-part="vc-background"]')).toBeNull();
   });
 
-  it("the switch \"Say 'AI assistant' when greeting\": off by default, one plain line under it, saved at once; the API without the field = no switch at all", async () => {
-    const { save } = setup();
-    const row = document.querySelector('[data-part="vc-sayai"]') as HTMLElement;
-    const sw = within(row).getByRole("switch", { name: "Say 'AI assistant' when greeting" });
-    expect(sw).toHaveAttribute("aria-checked", "false");
-    expect(row).toHaveTextContent("If a customer asks, it always says it's your AI assistant.");
-    expect(row).toHaveTextContent("On unless you turn it off.");
-    fireEvent.click(sw);
-    await waitFor(() => expect(save).toHaveBeenCalledWith({ sayAi: true }));
-    await waitFor(() => expect(within(row).getByRole("switch")).toHaveAttribute("aria-checked", "true"));
-    await act(async () => void (await new Promise((r) => setTimeout(r, 20)))); // the first save is over
-    // turning it OFF opens the short written undertaking (accept + date); nothing is saved until it is accepted
-    fireEvent.click(within(row).getByRole("switch"));
-    const box = within(row).getByRole("group", { name: "Switch off the AI greeting" });
-    expect(box).toHaveTextContent("Draft: the wording waits for the advocate's review.");
-    expect(box).toHaveTextContent("The assistant will never say it is a person.");
-    expect(box).toHaveTextContent(/Date: \d/);
-    expect(within(box).getByRole("button", { name: "Switch it off" })).toBeDisabled();
-    expect(save).not.toHaveBeenLastCalledWith({ sayAi: false });
-    fireEvent.click(within(box).getByRole("checkbox", { name: "I accept this undertaking" }));
-    fireEvent.click(within(box).getByRole("button", { name: "Switch it off" }));
-    await waitFor(() => expect(save).toHaveBeenLastCalledWith({ sayAi: false, sayAiUndertaking: true }));
+  const PROMISE = { version: "ai-mention-off-2026-11-30", title: "Turn off the AI mention in the opening line?", lead: "I understand and agree:", points: ["Point one, as the API words it.", "Point two.", "Point three.", "Point four."], accepted: false, acceptedAt: null };
+  const speaksWith = (over: Record<string, unknown> = {}, h: Record<string, unknown> = {}) => {
+    const save = vi.fn(async (c: { sayAi?: boolean }) => ({ ok: true as const, data: H({ say_ai_when_greeting: c.sayAi === false ? { value: false, saved: true, undertaking_accepted_at: "2026-11-30T10:00:00Z" } : { value: true, saved: true, undertaking_accepted_at: null }, ...h }) }));
+    const promise = vi.fn(async () => ({ ok: true as const, data: PROMISE }));
+    const panel = { initial: H({ say_ai_when_greeting: { value: true, saved: false, undertaking_accepted_at: null }, ...h }), demo: false, save, promise, ...over };
+    setup({ speaks: panel as never });
+    return { save: panel.save as typeof save, promise: panel.promise as typeof promise };
+  };
+  const row = () => document.querySelector('[data-part="vc-sayai"]') as HTMLElement;
+  const sw = () => within(row()).getByRole("switch", { name: "Say it's an AI assistant in the opening line" });
+
+  it("the AI mention is ON by default, with the line that cannot be turned off always under it; the API without the field = no switch at all", () => {
+    speaksWith();
+    expect(sw()).toHaveAttribute("aria-checked", "true");
+    expect(row()).toHaveTextContent("If a caller asks, it will always say it is an AI. This cannot be turned off.");
     cleanup();
     setup({ speaks: { initial: H({ say_ai_when_greeting: undefined }), demo: false, save: vi.fn() as never } });
     expect(screen.queryByRole("switch")).toBeNull();
     expect(root()).not.toHaveTextContent("AI assistant");
+  });
+
+  it("turning it off shows the promise EXACTLY as the API words it; Turn off waits for 'I accept' and sends the version that was shown", async () => {
+    const { save, promise } = speaksWith();
+    await act(async () => void fireEvent.click(sw()));
+    const box = within(row()).getByRole("group", { name: PROMISE.title });
+    expect(promise).toHaveBeenCalledTimes(1);
+    expect(box).toHaveTextContent(PROMISE.lead);
+    expect([...box.querySelectorAll("ol li")].map((li) => li.textContent)).toEqual(PROMISE.points);
+    expect(within(box).getByRole("button", { name: "Turn off" })).toBeDisabled();
+    expect(save).not.toHaveBeenCalled();
+    fireEvent.click(within(box).getByRole("checkbox", { name: "I accept" }));
+    await act(async () => void fireEvent.click(within(box).getByRole("button", { name: "Turn off" })));
+    await waitFor(() => expect(save).toHaveBeenCalledWith({ sayAi: false, sayAiUndertaking: PROMISE.version }));
+    await waitFor(() => expect(sw()).toHaveAttribute("aria-checked", "false"));
+    expect(row()).toHaveTextContent("Off since 30 Nov 2026: the Owner accepted the written promise.");
+    expect(row()).toHaveTextContent("This cannot be turned off.");
+  });
+
+  it("turning it back on needs nothing; Cancel leaves it on and saves nothing", async () => {
+    const { save, promise } = speaksWith({}, { say_ai_when_greeting: { value: false, saved: true, undertaking_accepted_at: "2026-11-30T10:00:00Z" } });
+    await act(async () => void fireEvent.click(sw()));
+    await waitFor(() => expect(save).toHaveBeenCalledWith({ sayAi: true }));
+    expect(promise).not.toHaveBeenCalled();
+    cleanup();
+    const again = speaksWith();
+    await act(async () => void fireEvent.click(sw()));
+    fireEvent.click(within(row()).getByRole("button", { name: "Cancel" }));
+    expect(within(row()).queryByRole("group")).toBeNull();
+    expect(again.save).not.toHaveBeenCalled();
+  });
+
+  it("a promise that cannot be read leaves it on (with the way to Security when the second step is missing)", async () => {
+    speaksWith({ promise: vi.fn(async () => ({ ok: false as const, error: "down" })) });
+    await act(async () => void fireEvent.click(sw()));
+    expect(within(row()).getByRole("alert")).toHaveTextContent("The promise could not be read just now");
+    expect(within(row()).queryByRole("button", { name: "Turn off" })).toBeNull();
+    expect(sw()).toHaveAttribute("aria-checked", "true");
+    cleanup();
+    speaksWith({ promise: vi.fn(async () => ({ ok: false as const, error: "mfa" })) });
+    await act(async () => void fireEvent.click(sw()));
+    expect(within(row()).getByRole("alert")).toHaveTextContent("two-step code");
+    expect(within(row()).getByRole("link")).toHaveAttribute("href", expect.stringContaining("security"));
+  });
+
+  it("when the words changed meanwhile, the new ones are read and must be accepted again", async () => {
+    const { promise } = speaksWith({ save: vi.fn(async () => ({ ok: false as const, error: "say_ai_stale" })) });
+    await act(async () => void fireEvent.click(sw()));
+    fireEvent.click(within(row()).getByRole("checkbox", { name: "I accept" }));
+    await act(async () => void fireEvent.click(within(row()).getByRole("button", { name: "Turn off" })));
+    await waitFor(() => expect(promise).toHaveBeenCalledTimes(2));
+    expect(within(row()).getByRole("checkbox", { name: "I accept" })).not.toBeChecked();
+    expect(root()).toHaveTextContent("The wording of the promise changed.");
+    expect(sw()).toHaveAttribute("aria-checked", "true");
   });
 
   it("the test call to my phone is a link to the existing test-call page, only where test calls are on", () => {

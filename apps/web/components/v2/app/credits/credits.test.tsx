@@ -8,6 +8,12 @@ import { AddCredits } from "./AddCredits";
 import { LowBalance } from "./LowBalance";
 import { Statement } from "./Statement";
 
+const payOrder = vi.hoisted(() => vi.fn());
+vi.mock("@/lib/credits/checkout", async (original) => {
+  const real = await original<typeof import("@/lib/credits/checkout")>();
+  payOrder.mockImplementation(real.payOrder); // the real fake-payment path unless a test says otherwise
+  return { ...real, payOrder };
+});
 const refresh = vi.fn();
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh, push: vi.fn() }) }));
 afterEach(() => {
@@ -16,7 +22,7 @@ afterEach(() => {
 });
 const words = Object.fromEntries(Object.entries(appDict("en") as Record<string, string>).filter(([k]) => k.startsWith("cr.")));
 const OPTIONS: TopupOptions = { gstPercent: 18, customMin: 100, customMax: 100000, mode: "fake", checkoutReady: true, presets: [500, 1000, 2000, 5000].map((r) => ({ addedPaise: r * 100, gstPaise: r * 18, totalPaise: r * 118, addedText: `₹${r.toLocaleString("en-IN")}`, gstText: "", totalText: "" })) };
-const ORDER: Order = { mode: "fake", orderId: "order_1", keyId: null, amountPaise: 118000, addedText: "₹1,000", gstText: "₹180", totalText: "₹1,180", name: "Shop", description: "Credits" };
+const ORDER: Order = { mode: "fake", provider: "fake", paymentSessionId: null, orderId: "order_1", keyId: null, amountPaise: 118000, addedText: "₹1,000", gstText: "₹180", totalText: "₹1,180", name: "Shop", description: "Credits" };
 
 describe("Add credits", () => {
   it("shows credits, GST and the total as three lines for the chosen amount, and says it is a test", () => {
@@ -45,6 +51,28 @@ describe("Add credits", () => {
     expect(sig).toBe("sig_fake_ok");
     expect(await screen.findByText("Done. ₹1,000 added to your balance.")).toBeInTheDocument();
     expect(refresh).toHaveBeenCalled();
+  });
+  it("Cashfree's popup closes with an error but the order is paid: the server's check wins and the page says it was added", async () => {
+    payOrder.mockResolvedValueOnce({ ok: false, reason: "failed" });
+    const create = vi.fn(async () => ({ ok: true as const, order: { ...ORDER, provider: "cashfree" as const, paymentSessionId: "session_x" } }));
+    const confirm = vi.fn(async () => ({ ok: true as const, addedText: "₹1,000" }));
+    const fail = vi.fn();
+    render(<AddCredits options={OPTIONS} words={words} actions={{ create, confirm, fail }} />);
+    fireEvent.click(screen.getByRole("button", { name: "Add credits" }));
+    fireEvent.click(screen.getByRole("button", { name: "Pay ₹1,180" }));
+    expect(await screen.findByText("Done. ₹1,000 added to your balance.")).toBeInTheDocument();
+    expect(fail).not.toHaveBeenCalled();
+  });
+  it("Cashfree's popup closes and the order is NOT paid: the order is reported failed, nothing is added", async () => {
+    payOrder.mockResolvedValueOnce({ ok: false, reason: "closed" });
+    const create = vi.fn(async () => ({ ok: true as const, order: { ...ORDER, provider: "cashfree" as const, paymentSessionId: "session_x" } }));
+    const confirm = vi.fn(async () => ({ ok: false as const, error: "unavailable" as const }));
+    const fail = vi.fn();
+    render(<AddCredits options={OPTIONS} words={words} actions={{ create, confirm, fail }} />);
+    fireEvent.click(screen.getByRole("button", { name: "Add credits" }));
+    fireEvent.click(screen.getByRole("button", { name: "Pay ₹1,180" }));
+    await waitFor(() => expect(fail).toHaveBeenCalledWith("order_1", "dismissed"));
+    expect(screen.queryByText(/added to your balance/)).toBeNull();
   });
   it("an amount the server refuses is one plain sentence and nothing is paid", async () => {
     const create = vi.fn(async () => ({ ok: false as const, error: "forbidden" as const }));

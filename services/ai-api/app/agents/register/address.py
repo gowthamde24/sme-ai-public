@@ -38,6 +38,20 @@ _WORD = re.compile(
 _PUNCT_RUNS = re.compile(r"[ \t]{0,20}([,;])(?:[ \t]{0,20}[,;]){1,20}")
 
 
+# On a call in Telugu (30 Nov 2026, the owner's rule): సార్ for a man and మేడం for a woman, once it is clear. Only these words may be spoken there; every other place keeps the rule below.
+CALL_TITLES_TE: tuple[str, ...] = ("సార్", "సర్", "మేడం", "మేడమ్", "మేడమ్‌")
+
+
+def call_address_rule(language: str) -> str | None:
+    """The addressing line of a CALL's instructions; None: the language keeps the general rule."""
+    if language != "te":
+        return None
+    return (
+        "ADDRESSING PEOPLE: call a man సార్ and a woman మేడం, but ONLY when it is clear: they say it themselves, the business's record of them says it, or what they say leaves no doubt. Never guess from the voice, "
+        "or from a name that could be either. Until it is clear, and whenever you are in doubt, say అండీ. Never any other word of address."
+    )
+
+
 def address_rule(language: str = "en") -> str:
     """One prompt line, English (the model reads English instructions best): never gendered address; the neutral form for the language; a chosen form only when it is given below."""
     neutral = NEUTRAL.get(language, NEUTRAL["en"])

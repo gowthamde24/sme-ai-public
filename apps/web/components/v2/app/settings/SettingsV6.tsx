@@ -304,9 +304,6 @@ export function SettingsV6({ words, lang, base, title, help, admin, data, tenant
         )}
 
         <Card id="privacy" title={t("sv6.priv.title")} edit={<Link href={`${settings}?section=privacy`} className={btnQuiet}>{t("sv6.priv.open")}</Link>}>
-          <p role="note" className="mt-2 text-sm text-muted">
-            {t("sv6.priv.draft")}
-          </p>
           <ul className="mt-1 divide-y divide-line">
             {(["export", "delete", "consent"] as const).map((k) => (
               <li key={k} className="py-2.5" data-part={`privacy-${k}`}>

@@ -822,3 +822,23 @@
 /* EVERY On/Off switch of the app reads the same (owner, 26 Nov 2026): GREEN when on, RED when off (the AA text colours, white knob). The track is the aria-hidden span inside a role=switch button. */
 [data-ui="v2"][data-ds="6"] button[role="switch"][aria-checked="true"] > span[aria-hidden="true"] { background-color: var(--v2-green-text) !important; }
 [data-ui="v2"][data-ds="6"] button[role="switch"][aria-checked="false"] > span[aria-hidden="true"] { background-color: var(--v2-red-text) !important; }
+
+/* The tax invoice (owner, 27 Nov 2026): print only the A4 sheet, no app chrome, colours as drawn (the logo and the Paid mark) */
+@page { size: A4; margin: 12mm; }
+@media print {
+  body:has([data-part="invoice-sheet"]) * { visibility: hidden !important; }
+  body:has([data-part="invoice-sheet"]) [data-part="invoice-sheet"],
+  body:has([data-part="invoice-sheet"]) [data-part="invoice-sheet"] * { visibility: visible !important; }
+  body:has([data-part="invoice-sheet"]) [data-part="invoice-sheet"] { position: absolute; left: 0; top: 0; width: 100%; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+}
+
+/* The pre-login screens (login, sign-up, forgot and reset password, verify, setup) use the app's page: the same very light cool tint with a faint glow toward the corners, the form in a white card (owner, 27 Nov 2026). Light only; dark keeps its own background. */
+[data-ui="v2"] [data-screen="auth"] {
+  background-color: #eef2fa;
+  background-image: radial-gradient(1100px 700px at 0% 0%, #f8faff 0%, rgba(248, 250, 255, 0) 70%), radial-gradient(1100px 700px at 100% 100%, #f6f8ff 0%, rgba(246, 248, 255, 0) 70%);
+}
+[data-ui="v2"][data-theme="dark"] [data-screen="auth"] { background-color: transparent; background-image: none; }
+@media (prefers-color-scheme: dark) {
+  [data-ui="v2"]:not([data-theme="light"]) [data-screen="auth"] { background-color: transparent; background-image: none; }
+}
+[data-ui="v2"] [data-screen="auth"] > header { background-color: var(--v2-surface, #fff); }

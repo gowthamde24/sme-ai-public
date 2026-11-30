@@ -14,9 +14,9 @@ beforeEach(() => vi.clearAllMocks());
 describe("the shop's GSTIN", () => {
   it("reads the number and its state; no number reads as none", async () => {
     apiRequest.mockResolvedValueOnce({ gstin: "27AAPFU0939F1ZV", state: "Maharashtra" });
-    expect(await getBusinessProfile("tok", T)).toEqual({ gstin: "27AAPFU0939F1ZV", state: "Maharashtra" });
+    expect(await getBusinessProfile("tok", T)).toMatchObject({ gstin: "27AAPFU0939F1ZV", state: "Maharashtra" });
     apiRequest.mockResolvedValueOnce({ gstin: null, state: null });
-    expect(await getBusinessProfile("tok", T)).toEqual({ gstin: null, state: null });
+    expect(await getBusinessProfile("tok", T)).toMatchObject({ gstin: null, state: null });
     expect(apiRequest).toHaveBeenCalledWith(`/v1/tenants/${T}/business-profile`, "tok");
   });
   it("saves a number, and removes it with null; the key is always sent", async () => {

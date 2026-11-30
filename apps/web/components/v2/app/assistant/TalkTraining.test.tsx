@@ -133,7 +133,7 @@ describe("How I talk to customers", () => {
     const audio = { startMic: vi.fn(async () => undefined), stopMic: vi.fn(), play: vi.fn(), flush: vi.fn(), playing: () => false, close: vi.fn(), analyser: () => null };
     vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify({ token: "tok" }), { status: 200, headers: { "content-type": "application/json" } })));
     const { VoicePractice } = await import("./VoicePractice");
-    const W = { "tt.voice.start": "Practice by voice", "tt.voice.stop": "End the practice call", "tt.voice.unsaved": "You have changes that are not saved", "tt.voice.connecting": "Connecting…" };
+    const W = { "tt.voice.outcome.yes": "In a real call, this number would be added to your do-not-call list.", "tt.voice.start": "Practice by voice", "tt.voice.stop": "End the practice call", "tt.voice.unsaved": "You have changes that are not saved", "tt.voice.connecting": "Connecting…" };
     render(<VoicePractice w={W} url="wss://api/v1/tenants/t/voice-chat" tokenUrl="/t" language="te" unsaved audioFactory={() => audio} socketFactory={() => socket as never} />);
     expect(screen.getByText("You have changes that are not saved")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Practice by voice" }));
@@ -141,6 +141,9 @@ describe("How I talk to customers", () => {
     socket.readyState = 1;
     socket.onopen?.();
     expect(JSON.parse(sent[0])).toMatchObject({ type: "start", access_token: "tok", language: "te", mode: "practice_call" });
+    // what a real call would do is said on the page, and stays after the practice call ends
+    (socket.onmessage as unknown as (e: { data: string }) => void)({ data: JSON.stringify({ type: "practice_outcome", do_not_call: "yes" }) });
+    expect(await screen.findByText("In a real call, this number would be added to your do-not-call list.")).toBeInTheDocument();
     fireEvent.click(await screen.findByRole("button", { name: "End the practice call" }));
     expect(sent.some((m) => m.includes('"stop"'))).toBe(true);
     vi.unstubAllGlobals();

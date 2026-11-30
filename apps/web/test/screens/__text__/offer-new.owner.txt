@@ -1,4 +1,16 @@
 # New offer
+details (open):
+summary:
+## Before you start calling
+Read the six rules
+{role=list}
+- 1 Call only people with a recorded agreement to be phoned, who also wrote to you in the last 7 days (admission applications: 3 months) or have consent registered with a consent registrar. Buying or scraping lists is not allowed.
+- 2 Calls are made only between 10:00 and 21:00.
+- 3 If someone asks not to be called again, we add them to your do-not-call list automatically.
+- 4 Your business is the caller on every call. You are responsible for what is said and who is called.
+- 5 By default every call starts by saying it is an AI assistant calling for your business. It never claims to be a person, and says it is an AI when asked.
+- 6 Registered telemarketing rules (DND/DLT) may apply to your business.
+[Learn more](/acceptable-use)
 form:
 Name
 <text label="Name" maxlength=100>

@@ -120,9 +120,9 @@ export function DayOneOpen({ name, steps, canGoLive, actions, words, language, h
       </div>
       <p className="m-0 mt-5 text-[15px] text-muted">
         {t("tv6.d1.help")}{" "}
-        <Link href={helpHref} className="text-muted underline underline-offset-4 hover:text-ink">
+        <a href={helpHref} data-part="d1-help" className="text-muted underline underline-offset-4 hover:text-ink">
           {t("tv6.d1.help.link")}
-        </Link>
+        </a>
       </p>
     </section>
   );

@@ -126,6 +126,18 @@
       ]
     },
     {
+      "code": "ai_promise_stale",
+      "statuses": [
+        409
+      ],
+      "areas": [
+        "talk_training"
+      ],
+      "default_message": "The wording has changed. Read the new one and accept it.",
+      "wait": false,
+      "extras": []
+    },
+    {
       "code": "ai_team_unavailable",
       "statuses": [
         503
@@ -451,17 +463,30 @@
       "extras": []
     },
     {
+      "code": "billing_state_required",
+      "statuses": [
+        409
+      ],
+      "areas": [
+        "businessprofile"
+      ],
+      "default_message": "Before you pay, choose your state in Business billing details (or add your GSTIN). It decides the GST on your invoice.",
+      "wait": false,
+      "extras": []
+    },
+    {
       "code": "billing_unavailable",
       "statuses": [
         503
       ],
       "areas": [
+        "admin",
         "billing",
         "credits",
         "main",
         "pricing"
       ],
-      "default_message": "Plans and billing are not available right now.",
+      "default_message": "Payments are not set up here.",
       "wait": false,
       "extras": []
     },
@@ -1092,6 +1117,18 @@
         "crm_push"
       ],
       "default_message": "Fill in every key. A key has no spaces.",
+      "wait": false,
+      "extras": []
+    },
+    {
+      "code": "credit_note_too_large",
+      "statuses": [
+        422
+      ],
+      "areas": [
+        "admin"
+      ],
+      "default_message": "That is more than is left on this invoice after its earlier credit notes.",
       "wait": false,
       "extras": []
     },
@@ -2004,6 +2041,18 @@
       ]
     },
     {
+      "code": "insights_unavailable",
+      "statuses": [
+        503
+      ],
+      "areas": [
+        "insights"
+      ],
+      "default_message": "This is not available right now.",
+      "wait": false,
+      "extras": []
+    },
+    {
       "code": "integrations_unavailable",
       "statuses": [
         503
@@ -2271,6 +2320,18 @@
       ],
       "default_message": "That invitation was already used.",
       "wait": false,
+      "extras": []
+    },
+    {
+      "code": "invoice_mail_limit",
+      "statuses": [
+        429
+      ],
+      "areas": [
+        "credits"
+      ],
+      "default_message": "This invoice was already e-mailed the most times allowed. Download it from the screen instead.",
+      "wait": true,
       "extras": []
     },
     {
@@ -3974,6 +4035,19 @@
       "extras": []
     },
     {
+      "code": "pdf_unavailable",
+      "statuses": [
+        503
+      ],
+      "areas": [
+        "admin",
+        "credits"
+      ],
+      "default_message": "The PDFs cannot be made right now. The CSV download still works.",
+      "wait": false,
+      "extras": []
+    },
+    {
       "code": "phone_code_unavailable",
       "statuses": [
         503
@@ -4656,6 +4730,7 @@
         "integrations",
         "lead_sources",
         "pronunciation",
+        "search",
         "signup",
         "voicesample",
         "whatsapp"
@@ -4793,6 +4868,18 @@
         "credits"
       ],
       "default_message": "The payment provider did not refund. Nothing changed: the balance is back.",
+      "wait": false,
+      "extras": []
+    },
+    {
+      "code": "refund_in_progress",
+      "statuses": [
+        409
+      ],
+      "areas": [
+        "admin"
+      ],
+      "default_message": "A refund of this payment is in progress. It makes its own credit note.",
       "wait": false,
       "extras": []
     },
@@ -5241,6 +5328,18 @@
       "extras": []
     },
     {
+      "code": "signup_unavailable",
+      "statuses": [
+        503
+      ],
+      "areas": [
+        "signup"
+      ],
+      "default_message": "Sign-up is not available right now.",
+      "wait": false,
+      "extras": []
+    },
+    {
       "code": "site_contact_invalid",
       "statuses": [
         422
@@ -5650,6 +5749,18 @@
       "extras": []
     },
     {
+      "code": "too_many_invoices",
+      "statuses": [
+        422
+      ],
+      "areas": [
+        "admin"
+      ],
+      "default_message": "",
+      "wait": false,
+      "extras": []
+    },
+    {
       "code": "too_many_keys",
       "statuses": [
         409
@@ -5899,6 +6010,7 @@
         "evidence",
         "followups",
         "how_speaks",
+        "insights",
         "integrations",
         "jobs",
         "lead_profile",

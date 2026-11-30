@@ -12,6 +12,8 @@ import { useRealTalk, type RealTalkOptions } from "./use-real-talk";
 
 export type PlanAnswer = "yes" | "change" | null;
 export type TalkLive = {
+  /** A practice call: what a real call would do about not being called. It stays after the call ends, until the next one starts. */
+  outcome?: "yes" | "unsure" | null;
   /** The bar is a live conversation (true from start() to end()). */
   active: boolean;
   state: TalkState;
@@ -69,7 +71,8 @@ export type TalkProblem = { kind: "connect" | "lost" | "mic" | "end"; word: EndW
 export function useTalkLive(kind: TalkKind, { speed = 1, ...real }: { speed?: number } & Omit<Partial<RealTalkOptions>, "voice"> = {}): TalkLive {
   const voice = React.useContext(AskVoiceContext);
   const mock = useMockTalk(kind, speed);
-  const live = useRealTalk(voice, real);
+  // "practice" is a rehearsal of a customer's call everywhere it is offered, never the owner's own live talk (it was, until 30 Nov: no `mode` was sent)
+  const live = useRealTalk(voice, kind === "practice" ? { ...real, practice: real.practice ?? { employeeId: null } } : real);
   // REAL when BROWSER_VOICE gave the page a voice (AskVoiceContext); the made-up conversation stays only where there is none (flag off, a test)
   return voice ? live : mock;
 }

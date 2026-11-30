@@ -85,6 +85,24 @@ describe("the command palette (owner, 6 Nov 2026)", () => {
     fireEvent.click(screen.getByText("Anjali Boutique"));
     expect(nav.push).toHaveBeenCalledWith(`${B}/leads/${ID}`);
   });
+  it("records of each kind sit under their own header with an icon, and open at their own address (calls, chats, items, campaigns)", async () => {
+    vi.useFakeTimers();
+    const f = vi.fn(async () => new Response(JSON.stringify({ items: [{ kind: "call", id: ID, title: "Ravi call", sub: "Incoming" }, { kind: "chat", id: ID, title: "Ravi chat", sub: null }, { kind: "item", id: ID, title: "Ravi saree", sub: null }, { kind: "campaign", id: ID, title: "Ravi offer", sub: "draft" }] }), { status: 200 }));
+    vi.stubGlobal("fetch", f);
+    draw();
+    type("ravi");
+    await act(async () => {
+      vi.advanceTimersByTime(250);
+    });
+    vi.useRealTimers();
+    await waitFor(() => expect(items()).toContain(`record:call:${ID}`));
+    for (const [k, title] of [["call", "Calls"], ["chat", "Chats"], ["item", "What you sell"], ["campaign", "Campaigns"]]) {
+      expect(screen.getAllByText(title).length, title).toBeGreaterThan(0);
+      expect(document.querySelector(`[data-record-icon="${k}"]`), k).not.toBeNull();
+    }
+    fireEvent.click(screen.getByText("Ravi call"));
+    expect(nav.push).toHaveBeenCalledWith(`${B}/calls/${ID}`);
+  });
   it('"Ask the assistant: <text>" is always last, the only item that goes to the assistant', () => {
     draw();
     type("what needs me today");

@@ -203,6 +203,12 @@ export async function submitTemplate(token: string, tenantId: string, templateId
   const x = rec(await post(`${base(tenantId)}/whatsapp/templates/${templateId}/submit`, token, confirm ? { confirm: true } : undefined), "submit template");
   return parseTemplates({ templates: [x.template] })[0] ?? bad("template");
 }
+/** A new template is saved as a DRAFT (Owner, Admin; nothing goes to WhatsApp until it is submitted). `id` is made by the form, so saving it again is the same template. `purpose` "info": a general message. */
+export async function saveTemplate(token: string, tenantId: string, t: { id: string; name: string; language: string; category: string; body: string }): Promise<Template> {
+  if (!isCanonicalUuid(t.id)) bad("template id");
+  const x = rec(await apiRequest(`${base(tenantId)}/whatsapp/templates/${t.id}`, token, { method: "PUT", body: JSON.stringify({ name: t.name, language: t.language, category: t.category, purpose: "info", body: t.body }) }), "save template");
+  return parseTemplates({ templates: [x.template] })[0] ?? bad("template");
+}
 /** "Check WhatsApp's answer": asks WhatsApp what became of the templates under review. No second factor. */
 export async function syncTemplates(token: string, tenantId: string): Promise<{ changed: number; templates: Template[] }> {
   const x = rec(await post(`${base(tenantId)}/whatsapp/templates/sync`, token), "sync templates");

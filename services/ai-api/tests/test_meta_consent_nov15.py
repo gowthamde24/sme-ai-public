@@ -54,7 +54,7 @@ def test_the_fetcher_returns_the_consent_beside_the_lead_and_asks_for_the_form_w
     fetcher = GraphLeadFetcher("page-token-for-tests", client=httpx.Client(transport=httpx.MockTransport(graph)))
     first = fetcher.fetch(LeadgenRef("111"))
     second = fetcher.fetch(LeadgenRef("222"))
-    assert first["_consent"] == {"leadgen_id": "111", "form_id": "2467686070301526", "checkbox_key": "contact_consent", "ticked": True, "disclaimer": disclaimer_text_of(FORM)} and second["_consent"]["leadgen_id"] == "222"
+    assert first["_consent"] == {"leadgen_id": "111", "form_id": "2467686070301526", "checkbox_key": "contact_consent", "ticked": True, "disclaimer": disclaimer_text_of(FORM), "box_text": "I agree that Stack19 may call or WhatsApp me about my enquiry."} and second["_consent"]["leadgen_id"] == "222"
     assert forms == ["2467686070301526"], "the wording is asked once per form"
     assert first["phone"] == "+00 99999 71236" and "custom_disclaimer_responses" not in first
 
@@ -166,3 +166,14 @@ def test_a_rule_may_say_zero_minutes_but_not_more_than_120_or_less_than_zero() -
     for bad in (-1, 121):
         with _pytest.raises(ValidationError):
             rule(bad)
+
+
+def test_only_the_ticked_boxs_own_words_travel_as_what_was_agreed_to() -> None:
+    from app.lead_sources.meta import box_texts_of, ticked_keys_of
+
+    form = {"legal_content": {"custom_disclaimer": {"title": "Contact", "body": {"text": "We may call you about offers."},
+                                                     "checkboxes": [{"key": "terms", "text": "I accept the terms."}, {"key": "calls", "text": "You may call me."}]}}}
+    lead = {"custom_disclaimer_responses": [{"checkbox_key": "terms", "is_checked": "1"}, {"checkbox_key": "calls", "is_checked": "0"}]}
+    assert ticked_keys_of(lead) == ["terms"]
+    assert [t for k, t in box_texts_of(form).items() if k in ticked_keys_of(lead)] == ["I accept the terms."]
+    assert box_texts_of({}) == {} and ticked_keys_of({}) == []

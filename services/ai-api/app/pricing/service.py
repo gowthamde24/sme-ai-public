@@ -3,12 +3,15 @@
 
 from __future__ import annotations
 
+import logging
 import math
 import uuid
+from collections.abc import Callable
 from typing import Any, Protocol
 
 from app.billing.errors import NotSupportedError
 from app.billing.provider import BillingProvider, CreateSubscription, OrderRequest, ProviderEvent
+from app.crm.repository import NotFoundError
 from app.pricing.inr import inr, minutes_text
 from app.pricing.models import (
     BalanceOut,
@@ -26,10 +29,13 @@ from app.pricing.models import (
     SubscriptionOut,
 )
 from app.rpc_base import RpcClient
+from app.scheduler.session import SignInError
 from app.tenancy.repository import RepositoryError
 
 LOW_MINUTES = 4   # a balance under about 4 minutes of calling (and no included minutes left) is "low": the database's pricing.settings.low_balance_minutes says the same (credits top-up, 24 Nov 2026)
 
+
+logger = logging.getLogger("app.pricing")
 
 class FairUseError(RepositoryError):
     """SM992: a plan with Lead Finder is unlimited up to a fair-use number of searches a month."""
@@ -53,17 +59,41 @@ class PricingRepository(Protocol):
     def cancel(self, token: str, tenant_id: uuid.UUID) -> dict[str, Any]: ...
     def order_create(self, token: str, tenant_id: uuid.UUID, order_id: str, purpose: str, amount_paise: int | None, plan_id: str | None, interval: str | None) -> dict[str, Any]: ...
     def order_settle(self, token: str, tenant_id: uuid.UUID, order_id: str, payment_ref: str, paid_paise: int | None = None) -> dict[str, Any]: ...
+    def order_note_method(self, token: str, tenant_id: uuid.UUID, order_id: str, method: str) -> dict[str, Any]: ...
     def order_failed(self, token: str, order_id: str, code: str) -> dict[str, Any]: ...
+    def refund_seen(self, token: str, order_id: str, refund_id: str) -> dict[str, Any]: ...
+    def plan_order_record(self, token: str, tenant_id: uuid.UUID, order_id: str, plan_id: str, interval: str, total_paise: int) -> dict[str, Any]: ...
+    def orders_open(self, token: str, tenant_id: uuid.UUID | None, limit: int) -> list[dict[str, Any]]: ...
+    def paid_unmatched(self, token: str, tenant_id: uuid.UUID, payment_ref: str) -> dict[str, Any]: ...
     def provider_event(self, token: str, tenant_id: uuid.UUID, event_id: str, kind: str, amount_paise: int | None) -> dict[str, Any]: ...
     def invoices(self, token: str, tenant_id: uuid.UUID) -> list[dict[str, Any]]: ...
 
 
 class PostgrestPricingRepository:
-    def __init__(self, rest_url: str, anon_key: str, *, client: Any = None) -> None:
+    def __init__(
+        self,
+        rest_url: str,
+        anon_key: str,
+        *,
+        client: Any = None,
+        server_token: Callable[[], str] | None = None,
+    ) -> None:
         self._rpc = RpcClient(rest_url, anon_key, {"SM992": FairUseError, "22023": OrderRefusedError}, client=client)
+        self._server_token = server_token
 
     def close(self) -> None:
         self._rpc.close()
+
+    def _server(self) -> str:
+        """The billing server identity's token. The database records money for this identity only; the route has already proved that the caller is the workspace's Owner, and the payment is checked
+        with the provider before anything is settled. Without that account (or when it cannot sign in) payments are unavailable: nothing is sent."""
+        if self._server_token is None:
+            raise NotSupportedError("the billing server account is not configured")
+        try:
+            return str(self._server_token())
+        except SignInError:
+            logger.error("billing: the server account could not sign in")
+            raise NotSupportedError("the billing server account could not sign in") from None
 
     def catalogue(self, token: str) -> dict[str, Any]:
         return self._rpc.object(token, "pricing_catalogue", {})
@@ -72,28 +102,44 @@ class PostgrestPricingRepository:
         return self._rpc.object(token, "pricing_balance", {"p_tenant_id": str(tenant_id)})
 
     def free_start(self, token: str, tenant_id: uuid.UUID, phone_hash: str | None) -> dict[str, Any]:
-        return self._rpc.object(token, "pricing_free_start_grant", {"p_tenant_id": str(tenant_id), "p_phone_hash": phone_hash})
+        return self._rpc.object(self._server(), "pricing_free_start_grant", {"p_tenant_id": str(tenant_id), "p_phone_hash": phone_hash})
 
     def subscribe(self, token: str, tenant_id: uuid.UUID, plan_id: str, interval: str, provider: str, provider_ref: str | None, payment_ref: str) -> dict[str, Any]:
-        return self._rpc.object(token, "pricing_subscribe", {"p_tenant_id": str(tenant_id), "p_plan_id": plan_id, "p_interval": interval, "p_provider": provider, "p_provider_ref": provider_ref, "p_payment_ref": payment_ref})
+        return self._rpc.object(self._server(), "pricing_subscribe", {"p_tenant_id": str(tenant_id), "p_plan_id": plan_id, "p_interval": interval, "p_provider": provider, "p_provider_ref": provider_ref, "p_payment_ref": payment_ref})
 
     def change_quote(self, token: str, tenant_id: uuid.UUID, plan_id: str, interval: str) -> dict[str, Any]:
         return self._rpc.object(token, "pricing_change_quote", {"p_tenant_id": str(tenant_id), "p_plan_id": plan_id, "p_interval": interval})
 
     def change_apply(self, token: str, tenant_id: uuid.UUID, plan_id: str, interval: str, ref: str) -> dict[str, Any]:
-        return self._rpc.object(token, "pricing_change_apply", {"p_tenant_id": str(tenant_id), "p_plan_id": plan_id, "p_interval": interval, "p_payment_ref": ref})
+        return self._rpc.object(self._server(), "pricing_change_apply", {"p_tenant_id": str(tenant_id), "p_plan_id": plan_id, "p_interval": interval, "p_payment_ref": ref})
 
     def cancel(self, token: str, tenant_id: uuid.UUID) -> dict[str, Any]:
         return self._rpc.object(token, "pricing_cancel", {"p_tenant_id": str(tenant_id)})
 
     def order_create(self, token: str, tenant_id: uuid.UUID, order_id: str, purpose: str, amount_paise: int | None, plan_id: str | None, interval: str | None) -> dict[str, Any]:
-        return self._rpc.object(token, "pricing_order_create", {"p_tenant_id": str(tenant_id), "p_order_id": order_id, "p_purpose": purpose, "p_amount_paise": amount_paise, "p_plan_id": plan_id, "p_interval": interval})
+        return self._rpc.object(self._server(), "pricing_order_create", {"p_tenant_id": str(tenant_id), "p_order_id": order_id, "p_purpose": purpose, "p_amount_paise": amount_paise, "p_plan_id": plan_id, "p_interval": interval})
 
     def order_settle(self, token: str, tenant_id: uuid.UUID, order_id: str, payment_ref: str, paid_paise: int | None = None) -> dict[str, Any]:
         args: dict[str, Any] = {"p_tenant_id": str(tenant_id), "p_order_id": order_id, "p_payment_ref": payment_ref}
         if paid_paise is not None:   # the webhook knows what was paid: the database refuses to credit a different amount than the order's total
             args["p_paid_paise"] = paid_paise
-        return self._rpc.object(token, "pricing_order_settle", args)
+        return self._rpc.object(self._server(), "pricing_order_settle", args)
+
+    def order_note_method(self, token: str, tenant_id: uuid.UUID, order_id: str, method: str) -> dict[str, Any]:
+        return self._rpc.object(self._server(), "pricing_order_note_method", {"p_tenant_id": str(tenant_id), "p_order_id": order_id, "p_method": method})
+
+    def plan_order_record(self, token: str, tenant_id: uuid.UUID, order_id: str, plan_id: str, interval: str, total_paise: int) -> dict[str, Any]:
+        return self._rpc.object(self._server(), "pricing_plan_order_record", {"p_tenant_id": str(tenant_id), "p_order_id": order_id, "p_plan_id": plan_id, "p_interval": interval, "p_total_paise": total_paise})
+
+    def orders_open(self, token: str, tenant_id: uuid.UUID | None, limit: int) -> list[dict[str, Any]]:
+        got: Any = self._rpc.call(self._server(), "pricing_orders_open", {"p_tenant_id": str(tenant_id) if tenant_id else None, "p_limit": limit})
+        return [x for x in got if isinstance(x, dict)] if isinstance(got, list) else []
+
+    def paid_unmatched(self, token: str, tenant_id: uuid.UUID, payment_ref: str) -> dict[str, Any]:
+        return self._rpc.object(token, "scheduler_billing_paid_unmatched", {"p_tenant_id": str(tenant_id), "p_payment_ref": payment_ref})
+
+    def refund_seen(self, token: str, order_id: str, refund_id: str) -> dict[str, Any]:
+        return self._rpc.object(token, "scheduler_billing_refund_seen", {"p_order_id": order_id, "p_refund_id": refund_id})
 
     def order_failed(self, token: str, order_id: str, code: str) -> dict[str, Any]:
         return self._rpc.object(token, "pricing_order_failed", {"p_order_id": order_id, "p_code": code})
@@ -197,6 +243,8 @@ class PricingService:
         from datetime import UTC, datetime
 
         base, provider = self._base(token, plan_id, interval), self._need_provider()
+        if provider.name == "closed":   # the production guard (no live account): the door is closed, not an error of ours
+            raise NotSupportedError("closed")
         key_id: str | None = None
         sub_id: str | None = None
         begin = getattr(provider, "begin_checkout", None)
@@ -204,6 +252,15 @@ class PricingService:
             session = begin(CreateSubscription(tenant_id=str(tenant_id), plan_id=plan_id, checkout_ref="", trial_days=0, price_paise=base, started_at=datetime.now(UTC), interval=interval))
             key_id, sub_id = session.key_id, session.subscription_id
         gst = _gst(base, self._repo.catalogue(token))
+        plan_order = getattr(provider, "plan_order", None)
+        if plan_order is not None:   # Cashfree: a plan is paid by an order (no mandate); the order carries our workspace, the plan and the interval, and the total the checkout charges
+            import uuid as _uuid
+
+            made = plan_order(OrderRequest(tenant_id=str(tenant_id), purpose=f"plan:{plan_id}:{interval}", amount_paise=base + gst, receipt=_uuid.uuid4().hex[:30]))
+            # written down BEFORE the customer can pay: the provider's report then finds it even when the browser never comes back
+            self._repo.plan_order_record(token, tenant_id, made.order_id, plan_id, interval, base + gst)
+            return SubscriptionCheckoutOut(provider=provider.name, key_id=None, subscription_id=None, plan_id=plan_id, interval=interval, amount_text=inr(base), gst_text=inr(gst), total_text=inr(base + gst),  # type: ignore[arg-type]
+                                           order_id=made.order_id, payment_session_id=made.payment_session_id, mode=getattr(provider, "mode", None), amount_paise=base + gst, currency="INR")
         return SubscriptionCheckoutOut(provider=provider.name, key_id=key_id, subscription_id=sub_id, plan_id=plan_id, interval=interval, amount_text=inr(base), gst_text=inr(gst), total_text=inr(base + gst))  # type: ignore[arg-type]
 
     def subscribe(self, token: str, tenant_id: uuid.UUID, plan_id: str, interval: str, checkout_ref: str) -> BalanceOut:
@@ -211,11 +268,44 @@ class PricingService:
         from datetime import UTC, datetime
 
         base, provider = self._base(token, plan_id, interval), self._need_provider()
+        verify_plan = getattr(provider, "verify_plan_payment", None)
+        if verify_plan is not None:   # Cashfree: `cf:<order_id>`; the ORDER is looked up at Cashfree and must be PAID, for THIS workspace, THIS plan and the exact total: a top-up's or another plan's paid order never starts a plan
+            if not checkout_ref.startswith("cf:"):
+                raise PaymentNotVerifiedError(checkout_ref)
+            total = base + _gst(base, self._repo.catalogue(token))
+            proof = verify_plan(checkout_ref[3:], str(tenant_id), f"plan:{plan_id}:{interval}", total)
+            if not proof:
+                raise PaymentNotVerifiedError(checkout_ref)
+            self._repo.subscribe(token, tenant_id, plan_id, interval, provider.name, checkout_ref[3:], str(proof)[:100])
+            return self.balance(token, tenant_id)
         made = provider.create_subscription(CreateSubscription(tenant_id=str(tenant_id), plan_id=plan_id, checkout_ref=checkout_ref, trial_days=0, price_paise=base, started_at=datetime.now(UTC), interval=interval))
         parts = checkout_ref.split(".")
         payment_ref = parts[1] if provider.name == "razorpay" and len(parts) == 3 else f"pay_{made.reference}"[:100]
         self._repo.subscribe(token, tenant_id, plan_id, interval, provider.name, made.reference, payment_ref)
         return self.balance(token, tenant_id)
+
+    def check_open_orders(self, token: str, tenant_id: uuid.UUID | None, *, limit: int = 50) -> dict[str, int]:
+        """The catch-up for a payment neither the browser nor the provider's report settled: each order still open is looked up AT THE PROVIDER, and settled only when it is paid there (a plan: for this
+        workspace, this plan and the exact total). Safe to repeat; one order's failure never stops the others."""
+        provider = self._need_provider()
+        proof, plan_proof = getattr(provider, "paid_payment_id", None), getattr(provider, "verify_plan_payment", None)
+        counts = {"checked": 0, "settled": 0, "failed": 0}
+        if not callable(proof):
+            return counts
+        for o in self._repo.orders_open(token, tenant_id, limit):
+            counts["checked"] += 1
+            try:
+                order_id, tenant = str(o["order_id"]), uuid.UUID(str(o["tenant_id"]))
+                if o.get("purpose") == "plan_start":
+                    ref = plan_proof(order_id, str(tenant), f"plan:{o['plan_id']}:{o['interval']}", int(o["total_paise"])) if callable(plan_proof) else None
+                else:
+                    ref = proof(order_id)
+                if ref and self._settled(token, tenant, order_id, str(ref), provider=provider).get("settled"):
+                    counts["settled"] += 1
+            except Exception:  # noqa: BLE001 - one order's trouble is counted and the rest go on
+                logger.warning("an open order could not be checked")
+                counts["failed"] += 1
+        return counts
 
     def change_quote(self, token: str, tenant_id: uuid.UUID, plan_id: str, interval: str) -> ChangeQuoteOut:
         q = self._repo.change_quote(token, tenant_id, plan_id, interval)
@@ -264,7 +354,7 @@ class PricingService:
         stored = self._repo.order_create(token, tenant_id, made.order_id, body.purpose, body.amount_paise, body.plan_id, body.interval)
         if int(stored["total_paise"]) != base + gst:   # the database's own sum differs from what the provider was asked: never let the customer pay a different amount
             raise OrderRefusedError("22023")
-        return OrderOut(provider=made.provider, order_id=made.order_id, key_id=made.key_id, purpose=body.purpose, amount_text=inr(base), gst_text=inr(gst), total_paise=base + gst, total_text=inr(base + gst))  # type: ignore[arg-type]
+        return OrderOut(provider=made.provider, order_id=made.order_id, key_id=made.key_id, payment_session_id=made.payment_session_id, mode=getattr(provider, "mode", None), purpose=body.purpose, amount_text=inr(base), gst_text=inr(gst), total_paise=base + gst, total_text=inr(base + gst))  # type: ignore[arg-type]
 
     def confirm_order(self, token: str, tenant_id: uuid.UUID, order_id: str, payment_id: str, signature: str) -> BalanceOut:
         """The browser returned the payment id and its signature: checked here, then the stored order is settled once (the balance credited / the plan changed / the fee recorded)."""
@@ -273,9 +363,29 @@ class PricingService:
 
     def settle_checked(self, token: str, tenant_id: uuid.UUID, order_id: str, payment_id: str, signature: str) -> dict[str, Any]:
         """Check the provider's signature over "<order>|<payment>", then settle the stored order once. Answers the database's word on it ({settled, replayed, purpose}); a wrong signature settles nothing."""
-        if not self._need_provider().verify_order_payment(order_id, payment_id, signature):
+        provider = self._need_provider()
+        proof = getattr(provider, "paid_payment_id", None)
+        if callable(proof):   # a provider with no browser signature (Cashfree): the order is looked up at the provider, and ITS payment reference is the one stored
+            real = proof(order_id)
+            if not real:
+                raise PaymentNotVerifiedError(order_id)
+            return self._settled(token, tenant_id, order_id, str(real), provider=provider)
+        if not provider.verify_order_payment(order_id, payment_id, signature):
             raise PaymentNotVerifiedError(order_id)
-        return self._repo.order_settle(token, tenant_id, order_id, payment_id)
+        return self._settled(token, tenant_id, order_id, payment_id, provider=provider)
+
+    def _settled(self, token: str, tenant_id: uuid.UUID, order_id: str, payment_ref: str, paid_paise: int | None = None, *, provider: BillingProvider | None = None) -> dict[str, Any]:
+        """Settle the order, then note how it was paid (card, UPI ...) for the invoice. The note is best effort: a provider that cannot say, or a failing call, never undoes a payment."""
+        done = self._repo.order_settle(token, tenant_id, order_id, payment_ref, paid_paise)
+        method_of = getattr(provider or self.provider, "payment_method_of", None)
+        if callable(method_of):
+            try:
+                method = method_of(order_id)
+                if method:
+                    self._repo.order_note_method(token, tenant_id, order_id, str(method))
+            except Exception:   # noqa: BLE001 - never undo a settled payment for a label
+                logger.warning("payment method was not noted for an order")
+        return done
 
     @property
     def provider(self) -> BillingProvider | None:
@@ -289,6 +399,11 @@ class PricingService:
         """The provider's signed events, applied once each: a renewal, a halt, a cancel, a paid order (the browser may have settled it already: then nothing happens)."""
         done = 0
         for e in events:
+            if e.kind == "refund_seen":   # the same: the database finds the workspace from the order
+                if e.order_id and e.refund_id:
+                    self._repo.refund_seen(worker_token, e.order_id, e.refund_id)
+                done += 1
+                continue
             if e.kind == "payment_failed":   # carries the order but not our workspace: the database finds it from the order
                 if e.order_id:
                     self._repo.order_failed(worker_token, e.order_id, e.reason or "payment_failed")
@@ -297,7 +412,11 @@ class PricingService:
             tenant = uuid.UUID(e.tenant_id)
             if e.kind == "order_paid":
                 if e.order_id and e.payment_id:
-                    self._repo.order_settle(worker_token, tenant, e.order_id, e.payment_id, e.amount_paise)
+                    try:
+                        self._settled(worker_token, tenant, e.order_id, e.payment_id, e.amount_paise)
+                    except NotFoundError:   # money for which nothing here matches: written down for the staff, and the provider is not asked to send it again for ever
+                        logger.error("a payment matched no order")
+                        self._repo.paid_unmatched(worker_token, tenant, e.payment_id)
             else:
                 self._repo.provider_event(worker_token, tenant, e.event_id, e.kind, e.amount_paise)
             done += 1

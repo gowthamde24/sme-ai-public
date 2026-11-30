@@ -22,6 +22,11 @@ export type RealTalkOptions = {
   voice: BrowserVoice | null;
   /** `/app/tenants/<id>`: where the plan's Yes / No is sent. Absent: taken from the address of the page. */
   base?: string | null;
+  /**
+   * A PRACTICE CALL (the person plays a customer and hears the phone assistant): C1's "practice_call". It is told only the language and the AI employee, as a real call is (no pinned recogniser, no
+   * conversation thread), and the API ends a quiet one itself after asking "are you there?", so there is no 30 second stop of our own.
+   */
+  practice?: { employeeId: string | null } | null;
   /** What the assistant answers and speaks in, and what the recogniser is pinned to (the composer's language); default: the app's language, detecting. */
   language?: VoiceLang;
   stt?: VoiceLang | null;
@@ -82,6 +87,7 @@ export function useRealTalk(voice: BrowserVoice | null, o: Omit<RealTalkOptions,
   const [finished, setFinished] = React.useState(false);
   const [seconds, setSeconds] = React.useState(0);
   const [muted, setMuted] = React.useState(false);
+  const [outcome, setOutcome] = React.useState<"yes" | "unsure" | null>(null); // (not cleared by reset(): the line stays when the card goes back to its button)
   const [decided, setDecided] = React.useState<{ id: string; status: ActionStatus } | null>(null);
   const [planBusy, setPlanBusy] = React.useState(false);
   const [planError, setPlanError] = React.useState<string | null>(null);
@@ -160,6 +166,7 @@ export function useRealTalk(voice: BrowserVoice | null, o: Omit<RealTalkOptions,
     const word = s.end ?? "unavailable";
     if (timedOut.current) return { kind: "connect", word: null, retry: true };
     if (QUIET_END.includes(word) && s.readyAt !== null) return null;
+    if (opts.current.o.practice && word === "idle" && s.readyAt !== null) return null; // the practice call hung up on a quiet caller, as the phone would
     if (s.readyAt === null) return word === "signin" || word === "refused" || word === "gone" ? { kind: "end", word, retry: false } : { kind: "connect", word: null, retry: true };
     if (word === "unavailable") return { kind: "lost", word, retry: true };
     return { kind: "end", word, retry: RETRY_END.includes(word) };
@@ -174,6 +181,7 @@ export function useRealTalk(voice: BrowserVoice | null, o: Omit<RealTalkOptions,
     const run = ++runId.current;
     timedOut.current = false;
     reset();
+    setOutcome(null);
     setActive(true);
     if (token.current === null || Date.now() - token.current.at > TOKEN_FRESH_MS) {
       const out = await askVoiceToken(voice.tokenUrl);
@@ -194,8 +202,9 @@ export function useRealTalk(voice: BrowserVoice | null, o: Omit<RealTalkOptions,
       url: voice.url,
       token: token.current.value,
       language: o.language ?? voice.language,
-      sttLanguage: o.stt ?? null,
-      conversationId: o.conversation?.get() ?? null,
+      ...(o.practice ? { mode: "practice_call" as const, employeeId: o.practice.employeeId } : {}),
+      sttLanguage: o.practice ? null : (o.stt ?? null),
+      conversationId: o.practice ? null : (o.conversation?.get() ?? null),
       audio: wrapped,
       socket: socketFactory,
       onChange: (next) => {
@@ -208,6 +217,7 @@ export function useRealTalk(voice: BrowserVoice | null, o: Omit<RealTalkOptions,
           return;
         }
         setSnap(next);
+        if (next.outcome) setOutcome(next.outcome);
         if (next.phase === "ready") {
           clearConnect();
           if (next.conversationId) o.conversation?.adopt(next.conversationId);
@@ -330,11 +340,12 @@ export function useRealTalk(voice: BrowserVoice | null, o: Omit<RealTalkOptions,
     if (listening) quietSince.current = Date.now();
   }, [listening, heardLast]);
   // 30 s of nobody speaking ends it (not while muted: a muted person is not "quiet")
+  const practising = Boolean(o.practice);
   React.useEffect(() => {
-    if (!listening || muted) return;
+    if (!listening || muted || practising) return;
     const id = setTimeout(() => client.current?.stop(), REAL_SILENCE_MS);
     return () => clearTimeout(id);
-  }, [listening, muted, heardLast]);
+  }, [listening, muted, heardLast, practising]);
   // a clock once a second: the seconds shown, the quiet spell, the time left
   const readyAt = snap?.readyAt ?? null;
   const sessionSeconds = snap?.sessionSeconds ?? null;
@@ -378,11 +389,12 @@ export function useRealTalk(voice: BrowserVoice | null, o: Omit<RealTalkOptions,
   const plan = snap?.plan ?? null;
   const planStatus: ActionStatus | null = plan ? (decided && decided.id === plan.actionId ? decided.status : plan.status) : null;
   const left = clock.left !== null && clock.left > 0 && clock.left <= REAL_WARN_S ? clock.left : null;
-  const notice: TalkLive["notice"] = left !== null ? { kind: "ending", seconds: left } : listening && !muted && clock.quietMs >= REAL_CHECKIN_MS ? { kind: "checkin", seconds: Math.max(0, Math.ceil((REAL_SILENCE_MS - clock.quietMs) / 1000)) } : null;
+  const notice: TalkLive["notice"] = left !== null ? { kind: "ending", seconds: left } : !practising && listening && !muted && clock.quietMs >= REAL_CHECKIN_MS ? { kind: "checkin", seconds: Math.max(0, Math.ceil((REAL_SILENCE_MS - clock.quietMs) / 1000)) } : null;
   const analyser = live && io ? (state === "speaking" ? io.analyser("voice") : state === "listening" && !muted ? io.analyser("mic") : null) : null;
 
   return {
     real: true,
+    outcome,
     active,
     state,
     seconds,

@@ -70,6 +70,7 @@ class ContactIn(_Strict):
     good_time: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=80)] | None = None
     sells: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=300)] | None = None
     consent: Literal[True]
+    call_ok: bool = False   # "Yes, you may call me about this": the person's own tick, never required
     terms_version: Version
     notice_version: Version
     captcha_token: Captcha | None = None

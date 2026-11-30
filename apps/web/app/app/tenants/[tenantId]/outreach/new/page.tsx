@@ -1,6 +1,7 @@
 import { withPackGoalWords } from "@/lib/outreach/goals";
 import Link from "next/link";
 
+import { CallingRules } from "@/components/v2/app/calls/panel/CallingRules";
 import { BatchForm } from "@/components/v2/app/outreach/BatchForm";
 import { PageTop } from "@/components/v2/app/parts";
 import { backLink, pageMain } from "@/components/v2/app/ui";
@@ -47,6 +48,9 @@ export default async function NewPlanPage({ params, searchParams }: PageProps<"/
         </Link>
       </p>
       <div className="mt-6 max-w-3xl">
+        <div className="mb-4">
+          <CallingRules words={wordsFor(lang, ["calling.rules."])} />
+        </div>
         <BatchForm words={words} source={source} sourceLabel={sn[source]} defaultName={`${sn[source]}, ${today}`} defaultGoal={goal} defaultLanguage={assistantLangOf(lang)} languageNames={languageNames()} goalNames={goalNames(words)} plan={planBatchAction.bind(null, tenantId)} backHref={`${base}/outreach`} today={today} />
       </div>
     </main>

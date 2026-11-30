@@ -8,6 +8,7 @@ agents_busy
 agents_disabled
 agents_unavailable
 ai_limit
+ai_promise_stale
 ai_team_unavailable
 ai_undertaking_required
 already_has_number
@@ -34,6 +35,7 @@ auto_reply_unavailable
 bad_cursor
 bad_request
 being_sent
+billing_state_required
 billing_unavailable
 business_profile_unavailable
 business_type_unavailable
@@ -86,6 +88,7 @@ context_changed
 cooling_off
 correction_invalid
 credentials_invalid
+credit_note_too_large
 credits_needed
 crm_push_unavailable
 custom_field_limit
@@ -159,6 +162,7 @@ import_file_changed
 import_state
 indiamart_key_unreadable
 individuals_not_allowed
+insights_unavailable
 integrations_unavailable
 internal_error
 invalid
@@ -180,6 +184,7 @@ invalid_value
 invitation_invalid
 invitation_locked
 invitation_not_pending
+invoice_mail_limit
 invoice_number_used
 job_locked
 job_not_set_up
@@ -317,6 +322,7 @@ payment_method_declined
 payment_not_verified
 payment_provider_failed
 payment_required
+pdf_unavailable
 phone_code_unavailable
 phone_invalid
 phone_kyc_required
@@ -383,6 +389,7 @@ recording_too_large
 recordings_not_removed
 refund_already_done
 refund_declined
+refund_in_progress
 refund_not_a_topup
 refund_nothing_unused
 refund_unconfirmed
@@ -419,6 +426,7 @@ sheets_unavailable
 shop_closed
 signup_closed
 signup_refused
+signup_unavailable
 site_contact_invalid
 sites_unavailable
 slot_full
@@ -452,6 +460,7 @@ token_expiring
 too_large
 too_many_calls
 too_many_invitations
+too_many_invoices
 too_many_keys
 too_many_photos
 too_many_previews

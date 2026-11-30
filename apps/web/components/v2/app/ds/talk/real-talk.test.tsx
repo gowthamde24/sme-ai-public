@@ -125,6 +125,62 @@ describe("Talk live is part of the ONE conversation (owner, 14 Nov)", () => {
   });
 });
 
+describe("a practice call (C1's practice-call contract)", () => {
+  const practising = () => {
+    audio = fakeAudio();
+    const conversation = { get: () => "66666666-6666-4666-8666-666666666666", adopt: vi.fn(), ended: vi.fn() };
+    return renderHook(() => useRealTalk(VOICE, { base: BASE, practice: { employeeId: "22222222-2222-4222-8222-222222222222" }, stt: "te", conversation, audioFactory: () => audio.io, socketFactory: () => (sockets.push(new FakeSocket()), sockets.at(-1) as FakeSocket) }));
+  };
+  it("starts as practice_call with the chosen employee: no pinned recogniser and no conversation thread, as a real call has neither", async () => {
+    const h = practising();
+    await begin(h as unknown as ReturnType<typeof setup>);
+    const s = sockets.at(-1) as FakeSocket;
+    act(() => s.open());
+    expect(JSON.parse(s.sent[0] as string)).toEqual({ type: "start", access_token: "tok", language: "te", mode: "practice_call", employee_id: "22222222-2222-4222-8222-222222222222" });
+  });
+  it("keeps what a real call would do about not being called: 'yes' is not taken back, it stays after the card closes, and the next call starts clean", async () => {
+    const h = practising();
+    await begin(h as unknown as ReturnType<typeof setup>);
+    const s = sockets.at(-1) as FakeSocket;
+    act(() => {
+      s.open();
+      s.say({ type: "ready", session_id: "s", language: "te", limits: {} });
+      s.say({ type: "practice_outcome", do_not_call: "unsure" });
+    });
+    expect(h.result.current.outcome).toBe("unsure");
+    act(() => {
+      s.say({ type: "practice_outcome", do_not_call: "yes" });
+      s.say({ type: "practice_outcome", do_not_call: "unsure" });
+    });
+    expect(h.result.current.outcome).toBe("yes");
+    act(() => h.result.current.end());
+    await flush();
+    expect([h.result.current.active, h.result.current.outcome]).toEqual([false, "yes"]);
+    await begin(h as unknown as ReturnType<typeof setup>);
+    expect(h.result.current.outcome).toBeNull();
+  });
+  it("has no 30 second stop and no countdown of its own (the API asks 'are you there?'), and its quiet hang-up is a normal end", async () => {
+    vi.useFakeTimers();
+    const h = practising();
+    await act(async () => {
+      h.result.current.start();
+      await vi.advanceTimersByTimeAsync(0);
+    });
+    const s = sockets.at(-1) as FakeSocket;
+    act(() => {
+      s.open();
+      s.say({ type: "ready", session_id: "s", language: "te", limits: { session_seconds: 600 } });
+      s.say({ type: "state", state: "listening", step: null });
+    });
+    await act(async () => void (await vi.advanceTimersByTimeAsync(45_000)));
+    expect(s.types()).not.toContain("stop");
+    expect(h.result.current.notice).toBeNull();
+    act(() => s.say({ type: "limit", reason: "idle" }));
+    act(() => s.drop(1000));
+    expect(h.result.current.problem ?? null).toBeNull();
+  });
+});
+
 describe("Talk live with the real voice", () => {
   it("is idle until start(); a tap that the browser refuses (microphone blocked) says so in words, with Try again, and no socket is opened", async () => {
     const h = setup({ deny: true });

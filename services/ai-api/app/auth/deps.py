@@ -134,6 +134,10 @@ class Runtime:
     business_profile: BusinessProfileRepository | None = None
     # job DT (ADR 0115): sends the notices that follow a sensitive privacy action (None = none)
     mail_sender: EmailSender | None = None
+    # RECEIPT_EMAIL on: the worker mails each paid invoice's receipt (not the confirming request)
+    receipt_email: bool = False
+    public_web_base_url: str | None = None
+    mail_reply_to: str | None = None   # MAIL_REPLY_TO: the support address a receipt names
     # job CK: packs and modules (the database), the sign-up cards (the files), custom fields,
     # and which sign-up providers are on
     packs: PacksRepository | None = None
@@ -231,6 +235,8 @@ class Runtime:
     activity: Any = None
     # the ⌘K palette's search (app/search: one database read, the caller's own RLS)
     search: Any = None
+    # IA step 1: the performance summary and the usage by AI employee (app/insights)
+    insights: Any = None
     timeline: Any = None   # app v4: one customer's timeline (app/timeline)
     glance: Any = None   # app v4: money at a glance, low stock (app/glance)
     # the developer API (app/developer_api.DeveloperApi)

@@ -5,7 +5,8 @@ import { isCanonicalUuid } from "./crm";
  * C1's records search for the ⌘K palette (docs/contracts/search.md): `GET /v1/tenants/{t}/search?q=` (2 to 80 characters), any member, each row what that person may already see (RLS), at most 5 per kind. A server without the route
  * yet (404) answers no groups: the palette then has its pages and actions only. The palette routes a record by its kind and id (lib: palette.recordHref), never by an address the API wrote.
  */
-export const SEARCH_KINDS = ["lead", "customer", "quote", "order", "student"] as const;
+/** The kinds, in the order the API lists them (C1, docs/contracts/search.md, IA step 1 update of 27 Nov 2026): calls, chats, items and campaigns joined the first five. */
+export const SEARCH_KINDS = ["lead", "customer", "call", "chat", "quote", "order", "item", "campaign", "student"] as const;
 export type SearchKind = (typeof SEARCH_KINDS)[number];
 export type SearchItem = { kind: SearchKind; id: string; title: string; sub: string | null };
 
@@ -20,7 +21,7 @@ export function parseSearch(json: unknown): SearchItem[] {
     for (const it of g.items.slice(0, 5)) {
       if (!isRec(it) || typeof it.id !== "string" || !isCanonicalUuid(it.id)) continue;
       const title = short(it.title, 120);
-      if (title) out.push({ kind: g.kind as SearchKind, id: it.id, title, sub: short(it.sub, 160) });
+      if (title) out.push({ kind: g.kind as SearchKind, id: it.id, title, sub: short(it.sub ?? it.subtitle, 160) });
     }
   }
   return out;

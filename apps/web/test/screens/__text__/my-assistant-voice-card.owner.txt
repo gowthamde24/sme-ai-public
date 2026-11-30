@@ -56,8 +56,8 @@ Shop
 <radio name=vc-bg label="Off" value=off>
 Off
 A very quiet sound behind the voice on calls.
-[button type=button: Say 'AI assistant' when greeting]
-On unless you turn it off. If a customer asks, it always says it's your AI assistant. [Test call to my phone](/app/tenants/22222222-2222-2222-2222-222222222222/calls?test=1) We call your own phone, so you hear it the way a customer does.
+[button type=button: Say it's an AI assistant in the opening line]
+If a caller asks, it will always say it is an AI. This cannot be turned off. [Test call to my phone](/app/tenants/22222222-2222-2222-2222-222222222222/calls?test=1) We call your own phone, so you hear it the way a customer does.
 {label="Greeting and more choices"}
 ## Greeting and more choices
 Test mode: these choices are kept in this browser only. Nothing is sent to your assistant yet.
@@ -119,7 +119,7 @@ Say it like this Nothing yet.
 [button type=button disabled: Save]
 {label="Practice"}
 ## Practice
-Try your assistant the way a customer would.
+Try your assistant the way a customer would. Practice: nothing is saved
 [button type=button: Talk now]
 [Call my phone](/app/tenants/22222222-2222-2222-2222-222222222222/calls?test=1) Calls a phone on your test list so you hear your assistant. It never calls a customer.
 {label="Your assistant's answers"}
@@ -127,5 +127,5 @@ Try your assistant the way a customer would.
 Press Talk now, or type what a customer would ask.
 form:
 What the customer says
-<text label="What the customer says" maxlength=400>
+<textarea label="What the customer says" maxlength=400>
 [button type=submit disabled: Send]
