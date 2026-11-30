@@ -4,6 +4,11 @@ select no_plan();
 select tests.seed_two_tenants();
 select app.operator_register_scheduler('outsider@test.local');
 
+-- the billing server account: money functions answer only it (migration 20261231992798); a workspace's own Owner acting through the API is, in the database, this account
+insert into auth.users (id, instance_id, aud, role, email, email_confirmed_at, raw_user_meta_data, created_at, updated_at)
+values (tests.uid('hook'), '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', 'hook@test.local', now(), '{}'::jsonb, now(), now());
+select app.operator_register_billing_webhook('hook@test.local');
+
 create function pg_temp.sc(p_user text, p_sql text) returns text language plpgsql as $$
 begin perform tests.as_aal('aal1'); return tests.scalar_as(case when p_user = 'anon' then null else tests.uid(p_user) end, p_sql);
 exception when others then return 'ERR:' || sqlstate;
@@ -11,7 +16,7 @@ end $$;
 create function pg_temp.j(p_json text, p_key text) returns text language sql as $$ select case when p_json like 'ERR:%' then p_json else (p_json::jsonb) ->> p_key end $$;
 create function pg_temp.sub(p_user text, p_tenant text, p_plan text, p_interval text, p_pay text) returns text language plpgsql as $$
 declare v text := format('select public.pricing_subscribe(%L, %L, %L, %L, %L, %L)::text', tests.tid(p_tenant), p_plan, p_interval, 'razorpay', 'sub_TEST0001', p_pay);
-begin return pg_temp.sc(p_user, v); end $$;
+begin return pg_temp.sc(case when p_user = p_tenant || '_owner' then 'hook' else p_user end, v); end $$;
 
 -- A. subscribe
 select is(pg_temp.sub('a_admin', 'a', 'sales_assistant', 'monthly', 'pay_TEST000000a1'), 'ERR:42501', 'A1: only the Owner subscribes');
@@ -32,14 +37,14 @@ update pricing.subscriptions set period_start = now() - interval '15 days', peri
 select is(pg_temp.j(pg_temp.sc('a_owner', format($q$select public.pricing_change_quote(%L, 'sales_lead_finder', 'monthly')::text$q$, tests.tid('a'))), 'amount_due_paise'), '200000', 'B1: halfway through the period an upgrade costs half the difference: Rs 2,000');
 select is(pg_temp.j(pg_temp.sc('a_owner', format($q$select public.pricing_change_quote(%L, 'sales_lead_finder', 'monthly')::text$q$, tests.tid('a'))), 'total_due_paise'), '236000', 'B2: with GST Rs 2,360');
 select is(pg_temp.sc('a_sales', format($q$select public.pricing_change_quote(%L, 'payg', 'monthly')::text$q$, tests.tid('a'))), 'ERR:42501', 'B3: only the Owner reads a quote');
-select is(pg_temp.j(pg_temp.sc('a_owner', format($q$select public.pricing_change_apply(%L, 'sales_lead_finder', 'monthly', 'pay_TEST000000a2')::text$q$, tests.tid('a'))), 'plan_id'), 'sales_lead_finder', 'B4: applied after the provider took Rs 2,360');
+select is(pg_temp.j(pg_temp.sc('hook', format($q$select public.pricing_change_apply(%L, 'sales_lead_finder', 'monthly', 'pay_TEST000000a2')::text$q$, tests.tid('a'))), 'plan_id'), 'sales_lead_finder', 'B4: applied after the provider took Rs 2,360');
 select is((select subtotal_paise || '/' || total_paise from pricing.invoices where tenant_id = tests.tid('a') and ref = 'pay_TEST000000a2'), '200000/236000', 'B5: its invoice');
-select is(pg_temp.j(pg_temp.sc('a_owner', format($q$select public.pricing_change_apply(%L, 'sales_lead_finder', 'monthly', 'pay_TEST000000a2')::text$q$, tests.tid('a'))), 'replayed'), 'true', 'B6: the same payment twice changes nothing');
+select is(pg_temp.j(pg_temp.sc('hook', format($q$select public.pricing_change_apply(%L, 'sales_lead_finder', 'monthly', 'pay_TEST000000a2')::text$q$, tests.tid('a'))), 'replayed'), 'true', 'B6: the same payment twice changes nothing');
 select is(pg_temp.j(pg_temp.sc('a_owner', format($q$select public.pricing_change_quote(%L, 'sales_assistant', 'monthly')::text$q$, tests.tid('a'))), 'credit_paise'), '200000', 'B7: a downgrade halfway credits half the difference: Rs 2,000');
-select is(pg_temp.j(pg_temp.sc('a_owner', format($q$select public.pricing_change_apply(%L, 'sales_assistant', 'monthly', 'chg_TEST000000a3')::text$q$, tests.tid('a'))), 'plan_id'), 'sales_assistant', 'B8: applied, no payment needed');
+select is(pg_temp.j(pg_temp.sc('hook', format($q$select public.pricing_change_apply(%L, 'sales_assistant', 'monthly', 'chg_TEST000000a3')::text$q$, tests.tid('a'))), 'plan_id'), 'sales_assistant', 'B8: applied, no payment needed');
 select is(pricing.balance_of(tests.tid('a')), 200000::bigint, 'B9: the credit is in the wallet (a lot of its own)');
 select is((select count(*) from pricing.invoices where tenant_id = tests.tid('a')), 2::bigint, 'B10: a downgrade makes no invoice');
-select is(pg_temp.j(pg_temp.sc('a_owner', format($q$select public.pricing_change_apply(%L, 'sales_assistant', 'monthly', 'chg_TEST000000a3')::text$q$, tests.tid('a'))), 'replayed'), 'true', 'B11: and applying it again credits nothing twice');
+select is(pg_temp.j(pg_temp.sc('hook', format($q$select public.pricing_change_apply(%L, 'sales_assistant', 'monthly', 'chg_TEST000000a3')::text$q$, tests.tid('a'))), 'replayed'), 'true', 'B11: and applying it again credits nothing twice');
 select is(pricing.balance_of(tests.tid('a')), 200000::bigint, 'B12: balance unchanged');
 
 -- C. cancel

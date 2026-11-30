@@ -158,6 +158,8 @@ select is(
         'public.pricing_invoices',
         -- credits top-up (migrations 20261231992200 and 20261231992210): each proves the role (Owner, Admin, the billing webhook account, or staff) first
         'public.pricing_order_failed',
+        -- 27 Nov 2026: billing details, the payment method note, the receipt e-mail's worker reads and the invoice resend
+        'public.business_profile_set_billing', 'public.pricing_order_note_method', 'public.pricing_invoice_resend_take', 'public.scheduler_receipts_due', 'public.scheduler_receipt_invoice', 'public.scheduler_receipt_mark',
         'public.pricing_topup_orders',
         'public.pricing_invoice_detail',
         'public.pricing_statement',
@@ -587,6 +589,8 @@ select is(
                      'public.web_quota_take', 'public.web_usage_today', 'public.web_query_check',
                      'public.indiamart_pull_begin', 'public.indiamart_pull_finish', 'public.payment_link_begin', 'public.payment_link_attach', 'public.payment_link_fail', 'public.payment_link_list', 'public.payment_link_get', 'public.payment_link_mark_recorded', 'public.scheduler_payment_event', 'public.scheduler_missed_call', 'public.missed_call_list', 'public.missed_call_handle', 'public.call_bridge_prepare', 'public.call_bridge_finish', 'public.scheduler_call_status', 'public.connectors_status',
                      'public.business_profile_set',
+                     -- 27 Nov 2026: billing details, the payment method note, the receipt e-mail's worker reads and the invoice resend
+                     'public.business_profile_set_billing', 'public.pricing_order_note_method', 'public.pricing_invoice_resend_take', 'public.scheduler_receipts_due', 'public.scheduler_receipt_invoice', 'public.scheduler_receipt_mark',
         -- job CK (ADR 0084 parts 1 and 2): the pack a business runs and its modules (every member reads), the packs a person may choose, custom fields (Owner / Admin with a second factor to define; the roles that may edit the
         -- entity to fill in), and the example data (Owner / Admin). Each proves the role first; the pack tables themselves have no client grant.
         'public.workspace_pack_get', 'public.workspace_modules', 'public.pack_catalogue', 'public.workspace_pack_set', 'public.first_run_facts', 'public.sell_entry_list', 'public.sell_entry_get', 'public.sell_list_create', 'public.sell_lists_list', 'public.sell_list_get', 'public.sell_list_update', 'public.sell_list_remove', 'public.sell_list_columns_put', 'public.sell_lists_starters_make', 'public.employees_list', 'public.employee_get', 'public.employee_create', 'public.employee_update', 'public.employee_status_set', 'public.employee_voice_set', 'public.employee_phone_set', 'public.employee_activity', 'public.employee_runtime', 'public.employee_call_tag', 'public.employee_assign', 'public.workspace_channels', 'public.employee_for_channel', 'public.task_employee', 'public.sell_row_put', 'public.sell_row_list', 'public.sell_row_remove', 'public.sell_rows_import', 'public.sell_list_mappings', 'public.sell_entry_put', 'public.sell_entry_remove',

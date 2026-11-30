@@ -8,6 +8,7 @@ select no_plan();
 -- setup calls that return a value are wrapped in q() so no row of theirs reaches the TAP stream
 create function pg_temp.q(p_value anyelement) returns void language plpgsql as $$ begin end $$;
 select tests.seed_two_tenants();
+update public.platform_flags set enabled = true where key = 'legacy_billing_selfserve';   -- these cover the older billing functions, which answer only while the operator's switch is on (rolled back with this test)
 select tests.seed_crm();
 
 -- the clock: usage is stamped with app.outbox_now(); the period is decided by app.agent_utc_today() (the AI window's own day rule)

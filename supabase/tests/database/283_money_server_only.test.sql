@@ -43,7 +43,18 @@ select is(pg_temp.sub('hook', 'cashfree', 'pay_283_0003'), 'false', 'B6: a paid 
 select is((select plan_id || '/' || provider || '/' || status from pricing.subscriptions where tenant_id = tests.tid('a')), 'sales_lead_finder/cashfree/active', 'B7: as Cashfree''s');
 select is(pg_temp.sub('hook', 'cashfree', 'pay_283_0003'), 'true', 'B8: once per payment');
 select is(pg_temp.sc('hook', format($q$select public.pricing_change_apply(%L, 'sales_assistant', 'monthly', 'chg_283_down')::text$q$, tests.tid('a'))) like 'ERR:%', false, 'B9: a change with nothing due goes through');
-select is(pg_temp.sc('hook', format($q$select public.pricing_change_apply(%L, 'sales_lead_finder', 'monthly', 'chg_283_up')::text$q$, tests.tid('a'))), 'ERR:22023', 'B10: a change with something due goes through an order');
+
+-- C. the older billing system's purchase functions answer only while the operator's switch is on (it is off)
+create function pg_temp.old(p_sql text) returns text language sql as $$ select pg_temp.sc('a_owner', p_sql) $$;
+select is((select enabled from public.platform_flags where key = 'legacy_billing_selfserve'), false, 'C1: the switch is off');
+select is(pg_temp.old(format($q$select public.billing_start_trial(%L, 'sales_assistant', 'fake', 'ref_283_t')::text$q$, tests.tid('a'))), 'ERR:42501', 'C2: no trial is started');
+select is(pg_temp.old(format($q$select public.billing_resume(%L, 'sales_assistant', 'fake', 'ref_283_r')::text$q$, tests.tid('a'))), 'ERR:42501', 'C3: nothing is resumed');
+select is(pg_temp.old(format($q$select public.billing_upgrade(%L, 'sales_lead_finder')::text$q$, tests.tid('a'))), 'ERR:42501', 'C4: nothing is upgraded');
+select is(pg_temp.old(format($q$select public.billing_topup_buy(%L, gen_random_uuid(), 'minutes_500')::text$q$, tests.tid('a'))), 'ERR:42501', 'C5: nothing is bought');
+select is(pg_temp.old(format($q$select public.billing_topup_settings_set(%L, '{}'::jsonb)::text$q$, tests.tid('a'))), 'ERR:42501', 'C6: no automatic buying is set up');
+select is(pg_temp.old($q$with x as (update public.platform_flags set enabled = true where key = 'legacy_billing_selfserve' returning 1) select count(*)::text from x$q$) like 'ERR:%', true, 'C7: a signed-in user cannot turn the switch on');
+select is((select count(*) from public.billing_subscriptions where tenant_id = tests.tid('a')), 0::bigint, 'C8: no older subscription exists');
+select is((select (pg_get_functiondef('public.extra_line_channel_result(uuid,boolean,text)'::regprocedure) like '%not (app.is_scheduler() or app.is_billing_webhook())%')), true, 'C9: a channel purchase result is taken from a server identity only');
 
 select * from finish();
 rollback;

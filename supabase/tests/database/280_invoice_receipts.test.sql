@@ -4,6 +4,11 @@ begin;
 select no_plan();
 select tests.seed_two_tenants();
 
+-- the billing server account: money functions answer only it (migration 20261231992798); a workspace's own Owner acting through the API is, in the database, this account
+insert into auth.users (id, instance_id, aud, role, email, email_confirmed_at, raw_user_meta_data, created_at, updated_at)
+values (tests.uid('hook'), '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', 'hook@test.local', now(), '{}'::jsonb, now(), now());
+select app.operator_register_billing_webhook('hook@test.local');
+
 create function pg_temp.sc(p_user text, p_aal text, p_sql text) returns text language plpgsql as $$
 begin perform tests.as_aal(p_aal); return tests.scalar_as(tests.uid(p_user), p_sql);
 exception when others then return 'ERR:' || sqlstate;
@@ -43,10 +48,10 @@ select is(pg_temp.sc('a_owner', 'aal1', format($q$select (public.pricing_invoice
 
 -- D. how the payment was made
 insert into pricing.orders (order_id, tenant_id, purpose, base_paise, total_paise, status, payment_ref, paid_at) values ('order_280O', tests.tid('a'), 'topup', 50000, 59000, 'paid', 'pay_280A', now());
-select is(pg_temp.sc('a_owner', 'aal1', format($q$select (public.pricing_order_note_method(%L, 'order_280O', 'upi'))::text$q$, tests.tid('a'))) like '%true%', true, 'D1: the Owner''s confirmation notes the method');
+select is(pg_temp.sc('hook', 'aal1', format($q$select (public.pricing_order_note_method(%L, 'order_280O', 'upi'))::text$q$, tests.tid('a'))) like '%true%', true, 'D1: the server notes the method after the confirmation');
 select is((select payment_method from pricing.orders where order_id = 'order_280O'), 'upi', 'D2: stored');
-select is(pg_temp.sc('a_owner', 'aal1', format($q$select (public.pricing_order_note_method(%L, 'order_280O', 'card'))::text$q$, tests.tid('a'))) like '%false%', true, 'D3: it is noted once, never rewritten');
-select is(pg_temp.sc('a_owner', 'aal1', format($q$select (public.pricing_order_note_method(%L, 'order_280O', 'visa 4111'))::text$q$, tests.tid('a'))), 'ERR:22023', 'D4: only a kind of payment, never a number');
+select is(pg_temp.sc('hook', 'aal1', format($q$select (public.pricing_order_note_method(%L, 'order_280O', 'card'))::text$q$, tests.tid('a'))) like '%false%', true, 'D3: it is noted once, never rewritten');
+select is(pg_temp.sc('hook', 'aal1', format($q$select (public.pricing_order_note_method(%L, 'order_280O', 'visa 4111'))::text$q$, tests.tid('a'))), 'ERR:22023', 'D4: only a kind of payment, never a number');
 select is(pg_temp.sc('b_owner', 'aal1', format($q$select (public.pricing_order_note_method(%L, 'order_280O', 'card'))::text$q$, tests.tid('a'))), 'ERR:42501', 'D5: another business may not');
 select is(pg_temp.sc('a_owner', 'aal1', format($q$select (public.pricing_invoice_detail(%L, %L) ->> 'payment_method')$q$, tests.tid('a'), pg_temp.num('pay_280A'))), 'upi', 'D6: the invoice shows the method');
 

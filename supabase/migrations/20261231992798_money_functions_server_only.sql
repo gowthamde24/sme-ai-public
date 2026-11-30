@@ -12,6 +12,35 @@ begin
   execute replace(v_def, p_old, p_new);
 end $$;
 
+-- copy a function's body into the pricing schema WITHOUT its caller check (the callers inside the database have their own); refuses when the check is not where it is expected
+create function pg_temp.copy_inside(p_fn regprocedure, p_head text, p_new_head text, p_check_start text) returns void language plpgsql as $$
+declare
+  v_def text := pg_get_functiondef(p_fn);
+  v_start integer;
+  v_end integer;
+begin
+  if position(p_head in v_def) = 0 or position(p_check_start in v_def) = 0 then
+    raise exception '% has changed: the copy does not fit', p_fn;
+  end if;
+  v_def := replace(v_def, p_head, p_new_head);
+  v_start := position(p_check_start in v_def);
+  v_end := v_start + position('end if;' in substr(v_def, v_start)) + length('end if;') - 2;
+  execute substr(v_def, 1, v_start - 1) || 'if p_tenant_id is null then raise exception ''invalid input'' using errcode = ''22023''; end if;' || substr(v_def, v_end + 1);
+end $$;
+
+-- the balance summary: one body, inside; the member's own read keeps its check
+select pg_temp.copy_inside('public.pricing_balance(uuid)'::regprocedure, 'FUNCTION public.pricing_balance(', 'FUNCTION pricing.balance_doc(',
+  'if auth.uid() is null or p_tenant_id is null or not app.is_tenant_member(p_tenant_id) then');
+revoke all on function pricing.balance_doc(uuid) from public, anon, authenticated, service_role;
+create or replace function public.pricing_balance(p_tenant_id uuid) returns jsonb language plpgsql stable security definer set search_path = '' as
+$$
+begin
+  if auth.uid() is null or p_tenant_id is null or not app.is_tenant_member(p_tenant_id) then
+    perform pricing.deny();
+  end if;
+  return pricing.balance_doc(p_tenant_id);
+end $$;
+
 -- ------------------------------------------------------------------------------------------------------------------------------ an order, its payment, its method
 select pg_temp.patch_once('public.pricing_order_create(uuid,text,text,bigint,text,text)'::regprocedure, 'perform pricing.owner_only(p_tenant_id);', 'perform pricing.webhook_only();');
 select pg_temp.patch_once('public.pricing_order_settle(uuid,text,text,bigint)'::regprocedure,
@@ -25,41 +54,16 @@ alter table pricing.subscriptions drop constraint if exists subscriptions_provid
 alter table pricing.subscriptions add constraint subscriptions_provider_check check (provider in ('fake', 'razorpay', 'cashfree'));
 select pg_temp.patch_once('public.pricing_subscribe(uuid,text,text,text,text,text)'::regprocedure, 'perform pricing.owner_only(p_tenant_id);', 'perform pricing.webhook_only();');
 select pg_temp.patch_once('public.pricing_subscribe(uuid,text,text,text,text,text)'::regprocedure, 'p_provider not in (''fake'', ''razorpay'')', 'p_provider not in (''fake'', ''razorpay'', ''cashfree'')');
-select pg_temp.patch_once('public.pricing_subscribe(uuid,text,text,text,text,text)'::regprocedure, 'return public.pricing_balance(p_tenant_id) || jsonb_build_object(''replayed'', true);', 'return jsonb_build_object(''replayed'', true);');
-select pg_temp.patch_once('public.pricing_subscribe(uuid,text,text,text,text,text)'::regprocedure, 'return public.pricing_balance(p_tenant_id) || jsonb_build_object(''replayed'', false);', 'return jsonb_build_object(''replayed'', false);');
+select pg_temp.patch_once('public.pricing_subscribe(uuid,text,text,text,text,text)'::regprocedure, 'return public.pricing_balance(p_tenant_id) || jsonb_build_object(''replayed'', true);', 'return pricing.balance_doc(p_tenant_id) || jsonb_build_object(''replayed'', true);');
+select pg_temp.patch_once('public.pricing_subscribe(uuid,text,text,text,text,text)'::regprocedure, 'return public.pricing_balance(p_tenant_id) || jsonb_build_object(''replayed'', false);', 'return pricing.balance_doc(p_tenant_id) || jsonb_build_object(''replayed'', false);');
 
--- a change with nothing due (a change with something due goes through an order)
-create or replace function public.pricing_change_apply(p_tenant_id uuid, p_plan_id text, p_interval text, p_payment_ref text) returns jsonb language plpgsql security definer set search_path = '' as
-$$
-begin
-  perform pricing.webhook_only();
-  if coalesce((pricing.change_quote(p_tenant_id, p_plan_id, p_interval) ->> 'amount_due_paise')::bigint, 1) > 0 then
-    raise exception 'something is due: this change goes through an order' using errcode = '22023';
-  end if;
-  return pricing.apply_change(p_tenant_id, p_plan_id, p_interval, p_payment_ref);
-end $$;
+select pg_temp.patch_once('public.pricing_change_apply(uuid,text,text,text)'::regprocedure, 'perform pricing.owner_only(p_tenant_id);', 'perform pricing.webhook_only();');
+select pg_temp.patch_once('public.pricing_change_apply(uuid,text,text,text)'::regprocedure, 'return public.pricing_balance(p_tenant_id) || r;', 'return pricing.balance_doc(p_tenant_id) || r;');
 
 -- ------------------------------------------------------------------------------------------------------------------------------ the free starting balance
 -- the grant itself moves inside (the sign-up claim, which has its own rules, uses it); from outside only the server may call it
-do $move$
-declare
-  v_def text := pg_get_functiondef('public.pricing_free_start_grant(uuid,text)'::regprocedure);
-  v_head text := 'FUNCTION public.pricing_free_start_grant(';
-  v_guard_start integer;
-  v_guard_end integer;
-begin
-  if position(v_head in v_def) = 0 then
-    raise exception 'pricing_free_start_grant has changed';
-  end if;
-  v_def := replace(v_def, v_head, 'FUNCTION pricing.free_start_grant(');
-  v_guard_start := position('if auth.uid() is null or p_tenant_id is null or not app.has_tenant_role(p_tenant_id, array[''owner'']::public.app_role[]) then' in v_def);
-  if v_guard_start = 0 then
-    raise exception 'pricing_free_start_grant: the role check is not where it was';
-  end if;
-  v_guard_end := v_guard_start + position('end if;' in substr(v_def, v_guard_start)) + length('end if;') - 2;
-  v_def := substr(v_def, 1, v_guard_start - 1) || 'if p_tenant_id is null then raise exception ''invalid input'' using errcode = ''22023''; end if;' || substr(v_def, v_guard_end + 1);
-  execute v_def;
-end $move$;
+select pg_temp.copy_inside('public.pricing_free_start_grant(uuid,text)'::regprocedure, 'FUNCTION public.pricing_free_start_grant(', 'FUNCTION pricing.free_start_grant(',
+  'if auth.uid() is null or p_tenant_id is null or not app.has_tenant_role(p_tenant_id, array[''owner'']::public.app_role[]) then');
 revoke all on function pricing.free_start_grant(uuid, text) from public, anon, authenticated, service_role;
 
 create or replace function public.pricing_free_start_grant(p_tenant_id uuid, p_phone_hash text default null) returns jsonb language plpgsql security definer set search_path = '' as
@@ -70,3 +74,27 @@ begin
 end $$;
 
 select pg_temp.patch_once('public.signup_trial_claim(uuid,text)'::regprocedure, 'public.pricing_free_start_grant(p_tenant_id, v_phone)', 'pricing.free_start_grant(p_tenant_id, v_phone)');
+
+-- ------------------------------------------------------------------------------------------------------------------------------ the older (first) billing system's purchase functions
+-- Nothing in the product sells through them now. They answer only while the operator's switch is on, which is OFF everywhere (only the database operator can write platform_flags).
+alter table public.platform_flags drop constraint platform_flags_key_check;
+alter table public.platform_flags add constraint platform_flags_key_check check (key in ('agents_enabled', 'selftest_enabled', 'research_enabled', 'requirement_enabled', 'assistant_enabled', 'outbox_enabled',
+  'billing_enforced', 'lapse_erasure', 'testing_open_hours', 'legacy_billing_selfserve'));
+insert into public.platform_flags (key, enabled) values ('legacy_billing_selfserve', false) on conflict (key) do nothing;
+
+create function app.require_legacy_billing() returns void language plpgsql stable security definer set search_path = '' as
+$$
+begin
+  if not exists (select 1 from public.platform_flags f where f.key = 'legacy_billing_selfserve' and f.enabled) then
+    raise exception 'not allowed' using errcode = '42501';
+  end if;
+end $$;
+revoke all on function app.require_legacy_billing() from public, anon, authenticated, service_role;
+
+select pg_temp.patch_once(f::regprocedure, 'perform app.require_aal2();', 'perform app.require_aal2(); perform app.require_legacy_billing();')
+  from unnest(array['public.billing_start_trial(uuid,text,text,text)', 'public.billing_resume(uuid,text,text,text)', 'public.billing_upgrade(uuid,text)',
+                    'public.billing_topup_buy(uuid,uuid,text)', 'public.billing_topup_settings_set(uuid,jsonb)']) as f;
+
+-- how a paid line's channel purchase ended is reported by a server identity (the billing account or the worker)
+select pg_temp.patch_once('public.extra_line_channel_result(uuid,boolean,text)'::regprocedure,
+  'not (app.is_scheduler() or app.has_tenant_role(r.tenant_id, array[''owner'']::public.app_role[]))', 'not (app.is_scheduler() or app.is_billing_webhook())');
