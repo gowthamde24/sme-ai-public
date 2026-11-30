@@ -1337,6 +1337,14 @@
       .v9 .ftr { padding-top: 44px; }
       .v9 .ftr-cols { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     }
+
+    /* Narrow phones: "Log in" and the sign-up button fit beside the name in every language; the button's words take two lines where they must (it was cut off at 360 px on the live page, 30 Nov 2026) */
+    @media (max-width: 420px) {
+      .v9 .hdr-in { gap: 10px; }
+      .v9 .hdr-acts { gap: 6px; min-width: 0; }
+      .v9 .hdr-login { white-space: nowrap; }
+      .v9 .hdr-cta { flex: 0 1 auto; min-width: 0; height: auto; min-height: 44px; padding: 4px 10px; white-space: normal; text-align: center; line-height: 1.2; }
+    }
     @media (max-width: 380px) { .v9 .lang-chip { display: none; } }
   
     /* ======================= v8 ADDITIONS ======================= */
