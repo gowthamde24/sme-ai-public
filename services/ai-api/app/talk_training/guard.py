@@ -14,7 +14,7 @@ from typing import Any
 logger = logging.getLogger("app.talk_training.guard")
 
 SAFE = {
-    "en": "Let me check that with the team and get back to you.",
+    "en": "I don't have that here. The team can get back to you about it.",
     "te": "దాని గురించి మా టీమ్‌తో కనుక్కుని మీకు చెప్తానండీ.",
     "hi": "इसके बारे में मैं टीम से पूछकर आपको बताती हूँ।",
     "kn": "ಅದರ ಬಗ್ಗೆ ಟೀಮ್ ಜೊತೆ ಕೇಳಿ ನಿಮಗೆ ಹೇಳುತ್ತೇನೆ.",

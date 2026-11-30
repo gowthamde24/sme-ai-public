@@ -41,7 +41,7 @@ _DANGLING = {
     # Telugu / Hindi / Kannada typed in English letters
     "rom": "ki ku ni nu tho toh to ni lo nundi nunchi gurinchi kosam mariyu kani leda ante endukante anni inka alage appudu mari aa pai meeda daggara aur lekin ya kyunki agar jab ke ko ka ki mein se par saath liye phir matlab jaise ye woh mera meri tak bhi hi kuch mattu aadare ge alli".split(),
 }
-_FILLER_ONLY = {"um", "uh", "er", "erm", "hmm", "mm", "ah", "so", "well", "ఆ", "అంటే", "మరి", "ఉమ్", "హ్మ్", "यानी", "मतलब", "अम", "ಅಂದ್ರೆ", "ಉಂ", "அதாவது", "ஆ", "ante", "matlab", "basically"}
+_FILLER_ONLY = {"um", "uh", "er", "erm", "hmm", "mm", "ah", "so", "well", "ఆ", "ఏ", "అంటే", "మరి", "ఉమ్", "హ్మ్", "यानी", "मतलब", "अम", "ಅಂದ್ರೆ", "ಉಂ", "அதாவது", "ஆ", "ante", "matlab", "basically"}
 _ENDERS = ".?!।॥…"   # (an ellipsis is an unfinished sentence: handled before this)
 _TRAIL_OPEN = re.compile(r"(?:\.{2,}|…|[,;:\-–—])\s*$")
 _BARE_NUMBER = re.compile(r"(?:^|\s)[\d][\d,.]*\s*$")

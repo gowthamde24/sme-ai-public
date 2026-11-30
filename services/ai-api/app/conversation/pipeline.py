@@ -162,16 +162,24 @@ class Conversation:
         `interrupt=False`: the first sound does not stop our own reply (the session is only judging a possible interruption); `hold=False`: the end of the turn is not held back for an unfinished thought."""
         return await self._listen(source, tm, interrupt=interrupt, hold=hold)
 
-    async def _listen(self, source: AudioSource, tm: TurnTimings, *, interrupt: bool = True, hold: bool = True) -> str | None:
+    CARRY_GRACE_S = 0.7   # after an interruption, how long the rest of the sentence is waited for even when the first words already look finished
+
+    async def finish_turn(self, source: AudioSource, tm: TurnTimings, heard: str) -> str:
+        """The caller spoke over us and `heard` is the first piece the recogniser gave while that sound was judged: the rest of what they are saying is listened for and joined to it."""
+        return await self._listen(source, tm, heard=heard) or heard
+
+    async def _listen(self, source: AudioSource, tm: TurnTimings, *, interrupt: bool = True, hold: bool = True, heard: str | None = None) -> str | None:
         """One caller turn. With semantic turns on, a thought that is not finished ("2000 sq ft ki...") is not answered: the line is listened to for a little longer and what comes next is joined to it."""
         set_silence = getattr(self.stt, "set_silence_ms", None)
         if self.semantic_turns and set_silence is not None:
             set_silence(self.pauses.silence_ms(endpoint_ms(self.session.language)))   # the speaker's own pause, learned in this session
-        parts: list[str] = []
+        parts: list[str] = [heard] if heard else []
         gap_from: float | None = None
         self._command_turn = False
         while True:
             wait_s = None if not parts else self._hold_s(" ".join(parts))
+            if heard and len(parts) == 1:
+                wait_s = max(wait_s or 0.0, self.CARRY_GRACE_S)
             text = await self._listen_once(source, tm, wait_s, interrupt)
             if text is None:
                 break

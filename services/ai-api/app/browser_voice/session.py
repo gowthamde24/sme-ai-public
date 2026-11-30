@@ -682,7 +682,8 @@ class VoiceSession:
             tm = TurnTimings()
             try:
                 carried, self._carry = self._carry, None
-                text = carried if carried is not None else await self._listen_for_turn(tm)   # (carried: they spoke over us and it was a real interruption: already their turn)
+                # (carried: they spoke over us and it was a real interruption: already their turn, with whatever they are still saying)
+                text = await self.conv.finish_turn(self.bus, tm, carried) if carried is not None else await self._listen_for_turn(tm)
             except TimeoutError:
                 await self._end_for_silence()
                 return
@@ -862,6 +863,7 @@ class VoiceSession:
 
     async def _answer(self, text: str, tm: TurnTimings) -> None:
         if is_about_assistant(normalise(text)):   # "what can you do?": the fixed, accurate answer, spoken at once (no model call, nothing to wait for), the same words as the written chat
+            self.conv.session.history.append({"role": "user", "content": text})
             await self._say(about_words(is_identity_question(normalise(text)), self.language))
             return
         try:
@@ -913,12 +915,25 @@ class VoiceSession:
 
     async def _say(self, text: str) -> None:
         """A short fixed line, spoken and captioned (the answer to a spoken yes or no)."""
+        self._remember_said(text)
         await self._set_state("speaking")
         await self._send({"type": "caption", "who": "assistant", "text": text, "final": True, "spoken": True})
         with suppress(asyncio.CancelledError, Exception):
             async for pcm in self.tts.stream(text, self.language):
                 await self.playout.write(pcm)
         await self._audio_end(self.usage.turns)
+
+    def _remember_said(self, text: str) -> None:
+        """A fixed line ("are you there?", "sorry, say that again?") is part of what was said: the model must see it, or the caller's answer to it reads as a new remark. Nothing is added before the
+        caller's first words (the instructions already hold the opening, and a history starts with the caller)."""
+        history = self.conv.session.history
+        if not history or not text:
+            return
+        last = history[-1]
+        if last.get("role") == "assistant":
+            history[-1] = {"role": "assistant", "content": f"{last['content'].rstrip()} {text}"}
+        else:
+            history.append({"role": "assistant", "content": text})
 
     async def _greet(self) -> bool:
         text = self.parts.greeting_for(self.language) if self.limits.greeting else None
