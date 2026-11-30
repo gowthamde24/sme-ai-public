@@ -283,6 +283,61 @@ def phone_parts(bv: BrowserVoice, business: str, language: str, llm_choice: str,
 
 
 @dataclass
+class CallInputs:
+    """Everything a call is built from, read once. A real call and a rehearsal in the browser (app/browser_voice) read it with the same function, so they cannot drift apart."""
+
+    training: Any
+    slots: list[dict[str, Any]]
+    corrections: list[Any]
+    stored: Stored
+    pack_raw: Any
+    monitored: bool
+    assistant: str | None
+    employee: dict[str, Any] | None
+
+
+async def gather_call_inputs(service: InboundService, tenant: uuid.UUID, *, assistant: str | None = None, outbound: OutboundCall | None = None, caller: str | None = None, line: str | None = None, employee_id: Any = None) -> CallInputs:
+    """Reads only: the training, the free visit slots, the owner's corrections, the voice, the approved facts, whether the workspace can be listened to, the AI employee and (for a known caller) their store orders.
+    `employee_id` names the AI employee when there is no outbound task to name it (a rehearsal)."""
+    async def read(name: str, default: Any) -> Any:
+        fn = getattr(service.store, name, None)
+        if fn is None:
+            return default
+        try:
+            return await asyncio.to_thread(fn, tenant)
+        except Exception as exc:  # noqa: BLE001 - a call without the training or the slots still follows every platform rule
+            log.warning("exotel_inbound %s_unreadable %s", name, exc.__class__.__name__)
+            return default
+
+    training, slots, corrections, sound_row, pack_raw, monitored_raw = await asyncio.gather(read("talk_training", None), read("visit_slots", []), read("call_corrections", []), read("call_sound", None), read("fact_pack", None), read("monitored", False))
+    employee: dict[str, Any] | None = None
+    if service.employees_on:   # (26 Nov 2026) the AI employee that answers this line or does this task; the default employee when none is named; None when it cannot be read (the call is then the single assistant as before)
+        try:
+            employee = await asyncio.to_thread(service.store.employee_runtime, tenant, getattr(outbound, "employee_id", None) or employee_id, line)
+        except Exception as exc:  # noqa: BLE001
+            log.warning("exotel_inbound employee_unreadable %s", exc.__class__.__name__)
+        sound_row, training, assistant = employees_apply.apply(employee, sound_row if isinstance(sound_row, dict) else None, training if isinstance(training, dict) else None, assistant)
+    monitored = bool(service.monitor_allowed and monitored_raw is True)   # only a workspace that can be listened to says so
+    if commerce_facts.ENABLED and outbound is None and caller and isinstance(pack_raw, dict):   # the caller's own store orders (COMMERCE=on), looked up by their number
+        try:
+            orders = await asyncio.to_thread(service.store.order_facts, tenant, caller)
+        except Exception as exc:  # noqa: BLE001 - a call without order facts is the call as before
+            log.warning("exotel_inbound order_facts_unreadable %s", exc.__class__.__name__)
+            orders = []
+        if orders:
+            pack_raw = {**pack_raw, "orders": orders}
+    stored = Stored.from_call_row(sound_row if isinstance(sound_row, dict) else None, training if isinstance(training, dict) else None)   # the workspace's voice, tone and speed: the SAME values and the same function as the previews (app/conversation/sound.py)
+    return CallInputs(training=training, slots=list(slots or []), corrections=list(corrections or []), stored=stored, pack_raw=pack_raw, monitored=monitored, assistant=assistant, employee=employee)
+
+
+def build_call_parts(service: InboundService, bv: Any, business: str, language: str, inputs: CallInputs, outbound: OutboundCall | None = None) -> tuple[Any, str]:
+    """The call's recogniser, voice, model, instructions and opening line from its inputs (the same for a real call and a rehearsal)."""
+    labels = tuple(visit_label(sl) for sl in inputs.slots)
+    pack = fact_pack.build(inputs.pack_raw) if outbound is None and inputs.pack_raw is not None else None
+    return phone_parts(bv, business, language, service.llm_choice, inputs.training, labels, first_token_s=service.first_token_s, recording_notice=service.recording_notice, monitor_notice=inputs.monitored, pack=pack, assistant=inputs.assistant, employee=employees_apply.block(inputs.employee), corrections=tuple(inputs.corrections), stored=inputs.stored, **cast(Any, {"outbound": outbound} if outbound is not None else {}))
+
+
+@dataclass
 class Prepared:
     tenant_id: uuid.UUID | None
     parts: Any
@@ -322,38 +377,11 @@ async def _prepare_for(service: InboundService, bv: Any, tenant: uuid.UUID, *, b
     language = outbound.language if outbound else service.language
     business = (business or "").strip() or service.business
     assistant = (assistant or "").strip() or None
-    async def read(name: str, default: Any) -> Any:
-        fn = getattr(service.store, name, None)
-        if fn is None:
-            return default
-        try:
-            return await asyncio.to_thread(fn, tenant)
-        except Exception as exc:  # noqa: BLE001 - a call without the training or the slots still follows every platform rule
-            log.warning("exotel_inbound %s_unreadable %s", name, exc.__class__.__name__)
-            return default
-
-    training, slots, corrections, sound_row, pack_raw, monitored_raw = await asyncio.gather(read("talk_training", None), read("visit_slots", []), read("call_corrections", []), read("call_sound", None), read("fact_pack", None), read("monitored", False))
-    employee: dict[str, Any] | None = None
-    if service.employees_on:   # (26 Nov 2026) the AI employee that answers this line or does this task; the default employee when none is named; None when it cannot be read (the call is then the single assistant as before)
-        try:
-            employee = await asyncio.to_thread(service.store.employee_runtime, tenant, getattr(outbound, "employee_id", None), line)
-        except Exception as exc:  # noqa: BLE001
-            log.warning("exotel_inbound employee_unreadable %s", exc.__class__.__name__)
-        sound_row, training, assistant = employees_apply.apply(employee, sound_row if isinstance(sound_row, dict) else None, training if isinstance(training, dict) else None, assistant)
-    monitored = bool(service.monitor_allowed and monitored_raw is True)   # only a workspace that can be listened to says so
-    if commerce_facts.ENABLED and outbound is None and caller and isinstance(pack_raw, dict):   # the caller's own store orders (COMMERCE=on), looked up by their number
-        try:
-            orders = await asyncio.to_thread(service.store.order_facts, tenant, caller)
-        except Exception as exc:  # noqa: BLE001 - a call without order facts is the call as before
-            log.warning("exotel_inbound order_facts_unreadable %s", exc.__class__.__name__)
-            orders = []
-        if orders:
-            pack_raw = {**pack_raw, "orders": orders}
-    stored = Stored.from_call_row(sound_row if isinstance(sound_row, dict) else None, training if isinstance(training, dict) else None)   # the workspace's voice, tone and speed: the SAME values and the same function as the previews (app/conversation/sound.py)
-    slots = list(slots or [])
-    labels = tuple(visit_label(sl) for sl in slots)
+    inputs = await gather_call_inputs(service, tenant, assistant=assistant, outbound=outbound, caller=caller, line=line)
+    training, stored, employee, assistant = inputs.training, inputs.stored, inputs.employee, inputs.assistant
+    slots = inputs.slots
     if service.parts_for is None:
-        parts, model = phone_parts(bv, business, language, service.llm_choice, training, labels, first_token_s=service.first_token_s, recording_notice=service.recording_notice, monitor_notice=monitored, pack=fact_pack.build(pack_raw) if outbound is None and pack_raw is not None else None, assistant=assistant, employee=employees_apply.block(employee), corrections=tuple(corrections or ()), stored=stored, **cast(Any, {"outbound": outbound} if outbound is not None else {}))
+        parts, model = build_call_parts(service, bv, business, language, inputs, outbound)
     else:
         parts, model = service.parts_for(bv, business, language, service.llm_choice)
     text = parts.greeting_for(language)

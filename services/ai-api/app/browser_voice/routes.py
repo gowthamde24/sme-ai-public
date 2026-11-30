@@ -39,6 +39,7 @@ from app.conversation.style import conversation_style_block
 from app.errors import ApiError
 from app.opening.routes import assistant_name, rendered_opening
 from app.pronunciation.words import owner_words
+from app.telephony.call_session import CallVoiceSession
 from app.tenancy.models import Role
 from app.turns.models import TurnIn
 from app.turns.service import confirm_decision, start_turn
@@ -279,16 +280,26 @@ def _authenticate(runtime: Runtime, token: str, tenant_id: str) -> TenantContext
 PRACTICE_MODE = "practice_call"
 
 
-class PracticeCallSession(VoiceSession):
-    """A practice call by voice (app v4 [C1], Train how it talks): the owner plays the customer and hears the phone assistant exactly as a caller would (the call's prompt, its training, its opening
-    line, its recogniser pinned to the language). No speaker check (the person is not the one being recognised), nothing is stored: the phone parts have no conversation store."""
+def _employee_id(first: dict[str, Any]) -> uuid.UUID | None:
+    """The AI employee to rehearse (optional in the start message); anything else means the workspace's default. The database answers only for this workspace's own employees."""
+    try:
+        return uuid.UUID(str(first.get("employee_id")))
+    except ValueError:
+        return None
+
+
+class PracticeCallSession(CallVoiceSession):
+    """A rehearsal of a phone call by voice: the owner plays the customer and hears the phone assistant as a caller would. It is the phone call's session (its silence check-in and goodbye, its closing
+    line, its language rule) over the browser's microphone, built from the same inputs as a real call. Nothing is stored: there is no call row, no summary, no booking and no conversation."""
 
     is_practice = True
-    end_after_turn = False   # the model closed the call ([END], like a real call): this turn's closing line plays, then the session ends
+    is_phone = False   # only labels the turn's log line: a rehearsal must not mix into the figures of real calls
+    end_after_turn = False   # the call is closing (the model's end mark, "stop", or "give me a person", as on a real line): this turn's line plays, then the session ends
 
     def note_event(self, name: str) -> None:
-        if name == "end":
+        if name in ("end", "stop", "handover"):   # there is no voicemail in a browser
             self.end_after_turn = True
+            self.closing = True   # after the closing line: no "are you there?" and no second goodbye
 
     async def _answer(self, text: str, tm: Any) -> None:
         await super()._answer(text, tm)
@@ -297,17 +308,38 @@ class PracticeCallSession(VoiceSession):
             await self._send({"type": "limit", "reason": "goodbye", "fatal": True})
 
 
-def practice_parts(bv: BrowserVoice, runtime: Runtime, ctx: TenantContext, language: str) -> Parts:
-    """The phone call's parts for a practice call. The voice is Sarvam only (owner, 6 Nov 2026: Cartesia only on real test calls)."""
-    from app.talk_training.routes import training_for
-    from app.telephony.inbound_routes import phone_parts
-
+def _saved_assistant_name(runtime: Runtime, ctx: TenantContext) -> str | None:
+    service = getattr(runtime, "assistant_settings", None)
+    if service is None:
+        return None
     try:
-        training: dict[str, Any] | None = training_for(runtime, ctx)
-    except Exception:   # noqa: BLE001 - the training cannot be read: the defaults of the call prompt
-        training = None
-    choice = str(getattr(getattr(runtime, "phone_inbound", None), "llm_choice", "haiku") or "haiku")   # the model real calls use (TELEPHONY_LLM)
-    parts, _ = phone_parts(bv, ctx.tenant.name, language, choice, training)
+        return str(service.get(ctx.principal.token, ctx.tenant.id).settings.name or "").strip() or None
+    except Exception:   # noqa: BLE001 - unreadable settings: the call's default name, as a real call does
+        return None
+
+
+async def practice_parts(bv: BrowserVoice, runtime: Runtime, ctx: TenantContext, language: str, employee_id: uuid.UUID | None = None) -> Parts:
+    """The phone call's parts for a rehearsal: what a real incoming call of this workspace would load (training, voice, AI employee, approved facts, free visit slots, corrections, the recording and
+    monitoring notices), read and built by the same two functions (app/telephony/inbound_routes.py). The voice is Sarvam only (owner, 6 Nov 2026: Cartesia only on real test calls)."""
+    from app.talk_training.routes import training_for
+    from app.telephony.inbound_routes import build_call_parts, gather_call_inputs, phone_parts
+
+    def own_training() -> dict[str, Any] | None:
+        try:
+            return training_for(runtime, ctx)
+        except Exception:   # noqa: BLE001 - the training cannot be read: the defaults of the call prompt
+            return None
+
+    service = getattr(runtime, "phone_inbound", None)
+    if service is None:   # no phone side on this system: the training and the call's own rules
+        choice = "haiku"
+        parts, _ = phone_parts(bv, ctx.tenant.name, language, choice, await run_in_threadpool(own_training))
+    else:
+        assistant = await run_in_threadpool(_saved_assistant_name, runtime, ctx)
+        inputs = await gather_call_inputs(service, ctx.tenant.id, assistant=assistant, employee_id=employee_id)
+        if inputs.training is None:
+            inputs.training = await run_in_threadpool(own_training)
+        parts, _ = build_call_parts(service, bv, ctx.tenant.name, language, inputs)
     set_budget = getattr(parts.tts, "set_primary_budget", None)
     if callable(set_budget):
         set_budget(0)
@@ -362,7 +394,7 @@ async def voice_chat(ws: WebSocket, tenant_id: str) -> None:
             usage.ask_turns += 1
 
         if practice:
-            parts = await run_in_threadpool(practice_parts, bv, runtime, ctx, str(language))
+            parts = await practice_parts(bv, runtime, ctx, str(language), _employee_id(first))
             practice_session = PracticeCallSession(StarletteSocket(ws), parts, tenant_id=ctx.tenant.id, user_id=ctx.principal.user_id, language=str(language), limits=bv.limits, ledger=bv.ledger, usage=usage, token=ctx.principal.token, mode="live", usage_recorder=getattr(runtime, "usage", None))
             session: VoiceSession = practice_session
             # as on a real call (app/telephony/call_session.py): the phone model's rules (the honest-AI answer, the end mark, stop) and the assistant's sentences shown as captions
