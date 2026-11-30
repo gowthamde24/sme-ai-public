@@ -559,3 +559,13 @@ def test_a_person_who_asked_to_be_called_is_not_refused_for_an_unknown_do_not_di
     out, _, api = _live()
     out.place("tok", TENANT, PERSON, lead_id=LEAD, approval_kind="standing_rule", purpose="sales_followup", kind="task")
     assert len(api.placed) == 1, "a sales_followup is promotional, but THIS call answers the person's own request"
+
+
+def test_a_recent_purchase_is_proof_for_a_reminder_and_never_for_a_sales_call() -> None:
+    out, repo, api = _live(proof_source="purchase", enquiry_age_days=None)
+    with pytest.raises(OutboundRefused) as caught:
+        out.place("tok", TENANT, PERSON, lead_id=LEAD, approval_kind="standing_rule", purpose="sales_followup", kind="task")
+    assert caught.value.reason == "no_proof_of_request" and api.placed == []
+    out, repo, api = _live(proof_source="purchase", enquiry_age_days=None)
+    out.place("tok", TENANT, PERSON, lead_id=LEAD, approval_kind="standing_rule", purpose="payment_reminder", kind="task")
+    assert len(api.placed) == 1
