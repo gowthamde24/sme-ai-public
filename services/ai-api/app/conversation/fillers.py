@@ -68,13 +68,16 @@ class FillerBank:
         self._audio[(language, voice)] = done
         return chars
 
-    def pick(self, language: str, voice: str) -> tuple[str, bytes] | None:
-        """A filler to say now, or None when none was prepared."""
+    def pick(self, language: str, voice: str, allow: Callable[[str], bool] | None = None) -> tuple[str, bytes] | None:
+        """A filler to say now (never the one said last), or None when none was prepared. `allow`: which of the prepared lines may be said."""
         bank = self._audio.get((language, voice))
         if not bank:
             return None
+        lines = [t for t in bank if allow is None or allow(t)]
+        if not lines:
+            return None
         last = self._last.get((language, voice))
-        options = [t for t in bank if t != last] or list(bank)
+        options = [t for t in lines if t != last] or lines
         choice = self._rng.choice(options)
         self._last[(language, voice)] = choice
         return choice, bank[choice]

@@ -208,6 +208,7 @@ class VoiceSession:
             command_hold_ms=limits.command_wait_ms,
             audio_tail=self.bus.recent,
         )
+        self._tune_fillers()
         # the speaker check (owner, 31 Oct 2026): a signature of this session's speaker, in memory, dropped at the end; browser sessions only (a phone call never has one)
         self._voice = speaker.new_session_voice(speaker.load(limits.speaker_model)) if limits.speaker_check in ("shadow", "on") and mode == "live" and not getattr(self, "is_phone", False) and not getattr(self, "is_practice", False) else None
         self._previous: TurnKind | None = None
@@ -922,6 +923,9 @@ class VoiceSession:
             async for pcm in self.tts.stream(text, self.language):
                 await self.playout.write(pcm)
         await self._audio_end(self.usage.turns)
+
+    def _tune_fillers(self) -> None:
+        """When a "one moment" line may be said. Live talk: its own limits (the defaults of the Conversation). A call has its own rules (CallVoiceSession)."""
 
     def _remember_said(self, text: str) -> None:
         """A fixed line ("are you there?", "sorry, say that again?") is part of what was said: the model must see it, or the caller's answer to it reads as a new remark. Nothing is added before the
