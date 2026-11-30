@@ -12,6 +12,7 @@ import { isCanonicalUuid } from "@/lib/api/crm";
 import { getActivityUsage, listActivity, listEndpoints, listEvents } from "@/lib/api/webhooks-out";
 import { readDeveloper } from "@/lib/developer/source";
 import { isLang } from "@/lib/developer/overview";
+import { DEVELOPER_PAGE_WORDS } from "@/lib/developer/page-words";
 import { escalate } from "@/lib/api/failure";
 import { requireUser } from "@/lib/auth/session";
 
@@ -39,7 +40,7 @@ export default async function DevelopersPage({ params, searchParams }: PageProps
   if (role !== "owner" && role !== "admin") notFound();
   const tab: Tab = isTab(sp.tab) ? sp.tab : "overview";
   const ui = await getLang();
-  const words = wordsFor(ui, ["dvp.", "dvh.", "apierr.", "sv6.dev.", "dev.", "dta.btn."]);
+  const words = wordsFor(ui, [...DEVELOPER_PAGE_WORDS]);
   const dev = tab === "keys" ? await readDeveloper(user.accessToken, tenantId) : null;
   const keys =
     dev && dev.mode === "ok" ? (
