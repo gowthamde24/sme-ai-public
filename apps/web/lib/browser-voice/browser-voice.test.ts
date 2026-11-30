@@ -286,6 +286,16 @@ describe("a session", () => {
     expect(client.snapshot.captions.map((c) => [c.text, c.spoken])).toEqual([[pieces.join(""), true], ["More.", false]]);
     expect(client.snapshot.captions[0].text).toBe("Great, thanks for picking up. నమస్కారం! ఇది");
   });
+  it("what the assistant says after its turn has ended is a new line: a check-in is never glued onto the sentence before it", async () => {
+    await ready();
+    ws.say({ type: "caption", who: "assistant", text: "Have a good ", final: true, spoken: true });
+    ws.say({ type: "caption", who: "assistant", text: "day.", final: true, spoken: true });
+    ws.say({ type: "audio_end", turn: 1 });
+    ws.say({ type: "caption", who: "assistant", text: "Hello, are you there?", final: true, spoken: true });
+    ws.say({ type: "audio_end", turn: 1 });
+    expect(client.snapshot.captions.map((c) => c.text)).toEqual(["Have a good day.", "Hello, are you there?"]);
+  });
+
   it("a silent restart: the greeting's sound and caption are left out until the person speaks", async () => {
     const quiet = new VoiceClient({ url: "wss://x/v1/tenants/t/voice-chat", token: "tok", language: "en", audio: audio.io, socket: () => ws, onChange: () => undefined, quietStart: true });
     await quiet.start();

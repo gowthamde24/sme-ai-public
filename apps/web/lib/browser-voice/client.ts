@@ -51,6 +51,7 @@ export class VoiceClient {
   private serverState: VoiceState | null = null;
   private loud = 0;
   private seq = 0;
+  private spokenDone = false; // the assistant's turn has been spoken to its end: its next words are a new line (a check-in after a goodbye is not glued to it)
   private last: { limit?: LimitReason; errorCode?: string } = {};
   private ping: ReturnType<typeof setInterval> | null = null;
   /** Dictation: the first words are spoken while the socket is still opening; the frames are kept (about 6 s at most) and sent as soon as the API is ready, so the start of the sentence is not lost. */
@@ -196,12 +197,17 @@ export class VoiceClient {
         if (this.quiet) return;
         const list = this.snap.captions.slice();
         const lastOne = list[list.length - 1];
-        // the assistant's words come in pieces (a few letters each, final each): they are one text, joined as they are, never a line per piece
-        if (lastOne && lastOne.who === "assistant" && m.spoken === lastOne.spoken) list[list.length - 1] = { ...lastOne, text: lastOne.final ? lastOne.text + m.text : m.text, final: m.final };
+        // the assistant's words come in pieces (a few letters each, final each): they are one text, joined as they are, never a line per piece; what comes after the turn's end is a new line
+        const joined = !this.spokenDone;
+        this.spokenDone = false;
+        if (joined && lastOne && lastOne.who === "assistant" && m.spoken === lastOne.spoken) list[list.length - 1] = { ...lastOne, text: lastOne.final ? lastOne.text + m.text : m.text, final: m.final };
         else list.push({ id: ++this.seq, who: "assistant", text: m.text, final: m.final, spoken: m.spoken });
         this.set({ captions: list.slice(-30) });
         return;
       }
+      case "audio_end":
+        this.spokenDone = true;
+        return;
       case "audio_stop":
         this.o.audio.flush();
         return;
