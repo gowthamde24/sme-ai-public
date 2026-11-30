@@ -640,7 +640,7 @@ def build_worker(settings: Settings) -> Worker:
         billing_mail=BillingReminders(PostgrestBillingMailRepository(config.rest_url, config.anon_key), _billing_sender(settings)),
         billing_pending_mail=PendingReminders(PostgrestBillingMailRepository(config.rest_url, config.anon_key), _billing_sender(settings)),
         billing_trial_mail=TrialReminders(PostgrestBillingMailRepository(config.rest_url, config.anon_key), _billing_sender(settings)),
-        receipt_mail=ReceiptMails(PostgrestBillingMailRepository(config.rest_url, config.anon_key), _billing_sender(settings), settings.public_web_base_url) if settings.receipt_email else None,
+        receipt_mail=ReceiptMails(PostgrestBillingMailRepository(config.rest_url, config.anon_key), _billing_sender(settings), settings.public_web_base_url, support_email=settings.mail_reply_to) if settings.receipt_email else None,
         billing_clocks=BillingService(PostgrestBillingRepository(config.rest_url, config.anon_key), _billing_provider(settings)),
         dpdp_jobs=build_dpdp_jobs(settings, config.rest_url, config.anon_key, _billing_sender(settings)),
         outreach=build_outreach_runner(settings, config.rest_url, config.anon_key),

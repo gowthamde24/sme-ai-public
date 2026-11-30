@@ -139,7 +139,7 @@ def email_invoice(number: Annotated[str, Path(pattern=r"^(S19|C19)-[0-9]{4}-[0-9
     if not _service(runtime).resend_take(ctx.principal.token, ctx.tenant.id, number):   # the receipt itself is the first send; the Owner may ask for it again 3 times
         raise ApiError(429, "invoice_mail_limit", "This invoice was already e-mailed the most times allowed. Download it from the screen instead.")
     try:
-        return InvoiceMailOut(sent=bool(runtime.mail_sender.send(compose_receipt(inv, ctx.principal.email, ctx.tenant.id, runtime.public_web_base_url, attempt=uuid.uuid4().hex))))
+        return InvoiceMailOut(sent=bool(runtime.mail_sender.send(compose_receipt(inv, ctx.principal.email, ctx.tenant.id, runtime.public_web_base_url, support_email=runtime.mail_reply_to, attempt=uuid.uuid4().hex))))
     except Exception:  # noqa: BLE001 - a sender's failure is logged by the sender
         logger.warning("the invoice e-mail was not sent")
         return InvoiceMailOut(sent=False)

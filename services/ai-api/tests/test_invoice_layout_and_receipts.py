@@ -115,9 +115,12 @@ def test_the_buyer_block_and_the_resends_left() -> None:
 # ------------------------------------------------------------------------------------------------ the receipt e-mail
 def test_the_receipt_has_the_amount_the_gst_lines_the_invoice_the_payment_and_a_login_link() -> None:
     inv = invoice_out(row(**SELLER, buyer_state_code="37"))
-    mail = compose_receipt(inv, "owner@example.test", TENANT, "https://staging.stack19.com")
+    unset = compose_receipt(inv, "owner@example.test", TENANT, "https://staging.stack19.com")
+    assert "Write to" not in unset.body and unset.html is not None and "mailto:" not in unset.html   # no address is built into the code
+    mail = compose_receipt(inv, "owner@example.test", TENANT, "https://staging.stack19.com", support_email="help@example.test")
     assert mail.subject == "Receipt from Stack19: ₹590 paid, invoice S19-2627-000019"
-    for text in ("Paid ₹590", "IGST 18%: ₹90", "S19-2627-000019", "UPI via Cashfree", "Reference: 1479795127665141248", "support@stack19.com", f"https://staging.stack19.com/app/tenants/{TENANT}/billing/invoices/S19-2627-000019"):
+    assert mail.html is not None and "mailto:help@example.test" in mail.html
+    for text in ("Paid ₹590", "IGST 18%: ₹90", "S19-2627-000019", "UPI via Cashfree", "Reference: 1479795127665141248", "help@example.test", f"https://staging.stack19.com/app/tenants/{TENANT}/billing/invoices/S19-2627-000019"):
         assert text in mail.body, text
     assert mail.html is not None and "View invoice" in mail.html and "Paid ₹590" in mail.html and "not yet a tax invoice" not in mail.body
     assert "cf_ddeb7734" not in mail.html and "white-space:nowrap" in mail.html and ">SAC<" in mail.html   # the short reference, a stacked payment box, a SAC column when there is a SAC
