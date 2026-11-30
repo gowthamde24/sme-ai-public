@@ -38,10 +38,15 @@ describe("Lead source cards: one heading, two clearly different Meta cards (owne
     expect(h.className).toContain("sr-only");
     expect(screen.queryByText(/One tap or two on each card/)).toBeNull();
   });
-  it("tells an owner who pasted the old snippet to paste the new one (it has the consent tick), only on a website card that is on", () => {
+  it("tells an owner who pasted the old snippet that it still works and how to get the optional box, only on a website card that is on", () => {
     show();
-    expect(within(card("website")).getByText(/Paste it again: the new one asks the customer to tick/)).toBeTruthy();
+    expect(within(card("website")).getByText(/It still works\. Paste it again so the box is optional/)).toBeTruthy();
     expect(within(card("meta")).queryByText(/Paste it again/)).toBeNull();
+  });
+  it("says an ad form must ask for the agreement itself: on the Meta card with the words to use, never on the click-to-WhatsApp card", () => {
+    show({ initial: [{ ...base, kind: "meta", status: "not_connected", headline: "Not connected", action: "oauth" }, { ...base, kind: "click_to_whatsapp", status: "not_connected", headline: "Not connected", action: "none" }] as Card[] });
+    expect(card("meta").querySelector('[data-part="ad-consent"]')?.textContent).toMatch(/not pre-ticked: “Yes, call me about my enquiry”\. A lead without the tick is shown, not called automatically\./);
+    expect(card("click_to_whatsapp").querySelector('[data-part="ad-consent"]')).toBeNull();
   });
   it("names the lead form card and the click-to-WhatsApp card so they cannot be mistaken for each other", () => {
     show({ initial: [{ ...base, kind: "meta", status: "not_connected", headline: "Not connected", action: "oauth" }, { ...base, kind: "click_to_whatsapp", status: "not_connected", headline: "Not connected", action: "none" }] as Card[] });

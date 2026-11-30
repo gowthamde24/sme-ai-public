@@ -108127,10 +108127,10 @@
   }
  },
  "sc.website.recopy": {
-  "en": "Pasted the snippet on your site before? Paste it again: the new one asks the customer to tick that they agree to be called or messaged. The form link updates by itself.",
-  "te": "ఇంతకుముందే మీ సైట్‌లో స్నిప్పెట్ పేస్ట్ చేశారా? మళ్ళీ పేస్ట్ చేయండి: కాల్ లేదా మెసేజ్ చేయడానికి ఒప్పుకుంటున్నట్టు టిక్ చేయమని కొత్తది కస్టమర్‌ని అడుగుతుంది. ఫారమ్ లింక్ దానంతట అదే అప్‌డేట్ అవుతుంది.",
-  "hi": "पहले अपनी साइट पर स्निपेट पेस्ट किया था? उसे फिर से पेस्ट करें: नया वाला ग्राहक से टिक करवाता है कि उन्हें कॉल या मैसेज किया जा सकता है। फ़ॉर्म का लिंक अपने आप अपडेट हो जाता है।",
-  "kn": "ನಿಮ್ಮ ಸೈಟ್‌ನಲ್ಲಿ ಮೊದಲೇ ಸ್ನಿಪ್ಪೆಟ್ ಪೇಸ್ಟ್ ಮಾಡಿದ್ದೀರಾ? ಮತ್ತೆ ಪೇಸ್ಟ್ ಮಾಡಿ: ಹೊಸದು, ತಮಗೆ ಕಾಲ್ ಅಥವಾ ಮೆಸೇಜ್ ಮಾಡಲು ಒಪ್ಪಿದ್ದೇವೆ ಎಂದು ಕಸ್ಟಮರ್ ಟಿಕ್ ಮಾಡುವಂತೆ ಕೇಳುತ್ತದೆ. ಫಾರ್ಮ್ ಲಿಂಕ್ ತಾನಾಗಿ ಅಪ್‌ಡೇಟ್ ಆಗುತ್ತದೆ.",
+  "en": "Pasted the snippet on your site before? It still works. Paste it again so the box is optional.",
+  "te": "ఇంతకుముందు మీ సైట్‌లో స్నిప్పెట్ పేస్ట్ చేశారా? అది ఇంకా పనిచేస్తుంది. బాక్స్ ఆప్షనల్ అవ్వాలంటే మళ్ళీ పేస్ట్ చేయండి.",
+  "hi": "पहले अपनी साइट पर स्निपेट पेस्ट किया था? वह अब भी चलता है। बॉक्स ऑप्शनल करने के लिए उसे फिर पेस्ट करें।",
+  "kn": "ಮೊದಲು ನಿಮ್ಮ ಸೈಟ್‌ನಲ್ಲಿ ಸ್ನಿಪೆಟ್ ಪೇಸ್ಟ್ ಮಾಡಿದ್ದೀರಾ? ಅದು ಇನ್ನೂ ಕೆಲಸ ಮಾಡುತ್ತದೆ. ಬಾಕ್ಸ್ ಆಪ್ಷನಲ್ ಆಗಲು ಮತ್ತೆ ಪೇಸ್ಟ್ ಮಾಡಿ.",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
@@ -108277,16 +108277,38 @@
   }
  },
  "sc.website.consent": {
-  "en": "A form on your website asks each visitor to tick a box agreeing that you may call or WhatsApp them; a tick records their consent. Enquiries sent by other tools (webhooks) are treated as 'ask first' unless the tool sends consent.",
-  "te": "మీ వెబ్‌సైట్‌లోని ఫారమ్, మీరు కాల్ లేదా WhatsApp చేయడానికి అనుమతి ఇస్తున్నట్టు బాక్స్ టిక్ చేయమని ప్రతి విజిటర్‌ని అడుగుతుంది; టిక్ చేస్తే వాళ్ల అనుమతి రికార్డ్ అవుతుంది. వేరే టూల్స్ (వెబ్‌హుక్స్) పంపే ఎంక్వైరీలను, ఆ టూల్ అనుమతి కూడా పంపితే తప్ప, ‘ముందు అడగాలి’ అనే చూస్తాం.",
-  "hi": "आपकी वेबसाइट का फ़ॉर्म हर विज़िटर से एक बॉक्स पर टिक करवाता है कि आप उन्हें कॉल या WhatsApp कर सकते हैं; टिक करने से उनकी अनुमति रिकॉर्ड हो जाती है। दूसरे टूल्स (वेबहुक) से भेजी गई इन्क्वायरी को 'पहले पूछें' माना जाता है, जब तक टूल अनुमति न भेजे।",
-  "kn": "ನಿಮ್ಮ ವೆಬ್‌ಸೈಟ್‌ನ ಫಾರ್ಮ್, ನೀವು ತಮಗೆ ಕಾಲ್ ಅಥವಾ WhatsApp ಮಾಡಬಹುದು ಎಂದು ಒಪ್ಪಿ ಟಿಕ್ ಮಾಡಲು ಪ್ರತಿ ವಿಸಿಟರ್‌ಗೆ ಕೇಳುತ್ತದೆ; ಟಿಕ್ ಮಾಡಿದರೆ ಅವರ ಒಪ್ಪಿಗೆ ಬರೆದುಕೊಳ್ಳುತ್ತೇವೆ. ಬೇರೆ ಟೂಲ್‌ಗಳು (ವೆಬ್‌ಹುಕ್) ಕಳುಹಿಸುವ ಎನ್‌ಕ್ವೈರಿಗಳನ್ನು, ಟೂಲ್ ಒಪ್ಪಿಗೆ ಕಳುಹಿಸದಿದ್ದರೆ, ‘ಮೊದಲು ಕೇಳಿ’ ಎಂದೇ ಇಟ್ಟುಕೊಳ್ಳುತ್ತೇವೆ.",
+  "en": "The form has a box, never pre-ticked: “Yes, (your business) may call or WhatsApp me about my enquiry”. A tick records their agreement. Without it the lead is shown, not called. Leads from other tools are the same unless the tool sends the agreement.",
+  "te": "ఫారమ్‌లో ముందే టిక్ కాని బాక్స్ ఉంటుంది: “Yes, (your business) may call or WhatsApp me about my enquiry”. టిక్ చేస్తే వారి అనుమతి రికార్డ్ అవుతుంది. లేకపోతే లీడ్ కనిపిస్తుంది, కాల్ వెళ్ళదు. వేరే టూల్స్ లీడ్‌లు కూడా అంతే, టూల్ అనుమతి పంపితే తప్ప.",
+  "hi": "फ़ॉर्म में पहले से टिक न हुआ बॉक्स है: “Yes, (your business) may call or WhatsApp me about my enquiry”। टिक से अनुमति रिकॉर्ड होती है। बिना टिक लीड दिखती है, कॉल नहीं होती। दूसरे टूल की लीड भी, जब तक टूल अनुमति न भेजे।",
+  "kn": "ಫಾರ್ಮ್‌ನಲ್ಲಿ ಮೊದಲೇ ಟಿಕ್ ಆಗದ ಬಾಕ್ಸ್ ಇದೆ: “Yes, (your business) may call or WhatsApp me about my enquiry”. ಟಿಕ್ ಮಾಡಿದರೆ ಅವರ ಒಪ್ಪಿಗೆ ರೆಕಾರ್ಡ್ ಆಗುತ್ತದೆ. ಇಲ್ಲದಿದ್ದರೆ ಲೀಡ್ ಕಾಣುತ್ತದೆ, ಕಾಲ್ ಹೋಗುವುದಿಲ್ಲ. ಬೇರೆ ಟೂಲ್‌ಗಳ ಲೀಡ್‌ಗಳೂ ಹಾಗೆಯೇ, ಟೂಲ್ ಒಪ್ಪಿಗೆ ಕಳುಹಿಸದಿದ್ದರೆ.",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
    "kn": "reviewed"
   },
   "humanOnly": true
+ },
+ "sc.meta.consent": {
+  "en": "Your ad form must ask this itself. In its custom disclaimer, add a box that is not pre-ticked: “Yes, call me about my enquiry”. A lead without the tick is shown, not called automatically.",
+  "te": "మీ యాడ్ ఫారమ్‌లోనే ఇది అడగాలి. దాని custom disclaimer లో ముందే టిక్ కాని బాక్స్ పెట్టండి: “Yes, call me about my enquiry”. టిక్ లేని లీడ్ కనిపిస్తుంది, దానికి ఆటోమేటిక్ కాల్ వెళ్ళదు.",
+  "hi": "आपके ऐड फ़ॉर्म को यह ख़ुद पूछना होगा। उसके custom disclaimer में पहले से टिक न हुआ बॉक्स जोड़ें: “Yes, call me about my enquiry”। बिना टिक वाली लीड दिखेगी, उसे ऑटोमैटिक कॉल नहीं होगी।",
+  "kn": "ನಿಮ್ಮ ಆ್ಯಡ್ ಫಾರ್ಮ್‌ನಲ್ಲೇ ಇದನ್ನು ಕೇಳಬೇಕು. ಅದರ custom disclaimer ನಲ್ಲಿ ಮೊದಲೇ ಟಿಕ್ ಆಗದ ಬಾಕ್ಸ್ ಸೇರಿಸಿ: “Yes, call me about my enquiry”. ಟಿಕ್ ಇಲ್ಲದ ಲೀಡ್ ಕಾಣುತ್ತದೆ, ಅದಕ್ಕೆ ಆಟೋಮ್ಯಾಟಿಕ್ ಕಾಲ್ ಹೋಗುವುದಿಲ್ಲ.",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "sc.google_ads.consent": {
+  "en": "Your ad form must ask for the person's agreement to be called. A lead that arrives without it is shown, not called automatically.",
+  "te": "మీ యాడ్ ఫారమ్ ఆ వ్యక్తికి కాల్ చేయడానికి అనుమతి అడగాలి. అది లేకుండా వచ్చిన లీడ్ కనిపిస్తుంది, దానికి ఆటోమేటిక్ కాల్ వెళ్ళదు.",
+  "hi": "आपके ऐड फ़ॉर्म को व्यक्ति से कॉल की अनुमति पूछनी होगी। उसके बिना आई लीड दिखेगी, उसे ऑटोमैटिक कॉल नहीं होगी।",
+  "kn": "ನಿಮ್ಮ ಆ್ಯಡ್ ಫಾರ್ಮ್ ವ್ಯಕ್ತಿಯಿಂದ ಕಾಲ್‌ಗೆ ಒಪ್ಪಿಗೆ ಕೇಳಬೇಕು. ಅದಿಲ್ಲದೆ ಬಂದ ಲೀಡ್ ಕಾಣುತ್ತದೆ, ಅದಕ್ಕೆ ಆಟೋಮ್ಯಾಟಿಕ್ ಕಾಲ್ ಹೋಗುವುದಿಲ್ಲ.",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
  },
  "bv.work.ca.page.templates": {
   "en": "Templates",
@@ -136228,6 +136250,17 @@
   "te": "Google Ads, Typeform, Tally, Jotform, LinkedIn, Webflow ఫారమ్‌ల జవాబులు, TradeIndia మెయిల్స్ మీ లీడ్ అడ్రస్‌కి పంపే స్టెప్స్.",
   "hi": "Google Ads, Typeform, Tally, Jotform, LinkedIn, Webflow फ़ॉर्म के जवाब और TradeIndia मेल अपने लीड पते पर भेजने के स्टेप।",
   "kn": "Google Ads, Typeform, Tally, Jotform, LinkedIn, Webflow ಫಾರ್ಮ್‌ಗಳ ಉತ್ತರಗಳು ಮತ್ತು TradeIndia ಮೇಲ್‌ಗಳನ್ನು ನಿಮ್ಮ ಲೀಡ್ ವಿಳಾಸಕ್ಕೆ ಕಳಿಸುವ ಸ್ಟೆಪ್‌ಗಳು.",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "cn.group.forms.consent": {
+  "en": "Your own form records the person's agreement to be called only if it sends it. Without it the lead is shown, not called automatically. The Website form card's snippet has the box.",
+  "te": "మీ సొంత ఫారమ్ అనుమతి పంపితేనే కాల్‌కి ఆ వ్యక్తి అనుమతి రికార్డ్ అవుతుంది. లేకపోతే లీడ్ కనిపిస్తుంది, ఆటోమేటిక్ కాల్ వెళ్ళదు. Website form కార్డ్ స్నిప్పెట్‌లో ఆ బాక్స్ ఉంది.",
+  "hi": "आपका अपना फ़ॉर्म कॉल की अनुमति तभी रिकॉर्ड करता है जब वह उसे भेजे। उसके बिना लीड दिखती है, ऑटोमैटिक कॉल नहीं होती। Website form कार्ड के स्निपेट में वह बॉक्स है।",
+  "kn": "ನಿಮ್ಮ ಸ್ವಂತ ಫಾರ್ಮ್ ಒಪ್ಪಿಗೆ ಕಳುಹಿಸಿದರೆ ಮಾತ್ರ ಕಾಲ್‌ಗೆ ವ್ಯಕ್ತಿಯ ಒಪ್ಪಿಗೆ ರೆಕಾರ್ಡ್ ಆಗುತ್ತದೆ. ಇಲ್ಲದಿದ್ದರೆ ಲೀಡ್ ಕಾಣುತ್ತದೆ, ಆಟೋಮ್ಯಾಟಿಕ್ ಕಾಲ್ ಹೋಗುವುದಿಲ್ಲ. Website form ಕಾರ್ಡ್‌ನ ಸ್ನಿಪೆಟ್‌ನಲ್ಲಿ ಆ ಬಾಕ್ಸ್ ಇದೆ.",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",

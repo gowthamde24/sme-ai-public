@@ -172,7 +172,7 @@ describe("acceptable use and refunds (both approved by the owner, 30 Nov 2026)",
 
 const words = (): TalkWords => {
   const d = pubDict("en");
-  return { name: d["pub.talk.name"], contact: d["pub.talk.contact"], type: d["pub.talk.type"], choose: "Choose", time: d["pub.talk.time"], what: d["pub.talk.what"], consent: d["pub.talk.consent"], privacy: d["pub.talk.privacy"], submit: d["pub.talk.submit"], note: d["pub.talk.note"], okTitle: "Thank you", okBody: "ok", errBusy: "busy", okRef: "We received it. Reference {ref}.", errName: "need name", errContact: "need contact", errConsent: "need consent", errRate: "rate", errCheck: "check", errGeneric: "generic", types: [{ id: "clinic", label: "Clinic" }], times: [{ id: "morning", label: "Morning" }] };
+  return { name: d["pub.talk.name"], contact: d["pub.talk.contact"], type: d["pub.talk.type"], choose: "Choose", time: d["pub.talk.time"], what: d["pub.talk.what"], consent: d["pub.talk.consent"], callOk: d["pub.talk.callok"], privacy: d["pub.talk.privacy"], submit: d["pub.talk.submit"], note: d["pub.talk.note"], okTitle: "Thank you", okBody: "ok", errBusy: "busy", okRef: "We received it. Reference {ref}.", errName: "need name", errContact: "need contact", errConsent: "need consent", errRate: "rate", errCheck: "check", errGeneric: "generic", types: [{ id: "clinic", label: "Clinic" }], times: [{ id: "morning", label: "Morning" }] };
 };
 
 describe("Talk to us", () => {
@@ -181,7 +181,7 @@ describe("Talk to us", () => {
     rtl(<TalkForm lang="en" words={words()} action={ok} privacyHref="/privacy" />);
     fireEvent.change(screen.getByLabelText("Your name"), { target: { value: "Asha" } });
     fireEvent.change(screen.getByLabelText(/Phone, WhatsApp number or e-mail/), { target: { value: "98480 12345" } });
-    fireEvent.click(screen.getByRole("checkbox"));
+    fireEvent.click(screen.getByRole("checkbox", { name: /You can contact me about this/ }));
     fireEvent.click(screen.getByRole("button", { name: "Ask for a demo" }));
     await waitFor(() => expect(screen.getByText("We received it. Reference TQ-1A2B3C4D.")).toBeInTheDocument());
     cleanup();
@@ -189,7 +189,7 @@ describe("Talk to us", () => {
     rtl(<TalkForm lang="en" words={words()} action={busy} privacyHref="/privacy" />);
     fireEvent.change(screen.getByLabelText("Your name"), { target: { value: "Asha" } });
     fireEvent.change(screen.getByLabelText(/Phone, WhatsApp number or e-mail/), { target: { value: "98480 12345" } });
-    fireEvent.click(screen.getByRole("checkbox"));
+    fireEvent.click(screen.getByRole("checkbox", { name: /You can contact me about this/ }));
     fireEvent.click(screen.getByRole("button", { name: "Ask for a demo" }));
     await waitFor(() => expect(screen.getByText("busy")).toBeInTheDocument());
   });
@@ -207,11 +207,28 @@ describe("Talk to us", () => {
     rtl(<TalkForm lang="en" words={words()} action={action} privacyHref="/privacy" />);
     fireEvent.change(screen.getByLabelText("Your name"), { target: { value: "Asha" } });
     fireEvent.change(screen.getByLabelText(/Phone, WhatsApp number or e-mail/), { target: { value: "98480 12345" } });
-    fireEvent.click(screen.getByRole("checkbox"));
+    fireEvent.click(screen.getByRole("checkbox", { name: /You can contact me about this/ }));
     fireEvent.click(screen.getByRole("button", { name: "Ask for a demo" }));
     await waitFor(() => expect(screen.getByText("Thank you")).toBeInTheDocument());
     expect(action).toHaveBeenCalledTimes(1);
     expect((action.mock.calls[0] as unknown[])[0]).toMatchObject({ name: "Asha", contact: "98480 12345", consent: true, type: "other" });
+  });
+  it("'Yes, call me about my enquiry' is never pre-ticked and never needed; it is sent only when ticked with a phone number, and not offered for an e-mail", async () => {
+    const action = vi.fn(async () => ({ ok: true as const }));
+    rtl(<TalkForm lang="en" words={words()} action={action} privacyHref="/privacy" />);
+    const call = () => screen.queryByRole("checkbox", { name: "Yes, call me about my enquiry" });
+    expect(call()).not.toBeNull();
+    expect(call()).not.toBeChecked();
+    expect(call()).not.toBeRequired();
+    fireEvent.change(screen.getByLabelText(/Phone, WhatsApp number or e-mail/), { target: { value: "asha@example.test" } });
+    expect(call()).toBeNull();
+    fireEvent.change(screen.getByLabelText("Your name"), { target: { value: "Asha" } });
+    fireEvent.change(screen.getByLabelText(/Phone, WhatsApp number or e-mail/), { target: { value: "98480 12345" } });
+    fireEvent.click(call()!);
+    fireEvent.click(screen.getByRole("checkbox", { name: /You can contact me about this/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Ask for a demo" }));
+    await waitFor(() => expect(action).toHaveBeenCalled());
+    expect((action.mock.calls[0] as unknown[])[0]).toMatchObject({ callOk: true, consent: true });
   });
   it("shows the server's refusal as a dot and a sentence", async () => {
     const action = vi.fn(async () => ({ ok: false as const, error: "contact" as const }));

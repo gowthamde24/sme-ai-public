@@ -1891,6 +1891,17 @@
    "kn": "reviewed"
   }
  },
+ "pub.talk.callok": {
+  "en": "Yes, call me about my enquiry",
+  "te": "అవును, నా ఎంక్వైరీ గురించి నాకు కాల్ చేయండి",
+  "hi": "हाँ, मेरी एंक्वायरी के बारे में मुझे कॉल करें",
+  "kn": "ಹೌದು, ನನ್ನ ಎನ್‌ಕ್ವೈರಿ ಬಗ್ಗೆ ನನಗೆ ಕಾಲ್ ಮಾಡಿ",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
  "pub.talk.privacy": {
   "en": "Read the privacy policy",
   "te": "ప్రైవసీ పాలసీ చదవండి",
