@@ -320,7 +320,8 @@ def _saved_assistant_name(runtime: Runtime, ctx: TenantContext) -> str | None:
 
 async def practice_parts(bv: BrowserVoice, runtime: Runtime, ctx: TenantContext, language: str, employee_id: uuid.UUID | None = None) -> Parts:
     """The phone call's parts for a rehearsal: what a real incoming call of this workspace would load (training, voice, AI employee, approved facts, free visit slots, corrections, the recording and
-    monitoring notices), read and built by the same two functions (app/telephony/inbound_routes.py). The voice is Sarvam only (owner, 6 Nov 2026: Cartesia only on real test calls)."""
+    monitoring notices), read and built by the same two functions (app/telephony/inbound_routes.py). Which voice engine may speak follows Live talk's switch (VOICE_TALK_PRIMARY): where it is on the
+    rehearsal speaks with the call's own chosen voice; where it is off, with Sarvam only. There is no second voice (26 Nov 2026), so a voice of a switched-off engine is shown as words."""
     from app.talk_training.routes import training_for
     from app.telephony.inbound_routes import build_call_parts, gather_call_inputs, phone_parts
 
@@ -341,7 +342,7 @@ async def practice_parts(bv: BrowserVoice, runtime: Runtime, ctx: TenantContext,
             inputs.training = await run_in_threadpool(own_training)
         parts, _ = build_call_parts(service, bv, ctx.tenant.name, language, inputs)
     set_budget = getattr(parts.tts, "set_primary_budget", None)
-    if callable(set_budget):
+    if callable(set_budget) and not bv.talk_primary:
         set_budget(0)
     return parts
 
