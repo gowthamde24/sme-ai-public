@@ -141,7 +141,14 @@ def _streams(data: bytes) -> Iterator[bytes]:
         pos = end + len(_STREAM_END)
 # every scan below reads its input ONCE: an uploaded file must never make the work grow faster than its size (a pattern with an open middle starts again from every opening mark)
 _LITERAL_MARK = re.compile(rb"\\.|[()]")   # an escaped byte, or an opening or closing mark of a literal string
-_AFTER_SHOW = re.compile(rb"\s*(?:Tj|'|\")")
+_PDF_SPACE = frozenset(b" \t\n\r\f\v")
+
+
+def _is_shown(body: bytes, end: int) -> bool:
+    """Does a text-showing operator (Tj, ' or ") follow the string that ended at `end`? Plain steps over the blanks: each is looked at once."""
+    while end < len(body) and body[end] in _PDF_SPACE:
+        end += 1
+    return body.startswith((b"Tj", b"'", b'"'), end)
 _ARRAY_END = re.compile(rb"\]\s*TJ")
 
 
@@ -228,7 +235,7 @@ def _pdf_text(data: bytes) -> str:
         raw = _inflate(packed, room)
         room -= len(raw)
         for body in _text_blocks(raw):
-            line: list[bytes] = [_unescape(shown) for shown, end in _literals(body) if _AFTER_SHOW.match(body, end)]
+            line: list[bytes] = [_unescape(shown) for shown, end in _literals(body) if _is_shown(body, end)]
             for inside in _arrays(body):
                 line.append(b"".join(_unescape(piece) for piece, _ in _literals(inside)))
             if line:
@@ -245,7 +252,8 @@ def _readable(text: str) -> bool:
 def clean(text: str) -> str:
     """The text as it is kept: no zero-width or control characters the database refuses, blank lines folded, at most 60,000 characters."""
     text = re.sub(r"[\u0001-\u0008\u000b\u000c\u000e-\u001f\u007f-\u009f​  ‪-‮⁠-⁤⁦-⁩﻿]", "", text)
-    text = re.sub(r"(?<![ \t])[ \t]+\n", "\n", text)   # (the look-behind: a run of spaces is tried once, from its start)
+    *lines, last = text.split("\n")
+    text = "\n".join([*(line.rstrip(" \t") for line in lines), last])   # blanks at the ends of lines go
     text = re.sub(r"\n{3,}", "\n\n", text).strip()
     return text[:MAX_PASTE_CHARS]
 

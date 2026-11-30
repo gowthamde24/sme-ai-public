@@ -17,6 +17,8 @@ from app.tenancy.repository import UpstreamError
 logger = logging.getLogger("app.catalogue.storage")
 
 _BUCKET = re.compile(r"^[a-z0-9][a-z0-9_-]{0,62}$")
+# one part of an object's name: ours are ids and fixed file names. It starts with a letter, a digit or "_" (so never "." or "..") and holds nothing that means anything in a URL
+_SEGMENT = re.compile(r"[A-Za-z0-9_][A-Za-z0-9._-]{0,199}")
 
 
 def _checked_bucket(bucket: str) -> None:
@@ -27,8 +29,7 @@ def _checked_bucket(bucket: str) -> None:
 def _checked(bucket: str, path: str) -> None:
     """A bucket name and an object path become parts of a URL on the storage service: refuse anything that could leave that place (a dot segment, a backslash, a scheme, a query)."""
     _checked_bucket(bucket)
-    parts = path.split("/")
-    if not path or any(p in ("", ".", "..") for p in parts) or "\\" in path or "?" in path or "#" in path or "\x00" in path:
+    if not all(_SEGMENT.fullmatch(part) for part in path.split("/")):
         raise ValueError("storage path refused")
 
 SIGNED_URL_SECONDS = 600
