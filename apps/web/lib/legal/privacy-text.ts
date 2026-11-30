@@ -64,6 +64,7 @@ export const PRIVACY: LegalText = {
         {
           ul: [
             "Your business's records, chats and call text: while the business uses {brand}. When the workspace is deleted, they are deleted with it.",
+            "Invoices and credit notes we have issued: kept, because tax law requires them. Deleting your data never changes an issued invoice: it keeps the billing name, address and GSTIN printed on it.",
             "We do not store the sound of calls, so we have no recording to keep.",
             "The security log: {log_days} days. Waitlist sign-ups and complaints: 12 months.",
             "Phone number documents: not stored by us (section 1). We keep only the registration number, its status and the type of document.",
