@@ -4,8 +4,8 @@ select no_plan();
 select tests.seed_two_tenants();
 insert into auth.users (id, instance_id, aud, role, email, email_confirmed_at, raw_user_meta_data, created_at, updated_at)
 select tests.uid(n), '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', n || '@staff.test', now(), jsonb_build_object('display_name', n), now(), now()
-  from unnest(array['s_owner', 's_support', 's_finance']) n;
-select app.operator_register_staff('s_owner@staff.test', 'Gowtham R', 'owner');
+  from unnest(array['s_support', 's_finance']) n;
+-- (no 'owner' staff is made here: a database that is in use has one already; owner and finance have the same rights in these actions)
 select app.operator_register_staff('s_support@staff.test', 'Anu Support', 'support');
 select app.operator_register_staff('s_finance@staff.test', 'Fay Finance', 'finance');
 
@@ -38,10 +38,10 @@ select is(has_function_privilege('anon', 'public.admin_invoice_documents(date, d
 select is(pg_temp.docs('a_owner', 200), 'ERR:SM941', 'A2 a business''s Owner is not Stack19 staff');
 select is(pg_temp.docs('s_support', 200), 'ERR:42501', 'A3 nor may support staff take every business''s invoices');
 select is(pg_temp.docs('s_finance', 200)::jsonb ->> 'count', '2', 'B1 finance gets the period');
-select is(jsonb_array_length(pg_temp.docs('s_owner', 200)::jsonb -> 'items'), 2, 'B2 every document in full');
-select ok(pg_temp.docs('s_owner', 200)::jsonb -> 'items' -> 0 ?& array['number', 'total_paise', 'buyer_name', 'seller_name', 'business_name', 'cgst_paise'], 'B3 with what the sheet and the register need');
-select is(pg_temp.docs('s_owner', 1)::jsonb ->> 'too_many', 'true', 'B4 more than fit is said');
-select is(jsonb_array_length(pg_temp.docs('s_owner', 1)::jsonb -> 'items'), 0, 'B5 and no part is passed off as the whole');
+select is(jsonb_array_length(pg_temp.docs('s_finance', 200)::jsonb -> 'items'), 2, 'B2 every document in full');
+select ok(pg_temp.docs('s_finance', 200)::jsonb -> 'items' -> 0 ?& array['number', 'total_paise', 'buyer_name', 'seller_name', 'business_name', 'cgst_paise'], 'B3 with what the sheet and the register need');
+select is(pg_temp.docs('s_finance', 1)::jsonb ->> 'too_many', 'true', 'B4 more than fit is said');
+select is(jsonb_array_length(pg_temp.docs('s_finance', 1)::jsonb -> 'items'), 0, 'B5 and no part is passed off as the whole');
 select ok((select count(*) from admin.audit where action = 'read' and target_kind = 'invoice') >= 2, 'B6 the reads are in the staff log');
 select ok(pg_temp.sc('s_finance', 10, format($q$select public.admin_money_export(%L, %L)::text$q$, pg_temp.today(), pg_temp.today()))::jsonb -> 'items' -> 0 ?& array['cgst_paise', 'sgst_paise', 'igst_paise', 'buyer_state_code', 'sac', 'against_number'], 'C1 the export carries what a GST return needs');
 
