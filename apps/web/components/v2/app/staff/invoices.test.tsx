@@ -61,7 +61,7 @@ describe("the staff invoice register", () => {
     await waitFor(() => expect(box().getByLabelText("6-digit code")).toBeInTheDocument());
     fireEvent.change(box().getByLabelText("6-digit code"), { target: { value: "123456" } });
     fireEvent.click(box().getByRole("button", { name: "Confirm and raise credit note" }));
-    expect(await box().findByRole("status")).toHaveTextContent("Credit note C19-2627-000002 for ₹590.00 was raised against S19-2627-000002. It moves no money");
+    expect(await screen.findByRole("status")).toHaveTextContent("Credit note C19-2627-000002 for ₹590.00 was raised against S19-2627-000002. It moves no money");
     expect(h.note).toHaveBeenCalledTimes(2);
     expect(h.note.mock.calls[0]).toEqual(h.note.mock.calls[1]);
     expect(h.note.mock.calls[0][2]).toMatchObject({ totalPaise: 59000, code: "billing_dispute", text: "Charged twice", key: expect.stringMatching(/^cn-[0-9a-f-]{36}$/) });

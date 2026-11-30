@@ -242,6 +242,7 @@
 [data-staff] .sc-money-card { overflow-x: auto; }
 [data-staff] .sc-money-card h2 { padding: 12px 16px 0; }
 [data-staff] .sc-money-card td { white-space: normal; }
+[data-staff] .sc-money-card td[data-label="Number"], [data-staff] .sc-money-card td[data-label="Date"], [data-staff] .sc-money-card .sc-btn { white-space: nowrap; }
 [data-staff] .sc-money-none { padding: 14px 16px; }
 [data-staff] .sc-money-pages { display: flex; gap: 16px; }
 [data-staff] .sc-money-pages a { font-weight: 700; color: var(--sc-ink); }

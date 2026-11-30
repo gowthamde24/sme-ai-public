@@ -256,10 +256,18 @@ describe("the side menu", () => {
     expect(nav.getByText("Compliance").closest(".sc-item")).toHaveTextContent("3");
     expect(nav.getByText("Businesses").closest("a, .sc-item")).toHaveTextContent("128");
     expect(nav.getByRole("link", { name: "Overview" })).toHaveAttribute("aria-current", "page");
-    expect(nav.getAllByRole("link").map((l) => l.getAttribute("href"))).toEqual(["/staff", "/staff/businesses", "/staff/support"]); // only the areas that exist are links
+    expect(nav.getAllByRole("link").map((l) => l.getAttribute("href"))).toEqual(["/staff", "/staff/businesses", "/staff/support", "/staff/invoices"]); // only the areas that exist are links
     expect(screen.getByText("OWNER")).toBeInTheDocument();
     expect(screen.getByText("2FA on")).toBeInTheDocument();
     expect(screen.getByText("Gowtham")).toBeInTheDocument();
+  });
+  it("Money is a link for the owner and finance, and quiet for support (the money screens are not theirs)", () => {
+    for (const [role, link] of [["finance", true], ["support", false]] as const) {
+      render(<StaffSidebar me={ME} overview={overview(role)} keep="" active="money" />);
+      const nav = within(screen.getByRole("navigation", { name: "Staff areas" }));
+      expect(Boolean(nav.getByText("Money").closest("a"))).toBe(link);
+      cleanup();
+    }
   });
   it("shows SUPPORT and FINANCE, and keeps a mock ?role= on the link", () => {
     const { rerender } = render(<StaffSidebar me={{ ...ME, name: "Anu S." }} overview={overview("support")} keep="?role=support" active="overview" />);
