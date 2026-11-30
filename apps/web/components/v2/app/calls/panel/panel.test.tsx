@@ -32,7 +32,7 @@ describe("Before you start calling", () => {
     expect(details.open).toBe(true);
     const rows = within(container.querySelector("ol") as HTMLElement).getAllByRole("listitem");
     expect(rows).toHaveLength(6);
-    expect(rows[0]).toHaveTextContent("Call only people who agreed to be phoned and who also wrote to you in the last 7 days (3 months for an application, such as an admission), bought from you in the last 30 days (about that purchase only), or have consent registered with a consent registrar. Buying or scraping lists is not allowed.");
+    expect(rows[0]).toHaveTextContent("Call only people with a recorded agreement to be phoned, who also wrote to you in the last 7 days (admission applications: 3 months) or have consent registered with a consent registrar. Buying or scraping lists is not allowed.");
     expect(rows[1]).toHaveTextContent("Calls are made only between 10:00 and 21:00.");
     expect(rows[2]).toHaveTextContent("If someone asks not to be called again, we add them to your do-not-call list automatically.");
     expect(rows[3]).toHaveTextContent("Your business is the caller on every call. You are responsible for what is said and who is called.");

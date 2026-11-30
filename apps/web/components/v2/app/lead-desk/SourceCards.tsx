@@ -70,6 +70,8 @@ export function SourceCards({ words, initial, endpoint, base, metaReturn, openCa
             {c.state === "connected" || c.state === "waiting" ? <p className="m-0 text-sm text-ink" data-part="last-lead">{lastLead(t, c)}</p> : c.detail ? <p className="text-sm text-ink">{refText(words, c.codes?.detail, c.detail)}</p> : null}
             {c.problem ? <p className={warnBox} role="alert">{refText(words, c.codes?.problemMessage, c.problem.message)}</p> : null}
             {c.kind === "website" ? <p className={fieldHelp} data-part="website-consent">{t("sc.website.consent" as "sc.meta")}</p> : null}
+            {/* an ad form asks for the agreement itself (owner, 30 Nov 2026): without it that lead is not called */}
+            {c.kind === "meta" || c.kind === "google_ads" ? <p className={fieldHelp} data-part="ad-consent">{t(`sc.${c.kind}.consent` as "sc.meta")}</p> : null}
             {c.kind === "website" && (c.state === "connected" || c.state === "waiting") ? <p className={fieldHelp} data-part="website-recopy">{t("sc.website.recopy")}</p> : null}
             {!c.available ? (
               <p className="m-0 text-sm text-muted" data-part="card-off">{t("sc.unavailable")}</p>
