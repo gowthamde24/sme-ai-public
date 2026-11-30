@@ -37,3 +37,7 @@ Noted when the order settles (card, upi, netbanking, wallet, emi, paylater, othe
 * A failed send is not marked and is tried again on the next pass; a payment is never undone by a mail. With `RECEIPT_EMAIL` on the confirming request no longer mails the receipt itself (no duplicate).
 * **Resend:** `POST .../gst-invoices/{number}/email` (Owner, Admin) mails the invoice to the signed-in person's own address: 3 times at most after the automatic one, then 429 `invoice_mail_limit`.
 * **PDF attachment: not built.** No PDF library is shipped (Pillow only draws pictures); WeasyPrint needs system libraries in the image and reportlab a second layout. Phase 2, the owner's call. The web invoice page prints to PDF from the browser.
+
+## The buyer's state comes before a payment (30 Nov 2026)
+`POST /billing/orders`, `POST /billing/credits/topups` and `POST /billing/subscription-checkout` answer **409 `billing_state_required`** while the workspace has neither a GSTIN nor a chosen billing state. Nothing is asked of the payment provider. The message: "Before you pay, choose your state in Business billing details (or add your GSTIN). It decides the GST on your invoice."
+Web: read `GET /business-profile` (`gstin`, `state_code`); when both are empty, ask for the state first (`PUT /business-profile/billing`, Owner or Admin with the second factor; every field of that body is required, `null` clears it). Confirming a payment already made is never blocked.

@@ -22,6 +22,7 @@ from fastapi import APIRouter, Depends, Path, Query
 from app.admin.routes import _guard
 from app.auth.deps import PrincipalDep, Runtime, TenantContext, get_runtime, require_tenant_role
 from app.billing.errors import NotSupportedError
+from app.businessprofile.routes import require_billing_state
 from app.credits.errors import AlreadyRefundedError, NotAPaidTopupError, NothingUnusedError
 from app.credits.models import (
     InvoiceDetailOut,
@@ -78,6 +79,7 @@ def topup_options(ctx: OwnerAdmin, runtime: RuntimeDep) -> TopupOptionsOut:
 @router.post("/credits/topups", response_model=TopupOrderOut)
 def create_topup(body: TopupOrderIn, ctx: Owner, runtime: RuntimeDep) -> TopupOrderOut:
     """The order the browser's checkout pays. The amount added to the balance is the amount before GST; 18% GST is added on top and is shown separately. The amount is fixed by the stored order: a later call cannot change it."""
+    require_billing_state(runtime, ctx.principal.token, ctx.tenant.id)
     try:
         return _service(runtime).create_topup(ctx.principal.token, ctx.tenant.id, body.amount_rupees)
     except TopupAmountInvalidError:
