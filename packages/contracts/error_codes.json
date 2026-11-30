@@ -2274,6 +2274,18 @@
       "extras": []
     },
     {
+      "code": "invoice_mail_limit",
+      "statuses": [
+        429
+      ],
+      "areas": [
+        "credits"
+      ],
+      "default_message": "This invoice was already e-mailed the most times allowed. Download it from the screen instead.",
+      "wait": true,
+      "extras": []
+    },
+    {
       "code": "invoice_number_used",
       "statuses": [
         409
@@ -5237,6 +5249,18 @@
         "signup"
       ],
       "default_message": "That did not work. Please try again.",
+      "wait": false,
+      "extras": []
+    },
+    {
+      "code": "signup_unavailable",
+      "statuses": [
+        503
+      ],
+      "areas": [
+        "signup"
+      ],
+      "default_message": "Sign-up is not available right now.",
       "wait": false,
       "extras": []
     },

@@ -180,6 +180,7 @@ invalid_value
 invitation_invalid
 invitation_locked
 invitation_not_pending
+invoice_mail_limit
 invoice_number_used
 job_locked
 job_not_set_up
@@ -419,6 +420,7 @@ sheets_unavailable
 shop_closed
 signup_closed
 signup_refused
+signup_unavailable
 site_contact_invalid
 sites_unavailable
 slot_full

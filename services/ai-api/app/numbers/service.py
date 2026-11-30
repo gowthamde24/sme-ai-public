@@ -62,7 +62,9 @@ class NumberRepository(Protocol):
 
 
 class PostgrestNumberRepository:
-    def __init__(self, rest_url: str, anon_key: str, *, client: Any = None) -> None:
+    def __init__(self, rest_url: str, anon_key: str, *, client: Any = None, server_token: Callable[[], str] | None = None, from_request: bool = False) -> None:
+        self._server_token = server_token
+        self._from_request = from_request
         self._rpc = RpcClient(rest_url, anon_key, {"SM931": NotOnPlan, "SM932": AlreadyHasNumber, "SM933": Paused, "SM934": DailyLimit, "SM935": NumberTaken}, client=client)
 
     def check(self, token: str, tenant_id: uuid.UUID) -> str | None:
@@ -72,7 +74,13 @@ class PostgrestNumberRepository:
     def begin(self, token: str, tenant_id: uuid.UUID, number: str, kind: str) -> uuid.UUID:
         return uuid.UUID(str(self._rpc.call(token, "number_claim_begin", {"p_tenant_id": str(tenant_id), "p_number": number, "p_kind": kind})))
 
+    def can_report(self) -> bool:
+        """May this process tell the database how a number purchase ended? The database takes that from a server identity only."""
+        return not self._from_request or self._server_token is not None
+
     def finish(self, token: str, claim_id: uuid.UUID, state: str, reason: str | None = None, cost_paise: int | None = None, order_number: str | None = None) -> None:
+        if self._server_token is not None:
+            token = self._server_token()
         self._rpc.call(token, "number_claim_finish", {"p_id": str(claim_id), "p_state": state, "p_reason": reason, "p_cost_paise": cost_paise, "p_order_number": order_number})
 
     def attach(self, token: str, claim_id: uuid.UUID) -> dict[str, Any]:
@@ -146,6 +154,8 @@ class NumberService:
             if client_id is None:
                 raise PickerBlocked("kyc_required")
             buyer = replace(buyer, client_id=client_id)
+        if not getattr(self._repo, "can_report", lambda: True)():   # nothing is bought that could not be recorded
+            raise PickerBlocked("unavailable")
         claim_id = self._repo.begin(token, tenant_id, number, kind)   # every platform rule, atomically, or a closed refusal
         try:
             bought = buy(self._api, buyer, number, kind)

@@ -98,3 +98,33 @@ select pg_temp.patch_once(f::regprocedure, 'perform app.require_aal2();', 'perfo
 -- how a paid line's channel purchase ended is reported by a server identity (the billing account or the worker)
 select pg_temp.patch_once('public.extra_line_channel_result(uuid,boolean,text)'::regprocedure,
   'not (app.is_scheduler() or app.has_tenant_role(r.tenant_id, array[''owner'']::public.app_role[]))', 'not (app.is_scheduler() or app.is_billing_webhook())');
+
+-- ------------------------------------------------------------------------------------------------------------------------------ the end of a number purchase
+-- the purchase happens at the phone company, from the server; only a server identity says how it ended
+select pg_temp.patch_once('public.number_claim_finish(uuid,text,text,bigint,text)'::regprocedure,
+  'not app.has_tenant_role(r.tenant_id, array[''owner'']::public.app_role[])', 'not (app.is_scheduler() or app.is_billing_webhook())');
+
+-- ------------------------------------------------------------------------------------------------------------------------------ a new phone check at sign-up
+-- the server makes and sends the code, so only the server's identity opens a check, for the signed-in person it names
+revoke execute on function public.signup_phone_start(text, text, text) from authenticated;
+create function public.signup_phone_start_for(p_user uuid, p_phone_hash text, p_code_hash text, p_ip_hash text default null) returns jsonb language plpgsql security definer set search_path = '' as
+$$
+declare
+  v_claims text := current_setting('request.jwt.claims', true);
+  v_sub    text := current_setting('request.jwt.claim.sub', true);
+  v_out    jsonb;
+begin
+  perform pricing.webhook_only();
+  if p_user is null then
+    raise exception 'invalid input' using errcode = '22023';
+  end if;
+  -- the check's own rules read the caller: for its duration the caller is the person the server named (put back before returning; an error ends the whole transaction)
+  perform set_config('request.jwt.claims', jsonb_build_object('sub', p_user, 'role', 'authenticated')::text, true);
+  perform set_config('request.jwt.claim.sub', p_user::text, true);
+  v_out := public.signup_phone_start(p_phone_hash, p_code_hash, p_ip_hash);
+  perform set_config('request.jwt.claims', coalesce(v_claims, ''), true);
+  perform set_config('request.jwt.claim.sub', coalesce(v_sub, ''), true);
+  return v_out;
+end $$;
+revoke all on function public.signup_phone_start_for(uuid, text, text, text) from public, anon;
+grant execute on function public.signup_phone_start_for(uuid, text, text, text) to authenticated;

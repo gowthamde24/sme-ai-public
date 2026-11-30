@@ -12,7 +12,7 @@ Every refusal has one body: `{"error": {"code", "message", "retry_after", "reque
 - Extras are optional and differ by code. The common ones: `reason` (a closed word), `until` (a time), `fields` (the NAMES of the refused fields). Some codes carry others (the Extras column lists the keys per code). They do not repeat what the person submitted. **A client must treat every extra field as optional and ignore one it does not know.**
 - A code the web does not know yet: show `message` (the server's English sentence) or the generic "Something went wrong", plus `request_id`.
 
-## Codes (504)
+## Codes (506)
 
 | Code | Status | Area | Wait | Extras | Sentence the server sends today |
 |---|---|---|---|---|---|
@@ -198,6 +198,7 @@ Every refusal has one body: `{"error": {"code", "message", "retry_after", "reque
 | `invitation_invalid` | 400 | team |  |  | That code is not valid. Check it and try again, or ask for a new one. |
 | `invitation_locked` | 429 | team | yes |  | Too many tries. Wait a little and try again. |
 | `invitation_not_pending` | 409 | main |  |  | That invitation was already used. |
+| `invoice_mail_limit` | 429 | credits | yes |  | This invoice was already e-mailed the most times allowed. Download it from the screen instead. |
 | `invoice_number_used` | 409 | main |  |  | That invoice number is already used. |
 | `job_locked` | 409 | jobs |  |  | This was approved or set up in another way, so it cannot be changed here. |
 | `job_not_set_up` | 409 | jobs |  |  | There is nothing to change here yet. Set the job up first. |
@@ -437,6 +438,7 @@ Every refusal has one body: `{"error": {"code", "message", "retry_after", "reque
 | `shop_closed` | 409 | main |  |  | The shop is closed that day. |
 | `signup_closed` | 409 | signup |  |  | Sign-up is not open yet. |
 | `signup_refused` | 409 | signup |  |  | That did not work. Please try again. |
+| `signup_unavailable` | 503 | signup |  |  | Sign-up is not available right now. |
 | `site_contact_invalid` | 422 | main |  |  | That site contact is not a contact of this business. |
 | `sites_unavailable` | 503 | sites |  |  | Sites are not available right now. |
 | `slot_full` | 409 | main |  |  | Every place in that time is taken. Choose another time. |

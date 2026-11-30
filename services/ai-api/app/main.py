@@ -395,7 +395,9 @@ def _call_commands(settings: Settings, config: AuthConfig, phone: Any, live: Liv
     )
 
 
-def _signup_service(settings: Settings, config: AuthConfig) -> SignupService | None:
+def _signup_service(
+    settings: Settings, config: AuthConfig, billing_webhook: Any = None
+) -> SignupService | None:
     """Opening sign-up: None unless SIGNUP_OPEN.
 
     The phone and code hashes are keyed with the suppression key (refused at start-up without
@@ -432,7 +434,11 @@ def _signup_service(settings: Settings, config: AuthConfig) -> SignupService | N
         )
     secret = hashlib.sha256(b"signup-opening:" + key.get_secret_value().encode()).digest()
     return SignupService(
-        SignupRepository(config.rest_url, config.anon_key),
+        SignupRepository(
+            config.rest_url,
+            config.anon_key,
+            server_token=billing_webhook.token if billing_webhook is not None else None,
+        ),
         secret,
         sender,
         echo_code=echo,
@@ -719,7 +725,7 @@ def build_runtime(settings: Settings) -> Runtime | None:
             if pricing_service is not None
             else None
         ),
-        signup=_signup_service(settings, config),
+        signup=_signup_service(settings, config, billing_webhook),
         billing_webhook=billing_webhook,
         admin=(
             AdminService(
@@ -732,7 +738,13 @@ def build_runtime(settings: Settings) -> Runtime | None:
         assistant_status=AssistantStatusService(
             PostgrestStatusRepository(config.rest_url, config.anon_key)
         ),
-        numbers=build_numbers(settings, config.rest_url, config.anon_key, business_kyc),
+        numbers=build_numbers(
+            settings,
+            config.rest_url,
+            config.anon_key,
+            business_kyc,
+            server_token=billing_webhook.token if billing_webhook is not None else None,
+        ),
         compliance=ComplianceService(RpcClient(config.rest_url, config.anon_key)),
         extra_lines=build_extra_lines(
             settings,

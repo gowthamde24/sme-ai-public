@@ -87,3 +87,36 @@ def test_a_channel_result_is_reported_by_a_server_identity_only() -> None:
     assert seen == ["Bearer server-token", "Bearer scheduler-token"]
     assert api.can_report() and worker.can_report()
     assert not PostgrestLinesRepository("http://db.test/rest/v1", "anon", client=client, from_request=True).can_report()
+
+
+def _recording(seen: list[tuple[str, str, dict[str, Any]]]) -> httpx.Client:
+    def handler(request: httpx.Request) -> httpx.Response:
+        seen.append((request.url.path.rsplit("/", 1)[1], request.headers["authorization"], json.loads(request.content or b"{}")))
+        return httpx.Response(200, content=b'{"ok": true}', headers={"content-type": "application/json"})
+
+    return httpx.Client(transport=httpx.MockTransport(handler), base_url="http://db.test/rest/v1")
+
+
+def test_a_phone_check_is_opened_by_the_server_for_the_signed_in_person() -> None:
+    from app.errors import ApiError
+    from app.rpc_base import RpcClient
+    from app.signup.service import SignupRepository
+
+    seen: list[tuple[str, str, dict[str, Any]]] = []
+    rpc = RpcClient("http://db.test/rest/v1", "anon", {}, client=_recording(seen))
+    person = uuid.UUID("22222222-2222-4222-8222-222222222222")
+    SignupRepository("http://db.test/rest/v1", "anon", rpc=rpc, server_token=lambda: "server-token").phone_start(person, "a" * 64, "b" * 64, None)
+    assert [(s[0], s[1], s[2]["p_user"]) for s in seen] == [("signup_phone_start_for", "Bearer server-token", str(person))]
+    with pytest.raises(ApiError) as refused:
+        SignupRepository("http://db.test/rest/v1", "anon", rpc=rpc).phone_start(person, "a" * 64, "b" * 64, None)
+    assert refused.value.status_code == 503 and len(seen) == 1
+
+
+def test_the_end_of_a_number_purchase_is_reported_by_the_server() -> None:
+    from app.numbers.service import PostgrestNumberRepository
+
+    seen: list[tuple[str, str, dict[str, Any]]] = []
+    api = PostgrestNumberRepository("http://db.test/rest/v1", "anon", client=_recording(seen), server_token=lambda: "server-token", from_request=True)
+    api.finish("user-token", TENANT, "routed")
+    assert [(s[0], s[1]) for s in seen] == [("number_claim_finish", "Bearer server-token")] and api.can_report()
+    assert not PostgrestNumberRepository("http://db.test/rest/v1", "anon", client=_recording(seen), from_request=True).can_report()
