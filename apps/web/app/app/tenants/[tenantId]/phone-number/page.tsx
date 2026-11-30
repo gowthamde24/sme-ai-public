@@ -117,6 +117,10 @@ export default async function PhoneNumberPage({ params, searchParams }: PageProp
                 }}
               />
             </div>
+            <div className="mt-6 flex min-w-0 flex-col gap-4">
+              {once}
+              {rules}
+            </div>
           </main>
         );
       }
@@ -145,6 +149,10 @@ export default async function PhoneNumberPage({ params, searchParams }: PageProp
                 uploadUrl: `${here}/kyc-document`,
               }}
             />
+          </div>
+          <div className="mt-6 flex min-w-0 flex-col gap-4">
+            {once}
+            {rules}
           </div>
         </main>
       );
