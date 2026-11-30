@@ -163,10 +163,13 @@ export function NumberChoice({ t, search, types = NUMBER_TYPES, price, picked, o
               {here.map((n) => (
                 <label key={n.number} data-number={n.number} className={`flex min-h-11 cursor-pointer items-center gap-3 border-b border-line px-2 py-2 first:border-t first:border-t-ink ${picked?.number === n.number ? "bg-surface-2" : ""}`}>
                   <input type="radio" name={`${idPrefix}-number`} value={n.number} checked={picked?.number === n.number} onChange={() => onPick(n)} className="size-5 shrink-0 accent-ink" />
-                  <b className="min-w-0 text-[17px] font-semibold tabular-nums text-ink">{n.display}</b>
-                  <small className="ml-auto text-right text-sm text-muted" data-part="number-price">
-                    {rowText(n)}
-                  </small>
+                  {/* on a phone the price goes under the number, so the number stays on one line (it broke into three at 360 px) */}
+                  <span className="flex min-w-0 flex-1 flex-col sm:flex-row sm:items-center sm:justify-between sm:gap-3">
+                    <b className="whitespace-nowrap text-[17px] font-semibold tabular-nums text-ink">{n.display}</b>
+                    <small className="min-w-0 text-sm text-muted sm:text-right" data-part="number-price">
+                      {rowText(n)}
+                    </small>
+                  </span>
                 </label>
               ))}
             </div>
