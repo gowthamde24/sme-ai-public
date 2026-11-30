@@ -85,7 +85,7 @@ The customer is already in your leads. Place the visit by hand in Appointments.
 - Calendly You are closed then
 {label="Lead forms and web forms"}
 ## Lead forms and web forms
-Steps to send the answers of Google Ads, Typeform, Tally, Jotform, LinkedIn, Webflow forms and TradeIndia mails to your lead address. Your own form records the person's agreement to be called only if it sends it. Without it the lead is shown, not called automatically. The Website form card's snippet has the box.
+Steps to send the answers of Google Ads, Typeform, Tally, Jotform, LinkedIn, Webflow forms and TradeIndia mails to your lead address. Your own form records the person's agreement to be called only if it sends it. Without it the lead is shown, not called automatically. The Website form card's snippet has the box. The ticked words must mention calling, for example “may call or WhatsApp me”.
 -
 ### Typeform
 A form that posts to your lead address

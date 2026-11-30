@@ -108289,10 +108289,10 @@
   "humanOnly": true
  },
  "sc.meta.consent": {
-  "en": "Your ad form must ask this itself. In its custom disclaimer, add a box that is not pre-ticked: “Yes, call me about my enquiry”. A lead without the tick is shown, not called automatically.",
-  "te": "మీ యాడ్ ఫారమ్‌లోనే ఇది అడగాలి. దాని custom disclaimer లో ముందే టిక్ కాని బాక్స్ పెట్టండి: “Yes, call me about my enquiry”. టిక్ లేని లీడ్ కనిపిస్తుంది, దానికి ఆటోమేటిక్ కాల్ వెళ్ళదు.",
-  "hi": "आपके ऐड फ़ॉर्म को यह ख़ुद पूछना होगा। उसके custom disclaimer में पहले से टिक न हुआ बॉक्स जोड़ें: “Yes, call me about my enquiry”। बिना टिक वाली लीड दिखेगी, उसे ऑटोमैटिक कॉल नहीं होगी।",
-  "kn": "ನಿಮ್ಮ ಆ್ಯಡ್ ಫಾರ್ಮ್‌ನಲ್ಲೇ ಇದನ್ನು ಕೇಳಬೇಕು. ಅದರ custom disclaimer ನಲ್ಲಿ ಮೊದಲೇ ಟಿಕ್ ಆಗದ ಬಾಕ್ಸ್ ಸೇರಿಸಿ: “Yes, call me about my enquiry”. ಟಿಕ್ ಇಲ್ಲದ ಲೀಡ್ ಕಾಣುತ್ತದೆ, ಅದಕ್ಕೆ ಆಟೋಮ್ಯಾಟಿಕ್ ಕಾಲ್ ಹೋಗುವುದಿಲ್ಲ.",
+  "en": "Your ad form must ask this itself. In its custom disclaimer, add a box that is not pre-ticked: “Yes, call me about my enquiry”. A lead without the tick is shown, not called automatically. The ticked words must mention calling, for example “may call or WhatsApp me”.",
+  "te": "మీ యాడ్ ఫారమ్‌లోనే ఇది అడగాలి. దాని custom disclaimer లో ముందే టిక్ కాని బాక్స్ పెట్టండి: “Yes, call me about my enquiry”. టిక్ లేని లీడ్ కనిపిస్తుంది, దానికి ఆటోమేటిక్ కాల్ వెళ్ళదు. టిక్ చేసే వాక్యంలో కాల్ గురించి ఉండాలి, ఉదాహరణకు “may call or WhatsApp me”.",
+  "hi": "ऐड फ़ॉर्म को यह ख़ुद पूछना होगा। उसके custom disclaimer में बिना पहले-टिक बॉक्स जोड़ें: “Yes, call me about my enquiry”। बिना टिक लीड दिखेगी, ऑटोमैटिक कॉल नहीं। टिक वाले वाक्य में कॉल का ज़िक्र हो, जैसे “may call or WhatsApp me”।",
+  "kn": "ನಿಮ್ಮ ಆ್ಯಡ್ ಫಾರ್ಮ್‌ನಲ್ಲೇ ಇದನ್ನು ಕೇಳಬೇಕು. ಅದರ custom disclaimer ನಲ್ಲಿ ಮೊದಲೇ ಟಿಕ್ ಆಗದ ಬಾಕ್ಸ್ ಸೇರಿಸಿ: “Yes, call me about my enquiry”. ಟಿಕ್ ಇಲ್ಲದ ಲೀಡ್ ಕಾಣುತ್ತದೆ, ಅದಕ್ಕೆ ಆಟೋಮ್ಯಾಟಿಕ್ ಕಾಲ್ ಹೋಗುವುದಿಲ್ಲ. ಟಿಕ್ ಮಾಡುವ ವಾಕ್ಯದಲ್ಲಿ ಕಾಲ್ ಬಗ್ಗೆ ಇರಬೇಕು, ಉದಾಹರಣೆಗೆ “may call or WhatsApp me”.",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
@@ -136257,10 +136257,10 @@
   }
  },
  "cn.group.forms.consent": {
-  "en": "Your own form records the person's agreement to be called only if it sends it. Without it the lead is shown, not called automatically. The Website form card's snippet has the box.",
-  "te": "మీ సొంత ఫారమ్ అనుమతి పంపితేనే కాల్‌కి ఆ వ్యక్తి అనుమతి రికార్డ్ అవుతుంది. లేకపోతే లీడ్ కనిపిస్తుంది, ఆటోమేటిక్ కాల్ వెళ్ళదు. Website form కార్డ్ స్నిప్పెట్‌లో ఆ బాక్స్ ఉంది.",
-  "hi": "आपका अपना फ़ॉर्म कॉल की अनुमति तभी रिकॉर्ड करता है जब वह उसे भेजे। उसके बिना लीड दिखती है, ऑटोमैटिक कॉल नहीं होती। Website form कार्ड के स्निपेट में वह बॉक्स है।",
-  "kn": "ನಿಮ್ಮ ಸ್ವಂತ ಫಾರ್ಮ್ ಒಪ್ಪಿಗೆ ಕಳುಹಿಸಿದರೆ ಮಾತ್ರ ಕಾಲ್‌ಗೆ ವ್ಯಕ್ತಿಯ ಒಪ್ಪಿಗೆ ರೆಕಾರ್ಡ್ ಆಗುತ್ತದೆ. ಇಲ್ಲದಿದ್ದರೆ ಲೀಡ್ ಕಾಣುತ್ತದೆ, ಆಟೋಮ್ಯಾಟಿಕ್ ಕಾಲ್ ಹೋಗುವುದಿಲ್ಲ. Website form ಕಾರ್ಡ್‌ನ ಸ್ನಿಪೆಟ್‌ನಲ್ಲಿ ಆ ಬಾಕ್ಸ್ ಇದೆ.",
+  "en": "Your own form records the person's agreement to be called only if it sends it. Without it the lead is shown, not called automatically. The Website form card's snippet has the box. The ticked words must mention calling, for example “may call or WhatsApp me”.",
+  "te": "మీ సొంత ఫారమ్ అనుమతి పంపితేనే కాల్‌కి ఆ వ్యక్తి అనుమతి రికార్డ్ అవుతుంది. లేకపోతే లీడ్ కనిపిస్తుంది, ఆటోమేటిక్ కాల్ వెళ్ళదు. Website form కార్డ్ స్నిప్పెట్‌లో ఆ బాక్స్ ఉంది. టిక్ చేసే వాక్యంలో కాల్ గురించి ఉండాలి, ఉదాహరణకు “may call or WhatsApp me”.",
+  "hi": "आपका अपना फ़ॉर्म कॉल की अनुमति तभी रिकॉर्ड करता है जब वह उसे भेजे; वरना लीड दिखती है, ऑटोमैटिक कॉल नहीं। Website form कार्ड के स्निपेट में वह बॉक्स है। टिक वाले वाक्य में कॉल का ज़िक्र हो, जैसे “may call or WhatsApp me”।",
+  "kn": "ನಿಮ್ಮ ಸ್ವಂತ ಫಾರ್ಮ್ ಒಪ್ಪಿಗೆ ಕಳುಹಿಸಿದರೆ ಮಾತ್ರ ಕಾಲ್‌ಗೆ ವ್ಯಕ್ತಿಯ ಒಪ್ಪಿಗೆ ರೆಕಾರ್ಡ್ ಆಗುತ್ತದೆ. ಇಲ್ಲದಿದ್ದರೆ ಲೀಡ್ ಕಾಣುತ್ತದೆ, ಆಟೋಮ್ಯಾಟಿಕ್ ಕಾಲ್ ಹೋಗುವುದಿಲ್ಲ. Website form ಕಾರ್ಡ್‌ನ ಸ್ನಿಪೆಟ್‌ನಲ್ಲಿ ಆ ಬಾಕ್ಸ್ ಇದೆ. ಟಿಕ್ ಮಾಡುವ ವಾಕ್ಯದಲ್ಲಿ ಕಾಲ್ ಬಗ್ಗೆ ಇರಬೇಕು, ಉದಾಹರಣೆಗೆ “may call or WhatsApp me”.",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
