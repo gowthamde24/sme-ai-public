@@ -9,6 +9,6 @@ Read the six rules
 - 2 Calls are made only between 10:00 and 21:00.
 - 3 If someone asks not to be called again, we add them to your do-not-call list automatically.
 - 4 Your business is the caller on every call. You are responsible for what is said and who is called.
-- 5 Every call starts by saying it is an AI assistant calling for your business.
+- 5 By default every call starts by saying it is an AI assistant calling for your business. It never claims to be a person, and says it is an AI when asked.
 - 6 Registered telemarketing rules (DND/DLT) may apply to your business.
 [Learn more](/acceptable-use)
