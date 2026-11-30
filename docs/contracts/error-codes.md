@@ -12,7 +12,7 @@ Every refusal has one body: `{"error": {"code", "message", "retry_after", "reque
 - Extras are optional and differ by code. The common ones: `reason` (a closed word), `until` (a time), `fields` (the NAMES of the refused fields). Some codes carry others (the Extras column lists the keys per code). They do not repeat what the person submitted. **A client must treat every extra field as optional and ignore one it does not know.**
 - A code the web does not know yet: show `message` (the server's English sentence) or the generic "Something went wrong", plus `request_id`.
 
-## Codes (507)
+## Codes (508)
 
 | Code | Status | Area | Wait | Extras | Sentence the server sends today |
 |---|---|---|---|---|---|
@@ -26,6 +26,7 @@ Every refusal has one body: `{"error": {"code", "message", "retry_after", "reque
 | `agents_disabled` | 409 | assistant, main |  |  | Agents are not enabled for this workspace. |
 | `agents_unavailable` | 503 | agent_runs |  |  | Agents are not available right now. |
 | `ai_limit` | 429 | jobs | yes | reason | That is enough describing for today. Try again tomorrow. |
+| `ai_promise_stale` | 409 | talk_training |  |  | The wording has changed. Read the new one and accept it. |
 | `ai_team_unavailable` | 503 | ai_team |  |  | This is not available right now. |
 | `ai_undertaking_required` | 409 | talk_training |  |  | To stop saying it is an AI assistant, first accept the written undertaking. |
 | `already_has_number` | 409 | phone_numbers |  |  | This business already has a phone number. Give it back first. |

@@ -41,7 +41,7 @@ def test_the_resolver_follows_the_job_then_the_business_then_off() -> None:
 
 
 def test_the_setting_is_read_from_the_talk_training_document_and_an_unreadable_one_is_on() -> None:
-    undertaking = {"ai_off_undertaking": {"at": "2026-11-26", "by": "owner"}}
+    undertaking = {"ai_off_undertaking": {"at": "2026-11-26", "by": "owner", "version": "ai-mention-off-2026-11-30"}}
     assert greeting.setting_of({"say_ai_when_greeting": True}) is True and greeting.setting_of({"say_ai_when_greeting": False, **undertaking}) is False
     assert greeting.setting_of({"say_ai_when_greeting": False}) is None, "an OFF without the stored undertaking is read as not chosen (ON)"
     assert greeting.setting_of({}) is None and greeting.setting_of(None) is None and greeting.setting_of({"say_ai_when_greeting": "yes"}) is None

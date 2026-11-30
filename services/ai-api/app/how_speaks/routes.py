@@ -37,7 +37,7 @@ from app.opening import greeting
 from app.speaking.models import LanguageStyle, SpeakingStyleIn
 from app.talk_training import introduce
 from app.talk_training.models import TalkTraining
-from app.talk_training.routes import _defaults, _repo
+from app.talk_training.routes import _defaults, _repo, check_promise_version
 from app.telephony import ambience, background_samples
 from app.telephony import tone as tone_mod
 from app.tenancy.models import Role
@@ -134,6 +134,7 @@ def put_how_assistant_speaks(ctx: OwnerStrong, runtime: RuntimeDep, body: HowAss
     response.headers["Cache-Control"] = "no-store"
     sent = body.model_fields_set
     if body.say_ai_undertaking is not None:   # the Owner accepted the written undertaking: stored first (when and who), so the "off" in the same request is allowed
+        check_promise_version(body.say_ai_undertaking.version)
         _, current = _row_and_training(runtime, ctx)
         _repo(runtime).save_undertaking(ctx.principal.token, ctx.tenant.id, current.model_dump(mode="json"), str(ctx.principal.user_id), datetime.now(UTC).isoformat(timespec="seconds"), greeting.UNDERTAKING_VERSION)
     # 1. check every part before writing any

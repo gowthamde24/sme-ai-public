@@ -10,6 +10,7 @@ export const API_ERROR_CODES = [
   "agents_disabled",
   "agents_unavailable",
   "ai_limit",
+  "ai_promise_stale",
   "ai_team_unavailable",
   "ai_undertaking_required",
   "already_has_number",

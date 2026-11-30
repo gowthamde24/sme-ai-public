@@ -19,7 +19,17 @@ from app.opening.render import _OPENERS
 JOB_OVERRIDES = ("business", "on", "off")
 DEFAULT = True
 UNDERTAKING_KEY = "ai_off_undertaking"
-UNDERTAKING_VERSION = "2026-11"
+# The written promise the Owner accepts before the mention can be off (owner-approved wording, 30 Nov 2026). The database knows the same version (app.ai_mention_promise_version()): a new wording is a new
+# version, and an acceptance of an older one no longer counts (the mention is ON again until the new one is accepted).
+UNDERTAKING_VERSION = "ai-mention-off-2026-11-30"
+PROMISE_TITLE = "Turn off the AI mention in the opening line?"
+PROMISE_LEAD = "I understand and agree:"
+PROMISE_POINTS = (
+    "My assistant will no longer say it's an AI in its opening line.",
+    "It will still say it's an AI whenever a caller asks, and will never claim to be a person.",
+    "My business is the caller. I'm responsible for following the law, including telling callers anything the law requires, and for complaints or penalties that result from my calls.",
+    "I won't use this to make anyone believe they're talking to a person.",
+)
 # the jobs that speak to a customer (docs/contracts/jobs-detail.md): each may override the business setting; their words are the Talk training document's `say_ai_by_job`
 JOB_KINDS = ("speed_to_lead", "answer_calls", "followups", "store_visits", "offers")
 # which job a Lead Desk task call belongs to, by the task's template (a template not listed is no job's: the business setting applies)
@@ -39,9 +49,9 @@ ASK = {
 
 
 def has_undertaking(doc: Mapping[str, object] | None) -> bool:
-    """The Owner accepted the written undertaking that allows the mention to be switched off (a stored date and who). Anything else is no undertaking."""
+    """The Owner accepted the CURRENT written promise that allows the mention to be switched off (a stored date, who, and this version of the wording). Anything else is no promise."""
     u = doc.get(UNDERTAKING_KEY) if isinstance(doc, Mapping) else None
-    return isinstance(u, Mapping) and bool(u.get("at")) and bool(u.get("by"))
+    return isinstance(u, Mapping) and bool(u.get("at")) and bool(u.get("by")) and u.get("version") == UNDERTAKING_VERSION
 
 
 def disclosure_off_in(doc: Mapping[str, object] | None) -> bool:

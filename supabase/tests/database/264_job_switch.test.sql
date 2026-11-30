@@ -23,11 +23,11 @@ $$;
 insert into public.talk_training (tenant_id, doc, updated_by) values (tests.tid('a'), '{"ai_off_undertaking": {"at": "2026-11-26", "by": "owner"}, "say_ai_when_greeting": false, "say_ai_by_job": {"followups": "on", "store_visits": "off"}}'::jsonb, tests.uid('a_owner'))
   on conflict (tenant_id) do update set doc = excluded.doc;
 select is(app.outbox_mention_ai(tests.tid('a'), 'followup'), true, 'A1 the follow-ups job says it is on: the line is added although the business setting is off');
-select is(app.outbox_mention_ai(tests.tid('a'), 'visit'), false, 'A2 the store-visits job off, the business off: no line');
-select is(app.outbox_mention_ai(tests.tid('a'), 'info'), false, 'A3 a message of no job follows the business setting (off)');
-select is(app.outbox_mention_ai(tests.tid('a'), null), false, 'A4 no category: the business setting');
+select is(app.outbox_mention_ai(tests.tid('a'), 'visit'), true, 'A2 WhatsApp is not part of the opening-line setting (30 Nov 2026): the line stays');
+select is(app.outbox_mention_ai(tests.tid('a'), 'info'), true, 'A3 WhatsApp is not part of the opening-line setting (30 Nov 2026): the line stays');
+select is(app.outbox_mention_ai(tests.tid('a'), null), true, 'A4 WhatsApp is not part of the opening-line setting (30 Nov 2026): the line stays');
 update public.talk_training set doc = '{"ai_off_undertaking": {"at": "2026-11-26", "by": "owner"}, "say_ai_when_greeting": true, "say_ai_by_job": {"followups": "on", "store_visits": "off"}}'::jsonb where tenant_id = tests.tid('a');
-select is(app.outbox_mention_ai(tests.tid('a'), 'visit'), false, 'A5 the business on, the store-visits job off: no line');
+select is(app.outbox_mention_ai(tests.tid('a'), 'visit'), true, 'A5 WhatsApp is not part of the opening-line setting (30 Nov 2026): the line stays');
 select is(app.outbox_mention_ai(tests.tid('a'), 'followup'), true, 'A6 ... the follow-ups job on: the line');
 select is(app.outbox_mention_ai(tests.tid('a'), 'order_status'), true, 'A7 ... a message of no job: the business setting (on)');
 update public.talk_training set doc = '{"say_ai_when_greeting": true, "say_ai_by_job": {"followups": "yes", "store_visits": 3}}'::jsonb where tenant_id = tests.tid('a');
