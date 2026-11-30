@@ -684,6 +684,7 @@ def build_runtime(settings: Settings) -> Runtime | None:
         mail_sender=_notice_sender(settings),
         receipt_email=settings.receipt_email,
         public_web_base_url=settings.public_web_base_url,
+        mail_reply_to=settings.mail_reply_to,
         notifications=build_notifications(settings, config),
         research_web=build_research_web(settings),
         research_usage=PostgrestResearchUsageRepository(config.rest_url, config.anon_key),

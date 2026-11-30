@@ -137,6 +137,7 @@ class Runtime:
     # RECEIPT_EMAIL on: the worker mails each paid invoice's receipt (not the confirming request)
     receipt_email: bool = False
     public_web_base_url: str | None = None
+    mail_reply_to: str | None = None   # MAIL_REPLY_TO: the support address a receipt names
     # job CK: packs and modules (the database), the sign-up cards (the files), custom fields,
     # and which sign-up providers are on
     packs: PacksRepository | None = None

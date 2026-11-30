@@ -21,7 +21,6 @@ from app.credits.service import invoice_out
 from app.tenancy.repository import RepositoryError
 
 logger = logging.getLogger("app.credits.receipt_email")
-SUPPORT_EMAIL = "support@stack19.com"
 
 
 def invoice_link(base_url: str | None, tenant_id: uuid.UUID | str, number: str) -> str | None:
@@ -30,7 +29,7 @@ def invoice_link(base_url: str | None, tenant_id: uuid.UUID | str, number: str) 
     return f"{base_url.rstrip('/')}/app/tenants/{tenant_id}/billing/invoices/{number}"
 
 
-def compose_receipt(inv: InvoiceDetailOut, to: str, tenant_id: uuid.UUID | str, base_url: str | None, *, support_email: str = SUPPORT_EMAIL, attempt: str = "") -> Email:
+def compose_receipt(inv: InvoiceDetailOut, to: str, tenant_id: uuid.UUID | str, base_url: str | None, *, support_email: str | None = None, attempt: str = "") -> Email:
     """Subject "Receipt from Stack19: ₹590 paid, invoice S19-2627-000019". A credit note is not a receipt: it gets its own subject. The HTML is the invoice sheet of the web page, built for mail clients."""
     paid = inv.kind != "credit_note"
     subject = f"Receipt from Stack19: {inv.total_text} paid, invoice {inv.number}" if paid else f"Credit note from Stack19: {inv.total_text}, {inv.number}"
@@ -46,7 +45,7 @@ def _key(tenant_id: str, number: str, *content: str) -> str:
     return f"receipt:{tenant_id}:{number}:{digest}"
 
 
-def _text(inv: InvoiceDetailOut, link: str | None, support_email: str) -> str:
+def _text(inv: InvoiceDetailOut, link: str | None, support_email: str | None) -> str:
     paid = inv.kind != "credit_note"
     out = [f"{'Paid' if paid else 'Credit note'} {inv.total_text}", f"{inv.title} {inv.number}, dated {inv.issued_at.date().isoformat()}", ""]
     if inv.seller and inv.seller.legal_name:
@@ -85,7 +84,9 @@ def _text(inv: InvoiceDetailOut, link: str | None, support_email: str) -> str:
         out += ["", "This is not yet a tax invoice: the seller's company details are still to be entered. We will send the final invoice when they are."]
     if link:
         out += ["", f"View the invoice (sign-in needed): {link}"]
-    out += ["", f"Questions? Write to {support_email}.", "", "Stack19 - stack19.com"]
+    if support_email:
+        out += ["", f"Questions? Write to {support_email}."]
+    out += ["", "Stack19 - stack19.com"]
     return "\n".join(out) + "\n"
 
 
@@ -112,7 +113,7 @@ def _p(text: str | None, style: str = "") -> str:
     return f'<div style="font-size:13px;line-height:19px;color:{MUTED};{style}">{html.escape(text)}</div>' if text else ""
 
 
-def _html(inv: InvoiceDetailOut, link: str | None, support_email: str) -> str:
+def _html(inv: InvoiceDetailOut, link: str | None, support_email: str | None) -> str:
     """Table layout, inline CSS, 600 px, explicit light colours (a mail client's dark mode keeps a readable sheet), a hosted logo with alt text, one orange accent, sharp corners."""
     e = html.escape
     paid = inv.kind != "credit_note" and inv.payment is not None
@@ -191,9 +192,10 @@ def _html(inv: InvoiceDetailOut, link: str | None, support_email: str) -> str:
         )
     draft = '<tr><td colspan="2" style="padding-top:14px;"><div style="border:1px solid #b45309;background:#fffbeb;color:#92400e;border-radius:6px;padding:10px 12px;font-size:13px;line-height:19px;">This is not yet a tax invoice: the seller\'s company details are still to be entered. We will send the final invoice when they are.</div></td></tr>' if inv.document == "draft" else ""
     button = f'<tr><td colspan="2" align="center" style="padding-top:22px;"><a href="{e(link)}" style="display:inline-block;background:{ACCENT};color:#ffffff;text-decoration:none;padding:11px 22px;border-radius:6px;font-size:14px;font-weight:bold;">View invoice</a></td></tr>' if link else ""
+    contact = f' &middot; <a href="mailto:{e(support_email)}" style="color:{ACCENT};text-decoration:none;">{e(support_email)}</a>' if support_email else ""
     footer = (
         f'<tr><td colspan="2" align="center" style="padding-top:22px;border-top:1px solid {LINE};margin-top:22px;"><div style="padding-top:14px;font-size:12px;line-height:18px;color:{MUTED};">This is a computer-generated invoice and needs no signature.<br>'
-        f'<b style="color:{INK};">Stack19</b> &middot; stack19.com &middot; <a href="mailto:{e(support_email)}" style="color:{ACCENT};text-decoration:none;">{e(support_email)}</a></div></td></tr>'
+        f'<b style="color:{INK};">Stack19</b> &middot; stack19.com{contact}</div></td></tr>'
     )
     return (
         '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light"><meta name="supported-color-schemes" content="light"></head>'
@@ -212,8 +214,9 @@ class ReceiptRepository(Protocol):
 class ReceiptMails:
     """One pass of the worker: the invoices whose receipt has not gone out, sent to the Owners' confirmed addresses and then marked (a failed send is NOT marked, and is tried again on the next pass for 7 days)."""
 
-    def __init__(self, repository: ReceiptRepository, sender: EmailSender, base_url: str | None, *, limit: int = 20) -> None:
+    def __init__(self, repository: ReceiptRepository, sender: EmailSender, base_url: str | None, *, support_email: str | None = None, limit: int = 20) -> None:
         self._repo, self._sender, self._base, self._limit = repository, sender, base_url, limit
+        self._support = support_email   # MAIL_REPLY_TO: addresses live in the environment, not in code
 
     def run(self, token: str) -> int:
         sent = 0
@@ -227,7 +230,7 @@ class ReceiptMails:
                 inv = invoice_out(self._repo.receipt_invoice(token, tenant, number))
                 ok = True
                 for address in emails:
-                    ok = bool(self._sender.send(compose_receipt(inv, address, tenant, self._base))) and ok
+                    ok = bool(self._sender.send(compose_receipt(inv, address, tenant, self._base, support_email=self._support))) and ok
                 if ok:
                     self._repo.receipt_mark(token, tenant, number)
                     sent += 1
