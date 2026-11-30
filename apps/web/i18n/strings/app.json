@@ -130206,6 +130206,28 @@
    "kn": "reviewed"
   }
  },
+ "cr.inv.pdf": {
+  "en": "Download PDF",
+  "te": "PDF డౌన్‌లోడ్ చేయండి",
+  "hi": "PDF डाउनलोड करें",
+  "kn": "PDF ಡೌನ್‌ಲೋಡ್ ಮಾಡಿ",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "cr.inv.pdf.unavailable": {
+  "en": "The PDF could not be made just now. Try again, or use Print and save it as a PDF.",
+  "te": "PDF ఇప్పుడు తయారు కాలేదు. మళ్ళీ ప్రయత్నించండి, లేదా Print వాడి PDF గా సేవ్ చేయండి.",
+  "hi": "PDF अभी नहीं बन पाया। दोबारा कोशिश करें, या Print से PDF के रूप में सेव करें।",
+  "kn": "PDF ಈಗ ತಯಾರಾಗಲಿಲ್ಲ. ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ, ಅಥವಾ Print ಬಳಸಿ PDF ಆಗಿ ಸೇವ್ ಮಾಡಿ.",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
  "cr.inv.back": {
   "en": "← Credits and billing",
   "te": "← క్రెడిట్స్, బిల్లింగ్",
