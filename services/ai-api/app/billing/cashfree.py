@@ -71,6 +71,19 @@ def _paise(value: object) -> int | None:
         return None
 
 
+def _refund_events(data: object) -> list[ProviderEvent]:
+    """A refund that WENT THROUGH, wherever it was made (our staff screen or the provider's own dashboard): reported so that it never stands without a credit note. Our own refunds are matched by their id."""
+    refund = data.get("refund") if isinstance(data, dict) else None
+    if not isinstance(refund, dict) or str(refund.get("refund_status") or "").upper() != "SUCCESS":
+        return []
+    order = data.get("order") if isinstance(data, dict) else None
+    order_id = refund.get("order_id") or (order.get("order_id") if isinstance(order, dict) else None)
+    refund_id = str(refund.get("cf_refund_id") or "")
+    if not isinstance(order_id, str) or not _ID.match(order_id) or not _PAY.match(refund_id):
+        return []
+    return [ProviderEvent(f"cashfree:refund:{refund_id}"[:120], "", "refund_seen", None, datetime.now(UTC), order_id, None, None, refund_id)]
+
+
 class CashfreeBilling:
     name = "cashfree"
     mode = "test"   # set per instance from the secret key
@@ -243,14 +256,14 @@ class CashfreeBilling:
             doc = json.loads(raw_body)
             kind_word = str(doc["type"])
             data = doc["data"]
+            if kind_word == "REFUND_STATUS_WEBHOOK":
+                return _refund_events(data)
             order = data["order"]
         except (ValueError, KeyError, TypeError):
             return []   # signed, and not a shape we use
         order_id = order.get("order_id") if isinstance(order, dict) else None
         if not isinstance(order_id, str) or not _ID.match(order_id):
             return []
-        if kind_word == "REFUND_STATUS_WEBHOOK":
-            return []   # a refund's own state is read where it is made (credits refund flow); nothing to apply here
         pay = data.get("payment") if isinstance(data.get("payment"), dict) else {}
         payment_no = str(pay.get("cf_payment_id") or "")
         if not _PAY.match(payment_no):

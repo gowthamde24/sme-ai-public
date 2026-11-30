@@ -60,6 +60,7 @@ class PricingRepository(Protocol):
     def order_settle(self, token: str, tenant_id: uuid.UUID, order_id: str, payment_ref: str, paid_paise: int | None = None) -> dict[str, Any]: ...
     def order_note_method(self, token: str, tenant_id: uuid.UUID, order_id: str, method: str) -> dict[str, Any]: ...
     def order_failed(self, token: str, order_id: str, code: str) -> dict[str, Any]: ...
+    def refund_seen(self, token: str, order_id: str, refund_id: str) -> dict[str, Any]: ...
     def provider_event(self, token: str, tenant_id: uuid.UUID, event_id: str, kind: str, amount_paise: int | None) -> dict[str, Any]: ...
     def invoices(self, token: str, tenant_id: uuid.UUID) -> list[dict[str, Any]]: ...
 
@@ -122,6 +123,9 @@ class PostgrestPricingRepository:
 
     def order_note_method(self, token: str, tenant_id: uuid.UUID, order_id: str, method: str) -> dict[str, Any]:
         return self._rpc.object(self._server(), "pricing_order_note_method", {"p_tenant_id": str(tenant_id), "p_order_id": order_id, "p_method": method})
+
+    def refund_seen(self, token: str, order_id: str, refund_id: str) -> dict[str, Any]:
+        return self._rpc.object(token, "scheduler_billing_refund_seen", {"p_order_id": order_id, "p_refund_id": refund_id})
 
     def order_failed(self, token: str, order_id: str, code: str) -> dict[str, Any]:
         return self._rpc.object(token, "pricing_order_failed", {"p_order_id": order_id, "p_code": code})
@@ -356,6 +360,11 @@ class PricingService:
         """The provider's signed events, applied once each: a renewal, a halt, a cancel, a paid order (the browser may have settled it already: then nothing happens)."""
         done = 0
         for e in events:
+            if e.kind == "refund_seen":   # the same: the database finds the workspace from the order
+                if e.order_id and e.refund_id:
+                    self._repo.refund_seen(worker_token, e.order_id, e.refund_id)
+                done += 1
+                continue
             if e.kind == "payment_failed":   # carries the order but not our workspace: the database finds it from the order
                 if e.order_id:
                     self._repo.order_failed(worker_token, e.order_id, e.reason or "payment_failed")

@@ -35,6 +35,7 @@ auto_reply_unavailable
 bad_cursor
 bad_request
 being_sent
+billing_state_required
 billing_unavailable
 business_profile_unavailable
 business_type_unavailable
@@ -87,6 +88,7 @@ context_changed
 cooling_off
 correction_invalid
 credentials_invalid
+credit_note_too_large
 credits_needed
 crm_push_unavailable
 custom_field_limit
@@ -386,6 +388,7 @@ recording_too_large
 recordings_not_removed
 refund_already_done
 refund_declined
+refund_in_progress
 refund_not_a_topup
 refund_nothing_unused
 refund_unconfirmed

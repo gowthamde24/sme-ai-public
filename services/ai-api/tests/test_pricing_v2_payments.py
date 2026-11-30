@@ -66,6 +66,11 @@ class PayRepo(FakeRepo):
         self.calls.append(("note_method", (order_id, method)))
         return {"noted": True}
 
+    def refund_seen(self, token: str, order_id: str, refund_id: str) -> dict[str, Any]:
+        self.tokens.append(token)
+        self.calls.append(("refund_seen", (order_id, refund_id)))
+        return {"recorded": True}
+
     def order_failed(self, token: str, order_id: str, code: str) -> dict[str, Any]:
         self.tokens.append(token)
         self.calls.append(("order_failed", (order_id, code)))

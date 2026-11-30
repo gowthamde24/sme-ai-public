@@ -54,7 +54,15 @@ class TicketClosedError(RepositoryError):
     """SM947: a closed ticket takes no reply; reopen it first."""
 
 
-ERRORS = {"SM941": NotStaffError, "SM942": SecondFactorRequiredError, "SM943": SessionEndedError, "SM944": AccessRequiredError, "SM945": OwnerOkRequiredError, "SM946": ReasonRequiredError, "SM947": TicketClosedError}
+class CreditNoteTooLargeError(RepositoryError):
+    """SM963: a credit note for more than is left on the invoice."""
+
+
+class RefundInProgressError(RepositoryError):
+    """SM937: this payment's refund is still in progress."""
+
+
+ERRORS = {"SM941": NotStaffError, "SM942": SecondFactorRequiredError, "SM943": SessionEndedError, "SM944": AccessRequiredError, "SM945": OwnerOkRequiredError, "SM946": ReasonRequiredError, "SM947": TicketClosedError, "SM963": CreditNoteTooLargeError, "SM937": RefundInProgressError}
 
 
 class AdminRepository(Protocol):
@@ -91,6 +99,7 @@ class AdminRepository(Protocol):
     def statement(self, token: str, tenant_id: uuid.UUID, start: str | None, end: str | None, limit: int, before: str | None) -> dict[str, Any]: ...
     def wallet_debit(self, token: str, tenant_id: uuid.UUID, amount_paise: int, confirm_paise: int, reason_code: str, reason_text: str, key: str) -> dict[str, Any]: ...
     def invoice_resend(self, token: str, tenant_id: uuid.UUID, number: str, reason_code: str, reason_text: str) -> dict[str, Any]: ...
+    def credit_note(self, token: str, tenant_id: uuid.UUID, number: str, total_paise: int, reason_code: str, reason_text: str, key: str) -> dict[str, Any]: ...
     def webhook_failures(self, token: str, limit: int) -> dict[str, Any]: ...
     def alert_ack(self, token: str, alert_id: uuid.UUID) -> dict[str, Any]: ...
     def support_get(self, token: str, tenant_id: uuid.UUID) -> dict[str, Any]: ...
@@ -181,6 +190,9 @@ class PostgrestAdminRepository:
 
     def wallet_debit(self, token: str, tenant_id: uuid.UUID, amount_paise: int, confirm_paise: int, reason_code: str, reason_text: str, key: str) -> dict[str, Any]:
         return self._rpc.object(token, "admin_wallet_debit", {"p_tenant_id": str(tenant_id), "p_amount_paise": amount_paise, "p_confirm_paise": confirm_paise, "p_reason_code": reason_code, "p_reason_text": reason_text, "p_key": key})
+
+    def credit_note(self, token: str, tenant_id: uuid.UUID, number: str, total_paise: int, reason_code: str, reason_text: str, key: str) -> dict[str, Any]:
+        return self._rpc.object(token, "admin_invoice_credit_note", {"p_tenant_id": str(tenant_id), "p_number": number, "p_total_paise": total_paise, "p_reason_code": reason_code, "p_reason_text": reason_text, "p_key": key})
 
     def invoice_resend(self, token: str, tenant_id: uuid.UUID, number: str, reason_code: str, reason_text: str) -> dict[str, Any]:
         return self._rpc.object(token, "admin_invoice_resend", {"p_tenant_id": str(tenant_id), "p_number": number, "p_reason_code": reason_code, "p_reason_text": reason_text})
@@ -463,7 +475,7 @@ class UsageSummaryOut(_Out):
 
 class AlertOut(_Out):
     id: uuid.UUID
-    kind: Literal["google_cap", "credential_expiry", "plivo_balance", "worker_stale", "quiet_line", "wallet_low", "webhook_failing", "kyc_pending", "abandoned_calls", "complaints_paused", "no_free_channels"]
+    kind: Literal["google_cap", "credential_expiry", "plivo_balance", "worker_stale", "quiet_line", "wallet_low", "webhook_failing", "kyc_pending", "abandoned_calls", "complaints_paused", "no_free_channels", "webhooks_failing", "refund_without_credit_note"]
     severity: Literal["warn", "over"]
     title: str
     detail: str | None
@@ -514,6 +526,21 @@ class GoodwillIn(_Out):
 class ResendIn(_Out):
     reason_code: ReasonCode
     reason_text: str = Field(min_length=3, max_length=300)
+
+
+class CreditNoteIn(_Out):
+    total_paise: int = Field(gt=0, le=100_000_000_00)   # the note's total INCLUDING GST
+    reason_code: ReasonCode
+    reason_text: str = Field(min_length=3, max_length=300)
+    idempotency_key: str = Field(pattern=r"^[A-Za-z0-9_-]{8,64}$")   # one per note: a retry never raises a second one; for a refund made at the payment provider use "cf<its refund id>"
+
+
+class CreditNoteOut(_Out):
+    number: str
+    total_paise: int
+    gst_paise: int
+    against_number: str
+    replayed: bool
 
 
 class GoodwillOut(_Out):
@@ -1005,6 +1032,9 @@ class AdminService:
     def wallet_debit(self, token: str, tenant_id: uuid.UUID, body: GoodwillIn) -> dict[str, Any]:
         d = self._repo.wallet_debit(token, tenant_id, body.amount_paise, body.confirm_paise, body.reason_code, body.reason_text, body.idempotency_key)
         return {"debited_paise": int(d["debited_paise"]), "debited_text": inr(int(d["debited_paise"])), "balance_paise": int(d["balance_paise"]), "balance_text": inr(int(d["balance_paise"])), "replayed": bool(d.get("replayed"))}
+
+    def credit_note(self, token: str, tenant_id: uuid.UUID, number: str, body: CreditNoteIn) -> CreditNoteOut:
+        return CreditNoteOut.model_validate(self._repo.credit_note(token, tenant_id, number, body.total_paise, body.reason_code, body.reason_text, body.idempotency_key))
 
     def invoice_resend(self, token: str, tenant_id: uuid.UUID, number: str, body: ResendIn) -> dict[str, Any]:
         return self._repo.invoice_resend(token, tenant_id, number, body.reason_code, body.reason_text)
