@@ -62,11 +62,11 @@ insert into public.talk_training (tenant_id, doc, updated_by) values (tests.tid(
 select is(app.outbox_mention_ai(tests.tid('a')), true, 'G1: an off without the undertaking is on');
 select is(app.outbox_mention_ai(tests.tid('b')), true, 'G2: nothing saved: on (the default)');
 update public.talk_training set doc = '{"say_ai_when_greeting": false, "ai_off_undertaking": {"at": "2026-11-26T09:00:00+00:00", "by": "u1", "version": "2026-11"}}'::jsonb where tenant_id = tests.tid('a');
-select is(app.outbox_mention_ai(tests.tid('a')), false, 'G3: off with the stored undertaking is off');
+select is(app.outbox_mention_ai(tests.tid('a')), true, 'G3: WhatsApp is not part of the opening-line setting (30 Nov 2026): the line stays');
 update public.talk_training set doc = '{"say_ai_when_greeting": true, "say_ai_by_job": {"followups": "off"}}'::jsonb where tenant_id = tests.tid('a');
 select is(app.outbox_mention_ai(tests.tid('a'), 'followup'), true, 'G4: a job''s off without the undertaking is on');
 update public.talk_training set doc = '{"say_ai_when_greeting": true, "say_ai_by_job": {"followups": "off"}, "ai_off_undertaking": {"at": "2026-11-26T09:00:00+00:00", "by": "u1"}}'::jsonb where tenant_id = tests.tid('a');
-select is(app.outbox_mention_ai(tests.tid('a'), 'followup'), false, 'G5: with it the job is off');
+select is(app.outbox_mention_ai(tests.tid('a'), 'followup'), true, 'G5: WhatsApp is not part of the opening-line setting (30 Nov 2026): a job''s word does not take it away');
 
 -- H. the monitored flag: the scheduler account only
 select is(pg_temp.sc('a_owner', 'aal2', format($q$select public.phone_monitored_for_call(%L)::text$q$, tests.tid('a'))), 'ERR:42501', 'H1: a member cannot ask');

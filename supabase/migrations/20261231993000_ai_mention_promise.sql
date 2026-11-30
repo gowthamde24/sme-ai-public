@@ -75,6 +75,29 @@ end $$;
 revoke all on function public.talk_training_accept_ai_promise(uuid, text, jsonb) from public, anon;
 grant execute on function public.talk_training_accept_ai_promise(uuid, text, jsonb) to authenticated;
 
+-- ------------------------------------------------------------------------------------------------------------------------------ every stored "off" without the current promise becomes ON
+-- Nobody has accepted the current wording, so no business loses the mention silently when the setting starts to count again. Runs here, and is kept as a function so that it can be tested.
+create function app.ai_mention_reset_without_promise() returns integer language plpgsql security definer set search_path = '' as
+$$
+declare
+  v_count integer;
+begin
+  update public.talk_training t
+     set doc = case when t.doc ->> 'say_ai_when_greeting' = 'false' then t.doc - 'say_ai_when_greeting' else t.doc end
+               || case when jsonb_typeof(t.doc -> 'say_ai_by_job') = 'object'
+                       then jsonb_build_object('say_ai_by_job', coalesce((select jsonb_object_agg(j.key, j.value) from jsonb_each(t.doc -> 'say_ai_by_job') j where j.value is distinct from '"off"'::jsonb), '{}'::jsonb))
+                       else '{}'::jsonb end,
+         updated_at = now()
+   where app.ai_mention_off_asked(t.doc) and not app.ai_mention_promise_current(t.doc);
+  get diagnostics v_count = row_count;
+  -- the first switch of all (ADR 0116; the code no longer reads it): on too, so that no later reader finds an old "off"
+  update workspace.opening_settings set mention_ai = true where mention_ai is false;
+  return v_count;
+end $$;
+revoke all on function app.ai_mention_reset_without_promise() from public, anon, authenticated, service_role;
+alter table workspace.opening_settings alter column mention_ai set default true;
+select app.ai_mention_reset_without_promise();
+
 -- WhatsApp is not part of the switch: the first message says it is from an AI assistant, whatever the call setting says
 create or replace function app.outbox_mention_ai(p_tenant uuid)
 returns boolean

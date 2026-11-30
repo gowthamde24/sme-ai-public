@@ -230,7 +230,7 @@ select is(pg_temp.prev('m1', 'total_amount_paise'), '10911900', 'E2 ... and the 
 select is(pg_temp.prev('m1', 'first_due') || ' / ' || pg_temp.prev('m1', 'last_due'), '2026-11-10 / 2026-11-20', 'E3 ... the range of dates');
 select is(pg_temp.prev('m1', 'disclosure'), 'This message is from the business''s AI assistant.', 'E4 and the AI-disclosure line the outbox adds to a person''s first message');
 update public.talk_training set doc = '{"say_ai_when_greeting": false, "ai_off_undertaking": {"at": "2026-11-26", "by": "owner"}}' where tenant_id = tests.tid('a');   -- an OFF counts only with the stored written undertaking (lawyer's opinion, 25 Nov 2026)
-select is(pg_temp.prev('m1', 'disclosure'), '', 'E4b with the greeting setting OFF the preview carries no AI sentence (the STOP wording is the template''s)');
+select is(pg_temp.prev('m1', 'disclosure'), 'This message is from the business''s AI assistant.', 'E4b WhatsApp is not part of the opening-line setting (30 Nov 2026): the preview keeps its AI sentence');
 update public.talk_training set doc = '{"say_ai_when_greeting": true}' where tenant_id = tests.tid('a');
 select is(pg_temp.issues('m1'), 'none', 'E5 nothing stands in the way');
 select is(pg_temp.val('a_owner', format($q$select jsonb_array_length(public.campaign_preview(%L, %L)->'samples')::text$q$, tests.tid('a'), tests.rid('m1'))), '6', 'E6 six samples: the first, the longest, the highest amount and three at random');
