@@ -39,7 +39,6 @@ The app changes at once. Your assistant's languages are saved when you tap Save.
 {label="Privacy and data"}
 ## Privacy and data
 [Open Privacy](/app/tenants/22222222-2222-2222-2222-222222222222/settings?section=privacy)
-{role=note} Draft wording. Our privacy and legal text is still being reviewed.
 - Export your data Ask for a file of your business data in Privacy.
 - Delete your account or workspace Deleting is done only in Privacy, with its own confirmation. Nothing is deleted from this page.
 - Consent records See who agreed to messages and who asked us to stop.
