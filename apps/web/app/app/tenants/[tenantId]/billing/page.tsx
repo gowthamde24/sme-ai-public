@@ -26,7 +26,7 @@ import { balanceScreens, billingV2, callsPanel, creditsScreens, designV6, earlyA
 
 import { freeStartAction, setLimitAction, topupAction } from "./actions";
 import { saveBillingAddressAction } from "./billing-address-actions";
-import { cancelPlanAction, confirmPlanAction, confirmTopupAction, createPlanOrderAction, createTopupAction, failTopupAction, loadStatementAction } from "./credits-actions";
+import { cancelPlanAction, confirmPlanAction, confirmTopupAction, createFirstPlanOrderAction, startPlanAction, createPlanOrderAction, createTopupAction, failTopupAction, loadStatementAction } from "./credits-actions";
 
 export const dynamic = "force-dynamic";
 
@@ -100,7 +100,7 @@ export default async function BillingPage({ params, searchParams }: PageProps<"/
         business={business}
         pricing={pricing}
         planBalance={planBalance}
-        planActions={{ order: createPlanOrderAction.bind(null, tenantId), confirm: confirmPlanAction.bind(null, tenantId), cancel: cancelPlanAction.bind(null, tenantId) }}
+        planActions={{ order: createPlanOrderAction.bind(null, tenantId), confirm: confirmPlanAction.bind(null, tenantId), cancel: cancelPlanAction.bind(null, tenantId), first: createFirstPlanOrderAction.bind(null, tenantId), start: startPlanAction.bind(null, tenantId) }}
         actions={{ create: createTopupAction.bind(null, tenantId), confirm: confirmTopupAction.bind(null, tenantId), fail: failTopupAction.bind(null, tenantId), statement: loadStatementAction.bind(null, tenantId) }}
       />
     );

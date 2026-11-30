@@ -139,6 +139,28 @@ export async function createPlanOrder(token: string, t: string, planId: string, 
 export async function confirmPlanOrder(token: string, t: string, orderId: string, paymentId: string, signature: string): Promise<void> {
   await apiRequest(`${base(t)}/orders/${encodeURIComponent(orderId)}/confirm`, token, { method: "POST", body: JSON.stringify({ payment_id: paymentId, signature }) });
 }
+/**
+ * The FIRST plan (or a new one after a cancelled one; C1's docs/contracts/billing-cashfree.md): `POST /subscription-checkout` makes what the browser pays (nothing is charged yet), then `POST /subscribe`
+ * with the checkout's reference starts the plan only when the provider says it is paid. A running plan is CHANGED with an order instead (`createPlanOrder`).
+ */
+export function parseFirstPlanOrder(json: unknown, planName: string): Order {
+  const x = rec(json, "subscription checkout");
+  const provider = x.provider === "cashfree" ? "cashfree" : x.provider === "fake" ? "fake" : null;
+  if (provider === null) throw new ApiContractError("this checkout cannot be opened here"); // (Razorpay's subscription checkout is not built: it is never sent where plans are sold)
+  const session = typeof x.payment_session_id === "string" && x.payment_session_id.length > 0 && x.payment_session_id.length <= 400 ? x.payment_session_id : null;
+  if (provider === "cashfree" && session === null) throw new ApiContractError("payment_session_id");
+  const amount = typeof x.amount_paise === "number" && Number.isSafeInteger(x.amount_paise) && x.amount_paise >= 0 ? x.amount_paise : 0;
+  return { mode: x.mode === "live" || x.mode === "fake" ? x.mode : "test", provider, paymentSessionId: session, orderId: provider === "fake" ? "fake" : str(x.order_id, "order_id", 80), keyId: null, amountPaise: amount, addedText: text(x.amount_text, "amount_text"), gstText: text(x.gst_text ?? "", "gst_text"), totalText: text(x.total_text, "total_text"), name: "Stack19", description: planName };
+}
+export async function createFirstPlanOrder(token: string, t: string, planId: string, planName: string): Promise<Order> {
+  return parseFirstPlanOrder(await apiRequest(`${base(t)}/subscription-checkout`, token, { method: "POST", body: JSON.stringify({ plan_id: planId, interval: "monthly" }) }), planName);
+}
+/** Safe to repeat with the same reference. */
+export async function startPlan(token: string, t: string, planId: string, checkoutRef: string): Promise<void> {
+  await apiRequest(`${base(t)}/subscribe`, token, { method: "POST", body: JSON.stringify({ plan_id: planId, interval: "monthly", checkout_ref: checkoutRef }) });
+}
+export type StartFail = CreditsFail | { ok: false; error: "not_verified" };
+
 export async function cancelPlan(token: string, t: string): Promise<void> {
   await apiRequest(`${base(t)}/plan/cancel`, token, { method: "POST", body: JSON.stringify({}) });
 }

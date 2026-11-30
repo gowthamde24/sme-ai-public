@@ -3,8 +3,8 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 
-import { ApiAuthError, fetchTenant } from "@/lib/api/client";
-import { cancelPlan, confirmOrder, confirmPlanOrder, createOrder, createPlanOrder, failOrder, failOf, getStatement, type CreditsFail, type Order, type Statement } from "@/lib/api/credits";
+import { ApiAuthError, ApiRequestError, fetchTenant } from "@/lib/api/client";
+import { cancelPlan, confirmOrder, confirmPlanOrder, createFirstPlanOrder, createOrder, createPlanOrder, failOrder, failOf, getStatement, startPlan, type CreditsFail, type Order, type StartFail, type Statement } from "@/lib/api/credits";
 import { isCanonicalUuid } from "@/lib/api/crm";
 import { requireUser } from "@/lib/auth/session";
 
@@ -87,6 +87,33 @@ export async function confirmPlanAction(tenantId: string, orderId: unknown, paym
     return { ok: true };
   } catch (error) {
     return failOf(error);
+  }
+}
+/** The first plan (Owner): what the browser pays. Then `startPlanAction` with the checkout's reference. */
+export async function createFirstPlanOrderAction(tenantId: string, planId: unknown, planName: unknown): Promise<{ ok: true; order: Order } | CreditsFail> {
+  const who = await owner(tenantId);
+  if (isFail(who)) return who;
+  if (typeof planId !== "string" || !/^[a-z0-9_]{2,40}$/.test(planId) || typeof planName !== "string" || planName.length > 60) return { ok: false, error: "unavailable" };
+  try {
+    return { ok: true, order: await createFirstPlanOrder(who.token, tenantId, planId, planName) };
+  } catch (error) {
+    const out = failOf(error);
+    return out.error === "amount" ? { ok: false, error: "unavailable" } : out; // (a 422 here is an unknown plan, not an amount)
+  }
+}
+/** Starts the plan once the provider says the checkout is paid (the API asks it): 402 = not paid, nothing started. Safe to repeat. Owner, with the second factor where on. */
+export async function startPlanAction(tenantId: string, planId: unknown, orderId: unknown, provider: unknown): Promise<{ ok: true } | StartFail> {
+  const who = await owner(tenantId);
+  if (isFail(who)) return who;
+  if (typeof planId !== "string" || !/^[a-z0-9_]{2,40}$/.test(planId) || typeof orderId !== "string" || !/^[A-Za-z0-9_-]{1,80}$/.test(orderId) || (provider !== "cashfree" && provider !== "fake")) return { ok: false, error: "unavailable" };
+  try {
+    await startPlan(who.token, tenantId, planId, provider === "cashfree" ? `cf:${orderId}` : "pm_fake_ok"); // (the API's fake provider accepts exactly this test reference)
+    revalidatePath(`/app/tenants/${tenantId}/billing`);
+    return { ok: true };
+  } catch (error) {
+    if (error instanceof ApiRequestError && error.status === 402) return { ok: false, error: "not_verified" };
+    const out = failOf(error);
+    return out.error === "amount" ? { ok: false, error: "unavailable" } : out;
   }
 }
 /** Cancel at the end of the period (Owner): the plan keeps running until then. */
