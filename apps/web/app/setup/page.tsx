@@ -52,17 +52,17 @@ export default async function SetupPage() {
   if (state !== null && state !== "needed") redirect("/app");
   const lang = await getLang();
   const t = signupT(lang);
-  // opening sign-up (C1's docs/contracts/signup.md): while the API has it on, the next missing check (terms and privacy, then the phone code) comes before the business is made; closed or unreadable = the set-up as it was
+  // opening sign-up (C1's docs/contracts/signup.md): while the API has it on, the next missing check (terms, privacy and acceptable use, then the phone code) comes before the business is made; closed or unreadable = the set-up as it was
   const status = await getSignupStatus(user.accessToken);
   const pending = status && status.open ? (!status.consentDone ? "consent" : !status.phoneVerified ? "phone" : null) : null;
   if (status && pending) {
     const words: Record<string, string> = {};
-    for (const k of ["su.terms", "su.privacy", "su.read.terms", "su.read.privacy", "su.agree", "su.phone.l", "su.phone.h", "su.phone.send", "su.code.sent", "su.code.l", "su.code.verify", "su.code.resend", "su.err.signup_closed", "su.err.email_unconfirmed", "su.err.email_not_allowed", "su.err.rate_limited", "su.err.phone_taken", "su.err.phone_code_unavailable", "su.err.validation_error", "su.err.code_wrong", "su.err.code_expired", "su.err.code_missing", "su.err.code_locked", "su.err.version_outdated", "su.err.unavailable"] as const) words[k] = t(k);
+    for (const k of ["su.terms", "su.privacy", "su.aup", "su.read.terms", "su.read.privacy", "su.read.aup", "su.agree", "su.phone.l", "su.phone.h", "su.phone.send", "su.code.sent", "su.code.l", "su.code.verify", "su.code.resend", "su.err.signup_closed", "su.err.email_unconfirmed", "su.err.email_not_allowed", "su.err.rate_limited", "su.err.phone_taken", "su.err.phone_code_unavailable", "su.err.validation_error", "su.err.code_wrong", "su.err.code_expired", "su.err.code_missing", "su.err.code_locked", "su.err.version_outdated", "su.err.unavailable"] as const) words[k] = t(k);
     return (
       <main id="main" className={authMain} lang={lang}>
         <h1 className={authH1}>{t("su.title")}</h1>
         <p className={authLead}>{t("su.sub")}</p>
-        <SignupSteps words={words} step={pending} versions={{ terms: status.termsVersion, privacy: status.privacyVersion }} links={{ terms: "/terms", privacy: "/privacy" }} actions={{ consent: acceptConsentAction, start: startPhoneAction, verify: verifyPhoneAction }} />
+        <SignupSteps words={words} step={pending} versions={{ terms: status.termsVersion, privacy: status.privacyVersion, aup: status.aupVersion }} links={{ terms: "/terms", privacy: "/privacy", aup: "/acceptable-use/policy" }} actions={{ consent: acceptConsentAction, start: startPhoneAction, verify: verifyPhoneAction }} />
       </main>
     );
   }

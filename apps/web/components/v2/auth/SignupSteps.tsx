@@ -9,18 +9,19 @@ import type { Step } from "@/lib/api/signup-open";
 import { authAlert, authChoice, authField, authHint, authLabel, authSubmit } from "./ui";
 
 export type SignupStepWords = Readonly<Record<string, string>>;
-type Actions = { consent: (t: { terms: boolean; privacy: boolean }) => Promise<Step>; start: (phone: string) => Promise<Step>; verify: (code: string) => Promise<Step> };
+type Actions = { consent: (t: { terms: boolean; privacy: boolean; aup: boolean }) => Promise<Step>; start: (phone: string) => Promise<Step>; verify: (code: string) => Promise<Step> };
 
 const fill = (s: string, v: string) => s.replace("{v}", v);
 
 /**
- * The checks of opening sign-up, one at a time (C1's docs/contracts/signup.md): terms and privacy (two ticks, each with the version in force), then the mobile number and its 6-digit code. The next missing step is drawn; when all are done the page is read again and the
+ * The checks of opening sign-up, one at a time (C1's docs/contracts/signup.md): terms, privacy and acceptable use (three ticks, none ticked beforehand, each with the version in force), then the mobile number and its 6-digit code. The next missing step is drawn; when all are done the page is read again and the
  * business set-up follows. Every refusal is one plain sentence (`su.err.*`); nothing here shows a code, a number or an e-mail address that was not typed by the person.
  */
-export function SignupSteps({ words, step, versions, links, actions }: { words: SignupStepWords; step: "consent" | "phone"; versions: { terms: string; privacy: string }; links: { terms: string; privacy: string }; actions: Actions }) {
+export function SignupSteps({ words, step, versions, links, actions }: { words: SignupStepWords; step: "consent" | "phone"; versions: { terms: string; privacy: string; aup: string }; links: { terms: string; privacy: string; aup: string }; actions: Actions }) {
   const router = useRouter();
   const [terms, setTerms] = React.useState(false);
   const [privacy, setPrivacy] = React.useState(false);
+  const [aup, setAup] = React.useState(false);
   const [phone, setPhone] = React.useState("");
   const [code, setCode] = React.useState("");
   const [sent, setSent] = React.useState(false);
@@ -42,7 +43,7 @@ export function SignupSteps({ words, step, versions, links, actions }: { words: 
         className="flex flex-col gap-4"
         onSubmit={(e) => {
           e.preventDefault();
-          void run(() => actions.consent({ terms, privacy }), () => router.refresh());
+          void run(() => actions.consent({ terms, privacy, aup }), () => router.refresh());
         }}
       >
         <label className={authChoice}>
@@ -63,12 +64,21 @@ export function SignupSteps({ words, step, versions, links, actions }: { words: 
             </Link>
           </span>
         </label>
+        <label className={authChoice}>
+          <input type="checkbox" checked={aup} onChange={(e) => setAup(e.target.checked)} />
+          <span>
+            {fill(words["su.aup"], versions.aup)}{" "}
+            <Link href={links.aup} target="_blank" className="font-semibold underline underline-offset-4">
+              {words["su.read.aup"]}
+            </Link>
+          </span>
+        </label>
         {problem ? (
           <p role="alert" className={authAlert}>
             {problem}
           </p>
         ) : null}
-        <button type="submit" disabled={busy || !terms || !privacy} className={authSubmit}>
+        <button type="submit" disabled={busy || !terms || !privacy || !aup} className={authSubmit}>
           {words["su.agree"]}
         </button>
       </form>

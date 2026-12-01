@@ -895,6 +895,17 @@
    "kn": "reviewed"
   }
  },
+ "su.aup": {
+  "en": "I agree to the Acceptable Use Policy (version {v}).",
+  "te": "నేను Acceptable Use Policy (వెర్షన్ {v})కి అంగీకరిస్తున్నాను.",
+  "hi": "मैं Acceptable Use Policy (वर्ज़न {v}) से सहमत हूँ।",
+  "kn": "ನಾನು Acceptable Use Policy (ವರ್ಷನ್ {v}) ಗೆ ಒಪ್ಪುತ್ತೇನೆ.",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
  "su.read.terms": {
   "en": "Read the terms",
   "te": "టర్మ్స్ చదవండి",
@@ -911,6 +922,17 @@
   "te": "ప్రైవసీ పాలసీ చదవండి",
   "hi": "प्राइवेसी पॉलिसी पढ़ें",
   "kn": "ಪ್ರೈವೆಸಿ ಪಾಲಿಸಿ ಓದಿ",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "su.read.aup": {
+  "en": "Read the policy (in English)",
+  "te": "పాలసీ చదవండి (ఇంగ్లీష్‌లో)",
+  "hi": "पॉलिसी पढ़ें (अंग्रेज़ी में)",
+  "kn": "ಪಾಲಿಸಿ ಓದಿ (ಇಂಗ್ಲಿಷ್‌ನಲ್ಲಿ)",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",

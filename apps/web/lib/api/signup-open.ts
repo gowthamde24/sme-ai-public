@@ -5,19 +5,19 @@ import { isCanonicalUuid } from "./crm";
  * Opening sign-up (C1; docs/contracts/signup.md, 24 Nov 2026). Off (404) unless the API's `SIGNUP_OPEN` is on: `getSignupStatus` is then null and the sign-up goes on as before. SERVER ONLY, with the person's own token. No answer carries a phone number, an
  * e-mail or a code. Every refusal is a closed word the screen draws as a plain sentence (`su.err.*`), never the API's own text.
  *   GET  /v1/signup/status                     what is still missing
- *   POST /v1/signup/consent {kind, version}    terms and privacy, before the claim
+ *   POST /v1/signup/consent {kind, version}    terms, privacy and acceptable use (all three), before the claim
  *   POST /v1/signup/phone/start {phone}        a 6-digit code, 10 minutes, 5 tries
  *   POST /v1/signup/phone/verify {code}
  *   POST /v1/tenants/{t}/billing/trial-claim   the free credits, once per person (always 200)
  */
-export type SignupStatus = { open: boolean; termsVersion: string; privacyVersion: string; emailConfirmed: boolean; emailBlocked: boolean; consentDone: boolean; phoneVerified: boolean; trialClaimed: boolean };
+export type SignupStatus = { open: boolean; termsVersion: string; privacyVersion: string; aupVersion: string; emailConfirmed: boolean; emailBlocked: boolean; consentDone: boolean; phoneVerified: boolean; trialClaimed: boolean };
 const isRec = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
 const VERSION = /^[a-z0-9][a-z0-9.-]{0,29}$/;
 
 export function parseSignupStatus(json: unknown): SignupStatus {
   if (!isRec(json)) throw new ApiContractError("signup status");
   const v = (k: string): string => (typeof json[k] === "string" && VERSION.test(json[k] as string) ? (json[k] as string) : (() => { throw new ApiContractError(k); })());
-  return { open: json.open === true, termsVersion: v("terms_version"), privacyVersion: v("privacy_version"), emailConfirmed: json.email_confirmed === true, emailBlocked: json.email_blocked === true, consentDone: json.consent_done === true, phoneVerified: json.phone_verified === true, trialClaimed: json.trial_claimed === true };
+  return { open: json.open === true, termsVersion: v("terms_version"), privacyVersion: v("privacy_version"), aupVersion: v("aup_version"), emailConfirmed: json.email_confirmed === true, emailBlocked: json.email_blocked === true, consentDone: json.consent_done === true, phoneVerified: json.phone_verified === true, trialClaimed: json.trial_claimed === true };
 }
 
 /** The status, or null when sign-up is not open (404) or cannot be read; a lost session goes on to sign-in. */
@@ -51,7 +51,7 @@ async function post(token: string, path: string, body: unknown): Promise<Step> {
     return refusal(error);
   }
 }
-export const recordConsent = (token: string, kind: "terms" | "privacy", version: string): Promise<Step> => post(token, "/v1/signup/consent", { kind, version });
+export const recordConsent = (token: string, kind: "terms" | "privacy" | "aup", version: string): Promise<Step> => post(token, "/v1/signup/consent", { kind, version });
 export const startPhone = (token: string, phone: string): Promise<Step> => post(token, "/v1/signup/phone/start", { phone });
 export const verifyPhone = (token: string, code: string): Promise<Step> => post(token, "/v1/signup/phone/verify", { code });
 

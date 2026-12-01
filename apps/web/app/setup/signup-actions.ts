@@ -3,15 +3,18 @@
 import { getSignupStatus, recordConsent, startPhone, verifyPhone, type Step } from "@/lib/api/signup-open";
 import { requireUser } from "@/lib/auth/session";
 
-/** The steps of opening sign-up (C1's docs/contracts/signup.md), as server actions: the terms and privacy ticks (with the versions IN FORCE, read here, never the browser's), the phone code and its check. Each answer is a closed word the screen draws in plain language. */
-export async function acceptConsentAction(ticks: { terms: unknown; privacy: unknown }): Promise<Step> {
+/** The steps of opening sign-up (C1's docs/contracts/signup.md), as server actions: the three ticks (terms, privacy, acceptable use; with the versions IN FORCE, read here, never the browser's), the phone code and its check. Each answer is a closed word the screen draws in plain language. */
+/** All three are recorded: the API counts the step as done, and grants the free credit, only with all of them (C1's docs/contracts/signup.md). */
+export async function acceptConsentAction(ticks: { terms: unknown; privacy: unknown; aup: unknown }): Promise<Step> {
   const user = await requireUser();
-  if (ticks.terms !== true || ticks.privacy !== true) return { ok: false, reason: "validation_error" };
+  if (ticks.terms !== true || ticks.privacy !== true || ticks.aup !== true) return { ok: false, reason: "validation_error" };
   const status = await getSignupStatus(user.accessToken);
   if (!status) return { ok: false, reason: "signup_closed" };
   const a = await recordConsent(user.accessToken, "terms", status.termsVersion);
   if (!a.ok) return a;
-  return recordConsent(user.accessToken, "privacy", status.privacyVersion);
+  const b = await recordConsent(user.accessToken, "privacy", status.privacyVersion);
+  if (!b.ok) return b;
+  return recordConsent(user.accessToken, "aup", status.aupVersion);
 }
 export async function startPhoneAction(phone: unknown): Promise<Step> {
   const user = await requireUser();
