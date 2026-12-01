@@ -341,6 +341,8 @@ function Panel({ card, action, t, words, post, onChanged, consentTick }: { conse
       {action === "oauth" && !connected ? (
         <>
           <p className="text-sm text-muted">{t("sc.meta.how")}</p>
+          {/* the words we recommend for the box on the shop's own form: they name a call and WhatsApp, in words the database counts as asking to be called */}
+          <CopyBox words={words ?? {}} id="sc-meta-box" label={t("sc.meta.box.l")} value={t("sc.meta.box")} multiline />
           {consentTick ? <ConsentTick words={words} id="sc-consent-meta" checked={agreed} onChange={setAgreed} /> : null}
           <div>
             <button type="button" className={btnMain} disabled={busy || waits} onClick={() => void run<string>({ op: "meta_connect", ...sure }, (url) => window.location.assign(url))}>{t("sc.meta.go")}</button>

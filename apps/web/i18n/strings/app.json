@@ -109650,6 +109650,193 @@
    "kn": "reviewed"
   }
  },
+ "scc.card.meta_choose_page": {
+  "en": "Choose your Page",
+  "te": "మీ Page ఎంచుకోండి",
+  "hi": "अपना Page चुनें",
+  "kn": "ನಿಮ್ಮ Page ಆಯ್ಕೆ ಮಾಡಿ",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "scc.detail.meta_choose_page": {
+  "en": "Choose the Facebook Page your leads come from",
+  "te": "మీ లీడ్స్ వచ్చే Facebook Page ఎంచుకోండి",
+  "hi": "वह Facebook Page चुनें जिससे आपकी लीड आती हैं",
+  "kn": "ನಿಮ್ಮ ಲೀಡ್‌ಗಳು ಬರುವ Facebook Page ಆಯ್ಕೆ ಮಾಡಿ",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "scc.action.meta_reconnect": {
+  "en": "Connect again",
+  "te": "మళ్ళీ కనెక్ట్ చేయండి",
+  "hi": "दोबारा कनेक्ट करें",
+  "kn": "ಮತ್ತೆ ಕನೆಕ್ಟ್ ಮಾಡಿ",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "scc.problem.meta_token": {
+  "en": "Facebook no longer accepts our permission, so new leads are not being fetched. Connect again.",
+  "te": "Facebook మా అనుమతిని ఇప్పుడు ఒప్పుకోవడం లేదు, అందుకే కొత్త లీడ్స్ రావడం లేదు. మళ్ళీ కనెక్ట్ చేయండి.",
+  "hi": "Facebook अब हमारी अनुमति नहीं मानता, इसलिए नई लीड नहीं आ रही हैं। दोबारा कनेक्ट करें।",
+  "kn": "Facebook ಈಗ ನಮ್ಮ ಅನುಮತಿಯನ್ನು ಒಪ್ಪುತ್ತಿಲ್ಲ, ಹಾಗಾಗಿ ಹೊಸ ಲೀಡ್‌ಗಳು ಬರುತ್ತಿಲ್ಲ. ಮತ್ತೆ ಕನೆಕ್ಟ್ ಮಾಡಿ.",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "scc.problem.meta_permission": {
+  "en": "A permission we need was removed on Facebook, so new leads are not being fetched. Connect again and allow every permission.",
+  "te": "మాకు కావాల్సిన ఒక పర్మిషన్ Facebook లో తీసేశారు, అందుకే కొత్త లీడ్స్ రావడం లేదు. మళ్ళీ కనెక్ట్ చేసి అన్ని పర్మిషన్లూ ఇవ్వండి.",
+  "hi": "हमें जो परमिशन चाहिए, वह Facebook पर हटा दी गई है, इसलिए नई लीड नहीं आ रही हैं। दोबारा कनेक्ट करें और हर परमिशन दें।",
+  "kn": "ನಮಗೆ ಬೇಕಾದ ಒಂದು ಪರ್ಮಿಷನ್ Facebook ನಲ್ಲಿ ತೆಗೆದುಹಾಕಲಾಗಿದೆ, ಹಾಗಾಗಿ ಹೊಸ ಲೀಡ್‌ಗಳು ಬರುತ್ತಿಲ್ಲ. ಮತ್ತೆ ಕನೆಕ್ಟ್ ಮಾಡಿ ಎಲ್ಲಾ ಪರ್ಮಿಷನ್ ಕೊಡಿ.",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "scc.problem.meta_subscription": {
+  "en": "Facebook stopped telling us about this Page's new leads. Connect again.",
+  "te": "ఈ Page కొత్త లీడ్స్ గురించి Facebook మాకు చెప్పడం ఆపేసింది. మళ్ళీ కనెక్ట్ చేయండి.",
+  "hi": "Facebook ने इस Page की नई लीड के बारे में बताना बंद कर दिया है। दोबारा कनेक्ट करें।",
+  "kn": "ಈ Page ನ ಹೊಸ ಲೀಡ್‌ಗಳ ಬಗ್ಗೆ Facebook ನಮಗೆ ತಿಳಿಸುವುದನ್ನು ನಿಲ್ಲಿಸಿದೆ. ಮತ್ತೆ ಕನೆಕ್ಟ್ ಮಾಡಿ.",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "scc.problem.meta_removed": {
+  "en": "Our app was removed on Facebook, so no new leads come in. Connect again.",
+  "te": "Facebook లో మా యాప్‌ని తీసేశారు, అందుకే కొత్త లీడ్స్ రావు. మళ్ళీ కనెక్ట్ చేయండి.",
+  "hi": "Facebook पर हमारा ऐप हटा दिया गया है, इसलिए नई लीड नहीं आएँगी। दोबारा कनेक्ट करें।",
+  "kn": "Facebook ನಲ್ಲಿ ನಮ್ಮ ಆ್ಯಪ್ ತೆಗೆದುಹಾಕಲಾಗಿದೆ, ಹಾಗಾಗಿ ಹೊಸ ಲೀಡ್‌ಗಳು ಬರುವುದಿಲ್ಲ. ಮತ್ತೆ ಕನೆಕ್ಟ್ ಮಾಡಿ.",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "scc.problem.meta_leads_waiting": {
+  "en": "Some leads could not be fetched from Facebook. Connect again and we try them again.",
+  "te": "కొన్ని లీడ్స్‌ని Facebook నుంచి తీసుకోలేకపోయాం. మళ్ళీ కనెక్ట్ చేస్తే మళ్ళీ ప్రయత్నిస్తాం.",
+  "hi": "कुछ लीड Facebook से नहीं आ सकीं। दोबारा कनेक्ट करें, हम फिर कोशिश करेंगे।",
+  "kn": "ಕೆಲವು ಲೀಡ್‌ಗಳನ್ನು Facebook ನಿಂದ ತರಲಾಗಲಿಲ್ಲ. ಮತ್ತೆ ಕನೆಕ್ಟ್ ಮಾಡಿದರೆ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸುತ್ತೇವೆ.",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "sc.err.meta_signin": {
+  "en": "The Facebook sign-in has expired. Connect again.",
+  "te": "Facebook సైన్ ఇన్ గడువు అయిపోయింది. మళ్ళీ కనెక్ట్ చేయండి.",
+  "hi": "Facebook साइन-इन की समय सीमा ख़त्म हो गई। दोबारा कनेक्ट करें।",
+  "kn": "Facebook ಸೈನ್ ಇನ್ ಅವಧಿ ಮುಗಿದಿದೆ. ಮತ್ತೆ ಕನೆಕ್ಟ್ ಮಾಡಿ.",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "sc.err.meta_gone": {
+  "en": "That Page is not among the Pages Facebook shared. Connect again.",
+  "te": "ఆ Page, Facebook పంచిన Pages లో లేదు. మళ్ళీ కనెక్ట్ చేయండి.",
+  "hi": "वह Page उन Pages में नहीं है जो Facebook ने दिए। दोबारा कनेक्ट करें।",
+  "kn": "ಆ Page, Facebook ಹಂಚಿಕೊಂಡ Page ಗಳಲ್ಲಿ ಇಲ್ಲ. ಮತ್ತೆ ಕನೆಕ್ಟ್ ಮಾಡಿ.",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "sc.err.meta_advertise": {
+  "en": "You cannot run ads on that Page. Ask the person who manages it for advertiser access, or choose another Page.",
+  "te": "ఆ Page మీద మీరు యాడ్స్ నడపలేరు. దాన్ని చూసుకునే వారిని advertiser యాక్సెస్ అడగండి, లేదా వేరే Page ఎంచుకోండి.",
+  "hi": "आप उस Page पर ऐड नहीं चला सकते। उसे सँभालने वाले से advertiser एक्सेस माँगें, या दूसरा Page चुनें।",
+  "kn": "ಆ Page ನಲ್ಲಿ ನೀವು ಆ್ಯಡ್ ನಡೆಸಲು ಆಗುವುದಿಲ್ಲ. ಅದನ್ನು ನೋಡಿಕೊಳ್ಳುವವರಿಂದ advertiser ಆ್ಯಕ್ಸೆಸ್ ಕೇಳಿ, ಅಥವಾ ಬೇರೆ Page ಆಯ್ಕೆ ಮಾಡಿ.",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "sc.err.meta_taken": {
+  "en": "That Page is already connected to another business.",
+  "te": "ఆ Page ఇప్పటికే వేరే బిజినెస్‌కి కనెక్ట్ అయి ఉంది.",
+  "hi": "वह Page पहले से किसी और बिज़नेस से जुड़ा है।",
+  "kn": "ಆ Page ಈಗಾಗಲೇ ಬೇರೆ ಬಿಸಿನೆಸ್‌ಗೆ ಕನೆಕ್ಟ್ ಆಗಿದೆ.",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "sc.err.meta_first": {
+  "en": "Each business has one Page. Disconnect the current Page first.",
+  "te": "ఒక్కో బిజినెస్‌కి ఒక Page. ముందు ఇప్పటి Page ని డిస్‌కనెక్ట్ చేయండి.",
+  "hi": "हर बिज़नेस का एक Page होता है। पहले अभी वाला Page डिस्कनेक्ट करें।",
+  "kn": "ಪ್ರತಿ ಬಿಸಿನೆಸ್‌ಗೆ ಒಂದು Page. ಮೊದಲು ಈಗಿನ Page ಅನ್ನು ಡಿಸ್‌ಕನೆಕ್ಟ್ ಮಾಡಿ.",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "sc.err.meta_permission": {
+  "en": "Facebook did not give every permission needed. Connect again and allow all of them.",
+  "te": "Facebook కావాల్సిన అన్ని పర్మిషన్లూ ఇవ్వలేదు. మళ్ళీ కనెక్ట్ చేసి అన్నీ ఇవ్వండి.",
+  "hi": "Facebook ने सारी ज़रूरी परमिशन नहीं दीं। दोबारा कनेक्ट करें और सब दें।",
+  "kn": "Facebook ಬೇಕಾದ ಎಲ್ಲಾ ಪರ್ಮಿಷನ್ ಕೊಟ್ಟಿಲ್ಲ. ಮತ್ತೆ ಕನೆಕ್ಟ್ ಮಾಡಿ ಎಲ್ಲವನ್ನೂ ಕೊಡಿ.",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "sc.err.meta_limit": {
+  "en": "This business already has the most lead sources it can have. Remove one first.",
+  "te": "ఈ బిజినెస్‌కి ఉండగలిగినన్ని లీడ్ సోర్స్‌లు ఇప్పటికే ఉన్నాయి. ముందు ఒకటి తీసేయండి.",
+  "hi": "इस बिज़नेस में जितने लीड सोर्स हो सकते हैं, उतने पहले से हैं। पहले एक हटाएँ।",
+  "kn": "ಈ ಬಿಸಿನೆಸ್‌ನಲ್ಲಿ ಇರಬಹುದಾದಷ್ಟು ಲೀಡ್ ಸೋರ್ಸ್‌ಗಳು ಈಗಾಗಲೇ ಇವೆ. ಮೊದಲು ಒಂದನ್ನು ತೆಗೆಯಿರಿ.",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "sc.meta.box.l": {
+  "en": "Words for a box on your own ad form (it must not be ticked in advance)",
+  "te": "మీ యాడ్ ఫారంలో బాక్స్ పక్కన పెట్టాల్సిన మాటలు (ముందే టిక్ అయి ఉండకూడదు)",
+  "hi": "आपके ऐड फ़ॉर्म के बॉक्स के लिए शब्द (वह पहले से टिक न हो)",
+  "kn": "ನಿಮ್ಮ ಆ್ಯಡ್ ಫಾರ್ಮ್‌ನ ಬಾಕ್ಸ್‌ಗೆ ಪದಗಳು (ಅದು ಮೊದಲೇ ಟಿಕ್ ಆಗಿರಬಾರದು)",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "sc.meta.box": {
+  "en": "Yes, call me or message me on WhatsApp about my enquiry.",
+  "te": "అవును, నా ఎంక్వైరీ గురించి నాకు కాల్ చేయండి లేదా WhatsApp లో మెసేజ్ చేయండి.",
+  "hi": "हाँ, मेरी एन्क्वायरी के बारे में मुझे कॉल करें या WhatsApp पर मैसेज करें।",
+  "kn": "ಹೌದು, ನನ್ನ ಎನ್‌ಕ್ವೈರಿ ಬಗ್ಗೆ ನನಗೆ ಕಾಲ್ ಮಾಡಿ ಅಥವಾ WhatsApp ನಲ್ಲಿ ಮೆಸೇಜ್ ಮಾಡಿ.",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
  "scc.off.missed_calls": {
   "en": "Missed calls become leads when phone calls are switched on.",
   "te": "ఫోన్ కాల్స్ ఆన్ అయ్యాక మిస్డ్ కాల్స్ లీడ్స్ అవుతాయి.",

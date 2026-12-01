@@ -23,7 +23,7 @@ export type LeadSourcesActions = {
   pull: () => Promise<Out<PullResult>>;
   discard: (id: string) => Promise<Out<null>>;
 };
-export type LeadSourcesProps = { words: Words; base: string; test: boolean; sources: LiveSource[]; unparsed: Unparsed[]; actions: LeadSourcesActions };
+export type LeadSourcesProps = { words: Words; base: string; test: boolean; sources: LiveSource[]; unparsed: Unparsed[]; actions: LeadSourcesActions; /** META_CONNECT_SCREENS on: Meta's callback address and verify token are not shown */ metaConnect?: boolean };
 
 type CardId = "meta" | "indiamart" | "portals" | "website" | "sheets" | "webhook";
 const CARDS: readonly { id: CardId; kind: SourceKind | null; single: boolean }[] = [
@@ -43,7 +43,7 @@ const DOWN: Failure = { ok: false, error: "down" };
  * at once: it asks first). The SECRET (the address, the e-mail address, the form snippet, Meta's callback and verify token) is shown ONCE, when the source is made and after a new address: it lives only in this
  * component's state, with a Copy button and "Copy it now: it is not shown again"; it is never written to the page's address, to storage or to a log. Below: the mails no parser could read, to discard.
  */
-export function LeadSources({ words, base, test, sources: initial, unparsed: initialMail, actions }: LeadSourcesProps) {
+export function LeadSources({ words, base, test, sources: initial, unparsed: initialMail, actions, metaConnect = false }: LeadSourcesProps) {
   const t = makeT(words);
   const [sources, setSources] = React.useState<LiveSource[]>(initial);
   const [mail, setMail] = React.useState<Unparsed[]>(initialMail);
@@ -248,7 +248,7 @@ export function LeadSources({ words, base, test, sources: initial, unparsed: ini
                           </button>
                         </div>
                       ) : secret ? (
-                        <SecretPanel words={words} source={s} secret={secret} onDone={() => forgetSecret(s.id)} />
+                        <SecretPanel words={words} source={s} secret={secret} metaConnect={metaConnect} onDone={() => forgetSecret(s.id)} />
                       ) : null}
                       {failure?.at === s.id ? <FailureNote words={words} failure={failure.f} /> : null}
                     </li>
@@ -341,7 +341,7 @@ export function LeadSources({ words, base, test, sources: initial, unparsed: ini
 }
 
 /** The secret of one source, shown once with a Copy button for each part. It is read from the props only and goes nowhere else. */
-function SecretPanel({ words, source, secret, onDone }: { words: Words; source: LiveSource; secret: Secret; onDone: () => void }) {
+function SecretPanel({ words, source, secret, metaConnect, onDone }: { words: Words; source: LiveSource; secret: Secret; metaConnect: boolean; onDone: () => void }) {
   const t = makeT(words);
   const id = `secret-${source.id}`;
   return (
@@ -358,8 +358,9 @@ function SecretPanel({ words, source, secret, onDone }: { words: Words; source: 
         ) : null}
         {secret.url && source.kind !== "email_forward" ? <CopyBox words={words} id={`${id}-url`} label={t("lsrc.secret.url")} value={secret.url} /> : null}
         {secret.snippet_html ? <CopyBox words={words} id={`${id}-snippet`} label={t("lsrc.secret.snippet")} value={secret.snippet_html} multiline /> : null}
-        {secret.meta_callback_url ? <CopyBox words={words} id={`${id}-cb`} label={t("lsrc.secret.meta_callback")} value={secret.meta_callback_url} /> : null}
-        {secret.meta_verify_token ? <CopyBox words={words} id={`${id}-vt`} label={t("lsrc.secret.meta_verify")} value={secret.meta_verify_token} /> : null}
+        {/* with "Connect with Facebook" on, nobody pastes an address or a token into Meta by hand */}
+        {!metaConnect && secret.meta_callback_url ? <CopyBox words={words} id={`${id}-cb`} label={t("lsrc.secret.meta_callback")} value={secret.meta_callback_url} /> : null}
+        {!metaConnect && secret.meta_verify_token ? <CopyBox words={words} id={`${id}-vt`} label={t("lsrc.secret.meta_verify")} value={secret.meta_verify_token} /> : null}
       </div>
       <button type="button" className={btnQuiet + " mt-3"} onClick={onDone}>
         {t("lsrc.secret.done")}

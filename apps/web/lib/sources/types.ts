@@ -18,7 +18,9 @@ export type MetaPage = { id: string; name: string; selected: boolean };
 export type EmailAddress = { address: string; guide: { step: number; text: string }[]; portals: string[]; confirmation: { code: string; receivedAt: string | null } | null };
 export type WebsiteSnippet = { snippet: string; formLink: string | null; webhookUrl: string | null };
 /** The closed words a refusal becomes. */
-export type SourceError = "badkey" | "consent_required" | "notavailable" | "state" | "forbidden" | "slow" | "down" | "notconnected" | "paused";
+export type SourceError = "badkey" | "consent_required" | "notavailable" | "state" | "forbidden" | "slow" | "down" | "notconnected" | "paused" | MetaProblem;
+/** Why Facebook's Page list or the choice of a Page was refused (meta-lead-ads.md section 11). */
+export type MetaProblem = "meta_signin" | "meta_gone" | "meta_advertise" | "meta_taken" | "meta_first" | "meta_permission" | "meta_limit";
 /** What a test leaves behind: nothing real, one marked lead the owner can see arrive. */
 export const TEST_RESULTS = ["lead_created", "reachable", "key_valid", "key_rejected", "rate_limited", "waiting_for_provider"] as const;
 export type TestResult = { result: (typeof TEST_RESULTS)[number]; message: string; leadId: string | null; /** The portal the e-mail parser recognised in its test mail (e-mail card only). */ portal: string | null };
