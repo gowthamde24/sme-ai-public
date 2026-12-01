@@ -128,6 +128,16 @@ def _score(row: dict[str, Any]) -> int:
     return int(row["fit_score"]) if isinstance(row.get("fit_score"), int) else -1
 
 
+SIMULATED = "Simulated search (made-up businesses)"
+
+
+def labelled(out: Any, simulated: bool) -> Any:
+    """Where Google's answers are invented (LEAD_FINDER_PLACES_MOCK, staging) nothing may carry Google's name: the row says it is simulated."""
+    if not simulated or getattr(out, "attribution", None) is None:
+        return out
+    return out.model_copy(update={"attribution": None, "source_label": SIMULATED})
+
+
 def prospect_out(row: dict[str, Any], bar: int, *, uses_stock: bool = True) -> ProspectOut:
     """A stored row as a screen gets it: a label, why, and what blocks it (app/lead_finder/labels.py); no points and no stored reason line."""
     label = labels.label_of(row, bar, uses_stock=uses_stock)
@@ -157,6 +167,12 @@ class LeadFinderService:
         self._clock = clock or (lambda: datetime.now(UTC))
         self._places_mock = places_mock
         self._details_factory = details_factory or (lambda key: GooglePlaceDetails(key))
+
+    def _search_out(self, row: dict[str, Any], left: int | None = None) -> SearchOut:
+        return labelled(search_out(row, left), self._places_mock)  # type: ignore[no-any-return]
+
+    def _prospect_out(self, row: dict[str, Any], bar: int, *, uses_stock: bool = True) -> ProspectOut:
+        return labelled(prospect_out(row, bar, uses_stock=uses_stock), self._places_mock)  # type: ignore[no-any-return]
 
     # ------------------------------------------------------------------------------------------------------------------- gates
     def data_for(self, token: str, tenant_id: uuid.UUID) -> packdata.PackLeadFinder:
@@ -286,29 +302,29 @@ class LeadFinderService:
         now = self._clock()
         row = self.repo.search_plan(token, tenant_id, {
             "p_id": str(search_id or uuid.uuid4()), "p_query": query, "p_area": area, "p_category_hint": hint, "p_max_results": max_results, "p_provider": source.provider,
-            "p_sku": source.sku(), "p_est_cost_paise": source.estimate_paise(request), "p_source_label": source_label(source.provider, query, area, now),
+            "p_sku": source.sku(), "p_est_cost_paise": source.estimate_paise(request), "p_source_label": SIMULATED if self._places_mock and source.provider == "places" else source_label(source.provider, query, area, now),
         })
         left = max(0, int(settings.get("searches_per_day", 5)) - int(ctx.get("searches_today", 0)))
-        return search_out(row, left)
+        return self._search_out(row, left)
 
     def approve(self, token: str, tenant_id: uuid.UUID, search_id: uuid.UUID) -> SearchOut:
         data = self.data_for(token, tenant_id)
         row = self.repo.search_approve(token, tenant_id, search_id)
         if row.get("state") == "done":
-            return search_out(row)
+            return self._search_out(row)
         ctx = self.repo.context(token, tenant_id)
         source = self.source_for(data, bool(ctx.get("real_data_open")))
         if source.provider != row.get("provider"):
             # the flag or the gate changed between the plan and the OK: never run a search on a source the Owner did not see
-            return search_out(self.repo.search_finish(token, tenant_id, search_id, [], "failed", 0, {"error": 1}))
+            return self._search_out(self.repo.search_finish(token, tenant_id, search_id, [], "failed", 0, {"error": 1}))
         request = SearchRequest(query=str(row["query"]), area=row.get("area"), max_results=int(row["max_results"]))
         if getattr(source, "billed", False) and not google_allowed(self._usage, "search_enterprise", 1):
             # the free monthly cap of this Google SKU is used up (or cannot be checked): stop here, spend nothing; the search says so and can be run after the cap resets
-            return search_out(self.repo.search_finish(token, tenant_id, search_id, [], "failed", 0, {"error": 1, "monthly_cap": 1}))
+            return self._search_out(self.repo.search_finish(token, tenant_id, search_id, [], "failed", 0, {"error": 1, "monthly_cap": 1}))
         try:
             result = source.search(request)
         except SourceError:
-            return search_out(self.repo.search_finish(token, tenant_id, search_id, [], "failed", 0, {"error": 1}))
+            return self._search_out(self.repo.search_finish(token, tenant_id, search_id, [], "failed", 0, {"error": 1}))
         if source.provider == "places" and result.requests > 0 and result.cost_paise > 0:   # Google really answered and billed (the fixture and the mock make no request and cost nothing): one line, as soon as it is known, before our own database work
             record_best_effort(self._usage, tenant_id, [UsageLine("google", "search_enterprise", result.requests, "search", str(search_id))])
         known = dedupe.Known.from_context(ctx)
@@ -324,7 +340,7 @@ class LeadFinderService:
             counts[d.status] = counts.get(d.status, 0) + 1
         for reason, n in dups.items():
             counts[f"duplicate_{reason}"] = n
-        return search_out(self.repo.search_finish(token, tenant_id, search_id, items, "done", result.cost_paise, counts))
+        return self._search_out(self.repo.search_finish(token, tenant_id, search_id, items, "done", result.cost_paise, counts))
 
     @staticmethod
     def _item(p: Place, d: decide.Decision, provider: str = "fixture") -> dict[str, Any]:
@@ -336,15 +352,15 @@ class LeadFinderService:
 
     def cancel(self, token: str, tenant_id: uuid.UUID, search_id: uuid.UUID) -> SearchOut:
         self.data_for(token, tenant_id)
-        return search_out(self.repo.search_cancel(token, tenant_id, search_id))
+        return self._search_out(self.repo.search_cancel(token, tenant_id, search_id))
 
     def searches(self, token: str, tenant_id: uuid.UUID, limit: int) -> SearchListOut:
         self.data_for(token, tenant_id)
-        return SearchListOut(items=[search_out(r) for r in self.repo.searches(token, tenant_id, limit)])
+        return SearchListOut(items=[self._search_out(r) for r in self.repo.searches(token, tenant_id, limit)])
 
     def search(self, token: str, tenant_id: uuid.UUID, search_id: uuid.UUID) -> SearchOut:
         self.data_for(token, tenant_id)
-        return search_out(self.repo.search_get(token, tenant_id, search_id))
+        return self._search_out(self.repo.search_get(token, tenant_id, search_id))
 
     # ------------------------------------------------------------------------------------------------------------------- prospects
     def _bar(self, token: str, tenant_id: uuid.UUID) -> int:
@@ -381,7 +397,7 @@ class LeadFinderService:
             rows = []
         last = picked[-1] if len(picked) == limit else (rows[-1] if more and rows else None)
         nxt = f"{_score(last)}_{last['id']}" if more and last is not None else None
-        return ProspectListOut(items=[prospect_out(r, bar, uses_stock=data.uses_stock) for r in self.live(token, tenant_id, picked)], next_cursor=nxt)
+        return ProspectListOut(items=[self._prospect_out(r, bar, uses_stock=data.uses_stock) for r in self.live(token, tenant_id, picked)], next_cursor=nxt)
 
     def best_prospects(self, token: str, tenant_id: uuid.UUID, count: int) -> list[ProspectOut]:
         """The workspace's best real prospects, highest fit first, for the example cards of a "find new customers" job template (jobs contract 1.1 T7). Not suppressed, not skipped, not "not interested", with a name,
@@ -393,14 +409,14 @@ class LeadFinderService:
         for row in self.live(token, tenant_id, keep[:count]):
             if row.get("details_available") is False or not (row.get("name") and row.get("area")):
                 continue
-            out.append(prospect_out(row, decide.Settings().fit_bar).model_copy(update={"fit_score": row.get("fit_score")}))   # (the job template's example card still ranks by it)
+            out.append(self._prospect_out(row, decide.Settings().fit_bar).model_copy(update={"fit_score": row.get("fit_score")}))   # (the job template's example card still ranks by it)
             if len(out) == count:
                 break
         return out
 
     def prospect(self, token: str, tenant_id: uuid.UUID, prospect_id: uuid.UUID) -> ProspectOut:
         data = self.data_for(token, tenant_id)
-        return prospect_out(self.live(token, tenant_id, [self.repo.prospect_get(token, tenant_id, prospect_id)])[0], self._bar(token, tenant_id), uses_stock=data.uses_stock)
+        return self._prospect_out(self.live(token, tenant_id, [self.repo.prospect_get(token, tenant_id, prospect_id)])[0], self._bar(token, tenant_id), uses_stock=data.uses_stock)
 
     def stats(self, token: str, tenant_id: uuid.UUID, search_id: uuid.UUID | None) -> StatsOut:
         data = self.data_for(token, tenant_id)
@@ -438,7 +454,7 @@ class LeadFinderService:
             if at > now + timedelta(minutes=5) or at < now - timedelta(days=60):
                 raise ApiError(422, "contacted_at_invalid", "The time must not be in the future, and not more than 60 days back.")
         row = self.repo.mark_contacted(token, tenant_id, prospect_id, body.contacted_at, body.note)
-        return prospect_out(self.live(token, tenant_id, [row])[0], self._bar(token, tenant_id), uses_stock=data.uses_stock)
+        return self._prospect_out(self.live(token, tenant_id, [row])[0], self._bar(token, tenant_id), uses_stock=data.uses_stock)
 
     def redecide(self, token: str, tenant_id: uuid.UUID) -> RedecideOut:
         """Prospects that waited for the calling hours or the day's cap are decided again, and so are those that need the Owner only for a reason that can change (REDECIDE_NEEDS). The worker can call this;
@@ -482,6 +498,6 @@ class LeadFinderService:
         checks = qualify.evaluate(result, stock)
         call_id = uuid.uuid4()
         final = self.repo.call_finish(token, tenant_id, prospect_id, call_id, result.outcome, result.qualification())
-        return SimulatedCallOut(call_id=call_id, prospect=prospect_out(final, self._bar(token, tenant_id), uses_stock=data.uses_stock), persona=body.persona, language=body.language, outcome=result.outcome, end_reason=result.end_reason,
+        return SimulatedCallOut(call_id=call_id, prospect=self._prospect_out(final, self._bar(token, tenant_id), uses_stock=data.uses_stock), persona=body.persona, language=body.language, outcome=result.outcome, end_reason=result.end_reason,
                                 summary=result.summary, whatsapp_ok=result.whatsapp_ok, pitched=result.pitched, quote_suggestion=result.quote_suggestion,
                                 transcript=[TurnOut(who=t.who, text=t.text, t=t.t) for t in result.turns], evals={c.name: c.passed for c in checks})

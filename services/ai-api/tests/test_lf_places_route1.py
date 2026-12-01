@@ -60,7 +60,8 @@ def test_the_list_shows_fresh_details_and_nothing_of_them_is_stored() -> None:
     client, repo = world()
     search(client)
     page = client.get(f"{URL}/prospects?limit=50", headers=auth("a_owner")).json()
-    assert page["items"] and all(p["details_available"] is True and p["name"] and p["attribution"] == "Google Maps" for p in page["items"])
+    # the mock invents its businesses: nothing carries Google's name (1 Dec 2026)
+    assert page["items"] and all(p["details_available"] is True and p["name"] and p["attribution"] is None and p["source_label"].startswith("Simulated") for p in page["items"])
     assert any(p["phone"] and p["phone"].startswith("+00 ") for p in page["items"]), "the mock's numbers are in the reserved range"
     assert all(r["name"] is None and r["phone"] is None for r in repo.rows.values()), "the answer carried them; the rows did not"
     one = client.get(f"{URL}/prospects/{page['items'][0]['id']}", headers=auth("a_owner")).json()
