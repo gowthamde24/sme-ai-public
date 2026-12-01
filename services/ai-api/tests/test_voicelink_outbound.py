@@ -598,7 +598,7 @@ def test_the_webhook_logs_why_and_when_a_call_ended_for_the_call_and_each_leg_an
     lines = [r.getMessage() for r in caplog.records if r.getMessage().startswith(("voicelink_call_end", "voicelink_call_leg"))]
     assert lines[0] == "voicelink_call_end event=call.ended hangupCause=CALL_REJECTED hangupReason=bad_key_LONG sipStatus=603 status=failed durationSec=0 ringDurationSec=9"
     assert lines[1].startswith("voicelink_call_leg event=call.ended n=0 fields=callerName,durationSec,hangupCause,")
-    assert lines[1].endswith("hangupCause=NORMAL_CLEARING hangupReason=caller_NUM_left sipStatus=200 status=answered durationSec=1 ringDurationSec=-")
+    assert lines[1].endswith("hangupCause=NORMAL_CLEARING hangupReason=caller_NUM_left sipStatus=200 status=answered durationSec=1 ringDurationSec=- type=- ringTime=- answerTime=- endTime=-")
     assert "hangupCause=RECOVERY_ON_TIMER_EXPIRE hangupReason=HIDDEN sipStatus=486_Busy_Here" in lines[2] and len(lines) == 3
     for private in ("9000000998", "90000-00998", "8065590140", "Lakshmi", "x.test", TOKEN, "leg-1", "vl-9"):
         assert private not in caplog.text, private
@@ -622,3 +622,14 @@ def test_call_ended_says_status_so_an_unanswered_call_is_saved_as_what_it_was_no
     client, repo = hook_client()   # callStatus, when there is one, still wins
     client.post(f"/v1/telephony/voicelink/webhook/{TOKEN}", json=ended(status="ended", callStatus="NoAnswered"))
     assert ("finish", ("no_answer", "no_answer")) in repo.calls
+
+
+def test_a_leg_says_its_type_and_its_times_of_day_and_a_number_in_a_time_field_is_never_logged(caplog: pytest.LogCaptureFixture) -> None:
+    client, _ = hook_client(OutRepo(state="in_progress"))
+    legs = [{"legType": "customer", "ringTime": "2026-12-01 20:22:35", "answerTime": 1796136175, "endTime": "1796136176250", "targetNumber": "919000000998"},
+            {"legType": "bot", "ringTime": "9000000998", "answerTime": 919000000998, "endTime": "soon 9000000998"}]
+    with caplog.at_level(logging.INFO, logger="app.telephony.voicelink"):
+        client.post(f"/v1/telephony/voicelink/webhook/{TOKEN}", json={**ended(), "event": "call.completed", "legs": legs})
+    lines = [r.getMessage() for r in caplog.records if r.getMessage().startswith("voicelink_call_leg")]
+    assert "type=customer ringTime=20:22:35 answerTime=" in lines[0] and lines[0].endswith(".250Z") and "answerTime=OTHER" not in lines[0]
+    assert lines[1].endswith("type=bot ringTime=OTHER answerTime=OTHER endTime=OTHER") and "9000000998" not in caplog.text
