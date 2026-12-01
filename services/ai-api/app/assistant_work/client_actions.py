@@ -15,7 +15,7 @@ PAGES = ("today", "my_assistant", "calls", "chats", "leads", "campaigns", "repor
          "templates", "rules", "payment_reminders", "call_list", "tasks", "who_wants_offers", "office", "train", "followups", "quotes", "orders", "import", "team")   # the last 13: the web opens them since 18 Nov (C2)
 SOURCE_CARDS = tuple("website missed_calls meta click_to_whatsapp indiamart email_forward google_ads sheets files whatsapp".split())   # the cards of "Where your enquiries come from" (docs/contracts/lead-sources-v2.md)
 PERIODS = ("today", "14", "month")
-CALL_STATUS = ("all", "completed", "transferred", "no_answer", "rejected", "spam", "live")
+CALL_STATUS = ("all", "completed", "cut_short", "asked_person", "no_answer", "rejected", "spam", "live")
 CALL_WHEN = ("any", "today", "7d", "30d")
 SECTIONS = tuple("business profile plan members fields data language assistant activity agent leadfinder notifications limits security quotes".split())   # (a split string: a list of literals tripped the guard that keeps plan ids out of code)
 ACTIONS = ("theme", "language", "navigate", "filter", "open_settings", "talk_live", "open_record")

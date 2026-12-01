@@ -25,8 +25,10 @@ def row(**over: object) -> dict[str, object]:
         ({"outcome": "positive"}, "completed", "The call went well"),
         ({"outcome": "unclear"}, "completed", "No clear result"),
         ({}, "completed", "Call finished"),
-        ({"end_reason": "handover", "category": "interested"}, "transferred", "A person took over"),
-        ({"handled_at": "2026-11-13T10:00:00+00:00"}, "transferred", "A person took over"),
+        ({"end_reason": "handover", "category": "interested"}, "asked_person", "Asked for a person: call them back"),
+        ({"end_reason": "handover", "handled_at": "2026-11-13T10:00:00+00:00"}, "asked_person", "Asked for a person: called back"),
+        ({"handled_at": "2026-11-13T10:00:00+00:00"}, "completed", "Call finished"),
+        ({"category": "interested", "handled_at": "2026-11-13T10:00:00+00:00"}, "completed", "Interested; wants to know more"),
         ({"state": "no_answer"}, "no_answer", "No answer"),
         ({"state": "busy"}, "no_answer", "The line was busy"),
         ({"state": "voicemail"}, "no_answer", "Went to voicemail"),
@@ -64,7 +66,9 @@ def test_every_row_carries_a_closed_code_next_to_its_english_sentence() -> None:
         (row(state="in_progress"), True, "live", "Talking now"),
         (row(state="refused", refuse_reason="billing_blocked", ended_at=NOW), False, "refused_billing_blocked", call_words.REFUSED_SENTENCE["billing_blocked"]),
         (row(state="no_answer", ended_at=NOW), False, "state_no_answer", "No answer"),
-        (row(state="completed", end_reason="handover", ended_at=NOW), False, "handover", "A person took over"),
+        (row(state="completed", end_reason="handover", ended_at=NOW), False, "asked_person", "Asked for a person: call them back"),
+        (row(state="completed", end_reason="handover", handled_at=NOW, ended_at=NOW), False, "asked_person_done", "Asked for a person: called back"),
+        (row(duration_s=1, answered_at=NOW, caller_spoke=False, outcome="unclear"), False, "cut_short", "Ended early"),
         (row(category="visit_booked"), False, "category_visit_booked", "Visit booked"),
         (row(category=None, outcome="positive"), False, "outcome_positive", "The call went well"),
         (row(category=None, outcome=None), False, "finished", "Call finished"),
@@ -80,5 +84,17 @@ def test_the_list_of_codes_and_the_sentences_agree() -> None:
     codes = set(call_words.all_codes())
     for table, prefix in ((call_words.CATEGORY_SENTENCE, "category_"), (call_words.OUTCOME_SENTENCE, "outcome_"), (call_words.STATE_SENTENCE, "state_"), (call_words.REFUSED_SENTENCE, "refused_")):
         assert {prefix + k for k in table} <= codes
-    assert {"live", "refused", "handover", "finished"} <= codes
+    assert {"live", "refused", "cut_short", "asked_person", "asked_person_done", "finished"} <= codes and "handover" not in codes
     assert len(codes) == len(call_words.all_codes())
+
+
+def test_ended_early_needs_every_sign_of_it() -> None:
+    """1 Dec 2026: calls cut a second after the answer read as Completed with "No clear result"."""
+    cut = row(duration_s=1, answered_at=NOW, caller_spoke=False, outcome="unclear")
+    assert call_words.status_of(cut, False) == "cut_short"
+    for change in ({"caller_spoke": True}, {"caller_spoke": None}, {"duration_s": 10}, {"duration_s": None}, {"answered_at": None}, {"category": "do_not_call"}, {"state": "in_progress"}):
+        assert call_words.status_of({**cut, **change}, False) != "cut_short", change
+    without = {k: v for k, v in cut.items() if k != "caller_spoke"}
+    assert call_words.status_of(without, False) == "completed", "a database without the new field never calls a call cut short"
+    assert call_words.status_of({**cut, "end_reason": "handover"}, False) == "asked_person", "asking for a person comes first"
+    assert "hung" not in call_words.sentence_of(cut, False).lower()

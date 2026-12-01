@@ -114,7 +114,7 @@ def call_counts(ctx: Reader, runtime: RuntimeDep, response: Response) -> dict[st
 @router.get("", response_model=CallsOut)
 def list_calls(
     ctx: Reader, runtime: RuntimeDep, response: Response, state: Literal["live", "finished", "all"] = "all", limit: Annotated[int, Query(ge=1, le=100)] = 50, cursor: str | None = None,
-    bucket: Literal["all", "incoming", "outgoing", "missed", "test", "other"] = "all", status: Literal["completed", "transferred", "no_answer", "rejected", "spam", "live"] | None = None,
+    bucket: Literal["all", "incoming", "outgoing", "missed", "test", "other"] = "all", status: Literal["completed", "cut_short", "asked_person", "transferred", "no_answer", "rejected", "spam", "live"] | None = None,
 ) -> CallsOut:
     response.headers["Cache-Control"] = "no-store"
     before: datetime | None = None
