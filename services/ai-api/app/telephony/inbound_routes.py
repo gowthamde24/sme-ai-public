@@ -396,24 +396,33 @@ async def _prepare_for(service: InboundService, bv: Any, tenant: uuid.UUID, *, b
         parts, model = service.parts_for(bv, business, language, service.llm_choice)
     text = parts.greeting_for(language)
     rendering: asyncio.Future[bytes | None] | None = None   # never rendered ahead (no credits spent outside a real call): the greeting this call speaks is kept for the next one
-    parts.greeting_audio = GREETINGS.get
-    parts.greeting_keep = GREETINGS.keep
+    voice_for = getattr(parts, "voice_for", None)
+
+    def voice_of(spoken_in: str) -> str:
+        return str(voice_for(spoken_in)) if callable(voice_for) else ""
+
+    def kept_greeting(spoken_in: str, said: str) -> bytes | None:   # the saved opening of the voice this call speaks, never of another
+        return GREETINGS.get(spoken_in, said, voice=voice_of(spoken_in))
+
+    def keep_greeting(spoken_in: str, said: str, pcm: bytes, *, rate: int, engine: str = "") -> bool:
+        return GREETINGS.keep(spoken_in, said, pcm, rate=rate, engine=engine, voice=voice_of(spoken_in))
+
+    parts.greeting_audio = kept_greeting
+    parts.greeting_keep = keep_greeting
     store = service.opening_store
     if text and store is not None:
         # the opening kept ready across restarts (owner, 6 Nov 2026; app/telephony/opening_store.py): read while the call is admitted (a read only), stored when a call has just spoken it
-        voice_for = getattr(parts, "voice_for", None)
-        voice = str(voice_for(language)) if callable(voice_for) else ""
-        path = opening_path(tenant, language, voice, text)
-        if GREETINGS.get(language, text) is None:
+        path = opening_path(tenant, language, voice_of(language), text)
+        if kept_greeting(language, text) is None:
             try:
                 pcm = await asyncio.wait_for(asyncio.to_thread(store.get, path), OPENING_READ_S)
             except Exception:  # noqa: BLE001 - not ready in time: the opening is streamed
                 pcm = None
             if pcm:
-                GREETINGS.keep(language, text, pcm, rate=OUT_RATE, engine="cartesia")
+                keep_greeting(language, text, pcm, rate=OUT_RATE, engine="cartesia")
 
         def keep_and_store(language: str, said: str, pcm: bytes, *, rate: int, engine: str = "") -> bool:
-            kept = GREETINGS.keep(language, said, pcm, rate=rate, engine=engine)
+            kept = keep_greeting(language, said, pcm, rate=rate, engine=engine)
             if kept and language == language and said == text:
                 asyncio.ensure_future(asyncio.to_thread(store.put, path, pcm))   # after the call spoke it: never before admission
             return kept
@@ -491,7 +500,8 @@ async def _greeting_ready(prepared: Prepared, language: str) -> bool:
     if prepared.rendering is not None and not prepared.rendering.done():
         with suppress(Exception):
             await asyncio.wait_for(asyncio.shield(prepared.rendering), GRACE_S)
-    return GREETINGS.get(language, prepared.text) is not None
+    ready = getattr(prepared.parts, "greeting_audio", None) or GREETINGS.get
+    return ready(language, prepared.text) is not None
 
 
 async def _close(wire: Any) -> None:
