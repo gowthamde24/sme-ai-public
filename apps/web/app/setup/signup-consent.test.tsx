@@ -25,9 +25,11 @@ beforeEach(() => {
 });
 afterEach(cleanup);
 
+const SHOWN = { terms: STATUS.terms_version, privacy: STATUS.privacy_version, aup: STATUS.aup_version };
+
 describe("the consent step of opening sign-up", () => {
-  it("records all three consents at the versions in force, so the API counts the step as done (1 Dec 2026: with two it came back forever)", async () => {
-    expect(await acceptConsentAction({ terms: true, privacy: true, aup: true })).toEqual({ ok: true });
+  it("records all three consents at the versions shown, so the API counts the step as done (1 Dec 2026: with two it came back forever)", async () => {
+    expect(await acceptConsentAction({ terms: true, privacy: true, aup: true }, SHOWN)).toEqual({ ok: true });
     expect(Object.fromEntries(recorded)).toEqual({ terms: "2026-11-30", privacy: "2026-11-30", aup: "2026-11-30.1" });
     const { getSignupStatus } = await import("@/lib/api/signup-open");
     expect((await getSignupStatus("tok"))?.consentDone).toBe(true);
@@ -35,7 +37,7 @@ describe("the consent step of opening sign-up", () => {
 
   it("records nothing unless all three were really ticked", async () => {
     for (const ticks of [{ terms: true, privacy: true, aup: false }, { terms: true, privacy: true, aup: undefined }, { terms: "true", privacy: true, aup: true }, { terms: false, privacy: true, aup: true }]) {
-      expect(await acceptConsentAction(ticks)).toEqual({ ok: false, reason: "validation_error" });
+      expect(await acceptConsentAction(ticks, SHOWN)).toEqual({ ok: false, reason: "validation_error" });
     }
     expect(api).not.toHaveBeenCalled();
   });
@@ -46,8 +48,27 @@ describe("the consent step of opening sign-up", () => {
       if (body?.kind === "privacy") throw new (await import("@/lib/api/client")).ApiRequestError(422, "validation_error", "x");
       return { ok: true };
     });
-    expect(await acceptConsentAction({ terms: true, privacy: true, aup: true })).toEqual({ ok: false, reason: "validation_error" });
+    expect(await acceptConsentAction({ terms: true, privacy: true, aup: true }, SHOWN)).toEqual({ ok: false, reason: "validation_error" });
     expect(api.mock.calls.filter((c) => c[1]?.kind === "aup")).toHaveLength(0);
+  });
+
+  it("records exactly the versions the person was shown, never whatever is in force when they press (1 Dec 2026): an old one is the API's to refuse", async () => {
+    const { ApiRequestError } = await import("@/lib/api/client");
+    const sent: { kind: string; version: string }[] = [];
+    api.mockImplementation(async (path: string, body?: { kind: string; version: string }) => {
+      if (path === "/v1/signup/status") return { ...STATUS, terms_version: "2027-01-01" }; // newer than what the page showed
+      if (body) sent.push(body);
+      if (body?.version !== "2027-01-01" && body?.kind === "terms") throw new ApiRequestError(422, "policy_version_outdated", "x");
+      return { ok: true };
+    });
+    expect(await acceptConsentAction({ terms: true, privacy: true, aup: true }, SHOWN)).toEqual({ ok: false, reason: "version_outdated" });
+    expect(sent).toEqual([{ kind: "terms", version: "2026-11-30" }]);
+    expect(api.mock.calls.filter((c) => c[0] === "/v1/signup/status")).toHaveLength(0); // the action does not look up other versions
+  });
+
+  it("a version that is not a version word records nothing", async () => {
+    for (const shown of [{ ...SHOWN, aup: "" }, { ...SHOWN, terms: 7 }, { ...SHOWN, privacy: "../x" }, undefined as never]) expect(await acceptConsentAction({ terms: true, privacy: true, aup: true }, shown)).toEqual({ ok: false, reason: "validation_error" });
+    expect(api).not.toHaveBeenCalled();
   });
 
   it("shows three boxes, none ticked beforehand, each with its link; the button waits for all three", async () => {
@@ -66,6 +87,6 @@ describe("the consent step of opening sign-up", () => {
     expect(go).toBeDisabled();
     fireEvent.click(boxes[2]);
     fireEvent.click(go);
-    await waitFor(() => expect(consent).toHaveBeenCalledWith({ terms: true, privacy: true, aup: true }));
+    await waitFor(() => expect(consent).toHaveBeenCalledWith({ terms: true, privacy: true, aup: true }, { terms: "1", privacy: "2", aup: "3" }));
   });
 });
