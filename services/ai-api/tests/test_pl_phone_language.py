@@ -93,14 +93,16 @@ async def test_the_phone_session_follows_the_rule_and_logs_each_switch() -> None
 # ---- the opening and the disclosure ----------------------------------------------------------------------------------------------------------
 
 def test_the_telugu_opening_is_the_owners_words_with_the_workspace_names() -> None:
-    assert persona.opening_line("te", business="Stack19", assistant=None, customer=None, inbound=True) == "హలో, నేను Stack19 నుంచి Priya, AI అసిస్టెంట్‌ని. చెప్పండి, నేను మీకు ఎలా help చేయగలను?"
-    assert persona.opening_line("te", business="Padma Silks", assistant="Lakshmi", customer=None, inbound=True).startswith("హలో, నేను Padma Silks నుంచి Lakshmi, AI అసిస్టెంట్‌ని.")
+    # 1 Dec 2026: the plain style the owner approved on the website sample; no assistant name in the Telugu line
+    assert persona.opening_line("te", business="Stack19", assistant=None, customer=None, inbound=True) == "నమస్కారం అండీ, Stack19 నుంచి AI అసిస్టెంట్ మాట్లాడుతున్నాను, చెప్పండి."
+    assert persona.opening_line("te", business="Padma Silks", assistant="Lakshmi", customer=None, inbound=True).startswith("నమస్కారం అండీ, Padma Silks నుంచి AI అసిస్టెంట్")
+    assert persona.opening_line("te", business="Stack19", assistant=None, customer=None, inbound=True, mention_ai=False) == "నమస్కారం అండీ, Stack19 నుంచి మాట్లాడుతున్నాం, చెప్పండి."
 
 
 @pytest.mark.parametrize("lang", ["te", "hi", "kn", "ta", "ml", "en", "mr"])
 def test_the_ai_disclosure_is_in_the_first_sentence_in_every_language(lang: str) -> None:
     said = persona.opening_line(lang, business="Stack19", assistant="Priya", customer=None, inbound=True)
-    assert "AI" in persona.first_sentence(said) and "Priya" in persona.first_sentence(said) and "Stack19" in persona.first_sentence(said)
+    assert "AI" in persona.first_sentence(said) and ("Priya" in persona.first_sentence(said) or lang == "te") and "Stack19" in persona.first_sentence(said)
     trained = persona.opening_line(lang, business="Stack19", assistant="Priya", customer=None, inbound=True, greeting="Welcome to {business}! How can we help?")
     assert "AI" in persona.first_sentence(trained), "a trained greeting without 'AI' gets the disclosure BEFORE it"
     own = persona.opening_line(lang, business="Stack19", assistant="Priya", customer=None, inbound=True, greeting="Hi, I am the AI assistant of {business}. Tell me.")

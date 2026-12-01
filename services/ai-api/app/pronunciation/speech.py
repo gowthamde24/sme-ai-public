@@ -6,14 +6,18 @@ written text."""
 
 from __future__ import annotations
 
+import re
 from collections.abc import Iterable
 
+from app.agents.register.address import CALL_TITLES_TE
 from app.conversation.pronounce import Pronunciations, default_pronunciations
 from app.pronunciation.brand import speak_brand
 from app.pronunciation.lexicon import Lexicon, OwnerWord, shared
 from app.pronunciation.normalise import normalise
 from app.text_spacing import space_scripts
 
+# 1 Dec 2026 (the owner heard a gap inside "hello andi"): a greeting or a yes and its అండీ / సార్ / మేడం are one phrase; a comma or dots written between them are not spoken as a pause
+_GREETING_AND_ANDI = re.compile(r"(?<![\u0C00-\u0C7F])(హలో|హా|అవును|సరే|నమస్కారం|సారీ|ఓకే|[Oo]kay)\s*(?:,|…|\.{2,})\s*(?=(?:అండీ|అండి|" + "|".join(CALL_TITLES_TE) + r")(?![\u0C00-\u0C7F]))")
 
 class SpeechText:
     def __init__(self, legacy: Pronunciations | None = None, lexicon: Lexicon | None = None) -> None:
@@ -31,4 +35,6 @@ class SpeechText:
         """The text for `engine` (cartesia | sarvam_v4 | None) in a voice of `language`."""
         out = normalise(speak_brand(space_scripts(text)), language)   # the brand first: "Stack19" is never read as a number (owner, 6 Nov 2026)
         out = self._lexicon.apply(out, language, engine)
+        if language == "te":
+            out = _GREETING_AND_ANDI.sub(r"\1 ", out)
         return self._legacy.apply(out, language, engine) if language == "en" else out

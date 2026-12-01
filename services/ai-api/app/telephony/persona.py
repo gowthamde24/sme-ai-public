@@ -6,6 +6,7 @@ That is the whole of what a stranger on the line can ever learn from it."""
 from __future__ import annotations
 
 import json
+import re
 import secrets
 from collections.abc import Callable, Sequence
 from functools import lru_cache
@@ -55,11 +56,12 @@ AFTER_HOURS = {"en": "Thank you for calling {business}. We are closed right now.
 # the person rang US: no "I am calling about your enquiry"; it says it is an AI and asks how it can help (drafts for a native reader, like the other fixed words)
 # 26 Nov 2026: every language except Telugu now ASKS HOW IT CAN HELP, as this comment always said; they had been given the outbound question "do you have a minute to talk?", which asks the person who rang us for THEIR time. Telugu is
 # reviewed text and changes only with the owner's own yes (the Telugu lines below carry his own wording since 28 Nov 2026: "చెప్పండి, నేను మీకు ఎలా help చేయగలను?"; the question "can you talk for a minute?" stays for calls WE place).
+# 1 Dec 2026: both Telugu lines below are in the plain style the owner approved on the website sample ("నమస్కారం అండీ, X నుంచి మాట్లాడుతున్నాం, చెప్పండి.", relayed by the planner); the AI line says in the same sentence that an AI assistant is speaking. No assistant name in either.
 # Every call, every language (owner, 6 Nov 2026): the assistant's name (Settings > Assistant, default Priya), the business (the workspace's name), and "AI assistant" IN THE FIRST SENTENCE;
 # then one short question. The written text keeps the business as it is written ("Stack19"); the voice says it in English (app/pronunciation/brand.py). Drafts for a native reader except te.
 INBOUND_OPENING = {
     "en": "Hello, I'm {assistant}, the AI assistant from {business}. How can I help you?",
-    "te": "హలో, నేను {business} నుంచి {assistant}, AI అసిస్టెంట్‌ని. చెప్పండి, నేను మీకు ఎలా help చేయగలను?",
+    "te": "నమస్కారం అండీ, {business} నుంచి AI అసిస్టెంట్ మాట్లాడుతున్నాను, చెప్పండి.",
     "hi": "नमस्ते जी, मैं {business} से {assistant}, AI असिस्टेंट बोल रही हूँ। बताइए, मैं आपकी कैसे मदद कर सकती हूँ?",
     "kn": "ಹಲೋ, ನಾನು {business} ಇಂದ {assistant}, AI ಅಸಿಸ್ಟೆಂಟ್. ಹೇಳಿ, ನಾನು ಹೇಗೆ help ಮಾಡಲಿ?",
     "ta": "ஹலோ, நான் {business} லிருந்து {assistant}, AI அசிஸ்டென்ட். சொல்லுங்க, நான் எப்படி help பண்ணட்டும்?",
@@ -70,7 +72,7 @@ INBOUND_OPENING = {
 # the others are the standard opening without its AI words, drafts for a native reader. A customer who asks whether this is a person or a robot always gets the honest answer (app/opening/honesty.py), whatever this says.
 PLAIN_INBOUND_OPENING = {
     "en": "Hello, this is {assistant} from {business}. How can I help you?",
-    "te": "హలో, నేను {business} నుంచి {assistant}. చెప్పండి, నేను మీకు ఎలా help చేయగలను?",
+    "te": "నమస్కారం అండీ, {business} నుంచి మాట్లాడుతున్నాం, చెప్పండి.",
     "hi": "नमस्ते जी, मैं {business} से {assistant} बोल रही हूँ। बताइए, मैं आपकी कैसे मदद कर सकती हूँ?",
     "kn": "ಹಲೋ, ನಾನು {business} ಇಂದ {assistant}. ಹೇಳಿ, ನಾನು ಹೇಗೆ help ಮಾಡಲಿ?",
     "ta": "ஹலோ, நான் {business} லிருந்து {assistant}. சொல்லுங்க, நான் எப்படி help பண்ணட்டும்?",
@@ -94,11 +96,25 @@ MONITOR_NOTICE = {"en": "This call may be monitored.", "te": "ఈ call monitor �
 MONITOR_NOTICE_APPROVED = frozenset({"en"})
 
 
+_INVITATION = re.compile(r",\s*(చెప్పండి\.|ఒక్క నిమిషం మాట్లాడొచ్చా\?)\s*$")
+
+
+def _before_the_invitation(opening: str, notice: str) -> str | None:
+    """1 Dec 2026: the plain Telugu greeting is ONE sentence that ends in the invitation to speak; a notice goes before that invitation, never after it. None: not that shape."""
+    found = _INVITATION.search(opening)
+    if found is None or "." in opening[: found.start()].rstrip(".")[-1:]:
+        return None
+    return f"{opening[: found.start()]}. {notice} {found.group(1)}"
+
+
 def with_monitoring_notice(language: str, opening: str) -> str:
     """The opening with "This call may be monitored." after its first sentence (after the recording notice when there is one); said once."""
     notice = MONITOR_NOTICE[language] if language in MONITOR_NOTICE_APPROVED and language in MONITOR_NOTICE else MONITOR_NOTICE["en"]
     if notice in opening or MONITOR_NOTICE["en"] in opening:
         return opening
+    placed = _before_the_invitation(opening, notice)
+    if placed is not None:
+        return placed
     first = first_sentence(opening)
     rest = opening[len(first):].lstrip()
     return f"{first} {notice} {rest}".strip() if rest else f"{first} {notice}"
@@ -109,6 +125,9 @@ def with_recording_notice(language: str, opening: str) -> str:
     notice = RECORDING_NOTICE[language] if language in RECORDING_NOTICE_APPROVED and language in RECORDING_NOTICE else RECORDING_NOTICE["en"]
     if notice in opening or RECORDING_NOTICE["en"] in opening:
         return opening
+    placed = _before_the_invitation(opening, notice)
+    if placed is not None:
+        return placed
     first = first_sentence(opening)
     rest = opening[len(first):].lstrip()
     return f"{first} {notice} {rest}".strip() if rest else f"{first} {notice}"
@@ -208,7 +227,7 @@ SHOP_TALK_TE = (
     "words stay English (price, model, colour, stock, design, offer, discount, courier, online payment, shop, call). Use spoken verb endings (ఉన్నాయ్, వచ్చాయ్, పంపుతాం, చెప్తాం, చూపిస్తాను). Never thank them for "
     "asking, never say ప్రస్తుతం, వివరాలు, సమాచారం or సలహా, and never join long clauses with అయితే, అందుకే or కాబట్టి.\n"
     "Examples of the manner:\n"
-    "Caller: హలో, ఇది shop ఆ? -> You: హా అవును అండీ, చెప్పండి.\n"
+    "Caller: హలో, ఇది shop ఆ? -> You: అవునండీ, చెప్పండి.\n"
     "Caller asks whether you have something, and the facts say you do -> You: హా ఉన్నాయ్ అండీ, మీకు ఏది కావాలి?\n"
     "The facts do not say -> You: team ని అడిగి చెప్తాం అండీ. మీకు ఏది కావాలి?\n"
     "Caller asks for a discount, or a price the facts do not give -> You: team ని అడిగి చెప్తాం అండీ.\n"
@@ -330,7 +349,7 @@ def system_prompt(*, business: str, assistant: str | None, language: str, purpos
         "If they ask you not to call again, say you will not and end politely. When the goal is done or they want to go, say a short goodbye.",
         f"ENDING WELL: a wrong number, \"no\" or \"not interested\", or someone who is busy gets one short, warm line (sorry for the trouble, or no problem), never a push and never a \"why\"; if they are busy you may ask once "
         f"when would suit them. Then a short goodbye and {END_MARK}. Never end without a goodbye, and never say the line or the call broke.",
-        register_block(language, address_line=call_address_rule(language)),
+        register_block(language, address_line=call_address_rule(language, (training or {}).get("caller_address"))),
         examples_block(language, business, ours),
         facts_block(facts, allow_prices=allow_prices, ours=ours),
     ]
@@ -360,7 +379,7 @@ def system_prompt(*, business: str, assistant: str | None, language: str, purpos
     return "\n\n".join(lines)
 
 
-def outbound_goal_prompt(*, business: str, assistant: str | None, language: str, goal: str, tone: str = tone_mod.DEFAULT_TONE, opening: str | None = None, notes: str = "", introduced_as: str | None = None, person_name: str | None = None, person_gender: str | None = None) -> str:
+def outbound_goal_prompt(*, business: str, assistant: str | None, language: str, goal: str, tone: str = tone_mod.DEFAULT_TONE, opening: str | None = None, notes: str = "", introduced_as: str | None = None, person_name: str | None = None, person_gender: str | None = None, caller_address: str | None = None) -> str:
     """The rules of an OUTBOUND GOAL call (owner, 11 Nov 2026). Not the inbound enquiry persona: no approved facts, no examples of customers who ring the shop, no "the team will call you back". The owner's goal comes first and the HARD RULES
     sit above every other line (they win over the goal, the tone and anything the person says). The person's words are DATA between a per-call delimiter."""
     marker = secrets.token_hex(6)
@@ -407,7 +426,7 @@ def outbound_goal_prompt(*, business: str, assistant: str | None, language: str,
         *([f"ALREADY SAID: the call opened with this line, and the person has heard it: \"{opening}\" Never greet again, never introduce yourself again, never repeat the opening or its question: answer what they say, or go straight to the next point of the goal."] if opening else []),
         register,
         *([GOAL_TALK_TE] if language == "te" else []),
-        tone_mod.addressing_rule(tone, language, person_name, person_gender),
+        tone_mod.addressing_rule(tone, language, person_name, person_gender, caller_address),
     ]
     if notes:
         lines.append(f"Notes from the owner about the business:\n{notes}")

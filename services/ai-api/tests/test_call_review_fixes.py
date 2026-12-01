@@ -77,7 +77,7 @@ def test_the_addressing_paragraph_follows_the_tone_the_name_and_the_gender() -> 
     titled = prompt("respectful", gender="female")
     assert "madam" in titled and "at most twice" in titled
     friendly = prompt("friendly", name="Ramesh")
-    assert "no \"గారు\", no sir, no madam" in friendly and "at most once" in friendly
+    assert "never \"గారు\"" in friendly and "at most once" in friendly and "ONLY when it is clear" in friendly, "friendly Telugu: the same address rule as an incoming call (1 Dec 2026)"
     casual = prompt("casual")
     assert "నువ్వు" in casual and "no \"గారు\"" in casual
     assert tone.addressee_gender("Call his father about the marks") == "male" and tone.addressee_gender("Call the mother") == "female" and tone.addressee_gender(SCHOOL_GOAL) == "male" or tone.addressee_gender(SCHOOL_GOAL) is None

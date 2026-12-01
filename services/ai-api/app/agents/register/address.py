@@ -42,10 +42,29 @@ _PUNCT_RUNS = re.compile(r"[ \t]{0,20}([,;])(?:[ \t]{0,20}[,;]){1,20}")
 CALL_TITLES_TE: tuple[str, ...] = ("సార్", "సర్", "మేడం", "మేడమ్", "మేడమ్‌")
 
 
-def call_address_rule(language: str) -> str | None:
+CALLER_ADDRESS: tuple[str, ...] = ("when_clear", "andi_only")   # the business's choice for Telugu calls (1 Dec 2026); there is deliberately no "always sir" or "always madam"
+DEFAULT_CALLER_ADDRESS = "when_clear"
+
+
+def caller_address(word: object) -> str:
+    """The business's saved choice; anything else (nothing saved, a word we do not know) is the default."""
+    return word if isinstance(word, str) and word in CALLER_ADDRESS else DEFAULT_CALLER_ADDRESS
+
+
+def call_titles(choice: object) -> tuple[str, ...]:
+    """The words of address a call's last filter lets through for this choice."""
+    return CALL_TITLES_TE if caller_address(choice) == "when_clear" else ()
+
+
+ANDI_ONLY_RULE = "ADDRESSING PEOPLE: never call anybody సార్ or మేడం (nor sir or madam), even when it is clear who is speaking: say అండీ. Never any other word of address."
+
+
+def call_address_rule(language: str, choice: object = None) -> str | None:
     """The addressing line of a CALL's instructions; None: the language keeps the general rule."""
     if language != "te":
         return None
+    if caller_address(choice) == "andi_only":
+        return ANDI_ONLY_RULE
     return (
         "ADDRESSING PEOPLE: call a man సార్ and a woman మేడం, but ONLY when it is clear: they say it themselves, the business's record of them says it, or what they say leaves no doubt. Never guess from the voice, "
         "or from a name that could be either. Until it is clear, and whenever you are in doubt, say అండీ. Never any other word of address."

@@ -65,7 +65,7 @@ def _words(sentence: str) -> frozenset[str]:
 class GuardedTts:
     """The voice, with the never-say check in front of it: each sentence sent to be spoken is checked first."""
 
-    def __init__(self, inner: Any, never_say: Sequence[str], *, goal_tone: str | None = None, addressed_name: str | None = None, titles_gender: str | None = None, allowed_paise: frozenset[int] | None = None) -> None:
+    def __init__(self, inner: Any, never_say: Sequence[str], *, goal_tone: str | None = None, addressed_name: str | None = None, titles_gender: str | None = None, allowed_paise: frozenset[int] | None = None, call_titles: tuple[str, ...] = ()) -> None:
         self._inner, self._never = inner, list(never_say)
         # the fact pack's rule about money (28 Nov 2026): when set, a sentence that holds a rupee amount which is not one of these (a price-list amount) is never spoken; a short deflection is said instead
         self._allowed_paise = allowed_paise
@@ -75,6 +75,7 @@ class GuardedTts:
         self._addressed_name = addressed_name  # the called person's own name (Lead Desk): the only name "గారు" may follow, and only in Respectful
         self._titles_gender = titles_gender    # "male" / "female" when the name is unknown and the gender is known: Respectful may use sir / madam, at most twice in the call
         self._titles_used = 0
+        self._call_titles = call_titles        # సార్ / మేడం where the business allows them on a Telugu call (once clear: the instructions say when)
         self.sample_rate = getattr(inner, "sample_rate", 24000)
         self.blocked = 0
         self.promises_blocked = 0
@@ -136,7 +137,7 @@ class GuardedTts:
         if self._goal_tone == "respectful" and self._titles_gender and len(found) + self._titles_used <= 2:
             self._titles_used += len(found)
             return said
-        return address.clean(said)
+        return address.clean(said, self._call_titles)
 
     @staticmethod
     def _plain(sentence: str) -> str:

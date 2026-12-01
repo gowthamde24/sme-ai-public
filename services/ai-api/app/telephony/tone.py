@@ -76,7 +76,7 @@ def usable(tone: str | None, language: str) -> str:
 # ---- the fixed lines (Telugu is the reviewed set; other languages keep the lines in persona.py / tasks/dialer.py)
 OPENERS_TE = {
     "respectful": "నమస్కారం అండి, నేను {business} నుంచి AI assistant ని. ఒక్క నిమిషం మాట్లాడొచ్చా?",
-    "friendly": "హలో, నేను {business} నుంచి AI assistant ని. ఒక్క నిమిషం మాట్లాడొచ్చా?",
+    "friendly": "నమస్కారం అండీ, {business} నుంచి AI assistant మాట్లాడుతున్నాను, ఒక్క నిమిషం మాట్లాడొచ్చా?",
     "casual": "హాయ్! నేను {business} AI assistant ని. ఒక్క నిమిషం మాట్లాడతావా?",
 }
 OPENERS_EN = {
@@ -129,11 +129,11 @@ ACK_LINE_TE = {"respectful": "సరే, అర్థమైంది.", "friendl
 RULES = {
     "respectful": (
         "TONE: respectful and polite, still spoken and natural. Use the polite 'మీరు' forms and polite wording. Use the particle 'అండి' only at NATURAL points: the greeting, a thank-you, a request, the goodbye; "
-        "NOT at the end of most sentences, and never twice in a row (a request such as 'చెప్పండి' already carries the politeness). Never 'గారు' and no honorific for a child, never a gendered word of address."
+        "NOT at the end of most sentences, and never twice in a row (a request such as 'చెప్పండి' already carries the politeness). Never 'గారు' and no honorific for a child. Which word of address to use is decided only by the ADDRESSING PEOPLE line."
     ),
     "friendly": (
-        "TONE: friendly, relaxed, like a helpful person on the phone. Use the 'మీరు' forms, but the polite particle 'అండీ' AT MOST once in every three or four sentences and never at the end of every sentence. "
-        "NEVER 'గారు', never a gendered word of address. Short natural spoken sentences, no bookish words."
+        "TONE: friendly, relaxed, like a helpful person on the phone. Use the 'మీరు' forms. Say the polite word the way a person at a counter does: about once in a reply, usually in its first short sentence "
+        "(\"సరే అండీ.\", \"ఉంది అండీ.\"), never twice in one reply and not in every sentence. NEVER 'గారు'. Which word of address to use is decided only by the ADDRESSING PEOPLE line. Short natural spoken sentences, no bookish words."
     ),
     "casual": (
         "TONE: casual, like talking to a close friend, warm and kind. Address the person with the informal 'నువ్వు / నీకు / నీ' and the informal verb endings (చూశావా, మాట్లాడతావా, చెప్పు, అడుగు). "
@@ -166,7 +166,7 @@ AS_THE_SCHOOL_TE[QUICK] = AS_THE_SCHOOL_TE["friendly"]
 ACK_LINE_TE[QUICK] = "సరే."
 RULES[QUICK] = (
     "TONE: short and quick. Answer first, in as few words as possible: ONE short sentence when you can, never more than two. No repeated greeting, no chain of thank-yous, no filler, no 'అండీ' after the greeting. "
-    "Use the 'మీరు' forms, NEVER 'గారు', never a gendered word of address. One question at a time, the question last. Everyday English words stay English (stock, price, OK)."
+    "Use the 'మీరు' forms, NEVER 'గారు'; the word of address is decided only by the ADDRESSING PEOPLE line. One question at a time, the question last. Everyday English words stay English (stock, price, OK)."
 )
 RULES_EN[QUICK] = "TONE: short and quick. Answer first, ONE short sentence when you can, never more than two. No filler, no repeated greeting, no chain of thank-yous. Never a gendered word of address."
 
@@ -176,13 +176,16 @@ EXAMPLES_TE = {
 }
 
 
-GREET_TE = {"respectful": "నమస్కారం అండీ,", "friendly": "హలో,", "casual": "హాయ్!", QUICK: "హలో,"}
+GREET_TE = {"respectful": "నమస్కారం అండీ,", "friendly": "నమస్కారం అండీ,", "casual": "హాయ్!", QUICK: "హలో,"}
 ASK_TE = {"respectful": "ఒక్క నిమిషం మాట్లాడొచ్చా?", "friendly": "ఒక్క నిమిషం మాట్లాడొచ్చా?", "casual": "ఒక్క నిమిషం మాట్లాడతావా?", QUICK: "ఒక్క నిమిషం?"}
 GREET_EN = {"respectful": "Good day,", "friendly": "Hello,", "casual": "Hey!", QUICK: "Hi,"}
 ASK_EN = {"respectful": "Would this be a good time to speak?", "friendly": "Is this a good time to talk?", "casual": "Got a minute to chat?", QUICK: "A quick minute?"}
 
 
 PLAIN_BUSINESS = {"te": "నేను {business} నుంచి మాట్లాడుతున్నాను.", "en": "this is {business}."}   # the name only: no "AI assistant" (owner, 20 Nov 2026: the greeting says it only when the setting is ON)
+
+# 1 Dec 2026: the default (friendly) opening of a call WE place, in the plain style the owner approved on the website sample. The other tones keep their own words.
+PLAIN_FRIENDLY_TE = "నమస్కారం అండీ, {business} నుంచి మాట్లాడుతున్నాం, ఒక్క నిమిషం మాట్లాడొచ్చా?"
 
 
 def opener(language: str, tone: str, introduce: object | None = None, say_ai: bool = True) -> str | None:
@@ -192,7 +195,8 @@ def opener(language: str, tone: str, introduce: object | None = None, say_ai: bo
     from app.talk_training import introduce as intro_mod
 
     tone = usable(tone, language)
-    plain = {"te": f"{GREET_TE[tone]} {PLAIN_BUSINESS['te']} {ASK_TE[tone]}", "en": f"{GREET_EN[tone]} {PLAIN_BUSINESS['en']} {ASK_EN[tone]}"}.get(language)
+    said_plain_te = PLAIN_FRIENDLY_TE if tone == "friendly" else f"{GREET_TE[tone]} {PLAIN_BUSINESS['te']} {ASK_TE[tone]}"
+    plain = {"te": said_plain_te, "en": f"{GREET_EN[tone]} {PLAIN_BUSINESS['en']} {ASK_EN[tone]}"}.get(language)
     if not say_ai and introduce is None:
         return plain   # the name only; None for a language with no tone words here (the caller keeps its own plain opening)
     if introduce is not None and isinstance(introduce, intro_mod.Introduce):
@@ -372,14 +376,25 @@ def addressee_gender(goal: str | None, contact_gender: str | None = None) -> str
     return "male" if male and not female else "female" if female and not male else None
 
 
-def addressing_rule(chosen: str, language: str, name: str | None = None, gender: str | None = None) -> str:
-    """The prompt paragraph that says how to address the person, per tone."""
+def addressing_rule(chosen: str, language: str, name: str | None = None, gender: str | None = None, caller_address: str | None = None) -> str:
+    """The prompt paragraph that says how to address the person, per tone. On a Telugu call the business's choice (1 Dec 2026) decides సార్ / మేడం: the same rule as on incoming calls; the casual tone keeps none."""
+    from app.agents.register import address as address_mod
+
     chosen = base(chosen) or chosen
+    if language == "te" and chosen != "casual":
+        andi_only = address_mod.caller_address(caller_address) == "andi_only"
+        if chosen == "respectful" and andi_only:
+            gender = None
+        if chosen != "respectful":
+            use = f" Use their name ({name}) at most once in the call." if name else ""
+            return (address_mod.call_address_rule(language, caller_address) or "") + " Use the 'మీరు' forms and never \"గారు\"." + use
     if chosen == "respectful":
         who = (f"The person you are calling is named {name}: address them as \"{name} గారు\" (the honorific ONLY directly after their own name, and not in every sentence); " if name else
                "You do not know the person's name: ")
         title = ("you may use \"sir\" (for a man) or \"madam\" (for a woman) SPARINGLY when the name is unknown and the gender is clear (here: " + (gender or "unknown") + "): at most twice in the whole call, never in consecutive sentences"
                  if gender and not name else "use no title (no sir, no madam) because " + ("the name is known" if name else "the gender is not known"))
+        if language == "te" and address_mod.caller_address(caller_address) == "andi_only":
+            title = "use no title (no sir, no madam, no సార్, no మేడం): the business asks for అండీ only"
         return ("ADDRESSING PEOPLE (respectful): use the polite 'మీరు' forms. " + who + title + ". A child or any third person is called by NAME, or \"మీ అబ్బాయి\" / \"మీ అమ్మాయి\" when the gender is clear from the goal; "
                 "never \"గారు\", never \"వాడు\", \"అది\" or \"ఆయన\" for them.")
     use = f" Use their name ({name}) at most once in the call." if name else ""
