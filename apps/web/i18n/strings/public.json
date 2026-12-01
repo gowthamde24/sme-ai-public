@@ -63,7 +63,8 @@
    "te": "draft",
    "hi": "draft",
    "kn": "draft"
-  }
+  },
+  "until_read": true
  },
  "pub.price.title": {
   "en": "Simple pricing, in rupees",
@@ -85,7 +86,8 @@
    "te": "draft",
    "hi": "draft",
    "kn": "draft"
-  }
+  },
+  "until_read": true
  },
  "pub.price.early": {
   "en": "Early access is free, with monthly limits we tell you when we set you up.",
@@ -96,7 +98,8 @@
    "te": "draft",
    "hi": "draft",
    "kn": "draft"
-  }
+  },
+  "until_read": true
  },
  "pub.price.plans.h": {
   "en": "Plans",
@@ -151,7 +154,8 @@
    "te": "draft",
    "hi": "draft",
    "kn": "draft"
-  }
+  },
+  "until_read": true
  },
  "pub.price.l.mins": {
   "en": "{n} call minutes",
@@ -316,7 +320,8 @@
    "te": "draft",
    "hi": "draft",
    "kn": "draft"
-  }
+  },
+  "until_read": true
  },
  "pub.price.faq.h": {
   "en": "Questions people ask",
@@ -349,7 +354,8 @@
    "te": "draft",
    "hi": "draft",
    "kn": "draft"
-  }
+  },
+  "until_read": true
  },
  "pub.price.faq.2.q": {
   "en": "Can I stop any time?",
@@ -492,7 +498,8 @@
    "te": "draft",
    "hi": "draft",
    "kn": "draft"
-  }
+  },
+  "until_read": true
  },
  "pub.help.back": {
   "en": "All help articles",
@@ -558,7 +565,8 @@
    "te": "draft",
    "hi": "draft",
    "kn": "draft"
-  }
+  },
+  "until_read": true
  },
  "pub.help.sell.t": {
   "en": "Add what you sell",
@@ -646,7 +654,8 @@
    "te": "draft",
    "hi": "draft",
    "kn": "draft"
-  }
+  },
+  "until_read": true
  },
  "pub.help.number.2": {
   "en": "We connect it to your assistant. Some numbers need a short business check before they go live; the page tells you what is needed and where it stands.",
@@ -690,7 +699,8 @@
    "te": "draft",
    "hi": "draft",
    "kn": "draft"
-  }
+  },
+  "until_read": true
  },
  "pub.help.sources.1": {
   "en": "Open Lead sources. Each source is a card with its state and one button: connected, or waiting for you.",
@@ -756,7 +766,8 @@
    "te": "draft",
    "hi": "draft",
    "kn": "draft"
-  }
+  },
+  "until_read": true
  },
  "pub.help.billing.2": {
   "en": "When payments open, you add credits in Billing. Calls use credits by the minute, and Billing shows what each one cost.",
@@ -767,7 +778,8 @@
    "te": "draft",
    "hi": "draft",
    "kn": "draft"
-  }
+  },
+  "until_read": true
  },
  "pub.help.billing.3": {
   "en": "When payments open: Invoices are in Billing. Prices are without GST; {gst}% GST is added on your invoice.",
@@ -778,7 +790,8 @@
    "te": "draft",
    "hi": "draft",
    "kn": "draft"
-  }
+  },
+  "until_read": true
  },
  "pub.help.rules.t": {
   "en": "Calling rules",
@@ -987,7 +1000,8 @@
    "te": "draft",
    "hi": "draft",
    "kn": "draft"
-  }
+  },
+  "until_read": true
  },
  "pub.help.languages.3": {
   "en": "If a word reads wrong to you, tell us through Talk to us. We fix it.",
@@ -1020,7 +1034,8 @@
    "te": "draft",
    "hi": "draft",
    "kn": "draft"
-  }
+  },
+  "until_read": true
  },
  "pub.help.contact.1": {
   "en": "Write to {mail}. We reply as soon as we can.",
@@ -1031,7 +1046,8 @@
    "te": "draft",
    "hi": "draft",
    "kn": "draft"
-  }
+  },
+  "until_read": true
  },
  "pub.help.contact.2": {
   "en": "Or use Talk to us: tell us your name, your number and your kind of business, and we reach out at a time that suits you.",
@@ -1108,7 +1124,8 @@
    "te": "draft",
    "hi": "draft",
    "kn": "draft"
-  }
+  },
+  "until_read": true
  },
  "pub.status.down": {
   "en": "We have a problem and are looking at it",
@@ -1152,7 +1169,8 @@
    "te": "draft",
    "hi": "draft",
    "kn": "draft"
-  }
+  },
+  "until_read": true
  },
  "pub.status.working": {
   "en": "Working",
@@ -1229,7 +1247,8 @@
    "te": "draft",
    "hi": "draft",
    "kn": "draft"
-  }
+  },
+  "until_read": true
  },
  "pub.status.fixed": {
   "en": "Fixed",
@@ -1933,7 +1952,8 @@
    "te": "draft",
    "hi": "draft",
    "kn": "draft"
-  }
+  },
+  "until_read": true
  },
  "pub.talk.ok.t": {
   "en": "Thank you. We will be in touch.",
@@ -1955,7 +1975,8 @@
    "te": "draft",
    "hi": "draft",
    "kn": "draft"
-  }
+  },
+  "until_read": true
  },
  "pub.talk.err.name": {
   "en": "Add your name.",

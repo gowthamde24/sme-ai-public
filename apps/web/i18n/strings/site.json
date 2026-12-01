@@ -269,7 +269,8 @@
    "hi": "draft",
    "kn": "draft",
    "ta": "draft"
-  }
+  },
+  "until_read": true
  },
  "hero.sub": {
   "en": "{assistant} calls and WhatsApps every enquiry, writes down the outcome and the reason, and shows you who to call yourself.",
@@ -1246,7 +1247,8 @@
    "hi": "draft",
    "kn": "draft",
    "ta": "draft"
-  }
+  },
+  "until_read": true
  },
  "contact.chat": {
   "en": "Open WhatsApp",
@@ -1465,7 +1467,8 @@
    "hi": "draft",
    "kn": "draft",
    "ta": "draft"
-  }
+  },
+  "until_read": true
  },
  "help.title": {
   "en": "Help",
@@ -1998,7 +2001,8 @@
    "hi": "draft",
    "kn": "draft",
    "ta": "draft"
-  }
+  },
+  "until_read": true
  },
  "meta.description": {
   "en": "An AI assistant for Indian shops and businesses. Phone calls and follow-ups are being set up. For saree shops, clinics, coaching, real estate and more. Telugu, English, Hindi and Kannada.",
@@ -2011,7 +2015,8 @@
    "hi": "draft",
    "kn": "draft",
    "ta": "draft"
-  }
+  },
+  "until_read": true
  },
  "meta.pricing.title": {
   "en": "Pricing: {brand}",
@@ -11700,7 +11705,8 @@
    "kn": "draft",
    "ta": "draft"
   },
-  "ta": "A phone assistant for your business."
+  "ta": "A phone assistant for your business.",
+  "until_read": true
  },
  "v9.hero.4": {
   "en": "Being built for small businesses: calls, WhatsApp and new customers, in your language.",
@@ -11713,7 +11719,8 @@
    "kn": "draft",
    "ta": "draft"
   },
-  "ta": "Being built for small businesses: calls, WhatsApp and new customers, in your language."
+  "ta": "Being built for small businesses: calls, WhatsApp and new customers, in your language.",
+  "until_read": true
  },
  "v9.hero.5": {
   "en": "Get free early access",
@@ -11752,7 +11759,8 @@
    "kn": "draft",
    "ta": "draft"
   },
-  "ta": "Telugu · Hindi · Kannada · English · Phone calls and automatic WhatsApp are being set up"
+  "ta": "Telugu · Hindi · Kannada · English · Phone calls and automatic WhatsApp are being set up",
+  "until_read": true
  },
  "v9.hero.8": {
   "en": "Calls",
@@ -12025,7 +12033,8 @@
    "kn": "draft",
    "ta": "draft"
   },
-  "ta": "Example of what we are building. Made-up business."
+  "ta": "Example of what we are building. Made-up business.",
+  "until_read": true
  },
  "v9.hero.29": {
   "en": "Answers calls (soon)",
@@ -12038,7 +12047,8 @@
    "kn": "draft",
    "ta": "draft"
   },
-  "ta": "Answers calls (soon)"
+  "ta": "Answers calls (soon)",
+  "until_read": true
  },
  "v9.hero.30": {
   "en": "Follows up on WhatsApp (soon)",
@@ -12051,7 +12061,8 @@
    "kn": "draft",
    "ta": "draft"
   },
-  "ta": "Follows up on WhatsApp (soon)"
+  "ta": "Follows up on WhatsApp (soon)",
+  "until_read": true
  },
  "v9.hero.31": {
   "en": "Finds new customers (soon)",
@@ -12064,7 +12075,8 @@
    "kn": "draft",
    "ta": "draft"
   },
-  "ta": "Finds new customers (soon)"
+  "ta": "Finds new customers (soon)",
+  "until_read": true
  },
  "v9.try.1": {
   "en": "Inside {brand}",
@@ -12103,7 +12115,8 @@
    "kn": "draft",
    "ta": "draft"
   },
-  "ta": "This is the real kind of screen you work in. Pick an idea or type your own. Calls, WhatsApp and finding customers are still being set up."
+  "ta": "This is the real kind of screen you work in. Pick an idea or type your own. Calls, WhatsApp and finding customers are still being set up.",
+  "until_read": true
  },
  "v9.try.5": {
   "en": "{brand}",
@@ -12272,7 +12285,8 @@
    "kn": "draft",
    "ta": "draft"
   },
-  "ta": "Made to answer in the language the customer speaks, including the mixed way people really talk."
+  "ta": "Made to answer in the language the customer speaks, including the mixed way people really talk.",
+  "until_read": true
  },
  "v9.how.1": {
   "en": "How it works",
@@ -12337,7 +12351,8 @@
    "kn": "draft",
    "ta": "draft"
   },
-  "ta": "WhatsApp (soon)"
+  "ta": "WhatsApp (soon)",
+  "until_read": true
  },
  "v9.how.6": {
   "en": "Uploaded lists",
@@ -12428,7 +12443,8 @@
    "kn": "draft",
    "ta": "draft"
   },
-  "ta": "Lead Finder (soon)"
+  "ta": "Lead Finder (soon)",
+  "until_read": true
  },
  "v9.finder.2": {
   "en": "Finding new customers near you.",
@@ -12441,7 +12457,8 @@
    "kn": "draft",
    "ta": "draft"
   },
-  "ta": "Finding new customers near you."
+  "ta": "Finding new customers near you.",
+  "until_read": true
  },
  "v9.finder.3": {
   "en": "It finds businesses that could buy from you. You review the list and call them.",
@@ -12727,7 +12744,8 @@
    "kn": "draft",
    "ta": "draft"
   },
-  "ta": "Two jobs, one assistant (soon)"
+  "ta": "Two jobs, one assistant (soon)",
+  "until_read": true
  },
  "v9.jobs.2": {
   "en": "Help with your calls and follow-ups.",
@@ -12740,7 +12758,8 @@
    "kn": "draft",
    "ta": "draft"
   },
-  "ta": "Help with your calls and follow-ups."
+  "ta": "Help with your calls and follow-ups.",
+  "until_read": true
  },
  "v9.wit.1": {
   "en": "While it talks (soon)",
@@ -12753,7 +12772,8 @@
    "kn": "draft",
    "ta": "draft"
   },
-  "ta": "While it talks (soon)"
+  "ta": "While it talks (soon)",
+  "until_read": true
  },
  "v9.wit.2": {
   "en": "It does the work around the call.",
@@ -13065,7 +13085,8 @@
    "kn": "draft",
    "ta": "draft"
   },
-  "ta": "We help you get your own business number. The phone company has to approve your business first."
+  "ta": "We help you get your own business number. The phone company has to approve your business first.",
+  "until_read": true
  },
  "v9.guard.13": {
   "en": "Your business number",
@@ -13403,7 +13424,8 @@
    "kn": "draft",
    "ta": "draft"
   },
-  "ta": "1 business number included · more later, ₹499 a month each"
+  "ta": "1 business number included · more later, ₹499 a month each",
+  "until_read": true
  },
  "v9.pricing.11": {
   "en": "Set up with us during early access",
@@ -13416,7 +13438,8 @@
    "kn": "draft",
    "ta": "draft"
   },
-  "ta": "Set up with us during early access"
+  "ta": "Set up with us during early access",
+  "until_read": true
  },
  "v9.pricing.12": {
   "en": "Get free early access",
@@ -13650,7 +13673,8 @@
    "kn": "draft",
    "ta": "draft"
   },
-  "ta": "WhatsApp follow-up (soon)"
+  "ta": "WhatsApp follow-up (soon)",
+  "until_read": true
  },
  "v9.pricing.30": {
   "en": "Today screen & call summaries",
@@ -13702,7 +13726,8 @@
    "kn": "draft",
    "ta": "draft"
   },
-  "ta": "When WhatsApp is on: WhatsApp messages are charged at Meta’s own price, with no markup from us."
+  "ta": "When WhatsApp is on: WhatsApp messages are charged at Meta’s own price, with no markup from us.",
+  "until_read": true
  },
  "v9.pricing.34": {
   "en": "All prices exclude 18% GST · Free early access until paid plans start. Calls, WhatsApp follow-up and Lead Finder are being set up.",
@@ -13715,7 +13740,8 @@
    "kn": "draft",
    "ta": "draft"
   },
-  "ta": "All prices exclude 18% GST · Free early access until paid plans start. Calls, WhatsApp follow-up and Lead Finder are being set up."
+  "ta": "All prices exclude 18% GST · Free early access until paid plans start. Calls, WhatsApp follow-up and Lead Finder are being set up.",
+  "until_read": true
  },
  "v9.faq.1": {
   "en": "Questions",
@@ -13806,7 +13832,8 @@
    "kn": "draft",
    "ta": "draft"
   },
-  "ta": "Early access is free · we set it up with you"
+  "ta": "Early access is free · we set it up with you",
+  "until_read": true
  },
  "v9.setup.notice": {
   "en": "Being set up: phone calls and automatic WhatsApp are not on yet. This page shows what we are building.",
@@ -13819,7 +13846,8 @@
    "hi": "draft",
    "kn": "draft",
    "ta": "draft"
-  }
+  },
+  "until_read": true
  },
  "v9.ftr.1": {
   "en": "Product",
@@ -15067,7 +15095,8 @@
    "kn": "draft",
    "ta": "draft"
   },
-  "ta": "Answering calls"
+  "ta": "Answering calls",
+  "until_read": true
  },
  "v9.jobs.answer.title": {
   "en": "Answering calls during your hours.",
@@ -15080,7 +15109,8 @@
    "kn": "draft",
    "ta": "draft"
   },
-  "ta": "Answering calls during your hours."
+  "ta": "Answering calls during your hours.",
+  "until_read": true
  },
  "v9.jobs.answer.c0": {
   "en": "Speaks Telugu, Hindi, Kannada and English",
@@ -15210,7 +15240,8 @@
    "kn": "draft",
    "ta": "draft"
   },
-  "ta": "Following up enquiries"
+  "ta": "Following up enquiries",
+  "until_read": true
  },
  "v9.jobs.followup.title": {
   "en": "Following up new enquiries.",
@@ -15223,7 +15254,8 @@
    "kn": "draft",
    "ta": "draft"
   },
-  "ta": "Following up new enquiries."
+  "ta": "Following up new enquiries.",
+  "until_read": true
  },
  "v9.jobs.followup.c0": {
   "en": "Connects website forms, WhatsApp and uploaded lists",
@@ -15366,7 +15398,8 @@
    "kn": "draft",
    "ta": "draft"
   },
-  "ta": "Made for Telugu, Hindi, Kannada and English, including everyday mixed sentences. Calls and WhatsApp are being set up. We test your languages with you before going live."
+  "ta": "Made for Telugu, Hindi, Kannada and English, including everyday mixed sentences. Calls and WhatsApp are being set up. We test your languages with you before going live.",
+  "until_read": true
  },
  "v9.faq.q1": {
   "en": "Which number does it call from?",
@@ -15392,7 +15425,8 @@
    "kn": "draft",
    "ta": "draft"
   },
-  "ta": "We help you get your own business number. The phone company has to approve your business first. Extra numbers are ₹499 a month once paid plans start."
+  "ta": "We help you get your own business number. The phone company has to approve your business first. Extra numbers are ₹499 a month once paid plans start.",
+  "until_read": true
  },
  "v9.faq.q2": {
   "en": "How does it handle new enquiries?",
@@ -15418,7 +15452,8 @@
    "kn": "draft",
    "ta": "draft"
   },
-  "ta": "Being set up: Website and WhatsApp enquiries with consent are logged to your Today screen, answered on WhatsApp, and queued for a call-back inside your calling hours. Automatic replies and call-backs are not on yet."
+  "ta": "Being set up: Website and WhatsApp enquiries with consent are logged to your Today screen, answered on WhatsApp, and queued for a call-back inside your calling hours. Automatic replies and call-backs are not on yet.",
+  "until_read": true
  },
  "v9.faq.q3": {
   "en": "What if a customer asks not to be called?",
@@ -15470,7 +15505,8 @@
    "kn": "draft",
    "ta": "draft"
   },
-  "ta": "Yes. Early access is free, with monthly limits we tell you when we set you up. We set everything up with you."
+  "ta": "Yes. Early access is free, with monthly limits we tell you when we set you up. We set everything up with you.",
+  "until_read": true
  },
  "v9.phone.live": {
   "en": "Live",
@@ -15522,7 +15558,8 @@
    "hi": "draft",
    "kn": "draft",
    "ta": "draft"
-  }
+  },
+  "until_read": true
  },
  "v9.ftr.tm": {
   "en": "WhatsApp, Google Sheets and Meta are trademarks of their owners; shown only to name the connection.",
@@ -15561,7 +15598,8 @@
    "hi": "draft",
    "kn": "draft",
    "ta": "draft"
-  }
+  },
+  "until_read": true
  },
  "v9.guard.t1.time": {
   "en": "10:00 am",
@@ -15730,7 +15768,8 @@
    "hi": "draft",
    "kn": "draft",
    "ta": "draft"
-  }
+  },
+  "until_read": true
  },
  "nav.status": {
   "en": "Status",
@@ -15925,7 +15964,8 @@
    "kn": "draft",
    "ta": "draft"
   },
-  "ta": "Find customers தேடல்கள் (விரைவில்)"
+  "ta": "Find customers தேடல்கள் (விரைவில்)",
+  "until_read": true
  },
  "pp.d.val.find.payg": {
   "en": "{n} free a month, then ₹{p} each",
@@ -16094,7 +16134,8 @@
    "kn": "draft",
    "ta": "draft"
   },
-  "ta": "விரைவில் · Meta-வின் சொந்த விலையிலேயே, எங்கள் பக்கம் markup இல்லை"
+  "ta": "விரைவில் · Meta-வின் சொந்த விலையிலேயே, எங்கள் பக்கம் markup இல்லை",
+  "until_read": true
  },
  "pp.d.row.langs": {
   "en": "Languages",
@@ -16172,7 +16213,8 @@
    "hi": "draft",
    "kn": "draft",
    "ta": "draft"
-  }
+  },
+  "until_read": true
  },
  "pp.d.note": {
   "en": "All prices are before 18% GST. Paid plans start in February 2027. Early access is free. Calls, WhatsApp and Lead Finder are being set up.",
@@ -16185,7 +16227,8 @@
    "kn": "draft",
    "ta": "draft"
   },
-  "ta": "எல்லா விலைகளும் 18% GST இல்லாமல். Paid plans 2027 பிப்ரவரியில் தொடங்கும். Early access இலவசம். Calls, WhatsApp, Lead Finder இன்னும் set up ஆகிக்கொண்டிருக்கின்றன."
+  "ta": "எல்லா விலைகளும் 18% GST இல்லாமல். Paid plans 2027 பிப்ரவரியில் தொடங்கும். Early access இலவசம். Calls, WhatsApp, Lead Finder இன்னும் set up ஆகிக்கொண்டிருக்கின்றன.",
+  "until_read": true
  },
  "pp.min.t": {
   "en": "How minutes are billed",

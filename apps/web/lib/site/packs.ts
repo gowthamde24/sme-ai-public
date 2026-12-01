@@ -1,8 +1,11 @@
+import held from "./held-pack-words.json";
 import { fillPlain } from "@/i18n/fill";
 import type { SiteLang } from "@/i18n/lang";
 
 import bundle from "./site-packs.generated.json";
 import type { OwlId, SitePack, Text } from "./types";
+
+const HELD: ReadonlySet<string> = new Set(held.english);
 
 /**
  * The business types that have a public page (job CM): read from the generated bundle, which `make site-packs` builds from the pack files (pack.json + landing.json). SERVER ONLY (it holds four languages of
@@ -20,7 +23,8 @@ export function packBySlug(slug: string): SitePack | null {
 /** A text in one language, English when the language has none. */
 export function textIn(text: Text | undefined, lang: SiteLang): string {
   if (!text) return "";
-  return (lang === "en" ? text.en : text[lang]) || text.en;
+  if (lang === "en" || HELD.has(text.en)) return text.en; // (held: a changed line nobody has read yet, held-pack-words.json)
+  return text[lang] || text.en;
 }
 
 /** `textIn` with {brand} filled for running text in a page. */

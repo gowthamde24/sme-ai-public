@@ -15,6 +15,9 @@ const { chromium } = require("playwright");
 
 const site = JSON.parse(readFileSync(path.join(web, "i18n/strings/site.json"), "utf8"));
 const packs = JSON.parse(readFileSync(path.join(web, "lib/site/site-packs.generated.json"), "utf8")).packs;
+const held = new Set(JSON.parse(readFileSync(path.join(web, "lib/site/held-pack-words.json"), "utf8")).english);
+// a line nobody has read yet is drawn in English, as the page shows it (i18n/strings/index.ts, lib/site/packs.ts)
+const words = (entry, lang) => (entry.until_read && lang !== "ta" && entry.status?.[lang] !== "reviewed") || held.has(entry.en) ? entry.en : (entry[lang] ?? entry.en);
 const brand = /BRAND_NAME = "([^"]+)"/.exec(readFileSync(path.join(web, "design/brand.ts"), "utf8"))[1].split(" ")[0];
 const assistant = /DEFAULT_ASSISTANT_NAME = "([^"]+)"/.exec(readFileSync(path.join(web, "lib/assistant/name.ts"), "utf8"))[1]; // {assistant} in a headline is the default name here (the public site never has a workspace's own)
 const mark = `data:image/svg+xml;base64,${readFileSync(path.join(web, "public/icons/mark.svg")).toString("base64")}`;
@@ -31,8 +34,8 @@ const jobs = [];
 // `npm run og:images -- ta` draws only the languages named after it (the other files stay byte for byte as they are)
 const only = process.argv.slice(2);
 for (const lang of ["en", "te", "hi", "kn", "ta"].filter((l) => only.length === 0 || only.includes(l))) {
-  jobs.push({ file: `og-${lang}.png`, lang, eyebrow: site["hero.eyebrow"][lang] ?? site["hero.eyebrow"].en, h1: site["hero.h1"][lang] ?? site["hero.h1"].en, colour: HOME });
-  for (const p of packs) jobs.push({ file: `og-${p.slug}-${lang}.png`, lang, eyebrow: p.hero.eyebrow[lang] ?? p.hero.eyebrow.en, h1: p.hero.h1[lang] ?? p.hero.h1.en, colour: ACCENT[p.accent] ?? HOME });
+  jobs.push({ file: `og-${lang}.png`, lang, eyebrow: site["hero.eyebrow"][lang] ?? site["hero.eyebrow"].en, h1: words(site["hero.h1"], lang), colour: HOME });
+  for (const p of packs) jobs.push({ file: `og-${p.slug}-${lang}.png`, lang, eyebrow: p.hero.eyebrow[lang] ?? p.hero.eyebrow.en, h1: words(p.hero.h1, lang), colour: ACCENT[p.accent] ?? HOME });
 }
 
 const browser = await chromium.launch();

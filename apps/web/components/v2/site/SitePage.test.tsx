@@ -57,6 +57,14 @@ describe("every page of the public site, in every language", () => {
 });
 
 describe("the business type pages come from the pack data", () => {
+  it("the lines changed on 1 Dec show in English on the Telugu pages until a person has read them; the rest stays Telugu", () => {
+    const home = render("te", { kind: "home" });
+    expect(htmlText(home)).toContain("A phone assistant for your business.");
+    expect(home).toMatch(/[\u0C00-\u0C7F]/);
+    const textiles = render("te", { kind: "pack", slug: "textiles" });
+    expect(htmlText(textiles)).toContain("Help with saree enquiries, in your customer");
+    expect(textiles).toMatch(/[\u0C00-\u0C7F]/);
+  });
   it("each says near the top that phone calls and automatic WhatsApp are being set up", () => {
     for (const p of ["textiles", "construction", "education"]) {
       const html = render("en", { kind: "pack", slug: p });
