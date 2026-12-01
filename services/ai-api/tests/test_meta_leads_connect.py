@@ -14,14 +14,14 @@ from app.config import ConfigurationError, Settings
 from app.google_calendar.state import StateSigner
 from app.lead_sources import cards as cards_mod
 from app.lead_sources.meta import MetaError
-from app.lead_sources.meta_connect import RETURN_PATH
+from app.lead_sources.meta_connect import RETURN_PATH, user_hash
 from app.lead_sources.meta_graph import REQUIRED_PERMISSIONS, MetaPageAccess
 from app.lead_sources.meta_wiring import build_meta_leads
 from app.lead_sources.service import LeadSourcesService
 from app.lead_sources.wiring import build_lead_sources
 from app.tenancy.repository import TokenRejected
 from tests.dr_sources_fakes import FakeLeadSourcesRepository, Receiver
-from tests.fakes import TENANT_A, TENANT_B, auth, make_client
+from tests.fakes import TENANT_A, TENANT_B, USERS, auth, make_client
 from tests.meta_leads_fakes import APP_SECRET, BASE, VERIFY, WEB, WORKER, World
 
 A = f"/v1/tenants/{TENANT_A.id}/lead-sources"
@@ -255,7 +255,7 @@ def test_a_good_sign_in_keeps_the_token_only_in_the_secret_store_and_ties_no_pag
     world = World()
     client, _ = api(world)
     assert returned(client, world.state(), code="c") == RETURN + "connected"
-    assert world.stored() == f'sme-ws-{TENANT_A.id}-conn-meta-leads-signin={{"token":"long-fake-user-token-for-c"}}'
+    assert world.stored() == f'sme-ws-{TENANT_A.id}-conn-meta-leads-signin={{"token":"long-fake-user-token-for-c","who":"{user_hash("9000000000001")}","by":"{USERS["a_owner"]}"}}'
     assert world.repo.rows[TENANT_A.id]["status"] == "pending" and "claim_page" not in world.repo.calls and world.graph.subscribed == set()
     assert "9000000000001" not in str(world.repo.rows), "the person is kept as a hash"
     assert {who for method, who in world.repo.tokens if method in ("state_use", "authorized", "connection")} == {"worker"}
