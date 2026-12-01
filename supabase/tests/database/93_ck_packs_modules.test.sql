@@ -143,7 +143,7 @@ insert into exempt (tbl, why) values
   ('public.memberships', 'the team'), ('public.outbox_events', 'the outbox: policy, not a module'), ('public.outbox_message_media', 'the outbox'), ('public.outbox_messages', 'the outbox'),
   ('public.own_voices', 'the owner''s own voice: every business type may have one (job DP)'),
   ('public.tasks', 'tasks: every business type may give the assistant a task (job DR)'), ('public.task_contacts', 'tasks (job DR)'),
-  ('public.phone_calls', 'phone calls: every business type may be called by the assistant (job phone-calls)'), ('public.call_back_numbers', 'the caller''s number kept for a call-back: every business type that takes calls (1 Dec 2026)'), ('public.phone_numbers', 'phone numbers of a workspace (job phone-calls)'),
+  ('public.phone_calls', 'phone calls: every business type may be called by the assistant (job phone-calls)'), ('public.call_back_numbers', 'the caller''s number kept for a call-back: every business type that takes calls (1 Dec 2026)'), ('public.send_on_request_settings', 'what the assistant may send when a customer asks: every business type (1 Dec 2026)'), ('public.send_on_request_log', 'the log of what was sent when a customer asked: every business type (1 Dec 2026)'), ('public.phone_numbers', 'phone numbers of a workspace (job phone-calls)'),
   ('public.lead_finder_settings', 'lead finder: guarded by the module lead_finder inside every function (ADR 0119)'), ('public.prospect_searches', 'lead finder: guarded inside the functions (ADR 0119)'),
   ('public.prospects', 'lead finder: guarded inside the functions (ADR 0119)'),
   ('public.talk_training', 'how the assistant talks on calls: core, every business type (no module)'),

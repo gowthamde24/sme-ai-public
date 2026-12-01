@@ -547,6 +547,14 @@ insert into tests.tenant_table_registry (table_name, insert_sql, update_set, del
   ('call_back_numbers',
    $$with c as (insert into public.phone_calls (id, tenant_id, direction, provider) values (%2$L, %1$L, 'inbound', 'sandbox') returning id) insert into public.call_back_numbers (id, call_id, tenant_id) select %2$L, id, %1$L from c$$,
    'on_do_not_call = on_do_not_call', $$delete from public.call_back_numbers where id = %2$L$$, false),
+  -- 1 Dec 2026: send on request: the Owner's switches (one row per workspace) and the log of what was sent when a customer asked
+  ('send_on_request_settings',
+   $$insert into public.send_on_request_settings (tenant_id) values (%1$L) on conflict (tenant_id) do update set daily_limit = 5$$,
+   'daily_limit = daily_limit', $$delete from public.send_on_request_settings where tenant_id = %1$L$$, false),
+  ('send_on_request_log',
+   $$with l as (insert into public.leads (id, tenant_id, company_id, contact_id) values (gen_random_uuid(), %1$L, %3$L, %4$L) returning id)
+     insert into public.send_on_request_log (id, tenant_id, lead_id, kind, outcome) select %2$L, %1$L, l.id, 'photos', 'sent' from l$$,
+   'outcome = outcome', $$delete from public.send_on_request_log where id = %2$L$$, false),
   -- Lead Finder (ADR 0119): written only by the lead finder functions
   ('lead_finder_settings',
    $$insert into public.lead_finder_settings (tenant_id) values (%1$L) on conflict (tenant_id) do update set fit_bar = 70$$,
@@ -1040,6 +1048,10 @@ select t, r, s, i, u, d from (values
   ('phone_calls', 'sales', true, false, false, false), ('phone_calls', 'viewer', false, false, false, false),
   ('call_back_numbers', 'owner', true, false, false, false), ('call_back_numbers', 'admin', true, false, false, false),
   ('call_back_numbers', 'sales', true, false, false, false), ('call_back_numbers', 'viewer', false, false, false, false),
+  ('send_on_request_settings', 'owner', true, false, false, false), ('send_on_request_settings', 'admin', true, false, false, false),
+  ('send_on_request_settings', 'sales', false, false, false, false), ('send_on_request_settings', 'viewer', false, false, false, false),
+  ('send_on_request_log', 'owner', true, false, false, false), ('send_on_request_log', 'admin', true, false, false, false),
+  ('send_on_request_log', 'sales', true, false, false, false), ('send_on_request_log', 'viewer', false, false, false, false),
   ('lead_finder_settings', 'owner', true, false, false, false), ('lead_finder_settings', 'admin', true, false, false, false),
   ('lead_finder_settings', 'sales', true, false, false, false), ('lead_finder_settings', 'viewer', false, false, false, false),
   ('prospect_searches', 'owner', true, false, false, false), ('prospect_searches', 'admin', true, false, false, false),
