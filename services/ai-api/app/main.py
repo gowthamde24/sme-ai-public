@@ -196,6 +196,7 @@ from app.lead_sources import form_templates
 from app.lead_sources.form_template_routes import public_router as form_template_intake_router
 from app.lead_sources.form_template_routes import router as form_template_router
 from app.lead_sources.meta_routes import callback_router as meta_leads_callback_router
+from app.lead_sources.meta_routes import connect_router as meta_connect_router
 from app.lead_sources.meta_routes import member_router as meta_leads_member_router
 from app.lead_sources.meta_routes import webhook_router as meta_leads_webhook_router
 from app.lead_sources.meta_wiring import build_meta_leads
@@ -1796,6 +1797,7 @@ def create_app(settings: Settings | None = None, *, runtime: Runtime | None = No
     app.include_router(google_calendar_member_router)
     app.include_router(google_calendar_public_router)
     app.include_router(meta_leads_callback_router)
+    app.include_router(meta_connect_router)
     app.include_router(meta_leads_webhook_router)
     app.include_router(calendar_in_member_router)
     app.include_router(calendar_in_public_router)

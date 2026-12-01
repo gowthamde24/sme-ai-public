@@ -73,7 +73,8 @@ ROUTE_WORDS = frozenset(
         "admin", "audit", "businesses", "support-access",   # admin console (13 Nov)
         "overview", "search", "tickets", "support",
         "config", "disconnect",   # GET /whatsapp/connect/config, POST /whatsapp/disconnect (W3)
-        "meta-leads", "pages", "select",   # Connect with Facebook (callback, Pages)
+        "meta-leads", "pages", "select",
+        "meta-connect", "sweep",   # Connect with Facebook (callback, Pages)
         "deauthorize", "data-deletion",   # Meta's removal and data-deletion calls
         "first", "submit-drafts",   # POST /whatsapp/templates/first and /submit-drafts (13 Nov)
         "checkout",   # POST /billing/checkout (C12)

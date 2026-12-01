@@ -23,6 +23,7 @@ from typing import Any, Protocol, TypeVar
 
 from app.errors import ApiError, not_found
 from app.google_calendar.state import StateSigner
+from app.lead_sources import meta_gate
 from app.lead_sources.meta import MetaError, signature_ok
 from app.lead_sources.meta_graph import REQUIRED_PERMISSIONS, MetaLeadsApi, MetaPageAccess
 from app.lead_sources.meta_inbox import BATCH, Arrivals, MetaLeadsInbox
@@ -38,6 +39,7 @@ logger = logging.getLogger("app.lead_sources.meta_connect")
 # the sender nothing of theirs
 RETURN_PATH = "/integrations/meta-leads/return"
 DATA_DELETION_PATH = "/v1/webhooks/meta-leads/data-deletion"
+SWEEP_PATH = "/v1/integrations/meta-leads/sweep"   # the worker asks the API to delete what must go
 WORKER_ROUNDS = 3   # batches of leads one tick fetches
 CHECKS_PER_TICK = 5   # connected Pages one tick looks at (each once a day)
 CLEAN_NOW = 100   # tokens deleted in the request that cut a connection
@@ -93,7 +95,10 @@ def user_hash(app_scoped_user_id: str) -> str:
 
 class MetaLeadsService:
     def __init__(self, repo: MetaLeadsRepository, graph: MetaLeadsApi, secrets: MetaLeadsSecrets, scheduler: TokenSource, *, app_id: str, app_secret: str,
-                 verify_token: str | None = None, public_base_url: str = "", web_base_url: str = "") -> None:
+                 verify_token: str | None = None, public_base_url: str = "", web_base_url: str = "",
+                 allowed: frozenset[uuid.UUID] | None = frozenset(), sweeper: Callable[[str], None] | None = None) -> None:
+        self.allowed = allowed   # META_CONNECT_TENANTS (meta_gate.py): empty = nobody, None = every workspace
+        self.sweeper = sweeper   # the WORKER only: asks the API to delete what must go (the worker may read the secret store and not delete from it)
         self.repo = repo
         self.graph = graph
         self.secrets = secrets
@@ -105,6 +110,9 @@ class MetaLeadsService:
         self.base = public_base_url.rstrip("/")
         self.redirect_uri = web_base_url.rstrip("/") + RETURN_PATH
         self.inbox: MetaLeadsInbox | None = None
+
+    def allows(self, tenant_id: uuid.UUID) -> bool:
+        return meta_gate.allows(self.allowed, tenant_id)
 
     def bind(self, arrivals: Arrivals) -> MetaLeadsService:
         """Connect receiving to the lead sources (how a row is cleaned, what runs when it has arrived)."""
@@ -130,6 +138,8 @@ class MetaLeadsService:
             return None, "expired"   # not ours, changed, or older than ten minutes: one answer, and no business is named
         if parsed.member_id != user_id:   # somebody else's sign-in: the code is not touched and the state stays unused
             logger.warning("meta connect: a sign-in was brought back by another person than who started it: refused")
+            return None, "error"
+        if not self.allows(parsed.tenant_id):   # a workspace taken off the list since it started: nothing is touched
             return None, "error"
         sched = self.scheduler.token()
         try:
@@ -371,8 +381,16 @@ class MetaLeadsService:
             for _ in range(WORKER_ROUNDS):
                 if self.inbox.process_due(worker_token)["claimed"] < BATCH:
                     break
-        self.clean_secrets(worker_token)
+        if self.sweeper is not None:
+            self.sweeper(worker_token)
+        else:
+            self.clean_secrets(worker_token)
         self.check_health(worker_token)
+
+    def sweep_for(self, token: str) -> int:
+        """The API's side of the worker's request: delete what the DATABASE says must go. The database tells only the registered worker account (any other sign-in is refused there, before
+        anything is read or deleted)."""
+        return self.clean_secrets(token, limit=CLEAN_NOW)
 
     def clean_secrets(self, worker_token: str, limit: int = 20) -> int:
         """Deletes what the database says must go (a finished or expired sign-in, a removed Page token), then says so. What cannot be deleted now is asked again next time. How many are done."""

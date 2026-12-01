@@ -12,6 +12,11 @@ The route needs a signed-in person (not signed in: sign in, then come back with 
 then redirects to `/app/tenants/{tenant_id}/lead-sources?meta={result}`, or `/app?meta={result}` when `tenant_id` is null. Only the person who started the sign-in can finish it (anybody else: `tenant_id: null`, `error`, and the sign-in stays unused).
 Never log or keep `code` or `state`; send `Cache-Control: no-store` and `Referrer-Policy: no-referrer` on the return route. The address to paste into the Meta app as the redirect URI is `<web>/integrations/meta-leads/return`.
 
+## Change, 1 Dec (later): one workspace at a time, and who deletes tokens
+* **`META_CONNECT_TENANTS`** (API and worker; empty = nobody, or ids, or `all`) says which workspaces have Connect with Facebook (and later Instagram). Everywhere else every route is 404 and the screens answer exactly as with the feature off; the older per-address webhook stays alive until the value is `all`.
+* **Web:** draw the new Facebook and Instagram cards only when `GET /v1/tenants/{t}/meta-connect` (any member) answers 200 `{facebook, instagram}`; on 404 render exactly as with `META_CONNECT_SCREENS` unset.
+* **Deleting tokens:** the worker may read the secret store and not delete from it. On its tick it calls `POST /v1/integrations/meta-leads/sweep` with its own sign-in; the API deletes what the database lists and answers `{done}`. The database gives that list only to the registered worker account (anyone else: 403, nothing touched; no sign-in: 401; 10 a minute per caller). No IAM grant for the worker beyond reading.
+
 ## 1. Decisions this builds on
 * A **separate Meta developer app** is used for this work, so an app already submitted for review is not changed.
 * **Phone consent (fixed rule):** a lead's agreement to be phoned is recorded only when the wording the person ticked mentions a phone call (migration `20261231993400`). Without it the lead is shown and not called. Calling hours, caps, quiet hours, do-not-call and the real-data gate stay as they are.

@@ -259,6 +259,8 @@ class Settings(BaseSettings):
     # "Connect with Facebook" (docs/contracts/meta-lead-ads.md): off (default; the routes answer
     # 404, the worker does nothing and the Facebook card says "coming soon") | on.
     meta_leads_connect: Literal["off", "on"] = "off"
+    # who may connect Facebook / Instagram (lead_sources/meta_gate.py): unset = NONE; ids; "all"
+    meta_connect_tenants: str | None = None
     # the SEPARATE Meta app of Connect with Facebook; never the WhatsApp app's settings. The API
     # needs all four; the worker needs the app id and secret. Values only from the secret store.
     meta_leads_app_id: str | None = None

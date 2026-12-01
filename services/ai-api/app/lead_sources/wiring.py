@@ -9,6 +9,7 @@ from typing import Any
 import httpx
 
 from app.config import ConfigurationError, Settings
+from app.lead_sources import meta_gate
 from app.lead_sources.dnd import DndLookup, FakeDnd
 from app.lead_sources.meta import FakeMetaFetcher, GraphLeadFetcher, MetaLeadFetcher
 from app.lead_sources.repository import PostgrestLeadSourcesRepository
@@ -30,16 +31,19 @@ def build_lead_sources(settings: Settings, rest_url: str, auth_url: str, anon_ke
     meta: MetaLeadFetcher | None = None
     app_secret = settings.meta_app_secret.get_secret_value() if settings.meta_app_secret else None
     connect = settings.meta_leads_connect == "on"
+    # the older per-address webhook is retired only when EVERY workspace has the button (META_CONNECT_TENANTS=all): while it is a list, the others keep what they had
+    retired = connect and meta_gate.parse_allowed(settings.meta_connect_tenants) is None
     if settings.meta_lead_provider == "fake":
         if not settings.is_development:
             raise ConfigurationError("META_LEAD_PROVIDER=fake is for development only")
-        if not connect:
+        if not retired:
             meta, app_secret = FakeMetaFetcher(), app_secret or "development-meta-secret"
-    elif settings.meta_lead_provider == "graph" and not connect:   # with Connect on, the per-source webhook path (one Page token for the whole installation) is retired
+    elif settings.meta_lead_provider == "graph" and not retired:   # the per-source webhook path (one Page token for the whole installation)
         token = settings.meta_page_token.get_secret_value() if settings.meta_page_token else ""
-        if not app_secret or not token:
+        if app_secret and token:
+            meta = GraphLeadFetcher(token)
+        elif not connect:   # with Connect on, a system that never had the older settings simply has no older path
             raise ConfigurationError("META_APP_SECRET and META_PAGE_TOKEN are required for META_LEAD_PROVIDER=graph")
-        meta = GraphLeadFetcher(token)
     elif settings.meta_lead_provider not in ("off", "graph"):
         raise ConfigurationError("META_LEAD_PROVIDER must be off, fake or graph")
     receiver: PrincipalSession | None = None
