@@ -1,7 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 
-import { SAMPLE_LANGS, type SampleCall, type SampleCallLang, type SampleLine } from "./sample-calls-types";
+import { isSampleCard, SAMPLE_LANGS, type SampleCallLang, type SampleEntry, type SampleLine } from "./sample-calls-types";
 
 /**
  * Which sample calls the home page shows. SERVER ONLY, read at each request. Nothing unless `SAMPLE_CALLS=1` (off by default: publishing waits for the voice providers' publish-terms check and the owner's release yes), and then only the entries of
@@ -21,7 +21,7 @@ function readLine(v: unknown, length: number): SampleLine | null {
   return who && start !== null && end !== null && end > start && words ? { who, start, end, text: words } : null;
 }
 
-function readSample(v: unknown, exists: (file: string) => boolean): SampleCall | null {
+function readSample(v: unknown, exists: (file: string) => boolean): SampleEntry | null {
   if (!rec(v)) return null;
   const id = typeof v.id === "string" && /^[a-z0-9-]{1,60}$/.test(v.id) ? v.id : null;
   const file = typeof v.file === "string" && /^[a-z0-9-]{1,60}\.mp3$/.test(v.file) ? v.file : null;
@@ -32,15 +32,16 @@ function readSample(v: unknown, exists: (file: string) => boolean): SampleCall |
     const t = text(v.title[l], 90);
     if (t) title[l] = t;
   }
-  if (!id || !file || !language || !length || !title.en || !Array.isArray(v.transcript) || v.transcript.length === 0 || v.transcript.length > 200) return null;
+  const card = isSampleCard(v.card) ? v.card : null;
+  if (!id || !file || !language || !length || (!title.en && !card) || !Array.isArray(v.transcript) || v.transcript.length === 0 || v.transcript.length > 200) return null;
   const lines = v.transcript.map((l) => readLine(l, length));
   if (lines.some((l) => l === null) || !exists(file)) return null; // a transcript with a bad line is not shown half
-  return { id, language, title: title as SampleCall["title"], src: `/samples/${file}`, seconds: length, lines: (lines as SampleLine[]).sort((a, b) => a.start - b.start) };
+  return { id, language, card, title, src: `/samples/${file}`, seconds: length, lines: (lines as SampleLine[]).sort((a, b) => a.start - b.start) };
 }
 
-export function parseSampleManifest(json: unknown, exists: (file: string) => boolean): SampleCall[] {
+export function parseSampleManifest(json: unknown, exists: (file: string) => boolean): SampleEntry[] {
   if (!rec(json) || json.version !== 1 || !Array.isArray(json.samples)) return [];
-  const out: SampleCall[] = [];
+  const out: SampleEntry[] = [];
   for (const entry of json.samples.slice(0, 12)) {
     const sample = readSample(entry, exists);
     if (sample && !out.some((x) => x.id === sample.id)) out.push(sample);
@@ -48,7 +49,7 @@ export function parseSampleManifest(json: unknown, exists: (file: string) => boo
   return out;
 }
 
-export function sampleCalls(flag: string | undefined = process.env.SAMPLE_CALLS, dir: string = path.join(process.cwd(), "public", "samples")): SampleCall[] {
+export function sampleCalls(flag: string | undefined = process.env.SAMPLE_CALLS, dir: string = path.join(process.cwd(), "public", "samples")): SampleEntry[] {
   if (flag !== "1") return [];
   try {
     const json: unknown = JSON.parse(fs.readFileSync(path.join(dir, "manifest.json"), "utf8"));

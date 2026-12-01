@@ -255,7 +255,10 @@ describe("server-only code stays on the server", () => {
     // And My AI team v2 (job ai-team-v2): the day's poll every 20 s, a helper's panel and the stand-up's sound, from this app's OWN routes `<workspace>/ai-team/day|panel|standup-audio` (paths built from the workspace id): no token, never the API.
     const AITEAM = ["AiTeamView.tsx", "HelperPanel.tsx", "StandupCard.tsx"].map((f) => path.join("components", "v2", "app", "aiteam", f));
     for (const f of AITEAM) expect(read(path.join(WEB_ROOT, f))).not.toMatch(/Authorization|apiBaseUrl|NEXT_PUBLIC_API/i);
-    expect(callers).toEqual([...AITEAM, KYC_UPLOAD, PIN_LOOKUP, NAV_COUNTS, PALETTE_SEARCH, ACTIVITY_POLL, LIVE_CALLS, VOICE_INPUT, ASK_TRANSPORT, CHAT_LANGUAGE_POST, AUTHORIZE_PROBE, BELL_POLL, CARDS_POST, CC_POST, CONTEXT_POST, CONVERSATION_CALLS, LEAD_IMPORT, PREVIEW_WORDS, PRON_POST, SELL_UPLOAD, SESSION_CHECK, PRACTICE_BED, VOICE_CHAT, WORK_POST, path.join("lib", "api", "client.ts")].sort());
+    // And the public website's voice gallery: after a visitor presses its button, the browser reads one fixed static list of this same site (`/samples/voices/manifest.json`): no token, never the API.
+    const VOICE_GALLERY_LIST = path.join("components", "v2", "site", "v9", "gallery.tsx");
+    expect(read(path.join(WEB_ROOT, VOICE_GALLERY_LIST))).not.toMatch(/Authorization|apiBaseUrl|NEXT_PUBLIC_API/i);
+    expect(callers).toEqual([...AITEAM, KYC_UPLOAD, PIN_LOOKUP, NAV_COUNTS, PALETTE_SEARCH, ACTIVITY_POLL, LIVE_CALLS, VOICE_INPUT, ASK_TRANSPORT, CHAT_LANGUAGE_POST, AUTHORIZE_PROBE, BELL_POLL, CARDS_POST, CC_POST, CONTEXT_POST, CONVERSATION_CALLS, LEAD_IMPORT, PREVIEW_WORDS, PRON_POST, SELL_UPLOAD, SESSION_CHECK, PRACTICE_BED, VOICE_CHAT, VOICE_GALLERY_LIST, WORK_POST, path.join("lib", "api", "client.ts")].sort());
     expect(read(path.join(WEB_ROOT, WORK_POST))).not.toMatch(/Authorization|apiBaseUrl|NEXT_PUBLIC_API/i);
     expect(read(path.join(WEB_ROOT, LIVE_CALLS))).not.toMatch(/Authorization|apiBaseUrl|NEXT_PUBLIC_API/i);
     expect(read(path.join(WEB_ROOT, VOICE_INPUT))).not.toMatch(/Authorization|apiBaseUrl|NEXT_PUBLIC_API/i);

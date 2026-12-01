@@ -29,10 +29,21 @@ describe("the manifest", () => {
   });
   it("drops an entry whose file is not there, or that is wrong in any way (no half transcript, no path outside the folder)", () => {
     expect(parseSampleManifest(manifest(entry("a"), entry("b")), (f) => f === "b.mp3").map((s) => s.id)).toEqual(["b"]);
-    const bad = [{ file: "../secret.mp3" }, { file: "https://x.test/a.mp3" }, { file: "a.wav" }, { id: "A B" }, { language: "fr" }, { seconds: 0 }, { seconds: "52" }, { title: { te: "x" } }, { transcript: [] }, { transcript: [{ who: "owner", start_s: 0, end_s: 1, text: "x" }] }, { transcript: [{ who: "assistant", start_s: 2, end_s: 1, text: "x" }] }, { transcript: [{ who: "assistant", start_s: 0, end_s: 1, text: " " }] }];
+    const bad = [{ file: "../secret.mp3" }, { file: "https://x.test/a.mp3" }, { file: "a.wav" }, { id: "A B" }, { language: "fr" }, { seconds: 0 }, { seconds: "52" }, { card: "other", title: { te: "x" } }, { card: undefined, title: undefined }, { transcript: [] }, { transcript: [{ who: "owner", start_s: 0, end_s: 1, text: "x" }] }, { transcript: [{ who: "assistant", start_s: 2, end_s: 1, text: "x" }] }, { transcript: [{ who: "assistant", start_s: 0, end_s: 1, text: " " }] }];
     for (const over of bad) expect(parseSampleManifest(manifest(entry("a", over)), here), JSON.stringify(over)).toEqual([]);
     for (const json of [null, [], {}, { version: 2, samples: [entry("a")] }, { version: 1 }]) expect(parseSampleManifest(json, here)).toEqual([]);
     expect(parseSampleManifest(manifest(entry("a"), entry("a")), here)).toHaveLength(1);
+  });
+  it("keeps an entry without an English title only when its kind is one the website can name, and names it in the page's language", () => {
+    const untitled = parseSampleManifest(manifest(entry("a", { title: undefined }), entry("b", { card: "clinic", title: { te: "క్లినిక్ కాల్" } })), here);
+    expect(untitled.map((e) => [e.id, e.card])).toEqual([["a", "textile"], ["b", "clinic"]]);
+    for (const lang of ["en", "te"] as const) {
+      const t = siteT(lang);
+      const out = renderToStaticMarkup(<V9SampleCalls t={t} lang={lang} samples={untitled} />);
+      expect(out, lang).toContain(t("v9.smp.card.textile"));
+      expect(out, lang).toContain(lang === "te" ? "క్లినిక్ కాల్" : t("v9.smp.card.clinic"));
+      expect(out, lang).not.toMatch(/v9\.smp\./);
+    }
   });
   it("is read only with SAMPLE_CALLS=1; no folder, no manifest or a broken one is simply nothing", () => {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), "samples-"));
@@ -72,11 +83,12 @@ afterEach(() => {
 });
 
 const WORDS: SampleWords = { play: "Play", pause: "Pause", seek: "Position in the recording", time: "{at} of {total}", show: "Read the words", hide: "Hide the words", label: "Sample. Both voices are AI.", failed: "Could not play.", who: { assistant: "Assistant (AI)", customer: "Customer (AI voice, made up)" } };
-const two = (): SampleCall[] => parseSampleManifest(manifest(entry("a"), entry("b", { language: "en", title: { en: "An English call" } })), here);
+const two = () => parseSampleManifest(manifest(entry("a"), entry("b", { language: "en", title: { en: "An English call" } })), here);
+const played = () => two() as unknown as SampleCall[]; // (what the player gets: every title filled in, as these entries' are)
 
 describe("the players", () => {
   it("each is labelled as a sample; nothing is made or fetched before Play, and there is no volume control", () => {
-    const { container } = render(<SampleCallsClient samples={two()} words={WORDS} titleLang="en" />);
+    const { container } = render(<SampleCallsClient samples={played()} words={WORDS} titleLang="en" />);
     expect(made).toHaveLength(0);
     expect(screen.getAllByText("Sample. Both voices are AI.")).toHaveLength(2);
     expect(container.querySelector("audio")).toBeNull();
@@ -84,7 +96,7 @@ describe("the players", () => {
     for (const s of screen.getAllByRole("slider")) expect(s).toHaveAccessibleName(/^Position in the recording/);
   });
   it("one element plays one sample at a time, from the ready file, only after a press; the bar moves and seeks", () => {
-    render(<SampleCallsClient samples={two()} words={WORDS} titleLang="en" />);
+    render(<SampleCallsClient samples={played()} words={WORDS} titleLang="en" />);
     const [first, second] = screen.getAllByRole("button", { name: /^Play:/ });
     fireEvent.click(first);
     expect(made).toHaveLength(1);
@@ -105,7 +117,7 @@ describe("the players", () => {
     expect(screen.queryByRole("button", { name: /^Pause:/ })).toBeNull();
   });
   it("shows the words on request with the line being heard marked, in the sample's own language", () => {
-    render(<SampleCallsClient samples={two()} words={WORDS} titleLang="te" />);
+    render(<SampleCallsClient samples={played()} words={WORDS} titleLang="te" />);
     const card = document.querySelector('[data-sample="a"]') as HTMLElement;
     expect(within(card).getByRole("heading")).toHaveTextContent("చీరల షాప్ కాల్ ఎత్తింది");
     const more = within(card).getByRole("button", { name: "Read the words" });
@@ -119,7 +131,7 @@ describe("the players", () => {
     expect(lines[0].querySelector("span")).toHaveAttribute("lang", "te");
   });
   it("a recording that cannot be played says so", () => {
-    render(<SampleCallsClient samples={two()} words={WORDS} titleLang="en" />);
+    render(<SampleCallsClient samples={played()} words={WORDS} titleLang="en" />);
     fireEvent.click(screen.getAllByRole("button", { name: /^Play:/ })[0]);
     act(() => made[0].onerror!());
     expect(screen.getByRole("alert")).toHaveTextContent("Could not play.");

@@ -1999,3 +1999,13 @@
 .v9 .cmp-row small { display: block; font-size: 14px; font-weight: 700; color: var(--muted); text-transform: none; letter-spacing: 0; }
 .v9 .cmp-row p { margin: 4px 0 0; font-size: 19px; line-height: 1.35; font-weight: 700; color: var(--ink); }
 .v9 .cmp-row.is-with small { color: #047857; }
+/* "Hear all the voices": flat rows, one column on a phone */
+.v9 .vg { display: flex; flex-direction: column; gap: 14px; align-items: flex-start; }
+.v9 .vg > #vg-body { width: 100%; display: flex; flex-direction: column; gap: 12px; }
+.v9 .vg-langs { display: flex; flex-wrap: wrap; gap: 6px; }
+.v9 .vg-lang { min-height: 44px; padding: 0 14px; border: 1px solid var(--line); background: var(--card); color: var(--ink); font: inherit; cursor: pointer; }
+.v9 .vg-lang[aria-pressed="true"] { border-color: var(--ink); font-weight: 700; }
+.v9 .vg-list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 0 20px; }
+.v9 .vg-item { display: flex; gap: 12px; align-items: center; min-width: 0; padding: 10px 0; border-bottom: 1px solid var(--line); }
+.v9 .vg-text { display: flex; flex-direction: column; min-width: 0; overflow-wrap: anywhere; }
+.v9 .vg-text small { color: var(--muted); font-size: 12px; }
