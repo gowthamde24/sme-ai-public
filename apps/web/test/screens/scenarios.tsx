@@ -1871,6 +1871,10 @@ for (const [id, view] of [["instant-leads", "activity"], ["instant-leads-queue",
 add({ id: "send-on-request", roles: ["owner", "admin", "sales"], env: { SEND_ON_REQUEST_SCREENS: "mock" }, render: async () => (await import("@/app/app/tenants/[tenantId]/integrations/whatsapp/send-on-request/page")).default(props({})), handlers: base });
 // The one easy setup flow (C1's setup-flow.md): the made-up plan of mock mode, so the page's words are on record (Owner and Admin only)
 add({ id: "setup-flow", roles: ["owner", "admin"], env: { SETUP_FLOW_SCREENS: "mock" }, render: async () => (await import("@/app/app/tenants/[tenantId]/my-assistant/setup-flow/page")).default(props({})), handlers: base });
+// WhatsApp provider connectors, Interakt and AiSensy (C1's wa-provider-connectors.md): the made-up providers of mock mode, so the page's words are on record (Owner and Admin only)
+add({ id: "wa-providers", roles: ["owner", "admin"], env: { WA_PROVIDER_SCREENS: "mock" }, render: async () => (await import("@/app/app/tenants/[tenantId]/integrations/whatsapp/providers/page")).default(props({})), handlers: base });
+// Google Calendar two-way sync (C1's google-calendar.md): the made-up connected calendar of mock mode, so the page's words are on record
+add({ id: "google-calendar", roles: ["owner", "admin", "sales"], env: { GOOGLE_CALENDAR_SCREENS: "mock" }, render: async () => (await import("@/app/app/tenants/[tenantId]/integrations/google-calendar/page")).default(props({})), handlers: base });
 add({ id: "connectors", roles: ["owner", "admin"], render: () => withEnv({ CRM_PUSH_SCREENS: "mock" }, async () => (await import("@/app/app/tenants/[tenantId]/connectors/page")).default(props({}))), handlers: base });
 add({ id: "developers-overview", roles: ["owner"], render: async () => (await import("@/app/app/tenants/[tenantId]/developers/page")).default(props({})), handlers: base });
 add({ id: "what-you-sell-mock-pricelist", roles: ["owner", "sales"], render: sellPage, handlers: sellPack("wholesale_b2b") });

@@ -84,6 +84,12 @@ export const instantLeadsScreens = (value: string | undefined = process.env.INST
 /** Send what the customer asks for on WhatsApp (C1's send-on-request.md): `1` = the API, `mock` = made-up rows for review. Off: no page and no link. */
 /** The one easy setup flow (C1's setup-flow.md, API flag SETUP_FLOW): say one sentence, review the plan, approve, see the results. `mock` = made-up flow, nothing changes; off = not there. */
 export const setupFlowScreens = (value: string | undefined = process.env.SETUP_FLOW_SCREENS): ScreenMode => screenMode(value);
+/** WhatsApp provider connectors, Interakt and AiSensy (C1's wa-provider-connectors.md, API flags WA_PROVIDERS and one per provider). `mock` = made-up providers, nothing is sent or stored; off = not there. */
+export const waProviderScreens = (value: string | undefined = process.env.WA_PROVIDER_SCREENS): ScreenMode => screenMode(value);
+/** Sign-up e-mail bounces (C1's signup-bounces.md): the check-your-e-mail page offers "Send it again", says when the mail bounced and offers a different address. Off: the page is as it was. */
+export const signupBouncesScreens = (value: string | undefined = process.env.SIGNUP_BOUNCES_SCREENS): ScreenMode => screenMode(value);
+/** Google Calendar two-way sync (C1's google-calendar.md; the API answers `configured:false` until the owner makes the OAuth client). `mock` = a made-up connected calendar, nothing changes; off = not there. */
+export const googleCalendarScreens = (value: string | undefined = process.env.GOOGLE_CALENDAR_SCREENS): ScreenMode => screenMode(value);
 export const sendOnRequestScreens = (value: string | undefined = process.env.SEND_ON_REQUEST_SCREENS): ScreenMode => screenMode(value);
 export const autoReplyScreens = (value: string | undefined = process.env.AUTO_REPLY_SCREENS): ScreenMode => screenMode(value);
 

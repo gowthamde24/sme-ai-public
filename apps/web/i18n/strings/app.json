@@ -148014,7 +148014,7 @@
   }
  },
  "sf.people.more": {
-  "en": "And {n} more people (shown when you approve).",
+  "en": "And {n} more people.",
   "te": "ఇంకా {n} మంది ఉన్నారు.",
   "hi": "और {n} लोग हैं।",
   "kn": "ಇನ್ನೂ {n} ಜನರಿದ್ದಾರೆ.",
@@ -148693,6 +148693,1898 @@
    "te": "draft",
    "hi": "draft",
    "kn": "draft"
+  }
+ },
+ "wp.title": {
+  "en": "WhatsApp providers",
+  "te": "WhatsApp ప్రొవైడర్లు",
+  "hi": "WhatsApp प्रोवाइडर",
+  "kn": "WhatsApp ಪ್ರೊವೈಡರ್‌ಗಳು",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "wp.sub": {
+  "en": "Already run WhatsApp on Interakt or AiSensy? Connect that account here.",
+  "te": "ఇప్పటికే Interakt లేదా AiSensy లో WhatsApp నడుపుతున్నారా? ఆ అకౌంట్‌ను ఇక్కడ కనెక్ట్ చేయండి.",
+  "hi": "क्या आप पहले से Interakt या AiSensy पर WhatsApp चलाते हैं? वह अकाउंट यहाँ जोड़िए।",
+  "kn": "ಈಗಾಗಲೇ Interakt ಅಥವಾ AiSensy ನಲ್ಲಿ WhatsApp ನಡೆಸುತ್ತಿದ್ದೀರಾ? ಆ ಅಕೌಂಟ್ ಅನ್ನು ಇಲ್ಲಿ ಕನೆಕ್ಟ್ ಮಾಡಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "wp.back": {
+  "en": "Back to WhatsApp",
+  "te": "WhatsApp కి తిరిగి వెళ్లండి",
+  "hi": "WhatsApp पर वापस जाएँ",
+  "kn": "WhatsApp ಗೆ ಹಿಂತಿರುಗಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "wp.simulated": {
+  "en": "Sample providers. Nothing here is real and nothing can be changed.",
+  "te": "ఇవి శాంపిల్ ప్రొవైడర్లు. ఇందులో ఏదీ నిజం కాదు, ఏమీ మార్చలేరు.",
+  "hi": "ये सैंपल प्रोवाइडर हैं। इसमें कुछ भी असली नहीं है और कुछ बदला नहीं जा सकता।",
+  "kn": "ಇವು ಸ್ಯಾಂಪಲ್ ಪ್ರೊವೈಡರ್‌ಗಳು. ಇದರಲ್ಲಿ ಯಾವುದೂ ನಿಜವಲ್ಲ, ಏನನ್ನೂ ಬದಲಾಯಿಸಲು ಆಗುವುದಿಲ್ಲ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "wp.rule": {
+  "en": "We send only approved templates through your provider, and your provider bills you. Everything else is the same as our own sending: permission, STOP, do-not-call, limits, and your OK for anything about money.",
+  "te": "మేము మీ ప్రొవైడర్ ద్వారా approve అయిన టెంప్లేట్‌లను మాత్రమే పంపుతాం, బిల్ మీ ప్రొవైడర్ వేస్తారు. మిగతావన్నీ మా సొంత పంపకంలాగే: అనుమతి, STOP, do-not-call, పరిమితులు, డబ్బు విషయాలకు మీ OK.",
+  "hi": "हम आपके प्रोवाइडर से सिर्फ़ approve हुए टेम्पलेट भेजते हैं, और बिल आपका प्रोवाइडर बनाता है। बाकी सब हमारे अपने भेजने जैसा ही है: अनुमति, STOP, do-not-call, सीमाएँ, और पैसे की बात पर आपकी OK।",
+  "kn": "ನಾವು ನಿಮ್ಮ ಪ್ರೊವೈಡರ್ ಮೂಲಕ approve ಆದ ಟೆಂಪ್ಲೇಟ್‌ಗಳನ್ನು ಮಾತ್ರ ಕಳುಹಿಸುತ್ತೇವೆ, ಬಿಲ್ ನಿಮ್ಮ ಪ್ರೊವೈಡರ್ ಹಾಕುತ್ತಾರೆ. ಉಳಿದಂತೆ ನಮ್ಮದೇ ಕಳುಹಿಸುವಿಕೆಯಂತೆ: ಅನುಮತಿ, STOP, do-not-call, ಮಿತಿಗಳು, ಹಣದ ವಿಷಯಕ್ಕೆ ನಿಮ್ಮ OK.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "wp.name.interakt": {
+  "en": "Interakt",
+  "te": "Interakt",
+  "hi": "Interakt",
+  "kn": "Interakt",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "wp.name.aisensy": {
+  "en": "AiSensy",
+  "te": "AiSensy",
+  "hi": "AiSensy",
+  "kn": "AiSensy",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "wp.name.wati": {
+  "en": "Wati",
+  "te": "Wati",
+  "hi": "Wati",
+  "kn": "Wati",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "wp.name.gupshup": {
+  "en": "Gupshup",
+  "te": "Gupshup",
+  "hi": "Gupshup",
+  "kn": "Gupshup",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "wp.name.other": {
+  "en": "Another provider",
+  "te": "ఇంకో ప్రొవైడర్",
+  "hi": "कोई और प्रोवाइडर",
+  "kn": "ಇನ್ನೊಂದು ಪ್ರೊವೈಡರ್",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "wp.soon": {
+  "en": "Coming soon",
+  "te": "త్వరలో",
+  "hi": "जल्द आ रहा है",
+  "kn": "ಶೀಘ್ರದಲ್ಲಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "wp.tell": {
+  "en": "Tell us which one you use:",
+  "te": "మీరు ఏది వాడుతున్నారో మాకు చెప్పండి:",
+  "hi": "आप कौन सा इस्तेमाल करते हैं, हमें बताइए:",
+  "kn": "ನೀವು ಯಾವುದನ್ನು ಬಳಸುತ್ತೀರಿ ಎಂದು ನಮಗೆ ಹೇಳಿ:",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "wp.tell.subject": {
+  "en": "Which WhatsApp provider I use",
+  "te": "నేను వాడే WhatsApp ప్రొవైడర్",
+  "hi": "मैं कौन सा WhatsApp प्रोवाइडर इस्तेमाल करता हूँ",
+  "kn": "ನಾನು ಬಳಸುವ WhatsApp ಪ್ರೊವೈಡರ್",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "wp.status.not_connected": {
+  "en": "Not connected",
+  "te": "కనెక్ట్ కాలేదు",
+  "hi": "जुड़ा नहीं है",
+  "kn": "ಕನೆಕ್ಟ್ ಆಗಿಲ್ಲ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "wp.status.connected": {
+  "en": "Connected",
+  "te": "కనెక్ట్ అయింది",
+  "hi": "जुड़ा है",
+  "kn": "ಕನೆಕ್ಟ್ ಆಗಿದೆ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "wp.status.needs_attention": {
+  "en": "Needs a look",
+  "te": "ఒకసారి చూడాలి",
+  "hi": "देखने की ज़रूरत है",
+  "kn": "ನೋಡಬೇಕು",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "wp.key.last4": {
+  "en": "Key ending {last4}",
+  "te": "కీ చివరి అక్షరాలు {last4}",
+  "hi": "कुंजी के आख़िरी अक्षर {last4}",
+  "kn": "ಕೀ ಕೊನೆಯ ಅಕ್ಷರಗಳು {last4}",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "wp.cap.send": {
+  "en": "Sends approved templates",
+  "te": "approve అయిన టెంప్లేట్‌లు పంపుతుంది",
+  "hi": "approve हुए टेम्पलेट भेजता है",
+  "kn": "approve ಆದ ಟೆಂಪ್ಲೇಟ್‌ಗಳನ್ನು ಕಳುಹಿಸುತ್ತದೆ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "wp.cap.receive": {
+  "en": "Shows your customers' replies",
+  "te": "మీ కస్టమర్ల రిప్లైలు చూపిస్తుంది",
+  "hi": "आपके ग्राहकों के जवाब दिखाता है",
+  "kn": "ನಿಮ್ಮ ಗ್ರಾಹಕರ ಉತ್ತರಗಳನ್ನು ತೋರಿಸುತ್ತದೆ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "wp.cap.status": {
+  "en": "Shows delivered and read",
+  "te": "delivered, read చూపిస్తుంది",
+  "hi": "delivered और read दिखाता है",
+  "kn": "delivered, read ತೋರಿಸುತ್ತದೆ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "wp.aisensy.sendonly": {
+  "en": "AiSensy is sending only: we do not see your customers' replies or whether a message was delivered.",
+  "te": "AiSensy పంపడానికి మాత్రమే: మీ కస్టమర్ల రిప్లైలు, మెసేజ్ delivered అయిందో లేదో మాకు కనిపించదు.",
+  "hi": "AiSensy सिर्फ़ भेजने के लिए है: हमें आपके ग्राहकों के जवाब या मैसेज delivered हुआ या नहीं, नहीं दिखता।",
+  "kn": "AiSensy ಕಳುಹಿಸಲು ಮಾತ್ರ: ನಿಮ್ಮ ಗ್ರಾಹಕರ ಉತ್ತರ, ಮೆಸೇಜ್ delivered ಆಯಿತೇ ಎಂದು ನಮಗೆ ಕಾಣುವುದಿಲ್ಲ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "wp.key.label": {
+  "en": "API key",
+  "te": "API కీ",
+  "hi": "API कुंजी",
+  "kn": "API ಕೀ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "wp.key.help.interakt": {
+  "en": "From Interakt: Developer Settings. Needs a plan that has the API (not Starter). The key is saved once and never shown again.",
+  "te": "Interakt లో: Developer Settings. API ఉన్న ప్లాన్ కావాలి (Starter కాదు). కీ ఒకసారి సేవ్ అవుతుంది, మళ్లీ చూపించరు.",
+  "hi": "Interakt में: Developer Settings। API वाला प्लान चाहिए (Starter नहीं)। कुंजी एक बार सेव होती है, दोबारा नहीं दिखाई जाती।",
+  "kn": "Interakt ನಲ್ಲಿ: Developer Settings. API ಇರುವ ಪ್ಲಾನ್ ಬೇಕು (Starter ಅಲ್ಲ). ಕೀ ಒಮ್ಮೆ ಸೇವ್ ಆಗುತ್ತದೆ, ಮತ್ತೆ ತೋರಿಸುವುದಿಲ್ಲ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "wp.key.help.aisensy": {
+  "en": "From AiSensy: Developer, then API Campaign key. The key is saved once and never shown again.",
+  "te": "AiSensy లో: Developer, తర్వాత API Campaign key. కీ ఒకసారి సేవ్ అవుతుంది, మళ్లీ చూపించరు.",
+  "hi": "AiSensy में: Developer, फिर API Campaign key। कुंजी एक बार सेव होती है, दोबारा नहीं दिखाई जाती।",
+  "kn": "AiSensy ನಲ್ಲಿ: Developer, ನಂತರ API Campaign key. ಕೀ ಒಮ್ಮೆ ಸೇವ್ ಆಗುತ್ತದೆ, ಮತ್ತೆ ತೋರಿಸುವುದಿಲ್ಲ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "wp.secret.label": {
+  "en": "Webhook secret (to see replies)",
+  "te": "Webhook secret (రిప్లైలు చూడటానికి)",
+  "hi": "Webhook secret (जवाब देखने के लिए)",
+  "kn": "Webhook secret (ಉತ್ತರ ನೋಡಲು)",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "wp.secret.help": {
+  "en": "Optional. Interakt shows incoming messages only on its Advanced plan or above.",
+  "te": "ఐచ్ఛికం. Interakt వచ్చే మెసేజ్‌లను Advanced ప్లాన్ లేదా పైన మాత్రమే చూపిస్తుంది.",
+  "hi": "वैकल्पिक। Interakt आने वाले मैसेज सिर्फ़ Advanced प्लान या उससे ऊपर में दिखाता है।",
+  "kn": "ಐಚ್ಛಿಕ. Interakt ಬರುವ ಮೆಸೇಜ್‌ಗಳನ್ನು Advanced ಪ್ಲಾನ್ ಅಥವಾ ಮೇಲಿನದರಲ್ಲಿ ಮಾತ್ರ ತೋರಿಸುತ್ತದೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "wp.campaigns.label": {
+  "en": "Your Live API campaigns",
+  "te": "మీ Live API క్యాంపెయిన్‌లు",
+  "hi": "आपके Live API कैंपेन",
+  "kn": "ನಿಮ್ಮ Live API ಕ್ಯಾಂಪೇನ್‌ಗಳು",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "wp.campaigns.help": {
+  "en": "In AiSensy, make an API campaign for each approved template we may use and set it Live. Write the template and its campaign name here.",
+  "te": "AiSensy లో, మేము వాడగల ప్రతి approve అయిన టెంప్లేట్‌కి ఒక API campaign చేసి Live పెట్టండి. టెంప్లేట్, దాని campaign పేరు ఇక్కడ రాయండి.",
+  "hi": "AiSensy में, हम जो approve हुआ टेम्पलेट इस्तेमाल कर सकते हैं उसके लिए एक API campaign बनाकर Live कीजिए। टेम्पलेट और उसका campaign नाम यहाँ लिखिए।",
+  "kn": "AiSensy ನಲ್ಲಿ, ನಾವು ಬಳಸಬಹುದಾದ ಪ್ರತಿ approve ಆದ ಟೆಂಪ್ಲೇಟ್‌ಗೆ ಒಂದು API campaign ಮಾಡಿ Live ಇಡಿ. ಟೆಂಪ್ಲೇಟ್ ಮತ್ತು ಅದರ campaign ಹೆಸರನ್ನು ಇಲ್ಲಿ ಬರೆಯಿರಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "wp.campaigns.template": {
+  "en": "Template {n}",
+  "te": "టెంప్లేట్ {n}",
+  "hi": "टेम्पलेट {n}",
+  "kn": "ಟೆಂಪ್ಲೇಟ್ {n}",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "wp.campaigns.name": {
+  "en": "Campaign name {n}",
+  "te": "Campaign పేరు {n}",
+  "hi": "Campaign का नाम {n}",
+  "kn": "Campaign ಹೆಸರು {n}",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "wp.campaigns.add": {
+  "en": "Add another template",
+  "te": "ఇంకో టెంప్లేట్ చేర్చండి",
+  "hi": "एक और टेम्पलेट जोड़िए",
+  "kn": "ಇನ್ನೊಂದು ಟೆಂಪ್ಲೇಟ್ ಸೇರಿಸಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "wp.connect": {
+  "en": "Connect",
+  "te": "కనెక్ట్ చేయండి",
+  "hi": "जोड़िए",
+  "kn": "ಕನೆಕ್ಟ್ ಮಾಡಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "wp.replace": {
+  "en": "Replace the key",
+  "te": "కీ మార్చండి",
+  "hi": "कुंजी बदलिए",
+  "kn": "ಕೀ ಬದಲಿಸಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "wp.saved": {
+  "en": "Saved. The key is stored but not checked yet.",
+  "te": "సేవ్ అయింది. కీ సేవ్ అయింది కానీ ఇంకా చెక్ చేయలేదు.",
+  "hi": "सेव हो गया। कुंजी सेव है पर अभी जाँची नहीं गई।",
+  "kn": "ಸೇವ್ ಆಯಿತು. ಕೀ ಸೇವ್ ಆಗಿದೆ ಆದರೆ ಇನ್ನೂ ಪರಿಶೀಲಿಸಿಲ್ಲ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "wp.test.h": {
+  "en": "Send a test message to yourself",
+  "te": "మీకే ఒక test మెసేజ్ పంపండి",
+  "hi": "अपने आप को एक test मैसेज भेजिए",
+  "kn": "ನಿಮಗೇ ಒಂದು test ಮೆಸೇಜ್ ಕಳುಹಿಸಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "wp.test.help": {
+  "en": "One approved template goes to your own verified phone number, nobody else.",
+  "te": "ఒక approve అయిన టెంప్లేట్ మీ verify అయిన ఫోన్ నంబర్‌కి మాత్రమే వెళ్తుంది, ఇంకెవరికీ కాదు.",
+  "hi": "एक approve हुआ टेम्पलेट सिर्फ़ आपके verify हुए फ़ोन नंबर पर जाता है, किसी और को नहीं।",
+  "kn": "ಒಂದು approve ಆದ ಟೆಂಪ್ಲೇಟ್ ನಿಮ್ಮ verify ಆದ ಫೋನ್ ನಂಬರ್‌ಗೆ ಮಾತ್ರ ಹೋಗುತ್ತದೆ, ಬೇರೆ ಯಾರಿಗೂ ಅಲ್ಲ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "wp.test.template": {
+  "en": "Template name",
+  "te": "టెంప్లేట్ పేరు",
+  "hi": "टेम्पलेट का नाम",
+  "kn": "ಟೆಂಪ್ಲೇಟ್ ಹೆಸರು",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "wp.test.language": {
+  "en": "Language",
+  "te": "భాష",
+  "hi": "भाषा",
+  "kn": "ಭಾಷೆ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "wp.test.go": {
+  "en": "Send test",
+  "te": "Test పంపండి",
+  "hi": "Test भेजिए",
+  "kn": "Test ಕಳುಹಿಸಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "wp.test.sent": {
+  "en": "The test message was accepted by the provider.",
+  "te": "Test మెసేజ్‌ను ప్రొవైడర్ తీసుకున్నారు.",
+  "hi": "test मैसेज को प्रोवाइडर ने ले लिया।",
+  "kn": "test ಮೆಸೇಜ್ ಅನ್ನು ಪ್ರೊವೈಡರ್ ಸ್ವೀಕರಿಸಿದ್ದಾರೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "wp.webhook.h": {
+  "en": "Webhook address for Interakt",
+  "te": "Interakt కోసం webhook అడ్రస్",
+  "hi": "Interakt के लिए webhook पता",
+  "kn": "Interakt ಗಾಗಿ webhook ವಿಳಾಸ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "wp.webhook.help": {
+  "en": "Paste this in Interakt, Developer Settings, with your webhook secret. Keep it private.",
+  "te": "దీన్ని Interakt, Developer Settings లో మీ webhook secret తో పేస్ట్ చేయండి. రహస్యంగా ఉంచండి.",
+  "hi": "इसे Interakt, Developer Settings में अपने webhook secret के साथ पेस्ट कीजिए। इसे निजी रखिए।",
+  "kn": "ಇದನ್ನು Interakt, Developer Settings ನಲ್ಲಿ ನಿಮ್ಮ webhook secret ಜೊತೆ ಪೇಸ್ಟ್ ಮಾಡಿ. ಗೌಪ್ಯವಾಗಿಡಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "wp.copy": {
+  "en": "Copy",
+  "te": "కాపీ",
+  "hi": "कॉपी",
+  "kn": "ಕಾಪಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "wp.copied": {
+  "en": "Copied",
+  "te": "కాపీ అయింది",
+  "hi": "कॉपी हो गया",
+  "kn": "ಕಾಪಿ ಆಯಿತು",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "wp.remove": {
+  "en": "Remove this connection",
+  "te": "ఈ కనెక్షన్ తీసేయండి",
+  "hi": "यह कनेक्शन हटाइए",
+  "kn": "ಈ ಕನೆಕ್ಷನ್ ತೆಗೆಯಿರಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "wp.remove.help": {
+  "en": "Removing deletes the key. Sending through this provider stops at once, and messages waiting are marked as not sent.",
+  "te": "తీసేస్తే కీ డిలీట్ అవుతుంది. ఈ ప్రొవైడర్ ద్వారా పంపడం వెంటనే ఆగుతుంది, వేచి ఉన్న మెసేజ్‌లు “పంపలేదు” అని మార్క్ అవుతాయి.",
+  "hi": "हटाने पर कुंजी मिट जाती है। इस प्रोवाइडर से भेजना तुरंत रुक जाता है, और इंतज़ार में पड़े मैसेज “भेजे नहीं गए” के रूप में दिखते हैं।",
+  "kn": "ತೆಗೆದರೆ ಕೀ ಅಳಿಸಲಾಗುತ್ತದೆ. ಈ ಪ್ರೊವೈಡರ್ ಮೂಲಕ ಕಳುಹಿಸುವುದು ತಕ್ಷಣ ನಿಲ್ಲುತ್ತದೆ, ಕಾಯುತ್ತಿರುವ ಮೆಸೇಜ್‌ಗಳು “ಕಳುಹಿಸಿಲ್ಲ” ಎಂದು ಗುರುತಾಗುತ್ತವೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "wp.remove.yes": {
+  "en": "Yes, remove it",
+  "te": "అవును, తీసేయండి",
+  "hi": "हाँ, हटाइए",
+  "kn": "ಹೌದು, ತೆಗೆಯಿರಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "wp.remove.no": {
+  "en": "No, keep it",
+  "te": "వద్దు, ఉంచండి",
+  "hi": "नहीं, रहने दीजिए",
+  "kn": "ಬೇಡ, ಇರಲಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "wp.removed": {
+  "en": "The connection was removed.",
+  "te": "కనెక్షన్ తీసేశాం.",
+  "hi": "कनेक्शन हटा दिया गया।",
+  "kn": "ಕನೆಕ್ಷನ್ ತೆಗೆಯಲಾಗಿದೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "wp.owner": {
+  "en": "Only the owner can connect or remove a provider.",
+  "te": "ప్రొవైడర్‌ను కనెక్ట్ చేయడం, తీసేయడం owner మాత్రమే చేయగలరు.",
+  "hi": "प्रोवाइडर जोड़ना या हटाना सिर्फ़ owner कर सकते हैं।",
+  "kn": "ಪ್ರೊವೈಡರ್ ಕನೆಕ್ಟ್ ಮಾಡುವುದು, ತೆಗೆಯುವುದು owner ಗೆ ಮಾತ್ರ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "wp.err.forbidden": {
+  "en": "Only the owner can do this.",
+  "te": "ఇది owner మాత్రమే చేయగలరు.",
+  "hi": "यह सिर्फ़ owner कर सकते हैं।",
+  "kn": "ಇದನ್ನು owner ಮಾತ್ರ ಮಾಡಬಹುದು.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "wp.err.mfa": {
+  "en": "Confirm with your second step first (Settings, then Security), then try again.",
+  "te": "ముందు మీ రెండో స్టెప్ నిర్ధారించండి (Settings, తర్వాత Security), మళ్లీ ప్రయత్నించండి.",
+  "hi": "पहले अपना दूसरा स्टेप कन्फ़र्म करें (Settings, फिर Security), फिर कोशिश करें।",
+  "kn": "ಮೊದಲು ನಿಮ್ಮ ಎರಡನೇ ಹಂತ ಖಚಿತಪಡಿಸಿ (Settings, ನಂತರ Security), ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "wp.err.invalid": {
+  "en": "That could not be saved. Check what you typed.",
+  "te": "అది సేవ్ కాలేదు. మీరు టైప్ చేసింది చూడండి.",
+  "hi": "यह सेव नहीं हो सका। जो टाइप किया है उसे जाँचिए।",
+  "kn": "ಅದು ಸೇವ್ ಆಗಲಿಲ್ಲ. ನೀವು ಟೈಪ್ ಮಾಡಿದ್ದನ್ನು ಪರಿಶೀಲಿಸಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "wp.err.down": {
+  "en": "We could not reach the service. Nothing was changed. Try again in a minute.",
+  "te": "సర్వీస్‌ను చేరుకోలేకపోయాం. ఏమీ మారలేదు. ఒక నిమిషం తర్వాత మళ్లీ ప్రయత్నించండి.",
+  "hi": "सर्विस तक नहीं पहुँच सके। कुछ नहीं बदला। एक मिनट बाद फिर कोशिश करें।",
+  "kn": "ಸೇವೆಯನ್ನು ತಲುಪಲು ಆಗಲಿಲ್ಲ. ಏನೂ ಬದಲಾಗಿಲ್ಲ. ಒಂದು ನಿಮಿಷದ ನಂತರ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "wp.err.provider_not_available": {
+  "en": "This provider is not switched on yet.",
+  "te": "ఈ ప్రొవైడర్ ఇంకా ఆన్ చేయలేదు.",
+  "hi": "यह प्रोवाइडर अभी चालू नहीं है।",
+  "kn": "ಈ ಪ್ರೊವೈಡರ್ ಇನ್ನೂ ಆನ್ ಆಗಿಲ್ಲ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "wp.err.provider_not_connected": {
+  "en": "Connect the provider first.",
+  "te": "ముందు ప్రొవైడర్‌ను కనెక్ట్ చేయండి.",
+  "hi": "पहले प्रोवाइडर जोड़िए।",
+  "kn": "ಮೊದಲು ಪ್ರೊವೈಡರ್ ಕನೆಕ್ಟ್ ಮಾಡಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "wp.err.provider_credentials_rejected": {
+  "en": "The provider did not accept that key. Copy it again from the provider and try once more.",
+  "te": "ప్రొవైడర్ ఆ కీని అంగీకరించలేదు. ప్రొవైడర్ నుండి మళ్లీ కాపీ చేసి మరోసారి ప్రయత్నించండి.",
+  "hi": "प्रोवाइडर ने वह कुंजी नहीं मानी। प्रोवाइडर से फिर कॉपी करके एक बार और कोशिश कीजिए।",
+  "kn": "ಪ್ರೊವೈಡರ್ ಆ ಕೀ ಅನ್ನು ಒಪ್ಪಲಿಲ್ಲ. ಪ್ರೊವೈಡರ್‌ನಿಂದ ಮತ್ತೆ ಕಾಪಿ ಮಾಡಿ ಇನ್ನೊಮ್ಮೆ ಪ್ರಯತ್ನಿಸಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "wp.err.provider_plan_too_low": {
+  "en": "Your plan with the provider does not include the API. Upgrade it there, then try again.",
+  "te": "ప్రొవైడర్‌లో మీ ప్లాన్‌లో API లేదు. అక్కడ అప్‌గ్రేడ్ చేసి మళ్లీ ప్రయత్నించండి.",
+  "hi": "प्रोवाइडर में आपके प्लान में API नहीं है। वहाँ अपग्रेड करके फिर कोशिश कीजिए।",
+  "kn": "ಪ್ರೊವೈಡರ್‌ನಲ್ಲಿ ನಿಮ್ಮ ಪ್ಲಾನ್‌ನಲ್ಲಿ API ಇಲ್ಲ. ಅಲ್ಲಿ ಅಪ್‌ಗ್ರೇಡ್ ಮಾಡಿ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "wp.err.provider_rate_limited": {
+  "en": "The provider says too many messages just now. Try again in a minute.",
+  "te": "ప్రొవైడర్ ఇప్పుడు చాలా మెసేజ్‌లు అంటోంది. ఒక నిమిషం తర్వాత మళ్లీ ప్రయత్నించండి.",
+  "hi": "प्रोवाइडर कह रहा है अभी बहुत ज़्यादा मैसेज हैं। एक मिनट बाद फिर कोशिश कीजिए।",
+  "kn": "ಪ್ರೊವೈಡರ್ ಈಗ ತುಂಬಾ ಮೆಸೇಜ್‌ಗಳು ಎನ್ನುತ್ತಿದೆ. ಒಂದು ನಿಮಿಷದ ನಂತರ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "wp.err.provider_unavailable": {
+  "en": "The provider could not be reached just now. Nothing was changed. Try again later.",
+  "te": "ప్రొవైడర్‌ను ఇప్పుడు చేరుకోలేకపోయాం. ఏమీ మారలేదు. తర్వాత ప్రయత్నించండి.",
+  "hi": "प्रोवाइडर तक अभी नहीं पहुँच सके। कुछ नहीं बदला। बाद में कोशिश कीजिए।",
+  "kn": "ಪ್ರೊವೈಡರ್ ಅನ್ನು ಈಗ ತಲುಪಲು ಆಗಲಿಲ್ಲ. ಏನೂ ಬದಲಾಗಿಲ್ಲ. ನಂತರ ಪ್ರಯತ್ನಿಸಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "wp.err.template_not_ready": {
+  "en": "That template is not approved at the provider yet.",
+  "te": "ఆ టెంప్లేట్ ప్రొవైడర్ దగ్గర ఇంకా approve కాలేదు.",
+  "hi": "वह टेम्पलेट प्रोवाइडर के यहाँ अभी approve नहीं हुआ है।",
+  "kn": "ಆ ಟೆಂಪ್ಲೇಟ್ ಪ್ರೊವೈಡರ್ ಬಳಿ ಇನ್ನೂ approve ಆಗಿಲ್ಲ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "wp.err.test_number_missing": {
+  "en": "Verify your own phone number first: the test goes only to you.",
+  "te": "ముందు మీ ఫోన్ నంబర్ verify చేయండి: test మీకే వెళ్తుంది.",
+  "hi": "पहले अपना फ़ोन नंबर verify कीजिए: test सिर्फ़ आपको जाता है।",
+  "kn": "ಮೊದಲು ನಿಮ್ಮ ಫೋನ್ ನಂಬರ್ verify ಮಾಡಿ: test ನಿಮಗೇ ಹೋಗುತ್ತದೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "wp.link": {
+  "en": "WhatsApp providers: Interakt and AiSensy",
+  "te": "WhatsApp ప్రొవైడర్లు: Interakt, AiSensy",
+  "hi": "WhatsApp प्रोवाइडर: Interakt और AiSensy",
+  "kn": "WhatsApp ಪ್ರೊವೈಡರ್‌ಗಳು: Interakt, AiSensy",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "wp.not_yet": {
+  "en": "The key is saved but not checked yet, and sending through this provider is not switched on yet.",
+  "te": "కీ సేవ్ అయింది కానీ ఇంకా చెక్ చేయలేదు, ఈ ప్రొవైడర్ ద్వారా పంపడం ఇంకా ఆన్ చేయలేదు.",
+  "hi": "कुंजी सेव है पर अभी जाँची नहीं गई, और इस प्रोवाइडर से भेजना अभी चालू नहीं है।",
+  "kn": "ಕೀ ಸೇವ್ ಆಗಿದೆ ಆದರೆ ಇನ್ನೂ ಪರಿಶೀಲಿಸಿಲ್ಲ, ಈ ಪ್ರೊವೈಡರ್ ಮೂಲಕ ಕಳುಹಿಸುವುದು ಇನ್ನೂ ಆನ್ ಆಗಿಲ್ಲ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "wp.check.provider_autoreply_off": {
+  "en": "I have turned off {provider}'s own auto-replies and chatbots, so two assistants do not answer one customer.",
+  "te": "{provider} సొంత auto-replies, chatbots ఆఫ్ చేశాను, కాబట్టి ఒక కస్టమర్‌కి ఇద్దరు అసిస్టెంట్లు సమాధానం ఇవ్వరు.",
+  "hi": "मैंने {provider} के अपने auto-replies और chatbots बंद कर दिए हैं, ताकि एक ग्राहक को दो असिस्टेंट जवाब न दें।",
+  "kn": "{provider} ನ ಸ್ವಂತ auto-replies, chatbots ಆಫ್ ಮಾಡಿದ್ದೇನೆ, ಹಾಗಾಗಿ ಒಬ್ಬ ಗ್ರಾಹಕರಿಗೆ ಇಬ್ಬರು ಅಸಿಸ್ಟೆಂಟ್‌ಗಳು ಉತ್ತರಿಸುವುದಿಲ್ಲ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "wp.check.webhook_set": {
+  "en": "I have pasted the webhook address in {provider}.",
+  "te": "{provider} లో webhook అడ్రస్ పేస్ట్ చేశాను.",
+  "hi": "मैंने {provider} में webhook पता पेस्ट कर दिया है।",
+  "kn": "{provider} ನಲ್ಲಿ webhook ವಿಳಾಸ ಪೇಸ್ಟ್ ಮಾಡಿದ್ದೇನೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "wp.check.saved": {
+  "en": "Saved.",
+  "te": "సేవ్ అయింది.",
+  "hi": "सेव हो गया।",
+  "kn": "ಸೇವ್ ಆಯಿತು.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "jobs.week.calls": {
+  "en": "Last 7 days: {n} calls",
+  "te": "గత 7 రోజులు: {n} కాల్స్",
+  "hi": "पिछले 7 दिन: {n} कॉल",
+  "kn": "ಕಳೆದ 7 ದಿನಗಳು: {n} ಕಾಲ್‌ಗಳು",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "jobs.week.visits": {
+  "en": "{n} visits",
+  "te": "{n} విజిట్లు",
+  "hi": "{n} विज़िट",
+  "kn": "{n} ವಿಸಿಟ್‌ಗಳು",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "cr.inv.email": {
+  "en": "E-mail me this invoice",
+  "te": "ఈ ఇన్వాయిస్‌ను నాకు ఈమెయిల్ చేయండి",
+  "hi": "यह इनवॉइस मुझे ईमेल करें",
+  "kn": "ಈ ಇನ್‌ವಾಯ್ಸ್ ಅನ್ನು ನನಗೆ ಈಮೇಲ್ ಮಾಡಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "cr.inv.email.sent": {
+  "en": "Sent to your e-mail address.",
+  "te": "మీ ఈమెయిల్ అడ్రస్‌కి పంపాం.",
+  "hi": "आपके ईमेल पते पर भेज दिया।",
+  "kn": "ನಿಮ್ಮ ಈಮೇಲ್ ವಿಳಾಸಕ್ಕೆ ಕಳುಹಿಸಲಾಗಿದೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "cr.inv.email.sent.left": {
+  "en": "Sent to your e-mail address. You can send it {n} more times.",
+  "te": "మీ ఈమెయిల్ అడ్రస్‌కి పంపాం. ఇంకా {n} సార్లు పంపవచ్చు.",
+  "hi": "आपके ईमेल पते पर भेज दिया। आप इसे {n} बार और भेज सकते हैं।",
+  "kn": "ನಿಮ್ಮ ಈಮೇಲ್ ವಿಳಾಸಕ್ಕೆ ಕಳುಹಿಸಲಾಗಿದೆ. ಇನ್ನೂ {n} ಬಾರಿ ಕಳುಹಿಸಬಹುದು.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "cr.inv.email.limit": {
+  "en": "This invoice has been e-mailed the most times it can be. Download the PDF instead.",
+  "te": "ఈ ఇన్వాయిస్ గరిష్టంగా ఈమెయిల్ చేశాం. బదులుగా PDF డౌన్‌లోడ్ చేయండి.",
+  "hi": "इस इनवॉइस को अधिकतम बार ईमेल किया जा चुका है। इसके बदले PDF डाउनलोड कीजिए।",
+  "kn": "ಈ ಇನ್‌ವಾಯ್ಸ್ ಅನ್ನು ಗರಿಷ್ಠ ಬಾರಿ ಈಮೇಲ್ ಮಾಡಲಾಗಿದೆ. ಬದಲಿಗೆ PDF ಡೌನ್‌ಲೋಡ್ ಮಾಡಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "cr.inv.email.unavailable": {
+  "en": "E-mail is not available just now. Download the PDF instead.",
+  "te": "ఇప్పుడు ఈమెయిల్ అందుబాటులో లేదు. బదులుగా PDF డౌన్‌లోడ్ చేయండి.",
+  "hi": "अभी ईमेल उपलब्ध नहीं है। इसके बदले PDF डाउनलोड कीजिए।",
+  "kn": "ಈಗ ಈಮೇಲ್ ಲಭ್ಯವಿಲ್ಲ. ಬದಲಿಗೆ PDF ಡೌನ್‌ಲೋಡ್ ಮಾಡಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "cr.inv.email.forbidden": {
+  "en": "Only the owner or an admin can e-mail an invoice.",
+  "te": "ఇన్వాయిస్ ఈమెయిల్ చేయడం owner లేదా admin మాత్రమే చేయగలరు.",
+  "hi": "इनवॉइस ईमेल करना सिर्फ़ owner या admin कर सकते हैं।",
+  "kn": "ಇನ್‌ವಾಯ್ಸ್ ಈಮೇಲ್ ಮಾಡುವುದು owner ಅಥವಾ admin ಮಾತ್ರ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "cr.inv.email.missing": {
+  "en": "This invoice could not be found.",
+  "te": "ఈ ఇన్వాయిస్ కనబడలేదు.",
+  "hi": "यह इनवॉइस नहीं मिला।",
+  "kn": "ಈ ಇನ್‌ವಾಯ್ಸ್ ಸಿಗಲಿಲ್ಲ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "cr.inv.email.down": {
+  "en": "We could not send it just now. Try again in a few minutes.",
+  "te": "ఇప్పుడు పంపలేకపోయాం. కొన్ని నిమిషాల తర్వాత మళ్లీ ప్రయత్నించండి.",
+  "hi": "अभी नहीं भेज सके। कुछ मिनट बाद फिर कोशिश करें।",
+  "kn": "ಈಗ ಕಳುಹಿಸಲು ಆಗಲಿಲ್ಲ. ಕೆಲವು ನಿಮಿಷಗಳ ನಂತರ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "plan.readonly.warned": {
+  "en": "We e-mailed the owner a warning on {date}: after the date above, the data is erased.",
+  "te": "{date} న owner కి హెచ్చరిక ఈమెయిల్ పంపాం: పైన చెప్పిన తేదీ తర్వాత డేటా తొలగించబడుతుంది.",
+  "hi": "हमने {date} को owner को चेतावनी ईमेल भेजा: ऊपर की तारीख़ के बाद डेटा मिटा दिया जाएगा।",
+  "kn": "{date} ರಂದು owner ಗೆ ಎಚ್ಚರಿಕೆಯ ಈಮೇಲ್ ಕಳುಹಿಸಿದ್ದೇವೆ: ಮೇಲಿನ ದಿನಾಂಕದ ನಂತರ ಡೇಟಾ ಅಳಿಸಲಾಗುತ್ತದೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "enh.lang": {
+  "en": "Language of these words",
+  "te": "ఈ మాటల భాష",
+  "hi": "इन शब्दों की भाषा",
+  "kn": "ಈ ಮಾತುಗಳ ಭಾಷೆ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "enh.go": {
+  "en": "Make it better",
+  "te": "మెరుగుపరచండి",
+  "hi": "बेहतर बनाइए",
+  "kn": "ಉತ್ತಮಗೊಳಿಸಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "enh.working": {
+  "en": "Working…",
+  "te": "చేస్తున్నాం…",
+  "hi": "हो रहा है…",
+  "kn": "ಮಾಡುತ್ತಿದ್ದೇವೆ…",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "enh.help": {
+  "en": "Fixes the style only. Numbers, amounts and dates stay exactly as you typed them, and nothing is saved until you choose.",
+  "te": "శైలిని మాత్రమే సరిచేస్తుంది. నంబర్లు, మొత్తాలు, తేదీలు మీరు టైప్ చేసినట్టే ఉంటాయి, మీరు ఎంచుకునే వరకు ఏదీ సేవ్ కాదు.",
+  "hi": "सिर्फ़ शैली ठीक करता है। संख्याएँ, रकम और तारीख़ें वैसी ही रहती हैं जैसी आपने लिखी हैं, और आपके चुनने तक कुछ सेव नहीं होता।",
+  "kn": "ಶೈಲಿಯನ್ನು ಮಾತ್ರ ಸರಿಪಡಿಸುತ್ತದೆ. ಸಂಖ್ಯೆ, ಮೊತ್ತ, ದಿನಾಂಕಗಳು ನೀವು ಟೈಪ್ ಮಾಡಿದಂತೆಯೇ ಇರುತ್ತವೆ, ನೀವು ಆರಿಸುವವರೆಗೆ ಏನೂ ಸೇವ್ ಆಗುವುದಿಲ್ಲ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "enh.long": {
+  "en": "Too long for this: at most {n} characters.",
+  "te": "దీనికి చాలా పెద్దది: గరిష్టంగా {n} అక్షరాలు.",
+  "hi": "इसके लिए बहुत लंबा है: ज़्यादा से ज़्यादा {n} अक्षर।",
+  "kn": "ಇದಕ್ಕೆ ತುಂಬಾ ಉದ್ದ: ಗರಿಷ್ಠ {n} ಅಕ್ಷರಗಳು.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "enh.use": {
+  "en": "Use this",
+  "te": "ఇది వాడండి",
+  "hi": "यह इस्तेमाल करें",
+  "kn": "ಇದನ್ನು ಬಳಸಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "enh.keep": {
+  "en": "Keep mine",
+  "te": "నాది ఉంచండి",
+  "hi": "मेरा रहने दें",
+  "kn": "ನನ್ನದು ಇರಲಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "enh.err.busy": {
+  "en": "Too many tries this hour. Try again later.",
+  "te": "ఈ గంటలో చాలా ప్రయత్నాలు. తర్వాత మళ్లీ ప్రయత్నించండి.",
+  "hi": "इस घंटे बहुत कोशिशें हो गईं। बाद में फिर कोशिश करें।",
+  "kn": "ಈ ಗಂಟೆಯಲ್ಲಿ ತುಂಬಾ ಪ್ರಯತ್ನಗಳು. ನಂತರ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "enh.err.unavailable": {
+  "en": "This is not available just now.",
+  "te": "ఇది ఇప్పుడు అందుబాటులో లేదు.",
+  "hi": "यह अभी उपलब्ध नहीं है।",
+  "kn": "ಇದು ಈಗ ಲಭ್ಯವಿಲ್ಲ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "enh.err.forbidden": {
+  "en": "Only the owner or an admin can do this.",
+  "te": "ఇది owner లేదా admin మాత్రమే చేయగలరు.",
+  "hi": "यह सिर्फ़ owner या admin कर सकते हैं।",
+  "kn": "ಇದನ್ನು owner ಅಥವಾ admin ಮಾತ್ರ ಮಾಡಬಹುದು.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "enh.err.invalid": {
+  "en": "Write at least a few words first.",
+  "te": "ముందు కనీసం కొన్ని మాటలు రాయండి.",
+  "hi": "पहले कम से कम कुछ शब्द लिखिए।",
+  "kn": "ಮೊದಲು ಕನಿಷ್ಠ ಕೆಲವು ಮಾತುಗಳನ್ನು ಬರೆಯಿರಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "enh.err.down": {
+  "en": "We could not do that just now. Your words are unchanged.",
+  "te": "ఇప్పుడు చేయలేకపోయాం. మీ మాటలు మారలేదు.",
+  "hi": "अभी नहीं हो सका। आपके शब्द वैसे ही हैं।",
+  "kn": "ಈಗ ಮಾಡಲು ಆಗಲಿಲ್ಲ. ನಿಮ್ಮ ಮಾತುಗಳು ಬದಲಾಗಿಲ್ಲ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "enh.why.nothing_to_change": {
+  "en": "It already reads well. Nothing to change.",
+  "te": "ఇప్పటికే బాగుంది. మార్చాల్సింది ఏమీ లేదు.",
+  "hi": "यह पहले से ठीक पढ़ता है। बदलने को कुछ नहीं।",
+  "kn": "ಈಗಾಗಲೇ ಚೆನ್ನಾಗಿದೆ. ಬದಲಿಸಲು ಏನೂ ಇಲ್ಲ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "enh.why.unreadable": {
+  "en": "It could not be read well enough to change. Your words are unchanged.",
+  "te": "మార్చడానికి సరిగ్గా చదవలేకపోయాం. మీ మాటలు మారలేదు.",
+  "hi": "बदलने लायक ठीक से पढ़ा नहीं जा सका। आपके शब्द वैसे ही हैं।",
+  "kn": "ಬದಲಿಸಲು ಸರಿಯಾಗಿ ಓದಲು ಆಗಲಿಲ್ಲ. ನಿಮ್ಮ ಮಾತುಗಳು ಬದಲಾಗಿಲ್ಲ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "enh.why.numbers_changed": {
+  "en": "The rewrite changed a number, amount or date, so it was not used. Your words are unchanged.",
+  "te": "రీరైట్‌లో నంబర్, మొత్తం లేదా తేదీ మారింది, కాబట్టి వాడలేదు. మీ మాటలు మారలేదు.",
+  "hi": "रीराइट में कोई संख्या, रकम या तारीख़ बदल गई, इसलिए इस्तेमाल नहीं किया। आपके शब्द वैसे ही हैं।",
+  "kn": "ರೀರೈಟ್‌ನಲ್ಲಿ ಸಂಖ್ಯೆ, ಮೊತ್ತ ಅಥವಾ ದಿನಾಂಕ ಬದಲಾಯಿತು, ಆದ್ದರಿಂದ ಬಳಸಲಿಲ್ಲ. ನಿಮ್ಮ ಮಾತುಗಳು ಬದಲಾಗಿಲ್ಲ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "enh.why.link_added": {
+  "en": "The rewrite added a link, so it was not used. Your words are unchanged.",
+  "te": "రీరైట్‌లో లింక్ చేరింది, కాబట్టి వాడలేదు. మీ మాటలు మారలేదు.",
+  "hi": "रीराइट में लिंक जुड़ गया, इसलिए इस्तेमाल नहीं किया। आपके शब्द वैसे ही हैं।",
+  "kn": "ರೀರೈಟ್‌ನಲ್ಲಿ ಲಿಂಕ್ ಸೇರಿತು, ಆದ್ದರಿಂದ ಬಳಸಲಿಲ್ಲ. ನಿಮ್ಮ ಮಾತುಗಳು ಬದಲಾಗಿಲ್ಲ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "enh.why.promise_added": {
+  "en": "The rewrite added a promise or a discount, so it was not used. Your words are unchanged.",
+  "te": "రీరైట్‌లో వాగ్దానం లేదా డిస్కౌంట్ చేరింది, కాబట్టి వాడలేదు. మీ మాటలు మారలేదు.",
+  "hi": "रीराइट में वादा या डिस्काउंट जुड़ गया, इसलिए इस्तेमाल नहीं किया। आपके शब्द वैसे ही हैं।",
+  "kn": "ರೀರೈಟ್‌ನಲ್ಲಿ ಭರವಸೆ ಅಥವಾ ರಿಯಾಯಿತಿ ಸೇರಿತು, ಆದ್ದರಿಂದ ಬಳಸಲಿಲ್ಲ. ನಿಮ್ಮ ಮಾತುಗಳು ಬದಲಾಗಿಲ್ಲ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "enh.why.language_changed": {
+  "en": "The rewrite changed the language, so it was not used. Your words are unchanged.",
+  "te": "రీరైట్‌లో భాష మారింది, కాబట్టి వాడలేదు. మీ మాటలు మారలేదు.",
+  "hi": "रीराइट में भाषा बदल गई, इसलिए इस्तेमाल नहीं किया। आपके शब्द वैसे ही हैं।",
+  "kn": "ರೀರೈಟ್‌ನಲ್ಲಿ ಭಾಷೆ ಬದಲಾಯಿತು, ಆದ್ದರಿಂದ ಬಳಸಲಿಲ್ಲ. ನಿಮ್ಮ ಮಾತುಗಳು ಬದಲಾಗಿಲ್ಲ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "enh.why.no_model": {
+  "en": "The assistant did not answer in time. Your words are unchanged. Try again.",
+  "te": "అసిస్టెంట్ సమయానికి సమాధానం ఇవ్వలేదు. మీ మాటలు మారలేదు. మళ్లీ ప్రయత్నించండి.",
+  "hi": "असिस्टेंट ने समय पर जवाब नहीं दिया। आपके शब्द वैसे ही हैं। फिर कोशिश करें।",
+  "kn": "ಅಸಿಸ್ಟೆಂಟ್ ಸಮಯಕ್ಕೆ ಉತ್ತರಿಸಲಿಲ್ಲ. ನಿಮ್ಮ ಮಾತುಗಳು ಬದಲಾಗಿಲ್ಲ. ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "enh.l.en": {
+  "en": "English",
+  "te": "ఇంగ్లీష్",
+  "hi": "अंग्रेज़ी",
+  "kn": "ಇಂಗ್ಲಿಷ್",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "enh.l.te": {
+  "en": "Telugu",
+  "te": "తెలుగు",
+  "hi": "तेलुगु",
+  "kn": "ತೆಲುಗು",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "enh.l.hi": {
+  "en": "Hindi",
+  "te": "హిందీ",
+  "hi": "हिन्दी",
+  "kn": "ಹಿಂದಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "enh.l.kn": {
+  "en": "Kannada",
+  "te": "కన్నడ",
+  "hi": "कन्नड़",
+  "kn": "ಕನ್ನಡ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "enh.l.ta": {
+  "en": "Tamil",
+  "te": "తమిళం",
+  "hi": "तमिल",
+  "kn": "ತಮಿಳು",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "enh.l.ml": {
+  "en": "Malayalam",
+  "te": "మలయాళం",
+  "hi": "मलयालम",
+  "kn": "ಮಲಯಾಳಂ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "enh.l.mr": {
+  "en": "Marathi",
+  "te": "మరాఠీ",
+  "hi": "मराठी",
+  "kn": "ಮರಾಠಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "enh.rule.andi": {
+  "en": "polite “andi”",
+  "te": "మర్యాద “అండీ”",
+  "hi": "विनम्र “अंडी”",
+  "kn": "ವಿನಯದ “ಅಂಡೀ”",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "enh.rule.garu": {
+  "en": "respect “garu”",
+  "te": "గౌరవం “గారు”",
+  "hi": "आदर “गारु”",
+  "kn": "ಗೌರವ “ಗಾರು”",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "enh.rule.meeru": {
+  "en": "polite “meeru”",
+  "te": "మర్యాద “మీరు”",
+  "hi": "विनम्र “मीरु”",
+  "kn": "ವಿನಯದ “ಮೀರು”",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "enh.rule.ji": {
+  "en": "polite “ji”",
+  "te": "మర్యాద “జీ”",
+  "hi": "विनम्र “जी”",
+  "kn": "ವಿನಯದ “ಜೀ”",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "enh.rule.aap": {
+  "en": "polite “aap”",
+  "te": "మర్యాద “ఆప్”",
+  "hi": "विनम्र “आप”",
+  "kn": "ವಿನಯದ “ಆಪ್”",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "enh.rule.ri": {
+  "en": "polite “ri”",
+  "te": "మర్యాద “రీ”",
+  "hi": "विनम्र “री”",
+  "kn": "ವಿನಯದ “ರೀ”",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "enh.rule.neevu": {
+  "en": "polite “neevu”",
+  "te": "మర్యాద “నీవు”",
+  "hi": "विनम्र “नीवु”",
+  "kn": "ವಿನಯದ “ನೀವು”",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "enh.rule.polite": {
+  "en": "more polite",
+  "te": "మరింత మర్యాదగా",
+  "hi": "ज़्यादा विनम्र",
+  "kn": "ಹೆಚ್ಚು ವಿನಯ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "enh.rule.plain": {
+  "en": "plainer",
+  "te": "సరళంగా",
+  "hi": "ज़्यादा सरल",
+  "kn": "ಸರಳ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "enh.rule.business_words": {
+  "en": "business words",
+  "te": "బిజినెస్ పదాలు",
+  "hi": "बिज़नेस के शब्द",
+  "kn": "ಬಿಸಿನೆಸ್ ಪದಗಳು",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "enh.rule.spoken_style": {
+  "en": "spoken style",
+  "te": "మాట్లాడే శైలి",
+  "hi": "बोलचाल की शैली",
+  "kn": "ಮಾತಿನ ಶೈಲಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "enh.rule.money_style": {
+  "en": "how money is written",
+  "te": "డబ్బు రాసే విధానం",
+  "hi": "पैसे लिखने का तरीका",
+  "kn": "ಹಣ ಬರೆಯುವ ವಿಧಾನ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "enh.rule.date_style": {
+  "en": "how dates are written",
+  "te": "తేదీలు రాసే విధానం",
+  "hi": "तारीख़ लिखने का तरीका",
+  "kn": "ದಿನಾಂಕ ಬರೆಯುವ ವಿಧಾನ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "gcal.title": {
+  "en": "Google Calendar",
+  "te": "Google Calendar",
+  "hi": "Google Calendar",
+  "kn": "Google Calendar",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "gcal.sub": {
+  "en": "Your appointments appear in your own Google Calendar, and times you are busy there are not offered to customers.",
+  "te": "మీ అపాయింట్‌మెంట్‌లు మీ సొంత Google Calendar లో కనిపిస్తాయి, అక్కడ మీరు బిజీగా ఉన్న సమయాలు కస్టమర్లకు ఇవ్వరు.",
+  "hi": "आपके अपॉइंटमेंट आपके अपने Google Calendar में दिखते हैं, और वहाँ जिन समयों में आप व्यस्त हैं वे ग्राहकों को नहीं दिए जाते।",
+  "kn": "ನಿಮ್ಮ ಅಪಾಯಿಂಟ್‌ಮೆಂಟ್‌ಗಳು ನಿಮ್ಮ ಸ್ವಂತ Google Calendar ನಲ್ಲಿ ಕಾಣುತ್ತವೆ, ಅಲ್ಲಿ ನೀವು ಬ್ಯುಸಿ ಇರುವ ಸಮಯಗಳನ್ನು ಗ್ರಾಹಕರಿಗೆ ಕೊಡುವುದಿಲ್ಲ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "gcal.back": {
+  "en": "Back to Integrations",
+  "te": "Integrations కి తిరిగి వెళ్లండి",
+  "hi": "Integrations पर वापस जाएँ",
+  "kn": "Integrations ಗೆ ಹಿಂತಿರುಗಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "gcal.simulated": {
+  "en": "Sample calendar. Nothing here is real and nothing can be changed.",
+  "te": "ఇది శాంపిల్ క్యాలెండర్. ఇందులో ఏదీ నిజం కాదు, ఏమీ మార్చలేరు.",
+  "hi": "यह सैंपल कैलेंडर है। इसमें कुछ भी असली नहीं है और कुछ बदला नहीं जा सकता।",
+  "kn": "ಇದು ಸ್ಯಾಂಪಲ್ ಕ್ಯಾಲೆಂಡರ್. ಇದರಲ್ಲಿ ಯಾವುದೂ ನಿಜವಲ್ಲ, ಏನನ್ನೂ ಬದಲಾಯಿಸಲು ಆಗುವುದಿಲ್ಲ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "gcal.not_configured": {
+  "en": "Google Calendar is not switched on for this system yet. Nothing to connect for now.",
+  "te": "ఈ సిస్టమ్‌లో Google Calendar ఇంకా ఆన్ చేయలేదు. ప్రస్తుతం కనెక్ట్ చేయడానికి ఏమీ లేదు.",
+  "hi": "इस सिस्टम में Google Calendar अभी चालू नहीं है। अभी जोड़ने को कुछ नहीं।",
+  "kn": "ಈ ಸಿಸ್ಟಮ್‌ನಲ್ಲಿ Google Calendar ಇನ್ನೂ ಆನ್ ಆಗಿಲ್ಲ. ಈಗ ಕನೆಕ್ಟ್ ಮಾಡಲು ಏನೂ ಇಲ್ಲ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "gcal.calendar": {
+  "en": "Primary calendar",
+  "te": "ప్రైమరీ క్యాలెండర్",
+  "hi": "प्राइमरी कैलेंडर",
+  "kn": "ಪ್ರೈಮರಿ ಕ್ಯಾಲೆಂಡರ್",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "gcal.status.connected": {
+  "en": "Connected",
+  "te": "కనెక్ట్ అయింది",
+  "hi": "जुड़ा है",
+  "kn": "ಕನೆಕ್ಟ್ ಆಗಿದೆ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "gcal.status.needs_reconnect": {
+  "en": "Connect again",
+  "te": "మళ్లీ కనెక్ట్ చేయండి",
+  "hi": "फिर से जोड़िए",
+  "kn": "ಮತ್ತೆ ಕನೆಕ್ಟ್ ಮಾಡಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "gcal.status.not_connected": {
+  "en": "Not connected",
+  "te": "కనెక్ట్ కాలేదు",
+  "hi": "जुड़ा नहीं है",
+  "kn": "ಕನೆಕ್ಟ್ ಆಗಿಲ್ಲ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "gcal.needs_reconnect": {
+  "en": "Google no longer accepts the permission, so nothing syncs. Press Connect again.",
+  "te": "Google ఇకపై అనుమతిని అంగీకరించడం లేదు, కాబట్టి ఏదీ సింక్ కాదు. మళ్లీ కనెక్ట్ నొక్కండి.",
+  "hi": "Google अब अनुमति नहीं मान रहा, इसलिए कुछ सिंक नहीं होता। फिर से जोड़िए दबाइए।",
+  "kn": "Google ಈಗ ಅನುಮತಿಯನ್ನು ಒಪ್ಪುತ್ತಿಲ್ಲ, ಆದ್ದರಿಂದ ಏನೂ ಸಿಂಕ್ ಆಗುವುದಿಲ್ಲ. ಮತ್ತೆ ಕನೆಕ್ಟ್ ಒತ್ತಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "gcal.synced": {
+  "en": "Last synced {when}",
+  "te": "చివరి సింక్ {when}",
+  "hi": "आख़िरी सिंक {when}",
+  "kn": "ಕೊನೆಯ ಸಿಂಕ್ {when}",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "gcal.synced.never": {
+  "en": "Not synced yet",
+  "te": "ఇంకా సింక్ కాలేదు",
+  "hi": "अभी सिंक नहीं हुआ",
+  "kn": "ಇನ್ನೂ ಸಿಂಕ್ ಆಗಿಲ್ಲ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "gcal.switches": {
+  "en": "What to sync",
+  "te": "ఏం సింక్ చేయాలి",
+  "hi": "क्या सिंक करना है",
+  "kn": "ಏನು ಸಿಂಕ್ ಮಾಡಬೇಕು",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "gcal.sw.writeEvents": {
+  "en": "Put our appointments in my calendar",
+  "te": "మా అపాయింట్‌మెంట్‌లు నా క్యాలెండర్‌లో పెట్టండి",
+  "hi": "हमारे अपॉइंटमेंट मेरे कैलेंडर में डालिए",
+  "kn": "ನಮ್ಮ ಅಪಾಯಿಂಟ್‌ಮೆಂಟ್‌ಗಳನ್ನು ನನ್ನ ಕ್ಯಾಲೆಂಡರ್‌ನಲ್ಲಿ ಹಾಕಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "gcal.sw.writeEvents.help": {
+  "en": "Each appointment appears as “Appointment: Priya S.” with only the purpose and the number of people. No phone number or e-mail goes in.",
+  "te": "ప్రతి అపాయింట్‌మెంట్ “Appointment: Priya S.” గా కనిపిస్తుంది, ఉద్దేశం, మనుషుల సంఖ్య మాత్రమే. ఫోన్ నంబర్, ఈమెయిల్ వెళ్లవు.",
+  "hi": "हर अपॉइंटमेंट “Appointment: Priya S.” के रूप में दिखता है, सिर्फ़ मक़सद और लोगों की संख्या के साथ। फ़ोन नंबर या ईमेल नहीं जाता।",
+  "kn": "ಪ್ರತಿ ಅಪಾಯಿಂಟ್‌ಮೆಂಟ್ “Appointment: Priya S.” ಎಂದು ಕಾಣುತ್ತದೆ, ಉದ್ದೇಶ ಮತ್ತು ಜನರ ಸಂಖ್ಯೆ ಮಾತ್ರ. ಫೋನ್ ನಂಬರ್, ಈಮೇಲ್ ಹೋಗುವುದಿಲ್ಲ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "gcal.sw.blockBusy": {
+  "en": "Do not offer times I am busy",
+  "te": "నేను బిజీగా ఉన్న సమయాలు ఇవ్వకండి",
+  "hi": "जिन समयों में मैं व्यस्त हूँ वे न दीजिए",
+  "kn": "ನಾನು ಬ್ಯುಸಿ ಇರುವ ಸಮಯಗಳನ್ನು ಕೊಡಬೇಡಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "gcal.sw.blockBusy.help": {
+  "en": "Busy times in this calendar for the next 60 days are not given to customers. Only that you are busy is seen, never the title.",
+  "te": "ఈ క్యాలెండర్‌లో రాబోయే 60 రోజుల బిజీ సమయాలు కస్టమర్లకు ఇవ్వరు. మీరు బిజీ అని మాత్రమే కనిపిస్తుంది, టైటిల్ కాదు.",
+  "hi": "इस कैलेंडर में अगले 60 दिनों के व्यस्त समय ग्राहकों को नहीं दिए जाते। सिर्फ़ यह दिखता है कि आप व्यस्त हैं, शीर्षक नहीं।",
+  "kn": "ಈ ಕ್ಯಾಲೆಂಡರ್‌ನಲ್ಲಿ ಮುಂದಿನ 60 ದಿನಗಳ ಬ್ಯುಸಿ ಸಮಯಗಳನ್ನು ಗ್ರಾಹಕರಿಗೆ ಕೊಡುವುದಿಲ್ಲ. ನೀವು ಬ್ಯುಸಿ ಎಂದು ಮಾತ್ರ ಕಾಣುತ್ತದೆ, ಶೀರ್ಷಿಕೆ ಅಲ್ಲ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "gcal.saved": {
+  "en": "Saved.",
+  "te": "సేవ్ అయింది.",
+  "hi": "सेव हो गया।",
+  "kn": "ಸೇವ್ ಆಯಿತು.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "gcal.scopes": {
+  "en": "Two permissions only: add our appointments, and see when you are busy.",
+  "te": "రెండు అనుమతులు మాత్రమే: మా అపాయింట్‌మెంట్‌లు చేర్చడం, మీరు ఎప్పుడు బిజీగా ఉన్నారో చూడటం.",
+  "hi": "सिर्फ़ दो अनुमतियाँ: हमारे अपॉइंटमेंट जोड़ना, और देखना कि आप कब व्यस्त हैं।",
+  "kn": "ಎರಡು ಅನುಮತಿಗಳು ಮಾತ್ರ: ನಮ್ಮ ಅಪಾಯಿಂಟ್‌ಮೆಂಟ್‌ಗಳನ್ನು ಸೇರಿಸುವುದು, ನೀವು ಯಾವಾಗ ಬ್ಯುಸಿ ಎಂದು ನೋಡುವುದು.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "gcal.connect": {
+  "en": "Connect Google Calendar",
+  "te": "Google Calendar కనెక్ట్ చేయండి",
+  "hi": "Google Calendar जोड़िए",
+  "kn": "Google Calendar ಕನೆಕ್ಟ್ ಮಾಡಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "gcal.connect.again": {
+  "en": "Connect again",
+  "te": "మళ్లీ కనెక్ట్ చేయండి",
+  "hi": "फिर से जोड़िए",
+  "kn": "ಮತ್ತೆ ಕನೆಕ್ಟ್ ಮಾಡಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "gcal.connect.other": {
+  "en": "Connect a different Google account",
+  "te": "వేరే Google అకౌంట్ కనెక్ట్ చేయండి",
+  "hi": "दूसरा Google अकाउंट जोड़िए",
+  "kn": "ಬೇರೆ Google ಅಕೌಂಟ್ ಕನೆಕ್ಟ್ ಮಾಡಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "gcal.sync": {
+  "en": "Sync now",
+  "te": "ఇప్పుడు సింక్ చేయండి",
+  "hi": "अभी सिंक करें",
+  "kn": "ಈಗ ಸಿಂಕ್ ಮಾಡಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "gcal.sync.asked": {
+  "en": "Asked to sync. It takes about a minute.",
+  "te": "సింక్ చేయమని అడిగాం. ఒక నిమిషం పడుతుంది.",
+  "hi": "सिंक करने को कहा गया। लगभग एक मिनट लगता है।",
+  "kn": "ಸಿಂಕ್ ಮಾಡಲು ಕೇಳಿದ್ದೇವೆ. ಸುಮಾರು ಒಂದು ನಿಮಿಷ ಹಿಡಿಯುತ್ತದೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "gcal.owner": {
+  "en": "Only the owner can connect or change this.",
+  "te": "దీన్ని కనెక్ట్ చేయడం, మార్చడం owner మాత్రమే చేయగలరు.",
+  "hi": "इसे जोड़ना या बदलना सिर्फ़ owner कर सकते हैं।",
+  "kn": "ಇದನ್ನು ಕನೆಕ್ಟ್ ಮಾಡುವುದು, ಬದಲಿಸುವುದು owner ಗೆ ಮಾತ್ರ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "gcal.remove": {
+  "en": "Disconnect",
+  "te": "డిస్‌కనెక్ట్ చేయండి",
+  "hi": "डिस्कनेक्ट करें",
+  "kn": "ಡಿಸ್‌ಕನೆಕ್ಟ್ ಮಾಡಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "gcal.remove.help": {
+  "en": "Disconnecting takes back the permission and deletes our copy of the key and the busy times. Events already in your calendar stay there.",
+  "te": "డిస్‌కనెక్ట్ చేస్తే అనుమతి వెనక్కి తీసుకుంటాం, మా దగ్గర కీ, బిజీ సమయాల కాపీ డిలీట్ అవుతుంది. మీ క్యాలెండర్‌లో ఉన్న ఈవెంట్‌లు అక్కడే ఉంటాయి.",
+  "hi": "डिस्कनेक्ट करने पर अनुमति वापस ले ली जाती है और हमारे पास की कुंजी व व्यस्त समयों की कॉपी मिट जाती है। आपके कैलेंडर में पहले से मौजूद इवेंट वहीं रहते हैं।",
+  "kn": "ಡಿಸ್‌ಕನೆಕ್ಟ್ ಮಾಡಿದರೆ ಅನುಮತಿ ಹಿಂತೆಗೆದುಕೊಳ್ಳುತ್ತೇವೆ, ನಮ್ಮ ಬಳಿ ಇರುವ ಕೀ, ಬ್ಯುಸಿ ಸಮಯಗಳ ಪ್ರತಿ ಅಳಿಸಲಾಗುತ್ತದೆ. ನಿಮ್ಮ ಕ್ಯಾಲೆಂಡರ್‌ನಲ್ಲಿ ಈಗಾಗಲೇ ಇರುವ ಈವೆಂಟ್‌ಗಳು ಅಲ್ಲೇ ಉಳಿಯುತ್ತವೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "gcal.remove.yes": {
+  "en": "Yes, disconnect",
+  "te": "అవును, డిస్‌కనెక్ట్ చేయండి",
+  "hi": "हाँ, डिस्कनेक्ट करें",
+  "kn": "ಹೌದು, ಡಿಸ್‌ಕನೆಕ್ಟ್ ಮಾಡಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "gcal.remove.no": {
+  "en": "No, keep it",
+  "te": "వద్దు, ఉంచండి",
+  "hi": "नहीं, रहने दीजिए",
+  "kn": "ಬೇಡ, ಇರಲಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "gcal.removed": {
+  "en": "Disconnected. Events already in your calendar stay there.",
+  "te": "డిస్‌కనెక్ట్ అయింది. మీ క్యాలెండర్‌లో ఉన్న ఈవెంట్‌లు అక్కడే ఉంటాయి.",
+  "hi": "डिस्कनेक्ट हो गया। आपके कैलेंडर में मौजूद इवेंट वहीं रहते हैं।",
+  "kn": "ಡಿಸ್‌ಕನೆಕ್ಟ್ ಆಯಿತು. ನಿಮ್ಮ ಕ್ಯಾಲೆಂಡರ್‌ನಲ್ಲಿರುವ ಈವೆಂಟ್‌ಗಳು ಅಲ್ಲೇ ಉಳಿಯುತ್ತವೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "gcal.res.connected": {
+  "en": "Google Calendar is connected.",
+  "te": "Google Calendar కనెక్ట్ అయింది.",
+  "hi": "Google Calendar जुड़ गया।",
+  "kn": "Google Calendar ಕನೆಕ್ಟ್ ಆಯಿತು.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "gcal.res.denied": {
+  "en": "Not connected. You can try again.",
+  "te": "కనెక్ట్ కాలేదు. మళ్లీ ప్రయత్నించవచ్చు.",
+  "hi": "जुड़ा नहीं। आप फिर कोशिश कर सकते हैं।",
+  "kn": "ಕನೆಕ್ಟ್ ಆಗಲಿಲ್ಲ. ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಬಹುದು.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "gcal.res.missing_scope": {
+  "en": "Both permissions are needed to sync appointments.",
+  "te": "అపాయింట్‌మెంట్‌లు సింక్ చేయడానికి రెండు అనుమతులూ కావాలి.",
+  "hi": "अपॉइंटमेंट सिंक करने के लिए दोनों अनुमतियाँ चाहिए।",
+  "kn": "ಅಪಾಯಿಂಟ್‌ಮೆಂಟ್‌ಗಳನ್ನು ಸಿಂಕ್ ಮಾಡಲು ಎರಡೂ ಅನುಮತಿಗಳು ಬೇಕು.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "gcal.res.expired": {
+  "en": "That took too long. Press Connect again.",
+  "te": "చాలా సమయం పట్టింది. మళ్లీ కనెక్ట్ నొక్కండి.",
+  "hi": "बहुत देर हो गई। फिर से जोड़िए दबाइए।",
+  "kn": "ತುಂಬಾ ಸಮಯ ಆಯಿತು. ಮತ್ತೆ ಕನೆಕ್ಟ್ ಒತ್ತಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "gcal.res.error": {
+  "en": "Something went wrong. Try again in a moment.",
+  "te": "ఏదో తప్పు జరిగింది. కాసేపటి తర్వాత మళ్లీ ప్రయత్నించండి.",
+  "hi": "कुछ गड़बड़ हो गई। थोड़ी देर बाद फिर कोशिश करें।",
+  "kn": "ಏನೋ ತಪ್ಪಾಯಿತು. ಸ್ವಲ್ಪ ಹೊತ್ತಿನ ನಂತರ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "gcal.last.revoked": {
+  "en": "Google says the permission was taken back.",
+  "te": "అనుమతి వెనక్కి తీసుకున్నారని Google చెబుతోంది.",
+  "hi": "Google कहता है अनुमति वापस ले ली गई।",
+  "kn": "ಅನುಮತಿ ಹಿಂತೆಗೆದುಕೊಳ್ಳಲಾಗಿದೆ ಎಂದು Google ಹೇಳುತ್ತದೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "gcal.last.secret_missing": {
+  "en": "Our copy of the key is missing. Connect again.",
+  "te": "మా దగ్గర కీ లేదు. మళ్లీ కనెక్ట్ చేయండి.",
+  "hi": "हमारे पास कुंजी नहीं है। फिर से जोड़िए।",
+  "kn": "ನಮ್ಮ ಬಳಿ ಕೀ ಇಲ್ಲ. ಮತ್ತೆ ಕನೆಕ್ಟ್ ಮಾಡಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "gcal.last.unavailable": {
+  "en": "Google did not answer the last time. It tries again by itself.",
+  "te": "చివరిసారి Google సమాధానం ఇవ్వలేదు. అదే మళ్లీ ప్రయత్నిస్తుంది.",
+  "hi": "पिछली बार Google ने जवाब नहीं दिया। यह अपने आप फिर कोशिश करता है।",
+  "kn": "ಕೊನೆಯ ಬಾರಿ Google ಉತ್ತರಿಸಲಿಲ್ಲ. ತಾನೇ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸುತ್ತದೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "gcal.last.rate_limited": {
+  "en": "Google asked us to slow down. It tries again by itself.",
+  "te": "నెమ్మదించమని Google అడిగింది. అదే మళ్లీ ప్రయత్నిస్తుంది.",
+  "hi": "Google ने धीमा होने को कहा। यह अपने आप फिर कोशिश करता है।",
+  "kn": "ನಿಧಾನಿಸಲು Google ಕೇಳಿದೆ. ತಾನೇ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸುತ್ತದೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "gcal.last.forbidden": {
+  "en": "Google would not allow one change. The rest keeps syncing.",
+  "te": "Google ఒక మార్పును అనుమతించలేదు. మిగతావి సింక్ అవుతూనే ఉంటాయి.",
+  "hi": "Google ने एक बदलाव की इजाज़त नहीं दी। बाकी सिंक होता रहता है।",
+  "kn": "Google ಒಂದು ಬದಲಾವಣೆಗೆ ಅನುಮತಿಸಲಿಲ್ಲ. ಉಳಿದದ್ದು ಸಿಂಕ್ ಆಗುತ್ತಲೇ ಇರುತ್ತದೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "gcal.last.not_found": {
+  "en": "An event we made was not found in the calendar.",
+  "te": "మేము చేసిన ఒక ఈవెంట్ క్యాలెండర్‌లో కనబడలేదు.",
+  "hi": "हमारा बनाया एक इवेंट कैलेंडर में नहीं मिला।",
+  "kn": "ನಾವು ಮಾಡಿದ ಒಂದು ಈವೆಂಟ್ ಕ್ಯಾಲೆಂಡರ್‌ನಲ್ಲಿ ಸಿಗಲಿಲ್ಲ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "gcal.last.not_ours": {
+  "en": "An event with our name was made by someone else, so we left it alone.",
+  "te": "మా పేరుతో ఉన్న ఒక ఈవెంట్ వేరొకరు చేశారు, కాబట్టి మేము ముట్టుకోలేదు.",
+  "hi": "हमारे नाम वाला एक इवेंट किसी और ने बनाया था, इसलिए हमने उसे छुआ नहीं।",
+  "kn": "ನಮ್ಮ ಹೆಸರಿನ ಒಂದು ಈವೆಂಟ್ ಬೇರೆಯವರು ಮಾಡಿದ್ದರು, ಆದ್ದರಿಂದ ನಾವು ಮುಟ್ಟಲಿಲ್ಲ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "gcal.last.bad_response": {
+  "en": "Google sent an answer we could not read. It tries again by itself.",
+  "te": "Google చదవలేని సమాధానం పంపింది. అదే మళ్లీ ప్రయత్నిస్తుంది.",
+  "hi": "Google ने ऐसा जवाब भेजा जो हम पढ़ नहीं सके। यह अपने आप फिर कोशिश करता है।",
+  "kn": "Google ನಾವು ಓದಲಾಗದ ಉತ್ತರ ಕಳುಹಿಸಿತು. ತಾನೇ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸುತ್ತದೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "gcal.last.bad_visit": {
+  "en": "One appointment could not be copied because its details were not complete.",
+  "te": "వివరాలు పూర్తిగా లేనందున ఒక అపాయింట్‌మెంట్‌ను కాపీ చేయలేకపోయాం.",
+  "hi": "एक अपॉइंटमेंट की जानकारी पूरी नहीं थी, इसलिए उसे कॉपी नहीं किया जा सका।",
+  "kn": "ವಿವರಗಳು ಪೂರ್ಣವಾಗಿಲ್ಲದ ಕಾರಣ ಒಂದು ಅಪಾಯಿಂಟ್‌ಮೆಂಟ್ ಅನ್ನು ಕಾಪಿ ಮಾಡಲು ಆಗಲಿಲ್ಲ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "gcal.last.no_public_address": {
+  "en": "Google cannot reach us for change notices yet. It checks every 30 minutes instead.",
+  "te": "మార్పుల నోటీసుల కోసం Google ఇంకా మమ్మల్ని చేరుకోలేదు. బదులుగా ప్రతి 30 నిమిషాలకు చూస్తుంది.",
+  "hi": "बदलाव की सूचना के लिए Google अभी हम तक नहीं पहुँच सकता। इसके बदले हर 30 मिनट में जाँचता है।",
+  "kn": "ಬದಲಾವಣೆ ಸೂಚನೆಗಾಗಿ Google ಇನ್ನೂ ನಮ್ಮನ್ನು ತಲುಪಲಾಗುವುದಿಲ್ಲ. ಬದಲಿಗೆ ಪ್ರತಿ 30 ನಿಮಿಷಕ್ಕೆ ನೋಡುತ್ತದೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "gcal.last.conflict": {
+  "en": "An appointment was changed in both places. Ours was kept.",
+  "te": "ఒక అపాయింట్‌మెంట్ రెండు చోట్లా మారింది. మాది ఉంచాం.",
+  "hi": "एक अपॉइंटमेंट दोनों जगह बदला गया। हमारा रखा गया।",
+  "kn": "ಒಂದು ಅಪಾಯಿಂಟ್‌ಮೆಂಟ್ ಎರಡೂ ಕಡೆ ಬದಲಾಯಿತು. ನಮ್ಮದನ್ನು ಉಳಿಸಿದ್ದೇವೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "gcal.err.forbidden": {
+  "en": "Only the owner can do this.",
+  "te": "ఇది owner మాత్రమే చేయగలరు.",
+  "hi": "यह सिर्फ़ owner कर सकते हैं।",
+  "kn": "ಇದನ್ನು owner ಮಾತ್ರ ಮಾಡಬಹುದು.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "gcal.err.mfa": {
+  "en": "Confirm with your second step first (Settings, then Security), then try again.",
+  "te": "ముందు మీ రెండో స్టెప్ నిర్ధారించండి (Settings, తర్వాత Security), మళ్లీ ప్రయత్నించండి.",
+  "hi": "पहले अपना दूसरा स्टेप कन्फ़र्म करें (Settings, फिर Security), फिर कोशिश करें।",
+  "kn": "ಮೊದಲು ನಿಮ್ಮ ಎರಡನೇ ಹಂತ ಖಚಿತಪಡಿಸಿ (Settings, ನಂತರ Security), ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "gcal.err.not_configured": {
+  "en": "Google Calendar is not switched on for this system yet.",
+  "te": "ఈ సిస్టమ్‌లో Google Calendar ఇంకా ఆన్ చేయలేదు.",
+  "hi": "इस सिस्टम में Google Calendar अभी चालू नहीं है।",
+  "kn": "ಈ ಸಿಸ್ಟಮ್‌ನಲ್ಲಿ Google Calendar ಇನ್ನೂ ಆನ್ ಆಗಿಲ್ಲ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "gcal.err.not_connected": {
+  "en": "Connect Google Calendar first.",
+  "te": "ముందు Google Calendar కనెక్ట్ చేయండి.",
+  "hi": "पहले Google Calendar जोड़िए।",
+  "kn": "ಮೊದಲು Google Calendar ಕನೆಕ್ಟ್ ಮಾಡಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "gcal.err.try_later": {
+  "en": "Too many tries. Wait ten minutes, then try again.",
+  "te": "చాలా ప్రయత్నాలు. పది నిమిషాలు ఆగి మళ్లీ ప్రయత్నించండి.",
+  "hi": "बहुत ज़्यादा कोशिशें। दस मिनट रुककर फिर कोशिश करें।",
+  "kn": "ತುಂಬಾ ಪ್ರಯತ್ನಗಳು. ಹತ್ತು ನಿಮಿಷ ಕಾದು ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "gcal.err.needs_reconnect": {
+  "en": "Google no longer accepts the permission. Press Connect again.",
+  "te": "Google ఇకపై అనుమతిని అంగీకరించడం లేదు. మళ్లీ కనెక్ట్ నొక్కండి.",
+  "hi": "Google अब अनुमति नहीं मान रहा। फिर से जोड़िए दबाइए।",
+  "kn": "Google ಈಗ ಅನುಮತಿಯನ್ನು ಒಪ್ಪುತ್ತಿಲ್ಲ. ಮತ್ತೆ ಕನೆಕ್ಟ್ ಒತ್ತಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "gcal.err.unavailable": {
+  "en": "Google did not answer just now. Nothing was changed. Try again in a moment.",
+  "te": "Google ఇప్పుడు సమాధానం ఇవ్వలేదు. ఏమీ మారలేదు. కాసేపటి తర్వాత మళ్లీ ప్రయత్నించండి.",
+  "hi": "Google ने अभी जवाब नहीं दिया। कुछ नहीं बदला। थोड़ी देर बाद फिर कोशिश करें।",
+  "kn": "Google ಈಗ ಉತ್ತರಿಸಲಿಲ್ಲ. ಏನೂ ಬದಲಾಗಿಲ್ಲ. ಸ್ವಲ್ಪ ಹೊತ್ತಿನ ನಂತರ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "gcal.err.down": {
+  "en": "We could not do that just now. Nothing was changed. Try again in a minute.",
+  "te": "ఇప్పుడు చేయలేకపోయాం. ఏమీ మారలేదు. ఒక నిమిషం తర్వాత మళ్లీ ప్రయత్నించండి.",
+  "hi": "अभी नहीं हो सका। कुछ नहीं बदला। एक मिनट बाद फिर कोशिश करें।",
+  "kn": "ಈಗ ಮಾಡಲು ಆಗಲಿಲ್ಲ. ಏನೂ ಬದಲಾಗಿಲ್ಲ. ಒಂದು ನಿಮಿಷದ ನಂತರ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "gcal.link": {
+  "en": "Google Calendar",
+  "te": "Google Calendar",
+  "hi": "Google Calendar",
+  "kn": "Google Calendar",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
   }
  }
 }
