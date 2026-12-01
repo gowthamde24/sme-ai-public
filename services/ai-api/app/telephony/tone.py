@@ -387,7 +387,10 @@ def addressing_rule(chosen: str, language: str, name: str | None = None, gender:
             gender = None
         if chosen != "respectful":
             use = f" Use their name ({name}) at most once in the call." if name else ""
-            return (address_mod.call_address_rule(language, caller_address) or "") + " Use the 'మీరు' forms and never \"గారు\"." + use
+            record = ""
+            if gender in ("male", "female") and not andi_only:   # the business's own record of the person: one of the ways it is "clear"
+                record = f" The business's own record says the person you are calling is a {'man' if gender == 'male' else 'woman'}: so for this person it is clear, and the word is " + ("సార్" if gender == "male" else "మేడం") + "."
+            return (address_mod.call_address_rule(language, caller_address) or "") + record + " Use the 'మీరు' forms and never \"గారు\"." + use
     if chosen == "respectful":
         who = (f"The person you are calling is named {name}: address them as \"{name} గారు\" (the honorific ONLY directly after their own name, and not in every sentence); " if name else
                "You do not know the person's name: ")
