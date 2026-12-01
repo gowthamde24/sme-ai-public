@@ -61,8 +61,16 @@ def test_the_page_is_unsubscribed_while_this_business_still_holds_it() -> None:
     s = Setup(two=False)
     order: list[str] = []
     unsubscribe, disconnect = s.world.graph.unsubscribe, s.repo.disconnect
-    s.world.graph.unsubscribe = lambda *a: (order.append("unsubscribe"), unsubscribe(*a))[1]  # type: ignore[method-assign]
-    s.repo.disconnect = lambda *a: (order.append("release"), disconnect(*a))[1]  # type: ignore[method-assign]
+    def unsubscribing(*a: Any) -> Any:
+        order.append("unsubscribe")
+        return unsubscribe(*a)
+
+    def releasing(*a: Any) -> Any:
+        order.append("release")
+        return disconnect(*a)
+
+    s.world.graph.unsubscribe = unsubscribing  # type: ignore[method-assign, assignment]
+    s.repo.disconnect = releasing  # type: ignore[method-assign, assignment]
     s.client.post(f"{A}/meta/disconnect", headers=owner(), json={})
     assert order == ["unsubscribe", "release"]
 

@@ -6,7 +6,7 @@ app/lead_sources/meta_graph_fake.py and the in-memory secret store. No network, 
 from __future__ import annotations
 
 import uuid
-from typing import Any
+from typing import Any, cast
 
 from app.connector_vault import ConnectorVault
 from app.lead_sources.meta_connect import MetaLeadsService
@@ -299,11 +299,11 @@ class World:
         self.store = FlakyStore()
         self.scheduler = Scheduler()
         self.secrets = MetaLeadsSecrets(ConnectorVault(self.store))
-        self.service = MetaLeadsService(self.repo, self.graph, self.secrets, self.scheduler, app_id=self.graph.app_id, app_secret=APP_SECRET, verify_token=VERIFY, public_base_url=BASE, web_base_url=WEB)
+        self.service = MetaLeadsService(cast(Any, self.repo), self.graph, self.secrets, self.scheduler, app_id=self.graph.app_id, app_secret=APP_SECRET, verify_token=VERIFY, public_base_url=BASE, web_base_url=WEB)
 
     def state(self, tenant: uuid.UUID = TENANT_A.id, version: str | None = None) -> str:
         url = self.service.connect("person-token", tenant, version)["authorize_url"]
-        return dict(__import__("urllib.parse").parse.parse_qsl(url.split("?", 1)[1]))["state"]
+        return str(dict(__import__("urllib.parse").parse.parse_qsl(url.split("?", 1)[1]))["state"])
 
     def stored(self) -> str:
         """Everything in the secret store, for 'nothing was kept' and 'which tokens are left'."""

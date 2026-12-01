@@ -93,7 +93,7 @@ def test_metas_handshake_needs_the_lead_ads_verify_token() -> None:
 def test_only_this_apps_signature_over_the_exact_bytes_is_accepted() -> None:
     s = Setup(two=False)
     for bad in ({"secret": "the-whatsapp-apps-secret"}, {"signature": ""}, {"signature": "sha256=00"}, {"signature": "sha1=abc"}):
-        assert s.post(delivery((PAGE_A, ["1"])), **bad).status_code == 401  # type: ignore[arg-type]
+        assert s.post(delivery((PAGE_A, ["1"])), **bad).status_code == 401
     raw = json.dumps(delivery((PAGE_A, ["1"]))).encode()
     sig = "sha256=" + hmac.new(APP_SECRET.encode(), raw, hashlib.sha256).hexdigest()
     assert s.client.post(HOOK, content=raw + b" ", headers={"X-Hub-Signature-256": sig}).status_code == 401
@@ -125,7 +125,8 @@ def test_a_delivery_is_read_page_by_page_and_a_change_that_names_another_page_is
                                    {"field": "feed", "value": {"leadgen_id": "15"}}, {"field": "leadgen", "value": {"leadgen_id": "not-digits"}}, {"field": "leadgen", "value": {"leadgen_id": True}}, "junk"]},
         {"changes": [{"field": "leadgen", "value": {"leadgen_id": "16", "page_id": PAGE_A}}]}, "junk"]}
     assert leads_of(payload) == [{"page_id": PAGE_A, "leadgen_id": "11", "form_id": "9"}, {"page_id": PAGE_A, "leadgen_id": "12", "form_id": None}]
-    for other in (None, [], {"object": "instagram", "entry": []}, {"entry": payload["entry"]}, {"object": "page", "entry": "x"}):
+    others: list[Any] = [None, [], {"object": "instagram", "entry": []}, {"entry": payload["entry"]}, {"object": "page", "entry": "x"}]
+    for other in others:
         assert leads_of(other) == []
 
 
@@ -204,7 +205,7 @@ def test_the_database_work_does_not_run_on_the_event_loop() -> None:
             seen.append(False)
         return original(token, leads)
 
-    s.repo.receive = receive  # type: ignore[method-assign]
+    s.repo.receive = receive  # type: ignore[method-assign, assignment]
     s.post(delivery((PAGE_A, ["1005"])))
     assert seen == [False]
 
@@ -228,7 +229,11 @@ def test_the_default_pass_runs_in_its_own_thread() -> None:
 
     done = threading.Event()
     names: list[str] = []
-    _thread(lambda: (names.append(threading.current_thread().name), done.set()))
+    def note() -> None:
+        names.append(threading.current_thread().name)
+        done.set()
+
+    _thread(note)
     assert done.wait(5) and names == ["meta-leads"] and s.inbox is not None
 
 

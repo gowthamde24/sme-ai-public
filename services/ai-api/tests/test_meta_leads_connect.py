@@ -323,7 +323,7 @@ def test_our_own_refused_worker_sign_in_never_signs_the_person_out() -> None:
     def refused(*args: Any) -> bool:
         raise TokenRejected("PGRST301")
 
-    world.repo.page_free = refused  # type: ignore[method-assign]
+    world.repo.page_free = refused  # type: ignore[method-assign, assignment]
     assert code_of(select(client)) == (503, "meta_receiving_unavailable") and world.scheduler.invalidated == 1
 
 
