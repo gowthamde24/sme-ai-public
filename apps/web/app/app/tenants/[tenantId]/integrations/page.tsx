@@ -1,3 +1,4 @@
+import { googleCalendarScreens } from "@/lib/screens/flag";
 import { Calculator, CalendarDays, FileSpreadsheet, Mail, MessageCircle, Upload, Wallet, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
@@ -97,7 +98,7 @@ export default async function IntegrationsPage({ params, searchParams }: PagePro
             </div>
             <p className="m-0 text-[15px] leading-snug text-muted">{t(`integrations.${key}.body` as "integrations.email.body")}</p>
             <p className="m-0 flex items-center gap-2 text-sm text-muted"><span aria-hidden="true" className="size-2 shrink-0 rounded-full bg-green-text" />{t("integrations.available")}</p>
-            <Link href={href(`/app/tenants/${tenantId}`)} className={`${btnMain} mt-1 gap-2 self-start`}>
+            <Link href={key === "calendar" && googleCalendarScreens() !== "off" ? `/app/tenants/${tenantId}/integrations/google-calendar` : href(`/app/tenants/${tenantId}`)} className={`${btnMain} mt-1 gap-2 self-start`}>
               {t(cta as "integrations.whatsapp.cta")}
             </Link>
           </li>
