@@ -41,7 +41,7 @@ SCREEN_ONLY_RULES: tuple[tuple[str, re.Pattern[str], ScreenOnly], ...] = (
     ("W", re.compile(r"^/developer/webhooks(/|$)"), "developer_webhooks"),   # a webhook's address decides where a business's data is sent, and its secret is shown once: the Owner or Admin, on a screen
     ("W", re.compile(r"^/developer/keys(/|$)"), "developer_keys"),
     ("W", re.compile(r"^/integrations/google-calendar/(connect|disconnect)$"), "outside_sign_in"),   # connecting (Google's consent screen in the Owner's browser) or disconnecting Google Calendar: the Owner, on a screen                          # making, rotating or revoking an API key: its secret is shown once, on the screen, never in the chat
-    ("W", re.compile(r"^/lead-sources/meta/(connect|disconnect|pages/[^/]+/select)$"), "outside_sign_in"),   # Facebook's sign-in screen, which Page's leads arrive here, and cutting it off: a person, on a screen
+    ("W", re.compile(r"^/lead-sources/meta/(connect|disconnect|fetch-recent|pages/[^/]+/select)$"), "outside_sign_in"),   # Facebook's sign-in screen, which Page's leads arrive here, and cutting it off: a person, on a screen
     ("*", re.compile(r"^/(assistant|conversations)(/|$)"), "assistant_itself"),              # the chat and the voice themselves (the assistant does not call its own door)
     ("*", re.compile(r"^/(scheduler|agent-runs|agent-claims|claims|agent-cost)(/|$)"), "internal"),   # the worker's and the agent runtime's own doors
     ("W", re.compile(r"/photos($|/)|/voice-clone/samples|/upload$|/files$|/audio$|/speech/transcribe$"), "binary_upload"),  # a file's bytes: they come in through the chat's file drop (A2), not as a tool argument

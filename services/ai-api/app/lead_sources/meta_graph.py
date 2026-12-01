@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import hashlib
 import hmac
+import json
 import logging
 import re
 import time
@@ -68,6 +69,8 @@ class MetaLeadsApi(Protocol):
     def pages(self, user_token: str) -> list[MetaPageAccess]: ...
     def page_by_id(self, page_id: str, user_token: str) -> MetaPageAccess | None: ...
     def lead_forms_readable(self, page_id: str, page_token: str) -> bool: ...
+    def form_ids(self, page_id: str, page_token: str, limit: int) -> list[str]: ...
+    def form_lead_refs(self, form_id: str, page_token: str, since: int, limit: int) -> list[tuple[str, str]]: ...
     def subscribe(self, page_id: str, page_token: str, fields: tuple[str, ...] = (LEADGEN_FIELD,)) -> None: ...
     def is_subscribed(self, page_id: str, page_token: str, field: str = LEADGEN_FIELD) -> bool: ...
     def unsubscribe(self, page_id: str, page_token: str) -> None: ...
@@ -249,6 +252,17 @@ class MetaLeadsGraph:
 
     def unsubscribe(self, page_id: str, page_token: str) -> None:
         self._call("unsubscribe", "DELETE", f"{_id(page_id)}/subscribed_apps", token=page_token)
+
+    def form_ids(self, page_id: str, page_token: str, limit: int) -> list[str]:
+        """The ids of a Page's lead forms, one page of at most `limit`."""
+        body = self._call("forms", "GET", f"{_id(page_id)}/leadgen_forms", token=page_token, params={"fields": "id", "limit": str(limit)})
+        return [str(f["id"]) for f in body.get("data") or [] if isinstance(f, dict) and _ID.fullmatch(str(f.get("id") or ""))][:limit]
+
+    def form_lead_refs(self, form_id: str, page_token: str, since: int, limit: int) -> list[tuple[str, str]]:
+        """(lead id, creation time as Meta writes it) of a form's leads made after `since` (unix seconds). ONLY these two fields are asked for: no answer, name or number comes back."""
+        filtering = json.dumps([{"field": "time_created", "operator": "GREATER_THAN", "value": since}], separators=(",", ":"))
+        body = self._call("form_leads", "GET", f"{_id(form_id)}/leads", token=page_token, params={"fields": "id,created_time", "filtering": filtering, "limit": str(limit)})
+        return [(str(r["id"]), str(r.get("created_time") or "")) for r in body.get("data") or [] if isinstance(r, dict) and re.fullmatch(r"[0-9]{1,30}", str(r.get("id") or ""))][:limit]
 
     def lead(self, leadgen_id: str, page_token: str) -> dict[str, Any]:
         return self._call("lead", "GET", _id(leadgen_id), token=page_token, params={"fields": LEAD_FIELDS})

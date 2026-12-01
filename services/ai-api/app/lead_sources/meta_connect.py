@@ -54,6 +54,9 @@ WORKER_ROUNDS = 3   # batches of leads one tick fetches
 CHECKS_PER_TICK = 5   # connected Pages one tick looks at (each once a day)
 CLEAN_NOW = 100   # tokens deleted in the request that cut a connection
 MAX_BY_ID = 25   # granted Pages that me/accounts did not list, read one by one
+FETCH_FORMS = 25   # "fetch recent leads": at most this many of the Page's forms,
+FETCH_PER_FORM = 50   # this many leads asked of each,
+FETCH_TOTAL = 50   # and this many handed on in one press (the newest)
 NO_LEAD_ACCESS = "NO_LEAD_ACCESS"   # a Page read by id whose lead forms Meta refuses: listed, never chosen
 _DELETION_CODE = re.compile(r"[0-9a-f]{32}")
 T = TypeVar("T")
@@ -77,6 +80,17 @@ RECEIVING_DOWN = (503, "meta_receiving_unavailable", "Not available right now.")
 class TokenSource(Protocol):
     def token(self) -> str: ...
     def invalidate(self) -> None: ...
+
+
+def _instant(value: object) -> datetime | None:
+    """A time as the database or Meta writes it (an offset with or without the colon); None for anything else or one without an offset."""
+    if not isinstance(value, str):
+        return None
+    try:
+        parsed = datetime.fromisoformat(value)
+    except ValueError:
+        return None
+    return parsed if parsed.tzinfo is not None else None
 
 
 def _unbase64(text: str) -> bytes:
@@ -324,6 +338,55 @@ class MetaLeadsService:
         if result != "claimed":
             raise ApiError(*{"taken": PAGE_TAKEN, "disconnect_first": DISCONNECT_FIRST, "limit": SOURCE_LIMIT}.get(result, META_DOWN))
         return {"id": page.id, "name": page.name, "selected": True}
+
+    # ------------------------------------------------------------------------------------------------------------- fetch recent leads
+    def fetch_recent(self, token: str, tenant_id: uuid.UUID) -> dict[str, int]:
+        """The leads of the connected Page's forms made since the connection, through the SAME inbox as the webhook, for when Meta has not announced them. `{forms, found, added, already}`.
+        No id comes from the caller. Only ids and creation times are read here; each lead is then fetched and stored like a webhook lead, except that the database never lets a fetched one start a
+        call or a message (migration 20261231995100). Without that migration the database has no such function and nothing is stored."""
+        status = self.repo.status(token, tenant_id)   # Owner or Admin of THIS business, before any secret is read
+        page_id, since = str(status.get("page_id") or ""), _instant(status.get("connected_at"))
+        if status.get("status") != "connected" or not page_id or since is None:
+            raise ApiError(*NOT_CONNECTED)
+        if self.inbox is None:
+            raise ApiError(*RECEIVING_DOWN)
+        sched = self._worker()
+        try:
+            page_token = self.secrets.page_token(tenant_id, page_id)
+        except SecretStoreError:
+            raise ApiError(*SECRETS_DOWN) from None
+        if page_token is None:
+            raise ApiError(*NOT_CONNECTED)
+        found: dict[str, tuple[datetime, str]] = {}   # lead id -> (made at, form id)
+        try:
+            forms = self.graph.form_ids(page_id, page_token, FETCH_FORMS)
+            for form_id in forms:
+                for lead_id, created in self.graph.form_lead_refs(form_id, page_token, int(since.timestamp()), FETCH_PER_FORM):
+                    made = _instant(created)
+                    if made is not None and made >= since:   # Meta's filter is not taken on trust
+                        found[lead_id] = (made, form_id)
+        except MetaError as exc:
+            logger.info("meta fetch recent: refused: reason=%s %s", exc.reason, exc.detail)
+            raise ApiError(*(NOT_CONNECTED if exc.reason == "token" else PERMISSION_MISSING if exc.reason == "permission" else TRY_LATER if exc.reason == "rate" else META_DOWN)) from None
+        newest = sorted(found.items(), key=lambda item: item[1][0], reverse=True)[:FETCH_TOTAL]
+        items: list[dict[str, str | None]] = [{"leadgen_id": lead_id, "form_id": form_id, "created_at": made.astimezone(UTC).strftime("%Y-%m-%dT%H:%M:%S+00:00")} for lead_id, (made, form_id) in newest]
+        out: dict[str, Any] = {"stored": 0, "already": 0}
+        if items:
+            try:
+                out = self.repo.receive_fetched(sched, tenant_id, page_id, items)
+            except TokenRejected:
+                self.scheduler.invalidate()
+                raise ApiError(*RECEIVING_DOWN) from None
+            except MetaLinkStateError:
+                raise ApiError(*NOT_CONNECTED) from None
+            except RepositoryError as exc:
+                logger.error("meta fetch recent: the leads could not be kept (%s)", exc.__class__.__name__)
+                raise ApiError(*RECEIVING_DOWN) from None
+        totals = {"forms": len(forms), "found": len(items), "added": int(out.get("stored") or 0), "already": int(out.get("already") or 0)}
+        logger.info("meta fetch recent: forms=%d found=%d added=%d already=%d", totals["forms"], totals["found"], totals["added"], totals["already"])
+        if totals["added"]:
+            self.inbox.kick(self.scheduler.token, self.scheduler.invalidate)
+        return totals
 
     # ------------------------------------------------------------------------------------------------------------- disconnect
     def disconnect(self, token: str, tenant_id: uuid.UUID) -> None:

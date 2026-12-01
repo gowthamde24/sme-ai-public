@@ -25,6 +25,13 @@ Never log or keep `code` or `state`; send `Cache-Control: no-store` and `Referre
 * **A2.** A workspace taken off `META_CONNECT_TENANTS` has no lead fetched (waiting ids expire after 7 days) and no health check; a workspace that holds a Page or a sign-in can still disconnect (the web shows no button then).
 * A sign-in kept by the version before this one is nobody's: press Continue with Facebook again.
 
+## Change, 1 Dec (night): fetch recent leads (for when Meta has not sent them)
+* `POST /v1/tenants/{t}/lead-sources/meta/fetch-recent` (Owner or Admin; second factor as for connect; no body) -> `{forms, found, added, already}`. 404 off or not on the list; 409 `not_connected` | `meta_permission_missing`; 429 `meta_try_later` (three presses in ten minutes per workspace); 502 `meta_unavailable`; 503 `meta_secret_unavailable` | `meta_receiving_unavailable`.
+* Only the connected Page's forms (at most 25), only leads made since the connection, at most the 50 newest a press. Only ids and creation times are asked for here; each lead then goes through the SAME inbox as a webhook lead (consent from the form's tick box, duplicates, rate caps, real-data gate).
+* **A fetched lead never starts an automatic call or message,** however new: the database stores it as it stores a late webhook lead (every standing rule is told it is dealt with, and the arrival carries the time Meta made it). A person may still act on it, under the usual checks. A lead the webhook announced first is an ordinary webhook lead.
+* **Needs migration `20261231995100`** (its pgTAP is 313). Without it the database has no such function: the button answers `meta_receiving_unavailable` and nothing is stored.
+* Web (C2): one button on the connected Facebook card, "Fetch recent leads"; then say "<found> found, <added> new" and "These are shown to you; nothing is sent or called by itself."
+
 ## 1. Decisions this builds on
 * A **separate Meta developer app** is used for this work, so an app already submitted for review is not changed.
 * **Phone consent (fixed rule):** a lead's agreement to be phoned is recorded only when the wording the person ticked mentions a phone call (migration `20261231993400`). Without it the lead is shown and not called. Calling hours, caps, quiet hours, do-not-call and the real-data gate stay as they are.
