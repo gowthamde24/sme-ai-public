@@ -64,6 +64,69 @@ describe("the Facebook card behind META_CONNECT_SCREENS (C1's meta-lead-ads cont
   });
 });
 
+describe("a Facebook card that must sign in again offers the way there itself (owner's test, 1 Dec 2026)", () => {
+  const waiting = [{ ...base, kind: "meta", status: "connected", state: "needs_attention", headline: "Choose your Page", action: "oauth", canDisconnect: true }] as Card[];
+  const open = (pages: unknown) => {
+    reply = (b) => (b.op === "meta_pages" ? pages : b.op === "meta_connect" ? { ok: true, data: "https://www.facebook.com/dialog/oauth?again=1" } : { ok: true, data: waiting });
+    show({ initial: waiting, metaConnect: "on" });
+    fireEvent.click(within(card("meta")).getByRole("button", { name: "Manage" }));
+  };
+
+  it("the sign-in has expired: it says so with 'Continue with Facebook' under it; no disconnect is needed first", async () => {
+    const go = vi.fn();
+    vi.stubGlobal("location", { ...window.location, assign: go });
+    open({ ok: false, error: "meta_signin" });
+    expect(await within(card("meta")).findByRole("alert")).toHaveTextContent("The Facebook sign-in has expired. Connect again.");
+    expect(card("meta")).not.toHaveTextContent("Choose the Facebook Page");
+    fireEvent.click(within(card("meta")).getByRole("button", { name: "Continue with Facebook" }));
+    await waitFor(() => expect(go).toHaveBeenCalledWith("https://www.facebook.com/dialog/oauth?again=1"));
+    expect(calls.some((c) => c.op === "meta_disconnect")).toBe(false);
+    vi.unstubAllGlobals();
+  });
+  it.each([
+    ["the Page list is empty", { ok: true, data: [] }],
+    ["the Page list cannot be read", { ok: false, error: "down" }],
+  ])("%s: the same button", async (_n, pages) => {
+    open(pages);
+    expect(await within(card("meta")).findByRole("button", { name: "Continue with Facebook" })).toBeEnabled();
+  });
+  it.each(["forbidden", "notavailable", "slow"])("not offered where it would be refused again (%s)", async (error) => {
+    open({ ok: false, error });
+    await within(card("meta")).findByRole("alert");
+    expect(within(card("meta")).queryByRole("button", { name: "Continue with Facebook" })).toBeNull();
+  });
+  it("a card with its Page listed offers no new sign-in, until choosing one says the sign-in ran out", async () => {
+    reply = (b) => (b.op === "meta_pages" ? { ok: true, data: [{ id: "p1", name: "Sample Page", selected: false }] } : b.op === "meta_select" ? { ok: false, error: "meta_signin" } : { ok: true, data: waiting });
+    show({ initial: waiting, metaConnect: "on" });
+    fireEvent.click(within(card("meta")).getByRole("button", { name: "Manage" }));
+    await within(card("meta")).findByText(/Sample Page/);
+    expect(within(card("meta")).queryByRole("button", { name: "Continue with Facebook" })).toBeNull();
+    fireEvent.click(within(card("meta")).getByRole("button", { name: /Use this Page|Choose/ }));
+    expect(await within(card("meta")).findByRole("button", { name: "Continue with Facebook" })).toBeEnabled();
+  });
+});
+
+describe("a workspace off the Meta list can give up what it holds (review A2, 1 Dec 2026)", () => {
+  const held = (over: Partial<Card>) => [{ ...base, kind: "meta", status: "coming_soon", headline: "Coming soon", action: "none", available: false, canDisconnect: true, ...over }] as Card[];
+  it.each([
+    ["the card the API sends as unavailable", {}],
+    ["a connected card while this workspace has no Facebook screens", { status: "connected" as const, state: "connected" as const, available: true, action: "open" as const }],
+  ])("%s: only Disconnect, asked once, and it is sent", async (_n, over) => {
+    reply = (b) => (b.op === "cards" ? { ok: true, data: held({ canDisconnect: false }) } : { ok: true, data: null });
+    show({ initial: held(over), metaConnect: "off" });
+    expect(within(card("meta")).queryByRole("button", { name: /Continue with Facebook|Connect|Manage/ })).toBeNull();
+    fireEvent.click(within(card("meta")).getByRole("button", { name: "Disconnect" }));
+    expect(card("meta")).toHaveTextContent("Leads already received stay.");
+    expect(calls.some((c) => c.op === "meta_disconnect")).toBe(false);
+    fireEvent.click(within(card("meta")).getByRole("button", { name: "Disconnect" }));
+    await waitFor(() => expect(calls.some((c) => c.op === "meta_disconnect")).toBe(true));
+  });
+  it("nothing held (the API does not say it can be given up): no button at all", () => {
+    show({ initial: held({ canDisconnect: false }), metaConnect: "off" });
+    expect(within(card("meta")).queryByRole("button")).toBeNull();
+  });
+});
+
 describe("Lead source cards: one heading, two clearly different Meta cards (owner, 17 Nov)", () => {
   it("keeps the section's own heading for screen readers only: the page's title and sub line are the visible ones", () => {
     show();
