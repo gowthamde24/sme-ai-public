@@ -33,14 +33,16 @@ export function readTalk(input: unknown): { ok: true; value: TalkInput } | { ok:
 /**
  * Where a checked request goes: C1's `POST /v1/public/contact` (docs/contracts/contact-form.md; API flag CONTACT_FORM, 404 while off). The consent tick sends `consent: true` with the two versions the page showed (read from `GET /v1/policies/current`; a 409
  * `policy_version_outdated` is answered by reading them again and sending once more). The captcha was checked by the action just before (`passesTurnstile`, which uses the token up), so the API gets `captcha_token: null`, as the waitlist does. 201 `received` and 200 `duplicate` both show
- * the same thanks with the reference (nothing personal comes back). Every other answer is a plain word the form draws: 429 = rate, 400 `captcha_failed` = check, 422 = invalid, 503 `busy` = busy, anything else = down. `mock` or `off` (the waitlist's mode) keeps the request nowhere, as before.
+ * the same thanks with the reference (nothing personal comes back). Every other answer is a plain word the form draws: 429 = rate, 400 `captcha_failed` = check, 422 = invalid, 503 `busy` = busy, anything else = down. `mock` keeps nothing and says ok; `off` is refused (`down`); `off` (the waitlist's mode) keeps the request nowhere, as before.
  */
 export const TALK_REFERENCE = /^TQ-[0-9A-Z]{4,16}$/;
 export function contactBody(v: TalkInput, versions: { terms: string; privacy: string }): Record<string, unknown> {
   return { name: v.name, ...(v.phone ? { phone: v.phone } : {}), ...(v.email ? { email: v.email } : {}), business_kind: v.type, good_time: v.time, ...(v.what ? { sells: v.what } : {}), consent: true, ...(v.callOk && v.phone ? { call_ok: true } : {}), terms_version: versions.terms, notice_version: versions.privacy, captcha_token: null };
 }
 export async function storeTalk(value: TalkInput, mode: "off" | "mock" | "on" = waitlistMode()): Promise<TalkResult> {
-  if (mode !== "on") return { ok: true };
+  if (mode === "mock") return { ok: true }; // review and pictures only: it takes the details and keeps nothing
+  // never "ok" for a request that was not stored: with the form switched off the page says "write to us", never "thank you" (1 Dec 2026: the live form thanked visitors and sent nothing)
+  if (mode !== "on") return { ok: false, error: "down" };
   const send = async (): Promise<unknown> => apiPublicRequest("/v1/public/contact", { method: "POST", body: contactBody(value, await getCurrentPolicies()) });
   try {
     let out: unknown;

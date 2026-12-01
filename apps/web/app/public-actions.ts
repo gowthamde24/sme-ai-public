@@ -9,7 +9,7 @@ import { sharedLeadLimiter } from "@/lib/site/lead-limit";
 
 /**
  * "Talk to us / Book a demo" (launch public pages). The input is whatever the browser sent, so every field is checked (lib/public/demo.ts); a hidden field only a script fills is a quiet success that stores nothing; a try is counted
- * against the address's hourly limit, like the waitlist and the contact form. For now nothing is stored (storeTalk).
+ * against the address's hourly limit, like the waitlist and the contact form. It says ok only when the request was stored (storeTalk; `mock` mode is the one exception, for review).
  */
 export async function requestTalk(input: unknown): Promise<TalkResult> {
   const raw = typeof input === "object" && input !== null ? (input as Record<string, unknown>) : {};
