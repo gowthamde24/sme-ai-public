@@ -87,6 +87,10 @@ export type ReportRow = {
   outcome: string;
   category: string | null;
   captured: Record<string, string | number | boolean | null> | null;
+  /** C1's `captured._how`: how each answer came about (said by the person, or implied: shown as "maybe"). */
+  how?: Record<string, "said" | "implied"> | null;
+  /** One short English line for the owner about this person's call (a real call writes it); personal data: shown to members, never in a title or notification. */
+  summary?: string | null;
   transcript: TranscriptLine[] | null;
   recording_url: string | null;
   simulated: boolean;

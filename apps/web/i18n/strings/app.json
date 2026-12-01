@@ -147649,5 +147649,82 @@
    "hi": "draft",
    "kn": "draft"
   }
+ },
+ "sv6.dk.scope.calls_write": {
+  "en": "Make calls",
+  "te": "కాల్స్ చేయడం",
+  "hi": "कॉल करना",
+  "kn": "ಕಾಲ್ ಮಾಡುವುದು",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "sv6.dk.scope.campaigns_read": {
+  "en": "Read campaigns",
+  "te": "క్యాంపెయిన్‌లు చదవడం",
+  "hi": "कैंपेन पढ़ना",
+  "kn": "ಕ್ಯಾಂಪೇನ್‌ಗಳನ್ನು ಓದುವುದು",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "tk.r.maybe": {
+  "en": "maybe",
+  "te": "బహుశా",
+  "hi": "शायद",
+  "kn": "ಬಹುಶಃ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "nav.assistant.paused": {
+  "en": "Paused",
+  "te": "పాజ్ చేశారు",
+  "hi": "रोका गया",
+  "kn": "ವಿರಾಮದಲ್ಲಿದೆ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "mya.g.sub.paused": {
+  "en": "The assistant is switched off. Press Go live when you want it to start again.",
+  "te": "అసిస్టెంట్ ఆఫ్‌లో ఉంది. మళ్లీ మొదలుపెట్టాలంటే “లైవ్ చేయండి” నొక్కండి.",
+  "hi": "असिस्टेंट बंद है। दोबारा शुरू करना हो तो “लाइव करें” दबाएँ।",
+  "kn": "ಅಸಿಸ್ಟೆಂಟ್ ಆಫ್ ಆಗಿದೆ. ಮತ್ತೆ ಶುರು ಮಾಡಲು “ಲೈವ್ ಮಾಡಿ” ಒತ್ತಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "mya.g.sub.held": {
+  "en": "Stack19 support has paused your assistant. Write to us and we will switch it back on.",
+  "te": "మీ అసిస్టెంట్‌ను Stack19 సపోర్ట్ పాజ్ చేసింది. మాకు రాయండి, మళ్లీ ఆన్ చేస్తాం.",
+  "hi": "आपका असिस्टेंट Stack19 सपोर्ट ने रोका है। हमें लिखें, हम इसे फिर चालू कर देंगे।",
+  "kn": "ನಿಮ್ಮ ಅಸಿಸ್ಟೆಂಟ್ ಅನ್ನು Stack19 ಸಪೋರ್ಟ್ ವಿರಾಮಗೊಳಿಸಿದೆ. ನಮಗೆ ಬರೆಯಿರಿ, ಮತ್ತೆ ಆನ್ ಮಾಡುತ್ತೇವೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "outcome.cat.already_bought": {
+  "en": "Already bought",
+  "te": "ఇప్పటికే కొన్నారు",
+  "hi": "पहले ही खरीद चुके",
+  "kn": "ಈಗಾಗಲೇ ಖರೀದಿಸಿದ್ದಾರೆ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
  }
 }

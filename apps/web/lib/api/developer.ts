@@ -6,7 +6,7 @@ import { bad, int, list, oneOf, optIso, optStr, rec, str, uuid, iso } from "./sh
  * Settings > Developer API keys (docs/contracts/developer-api.md section 2, ADR 0121), TEST MODE only: the keys of a workspace (never a secret or its hash), making one, rotating one, revoking one, and the test usage. Owner and Admin (the API decides, and asks for the second factor on changes).
  * The SECRET of a new or rotated key is in that one answer only: it is parsed into the value the action returns and nowhere else, never stored, logged or put in an address; a failed parse names the field, never the value. SERVER ONLY, with the person's own token.
  */
-export const KEY_SCOPES = ["leads:write", "leads:read", "calls:read", "campaigns:write", "webhooks", "usage:read"] as const;
+export const KEY_SCOPES = ["leads:write", "leads:read", "calls:write", "calls:read", "campaigns:write", "campaigns:read", "webhooks", "usage:read"] as const;
 export type KeyScope = (typeof KEY_SCOPES)[number];
 export const MAX_ACTIVE_KEYS = 10;
 

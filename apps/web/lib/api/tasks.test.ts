@@ -72,7 +72,7 @@ describe("the tasks API readers", () => {
     ["a pause reason it does not know", { ...TASK, pause_reason: "weather" }],
     ["a hash that is not hex", { ...TASK, plan_sha256: "not hex!" }],
     ["wording that is not draft", { ...TASK, wording: "final" }],
-    ["simulated false", { ...TASK, simulated: false }],
+    ["simulated that is not true or false", { ...TASK, simulated: "no" }],
     ["a sample contact without an id", { ...TASK, plan: { ...PLAN, contacts_sample: [{ name: "x" }] } }],
   ])("refuse %s", (_name, body) => {
     expect(() => parseTask(body)).toThrow(ApiContractError);

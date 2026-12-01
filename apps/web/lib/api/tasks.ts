@@ -44,7 +44,8 @@ const MONEY_MAX = 1_000_000_000_00;
 const money = (v: unknown, what: string): number => int(v, what, 0, MONEY_MAX);
 const count = (v: unknown, what: string): number => int(v, what, 0, 1_000_000);
 const text = (v: unknown, what: string, max = 2000): string => str(v, what, max);
-const simulated = (x: Rec): boolean => (x.simulated === undefined ? true : x.simulated === true ? true : bad("simulated"));
+/** `simulated` is true for every result until a real dialer runs (TASKS_DIALER); a real call writes back `false` (C1, 11 Nov 2026). Absent = simulated. */
+const simulated = (x: Rec): boolean => (x.simulated === undefined ? true : typeof x.simulated === "boolean" ? x.simulated : bad("simulated"));
 const draft = (x: Rec): "draft" => (x.wording === undefined || x.wording === "draft" ? "draft" : bad("wording"));
 
 /** What a person or a contact captured: closed names to short plain values. */
@@ -55,6 +56,7 @@ function captured(v: unknown, what: string): Record<string, string | number | bo
   if (keys.length > 30) bad(what);
   const out: Record<string, string | number | boolean | null> = {};
   for (const k of keys) {
+    if (k.startsWith("_")) continue; // keys that start with _ are not answers (`_how` is read by capturedHow): never shown as a field
     const value = r[k];
     if (value === null || typeof value === "boolean") out[word(k, what)] = value;
     else if (typeof value === "number" && Number.isFinite(value)) out[word(k, what)] = value;
@@ -62,6 +64,19 @@ function captured(v: unknown, what: string): Record<string, string | number | bo
     else bad(what);
   }
   return out;
+}
+
+/** `captured._how` (C1's tasks.md): for each answered key, whether the person SAID it or the assistant worked it out from what was said ("implied": shown as "maybe"). Anything else is left out. */
+function capturedHow(v: unknown): Record<string, "said" | "implied"> | null {
+  if (!v || typeof v !== "object" || Array.isArray(v)) return null;
+  const how = (v as Record<string, unknown>)._how;
+  if (!how || typeof how !== "object" || Array.isArray(how)) return null;
+  const out: Record<string, "said" | "implied"> = {};
+  for (const [k, x] of Object.entries(how as Record<string, unknown>).slice(0, 30)) {
+    const h = x && typeof x === "object" ? (x as Record<string, unknown>).how : null;
+    if (/^[A-Za-z0-9_.:-]{1,60}$/.test(k) && (h === "said" || h === "implied")) out[k] = h;
+  }
+  return Object.keys(out).length > 0 ? out : null;
 }
 
 export function parsePlan(json: unknown): PlanOut {
@@ -199,6 +214,8 @@ export function parseReport(json: unknown): ReportOut {
         outcome: word(r.outcome, "outcome", 40),
         category: r.category === null || r.category === undefined ? null : word(r.category, "category", 60),
         captured: captured(r.captured, "captured"),
+        how: capturedHow(r.captured),
+        summary: optStr(r.summary, "summary", 600),
         transcript: parseTranscript(r.transcript),
         recording_url: null, // no telephony yet: a link from the API is never followed or drawn
         simulated: simulated(r),

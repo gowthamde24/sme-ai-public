@@ -34,7 +34,8 @@ export function TaskReport({ report, task, words }: { report: ReportOut; task: P
           {report.short_answer}
         </p>
         <p className={`${mutedText} !mt-0`}>
-          <span data-part="simulated">{t("tk.r.simulated")}</span> {t("tk.r.draft")}
+          {report.simulated ? <span data-part="simulated">{t("tk.r.simulated")} </span> : null}
+          {t("tk.r.draft")}
         </p>
       </div>
       <dl data-part="totals" className="grid grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-7">
@@ -99,10 +100,12 @@ export function TaskReport({ report, task, words }: { report: ReportOut; task: P
                             <li key={c.key}>
                               <span className="text-sm text-muted">{c.key}: </span>
                               {c.value}
+                              {c.maybe ? <span data-part="maybe" className="text-sm text-muted"> · {t("tk.r.maybe")}</span> : null}
                             </li>
                           ))}
                         </ul>
                       )}
+                      {row.summary ? <p data-part="row-summary" lang="en" className="mt-1 text-sm text-muted">{row.summary}</p> : null}
                     </td>
                     <td className={td}>{row.message_status ? codeText(t, "tk.ms", row.message_status) : ""}</td>
                     <td className={td}>
@@ -117,7 +120,7 @@ export function TaskReport({ report, task, words }: { report: ReportOut; task: P
                               </li>
                             ))}
                           </ul>
-                          <p className="mt-1 text-sm text-muted">{t("tk.r.simulated")}</p>
+                          {row.simulated ? <p className="mt-1 text-sm text-muted">{t("tk.r.simulated")}</p> : null}
                         </details>
                       ) : (
                         <span className="text-muted">{t("tk.r.notranscript")}</span>
