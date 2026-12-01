@@ -175,6 +175,7 @@ class LeadSourcesService:
         self.key_ring = key_ring
         self.receiver = receiver
         self.meta = meta
+        self.meta_leads: Any = None   # "Connect with Facebook" (META_LEADS_CONNECT); None while off: the card says "coming soon"
         self._meta_secret = meta_app_secret
         self.resend = resend
         self.inbound_domain = (inbound_domain or "").strip().lower() or None
@@ -446,7 +447,8 @@ class LeadSourcesService:
     def cards(self, token: str, tenant_id: uuid.UUID) -> list[dict[str, Any]]:
         """The cards: one clear action and a live status each, in plain words."""
         available = cards_mod.Available(
-            meta=self._available("meta_lead_ads"), indiamart=self.indiamart_available,
+            # the Facebook card's one action is "Connect": offered only where the Connect routes exist (the single-Page webhook settings have no button of their own)
+            meta=self.meta_leads is not None and self.receiver is not None, indiamart=self.indiamart_available,
             email_forward=self._available("email_forward"), website=self.receiver is not None, missed_calls=self.receiver is not None, google_ads=self.receiver is not None,
         )
         sources = self.repo.sources(token, tenant_id)

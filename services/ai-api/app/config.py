@@ -256,6 +256,9 @@ class Settings(BaseSettings):
     meta_lead_provider: str = "off"  # off | fake | graph (graph only after Meta's app verification)
     meta_app_secret: SecretStr | None = None
     meta_page_token: SecretStr | None = None
+    # "Connect with Facebook" (docs/contracts/meta-lead-ads.md): off (default; the routes answer
+    # 404, the worker does nothing and the Facebook card says "coming soon") | on.
+    meta_leads_connect: Literal["off", "on"] = "off"
     google_sheets_service_account_email: str | None = None  # shown to share a private sheet with
     calls_provider: str = "off"  # off | fake | exotel
     exotel_sid: str | None = None

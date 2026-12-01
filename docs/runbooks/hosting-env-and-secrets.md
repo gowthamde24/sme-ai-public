@@ -272,6 +272,7 @@ None is part of the rehearsal. The webhook addresses these providers call are `h
 | `META_LEAD_PROVIDER` | plain | api | Job DR / A2: `off` (default) \| `fake` (development only) \| `graph` (after Meta's app verification). |
 | `META_APP_SECRET` | secret | api | Job DR / A2: signs Meta's webhook. Only with `graph`. |
 | `META_PAGE_TOKEN` | secret | api | Job DR / A2: fetches a lead from the Graph API. Only with `graph`. |
+| `META_LEADS_CONNECT` | plain | api, worker | "Connect with Facebook" (docs/contracts/meta-lead-ads.md): `off` (default) \| `on`. Off: the Connect routes and the app-level webhook answer 404, the worker does nothing and the Facebook card says "coming soon" with no button. Production stays off until the owner's gate. |
 | `GOOGLE_SHEETS_SERVICE_ACCOUNT_EMAIL` | plain | api | Job DR / A2: shown to owners as the address to share a private sheet with (the key is not used yet). |
 | `PAYMENTS_PROVIDER` | plain | api | `off` (default) | `fake` | `razorpay` | `cashfree`. |
 | `PRICING_V2` | plain | api | Billing v2, the owner's final pricing of 13 Nov 2026 (`/v1/pricing`, `/billing/balance`, `/billing/free-start`, `/billing/estimate`; the ₹ wallet). `true` in the declared staging settings, off (default) in production. |
