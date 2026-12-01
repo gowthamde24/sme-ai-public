@@ -10,6 +10,8 @@ import stat
 import subprocess
 from pathlib import Path
 
+import pytest
+
 ROOT = Path(__file__).resolve().parents[3]
 SLICE_DIR = ROOT / "deploy" / "settings" / "production-waitlist"
 
@@ -137,4 +139,14 @@ def test_every_setting_the_workers_declared_file_turns_on_is_passed_by_a_deploy_
     names = [line.split("=", 1)[0] for line in (ROOT / "deploy" / "settings" / "production" / "worker.env").read_text().splitlines() if "=" in line and not line.startswith("#")]
     assert "EMPLOYEES" in names and [n for n in names if n not in scripts] == []
     assert "TELEPHONY_MAX_CALL_S=${TELEPHONY_MAX_CALL_S:-300},EMPLOYEES=true" in scripts
+
+
+@pytest.mark.parametrize("slice_env", [{}, {"PROD_SLICE": "waitlist", "PRIVACY_VERSION": "2026-11-v1"}], ids=["full", "waitlist"])
+def test_the_production_worker_never_gets_the_test_dialer(tmp_path: Path, slice_env: dict[str, str]) -> None:
+    """1 Dec 2026: the test dialer writes made-up call results; production has an empty dialer, so calls wait."""
+    done = run(tmp_path, "deploy", "worker", PROD_SCHEDULER_EMAIL="scheduler@example.test", OUTREACH_TEST_DIALER="allowed", **slice_env)
+    assert "OUTREACH_DIALER=fake" not in done.stdout and "OUTREACH_TEST_DIALER" not in done.stdout
+    assert "OUTREACH_TEST_DIALER" not in (ROOT / "deploy" / "settings" / "production" / "worker.env").read_text() + (ROOT / "deploy" / "settings" / "production" / "api.env").read_text()
+    assert "OUTREACH_DIALER=\n" in (ROOT / "deploy" / "settings" / "production" / "worker.env").read_text()
+    assert "OUTREACH_DIALER=fake" not in (ROOT / "deploy" / "production.sh").read_text()
 

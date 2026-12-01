@@ -289,6 +289,9 @@ class Settings(BaseSettings):
     # and hand-off reminders still run), "fake" = a table-driven fake that dials nobody (staging
     # and development, chosen explicitly). No real telephony exists yet.
     outreach_dialer: str = ""
+    # 1 Dec 2026: the test dialer writes made-up call results, so where API_ENV=production
+    # (staging says so too) it also needs this second word, "allowed". Only staging sets it.
+    outreach_test_dialer: str = ""
     # Job 3 step 3 (10 Nov 2026): who places the calls of an APPROVED Lead Desk task.
     # "" or "fake" = a fake that dials nobody; "plivo" = real calls through Plivo to sandbox
     # numbers only (needs TELEPHONY_OUTBOUND and the Plivo Auth ID and Token, else the fake
