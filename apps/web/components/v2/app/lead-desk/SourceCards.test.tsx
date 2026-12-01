@@ -127,6 +127,52 @@ describe("a workspace off the Meta list can give up what it holds (review A2, 1 
   });
 });
 
+describe("\"Fetch recent leads\" on the connected Facebook card (meta-lead-ads.md, 1 Dec night)", () => {
+  const meta = (over: Partial<Card> = {}) => [{ ...base, kind: "meta", status: "connected", state: "connected", headline: "Connected", action: "open", canDisconnect: true, ...over }] as Card[];
+  const press = () => fireEvent.click(within(card("meta")).getByRole("button", { name: "Fetch recent leads" }));
+  const fetched = () => calls.filter((c) => c.op === "meta_fetch");
+  it("is there only on a connected card with the Connect screens on, and asks nothing until pressed", () => {
+    for (const over of [{ status: "not_connected", state: "off", action: "oauth" }, { status: "needs_attention", state: "needs_attention" }, { available: false }] as Partial<Card>[]) {
+      show({ initial: meta(over), metaConnect: "on" });
+      expect(within(card("meta")).queryByRole("button", { name: "Fetch recent leads" }), JSON.stringify(over)).toBeNull();
+      cleanup();
+    }
+    show({ initial: meta(), metaConnect: "off" });
+    expect(within(card("meta")).queryByRole("button", { name: "Fetch recent leads" })).toBeNull();
+    cleanup();
+    show({ initial: CARDS.filter((c) => c.kind !== "meta"), metaConnect: "on" });
+    expect(screen.queryByRole("button", { name: "Fetch recent leads" })).toBeNull();
+    cleanup();
+    show({ initial: meta(), metaConnect: "on" });
+    expect(within(card("meta")).getByRole("button", { name: "Fetch recent leads" })).toBeTruthy();
+    expect(fetched()).toHaveLength(0);
+  });
+  it("says how many were found and how many are new, that nothing is sent or called by itself, and reads the cards again", async () => {
+    reply = (b) => (b.op === "meta_fetch" ? { ok: true, data: { forms: 2, found: 7, added: 3, already: 4 } } : { ok: true, data: meta() });
+    show({ initial: meta(), metaConnect: "on" });
+    press();
+    const said = await within(card("meta")).findByRole("status");
+    expect(said).toHaveTextContent("7 found, 3 new");
+    expect(said).toHaveTextContent("These are shown to you; nothing is sent or called by itself.");
+    await waitFor(() => expect(calls.some((c) => c.op === "cards")).toBe(true));
+    expect(fetched()).toHaveLength(1);
+  });
+  it("says each refusal in words that are true here, and claims nothing was found", async () => {
+    for (const [error, words] of [
+      ["slow", "three times in ten minutes"], ["notconnected", "Facebook is not connected here"], ["meta_permission", "did not give every permission"],
+      ["notavailable", "not switched on yet"], ["mfa", "authenticator code"], ["down", "did not work just now"], ["forbidden", "Only the Owner and Admins"],
+    ] as const) {
+      reply = () => ({ ok: false, error });
+      show({ initial: meta(), metaConnect: "on" });
+      press();
+      expect(await within(card("meta")).findByRole("alert"), error).toHaveTextContent(words);
+      expect(within(card("meta")).queryByRole("status"), error).toBeNull();
+      expect(card("meta").textContent, error).not.toMatch(/sc\.[a-z]+\./);
+      cleanup();
+    }
+  });
+});
+
 describe("Lead source cards: one heading, two clearly different Meta cards (owner, 17 Nov)", () => {
   it("keeps the section's own heading for screen readers only: the page's title and sub line are the visible ones", () => {
     show();

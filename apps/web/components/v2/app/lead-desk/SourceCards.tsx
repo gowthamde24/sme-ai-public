@@ -6,7 +6,7 @@ import * as React from "react";
 import { Globe, Mail, Megaphone, MessageCircle, MessageSquare, PhoneMissed, Search, ShoppingBag, Table2, Upload, type LucideIcon } from "lucide-react";
 
 import type { PullResult } from "@/lib/lead-desk/sources/types";
-import type { Card, CardAction, CardKind, ConnectInfo, Done, EmailAddress, MetaPage, SourceError, TestResult, WebsiteSnippet } from "@/lib/sources/types";
+import type { Card, CardAction, CardKind, ConnectInfo, Done, EmailAddress, MetaFetched, MetaPage, SourceError, TestResult, WebsiteSnippet } from "@/lib/sources/types";
 
 import { alertBox, btnMain, btnQuiet, fieldHelp, fieldInput, fieldLabel, okBox, warnBox } from "../ui";
 import { makeT, type Words } from "../words";
@@ -85,6 +85,7 @@ export function SourceCards({ words, initial, endpoint, base, metaReturn, openCa
             )}
             {/* a workspace taken off the Meta list keeps no other Facebook button, but what it still holds it can give up (review A2, 1 Dec 2026): only when the API says so */}
             {c.kind === "meta" && c.canDisconnect && (!c.available || metaOff) ? <MetaDisconnect t={t} post={post} onChanged={refresh} /> : null}
+            {c.kind === "meta" && c.status === "connected" && c.available && !metaOff ? <FetchRecent t={t} post={post} onChanged={refresh} /> : null}
           </li>
           );
         })}
@@ -433,6 +434,42 @@ function Panel({ card, action, t, words, post, onChanged, consentTick }: { conse
       {error ? <p className={alertBox} role="alert">{sentence(t, error)}</p> : null}
       {again ? connectFacebook : null}
       {note ? <p className={okBox} role="status">{note}</p> : null}
+    </div>
+  );
+}
+
+/** "Fetch recent leads" on a connected Facebook Page (meta-lead-ads.md, 1 Dec night): for when Meta has not sent them. It says what was found, and that nothing is sent or called by itself. */
+function FetchRecent({ t, post, onChanged }: { t: T; post: CardsPost; onChanged: () => Promise<void> }) {
+  const [busy, setBusy] = React.useState(false);
+  const [error, setError] = React.useState<SourceError | null>(null);
+  const [done, setDone] = React.useState<MetaFetched | null>(null);
+  const go = async () => {
+    setBusy(true);
+    setError(null);
+    setDone(null);
+    const r = (await post({ op: "meta_fetch" })) as Done<MetaFetched>;
+    if (r.ok) {
+      setDone(r.data);
+      await onChanged();
+    } else setError(r.error);
+    setBusy(false);
+  };
+  // (here the limit is three presses in ten minutes, and "not connected" has nothing to do with a test)
+  const said = (e: SourceError) => (e === "slow" ? t("sc.meta.fetch.slow") : e === "notconnected" ? t("sc.meta.fetch.none") : sentence(t, e));
+  return (
+    <div className="flex flex-col gap-2" data-part="meta-fetch">
+      <div>
+        <button type="button" className={btnQuiet} disabled={busy} onClick={() => void go()}>
+          {busy ? t("sc.meta.fetch.busy") : t("sc.meta.fetch")}
+        </button>
+      </div>
+      {done ? (
+        <div className={okBox} role="status">
+          <p className="m-0">{t("sc.meta.fetch.done", { found: done.found, added: done.added })}</p>
+          <p className="m-0">{t("sc.meta.fetch.safe")}</p>
+        </div>
+      ) : null}
+      {error ? <p className={alertBox} role="alert">{said(error)}</p> : null}
     </div>
   );
 }

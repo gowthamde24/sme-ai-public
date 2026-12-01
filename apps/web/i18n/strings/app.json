@@ -75694,6 +75694,83 @@
    "kn": "reviewed"
   }
  },
+ "sc.meta.fetch": {
+  "en": "Fetch recent leads",
+  "te": "ఇటీవలి లీడ్స్ తీసుకురండి",
+  "hi": "हाल के लीड लाएँ",
+  "kn": "ಇತ್ತೀಚಿನ ಲೀಡ್‌ಗಳನ್ನು ತನ್ನಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "sc.meta.fetch.busy": {
+  "en": "Fetching…",
+  "te": "తీసుకొస్తున్నాం…",
+  "hi": "ला रहे हैं…",
+  "kn": "ತರುತ್ತಿದ್ದೇವೆ…",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "sc.meta.fetch.done": {
+  "en": "{found} found, {added} new",
+  "te": "{found} దొరికాయి, {added} కొత్తవి",
+  "hi": "{found} मिले, {added} नए",
+  "kn": "{found} ಸಿಕ್ಕಿವೆ, {added} ಹೊಸವು",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "sc.meta.fetch.safe": {
+  "en": "These are shown to you; nothing is sent or called by itself.",
+  "te": "ఇవి మీకు చూపిస్తాం; వాటికంతట అవే ఏ మెసేజ్ వెళ్లదు, కాల్ కాదు.",
+  "hi": "ये आपको दिखाए जाते हैं; अपने-आप कोई मैसेज या कॉल नहीं जाता।",
+  "kn": "ಇವು ನಿಮಗೆ ತೋರಿಸಲಾಗುತ್ತವೆ; ತಾನಾಗಿಯೇ ಯಾವ ಮೆಸೇಜ್ ಅಥವಾ ಕಾಲ್ ಹೋಗುವುದಿಲ್ಲ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "sc.meta.fetch.slow": {
+  "en": "You can do this three times in ten minutes. Please wait a few minutes.",
+  "te": "పది నిమిషాల్లో ఇది మూడు సార్లు చేయొచ్చు. కొన్ని నిమిషాలు ఆగండి.",
+  "hi": "यह दस मिनट में तीन बार हो सकता है। कुछ मिनट रुकें।",
+  "kn": "ಇದನ್ನು ಹತ್ತು ನಿಮಿಷಗಳಲ್ಲಿ ಮೂರು ಬಾರಿ ಮಾಡಬಹುದು. ಕೆಲವು ನಿಮಿಷ ಕಾಯಿರಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "sc.meta.fetch.none": {
+  "en": "Facebook is not connected here. Connect it, then try again.",
+  "te": "ఇక్కడ Facebook కనెక్ట్ అయి లేదు. కనెక్ట్ చేసి, మళ్లీ ప్రయత్నించండి.",
+  "hi": "यहाँ Facebook कनेक्ट नहीं है। कनेक्ट करें, फिर दोबारा कोशिश करें।",
+  "kn": "ಇಲ್ಲಿ Facebook ಕನೆಕ್ಟ್ ಆಗಿಲ್ಲ. ಕನೆಕ್ಟ್ ಮಾಡಿ, ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "sc.err.mfa": {
+  "en": "Confirm with your authenticator code first, then try again.",
+  "te": "ముందు authenticator కోడ్‌తో కన్‌ఫర్మ్ చేసి, మళ్ళీ ప్రయత్నించండి.",
+  "hi": "पहले authenticator कोड से पुष्टि करें, फिर कोशिश करें।",
+  "kn": "ಮೊದಲು authenticator ಕೋಡ್‌ನಿಂದ ದೃಢೀಕರಿಸಿ, ನಂತರ ಪ್ರಯತ್ನಿಸಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
  "sc.disconnect": {
   "en": "Disconnect",
   "te": "కనెక్షన్ తొలగించండి",
