@@ -18,7 +18,7 @@ from datetime import UTC, datetime, timedelta
 from typing import Any
 
 from app.errors import ApiError
-from app.lead_finder import decide, dedupe, intent, packdata, qualify
+from app.lead_finder import decide, dedupe, intent, labels, packdata, qualify
 from app.lead_finder.errors import NotForThisBusinessError
 from app.lead_finder.models import (
     ActionResultOut,
@@ -120,14 +120,28 @@ def place_of(row: dict[str, Any]) -> Place:
                  website=row.get("website"), rating=float(row["rating"]) if row.get("rating") is not None else None, review_count=row.get("review_count"))
 
 
-def prospect_out(row: dict[str, Any]) -> ProspectOut:
-    return ProspectOut.model_validate({**{k: row.get(k) for k in ProspectOut.model_fields if k not in ("attribution", "details_available")}, "attribution": ATTRIBUTION if row.get("source") == "google_maps" else None,
+LABEL_PAGES = 10   # how many pages a label filter or the label counts read at most
+
+
+def _score(row: dict[str, Any]) -> int:
+    """The page marker's number (the list is ordered by the stored score; it is never shown)."""
+    return int(row["fit_score"]) if isinstance(row.get("fit_score"), int) else -1
+
+
+def prospect_out(row: dict[str, Any], bar: int, *, uses_stock: bool = True) -> ProspectOut:
+    """A stored row as a screen gets it: a label, why, and what blocks it (app/lead_finder/labels.py); no points and no stored reason line."""
+    label = labels.label_of(row, bar, uses_stock=uses_stock)
+    own = ("attribution", "details_available", "label", "reasons", "warnings", "blocks", "fit_score", "fit_reason")
+    return ProspectOut.model_validate({**{k: row.get(k) for k in ProspectOut.model_fields if k not in own}, "fit_score": None, "fit_reason": None,
+                                       "label": label, "reasons": labels.reasons_of(row, label), "warnings": labels.warnings_of(row), "blocks": labels.blocks_of(row),
+                                       "attribution": ATTRIBUTION if row.get("source") == "google_maps" else None,
                                        "details_available": row.get("details_available", True) is not False})
 
 
 def search_out(row: dict[str, Any], left: int | None = None) -> SearchOut:
-    fields = {k: row.get(k) for k in SearchOut.model_fields if k not in ("attribution", "searches_left_today", "cost_is_estimate")}
-    return SearchOut.model_validate({**fields, "attribution": ATTRIBUTION if row.get("provider") == "places" else None, "searches_left_today": left, "cost_is_estimate": row.get("provider") == "places"})
+    fields = {k: row.get(k) for k in SearchOut.model_fields if k not in ("attribution", "searches_left_today", "cost_is_estimate", "est_cost_paise", "cost_paise")}
+    # what the search costs US (Google) is never shown to a customer (owner, 1 Dec 2026); it stays in the database and the staff usage ledger
+    return SearchOut.model_validate({**fields, "attribution": ATTRIBUTION if row.get("provider") == "places" else None, "searches_left_today": left, "est_cost_paise": 0, "cost_paise": 0, "cost_is_estimate": False})
 
 
 class LeadFinderService:
@@ -333,8 +347,16 @@ class LeadFinderService:
         return search_out(self.repo.search_get(token, tenant_id, search_id))
 
     # ------------------------------------------------------------------------------------------------------------------- prospects
-    def prospects(self, token: str, tenant_id: uuid.UUID, status: str | None, search_id: uuid.UUID | None, limit: int, cursor: str | None) -> ProspectListOut:
-        self.data_for(token, tenant_id)
+    def _bar(self, token: str, tenant_id: uuid.UUID) -> int:
+        """The owner's bar as it is now (the labels follow it); the default when the settings cannot be read."""
+        try:
+            return decide.Settings.from_row(self.repo.settings_get(token, tenant_id)).fit_bar
+        except (RepositoryError, ApiError, KeyError, ValueError, TypeError):
+            return decide.Settings().fit_bar
+
+    def prospects(self, token: str, tenant_id: uuid.UUID, status: str | None, search_id: uuid.UUID | None, limit: int, cursor: str | None, label: str | None = None) -> ProspectListOut:
+        data = self.data_for(token, tenant_id)
+        bar = self._bar(token, tenant_id)
         before: tuple[int, uuid.UUID] | None = None
         if cursor:
             try:
@@ -342,10 +364,24 @@ class LeadFinderService:
                 before = (int(score), uuid.UUID(pid))
             except ValueError:
                 raise ApiError(422, "bad_cursor", "That page marker is not valid.") from None
-        rows = self.live(token, tenant_id, self.repo.prospects(token, tenant_id, status, search_id, limit, before))
-        items = [prospect_out(r) for r in rows]
-        nxt = f"{items[-1].fit_score if items[-1].fit_score is not None else -1}_{items[-1].id}" if len(items) == limit else None
-        return ProspectListOut(items=items, next_cursor=nxt)
+        # a label is worked out here, so a label filter reads pages until it has enough (nothing is fetched from Google for a row that is left out)
+        picked: list[dict[str, Any]] = []
+        more = False
+        for _ in range(LABEL_PAGES):
+            rows = self.repo.prospects(token, tenant_id, status, search_id, limit, before)
+            matching = [r for r in rows if label is None or labels.label_of(r, bar, uses_stock=data.uses_stock) == label]
+            room = limit - len(picked)
+            picked += matching[:room]
+            full = len(picked) == limit
+            more = len(rows) == limit or len(matching) > room
+            if full or len(rows) < limit:
+                break
+            before = (_score(rows[-1]), uuid.UUID(str(rows[-1]["id"])))
+        else:
+            rows = []
+        last = picked[-1] if len(picked) == limit else (rows[-1] if more and rows else None)
+        nxt = f"{_score(last)}_{last['id']}" if more and last is not None else None
+        return ProspectListOut(items=[prospect_out(r, bar, uses_stock=data.uses_stock) for r in self.live(token, tenant_id, picked)], next_cursor=nxt)
 
     def best_prospects(self, token: str, tenant_id: uuid.UUID, count: int) -> list[ProspectOut]:
         """The workspace's best real prospects, highest fit first, for the example cards of a "find new customers" job template (jobs contract 1.1 T7). Not suppressed, not skipped, not "not interested", with a name,
@@ -357,18 +393,27 @@ class LeadFinderService:
         for row in self.live(token, tenant_id, keep[:count]):
             if row.get("details_available") is False or not (row.get("name") and row.get("area")):
                 continue
-            out.append(prospect_out(row))
+            out.append(prospect_out(row, decide.Settings().fit_bar).model_copy(update={"fit_score": row.get("fit_score")}))   # (the job template's example card still ranks by it)
             if len(out) == count:
                 break
         return out
 
     def prospect(self, token: str, tenant_id: uuid.UUID, prospect_id: uuid.UUID) -> ProspectOut:
-        self.data_for(token, tenant_id)
-        return prospect_out(self.live(token, tenant_id, [self.repo.prospect_get(token, tenant_id, prospect_id)])[0])
+        data = self.data_for(token, tenant_id)
+        return prospect_out(self.live(token, tenant_id, [self.repo.prospect_get(token, tenant_id, prospect_id)])[0], self._bar(token, tenant_id), uses_stock=data.uses_stock)
 
     def stats(self, token: str, tenant_id: uuid.UUID, search_id: uuid.UUID | None) -> StatsOut:
-        self.data_for(token, tenant_id)
-        return StatsOut.model_validate(self.repo.stats(token, tenant_id, search_id))
+        data = self.data_for(token, tenant_id)
+        bar, counts = self._bar(token, tenant_id), dict.fromkeys(labels.LABELS, 0)
+        before: tuple[int, uuid.UUID] | None = None
+        for _ in range(LABEL_PAGES):
+            rows = self.repo.prospects(token, tenant_id, None, search_id, 200, before)
+            for row in rows:
+                counts[labels.label_of(row, bar, uses_stock=data.uses_stock)] += 1
+            if len(rows) < 200:
+                break
+            before = (_score(rows[-1]), uuid.UUID(str(rows[-1]["id"])))
+        return StatsOut.model_validate({**self.repo.stats(token, tenant_id, search_id), "by_label": counts})
 
     def act(self, token: str, tenant_id: uuid.UUID, body: ActionsIn) -> ActionsOut:
         self.data_for(token, tenant_id)
@@ -386,14 +431,14 @@ class LeadFinderService:
 
     def mark_contacted(self, token: str, tenant_id: uuid.UUID, prospect_id: uuid.UUID, body: ContactedIn) -> ProspectOut:
         """The owner reached the business personally: it moves to `contacted` (never to a call queue; the database refuses any AI call to a prospect). Again = a new time and note."""
-        self.data_for(token, tenant_id)
+        data = self.data_for(token, tenant_id)
         now = self._clock()
         if body.contacted_at is not None:
             at = body.contacted_at if body.contacted_at.tzinfo else body.contacted_at.replace(tzinfo=UTC)
             if at > now + timedelta(minutes=5) or at < now - timedelta(days=60):
                 raise ApiError(422, "contacted_at_invalid", "The time must not be in the future, and not more than 60 days back.")
         row = self.repo.mark_contacted(token, tenant_id, prospect_id, body.contacted_at, body.note)
-        return prospect_out(self.live(token, tenant_id, [row])[0])
+        return prospect_out(self.live(token, tenant_id, [row])[0], self._bar(token, tenant_id), uses_stock=data.uses_stock)
 
     def redecide(self, token: str, tenant_id: uuid.UUID) -> RedecideOut:
         """Prospects that waited for the calling hours or the day's cap are decided again, and so are those that need the Owner only for a reason that can change (REDECIDE_NEEDS). The worker can call this;
@@ -437,6 +482,6 @@ class LeadFinderService:
         checks = qualify.evaluate(result, stock)
         call_id = uuid.uuid4()
         final = self.repo.call_finish(token, tenant_id, prospect_id, call_id, result.outcome, result.qualification())
-        return SimulatedCallOut(call_id=call_id, prospect=prospect_out(final), persona=body.persona, language=body.language, outcome=result.outcome, end_reason=result.end_reason,
+        return SimulatedCallOut(call_id=call_id, prospect=prospect_out(final, self._bar(token, tenant_id), uses_stock=data.uses_stock), persona=body.persona, language=body.language, outcome=result.outcome, end_reason=result.end_reason,
                                 summary=result.summary, whatsapp_ok=result.whatsapp_ok, pitched=result.pitched, quote_suggestion=result.quote_suggestion,
                                 transcript=[TurnOut(who=t.who, text=t.text, t=t.t) for t in result.turns], evals={c.name: c.passed for c in checks})

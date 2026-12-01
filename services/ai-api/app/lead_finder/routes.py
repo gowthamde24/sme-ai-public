@@ -32,6 +32,7 @@ from app.auth.deps import Runtime, TenantContext, get_runtime, require_tenant_ro
 from app.crm.models import parse_uuid
 from app.errors import ApiError, not_found
 from app.lead_finder import quote_draft
+from app.lead_finder.labels import Label
 from app.lead_finder.models import (
     ActionsIn,
     ActionsOut,
@@ -122,8 +123,8 @@ def search(search_id: str, ctx: Worker, runtime: RuntimeDep) -> SearchOut:
 
 @router.get("/prospects", response_model=ProspectListOut)
 def prospects(ctx: Worker, runtime: RuntimeDep, status: ProspectStatus | None = None, search_id: str | None = None,
-              limit: Annotated[int, Query(ge=1, le=200)] = 50, cursor: Annotated[str | None, Query(max_length=80)] = None) -> ProspectListOut:
-    return _service(runtime).prospects(ctx.principal.token, ctx.tenant.id, status, _id(search_id) if search_id else None, limit, cursor)
+              limit: Annotated[int, Query(ge=1, le=200)] = 50, cursor: Annotated[str | None, Query(max_length=80)] = None, label: Label | None = None) -> ProspectListOut:
+    return _service(runtime).prospects(ctx.principal.token, ctx.tenant.id, status, _id(search_id) if search_id else None, limit, cursor, label)
 
 
 @router.get("/prospects/stats", response_model=StatsOut)
