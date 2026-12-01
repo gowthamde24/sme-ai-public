@@ -226,6 +226,7 @@ def test_a_secret_store_that_fails_gives_error_and_the_sign_in_is_marked_to_be_c
     world.store.broken.add("put")
     client, _ = api(world)
     assert returned(client, world.state(), code="c") == RETURN + "error" and world.stored() == ""
+    assert world.repo.rows[TENANT_A.id]["signin_at"] is None and card_of(client)["status"] == "not_connected", "no Page list is offered for a token that was not kept"
 
 
 def test_a_good_sign_in_keeps_the_token_only_in_the_secret_store_and_ties_no_page_yet() -> None:
@@ -352,6 +353,15 @@ def test_connecting_again_without_the_held_page_keeps_nothing_and_changes_nothin
     world.graph.my_pages = pages
     assert returned(client, world.state(), code="again") == RETURN + "missing_permission"
     assert world.repo.rows[TENANT_A.id] == before and world.stored() == stored
+
+
+def test_connecting_again_records_nothing_when_the_page_cannot_be_subscribed() -> None:
+    client, world = signed_in()
+    assert select(client).status_code == 200
+    before = dict(world.repo.rows[TENANT_A.id])
+    world.graph.fail["subscribe"] = MetaError("permission")
+    assert returned(client, world.state(), code="again") == RETURN + "missing_permission"
+    assert world.repo.rows[TENANT_A.id] == before
 
 
 # ============================================================================ the card

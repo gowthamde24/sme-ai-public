@@ -74,6 +74,7 @@ ROUTE_WORDS = frozenset(
         "overview", "search", "tickets", "support",
         "config", "disconnect",   # GET /whatsapp/connect/config, POST /whatsapp/disconnect (W3)
         "meta-leads", "pages", "select",   # Connect with Facebook (callback, Pages)
+        "deauthorize", "data-deletion",   # Meta's removal and data-deletion calls
         "first", "submit-drafts",   # POST /whatsapp/templates/first and /submit-drafts (13 Nov)
         "checkout",   # POST /billing/checkout (C12)
         "razorpay-billing",   # POST /webhooks/razorpay-billing (C12: signed billing events)

@@ -112,7 +112,7 @@ declare
   v_late    boolean;
 begin
   perform app.meta_leads_scheduler_gate();
-  if p_item_id is null or p_row is null or jsonb_typeof(p_row) <> 'object' or octet_length(p_row::text) > 16384 then
+  if p_item_id is null or p_row is null or jsonb_typeof(p_row) <> 'object' or octet_length(p_row::text) > 32768 then
     perform app.meta_leads_error('invalid');
   end if;
   select * into i from integrations.meta_lead_inbox x where x.id = p_item_id;

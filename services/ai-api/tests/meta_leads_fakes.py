@@ -63,7 +63,8 @@ class FakeMetaRepo:
         self.sources: dict[uuid.UUID, dict[str, Any]] = {}
         self.calls: list[str] = []
         self.tokens: list[tuple[str, str]] = []   # (method, which token it was called with)
-        self.user_of: dict[str, uuid.UUID] = {}
+        self.issued: list[str | None] = []
+        self.deletions: dict[str, list[uuid.UUID]] = {}
 
     # -- helpers
     def _row(self, tenant: uuid.UUID) -> dict[str, Any]:
@@ -97,6 +98,52 @@ class FakeMetaRepo:
         member = USERS["a_owner"] if tenant_id == TENANT_A.id else USERS["b_owner"]
         self.states[nonce] = {"tenant": tenant_id, "member": member, "used": False, "version": consent_text_version}
         return {"nonce": str(nonce), "member_id": str(member), "expires_at": None}
+
+    def disconnect(self, token: str, tenant_id: uuid.UUID) -> None:
+        self._seen("disconnect", token)
+        self._release(tenant_id)
+
+    def _release(self, tenant_id: uuid.UUID) -> None:
+        r = self.rows.get(tenant_id)
+        if r is None:
+            return
+        r.update(status="disconnected", purge_token=bool(r.get("purge_token") or r.get("page_id")), purge_signin=bool(r.get("signin_at")), page_id=None, page_name=None, problem=None, fb_user_hash=None, signin_user_hash=None)
+        if tenant_id in self.sources:
+            self.sources[tenant_id]["status"] = "disconnected"
+
+    def removed(self, worker_token: str, user_hash: str, issued_at: str | None) -> None:
+        self._worker("removed", worker_token)
+        self.issued.append(issued_at)
+        for r in self.rows.values():
+            if r.get("fb_user_hash") == user_hash:
+                r.update(status="needs_attention", problem="removed", purge_token=True)
+            if r.get("signin_user_hash") == user_hash:
+                r.update(purge_signin=bool(r.get("signin_at")), signin_user_hash=None)
+
+    def delete_data(self, worker_token: str, user_hash: str, code: str, issued_at: str | None) -> None:
+        self._worker("delete_data", worker_token)
+        self.issued.append(issued_at)
+        touched = [t for t, r in self.rows.items() if user_hash in (r.get("fb_user_hash"), r.get("signin_user_hash"))]
+        for t in touched:
+            if self.rows[t].get("fb_user_hash") == user_hash:
+                self._release(t)
+            else:
+                self.rows[t].update(purge_signin=True, signin_user_hash=None)
+        self.deletions[code] = touched
+
+    def deletion_status(self, worker_token: str, code: str) -> dict[str, Any]:
+        self._worker("deletion_status", worker_token)
+        if code not in self.deletions:
+            return {"found": False}
+        waiting = any(self.rows[t].get("purge_token") or self.rows[t].get("purge_signin") for t in self.deletions[code])
+        return {"found": True, "requested_at": "2026-12-01T00:00:00+00:00", "completed": not waiting}
+
+    def checks_due(self, worker_token: str, limit: int) -> list[dict[str, Any]]:
+        self._worker("checks_due", worker_token)
+        due = [{"tenant_id": str(t), "page_id": r["page_id"]} for t, r in self.rows.items() if r["status"] == "connected" and not r.get("checked")][:limit]
+        for item in due:
+            self.rows[uuid.UUID(item["tenant_id"])]["checked"] = True
+        return due
 
     # -- the worker account
     def state_use(self, worker_token: str, nonce: uuid.UUID, tenant_id: uuid.UUID, member_id: uuid.UUID) -> None:

@@ -619,6 +619,9 @@ class LeadSourcesService:
 
     def card_disconnect(self, token: str, tenant_id: uuid.UUID, kind: str) -> dict[str, Any]:
         """Disconnect: the secret address stops working at once, the shown address is forgotten, every lead already received stays."""
+        if kind == "meta" and self.meta_leads is not None:   # Connect with Facebook: the Page is unsubscribed and its token deleted
+            self.meta_leads.disconnect(token, tenant_id)
+            return self._card(token, tenant_id, kind)
         if kind not in cards_mod.DISCONNECTABLE:
             raise ApiError(409, "not_available", "This source cannot be disconnected from here yet.")
         kinds = ("website_form", "webhook") if kind == "website" else (kind,)

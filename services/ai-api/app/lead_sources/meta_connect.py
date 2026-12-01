@@ -9,13 +9,18 @@ Two rules everything here keeps:
 
 from __future__ import annotations
 
+import base64
 import hashlib
 import hmac
+import json
 import logging
 import re
+import secrets
 import urllib.parse
 import uuid
-from typing import Any, Protocol
+from collections.abc import Callable
+from datetime import UTC, datetime
+from typing import Any, Protocol, TypeVar
 
 from app.errors import ApiError, not_found
 from app.google_calendar.state import StateSigner
@@ -31,7 +36,12 @@ from app.workspace_secrets import SecretStoreError
 logger = logging.getLogger("app.lead_sources.meta_connect")
 
 CALLBACK_PATH = "/v1/integrations/meta-leads/callback"
+DATA_DELETION_PATH = "/v1/webhooks/meta-leads/data-deletion"
 WORKER_ROUNDS = 3   # batches of leads one tick fetches
+CHECKS_PER_TICK = 5   # connected Pages one tick looks at (each once a day)
+CLEAN_NOW = 100   # tokens deleted in the request that cut a connection
+_DELETION_CODE = re.compile(r"[0-9a-f]{32}")
+T = TypeVar("T")
 _PAGE_ID = re.compile(r"[0-9]{1,32}")
 
 # the refusals of the Page list and the Page choice: (status, code, message)
@@ -52,6 +62,27 @@ RECEIVING_DOWN = (503, "meta_receiving_unavailable", "Not available right now.")
 class TokenSource(Protocol):
     def token(self) -> str: ...
     def invalidate(self) -> None: ...
+
+
+def _unbase64(text: str) -> bytes:
+    return base64.urlsafe_b64decode(text + "=" * (-len(text) % 4))
+
+
+def signed_request_of(signed_request: str, app_secret: str) -> dict[str, Any] | None:
+    """Meta's `signed_request` (`<base64url HMAC-SHA256>.<base64url JSON>`, signed over the second part as sent, with the app secret): the payload, or None for anything else."""
+    if len(signed_request) > 4000 or signed_request.count(".") != 1:
+        return None
+    signature, body = signed_request.split(".")
+    try:
+        given = _unbase64(signature)
+        if not hmac.compare_digest(given, hmac.new(app_secret.encode("utf-8"), body.encode("ascii"), hashlib.sha256).digest()):
+            return None
+        payload = json.loads(_unbase64(body))
+    except (ValueError, UnicodeError):
+        return None
+    if not isinstance(payload, dict) or str(payload.get("algorithm") or "").upper() != "HMAC-SHA256":
+        return None
+    return payload
 
 
 def user_hash(app_scoped_user_id: str) -> str:
@@ -132,11 +163,15 @@ class MetaLeadsService:
                 page = next((p for p in pages if p.id == held and p.can_advertise), None)
                 if page is None:
                     return "missing_permission"
-                self.repo.authorized(sched, tenant_id, member_id, user_hash(info.user_id), nonce)
-                return "connected" if self._attach(sched, tenant_id, member_id, page) == "claimed" else "error"
+                record = lambda: self.repo.authorized(sched, tenant_id, member_id, user_hash(info.user_id), nonce)  # noqa: E731
+                return "connected" if self._attach(sched, tenant_id, member_id, page, record) == "claimed" else "error"
             # the sign-in is recorded FIRST: whatever happens next, the worker knows there is a token to delete within the hour
             self.repo.authorized(sched, tenant_id, member_id, user_hash(info.user_id), nonce)
-            self.secrets.put_signin(tenant_id, user_token)
+            try:
+                self.secrets.put_signin(tenant_id, user_token)
+            except SecretStoreError:
+                self._purge_signin(sched, tenant_id)   # no token was kept: the card must not offer a Page list
+                raise
         except MetaError as exc:
             logger.info("meta connect: the Page could not be subscribed: reason=%s %s", exc.reason, exc.detail)
             return "missing_permission" if exc.reason == "permission" else "error"
@@ -146,10 +181,12 @@ class MetaLeadsService:
         logger.info("meta connect: signed in, pages=%d", len(pages))
         return "connected"
 
-    def _attach(self, sched: str, tenant_id: uuid.UUID, member_id: uuid.UUID, page: MetaPageAccess) -> str:
+    def _attach(self, sched: str, tenant_id: uuid.UUID, member_id: uuid.UUID, page: MetaPageAccess, once_subscribed: Callable[[], object] | None = None) -> str:
         """Subscribe the Page, tie it to the business, store its token. The database's answer word. Nothing is changed when Meta refuses the subscription; a subscription of a Page that
         turns out to be another business's changes nothing for them (it is the same app's) and is left alone."""
         self.graph.subscribe(page.id, page.token)
+        if once_subscribed is not None:
+            once_subscribed()
         result = self.repo.claim_page(sched, tenant_id, member_id, page.id, page.name)
         if result != "claimed":
             return result
@@ -232,14 +269,104 @@ class MetaLeadsService:
             raise ApiError(*{"taken": PAGE_TAKEN, "disconnect_first": DISCONNECT_FIRST, "limit": SOURCE_LIMIT}.get(result, META_DOWN))
         return {"id": page.id, "name": page.name, "selected": True}
 
+    # ------------------------------------------------------------------------------------------------------------- disconnect
+    def disconnect(self, token: str, tenant_id: uuid.UUID) -> None:
+        """The Page stops sending its leads, the connection is given up and both tokens are deleted. Leads already received stay. A second press changes nothing."""
+        status = self.repo.status(token, tenant_id)   # Owner or Admin of THIS business, before anything is read
+        page_id = status.get("page_id")
+        if page_id:
+            # unsubscribed WHILE this business still holds the Page, so it can never cut off a business that takes the Page next. Best effort: a Page nobody holds is ignored by the webhook
+            try:
+                page_token = self.secrets.page_token(tenant_id, str(page_id))
+                if page_token is not None:
+                    self.graph.unsubscribe(str(page_id), page_token)
+            except MetaError as exc:
+                logger.info("meta disconnect: the Page was not unsubscribed: reason=%s %s", exc.reason, exc.detail)
+            except SecretStoreError as exc:
+                logger.warning("meta disconnect: the token could not be read (%s)", exc.__class__.__name__)
+        self.repo.disconnect(token, tenant_id)
+        try:
+            self.clean_secrets(self.scheduler.token(), limit=CLEAN_NOW)
+        except (SignInError, RepositoryError) as exc:   # disconnected all the same: the database remembers what to delete and the worker does it
+            logger.warning("meta disconnect: the tokens wait to be deleted (%s)", exc.__class__.__name__)
+        logger.info("meta disconnected")
+
+    # ------------------------------------------------------------------------------------------------------------- Meta's removal and data-deletion calls
+    def _signed(self, signed_request: str | None) -> tuple[str, str | None]:
+        """(the person's hash, when the call was made) of Meta's `signed_request`, or 401."""
+        payload = signed_request_of(signed_request or "", self.app_secret)
+        user_id = str((payload or {}).get("user_id") or "")
+        if payload is None or not user_id:
+            raise ApiError(401, "unauthorized", "Not allowed.")
+        issued = payload.get("issued_at")
+        when = datetime.fromtimestamp(issued, UTC).isoformat() if isinstance(issued, int) and not isinstance(issued, bool) and 0 < issued < 4_000_000_000 else None
+        return user_hash(user_id), when
+
+    def _as_worker(self, run: Callable[[str], T]) -> T:
+        try:
+            return run(self._worker())
+        except TokenRejected:
+            self.scheduler.invalidate()
+            raise ApiError(*RECEIVING_DOWN) from None
+        except RepositoryError as exc:
+            logger.error("meta callback: not recorded (%s)", exc.__class__.__name__)
+            raise ApiError(*RECEIVING_DOWN) from None
+
+    def _clean_after_call(self) -> None:
+        try:
+            self.clean_secrets(self._worker(), limit=CLEAN_NOW)
+        except (ApiError, RepositoryError) as exc:
+            logger.warning("meta callback: tokens wait to be deleted (%s)", exc.__class__.__name__)
+
+    def deauthorize(self, signed_request: str | None) -> None:
+        """The person removed our app on Facebook."""
+        who, when = self._signed(signed_request)
+        self._as_worker(lambda worker: self.repo.removed(worker, who, when))
+        self._clean_after_call()
+        logger.info("meta: the app was removed by a person")
+
+    def delete_data(self, signed_request: str | None) -> dict[str, str]:
+        """Meta's data-deletion request: `{url, confirmation_code}`, the shape Meta asks for. The address shows how far the deletion is."""
+        who, when = self._signed(signed_request)
+        code = secrets.token_hex(16)
+        self._as_worker(lambda worker: self.repo.delete_data(worker, who, code, when))
+        self._clean_after_call()
+        logger.info("meta: a data deletion was asked for")
+        return {"url": f"{self.base}{DATA_DELETION_PATH}/{code}", "confirmation_code": code}
+
+    def deletion_status(self, code: str) -> dict[str, Any]:
+        if not _DELETION_CODE.fullmatch(code):
+            raise not_found()
+        found = self._as_worker(lambda worker: self.repo.deletion_status(worker, code))
+        if not found.get("found"):
+            raise not_found()
+        return {"confirmation_code": code, "status": "completed" if found.get("completed") else "in_progress", "requested_at": found.get("requested_at")}
+
+    # ------------------------------------------------------------------------------------------------------------- is it still working?
+    def check_health(self, worker_token: str) -> None:
+        """Once a day for each connected Page: is our app still sent its leads, and does the token still work? What is wrong goes to "needs attention"; a passing trouble changes nothing."""
+        for item in self.repo.checks_due(worker_token, CHECKS_PER_TICK):
+            tenant_id, page_id = uuid.UUID(str(item["tenant_id"])), str(item["page_id"])
+            try:
+                page_token = self.secrets.page_token(tenant_id, page_id)
+                problem = "token" if page_token is None else None if self.graph.is_subscribed(page_id, page_token) else "subscription"
+            except SecretStoreError:
+                continue
+            except MetaError as exc:
+                logger.info("meta check: reason=%s %s", exc.reason, exc.detail)
+                problem = exc.reason if exc.reason in ("token", "permission") else None
+            if problem is not None:
+                self.repo.flag(worker_token, tenant_id, page_id, problem)
+
     # ------------------------------------------------------------------------------------------------------------- the worker's pass
     def run(self, worker_token: str) -> None:
-        """Every tick: leads that are due are fetched (first tries that failed, retries), and tokens that must be forgotten are deleted from the secret store."""
+        """Every tick: leads that are due are fetched (first tries that failed, retries), tokens that must be forgotten are deleted from the secret store, and a few connected Pages are checked."""
         if self.inbox is not None:
             for _ in range(WORKER_ROUNDS):
                 if self.inbox.process_due(worker_token)["claimed"] < BATCH:
                     break
         self.clean_secrets(worker_token)
+        self.check_health(worker_token)
 
     def clean_secrets(self, worker_token: str, limit: int = 20) -> int:
         """Deletes what the database says must go (a finished or expired sign-in, a removed Page token), then says so. What cannot be deleted now is asked again next time. How many are done."""

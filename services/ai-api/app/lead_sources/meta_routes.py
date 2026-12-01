@@ -3,9 +3,13 @@
   POST /v1/tenants/{tenant_id}/lead-sources/meta/connect              Owner, Admin (the code when they turned the authenticator on): {authorize_url}; with JOBS on the body carries consent_confirmed
   GET  /v1/tenants/{tenant_id}/lead-sources/meta/pages                Owner, Admin: {items: [{id, name, selected}]}
   POST /v1/tenants/{tenant_id}/lead-sources/meta/pages/{page_id}/select   Owner, Admin (second factor as for connect): {id, name, selected}
+  POST /v1/tenants/{tenant_id}/lead-sources/meta/disconnect           Owner, Admin: the Facebook card (leads already received stay)
   GET  /v1/integrations/meta-leads/callback                           PUBLIC (Facebook sends the browser): 303 to the web's Lead sources page with ?meta=connected|denied|missing_permission|expired|error
   GET  /v1/webhooks/meta-leads                                        PUBLIC: Meta's handshake (META_LEADS_VERIFY_TOKEN)
   POST /v1/webhooks/meta-leads                                        PUBLIC: the ONE webhook of the app for every Page, signed with the app secret; the lead ids are kept, then 200; 503 if they cannot be
+  POST /v1/webhooks/meta-leads/deauthorize                            PUBLIC: Meta's "this person removed the app" (form field signed_request)
+  POST /v1/webhooks/meta-leads/data-deletion                          PUBLIC: Meta's data-deletion request (signed_request): {url, confirmation_code}
+  GET  /v1/webhooks/meta-leads/data-deletion/{code}                   PUBLIC: how far that deletion is (the code is the credential)
 
 NOTE: no `from __future__ import annotations` here (the dependencies are attached to the endpoint signatures at registration time)."""
 
@@ -13,6 +17,7 @@ import asyncio
 import json
 import logging
 from typing import Annotated, Any
+from urllib.parse import parse_qsl
 
 from fastapi import APIRouter, Depends, Header, Query, Request
 from fastapi.responses import PlainTextResponse, RedirectResponse, Response
@@ -21,6 +26,7 @@ from app.auth.deps import Runtime, TenantContext, get_runtime, require_tenant_ro
 from app.errors import ApiError, not_found
 from app.lead_sources import consent_tick
 from app.lead_sources.meta_connect import MetaLeadsService
+from app.lead_sources.models import Card
 from app.tenancy.models import Role
 from app.tenancy.repository import TokenRejected
 
@@ -71,6 +77,14 @@ def meta_select(page_id: str, ctx: ManagerStrong, runtime: RuntimeDep) -> dict[s
     return meta_leads(runtime).select(ctx.principal.token, ctx.tenant.id, ctx.principal.user_id, page_id)
 
 
+@member_router.post("/disconnect", response_model=Card)
+def meta_disconnect(ctx: Manager, runtime: RuntimeDep) -> dict[str, Any]:
+    """Disconnect Facebook: the Page stops sending its leads and its token is deleted; the leads already received stay. The Facebook card."""
+    meta_leads(runtime)
+    assert runtime.lead_sources is not None  # noqa: S101 - meta_leads() proved it
+    return runtime.lead_sources.card_disconnect(ctx.principal.token, ctx.tenant.id, "meta")
+
+
 @callback_router.get("/callback")
 def meta_callback(request: Request, runtime: RuntimeDep) -> Response:
     """Facebook sends the browser back here. Never answers with data: a redirect to the web's Lead sources page."""
@@ -118,3 +132,34 @@ async def meta_webhook(request: Request, runtime: RuntimeDep, x_hub_signature_25
         payload = None   # the signature is still checked first
     await asyncio.to_thread(service.receive, raw, x_hub_signature_256, payload)
     return {"ok": True}
+
+
+MAX_SIGNED_REQUEST = 8192
+
+
+async def _signed_request(request: Request) -> str | None:
+    """The `signed_request` field of Meta's form post."""
+    raw = await _bounded(request, MAX_SIGNED_REQUEST)
+    try:
+        return dict(parse_qsl(raw.decode("ascii"), max_num_fields=10)).get("signed_request")
+    except (UnicodeDecodeError, ValueError):
+        return None
+
+
+@webhook_router.post("/deauthorize")
+async def meta_deauthorize(request: Request, runtime: RuntimeDep) -> dict[str, bool]:
+    service = meta_leads(runtime)
+    await asyncio.to_thread(service.deauthorize, await _signed_request(request))
+    return {"ok": True}
+
+
+@webhook_router.post("/data-deletion")
+async def meta_data_deletion(request: Request, runtime: RuntimeDep) -> dict[str, str]:
+    service = meta_leads(runtime)
+    return await asyncio.to_thread(service.delete_data, await _signed_request(request))
+
+
+@webhook_router.get("/data-deletion/{code}")
+def meta_data_deletion_status(code: str, runtime: RuntimeDep, response: Response) -> dict[str, Any]:
+    response.headers["Cache-Control"] = "no-store"
+    return meta_leads(runtime).deletion_status(code)
