@@ -1623,37 +1623,6 @@
    "gender_source": "name"
   },
   {
-   "id": "te-pooja_conversation",
-   "language": "te",
-   "name": "Pooja",
-   "label": "Conversation",
-   "gender": "female",
-   "sounds_like": "warm_friendly",
-   "best_for": ["retail", "clinic"],
-   "tags": [
-    "warm"
-   ],
-   "recommended": false,
-   "default": false,
-   "provider": "sarvam",
-   "primary": {
-    "engine": "sarvam_v4",
-    "model": "bulbul:v4-flash",
-    "voice": "pooja_te_conversation",
-    "label": "Pooja"
-   },
-   "fallback": {
-    "engine": "cartesia",
-    "model": "sonic-3.6",
-    "voice": "cf061d8b-a752-4865-81a2-57570a6e0565",
-    "gender": "female",
-    "label": "Ramya"
-   },
-   "listed": true,
-   "to_confirm_by_native_listener": true,
-   "gender_source": "name"
-  },
-  {
    "id": "kn-chaitra_narration",
    "language": "kn",
    "name": "Chaitra",

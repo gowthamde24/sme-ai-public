@@ -2129,16 +2129,6 @@
    "status": "draft"
   },
   {
-   "voice_id": "te-pooja_conversation",
-   "language": "te",
-   "engine": "sarvam_v4",
-   "seconds": 6.9,
-   "bytes": 41996,
-   "sha256": "a12a1974659b79770815158c23bde5df525417715d4b6b20e5ca2470d1cc52bc",
-   "sentence": "నమస్కారం అండీ, నేను Pooja, మీ assistant ని. ఈ రోజు మీకు ఎలా help చేయగలను?",
-   "status": "draft"
-  },
-  {
    "voice_id": "te-ramya",
    "language": "te",
    "engine": "cartesia",

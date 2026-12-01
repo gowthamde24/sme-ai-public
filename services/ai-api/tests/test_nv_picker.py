@@ -156,7 +156,7 @@ def test_any_member_reads_the_catalogue_with_sample_urls_and_the_default_active(
     assert r.status_code == 200 and body["gender"] == "female" and [x["language"] for x in body["languages"]] == ["te", "en", "hi", "kn", "ta", "ml"]
     te = body["languages"][0]
     assert te["default_id"] == "te-bhavani" and te["chosen_id"] is None and te["active_id"] == "te-bhavani"
-    assert {v["gender"] for v in te["voices"]} == {"female", "male"} and len(te["voices"]) == te["total"] >= 14, "every voice of the language: the screen filters"
+    assert {v["gender"] for v in te["voices"]} == {"female", "male"} and len(te["voices"]) == te["total"] >= 13, "every voice of the language: the screen filters"
     by_provider = {v["id"]: v["provider"] for v in te["voices"]}
     assert by_provider["te-ramya"] == "cartesia" and by_provider["te-kavitha"] == "sarvam" and by_provider["te-charan"] == "cartesia" and by_provider["te-tarun"] == "sarvam" and {"cartesia", "sarvam"} == set(by_provider.values())
     first = te["voices"][0]
