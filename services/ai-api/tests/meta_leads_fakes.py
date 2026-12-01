@@ -73,7 +73,7 @@ class FakeMetaRepo:
     def _json(self, tenant: uuid.UUID) -> dict[str, Any]:
         r = self._row(tenant)
         return {"status": r["status"], "page_id": r.get("page_id"), "page_name": r.get("page_name"), "problem": r.get("problem"), "signin": bool(r.get("signin_at")) and not r.get("purge_signin"),
-                "signin_at": r.get("signin_at"), "connected_at": None, "last_lead_at": None, "source_id": r.get("source_id"), "source_status": self.sources.get(tenant, {}).get("status"),
+                "signin_at": r.get("signin_at"), "connected_at": r.get("connected_at"), "last_lead_at": None, "source_id": r.get("source_id"), "source_status": self.sources.get(tenant, {}).get("status"),
                 "waiting": r.get("waiting", 0), "failed": r.get("failed", 0)}
 
     def _seen(self, method: str, token: str) -> None:
@@ -185,6 +185,7 @@ class FakeMetaRepo:
         if any(t != tenant_id and o.get("page_id") == page_id for t, o in self.rows.items()):
             return "taken"
         self.sources[tenant_id] = {"status": "active", "id": str(uuid.uuid5(tenant_id, "meta-source")), "version": r.get("version")}
+        r.update(connected_at=r.get("connected_at") or "2026-11-30T10:00:00+00:00")
         r.update(status="connected", page_id=page_id, page_name=page_name, source_id=self.sources[tenant_id]["id"], problem=None, fb_user_hash=r["signin_user_hash"], purge_token=False, purge_signin=True, failed=0)
         return "claimed"
 
@@ -243,6 +244,25 @@ class InboxRepo(FakeMetaRepo):
                 stored += 1
                 self.inbox.append({**lead, "id": str(uuid.uuid4()), "tenant_id": str(tenant), "status": "waiting", "attempts": 0, "reason": None, "due": True, "late": False})
         return {"leads": len(leads), "stored": stored, "already": already, "unrouted": unrouted}
+
+    def receive_fetched(self, worker_token: str, tenant_id: uuid.UUID, page_id: str, leads: list[dict[str, str | None]]) -> dict[str, Any]:
+        """Migration 20261231995100: only for the Page this business holds; a lead made before the connection is not taken; a fetched lead is always "late"."""
+        self._worker("receive_fetched", worker_token)
+        if "receive_fetched" in self.broken:
+            raise UpstreamError("no such function")
+        assert 1 <= len(leads) <= 50
+        if self.holder(page_id) != tenant_id or self.rows[tenant_id].get("status") != "connected":
+            raise MetaLinkStateError("SM921")
+        taken = stored = 0
+        for lead in leads:
+            if str(lead["created_at"]) < str(self.rows[tenant_id]["connected_at"]):
+                continue
+            taken += 1
+            if not any(i["tenant_id"] == str(tenant_id) and i["leadgen_id"] == lead["leadgen_id"] for i in self.inbox):
+                stored += 1
+                self.inbox.append({"page_id": page_id, "leadgen_id": lead["leadgen_id"], "form_id": lead["form_id"], "id": str(uuid.uuid4()), "tenant_id": str(tenant_id), "status": "waiting", "attempts": 0, "reason": None,
+                                   "due": True, "late": True, "made_at": lead["created_at"]})
+        return {"taken": taken, "stored": stored, "already": taken - stored}
 
     def claim(self, worker_token: str, limit: int) -> list[dict[str, Any]]:
         self._worker("claim", worker_token)

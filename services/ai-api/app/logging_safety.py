@@ -20,6 +20,7 @@ from typing import Any
 # complete), plus the framework's documentation routes. Anything else in a path is user-supplied.
 ROUTE_WORDS = frozenset(
     {
+        "fetch-recent",   # POST /lead-sources/meta/fetch-recent (1 Dec)
         "check",
         "payments-check",
         "invoices.zip",

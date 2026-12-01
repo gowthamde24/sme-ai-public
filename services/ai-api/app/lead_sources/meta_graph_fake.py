@@ -90,6 +90,17 @@ class FakeMetaGraph:
         self._page_token(page_id, page_token)
         self.subscribed.discard(page_id)
 
+    def form_ids(self, page_id: str, page_token: str, limit: int) -> list[str]:
+        self._step("form_ids")
+        self._page_token(page_id, page_token)
+        return [form_id for form_id, (page, _form) in self.forms.items() if page == page_id][:limit]
+
+    def form_lead_refs(self, form_id: str, page_token: str, since: int, limit: int) -> list[tuple[str, str]]:
+        self._step("form_lead_refs")
+        page_id = self.forms[form_id][0]
+        self._page_token(page_id, page_token)
+        return [(lead_id, str(body.get("created_time") or "")) for lead_id, (page, body) in self.leads.items() if page == page_id and body.get("form_id") == form_id][:limit]   # `since` is not applied here: the caller must not trust Meta's filter
+
     def lead(self, leadgen_id: str, page_token: str) -> dict[str, Any]:
         self._step("lead")
         if leadgen_id not in self.leads:

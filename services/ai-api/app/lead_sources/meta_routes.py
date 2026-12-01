@@ -3,6 +3,7 @@
   POST /v1/tenants/{tenant_id}/lead-sources/meta/connect              Owner, Admin (the code when they turned the authenticator on): {authorize_url}; with JOBS on the body carries consent_confirmed
   GET  /v1/tenants/{tenant_id}/lead-sources/meta/pages                Owner, Admin: {items: [{id, name, selected}]}
   POST /v1/tenants/{tenant_id}/lead-sources/meta/pages/{page_id}/select   Owner, Admin (second factor as for connect): {id, name, selected}
+  POST /v1/tenants/{tenant_id}/lead-sources/meta/fetch-recent         Owner, Admin (second factor as for connect): the connected Page's leads since the connection -> {forms, found, added, already}; they never start a call or message
   POST /v1/tenants/{tenant_id}/lead-sources/meta/disconnect           Owner, Admin: the Facebook card (leads already received stay)
   POST /v1/integrations/meta-leads/finish                             signed in (who started the sign-in): the web's return page hands over {state, code, error} -> {tenant_id, result}
   GET  /v1/webhooks/meta-leads                                        PUBLIC: Meta's handshake (META_LEADS_VERIFY_TOKEN)
@@ -48,6 +49,7 @@ webhook_router = APIRouter(prefix="/v1/webhooks/meta-leads", tags=["webhooks"])
 MAX_DELIVERY = 1_048_576   # Meta batches up to 1,000 updates in one delivery
 _NO_STORE = {"Cache-Control": "no-store", "Referrer-Policy": "no-referrer", "X-Robots-Tag": "noindex, nofollow"}
 SWEEPS = SlidingWindow(10, 60)   # the worker asks once a minute
+FETCHES = SlidingWindow(3, 600)   # "fetch recent leads": three presses in ten minutes for one workspace (per API process)
 
 
 def meta_leads(runtime: Runtime) -> MetaLeadsService:
@@ -91,6 +93,24 @@ def meta_pages(ctx: Manager, runtime: RuntimeDep, response: Response) -> dict[st
 def meta_select(page_id: str, ctx: ManagerStrong, runtime: RuntimeDep) -> dict[str, Any]:
     """Connect this Page: its new leads arrive by themselves. One Page per business, one business per Page."""
     return meta_leads_here(runtime, ctx.tenant.id).select(ctx.principal.token, ctx.tenant.id, ctx.principal.user_id, page_id)
+
+
+class FetchRecentOut(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    forms: int
+    found: int
+    added: int
+    already: int
+
+
+@member_router.post("/fetch-recent", response_model=FetchRecentOut)
+def meta_fetch_recent(ctx: ManagerStrong, runtime: RuntimeDep) -> dict[str, int]:
+    """Fetch the connected Page's leads made since the connection (for when Meta has not sent them). They are stored like any lead and never start an automatic call or message. No body."""
+    service = meta_leads_here(runtime, ctx.tenant.id)
+    key = str(ctx.tenant.id)
+    if not FETCHES.allow(key):
+        raise ApiError(429, "meta_try_later", "Too many connection attempts. Try again in a few minutes.", retry_after=int(FETCHES.retry_after(key)))
+    return service.fetch_recent(ctx.principal.token, ctx.tenant.id)
 
 
 @member_router.post("/disconnect", response_model=Card)
