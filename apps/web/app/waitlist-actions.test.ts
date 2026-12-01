@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const postWaitlist = vi.fn();
-vi.mock("@/lib/api/waitlist", () => ({ postWaitlist: (v: unknown) => postWaitlist(v) }));
+vi.mock("@/lib/api/waitlist", () => ({ postWaitlist: (v: unknown, who: unknown) => postWaitlist(v, who) }));
 const allow = vi.fn(() => true);
 vi.mock("@/lib/site/lead-limit", () => ({ sharedLeadLimiter: () => ({ allow }) }));
 vi.mock("next/headers", () => ({ headers: async () => ({ get: (n: string) => (n === "x-forwarded-for" ? "203.0.113.9" : null) }) }));
@@ -20,7 +20,7 @@ describe("joinWaitlist (job DQ)", () => {
   it("posts a checked record to the API when the waitlist is on (WAITLIST=1, or unset in website mode)", async () => {
     vi.stubEnv("WAITLIST", "1");
     expect(await joinWaitlist(form)).toEqual({ ok: true });
-    expect(postWaitlist).toHaveBeenCalledWith({ name: "Lakshmi", businessType: "textiles", city: "Guntur", phone: null, email: "owner@shop.example", language: "en", marketingOptIn: false });
+    expect(postWaitlist).toHaveBeenCalledWith({ name: "Lakshmi", businessType: "textiles", city: "Guntur", phone: null, email: "owner@shop.example", language: "en", marketingOptIn: false }, { token: undefined, ip: "203.0.113.9" });
     vi.unstubAllEnvs();
     vi.stubEnv("SITE_MODE", "website");
     vi.stubEnv("WAITLIST_API_BASE", "https://api.stack19.com");
@@ -80,6 +80,15 @@ describe("joinWaitlist (job DQ)", () => {
     expect(await joinWaitlist(form)).toEqual({ ok: false, error: "rate" });
     expect(allow).toHaveBeenCalledWith("203.0.113.9");
     expect(postWaitlist).not.toHaveBeenCalled();
+  });
+
+  it("with the check on, a real post hands the token and the address to the call (which knows where the token goes); no usable token means no call at all", async () => {
+    vi.stubEnv("WAITLIST", "1");
+    vi.stubEnv("TURNSTILE_SITE_KEY", "1x00000000000000000000AA");
+    for (const turnstileToken of [undefined, "short", 5]) expect(await joinWaitlist({ ...form, turnstileToken })).toEqual({ ok: false, error: "check" });
+    expect(postWaitlist).not.toHaveBeenCalled();
+    expect(await joinWaitlist({ ...form, turnstileToken: "a-token-from-the-box" })).toEqual({ ok: true });
+    expect(postWaitlist).toHaveBeenCalledWith(expect.objectContaining({ name: "Lakshmi" }), { token: "a-token-from-the-box", ip: "203.0.113.9" });
   });
 
   it("hands the API's answer back (a rate limit or a down API is not a thank-you)", async () => {

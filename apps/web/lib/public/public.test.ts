@@ -88,7 +88,7 @@ describe("storeTalk posts to C1's contact route", async () => {
   const policy = await import("@/lib/api/policy");
   const value = { name: "Asha", phone: "+919876543210", email: null, type: "clinic" as const, time: "morning" as const, what: "", lang: "en" };
   const pub = (impl: (path: string, init?: { body?: unknown }) => Promise<unknown>) => {
-    vi.spyOn(client, "apiPublicRequest").mockImplementation(impl as never);
+    vi.spyOn(client, "apiPublicRequest").mockImplementation(((path: string, init?: { body?: unknown }) => (path === "/v1/privacy/notice" ? Promise.resolve({ privacy_version: "p1" }) : impl(path, init))) as never);
     vi.spyOn(policy, "getCurrentPolicies").mockResolvedValue({ terms: "t1", privacy: "p1" });
   };
   const refuse = (status: number, code: string) => new client.ApiRequestError(status, code, "x");

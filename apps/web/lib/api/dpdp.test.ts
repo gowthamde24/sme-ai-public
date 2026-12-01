@@ -78,22 +78,42 @@ describe("the person's consents", () => {
   });
 });
 
-describe("raising a grievance (public, no sign-in)", () => {
+describe("raising a grievance (a public route; a signed-in person's session goes with it)", () => {
   const input = { name: "Lakshmi", contact: "lakshmi@shop.example", kind: "erasure" as const, details: "Please erase my number.", language: "te" as const };
+  const ANSWER = { reference: "GR-2026-000123", status: "received", received_at: "2026-10-27T05:00:00Z", answer_due_on: "2026-11-26", answer_within_days: 30 };
+  it("a session the API does not accept does not lose the complaint: sent once more without it, with the same grievance id", async () => {
+    apiPublicRequest.mockReset();
+    apiPublicRequest.mockRejectedValueOnce(new ApiRequestError(401, "unauthorized", "x")).mockResolvedValueOnce(ANSWER);
+    expect(await postGrievance(input, "same-id", "an-old-session")).toMatchObject({ ok: true, reference: "GR-2026-000123" });
+    expect(apiPublicRequest).toHaveBeenCalledTimes(2);
+    const [first, second] = apiPublicRequest.mock.calls.map((c) => c[1] as { headers?: unknown; body: { grievance_id: string } });
+    expect(first.headers).toEqual({ Authorization: "Bearer an-old-session" });
+    expect(second).not.toHaveProperty("headers");
+    expect(second.body.grievance_id).toBe(first.body.grievance_id);
+  });
+  it("only a 401 is sent again: any other refusal is told as it is", async () => {
+    for (const [status, code, word] of [[429, "rate_limited", "rate"], [403, "forbidden", "down"], [500, "x", "down"]] as const) {
+      apiPublicRequest.mockReset();
+      apiPublicRequest.mockRejectedValue(new ApiRequestError(status, code, "x"));
+      expect(await postGrievance(input, "id", "session")).toEqual({ ok: false, error: word });
+      expect(apiPublicRequest).toHaveBeenCalledTimes(1);
+    }
+    apiPublicRequest.mockReset();
+  });
   it("posts the contract's fields with a grievance id and reads the reference and the day the answer is due", async () => {
     apiPublicRequest.mockResolvedValue({ reference: "GR-2026-000123", status: "received", received_at: "2026-10-27T05:00:00Z", answer_due_on: "2026-11-26", answer_within_days: 30 });
-    expect(await postGrievance(input, "6f1d1f5e-1c8b-4f5a-9c2e-0a1b2c3d4e5f")).toEqual({ ok: true, reference: "GR-2026-000123", answerDueOn: "2026-11-26", answerWithinDays: 30 });
-    expect(apiPublicRequest).toHaveBeenCalledWith("/v1/privacy/grievance", { method: "POST", body: { grievance_id: "6f1d1f5e-1c8b-4f5a-9c2e-0a1b2c3d4e5f", name: "Lakshmi", contact: "lakshmi@shop.example", kind: "erasure", details: "Please erase my number.", language: "te", captcha_token: null } });
+    expect(await postGrievance(input, "6f1d1f5e-1c8b-4f5a-9c2e-0a1b2c3d4e5f", "the-session")).toEqual({ ok: true, reference: "GR-2026-000123", answerDueOn: "2026-11-26", answerWithinDays: 30 });
+    expect(apiPublicRequest).toHaveBeenCalledWith("/v1/privacy/grievance", { method: "POST", body: { grievance_id: "6f1d1f5e-1c8b-4f5a-9c2e-0a1b2c3d4e5f", name: "Lakshmi", contact: "lakshmi@shop.example", kind: "erasure", details: "Please erase my number.", language: "te", captcha_token: null }, headers: { Authorization: "Bearer the-session" } });
   });
   it("a rate limit is 'rate', a refusal of the form 'invalid', anything else 'down'; a reference that is not one is never shown as a receipt", async () => {
     apiPublicRequest.mockRejectedValueOnce(new ApiRequestError(429, "rate_limited", "x", undefined, undefined, 30));
-    expect(await postGrievance(input, "id")).toEqual({ ok: false, error: "rate" });
+    expect(await postGrievance(input, "id", "the-session")).toEqual({ ok: false, error: "rate" });
     apiPublicRequest.mockRejectedValueOnce(new ApiRequestError(422, "invalid", "x"));
-    expect(await postGrievance(input, "id")).toEqual({ ok: false, error: "invalid" });
+    expect(await postGrievance(input, "id", "the-session")).toEqual({ ok: false, error: "invalid" });
     apiPublicRequest.mockRejectedValueOnce(new ApiRequestError(503, "api_unreachable", "x"));
-    expect(await postGrievance(input, "id")).toEqual({ ok: false, error: "down" });
+    expect(await postGrievance(input, "id", "the-session")).toEqual({ ok: false, error: "down" });
     apiPublicRequest.mockResolvedValueOnce({ reference: "<script>", answer_due_on: "2026-11-26", answer_within_days: 30 });
-    expect(await postGrievance(input, "id")).toEqual({ ok: false, error: "down" });
-    expect(await postGrievance({ ...input, kind: "hack" as never }, "id")).toEqual({ ok: false, error: "invalid" });
+    expect(await postGrievance(input, "id", "the-session")).toEqual({ ok: false, error: "down" });
+    expect(await postGrievance({ ...input, kind: "hack" as never }, "id", "the-session")).toEqual({ ok: false, error: "invalid" });
   });
 });

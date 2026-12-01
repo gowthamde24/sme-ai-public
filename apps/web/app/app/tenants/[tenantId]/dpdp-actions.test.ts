@@ -40,11 +40,11 @@ describe("the grievance action", () => {
   const form = { name: "  Lakshmi  ", contact: "lakshmi@shop.example", kind: "erasure", details: "Please erase my number.", language: "hi" };
   it("checks every field, then sends a clean grievance", async () => {
     expect(await grievanceAction(T, form)).toMatchObject({ ok: true, reference: "GR-2026-000001" });
-    expect(raiseGrievance).toHaveBeenCalledWith({ name: "Lakshmi", contact: "lakshmi@shop.example", kind: "erasure", details: "Please erase my number.", language: "hi" });
+    expect(raiseGrievance).toHaveBeenCalledWith("tok-1", { name: "Lakshmi", contact: "lakshmi@shop.example", kind: "erasure", details: "Please erase my number.", language: "hi" });
   });
   it("an unknown kind is 'other', an unknown language English, control characters are cut from the details, and the details are at most 4000 characters", async () => {
     await grievanceAction(T, { ...form, kind: "hack", language: "xx", details: `a\u0000b${"z".repeat(5000)}` });
-    const sent = raiseGrievance.mock.calls[0][0];
+    const sent = raiseGrievance.mock.calls[0][1];
     expect(sent.kind).toBe("other");
     expect(sent.language).toBe("en");
     expect(sent.details.startsWith("a b")).toBe(true);
