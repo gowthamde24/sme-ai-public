@@ -18,6 +18,7 @@ from app.lead_sources.meta_graph import REQUIRED_PERMISSIONS, MetaPageAccess
 from app.lead_sources.meta_wiring import build_meta_leads
 from app.lead_sources.service import LeadSourcesService
 from app.lead_sources.wiring import build_lead_sources
+from app.tenancy.repository import TokenRejected
 from tests.dr_sources_fakes import FakeLeadSourcesRepository, Receiver
 from tests.fakes import TENANT_A, TENANT_B, auth, make_client
 from tests.meta_leads_fakes import APP_SECRET, BASE, VERIFY, WEB, WORKER, World
@@ -314,6 +315,16 @@ def test_a_refused_subscription_changes_nothing(reason: str, expected: tuple[int
     client, world = signed_in()
     world.graph.fail["subscribe"] = MetaError(reason)
     assert code_of(select(client)) == expected and "claim_page" not in world.repo.calls and "conn-meta-leads=" not in world.stored()
+
+
+def test_our_own_refused_worker_sign_in_never_signs_the_person_out() -> None:
+    client, world = signed_in()
+
+    def refused(*args: Any) -> bool:
+        raise TokenRejected("PGRST301")
+
+    world.repo.page_free = refused  # type: ignore[method-assign]
+    assert code_of(select(client)) == (503, "meta_receiving_unavailable") and world.scheduler.invalidated == 1
 
 
 def test_a_token_that_cannot_be_stored_leaves_a_connection_that_says_connect_again() -> None:

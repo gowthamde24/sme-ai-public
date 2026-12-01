@@ -253,11 +253,14 @@ class MetaLeadsService:
             raise ApiError(*PAGE_UNAVAILABLE)
         if not page.can_advertise:
             raise ApiError(*NO_ADVERTISE)
-        sched = self.scheduler.token()
-        if not self.repo.page_free(sched, tenant_id, page.id):
-            raise ApiError(*PAGE_TAKEN)
+        sched = self._worker()
         try:
+            if not self.repo.page_free(sched, tenant_id, page.id):
+                raise ApiError(*PAGE_TAKEN)
             result = self._attach(sched, tenant_id, member_id, page)
+        except TokenRejected:   # OUR worker sign-in was refused, not the person's: they must not be signed out for it
+            self.scheduler.invalidate()
+            raise ApiError(*RECEIVING_DOWN) from None
         except MetaError as exc:
             logger.info("meta connect: the Page could not be subscribed: reason=%s %s", exc.reason, exc.detail)
             raise ApiError(*(SIGNIN_EXPIRED if exc.reason == "token" else PERMISSION_MISSING if exc.reason == "permission" else META_DOWN)) from None
@@ -287,6 +290,8 @@ class MetaLeadsService:
         self.repo.disconnect(token, tenant_id)
         try:
             self.clean_secrets(self.scheduler.token(), limit=CLEAN_NOW)
+        except TokenRejected:
+            self.scheduler.invalidate()
         except (SignInError, RepositoryError) as exc:   # disconnected all the same: the database remembers what to delete and the worker does it
             logger.warning("meta disconnect: the tokens wait to be deleted (%s)", exc.__class__.__name__)
         logger.info("meta disconnected")
@@ -315,6 +320,8 @@ class MetaLeadsService:
     def _clean_after_call(self) -> None:
         try:
             self.clean_secrets(self._worker(), limit=CLEAN_NOW)
+        except TokenRejected:
+            self.scheduler.invalidate()
         except (ApiError, RepositoryError) as exc:
             logger.warning("meta callback: tokens wait to be deleted (%s)", exc.__class__.__name__)
 
