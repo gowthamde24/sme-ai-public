@@ -16329,5 +16329,174 @@
    "ta": "draft"
   },
   "ta": "Call line என்பது ஒரே நேரத்தில் ஒரு call. ஒவ்வொரு plan-இலும் 1 உண்டு. பல customers ஒரே நேரத்தில் அழைத்தால், கூடுதல் call lines (ஒவ்வொன்றுக்கும் மாதம் ₹{line}) மூலம் அதிக calls ஒரே நேரத்தில் நடக்கும்."
+ },
+ "v9.smp.eye": {
+  "en": "Sample calls",
+  "te": "శాంపిల్ కాల్స్",
+  "hi": "सैंपल कॉल",
+  "kn": "ಸ್ಯಾಂಪಲ್ ಕಾಲ್‌ಗಳು",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed",
+   "ta": "draft"
+  },
+  "ta": "Sample calls"
+ },
+ "v9.smp.h": {
+  "en": "Listen to a sample call",
+  "te": "ఒక శాంపిల్ కాల్ వినండి",
+  "hi": "एक सैंपल कॉल सुनें",
+  "kn": "ಒಂದು ಸ್ಯಾಂಪಲ್ ಕಾಲ್ ಕೇಳಿ",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed",
+   "ta": "draft"
+  },
+  "ta": "Listen to a sample call"
+ },
+ "v9.smp.sub": {
+  "en": "Each one is a sample written for this page, spoken by AI voices.",
+  "te": "ప్రతిదీ ఈ పేజీ కోసం రాసిన శాంపిల్, AI వాయిస్‌లు మాట్లాడినది.",
+  "hi": "हर एक इस पेज के लिए लिखा गया सैंपल है, AI आवाज़ों में।",
+  "kn": "ಪ್ರತಿಯೊಂದೂ ಈ ಪುಟಕ್ಕಾಗಿ ಬರೆದ ಸ್ಯಾಂಪಲ್, AI ವಾಯ್ಸ್‌ಗಳಲ್ಲಿ.",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed",
+   "ta": "draft"
+  },
+  "ta": "Each one is a sample written for this page, spoken by AI voices."
+ },
+ "v9.smp.label": {
+  "en": "Sample. Both voices are AI and the business is made up. The words were written for this sample: it is not a recorded customer call.",
+  "te": "శాంపిల్. రెండు వాయిస్‌లూ AI, బిజినెస్ కల్పితం. మాటలు ఈ శాంపిల్ కోసం రాసినవి: ఇది రికార్డ్ చేసిన కస్టమర్ కాల్ కాదు.",
+  "hi": "सैंपल। दोनों आवाज़ें AI की हैं और बिज़नेस बनाया हुआ है। शब्द इसी सैंपल के लिए लिखे गए: यह किसी ग्राहक की रिकॉर्ड की हुई कॉल नहीं है।",
+  "kn": "ಸ್ಯಾಂಪಲ್. ಎರಡೂ ವಾಯ್ಸ್‌ಗಳು AI, ಬಿಸಿನೆಸ್ ಕಲ್ಪಿತ. ಮಾತುಗಳನ್ನು ಈ ಸ್ಯಾಂಪಲ್‌ಗಾಗಿ ಬರೆಯಲಾಗಿದೆ: ಇದು ರೆಕಾರ್ಡ್ ಮಾಡಿದ ಗ್ರಾಹಕರ ಕಾಲ್ ಅಲ್ಲ.",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed",
+   "ta": "draft"
+  },
+  "ta": "Sample. Both voices are AI and the business is made up. The words were written for this sample: it is not a recorded customer call."
+ },
+ "v9.smp.play": {
+  "en": "Play",
+  "te": "ప్లే",
+  "hi": "प्ले",
+  "kn": "ಪ್ಲೇ",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed",
+   "ta": "draft"
+  },
+  "ta": "Play"
+ },
+ "v9.smp.pause": {
+  "en": "Pause",
+  "te": "పాజ్",
+  "hi": "पॉज़",
+  "kn": "ಪಾಸ್",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed",
+   "ta": "draft"
+  },
+  "ta": "Pause"
+ },
+ "v9.smp.seek": {
+  "en": "Position in the recording",
+  "te": "రికార్డింగ్‌లో స్థానం",
+  "hi": "रिकॉर्डिंग में जगह",
+  "kn": "ರೆಕಾರ್ಡಿಂಗ್‌ನಲ್ಲಿ ಸ್ಥಾನ",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed",
+   "ta": "draft"
+  },
+  "ta": "Position in the recording"
+ },
+ "v9.smp.time": {
+  "en": "{at} of {total}",
+  "te": "{total} లో {at}",
+  "hi": "{total} में से {at}",
+  "kn": "{total} ರಲ್ಲಿ {at}",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed",
+   "ta": "draft"
+  },
+  "ta": "{at} of {total}"
+ },
+ "v9.smp.show": {
+  "en": "Read the words",
+  "te": "మాటలు చదవండి",
+  "hi": "शब्द पढ़ें",
+  "kn": "ಮಾತುಗಳನ್ನು ಓದಿ",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed",
+   "ta": "draft"
+  },
+  "ta": "Read the words"
+ },
+ "v9.smp.hide": {
+  "en": "Hide the words",
+  "te": "మాటలు దాచండి",
+  "hi": "शब्द छिपाएँ",
+  "kn": "ಮಾತುಗಳನ್ನು ಮರೆಮಾಡಿ",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed",
+   "ta": "draft"
+  },
+  "ta": "Hide the words"
+ },
+ "v9.smp.failed": {
+  "en": "This recording could not be played here.",
+  "te": "ఈ రికార్డింగ్ ఇక్కడ ప్లే కాలేదు.",
+  "hi": "यह रिकॉर्डिंग यहाँ नहीं चल पाई।",
+  "kn": "ಈ ರೆಕಾರ್ಡಿಂಗ್ ಇಲ್ಲಿ ಪ್ಲೇ ಆಗಲಿಲ್ಲ.",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed",
+   "ta": "draft"
+  },
+  "ta": "This recording could not be played here."
+ },
+ "v9.smp.who.assistant": {
+  "en": "Assistant (AI)",
+  "te": "అసిస్టెంట్ (AI)",
+  "hi": "असिस्टेंट (AI)",
+  "kn": "ಅಸಿಸ್ಟೆಂಟ್ (AI)",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed",
+   "ta": "draft"
+  },
+  "ta": "Assistant (AI)"
+ },
+ "v9.smp.who.customer": {
+  "en": "Customer (AI voice, made up)",
+  "te": "కస్టమర్ (AI వాయిస్, కల్పితం)",
+  "hi": "ग्राहक (AI आवाज़, बनाया हुआ)",
+  "kn": "ಗ್ರಾಹಕ (AI ವಾಯ್ಸ್, ಕಲ್ಪಿತ)",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed",
+   "ta": "draft"
+  },
+  "ta": "Customer (AI voice, made up)"
  }
 }

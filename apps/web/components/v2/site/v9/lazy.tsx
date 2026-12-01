@@ -4,6 +4,7 @@ import dynamic from "next/dynamic";
 
 // rendered on the server too (the words are in the page at once); the interactive code arrives as a chunk
 export const VoicesClient = dynamic(() => import("./below").then((m) => m.VoicesClient));
+export const SampleCallsLazy = dynamic(() => import("./samples").then((m) => m.SampleCallsClient));
 export const JobsClient = dynamic(() => import("./below").then((m) => m.JobsClient));
 export const FaqClient = dynamic(() => import("./below").then((m) => m.FaqClient));
 export const HowDemoClient = dynamic(() => import("./below").then((m) => m.HowDemoClient));

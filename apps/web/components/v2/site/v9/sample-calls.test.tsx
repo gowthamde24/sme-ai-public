@@ -1,0 +1,145 @@
+import { execFileSync } from "node:child_process";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+
+import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+import { siteT } from "@/i18n/site";
+import { SITE_LANGS } from "@/i18n/site-lang";
+import { parseSampleManifest, sampleCalls } from "@/lib/site/sample-calls";
+import { clock, linesAt, type SampleCall } from "@/lib/site/sample-calls-types";
+
+vi.mock("./lazy", async () => ({ SampleCallsLazy: (await import("./samples")).SampleCallsClient }));
+
+import { V9SampleCalls } from "./SampleCalls";
+import { SampleCallsClient, type SampleWords } from "./samples";
+
+const entry = (id: string, over: Record<string, unknown> = {}) => ({ id, card: "textile", language: "te", title: { en: "A saree shop answers a call", te: "చీరల షాప్ కాల్ ఎత్తింది" }, file: `${id}.mp3`, seconds: 52.4, transcript: [{ who: "customer", start_s: 5, end_s: 9, text: "హలో" }, { who: "assistant", start_s: 0.4, end_s: 5.4, text: "నమస్కారం" }, { who: "assistant", start_s: 8, end_s: 8.6, text: "హా." }], ...over });
+const manifest = (...samples: unknown[]) => ({ version: 1, samples });
+const here = () => true;
+
+describe("the manifest", () => {
+  it("keeps good entries, lines in start order", () => {
+    const [s] = parseSampleManifest(manifest(entry("saree-shop-te")), here);
+    expect(s).toMatchObject({ id: "saree-shop-te", language: "te", src: "/samples/saree-shop-te.mp3", seconds: 52.4 });
+    expect(s.lines.map((l) => l.start)).toEqual([0.4, 5, 8]);
+  });
+  it("drops an entry whose file is not there, or that is wrong in any way (no half transcript, no path outside the folder)", () => {
+    expect(parseSampleManifest(manifest(entry("a"), entry("b")), (f) => f === "b.mp3").map((s) => s.id)).toEqual(["b"]);
+    const bad = [{ file: "../secret.mp3" }, { file: "https://x.test/a.mp3" }, { file: "a.wav" }, { id: "A B" }, { language: "fr" }, { seconds: 0 }, { seconds: "52" }, { title: { te: "x" } }, { transcript: [] }, { transcript: [{ who: "owner", start_s: 0, end_s: 1, text: "x" }] }, { transcript: [{ who: "assistant", start_s: 2, end_s: 1, text: "x" }] }, { transcript: [{ who: "assistant", start_s: 0, end_s: 1, text: " " }] }];
+    for (const over of bad) expect(parseSampleManifest(manifest(entry("a", over)), here), JSON.stringify(over)).toEqual([]);
+    for (const json of [null, [], {}, { version: 2, samples: [entry("a")] }, { version: 1 }]) expect(parseSampleManifest(json, here)).toEqual([]);
+    expect(parseSampleManifest(manifest(entry("a"), entry("a")), here)).toHaveLength(1);
+  });
+  it("is read only with SAMPLE_CALLS=1; no folder, no manifest or a broken one is simply nothing", () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), "samples-"));
+    fs.writeFileSync(path.join(dir, "manifest.json"), JSON.stringify(manifest(entry("a"), entry("gone"))));
+    fs.writeFileSync(path.join(dir, "a.mp3"), "x");
+    for (const flag of [undefined, "", "0", "mock", "true"]) expect(sampleCalls(flag as string, dir)).toEqual([]);
+    expect(sampleCalls("1", dir).map((s) => s.id)).toEqual(["a"]);
+    expect(sampleCalls("1", path.join(dir, "nowhere"))).toEqual([]);
+    fs.writeFileSync(path.join(dir, "manifest.json"), "{broken");
+    expect(sampleCalls("1", dir)).toEqual([]);
+    fs.rmSync(dir, { recursive: true, force: true });
+  });
+  it("the audio and the manifest cannot be committed by accident (the repository is public, and public/ is served to anybody)", () => {
+    const web = path.resolve(__dirname, "../../../..");
+    for (const file of ["public/samples/saree-shop-te.mp3", "public/samples/manifest.json"]) expect(() => execFileSync("git", ["check-ignore", "-q", file], { cwd: web }), file).not.toThrow();
+    expect(execFileSync("git", ["ls-files", "public/samples"], { cwd: web }).toString().trim()).toBe("public/samples/.gitignore");
+  });
+  it("marks the lines being said (two may overlap), and the last one said in a pause", () => {
+    const lines = [{ start: 0, end: 5 }, { start: 4, end: 4.5 }, { start: 8, end: 9 }].map((l) => ({ ...l, who: "assistant" as const, text: "x" }));
+    expect(linesAt(lines, 4.2)).toEqual([0, 1]);
+    expect(linesAt(lines, 6)).toEqual([1]);
+    expect(linesAt(lines, 8)).toEqual([2]);
+    expect(linesAt(lines.slice(2), 1)).toEqual([]);
+    expect([clock(0), clock(52.4), clock(61)]).toEqual(["0:00", "0:52", "1:01"]);
+  });
+});
+
+type Made = { src: string; preload: string; currentTime: number; play: ReturnType<typeof vi.fn>; pause: ReturnType<typeof vi.fn>; ontimeupdate: (() => void) | null; onended: (() => void) | null; onerror: (() => void) | null };
+const made: Made[] = [];
+beforeEach(() => {
+  made.length = 0;
+  vi.stubGlobal("Audio", class { src = ""; preload = ""; currentTime = 0; play = vi.fn(async () => undefined); pause = vi.fn(); ontimeupdate = null; onended = null; onerror = null; constructor() { made.push(this as unknown as Made); } });
+});
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+});
+
+const WORDS: SampleWords = { play: "Play", pause: "Pause", seek: "Position in the recording", time: "{at} of {total}", show: "Read the words", hide: "Hide the words", label: "Sample. Both voices are AI.", failed: "Could not play.", who: { assistant: "Assistant (AI)", customer: "Customer (AI voice, made up)" } };
+const two = (): SampleCall[] => parseSampleManifest(manifest(entry("a"), entry("b", { language: "en", title: { en: "An English call" } })), here);
+
+describe("the players", () => {
+  it("each is labelled as a sample; nothing is made or fetched before Play, and there is no volume control", () => {
+    const { container } = render(<SampleCallsClient samples={two()} words={WORDS} titleLang="en" />);
+    expect(made).toHaveLength(0);
+    expect(screen.getAllByText("Sample. Both voices are AI.")).toHaveLength(2);
+    expect(container.querySelector("audio")).toBeNull();
+    expect(screen.getAllByRole("slider")).toHaveLength(2); // the position bar only
+    for (const s of screen.getAllByRole("slider")) expect(s).toHaveAccessibleName(/^Position in the recording/);
+  });
+  it("one element plays one sample at a time, from the ready file, only after a press; the bar moves and seeks", () => {
+    render(<SampleCallsClient samples={two()} words={WORDS} titleLang="en" />);
+    const [first, second] = screen.getAllByRole("button", { name: /^Play:/ });
+    fireEvent.click(first);
+    expect(made).toHaveLength(1);
+    expect(made[0]).toMatchObject({ src: "/samples/a.mp3", preload: "none" });
+    expect(made[0].play).toHaveBeenCalledTimes(1);
+    made[0].currentTime = 8.2;
+    act(() => made[0].ontimeupdate!());
+    const bar = screen.getByRole("slider", { name: /A saree shop/ });
+    expect(bar).toHaveAttribute("aria-valuetext", "0:08 of 0:52");
+    fireEvent.change(bar, { target: { value: "5" } });
+    expect(made[0].currentTime).toBe(5);
+    fireEvent.click(second);
+    expect(made).toHaveLength(1);
+    expect(made[0].src).toBe("/samples/b.mp3");
+    expect(screen.getAllByRole("button", { name: /^Pause:/ })).toHaveLength(1);
+    expect(screen.getByRole("slider", { name: /A saree shop/ })).toBeDisabled();
+    fireEvent.click(screen.getByRole("button", { name: /^Pause:/ }));
+    expect(screen.queryByRole("button", { name: /^Pause:/ })).toBeNull();
+  });
+  it("shows the words on request with the line being heard marked, in the sample's own language", () => {
+    render(<SampleCallsClient samples={two()} words={WORDS} titleLang="te" />);
+    const card = document.querySelector('[data-sample="a"]') as HTMLElement;
+    expect(within(card).getByRole("heading")).toHaveTextContent("చీరల షాప్ కాల్ ఎత్తింది");
+    const more = within(card).getByRole("button", { name: "Read the words" });
+    expect(more).toHaveAttribute("aria-expanded", "false");
+    fireEvent.click(more);
+    fireEvent.click(within(card).getByRole("button", { name: /^Play:/ }));
+    made[0].currentTime = 8.3;
+    act(() => made[0].ontimeupdate!());
+    const lines = [...card.querySelectorAll("ol li")];
+    expect(lines.map((l) => l.getAttribute("aria-current"))).toEqual([null, "true", "true"]);
+    expect(lines[0].querySelector("span")).toHaveAttribute("lang", "te");
+  });
+  it("a recording that cannot be played says so", () => {
+    render(<SampleCallsClient samples={two()} words={WORDS} titleLang="en" />);
+    fireEvent.click(screen.getAllByRole("button", { name: /^Play:/ })[0]);
+    act(() => made[0].onerror!());
+    expect(screen.getByRole("alert")).toHaveTextContent("Could not play.");
+  });
+});
+
+describe("the section", () => {
+  it("is not there with nothing to play (the default)", () => {
+    expect(renderToStaticMarkup(<V9SampleCalls t={siteT("en")} lang="en" samples={[]} />)).toBe("");
+    vi.stubEnv("SAMPLE_CALLS", "");
+    expect(renderToStaticMarkup(<V9SampleCalls t={siteT("en")} lang="en" />)).toBe("");
+    vi.unstubAllEnvs();
+  });
+  it("says in every site language that these are samples with AI voices, made up, not a recorded customer call", () => {
+    for (const lang of SITE_LANGS) {
+      const out = renderToStaticMarkup(<V9SampleCalls t={siteT(lang)} lang={lang} samples={two()} />);
+      expect(out, lang).toContain('id="sample-calls"');
+      expect(out, lang).not.toMatch(/v9\.smp\./);
+      expect(out, lang).toContain("AI");
+    }
+    expect(renderToStaticMarkup(<V9SampleCalls t={siteT("en")} lang="en" samples={two()} />)).toContain("it is not a recorded customer call");
+  });
+});

@@ -1,0 +1,59 @@
+import fs from "node:fs";
+import path from "node:path";
+
+import { SAMPLE_LANGS, type SampleCall, type SampleCallLang, type SampleLine } from "./sample-calls-types";
+
+/**
+ * Which sample calls the home page shows. SERVER ONLY, read at each request. Nothing unless `SAMPLE_CALLS=1` (off by default: publishing waits for the voice providers' publish-terms check and the owner's release yes), and then only the entries of
+ * `public/samples/manifest.json` that are right AND whose sound file is there. No manifest, an unreadable one or no good entry = no section: that is normal. The audio and the manifest are NOT in the repository (public/samples/.gitignore): the
+ * repository is public and anything under public/ is served to anybody, whatever this switch says.
+ */
+const rec = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
+const text = (v: unknown, max: number): string | null => (typeof v === "string" && v.trim() !== "" && v.length <= max ? v.trim() : null);
+const seconds = (v: unknown, max: number): number | null => (typeof v === "number" && Number.isFinite(v) && v >= 0 && v <= max ? v : null);
+
+function readLine(v: unknown, length: number): SampleLine | null {
+  if (!rec(v)) return null;
+  const who = v.who === "assistant" || v.who === "customer" ? v.who : null;
+  const start = seconds(v.start_s, length + 1);
+  const end = seconds(v.end_s, length + 1);
+  const words = text(v.text, 500);
+  return who && start !== null && end !== null && end > start && words ? { who, start, end, text: words } : null;
+}
+
+function readSample(v: unknown, exists: (file: string) => boolean): SampleCall | null {
+  if (!rec(v)) return null;
+  const id = typeof v.id === "string" && /^[a-z0-9-]{1,60}$/.test(v.id) ? v.id : null;
+  const file = typeof v.file === "string" && /^[a-z0-9-]{1,60}\.mp3$/.test(v.file) ? v.file : null;
+  const language = (SAMPLE_LANGS as readonly unknown[]).includes(v.language) ? (v.language as SampleCallLang) : null;
+  const length = seconds(v.seconds, 600);
+  const title: Partial<Record<string, string>> = {};
+  if (rec(v.title)) for (const l of SAMPLE_LANGS) {
+    const t = text(v.title[l], 90);
+    if (t) title[l] = t;
+  }
+  if (!id || !file || !language || !length || !title.en || !Array.isArray(v.transcript) || v.transcript.length === 0 || v.transcript.length > 200) return null;
+  const lines = v.transcript.map((l) => readLine(l, length));
+  if (lines.some((l) => l === null) || !exists(file)) return null; // a transcript with a bad line is not shown half
+  return { id, language, title: title as SampleCall["title"], src: `/samples/${file}`, seconds: length, lines: (lines as SampleLine[]).sort((a, b) => a.start - b.start) };
+}
+
+export function parseSampleManifest(json: unknown, exists: (file: string) => boolean): SampleCall[] {
+  if (!rec(json) || json.version !== 1 || !Array.isArray(json.samples)) return [];
+  const out: SampleCall[] = [];
+  for (const entry of json.samples.slice(0, 12)) {
+    const sample = readSample(entry, exists);
+    if (sample && !out.some((x) => x.id === sample.id)) out.push(sample);
+  }
+  return out;
+}
+
+export function sampleCalls(flag: string | undefined = process.env.SAMPLE_CALLS, dir: string = path.join(process.cwd(), "public", "samples")): SampleCall[] {
+  if (flag !== "1") return [];
+  try {
+    const json: unknown = JSON.parse(fs.readFileSync(path.join(dir, "manifest.json"), "utf8"));
+    return parseSampleManifest(json, (file) => fs.existsSync(path.join(dir, file)));
+  } catch {
+    return [];
+  }
+}
