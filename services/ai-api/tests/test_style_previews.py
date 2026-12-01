@@ -55,7 +55,7 @@ async def test_each_clip_is_spoken_with_its_styles_own_voice_settings_and_kept_w
         return e
 
     made: list[Engine] = []
-    todo = [i for i in sp.items() if i.voice.language == "te"][:14]
+    todo = [i for i in sp.items() if i.voice.language == "hi"][:14]   # (Hindi has a Sarvam and a Cartesia voice among its first two)
     clips, sent = await sp.run(todo, make, prepare, {"cartesia": 10**6, "sarvam_v4": 10**6})
     assert all(c.ok for c in clips) and sum(sent.values()) == sum(len(i.line) for i in todo)
     calm = next(e for e, i in zip(made, todo, strict=True) if i.style == "calm_caring" and i.voice.voices.primary.engine == "sarvam_v4")
@@ -66,7 +66,7 @@ async def test_each_clip_is_spoken_with_its_styles_own_voice_settings_and_kept_w
     manifest = sp.keep(clips, out)
     assert len(list(out.glob("*.wav"))) == 14 and len(manifest["files"]) == 14
     on_disk = json.loads((out / "manifest.json").read_text(encoding="utf-8"))
-    assert all(f["status"] == "draft" for f in on_disk["files"] if f["language"] == "te") and on_disk["settings"]["cheerful"]["sarvam"]["pitch"] == 0.1
+    assert all(f["status"] == "draft" for f in on_disk["files"] if f["language"] == "hi") and on_disk["settings"]["cheerful"]["sarvam"]["pitch"] == 0.1
 
 
 @arun

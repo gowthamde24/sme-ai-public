@@ -120,7 +120,7 @@ def test_the_phone_call_speaks_the_workspaces_voice_tone_and_speed_not_the_defau
     assert getattr(inner, "gender", "male") == "male" and getattr(inner, "pace", 0.9) == 0.9
     assert "respectful" in parts.system_for("te").lower()
     default_parts, _ = phone_parts(bv, "Sample Stores", "te", "anthropic", None, ())  # type: ignore[arg-type]
-    assert default_parts.voice_for("te") == "te-kavitha", "nothing saved: the default woman (Bulbul v4 since 21 Nov 2026)"
+    assert default_parts.voice_for("te") == "te-bhavani", "nothing saved: the default woman (Bhavani since 1 Dec 2026)"
 
 
 def test_a_speed_is_clamped_to_the_settings_range() -> None:

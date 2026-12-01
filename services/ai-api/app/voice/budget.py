@@ -1,9 +1,11 @@
 """Our own spending cap on the primary voice, Cartesia (owner, 6 Nov 2026: overages are on and Cartesia has no cap of its own).
 
-A call reserves its allowance when it is admitted (at most PER_CALL characters, at most what is left of the day's limit), speaks with Sarvam Bulbul once the allowance is spent, and gives
-back what it did not use when it ends. The numbers and the count live in the database (migration 20261231280000), so every copy of the API shares one day's limit.
+A call reserves its allowance when it is admitted (the database grants the smaller of its per-call limit and what is left of the day's) and gives back what it did not use when it ends. The numbers and the
+count live in the database (migrations 20261231280000, 20261231992740), so every copy of the API shares one day's limit.
 
-Fail closed: if the reservation cannot be made (the database is unreachable, the principal cannot sign in), the call gets 0 characters and speaks with Sarvam. Never silent, never over the cap."""
+Fail closed: if the reservation cannot be made (the database is unreachable, the principal cannot sign in), the call gets 0 characters. Never over the cap. Since 26 Nov 2026 a call never changes voice, so a
+Cartesia voice with no allowance cannot speak (a Sarvam voice is not counted here and goes on).
+"""
 
 # ruff: noqa: E501
 
@@ -18,7 +20,9 @@ from typing import Any, Protocol
 log = logging.getLogger("app.voice.budget")
 
 ENGINE = "cartesia"
-PER_CALL = 2000   # the most one call may ask for (the database applies its own per-call limit as well)
+# What a call ASKS for: all it could ever speak. The limit that counts is the database's own per-call number (30,000 characters since 26 Nov 2026, migration 20261231992740), which grants the smaller of the two.
+# Until 1 Dec 2026 this still said 2,000, so every call in a Cartesia voice was granted 2,000 characters (two or three minutes of speech) and then could not speak: a call has no other voice to fall back on.
+PER_CALL = 30_000
 
 
 @dataclass(frozen=True)
@@ -46,7 +50,7 @@ class RpcVoiceBudget:
         try:
             out = self._rpc.call(self._token(), "voice_budget_reserve", {"p_engine": ENGINE, "p_want": max(0, int(want)), "p_source": source})
             hold = Hold(uuid.UUID(str(out["hold"])), int(out["granted"]), int(out["day_used"]), int(out["day_limit"]))
-        except Exception as exc:  # noqa: BLE001 - fail closed: no reservation, no Cartesia (the call speaks with Sarvam)
+        except Exception as exc:  # noqa: BLE001 - fail closed: no reservation, no Cartesia
             log.warning("voice_budget_reserve_failed %s", exc.__class__.__name__)
             return Hold(None, 0)
         log.info("voice_budget_reserved source=%s granted=%d day_used=%d day_limit=%d", source, hold.granted, hold.day_used or 0, hold.day_limit or 0)
