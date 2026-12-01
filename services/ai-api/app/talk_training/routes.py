@@ -22,6 +22,7 @@ from pydantic import BaseModel, ConfigDict, Field, ValidationError
 from app.auth.deps import OwnerOrAdmin, Runtime, TenantContext, get_runtime, require_tenant_role
 from app.errors import ApiError
 from app.leadspack.models import PRICE_OR_PROMISE
+from app.opening import greeting
 from app.opening.render import braces_ok
 from app.talk_training.defaults import RULES, defaults_for
 from app.talk_training.models import (
@@ -107,7 +108,12 @@ def get_talk_training(ctx: OwnerOrAdmin, runtime: RuntimeDep) -> TalkTrainingOut
 
 @router.put("/talk-training", response_model=TalkTrainingOut)
 def put_talk_training(ctx: Owner, runtime: RuntimeDep, doc: Annotated[dict[str, Any], Body()]) -> TalkTrainingOut:
-    """The whole document. A body that is not a JSON object is the standard 422 naming the field; a document that breaks a rule is 422 talk_training_invalid with a closed `reason`."""
+    """The whole document. A body that is not a JSON object is the standard 422 naming the field; a document that breaks a rule is 422 talk_training_invalid with a closed `reason`. A part of the document the body does NOT NAME
+    keeps what is saved (1 Dec 2026: the training screen sends only its own parts, and every save put the tone, the background sound and the greeting choices back to their defaults)."""
+    stored = _repo(runtime).get(ctx.principal.token, ctx.tenant.id)
+    saved_doc = stored.get("doc") if isinstance(stored, dict) else None
+    if isinstance(saved_doc, dict):
+        doc = {**{k: v for k, v in saved_doc.items() if k in TalkTraining.model_fields and k != greeting.UNDERTAKING_KEY}, **doc}
     try:
         body = TalkTraining.model_validate(doc)
     except ValidationError as exc:
