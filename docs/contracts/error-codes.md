@@ -204,7 +204,7 @@ Every refusal has one body: `{"error": {"code", "message", "retry_after", "reque
 | `invalid` | 422 | activity |  | field | Say which limit to tighten. |
 | `invalid_call` | 422 | developer_api |  | fields | Send a lead_id (the id of a lead you posted) and, if you like, dry_run: true. |
 | `invalid_campaign` | 422 | developer_api |  | fields | (the sentence varies: show `message`) |
-| `invalid_cursor` | 400, 422 | activity, crm_push, developer_api, leads, marksmessages, outcomes, webhooks_out |  |  | Invalid pagination cursor. |
+| `invalid_cursor` | 400, 422 | activity, crm_push, developer_api, leads, marksmessages, outcomes, send_on_request, webhooks_out |  |  | Invalid pagination cursor. |
 | `invalid_decision` | 422 | enquiries |  |  | A correction carries the corrected value; a confirm or a reject carries none. |
 | `invalid_delivery_state` | 422 | quotes |  |  | The delivery state is not a state or union territory code. |
 | `invalid_hours` | 422 | lead_finder |  |  | The calling hours must start before they end. |

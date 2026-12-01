@@ -285,6 +285,8 @@ from app.search.routes import PostgrestSearch
 from app.search.routes import router as search_router
 from app.sell_lists.repository import ListRepository
 from app.sell_lists.routes import router as sell_lists_router
+from app.send_on_request.repository import PostgrestSendOnRequestRepository
+from app.send_on_request.routes import router as send_on_request_router
 from app.signup.routes import claim_router as signup_claim_router
 from app.signup.routes import router as signup_router
 from app.signup.sender import FakeSender, NoSender, PhoneCodeSender, WhatsAppCodeSender
@@ -785,6 +787,11 @@ def build_runtime(settings: Settings) -> Runtime | None:
         employees=(
             EmployeeRepository(config.rest_url, config.anon_key)
             if settings.employees
+            else None
+        ),
+        send_on_request=(
+            PostgrestSendOnRequestRepository(config.rest_url, config.anon_key)
+            if settings.send_on_request
             else None
         ),
         outcomes=PostgrestOutcomesRepository(config.rest_url, config.anon_key),
@@ -1793,6 +1800,7 @@ def create_app(settings: Settings | None = None, *, runtime: Runtime | None = No
     app.include_router(outcomes_customers_router)
     app.include_router(assistant_context_router)
     app.include_router(assistant_settings_router)
+    app.include_router(send_on_request_router)
     app.include_router(price_asks_router)
     app.include_router(marks_messages_router)
     app.include_router(materials_public_router)
