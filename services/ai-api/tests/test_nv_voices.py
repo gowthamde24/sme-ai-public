@@ -44,7 +44,7 @@ def test_the_default_config_has_bulbul_v4_first_for_te_hi_kn_and_cartesia_first_
     assert set(cfg.languages) == set(VOICED_LANGUAGES) == set(CALL_LANGUAGES) - {"mr"}, "Marathi is a call language with no voice yet (job M1)"
     for lang in VOICED_LANGUAGES:
         v = cfg.for_language(lang)
-        if lang in ("te", "hi", "kn"):   # owner, 21 Nov 2026: "We move to Bulbul v4": the Sarvam voice is the default, a Cartesia voice of the same language and gender is behind it
+        if lang in ("hi", "kn"):   # owner, 21 Nov 2026: "We move to Bulbul v4": the Sarvam voice is the default, a Cartesia voice of the same language and gender is behind it (Telugu went to Bhavani on 1 Dec 2026)
             assert v.primary.engine == "sarvam_v4" and v.primary.model == "bulbul:v4-flash" and v.primary.voice.endswith(("_conversation", "_conversational", "_customer", "_narration"))
             assert v.fallback.engine == "cartesia" and v.fallback.model == "sonic-3.6"
             continue
@@ -65,7 +65,7 @@ def test_bulbul_v3_is_not_a_choice_anywhere() -> None:
 
 def test_the_config_is_data_a_voice_swaps_without_touching_code(tmp_path: Path) -> None:
     raw = json.loads(DEFAULT_FILE.read_text(encoding="utf-8"))
-    next(e for e in raw["catalogue"] if e["id"] == "te-kavitha")["primary"]["voice"] = "some-other-voice-id"
+    next(e for e in raw["catalogue"] if e["id"] == "te-bhavani")["primary"]["voice"] = "some-other-voice-id"
     next(e for e in raw["catalogue"] if e["id"] == "en-janvi")["fallback"]["voice"] = "ritu_en_latenight"
     raw["first_audio_timeout_ms"] = 600
     path = tmp_path / "voices.json"

@@ -91,8 +91,8 @@ def _summary(kind: str, ref: str, amount: int | None) -> str:
         return "Your call minutes are used up. Calls wait in a queue until you top up." if ref == "call_minutes" else "Your business messages are used up. They wait in the outbox until you top up."
     if kind == "voice_credits":
         return {
-            "day_80": "Cartesia voice is at 80 percent of today's limit. Past the limit, calls speak with Sarvam Bulbul.",
-            "day_100": "Cartesia voice reached today's limit. Calls speak with Sarvam Bulbul until tomorrow.",
+            "day_80": "Cartesia voice is at 80 percent of today's limit. Past the limit, calls in a Cartesia voice cannot speak.",
+            "day_100": "Cartesia voice reached today's limit. Calls in a Cartesia voice cannot speak until tomorrow.",
             "month_80": "Cartesia voice is at 80 percent of this month's credits. Past them, overage charges apply.",
             "month_100": "Cartesia voice used this month's credits. Overage charges apply now.",
         }.get(ref, "Cartesia voice credits need a look.")
