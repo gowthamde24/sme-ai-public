@@ -1,0 +1,36 @@
+import type { SiteLang } from "@/i18n/lang";
+import type { SiteT } from "@/i18n/site";
+import { sampleCalls } from "@/lib/site/sample-calls";
+import { SAMPLE_CARD_TITLES, type SampleCall, type SampleEntry } from "@/lib/site/sample-calls-types";
+
+import { SampleCallsLazy } from "./lazy";
+
+/** The manifest's own title where it has one; else the website's title for the sample's kind, in the page's language (an entry with neither was already left out). */
+function titled(e: SampleEntry, t: SiteT, lang: SiteLang): SampleCall {
+  const { card, title, ...rest } = e;
+  if (title.en || !card) return { ...rest, title: title as SampleCall["title"] };
+  const ours = t(SAMPLE_CARD_TITLES[card] as Parameters<SiteT>[0]);
+  return { ...rest, title: { ...title, en: ours, [lang]: title[lang] ?? ours } };
+}
+
+/** The home page's "Sample calls" section: drawn only when there is something to play (lib/site/sample-calls.ts; off by default). `samples` is for tests. */
+export function V9SampleCalls({ t, lang, samples: entries = sampleCalls() }: { t: SiteT; lang: SiteLang; samples?: readonly SampleEntry[] }) {
+  if (entries.length === 0) return null;
+  const samples = entries.map((e) => titled(e, t, lang));
+  return (
+    <section className="sec sec-white" id="sample-calls" aria-labelledby="sample-calls-h">
+      <div className="wrap">
+        <header className="sec-head">
+          <p className="sec-eye">{t("v9.smp.eye")}</p>
+          <h2 id="sample-calls-h" className="sec-h2">{t("v9.smp.h")}</h2>
+          <p className="sec-sub">{t("v9.smp.sub")}</p>
+        </header>
+        <SampleCallsLazy
+          samples={samples}
+          titleLang={lang}
+          words={{ play: t("v9.smp.play"), pause: t("v9.smp.pause"), seek: t("v9.smp.seek"), time: t("v9.smp.time"), show: t("v9.smp.show"), hide: t("v9.smp.hide"), label: t("v9.smp.label"), failed: t("v9.smp.failed"), who: { assistant: t("v9.smp.who.assistant"), customer: t("v9.smp.who.customer") } }}
+        />
+      </div>
+    </section>
+  );
+}

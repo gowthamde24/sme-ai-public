@@ -16385,5 +16385,441 @@
    "ta": "draft"
   },
   "ta": "Call line என்பது ஒரே நேரத்தில் ஒரு call. ஒவ்வொரு plan-இலும் 1 உண்டு. பல customers ஒரே நேரத்தில் அழைத்தால், கூடுதல் call lines (ஒவ்வொன்றுக்கும் மாதம் ₹{line}) மூலம் அதிக calls ஒரே நேரத்தில் நடக்கும்."
+ },
+ "v9.smp.eye": {
+  "en": "Sample calls",
+  "te": "శాంపిల్ కాల్స్",
+  "hi": "सैंपल कॉल",
+  "kn": "ಸ್ಯಾಂಪಲ್ ಕಾಲ್‌ಗಳು",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed",
+   "ta": "draft"
+  },
+  "ta": "Sample calls"
+ },
+ "v9.smp.h": {
+  "en": "Listen to a sample call",
+  "te": "ఒక శాంపిల్ కాల్ వినండి",
+  "hi": "एक सैंपल कॉल सुनें",
+  "kn": "ಒಂದು ಸ್ಯಾಂಪಲ್ ಕಾಲ್ ಕೇಳಿ",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed",
+   "ta": "draft"
+  },
+  "ta": "Listen to a sample call"
+ },
+ "v9.smp.sub": {
+  "en": "Each one is a sample written for this page, spoken by AI voices.",
+  "te": "ప్రతిదీ ఈ పేజీ కోసం రాసిన శాంపిల్, AI వాయిస్‌లు మాట్లాడినది.",
+  "hi": "हर एक इस पेज के लिए लिखा गया सैंपल है, AI आवाज़ों में।",
+  "kn": "ಪ್ರತಿಯೊಂದೂ ಈ ಪುಟಕ್ಕಾಗಿ ಬರೆದ ಸ್ಯಾಂಪಲ್, AI ವಾಯ್ಸ್‌ಗಳಲ್ಲಿ.",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed",
+   "ta": "draft"
+  },
+  "ta": "Each one is a sample written for this page, spoken by AI voices."
+ },
+ "v9.smp.label": {
+  "en": "AI-generated scripted demo. Both voices are AI and the business is made up. The words were written for this sample: it is not a recorded customer call.",
+  "te": "AI తయారు చేసిన స్క్రిప్ట్ డెమో. శాంపిల్. రెండు వాయిస్‌లూ AI, బిజినెస్ కల్పితం. మాటలు ఈ శాంపిల్ కోసం రాసినవి: ఇది రికార్డ్ చేసిన కస్టమర్ కాల్ కాదు.",
+  "hi": "AI से बना स्क्रिप्ट वाला डेमो। सैंपल। दोनों आवाज़ें AI की हैं और बिज़नेस बनाया हुआ है। शब्द इसी सैंपल के लिए लिखे गए: यह किसी ग्राहक की रिकॉर्ड की हुई कॉल नहीं है।",
+  "kn": "AI ತಯಾರಿಸಿದ ಸ್ಕ್ರಿಪ್ಟ್ ಡೆಮೊ. ಸ್ಯಾಂಪಲ್. ಎರಡೂ ವಾಯ್ಸ್‌ಗಳು AI, ಬಿಸಿನೆಸ್ ಕಲ್ಪಿತ. ಮಾತುಗಳನ್ನು ಈ ಸ್ಯಾಂಪಲ್‌ಗಾಗಿ ಬರೆಯಲಾಗಿದೆ: ಇದು ರೆಕಾರ್ಡ್ ಮಾಡಿದ ಗ್ರಾಹಕರ ಕಾಲ್ ಅಲ್ಲ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft",
+   "ta": "draft"
+  },
+  "ta": "AI-generated scripted demo. Both voices are AI and the business is made up. The words were written for this sample: it is not a recorded customer call.",
+  "until_read": true
+ },
+ "v9.smp.play": {
+  "en": "Play",
+  "te": "ప్లే",
+  "hi": "प्ले",
+  "kn": "ಪ್ಲೇ",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed",
+   "ta": "draft"
+  },
+  "ta": "Play"
+ },
+ "v9.smp.pause": {
+  "en": "Pause",
+  "te": "పాజ్",
+  "hi": "पॉज़",
+  "kn": "ಪಾಸ್",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed",
+   "ta": "draft"
+  },
+  "ta": "Pause"
+ },
+ "v9.smp.seek": {
+  "en": "Position in the recording",
+  "te": "రికార్డింగ్‌లో స్థానం",
+  "hi": "रिकॉर्डिंग में जगह",
+  "kn": "ರೆಕಾರ್ಡಿಂಗ್‌ನಲ್ಲಿ ಸ್ಥಾನ",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed",
+   "ta": "draft"
+  },
+  "ta": "Position in the recording"
+ },
+ "v9.smp.time": {
+  "en": "{at} of {total}",
+  "te": "{total} లో {at}",
+  "hi": "{total} में से {at}",
+  "kn": "{total} ರಲ್ಲಿ {at}",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed",
+   "ta": "draft"
+  },
+  "ta": "{at} of {total}"
+ },
+ "v9.smp.show": {
+  "en": "Read the words",
+  "te": "మాటలు చదవండి",
+  "hi": "शब्द पढ़ें",
+  "kn": "ಮಾತುಗಳನ್ನು ಓದಿ",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed",
+   "ta": "draft"
+  },
+  "ta": "Read the words"
+ },
+ "v9.smp.hide": {
+  "en": "Hide the words",
+  "te": "మాటలు దాచండి",
+  "hi": "शब्द छिपाएँ",
+  "kn": "ಮಾತುಗಳನ್ನು ಮರೆಮಾಡಿ",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed",
+   "ta": "draft"
+  },
+  "ta": "Hide the words"
+ },
+ "v9.smp.failed": {
+  "en": "This recording could not be played here.",
+  "te": "ఈ రికార్డింగ్ ఇక్కడ ప్లే కాలేదు.",
+  "hi": "यह रिकॉर्डिंग यहाँ नहीं चल पाई।",
+  "kn": "ಈ ರೆಕಾರ್ಡಿಂಗ್ ಇಲ್ಲಿ ಪ್ಲೇ ಆಗಲಿಲ್ಲ.",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed",
+   "ta": "draft"
+  },
+  "ta": "This recording could not be played here."
+ },
+ "v9.smp.who.assistant": {
+  "en": "Assistant (AI)",
+  "te": "అసిస్టెంట్ (AI)",
+  "hi": "असिस्टेंट (AI)",
+  "kn": "ಅಸಿಸ್ಟೆಂಟ್ (AI)",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed",
+   "ta": "draft"
+  },
+  "ta": "Assistant (AI)"
+ },
+ "v9.smp.who.customer": {
+  "en": "Customer (AI voice, made up)",
+  "te": "కస్టమర్ (AI వాయిస్, కల్పితం)",
+  "hi": "ग्राहक (AI आवाज़, बनाया हुआ)",
+  "kn": "ಗ್ರಾಹಕ (AI ವಾಯ್ಸ್, ಕಲ್ಪಿತ)",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed",
+   "ta": "draft"
+  },
+  "ta": "Customer (AI voice, made up)"
+ },
+ "v9.smp.card.textile": {
+  "en": "A saree shop answers a call",
+  "te": "చీరల షాపుకి వచ్చిన కాల్",
+  "hi": "साड़ी की दुकान पर आई कॉल",
+  "kn": "ಸೀರೆ ಅಂಗಡಿಗೆ ಬಂದ ಕಾಲ್",
+  "ta": "A saree shop answers a call",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft",
+   "ta": "draft"
+  },
+  "until_read": true
+ },
+ "v9.smp.card.insurance": {
+  "en": "An insurance follow-up call",
+  "te": "ఇన్సూరెన్స్ ఫాలో-అప్ కాల్",
+  "hi": "बीमा की फ़ॉलो-अप कॉल",
+  "kn": "ವಿಮೆ ಫಾಲೋ-ಅಪ್ ಕಾಲ್",
+  "ta": "An insurance follow-up call",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft",
+   "ta": "draft"
+  },
+  "until_read": true
+ },
+ "v9.smp.card.clinic": {
+  "en": "A clinic answers a call",
+  "te": "క్లినిక్‌కి వచ్చిన కాల్",
+  "hi": "क्लिनिक पर आई कॉल",
+  "kn": "ಕ್ಲಿನಿಕ್‌ಗೆ ಬಂದ ಕಾಲ್",
+  "ta": "A clinic answers a call",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft",
+   "ta": "draft"
+  },
+  "until_read": true
+ },
+ "v9.smp.card.admission": {
+  "en": "An admissions follow-up call",
+  "te": "అడ్మిషన్ ఫాలో-అప్ కాల్",
+  "hi": "एडमिशन की फ़ॉलो-अप कॉल",
+  "kn": "ಅಡ್ಮಿಷನ್ ಫಾಲೋ-ಅಪ್ ಕಾಲ್",
+  "ta": "An admissions follow-up call",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft",
+   "ta": "draft"
+  },
+  "until_read": true
+ },
+ "v9.vg.eye": {
+  "en": "Our voices",
+  "te": "మా వాయిస్‌లు",
+  "hi": "हमारी आवाज़ें",
+  "kn": "ನಮ್ಮ ವಾಯ್ಸ್‌ಗಳು",
+  "ta": "Our voices",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft",
+   "ta": "draft"
+  },
+  "until_read": true
+ },
+ "v9.vg.h": {
+  "en": "Hear all the voices",
+  "te": "అన్ని వాయిస్‌లు వినండి",
+  "hi": "सारी आवाज़ें सुनें",
+  "kn": "ಎಲ್ಲಾ ವಾಯ್ಸ್‌ಗಳನ್ನು ಕೇಳಿ",
+  "ta": "Hear all the voices",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft",
+   "ta": "draft"
+  },
+  "until_read": true
+ },
+ "v9.vg.sub": {
+  "en": "Short samples of the AI voices you can choose from.",
+  "te": "మీరు ఎంచుకోగలిగే AI వాయిస్‌ల చిన్న శాంపిల్స్.",
+  "hi": "जिन AI आवाज़ों में से आप चुन सकते हैं, उनके छोटे सैंपल।",
+  "kn": "ನೀವು ಆರಿಸಬಹುದಾದ AI ವಾಯ್ಸ್‌ಗಳ ಚಿಕ್ಕ ಸ್ಯಾಂಪಲ್‌ಗಳು.",
+  "ta": "Short samples of the AI voices you can choose from.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft",
+   "ta": "draft"
+  },
+  "until_read": true
+ },
+ "v9.vg.open": {
+  "en": "Show the voices",
+  "te": "వాయిస్‌లు చూపించు",
+  "hi": "आवाज़ें दिखाएँ",
+  "kn": "ವಾಯ್ಸ್‌ಗಳನ್ನು ತೋರಿಸಿ",
+  "ta": "Show the voices",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft",
+   "ta": "draft"
+  },
+  "until_read": true
+ },
+ "v9.vg.close": {
+  "en": "Hide the voices",
+  "te": "వాయిస్‌లు దాచు",
+  "hi": "आवाज़ें छिपाएँ",
+  "kn": "ವಾಯ್ಸ್‌ಗಳನ್ನು ಮರೆಮಾಡಿ",
+  "ta": "Hide the voices",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft",
+   "ta": "draft"
+  },
+  "until_read": true
+ },
+ "v9.vg.label": {
+  "en": "AI-generated scripted demo. A computer voice reads a line written for this sample.",
+  "te": "AI తయారు చేసిన స్క్రిప్ట్ డెమో. ఈ శాంపిల్ కోసం రాసిన లైన్‌ని కంప్యూటర్ వాయిస్ చదువుతుంది.",
+  "hi": "AI से बना स्क्रिप्ट वाला डेमो। इस सैंपल के लिए लिखी लाइन कंप्यूटर की आवाज़ पढ़ती है।",
+  "kn": "AI ತಯಾರಿಸಿದ ಸ್ಕ್ರಿಪ್ಟ್ ಡೆಮೊ. ಈ ಸ್ಯಾಂಪಲ್‌ಗಾಗಿ ಬರೆದ ಸಾಲನ್ನು ಕಂಪ್ಯೂಟರ್ ಧ್ವನಿ ಓದುತ್ತದೆ.",
+  "ta": "AI-generated scripted demo. A computer voice reads a line written for this sample.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft",
+   "ta": "draft"
+  },
+  "until_read": true
+ },
+ "v9.vg.tag": {
+  "en": "AI-generated scripted demo",
+  "te": "AI తయారు చేసిన స్క్రిప్ట్ డెమో",
+  "hi": "AI से बना स्क्रिप्ट वाला डेमो",
+  "kn": "AI ತಯಾರಿಸಿದ ಸ್ಕ್ರಿಪ್ಟ್ ಡೆಮೊ",
+  "ta": "AI-generated scripted demo",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft",
+   "ta": "draft"
+  },
+  "until_read": true
+ },
+ "v9.vg.play": {
+  "en": "Play",
+  "te": "ప్లే",
+  "hi": "चलाएँ",
+  "kn": "ಪ್ಲೇ",
+  "ta": "Play",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft",
+   "ta": "draft"
+  },
+  "until_read": true
+ },
+ "v9.vg.stop": {
+  "en": "Stop",
+  "te": "ఆపు",
+  "hi": "रोकें",
+  "kn": "ನಿಲ್ಲಿಸಿ",
+  "ta": "Stop",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft",
+   "ta": "draft"
+  },
+  "until_read": true
+ },
+ "v9.vg.lang": {
+  "en": "Language",
+  "te": "భాష",
+  "hi": "भाषा",
+  "kn": "ಭಾಷೆ",
+  "ta": "Language",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft",
+   "ta": "draft"
+  },
+  "until_read": true
+ },
+ "v9.vg.female": {
+  "en": "Female voice",
+  "te": "ఫీమేల్ వాయిస్",
+  "hi": "महिला आवाज़",
+  "kn": "ಮಹಿಳಾ ಧ್ವನಿ",
+  "ta": "Female voice",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft",
+   "ta": "draft"
+  },
+  "until_read": true
+ },
+ "v9.vg.male": {
+  "en": "Male voice",
+  "te": "మేల్ వాయిస్",
+  "hi": "पुरुष आवाज़",
+  "kn": "ಪುರುಷ ಧ್ವನಿ",
+  "ta": "Male voice",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft",
+   "ta": "draft"
+  },
+  "until_read": true
+ },
+ "v9.vg.loading": {
+  "en": "Loading the voices…",
+  "te": "వాయిస్‌లు లోడ్ అవుతున్నాయి…",
+  "hi": "आवाज़ें लोड हो रही हैं…",
+  "kn": "ವಾಯ್ಸ್‌ಗಳು ಲೋಡ್ ಆಗುತ್ತಿವೆ…",
+  "ta": "Loading the voices…",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft",
+   "ta": "draft"
+  },
+  "until_read": true
+ },
+ "v9.vg.failed": {
+  "en": "The voices could not be loaded here.",
+  "te": "వాయిస్‌లు ఇక్కడ లోడ్ కాలేదు.",
+  "hi": "आवाज़ें यहाँ लोड नहीं हो सकीं।",
+  "kn": "ವಾಯ್ಸ್‌ಗಳು ಇಲ್ಲಿ ಲೋಡ್ ಆಗಲಿಲ್ಲ.",
+  "ta": "The voices could not be loaded here.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft",
+   "ta": "draft"
+  },
+  "until_read": true
+ },
+ "v9.vg.failedone": {
+  "en": "This sample could not be played here.",
+  "te": "ఈ శాంపిల్ ఇక్కడ ప్లే కాలేదు.",
+  "hi": "यह सैंपल यहाँ नहीं चल सका।",
+  "kn": "ಈ ಸ್ಯಾಂಪಲ್ ಇಲ್ಲಿ ಪ್ಲೇ ಆಗಲಿಲ್ಲ.",
+  "ta": "This sample could not be played here.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft",
+   "ta": "draft"
+  },
+  "until_read": true
  }
 }

@@ -1,0 +1,4 @@
+# The sample calls of the website (docs/contracts/website-voice-samples.md) are NOT committed: this repository is public, and anything under public/ is served to anybody.
+# Adding them is publishing them: only after the voice providers publish-terms check and the owner release yes (then remove these two lines).
+*.mp3
+manifest.json
