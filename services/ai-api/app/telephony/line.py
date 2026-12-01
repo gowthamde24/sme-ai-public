@@ -313,6 +313,7 @@ class PhoneLine:
             return
         self._bc_until = self._clock() + len(clip) / 2 / OUT_RATE + 0.4   # the caller going on talking over this small sound is not an interruption
         self.backchannels_said += 1
+        log.info("listening_sound n=%d", self.backchannels_said)
         await self.send_bytes(clip)
         await self.flush()
 

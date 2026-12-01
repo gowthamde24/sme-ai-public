@@ -20,7 +20,14 @@ def feed(p: bc.Planner, talk_ms: int, quiet_ms: int, **kw: object) -> list[bool]
 
 
 def test_a_short_turn_gets_no_listening_sound() -> None:
-    assert not any(feed(bc.Planner(), 2000, 600))
+    assert not any(feed(bc.Planner(), 1200, 600))
+
+
+def test_an_ordinary_two_second_stretch_of_talk_gets_one() -> None:
+    """Owner, 1 Dec 2026: no listening sound was heard on real calls. A caller's usual stretch with its gaps (7 frames in 10 voiced) must be enough."""
+    p = bc.Planner()
+    said = [p.feed(i % 10 < 7, speaking=False) for i in range(2400 // bc.FRAME_MS)] + [p.feed(False, speaking=False) for _ in range(500 // bc.FRAME_MS)]
+    assert said.count(True) == 1
 
 
 def test_a_long_turn_gets_one_in_its_first_pause_and_only_one_per_pause() -> None:
@@ -33,11 +40,11 @@ def test_the_pause_that_ends_the_turn_is_the_answers_not_a_hmm() -> None:
     assert not any(feed(bc.Planner(), 3000, 200)) and not any(bc.Planner().feed(False, speaking=False) for _ in range(100))
 
 
-def test_never_more_than_one_every_seven_seconds_and_the_next_one_needs_new_talk() -> None:
+def test_never_more_than_one_every_five_seconds_and_the_next_one_needs_new_talk() -> None:
     p = bc.Planner()
     assert feed(p, 3000, 400).count(True) == 1
-    assert not any(feed(p, 3000, 400)), "6 seconds later: too soon"
-    assert feed(p, 3600, 400).count(True) == 1, "after 7 seconds of the call and a fresh stretch of talking: again"
+    assert not any(feed(p, 3000, 400)), "3 seconds later: too soon"
+    assert feed(p, 3600, 400).count(True) == 1, "after 5 seconds of the call and a fresh stretch of talking: again"
 
 
 def test_never_while_she_speaks_never_when_a_person_has_the_call_never_when_off_never_over_a_question() -> None:
