@@ -75,6 +75,7 @@ import { readOwnVoice } from "@/lib/own-voice/source";
 import { aboutBusinessScreens, assistantScreens, autoReplyScreens, callScreens, callSettingsScreens, dpdpScreens, leadsScreens, openingLineScreens, ownVoiceScreens, pronunciationScreens, talkTrainingScreens, topupScreens, voicePickerScreens, voiceSampleScreens, planTierScreens, settingsOpen } from "@/lib/screens/flag";
 import { previewAllowed } from "@/lib/screens/preview";
 import { AboutBusiness } from "@/components/v2/app/assistant/LazyAboutBusiness";
+import { enhanceAction } from "./enhance-actions";
 import { AutoReply } from "@/components/v2/app/assistant/LazyAutoReply";
 import { Pronunciation } from "@/components/v2/app/assistant/LazyPronunciation";
 import { PanelTabs } from "@/components/v2/app/assistant/PanelTabs";
@@ -413,12 +414,13 @@ export default async function SettingsPage({ params, searchParams }: PageProps<"
                     <>
                     {about?.ok ? (
                       <AboutBusiness
-                        words={wordsFor(lang, ["ctx."])}
+                        words={wordsFor(lang, ["ctx.", "enh."])}
                         initial={about.data}
                         endpoint={`${base}/context`}
                         canEdit={tenant.role === "owner" || tenant.role === "admin"}
                         lang={lang}
                         sourcesHref={`${base}/lead-sources`}
+                        enhance={tenant.role === "owner" || tenant.role === "admin" ? enhanceAction.bind(null, tenantId) : undefined}
                       />
                     ) : null}
                     </>
