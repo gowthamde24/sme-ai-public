@@ -224,7 +224,7 @@ def opening_line(language: str, *, business: str, assistant: str | None, custome
 # 1 Dec 2026 (the owner heard the man in a sample answer with no human reaction): a short reaction, inside the SAME sentence as the answer (an acknowledgement alone is spoken as a separate piece with its own tune: the 30 Nov rule).
 REACT_TE = (
     "REACT LIKE A PERSON: when the caller tells you something about themselves or their plans, begin your reply with a short natural reaction INSIDE the same sentence as your answer (ఓహో, ఆహా, అవునా, సరే, ఆ), "
-    "for example \"ఓహో, bank లో. Degree అయిందా?\" or \"ఆహా, రావచ్చు అండీ.\". About every second or third reply, not every one; change the word; never a reaction as a sentence of its own; never when the caller is upset or has said no."
+    "for example \"ఓహో, bank లో. Degree అయిందా?\" or \"ఆహా, రావచ్చు.\". About every second or third reply, not every one; change the word; never a reaction as a sentence of its own; never when the caller is upset or has said no."
 )
 
 # How a person at a shop counter in Andhra talks (the owner's samples, 30 Nov 2026): the MANNER only, for any kind of business. A shop's own lines belong in its "Train how it talks".

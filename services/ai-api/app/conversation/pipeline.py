@@ -17,6 +17,7 @@ from __future__ import annotations
 import asyncio
 import logging
 import time
+import unicodedata
 from collections.abc import AsyncIterator, Callable
 from contextlib import suppress
 from typing import Any
@@ -62,7 +63,8 @@ def _record_audio(tm: TurnTimings, job: asyncio.Future[tuple[float | None, float
 def _same_words(a: str, b: str) -> bool:
     """Are these the same words, whatever the punctuation and the case (the recogniser's partial and its final differ in the marks)?"""
     def norm(t: str) -> str:
-        return " ".join("".join(ch for ch in t.casefold() if ch.isalnum() or ch.isspace()).split())
+        # letters AND their vowel signs (1 Dec 2026: `isalnum` dropped the signs of Telugu and Hindi, so "అండీ" and "అండి", or two different words that differ in a sign, read as the same)
+        return " ".join("".join(ch for ch in t.casefold() if unicodedata.category(ch)[0] in "LMN" or ch.isspace()).split())
 
     return norm(a) == norm(b)
 
@@ -169,6 +171,16 @@ class Conversation:
         `interrupt=False`: the first sound does not stop our own reply (the session is only judging a possible interruption); `hold=False`: the end of the turn is not held back for an unfinished thought."""
         return await self._listen(source, tm, interrupt=interrupt, hold=hold)
 
+    def _shadow(self, at_stop: str | None, final: str) -> str:
+        """What an early start of the model (the proposal in reports/reply-delay-1dec.md, SHADOW only: nothing is started) would have met: no words at the stop, too few, not a finished thought, the same words as the final, or other words."""
+        if not at_stop:
+            return "-"
+        if len(at_stop.split()) < 3:
+            return "short"
+        if completeness(at_stop, self.session.language) != "complete":
+            return "unfinished"
+        return "same" if _same_words(at_stop, final) else "differs"
+
     CARRY_GRACE_S = 0.7   # after an interruption, how long the rest of the sentence is waited for even when the first words already look finished
 
     async def finish_turn(self, source: AudioSource, tm: TurnTimings, heard: str) -> str:
@@ -250,12 +262,14 @@ class Conversation:
                 elif ev.kind == "speech_end":
                     tm.eot_at = now
                     tm.last_voice_at = getattr(source, "last_voice_at", None)
+                    tm.stop_words = self._last_partial or None   # shadow measurement only
                     self._start_audio_job()
                     if self.can_speculate and self._last_partial:
                         self._cancel_timer()
                         self._speculate(self._last_partial)   # the recogniser says the caller stopped: the words so far are almost surely the final ones, and the final transcript is still on its way
                 elif ev.kind == "final":
                     tm.final_at = now
+                    tm.shadow = self._shadow(tm.stop_words, ev.text)   # shadow measurement only: nothing is started, nothing is spoken early
                     if tm.eot_at is None:
                         tm.eot_at = now
                         tm.last_voice_at = getattr(source, "last_voice_at", None)

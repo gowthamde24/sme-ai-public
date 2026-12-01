@@ -11,6 +11,7 @@ import re
 import subprocess
 import sys
 from pathlib import Path
+from typing import Any
 
 import pytest
 
@@ -168,3 +169,48 @@ def test_a_whole_call_writes_the_new_numbers_on_each_replys_log_line(caplog: pyt
     assert got["wait_end_of_turn_ms"] != "-" and 0 <= int(got["wait_end_of_turn_ms"]) < 5000, line   # (the simulator runs with no real-time pace, so the wait itself is tiny)
     assert got["quiet_set_ms"] == "-", "this fake recogniser cannot be told a quiet; the real one can (tested through the loop above)"
     assert int(got["from_last_voice_ms"]) >= int(got["wait_end_of_turn_ms"]) and int(got["send_wait_ms"]) >= 0, line
+
+
+# ---- the early-start SHADOW measurement: it only looks ----------------------------------------------------------------------------------------------
+class PartialStt(FakeStt):
+    """Says words as partials, then that the caller stopped, then the final words (which may differ)."""
+
+    def __init__(self, partial: str, final: str) -> None:
+        super().__init__(final)
+        self.partial = partial
+
+    async def events(self, frames: Any) -> Any:
+        from app.conversation.parts import SttEvent
+
+        async for _ in frames:
+            pass
+        yield SttEvent("speech_start")
+        yield SttEvent("partial", self.partial)
+        yield SttEvent("speech_end")
+        yield SttEvent("final", self.text)
+
+
+@pytest.mark.parametrize("partial,final,expected", [
+    ("ఈ saree ధర ఎంత అండీ", "ఈ saree ధర ఎంత అండీ?", "same"),
+    ("ఈ saree ధర ఎంత అండీ", "ఈ saree ధర ఎంత అండి", "differs"),
+    ("ఈ saree", "ఈ saree ధర ఎంత అండీ?", "short"),
+    ("", "ఈ saree ధర ఎంత అండీ?", "-"),
+])
+def test_the_shadow_says_what_an_early_start_would_have_met_and_starts_nothing(partial: str, final: str, expected: str) -> None:
+    async def run() -> tuple[TurnTimings, Conversation]:
+        conv = Conversation(stt=PartialStt(partial, final), llm=FakeLlm(("Okay. ",)), tts=FakeTts(chunks=1, chunk_ms=20), playout=FakePlayout(), session=Session(system="s", language="te"), models={"fast": "m", "strong": "m"})
+        tm = TurnTimings()
+        assert await conv.listen(FakeAudioSource(), tm)
+        return tm, conv
+
+    tm, conv = asyncio.run(run())
+    assert tm.shadow == expected
+    assert conv.speculations == {"started": 0, "used": 0, "dropped": 0}, "the shadow starts nothing"
+    assert tm.speculative is False and tm.reply_text == "" and tm.first_audio_at is None, "no model was asked, nothing was spoken"
+
+
+def test_the_word_comparison_keeps_vowel_signs_and_still_ignores_marks_and_case() -> None:
+    from app.conversation.pipeline import _same_words
+
+    assert _same_words("ఈ saree ధర ఎంత అండీ?", "ఈ Saree ధర ఎంత అండీ") and _same_words("क्या आप AI हैं", "क्या आप ai हैं?")
+    assert not _same_words("ఈ saree ధర ఎంత అండీ", "ఈ saree ధర ఎంత అండి") and not _same_words("ధర", "దర") and not _same_words("हैं", "है")

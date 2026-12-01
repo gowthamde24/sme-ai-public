@@ -912,9 +912,9 @@ class VoiceSession:
 
         # one line per turn: where the time went (numbers and closed words only; never a word that was said). `phone_turn` on a phone call, `talk_turn` in the browser (with the language: the Kannada tail, 15 Nov)
         kind = "phone_turn" if getattr(self, "is_phone", False) else "talk_turn"
-        log.info("%s n=%d wait_end_of_turn_ms=%s transcript_ms=%s model_first_token_ms=%s voice_first_audio_ms=%s since_transcript_ms=%s to_first_sound_ms=%s route_ms=%s piece_wait_ms=%s tier=%s engine=%s filler=%s speculative=%s interrupted=%s held_ms=%s lang=%s quiet_set_ms=%s from_last_voice_ms=%s%s",
+        log.info("%s n=%d wait_end_of_turn_ms=%s transcript_ms=%s model_first_token_ms=%s voice_first_audio_ms=%s since_transcript_ms=%s to_first_sound_ms=%s route_ms=%s piece_wait_ms=%s tier=%s engine=%s filler=%s speculative=%s interrupted=%s held_ms=%s lang=%s quiet_set_ms=%s from_last_voice_ms=%s shadow=%s shadow_saved_ms=%s%s",
                  kind, self.usage.turns, ms(tm.heard_quiet_ms), ms(tm.stt_final_ms), ms(tm.llm_first_token_ms), ms(tm.tts_first_audio_ms), ms(tm.after_final_ms), ms(tm.first_sound_ms), ms(tm.route_ms), ms(tm.piece_wait_ms), tm.model_tier or "-", tm.tts_engine or "-",
-                 tm.filler_played, tm.speculative, tm.interrupted, tm.held_ms, self.language, "-" if tm.quiet_set_ms is None else tm.quiet_set_ms, ms(tm.from_last_voice_ms), self._line_numbers(tm))
+                 tm.filler_played, tm.speculative, tm.interrupted, tm.held_ms, self.language, "-" if tm.quiet_set_ms is None else tm.quiet_set_ms, ms(tm.from_last_voice_ms), tm.shadow or "-", ms(tm.stt_final_ms) if tm.shadow == "same" else "-", self._line_numbers(tm))
         await self._send(
             {
                 "type": "timings",

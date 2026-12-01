@@ -42,6 +42,8 @@ class TurnTimings:
     filler_at: float | None = None
     last_voice_at: float | None = None   # measurement only: when the caller was last heard, taken when the recogniser said they stopped (None: the source does not say)
     quiet_set_ms: int | None = None      # measurement only: the quiet the recogniser was told to wait for this turn
+    stop_words: str | None = None        # SHADOW measurement only (never logged, never spoken): the words the recogniser had when it said the caller stopped
+    shadow: str = ""                     # SHADOW measurement only: what an early start of the model would have met: "-" (no words yet), "short", "unfinished", "same", "differs"
     done_at: float | None = None
     model_tier: str = ""
     tts_engine: str = ""  # which voice engine spoke the turn (cartesia | sarvam_v4); empty for a part that does not say
