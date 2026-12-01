@@ -1815,6 +1815,7 @@
         "connectors",
         "errors",
         "hardening",
+        "instant_leads",
         "jobs",
         "lead_sources",
         "main",
@@ -2047,6 +2048,18 @@
       ],
       "areas": [
         "insights"
+      ],
+      "default_message": "This is not available right now.",
+      "wait": false,
+      "extras": []
+    },
+    {
+      "code": "instant_leads_unavailable",
+      "statuses": [
+        503
+      ],
+      "areas": [
+        "instant_leads"
       ],
       "default_message": "This is not available right now.",
       "wait": false,
@@ -6011,6 +6024,7 @@
         "followups",
         "how_speaks",
         "insights",
+        "instant_leads",
         "integrations",
         "jobs",
         "lead_profile",

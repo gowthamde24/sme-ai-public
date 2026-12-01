@@ -82,3 +82,16 @@ def test_an_open_call_keeps_the_phones_silence_rules(closing: bool) -> None:
     session.closing = closing
     expected: Any = (1e9, 1e9) if closing else PracticeCallSession.PHONE_SILENCE_S
     assert session.silence_s == expected
+
+
+@arun
+async def test_a_rehearsal_says_what_a_real_call_would_add_to_today() -> None:
+    session, sock = _practice("We will check and get back to you. ", "Anything else?")
+    assert await session.note_follow_up() is True
+    run = asyncio.ensure_future(session.run())
+    sock.feed_speech()
+    await until(lambda: "timings" in sock.types())
+    await until(lambda: any(m.get("follow_up") for m in sock.json))
+    assert {"type": "practice_outcome", "follow_up": "question", "with": "team"} in sock.json
+    sock.inbox.put_nowait(("close", None))
+    await run

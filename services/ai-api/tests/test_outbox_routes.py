@@ -11,7 +11,8 @@ import logging
 import re
 import uuid
 from pathlib import Path
-from typing import Any, get_args
+from types import SimpleNamespace
+from typing import Any, cast, get_args
 
 import pytest
 
@@ -19,7 +20,13 @@ from app.config import ConfigurationError, Settings
 from app.main import _outbox_adapter
 from app.outbox import adapter as adapter_module
 from app.outbox import service
-from app.outbox.adapter import LocalFakeAdapter, OutgoingMessage, SendResult, build_adapter
+from app.outbox.adapter import (
+    LocalFakeAdapter,
+    OutgoingMessage,
+    RefusingAdapter,
+    SendResult,
+    build_adapter,
+)
 from app.outbox.errors import CustomerStoppedError, OutboxStateError
 from app.outbox.models import REASON_TEXT, Category, Reason, Status
 from app.tenancy.repository import MfaRequired, UpstreamError
@@ -517,6 +524,11 @@ def test_the_only_adapter_is_the_local_fake_and_it_opens_no_connection() -> None
         imported
     )
     assert isinstance(build_adapter("fake"), LocalFakeAdapter)
+    # where API_ENV is production the fake never "sends": every message fails as not configured, nothing is recorded as sent
+    production = build_adapter("fake", SimpleNamespace(api_env="production"))
+    refused = production.send(cast(Any, None))
+    assert isinstance(production, RefusingAdapter) and (refused.ok, refused.failure_code, refused.retry, refused.adapter_message_id) == (False, "not_configured", False, None)
+    assert isinstance(build_adapter("fake", SimpleNamespace(api_env="development")), LocalFakeAdapter)
     for name in ("twilio", "whatsapp", "meta", "", "FAKE"):
         with pytest.raises(ValueError):
             build_adapter(name)

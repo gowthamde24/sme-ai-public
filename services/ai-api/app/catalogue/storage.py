@@ -21,16 +21,24 @@ _BUCKET = re.compile(r"^[a-z0-9][a-z0-9_-]{0,62}$")
 _SEGMENT = re.compile(r"[A-Za-z0-9_][A-Za-z0-9._-]{0,199}")
 
 
-def _checked_bucket(bucket: str) -> None:
-    if not _BUCKET.fullmatch(bucket):
-        raise ValueError("storage path refused")
+def _checked_bucket(bucket: str) -> str:
+    """The bucket's name, only if it is one. An address is built from what this RETURNS, never from the argument."""
+    if _BUCKET.fullmatch(bucket):
+        return bucket
+    raise ValueError("storage path refused")
 
 
-def _checked(bucket: str, path: str) -> None:
-    """A bucket name and an object path become parts of a URL on the storage service: refuse anything that could leave that place (a dot segment, a backslash, a scheme, a query)."""
-    _checked_bucket(bucket)
-    if not all(_SEGMENT.fullmatch(part) for part in path.split("/")):
-        raise ValueError("storage path refused")
+def _checked(bucket: str, path: str) -> tuple[str, str]:
+    """A bucket name and an object path become parts of a URL on the storage service: refuse anything that could leave that place (a dot segment, a backslash, a scheme, a query).
+    Answers both, the path put together again from the parts that passed: an address is built from these, never from the arguments."""
+    safe_bucket = _checked_bucket(bucket)
+    parts: list[str] = []
+    for part in path.split("/"):
+        if _SEGMENT.fullmatch(part):
+            parts.append(part)
+        else:
+            raise ValueError("storage path refused")
+    return safe_bucket, "/".join(parts)
 
 SIGNED_URL_SECONDS = 600
 # the URLs handed to a channel for the photos of a message it is about to send (job BB): long enough to fetch four images, short enough to be useless afterwards
@@ -74,7 +82,7 @@ class HttpStorageClient:
         return urllib.parse.quote(path, safe="/")
 
     def upload(self, token: str, bucket: str, path: str, data: bytes, content_type: str) -> None:
-        _checked(bucket, path)
+        bucket, path = _checked(bucket, path)
         try:
             response = self._client.post(
                 f"{self._base}/object/{bucket}/{self._quote(path)}",
@@ -104,7 +112,7 @@ class HttpStorageClient:
         """path -> an absolute signed URL that works for `expires` seconds (SIGNED_URL_SECONDS by default). A path storage could not sign is left out."""
         if not paths:
             return {}
-        _checked_bucket(bucket)   # the paths go in the request's body; the bucket is part of the address
+        bucket = _checked_bucket(bucket)   # the paths go in the request's body; the bucket is part of the address
         try:
             response = self._client.post(
                 f"{self._base}/object/sign/{bucket}",
@@ -136,7 +144,7 @@ class HttpStorageClient:
         """Best effort: used to clean up files of an upload that did not complete."""
         if not paths:
             return
-        _checked_bucket(bucket)
+        bucket = _checked_bucket(bucket)
         try:
             self._client.request(
                 "DELETE",
@@ -152,7 +160,7 @@ class HttpStorageClient:
         empty list both for a file that is not there and for one the caller's rights hide, so a path missing from the answer is looked up before it is called gone."""
         if not paths:
             return True
-        _checked_bucket(bucket)
+        bucket = _checked_bucket(bucket)
         try:
             response = self._client.request(
                 "DELETE",
@@ -174,7 +182,7 @@ class HttpStorageClient:
             return False
 
     def _exists(self, token: str, bucket: str, path: str) -> bool:
-        _checked(bucket, path)
+        bucket, path = _checked(bucket, path)
         """True unless storage says the object is not there (an error is treated as 'still there': the delete is tried again)."""
         response = self._client.get(f"{self._base}/object/info/{bucket}/{self._quote(path)}", headers=self._headers(token))
         return response.status_code not in (400, 404)

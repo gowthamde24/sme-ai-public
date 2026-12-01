@@ -104,6 +104,25 @@ class PackRegistry:
         return categories, {str(k): str(v) for k, v in packs.items()}, {str(k): " ".join(str(v).split())[:300] for k, v in words.items()}
 
 
+FOLLOW_UP_WORDS = ("owner", "team")
+
+
+def follow_up_default(pack_id: str | None, directory: Path | None = None) -> str:
+    """Who follows up when the business has not chosen (packages/packs/follow_up.json): owner or team. Anything unknown, unreadable or missing is the owner. No pack id is ever written in code."""
+    folder = directory if directory is not None else default_directory()
+    if folder is None or not pack_id:
+        return "owner"
+    try:
+        doc = json.loads((folder / "follow_up.json").read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return "owner"
+    if not isinstance(doc, dict):
+        return "owner"
+    by_pack = doc.get("by_pack")
+    word = by_pack.get(pack_id, doc.get("default")) if isinstance(by_pack, dict) else doc.get("default")
+    return str(word) if word in FOLLOW_UP_WORDS else "owner"
+
+
 DEFAULT_CALL_TONE = "friendly"
 CALL_TONES = ("respectful", "friendly")
 

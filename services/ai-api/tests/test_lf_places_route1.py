@@ -79,7 +79,7 @@ def test_when_google_cannot_answer_the_screen_says_the_details_are_unavailable()
                        "fit_reason": "x", "stock_match": None, "owner_approved": False, "suppressed": False, "ask_after": None, "last_contacted_at": None, "lead_id": None, "qualification": None,
                        "created_at": NOW.isoformat(), "updated_at": NOW.isoformat(), "fetched_at": NOW.isoformat(), **{k: None for k in ("name", "name_key", "category", "area", "phone", "phone_key", "website", "rating", "review_count")}}
     item = client.get(f"{URL}/prospects", headers=auth("a_owner")).json()["items"][0]
-    assert item["details_available"] is False and item["name"] is None and item["phone"] is None and item["fit_score"] == 80
+    assert item["details_available"] is False and item["name"] is None and item["phone"] is None and item["fit_score"] is None and item["label"] in ("strong_match", "possible_match")
     call = client.post(f"{URL}/prospects/{rid}/simulated-call", json={"persona": "interested"}, headers=auth("a_owner"))
     assert call.status_code == 409 and call.json()["error"]["code"] == "prospect_no_ai_call", "a real Google prospect is never called, not even in a simulation (owner decision 18 Nov 2026)"
 

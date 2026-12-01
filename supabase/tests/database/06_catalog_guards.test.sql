@@ -436,7 +436,7 @@ select is(
         -- 30 Nov 2026: the Owner accepts the written promise about the opening line (Owner only, second factor where on; the database writes who, when and which wording)
         'public.phone_calls_counts', 'public.performance_summary', 'public.billing_usage_by_employee',
         'public.talk_training_accept_ai_promise',
-        'public.phone_do_not_call_record',
+        'public.phone_do_not_call_record', 'public.phone_follow_up_record', 'public.instant_leads_summary', 'public.instant_leads_activity', 'public.instant_leads_queue',
         'public.phone_call_begin', 'public.phone_call_update', 'public.phone_call_finish', 'public.phone_calls_list', 'public.phone_call_get', 'public.phone_calls_stats', 'public.phone_line_find',
         -- Lead Finder (ADR 0119): Owner/Admin/Sales read and act, Owner/Admin approve a search and set the settings, the scheduler expires Google data; each proves the role and the module first
         'public.lead_finder_settings_get', 'public.lead_finder_settings_set', 'public.prospect_search_plan', 'public.prospect_search_approve', 'public.prospect_search_cancel', 'public.prospect_searches_list', 'public.prospect_search_get', 'public.prospect_context', 'public.prospect_search_finish', 'public.prospects_list', 'public.prospect_get', 'public.prospect_stats', 'public.prospect_decisions_apply', 'public.prospect_act', 'public.prospect_call_finish', 'public.prospect_places_expire',
@@ -606,7 +606,7 @@ select is(
         -- job DR B1: "Ask Vijaya to do it" (Owner/Admin/Sales plan, the Owner approves with a second factor, Owner/Admin run)
                      'public.phone_calls_counts', 'public.billing_usage_by_employee',
                      'public.talk_training_accept_ai_promise',
-                     'public.phone_do_not_call_record',
+                     'public.phone_do_not_call_record', 'public.phone_follow_up_record', 'public.instant_leads_summary', 'public.instant_leads_activity', 'public.instant_leads_queue',
         'public.phone_call_begin', 'public.phone_call_update', 'public.phone_call_finish', 'public.phone_calls_list', 'public.phone_call_get', 'public.phone_calls_stats', 'public.phone_line_find',
         -- Lead Finder (ADR 0119): Owner/Admin/Sales read and act, Owner/Admin approve a search and set the settings, the scheduler expires Google data; each proves the role and the module first
         'public.lead_finder_settings_get', 'public.lead_finder_settings_set', 'public.prospect_search_plan', 'public.prospect_search_approve', 'public.prospect_search_cancel', 'public.prospect_searches_list', 'public.prospect_search_get', 'public.prospect_context', 'public.prospect_search_finish', 'public.prospects_list', 'public.prospect_get', 'public.prospect_stats', 'public.prospect_decisions_apply', 'public.prospect_act', 'public.prospect_call_finish', 'public.prospect_places_expire',

@@ -161,6 +161,8 @@ from app.hardening.ratelimit import RateLimitMiddleware
 from app.how_speaks.routes import router as how_speaks_router
 from app.insights.routes import PostgrestInsights
 from app.insights.routes import router as insights_router
+from app.instant_leads.routes import router as instant_leads_router
+from app.instant_leads.wiring import build_instant_leads
 from app.integrations import errors as integration_errors
 from app.integrations.policy import PolicyVersions
 from app.integrations.repository import PostgrestIntegrationsRepository
@@ -589,6 +591,7 @@ def build_runtime(settings: Settings) -> Runtime | None:
         key_ring=key_ring,
         followups=PostgrestFollowupsRepository(config.rest_url, config.anon_key),
         today=PostgrestTodayRepository(config.rest_url, config.anon_key),
+        instant_leads=build_instant_leads(settings, config.rest_url, config.anon_key),
         outbox=PostgrestOutboxRepository(config.rest_url, config.anon_key),
         outbox_adapter=metered(_outbox_adapter(settings), usage),
         usage=usage,
@@ -1725,6 +1728,7 @@ def create_app(settings: Settings | None = None, *, runtime: Runtime | None = No
     app.include_router(catalogue_router)
     app.include_router(pricelists_router)
     app.include_router(today_router)
+    app.include_router(instant_leads_router)
     app.include_router(assistant_router)
     app.include_router(turns_router)
     app.include_router(voice_router)

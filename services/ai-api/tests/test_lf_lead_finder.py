@@ -328,10 +328,11 @@ def test_owner_test_with_the_gate_open_and_a_key_uses_places_and_shows_the_attri
     repo = FakeLeadFinderRepo("textiles", real_data_open=True)
     c = _client(repo, mode="places", places=_places(handler))
     card = c.post(f"{URL}/lead-finder/plan", json={"text": "find saree shops in Jayanagar Bengaluru"}, headers=auth("a_owner")).json()
-    assert card["provider"] == "places" and card["sku"] == PLACES_SKU and card["est_cost_paise"] == 300 and card["cost_is_estimate"] and card["attribution"] == "Google Maps"
+    # our Google cost is never shown to a customer (1 Dec 2026): it stays in the database and the staff usage ledger
+    assert card["provider"] == "places" and card["sku"] == PLACES_SKU and card["est_cost_paise"] == 0 and not card["cost_is_estimate"] and card["attribution"] == "Google Maps"
     assert card["source_label"].startswith("Google Maps search 'saree shops Jayanagar Bengaluru'")
     done = c.post(f"{URL}/lead-finder/searches/{card['id']}/approve", headers=auth("a_owner")).json()
-    assert done["cost_paise"] == 300 and done["found"] == 3
+    assert done["cost_paise"] == 0 and done["found"] == 3
     items = c.get(f"{URL}/prospects", headers=auth("a_owner")).json()["items"]
     assert all(p["attribution"] == "Google Maps" and p["source"] == "google_maps" for p in items)
 

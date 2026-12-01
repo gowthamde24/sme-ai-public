@@ -10,6 +10,8 @@ from typing import Annotated, Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints
 
+from app.lead_finder import labels as labels_mod
+
 ProspectStatus = Literal["new", "researching", "call_ready", "needs_owner", "skipped", "contacted", "qualified", "not_interested"]
 Action = Literal["call", "later", "skip", "not_interested", "do_not_call"]
 PersonaName = Literal["interested", "price_shopper", "busy_call_later", "not_interested", "wants_whatsapp", "rude_hangs_up"]
@@ -152,6 +154,11 @@ class ProspectOut(_Out):
     created_at: datetime
     updated_at: datetime
     details_available: bool = True
+    # four words instead of points (docs/contracts/find-customers-labels.md); worked out when read. `fit_score` and `fit_reason` are sent as null on the list and the page.
+    label: labels_mod.Label = "possible_match"
+    reasons: list[dict[str, Any]] = []
+    warnings: list[labels_mod.Warning_] = []
+    blocks: list[labels_mod.Block] = []
     contacted_by: str | None = None   # the member's display name who marked it contacted ("Mark as contacted", 19 Nov)
     contact_note: str | None = None
 
@@ -164,6 +171,7 @@ class ProspectListOut(_Out):
 class StatsOut(_Out):
     total: int
     by_status: dict[str, int]
+    by_label: dict[str, int] = {}
 
 
 class ContactedIn(_In):

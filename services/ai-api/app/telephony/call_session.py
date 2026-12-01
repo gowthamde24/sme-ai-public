@@ -24,6 +24,7 @@ from app.browser_voice.session import Kind, Parts, VoiceSession
 from app.conversation.parts import StreamingLlm
 from app.conversation.turntaking import is_goodbye
 from app.ops.usage import UsageRecorder, record_best_effort
+from app.talk_training import follow_up as follow_up_mod
 from app.telephony import apology as apology_mod
 from app.telephony import call_usage, caller_guard, language_rule, persona, triggers
 from app.telephony import outcome as outcome_mod
@@ -350,7 +351,7 @@ async def run_call(
             act(holder["s"].speak_and_hang_up(persona.STOP_ACK.get(plan.language, persona.STOP_ACK["en"]), "goodbye"))
         elif digit == "1":
             flags["handover"] = True
-            act(holder["s"].speak_and_hang_up(persona.HANDOVER_ACK.get(plan.language, persona.HANDOVER_ACK["en"]), "handover"))
+            act(holder["s"].speak_and_hang_up(follow_up_mod.hand_over(plan.language, parts.follow_up, persona.HANDOVER_ACK), "handover"))
 
     limits = Limits(session_seconds=plan.max_call_s, greeting=True)
     usage = Usage()
@@ -370,10 +371,24 @@ async def run_call(
         session.closing = True
         line.hang_up_after_next_turn("goodbye")
 
+    # a call may say that somebody will find out or call back ONLY once that is written down for the business (the voice waits for this; app/talk_training/guard.py). A goal call speaks no promise at all.
+    record_follow_up = getattr(store, "record_follow_up", None)
+    if plan.goal is None and record_follow_up is not None and hasattr(parts.tts, "follow_up_gate"):
+        follow_up_written: dict[str, bool] = {}
+
+        async def follow_up_gate() -> bool:
+            if not follow_up_written:
+                call_id = await asyncio.wait_for(asyncio.shield(marking), 2.0)
+                if await asyncio.wait_for(asyncio.to_thread(record_follow_up, call_id, "question"), 2.5):
+                    follow_up_written["yes"] = True
+            return bool(follow_up_written)
+
+        parts.tts.follow_up_gate = follow_up_gate
     if hasattr(parts.tts, "on_refusals_exhausted"):
         parts.tts.on_refusals_exhausted = refusals_exhausted
     phone_llm = PhoneLlm(parts.llm, plan.business, lambda: session.language, on_event=on_event, voicemail_action=plan.voicemail_action,
                           honest_line=(lambda lang: tone_mod.honest_line(lang, plan.goal_tone or "friendly")) if plan.goal_tone else None)
+    phone_llm.follow_up = parts.follow_up
     session.conv.llm = phone_llm   # the transcript gets one line per turn when the turn ends (CallVoiceSession._answer); the model's streaming pieces are never lines
     started = (clock or asyncio.get_running_loop().time)()
     try:
@@ -409,6 +424,7 @@ async def run_call(
             result = await asyncio.wait_for(outcome_mod.from_model(outcome_llm, model, result, plan.language, today(), offered_slots=plan.visit_slots, questions=plan.task_questions, goal=plan.goal), SUMMARY_TIMEOUT_S)
         except TimeoutError:
             log.warning("phone_call_summary_timeout")   # the record is written without a summary rather than not at all
+    result = outcome_mod.mark_follow_up(result, plan.direction, parts.follow_up.name if parts.follow_up else None)
     if plan.caller_hidden:
         result.captured = {**result.captured, "caller_number": caller_guard.HIDDEN}
     elif plan.caller_ending:

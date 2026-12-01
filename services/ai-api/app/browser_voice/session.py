@@ -49,6 +49,7 @@ from app.conversation.turntaking import (
 from app.conversation.voices import SPEAKS_INSTEAD
 from app.logging_safety import one_line
 from app.ops.usage import UsageRecorder, record_best_effort
+from app.talk_training.follow_up import FollowUp
 from app.turns.intent import (
     Intent,
     classify,
@@ -110,6 +111,7 @@ class Parts:
     voice_name: Callable[[str], str] = lambda language: ""  # its name for the screen ("Ramya")
     refresh: Callable[[], None] | None = None   # reads the workspace's voice settings again (called at the start of every turn, so a change in Settings speaks from the next turn)
     fillers: FillerBank | None = None
+    follow_up: FollowUp | None = None   # who the assistant says will follow up (app/talk_training/follow_up.py); None: the team
     background: dict[str, object] | None = None   # a rehearsal: the call's background for the browser to loop (app/telephony/ambience.py browser_bed); None: no background
     # job EA: the owner's yes or no to a plan the assistant proposed -> {action_id, status, task}; raises ApiError (mfa_required, action_expired, ...). None: the socket cannot confirm.
     confirm: Callable[..., dict[str, Any]] | None = None

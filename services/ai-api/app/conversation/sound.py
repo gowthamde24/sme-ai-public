@@ -30,6 +30,7 @@ class Stored:
     style: str | None = None                                   # assistant_settings.style: warm | respectful | quick (only when the settings were saved)
     training: Mapping[str, Any] | None = None                  # the Talk training document: `tone`, `background`
     pack_tone: str = tone_mod.DEFAULT_TONE                     # the business type's default tone
+    pack_id: str | None = None                                 # the business type's code (who follows up by default: app/talk_training/follow_up.py)
 
     @staticmethod
     def from_call_row(row: Mapping[str, Any] | None, training: Mapping[str, Any] | None = None, pack_tone: str = tone_mod.DEFAULT_TONE) -> Stored:
@@ -46,6 +47,7 @@ class Stored:
             style=style if isinstance(style, str) else None,
             training=training,
             pack_tone=pack_tone,
+            pack_id=str(row["pack_id"]) if isinstance(row.get("pack_id"), str) else None,
         )
 
 

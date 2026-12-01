@@ -87,12 +87,26 @@ class SayAiOut(_Strict):
     undertaking_accepted_at: datetime | None = None   # when the Owner accepted the written undertaking that allows switching it off (who is kept too); None = not accepted
 
 
+class FollowUpOut(_Strict):
+    """Who the assistant says will follow up (docs/contracts/follow-up.md)."""
+
+    value: Literal["owner", "team", "name"]
+    name: str | None
+    saved: bool   # the owner chose (false: the default of the business type)
+
+
+class FollowUpIn(_Strict):
+    value: Literal["owner", "team", "name"]
+    name: Annotated[str, Field(max_length=80)] | None = None   # only with "name": 1 to 40 characters of letters
+
+
 class HowAssistantSpeaksOut(_Strict):
     tone: ToneOut
     words: WordsOut
     introduce_as: IntroduceOut
     background: BackgroundOut
     say_ai_when_greeting: SayAiOut
+    follow_up_with: FollowUpOut
     pack_defaults: PackDefaultsOut
     legacy_address: Literal["plain", "sir_madam", "garu", "ji"] | None
     updated_at: datetime | None
@@ -119,6 +133,7 @@ class HowAssistantSpeaksIn(_Strict):
     tone: Tone | None = None
     say_ai_undertaking: UndertakingIn | None = None   # sent with `say_ai_when_greeting: false`: the Owner accepts the written undertaking; the server stores when and who (a later "off" needs no new one)
     say_ai_when_greeting: StrictBool | None = None   # greet with "I'm the AI assistant of {business}" (true, the default) or the name only (false: only with the undertaking, else 409 ai_undertaking_required); `null` = back to the default. A non-boolean is a 422.
+    follow_up_with: FollowUpIn | None = None   # who the assistant says will follow up; `null` = back to the business type's default
     background: Background | None = None   # the quiet bed under the assistant's voice on calls; `null` = back to the default (off)
     words: dict[Language, WordsIn | None] | None = None
     introduce_as: IntroduceIn | None = None
