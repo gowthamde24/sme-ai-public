@@ -14,7 +14,7 @@ Read the six rules
 [Learn more](/acceptable-use)
 {label="Filter calls by status"} Show
 <select label="Which calls">
-  options: all (4)=all* | completed (1)=completed | transferred (0)=transferred | unanswered (1)=no_answer | refused (1)=rejected | spam (0)=spam | live (1)=live
+  options: all (4)=all* | completed (1)=completed | asked for a person (0)=asked_person | ended early (0)=cut_short | unanswered (1)=no_answer | refused (1)=rejected | spam (0)=spam | live (1)=live
 calls from
 <select label="Date">
   options: any time=any* | today | the last 7 days=7d | the last 30 days=30d

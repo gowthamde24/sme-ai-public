@@ -57,7 +57,7 @@ afterEach(() => {
 
 describe("the search, the chips and the dropdowns", () => {
   const q = parseCallsQuery({});
-  const counts = { all: 5, completed: 1, transferred: 0, no_answer: 1, rejected: 1, spam: 1, live: 1 };
+  const counts = { all: 5, completed: 1, asked_person: 0, cut_short: 0, transferred: 0, no_answer: 1, rejected: 1, spam: 1, live: 1 };
   it("a search box at the heading that asks for a name, a number or what they said, keeps the other filters, and is read to screen readers with its limit", () => {
     render(<CallsSearch words={W} base={BASE} query={parseCallsQuery({ status: "spam", when: "7d", line: "l1", q: "ravi" })} />);
     const form = screen.getByRole("search");
@@ -67,15 +67,15 @@ describe("the search, the chips and the dropdowns", () => {
     expect(within(form).getByText(/exact words said on a call are not searched yet/)).toHaveClass("sr-only");
     expect(within(form).getByRole("button", { name: "Search" })).toHaveAttribute("type", "submit");
   });
-  it("seven chips with their counts, the current one marked, each a link that keeps the query", () => {
+  it("eight chips with their counts, the current one marked, each a link that keeps the query", () => {
     render(<CallsFilters words={W} base={BASE} query={parseCallsQuery({ status: "no_answer", q: "sita" })} counts={counts} lines={[]} />);
     const nav7 = screen.getByRole("navigation", { name: "Filter calls by status" });
     const chips = [...nav7.querySelectorAll("a")];
-    expect(chips.map((a) => a.textContent)).toEqual(["All5", "Completed1", "Transferred0", "No answer1", "Rejected1", "Spam1", "Live1"]);
+    expect(chips.map((a) => a.textContent)).toEqual(["All5", "Completed1", "Asked for a person0", "Ended early0", "No answer1", "Rejected1", "Spam1", "Live1"]);
     expect(chips.filter((a) => a.getAttribute("aria-current") === "true").map((a) => a.dataset.chip)).toEqual(["no_answer"]);
     expect(chips[1]).toHaveAttribute("href", `${BASE}/calls?status=completed&q=sita`);
     expect(chips[0]).toHaveAttribute("href", `${BASE}/calls?q=sita`);
-    expect(nav7.querySelectorAll("[data-status]")).toHaveLength(6);
+    expect(nav7.querySelectorAll("[data-status]")).toHaveLength(7);
   });
   it("a date dropdown and a number dropdown (empty until the API labels the numbers)", () => {
     render(<CallsFilters words={W} base={BASE} query={q} counts={counts} lines={[]} />);
@@ -411,7 +411,7 @@ describe("callsHref", () => {
 });
 
 describe("the Calls tabs (IA step 2)", () => {
-  const COUNTS = { buckets: { all: 8, incoming: 2, outgoing: 6, missed: 1, test: 1, other: 2 }, statuses: { completed: 4, transferred: 0, no_answer: 4, rejected: 0, spam: 0, live: 0 } };
+  const COUNTS = { buckets: { all: 8, incoming: 2, outgoing: 6, missed: 1, test: 1, other: 2 }, statuses: { completed: 4, asked_person: 0, cut_short: 0, transferred: 0, no_answer: 4, rejected: 0, spam: 0, live: 0 } };
   const props = (over: Partial<React.ComponentProps<typeof CallsV6>> = {}): React.ComponentProps<typeof CallsV6> => ({
     words: W, lang: "en", base: BASE, query: parseCallsQuery({}), calls: ROWS, now: NOW, olderHref: null, selectedId: null, phoneOpen: false, shortWhen: when, selected: null, when, language: "Telugu", canRead: true, teach: null, approve: null, liveControls: null,
     help: <i data-help />, testHref: null, repoll: null, counts: COUNTS, ...over,

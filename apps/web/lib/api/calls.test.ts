@@ -217,7 +217,7 @@ describe("outcome_code (C1, 26 Nov 2026)", () => {
 });
 
 describe("the Calls tabs (C1's /calls?bucket= and /calls/counts)", () => {
-  const COUNTS = { buckets: { all: 8, incoming: 2, outgoing: 6, missed: 1, test: 1, other: 2 }, statuses: { completed: 4, transferred: 0, no_answer: 4, rejected: 0, spam: 0, live: 0 } };
+  const COUNTS = { buckets: { all: 8, incoming: 2, outgoing: 6, missed: 1, test: 1, other: 2 }, statuses: { completed: 4, asked_person: 0, cut_short: 0, transferred: 0, no_answer: 4, rejected: 0, spam: 0, live: 0 } };
   it("reads the counts of every tab and status", () => {
     expect(parseCallCounts(COUNTS)).toEqual(COUNTS);
   });
@@ -228,6 +228,11 @@ describe("the Calls tabs (C1's /calls?bucket= and /calls/counts)", () => {
     expect(() => parseCallCounts({ buckets: { ...COUNTS.buckets, all: 1.5 }, statuses: COUNTS.statuses })).toThrow();
     expect(() => parseCallCounts({ buckets: { ...COUNTS.buckets, all: "8" }, statuses: COUNTS.statuses })).toThrow();
     expect(() => parseCallCounts({ buckets: COUNTS.buckets })).toThrow();
+  });
+  it("reads an older API's counts, without the two new words, as zero of each; a wrong number is still refused", () => {
+    const older = Object.fromEntries(Object.entries(COUNTS.statuses).filter(([k]) => k !== "asked_person" && k !== "cut_short"));
+    expect(parseCallCounts({ buckets: COUNTS.buckets, statuses: older }).statuses).toEqual({ ...older, asked_person: 0, cut_short: 0 });
+    expect(() => parseCallCounts({ buckets: COUNTS.buckets, statuses: { ...older, cut_short: -1 } })).toThrow();
   });
   it("asks /calls/counts with the person's token", async () => {
     const f = stub(COUNTS);

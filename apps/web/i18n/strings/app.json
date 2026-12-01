@@ -94414,6 +94414,28 @@
    "kn": "reviewed"
   }
  },
+ "calls6.st.asked_person": {
+  "en": "Asked for a person",
+  "te": "మనిషిని అడిగారు",
+  "hi": "इंसान से बात माँगी",
+  "kn": "ವ್ಯಕ್ತಿಯನ್ನು ಕೇಳಿದರು",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "calls6.st.cut_short": {
+  "en": "Ended early",
+  "te": "మధ్యలోనే కట్",
+  "hi": "बीच में कटी",
+  "kn": "ಮಧ್ಯದಲ್ಲೇ ಕಟ್",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
  "calls6.st.transferred": {
   "en": "Transferred",
   "te": "ట్రాన్స్‌ఫర్",
@@ -99541,14 +99563,14 @@
   }
  },
  "tv6.day.sent": {
-  "en": "{n} sent to you",
-  "te": "{n} మీకు పంపాం",
-  "hi": "{n} आपको भेजे",
-  "kn": "{n} ನಿಮಗೆ ಕಳುಹಿಸಿದೆ",
+  "en": "{n} asked for a person",
+  "te": "{n} మనిషిని అడిగారు",
+  "hi": "{n} ने इंसान से बात माँगी",
+  "kn": "{n} ವ್ಯಕ್ತಿಯನ್ನು ಕೇಳಿದರು",
   "status": {
-   "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed"
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
   }
  },
  "tv6.day.next": {
@@ -104129,6 +104151,28 @@
    "te": "reviewed",
    "hi": "reviewed",
    "kn": "reviewed"
+  }
+ },
+ "bv.work.ca.status.asked_person": {
+  "en": "that asked for a person",
+  "te": "మనిషిని అడిగినవి",
+  "hi": "जिनमें इंसान से बात माँगी",
+  "kn": "ವ್ಯಕ್ತಿಯನ್ನು ಕೇಳಿದವು",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "bv.work.ca.status.cut_short": {
+  "en": "that ended early",
+  "te": "మధ్యలోనే కట్ అయినవి",
+  "hi": "जो बीच में कटे",
+  "kn": "ಮಧ್ಯದಲ್ಲೇ ಕಟ್ ಆದವು",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
   }
  },
  "bv.work.ca.status.no_answer": {
@@ -116224,6 +116268,28 @@
    "te": "reviewed",
    "hi": "reviewed",
    "kn": "reviewed"
+  }
+ },
+ "jobs.pg.calls.st.asked_person": {
+  "en": "asked for a person",
+  "te": "మనిషిని అడిగిన",
+  "hi": "इंसान से बात माँगने वाले",
+  "kn": "ವ್ಯಕ್ತಿಯನ್ನು ಕೇಳಿದ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "jobs.pg.calls.st.cut_short": {
+  "en": "ended early",
+  "te": "మధ్యలోనే కట్ అయిన",
+  "hi": "बीच में कटे",
+  "kn": "ಮಧ್ಯದಲ್ಲೇ ಕಟ್ ಆದ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
   }
  },
  "jobs.pg.calls.st.no_answer": {
@@ -139764,14 +139830,47 @@
   }
  },
  "oc.handover": {
-  "en": "A person took over",
-  "te": "ఒక మనిషి తీసుకున్నారు",
-  "hi": "एक व्यक्ति ने संभाल लिया",
-  "kn": "ಒಬ್ಬರು ತೆಗೆದುಕೊಂಡರು",
+  "en": "Asked for a person",
+  "te": "మనిషితో మాట్లాడాలని అడిగారు",
+  "hi": "इंसान से बात करने को कहा",
+  "kn": "ವ್ಯಕ್ತಿಯೊಂದಿಗೆ ಮಾತಾಡಲು ಕೇಳಿದರು",
   "status": {
-   "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed"
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "oc.asked_person": {
+  "en": "Asked for a person: call them back",
+  "te": "మనిషితో మాట్లాడాలని అడిగారు: వారికి కాల్ చేయండి",
+  "hi": "इंसान से बात करने को कहा: उन्हें कॉल करें",
+  "kn": "ವ್ಯಕ್ತಿಯೊಂದಿಗೆ ಮಾತಾಡಲು ಕೇಳಿದರು: ಅವರಿಗೆ ಕಾಲ್ ಮಾಡಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "oc.asked_person_done": {
+  "en": "Asked for a person: called back",
+  "te": "మనిషితో మాట్లాడాలని అడిగారు: తిరిగి కాల్ చేశారు",
+  "hi": "इंसान से बात करने को कहा: वापस कॉल हो गई",
+  "kn": "ವ್ಯಕ್ತಿಯೊಂದಿಗೆ ಮಾತಾಡಲು ಕೇಳಿದರು: ವಾಪಸ್ ಕಾಲ್ ಮಾಡಲಾಗಿದೆ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "oc.cut_short": {
+  "en": "Ended early",
+  "te": "కాల్ మధ్యలోనే ముగిసింది",
+  "hi": "कॉल बीच में ही खत्म हो गई",
+  "kn": "ಕಾಲ್ ಮಧ್ಯದಲ್ಲೇ ಮುಗಿಯಿತು",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
   }
  },
  "oc.category_interested": {

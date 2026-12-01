@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { parseCallRow, type CallRow } from "@/lib/api/calls";
 
 import { byStatus, callsHref, inRange, lineOptions, matchesSearch, narrow, parseCallsQuery, startOfIndiaDay } from "./filter";
-import { STATUS_ORDER, callSentence, callStatus, sentenceText, statusCounts } from "./status";
+import { STATUS_ORDER, callSentence, callStatus, pillTone, sentenceText, statusCounts } from "./status";
 
 const ID = "99999999-9999-4999-8999-9999999999";
 let n = 0;
@@ -17,19 +17,44 @@ describe("the status of a call (C1's status wins; otherwise it is derived)", () 
     expect(callStatus(row({ status: "spam" }))).toBe("spam");
     expect(callStatus(row({ status: "bogus" }))).toBe("completed"); // an unknown word is ignored, then derived
   });
-  it("derives each of the six from state, refuse reason and end reason", () => {
+  it("derives each status from state, refuse reason and end reason (cut_short is never guessed)", () => {
     expect(callStatus(row({ state: "in_progress", live: true }))).toBe("live");
     expect(callStatus(row({ state: "ringing", live: true }))).toBe("live");
     expect(callStatus(row({ state: "refused", refuse_reason: "outside_hours" }))).toBe("rejected");
     expect(callStatus(row({ state: "refused", refuse_reason: "blocked_caller" }))).toBe("spam");
-    expect(callStatus(row({ end_reason: "handover" }))).toBe("transferred");
+    expect(callStatus(row({ end_reason: "handover" }))).toBe("asked_person"); // nobody is transferred: the team calls back
     expect(callStatus(row({}))).toBe("completed");
     for (const state of ["no_answer", "busy", "voicemail", "failed", "cancelled", "queued"]) expect(callStatus(row({ state, outcome: null, category: null })), state).toBe("no_answer");
   });
   it("counts every status (zeros included) and the total", () => {
     const rows = [row({}), row({}), row({ state: "no_answer" }), row({ state: "refused" }), row({ state: "in_progress", live: true })];
-    expect(statusCounts(rows)).toEqual({ all: 5, completed: 2, transferred: 0, no_answer: 1, rejected: 1, spam: 0, live: 1 });
-    expect(Object.keys(statusCounts([])).sort()).toEqual(["all", ...STATUS_ORDER].sort());
+    expect(statusCounts(rows)).toEqual({ all: 5, completed: 2, asked_person: 0, cut_short: 0, transferred: 0, no_answer: 1, rejected: 1, spam: 0, live: 1 });
+    expect(Object.keys(statusCounts([])).sort()).toEqual(["all", ...STATUS_ORDER, "transferred"].sort()); // read from an older API, no chip
+  });
+});
+
+describe("asked for a person, and ended early (C1's words of 1 Dec 2026)", () => {
+  it("takes the API's two new words as they are", () => {
+    expect(callStatus(row({ status: "asked_person", end_reason: "handover" }))).toBe("asked_person");
+    expect(callStatus(row({ status: "cut_short" }))).toBe("cut_short");
+  });
+  it("reads an older API's `transferred` for a request for a person as asked_person: nothing was transferred", () => {
+    expect(callStatus(row({ status: "transferred", outcome_code: "handover" }))).toBe("asked_person"); // the list: it has no end_reason
+    expect(callStatus(row({ status: "transferred", end_reason: "handover" }))).toBe("asked_person"); // the call's page
+    expect(callStatus(row({ status: "transferred" }))).toBe("transferred"); // anything else is left as the API says
+    expect(callStatus(row({ status: "completed", end_reason: "handover" }))).toBe("completed"); // any other API word still wins
+  });
+  it("a request somebody has called back keeps its word but stops looking like work to do", () => {
+    expect(pillTone("asked_person", "asked_person")).toBe("asked_person");
+    expect(pillTone("asked_person", "handover")).toBe("asked_person");
+    expect(pillTone("asked_person", "asked_person_done")).toBe("no_answer");
+    expect(pillTone("completed", "asked_person_done")).toBe("completed");
+  });
+  it("has no chip for transferred; an old address with it still reads (and shows nothing)", () => {
+    expect(STATUS_ORDER).toEqual(["completed", "asked_person", "cut_short", "no_answer", "rejected", "spam", "live"]);
+    expect(parseCallsQuery({ status: "transferred" }).status).toBe("transferred");
+    expect(parseCallsQuery({ status: "cut_short" }).status).toBe("cut_short");
+    expect(parseCallsQuery({ status: "asked_person" }).status).toBe("asked_person");
   });
 });
 
@@ -162,7 +187,7 @@ describe("the API's outcome_code is worded in the person's language (26 Nov 2026
   });
   it("every code the API can send has words in all four languages (the list is C1's call_words.all_codes)", async () => {
     const { appDict } = await import("@/i18n/app");
-    const codes = ["live", "refused", "handover", "finished", ...["blocked_caller", "outside_window", "outside_hours", "holiday", "no_consent", "no_proof_of_request", "prospect_no_ai_call", "suppressed", "dnd", "dnd_unknown", "workspace_paused", "complaints_pause", "billing_blocked", "enquiry_too_old", "outbound_not_real", "no_own_number", "usage_not_accepted"].map((r) => `refused_${r}`), ...["no_answer", "busy", "voicemail", "failed", "cancelled", "queued", "ringing"].map((x) => `state_${x}`), ...["interested", "visit_booked", "order_likely", "not_interested", "wrong_number", "too_costly", "call_back_later", "already_bought", "do_not_call"].map((x) => `category_${x}`), ...["positive", "negative", "unclear", "no_answer", "failed"].map((x) => `outcome_${x}`)];
+    const codes = ["live", "refused", "handover", "asked_person", "asked_person_done", "cut_short", "finished", ...["blocked_caller", "outside_window", "outside_hours", "holiday", "no_consent", "no_proof_of_request", "prospect_no_ai_call", "suppressed", "dnd", "dnd_unknown", "workspace_paused", "complaints_pause", "billing_blocked", "enquiry_too_old", "outbound_not_real", "no_own_number", "usage_not_accepted"].map((r) => `refused_${r}`), ...["no_answer", "busy", "voicemail", "failed", "cancelled", "queued", "ringing"].map((x) => `state_${x}`), ...["interested", "visit_booked", "order_likely", "not_interested", "wrong_number", "too_costly", "call_back_later", "already_bought", "do_not_call"].map((x) => `category_${x}`), ...["positive", "negative", "unclear", "no_answer", "failed"].map((x) => `outcome_${x}`)];
     for (const l of ["en", "te", "hi", "kn"] as const) {
       const d = appDict(l) as Record<string, string>;
       for (const c of codes) expect(d[`oc.${c}`], `${l} ${c}`).toBeTruthy();

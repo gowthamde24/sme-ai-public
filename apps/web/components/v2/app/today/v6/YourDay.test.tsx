@@ -21,10 +21,10 @@ beforeEach(() => {
 afterEach(cleanup);
 
 describe("Your day (the final design)", () => {
-  it("is a full-width card with the title and ONE summary line: calls handled · sent to you · next", () => {
+  it("is a full-width card with the title and ONE summary line: calls handled · asked for a person · next", () => {
     render(<YourDay view={view()} words={WORDS} tenantId={T} mockLive={null} />);
     expect(screen.getByRole("heading", { name: /Your day/ })).toBeInTheDocument();
-    expect(document.querySelector('[data-part="day-summary"]')).toHaveTextContent("4 calls handled · 2 sent to you · next visit: Anitha at 11:00 · next: 4 call-backs at 11:00");
+    expect(document.querySelector('[data-part="day-summary"]')).toHaveTextContent("4 calls handled · 2 asked for a person · next visit: Anitha at 11:00 · next: 4 call-backs at 11:00");
   });
 
   it("draws the hours 9am to 9pm, a dot for each call, green pins with name and time, the Now line and dashed call-backs", () => {
@@ -57,7 +57,7 @@ describe("Your day (the final design)", () => {
     render(<YourDay view={buildDay({ now: NOW, calls: [at("09:05")], visits: null, sent: null, planned: null })} words={WORDS} tenantId={T} mockLive={null} />);
     expect(document.querySelector(".ds-day-scroll")).toHaveClass("overflow-x-auto");
     expect(document.querySelector('[data-part="day-track"]')).toHaveClass("min-w-[760px]");
-    expect(document.querySelector('[data-part="day-summary"]')).not.toHaveTextContent(/sent to you|next visit/);
+    expect(document.querySelector('[data-part="day-summary"]')).not.toHaveTextContent(/asked for a person|next visit/);
     expect(document.querySelectorAll('[data-dot="call"]')).toHaveLength(1);
   });
 
