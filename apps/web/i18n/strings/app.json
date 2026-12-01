@@ -125429,6 +125429,50 @@
    "kn": "reviewed"
   }
  },
+ "vc.addr.t": {
+  "en": "How should the assistant address callers?",
+  "te": "కాల్ చేసేవాళ్లని అసిస్టెంట్ ఎలా పిలవాలి?",
+  "hi": "असिस्टेंट कॉल करने वालों को कैसे बुलाए?",
+  "kn": "ಕಾಲ್ ಮಾಡುವವರನ್ನು ಅಸಿಸ್ಟೆಂಟ್ ಹೇಗೆ ಕರೆಯಬೇಕು?",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "vc.addr.help": {
+  "en": "Telugu calls only. The assistant never guesses sir or madam from the caller's voice.",
+  "te": "తెలుగు కాల్స్‌కి మాత్రమే. కాల్ చేసినవాళ్ల వాయిస్ విని సార్, మేడం అని అసిస్టెంట్ ఎప్పుడూ ఊహించదు.",
+  "hi": "सिर्फ़ तेलुगु कॉल के लिए। असिस्टेंट कॉल करने वाले की आवाज़ सुनकर सर या मैडम का अंदाज़ा कभी नहीं लगाता।",
+  "kn": "ತೆಲುಗು ಕಾಲ್‌ಗಳಿಗೆ ಮಾತ್ರ. ಕಾಲ್ ಮಾಡಿದವರ ಧ್ವನಿ ಕೇಳಿ ಸರ್ ಅಥವಾ ಮೇಡಂ ಎಂದು ಅಸಿಸ್ಟೆಂಟ್ ಎಂದಿಗೂ ಊಹಿಸುವುದಿಲ್ಲ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "vc.addr.when_clear": {
+  "en": "సార్ / మేడం once it is clear, అండీ until then",
+  "te": "స్పష్టంగా తెలిశాక సార్ / మేడం, అప్పటివరకు అండీ",
+  "hi": "साफ़ पता चलने पर సార్ / మేడం, तब तक అండీ",
+  "kn": "ಸ್ಪಷ್ಟವಾಗಿ ತಿಳಿದ ಮೇಲೆ సార్ / మేడం, ಅಲ್ಲಿಯವರೆಗೆ అండీ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "vc.addr.andi_only": {
+  "en": "Always అండీ",
+  "te": "ఎప్పుడూ అండీ",
+  "hi": "हमेशा అండీ",
+  "kn": "ಯಾವಾಗಲೂ అండీ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
  "vc.follow.t": {
   "en": "Who should the assistant say it will check with?",
   "te": "అసిస్టెంట్ ఎవరిని అడిగి చెప్తానని చెప్పాలి?",

@@ -53,6 +53,18 @@ export function parseFollowUpWith(raw: unknown): FollowUpWith | null {
   const name = value === "name" ? followUpName(r.name) : null;
   return value && (value !== "name" || name) ? { value, name, saved: r.saved === true } : null;
 }
+/** How the assistant addresses callers (how-assistant-speaks.md, 1 Dec 2026). Deliberately no "always sir" or "always madam". */
+export const CALLER_ADDRESSES = ["when_clear", "andi_only"] as const;
+export type CallerAddressChoice = (typeof CALLER_ADDRESSES)[number];
+export type CallerAddress = { value: CallerAddressChoice; saved: boolean };
+/** `caller_address {value, default, saved, languages, options}`: absent or odd = the API does not have it (null: nothing is drawn). It is drawn only for what the screen says: both choices offered, for Telugu. */
+export function parseCallerAddress(raw: unknown): CallerAddress | null {
+  if (typeof raw !== "object" || raw === null) return null;
+  const r = raw as Record<string, unknown>;
+  const value = CALLER_ADDRESSES.find((v) => v === r.value);
+  const offers = (list: unknown, v: string) => Array.isArray(list) && (list as unknown[]).includes(v);
+  return value && CALLER_ADDRESSES.every((v) => offers(r.options, v)) && offers(r.languages, "te") ? { value, saved: r.saved === true } : null;
+}
 export const EXAMPLE_LANGS = ["te", "kn", "hi", "en"] as const;
 export type ExampleLang = (typeof EXAMPLE_LANGS)[number];
 export type ToneSource = "saved" | "migrated" | "pack_default";
@@ -67,6 +79,8 @@ export type HowSpeaks = {
   sayAi: SayAiState | null;
   /** absent or null = this API has no such setting yet (nothing is drawn) */
   followUp?: FollowUpWith | null;
+  /** absent or null = this API has no such setting yet (nothing is drawn) */
+  callerAddress?: CallerAddress | null;
   words: Record<SpeakLang, LangStyle>;
   introduceAs: IntroduceAs & { ownerName: string | null };
   packDefaults: { tone: SpeakTone };
@@ -74,7 +88,7 @@ export type HowSpeaks = {
   updatedAt: string | null;
 };
 /** What the Owner changes: any subset (a key left out is not changed). `tone: null` resets to the business type's usual. */
-export type SpeaksChange = { /** the background's level in dB; null = back to the usual one */ backgroundVolume?: number | null; followUp?: { value: "owner" | "team" } | { value: "name"; name: string }; tone?: SpeakTone | null; words?: Partial<Record<SpeakLang, { style?: SpeakStyle }>>; introduceAs?: IntroduceAs; background?: Background | null; sayAi?: boolean | null; /** Needed with `sayAi: false`: the Owner accepted the written undertaking (the API keeps the date and who). */ sayAiUndertaking?: /** the version of the promise that was shown and accepted */ string };
+export type SpeaksChange = { /** the background's level in dB; null = back to the usual one */ backgroundVolume?: number | null; followUp?: { value: "owner" | "team" } | { value: "name"; name: string }; /** null = back to the usual way */ callerAddress?: CallerAddressChoice | null; tone?: SpeakTone | null; words?: Partial<Record<SpeakLang, { style?: SpeakStyle }>>; introduceAs?: IntroduceAs; background?: Background | null; sayAi?: boolean | null; /** Needed with `sayAi: false`: the Owner accepted the written undertaking (the API keeps the date and who). */ sayAiUndertaking?: /** the version of the promise that was shown and accepted */ string };
 
 const isRec = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
 const one = <T extends string>(list: readonly T[], v: unknown): T | null => ((list as readonly unknown[]).includes(v) ? (v as T) : null);
@@ -100,7 +114,7 @@ export function parseHowSpeaks(raw: unknown): HowSpeaks | null {
   return {
     tone: { value: tone, source, packDefault, options: parseToneOptions(raw.tone.options) },
     background: parseBackground(raw.background),
-    sayAi: parseSayAi(raw.say_ai_when_greeting), ...(parseFollowUpWith(raw.follow_up_with) ? { followUp: parseFollowUpWith(raw.follow_up_with) } : {}),
+    sayAi: parseSayAi(raw.say_ai_when_greeting), ...(parseFollowUpWith(raw.follow_up_with) ? { followUp: parseFollowUpWith(raw.follow_up_with) } : {}), ...(parseCallerAddress(raw.caller_address) ? { callerAddress: parseCallerAddress(raw.caller_address) } : {}),
     words,
     introduceAs: { ...ia, ownerName },
     packDefaults: { tone: pd ?? packDefault },
@@ -153,12 +167,12 @@ export function parseSayAi(raw: unknown): SayAiState | null {
 /** The contract's migration of the old "How to address customers": plain (never chosen) = the business type's usual; sir_madam, garu and ji = Respectful. Used by the mock; the API does it for real. */
 export const toneFromLegacy = (address: LegacyAddress | null, packDefault: SpeakTone): SpeakTone => (address === "sir_madam" || address === "garu" || address === "ji" ? "respectful" : packDefault);
 
-export type SpeaksProblem = "follow_up" | "tone" | "language" | "style" | "introduce" | "background" | "say_ai" | "say_ai_undertaking" | "empty";
+export type SpeaksProblem = "caller_address" | "follow_up" | "tone" | "language" | "style" | "introduce" | "background" | "say_ai" | "say_ai_undertaking" | "empty";
 /** The browser's change, checked again on the server with the contract's rules; the problem is a closed word, never the API's text. */
 export function speaksProblem(c: unknown): SpeaksProblem | null {
   if (!isRec(c)) return "empty";
   const keys = Object.keys(c);
-  if (keys.length === 0 || keys.some((k) => !["tone", "words", "introduceAs", "background", "backgroundVolume", "sayAi", "sayAiUndertaking", "followUp"].includes(k))) return "empty";
+  if (keys.length === 0 || keys.some((k) => !["tone", "words", "introduceAs", "background", "backgroundVolume", "sayAi", "sayAiUndertaking", "followUp", "callerAddress"].includes(k))) return "empty";
   if (c.tone !== undefined && c.tone !== null && one(TONES, c.tone) === null) return "tone";
   if (c.words !== undefined) {
     if (!isRec(c.words) || Object.keys(c.words).length === 0) return "language";
@@ -172,6 +186,7 @@ export function speaksProblem(c: unknown): SpeaksProblem | null {
   if (c.sayAi !== undefined && c.sayAi !== null && typeof c.sayAi !== "boolean") return "say_ai";
   if (c.sayAiUndertaking !== undefined && (typeof c.sayAiUndertaking !== "string" || !UNDERTAKING_VERSION.test(c.sayAiUndertaking))) return "say_ai_undertaking";
   if (c.sayAi === false && c.sayAiUndertaking === undefined) return "say_ai_undertaking"; // off only with the written promise, in the version that was shown (C1, greeting-disclosure.md)
+  if (c.callerAddress !== undefined && c.callerAddress !== null && one(CALLER_ADDRESSES, c.callerAddress) === null) return "caller_address";
   if (c.followUp !== undefined) {
     const f = isRec(c.followUp) ? c.followUp : null;
     if (!f || (f.value !== "owner" && f.value !== "team" && f.value !== "name") || (f.value === "name" && followUpName(f.name) === null)) return "follow_up";
@@ -192,6 +207,7 @@ export function speaksToApi(c: SpeaksChange): Record<string, unknown> {
     ...(c.background !== undefined ? { background: c.background } : {}),
     ...(c.backgroundVolume !== undefined ? { background_volume_db: c.backgroundVolume } : {}),
     ...(c.followUp ? { follow_up_with: c.followUp.value === "name" ? { value: "name", name: followUpName(c.followUp.name) } : { value: c.followUp.value } } : {}),
+    ...(c.callerAddress !== undefined ? { caller_address: c.callerAddress } : {}),
     ...(c.sayAi !== undefined ? { say_ai_when_greeting: c.sayAi } : {}),
     ...(c.sayAiUndertaking ? { say_ai_undertaking: { accepted: true, version: c.sayAiUndertaking } } : {}),
   };

@@ -14,6 +14,7 @@ import { SOUNDS_LIKE, type Gender, type PickerLang, type PickerVoice } from "@/l
 
 import type { SpeaksPanel } from "../assistant/HowAssistantSpeaks";
 import { Tick } from "../ds/Tick";
+import { CallerAddressField } from "./CallerAddressField";
 import { FollowUpWithField } from "./FollowUpWithField";
 import { alertBox, btnMain, btnQuiet, fieldHelp, okBox } from "../ui";
 import { makeT, type Words } from "../words";
@@ -524,6 +525,8 @@ export function VoiceCard({ words, uiLang, picker, languages, first, langNames, 
           ) : null}
         </p>
       ) : null}
+
+      {state?.callerAddress ? <CallerAddressField t={t} value={state.callerAddress.value} canEdit={canEdit} saving={saving} onChange={(callerAddress) => change({ callerAddress })} /> : null}
 
       {state?.followUp ? <FollowUpWithField t={t} value={state.followUp} canEdit={canEdit} saving={saving} onChange={(followUp) => change({ followUp })} /> : null}
 

@@ -349,6 +349,25 @@ describe("the voice card, \"Your assistant's voice\" (owner, 20 Nov 2026)", () =
     expect(screen.getByRole("slider")).toHaveAttribute("aria-valuetext", "6 dB quieter than usual");
   });
 
+  it("how callers are addressed (Telugu only): drawn only when the API sends it; a choice is saved at once; no sir-only or madam-only choice", async () => {
+    const part = () => document.querySelector('[data-part="vc-address"]') as HTMLElement | null;
+    setup({ speaks: { initial: H(), demo: false, save: vi.fn() as never } });
+    expect(part()).toBeNull();
+    cleanup();
+    const address = { value: "when_clear", default: "when_clear", saved: false, languages: ["te"], options: ["when_clear", "andi_only"] };
+    const save = vi.fn(async () => ({ ok: true as const, data: H({ caller_address: { ...address, value: "andi_only", saved: true } }) }));
+    setup({ speaks: { initial: H({ caller_address: address }), demo: false, save: save as never } });
+    const box = part() as HTMLElement;
+    expect(box).toHaveTextContent("How should the assistant address callers?");
+    expect(box).toHaveTextContent("Telugu calls only. The assistant never guesses sir or madam from the caller's voice.");
+    expect(within(box).getAllByRole("radio").map((r) => r.closest("label")?.textContent)).toEqual(["సార్ / మేడం once it is clear, అండీ until then", "Always అండీ"]);
+    expect(within(box).getByRole("radio", { name: /once it is clear/ })).toBeChecked();
+    await act(async () => void fireEvent.click(within(box).getByRole("radio", { name: "Always అండీ" })));
+    await waitFor(() => expect(save).toHaveBeenCalledWith({ callerAddress: "andi_only" }));
+    await waitFor(() => expect(within(part() as HTMLElement).getByRole("radio", { name: "Always అండీ" })).toBeChecked());
+    expect(save).toHaveBeenCalledTimes(1);
+  });
+
   const PROMISE = { version: "ai-mention-off-2026-11-30", title: "Turn off the AI mention in the opening line?", lead: "I understand and agree:", points: ["Point one, as the API words it.", "Point two.", "Point three.", "Point four."], accepted: false, acceptedAt: null };
   const speaksWith = (over: Record<string, unknown> = {}, h: Record<string, unknown> = {}) => {
     const save = vi.fn(async (c: { sayAi?: boolean }) => ({ ok: true as const, data: H({ say_ai_when_greeting: c.sayAi === false ? { value: false, saved: true, undertaking_accepted_at: "2026-11-30T10:00:00Z" } : { value: true, saved: true, undertaking_accepted_at: null }, ...h }) }));

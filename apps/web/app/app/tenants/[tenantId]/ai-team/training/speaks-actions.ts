@@ -54,6 +54,7 @@ export async function saveSpeaksAction(tenantId: string, input: unknown): Promis
     if (tenant.role !== "owner" && tenant.role !== "admin") return { ok: false, error: "forbidden" }; // (the API checks again and answers 403 / mfa_required itself)
     if (change.sayAi !== undefined && tenant.role !== "owner") return { ok: false, error: "forbidden" }; // the AI mention is the Owner's alone (C1, greeting-disclosure.md, 30 Nov 2026)
     if (change.followUp !== undefined && tenant.role !== "owner") return { ok: false, error: "forbidden" }; // who the assistant names is the Owner's (C1, follow-up.md: PUT is Owner)
+    if (change.callerAddress !== undefined && tenant.role !== "owner") return { ok: false, error: "forbidden" }; // how callers are addressed is the Owner's (C1, how-assistant-speaks.md: PUT is Owner)
     const facts: Facts = await readFacts(user.accessToken, tenantId, user.id);
     const data = await saveSpeaks({ token: user.accessToken, tenantId }, change, facts);
     revalidatePath(`/app/tenants/${tenantId}/ai-team/training`);

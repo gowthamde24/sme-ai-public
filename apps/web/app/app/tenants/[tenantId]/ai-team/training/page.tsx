@@ -82,7 +82,7 @@ export default async function TrainingPage({ params, searchParams }: PageProps<"
           <TalkTraining
             offered={offeredLangs(moreLanguages())}
             assistantName={currentAssistantName()}
-            words={wordsFor(lang, ["tt.", "bv.end.", "sp.", "vt.intro.", "pr."], ["today.err.mfa.link", "ope.insert", "ope.preview", "ope.err.unknown", "ope.ai.label", "ope.ai.help", "ope.ai.ok"])}
+            words={wordsFor(lang, ["tt.", "bv.end.", "sp.", "vt.intro.", "pr.", "vc.addr."], ["today.err.mfa.link", "ope.insert", "ope.preview", "ope.err.unknown", "ope.ai.label", "ope.ai.help", "ope.ai.ok"])}
             initial={training}
             langNames={CALL_LANG_NAMES}
             canEdit

@@ -57,6 +57,12 @@ Off
 A very quiet sound behind the voice on calls.
 [button type=button: Say it's an AI assistant in the opening line]
 If a caller asks, it will always say it is an AI. This cannot be turned off.
+legend: How should the assistant address callers?
+Telugu calls only. The assistant never guesses sir or madam from the caller's voice.
+<radio name=caller-address label="సార్ / మేడం once it is clear, అండీ until then" value=when_clear checked>
+సార్ / మేడం once it is clear, అండీ until then
+<radio name=caller-address label="Always అండీ" value=andi_only>
+Always అండీ
 legend: Who should the assistant say it will check with?
 It names them only when the call makes a to-do for you.
 <radio name=follow-up-with label="The owner" value=owner checked>
