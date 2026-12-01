@@ -23,6 +23,8 @@ export type LimitReason = "session" | "daily_limit" | "idle" | "goodbye";
 /** A source the answer rests on (as Ask's): its words only; the browser draws them, it does not follow a link of the API's. */
 export type VoiceSource = { kind: string; label: string };
 
+/** `who` is "owner", "team" or the name the assistant would say. */
+export type PracticeFollowUp = { why: "asked_to_be_called" | "question"; who: string };
 export type ServerMessage =
   | { type: "ready"; sessionId: string; language: VoiceLang; /** practice_call: the call\'s background sound to loop; absent or null = none */ background?: CallBackground | null; sessionSeconds: number | null; daySecondsLeft: number | null; /** The conversation the spoken turns belong to (the written chat's own thread); null from an older API. */ conversationId: string | null }
   | { type: "state"; state: VoiceState; step: Step | null }
@@ -31,8 +33,8 @@ export type ServerMessage =
   | { type: "transcript"; text: string; final: boolean }
   /** An ACTION is proposed: the plan waits for the owner's yes (a tap, or a spoken "yes" the API recognises). */
   | { type: "confirm_action"; action: ConfirmAction }
-  /** practice_call: what a real call would do with what was just said (nothing is saved in practice) */
-  | { type: "practice_outcome"; doNotCall: "yes" | "unsure" }
+  /** practice_call: what a real call would do with what was just said (nothing is saved in practice): not being called, and/or a to-do for a person (C1's follow-up contract). At least one of the two. */
+  | { type: "practice_outcome"; doNotCall?: "yes" | "unsure"; followUp?: PracticeFollowUp }
   /** The Lead Finder's card (docs/contracts/lead-finder.md 1b): a search's plan waiting for the OK, or its result after a spoken "yes". Read with the same SearchOut reader as the typed chat's. */
   | { type: "lead_finder"; card: LeadFinderCard }
   /** The owner's answer to a plan went through (by tap or by voice). */
@@ -101,8 +103,13 @@ export function parseServerMessage(raw: unknown): ServerMessage | null {
       if ((json.who !== "user" && json.who !== "assistant") || t === null) return null;
       return { type: "caption", who: json.who, text: t, final: json.final !== false, spoken: json.spoken !== false };
     }
-    case "practice_outcome":
-      return json.do_not_call === "yes" || json.do_not_call === "unsure" ? { type: "practice_outcome", doNotCall: json.do_not_call } : null;
+    case "practice_outcome": {
+      const doNotCall = json.do_not_call === "yes" || json.do_not_call === "unsure" ? json.do_not_call : null;
+      const why = json.follow_up === "asked_to_be_called" ? ("asked_to_be_called" as const) : json.follow_up === "question" ? ("question" as const) : null;
+      const who = typeof json.with === "string" && json.with.trim() !== "" && json.with.trim().length <= 40 ? json.with.trim() : null;
+      const followUp = why && who ? { why, who } : null;
+      return doNotCall || followUp ? { type: "practice_outcome", ...(doNotCall ? { doNotCall } : {}), ...(followUp ? { followUp } : {}) } : null;
+    }
     case "audio_end":
       return { type: "audio_end", turn: num(json.turn) ?? 0 };
     case "audio_stop":

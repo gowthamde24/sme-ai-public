@@ -6,11 +6,11 @@ import type { JobWho } from "./who";
  * The page of ONE job (JOBS; the contract's JobDetail, FINAL 1.0). The API sends CODES with PARAMS and closed words; the sentences are ours (`jobs.page.*`, `jobs.job.*`, `jobs.line.*`, `jobs.opt.*`, `jobs.finds.*`, `jobs.rd.*`).
  * Everything the screen reads goes through `parseJobDetail` (lib/api/jobs.ts), so a contract change is one parser, not the screen.
  */
-export type SettingType = "choice" | "toggle";
+export type SettingType = "choice" | "toggle" | "text";
 /** One choice of the job. `value` is one of `options` (a toggle is a boolean on the wire and "on" or "off" here, so the page's ticks keep one way of saying it); `more` puts it under "More choices" instead of on the main part of the page (the contract's `settings {main, more}`: which list it came in; a Setting has no `area`). */
 /** A setting's value when the API sends null: "your own setting" (nothing chosen from the options): the page shows that and selects nothing. */
 export const OWN_SETTING = "";
-export type JobSetting = { key: string; type: SettingType; /** `OWN_SETTING` ("") when the API sent null. */ value: string; options: readonly string[]; more: boolean };
+export type JobSetting = { key: string; type: SettingType; /** `OWN_SETTING` ("") when the API sent null. */ value: string; options: readonly string[]; more: boolean; /** a text setting's longest value */ maxLength?: number };
 /** What the customer hears or reads; the API composes it with the real business name and the job's name + the AI disclosure ("Priya, the AI assistant of {business}"). The web only shows it. */
 export type JobSays = { language: string; channel: "call" | "whatsapp"; text: string };
 /** The month so far (`JobDetail.cost`): the free minutes used of those included, or the rupees on a paid plan (`rupees` not null). */
@@ -131,7 +131,7 @@ export type SettingLine = { id: string; keys: readonly string[] };
 export function linesOf(settings: readonly JobSetting[]): SettingLine[] {
   const out: { id: string; keys: string[] }[] = [];
   for (const s of settings) {
-    if (s.type === "toggle") {
+    if (s.type === "toggle" || s.type === "text") {
       out.push({ id: s.key, keys: [s.key] });
       continue;
     }

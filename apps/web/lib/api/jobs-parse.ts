@@ -105,8 +105,14 @@ export function parseSays(v: unknown): JobSays[] {
 /** One Setting `{key, type: choice|toggle, value, options?}` (no `area`: which list it came in says where it goes). A choice's value is one of its options; a toggle has no options and its value is a BOOLEAN on the wire (the page keeps "on"/"off" for its ticks). */
 function parseSetting(row: unknown, more: boolean): JobSetting {
   const x = rec(row, "setting");
-  const type = oneOf(x.type ?? "choice", ["choice", "toggle"] as const, "setting.type");
+  const type = oneOf(x.type ?? "choice", ["choice", "toggle", "text"] as const, "setting.type");
   const key = word(x.key, "setting.key");
+  // a typed value (follow-up.md: `follow_up_name {type: text, value: string|null, max_length}`): at most its own length, and never longer than 200
+  if (type === "text") {
+    const maxLength = typeof x.max_length === "number" && Number.isInteger(x.max_length) && x.max_length >= 1 && x.max_length <= 200 ? x.max_length : bad("setting.max_length");
+    const value = x.value === null || x.value === undefined ? OWN_SETTING : typeof x.value === "string" && x.value.length <= maxLength ? x.value : bad("setting.value");
+    return { key, type, value, options: [], more, maxLength };
+  }
   // contract jobs-detail.md: `value` is `string|null` (choice) and `boolean|null` (toggle): NULL = "your own setting" (what is stored matches none of the options, or could not be read): the page shows that and selects NOTHING; it never picks an option for the owner (that would silently change the job). It is the empty string here (OWN_SETTING). Staging 20 Nov: a null crashed the whole job page.
   if (type === "toggle") {
     const value = x.value === null || x.value === undefined ? OWN_SETTING : bool(x.value, "setting.value") ? "on" : "off";

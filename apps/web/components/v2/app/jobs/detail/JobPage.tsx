@@ -8,7 +8,7 @@ import { jobNameKey, type JobStatus } from "@/lib/jobs/types";
 import { groupIndian } from "@/lib/money";
 
 import { makeT, type Words } from "../../words";
-import { FailureCard, FaqCard, FindsOutCard, TryCard, WhoTalks } from "./LazyJobLists";
+import { FailureCard, FaqCard, FindsOutCard, NameLine, TryCard, WhoTalks } from "./LazyJobLists";
 import { JobHeader } from "./JobHeader";
 import { ResultsCard } from "./JobResults";
 import { JobSaysCard } from "./JobSays";
@@ -95,13 +95,15 @@ export function JobPage({ detail, words, base, lang, ago, actions, allSettingsHr
     setValues((v) => ({ ...v, [key]: value }));
     fail("settings", null);
     setBadKeys([]);
+    // "A name" is not saved by the choice alone: the name box opens, and its Save sends both together
+    if (key === "follow_up_with" && value === "name") return;
     // a tick is a toggle: true/false on the wire (the page keeps "on"/"off")
-    const r = await actions.setSetting(key, byKey.get(key)?.type === "toggle" ? value === "on" : value);
+    const r = key === "follow_up_name" && actions.setFollowUpName ? await actions.setFollowUpName(value) : await actions.setSetting(key, byKey.get(key)?.type === "toggle" ? value === "on" : value);
     if (!r.ok) {
       setValues((v) => ({ ...v, [key]: before }));
       fail("settings", r.error);
       setBadKeys(r.fields && r.fields.length > 0 ? r.fields : [key]);
-    }
+    } else if (key === "follow_up_with") setValues((v) => ({ ...v, follow_up_name: "" })); // any other choice: the API clears the name
   }
   async function tick(key: string, on: boolean) {
     if (!actions) return;
@@ -149,6 +151,13 @@ export function JobPage({ detail, words, base, lang, ago, actions, allSettingsHr
   const mainLines = linesOf(main);
   const moreLines = linesOf(more);
   const lineProps = { byKey, values, t, kind: job.kind, disabled: !canChange, invalid: badKeys, onChange: (k: string, v: string) => void choose(k, v) };
+  // the one typed setting (the name to say) is there only while "A name" is chosen; every other line is a list or a tick
+  const drawLine = (l: (typeof mainLines)[number]) =>
+    l.id !== "follow_up_name" ? (
+      <SettingLineView key={l.id} line={l} {...lineProps} />
+    ) : values.follow_up_with === "name" ? (
+      <NameLine key={l.id} t={t} value={values.follow_up_name ?? ""} max={byKey.get(l.id)?.maxLength ?? 40} disabled={!canChange} invalid={badKeys.includes(l.id)} onSave={(name: string) => void choose(l.id, name)} />
+    ) : null;
 
   return (
     <div data-part="job-page" data-job-kind={job.kind} className="flex flex-col gap-4 lg:grid lg:grid-cols-[minmax(0,1fr)_380px] lg:items-start lg:gap-6">
@@ -250,9 +259,7 @@ export function JobPage({ detail, words, base, lang, ago, actions, allSettingsHr
               <ChevronDown aria-hidden="true" className="size-5 shrink-0 text-muted transition-transform group-open:rotate-180" />
             </summary>
             <div className="mt-2 flex flex-col">
-              {moreLines.map((l) => (
-                <SettingLineView key={l.id} line={l} {...lineProps} />
-              ))}
+              {moreLines.map(drawLine)}
             </div>
             <p className="m-0 mt-3 text-sm text-muted">{t("jobs.job.safe")}</p>
             {allSettingsHref ? (

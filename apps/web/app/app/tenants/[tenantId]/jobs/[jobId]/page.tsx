@@ -22,7 +22,7 @@ import { jobNameKey } from "@/lib/jobs/types";
 import { jobsScreens, voicePickerScreens } from "@/lib/screens/flag";
 
 import { setJobEnabledAction } from "../actions";
-import { addJobFaqAction, removeJobFaqAction, renameJobAction, setJobFindsOutAction, setJobSettingAction, setJobSpeaksAction, testJobAction } from "./actions";
+import { addJobFaqAction, removeJobFaqAction, renameJobAction, setJobFindsOutAction, setJobFollowUpNameAction, setJobSettingAction, setJobSpeaksAction, testJobAction } from "./actions";
 
 export const dynamic = "force-dynamic";
 const clock = (): number => Date.now();
@@ -67,6 +67,7 @@ export default async function JobRoute({ params }: PageProps<"/app/tenants/[tena
         setEnabled: setJobEnabledAction.bind(null, tenantId, jobId),
         rename: renameJobAction.bind(null, tenantId, jobId),
         setSetting: setJobSettingAction.bind(null, tenantId, jobId),
+        setFollowUpName: setJobFollowUpNameAction.bind(null, tenantId, jobId),
         setFindsOut: setJobFindsOutAction.bind(null, tenantId, jobId),
         addFaq: addJobFaqAction.bind(null, tenantId, jobId),
         removeFaq: removeJobFaqAction.bind(null, tenantId, jobId),

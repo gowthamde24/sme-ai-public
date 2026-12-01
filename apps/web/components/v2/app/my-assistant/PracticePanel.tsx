@@ -107,7 +107,7 @@ export function PracticePanel({ words, language, langName, practice, teach, test
         />
       ) : (
         <div className="flex flex-col items-center gap-3" data-part="practice-idle">
-          <PracticeOutcome outcome={live.outcome} words={(k) => t(k)} prefix="tv6.talk.outcome" />
+          <PracticeOutcome outcome={live.outcome} followUp={live.followUp} words={(k) => t(k)} prefix="tv6.talk.outcome" />
           {/* room for the orb's two rings, which spread about 40 px beyond it: they lay over the words above and below */}
           <div className="my-8">
             <Orb px={96} state="ambient" halo />

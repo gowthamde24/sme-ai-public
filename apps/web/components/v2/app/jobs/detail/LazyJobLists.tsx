@@ -4,6 +4,7 @@ import { Suspense, lazy, type ComponentType, type ReactNode } from "react";
 
 import type { FailureCard as FailureCardType } from "./JobFailure";
 import type { FaqCard as FaqCardType, FindsOutCard as FindsOutCardType } from "./JobLists";
+import type { NameLine as NameLineType } from "./NameLine";
 import type { JobRenameForm as JobRenameFormType } from "./JobRenameForm";
 import type { TryCard as TryCardType } from "./JobTry";
 import type { WhoTalks as WhoTalksType } from "./WhoTalks";
@@ -26,6 +27,7 @@ export const FailureCard = card(lazy(() => import("./JobFailure").then((m) => ({
 export const FaqCard = card(lazy(() => import("./JobLists").then((m) => ({ default: m.FaqCard as typeof FaqCardType }))));
 export const FindsOutCard = card(lazy(() => import("./JobLists").then((m) => ({ default: m.FindsOutCard as typeof FindsOutCardType }))));
 export const JobRenameForm = card(lazy(() => import("./JobRenameForm").then((m) => ({ default: m.JobRenameForm as typeof JobRenameFormType }))));
+export const NameLine = card(lazy(() => import("./NameLine").then((m) => ({ default: m.NameLine as typeof NameLineType }))));
 export const TryCard = card(
   lazy(() => import("./JobTry").then((m) => ({ default: m.TryCard as typeof TryCardType }))),
   <span data-skeleton="" className="jb-skeleton block h-36 rounded-xl" />,

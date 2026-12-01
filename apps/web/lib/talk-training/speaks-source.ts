@@ -5,7 +5,7 @@ import { getHowSpeaks, putHowSpeaks } from "@/lib/api/how-speaks";
 import { speaksPanelScreens } from "@/lib/screens/flag";
 
 import { INTRODUCE_DEFAULT, type IntroduceAs } from "./introduce";
-import { parseHowSpeaks, SPEAK_LANGS, speaksProblem, toneFromLegacy, type Background, type HowSpeaks, type LegacyAddress, type SpeakLang, type SpeakStyle, type SpeaksChange, type SpeakTone } from "./speaks";
+import { parseHowSpeaks, SPEAK_LANGS, speaksProblem, toneFromLegacy, type Background, type HowSpeaks, type LegacyAddress, type SpeakLang, type SpeakStyle, type SpeaksChange, type SpeakTone, followUpName } from "./speaks";
 
 /**
  * Where "How your assistant speaks" comes from and goes (job speaks-panel; C1's fixed contract docs/contracts/how-assistant-speaks.md). `mock` = ONE cookie of the browser, answered the way the contract says (the old "How to address customers" is mapped to a tone until the panel is saved;
@@ -18,7 +18,7 @@ export type Ctx = { token: string; tenantId: string };
 export type Facts = { legacyAddress: LegacyAddress | null; packDefault: SpeakTone; ownerName: string | null };
 export type SpeaksRead = { mode: "off" } | { mode: "unavailable" } | { mode: "ok"; demo: boolean; data: HowSpeaks };
 
-type Kept = { t?: SpeakTone; w?: Partial<Record<SpeakLang, { s?: SpeakStyle }>>; i?: { k: IntroduceAs["kind"]; x: string | null }; b?: Background; a?: boolean; u?: string; at?: string };
+type Kept = { t?: SpeakTone; w?: Partial<Record<SpeakLang, { s?: SpeakStyle }>>; i?: { k: IntroduceAs["kind"]; x: string | null }; b?: Background; a?: boolean; u?: string; f?: { v: "owner" | "team" | "name"; n?: string }; at?: string };
 
 async function load(): Promise<Kept> {
   try {
@@ -51,6 +51,7 @@ function build(k: Kept, f: Facts): HowSpeaks {
   return {
     tone: { value: saved ? (k.t as SpeakTone) : toneFromLegacy(f.legacyAddress, f.packDefault), source: saved ? "saved" : migrated ? "migrated" : "pack_default", packDefault: f.packDefault, options: [] },
     background: { value: k.b ?? "quiet_office", saved: k.b !== undefined, options: ((["quiet_office", "shop", "off"] as const).map((id) => ({ id, label: BACKGROUND_WORDS[id] ?? { en: id }, sampleUrl: null }))) },
+    followUp: { value: k.f?.v ?? "owner", name: k.f?.v === "name" ? (k.f.n ?? null) : null, saved: k.f !== undefined },
     sayAi: { value: k.a ?? true, saved: k.a !== undefined, undertakingAt: k.a === false ? (k.u ?? null) : null }, // ON by default (lawyer's opinion, 25 Nov 2026)
     words,
     introduceAs: { ...ia, ownerName: f.ownerName },
@@ -97,6 +98,7 @@ export async function saveSpeaks(ctx: Ctx, change: SpeaksChange, facts: Facts, n
     if (change.background === null) delete k.b;
     else k.b = change.background;
   }
+  if (change.followUp !== undefined) k.f = change.followUp.value === "name" ? { v: "name", n: followUpName(change.followUp.name) ?? undefined } : { v: change.followUp.value };
   if (change.sayAi !== undefined) {
     if (change.sayAi === null) { delete k.a; delete k.u; }
     else if (change.sayAi === false) {
@@ -124,6 +126,7 @@ function wire(h: HowSpeaks): Record<string, unknown> {
     tone: { value: h.tone.value, source: h.tone.source, pack_default: h.tone.packDefault, options: ["friendly", "respectful", "quick"] },
     background: h.background ? { value: h.background.value, saved: h.background.saved, options: h.background.options.map((o) => ({ id: o.id, label: o.label })) } : undefined,
     say_ai_when_greeting: h.sayAi ?? undefined,
+    follow_up_with: h.followUp ?? undefined,
     words: { languages: Object.fromEntries(SPEAK_LANGS.map((l) => [l, { style: h.words[l].style, saved: h.words[l].saved, examples: h.words[l].examples }])), options: { styles: ["everyday_mixed", "everyday_pure"] } },
     introduce_as: { kind: h.introduceAs.kind, text: h.introduceAs.text, options: ["business", "owner", "custom"], owner_name: h.introduceAs.ownerName },
     pack_defaults: { tone: h.packDefaults.tone },

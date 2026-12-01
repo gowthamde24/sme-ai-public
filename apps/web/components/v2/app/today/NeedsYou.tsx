@@ -590,11 +590,13 @@ function PersonCard({ c, ctx }: { c: Extract<NeedsCard, { type: "person" }>; ctx
   const visit = c.bookHref !== null; // a caller who agreed a visit time (C1 #354): Book is the first move
   const tone = visit ? "bg-amber-bg text-amber-text" : "bg-red-bg text-red-text";
   const when = c.visitAt ? `${dayShort(indiaDayOf(c.visitAt), ctx.lang)}, ${indiaClock(c.visitAt)}` : null;
-  const title = visit ? (when ? say(words, "today.title.visitcall", { customer, when }) : say(words, "today.title.visitcall.notime", { customer })) : say(words, "today.title.person", { customer });
-  const first = visit ? { href: c.bookHref as string, label: say(words, "today.act.book") } : c.leadHref ? { href: c.leadHref, label: say(words, "today.act.callback") } : null;
+  const owed = c.followUp ?? null; // a call said somebody would follow up: the server's sentence says why
+  const title = owed ? say(words, "today.title.owed", { customer }) : visit ? (when ? say(words, "today.title.visitcall", { customer, when }) : say(words, "today.title.visitcall.notime", { customer })) : say(words, "today.title.person", { customer });
+  const badge = owed ? "today.badge.owed" : visit ? "today.badge.visit" : "today.badge.person";
+  const first = visit ? { href: c.bookHref as string, label: say(words, "today.act.book") } : c.leadHref ? { href: c.leadHref, label: say(words, "today.act.callback") } : owed ? { href: owed.callHref, label: say(words, "today.act.opencall") } : null;
   if (ctx.compact && !open) {
     return (
-      <CompactRow cardKey={c.key} tone={tone} label={say(words, visit ? "today.badge.visit.row" : "today.badge.person.row")} title={title} reason={gist} amount={c.visitAt ? indiaClock(c.visitAt) : null} at={c.at} ctx={ctx} onOpen={() => setOpen(true)}>
+      <CompactRow cardKey={c.key} tone={tone} label={say(words, `${badge}.row`)} title={title} reason={owed ? owed.why : gist} amount={c.visitAt ? indiaClock(c.visitAt) : null} at={c.at} ctx={ctx} onOpen={() => setOpen(true)}>
         {first ? (
           <Link prefetch={false} href={first.href} className={rowPrimary}>
             {first.label}
@@ -610,13 +612,13 @@ function PersonCard({ c, ctx }: { c: Extract<NeedsCard, { type: "person" }>; ctx
   }
   return (
     <article id={`needs-full-${c.key}`} aria-labelledby={`needs-${c.key}`} data-write className={card}>
-      <Head tone={tone} label={say(words, visit ? "today.badge.visit" : "today.badge.person")} at={c.at} ctx={ctx} onCollapse={ctx.compact ? () => setOpen(false) : undefined} />
+      <Head tone={tone} label={say(words, badge)} at={c.at} ctx={ctx} onCollapse={ctx.compact ? () => setOpen(false) : undefined} />
       <h3 id={`needs-${c.key}`} className="text-lg font-semibold leading-snug">
         {title}
         {c.city ? <span className="font-normal text-muted"> · {c.city}</span> : null}
       </h3>
-      {gist ? <p lang="en" className="text-base text-muted [overflow-wrap:anywhere]">{gist}</p> : null}
-      <p className="text-sm text-muted">{say(words, visit ? "today.visitcall.hint" : "today.person.hint")}</p>
+      {owed ? <p lang="en" data-part="followup-why" className="text-base text-muted [overflow-wrap:anywhere]">{owed.why}</p> : gist ? <p lang="en" className="text-base text-muted [overflow-wrap:anywhere]">{gist}</p> : null}
+      <p className="text-sm text-muted">{say(words, owed ? "today.owed.hint" : visit ? "today.visitcall.hint" : "today.person.hint")}</p>
       <Note id={c.key} words={words} />
       <div className="flex flex-wrap gap-2">
         {first ? (
@@ -626,7 +628,7 @@ function PersonCard({ c, ctx }: { c: Extract<NeedsCard, { type: "person" }>; ctx
         ) : null}
         {done ? (
           <button type="button" onClick={() => void decide(() => done(c.id), { safe: true })} className={secondary}>
-            {say(words, "today.act.handled")}
+            {say(words, owed ? "today.owed.done" : "today.act.handled")}
           </button>
         ) : null}
       </div>
