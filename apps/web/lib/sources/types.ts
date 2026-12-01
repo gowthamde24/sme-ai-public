@@ -15,10 +15,12 @@ export type CardAction = (typeof ACTIONS)[number];
 
 export type Card = { kind: CardKind; status: CardStatus; headline: string; detail: string | null; received7d: number; lastReceivedAt: string | null; state: CardState; receivedTotal: number; canTest: boolean; canDisconnect: boolean; testLabel: string | null; costPerLeadPaise: number | null; costSource: string | null; action: CardAction; problem: { message: string; fix: CardAction } | null; available: boolean; /** The words as codes (C1 #832): this app's own sentence for a code it knows, the English field otherwise. */ codes?: CardCodes };
 export type MetaPage = { id: string; name: string; selected: boolean };
+/** "Fetch recent leads" (meta-lead-ads.md, 1 Dec night): what one press read from the connected Page's forms. */
+export type MetaFetched = { forms: number; found: number; added: number; already: number };
 export type EmailAddress = { address: string; guide: { step: number; text: string }[]; portals: string[]; confirmation: { code: string; receivedAt: string | null } | null };
 export type WebsiteSnippet = { snippet: string; formLink: string | null; webhookUrl: string | null };
 /** The closed words a refusal becomes. */
-export type SourceError = "badkey" | "consent_required" | "notavailable" | "state" | "forbidden" | "slow" | "down" | "notconnected" | "paused" | MetaProblem;
+export type SourceError = "badkey" | "consent_required" | "notavailable" | "state" | "forbidden" | "slow" | "down" | "notconnected" | "paused" | "mfa" | MetaProblem;
 /** Why Facebook's Page list or the choice of a Page was refused (meta-lead-ads.md section 11). */
 export type MetaProblem = "meta_signin" | "meta_gone" | "meta_advertise" | "meta_taken" | "meta_first" | "meta_permission" | "meta_limit";
 /** What a test leaves behind: nothing real, one marked lead the owner can see arrive. */

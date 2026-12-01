@@ -59,6 +59,12 @@ describe("POST lead-sources/cards", () => {
     expect(((await json(await post({ op: "meta_pages" }, id))).data as { selected: boolean }[])[0].selected).toBe(true);
     expect((await post({ op: "meta_select", pageId: "../x" }, id)).status).toBe(400);
   });
+  it("Facebook: \"fetch recent leads\" answers the counts, for an Owner or Admin only", async () => {
+    const id = "55555555-5555-4555-8555-555555555555";
+    expect(await json(await post({ op: "meta_fetch" }, id))).toEqual({ ok: true, data: { forms: 1, found: 2, added: 1, already: 1 } });
+    h.tenant.mockResolvedValue({ role: "sales" });
+    expect((await post({ op: "meta_fetch" }, id)).status).toBe(404);
+  });
   it("the forwarding address can be made new; the website gives a snippet; an unknown op is a 400", async () => {
     const id = "55555555-5555-4555-8555-555555555554";
     const a = (await json(await post({ op: "email" }, id))).data as { address: string };
