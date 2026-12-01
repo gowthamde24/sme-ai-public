@@ -43,11 +43,11 @@ describe("Weekly search on the Prospects page", () => {
     expect(card).toHaveTextContent("saree shops · Jayanagar Bengaluru");
     expect(card).toHaveTextContent("Runs every Monday at 07:00");
     expect(card).toHaveTextContent("up to 20 businesses");
-    expect(card).toHaveTextContent("6 new businesses this week · 20 found · 14 already known · 4 need you");
+    expect(card).toHaveTextContent("6 new businesses this week · 20 found · 14 already known");
     expect(card).toHaveTextContent("Made-up businesses: no cost.");
     expect(within(card).getByText("Running")).toBeInTheDocument();
     expect(card).toHaveTextContent("Next run:");
-    expect(sec).toHaveTextContent("Weekly budget for Google Maps searches: ₹0");
+    expect(sec).not.toHaveTextContent(/weekly budget|need you|₹/i); // our own costs are never shown
   });
   it("a paused search says so and has no next run; a search that has not run says so; a skipped run says why in words", () => {
     render(<SweepPanel read={read([SWEEP({ enabled: false, last_run: null, next_run_at: null }), SWEEP({ id: "5e1e0000-0000-4000-8000-000000000002", last_run: RUN({ id: "5e1e0000-0000-4000-8000-0000000000a2", sweep_id: "5e1e0000-0000-4000-8000-000000000002", state: "skipped", skip_reason: "provider_down", counts: null, new_since_last_run: 0 }) })])} w={W} lang="en" canChange demo={false} actions={actions()} settingsHref="/s" />);
@@ -58,10 +58,11 @@ describe("Weekly search on the Prospects page", () => {
     expect(cards[1]).toHaveTextContent("It did not run: Google Maps did not answer.");
     expect(document.querySelector("[data-demo]")).toBeNull();
   });
-  it("a Google Maps search shows its estimate and, with no budget, that it runs only after one is set", () => {
+  it("a Google Maps search shows Google Maps and nothing about what it costs us", () => {
     render(<SweepPanel read={read([SWEEP({ provider: "places", est_cost_paise: 45000, cost_is_estimate: true, attribution: "Google Maps" })])} w={W} lang="en" canChange demo={false} actions={actions()} settingsHref="/s" />);
     const card = document.querySelector("[data-sweep]") as HTMLElement;
-    expect(card).toHaveTextContent("About ₹450 a week (an estimate). It runs only after you set a weekly budget. · Google Maps");
+    expect(card).toHaveTextContent("Google Maps");
+    expect(card).not.toHaveTextContent(/₹|estimate|budget/i);
   });
   it("earlier weeks are listed, newest first, with the ones the owner ran said so", () => {
     const runs = parseRuns({ items: [RUN(), RUN({ id: "5e1e0000-0000-4000-8000-0000000000a3", started_at: "2026-11-02T01:30:00Z", new_since_last_run: 1, trigger: "owner" })] }) as SweepRun[];
@@ -120,8 +121,9 @@ describe("Add a weekly search", () => {
     await press("Check and continue");
     await screen.findByText("This search will run by itself every week.");
     const prev = document.querySelector("[data-part=sweep-preview]") as HTMLElement;
-    expect(prev).toHaveTextContent("About ₹450 a week (an estimate). · Google Maps");
-    expect(prev).toHaveTextContent("This does not fit this week's budget (₹0 left). It will be skipped until the budget allows it.");
+    expect(prev).toHaveTextContent("Google Maps");
+    expect(prev).not.toHaveTextContent(/₹|estimate/i);
+    expect(prev).toHaveTextContent("This does not fit this week's limit. It will be skipped until the limit allows it.");
     expect(await within(prev).findByRole("link", { name: "Set a weekly budget first (Settings > Lead Finder)" })).toHaveAttribute("href", "/app/tenants/T/settings?section=leadfinder");
     expect(await screen.findByRole("button", { name: "Yes, run it every week" })).toBeEnabled(); // (found, not queried at once: the second step draws a moment after its heading)
   });

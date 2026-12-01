@@ -1,6 +1,6 @@
 import Link from "next/link";
 
-import type { Prospect } from "@/lib/lead-finder/types";
+import { noContact, type Prospect } from "@/lib/lead-finder/types";
 
 import { makeT, type Words } from "../words";
 
@@ -19,8 +19,9 @@ export function visitHref(base: string, leadId: string | null): string {
 
 const link = "inline-flex min-h-11 items-center justify-center rounded-md border-2 border-edge bg-surface px-4 text-base font-bold text-ink hover:bg-surface-2";
 
-export function ProspectContact({ prospect, words, base }: { prospect: Pick<Prospect, "phone" | "leadId">; words: Words; base: string }) {
+export function ProspectContact({ prospect, words, base }: { prospect: Pick<Prospect, "phone" | "leadId" | "verdict">; words: Words; base: string }) {
   const t = makeT(words);
+  if (noContact(prospect)) return null; // on the do-not-call list: no way to contact is offered
   const tel = telHref(prospect.phone);
   return (
     <span className="flex flex-wrap items-center gap-2" data-part="prospect-contact">
@@ -28,7 +29,7 @@ export function ProspectContact({ prospect, words, base }: { prospect: Pick<Pros
         <a href={tel} className={link} data-act="phone">
           {t("lf.v6.call_phone")}
         </a>
-      ) : (
+      ) : prospect.verdict?.blocks.includes("no_phone") ? null : (
         <span className="text-sm text-muted" data-part="prospect-no-phone">
           {t("lf.v6.no_phone")}
         </span>

@@ -815,13 +815,13 @@ describe("the Lead Finder's card in the chat (docs/contracts/lead-finder.md 1b)"
     expect(document.body).toHaveTextContent("Shall I search?");
     expect(cards()).toHaveLength(1);
     const card = cards()[0];
-    for (const text of ["The search plan", "saree shops", "Jayanagar Bengaluru", "20 businesses", "₹0", "Made-up businesses for the demo"]) expect(within(card).getByText(text)).toBeInTheDocument();
+    for (const text of ["The search plan", "saree shops", "Jayanagar Bengaluru", "20 businesses", "Made-up businesses for the demo"]) expect(within(card).getByText(text)).toBeInTheDocument();
     sideAnswer = (b) => (b.op === "lf_approve" ? { ok: true, search: DONE } : { ok: false });
     await act(async () => void fireEvent.click(within(card).getByRole("button", { name: "OK" })));
     expect(sideCalls).toEqual([{ op: "lf_approve", searchId: PLANNED.id }]);
     expect(cards()).toHaveLength(1);
-    expect(cards()[0]).toHaveTextContent("Found 18 · 0 call-ready · 11 need you · 7 skipped");
-    expect(within(cards()[0]).getByRole("link", { name: "Show the ones that need you" })).toHaveAttribute("href", "/app/tenants/t/retailers?status=needs_owner");
+    expect(cards()[0]).toHaveTextContent("New businesses found: 18");
+    expect(within(cards()[0]).getByRole("link", { name: "See them" })).toHaveAttribute("href", "/app/tenants/t/retailers");
     expect(within(cards()[0]).queryByRole("button", { name: "OK" })).toBeNull();
   });
   it("Cancel throws the plan away (nothing searched); a refusal is said in words and the plan stays", async () => {
@@ -857,7 +857,7 @@ describe("the Lead Finder's card in the chat (docs/contracts/lead-finder.md 1b)"
     expect(document.body).toHaveTextContent("Done: I found 20 businesses in Jayanagar.");
     expect(cards()).toHaveLength(1);
     expect(cards()[0]).toHaveAttribute("data-state", "done");
-    expect(cards()[0]).toHaveTextContent("Found 18 · 0 call-ready · 11 need you · 7 skipped");
+    expect(cards()[0]).toHaveTextContent("New businesses found: 18");
     expect(cards()[0]).toHaveTextContent("Made-up businesses for the demo");
     expect(cards()[0].closest('[data-chat="exchange"]')).toHaveTextContent("Shall I search?"); // on the reply that showed the plan
   });
@@ -866,7 +866,7 @@ describe("the Lead Finder's card in the chat (docs/contracts/lead-finder.md 1b)"
     await type("FIND PLACES");
     await send();
     expect(within(cards()[0]).getByText("Google Maps")).toBeInTheDocument();
-    expect(within(cards()[0]).getByText("₹29.50 (estimate)")).toBeInTheDocument();
+    expect(cards()[0]).not.toHaveTextContent(/29\.50|estimate/);
     cleanup();
     draw();
     await type("find more customers");

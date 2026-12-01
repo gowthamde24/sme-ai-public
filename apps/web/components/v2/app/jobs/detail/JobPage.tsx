@@ -258,7 +258,7 @@ export function JobPage({ detail, words, base, lang, ago, actions, allSettingsHr
               </span>
               <ChevronDown aria-hidden="true" className="size-5 shrink-0 text-muted transition-transform group-open:rotate-180" />
             </summary>
-            <div className="mt-2 flex flex-col">
+            <div className="mt-2 flex flex-col gap-3">
               {moreLines.map(drawLine)}
             </div>
             <p className="m-0 mt-3 text-sm text-muted">{t("jobs.job.safe")}</p>

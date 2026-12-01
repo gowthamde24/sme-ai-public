@@ -4,12 +4,13 @@ import { CalendarDays, Check, Pencil, Phone } from "lucide-react";
 import Link from "next/link";
 import type { ReactNode } from "react";
 
-import { fitWord, type Prospect } from "@/lib/lead-finder/types";
+import { fitWord, noContact, type Prospect } from "@/lib/lead-finder/types";
 
 import { makeT, type Words } from "../words";
 import { ContactedNote, MarkForm, useMarkContacted, type MarkContactedActions } from "./MarkContacted";
 import { facts } from "./facts";
 import { telHref, visitHref } from "./ProspectContact";
+import { VerdictChip, VerdictNotes } from "./Verdict";
 
 const RING = 56;
 const STROKE = 5;
@@ -46,14 +47,17 @@ export function ResearcherCard({ prospect: p, words, base, mark, badges }: { pro
   const m = useMarkContacted(p, { mark: mark ?? (async () => ({ ok: false, kind: "unavailable", error: "" })) });
   const tel = telHref(p.phone);
   const factsLine = facts(p, t);
-  const word = p.fitScore !== null ? fitWord(p.fitScore) : null;
+  const v = p.verdict; // four labels instead of points: with a verdict there is no score, no ring and no free-text "why"
+  const barred = noContact(p);
+  const word = !v && p.fitScore !== null ? fitWord(p.fitScore) : null;
   return (
     <div className="@container flex min-w-0 flex-col gap-3" data-part="researcher">
       <div className="flex items-start gap-3">
-        {p.fitScore !== null ? <FitRing score={p.fitScore} words={words} /> : null}
+        {!v && p.fitScore !== null ? <FitRing score={p.fitScore} words={words} /> : null}
         <div className="min-w-0 flex-1">
           <div className="flex items-start justify-between gap-2">
             <h3 className="m-0 break-words font-display text-[17px] font-bold leading-snug">{p.name ?? t("lf.details.unavailable")}</h3>
+            {v ? <VerdictChip label={v.label} t={t} /> : null}
             {word ? (
               <span className="inline-flex shrink-0 items-center whitespace-nowrap rounded-md bg-surface-2 px-3 py-1 text-sm font-bold text-ink" data-part="fit-chip">
                 {t(`jobs.trust.fit.${word}`)}
@@ -71,7 +75,9 @@ export function ResearcherCard({ prospect: p, words, base, mark, badges }: { pro
 
       <ContactedNote m={m} words={words} />
 
-      {p.fitReason ? (
+      {v ? <VerdictNotes verdict={v} t={t} /> : null}
+
+      {!v && p.fitReason ? (
         <section aria-label={t("jobs.trust.why")} data-part="why-it-fits">
           <h4 className="m-0 text-xs font-bold uppercase tracking-wider text-muted">{t("jobs.trust.why")}</h4>
           <p className="m-0 mt-1 break-words text-[15px] leading-snug">{p.fitReason}</p>
@@ -92,7 +98,7 @@ export function ResearcherCard({ prospect: p, words, base, mark, badges }: { pro
         </section>
       ) : null}
 
-      {m.open ? (
+      {barred ? null : m.open ? (
         <MarkForm m={m} words={words} />
       ) : (
         <div className="flex flex-col gap-2" data-part="prospect-contact">
@@ -101,7 +107,7 @@ export function ResearcherCard({ prospect: p, words, base, mark, badges }: { pro
               <Phone aria-hidden="true" className="size-[18px]" />
               {t("lf.v6.call_phone")}
             </a>
-          ) : (
+          ) : v?.blocks.includes("no_phone") ? null : (
             <p className="m-0 text-sm text-muted" data-part="prospect-no-phone">
               {t("lf.v6.no_phone")}
             </p>

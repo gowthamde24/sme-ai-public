@@ -1,43 +1,4 @@
-import {
-  CONTACT_NOTE_MAX,
-  ACTIONS,
-  AUDIENCES,
-  AVAILABILITY_REASONS,
-  CALL_LANGUAGES,
-  CAPTURED,
-  DECISION_REASONS,
-  END_REASONS,
-  LEFT_OUT_REASONS,
-  OUTCOMES,
-  PERSONAS,
-  PROSPECT_STATUSES,
-  PROVIDERS,
-  SETTINGS_FIELDS,
-  TALKING_POINT_CHARS,
-  TALKING_POINTS_MAX,
-  WIRE,
-  MAX_BULK,
-  type ActionResult,
-  type Availability,
-  type CallLanguage,
-  type DraftLine,
-  type FinderSettings,
-  type Persona,
-  type PracticeCall,
-  type LeftOut,
-  type Prospect,
-  type ProspectAction,
-  type ProspectPage,
-  type ProspectStats,
-  type ProspectStatus,
-  type Qualification,
-  type QuoteDraftMade,
-  type QuoteDraftPreview,
-  type QuoteLine,
-  type Search,
-  type SettingsField,
-  type StockMatch,
-} from "@/lib/lead-finder/types";
+import { CONTACT_NOTE_MAX, ACTIONS, AUDIENCES, AVAILABILITY_REASONS, CALL_LANGUAGES, CAPTURED, DECISION_REASONS, END_REASONS, LEFT_OUT_REASONS, OUTCOMES, PERSONAS, PROSPECT_STATUSES, PROVIDERS, SETTINGS_FIELDS, TALKING_POINT_CHARS, TALKING_POINTS_MAX, WIRE, MAX_BULK, type ActionResult, type Availability, type CallLanguage, type DraftLine, type FinderSettings, type Persona, type PracticeCall, type LeftOut, type Prospect, type ProspectAction, type ProspectPage, type ProspectStats, type ProspectStatus, type Qualification, type QuoteDraftMade, type QuoteDraftPreview, type QuoteLine, type Search, type SettingsField, type StockMatch, MATCH_BLOCKS, MATCH_WARNINGS, PROSPECT_LABELS, isProspectLabel, noContact, type MatchReason, type ProspectLabel, type Verdict } from "@/lib/lead-finder/types";
 
 import { ApiAuthError, ApiContractError, ApiRequestError, apiRequest } from "./client";
 import { isCanonicalUuid } from "./crm";
@@ -75,7 +36,7 @@ export function parseAvailability(json: unknown): Availability {
   const left = count(x.searches_left_this_month);
   // `audience` (C1, 5 Nov): read when it is one of the two words; anything else is as if it were not said (the screens then use the business words: `audienceOf`)
   const audience = (AUDIENCES as readonly unknown[]).includes(x.audience) ? (x.audience as Availability["audience"]) : undefined;
-  return { available, source: x.source === null || x.source === undefined ? null : oneOf(x.source, PROVIDERS, "source"), reason: used ? "limit_reached" : x.reason === undefined && available ? "ok" : oneOf(x.reason, AVAILABILITY_REASONS, "reason"), ...(audience ? { audience } : {}), ...(per !== undefined ? { searchesPerMonth: per } : {}), ...(left !== undefined ? { searchesLeft: left } : {}), ...(x.upgrade ? { upgrade: true } : {}) };
+  return { available, source: x.source === null || x.source === undefined ? null : oneOf(x.source, PROVIDERS, "source"), reason: used ? "limit_reached" : x.reason === undefined && available ? "ok" : oneOf(x.reason, AVAILABILITY_REASONS, "reason"), ...(audience ? { audience } : {}), ...(per !== undefined ? { searchesPerMonth: per } : {}), ...(left !== undefined ? { searchesLeft: left } : {}), ...(x.extra_search_paise !== undefined ? { extraSearchPaise: optInt(x.extra_search_paise, "extra_search_paise", 0, 10_000_000), extraSearchBuyable: x.extra_search_buyable === true } : {}), ...(x.upgrade ? { upgrade: true } : {}) };
 }
 export async function getAvailability(token: string, tenantId: string): Promise<Availability> {
   return parseAvailability(await apiRequest(`${base(tenantId)}/lead-finder/availability`, token));
@@ -169,17 +130,35 @@ function talkingPointsOf(v: unknown): { talkingPoints?: string[] } {
     .slice(0, TALKING_POINTS_MAX);
   return lines.length > 0 ? { talkingPoints: lines } : {};
 }
+/** `label`, `reasons` (at most 3), `warnings`, `blocks`. No label (an older API) or a label this screen does not know = no verdict; a code it does not know is left out. */
+function verdictOf(x: Record<string, unknown>): { verdict?: Verdict } {
+  if (!isProspectLabel(x.label)) return {};
+  const reasons: MatchReason[] = [];
+  for (const row of list(x.reasons ?? [], "reasons", 10)) {
+    const r = rec(row, "reason");
+    if (r.code === "buyer_type") reasons.push({ code: "buyer_type", buyer: nstr(r.buyer, "reason.buyer", 80) });
+    else if (r.code === "may_need") {
+      const items = strings(r.items, "reason.items", 10, 120);
+      if (items.length) reasons.push({ code: "may_need", items });
+    } else if (r.code === "distance") reasons.push({ code: "distance", km: int(r.km, "reason.km", 0, 20_000) });
+  }
+  const among = <T extends string>(v: unknown, what: string, all: readonly T[]): T[] => strings(v ?? [], what, 10, 40).filter((c): c is T => (all as readonly string[]).includes(c));
+  return { verdict: { label: x.label, reasons: reasons.slice(0, 3), warnings: among(x.warnings, "warnings", MATCH_WARNINGS), blocks: among(x.blocks, "blocks", MATCH_BLOCKS) } };
+}
 export function parseProspect(json: unknown): Prospect {
   const x = rec(json, "prospect");
+  const verdict = verdictOf(x);
+  const barred = noContact(verdict); // on the do-not-call list: the number and the website are dropped here, so no screen can offer them
   return {
+    ...verdict,
     id: uuid(x.id, "id"),
     searchId: optUuid(x.search_id, "search_id"),
     name: x.name === null || x.name === undefined ? null : nstr(x.name, "name", 200),
     detailsAvailable: x.details_available === undefined ? true : bool(x.details_available, "details_available"),
     category: optStr(x.category, "category", 120),
     area: optStr(x.area, "area", 200),
-    phone: optStr(x.phone, "phone", 40),
-    website: optStr(x.website, "website", 500),
+    phone: barred ? null : optStr(x.phone, "phone", 40),
+    website: barred ? null : optStr(x.website, "website", 500),
     rating: optNum(x.rating, "rating", 0, 5),
     reviewCount: optInt(x.review_count, "review_count", 0, 100_000_000),
     lat: x.lat === undefined ? null : optNum(x.lat, "lat", -90, 90),
@@ -210,9 +189,10 @@ export function parseProspectPage(json: unknown): ProspectPage {
   return { items: list(x.items, "items", 200).map(parseProspect), nextCursor: x.next_cursor === null || x.next_cursor === undefined ? null : str(x.next_cursor, "next_cursor", 300) };
 }
 /** `GET /prospects`: best fit first; `status` narrows it; `cursor` is the last page's `next_cursor`. */
-export async function listProspects(token: string, tenantId: string, q: { status?: ProspectStatus | null; searchId?: string | null; limit?: number; cursor?: string | null } = {}): Promise<ProspectPage> {
+export async function listProspects(token: string, tenantId: string, q: { status?: ProspectStatus | null; label?: ProspectLabel | null; searchId?: string | null; limit?: number; cursor?: string | null } = {}): Promise<ProspectPage> {
   const p = new URLSearchParams({ limit: String(Math.min(200, Math.max(1, Math.trunc(q.limit ?? 50)))) });
   if (q.status) p.set("status", oneOf(q.status, PROSPECT_STATUSES, "status filter"));
+  if (q.label) p.set("label", oneOf(q.label, PROSPECT_LABELS, "label filter"));
   if (q.searchId) p.set("search_id", id(q.searchId, "search id"));
   if (q.cursor) p.set("cursor", q.cursor.slice(0, 80));
   return parseProspectPage(await apiRequest(`${base(tenantId)}/prospects?${p}`, token));
@@ -225,7 +205,10 @@ export function parseStats(json: unknown): ProspectStats {
   const by = rec(x.by_status ?? {}, "by_status");
   const byStatus: ProspectStats["byStatus"] = {};
   for (const s of PROSPECT_STATUSES) if (by[s] !== undefined) byStatus[s] = int(by[s], `by_status.${s}`, 0, 10_000_000);
-  return { total: int(x.total, "total", 0, 10_000_000), byStatus };
+  const labels = x.by_label === undefined || x.by_label === null ? null : rec(x.by_label, "by_label");
+  const byLabel: Partial<Record<ProspectLabel, number>> = {};
+  if (labels) for (const l of PROSPECT_LABELS) byLabel[l] = labels[l] === undefined ? 0 : int(labels[l], `by_label.${l}`, 0, 10_000_000);
+  return { total: int(x.total, "total", 0, 10_000_000), byStatus, ...(labels ? { byLabel } : {}) };
 }
 export async function getProspectStats(token: string, tenantId: string, searchId?: string | null): Promise<ProspectStats> {
   const q = searchId ? `?${new URLSearchParams({ search_id: id(searchId, "search id") })}` : "";

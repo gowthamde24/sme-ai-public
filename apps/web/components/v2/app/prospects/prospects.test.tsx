@@ -36,19 +36,27 @@ describe("the plan card and the result card", () => {
     expect(a.plan).toHaveBeenCalledWith("find new retailers in Jayanagar");
     const plan = await screen.findByText("The search plan");
     const card = within(plan.closest("[data-plan-card]") as HTMLElement);
-    for (const text of ["saree shops", "Jayanagar Bengaluru", "20 businesses", "₹0", "5", "Made-up businesses for the demo"]) expect(card.getByText(text)).toBeInTheDocument();
+    for (const text of ["saree shops", "Jayanagar Bengaluru", "20 businesses", "5", "Made-up businesses for the demo"]) expect(card.getByText(text)).toBeInTheDocument();
+    expect(card.queryByText("Cost")).toBeNull(); // no price from the API: nothing about cost is said (ours is never shown)
     expect(a.approve).not.toHaveBeenCalled();
     fireEvent.click(card.getByRole("button", { name: "OK" }));
-    expect(await screen.findByText("Found 18 · 0 call-ready · 11 need you · 7 skipped")).toBeInTheDocument();
+    expect(await screen.findByText("New businesses found: 18")).toBeInTheDocument();
     expect(a.approve).toHaveBeenCalledWith(SEARCH_PLANNED.id);
     expect(refresh).toHaveBeenCalled();
-    expect(screen.getByRole("link", { name: "Show the ones that need you" })).toHaveAttribute("href", `${BASE}/retailers?status=needs_owner`);
+    expect(screen.getByRole("link", { name: "See them" })).toHaveAttribute("href", `${BASE}/retailers`);
   });
-  it("a Google Maps plan says the cost is an estimate and shows Google Maps", async () => {
+  it("a Google Maps plan never shows what the search costs us; it shows Google Maps, and the business's own price only when the API says it", async () => {
     box(true, { plan: vi.fn(async () => ({ ok: true as const, data: parseSearch(SEARCH_PLACES) })) });
     type("find saree shops in Jayanagar Bengaluru");
-    expect(await screen.findByText("₹29.50 (estimate)")).toBeInTheDocument();
-    expect(screen.getByText("Google Maps")).toBeInTheDocument();
+    expect(await screen.findByText("Google Maps")).toBeInTheDocument();
+    expect(document.body.textContent).not.toMatch(/29\.50|estimate/);
+    document.body.innerHTML = "";
+    for (const [price, said] of [[0, "Free (one of this month's searches)"], [4900, "₹49"]] as const) {
+      box(true, { plan: vi.fn(async () => ({ ok: true as const, data: parseSearch({ ...SEARCH_PLACES, price_paise: price }) })) });
+      type("find saree shops in Jayanagar Bengaluru");
+      expect(await screen.findByText(said)).toBeInTheDocument();
+      document.body.innerHTML = "";
+    }
   });
   it("a salesperson can plan but not OK: they are told who can, and Cancel only puts the card away", async () => {
     const a = box(false);
@@ -184,7 +192,7 @@ describe("the Lead Finder's cards (app v4)", () => {
     expect(a.approve).not.toHaveBeenCalled();
     fireEvent.click(within(plan.closest("[data-plan-card]") as HTMLElement).getByRole("button", { name: "OK" }));
     await waitFor(() => expect(a.approve).toHaveBeenCalledWith(SEARCH_PLANNED.id));
-    expect(await card(P1).findByText("Found 18 · 0 call-ready · 11 need you · 7 skipped")).toBeInTheDocument();
+    expect(await card(P1).findByText("New businesses found: 18")).toBeInTheDocument();
   });
   it("a refusal of the plan is said in words under the shop; a shop with no type has no such button", async () => {
     cards({ planLikeThis: vi.fn(async () => ({ ok: false as const, kind: "unavailable" as const, error: "" })) });
@@ -203,7 +211,7 @@ describe("the radar (app v4)", () => {
     render(<FinderRadar radar={radar} w={words} around="Hyderabad" checked={{ checked: 35, worth: 1 }} />);
     expect(document.querySelectorAll("[data-pin]")).toHaveLength(3);
     expect(screen.getByText("Searching around Hyderabad")).toBeInTheDocument();
-    expect(screen.getByText("Checked 35 businesses. 1 worth a call.")).toBeInTheDocument();
+    expect(screen.getByText("Checked 35 businesses.")).toBeInTheDocument();
     expect(screen.getByText("Rings are kilometres from the middle of the businesses it found.")).toBeInTheDocument();
     expect(screen.getAllByText(/ km$/).length).toBe(3);
     expect(document.querySelector("[data-pin]")?.textContent).toBe("Jayanagar");

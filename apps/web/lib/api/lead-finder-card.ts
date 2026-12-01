@@ -32,6 +32,7 @@ export function parseSearch(json: unknown): Search {
     found: int(x.found, "found", 0, 100_000),
     counts: parseCounts(x.counts),
     searchesLeftToday: optInt(x.searches_left_today, "searches_left_today", 0, 1000),
+    ...(x.price_paise === undefined || x.price_paise === null ? {} : { pricePaise: int(x.price_paise, "price_paise", 0, 10_000_000) }),
     attribution: optStr(x.attribution, "attribution", 60),
     createdAt: iso(x.created_at, "created_at"),
     approvedAt: optIso(x.approved_at, "approved_at"),

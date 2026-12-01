@@ -57,7 +57,7 @@ export function FinderRadar({ radar, w, around, checked }: { radar: Radar; w: W;
       <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
         {checked ? (
           <p className="m-0 text-sm font-semibold text-ink" data-part="finder-checked">
-            {(w["lf.v4.checked"] ?? "").replace("{n}", checked.checked.toLocaleString("en-IN")).replace("{m}", checked.worth.toLocaleString("en-IN"))}
+            {(w["lf.v4.checked"] ?? "").replace("{n}", checked.checked.toLocaleString("en-IN"))}
           </p>
         ) : null}
         <p className="m-0 text-xs text-muted">{w["lf.v4.rings"]}</p>

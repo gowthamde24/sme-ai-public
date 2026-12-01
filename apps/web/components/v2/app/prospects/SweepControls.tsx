@@ -4,7 +4,6 @@ import { useRouter } from "next/navigation";
 import * as React from "react";
 
 import { HOURS, hourWord, RESULT_CHOICES, stampIst, WEEKDAYS, DEFAULT_HOUR, DEFAULT_RESULTS, DEFAULT_WEEKDAY, sweepProblem, type SweepPreview } from "@/lib/lead-finder/sweeps";
-import { formatRupeesShort } from "@/lib/money";
 
 import { alertBox, btnMain, btnQuiet, fieldHelp, fieldInput, fieldLabel, fieldTextarea, noteBox, warnBox } from "../ui";
 
@@ -127,8 +126,8 @@ export function SweepAdd({ w, add, preview, lang = "en", settingsHref }: { w: W;
         <p className="m-0 text-base">{w["sw.sure.body"].replace("{day}", w[`sw.day.${weekday}`]).replace("{time}", hourWord(hour)).replace("{n}", String(maxResults))}</p>
         {card ? (
           <ul className="m-0 flex list-none flex-col gap-1 p-0 text-sm" data-part="sweep-preview">
-            <li>{card.provider === "fixture" || card.estCostPaise === 0 ? w["sw.cost.none"] : w[card.costIsEstimate ? "sw.cost.est" : "sw.cost.is"].replace("{amount}", formatRupeesShort(card.estCostPaise))}{card.attribution ? ` · ${card.attribution}` : ""}</li>
-            {card.provider === "places" ? <li>{w[card.fitsBudget ? "sw.sure.budget.fits" : "sw.sure.budget.no"].replace("{left}", formatRupeesShort(card.budgetLeftPaise))}</li> : null}
+            {card.provider === "fixture" || card.attribution ? <li>{[card.provider === "fixture" ? w["sw.cost.none"] : null, card.attribution].filter(Boolean).join(" · ")}</li> : null}
+            {card.provider === "places" && !card.fitsBudget ? <li>{w["sw.sure.budget.no"]}</li> : null}
             {card.provider === "places" && !card.fitsBudget ? (
               <li>
                 <a href={settingsHref} className="font-semibold text-brand-text underline underline-offset-4">

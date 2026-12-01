@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { useId, useState } from "react";
 
 import { chipOf, likeThis } from "@/lib/lead-finder/radar";
-import { FOR_GOOD, reasonLine, type ActionResult, type ContactDaysAgo, type CallLanguage, type Persona, type PracticeCall as Call, type Prospect, type ProspectAction, type QuoteDraftMade, type QuoteDraftView, type Search } from "@/lib/lead-finder/types";
+import { FOR_GOOD, noContact, reasonLine, type ActionResult, type ContactDaysAgo, type CallLanguage, type Persona, type PracticeCall as Call, type Prospect, type ProspectAction, type QuoteDraftMade, type QuoteDraftView, type Search } from "@/lib/lead-finder/types";
 
 import { FailureNote } from "../cc/FailureNote";
 import { pillClass, type Failed, type Reply } from "../cc/kit";
@@ -16,6 +16,7 @@ import { facts, stockOf } from "./ProspectList";
 import { QuoteDraft } from "./QuoteDraft";
 import { ResearcherCard } from "./LazyResearcherCard";
 import { GoogleMark, PlanCard, ResultCard } from "./SearchCards";
+import { VerdictChip, VerdictNotes } from "./Verdict";
 
 export type CardActions = {
   act: (ids: string[], action: ProspectAction) => Promise<Reply<ActionResult[]>>;
@@ -80,7 +81,9 @@ export function ProspectCards({ items, words, base, canPractice, canSearch, labe
           const canDecide = p.status === "needs_owner" || p.status === "skipped" || p.status === "researching" || p.status === "new";
           const working = busy !== null && busy.split(",").includes(p.id);
           const asked = asking?.ids[0] === p.id ? asking : null;
-          const line = reasonLine(p, t);
+          const line = p.verdict ? "" : reasonLine(p, t);
+          // with labels, a status that sounds as if somebody will call is never shown: only what a person did
+          const settled = p.status === "contacted" || p.status === "qualified" || p.status === "not_interested" || p.status === "skipped";
           const factsLine = facts(p, t);
           return (
             <li key={p.id} data-prospect={p.id} className="flex flex-col gap-2 rounded-xl border border-line bg-surface p-3.5">
@@ -91,10 +94,14 @@ export function ProspectCards({ items, words, base, canPractice, canSearch, labe
                 <h3 className="m-0 break-words font-display text-lg font-bold leading-snug">{p.name ?? t("lf.details.unavailable")}</h3>
                 {factsLine ? <p className="m-0 break-words text-sm text-muted" data-facts="">{factsLine}</p> : null}
                 {line ? <p className="m-0 break-words text-sm text-ink">{line}</p> : null}
+                {p.verdict ? <VerdictNotes verdict={p.verdict} t={t} /> : null}
                 <div className="flex flex-wrap items-center gap-2" data-part="decide">
-                  <span className={`${chip} ${CHIP[c]}`} data-badge={p.status}>
-                    {c === "other" ? t(`lf.status.${p.status}`) : t(`lf.v4.chip.${c}`)}
-                  </span>
+                  {p.verdict ? <VerdictChip label={p.verdict.label} t={t} /> : null}
+                  {p.verdict && !settled ? null : (
+                    <span className={`${chip} ${CHIP[c]}`} data-badge={p.status}>
+                      {c === "other" || p.verdict ? t(`lf.status.${p.status}`) : t(`lf.v4.chip.${c}`)}
+                    </span>
+                  )}
                   {p.attribution ? <GoogleMark /> : null}
                   {labelFixture && p.source === "fixture" ? <span className={pillClass("info")}>{t("lf.demo")}</span> : null}
                   {canDecide ? (
@@ -106,7 +113,7 @@ export function ProspectCards({ items, words, base, canPractice, canSearch, labe
                     </span>
                   ) : null}
                 </div>
-                {actions.mark && !p.suppressed && p.status !== "not_interested" ? <MarkContacted prospect={p} words={words} actions={{ mark: actions.mark }} /> : null}
+                {actions.mark && !p.suppressed && !noContact(p) && p.status !== "not_interested" ? <MarkContacted prospect={p} words={words} actions={{ mark: actions.mark }} /> : null}
                 </>
               )}
               {done[p.id] ? (

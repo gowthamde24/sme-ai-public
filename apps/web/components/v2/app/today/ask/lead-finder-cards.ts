@@ -29,6 +29,7 @@ export function isFinderSearch(v: unknown): v is Search {
     short(v.sourceLabel, 300) &&
     whole(v.found) &&
     wholeOrNull(v.searchesLeftToday) &&
+    (v.pricePaise === undefined || whole(v.pricePaise)) &&
     shortOrNull(v.attribution, 60) &&
     (counts === null || (isRec(counts) && Object.values(counts).every(whole)))
   );

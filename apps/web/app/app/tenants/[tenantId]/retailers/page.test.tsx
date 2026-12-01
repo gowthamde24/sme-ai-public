@@ -47,7 +47,7 @@ describe("/retailers: the Prospects tab", () => {
     expect(screen.getByText("Made-up businesses for the demo")).toBeInTheDocument();
     expect(screen.getByRole("textbox", { name: "Find new retailers in …" })).toBeInTheDocument();
     expect(lf.redecideProspects).toHaveBeenCalledWith("tok", T);
-    expect(lf.listProspects).toHaveBeenCalledWith("tok", T, { status: null, cursor: null, limit: 50 });
+    expect(lf.listProspects).toHaveBeenCalledWith("tok", T, { status: null, label: null, cursor: null, limit: 50 });
     const row = within(document.querySelector(`[data-prospect="${P1}"]`) as HTMLElement);
     expect(row.getByRole("heading", { name: "Sri Lakshmi Sarees" })).toBeInTheDocument();
     expect(row.getByText("Needs you")).toBeInTheDocument();
@@ -104,12 +104,12 @@ describe("/retailers: the Prospects tab", () => {
   it("filters by a closed status and pages with the cursor; an unknown status is no filter", async () => {
     lf.listProspects.mockResolvedValue({ ...page(PROSPECT_LOW), nextCursor: "c-2" });
     render(await ProspectsPage(props({ status: "needs_owner", cursor: "c-1" })));
-    expect(lf.listProspects).toHaveBeenCalledWith("tok", T, { status: "needs_owner", cursor: "c-1", limit: 50 });
+    expect(lf.listProspects).toHaveBeenCalledWith("tok", T, { status: "needs_owner", label: null, cursor: "c-1", limit: 50 });
     expect(screen.getByRole("link", { name: "Show more" })).toHaveAttribute("href", `/app/tenants/${T}/retailers?status=needs_owner&cursor=c-2`);
     expect(screen.getByRole("link", { name: "Needs you (11)" })).toHaveAttribute("aria-current", "page");
     lf.listProspects.mockClear();
     render(await ProspectsPage(props({ status: "everything" })));
-    expect(lf.listProspects).toHaveBeenCalledWith("tok", T, { status: null, cursor: null, limit: 50 });
+    expect(lf.listProspects).toHaveBeenCalledWith("tok", T, { status: null, label: null, cursor: null, limit: 50 });
   });
   it("opens one prospect (from a Needs-you row on Today), and says so when it is gone", async () => {
     lf.getProspect.mockResolvedValue(parseProspect(PROSPECT_LOW));

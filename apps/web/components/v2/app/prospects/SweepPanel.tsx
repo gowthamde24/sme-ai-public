@@ -1,4 +1,3 @@
-import { formatRupeesShort } from "@/lib/money";
 import { hourWord, skipKey, stampIst, type Sweep, type SweepList, type SweepRun } from "@/lib/lead-finder/sweeps";
 
 import { mutedText, surface } from "../ui";
@@ -19,15 +18,8 @@ function lastLine(w: Words, r: SweepRun, lang: string): string {
   const n = r.newSinceLastRun;
   const head = w[n === 1 ? "sw.new.one" : "sw.new.other"].replace("{n}", String(n));
   const c = r.counts;
-  const tail = c ? ` · ${w["sw.counts"].replace("{found}", String(c.found)).replace("{dup}", String(c.duplicates)).replace("{needs}", String(c.needsOwner))}` : "";
+  const tail = c ? ` · ${w["sw.counts"].replace("{found}", String(c.found)).replace("{dup}", String(c.duplicates))}` : "";
   return `${head}${tail}`;
-}
-
-function costLine(w: Words, s: Sweep, budget: number): string {
-  if (s.provider === "fixture" || s.estCostPaise === 0) return w["sw.cost.none"];
-  const amount = formatRupeesShort(s.estCostPaise);
-  const line = w[s.costIsEstimate ? "sw.cost.est" : "sw.cost.is"].replace("{amount}", amount);
-  return budget <= 0 ? `${line} ${w["sw.cost.nobudget"]}` : line;
 }
 
 function Card({ s, runs, w, lang, list, controls }: { s: Sweep; runs: readonly SweepRun[]; w: Words; lang: string; list: SweepList; controls: React.ReactNode }) {
@@ -49,10 +41,8 @@ function Card({ s, runs, w, lang, list, controls }: { s: Sweep; runs: readonly S
       <p className="m-0 text-sm font-semibold" data-part="sweep-last">
         {s.lastRun ? lastLine(w, s.lastRun, lang) : w["sw.last.none"]}
       </p>
-      <p className="m-0 text-sm text-muted">
-        {costLine(w, s, list.weeklyBudgetPaise)}
-        {s.attribution ? ` · ${s.attribution}` : ""}
-      </p>
+      {/* what a search costs us at Google is never shown to the business (find-customers-labels.md) */}
+      {s.provider === "fixture" || s.attribution ? <p className="m-0 text-sm text-muted">{[s.provider === "fixture" ? w["sw.cost.none"] : null, s.attribution].filter(Boolean).join(" · ")}</p> : null}
       {earlier.length > 0 ? (
         <details className="text-sm">
           <summary className="cursor-pointer font-semibold text-brand-text">{w["sw.earlier"]}</summary>
@@ -105,7 +95,6 @@ export function SweepPanel({ read, w, lang, canChange, demo, actions, settingsHr
         </ul>
       )}
       {canChange ? full ? <p className={`${mutedText} m-0`}>{w["sw.err.limit"]}</p> : <SweepAdd w={w} add={actions.add} preview={actions.preview} lang={lang} settingsHref={settingsHref} /> : null}
-      <p className={`${mutedText} m-0`}>{w["sw.budget"].replace("{amount}", formatRupeesShort(read.weeklyBudgetPaise))}</p>
     </section>
   );
 }
