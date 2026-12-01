@@ -90,10 +90,12 @@ class SarvamRealtimeStt:
             raise VoiceError("unreachable") from None
 
 
-# TELUGU as it is spoken live (owner, 1 Dec 2026: on real calls the Telugu voice sounded flat and read out). Two documented settings, to be judged by ear on a call: the engine's own base pace of 1.05 comes back to 1.0
-# (Sarvam calls 1.0 already a little fast), and where the speaking style sets no expressiveness it is raised above the engine's default of 0.6. A style's own values and the workspace's speed still apply on top.
+# TELUGU as it is spoken live. The owner's ear, 1 Dec 2026, on a test of the same lines at three expression levels: Kavitha B and C good, Tarun B good. The default (friendly) delivery is exactly B: pace 1.0
+# (the engine's own base pace of 1.05 comes back to 1.0), pitch -0.05, temperature 0.5 (it was 0.75 for a few hours, and the engine's 0.6 before). A speaking style other than friendly keeps its own values,
+# and the workspace's speed still applies on top. Pitch is a Bulbul v4 control.
 TE_PACE = 1.0 / 1.05
-TE_TEMPERATURE = 0.75
+TE_TEMPERATURE = 0.5
+TE_PITCH = -0.05
 
 
 class SarvamStreamTts:
@@ -128,7 +130,8 @@ class SarvamStreamTts:
         own = {k: v for k, v in self._style.items() if k in ("pitch", "loudness", "temperature")}
         if language != "te":
             return {"pace": self._pace, **own}
-        return {"temperature": TE_TEMPERATURE, **own, "pace": round(max(0.5, min(2.0, self._pace * TE_PACE)), 2)}
+        friendly = {"pitch": TE_PITCH} if not self._style and "v4" in self._model else {}   # no style of its own: the friendly delivery
+        return {"temperature": TE_TEMPERATURE, **friendly, **own, "pace": round(max(0.5, min(2.0, self._pace * TE_PACE)), 2)}
 
     async def _open(self, language: str) -> websockets.ClientConnection:
         ws = await websockets.connect(f"{SARVAM_WS}/text-to-speech/ws?{urlencode({'model': self._model, 'send_completion_event': 'true'})}", additional_headers={"api-subscription-key": self._key}, max_size=None)
