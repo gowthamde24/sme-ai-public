@@ -29,7 +29,8 @@ BACKGROUNDS: tuple[str, ...] = ("off", "quiet_office", "busy_office", "call_cent
 DEFAULT_BACKGROUND = "off"   # owner, 24 Nov 2026: a business that has not chosen hears no bed; a saved choice is never touched
 # A business's own background volume (owner, 1 Dec 2026), in whole dB: the gain a rehearsal in the browser puts on the same loop in the pauses. -24 is the level every call had before (nobody's calls change until they move it).
 # The range is 12 dB down to 6 dB up: at the loudest the bed is still, on average over its loop, 20 dB under the voice in the pauses and 24 dB under it while the voice speaks (a loop's own swell moves that by about 2 dB), so it can never bury speech.
-VOLUME_DEFAULT_DB = -24
+VOLUME_REFERENCE_DB = -24   # the setting at which the bed plays at BED_DB below (the default until 1 Dec 2026). Saved choices are measured from HERE, so they sound as they did
+VOLUME_DEFAULT_DB = -17     # 1 Dec 2026: the owner liked the website sample's level; only a business that has not chosen a level hears the change
 VOLUME_MIN_DB = -36
 VOLUME_MAX_DB = -14   # was -18; raised on 1 Dec 2026 to the level the owner asked for in the website samples (the default is unchanged)
 BED_DB = -26.0                  # under the voice's own level, in the pauses: clearly there, never over the voice (planner, 30 Nov 2026: 25 to 30 dB under speech, measured on a real sample)
@@ -64,9 +65,9 @@ def volume(word: object) -> int | None:
 
 
 def volume_change_db(saved: object) -> int:
-    """How far from the default a saved volume is, in dB (0 while nothing is saved)."""
+    """How far the bed is moved from BED_DB, in dB: by the saved volume, else by the default level, both measured from VOLUME_REFERENCE_DB."""
     chosen = volume(saved)
-    return 0 if chosen is None else chosen - VOLUME_DEFAULT_DB
+    return (VOLUME_DEFAULT_DB if chosen is None else chosen) - VOLUME_REFERENCE_DB
 
 
 def browser_bed(sound: str, preview_url: str | None, saved_volume: object = None) -> dict[str, object] | None:

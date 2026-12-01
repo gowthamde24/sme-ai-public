@@ -55,7 +55,7 @@ The first save of the panel writes `tone` into the document and leaves `address`
 
 ## Background volume (1 Dec 2026)
 
-* `GET` answers `background.volume`: `{"value_db": -24, "min_db": -36, "max_db": -14, "default_db": -24, "saved": false}` (whole numbers). `value_db` is the gain a browser puts on the background's sample loop in the pauses; while the assistant speaks it is 4 dB lower.
+* `GET` answers `background.volume`: `{"value_db": -17, "min_db": -36, "max_db": -14, "default_db": -17, "saved": false}` (whole numbers). `value_db` is the gain a browser puts on the background's sample loop in the pauses; while the assistant speaks it is 4 dB lower.
 * `PUT {"background_volume_db": n}`: a whole number from -36 to -14 (the maximum was -18 until 1 Dec 2026), else 422 and nothing is saved. `null` goes back to the default. A body without the key keeps what is saved.
 * While nothing is saved, calls keep the level they had before. The same saved value is used by incoming calls, outgoing calls and practice calls, in the assistant's words and in the pauses.
 * At the loudest the background is, on average over its loop, 16 dB under the voice in the pauses and 20 dB under it while the voice speaks.
