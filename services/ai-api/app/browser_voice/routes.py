@@ -300,6 +300,8 @@ class PracticeCallSession(CallVoiceSession):
     end_after_turn = False   # the call is closing (the model's end mark, "stop", or "give me a person", as on a real line): this turn's line plays, then the session ends
 
     def note_event(self, name: str) -> None:
+        if name == "invited":
+            self.invite_open = True
         if name in ("stop", "stop_unsure"):   # a rehearsal records nothing: it SHOWS what a real call would do with these words
             self.would_do_not_call = "unsure" if name == "stop_unsure" else "yes"
         if name in ("end", "stop", "stop_unsure", "handover"):   # there is no voicemail in a browser
@@ -332,6 +334,20 @@ class PracticeCallSession(CallVoiceSession):
         if self.end_after_turn:
             unplayed = float(getattr(self.playout, "unplayed_seconds", lambda: 0.0)())
             self._close_at = self.clock() + unplayed + self.CLOSE_GRACE_S
+
+    def _rehearsal_over(self, tm: Any) -> bool:
+        deadline = self._close_at
+        if deadline is None:
+            return False
+        now = self.clock()
+        return now >= deadline and (tm.speech_start_at is None or now >= deadline + self.CLOSE_SPEECH_MAX_S)
+
+    async def _goodbye_and_keep_listening(self) -> bool:
+        if not await super()._goodbye_and_keep_listening():
+            return False
+        self.end_after_turn = True
+        self._close_at = self.clock() + float(getattr(self.playout, "unplayed_seconds", lambda: 0.0)()) + self.CLOSE_GRACE_S
+        return True
 
     async def _listen_for_turn(self, tm: Any) -> str | None:
         deadline = self._close_at

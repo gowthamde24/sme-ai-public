@@ -27,6 +27,7 @@ from app.ops.usage import UsageRecorder, record_best_effort
 from app.talk_training import follow_up as follow_up_mod
 from app.telephony import apology as apology_mod
 from app.telephony import call_usage, caller_guard, language_rule, persona, triggers
+from app.telephony import closing as closing_mod
 from app.telephony import outcome as outcome_mod
 from app.telephony import tone as tone_mod
 from app.telephony.handover import FINISHED
@@ -91,6 +92,7 @@ class CallVoiceSession(VoiceSession):
     VOICE_DOWN_END_AFTER = 3   # (26 Nov 2026, no fallback voices) the chosen voice could not speak for 3 turns in a row: the call ends instead of going on in another voice or in silence
 
     closing = False   # the goodbye has been said (owner, 11 Nov 2026): no "are you there?" check and no second goodbye after it; the line closes when the closing line has played
+    invite_open = False   # we asked "anything else?" (1 Dec 2026): a few quiet seconds after it, one short goodbye; no "are you there?" in between
 
     def _tune_fillers(self) -> None:
         """Owner, 30 Nov 2026 ("one moment" was said between every answer): a call says it only when the answer is really late, once, never on two turns running, and never after a yes or no, a goodbye or
@@ -103,7 +105,35 @@ class CallVoiceSession(VoiceSession):
 
     @property
     def silence_s(self) -> tuple[float, float]:   # type: ignore[override]
-        return (1e9, 1e9) if self._taken_over() or self.closing else self.PHONE_SILENCE_S
+        if self._taken_over() or self.closing:
+            return (1e9, 1e9)
+        return (1e9, closing_mod.INVITE_WAIT_S) if self.invite_open else self.PHONE_SILENCE_S
+
+    def _our_words_still_playing(self) -> bool:
+        """The wait for an answer to "anything else?" starts when the question has been HEARD, not when it was sent."""
+        if not self.invite_open:
+            return False
+        line = getattr(getattr(self, "socket", None), "_line", None)
+        playing = getattr(line, "playing", None)
+        if callable(playing):
+            return bool(playing())
+        return float(getattr(self.playout, "unplayed_seconds", lambda: 0.0)()) > 0
+
+    async def _goodbye_and_keep_listening(self) -> bool:
+        """Nobody answered "anything else?": one short goodbye. The line closes when it has played, unless they talk over it (the call then goes on)."""
+        if not self.invite_open or self._taken_over():
+            return False
+        self.invite_open, self.closing = False, True
+        line = getattr(getattr(self, "socket", None), "_line", None)
+        after = getattr(line, "hang_up_after_next_turn", None)
+        if callable(after):
+            after("goodbye", interruptible=True)
+        self._turn_active = True
+        try:
+            await self._say(persona.CALL_BYE.get(self.language, persona.CALL_BYE["en"]))
+        finally:
+            await self._end_turn()
+        return True
 
     def _taken_over(self) -> bool:
         return bool(getattr(getattr(getattr(self, "socket", None), "_line", None), "taken_over", False))
@@ -123,6 +153,7 @@ class CallVoiceSession(VoiceSession):
         """While a person has taken the call over, the AI does not answer (the caller's words still reach the transcript)."""
         if self._taken_over():
             return
+        self.invite_open = False   # they spoke: the question is answered (this reply may ask it only if nobody has yet)
         line = getattr(getattr(self, "socket", None), "_line", None)
         add_turn = getattr(line, "add_turn", None)
         index, began = (len(line.transcript), line.elapsed()) if callable(add_turn) and line is not None else (0, 0.0)
@@ -325,7 +356,10 @@ async def run_call(
         """From the phone model, before it replies: the reply of this turn is the last, the line closes when it has played."""
         if flags["stop"] or flags["handover"]:
             return
-        if name in ("stop", "stop_unsure"):
+        if name == "invited":
+            if "s" in holder:
+                holder["s"].invite_open = True
+        elif name in ("stop", "stop_unsure"):
             flags[name] = True
             flags["stop"] = True
             line.hang_up_after_next_turn("goodbye")
