@@ -75,6 +75,9 @@ export const sourceCardsScreens = (value: string | undefined = process.env.SOURC
 /** META_CONNECT_SCREENS (C1's docs/contracts/meta-lead-ads.md): the Facebook card's Connect screens. Off (unset) = the card says it is not switched on and has no button: the API has no connect routes yet. */
 export const metaConnectScreens = (value: string | undefined = process.env.META_CONNECT_SCREENS): ScreenMode => screenMode(value);
 
+/** Instagram MESSAGES are paused (owner, 1 Dec 2026: not for the first launch). The card and the "Instagram DMs" lead source stay in the code and are not drawn unless `INSTAGRAM_DM_SCREENS=1`; unset on every system. Instagram lead-form ads are not this. */
+export const instagramDmScreens = (value: string | undefined = process.env.INSTAGRAM_DM_SCREENS): boolean => value === "1";
+
 /** Settings > AI assistant > "Automatic replies" (job DY, C1's `GET/PUT /ai-assistant/auto-reply`, Owner with the second factor): the switch that lets the assistant answer customers' WhatsApp messages on its own, with the standing rules in plain words and today's counts. `mock` = the switch kept in a cookie of the browser (nothing is sent), `1` = the API, unset = the part is not there. */
 /** Instant leads, Activity and Queue (C1's instant-leads.md): `1` = the API, `mock` = made-up rows for review. Off by default: no page, no menu entry. */
 export const instantLeadsScreens = (value: string | undefined = process.env.INSTANT_LEADS_SCREENS): ScreenMode => screenMode(value);

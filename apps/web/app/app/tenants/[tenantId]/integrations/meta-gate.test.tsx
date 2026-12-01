@@ -73,12 +73,23 @@ describe("the Meta connect screens only where the API says this workspace may", 
     expect(named.sources).toContain('<pre data-part="list">true</pre>');
     expect(named.integrations).toBe(unset.integrations);
     expect(getInstagram).not.toHaveBeenCalled();
+    // Instagram messages are paused: a yes from the API alone draws nothing and reads nothing
+    expect((await draw("1", { facebook: true, instagram: true })).integrations).toBe(unset.integrations);
+    expect(getInstagram).not.toHaveBeenCalled();
+    vi.stubEnv("INSTAGRAM_DM_SCREENS", "1");
     const both = await draw("1", { facebook: true, instagram: true });
     expect(both.integrations).toContain('data-part="instagram-card"');
     expect((await draw("mock", { facebook: true, instagram: false })).sources).toContain("[&quot;mock&quot;,true]");
   });
 
+  it("while Instagram messages are paused every Instagram move is refused, even where the API says yes", async () => {
+    vi.stubEnv("META_CONNECT_SCREENS", "1");
+    gate = { facebook: true, instagram: true };
+    expect(await connectInstagramAction(T)).toEqual({ ok: false, error: "forbidden" });
+  });
+
   it("an Instagram move is refused for a workspace the API does not name, with the switch on", async () => {
+    vi.stubEnv("INSTAGRAM_DM_SCREENS", "1");
     vi.stubEnv("META_CONNECT_SCREENS", "1");
     for (const answer of [404, { facebook: true, instagram: false }]) {
       gate = answer;

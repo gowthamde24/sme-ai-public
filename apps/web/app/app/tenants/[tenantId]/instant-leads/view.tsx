@@ -13,7 +13,7 @@ import { fetchActivity, fetchQueue, fetchSummary } from "@/lib/api/instant-leads
 import { requireUser } from "@/lib/auth/session";
 import { MOCK_SUMMARY, mockActivity, mockQueue } from "@/lib/instant-leads/fixtures";
 import { isCallState, isSourceKey, type Arrival, type Page, type Queued, type Summary } from "@/lib/instant-leads/types";
-import { instantLeadsScreens } from "@/lib/screens/flag";
+import { instagramDmScreens, instantLeadsScreens } from "@/lib/screens/flag";
 
 type Query = Record<string, string | string[] | undefined>;
 const one = (v: string | string[] | undefined) => (typeof v === "string" ? v : "");
@@ -52,6 +52,8 @@ export async function InstantLeadsView({ view, tenantId, query }: { view: "activ
     escalate(error);
     return down();
   }
+  // Instagram messages are paused: their source is not offered unless switched on, or unless enquiries are already counted under it (those stay findable)
+  if (!instagramDmScreens()) summary = { ...summary, sources: summary.sources.filter((s) => s.key !== "instagram_dm" || s.countTotal > 0) };
   // the list failing leaves the page with its sources and the calling note, and says so
   const rows = async <T,>(load: () => Promise<Page<T>>): Promise<Page<T> | null> => {
     try {

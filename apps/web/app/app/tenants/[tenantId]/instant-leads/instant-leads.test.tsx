@@ -57,7 +57,8 @@ describe("Activity", () => {
     expect(part("il-calling")).toHaveTextContent("Calling new leads is not switched on yet");
     expect(part("il-simulated")).toBeNull();
     const chips = within(part("il-sources")).getAllByRole("link");
-    expect(chips.map((c) => c.getAttribute("data-source"))).toEqual(["all", "meta_ads", "instagram_dm", "whatsapp", "website", "google_sheets", "portals", "other"]);
+    expect(chips.map((c) => c.getAttribute("data-source"))).toEqual(["all", "meta_ads", "whatsapp", "website", "google_sheets", "portals", "other"]);
+    expect(document.body.textContent).not.toContain("Instagram DMs"); // paused
     expect(chips[0]).toHaveTextContent("All4");
     expect(chips[1].textContent).toBe("Meta ads"); // it cannot be connected: no "0" that looks like a quiet source
     const rows = within(part("il-activity")).getAllByRole("listitem");
@@ -80,7 +81,23 @@ describe("Activity", () => {
     await draw("activity", { source: "nonsense", call: "x", cursor: "a b<" });
     expect(api.fetchActivity).toHaveBeenLastCalledWith("t", T, { source: "all", call: null, cursor: null });
   });
+  it("offers the Instagram DMs source only when switched on, or while enquiries are counted under it", async () => {
+    const sources = () => within(part("il-sources")).getAllByRole("link").map((c) => c.getAttribute("data-source"));
+    await draw("activity", { source: "instagram_dm" });
+    expect(sources()).not.toContain("instagram_dm");
+    expect(part("il-source-state")).toBeNull();
+    cleanup();
+    api.fetchSummary.mockResolvedValue({ ...MOCK_SUMMARY, sources: MOCK_SUMMARY.sources.map((s) => (s.key === "instagram_dm" ? { ...s, countTotal: 3 } : s)) } satisfies Summary);
+    await draw();
+    expect(sources()).toContain("instagram_dm");
+    cleanup();
+    api.fetchSummary.mockResolvedValue(MOCK_SUMMARY);
+    vi.stubEnv("INSTAGRAM_DM_SCREENS", "1");
+    await draw();
+    expect(sources()).toEqual(["all", "meta_ads", "instagram_dm", "whatsapp", "website", "google_sheets", "portals", "other"]);
+  });
   it("Meta ads and Instagram DMs say there is no direct connection; only Meta has another way in, and neither has a Connect button", async () => {
+    vi.stubEnv("INSTAGRAM_DM_SCREENS", "1");
     api.fetchActivity.mockResolvedValue({ items: [], nextCursor: null });
     await draw("activity", { source: "meta_ads" });
     expect(part("il-source-state")).toHaveTextContent("A direct connection to Facebook and Instagram ads is not available yet.");
