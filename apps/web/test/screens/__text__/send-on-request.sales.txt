@@ -1,0 +1,6 @@
+# Send what customers ask for
+When a customer asks on WhatsApp, the assistant can send these by itself. You switch each one on. Simulated: made-up rows. Nothing is sent and nothing can be changed. Anything about money always comes to you.
+{label="What was asked for"}
+## What was asked for
+- [Sample Person A](/app/tenants/22222222-2222-2222-2222-222222222222/leads/00000000-0000-4000-8000-000000000011) Tue, 1 Dec, 10:40 Photos: Sample maroon saree Not sent WhatsApp sending is not connected
+- [No name yet](/app/tenants/22222222-2222-2222-2222-222222222222/leads/00000000-0000-4000-8000-000000000012) Mon, 30 Nov, 18:10 A quote Asked you It is about money [Open the draft in Chats](/app/tenants/22222222-2222-2222-2222-222222222222/chats/00000000-0000-4000-8000-000000000012)

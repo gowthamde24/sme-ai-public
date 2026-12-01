@@ -1867,6 +1867,8 @@ for (const [id, view] of [["instant-leads", "activity"], ["instant-leads-queue",
     render: async () => (view === "activity" ? (await import("@/app/app/tenants/[tenantId]/instant-leads/page")).default(props({})) : (await import("@/app/app/tenants/[tenantId]/instant-leads/queue/page")).default(props({}))),
     handlers: base,
   });
+// Send what the customer asks for (C1's send-on-request.md): the made-up rows of mock mode, so the page's words are on record
+add({ id: "send-on-request", roles: ["owner", "admin", "sales"], env: { SEND_ON_REQUEST_SCREENS: "mock" }, render: async () => (await import("@/app/app/tenants/[tenantId]/integrations/whatsapp/send-on-request/page")).default(props({})), handlers: base });
 add({ id: "connectors", roles: ["owner", "admin"], render: () => withEnv({ CRM_PUSH_SCREENS: "mock" }, async () => (await import("@/app/app/tenants/[tenantId]/connectors/page")).default(props({}))), handlers: base });
 add({ id: "developers-overview", roles: ["owner"], render: async () => (await import("@/app/app/tenants/[tenantId]/developers/page")).default(props({})), handlers: base });
 add({ id: "what-you-sell-mock-pricelist", roles: ["owner", "sales"], render: sellPage, handlers: sellPack("wholesale_b2b") });

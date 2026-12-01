@@ -146760,5 +146760,500 @@
    "hi": "reviewed",
    "kn": "reviewed"
   }
+ },
+ "so.title": {
+  "en": "Send what customers ask for",
+  "te": "కస్టమర్లు అడిగినవి పంపడం",
+  "hi": "ग्राहक जो माँगें, वह भेजना",
+  "kn": "ಗ್ರಾಹಕರು ಕೇಳಿದ್ದನ್ನು ಕಳುಹಿಸುವುದು",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "so.sub": {
+  "en": "When a customer asks on WhatsApp, the assistant can send these by itself. You switch each one on.",
+  "te": "కస్టమర్ WhatsApp లో అడిగితే, అసిస్టెంట్ ఇవి తానే పంపగలదు. ఒక్కొక్కటి మీరే ఆన్ చేస్తారు.",
+  "hi": "ग्राहक WhatsApp पर माँगे तो असिस्टेंट ये ख़ुद भेज सकता है। हर एक आप चालू करते हैं।",
+  "kn": "ಗ್ರಾಹಕರು WhatsApp ನಲ್ಲಿ ಕೇಳಿದರೆ ಅಸಿಸ್ಟೆಂಟ್ ಇವುಗಳನ್ನು ತಾನೇ ಕಳುಹಿಸಬಹುದು. ಒಂದೊಂದನ್ನೂ ನೀವೇ ಆನ್ ಮಾಡುತ್ತೀರಿ.",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "so.back": {
+  "en": "WhatsApp",
+  "te": "WhatsApp",
+  "hi": "WhatsApp",
+  "kn": "WhatsApp",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "so.link": {
+  "en": "Send what customers ask for",
+  "te": "కస్టమర్లు అడిగినవి పంపడం",
+  "hi": "ग्राहक जो माँगें, वह भेजना",
+  "kn": "ಗ್ರಾಹಕರು ಕೇಳಿದ್ದನ್ನು ಕಳುಹಿಸುವುದು",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "so.money": {
+  "en": "Anything about money always comes to you.",
+  "te": "డబ్బుకు సంబంధించినది ఏదైనా ఎప్పుడూ మీ దగ్గరికే వస్తుంది.",
+  "hi": "पैसे से जुड़ी हर बात हमेशा आपके पास आती है।",
+  "kn": "ಹಣಕ್ಕೆ ಸಂಬಂಧಿಸಿದ ಏನೇ ಇದ್ದರೂ ಯಾವಾಗಲೂ ನಿಮ್ಮ ಬಳಿಗೇ ಬರುತ್ತದೆ.",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "so.settings": {
+  "en": "What it may send",
+  "te": "అది ఏం పంపవచ్చు",
+  "hi": "वह क्या भेज सकता है",
+  "kn": "ಅದು ಏನು ಕಳುಹಿಸಬಹುದು",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "so.type.photos": {
+  "en": "Photos",
+  "te": "ఫోటోలు",
+  "hi": "फ़ोटो",
+  "kn": "ಫೋಟೋಗಳು",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "so.type.photos.line": {
+  "en": "Up to 4 of your own catalogue photos of what was asked for.",
+  "te": "అడిగిన వస్తువుకి సంబంధించిన మీ క్యాటలాగ్ ఫోటోలు గరిష్టంగా 4.",
+  "hi": "जो माँगा गया, उसकी आपकी कैटलॉग की ज़्यादा से ज़्यादा 4 फ़ोटो।",
+  "kn": "ಕೇಳಿದ ವಸ್ತುವಿನ ನಿಮ್ಮ ಕ್ಯಾಟಲಾಗ್ ಫೋಟೋಗಳು, ಗರಿಷ್ಠ 4.",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "so.type.catalogue": {
+  "en": "Your catalogue",
+  "te": "మీ క్యాటలాగ్",
+  "hi": "आपका कैटलॉग",
+  "kn": "ನಿಮ್ಮ ಕ್ಯಾಟಲಾಗ್",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "so.type.catalogue.line": {
+  "en": "The items you marked to show.",
+  "te": "మీరు చూపించమని గుర్తించిన ఐటమ్‌లు.",
+  "hi": "जो आइटम आपने दिखाने के लिए चुने हैं।",
+  "kn": "ನೀವು ತೋರಿಸಲು ಗುರುತಿಸಿದ ಐಟಂಗಳು.",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "so.type.booking_details": {
+  "en": "Booking details",
+  "te": "బుకింగ్ వివరాలు",
+  "hi": "बुकिंग की जानकारी",
+  "kn": "ಬುಕಿಂಗ್ ವಿವರಗಳು",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "so.type.booking_details.line": {
+  "en": "The date, time and place of a visit, only to the person whose booking it is.",
+  "te": "విజిట్ తేదీ, సమయం, చోటు, ఆ బుకింగ్ ఎవరిదో వారికే.",
+  "hi": "विज़िट की तारीख़, समय और जगह, सिर्फ़ उसी को जिसकी बुकिंग है।",
+  "kn": "ಭೇಟಿಯ ದಿನಾಂಕ, ಸಮಯ, ಸ್ಥಳ, ಬುಕಿಂಗ್ ಯಾರದ್ದೋ ಅವರಿಗೆ ಮಾತ್ರ.",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "so.type.quote": {
+  "en": "A quote",
+  "te": "కోట్",
+  "hi": "कोटेशन",
+  "kn": "ಕೊಟೇಶನ್",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "so.type.quote.line": {
+  "en": "Made only from your saved prices. A missing or old price, a discount or any changed figure comes to you.",
+  "te": "మీరు సేవ్ చేసిన ధరలతో మాత్రమే. ధర లేకపోయినా, పాతదైనా, డిస్కౌంట్ అయినా, ఏ అంకె మారినా మీ దగ్గరికి వస్తుంది.",
+  "hi": "सिर्फ़ आपकी सेव की गई क़ीमतों से। क़ीमत न हो, पुरानी हो, छूट हो या कोई अंक बदले, तो बात आपके पास आती है।",
+  "kn": "ನೀವು ಉಳಿಸಿದ ಬೆಲೆಗಳಿಂದ ಮಾತ್ರ. ಬೆಲೆ ಇಲ್ಲದಿದ್ದರೆ, ಹಳೆಯದಾದರೆ, ರಿಯಾಯಿತಿ ಅಥವಾ ಯಾವುದೇ ಅಂಕಿ ಬದಲಾದರೆ ನಿಮ್ಮ ಬಳಿಗೆ ಬರುತ್ತದೆ.",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "so.limit": {
+  "en": "Most sends a day to one customer",
+  "te": "ఒక కస్టమర్‌కి రోజుకి గరిష్టంగా ఎన్నిసార్లు",
+  "hi": "एक ग्राहक को दिन में ज़्यादा से ज़्यादा कितनी बार",
+  "kn": "ಒಬ್ಬ ಗ್ರಾಹಕರಿಗೆ ದಿನಕ್ಕೆ ಗರಿಷ್ಠ ಎಷ್ಟು ಬಾರಿ",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "so.limit.help": {
+  "en": "From 1 to 20.",
+  "te": "1 నుంచి 20 వరకు.",
+  "hi": "1 से 20 तक।",
+  "kn": "1 ರಿಂದ 20 ರವರೆಗೆ.",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "so.owner_only": {
+  "en": "Only the Owner can change these.",
+  "te": "వీటిని ఓనర్ మాత్రమే మార్చగలరు.",
+  "hi": "इन्हें सिर्फ़ ओनर बदल सकते हैं।",
+  "kn": "ಇವುಗಳನ್ನು ಓನರ್ ಮಾತ್ರ ಬದಲಾಯಿಸಬಹುದು.",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "so.saved": {
+  "en": "Saved.",
+  "te": "సేవ్ అయింది.",
+  "hi": "सेव हो गया।",
+  "kn": "ಉಳಿಸಲಾಗಿದೆ.",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "so.err.forbidden": {
+  "en": "Only the Owner can change this.",
+  "te": "దీన్ని ఓనర్ మాత్రమే మార్చగలరు.",
+  "hi": "इसे सिर्फ़ ओनर बदल सकते हैं।",
+  "kn": "ಇದನ್ನು ಓನರ್ ಮಾತ್ರ ಬದಲಾಯಿಸಬಹುದು.",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "so.err.mfa": {
+  "en": "Confirm with your authenticator code first, then try again.",
+  "te": "ముందు authenticator కోడ్‌తో కన్‌ఫర్మ్ చేసి, మళ్ళీ ప్రయత్నించండి.",
+  "hi": "पहले authenticator कोड से पुष्टि करें, फिर कोशिश करें।",
+  "kn": "ಮೊದಲು authenticator ಕೋಡ್‌ನಿಂದ ದೃಢೀಕರಿಸಿ, ನಂತರ ಪ್ರಯತ್ನಿಸಿ.",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "so.err.invalid": {
+  "en": "That was not accepted. Nothing changed.",
+  "te": "అది ఒప్పుకోలేదు. ఏదీ మారలేదు.",
+  "hi": "वह स्वीकार नहीं हुआ। कुछ नहीं बदला।",
+  "kn": "ಅದನ್ನು ಒಪ್ಪಲಿಲ್ಲ. ಏನೂ ಬದಲಾಗಿಲ್ಲ.",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "so.err.down": {
+  "en": "That did not work just now. Please try again.",
+  "te": "ఇప్పుడు పని చేయలేదు. మళ్ళీ ప్రయత్నించండి.",
+  "hi": "अभी यह नहीं हो पाया। फिर कोशिश करें।",
+  "kn": "ಈಗ ಅದು ಆಗಲಿಲ್ಲ. ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "so.not_connected": {
+  "en": "WhatsApp sending is not connected, so nothing is sent yet.",
+  "te": "WhatsApp సెండింగ్ ఇంకా కనెక్ట్ చేయలేదు, అందుకే ఇంకా ఏదీ పంపబడదు.",
+  "hi": "WhatsApp से भेजना अभी जुड़ा नहीं है, इसलिए अभी कुछ नहीं भेजा जाता।",
+  "kn": "WhatsApp ಕಳುಹಿಸುವಿಕೆ ಇನ್ನೂ ಕನೆಕ್ಟ್ ಆಗಿಲ್ಲ, ಹಾಗಾಗಿ ಇನ್ನೂ ಏನೂ ಕಳುಹಿಸಲಾಗುವುದಿಲ್ಲ.",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "so.log": {
+  "en": "What was asked for",
+  "te": "ఏం అడిగారు",
+  "hi": "क्या माँगा गया",
+  "kn": "ಏನು ಕೇಳಿದರು",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "so.log.empty": {
+  "en": "Nothing yet.",
+  "te": "ఇంకా ఏమీ లేదు.",
+  "hi": "अभी कुछ नहीं।",
+  "kn": "ಇನ್ನೂ ಏನೂ ಇಲ್ಲ.",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "so.noname": {
+  "en": "No name yet",
+  "te": "ఇంకా పేరు లేదు",
+  "hi": "अभी नाम नहीं",
+  "kn": "ಇನ್ನೂ ಹೆಸರಿಲ್ಲ",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "so.outcome.sent": {
+  "en": "Sent",
+  "te": "పంపాం",
+  "hi": "भेज दिया",
+  "kn": "ಕಳುಹಿಸಲಾಗಿದೆ",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "so.outcome.queued": {
+  "en": "Waiting to be sent",
+  "te": "పంపడానికి ఆగి ఉంది",
+  "hi": "भेजने का इंतज़ार",
+  "kn": "ಕಳುಹಿಸಲು ಕಾಯುತ್ತಿದೆ",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "so.outcome.waiting_for_window": {
+  "en": "Waiting for them to write",
+  "te": "వారు మెసేజ్ చేసే వరకు ఆగింది",
+  "hi": "उनके लिखने का इंतज़ार",
+  "kn": "ಅವರು ಬರೆಯುವುದಕ್ಕೆ ಕಾಯುತ್ತಿದೆ",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "so.outcome.asked_you": {
+  "en": "Asked you",
+  "te": "మిమ్మల్ని అడిగింది",
+  "hi": "आपसे पूछा",
+  "kn": "ನಿಮ್ಮನ್ನು ಕೇಳಿದೆ",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "so.outcome.not_sent": {
+  "en": "Not sent",
+  "te": "పంపలేదు",
+  "hi": "नहीं भेजा",
+  "kn": "ಕಳುಹಿಸಿಲ್ಲ",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "so.reason.money": {
+  "en": "It is about money",
+  "te": "ఇది డబ్బు విషయం",
+  "hi": "यह पैसे की बात है",
+  "kn": "ಇದು ಹಣದ ವಿಷಯ",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "so.reason.no_permission": {
+  "en": "No WhatsApp permission",
+  "te": "WhatsApp అనుమతి లేదు",
+  "hi": "WhatsApp की अनुमति नहीं",
+  "kn": "WhatsApp ಅನುಮತಿ ಇಲ್ಲ",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "so.reason.window_closed": {
+  "en": "More than 24 hours since their message",
+  "te": "వారి మెసేజ్ వచ్చి 24 గంటలు దాటింది",
+  "hi": "उनके मैसेज को 24 घंटे से ज़्यादा हो गए",
+  "kn": "ಅವರ ಮೆಸೇಜ್ ಬಂದು 24 ಗಂಟೆ ದಾಟಿದೆ",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "so.reason.stopped": {
+  "en": "They asked to stop",
+  "te": "ఆపమని అడిగారు",
+  "hi": "उन्होंने रोकने को कहा",
+  "kn": "ಅವರು ನಿಲ್ಲಿಸಲು ಕೇಳಿದರು",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "so.reason.daily_limit": {
+  "en": "Today's limit was reached",
+  "te": "ఈ రోజు లిమిట్ అయిపోయింది",
+  "hi": "आज की सीमा पूरी हो गई",
+  "kn": "ಇಂದಿನ ಮಿತಿ ಮುಗಿದಿದೆ",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "so.reason.nothing_to_send": {
+  "en": "There was nothing to send",
+  "te": "పంపడానికి ఏమీ లేదు",
+  "hi": "भेजने को कुछ नहीं था",
+  "kn": "ಕಳುಹಿಸಲು ಏನೂ ಇರಲಿಲ್ಲ",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "so.reason.not_their_booking": {
+  "en": "The booking is not theirs",
+  "te": "ఆ బుకింగ్ వారిది కాదు",
+  "hi": "वह बुकिंग उनकी नहीं है",
+  "kn": "ಆ ಬುಕಿಂಗ್ ಅವರದ್ದಲ್ಲ",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "so.reason.quote_needs_you": {
+  "en": "The quote needs you",
+  "te": "కోట్ మీరు చూడాలి",
+  "hi": "कोटेशन आपको देखना है",
+  "kn": "ಕೊಟೇಶನ್ ನೀವು ನೋಡಬೇಕು",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "so.reason.not_connected": {
+  "en": "WhatsApp sending is not connected",
+  "te": "WhatsApp సెండింగ్ కనెక్ట్ చేయలేదు",
+  "hi": "WhatsApp से भेजना जुड़ा नहीं है",
+  "kn": "WhatsApp ಕಳುಹಿಸುವಿಕೆ ಕನೆಕ್ಟ್ ಆಗಿಲ್ಲ",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "so.reason.type_off": {
+  "en": "This kind is switched off",
+  "te": "ఈ రకం ఆఫ్‌లో ఉంది",
+  "hi": "यह तरह बंद है",
+  "kn": "ಈ ಬಗೆ ಆಫ್ ಆಗಿದೆ",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "so.open_draft": {
+  "en": "Open the draft in Chats",
+  "te": "Chats లో డ్రాఫ్ట్ తెరవండి",
+  "hi": "Chats में ड्राफ़्ट खोलें",
+  "kn": "Chats ನಲ್ಲಿ ಡ್ರಾಫ್ಟ್ ತೆರೆಯಿರಿ",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "so.first_page": {
+  "en": "Back to the first page",
+  "te": "మొదటి పేజీకి",
+  "hi": "पहले पेज पर",
+  "kn": "ಮೊದಲ ಪುಟಕ್ಕೆ",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "so.more": {
+  "en": "Show more",
+  "te": "ఇంకా చూపించండి",
+  "hi": "और दिखाएँ",
+  "kn": "ಇನ್ನಷ್ಟು ತೋರಿಸಿ",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "so.simulated": {
+  "en": "Simulated: made-up rows. Nothing is sent and nothing can be changed.",
+  "te": "Simulated: ఇవి తయారు చేసిన వరుసలు. ఏదీ పంపబడదు, ఏదీ మార్చలేరు.",
+  "hi": "Simulated: ये बनाई हुई लाइनें हैं। कुछ नहीं भेजा जाता और कुछ बदला नहीं जा सकता।",
+  "kn": "Simulated: ಇವು ತಯಾರಿಸಿದ ಸಾಲುಗಳು. ಏನೂ ಕಳುಹಿಸಲಾಗುವುದಿಲ್ಲ, ಏನನ್ನೂ ಬದಲಾಯಿಸಲು ಆಗುವುದಿಲ್ಲ.",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
  }
 }
