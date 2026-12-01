@@ -5,7 +5,7 @@
    "slug": "textiles",
    "pack": "textiles",
    "label": "For textile and saree shops",
-   "headline": "Answer every saree enquiry, in your customer's language.",
+   "headline": "Help with saree enquiries, in your customer's language.",
    "sub": "Your assistant picks up calls and WhatsApp when you are busy with a customer, tells people what you have and what it costs, and puts who wants to visit on your Today screen.",
    "sections": [
     {
@@ -63,7 +63,7 @@
    "slug": "coaching",
    "pack": "education",
    "label": "For coaching centres",
-   "headline": "Never miss an admission enquiry.",
+   "headline": "Help with admission enquiries while you teach.",
    "sub": "Parents and students call while you are teaching. Your assistant answers, shares what you have told it about batches and fees, and calls new enquiries back.",
    "sections": [
     {
@@ -92,7 +92,7 @@
    "slug": "real-estate",
    "pack": "real_estate",
    "label": "For real estate",
-   "headline": "Answer property enquiries while you are on site.",
+   "headline": "Help with property enquiries while you are on site.",
    "sub": "Buyers ask several agents. Your assistant answers the call you cannot take, asks what they are looking for, and tells you who to ring back.",
    "sections": [
     {
@@ -121,7 +121,7 @@
    "slug": "car-dealers",
    "pack": "auto_dealer",
    "label": "For car dealers",
-   "headline": "Answer every car enquiry, even on a busy Saturday.",
+   "headline": "Help with car enquiries on a busy Saturday.",
    "sub": "The showroom phone rings while everyone is with a customer. Your assistant answers, asks which car and when they would like to come, and shows you who is serious.",
    "sections": [
     {
@@ -150,7 +150,7 @@
    "slug": "wholesale",
    "pack": "construction_materials",
    "label": "For wholesale and trading",
-   "headline": "Answer the buyer's call, every time.",
+   "headline": "Help with your buyers' calls.",
    "sub": "Regular buyers phone with quick questions. Your assistant answers, shares the price list you have given it, and tells you who asked for a quote.",
    "sections": [
     {
@@ -179,7 +179,7 @@
    "slug": "kirana",
    "pack": "kirana",
    "label": "For kirana and general stores",
-   "headline": "Take every home-delivery enquiry, even in the counter rush.",
+   "headline": "Help with home-delivery enquiries in the counter rush.",
    "sub": "Your assistant answers calls and WhatsApp while you serve, tells people what you stock and whether you deliver, and puts the orders to follow up on your Today screen.",
    "sections": [
     {
@@ -208,7 +208,7 @@
    "slug": "jewellery",
    "pack": "jewellery",
    "label": "For jewellery shops",
-   "headline": "Never miss a customer who is asking about a piece.",
+   "headline": "Help for the customer asking about a piece while you serve another.",
    "sub": "Your assistant picks up calls and WhatsApp when you are with a customer, tells people about your collection and your making charges, and lines up who wants to visit the shop.",
    "sections": [
     {
@@ -237,7 +237,7 @@
    "slug": "electronics",
    "pack": "electronics",
    "label": "For electronics and mobile shops",
-   "headline": "Answer \"is it in stock?\" before the customer tries the next shop.",
+   "headline": "Help with \"is it in stock?\" calls when the counter is busy.",
    "sub": "Your assistant picks up when the counter is busy, tells callers what models you have and what they cost, and notes who wants to come and see a phone.",
    "sections": [
     {
@@ -266,7 +266,7 @@
    "slug": "boutiques",
    "pack": "fashion_tailor",
    "label": "For boutiques and tailors",
-   "headline": "Book fittings and answer design enquiries while you stitch.",
+   "headline": "Help with fittings and design enquiries while you stitch.",
    "sub": "Your assistant takes calls and WhatsApp while your hands are busy, tells people what you make and how long it takes, and books fitting slots you can see on Today.",
    "sections": [
     {
@@ -295,7 +295,7 @@
    "slug": "restaurants",
    "pack": "restaurant",
    "label": "For restaurants and cafes",
-   "headline": "Take table bookings without leaving the kitchen.",
+   "headline": "Help with table booking calls while you are in the kitchen.",
    "sub": "Your assistant answers the phone and WhatsApp during the rush, tells people your menu and timings, and notes table bookings on your Today screen.",
    "sections": [
     {
@@ -324,7 +324,7 @@
    "slug": "bakeries",
    "pack": "bakery_sweets",
    "label": "For bakeries and sweet shops",
-   "headline": "Catch every custom cake order, even while you bake.",
+   "headline": "Help with custom cake enquiries while you bake.",
    "sub": "Your assistant answers calls and WhatsApp while you work, tells people what you make and how early to order, and lines up the orders to confirm.",
    "sections": [
     {
@@ -353,7 +353,7 @@
    "slug": "salons",
    "pack": "salon_beauty",
    "label": "For salons, beauty and spa",
-   "headline": "Fill your slots without picking up the phone mid-service.",
+   "headline": "Help with appointment calls while your hands are busy.",
    "sub": "Your assistant answers calls and WhatsApp while your hands are busy, tells people your services and prices, and notes appointments on your Today screen.",
    "sections": [
     {
@@ -382,7 +382,7 @@
    "slug": "home-repair",
    "pack": "home_repair",
    "label": "For plumbers, electricians and carpenters",
-   "headline": "Answer the job enquiry while your hands are in the work.",
+   "headline": "Help with job enquiries while your hands are in the work.",
    "sub": "Your assistant takes calls and WhatsApp while you are on a job, tells people which areas you cover and what a visit costs, and notes the jobs to book.",
    "sections": [
     {
@@ -411,7 +411,7 @@
    "slug": "gyms",
    "pack": "gym",
    "label": "For gyms and fitness studios",
-   "headline": "Turn every \"what are the fees?\" call into a trial session.",
+   "headline": "Help with the \"what are the fees?\" call while you train.",
    "sub": "Your assistant answers calls and WhatsApp while you train members, tells people your plans and timings, and books trial sessions you can see on Today.",
    "sections": [
     {
@@ -440,7 +440,7 @@
    "slug": "small-business",
    "pack": "general_business",
    "label": "For any other business",
-   "headline": "Answer every enquiry, whatever you sell.",
+   "headline": "Help with enquiries, whatever you sell.",
    "sub": "Your assistant picks up calls and WhatsApp when you are busy, tells people what you do, what it costs and when you are open, and notes who to follow up.",
    "sections": [
     {

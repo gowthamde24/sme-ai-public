@@ -32,6 +32,11 @@ export function IndustryPage({ industry, t }: { industry: IndustryPageSpec; t: S
                   {t("v9.hero.5")}
                 </a>
               </div>
+              <div className="hero-trust">
+                <p className="hero-trust-main" data-part="setup-notice">
+                  {t("v9.setup.notice")}
+                </p>
+              </div>
             </div>
           </div>
         </section>

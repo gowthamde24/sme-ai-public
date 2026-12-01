@@ -30,10 +30,11 @@ const text = (h: string) => htmlText(h).replace(/\s+/g, " ");
 
 describe("pricing (the approved mock)", () => {
   const h = html("en", page("pricing"));
-  it("says Rs 100 free, no card, three plans from the plans' own numbers, Pro chosen with the ink border", () => {
+  it("says early access is free with limits and offers no free credit while sign-up is closed; three plans from the plans' own numbers, Pro chosen with the ink border", () => {
     const t = text(h);
-    expect(t).toContain("₹100 free to start. No card.");
-    expect(t).toContain("About 20 minutes of calls");
+    expect(t).toContain("Early access is free, with monthly limits we tell you when we set you up.");
+    expect(t).toContain("Paid plans are not open yet.");
+    expect(t).not.toMatch(/₹100|₹30\b|free to start|no card|never run out|just pay for the calls/i);
     for (const s of ["Pay as you go", "₹499", "Pro", "₹1,999", "Business", "₹5,999", "500 call minutes", "1,500 call minutes", "Priority setup"]) expect(t, s).toContain(s);
     expect(h.match(/data-chosen/g)).toHaveLength(1);
     expect(h).toMatch(/data-plan="pro"[^>]*class="[^"]*border-ink/);
@@ -85,9 +86,13 @@ describe("help center", () => {
     expect(out).toContain(`href="${sitePath("en", page("help"))}"`);
     expect(out.includes('data-part="draft-tag"')).toBe(Boolean(a.draft));
   });
-  it("the articles state the numbers of the product, not typed ones: Rs 100, GST, 7 days, 48 hours, 10 am to 9 pm", () => {
+  it("the articles state the numbers of the product, not typed ones (GST, 7 days, 48 hours, 10 am to 9 pm), and promise no free credit and no reply time", () => {
     const t = (slug: string) => text(html("en", { kind: "article", slug }));
-    expect(t("billing-and-credits")).toContain("₹100 free");
+    expect(t("billing-and-credits")).toContain("Payments are not open yet.");
+    expect(t("billing-and-credits")).not.toMatch(/₹100|never run out/i);
+    for (const slug of ["billing-and-credits", "contact-us"]) expect(t(slug), slug).not.toMatch(/within a day/i);
+    expect(t("get-a-phone-number")).toContain("Being set up: choosing a number in the app is not open yet.");
+    expect(t("connect-lead-sources")).toContain("Facebook and Instagram lead ads are not open yet.");
     expect(t("billing-and-credits")).toContain("18% GST");
     expect(t("delete-your-data")).toMatch(/after 7 days/);
     expect(t("delete-your-data")).toMatch(/within 48 hours/);
@@ -111,7 +116,9 @@ describe("status", () => {
     const out = html("en", page("status"), { health: up });
     expect(out).toContain('data-state="ok"');
     const t = text(out);
-    expect(t).toContain("Everything is working");
+    expect(t).toContain("The website and app server are working");
+    expect(t).toContain("Calls and WhatsApp are not checked on this page.");
+    expect(t).not.toMatch(/Everything is working|calls and chats service/i);
     expect(t).toContain("No problems reported.");
     expect(t).toContain("Checked 25 Nov, 3:30 pm"); // India time
     expect(INCIDENTS).toEqual([]);

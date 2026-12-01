@@ -32,7 +32,7 @@ export function compareRows(t: SiteT): CompareRow[] {
     { id: "whatsapp", label: t("pp.d.row.whatsapp"), values: same(t("pp.d.val.whatsapp")) },
     { id: "langs", label: t("pp.d.row.langs"), values: same(t("pp.d.val.langs")) },
     { id: "team", label: t("pp.d.row.team"), values: same(t("pp.d.val.yes")) },
-    { id: "sources", label: t("pp.d.row.sources"), values: same(t("pp.d.val.yes")) },
+    { id: "sources", label: t("pp.d.row.sources"), values: same(t("pp.d.val.sources")) },
   ];
 }
 
@@ -106,7 +106,7 @@ export function MinutesBilled({ t, lang }: { t: SiteT; lang: SiteLang }) {
         {t("pp.min.t")}
       </h2>
       <ul className="mt-4 grid gap-3 md:grid-cols-2">
-        {([1, 2, 3, 4, 5, 6, 7] as const).map((n) => (
+        {([1, 2, 3, 4, 5, 6] as const).map((n) => (
           <li key={n} className={`${card} flex items-start gap-3`}>
             <Check className="mt-1 size-4 shrink-0 text-green-text" aria-hidden="true" />
             <p className="m-0 text-base">{t(`pp.min.${n}`, v)}</p>

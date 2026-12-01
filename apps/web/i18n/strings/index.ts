@@ -17,7 +17,10 @@ export type TranslatedLang = "te" | "hi" | "kn";
 export const TRANSLATED_LANGS: readonly TranslatedLang[] = ["te", "hi", "kn"];
 
 /** `ta` (Tamil) exists in the public site's words only (job: Tamil on the site); a key without it shows its English. */
-type Raw = Record<string, { en: string; te: string; hi: string; kn: string; ta?: string; status?: Partial<Record<TranslatedLang | "ta", string>> }>;
+type Raw = Record<string, { en: string; te: string; hi: string; kn: string; ta?: string; status?: Partial<Record<TranslatedLang | "ta", string>>; /** show the English in Telugu, Hindi and Kannada until a person has read this line (its status becomes `reviewed`), whatever REVIEWED_TRANSLATIONS_ONLY says */ until_read?: boolean }>;
+
+/** A changed line nobody has read yet (1 Dec 2026): its draft stays in the file for the reader, and the page shows the English. */
+const heldInEnglish = (entry: Raw[string], lang: SiteLang): boolean => entry.until_read === true && lang !== "en" && lang !== "ta" && entry.status?.[lang] !== "reviewed";
 
 /**
  * A browser may break a line right after a hyphen, which splits a word like फ़ॉलो-अप ("follow-up") into
@@ -53,7 +56,7 @@ export function dictFor<T extends Raw>(data: T, lang: SiteLang): { [K in keyof T
   for (const k of Object.keys(data) as (keyof T)[]) {
     // reviewed-only mode (Customer Zero): a Telugu, Hindi or Kannada string nobody who reads the language has approved shows the English instead (never a machine draft, never a bare key)
     // a Tamil text exists only where the site has one (the app's dictionaries have none): without it, and in reviewed-only mode while it is a draft, the English shows
-    if (lang === "en" || (strict && data[k].status?.[lang] !== "reviewed")) out[k] = data[k].en;
+    if (lang === "en" || heldInEnglish(data[k], lang) || (strict && data[k].status?.[lang] !== "reviewed")) out[k] = data[k].en;
     else out[k] = keepHyphenatedWordsWhole(data[k][lang] ?? data[k].en);
   }
   return out;

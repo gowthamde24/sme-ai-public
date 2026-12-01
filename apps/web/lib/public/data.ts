@@ -8,10 +8,8 @@ import talk from "./talk-types.json";
  * The facts the launch public pages state (pricing, help, status, use policy, refunds, Talk to us). The words are in i18n/strings/public.json (`pub.*`); the numbers and addresses are read from here and from lib/site/plans.ts and
  * lib/site/business.ts, never typed into a string.
  *
- * FREE_START: the free credits on sign-up (planner decision 25 Nov 2026: Rs 100, about 20 minutes, one per verified phone or e-mail, no card). lib/site/plans.ts still holds the older Rs 50 of the early-access plan words; the
- * new pricing page and the help articles use this one.
+ * No free-credit offer is stated while sign-up is closed (1 Dec 2026): the offer comes back with the release that opens sign-up.
  */
-export const FREE_START = { rupees: 100, minutes: 20 } as const;
 
 /** Payments are non-refundable; in the few cases where one is refunded, the person writes within this many days of the payment (the owner's refund policy, 30 Nov 2026). */
 export const REFUND_DAYS = 7;
@@ -45,8 +43,6 @@ export function pubVars(): Record<string, string | number> {
   return {
     mail: ADDRESSES.hello,
     privacy: ADDRESSES.privacy,
-    free: rupees(FREE_START.rupees),
-    minutes: FREE_START.minutes,
     gst: PLAN_FACTS.gstPercent,
     minute: rupees(PLAN_FACTS.extraMinute),
     number: rupees(PLAN_FACTS.extraNumber),

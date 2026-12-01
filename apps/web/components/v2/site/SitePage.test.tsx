@@ -57,6 +57,22 @@ describe("every page of the public site, in every language", () => {
 });
 
 describe("the business type pages come from the pack data", () => {
+  it("the lines changed on 1 Dec show in English on the Telugu pages until a person has read them; the rest stays Telugu", () => {
+    const home = render("te", { kind: "home" });
+    expect(htmlText(home)).toContain("A phone assistant for your business.");
+    expect(home).toMatch(/[\u0C00-\u0C7F]/);
+    const textiles = render("te", { kind: "pack", slug: "textiles" });
+    expect(htmlText(textiles)).toContain("Help with saree enquiries, in your customer");
+    expect(textiles).toMatch(/[\u0C00-\u0C7F]/);
+  });
+  it("each says near the top that phone calls and automatic WhatsApp are being set up", () => {
+    for (const p of ["textiles", "construction", "education"]) {
+      const html = render("en", { kind: "pack", slug: p });
+      expect(html, p).toContain('data-part="setup-notice"');
+      expect(html, p).toContain("Being set up: phone calls and automatic WhatsApp are not on yet.");
+      expect(html, p).not.toMatch(/any time of day/i);
+    }
+  });
   it("have a page for each landing.json, with its own hero, FAQ and schema.org data", () => {
     for (const p of SITE_PACKS) {
       const html = render("en", { kind: "pack", slug: p.slug });
@@ -86,7 +102,7 @@ describe("the home page (landing v9, approved by the owner on 23 Nov 2026: mocks
     expect(at.every((n) => n > 0)).toBe(true);
     expect([...at].sort((x, y) => x - y)).toEqual(at);
     expect(html.match(/<h1[\s>]/g)).toHaveLength(1);
-    expect(text(html)).toContain("Answer every call. Find new customers.");
+    expect(text(html)).toContain("A phone assistant for your business.");
   });
   it("one skip link, one <main id=main>, the page's own header and footer (the site shell adds none on the home page)", () => {
     const html = home();
@@ -135,8 +151,14 @@ describe("the home page (landing v9, approved by the owner on 23 Nov 2026: mocks
   });
   it("the plans are the plan data's: three cards with their monthly prices, extra minutes, searches and the 18% GST line", () => {
     const t = text(home());
-    for (const s of ["Pay as you go", "₹499", "Pro", "₹1,999", "Business", "₹5,999", "Calls ₹5 a minute", "Extra minutes ₹5", "500 minutes included", "1,500 minutes included", "extra ₹499", "All prices exclude 18% GST"]) expect(t, s).toContain(s);
+    for (const s of ["Pay as you go", "₹499", "Pro", "₹1,999", "Business", "₹5,999", "Calls ₹5 a minute", "Extra minutes ₹5", "500 minutes included", "1,500 minutes included", "1 business number included · more later, ₹499 a month each", "All prices exclude 18% GST"]) expect(t, s).toContain(s);
     expect(t).not.toMatch(/yearly|annual|2 months free|price lock/i);
+  });
+  it("says what is not on yet (1 Dec 2026): calls and automatic WhatsApp are being set up, unfinished things are labelled, nothing offers a call to hear, and no go-live month is named", () => {
+    const t = text(home());
+    for (const s of ["Phone calls and automatic WhatsApp are being set up", "Answers calls (soon)", "Follows up on WhatsApp (soon)", "Finds new customers (soon)", "Lead Finder (soon)", "WhatsApp (soon)", "WhatsApp follow-up (soon)", "Calls, WhatsApp follow-up and Lead Finder are being set up.", "Example of what we are building. Made-up business.", "with monthly limits we tell you when we set you up"]) expect(t, s).toContain(s);
+    expect(t).not.toMatch(/Answer every call|Answers every call|Every enquiry answered|Follow up every enquiry|automatically\./i); // no headline promises what is still in testing
+    expect(t).not.toMatch(/Hear a call|December|first business goes live|starting with 9|real kind of screen you work in\.? Pick[^.]*\.(?! Calls, WhatsApp)/i);
   });
   it("the interactive parts are real controls: tabs with a tablist, the questions as buttons that say whether they are open, the job draft's chips as pressed-state buttons", () => {
     const html = home();

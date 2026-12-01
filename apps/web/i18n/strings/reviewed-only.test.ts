@@ -57,3 +57,15 @@ describe("reviewed-only mode and the default assistant name", () => {
     expect(build("te")["n.en"]).toBe("మీ అసిస్టెంట్ విజిట్ సూచించింది");
   });
 });
+
+describe("a changed line nobody has read shows the English until someone has (until_read, 1 Dec 2026)", () => {
+  const held = { "h.one": { en: "A phone assistant.", te: "ఫోన్ అసిస్టెంట్.", hi: "फ़ोन असिस्टेंट।", kn: "ಫೋನ್ ಅಸಿಸ್ಟೆಂಟ್.", ta: "தொலைபேசி", status: { te: "draft", hi: "reviewed", kn: "draft", ta: "draft" }, until_read: true }, "h.two": { en: "Today", te: "ఈరోజు", hi: "आज", kn: "ಇಂದು", status: { te: "draft", hi: "draft", kn: "draft" } } };
+  it("with the switch off: Telugu and Kannada show the English; a language that has been read shows its words; every other line is as before", () => {
+    expect(dictFor(held, "te")).toEqual({ "h.one": "A phone assistant.", "h.two": "ఈరోజు" });
+    expect(dictFor(held, "kn")).toEqual({ "h.one": "A phone assistant.", "h.two": "ಇಂದು" });
+    expect(dictFor(held, "hi")).toEqual({ "h.one": "फ़ोन असिस्टेंट।", "h.two": "आज" });
+    expect(dictFor(held, "en")).toEqual({ "h.one": "A phone assistant.", "h.two": "Today" });
+    expect(dictFor(held, "ta")["h.one"]).toBe("தொலைபேசி"); // Tamil is not part of this hold
+  });
+});
+
