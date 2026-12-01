@@ -293,7 +293,9 @@ class Settings(BaseSettings):
     voice_stt_provider: str = "off"
     voice_tts_provider: str = "off"
     sarvam_stt_model: str = "saaras:v4"
-    sarvam_tts_model: str = "bulbul:v3"
+    # the one-shot voice path only: spoken answers, voice notes, samples (calls use the
+    # catalogue's voices). v4 Flash since 1 Dec 2026: Rs 2 against Rs 3 per 1,000 characters
+    sarvam_tts_model: str = "bulbul:v4-flash"
     sarvam_tts_speaker: str | None = None
     # Night 3 (ADR 0101): ONE switch for the whole speech stack. "" = as before (each
     # VOICE_*_PROVIDER decides; off unless named), "fake" = the fake provider everywhere

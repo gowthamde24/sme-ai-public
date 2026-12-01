@@ -68,17 +68,21 @@ class SarvamStt:
 class SarvamTts:
     name = "sarvam"
     price = Price(
-        inr_per_1000_chars=3.0, note="Rs 3 per 1,000 characters (Bulbul v3), sarvam.ai/api-pricing"
+        inr_per_1000_chars=2.0,
+        note="Rs 2 per 1,000 characters (Bulbul v4 Flash; v3, still used where v4 has no voice, "
+        "is Rs 3): pay as you go, sarvam.ai/api-pricing, read 1 Dec 2026",
     )
 
     def __init__(
         self,
         key: str,
-        model: str = "bulbul:v3",
+        model: str = "bulbul:v4-flash",
         speaker: str | None = None,
         client: httpx.Client | None = None,
     ) -> None:
         self._key, self._model, self._speaker = key, model, speaker
+        if not model.startswith("bulbul:v4"):
+            self.price = Price(inr_per_1000_chars=3.0, note="Rs 3 per 1,000 characters (Bulbul v3), sarvam.ai/api-pricing, read 1 Dec 2026")
         self._client = client or httpx.Client(timeout=httpx.Timeout(60.0, connect=10.0))
 
     def __repr__(self) -> str:
