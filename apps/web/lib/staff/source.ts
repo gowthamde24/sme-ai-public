@@ -1,7 +1,8 @@
 import { ApiAuthError, ApiContractError, ApiRequestError } from "@/lib/api/client";
 import type { ScreenMode } from "@/lib/screens/flag";
 
-import { type InvoiceQuery, apiCreditNote, apiInvoices, apiPaymentsCheck, apiAccess, apiAssign, apiBusinesses, apiBusinessView, apiGoodwill, apiMe, apiOverview, apiPause, apiReply, apiResume, apiSearch, apiThread, apiTicketStatus, apiTickets, apiUnmask } from "./api";
+import { type InvoiceQuery, apiCreditNote, apiInvoices, apiContacts, apiPaymentsCheck, apiAccess, apiAssign, apiBusinesses, apiBusinessView, apiGoodwill, apiMe, apiOverview, apiPause, apiReply, apiResume, apiSearch, apiThread, apiTicketStatus, apiTickets, apiUnmask } from "./api";
+import { SAMPLE_CONTACTS_JSON, parseContacts, type ContactRequest } from "./contacts";
 import { type CreditNoteDone, type PaymentsChecked, type Register, parseCreditNote, parsePaymentsChecked, parseRegister } from "./invoices";
 import { registerJson, sampleInvoice } from "./invoice-fixtures";
 import { type MockJar, cookieJar, mockBody } from "./mock-state";
@@ -103,6 +104,7 @@ export interface Source {
   pause(tenantId: string, code: string, text: string | null): Promise<Result<BusinessRow>>;
   resume(tenantId: string, code: string, text: string | null): Promise<Result<BusinessRow>>;
   credit(tenantId: string, input: GoodwillInput): Promise<Result<GoodwillResult>>;
+  contacts(): Promise<Result<ContactRequest[]>>;
   invoices(query: InvoiceQuery): Promise<Result<Register>>;
   creditNote(tenantId: string, number: string, input: { totalPaise: number; code: string; text: string; key: string }): Promise<Result<CreditNoteDone>>;
   paymentsCheck(): Promise<Result<PaymentsChecked>>;
@@ -130,6 +132,7 @@ export function makeSource(mode: Exclude<ScreenMode, "off">, token: string, role
       pause: (tenantId, code, text) => attempt(() => apiPause(token, tenantId, code, text)),
       resume: (tenantId, code, text) => attempt(() => apiResume(token, tenantId, code, text)),
       credit: (tenantId, input) => attempt(() => apiGoodwill(token, tenantId, input)),
+      contacts: () => attempt(() => apiContacts(token)),
       invoices: (query) => attempt(() => apiInvoices(token, query)),
       creditNote: (tenantId, number, input) => attempt(() => apiCreditNote(token, tenantId, number, input)),
       paymentsCheck: () => attempt(() => apiPaymentsCheck(token)),
@@ -240,6 +243,11 @@ export function makeSource(mode: Exclude<ScreenMode, "off">, token: string, role
         const b = businessById(tenantId)!;
         const row = businessWith(b, now(), next) as { balance_text: string };
         return parseGoodwill({ credited_paise: input.amountPaise, credited_text: `₹${(input.amountPaise / 100).toLocaleString("en-IN")}`, balance_paise: 0, balance_text: row.balance_text, replayed: false });
+      }),
+    contacts: () =>
+      attempt(async () => {
+        supportish();
+        return parseContacts(SAMPLE_CONTACTS_JSON);
       }),
     invoices: (query) =>
       attempt(async () => {

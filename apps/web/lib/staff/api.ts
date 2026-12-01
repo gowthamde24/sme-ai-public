@@ -1,3 +1,4 @@
+import { parseContacts, type ContactRequest } from "./contacts";
 import { apiRequest } from "@/lib/api/client";
 import { type CreditNoteDone, type InvoiceKind, type PaymentsChecked, type Register, parseCreditNote, parsePaymentsChecked, parseRegister } from "./invoices";
 
@@ -57,6 +58,11 @@ export async function apiPause(token: string, tenantId: string, code: string, te
 export async function apiResume(token: string, tenantId: string, code: string, text: string | null): Promise<BusinessRow> {
   return parseBusinessRow(await post(token, `/v1/admin/businesses/${enc(tenantId)}/assistant/resume`, reasonBody(code, text)));
 }
+// The "Talk to us" messages (owner and support staff; each read is written to the staff log)
+export async function apiContacts(token: string): Promise<ContactRequest[]> {
+  return parseContacts(await apiRequest("/v1/admin/contact-requests?limit=100", token));
+}
+
 // The invoice register and credit notes (30 Nov 2026; owner and finance)
 export type InvoiceQuery = { from: string; to: string; kind: InvoiceKind | null; q: string; cursor: string | null };
 export async function apiInvoices(token: string, query: InvoiceQuery): Promise<Register> {

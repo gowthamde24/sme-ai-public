@@ -17,12 +17,12 @@ export default async function ConsoleLayout({ children }: { children: ReactNode 
   if (!state.ok) {
     if (state.failure === "signed_out") redirect("/staff/signed-out");
     // the money screens are not there for anyone who is not platform staff (planner, 30 Nov 2026); the rest of the console says "no access" without saying why
-    if (state.failure === "no_access" && path.startsWith("/staff/invoices")) notFound();
+    if (state.failure === "no_access" && (path.startsWith("/staff/invoices") || path.startsWith("/staff/contacts"))) notFound();
     return state.failure === "no_access" ? <NoAccessScreen /> : <UnavailableScreen reference={state.ref} />;
   }
   const { me, overview, keep } = state.data;
   return (
-    <StaffFrame menu={<StaffSidebar me={me} overview={overview} keep={keep} active={path.startsWith("/staff/businesses") ? "businesses" : path.startsWith("/staff/support") ? "support" : path.startsWith("/staff/invoices") ? "money" : "overview"} />}>
+    <StaffFrame menu={<StaffSidebar me={me} overview={overview} keep={keep} active={path.startsWith("/staff/businesses") ? "businesses" : path.startsWith("/staff/support") ? "support" : path.startsWith("/staff/invoices") ? "money" : path.startsWith("/staff/contacts") ? "contacts" : "overview"} />}>
       {children}
     </StaffFrame>
   );

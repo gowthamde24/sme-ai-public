@@ -36,7 +36,7 @@ describe("the plan card and the result card", () => {
     expect(a.plan).toHaveBeenCalledWith("find new retailers in Jayanagar");
     const plan = await screen.findByText("The search plan");
     const card = within(plan.closest("[data-plan-card]") as HTMLElement);
-    for (const text of ["saree shops", "Jayanagar Bengaluru", "20 businesses", "5", "Made-up businesses for the demo"]) expect(card.getByText(text)).toBeInTheDocument();
+    for (const text of ["saree shops", "Jayanagar Bengaluru", "20 businesses", "5", "Simulated: made-up businesses"]) expect(card.getByText(text)).toBeInTheDocument();
     expect(card.queryByText("Cost")).toBeNull(); // no price from the API: nothing about cost is said (ours is never shown)
     expect(a.approve).not.toHaveBeenCalled();
     fireEvent.click(card.getByRole("button", { name: "OK" }));

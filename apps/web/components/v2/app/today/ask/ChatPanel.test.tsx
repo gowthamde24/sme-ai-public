@@ -815,7 +815,7 @@ describe("the Lead Finder's card in the chat (docs/contracts/lead-finder.md 1b)"
     expect(document.body).toHaveTextContent("Shall I search?");
     expect(cards()).toHaveLength(1);
     const card = cards()[0];
-    for (const text of ["The search plan", "saree shops", "Jayanagar Bengaluru", "20 businesses", "Made-up businesses for the demo"]) expect(within(card).getByText(text)).toBeInTheDocument();
+    for (const text of ["The search plan", "saree shops", "Jayanagar Bengaluru", "20 businesses", "Simulated: made-up businesses"]) expect(within(card).getByText(text)).toBeInTheDocument();
     sideAnswer = (b) => (b.op === "lf_approve" ? { ok: true, search: DONE } : { ok: false });
     await act(async () => void fireEvent.click(within(card).getByRole("button", { name: "OK" })));
     expect(sideCalls).toEqual([{ op: "lf_approve", searchId: PLANNED.id }]);
@@ -858,7 +858,7 @@ describe("the Lead Finder's card in the chat (docs/contracts/lead-finder.md 1b)"
     expect(cards()).toHaveLength(1);
     expect(cards()[0]).toHaveAttribute("data-state", "done");
     expect(cards()[0]).toHaveTextContent("New businesses found: 18");
-    expect(cards()[0]).toHaveTextContent("Made-up businesses for the demo");
+    expect(cards()[0]).toHaveTextContent("Simulated: made-up businesses");
     expect(cards()[0].closest('[data-chat="exchange"]')).toHaveTextContent("Shall I search?"); // on the reply that showed the plan
   });
   it("Google's results say Google Maps; a reply without the event (no Lead Finder here) draws no card", async () => {

@@ -49,12 +49,14 @@ export function StaffSidebar({ me, overview, keep, active }: { me: StaffMe; over
               {mark}
             </>
           );
-          return "href" in item && !(item.key === "money" && overview.role === "support") ? (
-            <Link key={item.key} href={`${item.href}${keep}`} aria-current={active === item.key ? "page" : undefined}>
+          const closed = (item.key === "money" && overview.role === "support") || (item.key === "contacts" && overview.role === "finance");
+          return "href" in item && !closed ? (
+            // reading the contact messages is written to the staff log: never fetched before somebody asks for it
+            <Link key={item.key} href={`${item.href}${keep}`} prefetch={item.key === "contacts" ? false : undefined} aria-current={active === item.key ? "page" : undefined}>
               {inner}
             </Link>
           ) : (
-            <span key={item.key} className="sc-item sc-soon" title={item.key === "money" ? "Not for your role" : "Not built yet"}>
+            <span key={item.key} className="sc-item sc-soon" title={item.key === "money" || item.key === "contacts" ? "Not for your role" : "Not built yet"}>
               {inner}
             </span>
           );
