@@ -131,10 +131,22 @@ class LocalFakeAdapter:
         return SendResult(True, f"fake-{digest}", None)
 
 
+class RefusingAdapter:
+    """Where API_ENV is production the local fake must never "send": it would record messages as sent that nobody got (1 Dec 2026). Every send fails as `not_configured`, which the screens
+    already explain ("WhatsApp is not connected for this business")."""
+
+    name = "fake"   # the word the database knows for "no real provider"
+
+    def send(self, message: OutgoingMessage) -> SendResult:
+        return SendResult(False, None, "not_configured")
+
+
 def build_adapter(name: str, settings: Any = None) -> ChannelAdapter:
     """The adapter named by OUTBOX_ADAPTER: `fake` (the default) or `whatsapp` (job BR; needs the WHATSAPP_* settings and the owner's written approval, ADR 0017). Anything else stops the process
     at start rather than silently sending nowhere or somewhere."""
     if name == "fake":
+        if getattr(settings, "api_env", None) == "production":
+            return RefusingAdapter()
         return LocalFakeAdapter()
     if name == "whatsapp":
         from app.whatsapp.factory import build_whatsapp_adapter
