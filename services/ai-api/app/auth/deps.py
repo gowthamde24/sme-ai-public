@@ -184,6 +184,7 @@ class Runtime:
     sell_lists: Any = None   # WHAT_YOU_SELL_LISTS: the lists' repository; None: 404
     employees: Any = None   # EMPLOYEES: the repository; None: 404
     send_on_request: Any = None   # SEND_ON_REQUEST: the repository; None: 404
+    signup_bounces: Any = None   # SIGNUP_BOUNCES: the BounceService; None = off
     # job DM: outcomes of calls and WhatsApp follow-ups (positive, negative, unclear)
     outcomes: OutcomesRepository | None = None
     # job DM: the AI assistant's settings per workspace (Settings > AI assistant)

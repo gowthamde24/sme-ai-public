@@ -291,6 +291,7 @@ from app.signup.routes import claim_router as signup_claim_router
 from app.signup.routes import router as signup_router
 from app.signup.sender import FakeSender, NoSender, PhoneCodeSender, WhatsAppCodeSender
 from app.signup.service import SignupRepository, SignupService
+from app.signup_bounces.routes import router as signup_bounces_router
 from app.sites import errors as site_errors
 from app.sites.repository import PostgrestSitesRepository
 from app.sites.routes import router as sites_router
@@ -406,6 +407,20 @@ def _call_commands(settings: Settings, config: AuthConfig, phone: Any, live: Liv
         phone.store.scheduler_token,
         per_workspace=settings.extra_lines,
     )
+
+
+def _bounce_service(settings: Settings, config: AuthConfig) -> Any:
+    """SIGNUP_BOUNCES: None unless the switch, the key and the secret are all set."""
+    wh = settings.resend_webhook_secret
+    secret = wh.get_secret_value() if wh else ""
+    key = settings.suppression_hmac_key
+    if not settings.signup_bounces or not secret or key is None:
+        return None
+    from app.signup_bounces.repository import PostgrestMailEventRepository
+    from app.signup_bounces.service import BounceService
+
+    repo = PostgrestMailEventRepository(config.rest_url, config.anon_key)
+    return BounceService(repo, key.get_secret_value().encode(), secret)
 
 
 def _signup_service(
@@ -789,6 +804,7 @@ def build_runtime(settings: Settings) -> Runtime | None:
             if settings.employees
             else None
         ),
+        signup_bounces=_bounce_service(settings, config),
         send_on_request=(
             PostgrestSendOnRequestRepository(config.rest_url, config.anon_key)
             if settings.send_on_request
@@ -1801,6 +1817,7 @@ def create_app(settings: Settings | None = None, *, runtime: Runtime | None = No
     app.include_router(assistant_context_router)
     app.include_router(assistant_settings_router)
     app.include_router(send_on_request_router)
+    app.include_router(signup_bounces_router)
     app.include_router(price_asks_router)
     app.include_router(marks_messages_router)
     app.include_router(materials_public_router)

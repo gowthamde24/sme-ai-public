@@ -44,7 +44,10 @@ def _service(runtime: Runtime) -> SignupService:
 
 @router.get("/status", response_model=StatusOut)
 def status(principal: PrincipalDep, runtime: RuntimeDep) -> dict[str, Any]:
-    return _service(runtime).status(principal.token)
+    out = dict(_service(runtime).status(principal.token))
+    bounces = getattr(runtime, "signup_bounces", None)
+    out["email_delivery"] = bounces.delivery_state(principal.token, principal.email) if bounces is not None and not out.get("email_confirmed") else "unknown"
+    return out
 
 
 @router.post("/consent", response_model=ConsentOut)

@@ -59,7 +59,17 @@ class NumberPurge:
     @classmethod
     def over_rpc(cls, rest_url: str, anon_key: str) -> NumberPurge:
         rpc = RpcClient(rest_url, anon_key)
-        return cls(lambda token: dict(rpc.call(token, "scheduler_purge_caller_numbers", {}) or {}))
+        def both(token: str) -> dict[str, int]:
+            done = dict(rpc.call(token, "scheduler_purge_caller_numbers", {}) or {})
+            try:   # the mail events and the block list (docs/contracts/signup-bounces.md): a missing function (an older database) never fails the tick
+                done.update(dict(rpc.call(token, "scheduler_purge_mail_events", {}) or {}))
+            except TokenRejected:
+                raise
+            except Exception:  # noqa: BLE001
+                logger.warning("housekeeping: the mail events were not purged")
+            return done
+
+        return cls(both)
 
     def run(self, token: str) -> dict[str, int] | None:
         now = self._clock()
