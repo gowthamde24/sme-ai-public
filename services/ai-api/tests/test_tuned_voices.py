@@ -155,7 +155,7 @@ def test_the_picker_marks_the_presets_and_filters_them() -> None:
     client, _repo = world()
     te = next(x for x in client.get(f"{BASE}/voices", headers=auth("a_owner")).json()["languages"] if x["language"] == "te")
     p = next(v for v in te["voices"] if v["id"] == "te-kavitha_call1")
-    assert p["tuned"] is True and p["base_voice_id"] == "te-kavitha" and p["tuned_version"] == 1 and p["tuned_note"] == "Tuned by Stack19 for phone calls"
+    assert p["tuned"] is True and p["base_voice_id"] == "te-kavitha" and p["tuned_version"] == 1 and p["tuned_note"] == "Settings chosen and tested by Stack19 for phone calls: speech preparation, opening style, address rules. Delivery: pace 1.1, pitch -0.05, temperature 0.5."
     assert p["provider"] == "sarvam" and p["name"] == "Kavitha" and p["sample_url"] == "/v1/voice-samples/te-kavitha_call1.mp3" and p["sample_ready"] is True
     plain = next(v for v in te["voices"] if v["id"] == "te-kavitha")
     assert plain["tuned"] is False and plain["base_voice_id"] is None and plain["tuned_note"] is None
@@ -174,5 +174,10 @@ def test_the_samples_use_the_same_fixed_sentence_and_exist() -> None:
 def test_the_words_never_claim_the_voice_is_ours() -> None:
     from app.conversation import picker
 
-    note = picker.TUNED_NOTE.lower()
-    assert "tuned" in note and not any(w in note for w in ("our voice", "own voice", "exclusive", "trained"))
+    for v in PRESETS:
+        note = (picker.tuned_note(v) or "").lower()
+        assert "stack19" in note and not any(w in note for w in ("our voice", "own voice", "exclusive", "trained", "custom"))
+    # only a number that differs from the provider's own is named: a Cartesia voice at speed 1.0 claims no custom pace
+    assert picker.tuned_note(CFG.catalogue["te-bhavani_call1"]) == picker.TUNED_NOTE
+    assert picker.tuned_note(CFG.catalogue["te-pavan_call1"]) == picker.TUNED_NOTE + " Delivery: speed 0.94."
+    assert picker.tuned_note(CFG.catalogue["te-kavitha"]) is None

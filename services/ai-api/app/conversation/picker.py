@@ -50,7 +50,16 @@ OwnerAdmin = Annotated[TenantContext, Depends(require_tenant_role(Role.OWNER, Ro
 Language = Literal["en", "te", "hi", "kn", "ta", "ml", "mr"]
 Gender = Literal["female", "male"]
 SAMPLE_URL = "/v1/voice-samples/{id}.mp3"
-TUNED_NOTE = "Tuned by Stack19 for phone calls"   # the voice itself is the provider's (cartesia or sarvam): never say or imply it is ours
+TUNED_NOTE = "Settings chosen and tested by Stack19 for phone calls: speech preparation, opening style, address rules."   # the voice itself is the provider's (cartesia or sarvam): never say or imply it is ours
+NEUTRAL = {"pace": 1.0, "speed": 1.0, "volume": 1.0}   # a number equal to this is the provider's own: it is not listed as a custom setting
+
+
+def tuned_note(c: CatalogueVoice) -> str | None:
+    """What "tuned" truly is for THIS voice: the fixed sentence, and, only where a number differs from the provider's own, that number (a Cartesia voice at speed 1.0 claims no custom pace)."""
+    if not c.tuned:
+        return None
+    custom = [f"{k} {v:g}" for settings in c.delivery.values() for k, v in settings.items() if k != "emotion" and v != NEUTRAL.get(k)]
+    return TUNED_NOTE + (f" Delivery: {', '.join(custom)}." if custom else "")
 
 
 class _Strict(BaseModel):
@@ -116,7 +125,7 @@ def _repo(runtime: Runtime) -> WorkspaceRepository:
 
 
 def _voice(c: CatalogueVoice, chosen: str | None) -> VoiceOut:
-    return VoiceOut(id=c.id, name=c.name, label=c.label, gender=c.gender, tags=list(c.tags), recommended=c.recommended, default=c.default, chosen=c.id == chosen, sample_url=SAMPLE_URL.format(id=c.id), sample_text=sample_text_of(c), provider=c.provider, sample_ready=c.sample_ready, to_confirm=c.to_confirm, sounds_like=c.sounds_like, best_for=list(c.best_for), tuned=c.tuned, base_voice_id=c.base_id or None, tuned_version=c.tuned_version or None, tuned_note=TUNED_NOTE if c.tuned else None)  # type: ignore[arg-type]
+    return VoiceOut(id=c.id, name=c.name, label=c.label, gender=c.gender, tags=list(c.tags), recommended=c.recommended, default=c.default, chosen=c.id == chosen, sample_url=SAMPLE_URL.format(id=c.id), sample_text=sample_text_of(c), provider=c.provider, sample_ready=c.sample_ready, to_confirm=c.to_confirm, sounds_like=c.sounds_like, best_for=list(c.best_for), tuned=c.tuned, base_voice_id=c.base_id or None, tuned_version=c.tuned_version or None, tuned_note=tuned_note(c))  # type: ignore[arg-type]
 
 
 def matches(c: CatalogueVoice, gender: str | None, provider: str | None, q: str | None, sounds_like: str | None = None, best_for: str | None = None, tuned: bool | None = None) -> bool:
