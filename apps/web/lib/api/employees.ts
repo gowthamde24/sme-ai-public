@@ -66,6 +66,7 @@ export function parseEmployee(row: unknown): Employee {
     personaIn: x.persona_in === "my_assistant" ? "my_assistant" : "employee",
     voices,
     callsToday: optInt(x.calls_today, "calls_today", 0, 1_000_000) ?? 0,
+    ...(typeof x.outgoing === "object" && x.outgoing !== null ? { outgoing: { goal: optStr((x.outgoing as Record<string, unknown>).goal, "outgoing goal", 1000) } } : {}),
     channels: parseOwnChannels(x.channels, strList(x.responsibilities, "responsibilities", 30, 60)),
     needs: parseNeeds(x.needs),
   };

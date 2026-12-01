@@ -11,6 +11,7 @@ const Rules = lazy(() => import("./RulesTab").then((m) => ({ default: m.RulesTab
 const Responsibilities = lazy(() => import("./ResponsibilitiesTab").then((m) => ({ default: m.ResponsibilitiesTab })));
 const Activity = lazy(() => import("./ActivityTab").then((m) => ({ default: m.ActivityTab })));
 const Phone = lazy(() => import("./PhoneTab").then((m) => ({ default: m.PhoneTab })));
+const Calls = lazy(() => import("./CallsTab").then((m) => ({ default: m.CallsTab })));
 
 const fallback = (
   <div aria-hidden="true" className="flex flex-col gap-3">
@@ -26,3 +27,4 @@ export const RulesTab = (p: ComponentProps<typeof Rules>) => wrap(<Rules {...p} 
 export const ResponsibilitiesTab = (p: ComponentProps<typeof Responsibilities>) => wrap(<Responsibilities {...p} />);
 export const ActivityTab = (p: ComponentProps<typeof Activity>) => wrap(<Activity {...p} />);
 export const PhoneTab = (p: ComponentProps<typeof Phone>) => wrap(<Phone {...p} />);
+export const CallsTab = (p: ComponentProps<typeof Calls>) => wrap(<Calls {...p} />);

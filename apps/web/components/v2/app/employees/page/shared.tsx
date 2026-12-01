@@ -4,6 +4,7 @@ import Link from "next/link";
 import * as React from "react";
 
 import type { EmployeePreview } from "@/lib/api/employees";
+import type { Agreement, CallDone, CallList } from "@/lib/employees/outgoing";
 import type { ActivityCall, Done, Employee, EmployeePatch, Refusal } from "@/lib/employees/types";
 
 import { alertBox, btnMain, fieldHelp, fieldInput, fieldLabel, surfaceFlat } from "../../ui";
@@ -17,6 +18,15 @@ export type PageActions = {
   setPhone: (phoneNumberId: string | null) => Promise<Done<Employee>>;
   preview: (input: { language: string; text?: string }) => Promise<Done<EmployeePreview>>;
   activity: (before?: string) => Promise<Done<ActivityCall[]>>;
+};
+/** The moves of "Calls to people" (outgoing-employee.md), bound like the page's own. A write answers with the list read again. */
+export type CallActions = {
+  load: () => Promise<CallDone<CallList>>;
+  saveGoal: (goal: string | null) => Promise<CallDone<{ goal: string | null }>>;
+  add: (input: { name: string; phone: string; agreement: Agreement }) => Promise<CallDone<CallList>>;
+  agree: (personId: string, agreement: Agreement) => Promise<CallDone<CallList>>;
+  release: (personId: string) => Promise<CallDone<CallList>>;
+  start: () => Promise<CallDone<CallList>>;
 };
 /** What every tab gets. `canEdit` = Owner or Admin; everybody else reads. */
 export type TabProps = { emp: Employee; words: Words; canEdit: boolean; actions: PageActions; onChange: (e: Employee) => void; base: string };
