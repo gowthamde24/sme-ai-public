@@ -1,0 +1,222 @@
+"""What "Connect with Facebook" does (docs/contracts/meta-lead-ads.md pieces 5 and 7): start, the callback Facebook sends the browser to, the Page list, the Page choice, disconnect. Built only when
+META_LEADS_CONNECT is on (wiring.build_meta_leads). Facebook's tokens leave this module only to the secret store (meta_secrets.py) and to Meta (meta_graph.py).
+
+Two rules everything here keeps:
+  * a business gets a Page only after Meta itself listed that Page for the person who just signed in, and the database tie is the server's own step (the registered worker account);
+  * a connection missing any required permission keeps NOTHING."""
+
+# ruff: noqa: E501
+
+from __future__ import annotations
+
+import hashlib
+import logging
+import re
+import urllib.parse
+import uuid
+from typing import Any, Protocol
+
+from app.errors import ApiError, not_found
+from app.google_calendar.state import StateSigner
+from app.lead_sources.meta import MetaError
+from app.lead_sources.meta_graph import REQUIRED_PERMISSIONS, MetaLeadsApi, MetaPageAccess
+from app.lead_sources.meta_repository import MetaLeadsRepository, MetaLinkStateError
+from app.lead_sources.meta_secrets import MetaLeadsSecrets
+from app.tenancy.repository import Forbidden, RepositoryError
+from app.workspace_secrets import SecretStoreError
+
+logger = logging.getLogger("app.lead_sources.meta_connect")
+
+CALLBACK_PATH = "/v1/integrations/meta-leads/callback"
+_PAGE_ID = re.compile(r"[0-9]{1,32}")
+
+# the refusals of the Page list and the Page choice: (status, code, message)
+SIGNIN_EXPIRED = (409, "meta_signin_expired", "The Facebook sign-in has run out. Press Continue with Facebook again.")
+PAGE_UNAVAILABLE = (409, "meta_page_unavailable", "Facebook did not share that Page with us. Connect again and choose it on Facebook.")
+NO_ADVERTISE = (409, "meta_page_no_advertise", "You cannot advertise on that Page, so its leads cannot be read. Ask a Page admin for advertiser access.")
+PAGE_TAKEN = (409, "meta_page_taken", "That Page is connected to another business. It must be disconnected there first.")
+DISCONNECT_FIRST = (409, "meta_disconnect_first", "Disconnect the Page you have connected before you choose another one.")
+PERMISSION_MISSING = (409, "meta_permission_missing", "Facebook did not give a permission we need. Connect again and allow every permission.")
+SOURCE_LIMIT = (409, "meta_source_limit", "This workspace has too many lead sources to add another one.")
+TRY_LATER = (429, "meta_try_later", "Too many connection attempts. Try again in a few minutes.")
+META_DOWN = (502, "meta_unavailable", "Facebook did not answer. Try again in a moment.")
+SECRETS_DOWN = (503, "meta_secret_unavailable", "The connection's key store did not answer. Try again in a moment.")
+NOT_CONNECTED = (409, "not_connected", "Connect with Facebook first.")
+
+
+class TokenSource(Protocol):
+    def token(self) -> str: ...
+    def invalidate(self) -> None: ...
+
+
+def user_hash(app_scoped_user_id: str) -> str:
+    """Meta's app-scoped id of the person who signed in, as it is kept: a SHA-256 (enough to find the connection when Meta names the person again)."""
+    return hashlib.sha256(f"meta-leads-user|{app_scoped_user_id}".encode()).hexdigest()
+
+
+class MetaLeadsService:
+    def __init__(self, repo: MetaLeadsRepository, graph: MetaLeadsApi, secrets: MetaLeadsSecrets, scheduler: TokenSource, *, app_id: str, app_secret: str,
+                 verify_token: str | None = None, public_base_url: str = "", web_base_url: str = "") -> None:
+        self.repo = repo
+        self.graph = graph
+        self.secrets = secrets
+        self.scheduler = scheduler
+        self.app_id = app_id
+        self.app_secret = app_secret
+        self.verify_token = verify_token
+        self.signer = StateSigner(f"meta-leads|{app_secret}".encode())   # the same signed, ten-minute, one-time state as the calendar's, under a key of its own
+        self.base = public_base_url.rstrip("/")
+        self.redirect_uri = self.base + CALLBACK_PATH
+        self._web = web_base_url.rstrip("/")
+
+    def __repr__(self) -> str:
+        return "MetaLeadsService(<configured>)"
+
+    # ------------------------------------------------------------------------------------------------------------- start and the callback
+    def connect(self, token: str, tenant_id: uuid.UUID, consent_text_version: str | None) -> dict[str, Any]:
+        try:
+            started = self.repo.connect_start(token, tenant_id, consent_text_version)   # Owner or Admin (and their second factor): the database checks
+        except MetaLinkStateError:
+            raise ApiError(*TRY_LATER, headers={"Retry-After": "600"}) from None
+        state = self.signer.sign(tenant_id, uuid.UUID(str(started["member_id"])), uuid.UUID(str(started["nonce"])))
+        return {"authorize_url": self.graph.authorize_url(state=state, redirect_uri=self.redirect_uri)}
+
+    def back(self, tenant_id: uuid.UUID | None, result: str) -> str:
+        """The web's address with a closed result word: connected, denied, missing_permission, expired, error."""
+        page = f"/app/tenants/{tenant_id}/lead-sources" if tenant_id else "/app"
+        return f"{self._web}{page}?{urllib.parse.urlencode({'meta': result})}"
+
+    def callback(self, code: str | None, state: str | None, error: str | None) -> str:
+        parsed = self.signer.verify(state or "")
+        if parsed is None:
+            return self.back(None, "expired")   # not ours, changed, or older than ten minutes: one answer, and no business is named
+        sched = self.scheduler.token()
+        try:
+            self.repo.state_use(sched, parsed.nonce, parsed.tenant_id, parsed.member_id)
+        except MetaLinkStateError:
+            return self.back(parsed.tenant_id, "expired")
+        except Forbidden:
+            return self.back(parsed.tenant_id, "error")   # the person is no longer an Owner or Admin of this business
+        if error or not code:
+            return self.back(parsed.tenant_id, "denied")
+        return self.back(parsed.tenant_id, self._signed_in(sched, parsed.tenant_id, parsed.member_id, parsed.nonce, code))
+
+    def _signed_in(self, sched: str, tenant_id: uuid.UUID, member_id: uuid.UUID, nonce: uuid.UUID, code: str) -> str:
+        try:
+            user_token = self.graph.long_lived_token(self.graph.exchange_code(code, self.redirect_uri))
+            info = self.graph.inspect_token(user_token)
+            if not info.valid or info.app_id != self.app_id or not info.user_id:
+                logger.warning("meta connect: the token was not one of our app's")
+                return "error"
+            if not set(REQUIRED_PERMISSIONS) <= info.scopes:
+                logger.info("meta connect: %d required permissions were not given", len(set(REQUIRED_PERMISSIONS) - info.scopes))
+                return "missing_permission"
+            pages = self.graph.pages(user_token)
+        except MetaError as exc:
+            logger.info("meta connect: refused: reason=%s %s", exc.reason, exc.detail)
+            return "missing_permission" if exc.reason == "permission" else "error"
+        try:
+            held = self.repo.connection(sched, tenant_id).get("page_id")
+            if held:   # connecting again: the Page this business holds must be among the Pages just shared, or nothing is kept
+                page = next((p for p in pages if p.id == held and p.can_advertise), None)
+                if page is None:
+                    return "missing_permission"
+                self.repo.authorized(sched, tenant_id, member_id, user_hash(info.user_id), nonce)
+                return "connected" if self._attach(sched, tenant_id, member_id, page) == "claimed" else "error"
+            # the sign-in is recorded FIRST: whatever happens next, the worker knows there is a token to delete within the hour
+            self.repo.authorized(sched, tenant_id, member_id, user_hash(info.user_id), nonce)
+            self.secrets.put_signin(tenant_id, user_token)
+        except MetaError as exc:
+            logger.info("meta connect: the Page could not be subscribed: reason=%s %s", exc.reason, exc.detail)
+            return "missing_permission" if exc.reason == "permission" else "error"
+        except (MetaLinkStateError, SecretStoreError) as exc:
+            logger.warning("meta connect: not stored (%s)", exc.__class__.__name__)
+            return "error"
+        logger.info("meta connect: signed in, pages=%d", len(pages))
+        return "connected"
+
+    def _attach(self, sched: str, tenant_id: uuid.UUID, member_id: uuid.UUID, page: MetaPageAccess) -> str:
+        """Subscribe the Page, tie it to the business, store its token. The database's answer word. Nothing is changed when Meta refuses the subscription; a subscription of a Page that
+        turns out to be another business's changes nothing for them (it is the same app's) and is left alone."""
+        self.graph.subscribe(page.id, page.token)
+        result = self.repo.claim_page(sched, tenant_id, member_id, page.id, page.name)
+        if result != "claimed":
+            return result
+        try:
+            self.secrets.put_page(tenant_id, page.id, page.token)
+        except SecretStoreError:
+            self.repo.flag(sched, tenant_id, page.id, "token")   # held but without a token: the card says to connect again
+            raise
+        self._purge_signin(sched, tenant_id)
+        logger.info("meta connect: a Page is connected")
+        return result
+
+    def _purge_signin(self, sched: str, tenant_id: uuid.UUID) -> None:
+        """The sign-in token is deleted as soon as it has done its work. Best effort: the worker tries again until the database hears it is gone."""
+        try:
+            signin_at = self.repo.connection(sched, tenant_id).get("signin_at")
+            self.secrets.delete_signin(tenant_id)
+            self.repo.purged(sched, tenant_id, False, True, signin_at)
+        except (SecretStoreError, RepositoryError) as exc:
+            logger.warning("meta connect: the sign-in token waits to be deleted (%s)", exc.__class__.__name__)
+
+    # ------------------------------------------------------------------------------------------------------------- the Page list and the choice
+    def _signin_pages(self, tenant_id: uuid.UUID) -> list[MetaPageAccess] | None:
+        """The Pages of the sign-in in flight, or None when its token is gone."""
+        try:
+            user_token = self.secrets.signin_token(tenant_id)
+        except SecretStoreError:
+            raise ApiError(*SECRETS_DOWN) from None
+        if user_token is None:
+            return None
+        try:
+            return self.graph.pages(user_token)
+        except MetaError as exc:
+            raise ApiError(*(SIGNIN_EXPIRED if exc.reason == "token" else PERMISSION_MISSING if exc.reason == "permission" else META_DOWN)) from None
+
+    def pages(self, token: str, tenant_id: uuid.UUID) -> dict[str, Any]:
+        """`{items: [{id, name, selected}]}`. While a sign-in is fresh: the Pages it shared. Afterwards: the connected Page."""
+        status = self.repo.status(token, tenant_id)   # Owner or Admin of THIS business, before any secret is read
+        held = status.get("page_id")
+        if status.get("signin"):
+            pages = self._signin_pages(tenant_id)
+            if pages is not None:
+                return {"items": [{"id": p.id, "name": p.name, "selected": p.id == held} for p in pages]}
+        if held:
+            return {"items": [{"id": held, "name": status.get("page_name") or held, "selected": True}]}
+        raise ApiError(*(SIGNIN_EXPIRED if status.get("signin") else NOT_CONNECTED))
+
+    def select(self, token: str, tenant_id: uuid.UUID, member_id: uuid.UUID, page_id: str) -> dict[str, Any]:
+        if not _PAGE_ID.fullmatch(page_id):
+            raise not_found()
+        status = self.repo.status(token, tenant_id)
+        held = status.get("page_id")
+        if held and held != page_id:
+            raise ApiError(*DISCONNECT_FIRST)
+        if not status.get("signin"):
+            if held == page_id and status.get("status") == "connected":
+                return {"id": page_id, "name": status.get("page_name") or page_id, "selected": True}   # a second press
+            raise ApiError(*SIGNIN_EXPIRED)
+        pages = self._signin_pages(tenant_id)
+        if pages is None:
+            raise ApiError(*SIGNIN_EXPIRED)
+        page = next((p for p in pages if p.id == page_id), None)
+        if page is None:
+            raise ApiError(*PAGE_UNAVAILABLE)
+        if not page.can_advertise:
+            raise ApiError(*NO_ADVERTISE)
+        sched = self.scheduler.token()
+        if not self.repo.page_free(sched, tenant_id, page.id):
+            raise ApiError(*PAGE_TAKEN)
+        try:
+            result = self._attach(sched, tenant_id, member_id, page)
+        except MetaError as exc:
+            logger.info("meta connect: the Page could not be subscribed: reason=%s %s", exc.reason, exc.detail)
+            raise ApiError(*(SIGNIN_EXPIRED if exc.reason == "token" else PERMISSION_MISSING if exc.reason == "permission" else META_DOWN)) from None
+        except MetaLinkStateError:
+            raise ApiError(*SIGNIN_EXPIRED) from None
+        except SecretStoreError:
+            raise ApiError(*SECRETS_DOWN) from None
+        if result != "claimed":
+            raise ApiError(*{"taken": PAGE_TAKEN, "disconnect_first": DISCONNECT_FIRST, "limit": SOURCE_LIMIT}.get(result, META_DOWN))
+        return {"id": page.id, "name": page.name, "selected": True}

@@ -339,7 +339,7 @@ begin
   end if;
   update integrations.meta_lead_connections
      set status = 'connected', page_id = p_page_id, page_name = v_name, source_id = v_source, problem = null, fb_user_hash = c.signin_user_hash, connected_by = p_member_id,
-         connected_at = app.outbox_now(), disconnected_at = null, purge_token = false, checked_at = app.outbox_now()
+         connected_at = app.outbox_now(), disconnected_at = null, purge_token = false, purge_signin = true, checked_at = app.outbox_now()   -- the sign-in token has done its work
    where tenant_id = p_tenant_id;
   update integrations.meta_lead_inbox set status = 'waiting', attempts = 0, next_attempt_at = app.outbox_now(), queued_at = app.outbox_now(), last_reason = null
    where tenant_id = p_tenant_id and page_id = p_page_id and status in ('waiting', 'failed');
@@ -373,6 +373,51 @@ begin
 end;
 $$;
 
+-- ---------------------------------------------------------------------------------------------------------------------------------
+-- 4. what must still be deleted from the secret store. The database only says WHAT; the server deletes and then says so, and the worker tries again until it is done.
+-- ---------------------------------------------------------------------------------------------------------------------------------
+create function public.scheduler_meta_leads_purges(p_limit integer default 20) returns jsonb
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+  perform app.meta_leads_scheduler_gate();
+  if p_limit is null or p_limit not between 1 and 100 then
+    perform app.meta_leads_error('invalid');
+  end if;
+  -- a sign-in token is kept at most an hour; a business that never chose a Page is not connected
+  update integrations.meta_lead_connections set purge_signin = true, status = case when status = 'pending' then 'disconnected' else status end
+   where signin_at is not null and signin_at <= app.outbox_now() - interval '1 hour' and not purge_signin;
+  return coalesce((select jsonb_agg(jsonb_build_object('tenant_id', x.tenant_id, 'token', x.purge_token, 'signin', x.purge_signin, 'signin_at', x.signin_at) order by x.updated_at, x.tenant_id)
+                     from (select c.* from integrations.meta_lead_connections c where c.purge_token or c.purge_signin order by c.updated_at, c.tenant_id limit p_limit) x), '[]'::jsonb);
+end;
+$$;
+
+-- p_signin_at: the sign-in that was deleted. A NEWER sign-in recorded in between is not forgotten.
+create function public.scheduler_meta_leads_purged(p_tenant_id uuid, p_token boolean, p_signin boolean, p_signin_at timestamptz default null) returns jsonb
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+  perform app.meta_leads_scheduler_gate();
+  if p_tenant_id is null or p_token is null or p_signin is null then
+    perform app.meta_leads_error('invalid');
+  end if;
+  if p_token then
+    update integrations.meta_lead_connections set purge_token = false where tenant_id = p_tenant_id;
+  end if;
+  if p_signin then
+    update integrations.meta_lead_connections
+       set purge_signin = false, signin_at = null, signin_by = null, signin_user_hash = null, consent_by = null, consent_at = null, consent_text_version = null,
+           status = case when status = 'pending' then 'disconnected' else status end
+     where tenant_id = p_tenant_id and signin_at is not distinct from p_signin_at;
+  end if;
+  return jsonb_build_object('done', true);
+end;
+$$;
+
 do $$
 declare
   f text;
@@ -380,7 +425,7 @@ begin
   foreach f in array array[
     'public.meta_leads_status(uuid)', 'public.meta_leads_connect_start(uuid, text)', 'public.scheduler_meta_leads_state_use(uuid, uuid, uuid)', 'public.scheduler_meta_leads_connection(uuid)',
     'public.scheduler_meta_leads_authorized(uuid, uuid, text, uuid)', 'public.scheduler_meta_leads_page_free(uuid, text)', 'public.scheduler_meta_leads_claim_page(uuid, uuid, text, text)',
-    'public.scheduler_meta_leads_flag(uuid, text, text)'] loop
+    'public.scheduler_meta_leads_flag(uuid, text, text)', 'public.scheduler_meta_leads_purges(integer)', 'public.scheduler_meta_leads_purged(uuid, boolean, boolean, timestamptz)'] loop
     execute format('revoke all on function %s from public, anon', f);
     execute format('grant execute on function %s to authenticated', f);
   end loop;

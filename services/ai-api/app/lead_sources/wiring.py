@@ -29,16 +29,18 @@ def build_lead_sources(settings: Settings, rest_url: str, auth_url: str, anon_ke
         raise ConfigurationError("LEAD_DND_PROVIDER must be off or fake")
     meta: MetaLeadFetcher | None = None
     app_secret = settings.meta_app_secret.get_secret_value() if settings.meta_app_secret else None
+    connect = settings.meta_leads_connect == "on"
     if settings.meta_lead_provider == "fake":
         if not settings.is_development:
             raise ConfigurationError("META_LEAD_PROVIDER=fake is for development only")
-        meta, app_secret = FakeMetaFetcher(), app_secret or "development-meta-secret"
-    elif settings.meta_lead_provider == "graph":
+        if not connect:
+            meta, app_secret = FakeMetaFetcher(), app_secret or "development-meta-secret"
+    elif settings.meta_lead_provider == "graph" and not connect:   # with Connect on, the per-source webhook path (one Page token for the whole installation) is retired
         token = settings.meta_page_token.get_secret_value() if settings.meta_page_token else ""
         if not app_secret or not token:
             raise ConfigurationError("META_APP_SECRET and META_PAGE_TOKEN are required for META_LEAD_PROVIDER=graph")
         meta = GraphLeadFetcher(token)
-    elif settings.meta_lead_provider != "off":
+    elif settings.meta_lead_provider not in ("off", "graph"):
         raise ConfigurationError("META_LEAD_PROVIDER must be off, fake or graph")
     receiver: PrincipalSession | None = None
     if settings.scheduler_email and settings.scheduler_password and settings.scheduler_password.get_secret_value():

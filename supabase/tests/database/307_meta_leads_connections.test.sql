@@ -85,6 +85,9 @@ select is((select count(*)::int from public.lead_sources s2 join integrations.me
 select is((select consent_text_version || '|' || (consent_confirmed_by = tests.uid('a_owner'))::text from public.lead_sources where tenant_id = tests.tid('a') and kind = 'meta_lead_ads'), 'lead-tick-1|true', 'C11 the tick given at the start is kept on the source: who and which wording');
 select is((select fb_user_hash from integrations.meta_lead_connections where tenant_id = tests.tid('a')), pg_temp.h('fb-user-1'), 'C12 the person is kept as a hash');
 
+select is(pg_temp.status('a_owner', 'a') ->> 'signin', 'false', 'C13 once a Page is claimed the sign-in is spent');
+select is(pg_temp.claim('a', 'a_owner', '100'), 'ERR:SM921', 'C14 it cannot be used again');
+
 -- D. one active business per Page; one Page per business
 select is(pg_temp.signin('b', 'b_owner', 'fb-user-2'), 'pending', 'D1 the other business signs in');
 select is(pg_temp.w(format($q$select public.scheduler_meta_leads_page_free(%L, '100')::text$q$, tests.tid('b'))), 'false', 'D2 the Page is not free for it');
@@ -105,6 +108,19 @@ select is(pg_temp.w(format($q$select public.scheduler_meta_leads_flag(%L, '100',
 select is(pg_temp.w(format($q$select public.scheduler_meta_leads_flag(%L, '100', 'token') ->> 'flagged'$q$, tests.tid('a'))), 'true', 'E4 flagged');
 select is((pg_temp.status('a_owner', 'a') ->> 'status') || '/' || (pg_temp.status('a_owner', 'a') ->> 'problem'), 'needs_attention/token', 'E5 the owner reads why');
 select is(pg_temp.claim('b', 'b_owner', '100'), 'taken', 'E6 a Page that needs attention is still held');
+
+-- G. what must be deleted from the secret store, and the sign-in's hour
+create function pg_temp.purges() returns jsonb language sql as $$ select pg_temp.w($q$select public.scheduler_meta_leads_purges(20)::text$q$)::jsonb $$;
+select is(pg_temp.val('a_owner', $q$select public.scheduler_meta_leads_purges(20)::text$q$), 'ERR:42501', 'G1 only the worker account lists them');
+select is((select x ->> 'signin' || '/' || (x ->> 'token') from jsonb_array_elements(pg_temp.purges()) x where x ->> 'tenant_id' = tests.tid('a')::text), 'true/false', 'G2 a spent sign-in token waits to be deleted');
+select pg_temp.w(format($q$select public.scheduler_meta_leads_purged(%L, false, true, %L)::text$q$, tests.tid('a'), '2000-01-01T00:00:00Z'));
+select ok((select signin_at is not null from integrations.meta_lead_connections where tenant_id = tests.tid('a')), 'G3 a report about another sign-in forgets nothing');
+select pg_temp.w(format($q$select public.scheduler_meta_leads_purged(%L, false, true, %L)::text$q$, tests.tid('a'), (select signin_at from integrations.meta_lead_connections where tenant_id = tests.tid('a'))));
+select is((select (signin_at is null and signin_user_hash is null and not purge_signin)::text || '/' || status from integrations.meta_lead_connections where tenant_id = tests.tid('a')), 'true/needs_attention', 'G4 then it is forgotten and the connection stands');
+select pg_temp.pin('2026-12-01T11:30:00+05:30');
+select is((select x ->> 'signin' from jsonb_array_elements(pg_temp.purges()) x where x ->> 'tenant_id' = tests.tid('b')::text), 'true', 'G5 a sign-in older than an hour is to be deleted');
+select is((select status from integrations.meta_lead_connections where tenant_id = tests.tid('b')), 'disconnected', 'G6 and a business that never chose a Page is not connected');
+select is(pg_temp.claim('b', 'b_owner', '300'), 'ERR:SM921', 'G7 nor can it claim with it');
 
 -- F. the audit trail names closed words only
 select ok((select count(*) from public.audit_events where tenant_id = tests.tid('a') and action in ('meta_leads.signin', 'meta_leads.connect', 'meta_leads.needs_attention')) >= 3, 'F1 sign-in, connect and needs-attention are audited');

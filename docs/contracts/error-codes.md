@@ -12,7 +12,7 @@ Every refusal has one body: `{"error": {"code", "message", "retry_after", "reque
 - Extras are optional and differ by code. The common ones: `reason` (a closed word), `until` (a time), `fields` (the NAMES of the refused fields). Some codes carry others (the Extras column lists the keys per code). They do not repeat what the person submitted. **A client must treat every extra field as optional and ignore one it does not know.**
 - A code the web does not know yet: show `message` (the server's English sentence) or the generic "Something went wrong", plus `request_id`.
 
-## Codes (514)
+## Codes (524)
 
 | Code | Status | Area | Wait | Extras | Sentence the server sends today |
 |---|---|---|---|---|---|
@@ -254,6 +254,16 @@ Every refusal has one body: `{"error": {"code", "message", "retry_after", "reque
 | `materials_unavailable` | 503 | materials |  |  | Material quotes are not available right now. |
 | `message_id_used` | 409 | assistant |  |  | That message id was already used for different words. Use a new one. |
 | `message_unanswered` | 409 | assistant, turns |  |  | That message was not answered. Send it again as a new message. |
+| `meta_disconnect_first` | 409 | lead_sources |  |  | Disconnect the Page you have connected before you choose another one. |
+| `meta_page_no_advertise` | 409 | lead_sources |  |  | You cannot advertise on that Page, so its leads cannot be read. Ask a Page admin for advertiser access. |
+| `meta_page_taken` | 409 | lead_sources |  |  | That Page is connected to another business. It must be disconnected there first. |
+| `meta_page_unavailable` | 409 | lead_sources |  |  | Facebook did not share that Page with us. Connect again and choose it on Facebook. |
+| `meta_permission_missing` | 409 | lead_sources |  |  | Facebook did not give a permission we need. Connect again and allow every permission. |
+| `meta_secret_unavailable` | 503 | lead_sources |  |  | The connection's key store did not answer. Try again in a moment. |
+| `meta_signin_expired` | 409 | lead_sources |  |  | The Facebook sign-in has run out. Press Continue with Facebook again. |
+| `meta_source_limit` | 409 | lead_sources |  |  | This workspace has too many lead sources to add another one. |
+| `meta_try_later` | 429 | lead_sources | yes |  | Too many connection attempts. Try again in a few minutes. |
+| `meta_unavailable` | 502 | lead_sources |  |  | Facebook did not answer. Try again in a moment. |
 | `method_not_allowed` | 405 | errors |  |  | Request failed. |
 | `mfa_required` | 403 | errors |  |  | Confirm with your authenticator app to do this: sign in again and enter your code, or set up the app first. |
 | `model_busy` | 503 | assistant, assistant_context, knowledge, tasks |  |  | The AI service is busy, try again in a minute. |
@@ -285,7 +295,7 @@ Every refusal has one body: `{"error": {"code", "message", "retry_after", "reque
 | `not_available` | 409, 503 | lead_sources |  |  | Not available right now. |
 | `not_configured` | 409 | google_calendar |  |  | This feature is not set up on this system yet. |
 | `not_confirmable` | 409 | main |  |  | A line needs a saree type and a quantity that a person confirmed or corrected. |
-| `not_connected` | 409 | lead_sources |  |  | Connect this source first, then test it. |
+| `not_connected` | 409 | lead_sources |  |  | Connect with Facebook first. |
 | `not_for_schools` | 422 | assistant_context, lead_profile, main, tasks |  | reason | Leads of a school are never sent to the AI. |
 | `not_found` | 404 | assistant, assistant_work, connectors, developer_api, errors, extra_lines, lead_sources, main |  | reason | Not found. |
 | `not_generated` | 404 | ai_team |  |  | Today's stand-up has not been made yet. |

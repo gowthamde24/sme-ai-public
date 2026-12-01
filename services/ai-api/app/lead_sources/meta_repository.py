@@ -32,6 +32,8 @@ class MetaLeadsRepository(Protocol):
     def page_free(self, worker_token: str, tenant_id: uuid.UUID, page_id: str) -> bool: ...
     def claim_page(self, worker_token: str, tenant_id: uuid.UUID, member_id: uuid.UUID, page_id: str, page_name: str) -> str: ...
     def flag(self, worker_token: str, tenant_id: uuid.UUID, page_id: str, problem: str) -> None: ...
+    def purges(self, worker_token: str, limit: int) -> list[dict[str, Any]]: ...
+    def purged(self, worker_token: str, tenant_id: uuid.UUID, token: bool, signin: bool, signin_at: str | None) -> None: ...
 
 
 class PostgrestMetaLeadsRepository:
@@ -61,3 +63,9 @@ class PostgrestMetaLeadsRepository:
 
     def flag(self, worker_token: str, tenant_id: uuid.UUID, page_id: str, problem: str) -> None:
         self._rpc.object(worker_token, "scheduler_meta_leads_flag", {"p_tenant_id": str(tenant_id), "p_page_id": page_id, "p_problem": problem})
+
+    def purges(self, worker_token: str, limit: int) -> list[dict[str, Any]]:
+        return self._rpc.array(worker_token, "scheduler_meta_leads_purges", {"p_limit": limit})
+
+    def purged(self, worker_token: str, tenant_id: uuid.UUID, token: bool, signin: bool, signin_at: str | None) -> None:
+        self._rpc.object(worker_token, "scheduler_meta_leads_purged", {"p_tenant_id": str(tenant_id), "p_token": token, "p_signin": signin, "p_signin_at": signin_at})
