@@ -31,7 +31,6 @@ import { CallsTable } from "./CallsTable";
 import { CallsV6 } from "./CallsV6";
 import { LiveControls } from "./LiveControls";
 import { LiveStrip } from "./LiveStrip";
-import { PanelIslands, Recording } from "./PanelIslands";
 
 /** Design system v6: the Calls page and its pieces (search and chips, table, live strip, right panel). */
 const W = wordsFor("en", ["calls6.", "ph.", "outcome.cat.", "outcome.result.", "dst.teach", "today.err."], ["dta.btn.working"]);
@@ -249,33 +248,19 @@ describe("the panel's lower part (outcome, recording, transcript, buttons)", () 
     render(panel({ canRead: false, call: parseCallDetail({ ...base, id: id(2), transcript: null, correction: null }, id(2)) }));
     expect(screen.getByText(/Only the owner and admins read what is said/)).toBeInTheDocument();
   });
-  it("the recording is a SAMPLE player that says nothing is recorded, and plays nothing", () => {
-    vi.useFakeTimers();
+  it("draws no recording player on any call: call sound is not stored, so there is nothing to play (1 Dec 2026)", () => {
     render(panel());
-    const rec = document.querySelector('[data-part="call-recording"]') as HTMLElement;
-    expect(rec).toHaveTextContent("The sound of calls is not stored");
-    expect(rec).toHaveTextContent("0:00 / 2:06");
-    fireEvent.click(within(rec).getByRole("button", { name: "Play" }));
-    act(() => void vi.advanceTimersByTime(3000));
-    expect(rec).toHaveTextContent("0:03 / 2:06");
-    fireEvent.click(within(rec).getByRole("button", { name: "Pause" }));
-    expect(document.querySelector("audio")).toBeNull();
+    expect(document.querySelector('[data-part="call-recording"]')).toBeNull();
+    expect(document.querySelector("audio, progress")).toBeNull();
+    expect(screen.queryByRole("button", { name: /^(Play|Pause)$/ })).toBeNull();
+    expect(document.body.textContent).not.toMatch(/Sample player|nothing to hear/i);
   });
-  it("the recording stops and rewinds at the end", () => {
-    vi.useFakeTimers();
-    render(<Recording words={W} seconds={2} />);
-    fireEvent.click(screen.getByRole("button", { name: "Play" }));
-    act(() => void vi.advanceTimersByTime(2500));
-    expect(screen.getByRole("button", { name: "Play" })).toBeInTheDocument();
-    expect(screen.getByText("0:00 / 0:02")).toBeInTheDocument();
-  });
-  it("Call back only notes the wish (a sample); WhatsApp opens the customer's chat here, never a number; Open customer", () => {
+  it("has no Call back button (nothing is called from this panel); WhatsApp opens the customer's chat here, never a number; Open customer", () => {
     render(panel());
     const acts = document.querySelector('[data-part="call-actions"]') as HTMLElement;
     expect(within(acts).getByRole("link", { name: "WhatsApp" })).toHaveAttribute("href", `${BASE}/chats/${L}`);
     expect(within(acts).getByRole("link", { name: "Open customer" })).toHaveAttribute("href", `${BASE}/customers/${L}`);
-    fireEvent.click(within(acts).getByRole("button", { name: "Call back" }));
-    expect(acts).toHaveTextContent("nothing is called from here yet");
+    expect(within(acts).queryByRole("button")).toBeNull();
     expect(acts.innerHTML).not.toMatch(/wa\.me|tel:|\+91\d/);
   });
   it("a call with no customer has no customer buttons", () => {

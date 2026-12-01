@@ -95049,51 +95049,6 @@
    "kn": "reviewed"
   }
  },
- "calls6.rec.title": {
-  "en": "Recording",
-  "te": "రికార్డింగ్",
-  "hi": "रिकॉर्डिंग",
-  "kn": "ರೆಕಾರ್ಡಿಂಗ್",
-  "status": {
-   "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed"
-  }
- },
- "calls6.rec.play": {
-  "en": "Play",
-  "te": "ప్లే చేయండి",
-  "hi": "चलाएँ",
-  "kn": "ಪ್ಲೇ ಮಾಡಿ",
-  "status": {
-   "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed"
-  }
- },
- "calls6.rec.pause": {
-  "en": "Pause",
-  "te": "ఆపండి",
-  "hi": "रोकें",
-  "kn": "ನಿಲ್ಲಿಸಿ",
-  "status": {
-   "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed"
-  }
- },
- "calls6.rec.note": {
-  "en": "Sample player. The sound of calls is not stored, so there is nothing to hear.",
-  "te": "ఇది శాంపిల్ ప్లేయర్. కాల్స్ ఆడియో స్టోర్ చేయం, కాబట్టి వినడానికి ఏమీ లేదు.",
-  "hi": "सैंपल प्लेयर। कॉल की आवाज़ स्टोर नहीं की जाती, इसलिए सुनने के लिए कुछ नहीं है।",
-  "kn": "ಸ್ಯಾಂಪಲ್ ಪ್ಲೇಯರ್. ಕರೆಗಳ ಆಡಿಯೋ ಸ್ಟೋರ್ ಆಗುವುದಿಲ್ಲ, ಹಾಗಾಗಿ ಕೇಳಲು ಏನೂ ಇಲ್ಲ.",
-  "status": {
-   "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed"
-  },
-  "humanOnly": true
- },
  "calls6.tr.title": {
   "en": "Transcript",
   "te": "మాట్లాడిన మాటలు",
@@ -95126,29 +95081,6 @@
    "hi": "reviewed",
    "kn": "reviewed"
   }
- },
- "calls6.act.callback": {
-  "en": "Call back",
-  "te": "తిరిగి కాల్ చేయండి",
-  "hi": "वापस कॉल करें",
-  "kn": "ಮರಳಿ ಕಾಲ್ ಮಾಡಿ",
-  "status": {
-   "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed"
-  }
- },
- "calls6.act.callback.noted": {
-  "en": "Noted. This is a sample: nothing is called from here yet.",
-  "te": "నోట్ చేశాం. ఇది శాంపిల్ మాత్రమే: ఇక్కడి నుంచి ఇంకా ఎవరికీ కాల్ చేయం.",
-  "hi": "लिख लिया। यह सैंपल है: यहाँ से अभी कुछ कॉल नहीं होता।",
-  "kn": "ಬರೆದುಕೊಂಡೆ. ಇದು ಸ್ಯಾಂಪಲ್: ಇಲ್ಲಿಂದ ಇನ್ನೂ ಯಾರಿಗೂ ಕರೆ ಮಾಡುವುದಿಲ್ಲ.",
-  "status": {
-   "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed"
-  },
-  "humanOnly": true
  },
  "calls6.act.whatsapp": {
   "en": "WhatsApp",
