@@ -261,6 +261,11 @@ export function VoiceCard({ words, uiLang, picker, languages, first, langNames, 
             {on ? ` · ${t("mya.v.selected")}` : ""}
             {later ? ` · ${t("vc.later")}` : ""}
           </span>
+          {v.tuned ? (
+            <span data-part="vc-tuned-note" className="block text-sm text-muted">
+              {v.tunedNote ?? t("vc.tuned.note")}
+            </span>
+          ) : null}
         </span>
         <button type="button" data-play={v.id} disabled={later} aria-pressed={here} aria-label={t(here ? "vc.stop.aria" : "vc.play.aria", { name: v.name })} onClick={() => play(v)} className="inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-lg px-2 text-[15px] font-semibold text-muted hover:text-ink disabled:opacity-50">
           {waiting ? <Loader2 className="size-4 animate-spin" aria-hidden="true" /> : here ? <Pause className="size-4" aria-hidden="true" /> : <Play className="size-4" aria-hidden="true" />}
@@ -379,6 +384,7 @@ export function VoiceCard({ words, uiLang, picker, languages, first, langNames, 
                               </span>
                             ) : null}
                           </span>
+                          {v.tuned ? <span data-part="vc-tuned-note" className="block text-sm text-muted">{v.tunedNote ?? t("vc.tuned.note")}</span> : null}
                           {later ? <span className="block text-sm text-muted">{t("vc.later")}</span> : null}
                         </span>
                       </label>
