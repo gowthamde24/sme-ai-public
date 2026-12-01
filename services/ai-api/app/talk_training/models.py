@@ -19,6 +19,7 @@ from pydantic import (
 
 from app.leadspack.models import PRICE_OR_PROMISE
 from app.opening.render import braces_ok
+from app.talk_training import follow_up as follow_up_mod
 from app.talk_training import introduce
 
 Address = Literal["plain", "sir_madam", "garu", "ji"]
@@ -86,6 +87,24 @@ class IntroduceAs(_Strict):
         return self
 
 
+class FollowUpDoc(_Strict):
+    """Who the assistant says will follow up (app/talk_training/follow_up.py). The name only with `value: name`."""
+
+    value: Literal["owner", "team", "name"]
+    name: str | None = None
+
+    @model_validator(mode="after")
+    def _valid(self) -> FollowUpDoc:
+        if self.value != "name":
+            self.name = None
+            return self
+        try:
+            self.name = follow_up_mod.check_name(self.name)
+        except follow_up_mod.FollowUpError as err:
+            raise ValueError(f"follow_up_with:{err.reason}") from None
+        return self
+
+
 class TalkTraining(_Strict):
     """What the Owner edits. `greeting` per language (optional; the assistant ALWAYS also says it is an AI); `address`: plain (default: the name or nothing, never "sir / madam"), sir_madam, garu
     (Telugu "...garu"), ji (Hindi "...ji")."""
@@ -97,6 +116,8 @@ class TalkTraining(_Strict):
     background: Literal["quiet_office", "shop", "off"] | None = None   # the quiet bed under the assistant's voice on calls (app/telephony/ambience.py); None = not chosen: quiet_office
     say_ai_when_greeting: bool | None = None   # "Say 'AI assistant' when greeting" (owner, 20 Nov 2026; app/opening/greeting.py): None = not chosen = OFF (the name only). The honest answer when asked is never a setting.
     ai_off_undertaking: dict[str, str] | None = None   # written by the server only (app/talk_training/repository.py): when and who accepted the undertaking that allows the AI mention to be switched off
+    follow_up_with: FollowUpDoc | None = None   # None: not chosen = the business type's default (the owner, or the team for a clinic or a school)
+    follow_up_by_job: dict[Literal["speed_to_lead", "answer_calls", "followups", "store_visits", "offers"], FollowUpDoc] = {}   # a job's own choice (the jobs page)
     say_ai_by_job: dict[Literal["speed_to_lead", "answer_calls", "followups", "store_visits", "offers"], Literal["on", "off"]] = {}   # a job's own override of the line above (jobs catalogue, docs/contracts/jobs-detail.md): a job not listed follows the business setting; the same words as `business | on | off`, `business` = not listed
     questions: list[Ask] = []
     never_say: list[Short] = []

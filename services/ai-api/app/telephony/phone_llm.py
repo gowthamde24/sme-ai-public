@@ -14,6 +14,7 @@ from collections.abc import AsyncIterator, Callable
 
 from app.conversation.parts import StreamingLlm
 from app.opening.honesty import claims_to_be_human, is_identity_question
+from app.talk_training import follow_up as follow_up_mod
 from app.telephony import persona, triggers
 
 VOICEMAIL_LOOKS = 2   # only the first lines of a call can be a mailbox greeting
@@ -27,6 +28,7 @@ class PhoneLlm:
                  honest_line: Callable[[str], str | None] | None = None) -> None:
         self._inner, self._business, self._language = inner, business, language
         self._on_event, self._voicemail_action = on_event, voicemail_action
+        self.follow_up: follow_up_mod.FollowUp | None = None   # who the hand-over line names (set by the call and the rehearsal); None: the team
         self._honest_line = honest_line   # an outbound goal call's own honest answer (no "I will get your work done": a promise); None: the standard words
         self.honest_answers = 0
         self.awaiting_confirm = False   # "shall we not call you again?" was asked and not yet answered: a call that ends now counts as "do not call" (for the Owner to review)
@@ -67,7 +69,7 @@ class PhoneLlm:
         if triggers.person_asked_explicitly(last):
             # "let me talk to a person" (owner, 5 Nov 2026): the fixed hand-over line, and the call ends after it; the team calls back (Today shows the call); checked AFTER the identity question, which is answered honestly
             self._event("handover")
-            yield persona.HANDOVER_ACK.get(language, persona.HANDOVER_ACK["en"])
+            yield follow_up_mod.hand_over(language, self.follow_up, persona.HANDOVER_ACK)
             return
         if is_identity_question(last):
             self.honest_answers += 1
@@ -76,7 +78,7 @@ class PhoneLlm:
         if triggers.person_requested(last):
             # "let me talk to a person" (owner, 5 Nov 2026): the fixed hand-over line, and the call ends after it; the team calls back (Today shows the call); checked AFTER the identity question, which is answered honestly
             self._event("handover")
-            yield persona.HANDOVER_ACK.get(language, persona.HANDOVER_ACK["en"])
+            yield follow_up_mod.hand_over(language, self.follow_up, persona.HANDOVER_ACK)
             return
         said = ""
         held = ""   # text that may be the start of the end mark ("[EN" ... "D]"): held back until it is clear

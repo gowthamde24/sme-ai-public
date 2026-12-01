@@ -26,5 +26,25 @@ select ok(pg_temp.q('a_sales', format($q$select public.phone_call_handled(%%L, %
 select is(pg_temp.items('a_owner'), tests.rid('f2')::text, 'B2 and it leaves Today');
 select is(pg_temp.q('a_owner', $q$select (public.ai_team_day(%L, current_date) is not null)::text$q$), 'true', 'C1 the team''s day still reads');
 
+
+-- D. written DURING the call: what the assistant may say depends on it
+insert into public.phone_calls (id, tenant_id, direction, provider, sandbox, purpose, language, ai_disclosed, state, answered_at)
+values (tests.rid('f6'), tests.tid('a'), 'inbound', 'exotel', true, 'inbound', 'te', true, 'in_progress', now() - interval '1 minute');
+create function pg_temp.rec(p_user text, p_call uuid, p_why text) returns text language sql as $$ select pg_temp.q(p_user, format($q$select public.phone_follow_up_record(%%L, %L, %L) ->> 'recorded'$q$, p_call, p_why)) $$;
+select is(pg_temp.rec('a_viewer', tests.rid('f6'), 'question'), 'ERR:42501', 'D1 not by a Viewer');
+select is(pg_temp.rec('b_owner', tests.rid('f6'), 'question'), 'ERR:42501', 'D1b nor by another workspace');
+select app.operator_register_scheduler('Outsider@test.local');
+select is(pg_temp.rec('outsider', tests.rid('f6'), 'something else'), 'ERR:22023', 'D2 a closed word');
+select is(pg_temp.rec('outsider', tests.rid('f6'), 'question'), 'true', 'D3 written while the call is on');
+select ok(pg_temp.items('a_owner') like '%' || tests.rid('f6') || '%', 'D4 on Today at once, even if the call never ends properly');
+select is(pg_temp.rec('outsider', tests.rid('f3'), 'question'), 'false', 'D5 not on a call that has ended: the caller is told no promise');
+select is(pg_temp.rec('outsider', gen_random_uuid(), 'question'), 'false', 'D6 nor on a call that is not there');
+
+-- E. an outgoing call that is not a goal call may promise too: what was written during it shows
+insert into public.phone_calls (id, tenant_id, direction, provider, sandbox, purpose, language, ai_disclosed, state, answered_at)
+values (tests.rid('f7'), tests.tid('a'), 'outbound', 'exotel', true, 'sales_followup', 'te', true, 'in_progress', now() - interval '1 minute');
+select is(pg_temp.rec('outsider', tests.rid('f7'), 'question'), 'true', 'E1 written');
+select ok(pg_temp.items('a_owner') like '%' || tests.rid('f7') || '%', 'E2 and on Today');
+
 select * from finish();
 rollback;

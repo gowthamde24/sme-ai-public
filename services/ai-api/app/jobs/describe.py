@@ -58,7 +58,7 @@ def catalogue_facts(templates: list[Any]) -> tuple[list[dict[str, str]], dict[st
     kinds: dict[str, dict[str, Any]] = {}
     for item in items:
         specs = CATALOGUE.get(item["kind"], ())
-        kinds.setdefault(item["kind"], {s.key: (list(s.options) if s.type == "choice" else "toggle") for s in specs})
+        kinds.setdefault(item["kind"], {s.key: (list(s.options) if s.type == "choice" else "toggle") for s in specs if not s.key.startswith("follow_up")})
     return items, kinds
 
 
@@ -90,7 +90,7 @@ def check(structured: dict[str, Any] | None, items: list[dict[str, str]], text: 
     if not isinstance(template, str) or template not in by_id:
         return {"understood": False, "template_id": None, "kind": None, "goal": None, "fields": [], "unclear": [], "nearest": nearest(text, items)}
     kind = by_id[template]["kind"]
-    specs = {s.key: s for s in CATALOGUE.get(kind, ())}
+    specs = {s.key: s for s in CATALOGUE.get(kind, ()) if not s.key.startswith("follow_up")}   # (who follows up is chosen on the job's page, never guessed from a sentence)
     fields: list[dict[str, Any]] = []
     unclear: list[str] = []
     seen: set[str] = set()

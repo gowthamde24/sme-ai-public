@@ -1,0 +1,16 @@
+{
+  "$comment": "Who the assistant says will follow up when the business has not chosen (owner, 1 Dec 2026; docs/contracts/follow-up.md): the owner, as a small shop says it. A business type where \"the owner\" sounds wrong (a school, a clinic, an institution) starts with the team. SELECTED BY CODE from the workspace's pack (app/packs/registry.py follow_up_default); the business and each job can choose otherwise.",
+  "default": "owner",
+  "by_pack": {
+    "clinic": "team",
+    "coaching": "team",
+    "dental": "team",
+    "diagnostics_lab": "team",
+    "education": "team",
+    "ngo_trust": "team",
+    "physio_rehab": "team",
+    "preschool": "team",
+    "skills_training": "team",
+    "sports_academy": "team"
+  }
+}

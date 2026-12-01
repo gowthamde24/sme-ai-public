@@ -44,6 +44,7 @@ from app.employees import apply as employees_apply
 from app.errors import ApiError
 from app.logging_safety import one_line
 from app.opening import greeting
+from app.talk_training import follow_up as follow_up_mod
 from app.talk_training import introduce as introduce_mod
 from app.telephony import (
     ambience,
@@ -267,16 +268,20 @@ def phone_parts(bv: BrowserVoice, business: str, language: str, llm_choice: str,
         base_tts.address_allow = CALL_TITLES_TE   # a Telugu call may say సార్ / మేడం once it is clear (the call's instructions say when); no other word of address is ever spoken
     base_tts.pace = clamp_speed(stored.speed)
     base_tts.style = tone_of(stored)[0]   # the speaking style's real voice settings (pitch, loudness, volume ...; friendly sends nothing extra)
+    # who the assistant says will follow up: the job's own choice, else the business's, else the business type's default (docs/contracts/follow-up.md)
+    follow_up = follow_up_mod.effective(training, stored.pack_id, job)
     tts: Any = GuardedTts(base_tts, (training or {}).get("never_say") or [],
                           goal_tone=outbound.tone if outbound is not None and outbound.goal else None,
                           addressed_name=outbound.person_name if outbound is not None else None, titles_gender=outbound.person_gender if outbound is not None and not outbound.person_name else None,
                           allowed_paise=pack.allowed_paise if pack is not None else None)   # with a fact pack, an amount that is not a price-list amount is never spoken
+    tts.follow_up = follow_up
     parts = Parts(
+        follow_up=follow_up,
         stt_for=lambda lang: SarvamRealtimeStt(bv.sarvam_key, language=lang, silence_ms=OWNER_SILENCE_MS, mode=stt_mode_for(lang, bv.stt_modes)),
         tts=tts,
         llm=llm,
         system_for=lambda lang: goal_prompt(lang) if outbound is not None and outbound.goal else persona.system_prompt(business=business, assistant=assistant or persona.DEFAULT_ASSISTANT, language=lang, purpose=outbound.purpose if outbound else "inbound", goal=outbound.goal if outbound else None, facts=list(pack.facts) if pack is not None else [], allow_prices=bool(pack is not None and pack.has_prices), customer_first_name=None, training=training, visit_slots=visit_labels,
-                                                      corrections=corrections, opening=opening_for(lang), opening_says_ai=gate.has_ai_disclosure(opening_for(lang)), tone=tone_of(stored)[0], employee=employee),
+                                                      corrections=corrections, opening=opening_for(lang), opening_says_ai=gate.has_ai_disclosure(opening_for(lang)), tone=tone_of(stored)[0], employee=employee, follow_up=follow_up),
         greeting_for=opening_for,
         models={"fast": model, "strong": model},
         voice_for=lambda lang: resolve_sound(bv.config, stored, lang).voice.id,

@@ -24,6 +24,7 @@ from typing import Any, Literal
 from pydantic import ValidationError
 
 from app.errors import ApiError
+from app.talk_training import follow_up as follow_up_mod
 
 logger = logging.getLogger("app.jobs")
 MAX_MAIN = 4
@@ -71,11 +72,12 @@ class Env:
 @dataclass(frozen=True)
 class Spec:
     key: str
-    type: Literal["choice", "toggle"]
+    type: Literal["choice", "toggle", "text"]
     area: Literal["main", "more"]
     read: Callable[[Env], Any]
     write: Callable[[Env, Any], None]
     options: tuple[str, ...] = ()
+    max_length: int = 0   # a "text" row only
 
 
 # ------------------------------------------------------------------------------------------------------------------ minutes in a day <-> "HH:MM"
@@ -131,6 +133,58 @@ def _say_ai_write(kind: str) -> Callable[[Env, Any], None]:
 
 def _say_ai(kind: str) -> Spec:
     return Spec("say_ai_when_greeting", "choice", "more", _say_ai_read(kind), _say_ai_write(kind), GREETING_OPTIONS)
+
+
+# ------------------------------------------------------------------------------------------------------------------ who the assistant says will follow up (docs/contracts/follow-up.md): the job's own choice
+FOLLOW_UP_OPTIONS = ("business", "owner", "team", "name")
+
+
+def _follow_up_choice(env: Env, kind: str) -> follow_up_mod.FollowUp | None:
+    row = _talk_row(env)
+    return follow_up_mod.job_choice(row.get("doc") if isinstance(row, dict) else None, kind)
+
+
+def _follow_up_read(kind: str) -> Callable[[Env], Any]:
+    def read(env: Env) -> Any:
+        own = _follow_up_choice(env, kind)
+        return own.value if own else "business"
+
+    return read
+
+
+def _follow_up_name_read(kind: str) -> Callable[[Env], Any]:
+    def read(env: Env) -> Any:
+        own = _follow_up_choice(env, kind)
+        return own.name if own else None
+
+    return read
+
+
+def _follow_up_write(kind: str) -> Callable[[Env, Any], None]:
+    def write(env: Env, value: Any) -> None:
+        """`value` is what `clean` made of the two rows: {"value": business|owner|team|name, "name": str|None}."""
+        from app.how_speaks.routes import _row_and_training
+        from app.talk_training.models import TalkTraining
+        from app.talk_training.routes import _repo
+
+        _, training = _row_and_training(env.runtime, env.ctx)
+        doc = training.model_dump(mode="json")
+        by_job = {k: v for k, v in dict(doc.get("follow_up_by_job") or {}).items() if k != kind}
+        if value["value"] != "business":
+            by_job[kind] = {"value": value["value"], "name": value["name"]}
+        doc["follow_up_by_job"] = by_job
+        _repo(env.runtime).save(env.token, env.tenant_id, TalkTraining.model_validate(doc).model_dump(mode="json"))
+
+    return write
+
+
+def _no_write(env: Env, value: Any) -> None:
+    raise invalid("follow_up_name")   # the name is written with follow_up_with, never alone
+
+
+def _follow_up(kind: str) -> tuple[Spec, Spec]:
+    return (Spec("follow_up_with", "choice", "more", _follow_up_read(kind), _follow_up_write(kind), FOLLOW_UP_OPTIONS),
+            Spec("follow_up_name", "text", "more", _follow_up_name_read(kind), _no_write, max_length=follow_up_mod.NAME_MAX))
 
 
 # ------------------------------------------------------------------------------------------------------------------ speed_to_lead: the standing rules, their policy and the assistant's hours
@@ -417,13 +471,15 @@ CATALOGUE: dict[str, tuple[Spec, ...]] = {
         Spec("from_hour", "choice", "more", _calling_read("call_from_minute"), _calling_write("call_from_minute"), HOURS_CALLING),
         Spec("to_hour", "choice", "more", _calling_read("call_to_minute"), _calling_write("call_to_minute"), HOURS_CALLING),
         _say_ai("speed_to_lead"),
+        *_follow_up("speed_to_lead"),
     ),
     # nothing of "answer only when I don't / after hours" exists in the code base yet (no forwarding fallback): the page has the greeting override only
-    "answer_calls": (_say_ai("answer_calls"),),
+    "answer_calls": (_say_ai("answer_calls"), *_follow_up("answer_calls")),
     "followups": (
         Spec("nudges", "choice", "main", _nudges_read, _nudges_write, NUDGES),
         Spec("gap_days", "choice", "main", _gap_read, _gap_write, GAPS),
         _say_ai("followups"),
+        *_follow_up("followups"),
     ),
     "store_visits": (
         Spec("from_hour", "choice", "main", _visit_hour_read("open"), _visit_hour_write("open", "from_hour"), HOURS_HALF),
@@ -431,10 +487,12 @@ CATALOGUE: dict[str, tuple[Spec, ...]] = {
         Spec("slot_minutes", "choice", "main", _slot_read, _slot_write, SLOTS),
         Spec("buffer_minutes", "choice", "more", _buffer_read, _buffer_write, BUFFERS),
         _say_ai("store_visits"),
+        *_follow_up("store_visits"),
     ),
     "offers": (
         Spec("weekly_cap", "choice", "main", _cap_read, _cap_write, CAPS),
         _say_ai("offers"),
+        *_follow_up("offers"),
     ),
     # never a call or a message to a prospect: no greeting, no hours
     "researcher": (
@@ -459,6 +517,8 @@ def read_value(spec: Spec, env: Env) -> Any:
         return None
     if spec.type == "toggle":
         return value if isinstance(value, bool) else None
+    if spec.type == "text":
+        return value if isinstance(value, str) and len(value) <= spec.max_length else None
     return _word(value, spec.options)
 
 
@@ -468,6 +528,8 @@ def view(kind: str, env: Env) -> dict[str, list[dict[str, Any]]]:
         entry: dict[str, Any] = {"key": spec.key, "type": spec.type, "value": read_value(spec, env)}
         if spec.type == "choice":
             entry["options"] = list(spec.options)
+        if spec.type == "text":
+            entry["max_length"] = spec.max_length
         out[spec.area].append(entry)
     return out
 
@@ -479,7 +541,7 @@ def clean(kind: str, given: dict[str, Any]) -> dict[str, Any]:
     out: dict[str, Any] = {}
     for key, value in given.items():
         spec = specs.get(key)
-        if spec is None:
+        if spec is None or spec.type == "text":
             continue
         if spec.type == "toggle":
             word = {"on": True, "off": False}.get(value) if isinstance(value, str) else value
@@ -491,9 +553,28 @@ def clean(kind: str, given: dict[str, Any]) -> dict[str, Any]:
             out[key] = value
         else:
             bad.append(key)
+    if "follow_up_name" in specs:
+        _follow_up_pair(given, out, bad)
     if bad:
         raise ApiError(422, "setting_invalid", "That choice is not one of the options.", extra={"fields": sorted(set(bad))})
     return out
+
+
+def _follow_up_pair(given: dict[str, Any], out: dict[str, Any], bad: list[str]) -> None:
+    """The two follow-up rows are written as one: a name only with "name", and "name" only with a name that may be spoken."""
+    word, name = out.get("follow_up_with"), given.get("follow_up_name")
+    if word != "name":
+        if name not in (None, ""):
+            bad.append("follow_up_name")
+        elif word is not None:
+            out["follow_up_with"] = {"value": word, "name": None}
+        elif "follow_up_name" in given and "follow_up_with" not in given:
+            bad.append("follow_up_name")
+        return
+    try:
+        out["follow_up_with"] = {"value": "name", "name": follow_up_mod.check_name(name)}
+    except follow_up_mod.FollowUpError:
+        bad.append("follow_up_name")
 
 
 def apply(kind: str, env: Env, values: dict[str, Any]) -> None:

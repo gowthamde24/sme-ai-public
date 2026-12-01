@@ -22,7 +22,9 @@ from pydantic import BaseModel, ConfigDict, Field, ValidationError
 from app.auth.deps import OwnerOrAdmin, Runtime, TenantContext, get_runtime, require_tenant_role
 from app.errors import ApiError
 from app.leadspack.models import PRICE_OR_PROMISE
+from app.opening import greeting
 from app.opening.render import braces_ok
+from app.talk_training import follow_up as follow_up_mod
 from app.talk_training.defaults import RULES, defaults_for
 from app.talk_training.models import (
     DraftIn,
@@ -105,9 +107,24 @@ def get_talk_training(ctx: OwnerOrAdmin, runtime: RuntimeDep) -> TalkTrainingOut
     return out
 
 
+def _follow_up_of(runtime: Runtime, ctx: TenantContext, training: TalkTraining) -> follow_up_mod.FollowUp:
+    pack_id: str | None = None
+    try:
+        if runtime.packs is not None:
+            pack_id = str(runtime.packs.workspace_pack(ctx.principal.token, ctx.tenant.id).get("pack_id") or "") or None
+    except Exception:  # noqa: BLE001 - no business type: the owner
+        pack_id = None
+    return follow_up_mod.effective(training.model_dump(mode="json"), pack_id, "answer_calls")
+
+
 @router.put("/talk-training", response_model=TalkTrainingOut)
 def put_talk_training(ctx: Owner, runtime: RuntimeDep, doc: Annotated[dict[str, Any], Body()]) -> TalkTrainingOut:
-    """The whole document. A body that is not a JSON object is the standard 422 naming the field; a document that breaks a rule is 422 talk_training_invalid with a closed `reason`."""
+    """The whole document. A body that is not a JSON object is the standard 422 naming the field; a document that breaks a rule is 422 talk_training_invalid with a closed `reason`. A part of the document the body does NOT NAME
+    keeps what is saved (1 Dec 2026: the training screen sends only its own parts, and every save put the tone, the background sound and the greeting choices back to their defaults)."""
+    stored = _repo(runtime).get(ctx.principal.token, ctx.tenant.id)
+    saved_doc = stored.get("doc") if isinstance(stored, dict) else None
+    if isinstance(saved_doc, dict):
+        doc = {**{k: v for k, v in saved_doc.items() if k in TalkTraining.model_fields and k != greeting.UNDERTAKING_KEY}, **doc}
     try:
         body = TalkTraining.model_validate(doc)
     except ValidationError as exc:
@@ -246,7 +263,7 @@ async def practice_talk_training(ctx: OwnerOrAdmin, runtime: RuntimeDep, body: P
         return PracticeOut(reply=persona.CALL_BYE.get(body.language, persona.CALL_BYE["en"]), ended=True, handover=False)
     business = ctx.tenant.name
     system = persona.system_prompt(business=business, assistant=persona.DEFAULT_ASSISTANT, language=body.language, purpose="inbound", facts=[], customer_first_name=None,
-                                   training=training.model_dump(mode="json"))
+                                   training=training.model_dump(mode="json"), follow_up=_follow_up_of(runtime, ctx, training))
     messages = [{"role": "user" if t.who == "customer" else "assistant", "content": t.text} for t in body.turns]
     events: list[str] = []
     llm = PhoneLlm(bv.fast_llm(), business, lambda: body.language, on_event=events.append)
