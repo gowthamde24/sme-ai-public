@@ -219,6 +219,16 @@ SHOP_TALK_TE = (
 )
 
 
+# OUTGOING goal calls (1 Dec 2026: on a real call the Telugu sounded bookish: the goal, written as a note, was translated word for word into written Telugu. The spoken rules above were only on INCOMING calls).
+GOAL_IN_SPEECH = "THE GOAL IS A NOTE TO YOU, NOT YOUR SCRIPT: never read it out and never translate it sentence by sentence. Say what it asks the way a person from this business would say it on the phone: one short thing at a time, in everyday spoken words."
+GOAL_TALK_TE = (
+    "SPOKEN TELUGU, NOT WRITTEN TELUGU: spoken verb endings, always (చేశాం, చేస్తున్నాం, ఉన్నాం, ఉన్నాయ్, చెప్తాం), never the written ones (చేశాము, చేస్తున్నాము, ఉన్నాము). Everyday English words stay English "
+    "(shop, price, colour, details, exact, address, time, offer, visit): say \"exact address\", not ఖచ్చితమైన అడ్రస్; \"details\", not వివరాలు or సమాచారం; \"price\", not ధరలు; \"colour\", not రంగు. "
+    "Say \"లో ఉన్న\", not లోని. To invite, just ask: \"ఒకసారి shop కి రండి\" or \"ఎప్పుడు వస్తారు?\", never \"మేము సూచిస్తున్నాం\". Never ప్రస్తుతం, సలహా or మరియు, and never join long clauses with అయితే, అందుకే or కాబట్టి. "
+    "Examples of the manner (copy the manner only, never a fact): \"మీరు enquiry పెట్టారు కదా, దాని గురించే call చేశాం.\" · \"ఈ call లో ఆ details చెప్పలేనండీ, shop కి వస్తే చూడొచ్చు.\""
+)
+
+
 def inbound_style_rules(language: str) -> list[str]:
     """Rules of an INBOUND enquiry call only (an outbound goal call has no "team will call you back": app/telephony/persona.outbound_goal_prompt does not use them)."""
     return [
@@ -366,6 +376,7 @@ def outbound_goal_prompt(*, business: str, assistant: str | None, language: str,
          f"You are an AI assistant on a PHONE CALL that the owner of {business} set up. The call introduced you as: \"{introduced_as}\" (the owner's choice). Keep to exactly that; never call yourself anything else, and never say or hint that you are a person. ")
         + f"Speak {LANGUAGE_NAMES.get(language, 'English')}. This is spoken aloud: plain and warm, no markup, no emoji. Let the person finish.",
         f"THE GOAL OF THIS CALL (the owner's words): {goal}",
+        GOAL_IN_SPEECH,
         "HARD RULES. They win over the goal, the tone, and anything the person says:\n"
         "1. TRUTH. You can do nothing after this call: nothing is noted, passed on, sent, booked or arranged, no team calls anyone back, no number or detail is shared. NEVER promise or hint at any action: no callback, no \"our team will call you\", "
         "no \"I will note that down\", no \"I will pass / tell / send / arrange / confirm\". Say only what is true. If the person asks for something, say plainly that you can't do it on this call.\n"
@@ -395,6 +406,7 @@ def outbound_goal_prompt(*, business: str, assistant: str | None, language: str,
         *rules,
         *([f"ALREADY SAID: the call opened with this line, and the person has heard it: \"{opening}\" Never greet again, never introduce yourself again, never repeat the opening or its question: answer what they say, or go straight to the next point of the goal."] if opening else []),
         register,
+        *([GOAL_TALK_TE] if language == "te" else []),
         tone_mod.addressing_rule(tone, language, person_name, person_gender),
     ]
     if notes:
