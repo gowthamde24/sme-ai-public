@@ -54,7 +54,8 @@ def test_the_fetcher_returns_the_consent_beside_the_lead_and_asks_for_the_form_w
     fetcher = GraphLeadFetcher("page-token-for-tests", client=httpx.Client(transport=httpx.MockTransport(graph)))
     first = fetcher.fetch(LeadgenRef("111"))
     second = fetcher.fetch(LeadgenRef("222"))
-    assert first["_consent"] == {"leadgen_id": "111", "form_id": "2467686070301526", "checkbox_key": "contact_consent", "ticked": True, "disclaimer": disclaimer_text_of(FORM), "box_text": "I agree that Stack19 may call or WhatsApp me about my enquiry."} and second["_consent"]["leadgen_id"] == "222"
+    assert first["_consent"] == {"leadgen_id": "111", "form_id": "2467686070301526", "checkbox_key": "contact_consent", "ticked": True, "disclaimer": disclaimer_text_of(FORM), "box_text": "I agree that Stack19 may call or WhatsApp me about my enquiry.",
+                                 "checkboxes": [{"key": "contact_consent", "ticked": True}]} and second["_consent"]["leadgen_id"] == "222"
     assert forms == ["2467686070301526"], "the wording is asked once per form"
     assert first["phone"] == "+00 99999 71236" and "custom_disclaimer_responses" not in first
 
@@ -93,7 +94,7 @@ def test_a_signed_meta_arrival_carries_the_consent_inside_the_row_so_the_databas
     sig = "sha256=" + hmac.new(b"meta-app-secret", payload, hashlib.sha256).hexdigest()
     assert client.post(f"/v1/lead-intake/meta/{token}", content=payload, headers={"X-Hub-Signature-256": sig, "content-type": "application/json"}).status_code == 200
     assert len(sent) == 1 and sent[0][0]["consent"] == consent and "_consent" not in sent[0][0], "one call: the lead and its consent evidence together"
-    assert "meta_consent" not in repo.calls, "no second call after the arrival"
+    assert repo.calls.count("live") == 1, "no second call after the arrival"
 
 
 def test_a_testing_tool_lead_is_a_test_lead_and_its_placeholders_are_not_a_persons_answers() -> None:
@@ -177,3 +178,37 @@ def test_only_the_ticked_boxs_own_words_travel_as_what_was_agreed_to() -> None:
     assert ticked_keys_of(lead) == ["terms"]
     assert [t for k, t in box_texts_of(form).items() if k in ticked_keys_of(lead)] == ["I accept the terms."]
     assert box_texts_of({}) == {} and ticked_keys_of({}) == []
+
+
+def test_every_ticked_box_must_be_matched_to_its_own_words_or_no_words_travel() -> None:
+    from app.lead_sources.meta import box_texts_of, ticked_words_of
+
+    boxes = box_texts_of({"legal_content": {"custom_disclaimer": {"checkboxes": [{"key": "calls", "text": "You may call me."}, {"key": "offers", "text": "Send me offers."}]}}})
+    assert ticked_words_of(boxes, [("calls", True), ("offers", False)]) == "You may call me.", "the unticked box's words never travel"
+    assert ticked_words_of(boxes, [("offers", True), ("calls", True)]) == "You may call me. Send me offers.", "in the form's order"
+    assert ticked_words_of(boxes, [("calls", True), ("unknown", True)]) is None, "one ticked box that cannot be matched: nothing"
+    assert ticked_words_of(boxes, [("", True)]) is None and ticked_words_of(boxes, [("calls", False)]) is None and ticked_words_of({}, [("calls", True)]) is None
+
+
+def test_a_box_without_a_key_or_a_key_two_boxes_share_has_no_words() -> None:
+    from app.lead_sources.meta import box_texts_of
+
+    form = {"legal_content": {"custom_disclaimer": {"checkboxes": [{"text": "You may call me."}, {"key": "a", "text": "I accept."}, {"key": "a", "text": "You may call me."},
+                                                                   {"key": "b"}, {"key": "b", "text": "Call me."}, {"key": "c", "text": "Fine."}, {"key": "a", "text": "Call."}]}}}
+    assert box_texts_of(form) == {"c": "Fine."}
+
+
+def test_a_tick_whose_wording_cannot_be_read_carries_no_words_but_keeps_every_key() -> None:
+    def graph(request: httpx.Request) -> httpx.Response:
+        if request.url.path.rsplit("/", 1)[1] == "2467686070301526":
+            return httpx.Response(500, json={"error": {"code": 1}})
+        return httpx.Response(200, json=lead("1"))
+
+    row = GraphLeadFetcher("page-token-for-tests", client=httpx.Client(transport=httpx.MockTransport(graph))).fetch(LeadgenRef("444"))
+    assert row["_consent"]["ticked"] is True and row["_consent"]["disclaimer"] is None and row["_consent"]["box_text"] is None
+    assert row["_consent"]["checkboxes"] == [{"key": "contact_consent", "ticked": True}]
+
+
+def test_more_boxes_than_are_read_never_count_as_all_ticked() -> None:
+    answers = [{"checkbox_key": f"k{i}", "is_checked": "1"} for i in range(21)]
+    assert consent_of({"custom_disclaimer_responses": answers}) == {"checkbox_key": "k0", "ticked": False}

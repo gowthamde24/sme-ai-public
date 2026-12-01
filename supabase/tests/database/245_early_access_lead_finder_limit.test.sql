@@ -14,7 +14,7 @@ select is(pg_temp.val('a_owner', format($q$select (public.lead_finder_allowance(
 -- B. early access counts as a plan without it
 update public.tenants set plan = 'early_access' where id = tests.tid('a');
 select is(app.lf_limit(tests.tid('a')), 2, 'B1 early access: two searches a month (migration 985500)');
-select is(pg_temp.val('a_owner', format($q$select public.lead_finder_allowance(%L)::text$q$, tests.tid('a'))), '{"left": 2, "used": 0, "entitled": false, "per_month": 2}', 'B2 the allowance: 2 left');
+select is(pg_temp.val('a_owner', format($q$select (public.lead_finder_allowance(%L) - 'extra_search_paise')::text$q$, tests.tid('a'))), '{"left": 2, "used": 0, "entitled": false, "per_month": 2}', 'B2 the allowance: 2 left');
 insert into public.prospect_searches (id, tenant_id, query, area, max_results, provider, sku, state, source_label, created_by, approved_at)
 values (tests.rid('s1'), tests.tid('a'), 'saree shops', 'Jayanagar', 20, 'fixture', 'fixture', 'done', 'Made-up', tests.uid('a_owner'), now());
 select is(pg_temp.val('a_owner', format($q$select (public.lead_finder_allowance(%L) ->> 'left')$q$, tests.tid('a'))), '1', 'B3 a FIXTURE search counts too: 1 left');

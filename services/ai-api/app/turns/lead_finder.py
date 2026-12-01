@@ -119,13 +119,13 @@ def available(runtime: Runtime, ctx: TenantContext) -> LeadFinderService | None:
         return None
 
 
-UPGRADE: dict[str, str] = {   # the free search of this calendar month is used (owner decision 18 Nov 2026: every plan has the Lead Finder, one free search a month; more is AI Workforce)
-    "en": "Your free search for this month is used. More searches are part of AI Workforce, and everything else works as it does. The plans are on the Plans page. Your earlier results are still in Prospects.",
-    "te": "ఈ నెల మీ ఉచిత సెర్చ్ అయిపోయింది. ఇంకా సెర్చ్‌లు AI Workforce లో భాగం, మిగతావన్నీ ఎప్పటిలాగే పనిచేస్తాయి. ప్లాన్లు Plans పేజీలో ఉన్నాయి. ఇంతకు ముందు వచ్చిన ఫలితాలు Prospects లో ఉన్నాయి.",
-    "hi": "इस महीने की आपकी मुफ़्त सर्च इस्तेमाल हो चुकी है। और सर्च AI Workforce का हिस्सा हैं, बाकी सब पहले जैसा चलता है। प्लान Plans पेज पर हैं। पहले के नतीजे Prospects में हैं।",
-    "kn": "ಈ ತಿಂಗಳ ನಿಮ್ಮ ಉಚಿತ ಸರ್ಚ್ ಬಳಕೆಯಾಗಿದೆ. ಇನ್ನಷ್ಟು ಸರ್ಚ್‌ಗಳು AI Workforce ನ ಭಾಗ, ಉಳಿದೆಲ್ಲವೂ ಎಂದಿನಂತೆ ಕೆಲಸ ಮಾಡುತ್ತದೆ. ಪ್ಲಾನ್‌ಗಳು Plans ಪುಟದಲ್ಲಿವೆ. ಹಿಂದಿನ ಫಲಿತಾಂಶಗಳು Prospects ನಲ್ಲಿವೆ.",
-    "ta": "இந்த மாதத்தின் இலவச தேடல் பயன்படுத்தப்பட்டது. கூடுதல் தேடல்கள் AI Workforce இன் பகுதி; மற்றவை வழக்கம் போல் இயங்கும். திட்டங்கள் Plans பக்கத்தில் உள்ளன.",
-    "ml": "ഈ മാസത്തെ സൗജന്യ തിരയൽ ഉപയോഗിച്ചു. കൂടുതൽ തിരയലുകൾ AI Workforce ന്റെ ഭാഗമാണ്; ബാക്കിയെല്ലാം പതിവുപോലെ പ്രവർത്തിക്കും. പ്ലാനുകൾ Plans പേജിലുണ്ട്.",
+UPGRADE: dict[str, str] = {   # this month's free searches are used (every plan has some; buying more is not switched on yet, 1 Dec 2026)
+    "en": "This month's free searches are used. Buying more is not switched on yet; everything else works as it does. Your earlier results are still in Prospects.",
+    "te": "ఈ నెల free searches అయిపోయాయి. ఎక్కువ కొనే option ఇంకా on చేయలేదు; మిగతావన్నీ ఎప్పటిలాగే పనిచేస్తాయి. ముందు వచ్చిన results Prospects లో ఉన్నాయి.",
+    "hi": "इस महीने की मुफ़्त searches इस्तेमाल हो चुकी हैं। और खरीदना अभी चालू नहीं है; बाकी सब पहले जैसा चलता है। पहले के नतीजे Prospects में हैं।",
+    "kn": "ಈ ತಿಂಗಳ ಉಚಿತ searches ಬಳಕೆಯಾಗಿವೆ. ಇನ್ನಷ್ಟು ಕೊಳ್ಳುವುದು ಇನ್ನೂ on ಆಗಿಲ್ಲ; ಉಳಿದೆಲ್ಲವೂ ಎಂದಿನಂತೆ ಕೆಲಸ ಮಾಡುತ್ತದೆ. ಹಿಂದಿನ ಫಲಿತಾಂಶಗಳು Prospects ನಲ್ಲಿವೆ.",
+    "ta": "இந்த மாதத்தின் இலவச தேடல்கள் முடிந்தன. கூடுதலாக வாங்குவது இன்னும் இயக்கப்படவில்லை; மற்றவை வழக்கம் போல் இயங்கும். முந்தைய முடிவுகள் Prospects இல் உள்ளன.",
+    "ml": "ഈ മാസത്തെ സൗജന്യ തിരയലുകൾ തീർന്നു. കൂടുതൽ വാങ്ങുന്നത് ഇതുവരെ ഓൺ ആക്കിയിട്ടില്ല; ബാക്കിയെല്ലാം പതിവുപോലെ പ്രവർത്തിക്കും. മുമ്പത്തെ ഫലങ്ങൾ Prospects ൽ ഉണ്ട്.",
 }
 
 

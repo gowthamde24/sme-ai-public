@@ -175,6 +175,7 @@ class LeadSourcesService:
         self.key_ring = key_ring
         self.receiver = receiver
         self.meta = meta
+        self.meta_leads: Any = None   # "Connect with Facebook" (META_LEADS_CONNECT); None while off: the card says "coming soon"
         self._meta_secret = meta_app_secret
         self.resend = resend
         self.inbound_domain = (inbound_domain or "").strip().lower() or None
@@ -431,7 +432,7 @@ class LeadSourcesService:
         if kind == "email_forward":
             return self.inbound_domain is not None
         if kind == "meta_lead_ads":
-            return self.meta is not None and self._meta_secret is not None
+            return self.meta_leads is not None or (self.meta is not None and self._meta_secret is not None)
         return True
 
     def _source_out(self, item: dict[str, Any]) -> dict[str, Any]:
@@ -442,11 +443,18 @@ class LeadSourcesService:
     def sources(self, token: str, tenant_id: uuid.UUID) -> list[dict[str, Any]]:
         return [self._source_out(s) for s in self.repo.sources(token, tenant_id)]
 
+    def attach_meta_leads(self, meta_leads: Any) -> None:
+        """"Connect with Facebook" (None while off): its fetched leads are cleaned and followed up exactly like every other source's."""
+        from app.lead_sources.meta_inbox import Arrivals
+
+        self.meta_leads = meta_leads.bind(Arrivals(prepare=self.prepare, arrived=self._first_touch)) if meta_leads is not None else None
+
     # ------------------------------------------------------------------------------------------------------------- the Sources page (job EB part B)
     def cards(self, token: str, tenant_id: uuid.UUID) -> list[dict[str, Any]]:
         """The cards: one clear action and a live status each, in plain words."""
         available = cards_mod.Available(
-            meta=self._available("meta_lead_ads"), indiamart=self.indiamart_available,
+            # the Facebook card's one action is "Connect": offered only where the Connect routes exist (the single-Page webhook settings have no button of their own)
+            meta=self.meta_leads is not None, indiamart=self.indiamart_available,
             email_forward=self._available("email_forward"), website=self.receiver is not None, missed_calls=self.receiver is not None, google_ads=self.receiver is not None,
         )
         sources = self.repo.sources(token, tenant_id)
@@ -456,7 +464,13 @@ class LeadSourcesService:
                 stats = {**stats, "indiamart_pull": self.repo.indiamart_status(token, tenant_id)}   # the scheduled pull's word on the key; a card never fails for it
             except Exception as exc:   # noqa: BLE001
                 logger.warning("indiamart status not read: %s", exc.__class__.__name__)
-        return cards_mod.build_cards(sources, stats, available)
+        meta_state: dict[str, Any] | None = None
+        if self.meta_leads is not None:
+            try:
+                meta_state = self.meta_leads.repo.status(token, tenant_id)
+            except Exception as exc:   # noqa: BLE001 - a card never fails the page
+                logger.warning("facebook connection state not read: %s", exc.__class__.__name__)
+        return cards_mod.build_cards(sources, stats, available, meta_state=meta_state)
 
     def email_address(self, token: str, tenant_id: uuid.UUID, *, rotate: bool = False) -> dict[str, Any]:
         """The workspace's forwarding address (made on first use, shown again as often as asked; `rotate` makes a new one and the old one stops working)."""
@@ -605,6 +619,9 @@ class LeadSourcesService:
 
     def card_disconnect(self, token: str, tenant_id: uuid.UUID, kind: str) -> dict[str, Any]:
         """Disconnect: the secret address stops working at once, the shown address is forgotten, every lead already received stays."""
+        if kind == "meta" and self.meta_leads is not None:   # Connect with Facebook: the Page is unsubscribed and its token deleted
+            self.meta_leads.disconnect(token, tenant_id)
+            return self._card(token, tenant_id, kind)
         if kind not in cards_mod.DISCONNECTABLE:
             raise ApiError(409, "not_available", "This source cannot be disconnected from here yet.")
         kinds = ("website_form", "webhook") if kind == "website" else (kind,)
@@ -658,8 +675,9 @@ class LeadSourcesService:
             "url": url if kind in ("website_form", "webhook", "email_forward") else None,
             "email_address": f"leads+{secret}@{self.inbound_domain}" if kind == "email_forward" and self.inbound_domain else None,
             "snippet_html": snippet,
-            "meta_callback_url": (f"{self.base}/v1/lead-intake/meta/{secret}" if self.base else f"/v1/lead-intake/meta/{secret}") if kind == "meta_lead_ads" else None,
-            "meta_verify_token": secret if kind == "meta_lead_ads" else None,
+            # nothing to paste into Meta once Connect with Facebook is on: that per-source webhook path is switched off
+            "meta_callback_url": (f"{self.base}/v1/lead-intake/meta/{secret}" if self.base else f"/v1/lead-intake/meta/{secret}") if kind == "meta_lead_ads" and self.meta_leads is None else None,
+            "meta_verify_token": secret if kind == "meta_lead_ads" and self.meta_leads is None else None,
         }
 
     def source_create(self, token: str, tenant_id: uuid.UUID, body: Any) -> tuple[dict[str, Any], bool]:

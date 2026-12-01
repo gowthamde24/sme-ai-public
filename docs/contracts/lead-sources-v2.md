@@ -92,6 +92,8 @@ The card's `test_label` is "Send a test portal e-mail to your Leads" ALWAYS (als
 
 ## Meta lead form consent (15 Nov 2026, built on staging)
 
+* 1 Dec 2026 (`meta-lead-ads.md` sections 9 and 11; migration `20261231994300`): only the words of the ticked box count; if they cannot be read nothing is granted, WhatsApp included; a withdrawn consent is never restored by a tick (website form too); the older door `scheduler_lead_meta_consent` is gone. Where the bullets below differ, these rules hold.
+
 * A lead form made with a custom disclaimer and a REQUIRED checkbox (Meta `legal_content.custom_disclaimer.checkboxes`) gives every lead `custom_disclaimer_responses: [{checkbox_key, is_checked}]`. For each Meta lead the API reads the answer and the form's wording (once per form) and the worker stores it with `scheduler_lead_meta_consent` AFTER the arrival: table `lead_consent_evidence` (form id, lead id, wording, checkbox key, `ticked` true / false / null = no checkbox on the form, time).
 * Ticked: consent for the phone and WhatsApp channels is granted in the ledger (basis `explicit_consent`, evidence `web_form`, reference `meta_form:<form>-<lead>`). The calling hours, the per-day limit and the quiet hours still apply. Not ticked, or no checkbox: nothing is granted (consent stays `unknown`): the assistant asks first.
 * UPDATE (15 Nov, owner decision): the evidence travels INSIDE the lead's row (`consent`) and the database stores it in the SAME transaction as the lead (`scheduler_lead_intake_live` calls `app.meta_consent_apply`), so a ticked lead's intake line reads `ready` with no `no_consent`; an unticked box or no box leaves `no_consent` (ask first). A replay records nothing twice.

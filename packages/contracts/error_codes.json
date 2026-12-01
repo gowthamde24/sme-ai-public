@@ -2962,6 +2962,138 @@
       "extras": []
     },
     {
+      "code": "meta_disconnect_first",
+      "statuses": [
+        409
+      ],
+      "areas": [
+        "lead_sources"
+      ],
+      "default_message": "Disconnect the Page you have connected before you choose another one.",
+      "wait": false,
+      "extras": []
+    },
+    {
+      "code": "meta_page_no_advertise",
+      "statuses": [
+        409
+      ],
+      "areas": [
+        "lead_sources"
+      ],
+      "default_message": "You cannot advertise on that Page, so its leads cannot be read. Ask a Page admin for advertiser access.",
+      "wait": false,
+      "extras": []
+    },
+    {
+      "code": "meta_page_taken",
+      "statuses": [
+        409
+      ],
+      "areas": [
+        "lead_sources"
+      ],
+      "default_message": "That Page is connected to another business. It must be disconnected there first.",
+      "wait": false,
+      "extras": []
+    },
+    {
+      "code": "meta_page_unavailable",
+      "statuses": [
+        409
+      ],
+      "areas": [
+        "lead_sources"
+      ],
+      "default_message": "Facebook did not share that Page with us. Connect again and choose it on Facebook.",
+      "wait": false,
+      "extras": []
+    },
+    {
+      "code": "meta_permission_missing",
+      "statuses": [
+        409
+      ],
+      "areas": [
+        "lead_sources"
+      ],
+      "default_message": "Facebook did not give a permission we need. Connect again and allow every permission.",
+      "wait": false,
+      "extras": []
+    },
+    {
+      "code": "meta_receiving_unavailable",
+      "statuses": [
+        503
+      ],
+      "areas": [
+        "lead_sources"
+      ],
+      "default_message": "Not available right now.",
+      "wait": false,
+      "extras": []
+    },
+    {
+      "code": "meta_secret_unavailable",
+      "statuses": [
+        503
+      ],
+      "areas": [
+        "lead_sources"
+      ],
+      "default_message": "The connection's key store did not answer. Try again in a moment.",
+      "wait": false,
+      "extras": []
+    },
+    {
+      "code": "meta_signin_expired",
+      "statuses": [
+        409
+      ],
+      "areas": [
+        "lead_sources"
+      ],
+      "default_message": "The Facebook sign-in has run out. Press Continue with Facebook again.",
+      "wait": false,
+      "extras": []
+    },
+    {
+      "code": "meta_source_limit",
+      "statuses": [
+        409
+      ],
+      "areas": [
+        "lead_sources"
+      ],
+      "default_message": "This workspace has too many lead sources to add another one.",
+      "wait": false,
+      "extras": []
+    },
+    {
+      "code": "meta_try_later",
+      "statuses": [
+        429
+      ],
+      "areas": [
+        "lead_sources"
+      ],
+      "default_message": "Too many connection attempts. Try again in a few minutes.",
+      "wait": true,
+      "extras": []
+    },
+    {
+      "code": "meta_unavailable",
+      "statuses": [
+        502
+      ],
+      "areas": [
+        "lead_sources"
+      ],
+      "default_message": "Facebook did not answer. Try again in a moment.",
+      "wait": false,
+      "extras": []
+    },
+    {
       "code": "method_not_allowed",
       "statuses": [
         405
@@ -3352,7 +3484,7 @@
       "areas": [
         "lead_sources"
       ],
-      "default_message": "Connect this source first, then test it.",
+      "default_message": "Connect with Facebook first.",
       "wait": false,
       "extras": []
     },
