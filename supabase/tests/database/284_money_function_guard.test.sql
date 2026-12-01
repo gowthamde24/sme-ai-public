@@ -33,7 +33,9 @@ insert into allowed (fn, guard) values
   ('signup_trial_claim', 'Owner: the sign-up rules (switch, once per person and identity, daily caps)'), ('signup_consent_record', 'the person: current policy versions'),
   ('signup_phone_start', 'not executable by signed-in users'), ('signup_phone_verify', 'the person: a code a server created'),
   ('create_tenant', 'signed-in user: a new workspace on the default plan'), ('complete_setup', 'signed-in user: one workspace per person'),
-  ('workspace_business_set', 'Owner: business details'), ('workspace_profile_save', 'Owner or Admin: name, town, languages');
+  ('workspace_business_set', 'Owner: business details'), ('workspace_profile_save', 'Owner or Admin: name, town, languages'),
+  -- mail events (2 Dec 2026): a worker records the mail provider's signed events as hashes and purges them; nothing of money or entitlement is set
+  ('scheduler_mail_event_record', 'worker: hashes of a signed provider event only'), ('scheduler_purge_mail_events', 'worker: removes old hashes');
 
 create temp view money_functions as
 select distinct p.proname::text as fn
