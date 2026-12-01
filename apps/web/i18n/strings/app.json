@@ -147616,5 +147616,38 @@
    "hi": "draft",
    "kn": "draft"
   }
+ },
+ "vc.tuned": {
+  "en": "Tuned by Stack19",
+  "te": "Stack19 ట్యూన్ చేసింది",
+  "hi": "Stack19 द्वारा ट्यून किया गया",
+  "kn": "Stack19 ಟ್ಯೂನ್ ಮಾಡಿದೆ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "vc.tuned.note": {
+  "en": "Tuned by Stack19 for phone calls",
+  "te": "ఫోన్ కాల్స్ కోసం Stack19 ట్యూన్ చేసింది",
+  "hi": "फ़ोन कॉल के लिए Stack19 द्वारा ट्यून किया गया",
+  "kn": "ಫೋನ್ ಕಾಲ್‌ಗಳಿಗಾಗಿ Stack19 ಟ್ಯೂನ್ ಮಾಡಿದೆ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "vc.provider": {
+  "en": "Voice by {provider}",
+  "te": "వాయిస్: {provider}",
+  "hi": "आवाज़: {provider}",
+  "kn": "ವಾಯ್ಸ್: {provider}",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
  }
 }

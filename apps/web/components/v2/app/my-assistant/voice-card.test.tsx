@@ -539,3 +539,26 @@ describe("'Sounds like' chips of the open voice list (C1's voice categories)", (
   });
 });
 
+
+describe("tuned voices (C1's tuned-voices.md, 1 Dec 2026)", () => {
+  const tuned = { ...MOCK_VOICES.find((v) => v.id === "te-ramya")!, id: "te-ramya_call1", tuned: true, baseVoiceId: "te-ramya", tunedNote: "Tuned by Stack19 for phone calls", provider: "cartesia" as const, isDefault: false, recommended: false };
+  const withTuned = () => [...MOCK_VOICES, tuned];
+  it("a tuned voice is its own row with the badge, BEFORE its plain voice of the same name, which stays listed", () => {
+    setup({ picker: { voices: withTuned(), choices: {}, active: {}, gender: "female", fake: false }, languages: ["te"] });
+    const rows = [...document.querySelectorAll("[data-voice]")].map((e) => e.getAttribute("data-voice"));
+    expect(rows.indexOf("te-ramya_call1")).toBeGreaterThanOrEqual(0);
+    expect(rows.indexOf("te-ramya_call1")).toBe(rows.indexOf("te-ramya") - 1);
+    expect(document.querySelector('[data-voice="te-ramya_call1"]')).toHaveTextContent("Tuned by Stack19");
+    expect(document.querySelector('[data-voice="te-ramya"]')).not.toHaveTextContent("Tuned by Stack19");
+  });
+  it("choosing the tuned voice saves its own id; a workspace that chose the plain voice keeps seeing it chosen", async () => {
+    const { choose } = setup({ picker: { voices: withTuned(), choices: { te: "te-ramya" }, active: { te: "te-ramya" }, gender: "female", fake: false }, languages: ["te"] });
+    expect(document.querySelector('[data-voice="te-ramya"]')).toHaveAttribute("data-selected", "true");
+    fireEvent.click(within(document.querySelector('[data-voice="te-ramya_call1"]') as HTMLElement).getByRole("radio"));
+    await waitFor(() => expect(choose).toHaveBeenCalledWith("te", "te-ramya_call1"));
+  });
+  it("never says the voice is Stack19's own: no 'our voice', 'exclusive' or 'trained' anywhere on the card", () => {
+    setup({ picker: { voices: withTuned(), choices: {}, active: {}, gender: "female", fake: false }, languages: ["te"] });
+    expect(document.body.textContent ?? "").not.toMatch(/our voice|exclusive|trained by/i);
+  });
+});

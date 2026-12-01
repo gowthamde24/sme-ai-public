@@ -39,6 +39,13 @@ export type PickerVoice = {
   sampleReady: boolean;
   /** The exact words of the sample (C1's `sample_text`), shown under the voice once it has been played; null when the API does not say. */
   sampleText: string | null;
+  /** C1's tuned-voices.md (1 Dec 2026): a preset made from `baseVoiceId` with the delivery Stack19 tested by ear for phone calls. NOT a voice of our own (never say or imply it). Absent = an API from before it. */
+  tuned?: boolean;
+  baseVoiceId?: string | null;
+  /** The server's words for the badge ("Tuned by Stack19 for phone calls"), shown when it sends them. */
+  tunedNote?: string | null;
+  /** Who makes the voice ("cartesia" or "sarvam"), for the line "Voice by {provider}" in the details of a tuned voice. */
+  provider?: "cartesia" | "sarvam" | null;
 };
 export type Choices = Partial<Record<PickerLang, string | null>>;
 /** `gender`: the ONE switch of the workspace (Female / Male); `voices` has the voices of both genders for every language (the screen shows the ones of the gender), `choices` the voice picked per language. */
@@ -63,7 +70,7 @@ export function parsePicker(json: unknown): Picker | null {
       if (!isRecord(r) || typeof r.id !== "string" || !VOICE_ID.test(r.id) || typeof r.name !== "string" || r.name.length < 1 || r.name.length > 40 || (r.label !== undefined && (typeof r.label !== "string" || r.label.length > 30)) || typeof r.default !== "boolean") return null;
       if (!(GENDERS as readonly unknown[]).includes(r.gender)) return null;
       const tags = Array.isArray(r.tags) ? r.tags.filter((x): x is string => typeof x === "string" && x.length > 0 && x.length <= 20).slice(0, 6).map((x) => x.toLowerCase()) : [];
-      voices.push({ id: r.id, language, name: r.name, label: typeof r.label === "string" && r.label !== "" ? r.label : (tags[0] ?? ""), tags: tags.length > 0 ? tags : typeof r.label === "string" && r.label !== "" ? [r.label.toLowerCase()] : [], recommended: r.recommended === true, soundsLike: (SOUNDS_LIKE as readonly unknown[]).includes(r.sounds_like) ? (r.sounds_like as SoundsLike) : null, gender: r.gender as Gender, isDefault: r.default, sampleUrl: r.sample_url === null || r.sample_url === undefined ? null : safeSamplePath(r.sample_url), sampleReady: r.sample_ready === undefined ? typeof r.sample_url === "string" : r.sample_ready === true && typeof r.sample_url === "string", sampleText: typeof r.sample_text === "string" && r.sample_text.trim() !== "" && r.sample_text.length <= 1000 ? r.sample_text : null });
+      voices.push({ id: r.id, language, name: r.name, label: typeof r.label === "string" && r.label !== "" ? r.label : (tags[0] ?? ""), tags: tags.length > 0 ? tags : typeof r.label === "string" && r.label !== "" ? [r.label.toLowerCase()] : [], recommended: r.recommended === true, soundsLike: (SOUNDS_LIKE as readonly unknown[]).includes(r.sounds_like) ? (r.sounds_like as SoundsLike) : null, gender: r.gender as Gender, isDefault: r.default, sampleUrl: r.sample_url === null || r.sample_url === undefined ? null : safeSamplePath(r.sample_url), sampleReady: r.sample_ready === undefined ? typeof r.sample_url === "string" : r.sample_ready === true && typeof r.sample_url === "string", sampleText: typeof r.sample_text === "string" && r.sample_text.trim() !== "" && r.sample_text.length <= 1000 ? r.sample_text : null, ...(r.tuned === true ? { tuned: true, baseVoiceId: typeof r.base_voice_id === "string" && VOICE_ID.test(r.base_voice_id) ? r.base_voice_id : null, tunedNote: typeof r.tuned_note === "string" && r.tuned_note.trim() !== "" && r.tuned_note.length <= 80 ? r.tuned_note.trim() : null } : {}), ...(r.provider === "cartesia" || r.provider === "sarvam" ? { provider: r.provider } : {}) });
     }
     if (typeof row.active_id === "string" && VOICE_ID.test(row.active_id)) active[language] = row.active_id;
     const chosen = row.chosen_id;

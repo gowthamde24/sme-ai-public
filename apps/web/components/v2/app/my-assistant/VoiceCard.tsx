@@ -105,11 +105,15 @@ export function VoiceCard({ words, uiLang, picker, languages, first, langNames, 
 
   // ALL the listed voices of the language, women first, then men (C1: the short list has both; choosing one of the other gender switches the assistant's voice type with the same call)
   // one row per voice name (a narration variant shares its name with the plain voice): keep the one in use, else the first
-  const oneEach = <V extends { id: string; name: string }>(list: readonly V[]): V[] =>
-    list.filter((v) => {
-      const same = list.filter((x) => x.name === v.name);
+  // a TUNED voice (C1's tuned-voices.md) shares its name with its plain voice and is its own choice: it is its own row, before the plain one, which stays listed
+  const oneEach = <V extends { id: string; name: string; tuned?: boolean }>(list: readonly V[]): V[] => {
+    const kept = list.filter((v) => {
+      const same = list.filter((x) => x.name === v.name && (x.tuned === true) === (v.tuned === true));
       return (same.find((x) => x.id === picker?.active[lang]) ?? same[0]) === v;
     });
+    const plainOf = (v: V) => kept.some((x) => x.tuned !== true && x.name === v.name);
+    return kept.flatMap((v) => (v.tuned === true ? (plainOf(v) ? [] : [v]) : [...kept.filter((x) => x.tuned === true && x.name === v.name), v]));
+  };
   const mine = picker ? [...oneEach(picker.voices.filter((v) => v.language === lang && v.gender === "female")), ...oneEach(picker.voices.filter((v) => v.language === lang && v.gender === "male"))] : [];
   const own = picker ? mine.filter((v) => v.gender === picker.gender) : [];
   const inUse = picker ? (picked[lang] ?? (picker.active[lang] && mine.some((v) => v.id === picker.active[lang]) ? picker.active[lang] : null) ?? own.find((v) => v.id === picker.choices[lang])?.id ?? own.find((v) => v.isDefault)?.id ?? null) : null;
@@ -252,6 +256,7 @@ export function VoiceCard({ words, uiLang, picker, languages, first, langNames, 
           <span className={`block text-[16px] text-ink ${on ? "font-bold" : "font-semibold"}`}>{v.name}</span>
           <span className="block text-sm text-muted">
             {t(v.gender === "male" ? "vc.man" : "vc.woman")}
+            {v.tuned ? ` · ${t("vc.tuned")}${v.provider ? ` · ${t("vc.provider", { provider: v.provider === "sarvam" ? "Sarvam" : "Cartesia" })}` : ""}` : ""}
             {v.recommended ? ` · ${t("vp.recommended")}` : ""}
             {on ? ` · ${t("mya.v.selected")}` : ""}
             {later ? ` · ${t("vc.later")}` : ""}
@@ -364,6 +369,8 @@ export function VoiceCard({ words, uiLang, picker, languages, first, langNames, 
                           <span className="block text-[16px] font-semibold text-ink">{v.name}</span>
                           <span className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-sm text-muted">
                             {t(v.gender === "male" ? "vc.man" : "vc.woman")}
+                            {v.tuned ? <b data-part="vc-tuned" title={v.tunedNote ?? t("vc.tuned.note")} className="font-semibold text-brand-text">{t("vc.tuned")}</b> : null}
+                            {v.tuned && v.provider ? <span>{t("vc.provider", { provider: v.provider === "sarvam" ? "Sarvam" : "Cartesia" })}</span> : null}
                             {v.recommended ? <b className="font-semibold text-brand-text">{t("vp.recommended")}</b> : null}
                             {on ? (
                               <span data-part="mya-inuse" className="inline-flex items-center gap-1 font-semibold text-green-text">
