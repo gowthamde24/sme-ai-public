@@ -87,7 +87,8 @@ def _thread(run: Callable[[], None]) -> None:
 
 
 class MetaLeadsInbox:
-    def __init__(self, repo: MetaLeadsRepository, graph: MetaLeadsApi, secrets: MetaLeadsSecrets, arrivals: Arrivals) -> None:
+    def __init__(self, repo: MetaLeadsRepository, graph: MetaLeadsApi, secrets: MetaLeadsSecrets, arrivals: Arrivals, *, allows: Callable[[uuid.UUID], bool] = lambda tenant: True) -> None:
+        self.allows = allows   # META_CONNECT_TENANTS: a workspace taken off the list has no lead fetched (its waiting ids expire in the database after 7 days)
         self.repo = repo
         self.graph = graph
         self.secrets = secrets
@@ -152,6 +153,9 @@ class MetaLeadsInbox:
         page_id, leadgen_id = str(item["page_id"]), str(item["leadgen_id"])
         form_id = str(item.get("form_id") or "") or None
         numbers = {"fields": {"lead_id": re.sub(r"[^0-9]", "", leadgen_id)[:24]}}   # Meta's own object number, never masked like a phone number
+        if not self.allows(tenant_id):   # nothing about the person is read from Meta, so no rule can call or message them
+            self.repo.defer(worker, item_id, "workspace_off", 3600)
+            return False
         try:
             page_token = self.secrets.page_token(tenant_id, page_id)
         except SecretStoreError:

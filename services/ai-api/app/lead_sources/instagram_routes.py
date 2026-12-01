@@ -85,7 +85,7 @@ async def connect(request: Request, ctx: ManagerStrong, runtime: RuntimeDep, res
 @member_router.get("/accounts")
 def accounts(ctx: Manager, runtime: RuntimeDep, response: Response) -> dict[str, Any]:
     response.headers["Cache-Control"] = "no-store"
-    return instagram_here(runtime, ctx.tenant.id).accounts(ctx.principal.token, ctx.tenant.id)
+    return instagram_here(runtime, ctx.tenant.id).accounts(ctx.principal.token, ctx.tenant.id, ctx.principal.user_id)
 
 
 @member_router.post("/accounts/{account_id}/select", response_model=StatusOut)
@@ -95,7 +95,10 @@ def select(account_id: str, ctx: ManagerStrong, runtime: RuntimeDep) -> dict[str
 
 @member_router.post("/disconnect", response_model=StatusOut)
 def disconnect(ctx: Manager, runtime: RuntimeDep) -> dict[str, Any]:
-    return instagram_here(runtime, ctx.tenant.id).disconnect(ctx.principal.token, ctx.tenant.id)
+    service = instagram(runtime)
+    if not service.allows(ctx.tenant.id) and not service.holds(ctx.principal.token, ctx.tenant.id):
+        raise not_found()   # off the list and holding nothing: as if the feature did not exist. A workspace that holds a connection can always give it up
+    return service.disconnect(ctx.principal.token, ctx.tenant.id)
 
 
 class ReplyIn(BaseModel):

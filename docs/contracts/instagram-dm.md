@@ -16,6 +16,8 @@
   * `text`: at most 1,000 UTF-8 BYTES (about 330 Telugu letters): count bytes, not letters. 422 `instagram_too_long`.
   * 404 (no such lead); 403 `workspace_read_only`; 409 `instagram_not_connected` | `instagram_no_conversation` | `contact_stopped` | `sending_switched_off` | `instagram_window_closed`; 429 `instagram_too_many`. Show `error.message`.
 
+**Whose sign-in:** only the member who signed in sees that sign-in's accounts (`GET /accounts`) and chooses one; another Owner or Admin gets `instagram_signin_expired`. A granted Page that Meta's Page list leaves out is read by id (the lead ads rules, meta-lead-ads.md, change of 1 Dec) and can be chosen only when Meta lets its token read the Page's Instagram conversations. A workspace taken off the list can still disconnect.
+
 ## The return from Meta (the web builds this page, like Facebook's)
 Meta sends the browser to the WEB page `/integrations/instagram/return?code=…&state=…` (or `?error=…`). That page, signed in, calls `POST /v1/integrations/instagram/finish` `{state, code, error}` -> `{tenant_id: "…" | null, result: "connected" | "denied" | "missing_permission" | "not_professional" | "expired" | "error"}` and then goes to that workspace's integrations page with `?instagram=<result>`. Only the person who started the sign-in can finish it. `connected` means signed in: show the account list (`GET /accounts`).
 

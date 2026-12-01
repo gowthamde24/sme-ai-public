@@ -84,7 +84,7 @@ async def meta_connect(request: Request, ctx: ManagerStrong, runtime: RuntimeDep
 def meta_pages(ctx: Manager, runtime: RuntimeDep, response: Response) -> dict[str, Any]:
     """The Facebook Pages to choose from, and which one is chosen."""
     response.headers["Cache-Control"] = "no-store"
-    return meta_leads_here(runtime, ctx.tenant.id).pages(ctx.principal.token, ctx.tenant.id)
+    return meta_leads_here(runtime, ctx.tenant.id).pages(ctx.principal.token, ctx.tenant.id, ctx.principal.user_id)
 
 
 @member_router.post("/pages/{page_id}/select")
@@ -96,7 +96,9 @@ def meta_select(page_id: str, ctx: ManagerStrong, runtime: RuntimeDep) -> dict[s
 @member_router.post("/disconnect", response_model=Card)
 def meta_disconnect(ctx: Manager, runtime: RuntimeDep) -> dict[str, Any]:
     """Disconnect Facebook: the Page stops sending its leads and its token is deleted; the leads already received stay. The Facebook card."""
-    meta_leads_here(runtime, ctx.tenant.id)
+    service = meta_leads(runtime)
+    if not service.allows(ctx.tenant.id) and not service.holds(ctx.principal.token, ctx.tenant.id):
+        raise not_found()   # off the list and holding nothing: as if the feature did not exist. A workspace that holds a connection can always give it up
     assert runtime.lead_sources is not None  # noqa: S101 - meta_leads() proved it
     return runtime.lead_sources.card_disconnect(ctx.principal.token, ctx.tenant.id, "meta")
 

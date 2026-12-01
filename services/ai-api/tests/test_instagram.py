@@ -249,7 +249,7 @@ def test_the_sign_in_goes_back_to_the_web_and_a_choice_connects_one_account() ->
     assert world.signed_in() == "connected"
     assert world.repo.named("authorized") == [(user_hash(world.graph.user_id),)]
     assert world.secrets.signin_token(TENANT) == "long-fake-user-token-for-a-code"
-    assert world.ig.accounts("person", TENANT) == {"items": [{"id": IG, "name": "invented.sample.shop", "selected": False}]}
+    assert world.ig.accounts("person", TENANT, MEMBER) == {"items": [{"id": IG, "name": "invented.sample.shop", "selected": False}]}
     out = world.ig.select("person", TENANT, MEMBER, IG)
     assert out == {"state": "connected", "account": {"username": "invented.sample.shop"}, "problem": None, "last_message_at": None, "conversations_7d": 0}
     assert world.graph.fields[PAGE] == ("messages",)
@@ -330,6 +330,47 @@ def test_disconnect_gives_up_the_page_and_the_tokens() -> None:
     assert world.ig.disconnect("person", TENANT)["state"] == "not_connected"
     assert world.graph.subscribed == set() and world.secrets.page_token(TENANT, PAGE) is None
     assert ("purged", (True, False)) in world.repo.calls
+
+
+
+def test_another_member_never_lists_or_chooses_from_someone_elses_sign_in() -> None:
+    world = World()
+    assert world.signed_in() == "connected"
+    other = uuid.UUID(int=0x999)
+    for attempt in (lambda: world.ig.accounts("person", TENANT, other), lambda: world.ig.select("person", TENANT, other, IG)):
+        with pytest.raises(ApiError) as refused:
+            attempt()
+        assert code_of(refused) == (409, "instagram_signin_expired")
+    assert world.graph.subscribed == set() and world.repo.named("claim") == []
+    assert world.ig.select("person", TENANT, MEMBER, IG)["state"] == "connected"
+
+
+def test_a_granted_page_the_list_leaves_out_is_read_by_id_and_chosen_only_when_its_messages_can_be_read() -> None:
+    world = World()
+    world.graph.unlisted = {PAGE}
+    world.graph.granted_page_ids = {PAGE}
+    assert world.signed_in() == "connected"
+    assert [a["id"] for a in world.ig.accounts("person", TENANT, MEMBER)["items"]] == [IG]
+    world.graph.no_message_access = {PAGE}
+    with pytest.raises(ApiError) as silent:
+        world.ig.select("person", TENANT, MEMBER, IG)
+    assert code_of(silent) == (409, "instagram_no_messaging") and world.graph.subscribed == set()
+    world.graph.no_message_access = set()
+    assert world.ig.select("person", TENANT, MEMBER, IG)["state"] == "connected"
+    without = World()
+    without.graph.unlisted = {PAGE}
+    assert without.signed_in() == "not_professional", "no grant names the Page: nothing is read by id"
+    assert "account_by_page_id" not in without.graph.calls
+
+
+def test_a_kept_token_of_another_person_reads_no_page_by_id() -> None:
+    world = World()
+    world.graph.unlisted = {PAGE}
+    world.graph.granted_page_ids = {PAGE}
+    assert world.signed_in() == "connected"
+    world.graph.user_id = "9000000000002"
+    world.graph.calls.clear()
+    assert world.ig.accounts("person", TENANT, MEMBER) == {"items": []} and "account_by_page_id" not in world.graph.calls
 
 
 # ------------------------------------------------------------------------------------------------------------------ one Page, two features

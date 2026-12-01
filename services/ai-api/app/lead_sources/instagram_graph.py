@@ -41,6 +41,8 @@ class InstagramAccount:
 
 class InstagramApi(MetaLeadsApi, Protocol):
     def accounts(self, user_token: str) -> list[InstagramAccount]: ...
+    def account_by_page_id(self, page_id: str, user_token: str) -> InstagramAccount | None: ...
+    def messages_readable(self, page_id: str, page_token: str) -> bool: ...
     def profile(self, igsid: str, page_token: str) -> tuple[str, str]: ...
     def send_text(self, page_token: str, igsid: str, text: str) -> str: ...
 
@@ -65,6 +67,21 @@ class InstagramGraph(MetaLeadsGraph):
             if not after:
                 break
         return found
+
+    def account_by_page_id(self, page_id: str, user_token: str) -> InstagramAccount | None:
+        """One Page read by its id, with the Instagram account linked to it. The id must come from debug_token of the same token (instagram_connect.py), never from a browser."""
+        account = account_of(self._call("account", "GET", _id(page_id), token=user_token, params={"fields": "id,name,access_token,instagram_business_account{id,username}"}))
+        return account if account is not None and account.page.id == page_id else None
+
+    def messages_readable(self, page_id: str, page_token: str) -> bool:
+        """Does Meta let this Page token read the Page's Instagram conversations (Meta's own last step of "Get started")? False for a refusal; anything else is raised. Nothing of the answer is kept."""
+        try:
+            self._call("message_access", "GET", f"{_id(page_id)}/conversations", token=page_token, params={"platform": "instagram", "limit": "1", "fields": "id"})
+        except MetaError as exc:
+            if exc.reason in ("permission", "refused"):
+                return False
+            raise
+        return True
 
     def authorize_url(self, *, state: str, redirect_uri: str) -> str:
         query = {"client_id": self.app_id, "redirect_uri": redirect_uri, "state": state, "config_id": self._config_id, "response_type": "code", "override_default_response_type": "true"}
@@ -107,11 +124,21 @@ class FakeInstagramGraph(FakeMetaGraph):
         self.scopes = set(REQUIRED_PERMISSIONS)
         self.my_accounts: list[InstagramAccount] = [InstagramAccount("170000000000001", "invented.sample.shop", self.my_pages[0])]
         self.profiles: dict[str, tuple[str, str]] = {}
+        self.no_message_access: set[str] = set()
         self.sent: list[tuple[str, str]] = []
 
     def accounts(self, user_token: str) -> list[InstagramAccount]:
         self._step("accounts")
-        return list(self.my_accounts)
+        return [a for a in self.my_accounts if a.page.id not in self.unlisted]
+
+    def account_by_page_id(self, page_id: str, user_token: str) -> InstagramAccount | None:
+        self._step("account_by_page_id")
+        return next((InstagramAccount(a.ig_id, a.username, MetaPageAccess(a.page.id, a.page.name, a.page.token)) for a in self.my_accounts if a.page.id == page_id), None)
+
+    def messages_readable(self, page_id: str, page_token: str) -> bool:
+        self._step("messages_readable")
+        self._page_token(page_id, page_token)
+        return page_id not in self.no_message_access
 
     def profile(self, igsid: str, page_token: str) -> tuple[str, str]:
         self._step("profile")

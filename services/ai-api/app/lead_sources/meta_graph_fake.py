@@ -26,6 +26,9 @@ class FakeMetaGraph:
         self.forms: dict[str, tuple[str, dict[str, Any]]] = {}   # form id -> (page id, Graph form object)
         self.subscribed: set[str] = set()
         self.fields: dict[str, tuple[str, ...]] = {}   # page id -> the subscription's fields (Meta replaces the list at each subscribe)
+        self.granted_page_ids: set[str] = set()   # what debug_token names under pages_show_list
+        self.unlisted: set[str] = set()   # Pages of this person that me/accounts does not list (they can still be read by id)
+        self.no_lead_access: set[str] = set()   # Pages whose lead forms Meta refuses to this person
         self.fail: dict[str, MetaError] = {}   # method name -> what it raises
         self.calls: list[str] = []
 
@@ -58,11 +61,20 @@ class FakeMetaGraph:
 
     def inspect_token(self, token: str) -> TokenInfo:
         self._step("inspect_token")
-        return TokenInfo(valid=self.token_valid, app_id=self.token_app_id, user_id=self.user_id, scopes=frozenset(self.scopes), expires_at=0)
+        return TokenInfo(valid=self.token_valid, app_id=self.token_app_id, user_id=self.user_id, scopes=frozenset(self.scopes), expires_at=0, page_ids=frozenset(self.granted_page_ids))
 
     def pages(self, user_token: str) -> list[MetaPageAccess]:
         self._step("pages")
-        return list(self.my_pages)
+        return [p for p in self.my_pages if p.id not in self.unlisted]
+
+    def page_by_id(self, page_id: str, user_token: str) -> MetaPageAccess | None:
+        self._step("page_by_id")
+        return next((MetaPageAccess(p.id, p.name, p.token) for p in self.my_pages if p.id == page_id), None)
+
+    def lead_forms_readable(self, page_id: str, page_token: str) -> bool:
+        self._step("lead_forms_readable")
+        self._page_token(page_id, page_token)
+        return page_id not in self.no_lead_access
 
     def subscribe(self, page_id: str, page_token: str, fields: tuple[str, ...] = ("leadgen",)) -> None:
         self._step("subscribe")

@@ -43,6 +43,8 @@ class TokenInfo:
     user_id: str = field(repr=False)
     scopes: frozenset[str] = frozenset()
     expires_at: int | None = None   # unix seconds; 0: does not expire; None: Meta did not say
+    page_ids: frozenset[str] = field(default=frozenset(), repr=False)   # the Pages this token was granted (granted_page_ids of debug_token `granular_scopes`); empty when Meta names none
+    kind: str = ""   # debug_token `type` as a closed word (USER, SYSTEM_USER ...), for the log only
 
 
 @dataclass(frozen=True)
@@ -64,6 +66,8 @@ class MetaLeadsApi(Protocol):
     def long_lived_token(self, user_token: str) -> str: ...
     def inspect_token(self, token: str) -> TokenInfo: ...
     def pages(self, user_token: str) -> list[MetaPageAccess]: ...
+    def page_by_id(self, page_id: str, user_token: str) -> MetaPageAccess | None: ...
+    def lead_forms_readable(self, page_id: str, page_token: str) -> bool: ...
     def subscribe(self, page_id: str, page_token: str, fields: tuple[str, ...] = (LEADGEN_FIELD,)) -> None: ...
     def is_subscribed(self, page_id: str, page_token: str, field: str = LEADGEN_FIELD) -> bool: ...
     def unsubscribe(self, page_id: str, page_token: str) -> None: ...
@@ -84,6 +88,32 @@ def reason_of(status: int, error: dict[str, Any]) -> str:
     if status >= 500 or code in (1, 2) or error.get("is_transient") is True:
         return "unreachable"
     return "refused"
+
+
+# the permissions whose targets are Pages (ads_management names ad accounts, so its targets say nothing about a Page)
+_PAGE_SCOPES = ("pages_read_engagement", "pages_manage_metadata", "pages_manage_ads", "leads_retrieval", "pages_messaging")
+
+
+def _targets(granular: Any, scope: str) -> frozenset[str] | None:
+    """The ids debug_token names for one permission, digits only; None when it names none for it."""
+    found: set[str] | None = None
+    for item in granular if isinstance(granular, list) else []:
+        if isinstance(item, dict) and item.get("scope") == scope and isinstance(item.get("target_ids"), list):
+            found = (found or set()) | {str(t) for t in item["target_ids"] if isinstance(t, (int, str)) and not isinstance(t, bool) and _ID.fullmatch(str(t))}
+    return None if found is None else frozenset(found)
+
+
+def granted_page_ids(granular: Any) -> frozenset[str]:
+    """The Pages named under pages_show_list. Naming none there means NO Page (never "any Page"). A Page left out of the targets another Page permission does name is dropped too: one permission's
+    targets are never taken to cover another's. A permission listed without targets applies to all, as Meta documents it."""
+    listed = _targets(granular, "pages_show_list")
+    if listed is None:
+        return frozenset()
+    for scope in _PAGE_SCOPES:
+        named = _targets(granular, scope)
+        if named is not None:
+            listed &= named
+    return listed
 
 
 def appsecret_proof(token: str, app_secret: str) -> str:
@@ -163,7 +193,8 @@ class MetaLeadsGraph:
         expires = data.get("expires_at")
         return TokenInfo(valid=data.get("is_valid") is True, app_id=str(data.get("app_id") or ""), user_id=str(data.get("user_id") or ""),
                          scopes=frozenset(str(s) for s in scopes) if isinstance(scopes, list) else frozenset(),
-                         expires_at=expires if isinstance(expires, int) and not isinstance(expires, bool) else None)
+                         expires_at=expires if isinstance(expires, int) and not isinstance(expires, bool) else None, page_ids=granted_page_ids(data.get("granular_scopes")),
+                         kind=re.sub(r"[^A-Z_]", "", str(data.get("type") or ""))[:20])
 
     def pages(self, user_token: str) -> list[MetaPageAccess]:
         """The Pages the person shared with this app, each with its own Page token. Paged by cursor (Meta's `next` address would carry the token, so it is not followed)."""
@@ -185,6 +216,25 @@ class MetaLeadsGraph:
             if not after:
                 break
         return found
+
+    def page_by_id(self, page_id: str, user_token: str) -> MetaPageAccess | None:
+        """One Page read by its id with the person's token, with that Page's token; None when Meta gives none. The id must come from debug_token of the same token (meta_connect.py), never from a browser.
+        The person's tasks on the Page are not read here: Meta itself refuses what they may not do."""
+        body = self._call("page", "GET", _id(page_id), token=user_token, params={"fields": "id,name,access_token"})
+        token = body.get("access_token")
+        if str(body.get("id") or "") != page_id or not isinstance(token, str) or not token:
+            return None
+        return MetaPageAccess(page_id, " ".join(str(body.get("name") or "").split())[:200] or page_id, token)
+
+    def lead_forms_readable(self, page_id: str, page_token: str) -> bool:
+        """Does Meta let this Page token read the Page's lead forms? False for a refusal; anything else that goes wrong is raised."""
+        try:
+            self._call("lead_access", "GET", f"{_id(page_id)}/leadgen_forms", token=page_token, params={"fields": "id", "limit": "1"})
+        except MetaError as exc:
+            if exc.reason in ("permission", "refused"):
+                return False
+            raise
+        return True
 
     def subscribe(self, page_id: str, page_token: str, fields: tuple[str, ...] = (LEADGEN_FIELD,)) -> None:
         """Meta REPLACES the app's field list of a Page: `fields` is everything this business still uses on it."""

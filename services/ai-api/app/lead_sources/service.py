@@ -622,9 +622,16 @@ class LeadSourcesService:
             raise ApiError(502, "provider_unreachable", "The test lead did not arrive. Try again in a minute.")
         return {"ok": True, "kind": kind, "result": "lead_created", "message_text": {"code": "test.lead_created", "params": {"kind": kind}}, "message": f"A test lead arrived from {card['title']}.", "lead": {"lead_id": str(lead_id), "name": str(row["name"]), "source": kind}}
 
+    def _meta_leads_to_leave(self, token: str, tenant_id: uuid.UUID) -> Any:
+        """The Facebook connection a workspace may give up: also one taken off META_CONNECT_TENANTS while it holds a Page or a sign-in."""
+        service = self.meta_leads
+        if service is None:
+            return None
+        return service if service.allows(tenant_id) or service.holds(token, tenant_id) else None
+
     def card_disconnect(self, token: str, tenant_id: uuid.UUID, kind: str) -> dict[str, Any]:
         """Disconnect: the secret address stops working at once, the shown address is forgotten, every lead already received stays."""
-        if kind == "meta" and (connect := self.meta_leads_for(tenant_id)) is not None:   # Connect with Facebook: the Page is unsubscribed and its token deleted
+        if kind == "meta" and (connect := self._meta_leads_to_leave(token, tenant_id)) is not None:   # Connect with Facebook: the Page is unsubscribed and its token deleted
             connect.disconnect(token, tenant_id)
             return self._card(token, tenant_id, kind)
         if kind not in cards_mod.DISCONNECTABLE:

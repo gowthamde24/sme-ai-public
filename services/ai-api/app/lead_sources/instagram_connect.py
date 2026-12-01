@@ -13,6 +13,8 @@ No name, username, message, token or id of a customer is logged: closed words, c
 
 from __future__ import annotations
 
+import dataclasses
+import hmac
 import logging
 import re
 import threading
@@ -34,7 +36,7 @@ from app.lead_sources.instagram_graph import (
 from app.lead_sources.instagram_repository import InstagramRepository, InstagramStateError
 from app.lead_sources.instagram_secrets import InstagramSecrets
 from app.lead_sources.meta import MetaError
-from app.lead_sources.meta_graph import LEADGEN_FIELD, MESSAGES_FIELD
+from app.lead_sources.meta_graph import LEADGEN_FIELD, MESSAGES_FIELD, TokenInfo
 from app.scheduler.session import SignInError
 from app.tenancy.repository import Forbidden, RepositoryError, TokenRejected
 from app.whatsapp import optout
@@ -44,6 +46,8 @@ logger = logging.getLogger("app.lead_sources.instagram")
 
 RETURN_PATH = "/integrations/instagram/return"   # Meta sends the browser to this WEB page, which finishes through the API with the signed-in person's own session
 CHECKS_PER_TICK = 5
+MAX_BY_ID = 25   # granted Pages that me/accounts did not list, read one by one
+NO_MESSAGE_ACCESS = "NO_MESSAGE_ACCESS"   # a Page read by id whose conversations Meta refuses: listed, never chosen
 CLEAN_NOW = 100
 _IG_ID = re.compile(r"[0-9]{1,32}")
 
@@ -117,6 +121,10 @@ class InstagramService:
         return {"state": state, "account": {"username": found.get("username") or ""} if held else None, "problem": found.get("problem") if held else None,
                 "last_message_at": found.get("last_message_at") if held else None, "conversations_7d": int(found.get("conversations_7d") or 0) if held else 0}
 
+    def holds(self, token: str, tenant_id: uuid.UUID) -> bool:
+        found = self.repo.status(token, tenant_id)   # Owner or Admin of THIS business: the database checks
+        return bool(found.get("page_id") or found.get("signin"))
+
     # ------------------------------------------------------------------------------------------------------------- start and the return
     def connect(self, token: str, tenant_id: uuid.UUID) -> dict[str, Any]:
         try:
@@ -157,7 +165,7 @@ class InstagramService:
             if not set(REQUIRED_PERMISSIONS) <= info.scopes:
                 logger.info("instagram connect: %d required permissions were not given", len(set(REQUIRED_PERMISSIONS) - info.scopes))
                 return "missing_permission"
-            accounts = self.graph.accounts(user_token)
+            accounts = self._shared_accounts(user_token, info)
         except MetaError as exc:
             logger.info("instagram connect: refused: reason=%s %s", exc.reason, exc.detail)
             return "missing_permission" if exc.reason == "permission" else "error"
@@ -175,7 +183,7 @@ class InstagramService:
             # the sign-in is recorded FIRST: whatever happens next, the worker knows there is a token to delete within the hour
             self.repo.authorized(sched, tenant_id, member_id, who, nonce)
             try:
-                self.secrets.put_signin(tenant_id, user_token)
+                self.secrets.put_signin(tenant_id, user_token, who, member_id)
             except SecretStoreError:
                 self._purge_signin(sched, tenant_id)
                 raise
@@ -187,6 +195,21 @@ class InstagramService:
             return "error"
         logger.info("instagram connect: signed in, accounts=%d", len(accounts))
         return "connected"
+
+    def _shared_accounts(self, user_token: str, info: TokenInfo) -> list[InstagramAccount]:
+        """The accounts of this sign-in: those of the Pages me/accounts lists, and of every granted Page it leaves out, read by its id (the same rules as the lead ads fallback, meta_connect.py).
+        `info` is debug_token's answer for THIS token, already checked. A Page read by id carries no tasks, so it counts as one whose messages may be answered only when Meta lets its token read its
+        Instagram conversations. Anything that goes wrong is raised: never part of a list."""
+        listed = self.graph.accounts(user_token)
+        missing = sorted(info.page_ids - {a.page.id for a in listed})[:MAX_BY_ID]
+        found: list[InstagramAccount] = []
+        for page_id in missing:
+            account = self.graph.account_by_page_id(page_id, user_token)
+            if account is not None and account.page.id == page_id:
+                allowed = self.graph.messages_readable(account.page.id, account.page.token)
+                found.append(dataclasses.replace(account, page=dataclasses.replace(account.page, tasks=frozenset({"MESSAGING" if allowed else NO_MESSAGE_ACCESS}))))
+        logger.info("instagram connect: accounts listed=%d granted_pages=%d read_by_id=%d", len(listed), len(info.page_ids), len(found))
+        return listed + found
 
     def _attach(self, sched: str, tenant_id: uuid.UUID, member_id: uuid.UUID, account: InstagramAccount, once_subscribed: Callable[[], object] | None = None) -> str:
         page = account.page
@@ -214,24 +237,30 @@ class InstagramService:
             logger.warning("instagram connect: the sign-in token waits to be deleted (%s)", exc.__class__.__name__)
 
     # ------------------------------------------------------------------------------------------------------------- the account list and the choice
-    def _signin_accounts(self, tenant_id: uuid.UUID) -> list[InstagramAccount] | None:
+    def _signin_accounts(self, tenant_id: uuid.UUID, member_id: uuid.UUID) -> list[InstagramAccount] | None:
+        """The accounts of the sign-in in flight, or None when there is none or it is not THIS member's."""
         try:
-            user_token = self.secrets.signin_token(tenant_id)
+            record = self.secrets.signin_record(tenant_id)
         except SecretStoreError:
             raise ApiError(*SECRETS_DOWN) from None
-        if user_token is None:
+        if record is None or record[2] != str(member_id):
             return None
+        user_token, who, _by = record
         try:
+            info = self.graph.inspect_token(user_token)
+            if info.valid and info.app_id == self.app_id and info.user_id and hmac.compare_digest(self.user_hash(info.user_id), who) and set(REQUIRED_PERMISSIONS) <= info.scopes:
+                return self._shared_accounts(user_token, info)
+            logger.warning("instagram connect: the kept sign-in token did not check out: only the listed accounts are offered")
             return self.graph.accounts(user_token)
         except MetaError as exc:
             raise ApiError(*(SIGNIN_EXPIRED if exc.reason == "token" else PERMISSION_MISSING if exc.reason == "permission" else META_DOWN)) from None
 
-    def accounts(self, token: str, tenant_id: uuid.UUID) -> dict[str, Any]:
+    def accounts(self, token: str, tenant_id: uuid.UUID, member_id: uuid.UUID) -> dict[str, Any]:
         """`{items: [{id, name, selected}]}`: the accounts of a fresh sign-in; afterwards the connected one. `id` is the account's, `name` its username."""
         found = self.repo.status(token, tenant_id)   # Owner or Admin of THIS business, before any secret is read
         held = found.get("ig_id")
         if found.get("signin"):
-            shared = self._signin_accounts(tenant_id)
+            shared = self._signin_accounts(tenant_id, member_id)
             if shared is not None:
                 return {"items": [{"id": a.ig_id, "name": a.username or a.page.name, "selected": a.ig_id == held} for a in shared]}
         if held:
@@ -249,7 +278,7 @@ class InstagramService:
             if held == ig_id and found.get("status") == "connected":
                 return self.status(token, tenant_id)   # a second press
             raise ApiError(*SIGNIN_EXPIRED)
-        shared = self._signin_accounts(tenant_id)
+        shared = self._signin_accounts(tenant_id, member_id)
         if shared is None:
             raise ApiError(*SIGNIN_EXPIRED)
         account = next((a for a in shared if a.ig_id == ig_id), None)
@@ -427,6 +456,8 @@ class InstagramService:
         "needs attention"; a passing trouble changes nothing."""
         for item in self.repo.checks_due(worker_token, CHECKS_PER_TICK):
             tenant_id, ig_id, page_id = uuid.UUID(str(item["tenant_id"])), str(item["ig_id"]), str(item["page_id"])
+            if not self.allows(tenant_id):
+                continue
             try:
                 page_token = self.secrets.page_token(tenant_id, page_id)
                 if page_token is None:

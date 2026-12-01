@@ -10,6 +10,7 @@ Two rules everything here keeps:
 from __future__ import annotations
 
 import base64
+import dataclasses
 import hashlib
 import hmac
 import json
@@ -27,11 +28,13 @@ from app.lead_sources import meta_gate
 from app.lead_sources.instagram_connect import InstagramService
 from app.lead_sources.meta import MetaError, signature_ok
 from app.lead_sources.meta_graph import (
+    ADVERTISE_TASK,
     LEADGEN_FIELD,
     MESSAGES_FIELD,
     REQUIRED_PERMISSIONS,
     MetaLeadsApi,
     MetaPageAccess,
+    TokenInfo,
 )
 from app.lead_sources.meta_inbox import BATCH, Arrivals, MetaLeadsInbox
 from app.lead_sources.meta_repository import MetaLeadsRepository, MetaLinkStateError
@@ -50,6 +53,8 @@ SWEEP_PATH = "/v1/integrations/meta-leads/sweep"   # the worker asks the API to 
 WORKER_ROUNDS = 3   # batches of leads one tick fetches
 CHECKS_PER_TICK = 5   # connected Pages one tick looks at (each once a day)
 CLEAN_NOW = 100   # tokens deleted in the request that cut a connection
+MAX_BY_ID = 25   # granted Pages that me/accounts did not list, read one by one
+NO_LEAD_ACCESS = "NO_LEAD_ACCESS"   # a Page read by id whose lead forms Meta refuses: listed, never chosen
 _DELETION_CODE = re.compile(r"[0-9a-f]{32}")
 T = TypeVar("T")
 _PAGE_ID = re.compile(r"[0-9]{1,32}")
@@ -122,9 +127,14 @@ class MetaLeadsService:
     def allows(self, tenant_id: uuid.UUID) -> bool:
         return meta_gate.allows(self.allowed, tenant_id)
 
+    def holds(self, token: str, tenant_id: uuid.UUID) -> bool:
+        """Does this workspace hold a Page or a sign-in? Asked with the person's own token (Owner or Admin: the database checks)."""
+        status = self.repo.status(token, tenant_id)
+        return bool(status.get("page_id") or status.get("signin"))
+
     def bind(self, arrivals: Arrivals) -> MetaLeadsService:
         """Connect receiving to the lead sources (how a row is cleaned, what runs when it has arrived)."""
-        self.inbox = MetaLeadsInbox(self.repo, self.graph, self.secrets, arrivals)
+        self.inbox = MetaLeadsInbox(self.repo, self.graph, self.secrets, arrivals, allows=self.allows)
         return self
 
     def __repr__(self) -> str:
@@ -170,7 +180,7 @@ class MetaLeadsService:
             if not set(REQUIRED_PERMISSIONS) <= info.scopes:
                 logger.info("meta connect: %d required permissions were not given", len(set(REQUIRED_PERMISSIONS) - info.scopes))
                 return "missing_permission"
-            pages = self.graph.pages(user_token)
+            pages = self._shared_pages(user_token, info)
         except MetaError as exc:
             logger.info("meta connect: refused: reason=%s %s", exc.reason, exc.detail)
             return "missing_permission" if exc.reason == "permission" else "error"
@@ -185,7 +195,7 @@ class MetaLeadsService:
             # the sign-in is recorded FIRST: whatever happens next, the worker knows there is a token to delete within the hour
             self.repo.authorized(sched, tenant_id, member_id, user_hash(info.user_id), nonce)
             try:
-                self.secrets.put_signin(tenant_id, user_token)
+                self.secrets.put_signin(tenant_id, user_token, user_hash(info.user_id), member_id)
             except SecretStoreError:
                 self._purge_signin(sched, tenant_id)   # no token was kept: the card must not offer a Page list
                 raise
@@ -197,6 +207,22 @@ class MetaLeadsService:
             return "error"
         logger.info("meta connect: signed in, pages=%d", len(pages))
         return "connected"
+
+    def _shared_pages(self, user_token: str, info: TokenInfo) -> list[MetaPageAccess]:
+        """The Pages of this sign-in: what me/accounts lists, and every Page the person granted that it leaves out, read by its id. `info` is debug_token's answer for THIS token, already checked to be
+        our app's, valid, a person's and with every required permission. An id comes from there and nowhere else (1 Dec 2026: a sign-in with one Page ticked listed none; reports from other developers
+        say Pages held in a business portfolio can be missing from me/accounts). A Page read by id comes without the person's tasks, so it counts as one they may advertise on only when Meta lets its
+        token read the Page's lead forms. Anything that goes wrong is raised: never part of a list."""
+        listed = self.graph.pages(user_token)
+        missing = sorted(info.page_ids - {p.id for p in listed})[:MAX_BY_ID]
+        found: list[MetaPageAccess] = []
+        for page_id in missing:
+            page = self.graph.page_by_id(page_id, user_token)
+            if page is not None and page.id == page_id:
+                advertises = self.graph.lead_forms_readable(page.id, page.token)
+                found.append(dataclasses.replace(page, tasks=frozenset({ADVERTISE_TASK if advertises else NO_LEAD_ACCESS})))
+        logger.info("meta connect: pages listed=%d granted=%d read_by_id=%d may_read_leads=%d token_type=%s", len(listed), len(info.page_ids), len(found), sum(p.can_advertise for p in found), info.kind or "-")
+        return listed + found
 
     def _attach(self, sched: str, tenant_id: uuid.UUID, member_id: uuid.UUID, page: MetaPageAccess, once_subscribed: Callable[[], object] | None = None) -> str:
         """Subscribe the Page, tie it to the business, store its token. The database's answer word. Nothing is changed when Meta refuses the subscription; a subscription of a Page that
@@ -228,25 +254,33 @@ class MetaLeadsService:
             logger.warning("meta connect: the sign-in token waits to be deleted (%s)", exc.__class__.__name__)
 
     # ------------------------------------------------------------------------------------------------------------- the Page list and the choice
-    def _signin_pages(self, tenant_id: uuid.UUID) -> list[MetaPageAccess] | None:
-        """The Pages of the sign-in in flight, or None when its token is gone."""
+    def _signin_pages(self, tenant_id: uuid.UUID, member_id: uuid.UUID) -> list[MetaPageAccess] | None:
+        """The Pages of the sign-in in flight, or None when its token is gone or it is not THIS member's: one Owner or Admin never lists or chooses from another's Facebook sign-in (1 Dec 2026)."""
         try:
             user_token = self.secrets.signin_token(tenant_id)
+            who = self.secrets.signin_who(tenant_id)
+            signer = self.secrets.signin_by(tenant_id)
         except SecretStoreError:
             raise ApiError(*SECRETS_DOWN) from None
-        if user_token is None:
+        if user_token is None or signer != str(member_id):
             return None
         try:
+            if who is not None:
+                info = self.graph.inspect_token(user_token)
+                # Pages are read by id only for a token that is still valid, our app's, and the SAME person's as the one kept with it
+                if info.valid and info.app_id == self.app_id and info.user_id and hmac.compare_digest(user_hash(info.user_id), who) and set(REQUIRED_PERMISSIONS) <= info.scopes:
+                    return self._shared_pages(user_token, info)
+                logger.warning("meta connect: the kept sign-in token did not check out: only the listed Pages are offered")
             return self.graph.pages(user_token)
         except MetaError as exc:
             raise ApiError(*(SIGNIN_EXPIRED if exc.reason == "token" else PERMISSION_MISSING if exc.reason == "permission" else META_DOWN)) from None
 
-    def pages(self, token: str, tenant_id: uuid.UUID) -> dict[str, Any]:
-        """`{items: [{id, name, selected}]}`. While a sign-in is fresh: the Pages it shared. Afterwards: the connected Page."""
+    def pages(self, token: str, tenant_id: uuid.UUID, member_id: uuid.UUID) -> dict[str, Any]:
+        """`{items: [{id, name, selected}]}`. While this member's own sign-in is fresh: the Pages it shared. Otherwise: the connected Page."""
         status = self.repo.status(token, tenant_id)   # Owner or Admin of THIS business, before any secret is read
         held = status.get("page_id")
         if status.get("signin"):
-            pages = self._signin_pages(tenant_id)
+            pages = self._signin_pages(tenant_id, member_id)
             if pages is not None:
                 return {"items": [{"id": p.id, "name": p.name, "selected": p.id == held} for p in pages]}
         if held:
@@ -264,7 +298,7 @@ class MetaLeadsService:
             if held == page_id and status.get("status") == "connected":
                 return {"id": page_id, "name": status.get("page_name") or page_id, "selected": True}   # a second press
             raise ApiError(*SIGNIN_EXPIRED)
-        pages = self._signin_pages(tenant_id)
+        pages = self._signin_pages(tenant_id, member_id)
         if pages is None:
             raise ApiError(*SIGNIN_EXPIRED)
         page = next((p for p in pages if p.id == page_id), None)
@@ -384,6 +418,8 @@ class MetaLeadsService:
         """Once a day for each connected Page: is our app still sent its leads, and does the token still work? What is wrong goes to "needs attention"; a passing trouble changes nothing."""
         for item in self.repo.checks_due(worker_token, CHECKS_PER_TICK):
             tenant_id, page_id = uuid.UUID(str(item["tenant_id"])), str(item["page_id"])
+            if not self.allows(tenant_id):
+                continue
             try:
                 page_token = self.secrets.page_token(tenant_id, page_id)
                 problem = "token" if page_token is None else None if self.graph.is_subscribed(page_id, page_token) else "subscription"
