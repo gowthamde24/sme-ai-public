@@ -27,6 +27,11 @@ log = logging.getLogger("app.telephony.ambience")
 
 BACKGROUNDS: tuple[str, ...] = ("off", "quiet_office", "busy_office", "call_centre", "shop", "market", "showroom", "clinic_reception", "home", "street")   # the 10 of docs/contracts/voice-styles.md section 2, in that order
 DEFAULT_BACKGROUND = "off"   # owner, 24 Nov 2026: a business that has not chosen hears no bed; a saved choice is never touched
+# A business's own background volume (owner, 1 Dec 2026), in whole dB: the gain a rehearsal in the browser puts on the same loop in the pauses. -24 is the level every call had before (nobody's calls change until they move it).
+# The range is 12 dB down to 6 dB up: at the loudest the bed is still, on average over its loop, 20 dB under the voice in the pauses and 24 dB under it while the voice speaks (a loop's own swell moves that by about 2 dB), so it can never bury speech.
+VOLUME_DEFAULT_DB = -24
+VOLUME_MIN_DB = -36
+VOLUME_MAX_DB = -18
 BED_DB = -26.0                  # under the voice's own level, in the pauses: clearly there, never over the voice (planner, 30 Nov 2026: 25 to 30 dB under speech, measured on a real sample)
 DUCK_DB = -4.0                  # while OUR voice speaks the bed goes this much lower (30 dB under): the voice always wins
 DUCK_ABOVE = 0.25               # a chunk whose RMS is above this share of the voice target counts as speech (not a breath or a pause)
@@ -53,13 +58,24 @@ LABELS: dict[str, dict[str, str]] = {
 }
 
 
-def browser_bed(sound: str, preview_url: str | None) -> dict[str, object] | None:
+def volume(word: object) -> int | None:
+    """A saved volume as stored; None: not chosen (or not a number in range): the default level."""
+    return word if type(word) is int and VOLUME_MIN_DB <= word <= VOLUME_MAX_DB else None
+
+
+def volume_change_db(saved: object) -> int:
+    """How far from the default a saved volume is, in dB (0 while nothing is saved)."""
+    chosen = volume(saved)
+    return 0 if chosen is None else chosen - VOLUME_DEFAULT_DB
+
+
+def browser_bed(sound: str, preview_url: str | None, saved_volume: object = None) -> dict[str, object] | None:
     """What a rehearsal in the browser loops as the call's background: the sound's own stored loop, and the gains that put it where a call has it (in the pauses, and while the assistant speaks).
     The stored loops are at PREVIEW_DBFS; the voice is at the target level of app/voice/loudness.py."""
     if sound == "off" or sound not in BACKGROUNDS or not preview_url:
         return None
     voice_dbfs = 20 * math.log10(loudness.TARGET_RMS / 32768)
-    gain = round(voice_dbfs + BED_DB - PREVIEW_DBFS, 1)
+    gain = round(voice_dbfs + BED_DB - PREVIEW_DBFS + volume_change_db(saved_volume), 1)
     return {"id": sound, "url": preview_url, "gain_db": gain, "speaking_gain_db": round(gain + DUCK_DB, 1)}
 
 
@@ -125,12 +141,13 @@ def mix(voice: bytes, bed: bytes) -> bytes:
 class Bed:
     """One call's bed: the shared loop and this call's own position in it. `mix_into(chunk)` returns the chunk with the next stretch of the loop added; it advances by exactly the chunk's length."""
 
-    def __init__(self, loop: bytes) -> None:
+    def __init__(self, loop: bytes, level: float = 1.0) -> None:
         if len(loop) // 2 * 2 != len(loop) or len(loop) < 4:
             raise ValueError("a bed is whole 16-bit samples")
         self._loop = loop
         self._pos = 0   # in bytes, always even
         self._gain = 1.0   # the duck: 1.0 = the bed at its own level
+        self.level = level   # the business's volume, as a factor on top of the duck (1.0 = the default level): in the pauses and under our words alike
 
     def frame(self, n_bytes: int) -> bytes:
         """The next `n_bytes` (even) of the bed, running round the loop."""
@@ -148,7 +165,7 @@ class Bed:
         floor = 10 ** (DUCK_DB / 20)
         target = floor if speaking else min(1.0, self._gain + (1.0 - floor) / RELEASE_CHUNKS)
         before, self._gain = self._gain, target
-        return mix_ducked(chunk, self.frame(len(chunk)), before, target)
+        return mix_ducked(chunk, self.frame(len(chunk)), before * self.level, target * self.level)
 
 
 @lru_cache(maxsize=8)
@@ -167,13 +184,13 @@ def _loop(name: str, rate: int, directory: str) -> bytes | None:
     return scale_to(pcm, bed_rms())
 
 
-def load_bed(name: str, rate: int = BED_RATE, directory: Path | None = None) -> Bed | None:
+def load_bed(name: str, rate: int = BED_RATE, directory: Path | None = None, volume_db: object = None) -> Bed | None:
     """A new Bed of the named background at the line's sample rate, or None (off, unknown, file missing or unusable). Never raises."""
     if name not in BACKGROUNDS or name == "off":
         return None
     try:
         loop = _loop(name, rate, str(directory or DATA))
-        return Bed(loop) if loop else None
+        return Bed(loop, 10 ** (volume_change_db(volume_db) / 20)) if loop else None
     except Exception as exc:  # noqa: BLE001 - never a failed call because of the bed
         log.warning("ambience_unavailable name=%s %s", name, exc.__class__.__name__)
         return None

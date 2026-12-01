@@ -7,7 +7,7 @@ from __future__ import annotations
 from datetime import datetime
 from typing import Annotated, Literal
 
-from pydantic import BaseModel, ConfigDict, Field, StrictBool
+from pydantic import BaseModel, ConfigDict, Field, StrictBool, StrictInt
 
 Tone = Literal["friendly", "respectful", "quick", "professional", "calm_caring", "cheerful", "confident"]
 Background = Literal["off", "quiet_office", "busy_office", "call_centre", "shop", "market", "showroom", "clinic_reception", "home", "street"]
@@ -75,10 +75,21 @@ class BackgroundOption(_Strict):
     sample_url: str | None = None   # "/v1/background-samples/<id>.mp3": a 6 s voice-free loop, pre-recorded; null for Off (docs/contracts/voice-styles.md section 2)
 
 
+class BackgroundVolumeOut(_Strict):
+    """How loud the background is, in whole dB (the gain a browser puts on the sample loop in the pauses; under the assistant's voice it is 4 dB lower). `saved` false: the default, today's level."""
+
+    value_db: int
+    min_db: int
+    max_db: int
+    default_db: int
+    saved: bool
+
+
 class BackgroundOut(_Strict):
     value: Background
     saved: bool
     options: list[BackgroundOption]
+    volume: BackgroundVolumeOut
 
 
 class SayAiOut(_Strict):
@@ -135,5 +146,6 @@ class HowAssistantSpeaksIn(_Strict):
     say_ai_when_greeting: StrictBool | None = None   # greet with "I'm the AI assistant of {business}" (true, the default) or the name only (false: only with the undertaking, else 409 ai_undertaking_required); `null` = back to the default. A non-boolean is a 422.
     follow_up_with: FollowUpIn | None = None   # who the assistant says will follow up; `null` = back to the business type's default
     background: Background | None = None   # the quiet bed under the assistant's voice on calls; `null` = back to the default (off)
+    background_volume_db: Annotated[StrictInt, Field(ge=-36, le=-18)] | None = None   # how loud it is; `null` = back to the default level
     words: dict[Language, WordsIn | None] | None = None
     introduce_as: IntroduceIn | None = None
