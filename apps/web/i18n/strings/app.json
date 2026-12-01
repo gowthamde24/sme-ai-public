@@ -79028,10 +79028,10 @@
   }
  },
  "lf.demo": {
-  "en": "Made-up businesses for the demo",
-  "te": "డెమో కోసం డమ్మీ బిజినెస్‌లు",
-  "hi": "डेमो के लिए बनाए गए नकली बिज़नेस",
-  "kn": "ಡೆಮೋಗಾಗಿ ಕಲ್ಪಿತ ವ್ಯಾಪಾರಗಳು",
+  "en": "Simulated: made-up businesses",
+  "te": "Simulated: తయారు చేసిన బిజినెస్‌లు",
+  "hi": "Simulated: बनाए हुए बिज़नेस",
+  "kn": "Simulated: ತಯಾರಿಸಿದ ವ್ಯಾಪಾರಗಳು",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
@@ -89941,10 +89941,10 @@
   }
  },
  "lf.demo@organisations": {
-  "en": "Made-up organisations for the demo",
-  "te": "డెమో కోసం డమ్మీ ఆర్గనైజేషన్లు",
-  "hi": "डेमो के लिए बनाई गई नकली संस्थाएँ",
-  "kn": "ಡೆಮೋಗಾಗಿ ಕಲ್ಪಿತ ಸಂಸ್ಥೆಗಳು",
+  "en": "Simulated: made-up organisations",
+  "te": "Simulated: తయారు చేసిన సంస్థలు",
+  "hi": "Simulated: बनाई हुई संस्थाएँ",
+  "kn": "Simulated: ತಯಾರಿಸಿದ ಸಂಸ್ಥೆಗಳು",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",

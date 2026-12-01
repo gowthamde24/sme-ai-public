@@ -7,12 +7,25 @@ export const NAV = [
   { key: "businesses", label: "Businesses", href: "/staff/businesses" },
   { key: "support", label: "Support", href: "/staff/support" },
   { key: "money", label: "Money", href: "/staff/invoices" },
+  { key: "contacts", label: "Contact requests", href: "/staff/contacts" },
   { key: "usage", label: "Usage & cost" },
   { key: "health", label: "Health" },
   { key: "compliance", label: "Compliance" },
   { key: "audit", label: "Audit log" },
 ] as const;
 export type NavKey = (typeof NAV)[number]["key"];
+
+export const CONTACTS = {
+  title: "Contact requests",
+  logged: "Messages from the public “Talk to us” form, newest first. Every time this page is read, it is written to the staff log.",
+  empty: "No messages.",
+  ist: "IST",
+  goodTime: "Good time:",
+  callOk: "Ticked: may be called about this enquiry.",
+  callNo: "Did not tick “call me”: reply in writing.",
+  notRoleTitle: "Not for your role",
+  notRole: "Contact requests are read by the owner and support staff.",
+};
 
 export const ROLE_BADGE: Record<string, string> = { owner: "OWNER", support: "SUPPORT", finance: "FINANCE" };
 

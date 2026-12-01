@@ -44,7 +44,7 @@ describe("/retailers: the Prospects tab", () => {
   it("an owner sees the box, the list best fit first with the badge, the why and the source, and the demo label; the screen decides again first", async () => {
     render(await ProspectsPage(props()));
     expect(screen.getByRole("heading", { level: 1, name: "Find customers" })).toBeInTheDocument();
-    expect(screen.getByText("Made-up businesses for the demo")).toBeInTheDocument();
+    expect(screen.getByText("Simulated: made-up businesses")).toBeInTheDocument();
     expect(screen.getByRole("textbox", { name: "Find new retailers in …" })).toBeInTheDocument();
     expect(lf.redecideProspects).toHaveBeenCalledWith("tok", T);
     expect(lf.listProspects).toHaveBeenCalledWith("tok", T, { status: null, label: null, cursor: null, limit: 50 });
@@ -73,7 +73,7 @@ describe("/retailers: the Prospects tab", () => {
     render(await ProspectsPage(props()));
     expect(screen.getAllByText("Google Maps")).toHaveLength(1);
     // a made-up row in a workspace that searches Google says what it is on the row itself
-    expect(within(document.querySelector('[data-prospect="b1b1b1b1-0000-4000-8000-000000000002"]') as HTMLElement).getByText("Made-up businesses for the demo")).toBeInTheDocument();
+    expect(within(document.querySelector('[data-prospect="b1b1b1b1-0000-4000-8000-000000000002"]') as HTMLElement).getByText("Simulated: made-up businesses")).toBeInTheDocument();
   });
   it("a salesperson gets the list and the box, and no practice call", async () => {
     fetchTenant.mockResolvedValue(tenant("sales"));
