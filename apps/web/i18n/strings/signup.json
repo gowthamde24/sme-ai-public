@@ -1202,5 +1202,93 @@
    "hi": "reviewed",
    "kn": "reviewed"
   }
+ },
+ "checkemail.sentto": {
+  "en": "We sent it to {address}.",
+  "te": "{address} కి పంపాం.",
+  "hi": "हमने इसे {address} पर भेजा है।",
+  "kn": "{address} ಗೆ ಕಳುಹಿಸಿದ್ದೇವೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "checkemail.again": {
+  "en": "Send it again",
+  "te": "మళ్లీ పంపండి",
+  "hi": "फिर से भेजें",
+  "kn": "ಮತ್ತೆ ಕಳುಹಿಸಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "checkemail.again.sent": {
+  "en": "Sent again. Look in your inbox and the spam folder.",
+  "te": "మళ్లీ పంపాం. ఇన్‌బాక్స్, స్పామ్ ఫోల్డర్ చూడండి.",
+  "hi": "फिर से भेज दिया। इनबॉक्स और स्पैम फ़ोल्डर देखें।",
+  "kn": "ಮತ್ತೆ ಕಳುಹಿಸಿದ್ದೇವೆ. ಇನ್‌ಬಾಕ್ಸ್ ಮತ್ತು ಸ್ಪ್ಯಾಮ್ ಫೋಲ್ಡರ್ ನೋಡಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "checkemail.again.wait": {
+  "en": "Please wait a little before asking again.",
+  "te": "మళ్లీ అడగడానికి ముందు కొంచెం ఆగండి.",
+  "hi": "दोबारा माँगने से पहले थोड़ा रुकिए।",
+  "kn": "ಮತ್ತೆ ಕೇಳುವ ಮೊದಲು ಸ್ವಲ್ಪ ಕಾಯಿರಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "checkemail.again.fail": {
+  "en": "We could not send it just now. Try again in a few minutes.",
+  "te": "ఇప్పుడు పంపలేకపోయాం. కొన్ని నిమిషాల తర్వాత మళ్లీ ప్రయత్నించండి.",
+  "hi": "अभी नहीं भेज सके। कुछ मिनट बाद फिर कोशिश करें।",
+  "kn": "ಈಗ ಕಳುಹಿಸಲು ಆಗಲಿಲ್ಲ. ಕೆಲವು ನಿಮಿಷಗಳ ನಂತರ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "checkemail.different": {
+  "en": "Use a different e-mail",
+  "te": "వేరే ఈమెయిల్ వాడండి",
+  "hi": "दूसरा ईमेल इस्तेमाल करें",
+  "kn": "ಬೇರೆ ಈಮೇಲ್ ಬಳಸಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "checkemail.bounced": {
+  "en": "We could not deliver the e-mail to that address. Check that it is spelt right, or use a different address.",
+  "te": "ఆ అడ్రస్‌కి ఈమెయిల్ చేర్చలేకపోయాం. స్పెల్లింగ్ సరైనదో చూడండి, లేదా వేరే అడ్రస్ వాడండి.",
+  "hi": "उस पते पर ईमेल नहीं पहुँचा सके। जाँचिए कि वर्तनी सही है, या दूसरा पता इस्तेमाल कीजिए।",
+  "kn": "ಆ ವಿಳಾಸಕ್ಕೆ ಈಮೇಲ್ ತಲುಪಿಸಲು ಆಗಲಿಲ್ಲ. ಕಾಗುಣಿತ ಸರಿಯಿದೆಯೇ ನೋಡಿ, ಅಥವಾ ಬೇರೆ ವಿಳಾಸ ಬಳಸಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "checkemail.delayed": {
+  "en": "The e-mail is taking longer than usual. You can ask for it again.",
+  "te": "ఈమెయిల్ రావడానికి మామూలు కంటే ఎక్కువ సమయం పడుతోంది. మళ్లీ అడగవచ్చు.",
+  "hi": "ईमेल आने में सामान्य से ज़्यादा समय लग रहा है। आप इसे फिर से माँग सकते हैं।",
+  "kn": "ಈಮೇಲ್ ಬರಲು ಸಾಮಾನ್ಯಕ್ಕಿಂತ ಹೆಚ್ಚು ಸಮಯ ಹಿಡಿಯುತ್ತಿದೆ. ಮತ್ತೆ ಕೇಳಬಹುದು.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
  }
 }

@@ -10,7 +10,7 @@ import { isCanonicalUuid } from "./crm";
  *   POST /v1/signup/phone/verify {code}
  *   POST /v1/tenants/{t}/billing/trial-claim   the free credits, once per person (always 200)
  */
-export type SignupStatus = { open: boolean; termsVersion: string; privacyVersion: string; aupVersion: string; emailConfirmed: boolean; emailBlocked: boolean; consentDone: boolean; phoneVerified: boolean; trialClaimed: boolean };
+export type SignupStatus = { open: boolean; termsVersion: string; privacyVersion: string; aupVersion: string; emailConfirmed: boolean; emailBlocked: boolean; consentDone: boolean; phoneVerified: boolean; trialClaimed: boolean; /** C1's `phone_required` (signup.md, e-mail-only mode): false = the phone step is optional. An API that does not send it, or any other value, means required. */ phoneRequired: boolean };
 const isRec = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
 const VERSION = /^[a-z0-9][a-z0-9.-]{0,29}$/;
 export const isPolicyVersion = (v: unknown): v is string => typeof v === "string" && VERSION.test(v);
@@ -18,7 +18,7 @@ export const isPolicyVersion = (v: unknown): v is string => typeof v === "string
 export function parseSignupStatus(json: unknown): SignupStatus {
   if (!isRec(json)) throw new ApiContractError("signup status");
   const v = (k: string): string => (typeof json[k] === "string" && VERSION.test(json[k] as string) ? (json[k] as string) : (() => { throw new ApiContractError(k); })());
-  return { open: json.open === true, termsVersion: v("terms_version"), privacyVersion: v("privacy_version"), aupVersion: v("aup_version"), emailConfirmed: json.email_confirmed === true, emailBlocked: json.email_blocked === true, consentDone: json.consent_done === true, phoneVerified: json.phone_verified === true, trialClaimed: json.trial_claimed === true };
+  return { open: json.open === true, termsVersion: v("terms_version"), privacyVersion: v("privacy_version"), aupVersion: v("aup_version"), emailConfirmed: json.email_confirmed === true, emailBlocked: json.email_blocked === true, consentDone: json.consent_done === true, phoneVerified: json.phone_verified === true, trialClaimed: json.trial_claimed === true, phoneRequired: json.phone_required !== false };
 }
 
 /**

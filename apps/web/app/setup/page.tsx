@@ -71,7 +71,7 @@ export default async function SetupPage() {
       </main>
     );
   const status = signup.kind === "status" ? signup.status : null;
-  const pending = status && status.open ? (!status.consentDone ? "consent" : !status.phoneVerified ? "phone" : null) : null;
+  const pending = status && status.open ? (!status.consentDone ? "consent" : !status.phoneVerified && status.phoneRequired ? "phone" : null) : null;
   if (status && pending) {
     const words: Record<string, string> = {};
     for (const k of ["su.terms", "su.privacy", "su.aup", "su.read.terms", "su.read.privacy", "su.read.aup", "su.agree", "su.phone.l", "su.phone.h", "su.phone.send", "su.code.sent", "su.code.l", "su.code.verify", "su.code.resend", "su.err.signup_closed", "su.err.email_unconfirmed", "su.err.email_not_allowed", "su.err.rate_limited", "su.err.phone_taken", "su.err.phone_code_unavailable", "su.err.validation_error", "su.err.code_wrong", "su.err.code_expired", "su.err.code_missing", "su.err.code_locked", "su.err.version_outdated", "su.err.unavailable"] as const) words[k] = t(k);

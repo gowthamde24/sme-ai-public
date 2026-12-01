@@ -1,12 +1,13 @@
 "use server";
 
-import { headers } from "next/headers";
+import { cookies, headers } from "next/headers";
 
 import { DEFAULT_BUSINESS_NAME } from "@/lib/packs/signup";
 
 import { clientIp, sharedSignupLimiter } from "@/lib/auth/signup-limit";
 import { isSignupOpen } from "@/lib/auth/signup-open";
-import { dpdpScreens } from "@/lib/screens/flag";
+import { signupMailCookie, readSignupMail } from "@/lib/auth/signup-mail";
+import { dpdpScreens, signupBouncesScreens } from "@/lib/screens/flag";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
 import type { SignUpInput, SignUpResult } from "@/lib/api/signup";
@@ -31,9 +32,16 @@ export async function signUp(input: SignUpInput): Promise<SignUpResult> {
     // the marketing box only counts as exactly true, and only while the consent API is on (job DQ part 2)
     marketingOptIn: input?.marketingOptIn === true && dpdpScreens() !== "off",
   };
-  return runSignUp(filled, {
+  const result = await runSignUp(filled, {
     auth: supabase.auth,
     limiter: sharedSignupLimiter(),
     ip: clientIp(await headers()),
   });
+  // SIGNUP_BOUNCES_SCREENS: keep the address for an hour in this browser's own cookie, so the check-your-e-mail page can offer "Send it again" (a person has no session before the mail is confirmed)
+  const typed = readSignupMail(typeof input?.email === "string" ? input.email : null);
+  if (result.ok && typed && signupBouncesScreens() === "on") {
+    const c = signupMailCookie(typed);
+    (await cookies()).set(c.name, c.value, c.options);
+  }
+  return result;
 }
