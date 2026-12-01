@@ -89,6 +89,11 @@ export function JobLine({ job, words, base, actions }: { job: Job; words: Words;
             <span aria-hidden="true" className={`mt-[7px] size-2 shrink-0 rounded-full ${needs ? "bg-brand" : off ? "border border-muted" : "bg-green-text"}`} />
             <span className={needs ? "font-medium text-brand-text" : ""}>{status}</span>
           </span>
+          {job.week && (job.week.calls !== null || job.week.visits !== null) ? (
+            <span data-part="job-week" className="block text-sm text-muted">
+              {[job.week.calls !== null ? t("jobs.week.calls", { n: job.week.calls }) : null, job.week.visits !== null ? t("jobs.week.visits", { n: job.week.visits }) : null].filter(Boolean).join(" · ")}
+            </span>
+          ) : null}
           {job.speaks ? <SpeaksChips speaks={job.speaks} t={t} words={words} /> : null}
           {error ? (
             <span role="alert" className="block text-sm text-red-text">

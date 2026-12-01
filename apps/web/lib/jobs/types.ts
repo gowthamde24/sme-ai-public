@@ -37,6 +37,8 @@ export type Job = {
   speaks?: JobSpeaks | null;
   /** The staging preview ("my business") drew this from the sample data because the API route is not there yet (lib/screens/preview.ts); never set otherwise. */
   sample?: true;
+  /** C1's jobs/week: the last seven days' calls and visits for this job (null = it has no such thing); absent = the numbers could not be read. */
+  week?: { calls: number | null; visits: number | null };
 };
 /** `voice` is the catalogue id, `voiceName` its first name ("Ramya"; the chip shows the name). The number is only ever the shop's. */
 export type JobSpeaks = { language: string | null; voice: string | null; voiceName: string | null; number: string | null };
