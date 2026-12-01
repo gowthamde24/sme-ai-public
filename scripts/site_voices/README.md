@@ -7,7 +7,7 @@
   - The sample calls' customers: Sindhu (Telugu), Rohan (Hindi), Daniel (English). All are catalogue voices (`services/ai-api/app/conversation/data/voices.json`).
 - `render.py`: renders the clips with Cartesia `sonic-3.6`.
   - Each clip comes with its word timestamps, as Opus 48 kbps in WebM plus AAC 48 kbps in MP4 for browsers without Opus.
-  - Everything goes into `apps/web/public/audio/site/`, with `manifest.json` for the web.
+  - Everything goes into `apps/web/public/audio/site/`, with `manifest.json` for the web. **That folder is git-ignored and its files are not in the repository (removed 1 Dec 2026): adding them publishes them. They are published only with the speech provider's written permission and the owner's release yes.**
   - Only changed clips are rendered again.
   - Run: `CARTESIA_API_KEY=… python scripts/site_voices/render.py`. The key comes from the environment (Secret Manager `sme-cartesia-api-key`) and is never printed or stored.
 
