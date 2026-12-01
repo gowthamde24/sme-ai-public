@@ -60,3 +60,28 @@ The first save of the panel writes `tone` into the document and leaves `address`
 * While nothing is saved, calls keep the level they had before. The same saved value is used by incoming calls, outgoing calls and practice calls, in the assistant's words and in the pauses.
 * At the loudest the background is, on average over its loop, 16 dB under the voice in the pauses and 20 dB under it while the voice speaks.
 * The same day: all ten background sounds can be saved (seven of them were refused when saved).
+
+## How the assistant addresses callers (1 Dec 2026; planner's decision). CONTRACT: the API side is being built
+
+One choice for the business, on `GET/PUT /v1/tenants/{t}/how-assistant-speaks` (same roles and second-factor rule as the rest of this screen: PUT is Owner).
+
+`GET` adds:
+```json
+"caller_address": {"value": "when_clear", "default": "when_clear", "saved": false, "languages": ["te"], "options": ["when_clear", "andi_only"]}
+```
+`PUT {"caller_address": "when_clear" | "andi_only" | null}`: `null` goes back to the default. A body without the key keeps what is saved. Any other word: 422, nothing is saved.
+
+| value | meaning | suggested English on the screen |
+|---|---|---|
+| `when_clear` (default) | The rule of 30 Nov: అండీ, and సార్ or మేడం only once it is clear (the caller says it, the business's record says it, or their own words leave no doubt; never from the voice or from a name that could be either) | "సార్ / మేడం once it is clear, అండీ until then" |
+| `andi_only` | Never సార్ or మేడం | "Always అండీ" |
+
+There is deliberately no "always sir" or "always madam": it would call people wrongly.
+
+**Suggested question:** "How should the assistant address callers?" with the line "Telugu calls only."
+
+**Applies to:** Telugu on incoming calls, the Owner's test call, outgoing calls with a goal, and the rehearsal in the browser. Both choices are held twice: in the call's instructions and in the last filter before speech (`andi_only` removes the words even if the model writes them).
+
+**Other languages are not changed by this setting.** Today on a call in any other language the instructions say never to call anybody sir or madam (use the neutral polite form), and the last filter removes such words.
+
+**No database migration:** the value is kept in the saved speech settings document (`talk_training.doc.caller_address`).
