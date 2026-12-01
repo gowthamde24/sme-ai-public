@@ -113,7 +113,10 @@ class FallbackTts:
             set_pace(self.pace)
         set_style = getattr(engine, "set_style", None)
         if set_style is not None:
-            set_style(style_voice.settings_for(self.style, "sarvam" if choice.engine != "cartesia" else "cartesia"))   # the style's real voice settings (pitch, loudness, temperature, volume, emotion); empty for friendly   # an engine that can speak faster or slower is told the workspace's speed before every piece
+            family = "sarvam" if choice.engine != "cartesia" else "cartesia"
+            # a NAMED TUNED VOICE brings its own delivery numbers (docs/contracts/tuned-voices.md); a speaking style other than friendly overrides the keys it sets
+            own = self.config.resolve(language, self._chosen.get(language), self.gender).delivery.get(family, {})
+            set_style({**own, **style_voice.settings_for(self.style, family)})   # the style's real voice settings (pitch, loudness, temperature, volume, emotion); empty for friendly   # an engine that can speak faster or slower is told the workspace's speed before every piece
         return engine
 
     async def prewarm(self) -> None:

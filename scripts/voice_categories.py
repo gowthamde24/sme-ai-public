@@ -69,7 +69,7 @@ def recommended_ids(voices: list[dict], sl: dict[str, str]) -> set[str]:
 
 def main() -> int:
     text = DATA.read_text(encoding="utf-8")
-    voices = json.loads(text)["catalogue"]
+    voices = [v for v in json.loads(text)["catalogue"] if "preset" not in v]   # a named tuned voice (docs/contracts/tuned-voices.md) takes everything from its base voice
     sl = {v["id"]: sounds_like(v) for v in voices}
     rec = recommended_ids(voices, sl)
     out: list[str] = []
@@ -95,7 +95,7 @@ def main() -> int:
             out.append(f'   "sounds_like": "{sl[current]}",')
             out.append(f'   "best_for": {json.dumps(BEST_FOR[sl[current]])},')
     new = "\n".join(out)
-    after = json.loads(new)["catalogue"]   # still valid JSON
+    after = [v for v in json.loads(new)["catalogue"] if "preset" not in v]   # still valid JSON
     if "--check" not in sys.argv:
         DATA.write_text(new, encoding="utf-8")
     print("language gender: voices | recommended | sounds_like spread")

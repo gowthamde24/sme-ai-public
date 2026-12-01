@@ -56,7 +56,7 @@ def test_the_default_config_has_bulbul_v4_first_for_te_hi_kn_and_cartesia_first_
 def test_bulbul_v3_is_not_a_choice_anywhere() -> None:
     raw = json.loads(DEFAULT_FILE.read_text(encoding="utf-8"))
     assert "sarvam_v3" not in json.dumps(raw)
-    assert {e["id"] for e in raw["catalogue"] if "bulbul:v3" in json.dumps(e)} == {e["id"] for e in raw["catalogue"] if e["language"] == "ml"}, "Bulbul v3 only where v4 Flash has no language (Malayalam)"
+    assert {e["id"] for e in raw["catalogue"] if "bulbul:v3" in json.dumps(e)} == {e["id"] for e in raw["catalogue"] if e.get("language") == "ml"}, "Bulbul v3 only where v4 Flash has no language (Malayalam)"
     bad = copy.deepcopy(raw)
     bad["catalogue"][0]["fallback"]["engine"] = "sarvam_v3"
     with pytest.raises(ValueError, match="engine must be one of"):
@@ -82,7 +82,7 @@ def test_the_config_is_data_a_voice_swaps_without_touching_code(tmp_path: Path) 
         (lambda r: r.update(first_audio_timeout_ms=50), "first_audio_timeout_ms"),
         (lambda r: r["catalogue"][0]["primary"].pop("voice"), "model and voice are required"),
         (lambda r: r["catalogue"][0]["fallback"].update(engine="cartesia"), "different engine"),
-        (lambda r: r.update(catalogue=[e for e in r["catalogue"] if not (e["language"] == "en" and e["gender"] == "female" and e["default"])]), "language en needs exactly one female default"),
+        (lambda r: r.update(catalogue=[e for e in r["catalogue"] if not (e.get("language") == "en" and e.get("gender") == "female" and e.get("default")) and not e.get("id", "").startswith("en-janvi_call")]), "language en needs exactly one female default"),
     ],
 )
 def test_a_broken_config_is_refused_with_a_reason(mutate: Any, message: str) -> None:

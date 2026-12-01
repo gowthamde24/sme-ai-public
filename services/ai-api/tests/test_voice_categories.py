@@ -59,6 +59,7 @@ def test_the_recommended_voices_cover_most_of_the_styles_across_the_catalogue() 
 def test_the_script_is_idempotent_on_the_shipped_file() -> None:
     mod = _script()
     raw = json.loads((ROOT / "services/ai-api/app/conversation/data/voices.json").read_text(encoding="utf-8"))["catalogue"]
+    raw = [v for v in raw if "preset" not in v]   # a named tuned voice takes everything from its base voice
     sl = {v["id"]: mod.sounds_like(v) for v in raw}
     assert {v["id"] for v in raw if v["recommended"] and v["language"] in RECOMMENDED_LANGS} == mod.recommended_ids(raw, sl)
 
@@ -96,7 +97,7 @@ def test_the_api_returns_the_fields_and_filters_by_each() -> None:
 
 def test_group_sizes_per_language_are_what_the_report_says() -> None:
     """The thin groups the planner asked about: Telugu 13 voices, Kannada 7, Tamil 12, Malayalam 2 (every voice is listed)."""
-    per = Counter(v.language for v in voices())
+    per = Counter(v.language for v in voices() if not v.tuned)   # the plain voices: a named tuned voice repeats its base voice
     assert (per["te"], per["kn"]) == (13, 7) and per["hi"] > 100 and per["en"] > 60
 
 
