@@ -79,6 +79,7 @@ export default async function LeadSourcesRoute({
   const list =
     read.mode === "ok" ? (
       <LazyLeadSources
+        metaConnect={metaConnectScreens() !== "off"}
         words={words}
         base={`/app/tenants/${tenantId}`}
         test={sourcesMode() === "mock"}

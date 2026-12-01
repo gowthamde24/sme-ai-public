@@ -20,8 +20,10 @@ const need = <T>(v: T | null): T => {
 };
 const post = (body: unknown = {}): RequestInit => ({ method: "POST", body: JSON.stringify(body) });
 
+const META_REFUSALS: Readonly<Record<string, SourceError>> = { meta_signin_expired: "meta_signin", meta_page_unavailable: "meta_gone", meta_page_no_advertise: "meta_advertise", meta_page_taken: "meta_taken", meta_disconnect_first: "meta_first", meta_permission_missing: "meta_permission", meta_source_limit: "meta_limit", meta_try_later: "slow", meta_unavailable: "down", meta_secret_unavailable: "down" };
 export function sourceErrorOf(error: unknown): SourceError {
   if (!(error instanceof ApiRequestError)) return "down";
+  if (Object.prototype.hasOwnProperty.call(META_REFUSALS, error.code)) return META_REFUSALS[error.code];
   if (error.code === "key_rejected" || error.code === "invalid_key" || error.code === "indiamart_key_rejected") return "badkey";
   if (error.code === "consent_required") return "consent_required"; // 422: JOBS' consent tick was not sent (the web shows the same sentence as the tick)
   if (error.code === "not_connected") return "notconnected";
