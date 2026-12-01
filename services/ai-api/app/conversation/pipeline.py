@@ -141,6 +141,8 @@ class Conversation:
         self.audio_turn_mode, self.audio_tail = audio_turn_mode, audio_tail
         self._command_turn = False
         self._audio_job: asyncio.Future[tuple[float | None, float]] | None = None
+        self._stt_closing: asyncio.Future[Any] | None = None   # the last recogniser connection, still closing behind the reply
+        self._stt_closes: set[asyncio.Future[Any]] = set()     # held until each has finished
         self._audio_p: float | None = None
         # B2/B3: the line can be paused for a possible interruption and picked up again; what was actually heard is what the history keeps
         self._gate = asyncio.Event()
@@ -214,7 +216,9 @@ class Conversation:
 
     async def _listen_once(self, source: AudioSource, tm: TurnTimings, first_within_s: float | None = None, interrupt: bool = True) -> str | None:
         """One recogniser turn. `first_within_s`: give up (None) when the caller does not start talking again within that time."""
+        await self._last_stt_closed()   # never two connections reading the caller's audio at once
         events = self.stt.events(source.frames())
+        handed_over = False
         try:
             first = True
             while True:
@@ -259,12 +263,34 @@ class Conversation:
                     if self._spec is not None and _same_words(self._spec.text, ev.text) is False:
                         self._drop_spec()   # what was confirmed is not what the model was started on
                     await self._finish_audio_job(tm)
+                    handed_over = True
                     return ev.text.strip() or None
         finally:
             self._cancel_timer()
             aclose = getattr(events, "aclose", None)
             if aclose is not None:
-                await aclose()
+                if handed_over:
+                    self._close_behind(aclose())   # closing is a round trip to the recogniser: the reply must not wait for it (1 Dec 2026)
+                else:
+                    await aclose()
+
+    STT_CLOSE_WAIT_S = 1.0   # the next listening waits at most this long for the last close: a connection that will not close must not leave the assistant deaf
+
+    def _close_behind(self, closing: Any) -> None:
+        task = asyncio.ensure_future(closing)
+        self._stt_closing = task
+        self._stt_closes.add(task)
+        task.add_done_callback(self._stt_close_done)
+
+    def _stt_close_done(self, task: asyncio.Future[Any]) -> None:
+        self._stt_closes.discard(task)
+        if not task.cancelled() and task.exception() is not None:   # the final words were already in hand: nothing is lost
+            log.warning("conversation_stt_close_failed error=%s", type(task.exception()).__name__)
+
+    async def _last_stt_closed(self) -> None:
+        task, self._stt_closing = self._stt_closing, None
+        if task is not None and not task.done():
+            await asyncio.wait({task}, timeout=self.STT_CLOSE_WAIT_S)
 
     async def respond(self, user_text: str, tm: TurnTimings | None = None) -> TurnTimings:
         tm = tm or TurnTimings()
