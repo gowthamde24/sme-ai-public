@@ -20,6 +20,7 @@ from app.autoreply.rules import (
     product_of,
     promises_follow_up,
 )
+from app.autoreply.send_on_request import SendOnRequestFlow
 from app.opening.honesty import ensure_honest
 from app.tenancy.repository import RepositoryError, TokenRejected
 
@@ -37,8 +38,9 @@ class Result:
 
 
 class AutoReplyRunner:
-    def __init__(self, repository: AutoReplyRepository, drafter: Drafter, booking: BookingFlow | None = None, today: Callable[[], date] | None = None, employees_on: bool = False) -> None:
+    def __init__(self, repository: AutoReplyRepository, drafter: Drafter, booking: BookingFlow | None = None, today: Callable[[], date] | None = None, employees_on: bool = False, send_on_request: SendOnRequestFlow | None = None) -> None:
         self._repository, self._drafter, self._employees_on = repository, drafter, employees_on
+        self._send_on_request = send_on_request   # SEND_ON_REQUEST: None = never looks (the flag is off)
         self._today = today or (lambda: (datetime.now(UTC) + timedelta(hours=5, minutes=30)).date())   # India time
         # the Postgrest repository also speaks the booking calls (appointment booking); a repository without them (a test's) has no booking flow
         self._booking: BookingFlow | None = booking if booking is not None else (BookingFlow(repository) if hasattr(repository, "offer_slots") else None)  # type: ignore[arg-type]
@@ -105,6 +107,7 @@ class AutoReplyRunner:
                 result.answered += 1
             return
         item = self._with_notes(token, item)
+        request_held = self._send_on_request is not None and self._send_on_request.holds_the_reply(token, item, employee_may_send_media=bool((item.get("autonomy") or {}).get("may_send_media", True)))
         draft = self._drafter.draft(item)
         if draft is None:
             self._repository.skip(token, enquiry, "model unavailable or unusable")
@@ -114,6 +117,8 @@ class AutoReplyRunner:
         said, gloss = ensure_honest(str(item.get("text", "")), draft.text, draft.gloss_en, draft.language, str(item.get("business") or "the business"))
         draft = replace(draft, text=said, gloss_en=gloss)
         reason = must_hand_over(str(item.get("text", "")), confidence=draft.confidence, model_wants_person=draft.wants_person)
+        if reason is None and request_held:   # the customer asked for a quote or something that is about money: the Owner answers (send-on-request)
+            reason = "send_on_request"
         if reason is None and item.get("never_say"):   # a reply with a word this employee never says is held for the owner, not sent
             from app.talk_training.guard import violates
 

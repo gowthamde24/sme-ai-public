@@ -11,6 +11,7 @@ from dataclasses import dataclass
 from typing import Protocol, TypeVar
 
 from app.send_on_request.gate import DEFAULT_DAILY_LIMIT, Facts, Kind
+from app.tenancy.repository import TokenRejected
 
 logger = logging.getLogger("app.send_on_request.facts")
 _T = TypeVar("_T")
@@ -51,6 +52,8 @@ def _read(name: str, read: object, default: _T) -> _T:
     """One read; any failure or a wrong type gives the not-allowed default (a log line with the name only)."""
     try:
         got = read()  # type: ignore[operator]
+    except TokenRejected:
+        raise   # a refused token is the worker's to see, never a "not allowed" fact
     except Exception as exc:  # noqa: BLE001 - a failing read must never become a send
         logger.warning("send_on_request: could not read %s (%s)", name, exc.__class__.__name__)
         return default

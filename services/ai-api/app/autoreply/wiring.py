@@ -7,7 +7,9 @@ import logging
 from app.autoreply.drafter import AnthropicDrafter
 from app.autoreply.repository import PostgrestAutoReplyRepository
 from app.autoreply.runner import AutoReplyRunner
+from app.autoreply.send_on_request import SendOnRequestFlow
 from app.config import Settings
+from app.send_on_request.repository import PostgrestSendOnRequestRepository
 
 logger = logging.getLogger("app.autoreply")
 
@@ -21,4 +23,5 @@ def build_auto_reply(settings: Settings, rest_url: str, anon_key: str) -> AutoRe
     if missing:
         logger.warning("automatic replies are off: %s", ", ".join(missing))
         return None
-    return AutoReplyRunner(PostgrestAutoReplyRepository(rest_url, anon_key), AnthropicDrafter(key, model), employees_on=bool(getattr(settings, "employees", False)))
+    flow = SendOnRequestFlow(PostgrestSendOnRequestRepository(rest_url, anon_key)) if bool(getattr(settings, "send_on_request", False)) else None   # SEND_ON_REQUEST
+    return AutoReplyRunner(PostgrestAutoReplyRepository(rest_url, anon_key), AnthropicDrafter(key, model), employees_on=bool(getattr(settings, "employees", False)), send_on_request=flow)
