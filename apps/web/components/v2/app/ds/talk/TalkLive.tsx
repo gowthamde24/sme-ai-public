@@ -152,9 +152,9 @@ function Notes({ live, t }: { live: Live; t: ReturnType<typeof makeT> }) {
     : null;
   return (
     <>
-      {live.outcome ? (
+      {live.outcome || live.followUp ? (
         <div className="mt-2">
-          <PracticeOutcome outcome={live.outcome} words={(k) => t(k)} prefix="tv6.talk.outcome" />
+          <PracticeOutcome outcome={live.outcome} followUp={live.followUp} words={(k) => t(k)} prefix="tv6.talk.outcome" />
         </div>
       ) : null}
       {live.connecting ? (

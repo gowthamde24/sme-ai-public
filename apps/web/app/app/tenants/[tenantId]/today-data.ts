@@ -60,7 +60,7 @@ export async function readToday(accessToken: string, tenantId: string, role: Rol
     const wantsMessages = t.needs_you.some((i) => i.kind === "outbox_approval");
     const wantsCalls = t.needs_you.some((i) => i.kind === "call_approval");
     // a caller who asked for a person: the call says which lead to call back from (at most ten are read; one that cannot be read keeps its card, without Call back)
-    const asked = t.needs_you.filter((i) => i.kind === "person_requested" || i.kind === "visit_requested").slice(0, 10);
+    const asked = t.needs_you.filter((i) => i.kind === "person_requested" || i.kind === "visit_requested" || i.kind === "follow_up_owed").slice(0, 10);
     // the balance row says the amount (owner, 14 Nov: "₹1,050 left · about 233 call minutes · Add credits", not only "balance is low"); where the balance cannot be read the API-side sentence stays
     const wantsBalance = t.needs_you.some((i) => i.kind === "voice_credits" || i.kind === "credits_low");
     const balance = wantsBalance ? await readBalance(accessToken, tenantId).catch(() => null) : null;
@@ -79,10 +79,10 @@ export async function readToday(accessToken: string, tenantId: string, role: Rol
         const m = messages?.get(i.id);
         return { type: "outbox", key, at: i.at, id: i.id, customer, city: i.city, message: m ? { text: m.text, language: m.language, category: m.category, flags: m.flags, reasonText: m.reason_text, gloss: m.gloss_en, media: m.media.map((x) => ({ position: x.position, thumb_url: x.thumb_url })) } : null };
       }
-      if (i.kind === "person_requested" || i.kind === "visit_requested") {
+      if (i.kind === "person_requested" || i.kind === "visit_requested" || i.kind === "follow_up_owed") {
         const b = briefs.get(i.id);
         const visitAt = i.kind === "visit_requested" ? (b?.visitAt ?? null) : null;
-        return { type: "person", key, at: i.at, id: i.target.id, customer, city: i.city, leadHref: b?.leadId ? `/app/tenants/${tenantId}/leads/${b.leadId}` : null, gist: b?.gist ?? null, visitAt, bookHref: i.kind === "visit_requested" ? bookHref(tenantId, visitAt, b?.leadId ?? null) : null };
+        return { type: "person", key, at: i.at, id: i.target.id, ...(i.kind === "follow_up_owed" ? { followUp: { why: i.summary, callHref: `/app/tenants/${tenantId}/calls/${i.target.id}` } } : {}), customer, city: i.city, leadHref: b?.leadId ? `/app/tenants/${tenantId}/leads/${b.leadId}` : null, gist: b?.gist ?? null, visitAt, bookHref: i.kind === "visit_requested" ? bookHref(tenantId, visitAt, b?.leadId ?? null) : null };
       }
       const c = calls?.get(i.id);
       return { type: "call", key, at: i.at, id: i.id, customer, city: i.city, request: c ? { reason: c.reason, language: c.language } : null };

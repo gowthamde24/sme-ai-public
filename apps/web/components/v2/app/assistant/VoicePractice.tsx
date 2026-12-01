@@ -65,7 +65,7 @@ export function VoicePractice({ w, url, tokenUrl, language, unsaved, employees =
           {w["tt.voice.start"]}
         </button>
       )}
-      <PracticeOutcome outcome={snap?.outcome} words={(k) => w[k]} prefix="tt.voice.outcome" />
+      <PracticeOutcome outcome={snap?.outcome} followUp={snap?.followUp} words={(k) => w[k]} prefix="tt.voice.outcome" />
       <p className="m-0 text-sm text-muted" data-part="tt-voice-honest">
         {w["tt.voice.honest"]}
       </p>

@@ -3,6 +3,7 @@
 import * as React from "react";
 
 import type { ActionStatus, ConfirmAction } from "@/lib/api/turns";
+import type { PracticeFollowUp } from "@/lib/browser-voice/protocol";
 import { browserAudio } from "@/lib/browser-voice/audio-io";
 import { VoiceClient, type AudioIO, type Snapshot, type SocketLike } from "@/lib/browser-voice/client";
 import type { AskHow, AskOutcome } from "@/lib/api/ask-consent";
@@ -87,6 +88,7 @@ export function useRealTalk(voice: BrowserVoice | null, o: Omit<RealTalkOptions,
   const [finished, setFinished] = React.useState(false);
   const [seconds, setSeconds] = React.useState(0);
   const [muted, setMuted] = React.useState(false);
+  const [followUp, setFollowUp] = React.useState<PracticeFollowUp | null>(null);
   const [outcome, setOutcome] = React.useState<"yes" | "unsure" | null>(null); // (not cleared by reset(): the line stays when the card goes back to its button)
   const [decided, setDecided] = React.useState<{ id: string; status: ActionStatus } | null>(null);
   const [planBusy, setPlanBusy] = React.useState(false);
@@ -182,6 +184,7 @@ export function useRealTalk(voice: BrowserVoice | null, o: Omit<RealTalkOptions,
     timedOut.current = false;
     reset();
     setOutcome(null);
+    setFollowUp(null);
     setActive(true);
     if (token.current === null || Date.now() - token.current.at > TOKEN_FRESH_MS) {
       const out = await askVoiceToken(voice.tokenUrl);
@@ -218,6 +221,7 @@ export function useRealTalk(voice: BrowserVoice | null, o: Omit<RealTalkOptions,
         }
         setSnap(next);
         if (next.outcome) setOutcome(next.outcome);
+        if (next.followUp) setFollowUp(next.followUp);
         if (next.phase === "ready") {
           clearConnect();
           if (next.conversationId) o.conversation?.adopt(next.conversationId);
@@ -395,6 +399,7 @@ export function useRealTalk(voice: BrowserVoice | null, o: Omit<RealTalkOptions,
   return {
     real: true,
     outcome,
+    followUp,
     active,
     state,
     seconds,

@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 
 import type { Reply } from "@/components/v2/app/cc/kit";
 import { getLang } from "@/i18n/get-lang";
+import { followUpName } from "@/lib/talk-training/speaks";
 import { isCanonicalUuid } from "@/lib/api/crm";
 import { addJobFaq, patchJob, removeJobFaq, testJob, type JobDetailTested, type JobPatched } from "@/lib/api/jobs";
 import { checkFaq, checkJobName, isCode, type JobFaq, type TestChannel } from "@/lib/jobs/detail";
@@ -56,6 +57,15 @@ export async function setJobSettingAction(tenantId: string, jobId: string, key: 
   if ("ok" in ctx) return ctx;
   if (!isCode(key) || !(typeof value === "boolean" || isCode(value))) return invalid(ctx.t);
   return change(tenantId, jobId, ctx, { settings: { [key]: value } });
+}
+
+/** "A name" for who follows up (follow-up.md): the choice and the name go in one change; the name is sent only with "name". */
+export async function setJobFollowUpNameAction(tenantId: string, jobId: string, name: string): Promise<Reply<JobPatched>> {
+  const ctx = await allowed(tenantId, jobId);
+  if ("ok" in ctx) return ctx;
+  const clean = followUpName(name);
+  if (clean === null) return invalid(ctx.t);
+  return change(tenantId, jobId, ctx, { settings: { follow_up_with: "name", follow_up_name: clean } });
 }
 
 /** Who talks: how the job sounds (language, tone, voice, number), only what changed, in the closed words of lib/jobs/who.ts. The assistant's "make the visits job speak Telugu" is this same change on another job. */

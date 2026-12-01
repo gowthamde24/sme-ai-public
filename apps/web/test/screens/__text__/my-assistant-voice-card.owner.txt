@@ -57,7 +57,16 @@ Shop
 Off
 A very quiet sound behind the voice on calls.
 [button type=button: Say it's an AI assistant in the opening line]
-If a caller asks, it will always say it is an AI. This cannot be turned off. [Test call to my phone](/app/tenants/22222222-2222-2222-2222-222222222222/calls?test=1) We call your own phone, so you hear it the way a customer does.
+If a caller asks, it will always say it is an AI. This cannot be turned off.
+legend: Who should the assistant say it will check with?
+It names them only when the call makes a to-do for you.
+<radio name=follow-up-with label="The owner" value=owner checked>
+The owner
+<radio name=follow-up-with label="The team" value=team>
+The team
+<radio name=follow-up-with label="A name" value=name>
+A name
+[Test call to my phone](/app/tenants/22222222-2222-2222-2222-222222222222/calls?test=1) We call your own phone, so you hear it the way a customer does.
 {label="Greeting and more choices"}
 ## Greeting and more choices
 Test mode: these choices are kept in this browser only. Nothing is sent to your assistant yet.

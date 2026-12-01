@@ -25,6 +25,22 @@ export type BackgroundState = { value: Background; saved: boolean; /** the words
 /** "Say 'AI assistant' when greeting" (greeting-disclosure.md): false until the owner turns it on; `saved` = the owner chose. */
 /** `undertakingAt`: when the Owner accepted the written undertaking that lets the greeting stay off (null while it is on). */
 export type SayAiState = { value: boolean; saved: boolean; undertakingAt: string | null };
+/** Who the assistant names when a person will follow up (C1's docs/contracts/follow-up.md): the owner, the team, or a typed name said as typed. */
+export type FollowUpWith = { value: "owner" | "team" | "name"; name: string | null; saved: boolean };
+export const FOLLOW_UP_NAME_MAX = 40;
+/** A name the assistant can say: 1 to 40 characters on one line. */
+export const followUpName = (v: unknown): string | null => {
+  const name = typeof v === "string" ? v.trim().replace(/[ \t]+/g, " ") : "";
+  return name.length >= 1 && name.length <= FOLLOW_UP_NAME_MAX && !/[\u0000-\u001f\u007f]/.test(name) ? name : null;
+};
+/** `follow_up_with {value, name, saved}`: absent or odd = the API does not have it (null: nothing is drawn). */
+export function parseFollowUpWith(raw: unknown): FollowUpWith | null {
+  if (typeof raw !== "object" || raw === null) return null;
+  const r = raw as Record<string, unknown>;
+  const value = r.value === "owner" || r.value === "team" || r.value === "name" ? r.value : null;
+  const name = value === "name" ? followUpName(r.name) : null;
+  return value && (value !== "name" || name) ? { value, name, saved: r.saved === true } : null;
+}
 export const EXAMPLE_LANGS = ["te", "kn", "hi", "en"] as const;
 export type ExampleLang = (typeof EXAMPLE_LANGS)[number];
 export type ToneSource = "saved" | "migrated" | "pack_default";
@@ -37,6 +53,8 @@ export type HowSpeaks = {
   background: BackgroundState | null;
   /** null = this API has no such setting yet (no switch is drawn: never a switch that does nothing) */
   sayAi: SayAiState | null;
+  /** absent or null = this API has no such setting yet (nothing is drawn) */
+  followUp?: FollowUpWith | null;
   words: Record<SpeakLang, LangStyle>;
   introduceAs: IntroduceAs & { ownerName: string | null };
   packDefaults: { tone: SpeakTone };
@@ -44,7 +62,7 @@ export type HowSpeaks = {
   updatedAt: string | null;
 };
 /** What the Owner changes: any subset (a key left out is not changed). `tone: null` resets to the business type's usual. */
-export type SpeaksChange = { tone?: SpeakTone | null; words?: Partial<Record<SpeakLang, { style?: SpeakStyle }>>; introduceAs?: IntroduceAs; background?: Background | null; sayAi?: boolean | null; /** Needed with `sayAi: false`: the Owner accepted the written undertaking (the API keeps the date and who). */ sayAiUndertaking?: /** the version of the promise that was shown and accepted */ string };
+export type SpeaksChange = { followUp?: { value: "owner" | "team" } | { value: "name"; name: string }; tone?: SpeakTone | null; words?: Partial<Record<SpeakLang, { style?: SpeakStyle }>>; introduceAs?: IntroduceAs; background?: Background | null; sayAi?: boolean | null; /** Needed with `sayAi: false`: the Owner accepted the written undertaking (the API keeps the date and who). */ sayAiUndertaking?: /** the version of the promise that was shown and accepted */ string };
 
 const isRec = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
 const one = <T extends string>(list: readonly T[], v: unknown): T | null => ((list as readonly unknown[]).includes(v) ? (v as T) : null);
@@ -70,7 +88,7 @@ export function parseHowSpeaks(raw: unknown): HowSpeaks | null {
   return {
     tone: { value: tone, source, packDefault, options: parseToneOptions(raw.tone.options) },
     background: parseBackground(raw.background),
-    sayAi: parseSayAi(raw.say_ai_when_greeting),
+    sayAi: parseSayAi(raw.say_ai_when_greeting), ...(parseFollowUpWith(raw.follow_up_with) ? { followUp: parseFollowUpWith(raw.follow_up_with) } : {}),
     words,
     introduceAs: { ...ia, ownerName },
     packDefaults: { tone: pd ?? packDefault },
@@ -122,12 +140,12 @@ export function parseSayAi(raw: unknown): SayAiState | null {
 /** The contract's migration of the old "How to address customers": plain (never chosen) = the business type's usual; sir_madam, garu and ji = Respectful. Used by the mock; the API does it for real. */
 export const toneFromLegacy = (address: LegacyAddress | null, packDefault: SpeakTone): SpeakTone => (address === "sir_madam" || address === "garu" || address === "ji" ? "respectful" : packDefault);
 
-export type SpeaksProblem = "tone" | "language" | "style" | "introduce" | "background" | "say_ai" | "say_ai_undertaking" | "empty";
+export type SpeaksProblem = "follow_up" | "tone" | "language" | "style" | "introduce" | "background" | "say_ai" | "say_ai_undertaking" | "empty";
 /** The browser's change, checked again on the server with the contract's rules; the problem is a closed word, never the API's text. */
 export function speaksProblem(c: unknown): SpeaksProblem | null {
   if (!isRec(c)) return "empty";
   const keys = Object.keys(c);
-  if (keys.length === 0 || keys.some((k) => !["tone", "words", "introduceAs", "background", "sayAi", "sayAiUndertaking"].includes(k))) return "empty";
+  if (keys.length === 0 || keys.some((k) => !["tone", "words", "introduceAs", "background", "sayAi", "sayAiUndertaking", "followUp"].includes(k))) return "empty";
   if (c.tone !== undefined && c.tone !== null && one(TONES, c.tone) === null) return "tone";
   if (c.words !== undefined) {
     if (!isRec(c.words) || Object.keys(c.words).length === 0) return "language";
@@ -140,6 +158,10 @@ export function speaksProblem(c: unknown): SpeaksProblem | null {
   if (c.sayAi !== undefined && c.sayAi !== null && typeof c.sayAi !== "boolean") return "say_ai";
   if (c.sayAiUndertaking !== undefined && (typeof c.sayAiUndertaking !== "string" || !UNDERTAKING_VERSION.test(c.sayAiUndertaking))) return "say_ai_undertaking";
   if (c.sayAi === false && c.sayAiUndertaking === undefined) return "say_ai_undertaking"; // off only with the written promise, in the version that was shown (C1, greeting-disclosure.md)
+  if (c.followUp !== undefined) {
+    const f = isRec(c.followUp) ? c.followUp : null;
+    if (!f || (f.value !== "owner" && f.value !== "team" && f.value !== "name") || (f.value === "name" && followUpName(f.name) === null)) return "follow_up";
+  }
   if (c.introduceAs !== undefined) {
     const ia = parseIntroduceAs(c.introduceAs);
     if (!ia || introduceProblem(ia) !== null) return "introduce";
@@ -154,6 +176,7 @@ export function speaksToApi(c: SpeaksChange): Record<string, unknown> {
     ...(c.words ? { words: c.words } : {}),
     ...(c.introduceAs ? { introduce_as: introduceToApi(c.introduceAs) } : {}),
     ...(c.background !== undefined ? { background: c.background } : {}),
+    ...(c.followUp ? { follow_up_with: c.followUp.value === "name" ? { value: "name", name: followUpName(c.followUp.name) } : { value: c.followUp.value } } : {}),
     ...(c.sayAi !== undefined ? { say_ai_when_greeting: c.sayAi } : {}),
     ...(c.sayAiUndertaking ? { say_ai_undertaking: { accepted: true, version: c.sayAiUndertaking } } : {}),
   };

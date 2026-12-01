@@ -46,7 +46,9 @@ describe("How your assistant speaks: the Owner's save", () => {
     h.save.mockClear();
     for (const change of [{ sayAi: true }, { sayAi: false, sayAiUndertaking: "ai-mention-off-2026-11-30" }]) expect(await saveSpeaksAction(T, { background: "shop", ...change })).toEqual({ ok: false, error: "forbidden" });
     expect(h.save).not.toHaveBeenCalled();
+    expect(await saveSpeaksAction(T, { followUp: { value: "team" } })).toEqual({ ok: false, error: "forbidden" }); // who is named is the Owner's too
     h.tenant.mockResolvedValue({ role: "owner" });
+    expect(await saveSpeaksAction(T, { followUp: { value: "name", name: "Sita" } })).toMatchObject({ ok: true });
     expect(await saveSpeaksAction(T, { sayAi: false, sayAiUndertaking: "ai-mention-off-2026-11-30" })).toMatchObject({ ok: true });
     h.save.mockClear();
     vi.stubEnv("SPEAKS_PANEL_SCREENS", "");

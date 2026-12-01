@@ -36,9 +36,9 @@ export function HearItYourself({ words, language, base, employees = [] }: { /** 
   return (
     <section data-part="hear-it-yourself" aria-label={t("cpn.hear.title")} className="min-w-0 rounded-xl border border-line bg-surface p-4 sm:px-[18px]">
       {live.active ? <p className="m-0 mb-4 text-sm font-semibold text-ink" data-part="practice-nothing">{t("pr.nothing")}</p> : <div className="mb-3"><PracticeSetup words={words} employees={employees} value={chosen} onChange={setChosen} /></div>}
-      {!live.active && live.outcome ? (
+      {!live.active && (live.outcome || live.followUp) ? (
         <div className="mb-3">
-          <PracticeOutcome outcome={live.outcome} words={(k) => t(k)} prefix="tv6.talk.outcome" />
+          <PracticeOutcome outcome={live.outcome} followUp={live.followUp} words={(k) => t(k)} prefix="tv6.talk.outcome" />
         </div>
       ) : null}
       {live.active ? (

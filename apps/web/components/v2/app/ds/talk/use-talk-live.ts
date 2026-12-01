@@ -1,5 +1,6 @@
 "use client";
 
+import type { PracticeFollowUp } from "@/lib/browser-voice/protocol";
 import * as React from "react";
 
 import { AskVoiceContext } from "../../today/ask/ask-store";
@@ -14,6 +15,8 @@ export type PlanAnswer = "yes" | "change" | null;
 export type TalkLive = {
   /** A practice call: what a real call would do about not being called. It stays after the call ends, until the next one starts. */
   outcome?: "yes" | "unsure" | null;
+  /** A practice call: the to-do a real call would make. Kept like `outcome`. */
+  followUp?: PracticeFollowUp | null;
   /** The bar is a live conversation (true from start() to end()). */
   active: boolean;
   state: TalkState;

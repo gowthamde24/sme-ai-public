@@ -14,6 +14,7 @@ import { SOUNDS_LIKE, type Gender, type PickerLang, type PickerVoice } from "@/l
 
 import type { SpeaksPanel } from "../assistant/HowAssistantSpeaks";
 import { Tick } from "../ds/Tick";
+import { FollowUpWithField } from "./FollowUpWithField";
 import { alertBox, btnMain, btnQuiet, fieldHelp, okBox } from "../ui";
 import { makeT, type Words } from "../words";
 
@@ -516,6 +517,8 @@ export function VoiceCard({ words, uiLang, picker, languages, first, langNames, 
           ) : null}
         </p>
       ) : null}
+
+      {state?.followUp ? <FollowUpWithField t={t} value={state.followUp} canEdit={canEdit} saving={saving} onChange={(followUp) => change({ followUp })} /> : null}
 
       {testCallHref ? (
         <div data-part="vc-testcall" className="flex flex-col items-start gap-1">
