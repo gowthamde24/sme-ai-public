@@ -178,6 +178,9 @@
 [data-ui="v2"][data-ds="6"] [data-status="rejected"] { --st-text: var(--ds-st-rejected-text); --st-bg: var(--ds-st-rejected-bg); }
 [data-ui="v2"][data-ds="6"] [data-status="spam"] { --st-text: var(--ds-st-spam-text); --st-bg: var(--ds-st-spam-bg); }
 [data-ui="v2"][data-ds="6"] [data-status="live"] { --st-text: var(--ds-st-live-text); --st-bg: var(--ds-st-live-bg); }
+/* a person still to be called back takes the amber (the same pair as Spam); a call that ended almost at once is grey, never green */
+[data-ui="v2"][data-ds="6"] [data-status="asked_person"] { --st-text: var(--ds-st-spam-text); --st-bg: var(--ds-st-spam-bg); }
+[data-ui="v2"][data-ds="6"] [data-status="cut_short"] { --st-text: var(--ds-st-noanswer-text); --st-bg: var(--ds-st-noanswer-bg); }
 @media (prefers-reduced-motion: no-preference) {
   [data-ui="v2"][data-ds="6"] [data-status="live"] [data-dot] { animation: ds-live-dot 1.4s ease-in-out infinite; }
 }

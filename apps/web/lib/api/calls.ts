@@ -75,7 +75,8 @@ export type CallRow = {
   /** Which of the business's numbers the call came in on, as the API labels it (masked, never a full number); the number dropdown of the Calls page is built from these. Absent until C1 sends it. */
   line: { id: string; label: string } | null;
 };
-export const CALL_STATUS_WORDS = ["completed", "transferred", "no_answer", "rejected", "spam", "live"] as const;
+/** `asked_person` and `cut_short` are C1's of 1 Dec 2026. `transferred` is only read, from an API of before: nothing hands a call to a person. */
+export const CALL_STATUS_WORDS = ["completed", "asked_person", "cut_short", "transferred", "no_answer", "rejected", "spam", "live"] as const;
 export type CallStatusWord = (typeof CALL_STATUS_WORDS)[number];
 export type Captured = Readonly<Record<string, string>>;
 export type Correction = { summary: string | null; captured: Captured; note: string | null; correctedAt: string };
@@ -191,7 +192,8 @@ export function parseCallCounts(json: unknown): CallCounts {
   const s = json.statuses;
   return {
     buckets: { all: n(b.all), incoming: n(b.incoming), outgoing: n(b.outgoing), missed: n(b.missed), test: n(b.test), other: n(b.other) },
-    statuses: { completed: n(s.completed), transferred: n(s.transferred), no_answer: n(s.no_answer), rejected: n(s.rejected), spam: n(s.spam), live: n(s.live) },
+    // an API from before 1 Dec 2026 does not count the two new words: absent = 0 (a wrong number is still refused)
+    statuses: { completed: n(s.completed), asked_person: n(s.asked_person ?? 0), cut_short: n(s.cut_short ?? 0), transferred: n(s.transferred), no_answer: n(s.no_answer), rejected: n(s.rejected), spam: n(s.spam), live: n(s.live) },
   };
 }
 /** How many calls are in each tab (Owner, Admin, Sales). Counts cover every call of the workspace, not one page. */

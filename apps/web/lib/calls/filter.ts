@@ -13,7 +13,7 @@ export const WHEN_RANGES = ["any", "today", "7d", "30d"] as const;
 export type WhenRange = (typeof WHEN_RANGES)[number];
 export type CallsQuery = { status: CallStatusWord | "all"; when: WhenRange; line: string | null; q: string; /** The tab (`?bucket=`, IA step 2): all, incoming, outgoing, missed, test or other; the API filters by it. */ bucket: CallBucket };
 
-const STATUS_SET: readonly string[] = ["completed", "transferred", "no_answer", "rejected", "spam", "live"];
+const STATUS_SET: readonly string[] = ["completed", "asked_person", "cut_short", "transferred", "no_answer", "rejected", "spam", "live"];
 const pick = (v: string | string[] | undefined): string | undefined => (Array.isArray(v) ? v[0] : v);
 
 export function parseCallsQuery(sp: Readonly<Record<string, string | string[] | undefined>>): CallsQuery {

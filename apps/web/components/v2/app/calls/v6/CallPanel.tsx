@@ -10,7 +10,7 @@ import type { TimelineItem } from "@/lib/api/customer-timeline";
 import { callsHref, type CallsQuery } from "@/lib/calls/filter";
 import { clockShort } from "@/lib/calls/format";
 import { outcomeCard } from "@/lib/calls/outcome-card";
-import { callSentence, callStatus, sentenceText } from "@/lib/calls/status";
+import { callSentence, callStatus, pillTone, sentenceText } from "@/lib/calls/status";
 import { callerNamed, refuseWhy } from "@/lib/calls/view";
 
 import { makeT, type Words } from "../../words";
@@ -33,7 +33,7 @@ export type CallPanelProps = {
 
 /**
  * The right panel of the Calls page for one call (approved mock): the name, "Incoming · 9:42 · 4:12 · Telugu" under it and the status pill at the right; "Summary:" and the words (the owner's correction first); then, in one lazy chunk (PanelIslands), the outcome card
- * (a quote: ₹24,500 with Change and Approve), the recording player, the transcript as bubbles with "Teach this" under each line the ASSISTANT said, and Call back, WhatsApp, Open customer. A live call gets the live panel: the circle, the clock, what is being said,
+ * (a quote: ₹24,500 with Change and Approve), the transcript as bubbles with "Teach this" under each line the ASSISTANT said, and WhatsApp, Open customer. A live call gets the live panel: the circle, the clock, what is being said,
  * Listen, Whisper, Take over and End. The transcript is the Owner's and Admin's (Sales sees a sentence saying so).
  */
 export function CallPanel({ words, base, query, call, timeline, when, language, canRead, teach, approve, liveControls }: CallPanelProps) {
@@ -61,7 +61,7 @@ export function CallPanel({ words, base, query, call, timeline, when, language, 
           <h2 className="m-0 text-[17px] font-bold leading-tight [overflow-wrap:anywhere]">{name}</h2>
           <p className="m-0 mt-0.5 text-[12.5px] text-muted">{meta}</p>
         </div>
-        <StatusPill status={status}>{t(`calls6.st.${status}`)}</StatusPill>
+        <StatusPill status={pillTone(status, call.outcomeCode)}>{t(`calls6.st.${status}`)}</StatusPill>
       </header>
       {call.live ? (
         <p className="m-0 border-b border-line px-[18px] py-3 font-display text-3xl font-bold tabular-nums text-ink" data-part="call-clock">
@@ -94,7 +94,6 @@ export function CallPanel({ words, base, query, call, timeline, when, language, 
         leadId={call.leadId}
         approve={approve}
         teach={teach}
-        seconds={call.durationS ?? call.elapsedS}
         liveControls={liveControls}
       />
     </aside>

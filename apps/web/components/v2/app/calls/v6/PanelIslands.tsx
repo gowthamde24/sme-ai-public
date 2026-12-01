@@ -1,6 +1,6 @@
 "use client";
 
-import { MessageCircle, Pause, Phone, Play } from "lucide-react";
+import { MessageCircle } from "lucide-react";
 import Link from "next/link";
 import * as React from "react";
 
@@ -32,7 +32,6 @@ export type IslandsProps = {
   /** Owner and Admin: approve the quote the call left. null = the buttons are not drawn. */
   approve: ((quoteId: string, type: string) => Promise<DecisionResult>) | null;
   teach: TeachActions | null;
-  seconds: number;
   liveControls: Omit<LiveControlsProps, "words"> | null;
 };
 
@@ -40,9 +39,9 @@ const pad = "px-[18px]";
 const b2 = "inline-flex min-h-11 grow items-center whitespace-nowrap justify-center gap-1.5 rounded-xl border border-line bg-surface px-3 text-[13px] font-semibold text-ink hover:bg-surface-2 disabled:opacity-60";
 
 /**
- * Everything under a call's summary in the right panel (approved mock), as one chunk of its own: the outcome card (a quote with Change / Approve, a booked visit, a call back), the recording player, the transcript as bubbles (the assistant's peach on the left, the caller's grey
- * on the right) with "Teach this" under every line the ASSISTANT said, and the buttons (Call back, WhatsApp, Open customer); for a live call the live controls. What is mocked on staging: the recording (calls are not recorded; the player is a sample), and "Call back" (it only notes the
- * wish). "WhatsApp" opens the customer's chat here (or, for an approved quote, the quote's own "Open in WhatsApp" route): no number is in this file.
+ * Everything under a call's summary in the right panel (approved mock), as one chunk of its own: the outcome card (a quote with Change / Approve, a booked visit, a call back), the transcript as bubbles (the assistant's peach on the left, the caller's grey
+ * on the right) with "Teach this" under every line the ASSISTANT said, and the buttons (WhatsApp, Open customer); for a live call the live controls. No recording player and no "Call back" button (1 Dec 2026): call sound is not stored,
+ * and nothing is called from this panel, so neither could do what it showed. "WhatsApp" opens the customer's chat here (or, for an approved quote, the quote's own "Open in WhatsApp" route): no number is in this file.
  */
 export function PanelIslands(p: IslandsProps) {
   const t = makeT(p.words);
@@ -54,7 +53,6 @@ export function PanelIslands(p: IslandsProps) {
         </div>
       ) : null}
       {!p.live ? <Outcome p={p} /> : null}
-      {!p.live ? <Recording words={p.words} seconds={p.seconds} /> : null}
       <section aria-label={t(p.live ? "calls6.tr.live" : "calls6.tr.title")} className={`${pad} flex flex-col gap-2 py-3`} data-part="call-transcript">
         {p.live ? <h3 className="m-0 text-xs font-bold text-muted">{t("calls6.tr.live")}</h3> : null}
         {p.lines === null && !p.canRead ? (
@@ -116,61 +114,21 @@ function Outcome({ p }: { p: IslandsProps }) {
   );
 }
 
-/** A SAMPLE player: calls are not recorded today (docs/contracts/calls.md), so there is nothing to hear. It shows the round play button, the bar and the length the recording would have ("1:28 / 4:12"), moving while "playing", and says so. No audio, no request. */
-export function Recording({ words, seconds }: { words: Words; seconds: number }) {
-  const t = makeT(words);
-  const [playing, setPlaying] = React.useState(false);
-  const [at, setAt] = React.useState(0);
-  const total = Math.max(1, seconds);
-  React.useEffect(() => {
-    if (!playing) return;
-    const id = setInterval(() => setAt((a) => (a + 1 >= total ? (setPlaying(false), 0) : a + 1)), 1000);
-    return () => clearInterval(id);
-  }, [playing, total]);
-  return (
-    <section className={`${pad} flex flex-col gap-1 pt-3.5`} data-part="call-recording" aria-label={t("calls6.rec.title")}>
-      <div className="flex items-center gap-2.5 text-xs text-muted">
-        <button type="button" onClick={() => setPlaying((p) => !p)} aria-label={playing ? t("calls6.rec.pause") : t("calls6.rec.play")} className="inline-flex size-11 shrink-0 items-center justify-center rounded-full">
-          <span className="inline-flex size-[30px] items-center justify-center rounded-full bg-brand text-on-brand">{playing ? <Pause aria-hidden="true" className="size-3.5" /> : <Play aria-hidden="true" className="size-3.5" />}</span>
-        </button>
-        <progress max={total} value={at} aria-label={t("calls6.rec.title")} className="h-1 min-w-0 flex-1 accent-brand" />
-        <span className="tabular-nums">
-          {clockShort(at)} / {clockShort(total)}
-        </span>
-      </div>
-      <p className="m-0 text-xs text-muted">{t("calls6.rec.note")}</p>
-    </section>
-  );
-}
-
 function Buttons({ p }: { p: IslandsProps }) {
   const t = makeT(p.words);
-  const [noted, setNoted] = React.useState(false);
-  const chat = p.leadId ? `${p.base}/chats/${p.leadId}` : null;
+  if (!p.leadId) return null; // both buttons are about the saved customer: with none there is nothing to press
+  const chat = `${p.base}/chats/${p.leadId}`;
   return (
     <div className={`${pad} flex flex-col gap-2 pb-4`} data-part="call-actions">
       <div className="flex flex-wrap gap-2">
-        <button type="button" onClick={() => setNoted(true)} disabled={noted} className={b2}>
-          <Phone aria-hidden="true" className="size-4" />
-          {t("calls6.act.callback")}
-        </button>
-        {chat ? (
-          <Link href={chat} className={b2}>
-            <MessageCircle aria-hidden="true" className="size-4" />
-            {t("calls6.act.whatsapp")}
-          </Link>
-        ) : null}
-        {p.leadId ? (
-          <Link href={`${p.base}/customers/${p.leadId}`} className={b2} data-part="call-customer">
-            {t("calls6.act.customer")}
-          </Link>
-        ) : null}
+        <Link href={chat} className={b2}>
+          <MessageCircle aria-hidden="true" className="size-4" />
+          {t("calls6.act.whatsapp")}
+        </Link>
+        <Link href={`${p.base}/customers/${p.leadId}`} className={b2} data-part="call-customer">
+          {t("calls6.act.customer")}
+        </Link>
       </div>
-      {noted ? (
-        <p role="status" className="m-0 text-sm text-muted">
-          {t("calls6.act.callback.noted")}
-        </p>
-      ) : null}
     </div>
   );
 }

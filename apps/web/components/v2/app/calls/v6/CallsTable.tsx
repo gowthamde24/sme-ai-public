@@ -4,7 +4,7 @@ import { StatusPill } from "@/components/v2/app/ds/StatusPill";
 import type { CallRow } from "@/lib/api/calls";
 import { callsHref, type CallsQuery } from "@/lib/calls/filter";
 import { clockShort, rupeeCost } from "@/lib/calls/format";
-import { callSentence, callStatus, sentenceText } from "@/lib/calls/status";
+import { callSentence, callStatus, pillTone, sentenceText } from "@/lib/calls/status";
 import { refuseWhy } from "@/lib/calls/view";
 
 import { callsOpen } from "@/lib/screens/flag";
@@ -47,7 +47,7 @@ export function CallsTable({ words, base, query, items, selectedId, when, pageSi
           </div>
           <div className="flex shrink-0 flex-col items-end gap-1 text-sm text-muted">
             <time dateTime={c.createdAt} className="whitespace-nowrap">{when(c.createdAt)}</time>
-            {c.live ? <span className="font-semibold text-brand-text">{clockShort(c.elapsedS)}</span> : status === "completed" ? null : <StatusPill status={status}>{t(`calls6.st.${status}`)}</StatusPill>}
+            {c.live ? <span className="font-semibold text-brand-text">{clockShort(c.elapsedS)}</span> : status === "completed" ? null : <StatusPill status={pillTone(status, c.outcomeCode)}>{t(`calls6.st.${status}`)}</StatusPill>}
           </div>
         </li>
       );
@@ -86,9 +86,9 @@ export function CallsTable({ words, base, query, items, selectedId, when, pageSi
         </td>
         <td className={`col-span-2 row-start-2 min-w-0 text-ink [overflow-wrap:anywhere] ${cell}`}>{sentenceText(callSentence(c), words, why)}</td>
         <td className={`col-start-1 row-start-3 md:whitespace-nowrap ${cell}`}>
-          {/* the normal state is silent: only an exception (no answer, rejected, spam, live, passed to a person) gets a pill (simplification rule 4, owner 25 Nov) */}
+          {/* the normal state is silent: only an exception (no answer, rejected, spam, live, asked for a person, ended early) gets a pill (simplification rule 4, owner 25 Nov) */}
           {status === "completed" ? null : (
-            <StatusPill status={status}>
+            <StatusPill status={pillTone(status, c.outcomeCode)}>
               {t(`calls6.st.${status}`)}
             </StatusPill>
           )}
