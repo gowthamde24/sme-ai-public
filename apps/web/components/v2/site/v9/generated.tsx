@@ -70,9 +70,6 @@ export function V9Hero({ t }: { t: SiteT }) {
             <span>
               {t("v9.hero.1")}
             </span>
-            <a href="#voices">
-              {t("v9.hero.2")}
-            </a>
           </div>
           <h1>
             {t("v9.hero.3")}
@@ -83,9 +80,6 @@ export function V9Hero({ t }: { t: SiteT }) {
           <div className="hero-acts">
             <a href="#early-access" className="btn-primary">
               {t("v9.hero.5")}
-            </a>
-            <a href="#voices" className="text-link-cta">
-              {t("v9.hero.2")}
             </a>
           </div>
           <div className="hero-trust">

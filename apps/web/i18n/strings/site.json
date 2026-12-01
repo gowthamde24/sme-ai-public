@@ -1236,15 +1236,15 @@
   }
  },
  "contact.sub": {
-  "en": "Ask a question, ask for a demo, or ask about the founding offer. We answer on WhatsApp, in your language.",
-  "te": "ప్రశ్న అడగండి, డెమో అడగండి, లేదా ఫౌండింగ్ ఆఫర్ గురించి అడగండి. మేము వాట్సాప్‌లో, మీ భాషలో జవాబిస్తాం.",
-  "hi": "सवाल पूछें, डेमो माँगें, या फ़ाउंडिंग ऑफ़र के बारे में पूछें। हम WhatsApp पर, आपकी भाषा में जवाब देते हैं।",
-  "kn": "ಪ್ರಶ್ನೆ ಕೇಳಿ, ಡೆಮೊ ಕೇಳಿ, ಅಥವಾ ಫೌಂಡಿಂಗ್ ಆಫರ್ ಬಗ್ಗೆ ಕೇಳಿ. ನಾವು WhatsApp ನಲ್ಲಿ, ನಿಮ್ಮ ಭಾಷೆಯಲ್ಲಿ ಉತ್ತರಿಸುತ್ತೇವೆ.",
-  "ta": "கேள்வி கேளுங்கள், demo கேளுங்கள், அல்லது founding offer பற்றிக் கேளுங்கள். உங்கள் மொழியில் WhatsApp-இல் பதில் சொல்வோம்.",
+  "en": "Ask a question or ask for a demo. We answer on WhatsApp, in your language.",
+  "te": "ప్రశ్న అడగండి, లేదా డెమో అడగండి. మేము వాట్సాప్‌లో, మీ భాషలో జవాబిస్తాం.",
+  "hi": "सवाल पूछें या डेमो माँगें। हम WhatsApp पर, आपकी भाषा में जवाब देते हैं।",
+  "kn": "ಪ್ರಶ್ನೆ ಕೇಳಿ ಅಥವಾ ಡೆಮೊ ಕೇಳಿ. ನಾವು WhatsApp ನಲ್ಲಿ, ನಿಮ್ಮ ಭಾಷೆಯಲ್ಲಿ ಉತ್ತರಿಸುತ್ತೇವೆ.",
+  "ta": "கேள்வி கேளுங்கள் அல்லது demo கேளுங்கள். உங்கள் மொழியில் WhatsApp-இல் பதில் சொல்வோம்.",
   "status": {
    "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed",
+   "hi": "draft",
+   "kn": "draft",
    "ta": "draft"
   }
  },
@@ -1455,15 +1455,15 @@
   }
  },
  "contact.hours": {
-  "en": "We reply on WhatsApp, usually the same day.",
-  "te": "మేము వాట్సాప్‌లో జవాబిస్తాం, సాధారణంగా అదే రోజు.",
-  "hi": "हम WhatsApp पर जवाब देते हैं, आम तौर पर उसी दिन।",
-  "kn": "ನಾವು WhatsApp ನಲ್ಲಿ ಉತ್ತರ ಕೊಡುತ್ತೇವೆ, ಸಾಮಾನ್ಯವಾಗಿ ಅದೇ ದಿನ.",
-  "ta": "WhatsApp-இல் பதில் சொல்வோம், பொதுவாக அதே நாளில்.",
+  "en": "We reply on WhatsApp as soon as we can.",
+  "te": "వీలైనంత త్వరగా వాట్సాప్‌లో జవాబిస్తాం.",
+  "hi": "हम जितनी जल्दी हो सके WhatsApp पर जवाब देते हैं।",
+  "kn": "ಸಾಧ್ಯವಾದಷ್ಟು ಬೇಗ WhatsApp ನಲ್ಲಿ ಉತ್ತರ ಕೊಡುತ್ತೇವೆ.",
+  "ta": "முடிந்தவரை சீக்கிரம் WhatsApp-இல் பதில் சொல்வோம்.",
   "status": {
    "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed",
+   "hi": "draft",
+   "kn": "draft",
    "ta": "draft"
   }
  },
@@ -2001,15 +2001,15 @@
   }
  },
  "meta.description": {
-  "en": "An AI assistant that answers, calls and follows up every enquiry for Indian shops and businesses: saree shops, clinics, coaching, real estate and more. Telugu, English, Hindi and Kannada.",
-  "te": "ఇండియాలోని షాప్‌లు, బిజినెస్‌ల కోసం ప్రతి ఎంక్వైరీకి జవాబు ఇచ్చి, కాల్ చేసి, ఫాలో అప్ చేసే AI అసిస్టెంట్: చీరల షాపులు, క్లినిక్‌లు, కోచింగ్, రియల్ ఎస్టేట్ ఇంకా మరెన్నో. తెలుగు, ఇంగ్లీష్, హిందీ, కన్నడలో.",
-  "hi": "भारत की दुकानों और बिज़नेस के लिए एक AI असिस्टेंट जो हर इन्क्वायरी का जवाब देता है, कॉल करता है और फॉलो-अप करता है: साड़ी की दुकानें, क्लिनिक, कोचिंग, रियल एस्टेट और बहुत कुछ। तेलुगु, अंग्रेज़ी, हिन्दी और कन्नड़ में।",
-  "kn": "ಭಾರತದ ಅಂಗಡಿಗಳು ಮತ್ತು ಬಿಸಿನೆಸ್‌ಗಳಿಗಾಗಿ ಪ್ರತಿ ಎನ್‌ಕ್ವೈರಿಗೆ ಉತ್ತರ ಕೊಟ್ಟು, ಕಾಲ್ ಮಾಡಿ, ಫಾಲೋ-ಅಪ್ ಮಾಡುವ AI ಅಸಿಸ್ಟೆಂಟ್: ಸೀರೆ ಅಂಗಡಿಗಳು, ಕ್ಲಿನಿಕ್‌ಗಳು, ಕೋಚಿಂಗ್, ರಿಯಲ್ ಎಸ್ಟೇಟ್ ಮತ್ತು ಇನ್ನಷ್ಟು. ತೆಲುಗು, ಇಂಗ್ಲಿಷ್, ಹಿಂದಿ ಮತ್ತು ಕನ್ನಡದಲ್ಲಿ.",
-  "ta": "இந்திய shops, businesses-க்கான AI assistant: ஒவ்வொரு enquiry-க்கும் பதில் சொல்லும், call செய்யும், follow up செய்யும். Saree shops, clinics, coaching, real estate இன்னும் பல. தெலுங்கு, ஆங்கிலம், இந்தி, கன்னடம் ஆகிய மொழிகளில்.",
+  "en": "An AI assistant for Indian shops and businesses. Phone calls and follow-ups are being set up. For saree shops, clinics, coaching, real estate and more. Telugu, English, Hindi and Kannada.",
+  "te": "ఇండియాలోని షాప్‌లు, బిజినెస్‌ల కోసం AI అసిస్టెంట్. ఫోన్ కాల్స్, ఫాలో-అప్‌లు ఇంకా సెటప్ అవుతున్నాయి. చీరల షాపులు, క్లినిక్‌లు, కోచింగ్, రియల్ ఎస్టేట్ ఇంకా మరెన్నో. తెలుగు, ఇంగ్లీష్, హిందీ, కన్నడలో.",
+  "hi": "भारत की दुकानों और बिज़नेस के लिए AI असिस्टेंट। फ़ोन कॉल और फॉलो-अप सेटअप हो रहे हैं। साड़ी की दुकानें, क्लिनिक, कोचिंग, रियल एस्टेट और बहुत कुछ। तेलुगु, अंग्रेज़ी, हिन्दी और कन्नड़ में।",
+  "kn": "ಭಾರತದ ಅಂಗಡಿಗಳು ಮತ್ತು ಬಿಸಿನೆಸ್‌ಗಳಿಗೆ AI ಅಸಿಸ್ಟೆಂಟ್. ಫೋನ್ ಕಾಲ್ ಮತ್ತು ಫಾಲೋ-ಅಪ್ ಇನ್ನೂ ಸೆಟಪ್ ಆಗುತ್ತಿವೆ. ಸೀರೆ ಅಂಗಡಿಗಳು, ಕ್ಲಿನಿಕ್‌ಗಳು, ಕೋಚಿಂಗ್, ರಿಯಲ್ ಎಸ್ಟೇಟ್ ಮತ್ತು ಇನ್ನಷ್ಟು. ತೆಲುಗು, ಇಂಗ್ಲಿಷ್, ಹಿಂದಿ ಮತ್ತು ಕನ್ನಡದಲ್ಲಿ.",
+  "ta": "இந்திய shops, businesses-க்கான AI assistant. Phone calls, follow-ups இன்னும் set up ஆகிக்கொண்டிருக்கின்றன. Saree shops, clinics, coaching, real estate இன்னும் பல. தெலுங்கு, ஆங்கிலம், இந்தி, கன்னடம் ஆகிய மொழிகளில்.",
   "status": {
    "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed",
+   "hi": "draft",
+   "kn": "draft",
    "ta": "draft"
   }
  },
@@ -11742,17 +11742,17 @@
   "ta": "Free early access · set up with you"
  },
  "v9.hero.7": {
-  "en": "Telugu · Hindi · Kannada · English · First business goes live in December",
-  "te": "తెలుగు · హిందీ · కన్నడ · ఇంగ్లీష్ · మొదటి బిజినెస్ డిసెంబర్‌లో లైవ్ అవుతుంది",
-  "hi": "तेलुगु · हिंदी · कन्नड़ · अंग्रेज़ी · पहला बिज़नेस दिसंबर में लाइव होगा",
-  "kn": "ತೆಲುಗು · ಹಿಂದಿ · ಕನ್ನಡ · ಇಂಗ್ಲಿಷ್ · ಮೊದಲ ಬಿಸಿನೆಸ್ ಡಿಸೆಂಬರ್‌ನಲ್ಲಿ ಲೈವ್ ಆಗುತ್ತದೆ",
+  "en": "Telugu · Hindi · Kannada · English · Phone calls and automatic WhatsApp are being set up",
+  "te": "తెలుగు · హిందీ · కన్నడ · ఇంగ్లీష్ · ఫోన్ కాల్స్, ఆటోమేటిక్ WhatsApp ఇంకా సెటప్ అవుతున్నాయి",
+  "hi": "तेलुगु · हिंदी · कन्नड़ · अंग्रेज़ी · फ़ोन कॉल और ऑटोमैटिक WhatsApp अभी सेटअप हो रहे हैं",
+  "kn": "ತೆಲುಗು · ಹಿಂದಿ · ಕನ್ನಡ · ಇಂಗ್ಲಿಷ್ · ಫೋನ್ ಕಾಲ್ ಮತ್ತು ಆಟೋಮ್ಯಾಟಿಕ್ WhatsApp ಇನ್ನೂ ಸೆಟಪ್ ಆಗುತ್ತಿವೆ",
   "status": {
    "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed",
+   "hi": "draft",
+   "kn": "draft",
    "ta": "draft"
   },
-  "ta": "Telugu · Hindi · Kannada · English · First business goes live in December"
+  "ta": "Telugu · Hindi · Kannada · English · Phone calls and automatic WhatsApp are being set up"
  },
  "v9.hero.8": {
   "en": "Calls",
@@ -12015,56 +12015,56 @@
   "ta": "Saturday, 11:00"
  },
  "v9.hero.28": {
-  "en": "Illustrative sample.",
-  "te": "ఉదాహరణ మాత్రమే.",
-  "hi": "सिर्फ़ समझाने के लिए नमूना।",
-  "kn": "ಇದು ಒಂದು ಉದಾಹರಣೆ ಮಾತ್ರ.",
+  "en": "Example of what we are building. Made-up business.",
+  "te": "మేం తయారు చేస్తున్నదానికి ఒక ఉదాహరణ. ఇది నిజమైన బిజినెస్ కాదు.",
+  "hi": "हम जो बना रहे हैं उसका एक उदाहरण। यह असली बिज़नेस नहीं है।",
+  "kn": "ನಾವು ತಯಾರಿಸುತ್ತಿರುವುದರ ಒಂದು ಉದಾಹರಣೆ. ಇದು ನಿಜವಾದ ಬಿಸಿನೆಸ್ ಅಲ್ಲ.",
   "status": {
    "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed",
+   "hi": "draft",
+   "kn": "draft",
    "ta": "draft"
   },
-  "ta": "Illustrative sample."
+  "ta": "Example of what we are building. Made-up business."
  },
  "v9.hero.29": {
-  "en": "Answers every call",
-  "te": "ప్రతి కాల్‌కీ జవాబిస్తుంది",
-  "hi": "हर कॉल का जवाब देता है",
-  "kn": "ಪ್ರತಿ ಕಾಲ್‌ಗೂ ಉತ್ತರ ಕೊಡುತ್ತದೆ",
+  "en": "Answers calls (soon)",
+  "te": "కాల్స్‌కి జవాబిస్తుంది (త్వరలో)",
+  "hi": "कॉल का जवाब देता है (जल्द)",
+  "kn": "ಕಾಲ್‌ಗಳಿಗೆ ಉತ್ತರ ಕೊಡುತ್ತದೆ (ಬೇಗ ಬರಲಿದೆ)",
   "status": {
    "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed",
+   "hi": "draft",
+   "kn": "draft",
    "ta": "draft"
   },
-  "ta": "Answers every call"
+  "ta": "Answers calls (soon)"
  },
  "v9.hero.30": {
-  "en": "Follows up on WhatsApp",
-  "te": "WhatsAppలో ఫాలో-అప్ చేస్తుంది",
-  "hi": "WhatsApp पर फ़ॉलो-अप करता है",
-  "kn": "WhatsApp‌ನಲ್ಲಿ ಫಾಲೋ-ಅಪ್ ಮಾಡುತ್ತದೆ",
+  "en": "Follows up on WhatsApp (soon)",
+  "te": "WhatsAppలో ఫాలో-అప్ చేస్తుంది (త్వరలో)",
+  "hi": "WhatsApp पर फ़ॉलो-अप करता है (जल्द)",
+  "kn": "WhatsApp‌ನಲ್ಲಿ ಫಾಲೋ-ಅಪ್ ಮಾಡುತ್ತದೆ (ಬೇಗ ಬರಲಿದೆ)",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
    "kn": "reviewed",
    "ta": "draft"
   },
-  "ta": "Follows up on WhatsApp"
+  "ta": "Follows up on WhatsApp (soon)"
  },
  "v9.hero.31": {
-  "en": "Finds new customers",
-  "te": "కొత్త కస్టమర్లను వెతుకుతుంది",
-  "hi": "नए कस्टमर ढूँढता है",
-  "kn": "ಹೊಸ ಕಸ್ಟಮರ್‌ಗಳನ್ನು ಹುಡುಕುತ್ತದೆ",
+  "en": "Finds new customers (soon)",
+  "te": "కొత్త కస్టమర్లను వెతుకుతుంది (త్వరలో)",
+  "hi": "नए कस्टमर ढूँढता है (जल्द)",
+  "kn": "ಹೊಸ ಕಸ್ಟಮರ್‌ಗಳನ್ನು ಹುಡುಕುತ್ತದೆ (ಬೇಗ ಬರಲಿದೆ)",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
    "kn": "reviewed",
    "ta": "draft"
   },
-  "ta": "Finds new customers"
+  "ta": "Finds new customers (soon)"
  },
  "v9.try.1": {
   "en": "Inside {brand}",
@@ -12093,17 +12093,17 @@
   "ta": "Tell it what to do. See the job."
  },
  "v9.try.3": {
-  "en": "This is the real kind of screen you work in. Pick an idea or type your own.",
-  "te": "మీరు పని చేసే స్క్రీన్ నిజంగా ఇలాగే ఉంటుంది. ఒక ఐడియా ఎంచుకోండి, లేదా మీదే టైప్ చేయండి.",
-  "hi": "असली काम की स्क्रीन ऐसी ही दिखती है। कोई आइडिया चुनें या अपना खुद लिखें।",
-  "kn": "ನೀವು ಕೆಲಸ ಮಾಡುವ ಸ್ಕ್ರೀನ್ ಹೀಗೇ ಇರುತ್ತದೆ. ಒಂದು ಐಡಿಯಾ ಆರಿಸಿ ಅಥವಾ ನಿಮ್ಮದೇ ಟೈಪ್ ಮಾಡಿ.",
+  "en": "This is the real kind of screen you work in. Pick an idea or type your own. Calls, WhatsApp and finding customers are still being set up.",
+  "te": "మీరు పని చేసే స్క్రీన్ నిజంగా ఇలాగే ఉంటుంది. ఒక ఐడియా ఎంచుకోండి, లేదా మీదే టైప్ చేయండి. కాల్స్, WhatsApp, కస్టమర్లను వెతకడం ఇంకా సెటప్ అవుతున్నాయి.",
+  "hi": "असली काम की स्क्रीन ऐसी ही दिखती है। कोई आइडिया चुनें या अपना खुद लिखें। कॉल, WhatsApp और कस्टमर ढूँढना अभी सेटअप हो रहे हैं।",
+  "kn": "ನೀವು ಕೆಲಸ ಮಾಡುವ ಸ್ಕ್ರೀನ್ ಹೀಗೇ ಇರುತ್ತದೆ. ಒಂದು ಐಡಿಯಾ ಆರಿಸಿ ಅಥವಾ ನಿಮ್ಮದೇ ಟೈಪ್ ಮಾಡಿ. ಕಾಲ್, WhatsApp ಮತ್ತು ಗ್ರಾಹಕರನ್ನು ಹುಡುಕುವುದು ಇನ್ನೂ ಸೆಟಪ್ ಆಗುತ್ತಿವೆ.",
   "status": {
    "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed",
+   "hi": "draft",
+   "kn": "draft",
    "ta": "draft"
   },
-  "ta": "This is the real kind of screen you work in. Pick an idea or type your own."
+  "ta": "This is the real kind of screen you work in. Pick an idea or type your own. Calls, WhatsApp and finding customers are still being set up."
  },
  "v9.try.5": {
   "en": "{brand}",
@@ -12327,17 +12327,17 @@
   "ta": "Website forms"
  },
  "v9.how.5": {
-  "en": "WhatsApp",
-  "te": "WhatsApp",
-  "hi": "WhatsApp",
-  "kn": "WhatsApp",
+  "en": "WhatsApp (soon)",
+  "te": "WhatsApp (త్వరలో)",
+  "hi": "WhatsApp (जल्द)",
+  "kn": "WhatsApp (ಬೇಗ ಬರಲಿದೆ)",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
    "kn": "reviewed",
    "ta": "draft"
   },
-  "ta": "WhatsApp"
+  "ta": "WhatsApp (soon)"
  },
  "v9.how.6": {
   "en": "Uploaded lists",
@@ -12418,17 +12418,17 @@
   "ta": "Your CRM (soon)"
  },
  "v9.finder.1": {
-  "en": "Lead Finder",
-  "te": "లీడ్ ఫైండర్",
-  "hi": "लीड फाइंडर",
-  "kn": "ಲೀಡ್ ಫೈಂಡರ್",
+  "en": "Lead Finder (soon)",
+  "te": "లీడ్ ఫైండర్ (త్వరలో)",
+  "hi": "लीड फाइंडर (जल्द)",
+  "kn": "ಲೀಡ್ ಫೈಂಡರ್ (ಬೇಗ ಬರಲಿದೆ)",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
    "kn": "reviewed",
    "ta": "draft"
   },
-  "ta": "Lead Finder"
+  "ta": "Lead Finder (soon)"
  },
  "v9.finder.2": {
   "en": "Find new customers near you.",
@@ -12717,17 +12717,17 @@
   "ta": "Sample recordings are added as each language clears review. Both sides of these calls are AI voices."
  },
  "v9.jobs.1": {
-  "en": "Two team members, one assistant",
-  "te": "ఇద్దరు టీమ్ మెంబర్లు, ఒకే అసిస్టెంట్",
-  "hi": "दो टीम मेंबर, एक असिस्टेंट",
-  "kn": "ಇಬ್ಬರು ಟೀಮ್ ಮೆಂಬರ್‌ಗಳು, ಒಬ್ಬ ಅಸಿಸ್ಟೆಂಟ್",
+  "en": "Two team members, one assistant (soon)",
+  "te": "ఇద్దరు టీమ్ మెంబర్లు, ఒకే అసిస్టెంట్ (త్వరలో)",
+  "hi": "दो टीम मेंबर, एक असिस्टेंट (जल्द)",
+  "kn": "ಇಬ್ಬರು ಟೀಮ್ ಮೆಂಬರ್‌ಗಳು, ಒಬ್ಬ ಅಸಿಸ್ಟೆಂಟ್ (ಬೇಗ ಬರಲಿದೆ)",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
    "kn": "reviewed",
    "ta": "draft"
   },
-  "ta": "Two jobs, one assistant"
+  "ta": "Two jobs, one assistant (soon)"
  },
  "v9.jobs.2": {
   "en": "Answer every call. Follow up every enquiry.",
@@ -12743,17 +12743,17 @@
   "ta": "Answer every call. Follow up every enquiry."
  },
  "v9.wit.1": {
-  "en": "While it talks",
-  "te": "మాట్లాడుతూనే",
-  "hi": "बात करते समय",
-  "kn": "ಅದು ಮಾತಾಡುತ್ತಿರುವಾಗ",
+  "en": "While it talks (soon)",
+  "te": "మాట్లాడుతూనే (త్వరలో)",
+  "hi": "बात करते समय (जल्द)",
+  "kn": "ಅದು ಮಾತಾಡುತ್ತಿರುವಾಗ (ಬೇಗ ಬರಲಿದೆ)",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
    "kn": "reviewed",
    "ta": "draft"
   },
-  "ta": "While it talks"
+  "ta": "While it talks (soon)"
  },
  "v9.wit.2": {
   "en": "It does the work around the call.",
@@ -13055,17 +13055,17 @@
   "ta": "Your own number"
  },
  "v9.guard.10": {
-  "en": "We set up your own business number for you, so calls come from your own line.",
-  "te": "మీ సొంత బిజినెస్ నంబర్‌ని మేమే సెటప్ చేసి ఇస్తాం, అందుకే కాల్స్ మీ సొంత లైన్ నుంచే వెళ్తాయి.",
-  "hi": "हम आपके लिए आपका अपना बिज़नेस नंबर सेट करते हैं, ताकि कॉल आपकी अपनी लाइन से जाएँ।",
-  "kn": "ನಿಮ್ಮದೇ ಬಿಸಿನೆಸ್ ನಂಬರ್ ಅನ್ನು ನಾವೇ ಸೆಟಪ್ ಮಾಡಿ ಕೊಡುತ್ತೇವೆ, ಹಾಗಾಗಿ ಕಾಲ್‌ಗಳು ನಿಮ್ಮದೇ ಲೈನ್‌ನಿಂದ ಬರುತ್ತವೆ.",
+  "en": "We help you get your own business number. The phone company has to approve your business first.",
+  "te": "మీ సొంత బిజినెస్ నంబర్ తీసుకోవడంలో మేం హెల్ప్ చేస్తాం. ముందు ఫోన్ కంపెనీ మీ బిజినెస్‌ని అప్రూవ్ చేయాలి.",
+  "hi": "आपका अपना बिज़नेस नंबर लेने में हम मदद करते हैं। पहले फ़ोन कंपनी को आपका बिज़नेस अप्रूव करना होता है।",
+  "kn": "ನಿಮ್ಮದೇ ಬಿಸಿನೆಸ್ ನಂಬರ್ ಪಡೆಯಲು ನಾವು ಸಹಾಯ ಮಾಡುತ್ತೇವೆ. ಮೊದಲು ಫೋನ್ ಕಂಪನಿ ನಿಮ್ಮ ಬಿಸಿನೆಸ್ ಅನ್ನು ಅಪ್ರೂವ್ ಮಾಡಬೇಕು.",
   "status": {
    "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed",
+   "hi": "draft",
+   "kn": "draft",
    "ta": "draft"
   },
-  "ta": "We set up your own business number for you, so calls come from your own line."
+  "ta": "We help you get your own business number. The phone company has to approve your business first."
  },
  "v9.guard.13": {
   "en": "Your business number",
@@ -13393,30 +13393,30 @@
   "ta": "2 Lead Finder searches, then ₹49 each"
  },
  "v9.pricing.10": {
-  "en": "1 business number (extra ₹499)",
-  "te": "1 బిజినెస్ నంబర్ (ఎక్స్‌ట్రా ₹499)",
-  "hi": "1 बिज़नेस नंबर (एक्स्ट्रा ₹499)",
-  "kn": "1 ಬಿಸಿನೆಸ್ ನಂಬರ್ (ಹೆಚ್ಚುವರಿ ₹499)",
+  "en": "1 business number included · more later, ₹499 a month each",
+  "te": "1 బిజినెస్ నంబర్ ప్లాన్‌లోనే · తర్వాత ఎక్స్‌ట్రా నంబర్ నెలకి ₹499",
+  "hi": "1 बिज़नेस नंबर शामिल · बाद में हर एक्स्ट्रा नंबर ₹499 महीना",
+  "kn": "1 ಬಿಸಿನೆಸ್ ನಂಬರ್ ಸೇರಿದೆ · ನಂತರ ಪ್ರತಿ ಹೆಚ್ಚುವರಿ ನಂಬರ್ ತಿಂಗಳಿಗೆ ₹499",
   "status": {
    "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed",
+   "hi": "draft",
+   "kn": "draft",
    "ta": "draft"
   },
-  "ta": "1 business number (extra ₹499)"
+  "ta": "1 business number included · more later, ₹499 a month each"
  },
  "v9.pricing.11": {
-  "en": "Set up yourself with the assistant",
-  "te": "అసిస్టెంట్‌తో కలిసి మీరే సెటప్ చేసుకోండి",
-  "hi": "असिस्टेंट के साथ खुद सेटअप करें",
-  "kn": "ಅಸಿಸ್ಟೆಂಟ್ ಜೊತೆ ನೀವೇ ಸೆಟಪ್ ಮಾಡಿಕೊಳ್ಳಿ",
+  "en": "Set up with us during early access",
+  "te": "ఎర్లీ యాక్సెస్‌లో మాతో కలిసి సెటప్",
+  "hi": "अर्ली एक्सेस में हमारे साथ सेटअप",
+  "kn": "ಅರ್ಲಿ ಆಕ್ಸೆಸ್‌ನಲ್ಲಿ ನಮ್ಮ ಜೊತೆ ಸೆಟಪ್",
   "status": {
    "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed",
+   "hi": "draft",
+   "kn": "draft",
    "ta": "draft"
   },
-  "ta": "Set up yourself with the assistant"
+  "ta": "Set up with us during early access"
  },
  "v9.pricing.12": {
   "en": "Get free early access",
@@ -13640,17 +13640,17 @@
   "ta": "Full voice list"
  },
  "v9.pricing.29": {
-  "en": "WhatsApp follow-up",
-  "te": "WhatsApp ఫాలో-అప్",
-  "hi": "WhatsApp फ़ॉलो-अप",
-  "kn": "WhatsApp ಫಾಲೋ-ಅಪ್",
+  "en": "WhatsApp follow-up (soon)",
+  "te": "WhatsApp ఫాలో-అప్ (త్వరలో)",
+  "hi": "WhatsApp फ़ॉलो-अप (जल्द)",
+  "kn": "WhatsApp ಫಾಲೋ-ಅಪ್ (ಬೇಗ ಬರಲಿದೆ)",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
    "kn": "reviewed",
    "ta": "draft"
   },
-  "ta": "WhatsApp follow-up"
+  "ta": "WhatsApp follow-up (soon)"
  },
  "v9.pricing.30": {
   "en": "Today screen & call summaries",
@@ -13692,30 +13692,30 @@
   "ta": "Unanswered calls free"
  },
  "v9.pricing.33": {
-  "en": "WhatsApp messages are charged at Meta’s own price, with no markup from us.",
-  "te": "WhatsApp మెసేజ్‌లకి Meta సొంత ధరకే ఛార్జ్ చేస్తాం, మేం దాని మీద ఏమీ కలపం.",
-  "hi": "WhatsApp मैसेज का चार्ज Meta के अपने रेट पर लगता है, हमारी तरफ़ से कोई मार्कअप नहीं।",
-  "kn": "WhatsApp ಮೆಸೇಜ್‌ಗಳಿಗೆ Meta ಹಾಕುವ ಬೆಲೆಯೇ ಇರುತ್ತದೆ. ನಾವು ಮಾರ್ಕ್‌ಅಪ್ ಸೇರಿಸುವುದಿಲ್ಲ.",
+  "en": "When WhatsApp is on: WhatsApp messages are charged at Meta’s own price, with no markup from us.",
+  "te": "WhatsApp మొదలయ్యాక: WhatsApp మెసేజ్‌లకి Meta సొంత ధరకే ఛార్జ్ చేస్తాం, మేం దాని మీద ఏమీ కలపం.",
+  "hi": "WhatsApp चालू होने पर: WhatsApp मैसेज का चार्ज Meta के अपने रेट पर लगता है, हमारी तरफ़ से कोई मार्कअप नहीं।",
+  "kn": "WhatsApp ಶುರುವಾದಾಗ: WhatsApp ಮೆಸೇಜ್‌ಗಳಿಗೆ Meta ಹಾಕುವ ಬೆಲೆಯೇ ಇರುತ್ತದೆ. ನಾವು ಮಾರ್ಕ್‌ಅಪ್ ಸೇರಿಸುವುದಿಲ್ಲ.",
   "status": {
    "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed",
+   "hi": "draft",
+   "kn": "draft",
    "ta": "draft"
   },
-  "ta": "WhatsApp messages are charged at Meta’s own price, with no markup from us."
+  "ta": "When WhatsApp is on: WhatsApp messages are charged at Meta’s own price, with no markup from us."
  },
  "v9.pricing.34": {
-  "en": "All prices exclude 18% GST · Free early access until paid plans start.",
-  "te": "అన్ని ధరలకి 18% GST అదనం · పెయిడ్ ప్లాన్‌లు మొదలయ్యే వరకు ఎర్లీ యాక్సెస్ ఫ్రీ.",
-  "hi": "सभी कीमतों पर 18% GST अलग से लगेगा · पेड प्लान शुरू होने तक मुफ़्त अर्ली एक्सेस।",
-  "kn": "ಎಲ್ಲ ಬೆಲೆಗಳಿಗೆ 18% GST ಬೇರೆ · ಪೇಯ್ಡ್ ಪ್ಲಾನ್‌ಗಳು ಶುರುವಾಗುವವರೆಗೆ ಅರ್ಲಿ ಅಕ್ಸೆಸ್ ಉಚಿತ.",
+  "en": "All prices exclude 18% GST · Free early access until paid plans start. Calls, WhatsApp follow-up and Lead Finder are being set up.",
+  "te": "అన్ని ధరలకి 18% GST అదనం · పెయిడ్ ప్లాన్‌లు మొదలయ్యే వరకు ఎర్లీ యాక్సెస్ ఫ్రీ. కాల్స్, WhatsApp ఫాలో-అప్, లీడ్ ఫైండర్ ఇంకా సెటప్ అవుతున్నాయి.",
+  "hi": "सभी कीमतों पर 18% GST अलग से लगेगा · पेड प्लान शुरू होने तक मुफ़्त अर्ली एक्सेस। कॉल, WhatsApp फ़ॉलो-अप और लीड फाइंडर अभी सेटअप हो रहे हैं।",
+  "kn": "ಎಲ್ಲ ಬೆಲೆಗಳಿಗೆ 18% GST ಬೇರೆ · ಪೇಯ್ಡ್ ಪ್ಲಾನ್‌ಗಳು ಶುರುವಾಗುವವರೆಗೆ ಅರ್ಲಿ ಅಕ್ಸೆಸ್ ಉಚಿತ. ಕಾಲ್, WhatsApp ಫಾಲೋ-ಅಪ್ ಮತ್ತು ಲೀಡ್ ಫೈಂಡರ್ ಇನ್ನೂ ಸೆಟಪ್ ಆಗುತ್ತಿವೆ.",
   "status": {
    "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed",
+   "hi": "draft",
+   "kn": "draft",
    "ta": "draft"
   },
-  "ta": "All prices exclude 18% GST · Free early access until paid plans start."
+  "ta": "All prices exclude 18% GST · Free early access until paid plans start. Calls, WhatsApp follow-up and Lead Finder are being set up."
  },
  "v9.faq.1": {
   "en": "Questions",
@@ -13796,17 +13796,30 @@
   "ta": "Or write to"
  },
  "v9.cta.6": {
-  "en": "First business goes live in December · set up with you",
-  "te": "మొదటి బిజినెస్ డిసెంబర్‌లో లైవ్ అవుతుంది · మీతో కలిసి సెటప్ చేస్తాం",
-  "hi": "पहला बिज़नेस दिसंबर में लाइव होगा · आपके साथ सेट अप",
-  "kn": "ಮೊದಲ ಬಿಸಿನೆಸ್ ಡಿಸೆಂಬರ್‌ನಲ್ಲಿ ಲೈವ್ ಆಗುತ್ತದೆ · ನಿಮ್ಮೊಂದಿಗೆ ಸೇರಿ ಸೆಟಪ್",
+  "en": "Early access is free · we set it up with you",
+  "te": "ఎర్లీ యాక్సెస్ ఫ్రీ · మీతో కలిసి సెటప్ చేస్తాం",
+  "hi": "अर्ली एक्सेस फ्री · आपके साथ सेट अप",
+  "kn": "ಅರ್ಲಿ ಆಕ್ಸೆಸ್ ಉಚಿತ · ನಿಮ್ಮೊಂದಿಗೆ ಸೇರಿ ಸೆಟಪ್",
   "status": {
    "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed",
+   "hi": "draft",
+   "kn": "draft",
    "ta": "draft"
   },
-  "ta": "First business goes live in December · set up with you"
+  "ta": "Early access is free · we set it up with you"
+ },
+ "v9.setup.notice": {
+  "en": "Being set up: phone calls and automatic WhatsApp are not on yet. This page shows what we are building.",
+  "te": "ఇంకా సెటప్ అవుతోంది: ఫోన్ కాల్స్, ఆటోమేటిక్ WhatsApp ఇంకా మొదలవలేదు. మేం తయారు చేస్తున్నది ఈ పేజీలో చూపిస్తున్నాం.",
+  "hi": "अभी सेटअप हो रहा है: फ़ोन कॉल और ऑटोमैटिक WhatsApp अभी चालू नहीं हैं। यह पेज दिखाता है कि हम क्या बना रहे हैं।",
+  "kn": "ಇನ್ನೂ ಸೆಟಪ್ ಆಗುತ್ತಿದೆ: ಫೋನ್ ಕಾಲ್ ಮತ್ತು ಆಟೋಮ್ಯಾಟಿಕ್ WhatsApp ಇನ್ನೂ ಶುರುವಾಗಿಲ್ಲ. ನಾವು ಏನು ತಯಾರಿಸುತ್ತಿದ್ದೇವೆ ಎಂದು ಈ ಪೇಜ್ ತೋರಿಸುತ್ತದೆ.",
+  "ta": "இன்னும் set up ஆகிறது: phone calls, automatic WhatsApp இன்னும் தொடங்கவில்லை. நாங்கள் உருவாக்குவதை இந்தப் பக்கம் காட்டுகிறது.",
+  "status": {
+   "te": "reviewed",
+   "hi": "draft",
+   "kn": "draft",
+   "ta": "draft"
+  }
  },
  "v9.ftr.1": {
   "en": "Product",
@@ -15343,17 +15356,17 @@
   "ta": "Which languages does the assistant speak?"
  },
  "v9.faq.a0": {
-  "en": "It speaks Telugu, Hindi, Kannada and English on calls and WhatsApp, including everyday mixed sentences.",
-  "te": "కాల్స్‌లో, WhatsAppలో తెలుగు, హిందీ, కన్నడ, ఇంగ్లీష్ మాట్లాడుతుంది, రోజూ మాట్లాడే మిక్స్ వాక్యాలతో సహా.",
-  "hi": "यह कॉल और WhatsApp पर तेलुगु, हिन्दी, कन्नड़ और अंग्रेज़ी बोलता है, रोज़ की मिली-जुली बोली भी।",
-  "kn": "ಕಾಲ್ ಮತ್ತು WhatsApp ನಲ್ಲಿ ತೆಲುಗು, ಹಿಂದಿ, ಕನ್ನಡ ಮತ್ತು ಇಂಗ್ಲಿಷ್ ಮಾತನಾಡುತ್ತದೆ, ಜನ ಮಾತಾಡುವ ಮಿಶ್ರ ವಾಕ್ಯಗಳೂ ಸೇರಿ.",
+  "en": "Made for Telugu, Hindi, Kannada and English, including everyday mixed sentences. Calls and WhatsApp are being set up. We test your languages with you before going live.",
+  "te": "తెలుగు, హిందీ, కన్నడ, ఇంగ్లీష్ కోసం తయారు చేశాం, రోజూ మాట్లాడే మిక్స్ వాక్యాలతో సహా. కాల్స్, WhatsApp ఇంకా సెటప్ అవుతున్నాయి. లైవ్ చేసే ముందు మీ భాషలను మీతో కలిసి టెస్ట్ చేస్తాం.",
+  "hi": "तेलुगु, हिंदी, कन्नड़ और अंग्रेज़ी के लिए बना है, रोज़ की मिली-जुली बोली भी। कॉल और WhatsApp अभी सेटअप हो रहे हैं। लाइव करने से पहले हम आपकी भाषाएँ आपके साथ टेस्ट करते हैं।",
+  "kn": "ತೆಲುಗು, ಹಿಂದಿ, ಕನ್ನಡ ಮತ್ತು ಇಂಗ್ಲಿಷ್‌ಗಾಗಿ ಮಾಡಿದ್ದು, ದಿನನಿತ್ಯದ ಮಿಶ್ರ ವಾಕ್ಯಗಳೂ ಸೇರಿ. ಕಾಲ್ ಮತ್ತು WhatsApp ಇನ್ನೂ ಸೆಟಪ್ ಆಗುತ್ತಿವೆ. ಲೈವ್ ಮಾಡುವ ಮೊದಲು ನಿಮ್ಮ ಭಾಷೆಗಳನ್ನು ನಿಮ್ಮ ಜೊತೆ ಟೆಸ್ಟ್ ಮಾಡುತ್ತೇವೆ.",
   "status": {
    "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed",
+   "hi": "draft",
+   "kn": "draft",
    "ta": "draft"
   },
-  "ta": "It speaks Telugu, Hindi, Kannada and English on calls and WhatsApp, including everyday mixed sentences."
+  "ta": "Made for Telugu, Hindi, Kannada and English, including everyday mixed sentences. Calls and WhatsApp are being set up. We test your languages with you before going live."
  },
  "v9.faq.q1": {
   "en": "Which number does it call from?",
@@ -15369,17 +15382,17 @@
   "ta": "Which number does it call from?"
  },
  "v9.faq.a1": {
-  "en": "Your own dedicated business number, set up for you. Extra numbers are ₹499 a month once paid plans start.",
-  "te": "మీ కోసం సెటప్ చేసిన మీ సొంత బిజినెస్ నంబర్ నుంచి. పెయిడ్ ప్లాన్‌లు మొదలయ్యాక ఎక్స్‌ట్రా నంబర్లు నెలకి ₹499.",
-  "hi": "आपका अपना बिज़नेस नंबर, जो हम आपके लिए सेट करते हैं। पेड प्लान शुरू होने के बाद एक्स्ट्रा नंबर ₹499 महीना हैं।",
-  "kn": "ನಿಮ್ಮದೇ ಬಿಸಿನೆಸ್ ನಂಬರ್, ನಾವೇ ಸೆಟಪ್ ಮಾಡಿ ಕೊಡುತ್ತೇವೆ. ಪೇಡ್ ಪ್ಲಾನ್‌ಗಳು ಶುರುವಾದ ಮೇಲೆ ಹೆಚ್ಚುವರಿ ನಂಬರ್‌ಗಳು ತಿಂಗಳಿಗೆ ₹499.",
+  "en": "We help you get your own business number. The phone company has to approve your business first. Extra numbers are ₹499 a month once paid plans start.",
+  "te": "మీ సొంత బిజినెస్ నంబర్ తీసుకోవడంలో మేం హెల్ప్ చేస్తాం. ముందు ఫోన్ కంపెనీ మీ బిజినెస్‌ని అప్రూవ్ చేయాలి. పెయిడ్ ప్లాన్‌లు మొదలయ్యాక ఎక్స్‌ట్రా నంబర్లు నెలకి ₹499.",
+  "hi": "आपका अपना बिज़नेस नंबर लेने में हम मदद करते हैं। पहले फ़ोन कंपनी को आपका बिज़नेस अप्रूव करना होता है। पेड प्लान शुरू होने के बाद एक्स्ट्रा नंबर ₹499 महीना हैं।",
+  "kn": "ನಿಮ್ಮದೇ ಬಿಸಿನೆಸ್ ನಂಬರ್ ಪಡೆಯಲು ನಾವು ಸಹಾಯ ಮಾಡುತ್ತೇವೆ. ಮೊದಲು ಫೋನ್ ಕಂಪನಿ ನಿಮ್ಮ ಬಿಸಿನೆಸ್ ಅನ್ನು ಅಪ್ರೂವ್ ಮಾಡಬೇಕು. ಪೇಡ್ ಪ್ಲಾನ್‌ಗಳು ಶುರುವಾದ ಮೇಲೆ ಹೆಚ್ಚುವರಿ ನಂಬರ್‌ಗಳು ತಿಂಗಳಿಗೆ ₹499.",
   "status": {
    "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed",
+   "hi": "draft",
+   "kn": "draft",
    "ta": "draft"
   },
-  "ta": "Your own dedicated business number, set up for you. Extra numbers are ₹499 a month once paid plans start."
+  "ta": "We help you get your own business number. The phone company has to approve your business first. Extra numbers are ₹499 a month once paid plans start."
  },
  "v9.faq.q2": {
   "en": "How does it handle new enquiries?",
@@ -15395,17 +15408,17 @@
   "ta": "How does it handle new enquiries?"
  },
  "v9.faq.a2": {
-  "en": "Website and WhatsApp enquiries with consent are logged to your Today screen, answered on WhatsApp, and queued for a call-back inside your calling hours.",
-  "te": "అనుమతి ఉన్న వెబ్‌సైట్, WhatsApp ఎంక్వైరీలను మీ ఈరోజు స్క్రీన్‌లో రాస్తుంది, WhatsAppలో జవాబిస్తుంది, మీ కాలింగ్ సమయంలోనే కాల్-బ్యాక్ కోసం క్యూలో పెడుతుంది.",
-  "hi": "अनुमति वाली वेबसाइट और WhatsApp इन्क्वायरी आपकी टुडे स्क्रीन में लिखी जाती हैं, WhatsApp पर उनका जवाब दिया जाता है, और कॉलिंग आवर्स के अंदर कॉल-बैक की कतार में लगाई जाती हैं।",
-  "kn": "ಒಪ್ಪಿಗೆ ಇರುವ ವೆಬ್‌ಸೈಟ್ ಮತ್ತು WhatsApp ಎನ್‌ಕ್ವೈರಿಗಳನ್ನು ನಿಮ್ಮ ಟುಡೇ ಸ್ಕ್ರೀನ್‌ನಲ್ಲಿ ಬರೆದುಕೊಳ್ಳುತ್ತದೆ, WhatsApp ನಲ್ಲಿ ಉತ್ತರ ಕೊಡುತ್ತದೆ, ಮತ್ತು ನಿಮ್ಮ ಕಾಲಿಂಗ್ ಅವರ್ಸ್‌ನೊಳಗೆ ಕಾಲ್-ಬ್ಯಾಕ್‌ಗೆ ಸರದಿಯಲ್ಲಿ ಇಡುತ್ತದೆ.",
+  "en": "Being set up: Website and WhatsApp enquiries with consent are logged to your Today screen, answered on WhatsApp, and queued for a call-back inside your calling hours. Automatic replies and call-backs are not on yet.",
+  "te": "ఇంకా సెటప్ అవుతోంది: అనుమతి ఉన్న వెబ్‌సైట్, WhatsApp ఎంక్వైరీలను మీ ఈరోజు స్క్రీన్‌లో రాస్తుంది, WhatsAppలో జవాబిస్తుంది, మీ కాలింగ్ సమయంలోనే కాల్-బ్యాక్ కోసం క్యూలో పెడుతుంది. ఆటోమేటిక్ జవాబులు, కాల్-బ్యాక్‌లు ఇంకా మొదలవలేదు.",
+  "hi": "अभी सेटअप हो रहा है: अनुमति वाली वेबसाइट और WhatsApp इन्क्वायरी आपकी टुडे स्क्रीन में लिखी जाती हैं, WhatsApp पर उनका जवाब दिया जाता है, और कॉलिंग आवर्स के अंदर कॉल-बैक की कतार में लगाई जाती हैं। ऑटोमैटिक जवाब और कॉल-बैक अभी चालू नहीं हैं।",
+  "kn": "ಇನ್ನೂ ಸೆಟಪ್ ಆಗುತ್ತಿದೆ: ಒಪ್ಪಿಗೆ ಇರುವ ವೆಬ್‌ಸೈಟ್ ಮತ್ತು WhatsApp ಎನ್‌ಕ್ವೈರಿಗಳನ್ನು ನಿಮ್ಮ ಟುಡೇ ಸ್ಕ್ರೀನ್‌ನಲ್ಲಿ ಬರೆದುಕೊಳ್ಳುತ್ತದೆ, WhatsApp ನಲ್ಲಿ ಉತ್ತರ ಕೊಡುತ್ತದೆ, ಮತ್ತು ನಿಮ್ಮ ಕಾಲಿಂಗ್ ಅವರ್ಸ್‌ನೊಳಗೆ ಕಾಲ್-ಬ್ಯಾಕ್‌ಗೆ ಸರದಿಯಲ್ಲಿ ಇಡುತ್ತದೆ. ಆಟೋಮ್ಯಾಟಿಕ್ ಉತ್ತರ ಮತ್ತು ಕಾಲ್-ಬ್ಯಾಕ್ ಇನ್ನೂ ಶುರುವಾಗಿಲ್ಲ.",
   "status": {
    "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed",
+   "hi": "draft",
+   "kn": "draft",
    "ta": "draft"
   },
-  "ta": "Website and WhatsApp enquiries with consent are logged to your Today screen, answered on WhatsApp, and queued for a call-back inside your calling hours."
+  "ta": "Being set up: Website and WhatsApp enquiries with consent are logged to your Today screen, answered on WhatsApp, and queued for a call-back inside your calling hours. Automatic replies and call-backs are not on yet."
  },
  "v9.faq.q3": {
   "en": "What if a customer asks not to be called?",
@@ -15447,17 +15460,17 @@
   "ta": "Can I try it before paid plans start?"
  },
  "v9.faq.a4": {
-  "en": "Yes. Early access is free (first business goes live in December) and we set everything up with you.",
-  "te": "అవును. ఎర్లీ యాక్సెస్ ఫ్రీ (మొదటి బిజినెస్ డిసెంబర్‌లో లైవ్ అవుతుంది), అన్నీ మీతో కలిసి మేమే సెటప్ చేస్తాం.",
-  "hi": "हाँ। अर्ली एक्सेस फ्री है (पहला बिज़नेस दिसंबर में लाइव होगा) और हम सब कुछ आपके साथ सेट करते हैं।",
-  "kn": "ಹೌದು. ಅರ್ಲಿ ಆಕ್ಸೆಸ್ ಫ್ರೀ (ಮೊದಲ ಬಿಸಿನೆಸ್ ಡಿಸೆಂಬರ್‌ನಲ್ಲಿ ಲೈವ್ ಆಗುತ್ತದೆ) ಮತ್ತು ಎಲ್ಲವನ್ನೂ ನಿಮ್ಮೊಂದಿಗೆ ಸೇರಿ ಸೆಟಪ್ ಮಾಡುತ್ತೇವೆ.",
+  "en": "Yes. Early access is free, with monthly limits we tell you when we set you up. We set everything up with you.",
+  "te": "అవును. ఎర్లీ యాక్సెస్ ఫ్రీ. నెలవారీ లిమిట్స్ ఉంటాయి, సెటప్ చేసేటప్పుడు చెప్తాం. అన్నీ మీతో కలిసి మేమే సెటప్ చేస్తాం.",
+  "hi": "हाँ। अर्ली एक्सेस फ्री है। हर महीने की लिमिट होती है, जो हम सेटअप के समय बताते हैं। हम सब कुछ आपके साथ सेट करते हैं।",
+  "kn": "ಹೌದು. ಅರ್ಲಿ ಆಕ್ಸೆಸ್ ಫ್ರೀ. ತಿಂಗಳ ಮಿತಿಗಳಿವೆ, ಸೆಟಪ್ ಮಾಡುವಾಗ ತಿಳಿಸುತ್ತೇವೆ. ಎಲ್ಲವನ್ನೂ ನಿಮ್ಮೊಂದಿಗೆ ಸೇರಿ ಸೆಟಪ್ ಮಾಡುತ್ತೇವೆ.",
   "status": {
    "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed",
+   "hi": "draft",
+   "kn": "draft",
    "ta": "draft"
   },
-  "ta": "Yes. Early access is free (first business goes live in December) and we set everything up with you."
+  "ta": "Yes. Early access is free, with monthly limits we tell you when we set you up. We set everything up with you."
  },
  "v9.phone.live": {
   "en": "Live",
@@ -15499,15 +15512,15 @@
   }
  },
  "v9.guard.landline": {
-  "en": "A mobile number starting with 9, set up for you.",
-  "te": "9 తో మొదలయ్యే మొబైల్ నంబర్, మీ కోసం సెటప్ చేసి ఇస్తాం.",
-  "hi": "9 से शुरू होने वाला मोबाइल नंबर, आपके लिए सेट अप किया हुआ।",
-  "kn": "9 ರಿಂದ ಶುರುವಾಗುವ ಮೊಬೈಲ್ ನಂಬರ್, ನಿಮಗಾಗಿ ಸೆಟಪ್ ಮಾಡಿ ಕೊಡುತ್ತೇವೆ.",
-  "ta": "9-இல் தொடங்கும் mobile number, உங்களுக்காக set up செய்து தரப்படும்.",
+  "en": "The kind of number depends on the phone company.",
+  "te": "ఎలాంటి నంబర్ వస్తుందో ఫోన్ కంపెనీని బట్టి ఉంటుంది.",
+  "hi": "कैसा नंबर मिलेगा, यह फ़ोन कंपनी तय करती है।",
+  "kn": "ಯಾವ ರೀತಿಯ ನಂಬರ್ ಸಿಗುತ್ತದೆ ಎಂಬುದು ಫೋನ್ ಕಂಪನಿಯ ಮೇಲಿದೆ.",
+  "ta": "எந்த வகை number கிடைக்கும் என்பது phone company-யைப் பொறுத்தது.",
   "status": {
    "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed",
+   "hi": "draft",
+   "kn": "draft",
    "ta": "draft"
   }
  },
@@ -15538,15 +15551,15 @@
   }
  },
  "v9.finder.price.note": {
-  "en": "Price of each extra search. Some searches are included every month.",
-  "te": "ఒక్కో ఎక్స్‌ట్రా సెర్చ్ ధర. ప్రతి నెలా కొన్ని సెర్చ్‌లు ప్లాన్‌లోనే ఉంటాయి.",
-  "hi": "हर एक्स्ट्रा सर्च की कीमत। कुछ सर्च हर महीने शामिल हैं।",
-  "kn": "ಪ್ರತಿ ಎಕ್ಸ್‌ಟ್ರಾ ಸರ್ಚ್‌ನ ಬೆಲೆ. ಕೆಲವು ಸರ್ಚ್‌ಗಳು ಪ್ರತಿ ತಿಂಗಳು ಸೇರಿವೆ.",
-  "ta": "Price of each extra search. Some searches are included every month.",
+  "en": "Planned prices for extra searches, for when Lead Finder opens.",
+  "te": "లీడ్ ఫైండర్ మొదలయ్యాక ఎక్స్‌ట్రా సెర్చ్‌కి అనుకుంటున్న ధరలు.",
+  "hi": "लीड फाइंडर चालू होने पर एक्स्ट्रा सर्च की ये कीमतें रखने का प्लान है।",
+  "kn": "ಲೀಡ್ ಫೈಂಡರ್ ಶುರುವಾದಾಗ ಎಕ್ಸ್‌ಟ್ರಾ ಸರ್ಚ್‌ಗೆ ಯೋಜಿಸಿರುವ ಬೆಲೆಗಳು.",
+  "ta": "Planned prices for extra searches, for when Lead Finder opens.",
   "status": {
    "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed",
+   "hi": "draft",
+   "kn": "draft",
    "ta": "draft"
   }
  },
@@ -15707,15 +15720,15 @@
   }
  },
  "v9.calc.4": {
-  "en": "Example, not a promise.",
-  "te": "ఉదాహరణ, హామీ కాదు.",
-  "hi": "यह एक उदाहरण है, वादा नहीं।",
-  "kn": "ಇದು ಒಂದು ಉದಾಹರಣೆ, ಭರವಸೆ ಅಲ್ಲ.",
-  "ta": "Example, not a promise.",
+  "en": "Example of what we are building. Not a promise.",
+  "te": "మేం తయారు చేస్తున్నదానికి ఉదాహరణ. హామీ కాదు.",
+  "hi": "हम जो बना रहे हैं उसका उदाहरण। वादा नहीं।",
+  "kn": "ನಾವು ತಯಾರಿಸುತ್ತಿರುವುದರ ಉದಾಹರಣೆ. ಭರವಸೆ ಅಲ್ಲ.",
+  "ta": "Example of what we are building. Not a promise.",
   "status": {
    "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed",
+   "hi": "draft",
+   "kn": "draft",
    "ta": "draft"
   }
  },
@@ -15902,17 +15915,17 @@
   "ta": "ஒவ்வொன்றுக்கும் ₹{minute}"
  },
  "pp.d.row.find": {
-  "en": "Find customers searches",
-  "te": "కస్టమర్లను వెతికే సెర్చ్‌లు",
-  "hi": "कस्टमर ढूँढने वाले सर्च",
-  "kn": "ಗ್ರಾಹಕರನ್ನು ಹುಡುಕುವ ಸರ್ಚ್‌ಗಳು",
+  "en": "Find customers searches (soon)",
+  "te": "కస్టమర్లను వెతికే సెర్చ్‌లు (త్వరలో)",
+  "hi": "कस्टमर ढूँढने वाले सर्च (जल्द)",
+  "kn": "ಗ್ರಾಹಕರನ್ನು ಹುಡುಕುವ ಸರ್ಚ್‌ಗಳು (ಬೇಗ ಬರಲಿದೆ)",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
    "kn": "reviewed",
    "ta": "draft"
   },
-  "ta": "Find customers தேடல்கள்"
+  "ta": "Find customers தேடல்கள் (விரைவில்)"
  },
  "pp.d.val.find.payg": {
   "en": "{n} free a month, then ₹{p} each",
@@ -16071,17 +16084,17 @@
   "ta": "வாட்ஸ்அப்"
  },
  "pp.d.val.whatsapp": {
-  "en": "At Meta's own price, no markup from us",
-  "te": "Meta ధరకే, మా వైపు నుంచి మార్కప్ లేదు",
-  "hi": "Meta के अपने दाम पर, हमारी तरफ़ से कोई मार्कअप नहीं",
-  "kn": "Meta ಯ ಸ್ವಂತ ಬೆಲೆಗೇ, ನಮ್ಮ ಕಡೆಯಿಂದ ಮಾರ್ಕಪ್ ಇಲ್ಲ",
+  "en": "Coming soon · At Meta's own price, no markup from us",
+  "te": "త్వరలో · Meta ధరకే, మా వైపు నుంచి మార్కప్ లేదు",
+  "hi": "जल्द · Meta के अपने दाम पर, हमारी तरफ़ से कोई मार्कअप नहीं",
+  "kn": "ಬೇಗ ಬರಲಿದೆ · Meta ಯ ಸ್ವಂತ ಬೆಲೆಗೇ, ನಮ್ಮ ಕಡೆಯಿಂದ ಮಾರ್ಕಪ್ ಇಲ್ಲ",
   "status": {
    "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed",
+   "hi": "draft",
+   "kn": "draft",
    "ta": "draft"
   },
-  "ta": "Meta-வின் சொந்த விலையிலேயே, எங்கள் பக்கம் markup இல்லை"
+  "ta": "விரைவில் · Meta-வின் சொந்த விலையிலேயே, எங்கள் பக்கம் markup இல்லை"
  },
  "pp.d.row.langs": {
   "en": "Languages",
@@ -16148,18 +16161,31 @@
   },
   "ta": "சேர்க்கப்பட்டுள்ளது"
  },
- "pp.d.note": {
-  "en": "All prices are before 18% GST. Paid plans start in February 2027. Early access is free.",
-  "te": "అన్ని ధరలూ 18% GST కాకుండా. పెయిడ్ ప్లాన్లు 2027 ఫిబ్రవరిలో మొదలవుతాయి. ఎర్లీ యాక్సెస్ ఉచితం.",
-  "hi": "सभी दाम 18% GST से पहले के हैं। पेड प्लान फ़रवरी 2027 में शुरू होते हैं। अर्ली एक्सेस मुफ़्त है।",
-  "kn": "ಎಲ್ಲಾ ಬೆಲೆಗಳು 18% GST ಇಲ್ಲದೆ. ಪೇಡ್ ಪ್ಲಾನ್‌ಗಳು 2027 ಫೆಬ್ರವರಿಯಲ್ಲಿ ಶುರುವಾಗುತ್ತವೆ. ಅರ್ಲಿ ಆಕ್ಸೆಸ್ ಉಚಿತ.",
+ "pp.d.val.sources": {
+  "en": "Set up with you · some coming soon",
+  "te": "మీతో కలిసి సెటప్ · కొన్ని త్వరలో",
+  "hi": "आपके साथ सेटअप · कुछ जल्द",
+  "kn": "ನಿಮ್ಮ ಜೊತೆ ಸೆಟಪ್ · ಕೆಲವು ಬೇಗ ಬರಲಿವೆ",
+  "ta": "உங்களோடு சேர்ந்து set up · சில விரைவில்",
   "status": {
    "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed",
+   "hi": "draft",
+   "kn": "draft",
+   "ta": "draft"
+  }
+ },
+ "pp.d.note": {
+  "en": "All prices are before 18% GST. Paid plans start in February 2027. Early access is free. Calls, WhatsApp and Lead Finder are being set up.",
+  "te": "అన్ని ధరలూ 18% GST కాకుండా. పెయిడ్ ప్లాన్లు 2027 ఫిబ్రవరిలో మొదలవుతాయి. ఎర్లీ యాక్సెస్ ఉచితం. కాల్స్, WhatsApp, లీడ్ ఫైండర్ ఇంకా సెటప్ అవుతున్నాయి.",
+  "hi": "सभी दाम 18% GST से पहले के हैं। पेड प्लान फ़रवरी 2027 में शुरू होते हैं। अर्ली एक्सेस मुफ़्त है। कॉल, WhatsApp और लीड फाइंडर अभी सेटअप हो रहे हैं।",
+  "kn": "ಎಲ್ಲಾ ಬೆಲೆಗಳು 18% GST ಇಲ್ಲದೆ. ಪೇಡ್ ಪ್ಲಾನ್‌ಗಳು 2027 ಫೆಬ್ರವರಿಯಲ್ಲಿ ಶುರುವಾಗುತ್ತವೆ. ಅರ್ಲಿ ಆಕ್ಸೆಸ್ ಉಚಿತ. ಕಾಲ್, WhatsApp ಮತ್ತು ಲೀಡ್ ಫೈಂಡರ್ ಇನ್ನೂ ಸೆಟಪ್ ಆಗುತ್ತಿವೆ.",
+  "status": {
+   "te": "reviewed",
+   "hi": "draft",
+   "kn": "draft",
    "ta": "draft"
   },
-  "ta": "எல்லா விலைகளும் 18% GST இல்லாமல். Paid plans 2027 பிப்ரவரியில் தொடங்கும். Early access இலவசம்."
+  "ta": "எல்லா விலைகளும் 18% GST இல்லாமல். Paid plans 2027 பிப்ரவரியில் தொடங்கும். Early access இலவசம். Calls, WhatsApp, Lead Finder இன்னும் set up ஆகிக்கொண்டிருக்கின்றன."
  },
  "pp.min.t": {
   "en": "How minutes are billed",
@@ -16251,19 +16277,6 @@
    "ta": "draft"
   },
   "ta": "Credits சேர்க்கும்போது 18% GST சேரும், ஒவ்வொரு call-க்கும் அல்ல."
- },
- "pp.min.7": {
-  "en": "Free start: ₹{trial_email} when you sign up with your e-mail, ₹{trial_phone} once you verify your phone. The free credit lasts 90 days.",
-  "te": "ఉచిత స్టార్ట్: ఈమెయిల్‌తో సైన్ అప్ అయితే ₹{trial_email}, ఫోన్ వెరిఫై చేస్తే ₹{trial_phone}. ఉచిత క్రెడిట్ 90 రోజులు ఉంటుంది.",
-  "hi": "फ़्री स्टार्ट: ई-मेल से साइन अप करने पर ₹{trial_email}, फ़ोन वेरिफ़ाई करने पर ₹{trial_phone}। फ़्री क्रेडिट 90 दिन चलता है।",
-  "kn": "ಉಚಿತ ಸ್ಟಾರ್ಟ್: ಇ-ಮೇಲ್‌ನಿಂದ ಸೈನ್ ಅಪ್ ಮಾಡಿದರೆ ₹{trial_email}, ಫೋನ್ ವೆರಿಫೈ ಮಾಡಿದರೆ ₹{trial_phone}. ಉಚಿತ ಕ್ರೆಡಿಟ್ 90 ದಿನ ಇರುತ್ತದೆ.",
-  "status": {
-   "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed",
-   "ta": "draft"
-  },
-  "ta": "இலவச தொடக்கம்: e-mail-இல் sign up செய்தால் ₹{trial_email}, phone verify செய்தால் ₹{trial_phone}. இலவச credit 90 நாட்கள் இருக்கும்."
  },
  "pp.min.refund": {
   "en": "Refunds are explained on the Refund policy page.",

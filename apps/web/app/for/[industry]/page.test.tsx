@@ -23,6 +23,10 @@ describe("/for/<industry>", () => {
     vi.stubEnv("INDUSTRY_PAGES", "1");
     await expect(IndustryRoute({ params: Promise.resolve({ industry: "nothing" }) })).rejects.toThrow("NEXT_NOT_FOUND");
   });
+  it("says in the hero that phone calls and automatic WhatsApp are being set up", () => {
+    const { container } = render(<IndustryPage industry={industryBySlug("coaching")!} t={siteT("en")} />);
+    expect(container.querySelector("#hero [data-part='setup-notice']")?.textContent).toContain("Being set up: phone calls and automatic WhatsApp are not on yet.");
+  });
   it("one h1, three sections, the example call said to be made up, the pricing line and ONE call to action in the hero", () => {
     const { container } = render(<IndustryPage industry={industryBySlug("wholesale")!} t={siteT("en")} />);
     expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);

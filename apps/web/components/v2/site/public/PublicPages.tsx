@@ -12,7 +12,7 @@ import type { PubKey, PubT } from "@/i18n/public";
 import type { SiteLang } from "@/i18n/lang";
 import type { SiteT } from "@/i18n/site";
 import { turnstileSiteKey } from "@/lib/security/turnstile";
-import { articleBySlug, articleKeys, FREE_START, HELP_ARTICLES, INCIDENTS, pubVars, TALK_TIMES, TALK_TYPES } from "@/lib/public/data";
+import { articleBySlug, articleKeys, HELP_ARTICLES, INCIDENTS, pubVars, TALK_TIMES, TALK_TYPES } from "@/lib/public/data";
 import type { TalkAction } from "@/lib/public/demo";
 import { overall, type Health } from "@/lib/public/health";
 import { startEntry } from "@/lib/site/entry";
@@ -32,7 +32,7 @@ function planLines(plan: PublicPlan, p: PubT): string[] {
   return [p("pub.price.l.mins", { n: nf.format(plan.minutes) }), p("pub.price.l.extra", v), p(plan.setup === "priority" ? "pub.price.l.prio" : "pub.price.l.number")];
 }
 
-/** Pricing (approved mock): Rs 100 free, the three plans (one chosen: Pro, with the ink border), "Pay for what you use" rows, the GST note, three questions. */
+/** Pricing (approved mock): free early access (no free-credit offer while sign-up is closed), the three plans (one chosen: Pro, with the ink border), "Pay for what you use" rows, the GST note, three questions. */
 export function PricingPublic({ t, p, lang }: Props) {
   const v = pubVars();
   const start = startEntry(t, lang, p("pub.c.start"));
@@ -41,9 +41,8 @@ export function PricingPublic({ t, p, lang }: Props) {
     <>
       <PubHead title={p("pub.price.title")} sub={p("pub.price.sub")} />
       <PubBody wide>
-        <div className="my-6 max-w-[760px] border-b border-line border-t-ink py-5 [border-top-width:1px] [border-top-color:var(--v2-ink)]" data-part="free-start">
-          <p className="text-xl font-bold">{p("pub.price.trial.t", v)}</p>
-          <p className="mt-1 text-base text-muted">{p("pub.price.trial.d", { minutes: FREE_START.minutes })}</p>
+        <div className="my-6 max-w-[760px] border-b border-line border-t-ink py-5 [border-top-width:1px] [border-top-color:var(--v2-ink)]" data-part="early-access">
+          <p className="text-xl font-bold">{p("pub.price.early")}</p>
           <p className="mt-4">
             <Link href={start.href} className={`${btnPrimary} max-sm:w-full`}>{start.label}</Link>
           </p>
