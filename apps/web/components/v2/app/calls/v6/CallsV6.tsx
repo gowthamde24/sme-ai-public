@@ -166,7 +166,7 @@ export function CallsV6(p: CallsV6Props) {
           </div>
           <div className={open ? "" : "hidden lg:block"}>
             {p.selected?.call ? (
-              <CallPanel words={p.words} base={p.base} query={p.query} call={p.selected.call} timeline={p.selected.timeline} when={p.when} language={p.language} canRead={p.canRead} teach={p.teach} approve={p.approve} liveControls={p.liveControls} />
+              <CallPanel lang={p.lang} words={p.words} base={p.base} query={p.query} call={p.selected.call} timeline={p.selected.timeline} when={p.when} language={p.language} canRead={p.canRead} teach={p.teach} approve={p.approve} liveControls={p.liveControls} />
             ) : p.selectedId !== null ? (
               <div className="rounded-xl border border-line bg-surface p-5" data-part="call-panel-missing">
                 <Link href={callsHref(p.base, p.query)} className="text-sm font-semibold text-brand-text underline underline-offset-4">

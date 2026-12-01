@@ -33,7 +33,7 @@ import { LiveControls } from "./LiveControls";
 import { LiveStrip } from "./LiveStrip";
 
 /** Design system v6: the Calls page and its pieces (search and chips, table, live strip, right panel). */
-const W = wordsFor("en", ["calls6.", "ph.", "outcome.cat.", "outcome.result.", "dst.teach", "today.err."], ["dta.btn.working"]);
+const W = wordsFor("en", ["calls6.", "cb.", "ph.", "outcome.cat.", "outcome.result.", "dst.teach", "today.err."], ["dta.btn.working", "lsrc.copy", "lsrc.copied"]);
 const BASE = "/app/tenants/11111111-1111-4111-8111-111111111111";
 const L = "22222222-2222-4222-8222-222222222222";
 const Q = "44444444-4444-4444-8444-444444444444";
@@ -180,6 +180,18 @@ describe("the right panel of a finished call", () => {
     expect(p).toHaveTextContent("Telugu");
     expect(p).toHaveTextContent("2:06");
     expect(within(p).getByRole("link", { name: "All calls" })).toHaveAttribute("href", `${BASE}/calls?status=completed`);
+  });
+  it("the caller's number (C1, 1 Dec 2026): in its own section with the tap-to-call link; a call that asked for a person and has none says so; a call that did not says nothing", () => {
+    const asked = (extra: Record<string, unknown>) => parseCallDetail({ ...base, id: id(2), direction: "inbound", state: "completed", end_reason: "handover", summary: "x", captured: {}, transcript: null, ...extra }, id(2));
+    const { rerender } = render(panel({ call: asked({ call_back: { phone: "+919876543210", on_do_not_call: false, expires_at: "2026-12-15T10:00:00Z" } }), lang: "en" }));
+    const sec = document.querySelector('[data-part="call-callback"]') as HTMLElement;
+    expect(within(sec).getByRole("link", { name: "Call +91 98765 43210" })).toHaveAttribute("href", "tel:+919876543210");
+    rerender(panel({ call: asked({ call_back: null }) }));
+    expect(document.querySelector('[data-part="call-callback"]')).toHaveTextContent("No number: the caller hid it, or this is older than 14 days.");
+    rerender(panel({ call: asked({ call_back: null, end_reason: null }) }));
+    expect(document.querySelector('[data-part="call-callback"]')?.textContent ?? "").not.toContain("No number");
+    rerender(panel({ call: asked({}) }));
+    expect(document.querySelector('[data-part="call-callback"]')).toBeNull();
   });
   it("the owner's correction comes first and is marked as theirs", () => {
     const corrected = parseCallDetail({ ...base, id: id(2), summary: "AI words.", captured: {}, transcript: null, correction: { summary: "Her words.", captured: {}, note: null, corrected_at: "2026-11-12T07:00:00Z" } }, id(2));

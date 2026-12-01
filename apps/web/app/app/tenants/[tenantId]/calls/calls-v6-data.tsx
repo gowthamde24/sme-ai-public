@@ -52,7 +52,7 @@ export async function CallsV6Page(o: { token: string; tenantId: string; role: st
   const panel = callsPanel();
   const hear = panel && writer && browserVoice();
   const practising = hear ? await practiceEmployees(token, tenantId) : [];
-  const words = wordsFor(lang, ["calls6.", "calling.rules.", "ph.", "oc.", "outcome.cat.", "outcome.result.", "dst.teach", "today.err.", ...(simple ? ["jobs.pg.calls."] : []), ...(panel ? ["cpn.hear."] : []), ...(hear ? ["pr.", ...TALK_WORDS, "tt.practice."] : [])], ["dta.btn.working", ...(simple ? ["jobs.pg.more"] : [])]);
+  const words = wordsFor(lang, ["calls6.", "cb.", "calling.rules.", "ph.", "oc.", "outcome.cat.", "outcome.result.", "dst.teach", "today.err.", ...(simple ? ["jobs.pg.calls."] : []), ...(panel ? ["cpn.hear."] : []), ...(hear ? ["pr.", ...TALK_WORDS, "tt.practice."] : [])], ["dta.btn.working", "lsrc.copy", "lsrc.copied", ...(simple ? ["jobs.pg.more"] : [])]);
   const now = clock();
   const why = (reason: string | null) => words[`ph.why.${refuseWhy(reason)}`] ?? "";
   // the tabs' counts come with the list; an API without the counts route (404) or one that cannot be read leaves the tabs out and the plain list stays

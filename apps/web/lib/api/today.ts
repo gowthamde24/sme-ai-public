@@ -1,5 +1,6 @@
 import { ApiContractError, apiRequest } from "./client";
 import { isCanonicalUuid } from "./crm";
+import { parseCallBack, type CallBackField } from "@/lib/calls/call-back";
 
 /**
  * Today and the helpers' status (job AD / D3), read from `GET /v1/tenants/{tenant}/today` and `.../agents/status` (the AI usage is lib/api/ai-usage.ts). Server side only,
@@ -37,6 +38,8 @@ export interface NeedsYouItem {
   at: string;
   amount_paise: number | null;
   target: Target;
+  /** C1's `call_back` (1 Dec 2026), on person_requested, visit_requested and follow_up_owed only: the number of a caller who asked to be called back. Absent = the API did not send the field; null = no number kept. Never logged. */
+  callBack?: CallBackField;
   /** Only on `unknown_item`: the API sent no target this screen can read, so the row has nothing to open (its `target` is a placeholder, never followed). */
   noTarget?: boolean;
 }
@@ -127,6 +130,7 @@ export function parseNeedsYouItem(json: unknown): NeedsYouItem {
     at: when(at, "at"),
     amount_paise: amount === null ? null : paise(amount, "amount_paise"),
     target: parseTarget(json.target),
+    ...((kind === "person_requested" || kind === "visit_requested" || kind === "follow_up_owed") && "call_back" in json ? { callBack: parseCallBack(json.call_back) } : {}),
   };
 }
 

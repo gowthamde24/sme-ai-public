@@ -3,6 +3,7 @@ import type { TestTone } from "@/lib/calls/test-call";
 import { introduceToApi, parseIntroduceAs, type IntroduceAs } from "@/lib/talk-training/introduce";
 import { CALL_BUCKETS, type CallBucket } from "@/lib/calls/buckets";
 import { isCanonicalUuid } from "./crm";
+import { parseCallBack, type CallBackField } from "@/lib/calls/call-back";
 
 /**
  * Two calls of C1's Calls API (docs/contracts/calls.md; services/ai-api/app/telephony/routes.py), with the signed-in person's own token:
@@ -82,7 +83,7 @@ export type Captured = Readonly<Record<string, string>>;
 export type Correction = { summary: string | null; captured: Captured; note: string | null; correctedAt: string };
 /** A line of what was said; `textEn` = the same line in English (the API's `text_en`; null when the line is English or not translated yet). */
 export type TranscriptLine = { who: "assistant" | "caller"; text: string; t: number; textEn: string | null };
-export type CallDetail = CallRow & { summary: string | null; endReason: string | null; captured: Captured; transcript: TranscriptLine[] | null; correction: Correction | null };
+export type CallDetail = CallRow & { summary: string | null; endReason: string | null; captured: Captured; transcript: TranscriptLine[] | null; correction: Correction | null; /** C1's `call_back` (1 Dec 2026): the number of a caller who asked to be called back; undefined = the API did not send the field, null = no number kept. */ callBack?: CallBackField };
 export type CallsPage = { items: CallRow[]; nextCursor: string | null; pollAfterS: number };
 
 const iso = (v: unknown): string | null => (typeof v === "string" && v.length <= 40 && !Number.isNaN(Date.parse(v)) ? v : null);
@@ -162,6 +163,7 @@ export function parseCallDetail(json: unknown, callId: string): CallDetail {
     captured: captured(json.captured),
     transcript,
     correction: c && correctedAt ? { summary: shortText(c.summary, 600), captured: captured(c.captured), note: shortText(c.note, 300), correctedAt } : null,
+    ...("call_back" in json ? { callBack: parseCallBack(json.call_back) } : {}),
   };
 }
 

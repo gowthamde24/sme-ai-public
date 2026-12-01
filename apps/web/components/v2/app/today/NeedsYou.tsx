@@ -18,6 +18,7 @@ import { dayMonth, dayShort, todayInIndia } from "../visits/dates";
 import { SlotPicker } from "../visits/LazySlotPicker";
 import type { SlotChoice } from "../visits/SlotPicker";
 import { AskFirstActions } from "../ask-first/AskFirstActions";
+import { CallBackBox } from "../calls/LazyCallBackBox";
 import type { DecisionResult, TodayActions } from "./actions-types";
 import { useNeeds } from "./needs-store";
 import { whenLabel, ago, indiaClock, indiaDay as indiaDayOf } from "./time";
@@ -619,6 +620,7 @@ function PersonCard({ c, ctx }: { c: Extract<NeedsCard, { type: "person" }>; ctx
       </h3>
       {owed ? <p lang="en" data-part="followup-why" className="text-base text-muted [overflow-wrap:anywhere]">{owed.why}</p> : gist ? <p lang="en" className="text-base text-muted [overflow-wrap:anywhere]">{gist}</p> : null}
       <p className="text-sm text-muted">{say(words, owed ? "today.owed.hint" : visit ? "today.visitcall.hint" : "today.person.hint")}</p>
+      <CallBackBox words={words} value={c.callBack} todo lang={ctx.lang} />
       <Note id={c.key} words={words} />
       <div className="flex flex-wrap gap-2">
         {first ? (

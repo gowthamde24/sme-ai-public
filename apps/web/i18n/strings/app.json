@@ -147550,5 +147550,71 @@
    "hi": "reviewed",
    "kn": "reviewed"
   }
+ },
+ "cb.t": {
+  "en": "Caller's number",
+  "te": "కాల్ చేసినవారి నంబర్",
+  "hi": "कॉल करने वाले का नंबर",
+  "kn": "ಕಾಲ್ ಮಾಡಿದವರ ನಂಬರ್",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "cb.call": {
+  "en": "Call {number}",
+  "te": "{number} కి కాల్ చేయండి",
+  "hi": "{number} पर कॉल करें",
+  "kn": "{number} ಗೆ ಕಾಲ್ ಮಾಡಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "cb.kept": {
+  "en": "Kept so you can call them back. It is removed when you mark this done, and after 14 days (by {date} at the latest).",
+  "te": "మీరు తిరిగి కాల్ చేయడానికి మాత్రమే ఈ నంబర్ ఉంచాం. మీరు \"అయింది\" నొక్కగానే, లేదా 14 రోజుల తర్వాత ({date} లోపు) ఇది తీసేస్తాం.",
+  "hi": "वापस कॉल करने के लिए रखा गया है। \"हो गया\" दबाते ही या 14 दिन बाद (ज़्यादा से ज़्यादा {date} तक) हटा दिया जाएगा।",
+  "kn": "ನೀವು ಮರಳಿ ಕಾಲ್ ಮಾಡಲು ಮಾತ್ರ ಇದನ್ನು ಇಟ್ಟಿದ್ದೇವೆ. ನೀವು \"ಆಯಿತು\" ಒತ್ತಿದ ತಕ್ಷಣ, ಅಥವಾ 14 ದಿನಗಳ ನಂತರ ({date} ಒಳಗೆ) ಇದನ್ನು ತೆಗೆಯುತ್ತೇವೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "cb.dnc": {
+  "en": "This number is on your do-not-contact list. They asked for this call, so you can call them yourself. The assistant and your campaigns will never call this number.",
+  "te": "ఈ నంబర్ మీ do-not-contact లిస్ట్‌లో ఉంది. వాళ్లే ఈ కాల్ అడిగారు, కాబట్టి మీరే కాల్ చేయవచ్చు. అసిస్టెంట్ గానీ, మీ క్యాంపెయిన్‌లు గానీ ఈ నంబర్‌కి ఎప్పుడూ కాల్ చేయవు.",
+  "hi": "यह नंबर आपकी do-not-contact लिस्ट में है। उन्होंने ही यह कॉल माँगा था, इसलिए आप खुद कॉल कर सकते हैं। असिस्टेंट और आपके कैंपेन इस नंबर पर कभी कॉल नहीं करेंगे।",
+  "kn": "ಈ ನಂಬರ್ ನಿಮ್ಮ do-not-contact ಪಟ್ಟಿಯಲ್ಲಿದೆ. ಅವರೇ ಈ ಕಾಲ್ ಕೇಳಿದ್ದರು, ಆದ್ದರಿಂದ ನೀವೇ ಕಾಲ್ ಮಾಡಬಹುದು. ಅಸಿಸ್ಟೆಂಟ್ ಮತ್ತು ನಿಮ್ಮ ಕ್ಯಾಂಪೇನ್‌ಗಳು ಈ ನಂಬರ್‌ಗೆ ಎಂದಿಗೂ ಕಾಲ್ ಮಾಡುವುದಿಲ್ಲ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "cb.none": {
+  "en": "No number: the caller hid it, or this is older than 14 days.",
+  "te": "నంబర్ లేదు: కాల్ చేసినవాళ్లు దాచారు, లేదా 14 రోజులకంటే పాతది.",
+  "hi": "नंबर नहीं है: कॉल करने वाले ने छिपाया, या यह 14 दिन से पुराना है।",
+  "kn": "ನಂಬರ್ ಇಲ್ಲ: ಕಾಲ್ ಮಾಡಿದವರು ಮರೆಮಾಡಿದ್ದಾರೆ, ಅಥವಾ ಇದು 14 ದಿನಗಳಿಗಿಂತ ಹಳೆಯದು.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "cb.copyfail": {
+  "en": "Could not copy. Press and hold the number to copy it.",
+  "te": "కాపీ కాలేదు. నంబర్ మీద నొక్కి పట్టుకుని కాపీ చేయండి.",
+  "hi": "कॉपी नहीं हुआ। नंबर को दबाकर रखें और कॉपी करें।",
+  "kn": "ಕಾಪಿ ಆಗಲಿಲ್ಲ. ನಂಬರ್ ಮೇಲೆ ಒತ್ತಿ ಹಿಡಿದು ಕಾಪಿ ಮಾಡಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
  }
 }

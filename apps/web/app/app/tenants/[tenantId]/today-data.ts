@@ -82,7 +82,7 @@ export async function readToday(accessToken: string, tenantId: string, role: Rol
       if (i.kind === "person_requested" || i.kind === "visit_requested" || i.kind === "follow_up_owed") {
         const b = briefs.get(i.id);
         const visitAt = i.kind === "visit_requested" ? (b?.visitAt ?? null) : null;
-        return { type: "person", key, at: i.at, id: i.target.id, ...(i.kind === "follow_up_owed" ? { followUp: { why: i.summary, callHref: `/app/tenants/${tenantId}/calls/${i.target.id}` } } : {}), customer, city: i.city, leadHref: b?.leadId ? `/app/tenants/${tenantId}/leads/${b.leadId}` : null, gist: b?.gist ?? null, visitAt, bookHref: i.kind === "visit_requested" ? bookHref(tenantId, visitAt, b?.leadId ?? null) : null };
+        return { type: "person", key, at: i.at, id: i.target.id, ...(i.kind === "follow_up_owed" ? { followUp: { why: i.summary, callHref: `/app/tenants/${tenantId}/calls/${i.target.id}` } } : {}), customer, city: i.city, ...(i.callBack !== undefined ? { callBack: i.callBack } : {}), leadHref: b?.leadId ? `/app/tenants/${tenantId}/leads/${b.leadId}` : null, gist: b?.gist ?? null, visitAt, bookHref: i.kind === "visit_requested" ? bookHref(tenantId, visitAt, b?.leadId ?? null) : null };
       }
       const c = calls?.get(i.id);
       return { type: "call", key, at: i.at, id: i.id, customer, city: i.city, request: c ? { reason: c.reason, language: c.language } : null };

@@ -14,10 +14,13 @@ import { callSentence, callStatus, pillTone, sentenceText } from "@/lib/calls/st
 import { callerNamed, refuseWhy } from "@/lib/calls/view";
 
 import { makeT, type Words } from "../../words";
+import { CallBackBox } from "../CallBackBox";
 import { PanelIslands } from "./Lazy";
 import type { LiveControlsProps } from "./LiveControls";
 
 export type CallPanelProps = {
+  /** the person's language (the date of the number's expiry is written in it) */
+  lang?: string;
   words: Words;
   base: string;
   query: CallsQuery;
@@ -36,7 +39,7 @@ export type CallPanelProps = {
  * (a quote: ₹24,500 with Change and Approve), the transcript as bubbles with "Teach this" under each line the ASSISTANT said, and WhatsApp, Open customer. A live call gets the live panel: the circle, the clock, what is being said,
  * Listen, Whisper, Take over and End. The transcript is the Owner's and Admin's (Sales sees a sentence saying so).
  */
-export function CallPanel({ words, base, query, call, timeline, when, language, canRead, teach, approve, liveControls }: CallPanelProps) {
+export function CallPanel({ lang = "en", words, base, query, call, timeline, when, language, canRead, teach, approve, liveControls }: CallPanelProps) {
   const t = makeT(words);
   const name = call.who || t("ph.dir.inbound");
   const status = callStatus(call);
@@ -80,6 +83,11 @@ export function CallPanel({ words, base, query, call, timeline, when, language, 
           {call.correction?.summary ? <p className="m-0 text-xs font-bold text-brand-text">{t("ph.yours")}</p> : null}
         </section>
       )}
+      {!call.live && call.callBack !== undefined ? (
+        <section aria-label={t("cb.t")} className="flex flex-col gap-1.5 border-b border-line px-[18px] py-3.5" data-part="call-callback">
+          <CallBackBox words={words} value={call.callBack} todo={call.direction === "inbound" && status === "asked_person" && call.outcomeCode !== "asked_person_done"} lang={lang} />
+        </section>
+      ) : null}
       <PanelIslands
         words={words}
         base={base}
