@@ -82,6 +82,8 @@ export const instagramDmScreens = (value: string | undefined = process.env.INSTA
 /** Instant leads, Activity and Queue (C1's instant-leads.md): `1` = the API, `mock` = made-up rows for review. Off by default: no page, no menu entry. */
 export const instantLeadsScreens = (value: string | undefined = process.env.INSTANT_LEADS_SCREENS): ScreenMode => screenMode(value);
 /** Send what the customer asks for on WhatsApp (C1's send-on-request.md): `1` = the API, `mock` = made-up rows for review. Off: no page and no link. */
+/** The one easy setup flow (C1's setup-flow.md, API flag SETUP_FLOW): say one sentence, review the plan, approve, see the results. `mock` = made-up flow, nothing changes; off = not there. */
+export const setupFlowScreens = (value: string | undefined = process.env.SETUP_FLOW_SCREENS): ScreenMode => screenMode(value);
 export const sendOnRequestScreens = (value: string | undefined = process.env.SEND_ON_REQUEST_SCREENS): ScreenMode => screenMode(value);
 export const autoReplyScreens = (value: string | undefined = process.env.AUTO_REPLY_SCREENS): ScreenMode => screenMode(value);
 

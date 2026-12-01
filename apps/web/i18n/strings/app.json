@@ -147618,10 +147618,10 @@
   }
  },
  "vc.tuned": {
-  "en": "Tuned by Stack19",
-  "te": "Stack19 ట్యూన్ చేసింది",
-  "hi": "Stack19 द्वारा ट्यून किया गया",
-  "kn": "Stack19 ಟ್ಯೂನ್ ಮಾಡಿದೆ",
+  "en": "Tuned by {brand}",
+  "te": "{brand} ట్యూన్ చేసింది",
+  "hi": "{brand} द्वारा ट्यून किया गया",
+  "kn": "{brand} ಟ್ಯೂನ್ ಮಾಡಿದೆ",
   "status": {
    "te": "draft",
    "hi": "draft",
@@ -147629,10 +147629,10 @@
   }
  },
  "vc.tuned.note": {
-  "en": "Tuned by Stack19 for phone calls",
-  "te": "ఫోన్ కాల్స్ కోసం Stack19 ట్యూన్ చేసింది",
-  "hi": "फ़ोन कॉल के लिए Stack19 द्वारा ट्यून किया गया",
-  "kn": "ಫೋನ್ ಕಾಲ್‌ಗಳಿಗಾಗಿ Stack19 ಟ್ಯೂನ್ ಮಾಡಿದೆ",
+  "en": "Tuned by {brand} for phone calls",
+  "te": "ఫోన్ కాల్స్ కోసం {brand} ట్యూన్ చేసింది",
+  "hi": "फ़ोन कॉल के लिए {brand} द्वारा ट्यून किया गया",
+  "kn": "ಫೋನ್ ಕಾಲ್‌ಗಳಿಗಾಗಿ {brand} ಟ್ಯೂನ್ ಮಾಡಿದೆ",
   "status": {
    "te": "draft",
    "hi": "draft",
@@ -147706,10 +147706,10 @@
   }
  },
  "mya.g.sub.held": {
-  "en": "Stack19 support has paused your assistant. Write to us and we will switch it back on.",
-  "te": "మీ అసిస్టెంట్‌ను Stack19 సపోర్ట్ పాజ్ చేసింది. మాకు రాయండి, మళ్లీ ఆన్ చేస్తాం.",
-  "hi": "आपका असिस्टेंट Stack19 सपोर्ट ने रोका है। हमें लिखें, हम इसे फिर चालू कर देंगे।",
-  "kn": "ನಿಮ್ಮ ಅಸಿಸ್ಟೆಂಟ್ ಅನ್ನು Stack19 ಸಪೋರ್ಟ್ ವಿರಾಮಗೊಳಿಸಿದೆ. ನಮಗೆ ಬರೆಯಿರಿ, ಮತ್ತೆ ಆನ್ ಮಾಡುತ್ತೇವೆ.",
+  "en": "{brand} support has paused your assistant. Write to us and we will switch it back on.",
+  "te": "మీ అసిస్టెంట్‌ను {brand} సపోర్ట్ పాజ్ చేసింది. మాకు రాయండి, మళ్లీ ఆన్ చేస్తాం.",
+  "hi": "आपका असिस्टेंट {brand} सपोर्ट ने रोका है। हमें लिखें, हम इसे फिर चालू कर देंगे।",
+  "kn": "ನಿಮ್ಮ ಅಸಿಸ್ಟೆಂಟ್ ಅನ್ನು {brand} ಸಪೋರ್ಟ್ ವಿರಾಮಗೊಳಿಸಿದೆ. ನಮಗೆ ಬರೆಯಿರಿ, ಮತ್ತೆ ಆನ್ ಮಾಡುತ್ತೇವೆ.",
   "status": {
    "te": "draft",
    "hi": "draft",
@@ -147721,6 +147721,974 @@
   "te": "ఇప్పటికే కొన్నారు",
   "hi": "पहले ही खरीद चुके",
   "kn": "ಈಗಾಗಲೇ ಖರೀದಿಸಿದ್ದಾರೆ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "sf.title": {
+  "en": "Easy setup",
+  "te": "ఈజీ సెటప్",
+  "hi": "आसान सेटअप",
+  "kn": "ಸುಲಭ ಸೆಟಪ್",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "sf.sub": {
+  "en": "Say what you want done in one sentence. You read the plan and approve it. Nothing is called or sent before that.",
+  "te": "ఏం చేయాలో ఒక్క వాక్యంలో చెప్పండి. ప్లాన్ మీరు చదివి approve చేస్తారు. అప్పటివరకు ఎవరికీ కాల్ లేదా మెసేజ్ వెళ్లదు.",
+  "hi": "एक वाक्य में बताइए कि क्या करना है। प्लान आप पढ़कर approve करते हैं। उससे पहले किसी को कॉल या मैसेज नहीं जाता।",
+  "kn": "ಏನು ಮಾಡಬೇಕೆಂದು ಒಂದು ವಾಕ್ಯದಲ್ಲಿ ಹೇಳಿ. ಪ್ಲಾನ್ ಅನ್ನು ನೀವು ಓದಿ approve ಮಾಡುತ್ತೀರಿ. ಅಲ್ಲಿಯವರೆಗೆ ಯಾರಿಗೂ ಕಾಲ್ ಅಥವಾ ಮೆಸೇಜ್ ಹೋಗುವುದಿಲ್ಲ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "sf.simulated": {
+  "en": "Sample plan. Nothing here is real and nothing can be changed.",
+  "te": "ఇది శాంపిల్ ప్లాన్. ఇందులో ఏదీ నిజం కాదు, ఏమీ మార్చలేరు.",
+  "hi": "यह सैंपल प्लान है। इसमें कुछ भी असली नहीं है और कुछ बदला नहीं जा सकता।",
+  "kn": "ಇದು ಸ್ಯಾಂಪಲ್ ಪ್ಲಾನ್. ಇದರಲ್ಲಿ ಯಾವುದೂ ನಿಜವಲ್ಲ, ಏನನ್ನೂ ಬದಲಾಯಿಸಲು ಆಗುವುದಿಲ್ಲ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "sf.back": {
+  "en": "Back to Today",
+  "te": "Today కి తిరిగి వెళ్లండి",
+  "hi": "Today पर वापस जाएँ",
+  "kn": "Today ಗೆ ಹಿಂತಿರುಗಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "sf.earlier": {
+  "en": "Earlier plans",
+  "te": "ముందు చేసిన ప్లాన్లు",
+  "hi": "पहले के प्लान",
+  "kn": "ಹಿಂದಿನ ಪ್ಲಾನ್‌ಗಳು",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "sf.tell.h": {
+  "en": "Say what you want done, in one sentence.",
+  "te": "ఏం చేయాలో ఒక్క వాక్యంలో చెప్పండి.",
+  "hi": "एक वाक्य में बताइए कि क्या करना है।",
+  "kn": "ಏನು ಮಾಡಬೇಕೆಂದು ಒಂದು ವಾಕ್ಯದಲ್ಲಿ ಹೇಳಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "sf.tell.ph": {
+  "en": "For example: Remind everyone with a visit tomorrow.",
+  "te": "ఉదాహరణ: రేపు visit ఉన్న అందరికీ గుర్తు చేయండి.",
+  "hi": "जैसे: कल जिनकी विज़िट है, सबको याद दिलाइए।",
+  "kn": "ಉದಾಹರಣೆ: ನಾಳೆ visit ಇರುವ ಎಲ್ಲರಿಗೂ ನೆನಪಿಸಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "sf.tell.channel": {
+  "en": "How",
+  "te": "ఎలా",
+  "hi": "कैसे",
+  "kn": "ಹೇಗೆ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "sf.tell.go": {
+  "en": "Make a plan",
+  "te": "ప్లాన్ చేయండి",
+  "hi": "प्लान बनाइए",
+  "kn": "ಪ್ಲಾನ್ ಮಾಡಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "sf.tell.working": {
+  "en": "Making a plan…",
+  "te": "ప్లాన్ చేస్తున్నాం…",
+  "hi": "प्लान बन रहा है…",
+  "kn": "ಪ್ಲಾನ್ ಮಾಡುತ್ತಿದ್ದೇವೆ…",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "sf.ch.call": {
+  "en": "Call",
+  "te": "కాల్",
+  "hi": "कॉल",
+  "kn": "ಕಾಲ್",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "sf.ch.whatsapp": {
+  "en": "WhatsApp message",
+  "te": "WhatsApp మెసేజ్",
+  "hi": "WhatsApp मैसेज",
+  "kn": "WhatsApp ಮೆಸೇಜ್",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "sf.ch.either": {
+  "en": "Call or message",
+  "te": "కాల్ లేదా మెసేజ్",
+  "hi": "कॉल या मैसेज",
+  "kn": "ಕಾಲ್ ಅಥವಾ ಮೆಸೇಜ್",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "sf.more": {
+  "en": "I could not turn that into a plan. Say it with more detail: who, and what you want said.",
+  "te": "దీన్ని ప్లాన్‌గా మార్చలేకపోయాం. మరింత వివరంగా చెప్పండి: ఎవరికి, ఏం చెప్పాలి.",
+  "hi": "इसे प्लान में नहीं बदल सका। थोड़ा और विस्तार से बताइए: किसको, और क्या कहना है।",
+  "kn": "ಇದನ್ನು ಪ್ಲಾನ್ ಆಗಿ ಬದಲಾಯಿಸಲು ಆಗಲಿಲ್ಲ. ಇನ್ನಷ್ಟು ವಿವರವಾಗಿ ಹೇಳಿ: ಯಾರಿಗೆ, ಏನು ಹೇಳಬೇಕು.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "sf.state.drafted": {
+  "en": "Draft",
+  "te": "డ్రాఫ్ట్",
+  "hi": "ड्राफ्ट",
+  "kn": "ಡ್ರಾಫ್ಟ್",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "sf.state.reviewing": {
+  "en": "Ready to review",
+  "te": "చూడటానికి సిద్ధం",
+  "hi": "देखने के लिए तैयार",
+  "kn": "ನೋಡಲು ಸಿದ್ಧ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "sf.state.approved": {
+  "en": "Approved",
+  "te": "Approve అయింది",
+  "hi": "Approve हो गया",
+  "kn": "Approve ಆಯಿತು",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "sf.state.running": {
+  "en": "Running",
+  "te": "నడుస్తోంది",
+  "hi": "चल रहा है",
+  "kn": "ನಡೆಯುತ್ತಿದೆ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "sf.state.done": {
+  "en": "Done",
+  "te": "అయింది",
+  "hi": "हो गया",
+  "kn": "ಆಯಿತು",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "sf.state.cancelled": {
+  "en": "Stopped",
+  "te": "ఆపేశారు",
+  "hi": "रोक दिया गया",
+  "kn": "ನಿಲ್ಲಿಸಲಾಗಿದೆ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "sf.state.failed": {
+  "en": "Failed",
+  "te": "విఫలమైంది",
+  "hi": "विफल रहा",
+  "kn": "ವಿಫಲವಾಯಿತು",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "sf.people.h": {
+  "en": "People",
+  "te": "వ్యక్తులు",
+  "hi": "लोग",
+  "kn": "ಜನರು",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "sf.people.sub": {
+  "en": "{ready} of {count} can be reached. Only people who agreed, and are not on your do-not-call list, are called or messaged.",
+  "te": "{count} లో {ready} మందిని సంప్రదించవచ్చు. ఒప్పుకున్నవాళ్లకు, do-not-call లిస్ట్‌లో లేనివాళ్లకు మాత్రమే కాల్ లేదా మెసేజ్ వెళ్తుంది.",
+  "hi": "{count} में से {ready} लोगों से संपर्क हो सकता है। सिर्फ़ उन्हीं को कॉल या मैसेज जाता है जिन्होंने हामी दी है और जो do-not-call लिस्ट में नहीं हैं।",
+  "kn": "{count} ರಲ್ಲಿ {ready} ಜನರನ್ನು ಸಂಪರ್ಕಿಸಬಹುದು. ಒಪ್ಪಿದವರಿಗೆ, do-not-call ಪಟ್ಟಿಯಲ್ಲಿ ಇಲ್ಲದವರಿಗೆ ಮಾತ್ರ ಕಾಲ್ ಅಥವಾ ಮೆಸೇಜ್ ಹೋಗುತ್ತದೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "sf.people.left": {
+  "en": "Left out: {n} ({reason})",
+  "te": "వదిలేసినవి: {n} ({reason})",
+  "hi": "छोड़े गए: {n} ({reason})",
+  "kn": "ಬಿಟ್ಟವರು: {n} ({reason})",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "sf.people.remove": {
+  "en": "Take off",
+  "te": "తీసేయండి",
+  "hi": "हटाइए",
+  "kn": "ತೆಗೆಯಿರಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "sf.people.keep": {
+  "en": "Put back",
+  "te": "మళ్లీ చేర్చండి",
+  "hi": "वापस जोड़िए",
+  "kn": "ಮತ್ತೆ ಸೇರಿಸಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "sf.people.more": {
+  "en": "And {n} more people (shown when you approve).",
+  "te": "ఇంకా {n} మంది ఉన్నారు.",
+  "hi": "और {n} लोग हैं।",
+  "kn": "ಇನ್ನೂ {n} ಜನರಿದ್ದಾರೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "sf.blocked.no_agreement": {
+  "en": "no agreement recorded",
+  "te": "ఒప్పుకున్నట్టు రికార్డ్ లేదు",
+  "hi": "हामी का रिकॉर्ड नहीं",
+  "kn": "ಒಪ್ಪಿಗೆಯ ದಾಖಲೆ ಇಲ್ಲ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "sf.blocked.do_not_call": {
+  "en": "on your do-not-call list",
+  "te": "do-not-call లిస్ట్‌లో ఉన్నారు",
+  "hi": "do-not-call लिस्ट में हैं",
+  "kn": "do-not-call ಪಟ್ಟಿಯಲ್ಲಿದ್ದಾರೆ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "sf.blocked.no_phone": {
+  "en": "no phone number",
+  "te": "ఫోన్ నంబర్ లేదు",
+  "hi": "फ़ोन नंबर नहीं",
+  "kn": "ಫೋನ್ ನಂಬರ್ ಇಲ್ಲ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "sf.blocked.not_indian_number": {
+  "en": "not an Indian mobile number",
+  "te": "ఇండియన్ మొబైల్ నంబర్ కాదు",
+  "hi": "भारतीय मोबाइल नंबर नहीं",
+  "kn": "ಭಾರತೀಯ ಮೊಬೈಲ್ ನಂಬರ್ ಅಲ್ಲ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "sf.blocked.no_whatsapp_consent": {
+  "en": "no WhatsApp permission",
+  "te": "WhatsApp అనుమతి లేదు",
+  "hi": "WhatsApp की अनुमति नहीं",
+  "kn": "WhatsApp ಅನುಮತಿ ಇಲ್ಲ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "sf.blocked.other": {
+  "en": "not ready",
+  "te": "సిద్ధంగా లేదు",
+  "hi": "तैयार नहीं",
+  "kn": "ಸಿದ್ಧವಿಲ್ಲ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "sf.q.h": {
+  "en": "What is said and asked",
+  "te": "ఏం చెప్పాలి, ఏం అడగాలి",
+  "hi": "क्या कहना और पूछना है",
+  "kn": "ಏನು ಹೇಳಬೇಕು, ಏನು ಕೇಳಬೇಕು",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "sf.q.n": {
+  "en": "Question {n}",
+  "te": "ప్రశ్న {n}",
+  "hi": "सवाल {n}",
+  "kn": "ಪ್ರಶ್ನೆ {n}",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "sf.q.remove": {
+  "en": "Remove",
+  "te": "తీసేయండి",
+  "hi": "हटाइए",
+  "kn": "ತೆಗೆಯಿರಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "sf.q.add": {
+  "en": "Add a question",
+  "te": "ప్రశ్న చేర్చండి",
+  "hi": "सवाल जोड़िए",
+  "kn": "ಪ್ರಶ್ನೆ ಸೇರಿಸಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "sf.q.hint": {
+  "en": "3 to 200 characters each. Never a price, an offer or a payment: money always asks you.",
+  "te": "ప్రతిదీ 3 నుండి 200 అక్షరాలు. ధర, ఆఫర్, పేమెంట్ ఎప్పుడూ వద్దు: డబ్బు విషయం ఎప్పుడూ మిమ్మల్ని అడుగుతుంది.",
+  "hi": "हर एक 3 से 200 अक्षर। कभी कीमत, ऑफ़र या पेमेंट नहीं: पैसे की बात हमेशा आपसे पूछी जाती है।",
+  "kn": "ಪ್ರತಿಯೊಂದು 3 ರಿಂದ 200 ಅಕ್ಷರಗಳು. ಬೆಲೆ, ಆಫರ್, ಪೇಮೆಂಟ್ ಎಂದಿಗೂ ಬೇಡ: ಹಣದ ವಿಷಯ ಯಾವಾಗಲೂ ನಿಮ್ಮನ್ನು ಕೇಳುತ್ತದೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "sf.photos.h": {
+  "en": "Photos",
+  "te": "ఫోటోలు",
+  "hi": "फ़ोटो",
+  "kn": "ಫೋಟೋಗಳು",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "sf.photos.none": {
+  "en": "No photos. Photos come only from your own catalogue, at most 4.",
+  "te": "ఫోటోలు లేవు. ఫోటోలు మీ సొంత catalogue నుండి మాత్రమే, గరిష్టంగా 4.",
+  "hi": "कोई फ़ोटो नहीं। फ़ोटो सिर्फ़ आपके अपने catalogue से आती हैं, ज़्यादा से ज़्यादा 4।",
+  "kn": "ಫೋಟೋಗಳಿಲ್ಲ. ಫೋಟೋಗಳು ನಿಮ್ಮ ಸ್ವಂತ catalogue ನಿಂದ ಮಾತ್ರ, ಗರಿಷ್ಠ 4.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "sf.photos.remove": {
+  "en": "Take off",
+  "te": "తీసేయండి",
+  "hi": "हटाइए",
+  "kn": "ತೆಗೆಯಿರಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "sf.save": {
+  "en": "Save changes",
+  "te": "మార్పులు సేవ్ చేయండి",
+  "hi": "बदलाव सेव करें",
+  "kn": "ಬದಲಾವಣೆಗಳನ್ನು ಸೇವ್ ಮಾಡಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "sf.saved": {
+  "en": "Saved.",
+  "te": "సేవ్ అయింది.",
+  "hi": "सेव हो गया।",
+  "kn": "ಸೇವ್ ಆಯಿತು.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "sf.approve.h": {
+  "en": "Approve",
+  "te": "Approve చేయండి",
+  "hi": "Approve करें",
+  "kn": "Approve ಮಾಡಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "sf.approve.text": {
+  "en": "I will call or message only these people, only between 10 am and 9 pm, and stop for anyone who says no.",
+  "te": "ఈ వ్యక్తులకు మాత్రమే, ఉదయం 10 నుండి రాత్రి 9 మధ్య మాత్రమే కాల్ లేదా మెసేజ్ చేస్తాను, వద్దన్నవాళ్లకు ఆపేస్తాను.",
+  "hi": "मैं सिर्फ़ इन्हीं लोगों को, सिर्फ़ सुबह 10 से रात 9 के बीच कॉल या मैसेज करूँगा, और जो मना करे उसके लिए रुक जाऊँगा।",
+  "kn": "ನಾನು ಈ ಜನರಿಗೆ ಮಾತ್ರ, ಬೆಳಿಗ್ಗೆ 10 ರಿಂದ ರಾತ್ರಿ 9 ರ ನಡುವೆ ಮಾತ್ರ ಕಾಲ್ ಅಥವಾ ಮೆಸೇಜ್ ಮಾಡುತ್ತೇನೆ, ಬೇಡ ಎಂದವರಿಗೆ ನಿಲ್ಲಿಸುತ್ತೇನೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "sf.approve.first": {
+  "en": "Save your changes first, then approve.",
+  "te": "ముందు మార్పులు సేవ్ చేయండి, తర్వాత approve చేయండి.",
+  "hi": "पहले बदलाव सेव करें, फिर approve करें।",
+  "kn": "ಮೊದಲು ಬದಲಾವಣೆ ಸೇವ್ ಮಾಡಿ, ನಂತರ approve ಮಾಡಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "sf.approve.go": {
+  "en": "Approve this plan",
+  "te": "ఈ ప్లాన్‌ను approve చేయండి",
+  "hi": "इस प्लान को approve करें",
+  "kn": "ಈ ಪ್ಲಾನ್ approve ಮಾಡಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "sf.approve.owner": {
+  "en": "Only the owner can approve and start.",
+  "te": "Approve చేయడం, మొదలుపెట్టడం owner మాత్రమే చేయగలరు.",
+  "hi": "approve और शुरू करना सिर्फ़ owner कर सकते हैं।",
+  "kn": "approve ಮತ್ತು ಶುರು ಮಾಡುವುದು owner ಗೆ ಮಾತ್ರ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "sf.approve.nobody": {
+  "en": "Nobody can be reached yet, so there is nothing to approve.",
+  "te": "ఇంకా ఎవరినీ సంప్రదించలేం, కాబట్టి approve చేయడానికి ఏమీ లేదు.",
+  "hi": "अभी किसी से संपर्क नहीं हो सकता, इसलिए approve करने को कुछ नहीं।",
+  "kn": "ಇನ್ನೂ ಯಾರನ್ನೂ ಸಂಪರ್ಕಿಸಲು ಆಗುವುದಿಲ್ಲ, ಆದ್ದರಿಂದ approve ಮಾಡಲು ಏನೂ ಇಲ್ಲ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "sf.run.text": {
+  "en": "Approved. Start it when you are ready. If calling and messaging are not switched on yet, nothing runs.",
+  "te": "Approve అయింది. సిద్ధమైనప్పుడు మొదలుపెట్టండి. కాల్, మెసేజ్ ఇంకా ఆన్ చేయకపోతే ఏమీ నడవదు.",
+  "hi": "Approve हो गया। तैयार हों तो शुरू कीजिए। अगर कॉल और मैसेज अभी चालू नहीं हैं तो कुछ नहीं चलेगा।",
+  "kn": "Approve ಆಯಿತು. ಸಿದ್ಧವಾದಾಗ ಶುರು ಮಾಡಿ. ಕಾಲ್, ಮೆಸೇಜ್ ಇನ್ನೂ ಆನ್ ಆಗಿಲ್ಲದಿದ್ದರೆ ಏನೂ ನಡೆಯುವುದಿಲ್ಲ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "sf.run.go": {
+  "en": "Start",
+  "te": "మొదలుపెట్టండి",
+  "hi": "शुरू करें",
+  "kn": "ಶುರು ಮಾಡಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "sf.cancel": {
+  "en": "Stop",
+  "te": "ఆపండి",
+  "hi": "रोकें",
+  "kn": "ನಿಲ್ಲಿಸಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "sf.results.h": {
+  "en": "Results",
+  "te": "ఫలితాలు",
+  "hi": "नतीजे",
+  "kn": "ಫಲಿತಾಂಶಗಳು",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "sf.results.running": {
+  "en": "It is running. Refresh to see the results so far.",
+  "te": "నడుస్తోంది. ఇప్పటివరకు ఫలితాలు చూడటానికి Refresh నొక్కండి.",
+  "hi": "चल रहा है। अब तक के नतीजे देखने के लिए Refresh दबाइए।",
+  "kn": "ನಡೆಯುತ್ತಿದೆ. ಇದುವರೆಗಿನ ಫಲಿತಾಂಶ ನೋಡಲು Refresh ಒತ್ತಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "sf.results.failed": {
+  "en": "This plan failed. Nothing more will run.",
+  "te": "ఈ ప్లాన్ విఫలమైంది. ఇంకేమీ నడవదు.",
+  "hi": "यह प्लान विफल रहा। अब कुछ और नहीं चलेगा।",
+  "kn": "ಈ ಪ್ಲಾನ್ ವಿಫಲವಾಯಿತು. ಇನ್ನೇನೂ ನಡೆಯುವುದಿಲ್ಲ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "sf.tot.people": {
+  "en": "People",
+  "te": "వ్యక్తులు",
+  "hi": "लोग",
+  "kn": "ಜನರು",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "sf.tot.ready": {
+  "en": "Could be reached",
+  "te": "సంప్రదించగలిగినవారు",
+  "hi": "संपर्क हो सकने वाले",
+  "kn": "ಸಂಪರ್ಕಿಸಬಹುದಾದವರು",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "sf.tot.called": {
+  "en": "Called",
+  "te": "కాల్ చేశాం",
+  "hi": "कॉल किया",
+  "kn": "ಕಾಲ್ ಮಾಡಿದೆವು",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "sf.tot.answered": {
+  "en": "Answered",
+  "te": "ఎత్తారు",
+  "hi": "उठाया",
+  "kn": "ಎತ್ತಿದರು",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "sf.tot.yes": {
+  "en": "Yes",
+  "te": "అవును",
+  "hi": "हाँ",
+  "kn": "ಹೌದು",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "sf.tot.no": {
+  "en": "No",
+  "te": "కాదు",
+  "hi": "नहीं",
+  "kn": "ಇಲ್ಲ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "sf.tot.maybe": {
+  "en": "Maybe",
+  "te": "బహుశా",
+  "hi": "शायद",
+  "kn": "ಬಹುಶಃ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "sf.tot.noAnswer": {
+  "en": "No answer",
+  "te": "ఎత్తలేదు",
+  "hi": "नहीं उठाया",
+  "kn": "ಎತ್ತಲಿಲ್ಲ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "sf.tot.messaged": {
+  "en": "Messaged",
+  "te": "మెసేజ్ చేశాం",
+  "hi": "मैसेज किया",
+  "kn": "ಮೆಸೇಜ್ ಮಾಡಿದೆವು",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "sf.tot.notReady": {
+  "en": "Left out",
+  "te": "వదిలేశాం",
+  "hi": "छोड़े गए",
+  "kn": "ಬಿಟ್ಟಿದ್ದೇವೆ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "sf.st.waiting": {
+  "en": "Waiting",
+  "te": "వేచి ఉంది",
+  "hi": "इंतज़ार",
+  "kn": "ಕಾಯುತ್ತಿದೆ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "sf.st.called": {
+  "en": "Called",
+  "te": "కాల్ చేశాం",
+  "hi": "कॉल किया",
+  "kn": "ಕಾಲ್ ಮಾಡಿದೆವು",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "sf.st.no_answer": {
+  "en": "No answer",
+  "te": "ఎత్తలేదు",
+  "hi": "नहीं उठाया",
+  "kn": "ಎತ್ತಲಿಲ್ಲ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "sf.st.messaged": {
+  "en": "Messaged",
+  "te": "మెసేజ్ చేశాం",
+  "hi": "मैसेज किया",
+  "kn": "ಮೆಸೇಜ್ ಮಾಡಿದೆವು",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "sf.st.skipped": {
+  "en": "Skipped",
+  "te": "వదిలేశాం",
+  "hi": "छोड़ा गया",
+  "kn": "ಬಿಟ್ಟಿದ್ದೇವೆ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "sf.reply.yes": {
+  "en": "Said yes",
+  "te": "అవును అన్నారు",
+  "hi": "हाँ कहा",
+  "kn": "ಹೌದು ಎಂದರು",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "sf.reply.no": {
+  "en": "Said no",
+  "te": "కాదు అన్నారు",
+  "hi": "ना कहा",
+  "kn": "ಇಲ್ಲ ಎಂದರು",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "sf.reply.maybe": {
+  "en": "Maybe",
+  "te": "బహుశా",
+  "hi": "शायद",
+  "kn": "ಬಹುಶಃ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "sf.reply.unclear": {
+  "en": "Not clear",
+  "te": "స్పష్టంగా లేదు",
+  "hi": "साफ़ नहीं",
+  "kn": "ಸ್ಪಷ್ಟವಿಲ್ಲ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "sf.refresh": {
+  "en": "Refresh",
+  "te": "రిఫ్రెష్",
+  "hi": "रिफ्रेश",
+  "kn": "ರಿಫ್ರೆಶ್",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "sf.again": {
+  "en": "Start another",
+  "te": "ఇంకొకటి మొదలుపెట్టండి",
+  "hi": "एक और शुरू करें",
+  "kn": "ಇನ್ನೊಂದು ಶುರು ಮಾಡಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "sf.err.forbidden": {
+  "en": "Only the owner or an admin can do this.",
+  "te": "ఇది owner లేదా admin మాత్రమే చేయగలరు.",
+  "hi": "यह सिर्फ़ owner या admin कर सकते हैं।",
+  "kn": "ಇದನ್ನು owner ಅಥವಾ admin ಮಾತ್ರ ಮಾಡಬಹುದು.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "sf.err.mfa": {
+  "en": "Confirm with your second step first (Settings, then Security), then try again.",
+  "te": "ముందు మీ రెండో స్టెప్ నిర్ధారించండి (Settings, తర్వాత Security), మళ్లీ ప్రయత్నించండి.",
+  "hi": "पहले अपना दूसरा स्टेप कन्फ़र्म करें (Settings, फिर Security), फिर कोशिश करें।",
+  "kn": "ಮೊದಲು ನಿಮ್ಮ ಎರಡನೇ ಹಂತ ಖಚಿತಪಡಿಸಿ (Settings, ನಂತರ Security), ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "sf.err.invalid": {
+  "en": "That could not be saved. Check the sentence and the questions.",
+  "te": "అది సేవ్ కాలేదు. వాక్యం, ప్రశ్నలు చూడండి.",
+  "hi": "यह सेव नहीं हो सका। वाक्य और सवाल जाँचिए।",
+  "kn": "ಅದು ಸೇವ್ ಆಗಲಿಲ್ಲ. ವಾಕ್ಯ ಮತ್ತು ಪ್ರಶ್ನೆಗಳನ್ನು ಪರಿಶೀಲಿಸಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "sf.err.down": {
+  "en": "We could not reach the service. Nothing was changed. Try again in a minute.",
+  "te": "సర్వీస్‌ను చేరుకోలేకపోయాం. ఏమీ మారలేదు. ఒక నిమిషం తర్వాత మళ్లీ ప్రయత్నించండి.",
+  "hi": "सर्विस तक नहीं पहुँच सके। कुछ नहीं बदला। एक मिनट बाद फिर कोशिश करें।",
+  "kn": "ಸೇವೆಯನ್ನು ತಲುಪಲು ಆಗಲಿಲ್ಲ. ಏನೂ ಬದಲಾಗಿಲ್ಲ. ಒಂದು ನಿಮಿಷದ ನಂತರ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "sf.err.plan_not_allowed": {
+  "en": "That cannot be done here. A plan cannot offer prices or discounts, press for money, give medical or money advice, or ask for an OTP, ID or bank details.",
+  "te": "ఇది ఇక్కడ చేయలేం. ప్లాన్‌లో ధరలు, డిస్కౌంట్లు చెప్పడం, డబ్బు కోసం ఒత్తిడి, వైద్య లేదా డబ్బు సలహా, OTP, ID, బ్యాంక్ వివరాలు అడగడం ఉండకూడదు.",
+  "hi": "यह यहाँ नहीं हो सकता। प्लान में कीमत या डिस्काउंट बताना, पैसे के लिए दबाव, मेडिकल या पैसों की सलाह, या OTP, ID, बैंक डिटेल माँगना नहीं हो सकता।",
+  "kn": "ಇದನ್ನು ಇಲ್ಲಿ ಮಾಡಲು ಆಗುವುದಿಲ್ಲ. ಪ್ಲಾನ್‌ನಲ್ಲಿ ಬೆಲೆ, ರಿಯಾಯಿತಿ ಹೇಳುವುದು, ಹಣಕ್ಕಾಗಿ ಒತ್ತಡ, ವೈದ್ಯಕೀಯ ಅಥವಾ ಹಣದ ಸಲಹೆ, OTP, ID, ಬ್ಯಾಂಕ್ ವಿವರ ಕೇಳುವುದು ಇರಬಾರದು.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "sf.err.nobody_ready": {
+  "en": "Nobody in this plan can be reached yet.",
+  "te": "ఈ ప్లాన్‌లో ఇంకా ఎవరినీ సంప్రదించలేం.",
+  "hi": "इस प्लान में अभी किसी से संपर्क नहीं हो सकता।",
+  "kn": "ಈ ಪ್ಲಾನ್‌ನಲ್ಲಿ ಇನ್ನೂ ಯಾರನ್ನೂ ಸಂಪರ್ಕಿಸಲು ಆಗುವುದಿಲ್ಲ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "sf.err.outbound_off": {
+  "en": "Calling and messaging are not switched on yet, so nothing runs. The plan is saved.",
+  "te": "కాల్, మెసేజ్ ఇంకా ఆన్ చేయలేదు, కాబట్టి ఏమీ నడవదు. ప్లాన్ సేవ్ అయింది.",
+  "hi": "कॉल और मैसेज अभी चालू नहीं हैं, इसलिए कुछ नहीं चलता। प्लान सेव है।",
+  "kn": "ಕಾಲ್, ಮೆಸೇಜ್ ಇನ್ನೂ ಆನ್ ಆಗಿಲ್ಲ, ಆದ್ದರಿಂದ ಏನೂ ನಡೆಯುವುದಿಲ್ಲ. ಪ್ಲಾನ್ ಸೇವ್ ಆಗಿದೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "sf.err.not_approved": {
+  "en": "Approve the plan first.",
+  "te": "ముందు ప్లాన్‌ను approve చేయండి.",
+  "hi": "पहले प्लान को approve करें।",
+  "kn": "ಮೊದಲು ಪ್ಲಾನ್ approve ಮಾಡಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "sf.err.too_many_people": {
+  "en": "That is more than 50 people. Narrow it down by saying who more exactly.",
+  "te": "ఇది 50 మందికంటే ఎక్కువ. ఎవరో మరింత స్పష్టంగా చెప్పి తగ్గించండి.",
+  "hi": "यह 50 से ज़्यादा लोग हैं। किसको, यह और साफ़ बताकर कम कीजिए।",
+  "kn": "ಇದು 50 ಕ್ಕಿಂತ ಹೆಚ್ಚು ಜನರು. ಯಾರೆಂದು ಇನ್ನಷ್ಟು ಸ್ಪಷ್ಟವಾಗಿ ಹೇಳಿ ಕಡಿಮೆ ಮಾಡಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "sf.err.planner_unavailable": {
+  "en": "The assistant could not make the plan just now. Nothing was saved. Try again in a minute.",
+  "te": "అసిస్టెంట్ ఇప్పుడు ప్లాన్ చేయలేకపోయింది. ఏమీ సేవ్ కాలేదు. ఒక నిమిషం తర్వాత మళ్లీ ప్రయత్నించండి.",
+  "hi": "असिस्टेंट अभी प्लान नहीं बना सका। कुछ सेव नहीं हुआ। एक मिनट बाद फिर कोशिश करें।",
+  "kn": "ಅಸಿಸ್ಟೆಂಟ್ ಈಗ ಪ್ಲಾನ್ ಮಾಡಲು ಆಗಲಿಲ್ಲ. ಏನೂ ಸೇವ್ ಆಗಿಲ್ಲ. ಒಂದು ನಿಮಿಷದ ನಂತರ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "sf.err.ai_limit": {
+  "en": "The assistant's allowance for now is used up. Try again later.",
+  "te": "అసిస్టెంట్ ప్రస్తుత పరిమితి అయిపోయింది. తర్వాత ప్రయత్నించండి.",
+  "hi": "असिस्टेंट की अभी की सीमा पूरी हो गई। बाद में कोशिश करें।",
+  "kn": "ಅಸಿಸ್ಟೆಂಟ್‌ನ ಈಗಿನ ಮಿತಿ ಮುಗಿದಿದೆ. ನಂತರ ಪ್ರಯತ್ನಿಸಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "sf.err.stale": {
+  "en": "This plan changed meanwhile. Open it again.",
+  "te": "ఈ ప్లాన్ ఈలోగా మారింది. మళ్లీ తెరవండి.",
+  "hi": "यह प्लान बीच में बदल गया। इसे फिर खोलिए।",
+  "kn": "ಈ ಪ್ಲಾನ್ ಈ ಮಧ್ಯೆ ಬದಲಾಗಿದೆ. ಮತ್ತೆ ತೆರೆಯಿರಿ.",
   "status": {
    "te": "draft",
    "hi": "draft",
