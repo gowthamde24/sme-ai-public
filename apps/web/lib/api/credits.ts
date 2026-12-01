@@ -167,3 +167,36 @@ export type StartFail = CreditsFail | { ok: false; error: "not_verified" | "unch
 export async function cancelPlan(token: string, t: string): Promise<void> {
   await apiRequest(`${base(t)}/plan/cancel`, token, { method: "POST", body: JSON.stringify({}) });
 }
+
+/**
+ * "E-mail me this invoice" (C1's invoice-and-receipt.md): `POST /billing/gst-invoices/{number}/email` mails the invoice to the signed-in person's own address (Owner, Admin; at most 3 times after the automatic one). Answers: sent (with the resends left),
+ * `limit` (429 invoice_mail_limit), `unavailable` (503 mail_unavailable: the PDF download is the other way), `forbidden`, `missing` (404), or `down`.
+ */
+export type InvoiceMailReply = { ok: true; resendsLeft: number | null } | { ok: false; error: "limit" | "unavailable" | "forbidden" | "missing" | "down" };
+export async function emailInvoice(token: string, tenantId: string, number: string): Promise<InvoiceMailReply> {
+  if (!/^[A-Za-z0-9/_-]{1,40}$/.test(number) || !isCanonicalUuid(tenantId)) return { ok: false, error: "missing" };
+  try {
+    const json = await apiRequest(`/v1/tenants/${tenantId}/billing/gst-invoices/${encodeURIComponent(number)}/email`, token, { method: "POST" });
+    const left = typeof json === "object" && json !== null && typeof (json as Record<string, unknown>).resends_left === "number" ? ((json as Record<string, unknown>).resends_left as number) : null;
+    return { ok: true, resendsLeft: left !== null && Number.isSafeInteger(left) && left >= 0 && left <= 10 ? left : null };
+  } catch (error) {
+    if (error instanceof ApiAuthError) throw error;
+    if (error instanceof ApiRequestError) {
+      const word = error.reason ?? error.code;
+      if (word === "invoice_mail_limit" || error.status === 429) return { ok: false, error: "limit" };
+      if (word === "mail_unavailable" || error.status === 503) return { ok: false, error: "unavailable" };
+      if (error.status === 403) return { ok: false, error: "forbidden" };
+      if (error.status === 404) return { ok: false, error: "missing" };
+    }
+    return { ok: false, error: "down" };
+  }
+}
+/** "Check my payments" (Owner): `POST /billing/orders/check` looks the workspace's open payments up at the provider and settles the paid ones. -> `{checked, settled, failed}`; null when it could not be done. */
+export async function checkPayments(token: string, tenantId: string): Promise<{ checked: number; settled: number; failed: number } | null> {
+  if (!isCanonicalUuid(tenantId)) return null;
+  const json = await apiRequest(`/v1/tenants/${tenantId}/billing/orders/check`, token, { method: "POST" });
+  if (typeof json !== "object" || json === null) return null;
+  const n = (v: unknown): number => (typeof v === "number" && Number.isSafeInteger(v) && v >= 0 && v <= 100_000 ? v : 0);
+  const r = json as Record<string, unknown>;
+  return { checked: n(r.checked), settled: n(r.settled), failed: n(r.failed) };
+}

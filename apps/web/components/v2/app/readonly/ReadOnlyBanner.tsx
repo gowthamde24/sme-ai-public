@@ -20,6 +20,7 @@ export function ReadOnlyBanner({ words, lang, access, resume = null }: { words: 
       </h2>
       <p className="mt-1 text-sm font-normal">{t("ro.body")}</p>
       {access.deleteOn ? <p className="mt-1 text-sm font-normal">{t("plan.readonly.until", { date: dayText(access.deleteOn, lang), n: access.daysLeft ?? 0 })}</p> : null}
+      {access.erasureWarningOn ? <p data-part="erasure-warning" className="mt-1 text-sm font-semibold">{t("plan.readonly.warned", { date: dayText(access.erasureWarningOn, lang) })}</p> : null}
       <p className="mt-1 text-sm font-normal">{t("plan.readonly.go", { email: ADDRESSES.billing })}</p>
       {resume}
     </section>

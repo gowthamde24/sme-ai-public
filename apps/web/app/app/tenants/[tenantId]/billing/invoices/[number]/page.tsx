@@ -1,6 +1,7 @@
 import { notFound, redirect } from "next/navigation";
 
 import { InvoiceView } from "@/components/v2/app/credits/InvoiceView";
+import { emailInvoiceAction } from "../../invoice-mail-actions";
 import { pageMain } from "@/components/v2/app/ui";
 import { BRAND_NAME } from "@/design/brand";
 import { wordsFor } from "@/i18n/app-words";
@@ -41,7 +42,7 @@ export default async function InvoicePage({ params, searchParams }: PageProps<"/
   const lang = await getLang();
   return (
     <main className={pageMain} lang={lang}>
-      <InvoiceView invoice={invoice} words={wordsFor(lang, ["cr."])} back={`/app/tenants/${tenantId}/billing`} pdfHref={`/app/tenants/${tenantId}/billing/invoices/${number}/pdf`} pdfFailed={pdfFailed} />
+      <InvoiceView invoice={invoice} words={wordsFor(lang, ["cr."])} back={`/app/tenants/${tenantId}/billing`} pdfHref={`/app/tenants/${tenantId}/billing/invoices/${number}/pdf`} pdfFailed={pdfFailed} email={emailInvoiceAction.bind(null, tenantId, number)} />
     </main>
   );
 }
