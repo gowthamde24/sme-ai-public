@@ -193,7 +193,7 @@ def test_the_waitlist_is_limited_per_address() -> None:
 # ============================================================================ captcha
 def test_with_the_captcha_switched_on_a_missing_or_wrong_token_is_a_400_and_nothing_is_stored() -> None:
     client, repo, _ = world(captcha=FakeCaptcha())
-    assert client.post("/v1/privacy/grievance", json=GOOD_GRIEVANCE).json()["error"]["code"] == "captcha_failed"
+    assert client.post("/v1/privacy/grievance", json={**GOOD_GRIEVANCE, "captcha_token": "wrong"}).json()["error"]["code"] == "captcha_failed"
     assert client.post("/v1/public/waitlist", json={**GOOD_WAITLIST, "captcha_token": "wrong"}).status_code == 400
     assert repo.calls == []
     assert client.post("/v1/public/waitlist", json={**GOOD_WAITLIST, "captcha_token": "pass"}).status_code == 201
@@ -514,28 +514,30 @@ def test_the_verify_route_is_limited_per_person_not_per_web_server() -> None:
     assert runtime.by_check is not None
 
 
-def test_with_turnstile_the_token_is_checked_once_by_the_verify_route_and_the_forms_come_with_no_token(caplog: pytest.LogCaptureFixture) -> None:
+def test_with_turnstile_the_forms_and_the_verify_route_each_check_their_own_token_and_it_is_never_logged(caplog: pytest.LogCaptureFixture) -> None:
     from app.config import Settings
     from app.dpdp.wiring import build_dpdp
 
     calls: list[str | None] = []
 
     class Counting:
-        name = "counting"
+        name = "turnstile"
 
         def ok(self, token: str | None, remote_ip: str | None) -> bool:
             calls.append(token)
             return token == "good-token-1234"
 
     runtime = build_dpdp(Settings(captcha_provider="turnstile", captcha_secret="s3cret"), "http://rest.invalid", "anon")  # type: ignore[arg-type]
-    assert isinstance(runtime.captcha, NoCaptcha) and isinstance(runtime.checker, TurnstileCaptcha), "the forms do not check again (a Turnstile token is single use); the verify route does"
-    runtime.checker = Counting()
-    client, repo, _ = world(captcha=runtime.captcha, checker=runtime.checker)
+    assert isinstance(runtime.captcha, TurnstileCaptcha) and runtime.checker is runtime.captcha, "the form routes check: a direct post cannot skip it"
+    counting = Counting()
+    client, repo, _ = world(captcha=counting, checker=counting)
     with caplog.at_level("DEBUG"):
         assert client.post("/v1/public/turnstile/verify", json={"token": "good-token-1234"}).json() == {"ok": True}
         assert client.post("/v1/public/turnstile/verify", json={"token": "bad-token-5678"}).json() == {"ok": False}
-    assert calls == ["good-token-1234", "bad-token-5678"]
+        assert client.post("/v1/public/waitlist", json=GOOD_WAITLIST).json()["error"]["code"] == "captcha_failed"
+        assert client.post("/v1/public/waitlist", json={**GOOD_WAITLIST, "captcha_token": "good-token-1234"}).status_code == 201
+    assert calls == ["good-token-1234", "bad-token-5678", None, "good-token-1234"]
     assert "good-token-1234" not in caplog.text and "bad-token-5678" not in caplog.text, "the token is never logged"
-    assert client.post("/v1/privacy/grievance", json=GOOD_GRIEVANCE).status_code == 201, "a form with no token passes the API's own guard when the web does the check"
-    plain = build_dpdp(Settings(captcha_provider="fake"), "http://rest.invalid", "anon")
-    assert isinstance(plain.captcha, FakeCaptcha) and plain.checker is not plain.captcha or isinstance(plain.checker, FakeCaptcha), "with fake the forms still check themselves"
+    plain = build_dpdp(Settings(captcha_provider="fake"), "http://rest.invalid", "anon")  # type: ignore[arg-type]
+    assert isinstance(plain.captcha, FakeCaptcha) and plain.checker is plain.captcha
+

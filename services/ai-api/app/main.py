@@ -1596,6 +1596,8 @@ def create_app(settings: Settings | None = None, *, runtime: Runtime | None = No
         release=settings.sentry_release or SERVICE_VERSION,
     )
     app.state.runtime = runtime
+    # the limits kept inside a route read the caller like the middleware does
+    app.state.trusted_proxy_hops = settings.trusted_proxy_hops
     # private to this process: the bootstrap request marks its own sub-requests with it
     app.state.internal_token = secrets.token_hex(16)
     install_log_redaction()
