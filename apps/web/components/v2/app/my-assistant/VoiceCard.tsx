@@ -19,6 +19,8 @@ import { alertBox, btnMain, btnQuiet, fieldHelp, okBox } from "../ui";
 import { makeT, type Words } from "../words";
 
 export type ChooseVoice = (language: PickerLang, voiceId: string | null) => Promise<{ ok: true } | { ok: false; error: string }>;
+/** How loud the background is: a chunk of its own, loaded only when the API sends a level (these pages have a size budget). */
+const BackgroundVolume = React.lazy(() => import("./BackgroundVolume").then((m) => ({ default: m.BackgroundVolume })));
 /** The live "Hear it": a listed voice speaks the saved greeting, in the tone on the screen (C1: `POST /voices/preview {language, voice_id, tone}`). */
 export type HearVoice = (language: PickerLang, voiceId: string, tone: SpeakTone) => Promise<{ ok: true; preview: Preview } | { ok: false; error: string }>;
 /** The words of the preview in one tone and language (C1: `GET /voice-preview/text`), or null = keep our own sentence. */
@@ -456,6 +458,11 @@ export function VoiceCard({ words, uiLang, picker, languages, first, langNames, 
             ))}
           </div>
           <p className={`${fieldHelp} mt-0`}>{t("vc.bg.d")}</p>
+          {bg.volume && bg.value !== "off" ? (
+            <React.Suspense fallback={null}>
+              <BackgroundVolume key={`${bg.value}:${bg.volume.value}:${bg.volume.saved}`} words={words} volume={bg.volume} sampleUrl={bg.options.find((o) => o.id === bg.value)?.sampleUrl ?? null} canEdit={canEdit} saving={saving} onSave={(db) => change({ backgroundVolume: db })} />
+            </React.Suspense>
+          ) : null}
         </fieldset>
       ) : null}
 

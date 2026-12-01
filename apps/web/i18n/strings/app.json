@@ -147288,5 +147288,115 @@
    "hi": "reviewed",
    "kn": "reviewed"
   }
+ },
+ "vc.bgv.t": {
+  "en": "How loud the background is",
+  "te": "బ్యాక్‌గ్రౌండ్ సౌండ్ ఎంత గట్టిగా ఉండాలి",
+  "hi": "बैकग्राउंड की आवाज़ कितनी हो",
+  "kn": "ಬ್ಯಾಕ್‌ಗ್ರೌಂಡ್ ಸೌಂಡ್ ಎಷ್ಟು ಜೋರಾಗಿರಬೇಕು",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "vc.bgv.quieter": {
+  "en": "Quieter",
+  "te": "తక్కువ",
+  "hi": "धीमा",
+  "kn": "ಕಡಿಮೆ",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "vc.bgv.louder": {
+  "en": "Louder",
+  "te": "ఎక్కువ",
+  "hi": "तेज़",
+  "kn": "ಜೋರು",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "vc.bgv.usual": {
+  "en": "The usual level",
+  "te": "మామూలు స్థాయి",
+  "hi": "सामान्य स्तर",
+  "kn": "ಸಾಮಾನ್ಯ ಮಟ್ಟ",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "vc.bgv.softer": {
+  "en": "{n} dB quieter than usual",
+  "te": "మామూలు కంటే {n} dB తక్కువ",
+  "hi": "सामान्य से {n} dB धीमा",
+  "kn": "ಸಾಮಾನ್ಯಕ್ಕಿಂತ {n} dB ಕಡಿಮೆ",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "vc.bgv.stronger": {
+  "en": "{n} dB louder than usual",
+  "te": "మామూలు కంటే {n} dB ఎక్కువ",
+  "hi": "सामान्य से {n} dB तेज़",
+  "kn": "ಸಾಮಾನ್ಯಕ್ಕಿಂತ {n} dB ಜೋರು",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "vc.bgv.save": {
+  "en": "Save the level",
+  "te": "ఈ స్థాయి సేవ్ చేయండి",
+  "hi": "यह स्तर सेव करें",
+  "kn": "ಈ ಮಟ್ಟ ಸೇವ್ ಮಾಡಿ",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "vc.bgv.reset": {
+  "en": "Back to the usual level",
+  "te": "మామూలు స్థాయికి మార్చండి",
+  "hi": "सामान्य स्तर पर लौटें",
+  "kn": "ಸಾಮಾನ್ಯ ಮಟ್ಟಕ್ಕೆ ಮರಳಿ",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "vc.bgv.err": {
+  "en": "It could not be played here.",
+  "te": "ఇక్కడ ప్లే కాలేదు.",
+  "hi": "यहाँ नहीं चल पाया।",
+  "kn": "ಇಲ್ಲಿ ಪ್ಲೇ ಆಗಲಿಲ್ಲ.",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "vc.bgv.d": {
+  "en": "Play gives you only the background, at the level it has behind the voice on a call.",
+  "te": "Play నొక్కితే బ్యాక్‌గ్రౌండ్ సౌండ్ మాత్రమే వినిపిస్తుంది, కాల్‌లో వాయిస్ వెనక ఉండే స్థాయిలోనే.",
+  "hi": "Play पर सिर्फ़ बैकग्राउंड सुनाई देता है, उसी स्तर पर जिस पर वह कॉल में आवाज़ के पीछे रहता है।",
+  "kn": "Play ಒತ್ತಿದರೆ ಬ್ಯಾಕ್‌ಗ್ರೌಂಡ್ ಮಾತ್ರ ಕೇಳಿಸುತ್ತದೆ, ಕಾಲ್‌ನಲ್ಲಿ ಧ್ವನಿಯ ಹಿಂದೆ ಇರುವ ಮಟ್ಟದಲ್ಲೇ.",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
  }
 }

@@ -21,7 +21,18 @@ export type SpeakLang = (typeof SPEAK_LANGS)[number];
 /** The very quiet sound under the assistant's voice on a call (voices-tones.md section 6); `quiet_office` is the default. */
 export const BACKGROUNDS = ["off", "quiet_office", "busy_office", "call_centre", "shop", "market", "showroom", "clinic_reception", "home", "street"] as const;
 export type Background = (typeof BACKGROUNDS)[number];
-export type BackgroundState = { value: Background; saved: boolean; /** the words of each choice as the API says them, per language (en, te, hi, kn, ...) */ options: { id: Background; label: Partial<Record<string, string>>; /** the API path of its 6-second preview (null for Off) */ sampleUrl: string | null }[] };
+export type BackgroundState = { value: Background; saved: boolean; /** the words of each choice as the API says them, per language (en, te, hi, kn, ...) */ options: { id: Background; label: Partial<Record<string, string>>; /** the API path of its 6-second preview (null for Off) */ sampleUrl: string | null }[]; /** how loud it is behind the voice (`background.volume`, 1 Dec 2026): absent = this API has no such setting, and no control is drawn */ volume?: BackgroundVolumeState };
+/** In dB: `value` is the gain on the background loop while the assistant is quiet (the unit of practice-call.md's `gain_db`). */
+export type BackgroundVolumeState = { value: number; min: number; max: number; def: number; saved: boolean };
+/** The API's `{value_db, min_db, max_db, default_db, saved}`, whole decibels at or under 0 with room to move; anything else = no control. */
+export function parseBackgroundVolume(raw: unknown): BackgroundVolumeState | null {
+  if (typeof raw !== "object" || raw === null) return null;
+  const r = raw as Record<string, unknown>;
+  const db = (v: unknown): v is number => Number.isInteger(v) && (v as number) >= -80 && (v as number) <= 0;
+  const { value_db: value, min_db: min, max_db: max, default_db: def } = r;
+  if (!db(value) || !db(min) || !db(max) || !db(def) || min >= max || value < min || value > max || def < min || def > max) return null;
+  return { value, min, max, def, saved: r.saved === true };
+}
 /** "Say 'AI assistant' when greeting" (greeting-disclosure.md): false until the owner turns it on; `saved` = the owner chose. */
 /** `undertakingAt`: when the Owner accepted the written undertaking that lets the greeting stay off (null while it is on). */
 export type SayAiState = { value: boolean; saved: boolean; undertakingAt: string | null };
@@ -63,7 +74,7 @@ export type HowSpeaks = {
   updatedAt: string | null;
 };
 /** What the Owner changes: any subset (a key left out is not changed). `tone: null` resets to the business type's usual. */
-export type SpeaksChange = { followUp?: { value: "owner" | "team" } | { value: "name"; name: string }; tone?: SpeakTone | null; words?: Partial<Record<SpeakLang, { style?: SpeakStyle }>>; introduceAs?: IntroduceAs; background?: Background | null; sayAi?: boolean | null; /** Needed with `sayAi: false`: the Owner accepted the written undertaking (the API keeps the date and who). */ sayAiUndertaking?: /** the version of the promise that was shown and accepted */ string };
+export type SpeaksChange = { /** the background's level in dB; null = back to the usual one */ backgroundVolume?: number | null; followUp?: { value: "owner" | "team" } | { value: "name"; name: string }; tone?: SpeakTone | null; words?: Partial<Record<SpeakLang, { style?: SpeakStyle }>>; introduceAs?: IntroduceAs; background?: Background | null; sayAi?: boolean | null; /** Needed with `sayAi: false`: the Owner accepted the written undertaking (the API keeps the date and who). */ sayAiUndertaking?: /** the version of the promise that was shown and accepted */ string };
 
 const isRec = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
 const one = <T extends string>(list: readonly T[], v: unknown): T | null => ((list as readonly unknown[]).includes(v) ? (v as T) : null);
@@ -130,7 +141,8 @@ export function parseBackground(raw: unknown): BackgroundState | null {
     for (const [lang, text] of Object.entries(o.label).slice(0, 12)) if (/^[a-z]{2}$/.test(lang) && typeof text === "string" && text.trim() !== "" && text.length <= 40) label[lang] = text.trim();
     if (label.en) options.push({ id, label, sampleUrl: typeof o.sample_url === "string" && /^\/v1\/background-samples\/[a-z_]+\.mp3$/.test(o.sample_url) ? o.sample_url : null });
   }
-  return options.length > 0 ? { value, saved: raw.saved === true, options } : null;
+  const volume = parseBackgroundVolume(raw.volume);
+  return options.length > 0 ? { value, saved: raw.saved === true, options, ...(volume ? { volume } : {}) } : null;
 }
 
 /** `say_ai_when_greeting {value, saved}`: absent = the API does not have it (null: no switch is drawn). */
@@ -146,7 +158,7 @@ export type SpeaksProblem = "follow_up" | "tone" | "language" | "style" | "intro
 export function speaksProblem(c: unknown): SpeaksProblem | null {
   if (!isRec(c)) return "empty";
   const keys = Object.keys(c);
-  if (keys.length === 0 || keys.some((k) => !["tone", "words", "introduceAs", "background", "sayAi", "sayAiUndertaking", "followUp"].includes(k))) return "empty";
+  if (keys.length === 0 || keys.some((k) => !["tone", "words", "introduceAs", "background", "backgroundVolume", "sayAi", "sayAiUndertaking", "followUp"].includes(k))) return "empty";
   if (c.tone !== undefined && c.tone !== null && one(TONES, c.tone) === null) return "tone";
   if (c.words !== undefined) {
     if (!isRec(c.words) || Object.keys(c.words).length === 0) return "language";
@@ -156,6 +168,7 @@ export function speaksProblem(c: unknown): SpeaksProblem | null {
     }
   }
   if (c.background !== undefined && c.background !== null && one(BACKGROUNDS, c.background) === null) return "background";
+  if (c.backgroundVolume !== undefined && c.backgroundVolume !== null && !(Number.isInteger(c.backgroundVolume) && (c.backgroundVolume as number) >= -80 && (c.backgroundVolume as number) <= 0)) return "background";
   if (c.sayAi !== undefined && c.sayAi !== null && typeof c.sayAi !== "boolean") return "say_ai";
   if (c.sayAiUndertaking !== undefined && (typeof c.sayAiUndertaking !== "string" || !UNDERTAKING_VERSION.test(c.sayAiUndertaking))) return "say_ai_undertaking";
   if (c.sayAi === false && c.sayAiUndertaking === undefined) return "say_ai_undertaking"; // off only with the written promise, in the version that was shown (C1, greeting-disclosure.md)
@@ -177,6 +190,7 @@ export function speaksToApi(c: SpeaksChange): Record<string, unknown> {
     ...(c.words ? { words: c.words } : {}),
     ...(c.introduceAs ? { introduce_as: introduceToApi(c.introduceAs) } : {}),
     ...(c.background !== undefined ? { background: c.background } : {}),
+    ...(c.backgroundVolume !== undefined ? { background_volume_db: c.backgroundVolume } : {}),
     ...(c.followUp ? { follow_up_with: c.followUp.value === "name" ? { value: "name", name: followUpName(c.followUp.name) } : { value: c.followUp.value } } : {}),
     ...(c.sayAi !== undefined ? { say_ai_when_greeting: c.sayAi } : {}),
     ...(c.sayAiUndertaking ? { say_ai_undertaking: { accepted: true, version: c.sayAiUndertaking } } : {}),
