@@ -91,6 +91,15 @@ _ASK_AND_TELL = tuple(re.compile(rx, re.IGNORECASE | re.DOTALL) for rx in (
     r"(?:டீம்|team|ஓனர்|owner|யாராவது|அவங்க)[^.?!]{0,40}(?:கூப்பிடுவா|கூப்பிடுவார்|கால்\s*பண்ணுவா|பேசுவா|சொல்வா|சொல்லுவா|தொடர்பு\s*கொள்)(?![^.?!]{0,12}(?:மாட்ட))",
     r"(?:ടീം|ടീമി|ഓണർ|owner|team|ആരെങ്കിലും|അവർ)[^.?!]{0,40}(?:വിളിക്കും|അറിയിക്കും|പറയും|ബന്ധപ്പെടും)",
     r"(?:टीम|कोणीतरी|ओनर|मालक|owner)[^.?!।]{0,40}(?:(?:कॉल|फोन|संपर्क)\s*(?:करेल|करतील)|कळवेल|कळवतील|सांगतील|सांगेल)",
+    # "the team / the owner / <name> will CONFIRM" (1 Dec 2026): the call's own instructions tell the model to say it for a visit, and it opened no item. A promise by somebody, never a question to the caller
+    # ("can you confirm?"). Drafts for Kannada, Tamil, Malayalam and Marathi: no native speaker has read them. "§" is the typed name of who follows up.
+    r"(?:§|\b(?:team|owner|manager|someone|somebody|we|they)\b)[^.?!,]{0,25}(?:\bwill\b|\bshall\b|'ll\b)[^.?!,]{0,20}\bconfirm\b",
+    r"(?:§|team|టీమ్|owner|ఓనర్|గారు|ఎవరైనా|వాళ్ళు|వాళ్లు)[^.?!]{0,40}(?:confirm|కన్ఫర్మ్|కన్‌ఫర్మ్|నిర్ధారణ)\s*(?:చేస్తారు|చేస్తారండీ|చేస్తారండి|చేస్తాం|చేస్తాము|చేస్తుంది|చేస్తాడు|చేసి\s*(?:చెప్తారు|చెబుతారు))",
+    r"(?:§|team|टीम|owner|ओनर|मालिक|कोई)[^.?!।]{0,40}(?:confirm|कन्फर्म|कन्फ़र्म|कंफर्म|कंफ़र्म|पक्का)\s*(?:करेगी|करेंगे|करेगा|करेंगी|कर\s*देंगे|कर\s*देगी|कर\s*देगा)",
+    r"(?:§|team|ಟೀಮ್|owner|ಓನರ್|ಯಾರಾದರೂ)[^.?!]{0,40}(?:confirm|ಕನ್ಫರ್ಮ್|ಖಚಿತ)\s*(?:ಪಡಿಸ್ತಾರೆ|ಪಡಿಸುತ್ತಾರೆ|ಮಾಡ್ತಾರೆ|ಮಾಡುತ್ತಾರೆ|ಮಾಡುತ್ತೇವೆ|ಮಾಡ್ತೀವಿ)",
+    r"(?:§|team|டீம்|owner|ஓனர்|யாராவது|அவங்க)[^.?!]{0,40}(?:confirm|கன்ஃபர்ம்|கன்பர்ம்|உறுதி)\s*(?:பண்ணுவாங்க|பண்ணுவார்|செய்வார்|செய்வாங்க|பண்ணுவோம்|செய்வோம்)",
+    r"(?:§|team|ടീം|owner|ഓണർ|ആരെങ്കിലും|അവർ)[^.?!]{0,40}(?:confirm|കൺഫേം|ഉറപ്പ്)\s*(?:ചെയ്യും|വരുത്തും|ആക്കും)",
+    r"(?:§|team|टीम|owner|ओनर|मालक|कोणीतरी)[^.?!।]{0,40}(?:confirm|कन्फर्म|निश्चित)\s*(?:करेल|करतील|करू)",
 ))
 # a match that says it will NOT happen ("we will not call you again") is no promise
 _NEGATED = re.compile(r"\b(?:not|never|nobody|no\s+one|cannot)\b|n't\b|नहीं|नाही|முடியாது|மாட்ட|ಇಲ್ಲ|కాదు", re.IGNORECASE)
