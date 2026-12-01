@@ -154,6 +154,14 @@ describe("Your plan on the Billing page", () => {
       expect(screen.queryByText(/Nothing was charged/)).toBeNull();
       for (const b of screen.getAllByRole("button", { name: "Choose plan" })) expect(b).toBeEnabled();
     });
+    it.each(["closed", "failed"] as const)("when the provider could not be asked after a window that %s, it says so, says not to pay again, and no plan can be bought meanwhile", async (reason) => {
+      payOrder.mockResolvedValue({ ok: false, reason });
+      draw(balance(), acts({ start: vi.fn(async () => ({ ok: false as const, error: "unchecked" as const })) }));
+      pick("payg");
+      expect(await screen.findByRole("alert")).toHaveTextContent("We could not check the payment just now. If money left your account, do not pay again");
+      for (const b of screen.getAllByRole("button", { name: "Choose plan" })) expect(b).toBeDisabled();
+      expect(screen.getByRole("button", { name: "Check the payment" })).toBeEnabled();
+    });
     it("asks for the two-step code and for the billing state in plain words", async () => {
       payOrder.mockResolvedValue({ ok: true, paymentId: "p", signature: "s" });
       draw(balance(), acts({ start: vi.fn(async () => ({ ok: false as const, error: "mfa" as const })) }));

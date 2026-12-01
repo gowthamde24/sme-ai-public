@@ -181,12 +181,55 @@ describe("proxy", () => {
     vi.unstubAllEnvs();
   });
 
-  it("covers pages but not static assets, the API prefix or prefetches", () => {
-    const [entry] = config.matcher as { source: string; missing: { key: string }[] }[];
+  it("covers pages and their prefetches, but not static assets or the API prefix", () => {
+    const [entry] = config.matcher as { source: string; missing?: unknown; has?: unknown }[];
     const re = new RegExp(`^${entry.source}$`);
     for (const yes of ["/", "/login", "/app", "/app/tenants/1", "/auth/confirm"]) expect(re.test(yes), yes).toBe(true);
     for (const no of ["/_next/static/x.js", "/_next/image", "/favicon.ico", "/api/x"]) expect(re.test(no), no).toBe(false);
-    expect(entry.missing.map((m) => m.key)).toContain("next-router-prefetch");
+    // no header can take a request round the proxy
+    expect(entry.missing).toBeUndefined();
+    expect(entry.has).toBeUndefined();
+    expect(config.matcher).toHaveLength(1);
+  });
+});
+
+describe("a prefetch header does not skip the proxy (review B5, 1 Dec 2026)", () => {
+  beforeEach(() => vi.clearAllMocks());
+  afterEach(() => vi.unstubAllEnvs());
+  const withHeaders = (path: string, headers: Record<string, string>) => new NextRequest(new URL(path, "http://localhost:3000"), { headers });
+  const PREFETCH: [string, Record<string, string>][] = [
+    ["next-router-prefetch", { "next-router-prefetch": "1" }],
+    ["purpose: prefetch", { purpose: "prefetch" }],
+  ];
+
+  it.each(PREFETCH)("the origin lock still refuses a request without the secret (%s)", async (_n, headers) => {
+    vi.stubEnv("ORIGIN_LOCK_SECRET", "made-up-secret-for-a-test");
+    for (const path of ["/", "/login", "/app/tenants/x", "/talk-to-us"]) expect((await proxy(withHeaders(path, headers))).status, path).toBe(403);
+    const through = await proxy(withHeaders("/", { ...headers, "x-stack19-origin": "made-up-secret-for-a-test" }));
+    expect(through.status).toBe(200);
+  });
+
+  it.each(PREFETCH)("website mode still closes the app and the sign-in pages (%s)", async (_n, headers) => {
+    vi.stubEnv("SITE_MODE", "website");
+    for (const path of ["/app", "/app/tenants/x/outbox", "/login", "/signup", "/setup"]) {
+      const response = await proxy(withHeaders(path, headers));
+      expect(response.headers.get("x-middleware-rewrite"), path).toContain("/opening-soon");
+    }
+    expect(refreshSession).not.toHaveBeenCalled();
+  });
+
+  it.each(PREFETCH)("the page gets its policy, the pages' own headers are the proxy's, and no session work is done (%s)", async (_n, headers) => {
+    const forged = { ...headers, "x-sme-path": "/app/tenants/someone-else", "x-nonce": "chosen-by-the-caller", "x-sme-t0": "1", "content-security-policy": "script-src *" };
+    const response = await proxy(withHeaders("/app/tenants/mine?x=1", forged));
+    expect(response.status).toBe(200);
+    expect(response.headers.get("content-security-policy")).toContain("nonce-");
+    expect(response.headers.get("content-security-policy")).not.toContain("script-src *");
+    // what the render will read (Next passes the proxy's request headers on as x-middleware-request-*)
+    expect(response.headers.get("x-middleware-request-x-sme-path")).toBe("/app/tenants/mine?x=1");
+    expect(response.headers.get("x-middleware-request-x-nonce")).not.toBe("chosen-by-the-caller");
+    expect(response.headers.get("x-middleware-request-x-sme-t0")).toBeNull();
+    expect(response.headers.get("x-middleware-override-headers") ?? "").not.toContain("x-sme-t0");
+    expect(refreshSession).not.toHaveBeenCalled();
   });
 });
 

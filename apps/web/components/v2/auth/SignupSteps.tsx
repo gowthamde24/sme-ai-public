@@ -9,7 +9,7 @@ import type { Step } from "@/lib/api/signup-open";
 import { authAlert, authChoice, authField, authHint, authLabel, authSubmit } from "./ui";
 
 export type SignupStepWords = Readonly<Record<string, string>>;
-type Actions = { consent: (t: { terms: boolean; privacy: boolean; aup: boolean }) => Promise<Step>; start: (phone: string) => Promise<Step>; verify: (code: string) => Promise<Step> };
+type Actions = { consent: (t: { terms: boolean; privacy: boolean; aup: boolean }, shown: { terms: string; privacy: string; aup: string }) => Promise<Step>; start: (phone: string) => Promise<Step>; verify: (code: string) => Promise<Step> };
 
 const fill = (s: string, v: string) => s.replace("{v}", v);
 
@@ -43,7 +43,20 @@ export function SignupSteps({ words, step, versions, links, actions }: { words: 
         className="flex flex-col gap-4"
         onSubmit={(e) => {
           e.preventDefault();
-          void run(() => actions.consent({ terms, privacy, aup }), () => router.refresh());
+          void run(
+            async () => {
+              const r = await actions.consent({ terms, privacy, aup }, versions); // exactly the versions written beside the boxes
+              if (!r.ok && r.reason === "version_outdated") {
+                // a newer text is in force: the page is drawn again with its versions, and the boxes are ticked again by the person
+                setTerms(false);
+                setPrivacy(false);
+                setAup(false);
+                router.refresh();
+              }
+              return r;
+            },
+            () => router.refresh(),
+          );
         }}
       >
         <label className={authChoice}>

@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { redirectMock } from "@/test/helpers";
@@ -7,7 +7,10 @@ const push = vi.fn();
 const requireUser = vi.fn();
 const fetchAccountSetup = vi.fn();
 const completeSetup = vi.fn();
-vi.mock("next/navigation", () => ({ useRouter: () => ({ push }), redirect: (to: string) => redirectMock(to) }));
+const refresh = vi.fn();
+vi.mock("next/navigation", () => ({ useRouter: () => ({ push, refresh }), redirect: (to: string) => redirectMock(to) }));
+const signupState = vi.fn();
+vi.mock("@/lib/api/signup-open", async (orig) => ({ ...(await orig<typeof import("@/lib/api/signup-open")>()), readSignupState: () => signupState() }));
 vi.mock("@/lib/auth/session", () => ({ requireUser: () => requireUser() }));
 vi.mock("@/lib/api/account", async (importOriginal) => ({ ...(await importOriginal<typeof import("@/lib/api/account")>()), fetchAccountSetup: (...a: unknown[]) => fetchAccountSetup(...a) }));
 vi.mock("../app/setup/actions", () => ({ completeSetup: (...a: unknown[]) => completeSetup(...a) }));
@@ -44,6 +47,7 @@ beforeEach(() => {
   requireUser.mockResolvedValue({ id: "u", accessToken: "t" });
   packList.mockResolvedValue(SUMMARIES);
   fetchAccountSetup.mockResolvedValue({ state: "needed", tenantId: null, businessName: "Asha Silks" });
+  signupState.mockResolvedValue({ kind: "closed" });
 });
 afterEach(cleanup);
 
@@ -167,5 +171,31 @@ describe("/setup", () => {
     name("Asha Silks");
     submit();
     await waitFor(() => expect(completeSetup).toHaveBeenCalledWith({ businessType: IDS[1], language: "en", businessName: "Asha Silks" }));
+  });
+});
+
+describe("/setup and the opening sign-up checks (review C3, 1 Dec 2026)", () => {
+  const STATUS = { open: true, termsVersion: "2026-11-30", privacyVersion: "2026-11-30", aupVersion: "2026-11-30", emailConfirmed: true, emailBlocked: false, consentDone: false, phoneVerified: false, trialClaimed: false };
+  it("a status that cannot be read shows no business form: it says so and offers to try again", async () => {
+    signupState.mockResolvedValue({ kind: "unreadable" });
+    render(await SetupPage());
+    expect(screen.getByRole("alert")).toHaveTextContent("We could not do that just now.");
+    expect(screen.getByRole("link", { name: "Try again" })).toHaveAttribute("href", "/setup");
+    expect(screen.queryByRole("button", { name: "Continue" })).toBeNull();
+    expect(screen.queryByLabelText("Your business name")).toBeNull();
+  });
+  it("open and not agreed: the consent step, not the form", async () => {
+    signupState.mockResolvedValue({ kind: "status", status: STATUS });
+    render(await SetupPage());
+    expect(document.querySelector('[data-part="signup-consent"]')).not.toBeNull();
+    expect(screen.queryByLabelText("Your business name")).toBeNull();
+  });
+  it("when the action answers that a check comes first, the form reads the page again", async () => {
+    completeSetup.mockResolvedValue({ ok: false, error: "", reload: true } satisfies CompleteSetupResult);
+    render(<SetupForm action={completeSetup} lang="en" groups={groups} remembered="textiles" otherId="other" words={words} />);
+    name("Asha Silks");
+    submit();
+    await waitFor(() => expect(refresh).toHaveBeenCalled());
+    expect(push).not.toHaveBeenCalled();
   });
 });

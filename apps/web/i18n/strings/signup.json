@@ -1170,6 +1170,17 @@
    "kn": "reviewed"
   }
  },
+ "su.retry": {
+  "en": "Try again",
+  "te": "మళ్ళీ ట్రై చేయండి",
+  "hi": "फिर से कोशिश करें",
+  "kn": "ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
  "signup.password.show": {
   "en": "Show password",
   "te": "పాస్‌వర్డ్ చూపించండి",

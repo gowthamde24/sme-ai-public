@@ -12,6 +12,10 @@ vi.mock("@/lib/api/account", async (importOriginal) => ({
   submitAccountSetup: (...a: unknown[]) => submitAccountSetup(...a),
 }));
 
+const signupState = vi.fn();
+const claim = vi.fn();
+vi.mock("@/lib/api/signup-open", async (orig) => ({ ...(await orig<typeof import("@/lib/api/signup-open")>()), readSignupState: () => signupState(), getSignupStatus: async () => null, claimTrial: (...a: unknown[]) => claim(...a) }));
+
 import { completeSetup } from "./actions";
 
 describe("the completeSetup action", () => {
@@ -19,6 +23,27 @@ describe("the completeSetup action", () => {
     vi.clearAllMocks();
     user.mockReturnValue({ id: "u", accessToken: "token-9" });
     currentPolicies.mockResolvedValue({ terms: "2026-11-01", privacy: "2026-10-01" });
+    signupState.mockResolvedValue({ kind: "closed" });
+  });
+
+  const STATUS = { open: true, consentDone: false, phoneVerified: false };
+  it.each([
+    ["sign-up is open and the three texts are not agreed", { kind: "status", status: STATUS }],
+    ["the sign-up status cannot be read", { kind: "unreadable" }],
+  ])("makes no business when %s, even when it is called without the step (1 Dec 2026): the page is to be drawn again", async (_n, state) => {
+    signupState.mockResolvedValue(state);
+    expect(await completeSetup({ businessType: "textiles", language: "en" })).toEqual({ ok: false, error: "", reload: true });
+    expect(submitAccountSetup).not.toHaveBeenCalled();
+    expect(revalidatePath).not.toHaveBeenCalled();
+  });
+  it.each([
+    ["sign-up is closed (the API says so)", { kind: "closed" }],
+    ["the switch for new sign-ups is off", { kind: "status", status: { ...STATUS, open: false } }],
+    ["the three texts are agreed (the phone check only gates the free credit)", { kind: "status", status: { ...STATUS, consentDone: true } }],
+  ])("makes the business when %s", async (_n, state) => {
+    signupState.mockResolvedValue(state);
+    submitAccountSetup.mockResolvedValue({ tenantId: "t", created: true });
+    expect(await completeSetup({ businessType: "textiles", language: "en" })).toEqual({ ok: true });
   });
 
   it("uses the signed-in person's own token and refreshes /app on success", async () => {

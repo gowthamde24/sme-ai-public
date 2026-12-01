@@ -83,6 +83,8 @@ export function SourceCards({ words, initial, endpoint, base, metaReturn, openCa
             ) : metaOff ? null : (
               <CardBody card={c} t={t} words={words} post={post} base={base} consentTick={consentTick} open={open === c.kind} onOpen={(o) => setOpen(o ? c.kind : null)} onChanged={refresh} />
             )}
+            {/* a workspace taken off the Meta list keeps no other Facebook button, but what it still holds it can give up (review A2, 1 Dec 2026): only when the API says so */}
+            {c.kind === "meta" && c.canDisconnect && (!c.available || metaOff) ? <MetaDisconnect t={t} post={post} onChanged={refresh} /> : null}
           </li>
           );
         })}
@@ -302,6 +304,7 @@ function Panel({ card, action, t, words, post, onChanged, consentTick }: { conse
   const [note, setNote] = React.useState<string | null>(null);
   const [key, setKey] = React.useState("");
   const [pages, setPages] = React.useState<MetaPage[] | null>(null);
+  const [pagesFailed, setPagesFailed] = React.useState<SourceError | null>(null);
   const [email, setEmail] = React.useState<EmailAddress | null>(null);
   const [site, setSite] = React.useState<WebsiteSnippet | null>(null);
   const [asking, setAsking] = React.useState(false);
@@ -325,7 +328,10 @@ function Panel({ card, action, t, words, post, onChanged, consentTick }: { conse
       if (!body) return;
       const r = (await post(body)) as Done<MetaPage[] & EmailAddress & WebsiteSnippet>;
       if (!live) return;
-      if (!r.ok) return setError(r.error);
+      if (!r.ok) {
+        if (body.op === "meta_pages") setPagesFailed(r.error);
+        return setError(r.error);
+      }
       if (body.op === "meta_pages") setPages(r.data);
       else if (body.op === "email") setEmail(r.data);
       else setSite(r.data);
@@ -336,22 +342,27 @@ function Panel({ card, action, t, words, post, onChanged, consentTick }: { conse
   }, [card.kind, card.status, card.state, post]);
 
   const connected = card.status === "connected";
+  // A card the API calls connected can still need a new sign-in (a Page waiting to be chosen with a sign-in that ran out, an empty or unreadable Page list). The panel then offers "Continue with Facebook" itself: the person must not
+  // have to disconnect first (owner's test, 1 Dec 2026). The API takes a new sign-in from any state. Not offered where it would be refused again: no permission here, not switched on, or too many tries.
+  const NO_RETRY: readonly (SourceError | null)[] = ["forbidden", "notavailable", "slow"];
+  const again = card.kind === "meta" && connected && (error === "meta_signin" || (pagesFailed !== null && !NO_RETRY.includes(pagesFailed)) || (pages !== null && pages.length === 0));
+  const connectFacebook = (
+    <>
+      <p className="text-sm text-muted">{t("sc.meta.how")}</p>
+      {/* the words we recommend for the box on the shop's own form: they name a call and WhatsApp, in words the database counts as asking to be called */}
+      <CopyBox words={words ?? {}} id="sc-meta-box" label={t("sc.meta.box.l")} value={t("sc.meta.box")} multiline />
+      {consentTick ? <ConsentTick words={words} id="sc-consent-meta" checked={agreed} onChange={setAgreed} /> : null}
+      <div>
+        <button type="button" className={btnMain} disabled={busy || waits} onClick={() => void run<string>({ op: "meta_connect", ...sure }, (url) => window.location.assign(url))}>{t("sc.meta.go")}</button>
+      </div>
+    </>
+  );
   return (
     <div className="flex flex-col gap-3 rounded-xl border border-edge bg-surface-2 p-4" data-panel={card.kind}>
-      {action === "oauth" && !connected ? (
+      {action === "oauth" && !connected ? connectFacebook : null}
+      {card.kind === "meta" && connected && pagesFailed === null ? (
         <>
-          <p className="text-sm text-muted">{t("sc.meta.how")}</p>
-          {/* the words we recommend for the box on the shop's own form: they name a call and WhatsApp, in words the database counts as asking to be called */}
-          <CopyBox words={words ?? {}} id="sc-meta-box" label={t("sc.meta.box.l")} value={t("sc.meta.box")} multiline />
-          {consentTick ? <ConsentTick words={words} id="sc-consent-meta" checked={agreed} onChange={setAgreed} /> : null}
-          <div>
-            <button type="button" className={btnMain} disabled={busy || waits} onClick={() => void run<string>({ op: "meta_connect", ...sure }, (url) => window.location.assign(url))}>{t("sc.meta.go")}</button>
-          </div>
-        </>
-      ) : null}
-      {card.kind === "meta" && connected ? (
-        <>
-          <p className="text-sm text-muted">{t("sc.meta.pick")}</p>
+          {pages !== null && pages.length === 0 ? null : <p className="text-sm text-muted">{t("sc.meta.pick")}</p>}
           {pages !== null && pages.length === 0 ? <p className={warnBox} role="alert" data-part="meta-nopage">{t("sc.meta.nopage")}</p> : null}
           <ul className="flex flex-col gap-2">
             {(pages ?? []).map((p) => (
@@ -420,6 +431,7 @@ function Panel({ card, action, t, words, post, onChanged, consentTick }: { conse
         </>
       ) : null}
       {error ? <p className={alertBox} role="alert">{sentence(t, error)}</p> : null}
+      {again ? connectFacebook : null}
       {note ? <p className={okBox} role="status">{note}</p> : null}
     </div>
   );

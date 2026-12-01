@@ -159,7 +159,10 @@ export async function createFirstPlanOrder(token: string, t: string, planId: str
 export async function startPlan(token: string, t: string, planId: string, checkoutRef: string): Promise<void> {
   await apiRequest(`${base(t)}/subscribe`, token, { method: "POST", body: JSON.stringify({ plan_id: planId, interval: "monthly", checkout_ref: checkoutRef }) });
 }
-export type StartFail = CreditsFail | { ok: false; error: "not_verified" };
+/**
+ * `not_verified`: the provider was asked and shows no payment (402). `unchecked`: the provider could NOT be asked (503 `payment_check_unavailable`): nothing is known, so nothing is recorded as failed and paying again is not offered.
+ */
+export type StartFail = CreditsFail | { ok: false; error: "not_verified" | "unchecked" };
 
 export async function cancelPlan(token: string, t: string): Promise<void> {
   await apiRequest(`${base(t)}/plan/cancel`, token, { method: "POST", body: JSON.stringify({}) });

@@ -8,7 +8,7 @@ describe("a payment the server has not confirmed", () => {
     expect(unconfirmed("not_verified", true)).toEqual({ line: "cr.pay.notyet", hold: true });
     for (const paid of [true, false]) {
       expect(unconfirmed("mfa", paid)).toEqual({ line: "cr.pay.mfa", hold: true });
-      for (const error of ["unavailable", "forbidden", "amount", "billing_state"] as const) expect(unconfirmed(error, paid)).toEqual({ line: "cr.pay.unknown", hold: true });
+      for (const error of ["unchecked", "unavailable", "forbidden", "amount", "billing_state"] as const) expect(unconfirmed(error, paid)).toEqual({ line: "cr.pay.unknown", hold: true });
     }
   });
 });

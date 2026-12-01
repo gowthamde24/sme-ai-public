@@ -1,20 +1,23 @@
 "use server";
 
-import { getSignupStatus, recordConsent, startPhone, verifyPhone, type Step } from "@/lib/api/signup-open";
+import { isPolicyVersion, recordConsent, startPhone, verifyPhone, type Step } from "@/lib/api/signup-open";
 import { requireUser } from "@/lib/auth/session";
 
-/** The steps of opening sign-up (C1's docs/contracts/signup.md), as server actions: the three ticks (terms, privacy, acceptable use; with the versions IN FORCE, read here, never the browser's), the phone code and its check. Each answer is a closed word the screen draws in plain language. */
-/** All three are recorded: the API counts the step as done, and grants the free credit, only with all of them (C1's docs/contracts/signup.md). */
-export async function acceptConsentAction(ticks: { terms: unknown; privacy: unknown; aup: unknown }): Promise<Step> {
+/** The steps of opening sign-up (C1's docs/contracts/signup.md), as server actions: the three ticks (terms, privacy, acceptable use), the phone code and its check. Each answer is a closed word the screen draws in plain language. */
+/**
+ * What is recorded is the versions the person was SHOWN beside the boxes (review C2, 1 Dec 2026: reading "the versions in force" here could record agreement to a text published after the page was drawn). The browser's word is
+ * safe: the API and the database accept only the versions in force, so an old one is refused (`version_outdated`) and the page is drawn again. All three are recorded: the API counts the step as done only with all of them.
+ */
+export async function acceptConsentAction(ticks: { terms: unknown; privacy: unknown; aup: unknown }, shown: { terms: unknown; privacy: unknown; aup: unknown }): Promise<Step> {
   const user = await requireUser();
   if (ticks.terms !== true || ticks.privacy !== true || ticks.aup !== true) return { ok: false, reason: "validation_error" };
-  const status = await getSignupStatus(user.accessToken);
-  if (!status) return { ok: false, reason: "signup_closed" };
-  const a = await recordConsent(user.accessToken, "terms", status.termsVersion);
+  const { terms, privacy, aup } = shown ?? {};
+  if (!isPolicyVersion(terms) || !isPolicyVersion(privacy) || !isPolicyVersion(aup)) return { ok: false, reason: "validation_error" };
+  const a = await recordConsent(user.accessToken, "terms", terms);
   if (!a.ok) return a;
-  const b = await recordConsent(user.accessToken, "privacy", status.privacyVersion);
+  const b = await recordConsent(user.accessToken, "privacy", privacy);
   if (!b.ok) return b;
-  return recordConsent(user.accessToken, "aup", status.aupVersion);
+  return recordConsent(user.accessToken, "aup", aup);
 }
 export async function startPhoneAction(phone: unknown): Promise<Step> {
   const user = await requireUser();
