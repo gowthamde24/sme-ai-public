@@ -259,6 +259,11 @@ class Settings(BaseSettings):
     # "Connect with Facebook" (docs/contracts/meta-lead-ads.md): off (default; the routes answer
     # 404, the worker does nothing and the Facebook card says "coming soon") | on.
     meta_leads_connect: Literal["off", "on"] = "off"
+    # "Connect Instagram" (docs/contracts/instagram-dm.md): off | on. On needs META_LEADS_CONNECT=on
+    # (the same Meta app, secret store, webhook and workspace list) and, in the API, its own
+    # sign-in configuration (META_INSTAGRAM_CONFIG_ID: the Instagram permissions).
+    instagram_connect: Literal["off", "on"] = "off"
+    meta_instagram_config_id: str | None = None
     # who may connect Facebook / Instagram (lead_sources/meta_gate.py): unset = NONE; ids; "all"
     meta_connect_tenants: str | None = None
     # the SEPARATE Meta app of Connect with Facebook; never the WhatsApp app's settings. The API

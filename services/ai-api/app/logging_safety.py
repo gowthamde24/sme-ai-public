@@ -21,6 +21,7 @@ from typing import Any
 ROUTE_WORDS = frozenset(
     {
         "check",
+        "instagram", "accounts",   # Connect Instagram (docs/contracts/instagram-dm.md, 1 Dec)
         "payments-check",
         "invoices.zip",
         "pdf",

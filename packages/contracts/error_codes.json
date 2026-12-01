@@ -1047,6 +1047,18 @@
       "extras": []
     },
     {
+      "code": "contact_stopped",
+      "statuses": [
+        409
+      ],
+      "areas": [
+        "lead_sources"
+      ],
+      "default_message": "This person asked not to be contacted.",
+      "wait": false,
+      "extras": []
+    },
+    {
       "code": "contact_suppressed",
       "statuses": [
         409
@@ -2050,6 +2062,198 @@
         "insights"
       ],
       "default_message": "This is not available right now.",
+      "wait": false,
+      "extras": []
+    },
+    {
+      "code": "instagram_account_unavailable",
+      "statuses": [
+        409
+      ],
+      "areas": [
+        "lead_sources"
+      ],
+      "default_message": "That Instagram account was not shared with us. Connect again and choose it on Facebook.",
+      "wait": false,
+      "extras": []
+    },
+    {
+      "code": "instagram_consent_required",
+      "statuses": [
+        422
+      ],
+      "areas": [
+        "lead_sources"
+      ],
+      "default_message": "Tick the box to say you agree before you connect.",
+      "wait": false,
+      "extras": []
+    },
+    {
+      "code": "instagram_disconnect_first",
+      "statuses": [
+        409
+      ],
+      "areas": [
+        "lead_sources"
+      ],
+      "default_message": "Disconnect the account you have connected before you choose another one.",
+      "wait": false,
+      "extras": []
+    },
+    {
+      "code": "instagram_no_conversation",
+      "statuses": [
+        409
+      ],
+      "areas": [
+        "lead_sources"
+      ],
+      "default_message": "This person has not written to the connected Instagram account.",
+      "wait": false,
+      "extras": []
+    },
+    {
+      "code": "instagram_no_messaging",
+      "statuses": [
+        409
+      ],
+      "areas": [
+        "lead_sources"
+      ],
+      "default_message": "You cannot reply to messages for the Facebook Page of that account. Ask a Page admin for message access.",
+      "wait": false,
+      "extras": []
+    },
+    {
+      "code": "instagram_not_connected",
+      "statuses": [
+        409
+      ],
+      "areas": [
+        "lead_sources"
+      ],
+      "default_message": "Connect Instagram first.",
+      "wait": false,
+      "extras": []
+    },
+    {
+      "code": "instagram_permission_missing",
+      "statuses": [
+        409
+      ],
+      "areas": [
+        "lead_sources"
+      ],
+      "default_message": "Meta did not give a permission we need. Connect again and allow every permission.",
+      "wait": false,
+      "extras": []
+    },
+    {
+      "code": "instagram_receiving_unavailable",
+      "statuses": [
+        503
+      ],
+      "areas": [
+        "lead_sources"
+      ],
+      "default_message": "Not available right now.",
+      "wait": false,
+      "extras": []
+    },
+    {
+      "code": "instagram_secret_unavailable",
+      "statuses": [
+        503
+      ],
+      "areas": [
+        "lead_sources"
+      ],
+      "default_message": "The connection's key store did not answer. Try again in a moment.",
+      "wait": false,
+      "extras": []
+    },
+    {
+      "code": "instagram_signin_expired",
+      "statuses": [
+        409
+      ],
+      "areas": [
+        "lead_sources"
+      ],
+      "default_message": "The sign-in has run out. Press Connect Instagram again.",
+      "wait": false,
+      "extras": []
+    },
+    {
+      "code": "instagram_taken",
+      "statuses": [
+        409
+      ],
+      "areas": [
+        "lead_sources"
+      ],
+      "default_message": "That Instagram account or its Facebook Page is connected to another business. It must be disconnected there first.",
+      "wait": false,
+      "extras": []
+    },
+    {
+      "code": "instagram_too_long",
+      "statuses": [
+        422
+      ],
+      "areas": [
+        "lead_sources"
+      ],
+      "default_message": "An Instagram message holds 1,000 bytes: about 1,000 English letters, or about 330 Telugu or Hindi letters.",
+      "wait": false,
+      "extras": []
+    },
+    {
+      "code": "instagram_too_many",
+      "statuses": [
+        429
+      ],
+      "areas": [
+        "lead_sources"
+      ],
+      "default_message": "Too many replies to this person just now. Try again in a few minutes.",
+      "wait": true,
+      "extras": []
+    },
+    {
+      "code": "instagram_try_later",
+      "statuses": [
+        429
+      ],
+      "areas": [
+        "lead_sources"
+      ],
+      "default_message": "Too many connection attempts. Try again in a few minutes.",
+      "wait": true,
+      "extras": []
+    },
+    {
+      "code": "instagram_unavailable",
+      "statuses": [
+        502
+      ],
+      "areas": [
+        "lead_sources"
+      ],
+      "default_message": "Instagram did not answer. Try again in a moment.",
+      "wait": false,
+      "extras": []
+    },
+    {
+      "code": "instagram_window_closed",
+      "statuses": [
+        409
+      ],
+      "areas": [
+        "lead_sources"
+      ],
+      "default_message": "Instagram allows a reply only within 24 hours of their message.",
       "wait": false,
       "extras": []
     },
@@ -5334,6 +5538,18 @@
       "extras": []
     },
     {
+      "code": "sending_switched_off",
+      "statuses": [
+        409
+      ],
+      "areas": [
+        "lead_sources"
+      ],
+      "default_message": "Sending is switched off right now.",
+      "wait": false,
+      "extras": []
+    },
+    {
       "code": "session_ended",
       "statuses": [
         401
@@ -6562,6 +6778,7 @@
         403
       ],
       "areas": [
+        "lead_sources",
         "main"
       ],
       "default_message": "This workspace is read-only because its plan has ended. You can still sign in, view and export your data. Choose a plan to continue.",

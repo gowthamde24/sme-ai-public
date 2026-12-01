@@ -145,10 +145,10 @@ def meta_sweep(request: Request, runtime: RuntimeDep, principal: Annotated[Princ
 
 @connect_router.get("")
 def meta_connect_here(ctx: Member, runtime: RuntimeDep, response: Response) -> dict[str, bool]:
-    """What this workspace may connect: the web draws the new cards only for a 200. 404 for every workspace the feature is not for (as if it did not exist). Instagram has no routes yet."""
-    meta_leads_here(runtime, ctx.tenant.id)
+    """What this workspace may connect: the web draws the new cards only for a 200. 404 for every workspace the feature is not for (as if it did not exist). `instagram`: INSTAGRAM_CONNECT is on."""
+    service = meta_leads_here(runtime, ctx.tenant.id)
     response.headers["Cache-Control"] = "no-store"
-    return {"facebook": True, "instagram": False}
+    return {"facebook": True, "instagram": service.instagram is not None}
 
 
 async def _bounded(request: Request, limit: int) -> bytes:

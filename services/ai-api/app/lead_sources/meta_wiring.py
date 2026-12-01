@@ -15,7 +15,11 @@ import httpx
 from app.config import ConfigurationError, Settings
 from app.connector_vault import ConnectorVault
 from app.lead_sources import meta_gate
-from app.lead_sources.meta_connect import SWEEP_PATH, MetaLeadsService
+from app.lead_sources.instagram_connect import InstagramService
+from app.lead_sources.instagram_graph import FakeInstagramGraph, InstagramApi, InstagramGraph
+from app.lead_sources.instagram_repository import PostgrestInstagramRepository
+from app.lead_sources.instagram_secrets import InstagramSecrets
+from app.lead_sources.meta_connect import SWEEP_PATH, MetaLeadsService, user_hash
 from app.lead_sources.meta_graph import MetaLeadsApi, MetaLeadsGraph
 from app.lead_sources.meta_graph_fake import FAKE_APP_ID, FakeMetaGraph
 from app.lead_sources.meta_repository import PostgrestMetaLeadsRepository
@@ -83,6 +87,8 @@ def _sweep_through_the_api(base: str, origin_secret: str, client: httpx.Client |
 def build_meta_leads(settings: Settings, rest_url: str, auth_url: str, anon_key: str, workspace_secrets: Any = None, *, for_api: bool = True) -> MetaLeadsService | None:
     """`for_api`: the API also needs the sign-in configuration, the webhook's verify token and the two public addresses; the worker (reading leads, deleting tokens) does not."""
     if settings.meta_leads_connect != "on":
+        if settings.instagram_connect == "on":
+            raise ConfigurationError("INSTAGRAM_CONNECT=on needs META_LEADS_CONNECT=on")
         return None
     provider = settings.meta_lead_provider
     if provider not in ("graph", "fake"):
@@ -116,5 +122,20 @@ def build_meta_leads(settings: Settings, rest_url: str, auth_url: str, anon_key:
     sweeper = _sweep_through_the_api(base, _secret(settings.origin_lock_secret)) if not for_api and base.startswith("https://") else None
     graph: MetaLeadsApi = FakeMetaGraph(app_id) if fake else MetaLeadsGraph(app_id, app_secret, config_id)
     scheduler = PrincipalSession(auth_url, anon_key, settings.scheduler_email, password, client=httpx.Client(timeout=httpx.Timeout(10.0, connect=5.0)))
-    return MetaLeadsService(PostgrestMetaLeadsRepository(rest_url, anon_key), graph, MetaLeadsSecrets(ConnectorVault(store)), scheduler,
-                            app_id=app_id, app_secret=app_secret, verify_token=verify or None, public_base_url=base, web_base_url=web, allowed=allowed, sweeper=sweeper)
+    service = MetaLeadsService(PostgrestMetaLeadsRepository(rest_url, anon_key), graph, MetaLeadsSecrets(ConnectorVault(store)), scheduler,
+                               app_id=app_id, app_secret=app_secret, verify_token=verify or None, public_base_url=base, web_base_url=web, allowed=allowed, sweeper=sweeper)
+    if settings.instagram_connect == "on":
+        service.instagram = _instagram(settings, rest_url, anon_key, store, scheduler, app_id=app_id, app_secret=app_secret, web=web, allowed=allowed, fake=fake, for_api=for_api, leads_config_id=config_id)
+    return service
+
+
+def _instagram(settings: Settings, rest_url: str, anon_key: str, store: SecretStore, scheduler: PrincipalSession, *, app_id: str, app_secret: str, web: str,
+               allowed: Any, fake: bool, for_api: bool, leads_config_id: str) -> InstagramService:
+    config_id = (settings.meta_instagram_config_id or "").strip() or ("2" if fake else "")
+    if for_api and not config_id:
+        raise ConfigurationError("INSTAGRAM_CONNECT=on needs META_INSTAGRAM_CONFIG_ID")
+    if for_api and not fake and config_id in (leads_config_id, (settings.whatsapp_embedded_config_id or "").strip()):
+        raise ConfigurationError("META_INSTAGRAM_CONFIG_ID is Instagram's own sign-in configuration: not the Facebook leads one and not the WhatsApp one")
+    graph: InstagramApi = FakeInstagramGraph(app_id) if fake else InstagramGraph(app_id, app_secret, config_id)
+    return InstagramService(PostgrestInstagramRepository(rest_url, anon_key), graph, InstagramSecrets(ConnectorVault(store)), scheduler,
+                            app_id=app_id, app_secret=app_secret, web_base_url=web, allowed=allowed, user_hash=user_hash)

@@ -491,7 +491,8 @@ def get_conversation(lead_id: str, ctx: SalesPlus, runtime: RuntimeDep, limit: A
     thread = _named(thread)
     items = thread.get("items") or []
     for item in items:   # a message that did not go says why and what to try next (owner, 16 Nov 2026)
-        item["not_sent"] = not_sent.explain(item)
+        # the reasons and next steps are WhatsApp's; an Instagram reply says its own status and reason (docs/contracts/instagram-dm.md)
+        item["not_sent"] = None if item.get("channel") == "instagram" else not_sent.explain(item)
     thread["next_before"] = items[-1]["at"] if len(items) == limit else None
     return thread
 

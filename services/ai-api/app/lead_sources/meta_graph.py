@@ -31,6 +31,7 @@ GRAPH_VERSION = "v25.0"   # the version the WhatsApp client already uses (config
 REQUIRED_PERMISSIONS = ("leads_retrieval", "pages_show_list", "pages_read_engagement", "pages_manage_ads", "ads_management", "pages_manage_metadata")
 ADVERTISE_TASK = "ADVERTISE"
 LEADGEN_FIELD = "leadgen"
+MESSAGES_FIELD = "messages"   # Instagram messages (instagram_connect.py): one app subscription per Page carries both fields
 _ID = re.compile(r"[0-9]{1,32}")
 _PAGE_ROUNDS = 5   # at most 500 Pages are listed
 
@@ -63,8 +64,8 @@ class MetaLeadsApi(Protocol):
     def long_lived_token(self, user_token: str) -> str: ...
     def inspect_token(self, token: str) -> TokenInfo: ...
     def pages(self, user_token: str) -> list[MetaPageAccess]: ...
-    def subscribe(self, page_id: str, page_token: str) -> None: ...
-    def is_subscribed(self, page_id: str, page_token: str) -> bool: ...
+    def subscribe(self, page_id: str, page_token: str, fields: tuple[str, ...] = (LEADGEN_FIELD,)) -> None: ...
+    def is_subscribed(self, page_id: str, page_token: str, field: str = LEADGEN_FIELD) -> bool: ...
     def unsubscribe(self, page_id: str, page_token: str) -> None: ...
     def lead(self, leadgen_id: str, page_token: str) -> dict[str, Any]: ...
     def form(self, form_id: str, page_token: str) -> dict[str, Any]: ...
@@ -108,7 +109,7 @@ class MetaLeadsGraph:
     def __repr__(self) -> str:
         return "MetaLeadsGraph(<app>)"
 
-    def _call(self, step: str, method: str, path: str, *, token: str | None = None, params: dict[str, str] | None = None, proof: bool = True) -> dict[str, Any]:
+    def _call(self, step: str, method: str, path: str, *, token: str | None = None, params: dict[str, str] | None = None, proof: bool = True, body_json: dict[str, Any] | None = None) -> dict[str, Any]:
         query = dict(params or {})
         headers = {}
         if token is not None:
@@ -116,7 +117,7 @@ class MetaLeadsGraph:
             if proof:
                 query["appsecret_proof"] = appsecret_proof(token, self._secret)
         try:
-            response = self._client.request(method, f"{self._base}/{path}", params=query, headers=headers)
+            response = self._client.request(method, f"{self._base}/{path}", params=query, headers=headers, json=body_json)
         except httpx.HTTPError as exc:
             logger.warning("meta unreachable: step=%s %s", step, exc.__class__.__name__)
             raise MetaError("unreachable") from None
@@ -185,15 +186,16 @@ class MetaLeadsGraph:
                 break
         return found
 
-    def subscribe(self, page_id: str, page_token: str) -> None:
-        body = self._call("subscribe", "POST", f"{_id(page_id)}/subscribed_apps", token=page_token, params={"subscribed_fields": LEADGEN_FIELD})
+    def subscribe(self, page_id: str, page_token: str, fields: tuple[str, ...] = (LEADGEN_FIELD,)) -> None:
+        """Meta REPLACES the app's field list of a Page: `fields` is everything this business still uses on it."""
+        body = self._call("subscribe", "POST", f"{_id(page_id)}/subscribed_apps", token=page_token, params={"subscribed_fields": ",".join(fields)})
         if body.get("success") is not True:
             raise MetaError("refused", "not_subscribed")
 
-    def is_subscribed(self, page_id: str, page_token: str) -> bool:
-        """Is OUR app still sent this Page's leads?"""
+    def is_subscribed(self, page_id: str, page_token: str, field: str = LEADGEN_FIELD) -> bool:
+        """Is OUR app still sent this Page's leads (or, with `field`, its messages)?"""
         body = self._call("subscriptions", "GET", f"{_id(page_id)}/subscribed_apps", token=page_token)
-        return any(isinstance(a, dict) and str(a.get("id") or "") == self.app_id and LEADGEN_FIELD in (a.get("subscribed_fields") or []) for a in body.get("data") or [])
+        return any(isinstance(a, dict) and str(a.get("id") or "") == self.app_id and field in (a.get("subscribed_fields") or []) for a in body.get("data") or [])
 
     def unsubscribe(self, page_id: str, page_token: str) -> None:
         self._call("unsubscribe", "DELETE", f"{_id(page_id)}/subscribed_apps", token=page_token)

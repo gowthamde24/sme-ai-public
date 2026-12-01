@@ -12,7 +12,7 @@ Every refusal has one body: `{"error": {"code", "message", "retry_after", "reque
 - Extras are optional and differ by code. The common ones: `reason` (a closed word), `until` (a time), `fields` (the NAMES of the refused fields). Some codes carry others (the Extras column lists the keys per code). They do not repeat what the person submitted. **A client must treat every extra field as optional and ignore one it does not know.**
 - A code the web does not know yet: show `message` (the server's English sentence) or the generic "Something went wrong", plus `request_id`.
 
-## Codes (525)
+## Codes (543)
 
 | Code | Status | Area | Wait | Extras | Sentence the server sends today |
 |---|---|---|---|---|---|
@@ -100,6 +100,7 @@ Every refusal has one body: `{"error": {"code", "message", "retry_after", "reque
 | `consent_required` | 409, 422 | developer_api, lead_sources, outbox |  | fields | This customer has not agreed to WhatsApp messages yet. |
 | `consent_sentence_mismatch` | 422 | main |  |  | The sentence does not match the one to read. Ask for it again. |
 | `consent_source_required` | 422 | assistant_work |  |  | Say how these people agreed to be contacted (they walked in, they asked us, or they are existing customers). |
+| `contact_stopped` | 409 | lead_sources |  |  | This person asked not to be contacted. |
 | `contact_suppressed` | 409 | main |  |  | The contact is suppressed; lift the suppression first. |
 | `contacted_at_invalid` | 422 | lead_finder |  |  | The time must not be in the future, and not more than 60 days back. |
 | `context_changed` | 409 | assistant_context |  | current | Someone else saved these notes first. Read the new text and save again. |
@@ -181,6 +182,22 @@ Every refusal has one body: `{"error": {"code", "message", "retry_after", "reque
 | `indiamart_key_unreadable` | 503 | lead_sources |  |  | Your IndiaMART key could not be read right now. Try again in a minute. |
 | `individuals_not_allowed` | 422 | lead_finder |  | audience | (the sentence varies: show `message`) |
 | `insights_unavailable` | 503 | insights |  |  | This is not available right now. |
+| `instagram_account_unavailable` | 409 | lead_sources |  |  | That Instagram account was not shared with us. Connect again and choose it on Facebook. |
+| `instagram_consent_required` | 422 | lead_sources |  |  | Tick the box to say you agree before you connect. |
+| `instagram_disconnect_first` | 409 | lead_sources |  |  | Disconnect the account you have connected before you choose another one. |
+| `instagram_no_conversation` | 409 | lead_sources |  |  | This person has not written to the connected Instagram account. |
+| `instagram_no_messaging` | 409 | lead_sources |  |  | You cannot reply to messages for the Facebook Page of that account. Ask a Page admin for message access. |
+| `instagram_not_connected` | 409 | lead_sources |  |  | Connect Instagram first. |
+| `instagram_permission_missing` | 409 | lead_sources |  |  | Meta did not give a permission we need. Connect again and allow every permission. |
+| `instagram_receiving_unavailable` | 503 | lead_sources |  |  | Not available right now. |
+| `instagram_secret_unavailable` | 503 | lead_sources |  |  | The connection's key store did not answer. Try again in a moment. |
+| `instagram_signin_expired` | 409 | lead_sources |  |  | The sign-in has run out. Press Connect Instagram again. |
+| `instagram_taken` | 409 | lead_sources |  |  | That Instagram account or its Facebook Page is connected to another business. It must be disconnected there first. |
+| `instagram_too_long` | 422 | lead_sources |  |  | An Instagram message holds 1,000 bytes: about 1,000 English letters, or about 330 Telugu or Hindi letters. |
+| `instagram_too_many` | 429 | lead_sources | yes |  | Too many replies to this person just now. Try again in a few minutes. |
+| `instagram_try_later` | 429 | lead_sources | yes |  | Too many connection attempts. Try again in a few minutes. |
+| `instagram_unavailable` | 502 | lead_sources |  |  | Instagram did not answer. Try again in a moment. |
+| `instagram_window_closed` | 409 | lead_sources |  |  | Instagram allows a reply only within 24 hours of their message. |
 | `instant_leads_unavailable` | 503 | instant_leads |  |  | This is not available right now. |
 | `integrations_unavailable` | 503 | integrations |  |  | This is not available on this system. |
 | `internal_error` | 500 | errors |  |  | Something went wrong on our side. |
@@ -445,6 +462,7 @@ Every refusal has one body: `{"error": {"code", "message", "retry_after", "reque
 | `secret_request_expired` | 410 | assistant_work |  |  | This card is older than 15 minutes. Ask me again for a new one. |
 | `secret_request_used` | 409 | assistant_work |  |  | This card was already used. Ask me again for a new one. |
 | `secrets_unavailable` | 503 | assistant_work |  |  | Keys can't be saved here yet. |
+| `sending_switched_off` | 409 | lead_sources |  |  | Sending is switched off right now. |
 | `session_ended` | 401 | admin |  |  | Your session ended after 30 minutes without activity. Sign in again. |
 | `setting_invalid` | 422 | jobs |  | fields | That choice is not one of the options. |
 | `settings_invalid` | 422 | crm_push |  | reason | Fill in every setting with the text the other tool shows. |
@@ -539,7 +557,7 @@ Every refusal has one body: `{"error": {"code", "message", "retry_after", "reque
 | `whatsapp_unavailable` | 502, 503 | whatsapp |  |  | WhatsApp is not available on this system. |
 | `window_open` | 409 | outbox |  |  | The customer wrote in the last 24 hours: send your message directly. |
 | `workspace_limit_reached` | 409 | main |  |  | Your plan includes one workspace and you already have it. Ask us if you need another. |
-| `workspace_read_only` | 403 | main |  |  | This workspace is read-only because its plan has ended. You can still sign in, view and export your data. Choose a plan to continue. |
+| `workspace_read_only` | 403 | lead_sources, main |  |  | This workspace is read-only because its plan has ended. You can still sign in, view and export your data. Choose a plan to continue. |
 | `workspace_unavailable` | 503 | conversation, opening, workspace |  |  | This is not available on this system. |
 
 ## Families (2)
