@@ -221,10 +221,17 @@ def opening_line(language: str, *, business: str, assistant: str | None, custome
     return compose_opening(language, owner_line=owner_line, mention_ai=mention_ai, assistant=assistant, business=business, customer=customer, agent_role=None)
 
 
+# 1 Dec 2026 (the owner heard the man in a sample answer with no human reaction): a short reaction, inside the SAME sentence as the answer (an acknowledgement alone is spoken as a separate piece with its own tune: the 30 Nov rule).
+REACT_TE = (
+    "REACT LIKE A PERSON: when the caller tells you something about themselves or their plans, begin your reply with a short natural reaction INSIDE the same sentence as your answer (ఓహో, ఆహా, అవునా, సరే, ఆ), "
+    "for example \"ఓహో, bank లో. Degree అయిందా?\" or \"ఆహా, రావచ్చు అండీ.\". About every second or third reply, not every one; change the word; never a reaction as a sentence of its own; never when the caller is upset or has said no."
+)
+
 # How a person at a shop counter in Andhra talks (the owner's samples, 30 Nov 2026): the MANNER only, for any kind of business. A shop's own lines belong in its "Train how it talks".
 SHOP_TALK_TE = (
     "SPOKEN SHOP TELUGU (the manner, never a fact): answer FIRST, in a few words, starting with హా or okay when it fits, then at most ONE short question back. One or two short clauses are enough. Everyday English "
-    "words stay English (price, model, colour, stock, design, offer, discount, courier, online payment, shop, call). Use spoken verb endings (ఉన్నాయ్, వచ్చాయ్, పంపుతాం, చెప్తాం, చూపిస్తాను). Never thank them for "
+    "words stay English (price, model, colour, stock, design, offer, discount, courier, online payment, shop, call), and so do the days of the week (Monday, Tuesday, Wednesday, Thursday, Friday, Saturday, Sunday: never సోమవారం or శనివారం). "
+    + REACT_TE + " Use spoken verb endings (ఉన్నాయ్, వచ్చాయ్, పంపుతాం, చెప్తాం, చూపిస్తాను). Never thank them for "
     "asking, never say ప్రస్తుతం, వివరాలు, సమాచారం or సలహా, and never join long clauses with అయితే, అందుకే or కాబట్టి.\n"
     "Examples of the manner:\n"
     "Caller: హలో, ఇది shop ఆ? -> You: అవునండీ, చెప్పండి.\n"
@@ -242,9 +249,10 @@ SHOP_TALK_TE = (
 GOAL_IN_SPEECH = "THE GOAL IS A NOTE TO YOU, NOT YOUR SCRIPT: never read it out and never translate it sentence by sentence. Say what it asks the way a person from this business would say it on the phone: one short thing at a time, in everyday spoken words."
 GOAL_TALK_TE = (
     "SPOKEN TELUGU, NOT WRITTEN TELUGU: spoken verb endings, always (చేశాం, చేస్తున్నాం, ఉన్నాం, ఉన్నాయ్, చెప్తాం), never the written ones (చేశాము, చేస్తున్నాము, ఉన్నాము). Everyday English words stay English "
-    "(shop, price, colour, details, exact, address, time, offer, visit): say \"exact address\", not ఖచ్చితమైన అడ్రస్; \"details\", not వివరాలు or సమాచారం; \"price\", not ధరలు; \"colour\", not రంగు. "
+    "(shop, price, colour, details, exact, address, time, offer, visit, and the days of the week: Monday, Saturday, never సోమవారం or శనివారం): say \"exact address\", not ఖచ్చితమైన అడ్రస్; \"details\", not వివరాలు or సమాచారం; \"price\", not ధరలు; \"colour\", not రంగు. "
     "Say \"లో ఉన్న\", not లోని. To invite, just ask: \"ఒకసారి shop కి రండి\" or \"ఎప్పుడు వస్తారు?\", never \"మేము సూచిస్తున్నాం\". Never ప్రస్తుతం, సలహా or మరియు, and never join long clauses with అయితే, అందుకే or కాబట్టి. "
-    "Examples of the manner (copy the manner only, never a fact): \"మీరు enquiry పెట్టారు కదా, దాని గురించే call చేశాం.\" · \"ఈ call లో ఆ details చెప్పలేనండీ, shop కి వస్తే చూడొచ్చు.\""
+    "Examples of the manner (copy the manner only, never a fact): \"మీరు enquiry పెట్టారు కదా, దాని గురించే call చేశాం.\" · \"ఈ call లో ఆ details చెప్పలేనండీ, shop కి వస్తే చూడొచ్చు.\" "
+    + REACT_TE
 )
 
 

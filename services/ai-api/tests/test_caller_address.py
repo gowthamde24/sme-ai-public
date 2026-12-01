@@ -151,3 +151,19 @@ def test_the_recording_notice_goes_before_the_invitation_to_speak() -> None:
 
 def test_the_friendly_goal_tone_says_the_polite_word_about_once_a_reply_not_rarely() -> None:
     assert "about once in a reply" in tone_mod.RULES["friendly"] and "AT MOST once in every three or four" not in tone_mod.RULES["friendly"]
+
+
+def test_the_telugu_call_prompts_tell_the_model_to_react_inside_the_answer_and_to_say_days_in_english() -> None:
+    incoming_text = incoming(None)
+    goal_text = goal(None)
+    for text in (incoming_text, goal_text):
+        assert "REACT LIKE A PERSON" in text and "INSIDE the same sentence" in text and "never a reaction as a sentence of its own" in text, text[:200]
+        assert "Monday" in text and "Saturday" in text and "never సోమవారం or శనివారం" in text
+    assert "REACT LIKE A PERSON" not in incoming(None, "hi") and "REACT LIKE A PERSON" not in incoming(None, "en"), "other languages are not changed"
+
+
+@pytest.mark.parametrize("written,spoken", [("శనివారం పదకొండుకి", "Saturday పదకొండుకి"), ("సోమవారం నుంచి శుక్రవారం దాకా", "Monday నుంచి Friday దాకా"), ("ఆదివారం కలుద్దాం", "Sunday కలుద్దాం")])
+def test_a_day_of_the_week_is_said_in_english_on_a_telugu_call(written: str, spoken: str) -> None:
+    assert SpeechText().prepare(written, "te", "cartesia") == spoken
+    assert SpeechText().prepare("శనివారంనాడు", "te", "cartesia") == "శనివారంనాడు", "a day glued to another word is left as written"
+    assert SpeechText().prepare("शनिवार को", "hi", "cartesia") == "शनिवार को", "other languages are not changed"
