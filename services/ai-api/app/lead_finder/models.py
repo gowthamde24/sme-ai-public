@@ -50,6 +50,8 @@ class AvailabilityOut(_Out):
     access: Literal["available", "limit_reached", "hidden"] = "hidden"
     searches_per_month: int | None = None        # 1 on a plan without the Lead Finder; null = no monthly limit (AI Workforce)
     searches_left_this_month: int | None = None  # null = no monthly limit
+    extra_search_paise: int | None = None        # the plan's price for a search after the free ones (the customer's price; our cost is never sent)
+    extra_search_buyable: bool = False           # false while payments for an extra search are not switched on
     upgrade: UpgradeNote | None = None           # null when nothing is needed
     # who it finds (owner decision 4 Nov 2026): a shop's buyers ("businesses") or, for a school, organisations only (associations, companies, coaching centres, vendors, institutions; never individuals)
     audience: Literal["businesses", "organisations"] = "businesses"
@@ -99,6 +101,7 @@ class SearchOut(_Out):
     sku: str
     est_cost_paise: int
     cost_paise: int
+    price_paise: int = 0   # what THIS search costs the business: 0 while a free one covers it
     cost_is_estimate: bool = True
     source_label: str
     found: int

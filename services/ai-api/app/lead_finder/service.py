@@ -70,7 +70,7 @@ def not_available() -> ApiError:
     return ApiError(403, "lead_finder_not_available", "Finding new customers is not available for this business.")
 
 
-UPGRADE_NOTE = "More searches are part of AI Workforce."
+UPGRADE_NOTE = "Buying more searches is not switched on yet."
 
 
 def not_in_plan() -> ApiError:
@@ -80,7 +80,7 @@ def not_in_plan() -> ApiError:
 
 def free_search_used() -> ApiError:
     """The free search of this calendar month is used (a plan without the Lead Finder has one a month; owner decision 18 Nov 2026). No charge: the screen shows an upgrade link."""
-    return ApiError(403, "free_search_used", "Your free search for this month is used. " + UPGRADE_NOTE, extra={"feature": "lead_finder", "upgrade_to": "ai_workforce"})
+    return ApiError(403, "free_search_used", "This month's free searches are used. " + UPGRADE_NOTE, extra={"feature": "lead_finder", "upgrade_to": "ai_workforce"})
 
 
 INDIVIDUALS = {
@@ -149,7 +149,7 @@ def prospect_out(row: dict[str, Any], bar: int, *, uses_stock: bool = True) -> P
 
 
 def search_out(row: dict[str, Any], left: int | None = None) -> SearchOut:
-    fields = {k: row.get(k) for k in SearchOut.model_fields if k not in ("attribution", "searches_left_today", "cost_is_estimate", "est_cost_paise", "cost_paise")}
+    fields = {k: row.get(k) for k in SearchOut.model_fields if k not in ("attribution", "searches_left_today", "cost_is_estimate", "est_cost_paise", "cost_paise", "price_paise")}
     # what the search costs US (Google) is never shown to a customer (owner, 1 Dec 2026); it stays in the database and the staff usage ledger
     return SearchOut.model_validate({**fields, "attribution": ATTRIBUTION if row.get("provider") == "places" else None, "searches_left_today": left, "est_cost_paise": 0, "cost_paise": 0, "cost_is_estimate": False})
 
@@ -237,6 +237,15 @@ class LeadFinderService:
             out.append({**r, "name": p.name, "category": p.category, "area": p.area, "phone": p.phone, "website": p.website, "rating": p.rating, "review_count": p.review_count, "details_available": True})
         return out
 
+    def extra_price(self, token: str, tenant_id: uuid.UUID) -> int | None:
+        """The plan's price for a search after the free ones; None when it cannot be told."""
+        try:
+            got = self.repo.allowance(token, tenant_id).get("extra_search_paise")
+        except Exception as exc:  # noqa: BLE001 - the screen still shows the feature
+            logger.warning("lead finder price unknown: %s", exc.__class__.__name__)
+            return None
+        return got if isinstance(got, int) and got >= 0 else None
+
     def free_left(self, token: str, tenant_id: uuid.UUID) -> tuple[int | None, int | None]:
         """(searches per month, searches left this month) of this business; (None, None) = no monthly limit. A failure to tell is NO limit here (the database refuses the approval itself)."""
         try:
@@ -262,6 +271,7 @@ class LeadFinderService:
             available=True, source=self.source_for(data, bool(ctx.get("real_data_open"))).provider, reason="ok", audience=data.audience,  # type: ignore[arg-type]
             access="limit_reached" if limited else "available", searches_per_month=per, searches_left_this_month=left,
             upgrade=UpgradeNote(note=UPGRADE_NOTE) if per is not None else None,
+            extra_search_paise=self.extra_price(token, tenant_id),
         )
 
     # ------------------------------------------------------------------------------------------------------------------- settings
@@ -305,7 +315,8 @@ class LeadFinderService:
             "p_sku": source.sku(), "p_est_cost_paise": source.estimate_paise(request), "p_source_label": SIMULATED if self._places_mock and source.provider == "places" else source_label(source.provider, query, area, now),
         })
         left = max(0, int(settings.get("searches_per_day", 5)) - int(ctx.get("searches_today", 0)))
-        return self._search_out(row, left)
+        out = self._search_out(row, left)
+        return out.model_copy(update={"price_paise": (self.extra_price(token, tenant_id) or 0) if left == 0 else 0})
 
     def approve(self, token: str, tenant_id: uuid.UUID, search_id: uuid.UUID) -> SearchOut:
         data = self.data_for(token, tenant_id)
