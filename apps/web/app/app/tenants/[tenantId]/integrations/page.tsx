@@ -16,7 +16,7 @@ import { isCanonicalUuid } from "@/lib/api/crm";
 import { requireUser } from "@/lib/auth/session";
 import { partsWords, wordsFor } from "@/i18n/app-words";
 import { getInstagram, INSTAGRAM_OFF, instagramReturn, type InstagramState } from "@/lib/api/instagram";
-import { metaConnectScreens } from "@/lib/screens/flag";
+import { metaConnectHere } from "@/lib/api/meta-connect";
 import { BRAND_NAME } from "@/design/brand";
 
 import { connectInstagramAction, disconnectInstagramAction, instagramAccountsAction, selectInstagramAction } from "./instagram-actions";
@@ -58,7 +58,8 @@ export default async function IntegrationsPage({ params, searchParams }: PagePro
   const t = appT(lang);
   if (!(ADMINS as readonly string[]).includes(tenant.role)) return <NotShownV2 tenantId={tenantId} tenantName={tenant.name} title={t("nav.item.integrations")} message={t("int.admins_only")} />;
   // Instagram messages (META_CONNECT_SCREENS, off by default: no card). `mock` is a sample nothing can be changed in; a read that fails leaves the card saying so and the rest of the page as it is
-  const connect = metaConnectScreens();
+  // and only where the API says this workspace may (every other one has no card, as with the switch off)
+  const connect = (await metaConnectHere(user.accessToken, tenantId).catch(() => redirect("/login"))).instagram;
   let instagram: InstagramState | "down" | null = null;
   if (connect === "mock") instagram = { ...INSTAGRAM_OFF, state: "not_connected" };
   else if (connect === "on") {

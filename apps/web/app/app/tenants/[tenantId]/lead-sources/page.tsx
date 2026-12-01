@@ -15,7 +15,8 @@ import { getLang } from "@/i18n/get-lang";
 import { ApiAuthError } from "@/lib/api/client";
 import { readSources, sourcesMode } from "@/lib/lead-desk/sources/source";
 import { CallingRules } from "@/components/v2/app/calls/panel/CallingRules";
-import { jobsScreens, metaConnectScreens } from "@/lib/screens/flag";
+import { metaConnectHere } from "@/lib/api/meta-connect";
+import { jobsScreens } from "@/lib/screens/flag";
 import { cardsMode, sourcesApiFor } from "@/lib/sources/server";
 
 import {
@@ -61,6 +62,8 @@ export default async function LeadSourcesRoute({
     escalate(error);
     throw error;
   }
+  // "Connect with Facebook": only where the API says this workspace may (every other one looks as with the switch off)
+  const facebook = (await metaConnectHere(got.ctx.accessToken, tenantId).catch(() => redirect("/login"))).facebook;
   const lang = await getLang();
   const words = wordsFor(lang, [
     "scc.",
@@ -79,7 +82,7 @@ export default async function LeadSourcesRoute({
   const list =
     read.mode === "ok" ? (
       <LazyLeadSources
-        metaConnect={metaConnectScreens() !== "off"}
+        metaConnect={facebook !== "off"}
         words={words}
         base={`/app/tenants/${tenantId}`}
         test={sourcesMode() === "mock"}
@@ -109,8 +112,8 @@ export default async function LeadSourcesRoute({
           initial={cards.data}
           endpoint={`/app/tenants/${tenantId}/lead-sources/cards`}
           base={`/app/tenants/${tenantId}`}
-          metaReturn={meta === "connected" && metaConnectScreens() !== "off"}
-          metaConnect={metaConnectScreens()}
+          metaReturn={meta === "connected" && facebook !== "off"}
+          metaConnect={facebook}
           metaResult={META_RETURNS.find((r) => r === meta) ?? null}
           consentTick={jobsScreens() !== "off"}
           openCard={typeof openCard === "string" && (CARD_KINDS as readonly string[]).includes(openCard) ? (openCard as CardKind) : null}
