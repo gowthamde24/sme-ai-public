@@ -6,19 +6,24 @@ as one of these is refused."""
 
 from __future__ import annotations
 
+import logging
+from collections.abc import Callable
 from typing import Any
 
 import httpx
 
 from app.config import ConfigurationError, Settings
 from app.connector_vault import ConnectorVault
-from app.lead_sources.meta_connect import MetaLeadsService
+from app.lead_sources import meta_gate
+from app.lead_sources.meta_connect import SWEEP_PATH, MetaLeadsService
 from app.lead_sources.meta_graph import MetaLeadsApi, MetaLeadsGraph
 from app.lead_sources.meta_graph_fake import FAKE_APP_ID, FakeMetaGraph
 from app.lead_sources.meta_repository import PostgrestMetaLeadsRepository
 from app.lead_sources.meta_secrets import MetaLeadsSecrets
 from app.scheduler.session import PrincipalSession
 from app.workspace_secrets import FakeSecretStore, GcpSecretStore, SecretStore
+
+logger = logging.getLogger("app.lead_sources.meta_wiring")
 
 
 def _secret(value: Any) -> str:
@@ -59,6 +64,22 @@ def _kept_apart(settings: Settings, app_id: str, app_secret: str, config_id: str
         raise ConfigurationError("Connect with Facebook uses its own Meta app: the same value as the WhatsApp setting in " + ", ".join(shared))
 
 
+def _sweep_through_the_api(base: str, origin_secret: str, client: httpx.Client | None = None) -> Callable[[str], None]:
+    http = client or httpx.Client(timeout=httpx.Timeout(30.0, connect=5.0))
+
+    def sweep(worker_token: str) -> None:
+        headers = {"Authorization": f"Bearer {worker_token}", **({"X-Stack19-Origin": origin_secret} if origin_secret else {})}
+        try:
+            response = http.post(base + SWEEP_PATH, headers=headers)
+        except httpx.HTTPError as exc:
+            logger.warning("meta: the sweep was not asked (%s); the next tick asks again", exc.__class__.__name__)
+            return
+        if response.status_code != 200:
+            logger.warning("meta: the sweep was refused: http=%d; the next tick asks again", response.status_code)
+
+    return sweep
+
+
 def build_meta_leads(settings: Settings, rest_url: str, auth_url: str, anon_key: str, workspace_secrets: Any = None, *, for_api: bool = True) -> MetaLeadsService | None:
     """`for_api`: the API also needs the sign-in configuration, the webhook's verify token and the two public addresses; the worker (reading leads, deleting tokens) does not."""
     if settings.meta_leads_connect != "on":
@@ -87,7 +108,13 @@ def build_meta_leads(settings: Settings, rest_url: str, auth_url: str, anon_key:
     if not fake:
         _kept_apart(settings, app_id, app_secret, config_id, verify)
     assert store is not None and settings.scheduler_email is not None  # noqa: S101 - checked above
+    try:
+        allowed = meta_gate.parse_allowed(settings.meta_connect_tenants)
+    except ValueError as exc:
+        raise ConfigurationError(str(exc)) from None
+    # the worker may read the secret store and not delete from it (no IAM beyond reading): it asks the API to sweep. Without an address (development), it deletes itself
+    sweeper = _sweep_through_the_api(base, _secret(settings.origin_lock_secret)) if not for_api and base.startswith("https://") else None
     graph: MetaLeadsApi = FakeMetaGraph(app_id) if fake else MetaLeadsGraph(app_id, app_secret, config_id)
     scheduler = PrincipalSession(auth_url, anon_key, settings.scheduler_email, password, client=httpx.Client(timeout=httpx.Timeout(10.0, connect=5.0)))
     return MetaLeadsService(PostgrestMetaLeadsRepository(rest_url, anon_key), graph, MetaLeadsSecrets(ConnectorVault(store)), scheduler,
-                            app_id=app_id, app_secret=app_secret, verify_token=verify or None, public_base_url=base, web_base_url=web)
+                            app_id=app_id, app_secret=app_secret, verify_token=verify or None, public_base_url=base, web_base_url=web, allowed=allowed, sweeper=sweeper)

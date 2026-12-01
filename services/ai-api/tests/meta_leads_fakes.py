@@ -299,7 +299,7 @@ class World:
         self.store = FlakyStore()
         self.scheduler = Scheduler()
         self.secrets = MetaLeadsSecrets(ConnectorVault(self.store))
-        self.service = MetaLeadsService(cast(Any, self.repo), self.graph, self.secrets, self.scheduler, app_id=self.graph.app_id, app_secret=APP_SECRET, verify_token=VERIFY, public_base_url=BASE, web_base_url=WEB)
+        self.service = MetaLeadsService(cast(Any, self.repo), self.graph, self.secrets, self.scheduler, app_id=self.graph.app_id, app_secret=APP_SECRET, verify_token=VERIFY, public_base_url=BASE, web_base_url=WEB, allowed=None)   # every workspace: the list has tests of its own
 
     def state(self, tenant: uuid.UUID = TENANT_A.id, version: str | None = None) -> str:
         url = self.service.connect("person-token", tenant, version)["authorize_url"]

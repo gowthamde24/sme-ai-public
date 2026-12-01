@@ -424,7 +424,12 @@ class LeadSourcesService:
         except SignInError:
             raise ApiError(503, "lead_intake_unavailable", "Not available right now.") from None
 
-    def _available(self, kind: str) -> bool:
+    def meta_leads_for(self, tenant_id: uuid.UUID) -> Any:
+        """"Connect with Facebook" for THIS workspace: None while the flag is off, and for every workspace META_CONNECT_TENANTS does not name (which then sees what it saw without the feature)."""
+        service = self.meta_leads
+        return service if service is not None and service.allows(tenant_id) else None
+
+    def _available(self, kind: str, tenant_id: uuid.UUID) -> bool:
         if kind == "indiamart":
             return self.indiamart_available
         if self.receiver is None:
@@ -432,16 +437,16 @@ class LeadSourcesService:
         if kind == "email_forward":
             return self.inbound_domain is not None
         if kind == "meta_lead_ads":
-            return self.meta_leads is not None or (self.meta is not None and self._meta_secret is not None)
+            return self.meta_leads_for(tenant_id) is not None or (self.meta is not None and self._meta_secret is not None)
         return True
 
-    def _source_out(self, item: dict[str, Any]) -> dict[str, Any]:
+    def _source_out(self, item: dict[str, Any], tenant_id: uuid.UUID) -> dict[str, Any]:
         out = {k: v for k, v in item.items() if k != "consent_id"}
-        out["available"] = self._available(str(item.get("kind")))
+        out["available"] = self._available(str(item.get("kind")), tenant_id)
         return out
 
     def sources(self, token: str, tenant_id: uuid.UUID) -> list[dict[str, Any]]:
-        return [self._source_out(s) for s in self.repo.sources(token, tenant_id)]
+        return [self._source_out(s, tenant_id) for s in self.repo.sources(token, tenant_id)]
 
     def attach_meta_leads(self, meta_leads: Any) -> None:
         """"Connect with Facebook" (None while off): its fetched leads are cleaned and followed up exactly like every other source's."""
@@ -454,8 +459,8 @@ class LeadSourcesService:
         """The cards: one clear action and a live status each, in plain words."""
         available = cards_mod.Available(
             # the Facebook card's one action is "Connect": offered only where the Connect routes exist (the single-Page webhook settings have no button of their own)
-            meta=self.meta_leads is not None, indiamart=self.indiamart_available,
-            email_forward=self._available("email_forward"), website=self.receiver is not None, missed_calls=self.receiver is not None, google_ads=self.receiver is not None,
+            meta=self.meta_leads_for(tenant_id) is not None, indiamart=self.indiamart_available,
+            email_forward=self._available("email_forward", tenant_id), website=self.receiver is not None, missed_calls=self.receiver is not None, google_ads=self.receiver is not None,
         )
         sources = self.repo.sources(token, tenant_id)
         stats = self.repo.cards_stats(token, tenant_id)
@@ -465,9 +470,9 @@ class LeadSourcesService:
             except Exception as exc:   # noqa: BLE001
                 logger.warning("indiamart status not read: %s", exc.__class__.__name__)
         meta_state: dict[str, Any] | None = None
-        if self.meta_leads is not None:
+        if (connect := self.meta_leads_for(tenant_id)) is not None:
             try:
-                meta_state = self.meta_leads.repo.status(token, tenant_id)
+                meta_state = connect.repo.status(token, tenant_id)
             except Exception as exc:   # noqa: BLE001 - a card never fails the page
                 logger.warning("facebook connection state not read: %s", exc.__class__.__name__)
         return cards_mod.build_cards(sources, stats, available, meta_state=meta_state)
@@ -521,7 +526,7 @@ class LeadSourcesService:
                      "p_token_hint": secret[-4:], "p_consent_id": None, "p_consent": None, "p_cost_paise": None},
                 )
             self.repo.website_set(token, tenant_id, source_id, secret)
-        info = self._secret("website_form", secret)
+        info = self._secret("website_form", secret, tenant_id)
         url = str(info["url"])
         return {"snippet": info["snippet_html"], "form_link": f"{url}/form", "webhook_url": url}
 
@@ -552,9 +557,9 @@ class LeadSourcesService:
                                                        "p_consent_id": None, "p_consent": None, "p_cost_paise": None})
         card = self._card(token, tenant_id, kind)
         if mail:
-            address = str(self._secret("email_forward", secret)["email_address"])
+            address = str(self._secret("email_forward", secret, tenant_id)["email_address"])
             return {**card, "connect": {"type": "copy", "shown_once": True, "fields": [{"label": "Your lead e-mail address", "value": address, "secret": True}], "steps": list(steps), "step_codes": [f"connect.{kind}.{i}" for i in range(1, len(steps) + 1)]}}
-        url = str(self._secret("webhook", secret)["url"])
+        url = str(self._secret("webhook", secret, tenant_id)["url"])
         return {**card, "connect": {"type": "copy", "shown_once": True, "fields": [{"label": f"Address for {title}", "value": url, "secret": True}], "steps": list(steps), "step_codes": [f"connect.{kind}.{i}" for i in range(1, len(steps) + 1)]}}
 
     def card_connect(self, token: str, tenant_id: uuid.UUID, kind: str) -> dict[str, Any]:
@@ -619,8 +624,8 @@ class LeadSourcesService:
 
     def card_disconnect(self, token: str, tenant_id: uuid.UUID, kind: str) -> dict[str, Any]:
         """Disconnect: the secret address stops working at once, the shown address is forgotten, every lead already received stays."""
-        if kind == "meta" and self.meta_leads is not None:   # Connect with Facebook: the Page is unsubscribed and its token deleted
-            self.meta_leads.disconnect(token, tenant_id)
+        if kind == "meta" and (connect := self.meta_leads_for(tenant_id)) is not None:   # Connect with Facebook: the Page is unsubscribed and its token deleted
+            connect.disconnect(token, tenant_id)
             return self._card(token, tenant_id, kind)
         if kind not in cards_mod.DISCONNECTABLE:
             raise ApiError(409, "not_available", "This source cannot be disconnected from here yet.")
@@ -654,7 +659,7 @@ class LeadSourcesService:
             return None
         return name if isinstance(name, str) and name.strip() else None
 
-    def _secret(self, kind: str, secret: str) -> dict[str, Any]:
+    def _secret(self, kind: str, secret: str, tenant_id: uuid.UUID) -> dict[str, Any]:
         url = f"{self.base}/v1/lead-intake/{secret}" if self.base else f"/v1/lead-intake/{secret}"
         snippet = None
         if kind == "website_form":
@@ -670,14 +675,15 @@ class LeadSourcesService:
                 '  <input type="text" name="_hp" tabindex="-1" autocomplete="off" style="position:absolute;left:-9999px" aria-hidden="true">\n'
                 '  <button type="submit">Send</button>\n</form>'
             )
+        connecting = self.meta_leads_for(tenant_id) is not None   # there is nothing to paste into Meta for a workspace that connects with a button
         return {
             "shown_once": True,
             "url": url if kind in ("website_form", "webhook", "email_forward") else None,
             "email_address": f"leads+{secret}@{self.inbound_domain}" if kind == "email_forward" and self.inbound_domain else None,
             "snippet_html": snippet,
             # nothing to paste into Meta once Connect with Facebook is on: that per-source webhook path is switched off
-            "meta_callback_url": (f"{self.base}/v1/lead-intake/meta/{secret}" if self.base else f"/v1/lead-intake/meta/{secret}") if kind == "meta_lead_ads" and self.meta_leads is None else None,
-            "meta_verify_token": secret if kind == "meta_lead_ads" and self.meta_leads is None else None,
+            "meta_callback_url": (f"{self.base}/v1/lead-intake/meta/{secret}" if self.base else f"/v1/lead-intake/meta/{secret}") if kind == "meta_lead_ads" and not connecting else None,
+            "meta_verify_token": secret if kind == "meta_lead_ads" and not connecting else None,
         }
 
     def source_create(self, token: str, tenant_id: uuid.UUID, body: Any) -> tuple[dict[str, Any], bool]:
@@ -699,20 +705,20 @@ class LeadSourcesService:
                 "p_cost_paise": body.cost_per_lead_paise,
             },
         )
-        out = self._source_out(created["source"])
+        out = self._source_out(created["source"], tenant_id)
         if created.get("created") and secret:
-            out["secret"] = self._secret(body.kind, secret)
+            out["secret"] = self._secret(body.kind, secret, tenant_id)
         return out, bool(created.get("created"))
 
     def source_rotate(self, token: str, tenant_id: uuid.UUID, source_id: uuid.UUID) -> dict[str, Any]:
         secret = secrets.token_urlsafe(24)
         item = self.repo.source_rotate(token, tenant_id, source_id, token_hash(secret), secret[-4:])
-        out = self._source_out(item)
-        out["secret"] = self._secret(str(item.get("kind")), secret)
+        out = self._source_out(item, tenant_id)
+        out["secret"] = self._secret(str(item.get("kind")), secret, tenant_id)
         return out
 
     def source_status(self, token: str, tenant_id: uuid.UUID, source_id: uuid.UUID, status: str) -> dict[str, Any]:
-        return self._source_out(self.repo.source_status(token, tenant_id, source_id, status))
+        return self._source_out(self.repo.source_status(token, tenant_id, source_id, status), tenant_id)
 
     # ------------------------------------------------------------------------------------------------------------- the public doors
     def _live(self, secret: str, rows: list[dict[str, Any]]) -> str:
