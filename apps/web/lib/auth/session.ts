@@ -98,6 +98,18 @@ async function load(strict: boolean): Promise<AuthenticatedUser> {
  */
 export const requireUser = cache(() => timed("session", () => load(true)));
 
+/**
+ * The access token of whoever is signed in, or null, for a route that must decide for itself what a signed-out visitor gets (Facebook's way back keeps what came with it). Same order as the gate: `getUser()` asks the
+ * Auth server first, and only then is the token read, to forward to the API (which checks it again, the second factor included).
+ */
+export async function tokenIfSignedIn(): Promise<string | null> {
+  const supabase = await createSupabaseServerClient();
+  const { data, error } = await supabase.auth.getUser();
+  if (error || !data.user) return null;
+  const { data: session } = await supabase.auth.getSession();
+  return session.session?.access_token ?? null;
+}
+
 /** The same gate for the pages a password-only session must be able to reach: the authenticator challenge and enrolment. */
 export const requireUserBeforeSecondFactor = cache(() => load(false));
 
