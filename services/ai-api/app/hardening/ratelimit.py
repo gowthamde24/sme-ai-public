@@ -57,6 +57,7 @@ PUBLIC_RULES: tuple[PublicRule, ...] = (
     PublicRule("contact", "/v1/public/contact", True, 6),   # the "Talk to us" form: six an hour from one address, like the waitlist
     PublicRule("lead_templates", "/v1/lead-templates", False, 60),  # job DR / A1: the nine business types and their templates (static data)
     PublicRule("lead_intake", "/v1/lead-intake/", False, 60),  # job DR / A2: a website form, a webhook, a portal's mail, Meta (the secret address is the credential; the database holds its own caps)
+    PublicRule("meta_leads_webhook", "/v1/webhooks/meta-leads", False, 1200),  # Connect with Facebook: ONE address for every business's Page (the app secret's signature is the credential); before the general webhooks rule
     PublicRule("webhooks", "/v1/webhooks/", False, 300),
     PublicRule("developer_api", "/api/v1/", False, 120),  # ADR 0121: the developer API, per address, before the key's own 60 a minute (counted in the database)
     PublicRule("exotel_stream_url", "/v1/telephony/exotel/stream-url", True, 30),  # job phone-calls part 5: Exotel asks once per call (the WebSocket itself has its token and the gate)
@@ -67,6 +68,7 @@ PUBLIC_RULES: tuple[PublicRule, ...] = (
     PublicRule("voice_style_samples", "/v1/voice-style-samples/", False, 120),   # the pre-recorded style previews (static files, no data)  # job voice-picker: the pre-rendered samples (static files, no data)
     PublicRule("google_calendar_callback", "/v1/integrations/google-calendar/callback", True, 20),  # appointment booking slice 4: Google sends the browser back after the consent screen (the signed, one-time state is the credential)
     PublicRule("google_calendar_push", "/v1/integrations/google-calendar/push", True, 600),  # Google's push notifications (the channel token is the credential; a burst is debounced in the database)
+    PublicRule("meta_leads_callback", "/v1/integrations/meta-leads/callback", True, 20),  # Connect with Facebook: Facebook sends the browser back (the signed, one-time state is the credential)
     PublicRule("outlook_calendar_callback", "/v1/calendars/outlook/callback", True, 20),  # commerce-notify D: Microsoft sends the browser back after the consent screen (the signed, one-time state is the credential)
     PublicRule("docs", "/docs", False, 20),
     PublicRule("redoc", "/redoc", False, 20),

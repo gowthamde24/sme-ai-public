@@ -1,0 +1,205 @@
+"""The door to Meta for "Connect with Facebook" (docs/contracts/meta-lead-ads.md piece 3): Facebook Login for Business, the person's Pages, a Page's webhook subscription, one lead and one lead form.
+Written from Meta's public documentation; NOT run against Meta. The app here is the SEPARATE Meta app of META_LEADS_APP_ID / _SECRET / _CONFIG_ID, never the WhatsApp app.
+
+A token travels in the Authorization header (the exceptions are Meta's own parameters: the code exchange and `input_token` of debug_token), and every call made with a person's or a Page's token carries
+`appsecret_proof`. Nothing here logs an address, a token, a code, a Page's name or a lead: a refusal is a closed word with the HTTP status and Meta's own error numbers (`MetaError`)."""
+
+# ruff: noqa: E501
+
+from __future__ import annotations
+
+import hashlib
+import hmac
+import logging
+import re
+import time
+import urllib.parse
+from dataclasses import dataclass, field
+from typing import Any, Protocol
+
+import httpx
+
+from app.lead_sources.meta import LEAD_FIELDS, MetaError
+
+logger = logging.getLogger("app.lead_sources.meta_graph")
+logging.getLogger("httpx").setLevel(logging.WARNING)   # its INFO line carries the address, and the address of the code exchange carries the app secret
+
+GRAPH_BASE = "https://graph.facebook.com"
+DIALOG_BASE = "https://www.facebook.com"
+GRAPH_VERSION = "v25.0"   # the version the WhatsApp client already uses (config.whatsapp_graph_version); check Meta's changelog before the first real call
+# Meta's lead retrieval guide, plus pages_manage_metadata for the webhook subscription. Every one is required: a connection missing one is not kept.
+REQUIRED_PERMISSIONS = ("leads_retrieval", "pages_show_list", "pages_read_engagement", "pages_manage_ads", "ads_management", "pages_manage_metadata")
+ADVERTISE_TASK = "ADVERTISE"
+LEADGEN_FIELD = "leadgen"
+_ID = re.compile(r"[0-9]{1,32}")
+_PAGE_ROUNDS = 5   # at most 500 Pages are listed
+
+
+@dataclass(frozen=True)
+class TokenInfo:
+    valid: bool
+    app_id: str
+    user_id: str = field(repr=False)
+    scopes: frozenset[str] = frozenset()
+    expires_at: int | None = None   # unix seconds; 0: does not expire; None: Meta did not say
+
+
+@dataclass(frozen=True)
+class MetaPageAccess:
+    id: str
+    name: str
+    token: str = field(repr=False)
+    tasks: frozenset[str] = frozenset()
+
+    @property
+    def can_advertise(self) -> bool:
+        """Lead ads can be read only by a person who may advertise on the Page. When Meta lists no tasks at all it is not guessed: Meta itself then refuses the reads."""
+        return not self.tasks or ADVERTISE_TASK in self.tasks
+
+
+class MetaLeadsApi(Protocol):
+    def authorize_url(self, *, state: str, redirect_uri: str) -> str: ...
+    def exchange_code(self, code: str, redirect_uri: str) -> str: ...
+    def long_lived_token(self, user_token: str) -> str: ...
+    def inspect_token(self, token: str) -> TokenInfo: ...
+    def pages(self, user_token: str) -> list[MetaPageAccess]: ...
+    def subscribe(self, page_id: str, page_token: str) -> None: ...
+    def is_subscribed(self, page_id: str, page_token: str) -> bool: ...
+    def unsubscribe(self, page_id: str, page_token: str) -> None: ...
+    def lead(self, leadgen_id: str, page_token: str) -> dict[str, Any]: ...
+    def form(self, form_id: str, page_token: str) -> dict[str, Any]: ...
+
+
+def reason_of(status: int, error: dict[str, Any]) -> str:
+    """The closed word of a refusal: token (the token no longer works), permission, rate (try later), unreachable (Meta's trouble: try again), refused (anything else)."""
+    code = error.get("code")
+    code = code if isinstance(code, int) and not isinstance(code, bool) else None
+    if code in (102, 190):
+        return "token"
+    if code is not None and (code in (3, 10) or 200 <= code <= 299):
+        return "permission"
+    if status == 429 or (code is not None and (code in (4, 17, 32, 341, 613) or 80000 <= code <= 80014)):
+        return "rate"
+    if status >= 500 or code in (1, 2) or error.get("is_transient") is True:
+        return "unreachable"
+    return "refused"
+
+
+def appsecret_proof(token: str, app_secret: str) -> str:
+    return hmac.new(app_secret.encode("utf-8"), token.encode("utf-8"), hashlib.sha256).hexdigest()
+
+
+def _id(value: str) -> str:
+    """An id of Meta's is digits. Anything else never becomes part of an address."""
+    if not _ID.fullmatch(value or ""):
+        raise MetaError("refused", "bad_id")
+    return value
+
+
+class MetaLeadsGraph:
+    def __init__(self, app_id: str, app_secret: str, config_id: str, *, client: httpx.Client | None = None, base_url: str = GRAPH_BASE, version: str = GRAPH_VERSION) -> None:
+        self.app_id = app_id
+        self._secret = app_secret
+        self._config_id = config_id
+        self._version = version.strip("/")
+        self._base = f"{base_url.rstrip('/')}/{self._version}"
+        self._client = client or httpx.Client(timeout=httpx.Timeout(15.0, connect=5.0))
+
+    def __repr__(self) -> str:
+        return "MetaLeadsGraph(<app>)"
+
+    def _call(self, step: str, method: str, path: str, *, token: str | None = None, params: dict[str, str] | None = None, proof: bool = True) -> dict[str, Any]:
+        query = dict(params or {})
+        headers = {}
+        if token is not None:
+            headers["Authorization"] = f"Bearer {token}"
+            if proof:
+                query["appsecret_proof"] = appsecret_proof(token, self._secret)
+        try:
+            response = self._client.request(method, f"{self._base}/{path}", params=query, headers=headers)
+        except httpx.HTTPError as exc:
+            logger.warning("meta unreachable: step=%s %s", step, exc.__class__.__name__)
+            raise MetaError("unreachable") from None
+        try:
+            body = response.json()
+        except ValueError:
+            body = None
+        if response.is_success and isinstance(body, dict):
+            return body
+        error: dict[str, Any] = body["error"] if isinstance(body, dict) and isinstance(body.get("error"), dict) else {}
+        numbers = " ".join(f"{k}={error[k]}" for k in ("code", "error_subcode") if isinstance(error.get(k), int))
+        reason = "unreachable" if response.is_success else reason_of(response.status_code, error)
+        logger.warning("meta refused: step=%s reason=%s http=%s %s", step, reason, response.status_code, numbers)
+        raise MetaError(reason, f"http={response.status_code} {numbers}".strip())
+
+    @staticmethod
+    def _token_of(body: dict[str, Any]) -> str:
+        token = body.get("access_token")
+        if not isinstance(token, str) or not token:
+            raise MetaError("refused", "no_token")
+        return token
+
+    def authorize_url(self, *, state: str, redirect_uri: str) -> str:
+        """Facebook Login for Business: the configuration (config_id) names the token type, the permissions and the assets, so no scope list is sent."""
+        query = {"client_id": self.app_id, "redirect_uri": redirect_uri, "state": state, "config_id": self._config_id, "response_type": "code", "override_default_response_type": "true"}
+        return f"{DIALOG_BASE}/{self._version}/dialog/oauth?{urllib.parse.urlencode(query)}"
+
+    def exchange_code(self, code: str, redirect_uri: str) -> str:
+        return self._token_of(self._call("exchange", "GET", "oauth/access_token", params={"client_id": self.app_id, "client_secret": self._secret, "redirect_uri": redirect_uri, "code": code}))
+
+    def long_lived_token(self, user_token: str) -> str:
+        """The person's token, long-lived. A token that already lasts more than a day (or does not expire) is kept as it is. Page tokens read with a long-lived token do not expire by the hour."""
+        info = self.inspect_token(user_token)
+        if info.expires_at is not None and (info.expires_at == 0 or info.expires_at > time.time() + 86400):
+            return user_token
+        return self._token_of(self._call("long_lived", "GET", "oauth/access_token", params={"grant_type": "fb_exchange_token", "client_id": self.app_id, "client_secret": self._secret, "fb_exchange_token": user_token}))
+
+    def inspect_token(self, token: str) -> TokenInfo:
+        data = self._call("inspect", "GET", "debug_token", token=f"{self.app_id}|{self._secret}", params={"input_token": token}, proof=False).get("data")
+        if not isinstance(data, dict):
+            raise MetaError("refused", "no_data")
+        scopes = data.get("scopes")
+        expires = data.get("expires_at")
+        return TokenInfo(valid=data.get("is_valid") is True, app_id=str(data.get("app_id") or ""), user_id=str(data.get("user_id") or ""),
+                         scopes=frozenset(str(s) for s in scopes) if isinstance(scopes, list) else frozenset(),
+                         expires_at=expires if isinstance(expires, int) and not isinstance(expires, bool) else None)
+
+    def pages(self, user_token: str) -> list[MetaPageAccess]:
+        """The Pages the person shared with this app, each with its own Page token. Paged by cursor (Meta's `next` address would carry the token, so it is not followed)."""
+        found: list[MetaPageAccess] = []
+        after: str | None = None
+        for _ in range(_PAGE_ROUNDS):
+            params = {"fields": "id,name,access_token,tasks", "limit": "100"}
+            if after:
+                params["after"] = after
+            body = self._call("pages", "GET", "me/accounts", token=user_token, params=params)
+            for item in body.get("data") or []:
+                if isinstance(item, dict) and _ID.fullmatch(str(item.get("id") or "")) and isinstance(item.get("access_token"), str) and item["access_token"]:
+                    tasks = item.get("tasks")
+                    found.append(MetaPageAccess(str(item["id"]), " ".join(str(item.get("name") or "").split())[:200] or str(item["id"]), item["access_token"],
+                                                frozenset(str(t) for t in tasks) if isinstance(tasks, list) else frozenset()))
+            paging = body.get("paging")
+            cursors = paging.get("cursors") if isinstance(paging, dict) and paging.get("next") else None
+            after = cursors.get("after") if isinstance(cursors, dict) and isinstance(cursors.get("after"), str) else None
+            if not after:
+                break
+        return found
+
+    def subscribe(self, page_id: str, page_token: str) -> None:
+        body = self._call("subscribe", "POST", f"{_id(page_id)}/subscribed_apps", token=page_token, params={"subscribed_fields": LEADGEN_FIELD})
+        if body.get("success") is not True:
+            raise MetaError("refused", "not_subscribed")
+
+    def is_subscribed(self, page_id: str, page_token: str) -> bool:
+        """Is OUR app still sent this Page's leads?"""
+        body = self._call("subscriptions", "GET", f"{_id(page_id)}/subscribed_apps", token=page_token)
+        return any(isinstance(a, dict) and str(a.get("id") or "") == self.app_id and LEADGEN_FIELD in (a.get("subscribed_fields") or []) for a in body.get("data") or [])
+
+    def unsubscribe(self, page_id: str, page_token: str) -> None:
+        self._call("unsubscribe", "DELETE", f"{_id(page_id)}/subscribed_apps", token=page_token)
+
+    def lead(self, leadgen_id: str, page_token: str) -> dict[str, Any]:
+        return self._call("lead", "GET", _id(leadgen_id), token=page_token, params={"fields": LEAD_FIELDS})
+
+    def form(self, form_id: str, page_token: str) -> dict[str, Any]:
+        return self._call("form", "GET", _id(form_id), token=page_token, params={"fields": "legal_content"})

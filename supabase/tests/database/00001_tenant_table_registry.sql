@@ -580,6 +580,8 @@ insert into tests.tenant_table_registry (table_name, insert_sql, update_set, del
   -- the definer functions; the link's google_email is personal data, docs/data-inventory.md) are classified here by this note
   -- Calendars in (migration 20261231992360): 'integrations.calendar_connections', 'integrations.calendar_bookings', 'integrations.calendar_event_links' and 'integrations.calendar_states' are outside the public schema
   -- as well (RLS forced, no client privileges, reached only through the calendar_* and scheduler_cal_* definer functions; no personal data: ids, closed words, times; docs/data-inventory.md) and are classified here by this note
+  -- Connect with Facebook (migration 20261231994400): 'integrations.meta_lead_connections', 'integrations.meta_lead_states', 'integrations.meta_lead_inbox' and (994600) 'integrations.meta_lead_deletions' are outside the public schema (RLS forced, no
+  -- client privileges, reached only through the meta_leads_* and scheduler_meta_leads_* definer functions; no token; docs/data-inventory.md; pgTAP 307 pins this) and are classified here by this note
   ('calendar_busy',
    $$insert into public.calendar_busy (id, tenant_id, source, starts_at, ends_at) values (%2$L, %1$L, 'google', now() + interval '1 day', now() + interval '1 day 1 hour') on conflict (tenant_id, source, starts_at, ends_at) do update set id = excluded.id$$,
    'source = source', $$delete from public.calendar_busy where id = %2$L$$, false),
