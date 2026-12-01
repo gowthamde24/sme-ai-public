@@ -1,7 +1,7 @@
 import { Search } from "lucide-react";
 import Link from "next/link";
 
-import type { Availability } from "@/lib/lead-finder/types";
+import { rupees, type Availability } from "@/lib/lead-finder/types";
 
 import { JobChip } from "../ds/JobChip";
 import { makeT, type Words } from "../words";
@@ -38,10 +38,19 @@ export function FinderQuota({ words, availability, plansHref, jobs = false, last
         <p className="m-0">{per === 1 ? t("lf.quota.line", { left }) : t("lf.quota.many", { per, left })}</p>
       ) : (
         <p role="note" className="m-0 flex flex-wrap items-center gap-x-3 gap-y-1 rounded-xl border border-line bg-surface-2 px-3 py-2 text-ink">
-          <span>{t("lf.quota.used")}</span>
-          <Link href={plansHref} data-act="plans" className="inline-flex min-h-11 items-center font-semibold text-brand-text underline">
-            {t("lf.quota.plans")}
-          </Link>
+          {availability.extraSearchPaise === undefined ? (
+            <>
+              <span>{t("lf.quota.used")}</span>
+              <Link href={plansHref} data-act="plans" className="inline-flex min-h-11 items-center font-semibold text-brand-text underline">
+                {t("lf.quota.plans")}
+              </Link>
+            </>
+          ) : (
+            // the API says the price of one more (or that this plan sells none); while paying for it is off there is no button (find-customers-labels.md)
+            <span>
+              {[per === 1 ? t("lf.quota.used.one") : t("lf.quota.used.many", { n: per }), availability.extraSearchPaise ? t("lf.quota.more", { price: rupees(availability.extraSearchPaise) }) : null, availability.extraSearchPaise && !availability.extraSearchBuyable ? t("lf.quota.nobuy") : null].filter(Boolean).join(" ")}
+            </span>
+          )}
         </p>
       )}
     </div>

@@ -79269,6 +79269,281 @@
    "kn": "reviewed"
   }
  },
+ "lf.label.strong_match": {
+  "en": "Good match",
+  "te": "బాగా సరిపోతుంది",
+  "hi": "अच्छा मेल",
+  "kn": "ಚೆನ್ನಾಗಿ ಹೊಂದುತ್ತದೆ",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "lf.label.possible_match": {
+  "en": "Possible match",
+  "te": "సరిపోవచ్చు",
+  "hi": "मेल हो सकता है",
+  "kn": "ಹೊಂದಬಹುದು",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "lf.label.check_first": {
+  "en": "Check first",
+  "te": "ముందు చెక్ చేయండి",
+  "hi": "पहले जाँचें",
+  "kn": "ಮೊದಲು ಚೆಕ್ ಮಾಡಿ",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "lf.label.not_a_match": {
+  "en": "Not a match",
+  "te": "సరిపోదు",
+  "hi": "मेल नहीं",
+  "kn": "ಹೊಂದುವುದಿಲ್ಲ",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "lf.why.buyer": {
+  "en": "A kind of buyer you look for: {kind}",
+  "te": "మీరు వెతికే రకం కొనుగోలుదారు: {kind}",
+  "hi": "आप जिस तरह के ख़रीदार ढूँढते हैं: {kind}",
+  "kn": "ನೀವು ಹುಡುಕುವ ರೀತಿಯ ಖರೀದಿದಾರ: {kind}",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "lf.why.buyer@organisations": {
+  "en": "A kind of organisation you look for: {kind}",
+  "te": "మీరు వెతికే రకం సంస్థ: {kind}",
+  "hi": "आप जिस तरह की संस्था ढूँढते हैं: {kind}",
+  "kn": "ನೀವು ಹುಡುಕುವ ರೀತಿಯ ಸಂಸ್ಥೆ: {kind}",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "lf.why.need": {
+  "en": "May need: {items}",
+  "te": "ఇవి కావచ్చు: {items}",
+  "hi": "इनकी ज़रूरत हो सकती है: {items}",
+  "kn": "ಇವು ಬೇಕಾಗಬಹುದು: {items}",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "lf.why.distance": {
+  "en": "About {km} km away",
+  "te": "సుమారు {km} km దూరం",
+  "hi": "लगभग {km} km दूर",
+  "kn": "ಸುಮಾರು {km} km ದೂರ",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "lf.warn.possible_competitor": {
+  "en": "May be a competitor",
+  "te": "పోటీ బిజినెస్ కావచ్చు",
+  "hi": "प्रतिस्पर्धी हो सकता है",
+  "kn": "ಪ್ರತಿಸ್ಪರ್ಧಿ ಇರಬಹುದು",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "lf.warn.very_large": {
+  "en": "A very large business",
+  "te": "చాలా పెద్ద బిజినెస్",
+  "hi": "बहुत बड़ा बिज़नेस",
+  "kn": "ತುಂಬಾ ದೊಡ್ಡ ಬಿಸಿನೆಸ್",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "lf.warn.low_stock": {
+  "en": "Your stock is low for what they may need",
+  "te": "వారికి కావాల్సిన వాటిలో మీ స్టాక్ తక్కువగా ఉంది",
+  "hi": "उन्हें जो चाहिए हो सकता है, उसका आपका स्टॉक कम है",
+  "kn": "ಅವರಿಗೆ ಬೇಕಾಗಬಹುದಾದ ಸ್ಟಾಕ್ ನಿಮ್ಮಲ್ಲಿ ಕಡಿಮೆ ಇದೆ",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "lf.warn.low_stock@organisations": {
+  "en": "You may not have enough of what they may need",
+  "te": "వారికి కావాల్సినది మీ దగ్గర తగినంత లేకపోవచ్చు",
+  "hi": "उन्हें जो चाहिए, वह आपके पास काफ़ी न हो",
+  "kn": "ಅವರಿಗೆ ಬೇಕಾದದ್ದು ನಿಮ್ಮಲ್ಲಿ ಸಾಕಷ್ಟು ಇಲ್ಲದಿರಬಹುದು",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "lf.block.no_phone": {
+  "en": "No phone number",
+  "te": "ఫోన్ నంబర్ లేదు",
+  "hi": "फ़ोन नंबर नहीं है",
+  "kn": "ಫೋನ್ ನಂಬರ್ ಇಲ್ಲ",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "lf.block.contacted_recently": {
+  "en": "Contacted in the last 90 days",
+  "te": "గత 90 రోజుల్లో సంప్రదించారు",
+  "hi": "पिछले 90 दिनों में संपर्क हुआ",
+  "kn": "ಕಳೆದ 90 ದಿನಗಳಲ್ಲಿ ಸಂಪರ್ಕಿಸಲಾಗಿದೆ",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "lf.block.do_not_call": {
+  "en": "On your do-not-call list",
+  "te": "మీ do-not-call లిస్ట్‌లో ఉన్నారు",
+  "hi": "आपकी do-not-call लिस्ट में है",
+  "kn": "ನಿಮ್ಮ do-not-call ಪಟ್ಟಿಯಲ್ಲಿದೆ",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "lf.hidden": {
+  "en": "Marked Not a match and not shown: {n}",
+  "te": "సరిపోవు అని గుర్తించి చూపనివి: {n}",
+  "hi": "मेल नहीं, इसलिए नहीं दिखाए गए: {n}",
+  "kn": "ಹೊಂದುವುದಿಲ್ಲ ಎಂದು ತೋರಿಸದವು: {n}",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "lf.hidden.show": {
+  "en": "Show",
+  "te": "చూపించండి",
+  "hi": "दिखाएँ",
+  "kn": "ತೋರಿಸಿ",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "lf.plan.cost.free": {
+  "en": "Free (one of this month's searches)",
+  "te": "ఉచితం (ఈ నెల సెర్చ్‌లలో ఒకటి)",
+  "hi": "मुफ़्त (इस महीने की सर्च में से एक)",
+  "kn": "ಉಚಿತ (ಈ ತಿಂಗಳ ಸರ್ಚ್‌ಗಳಲ್ಲಿ ಒಂದು)",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "lf.result.found": {
+  "en": "New businesses found: {n}",
+  "te": "కొత్తగా దొరికిన బిజినెస్‌లు: {n}",
+  "hi": "नए मिले बिज़नेस: {n}",
+  "kn": "ಹೊಸದಾಗಿ ಸಿಕ್ಕ ಬಿಸಿನೆಸ್‌ಗಳು: {n}",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "lf.result.open": {
+  "en": "See them",
+  "te": "వాటిని చూడండి",
+  "hi": "उन्हें देखें",
+  "kn": "ಅವುಗಳನ್ನು ನೋಡಿ",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "lf.quota.used.one": {
+  "en": "You have used this month's free search.",
+  "te": "ఈ నెల ఉచిత సెర్చ్ వాడేశారు.",
+  "hi": "आप इस महीने की मुफ़्त सर्च इस्तेमाल कर चुके हैं।",
+  "kn": "ಈ ತಿಂಗಳ ಉಚಿತ ಸರ್ಚ್ ಬಳಸಿದ್ದೀರಿ.",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "lf.quota.used.many": {
+  "en": "You have used this month's {n} searches.",
+  "te": "ఈ నెల {n} సెర్చ్‌లు వాడేశారు.",
+  "hi": "आप इस महीने की {n} सर्च इस्तेमाल कर चुके हैं।",
+  "kn": "ಈ ತಿಂಗಳ {n} ಸರ್ಚ್‌ಗಳನ್ನು ಬಳಸಿದ್ದೀರಿ.",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "lf.quota.more": {
+  "en": "More are {price} each.",
+  "te": "ఇంకా కావాలంటే ఒక్కోటి {price}.",
+  "hi": "और सर्च {price} की एक है।",
+  "kn": "ಇನ್ನೂ ಬೇಕಾದರೆ ಒಂದಕ್ಕೆ {price}.",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "lf.quota.nobuy": {
+  "en": "Buying more is not switched on yet.",
+  "te": "ఇంకా కొనే ఆప్షన్ ఆన్ చేయలేదు.",
+  "hi": "और ख़रीदना अभी चालू नहीं है।",
+  "kn": "ಇನ್ನಷ್ಟು ಖರೀದಿ ಇನ್ನೂ ಆನ್ ಆಗಿಲ್ಲ.",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "lf.quota.nobuy@organisations": {
+  "en": "Paying for more is not switched on yet.",
+  "te": "ఇంకా డబ్బు కట్టి తీసుకునే ఆప్షన్ ఆన్ చేయలేదు.",
+  "hi": "और के लिए भुगतान अभी चालू नहीं है।",
+  "kn": "ಇನ್ನಷ್ಟಕ್ಕೆ ಪಾವತಿ ಇನ್ನೂ ಆನ್ ಆಗಿಲ್ಲ.",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
  "lf.reason.first_calls": {
   "en": "New search: please look at it first",
   "te": "కొత్త సెర్చ్: ముందు మీరు చూడండి",
@@ -80480,10 +80755,10 @@
   }
  },
  "lf.set.intro": {
-  "en": "How the assistant decides whom it may call, and how much it may search.",
-  "te": "అసిస్టెంట్ ఎవరికి కాల్ చేయొచ్చో, ఎంత వెతకొచ్చో ఇక్కడ.",
-  "hi": "असिस्टेंट किसे कॉल कर सकता है और कितना खोज सकता है।",
-  "kn": "ಅಸಿಸ್ಟೆಂಟ್ ಯಾರಿಗೆ ಕಾಲ್ ಮಾಡಬಹುದು, ಎಷ್ಟು ಹುಡುಕಬಹುದು.",
+  "en": "How strict the matching is, and how much it may search.",
+  "te": "మ్యాచింగ్ ఎంత స్ట్రిక్ట్‌గా ఉండాలి, ఎంత వెతకొచ్చు.",
+  "hi": "मेल कितना सख़्त हो और कितना खोज सकता है।",
+  "kn": "ಮ್ಯಾಚಿಂಗ್ ಎಷ್ಟು ಕಟ್ಟುನಿಟ್ಟು, ಎಷ್ಟು ಹುಡುಕಬಹುದು.",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
@@ -80491,10 +80766,10 @@
   }
  },
  "lf.set.fit": {
-  "en": "Fit bar (50 to 100)",
-  "te": "ఫిట్ బార్ (50 నుంచి 100)",
-  "hi": "फिट सीमा (50 से 100)",
-  "kn": "ಫಿಟ್ ಬಾರ್ (50 ರಿಂದ 100)",
+  "en": "Score needed for a Good match (50 to 100)",
+  "te": "బాగా సరిపోతుంది అనడానికి కావాల్సిన స్కోర్ (50 నుంచి 100)",
+  "hi": "अच्छा मेल के लिए ज़रूरी स्कोर (50 से 100)",
+  "kn": "ಚೆನ್ನಾಗಿ ಹೊಂದುತ್ತದೆ ಎನ್ನಲು ಬೇಕಾದ ಸ್ಕೋರ್ (50 ರಿಂದ 100)",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
@@ -80502,10 +80777,10 @@
   }
  },
  "lf.set.fit.help": {
-  "en": "A business at or above this fit is ready to call without asking you (after the first calls of a search).",
-  "te": "ఈ ఫిట్ లేదా ఎక్కువ ఉన్న వ్యాపారం మిమ్మల్ని అడగకుండా కాల్‌కి రెడీ (సెర్చ్‌లో మొదటి కాల్స్ తర్వాత).",
-  "hi": "इतने या ज़्यादा फिट वाला बिज़नेस आपसे पूछे बिना कॉल के लिए तैयार है (खोज की पहली कॉल के बाद)।",
-  "kn": "ಈ ಫಿಟ್ ಅಥವಾ ಹೆಚ್ಚು ಇರುವ ವ್ಯಾಪಾರ ನಿಮ್ಮನ್ನು ಕೇಳದೆ ಕಾಲ್‌ಗೆ ರೆಡಿ (ಸರ್ಚ್‌ನ ಮೊದಲ ಕಾಲ್‌ಗಳ ನಂತರ).",
+  "en": "A business at or above this score can be marked Good match.",
+  "te": "ఈ స్కోర్ లేదా ఎక్కువ ఉన్న బిజినెస్‌ని బాగా సరిపోతుంది అని గుర్తించవచ్చు.",
+  "hi": "इस स्कोर या इससे ऊपर वाले बिज़नेस को अच्छा मेल माना जा सकता है।",
+  "kn": "ಈ ಸ್ಕೋರ್ ಅಥವಾ ಹೆಚ್ಚು ಇರುವ ಬಿಸಿನೆಸ್ ಅನ್ನು ಚೆನ್ನಾಗಿ ಹೊಂದುತ್ತದೆ ಎಂದು ಗುರುತಿಸಬಹುದು.",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
@@ -85012,10 +85287,10 @@
   }
  },
  "lf.v4.checked": {
-  "en": "Checked {n} businesses. {m} worth a call.",
-  "te": "{n} వ్యాపారాలు చూసింది. {m} కాల్ చేయదగినవి.",
-  "hi": "{n} कारोबार जाँचे। {m} कॉल के लायक।",
-  "kn": "{n} ವ್ಯಾಪಾರಗಳನ್ನು ಪರಿಶೀಲಿಸಿದೆ. {m} ಕರೆಗೆ ಯೋಗ್ಯ.",
+  "en": "Checked {n} businesses.",
+  "te": "{n} బిజినెస్‌లను చూసింది.",
+  "hi": "{n} कारोबार जाँचे।",
+  "kn": "{n} ವ್ಯಾಪಾರಗಳನ್ನು ಪರಿಶೀಲಿಸಿದೆ.",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
@@ -89875,10 +90150,10 @@
   }
  },
  "lf.set.fit.help@organisations": {
-  "en": "An organisation at or above this fit is ready to call without asking you (after the first calls of a search).",
-  "te": "ఈ ఫిట్ లేదా ఎక్కువ ఉన్న సంస్థ మిమ్మల్ని అడగకుండా కాల్‌కి రెడీ (సెర్చ్‌లో మొదటి కాల్స్ తర్వాత).",
-  "hi": "इस फ़िट या उससे ऊपर की संस्था आपसे पूछे बिना कॉल के लिए तैयार है (सर्च की पहली कॉल के बाद)।",
-  "kn": "ಈ ಫಿಟ್ ಅಥವಾ ಹೆಚ್ಚು ಇರುವ ಸಂಸ್ಥೆ ನಿಮ್ಮನ್ನು ಕೇಳದೆ ಕಾಲ್‌ಗೆ ರೆಡಿ (ಸರ್ಚ್‌ನ ಮೊದಲ ಕಾಲ್‌ಗಳ ನಂತರ).",
+  "en": "An organisation at or above this score can be marked Good match.",
+  "te": "ఈ స్కోర్ లేదా ఎక్కువ ఉన్న సంస్థని బాగా సరిపోతుంది అని గుర్తించవచ్చు.",
+  "hi": "इस स्कोर या इससे ऊपर वाली संस्था को अच्छा मेल माना जा सकता है।",
+  "kn": "ಈ ಸ್ಕೋರ್ ಅಥವಾ ಹೆಚ್ಚು ಇರುವ ಸಂಸ್ಥೆಯನ್ನು ಚೆನ್ನಾಗಿ ಹೊಂದುತ್ತದೆ ಎಂದು ಗುರುತಿಸಬಹುದು.",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
@@ -89963,10 +90238,10 @@
   }
  },
  "lf.v4.sub@organisations": {
-  "en": "It finds organisations near your school, such as apartment associations, companies, coaching centres and vendors, and asks you before calling.",
-  "te": "మీ స్కూల్ దగ్గర అపార్ట్‌మెంట్ అసోసియేషన్లు, కంపెనీలు, కోచింగ్ సెంటర్లు, వెండర్లు లాంటి సంస్థలను వెతికి, కాల్ చేసే ముందు మిమ్మల్ని అడుగుతుంది.",
-  "hi": "यह आपके स्कूल के पास अपार्टमेंट एसोसिएशन, कंपनियाँ, कोचिंग सेंटर और वेंडर जैसी संस्थाएँ ढूँढता है और कॉल करने से पहले आपसे पूछता है।",
-  "kn": "ನಿಮ್ಮ ಸ್ಕೂಲ್ ಹತ್ತಿರ ಅಪಾರ್ಟ್‌ಮೆಂಟ್ ಅಸೋಸಿಯೇಷನ್‌ಗಳು, ಕಂಪನಿಗಳು, ಕೋಚಿಂಗ್ ಸೆಂಟರ್‌ಗಳು, ವೆಂಡರ್‌ಗಳಂತಹ ಸಂಸ್ಥೆಗಳನ್ನು ಹುಡುಕಿ, ಕರೆ ಮಾಡುವ ಮೊದಲು ನಿಮ್ಮನ್ನು ಕೇಳುತ್ತದೆ.",
+  "en": "It finds organisations near your school, such as apartment associations, companies, coaching centres and vendors. You contact them yourself.",
+  "te": "మీ స్కూల్ దగ్గర అపార్ట్‌మెంట్ అసోసియేషన్లు, కంపెనీలు, కోచింగ్ సెంటర్లు, వెండర్లు లాంటి సంస్థలను వెతుకుతుంది. వాళ్ళను మీరే సంప్రదిస్తారు.",
+  "hi": "यह आपके स्कूल के पास अपार्टमेंट एसोसिएशन, कंपनियाँ, कोचिंग सेंटर और वेंडर जैसी संस्थाएँ ढूँढता है। उनसे आप ख़ुद संपर्क करते हैं।",
+  "kn": "ನಿಮ್ಮ ಸ್ಕೂಲ್ ಹತ್ತಿರ ಅಪಾರ್ಟ್‌ಮೆಂಟ್ ಅಸೋಸಿಯೇಷನ್‌ಗಳು, ಕಂಪನಿಗಳು, ಕೋಚಿಂಗ್ ಸೆಂಟರ್‌ಗಳು, ವೆಂಡರ್‌ಗಳಂತಹ ಸಂಸ್ಥೆಗಳನ್ನು ಹುಡುಕುತ್ತದೆ. ಅವರನ್ನು ನೀವೇ ಸಂಪರ್ಕಿಸುತ್ತೀರಿ.",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
@@ -90282,10 +90557,10 @@
   }
  },
  "sw.counts": {
-  "en": "{found} found · {dup} already known · {needs} need you",
-  "te": "{found} దొరికాయి · {dup} ముందే తెలిసినవి · {needs} మీ నిర్ణయం కావాలి",
-  "hi": "{found} मिले · {dup} पहले से पता · {needs} को आपकी ज़रूरत",
-  "kn": "{found} ಸಿಕ್ಕವು · {dup} ಮೊದಲೇ ಗೊತ್ತಿದ್ದವು · {needs} ನಿಮ್ಮ ಗಮನ ಬೇಕು",
+  "en": "{found} found · {dup} already known",
+  "te": "{found} దొరికాయి · {dup} ముందే తెలిసినవి",
+  "hi": "{found} मिले · {dup} पहले से पता",
+  "kn": "{found} ಸಿಕ್ಕವು · {dup} ಮೊದಲೇ ಗೊತ್ತಿದ್ದವು",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
@@ -90700,10 +90975,10 @@
   }
  },
  "sw.sure.body": {
-  "en": "Every {day} at {time} it looks for up to {n} businesses and adds them to Prospects. Nobody is called. The first 10 of every new search still wait for your OK.",
-  "te": "ప్రతి {day} {time}కి గరిష్టంగా {n} బిజినెస్‌లను వెతికి ప్రాస్పెక్ట్స్‌లో చేరుస్తుంది. ఎవరికీ కాల్ చేయదు. ప్రతి కొత్త శోధనలో మొదటి 10 ఇంకా మీ ఓకే కోసం ఆగుతాయి.",
-  "hi": "हर {day} को {time} बजे यह अधिकतम {n} बिज़नेस ढूँढकर प्रॉस्पेक्ट्स में जोड़ेगी। किसी को कॉल नहीं होगी। हर नई खोज के पहले 10 अब भी आपकी मंज़ूरी का इंतज़ार करेंगे।",
-  "kn": "ಪ್ರತಿ {day} {time}ಕ್ಕೆ ಗರಿಷ್ಠ {n} ಬಿಸಿನೆಸ್‌ಗಳನ್ನು ಹುಡುಕಿ ಪ್ರಾಸ್ಪೆಕ್ಟ್ಸ್‌ಗೆ ಸೇರಿಸುತ್ತದೆ. ಯಾರಿಗೂ ಕರೆ ಮಾಡುವುದಿಲ್ಲ. ಪ್ರತಿ ಹೊಸ ಹುಡುಕಾಟದ ಮೊದಲ 10 ಈಗಲೂ ನಿಮ್ಮ ಒಪ್ಪಿಗೆಗಾಗಿ ಕಾಯುತ್ತವೆ.",
+  "en": "Every {day} at {time} it looks for up to {n} businesses and adds them to Prospects. Nobody is called.",
+  "te": "ప్రతి {day} {time}కి గరిష్టంగా {n} బిజినెస్‌లను వెతికి ప్రాస్పెక్ట్స్‌లో చేరుస్తుంది. ఎవరికీ కాల్ చేయదు.",
+  "hi": "हर {day} को {time} बजे यह अधिकतम {n} बिज़नेस ढूँढकर प्रॉस्पेक्ट्स में जोड़ेगी। किसी को कॉल नहीं होगी।",
+  "kn": "ಪ್ರತಿ {day} {time}ಕ್ಕೆ ಗರಿಷ್ಠ {n} ಬಿಸಿನೆಸ್‌ಗಳನ್ನು ಹುಡುಕಿ ಪ್ರಾಸ್ಪೆಕ್ಟ್ಸ್‌ಗೆ ಸೇರಿಸುತ್ತದೆ. ಯಾರಿಗೂ ಕರೆ ಮಾಡುವುದಿಲ್ಲ.",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
@@ -90832,10 +91107,10 @@
   }
  },
  "sw.sure.body@organisations": {
-  "en": "Every {day} at {time} it looks for up to {n} organisations and adds them to Prospects. Nobody is called. The first 10 of every new search still wait for your OK.",
-  "te": "ప్రతి {day} {time}కి గరిష్టంగా {n} సంస్థలను వెతికి ప్రాస్పెక్ట్స్‌లో చేరుస్తుంది. ఎవరికీ కాల్ చేయదు. ప్రతి కొత్త శోధనలో మొదటి 10 ఇంకా మీ ఓకే కోసం ఆగుతాయి.",
-  "hi": "हर {day} को {time} बजे यह अधिकतम {n} संस्थाएँ ढूँढकर प्रॉस्पेक्ट्स में जोड़ेगी। किसी को कॉल नहीं होगी। हर नई खोज के पहले 10 अब भी आपकी मंज़ूरी का इंतज़ार करेंगे।",
-  "kn": "ಪ್ರತಿ {day} {time}ಕ್ಕೆ ಗರಿಷ್ಠ {n} ಸಂಸ್ಥೆಗಳನ್ನು ಹುಡುಕಿ ಪ್ರಾಸ್ಪೆಕ್ಟ್ಸ್‌ಗೆ ಸೇರಿಸುತ್ತದೆ. ಯಾರಿಗೂ ಕರೆ ಮಾಡುವುದಿಲ್ಲ. ಪ್ರತಿ ಹೊಸ ಹುಡುಕಾಟದ ಮೊದಲ 10 ಈಗಲೂ ನಿಮ್ಮ ಒಪ್ಪಿಗೆಗಾಗಿ ಕಾಯುತ್ತವೆ.",
+  "en": "Every {day} at {time} it looks for up to {n} organisations and adds them to Prospects. Nobody is called.",
+  "te": "ప్రతి {day} {time}కి గరిష్టంగా {n} సంస్థలను వెతికి ప్రాస్పెక్ట్స్‌లో చేరుస్తుంది. ఎవరికీ కాల్ చేయదు.",
+  "hi": "हर {day} को {time} बजे यह अधिकतम {n} संस्थाएँ ढूँढकर प्रॉस्पेक्ट्स में जोड़ेगी। किसी को कॉल नहीं होगी।",
+  "kn": "ಪ್ರತಿ {day} {time}ಕ್ಕೆ ಗರಿಷ್ಠ {n} ಸಂಸ್ಥೆಗಳನ್ನು ಹುಡುಕಿ ಪ್ರಾಸ್ಪೆಕ್ಟ್ಸ್‌ಗೆ ಸೇರಿಸುತ್ತದೆ. ಯಾರಿಗೂ ಕರೆ ಮಾಡುವುದಿಲ್ಲ.",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
@@ -90865,10 +91140,10 @@
   }
  },
  "sw.sure.budget.no": {
-  "en": "This does not fit this week's budget ({left} left). It will be skipped until the budget allows it.",
-  "te": "ఇది ఈ వారం బడ్జెట్‌కు సరిపోదు ({left} మిగిలి ఉంది). బడ్జెట్ అనుమతించే వరకు దీన్ని దాటవేస్తారు.",
-  "hi": "यह इस हफ़्ते के बजट में नहीं आती ({left} बचा है)। बजट इजाज़त दे तब तक इसे छोड़ा जाएगा।",
-  "kn": "ಇದು ಈ ವಾರದ ಬಜೆಟ್‌ಗೆ ಹೊಂದುವುದಿಲ್ಲ ({left} ಉಳಿದಿದೆ). ಬಜೆಟ್ ಅನುಮತಿಸುವವರೆಗೆ ಇದನ್ನು ಬಿಟ್ಟುಬಿಡಲಾಗುತ್ತದೆ.",
+  "en": "This does not fit this week's limit. It will be skipped until the limit allows it.",
+  "te": "ఇది ఈ వారం లిమిట్‌లో పట్టదు. లిమిట్ అనుమతించే వరకు దీన్ని దాటవేస్తారు.",
+  "hi": "यह इस हफ़्ते की सीमा में नहीं आती। सीमा इजाज़त दे तब तक इसे छोड़ा जाएगा।",
+  "kn": "ಇದು ಈ ವಾರದ ಮಿತಿಯೊಳಗೆ ಬರುವುದಿಲ್ಲ. ಮಿತಿ ಅನುಮತಿಸುವವರೆಗೆ ಇದನ್ನು ಬಿಟ್ಟುಬಿಡಲಾಗುತ್ತದೆ.",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",

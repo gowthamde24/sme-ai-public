@@ -11,7 +11,7 @@ Nothing is searched until you press OK.
 ## The radar
 Searching around Hyderabad
 {role=img label="Where 3 of the businesses are, around the middle of the search"}
-Checked 18 businesses. 11 worth a call. Rings are kilometres from the middle of the businesses it found.
+Checked 18 businesses. Rings are kilometres from the middle of the businesses it found.
 {label="Shops it found. You decide."}
 ## Shops it found. You decide.
 3 of 18

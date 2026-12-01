@@ -358,16 +358,14 @@ describe("Settings > Business: the shop's GSTIN (job CC)", () => {
 describe("Settings > Lead Finder (job lead-finder part D)", () => {
   const ON = { available: true, source: "fixture", reason: "ok" };
   const STORED = { fitBar: 70, dailyCallCap: 20, callFromHour: 10, callToHour: 19, searchesPerDay: 5, resultsPerSearch: 20, updatedAt: null };
-  it.each(["owner", "admin"])("%s: a tab where the Lead Finder is available, with the six numbers as they are stored", async (role) => {
+  it.each(["owner", "admin"])("%s: a tab where the Lead Finder is available, with its three numbers as they are stored and nothing about calling", async (role) => {
     fetchTenant.mockResolvedValue(tenant(role));
     readAvailability.mockResolvedValue(ON);
     getFinderSettings.mockResolvedValue(STORED);
     render(await SettingsPage(props({ section: "leadfinder" })));
     expect(tabs().getByRole("link", { name: "Lead Finder" })).toHaveAttribute("aria-current", "page");
-    expect(screen.getByRole("spinbutton", { name: "Fit bar (50 to 100)" })).toHaveValue(70);
-    expect(screen.getByRole("spinbutton", { name: "Calls a day (0 to 500)" })).toHaveValue(20);
-    expect(screen.getByRole("spinbutton", { name: "Call from (hour, 9 to 20)" })).toHaveValue(10);
-    expect(screen.getByRole("spinbutton", { name: "Call until (hour, 10 to 21)" })).toHaveValue(19);
+    expect(screen.getByRole("spinbutton", { name: "Score needed for a Good match (50 to 100)" })).toHaveValue(70);
+    expect(screen.queryByRole("spinbutton", { name: /call/i })).toBeNull();
     expect(screen.getByRole("spinbutton", { name: "Searches a day (1 to 20)" })).toHaveValue(5);
     expect(screen.getByRole("spinbutton", { name: "Results per search (1 to 20)" })).toHaveValue(20);
     expect(getFinderSettings).toHaveBeenCalledWith("tok", TENANT);
