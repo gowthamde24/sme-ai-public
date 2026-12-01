@@ -269,3 +269,50 @@ def test_an_order_paid_for_another_workspace_or_another_amount_proves_nothing() 
     assert p.verify_plan_payment(made.order_id, "99999999-2222-4333-8444-555555555555", "plan:starter:monthly", 235882) is None, "another workspace"
     assert p.verify_plan_payment(made.order_id, TENANT, "plan:growth:monthly", 235882) is None, "another plan"
     assert p.verify_plan_payment(made.order_id, TENANT, "plan:starter:monthly", 100) is None, "another amount"
+
+
+# ---- 1 Dec 2026 (review item): "could not ask" is not "not paid" ---------------------------------------------------------------------------------
+class Down(Cf):
+    """A Cashfree that cannot be asked in the way chosen."""
+
+    def __init__(self, how: str) -> None:
+        super().__init__()
+        self.how = how
+
+    def handler(self, request: httpx.Request) -> httpx.Response:
+        if self.how == "unreachable":
+            raise httpx.ConnectError("no route")
+        if self.how == "5xx":
+            return httpx.Response(503, json={"message": "later"})
+        if self.how == "refused":
+            return httpx.Response(401, json={"message": "no"})
+        if self.how == "not_json":
+            return httpx.Response(200, content=b"<html>maintenance</html>")
+        if self.how == "odd_order":
+            return httpx.Response(200, json=["not", "an", "order"])
+        if self.how == "no_status":
+            return httpx.Response(200, json={"order_id": "cf_order1234"})
+        if self.how == "odd_payments" and request.url.path.endswith("/payments"):
+            return httpx.Response(200, json={"not": "a list"})
+        return super().handler(request)
+
+
+@pytest.mark.parametrize("how", ["unreachable", "5xx", "refused", "not_json", "odd_order", "no_status", "odd_payments"])
+def test_when_cashfree_cannot_be_asked_a_confirmation_says_so_and_the_sweeps_say_not_paid(how: str) -> None:
+    from app.billing.errors import PaymentCheckUnavailableError
+
+    cf = Down(how)
+    p, _ = provider(cf)
+    with pytest.raises(PaymentCheckUnavailableError):
+        p.paid_payment_id_strict("cf_order1234")
+    assert p.paid_payment_id("cf_order1234") is None and p.verify_order_payment("cf_order1234", "x", "y") is False, "the sweeps and the webhook path try again later, as before"
+
+
+def test_when_cashfree_answers_the_strict_check_says_paid_or_not_paid_as_before() -> None:
+    p, cf = provider()
+    assert p.paid_payment_id_strict("cf_order1234") == "cf_order1234.5551234"
+    cf.order_status = "ACTIVE"
+    assert p.paid_payment_id_strict("cf_order1234") is None
+    cf.order_status, cf.payments = "PAID", [{"cf_payment_id": 1234, "payment_status": "FAILED"}]
+    assert p.paid_payment_id_strict("cf_order1234") is None, "paid in name only: Cashfree answered, so it is 'not paid'"
+    assert p.paid_payment_id_strict("not valid!") is None

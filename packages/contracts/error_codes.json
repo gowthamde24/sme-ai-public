@@ -4336,6 +4336,18 @@
       "extras": []
     },
     {
+      "code": "payment_check_unavailable",
+      "statuses": [
+        503
+      ],
+      "areas": [
+        "main"
+      ],
+      "default_message": "We could not check your payment just now. Nothing was changed. If you paid, it will be added shortly: check again in a minute.",
+      "wait": false,
+      "extras": []
+    },
+    {
       "code": "payment_method_declined",
       "statuses": [
         402

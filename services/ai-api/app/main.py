@@ -991,6 +991,12 @@ _REPOSITORY_ERRORS: dict[type[Exception], ApiError] = {
     billing_errors.PlanHasNoPriceError: ApiError(
         409, "plan_has_no_price", "That plan has no price yet, so it cannot be started."
     ),
+    billing_errors.PaymentCheckUnavailableError: ApiError(
+        503,
+        "payment_check_unavailable",
+        "We could not check your payment just now. Nothing was changed. "
+        "If you paid, it will be added shortly: check again in a minute.",
+    ),
     billing_errors.ProviderUnavailableError: ApiError(
         503, "billing_unavailable", "The payment page is not available. Try again in a minute."
     ),
