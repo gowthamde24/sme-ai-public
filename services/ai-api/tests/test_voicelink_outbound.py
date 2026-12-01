@@ -107,7 +107,7 @@ def test_add_lead_sends_ten_digits_the_country_code_apart_and_our_ids_as_a_json_
     queued = api(fake).add_lead(did_number=LINE, customer_number=OWNER, custom_parameters={"call": str(ROW), "tenant": str(TENANT)}, websocket_url="wss://x.test/ws", webhook_url="https://x.test/hook")
     assert queued == "4711"
     sent = next(b for m, p, b, _ in fake.seen if p.endswith("/add_lead"))
-    assert sent["did_number"] == "918065590140" and sent["customer_number"] == "9000000998" and sent["country_code"] == "91" and sent["call_limit"] == 1
+    assert sent["did_number"] == "918065590140" and sent["customer_number"] == "9000000998" and sent["country_code"] == "91" and "call_limit" not in sent
     assert json.loads(sent["custom_parameters"]) == {"call": str(ROW), "tenant": str(TENANT)} and sent["websocket_url"] == "wss://x.test/ws" and sent["webhook_url"] == "https://x.test/hook"
     assert indian_mobile_10("+919000000998") == "9000000998" and indian_mobile_10("+14155550100") is None and indian_mobile_10("9000000998") == "9000000998"
     assert digits_with_country("+918065590140") == "918065590140"
