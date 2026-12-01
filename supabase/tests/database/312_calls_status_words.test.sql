@@ -11,18 +11,18 @@ begin return tests.scalar_as(tests.uid(p_user), p_sql);
 exception when others then return 'ERR:' || sqlstate;
 end $$;
 
-insert into public.phone_calls (id, tenant_id, direction, provider, sandbox, simulated, state, purpose, created_at, answered_at, ended_at, duration_s, category, outcome, end_reason, handled_at, transcript) values
+insert into public.phone_calls (id, tenant_id, direction, provider, sandbox, simulated, state, purpose, created_at, answered_at, ended_at, duration_s, category, outcome, end_reason, handled_at, handled_by, transcript) values
   -- cut: answered, 1 s, only the assistant spoke, no result
-  (tests.rid('s1'), tests.tid('a'), 'outbound', 'voicelink', true, false, 'completed', 'visit_reminder', now() - interval '5 hours', now() - interval '5 hours', now() - interval '5 hours' + interval '1 second', 1, null, 'unclear', 'caller_hung_up', null, '[{"who":"assistant","text":"hello","t":0.2}]'),
+  (tests.rid('s1'), tests.tid('a'), 'outbound', 'voicelink', true, false, 'completed', 'visit_reminder', now() - interval '5 hours', now() - interval '5 hours', now() - interval '5 hours' + interval '1 second', 1, null, 'unclear', 'caller_hung_up', null, null, '[{"who":"assistant","text":"hello","t":0.2}]'),
   -- the same, but the caller said a word: completed
-  (tests.rid('s2'), tests.tid('a'), 'outbound', 'voicelink', true, false, 'completed', 'visit_reminder', now() - interval '4 hours', now() - interval '4 hours', now() - interval '4 hours' + interval '3 seconds', 3, null, 'unclear', 'caller_hung_up', null, '[{"who":"caller","text":"yes","t":1.0}]'),
+  (tests.rid('s2'), tests.tid('a'), 'outbound', 'voicelink', true, false, 'completed', 'visit_reminder', now() - interval '4 hours', now() - interval '4 hours', now() - interval '4 hours' + interval '3 seconds', 3, null, 'unclear', 'caller_hung_up', null, null, '[{"who":"caller","text":"yes","t":1.0}]'),
   -- ten seconds: completed
-  (tests.rid('s3'), tests.tid('a'), 'outbound', 'voicelink', true, false, 'completed', 'visit_reminder', now() - interval '3 hours', now() - interval '3 hours', now() - interval '3 hours' + interval '10 seconds', 10, null, 'unclear', 'caller_hung_up', null, '[]'),
+  (tests.rid('s3'), tests.tid('a'), 'outbound', 'voicelink', true, false, 'completed', 'visit_reminder', now() - interval '3 hours', now() - interval '3 hours', now() - interval '3 hours' + interval '10 seconds', 10, null, 'unclear', 'caller_hung_up', null, null, '[]'),
   -- asked for a person, not yet and already dealt with
-  (tests.rid('s4'), tests.tid('a'), 'inbound', 'voicelink', true, false, 'completed', 'inbound', now() - interval '2 hours', now() - interval '2 hours', now() - interval '2 hours' + interval '5 seconds', 5, null, 'unclear', 'handover', null, '[]'),
-  (tests.rid('s5'), tests.tid('a'), 'inbound', 'voicelink', true, false, 'completed', 'inbound', now() - interval '1 hour', now() - interval '1 hour', now() - interval '1 hour' + interval '60 seconds', 60, null, 'unclear', 'handover', now(), '[]'),
+  (tests.rid('s4'), tests.tid('a'), 'inbound', 'voicelink', true, false, 'completed', 'inbound', now() - interval '2 hours', now() - interval '2 hours', now() - interval '2 hours' + interval '5 seconds', 5, null, 'unclear', 'handover', null, null, '[]'),
+  (tests.rid('s5'), tests.tid('a'), 'inbound', 'voicelink', true, false, 'completed', 'inbound', now() - interval '1 hour', now() - interval '1 hour', now() - interval '1 hour' + interval '60 seconds', 60, null, 'unclear', 'handover', now(), tests.uid('a_owner'), '[]'),
   -- an ordinary call marked handled stays completed
-  (tests.rid('s6'), tests.tid('a'), 'inbound', 'voicelink', true, false, 'completed', 'inbound', now() - interval '30 minutes', now() - interval '30 minutes', now() - interval '29 minutes', 60, 'interested', 'positive', 'goodbye', now(), '[]');
+  (tests.rid('s6'), tests.tid('a'), 'inbound', 'voicelink', true, false, 'completed', 'inbound', now() - interval '30 minutes', now() - interval '30 minutes', now() - interval '29 minutes', 60, 'interested', 'positive', 'goodbye', now(), tests.uid('a_owner'), '[]');
 
 select is(pg_temp.sc('a_owner', format($q$select public.phone_calls_counts(%L)->'statuses'->>'cut_short'$q$, tests.tid('a'))), '1', 'S1 one call ended early');
 select is(pg_temp.sc('a_owner', format($q$select public.phone_calls_counts(%L)->'statuses'->>'asked_person'$q$, tests.tid('a'))), '2', 'S2 two asked for a person');
