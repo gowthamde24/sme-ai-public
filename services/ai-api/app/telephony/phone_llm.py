@@ -4,7 +4,8 @@
   * "do not call me again" -> the fixed acknowledgement, and the call ends after it;
   * a voicemail or phone-menu greeting in the first lines -> nothing is said to it (or, if the workspace asked for a message, one short fixed message), and the call ends;
 and, after the model, it cuts any reply that starts to claim it is human and puts the honest answer in its place.
-`on_event("stop" | "voicemail" | "handover")` tells the call session, which closes the line after the audio of this turn has played."""
+`on_event("stop" | "voicemail" | "handover")` tells the call session, which closes the line after the audio of this turn has played.
+An invitation ("anything else?") ends the turn (app/telephony/closing.py): nothing after it is spoken and nothing hangs up; `on_event("invited")` tells the session to wait a few seconds for the answer."""
 
 # ruff: noqa: E501
 from __future__ import annotations
@@ -15,7 +16,7 @@ from collections.abc import AsyncIterator, Callable
 from app.conversation.parts import StreamingLlm
 from app.opening.honesty import claims_to_be_human, is_identity_question
 from app.talk_training import follow_up as follow_up_mod
-from app.telephony import persona, triggers
+from app.telephony import closing, persona, triggers
 
 VOICEMAIL_LOOKS = 2   # only the first lines of a call can be a mailbox greeting
 
@@ -32,6 +33,8 @@ class PhoneLlm:
         self._honest_line = honest_line   # an outbound goal call's own honest answer (no "I will get your work done": a promise); None: the standard words
         self.honest_answers = 0
         self.awaiting_confirm = False   # "shall we not call you again?" was asked and not yet answered: a call that ends now counts as "do not call" (for the Owner to review)
+        self.invited = False            # "anything else?" was said once in this call
+        self.awaiting_more = False      # ... and not yet answered
 
     def _honest(self, language: str) -> str:
         return (self._honest_line(language) if self._honest_line is not None else None) or persona.HONEST_AI.get(language, persona.HONEST_AI["en"])   # the owner's short, warm words (6 Nov 2026): honest, never claims to be human
@@ -44,6 +47,11 @@ class PhoneLlm:
         last = next((m["content"] for m in reversed(messages) if m.get("role") == "user"), "")
         language = self._language()
         user_turns = sum(1 for m in messages if m.get("role") == "user")
+        ours = [m.get("content", "") for m in messages if m.get("role") == "assistant"]
+        # (the history is looked at too: a text rehearsal makes a new one of these for every turn)
+        asked_more = self.awaiting_more or (bool(ours) and closing.has_invitation(ours[-1]))
+        self.awaiting_more = False
+        invited_before = self.invited or any(closing.has_invitation(text) for text in ours)
         if self.awaiting_confirm:
             self.awaiting_confirm = False
             answer = triggers.confirm_answer(last)
@@ -61,6 +69,11 @@ class PhoneLlm:
                 self.awaiting_confirm = True
                 yield persona.DNC_CONFIRM.get(language, persona.DNC_CONFIRM["en"])
                 return
+        if asked_more and closing.nothing_more(last):
+            # asked "anything else?", they have nothing more: one short goodbye, and the call ends (they can still talk over it)
+            self._event("end")
+            yield persona.CALL_BYE.get(language, persona.CALL_BYE["en"])
+            return
         if user_turns <= VOICEMAIL_LOOKS and triggers.voicemail_greeting(last):
             self._event("voicemail")
             if self._voicemail_action == "leave_message":
@@ -83,7 +96,8 @@ class PhoneLlm:
         said = ""
         held = ""   # text that may be the start of the end mark ("[EN" ... "D]"): held back until it is clear
         mark = persona.END_MARK
-        async for piece in self._inner.stream(system, messages, model):
+        invitation = closing.InvitationFilter(first=not invited_before)
+        async for piece in invitation.run(self._inner.stream(system, messages, model)):
             if claims_to_be_human(said + piece):
                 self.honest_answers += 1
                 yield self._honest(language)
@@ -111,6 +125,16 @@ class PhoneLlm:
         if said and triggers.says_wont_call(said):
             # what the assistant tells the caller is what is recorded (30 Nov 2026): "we will not call you again" ends the call as a do-not-call, however the model came to say it
             self._event("stop")
+            return
+        if invitation.invited:
+            # they were asked to speak: this turn ends here, with no goodbye and no hang-up, however the model wrote it
+            self.invited = self.awaiting_more = True
+            self._event("invited")
+            return
+        if invitation.dropped and mark not in said and not GOODBYE_AT_END.search(said) and len(said.split()) <= 3:
+            # a second "anything else?" and nothing else worth saying: the call is over
+            self._event("end")
+            yield (" " if said and not said[-1].isspace() else "") + persona.CALL_BYE.get(language, persona.CALL_BYE["en"])
             return
         if said and GOODBYE_AT_END.search(said) and mark not in said:
             # the model said goodbye in its own words and forgot the end mark (owner, 11 Nov 2026: it said bye, the silence check fired and it said bye again): a goodbye is the end of the call
