@@ -56,6 +56,9 @@ describe("who follows up, per employee (C1's follow-up contract)", () => {
     expect(a.setSetting).not.toHaveBeenCalled();
     fireEvent.click(save());
     expect(screen.getByText(/up to 40 characters/)).toBeInTheDocument();
+    fireEvent.change(box()!, { target: { value: "Sita 2" } });
+    fireEvent.click(save());
+    expect(screen.getByText(/Numbers are not accepted/)).toBeInTheDocument();
     expect(a.setFollowUpName).not.toHaveBeenCalled();
     fireEvent.change(box()!, { target: { value: " Lakshmi madam " } });
     fireEvent.click(save());
@@ -79,10 +82,10 @@ describe("who follows up, per employee (C1's follow-up contract)", () => {
     view({ setFollowUpName: vi.fn(async () => ({ ok: false as const, kind: "invalid" as const, error: "That name was not accepted.", fields: ["follow_up_name"] })) });
     choose("name");
     await waitFor(() => expect(box()).not.toBeNull());
-    fireEvent.change(box()!, { target: { value: "Sita 99999" } });
+    fireEvent.change(box()!, { target: { value: "Sita madam" } });
     fireEvent.click(save());
     expect(await screen.findByText("That name was not accepted.")).toBeInTheDocument();
-    expect(box()).toHaveValue("Sita 99999");
+    expect(box()).toHaveValue("Sita madam");
     expect(save()).toBeEnabled();
   });
 });

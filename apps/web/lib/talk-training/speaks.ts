@@ -30,8 +30,9 @@ export type FollowUpWith = { value: "owner" | "team" | "name"; name: string | nu
 export const FOLLOW_UP_NAME_MAX = 40;
 /** A name the assistant can say: 1 to 40 characters on one line. */
 export const followUpName = (v: unknown): string | null => {
-  const name = typeof v === "string" ? v.trim().replace(/[ \t]+/g, " ") : "";
-  return name.length >= 1 && name.length <= FOLLOW_UP_NAME_MAX && !/[\u0000-\u001f\u007f]/.test(name) ? name : null;
+  // C1's own check (app/talk_training/follow_up.py): letters of any script with their marks (and the joiners Indian scripts use), spaces, . ' - only; at least one letter
+  const name = typeof v === "string" ? v.normalize("NFC").trim().replace(/[ \t]+/g, " ") : ""; // a name is one line: a line break is refused
+  return name.length <= FOLLOW_UP_NAME_MAX && /^[\p{L}\p{M} .'\-\u200c\u200d]+$/u.test(name) && /\p{L}/u.test(name) ? name : null;
 };
 /** `follow_up_with {value, name, saved}`: absent or odd = the API does not have it (null: nothing is drawn). */
 export function parseFollowUpWith(raw: unknown): FollowUpWith | null {

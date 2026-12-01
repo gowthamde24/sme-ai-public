@@ -20,3 +20,14 @@ describe("who the assistant says will follow up (C1's follow-up contract)", () =
     expect(speaksToApi({ followUp: { value: "name", name: " Sita " } })).toEqual({ follow_up_with: { value: "name", name: "Sita" } });
   });
 });
+
+describe("a name the API would accept (C1's follow_up.py)", () => {
+  it("letters of any script with their marks, spaces and . ' - ; extra spaces are closed up", () => {
+    for (const ok of ["Lakshmi madam", "R. K. Rao", "D'Souza", "Anne-Marie", "లక్ష్మి గారు", "लक्ष्मी जी", "ಲಕ್ಷ್ಮಿ"]) expect(followUpName(ok)).toBe(ok);
+    expect(followUpName("  Lakshmi \t  madam ")).toBe("Lakshmi madam");
+  });
+  it("no digits or other signs, at least one letter, at most 40", () => {
+    for (const bad of ["Sita 2", "sita@shop", "...", "- '", "", "   ", "x".repeat(41), 7, null]) expect(followUpName(bad)).toBeNull();
+    expect(followUpName("x".repeat(40))).toBe("x".repeat(40));
+  });
+});

@@ -67,7 +67,7 @@ export async function saveSpeaksAction(tenantId: string, input: unknown): Promis
       if (error.status === 409 && error.code === "ai_promise_stale") return { ok: false, error: "say_ai_stale" }; // its words changed since they were shown
       if (error.status === 422) {
         // a refusal of a save that carried Introduce as is most likely that; any other refusal is "not accepted" (nothing was saved)
-        return { ok: false, error: change.introduceAs ? "introduce" : "rejected" };
+        return { ok: false, error: change.introduceAs ? "introduce" : change.followUp?.value === "name" ? "follow_up" : "rejected" };
       }
     }
     return { ok: false, error: "down" };
