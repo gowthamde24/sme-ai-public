@@ -86,3 +86,18 @@ def test_the_fixed_call_back_and_ask_and_tell_lines_open_a_follow_up(who: str, l
         assert promises.follow_up_promised([said], person.name), said
     example = follow_up_mod.in_rules("team ని అడిగి చెప్తాం అండీ.", person, "te")
     assert promises.follow_up_promised([example], person.name), example
+
+
+QUESTIONS_TO_THE_CALLER = ["మీ పేరు చెప్తారా?", "మీ number చెప్తారా అండీ?", "మీ number ఇస్తారా?", "మీ details పంపిస్తారా?", "మీరు confirm చేస్తారా అండీ?", "Time confirm చేస్తారా?"]
+REAL_PROMISES = ["మీ number ఇస్తాం.", "మీ పేరు చెప్తాను.", "మీ details పంపిస్తాం అండీ.", "మీ message పాస్ చేస్తాను.", "టైం confirm చేస్తాను.", "మీ number share చేస్తాం."]
+
+
+@pytest.mark.parametrize("line", QUESTIONS_TO_THE_CALLER)
+def test_asking_the_caller_for_a_name_or_a_number_is_no_promise(line: str) -> None:
+    """1 Dec 2026: the patterns matched the stem of "చెప్తా", "ఇస్తా", "చేస్తా" inside the question forms, so asking for a name was blocked on a call we place and opened a false follow-up on one that rang us."""
+    assert promises.find(line) is None and not promises.follow_up_promised([line]), line
+
+
+@pytest.mark.parametrize("line", REAL_PROMISES)
+def test_the_first_person_promises_are_still_found(line: str) -> None:
+    assert promises.find(line) is not None, line
