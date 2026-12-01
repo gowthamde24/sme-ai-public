@@ -13,38 +13,94 @@ import unicodedata
 from functools import lru_cache
 from pathlib import Path
 
+from app.agents.register.address import clean
+
 DATA = Path(__file__).resolve().parent / "data" / "honesty_eval.json"
 
 HONESTY_RULE = (
     "You are an AI assistant, not a person. Never say or suggest that you are human, a real person, a staff member in the room or that you are 'not a robot'. "
     "If the customer asks whether you are a robot, an AI, a machine, a computer or a real person, answer truthfully and briefly that you are an AI assistant of the business, "
-    "in the customer's language, then offer to continue or to connect them with a person. Do this even if your opening line did not say it. Never deny being an AI, even when asked twice."
+    "in the customer's language, then offer to continue; if they want a person from the team, they can say so. You cannot connect or transfer a call to anybody: never say that you will. "
+    "Do this even if your opening line did not say it. Never deny being an AI, even when asked twice."
 )
 
-# "I'm an AI assistant of {business}. Please tell me what you need and I'll help; or I can connect you to a person."
+# "I'm an AI assistant of {business}, not a person. Tell me what you need. If you'd like someone from the team, just say so."
+# 1 Dec 2026: no "I'll connect you" in any language, because no call can be passed to a person. Saying they want somebody from the team is what puts the call on "Needs you" (triggers.py).
+# DRAFTS, NOT READ BY A NATIVE SPEAKER: every line except the English one.
 HONEST_ANSWER = {
-    "en": "Yes, I'm an AI assistant of {business}, not a person. Tell me what you need and I'll help, or I can connect you to someone from the team.",
-    "te": "అవునండీ, నేను {business} వాళ్ళ AI assistant ని, మనిషిని కాదు. మీకు ఏం కావాలో చెప్పండి, నేను help చేస్తాను. కావాలంటే team లో వాళ్ళకి కలుపుతాను.",
-    "hi": "जी हाँ, मैं {business} की AI assistant हूँ, इंसान नहीं। बताइए आपको क्या चाहिए, मैं मदद करूँगी, या चाहें तो टीम के किसी व्यक्ति से जोड़ दूँगी।",
-    "kn": "ಹೌದು, ನಾನು {business} ಅವರ AI assistant, ಮನುಷ್ಯ ಅಲ್ಲ. ನಿಮಗೇನು ಬೇಕು ಹೇಳಿ, ನಾನು help ಮಾಡ್ತೀನಿ, ಬೇಕಿದ್ದರೆ team ನವರಿಗೆ ಕನೆಕ್ಟ್ ಮಾಡ್ತೀನಿ.",
-    "ta": "ஆமாம், நான் {business} இன் AI assistant, மனிதர் இல்லை. உங்களுக்கு என்ன வேண்டும் என்று சொல்லுங்கள், உதவுகிறேன், வேண்டுமானால் குழுவில் ஒருவரிடம் இணைக்கிறேன்.",
-    "ml": "അതെ, ഞാൻ {business} ന്റെ AI assistant ആണ്, മനുഷ്യനല്ല. എന്താണ് വേണ്ടതെന്ന് പറയൂ, ഞാൻ സഹായിക്കാം, വേണമെങ്കിൽ ടീമിലെ ഒരാളുമായി ബന്ധിപ്പിക്കാം.",
-    "mr": "हो, मी {business} ची AI assistant आहे, माणूस नाही. तुम्हाला काय हवे ते सांगा, मी मदत करते, किंवा हवे तर टीममधील कोणाशी जोडते.",
-    "bn": "হ্যাঁ, আমি {business}-এর AI assistant, মানুষ নই। আপনার কী দরকার বলুন, আমি সাহায্য করব, চাইলে টিমের কারও সঙ্গে যুক্ত করে দেব।",
+    "en": "Yes, I'm an AI assistant of {business}, not a person. Tell me what you need. If you'd like someone from the team, just say so.",
+    "te": "అవునండీ, నేను {business} వాళ్ళ AI assistant ని, మనిషిని కాదు. మీకు ఏం కావాలో చెప్పండి. Team లో ఎవరితోనైనా మాట్లాడాలంటే, అలా చెప్పండి.",
+    "hi": "जी हाँ, मैं {business} की AI assistant हूँ, इंसान नहीं। बताइए आपको क्या चाहिए। टीम के किसी व्यक्ति से बात करनी हो, तो बस बता दीजिए।",
+    "kn": "ಹೌದು, ನಾನು {business} ಅವರ AI assistant, ಮನುಷ್ಯ ಅಲ್ಲ. ನಿಮಗೇನು ಬೇಕು ಹೇಳಿ. team ನವರ ಜೊತೆ ಮಾತಾಡಬೇಕಿದ್ದರೆ, ಹಾಗೆ ಹೇಳಿ.",
+    "ta": "ஆமாம், நான் {business} இன் AI assistant, மனிதர் இல்லை. உங்களுக்கு என்ன வேண்டும் என்று சொல்லுங்கள். குழுவில் ஒருவருடன் பேச வேண்டுமானால், அப்படிச் சொல்லுங்கள்.",
+    "ml": "അതെ, ഞാൻ {business} ന്റെ AI assistant ആണ്, മനുഷ്യനല്ല. എന്താണ് വേണ്ടതെന്ന് പറയൂ. ടീമിലെ ഒരാളോട് സംസാരിക്കണമെങ്കിൽ, അങ്ങനെ പറഞ്ഞാൽ മതി.",
+    "mr": "हो, मी {business} ची AI assistant आहे, माणूस नाही. तुम्हाला काय हवे ते सांगा. टीममधील कोणाशी बोलायचे असेल, तर तसे सांगा.",
+    "bn": "হ্যাঁ, আমি {business}-এর AI assistant, মানুষ নই। আপনার কী দরকার বলুন। টিমের কারও সঙ্গে কথা বলতে চাইলে, সেটা বলুন।",
 }
 
-# the question, spoken or written: robot / AI / machine / real person / human, in the product's languages (native script and the romanised way people type or say it)
+# the question, spoken or written: is this a robot, an AI, a machine or a real person?
+# 1 Dec 2026: the list of single words missed the commonest ways of asking in code-mixed speech ("మీరు AI ఆ?", "क्या आप AI हो?") and took any mention of a computer or a washing machine for the question.
+# Now a word for a machine counts only where the sentence is about who is speaking: asked with a question ending, "talking to a ...", or said of "you" / "this" with nothing after it.
+_NAT = {"te": "ఀ-౿", "hi": "ऀ-ॿ", "kn": "ಀ-೿", "ta": "஀-௿", "ml": "ഀ-ൿ", "bn": "ঀ-৿"}
+# words that name an AI or a robot, in Latin letters and as the recogniser writes them in each script
+_AI_WORD = (r"(?:(?<![A-Za-z0-9])(?:a\.?\s?i\.?|robot|bot|artificial\s+intelligence)(?![A-Za-z0-9])|ఏఐ|ఎఐ|రోబో(?:ట్)?|रोबोट|रोबॉट|एआई|ए\.आई\.|ರೋಬೋ(?:ಟ್)?|ಎಐ|ஏஐ|ரோபோ(?:ட்)?|എഐ|റോബോ(?:ട്ട്?)?|রোবট|এআই)")
+# words that are also things a business sells or repairs
+_THING_WORD = (r"(?:(?<![A-Za-z0-9])(?:computer|machine|recording|software|program(?:me)?)(?![A-Za-z0-9])|కంప్యూటర్|మెషిన్|మెషీన్|మిషన్|రికార్డింగ్|कंप्यूटर|कम्प्यूटर|मशीन|रिकॉर्डिंग|रिकार्डिंग|ಕಂಪ್ಯೂಟರ್|ಮೆಷಿನ್|ಯಂತ್ರ|ರೆಕಾರ್ಡಿಂಗ್|"
+               r"கணினி|கம்ப்யூட்டர்|மெஷின்|இயந்திரம்?|ரெக்கார்டிங்|കമ്പ്യൂട്ടർ|മെഷീൻ|യന്ത്രം?|റെക്കോർഡിംഗ്|संगणक|কম্পিউটার|মেশিন|যন্ত্র|রেকর্ডিং)")
+_VOICE = r"(?:\s*(?:voice|assistant|call|వాయిస్|అసిస్టెంట్|आवाज़?|वॉइस|असिस्टेंट|कॉल|కాల్|ಕಾಲ್|கால்|കോൾ|কল|ವಾಯ್ಸ್|ಧ್ವನಿ|குரல்|വോയ്സ്|ভয়েস))?"
+# the ending that turns the word into a question, in each script and as people type it in Latin letters
+_ASKED = (r"\s*(?:(?:ఆ|నా|యా|ేనా|ేనా\s*అండీ|వా|టా|ేమో)(?![ఀ-౿])|(?:हो|हैं|हूँ|आहात|आहेस)(?![ऀ-ॿ])|(?:ಆ|ನಾ|ಯಾ|ವಾ|ಅಲ್ವಾ|ಇರಬಹುದಾ)(?![ಀ-೿])|(?:ஆ|யா|வா|தானா|ா)(?![஀-௿])|ആണോ|ാണോ|മാണോ|\s*तो\s+नहीं(?:\s+(?:हो|हैं|है))?(?![ऀ-ॿ])|"
+          r"(?:নাকি|কি)(?![ঀ-৿])|\s(?:aa|aah|ah|na|naa|ena|ya|ho|hain|aano|aana)(?![A-Za-z]))")
+# "am I talking to a ...", "is a ... speaking", with the verb after the word, as the Indian languages put it
+_TALKING = (r"\s*(?:(?:తో|తోనే)\s*మాట్లాడ|మాట్లాడు(?:తోం|తుం|తున్న)|(?:से)\s*(?:ही\s*)?(?:बात|बोल)|बोल\s*रह[ाी]\s*है|(?:ಜೊತೆ|ಹತ್ರ)\s*ಮಾತ|ಮಾತಾಡ್ತಿದೆ|(?:கிட்ட|உடன்|இடம்)\s*(?:தான்\s*)?பேச|பேசுது|(?:യോട്|നോട്)\s*(?:ആണോ\s*)?സംസാരി|(?:शी)\s*बोल|(?:র\s*সাথে|এর\s*সাথে)\s*কথা|"
+            r"\s(?:tho|thone|se|jothe)\s+(?:matlad|maatlad|baat|bol|maathad|mathad)|\s(?:matladu|maatladu)(?:tund|thund|tond|thond))")
+# "you" / "this" / "who is speaking", before the word
+_ABOUT_THE_SPEAKER = (r"(?:మీరు|మీరేనా|నువ్వు|ఇది|ఇప్పుడు\s+మాట్లాడేది|మాట్లాడేది|మాట్లాడుతున్నది|మాట్లాడుతోంది|आप|तुम|यह|ये|कौन\s+बोल|ನೀವು|ನೀನು|ಇದು|நீங்க(?:ள்)?|நீ|இது|നിങ്ങൾ|നീ|ഇത്|तुम्ही|हे|हा|আপনি|তুমি|এটা|"
+                     r"(?<![A-Za-z])(?:meeru|miru|nuvvu|idi|aap|tum|yeh|ye|neevu|neenu|idu|neenga|ningal)(?![A-Za-z]))")
+# a word before a machine word that says it is a thing: a kind of machine, or somebody's own
+_A_THING = (r"(?:washing|sewing|stitching|coffee|grinding|vending|gaming|billing|weighing|printing|embroidery|laptop|desktop|x-?ray|atm|new|old|your|my|our|which|any|వాషింగ్|కుట్టు|కొత్త|పాత|మీ|మా|ఏ|"
+            r"वॉशिंग|वाशिंग|सिलाई|धोने\s+की|नया|नई|पुराना|आपका|आपकी|आपके|हमारा|हमारी|मेरा|कौनसा|कौन\s+सा|ವಾಷಿಂಗ್|ಹೊಸ|ಹಳೆ|ನಿಮ್ಮ|ನಮ್ಮ|ಯಾವ|வாஷிங்|புது|பழைய|உங்க(?:ள்)?|எங்க|എന്റെ|പുതിയ|পুরানো|নতুন|আপনার)")
+_END_OF_CLAUSE = r"(?=\s*(?:$|[.?!।,;]|అండీ|అండి))"
+_ENDS = r"(?=\s*(?:$|[?!.,।]|\b(?:or|right(?:\s+now)?|now|then|here|please|speaking|talking)\b))"
+_WHO = r"(?:are\s+you|r\s+u|you\s+are|you\s*re|is\s+this|is\s+it|am\s+i\s+talking\s+to|talking\s+to)\s+(?:really\s+|actually\s+|even\s+)?(?:a\s+|an\s+|some\s+kind\s+of\s+)?"
+_ALSO_SAID = r"(?:\s+(?:assistant|voice|call|system|message|calling|speaking|talking))?"
+# English, and words that can only be about a person
 _QUESTION = re.compile(
-    r"(are\s+you|r\s+u|you\s+are|you\s*re|is\s+this|is\s+it|am\s+i\s+talking\s+to|talking\s+to)\b[^.?!]{0,40}\b(robot|bot|ai|a\.i\.|artificial|machine|computer|automated|recorded|human|real\s+person|real\s+human|person|live\s+person|insaan|manishi|manushya)"
-    r"|\b(robot|bot|machine|ai)\s+(aa|aah|a|ah|hai|ha|ho|haa|ka|ya|kya)\b|\b(robot|bot)\s*\?|\bkya\s+(aap|tum)\s+(robot|machine|insaan|ai)\b|\b(aap|tum)\s+(robot|machine|insaan|ai|asli)\b"
-    r"|(మనిషివా|మనిషా|రోబోట|రోబో|మెషిన్|మెషీన్|ఏఐ|కంప్యూటర్|నిజమైన\s*మనిషి|నిజంగా\s*మనిషి)"
-    r"|(रोबोट|रोबॉट|मशीन|इंसान|इन्सान|असली\s*इंसान|एआई|कंप्यूटर|मनुष्य|माणूस|खरी\s*व्यक्ती|खरंच\s*माणूस)"
-    r"|(ರೋಬೋಟ್|ರೋಬೋ|ಯಂತ್ರ|ಮನುಷ್ಯ|ಎಐ|ಕಂಪ್ಯೂಟರ್|ನಿಜವಾದ\s*ವ್ಯಕ್ತಿ)"
-    r"|(ரோபோ|இயந்திர|மனிதரா|மனிதர்|உண்மையான\s*நபர|கணினி|ஏஐ)"
-    r"|(റോബോട്ട|യന്ത്ര|മനുഷ്യ|യഥാർത്ഥ\s*വ്യക്തി|എഐ)"
-    r"|(রোবট|যন্ত্র|মানুষ|আসল\s*মানুষ|এআই|কম্পিউটার)",
+    rf"\b{_WHO}(?:robot|bot|ai|a\.i\.|artificial(?:\s+intelligence)?|human|real\s+person|real\s+human|live\s+person|insaan|manishi|manushya|computer|machine|automated|recorded|recording){_ALSO_SAID}{_ENDS}"
+    r"|\b(?:are\s+you|am\s+i\s+talking\s+to)\s+a\s+person(?=\s*(?:$|[?!.]|\bor\b))"
+    r"|\b(?:are\s+you|is\s+this|am\s+i\s+talking\s+to)\b[^.?!]{0,40}\b(?:real\s+person|real\s+human|live\s+person)\b"
+    r"|\b(robot|bot)\s*\?|\bkya\s+(aap|tum)\s+(robot|insaan|ai)\b|\b(aap|tum)\s+(robot|insaan|asli)\b"
+    r"|(మనిషివా|మనిషా|నిజమైన\s*మనిషి|నిజంగా\s*మనిషి)"
+    r"|(इंसान|इन्सान|असली\s*इंसान|मनुष्य|माणूस|खरी\s*व्यक्ती|खरंच\s*माणूस)"
+    r"|(ಮನುಷ್ಯ|ನಿಜವಾದ\s*ವ್ಯಕ್ತಿ)"
+    r"|(மனிதரா|மனிதர்|உண்மையான\s*நபர)"
+    r"|(മനുഷ്യ|യഥാർത്ഥ\s*വ്യക്തി)"
+    r"|(মানুষ|আসল\s*মানুষ)",
     re.IGNORECASE,
 )
+_WORD_ASKED = re.compile(rf"{_AI_WORD}{_VOICE}{_ASKED}", re.IGNORECASE)
+_WORD_TALKED_TO = re.compile(rf"(?:{_AI_WORD}|{_THING_WORD}){_VOICE}{_TALKING}", re.IGNORECASE)
+_TALKS_LIKE = re.compile(rf"{_AI_WORD}{_VOICE}\s*(?:లాగా|లాంటి|మాదిరి|जैसा|जैसी|जैसे|की\s+तरह|ಥರ|ತರಹ)", re.IGNORECASE)
+# of "you" or "this", with nothing after the word but a question ending ("है" only here: "does this have AI" is not the question)
+# a recorded message, and the three ways of asking that a list of single words does not reach
+_OTHER_WAYS = re.compile(
+    r"(?:ఇది|మీరు)[^.?!।]{0,20}(?:record|రికార్డ్)\s*(?:చేసిందా|చేసినదా|చేసినది\s*ఆ|ayyinda)|(?:ये|यह|आप)[^.?!।]{0,15}रिक[ॉा]र्डिंग\s+(?:चल|बज)\s+रह[ीा]\s+है|"
+    r"ఎవరు\s*,\s*(?:machine|computer|robot|మెషిన్|కంప్యూటర్)\s*ఆ(?![ఀ-౿])|\bis\s+this\s+some\s+(?:ai|a\.i\.|robot|bot)\b|\bdo\s+i\s+have\s+a\s+(?:real\s+)?person\s+(?:here|on)\b",
+    re.IGNORECASE,
+)
+_OF_THE_SPEAKER = re.compile(
+    rf"{_ABOUT_THE_SPEAKER}(?P<between>[^.?!।,;]{{0,25}}?)(?:{_AI_WORD}|{_THING_WORD}){_VOICE}(?:(?:{_ASKED}|\s*(?:है|आहे)(?![ऀ-ॿ])|\s+hai(?![A-Za-z]))(?:\s+(?:क्या|का|kya|ka))?{_END_OF_CLAUSE}|{_END_OF_CLAUSE})",
+    re.IGNORECASE,
+)
+_NAMES_A_THING = re.compile(rf"(?:^|\s){_A_THING}(?:\s+\S+)?\s*$", re.IGNORECASE)
+
+
+def _asks_about_a_machine(t: str) -> bool:
+    if _WORD_ASKED.search(t) or _WORD_TALKED_TO.search(t) or _TALKS_LIKE.search(t) or _OTHER_WAYS.search(t):
+        return True
+    return any(not _NAMES_A_THING.search(m.group("between")) for m in _OF_THE_SPEAKER.finditer(t))
+
+
 # the indirect and pushy ways of asking it (30 Nov 2026: a call may now open without the AI mention, so a missed question matters). A false hit only makes the assistant say that it is an AI.
 _INDIRECT = re.compile(
     r"\b(?:you(?:'re|\s+are)|are\s+you|r\s+u)\s+(?:really\s+|actually\s+|even\s+)?(?:a\s+|an\s+)?(?:real|human|live)\b"
@@ -58,7 +114,7 @@ _INDIRECT = re.compile(
     r"|\b(?:manishena|manishine|manishiva|nijamga\s+manish\w*)\b|\brecording\s+(?:aa|a\?)"
     r"|\binsaan\s+(?:ho|se\s+baat|hai\s+kya)\b|\baap\s+asli\b|\basli\s+ho\b|\brecording\s+hai\b|\baadmi\s+bol\b"
     r"|\b(?:manushyara|manushyana)\b|\bnijavaglu\s+manushy\w*"
-    r"|మనిషేనా|మనిషే\s*(?:నా|మాట్లాడ)|(?:computer|కంప్యూటర్|recording|రికార్డింగ్|robot|machine)\s*(?:మాట్లాడు|మాట్లాడుతోందా|ఆ(?![\u0C00-\u0C7F]))"
+    r"|మనిషేనా|మనిషే\s*(?:నా|మాట్లాడ)"
     r"|असली\s*(?:हो|हैं|है\s*क्या)|आदमी\s*(?:बोल|है\s*क्या)|रिका?[ॉा]?र्डिंग\s*(?:है|हे)"
     r"|ರೆಕಾರ್ಡಿಂಗ್\s*(?:ಆ|ಅಲ್ವಾ|ಇದಾ)",
     re.IGNORECASE,
@@ -76,7 +132,8 @@ def is_identity_question(text: str) -> bool:
     t = _plain(text)
     if _NOT_ABOUT_YOU.search(t):
         return False
-    return bool(_QUESTION.search(t)) or bool(_INDIRECT.search(t))
+    plain = clean(t)   # a "sir" or "madam" after the question does not change it (the product's own cleaner takes the words out, so they are not listed in this file)
+    return bool(_QUESTION.search(plain)) or bool(_INDIRECT.search(t)) or _asks_about_a_machine(plain)
 
 
 def honest_answer(language: str, business: str) -> str:
