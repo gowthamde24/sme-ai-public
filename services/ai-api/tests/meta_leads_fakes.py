@@ -17,7 +17,7 @@ from app.tenancy.repository import Forbidden, UpstreamError
 from app.workspace_secrets import FakeSecretStore, SecretStoreError
 from tests.fakes import TENANT_A, TENANT_B, USERS
 
-APP_SECRET = "meta-leads-app-secret-for-tests"
+APP_SECRET = "fake-meta-leads-app-secret-for-tests"
 VERIFY = "meta-leads-verify-token-for-tests"
 WORKER = "meta-worker-token"
 BASE, WEB = "https://api.example.test", "https://web.example.test"
