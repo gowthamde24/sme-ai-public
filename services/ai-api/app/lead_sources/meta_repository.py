@@ -1,0 +1,63 @@
+"""The database side of "Connect with Facebook" (migrations 20261231994400 onwards): SECURITY DEFINER functions only. A person's calls carry THEIR token; the ones the public doors and the worker
+need carry the registered worker account's. No function takes or returns a Facebook token."""
+
+# ruff: noqa: E501
+
+from __future__ import annotations
+
+import uuid
+from typing import Any, Protocol
+
+import httpx
+
+from app.rpc_base import RpcClient
+from app.tenancy.repository import RepositoryError
+
+
+class MetaLinkStateError(RepositoryError):
+    """SM921: not in a state that allows this (a used or expired authorization or sign-in, too many open ones)."""
+
+
+ERRORS: dict[str, type[RepositoryError]] = {"SM921": MetaLinkStateError}
+
+
+class MetaLeadsRepository(Protocol):
+    # a person (Owner or Admin)
+    def status(self, token: str, tenant_id: uuid.UUID) -> dict[str, Any]: ...
+    def connect_start(self, token: str, tenant_id: uuid.UUID, consent_text_version: str | None) -> dict[str, Any]: ...
+    # the registered worker account
+    def state_use(self, worker_token: str, nonce: uuid.UUID, tenant_id: uuid.UUID, member_id: uuid.UUID) -> None: ...
+    def connection(self, worker_token: str, tenant_id: uuid.UUID) -> dict[str, Any]: ...
+    def authorized(self, worker_token: str, tenant_id: uuid.UUID, member_id: uuid.UUID, user_hash: str, nonce: uuid.UUID) -> dict[str, Any]: ...
+    def page_free(self, worker_token: str, tenant_id: uuid.UUID, page_id: str) -> bool: ...
+    def claim_page(self, worker_token: str, tenant_id: uuid.UUID, member_id: uuid.UUID, page_id: str, page_name: str) -> str: ...
+    def flag(self, worker_token: str, tenant_id: uuid.UUID, page_id: str, problem: str) -> None: ...
+
+
+class PostgrestMetaLeadsRepository:
+    def __init__(self, rest_url: str, anon_key: str, *, rpc: RpcClient | None = None, client: httpx.Client | None = None) -> None:
+        self._rpc = rpc or RpcClient(rest_url, anon_key, ERRORS, client=client)
+
+    def status(self, token: str, tenant_id: uuid.UUID) -> dict[str, Any]:
+        return self._rpc.object(token, "meta_leads_status", {"p_tenant_id": str(tenant_id)})
+
+    def connect_start(self, token: str, tenant_id: uuid.UUID, consent_text_version: str | None) -> dict[str, Any]:
+        return self._rpc.object(token, "meta_leads_connect_start", {"p_tenant_id": str(tenant_id), "p_consent_text_version": consent_text_version})
+
+    def state_use(self, worker_token: str, nonce: uuid.UUID, tenant_id: uuid.UUID, member_id: uuid.UUID) -> None:
+        self._rpc.object(worker_token, "scheduler_meta_leads_state_use", {"p_nonce": str(nonce), "p_tenant_id": str(tenant_id), "p_member_id": str(member_id)})
+
+    def connection(self, worker_token: str, tenant_id: uuid.UUID) -> dict[str, Any]:
+        return self._rpc.object(worker_token, "scheduler_meta_leads_connection", {"p_tenant_id": str(tenant_id)})
+
+    def authorized(self, worker_token: str, tenant_id: uuid.UUID, member_id: uuid.UUID, user_hash: str, nonce: uuid.UUID) -> dict[str, Any]:
+        return self._rpc.object(worker_token, "scheduler_meta_leads_authorized", {"p_tenant_id": str(tenant_id), "p_member_id": str(member_id), "p_user_hash": user_hash, "p_nonce": str(nonce)})
+
+    def page_free(self, worker_token: str, tenant_id: uuid.UUID, page_id: str) -> bool:
+        return self._rpc.call(worker_token, "scheduler_meta_leads_page_free", {"p_tenant_id": str(tenant_id), "p_page_id": page_id}) is True
+
+    def claim_page(self, worker_token: str, tenant_id: uuid.UUID, member_id: uuid.UUID, page_id: str, page_name: str) -> str:
+        return str(self._rpc.object(worker_token, "scheduler_meta_leads_claim_page", {"p_tenant_id": str(tenant_id), "p_member_id": str(member_id), "p_page_id": page_id, "p_page_name": page_name}).get("result"))
+
+    def flag(self, worker_token: str, tenant_id: uuid.UUID, page_id: str, problem: str) -> None:
+        self._rpc.object(worker_token, "scheduler_meta_leads_flag", {"p_tenant_id": str(tenant_id), "p_page_id": page_id, "p_problem": problem})
