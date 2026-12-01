@@ -251,7 +251,9 @@ def test_today_matches_the_contract() -> None:
         "at",
         "amount_paise",
         "target",
+        "call_back",   # 1 Dec 2026: the caller's number on items about a call to return; null otherwise
     }
+    assert item["call_back"] is None
     assert item["target"] == {"type": "quote", "id": ID}
     assert item["summary"] == "Quote 3 for ₹5,000.00 is ready for your approval."
 

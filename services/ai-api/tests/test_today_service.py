@@ -137,7 +137,9 @@ def test_today_is_shaped_to_the_contract() -> None:
         "at",
         "amount_paise",
         "target",
+        "call_back",   # 1 Dec 2026: the caller's number on items about a call to return; null otherwise
     }
+    assert quote["call_back"] is None
 
 
 @pytest.mark.parametrize(
