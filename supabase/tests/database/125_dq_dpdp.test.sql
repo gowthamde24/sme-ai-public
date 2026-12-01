@@ -168,7 +168,8 @@ select is(app.lapse_erasure_enabled(), false, 'F28 with billing not enforced the
 select app.operator_set_billing_enforced(true);
 
 -- ============================================================================ G. old logs
-select pg_temp.pin('2027-12-31T12:00:00+05:30'::timestamptz);   -- more than 395 days after every row made above
+-- more than 395 days after every row made above, whatever day the suite runs (rows are stamped with the real clock; a fixed day here began to fail on 1 Dec 2026)
+select pg_temp.pin(greatest(now(), timestamptz '2027-12-31T12:00:00+05:30') + interval '400 days');
 update privacy.public_grievances set status = 'resolved', closed_at = '2026-10-01T12:00:00+05:30' where id = tests.rid('pg1');
 select is(pg_temp.val('a_owner', $q$select public.privacy_worker_purge_logs()::text$q$), 'ERR:42501', 'G1 only the worker purges');
 select cmp_ok((pg_temp.val('x5', $q$select (public.privacy_worker_purge_logs() ->> 'audit_events')$q$))::int, '>', 0, 'G2 audit rows older than 395 days are purged');
