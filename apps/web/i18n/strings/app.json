@@ -146397,5 +146397,368 @@
    "hi": "reviewed",
    "kn": "reviewed"
   }
+ },
+ "ig.t": {
+  "en": "Instagram messages",
+  "te": "Instagram మెసేజ్‌లు",
+  "hi": "Instagram मैसेज",
+  "kn": "Instagram ಮೆಸೇಜ್‌ಗಳು",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "ig.what": {
+  "en": "Messages people send to your Instagram account arrive in Chats, and you send each reply yourself.",
+  "te": "మీ Instagram అకౌంట్‌కి వచ్చే మెసేజ్‌లు Chats లోకి వస్తాయి, ప్రతి రిప్లై మీరే పంపుతారు.",
+  "hi": "लोग आपके Instagram अकाउंट पर जो मैसेज भेजते हैं, वे Chats में आते हैं, और हर जवाब आप ख़ुद भेजते हैं।",
+  "kn": "ನಿಮ್ಮ Instagram ಅಕೌಂಟ್‌ಗೆ ಬರುವ ಮೆಸೇಜ್‌ಗಳು Chats ಗೆ ಬರುತ್ತವೆ, ಪ್ರತಿ ರಿಪ್ಲೈ ನೀವೇ ಕಳುಹಿಸುತ್ತೀರಿ.",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "ig.na": {
+  "en": "Coming soon.",
+  "te": "త్వరలో వస్తుంది.",
+  "hi": "जल्द आ रहा है।",
+  "kn": "ಶೀಘ್ರದಲ್ಲೇ ಬರುತ್ತದೆ.",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "ig.need": {
+  "en": "You need an Instagram professional account linked to a Facebook Page, with “Allow access to messages” switched on in the Instagram app.",
+  "te": "Facebook Page కి లింక్ చేసిన Instagram professional అకౌంట్ కావాలి, Instagram యాప్‌లో “Allow access to messages” ఆన్‌లో ఉండాలి.",
+  "hi": "आपको Facebook Page से जुड़ा Instagram professional अकाउंट चाहिए, और Instagram ऐप में “Allow access to messages” चालू होना चाहिए।",
+  "kn": "Facebook Page ಗೆ ಲಿಂಕ್ ಆದ Instagram professional ಅಕೌಂಟ್ ಬೇಕು, Instagram ಆ್ಯಪ್‌ನಲ್ಲಿ “Allow access to messages” ಆನ್ ಇರಬೇಕು.",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "ig.consent": {
+  "en": "I allow this app to receive the messages sent to my Instagram account.",
+  "te": "నా Instagram అకౌంట్‌కి వచ్చే మెసేజ్‌లు ఈ యాప్ తీసుకోవడానికి అనుమతిస్తున్నాను.",
+  "hi": "मैं इस ऐप को अपने Instagram अकाउंट पर आने वाले मैसेज लेने की अनुमति देता हूँ।",
+  "kn": "ನನ್ನ Instagram ಅಕೌಂಟ್‌ಗೆ ಬರುವ ಮೆಸೇಜ್‌ಗಳನ್ನು ಈ ಆ್ಯಪ್ ಪಡೆಯಲು ಅನುಮತಿಸುತ್ತೇನೆ.",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "ig.connect": {
+  "en": "Connect Instagram",
+  "te": "Instagram కనెక్ట్ చేయండి",
+  "hi": "Instagram कनेक्ट करें",
+  "kn": "Instagram ಕನೆಕ್ಟ್ ಮಾಡಿ",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "ig.again": {
+  "en": "Connect again",
+  "te": "మళ్ళీ కనెక్ట్ చేయండి",
+  "hi": "दोबारा कनेक्ट करें",
+  "kn": "ಮತ್ತೆ ಕನೆಕ್ಟ್ ಮಾಡಿ",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "ig.use": {
+  "en": "Use this account",
+  "te": "ఈ అకౌంట్ వాడండి",
+  "hi": "यह अकाउंट लें",
+  "kn": "ಈ ಅಕೌಂಟ್ ಬಳಸಿ",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "ig.noaccounts": {
+  "en": "No Instagram account was found. Connect again with the Facebook account that manages it.",
+  "te": "Instagram అకౌంట్ ఏదీ దొరకలేదు. దాన్ని చూసుకునే Facebook అకౌంట్‌తో మళ్ళీ కనెక్ట్ చేయండి.",
+  "hi": "कोई Instagram अकाउंट नहीं मिला। उसे सँभालने वाले Facebook अकाउंट से दोबारा कनेक्ट करें।",
+  "kn": "Instagram ಅಕೌಂಟ್ ಸಿಗಲಿಲ್ಲ. ಅದನ್ನು ನೋಡಿಕೊಳ್ಳುವ Facebook ಅಕೌಂಟ್‌ನಿಂದ ಮತ್ತೆ ಕನೆಕ್ಟ್ ಮಾಡಿ.",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "ig.connected": {
+  "en": "Connected: @{username}",
+  "te": "కనెక్ట్ అయింది: @{username}",
+  "hi": "कनेक्ट है: @{username}",
+  "kn": "ಕನೆಕ್ಟ್ ಆಗಿದೆ: @{username}",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "ig.last": {
+  "en": "Last message: {when}",
+  "te": "చివరి మెసేజ్: {when}",
+  "hi": "पिछला मैसेज: {when}",
+  "kn": "ಕೊನೆಯ ಮೆಸೇಜ್: {when}",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "ig.nomessage": {
+  "en": "No message yet",
+  "te": "ఇంకా మెసేజ్ రాలేదు",
+  "hi": "अभी कोई मैसेज नहीं",
+  "kn": "ಇನ್ನೂ ಮೆಸೇಜ್ ಬಂದಿಲ್ಲ",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "ig.week": {
+  "en": "Conversations in the last 7 days: {n}",
+  "te": "గత 7 రోజుల్లో సంభాషణలు: {n}",
+  "hi": "पिछले 7 दिनों की बातचीत: {n}",
+  "kn": "ಕಳೆದ 7 ದಿನಗಳ ಸಂಭಾಷಣೆಗಳು: {n}",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "ig.disconnect": {
+  "en": "Disconnect",
+  "te": "డిస్‌కనెక్ట్ చేయండి",
+  "hi": "डिस्कनेक्ट करें",
+  "kn": "ಡಿಸ್‌ಕನೆಕ್ಟ್ ಮಾಡಿ",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "ig.disconnect.sure": {
+  "en": "Disconnect Instagram? Conversations already received stay.",
+  "te": "Instagram డిస్‌కనెక్ట్ చేయాలా? ఇప్పటికే వచ్చిన సంభాషణలు అలాగే ఉంటాయి.",
+  "hi": "Instagram डिस्कनेक्ट करें? जो बातचीत आ चुकी हैं, वे रहेंगी।",
+  "kn": "Instagram ಡಿಸ್‌ಕನೆಕ್ಟ್ ಮಾಡಬೇಕೇ? ಈಗಾಗಲೇ ಬಂದ ಸಂಭಾಷಣೆಗಳು ಉಳಿಯುತ್ತವೆ.",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "ig.disconnect.yes": {
+  "en": "Yes, disconnect",
+  "te": "అవును, డిస్‌కనెక్ట్ చేయండి",
+  "hi": "हाँ, डिस्कनेक्ट करें",
+  "kn": "ಹೌದು, ಡಿಸ್‌ಕನೆಕ್ಟ್ ಮಾಡಿ",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "ig.disconnect.no": {
+  "en": "Keep it",
+  "te": "ఉంచండి",
+  "hi": "रहने दें",
+  "kn": "ಇರಲಿ",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "ig.problem": {
+  "en": "This connection needs attention.",
+  "te": "ఈ కనెక్షన్‌ని ఒకసారి చూడాలి.",
+  "hi": "इस कनेक्शन को देखने की ज़रूरत है।",
+  "kn": "ಈ ಕನೆಕ್ಷನ್ ಅನ್ನು ಒಮ್ಮೆ ನೋಡಬೇಕು.",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "ig.problem.permission_removed": {
+  "en": "A permission was removed on Instagram, so new messages do not arrive.",
+  "te": "Instagram లో ఒక పర్మిషన్ తీసేశారు, అందుకే కొత్త మెసేజ్‌లు రావు.",
+  "hi": "Instagram पर एक परमिशन हटा दी गई है, इसलिए नए मैसेज नहीं आते।",
+  "kn": "Instagram ನಲ್ಲಿ ಒಂದು ಪರ್ಮಿಷನ್ ತೆಗೆಯಲಾಗಿದೆ, ಹಾಗಾಗಿ ಹೊಸ ಮೆಸೇಜ್‌ಗಳು ಬರುವುದಿಲ್ಲ.",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "ig.problem.expired": {
+  "en": "The permission has expired, so new messages do not arrive.",
+  "te": "పర్మిషన్ గడువు అయిపోయింది, అందుకే కొత్త మెసేజ్‌లు రావు.",
+  "hi": "परमिशन की समय सीमा ख़त्म हो गई है, इसलिए नए मैसेज नहीं आते।",
+  "kn": "ಪರ್ಮಿಷನ್ ಅವಧಿ ಮುಗಿದಿದೆ, ಹಾಗಾಗಿ ಹೊಸ ಮೆಸೇಜ್‌ಗಳು ಬರುವುದಿಲ್ಲ.",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "ig.problem.not_professional": {
+  "en": "This Instagram account is not a professional account.",
+  "te": "ఈ Instagram అకౌంట్ professional అకౌంట్ కాదు.",
+  "hi": "यह Instagram अकाउंट professional अकाउंट नहीं है।",
+  "kn": "ಈ Instagram ಅಕೌಂಟ್ professional ಅಕೌಂಟ್ ಅಲ್ಲ.",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "ig.problem.messages_access_off": {
+  "en": "“Allow access to messages” is switched off in the Instagram app.",
+  "te": "Instagram యాప్‌లో “Allow access to messages” ఆఫ్‌లో ఉంది.",
+  "hi": "Instagram ऐप में “Allow access to messages” बंद है।",
+  "kn": "Instagram ಆ್ಯಪ್‌ನಲ್ಲಿ “Allow access to messages” ಆಫ್ ಆಗಿದೆ.",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "ig.ret.connected": {
+  "en": "Instagram said yes. Choose your account below.",
+  "te": "Instagram ఓకే చెప్పింది. కింద మీ అకౌంట్ ఎంచుకోండి.",
+  "hi": "Instagram ने हाँ कहा। नीचे अपना अकाउंट चुनें।",
+  "kn": "Instagram ಒಪ್ಪಿದೆ. ಕೆಳಗೆ ನಿಮ್ಮ ಅಕೌಂಟ್ ಆಯ್ಕೆ ಮಾಡಿ.",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "ig.ret.denied": {
+  "en": "You did not allow it, so nothing was connected.",
+  "te": "మీరు అనుమతి ఇవ్వలేదు, అందుకే ఏదీ కనెక్ట్ కాలేదు.",
+  "hi": "आपने अनुमति नहीं दी, इसलिए कुछ कनेक्ट नहीं हुआ।",
+  "kn": "ನೀವು ಅನುಮತಿ ಕೊಡಲಿಲ್ಲ, ಹಾಗಾಗಿ ಏನೂ ಕನೆಕ್ಟ್ ಆಗಿಲ್ಲ.",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "ig.ret.missing_permission": {
+  "en": "Not every permission was given, so nothing was kept. Connect again and allow all of them.",
+  "te": "అన్ని పర్మిషన్లూ ఇవ్వలేదు, అందుకే ఏదీ ఉంచలేదు. మళ్ళీ కనెక్ట్ చేసి అన్నీ ఇవ్వండి.",
+  "hi": "सारी परमिशन नहीं दी गईं, इसलिए कुछ नहीं रखा गया। दोबारा कनेक्ट करें और सब दें।",
+  "kn": "ಎಲ್ಲಾ ಪರ್ಮಿಷನ್ ಕೊಟ್ಟಿಲ್ಲ, ಹಾಗಾಗಿ ಏನನ್ನೂ ಇಟ್ಟುಕೊಂಡಿಲ್ಲ. ಮತ್ತೆ ಕನೆಕ್ಟ್ ಮಾಡಿ ಎಲ್ಲವನ್ನೂ ಕೊಡಿ.",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "ig.ret.not_professional": {
+  "en": "That account is not a professional account. Switch it in the Instagram app, then connect again.",
+  "te": "ఆ అకౌంట్ professional అకౌంట్ కాదు. Instagram యాప్‌లో మార్చి, మళ్ళీ కనెక్ట్ చేయండి.",
+  "hi": "वह अकाउंट professional अकाउंट नहीं है। Instagram ऐप में बदलें, फिर दोबारा कनेक्ट करें।",
+  "kn": "ಆ ಅಕೌಂಟ್ professional ಅಕೌಂಟ್ ಅಲ್ಲ. Instagram ಆ್ಯಪ್‌ನಲ್ಲಿ ಬದಲಾಯಿಸಿ, ಮತ್ತೆ ಕನೆಕ್ಟ್ ಮಾಡಿ.",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "ig.ret.expired": {
+  "en": "The sign-in took too long. Connect again.",
+  "te": "సైన్ ఇన్‌కి ఎక్కువ టైమ్ పట్టింది. మళ్ళీ కనెక్ట్ చేయండి.",
+  "hi": "साइन-इन में बहुत समय लगा। दोबारा कनेक्ट करें।",
+  "kn": "ಸೈನ್ ಇನ್‌ಗೆ ಹೆಚ್ಚು ಸಮಯ ಆಯಿತು. ಮತ್ತೆ ಕನೆಕ್ಟ್ ಮಾಡಿ.",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "ig.ret.error": {
+  "en": "Something went wrong at Instagram. Connect again.",
+  "te": "Instagram దగ్గర ఏదో తప్పు జరిగింది. మళ్ళీ కనెక్ట్ చేయండి.",
+  "hi": "Instagram पर कुछ गड़बड़ हुई। दोबारा कनेक्ट करें।",
+  "kn": "Instagram ನಲ್ಲಿ ಏನೋ ತಪ್ಪಾಯಿತು. ಮತ್ತೆ ಕನೆಕ್ಟ್ ಮಾಡಿ.",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "ig.rule": {
+  "en": "Nothing is sent by itself. A reply can go only within 24 hours of their message.",
+  "te": "ఏదీ దానంతట అదే పంపబడదు. వారి మెసేజ్ వచ్చిన 24 గంటల్లో మాత్రమే రిప్లై పంపగలరు.",
+  "hi": "कुछ भी अपने आप नहीं भेजा जाता। जवाब उनके मैसेज के 24 घंटे के अंदर ही जा सकता है।",
+  "kn": "ಯಾವುದೂ ತಾನಾಗಿ ಕಳುಹಿಸಲ್ಪಡುವುದಿಲ್ಲ. ಅವರ ಮೆಸೇಜ್ ಬಂದ 24 ಗಂಟೆಯೊಳಗೆ ಮಾತ್ರ ರಿಪ್ಲೈ ಕಳುಹಿಸಬಹುದು.",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "ig.err": {
+  "en": "That did not work just now. Please try again.",
+  "te": "ఇప్పుడు పని చేయలేదు. మళ్ళీ ప్రయత్నించండి.",
+  "hi": "अभी यह नहीं हो पाया। फिर कोशिश करें।",
+  "kn": "ಈಗ ಅದು ಆಗಲಿಲ್ಲ. ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "ig.err.forbidden": {
+  "en": "Your role cannot do this here.",
+  "te": "మీ రోల్ ఇది ఇక్కడ చేయలేదు.",
+  "hi": "आपकी भूमिका यहाँ यह नहीं कर सकती।",
+  "kn": "ನಿಮ್ಮ ರೋಲ್ ಇಲ್ಲಿ ಇದನ್ನು ಮಾಡಲು ಆಗುವುದಿಲ್ಲ.",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "ig.err.mfa": {
+  "en": "Confirm with your authenticator code first, then try again.",
+  "te": "ముందు authenticator కోడ్‌తో కన్‌ఫర్మ్ చేసి, మళ్ళీ ప్రయత్నించండి.",
+  "hi": "पहले authenticator कोड से पुष्टि करें, फिर कोशिश करें।",
+  "kn": "ಮೊದಲು authenticator ಕೋಡ್‌ನಿಂದ ದೃಢೀಕರಿಸಿ, ನಂತರ ಪ್ರಯತ್ನಿಸಿ.",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "ig.simulated": {
+  "en": "Simulated: a sample card. Nothing is connected.",
+  "te": "Simulated: ఇది శాంపిల్ కార్డ్. ఏదీ కనెక్ట్ కాదు.",
+  "hi": "Simulated: यह नमूना कार्ड है। कुछ कनेक्ट नहीं होता।",
+  "kn": "Simulated: ಇದು ಮಾದರಿ ಕಾರ್ಡ್. ಏನೂ ಕನೆಕ್ಟ್ ಆಗುವುದಿಲ್ಲ.",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
  }
 }
