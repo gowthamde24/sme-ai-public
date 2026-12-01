@@ -39,6 +39,7 @@ STORE_PART = 1000   # the database takes this many ids at a time
 BATCH = 20   # waiting leads claimed at a time
 MAX_ROUNDS = 100   # one pass of the API fetches at most this many batches before it leaves the rest to the next one
 FORM_RETRIES = 2   # a ticked lead whose form could not be read for a passing reason is tried again this often before it is stored without the wording (and so without consent)
+NO_TOKEN_TRIES = 2   # a claimed Page without a stored token is tried again this often (1 and 5 minutes) before the connection is said to need the owner
 _PAGE_ID = re.compile(r"[0-9]{1,32}")
 _META_ID = re.compile(r"[0-9]{1,30}")
 
@@ -157,8 +158,12 @@ class MetaLeadsInbox:
             self.repo.defer(worker, item_id, "secret_store", 300)
             return False
         if page_token is None:
-            self.repo.flag(worker, tenant_id, page_id, "token")
-            self.repo.defer(worker, item_id, "no_token", 3600)
+            # a Page is claimed a moment BEFORE its token is saved: a lead that arrives in that moment must not call a good connection broken. Only after two more tries is the owner asked
+            if int(item.get("attempts") or 0) < NO_TOKEN_TRIES:
+                self.repo.fail(worker, item_id, "no_token", False)
+            else:
+                self.repo.flag(worker, tenant_id, page_id, "token")
+                self.repo.defer(worker, item_id, "no_token", 3600)
             return False
         try:
             body = self.graph.lead(leadgen_id, page_token)

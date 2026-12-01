@@ -286,9 +286,26 @@ def test_a_key_store_that_does_not_answer_waits_and_a_missing_token_asks_for_the
     assert s.repo.inbox[0]["reason"] == "secret_store" and s.repo.rows[TENANT_A.id]["status"] == "connected"
     s.world.store.broken.clear()
     s.world.store.secrets.clear()
+    for tries in (1, 2):   # the moment between a claim and its saved token: tried again, the connection is not called broken
+        s.repo.due_again()
+        s.world.service.inbox.process_due(WORKER)  # type: ignore[union-attr]
+        assert (s.repo.inbox[0]["reason"], s.repo.inbox[0]["attempts"], s.repo.rows[TENANT_A.id]["status"]) == ("no_token", tries, "connected")
+    s.repo.due_again()
+    s.world.service.inbox.process_due(WORKER)  # type: ignore[union-attr]
+    assert s.repo.rows[TENANT_A.id]["problem"] == "token" and s.repo.applied == []
+
+
+def test_a_lead_that_arrives_before_the_token_is_saved_comes_through_on_the_next_try() -> None:
+    s = Setup(two=False)
+    s.world.graph.add_lead(PAGE_A, "1018", graph_lead("Asha Test", "+00 90000 01018"))
+    kept = dict(s.world.store.secrets)
+    s.world.store.secrets.clear()
+    s.post(delivery((PAGE_A, ["1018"])))
+    s.drain()
+    s.world.store.secrets.update(kept)
     s.repo.due_again()
     s.world.service.run(WORKER)
-    assert s.repo.inbox[0]["reason"] == "no_token" and s.repo.rows[TENANT_A.id]["problem"] == "token" and s.repo.applied == []
+    assert s.repo.inbox[0]["status"] == "done" and s.repo.rows[TENANT_A.id]["status"] == "connected"
 
 
 def test_a_lead_with_no_way_to_reach_the_person_is_dropped_and_not_retried() -> None:
