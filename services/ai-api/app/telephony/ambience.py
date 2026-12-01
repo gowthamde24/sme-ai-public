@@ -31,7 +31,7 @@ DEFAULT_BACKGROUND = "off"   # owner, 24 Nov 2026: a business that has not chose
 # The range is 12 dB down to 6 dB up: at the loudest the bed is still, on average over its loop, 20 dB under the voice in the pauses and 24 dB under it while the voice speaks (a loop's own swell moves that by about 2 dB), so it can never bury speech.
 VOLUME_DEFAULT_DB = -24
 VOLUME_MIN_DB = -36
-VOLUME_MAX_DB = -18
+VOLUME_MAX_DB = -14   # was -18; raised on 1 Dec 2026 to the level the owner asked for in the website samples (the default is unchanged)
 BED_DB = -26.0                  # under the voice's own level, in the pauses: clearly there, never over the voice (planner, 30 Nov 2026: 25 to 30 dB under speech, measured on a real sample)
 DUCK_DB = -4.0                  # while OUR voice speaks the bed goes this much lower (30 dB under): the voice always wins
 DUCK_ABOVE = 0.25               # a chunk whose RMS is above this share of the voice target counts as speech (not a breath or a pause)

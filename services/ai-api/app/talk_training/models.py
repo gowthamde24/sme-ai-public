@@ -115,7 +115,7 @@ class TalkTraining(_Strict):
     address: Address = "plain"          # DEPRECATED (11 Nov 2026): folded into `tone`; still read and kept, never lost
     tone: Literal["respectful", "friendly", "quick", "professional", "calm_caring", "cheerful", "confident"] | None = None   # the Owner's saved tone for calls to customers (the panel "How your assistant speaks"); None = not chosen yet (the business type decides)
     background: Literal["off", "quiet_office", "busy_office", "call_centre", "shop", "market", "showroom", "clinic_reception", "home", "street"] | None = None   # the quiet bed under the assistant's voice on calls (app/telephony/ambience.py BACKGROUNDS: all ten; 1 Dec 2026: seven of them could not be saved); None = not chosen: off
-    background_volume_db: Annotated[StrictInt, Field(ge=-36, le=-18)] | None = None   # how loud that bed is (ambience.VOLUME_*); None = not chosen: the default level
+    background_volume_db: Annotated[StrictInt, Field(ge=-36, le=-14)] | None = None   # how loud that bed is (ambience.VOLUME_*); None = not chosen: the default level
     say_ai_when_greeting: bool | None = None   # "Say 'AI assistant' when greeting" (owner, 20 Nov 2026; app/opening/greeting.py): None = not chosen = OFF (the name only). The honest answer when asked is never a setting.
     ai_off_undertaking: dict[str, str] | None = None   # written by the server only (app/talk_training/repository.py): when and who accepted the undertaking that allows the AI mention to be switched off
     follow_up_with: FollowUpDoc | None = None   # None: not chosen = the business type's default (the owner, or the team for a clinic or a school)

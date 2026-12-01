@@ -43,7 +43,7 @@ def test_unchosen_is_todays_level_exactly_in_the_call_and_in_the_browser() -> No
     assert before is not None and before["gain_db"] == -24.3 and before == ambience.browser_bed("shop", "/x.mp3", ambience.VOLUME_DEFAULT_DB)
 
 
-@pytest.mark.parametrize("saved", [-36, -30, -18])
+@pytest.mark.parametrize("saved", [-36, -30, -18, -14])
 def test_a_saved_volume_moves_calls_and_rehearsals_by_the_same_amount_in_pauses_and_under_speech(saved: int) -> None:
     change = saved - ambience.VOLUME_DEFAULT_DB
     for speaking in (False, True):
@@ -58,12 +58,12 @@ def test_even_the_loudest_choice_stays_far_under_the_voice() -> None:
     for sound in ambience.BACKGROUNDS[1:]:
         quiet_part, under_words = (ambience.load_bed(sound, 8000, volume_db=ambience.VOLUME_MAX_DB) for _ in range(2))
         assert quiet_part is not None and under_words is not None
-        assert voice_db_over(quiet_part, False) <= -17.5 and voice_db_over(under_words, True) <= -21.5, sound   # any one second, with the loop's own swell
+        assert voice_db_over(quiet_part, False) <= -13.5 and voice_db_over(under_words, True) <= -17.5, sound   # any one second, with the loop's own swell
         loop = quiet_part._loop   # noqa: SLF001 - the whole loop, as it plays at this volume
-        assert 20 * math.log10(loudness.rms_of(loop) * quiet_part.level / loudness.TARGET_RMS) == pytest.approx(-20.0, abs=0.1), sound
+        assert 20 * math.log10(loudness.rms_of(loop) * quiet_part.level / loudness.TARGET_RMS) == pytest.approx(-16.0, abs=0.1), sound
 
 
-@pytest.mark.parametrize("bad", [-17, -37, 0, 5, -24.5, "-24", True])
+@pytest.mark.parametrize("bad", [-13, -37, 0, 5, -24.5, "-24", True])
 def test_a_volume_out_of_range_or_not_a_whole_number_is_refused_and_nothing_changes(bad: object) -> None:
     client, _, _ = world("textiles")
     assert client.put(URL, json={"background_volume_db": -20}, headers=auth("a_owner")).status_code == 200
@@ -75,7 +75,7 @@ def test_a_volume_out_of_range_or_not_a_whole_number_is_refused_and_nothing_chan
 def test_get_put_reset_and_the_other_choices_are_kept() -> None:
     client, _, _ = world("textiles")
     first = client.get(URL, headers=auth("a_owner")).json()["background"]["volume"]
-    assert first == {"value_db": -24, "min_db": -36, "max_db": -18, "default_db": -24, "saved": False}
+    assert first == {"value_db": -24, "min_db": -36, "max_db": -14, "default_db": -24, "saved": False}
     client.put(URL, json={"background": "street", "tone": "cheerful"}, headers=auth("a_owner"))
     saved = client.put(URL, json={"background_volume_db": -30}, headers=auth("a_owner")).json()
     assert saved["background"]["volume"]["value_db"] == -30 and saved["background"]["volume"]["saved"] is True and saved["background"]["value"] == "street" and saved["tone"]["value"] == "cheerful"

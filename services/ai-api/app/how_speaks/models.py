@@ -146,6 +146,6 @@ class HowAssistantSpeaksIn(_Strict):
     say_ai_when_greeting: StrictBool | None = None   # greet with "I'm the AI assistant of {business}" (true, the default) or the name only (false: only with the undertaking, else 409 ai_undertaking_required); `null` = back to the default. A non-boolean is a 422.
     follow_up_with: FollowUpIn | None = None   # who the assistant says will follow up; `null` = back to the business type's default
     background: Background | None = None   # the quiet bed under the assistant's voice on calls; `null` = back to the default (off)
-    background_volume_db: Annotated[StrictInt, Field(ge=-36, le=-18)] | None = None   # how loud it is; `null` = back to the default level
+    background_volume_db: Annotated[StrictInt, Field(ge=-36, le=-14)] | None = None   # how loud it is; `null` = back to the default level
     words: dict[Language, WordsIn | None] | None = None
     introduce_as: IntroduceIn | None = None
