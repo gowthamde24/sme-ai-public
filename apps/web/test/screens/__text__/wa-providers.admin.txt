@@ -1,0 +1,34 @@
+[Back to WhatsApp](/app/tenants/22222222-2222-2222-2222-222222222222/integrations/whatsapp)
+# WhatsApp providers
+Already run WhatsApp on Interakt or AiSensy? Connect that account here. Sample providers. Nothing here is real and nothing can be changed. We send only approved templates through your provider, and your provider bills you. Everything else is the same as our own sending: permission, STOP, do-not-call, limits, and your OK for anything about money.
+-
+{label="InteraktConnectedKey ending a1b2"}
+## Interakt Connected Key ending a1b2
+Needs the Growth plan or above for the API; incoming messages need Advanced.
+- ✓ Sends approved templates
+- – Shows your customers' replies
+- – Shows delivered and read
+The key is saved but not checked yet, and sending through this provider is not switched on yet.
+-
+<checkbox label="I have turned off Interakt's own auto-replies and chatbots, so two assistants do not answer one customer." disabled checked>
+I have turned off Interakt's own auto-replies and chatbots, so two assistants do not answer one customer.
+-
+<checkbox label="I have pasted the webhook address in Interakt." disabled>
+I have pasted the webhook address in Interakt.
+Only the owner can connect or remove a provider.
+-
+{label="AiSensyNot connected"}
+## AiSensy Not connected
+Sending only: replies to your customers are not seen here.
+- ✓ Sends approved templates
+- – Shows your customers' replies
+- – Shows delivered and read
+AiSensy is sending only: we do not see your customers' replies or whether a message was delivered. Only the owner can connect or remove a provider.
+-
+{label="WatiComing soon"}
+## Wati Coming soon
+Tell us which one you use: [hello@stack19.com](mailto:hello@stack19.com?subject=Which%20WhatsApp%20provider%20I%20use)
+-
+{label="GupshupComing soon"}
+## Gupshup Coming soon
+Tell us which one you use: [hello@stack19.com](mailto:hello@stack19.com?subject=Which%20WhatsApp%20provider%20I%20use)

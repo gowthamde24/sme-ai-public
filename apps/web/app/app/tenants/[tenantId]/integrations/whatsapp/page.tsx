@@ -17,7 +17,7 @@ import { isCanonicalUuid } from "@/lib/api/crm";
 import { settle } from "@/lib/api/part";
 import { getConnectConfig, getWhatsappAccount } from "@/lib/api/whatsapp";
 import { requireUser } from "@/lib/auth/session";
-import { sendOnRequestScreens } from "@/lib/screens/flag";
+import { sendOnRequestScreens, waProviderScreens } from "@/lib/screens/flag";
 
 import { activateWhatsappAction, connectWithFacebookAction, disableWhatsappAction, disconnectWhatsappAction, saveWhatsappAction } from "./actions";
 import { BRAND_NAME } from "@/design/brand";
@@ -76,6 +76,13 @@ export default async function ConnectWhatsappPage({ params }: PageProps<"/app/te
           <p className="m-0 text-base">
             <Link href={`/app/tenants/${tenantId}/integrations/whatsapp/send-on-request`} prefetch={false} className="inline-flex min-h-11 items-center font-semibold text-brand-text underline underline-offset-4">
               {wordsFor(lang, ["so.link"])["so.link"]}
+            </Link>
+          </p>
+        )}
+        {waProviderScreens() === "off" ? null : (
+          <p className="m-0 text-base">
+            <Link href={`/app/tenants/${tenantId}/integrations/whatsapp/providers`} prefetch={false} className="inline-flex min-h-11 items-center font-semibold text-brand-text underline underline-offset-4">
+              {wordsFor(lang, ["wp.link"])["wp.link"]}
             </Link>
           </p>
         )}
