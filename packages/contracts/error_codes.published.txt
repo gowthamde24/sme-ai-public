@@ -241,6 +241,7 @@ meta_page_no_advertise
 meta_page_taken
 meta_page_unavailable
 meta_permission_missing
+meta_receiving_unavailable
 meta_secret_unavailable
 meta_signin_expired
 meta_source_limit

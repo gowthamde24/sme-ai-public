@@ -13,7 +13,7 @@ from app.lead_sources.meta_connect import MetaLeadsService
 from app.lead_sources.meta_graph_fake import FakeMetaGraph
 from app.lead_sources.meta_repository import MetaLinkStateError
 from app.lead_sources.meta_secrets import MetaLeadsSecrets
-from app.tenancy.repository import Forbidden
+from app.tenancy.repository import Forbidden, UpstreamError
 from app.workspace_secrets import FakeSecretStore, SecretStoreError
 from tests.fakes import TENANT_A, TENANT_B, USERS
 
@@ -163,6 +163,86 @@ class FakeMetaRepo:
             r.update(purge_signin=False, signin_at=None, signin_user_hash=None)
             if r["status"] == "pending":
                 r["status"] = "disconnected"
+
+
+class InboxRepo(FakeMetaRepo):
+    """The inbox rules of migration 20261231994500, in memory: routed by Page id, one lead once, claimed only for a connected Page, applied only into the business that holds it."""
+
+    def __init__(self) -> None:
+        super().__init__()
+        self.inbox: list[dict[str, Any]] = []
+        self.applied: list[tuple[uuid.UUID, dict[str, Any]]] = []
+        self.received: list[int] = []
+        self.broken: set[str] = set()
+        self.apply_says: dict[str, Any] | None = None
+
+    def holder(self, page_id: str) -> uuid.UUID | None:
+        return next((t for t, r in self.rows.items() if r.get("page_id") == page_id), None)
+
+    def receive(self, worker_token: str, leads: list[dict[str, str | None]]) -> dict[str, Any]:
+        self._worker("receive", worker_token)
+        if "receive" in self.broken:
+            raise UpstreamError("data layer unreachable")
+        assert 1 <= len(leads) <= 1000
+        self.received.append(len(leads))
+        stored = already = unrouted = 0
+        for lead in leads:
+            tenant = self.holder(str(lead["page_id"]))
+            if tenant is None:
+                unrouted += 1
+            elif any(i["tenant_id"] == str(tenant) and i["leadgen_id"] == lead["leadgen_id"] for i in self.inbox):
+                already += 1
+            else:
+                stored += 1
+                self.inbox.append({**lead, "id": str(uuid.uuid4()), "tenant_id": str(tenant), "status": "waiting", "attempts": 0, "reason": None, "due": True, "late": False})
+        return {"leads": len(leads), "stored": stored, "already": already, "unrouted": unrouted}
+
+    def claim(self, worker_token: str, limit: int) -> list[dict[str, Any]]:
+        self._worker("claim", worker_token)
+        out: list[dict[str, Any]] = []
+        for item in self.inbox:
+            tenant = uuid.UUID(item["tenant_id"])
+            row = self.rows.get(tenant, {})
+            if len(out) < limit and item["status"] == "waiting" and item["due"] and row.get("status") == "connected" and row.get("page_id") == item["page_id"]:
+                item["due"] = False
+                out.append({k: item[k] for k in ("id", "tenant_id", "page_id", "leadgen_id", "form_id", "attempts")})
+        return out
+
+    def _item(self, item_id: uuid.UUID) -> dict[str, Any]:
+        return next(i for i in self.inbox if i["id"] == str(item_id))
+
+    def apply(self, worker_token: str, item_id: uuid.UUID, row: dict[str, Any]) -> dict[str, Any]:
+        self._worker("apply", worker_token)
+        if "apply" in self.broken:
+            raise UpstreamError("data layer unreachable")
+        item = self._item(item_id)
+        if self.apply_says is not None:
+            return self.apply_says
+        tenant = uuid.UUID(item["tenant_id"])
+        if self.rows.get(tenant, {}).get("page_id") != item["page_id"]:
+            return {"status": "deferred"}
+        item.update(status="done", reason=None)
+        self.applied.append((tenant, {**row, "external_id": item["leadgen_id"]}))
+        return {"status": "received", "counts": {"ready": 1}, "again": 0, "late": item["late"]}
+
+    def fail(self, worker_token: str, item_id: uuid.UUID, reason: str, permanent: bool) -> None:
+        self._worker("fail", worker_token)
+        item = self._item(item_id)
+        item["reason"] = reason
+        if permanent:
+            item["status"] = "dropped"
+        else:
+            item["attempts"] += 1
+            if item["attempts"] >= 12:
+                item["status"] = "failed"
+
+    def defer(self, worker_token: str, item_id: uuid.UUID, reason: str, seconds: int) -> None:
+        self._worker("defer", worker_token)
+        self._item(item_id).update(reason=reason, wait=seconds)
+
+    def due_again(self) -> None:
+        for item in self.inbox:
+            item["due"] = True
 
 
 class World:

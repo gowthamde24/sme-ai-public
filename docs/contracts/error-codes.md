@@ -12,7 +12,7 @@ Every refusal has one body: `{"error": {"code", "message", "retry_after", "reque
 - Extras are optional and differ by code. The common ones: `reason` (a closed word), `until` (a time), `fields` (the NAMES of the refused fields). Some codes carry others (the Extras column lists the keys per code). They do not repeat what the person submitted. **A client must treat every extra field as optional and ignore one it does not know.**
 - A code the web does not know yet: show `message` (the server's English sentence) or the generic "Something went wrong", plus `request_id`.
 
-## Codes (524)
+## Codes (525)
 
 | Code | Status | Area | Wait | Extras | Sentence the server sends today |
 |---|---|---|---|---|---|
@@ -259,6 +259,7 @@ Every refusal has one body: `{"error": {"code", "message", "retry_after", "reque
 | `meta_page_taken` | 409 | lead_sources |  |  | That Page is connected to another business. It must be disconnected there first. |
 | `meta_page_unavailable` | 409 | lead_sources |  |  | Facebook did not share that Page with us. Connect again and choose it on Facebook. |
 | `meta_permission_missing` | 409 | lead_sources |  |  | Facebook did not give a permission we need. Connect again and allow every permission. |
+| `meta_receiving_unavailable` | 503 | lead_sources |  |  | Not available right now. |
 | `meta_secret_unavailable` | 503 | lead_sources |  |  | The connection's key store did not answer. Try again in a moment. |
 | `meta_signin_expired` | 409 | lead_sources |  |  | The Facebook sign-in has run out. Press Continue with Facebook again. |
 | `meta_source_limit` | 409 | lead_sources |  |  | This workspace has too many lead sources to add another one. |

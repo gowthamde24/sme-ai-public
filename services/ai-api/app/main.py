@@ -197,6 +197,7 @@ from app.lead_sources.form_template_routes import public_router as form_template
 from app.lead_sources.form_template_routes import router as form_template_router
 from app.lead_sources.meta_routes import callback_router as meta_leads_callback_router
 from app.lead_sources.meta_routes import member_router as meta_leads_member_router
+from app.lead_sources.meta_routes import webhook_router as meta_leads_webhook_router
 from app.lead_sources.meta_wiring import build_meta_leads
 from app.lead_sources.routes import public_router as lead_intake_router
 from app.lead_sources.routes import router as lead_sources_router
@@ -582,10 +583,10 @@ def build_runtime(settings: Settings) -> Runtime | None:
         settings, config.rest_url, f"{config.supabase_url}/auth/v1", config.anon_key, key_ring
     )
     # "Connect with Facebook" (META_LEADS_CONNECT): None while off
-    lead_sources.meta_leads = build_meta_leads(
+    lead_sources.attach_meta_leads(build_meta_leads(
         settings, config.rest_url, f"{config.supabase_url}/auth/v1", config.anon_key,
         workspace_secrets,
-    )
+    ))
     return Runtime(
         verifier=TokenVerifier.from_config(config),
         repository=PostgrestTenantRepository(config.rest_url, config.anon_key),
@@ -1793,6 +1794,7 @@ def create_app(settings: Settings | None = None, *, runtime: Runtime | None = No
     app.include_router(google_calendar_member_router)
     app.include_router(google_calendar_public_router)
     app.include_router(meta_leads_callback_router)
+    app.include_router(meta_leads_webhook_router)
     app.include_router(calendar_in_member_router)
     app.include_router(calendar_in_public_router)
     app.include_router(policy_router)

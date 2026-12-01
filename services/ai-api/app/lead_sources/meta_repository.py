@@ -34,6 +34,11 @@ class MetaLeadsRepository(Protocol):
     def flag(self, worker_token: str, tenant_id: uuid.UUID, page_id: str, problem: str) -> None: ...
     def purges(self, worker_token: str, limit: int) -> list[dict[str, Any]]: ...
     def purged(self, worker_token: str, tenant_id: uuid.UUID, token: bool, signin: bool, signin_at: str | None) -> None: ...
+    def receive(self, worker_token: str, leads: list[dict[str, str | None]]) -> dict[str, Any]: ...
+    def claim(self, worker_token: str, limit: int) -> list[dict[str, Any]]: ...
+    def apply(self, worker_token: str, item_id: uuid.UUID, row: dict[str, Any]) -> dict[str, Any]: ...
+    def fail(self, worker_token: str, item_id: uuid.UUID, reason: str, permanent: bool) -> None: ...
+    def defer(self, worker_token: str, item_id: uuid.UUID, reason: str, seconds: int) -> None: ...
 
 
 class PostgrestMetaLeadsRepository:
@@ -69,3 +74,18 @@ class PostgrestMetaLeadsRepository:
 
     def purged(self, worker_token: str, tenant_id: uuid.UUID, token: bool, signin: bool, signin_at: str | None) -> None:
         self._rpc.object(worker_token, "scheduler_meta_leads_purged", {"p_tenant_id": str(tenant_id), "p_token": token, "p_signin": signin, "p_signin_at": signin_at})
+
+    def receive(self, worker_token: str, leads: list[dict[str, str | None]]) -> dict[str, Any]:
+        return self._rpc.object(worker_token, "scheduler_meta_leads_receive", {"p_items": leads})
+
+    def claim(self, worker_token: str, limit: int) -> list[dict[str, Any]]:
+        return self._rpc.array(worker_token, "scheduler_meta_leads_claim", {"p_limit": limit})
+
+    def apply(self, worker_token: str, item_id: uuid.UUID, row: dict[str, Any]) -> dict[str, Any]:
+        return self._rpc.object(worker_token, "scheduler_meta_leads_apply", {"p_item_id": str(item_id), "p_row": row})
+
+    def fail(self, worker_token: str, item_id: uuid.UUID, reason: str, permanent: bool) -> None:
+        self._rpc.object(worker_token, "scheduler_meta_leads_fail", {"p_item_id": str(item_id), "p_reason": reason, "p_permanent": permanent})
+
+    def defer(self, worker_token: str, item_id: uuid.UUID, reason: str, seconds: int) -> None:
+        self._rpc.object(worker_token, "scheduler_meta_leads_defer", {"p_item_id": str(item_id), "p_reason": reason, "p_seconds": seconds})

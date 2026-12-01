@@ -443,6 +443,12 @@ class LeadSourcesService:
     def sources(self, token: str, tenant_id: uuid.UUID) -> list[dict[str, Any]]:
         return [self._source_out(s) for s in self.repo.sources(token, tenant_id)]
 
+    def attach_meta_leads(self, meta_leads: Any) -> None:
+        """"Connect with Facebook" (None while off): its fetched leads are cleaned and followed up exactly like every other source's."""
+        from app.lead_sources.meta_inbox import Arrivals
+
+        self.meta_leads = meta_leads.bind(Arrivals(prepare=self.prepare, arrived=self._first_touch)) if meta_leads is not None else None
+
     # ------------------------------------------------------------------------------------------------------------- the Sources page (job EB part B)
     def cards(self, token: str, tenant_id: uuid.UUID) -> list[dict[str, Any]]:
         """The cards: one clear action and a live status each, in plain words."""

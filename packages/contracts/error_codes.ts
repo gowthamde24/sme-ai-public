@@ -243,6 +243,7 @@ export const API_ERROR_CODES = [
   "meta_page_taken",
   "meta_page_unavailable",
   "meta_permission_missing",
+  "meta_receiving_unavailable",
   "meta_secret_unavailable",
   "meta_signin_expired",
   "meta_source_limit",

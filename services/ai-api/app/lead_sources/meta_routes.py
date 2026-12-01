@@ -4,17 +4,21 @@
   GET  /v1/tenants/{tenant_id}/lead-sources/meta/pages                Owner, Admin: {items: [{id, name, selected}]}
   POST /v1/tenants/{tenant_id}/lead-sources/meta/pages/{page_id}/select   Owner, Admin (second factor as for connect): {id, name, selected}
   GET  /v1/integrations/meta-leads/callback                           PUBLIC (Facebook sends the browser): 303 to the web's Lead sources page with ?meta=connected|denied|missing_permission|expired|error
+  GET  /v1/webhooks/meta-leads                                        PUBLIC: Meta's handshake (META_LEADS_VERIFY_TOKEN)
+  POST /v1/webhooks/meta-leads                                        PUBLIC: the ONE webhook of the app for every Page, signed with the app secret; the lead ids are kept, then 200; 503 if they cannot be
 
 NOTE: no `from __future__ import annotations` here (the dependencies are attached to the endpoint signatures at registration time)."""
 
+import asyncio
+import json
 import logging
 from typing import Annotated, Any
 
-from fastapi import APIRouter, Depends, Request
-from fastapi.responses import RedirectResponse, Response
+from fastapi import APIRouter, Depends, Header, Query, Request
+from fastapi.responses import PlainTextResponse, RedirectResponse, Response
 
 from app.auth.deps import Runtime, TenantContext, get_runtime, require_tenant_role
-from app.errors import not_found
+from app.errors import ApiError, not_found
 from app.lead_sources import consent_tick
 from app.lead_sources.meta_connect import MetaLeadsService
 from app.tenancy.models import Role
@@ -27,6 +31,8 @@ callback_router = APIRouter(prefix="/v1/integrations/meta-leads", tags=["lead-so
 RuntimeDep = Annotated[Runtime, Depends(get_runtime)]
 Manager = Annotated[TenantContext, Depends(require_tenant_role(Role.OWNER, Role.ADMIN))]
 ManagerStrong = Annotated[TenantContext, Depends(require_tenant_role(Role.OWNER, Role.ADMIN, strong=True))]
+webhook_router = APIRouter(prefix="/v1/webhooks/meta-leads", tags=["webhooks"])
+MAX_DELIVERY = 1_048_576   # Meta batches up to 1,000 updates in one delivery
 _NO_STORE = {"Cache-Control": "no-store", "Referrer-Policy": "no-referrer", "X-Robots-Tag": "noindex, nofollow"}
 
 
@@ -40,8 +46,6 @@ def meta_leads(runtime: Runtime) -> MetaLeadsService:
 @member_router.post("/connect")
 async def meta_connect(request: Request, ctx: ManagerStrong, runtime: RuntimeDep, response: Response) -> dict[str, Any]:
     """Start connecting Facebook: the address of Facebook's own screen. With JOBS on the body must carry `consent_confirmed: true` (422 `consent_required`: nothing is started)."""
-    import asyncio
-
     service = meta_leads(runtime)
     body: Any = None
     if runtime.jobs is not None:
@@ -81,3 +85,36 @@ def meta_callback(request: Request, runtime: RuntimeDep) -> Response:
         logger.error("meta callback failed: %s", exc.__class__.__name__)
         target = service.back(None, "error")
     return RedirectResponse(target, status_code=303, headers=_NO_STORE)
+
+
+async def _bounded(request: Request, limit: int) -> bytes:
+    declared = request.headers.get("content-length")
+    if declared and declared.isdigit() and int(declared) > limit:
+        raise ApiError(413, "too_large", "Too large.")
+    data = await request.body()
+    if len(data) > limit:
+        raise ApiError(413, "too_large", "Too large.")
+    return data
+
+
+@webhook_router.get("")
+def meta_webhook_verify(
+    runtime: RuntimeDep,
+    hub_mode: Annotated[str | None, Query(alias="hub.mode")] = None,
+    hub_verify_token: Annotated[str | None, Query(alias="hub.verify_token")] = None,
+    hub_challenge: Annotated[str | None, Query(alias="hub.challenge")] = None,
+) -> PlainTextResponse:
+    return PlainTextResponse(meta_leads(runtime).verify(hub_mode, hub_verify_token, hub_challenge))
+
+
+@webhook_router.post("")
+async def meta_webhook(request: Request, runtime: RuntimeDep, x_hub_signature_256: Annotated[str | None, Header()] = None) -> dict[str, bool]:
+    """Every Page's new leads. The database work runs off the event loop; the leads themselves are fetched after the answer."""
+    service = meta_leads(runtime)
+    raw = await _bounded(request, MAX_DELIVERY)
+    try:
+        payload: object = json.loads(raw or b"null")
+    except ValueError:
+        payload = None   # the signature is still checked first
+    await asyncio.to_thread(service.receive, raw, x_hub_signature_256, payload)
+    return {"ok": True}

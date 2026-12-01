@@ -3022,6 +3022,18 @@
       "extras": []
     },
     {
+      "code": "meta_receiving_unavailable",
+      "statuses": [
+        503
+      ],
+      "areas": [
+        "lead_sources"
+      ],
+      "default_message": "Not available right now.",
+      "wait": false,
+      "extras": []
+    },
+    {
       "code": "meta_secret_unavailable",
       "statuses": [
         503

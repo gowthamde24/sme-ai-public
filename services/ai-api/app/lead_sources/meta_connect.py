@@ -10,6 +10,7 @@ Two rules everything here keeps:
 from __future__ import annotations
 
 import hashlib
+import hmac
 import logging
 import re
 import urllib.parse
@@ -18,16 +19,19 @@ from typing import Any, Protocol
 
 from app.errors import ApiError, not_found
 from app.google_calendar.state import StateSigner
-from app.lead_sources.meta import MetaError
+from app.lead_sources.meta import MetaError, signature_ok
 from app.lead_sources.meta_graph import REQUIRED_PERMISSIONS, MetaLeadsApi, MetaPageAccess
+from app.lead_sources.meta_inbox import BATCH, Arrivals, MetaLeadsInbox
 from app.lead_sources.meta_repository import MetaLeadsRepository, MetaLinkStateError
 from app.lead_sources.meta_secrets import MetaLeadsSecrets
-from app.tenancy.repository import Forbidden, RepositoryError
+from app.scheduler.session import SignInError
+from app.tenancy.repository import Forbidden, RepositoryError, TokenRejected
 from app.workspace_secrets import SecretStoreError
 
 logger = logging.getLogger("app.lead_sources.meta_connect")
 
 CALLBACK_PATH = "/v1/integrations/meta-leads/callback"
+WORKER_ROUNDS = 3   # batches of leads one tick fetches
 _PAGE_ID = re.compile(r"[0-9]{1,32}")
 
 # the refusals of the Page list and the Page choice: (status, code, message)
@@ -42,6 +46,7 @@ TRY_LATER = (429, "meta_try_later", "Too many connection attempts. Try again in 
 META_DOWN = (502, "meta_unavailable", "Facebook did not answer. Try again in a moment.")
 SECRETS_DOWN = (503, "meta_secret_unavailable", "The connection's key store did not answer. Try again in a moment.")
 NOT_CONNECTED = (409, "not_connected", "Connect with Facebook first.")
+RECEIVING_DOWN = (503, "meta_receiving_unavailable", "Not available right now.")
 
 
 class TokenSource(Protocol):
@@ -68,6 +73,12 @@ class MetaLeadsService:
         self.base = public_base_url.rstrip("/")
         self.redirect_uri = self.base + CALLBACK_PATH
         self._web = web_base_url.rstrip("/")
+        self.inbox: MetaLeadsInbox | None = None
+
+    def bind(self, arrivals: Arrivals) -> MetaLeadsService:
+        """Connect receiving to the lead sources (how a row is cleaned, what runs when it has arrived)."""
+        self.inbox = MetaLeadsInbox(self.repo, self.graph, self.secrets, arrivals)
+        return self
 
     def __repr__(self) -> str:
         return "MetaLeadsService(<configured>)"
@@ -220,3 +231,60 @@ class MetaLeadsService:
         if result != "claimed":
             raise ApiError(*{"taken": PAGE_TAKEN, "disconnect_first": DISCONNECT_FIRST, "limit": SOURCE_LIMIT}.get(result, META_DOWN))
         return {"id": page.id, "name": page.name, "selected": True}
+
+    # ------------------------------------------------------------------------------------------------------------- the worker's pass
+    def run(self, worker_token: str) -> None:
+        """Every tick: leads that are due are fetched (first tries that failed, retries), and tokens that must be forgotten are deleted from the secret store."""
+        if self.inbox is not None:
+            for _ in range(WORKER_ROUNDS):
+                if self.inbox.process_due(worker_token)["claimed"] < BATCH:
+                    break
+        self.clean_secrets(worker_token)
+
+    def clean_secrets(self, worker_token: str, limit: int = 20) -> int:
+        """Deletes what the database says must go (a finished or expired sign-in, a removed Page token), then says so. What cannot be deleted now is asked again next time. How many are done."""
+        done = 0
+        for item in self.repo.purges(worker_token, limit):
+            tenant_id = uuid.UUID(str(item["tenant_id"]))
+            token, signin = item.get("token") is True, item.get("signin") is True
+            try:
+                if token:
+                    self.secrets.delete_page(tenant_id)
+                if signin:
+                    self.secrets.delete_signin(tenant_id)
+            except SecretStoreError as exc:
+                logger.warning("meta: a token waits to be deleted (%s)", exc.__class__.__name__)
+                continue
+            self.repo.purged(worker_token, tenant_id, token, signin, item.get("signin_at"))
+            done += 1
+        return done
+
+    # ------------------------------------------------------------------------------------------------------------- the app-level webhook
+    def verify(self, mode: str | None, verify_token: str | None, challenge: str | None) -> str:
+        """Meta's handshake when the webhook is saved in the app dashboard."""
+        if mode != "subscribe" or not self.verify_token or not verify_token or not hmac.compare_digest(verify_token.encode(), self.verify_token.encode()):
+            raise ApiError(403, "forbidden", "Not allowed.")
+        return (challenge or "")[:200]
+
+    def _worker(self) -> str:
+        try:
+            return self.scheduler.token()
+        except SignInError:
+            raise ApiError(*RECEIVING_DOWN) from None
+
+    def receive(self, raw: bytes, signature: str | None, payload: object) -> None:
+        """A signed delivery: the ids are kept, THEN Meta is answered; the leads are fetched at once in a thread. Anything that stops the ids being kept answers an error, so Meta sends them again."""
+        if not signature_ok(self.app_secret, raw, signature):
+            raise ApiError(401, "unauthorized", "Not allowed.")
+        if self.inbox is None:
+            raise ApiError(*RECEIVING_DOWN)
+        try:
+            totals = self.inbox.store(self._worker(), payload)
+        except TokenRejected:
+            self.scheduler.invalidate()
+            raise ApiError(*RECEIVING_DOWN) from None
+        except RepositoryError as exc:
+            logger.error("meta webhook: the delivery could not be kept (%s)", exc.__class__.__name__)
+            raise ApiError(*RECEIVING_DOWN) from None
+        if totals["stored"] or totals["already"]:
+            self.inbox.kick(self.scheduler.token, self.scheduler.invalidate)

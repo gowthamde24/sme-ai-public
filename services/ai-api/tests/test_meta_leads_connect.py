@@ -30,7 +30,7 @@ RETURN = f"{WEB}/app/tenants/{TENANT_A.id}/lead-sources?meta="
 
 def api(world: World | None, **kw: Any) -> tuple[Any, LeadSourcesService]:
     service = LeadSourcesService(FakeLeadSourcesRepository(), receiver=Receiver(), public_base_url=BASE)
-    service.meta_leads = world.service if world is not None else None
+    service.attach_meta_leads(world.service if world is not None else None)
     client, _ = make_client(lead_sources=service, **kw)
     return client, service
 
