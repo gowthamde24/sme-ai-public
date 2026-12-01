@@ -18,6 +18,7 @@ import logging
 import re
 import time
 import unicodedata
+from collections import deque
 from collections.abc import Awaitable, Callable
 from contextlib import suppress
 from typing import Any, Literal, Protocol
@@ -118,6 +119,9 @@ class PhoneLine:
         self._down: Resampler | None = None
         self._up: Resampler | None = None
         self._play_until = 0.0         # when the provider will have played everything we sent
+        # measurement only: when each piece of our audio left for the provider, and when each turn's checkpoint should have finished playing by our own clock
+        self._sent_times: deque[float] = deque(maxlen=400)
+        self._marks_due: dict[str, tuple[float, float]] = {}   # name -> (should have played by, sent at)
         self._began = clock()
         self._barge_threshold = barge_threshold
         self.stop_speech_ms = STOP_SPEECH_MS if barge_ms == 160 else barge_ms   # (barge_ms: tests may set their own)
@@ -287,6 +291,7 @@ class PhoneLine:
             self._listen(pcm, speaking)
         elif isinstance(event, exotel.Mark):
             self._marks_played.add(event.name)   # the provider says a checkpoint has played
+            self._note_mark_played(event.name)
         elif isinstance(event, exotel.Dtmf):
             self.dtmf.append(event.digit)
             self._q.put_nowait(("text", {"type": "dtmf", "digit": event.digit}))
@@ -545,6 +550,9 @@ class PhoneLine:
             return
         self._seq += 1
         self._mark_sent_at = self._clock()
+        self._marks_due[f"turn-{self._seq}"] = (max(self._play_until, self._mark_sent_at), self._mark_sent_at)
+        while len(self._marks_due) > 20:
+            del self._marks_due[next(iter(self._marks_due))]
         await self._wire.send_text(self._p.mark_message(self.start.stream_sid, f"turn-{self._seq}"))
 
     async def _emit(self, chunk: bytes, *, keep: bool = True, bed: bool = True) -> None:
@@ -567,7 +575,24 @@ class PhoneLine:
             self.first_out_s = self._clock() - self._began
         now = self._clock()
         self._play_until = max(self._play_until, self._bed_until, now) + len(chunk) / 2 / self.rate   # (behind the one bed piece that may still be queued)
+        self._sent_times.append(now)
         await self._wire.send_text(self._p.media_message(self.start.stream_sid, chunk, self.rate))
+
+    @property
+    def barge_threshold(self) -> float:
+        """How loud a sound on this line has to be to count as the caller (raised from the line's own quiet level)."""
+        return self._barge_threshold
+
+    def first_sent_at_or_after(self, moment: float) -> float | None:
+        """When the first piece of our audio from `moment` on was handed to the provider (None: none was, or it is too long ago to know). Measurement only."""
+        return next((t for t in self._sent_times if t >= moment), None)
+
+    def _note_mark_played(self, name: str) -> None:
+        """The provider says a turn has played. Logged: how much later that word came than our own clock expected, which is the way there, the provider's own queue and the way back together.
+        Not logged for a turn the caller cut off. Measurement only."""
+        due = self._marks_due.pop(name, None)
+        if due is not None and self._last_clear_at < due[1]:
+            log.info("phone_mark_played mark=%s late_ms=%d", name if name.startswith("turn-") and name[5:].isdigit() else "other", round((self._clock() - due[0]) * 1000))
 
     async def hang_up(self, reason: str) -> None:
         """We end the call: first let the provider finish playing what we sent (a goodbye cut in half is rude), then close. The last line must have fully played: our own estimate of the playing time, then the provider's own "played"

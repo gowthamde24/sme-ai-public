@@ -177,7 +177,8 @@ class Conversation:
         """One caller turn. With semantic turns on, a thought that is not finished ("2000 sq ft ki...") is not answered: the line is listened to for a little longer and what comes next is joined to it."""
         set_silence = getattr(self.stt, "set_silence_ms", None)
         if self.semantic_turns and set_silence is not None:
-            set_silence(self.pauses.silence_ms(endpoint_ms(self.session.language)))   # the speaker's own pause, learned in this session
+            tm.quiet_set_ms = self.pauses.silence_ms(endpoint_ms(self.session.language))
+            set_silence(tm.quiet_set_ms)   # the speaker's own pause, learned in this session
         parts: list[str] = [heard] if heard else []
         gap_from: float | None = None
         self._command_turn = False
@@ -244,6 +245,7 @@ class Conversation:
                         await self.interrupt()
                 elif ev.kind == "speech_end":
                     tm.eot_at = now
+                    tm.last_voice_at = getattr(source, "last_voice_at", None)
                     self._start_audio_job()
                     if self.can_speculate and self._last_partial:
                         self._cancel_timer()
@@ -252,6 +254,7 @@ class Conversation:
                     tm.final_at = now
                     if tm.eot_at is None:
                         tm.eot_at = now
+                        tm.last_voice_at = getattr(source, "last_voice_at", None)
                     self._cancel_timer()
                     if self._spec is not None and _same_words(self._spec.text, ev.text) is False:
                         self._drop_spec()   # what was confirmed is not what the model was started on

@@ -40,6 +40,8 @@ class TurnTimings:
     tts_request_at: float | None = None
     first_audio_at: float | None = None
     filler_at: float | None = None
+    last_voice_at: float | None = None   # measurement only: when the caller was last heard, taken when the recogniser said they stopped (None: the source does not say)
+    quiet_set_ms: int | None = None      # measurement only: the quiet the recogniser was told to wait for this turn
     done_at: float | None = None
     model_tier: str = ""
     tts_engine: str = ""  # which voice engine spoke the turn (cartesia | sarvam_v4); empty for a part that does not say
@@ -65,6 +67,17 @@ class TurnTimings:
     def eot_ms(self) -> float | None:
         """Silence the recogniser waited, plus its own delay, after the caller stopped."""
         return self._ms(self.end_of_speech_at, self.eot_at)
+
+    @property
+    def heard_quiet_ms(self) -> float | None:
+        """From the caller last being heard to the end-of-turn decision: the wait before any of the other numbers starts. `eot_ms` reads 0 on a real call (both its ends are the same event)."""
+        return self._ms(self.last_voice_at, self.eot_at)
+
+    @property
+    def from_last_voice_ms(self) -> float | None:
+        """From the caller last being heard to our first sound leaving for the line (a filler counts). The line itself, both ways, comes on top."""
+        times = [t for t in (self.filler_at, self.first_audio_at) if t is not None]
+        return self._ms(self.last_voice_at, min(times)) if times else None
 
     @property
     def stt_final_ms(self) -> float | None:

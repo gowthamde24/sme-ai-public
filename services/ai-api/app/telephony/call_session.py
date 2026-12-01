@@ -19,9 +19,10 @@ from contextlib import suppress
 from dataclasses import dataclass
 from typing import Any, Protocol
 
+from app.browser_voice.audio import VOICE_THRESHOLD
 from app.browser_voice.limits import Ledger, Limits, Usage
 from app.browser_voice.session import Kind, Parts, VoiceSession
-from app.conversation.parts import StreamingLlm
+from app.conversation.parts import StreamingLlm, TurnTimings
 from app.conversation.turntaking import is_goodbye
 from app.ops.usage import UsageRecorder, record_best_effort
 from app.talk_training import follow_up as follow_up_mod
@@ -93,6 +94,12 @@ class CallVoiceSession(VoiceSession):
 
     closing = False   # the goodbye has been said (owner, 11 Nov 2026): no "are you there?" check and no second goodbye after it; the line closes when the closing line has played
     invite_open = False   # we asked "anything else?" (1 Dec 2026): a few quiet seconds after it, one short goodbye; no "are you there?" in between
+
+    def _line_numbers(self, tm: TurnTimings) -> str:
+        """send_wait_ms: from the first voice audio of the answer being in hand to the first piece of it handed to the provider (the line's real-time pacing, and a filler still playing). Measurement only."""
+        line = getattr(getattr(self, "socket", None), "_line", None)
+        sent = line.first_sent_at_or_after(tm.first_audio_at) if line is not None and tm.first_audio_at is not None else None
+        return " send_wait_ms=-" if sent is None or tm.first_audio_at is None else f" send_wait_ms={round((sent - tm.first_audio_at) * 1000)}"
 
     def _tune_fillers(self) -> None:
         """Owner, 30 Nov 2026 ("one moment" was said between every answer): a call says it only when the answer is really late, once, never on two turns running, and never after a yes or no, a goodbye or
@@ -391,6 +398,7 @@ async def run_call(
     usage = Usage()
     kwargs: dict[str, Any] = {"clock": clock} if clock is not None else {}
     session = CallVoiceSession(DtmfSocket(line, on_digit), parts, tenant_id=plan.tenant_id, user_id=plan.call_id, language=plan.language, limits=limits, ledger=ledger, usage=usage, token="", mode="live", **kwargs)
+    session.bus.voice_threshold = lambda: max(VOICE_THRESHOLD, float(line.barge_threshold))   # measurement only: a noisy line's own level, so its hiss does not read as the caller still speaking
     if hasattr(line, "notice_speaker"):   # the take-over announcement (TAKEOVER_ANNOUNCE) is spoken in the call's own voice and language
         line.notice_speaker = lambda: session._say(persona.TAKE_OVER_NOTICE.get(session.language, persona.TAKE_OVER_NOTICE["en"]))
     holder["s"] = session
