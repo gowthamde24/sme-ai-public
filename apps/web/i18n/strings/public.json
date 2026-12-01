@@ -691,10 +691,10 @@
   }
  },
  "pub.help.sources.d": {
-  "en": "Website forms and files. Facebook and Instagram are not open yet.",
-  "te": "వెబ్‌సైట్ ఫారమ్‌లు, ఫైల్స్. Facebook, Instagram ఇంకా మొదలవలేదు.",
-  "hi": "वेबसाइट फ़ॉर्म और फ़ाइलें। Facebook और Instagram अभी चालू नहीं हैं।",
-  "kn": "ವೆಬ್‌ಸೈಟ್ ಫಾರ್ಮ್‌ಗಳು ಮತ್ತು ಫೈಲ್‌ಗಳು. Facebook ಮತ್ತು Instagram ಇನ್ನೂ ಶುರುವಾಗಿಲ್ಲ.",
+  "en": "Website forms and files. Facebook and Instagram lead ads are not open yet.",
+  "te": "వెబ్‌సైట్ ఫారమ్‌లు, ఫైల్స్. Facebook, Instagram లీడ్ యాడ్స్ ఇంకా మొదలవలేదు.",
+  "hi": "वेबसाइट फ़ॉर्म और फ़ाइलें। Facebook और Instagram के लीड ऐड अभी चालू नहीं हैं।",
+  "kn": "ವೆಬ್‌ಸೈಟ್ ಫಾರ್ಮ್‌ಗಳು ಮತ್ತು ಫೈಲ್‌ಗಳು. Facebook ಮತ್ತು Instagram ಲೀಡ್ ಆ್ಯಡ್‌ಗಳು ಇನ್ನೂ ಶುರುವಾಗಿಲ್ಲ.",
   "status": {
    "te": "draft",
    "hi": "draft",
