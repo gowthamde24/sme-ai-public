@@ -249,3 +249,30 @@ def test_off_the_list_the_way_out_stays_open_to_who_holds_a_connection_and_to_no
     assert client.post(f"{A}/meta/disconnect", headers=owner(), json={}).status_code == 200
     assert world.repo.rows[TENANT_A.id]["status"] == "disconnected" and world.graph.subscribed == set() and world.stored() == ""
     assert client.post(f"{A}/meta/disconnect", headers=owner(), json={}).status_code == 404, "holding nothing now: as if the feature did not exist"
+
+
+def test_off_the_list_the_card_says_it_can_be_disconnected_only_while_something_is_held() -> None:
+    from app.lead_sources.service import LeadSourcesService
+    from tests.dr_sources_fakes import FakeLeadSourcesRepository, Receiver
+    from tests.fakes import make_client
+    from tests.meta_leads_fakes import BASE
+
+    world = World()
+    service = LeadSourcesService(FakeLeadSourcesRepository(), receiver=Receiver(), public_base_url=BASE)
+    service.attach_meta_leads(world.service)
+    client, _ = make_client(lead_sources=service)
+
+    def card(who: str = "a_owner") -> dict[str, Any]:
+        got = client.get(f"/v1/tenants/{TENANT_A.id}/lead-sources/cards", headers=owner(who))
+        assert got.status_code == 200, got.text
+        return next(c for c in got.json()["items"] if c["kind"] == "meta")
+
+    world.service.allowed = frozenset()
+    nothing = card()
+    assert nothing["can_disconnect"] is False
+    world.service.allowed = None
+    world.connect_page(TENANT_A.id)
+    world.service.allowed = frozenset()
+    held = card()
+    assert held == {**nothing, "can_disconnect": True}, "everything else is the card of a system without the feature"
+

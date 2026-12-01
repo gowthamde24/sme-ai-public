@@ -475,7 +475,18 @@ class LeadSourcesService:
                 meta_state = connect.repo.status(token, tenant_id)
             except Exception as exc:   # noqa: BLE001 - a card never fails the page
                 logger.warning("facebook connection state not read: %s", exc.__class__.__name__)
-        return cards_mod.build_cards(sources, stats, available, meta_state=meta_state)
+        cards = cards_mod.build_cards(sources, stats, available, meta_state=meta_state)
+        if self.meta_leads is not None and meta_state is None and not self.meta_leads.allows(tenant_id) and self._holds_meta(token, tenant_id):
+            # taken off META_CONNECT_TENANTS while holding a Page or a sign-in: the card stays as if off, and says it can be disconnected (the one door left open to it)
+            cards = [{**card, "can_disconnect": True} if card.get("kind") == "meta" else card for card in cards]
+        return cards
+
+    def _holds_meta(self, token: str, tenant_id: uuid.UUID) -> bool:
+        try:
+            return bool(self.meta_leads.holds(token, tenant_id))   # the database answers an Owner or an Admin; anybody else is offered nothing
+        except Exception as exc:   # noqa: BLE001 - a card never fails the page
+            logger.warning("facebook connection state not read: %s", exc.__class__.__name__)
+            return False
 
     def email_address(self, token: str, tenant_id: uuid.UUID, *, rotate: bool = False) -> dict[str, Any]:
         """The workspace's forwarding address (made on first use, shown again as often as asked; `rotate` makes a new one and the old one stops working)."""
