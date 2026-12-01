@@ -104,6 +104,8 @@ select pg_temp.w($q$select public.scheduler_outreach_scan(100)::text$q$);
 select is((select string_agg(i.status || ':' || coalesce(i.reason, ''), ',') from public.outreach_items i join public.contacts k on k.id = i.contact_id where k.tenant_id = tests.tid('a') and k.full_name = 'Fb Late'), 'skipped:excluded', 'G3 the late one is dealt with: no call is planned, now or at a later scan');
 select ok(exists (select 1 from public.outreach_items i join public.contacts k on k.id = i.contact_id where k.tenant_id = tests.tid('a') and k.full_name = 'Fb Fresh' and i.reason is distinct from 'excluded'), 'G4 the fresh one is the rule''s');
 select is((select phone_consent::text from public.contacts where tenant_id = tests.tid('a') and full_name = 'Fb Late'), 'granted', 'G5 its consent is applied as for a live lead');
+select ok((select a.received_at < now() - interval '24 hours' from public.lead_arrivals a join public.contacts k on k.id = a.contact_id where k.tenant_id = tests.tid('a') and k.full_name = 'Fb Late'), 'G6 its arrival carries the time Meta announced it, not today''s');
+select ok((select a.received_at > now() - interval '1 hour' from public.lead_arrivals a join public.contacts k on k.id = a.contact_id where k.tenant_id = tests.tid('a') and k.full_name = 'Fb Fresh'), 'G7 a fresh one arrives now, whatever the row said');
 
 select * from finish();
 rollback;

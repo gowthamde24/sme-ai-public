@@ -4,7 +4,8 @@
 --   * Each waiting lead is then fetched (at once by the API, again by the worker). A fetch that fails is tried again, later each time; after 12 failures, or 7 days of waiting, it is shown as failed.
 --   * A lead is written only through the arrival door every other source uses (public.scheduler_lead_intake_live), into the source of the connection that holds ITS Page, under ITS Meta id: consent,
 --     duplicates, repeat enquiries, rate caps and the real-data gate are the same as ever.
---   * A lead stored more than 24 hours after Meta announced it (a long fault, a reconnect) starts NO automatic call or message: it is shown, and the business decides.
+--   * A lead stored more than 24 hours after Meta announced it (a long fault, a reconnect) starts NO automatic call or message: it is shown, and the business decides. Its arrival carries the time Meta
+--     announced it, so the 7-day call-back proof counts from then.
 -- All of it is the registered worker account's (app.is_scheduler()).
 
 -- one more try later, or "failed" after the twelfth: 1, 5, 15 minutes, 1, 3, 6, 12 hours, then daily
@@ -132,7 +133,9 @@ begin
   if not found then
     return jsonb_build_object('status', 'paused');
   end if;
-  v_out := public.scheduler_lead_intake_live(s.token_hash, jsonb_build_array(p_row || jsonb_build_object('external_id', i.leadgen_id)));
+  -- stored long after Meta announced it (see below)? Then the arrival carries the time Meta announced it, never today's: what asks "did this person enquire in the last 7 days" must not take an old enquiry for new
+  v_late := i.received_at < app.outbox_now() - interval '24 hours';
+  v_out := public.scheduler_lead_intake_live(s.token_hash, jsonb_build_array((p_row - 'received_at') || jsonb_build_object('external_id', i.leadgen_id) || case when v_late then jsonb_build_object('received_at', i.received_at) else '{}'::jsonb end));
   if v_out ->> 'status' = 'rate' then
     update integrations.meta_lead_inbox set next_attempt_at = app.outbox_now() + interval '2 minutes', last_reason = 'rate' where id = i.id;
     return jsonb_build_object('status', 'rate');
@@ -168,10 +171,9 @@ begin
   end if;
   perform public.scheduler_lead_activity(s.token_hash, v_outcome, v_reason, false);
   -- late: every standing rule is told this arrival is already dealt with, in the same transaction, so no scan can plan a call or a message for it
-  v_late := i.received_at < app.outbox_now() - interval '24 hours';
   if v_late then
     insert into public.outreach_items (tenant_id, rule_id, contact_id, lead_id, status, reason, arrival_at)
-    select l.tenant_id, r.id, l.contact_id, l.id, 'skipped', 'excluded', app.outbox_now()
+    select l.tenant_id, r.id, l.contact_id, l.id, 'skipped', 'excluded', i.received_at
       from integrations.lead_items li
       join public.leads l on l.tenant_id = li.tenant_id and l.id = li.lead_id and l.contact_id is not null
       join public.outreach_rules r on r.tenant_id = l.tenant_id and r.source = s.tag
