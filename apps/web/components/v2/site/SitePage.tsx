@@ -38,7 +38,7 @@ export function SitePage({ lang, theme, target, actions }: { lang: SiteLang; the
   else if (target.page === "status") body = <StatusPublic p={p} health={actions.health} />;
   else if (target.page === "acceptable-use") body = <RulesPage t={t} p={p} kind="aup" />;
   else if (target.page === "refunds") body = <RulesPage t={t} p={p} kind="refund" />;
-  else if (target.page === "talk-to-us") body = <TalkPage p={p} lang={lang} action={actions.talk} />;
+  else if (target.page === "talk-to-us") body = <TalkPage t={t} p={p} lang={lang} action={actions.talk} />;
   else body = <HelpCenter t={t} p={p} lang={lang} />;
   return (
     <SiteShell lang={lang} theme={theme} t={t} target={target}>

@@ -195,8 +195,27 @@ describe("Talk to us", () => {
     await waitFor(() => expect(screen.getByText("busy")).toBeInTheDocument());
   });
 
+  it("with the form switched off there is no form, no thank-you and no reply time: plain words, WhatsApp and the e-mail address, in every language the page is served in", () => {
+    for (const value of ["off", ""]) {
+      vi.stubEnv("WAITLIST", value);
+      for (const lang of SITE_LANGS) {
+        const out = html(lang, page("talk-to-us"));
+        expect(out, lang).toContain('data-part="talk-closed"');
+        expect(out, lang).not.toMatch(/id="tk-|type="checkbox"|<form/);
+        expect(out, lang).toContain('href="https://wa.me/');
+        expect(out, lang).toContain('href="mailto:hello@stack19.com"');
+        expect(text(out), lang).not.toMatch(/pub\.talk\./);
+      }
+      const en = text(html("en", page("talk-to-us")));
+      expect(en).toContain("This form is not open yet.");
+      expect(en).not.toMatch(/thank you|within a day|we will be in touch/i);
+    }
+    vi.unstubAllEnvs();
+  });
   it("is plain labelled fields: name, phone or e-mail, kind of business, a good time, what you sell, the consent box; no sentence form", () => {
+    vi.stubEnv("WAITLIST", "mock"); // the form is drawn only where it can store (or in review's mock mode)
     const out = html("en", page("talk-to-us"));
+    vi.unstubAllEnvs();
     for (const id of ["tk-name", "tk-contact", "tk-type", "tk-time", "tk-what"]) expect(out).toContain(`id="${id}"`);
     expect(out).toContain('type="checkbox"');
     const host = document.createElement("div");

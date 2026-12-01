@@ -54,10 +54,12 @@ describe("Talk to us: what the server accepts", () => {
   it("an unknown type or time becomes 'other' and 'morning', never trusted", () => {
     expect(readTalk({ ...good, type: "<script>", time: "midnight" })).toMatchObject({ value: { type: "other", time: "morning" } });
   });
-  it("stores nothing for now and says ok", async () => {
+  it("never says ok for a request it did not store: switched off it answers 'down'; only review's mock mode keeps nothing and says ok", async () => {
     const r = readTalk(good);
     if (!r.ok) throw new Error("x");
-    expect(await storeTalk(r.value)).toEqual({ ok: true }); // mock or off: kept nowhere, as before
+    expect(await storeTalk(r.value, "off")).toEqual({ ok: false, error: "down" });
+    expect(await storeTalk(r.value)).toEqual({ ok: false, error: "down" }); // nothing set (the app's own mode): off
+    expect(await storeTalk(r.value, "mock")).toEqual({ ok: true });
   });
 });
 
