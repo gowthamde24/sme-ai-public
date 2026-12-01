@@ -24,10 +24,10 @@ WORDS: dict[str, tuple[str, ...]] = {
     "mr": ("हम्म.", "हो.", "बरं."),
 }
 FRAME_MS = 20
-MIN_TALK_MS = 2500       # the caller has been talking this long (pauses up to GAP tolerance inside it do not break it)
+MIN_TALK_MS = 1500       # (was 2500: owner, 1 Dec 2026, heard none on real calls; people answer in short stretches) the caller has been talking this long (pauses up to GAP tolerance inside it do not break it)
 GAP_MS = 320             # a pause this long, inside the turn, is the moment
 TURN_END_MS = 1400       # a pause this long ends the turn: no sound, the answer is next
-MIN_SPACING_MS = 7000    # at most one every 7 seconds of the call
+MIN_SPACING_MS = 5000    # at most one every 5 seconds of the call (was 7)
 QUESTION_MARKS = ("?", "？", "؟", "¿")
 
 
@@ -112,4 +112,5 @@ async def render(clips: Clips, tts: Any, language: str, *, timeout_s: float = 8.
             clips.put(await asyncio.wait_for(one(text), timeout_s))
     except Exception as exc:  # noqa: BLE001 - never a failed call because of a listening sound
         logging.getLogger("app.telephony.backchannel").info("backchannel_render_stopped %s", exc.__class__.__name__)
+    logging.getLogger("app.telephony.backchannel").info("backchannel_ready clips=%d", len(clips))   # a call with 0 here had no listening sounds, and the log says so
     return len(clips)
