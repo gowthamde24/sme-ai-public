@@ -1,6 +1,6 @@
 # Meta Lead Ads (then Instagram DMs): what exists, what is missing, the build plan
 
-Status: **plan for approval, 30 Nov 2026. No feature code has been written from it.** Facts about our code were read at commit `6e9798d0`; nothing was run, and no call was made to Meta. Facts about Meta come from its public documentation; "unverified" means no page that was read settled it. Related: `lead-sources.md`, `lead-sources-v2.md`.
+Status, 1 Dec 2026: **pieces 0, 1, 2 (inside 6), 3, 4, 5, 6 and the cutting-off part of 7 are built on branch `c1/meta-connect`, every flag off.** Python tests ran against fakes; **the pgTAP files (226 rewritten, 06 catalog guard, 306 to 309) and migrations `20261231994300` to `994600` have not been run against a database**; nothing is deployed; **no call was made to Meta**. Sections 2 and 3 describe the code as it was before this work (read at commit `6e9798d0`); section 11 says what is there now. The plan of 30 Nov follows. Facts about Meta come from its public documentation; "unverified" means no page that was read settled it. Related: `lead-sources.md`, `lead-sources-v2.md`.
 
 ## 1. Decisions this builds on
 * A **separate Meta developer app** is used for this work, so an app already submitted for review is not changed.
@@ -23,7 +23,9 @@ Status: **plan for approval, 30 Nov 2026. No feature code has been written from 
 
 Staging's declared settings have `META_LEAD_PROVIDER=graph`. By the code, the card there therefore offers "Continue with Facebook", and pressing it reaches a route that does not exist. Not checked on the running system.
 
-## 3. Gaps found in what exists (from reading the code)
+## 3. Gaps found in what existed before (from reading the code)
+State on `c1/meta-connect`: C1, C2, C4, C5 repaired; C6 repaired for evidence (every key and the ticked words are kept; the rule that EVERY returned box must be ticked is unchanged, because changing it would grant more); C3 accepted as decided (the verdict is shown later, piece 10); D1 to D5 repaired in the new app-level webhook (the older per-source path is unchanged while Connect is off and switched off while it is on); **D6 is open**.
+
 ### Consent
 | # | Gap | Effect |
 |---|---|---|
@@ -56,6 +58,8 @@ Staging's declared settings have `META_LEAD_PROVIDER=graph`. By the code, the ca
 **In our code:** Connect routes and callback; a Page token per business in the secret store; one app-level webhook routed by Page id; `appsecret_proof`; a newer Graph version (check the changelog first); disconnect; deauthorize and data-deletion callbacks; "reconnect" when a token stops working; retry and backfill.
 
 ## 5. Flags and settings (names only)
+`META_LEADS_CONNECT` and the four `META_LEADS_*` settings now exist (see section 11 and the hosting runbook). `META_LEADS_BACKFILL`, `META_CONNECT_SCREENS` and `INSTAGRAM_DMS` do not.
+
 | Name | Where | Meaning | Default |
 |---|---|---|---|
 | `META_LEAD_PROVIDER` | API (and worker from step 2) | exists: `off` \| `fake` (development only) \| `graph`. Stays the master switch. | `off` |
@@ -114,7 +118,10 @@ Small pieces, in order. Each ends with its tests green and leaves every flag off
 
 The earlier estimate for Lead Ads (about 2 days API plus 0.5 day web) was made before the gaps in section 3 were found; expect more, mainly for pieces 0 and 2.
 
-### To decide before piece 0
+### Decided before piece 0 (each only grants less; the recommendation of each was taken)
+1. Only the words of the box the person ticked. 2. A withdrawn consent stays withdrawn until a person changes it (website form too). 3. A tick whose wording cannot be read grants nothing, WhatsApp included. 4. The word match is accepted; the verdict is shown later.
+
+The questions as they were asked:
 1. **"The wording the person ticked":** only the ticked box's own label (recommended: it can only grant less), or also the disclaimer body above it? With the first, a box saying just "I agree" under a body that mentions calls gives no phone consent.
 2. **Withdrawn consent:** may a new tick restore it (as the code does now), or must it stay withdrawn until a person changes it (recommended)?
 3. **A tick whose wording could not be read:** grant nothing, as on the website form (recommended)? Today WhatsApp is granted.
@@ -122,3 +129,68 @@ The earlier estimate for Lead Ads (about 2 days API plus 0.5 day web) was made b
 
 ## 10. Meta documentation used
 Under `developers.facebook.com`: `documentation/ads-commerce/marketing-api/guides/lead-ads/retrieving` and `.../quickstart/webhooks-integration` (read 30 Nov 2026) · `docs/graph-api/webhooks/getting-started` (read 30 Nov 2026: 200 answer, 36 hours of retries, batches up to 1,000, signature). Used through an earlier documentation pass of the same day: Facebook Login for Business, lead ads testing, Instagram Platform (overview, webhooks, Instagram API with Unified Login), Messenger Platform policy, Platform Terms, Developer Policies. The single callback address per webhook object (D4) is Meta's app dashboard model as we understand it; it was not re-read for this document.
+
+## 11. What is built (branch `c1/meta-connect`)
+
+### Where it is
+| Part | Code |
+|---|---|
+| Consent repair | migration `20261231994300`; `app/lead_sources/meta.py` (every ticked box must be matched to its own words, else no `box_text`) |
+| Meta client and fake | `meta_graph.py`, `meta_graph_fake.py`. Graph version `v25.0` (the one the WhatsApp client uses) |
+| Tokens | `meta_secrets.py` over `connector_vault.py`: `sme-ws-<workspace>-conn-meta-leads` (Page token with its Page id) and `-conn-meta-leads-signin` (the sign-in token, at most an hour) |
+| Connect, Pages, disconnect, Meta's signed calls, health check | `meta_connect.py`, `meta_routes.py`, `meta_wiring.py`; migrations `994400`, `994600` |
+| Webhook, inbox, retries | `meta_inbox.py`; migration `994500`; the worker's pass (`app/scheduler/worker.py`, before the outreach step) |
+| Card | `cards.py` (`_meta_connect_card`) |
+
+### Routes (all answer 404 while `META_LEADS_CONNECT` is off)
+| Route | Who | Answer |
+|---|---|---|
+| `POST /v1/tenants/{t}/lead-sources/meta/connect` | Owner, Admin; the authenticator code when they turned it on. With `JOBS` on the body needs `consent_confirmed: true` | `{authorize_url}` |
+| `GET .../meta/pages` | Owner, Admin | `{items:[{id,name,selected}]}`. While a sign-in is fresh: the Pages it shared; afterwards the connected Page only |
+| `POST .../meta/pages/{id}/select` | Owner, Admin (code as above) | `{id,name,selected}` |
+| `POST .../meta/disconnect` (also `.../cards/meta/disconnect`) | Owner, Admin | the card |
+| `GET /v1/integrations/meta-leads/callback` | public | 303 to `<web>/app/tenants/{t}/lead-sources?meta=connected\|denied\|missing_permission\|expired\|error`; a state that is not ours or is too old names no business: `<web>/app?meta=expired` |
+| `GET`, `POST /v1/webhooks/meta-leads` | public | handshake; signed delivery -> `{ok:true}`, or 503 `meta_receiving_unavailable` when the ids cannot be kept |
+| `POST /v1/webhooks/meta-leads/deauthorize` | public, `signed_request` | `{ok:true}` |
+| `POST /v1/webhooks/meta-leads/data-deletion` | public, `signed_request` | `{url, confirmation_code}` |
+| `GET /v1/webhooks/meta-leads/data-deletion/{code}` | public (the random code) | `{confirmation_code, status: completed\|in_progress, requested_at}` |
+
+Refusals of the Page list and the choice (409 unless said): `not_connected`, `meta_signin_expired`, `meta_page_unavailable`, `meta_page_no_advertise`, `meta_page_taken`, `meta_disconnect_first`, `meta_permission_missing`, `meta_source_limit`, `meta_try_later` (429), `meta_unavailable` (502), `meta_secret_unavailable` (503). The assistant may read the Page list; connect, choose and disconnect at these paths are screen only.
+
+### The card with Connect on
+| State | `status` / `state` | What the web does today |
+|---|---|---|
+| Not connected | `not_connected` / `off`, action `oauth` | "Continue with Facebook" |
+| Signed in, no Page yet | `connected` / `needs_attention`, headline "Choose your Page" | shows the Page list (it does so on a `connected` card) |
+| Connected | `connected` / `waiting` or `connected` | "Manage", the chosen Page |
+| Needs attention | `needs_attention`, problem `meta_token`, `meta_permission`, `meta_subscription`, `meta_removed`, `meta_leads_waiting`; fix `oauth` "Connect again" | "Continue with Facebook" again |
+| Paused | `needs_attention` / `paused` | "Turn back on" |
+
+The web reads only `?meta=connected` today; the other four results, and the new card words' translations, are piece 9. A lead source of kind `meta_lead_ads` made by hand does not make the card say connected.
+
+### Rules the build adds
+* A Page is tied to a business only by the server, after Meta listed it for the person who just signed in. A client cannot name a Page into its business.
+* One Page per business: another Page needs Disconnect first. Connecting again renews the held Page without asking; if that Page is not among the Pages shared this time the result is `missing_permission` and nothing is stored.
+* A Page that "needs attention" is still held; another business gets `meta_page_taken`.
+* Retries: 1, 5, 15 minutes, 1, 3, 6, 12 hours, then daily; failed after 12 tries or 7 days of waiting. Meta's "slow down", a silent key store and a dead connection wait without counting a try. Connecting again queues failed leads again.
+* **A lead stored more than 24 hours after Meta announced it starts no automatic call or message** (every standing rule gets a skipped item, reason `excluded`). The 24 hours is the builder's choice; piece 8's age limit is still to be approved.
+* A ticked lead whose form cannot be read for a passing reason is tried twice more, then stored without the wording, so it grants nothing.
+* Settings: with Connect on, `META_LEAD_PROVIDER` stays the master switch; the process refuses to start when a setting is missing or equals a WhatsApp setting. **The worker needs the same switch** (`META_LEADS_CONNECT`, `META_LEAD_PROVIDER`, `META_LEADS_APP_ID`, `META_LEADS_APP_SECRET`, `WORKSPACE_SECRETS`, and the secret store's read and delete rights), or nothing is retried and no expired token is deleted. The deploy scripts were not changed.
+
+### To paste into the Meta development app (`<API>` is `PUBLIC_BASE_URL`)
+| Meta field | Address |
+|---|---|
+| Valid OAuth redirect URI | `<API>/v1/integrations/meta-leads/callback` |
+| Webhooks > Page: callback URL, with `META_LEADS_VERIFY_TOKEN`, field `leadgen` | `<API>/v1/webhooks/meta-leads` |
+| Deauthorize callback URL | `<API>/v1/webhooks/meta-leads/deauthorize` |
+| Data deletion request URL | `<API>/v1/webhooks/meta-leads/data-deletion` |
+
+### Open before real use
+1. **The sign-in is not tied to the browser that started it** (the Google Calendar connect has the same shape). The state proves which business and person STARTED it, not who finished it on Facebook: someone who sends their own sign-in link to another business's Page admin, and gets them to accept Facebook's screen, would be offered that admin's Pages. Recommended repair before other businesses use it: Facebook returns to a web route, which finishes with the signed-in person's own session (a new API route that takes `code` and `state` and requires the caller to be the state's person).
+2. Not built: D6, pieces 8 to 12, the "Needs you" item and workspace erasure from piece 7 (erasing a workspace does not yet disconnect its Page or delete its tokens: Disconnect first).
+3. The older per-source webhook path, `META_APP_SECRET` and `META_PAGE_TOKEN` are switched off by the flag but not deleted; delete them after the real test (step 11).
+4. A lead that arrives while the real-data gate is closed is refused as for every source, and is not fetched again.
+5. The API fetches leads in a thread after answering. On a host that slows a process between requests, that thread may wait and the worker's tick (about a minute) does the work; measure in step 11.
+
+### Unverified about Meta (check in step 11)
+The Graph version `v25.0` against the changelog; the permission list (and whether `ads_read` or `business_management` is also needed); `Authorization: Bearer` with `appsecret_proof` on these calls; the Login for Business dialog parameters, and the behaviour when the configuration issues a system-user token instead of a user token; that `debug_token` returns `scopes`, `user_id` and `expires_at` for it; that `/me/accounts` lists the shared Pages with `tasks` including `ADVERTISE`; the subscribe, list and unsubscribe answers of `subscribed_apps`; the error numbers mapped to token, permission and rate; the webhook envelope (`object: page`, `entry[].id` the Page); that deauthorize and data deletion arrive as a form field `signed_request` with `issued_at`, with the same app-scoped `user_id` that `debug_token` gives; whether test leads arrive while the app is in development mode.
