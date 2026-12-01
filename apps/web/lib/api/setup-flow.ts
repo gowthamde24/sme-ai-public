@@ -40,7 +40,8 @@ export type PersonResult = { personId: string; name: string; phoneHint: string; 
 export type FlowTotals = { people: number; ready: number; called: number; answered: number; yes: number; no: number; maybe: number; noAnswer: number; messaged: number; notReady: number };
 export type FlowResults = { totals: FlowTotals; people: PersonResult[] };
 export type FlowPage = { items: SetupFlow[]; nextCursor: string | null };
-export type PlanPatch = { questions?: string[]; photoIds?: string[]; personIds?: string[] };
+/** `removePersonIds` takes these people off (C1, 2 Dec: ignored when not in the plan). It is sent ALONE, never with `personIds`: both together are a 422 plan_conflict. */
+export type PlanPatch = { questions?: string[]; photoIds?: string[]; personIds?: string[]; removePersonIds?: string[] };
 
 const base = (tenantId: string): string => {
   if (!isCanonicalUuid(tenantId)) throw new ApiContractError("tenant id");
@@ -125,6 +126,11 @@ export function planBody(p: PlanPatch): Record<string, unknown> {
   if (p.personIds) {
     if (p.personIds.length > MOST_PEOPLE || p.personIds.some((i) => !isCanonicalUuid(i))) bad("person ids");
     body.person_ids = p.personIds;
+  }
+  if (p.removePersonIds) {
+    if (p.personIds) bad("person_ids and remove_person_ids together");
+    if (p.removePersonIds.length > MOST_PEOPLE || p.removePersonIds.some((i) => !isCanonicalUuid(i))) bad("remove person ids");
+    body.remove_person_ids = p.removePersonIds;
   }
   if (Object.keys(body).length === 0) bad("plan change");
   return body;

@@ -51,7 +51,8 @@ describe("the easy setup flow's reader (C1's setup-flow.md)", () => {
   it("what a change sends: only what changed; questions of 3 to 200 characters, at most 8; at most 4 photos; ids that are ids; nothing typed as a number", () => {
     const id = SAMPLE_FLOW.id;
     expect(planBody({ questions: [" Are you coming? "], photoIds: [id], personIds: [id] })).toEqual({ questions: ["Are you coming?"], photo_ids: [id], person_ids: [id] });
-    for (const bad of [{}, { questions: [] }, { questions: ["ab"] }, { questions: ["x".repeat(201)] }, { questions: Array(9).fill("Are you coming?") }, { photoIds: Array(5).fill(id) }, { photoIds: ["../x"] }, { personIds: ["+919876543210"] }]) expect(() => planBody(bad), JSON.stringify(bad)).toThrow();
+    expect(planBody({ removePersonIds: [id] })).toEqual({ remove_person_ids: [id] });
+    for (const bad of [{ personIds: [id], removePersonIds: [id] }, { removePersonIds: ["x"] }, {}, { questions: [] }, { questions: ["ab"] }, { questions: ["x".repeat(201)] }, { questions: Array(9).fill("Are you coming?") }, { photoIds: Array(5).fill(id) }, { photoIds: ["../x"] }, { personIds: ["+919876543210"] }]) expect(() => planBody(bad), JSON.stringify(bad)).toThrow();
   });
   it("a sentence outside 5 to 400 characters is not sent", async () => {
     await expect(createSetupFlow("t", "11111111-1111-4111-8111-111111111111", "hi", "call")).rejects.toThrow();
@@ -79,16 +80,18 @@ describe("the screen: Tell, Review, Approve, Results", () => {
     expect(screen.getByText("Sample maroon saree", { selector: "span.text-sm" })).toBeInTheDocument();
     expect(document.querySelector('[data-part="sf-approve"]')).toHaveTextContent("I will call or message only these people, only between 10 am and 9 pm, and stop for anyone who says no.");
   });
-  it("Save sends the edited questions, the photos kept and, only when someone was taken off, the people kept", async () => {
+  it("Save sends the edited questions, the photos kept and, only when someone was taken off, who was taken off", async () => {
     const a = actions();
     view({ a });
     fireEvent.change(screen.getAllByLabelText(/^Question \d$/)[1], { target: { value: "Which time suits you?" } });
     fireEvent.click(within(document.querySelector('[data-photo="00000000-0000-4000-8000-000000000021"]') as HTMLElement).getByRole("button", { name: "Take off" }));
     await act(async () => fireEvent.click(screen.getByRole("button", { name: "Save changes" })));
     expect(a.save).toHaveBeenCalledWith(SAMPLE_FLOW.id, { questions: ["Would you like to come to our festival sale on Saturday?", "Which time suits you?"], photoIds: [] });
+    // someone taken off is sent alone, as `removePersonIds` (the server keeps everyone else, also those not shown)
     fireEvent.click(within(document.querySelector('[data-person="00000000-0000-4000-8000-000000000012"]') as HTMLElement).getByRole("button", { name: "Take off" }));
     await act(async () => fireEvent.click(screen.getByRole("button", { name: "Save changes" })));
-    expect(vi.mocked(a.save).mock.calls[1][1].personIds).toEqual(["00000000-0000-4000-8000-000000000011", "00000000-0000-4000-8000-000000000013", "00000000-0000-4000-8000-000000000014"]);
+    expect(vi.mocked(a.save).mock.calls[1][1].removePersonIds).toEqual(["00000000-0000-4000-8000-000000000012"]);
+    expect(vi.mocked(a.save).mock.calls[1][1].personIds).toBeUndefined();
   });
   it("only the owner approves; an admin sees why. Approve, then Start, then the results with totals first", async () => {
     view({ owner: false });

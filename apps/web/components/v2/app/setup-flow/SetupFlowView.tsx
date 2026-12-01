@@ -97,12 +97,11 @@ export function SetupFlowView({ words, initial, results: initialResults, canWrit
   if (!flow) return <div>{tell}{errorBox}</div>;
 
   const editable = flow.state === "drafted" || flow.state === "reviewing";
-  const keptPeople = flow.people.preview.filter((p) => !dropPeople.has(p.personId));
   const patch = (): PlanPatch => ({
     questions: questions.map((q) => q.trim()).filter((q) => q !== ""),
     photoIds: flow.photos.filter((p) => !dropPhotos.has(p.photoId)).map((p) => p.photoId),
-    // the people kept: only sent when the person took someone off (the first 20 are shown; the server keeps the others as they are only when nobody was removed)
-    ...(dropPeople.size > 0 ? { personIds: keptPeople.map((p) => p.personId) } : {}),
+    // the people taken off (C1's `remove_person_ids`: the first 20 are shown, the server keeps everyone else as they are)
+    ...(dropPeople.size > 0 ? { removePersonIds: [...dropPeople] } : {}),
   });
   const questionsOk = questions.map((q) => q.trim()).filter((q) => q !== "").every((q) => q.length >= QUESTION.min && q.length <= QUESTION.max) && questions.some((q) => q.trim() !== "");
 

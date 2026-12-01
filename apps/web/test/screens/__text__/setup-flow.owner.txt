@@ -10,7 +10,7 @@ Say what you want done in one sentence. You read the plan and approve it. Nothin
 - Sample Person B ••••4411
 - Sample Person C ••••9087 no agreement recorded
 - Sample Person D ••••1122 on your do-not-call list
-And 8 more people (shown when you approve).
+And 8 more people.
 {label="What is said and asked"}
 ## What is said and asked
 <textarea label="Question 1" disabled maxlength=200 value="Would you like to come to our festival sale on Saturday?">
