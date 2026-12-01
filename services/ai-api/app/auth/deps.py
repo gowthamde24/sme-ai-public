@@ -39,6 +39,7 @@ from app.erasure.repository import ErasureRepository
 from app.errors import ApiError, forbidden, mfa_required, not_found, unauthorized
 from app.evidence.repository import EvidenceRepository
 from app.followups.repository import FollowupsRepository
+from app.instant_leads.wiring import InstantLeads
 from app.integrations.policy import PolicyVersions
 from app.integrations.repository import IntegrationsRepository
 from app.jobs.wiring import JobsRuntime
@@ -109,6 +110,7 @@ class Runtime:
     key_ring: KeyRing | None = None
     followups: FollowupsRepository | None = None
     today: TodayRepository | None = None
+    instant_leads: InstantLeads | None = None
     outbox: OutboxRepository | None = None
     outbox_adapter: ChannelAdapter | None = None
     # C10: "Open in WhatsApp" and "I sent it" for an approved message

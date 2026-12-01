@@ -165,6 +165,7 @@ export const API_ERROR_CODES = [
   "indiamart_key_unreadable",
   "individuals_not_allowed",
   "insights_unavailable",
+  "instant_leads_unavailable",
   "integrations_unavailable",
   "internal_error",
   "invalid",

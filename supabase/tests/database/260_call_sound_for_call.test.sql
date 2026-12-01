@@ -14,7 +14,8 @@ end $$;
 
 select is((select count(*) from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.proname = 'call_sound_for_call' and p.prosecdef and p.proconfig @> array['search_path=""']), 1::bigint, 'A: a security-definer function with an empty search path');
 select is((select has_function_privilege('anon', 'public.call_sound_for_call(uuid)', 'execute')), false, 'A: anon cannot run it');
-select is(pg_temp.q('x5'), '{"gender": "female", "choices": {}}', 'B1: nothing saved means the defaults');
+select is(pg_temp.q('x5')::jsonb - 'pack_id', '{"gender": "female", "choices": {}}'::jsonb, 'B1: nothing saved means the defaults');
+select is(pg_temp.q('x5')::jsonb ->> 'pack_id', (select w.pack_code from packs.workspace_pack w where w.tenant_id = tests.tid('a')), 'B1b: and the business type''s code (who follows up by default starts from it)');
 select is(pg_temp.q('a_owner'), 'ERR:42501', 'B2: a person does not use the call door (Owner)');
 select is(pg_temp.q('a_admin'), 'ERR:42501', 'B3: ... nor an Admin');
 select is(pg_temp.q('b_owner', 'a'), 'ERR:42501', 'B4: ... nor another workspace''s Owner');
