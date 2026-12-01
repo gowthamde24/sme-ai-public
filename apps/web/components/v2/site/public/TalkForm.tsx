@@ -16,8 +16,8 @@ const field = "min-h-12 w-full rounded-lg border border-edge bg-bg px-3 text-bas
 const label = "mb-1.5 block text-sm font-semibold";
 
 /**
- * Talk to us / Book a demo (the approved mock): name, phone or e-mail, kind of business, a good time, what you sell (optional), and the consent box. Plain labelled fields on a flat page, one button. The action stores nothing for now
- * (lib/public/demo.ts); a hidden field only a script fills is the honeypot. The words come from the server as props.
+ * Talk to us / Book a demo (the approved mock): name, phone or e-mail, kind of business, a good time, what you sell (optional), and the consent box. Plain labelled fields on a flat page, one button. It is drawn only when its switch is on (lib/public/talk-mode.ts);
+ * a hidden field only a script fills is the honeypot. The words come from the server as props.
  */
 export function TalkForm({ lang, words, action, privacyHref, turnstile = null }: { lang: string; words: TalkWords; action: TalkAction; privacyHref: string; turnstile?: string | null }) {
   const [name, setName] = useState("");
