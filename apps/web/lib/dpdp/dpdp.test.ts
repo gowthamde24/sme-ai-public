@@ -42,7 +42,7 @@ describe("the source: off, mock or the API", () => {
     expect(jar.has(MOCK_COOKIE)).toBe(true);
     expect((await readConsents("t"))?.marketing.state).toBe("given");
     expect(putMarketingConsent).not.toHaveBeenCalled();
-    expect(await raiseGrievance({ name: "A", contact: "a@b.test", kind: "other", details: "", language: "en" }, NOW)).toMatchObject({ ok: true, reference: "GR-2026-000001", answerWithinDays: 30 });
+    expect(await raiseGrievance("t", { name: "A", contact: "a@b.test", kind: "other", details: "", language: "en" }, NOW)).toMatchObject({ ok: true, reference: "GR-2026-000001", answerWithinDays: 30 });
     expect(postGrievance).not.toHaveBeenCalled();
   });
   it("on goes to the API with the person's token; a failed read is null ('Not available yet') and a failed change is 'down', never a success", async () => {
@@ -58,7 +58,8 @@ describe("the source: off, mock or the API", () => {
     putMarketingConsent.mockRejectedValue(new Error("x"));
     expect(await changeMarketing("tok", true)).toEqual({ ok: false, error: "down" });
     postGrievance.mockResolvedValue({ ok: false, error: "rate" });
-    expect(await raiseGrievance({ name: "A", contact: "a@b.test", kind: "other", details: "", language: "en" })).toEqual({ ok: false, error: "rate" });
+    expect(await raiseGrievance("tok", { name: "A", contact: "a@b.test", kind: "other", details: "", language: "en" })).toEqual({ ok: false, error: "rate" });
     expect(postGrievance.mock.calls[0][1]).toMatch(/^[0-9a-f-]{36}$/); // a fresh id makes a retry safe
+    expect(postGrievance.mock.calls[0][2]).toBe("tok"); // the person's own session
   });
 });

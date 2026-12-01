@@ -5,7 +5,7 @@ import { headers } from "next/headers";
 import { clientIp } from "@/lib/auth/signup-limit";
 import { readTalk, storeTalk, type TalkResult } from "@/lib/public/demo";
 import { talkMode } from "@/lib/public/talk-mode";
-import { passesTurnstile } from "@/lib/security/turnstile";
+import { hasFormToken, passesTurnstile } from "@/lib/security/turnstile";
 import { sharedLeadLimiter } from "@/lib/site/lead-limit";
 
 /**
@@ -21,6 +21,8 @@ export async function requestTalk(input: unknown): Promise<TalkResult> {
   if (typeof raw.website === "string" && raw.website !== "") return { ok: true };
   const ip = clientIp(await headers());
   if (!sharedLeadLimiter().allow(ip)) return { ok: false, error: "rate" };
-  if (!(await passesTurnstile(raw.turnstileToken, ip))) return { ok: false, error: "check" };
-  return storeTalk(read.value, mode);
+  // `mock` sends no form, so the token is checked here; a real post carries it to where the API says it is checked (storeTalk)
+  if (mode === "mock") return (await passesTurnstile(raw.turnstileToken, ip)) ? storeTalk(read.value, mode) : { ok: false, error: "check" };
+  if (!hasFormToken(raw.turnstileToken)) return { ok: false, error: "check" };
+  return storeTalk(read.value, mode, { token: raw.turnstileToken, ip });
 }

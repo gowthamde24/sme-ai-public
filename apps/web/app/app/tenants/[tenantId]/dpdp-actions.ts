@@ -23,7 +23,7 @@ export async function setMarketingAction(tenantId: string, given: boolean): Prom
 }
 
 export async function grievanceAction(_tenantId: string, input: unknown): Promise<GrievanceResult> {
-  await requireUser();
+  const user = await requireUser();
   if (dpdpMode() === "off") return { ok: false, error: "down" };
   const raw = typeof input === "object" && input !== null ? (input as Record<string, unknown>) : {};
   const name = oneLine(raw.name, MAX_GRIEVANCE_NAME);
@@ -34,5 +34,5 @@ export async function grievanceAction(_tenantId: string, input: unknown): Promis
   const details = typeof raw.details === "string" ? raw.details.replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/g, " ").trim().slice(0, MAX_GRIEVANCE_DETAILS) : "";
   const language = raw.language === "te" || raw.language === "hi" || raw.language === "kn" ? raw.language : "en";
   if (!sharedLeadLimiter().allow(clientIp(await headers()))) return { ok: false, error: "rate" };
-  return raiseGrievance({ name, contact, kind, details, language });
+  return raiseGrievance(user.accessToken, { name, contact, kind, details, language });
 }
