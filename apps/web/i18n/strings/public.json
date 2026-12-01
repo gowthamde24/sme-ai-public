@@ -2056,6 +2056,28 @@
    "kn": "reviewed"
   }
  },
+ "pub.talk.closed.d": {
+  "en": "This form is not open yet. Message us on WhatsApp or send us an e-mail, and tell us your name and what you sell.",
+  "te": "ఈ ఫారం ఇంకా ఓపెన్ కాలేదు. WhatsApp లో మెసేజ్ చేయండి లేదా ఇమెయిల్ పంపండి. మీ పేరు, మీరు ఏం అమ్ముతారో చెప్పండి.",
+  "hi": "यह फ़ॉर्म अभी चालू नहीं है। WhatsApp पर मैसेज करें या ई-मेल भेजें, और अपना नाम और आप क्या बेचते हैं, बताएँ।",
+  "kn": "ಈ ಫಾರ್ಮ್ ಇನ್ನೂ ತೆರೆದಿಲ್ಲ. WhatsApp ನಲ್ಲಿ ಮೆಸೇಜ್ ಮಾಡಿ ಅಥವಾ ಇಮೇಲ್ ಕಳುಹಿಸಿ. ನಿಮ್ಮ ಹೆಸರು ಮತ್ತು ನೀವು ಏನು ಮಾರುತ್ತೀರಿ ಎಂದು ತಿಳಿಸಿ.",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "pub.talk.closed.wa": {
+  "en": "Message us on WhatsApp",
+  "te": "WhatsApp లో మెసేజ్ చేయండి",
+  "hi": "WhatsApp पर मैसेज करें",
+  "kn": "WhatsApp ನಲ್ಲಿ ಮೆಸೇಜ್ ಮಾಡಿ",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
  "pub.aup.duty.h": {
   "en": "Your duties as the business that calls",
   "te": "కాల్ చేసే బిజినెస్‌గా మీ బాధ్యతలు",
