@@ -22,7 +22,7 @@ from typing import Annotated, Any
 from fastapi import APIRouter, Depends, Request
 from fastapi.responses import JSONResponse
 
-from app.auth.deps import PrincipalDep, Runtime, get_runtime
+from app.auth.deps import PrincipalDep, Runtime, get_principal, get_runtime
 from app.dpdp.models import (
     ContactIn,
     MarketingConsentIn,
@@ -33,6 +33,7 @@ from app.dpdp.models import (
 )
 from app.dpdp.runtime import ANSWER_WITHIN_DAYS, SECURITY_LOG_DAYS, DpdpRuntime
 from app.errors import ApiError, not_found
+from app.hardening.clientip import request_address
 from app.logging_safety import one_line
 
 logger = logging.getLogger("app.dpdp")
@@ -62,8 +63,11 @@ def _versions(runtime: Runtime) -> tuple[str, str]:
     return current["privacy"]["version"], current["terms"]["version"]
 
 
-def _address(request: Request) -> str:
-    return request.client.host if request.client else "unknown"
+def _signed_in(request: Request, runtime: Runtime) -> str | None:
+    """The signed-in person's id when the request carries a session token; None when it carries none. A token that does not verify is a 401, as everywhere."""
+    if not request.headers.get("authorization"):
+        return None
+    return str(get_principal(request, runtime).user_id)
 
 
 # ------------------------------------------------------------------------------------------------ public
@@ -74,6 +78,8 @@ def notice(runtime: RuntimeDep) -> JSONResponse:
     body = {
         "privacy_version": privacy,
         "terms_version": terms,
+        # "in_form": send the check box's token to the form's own route (captcha_token); do not use it up at /public/turnstile/verify first. "none": no check is on
+        "form_check": "in_form" if dpdp.forms_check_a_person else "none",
         "contact": {"privacy_email": dpdp.privacy_email, "hello_email": dpdp.hello_email},
         "grievance": {"acknowledged": "at once", "answer_within_days": ANSWER_WITHIN_DAYS},
         "retention": {
@@ -98,8 +104,7 @@ def subprocessors() -> JSONResponse:
 @public_router.post("/privacy/grievance")
 def grievance(body: PublicGrievanceIn, request: Request, runtime: RuntimeDep) -> JSONResponse:
     dpdp = _dpdp(runtime)
-    address = _address(request)
-    dpdp.guard(address, body.contact, body.captcha_token)
+    dpdp.guard(request_address(request), body.contact, body.captcha_token, person=_signed_in(request, runtime), open_without_proof=True)
     args = {
         "p_id": str(body.grievance_id) if body.grievance_id else dpdp.new_id(),
         "p_name": body.name,
@@ -119,7 +124,7 @@ def grievance(body: PublicGrievanceIn, request: Request, runtime: RuntimeDep) ->
 def turnstile_verify(body: TurnstileVerifyIn, request: Request, runtime: RuntimeDep) -> JSONResponse:
     """Does this Turnstile token come from a person? `{ok: true}` or `{ok: false}`; never an explanation and never the token in a log. The web asks before it accepts a form or a sign-in after failures (lib/security/turnstile.ts)."""
     dpdp = _dpdp(runtime)
-    key = "check:" + (body.ip or _address(request))
+    key = "check:" + (body.ip or request_address(request))
     if not dpdp.by_check.allow(key):
         raise ApiError(429, "rate_limited", "Too many requests. Please try again a little later.", retry_after=int(dpdp.by_check.retry_after(key)))
     ok = dpdp.checker.ok(body.token, body.ip)
@@ -135,7 +140,7 @@ def contact(body: ContactIn, request: Request, runtime: RuntimeDep) -> JSONRespo
     privacy, terms = _versions(runtime)
     if body.notice_version != privacy or body.terms_version != terms:
         raise ApiError(409, "policy_version_outdated", "The terms or the privacy notice have changed. Please read them again and send the form again.")
-    dpdp.guard(address=_address(request), contact=body.email or body.phone or "", token=body.captcha_token)
+    dpdp.guard(address=request_address(request), contact=body.email or body.phone or "", token=body.captcha_token)
     answer = dpdp.repository.contact_submit({"p_name": body.name, "p_phone": body.phone, "p_email": body.email, "p_business_kind": body.business_kind, "p_good_time": body.good_time, "p_sells": body.sells, "p_call_ok": body.call_ok, "p_terms_version": body.terms_version, "p_notice_version": body.notice_version})
     if answer.get("status") == "busy":
         raise ApiError(503, "busy", "We are getting many messages right now. Please try again a little later.")
@@ -149,7 +154,7 @@ def waitlist(body: WaitlistIn, request: Request, runtime: RuntimeDep) -> JSONRes
     privacy, _ = _versions(runtime)
     if body.notice_version != privacy:
         raise ApiError(409, "policy_version_outdated", "The privacy notice has changed. Please read it again and send the form again.")
-    dpdp.guard(address=_address(request), contact=body.email or body.phone or "", token=body.captcha_token)
+    dpdp.guard(address=request_address(request), contact=body.email or body.phone or "", token=body.captcha_token)
     answer = dpdp.repository.waitlist_join(
         {
             "p_name": body.name,
