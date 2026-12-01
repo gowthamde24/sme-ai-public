@@ -79,10 +79,10 @@
      "kn": "ಸೀರೆ, ಟೆಕ್ಸ್‌ಟೈಲ್ ಸಗಟು ವ್ಯಾಪಾರಿಗಳು, ಅಂಗಡಿಗಳಿಗಾಗಿ"
     },
     "h1": {
-     "en": "Answer every saree enquiry on WhatsApp, in your customer's language.",
-     "te": "ప్రతి చీర ఎంక్వయిరీకి వాట్సాప్‌లో, మీ కస్టమర్ భాషలో జవాబివ్వండి.",
-     "hi": "हर साड़ी की पूछताछ का व्हाट्सऐप पर, ग्राहक की भाषा में जवाब दें।",
-     "kn": "ಪ್ರತಿ ಸೀರೆ ವಿಚಾರಣೆಗೆ ವಾಟ್ಸಾಪ್‌ನಲ್ಲಿ, ನಿಮ್ಮ ಗ್ರಾಹಕರ ಭಾಷೆಯಲ್ಲಿ ಉತ್ತರ ಕೊಡಿ."
+     "en": "Help with saree enquiries, in your customer's language.",
+     "te": "మీ కస్టమర్ భాషలో చీరల ఎంక్వైరీలలో హెల్ప్.",
+     "hi": "आपके ग्राहक की भाषा में साड़ी की इन्क्वायरी में मदद।",
+     "kn": "ನಿಮ್ಮ ಗ್ರಾಹಕರ ಭಾಷೆಯಲ್ಲಿ ಸೀರೆ ಎನ್‌ಕ್ವೈರಿಗಳಲ್ಲಿ ಸಹಾಯ."
     },
     "sub": {
      "en": "{brand}'s AI team replies to enquiries, show your catalogue, prepare quotes and chase follow-ups. You approve every price and promise.",
@@ -403,10 +403,10 @@
      "kn": "ಪೇವರ್ ಬ್ಲಾಕ್, ಇಟ್ಟಿಗೆ, ಟೈಲ್, ಸಿಮೆಂಟ್, ಮರಳು ಮಾರಾಟಗಾರರಿಗಾಗಿ"
     },
     "h1": {
-     "en": "From area to quote in minutes, on WhatsApp.",
-     "te": "ఏరియా నుండి కోట్ వరకు నిమిషాల్లో, వాట్సాప్‌లో.",
-     "hi": "एरिया से कोटेशन तक मिनटों में, व्हाट्सऐप पर।",
-     "kn": "ಏರಿಯಾದಿಂದ ಕೊಟೇಶನ್‌ವರೆಗೆ ನಿಮಿಷಗಳಲ್ಲಿ, ವಾಟ್ಸಾಪ್‌ನಲ್ಲಿ."
+     "en": "Help with quotes, from the area to the price.",
+     "te": "ఏరియా నుంచి ధర వరకు, కోట్‌లలో హెల్ప్.",
+     "hi": "एरिया से कीमत तक, कोटेशन में मदद।",
+     "kn": "ಅಳತೆಯಿಂದ ಬೆಲೆಯವರೆಗೆ, ಕೊಟೇಶನ್‌ನಲ್ಲಿ ಸಹಾಯ."
     },
     "sub": {
      "en": "{brand} works out pieces, wastage and trips from the area, prepares the quote from your price list and reminds contractors about dues. You approve every price and promise.",
@@ -794,10 +794,10 @@
      "kn": "ಶಾಲೆ, ಕಾಲೇಜು, ವಿಶ್ವವಿದ್ಯಾಲಯ, ಕೋಚಿಂಗ್ ಸಂಸ್ಥೆಗಳಿಗಾಗಿ"
     },
     "h1": {
-     "en": "Fee reminders and admission enquiries on WhatsApp, handled.",
-     "te": "ఫీజు రిమైండర్లు, అడ్మిషన్ ఎంక్వయిరీలు వాట్సాప్‌లో, చూసుకుంటాయి.",
-     "hi": "फ़ीस रिमाइंडर और एडमिशन पूछताछ व्हाट्सऐप पर, संभाली हुई।",
-     "kn": "ಫೀಸ್ ರಿಮೈಂಡರ್, ಅಡ್ಮಿಷನ್ ವಿಚಾರಣೆ ವಾಟ್ಸಾಪ್‌ನಲ್ಲಿ, ನೋಡಿಕೊಳ್ಳುತ್ತದೆ."
+     "en": "Help with fee reminders and admission enquiries.",
+     "te": "ఫీజు రిమైండర్లు, అడ్మిషన్ ఎంక్వైరీలలో హెల్ప్.",
+     "hi": "फ़ीस रिमाइंडर और एडमिशन इन्क्वायरी में मदद।",
+     "kn": "ಫೀಸ್ ರಿಮೈಂಡರ್ ಮತ್ತು ಅಡ್ಮಿಷನ್ ಎನ್‌ಕ್ವೈರಿಗಳಲ್ಲಿ ಸಹಾಯ."
     },
     "sub": {
      "en": "{brand} answers parents, books campus visits and sends your approved fee-reminder templates. You approve each campaign once, and nothing goes out without it.",

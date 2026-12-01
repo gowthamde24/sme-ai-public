@@ -259,15 +259,15 @@
   }
  },
  "hero.h1": {
-  "en": "Every enquiry answered. Every customer followed up.",
-  "te": "ప్రతి ఎంక్వైరీకి జవాబు. ప్రతి కస్టమర్‌కి ఫాలో అప్.",
-  "hi": "हर इंक्वायरी का जवाब। हर कस्टमर का फ़ॉलो-अप।",
-  "kn": "ಪ್ರತಿ ಎನ್ಕ್ವೈರಿಗೂ ಉತ್ತರ. ಪ್ರತಿ ಕಸ್ಟಮರ್‌ಗೂ ಫಾಲೋ ಅಪ್.",
-  "ta": "ஒவ்வொரு enquiry-க்கும் பதில். ஒவ்வொரு customer-க்கும் follow-up.",
+  "en": "Help with your enquiries and follow-ups.",
+  "te": "మీ ఎంక్వైరీలు, ఫాలో-అప్‌లలో హెల్ప్.",
+  "hi": "आपकी इन्क्वायरी और फ़ॉलो-अप में मदद।",
+  "kn": "ನಿಮ್ಮ ಎನ್‌ಕ್ವೈರಿ ಮತ್ತು ಫಾಲೋ-ಅಪ್‌ಗಳಲ್ಲಿ ಸಹಾಯ.",
+  "ta": "உங்கள் enquiries, follow-ups-க்கு உதவி.",
   "status": {
-   "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed",
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft",
    "ta": "draft"
   }
  },
@@ -1242,7 +1242,7 @@
   "kn": "ಪ್ರಶ್ನೆ ಕೇಳಿ ಅಥವಾ ಡೆಮೊ ಕೇಳಿ. ನಾವು WhatsApp ನಲ್ಲಿ, ನಿಮ್ಮ ಭಾಷೆಯಲ್ಲಿ ಉತ್ತರಿಸುತ್ತೇವೆ.",
   "ta": "கேள்வி கேளுங்கள் அல்லது demo கேளுங்கள். உங்கள் மொழியில் WhatsApp-இல் பதில் சொல்வோம்.",
   "status": {
-   "te": "reviewed",
+   "te": "draft",
    "hi": "draft",
    "kn": "draft",
    "ta": "draft"
@@ -1461,7 +1461,7 @@
   "kn": "ಸಾಧ್ಯವಾದಷ್ಟು ಬೇಗ WhatsApp ನಲ್ಲಿ ಉತ್ತರ ಕೊಡುತ್ತೇವೆ.",
   "ta": "முடிந்தவரை சீக்கிரம் WhatsApp-இல் பதில் சொல்வோம்.",
   "status": {
-   "te": "reviewed",
+   "te": "draft",
    "hi": "draft",
    "kn": "draft",
    "ta": "draft"
@@ -1988,15 +1988,15 @@
   }
  },
  "meta.title": {
-  "en": "{brand}: an AI assistant for every enquiry",
-  "te": "{brand}: ప్రతి ఎంక్వైరీకి ఒక AI అసిస్టెంట్",
-  "hi": "{brand}: हर इन्क्वायरी के लिए एक AI असिस्टेंट",
-  "kn": "{brand}: ಪ್ರತಿ ಎನ್‌ಕ್ವೈರಿಗೂ ಒಂದು AI ಅಸಿಸ್ಟೆಂಟ್",
-  "ta": "{brand}: ஒவ்வொரு enquiry-க்கும் ஒரு AI assistant",
+  "en": "{brand}: an AI assistant for your enquiries",
+  "te": "{brand}: మీ ఎంక్వైరీల కోసం AI అసిస్టెంట్",
+  "hi": "{brand}: आपकी इन्क्वायरी के लिए AI असिस्टेंट",
+  "kn": "{brand}: ನಿಮ್ಮ ಎನ್‌ಕ್ವೈರಿಗಳಿಗೆ AI ಅಸಿಸ್ಟೆಂಟ್",
+  "ta": "{brand}: உங்கள் enquiries-க்கான AI assistant",
   "status": {
-   "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed",
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft",
    "ta": "draft"
   }
  },
@@ -2007,7 +2007,7 @@
   "kn": "ಭಾರತದ ಅಂಗಡಿಗಳು ಮತ್ತು ಬಿಸಿನೆಸ್‌ಗಳಿಗೆ AI ಅಸಿಸ್ಟೆಂಟ್. ಫೋನ್ ಕಾಲ್ ಮತ್ತು ಫಾಲೋ-ಅಪ್ ಇನ್ನೂ ಸೆಟಪ್ ಆಗುತ್ತಿವೆ. ಸೀರೆ ಅಂಗಡಿಗಳು, ಕ್ಲಿನಿಕ್‌ಗಳು, ಕೋಚಿಂಗ್, ರಿಯಲ್ ಎಸ್ಟೇಟ್ ಮತ್ತು ಇನ್ನಷ್ಟು. ತೆಲುಗು, ಇಂಗ್ಲಿಷ್, ಹಿಂದಿ ಮತ್ತು ಕನ್ನಡದಲ್ಲಿ.",
   "ta": "இந்திய shops, businesses-க்கான AI assistant. Phone calls, follow-ups இன்னும் set up ஆகிக்கொண்டிருக்கின்றன. Saree shops, clinics, coaching, real estate இன்னும் பல. தெலுங்கு, ஆங்கிலம், இந்தி, கன்னடம் ஆகிய மொழிகளில்.",
   "status": {
-   "te": "reviewed",
+   "te": "draft",
    "hi": "draft",
    "kn": "draft",
    "ta": "draft"
@@ -11690,30 +11690,30 @@
   "ta": "▶ Hear a call"
  },
  "v9.hero.3": {
-  "en": "Answer every call. Find new customers.",
-  "te": "ప్రతి కాల్‌కీ జవాబివ్వండి. కొత్త కస్టమర్లను వెతకండి.",
-  "hi": "हर कॉल का जवाब दें। नए कस्टमर पाएँ।",
-  "kn": "ಪ್ರತಿ ಕಾಲ್‌ಗೂ ಉತ್ತರ ಕೊಡಿ. ಹೊಸ ಕಸ್ಟಮರ್‌ಗಳನ್ನು ಹುಡುಕಿ.",
+  "en": "A phone assistant for your business.",
+  "te": "మీ బిజినెస్ కోసం ఫోన్ అసిస్టెంట్.",
+  "hi": "आपके बिज़नेस के लिए फ़ोन असिस्टेंट।",
+  "kn": "ನಿಮ್ಮ ಬಿಸಿನೆಸ್‌ಗಾಗಿ ಫೋನ್ ಅಸಿಸ್ಟೆಂಟ್.",
   "status": {
-   "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed",
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft",
    "ta": "draft"
   },
-  "ta": "Answer every call. Find new customers."
+  "ta": "A phone assistant for your business."
  },
  "v9.hero.4": {
-  "en": "An AI telecaller for small businesses. Calls, WhatsApp and new customers, in your language.",
-  "te": "చిన్న బిజినెస్‌ల కోసం AI టెలికాలర్. కాల్స్, WhatsApp, కొత్త కస్టమర్లు, మీ భాషలో.",
-  "hi": "छोटे बिज़नेस के लिए AI टेलीकॉलर। कॉल, WhatsApp और नए कस्टमर, आपकी भाषा में।",
-  "kn": "ಸಣ್ಣ ಬಿಸಿನೆಸ್‌ಗಳಿಗೆ AI ಟೆಲಿಕಾಲರ್. ಕಾಲ್, WhatsApp ಮತ್ತು ಹೊಸ ಕಸ್ಟಮರ್‌ಗಳು, ನಿಮ್ಮ ಭಾಷೆಯಲ್ಲಿ.",
+  "en": "Being built for small businesses: calls, WhatsApp and new customers, in your language.",
+  "te": "చిన్న బిజినెస్‌ల కోసం తయారు చేస్తున్నాం: కాల్స్, WhatsApp, కొత్త కస్టమర్లు, మీ భాషలో.",
+  "hi": "छोटे बिज़नेस के लिए बना रहे हैं: कॉल, WhatsApp और नए कस्टमर, आपकी भाषा में।",
+  "kn": "ಸಣ್ಣ ಬಿಸಿನೆಸ್‌ಗಳಿಗಾಗಿ ತಯಾರಿಸುತ್ತಿದ್ದೇವೆ: ಕಾಲ್, WhatsApp ಮತ್ತು ಹೊಸ ಗ್ರಾಹಕರು, ನಿಮ್ಮ ಭಾಷೆಯಲ್ಲಿ.",
   "status": {
-   "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed",
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft",
    "ta": "draft"
   },
-  "ta": "An AI telecaller for small businesses. Calls, WhatsApp and new customers, in your language."
+  "ta": "Being built for small businesses: calls, WhatsApp and new customers, in your language."
  },
  "v9.hero.5": {
   "en": "Get free early access",
@@ -11747,7 +11747,7 @@
   "hi": "तेलुगु · हिंदी · कन्नड़ · अंग्रेज़ी · फ़ोन कॉल और ऑटोमैटिक WhatsApp अभी सेटअप हो रहे हैं",
   "kn": "ತೆಲುಗು · ಹಿಂದಿ · ಕನ್ನಡ · ಇಂಗ್ಲಿಷ್ · ಫೋನ್ ಕಾಲ್ ಮತ್ತು ಆಟೋಮ್ಯಾಟಿಕ್ WhatsApp ಇನ್ನೂ ಸೆಟಪ್ ಆಗುತ್ತಿವೆ",
   "status": {
-   "te": "reviewed",
+   "te": "draft",
    "hi": "draft",
    "kn": "draft",
    "ta": "draft"
@@ -12020,7 +12020,7 @@
   "hi": "हम जो बना रहे हैं उसका एक उदाहरण। यह असली बिज़नेस नहीं है।",
   "kn": "ನಾವು ತಯಾರಿಸುತ್ತಿರುವುದರ ಒಂದು ಉದಾಹರಣೆ. ಇದು ನಿಜವಾದ ಬಿಸಿನೆಸ್ ಅಲ್ಲ.",
   "status": {
-   "te": "reviewed",
+   "te": "draft",
    "hi": "draft",
    "kn": "draft",
    "ta": "draft"
@@ -12033,7 +12033,7 @@
   "hi": "कॉल का जवाब देता है (जल्द)",
   "kn": "ಕಾಲ್‌ಗಳಿಗೆ ಉತ್ತರ ಕೊಡುತ್ತದೆ (ಬೇಗ ಬರಲಿದೆ)",
   "status": {
-   "te": "reviewed",
+   "te": "draft",
    "hi": "draft",
    "kn": "draft",
    "ta": "draft"
@@ -12046,9 +12046,9 @@
   "hi": "WhatsApp पर फ़ॉलो-अप करता है (जल्द)",
   "kn": "WhatsApp‌ನಲ್ಲಿ ಫಾಲೋ-ಅಪ್ ಮಾಡುತ್ತದೆ (ಬೇಗ ಬರಲಿದೆ)",
   "status": {
-   "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed",
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft",
    "ta": "draft"
   },
   "ta": "Follows up on WhatsApp (soon)"
@@ -12059,9 +12059,9 @@
   "hi": "नए कस्टमर ढूँढता है (जल्द)",
   "kn": "ಹೊಸ ಕಸ್ಟಮರ್‌ಗಳನ್ನು ಹುಡುಕುತ್ತದೆ (ಬೇಗ ಬರಲಿದೆ)",
   "status": {
-   "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed",
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft",
    "ta": "draft"
   },
   "ta": "Finds new customers (soon)"
@@ -12098,7 +12098,7 @@
   "hi": "असली काम की स्क्रीन ऐसी ही दिखती है। कोई आइडिया चुनें या अपना खुद लिखें। कॉल, WhatsApp और कस्टमर ढूँढना अभी सेटअप हो रहे हैं।",
   "kn": "ನೀವು ಕೆಲಸ ಮಾಡುವ ಸ್ಕ್ರೀನ್ ಹೀಗೇ ಇರುತ್ತದೆ. ಒಂದು ಐಡಿಯಾ ಆರಿಸಿ ಅಥವಾ ನಿಮ್ಮದೇ ಟೈಪ್ ಮಾಡಿ. ಕಾಲ್, WhatsApp ಮತ್ತು ಗ್ರಾಹಕರನ್ನು ಹುಡುಕುವುದು ಇನ್ನೂ ಸೆಟಪ್ ಆಗುತ್ತಿವೆ.",
   "status": {
-   "te": "reviewed",
+   "te": "draft",
    "hi": "draft",
    "kn": "draft",
    "ta": "draft"
@@ -12262,17 +12262,17 @@
   "ta": "● Assistant online"
  },
  "v9.greet.1": {
-  "en": "It answers in the language the customer speaks, including the mixed way people really talk.",
-  "te": "కస్టమర్ మాట్లాడే భాషలోనే జవాబిస్తుంది, జనం నిజంగా కలిపి మాట్లాడే తీరులో కూడా.",
-  "hi": "यह कस्टमर की भाषा में जवाब देता है, लोग जैसे असल में मिला-जुला बोलते हैं वैसे भी।",
-  "kn": "ಕಸ್ಟಮರ್ ಮಾತನಾಡುವ ಭಾಷೆಯಲ್ಲೇ ಉತ್ತರ ಕೊಡುತ್ತದೆ, ಜನ ನಿಜವಾಗಿ ಬೆರೆಸಿ ಮಾತನಾಡುವ ರೀತಿಯನ್ನೂ ಸೇರಿ.",
+  "en": "Made to answer in the language the customer speaks, including the mixed way people really talk.",
+  "te": "కస్టమర్ మాట్లాడే భాషలోనే జవాబు ఇచ్చేలా తయారు చేశాం, జనం నిజంగా మాట్లాడే మిక్స్ పద్ధతిలో కూడా.",
+  "hi": "ग्राहक जिस भाषा में बोले उसी में जवाब देने के लिए बना है, लोगों की असली मिली-जुली बोली में भी।",
+  "kn": "ಗ್ರಾಹಕ ಮಾತಾಡುವ ಭಾಷೆಯಲ್ಲೇ ಉತ್ತರಿಸುವಂತೆ ಮಾಡಿದ್ದು, ಜನ ನಿಜವಾಗಿ ಮಾತಾಡುವ ಮಿಶ್ರ ರೀತಿಯಲ್ಲೂ.",
   "status": {
-   "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed",
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft",
    "ta": "draft"
   },
-  "ta": "It answers in the language the customer speaks, including the mixed way people really talk."
+  "ta": "Made to answer in the language the customer speaks, including the mixed way people really talk."
  },
  "v9.how.1": {
   "en": "How it works",
@@ -12332,9 +12332,9 @@
   "hi": "WhatsApp (जल्द)",
   "kn": "WhatsApp (ಬೇಗ ಬರಲಿದೆ)",
   "status": {
-   "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed",
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft",
    "ta": "draft"
   },
   "ta": "WhatsApp (soon)"
@@ -12423,25 +12423,25 @@
   "hi": "लीड फाइंडर (जल्द)",
   "kn": "ಲೀಡ್ ಫೈಂಡರ್ (ಬೇಗ ಬರಲಿದೆ)",
   "status": {
-   "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed",
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft",
    "ta": "draft"
   },
   "ta": "Lead Finder (soon)"
  },
  "v9.finder.2": {
-  "en": "Find new customers near you.",
-  "te": "మీ దగ్గర్లో కొత్త కస్టమర్లను వెతకండి.",
-  "hi": "अपने पास के नए कस्टमर ढूँढिए।",
-  "kn": "ನಿಮ್ಮ ಹತ್ತಿರದ ಹೊಸ ಕಸ್ಟಮರ್‌ಗಳನ್ನು ಹುಡುಕಿ.",
+  "en": "Finding new customers near you.",
+  "te": "మీ దగ్గర్లో కొత్త కస్టమర్లను వెతకడం.",
+  "hi": "आपके पास नए कस्टमर ढूँढना।",
+  "kn": "ನಿಮ್ಮ ಹತ್ತಿರ ಹೊಸ ಗ್ರಾಹಕರನ್ನು ಹುಡುಕುವುದು.",
   "status": {
-   "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed",
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft",
    "ta": "draft"
   },
-  "ta": "Find new customers near you."
+  "ta": "Finding new customers near you."
  },
  "v9.finder.3": {
   "en": "It finds businesses that could buy from you. You review the list and call them.",
@@ -12722,25 +12722,25 @@
   "hi": "दो टीम मेंबर, एक असिस्टेंट (जल्द)",
   "kn": "ಇಬ್ಬರು ಟೀಮ್ ಮೆಂಬರ್‌ಗಳು, ಒಬ್ಬ ಅಸಿಸ್ಟೆಂಟ್ (ಬೇಗ ಬರಲಿದೆ)",
   "status": {
-   "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed",
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft",
    "ta": "draft"
   },
   "ta": "Two jobs, one assistant (soon)"
  },
  "v9.jobs.2": {
-  "en": "Answer every call. Follow up every enquiry.",
-  "te": "ప్రతి కాల్‌కీ జవాబు. ప్రతి ఎంక్వైరీకీ ఫాలో-అప్.",
-  "hi": "हर कॉल का जवाब दें। हर इंक्वायरी का फ़ॉलो-अप करें।",
-  "kn": "ಪ್ರತಿ ಕಾಲ್‌ಗೂ ಉತ್ತರ ಕೊಡಿ. ಪ್ರತಿ ಎನ್‌ಕ್ವೈರಿಗೂ ಫಾಲೋ-ಅಪ್ ಮಾಡಿ.",
+  "en": "Help with your calls and follow-ups.",
+  "te": "మీ కాల్స్, ఫాలో-అప్‌లలో హెల్ప్.",
+  "hi": "आपकी कॉल और फ़ॉलो-अप में मदद।",
+  "kn": "ನಿಮ್ಮ ಕಾಲ್ ಮತ್ತು ಫಾಲೋ-ಅಪ್‌ಗಳಲ್ಲಿ ಸಹಾಯ.",
   "status": {
-   "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed",
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft",
    "ta": "draft"
   },
-  "ta": "Answer every call. Follow up every enquiry."
+  "ta": "Help with your calls and follow-ups."
  },
  "v9.wit.1": {
   "en": "While it talks (soon)",
@@ -12748,9 +12748,9 @@
   "hi": "बात करते समय (जल्द)",
   "kn": "ಅದು ಮಾತಾಡುತ್ತಿರುವಾಗ (ಬೇಗ ಬರಲಿದೆ)",
   "status": {
-   "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed",
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft",
    "ta": "draft"
   },
   "ta": "While it talks (soon)"
@@ -13060,7 +13060,7 @@
   "hi": "आपका अपना बिज़नेस नंबर लेने में हम मदद करते हैं। पहले फ़ोन कंपनी को आपका बिज़नेस अप्रूव करना होता है।",
   "kn": "ನಿಮ್ಮದೇ ಬಿಸಿನೆಸ್ ನಂಬರ್ ಪಡೆಯಲು ನಾವು ಸಹಾಯ ಮಾಡುತ್ತೇವೆ. ಮೊದಲು ಫೋನ್ ಕಂಪನಿ ನಿಮ್ಮ ಬಿಸಿನೆಸ್ ಅನ್ನು ಅಪ್ರೂವ್ ಮಾಡಬೇಕು.",
   "status": {
-   "te": "reviewed",
+   "te": "draft",
    "hi": "draft",
    "kn": "draft",
    "ta": "draft"
@@ -13398,7 +13398,7 @@
   "hi": "1 बिज़नेस नंबर शामिल · बाद में हर एक्स्ट्रा नंबर ₹499 महीना",
   "kn": "1 ಬಿಸಿನೆಸ್ ನಂಬರ್ ಸೇರಿದೆ · ನಂತರ ಪ್ರತಿ ಹೆಚ್ಚುವರಿ ನಂಬರ್ ತಿಂಗಳಿಗೆ ₹499",
   "status": {
-   "te": "reviewed",
+   "te": "draft",
    "hi": "draft",
    "kn": "draft",
    "ta": "draft"
@@ -13411,7 +13411,7 @@
   "hi": "अर्ली एक्सेस में हमारे साथ सेटअप",
   "kn": "ಅರ್ಲಿ ಆಕ್ಸೆಸ್‌ನಲ್ಲಿ ನಮ್ಮ ಜೊತೆ ಸೆಟಪ್",
   "status": {
-   "te": "reviewed",
+   "te": "draft",
    "hi": "draft",
    "kn": "draft",
    "ta": "draft"
@@ -13645,9 +13645,9 @@
   "hi": "WhatsApp फ़ॉलो-अप (जल्द)",
   "kn": "WhatsApp ಫಾಲೋ-ಅಪ್ (ಬೇಗ ಬರಲಿದೆ)",
   "status": {
-   "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed",
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft",
    "ta": "draft"
   },
   "ta": "WhatsApp follow-up (soon)"
@@ -13697,7 +13697,7 @@
   "hi": "WhatsApp चालू होने पर: WhatsApp मैसेज का चार्ज Meta के अपने रेट पर लगता है, हमारी तरफ़ से कोई मार्कअप नहीं।",
   "kn": "WhatsApp ಶುರುವಾದಾಗ: WhatsApp ಮೆಸೇಜ್‌ಗಳಿಗೆ Meta ಹಾಕುವ ಬೆಲೆಯೇ ಇರುತ್ತದೆ. ನಾವು ಮಾರ್ಕ್‌ಅಪ್ ಸೇರಿಸುವುದಿಲ್ಲ.",
   "status": {
-   "te": "reviewed",
+   "te": "draft",
    "hi": "draft",
    "kn": "draft",
    "ta": "draft"
@@ -13710,7 +13710,7 @@
   "hi": "सभी कीमतों पर 18% GST अलग से लगेगा · पेड प्लान शुरू होने तक मुफ़्त अर्ली एक्सेस। कॉल, WhatsApp फ़ॉलो-अप और लीड फाइंडर अभी सेटअप हो रहे हैं।",
   "kn": "ಎಲ್ಲ ಬೆಲೆಗಳಿಗೆ 18% GST ಬೇರೆ · ಪೇಯ್ಡ್ ಪ್ಲಾನ್‌ಗಳು ಶುರುವಾಗುವವರೆಗೆ ಅರ್ಲಿ ಅಕ್ಸೆಸ್ ಉಚಿತ. ಕಾಲ್, WhatsApp ಫಾಲೋ-ಅಪ್ ಮತ್ತು ಲೀಡ್ ಫೈಂಡರ್ ಇನ್ನೂ ಸೆಟಪ್ ಆಗುತ್ತಿವೆ.",
   "status": {
-   "te": "reviewed",
+   "te": "draft",
    "hi": "draft",
    "kn": "draft",
    "ta": "draft"
@@ -13801,7 +13801,7 @@
   "hi": "अर्ली एक्सेस फ्री · आपके साथ सेट अप",
   "kn": "ಅರ್ಲಿ ಆಕ್ಸೆಸ್ ಉಚಿತ · ನಿಮ್ಮೊಂದಿಗೆ ಸೇರಿ ಸೆಟಪ್",
   "status": {
-   "te": "reviewed",
+   "te": "draft",
    "hi": "draft",
    "kn": "draft",
    "ta": "draft"
@@ -13815,7 +13815,7 @@
   "kn": "ಇನ್ನೂ ಸೆಟಪ್ ಆಗುತ್ತಿದೆ: ಫೋನ್ ಕಾಲ್ ಮತ್ತು ಆಟೋಮ್ಯಾಟಿಕ್ WhatsApp ಇನ್ನೂ ಶುರುವಾಗಿಲ್ಲ. ನಾವು ಏನು ತಯಾರಿಸುತ್ತಿದ್ದೇವೆ ಎಂದು ಈ ಪೇಜ್ ತೋರಿಸುತ್ತದೆ.",
   "ta": "இன்னும் set up ஆகிறது: phone calls, automatic WhatsApp இன்னும் தொடங்கவில்லை. நாங்கள் உருவாக்குவதை இந்தப் பக்கம் காட்டுகிறது.",
   "status": {
-   "te": "reviewed",
+   "te": "draft",
    "hi": "draft",
    "kn": "draft",
    "ta": "draft"
@@ -15057,30 +15057,30 @@
   "ta": "Jobs"
  },
  "v9.jobs.answer.tab": {
-  "en": "Answer every call",
-  "te": "ప్రతి కాల్‌కీ జవాబు",
-  "hi": "हर कॉल का जवाब दें",
-  "kn": "ಪ್ರತಿ ಕಾಲ್‌ಗೂ ಉತ್ತರ",
+  "en": "Answering calls",
+  "te": "కాల్స్‌కి జవాబు",
+  "hi": "कॉल का जवाब",
+  "kn": "ಕಾಲ್‌ಗಳಿಗೆ ಉತ್ತರ",
   "status": {
-   "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed",
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft",
    "ta": "draft"
   },
-  "ta": "Answer every call"
+  "ta": "Answering calls"
  },
  "v9.jobs.answer.title": {
-  "en": "Answer inbound calls during your hours.",
-  "te": "మీ పని వేళల్లో వచ్చే కాల్స్‌కి జవాబిస్తుంది.",
-  "hi": "आपके तय घंटों में आने वाली कॉल का जवाब दें।",
-  "kn": "ನಿಮ್ಮ ಸಮಯದಲ್ಲಿ ಬರುವ ಕಾಲ್‌ಗಳಿಗೆ ಉತ್ತರ ಕೊಡಿ.",
+  "en": "Answering calls during your hours.",
+  "te": "మీ టైమింగ్స్‌లో కాల్స్‌కి జవాబు.",
+  "hi": "आपके समय में कॉल का जवाब।",
+  "kn": "ನಿಮ್ಮ ಸಮಯದಲ್ಲಿ ಕಾಲ್‌ಗಳಿಗೆ ಉತ್ತರ.",
   "status": {
-   "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed",
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft",
    "ta": "draft"
   },
-  "ta": "Answer inbound calls during your hours."
+  "ta": "Answering calls during your hours."
  },
  "v9.jobs.answer.c0": {
   "en": "Speaks Telugu, Hindi, Kannada and English",
@@ -15200,30 +15200,30 @@
   "ta": "Confirmed and logged"
  },
  "v9.jobs.followup.tab": {
-  "en": "Follow up every enquiry",
-  "te": "ప్రతి ఎంక్వైరీకీ ఫాలో-అప్",
-  "hi": "हर इंक्वायरी का फ़ॉलो-अप करें",
-  "kn": "ಪ್ರತಿ ಎನ್‌ಕ್ವೈರಿಗೂ ಫಾಲೋ-ಅಪ್",
+  "en": "Following up enquiries",
+  "te": "ఎంక్వైరీల ఫాలో-అప్",
+  "hi": "इन्क्वायरी का फ़ॉलो-अप",
+  "kn": "ಎನ್‌ಕ್ವೈರಿಗಳ ಫಾಲೋ-ಅಪ್",
   "status": {
-   "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed",
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft",
    "ta": "draft"
   },
-  "ta": "Follow up every enquiry"
+  "ta": "Following up enquiries"
  },
  "v9.jobs.followup.title": {
-  "en": "Follow up new enquiries automatically.",
-  "te": "కొత్త ఎంక్వైరీలకి ఆటోమేటిక్‌గా ఫాలో-అప్ చేస్తుంది.",
-  "hi": "नई इंक्वायरी का फ़ॉलो-अप अपने आप करें।",
-  "kn": "ಹೊಸ ಎನ್‌ಕ್ವೈರಿಗಳಿಗೆ ತಾನಾಗಿ ಫಾಲೋ-ಅಪ್ ಮಾಡಿ.",
+  "en": "Following up new enquiries.",
+  "te": "కొత్త ఎంక్వైరీల ఫాలో-అప్.",
+  "hi": "नई इन्क्वायरी का फ़ॉलो-अप।",
+  "kn": "ಹೊಸ ಎನ್‌ಕ್ವೈರಿಗಳ ಫಾಲೋ-ಅಪ್.",
   "status": {
-   "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed",
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft",
    "ta": "draft"
   },
-  "ta": "Follow up new enquiries automatically."
+  "ta": "Following up new enquiries."
  },
  "v9.jobs.followup.c0": {
   "en": "Connects website forms, WhatsApp and uploaded lists",
@@ -15361,7 +15361,7 @@
   "hi": "तेलुगु, हिंदी, कन्नड़ और अंग्रेज़ी के लिए बना है, रोज़ की मिली-जुली बोली भी। कॉल और WhatsApp अभी सेटअप हो रहे हैं। लाइव करने से पहले हम आपकी भाषाएँ आपके साथ टेस्ट करते हैं।",
   "kn": "ತೆಲುಗು, ಹಿಂದಿ, ಕನ್ನಡ ಮತ್ತು ಇಂಗ್ಲಿಷ್‌ಗಾಗಿ ಮಾಡಿದ್ದು, ದಿನನಿತ್ಯದ ಮಿಶ್ರ ವಾಕ್ಯಗಳೂ ಸೇರಿ. ಕಾಲ್ ಮತ್ತು WhatsApp ಇನ್ನೂ ಸೆಟಪ್ ಆಗುತ್ತಿವೆ. ಲೈವ್ ಮಾಡುವ ಮೊದಲು ನಿಮ್ಮ ಭಾಷೆಗಳನ್ನು ನಿಮ್ಮ ಜೊತೆ ಟೆಸ್ಟ್ ಮಾಡುತ್ತೇವೆ.",
   "status": {
-   "te": "reviewed",
+   "te": "draft",
    "hi": "draft",
    "kn": "draft",
    "ta": "draft"
@@ -15387,7 +15387,7 @@
   "hi": "आपका अपना बिज़नेस नंबर लेने में हम मदद करते हैं। पहले फ़ोन कंपनी को आपका बिज़नेस अप्रूव करना होता है। पेड प्लान शुरू होने के बाद एक्स्ट्रा नंबर ₹499 महीना हैं।",
   "kn": "ನಿಮ್ಮದೇ ಬಿಸಿನೆಸ್ ನಂಬರ್ ಪಡೆಯಲು ನಾವು ಸಹಾಯ ಮಾಡುತ್ತೇವೆ. ಮೊದಲು ಫೋನ್ ಕಂಪನಿ ನಿಮ್ಮ ಬಿಸಿನೆಸ್ ಅನ್ನು ಅಪ್ರೂವ್ ಮಾಡಬೇಕು. ಪೇಡ್ ಪ್ಲಾನ್‌ಗಳು ಶುರುವಾದ ಮೇಲೆ ಹೆಚ್ಚುವರಿ ನಂಬರ್‌ಗಳು ತಿಂಗಳಿಗೆ ₹499.",
   "status": {
-   "te": "reviewed",
+   "te": "draft",
    "hi": "draft",
    "kn": "draft",
    "ta": "draft"
@@ -15413,7 +15413,7 @@
   "hi": "अभी सेटअप हो रहा है: अनुमति वाली वेबसाइट और WhatsApp इन्क्वायरी आपकी टुडे स्क्रीन में लिखी जाती हैं, WhatsApp पर उनका जवाब दिया जाता है, और कॉलिंग आवर्स के अंदर कॉल-बैक की कतार में लगाई जाती हैं। ऑटोमैटिक जवाब और कॉल-बैक अभी चालू नहीं हैं।",
   "kn": "ಇನ್ನೂ ಸೆಟಪ್ ಆಗುತ್ತಿದೆ: ಒಪ್ಪಿಗೆ ಇರುವ ವೆಬ್‌ಸೈಟ್ ಮತ್ತು WhatsApp ಎನ್‌ಕ್ವೈರಿಗಳನ್ನು ನಿಮ್ಮ ಟುಡೇ ಸ್ಕ್ರೀನ್‌ನಲ್ಲಿ ಬರೆದುಕೊಳ್ಳುತ್ತದೆ, WhatsApp ನಲ್ಲಿ ಉತ್ತರ ಕೊಡುತ್ತದೆ, ಮತ್ತು ನಿಮ್ಮ ಕಾಲಿಂಗ್ ಅವರ್ಸ್‌ನೊಳಗೆ ಕಾಲ್-ಬ್ಯಾಕ್‌ಗೆ ಸರದಿಯಲ್ಲಿ ಇಡುತ್ತದೆ. ಆಟೋಮ್ಯಾಟಿಕ್ ಉತ್ತರ ಮತ್ತು ಕಾಲ್-ಬ್ಯಾಕ್ ಇನ್ನೂ ಶುರುವಾಗಿಲ್ಲ.",
   "status": {
-   "te": "reviewed",
+   "te": "draft",
    "hi": "draft",
    "kn": "draft",
    "ta": "draft"
@@ -15465,7 +15465,7 @@
   "hi": "हाँ। अर्ली एक्सेस फ्री है। हर महीने की लिमिट होती है, जो हम सेटअप के समय बताते हैं। हम सब कुछ आपके साथ सेट करते हैं।",
   "kn": "ಹೌದು. ಅರ್ಲಿ ಆಕ್ಸೆಸ್ ಫ್ರೀ. ತಿಂಗಳ ಮಿತಿಗಳಿವೆ, ಸೆಟಪ್ ಮಾಡುವಾಗ ತಿಳಿಸುತ್ತೇವೆ. ಎಲ್ಲವನ್ನೂ ನಿಮ್ಮೊಂದಿಗೆ ಸೇರಿ ಸೆಟಪ್ ಮಾಡುತ್ತೇವೆ.",
   "status": {
-   "te": "reviewed",
+   "te": "draft",
    "hi": "draft",
    "kn": "draft",
    "ta": "draft"
@@ -15518,7 +15518,7 @@
   "kn": "ಯಾವ ರೀತಿಯ ನಂಬರ್ ಸಿಗುತ್ತದೆ ಎಂಬುದು ಫೋನ್ ಕಂಪನಿಯ ಮೇಲಿದೆ.",
   "ta": "எந்த வகை number கிடைக்கும் என்பது phone company-யைப் பொறுத்தது.",
   "status": {
-   "te": "reviewed",
+   "te": "draft",
    "hi": "draft",
    "kn": "draft",
    "ta": "draft"
@@ -15557,7 +15557,7 @@
   "kn": "ಲೀಡ್ ಫೈಂಡರ್ ಶುರುವಾದಾಗ ಎಕ್ಸ್‌ಟ್ರಾ ಸರ್ಚ್‌ಗೆ ಯೋಜಿಸಿರುವ ಬೆಲೆಗಳು.",
   "ta": "Planned prices for extra searches, for when Lead Finder opens.",
   "status": {
-   "te": "reviewed",
+   "te": "draft",
    "hi": "draft",
    "kn": "draft",
    "ta": "draft"
@@ -15726,7 +15726,7 @@
   "kn": "ನಾವು ತಯಾರಿಸುತ್ತಿರುವುದರ ಉದಾಹರಣೆ. ಭರವಸೆ ಅಲ್ಲ.",
   "ta": "Example of what we are building. Not a promise.",
   "status": {
-   "te": "reviewed",
+   "te": "draft",
    "hi": "draft",
    "kn": "draft",
    "ta": "draft"
@@ -15920,9 +15920,9 @@
   "hi": "कस्टमर ढूँढने वाले सर्च (जल्द)",
   "kn": "ಗ್ರಾಹಕರನ್ನು ಹುಡುಕುವ ಸರ್ಚ್‌ಗಳು (ಬೇಗ ಬರಲಿದೆ)",
   "status": {
-   "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed",
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft",
    "ta": "draft"
   },
   "ta": "Find customers தேடல்கள் (விரைவில்)"
@@ -16089,7 +16089,7 @@
   "hi": "जल्द · Meta के अपने दाम पर, हमारी तरफ़ से कोई मार्कअप नहीं",
   "kn": "ಬೇಗ ಬರಲಿದೆ · Meta ಯ ಸ್ವಂತ ಬೆಲೆಗೇ, ನಮ್ಮ ಕಡೆಯಿಂದ ಮಾರ್ಕಪ್ ಇಲ್ಲ",
   "status": {
-   "te": "reviewed",
+   "te": "draft",
    "hi": "draft",
    "kn": "draft",
    "ta": "draft"
@@ -16168,7 +16168,7 @@
   "kn": "ನಿಮ್ಮ ಜೊತೆ ಸೆಟಪ್ · ಕೆಲವು ಬೇಗ ಬರಲಿವೆ",
   "ta": "உங்களோடு சேர்ந்து set up · சில விரைவில்",
   "status": {
-   "te": "reviewed",
+   "te": "draft",
    "hi": "draft",
    "kn": "draft",
    "ta": "draft"
@@ -16180,7 +16180,7 @@
   "hi": "सभी दाम 18% GST से पहले के हैं। पेड प्लान फ़रवरी 2027 में शुरू होते हैं। अर्ली एक्सेस मुफ़्त है। कॉल, WhatsApp और लीड फाइंडर अभी सेटअप हो रहे हैं।",
   "kn": "ಎಲ್ಲಾ ಬೆಲೆಗಳು 18% GST ಇಲ್ಲದೆ. ಪೇಡ್ ಪ್ಲಾನ್‌ಗಳು 2027 ಫೆಬ್ರವರಿಯಲ್ಲಿ ಶುರುವಾಗುತ್ತವೆ. ಅರ್ಲಿ ಆಕ್ಸೆಸ್ ಉಚಿತ. ಕಾಲ್, WhatsApp ಮತ್ತು ಲೀಡ್ ಫೈಂಡರ್ ಇನ್ನೂ ಸೆಟಪ್ ಆಗುತ್ತಿವೆ.",
   "status": {
-   "te": "reviewed",
+   "te": "draft",
    "hi": "draft",
    "kn": "draft",
    "ta": "draft"

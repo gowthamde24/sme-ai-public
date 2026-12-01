@@ -94,7 +94,7 @@ describe("the home page (landing v9, approved by the owner on 23 Nov 2026: mocks
     expect(at.every((n) => n > 0)).toBe(true);
     expect([...at].sort((x, y) => x - y)).toEqual(at);
     expect(html.match(/<h1[\s>]/g)).toHaveLength(1);
-    expect(text(html)).toContain("Answer every call. Find new customers.");
+    expect(text(html)).toContain("A phone assistant for your business.");
   });
   it("one skip link, one <main id=main>, the page's own header and footer (the site shell adds none on the home page)", () => {
     const html = home();
@@ -149,6 +149,7 @@ describe("the home page (landing v9, approved by the owner on 23 Nov 2026: mocks
   it("says what is not on yet (1 Dec 2026): calls and automatic WhatsApp are being set up, unfinished things are labelled, nothing offers a call to hear, and no go-live month is named", () => {
     const t = text(home());
     for (const s of ["Phone calls and automatic WhatsApp are being set up", "Answers calls (soon)", "Follows up on WhatsApp (soon)", "Finds new customers (soon)", "Lead Finder (soon)", "WhatsApp (soon)", "WhatsApp follow-up (soon)", "Calls, WhatsApp follow-up and Lead Finder are being set up.", "Example of what we are building. Made-up business.", "with monthly limits we tell you when we set you up"]) expect(t, s).toContain(s);
+    expect(t).not.toMatch(/Answer every call|Answers every call|Every enquiry answered|Follow up every enquiry|automatically\./i); // no headline promises what is still in testing
     expect(t).not.toMatch(/Hear a call|December|first business goes live|starting with 9|real kind of screen you work in\.? Pick[^.]*\.(?! Calls, WhatsApp)/i);
   });
   it("the interactive parts are real controls: tabs with a tablist, the questions as buttons that say whether they are open, the job draft's chips as pressed-state buttons", () => {

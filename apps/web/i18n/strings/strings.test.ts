@@ -75,7 +75,7 @@ describe("honesty: no claims we cannot prove today", () => {
   it("the English home copy says what it must: the owner approves money and campaigns, and AI calls in the hero example are early access (and nothing else is)", () => {
     expect(en["hm.ctl.d"]).toMatch(/money reminders and discounts wait for your approval/);
     // owner, 20:52 on 27 Oct: the headline makes no promise of a number; the fast first call is the Lead Desk row's explained "about a minute", by source
-    expect(en["hero.h1"]).toBe("Every enquiry answered. Every customer followed up."); // reworded 19 Nov 2026 (no product name)
+    expect(en["hero.h1"]).toBe("Help with your enquiries and follow-ups."); // 1 Dec 2026: no headline promises what is still in testing
     expect(en["hero.note"]).toBe("Money reminders and discounts wait for your approval."); // owner, 28 Oct: no trial length or price on any screen until pricing is set
     expect(en["hm.pl.sub"]).toBe("Prices are announced at launch.");
     // "early access" is said only where it is true: the AI calls (job DM); nothing says sign-up is by invitation
