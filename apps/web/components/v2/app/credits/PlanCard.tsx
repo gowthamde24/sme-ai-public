@@ -58,7 +58,7 @@ export function PlanCard({ pricing, balance, owner, words, actions, detailsHref 
       return setLine({ text: t(closed !== null ? "cr.pay.nopay" : "cr.plan.notyet"), tone: "bad" });
     }
     setWaiting({ ...w, hold });
-    setLine({ text: t(out.error === "mfa" ? "cr.plan.mfa" : out.error === "forbidden" ? "cr.err.forbidden" : "cr.plan.notyet"), tone: "bad" });
+    setLine({ text: t(out.error === "mfa" ? "cr.plan.mfa" : out.error === "forbidden" ? "cr.err.forbidden" : "cr.pay.unknown"), tone: "bad" });
   };
   const settle = async (w: Omit<NonNullable<typeof changing>, "hold">) => {
     const out = await actions.confirm(w.orderId, w.paymentId, w.signature).catch(() => ({ ok: false as const, error: "unavailable" as const }));

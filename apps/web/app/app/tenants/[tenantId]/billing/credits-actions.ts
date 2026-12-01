@@ -35,6 +35,12 @@ export async function createTopupAction(tenantId: string, amountRupees: unknown)
     return failOf(error);
   }
 }
+/** What a confirm refusal means for the money: see StartFail in lib/api/credits.ts. null = not about the payment itself. */
+function paymentAnswer(error: unknown): StartFail | null {
+  if (!(error instanceof ApiRequestError)) return null;
+  if (error.status === 503 && error.code === "payment_check_unavailable") return { ok: false, error: "unchecked" };
+  return error.status === 402 ? { ok: false, error: "not_verified" } : null;
+}
 /** 402 = the provider shows no payment for this order yet: its own answer (`not_verified`), never "could not do that". */
 export async function confirmTopupAction(tenantId: string, orderId: unknown, paymentId: unknown, signature: unknown): Promise<{ ok: true; addedText: string } | StartFail> {
   const who = await owner(tenantId);
@@ -45,8 +51,7 @@ export async function confirmTopupAction(tenantId: string, orderId: unknown, pay
     revalidatePath(`/app/tenants/${tenantId}/billing`);
     return { ok: true, addedText: r.addedText };
   } catch (error) {
-    if (error instanceof ApiRequestError && error.status === 402) return { ok: false, error: "not_verified" };
-    return failOf(error);
+    return paymentAnswer(error) ?? failOf(error);
   }
 }
 export async function failTopupAction(tenantId: string, orderId: unknown, reason: unknown): Promise<void> {
@@ -88,8 +93,7 @@ export async function confirmPlanAction(tenantId: string, orderId: unknown, paym
     revalidatePath(`/app/tenants/${tenantId}/billing`);
     return { ok: true };
   } catch (error) {
-    if (error instanceof ApiRequestError && error.status === 402) return { ok: false, error: "not_verified" };
-    return failOf(error);
+    return paymentAnswer(error) ?? failOf(error);
   }
 }
 /** The first plan (Owner): what the browser pays. Then `startPlanAction` with the checkout's reference. */
@@ -114,7 +118,8 @@ export async function startPlanAction(tenantId: string, planId: unknown, orderId
     revalidatePath(`/app/tenants/${tenantId}/billing`);
     return { ok: true };
   } catch (error) {
-    if (error instanceof ApiRequestError && error.status === 402) return { ok: false, error: "not_verified" };
+    const answer = paymentAnswer(error);
+    if (answer) return answer;
     const out = failOf(error);
     return out.error === "amount" ? { ok: false, error: "unavailable" } : out;
   }

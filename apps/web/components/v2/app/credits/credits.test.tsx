@@ -105,6 +105,7 @@ describe("Add credits", () => {
   });
   it.each([
     ["the server cannot be asked", async () => ({ ok: false as const, error: "unavailable" as const }), "We could not check the payment just now."],
+    ["the server cannot ask the provider (503 payment_check_unavailable)", async () => ({ ok: false as const, error: "unchecked" as const }), "We could not check the payment just now."],
     ["the connection drops", async () => { throw new Error("net"); }, "We could not check the payment just now."],
     ["the two-step code is needed", async () => ({ ok: false as const, error: "mfa" as const }), "needs your two-step code"],
   ])("when %s after Cashfree's popup closed with an error, it is not known whether money went: not reported failed, no second payment", async (_n, confirm, said) => {
