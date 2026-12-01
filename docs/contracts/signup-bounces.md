@@ -16,7 +16,9 @@
 * `"bounced"` or `"blocked"`: say, in plain words: "We could not deliver the e-mail to that address. Check that it is spelt right, or use a different address." with the button **Use a different e-mail** (below). Never show the provider's text.
 * `"delayed"`: "The e-mail is taking longer than usual. You can ask for it again." (the resend button as before).
 
-## Change the address: `POST /v1/signup/email/change`  `{ email }` (signed in)
+## DROPPED (2 Dec 2026, C2: the check-e-mail page has no session): the change route below is NOT built. Use the sign-in provider's own resend, and "use a different e-mail" = sign up again with the new address. Instead ONE public route: `POST /v1/signup/email-delivery {email}` -> `{email_delivery}` (same five words), rate-limited (5 an hour per address, 20 an hour per IP; 429 `rate_limited`), only about the sign-up confirmation mail of the last 7 days, never echoing the address.
+
+## (dropped) Change the address: `POST /v1/signup/email/change`  `{ email }` (signed in)
 Only while the e-mail is not confirmed. Sends a new confirmation to the new address and moves the account to it (the sign-in provider does the change; this route checks first and refuses an address that is throwaway, blocked or already used). 200 `{ ok: true }`. Refusals (closed word in `reason`): 409 `email_already_confirmed`, 422 `email_not_allowed`, 422 `email_blocked`, 409 `email_in_use`, 429 `rate_limited` (3 an hour per person; `Retry-After`). The old address is not told anything.
 
 ## Safety and privacy
