@@ -14,6 +14,7 @@ from app.config import ConfigurationError, Settings
 from app.google_calendar.state import StateSigner
 from app.lead_sources import cards as cards_mod
 from app.lead_sources.meta import MetaError
+from app.lead_sources.meta_connect import RETURN_PATH
 from app.lead_sources.meta_graph import REQUIRED_PERMISSIONS, MetaPageAccess
 from app.lead_sources.meta_wiring import build_meta_leads
 from app.lead_sources.service import LeadSourcesService
@@ -24,7 +25,7 @@ from tests.fakes import TENANT_A, TENANT_B, auth, make_client
 from tests.meta_leads_fakes import APP_SECRET, BASE, VERIFY, WEB, WORKER, World
 
 A = f"/v1/tenants/{TENANT_A.id}/lead-sources"
-CALLBACK = "/v1/integrations/meta-leads/callback"
+FINISH = "/v1/integrations/meta-leads/finish"
 PAGE = "100000000000001"
 RETURN = f"{WEB}/app/tenants/{TENANT_A.id}/lead-sources?meta="
 
@@ -41,9 +42,11 @@ def owner(who: str = "a_owner") -> dict[str, str]:
 
 
 def returned(client: Any, state: str, **query: str) -> str:
-    r = client.get(CALLBACK, params={"state": state, **query}, follow_redirects=False)
-    assert r.status_code == 303 and r.headers["cache-control"] == "no-store" and r.content == b""
-    return str(r.headers["location"])
+    r = client.post(FINISH, json={"state": state, **query}, headers=owner())   # the web's return page, with the person's own session
+    assert r.status_code == 200 and r.headers["cache-control"] == "no-store", r.text
+    got = r.json()
+    page = f"/app/tenants/{got['tenant_id']}/lead-sources" if got["tenant_id"] else "/app"
+    return f"{WEB}{page}?meta={got['result']}"   # where the web goes next
 
 
 def card_of(client: Any) -> dict[str, Any]:
@@ -51,13 +54,13 @@ def card_of(client: Any) -> dict[str, Any]:
 
 
 # ============================================================================ the flag
-ROUTES = [("post", f"{A}/meta/connect"), ("get", f"{A}/meta/pages"), ("post", f"{A}/meta/pages/{PAGE}/select"), ("get", CALLBACK)]
+ROUTES = [("post", f"{A}/meta/connect"), ("get", f"{A}/meta/pages"), ("post", f"{A}/meta/pages/{PAGE}/select"), ("post", FINISH)]
 
 
 @pytest.mark.parametrize(("method", "path"), ROUTES)
 def test_with_the_flag_off_every_route_answers_404(method: str, path: str) -> None:
     client, _ = api(None)
-    r = getattr(client, method)(path, headers=owner())
+    r = getattr(client, method)(path, headers=owner(), **({"json": {"state": "x"}} if path == FINISH else {}))
     assert r.status_code == 404 and r.json()["error"]["code"] == "not_found"
 
 
@@ -91,7 +94,7 @@ def built_with(**kw: Any) -> Any:
 
 def test_it_builds_with_its_own_settings_and_the_worker_needs_fewer() -> None:
     service = built_with()
-    assert service is not None and service.redirect_uri == BASE + CALLBACK and "leads-secret-value" not in repr(service)
+    assert service is not None and service.redirect_uri == WEB + RETURN_PATH and "leads-secret-value" not in repr(service)
     assert built_with(for_api=False, meta_leads_config_id=None, meta_leads_verify_token=None, public_base_url=None, public_web_base_url=None) is not None
 
 
@@ -119,7 +122,7 @@ def test_an_owner_or_admin_gets_facebooks_address_with_a_signed_state(who: str) 
     r = client.post(f"{A}/meta/connect", headers=owner(who), json={})
     assert r.status_code == 200 and set(r.json()) == {"authorize_url"} and r.headers["cache-control"] == "no-store"
     query = dict(urllib.parse.parse_qsl(urllib.parse.urlsplit(r.json()["authorize_url"]).query))
-    assert query["redirect_uri"] == BASE + CALLBACK and world.service.signer.verify(query["state"]) is not None
+    assert query["redirect_uri"] == WEB + RETURN_PATH and world.service.signer.verify(query["state"]) is not None
     assert StateSigner(APP_SECRET.encode()).verify(query["state"]) is None, "a key of its own: the calendar's signer with the same secret does not accept it"
 
 
@@ -177,6 +180,24 @@ def test_a_changed_or_old_state_is_expired() -> None:
     assert returned(client, state[:-2] + ("aa" if state[-2:] != "aa" else "bb"), code="c") == f"{WEB}/app?meta=expired"
     world.service.signer._clock = lambda: 4_000_000_000.0   # noqa: SLF001 - ten minutes and more later
     assert returned(client, state, code="c") == f"{WEB}/app?meta=expired" and "exchange_code" not in world.graph.calls
+
+
+def test_somebody_else_cannot_finish_a_sign_in_and_it_stays_unused() -> None:
+    world = World()
+    client, _ = api(world)
+    state = world.state()
+    for other in ("a_admin", "b_owner", "outsider"):
+        got = client.post(FINISH, json={"state": state, "code": "c"}, headers=auth(other, aal="aal2"))
+        assert got.status_code == 200 and got.json() == {"tenant_id": None, "result": "error"}, (other, got.text)
+    assert "exchange_code" not in world.graph.calls and "state_use" not in world.repo.calls, "nothing was used up and the code was not touched"
+    assert returned(client, state, code="c") == RETURN + "connected", "who started it still can"
+
+
+def test_finishing_needs_a_signed_in_person_and_the_old_public_callback_is_gone() -> None:
+    world = World()
+    client, _ = api(world)
+    assert client.post(FINISH, json={"state": world.state(), "code": "c"}).status_code == 401
+    assert client.get("/v1/integrations/meta-leads/callback", params={"state": "x"}).status_code in (404, 405)
 
 
 def test_a_state_is_used_once() -> None:

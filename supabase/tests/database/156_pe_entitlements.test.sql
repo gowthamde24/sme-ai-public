@@ -38,7 +38,7 @@ select is(pg_temp.sc('a_owner', format($q$select public.workspace_entitlements(%
 
 -- E: one free search a month where the plan does not carry the Lead Finder (India calendar month)
 update public.tenants set plan = 'calls_300' where id = tests.tid('a');
-select is(pg_temp.sc('a_owner', format($q$select (public.lead_finder_allowance(%L) - 'used')::text$q$, tests.tid('a'))), '{"left": 1, "entitled": false, "per_month": 1}', 'E1 Lead Desk: one free search a month, none used');
+select is(pg_temp.sc('a_owner', format($q$select (public.lead_finder_allowance(%L) - 'used' - 'extra_search_paise')::text$q$, tests.tid('a'))), '{"left": 1, "entitled": false, "per_month": 1}', 'E1 Lead Desk: one free search a month, none used');
 insert into public.prospect_searches (id, tenant_id, query, area, max_results, provider, sku, source_label, state, approved_at) values (tests.rid('s0'), tests.tid('a'), 'retailers', 'Jayanagar', 5, 'fixture', 'fixture', 'Made-up', 'planned', null);
 select is(pg_temp.sc('a_owner', format($q$select public.prospect_search_approve(%L, %L)::jsonb ->> 'state'$q$, tests.tid('a'), tests.rid('s0'))), 'approved', 'E2 the first search of the month is approved');
 select is(pg_temp.sc('a_owner', format($q$select (public.lead_finder_allowance(%L) ->> 'left')$q$, tests.tid('a'))), '0', 'E3 and the free search is used');

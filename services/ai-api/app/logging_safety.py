@@ -141,6 +141,7 @@ ROUTE_WORDS = frozenset(
         "waitlist", "speaking-style", "lead-templates", "lead-playbook", "knowledge",
         "how-assistant-speaks",
         "instant-leads",
+        "finish",
         "queue",
         "bootstrap",
         "sources", "facts", "draft-facts", "decide", "reset",

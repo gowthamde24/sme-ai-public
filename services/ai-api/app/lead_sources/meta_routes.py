@@ -4,7 +4,7 @@
   GET  /v1/tenants/{tenant_id}/lead-sources/meta/pages                Owner, Admin: {items: [{id, name, selected}]}
   POST /v1/tenants/{tenant_id}/lead-sources/meta/pages/{page_id}/select   Owner, Admin (second factor as for connect): {id, name, selected}
   POST /v1/tenants/{tenant_id}/lead-sources/meta/disconnect           Owner, Admin: the Facebook card (leads already received stay)
-  GET  /v1/integrations/meta-leads/callback                           PUBLIC (Facebook sends the browser): 303 to the web's Lead sources page with ?meta=connected|denied|missing_permission|expired|error
+  POST /v1/integrations/meta-leads/finish                             signed in (who started the sign-in): the web's return page hands over {state, code, error} -> {tenant_id, result}
   GET  /v1/webhooks/meta-leads                                        PUBLIC: Meta's handshake (META_LEADS_VERIFY_TOKEN)
   POST /v1/webhooks/meta-leads                                        PUBLIC: the ONE webhook of the app for every Page, signed with the app secret; the lead ids are kept, then 200; 503 if they cannot be
   POST /v1/webhooks/meta-leads/deauthorize                            PUBLIC: Meta's "this person removed the app" (form field signed_request)
@@ -16,13 +16,16 @@ NOTE: no `from __future__ import annotations` here (the dependencies are attache
 import asyncio
 import json
 import logging
-from typing import Annotated, Any
+import uuid
+from typing import Annotated, Any, Literal
 from urllib.parse import parse_qsl
 
 from fastapi import APIRouter, Depends, Header, Query, Request
-from fastapi.responses import PlainTextResponse, RedirectResponse, Response
+from fastapi.responses import PlainTextResponse, Response
+from pydantic import BaseModel, ConfigDict, Field
 
-from app.auth.deps import Runtime, TenantContext, get_runtime, require_tenant_role
+from app.auth.deps import Runtime, TenantContext, get_principal, get_runtime, require_tenant_role
+from app.auth.jwt import Principal
 from app.errors import ApiError, not_found
 from app.lead_sources import consent_tick
 from app.lead_sources.meta_connect import MetaLeadsService
@@ -85,20 +88,30 @@ def meta_disconnect(ctx: Manager, runtime: RuntimeDep) -> dict[str, Any]:
     return runtime.lead_sources.card_disconnect(ctx.principal.token, ctx.tenant.id, "meta")
 
 
-@callback_router.get("/callback")
-def meta_callback(request: Request, runtime: RuntimeDep) -> Response:
-    """Facebook sends the browser back here. Never answers with data: a redirect to the web's Lead sources page."""
+class MetaFinishIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    state: Annotated[str, Field(max_length=2000)]
+    code: Annotated[str | None, Field(max_length=2000)] = None
+    error: Annotated[str | None, Field(max_length=300)] = None
+
+
+class MetaFinishOut(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    tenant_id: uuid.UUID | None
+    result: Literal["connected", "denied", "missing_permission", "expired", "error"]
+
+
+@callback_router.post("/finish", response_model=MetaFinishOut)
+def meta_finish(body: MetaFinishIn, runtime: RuntimeDep, principal: Annotated[Principal, Depends(get_principal)], response: Response) -> dict[str, Any]:
+    """The web page Facebook sent the browser back to hands over what it was given, with the signed-in person's own session (docs/contracts/meta-lead-ads.md)."""
     service = meta_leads(runtime)
-    q = request.query_params
+    response.headers["Cache-Control"] = "no-store"
     try:
-        target = service.callback(q.get("code"), q.get("state"), q.get("error"))
+        tenant_id, result = service.finish(principal.user_id, body.code, body.state, body.error)
     except TokenRejected:
         service.scheduler.invalidate()   # the shared worker sign-in is made again on the next request
-        target = service.back(None, "error")
-    except Exception as exc:   # noqa: BLE001 - the browser always lands on the web page; the log has a class name only
-        logger.error("meta callback failed: %s", exc.__class__.__name__)
-        target = service.back(None, "error")
-    return RedirectResponse(target, status_code=303, headers=_NO_STORE)
+        return {"tenant_id": None, "result": "error"}
+    return {"tenant_id": tenant_id, "result": result}
 
 
 async def _bounded(request: Request, limit: int) -> bytes:

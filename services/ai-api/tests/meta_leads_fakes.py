@@ -310,5 +310,6 @@ class World:
         return " ".join(f"{name}={values[-1]}" for name, values in sorted(self.store.secrets.items()))
 
     def connect_page(self, tenant: uuid.UUID = TENANT_A.id, member: uuid.UUID | None = None, page_id: str = "100000000000001") -> None:
-        assert self.service.callback("code-1", self.state(tenant), None).endswith("meta=connected")
+        starter = USERS["a_owner"] if tenant == TENANT_A.id else USERS["b_owner"]
+        assert self.service.finish(starter, "code-1", self.state(tenant), None) == (tenant, "connected")
         self.service.select("person-token", tenant, member or (USERS["a_owner"] if tenant == TENANT_A.id else USERS["b_owner"]), page_id)

@@ -16,7 +16,6 @@ import json
 import logging
 import re
 import secrets
-import urllib.parse
 import uuid
 from collections.abc import Callable
 from datetime import UTC, datetime
@@ -35,7 +34,9 @@ from app.workspace_secrets import SecretStoreError
 
 logger = logging.getLogger("app.lead_sources.meta_connect")
 
-CALLBACK_PATH = "/v1/integrations/meta-leads/callback"
+# Facebook sends the browser back to a WEB page, which finishes through the API with the signed-in person's own session (1 Dec 2026): only who started a sign-in can finish it, so a sign-in link sent to somebody else gives
+# the sender nothing of theirs
+RETURN_PATH = "/integrations/meta-leads/return"
 DATA_DELETION_PATH = "/v1/webhooks/meta-leads/data-deletion"
 WORKER_ROUNDS = 3   # batches of leads one tick fetches
 CHECKS_PER_TICK = 5   # connected Pages one tick looks at (each once a day)
@@ -102,8 +103,7 @@ class MetaLeadsService:
         self.verify_token = verify_token
         self.signer = StateSigner(f"meta-leads|{app_secret}".encode())   # the same signed, ten-minute, one-time state as the calendar's, under a key of its own
         self.base = public_base_url.rstrip("/")
-        self.redirect_uri = self.base + CALLBACK_PATH
-        self._web = web_base_url.rstrip("/")
+        self.redirect_uri = web_base_url.rstrip("/") + RETURN_PATH
         self.inbox: MetaLeadsInbox | None = None
 
     def bind(self, arrivals: Arrivals) -> MetaLeadsService:
@@ -123,25 +123,24 @@ class MetaLeadsService:
         state = self.signer.sign(tenant_id, uuid.UUID(str(started["member_id"])), uuid.UUID(str(started["nonce"])))
         return {"authorize_url": self.graph.authorize_url(state=state, redirect_uri=self.redirect_uri)}
 
-    def back(self, tenant_id: uuid.UUID | None, result: str) -> str:
-        """The web's address with a closed result word: connected, denied, missing_permission, expired, error."""
-        page = f"/app/tenants/{tenant_id}/lead-sources" if tenant_id else "/app"
-        return f"{self._web}{page}?{urllib.parse.urlencode({'meta': result})}"
-
-    def callback(self, code: str | None, state: str | None, error: str | None) -> str:
+    def finish(self, user_id: uuid.UUID, code: str | None, state: str | None, error: str | None) -> tuple[uuid.UUID | None, str]:
+        """(the business, a closed word: connected, denied, missing_permission, expired, error). The business is None whenever the caller may not learn it."""
         parsed = self.signer.verify(state or "")
         if parsed is None:
-            return self.back(None, "expired")   # not ours, changed, or older than ten minutes: one answer, and no business is named
+            return None, "expired"   # not ours, changed, or older than ten minutes: one answer, and no business is named
+        if parsed.member_id != user_id:   # somebody else's sign-in: the code is not touched and the state stays unused
+            logger.warning("meta connect: a sign-in was brought back by another person than who started it: refused")
+            return None, "error"
         sched = self.scheduler.token()
         try:
             self.repo.state_use(sched, parsed.nonce, parsed.tenant_id, parsed.member_id)
         except MetaLinkStateError:
-            return self.back(parsed.tenant_id, "expired")
+            return parsed.tenant_id, "expired"
         except Forbidden:
-            return self.back(parsed.tenant_id, "error")   # the person is no longer an Owner or Admin of this business
+            return parsed.tenant_id, "error"   # the person is no longer an Owner or Admin of this business
         if error or not code:
-            return self.back(parsed.tenant_id, "denied")
-        return self.back(parsed.tenant_id, self._signed_in(sched, parsed.tenant_id, parsed.member_id, parsed.nonce, code))
+            return parsed.tenant_id, "denied"
+        return parsed.tenant_id, self._signed_in(sched, parsed.tenant_id, parsed.member_id, parsed.nonce, code)
 
     def _signed_in(self, sched: str, tenant_id: uuid.UUID, member_id: uuid.UUID, nonce: uuid.UUID, code: str) -> str:
         try:

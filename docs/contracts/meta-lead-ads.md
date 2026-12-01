@@ -2,6 +2,16 @@
 
 Status, 1 Dec 2026: **pieces 0, 1, 2 (inside 6), 3, 4, 5, 6 and the cutting-off part of 7 are built on branch `c1/meta-connect`, every flag off.** Python tests ran against fakes; **the pgTAP files (226 rewritten, 06 catalog guard, 306 to 309) and migrations `20261231994300` to `994600` have not been run against a database**; nothing is deployed; **no call was made to Meta**. Sections 2 and 3 describe the code as it was before this work (read at commit `6e9798d0`); section 11 says what is there now. The plan of 30 Nov follows. Facts about Meta come from its public documentation; "unverified" means no page that was read settled it. Related: `lead-sources.md`, `lead-sources-v2.md`.
 
+## Change, 1 Dec (supersedes any older line about the API callback): the sign-in comes back to the WEB
+Facebook redirects the browser to the web route `GET <web>/integrations/meta-leads/return?code=…&state=…` (or `?error=…&state=…`). The public API callback no longer exists.
+The route needs a signed-in person (not signed in: sign in, then come back with the same query). It calls, with that person's session:
+
+    POST /v1/integrations/meta-leads/finish   {"state": "<as received>", "code": "<as received>" | null, "error": "<as received>" | null}
+    200 {"tenant_id": "<uuid>" | null, "result": "connected" | "denied" | "missing_permission" | "expired" | "error"}
+
+then redirects to `/app/tenants/{tenant_id}/lead-sources?meta={result}`, or `/app?meta={result}` when `tenant_id` is null. Only the person who started the sign-in can finish it (anybody else: `tenant_id: null`, `error`, and the sign-in stays unused).
+Never log or keep `code` or `state`; send `Cache-Control: no-store` and `Referrer-Policy: no-referrer` on the return route. The address to paste into the Meta app as the redirect URI is `<web>/integrations/meta-leads/return`.
+
 ## 1. Decisions this builds on
 * A **separate Meta developer app** is used for this work, so an app already submitted for review is not changed.
 * **Phone consent (fixed rule):** a lead's agreement to be phoned is recorded only when the wording the person ticked mentions a phone call (migration `20261231993400`). Without it the lead is shown and not called. Calling hours, caps, quiet hours, do-not-call and the real-data gate stay as they are.
