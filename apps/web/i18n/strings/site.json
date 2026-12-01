@@ -16387,56 +16387,59 @@
   "ta": "Call line என்பது ஒரே நேரத்தில் ஒரு call. ஒவ்வொரு plan-இலும் 1 உண்டு. பல customers ஒரே நேரத்தில் அழைத்தால், கூடுதல் call lines (ஒவ்வொன்றுக்கும் மாதம் ₹{line}) மூலம் அதிக calls ஒரே நேரத்தில் நடக்கும்."
  },
  "v9.smp.eye": {
-  "en": "Sample calls",
-  "te": "శాంపిల్ కాల్స్",
-  "hi": "सैंपल कॉल",
-  "kn": "ಸ್ಯಾಂಪಲ್ ಕಾಲ್‌ಗಳು",
-  "status": {
-   "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed",
-   "ta": "draft"
-  },
-  "ta": "Sample calls"
- },
- "v9.smp.h": {
-  "en": "Listen to a sample call",
-  "te": "ఒక శాంపిల్ కాల్ వినండి",
-  "hi": "एक सैंपल कॉल सुनें",
-  "kn": "ಒಂದು ಸ್ಯಾಂಪಲ್ ಕಾಲ್ ಕೇಳಿ",
-  "status": {
-   "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed",
-   "ta": "draft"
-  },
-  "ta": "Listen to a sample call"
- },
- "v9.smp.sub": {
-  "en": "Each one is a sample written for this page, spoken by AI voices.",
-  "te": "ప్రతిదీ ఈ పేజీ కోసం రాసిన శాంపిల్, AI వాయిస్‌లు మాట్లాడినది.",
-  "hi": "हर एक इस पेज के लिए लिखा गया सैंपल है, AI आवाज़ों में।",
-  "kn": "ಪ್ರತಿಯೊಂದೂ ಈ ಪುಟಕ್ಕಾಗಿ ಬರೆದ ಸ್ಯಾಂಪಲ್, AI ವಾಯ್ಸ್‌ಗಳಲ್ಲಿ.",
-  "status": {
-   "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed",
-   "ta": "draft"
-  },
-  "ta": "Each one is a sample written for this page, spoken by AI voices."
- },
- "v9.smp.label": {
-  "en": "AI-generated scripted demo. Both voices are AI and the business is made up. The words were written for this sample: it is not a recorded customer call.",
-  "te": "AI తయారు చేసిన స్క్రిప్ట్ డెమో. శాంపిల్. రెండు వాయిస్‌లూ AI, బిజినెస్ కల్పితం. మాటలు ఈ శాంపిల్ కోసం రాసినవి: ఇది రికార్డ్ చేసిన కస్టమర్ కాల్ కాదు.",
-  "hi": "AI से बना स्क्रिप्ट वाला डेमो। सैंपल। दोनों आवाज़ें AI की हैं और बिज़नेस बनाया हुआ है। शब्द इसी सैंपल के लिए लिखे गए: यह किसी ग्राहक की रिकॉर्ड की हुई कॉल नहीं है।",
-  "kn": "AI ತಯಾರಿಸಿದ ಸ್ಕ್ರಿಪ್ಟ್ ಡೆಮೊ. ಸ್ಯಾಂಪಲ್. ಎರಡೂ ವಾಯ್ಸ್‌ಗಳು AI, ಬಿಸಿನೆಸ್ ಕಲ್ಪಿತ. ಮಾತುಗಳನ್ನು ಈ ಸ್ಯಾಂಪಲ್‌ಗಾಗಿ ಬರೆಯಲಾಗಿದೆ: ಇದು ರೆಕಾರ್ಡ್ ಮಾಡಿದ ಗ್ರಾಹಕರ ಕಾಲ್ ಅಲ್ಲ.",
+  "en": "Hear it",
+  "te": "ఇక్కడ వినండి",
+  "hi": "सुनिए",
+  "kn": "ಕೇಳಿ",
   "status": {
    "te": "draft",
    "hi": "draft",
    "kn": "draft",
    "ta": "draft"
   },
-  "ta": "AI-generated scripted demo. Both voices are AI and the business is made up. The words were written for this sample: it is not a recorded customer call.",
+  "ta": "Hear it",
+  "until_read": true
+ },
+ "v9.smp.h": {
+  "en": "Hear the voices you can choose in Stack19",
+  "te": "Stack19లో మీరు ఎంచుకోగల వాయిస్‌లను వినండి",
+  "hi": "Stack19 में चुनी जा सकने वाली आवाज़ें सुनिए",
+  "kn": "Stack19ನಲ್ಲಿ ನೀವು ಆರಿಸಬಹುದಾದ ವಾಯ್ಸ್‌ಗಳನ್ನು ಕೇಳಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft",
+   "ta": "draft"
+  },
+  "ta": "Hear the voices you can choose in Stack19",
+  "until_read": true
+ },
+ "v9.smp.sub": {
+  "en": "Scripted conversations, spoken by two synthetic voices.",
+  "te": "రాసిపెట్టిన సంభాషణలు, రెండు సింథటిక్ వాయిస్‌లు మాట్లాడినవి.",
+  "hi": "लिखी हुई बातचीत, दो सिंथेटिक आवाज़ों में।",
+  "kn": "ಬರೆದಿಟ್ಟ ಸಂಭಾಷಣೆಗಳು, ಎರಡು ಸಿಂಥೆಟಿಕ್ ವಾಯ್ಸ್‌ಗಳು ಮಾತನಾಡಿವೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft",
+   "ta": "draft"
+  },
+  "ta": "Scripted conversations, spoken by two synthetic voices.",
+  "until_read": true
+ },
+ "v9.smp.label": {
+  "en": "A scripted conversation spoken by synthetic voices, not a recording of a real customer. The business is made up.",
+  "te": "ఇది రాసిపెట్టిన సంభాషణ, సింథటిక్ వాయిస్‌లు మాట్లాడాయి. నిజమైన కస్టమర్ రికార్డింగ్ కాదు. బిజినెస్ కల్పితం.",
+  "hi": "यह लिखी हुई बातचीत है, जिसे सिंथेटिक आवाज़ों ने बोला है। यह किसी असली ग्राहक की रिकॉर्डिंग नहीं है। बिज़नेस बनाया हुआ है।",
+  "kn": "ಇದು ಬರೆದಿಟ್ಟ ಸಂಭಾಷಣೆ, ಸಿಂಥೆಟಿಕ್ ವಾಯ್ಸ್‌ಗಳು ಮಾತನಾಡಿವೆ. ನಿಜವಾದ ಗ್ರಾಹಕರ ರೆಕಾರ್ಡಿಂಗ್ ಅಲ್ಲ. ಬಿಸಿನೆಸ್ ಕಲ್ಪಿತ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft",
+   "ta": "draft"
+  },
+  "ta": "A scripted conversation spoken by synthetic voices, not a recording of a real customer. The business is made up.",
   "until_read": true
  },
  "v9.smp.play": {
@@ -16820,6 +16823,230 @@
    "kn": "draft",
    "ta": "draft"
   },
+  "until_read": true
+ },
+ "v9.smp.fun": {
+  "en": "Fun fact: nobody picked up a phone for these. We wrote the conversations, and both sides are voices you can choose in Stack19.",
+  "te": "సరదా విషయం: ఈ కాల్స్ కోసం ఎవరూ ఫోన్ ఎత్తలేదు. సంభాషణలు మేమే రాశాం, రెండు వైపులా Stack19లో మీరు ఎంచుకోగల వాయిస్‌లే.",
+  "hi": "मज़ेदार बात: इन कॉल्स के लिए किसी ने फ़ोन नहीं उठाया। बातचीत हमने लिखी है, और दोनों तरफ़ की आवाज़ें Stack19 में चुनी जा सकने वाली आवाज़ें हैं।",
+  "kn": "ಮೋಜಿನ ವಿಷಯ: ಈ ಕಾಲ್‌ಗಳಿಗಾಗಿ ಯಾರೂ ಫೋನ್ ಎತ್ತಲಿಲ್ಲ. ಸಂಭಾಷಣೆಗಳನ್ನು ನಾವೇ ಬರೆದಿದ್ದೇವೆ, ಎರಡೂ ಕಡೆಯ ವಾಯ್ಸ್‌ಗಳು Stack19ನಲ್ಲಿ ನೀವು ಆರಿಸಬಹುದಾದವೇ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft",
+   "ta": "draft"
+  },
+  "ta": "Fun fact: nobody picked up a phone for these. We wrote the conversations, and both sides are voices you can choose in Stack19.",
+  "until_read": true
+ },
+ "v9.smp.voices": {
+  "en": "{first} and {second}: voices you can choose in Stack19, tuned by Stack19 for delivery, pace, greeting style and background sound.",
+  "te": "{first}, {second}: Stack19లో మీరు ఎంచుకోగల వాయిస్‌లు. డెలివరీ, వేగం, గ్రీటింగ్ స్టైల్, బ్యాక్‌గ్రౌండ్ సౌండ్ Stack19 ట్యూన్ చేసింది.",
+  "hi": "{first} और {second}: Stack19 में चुनी जा सकने वाली आवाज़ें। डिलीवरी, रफ़्तार, ग्रीटिंग का तरीका और बैकग्राउंड साउंड Stack19 ने ट्यून किए हैं।",
+  "kn": "{first} ಮತ್ತು {second}: Stack19ನಲ್ಲಿ ನೀವು ಆರಿಸಬಹುದಾದ ವಾಯ್ಸ್‌ಗಳು. ಡೆಲಿವರಿ, ವೇಗ, ಗ್ರೀಟಿಂಗ್ ಶೈಲಿ ಮತ್ತು ಬ್ಯಾಕ್‌ಗ್ರೌಂಡ್ ಸೌಂಡ್ ಅನ್ನು Stack19 ಟ್ಯೂನ್ ಮಾಡಿದೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft",
+   "ta": "draft"
+  },
+  "ta": "{first} and {second}: voices you can choose in Stack19, tuned by Stack19 for delivery, pace, greeting style and background sound.",
+  "until_read": true
+ },
+ "v9.smp.g.in": {
+  "en": "Calls your assistant answers",
+  "te": "మీ assistant ఎత్తే కాల్స్",
+  "hi": "कॉल जो आपका असिस्टेंट उठाता है",
+  "kn": "ನಿಮ್ಮ ಅಸಿಸ್ಟೆಂಟ್ ಎತ್ತುವ ಕಾಲ್‌ಗಳು",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft",
+   "ta": "draft"
+  },
+  "ta": "Calls your assistant answers",
+  "until_read": true
+ },
+ "v9.smp.g.out": {
+  "en": "Calling your leads: coming soon",
+  "te": "మీ లీడ్స్‌కి కాల్ చేయడం: త్వరలో",
+  "hi": "आपके लीड्स को कॉल: जल्द आ रहा है",
+  "kn": "ನಿಮ್ಮ ಲೀಡ್‌ಗಳಿಗೆ ಕಾಲ್: ಶೀಘ್ರದಲ್ಲಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft",
+   "ta": "draft"
+  },
+  "ta": "Calling your leads: coming soon",
+  "until_read": true
+ },
+ "v9.smp.g.out.note": {
+  "en": "Not available yet. These show what we are building.",
+  "te": "ఇంకా అందుబాటులో లేదు. మేము తయారు చేస్తున్నదాన్ని ఇవి చూపిస్తాయి.",
+  "hi": "अभी उपलब्ध नहीं है। हम जो बना रहे हैं, ये उसे दिखाते हैं।",
+  "kn": "ಇನ್ನೂ ಲಭ್ಯವಿಲ್ಲ. ನಾವು ಮಾಡುತ್ತಿರುವುದನ್ನು ಇವು ತೋರಿಸುತ್ತವೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft",
+   "ta": "draft"
+  },
+  "ta": "Not available yet. These show what we are building.",
+  "until_read": true
+ },
+ "v9.smp.type.textiles": {
+  "en": "Sarees and textiles",
+  "te": "చీరలు, టెక్స్‌టైల్స్",
+  "hi": "साड़ी और टेक्सटाइल",
+  "kn": "ಸೀರೆ ಮತ್ತು ಟೆಕ್ಸ್‌ಟೈಲ್",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft",
+   "ta": "draft"
+  },
+  "ta": "Sarees and textiles",
+  "until_read": true
+ },
+ "v9.smp.type.real_estate": {
+  "en": "Real estate",
+  "te": "రియల్ ఎస్టేట్",
+  "hi": "रियल एस्टेट",
+  "kn": "ರಿಯಲ್ ಎಸ್ಟೇಟ್",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft",
+   "ta": "draft"
+  },
+  "ta": "Real estate",
+  "until_read": true
+ },
+ "v9.smp.type.clinic": {
+  "en": "Clinics",
+  "te": "క్లినిక్స్",
+  "hi": "क्लिनिक",
+  "kn": "ಕ್ಲಿನಿಕ್‌ಗಳು",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft",
+   "ta": "draft"
+  },
+  "ta": "Clinics",
+  "until_read": true
+ },
+ "v9.smp.type.education": {
+  "en": "Schools and colleges",
+  "te": "స్కూళ్లు, కాలేజీలు",
+  "hi": "स्कूल और कॉलेज",
+  "kn": "ಶಾಲೆ ಮತ್ತು ಕಾಲೇಜುಗಳು",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft",
+   "ta": "draft"
+  },
+  "ta": "Schools and colleges",
+  "until_read": true
+ },
+ "v9.smp.type.wholesale_b2b": {
+  "en": "Wholesale",
+  "te": "హోల్‌సేల్",
+  "hi": "होलसेल",
+  "kn": "ಹೋಲ್‌ಸೇಲ್",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft",
+   "ta": "draft"
+  },
+  "ta": "Wholesale",
+  "until_read": true
+ },
+ "v9.smp.type.general_business": {
+  "en": "Shops and restaurants",
+  "te": "షాపులు, రెస్టారెంట్లు",
+  "hi": "दुकानें और रेस्टोरेंट",
+  "kn": "ಅಂಗಡಿಗಳು ಮತ್ತು ರೆಸ್ಟೋರೆಂಟ್‌ಗಳು",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft",
+   "ta": "draft"
+  },
+  "ta": "Shops and restaurants",
+  "until_read": true
+ },
+ "v9.smp.type.insurance_loans": {
+  "en": "Insurance and loans",
+  "te": "ఇన్సూరెన్స్, లోన్లు",
+  "hi": "बीमा और लोन",
+  "kn": "ವಿಮೆ ಮತ್ತು ಸಾಲ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft",
+   "ta": "draft"
+  },
+  "ta": "Insurance and loans",
+  "until_read": true
+ },
+ "v9.smp.tag.in": {
+  "en": "Inbound",
+  "te": "ఇన్‌కమింగ్",
+  "hi": "इनकमिंग",
+  "kn": "ಇನ್‌ಕಮಿಂಗ್",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft",
+   "ta": "draft"
+  },
+  "ta": "Inbound",
+  "until_read": true
+ },
+ "v9.smp.tag.out": {
+  "en": "Outbound · coming soon",
+  "te": "అవుట్‌గోయింగ్ · త్వరలో",
+  "hi": "आउटगोइंग · जल्द आ रहा है",
+  "kn": "ಔಟ್‌ಗೋಯಿಂಗ್ · ಶೀಘ್ರದಲ್ಲಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft",
+   "ta": "draft"
+  },
+  "ta": "Outbound · coming soon",
+  "until_read": true
+ },
+ "v9.smp.lang.aria": {
+  "en": "Language",
+  "te": "భాష",
+  "hi": "भाषा",
+  "kn": "ಭಾಷೆ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft",
+   "ta": "draft"
+  },
+  "ta": "Language",
+  "until_read": true
+ },
+ "v9.smp.dot": {
+  "en": "Sample {n} of {total}",
+  "te": "శాంపిల్ {n} / {total}",
+  "hi": "सैंपल {n} / {total}",
+  "kn": "ಸ್ಯಾಂಪಲ್ {n} / {total}",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft",
+   "ta": "draft"
+  },
+  "ta": "Sample {n} of {total}",
   "until_read": true
  }
 }

@@ -1,4 +1,5 @@
 import sampleCards from "./sample-cards.json";
+import sampleTypes from "./sample-types.json";
 
 /** The website's sample calls (C1's docs/contracts/website-voice-samples.md, 1 Dec 2026): what a checked entry of `public/samples/manifest.json` is. No server code here (the player imports it too). */
 export const SAMPLE_LANGS = ["te", "en", "hi", "kn", "ta"] as const;
@@ -6,10 +7,18 @@ export type SampleCallLang = (typeof SAMPLE_LANGS)[number];
 export const SAMPLE_LANG_NAMES: Record<SampleCallLang, string> = { te: "తెలుగు", en: "English", hi: "हिन्दी", kn: "ಕನ್ನಡ", ta: "தமிழ்" };
 export type SampleSide = "assistant" | "customer";
 export type SampleLine = { who: SampleSide; start: number; end: number; text: string };
-export type SampleCall = { id: string; language: SampleCallLang; title: Partial<Record<string, string>> & { en: string }; src: string; seconds: number; lines: SampleLine[] };
+/** Which way the call went. Outgoing calls (the assistant calling leads) are not available yet: they are shown apart, as "coming soon". A manifest without `direction` means incoming. */
+export type SampleDirection = "incoming" | "outgoing";
+/** The two voices' names (manifest `voices`), when it gives them. */
+export type SampleVoices = { assistant: string | null; customer: string | null };
+export type SampleCall = { id: string; language: SampleCallLang; title: Partial<Record<string, string>> & { en: string }; src: string; seconds: number; lines: SampleLine[]; direction: SampleDirection; /** a pack's business type (a closed word), when the manifest gives one the website has a word for */ type: SampleType | null; voices: SampleVoices };
 /** The kinds of sample the website has its own title for, used when the manifest gives none: kind -> the title's string key (sample-cards.json, data). */
 export const SAMPLE_CARD_TITLES = sampleCards;
 export type SampleCard = keyof typeof sampleCards;
+/** The business types the website has a filter word for: type id -> the word's string key (sample-types.json, data). A type outside it is still shown, without a filter chip. */
+export const SAMPLE_TYPE_WORDS = sampleTypes;
+export type SampleType = keyof typeof sampleTypes;
+export const isSampleType = (v: unknown): v is SampleType => typeof v === "string" && Object.hasOwn(sampleTypes, v);
 export const isSampleCard = (v: unknown): v is SampleCard => typeof v === "string" && Object.hasOwn(sampleCards, v);
 /** A checked entry as the manifest has it: its title may still be missing when its kind is one we can name. */
 export type SampleEntry = Omit<SampleCall, "title"> & { title: Partial<Record<string, string>>; card: SampleCard | null };

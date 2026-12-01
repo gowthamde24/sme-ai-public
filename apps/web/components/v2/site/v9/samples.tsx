@@ -1,10 +1,23 @@
 "use client";
 
+import type * as React from "react";
 import { useEffect, useRef, useState } from "react";
 
-import { SAMPLE_LANG_NAMES, clock, linesAt, type SampleCall, type SampleSide } from "@/lib/site/sample-calls-types";
+import { SAMPLE_LANG_NAMES, SAMPLE_LANGS, clock, linesAt, type SampleCall, type SampleCallLang, type SampleSide } from "@/lib/site/sample-calls-types";
 
-export type SampleWords = { play: string; pause: string; seek: string; /** "{at} of {total}" */ time: string; show: string; hide: string; label: string; failed: string; who: Record<SampleSide, string> };
+const SAMPLE_LANG_ORDER = SAMPLE_LANGS;
+
+export type SampleWords = {
+  /** "Calls your assistant answers" */ groupIn: string;
+  /** "Calling your leads: coming soon" */ groupOut: string;
+  /** says outgoing calls are not available yet */ groupOutNote: string;
+  /** "Inbound" */ tagIn: string;
+  /** "Outbound · coming soon" */ tagOut: string;
+  /** "Language" (the selector's name) */ langAria: string;
+  /** "Sample {n} of {total}" (a carousel dot) */ dot: string;
+  /** "{first} and {second}: voices you can choose in Stack19, tuned by Stack19 ..." */ voices: string;
+  play: string; pause: string; seek: string; /** "{at} of {total}" */ time: string; show: string; hide: string; label: string; failed: string; who: Record<SampleSide, string>;
+};
 
 const PLAY = "M8 5l11 7-11 7z";
 const PAUSE = "M7 5h4v14H7zM13 5h4v14h-4z";
@@ -13,7 +26,49 @@ const PAUSE = "M7 5h4v14H7zM13 5h4v14h-4z";
  * The sample calls (website-voice-samples.md): for each, its title, language and the line that says what it is, then Play / Pause, a time bar (a native slider: arrow keys, its value said as "0:12 of 0:58") and the transcript, with the line being
  * heard marked. One sound element for all of them, made at the first press: nothing is fetched before Play, nothing plays by itself, and only one sample plays at a time. The sound is one ready file: no volume control here.
  */
-export function SampleCallsClient({ samples, words, titleLang }: { samples: readonly SampleCall[]; words: SampleWords; titleLang: string }) {
+/** The bars of a sample's picture: made from its id, so each sample has its own and a reload draws the same. It is a picture of the sound's length only (it measures nothing); the real position is the slider's. */
+const BARS = 44;
+function bars(id: string): number[] {
+  let h = 2166136261;
+  for (const c of id) h = Math.imul(h ^ c.charCodeAt(0), 16777619) >>> 0;
+  return Array.from({ length: BARS }, (_, i) => {
+    h = Math.imul(h ^ (i + 1), 2246822519) >>> 0;
+    return 22 + ((h >>> 8) % 72);
+  });
+}
+
+/** One row of cards you can swipe (or scroll with the keys), with a dot for each card. */
+function Row({ label, count, dot, children }: { label: string; count: number; dot: string; children: React.ReactNode }) {
+  const track = useRef<HTMLUListElement | null>(null);
+  const [on, setOn] = useState(0);
+  const go = (i: number) => {
+    const kid = track.current?.children[i] as HTMLElement | undefined;
+    kid?.scrollIntoView?.({ behavior: "smooth", inline: "start", block: "nearest" });
+    setOn(i);
+  };
+  return (
+    <>
+      <ul className="smp-list" ref={track} aria-label={label} onScroll={(e) => {
+        const el = e.currentTarget;
+        const first = el.children[0] as HTMLElement | undefined;
+        if (first) setOn(Math.min(count - 1, Math.max(0, Math.round(el.scrollLeft / (first.offsetWidth + 20)))));
+      }}>{children}</ul>
+      {count > 1 ? (
+        <div className="smp-dots" role="group" aria-label={label}>
+          {Array.from({ length: count }, (_, i) => (
+            <button key={i} type="button" className="smp-dot" aria-label={dot.replace("{n}", String(i + 1)).replace("{total}", String(count))} aria-current={on === i ? "true" : undefined} onClick={() => go(i)} />
+          ))}
+        </div>
+      ) : null}
+    </>
+  );
+}
+
+export function SampleCallsClient({ samples, words, titleLang, types = [], pageLang }: { samples: readonly SampleCall[]; words: SampleWords; titleLang: string; /** the business types the cards name: id -> the word */ types?: readonly { id: string; label: string }[]; /** the page's language: the selector starts on it when it has samples, else on the language with most */ pageLang?: string }) {
+  const langs = SAMPLE_LANG_ORDER.filter((l) => samples.some((x) => x.language === l));
+  const most = [...langs].sort((x, y) => samples.filter((q) => q.language === y).length - samples.filter((q) => q.language === x).length)[0] ?? null;
+  const [picked, setPicked] = useState<SampleCallLang | null>(null);
+  const only: SampleCallLang | null = picked ?? (langs.find((l) => l === pageLang) ?? most);
   const [current, setCurrent] = useState<string | null>(null);
   const [playing, setPlaying] = useState(false);
   const [at, setAt] = useState(0);
@@ -62,42 +117,77 @@ export function SampleCallsClient({ samples, words, titleLang }: { samples: read
     setAt(to);
   };
 
+  const shown = samples.filter((x) => x.language === only);
+  const incoming = shown.filter((x) => x.direction === "incoming");
+  const outgoing = shown.filter((x) => x.direction === "outgoing");
+  const card = (s: SampleCall) => {
+    const mine = current === s.id;
+    const now = mine ? at : 0;
+    const heard = mine ? linesAt(s.lines, now) : [];
+    const title = s.title[titleLang] ?? s.title.en;
+    const said = words.time.replace("{at}", clock(now)).replace("{total}", clock(s.seconds));
+    // the voices' names, when the manifest gives both: "Bhavani and Divya: voices you can choose in Stack19 ..."
+    const named = s.voices.assistant && s.voices.customer ? words.voices.replace("{first}", s.voices.assistant).replace("{second}", s.voices.customer) : null;
+    return (
+      <li key={s.id} className="smp" data-sample={s.id} data-direction={s.direction} data-playing={mine && playing ? "" : undefined}>
+        <div className="smp-top">
+          <span className="smp-type">{types.find((x) => x.id === s.type)?.label ?? ""}</span>
+          <span className="smp-tag" data-tag={s.direction}>{s.direction === "outgoing" ? words.tagOut : words.tagIn}</span>
+        </div>
+        <h3>{title}</h3>
+        {named ? <p className="smp-voices">{named}</p> : null}
+        <p className="smp-label">{words.label}</p>
+        <div className="smp-wave" aria-hidden="true">
+          {bars(s.id).map((h, i) => (
+            <i key={i} style={{ height: `${h}%` }} data-on={mine && i / BARS < now / s.seconds ? "" : undefined} />
+          ))}
+        </div>
+        <div className="smp-play">
+          <button type="button" className="smp-btn" aria-label={`${mine && playing ? words.pause : words.play}: ${title}`} onClick={() => toggle(s)}>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d={mine && playing ? PAUSE : PLAY} /></svg>
+          </button>
+          <input type="range" className="smp-bar" min={0} max={Math.ceil(s.seconds)} step={1} value={Math.min(Math.round(now), Math.ceil(s.seconds))} disabled={!mine} aria-label={`${words.seek}: ${title}`} aria-valuetext={said} onChange={(e) => seek(Number(e.target.value))} />
+          <span className="smp-time" aria-hidden="true">{clock(now)} / {clock(s.seconds)}</span>
+        </div>
+        {failed === s.id ? <p className="smp-failed" role="alert">{words.failed}</p> : null}
+        <button type="button" className="smp-more" aria-expanded={open === s.id} aria-controls={`smp-${s.id}-text`} onClick={() => setOpen(open === s.id ? null : s.id)}>
+          {open === s.id ? words.hide : words.show}
+        </button>
+        <ol className="smp-text" id={`smp-${s.id}-text`} hidden={open !== s.id}>
+          {s.lines.map((l, i) => (
+            <li key={i} data-who={l.who} aria-current={heard.includes(i) ? "true" : undefined}>
+              <b>{words.who[l.who]}</b> <span lang={s.language}>{l.text}</span>
+            </li>
+          ))}
+        </ol>
+      </li>
+    );
+  };
+
   return (
-    <ul className="smp-list">
-      {samples.map((s) => {
-        const mine = current === s.id;
-        const now = mine ? at : 0;
-        const heard = mine ? linesAt(s.lines, now) : [];
-        const title = s.title[titleLang] ?? s.title.en;
-        const said = words.time.replace("{at}", clock(now)).replace("{total}", clock(s.seconds));
-        return (
-          <li key={s.id} className="smp" data-sample={s.id} data-playing={mine && playing ? "" : undefined}>
-            <div className="smp-top">
-              <h3>{title}</h3>
-              <span className="smp-lang" lang={s.language}>{SAMPLE_LANG_NAMES[s.language]}</span>
-            </div>
-            <p className="smp-label">{words.label}</p>
-            <div className="smp-play">
-              <button type="button" className="smp-btn" aria-label={`${mine && playing ? words.pause : words.play}: ${title}`} onClick={() => toggle(s)}>
-                <svg viewBox="0 0 24 24" aria-hidden="true"><path d={mine && playing ? PAUSE : PLAY} /></svg>
-              </button>
-              <input type="range" className="smp-bar" min={0} max={Math.ceil(s.seconds)} step={1} value={Math.min(Math.round(now), Math.ceil(s.seconds))} disabled={!mine} aria-label={`${words.seek}: ${title}`} aria-valuetext={said} onChange={(e) => seek(Number(e.target.value))} />
-              <span className="smp-time" aria-hidden="true">{clock(now)} / {clock(s.seconds)}</span>
-            </div>
-            {failed === s.id ? <p className="smp-failed" role="alert">{words.failed}</p> : null}
-            <button type="button" className="smp-more" aria-expanded={open === s.id} aria-controls={`smp-${s.id}-text`} onClick={() => setOpen(open === s.id ? null : s.id)}>
-              {open === s.id ? words.hide : words.show}
+    <div className="smp-groups">
+      {langs.length > 1 ? (
+        <div className="smp-filter" role="group" aria-label={words.langAria}>
+          {langs.map((l) => (
+            <button key={l} type="button" className="smp-chip" lang={l} aria-pressed={only === l} onClick={() => setPicked(l)}>
+              {SAMPLE_LANG_NAMES[l]} <span className="smp-count">{samples.filter((x) => x.language === l).length}</span>
             </button>
-            <ol className="smp-text" id={`smp-${s.id}-text`} hidden={open !== s.id}>
-              {s.lines.map((l, i) => (
-                <li key={i} data-who={l.who} aria-current={heard.includes(i) ? "true" : undefined}>
-                  <b>{words.who[l.who]}</b> <span lang={s.language}>{l.text}</span>
-                </li>
-              ))}
-            </ol>
-          </li>
-        );
-      })}
-    </ul>
+          ))}
+        </div>
+      ) : null}
+      {incoming.length > 0 ? (
+        <section aria-label={words.groupIn} data-group="incoming">
+          <h3 className="smp-group">{words.groupIn}</h3>
+          <Row label={words.groupIn} count={incoming.length} dot={words.dot}>{incoming.map(card)}</Row>
+        </section>
+      ) : null}
+      {outgoing.length > 0 ? (
+        <section aria-label={words.groupOut} data-group="outgoing">
+          <h3 className="smp-group">{words.groupOut}</h3>
+          <p className="smp-group-note">{words.groupOutNote}</p>
+          <Row label={words.groupOut} count={outgoing.length} dot={words.dot}>{outgoing.map(card)}</Row>
+        </section>
+      ) : null}
+    </div>
   );
 }

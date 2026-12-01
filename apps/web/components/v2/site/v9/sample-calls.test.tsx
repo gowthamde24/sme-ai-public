@@ -82,9 +82,9 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-const WORDS: SampleWords = { play: "Play", pause: "Pause", seek: "Position in the recording", time: "{at} of {total}", show: "Read the words", hide: "Hide the words", label: "Sample. Both voices are AI.", failed: "Could not play.", who: { assistant: "Assistant (AI)", customer: "Customer (AI voice, made up)" } };
+const WORDS: SampleWords = { groupIn: "Calls your assistant answers", groupOut: "Calling your leads: coming soon", groupOutNote: "Not available yet.", tagIn: "Inbound", tagOut: "Outbound · coming soon", langAria: "Language", dot: "Sample {n} of {total}", voices: "{first} and {second}: voices you can choose in Stack19.", play: "Play", pause: "Pause", seek: "Position in the recording", time: "{at} of {total}", show: "Read the words", hide: "Hide the words", label: "Sample. Both voices are AI.", failed: "Could not play.", who: { assistant: "Assistant (AI)", customer: "Customer (AI voice, made up)" } };
 const two = () => parseSampleManifest(manifest(entry("a"), entry("b", { language: "en", title: { en: "An English call" } })), here);
-const played = () => two() as unknown as SampleCall[]; // (what the player gets: every title filled in, as these entries' are)
+const played = () => parseSampleManifest(manifest(entry("a"), entry("b", { title: { en: "A second call" } })), here) as unknown as SampleCall[]; // two in one language: the selector shows one language at a time // (what the player gets: every title filled in, as these entries' are)
 
 describe("the players", () => {
   it("each is labelled as a sample; nothing is made or fetched before Play, and there is no volume control", () => {
@@ -145,13 +145,79 @@ describe("the section", () => {
     expect(renderToStaticMarkup(<V9SampleCalls t={siteT("en")} lang="en" />)).toBe("");
     vi.unstubAllEnvs();
   });
-  it("says in every site language that these are samples with AI voices, made up, not a recorded customer call", () => {
+  it("says in every site language what these are: a scripted conversation by synthetic voices, not a real customer's recording", () => {
     for (const lang of SITE_LANGS) {
       const out = renderToStaticMarkup(<V9SampleCalls t={siteT(lang)} lang={lang} samples={two()} />);
       expect(out, lang).toContain('id="sample-calls"');
       expect(out, lang).not.toMatch(/v9\.smp\./);
-      expect(out, lang).toContain("AI");
     }
-    expect(renderToStaticMarkup(<V9SampleCalls t={siteT("en")} lang="en" samples={two()} />)).toContain("it is not a recorded customer call");
+    const en = renderToStaticMarkup(<V9SampleCalls t={siteT("en")} lang="en" samples={two()} />);
+    expect(en).toContain("A scripted conversation spoken by synthetic voices, not a recording of a real customer. The business is made up.");
+    expect(en).toContain("Fun fact: nobody picked up a phone for these. We wrote the conversations, and both sides are voices you can choose in Stack19.");
+    expect(en).toContain("Hear the voices you can choose in Stack19");
+    // the owner's copy direction (1 Dec 2026): not "AI-generated demo", and never a claim of real recordings or real people
+    for (const lang of SITE_LANGS) expect(renderToStaticMarkup(<V9SampleCalls t={siteT(lang)} lang={lang} samples={two()} />), lang).not.toMatch(/AI-generated|AI generated|demo/i);
+  });
+  it("every line of the section is held in English in Telugu, Hindi and Kannada until a person has read it", () => {
+    const t = siteT("te");
+    for (const key of ["v9.smp.h", "v9.smp.fun", "v9.smp.label", "v9.smp.voices", "v9.smp.g.out", "v9.smp.type.clinic"] as const) expect(t(key), key).toBe(siteT("en")(key));
+  });
+});
+
+describe("the manifest's direction, business type and voices (the planner's Hear it section, 1 Dec 2026)", () => {
+  const typed = (id: string, over: Record<string, unknown> = {}) => entry(id, { business_type: "clinic", voices: [{ role: "assistant", name: "Bhavani" }, { role: "customer", name: "Divya" }], ...over });
+  it("no direction = incoming; an outgoing one is kept as outgoing; any other word drops the entry (never guessed as incoming)", () => {
+    const got = parseSampleManifest(manifest(entry("a"), entry("b", { direction: "outgoing" }), entry("c", { direction: "outbound" }), entry("d", { direction: "incoming" })), here);
+    expect(got.map((e) => [e.id, e.direction])).toEqual([["a", "incoming"], ["b", "outgoing"], ["d", "incoming"]]);
+  });
+  it("reads a business type the website has a word for and the two voices' names; anything else is left empty, the entry stays", () => {
+    const [ok, odd] = parseSampleManifest(manifest(typed("a"), typed("b", { business_type: "spaceships", voices: [{ role: "assistant", name: "x".repeat(40) }, { role: "robot", name: "Z" }, "no"] })), here);
+    expect(ok).toMatchObject({ type: "clinic", voices: { assistant: "Bhavani", customer: "Divya" } });
+    expect(odd).toMatchObject({ type: null, voices: { assistant: null, customer: null } });
+  });
+  const section = (lang: "en" | "te" = "en") => renderToStaticMarkup(<V9SampleCalls t={siteT(lang)} lang={lang} samples={parseSampleManifest(manifest(typed("in-clinic"), typed("in-shop", { business_type: "textiles" }), typed("out-clinic", { direction: "outgoing" })), here)} />);
+  it("incoming samples first under their own heading; outgoing ones apart under 'coming soon' with a line saying so", () => {
+    const out = section();
+    expect(out.indexOf('data-group="incoming"')).toBeGreaterThan(-1);
+    expect(out.indexOf('data-group="incoming"')).toBeLessThan(out.indexOf('data-group="outgoing"'));
+    expect(out).toContain("Calling your leads: coming soon");
+    expect(out).toContain("Not available yet. These show what we are building.");
+    expect(out.slice(out.indexOf('data-group="outgoing"'))).toContain('data-sample="out-clinic"');
+    expect(out.slice(0, out.indexOf('data-group="outgoing"'))).not.toContain('data-sample="out-clinic"');
+  });
+  it("each card names the two voices and says they are tuned by Stack19; nobody can download (no link, no download attribute)", () => {
+    const out = section();
+    expect(out).toContain("Bhavani and Divya: voices you can choose in Stack19, tuned by Stack19 for delivery, pace, greeting style and background sound.");
+    expect(out).not.toMatch(/download|<a /i);
+  });
+  it("a card whose manifest names no voices says nothing about them", () => {
+    const out = renderToStaticMarkup(<V9SampleCalls t={siteT("en")} lang="en" samples={two()} />);
+    expect(out).not.toContain("tuned by Stack19");
+  });
+  it("the language selector: a chip for each language that has a sample, with its count; it starts on the page's language, picking another shows only that language's cards", () => {
+    const samples = parseSampleManifest(manifest(typed("te-1"), typed("te-2", { direction: "outgoing" }), typed("en-1", { language: "en", title: { en: "An English call" } })), here) as unknown as SampleCall[];
+    render(<SampleCallsClient samples={samples} words={WORDS} titleLang="en" pageLang="te" types={[{ id: "clinic", label: "Clinics" }]} />);
+    const group = screen.getByRole("group", { name: "Language" });
+    expect(within(group).getAllByRole("button").map((b) => b.textContent)).toEqual(["తెలుగు 2", "English 1"]);
+    expect(within(group).getByRole("button", { name: /తెలుగు/ })).toHaveAttribute("aria-pressed", "true");
+    expect([...document.querySelectorAll("[data-sample]")].map((e) => e.getAttribute("data-sample"))).toEqual(["te-1", "te-2"]);
+    fireEvent.click(within(group).getByRole("button", { name: /English/ }));
+    expect([...document.querySelectorAll("[data-sample]")].map((e) => e.getAttribute("data-sample"))).toEqual(["en-1"]);
+    cleanup();
+    render(<SampleCallsClient samples={samples.filter((x) => x.language === "te")} words={WORDS} titleLang="en" />);
+    expect(screen.queryByRole("group", { name: "Language" })).toBeNull();
+  });
+  it("without the page's language among the samples the selector starts on the language with most; each card has its business type, an Inbound or Outbound tag, a picture of the sound and, with more than one card in a row, a dot for each", () => {
+    const samples = parseSampleManifest(manifest(typed("a"), typed("b"), typed("c", { direction: "outgoing" })), here) as unknown as SampleCall[];
+    render(<SampleCallsClient samples={samples} words={WORDS} titleLang="en" pageLang="hi" types={[{ id: "clinic", label: "Clinics" }]} />);
+    const a = document.querySelector('[data-sample="a"]') as HTMLElement;
+    expect(a).toHaveTextContent("Clinics");
+    expect(a.querySelector(".smp-tag")).toHaveTextContent("Inbound");
+    expect((document.querySelector('[data-sample="c"]') as HTMLElement).querySelector(".smp-tag")).toHaveTextContent("Outbound · coming soon");
+    expect(a.querySelectorAll(".smp-wave i").length).toBeGreaterThan(20);
+    expect(a.querySelector(".smp-wave")).toHaveAttribute("aria-hidden", "true");
+    // two inbound cards: two dots; one outbound card: none
+    expect(screen.getAllByRole("button", { name: /^Sample \d of 2$/ })).toHaveLength(2);
+    expect(document.querySelector('[data-group="outgoing"] .smp-dots')).toBeNull();
   });
 });

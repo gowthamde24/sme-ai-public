@@ -1,0 +1,9 @@
+{
+ "textiles": "v9.smp.type.textiles",
+ "real_estate": "v9.smp.type.real_estate",
+ "clinic": "v9.smp.type.clinic",
+ "education": "v9.smp.type.education",
+ "wholesale_b2b": "v9.smp.type.wholesale_b2b",
+ "general_business": "v9.smp.type.general_business",
+ "insurance_loans": "v9.smp.type.insurance_loans"
+}

@@ -1,7 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 
-import { isSampleCard, SAMPLE_LANGS, type SampleCallLang, type SampleEntry, type SampleLine } from "./sample-calls-types";
+import { isSampleCard, isSampleType, SAMPLE_LANGS, type SampleCallLang, type SampleEntry, type SampleLine, type SampleVoices } from "./sample-calls-types";
 
 /**
  * Which sample calls the home page shows. SERVER ONLY, read at each request. Nothing unless `SAMPLE_CALLS=1` (off by default: publishing waits for the voice providers' publish-terms check and the owner's release yes), and then only the entries of
@@ -21,6 +21,18 @@ function readLine(v: unknown, length: number): SampleLine | null {
   return who && start !== null && end !== null && end > start && words ? { who, start, end, text: words } : null;
 }
 
+/** The two voices' names: short text, each optional. A voice without a name is not named on the card. */
+function readVoices(v: unknown): SampleVoices {
+  const names: SampleVoices = { assistant: null, customer: null };
+  if (!Array.isArray(v)) return names;
+  for (const x of v.slice(0, 4)) {
+    if (!rec(x)) continue;
+    const name = text(x.name, 30);
+    if (name && (x.role === "assistant" || x.role === "customer") && names[x.role] === null) names[x.role] = name;
+  }
+  return names;
+}
+
 function readSample(v: unknown, exists: (file: string) => boolean): SampleEntry | null {
   if (!rec(v)) return null;
   const id = typeof v.id === "string" && /^[a-z0-9-]{1,60}$/.test(v.id) ? v.id : null;
@@ -36,13 +48,17 @@ function readSample(v: unknown, exists: (file: string) => boolean): SampleEntry 
   if (!id || !file || !language || !length || (!title.en && !card) || !Array.isArray(v.transcript) || v.transcript.length === 0 || v.transcript.length > 200) return null;
   const lines = v.transcript.map((l) => readLine(l, length));
   if (lines.some((l) => l === null) || !exists(file)) return null; // a transcript with a bad line is not shown half
-  return { id, language, card, title, src: `/samples/${file}`, seconds: length, lines: (lines as SampleLine[]).sort((a, b) => a.start - b.start) };
+  // no `direction` = incoming (version 1 of the manifest); any other word is an entry we cannot place, never guessed as incoming
+  const direction = v.direction === undefined || v.direction === "incoming" ? "incoming" : v.direction === "outgoing" ? "outgoing" : null;
+  if (!direction) return null;
+  const type = isSampleType(v.business_type) ? v.business_type : null;
+  return { id, language, card, title, src: `/samples/${file}`, seconds: length, lines: (lines as SampleLine[]).sort((a, b) => a.start - b.start), direction, type, voices: readVoices(v.voices) };
 }
 
 export function parseSampleManifest(json: unknown, exists: (file: string) => boolean): SampleEntry[] {
   if (!rec(json) || json.version !== 1 || !Array.isArray(json.samples)) return [];
   const out: SampleEntry[] = [];
-  for (const entry of json.samples.slice(0, 12)) {
+  for (const entry of json.samples.slice(0, 24)) {
     const sample = readSample(entry, exists);
     if (sample && !out.some((x) => x.id === sample.id)) out.push(sample);
   }
