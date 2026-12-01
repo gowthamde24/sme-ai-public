@@ -17048,5 +17048,19 @@
   },
   "ta": "Sample {n} of {total}",
   "until_read": true
+ },
+ "v9.smp.type.auto_dealer": {
+  "en": "Car showrooms",
+  "te": "కార్ షోరూమ్‌లు",
+  "hi": "कार शोरूम",
+  "kn": "ಕಾರ್ ಶೋರೂಮ್‌ಗಳು",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft",
+   "ta": "draft"
+  },
+  "ta": "Car showrooms",
+  "until_read": true
  }
 }

@@ -5,5 +5,6 @@
  "education": "v9.smp.type.education",
  "wholesale_b2b": "v9.smp.type.wholesale_b2b",
  "general_business": "v9.smp.type.general_business",
- "insurance_loans": "v9.smp.type.insurance_loans"
+ "insurance_loans": "v9.smp.type.insurance_loans",
+ "auto_dealer": "v9.smp.type.auto_dealer"
 }
