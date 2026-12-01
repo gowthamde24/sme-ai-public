@@ -145111,17 +145111,6 @@
    "kn": "reviewed"
   }
  },
- "cr.plan.err.confirm": {
-  "en": "The payment went through but the plan is not confirmed yet. Please wait a minute and refresh.",
-  "te": "పేమెంట్ అయింది కానీ ప్లాన్ ఇంకా కన్ఫర్మ్ కాలేదు. ఒక నిమిషం ఆగి రిఫ్రెష్ చేయండి.",
-  "hi": "पेमेंट हो गया लेकिन प्लान अभी कन्फ़र्म नहीं हुआ। एक मिनट रुककर रिफ़्रेश करें।",
-  "kn": "ಪೇಮೆಂಟ್ ಆಯಿತು ಆದರೆ ಪ್ಲಾನ್ ಇನ್ನೂ ಕನ್ಫರ್ಮ್ ಆಗಿಲ್ಲ. ಒಂದು ನಿಮಿಷ ಕಾದು ರಿಫ್ರೆಶ್ ಮಾಡಿ.",
-  "status": {
-   "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed"
-  }
- },
  "cr.plan.check": {
   "en": "Check the payment",
   "te": "పేమెంట్ చెక్ చేయండి",
@@ -147250,6 +147239,50 @@
   "te": "Simulated: ఇవి తయారు చేసిన వరుసలు. ఏదీ పంపబడదు, ఏదీ మార్చలేరు.",
   "hi": "Simulated: ये बनाई हुई लाइनें हैं। कुछ नहीं भेजा जाता और कुछ बदला नहीं जा सकता।",
   "kn": "Simulated: ಇವು ತಯಾರಿಸಿದ ಸಾಲುಗಳು. ಏನೂ ಕಳುಹಿಸಲಾಗುವುದಿಲ್ಲ, ಏನನ್ನೂ ಬದಲಾಯಿಸಲು ಆಗುವುದಿಲ್ಲ.",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "cr.pay.notyet": {
+  "en": "We have not seen your payment yet. Do not pay again. Press Check the payment in a minute.",
+  "te": "మీ పేమెంట్ ఇంకా మాకు కనిపించలేదు. మళ్ళీ పే చేయకండి. ఒక నిమిషంలో పేమెంట్ చెక్ చేయండి నొక్కండి.",
+  "hi": "आपका पेमेंट अभी हमें नहीं दिखा। दोबारा पे न करें। एक मिनट में पेमेंट चेक करें दबाएँ।",
+  "kn": "ನಿಮ್ಮ ಪೇಮೆಂಟ್ ಇನ್ನೂ ನಮಗೆ ಕಾಣಿಸಿಲ್ಲ. ಮತ್ತೆ ಪೇ ಮಾಡಬೇಡಿ. ಒಂದು ನಿಮಿಷದಲ್ಲಿ ಪೇಮೆಂಟ್ ಚೆಕ್ ಮಾಡಿ ಒತ್ತಿ.",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "cr.pay.nopay": {
+  "en": "The payment did not finish, and we see no payment yet. If money left your account, press Check the payment in a minute before you pay again.",
+  "te": "పేమెంట్ పూర్తి కాలేదు, మాకు ఇంకా పేమెంట్ కనిపించలేదు. మీ ఖాతా నుంచి డబ్బు కట్ అయితే, మళ్ళీ పే చేసే ముందు ఒక నిమిషంలో పేమెంట్ చెక్ చేయండి నొక్కండి.",
+  "hi": "पेमेंट पूरा नहीं हुआ और हमें अभी कोई पेमेंट नहीं दिखा। खाते से पैसे कटे हों तो दोबारा पे करने से पहले एक मिनट में पेमेंट चेक करें दबाएँ।",
+  "kn": "ಪೇಮೆಂಟ್ ಪೂರ್ತಿಯಾಗಲಿಲ್ಲ, ನಮಗೆ ಇನ್ನೂ ಯಾವ ಪೇಮೆಂಟ್ ಕಾಣಿಸಿಲ್ಲ. ನಿಮ್ಮ ಖಾತೆಯಿಂದ ಹಣ ಕಟ್ ಆಗಿದ್ದರೆ, ಮತ್ತೆ ಪೇ ಮಾಡುವ ಮೊದಲು ಒಂದು ನಿಮಿಷದಲ್ಲಿ ಪೇಮೆಂಟ್ ಚೆಕ್ ಮಾಡಿ ಒತ್ತಿ.",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "cr.pay.unknown": {
+  "en": "We could not check the payment just now. If money left your account, do not pay again: press Check the payment in a minute.",
+  "te": "ఇప్పుడు పేమెంట్ చెక్ చేయలేకపోయాం. మీ ఖాతా నుంచి డబ్బు కట్ అయితే మళ్ళీ పే చేయకండి: ఒక నిమిషంలో పేమెంట్ చెక్ చేయండి నొక్కండి.",
+  "hi": "अभी पेमेंट चेक नहीं हो पाया। खाते से पैसे कटे हों तो दोबारा पे न करें: एक मिनट में पेमेंट चेक करें दबाएँ।",
+  "kn": "ಈಗ ಪೇಮೆಂಟ್ ಚೆಕ್ ಮಾಡಲಾಗಲಿಲ್ಲ. ನಿಮ್ಮ ಖಾತೆಯಿಂದ ಹಣ ಕಟ್ ಆಗಿದ್ದರೆ ಮತ್ತೆ ಪೇ ಮಾಡಬೇಡಿ: ಒಂದು ನಿಮಿಷದಲ್ಲಿ ಪೇಮೆಂಟ್ ಚೆಕ್ ಮಾಡಿ ಒತ್ತಿ.",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "cr.pay.mfa": {
+  "en": "Checking the payment needs your two-step code. Enter it in Settings, Security, then press Check the payment. Do not pay again.",
+  "te": "పేమెంట్ చెక్ చేయడానికి మీ టూ-స్టెప్ కోడ్ కావాలి. Settings, Security లో ఎంటర్ చేసి, పేమెంట్ చెక్ చేయండి నొక్కండి. మళ్ళీ పే చేయకండి.",
+  "hi": "पेमेंट चेक करने के लिए आपका टू-स्टेप कोड चाहिए। Settings, Security में डालें, फिर पेमेंट चेक करें दबाएँ। दोबारा पे न करें।",
+  "kn": "ಪೇಮೆಂಟ್ ಚೆಕ್ ಮಾಡಲು ನಿಮ್ಮ ಟೂ-ಸ್ಟೆಪ್ ಕೋಡ್ ಬೇಕು. Settings, Security ನಲ್ಲಿ ಹಾಕಿ, ನಂತರ ಪೇಮೆಂಟ್ ಚೆಕ್ ಮಾಡಿ ಒತ್ತಿ. ಮತ್ತೆ ಪೇ ಮಾಡಬೇಡಿ.",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",

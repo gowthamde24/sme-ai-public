@@ -63,16 +63,61 @@ describe("Add credits", () => {
     expect(await screen.findByText("Done. ₹1,000 added to your balance.")).toBeInTheDocument();
     expect(fail).not.toHaveBeenCalled();
   });
-  it("Cashfree's popup closes and the order is NOT paid: the order is reported failed, nothing is added", async () => {
+  it("Cashfree's popup closes and the server sees no payment: the order is reported failed, nothing is claimed about money, and 'Check the payment' is there while paying again stays possible", async () => {
     payOrder.mockResolvedValueOnce({ ok: false, reason: "closed" });
     const create = vi.fn(async () => ({ ok: true as const, order: { ...ORDER, provider: "cashfree" as const, paymentSessionId: "session_x" } }));
-    const confirm = vi.fn(async () => ({ ok: false as const, error: "unavailable" as const }));
+    const confirm = vi.fn(async () => ({ ok: false as const, error: "not_verified" as const }));
     const fail = vi.fn();
     render(<AddCredits options={OPTIONS} words={words} actions={{ create, confirm, fail }} />);
     fireEvent.click(screen.getByRole("button", { name: "Add credits" }));
     fireEvent.click(screen.getByRole("button", { name: "Pay ₹1,180" }));
     await waitFor(() => expect(fail).toHaveBeenCalledWith("order_1", "dismissed"));
-    expect(screen.queryByText(/added to your balance/)).toBeNull();
+    expect(await screen.findByRole("alert")).toHaveTextContent("we see no payment yet. If money left your account, press Check the payment");
+    expect(screen.queryByText(/added to your balance|Nothing was charged/)).toBeNull();
+    expect(screen.getByRole("button", { name: "Check the payment" })).toBeEnabled();
+    expect(screen.getByRole("button", { name: "Pay ₹1,180" })).toBeEnabled();
+  });
+  it("the window says paid but the server does not see it yet: never 'failed', no second payment, and 'Check the payment' asks again with the same order until it does", async () => {
+    payOrder.mockResolvedValueOnce({ ok: true, paymentId: "pay_1", signature: "sig_1" });
+    const create = vi.fn(async () => ({ ok: true as const, order: ORDER }));
+    const confirm = vi.fn().mockResolvedValueOnce({ ok: false, error: "not_verified" }).mockResolvedValueOnce({ ok: false, error: "not_verified" }).mockResolvedValue({ ok: true, addedText: "₹1,000" });
+    const fail = vi.fn();
+    render(<AddCredits options={OPTIONS} words={words} actions={{ create, confirm, fail }} />);
+    fireEvent.click(screen.getByRole("button", { name: "Add credits" }));
+    fireEvent.click(screen.getByRole("button", { name: "Pay ₹1,180" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("We have not seen your payment yet. Do not pay again.");
+    expect(screen.getByRole("button", { name: "Pay ₹1,180" })).toBeDisabled();
+    // choosing another amount, or closing and opening the sheet, does not lose it
+    fireEvent.click(screen.getByRole("radio", { name: "₹2,000" }));
+    expect(screen.getByRole("alert")).toHaveTextContent("Do not pay again.");
+    fireEvent.click(screen.getAllByRole("button", { name: "Close" })[0]);
+    fireEvent.click(screen.getByRole("button", { name: "Add credits" }));
+    expect(screen.getByRole("button", { name: /^Pay / })).toBeDisabled();
+    fireEvent.click(screen.getByRole("button", { name: "Check the payment" }));
+    await waitFor(() => expect(confirm).toHaveBeenCalledTimes(2));
+    await waitFor(() => expect(screen.getByRole("button", { name: "Check the payment" })).toBeEnabled());
+    fireEvent.click(screen.getByRole("button", { name: "Check the payment" }));
+    expect(await screen.findByText("Done. ₹1,000 added to your balance.")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Check the payment" })).toBeNull();
+    expect(confirm.mock.calls).toEqual([["order_1", "pay_1", "sig_1"], ["order_1", "pay_1", "sig_1"], ["order_1", "pay_1", "sig_1"]]);
+    expect(create).toHaveBeenCalledTimes(1);
+    expect(fail).not.toHaveBeenCalled();
+  });
+  it.each([
+    ["the server cannot be asked", async () => ({ ok: false as const, error: "unavailable" as const }), "We could not check the payment just now."],
+    ["the connection drops", async () => { throw new Error("net"); }, "We could not check the payment just now."],
+    ["the two-step code is needed", async () => ({ ok: false as const, error: "mfa" as const }), "needs your two-step code"],
+  ])("when %s after Cashfree's popup closed with an error, it is not known whether money went: not reported failed, no second payment", async (_n, confirm, said) => {
+    payOrder.mockResolvedValueOnce({ ok: false, reason: "failed" });
+    const create = vi.fn(async () => ({ ok: true as const, order: { ...ORDER, provider: "cashfree" as const, paymentSessionId: "session_x" } }));
+    const fail = vi.fn();
+    render(<AddCredits options={OPTIONS} words={words} actions={{ create, confirm: vi.fn(confirm), fail }} />);
+    fireEvent.click(screen.getByRole("button", { name: "Add credits" }));
+    fireEvent.click(screen.getByRole("button", { name: "Pay ₹1,180" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent(said);
+    expect(fail).not.toHaveBeenCalled();
+    expect(screen.getByRole("button", { name: "Pay ₹1,180" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Check the payment" })).toBeEnabled();
   });
   it("an amount the server refuses is one plain sentence and nothing is paid", async () => {
     const create = vi.fn(async () => ({ ok: false as const, error: "forbidden" as const }));

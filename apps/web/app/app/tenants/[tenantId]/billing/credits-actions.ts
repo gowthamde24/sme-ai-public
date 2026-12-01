@@ -35,7 +35,8 @@ export async function createTopupAction(tenantId: string, amountRupees: unknown)
     return failOf(error);
   }
 }
-export async function confirmTopupAction(tenantId: string, orderId: unknown, paymentId: unknown, signature: unknown): Promise<{ ok: true; addedText: string } | CreditsFail> {
+/** 402 = the provider shows no payment for this order yet: its own answer (`not_verified`), never "could not do that". */
+export async function confirmTopupAction(tenantId: string, orderId: unknown, paymentId: unknown, signature: unknown): Promise<{ ok: true; addedText: string } | StartFail> {
   const who = await owner(tenantId);
   if (isFail(who)) return who;
   if (typeof orderId !== "string" || typeof paymentId !== "string" || typeof signature !== "string" || orderId.length > 80 || paymentId.length > 80 || signature.length > 200) return { ok: false, error: "unavailable" };
@@ -44,6 +45,7 @@ export async function confirmTopupAction(tenantId: string, orderId: unknown, pay
     revalidatePath(`/app/tenants/${tenantId}/billing`);
     return { ok: true, addedText: r.addedText };
   } catch (error) {
+    if (error instanceof ApiRequestError && error.status === 402) return { ok: false, error: "not_verified" };
     return failOf(error);
   }
 }
@@ -77,7 +79,7 @@ export async function createPlanOrderAction(tenantId: string, planId: unknown, p
     return failOf(error);
   }
 }
-export async function confirmPlanAction(tenantId: string, orderId: unknown, paymentId: unknown, signature: unknown): Promise<{ ok: true } | CreditsFail> {
+export async function confirmPlanAction(tenantId: string, orderId: unknown, paymentId: unknown, signature: unknown): Promise<{ ok: true } | StartFail> {
   const who = await owner(tenantId);
   if (isFail(who)) return who;
   if (typeof orderId !== "string" || typeof paymentId !== "string" || typeof signature !== "string" || orderId.length > 80 || paymentId.length > 80 || signature.length > 200) return { ok: false, error: "unavailable" };
@@ -86,6 +88,7 @@ export async function confirmPlanAction(tenantId: string, orderId: unknown, paym
     revalidatePath(`/app/tenants/${tenantId}/billing`);
     return { ok: true };
   } catch (error) {
+    if (error instanceof ApiRequestError && error.status === 402) return { ok: false, error: "not_verified" };
     return failOf(error);
   }
 }
