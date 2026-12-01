@@ -22,6 +22,7 @@ from app.how_speaks import styles
 from app.how_speaks.models import (
     BackgroundOption,
     BackgroundOut,
+    BackgroundVolumeOut,
     FollowUpOut,
     HowAssistantSpeaksIn,
     HowAssistantSpeaksOut,
@@ -111,6 +112,11 @@ def _follow_up_out(runtime: Runtime, ctx: TenantContext, training: TalkTraining)
     return FollowUpOut(value=fu.value, name=fu.name, saved=fu.saved)  # type: ignore[arg-type]
 
 
+def _volume_out(saved: int | None) -> BackgroundVolumeOut:
+    chosen = ambience.volume(saved)
+    return BackgroundVolumeOut(value_db=ambience.VOLUME_DEFAULT_DB if chosen is None else chosen, min_db=ambience.VOLUME_MIN_DB, max_db=ambience.VOLUME_MAX_DB, default_db=ambience.VOLUME_DEFAULT_DB, saved=chosen is not None)
+
+
 def _out(runtime: Runtime, ctx: TenantContext) -> HowAssistantSpeaksOut:
     row, training = _row_and_training(runtime, ctx)
     pack_default = _pack_default_tone(runtime, ctx)
@@ -131,7 +137,7 @@ def _out(runtime: Runtime, ctx: TenantContext) -> HowAssistantSpeaksOut:
             kind=pick.kind, text=pick.text, options=["business", "owner", "custom"], owner_name=_owner_name(runtime, ctx),  # type: ignore[arg-type]
             preview=IntroducePreviewOut(te=_preview("te", value, business, pick), en=_preview("en", value, business, pick)),
         ),
-        background=BackgroundOut(value=ambience.valid(training.background), saved=training.background is not None, options=[BackgroundOption(id=word, label=dict(ambience.LABELS[word]), sample_url=background_samples.sample_url(word)) for word in ambience.BACKGROUNDS]),  # type: ignore[arg-type]
+        background=BackgroundOut(value=ambience.valid(training.background), saved=training.background is not None, volume=_volume_out(training.background_volume_db), options=[BackgroundOption(id=word, label=dict(ambience.LABELS[word]), sample_url=background_samples.sample_url(word)) for word in ambience.BACKGROUNDS]),  # type: ignore[arg-type]
         say_ai_when_greeting=SayAiOut(value=greeting.resolved_from(training.model_dump(mode="json")), saved=training.say_ai_when_greeting is not None, undertaking_accepted_at=_undertaking_at(training)),
         follow_up_with=_follow_up_out(runtime, ctx, training),
         pack_defaults=PackDefaultsOut(tone=pack_default, words=register.DEFAULT_STYLE),  # type: ignore[arg-type]
@@ -172,7 +178,7 @@ def put_how_assistant_speaks(ctx: OwnerStrong, runtime: RuntimeDep, body: HowAss
         if choice is not None and choice.region is not None and choice.region not in register.REGIONS[lang]:
             raise ApiError(422, "validation_error", f"Invalid input: words.{lang}.region", extra={"fields": [f"words.{lang}.region"], "reason": "region_not_of_language"})
     # 2. the Talk training document (tone, introduce_as): the saved document, else the business type's defaults, with only these parts changed
-    if {"tone", "introduce_as", "background", "say_ai_when_greeting", "follow_up_with"} & sent:
+    if {"tone", "introduce_as", "background", "background_volume_db", "say_ai_when_greeting", "follow_up_with"} & sent:
         _, training = _row_and_training(runtime, ctx)
         doc = training.model_dump(mode="json")
         if "tone" in sent:
@@ -183,6 +189,8 @@ def put_how_assistant_speaks(ctx: OwnerStrong, runtime: RuntimeDep, body: HowAss
             doc["follow_up_with"] = follow_doc   # None = back to the business type's default
         if "background" in sent:
             doc["background"] = body.background   # None = back to "not chosen yet": off
+        if "background_volume_db" in sent:
+            doc["background_volume_db"] = body.background_volume_db   # None = back to the default level
         if "introduce_as" in sent:
             doc["introduce_as"] = {"kind": pick.kind, "text": pick.text} if pick is not None else {"kind": "business", "text": None}
         _repo(runtime).save(ctx.principal.token, ctx.tenant.id, TalkTraining.model_validate(doc).model_dump(mode="json"))

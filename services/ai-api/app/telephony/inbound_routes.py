@@ -354,7 +354,8 @@ class Prepared:
     slots: list[dict[str, Any]]
     text: str | None = None
     rendering: "asyncio.Future[bytes | None] | None" = None
-    background: str = "quiet_office"   # the quiet bed under our voice (app/telephony/ambience.py): quiet_office | shop | off
+    background: str = "quiet_office"   # the quiet bed under our voice (app/telephony/ambience.py): one of ambience.BACKGROUNDS
+    background_volume: int | None = None   # the business's volume for it, in dB (None: the default level)
     ai_disclosed: bool = True   # whether the opening this call speaks really says it is an AI (stored on the call row, truthfully)
     employee_id: str | None = None   # the AI employee that took this call (None: the flag is off)
     listening_tts: Any = None   # the separate voice object for the listening sounds (None: no listening sounds on this call)
@@ -419,7 +420,7 @@ async def _prepare_for(service: InboundService, bv: Any, tenant: uuid.UUID, *, b
 
         parts.greeting_keep = keep_and_store
     return Prepared(tenant_id=tenant, parts=parts, model=model, slots=slots, text=text, rendering=rendering, ai_disclosed=not text or gate.has_ai_disclosure(text),
-                    background=ambience.valid((training or {}).get("background") if isinstance(training, dict) else None), listening_tts=_listening_voice(bv, stored), employee_id=str(employee.get("id")) if isinstance(employee, dict) and employee.get("id") else None)
+                    background=ambience.valid((training or {}).get("background") if isinstance(training, dict) else None), background_volume=ambience.volume((training or {}).get("background_volume_db") if isinstance(training, dict) else None), listening_tts=_listening_voice(bv, stored), employee_id=str(employee.get("id")) if isinstance(employee, dict) and employee.get("id") else None)
 
 
 def assistant_of(info: dict[str, Any] | None) -> str | None:
@@ -577,7 +578,7 @@ async def run_admitted(service: InboundService, bv: Any, live: Any, wire: Any, l
         prepared = again if again is not None and again.tenant_id == tenant else await _prepare_for(service, bv, tenant, outbound=outbound)
     parts, model, slots = prepared.parts, prepared.model, prepared.slots
     with suppress(Exception):   # never a failed call because of the bed (no file, no bed)
-        line.ambience = ambience.load_bed(prepared.background, int(getattr(line, "rate", ambience.BED_RATE)))
+        line.ambience = ambience.load_bed(prepared.background, int(getattr(line, "rate", ambience.BED_RATE)), volume_db=prepared.background_volume)
         getattr(line, "start_bed", lambda: None)()   # the same bed goes on in the pauses
     if prepared.listening_tts is not None and getattr(service, "backchannels", True):   # the assistant's small listening sounds (21 Nov 2026 audit): rendered once per call in the call's own voice, a few characters
         line.backchannel.enabled = True

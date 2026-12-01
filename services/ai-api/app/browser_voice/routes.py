@@ -413,7 +413,7 @@ async def practice_parts(bv: BrowserVoice, runtime: Runtime, ctx: TenantContext,
         parts, _ = build_call_parts(service, bv, ctx.tenant.name, language, inputs)
         training = inputs.training
     sound = ambience.valid(training.get("background") if isinstance(training, dict) else None)   # the same choice a real call reads
-    parts.background = ambience.browser_bed(sound, background_samples.sample_url(sound))
+    parts.background = ambience.browser_bed(sound, background_samples.sample_url(sound), training.get("background_volume_db") if isinstance(training, dict) else None)
     set_budget = getattr(parts.tts, "set_primary_budget", None)
     if callable(set_budget) and not bv.talk_primary:
         set_budget(0)
