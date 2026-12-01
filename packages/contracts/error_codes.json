@@ -4323,6 +4323,18 @@
       "extras": []
     },
     {
+      "code": "payload_invalid",
+      "statuses": [
+        400
+      ],
+      "areas": [
+        "signup_bounces"
+      ],
+      "default_message": "Not understood.",
+      "wait": false,
+      "extras": []
+    },
+    {
       "code": "payload_too_large",
       "statuses": [
         413
@@ -5678,6 +5690,18 @@
       "extras": []
     },
     {
+      "code": "signature_invalid",
+      "statuses": [
+        401
+      ],
+      "areas": [
+        "signup_bounces"
+      ],
+      "default_message": "Not authorised.",
+      "wait": false,
+      "extras": []
+    },
+    {
       "code": "signup_closed",
       "statuses": [
         409
@@ -6658,7 +6682,8 @@
       "areas": [
         "billing",
         "commerce",
-        "connectors"
+        "connectors",
+        "signup_bounces"
       ],
       "default_message": "Not available right now.",
       "wait": true,

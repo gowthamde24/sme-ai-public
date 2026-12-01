@@ -347,6 +347,7 @@ from app.voice_notes.repository import PostgrestVoiceNotesRepository
 from app.voice_notes.routes import router as voice_notes_router
 from app.voicesample.routes import router as voice_sample_router
 from app.voicesample.service import VoiceSampleService
+from app.wa_providers.routes import router as wa_providers_router
 from app.webhooks_out.routes import router as webhooks_out_router
 from app.webhooks_out.wiring import build_webhooks_out
 from app.websearch.repository import PostgrestResearchUsageRepository
@@ -407,6 +408,18 @@ def _call_commands(settings: Settings, config: AuthConfig, phone: Any, live: Liv
         phone.store.scheduler_token,
         per_workspace=settings.extra_lines,
     )
+
+
+def _provider_service(settings: Settings, secrets: Any) -> Any:
+    """WA_PROVIDERS: None without the switch or a secrets store."""
+    if not settings.wa_providers or secrets is None:
+        return None
+    from app.connector_vault import ConnectorVault
+    from app.wa_providers.service import ProviderService
+
+    flags = (("interakt", settings.wa_provider_interakt), ("aisensy", settings.wa_provider_aisensy))
+    on = frozenset(p for p, flag in flags if flag)
+    return ProviderService(ConnectorVault(secrets), on)
 
 
 def _bounce_service(settings: Settings, config: AuthConfig) -> Any:
@@ -805,6 +818,7 @@ def build_runtime(settings: Settings) -> Runtime | None:
             else None
         ),
         signup_bounces=_bounce_service(settings, config),
+        wa_providers=_provider_service(settings, workspace_secrets),
         send_on_request=(
             PostgrestSendOnRequestRepository(config.rest_url, config.anon_key)
             if settings.send_on_request
@@ -1818,6 +1832,7 @@ def create_app(settings: Settings | None = None, *, runtime: Runtime | None = No
     app.include_router(assistant_settings_router)
     app.include_router(send_on_request_router)
     app.include_router(signup_bounces_router)
+    app.include_router(wa_providers_router)
     app.include_router(price_asks_router)
     app.include_router(marks_messages_router)
     app.include_router(materials_public_router)

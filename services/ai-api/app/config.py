@@ -596,6 +596,9 @@ class Settings(BaseSettings):
     what_you_sell_lists: bool = False
     employees: bool = False   # EMPLOYEES: AI employees
     send_on_request: bool = False   # SEND_ON_REQUEST (1 Dec 2026): send on request; 404 while off
+    wa_providers: bool = False   # WA_PROVIDERS (2 Dec 2026): provider connections; off = 404
+    wa_provider_interakt: bool = False
+    wa_provider_aisensy: bool = False
     signup_bounces: bool = False   # SIGNUP_BOUNCES (2 Dec 2026): bounce events; off = 404
     resend_webhook_secret: SecretStr | None = None   # Svix secret of the Resend webhook
     # The number picker (28 Nov 2026): a business picks its own VoiceLink number; we buy it with OUR

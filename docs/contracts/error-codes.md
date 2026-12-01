@@ -12,7 +12,7 @@ Every refusal has one body: `{"error": {"code", "message", "retry_after", "reque
 - Extras are optional and differ by code. The common ones: `reason` (a closed word), `until` (a time), `fields` (the NAMES of the refused fields). Some codes carry others (the Extras column lists the keys per code). They do not repeat what the person submitted. **A client must treat every extra field as optional and ignore one it does not know.**
 - A code the web does not know yet: show `message` (the server's English sentence) or the generic "Something went wrong", plus `request_id`.
 
-## Codes (544)
+## Codes (546)
 
 | Code | Status | Area | Wait | Extras | Sentence the server sends today |
 |---|---|---|---|---|---|
@@ -364,6 +364,7 @@ Every refusal has one body: `{"error": {"code", "message", "retry_after", "reque
 | `pack_unknown` | 422 | main |  |  | That top-up pack does not exist or is for the other kind. |
 | `packs_unavailable` | 503 | jobs, packs, tenancy |  |  | Business types are not available on this system. |
 | `parser_failed` | 502 | lead_sources |  |  | The sample e-mail could not be read. Tell us, this should not happen. |
+| `payload_invalid` | 400 | signup_bounces |  |  | Not understood. |
 | `payload_too_large` | 413 | errors, hardening, whatsapp |  |  | Too large. |
 | `payment_check_unavailable` | 503 | main |  |  | We could not check your payment just now. Nothing was changed. If you paid, it will be added shortly: check again in a minute. |
 | `payment_method_declined` | 402 | main |  |  | The payment method was not accepted. Nothing was charged. |
@@ -473,6 +474,7 @@ Every refusal has one body: `{"error": {"code", "message", "retry_after", "reque
 | `sheet_unreachable` | 502 | lead_sources |  |  | Google Sheets could not be reached. Try again. |
 | `sheets_unavailable` | 503 | lead_sources |  |  | Google Sheets cannot be read right now. |
 | `shop_closed` | 409 | main |  |  | The shop is closed that day. |
+| `signature_invalid` | 401 | signup_bounces |  |  | Not authorised. |
 | `signup_closed` | 409 | signup |  |  | Sign-up is not open yet. |
 | `signup_refused` | 409 | signup |  |  | That did not work. Please try again. |
 | `signup_unavailable` | 503 | signup |  |  | Sign-up is not available right now. |
@@ -547,7 +549,7 @@ Every refusal has one body: `{"error": {"code", "message", "retry_after", "reque
 | `wallet_empty` | 402 | developer_api |  |  | The wallet cannot cover this call. Add money in the app and try again. |
 | `webhook_url_invalid` | 422 | webhooks_out |  | reason | (the sentence varies: show `message`) |
 | `webhooks_out_unavailable` | 503 | webhooks_out | yes |  | Webhooks are not available right now. Try again in a minute. |
-| `webhooks_unavailable` | 503 | billing, commerce, connectors | yes |  | Not available right now. |
+| `webhooks_unavailable` | 503 | billing, commerce, connectors, signup_bounces | yes |  | Not available right now. |
 | `whatsapp_connect_refused` | 502 | whatsapp |  |  | WhatsApp did not accept the connection. Try again in a minute. |
 | `whatsapp_no_access` | 409 | whatsapp |  |  | We cannot reach that number yet. Finish the sign-up in Meta's window and try again. |
 | `whatsapp_not_configured` | 409 | whatsapp |  |  | Connecting WhatsApp is not available right now. |
