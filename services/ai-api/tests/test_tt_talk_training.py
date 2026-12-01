@@ -96,6 +96,23 @@ def test_a_promise_or_an_amount_in_an_answer_is_refused_with_a_closed_reason() -
         assert got.status_code == 422 and got.json()["error"]["code"] == "talk_training_invalid" and got.json()["error"].get("reason") == reason, (reason, got.text)
 
 
+def test_a_save_that_does_not_name_a_part_keeps_what_is_saved() -> None:
+    """The training screen sends only its own parts. The tone, the background sound and both greeting choices are set on other screens and must survive its save."""
+    client, repo = world()
+    elsewhere = {"tone": "respectful", "background": "shop", "say_ai_when_greeting": True, "say_ai_by_job": {"followups": "on"}}
+    assert client.put(URL, json={**RULES, **elsewhere}, headers=auth("a_owner")).status_code == 200
+    again = client.put(URL, json={**RULES, "questions": ["When do you need it?"]}, headers=auth("a_owner"))
+    assert again.status_code == 200, again.text
+    kept = again.json()["training"]
+    assert {k: kept[k] for k in elsewhere} == elsewhere and kept["questions"] == ["When do you need it?"]
+    assert {k: repo.rows[TENANT_A.id]["doc"][k] for k in elsewhere} == elsewhere
+    # a part the body names is the body's, null included: it can still be put back to the default
+    cleared = client.put(URL, json={**RULES, "tone": None, "say_ai_by_job": {}}, headers=auth("a_owner")).json()["training"]
+    assert cleared["tone"] is None and cleared["say_ai_by_job"] == {} and cleared["background"] == "shop"
+    # and an unknown part is still refused
+    assert client.put(URL, json={**RULES, "extra": 1}, headers=auth("a_owner")).status_code == 422
+
+
 def test_the_second_factor_is_the_databases_answer() -> None:
     client, repo = world()
 
