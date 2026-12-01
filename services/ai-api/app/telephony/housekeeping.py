@@ -7,6 +7,7 @@ and never fails the tick (a refused token does, so the worker signs in again).""
 from __future__ import annotations
 
 import logging
+import time
 from collections.abc import Callable
 
 from app.rpc_base import RpcClient
@@ -43,3 +44,35 @@ class OrphanCalls:
         if n:
             logger.warning("orphaned calls closed: %d", n)   # (a number only)
         return n
+
+
+class NumberPurge:
+    """Nothing about a caller's number is kept past 14 days (1 Dec 2026): the worker removes the numbers kept for call-backs and the missed-call numbers older than that (`scheduler_purge_caller_numbers`). Once an hour is enough;
+    a failure is logged by class name only and never fails the tick."""
+
+    EVERY_S = 3600.0
+
+    def __init__(self, call: Callable[[str], dict[str, int]], clock: Callable[[], float] = time.monotonic) -> None:
+        self._call, self._clock = call, clock
+        self._last: float | None = None
+
+    @classmethod
+    def over_rpc(cls, rest_url: str, anon_key: str) -> NumberPurge:
+        rpc = RpcClient(rest_url, anon_key)
+        return cls(lambda token: dict(rpc.call(token, "scheduler_purge_caller_numbers", {}) or {}))
+
+    def run(self, token: str) -> dict[str, int] | None:
+        now = self._clock()
+        if self._last is not None and now - self._last < self.EVERY_S:
+            return None
+        try:
+            done = self._call(token)
+        except TokenRejected:
+            raise
+        except Exception as exc:  # noqa: BLE001 - never fails the tick
+            logger.error("purging old caller numbers failed: %s", exc.__class__.__name__)
+            return None
+        self._last = now
+        if any(done.values()):
+            logger.info("old caller numbers removed: %s", ",".join(f"{k}={v}" for k, v in sorted(done.items())))   # (counts only)
+        return done

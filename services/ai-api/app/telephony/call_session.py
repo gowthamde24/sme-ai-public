@@ -16,7 +16,7 @@ import logging
 import uuid
 from collections.abc import Awaitable, Callable
 from contextlib import suppress
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Any, Protocol
 
 from app.browser_voice.audio import VOICE_THRESHOLD
@@ -27,7 +27,14 @@ from app.conversation.turntaking import is_goodbye
 from app.ops.usage import UsageRecorder, record_best_effort
 from app.talk_training import follow_up as follow_up_mod
 from app.telephony import apology as apology_mod
-from app.telephony import call_usage, caller_guard, language_rule, persona, triggers
+from app.telephony import (
+    call_back_number,
+    call_usage,
+    caller_guard,
+    language_rule,
+    persona,
+    triggers,
+)
 from app.telephony import closing as closing_mod
 from app.telephony import outcome as outcome_mod
 from app.telephony import tone as tone_mod
@@ -60,6 +67,7 @@ class CallPlan:
     goal_tone: str | None = None        # an outbound GOAL call: its tone (respectful | friendly | casual); None for every other call
     caller_ending: str | None = None   # the caller's last three digits, for the Calls list ("Caller ending 998"); never the whole number
     goal: str | None = None            # an outbound GOAL call: the goal's words, so the record is judged against its points (done / partly / not done, what the person agreed to)
+    caller_number: str | None = field(default=None, repr=False)   # the caller's whole number, only while the call is on and only for an incoming call whose number was shown: kept (call_back_number.py) only if a to-do is raised; never printed
     caller_hidden: bool = False        # the call showed the shop's own number or ours (a forward that hid the real caller): the record says so and no lead is made from it
     carrier: str = ""                  # the phone provider that carried the call (exotel | plivo | vobiz): the usage ledger records Plivo's seconds only for a Plivo call
 
@@ -304,6 +312,7 @@ async def run_call(
     today: Callable[[], str] = lambda: "",
     on_do_not_call: Callable[[CallOutcome, uuid.UUID | None], Awaitable[None] | None] | None = None,
     on_handover: Callable[[], Awaitable[None] | None] | None = None,
+    number_keeper: call_back_number.NumberKeeper | None = None,   # an incoming call: keeps the caller's number if a to-do is raised (call_back_number.py)
     clock: Callable[[], float] | None = None,
     call_id_ready: Awaitable[uuid.UUID] | None = None,
     usage_recorder: UsageRecorder | None = None,
@@ -359,6 +368,13 @@ async def run_call(
     def act(coro: Awaitable[None]) -> None:
         acted.append(asyncio.ensure_future(coro))
 
+    no_number = plan.direction == "inbound" and number_keeper is not None and not number_keeper.known   # an incoming call whose number was hidden: nobody can call back
+
+    def handover_words(language: str) -> str:
+        if no_number:
+            return call_back_number.NO_NUMBER_HANDOVER.get(language, call_back_number.NO_NUMBER_HANDOVER["en"])   # promises no call-back
+        return follow_up_mod.hand_over(language, parts.follow_up, persona.HANDOVER_ACK)
+
     def on_event(name: str) -> None:
         """From the phone model, before it replies: the reply of this turn is the last, the line closes when it has played."""
         if flags["stop"] or flags["handover"]:
@@ -392,7 +408,7 @@ async def run_call(
             act(holder["s"].speak_and_hang_up(persona.STOP_ACK.get(plan.language, persona.STOP_ACK["en"]), "goodbye"))
         elif digit == "1":
             flags["handover"] = True
-            act(holder["s"].speak_and_hang_up(follow_up_mod.hand_over(plan.language, parts.follow_up, persona.HANDOVER_ACK), "handover"))
+            act(holder["s"].speak_and_hang_up(handover_words(plan.language), "handover"))
 
     limits = Limits(session_seconds=plan.max_call_s, greeting=True)
     usage = Usage()
@@ -419,10 +435,14 @@ async def run_call(
         follow_up_written: dict[str, bool] = {}
 
         async def follow_up_gate() -> bool:
+            if number_keeper is not None and not number_keeper.known:
+                return False   # no number, no call-back: the promise is not spoken (the line said instead names no call-back)
             if not follow_up_written:
                 call_id = await asyncio.wait_for(asyncio.shield(marking), 2.0)
                 if await asyncio.wait_for(asyncio.to_thread(record_follow_up, call_id, "question"), 2.5):
                     follow_up_written["yes"] = True
+                    if number_keeper is not None:
+                        await asyncio.wait_for(asyncio.to_thread(number_keeper.keep, call_id), 2.5)   # the number is kept the moment the to-do is
             return bool(follow_up_written)
 
         parts.tts.follow_up_gate = follow_up_gate
@@ -430,6 +450,7 @@ async def run_call(
         parts.tts.on_refusals_exhausted = refusals_exhausted
     phone_llm = PhoneLlm(parts.llm, plan.business, lambda: session.language, on_event=on_event, voicemail_action=plan.voicemail_action,
                           honest_line=(lambda lang: tone_mod.honest_line(lang, plan.goal_tone or "friendly")) if plan.goal_tone else None)
+    phone_llm.no_number = no_number
     phone_llm.follow_up = parts.follow_up
     session.conv.llm = phone_llm   # the transcript gets one line per turn when the turn ends (CallVoiceSession._answer); the model's streaming pieces are never lines
     started = (clock or asyncio.get_running_loop().time)()
@@ -503,6 +524,12 @@ async def run_call(
                     await done
             except Exception as exc:  # noqa: BLE001 - only the class is kept; the call's row still says do_not_call
                 log.error("phone_do_not_call not_recorded reason=%s", exc.__class__.__name__)
+    if number_keeper is not None and row_id is not None:   # the caller's number: kept only when this call raised a to-do somebody must call back; a "do not call" removes anything kept during the call
+        with suppress(Exception):
+            if result.do_not_call:
+                await asyncio.to_thread(number_keeper.clear, row_id)
+            elif call_back_number.owes_a_call_back(result.captured, handover=result.handover, do_not_call=False):
+                await asyncio.to_thread(number_keeper.keep, row_id)
     if result.handover and on_handover is not None:
         with suppress(Exception):
             out = on_handover()

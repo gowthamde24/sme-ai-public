@@ -49,6 +49,7 @@ from app.talk_training import introduce as introduce_mod
 from app.telephony import (
     ambience,
     backchannel,
+    call_back_number,
     caller_guard,
     exotel,
     fact_pack,
@@ -454,6 +455,18 @@ def caller_marks(settings: gate.Settings, start: Any, outbound: Any) -> tuple[st
     return caller_ending(start.from_number), False
 
 
+def _number_keeper(service: InboundService, tenant: uuid.UUID, number: str | None) -> call_back_number.NumberKeeper:
+    """Keeps the number of an incoming call only if it raises a to-do (call_back_number.py). `number` None: it was hidden or not shown."""
+
+    def keys(phone: str) -> dict[str, Any] | None:
+        if service.key_ring is None:
+            return None
+        made, _ = service.key_ring.keys_of(None, phone)
+        return made if made.get("phone") else None
+
+    return call_back_number.NumberKeeper(service.store, tenant, number, keys)
+
+
 def _do_not_call_recorder(service: InboundService, tenant: uuid.UUID, number: str, hidden: bool) -> Callable[[Any, uuid.UUID | None], Any]:
     """Puts the other person's number on the do-not-call list when the call says so (`start.from_number` is THE PERSON on every provider, also on a call we placed). A caller hidden by forwarding cannot be
     listed (the number shown is the shop's own): the call's row says do_not_call and the log says why nothing was listed."""
@@ -618,6 +631,10 @@ async def run_admitted(service: InboundService, bv: Any, live: Any, wire: Any, l
         with suppress(Exception):
             info = await asyncio.to_thread(service.store.line_find, number)   # remembered from admission: no new wait
     ending, hidden = caller_marks(service.gate_settings, start, outbound)
+    keeper = _number_keeper(service, tenant, None if outbound is not None or hidden else normalise(getattr(start, "from_number", None))) if outbound is None else None
+    if keeper is not None and not keeper.known:   # an incoming call with no number to call back: the assistant promises no call-back
+        shown = parts.system_for
+        parts.system_for = lambda lang, _shown=shown: _shown(lang) + "\n\n" + call_back_number.NO_NUMBER_RULE
     plan = CallPlan(call_id=call_id, tenant_id=tenant, direction="outbound" if outbound else "inbound", language=language, business=service.business, max_call_s=max_call_s,
                     cost_paise_per_minute=(service.cost_paise_per_minute_inbound if outbound is None and service.cost_paise_per_minute_inbound is not None else service.cost_paise_per_minute), cost_pulse_s=service.cost_pulse_s, visit_slots=tuple(str(sl.get("starts_at")) for sl in slots if sl.get("starts_at")),
                     carrier=provider, caller_ending=ending, caller_hidden=hidden, goal=(outbound.goal if outbound is not None and outbound.goal else None), goal_tone=outbound.tone if outbound is not None and outbound.goal else None, task_questions=outbound.questions if outbound else (), assistant_name=assistant_of(info), line_id=str(info.get("line_id")) if info and info.get("line_id") else None)
@@ -637,7 +654,7 @@ async def run_admitted(service: InboundService, bv: Any, live: Any, wire: Any, l
         summary_llm, summary_model = text_model(bv, max_tokens=500) if service.call_summaries else (None, model)
         result = await run_call(plan, line, parts, service.store.for_call(tenant), ledger=Ledger(bv.limits), model=summary_model, call_id_ready=begin_row, outcome_llm=summary_llm,
                                 today=lambda: inbound.now_utc().astimezone(timezone(timedelta(hours=5, minutes=30))).date().isoformat(), usage_recorder=service.usage, call_charger=service.charge,
-                                on_do_not_call=_do_not_call_recorder(service, tenant, str(getattr(start, "from_number", "") or ""), hidden))
+                                on_do_not_call=_do_not_call_recorder(service, tenant, str(getattr(start, "from_number", "") or ""), hidden), number_keeper=keeper)
         outcome_name, cost = result.outcome or result.state, result.cost_paise
     except Exception as exc:  # noqa: BLE001 - only the class is kept
         log.error("phone_inbound crashed %s", exc.__class__.__name__)

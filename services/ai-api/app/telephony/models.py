@@ -23,6 +23,14 @@ from app.talk_training.models import IntroduceAs
 CallState = Literal["queued", "ringing", "in_progress", "completed", "no_answer", "busy", "voicemail", "failed", "refused", "cancelled"]
 
 
+class CallBackOut(BaseModel):
+    """The caller's number, kept only because a call raised a to-do somebody must call back (docs/contracts/caller-number.md). Owner, Admin and Sales only. Gone when the call is marked done, and after 14 days."""
+
+    phone: str   # +digits
+    on_do_not_call: bool   # the number is on the business's do-not-call list: they asked for THIS call back, and the assistant and campaigns still never dial it
+    expires_at: datetime
+
+
 class TurnOut(BaseModel):
     who: Literal["assistant", "caller"]
     text: str
@@ -102,6 +110,7 @@ class CallDetailOut(CallOut):
     summary: str | None = None
     captured: dict[str, str] | None = None
     transcript: list[TurnOut] | None = None   # Owner and Admin only; Sales get null
+    call_back: CallBackOut | None = None   # Owner, Admin, Sales; null when no number was kept (a call that raised no to-do, a hidden number, done, or older than 14 days)
     end_reason: str | None = None
 
 

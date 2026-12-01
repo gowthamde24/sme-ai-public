@@ -543,6 +543,10 @@ insert into tests.tenant_table_registry (table_name, insert_sql, update_set, del
   ('phone_calls',
    $$insert into public.phone_calls (id, tenant_id, direction, provider) values (%2$L, %1$L, 'outbound', 'sandbox')$$,
    'state = state', $$delete from public.phone_calls where id = %2$L$$, false),
+  -- 1 Dec 2026: the caller's number kept for a call-back; its call is built in the same statement (a CTE) and shares the id
+  ('call_back_numbers',
+   $$with c as (insert into public.phone_calls (id, tenant_id, direction, provider) values (%2$L, %1$L, 'inbound', 'sandbox') returning id) insert into public.call_back_numbers (id, call_id, tenant_id) select %2$L, id, %1$L from c$$,
+   'on_do_not_call = on_do_not_call', $$delete from public.call_back_numbers where id = %2$L$$, false),
   -- Lead Finder (ADR 0119): written only by the lead finder functions
   ('lead_finder_settings',
    $$insert into public.lead_finder_settings (tenant_id) values (%1$L) on conflict (tenant_id) do update set fit_bar = 70$$,
@@ -1034,6 +1038,8 @@ select t, r, s, i, u, d from (values
   ('phone_numbers', 'sales', false, false, false, false), ('phone_numbers', 'viewer', false, false, false, false),
   ('phone_calls', 'owner', true, false, false, false), ('phone_calls', 'admin', true, false, false, false),
   ('phone_calls', 'sales', true, false, false, false), ('phone_calls', 'viewer', false, false, false, false),
+  ('call_back_numbers', 'owner', true, false, false, false), ('call_back_numbers', 'admin', true, false, false, false),
+  ('call_back_numbers', 'sales', true, false, false, false), ('call_back_numbers', 'viewer', false, false, false, false),
   ('lead_finder_settings', 'owner', true, false, false, false), ('lead_finder_settings', 'admin', true, false, false, false),
   ('lead_finder_settings', 'sales', true, false, false, false), ('lead_finder_settings', 'viewer', false, false, false, false),
   ('prospect_searches', 'owner', true, false, false, false), ('prospect_searches', 'admin', true, false, false, false),

@@ -235,6 +235,8 @@ def get_call(call_id: str, ctx: Reader, runtime: RuntimeDep, response: Response)
     cid = _id(call_id)
     out = _service(runtime).get(ctx.principal.token, ctx.tenant.id, cid)
     out.can_take_over = _can_take_over(runtime, ctx, out, _takeover_gate(runtime, ctx))
+    if ctx.role in (Role.OWNER, Role.ADMIN, Role.SALES):   # (the database refuses anybody else)
+        out.call_back = _service(runtime).call_back_numbers(ctx.principal.token, ctx.tenant.id, [cid]).get(cid)
     if ctx.role not in (Role.OWNER, Role.ADMIN):
         out.transcript = None   # the database already withholds it from Sales; this is the second lock
     else:

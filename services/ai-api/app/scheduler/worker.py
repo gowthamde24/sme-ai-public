@@ -83,7 +83,7 @@ from app.scheduler.repository import PostgrestSchedulerRepository, SchedulerRepo
 from app.scheduler.session import PrincipalSession, SignInError
 from app.scheduler.tick import TickResult, run_tick
 from app.suppression.wiring import build_key_ring
-from app.telephony.housekeeping import OrphanCalls
+from app.telephony.housekeeping import NumberPurge, OrphanCalls
 from app.tenancy.repository import TokenRejected
 from app.voice.factory import build_note_voice
 from app.webhooks_out.runner import WebhookRunner
@@ -137,6 +137,7 @@ class Worker:
         places_expiry: PlacesExpiry | None = None,
         plan_expiry: PlacesExpiry | None = None,
         orphan_calls: OrphanCalls | None = None,
+        number_purge: NumberPurge | None = None,
         standups: StandupRunner | None = None,
         google_calendar: GoogleCalendarSync | None = None,
         outlook: OutlookSync | None = None,
@@ -195,6 +196,7 @@ class Worker:
         # plans and questions made in a conversation and never answered are cancelled after 30 minutes
         self._plan_expiry = plan_expiry
         self._orphan_calls = orphan_calls
+        self._number_purge = number_purge
         # owner decision 9 Nov 2026: the morning stand-up (text only, real numbers, made once a day at each business's opening time)
         self._standups = standups
         # appointment booking slice 4: our appointments to the Owner's Google Calendar, its busy times back, the push channel (None: not configured)
@@ -241,6 +243,8 @@ class Worker:
                 self._plan_expiry.run_if_due(token)
             if self._orphan_calls is not None:
                 self._orphan_calls.run(token)   # every tick: the live-calls bar never shows a call nobody is on
+            if self._number_purge is not None:
+                self._number_purge.run(token)   # once an hour: no caller's number is kept past 14 days
             self._standup_pass(token)
             self._push_to_the_team(token)
             self._lead_sheet_sync(token)
@@ -669,6 +673,7 @@ def build_worker(settings: Settings) -> Worker:
         places_expiry=PlacesExpiry.over_rpc(config.rest_url, config.anon_key),
         plan_expiry=ConversationPlanExpiry.over_rpc(config.rest_url, config.anon_key),
         orphan_calls=OrphanCalls.over_rpc(config.rest_url, config.anon_key, int(settings.telephony_max_call_s)),
+        number_purge=NumberPurge.over_rpc(config.rest_url, config.anon_key),
         standups=StandupRunner(PostgrestAiTeamRepository(config.rest_url, config.anon_key)),
         google_calendar=build_google_calendar_sync(settings, config.rest_url, config.anon_key),
         outlook=build_outlook_sync(settings, config.rest_url, config.anon_key),

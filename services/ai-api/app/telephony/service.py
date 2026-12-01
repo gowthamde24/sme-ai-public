@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import logging
 import uuid
+from collections.abc import Sequence
 from datetime import UTC, datetime
 from typing import Any
 
@@ -14,6 +15,7 @@ from app.display_name import lead_title, real_name
 from app.errors import ApiError
 from app.telephony import call_words, caller_guard
 from app.telephony.models import (
+    CallBackOut,
     CallDetailOut,
     CallOut,
     CallsOut,
@@ -141,6 +143,23 @@ class CallsService:
 
     def demo_end(self, token: str, tenant_id: uuid.UUID) -> dict[str, Any]:
         return {"ended": int(self._repo.demo_end(token, tenant_id).get("ended") or 0)}
+
+    def call_back_numbers(self, token: str, tenant_id: uuid.UUID, call_ids: Sequence[uuid.UUID]) -> dict[uuid.UUID, CallBackOut]:
+        """The numbers kept for these calls, by call id. Empty when there is none, the role may not read them, or the database cannot be asked: a screen without the number is the screen as before."""
+        fetch = getattr(self._repo, "call_back_numbers_for", None)
+        if fetch is None or not call_ids:
+            return {}
+        try:
+            rows = fetch(token, tenant_id, call_ids)
+        except Exception:  # noqa: BLE001 - never a failed screen because of this
+            return {}
+        out: dict[uuid.UUID, CallBackOut] = {}
+        for row in rows:
+            try:
+                out[uuid.UUID(str(row["call_id"]))] = CallBackOut(phone=str(row["phone"]), on_do_not_call=bool(row.get("on_do_not_call")), expires_at=row["expires_at"])
+            except (KeyError, ValueError):
+                continue
+        return out
 
     def get(self, token: str, tenant_id: uuid.UUID, call_id: uuid.UUID) -> CallDetailOut:
         row = self._repo.get(token, tenant_id, call_id)

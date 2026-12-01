@@ -16,7 +16,7 @@ from collections.abc import AsyncIterator, Callable
 from app.conversation.parts import StreamingLlm
 from app.opening.honesty import claims_to_be_human, is_identity_question
 from app.talk_training import follow_up as follow_up_mod
-from app.telephony import closing, persona, triggers
+from app.telephony import call_back_number, closing, persona, triggers
 
 VOICEMAIL_LOOKS = 2   # only the first lines of a call can be a mailbox greeting
 
@@ -32,12 +32,18 @@ class PhoneLlm:
         self.follow_up: follow_up_mod.FollowUp | None = None   # who the hand-over line names (set by the call and the rehearsal); None: the team
         self._honest_line = honest_line   # an outbound goal call's own honest answer (no "I will get your work done": a promise); None: the standard words
         self.honest_answers = 0
+        self.no_number = False   # an incoming call whose number was hidden: nobody can call back, so the hand-over line promises nothing (call_back_number.py)
         self.awaiting_confirm = False   # "shall we not call you again?" was asked and not yet answered: a call that ends now counts as "do not call" (for the Owner to review)
         self.invited = False            # "anything else?" was said once in this call
         self.awaiting_more = False      # ... and not yet answered
 
     def _honest(self, language: str) -> str:
         return (self._honest_line(language) if self._honest_line is not None else None) or persona.HONEST_AI.get(language, persona.HONEST_AI["en"])   # the owner's short, warm words (6 Nov 2026): honest, never claims to be human
+
+    def _handover(self, language: str) -> str:
+        if self.no_number:
+            return call_back_number.NO_NUMBER_HANDOVER.get(language, call_back_number.NO_NUMBER_HANDOVER["en"])
+        return follow_up_mod.hand_over(language, self.follow_up, persona.HANDOVER_ACK)
 
     def _event(self, name: str) -> None:
         if self._on_event is not None:
@@ -82,7 +88,7 @@ class PhoneLlm:
         if triggers.person_asked_explicitly(last):
             # "let me talk to a person" (owner, 5 Nov 2026): the fixed hand-over line, and the call ends after it; the team calls back (Today shows the call); checked AFTER the identity question, which is answered honestly
             self._event("handover")
-            yield follow_up_mod.hand_over(language, self.follow_up, persona.HANDOVER_ACK)
+            yield self._handover(language)
             return
         if is_identity_question(last):
             self.honest_answers += 1
@@ -91,7 +97,7 @@ class PhoneLlm:
         if triggers.person_requested(last):
             # "let me talk to a person" (owner, 5 Nov 2026): the fixed hand-over line, and the call ends after it; the team calls back (Today shows the call); checked AFTER the identity question, which is answered honestly
             self._event("handover")
-            yield follow_up_mod.hand_over(language, self.follow_up, persona.HANDOVER_ACK)
+            yield self._handover(language)
             return
         said = ""
         held = ""   # text that may be the start of the end mark ("[EN" ... "D]"): held back until it is clear

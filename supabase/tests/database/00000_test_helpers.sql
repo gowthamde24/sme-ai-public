@@ -651,6 +651,8 @@ begin
     (tests.rid(p || '_er_cord'), t, tests.rid(p || '_er_cconn'), 'cmq7-1', '#1001', '+919845012399');
   insert into public.commerce_checkouts (id, tenant_id, connection_id, external_id, due_at, phone, name) values
     (tests.rid(p || '_er_cchk'), t, tests.rid(p || '_er_cconn'), 'cmq7-chk-1', now() + interval '1 hour', '+919845012398', 'Cmq7 Shopper');
+  -- the number kept for a call-back (1 Dec 2026): the planted call's caller
+  insert into public.call_back_numbers (tenant_id, call_id, caller_phone) values (t, tests.rid(p || '_er_call'), '+919845012397');
 end $$;
 
 -- job CN: the generic registry tests (11, 12) and the erasure planter insert into tables guarded by modules that are OFF for the default pack the fixture tenants run (sites, dues, materials, deliveries).

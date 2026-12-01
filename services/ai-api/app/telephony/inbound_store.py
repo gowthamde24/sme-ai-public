@@ -92,6 +92,15 @@ class InboundStore:
         out = self._call("phone_follow_up_record", {"p_tenant_id": str(tenant_id), "p_call_id": str(call_id), "p_why": why})
         return isinstance(out, dict) and out.get("recorded") is True
 
+    def keep_call_back_number(self, tenant_id: uuid.UUID, call_id: uuid.UUID, phone: str, keys: dict[str, object] | None = None) -> bool:
+        """The caller's number of an incoming call that raised a to-do somebody must call back (migration 20261231995200). Never logged. True when a row stands for this call."""
+        out = self._call("phone_call_back_number_record", {"p_tenant_id": str(tenant_id), "p_call_id": str(call_id), "p_phone": phone, "p_keys": keys})
+        return isinstance(out, dict) and out.get("kept") is True
+
+    def clear_call_back_number(self, tenant_id: uuid.UUID, call_id: uuid.UUID) -> None:
+        """The caller said "do not call me again": nothing of their number is kept."""
+        self._call("phone_call_back_number_clear", {"p_tenant_id": str(tenant_id), "p_call_id": str(call_id)})
+
     def for_call(self, tenant_id: uuid.UUID) -> CallRow:
         return CallRow(self, tenant_id)
 

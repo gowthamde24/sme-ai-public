@@ -5,6 +5,7 @@
 from __future__ import annotations
 
 import uuid
+from collections.abc import Sequence
 from datetime import datetime
 from typing import Any, Protocol
 
@@ -26,6 +27,7 @@ class CallsRepository(Protocol):
     def list_calls(self, token: str, tenant_id: uuid.UUID, state: str, limit: int, before: datetime | None, bucket: str = "all", status: str | None = None) -> list[dict[str, Any]]: ...
     def counts(self, token: str, tenant_id: uuid.UUID) -> dict[str, Any]: ...
     def get(self, token: str, tenant_id: uuid.UUID, call_id: uuid.UUID) -> dict[str, Any]: ...
+    def call_back_numbers_for(self, token: str, tenant_id: uuid.UUID, call_ids: Sequence[uuid.UUID]) -> list[dict[str, Any]]: ...
     def handled(self, token: str, tenant_id: uuid.UUID, call_id: uuid.UUID) -> dict[str, Any]: ...
     def demo_start(self, token: str, tenant_id: uuid.UUID) -> dict[str, Any]: ...
     def demo_end(self, token: str, tenant_id: uuid.UUID) -> dict[str, Any]: ...
@@ -54,6 +56,10 @@ class PostgrestCallsRepository:
     def correct(self, token: str, tenant_id: uuid.UUID, call_id: uuid.UUID, summary: str | None, captured: dict[str, str] | None, note: str | None) -> dict[str, Any]:
         """"Correct it" (migration 20261231330000): null keeps a field, an empty string (or {}) clears it."""
         return self._rpc.object(token, "phone_call_correct", {"p_tenant_id": str(tenant_id), "p_call_id": str(call_id), "p_summary": summary, "p_captured": captured, "p_note": note})
+
+    def call_back_numbers_for(self, token: str, tenant_id: uuid.UUID, call_ids: Sequence[uuid.UUID]) -> list[dict[str, Any]]:
+        """The numbers kept for these calls (migration 20261231995200; Owner, Admin, Sales; at most 100 calls)."""
+        return self._rpc.array(token, "call_back_numbers_for", {"p_tenant_id": str(tenant_id), "p_call_ids": [str(i) for i in call_ids[:100]]})
 
     def handled(self, token: str, tenant_id: uuid.UUID, call_id: uuid.UUID) -> dict[str, Any]:
         """A hand-over call was dealt with (the caller was called back): it leaves Today (migration 20261231160000)."""
