@@ -277,3 +277,27 @@ def test_the_request_goes_to_the_api_with_the_workers_session_and_a_failure_wait
             sweep("worker-session-token")
     assert str(seen[0].url) == "https://api.example.test" + SWEEP_PATH and seen[0].headers["authorization"] == "Bearer worker-session-token" and seen[0].headers["x-stack19-origin"] == "origin-value"
     assert "http=403" in caplog.text and "ConnectError" in caplog.text and "worker-session-token" not in caplog.text and "origin-value" not in caplog.text
+
+
+def test_the_staging_worker_starts_with_exactly_what_staging_gives_it_and_agrees_with_the_api() -> None:
+    """One wrong or missing setting would stop EVERY worker run at start. The two declared files and the deploy script name the same app and the same one workspace."""
+    import sys
+    from pathlib import Path
+
+    deploy = Path(__file__).resolve().parents[3] / "deploy"
+    sys.path.insert(0, str(deploy))
+    import drift
+
+    worker = drift.parse_declared((deploy / "settings" / "staging" / "worker.env").read_text(encoding="utf-8"))
+    api = drift.parse_declared((deploy / "settings" / "staging" / "api.env").read_text(encoding="utf-8"))
+    script = (deploy / "staging.sh").read_text(encoding="utf-8")
+    for name in ("META_LEADS_CONNECT", "META_LEADS_APP_ID", "META_CONNECT_TENANTS"):
+        assert worker[name] == api[name] and f"{name}={api[name]}" in script, name
+    assert worker["META_LEADS_APP_SECRET"].startswith("secret:sme-meta-leads-app-secret:") and "META_LEADS_APP_SECRET=sme-meta-leads-app-secret:latest" in script
+    assert len(meta_gate.parse_allowed(api["META_CONNECT_TENANTS"]) or ()) == 1, "staging: the owner's one workspace, never all"
+    given = {k.lower(): worker[k] for k in ("META_LEADS_CONNECT", "META_LEAD_PROVIDER", "META_LEADS_APP_ID", "META_CONNECT_TENANTS", "WORKSPACE_SECRETS", "WORKSPACE_SECRETS_PROJECT", "PUBLIC_BASE_URL")}
+    settings = Settings(_env_file=None, api_env="production", meta_leads_app_secret="made-up-app-secret", scheduler_email="worker@example.test", scheduler_password="made-up-password", **given)  # type: ignore[arg-type, call-arg]
+    sources = build_lead_sources(settings, "https://rest.example.test", "https://auth.example.test", "anon", None)
+    built = build_meta_leads(settings, "https://rest.example.test", "https://auth.example.test", "anon", for_api=False)
+    assert sources.meta is None, "no older per-address path on the worker: it never had those settings"
+    assert built is not None and built.sweeper is not None
