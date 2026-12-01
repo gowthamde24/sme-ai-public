@@ -163,7 +163,7 @@ describe("Calls at once", () => {
   });
   it("the test data says so; there is no input anywhere (no sentence form)", () => {
     const { container } = draw(MOCK_LINES, true, true);
-    expect(screen.getByText("Test data. No line is read.")).toBeInTheDocument();
+    expect(screen.getByText("Simulated: no line is read.")).toBeInTheDocument();
     expectNoSentenceForm(container);
   });
 });

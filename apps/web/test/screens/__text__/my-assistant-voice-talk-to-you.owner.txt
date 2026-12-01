@@ -12,7 +12,7 @@ Sections
 Using defaults
 {label="Your assistant's voice"}
 ## Your assistant's voice
-Pick a voice for each language. Customers hear it on calls. Test mode: your choice is kept in this browser only, and the sounds are tones, not voices. A voice is chosen for each language. A voice chosen for తెలుగు does not change the other languages.
+Pick a voice for each language. Customers hear it on calls. Simulated: your choice is kept in this browser only, and the sounds are tones, not voices. A voice is chosen for each language. A voice chosen for తెలుగు does not change the other languages.
 {role=group label="Language"}
 [button type=button: తెలుగు· Ramya]
 [button type=button: हिन्दी· Sanya]
@@ -35,7 +35,7 @@ Naveen Man
 [button type=button: Hear Naveen]
 {label="How it talks to you"}
 ## How it talks to you
-Only yours. Your team chooses their own, and customers are not affected. Test version: your choices are kept in this browser only, and a sample shows its words, not a voice. Talk to me in
+Only yours. Your team chooses their own, and customers are not affected. Simulated: your choices are kept in this browser only, and a sample shows its words, not a voice. Talk to me in
 <select label="Talk to me in … at a … speed.">
   options: తెలుగు=te* | English=en
 at a

@@ -33,7 +33,7 @@ describe("How your assistant speaks (owner decision 11 Nov; C1's contract docs/c
     mount();
     const root = document.querySelector('[data-part="sp-panel"]') as HTMLElement;
     expect(within(root).getByRole("heading", { name: "How your assistant speaks" })).toBeInTheDocument();
-    expect(root.querySelector('[data-part="sp-notsaved"]')).toHaveTextContent("Test mode");
+    expect(root.querySelector('[data-part="sp-notsaved"]')).toHaveTextContent("Simulated:");
     const tone = root.querySelector('[data-part="sp-tone"]') as HTMLElement;
     expect([...tone.querySelectorAll("input")].map((i) => i.value)).toEqual(["friendly", "respectful", "quick"]);
     expect(within(tone).getByRole("radio", { name: /Friendly/ })).toBeChecked();

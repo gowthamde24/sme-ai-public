@@ -1,0 +1,13 @@
+# Activity
+Enquiries that arrived by themselves from your connected places, newest first. Simulated: every row on this page is made up, to show how it works. Calling new leads is not switched on yet. Calls wait in the queue.
+{label="Sources"} [All 4](/app/tenants/22222222-2222-2222-2222-222222222222/instant-leads current=true) [Meta ads](/app/tenants/22222222-2222-2222-2222-222222222222/instant-leads?source=meta_ads) [Instagram DMs](/app/tenants/22222222-2222-2222-2222-222222222222/instant-leads?source=instagram_dm) [WhatsApp 0](/app/tenants/22222222-2222-2222-2222-222222222222/instant-leads?source=whatsapp) [Website 3](/app/tenants/22222222-2222-2222-2222-222222222222/instant-leads?source=website) [Google Sheets 1](/app/tenants/22222222-2222-2222-2222-222222222222/instant-leads?source=google_sheets) [IndiaMART / JustDial 0](/app/tenants/22222222-2222-2222-2222-222222222222/instant-leads?source=portals) [Other 0](/app/tenants/22222222-2222-2222-2222-222222222222/instant-leads?source=other)
+{label="Activity"}
+form:
+Call
+<select name=call label="CallAnyNo call plannedWaiting for the first callWill try againCalledNot being called">
+  options: Any=* | No call planned=not_planned | Waiting for the first call=waiting | Will try again=retry | Called=called | Not being called=stopped
+[button type=submit: Show]
+- Sample Person A Tue, 1 Dec, 11:18 Website Sample message: price for a bridal set? First call due Tue, 1 Dec, 11:28
+- No name yet Tue, 1 Dec, 9:55 Google Sheets Next try Tue, 1 Dec, 12:00 · Last try: no answer
+- Sample Person B Mon, 30 Nov, 10:30 Website Asked again Sample message: are you open on Sunday? Called Mon, 30 Nov, 10:35 · answered
+- Sample Person C Tue, 17 Nov, 14:10 Website Not being called: no agreement to be phoned is recorded

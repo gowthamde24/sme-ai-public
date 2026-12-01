@@ -1,11 +1,11 @@
-import { appV4, crmPushScreens, developerKeysScreens, earlyAccess, employeeScreens, jobsScreens, leadsScreens, offerScreens, outreachScreens, taskScreens, topupScreens } from "./flag";
+import { appV4, crmPushScreens, developerKeysScreens, earlyAccess, employeeScreens, instantLeadsScreens, jobsScreens, leadsScreens, offerScreens, outreachScreens, taskScreens, topupScreens } from "./flag";
 
 /**
  * The names of the parts of the workspace that are switched ON by a feature flag (night 4): what the menu may offer. A NavItem names its `feature`; the page behind it answers 404 on its own when its flag is off, so the menu is
  * only a convenience. Read by the SERVER at request time (the flags are environment variables, not baked into the bundle).
  */
 /** `app_v4`: the pages that exist only in app v4 (APP_V4), e.g. the Phone calls list. */
-export type Feature = "leads" | "outreach" | "tasks" | "topups" | "app_v4" | "offers" | "early_access" | "jobs" | "connectors" | "employees" | "developers" | "campaigns_all";
+export type Feature = "leads" | "outreach" | "tasks" | "topups" | "app_v4" | "offers" | "early_access" | "jobs" | "connectors" | "employees" | "developers" | "campaigns_all" | "instant_leads";
 
 export function enabledFeatures(): Feature[] {
   const on: Feature[] = [];
@@ -19,6 +19,7 @@ export function enabledFeatures(): Feature[] {
   if (developerKeysScreens() !== "off") on.push("developers"); // DEVELOPER_KEYS_SCREENS: the Developers page (keys, webhooks, activity)
   if (jobsScreens() !== "off" && employeeScreens() !== "off") on.push("employees"); // EMPLOYEES: the AI Team row opens the employees
   if (crmPushScreens() !== "off") on.push("connectors"); // results into the business's own CRM or sheet
+  if (instantLeadsScreens() !== "off") on.push("instant_leads"); // INSTANT_LEADS_SCREENS: the Activity and Queue pages, first in the Instant leads row
   if (appV4()) on.push("app_v4");
   if (earlyAccess()) on.push("early_access"); // free early access: no Billing row, no money screens
   return on;

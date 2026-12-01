@@ -55450,10 +55450,10 @@
   }
  },
  "plan.testmode": {
-  "en": "Test mode: no real payment is taken and no card details are asked for.",
-  "te": "టెస్ట్ మోడ్: నిజమైన పేమెంట్ తీసుకోరు, కార్డ్ వివరాలు కూడా అడగరు.",
-  "hi": "टेस्ट मोड: असली पेमेंट नहीं लिया जाता और कार्ड की कोई जानकारी नहीं माँगी जाती।",
-  "kn": "ಟೆಸ್ಟ್ ಮೋಡ್: ನಿಜವಾದ ಪೇಮೆಂಟ್ ತೆಗೆದುಕೊಳ್ಳುವುದಿಲ್ಲ, ಕಾರ್ಡ್ ವಿವರಗಳನ್ನೂ ಕೇಳುವುದಿಲ್ಲ.",
+  "en": "Simulated: no real payment is taken and no card details are asked for.",
+  "te": "Simulated: నిజమైన పేమెంట్ తీసుకోరు, కార్డ్ వివరాలు కూడా అడగరు.",
+  "hi": "Simulated: असली पेमेंट नहीं लिया जाता और कार्ड की कोई जानकारी नहीं माँगी जाती।",
+  "kn": "Simulated: ನಿಜವಾದ ಪೇಮೆಂಟ್ ತೆಗೆದುಕೊಳ್ಳುವುದಿಲ್ಲ, ಕಾರ್ಡ್ ವಿವರಗಳನ್ನೂ ಕೇಳುವುದಿಲ್ಲ.",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
@@ -58080,10 +58080,10 @@
   }
  },
  "marks.mock": {
-  "en": "Test mode: nothing is sent. The preview is made from your file in this session.",
-  "te": "టెస్ట్ మోడ్: ఏదీ పంపరు. ప్రివ్యూ ఈ సెషన్‌లో మీ ఫైల్ నుంచి తయారవుతుంది.",
-  "hi": "टेस्ट मोड: कुछ नहीं भेजा जाता। प्रीव्यू इसी सेशन में आपकी फ़ाइल से बनता है।",
-  "kn": "ಟೆಸ್ಟ್ ಮೋಡ್: ಏನನ್ನೂ ಕಳುಹಿಸುವುದಿಲ್ಲ. ಪ್ರಿವ್ಯೂ ಈ ಸೆಷನ್‌ನಲ್ಲಿ ನಿಮ್ಮ ಫೈಲ್‌ನಿಂದ ತಯಾರಾಗುತ್ತದೆ.",
+  "en": "Simulated: nothing is sent. The preview is made from your file in this session.",
+  "te": "Simulated: ఏదీ పంపరు. ప్రివ్యూ ఈ సెషన్‌లో మీ ఫైల్ నుంచి తయారవుతుంది.",
+  "hi": "Simulated: कुछ नहीं भेजा जाता। प्रीव्यू इसी सेशन में आपकी फ़ाइल से बनता है।",
+  "kn": "Simulated: ಏನನ್ನೂ ಕಳುಹಿಸುವುದಿಲ್ಲ. ಪ್ರಿವ್ಯೂ ಈ ಸೆಷನ್‌ನಲ್ಲಿ ನಿಮ್ಮ ಫೈಲ್‌ನಿಂದ ತಯಾರಾಗುತ್ತದೆ.",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
@@ -73187,10 +73187,10 @@
   }
  },
  "vp.mock": {
-  "en": "Test mode: your choice is kept in this browser only, and the sounds are tones, not voices.",
-  "te": "టెస్ట్ మోడ్: మీరు సెలెక్ట్ చేసింది ఈ బ్రౌజర్‌లో మాత్రమే ఉంటుంది, సౌండ్‌లు వాయిస్‌లు కావు, కేవలం టోన్‌లు.",
-  "hi": "टेस्ट मोड: आपका चुनाव सिर्फ़ इस ब्राउज़र में रहता है, और ये आवाज़ें नहीं, सिर्फ़ टोन हैं।",
-  "kn": "ಟೆಸ್ಟ್ ಮೋಡ್: ನಿಮ್ಮ ಆಯ್ಕೆ ಈ ಬ್ರೌಸರ್‌ನಲ್ಲಿ ಮಾತ್ರ ಇರುತ್ತದೆ, ಶಬ್ದಗಳು ಧ್ವನಿಗಳಲ್ಲ, ಟೋನ್‌ಗಳು ಮಾತ್ರ.",
+  "en": "Simulated: your choice is kept in this browser only, and the sounds are tones, not voices.",
+  "te": "Simulated: మీరు సెలెక్ట్ చేసింది ఈ బ్రౌజర్‌లో మాత్రమే ఉంటుంది, సౌండ్‌లు వాయిస్‌లు కావు, కేవలం టోన్‌లు.",
+  "hi": "Simulated: आपका चुनाव सिर्फ़ इस ब्राउज़र में रहता है, और ये आवाज़ें नहीं, सिर्फ़ टोन हैं।",
+  "kn": "Simulated: ನಿಮ್ಮ ಆಯ್ಕೆ ಈ ಬ್ರೌಸರ್‌ನಲ್ಲಿ ಮಾತ್ರ ಇರುತ್ತದೆ, ಶಬ್ದಗಳು ಧ್ವನಿಗಳಲ್ಲ, ಟೋನ್‌ಗಳು ಮಾತ್ರ.",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
@@ -90095,10 +90095,10 @@
   }
  },
  "sw.mock": {
-  "en": "Test mode: these weekly searches are made up. Nothing is searched and nobody is called.",
-  "te": "టెస్ట్ మోడ్: ఈ వారపు సెర్చ్‌లు ఉత్తుత్తివే. ఏదీ వెతకరు, ఎవరికీ కాల్ చేయరు.",
-  "hi": "टेस्ट मोड: ये साप्ताहिक खोजें बनावटी हैं। कुछ खोजा नहीं जाता और किसी को कॉल नहीं होती।",
-  "kn": "ಟೆಸ್ಟ್ ಮೋಡ್: ಈ ವಾರದ ಹುಡುಕಾಟಗಳು ಕಲ್ಪಿತ. ಏನನ್ನೂ ಹುಡುಕುವುದಿಲ್ಲ, ಯಾರಿಗೂ ಕರೆ ಮಾಡುವುದಿಲ್ಲ.",
+  "en": "Simulated: these weekly searches are made up. Nothing is searched and nobody is called.",
+  "te": "Simulated: ఈ వారపు సెర్చ్‌లు ఉత్తుత్తివే. ఏదీ వెతకరు, ఎవరికీ కాల్ చేయరు.",
+  "hi": "Simulated: ये साप्ताहिक खोजें बनावटी हैं। कुछ खोजा नहीं जाता और किसी को कॉल नहीं होती।",
+  "kn": "Simulated: ಈ ವಾರದ ಹುಡುಕಾಟಗಳು ಕಲ್ಪಿತ. ಏನನ್ನೂ ಹುಡುಕುವುದಿಲ್ಲ, ಯಾರಿಗೂ ಕರೆ ಮಾಡುವುದಿಲ್ಲ.",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
@@ -91360,10 +91360,10 @@
   }
  },
  "sp.notsaved": {
-  "en": "Test mode: these choices are kept in this browser only. Nothing is sent to your assistant yet.",
-  "te": "టెస్ట్ మోడ్: మీరు ఎంచుకున్నవి ఈ బ్రౌజర్‌లో మాత్రమే ఉంటాయి. మీ అసిస్టెంట్‌కి ఇంకా ఏదీ పంపరు.",
-  "hi": "टेस्ट मोड: ये चुनाव सिर्फ़ इसी ब्राउज़र में रहते हैं। आपके असिस्टेंट को अभी कुछ नहीं भेजा जाता।",
-  "kn": "ಟೆಸ್ಟ್ ಮೋಡ್: ಈ ಆಯ್ಕೆಗಳು ಈ ಬ್ರೌಸರ್‌ನಲ್ಲಿ ಮಾತ್ರ ಇರುತ್ತವೆ. ನಿಮ್ಮ ಅಸಿಸ್ಟೆಂಟ್‌ಗೆ ಇನ್ನೂ ಏನನ್ನೂ ಕಳುಹಿಸುವುದಿಲ್ಲ.",
+  "en": "Simulated: these choices are kept in this browser only. Nothing is sent to your assistant yet.",
+  "te": "Simulated: మీరు ఎంచుకున్నవి ఈ బ్రౌజర్‌లో మాత్రమే ఉంటాయి. మీ అసిస్టెంట్‌కి ఇంకా ఏదీ పంపరు.",
+  "hi": "Simulated: ये चुनाव सिर्फ़ इसी ब्राउज़र में रहते हैं। आपके असिस्टेंट को अभी कुछ नहीं भेजा जाता।",
+  "kn": "Simulated: ಈ ಆಯ್ಕೆಗಳು ಈ ಬ್ರೌಸರ್‌ನಲ್ಲಿ ಮಾತ್ರ ಇರುತ್ತವೆ. ನಿಮ್ಮ ಅಸಿಸ್ಟೆಂಟ್‌ಗೆ ಇನ್ನೂ ಏನನ್ನೂ ಕಳುಹಿಸುವುದಿಲ್ಲ.",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
@@ -92897,10 +92897,10 @@
   }
  },
  "dst.mock": {
-  "en": "Test conversation: made up. Nothing is called or sent.",
-  "te": "ఇది టెస్ట్ మాత్రమే, నిజం కాదు. ఎవరికీ కాల్ చేయం, ఏదీ పంపం.",
-  "hi": "टेस्ट बातचीत: काल्पनिक। कुछ कॉल या भेजा नहीं गया।",
-  "kn": "ಟೆಸ್ಟ್ ಸಂಭಾಷಣೆ: ಕಾಲ್ಪನಿಕ. ಏನನ್ನೂ ಕರೆ ಮಾಡಿಲ್ಲ, ಕಳುಹಿಸಿಲ್ಲ.",
+  "en": "Simulated: this conversation is made up. Nothing is called or sent.",
+  "te": "Simulated: ఇది టెస్ట్ మాత్రమే, నిజం కాదు. ఎవరికీ కాల్ చేయం, ఏదీ పంపం.",
+  "hi": "Simulated: काल्पनिक। कुछ कॉल या भेजा नहीं गया।",
+  "kn": "Simulated: ಕಾಲ್ಪನಿಕ. ಏನನ್ನೂ ಕರೆ ಮಾಡಿಲ್ಲ, ಕಳುಹಿಸಿಲ್ಲ.",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
@@ -97911,10 +97911,10 @@
   }
  },
  "bv6.mock": {
-  "en": "Test data: the balance, added credits and invoices here are made up and no real money moves.",
-  "te": "టెస్ట్ డేటా: ఇక్కడి బ్యాలెన్స్, యాడ్ చేసిన క్రెడిట్స్, ఇన్వాయిస్‌లు డమ్మీవి, నిజమైన డబ్బు ఏదీ కదలదు.",
-  "hi": "टेस्ट डेटा: यहाँ का बैलेंस, डाले गए क्रेडिट्स और इनवॉइस बनावटी हैं और असली पैसे का कोई लेन-देन नहीं होता।",
-  "kn": "ಟೆಸ್ಟ್ ಡೇಟಾ: ಇಲ್ಲಿರುವ ಬ್ಯಾಲೆನ್ಸ್, ಸೇರಿಸಿದ ಕ್ರೆಡಿಟ್ಸ್ ಮತ್ತು ಇನ್ವಾಯ್ಸ್‌ಗಳು ನಿಜವಲ್ಲ, ನಿಜವಾದ ಹಣ ಏನೂ ಹೋಗುವುದಿಲ್ಲ.",
+  "en": "Simulated: the balance, added credits and invoices here are made up and no real money moves.",
+  "te": "Simulated: ఇక్కడి బ్యాలెన్స్, యాడ్ చేసిన క్రెడిట్స్, ఇన్వాయిస్‌లు డమ్మీవి, నిజమైన డబ్బు ఏదీ కదలదు.",
+  "hi": "Simulated: यहाँ का बैलेंस, डाले गए क्रेडिट्स और इनवॉइस बनावटी हैं और असली पैसे का कोई लेन-देन नहीं होता।",
+  "kn": "Simulated: ಇಲ್ಲಿರುವ ಬ್ಯಾಲೆನ್ಸ್, ಸೇರಿಸಿದ ಕ್ರೆಡಿಟ್ಸ್ ಮತ್ತು ಇನ್ವಾಯ್ಸ್‌ಗಳು ನಿಜವಲ್ಲ, ನಿಜವಾದ ಹಣ ಏನೂ ಹೋಗುವುದಿಲ್ಲ.",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
@@ -97923,10 +97923,10 @@
   "humanOnly": true
  },
  "bv6.test": {
-  "en": "TEST: no real money moves.",
-  "te": "టెస్ట్: నిజమైన డబ్బు ఏదీ కదలదు.",
-  "hi": "टेस्ट: असली पैसे का कोई लेन-देन नहीं।",
-  "kn": "ಟೆಸ್ಟ್: ನಿಜವಾದ ಹಣ ಹೋಗುವುದಿಲ್ಲ.",
+  "en": "Simulated: no real money moves.",
+  "te": "Simulated: నిజమైన డబ్బు ఏదీ కదలదు.",
+  "hi": "Simulated: असली पैसे का कोई लेन-देन नहीं।",
+  "kn": "Simulated: ನಿಜವಾದ ಹಣ ಹೋಗುವುದಿಲ್ಲ.",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
@@ -101448,10 +101448,10 @@
   }
  },
  "otp.mock": {
-  "en": "Test version: your choices are kept in this browser only, and a sample shows its words, not a voice.",
-  "te": "ఇది టెస్ట్ వెర్షన్: మీరు ఎంచుకున్నవి ఈ బ్రౌజర్‌లో మాత్రమే ఉంటాయి, శాంపిల్‌లో మాటలు మాత్రమే కనిపిస్తాయి, వాయిస్ వినిపించదు.",
-  "hi": "यह टेस्ट वर्शन है: आपके चुनाव सिर्फ़ इसी ब्राउज़र में रहते हैं, और सैंपल में सिर्फ़ शब्द दिखते हैं, आवाज़ नहीं।",
-  "kn": "ಇದು ಟೆಸ್ಟ್ ಆವೃತ್ತಿ: ನಿಮ್ಮ ಆಯ್ಕೆಗಳು ಈ ಬ್ರೌಸರ್‌ನಲ್ಲಿ ಮಾತ್ರ ಇರುತ್ತವೆ, ಮಾದರಿಯಲ್ಲಿ ಪದಗಳು ಮಾತ್ರ ಕಾಣುತ್ತವೆ, ಧ್ವನಿ ಕೇಳಿಸುವುದಿಲ್ಲ.",
+  "en": "Simulated: your choices are kept in this browser only, and a sample shows its words, not a voice.",
+  "te": "Simulated: మీరు ఎంచుకున్నవి ఈ బ్రౌజర్‌లో మాత్రమే ఉంటాయి, శాంపిల్‌లో మాటలు మాత్రమే కనిపిస్తాయి, వాయిస్ వినిపించదు.",
+  "hi": "Simulated: आपके चुनाव सिर्फ़ इसी ब्राउज़र में रहते हैं, और सैंपल में सिर्फ़ शब्द दिखते हैं, आवाज़ नहीं।",
+  "kn": "Simulated: ನಿಮ್ಮ ಆಯ್ಕೆಗಳು ಈ ಬ್ರೌಸರ್‌ನಲ್ಲಿ ಮಾತ್ರ ಇರುತ್ತವೆ, ಮಾದರಿಯಲ್ಲಿ ಪದಗಳು ಮಾತ್ರ ಕಾಣುತ್ತವೆ, ಧ್ವನಿ ಕೇಳಿಸುವುದಿಲ್ಲ.",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
@@ -126719,10 +126719,10 @@
   }
  },
  "pick.test": {
-  "en": "Test screen: these numbers are made up and nothing is bought.",
-  "te": "టెస్ట్ స్క్రీన్: ఈ నంబర్లు డమ్మీవి, ఏదీ కొనడం లేదు.",
-  "hi": "टेस्ट स्क्रीन: ये नंबर बनाए हुए हैं, कुछ खरीदा नहीं जाता।",
-  "kn": "ಟೆಸ್ಟ್ ಸ್ಕ್ರೀನ್: ಈ ನಂಬರ್‌ಗಳು ಕಲ್ಪಿತ, ಏನೂ ಖರೀದಿಸುವುದಿಲ್ಲ.",
+  "en": "Simulated: these numbers are made up and nothing is bought.",
+  "te": "Simulated: ఈ నంబర్లు డమ్మీవి, ఏదీ కొనడం లేదు.",
+  "hi": "Simulated: ये नंबर बनाए हुए हैं, कुछ खरीदा नहीं जाता।",
+  "kn": "Simulated: ಈ ನಂಬರ್‌ಗಳು ಕಲ್ಪಿತ, ಏನೂ ಖರೀದಿಸುವುದಿಲ್ಲ.",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
@@ -131592,10 +131592,10 @@
   }
  },
  "cpn.once.test": {
-  "en": "Test data. No line is read.",
-  "te": "టెస్ట్ డేటా. ఏ లైన్ చదవలేదు.",
-  "hi": "टेस्ट डेटा। कोई लाइन नहीं पढ़ी गई।",
-  "kn": "ಟೆಸ್ಟ್ ಡೇಟಾ. ಯಾವ ಲೈನ್ ಅನ್ನೂ ಓದಿಲ್ಲ.",
+  "en": "Simulated: no line is read.",
+  "te": "Simulated: ఏ లైన్ చదవలేదు.",
+  "hi": "Simulated: कोई लाइन नहीं पढ़ी गई।",
+  "kn": "Simulated: ಯಾವ ಲೈನ್ ಅನ್ನೂ ಓದಿಲ್ಲ.",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
@@ -132692,10 +132692,10 @@
   }
  },
  "pick.kyc.test": {
-  "en": "Test screen: nothing is sent and no document leaves this page.",
-  "te": "టెస్ట్ స్క్రీన్: ఏదీ పంపరు, ఏ డాక్యుమెంట్ ఈ పేజీ దాటి వెళ్లదు.",
-  "hi": "टेस्ट स्क्रीन: कुछ भी भेजा नहीं जाता और कोई डॉक्यूमेंट इस पेज से बाहर नहीं जाता।",
-  "kn": "ಟೆಸ್ಟ್ ಸ್ಕ್ರೀನ್: ಏನನ್ನೂ ಕಳಿಸುವುದಿಲ್ಲ, ಯಾವ ಡಾಕ್ಯುಮೆಂಟ್ ಕೂಡ ಈ ಪುಟ ಬಿಟ್ಟು ಹೋಗುವುದಿಲ್ಲ.",
+  "en": "Simulated: nothing is sent and no document leaves this page.",
+  "te": "Simulated: ఏదీ పంపరు, ఏ డాక్యుమెంట్ ఈ పేజీ దాటి వెళ్లదు.",
+  "hi": "Simulated: कुछ भी भेजा नहीं जाता और कोई डॉक्यूमेंट इस पेज से बाहर नहीं जाता।",
+  "kn": "Simulated: ಏನನ್ನೂ ಕಳಿಸುವುದಿಲ್ಲ, ಯಾವ ಡಾಕ್ಯುಮೆಂಟ್ ಕೂಡ ಈ ಪುಟ ಬಿಟ್ಟು ಹೋಗುವುದಿಲ್ಲ.",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
@@ -133550,10 +133550,10 @@
   }
  },
  "crm.mock": {
-  "en": "These are sample cards for review. Nothing is sent or saved.",
-  "te": "ఇవి చూడడానికి శాంపిల్ కార్డులు. ఏమీ పంపరు, సేవ్ చేయరు.",
-  "hi": "ये देखने के लिए नमूने के कार्ड हैं। कुछ नहीं भेजा या सेव किया जाता।",
-  "kn": "ಇವು ನೋಡಲು ಮಾದರಿ ಕಾರ್ಡ್‌ಗಳು. ಏನೂ ಕಳುಹಿಸುವುದಿಲ್ಲ, ಉಳಿಸುವುದಿಲ್ಲ.",
+  "en": "Simulated: these are sample cards for review. Nothing is sent or saved.",
+  "te": "Simulated: ఇవి చూడడానికి శాంపిల్ కార్డులు. ఏమీ పంపరు, సేవ్ చేయరు.",
+  "hi": "Simulated: ये देखने के लिए नमूने के कार्ड हैं। कुछ नहीं भेजा या सेव किया जाता।",
+  "kn": "Simulated: ಇವು ನೋಡಲು ಮಾದರಿ ಕಾರ್ಡ್‌ಗಳು. ಏನೂ ಕಳುಹಿಸುವುದಿಲ್ಲ, ಉಳಿಸುವುದಿಲ್ಲ.",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
@@ -134969,10 +134969,10 @@
   }
  },
  "ln.test": {
-  "en": "Test data. Nothing is charged.",
-  "te": "టెస్ట్ డేటా. డబ్బులు ఏమీ కట్ అవ్వవు.",
-  "hi": "टेस्ट डेटा। कुछ नहीं कटता।",
-  "kn": "ಟೆಸ್ಟ್ ಡೇಟಾ. ಯಾವ ಹಣವೂ ಕಟ್ ಆಗುವುದಿಲ್ಲ.",
+  "en": "Simulated: nothing is charged.",
+  "te": "Simulated: డబ్బులు ఏమీ కట్ అవ్వవు.",
+  "hi": "Simulated: कुछ नहीं कटता।",
+  "kn": "Simulated: ಯಾವ ಹಣವೂ ಕಟ್ ಆಗುವುದಿಲ್ಲ.",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
@@ -135057,10 +135057,10 @@
   }
  },
  "cn.mock": {
-  "en": "Sample cards: nothing is sent or saved.",
-  "te": "శాంపిల్ కార్డ్‌లు: ఏదీ పంపరు, సేవ్ చేయరు.",
-  "hi": "नमूना कार्ड: कुछ भेजा या सेव नहीं होता।",
-  "kn": "ಸ್ಯಾಂಪಲ್ ಕಾರ್ಡ್‌ಗಳು: ಏನನ್ನೂ ಕಳಿಸುವುದಿಲ್ಲ, ಸೇವ್ ಮಾಡುವುದಿಲ್ಲ.",
+  "en": "Simulated: nothing is sent or saved.",
+  "te": "Simulated: ఏదీ పంపరు, సేవ్ చేయరు.",
+  "hi": "Simulated: कुछ भेजा या सेव नहीं होता।",
+  "kn": "Simulated: ಏನನ್ನೂ ಕಳಿಸುವುದಿಲ್ಲ, ಸೇವ್ ಮಾಡುವುದಿಲ್ಲ.",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
@@ -145072,6 +145072,864 @@
   "te": "హామీ మాటలు మారాయి. మళ్ళీ చదివి అంగీకరించండి. ఏమీ మారలేదు.",
   "hi": "वादे के शब्द बदल गए हैं। दोबारा पढ़कर स्वीकार करें। कुछ नहीं बदला।",
   "kn": "ಭರವಸೆಯ ಮಾತುಗಳು ಬದಲಾಗಿವೆ. ಮತ್ತೆ ಓದಿ ಒಪ್ಪಿ. ಏನೂ ಬದಲಾಗಿಲ್ಲ.",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "il.activity": {
+  "en": "Activity",
+  "te": "యాక్టివిటీ",
+  "hi": "एक्टिविटी",
+  "kn": "ಆಕ್ಟಿವಿಟಿ",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "il.queue": {
+  "en": "Queue",
+  "te": "క్యూ",
+  "hi": "क्यू",
+  "kn": "ಕ್ಯೂ",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "il.activity.sub": {
+  "en": "Enquiries that arrived by themselves from your connected places, newest first.",
+  "te": "మీ కనెక్ట్ చేసిన చోట్ల నుంచి వాటంతట అవే వచ్చిన ఎంక్వైరీలు, కొత్తవి ముందు.",
+  "hi": "आपकी जोड़ी हुई जगहों से अपने आप आई एन्क्वायरी, नई पहले।",
+  "kn": "ನೀವು ಕನೆಕ್ಟ್ ಮಾಡಿದ ಕಡೆಗಳಿಂದ ತಾನಾಗಿಯೇ ಬಂದ ಎನ್‌ಕ್ವೈರಿಗಳು, ಹೊಸವು ಮೊದಲು.",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "il.queue.sub": {
+  "en": "Calls still to be made to new enquiries, the earliest due first.",
+  "te": "కొత్త ఎంక్వైరీలకు ఇంకా చేయాల్సిన కాల్స్, ముందుగా చేయాల్సింది ముందు.",
+  "hi": "नई एन्क्वायरी को अभी होने वाली कॉल, सबसे पहले वाली पहले।",
+  "kn": "ಹೊಸ ಎನ್‌ಕ್ವೈರಿಗಳಿಗೆ ಇನ್ನೂ ಮಾಡಬೇಕಾದ ಕಾಲ್‌ಗಳು, ಮೊದಲು ಮಾಡಬೇಕಾದದ್ದು ಮೊದಲು.",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "il.sources": {
+  "en": "Sources",
+  "te": "సోర్స్‌లు",
+  "hi": "सोर्स",
+  "kn": "ಸೋರ್ಸ್‌ಗಳು",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "il.src.all": {
+  "en": "All",
+  "te": "అన్నీ",
+  "hi": "सभी",
+  "kn": "ಎಲ್ಲಾ",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "il.src.meta_ads": {
+  "en": "Meta ads",
+  "te": "Meta ads",
+  "hi": "Meta ads",
+  "kn": "Meta ads",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "il.src.instagram_dm": {
+  "en": "Instagram DMs",
+  "te": "Instagram DMs",
+  "hi": "Instagram DMs",
+  "kn": "Instagram DMs",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "il.src.whatsapp": {
+  "en": "WhatsApp",
+  "te": "WhatsApp",
+  "hi": "WhatsApp",
+  "kn": "WhatsApp",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "il.src.website": {
+  "en": "Website",
+  "te": "వెబ్‌సైట్",
+  "hi": "वेबसाइट",
+  "kn": "ವೆಬ್‌ಸೈಟ್",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "il.src.google_sheets": {
+  "en": "Google Sheets",
+  "te": "Google Sheets",
+  "hi": "Google Sheets",
+  "kn": "Google Sheets",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "il.src.portals": {
+  "en": "IndiaMART / JustDial",
+  "te": "IndiaMART / JustDial",
+  "hi": "IndiaMART / JustDial",
+  "kn": "IndiaMART / JustDial",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "il.src.other": {
+  "en": "Other",
+  "te": "ఇతరవి",
+  "hi": "अन्य",
+  "kn": "ಇತರೆ",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "il.calling.off": {
+  "en": "Calling new leads is not switched on yet. Calls wait in the queue.",
+  "te": "కొత్త లీడ్స్‌కి కాల్ చేయడం ఇంకా ఆన్ చేయలేదు. కాల్స్ క్యూలో ఆగి ఉంటాయి.",
+  "hi": "नई लीड को कॉल करना अभी चालू नहीं है। कॉल क्यू में इंतज़ार करती हैं।",
+  "kn": "ಹೊಸ ಲೀಡ್‌ಗಳಿಗೆ ಕಾಲ್ ಮಾಡುವುದು ಇನ್ನೂ ಆನ್ ಆಗಿಲ್ಲ. ಕಾಲ್‌ಗಳು ಕ್ಯೂನಲ್ಲಿ ಕಾಯುತ್ತವೆ.",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "il.calling.test": {
+  "en": "Simulated calls: the results here are made up by a test system. Nobody is dialled.",
+  "te": "Simulated కాల్స్: ఇక్కడి ఫలితాలు టెస్ట్ సిస్టమ్ తయారు చేసినవి. ఎవరికీ కాల్ వెళ్ళదు.",
+  "hi": "Simulated कॉल: यहाँ के नतीजे टेस्ट सिस्टम के बनाए हुए हैं। किसी को कॉल नहीं जाती।",
+  "kn": "Simulated ಕಾಲ್‌ಗಳು: ಇಲ್ಲಿನ ಫಲಿತಾಂಶಗಳನ್ನು ಟೆಸ್ಟ್ ಸಿಸ್ಟಮ್ ತಯಾರಿಸಿದೆ. ಯಾರಿಗೂ ಕಾಲ್ ಹೋಗುವುದಿಲ್ಲ.",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "il.calling.norule": {
+  "en": "No rule to call new leads is switched on.",
+  "te": "కొత్త లీడ్స్‌కి కాల్ చేసే రూల్ ఏదీ ఆన్‌లో లేదు.",
+  "hi": "नई लीड को कॉल करने का कोई रूल चालू नहीं है।",
+  "kn": "ಹೊಸ ಲೀಡ್‌ಗಳಿಗೆ ಕಾಲ್ ಮಾಡುವ ಯಾವ ರೂಲ್ ಕೂಡ ಆನ್ ಆಗಿಲ್ಲ.",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "il.na.meta_ads": {
+  "en": "A direct connection to Facebook and Instagram ads is not available yet. You can send ad leads here with Zapier or Make.",
+  "te": "Facebook, Instagram ads కి నేరుగా కనెక్షన్ ఇంకా లేదు. Zapier లేదా Make తో యాడ్ లీడ్స్‌ని ఇక్కడికి పంపవచ్చు.",
+  "hi": "Facebook और Instagram ads से सीधा कनेक्शन अभी नहीं है। Zapier या Make से ऐड की लीड यहाँ भेज सकते हैं।",
+  "kn": "Facebook ಮತ್ತು Instagram ads ಗೆ ನೇರ ಕನೆಕ್ಷನ್ ಇನ್ನೂ ಇಲ್ಲ. Zapier ಅಥವಾ Make ಬಳಸಿ ಆ್ಯಡ್ ಲೀಡ್‌ಗಳನ್ನು ಇಲ್ಲಿಗೆ ಕಳುಹಿಸಬಹುದು.",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "il.na.instagram_dm": {
+  "en": "A direct connection to Instagram messages is not available yet.",
+  "te": "Instagram మెసేజ్‌లకి నేరుగా కనెక్షన్ ఇంకా లేదు.",
+  "hi": "Instagram मैसेज से सीधा कनेक्शन अभी नहीं है।",
+  "kn": "Instagram ಮೆಸೇಜ್‌ಗಳಿಗೆ ನೇರ ಕನೆಕ್ಷನ್ ಇನ್ನೂ ಇಲ್ಲ.",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "il.na.other": {
+  "en": "This cannot be connected yet.",
+  "te": "దీన్ని ఇంకా కనెక్ట్ చేయలేరు.",
+  "hi": "इसे अभी जोड़ा नहीं जा सकता।",
+  "kn": "ಇದನ್ನು ಇನ್ನೂ ಕನೆಕ್ಟ್ ಮಾಡಲು ಆಗುವುದಿಲ್ಲ.",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "il.state.needs_attention": {
+  "en": "This connection needs attention.",
+  "te": "ఈ కనెక్షన్‌ని ఒకసారి చూడాలి.",
+  "hi": "इस कनेक्शन को देखने की ज़रूरत है।",
+  "kn": "ಈ ಕನೆಕ್ಷನ್ ಅನ್ನು ಒಮ್ಮೆ ನೋಡಬೇಕು.",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "il.state.not_connected": {
+  "en": "Not connected yet.",
+  "te": "ఇంకా కనెక్ట్ చేయలేదు.",
+  "hi": "अभी जोड़ा नहीं गया है।",
+  "kn": "ಇನ್ನೂ ಕನೆಕ್ಟ್ ಮಾಡಿಲ್ಲ.",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "il.connect": {
+  "en": "Connect",
+  "te": "కనెక్ట్ చేయండి",
+  "hi": "कनेक्ट करें",
+  "kn": "ಕನೆಕ್ಟ್ ಮಾಡಿ",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "il.fix": {
+  "en": "Fix it",
+  "te": "సరిచేయండి",
+  "hi": "ठीक करें",
+  "kn": "ಸರಿಪಡಿಸಿ",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "il.how": {
+  "en": "How to connect",
+  "te": "ఎలా కనెక్ట్ చేయాలి",
+  "hi": "कैसे कनेक्ट करें",
+  "kn": "ಕನೆಕ್ಟ್ ಮಾಡುವುದು ಹೇಗೆ",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "il.how.meta": {
+  "en": "How to send ad leads with another tool",
+  "te": "వేరే టూల్‌తో యాడ్ లీడ్స్ ఎలా పంపాలి",
+  "hi": "दूसरे टूल से ऐड की लीड कैसे भेजें",
+  "kn": "ಬೇರೆ ಟೂಲ್‌ನಿಂದ ಆ್ಯಡ್ ಲೀಡ್‌ಗಳನ್ನು ಹೇಗೆ ಕಳುಹಿಸುವುದು",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "il.ask_admin": {
+  "en": "Ask the Owner or an Admin to set this up.",
+  "te": "దీన్ని సెట్ చేయమని ఓనర్‌ని లేదా అడ్మిన్‌ని అడగండి.",
+  "hi": "इसे सेट करने के लिए ओनर या एडमिन से कहें।",
+  "kn": "ಇದನ್ನು ಸೆಟ್ ಮಾಡಲು ಓನರ್ ಅಥವಾ ಅಡ್ಮಿನ್ ಅವರನ್ನು ಕೇಳಿ.",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "il.filter.call": {
+  "en": "Call",
+  "te": "కాల్",
+  "hi": "कॉल",
+  "kn": "ಕಾಲ್",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "il.filter.any": {
+  "en": "Any",
+  "te": "ఏదైనా",
+  "hi": "कोई भी",
+  "kn": "ಯಾವುದಾದರೂ",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "il.filter.show": {
+  "en": "Show",
+  "te": "చూపించండి",
+  "hi": "दिखाएँ",
+  "kn": "ತೋರಿಸಿ",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "il.state.not_planned": {
+  "en": "No call planned",
+  "te": "కాల్ ప్లాన్ చేయలేదు",
+  "hi": "कोई कॉल तय नहीं",
+  "kn": "ಕಾಲ್ ಪ್ಲಾನ್ ಆಗಿಲ್ಲ",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "il.state.waiting": {
+  "en": "Waiting for the first call",
+  "te": "మొదటి కాల్ కోసం ఆగి ఉంది",
+  "hi": "पहली कॉल का इंतज़ार",
+  "kn": "ಮೊದಲ ಕಾಲ್‌ಗಾಗಿ ಕಾಯುತ್ತಿದೆ",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "il.state.retry": {
+  "en": "Will try again",
+  "te": "మళ్ళీ ట్రై చేస్తుంది",
+  "hi": "दोबारा कोशिश होगी",
+  "kn": "ಮತ್ತೆ ಟ್ರೈ ಮಾಡುತ್ತದೆ",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "il.state.called": {
+  "en": "Called",
+  "te": "కాల్ చేశాం",
+  "hi": "कॉल हो गई",
+  "kn": "ಕಾಲ್ ಆಗಿದೆ",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "il.state.stopped": {
+  "en": "Not being called",
+  "te": "కాల్ చేయడం లేదు",
+  "hi": "कॉल नहीं की जा रही",
+  "kn": "ಕಾಲ್ ಮಾಡುತ್ತಿಲ್ಲ",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "il.call.waiting": {
+  "en": "First call due {when}",
+  "te": "మొదటి కాల్: {when}",
+  "hi": "पहली कॉल: {when}",
+  "kn": "ಮೊದಲ ಕಾಲ್: {when}",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "il.call.retry": {
+  "en": "Next try {when}",
+  "te": "తర్వాతి ట్రై: {when}",
+  "hi": "अगली कोशिश: {when}",
+  "kn": "ಮುಂದಿನ ಟ್ರೈ: {when}",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "il.call.called": {
+  "en": "Called {when}",
+  "te": "కాల్ చేసిన సమయం: {when}",
+  "hi": "कॉल हुई: {when}",
+  "kn": "ಕಾಲ್ ಆದ ಸಮಯ: {when}",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "il.call.last": {
+  "en": "Last try: {result}",
+  "te": "చివరి ట్రై: {result}",
+  "hi": "पिछली कोशिश: {result}",
+  "kn": "ಕೊನೆಯ ಟ್ರೈ: {result}",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "il.call.stopped_why": {
+  "en": "Not being called: {reason}",
+  "te": "కాల్ చేయడం లేదు: {reason}",
+  "hi": "कॉल नहीं की जा रही: {reason}",
+  "kn": "ಕಾಲ್ ಮಾಡುತ್ತಿಲ್ಲ: {reason}",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "il.result.connected": {
+  "en": "answered",
+  "te": "కాల్ ఎత్తారు",
+  "hi": "कॉल उठाई",
+  "kn": "ಕಾಲ್ ಎತ್ತಿದರು",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "il.result.no_answer": {
+  "en": "no answer",
+  "te": "కాల్ ఎత్తలేదు",
+  "hi": "कॉल नहीं उठाई",
+  "kn": "ಕಾಲ್ ಎತ್ತಲಿಲ್ಲ",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "il.result.busy": {
+  "en": "busy",
+  "te": "బిజీ",
+  "hi": "व्यस्त",
+  "kn": "ಬ್ಯುಸಿ",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "il.result.voicemail": {
+  "en": "voicemail",
+  "te": "వాయిస్‌మెయిల్",
+  "hi": "वॉइसमेल",
+  "kn": "ವಾಯ್ಸ್‌ಮೇಲ್",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "il.result.failed": {
+  "en": "the call did not go through",
+  "te": "కాల్ కలవలేదు",
+  "hi": "कॉल नहीं लगी",
+  "kn": "ಕಾಲ್ ಕನೆಕ್ಟ್ ಆಗಲಿಲ್ಲ",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "il.stop.no_phone": {
+  "en": "no phone number",
+  "te": "ఫోన్ నంబర్ లేదు",
+  "hi": "फ़ोन नंबर नहीं है",
+  "kn": "ಫೋನ್ ನಂಬರ್ ಇಲ್ಲ",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "il.stop.no_consent": {
+  "en": "no agreement to be phoned is recorded",
+  "te": "ఫోన్ చేయడానికి అనుమతి రికార్డ్ కాలేదు",
+  "hi": "फ़ोन करने की सहमति दर्ज नहीं है",
+  "kn": "ಫೋನ್ ಮಾಡಲು ಒಪ್ಪಿಗೆ ದಾಖಲಾಗಿಲ್ಲ",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "il.stop.stopped": {
+  "en": "calling was stopped",
+  "te": "కాల్స్ ఆపేశారు",
+  "hi": "कॉल रोक दी गई",
+  "kn": "ಕಾಲ್‌ಗಳನ್ನು ನಿಲ್ಲಿಸಲಾಗಿದೆ",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "il.stop.duplicate": {
+  "en": "the same enquiry is already there",
+  "te": "ఇదే ఎంక్వైరీ ఇప్పటికే ఉంది",
+  "hi": "यही एन्क्वायरी पहले से है",
+  "kn": "ಇದೇ ಎನ್‌ಕ್ವೈರಿ ಈಗಾಗಲೇ ಇದೆ",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "il.stop.erased": {
+  "en": "their details were deleted",
+  "te": "వారి వివరాలు డిలీట్ చేశారు",
+  "hi": "उनकी जानकारी मिटा दी गई",
+  "kn": "ಅವರ ವಿವರಗಳನ್ನು ಡಿಲೀಟ್ ಮಾಡಲಾಗಿದೆ",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "il.stop.excluded": {
+  "en": "they are on your do-not-contact list",
+  "te": "వారు మీ do-not-contact లిస్ట్‌లో ఉన్నారు",
+  "hi": "वे आपकी do-not-contact लिस्ट में हैं",
+  "kn": "ಅವರು ನಿಮ್ಮ do-not-contact ಪಟ್ಟಿಯಲ್ಲಿದ್ದಾರೆ",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "il.stop.refused": {
+  "en": "they said no",
+  "te": "వారు వద్దన్నారు",
+  "hi": "उन्होंने मना किया",
+  "kn": "ಅವರು ಬೇಡ ಎಂದರು",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "il.stop.wrong_number": {
+  "en": "wrong number",
+  "te": "రాంగ్ నంబర్",
+  "hi": "ग़लत नंबर",
+  "kn": "ತಪ್ಪು ನಂಬರ್",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "il.stop.already_bought": {
+  "en": "they have already bought",
+  "te": "వారు ఇప్పటికే కొన్నారు",
+  "hi": "वे पहले ही ख़रीद चुके हैं",
+  "kn": "ಅವರು ಈಗಾಗಲೇ ಕೊಂಡಿದ್ದಾರೆ",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "il.stop.interested": {
+  "en": "they said they are interested",
+  "te": "ఇంట్రెస్ట్ ఉందని చెప్పారు",
+  "hi": "उन्होंने रुचि बताई",
+  "kn": "ಆಸಕ್ತಿ ಇದೆ ಎಂದು ಹೇಳಿದರು",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "il.stop.attempts_used": {
+  "en": "all tries are used",
+  "te": "అన్ని ట్రైలు అయిపోయాయి",
+  "hi": "सारी कोशिशें हो चुकीं",
+  "kn": "ಎಲ್ಲಾ ಟ್ರೈಗಳು ಮುಗಿದಿವೆ",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "il.stop.no_channel": {
+  "en": "there is no way to reach them",
+  "te": "వారిని చేరే మార్గం లేదు",
+  "hi": "उन तक पहुँचने का कोई रास्ता नहीं",
+  "kn": "ಅವರನ್ನು ತಲುಪಲು ದಾರಿ ಇಲ್ಲ",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "il.noname": {
+  "en": "No name yet",
+  "te": "ఇంకా పేరు లేదు",
+  "hi": "अभी नाम नहीं",
+  "kn": "ಇನ್ನೂ ಹೆಸರಿಲ್ಲ",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "il.repeat": {
+  "en": "Asked again",
+  "te": "మళ్ళీ అడిగారు",
+  "hi": "दोबारा पूछा",
+  "kn": "ಮತ್ತೆ ಕೇಳಿದರು",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "il.arrived": {
+  "en": "Arrived {when}",
+  "te": "వచ్చిన సమయం: {when}",
+  "hi": "आई: {when}",
+  "kn": "ಬಂದ ಸಮಯ: {when}",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "il.group.waiting_first_call": {
+  "en": "First call",
+  "te": "మొదటి కాల్",
+  "hi": "पहली कॉल",
+  "kn": "ಮೊದಲ ಕಾಲ್",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "il.group.needs_retry": {
+  "en": "Try again",
+  "te": "మళ్ళీ ట్రై",
+  "hi": "दोबारा कोशिश",
+  "kn": "ಮತ್ತೆ ಟ್ರೈ",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "il.attempts": {
+  "en": "Tries so far: {n}",
+  "te": "ఇప్పటివరకు ట్రైలు: {n}",
+  "hi": "अब तक कोशिशें: {n}",
+  "kn": "ಇಲ್ಲಿಯವರೆಗಿನ ಟ್ರೈಗಳು: {n}",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "il.due": {
+  "en": "Due {when}",
+  "te": "చేయాల్సిన సమయం: {when}",
+  "hi": "होनी है: {when}",
+  "kn": "ಮಾಡಬೇಕಾದ ಸಮಯ: {when}",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "il.held.calling_off": {
+  "en": "Waiting: calling is not switched on",
+  "te": "ఆగి ఉంది: కాలింగ్ ఆన్ చేయలేదు",
+  "hi": "रुकी है: कॉलिंग चालू नहीं है",
+  "kn": "ಕಾಯುತ್ತಿದೆ: ಕಾಲಿಂಗ್ ಆನ್ ಆಗಿಲ್ಲ",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "il.held.outside_hours": {
+  "en": "Waiting for calling hours",
+  "te": "కాలింగ్ సమయం కోసం ఆగి ఉంది",
+  "hi": "कॉल करने के समय का इंतज़ार",
+  "kn": "ಕಾಲಿಂಗ್ ಸಮಯಕ್ಕಾಗಿ ಕಾಯುತ್ತಿದೆ",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "il.held.no_minutes": {
+  "en": "Waiting: no call minutes left",
+  "te": "ఆగి ఉంది: కాల్ నిమిషాలు అయిపోయాయి",
+  "hi": "रुकी है: कॉल मिनट ख़त्म हो गए",
+  "kn": "ಕಾಯುತ್ತಿದೆ: ಕಾಲ್ ನಿಮಿಷಗಳು ಮುಗಿದಿವೆ",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "il.held.rule_paused": {
+  "en": "Waiting: the calling rule is paused",
+  "te": "ఆగి ఉంది: కాలింగ్ రూల్ పాజ్‌లో ఉంది",
+  "hi": "रुकी है: कॉलिंग रूल रुका हुआ है",
+  "kn": "ಕಾಯುತ್ತಿದೆ: ಕಾಲಿಂಗ್ ರೂಲ್ ಪಾಸ್ ಆಗಿದೆ",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "il.held.other": {
+  "en": "Waiting",
+  "te": "ఆగి ఉంది",
+  "hi": "रुकी है",
+  "kn": "ಕಾಯುತ್ತಿದೆ",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "il.queue.totals": {
+  "en": "Waiting for the first call: {waiting}. To try again: {retry}.",
+  "te": "మొదటి కాల్ కోసం: {waiting}. మళ్ళీ ట్రై చేయాల్సినవి: {retry}.",
+  "hi": "पहली कॉल बाक़ी: {waiting}। दोबारा कोशिश: {retry}।",
+  "kn": "ಮೊದಲ ಕಾಲ್ ಬಾಕಿ: {waiting}. ಮತ್ತೆ ಟ್ರೈ ಮಾಡಬೇಕಾದವು: {retry}.",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "il.empty.activity": {
+  "en": "Nothing has arrived here yet.",
+  "te": "ఇక్కడికి ఇంకా ఏమీ రాలేదు.",
+  "hi": "यहाँ अभी कुछ नहीं आया।",
+  "kn": "ಇಲ್ಲಿಗೆ ಇನ್ನೂ ಏನೂ ಬಂದಿಲ್ಲ.",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "il.empty.filter": {
+  "en": "Nothing matches this filter.",
+  "te": "ఈ ఫిల్టర్‌కి సరిపోయేవి లేవు.",
+  "hi": "इस फ़िल्टर से कुछ नहीं मिलता।",
+  "kn": "ಈ ಫಿಲ್ಟರ್‌ಗೆ ಹೊಂದುವುದು ಯಾವುದೂ ಇಲ್ಲ.",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "il.empty.queue": {
+  "en": "No calls are waiting.",
+  "te": "ఏ కాల్స్ ఆగి లేవు.",
+  "hi": "कोई कॉल बाक़ी नहीं है।",
+  "kn": "ಯಾವ ಕಾಲ್ ಕೂಡ ಬಾಕಿ ಇಲ್ಲ.",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "il.first_page": {
+  "en": "Back to the first page",
+  "te": "మొదటి పేజీకి",
+  "hi": "पहले पेज पर",
+  "kn": "ಮೊದಲ ಪುಟಕ್ಕೆ",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "il.more": {
+  "en": "Show more",
+  "te": "ఇంకా చూపించండి",
+  "hi": "और दिखाएँ",
+  "kn": "ಇನ್ನಷ್ಟು ತೋರಿಸಿ",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "il.unavailable": {
+  "en": "This list is not available right now. Try again in a while.",
+  "te": "ఈ లిస్ట్ ఇప్పుడు అందుబాటులో లేదు. కాసేపటి తర్వాత మళ్ళీ ట్రై చేయండి.",
+  "hi": "यह लिस्ट अभी उपलब्ध नहीं है। थोड़ी देर बाद फिर कोशिश करें।",
+  "kn": "ಈ ಪಟ್ಟಿ ಈಗ ಲಭ್ಯವಿಲ್ಲ. ಸ್ವಲ್ಪ ಸಮಯದ ನಂತರ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "il.simulated": {
+  "en": "Simulated: every row on this page is made up, to show how it works.",
+  "te": "Simulated: ఈ పేజీలోని ప్రతి వరుస ఎలా పని చేస్తుందో చూపించడానికి తయారు చేసినది.",
+  "hi": "Simulated: यह पेज कैसे काम करता है, यह दिखाने के लिए इसकी हर लाइन बनाई हुई है।",
+  "kn": "Simulated: ಇದು ಹೇಗೆ ಕೆಲಸ ಮಾಡುತ್ತದೆ ಎಂದು ತೋರಿಸಲು ಈ ಪುಟದ ಪ್ರತಿ ಸಾಲನ್ನು ತಯಾರಿಸಲಾಗಿದೆ.",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "nav.item.instant-activity": {
+  "en": "Activity",
+  "te": "యాక్టివిటీ",
+  "hi": "एक्टिविटी",
+  "kn": "ಆಕ್ಟಿವಿಟಿ",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "nav.item.instant-queue": {
+  "en": "Queue",
+  "te": "క్యూ",
+  "hi": "क्यू",
+  "kn": "ಕ್ಯೂ",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",

@@ -48,7 +48,7 @@ describe("How it talks to you (made plain, owner 19 Nov 2026)", () => {
     expect(pill("me-style", 1).value).toBe("by_name");
     expect(document.querySelectorAll('[data-part="vt-me-example"]')).toHaveLength(1);
     expect(document.querySelector('[data-part="more-choices"]')).toHaveTextContent("More choices");
-    expect(screen.getByText(/Test version: your choices/)).toBeInTheDocument();
+    expect(screen.getByText(/Simulated: your choices/)).toBeInTheDocument();
     expect(document.querySelectorAll('[role="radio"]')).toHaveLength(0); // round radios (inputs), not chips
     expect(screen.queryByText(/Using defaults/)).toBeNull();
   });

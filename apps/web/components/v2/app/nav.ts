@@ -162,6 +162,9 @@ export const NAV: readonly NavGroup[] = [
     label: "Connect",
     items: [
       { id: "integrations", label: "Integrations", icon: "integrations", path: "/integrations", module: "integrations", roles: ADMINS },
+      // Instant leads, Activity and Queue (C1's instant-leads.md): what arrived by itself and the calls still to be made; they exist only while INSTANT_LEADS_SCREENS is on
+      { id: "instant-activity", label: "Activity", icon: "integrations", path: "/instant-leads", feature: "instant_leads", roles: WRITERS },
+      { id: "instant-queue", label: "Queue", icon: "calls", path: "/instant-leads/queue", feature: "instant_leads", roles: WRITERS },
       // night 4: where leads arrive from (Meta, IndiaMART, portals, the website form, a sheet, a webhook); a tab of Settings
       { id: "lead-sources", label: "Sources", icon: "integrations", path: "/lead-sources", feature: "leads", roles: ADMINS },
       // 25 Nov 2026 (docs/contracts/crm-push.md): results into the business's own CRM or sheet (HubSpot, LeadSquared, Google Sheets ...); exists only while CRM_PUSH_SCREENS is on
@@ -224,7 +227,7 @@ export const MENU: readonly MenuEntry[] = [
   { id: "aiteam", group: "aiteam", label: "My AI team", icon: "aiteam", members: ["office"], count: "aiteam" },
   { id: "train", group: "aiteam", label: "Train how it talks", icon: "train", members: ["train"] },
   { id: "phone", group: "aiteam", label: "Phone number", icon: "phone", members: ["phone", "integrations"] },
-  { id: "sources", group: "setup", label: "Lead sources", icon: "sources", members: ["lead-sources", "connectors", "developers"] },
+  { id: "sources", group: "setup", label: "Lead sources", icon: "sources", members: ["instant-activity", "instant-queue", "lead-sources", "connectors", "developers"] },
   // Settings: the business and plan, members, language and look, security and privacy, My profile (always there for everyone); Team is its tab
   { id: "settings", group: "setup", label: "Settings", icon: "settings", members: ["settings", "team"] },
 ];
@@ -536,7 +539,7 @@ export const MENU_V6: readonly { id: MenuGroupId; label: string; rows: readonly 
       // with JOBS on, /campaigns and /outreach open the AI Team (a campaign is a job there): the row then opens the Campaigns page with ?all=1 (page `outreachall`)
       // (Payment reminders is not a tab while JOBS is on: its address opens the AI Team, where it is a job)
       { id: "v6-campaigns", label: "Campaigns", icon: "campaigns", pages: ["outreachall", "outreach", "outreachrules", "campaigns"], withoutWhen: { feature: "jobs", pages: ["campaigns"] } },
-      { id: "v6-instant", label: "Instant leads", icon: "integrations", pages: ["lead-sources", "leadreport", "connectors"] },
+      { id: "v6-instant", label: "Instant leads", icon: "integrations", pages: ["instant-activity", "instant-queue", "lead-sources", "leadreport", "connectors"] },
       { id: "v6-find", label: "Find customers", icon: "retailers", pages: ["retailers"] },
     ],
   },

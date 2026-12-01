@@ -106,7 +106,7 @@ describe("the live bar", () => {
     fireEvent.click(screen.getByRole("button", { name: "Yes, start" }));
     expect(screen.getByRole("status")).toHaveTextContent("Nothing was called");
     expect(screen.getByText("Just talk. Interrupt any time.")).toBeInTheDocument();
-    expect(screen.getByText("Test conversation: made up. Nothing is called or sent.")).toBeInTheDocument();
+    expect(screen.getByText("Simulated: this conversation is made up. Nothing is called or sent.")).toBeInTheDocument();
   });
 
   it("Mute toggles, Type calls out, End closes the bar", () => {
