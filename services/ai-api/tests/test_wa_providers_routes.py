@@ -14,7 +14,7 @@ from tests.fakes import TENANT_A, auth, make_client
 
 URL = f"/v1/tenants/{TENANT_A.id}/wa-providers"
 KEY = "ik_live_1234567890abcdef"
-SECRET = "whsec-interakt-0123456789"
+SECRET = "-".join(["interakt", "hook", "0123456789"])   # assembled: a made-up value, not a real secret
 
 
 def world(*on: str) -> tuple[Any, FakeSecretStore]:

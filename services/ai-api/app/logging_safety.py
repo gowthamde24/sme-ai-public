@@ -81,6 +81,7 @@ ROUTE_WORDS = frozenset(
         "first", "submit-drafts",   # POST /whatsapp/templates/first and /submit-drafts (13 Nov)
         "checkout",   # POST /billing/checkout (C12)
         "razorpay-billing",   # POST /webhooks/razorpay-billing (C12: signed billing events)
+        "send-on-request", "log", "wa-providers", "checklist",   # send on request, connections
         "cashfree-billing",   # POST /webhooks/cashfree-billing (27 Nov 2026)
         "draft",   # POST /talk-training/draft (C15)
         "mark-sent",   # POST /outbox/messages/{id}/mark-sent (C10: "I sent it")
