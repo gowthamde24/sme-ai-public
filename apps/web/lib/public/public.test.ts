@@ -59,6 +59,9 @@ describe("Talk to us: what the server accepts", () => {
     if (!r.ok) throw new Error("x");
     expect(await storeTalk(r.value, "off")).toEqual({ ok: false, error: "down" });
     expect(await storeTalk(r.value)).toEqual({ ok: false, error: "down" }); // nothing set (the app's own mode): off
+    vi.stubEnv("WAITLIST", "1"); // the early-access form's switch is not this form's
+    expect(await storeTalk(r.value)).toEqual({ ok: false, error: "down" });
+    vi.unstubAllEnvs();
     expect(await storeTalk(r.value, "mock")).toEqual({ ok: true });
   });
 });
