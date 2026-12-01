@@ -46,6 +46,14 @@ describe("the gallery's manifest", () => {
     for (const json of [null, [], {}, { version: 2, voices: [voice("a")] }, { version: 1, voices: "a" }]) expect(parseGallery(json)).toEqual([]);
     expect(parseGallery(manifest(voice("a"), voice("a"), null, "b"))).toHaveLength(1);
   });
+  it("never shows a removed voice, even when the manifest names it and its file is there", () => {
+    expect(parseGallery(manifest(voice("te-pooja_conversation"), voice("a"))).map((v) => v.id)).toEqual(["a"]);
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), "gallery-"));
+    fs.writeFileSync(path.join(dir, "manifest.json"), JSON.stringify(manifest(voice("te-pooja_conversation"))));
+    fs.writeFileSync(path.join(dir, "te-pooja_conversation.mp3"), "x");
+    expect(voiceGalleryOn("1", dir)).toBe(false);
+    fs.rmSync(dir, { recursive: true, force: true });
+  });
   it("switches the section on only with VOICE_GALLERY=1, a readable manifest and at least one sound file", () => {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), "gallery-"));
     expect(voiceGalleryOn("1", dir)).toBe(false);
@@ -63,13 +71,14 @@ describe("the gallery's manifest", () => {
   it("cannot be committed by accident, nor can a voice file (the repository is public)", () => {
     for (const file of ["public/samples/voices/manifest.json", "public/samples/voices/a.mp3"]) expect(() => execFileSync("git", ["check-ignore", "-q", file], { cwd: WEB }), file).not.toThrow();
   });
-  it("is what the preparing script writes: only listed voices of the catalogue that have a file, nothing else copied", () => {
+  it("is what the preparing script writes: only listed voices of the catalogue that have a file; a removed voice is neither copied nor left over", () => {
     const catalogue = (JSON.parse(fs.readFileSync(path.resolve(WEB, "../../services/ai-api/app/conversation/data/voices.json"), "utf8")) as { catalogue: { id: string; listed?: boolean }[] }).catalogue;
-    const listed = catalogue.filter((v) => v.listed !== false).slice(0, 2);
+    const listed = catalogue.filter((v) => v.listed !== false && v.id !== "te-pooja_conversation").slice(0, 2);
     const from = fs.mkdtempSync(path.join(os.tmpdir(), "voices-from-"));
     const to = fs.mkdtempSync(path.join(os.tmpdir(), "voices-to-"));
     for (const v of listed) fs.writeFileSync(path.join(from, `${v.id}.mp3`), "x");
-    fs.writeFileSync(path.join(from, "not-in-the-catalogue.mp3"), "x");
+    for (const name of ["not-in-the-catalogue", "te-pooja_conversation"]) fs.writeFileSync(path.join(from, `${name}.mp3`), "x");
+    fs.writeFileSync(path.join(to, "te-pooja_conversation.mp3"), "left by an earlier run");
     execFileSync(process.execPath, [path.join(WEB, "scripts/voice-gallery.mjs"), from, to], { stdio: "pipe" });
     const written = parseGallery(JSON.parse(fs.readFileSync(path.join(to, "manifest.json"), "utf8")));
     expect(written.map((v) => v.id)).toEqual(listed.map((v) => v.id));

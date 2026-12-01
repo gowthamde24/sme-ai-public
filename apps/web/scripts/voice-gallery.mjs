@@ -2,7 +2,7 @@
 // Prepares the website's voice gallery: copies the listed voices' preview files into public/samples/voices/ and writes its manifest from the product's voice catalogue.
 //   node scripts/voice-gallery.mjs <folder with <voice id>.mp3 files> [output folder, default public/samples/voices]
 // THE FILES THIS MAKES ARE NEVER COMMITTED (public/samples/.gitignore). Building the website image with them there PUBLISHES them: only with each speech provider's written permission and the owner's release yes.
-import { copyFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { copyFileSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -15,10 +15,17 @@ if (!from || !existsSync(from)) {
 const catalogue = JSON.parse(readFileSync(resolve(web, "../../services/ai-api/app/conversation/data/voices.json"), "utf8")).catalogue;
 const out = to ? resolve(to) : join(web, "public", "samples", "voices");
 mkdirSync(out, { recursive: true });
+// a removed voice, or one the catalogue no longer lists, is not copied, and a copy left by an earlier run is deleted: every file in that folder is served to anybody
+const removed = JSON.parse(readFileSync(resolve(web, "lib/site/voice-gallery-removed.json"), "utf8")).ids;
+if (resolve(from) === out) {
+  console.error("the output folder must not be the folder of the preview files");
+  process.exit(2);
+}
+for (const id of [...removed, ...catalogue.filter((v) => v.listed === false).map((v) => v.id)]) if (/^[a-z0-9_-]{1,80}$/.test(id)) rmSync(join(out, `${id}.mp3`), { force: true });
 const voices = [];
 let missing = 0;
 for (const v of catalogue) {
-  if (v.listed === false) continue;
+  if (v.listed === false || removed.includes(v.id)) continue;
   const file = join(from, `${v.id}.mp3`);
   if (!/^[a-z0-9_-]{1,80}$/.test(v.id) || !existsSync(file)) {
     missing += 1;
