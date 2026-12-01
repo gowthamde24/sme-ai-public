@@ -28,7 +28,7 @@ describe("the staff console's made-up sample", () => {
     expect(o.supportQueue?.totalOpen).toBe(7);
     expect(o.supportQueue?.items).toHaveLength(5);
     expect(o.health.components.map((c) => c.key)).toEqual(["api", "phone_calls", "whatsapp", "voice", "database", "payments"]);
-    expect(o.costs?.providers.map((p) => p.provider)).toEqual(["cartesia", "sarvam", "plivo", "anthropic", "meta", "google"]);
+    expect(o.costs?.providers.map((p) => p.provider)).toEqual(["cartesia", "sarvam", "voicelink", "anthropic", "meta", "google"]);
     expect(o.costs?.marginText).toBe("₹1,57,900");
   });
   it("leaves out what the API leaves out for the role: support has no money, finance has no support queue; everyone has badges, calls, health and businesses", () => {

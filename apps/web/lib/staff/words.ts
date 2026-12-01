@@ -34,7 +34,7 @@ export const PRIORITY: Record<string, string> = { urgent: "Urgent", high: "High"
 export const STATUS: Record<string, string> = { not_live: "Not live", in_training: "In training", live: "Live", paused: "Paused" };
 
 /** Our providers as the console names them (internal only) and what each does for us. */
-export const PROVIDER: Record<string, string> = { cartesia: "Cartesia", sarvam: "Sarvam", plivo: "Plivo", anthropic: "Anthropic", meta: "Meta", google: "Google" };
+export const PROVIDER: Record<string, string> = { cartesia: "Cartesia", sarvam: "Sarvam", voicelink: "VoiceLink", anthropic: "Anthropic", meta: "Meta", google: "Google" };
 export const PROVIDER_ROLE: Record<string, string> = {
   voice: "Voice (TTS)",
   speech_to_text: "Speech-to-text",
