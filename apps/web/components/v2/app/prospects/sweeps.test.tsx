@@ -38,7 +38,7 @@ describe("Weekly search on the Prospects page", () => {
     render(<SweepPanel read={read([SWEEP()])} w={W} lang="en" canChange demo actions={actions()} settingsHref="/s" />);
     const sec = screen.getByRole("region", { name: "Weekly search" });
     expect(sec).toHaveTextContent("Nobody is called by a weekly search.");
-    expect(sec).toHaveTextContent("Test mode: these weekly searches are made up.");
+    expect(sec).toHaveTextContent("Simulated: these weekly searches are made up.");
     const card = sec.querySelector(`[data-sweep="${ID}"]`) as HTMLElement;
     expect(card).toHaveTextContent("saree shops · Jayanagar Bengaluru");
     expect(card).toHaveTextContent("Runs every Monday at 07:00");

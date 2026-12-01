@@ -1858,6 +1858,15 @@ add({ id: "employees-list-full", roles: ["owner"], render: () => empEnv(async ()
 add({ id: "employees-new", roles: ["owner", "admin"], render: () => empEnv(async () => (await import("@/app/app/tenants/[tenantId]/employees/new/page")).default(props({}))), handlers: empHandlers(5) });
 add({ id: "employees-page", roles: ["owner", "sales"], render: () => empEnv(async () => (await import("@/app/app/tenants/[tenantId]/employees/[employeeId]/page")).default(props({ employeeId: EMP_ID }, { tab: "rules" }))), handlers: empHandlers(5) });
 add({ id: "developers", roles: ["owner", "admin"], render: () => withEnv({ DEVELOPER_KEYS_SCREENS: "mock" }, async () => (await import("@/app/app/tenants/[tenantId]/developers/page")).default(props({}, { tab: "keys" }))), handlers: base });
+// Instant leads, Activity and Queue (C1's instant-leads.md): the made-up rows of mock mode, so the words of both pages are on record
+for (const [id, view] of [["instant-leads", "activity"], ["instant-leads-queue", "queue"]] as const)
+  add({
+    id,
+    roles: ["owner", "sales"],
+    env: { INSTANT_LEADS_SCREENS: "mock" },
+    render: async () => (view === "activity" ? (await import("@/app/app/tenants/[tenantId]/instant-leads/page")).default(props({})) : (await import("@/app/app/tenants/[tenantId]/instant-leads/queue/page")).default(props({}))),
+    handlers: base,
+  });
 add({ id: "connectors", roles: ["owner", "admin"], render: () => withEnv({ CRM_PUSH_SCREENS: "mock" }, async () => (await import("@/app/app/tenants/[tenantId]/connectors/page")).default(props({}))), handlers: base });
 add({ id: "developers-overview", roles: ["owner"], render: async () => (await import("@/app/app/tenants/[tenantId]/developers/page")).default(props({})), handlers: base });
 add({ id: "what-you-sell-mock-pricelist", roles: ["owner", "sales"], render: sellPage, handlers: sellPack("wholesale_b2b") });

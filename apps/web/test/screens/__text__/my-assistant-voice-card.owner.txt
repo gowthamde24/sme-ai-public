@@ -12,7 +12,7 @@ Sections
 Using defaults
 {label="Your assistant's voice"}
 ## Your assistant's voice
-Pick a voice for each language. Customers hear it on calls. Test mode: these choices are kept in this browser only. Nothing is sent to your assistant yet. Test mode: your choice is kept in this browser only, and the sounds are tones, not voices. A voice is chosen for each language. A voice chosen for తెలుగు does not change the other languages.
+Pick a voice for each language. Customers hear it on calls. Simulated: these choices are kept in this browser only. Nothing is sent to your assistant yet. Simulated: your choice is kept in this browser only, and the sounds are tones, not voices. A voice is chosen for each language. A voice chosen for తెలుగు does not change the other languages.
 {role=group label="Language"}
 [button type=button: తెలుగు· Ramya]
 [button type=button: हिन्दी· Sanya]
@@ -69,7 +69,7 @@ A name
 [Test call to my phone](/app/tenants/22222222-2222-2222-2222-222222222222/calls?test=1) We call your own phone, so you hear it the way a customer does.
 {label="Greeting and more choices"}
 ## Greeting and more choices
-Test mode: these choices are kept in this browser only. Nothing is sent to your assistant yet.
+Simulated: these choices are kept in this browser only. Nothing is sent to your assistant yet.
 {role=group label="Language"}
 [button type=button: English]
 [button type=button: తెలుగు]

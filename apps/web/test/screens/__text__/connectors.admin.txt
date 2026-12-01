@@ -1,7 +1,7 @@
 # Connectors
 Send what the assistant finds out into the tools you already use.
 {role=note} Only your own leads and calls are sent. Calling hours, consent and do-not-call stay as they are.
-{role=note} These are sample cards for review. Nothing is sent or saved.
+{role=note} Simulated: these are sample cards for review. Nothing is sent or saved.
 {label="Works with anything that can send a web request"}
 ## Works with anything that can send a web request
 - Google Sheets
@@ -37,7 +37,7 @@ Not connected
 -
 ## Send results to a web address
 Not connected [Open webhooks](/app/tenants/22222222-2222-2222-2222-222222222222/developers?tab=hooks) For Zapier, Make, n8n, Pabbly Connect or your own server. Each result arrives as a signed web request.
-{role=note} Sample cards: nothing is sent or saved.
+{role=note} Simulated: nothing is sent or saved.
 {label="Online stores"}
 ## Online stores
 New orders, cash-on-delivery orders and left carts reach you here, and your store's products can fill a list.

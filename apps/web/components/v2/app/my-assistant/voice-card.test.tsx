@@ -433,7 +433,7 @@ describe("the voice card, \"Your assistant's voice\" (owner, 20 Nov 2026)", () =
 
   it("the test mode says the choices stay in this browser and the sounds are tones", () => {
     setup({ picker: { voices: MOCK_VOICES, choices: {}, active: {}, gender: "female", fake: true }, speaks: { initial: H(), demo: true, save: vi.fn() as never } });
-    expect(root()).toHaveTextContent("Test mode: your choice is kept in this browser only");
+    expect(root()).toHaveTextContent("Simulated: your choice is kept in this browser only");
     expect(root().querySelector('[data-part="sp-notsaved"]')).toBeInTheDocument();
   });
 });
