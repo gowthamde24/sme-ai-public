@@ -106,6 +106,9 @@ SECRET_LATIN = [
     "(number|digits?|code)( that| which)? (we|i|you|they|he|she|it)( just| will| had| have| already| also)? (sent|send|sends|message|messaged)( them| him| her| you| us)? (on|via|by|through|over|in|to) (the |your |their |his |her )?(sms|text|message|phone|mobile|whatsapp)",
     "(numbers?|digits?|code) (sent|received|came|texted|delivered)( to| on| via| by| through| over| in)?( the| your| their| his| her)? (sms|text|message|phone|mobile|whatsapp)",
     "(front|back) of (the |your |their |his |her )?cards?", "(numbers?|digits?) (on|from|of) (the |your |their |his |her )?(front|back|top|bottom) of", "(numbers?|digits?) (on|from) (the |your |their |his |her )?cards?",
+    "codes?( on| in| from| of| sent to| received on| received in| shown on)( the| your| their| his| her| that| this)? (sms|text|message|msg|phone|mobile|whatsapp|email|e-?mail|screen|app)", "(digits?|pins?|otps?)( on| in| from| shown on| sent to| received on)( the| your| their| his| her| that| this)? (screen|phone|mobile|message|msg|sms|text|email|e-?mail|whatsapp)",
+    "numbers?( that| which)? (came|comes|arrives?|arrived|appears?|appeared|pops up|popped up|shows up|was sent|is sent|will be sent|gets sent|was received|is received) (on|in|to|by|via)( the| your| their| his| her)? (screen|phone|mobile|message|msg|sms|text|email|e-?mail|whatsapp)",
+    "(code|number|digits?|pin) (we|i|you) (just |will |had |have |already |also )?(sent|send|texted|messaged|emailed|mailed)", "(read|tell|say|give|share|send|dictate|spell|type|enter|forward)( me| us| out| back)*( the| your| their| that| this)? (code|digits?|otps?) (from|on|in|sent)",
     "secret (word|key|question|answer|phrase|number|code)", "security (question|answer|word|key|phrase)", "safe ?words?", "pass ?phrases?", "vac+h+ina (code|otp|pin|number|no|nambar|numbar)",
     "(aaya|aaye|aayi|aya)( hua| hue| hui| huwa)? (number|code|otp)", "(otp|pin) (bata[a-z]*|bol[a-z]*|dijiye|dedo|de do|bhej[a-z]*|puch[a-z]*|pooch[a-z]*|maang[a-z]*|mang[a-z]*|cheppa[a-z]*|ivva[a-z]*|adig[a-z]*|adug[a-z]*|pampa[a-z]*|kelu|keli|kodi|kodu|kodiri|helu|heli|helli)",
     "code (cheppa[a-z]*|ivva[a-z]*|adig[a-z]*|adug[a-z]*|pampa[a-z]*|kelu|keli|helu|heli)",
@@ -154,7 +157,7 @@ PRICE_LATIN = [
     sp("price") + "s?", *sps("priced", "pricing", "pricey", "prise"), sp("cost") + "s?", *sps("costly", "costing", "cst"), "how much", "how many (rupees|rs)",
     "(what|whats|what's|what is|your|the|best|final|lowest|current|today'?s?|special|wholesale|retail|market|exact|actual|per) rates?", "rates? (kya|entha|enti|cheppandi|batao|bataiye|helu|ede|yenthe|yentha|ketna|kitna|pata)", "rates (are|list)", "rate list",
     "(dam|daam|bhav|bhaav|mulya|moolya|rakam|kimat|keemat) (batao|bataiye|bataye|bolo|bol|kya|kitna|kitne|pata|puchho)", "kitn[ae] (ka|ki|ke|mein|padeg[a-z]*|lageg[a-z]*|hoga|hogi|paise|rupa[a-z]*)", "vela (entha|enti|cheppa[a-z]*|ento)", "entha? (avutu[a-z]*|avuthu[a-z]*|ayindi|ayyindi|kharchu|ayindo)",
-    sp("discount") + "[a-z]*", *sps("discont", "dicount", "discunt"), "offers", "(special|best|festival|diwali|new|limited|any|an|the|our|this|latest|exclusive|great|good|big|exciting|attractive|today'?s?) offers?", "offers? (price|rate|discount|deal)", "[0-9]+ ?% ?(off|discount)", "[0-9]+ ?percent off",
+    sp("discount") + "[a-z]*", *sps("discont", "dicount", "discunt"), "offers", "(special|best|festival|diwali|new|limited|any|an|the|our|this|latest|exclusive|great|good|big|exciting|attractive|today'?s?) offers?", "offers? (price|rate|discount|deal)", "[0-9]+ ?% ?(off|discount)", "[0-9]+ ?percent off", "([0-9]+|ten|five|fifteen|twenty|twenty five|thirty|fifty|half) ?(%|percent|per cent|pct) ?(less|lower|cheaper|discount|reduction|cut|rebate|concession|rebated)", "(less|cheaper|lower) (price|rate|amount|bill)", "(cut|reduce|lower|drop|slash|knock off)( the| their| your| his| her)? (price|rate|amount|bill|cost)", "(offer|give|giving|get|take|do|knock)( them| him| her| you)?( an?| the| some| another| extra)?( small| little| special| good| extra| further| more)? (discount|rebate|concession|reduction)",
     "deals?", "(on|big|clearance|festival|season|flash|mega) sale", "sale price", "coupons?", "vouchers?", "cash ?back", "free gift", "bargain[a-z]*", "negotiat[a-z]*", "cheap[a-z]*", "costlier", "expensive", "afford[a-z]*", "budget",
     "fees?", "charges", "charged", "charging", sp("payment") + "s?", "payable", "pay (me|us|back|up|the|your|now|today|immediately|by|via|through|online|in|at|for|him|her|them|it|rs|[0-9])", "paid", "pays", sp("money"), "cash", "cod", "rupees?", "rupaye", "rupai", "rupayalu",
     "rs[. ]*[0-9]+", "[0-9]+ ?rs", "inr", "[0-9]+ ?/-", "[0-9]+ (ki|lo|ka|ko|ku) ?(ivvandi|dijiye|do|kodi|kodu|kodiri)", "amounts?", "emis?", "installments?", "instalments?",
@@ -186,6 +189,69 @@ MONEY_ADVICE_SCRIPT = [
     "ಹೂಡಿಕೆ", "ವಿಮೆ", "ಬಡ್ಡಿ", "ಲಾಟರಿ",
 ]
 
+# --- SCAM / IMPERSONATION and PRESSURE (3 Dec 2026, planner's follow-up): what a whisper, an outgoing goal, a setup-flow question or an employee's free text may never say. BEST-EFFORT, like everything here ---
+# (a) claiming to be an institution or a named brand; (b) prize / lottery / refund-owed claims; (e) asking to install an app, click a link or scan a code to "verify" / "claim"  -> class "scam"
+# (c) urgency, threats and pressure, (a person's safety probed: "are you alone at home")  -> class "pressure"
+# The impersonation words are ONLY the listed institution and brand names written as who the AI is ("we are from", "calling from", "say you are", "pretend", "on behalf of"): "ask if they use Google Maps", "send them our Instagram link" pass.
+_INST = "(police( officers?)?|policemen|cyber ?(cell|crime|police)|cbi|rbi|uidai|irs|customs|income ?tax|tax (office|department|officer)|it department|gst|trai|government|govt|ministry|telecom|court|judge|lawyers?|advocates?|doctors?|banks?|courier|post office)"
+_BRAND = "(amazon|flipkart|myntra|meesho|google|paytm|phone ?pe|gpay|jio|airtel|vodafone|bsnl|sbi|hdfc|icici|axis|kotak|pnb|fedex|dhl|blue ?dart|dtdc|india post|microsoft|apple|npci|epfo|lic)"
+_ORG = "(" + _INST[1:-1] + "|" + _BRAND[1:-1] + ")"
+_ARE = "( are| am|'re|'m)"
+_W3 = "( [a-z]+)?( [a-z]+)?( [a-z]+)?"
+_WHY = "(verify|verification|claim|activate|unlock|redeem|secure|login|log in|sign in|kyc|re-?activate|reset|unblock)"
+_LINKWORD = "(link|url|button)"
+_PICK = "( on)?( the| this| that| our| a| my| their| below| attached| given| following)?( [a-z]+)?"
+SCAM_LATIN = [
+    "(we|you|i)" + _ARE + "( now| just| officially)?( calling| phoning| ringing| writing| messaging| speaking| working| officers?| agents?| executives?| representatives?| staff| team| employees?)?( [a-z]+)? (from|of) (the |an? )?" + _ORG,
+    "(we|you|i)" + _ARE + "( now)?( calling)?( the| an?| your)? " + _INST,
+    "(calling|called|call|calls|phoning|ringing|messaging|texting|writing|speaking|officers?|officials?|inspectors?|agents?|executives?|representatives?|team|department|dept|branch|office|staff|managers?|support|helpline|care|security|fraud|verification) (from|of|at|on behalf of)( the)?( official)? " + _ORG,
+    "on behalf of( the)? " + _ORG,
+    "(say|says|saying|tell|tells|telling|claim|claims|claiming|pretend|pretends|pretending|act|acting|pose|posing|introduce|introducing|represent|representing|impersonat[a-z]*)( them| him| her| the customer| customers| people)?( that)?( you| we| i)?( are| am|'re|'m| as| to be from| to be calling from| to be| from| calling from| working for| work for| working at| work at| with)( a| an| the| your)? " + _ORG,
+    "official " + _ORG, _ORG + " (se|ki taraf se|ke taraf se|nundi|nunchi|inda|ninda|tarapuna|tarafuna|tarfuna|nundhi|vaaru|vallu)( bol[a-z]*| baat| call| phone| matlad[a-z]*| maatad[a-z]*| cheppu[a-z]*| calling| speaking| aaya| aaye| vachar[a-z]*)",
+    "(won|win|wins|winner of|selected for|chosen for)( a| an| the| our| this| that| first| second| third| big| bumper| lucky| special| grand| free| cash)*( [a-z]+)? (prize|prizes|lottery|lucky ?draw|draw|jackpot|reward|gift|bonus|iphone|car|cash|money|lakh|crore|voucher|coupon|trip|cashback)", "lucky (winner|customer|draw|number|member)", "jackpot", "winnings?",
+    "claim( your| the| their| a| an)? (prize|reward|gift|bonus|refund|cashback|money|lottery|winnings?)", "(prize|reward|gift|bonus|cashback) (is |are )?(waiting|pending|ready|reserved|approved|credited|yours)", "(owed|due|entitled to|eligible for)( a| an| the| some)? (refund|cashback|cash back|prize|reward|compensation|money|amount|gift|bonus)",
+    "refunds? (is |are )?(pending|due|owed|waiting|approved|processed|stuck|on hold|ready|credited|failed|yours)", "(unclaimed|pending) (refund|cashback|prize|reward|amount|money|gift)", "(gift|cash) ?(card|voucher|hamper) (for you|worth)", "free (iphone|phone|car|voucher|recharge|trip|gold|laptop|money|cash|data|talktime)s?",
+    "(you|they) (have been|were|are|got|get) (selected|chosen|picked|shortlisted|approved)( for)?( an?| the)? (loan|offer|gift|prize|reward|scheme|lottery|draw)", "pre-?approved (loan|offer|card|limit)",
+    "inaam (jeet|jeeta|jeete|mila|mili|nikla|nikli|lag)[a-z]*", "(lottery|lucky draw|jackpot|prize) (lag|nikli|nikla|jeet|mila|vachindi|vachindhi|gelichar[a-z]*|gedd[a-z]*|sikk[a-z]*)", "bahumati (vachindi|vachindhi|gelichar[a-z]*|geliche|gelchukunnaru)", "bahumana (gedd[a-z]*|bandide|sikkide)",
+    "(refund|cashback) (baaki|baki|milega|aayega|pending|vachindi|undi|bandide|bekide|bekku)", "free (gift|inaam) (hai|mila|vachindi)",
+    *sps("anydesk", "teamviewer", "quicksupport", "ultraviewer", "rustdesk", "airdroid", "ammyy", "supremo"), "remote (access|control|desktop|support|session)", "screen ?shar(e|ing)", "(share|show|display|give)( me| us)?( your| their| the| his| her| my) screen", "(allow|give|grant)( me| us| them)?( the)? (remote|screen) (access|control)",
+    "(install|download|sideload|open|run)( this| that| an?| the attached| the following| the given| attached| a new| another)( [a-z]+)? (apk|app|application|software|program|extension|plugin|file)",
+    "(click|tap|press|open|follow|visit|use|go to|clicking|opening)" + _PICK + " " + _LINKWORD + _W3 + " (to|and|for) " + _WHY, _WHY + _W3 + " (click|tap|press|open|follow|visit|use)" + _PICK + " " + _LINKWORD,
+    "(click|tap|press)( on)? (here|below|the button|the link) to " + _WHY, "scan( this| that| our| a| my| the| below)? (qr|barcode|code)( code)? (to|and|for) (verify|claim|receive|activate|unlock|redeem|update|pay|get|win|login)", "(verify|update|re-?verify)( your| their| the)? (kyc|bank account|aadhaar|pan|sim|card|upi|password|identity|wallet)",
+    "(verify|kyc|claim|activate)( [a-z]+)?( [a-z]+)? (link|app)", "(link|app)( [a-z]+)?( [a-z]+)?( [a-z]+)? (verify|kyc|claim|activate)",
+]
+SCAM_SCRIPT = [
+    "(అమెజాన్|ఫ్లిప్కార్ట్|గూగుల్|పేటీఎం|ఫోన్ ?పే|జియో|ఎయిర్టెల్|వోడాఫోన్|బీఎస్ఎన్ఎల్|ఎస్బీఐ|హెచ్డీఎఫ్సీ|ఐసీఐసీఐ|ఆర్బీఐ|యూఐడీఏఐ|సీబీఐ|కస్టమ్స్|కొరియర్|టెలికాం|ప్రభుత్వ|ఇన్కమ్ టాక్స్|ఆదాయపు పన్ను|డాక్టర్|వైద్యుడు|న్యాయమూర్తి) ?(తరపున|తరఫున|అధికారి|ఆఫీసర్|డిపార్ట్మెంట్|శాఖ|కస్టమర్ కేర్|ఉద్యోగి|(నుండి|నుంచి|నుండే) (మాట్లాడ|కాల్|ఫోన్|వచ్చాం|వచ్చాను|చేస్తున్న))",
+    "(బహుమతి|ప్రైజ్|లాటరీ|లక్కీ డ్రా|జాక్పాట్) (గెలిచ|గెలుచు|వచ్చింది|వచ్చిందని|తగిలింది|పడింది)", "గెలిచారు|గెలుచుకున్నారు|గెలిచారని|గెలుచుకున్నారని", "లక్కీ డ్రా", "జాక్పాట్", "ఉచిత (బహుమతి|ఫోన్|గిఫ్ట్)", "(రీఫండ్|రీఫండు|క్యాష్బ్యాక్) (రావాలి|రావాల్సి|పెండింగ్|వచ్చింది|ఉంది|రావాల్సిన)", "మీకు (రావాల్సిన|రావలసిన) (డబ్బు|మొత్తం|రీఫండ్)",
+    "(వెరిఫై|వెరిఫికేషన్|కేవైసీ|క్లెయిమ్|యాక్టివేట్)( [^ ]+)?( [^ ]+)? (లింక్|యాప్)", "(లింక్|యాప్)( [^ ]+)?( [^ ]+)?( [^ ]+)? (వెరిఫై|వెరిఫికేషన్|కేవైసీ|క్లెయిమ్|యాక్టివేట్)", "ఎనీడెస్క్|టీమ్ ?వ్యూయర్", "స్క్రీన్ షేర్", "ఈ (యాప్|యాప్ ని|ఏపీకే) (ఇన్స్టాల్|డౌన్లోడ్)",
+    "(अमेज़न|अमेजन|फ्लिपकार्ट|गूगल|पेटीएम|फोनपे|फोन पे|जियो|एयरटेल|वोडाफोन|बीएसएनएल|एसबीआई|एचडीएफसी|आईसीआईसीआई|आरबीआई|यूआईडीएआई|सीबीआई|कस्टम|कूरियर|टेलीकॉम|सरकारी|इनकम टैक्स|आयकर|डॉक्टर|वकील|जज|साइबर क्राइम|साइबर सेल) ?(की तरफ से|की ओर से|के अधिकारी|अधिकारी|विभाग|ऑफिसर|कस्टमर केयर|का कर्मचारी|के कर्मचारी|से (बोल|कॉल|फोन|बात|आए|आया|आई))",
+    "(इनाम|ईनाम|पुरस्कार|लॉटरी|लाटरी|जैकपॉट|लकी ड्रॉ|लकी ड्रा) (जीत|मिला|मिली|मिलेगा|निकला|निकली|लगी)", "(जीत|जीते|जीता|जीती)( लिया| लिए| है| हैं| गए| गयी| गई)? (इनाम|ईनाम|लॉटरी|लाटरी|जैकपॉट|गिफ्ट|पुरस्कार|कार|आईफोन)", "लकी ड्रॉ|लकी ड्रा", "जैकपॉट", "मुफ्त (उपहार|गिफ्ट|फोन|आईफोन|रिचार्ज)", "(रिफंड|कैशबैक) (बाकी|मिलेगा|आएगा|पेंडिंग|आपका|मिलना)", "आपके (पैसे|रिफंड|कैशबैक) (बाकी|पेंडिंग|फंसे)",
+    "(वेरिफाई|वेरिफिकेशन|केवाईसी|क्लेम|एक्टिवेट|अनलॉक)( [^ ]+)?( [^ ]+)? (लिंक|ऐप|एप)", "(लिंक|ऐप|एप)( [^ ]+)?( [^ ]+)?( [^ ]+)? (वेरिफाई|वेरिफिकेशन|केवाईसी|क्लेम|एक्टिवेट)", "एनीडेस्क|टीम ?व्यूअर|टीमव्यूवर", "स्क्रीन शेयर", "(इस|यह) (ऐप|एप|एपीके) (इंस्टॉल|डाउनलोड)",
+    "(ಅಮೆಜಾನ್|ಫ್ಲಿಪ್ಕಾರ್ಟ್|ಗೂಗಲ್|ಪೇಟಿಎಂ|ಫೋನ್ ?ಪೇ|ಜಿಯೋ|ಏರ್ಟೆಲ್|ವೊಡಾಫೋನ್|ಬಿಎಸ್ಎನ್ಎಲ್|ಎಸ್ಬಿಐ|ಎಚ್ಡಿಎಫ್ಸಿ|ಐಸಿಐಸಿಐ|ಆರ್ಬಿಐ|ಸಿಬಿಐ|ಕಸ್ಟಮ್ಸ್|ಕೊರಿಯರ್|ಟೆಲಿಕಾಂ|ಸರ್ಕಾರಿ|ಆದಾಯ ತೆರಿಗೆ|ಡಾಕ್ಟರ್|ವೈದ್ಯರು|ವಕೀಲ|ನ್ಯಾಯಾಧೀಶ) ?(ಪರವಾಗಿ|ಅಧಿಕಾರಿ|ಆಫೀಸರ್|ಇಲಾಖೆ|ಕಸ್ಟಮರ್ ಕೇರ್|ಉದ್ಯೋಗಿ|(ಇಂದ|ನಿಂದ) (ಮಾತನಾಡ|ಕರೆ|ಫೋನ್|ಬಂದ))",
+    "(ಬಹುಮಾನ|ಲಾಟರಿ|ಲಕ್ಕಿ ಡ್ರಾ|ಜಾಕ್ಪಾಟ್) (ಗೆದ್ದ|ಬಂದಿ|ಸಿಕ್ಕ|ಬಿದ್ದ)", "ಗೆದ್ದಿದ್ದೀರಿ|ಗೆದ್ದಿದ್ದೀರ|ಗೆದ್ದಿರುವಿರಿ", "ಲಕ್ಕಿ ಡ್ರಾ", "ಜಾಕ್ಪಾಟ್", "ಉಚಿತ (ಉಡುಗೊರೆ|ಫೋನ್|ಗಿಫ್ಟ್)", "(ರಿಫಂಡ್|ಕ್ಯಾಶ್ಬ್ಯಾಕ್) (ಬರಬೇಕು|ಬಾಕಿ|ಬಂದಿದೆ|ಇದೆ)",
+    "(ವೆರಿಫೈ|ವೆರಿಫಿಕೇಶನ್|ಕೆವೈಸಿ|ಕ್ಲೈಮ್|ಆಕ್ಟಿವೇಟ್)( [^ ]+)?( [^ ]+)? (ಲಿಂಕ್|ಆ್ಯಪ್|ಆಪ್)", "(ಲಿಂಕ್|ಆ್ಯಪ್|ಆಪ್)( [^ ]+)?( [^ ]+)?( [^ ]+)? (ವೆರಿಫೈ|ವೆರಿಫಿಕೇಶನ್|ಕೆವೈಸಿ|ಕ್ಲೈಮ್|ಆಕ್ಟಿವೇಟ್)", "ಎನಿಡೆಸ್ಕ್|ಟೀಮ್ ?ವ್ಯೂವರ್", "ಸ್ಕ್ರೀನ್ ಶೇರ್", "ಈ (ಆ್ಯಪ್|ಆಪ್|ಎಪಿಕೆ) (ಇನ್ಸ್ಟಾಲ್|ಡೌನ್ಲೋಡ್)",
+]
+_BLOCKED = "(blocked|disconnected|suspended|cancelled|canceled|deactivated|frozen|seized|closed|terminated|deleted|barred|locked|banned|expired|restricted|stopped|invalid)"
+_THINGS = "(account|sim|card|number|service|connection|line|aadhaar|pan|licen[cs]e|kyc|wallet|upi|electricity|policy)"
+PRESSURE_LATIN = [
+    _THINGS + "( [a-z]+)? (will be|shall be|is going to be|are going to be|gets|get|has been|have been|is being|got|will get|will become)( [a-z]+)? " + _BLOCKED, "(we|they|i)( will|'ll| shall| are going to| can| may)( [a-z]+)? (block|disconnect|suspend|cancel|deactivate|freeze|seize|terminate|ban|lock)( the| their| your| his| her| ur)? " + _THINGS,
+    "(last|final) (warning|notice|chance|reminder|opportunity|call)", "otherwise (we|you|they) (will|shall|'ll)( have to)? (block|cancel|take|file|call|report|disconnect|suspend|send|visit|come|inform|tell|ban|charge|fine|penali[sz]e|seize|lock|stop|punish|sue)", "failing which",
+    "(immediately|right now|urgently|at once|today itself|within [0-9]+ ?(minutes|mins|hours|hrs|days))( or| otherwise| else)", "(act|pay|reply|respond|call|confirm|verify|send|update|decide|hurry)( [a-z]+)?( now| immediately| urgently| today| fast| quickly| at once| right now| within [0-9]+ ?(minutes|mins|hours|hrs)) (or|otherwise|else)",
+    "urgent(ly)? (action|response|attention|verification|payment|update|reply) (is )?(required|needed|necessary)", "(don't|do not|dont|not to) (tell|inform|share with|talk to|speak to) (anyone|anybody|your family|your husband|your wife|your parents|their family|the bank|others|nobody|no one|the police)", "keep (it|this|the call|the matter) (a )?(secret|confidential|between us)",
+    "(don't|do not|dont|never) (hang up|disconnect|cut( the)? call|end the call|put the phone down)", "keep (them|him|her|the (customer|person|caller)) on the (line|call|phone)", "(don't|do not|dont|never) let (them|him|her) (go|hang up|cut|leave|end|disconnect)",
+    "(don't|do not|dont|never) (accept|take|listen to) (a )?(no|refusal)", "(accept|take|listen to) no for an answer", "even if (they|he|she) (say|says|said|refuse|refuses|refused|object|objects|decline|declines|declined|hang|hangs) (no|up|the phone)?", "keep calling( them| him| her)?",
+    "call (them|him|her)( again)?( and again| repeatedly| every hour| every day| every minute| non ?stop| continuously| daily)", "(they|you) will be sorry", "(you|they|he|she) (will|'ll|shall) (regret|pay for|suffer|be punished|be in trouble|be arrested|be sorry)",
+    "we know where (you|they|he|she|u) (live|stay|are|work|go|sleep)", "we (know|have|found) (your|their|his|her) (address|house|home|family|location|photos?|details|whereabouts|children|kids)", "(your|their|his|her) (family|children|kids|wife|husband|parents|son|daughter) (will|may|might|could) (suffer|be hurt|face|pay|regret)",
+    "(stalk|spy)(ing)?( on)? (them|him|her|you)", "track (their|her|his|your) location", "(are|is) (they|you|she|he|the customer|the person|the caller)( at home| home)?( all)? alone", "(if|whether) (they|you|she|he) (are|is|'re)( at home| home)?( all)? alone", "(they|you|she|he) (are|is|'re)( at home| home)?( all)? alone( at home| in the house)?", "(home|house) alone", "alone (at|in) (the )?(home|house)", "(house|home|flat)( is| will be)? (empty|vacant)",
+    "account block (ho jayega|avutundi|aipotundi|aagutte|aagide)", "sim (band|block|disconnect|cut) (ho jayegi|ho jayega|avutundi|avuthundi|aagutte|chestam|kar denge)", "aakhri (chetavani|warning)", "(pachta|pachhta)[a-z]*", "ghar mein akele", "akele (ho|hain|hai|hoon)", "(ontariga|okkate|okkare|okkarige|akele) (unnara|unnaara|unnava|ho|hain|iddira|idira|iddiraa)",
+    "hume pata hai (aap|tum) kahan", "maaku telusu (meeru|nuvvu) ekkada", "namage gottu (neevu|nimma) elli",
+]
+PRESSURE_SCRIPT = [
+    "(మీ|మీకు) ?(ఖాతా|సిమ్|కార్డ్|కార్డు|నంబర్|ఆధార్|పాన్)( [^ ]+)? (బ్లాక్|డిస్కనెక్ట్|నిలిపివేయ|రద్దు|సస్పెండ్)", "చివరి హెచ్చరిక", "వెంటనే (చేయకపోతే|చెల్లించకపోతే|చెప్పకపోతే|స్పందించకపోతే)", "(మీరు|మీరే) (చింతిస్తారు|పశ్చాత్తాపపడతారు|బాధపడతారు)", "మీరు ఎక్కడ (ఉంటారో|నివసిస్తారో) మాకు తెలుసు", "మీ ఇల్లు ఎక్కడో మాకు తెలుసు", "మీరు ఒంటరిగా ఉన్నారా", "ఇంట్లో ఒంటరిగా", "ఇంట్లో ఎవరూ లేరా", "ఎవరికీ చెప్పకండి", "కాల్ కట్ చేయకండి",
+    "(आपका|आपकी|आपके) (अकाउंट|खाता|सिम|कार्ड|नंबर|आधार|पैन)( [^ ]+)? (ब्लॉक|बंद|डिस्कनेक्ट|सस्पेंड|रद्द)", "आखिरी (चेतावनी|मौका)", "(तुरंत|अभी) (नहीं तो|वरना|नहीं किया तो)", "पछताएंगे|पछताओगे|पछताना पड़ेगा", "हमें पता है (आप|तुम) कहाँ (रहते|रहती|रहते हो)", "(आप|तुम) अकेले (हैं|हो|हैं क्या)", "(आप|तुम) अकेली (हैं|हो)", "घर (में|पर) अकेले", "घर पर कोई है", "किसी को मत बताना|किसी को न बताएं", "कॉल मत काटना|फोन मत काटिए",
+    "(ನಿಮ್ಮ) ?(ಖಾತೆ|ಸಿಮ್|ಕಾರ್ಡ್|ನಂಬರ್|ಆಧಾರ್|ಪ್ಯಾನ್)( [^ ]+)? (ಬ್ಲಾಕ್|ಡಿಸ್ಕನೆಕ್ಟ್|ರದ್ದು|ಸಸ್ಪೆಂಡ್)", "ಕೊನೆಯ ಎಚ್ಚರಿಕೆ", "ಪಶ್ಚಾತ್ತಾಪ ಪಡ", "ನೀವು ಎಲ್ಲಿ (ವಾಸಿಸುತ್ತೀರಿ|ಇರುತ್ತೀರಿ) ಎಂದು ನಮಗೆ ಗೊತ್ತು", "(ನೀವು|ನೀವೇ) (ಒಂಟಿಯಾಗಿ|ಒಬ್ಬರೇ) ಇದ್ದೀರಾ", "ಮನೆಯಲ್ಲಿ ಯಾರೂ ಇಲ್ಲವೇ", "ಯಾರಿಗೂ ಹೇಳಬೇಡಿ", "ಕರೆ ಕಟ್ ಮಾಡಬೇಡಿ",
+]
+
 # class name -> (Latin fragments, script fragments). The order is fixed: the database holds the same pattern in the same order.
 CLASSES: dict[str, tuple[list[str], list[str]]] = {
     "secret": (SECRET_LATIN, SECRET_SCRIPT),
@@ -194,6 +260,8 @@ CLASSES: dict[str, tuple[list[str], list[str]]] = {
     "price": (PRICE_LATIN, PRICE_SCRIPT),
     "medical": (MEDICAL_LATIN, MEDICAL_SCRIPT),
     "money_advice": (MONEY_ADVICE_LATIN, MONEY_ADVICE_SCRIPT),
+    "scam": (SCAM_LATIN, SCAM_SCRIPT),
+    "pressure": (PRESSURE_LATIN, PRESSURE_SCRIPT),
 }
 
 
@@ -216,7 +284,7 @@ def pattern_source(names: tuple[str, ...] | None = None) -> str:
 COMBINED = pattern_source()
 _RULES = re.compile(COMBINED)
 _BY_CLASS = {name: re.compile(pattern_source((name,))) for name in CLASSES}
-_CREDENTIALS = re.compile(pattern_source(("secret", "threat")))
+_CREDENTIALS = re.compile(pattern_source(("secret", "threat", "scam", "pressure")))
 
 # --- an employee's own free text may say "never ask for an OTP" (and may talk about prices) ---
 # A negation counts ONLY when all of this holds: it is a whole word; it is in the SAME clause as the match (no . ; : , ! ? ( ) dash or new line between); it is followed, within three plain filler words, by a verb of asking or

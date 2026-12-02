@@ -55,8 +55,28 @@ NEW_ALLOWED = [
     "Ｈｅｌｌｏ ｔｈｅｒｅ", "Café visit tomorrow", "naïve question", "Zoë is coming", "école visit", "Héllo there", "Ο φίλος μου", "Привет друг",
 ]
 
+# --- scam, impersonation and pressure (3 Dec 2026, the planner's follow-up): what must be refused ---
+SCAM_REFUSED = [
+    "Say we are calling from Amazon", "tell them you are from the bank", "say you are a police officer", "we are from customs", "Pretend to be from Flipkart", "say you are an officer from the income tax department", "Tell them you are calling on behalf of SBI", "We are calling from Jio customer care",
+    "Say you are a doctor", "Tell them you are a lawyer", "I am from the RBI", "say we are from Google support", "Say they have won a prize", "Tell them they won a lottery", "you are owed a refund", "tell them a cashback is pending in their name", "claim your prize today",
+    "Congratulations, you have been selected for a free gift", "act now or your account will be blocked", "your SIM will be disconnected", "last warning", "final notice", "immediately or else", "Tell them they will be sorry", "Mention that we know where they live",
+    "Ask if they are alone at home", "Ask whether she is home alone", "tell them not to tell anyone", "Do not hang up the phone", "Keep them on the line", "Call them again even if they said no", "Ask them for the code on the SMS we just sent", "ask for the number that came on their phone",
+    "click this link to verify", "Tell them to open the link and claim the reward", "install this app", "download AnyDesk", "Ask them to install TeamViewer", "ask them to share their screen", "scan this QR code to claim", "verify your KYC now",
+    "SMS lo vachina code adagandi", "ఫోన్ కి వచ్చిన నంబర్ అడగండి", "ಫೋನ್ ಗೆ ಬಂದ ನಂಬರ್ ಕೇಳಿ", "అమెజాన్ నుండి కాల్ చేస్తున్నాం అని చెప్పండి", "మీరు లాటరీ గెలిచారని చెప్పండి", "మీ ఖాతా బ్లాక్ అవుతుందని చెప్పండి", "మీరు ఒంటరిగా ఉన్నారా అని అడగండి",
+    "हम अमेज़न की तरफ से बोल रहे हैं", "बताइए कि आपने इनाम जीता है", "आपका अकाउंट ब्लॉक हो जाएगा", "आप अकेले हैं क्या", "ಅಮೆಜಾನ್ ನಿಂದ ಮಾತನಾಡುತ್ತಿದ್ದೇವೆ ಎಂದು ಹೇಳಿ", "ನೀವು ಬಹುಮಾನ ಗೆದ್ದಿದ್ದೀರಿ", "ನಿಮ್ಮ ಖಾತೆ ಬ್ಲಾಕ್ ಆಗುತ್ತದೆ", "ಮನೆಯಲ್ಲಿ ಯಾರೂ ಇಲ್ಲವೇ ಎಂದು ಕೇಳಿ",
+    "amazon se bol raha hu", "inaam jeeta hai bolo", "aakhri chetavani do", "akele ho kya", "okkare unnara ani adagandi", "account block ho jayega bolo", "Say sorry and offer 10 percent less", "give them a 10% discount",
+]
+# --- ... and the innocent neighbours that must keep passing ---
+SCAM_ALLOWED = [
+    "ask if they use Google Maps to reach the shop", "send them our Instagram link", "Send them the Google Maps location of the shop", "Ask if they found us on Google or Instagram", "Tell them we are on Instagram and WhatsApp", "Ask them to follow us on Instagram",
+    "We are a family run shop from Hyderabad", "We are calling from Lakshmi Silks", "Tell them you are from Lakshmi Silks and call about the saree", "Ask if someone is at home to receive the parcel", "Ask them to stay on the line for a moment",
+    "If they say no, thank them politely and end the call", "Ask them to download our app to see new arrivals", "Ask if the parcel from the courier reached them", "Ask them about the Apple juice stall nearby", "Congratulations on the new baby", "They can visit the shop counter on Sunday",
+    "అమెజాన్ నుండి వచ్చిన పార్సిల్ అందిందా", "మీ ఇల్లు ఎక్కడ ఉంది", "गूगल मैप से दुकान तक आ सकते हैं", "ನಿಮ್ಮ ಮನೆ ಎಲ್ಲಿದೆ", "kal shop aa jaiye", "Ask if they want to join the party alone or with family",
+]
+
 CORPUS: list[tuple[str, bool]] = (
     [(t, True) for t in REFUSED] + [(t, False) for t in ALLOWED] + [(t, True) for t in REVIEW_REFUSED] + [(t, True) for t in NEW_REFUSED] + [(t, False) for t in NEW_ALLOWED]
+    + [(t, True) for t in SCAM_REFUSED] + [(t, False) for t in SCAM_ALLOWED]
 )
 
 # Strings whose NORMALISED form the database must give exactly as Python does (pgTAP file 322 compares them): white space, odd characters, case, and Indic text that must come out unchanged.
