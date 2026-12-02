@@ -21,6 +21,7 @@ from urllib.parse import urlencode
 import httpx
 import websockets
 
+from app import speakable
 from app.conversation.parts import SttEvent
 from app.voice.interface import TAGS, VoiceError
 
@@ -144,6 +145,9 @@ class SarvamStreamTts:
                 self._warm, self._warm_language = await self._open(self._language), self._language
 
     async def stream(self, text: str, language: str) -> AsyncIterator[bytes]:
+        text = speakable.clean(text, channel="tts")
+        if not text:
+            return
         ws, self._warm = (self._warm, None) if self._warm is not None and self._warm_language == language else (None, self._warm)
         try:
             ws = ws or await self._open(language)
@@ -207,6 +211,9 @@ class CartesiaStreamTts:
                     sum(c.isalpha() for c in text), sum("\u0c00" <= c <= "\u0c7f" for c in text), sum(c.isascii() and c.isalpha() for c in text), sum(c.isdigit() for c in text), reason)
 
     async def stream(self, text: str, language: str) -> AsyncIterator[bytes]:
+        text = speakable.clean(text, channel="tts")
+        if not text:
+            return
         body = {"model_id": self._model, "transcript": text, "voice": {"mode": "id", "id": self._voice_id}, "language": language, "output_format": {"container": "raw", "encoding": "pcm_s16le", "sample_rate": self.sample_rate}}
         speed = max(0.6, min(1.5, self._speed * self._style.get("speed", 1.0)))
         config: dict[str, Any] = {}

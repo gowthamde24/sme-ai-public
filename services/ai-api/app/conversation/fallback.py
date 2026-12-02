@@ -21,6 +21,7 @@ from collections.abc import AsyncIterator, Awaitable, Callable, Mapping
 from contextlib import suppress
 from typing import Any
 
+from app import speakable
 from app.agents.register import address
 from app.conversation import style_voice
 from app.conversation.parts import StreamingTts
@@ -128,6 +129,9 @@ class FallbackTts:
 
     async def stream(self, text: str, language: str) -> AsyncIterator[bytes]:
         """The audio of one piece, at the one loudness every voice has (the engines' own levels differ: owner finding of 19 Nov 2026)."""
+        text = speakable.clean(text, channel="tts")   # the last stop before a voice engine: no {label} and no brace is ever sent (app/speakable.py)
+        if not text:
+            return
         voice = self.voice_id(language)
         loud = self._louds.get(voice)
         if loud is None:

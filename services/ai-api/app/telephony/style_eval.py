@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import re
 
+from app import speakable
 from app.agents.register.address import CALL_TITLES_TE, gendered_words
 
 MAX_WORDS = 18
@@ -51,6 +52,8 @@ def style_problems(reply: str) -> list[str]:
     if reply.count("?") > 1:
         out.append("more than one question")
     out += [f"word of address: {w}" for w in gendered_words(reply, CALL_TITLES_TE)]
+    if speakable.has_label(reply.replace("[END]", "")):
+        out.append("a {label} or a stray brace in what is said")   # 2 Dec 2026: a tag the model made up was spoken on a real call
     return out
 
 

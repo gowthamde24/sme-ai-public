@@ -23,6 +23,7 @@ from collections.abc import Awaitable, Callable
 from contextlib import suppress
 from typing import Any, Literal, Protocol
 
+from app import speakable
 from app.browser_voice.audio import OUT_RATE
 from app.conversation.endpointing import rms
 from app.telephony import backchannel as backchannel_mod
@@ -501,7 +502,7 @@ class PhoneLine:
     def add_turn(self, text: str, *, index: int, t: float) -> None:
         """One whole assistant turn (owner, 7 Nov 2026: never one line per streaming piece, which split Telugu letters): what the caller heard of it. It goes where the turn began, so words the
         caller said over it stay after it."""
-        said = space_scripts(" ".join(QUESTION_TAG.sub("", text).split()))   # (the topic tags {q_parent} the model puts before a question are never shown)
+        said = space_scripts(speakable.clean(QUESTION_TAG.sub("", text), channel="transcript"))   # (a topic tag the model puts before a question, {q_parent} or any other {label}, is never shown)
         if not said:
             return
         item: dict[str, Any] = {"who": "assistant", "text": said, "t": t}

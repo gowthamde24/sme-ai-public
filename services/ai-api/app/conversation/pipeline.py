@@ -22,6 +22,7 @@ from collections.abc import AsyncIterator, Callable
 from contextlib import suppress
 from typing import Any
 
+from app import speakable
 from app.assistant.language import reply_matches
 from app.conversation.chunker import ClauseBuffer
 from app.conversation.endpointing import EnergyEndpointer, endpoint_ms
@@ -47,6 +48,7 @@ from app.conversation.turntaking import (
     is_command,
     spoken_prefix,
 )
+from app.telephony import apology
 from app.voice.interface import VoiceError
 
 log = logging.getLogger("app.conversation")
@@ -537,7 +539,16 @@ class Conversation:
         parts: list[str] = []
         try:
             tm.llm_request_at = self.clock()
-            async for delta in (spec.stream() if spec is not None else self.llm.stream(self.session.system, messages, model)):
+            raw = 0   # what the model wrote before its labels were taken out
+
+            async def counted(source: AsyncIterator[str]) -> AsyncIterator[str]:
+                nonlocal raw
+                async for text in source:
+                    raw += len(text.strip())
+                    yield text
+
+            # 2 Dec 2026: a {tag} the model puts in front of a line ({ask_visit}) is never spoken, shown or kept (app/speakable.py), whatever it is called
+            async for delta in speakable.filtered(counted(spec.stream() if spec is not None else self.llm.stream(self.session.system, messages, model)), channel="voice"):
                 if tm.first_token_at is None:
                     tm.first_token_at = self.clock()
                 parts.append(delta)
@@ -546,13 +557,32 @@ class Conversation:
                     await queue.put(piece)
             for piece in buf.flush():
                 await queue.put(piece)
+            if raw and not "".join(parts).strip():   # nothing but labels came back: the usual "say that again" line, never silence
+                line = apology.lines_of(self.session.language)[0]
+                parts[:] = [line]
+                tm.reply_text = line
+                log.warning("speakable: the reply was only labels; the safe line is said")
+                await queue.put(line)
         finally:
             tm.reply_text = "".join(parts)
             await queue.put(None)
 
     async def _consume(self, queue: asyncio.Queue[str | None], tm: TurnTimings, epoch: int) -> None:
         rate = int(getattr(self.tts, "sample_rate", 24000) or 24000)
+        sent: list[str] = []
+        before = speakable.removed_so_far()
+        try:
+            await self._speak_pieces(queue, tm, epoch, rate, sent)
+        finally:
+            text = "".join(sent)   # what was handed to the voice this turn: its length and a fingerprint, never the words (so a label can be told from real text afterwards)
+            log.info("tts_input chars=%d sha=%s pieces=%d labels_removed=%d", len(text), speakable.fingerprint(text), len(sent), speakable.removed_so_far() - before)
+
+    async def _speak_pieces(self, queue: asyncio.Queue[str | None], tm: TurnTimings, epoch: int, rate: int, sent: list[str]) -> None:
         while (piece := await queue.get()) is not None:
+            piece = speakable.clean(piece, channel="voice")   # (the loop above already took labels out of the stream; this is the last look before a voice)
+            if not piece:
+                continue
+            sent.append(piece)
             tm.clauses += 1
             if tm.tts_request_at is None:
                 tm.tts_request_at = self.clock()

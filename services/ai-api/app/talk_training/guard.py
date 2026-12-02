@@ -45,9 +45,9 @@ def safe_line(text: str, never_say: Sequence[str], language: str) -> str:
     return text
 
 
-TAG = re.compile(r"\{q_[a-z0-9_]{1,30}\}\s*")   # a topic tag the model puts before a question: {q_parent}
+TAG = re.compile(r"\{(?!refusal\})[A-Za-z][A-Za-z0-9_]{0,40}\}\s*", re.IGNORECASE)   # a topic tag the model puts before a question: {q_parent}. ANY name counts (2 Dec 2026: the model wrote {ask_visit}, and only q_ tags were removed: the voice said them)
 REFUSAL_TAG = re.compile(r"\{refusal\}\s*", re.IGNORECASE)   # the model starts every refusal to a person who may not hear the subject with this tag (counted and removed here, never spoken)
-LOOSE_TAG = re.compile(r"\{q_[a-z0-9_]*\}?|\{q_[a-z0-9_]*$")   # a tag cut in pieces (never spoken)
+LOOSE_TAG = re.compile(r"\{(?!refusal\})[A-Za-z_][A-Za-z0-9_]*\}?|\{[A-Za-z_][A-Za-z0-9_]*$|[{}]", re.IGNORECASE)   # a tag cut in pieces, and any brace left over (never spoken)
 
 
 async def _silence() -> AsyncIterator[bytes]:

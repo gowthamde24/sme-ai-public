@@ -42,7 +42,7 @@ def test_the_example_calls_the_model_learns_from_are_short_and_spoken() -> None:
     for line in lines:
         if "AI" in line:  # the fixed honest answer is not a style example
             continue
-        assert style_eval.style_problems(line) == [], line
+        assert style_eval.style_problems(line.replace("{business}", "Padma Silks")) == [], line   # noqa: E501 (templates: the name is filled in on a call)
         assert not any(w in line for w in ("ఇస్తాం", "పంపుతాం", "arrangement")), line
 
 
@@ -92,3 +92,12 @@ def test_only_a_telugu_call_may_say_the_two_words_of_address() -> None:
 def test_a_lone_which_is_the_start_of_a_question() -> None:
     assert completeness("ఏ", "te") == "incomplete"
     assert completeness("ఏ colour ఉంది?", "te") == "complete"
+
+
+def test_the_style_check_catches_a_label_that_would_be_spoken() -> None:
+    """2 Dec 2026, call 9f00794e: a made-up tag before a line was said aloud."""
+    tags = ("{ask_silk}", "{ask_type_again}", "{ask_visit}", "{ask_variety}", "{ask_when}",
+            "{ask_more}")
+    for tag in tags:
+        assert any("label" in p for p in style_eval.style_problems(f"{tag} సరే అండీ.")), tag
+    assert style_eval.style_problems("సరే అండీ. [END]") == []

@@ -12,6 +12,7 @@ from collections.abc import Sequence
 
 import httpx
 
+from app import speakable
 from app.voice.audio import extension
 from app.voice.http import call
 from app.voice.interface import TAGS, Price, Speech, Transcript, VoiceError, language_of_tag
@@ -107,6 +108,9 @@ class SarvamTts:
         return V3_MODEL, chosen   # no listed Sarvam v4 voice for this language (Malayalam): v3, with the speaker it was given (or its own default)
 
     def synthesize(self, text: str, language: str, *, speaker: str | None = None, pace: float | None = None, temperature: float | None = None) -> Speech:
+        text = speakable.clean(text, channel="tts")   # a {label} is never sent to a voice (app/speakable.py)
+        if not text:
+            raise VoiceError("no_text")
         tag = TAGS.get(language)
         if tag is None:
             raise VoiceError("unsupported_language")
