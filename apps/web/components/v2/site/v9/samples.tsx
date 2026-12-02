@@ -126,7 +126,7 @@ export function SampleCallsClient({ samples, words, titleLang, types = [], pageL
     const heard = mine ? linesAt(s.lines, now) : [];
     const title = s.title[titleLang] ?? s.title.en;
     const said = words.time.replace("{at}", clock(now)).replace("{total}", clock(s.seconds));
-    // the voices' names, when the manifest gives both: "Bhavani and Divya: voices you can choose in Stack19 ..."
+    // the voices' names, when the manifest gives both: "Bhavani and Divya: voices you can choose here ..."
     const named = s.voices.assistant && s.voices.customer ? words.voices.replace("{first}", s.voices.assistant).replace("{second}", s.voices.customer) : null;
     return (
       <li key={s.id} className="smp" data-sample={s.id} data-direction={s.direction} data-playing={mine && playing ? "" : undefined}>
