@@ -80,6 +80,7 @@ confirmation_mismatch
 conflict
 connector_not_available
 consent_ask_not_needed
+consent_needs_owner
 consent_required
 consent_sentence_mismatch
 consent_source_required
@@ -245,6 +246,7 @@ mail_failed
 mail_unavailable
 mapping_invalid
 mapping_required_missing
+mapping_unsure
 marketing_blocked
 marks_bad_request
 marks_count_changed

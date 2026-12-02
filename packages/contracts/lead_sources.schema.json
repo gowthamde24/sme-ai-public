@@ -347,6 +347,22 @@
           ],
           "default": null
         },
+        "consent_choice": {
+          "anyOf": [
+            {
+              "enum": [
+                "asked",
+                "keep_only"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Consent Choice"
+        },
         "cost_per_lead_paise": {
           "anyOf": [
             {
@@ -1140,11 +1156,19 @@
           "type": "string"
         },
         "mapping": {
-          "additionalProperties": {
-            "type": "integer"
-          },
-          "title": "Mapping",
-          "type": "object"
+          "anyOf": [
+            {
+              "additionalProperties": {
+                "type": "integer"
+              },
+              "type": "object"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Mapping"
         },
         "consent": {
           "anyOf": [
@@ -1156,6 +1180,22 @@
             }
           ],
           "default": null
+        },
+        "consent_choice": {
+          "anyOf": [
+            {
+              "enum": [
+                "asked",
+                "keep_only"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Consent Choice"
         },
         "cost_per_lead_paise": {
           "anyOf": [
@@ -1174,8 +1214,7 @@
       },
       "required": [
         "link_id",
-        "sheet_url",
-        "mapping"
+        "sheet_url"
       ],
       "title": "SheetLinkIn",
       "type": "object"

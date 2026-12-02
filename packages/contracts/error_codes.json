@@ -1019,6 +1019,18 @@
       "extras": []
     },
     {
+      "code": "consent_needs_owner",
+      "statuses": [
+        403
+      ],
+      "areas": [
+        "lead_sources"
+      ],
+      "default_message": "Only the Owner or an Admin can confirm that these people asked to be contacted. You can keep them without that.",
+      "wait": false,
+      "extras": []
+    },
+    {
       "code": "consent_required",
       "statuses": [
         409,
@@ -3075,6 +3087,20 @@
       "default_message": "",
       "wait": false,
       "extras": []
+    },
+    {
+      "code": "mapping_unsure",
+      "statuses": [
+        422
+      ],
+      "areas": [
+        "lead_sources"
+      ],
+      "default_message": "I could not tell for sure which column is the phone number or the e-mail address. Please choose the columns.",
+      "wait": false,
+      "extras": [
+        "read"
+      ]
     },
     {
       "code": "marketing_blocked",

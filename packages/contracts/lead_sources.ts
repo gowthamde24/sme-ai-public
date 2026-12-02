@@ -53,6 +53,7 @@ export interface ImportIn {
   consent_confirmed?: boolean;
   import_id: string;
   consent?: ConsentIn | null;
+  consent_choice?: "asked" | "keep_only" | null;
   cost_per_lead_paise?: number | null;
 }
 
@@ -173,8 +174,9 @@ export interface SheetAccessOut {
 export interface SheetLinkIn {
   link_id: string;
   sheet_url: string;
-  mapping: Record<string, number>;
+  mapping?: Record<string, number> | null;
   consent?: ConsentIn | null;
+  consent_choice?: "asked" | "keep_only" | null;
   cost_per_lead_paise?: number | null;
 }
 

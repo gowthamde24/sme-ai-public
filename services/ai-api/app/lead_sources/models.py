@@ -34,6 +34,12 @@ class ConsentIn(_Strict):
     how_collected: Sentence
 
 
+ConsentChoice = Literal["asked", "keep_only"]
+# What the page shows before the owner presses (docs/contracts/lead-sources.md):
+#   asked      "Yes, they asked us to contact them": the consent is recorded with the defaults of the server (basis legitimate_use: the closest existing basis to "they enquired")
+#   keep_only  "Not sure: just keep them": the people are saved with no consent record, so nobody is called or messaged
+
+
 class ReadIn(_Strict):
     kind: ReadKind
     filename: Annotated[str, StringConstraints(strip_whitespace=True, max_length=200)] | None = None
@@ -64,7 +70,14 @@ class PreviewIn(ReadIn):
 class ImportIn(PreviewIn):
     import_id: ApiUuid
     consent: ConsentIn | None = None
+    consent_choice: ConsentChoice | None = None
     cost_per_lead_paise: Annotated[int, Field(ge=0, le=10_000_000)] | None = None
+
+    @model_validator(mode="after")
+    def _one_way_to_say_it(self) -> ImportIn:
+        if self.consent is not None and self.consent_choice is not None:
+            raise ValueError("send either the consent details or the consent choice, not both")
+        return self
 
 
 class ColumnOut(_Strict):
@@ -232,9 +245,16 @@ class IndiaMartPullOut(_Strict):
 class SheetLinkIn(_Strict):
     link_id: ApiUuid
     sheet_url: Annotated[str, StringConstraints(strip_whitespace=True, min_length=10, max_length=500)]
-    mapping: dict[str, int]
+    mapping: dict[str, int] | None = None   # left out: the server maps the columns it is sure of, or answers 422 mapping_unsure with the columns
     consent: ConsentIn | None = None
+    consent_choice: ConsentChoice | None = None
     cost_per_lead_paise: Annotated[int, Field(ge=0, le=10_000_000)] | None = None
+
+    @model_validator(mode="after")
+    def _one_way_to_say_it(self) -> SheetLinkIn:
+        if self.consent is not None and self.consent_choice is not None:
+            raise ValueError("send either the consent details or the consent choice, not both")
+        return self
 
 
 class SheetSkip(_Strict):

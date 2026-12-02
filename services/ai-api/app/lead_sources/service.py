@@ -390,16 +390,34 @@ class LeadSourcesService:
         cost = None if per_message is None or per_minute is None else messages * per_message + minutes * per_minute
         return {"rows_read": len(raw), "source": tag, "counts": counts, "estimate": {"messages": messages, "call_minutes": minutes, "cost_paise": cost, "basis": "estimate"}, "problems": problems, "dnd_lookup": prepared.dnd_lookup}
 
-    def commit(self, token: str, tenant_id: uuid.UUID, body: Any) -> tuple[dict[str, Any], bool]:
+    @staticmethod
+    def consent_of(consent: Any, choice: str | None, *, kind: str, can_confirm: bool, now: datetime | None = None) -> dict[str, Any] | None:
+        """The consent record to store: the details the page sent, or those of the closed choice (planner and owner, 2 Dec 2026).
+        `asked` = "Yes, they asked us to contact them": the owner or an admin confirms; the record keeps who, when and the purpose and how the numbers came, with the server's defaults.
+        Its basis is `legitimate_use` (they enquired themselves): never `explicit_consent`, which would say more than the owner confirmed. `keep_only` stores no record: the people are saved and nobody is called or messaged."""
+        if consent is not None:
+            return dict(consent.model_dump())
+        if choice != "asked":
+            return None
+        if not can_confirm:
+            raise ApiError(403, "consent_needs_owner", "Only the Owner or an Admin can confirm that these people asked to be contacted. You can keep them without that.")
+        when = (now or datetime.now(reading.IST)).astimezone(reading.IST)
+        stamp = f"{when.day} {when.strftime('%b %Y')}"
+        sheet = kind == "sheet"
+        return {"confirmed": True, "list_name": f"{'Sheet' if sheet else 'List'} {stamp}", "purpose": "your enquiry", "basis": "legitimate_use",
+                "how_collected": f"their own enquiry ({'sheet' if sheet else 'list'})"}
+
+    def commit(self, token: str, tenant_id: uuid.UUID, body: Any, *, can_confirm: bool = False) -> tuple[dict[str, Any], bool]:
         loaded = self.load(body)
         raw = self._raw_rows(loaded, body.mapping)
         prepared = self.prepare(raw)
         tag = self._tag(body)
         import_id = body.import_id
         consent_id: uuid.UUID | None = None
-        if body.consent is not None:
+        consent = self.consent_of(body.consent, body.consent_choice, kind=loaded.kind, can_confirm=can_confirm)
+        if consent is not None:
             consent_id = uuid.uuid5(_NS, f"{import_id}:consent")
-            self.repo.consent_confirm(token, tenant_id, consent_id, body.consent.model_dump())
+            self.repo.consent_confirm(token, tenant_id, consent_id, consent)
         totals, problems, replayed = self._apply(token, tenant_id, import_id, loaded.kind, tag, consent_id, prepared, body.cost_per_lead_paise, False, False)
         return {"import_id": str(import_id), "status": "done", "source": tag, "consent_id": str(consent_id) if consent_id else None, "counts": self._counts(totals, prepared.in_file), "problems": problems, "created_at": datetime.now(UTC).isoformat()}, replayed
 
@@ -1035,17 +1053,32 @@ class LeadSourcesService:
             ]
         }
 
-    def sheet_link_create(self, token: str, tenant_id: uuid.UUID, body: Any) -> dict[str, Any]:
+    @staticmethod
+    def sure_mapping(grid: Grid) -> dict[str, int]:
+        """The columns the rules are SURE of (an exact or a partial header match), for a link made without a mapping. If the phone or the e-mail column is only a weak guess, or neither is there,
+        it asks (422 mapping_unsure with the columns, like the read step) instead of guessing."""
+        columns = [[r[i] for r in grid.rows] for i in range(len(grid.header))]
+        suggestions = mp.suggest(grid.header, columns)
+        sure = {s.field: s.index for s in suggestions if s.field and s.confidence in ("exact", "partial")}
+        unsure_contact = any(s.field in ("phone", "email") and s.confidence not in ("exact", "partial") for s in suggestions)
+        if unsure_contact or ("phone" not in sure and "email" not in sure):
+            cols = [{"index": s.index, "header": s.header, "samples": [v[:60] for v in columns[s.index] if v.strip()][:3], "field": s.field, "confidence": s.confidence} for s in suggestions]
+            raise ApiError(422, "mapping_unsure", "I could not tell for sure which column is the phone number or the e-mail address. Please choose the columns.",
+                           extra={"read": {"kind": "sheet", "rows": len(grid.rows), "columns": cols, "mapping": mp.mapping_from(suggestions), "needs_confirmation": True}})
+        return sure
+
+    def sheet_link_create(self, token: str, tenant_id: uuid.UUID, body: Any, *, can_confirm: bool = False) -> dict[str, Any]:
         try:
             ref = parse_sheet_url(body.sheet_url)
         except SheetError:
             raise ApiError(422, "sheet_link_invalid", "That is not a Google Sheets link.") from None
         grid = self._grid_of(self._sheet_bytes(body.sheet_url))
         try:
-            mapping = mp.validate_mapping(body.mapping, len(grid.header))
+            mapping = mp.validate_mapping(body.mapping if body.mapping is not None else self.sure_mapping(grid), len(grid.header))
         except ValueError as exc:
             raise ApiError(422, str(exc), "Choose which column is the phone number or the e-mail address.") from None
-        consent_id = uuid.uuid5(_NS, f"{body.link_id}:consent") if body.consent else None
+        consent = self.consent_of(body.consent, body.consent_choice, kind="sheet", can_confirm=can_confirm)
+        consent_id = uuid.uuid5(_NS, f"{body.link_id}:consent") if consent else None
         return self._sheet_link_out(self.repo.sheet_link_create(
             token,
             tenant_id,
@@ -1056,7 +1089,7 @@ class LeadSourcesService:
                 "p_mapping": mapping,
                 "p_header_sha": reading.header_sha(grid.header),
                 "p_consent_id": str(consent_id) if consent_id else None,
-                "p_consent": body.consent.model_dump() if body.consent else None,
+                "p_consent": consent,
                 "p_cost_paise": body.cost_per_lead_paise,
             },
         ))

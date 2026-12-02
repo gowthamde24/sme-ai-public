@@ -9,6 +9,7 @@ import base64
 import hashlib
 import hmac
 import json
+import re
 import uuid
 from datetime import UTC, datetime
 from typing import Any
@@ -760,3 +761,71 @@ def test_sync_now_can_be_asked_once_in_half_a_minute_per_link() -> None:
     again = client.post(T + f"/lead-sheet-links/{link_id}/sync", headers=auth("a_admin"))
     assert first.status_code == 202 and again.status_code == 429 and again.json()["error"]["code"] == "sync_too_soon"
     assert client.post(T + f"/lead-sheet-links/{link_id}/pause", headers=auth("a_owner")).status_code == 200   # other actions are not limited
+
+
+# ============================================================================ the closed consent choice and the link without a mapping (planner and owner, 2 Dec 2026)
+def test_asked_records_the_consent_with_the_servers_defaults_and_the_weaker_basis() -> None:
+    client, repo, _ = world()
+    r = client.post(T + "/lead-imports", json={**import_body(), "import_id": str(uuid.uuid4()), "consent_choice": "asked"}, headers=auth("a_owner"))
+    assert r.status_code == 201, r.text
+    out = r.json()
+    assert out["consent_id"] and out["counts"]["no_consent"] == 0 and repo.calls.count("consent_confirm") == 1
+    stored = repo.consents[out["consent_id"]]
+    assert stored["confirmed"] is True and stored["purpose"] == "your enquiry" and stored["how_collected"] == "their own enquiry (list)"
+    assert stored["basis"] == "legitimate_use", "a default is never stronger than what the owner confirmed: 'they asked us' is not 'they consented in writing'"
+    assert re.fullmatch(r"List \d{1,2} [A-Z][a-z]{2} 20\d\d", stored["list_name"]), stored["list_name"]
+
+
+def test_keep_only_stores_the_people_with_no_consent_record() -> None:
+    client, repo, _ = world()
+    for who in ("a_owner", "a_sales"):
+        out = client.post(T + "/lead-imports", json={**import_body(), "import_id": str(uuid.uuid4()), "consent_choice": "keep_only"}, headers=auth(who)).json()
+        assert out["consent_id"] is None and out["counts"]["no_consent"] == 2
+    assert repo.calls.count("consent_confirm") == 0 and all(c["consent"] is None for c in repo.contacts.values())
+
+
+def test_only_the_owner_or_an_admin_can_say_they_asked() -> None:
+    client, repo, _ = world()
+    sales = client.post(T + "/lead-imports", json={**import_body(), "import_id": str(uuid.uuid4()), "consent_choice": "asked"}, headers=auth("a_sales"))
+    assert sales.status_code == 403 and sales.json()["error"]["code"] == "consent_needs_owner"
+    assert repo.calls.count("consent_confirm") == 0 and not repo.contacts, "nothing was stored"
+    admin = client.post(T + "/lead-imports", json={**import_body(), "import_id": str(uuid.uuid4()), "consent_choice": "asked"}, headers=auth("a_admin"))
+    assert admin.status_code == 201
+
+
+def test_the_details_and_the_choice_together_are_refused_and_an_unknown_choice_too() -> None:
+    client, _, _ = world()
+    consent = {"confirmed": True, "list_name": "x", "purpose": "y", "basis": "explicit_consent", "how_collected": "z"}
+    both = client.post(T + "/lead-imports", json={**import_body(), "import_id": str(uuid.uuid4()), "consent": consent, "consent_choice": "asked"}, headers=auth("a_owner"))
+    wrong = client.post(T + "/lead-imports", json={**import_body(), "import_id": str(uuid.uuid4()), "consent_choice": "yes"}, headers=auth("a_owner"))
+    assert both.status_code == 422 and wrong.status_code == 422
+
+
+def test_a_link_without_a_mapping_is_mapped_by_the_columns_the_rules_are_sure_of() -> None:
+    sheets = FakeSheetFetcher({SHEET_ID: "Name,Mobile Number,Email,City\nRavi,98765 43210,r@example.test,Hyderabad\n"})
+    client, repo, _ = world(sheets=sheets)
+    link_id = str(uuid.uuid4())
+    r = client.post(T + "/lead-sheet-links", json={"link_id": link_id, "sheet_url": SHEET_URL, "consent_choice": "asked"}, headers=auth("a_owner"))
+    assert r.status_code == 201, r.text
+    stored = repo.links[link_id]["args"]
+    assert stored["p_mapping"]["phone"] == 1 and stored["p_mapping"]["email"] == 2 and stored["p_mapping"]["name"] == 0
+    assert stored["p_consent"]["basis"] == "legitimate_use" and stored["p_consent"]["how_collected"] == "their own enquiry (sheet)" and stored["p_consent"]["list_name"].startswith("Sheet ")
+
+
+def test_a_link_kept_only_has_no_consent_record() -> None:
+    sheets = FakeSheetFetcher({SHEET_ID: "Name,Mobile Number\nRavi,98765 43210\n"})
+    client, repo, _ = world(sheets=sheets)
+    link_id = str(uuid.uuid4())
+    r = client.post(T + "/lead-sheet-links", json={"link_id": link_id, "sheet_url": SHEET_URL, "consent_choice": "keep_only"}, headers=auth("a_owner"))
+    assert r.status_code == 201, r.text
+    assert repo.links[link_id]["args"]["p_consent"] is None and repo.links[link_id]["args"]["p_consent_id"] is None
+
+
+def test_a_link_without_a_mapping_asks_when_the_phone_column_is_not_clear() -> None:
+    sheets = FakeSheetFetcher({SHEET_ID: "Name,Col B,Col C\nRavi,98765 43210,Hyderabad\n"})
+    client, repo, _ = world(sheets=sheets)
+    r = client.post(T + "/lead-sheet-links", json={"link_id": str(uuid.uuid4()), "sheet_url": SHEET_URL, "consent_choice": "keep_only"}, headers=auth("a_owner"))
+    assert r.status_code == 422, r.text
+    error = r.json()["error"]
+    assert error["code"] == "mapping_unsure" and error["read"]["needs_confirmation"] is True and [c["header"] for c in error["read"]["columns"]] == ["Name", "Col B", "Col C"]
+    assert not repo.links, "nothing is linked until the owner chooses the columns"
