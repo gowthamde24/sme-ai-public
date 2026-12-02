@@ -94,7 +94,8 @@ def reason_of(status: int, error: dict[str, Any]) -> str:
 
 
 # the permissions whose targets are Pages (ads_management names ad accounts, so its targets say nothing about a Page)
-_PAGE_SCOPES = ("pages_read_engagement", "pages_manage_metadata", "pages_manage_ads", "leads_retrieval", "pages_messaging")
+_PAGE_SCOPES = ("pages_read_engagement", "pages_manage_metadata", "pages_manage_ads", "leads_retrieval")   # Connect with Facebook, exactly as tested on staging (573ba966)
+INSTAGRAM_PAGE_SCOPES = (*_PAGE_SCOPES, "pages_messaging")   # only the Instagram connection's token is also held to this one (InstagramGraph.page_scopes)
 
 
 def _targets(granular: Any, scope: str) -> frozenset[str] | None:
@@ -106,13 +107,13 @@ def _targets(granular: Any, scope: str) -> frozenset[str] | None:
     return None if found is None else frozenset(found)
 
 
-def granted_page_ids(granular: Any) -> frozenset[str]:
+def granted_page_ids(granular: Any, scopes: tuple[str, ...] = _PAGE_SCOPES) -> frozenset[str]:
     """The Pages named under pages_show_list. Naming none there means NO Page (never "any Page"). A Page left out of the targets another Page permission does name is dropped too: one permission's
     targets are never taken to cover another's. A permission listed without targets applies to all, as Meta documents it."""
     listed = _targets(granular, "pages_show_list")
     if listed is None:
         return frozenset()
-    for scope in _PAGE_SCOPES:
+    for scope in scopes:
         named = _targets(granular, scope)
         if named is not None:
             listed &= named
@@ -131,6 +132,8 @@ def _id(value: str) -> str:
 
 
 class MetaLeadsGraph:
+    page_scopes: tuple[str, ...] = _PAGE_SCOPES   # the permissions whose Page targets must all name a Page for it to count as granted
+
     def __init__(self, app_id: str, app_secret: str, config_id: str, *, client: httpx.Client | None = None, base_url: str = GRAPH_BASE, version: str = GRAPH_VERSION) -> None:
         self.app_id = app_id
         self._secret = app_secret
@@ -196,7 +199,7 @@ class MetaLeadsGraph:
         expires = data.get("expires_at")
         return TokenInfo(valid=data.get("is_valid") is True, app_id=str(data.get("app_id") or ""), user_id=str(data.get("user_id") or ""),
                          scopes=frozenset(str(s) for s in scopes) if isinstance(scopes, list) else frozenset(),
-                         expires_at=expires if isinstance(expires, int) and not isinstance(expires, bool) else None, page_ids=granted_page_ids(data.get("granular_scopes")),
+                         expires_at=expires if isinstance(expires, int) and not isinstance(expires, bool) else None, page_ids=granted_page_ids(data.get("granular_scopes"), self.page_scopes),
                          kind=re.sub(r"[^A-Z_]", "", str(data.get("type") or ""))[:20])
 
     def pages(self, user_token: str) -> list[MetaPageAccess]:

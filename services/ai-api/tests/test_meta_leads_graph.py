@@ -142,3 +142,25 @@ def test_no_network_trouble_and_no_odd_answer_is_a_success() -> None:
         client_of(lambda r: {"success": False}).subscribe("1", PAGE)
     with pytest.raises(MetaError):
         client_of(lambda r: {}).exchange_code("c", "https://api.example.test/cb")
+
+
+def test_connect_with_facebook_never_needs_or_reads_pages_messaging_only_the_instagram_connection_does() -> None:
+    """Instagram is paused: a Page that has the four Facebook permissions is granted exactly as on staging build 573ba966, whatever a token says about `pages_messaging`."""
+    from app.lead_sources.instagram_graph import InstagramGraph
+    from app.lead_sources.meta_graph import _PAGE_SCOPES, REQUIRED_PERMISSIONS
+
+    assert "pages_messaging" not in _PAGE_SCOPES and "pages_messaging" not in REQUIRED_PERMISSIONS and len(_PAGE_SCOPES) == 4
+
+    def granular(**named: list[str] | None) -> list[dict[str, Any]]:
+        return [{"scope": scope, **({} if ids is None else {"target_ids": ids})} for scope, ids in named.items()]
+
+    four = {"pages_show_list": ["5", "6"], "pages_read_engagement": ["5", "6"], "pages_manage_metadata": ["5", "6"], "pages_manage_ads": ["5", "6"], "leads_retrieval": ["5", "6"]}
+    for extra, facebook_gets, instagram_gets in (({}, {"5", "6"}, {"5", "6"}), ({"pages_messaging": ["5"]}, {"5", "6"}, {"5"}), ({"pages_messaging": []}, {"5", "6"}, set())):
+        def debug(request: httpx.Request, extra: dict[str, list[str] | None] = extra) -> dict[str, Any]:
+            return {"data": {"is_valid": True, "app_id": APP, "user_id": "77", "type": "USER", "scopes": list(REQUIRED_PERMISSIONS), "granular_scopes": granular(**four, **extra)}}
+
+        def build(cls: Any) -> Any:
+            return cls(APP, SECRET, CONFIG, client=httpx.Client(transport=httpx.MockTransport(lambda r: httpx.Response(200, json=debug(r)))))
+
+        assert build(MetaLeadsGraph).inspect_token(USER).page_ids == frozenset(facebook_gets), extra
+        assert build(InstagramGraph).inspect_token(USER).page_ids == frozenset(instagram_gets), extra

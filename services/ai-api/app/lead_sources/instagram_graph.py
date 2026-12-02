@@ -17,6 +17,7 @@ from app.lead_sources.meta import MetaError
 from app.lead_sources.meta_graph import (
     _PAGE_ROUNDS,
     DIALOG_BASE,
+    INSTAGRAM_PAGE_SCOPES,
     MetaLeadsApi,
     MetaLeadsGraph,
     MetaPageAccess,
@@ -48,6 +49,8 @@ class InstagramApi(MetaLeadsApi, Protocol):
 
 
 class InstagramGraph(MetaLeadsGraph):
+    page_scopes = INSTAGRAM_PAGE_SCOPES
+
     def accounts(self, user_token: str) -> list[InstagramAccount]:
         """The Pages the person shared that have an Instagram professional account linked, each with that account. Paged by cursor, like `pages`."""
         found: list[InstagramAccount] = []
