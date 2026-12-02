@@ -8,7 +8,7 @@ import type { Preview } from "@/lib/opening-line/types";
 import { readJar, writeJar } from "@/lib/mock/jar";
 import { voicePickerScreens } from "@/lib/screens/flag";
 
-import { cleanOptions, isListenOnly, type OptionsPicker, type OptionsPreview } from "./options";
+import { cleanOptions, type OptionsPicker, type OptionsPreview } from "./options";
 import { MOCK_VOICES, PICKER_LANGS, VOICE_ID, type Choices, type Gender, type Picker, type PickerLang } from "./types";
 
 /**
@@ -146,14 +146,14 @@ export async function toneExample(ctx: Ctx, language: unknown, tone: unknown): P
 }
 
 /** What a voice-options move can answer, in closed words (C1's voice-options-preview.md, section 7). */
-export type OptionsError = SaveError | "rate" | "unavailable" | "unknown_voice" | "not_supported" | "out_of_range" | "listen_only" | "not_heard";
+export type OptionsError = SaveError | "rate" | "unavailable" | "unknown_voice" | "not_supported" | "out_of_range" | "not_heard";
 const optionsRefusal = (error: unknown): OptionsError => {
   if (error instanceof ApiRequestError) {
     if (error.code === "workspace_read_only") return "read_only";
     if (error.code === "no_preview" || error.status === 404 || error.status === 405) return "not_available";
     if (error.code === "rate_limited" || error.status === 429) return "rate";
     if (error.code === "preview_unavailable" || error.status === 503) return "unavailable";
-    if (error.code === "address_not_saveable") return "listen_only";
+    if (error.code === "address_not_saveable") return "invalid"; // an API from before 2 Dec evening: it still refused sir and madam in a save
     if (error.code === "options_not_heard") return "not_heard";
     if (error.code === "unknown_voice") return "unknown_voice";
     if (error.code === "option_not_supported") return "not_supported";
@@ -185,7 +185,7 @@ export async function hearWithOptions(ctx: Ctx, language: unknown, voiceId: unkn
 
 /**
  * "Use this voice" with the options that were HEARD (C1: the same `PUT /voices` with `options` and `heard` = the preview id). The API checks that this workspace heard exactly these options in the last 24 hours (409 `options_not_heard`),
- * and refuses `sir` and `madam` (422 `address_not_saveable`: they are for listening only), so they are stopped here too, before anything is sent.
+ * Every option is savable, sir and madam too (owner, 2 Dec 2026): the screen warns that every caller will be called that.
  */
 export async function saveVoiceWithOptions(ctx: Ctx, language: unknown, voiceId: unknown, options: unknown, heard: unknown): Promise<{ ok: true; data: Picker } | { ok: false; error: OptionsError }> {
   const mode = voicePickerScreens();
@@ -195,7 +195,6 @@ export async function saveVoiceWithOptions(ctx: Ctx, language: unknown, voiceId:
   if (typeof heard !== "string" || !/^[0-9a-f]{8,64}$/.test(heard)) return { ok: false, error: "not_heard" };
   const clean = cleanOptions(options);
   if (!clean) return { ok: false, error: "invalid" };
-  if (isListenOnly(clean.address as never)) return { ok: false, error: "listen_only" };
   try {
     return { ok: true, data: await putVoiceWithOptions(ctx.token, ctx.tenantId, language as PickerLang, voiceId, clean, heard) };
   } catch (error) {

@@ -92,18 +92,20 @@ describe("Use this voice with the options that were heard (server side)", () => 
     expect(await saveVoiceWithOptions(CTX, "te", "te-ramya", { speed: 1.1, address: "andi" }, "9f1c0e2a7b44d3a1")).toEqual({ ok: true, data: picker });
     expect(h.put).toHaveBeenCalledWith("tok", CTX.tenantId, "te", "te-ramya", { speed: 1.1, address: "andi" }, "9f1c0e2a7b44d3a1");
   });
-  it("sir and madam are stopped here (listen only): nothing is sent", async () => {
-    for (const address of ["sir", "madam"]) expect(await saveVoiceWithOptions(CTX, "te", "te-ramya", { address }, "9f1c0e2a7b44d3a1")).toEqual({ ok: false, error: "listen_only" });
-    expect(h.put).not.toHaveBeenCalled();
+  it("sir and madam are sent like andi (owner, 2 Dec 2026): the one PUT carries the chosen word and the heard id", async () => {
+    h.put.mockResolvedValue(picker);
+    for (const address of ["sir", "madam"]) expect((await saveVoiceWithOptions(CTX, "te", "te-ramya", { address }, "9f1c0e2a7b44d3a1")).ok).toBe(true);
+    expect(h.put).toHaveBeenCalledTimes(2);
+    expect(h.put).toHaveBeenLastCalledWith("tok", CTX.tenantId, "te", "te-ramya", { address: "madam" }, "9f1c0e2a7b44d3a1");
   });
   it("no preview id, or one that is not an id, is 'press Hear it' and nothing is sent", async () => {
     for (const heard of [undefined, "", "x", "ZZZZ", 5]) expect(await saveVoiceWithOptions(CTX, "te", "te-ramya", {}, heard)).toEqual({ ok: false, error: "not_heard" });
     expect(h.put).not.toHaveBeenCalled();
   });
-  it("409 options_not_heard and 422 address_not_saveable from the API are their own words", async () => {
+  it("409 options_not_heard is its own word; an API from before the change that still refuses sir/madam (422 address_not_saveable) reads as 'not accepted'", async () => {
     h.put.mockRejectedValueOnce(new ApiRequestError(409, "options_not_heard", "x"));
     expect(await saveVoiceWithOptions(CTX, "te", "te-ramya", {}, "9f1c0e2a7b44d3a1")).toEqual({ ok: false, error: "not_heard" });
     h.put.mockRejectedValueOnce(new ApiRequestError(422, "address_not_saveable", "x"));
-    expect(await saveVoiceWithOptions(CTX, "te", "te-ramya", {}, "9f1c0e2a7b44d3a1")).toEqual({ ok: false, error: "listen_only" });
+    expect(await saveVoiceWithOptions(CTX, "te", "te-ramya", {}, "9f1c0e2a7b44d3a1")).toEqual({ ok: false, error: "invalid" });
   });
 });

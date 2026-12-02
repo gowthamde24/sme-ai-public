@@ -91,15 +91,13 @@ export function previewBody(language: string, voiceId: string, controls: Control
   return body;
 }
 
-/** The same, for a SAVE (`PUT /voices` `options`): `sir` and `madam` are listen-only (422 `address_not_saveable`), so they are not sent as saved; the screen says so beside them. */
+/** The same, for a SAVE (`PUT /voices` `options`): the same values as the preview, every one of them savable (owner, 2 Dec 2026: sir and madam too). */
 export function saveOptions(controls: Controls, o: Options): Record<string, unknown> {
   const body = previewBody("x", "x", controls, o);
   delete body.language;
   delete body.voice_id;
   return body;
 }
-export const LISTEN_ONLY: readonly Address[] = ["sir", "madam"];
-export const isListenOnly = (a: Address | null | undefined): boolean => a === "sir" || a === "madam";
 
 /** Same values (after snapping)? Used to tell whether what is on the screen is what was last heard. */
 export function sameOptions(controls: Controls, a: Options, b: Options): boolean {

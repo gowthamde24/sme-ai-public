@@ -61,7 +61,7 @@ describe("Adjust beside a voice: the controls (C1's voice-options-preview.md)", 
     mount(voiceWith(TE));
     const speed = screen.getByLabelText("Speed") as HTMLInputElement;
     expect([speed.min, speed.max, speed.step, speed.value]).toEqual(["0.75", "1.25", "0.05", "1"]);
-    expect([...(screen.getByLabelText("What it calls the person") as HTMLSelectElement).options].map((o) => o.textContent)).toEqual(["As the call decides", "andi", "sir (listen only)", "madam (listen only)"]);
+    expect([...(screen.getByLabelText("What it calls the person") as HTMLSelectElement).options].map((o) => o.textContent)).toEqual(["As the call decides", "andi", "sir", "madam"]);
   });
   it("starts from what the workspace saved for this voice", () => {
     mount(voiceWith(TE, { savedOptions: { speed: 1.1, address: "andi", style: "calm_caring" } }));
@@ -180,16 +180,31 @@ describe("Use this voice: saves exactly what was heard", () => {
     await press(useBtn());
     expect(use).not.toHaveBeenCalled();
   });
-  it("sir and madam are for listening only: they can be heard, never saved, and the screen says so", async () => {
+  it("sir and madam can be saved (owner, 2 Dec 2026), with a plain warning that every caller will be called that", async () => {
     const { use } = mount(voiceWith(TE));
-    fireEvent.change(screen.getByLabelText("What it calls the person"), { target: { value: "sir" } });
-    expect(screen.getByText("Sir and madam are only for listening. A call uses them when it knows who is speaking.")).toBeInTheDocument();
+    const select = screen.getByLabelText("What it calls the person");
+    expect(screen.getByText("andi until it knows the caller; then sir for men, madam for women.")).toBeInTheDocument(); // the help of 'As the call decides'
+    fireEvent.change(select, { target: { value: "sir" } });
+    expect(screen.getByText("Every caller will be called sir, even if the caller is a woman.")).toBeInTheDocument();
+    expect(screen.queryByText("andi until it knows the caller; then sir for men, madam for women.")).toBeNull();
+    fireEvent.change(select, { target: { value: "madam" } });
+    expect(screen.getByText("Every caller will be called madam, even if the caller is a man.")).toBeInTheDocument();
+    expect(screen.queryByText(/listen/i)).toBeNull(); // no "listen only" anywhere
     await press(hearBtn());
-    expect(document.querySelector("audio")).not.toBeNull();
-    expect(useBtn()).toBeDisabled();
-    expect(useBtn()).toHaveTextContent("Sir and madam are for listening only");
+    expect(useBtn()).not.toBeDisabled();
+    expect(useBtn()).toHaveTextContent("Use this voice with these settings");
     await press(useBtn());
-    expect(use).not.toHaveBeenCalled();
+    expect(use).toHaveBeenCalledWith({ speed: null, volume: null, address: "madam", style: null }, "9f1c0e2a7b44d3a1");
+  });
+  it("the sir/madam warning disappears when the choice goes back to andi or 'as the call decides'", () => {
+    mount(voiceWith(TE));
+    const select = screen.getByLabelText("What it calls the person");
+    fireEvent.change(select, { target: { value: "sir" } });
+    expect(document.querySelector('[data-part="vo-addr-warn"]')).not.toBeNull();
+    fireEvent.change(select, { target: { value: "andi" } });
+    expect(document.querySelector('[data-part="vo-addr-warn"]')).toBeNull();
+    fireEvent.change(select, { target: { value: "auto" } });
+    expect(document.querySelector('[data-part="vo-addr-warn"]')).toBeNull();
   });
   it("the API's refusal is said plainly and nothing is shown as saved", async () => {
     mount(voiceWith(TE), { use: vi.fn(async () => ({ ok: false as const, error: "not_heard" })) as never });

@@ -3,7 +3,7 @@
 import { Loader2 } from "lucide-react"; // (no Play icon here: a third importer of it made the bundler move it into another chunk and the shared chunks of other pages grew by a few bytes)
 import * as React from "react";
 
-import { isListenOnly, sameOptions, saveOptions, snap, type Address, type NumberControl, type OptionPreset, type OptionStyle, type OptionVoice, type Options, type OptionsPreview } from "@/lib/voice-picker/options";
+import { sameOptions, saveOptions, snap, type Address, type NumberControl, type OptionPreset, type OptionStyle, type OptionVoice, type Options, type OptionsPreview } from "@/lib/voice-picker/options";
 
 import { alertBox, btnMain, btnQuiet, fieldHelp, okBox } from "../ui";
 import { makeT, type Words } from "../words";
@@ -18,7 +18,7 @@ const field = "w-full min-h-11 rounded-md border border-edge bg-surface px-3 tex
 /**
  * "Adjust" beside a voice (owner, 2 Dec 2026: "fix the previews so that I can know how it speaks before the call"). Only the controls THIS voice has (C1's `controls`; docs/contracts/voice-options-preview.md), what it does not have in
  * plain words, ONE "Hear it" that plays a short SAMPLE OF THE REAL CALL with EVERY option as it stands (never only the last one changed), and "Use this voice" that saves exactly what was last heard (the API refuses anything else).
- * A change clears the sample: "Press Hear it to hear this setting". Sir and madam are for listening only. A chunk of its own, loaded only when someone presses Adjust. Nothing plays or loads before "Hear it".
+ * A change clears the sample: "Press Hear it to hear this setting". Sir and madam can be saved, with a plain warning that every caller will be called that. A chunk of its own, loaded only when someone presses Adjust. Nothing plays or loads before "Hear it".
  */
 export default function VoiceAdjust({ words, voice, presets, hear, use, onClose }: { words: Words; voice: OptionVoice; presets: readonly OptionPreset[]; hear: HearOptions; use: UseOptions; onClose: () => void }) {
   const t = makeT(words);
@@ -74,7 +74,7 @@ export default function VoiceAdjust({ words, voice, presets, hear, use, onClose 
     });
   };
   const pressUse = () => {
-    if (!heard || !upToDate || isListenOnly(opts.address)) return;
+    if (!heard || !upToDate) return;
     const mark = ++run.current;
     setError(null);
     startBusy(async () => {
@@ -143,7 +143,15 @@ export default function VoiceAdjust({ words, voice, presets, hear, use, onClose 
               </option>
             ))}
           </select>
-          {isListenOnly(opts.address) ? <p className={`${fieldHelp} m-0`}>{t("vo.addr.listen")}</p> : null}
+          {opts.address === "sir" || opts.address === "madam" ? (
+            <p data-part="vo-addr-warn" role="note" className={`${fieldHelp} m-0 font-medium text-ink`}>
+              {t(`vo.addr.warn.${opts.address}`)}
+            </p>
+          ) : (
+            <p data-part="vo-addr-help" className={`${fieldHelp} m-0`}>
+              {t("vo.addr.auto.help")}
+            </p>
+          )}
         </div>
       ) : null}
 
@@ -215,8 +223,8 @@ export default function VoiceAdjust({ words, voice, presets, hear, use, onClose 
       </div>
 
       <div className="flex flex-col gap-2 border-t border-line pt-3">
-        <button type="button" data-part="vo-use" disabled={busy || !upToDate || isListenOnly(opts.address)} onClick={pressUse} className={btnMain}>
-          {isListenOnly(opts.address) ? t("vo.use.listen") : upToDate ? t("vo.use") : t("vo.use.first")}
+        <button type="button" data-part="vo-use" disabled={busy || !upToDate} onClick={pressUse} className={btnMain}>
+          {upToDate ? t("vo.use") : t("vo.use.first")}
         </button>
         {saved ? (
           <p role="status" data-part="vo-saved" className={`${okBox} m-0`}>

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { isListenOnly, parseControls, parseNoControls, parsePreview, parseSavedOptions, previewBody, sameOptions, saveOptions, snap, type Controls } from "./options";
+import { parseControls, parseNoControls, parsePreview, parseSavedOptions, previewBody, sameOptions, saveOptions, snap, type Controls } from "./options";
 
 const SARVAM = { speed: { min: 0.75, max: 1.25, step: 0.05, default: 1.0 }, volume: { min: 0.5, max: 1.5, step: 0.1, default: 1.0 }, pitch: { min: -0.3, max: 0.3, step: 0.05, default: 0 }, variation: { min: 0.3, max: 0.9, step: 0.05, default: 0.5 }, address: ["auto", "andi", "sir", "madam"], style: ["auto", "friendly", "respectful", "quick", "professional", "calm_caring", "cheerful", "confident"] };
 const CARTESIA_TE = { speed: SARVAM.speed, volume: SARVAM.volume, address: SARVAM.address, style: SARVAM.style };
@@ -56,12 +56,9 @@ describe("the request: ALL values in one body, only the controls the voice has",
   it("a save drops language and voice (they are beside it in the PUT) and keeps the same values", () => {
     expect(saveOptions(c, { speed: 1.1, address: "andi" })).toEqual({ speed: 1.1, volume: null, address: "andi", style: null });
   });
-  it("sir and madam are for listening only; the screen asks isListenOnly before it saves", () => {
-    expect(isListenOnly("sir")).toBe(true);
-    expect(isListenOnly("madam")).toBe(true);
-    expect(isListenOnly("andi")).toBe(false);
-    expect(isListenOnly("auto")).toBe(false);
-    expect(isListenOnly(null)).toBe(false);
+  it("sir and madam are saved like andi (owner, 2 Dec 2026): the save body carries them as chosen", () => {
+    for (const address of ["andi", "sir", "madam"] as const) expect(saveOptions(c, { address })).toMatchObject({ address });
+    expect(saveOptions(c, { address: "auto" })).toMatchObject({ address: "auto" });
   });
   it("what is on the screen is what was heard only when every value is the same after rounding", () => {
     expect(sameOptions(c, { speed: 1.1 }, { speed: 1.1, volume: null })).toBe(true);
