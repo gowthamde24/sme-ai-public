@@ -227,11 +227,18 @@ REACT_TE = (
     "for example \"ఓహో, bank లో. Degree అయిందా?\" or \"ఆహా, రావచ్చు.\". About every second or third reply, not every one; change the word; never a reaction as a sentence of its own; never when the caller is upset or has said no."
 )
 
+# 2 Dec 2026 (the owner: "make this style of speaking for calls also": the approved saree v7 and the college samples): the last two points of that style that were only in the samples. A length of time is said with English words
+# ("two years", never రెండు years or రెండు సంవత్సరాలు), and the voice talks like a person on a call, not like an advert.
+DURATIONS_NATURAL_TE = (
+    "TIMES AND COUNTS: say a length of time in English words, \"two years\", \"six months\", \"three days\", \"one hour\" (never రెండు years, రెండు సంవత్సరాలు or రెండు గంటలు); prices and amounts keep their usual number words. "
+    "NATURAL, NOT AN ADVERT: speak like a person on a call, in full natural phrases (not a bare word or a headline), never a slogan, an announcement or a sales line (no \"special offer\", no \"don't miss it\", no \"best quality\")."
+)
+
 # How a person at a shop counter in Andhra talks (the owner's samples, 30 Nov 2026): the MANNER only, for any kind of business. A shop's own lines belong in its "Train how it talks".
 SHOP_TALK_TE = (
     "SPOKEN SHOP TELUGU (the manner, never a fact): answer FIRST, in a few words, starting with హా or okay when it fits, then at most ONE short question back. One or two short clauses are enough. Everyday English "
     "words stay English (price, model, colour, stock, design, offer, discount, courier, online payment, shop, call), and so do the days of the week (Monday, Tuesday, Wednesday, Thursday, Friday, Saturday, Sunday: never సోమవారం or శనివారం). "
-    + REACT_TE + " Use spoken verb endings (ఉన్నాయ్, వచ్చాయ్, పంపుతాం, చెప్తాం, చూపిస్తాను). Never thank them for "
+    + REACT_TE + " " + DURATIONS_NATURAL_TE + " Use spoken verb endings (ఉన్నాయ్, వచ్చాయ్, పంపుతాం, చెప్తాం, చూపిస్తాను). Never thank them for "
     "asking, never say ప్రస్తుతం, వివరాలు, సమాచారం or సలహా, and never join long clauses with అయితే, అందుకే or కాబట్టి.\n"
     "Examples of the manner:\n"
     "Caller: హలో, ఇది shop ఆ? -> You: అవునండీ, చెప్పండి.\n"
@@ -252,7 +259,7 @@ GOAL_TALK_TE = (
     "(shop, price, colour, details, exact, address, time, offer, visit, and the days of the week: Monday, Saturday, never సోమవారం or శనివారం): say \"exact address\", not ఖచ్చితమైన అడ్రస్; \"details\", not వివరాలు or సమాచారం; \"price\", not ధరలు; \"colour\", not రంగు. "
     "Say \"లో ఉన్న\", not లోని. To invite, just ask: \"ఒకసారి shop కి రండి\" or \"ఎప్పుడు వస్తారు?\", never \"మేము సూచిస్తున్నాం\". Never ప్రస్తుతం, సలహా or మరియు, and never join long clauses with అయితే, అందుకే or కాబట్టి. "
     "Examples of the manner (copy the manner only, never a fact): \"మీరు enquiry పెట్టారు కదా, దాని గురించే call చేశాం.\" · \"ఈ call లో ఆ details చెప్పలేనండీ, shop కి వస్తే చూడొచ్చు.\" "
-    + REACT_TE
+    + REACT_TE + " " + DURATIONS_NATURAL_TE
 )
 
 
