@@ -1,7 +1,20 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const h = vi.hoisted(() => ({ role: "owner" }));
+const h = vi.hoisted(() => ({
+  role: "owner",
+  profile: vi.fn(),
+  name: vi.fn(),
+  picker: vi.fn(),
+  auto: vi.fn(),
+}));
+vi.mock("@/lib/auth/session", () => ({ requireUser: async () => ({ accessToken: "tok" }) }));
+vi.mock("@/lib/api/workspace", () => ({ getWorkspaceProfile: (...a: unknown[]) => h.profile(...a) }));
+vi.mock("@/lib/assistant/source", () => ({ readAssistantName: (...a: unknown[]) => h.name(...a) }));
+vi.mock("@/lib/voice-picker/source", () => ({ readVoicePicker: (...a: unknown[]) => h.picker(...a) }));
+vi.mock("@/lib/auto-reply/source", () => ({ readAutoReply: (...a: unknown[]) => h.auto(...a) }));
+vi.mock("../assistant-actions", () => ({ renameAssistantAction: vi.fn() }));
+vi.mock("@/components/v2/app/settings/LazyAssistantNameCard", () => ({ AssistantNameCard: ({ name }: { name: string | null }) => <p data-part="name-card">{name ?? "no name"}</p> }));
 vi.mock("next/navigation", () => ({
   notFound: () => {
     throw new Error("notFound");
@@ -30,8 +43,14 @@ const hrefs = (html: string) => anchors(html).map((x) => x.row);
 const rowHrefs = (html: string) => Object.fromEntries(anchors(html).map((x) => [x.row, x.href]));
 const draw = async (page: (p: never) => Promise<React.ReactElement>, query?: Record<string, string | string[]>) => renderToStaticMarkup(await page(props(query)));
 beforeEach(() => {
+  h.profile.mockReset().mockResolvedValue({ languages: ["te", "en"] });
+  h.name.mockReset().mockResolvedValue("Ravi");
+  h.picker.mockReset().mockResolvedValue({ mode: "ok", data: { gender: "female", voices: [{ id: "te-ramya", language: "te", name: "Ramya", gender: "female" }], choices: { te: "te-ramya" }, active: { te: "te-ramya" } } });
+  h.auto.mockReset().mockResolvedValue({ mode: "ok", data: { enabled: true } });
   h.role = "owner";
   vi.stubEnv("APP_V4", "1");
+  vi.stubEnv("ASSISTANT_SCREENS", "1");
+  vi.stubEnv("VOICE_PICKER_SCREENS", "1");
   vi.stubEnv("JOBS", "1");
   vi.stubEnv("EMPLOYEES", "1");
 });
@@ -70,14 +89,32 @@ describe("the group pages: a promise, at most four rows, ONE More", () => {
     expect(Object.keys(rowHrefs(html))).toEqual(["members", "profile"]);
     expect(html).not.toContain("<details");
   });
-  it("Your assistant: four rows on the training pages, employees, quote rules and Everything it did behind More; not for Sales or Viewers", async () => {
+  it("Your assistant: the name field, then rows that SAY where things stand (languages, voice, what it may do on its own) with one Change each; knowledge, practice, employees, quote rules and Everything it did behind More; not for Sales or Viewers", async () => {
     const html = await draw(AssistantGroup as never);
+    expect(html).toContain('data-part="name-card"');
+    expect(html).toContain("Ravi");
+    expect(html).toContain("తెలుగు, English");
+    expect(html).toContain("Ramya, a woman&#x27;s voice");
+    expect(html).toContain("Answers routine WhatsApp messages by itself.");
+    expect([...html.matchAll(/<li data-row="([a-z]+)"/g)].map((m) => m[1])).toEqual(["langs", "voice", "auto"]);
+    expect(html.match(/>Change</g)?.length).toBe(3);
     const r = rowHrefs(html);
-    expect(Object.keys(r)).toEqual(["voice", "knowledge", "rules", "practice", "employees", "quotes", "activity"]);
-    expect(r.voice).toBe(`${B}/ai-team/training?section=voice`);
-    expect(html).toContain("More (3)");
+    expect(Object.keys(r)).toEqual(["knowledge", "practice", "employees", "quotes", "activity"]);
+    expect(html).toContain(`href="${B}/ai-team/training?section=voice"`);
+    expect(html).toContain(`href="${B}/ai-team/training?section=rules"`);
+    expect(html).toContain("More (5)");
     h.role = "viewer";
     await expect(draw(AssistantGroup as never)).rejects.toThrow("notFound");
+  });
+  it("automatic replies off says the assistant asks first; a read that fails says so in its own row and never guesses", async () => {
+    h.auto.mockResolvedValue({ mode: "ok", data: { enabled: false } });
+    expect(await draw(AssistantGroup as never)).toContain("Asks you first. Nothing goes out on WhatsApp without your OK.");
+    h.picker.mockRejectedValue(new Error("down"));
+    h.profile.mockResolvedValue(null);
+    h.auto.mockResolvedValue({ mode: "unavailable" });
+    const html = await draw(AssistantGroup as never);
+    expect(html.match(/Could not be read just now\./g)?.length).toBe(3);
+    expect(html.match(/>Change</g)?.length).toBe(3); // the way to change it is still there
   });
   it("Calls and messages: phone number, night hours (Owner only), alerts, limits; do-not-call behind More; an Admin has no night-hours row", async () => {
     let r = rowHrefs(await draw(CallsGroup as never));
@@ -100,7 +137,7 @@ describe("the group pages: a promise, at most four rows, ONE More", () => {
     vi.stubEnv("EMPLOYEES", "");
     vi.stubEnv("APP_V4", "");
     vi.stubEnv("JOBS", "");
-    expect(Object.keys(rowHrefs(await draw(AssistantGroup as never)))).toEqual(["voice", "knowledge", "rules", "practice", "quotes"]);
+    expect(Object.keys(rowHrefs(await draw(AssistantGroup as never)))).toEqual(["knowledge", "practice", "quotes"]);
     expect(Object.keys(rowHrefs(await draw(CallsGroup as never)))).toEqual(["phone", "night"]);
   });
   it("no group page has more than four rows before More", async () => {

@@ -154854,5 +154854,126 @@
    "hi": "draft",
    "kn": "draft"
   }
+ },
+ "sg.v.change": {
+  "en": "Change",
+  "te": "మార్చండి",
+  "hi": "बदलें",
+  "kn": "ಬದಲಾಯಿಸಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "sg.v.unread": {
+  "en": "Could not be read just now.",
+  "te": "ఇప్పుడు చదవలేకపోయాం.",
+  "hi": "अभी पढ़ा नहीं जा सका।",
+  "kn": "ಈಗ ಓದಲಾಗಲಿಲ್ಲ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "sg.v.values": {
+  "en": "Where things stand",
+  "te": "ప్రస్తుతం ఎలా ఉంది",
+  "hi": "अभी क्या स्थिति है",
+  "kn": "ಈಗ ಹೇಗಿದೆ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "sg.v.langs": {
+  "en": "Languages it speaks",
+  "te": "అది మాట్లాడే భాషలు",
+  "hi": "जिन भाषाओं में वह बोलता है",
+  "kn": "ಅದು ಮಾತಾಡುವ ಭಾಷೆಗಳು",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "sg.v.voice": {
+  "en": "Voice",
+  "te": "వాయిస్",
+  "hi": "आवाज़",
+  "kn": "ವಾಯ್ಸ್",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "sg.v.voice.woman": {
+  "en": "{name}, a woman's voice",
+  "te": "{name}, ఆడ వాయిస్",
+  "hi": "{name}, महिला की आवाज़",
+  "kn": "{name}, ಮಹಿಳಾ ವಾಯ್ಸ್",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "sg.v.voice.man": {
+  "en": "{name}, a man's voice",
+  "te": "{name}, మగ వాయిస్",
+  "hi": "{name}, पुरुष की आवाज़",
+  "kn": "{name}, ಪುರುಷ ವಾಯ್ಸ್",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "sg.v.auto": {
+  "en": "What it may do on its own",
+  "te": "అది తనంతట తాను ఏం చేయవచ్చు",
+  "hi": "वह अपने आप क्या कर सकता है",
+  "kn": "ತಾನೇ ಏನು ಮಾಡಬಹುದು",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "sg.v.auto.on": {
+  "en": "Answers routine WhatsApp messages by itself. Anything about money, a promise or a complaint waits for you.",
+  "te": "రొటీన్ WhatsApp మెసేజ్‌లకు తనంతట తాను జవాబిస్తుంది. డబ్బు, వాగ్దానం, ఫిర్యాదు గురించి ఏదైనా మీ కోసం ఆగుతుంది.",
+  "hi": "रूटीन WhatsApp संदेशों का जवाब अपने आप देता है। पैसे, वादे या शिकायत की कोई भी बात आपके लिए रुकी रहती है।",
+  "kn": "ಸಾಮಾನ್ಯ WhatsApp ಸಂದೇಶಗಳಿಗೆ ತಾನೇ ಉತ್ತರಿಸುತ್ತದೆ. ಹಣ, ಮಾತು ಅಥವಾ ದೂರಿನ ಬಗ್ಗೆ ಏನಾದರೂ ನಿಮಗಾಗಿ ಕಾಯುತ್ತದೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "sg.v.auto.off": {
+  "en": "Asks you first. Nothing goes out on WhatsApp without your OK.",
+  "te": "ముందు మిమ్మల్ని అడుగుతుంది. మీ OK లేకుండా WhatsApp లో ఏదీ వెళ్లదు.",
+  "hi": "पहले आपसे पूछता है। आपकी OK के बिना WhatsApp पर कुछ नहीं जाता।",
+  "kn": "ಮೊದಲು ನಿಮ್ಮನ್ನು ಕೇಳುತ್ತದೆ. ನಿಮ್ಮ OK ಇಲ್ಲದೆ WhatsApp ನಲ್ಲಿ ಏನೂ ಹೋಗುವುದಿಲ್ಲ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "sg.v.name": {
+  "en": "Its name",
+  "te": "దాని పేరు",
+  "hi": "उसका नाम",
+  "kn": "ಅದರ ಹೆಸರು",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
  }
 }

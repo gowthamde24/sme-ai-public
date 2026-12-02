@@ -9,7 +9,7 @@ import { escalate } from "@/lib/api/failure";
 import { requireUser } from "@/lib/auth/session";
 
 /** What every settings group page needs: the signed-in person, their role in this workspace, the language and the words (`sg.`). A rejected session goes to sign-in; an unknown workspace is a 404. */
-export async function groupContext(tenantId: string): Promise<{ lang: string; role: string; admin: boolean; base: string; words: Record<string, string> }> {
+export async function groupContext(tenantId: string): Promise<{ lang: Awaited<ReturnType<typeof getLang>>; role: string; admin: boolean; base: string; words: Record<string, string> }> {
   const user = await requireUser();
   if (!isCanonicalUuid(tenantId)) notFound();
   let role: string;
