@@ -127,7 +127,7 @@ def parse(raw: Mapping[str, Any], voice: CatalogueVoice, *, saving: bool = False
     if unknown:
         raise OptionError("option_not_supported", "This option does not exist.", unknown)
     values: dict[str, float | None] = {}
-    for name, (lo, hi, step, _default) in CONTROLS.items():
+    for name, (lo, hi, _step, _default) in CONTROLS.items():
         value = raw.get(name)
         if value is None:
             values[name] = None

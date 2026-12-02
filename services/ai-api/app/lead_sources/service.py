@@ -165,11 +165,14 @@ class LeadSourcesService:
         service_account_email: str | None = None,
         indiamart_available: bool = False,
         indiamart_push: bool = False,
+        sheet_sync_every_min: int = 5,
         billing: Any = None,
         matcher: mp.ColumnMatcher | None = None,
         after_arrival: Callable[[str], Any] | None = None,
     ) -> None:
         self.repo = repo
+        self.sheet_sync_every_min = sheet_sync_every_min
+        self._sync_asked: dict[str, float] = {}
         self.sheets = sheets
         self.dnd = dnd
         self.key_ring = key_ring
@@ -1058,16 +1061,32 @@ class LeadSourcesService:
             },
         ))
 
-    @staticmethod
-    def _sheet_link_out(item: dict[str, Any]) -> dict[str, Any]:
+    def _sheet_link_out(self, item: dict[str, Any]) -> dict[str, Any]:
         """What a link answers: the database's row also holds the consent id and the column mapping, which are the link's own business and not part of the answer (2 Dec 2026: the strict answer model refused them and every
         create, list, pause and resume was a 500 although the link had been made)."""
-        return {k: v for k, v in item.items() if k not in ("consent_id", "mapping")}
+        out = {k: v for k, v in item.items() if k not in ("consent_id", "mapping")}
+        out["sync_every_min"] = self.sheet_sync_every_min
+        last = out.get("last_synced_at")
+        if out.get("status") == "active" and isinstance(last, str):   # the database knows no interval: the page's "next read" follows the setting
+            try:
+                out["next_sync_at"] = (datetime.fromisoformat(last) + timedelta(minutes=self.sheet_sync_every_min)).isoformat()
+            except ValueError:
+                pass
+        return out
 
     def sheet_links(self, token: str, tenant_id: uuid.UUID) -> list[dict[str, Any]]:
         return [self._sheet_link_out(item) for item in self.repo.sheet_links(token, tenant_id)]
 
+    SYNC_NOW_GAP_S = 30.0
+
     def sheet_link_action(self, token: str, tenant_id: uuid.UUID, link_id: uuid.UUID, action: str) -> dict[str, Any]:
+        if action == "sync_now":
+            now = time.monotonic()
+            if now - self._sync_asked.get(str(link_id), -1e9) < self.SYNC_NOW_GAP_S:
+                raise ApiError(429, "sync_too_soon", "This sheet was just asked to be read. Give it half a minute.")
+            if len(self._sync_asked) > 2000:
+                self._sync_asked = {k: v for k, v in self._sync_asked.items() if now - v < self.SYNC_NOW_GAP_S}
+            self._sync_asked[str(link_id)] = now
         return self._sheet_link_out(self.repo.sheet_link_action(token, tenant_id, link_id, action))
 
 

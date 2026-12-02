@@ -1269,6 +1269,21 @@
             }
           ],
           "title": "Next Sync At"
+        },
+        "sync_every_min": {
+          "title": "Sync Every Min",
+          "type": "integer"
+        },
+        "report": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/SheetReport"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
         }
       },
       "required": [
@@ -1280,7 +1295,8 @@
         "last_result",
         "last_error",
         "created_at",
-        "next_sync_at"
+        "next_sync_at",
+        "sync_every_min"
       ],
       "title": "SheetLinkOut",
       "type": "object"
@@ -1336,6 +1352,83 @@
         "available"
       ],
       "title": "SheetModeOut",
+      "type": "object"
+    },
+    "SheetReport": {
+      "additionalProperties": false,
+      "description": "What the last pass over the sheet did, row by row where the worker knows it (2 Dec 2026). Row numbers are the sheet's own (the header is row 1). Never a cell's text.",
+      "properties": {
+        "rows_read": {
+          "title": "Rows Read",
+          "type": "integer"
+        },
+        "added": {
+          "title": "Added",
+          "type": "integer"
+        },
+        "merged": {
+          "title": "Merged",
+          "type": "integer"
+        },
+        "already_imported": {
+          "title": "Already Imported",
+          "type": "integer"
+        },
+        "other_not_added": {
+          "title": "Other Not Added",
+          "type": "integer"
+        },
+        "skipped": {
+          "items": {
+            "$ref": "#/$defs/SheetSkip"
+          },
+          "title": "Skipped",
+          "type": "array"
+        },
+        "skipped_total": {
+          "title": "Skipped Total",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "rows_read",
+        "added",
+        "merged",
+        "already_imported",
+        "other_not_added",
+        "skipped",
+        "skipped_total"
+      ],
+      "title": "SheetReport",
+      "type": "object"
+    },
+    "SheetSkip": {
+      "additionalProperties": false,
+      "properties": {
+        "row": {
+          "title": "Row",
+          "type": "integer"
+        },
+        "reason": {
+          "enum": [
+            "no_phone",
+            "phone_unreadable",
+            "duplicate_in_file"
+          ],
+          "title": "Reason",
+          "type": "string"
+        },
+        "kept_by_email": {
+          "default": false,
+          "title": "Kept By Email",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "row",
+        "reason"
+      ],
+      "title": "SheetSkip",
       "type": "object"
     },
     "SourceCreate": {

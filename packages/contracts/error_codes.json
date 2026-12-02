@@ -6160,6 +6160,18 @@
       "extras": []
     },
     {
+      "code": "sync_too_soon",
+      "statuses": [
+        429
+      ],
+      "areas": [
+        "lead_sources"
+      ],
+      "default_message": "This sheet was just asked to be read. Give it half a minute.",
+      "wait": true,
+      "extras": []
+    },
+    {
       "code": "takeover_unavailable",
       "statuses": [
         409

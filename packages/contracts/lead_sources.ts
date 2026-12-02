@@ -188,6 +188,8 @@ export interface SheetLinkOut {
   last_error: "sheet_not_public" | "columns_changed" | "unreachable" | "too_large" | null;
   created_at: string;
   next_sync_at: string | null;
+  sync_every_min: number;
+  report?: SheetReport | null;
 }
 
 export interface SheetLinksOut {
@@ -198,6 +200,22 @@ export interface SheetModeOut {
   mode: "anyone_with_link" | "published_csv" | "service_account";
   available: boolean;
   service_account_email?: string | null;
+}
+
+export interface SheetReport {
+  rows_read: number;
+  added: number;
+  merged: number;
+  already_imported: number;
+  other_not_added: number;
+  skipped: SheetSkip[];
+  skipped_total: number;
+}
+
+export interface SheetSkip {
+  row: number;
+  reason: "no_phone" | "phone_unreadable" | "duplicate_in_file";
+  kept_by_email?: boolean;
 }
 
 export interface SourceCreate {

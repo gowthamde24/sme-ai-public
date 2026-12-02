@@ -62,8 +62,9 @@ def activity(ctx: AnyMember, runtime: RuntimeDep, response: Response,
 
 
 def _activity_row(row: dict[str, Any]) -> dict[str, Any]:
-    """The contract has two kinds: `first` (this arrival made the lead) and `repeat` (a known person enquired again). The database holds three words for the second: `repeat` (an import) and `again` (a live source: 980500_repeat_enquiry);
-    both are a repeat to the page (2 Dec 2026: 'again' was not in the model, the whole list answered 500)."""
+    """`first`: this arrival made the lead; `repeat`: a known person enquired again.
+    The database holds `repeat` (an import) and `again` (a live source, migration 980500);
+    both are a repeat to the page. 2 Dec 2026: the model lacked `again`; the list gave 500."""
     return {**row, "kind": "first" if row.get("kind") == "first" else "repeat"}
 
 

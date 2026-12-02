@@ -713,3 +713,50 @@ def test_every_answer_about_a_sheet_link_is_the_strict_model_even_though_the_dat
     assert synced.status_code == 202 and synced.json()["status"] == "queued"
     again = client.post(T + "/lead-sheet-links", json=body, headers=auth("a_owner"))
     assert again.status_code == 201 and len(repo.links) == 1, "a retry with the same link id is the same link, never a second one"
+
+
+SHEET_WITH_BAD_CELLS = "Name,Phone,Email\nRavi,98765 43210,ravi@example.test\nAnita,#ERROR!,anita@example.test\nBob,,\nCara,#N/A,\nRavi Again,098765-43210,\n"
+
+
+def test_a_sheet_pass_keeps_an_honest_report_by_row_and_an_error_cell_is_never_a_phone() -> None:
+    """2 Dec 2026: a sheet row whose phone cell was #ERROR! vanished without a word and the page counted it. Now the link says: rows read, added, and every row the worker could not use, with its row number and reason."""
+    sheets = FakeSheetFetcher({SHEET_ID: SHEET_WITH_BAD_CELLS})
+    client, repo, service = world(sheets=sheets)
+    link_id = str(uuid.uuid4())
+    made = client.post(T + "/lead-sheet-links", json={"link_id": link_id, "sheet_url": SHEET_URL, "mapping": {"name": 0, "phone": 1, "email": 2}}, headers=auth("a_owner"))
+    assert made.status_code == 201, made.text
+    assert made.json()["report"] is None and made.json()["sync_every_min"] == 5
+    assert SheetSync(service).run("worker-token") == 1
+    assert repo.due_asked == 5
+    phones = [c.get("phone") for c in repo.contacts.values()] if isinstance(repo.contacts, dict) else [c.get("phone") for c in repo.contacts]
+    assert not any("#" in str(p) for p in phones)
+    item = client.get(T + "/lead-sheet-links", headers=auth("a_owner")).json()["items"][0]
+    report = item["report"]
+    assert report["rows_read"] == 5
+    by_row = {s["row"]: s for s in report["skipped"]}
+    assert by_row[3] == {"row": 3, "reason": "phone_unreadable", "kept_by_email": True}
+    assert by_row[4]["reason"] == "no_phone" and not by_row[4]["kept_by_email"]
+    assert by_row[5]["reason"] == "phone_unreadable" and not by_row[5]["kept_by_email"]
+    assert by_row[6]["reason"] == "duplicate_in_file"
+    assert report["skipped_total"] == 3   # rows 4, 5, 6 (row 3 went on by its e-mail)
+    assert item["next_sync_at"] is not None and item["sync_every_min"] == 5
+
+
+def test_error_cells_are_unreadable_whatever_the_error_is() -> None:
+    from app.lead_sources.reading import is_error_cell
+
+    for cell in ("#ERROR!", " #N/A ", "#VALUE!", "#REF!", "#NAME?", "#DIV/0!", "#NUM!", "#NULL!"):
+        assert is_error_cell(cell), cell
+    for cell in ("98765 43210", "#1 shop", "", "+91 98765 43210"):
+        assert not is_error_cell(cell), cell
+
+
+def test_sync_now_can_be_asked_once_in_half_a_minute_per_link() -> None:
+    sheets = FakeSheetFetcher({SHEET_ID: CSV})
+    client, _, _ = world(sheets=sheets)
+    link_id = str(uuid.uuid4())
+    client.post(T + "/lead-sheet-links", json={"link_id": link_id, "sheet_url": SHEET_URL, "mapping": {"name": 0, "phone": 1}}, headers=auth("a_owner"))
+    first = client.post(T + f"/lead-sheet-links/{link_id}/sync", headers=auth("a_owner"))
+    again = client.post(T + f"/lead-sheet-links/{link_id}/sync", headers=auth("a_admin"))
+    assert first.status_code == 202 and again.status_code == 429 and again.json()["error"]["code"] == "sync_too_soon"
+    assert client.post(T + f"/lead-sheet-links/{link_id}/pause", headers=auth("a_owner")).status_code == 200   # other actions are not limited

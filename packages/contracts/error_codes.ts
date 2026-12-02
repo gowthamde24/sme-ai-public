@@ -495,6 +495,7 @@ export const API_ERROR_CODES = [
   "suggestion_changed",
   "suppression_key_not_configured",
   "suppression_unavailable",
+  "sync_too_soon",
   "takeover_unavailable",
   "talk_training_invalid",
   "talk_training_unavailable",

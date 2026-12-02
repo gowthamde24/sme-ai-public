@@ -199,7 +199,7 @@ class FakeLeadSourcesRepository:
 
     def sheet_link_create(self, token: str, tenant_id: uuid.UUID, args: dict[str, Any]) -> dict[str, Any]:
         lid = args["p_id"]
-        self.links[lid] = {"id": lid, "status": "active", "source": "google_sheet", "last_synced_at": None, "last_row_count": None, "last_result": None, "last_error": None, "created_at": "2026-10-27T10:00:00+00:00", "next_sync_at": "2026-10-27T10:15:00+00:00", "sheet_id": args["p_sheet_id"], "gid": args["p_gid"], "consent_id": args["p_consent_id"], "mapping": args["p_mapping"], "header_sha": args["p_header_sha"], "args": args}
+        self.links[lid] = {"id": lid, "status": "active", "source": "google_sheet", "last_synced_at": None, "last_row_count": None, "last_result": None, "last_error": None, "report": None, "created_at": "2026-10-27T10:00:00+00:00", "next_sync_at": "2026-10-27T10:15:00+00:00", "sheet_id": args["p_sheet_id"], "gid": args["p_gid"], "consent_id": args["p_consent_id"], "mapping": args["p_mapping"], "header_sha": args["p_header_sha"], "args": args}
         return {k: v for k, v in self.links[lid].items() if k not in ("sheet_id", "gid", "header_sha", "args")}   # (the database's own json: 2 Dec 2026 it holds consent_id and mapping too, which the fake had hidden)
 
     def sheet_links(self, token: str, tenant_id: uuid.UUID) -> list[dict[str, Any]]:
@@ -245,7 +245,8 @@ class FakeLeadSourcesRepository:
         self.unparsed_.append({"id": uuid.uuid4(), "source_id": sid, "subject": subject, "body": body})
         return {"status": "kept"}
 
-    def sheets_due(self, worker_token: str, limit: int) -> list[dict[str, Any]]:
+    def sheets_due(self, worker_token: str, limit: int, every_min: int) -> list[dict[str, Any]]:
+        self.due_asked = every_min
         return [{"id": k["id"], "sheet_id": k["sheet_id"], "gid": k["gid"], "mapping": k["mapping"], "header_sha": k["header_sha"]} for k in self.links.values() if k["status"] == "active" and k["last_synced_at"] is None][:limit]
 
     def sheet_apply(self, worker_token: str, link_id: uuid.UUID, rows: list[dict[str, Any]], header_sha: str) -> dict[str, Any]:
@@ -256,6 +257,10 @@ class FakeLeadSourcesRepository:
         out = self._core("google_sheet", link["args"]["p_consent_id"], rows, False, False) if rows else {"counts": {}}
         link["last_synced_at"], link["last_row_count"], link["last_result"], link["last_error"] = "2026-10-27T10:30:00+00:00", len(rows), out["counts"], None
         return {"status": "done", "counts": out["counts"]}
+
+    def sheet_report(self, worker_token: str, link_id: uuid.UUID, report: dict[str, Any]) -> bool:
+        self.links[str(link_id)]["report"] = report
+        return True
 
     def sheet_failed(self, worker_token: str, link_id: uuid.UUID, error: str) -> bool:
         link = self.links[str(link_id)]

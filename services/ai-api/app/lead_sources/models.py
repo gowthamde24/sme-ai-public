@@ -237,6 +237,23 @@ class SheetLinkIn(_Strict):
     cost_per_lead_paise: Annotated[int, Field(ge=0, le=10_000_000)] | None = None
 
 
+class SheetSkip(_Strict):
+    row: int
+    reason: Literal["no_phone", "phone_unreadable", "duplicate_in_file"]
+    kept_by_email: bool = False   # the phone cell could not be read but the e-mail was, so the row still went on
+
+
+class SheetReport(_Strict):
+    """What the last pass over the sheet did, row by row where the worker knows it (2 Dec 2026). Row numbers are the sheet's own (the header is row 1). Never a cell's text."""
+    rows_read: int
+    added: int
+    merged: int
+    already_imported: int
+    other_not_added: int          # rows the database turned away (no consent, do-not-call, invalid ...)
+    skipped: list[SheetSkip]
+    skipped_total: int            # may be more than `skipped` lists (the list holds the first 50)
+
+
 class SheetLinkOut(_Strict):
     id: ApiUuid
     status: Literal["active", "paused", "needs_attention"]
@@ -247,6 +264,8 @@ class SheetLinkOut(_Strict):
     last_error: Literal["sheet_not_public", "columns_changed", "unreachable", "too_large"] | None
     created_at: datetime
     next_sync_at: datetime | None
+    sync_every_min: int
+    report: SheetReport | None = None
 
 
 class SheetLinksOut(_Strict):

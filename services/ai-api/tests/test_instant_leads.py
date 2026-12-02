@@ -2,6 +2,7 @@
 The database decides who reads and what counts (pgTAP 305); here: the tabs' words, the pages, and
 honest calling states."""
 
+# ruff: noqa: E501
 from __future__ import annotations
 
 import uuid
