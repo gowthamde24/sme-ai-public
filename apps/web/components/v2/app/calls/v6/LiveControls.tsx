@@ -1,5 +1,6 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import * as React from "react";
 
 import { EndCall, TakeOver } from "../CallClient";
@@ -25,6 +26,9 @@ export function LiveControls({ words, whisper, end, takeOver, ringing }: LiveCon
   const t = makeT(words);
   const [text, setText] = React.useState("");
   const [sent, setSent] = React.useState<"idle" | "ok" | "err">("idle");
+  // what was whispered in this panel (the API keeps the last five for the call, so the list does the same): the page cannot show them back, and a person who typed one wants to see it went
+  const [said, setSaid] = React.useState<{ at: string; text: string }[]>([]);
+  const router = useRouter();
   const [busy, start] = React.useTransition();
   return (
     <section className="flex flex-col gap-3 rounded-xl border border-line bg-surface-2 p-4" data-part="live-controls" aria-label={t("calls6.live.controls")}>
@@ -42,7 +46,11 @@ export function LiveControls({ words, whisper, end, takeOver, ringing }: LiveCon
             start(async () => {
               const r = await whisper(words).catch(() => ({ ok: false as const, error: "down" }));
               setSent(r.ok ? "ok" : "err");
-              if (r.ok) setText("");
+              if (r.ok) {
+                setText("");
+                setSaid((l) => [...l.slice(-4), { at: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }), text: words }]);
+                router.refresh(); // read the call again at once: the lines that follow are the assistant's answer to it
+              }
             });
           }}
         >
@@ -57,13 +65,25 @@ export function LiveControls({ words, whisper, end, takeOver, ringing }: LiveCon
           </div>
           {sent === "ok" ? (
             <p role="status" className="m-0 text-sm font-medium text-green-text">
-              {t("calls6.whisper.sent")}
+              {t("calls6.whisper.status")}
             </p>
           ) : null}
           {sent === "err" ? (
             <p role="alert" className="m-0 text-sm font-medium text-red-text">
               {t("calls6.whisper.err")}
             </p>
+          ) : null}
+          {said.length > 0 ? (
+            <div data-part="whisper-list" className="flex flex-col gap-1">
+              <p className="m-0 text-xs font-semibold text-muted">{t("calls6.whisper.list")}</p>
+              <ul className="m-0 flex list-none flex-col gap-0.5 p-0 text-sm text-ink">
+                {said.map((w, i) => (
+                  <li key={`${w.at}-${i}`}>
+                    <span className="tabular-nums text-muted">{w.at}</span> {w.text}
+                  </li>
+                ))}
+              </ul>
+            </div>
           ) : null}
         </form>
       ) : null}

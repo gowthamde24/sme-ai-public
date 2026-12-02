@@ -301,14 +301,42 @@ describe("the live panel", () => {
     expect(p.querySelector('[data-part="call-recording"]')).toBeNull();
     expect(p.querySelector('[data-part="call-actions"]')).toBeNull();
   });
-  it("Whisper sends the words through the action and says only the assistant hears it", async () => {
+  it("Whisper sends the words through the action, says it was SENT (never 'used'), lists it and reads the call again at once", async () => {
+    nav.refresh.mockClear();
     const c = controls();
     render(<LiveControls words={W} {...c} />);
     fireEvent.change(screen.getByLabelText("Whisper to your assistant"), { target: { value: "  Offer the Saturday visit " } });
     await act(async () => void fireEvent.click(screen.getByRole("button", { name: "Whisper" })));
     expect(c.whisper).toHaveBeenCalledWith("Offer the Saturday visit");
-    expect(screen.getByRole("status")).toHaveTextContent("Only your assistant hears it, not the caller.");
+    expect(screen.getByRole("status")).toHaveTextContent("Sent to your assistant. It follows it from its next sentence.");
+    expect(screen.getByRole("status")).not.toHaveTextContent(/used|delivered|heard it/i);
     expect(screen.getByLabelText("Whisper to your assistant")).toHaveValue("");
+    const list = document.querySelector('[data-part="whisper-list"]') as HTMLElement;
+    expect(list).toHaveTextContent("You whispered (the caller does not hear this)");
+    expect(list).toHaveTextContent("Offer the Saturday visit");
+    expect(nav.refresh).toHaveBeenCalledTimes(1);
+  });
+  it("only the last five whispers stay listed (the API keeps five)", async () => {
+    nav.refresh.mockClear();
+    const c = controls();
+    render(<LiveControls words={W} {...c} />);
+    for (let i = 1; i <= 6; i++) {
+      fireEvent.change(screen.getByLabelText("Whisper to your assistant"), { target: { value: `Note ${i}` } });
+      await act(async () => void fireEvent.click(screen.getByRole("button", { name: "Whisper" })));
+    }
+    const items = document.querySelectorAll('[data-part="whisper-list"] li');
+    expect(items).toHaveLength(5);
+    expect(items[0]).toHaveTextContent("Note 2");
+    expect(items[4]).toHaveTextContent("Note 6");
+  });
+  it("a refused whisper is not listed and does not read the page", async () => {
+    nav.refresh.mockClear();
+    const bad = controls({ whisper: vi.fn(async () => ({ ok: false as const, error: "not_here" })) });
+    render(<LiveControls words={W} {...bad} />);
+    fireEvent.change(screen.getByLabelText("Whisper to your assistant"), { target: { value: "Late" } });
+    await act(async () => void fireEvent.click(screen.getByRole("button", { name: "Whisper" })));
+    expect(document.querySelector('[data-part="whisper-list"]')).toBeNull();
+    expect(nav.refresh).not.toHaveBeenCalled();
   });
   it("a refused whisper says so, and the button waits for words", async () => {
     const c = controls({ whisper: vi.fn(async () => ({ ok: false as const, error: "not_here" })) });
