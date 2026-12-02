@@ -10,7 +10,8 @@ export type SampleLine = { who: SampleSide; start: number; end: number; text: st
 /** Which way the call went. Outgoing calls (the assistant calling leads) are not available yet: they are shown apart, as "coming soon". A manifest without `direction` means incoming. */
 export type SampleDirection = "incoming" | "outgoing";
 /** The two voices' names (manifest `voices`), when it gives them. */
-export type SampleVoices = { assistant: string | null; customer: string | null };
+/** `tuned`: the voice is one of the ten Stack19 has tuned by ear for phone calls (the manifest says so; absent = not tuned, so nothing is claimed). */
+export type SampleVoices = { assistant: string | null; customer: string | null; tuned: { assistant: boolean; customer: boolean } };
 export type SampleCall = { id: string; language: SampleCallLang; title: Partial<Record<string, string>> & { en: string }; src: string; seconds: number; lines: SampleLine[]; direction: SampleDirection; /** a pack's business type (a closed word), when the manifest gives one the website has a word for */ type: SampleType | null; voices: SampleVoices };
 /** The kinds of sample the website has its own title for, used when the manifest gives none: kind -> the title's string key (sample-cards.json, data). */
 export const SAMPLE_CARD_TITLES = sampleCards;

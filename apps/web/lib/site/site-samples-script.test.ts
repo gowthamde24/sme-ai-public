@@ -1,13 +1,18 @@
 import { describe, expect, it } from "vitest";
 
 import { parseSampleManifest } from "./sample-calls";
-// @ts-expect-error a plain script (no types)
-import { convertManifest, convertSample, TYPE_OF } from "../../scripts/site-samples.mjs";
+import * as script from "../../scripts/site-samples.mjs";
 import { SAMPLE_TYPE_WORDS } from "./sample-calls-types";
+
+// the plain script is typed loosely here: its answers are { entry } or { skip } and the tests read both
+type Out = { entry?: Record<string, any>; skip?: string; source?: unknown }; // eslint-disable-line @typescript-eslint/no-explicit-any
+const convertSample = script.convertSample as unknown as (s: unknown, o?: Record<string, unknown>) => Out;
+const convertManifest = script.convertManifest as unknown as (j: unknown, o?: Record<string, unknown>) => any; // eslint-disable-line @typescript-eslint/no-explicit-any
+const TYPE_OF = script.TYPE_OF as Record<string, string>;
 
 const sample = (over: Record<string, unknown> = {}) => ({
   id: "clinic-appointment-te", title: "Clinic: booking an appointment", business_type: "clinic", language: "te", direction: "incoming",
-  voices: { assistant: { name: "Kavitha", engine: "x" }, customer: { name: "Divya", engine: "y" } },
+  voices: { assistant: { name: "Kavitha", voice_code: "te-kavitha", engine: "x" }, customer: { name: "Divya", voice_code: "te-divya", engine: "y" } },
   audio: { real: { file: "~/x/real.mp3", seconds: 60.1 }, fast: { file: "~/x/fast.mp3", seconds: 56.8 } }, recommended_for_site: "real",
   transcript: [{ who: "assistant", text: "a", start_s: 0.5, end_s: 4 }, { who: "customer", text: "b", start_s: 5, end_s: 8 }],
   depends_on_caller_number_fix: false, do_not_publish_until_lifted_per_file_by_planner: false, ...over,
@@ -29,12 +34,23 @@ describe("the script that prepares the website's samples from C1's manifest", ()
   });
   it("every business word it maps to is a type the website has a word for; an unknown word gives no label, the sample stays", () => {
     for (const id of Object.values(TYPE_OF)) expect(Object.hasOwn(SAMPLE_TYPE_WORDS, id as string), String(id)).toBe(true);
-    expect(convertSample(sample({ business_type: "recruitment" })).entry.business_type).toBeUndefined();
+    expect(convertSample(sample({ business_type: "recruitment" })).entry?.business_type).toBeUndefined();
   });
   it("what it writes is what the page reads", () => {
     const { manifest, files } = convertManifest({ samples: [sample(), sample({ id: "out-te", direction: "outgoing" }), sample({ id: "held", do_not_publish_until_lifted_per_file_by_planner: true })] });
     expect(files.map((f: string[]) => f[1])).toEqual(["clinic-appointment-te.mp3", "out-te.mp3"]);
     const read = parseSampleManifest(manifest, () => true);
     expect(read.map((e) => [e.id, e.direction, e.type, e.voices.assistant])).toEqual([["clinic-appointment-te", "incoming", "clinic", "Kavitha"], ["out-te", "outgoing", "clinic", "Kavitha"]]);
+  });
+
+  it("a voice is marked tuned ONLY when its id is one of the ten that have a tuned preset (lib/site/tuned-voices.json); no other voice, and no voice without an id", () => {
+    const entry = convertSample(sample({ voices: { assistant: { name: "Shalini", voice_code: "en-shalini" }, customer: { name: "Divya", voice_code: "te-divya" } } })).entry;
+    expect(entry?.voices).toEqual([{ role: "assistant", name: "Shalini", tuned: false }, { role: "customer", name: "Divya", tuned: true }]);
+    const none = convertSample(sample({ voices: { assistant: { name: "A" }, customer: { name: "B", voice_code: "te-divya_call1" } } })).entry;
+    expect(none?.voices.map((v: { tuned: boolean }) => v.tuned)).toEqual([false, false]);
+  });
+  it("every sample marked do_not_publish_until_lifted_per_file_by_planner stays out (the planner lifts the mark file by file)", () => {
+    expect(convertSample(sample({ do_not_publish_until_lifted_per_file_by_planner: true })).skip).toBe("not lifted by the planner");
+    expect(convertSample(sample({ do_not_publish_until_lifted_per_file_by_planner: false })).entry).toBeTruthy();
   });
 });

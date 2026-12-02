@@ -16840,17 +16840,17 @@
   "until_read": true
  },
  "v9.smp.voices": {
-  "en": "{first} and {second}: voices you can choose in {brand}, tuned by {brand} for delivery, pace, greeting style and background sound.",
-  "te": "{first}, {second}: {brand}లో మీరు ఎంచుకోగల వాయిస్‌లు. డెలివరీ, వేగం, గ్రీటింగ్ స్టైల్, బ్యాక్‌గ్రౌండ్ సౌండ్ {brand} ట్యూన్ చేసింది.",
-  "hi": "{first} और {second}: {brand} में चुनी जा सकने वाली आवाज़ें। डिलीवरी, रफ़्तार, ग्रीटिंग का तरीका और बैकग्राउंड साउंड {brand} ने ट्यून किए हैं।",
-  "kn": "{first} ಮತ್ತು {second}: {brand}ನಲ್ಲಿ ನೀವು ಆರಿಸಬಹುದಾದ ವಾಯ್ಸ್‌ಗಳು. ಡೆಲಿವರಿ, ವೇಗ, ಗ್ರೀಟಿಂಗ್ ಶೈಲಿ ಮತ್ತು ಬ್ಯಾಕ್‌ಗ್ರೌಂಡ್ ಸೌಂಡ್ ಅನ್ನು {brand} ಟ್ಯೂನ್ ಮಾಡಿದೆ.",
+  "en": "{first} and {second}: voices you can choose in {brand}.",
+  "te": "{first}, {second}: {brand}లో మీరు ఎంచుకోగల వాయిస్‌లు.",
+  "hi": "{first} और {second}: {brand} में चुनी जा सकने वाली आवाज़ें।",
+  "kn": "{first} ಮತ್ತು {second}: {brand}ನಲ್ಲಿ ನೀವು ಆರಿಸಬಹುದಾದ ವಾಯ್ಸ್‌ಗಳು.",
+  "ta": "{first} and {second}: voices you can choose in {brand}.",
   "status": {
    "te": "draft",
    "hi": "draft",
    "kn": "draft",
    "ta": "draft"
   },
-  "ta": "{first} and {second}: voices you can choose in {brand}, tuned by {brand} for delivery, pace, greeting style and background sound.",
   "until_read": true
  },
  "v9.smp.g.in": {
@@ -17103,6 +17103,34 @@
    "ta": "draft"
   },
   "ta": "Next sample",
+  "until_read": true
+ },
+ "v9.smp.voices.tuned": {
+  "en": "{first} and {second}: voices you can choose in {brand}, tuned by {brand} for delivery, pace, greeting style and background sound.",
+  "te": "{first}, {second}: {brand}లో మీరు ఎంచుకోగల వాయిస్‌లు. డెలివరీ, వేగం, గ్రీటింగ్ స్టైల్, బ్యాక్‌గ్రౌండ్ సౌండ్ {brand} ట్యూన్ చేసింది.",
+  "hi": "{first} और {second}: {brand} में चुनी जा सकने वाली आवाज़ें। डिलीवरी, रफ़्तार, ग्रीटिंग का तरीका और बैकग्राउंड साउंड {brand} ने ट्यून किए हैं।",
+  "kn": "{first} ಮತ್ತು {second}: {brand}ನಲ್ಲಿ ನೀವು ಆರಿಸಬಹುದಾದ ವಾಯ್ಸ್‌ಗಳು. ಡೆಲಿವರಿ, ವೇಗ, ಗ್ರೀಟಿಂಗ್ ಶೈಲಿ ಮತ್ತು ಬ್ಯಾಕ್‌ಗ್ರೌಂಡ್ ಸೌಂಡ್ ಅನ್ನು {brand} ಟ್ಯೂನ್ ಮಾಡಿದೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft",
+   "ta": "draft"
+  },
+  "ta": "{first} and {second}: voices you can choose in {brand}, tuned by {brand} for delivery, pace, greeting style and background sound.",
+  "until_read": true
+ },
+ "v9.smp.none": {
+  "en": "No samples in {language} yet.",
+  "te": "{language}లో ఇంకా శాంపిల్స్ లేవు.",
+  "hi": "{language} में अभी कोई सैंपल नहीं है।",
+  "kn": "{language}ದಲ್ಲಿ ಇನ್ನೂ ಸ್ಯಾಂಪಲ್‌ಗಳಿಲ್ಲ.",
+  "ta": "No samples in {language} yet.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft",
+   "ta": "draft"
+  },
   "until_read": true
  }
 }

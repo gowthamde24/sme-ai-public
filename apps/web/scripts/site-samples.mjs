@@ -13,6 +13,8 @@ import { fileURLToPath } from "node:url";
 /** C1's free-text business words -> the pack's type ids the website has a word for (lib/site/sample-types.json). A word not listed here gives a sample no business-type label. */
 export const TYPE_OF = { clinic: "clinic", education: "education", "real estate": "real_estate", restaurant: "general_business", salon: "general_business", textile: "textiles", "wholesale trader": "wholesale_b2b", "car dealership": "auto_dealer", insurance: "insurance_loans" };
 const LANGS = ["te", "en", "hi", "kn", "ta"];
+/** The plain voice ids that have a tuned preset (lib/site/tuned-voices.json): only these are marked `tuned` in the site's manifest, so a card never calls any other voice tuned. */
+const TUNED = new Set(JSON.parse(readFileSync(resolve(dirname(fileURLToPath(import.meta.url)), "../lib/site/tuned-voices.json"), "utf8")).voices);
 const slug = (v) => typeof v === "string" && /^[a-z0-9-]{1,60}$/.test(v);
 
 /** One entry of C1's manifest -> the site's entry, or the reason it is left out. Pure. */
@@ -24,7 +26,7 @@ export function convertSample(s, { withCallerNumber = false, audioOf = (x) => x 
   const audio = s.audio?.[kind];
   const direction = s.direction === "outgoing" ? "outgoing" : s.direction === "incoming" ? "incoming" : null;
   if (!audio?.file || !(audio.seconds > 0) || !direction || !LANGS.includes(s.language) || !Array.isArray(s.transcript) || s.transcript.length === 0) return { skip: "incomplete" };
-  const voices = ["assistant", "customer"].flatMap((role) => (typeof s.voices?.[role]?.name === "string" ? [{ role, name: s.voices[role].name }] : []));
+  const voices = ["assistant", "customer"].flatMap((role) => (typeof s.voices?.[role]?.name === "string" ? [{ role, name: s.voices[role].name, tuned: typeof s.voices[role].voice_code === "string" && TUNED.has(s.voices[role].voice_code) }] : []));
   const out = {
     id: s.id,
     language: s.language,

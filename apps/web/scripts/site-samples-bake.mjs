@@ -1,0 +1,86 @@
+#!/usr/bin/env node
+// Bakes the website's sample calls into a RELEASE BUILD TREE (planner's decision, 2 Dec 2026: "baked into the sme-site image from a local folder outside git").
+//   node scripts/site-samples-bake.mjs <release tree> [folder, default ~/Desktop/stack19-samples/site-release]
+// <release tree> is the throwaway extract of `git archive <release commit>` that `gcloud builds submit` uploads (docs/runbooks/landing-prod-deploy-by-hand.md step 1). The folder holds the ready files
+// (`manifest.json` in the site's own format + the .mp3 it names: what `scripts/site-samples.mjs` writes). This copies them into <release tree>/apps/web/public/samples/.
+// GUARDS (each one refuses with a reason, nothing is copied): the tree must be a plain extract (no .git: a working copy is never a build tree, so nothing can be committed from it); the folder must exist,
+// sit OUTSIDE the tree and outside any git working copy; it holds only manifest.json and .mp3 files, every .mp3 is named by the manifest and every file the manifest names is there; the manifest has no
+// do_not_publish mark; sizes are sane. The tree's public/samples/.gitignore is removed from the TREE (the upload tool must not read it as a reason to skip the audio); the repository's own copy is untouched.
+// BAKING PUBLISHES: every file under public/ is served to anybody by its address whether or not SAMPLE_CALLS=1 shows the section. The owner's release yes comes first. Removal = delete the files here and redeploy.
+import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, realpathSync, rmSync, statSync } from "node:fs";
+import { homedir } from "node:os";
+import { dirname, join, resolve, sep } from "node:path";
+import { fileURLToPath } from "node:url";
+
+export const DEFAULT_FOLDER = join(homedir(), "Desktop", "stack19-samples", "site-release");
+const MAX_FILE = 5 * 1024 * 1024;
+const MAX_ALL = 40 * 1024 * 1024;
+const NAME = /^[a-z0-9-]{1,60}\.mp3$/;
+
+const insideGit = (dir) => {
+  for (let d = resolve(dir); ; d = dirname(d)) {
+    if (existsSync(join(d, ".git"))) return true;
+    if (dirname(d) === d) return false;
+  }
+};
+
+/** Checks everything and returns { ok: true, files } or { ok: false, reason }. Writes nothing. */
+export function checkBake(tree, folder) {
+  if (!tree || !existsSync(tree) || !statSync(tree).isDirectory()) return { ok: false, reason: "the release tree is not a folder" };
+  const real = realpathSync(tree);
+  if (existsSync(join(real, ".git"))) return { ok: false, reason: "the release tree has a .git: it must be a plain extract of `git archive`, never a working copy" };
+  if (!existsSync(join(real, "apps", "web", "public"))) return { ok: false, reason: "the release tree has no apps/web/public" };
+  if (!folder || !existsSync(folder) || !statSync(folder).isDirectory()) return { ok: false, reason: `the samples folder does not exist: ${folder}` };
+  const from = realpathSync(folder);
+  if (from === real || from.startsWith(real + sep) || real.startsWith(from + sep)) return { ok: false, reason: "the samples folder and the release tree must be separate folders" };
+  if (insideGit(from)) return { ok: false, reason: "the samples folder is inside a git working copy: it must be outside git" };
+  const names = readdirSync(from);
+  const stray = names.filter((n) => n !== "manifest.json" && !NAME.test(n));
+  if (stray.length) return { ok: false, reason: `only manifest.json and .mp3 files may be in the folder; found: ${stray.slice(0, 5).join(", ")}` };
+  if (!names.includes("manifest.json")) return { ok: false, reason: "no manifest.json in the folder" };
+  let manifest;
+  try {
+    manifest = JSON.parse(readFileSync(join(from, "manifest.json"), "utf8"));
+  } catch {
+    return { ok: false, reason: "manifest.json is not readable JSON" };
+  }
+  if (!manifest || manifest.version !== 1 || !Array.isArray(manifest.samples) || manifest.samples.length === 0) return { ok: false, reason: "manifest.json is not the site's version 1 with at least one sample" };
+  if (JSON.stringify(manifest).includes("do_not_publish")) return { ok: false, reason: "the manifest carries a do_not_publish mark: that file was not lifted" };
+  const named = new Set();
+  for (const s of manifest.samples) {
+    if (!s || typeof s.file !== "string" || !NAME.test(s.file)) return { ok: false, reason: "a sample names a file that is not a plain .mp3 name" };
+    if (!names.includes(s.file)) return { ok: false, reason: `the manifest names ${s.file}, which is not in the folder` };
+    named.add(s.file);
+  }
+  const unnamed = names.filter((n) => n !== "manifest.json" && !named.has(n));
+  if (unnamed.length) return { ok: false, reason: `these .mp3 files are not named by the manifest: ${unnamed.slice(0, 5).join(", ")}` };
+  let all = 0;
+  for (const n of names) {
+    const size = statSync(join(from, n)).size;
+    if (size === 0 || size > MAX_FILE) return { ok: false, reason: `${n} is empty or over 5 MB` };
+    all += size;
+  }
+  if (all > MAX_ALL) return { ok: false, reason: "the files add up to more than 40 MB" };
+  return { ok: true, from, into: join(real, "apps", "web", "public", "samples"), files: names.sort(), bytes: all };
+}
+
+/** Copies after every check passed. Returns the same shape as checkBake. */
+export function bake(tree, folder) {
+  const c = checkBake(tree, folder);
+  if (!c.ok) return c;
+  mkdirSync(c.into, { recursive: true });
+  rmSync(join(c.into, ".gitignore"), { force: true }); // from the extract only
+  for (const n of c.files) copyFileSync(join(c.from, n), join(c.into, n));
+  return c;
+}
+
+if (process.argv[1] && fileURLToPath(import.meta.url) === resolve(process.argv[1])) {
+  const [tree, folder = DEFAULT_FOLDER] = process.argv.slice(2);
+  const out = bake(tree, folder);
+  if (!out.ok) {
+    console.error(`STOP: ${out.reason}`);
+    process.exit(1);
+  }
+  console.log(`Baked ${out.files.length - 1} sound files and manifest.json (${(out.bytes / 1048576).toFixed(1)} MB) into ${out.into}`);
+  console.log("This PUBLISHES them (served to anybody by address) once the image is live. Removal = delete the folder's files and redeploy.");
+}

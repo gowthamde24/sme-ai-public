@@ -23,12 +23,15 @@ function readLine(v: unknown, length: number): SampleLine | null {
 
 /** The two voices' names: short text, each optional. A voice without a name is not named on the card. */
 function readVoices(v: unknown): SampleVoices {
-  const names: SampleVoices = { assistant: null, customer: null };
+  const names: SampleVoices = { assistant: null, customer: null, tuned: { assistant: false, customer: false } };
   if (!Array.isArray(v)) return names;
   for (const x of v.slice(0, 4)) {
     if (!rec(x)) continue;
     const name = text(x.name, 30);
-    if (name && (x.role === "assistant" || x.role === "customer") && names[x.role] === null) names[x.role] = name;
+    if (name && (x.role === "assistant" || x.role === "customer") && names[x.role] === null) {
+      names[x.role] = name;
+      names.tuned[x.role] = x.tuned === true;
+    }
   }
   return names;
 }

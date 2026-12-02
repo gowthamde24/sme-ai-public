@@ -5,6 +5,9 @@ import { useEffect, useRef, useState } from "react";
 
 import { SAMPLE_LANG_NAMES, SAMPLE_LANGS, clock, linesAt, type SampleCall, type SampleCallLang, type SampleSide } from "@/lib/site/sample-calls-types";
 
+import langNames from "@/lib/site/sample-lang-names.json";
+
+const LANG_NAMES_EN = langNames;
 const SAMPLE_LANG_ORDER = SAMPLE_LANGS;
 
 export type SampleWords = {
@@ -15,9 +18,11 @@ export type SampleWords = {
   /** "Outbound · coming soon" */ tagOut: string;
   /** "Language" (the selector's name) */ langAria: string;
   /** "All languages" (the first chip: every sample, the visitor's language first) */ langAll: string;
+  /** "No samples in {language} yet." (a quiet line when the visitor's language has no sample; {language} is its English name) */ none: string;
   /** "Previous" / "Next" (the arrows of a row of cards) */ prev: string; next: string;
   /** "Sample {n} of {total}" (a carousel dot) */ dot: string;
-  /** "{first} and {second}: voices you can choose here, tuned by us ..." */ voices: string;
+  /** "{first} and {second}: voices you can choose in {brand}." (every sample whose two voices are not both tuned) */ voices: string;
+  /** wording A, "{first} and {second}: voices you can choose in {brand}, tuned by {brand} for delivery, pace, greeting style and background sound." Only for a sample whose BOTH voices are tuned. */ voicesTuned: string;
   play: string; pause: string; seek: string; /** "{at} of {total}" */ time: string; show: string; hide: string; label: string; failed: string; who: Record<SampleSide, string>;
 };
 
@@ -139,7 +144,9 @@ export function SampleCallsClient({ samples, words, titleLang, types = [], pageL
     const title = s.title[titleLang] ?? s.title.en;
     const said = words.time.replace("{at}", clock(now)).replace("{total}", clock(s.seconds));
     // the voices' names, when the manifest gives both: "Bhavani and Divya: voices you can choose here ..."
-    const named = s.voices.assistant && s.voices.customer ? words.voices.replace("{first}", s.voices.assistant).replace("{second}", s.voices.customer) : null;
+    // "tuned by {brand}" is said only when BOTH voices are marked in the manifest as ones we tuned (the ten of lib/site/tuned-voices.json); every other pair gets the plain line
+    const { assistant: a, customer: c, tuned } = s.voices;
+    const named = a && c ? (tuned.assistant && tuned.customer ? words.voicesTuned : words.voices).replace("{first}", a).replace("{second}", c) : null;
     return (
       <li key={s.id} className="smp" data-sample={s.id} data-direction={s.direction} data-playing={mine && playing ? "" : undefined}>
         <div className="smp-top">
@@ -176,8 +183,15 @@ export function SampleCallsClient({ samples, words, titleLang, types = [], pageL
     );
   };
 
+  // a visitor whose language has no sample is told so, once, instead of being left to wonder (the samples of other languages are all still shown)
+  const missing = LANG_NAMES_EN[pageLang as keyof typeof LANG_NAMES_EN];
   return (
     <div className="smp-groups">
+      {missing && !samples.some((x) => x.language === pageLang) ? (
+        <p className="smp-none" data-part="no-samples-in-language">
+          {words.none.replace("{language}", missing)}
+        </p>
+      ) : null}
       {langs.length > 1 ? (
         <div className="smp-filter" role="group" aria-label={words.langAria}>
           <button type="button" className="smp-chip" aria-pressed={only === null} onClick={() => setPicked(null)}>

@@ -1453,6 +1453,7 @@
     .v9 .smp-chip[aria-pressed="true"] { background: var(--orange-soft); border-color: var(--orange); }
     .v9 .smp-group { margin: 0 auto 6px; max-width: 1000px; text-align: left; font-size: 20px; font-weight: 800; color: var(--ink); }
     .v9 .smp-group-note { margin: 0 auto 14px; max-width: 1000px; text-align: left; font-size: 15px; color: var(--muted); }
+    .v9 .smp-none { margin: 0 auto 12px; max-width: 1000px; text-align: center; font-size: 15px; line-height: 1.45; color: var(--body); }
     .v9 .smp-voices { margin: 6px 0 0; font-size: 15px; line-height: 1.45; color: var(--body); }
     .v9 .smp-list { list-style: none; margin: 0 auto; padding: 4px 2px 8px; max-width: 1000px; display: flex; gap: 20px; align-items: flex-start; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; }
     .v9 .smp-list::-webkit-scrollbar { display: none; }

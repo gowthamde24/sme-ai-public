@@ -82,7 +82,7 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-const WORDS: SampleWords = { groupIn: "Calls your assistant answers", groupOut: "Calling your leads: coming soon", groupOutNote: "Not available yet.", tagIn: "Inbound", tagOut: "Outbound · coming soon", langAria: "Language", langAll: "All languages", prev: "Previous sample", next: "Next sample", dot: "Sample {n} of {total}", voices: "{first} and {second}: voices you can choose in Stack19.", play: "Play", pause: "Pause", seek: "Position in the recording", time: "{at} of {total}", show: "Read the words", hide: "Hide the words", label: "Sample. Both voices are AI.", failed: "Could not play.", who: { assistant: "Assistant (AI)", customer: "Customer (AI voice, made up)" } };
+const WORDS: SampleWords = { groupIn: "Calls your assistant answers", groupOut: "Calling your leads: coming soon", groupOutNote: "Not available yet.", tagIn: "Inbound", tagOut: "Outbound · coming soon", langAria: "Language", langAll: "All languages", none: "No samples in {language} yet.", prev: "Previous sample", next: "Next sample", dot: "Sample {n} of {total}", voices: "{first} and {second}: voices you can choose in Stack19.", voicesTuned: "{first} and {second}: voices you can choose in Stack19, tuned by Stack19 for delivery, pace, greeting style and background sound.", play: "Play", pause: "Pause", seek: "Position in the recording", time: "{at} of {total}", show: "Read the words", hide: "Hide the words", label: "Sample. Both voices are AI.", failed: "Could not play.", who: { assistant: "Assistant (AI)", customer: "Customer (AI voice, made up)" } };
 const two = () => parseSampleManifest(manifest(entry("a"), entry("b", { language: "en", title: { en: "An English call" } })), here);
 const played = () => parseSampleManifest(manifest(entry("a"), entry("b", { title: { en: "A second call" } })), here) as unknown as SampleCall[]; // two in one language: the selector shows one language at a time // (what the player gets: every title filled in, as these entries' are)
 
@@ -160,20 +160,20 @@ describe("the section", () => {
   });
   it("every line of the section is held in English in Telugu, Hindi and Kannada until a person has read it", () => {
     const t = siteT("te");
-    for (const key of ["v9.smp.h", "v9.smp.fun", "v9.smp.label", "v9.smp.voices", "v9.smp.g.out", "v9.smp.type.clinic"] as const) expect(t(key), key).toBe(siteT("en")(key));
+    for (const key of ["v9.smp.h", "v9.smp.fun", "v9.smp.label", "v9.smp.voices", "v9.smp.voices.tuned", "v9.smp.g.out", "v9.smp.type.clinic"] as const) expect(t(key), key).toBe(siteT("en")(key));
   });
 });
 
 describe("the manifest's direction, business type and voices (the planner's Hear it section, 1 Dec 2026)", () => {
-  const typed = (id: string, over: Record<string, unknown> = {}) => entry(id, { business_type: "clinic", voices: [{ role: "assistant", name: "Bhavani" }, { role: "customer", name: "Divya" }], ...over });
+  const typed = (id: string, over: Record<string, unknown> = {}) => entry(id, { business_type: "clinic", voices: [{ role: "assistant", name: "Bhavani", tuned: true }, { role: "customer", name: "Divya", tuned: true }], ...over });
   it("no direction = incoming; an outgoing one is kept as outgoing; any other word drops the entry (never guessed as incoming)", () => {
     const got = parseSampleManifest(manifest(entry("a"), entry("b", { direction: "outgoing" }), entry("c", { direction: "outbound" }), entry("d", { direction: "incoming" })), here);
     expect(got.map((e) => [e.id, e.direction])).toEqual([["a", "incoming"], ["b", "outgoing"], ["d", "incoming"]]);
   });
   it("reads a business type the website has a word for and the two voices' names; anything else is left empty, the entry stays", () => {
     const [ok, odd] = parseSampleManifest(manifest(typed("a"), typed("b", { business_type: "spaceships", voices: [{ role: "assistant", name: "x".repeat(40) }, { role: "robot", name: "Z" }, "no"] })), here);
-    expect(ok).toMatchObject({ type: "clinic", voices: { assistant: "Bhavani", customer: "Divya" } });
-    expect(odd).toMatchObject({ type: null, voices: { assistant: null, customer: null } });
+    expect(ok).toMatchObject({ type: "clinic", voices: { assistant: "Bhavani", customer: "Divya", tuned: { assistant: true, customer: true } } });
+    expect(odd).toMatchObject({ type: null, voices: { assistant: null, customer: null, tuned: { assistant: false, customer: false } } });
   });
   const section = (lang: "en" | "te" = "en") => renderToStaticMarkup(<V9SampleCalls t={siteT(lang)} lang={lang} samples={parseSampleManifest(manifest(typed("in-clinic"), typed("in-shop", { business_type: "textiles" }), typed("out-clinic", { direction: "outgoing" })), here)} />);
   it("incoming samples first under their own heading; outgoing ones apart under 'coming soon' with a line saying so", () => {
@@ -185,10 +185,26 @@ describe("the manifest's direction, business type and voices (the planner's Hear
     expect(out.slice(out.indexOf('data-group="outgoing"'))).toContain('data-sample="out-clinic"');
     expect(out.slice(0, out.indexOf('data-group="outgoing"'))).not.toContain('data-sample="out-clinic"');
   });
-  it("each card names the two voices and says they are tuned by Stack19; nobody can download (no link, no download attribute)", () => {
+  it("each card names the two voices; a pair that are BOTH tuned says the settings were tested for phone calls; nobody can download (no link, no download attribute)", () => {
     const out = section();
     expect(out).toContain("Bhavani and Divya: voices you can choose in Stack19, tuned by Stack19 for delivery, pace, greeting style and background sound.");
     expect(out).not.toMatch(/download|<a /i);
+  });
+  it("'tuned by Stack19' is said ONLY when BOTH voices are marked tuned; a pair with one tuned voice, none, or a manifest that never says (version 1) gets the plain line and no claim", () => {
+    const card = (assistant: unknown, customer: unknown) => renderToStaticMarkup(<V9SampleCalls t={siteT("en")} lang="en" samples={parseSampleManifest(manifest(typed("x", { voices: [{ role: "assistant", name: "Shalini", ...(assistant as object) }, { role: "customer", name: "Divya", ...(customer as object) }] })), here)} />);
+    expect(card({ tuned: true }, { tuned: true })).toContain("Shalini and Divya: voices you can choose in Stack19, tuned by Stack19 for delivery, pace, greeting style and background sound.");
+    for (const out of [card({}, { tuned: true }), card({ tuned: true }, {}), card({ tuned: false }, { tuned: "yes" }), card({}, {})]) {
+      expect(out).toContain("Shalini and Divya: voices you can choose in Stack19.");
+      expect(out).not.toMatch(/tuned by|tested/i);
+    }
+  });
+  it("a visitor whose language has no sample is told once ('No samples in Kannada yet.'); every sample of the other languages is still shown; a language that has samples gets no such line", () => {
+    const kn = renderToStaticMarkup(<V9SampleCalls t={siteT("en")} lang="kn" samples={two()} />);
+    expect(kn).toContain("No samples in Kannada yet.");
+    expect(kn).toContain('data-sample="a"');
+    expect(kn).toContain('data-sample="b"');
+    expect(renderToStaticMarkup(<V9SampleCalls t={siteT("en")} lang="en" samples={two()} />)).not.toContain("No samples in");
+    expect(renderToStaticMarkup(<V9SampleCalls t={siteT("en")} lang="te" samples={two()} />)).not.toContain("No samples in");
   });
   it("a card whose manifest names no voices says nothing about them", () => {
     const out = renderToStaticMarkup(<V9SampleCalls t={siteT("en")} lang="en" samples={two()} />);
