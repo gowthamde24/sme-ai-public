@@ -8,7 +8,9 @@ const h = vi.hoisted(() => ({
   picker: vi.fn(),
   auto: vi.fn(),
   limits: vi.fn(),
+  balance: vi.fn(),
 }));
+vi.mock("@/lib/billing-v6/source", () => ({ readBillingBalance: (...a: unknown[]) => h.balance(...a) }));
 vi.mock("@/lib/limits/source", () => ({ readLimitsRaw: (...a: unknown[]) => h.limits(...a) }));
 vi.mock("@/lib/auth/session", () => ({ requireUser: async () => ({ accessToken: "tok" }) }));
 vi.mock("@/lib/api/workspace", () => ({ getWorkspaceProfile: (...a: unknown[]) => h.profile(...a) }));
@@ -35,6 +37,7 @@ import AccountGroup from "./account/page";
 import AssistantGroup from "./assistant/page";
 import BusinessGroup from "./business/page";
 import CallsGroup from "./calls/page";
+import MoneyGroup from "./money/page";
 import SettingsHome from "./page";
 
 const T = "22222222-2222-4222-8222-222222222222";
@@ -50,6 +53,7 @@ beforeEach(() => {
   h.picker.mockReset().mockResolvedValue({ mode: "ok", data: { gender: "female", voices: [{ id: "te-ramya", language: "te", name: "Ramya", gender: "female" }], choices: { te: "te-ramya" }, active: { te: "te-ramya" } } });
   h.auto.mockReset().mockResolvedValue({ mode: "ok", data: { enabled: true } });
   h.limits.mockReset().mockResolvedValue({ messageHours: { start: 21, end: 9, canTighten: true }, callHours: { days: [1, 2, 3, 4, 5, 6], from: 600, to: 1140, source: "assistant", canTighten: true }, effective: { messages: { start: 21, end: 9 }, calls: { days: [1], from: 600, to: 1140, narrowedBy: "law" } }, caps: [{ key: "messages_per_customer_per_day", value: 3, unit: "messages", field: "message_daily_limit", canTighten: true }] });
+  h.balance.mockReset().mockResolvedValue({ text: "₹1,095", minutesEstimate: 219, planName: "Pro", low: false });
   h.role = "owner";
   vi.stubEnv("APP_V4", "1");
   vi.stubEnv("ASSISTANT_SCREENS", "1");
@@ -61,7 +65,7 @@ beforeEach(() => {
 describe("Settings: five plain rows", () => {
   it("the Owner sees the five groups, each opening its own page; Money is Billing", async () => {
     const html = await draw(SettingsHome as never);
-    expect(rowHrefs(html)).toEqual({ business: `${B}/settings/business`, assistant: `${B}/settings/assistant`, calls: `${B}/settings/calls`, money: `${B}/billing`, account: `${B}/settings/account` });
+    expect(rowHrefs(html)).toEqual({ business: `${B}/settings/business`, assistant: `${B}/settings/assistant`, calls: `${B}/settings/calls`, money: `${B}/settings/money`, account: `${B}/settings/account` });
     expect(html).toContain("Your business");
     expect(html).toContain("Account and safety");
     expect(html).toContain("Everything here already has a safe setting. You can leave it as it is.");
@@ -146,6 +150,31 @@ describe("the group pages: a promise, at most four rows, ONE More", () => {
     expect(html.match(/>Change</g)?.length).toBe(4);
     h.role = "sales";
     await expect(draw(CallsGroup as never)).rejects.toThrow("notFound");
+  });
+  it("Money: the balance in rupees and minutes, the plan, the statement and the billing details, each opening the Billing page at its tab; invoices, Check my payments and the whole page behind More; 'Running low' says so", async () => {
+    let html = await draw(MoneyGroup as never);
+    expect([...html.matchAll(/<li data-row="([a-z]+)"/g)].map((m) => m[1])).toEqual(["balance", "plan", "statement", "details"]);
+    expect(html).toContain("₹1,095 (about 219 minutes of calls)");
+    expect(html).toContain(">Pro<");
+    expect(html).toContain(`href="${B}/billing?tab=statement"`);
+    expect(html).toContain(`href="${B}/billing?tab=details"`);
+    expect(Object.keys(rowHrefs(html))).toEqual(["invoices", "checkpay", "billing"]);
+    expect(html).not.toContain("Running low");
+    h.balance.mockResolvedValue({ text: "₹40", minutesEstimate: null, planName: null, low: true });
+    html = await draw(MoneyGroup as never);
+    expect(html).toContain("Running low");
+    expect(html).toContain("No plan yet");
+    h.balance.mockRejectedValue(new Error("down"));
+    expect((await draw(MoneyGroup as never)).match(/Could not be read just now\./g)?.length).toBe(2);
+  });
+  it("Money is for Owner and Admin only and is not there while the free early access is on (nothing to pay)", async () => {
+    h.role = "viewer";
+    await expect(draw(MoneyGroup as never)).rejects.toThrow("notFound");
+    h.role = "owner";
+    vi.stubEnv("EARLY_ACCESS", "1");
+    await expect(draw(MoneyGroup as never)).rejects.toThrow("notFound");
+    expect(Object.keys(rowHrefs(await draw(SettingsHome as never)))).not.toContain("money");
+    vi.stubEnv("EARLY_ACCESS", "");
   });
   it("Account and safety: sign-in, what we keep, your data, language for everybody; developers and connected apps behind More for admins only", async () => {
     let r = rowHrefs(await draw(AccountGroup as never));

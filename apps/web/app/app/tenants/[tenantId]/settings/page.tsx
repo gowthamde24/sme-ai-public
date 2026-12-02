@@ -7,6 +7,7 @@ import { SettingsRows, type SettingsRow } from "@/components/v2/app/settings-gro
 import { pageMain, link } from "@/components/v2/app/ui";
 import { BRAND_NAME } from "@/design/brand";
 import { isCanonicalUuid } from "@/lib/api/crm";
+import { earlyAccess } from "@/lib/screens/flag";
 
 import { groupContext } from "./group";
 
@@ -28,7 +29,7 @@ export default async function SettingsHome({ params, searchParams }: PageProps<"
   const row = (id: string, href: string): SettingsRow => ({ id, title: words[`sg.g.${id}`] ?? id, line: words[`sg.g.${id}.d`] ?? "", href });
   const rows = [
     row("business", `${base}/settings/business`),
-    ...(admin ? [row("assistant", `${base}/settings/assistant`), row("calls", `${base}/settings/calls`), row("money", `${base}/billing`)] : []),
+    ...(admin ? [row("assistant", `${base}/settings/assistant`), row("calls", `${base}/settings/calls`), ...(earlyAccess() ? [] : [row("money", `${base}/settings/money`)])] : []),
     row("account", `${base}/settings/account`),
   ];
   return (

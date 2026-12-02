@@ -791,6 +791,7 @@ add({ id: "settings-home", roles: ["owner", "sales"], render: async () => (await
 add({ id: "settings-group-business", roles: ["owner", "sales"], render: async () => (await import("@/app/app/tenants/[tenantId]/settings/business/page")).default(props({}, {})), handlers: (role) => ({ ...base(role) }) });
 add({ id: "settings-group-assistant", roles: ["owner"], render: async () => (await import("@/app/app/tenants/[tenantId]/settings/assistant/page")).default(props({}, {})), handlers: (role) => ({ ...base(role) }) });
 add({ id: "settings-group-calls", roles: ["owner"], render: async () => (await import("@/app/app/tenants/[tenantId]/settings/calls/page")).default(props({}, {})), handlers: (role) => ({ ...base(role) }) });
+add({ id: "settings-group-money", roles: ["owner"], render: async () => (await import("@/app/app/tenants/[tenantId]/settings/money/page")).default(props({}, {})), handlers: (role) => ({ ...base(role) }) });
 add({ id: "settings-group-account", roles: ["owner", "sales"], render: async () => (await import("@/app/app/tenants/[tenantId]/settings/account/page")).default(props({}, {})), handlers: (role) => ({ ...base(role) }) });
 add({ id: "help", render: async () => (await import("@/app/app/tenants/[tenantId]/help/page")).default(props({})), handlers: (role) => ({ ...base(role) }) });
 add({ id: "help-guide-today", render: async () => (await import("@/app/app/tenants/[tenantId]/help/[guide]/page")).default(props({ guide: "today" })), handlers: (role) => ({ ...base(role) }) });

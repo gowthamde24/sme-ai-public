@@ -155118,5 +155118,181 @@
    "hi": "draft",
    "kn": "draft"
   }
+ },
+ "sg.p.money": {
+  "en": "What you have, what you pay and where the invoices are. Nothing here is charged without you.",
+  "te": "మీ దగ్గర ఏముంది, ఏం చెల్లిస్తున్నారు, ఇన్వాయిస్‌లు ఎక్కడ. మీ ప్రమేయం లేకుండా ఏదీ ఛార్జ్ అవ్వదు.",
+  "hi": "आपके पास क्या है, आप क्या देते हैं और इनवॉइस कहाँ हैं। आपके बिना यहाँ कुछ चार्ज नहीं होता।",
+  "kn": "ನಿಮ್ಮ ಬಳಿ ಏನಿದೆ, ಏನು ಪಾವತಿಸುತ್ತೀರಿ, ಇನ್‌ವಾಯ್ಸ್ ಎಲ್ಲಿವೆ. ನಿಮ್ಮ ಒಪ್ಪಿಗೆ ಇಲ್ಲದೆ ಏನೂ ಚಾರ್ಜ್ ಆಗುವುದಿಲ್ಲ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "sg.v.balance": {
+  "en": "Balance",
+  "te": "బ్యాలెన్స్",
+  "hi": "बैलेंस",
+  "kn": "ಬ್ಯಾಲೆನ್ಸ್",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "sg.v.balance.value": {
+  "en": "{amount} (about {minutes} minutes of calls)",
+  "te": "{amount} (సుమారు {minutes} నిమిషాల కాల్స్)",
+  "hi": "{amount} (लगभग {minutes} मिनट की कॉल)",
+  "kn": "{amount} (ಸುಮಾರು {minutes} ನಿಮಿಷಗಳ ಕಾಲ್)",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "sg.v.low": {
+  "en": "Running low",
+  "te": "తక్కువగా ఉంది",
+  "hi": "कम हो रहा है",
+  "kn": "ಕಡಿಮೆಯಾಗುತ್ತಿದೆ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "sg.v.addcredits": {
+  "en": "Add credits",
+  "te": "క్రెడిట్స్ జోడించండి",
+  "hi": "क्रेडिट जोड़ें",
+  "kn": "ಕ್ರೆಡಿಟ್ ಸೇರಿಸಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "sg.v.plan": {
+  "en": "Plan",
+  "te": "ప్లాన్",
+  "hi": "प्लान",
+  "kn": "ಪ್ಲಾನ್",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "sg.v.plan.none": {
+  "en": "No plan yet",
+  "te": "ఇంకా ప్లాన్ లేదు",
+  "hi": "अभी कोई प्लान नहीं",
+  "kn": "ಇನ್ನೂ ಪ್ಲಾನ್ ಇಲ್ಲ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "sg.v.statement": {
+  "en": "Statement",
+  "te": "స్టేట్‌మెంట్",
+  "hi": "स्टेटमेंट",
+  "kn": "ಸ್ಟೇಟ್‌ಮೆಂಟ್",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "sg.v.details": {
+  "en": "Billing details",
+  "te": "బిల్లింగ్ వివరాలు",
+  "hi": "बिलिंग की जानकारी",
+  "kn": "ಬಿಲ್ಲಿಂಗ್ ವಿವರಗಳು",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "sg.v.open": {
+  "en": "Open",
+  "te": "తెరవండి",
+  "hi": "खोलें",
+  "kn": "ತೆರೆಯಿರಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "sg.row.invoices": {
+  "en": "Invoices",
+  "te": "ఇన్వాయిస్‌లు",
+  "hi": "इनवॉइस",
+  "kn": "ಇನ್‌ವಾಯ್ಸ್‌ಗಳು",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "sg.row.invoices.d": {
+  "en": "Every invoice, to open or print",
+  "te": "ప్రతి ఇన్వాయిస్, తెరవడానికి లేదా ప్రింట్ చేయడానికి",
+  "hi": "हर इनवॉइस, खोलने या प्रिंट करने के लिए",
+  "kn": "ಪ್ರತಿ ಇನ್‌ವಾಯ್ಸ್, ತೆರೆಯಲು ಅಥವಾ ಪ್ರಿಂಟ್ ಮಾಡಲು",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "sg.row.checkpay": {
+  "en": "Check my payments",
+  "te": "నా పేమెంట్స్ చెక్ చేయండి",
+  "hi": "मेरे पेमेंट चेक करें",
+  "kn": "ನನ್ನ ಪೇಮೆಂಟ್‌ಗಳನ್ನು ಚೆಕ್ ಮಾಡಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "sg.row.checkpay.d": {
+  "en": "If you paid and the credits have not shown",
+  "te": "మీరు చెల్లించి క్రెడిట్స్ కనిపించకపోతే",
+  "hi": "अगर आपने पेमेंट किया और क्रेडिट नहीं दिखे",
+  "kn": "ನೀವು ಪಾವತಿಸಿ ಕ್ರೆಡಿಟ್ ಕಾಣಿಸದಿದ್ದರೆ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "sg.row.billing": {
+  "en": "The whole Credits and billing page",
+  "te": "పూర్తి క్రెడిట్స్, బిల్లింగ్ పేజీ",
+  "hi": "पूरा क्रेडिट और बिलिंग पेज",
+  "kn": "ಪೂರ್ಣ ಕ್ರೆಡಿಟ್ ಮತ್ತು ಬಿಲ್ಲಿಂಗ್ ಪುಟ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "sg.row.billing.d": {
+  "en": "Spending by employee, plans, auto top-up and more",
+  "te": "ఎంప్లాయీ వారీగా ఖర్చు, ప్లాన్‌లు, ఆటో టాప్-అప్, ఇంకా మరిన్ని",
+  "hi": "एम्प्लॉयी के हिसाब से खर्च, प्लान, ऑटो टॉप-अप और बहुत कुछ",
+  "kn": "ಎಂಪ್ಲಾಯಿ ಪ್ರಕಾರ ಖರ್ಚು, ಪ್ಲಾನ್‌ಗಳು, ಆಟೋ ಟಾಪ್-ಅಪ್ ಮತ್ತು ಇನ್ನಷ್ಟು",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
  }
 }
