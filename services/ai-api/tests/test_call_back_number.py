@@ -140,6 +140,7 @@ def test_only_the_named_files_know_the_table_or_its_functions() -> None:
     app = Path(__file__).resolve().parents[1] / "app"
     found = sorted(str(p.relative_to(app)) for p in app.rglob("*.py") if any(n in p.read_text(encoding="utf-8") for n in names))
     assert found == [
+        "privacy/export_builder.py",   # the workspace export lists the table (the Owner reads the unexpired rows through the same row policy)
         "scheduler/worker.py", "telephony/call_back_number.py", "telephony/call_session.py", "telephony/housekeeping.py", "telephony/inbound_routes.py", "telephony/inbound_store.py",
         "telephony/models.py", "telephony/phone_llm.py", "telephony/repository.py", "telephony/routes.py", "telephony/service.py", "today/models.py", "today/routes.py",
     ], found
