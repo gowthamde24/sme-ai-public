@@ -6,8 +6,8 @@ Already run WhatsApp on Interakt or AiSensy? Connect that account here. Sample p
 ## Interakt Connected Key ending a1b2
 Needs the Growth plan or above for the API; incoming messages need Advanced.
 - ✓ Sends approved templates
-- – Shows your customers' replies
-- – Shows delivered and read
+- – Does not show your customers' replies
+- – Does not show delivered and read
 The key is saved but not checked yet, and sending through this provider is not switched on yet.
 -
 <checkbox label="I have turned off Interakt's own auto-replies and chatbots, so two assistants do not answer one customer." disabled checked>
@@ -21,8 +21,8 @@ Only the owner can connect or remove a provider.
 ## AiSensy Not connected
 Sending only: replies to your customers are not seen here.
 - ✓ Sends approved templates
-- – Shows your customers' replies
-- – Shows delivered and read
+- – Does not show your customers' replies
+- – Does not show delivered and read
 AiSensy is sending only: we do not see your customers' replies or whether a message was delivered. Only the owner can connect or remove a provider.
 -
 {label="WatiComing soon"}

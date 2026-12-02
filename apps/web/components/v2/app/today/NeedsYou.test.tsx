@@ -7,6 +7,11 @@ vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh, push }), usePat
 
 // the lazy picker (Today's first load) is the real one in a test
 vi.mock("../visits/LazySlotPicker", async () => ({ SlotPicker: (await import("../visits/SlotPicker")).SlotPicker }));
+vi.mock("./lazy-bits", async () => ({
+  DictTextarea: (await import("../voice-input/Dictatable")).DictTextarea,
+  MessagePhotos: (await import("../catalogue/MessagePhotos")).MessagePhotos,
+  AskFirstActions: (await import("../ask-first/AskFirstActions")).AskFirstActions,
+}));
 vi.mock("../calls/LazyCallBackBox", async () => ({ CallBackBox: (await import("../calls/CallBackBox")).CallBackBox }));
 
 import { appDict } from "@/i18n/app";

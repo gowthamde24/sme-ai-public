@@ -19,7 +19,7 @@ import { authT } from "@/i18n/auth";
 import { getLang } from "@/i18n/get-lang";
 import { THEME_COOKIE, readTheme } from "@/i18n/preferences";
 import { SchedulerCard, SystemSwitchCard } from "@/components/v2/app/agent-settings/AgentStatusCards";
-import { AutomationSimple, GstinForm, QuietHoursForm, RemindersForm, SendingForm } from "@/components/v2/app/settings/LazyTabs";
+import { AutomationSimple, BusinessTypeCard, GstinForm, MyProfile, NotificationsSettings, QuietHoursForm, RemindersForm, SendingForm } from "@/components/v2/app/settings/LazyTabs";
 import { ApiAuthError, ApiRequestError, fetchTenant } from "@/lib/api/client";
 import { escalate } from "@/lib/api/failure";
 import { getOutboxSettings, type OutboxSettings } from "@/lib/api/outbox";
@@ -113,7 +113,6 @@ import { leadDeskSteps } from "@/lib/packs/lead-activation";
 import { readHidden } from "@/lib/packs/hidden-steps";
 import { setStepHiddenAction } from "../start-hide-actions";
 import { pictureAction, saveMyProfileAction } from "./profile-actions";
-import { MyProfile } from "@/components/v2/app/settings/MyProfile";
 import { Avatar } from "@/components/v2/app/Avatar";
 import { lettersOf } from "@/components/v2/app/letters";
 import { getMyProfile, getPeople, type MyProfile as MyProfileData, type Person } from "@/lib/api/me";
@@ -122,7 +121,6 @@ import { AssistantActivity } from "@/components/v2/app/settings/LazyAssistantAct
 import { readActivity } from "@/lib/assistant-work/source";
 import { appV4, assistantWorkScreens, designV6, jobsScreens, moreLanguages, sentenceForms } from "@/lib/screens/flag";
 import { signOut } from "@/app/app/actions";
-import { BusinessTypeCard } from "@/components/v2/app/settings/BusinessTypeCard";
 import { setPackAction } from "../start/actions";
 import { listPacks } from "@/lib/api/pack";
 import { typeKeywords } from "@/lib/packs/type-search";
@@ -131,7 +129,6 @@ import { BusinessSimple, LanguageSimple, NotificationsSimple } from "@/component
 import { readSettingsV6 } from "./settings-v6-data";
 import { createKeyAction, revokeKeyAction, rotateKeyAction } from "./developer-actions";
 import { offeredLangs } from "@/lib/languages";
-import { NotificationsSettings } from "@/components/v2/app/settings/NotificationsSettings";
 import { LimitsView } from "@/components/v2/app/limits/LimitsView";
 import { readLimits } from "@/lib/limits/source";
 
