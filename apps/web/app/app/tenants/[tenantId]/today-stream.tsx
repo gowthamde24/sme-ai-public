@@ -209,6 +209,7 @@ export function streamedToday(i: StreamIn): ReactElement {
 
   // ---- the notices ----
   const sendingNode = settle(Promise.all([todayAsked, demoAsked]).then(([data, demo]): ReactNode => (data.sending?.stopped ? <SendingBanner words={words} demo={demo} /> : null)));
+  const sentNode = settle(todayAsked.then((data): ReactNode => (data.sentOnRequest ? <p data-part="sent-on-request" lang="en" className="m-0 text-sm text-muted">{data.sentOnRequest.sentence}</p> : null)));
   const exampleNode = settle(
     sampleAsked.then((sample): ReactNode => {
       // the "example data" banner (blueprint 3.2) is the first-run offer of a workspace made with a chosen business type; a workspace that existed before business types sees it only while a sample is loaded (so it can be removed)
@@ -233,6 +234,7 @@ export function streamedToday(i: StreamIn): ReactElement {
         <Part of={exampleNode} fallback={null} />
         {i.help}
         <Part of={sendingNode} fallback={null} />
+        <Part of={sentNode} fallback={null} />
         <V6Layout
           band={
             <Part

@@ -70,6 +70,7 @@ export async function readToday(accessToken: string, tenantId: string, role: Rol
       wantsCalls ? listCallRequests(accessToken, tenantId, { status: "requested", limit: 100 }).then((p) => new Map<string, CallRequest>(p.items.map((c) => [c.id, c]))).catch(rethrowAuth) : Promise.resolve(null),
       Promise.all(asked.map((i) => briefOf(accessToken, tenantId, i.target.id).then((b): [string, CallBrief] => [i.id, b]).catch(rethrowAuth))).then((all) => new Map(all.filter((x): x is [string, CallBrief] => x !== null))),
     ]);
+    if (t.sentOnRequest) data.sentOnRequest = t.sentOnRequest;
     data.cards = { waiting: Math.max(0, t.cards.waiting - (t.skipped ?? 0)), money_held_paise: t.cards.money_held_paise, orders_open: t.cards.orders_open };
     data.needs = t.needs_you.map((i): NeedsCard => {
       const key = `${i.kind}-${i.id}`;

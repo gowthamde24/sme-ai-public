@@ -139,6 +139,7 @@ export function TodayView({ v6 = null, v5 = false, hero = null, plan = null, chi
       {help}
       {v6 || !offers ? null : <OffersLine {...offers} />}
       {sending?.stopped ? <SendingBanner words={words} demo={demo} /> : null}
+      {data.sentOnRequest ? <p data-part="sent-on-request" lang="en" className="m-0 text-sm text-muted">{data.sentOnRequest.sentence}</p> : null}
       <NeedsProvider initial={needs} waiting={cards.waiting}>
         {/* app v4 (APP_V4): the hero first, the composer exactly as it was under it, then Needs you */}
         {hero}

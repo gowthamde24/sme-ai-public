@@ -96,6 +96,8 @@ export type TodayData = {
   store: ({ state: "ready" } & StoreToday) | { state: "error" } | null;
   /** The share of this week's AI allowance used (0 to 100), for the usage card. Owner and Admin only: null = not asked; `error` = could not be read. */
   week: { percent: number } | "error" | null;
+  /** C1's "3 sent on request today" (a server sentence); null = none to say. */
+  sentOnRequest?: { count: number; sentence: string } | null;
   /** Whether sending is stopped for the whole system (the operator's kill switch). Owner and Admin only: null = not asked, or could not be read (no banner is drawn for what is not known). */
   sending: { stopped: boolean } | null;
   /** One promise for the last 24 hours of the outbox, never rejected: the overnight line and "Done while you slept" read it under a Suspense each. null = not asked. */

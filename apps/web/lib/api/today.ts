@@ -61,6 +61,8 @@ export interface Today {
   recent: RecentStep[];
   /** Items of a kind this screen draws elsewhere or not yet (a top-up notice has its own card), left out of `needs_you`. The API's `waiting` counts them, so a count shown to the person subtracts them. */
   skipped?: number;
+  /** C1's `sent_on_request` (2 Dec 2026): "3 sent on request today", a server sentence; null = nothing went today, a Viewer, or the feature is off. Absent = an API from before it. */
+  sentOnRequest?: { count: number; sentence: string } | null;
 }
 
 export const AGENT_KEYS = ["main", "lead_finder", "researcher", "requirement_analyst", "quote_writer", "followup_desk", "order_desk"] as const;
@@ -195,6 +197,13 @@ export function parseUnknownItem(item: unknown): NeedsYouItem | null {
   }
 }
 
+/** The one line about what was sent on request today: a count and the server's own sentence (short plain text); anything else is no line. */
+export function parseSentOnRequest(v: unknown): { count: number; sentence: string } | null {
+  if (!isRecord(v)) return null;
+  const { count, sentence } = v;
+  return typeof count === "number" && Number.isSafeInteger(count) && count > 0 && count <= 100_000 && typeof sentence === "string" && sentence.trim() !== "" && sentence.length <= 120 ? { count, sentence: sentence.trim() } : null;
+}
+
 export function parseToday(json: unknown): Today {
   if (!isRecord(json) || !isRecord(json.cards) || !Array.isArray(json.needs_you) || !Array.isArray(json.recent)) return bad("body");
   if (json.recent.length > 5) return bad("recent steps (more than five)");
@@ -216,6 +225,7 @@ export function parseToday(json: unknown): Today {
     },
     needs_you: shown,
     recent: json.recent.map(parseRecentStep),
+    ...("sent_on_request" in json ? { sentOnRequest: parseSentOnRequest(json.sent_on_request) } : {}),
     skipped,
   };
 }
