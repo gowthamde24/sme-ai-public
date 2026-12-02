@@ -455,6 +455,7 @@ export const API_ERROR_CODES = [
   "scheduler_unavailable",
   "score_band_requires_unblinded_view",
   "search_cap_reached",
+  "search_too_often",
   "search_unavailable",
   "second_confirm_required",
   "second_factor_required",

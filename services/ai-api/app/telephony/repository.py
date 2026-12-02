@@ -15,6 +15,10 @@ from app.rpc_base import RpcClient
 from app.tenancy.repository import RepositoryError
 
 
+class SearchTooOften(RepositoryError):
+    """SM962: too many searches of the words said on calls in a minute (20 a minute per person)."""
+
+
 class CallStateError(RepositoryError):
     """SM961: the call is not in a state that allows this."""
 
@@ -34,6 +38,7 @@ class CallsRepository(Protocol):
     def correct(self, token: str, tenant_id: uuid.UUID, call_id: uuid.UUID, summary: str | None, captured: dict[str, str] | None, note: str | None) -> dict[str, Any]: ...
     def text_retention_get(self, token: str, tenant_id: uuid.UUID) -> dict[str, Any]: ...
     def text_retention_set(self, token: str, tenant_id: uuid.UUID, days: int | None) -> dict[str, Any]: ...
+    def search(self, token: str, tenant_id: uuid.UUID, q: str, who: str, direction: str, limit: int, offset: int) -> dict[str, Any]: ...
     def takeover_get(self, token: str, tenant_id: uuid.UUID) -> dict[str, Any]: ...
     def takeover_set(self, token: str, tenant_id: uuid.UUID, enabled: bool) -> dict[str, Any]: ...
     def takeover_event(self, token: str, tenant_id: uuid.UUID, call_id: uuid.UUID, event: str, detail: dict[str, int]) -> None: ...
@@ -41,7 +46,7 @@ class CallsRepository(Protocol):
 
 class PostgrestCallsRepository:
     def __init__(self, rest_url: str, anon_key: str, *, client: httpx.Client | None = None) -> None:
-        self._rpc = RpcClient(rest_url, anon_key, {"SM961": CallStateError, "23514": CorrectionInvalid}, client=client)
+        self._rpc = RpcClient(rest_url, anon_key, {"SM961": CallStateError, "SM962": SearchTooOften, "23514": CorrectionInvalid}, client=client)
 
     def close(self) -> None:
         self._rpc.close()
@@ -73,6 +78,10 @@ class PostgrestCallsRepository:
 
     def demo_end(self, token: str, tenant_id: uuid.UUID) -> dict[str, Any]:
         return self._rpc.object(token, "demo_end_live_call", {"p_tenant_id": str(tenant_id)})
+
+    def search(self, token: str, tenant_id: uuid.UUID, q: str, who: str, direction: str, limit: int, offset: int) -> dict[str, Any]:
+        """The words said on calls (migration 20261231996500; Owner and Admin; bounded, audited: the query is never logged)."""
+        return self._rpc.object(token, "phone_calls_search", {"p_tenant_id": str(tenant_id), "p_q": q, "p_who": who, "p_direction": direction, "p_limit": limit, "p_offset": offset})
 
     def text_retention_get(self, token: str, tenant_id: uuid.UUID) -> dict[str, Any]:
         return self._rpc.object(token, "call_text_retention_get", {"p_tenant_id": str(tenant_id)})

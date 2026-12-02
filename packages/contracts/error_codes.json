@@ -5669,6 +5669,18 @@
       "extras": []
     },
     {
+      "code": "search_too_often",
+      "statuses": [
+        429
+      ],
+      "areas": [
+        "telephony"
+      ],
+      "default_message": "Too many searches in a minute. Please wait a little.",
+      "wait": true,
+      "extras": []
+    },
+    {
       "code": "search_unavailable",
       "statuses": [
         503

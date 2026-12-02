@@ -114,6 +114,10 @@ class CallsService:
             logging.getLogger("app.telephony.service").warning("takeover_setting_unreadable %s", exc.__class__.__name__)
             return False
 
+    def search(self, token: str, tenant_id: uuid.UUID, body: Any) -> dict[str, Any]:
+        out: dict[str, Any] = self._repo.search(token, tenant_id, body.q, body.who, body.direction, body.limit, body.offset)
+        return out
+
     def text_retention(self, token: str, tenant_id: uuid.UUID) -> dict[str, Any]:
         raw = self._repo.text_retention_get(token, tenant_id)
         return {"days": raw.get("days"), "updated_at": raw.get("updated_at")}

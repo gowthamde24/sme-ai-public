@@ -164,6 +164,48 @@ class PlaceOut(BaseModel):
     state: Literal["ringing"]
 
 
+class SearchIn(BaseModel):
+    """Search the words said on calls (docs/contracts/calls-search.md). A body, never a URL: what a person searches for is customer words."""
+
+    model_config = ConfigDict(extra="forbid")
+    q: Annotated[str, StringConstraints(strip_whitespace=True, min_length=2, max_length=80)]
+    who: Literal["any", "caller"] = "any"
+    direction: Literal["any", "inbound", "outbound"] = "any"
+    limit: Annotated[int, Field(ge=1, le=25)] = 10
+    offset: Annotated[int, Field(ge=0, le=500)] = 0
+
+
+class SearchLine(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    i: int
+    who: Literal["assistant", "caller"]
+    t: float | None = None
+    text: str
+    text_en: str | None = None
+
+
+class SearchItem(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    call_id: uuid.UUID
+    created_at: datetime
+    direction: Literal["inbound", "outbound"]
+    status: str
+    language: str | None = None
+    duration_s: int | None = None
+    contact_id: uuid.UUID | None = None
+    contact_name: str | None = None
+    matches: list[SearchLine]
+    more_matches: int
+
+
+class SearchOut(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    items: list[SearchItem]
+    has_more: bool
+    limited: bool
+    next_offset: int | None = None
+
+
 class TextRetentionOut(BaseModel):
     """After how many days the words said on this business's calls are deleted (2 Dec 2026). `days` null = never (until the workspace is deleted): the default. Only the transcript goes; the call, its summary, the answers it captured, outcome, duration and cost stay."""
 

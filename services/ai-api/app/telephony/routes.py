@@ -40,6 +40,8 @@ from app.telephony.models import (
     CorrectionOut,
     PlaceIn,
     PlaceOut,
+    SearchIn,
+    SearchOut,
     TakeOverSettingIn,
     TakeOverSettingOut,
     TestNumbersOut,
@@ -49,7 +51,7 @@ from app.telephony.models import (
 )
 from app.telephony.plivo_api import PlivoError
 from app.telephony.plivo_outbound import OutboundRefused
-from app.telephony.repository import CallStateError
+from app.telephony.repository import CallStateError, SearchTooOften
 from app.telephony.service import CallsService
 from app.telephony.tone import tone_keyword
 from app.tenancy.models import Role
@@ -232,6 +234,16 @@ def get_takeover_setting(ctx: Reader, runtime: RuntimeDep, response: Response) -
 def put_takeover_setting(ctx: OwnerOnly, runtime: RuntimeDep, body: TakeOverSettingIn) -> TakeOverSettingOut:
     """The Owner switches live take-over on or off. Every change is in the audit log (who, when, the old and the new value). Nothing is recorded either way."""
     return _service(runtime).set_takeover(ctx.principal.token, ctx.tenant.id, body.enabled)
+
+
+@router.post("/search", response_model=SearchOut)
+def search_calls(ctx: OwnerAdmin, runtime: RuntimeDep, response: Response, body: SearchIn) -> dict[str, Any]:
+    """Which calls contain these words, with the matching lines (docs/contracts/calls-search.md). Owner and Admin only; a body, so the words are in no URL and no access log; the words are never logged; one audit entry per search."""
+    response.headers["Cache-Control"] = "no-store"
+    try:
+        return _service(runtime).search(ctx.principal.token, ctx.tenant.id, body)
+    except SearchTooOften:
+        raise ApiError(429, "search_too_often", "Too many searches in a minute. Please wait a little.", retry_after=60) from None
 
 
 @router.get("/text-retention", response_model=TextRetentionOut)

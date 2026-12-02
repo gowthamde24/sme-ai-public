@@ -12,7 +12,7 @@ Every refusal has one body: `{"error": {"code", "message", "retry_after", "reque
 - Extras are optional and differ by code. The common ones: `reason` (a closed word), `until` (a time), `fields` (the NAMES of the refused fields). Some codes carry others (the Extras column lists the keys per code). They do not repeat what the person submitted. **A client must treat every extra field as optional and ignore one it does not know.**
 - A code the web does not know yet: show `message` (the server's English sentence) or the generic "Something went wrong", plus `request_id`.
 
-## Codes (565)
+## Codes (566)
 
 | Code | Status | Area | Wait | Extras | Sentence the server sends today |
 |---|---|---|---|---|---|
@@ -471,6 +471,7 @@ Every refusal has one body: `{"error": {"code", "message", "retry_after", "reque
 | `scheduler_unavailable` | 503 | scheduler |  |  | The scheduler is not available right now. |
 | `score_band_requires_unblinded_view` | 422 | leads |  |  | A score band can only be requested with blind=false. |
 | `search_cap_reached` | 429 | main | yes |  | Today's searches are used up. Try again tomorrow. |
+| `search_too_often` | 429 | telephony | yes |  | Too many searches in a minute. Please wait a little. |
 | `search_unavailable` | 503 | search |  |  | Search is not available right now. |
 | `second_confirm_required` | 403 | admin |  |  | Enter your authenticator code again to do this. |
 | `second_factor_required` | 403 | admin |  |  | Staff sign in with a second factor every time. |
