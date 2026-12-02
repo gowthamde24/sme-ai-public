@@ -27,6 +27,8 @@ export type ImportActions = {
   linkAct: (linkId: string, what: "sync" | "pause" | "resume") => Promise<Out<SheetLink>>;
 };
 export type ImportScreenProps = {
+  /** which source is open first (the Sheet card on Lead sources links with `?source=sheet`); default the file */
+  start?: ReadKind;
   words: Words;
   /** `/app/tenants/{id}` */
   base: string;
@@ -86,10 +88,10 @@ function failureFrom(v: unknown): Failure {
  * the first problems -> Add. Then the result and two ways on. The file is read in this browser to base64 (3 MB at most) and posted with each step; nothing is kept between the steps. A retry of the same import is safe: the
  * `import_id` is made once for the same content. Test mode says so; the calls are the server actions, a file goes through the route in `fileEndpoint`.
  */
-export function ImportScreen({ words, base, role, test, fileEndpoint, actions, sheets, one = false, consentTick = false }: ImportScreenProps) {
+export function ImportScreen({ words, base, role, test, fileEndpoint, actions, sheets, one = false, consentTick = false, start = "file" }: ImportScreenProps) {
   const t = makeT(words);
   const canConfirm = role === "owner" || role === "admin";
-  const [kind, setKind] = React.useState<ReadKind>("file");
+  const [kind, setKind] = React.useState<ReadKind>(start); // where the list is: the page opens on "Google Sheet" from the Sheet card (?source=sheet)
   const [file, setFile] = React.useState<{ name: string; b64: string } | null>(null);
   const [fileNote, setFileNote] = React.useState<null | "big" | "fail">(null);
   const [dragging, setDragging] = React.useState(false);
@@ -99,7 +101,7 @@ export function ImportScreen({ words, base, role, test, fileEndpoint, actions, s
   const [read, setRead] = React.useState<ReadResult | null>(null);
   const [choice, setChoice] = React.useState<(Field | null)[]>([]);
   const [consent, setConsent] = React.useState<ConsentState>(emptyConsent);
-  const [source, setSource] = React.useState<SourceTag>(one ? DEFAULT_TAG.paste : DEFAULT_TAG.file);
+  const [source, setSource] = React.useState<SourceTag>(one ? DEFAULT_TAG.paste : DEFAULT_TAG[start]);
   const [phone, setPhone] = React.useState("");
   const [who, setWho] = React.useState("");
   const [note, setNote] = React.useState("");

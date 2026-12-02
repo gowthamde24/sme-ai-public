@@ -113,6 +113,8 @@ function CardBody({ card, t, words, post, base, open, onOpen, onChanged, consent
   // Instagram and Facebook ads that open WhatsApp: nothing to connect here, test or disconnect: it is on when the business's WhatsApp is connected, else the way to connect it
   if (card.kind === "click_to_whatsapp") return card.state === "off" ? <a href={`${base}/integrations`} className={`${btnMain} self-start`}>{t("sc.act.open")}</a> : <More t={t}><CostBox card={card} t={t} post={post} onChanged={onChanged} /></More>;
   if (card.kind === "files") return <a href={`${base}/import`} className={`${btnMain} self-start`}>{t("sc.act.upload")}</a>;
+  // the Google Sheet card: the API calls its action "upload" like the file card, which has no panel to open here (an EMPTY grey box showed, owner's test 2 Dec 2026). A sheet is linked on the import page, opened at the "Google Sheet" source.
+  if (card.kind === "sheets") return <a href={`${base}/import?source=sheet`} className={`${card.status === "connected" ? btnQuiet : btnMain} self-start`}>{card.status === "connected" ? t("sc.manage") : t("sc.act.sheets_link")}</a>;
   if (card.kind === "whatsapp") return card.status === "connected" ? null : <a href={`${base}/integrations`} className={`${btnMain} self-start`}>{t("sc.act.open")}</a>;
   if (action === "resume") return <ResumeButton card={card.kind} label={t("sc.act.resume")} t={t} post={post} onChanged={onChanged} />;
   if (action === "none" || action === "open") return <More t={t}><Tools card={card} t={t} words={words} post={post} onChanged={onChanged} /><CostBox card={card} t={t} post={post} onChanged={onChanged} /></More>;

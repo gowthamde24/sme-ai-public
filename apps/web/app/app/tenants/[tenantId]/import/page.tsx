@@ -24,8 +24,9 @@ export const dynamic = "force-dynamic";
  * /app/tenants/[tenantId]/import (night 4, Lead Desk, item 3; a tab of Customers): bring in a list of leads from an Excel or CSV file, a Google Sheet, a pasted list or a contacts file, check the columns, confirm consent and
  * see what will happen before anything is added. Owner, Admin and Sales (a Sales member cannot confirm consent, so nothing is sent to their leads); a Viewer gets "not found". Behind LEADS_SCREENS.
  */
-export default async function ImportRoute({ params }: PageProps<"/app/tenants/[tenantId]/import">) {
+export default async function ImportRoute({ params, searchParams }: PageProps<"/app/tenants/[tenantId]/import">) {
   const { tenantId } = await params;
+  const source = (await searchParams).source;
   const got = await leadDeskContext(tenantId, ["owner", "admin", "sales"]);
   if (!got.ok) return got.page;
   const { accessToken, role } = got.ctx;
@@ -50,6 +51,7 @@ export default async function ImportRoute({ params }: PageProps<"/app/tenants/[t
       <PageTop title={words["li.title"] ?? "Add leads"} sub={words["li.sub"]} action={<Link href={`${base}/add-lead`} className={btnQuiet}>{words["li.one.title"]}</Link>} />
       <LazyImportScreen
         words={words}
+        start={source === "sheet" ? "sheet" : "file"}
         base={base}
         role={role}
         consentTick={tick}

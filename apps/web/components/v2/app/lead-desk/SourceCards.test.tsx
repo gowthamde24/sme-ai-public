@@ -209,6 +209,21 @@ describe("Lead source cards", () => {
     expect(within(card("files")).getByRole("link", { name: "Add a file or list" }).getAttribute("href")).toBe("/app/tenants/T/import");
     expect(within(card("whatsapp")).queryByRole("button")).toBeNull();
   });
+  it("the Google Sheet card has ONE link 'Link a sheet' to the import page opened on the Google Sheet source; no 'Add a file or list' button, no empty grey panel (owner's test, 2 Dec 2026)", () => {
+    const sheets: Card = { ...base, kind: "sheets", status: "not_connected", headline: "Not connected", detail: "Paste the link of a Google Sheet: every new row becomes a lead", action: "upload" };
+    show({ initial: [...CARDS, sheets] });
+    const c = card("sheets");
+    const link = within(c).getByRole("link", { name: "Link a sheet" });
+    expect(link.getAttribute("href")).toBe("/app/tenants/T/import?source=sheet");
+    expect(within(c).queryByRole("button", { name: "Add a file or list" })).toBeNull();
+    expect(within(c).queryByRole("button", { expanded: false })).toBeNull(); // nothing to open: no empty panel
+    expect(c.querySelector("[data-panel]")).toBeNull();
+  });
+  it("a Sheet card that already has a sheet linked says 'Manage' and goes to the same page", () => {
+    const sheets: Card = { ...base, kind: "sheets", state: "connected", status: "connected", headline: "1 sheet linked", action: "upload" };
+    show({ initial: [...CARDS, sheets] });
+    expect(within(card("sheets")).getByRole("link", { name: "Manage" }).getAttribute("href")).toBe("/app/tenants/T/import?source=sheet");
+  });
   it("every connected card says when its last lead came, and a card with none says so", () => {
     show();
     expect(within(card("website")).getByText("Last lead 3 h ago · 12 this week")).toBeTruthy();

@@ -228,3 +228,16 @@ describe("the import screen (night 4, item 3)", () => {
     expect(screen.getByRole("note")).toHaveTextContent("Test mode: your leads stay in this browser and nothing is sent to anyone.");
   });
 });
+
+describe("the page opens on the Google Sheet source when the Sheet card sends the person (?source=sheet)", () => {
+  it("start=\"sheet\": the Google Sheet source is the chosen one and its link box is there at once", () => {
+    render(<ImportScreen words={words} base="/app/tenants/T" role="owner" test={false} fileEndpoint="/app/tenants/T/import/send" actions={actions() as unknown as ImportActions} sheets={null} start="sheet" />);
+    expect(screen.getByRole("radio", { name: "Google Sheet" })).toBeChecked();
+    expect(screen.getByLabelText("Link to your Google Sheet")).toBeInTheDocument();
+  });
+  it("without it the file is the first source, as before", () => {
+    render(<ImportScreen words={words} base="/app/tenants/T" role="owner" test={false} fileEndpoint="/app/tenants/T/import/send" actions={actions() as unknown as ImportActions} sheets={null} />);
+    expect(screen.getByRole("radio", { name: "Excel or CSV file" })).toBeChecked();
+    expect(screen.queryByLabelText("Link to your Google Sheet")).toBeNull();
+  });
+});

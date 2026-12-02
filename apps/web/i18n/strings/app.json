@@ -151565,10 +151565,10 @@
   }
  },
  "vo.intro": {
-  "en": "Change the settings, then press Hear it. You hear a short sample of a call with all of them together.",
-  "te": "సెట్టింగ్స్ మార్చి, 'వినండి' నొక్కండి. అన్నీ కలిపి ఒక కాల్ చిన్న శాంపిల్ వినిపిస్తుంది.",
-  "hi": "सेटिंग बदलें, फिर 'सुनें' दबाएँ। सब कुछ मिलाकर एक कॉल का छोटा सैंपल सुनाई देगा।",
-  "kn": "ಸೆಟ್ಟಿಂಗ್ ಬದಲಿಸಿ, ನಂತರ 'ಕೇಳಿ' ಒತ್ತಿ. ಎಲ್ಲವನ್ನೂ ಸೇರಿಸಿ ಒಂದು ಕರೆಯ ಚಿಕ್ಕ ಸ್ಯಾಂಪಲ್ ಕೇಳಿಸುತ್ತದೆ.",
+  "en": "Choose the buttons, then press Hear it. You hear a short sample of a call with all of them together.",
+  "te": "బటన్లు ఎంచుకుని, 'వినండి' నొక్కండి. అన్నీ కలిపి ఒక కాల్ చిన్న శాంపిల్ వినిపిస్తుంది.",
+  "hi": "बटन चुनें, फिर 'सुनें' दबाएँ। सब कुछ मिलाकर एक कॉल का छोटा सैंपल सुनाई देगा।",
+  "kn": "ಬಟನ್‌ಗಳನ್ನು ಆರಿಸಿ, ನಂತರ 'ಕೇಳಿ' ಒತ್ತಿ. ಎಲ್ಲವನ್ನೂ ಸೇರಿಸಿ ಒಂದು ಕರೆಯ ಚಿಕ್ಕ ಸ್ಯಾಂಪಲ್ ಕೇಳಿಸುತ್ತದೆ.",
   "status": {
    "te": "draft",
    "hi": "draft",
@@ -151587,7 +151587,7 @@
   }
  },
  "vo.presets": {
-  "en": "Quick settings",
+  "en": "Style presets",
   "te": "త్వరిత సెట్టింగ్స్",
   "hi": "जल्दी सेटिंग",
   "kn": "ತ್ವರಿತ ಸೆಟ್ಟಿಂಗ್",
@@ -152046,6 +152046,149 @@
    "te": "draft",
    "hi": "draft",
    "kn": "draft"
+  }
+ },
+ "vo.step.slowest": {
+  "en": "Very slow",
+  "te": "అతి నెమ్మది",
+  "hi": "बहुत धीमा",
+  "kn": "ತುಂಬಾ ನಿಧಾನ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "vo.step.slow": {
+  "en": "Slow",
+  "te": "నెమ్మది",
+  "hi": "धीमा",
+  "kn": "ನಿಧಾನ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "vo.step.normal": {
+  "en": "Normal",
+  "te": "సాధారణం",
+  "hi": "सामान्य",
+  "kn": "ಸಾಮಾನ್ಯ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "vo.step.fast": {
+  "en": "Fast",
+  "te": "వేగం",
+  "hi": "तेज़",
+  "kn": "ವೇಗ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "vo.step.fastest": {
+  "en": "Very fast",
+  "te": "అతి వేగం",
+  "hi": "बहुत तेज़",
+  "kn": "ತುಂಬಾ ವೇಗ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "vo.step.softer": {
+  "en": "Softer",
+  "te": "మెల్లగా",
+  "hi": "धीमी आवाज़",
+  "kn": "ಮೆಲ್ಲಗೆ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "vo.step.louder": {
+  "en": "Louder",
+  "te": "గట్టిగా",
+  "hi": "तेज़ आवाज़",
+  "kn": "ಗಟ್ಟಿಯಾಗಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "vo.step.lower": {
+  "en": "Lower",
+  "te": "తక్కువ",
+  "hi": "नीचा",
+  "kn": "ಕಡಿಮೆ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "vo.step.higher": {
+  "en": "Higher",
+  "te": "ఎక్కువ",
+  "hi": "ऊँचा",
+  "kn": "ಹೆಚ್ಚು",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "vo.step.calmer": {
+  "en": "Calmer",
+  "te": "ప్రశాంతంగా",
+  "hi": "शांत",
+  "kn": "ಶಾಂತ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "vo.step.livelier": {
+  "en": "Livelier",
+  "te": "ఉత్సాహంగా",
+  "hi": "जीवंत",
+  "kn": "ಉತ್ಸಾಹ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "vo.more": {
+  "en": "More options",
+  "te": "మరిన్ని ఎంపికలు",
+  "hi": "और विकल्प",
+  "kn": "ಇನ್ನಷ್ಟು ಆಯ್ಕೆಗಳು",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "sc.act.sheets_link": {
+  "en": "Link a sheet",
+  "te": "షీట్ లింక్ చేయండి",
+  "hi": "शीट लिंक करें",
+  "kn": "ಶೀಟ್ ಲಿಂಕ್ ಮಾಡಿ",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
   }
  }
 }
