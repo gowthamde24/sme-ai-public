@@ -58,11 +58,11 @@ afterEach(() => {
 describe("the search, the chips and the dropdowns", () => {
   const q = parseCallsQuery({});
   const counts = { all: 5, completed: 1, asked_person: 0, cut_short: 0, transferred: 0, no_answer: 1, rejected: 1, spam: 1, live: 1 };
-  it("a search box at the heading that asks for a name, a number or what they said, keeps the other filters, and is read to screen readers with its limit", () => {
+  it("a search box at the heading that asks for a name, a number or a summary, keeps the other filters, and is read to screen readers with its limit", () => {
     render(<CallsSearch words={W} base={BASE} query={parseCallsQuery({ status: "spam", when: "7d", line: "l1", q: "ravi" })} />);
     const form = screen.getByRole("search");
     expect(form).toHaveAttribute("action", `${BASE}/calls`);
-    expect(within(form).getByPlaceholderText("Search name, number or what they said")).toHaveValue("ravi");
+    expect(within(form).getByPlaceholderText("Search the list: name, number, summary")).toHaveValue("ravi");
     expect([...form.querySelectorAll("input[type=hidden]")].map((i) => `${(i as HTMLInputElement).name}=${(i as HTMLInputElement).value}`)).toEqual(["status=spam", "when=7d", "line=l1"]);
     expect(within(form).getByText(/exact words said on a call are not searched yet/)).toHaveClass("sr-only");
     expect(within(form).getByRole("button", { name: "Search" })).toHaveAttribute("type", "submit");

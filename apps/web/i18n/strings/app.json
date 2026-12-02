@@ -94426,14 +94426,14 @@
   }
  },
  "calls6.search.placeholder": {
-  "en": "Search name, number or what they said",
-  "te": "పేరు, నంబర్ లేదా వాళ్ళు చెప్పింది వెతకండి",
-  "hi": "नाम, नंबर या उन्होंने जो कहा वह खोजें",
-  "kn": "ಹೆಸರು, ನಂಬರ್ ಅಥವಾ ಅವರು ಹೇಳಿದ್ದನ್ನು ಹುಡುಕಿ",
+  "en": "Search the list: name, number, summary",
+  "te": "లిస్ట్‌లో వెతకండి: పేరు, నంబర్, సమ్మరీ",
+  "hi": "लिस्ट में खोजें: नाम, नंबर, समरी",
+  "kn": "ಪಟ್ಟಿಯಲ್ಲಿ ಹುಡುಕಿ: ಹೆಸರು, ನಂಬರ್, ಸಮ್ಮರಿ",
   "status": {
-   "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed"
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
   }
  },
  "calls6.search.go": {

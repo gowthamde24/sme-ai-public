@@ -1,7 +1,7 @@
 # Calls
 Every call your assistant answered or made
 {role=search} Search calls . Looks in names, numbers and what happened. The exact words said on a call are not searched yet.
-<search name=q label="Search calls. Looks in names, numbers and what happened. The exact words said on a call are not searched yet." placeholder="Search name, number or what they said" maxlength=80>
+<search name=q label="Search calls. Looks in names, numbers and what happened. The exact words said on a call are not searched yet." placeholder="Search the list: name, number, summary" maxlength=80>
 [button type=submit: Search]
 summary:
 ## Before you start calling

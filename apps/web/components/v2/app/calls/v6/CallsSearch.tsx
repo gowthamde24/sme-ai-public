@@ -5,7 +5,7 @@ import type { CallsQuery } from "@/lib/calls/filter";
 import { makeT, type Words } from "../../words";
 
 /**
- * The search box at the right of the Calls heading (approved mock): one rounded box, an icon, "Search name, number or what they said". Enter searches (a plain GET form, so it works without a script) and the status, date and number the person chose are kept. It looks in
+ * The search box at the right of the Calls heading (approved mock): one rounded box, an icon, "Search the list: name, number, summary" (the words said on a call are not searched yet; the note under it says so). Enter searches (a plain GET form, so it works without a script) and the status, date and number the person chose are kept. It looks in
  * names, numbers, the summary and the outcome sentence; the exact words said on a call are not searched yet, which is said to screen readers (and in the guide).
  */
 export function CallsSearch({ words, base, query }: { words: Words; base: string; query: CallsQuery }) {

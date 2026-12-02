@@ -23,7 +23,7 @@ calls from
 <hidden name=status value=no_answer>
 <hidden name=when value=7d>
 Search calls . Looks in names, numbers and what happened. The exact words said on a call are not searched yet.
-<search name=q label="Search calls. Looks in names, numbers and what happened. The exact words said on a call are not searched yet." placeholder="Search name, number or what they said" maxlength=80 value=sita>
+<search name=q label="Search calls. Looks in names, numbers and what happened. The exact words said on a call are not searched yet." placeholder="Search the list: name, number, summary" maxlength=80 value=sita>
 [button type=submit: Search]
 summary: More choices Only one of your numbers.
 Show calls that came in on
