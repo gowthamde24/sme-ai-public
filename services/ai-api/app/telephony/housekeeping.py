@@ -79,6 +79,12 @@ class NumberPurge:
                 raise
             except Exception:  # noqa: BLE001
                 logger.warning("housekeeping: the call lists were not purged")
+            try:   # the words said on calls, for the workspaces that chose to delete them after N days (an older database has no such function: never fails the tick)
+                done.update(dict(rpc.call(token, "scheduler_purge_call_text", {}) or {}))
+            except TokenRejected:
+                raise
+            except Exception:  # noqa: BLE001
+                logger.warning("housekeeping: the call text was not purged")
             return done
 
         return cls(both)

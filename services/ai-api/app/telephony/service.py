@@ -114,6 +114,14 @@ class CallsService:
             logging.getLogger("app.telephony.service").warning("takeover_setting_unreadable %s", exc.__class__.__name__)
             return False
 
+    def text_retention(self, token: str, tenant_id: uuid.UUID) -> dict[str, Any]:
+        raw = self._repo.text_retention_get(token, tenant_id)
+        return {"days": raw.get("days"), "updated_at": raw.get("updated_at")}
+
+    def set_text_retention(self, token: str, tenant_id: uuid.UUID, days: int | None) -> dict[str, Any]:
+        raw = self._repo.text_retention_set(token, tenant_id, days)
+        return {"days": raw.get("days"), "updated_at": raw.get("updated_at")}
+
     def takeover_event(self, token: str, tenant_id: uuid.UUID, call_id: uuid.UUID, event: str, **detail: int) -> None:
         """One audit entry for a take-over session event (start, whisper, hang_up, end). Numbers only: never a word that was said."""
         self._repo.takeover_event(token, tenant_id, call_id, event, {k: int(v) for k, v in detail.items()})

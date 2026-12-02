@@ -164,6 +164,20 @@ class PlaceOut(BaseModel):
     state: Literal["ringing"]
 
 
+class TextRetentionOut(BaseModel):
+    """After how many days the words said on this business's calls are deleted (2 Dec 2026). `days` null = never (until the workspace is deleted): the default. Only the transcript goes; the call, its summary, the answers it captured, outcome, duration and cost stay."""
+
+    model_config = ConfigDict(extra="forbid")
+    days: Literal[30, 90, 180, 365] | None = None
+    options: list[int] = [30, 90, 180, 365]
+    updated_at: datetime | None = None
+
+
+class TextRetentionIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    days: Literal[30, 90, 180, 365] | None
+
+
 class TakeOverSettingOut(BaseModel):
     """The business's switch for live take-over (job TO). `announces`: the deployment plays a short spoken announcement to the caller when a person takes over (a flag, off by default)."""
 

@@ -21,6 +21,7 @@ from typing import Any
 ROUTE_WORDS = frozenset(
     {
         "fetch-recent",   # POST /lead-sources/meta/fetch-recent (1 Dec)
+        "text-retention",   # GET|PUT /calls/text-retention (2 Dec)
         "check",
         "instagram", "accounts",   # Connect Instagram (docs/contracts/instagram-dm.md, 1 Dec)
         "payments-check",

@@ -43,6 +43,8 @@ from app.telephony.models import (
     TakeOverSettingIn,
     TakeOverSettingOut,
     TestNumbersOut,
+    TextRetentionIn,
+    TextRetentionOut,
     TurnOut,
 )
 from app.telephony.plivo_api import PlivoError
@@ -59,6 +61,7 @@ RuntimeDep = Annotated[Runtime, Depends(get_runtime)]
 Reader = Annotated[TenantContext, Depends(require_tenant_role(Role.OWNER, Role.ADMIN, Role.SALES))]
 OwnerAdmin = Annotated[TenantContext, Depends(require_tenant_role(Role.OWNER, Role.ADMIN))]
 OwnerOnly = Annotated[TenantContext, Depends(require_tenant_role(Role.OWNER))]
+OwnerStrong = Annotated[TenantContext, Depends(require_tenant_role(Role.OWNER, strong=True))]
 
 
 def _service(runtime: Runtime) -> CallsService:
@@ -229,6 +232,19 @@ def get_takeover_setting(ctx: Reader, runtime: RuntimeDep, response: Response) -
 def put_takeover_setting(ctx: OwnerOnly, runtime: RuntimeDep, body: TakeOverSettingIn) -> TakeOverSettingOut:
     """The Owner switches live take-over on or off. Every change is in the audit log (who, when, the old and the new value). Nothing is recorded either way."""
     return _service(runtime).set_takeover(ctx.principal.token, ctx.tenant.id, body.enabled)
+
+
+@router.get("/text-retention", response_model=TextRetentionOut)
+def get_text_retention(ctx: OwnerAdmin, runtime: RuntimeDep, response: Response) -> dict[str, Any]:
+    """After how many days the words said on calls are deleted (default: never, until the workspace is deleted). Owner and Admin read it."""
+    response.headers["Cache-Control"] = "no-store"
+    return _service(runtime).text_retention(ctx.principal.token, ctx.tenant.id)
+
+
+@router.put("/text-retention", response_model=TextRetentionOut)
+def put_text_retention(ctx: OwnerStrong, runtime: RuntimeDep, body: TextRetentionIn) -> dict[str, Any]:
+    """The Owner (with a second factor) chooses 30, 90, 180 or 365 days, or null for never. Only the transcript of FINISHED calls older than that is emptied, by the worker, hourly; the call, its summary and the answers it captured stay."""
+    return _service(runtime).set_text_retention(ctx.principal.token, ctx.tenant.id, body.days)
 
 
 LINES_OVERLAP = 3   # the last lines the page already has come again: a late English line and an assistant line written where its turn began replace what the page holds (docs/contracts/calls.md)
