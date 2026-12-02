@@ -214,7 +214,7 @@ describe("the import screen (night 4, item 3)", () => {
     expect(a.preview).toHaveBeenCalledWith(expect.objectContaining({ source: "google_sheet" }));
     await act(async () => fireEvent.click(screen.getByRole("button", { name: "Keep this sheet in sync" })));
     expect(a.createLink).toHaveBeenCalledWith(expect.objectContaining({ sheet_url: "https://docs.google.com/spreadsheets/d/abc/edit", mapping: { name: 0, phone: 1 }, link_id: "77777777-7777-4777-8777-777777777777" }));
-    expect(screen.getByText("The sheet is now kept in sync. New rows are added every 15 minutes.")).toBeInTheDocument();
+    expect(screen.getByText("The sheet is now kept in sync. New rows are added every few minutes.")).toBeInTheDocument();
     await act(async () => fireEvent.click(screen.getAllByRole("button", { name: "Sync now" })[0]));
     expect(a.linkAct).toHaveBeenCalledWith(LINK.id, "sync");
     expect(screen.getByText("Queued. It is pulled within a minute.")).toBeInTheDocument();

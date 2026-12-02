@@ -61439,14 +61439,14 @@
   }
  },
  "nav.item.import": {
-  "en": "Add leads from a list",
-  "te": "జాబితా నుండి లీడ్స్ చేర్చండి",
-  "hi": "सूची से लीड जोड़ें",
-  "kn": "ಪಟ್ಟಿಯಿಂದ ಲೀಡ್‌ಗಳನ್ನು ಸೇರಿಸಿ",
+  "en": "Add leads",
+  "te": "లీడ్‌లను చేర్చండి",
+  "hi": "लीड जोड़ें",
+  "kn": "ಲೀಡ್‌ಗಳನ್ನು ಸೇರಿಸಿ",
   "status": {
-   "te": "draft",
-   "hi": "draft",
-   "kn": "draft"
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
   }
  },
  "nav.item.outreach": {
@@ -66686,14 +66686,14 @@
   }
  },
  "li.done.kept": {
-  "en": "The sheet is now kept in sync. New rows are added every 15 minutes.",
-  "te": "షీట్ ఇప్పుడు సింక్‌లో ఉంది. కొత్త వరుసలు ప్రతి 15 నిమిషాలకు చేరతాయి.",
-  "hi": "शीट अब सिंक में है। नई पंक्तियाँ हर 15 मिनट में जुड़ती हैं।",
-  "kn": "ಶೀಟ್ ಈಗ ಸಿಂಕ್‌ನಲ್ಲಿದೆ. ಹೊಸ ಸಾಲುಗಳು ಪ್ರತಿ 15 ನಿಮಿಷಕ್ಕೆ ಸೇರುತ್ತವೆ.",
+  "en": "The sheet is now kept in sync. New rows are added every few minutes.",
+  "te": "షీట్ ఇప్పుడు సింక్‌లో ఉంది. కొత్త వరుసలు ప్రతి కొన్ని నిమిషాలకు చేర్చబడతాయి.",
+  "hi": "शीट अब सिंक में है। नई पंक्तियाँ हर कुछ मिनट में जुड़ती हैं।",
+  "kn": "ಶೀಟ್ ಈಗ ಸಿಂಕ್‌ನಲ್ಲಿದೆ. ಹೊಸ ಸಾಲುಗಳು ಪ್ರತಿ ಕೆಲವು ನಿಮಿಷಗಳಿಗೊಮ್ಮೆ ಸೇರುತ್ತವೆ.",
   "status": {
-   "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed"
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
   }
  },
  "li.next.hint": {
@@ -152235,17 +152235,6 @@
    "kn": "draft"
   }
  },
- "nav.item.add_lead": {
-  "en": "Add one person",
-  "te": "ఒక వ్యక్తిని చేర్చండి",
-  "hi": "एक व्यक्ति जोड़ें",
-  "kn": "ಒಬ್ಬ ವ್ಯಕ್ತಿಯನ್ನು ಸೇರಿಸಿ",
-  "status": {
-   "te": "draft",
-   "hi": "draft",
-   "kn": "draft"
-  }
- },
  "li.one.heading": {
   "en": "Add one person",
   "te": "ఒక వ్యక్తిని చేర్చండి",
@@ -152493,6 +152482,501 @@
   "te": "సింక్ మొదలుపెట్టలేకపోయాం. తనిఖీ చేయడానికి లీడ్స్ చేర్చండి పేజీలో షీట్ తెరవండి.",
   "hi": "हम सिंक शुरू नहीं कर पाए। जाँचने के लिए लीड जोड़ें पेज पर शीट खोलें।",
   "kn": "ಸಿಂಕ್ ಶುರು ಮಾಡಲಾಗಲಿಲ್ಲ. ಪರಿಶೀಲಿಸಲು ಲೀಡ್ ಸೇರಿಸಿ ಪುಟದಲ್ಲಿ ಶೀಟ್ ತೆರೆಯಿರಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "al.box.label": {
+  "en": "Paste a Google Sheet link or a list, or drop a file",
+  "te": "Google Sheet లింక్ లేదా జాబితాను పేస్ట్ చేయండి, లేదా ఫైల్‌ను వదలండి",
+  "hi": "Google Sheet का लिंक या सूची पेस्ट करें, या फ़ाइल यहाँ छोड़ें",
+  "kn": "Google Sheet ಲಿಂಕ್ ಅಥವಾ ಪಟ್ಟಿಯನ್ನು ಪೇಸ್ಟ್ ಮಾಡಿ, ಅಥವಾ ಫೈಲ್ ಬಿಡಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "al.box.ph": {
+  "en": "Paste a list here, one lead per line: Ravi, 90000 00001",
+  "te": "జాబితాను ఇక్కడ పేస్ట్ చేయండి, ప్రతి లైన్‌కు ఒక లీడ్: రవి, 90000 00001",
+  "hi": "सूची यहाँ पेस्ट करें, हर लाइन में एक लीड: रवि, 90000 00001",
+  "kn": "ಪಟ್ಟಿಯನ್ನು ಇಲ್ಲಿ ಪೇಸ್ಟ್ ಮಾಡಿ, ಪ್ರತಿ ಸಾಲಿಗೆ ಒಂದು ಲೀಡ್: ರವಿ, 90000 00001",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "al.box.ph.sheet": {
+  "en": "Paste the link of your Google Sheet",
+  "te": "మీ Google Sheet లింక్‌ను పేస్ట్ చేయండి",
+  "hi": "अपनी Google Sheet का लिंक पेस्ट करें",
+  "kn": "ನಿಮ್ಮ Google Sheet ಲಿಂಕ್ ಅನ್ನು ಪೇಸ್ಟ್ ಮಾಡಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "al.box.hint": {
+  "en": "A Google Sheets link, a pasted list, or an Excel, CSV or contacts file (up to 3 MB and 5,000 rows).",
+  "te": "Google Sheets లింక్, పేస్ట్ చేసిన జాబితా, లేదా Excel, CSV లేదా కాంటాక్ట్స్ ఫైల్ (3 MB వరకు, 5,000 వరుసల వరకు).",
+  "hi": "Google Sheets का लिंक, पेस्ट की गई सूची, या Excel, CSV या कॉन्टैक्ट फ़ाइल (3 MB और 5,000 पंक्तियों तक)।",
+  "kn": "Google Sheets ಲಿಂಕ್, ಪೇಸ್ಟ್ ಮಾಡಿದ ಪಟ್ಟಿ, ಅಥವಾ Excel, CSV ಅಥವಾ ಕಾಂಟ್ಯಾಕ್ಟ್ಸ್ ಫೈಲ್ (3 MB ವರೆಗೆ, 5,000 ಸಾಲುಗಳವರೆಗೆ).",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "al.found.title": {
+  "en": "What was found",
+  "te": "ఏం దొరికింది",
+  "hi": "क्या मिला",
+  "kn": "ಏನು ಸಿಕ್ಕಿತು",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "al.found": {
+  "en": "{n} rows found. {fields} look right.",
+  "te": "{n} వరుసలు దొరికాయి. {fields} సరిగ్గా ఉన్నాయి.",
+  "hi": "{n} पंक्तियाँ मिलीं। {fields} सही लग रहे हैं।",
+  "kn": "{n} ಸಾಲುಗಳು ಸಿಕ್ಕಿವೆ. {fields} ಸರಿಯಾಗಿವೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "al.found.one": {
+  "en": "1 row found. {fields} look right.",
+  "te": "1 వరుస దొరికింది. {fields} సరిగ్గా ఉన్నాయి.",
+  "hi": "1 पंक्ति मिली। {fields} सही लग रहे हैं।",
+  "kn": "1 ಸಾಲು ಸಿಕ್ಕಿದೆ. {fields} ಸರಿಯಾಗಿವೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "al.found.unsure": {
+  "en": "{n} rows found. Check the columns below.",
+  "te": "{n} వరుసలు దొరికాయి. కింది కాలమ్‌లను చూడండి.",
+  "hi": "{n} पंक्तियाँ मिलीं। नीचे के कॉलम जाँचें।",
+  "kn": "{n} ಸಾಲುಗಳು ಸಿಕ್ಕಿವೆ. ಕೆಳಗಿನ ಕಾಲಮ್‌ಗಳನ್ನು ಪರಿಶೀಲಿಸಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "al.found.unsure.one": {
+  "en": "1 row found. Check the columns below.",
+  "te": "1 వరుస దొరికింది. కింది కాలమ్‌లను చూడండి.",
+  "hi": "1 पंक्ति मिली। नीचे के कॉलम जाँचें।",
+  "kn": "1 ಸಾಲು ಸಿಕ್ಕಿದೆ. ಕೆಳಗಿನ ಕಾಲಮ್‌ಗಳನ್ನು ಪರಿಶೀಲಿಸಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "al.found.list": {
+  "en": "{n} leads found.",
+  "te": "{n} లీడ్స్ దొరికాయి.",
+  "hi": "{n} लीड मिलीं।",
+  "kn": "{n} ಲೀಡ್‌ಗಳು ಸಿಕ್ಕಿವೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "al.found.list.one": {
+  "en": "1 lead found.",
+  "te": "1 లీడ్ దొరికింది.",
+  "hi": "1 लीड मिली।",
+  "kn": "1 ಲೀಡ್ ಸಿಕ್ಕಿದೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "al.columns": {
+  "en": "Change columns",
+  "te": "కాలమ్‌లను మార్చండి",
+  "hi": "कॉलम बदलें",
+  "kn": "ಕಾಲಮ್‌ಗಳನ್ನು ಬದಲಿಸಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "al.ask": {
+  "en": "Did these people ask you to contact them?",
+  "te": "ఈ వ్యక్తులు మిమ్మల్ని సంప్రదించమని అడిగారా?",
+  "hi": "क्या इन लोगों ने आपसे संपर्क करने को कहा था?",
+  "kn": "ಈ ಜನರು ನಿಮ್ಮನ್ನು ಸಂಪರ್ಕಿಸಲು ಕೇಳಿದ್ದಾರೆಯೇ?",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "al.yes": {
+  "en": "Yes, they asked us to contact them",
+  "te": "అవును, వారు మమ్మల్ని సంప్రదించమని అడిగారు",
+  "hi": "हाँ, उन्होंने हमसे संपर्क करने को कहा था",
+  "kn": "ಹೌದು, ಅವರು ನಮ್ಮನ್ನು ಸಂಪರ್ಕಿಸಲು ಕೇಳಿದ್ದಾರೆ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "al.yes.hint": {
+  "en": "For example they filled in your form, messaged you or called you. We record that you confirmed this, with the date.",
+  "te": "ఉదాహరణకు వారు మీ ఫారం నింపారు, మీకు మెసేజ్ చేశారు లేదా కాల్ చేశారు. మీరు ఇది నిర్ధారించినట్టు తేదీతో సహా నమోదు చేస్తాం.",
+  "hi": "जैसे उन्होंने आपका फ़ॉर्म भरा, आपको मैसेज किया या कॉल किया। हम दर्ज करते हैं कि आपने यह पुष्टि की, तारीख के साथ।",
+  "kn": "ಉದಾಹರಣೆಗೆ ಅವರು ನಿಮ್ಮ ಫಾರ್ಮ್ ತುಂಬಿದ್ದಾರೆ, ನಿಮಗೆ ಮೆಸೇಜ್ ಮಾಡಿದ್ದಾರೆ ಅಥವಾ ಕರೆ ಮಾಡಿದ್ದಾರೆ. ನೀವು ಇದನ್ನು ದೃಢಪಡಿಸಿದ್ದನ್ನು ದಿನಾಂಕದೊಂದಿಗೆ ದಾಖಲಿಸುತ್ತೇವೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "al.keep": {
+  "en": "Not sure: just keep them",
+  "te": "ఖచ్చితంగా తెలియదు: వారిని ఉంచండి చాలు",
+  "hi": "पक्का नहीं: बस इन्हें रख लें",
+  "kn": "ಖಚಿತವಿಲ್ಲ: ಅವರನ್ನು ಇಟ್ಟುಕೊಳ್ಳಿ ಸಾಕು",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "al.keep.hint": {
+  "en": "They are saved, but nobody is called or messaged.",
+  "te": "వారు సేవ్ అవుతారు, కానీ ఎవరికీ కాల్ లేదా మెసేజ్ వెళ్లదు.",
+  "hi": "ये सेव हो जाएँगे, लेकिन किसी को कॉल या मैसेज नहीं जाएगा।",
+  "kn": "ಅವರನ್ನು ಉಳಿಸಲಾಗುತ್ತದೆ, ಆದರೆ ಯಾರಿಗೂ ಕರೆ ಅಥವಾ ಮೆಸೇಜ್ ಹೋಗುವುದಿಲ್ಲ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "al.details": {
+  "en": "Details (optional)",
+  "te": "వివరాలు (ఐచ్ఛికం)",
+  "hi": "ब्योरा (वैकल्पिक)",
+  "kn": "ವಿವರಗಳು (ಐಚ್ಛಿಕ)",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "al.details.hint": {
+  "en": "These are filled in for you. Change them only if you want to. The record is kept either way.",
+  "te": "ఇవి మీ కోసం నింపబడ్డాయి. కావాలంటే మాత్రమే మార్చండి. రికార్డు ఎలాగైనా ఉంచబడుతుంది.",
+  "hi": "ये आपके लिए भर दिए गए हैं। चाहें तो ही बदलें। रिकॉर्ड हर हाल में रखा जाता है।",
+  "kn": "ಇವನ್ನು ನಿಮಗಾಗಿ ತುಂಬಲಾಗಿದೆ. ಬೇಕಾದರೆ ಮಾತ್ರ ಬದಲಿಸಿ. ದಾಖಲೆ ಏನೇ ಆದರೂ ಇರುತ್ತದೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "al.details.bad": {
+  "en": "The list name, what you will contact them about and how you got the numbers cannot be empty or too long.",
+  "te": "జాబితా పేరు, వారిని దేని గురించి సంప్రదిస్తారు, నంబర్లు ఎలా వచ్చాయి అనేవి ఖాళీగా లేదా చాలా పొడవుగా ఉండకూడదు.",
+  "hi": "सूची का नाम, किस बारे में संपर्क करेंगे और नंबर कैसे मिले: ये खाली या बहुत लंबे नहीं हो सकते।",
+  "kn": "ಪಟ್ಟಿಯ ಹೆಸರು, ಯಾವುದರ ಬಗ್ಗೆ ಸಂಪರ್ಕಿಸುತ್ತೀರಿ, ಸಂಖ್ಯೆಗಳು ಹೇಗೆ ಸಿಕ್ಕಿವು: ಇವು ಖಾಲಿ ಅಥವಾ ತುಂಬಾ ಉದ್ದ ಇರಬಾರದು.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "al.kind.sheet": {
+  "en": "Sheet",
+  "te": "షీట్",
+  "hi": "शीट",
+  "kn": "ಶೀಟ್",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "al.kind.list": {
+  "en": "List",
+  "te": "జాబితా",
+  "hi": "सूची",
+  "kn": "ಪಟ್ಟಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "al.kind.file": {
+  "en": "File",
+  "te": "ఫైల్",
+  "hi": "फ़ाइल",
+  "kn": "ಫೈಲ್",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "al.kind.contacts": {
+  "en": "Contacts",
+  "te": "కాంటాక్ట్స్",
+  "hi": "कॉन्टैक्ट्स",
+  "kn": "ಕಾಂಟ್ಯಾಕ್ಟ್ಸ್",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "al.def.purpose": {
+  "en": "your enquiry",
+  "te": "మీ విచారణ",
+  "hi": "आपकी पूछताछ",
+  "kn": "ನಿಮ್ಮ ವಿಚಾರಣೆ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "al.def.how": {
+  "en": "their own enquiry ({kind})",
+  "te": "వారి స్వంత విచారణ ({kind})",
+  "hi": "उनकी अपनी पूछताछ ({kind})",
+  "kn": "ಅವರ ಸ್ವಂತ ವಿಚಾರಣೆ ({kind})",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "al.keepsync": {
+  "en": "Keep adding new rows automatically (every few minutes)",
+  "te": "కొత్త వరుసలను ఆటోమేటిక్‌గా చేర్చుతూ ఉండండి (ప్రతి కొన్ని నిమిషాలకు)",
+  "hi": "नई पंक्तियाँ अपने-आप जोड़ते रहें (हर कुछ मिनट में)",
+  "kn": "ಹೊಸ ಸಾಲುಗಳನ್ನು ತಾನಾಗಿ ಸೇರಿಸುತ್ತಿರಿ (ಪ್ರತಿ ಕೆಲವು ನಿಮಿಷಗಳಿಗೊಮ್ಮೆ)",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "al.keepsync.n": {
+  "en": "Keep adding new rows automatically (every {n} minutes)",
+  "te": "కొత్త వరుసలను ఆటోమేటిక్‌గా చేర్చుతూ ఉండండి (ప్రతి {n} నిమిషాలకు)",
+  "hi": "नई पंक्तियाँ अपने-आप जोड़ते रहें (हर {n} मिनट में)",
+  "kn": "ಹೊಸ ಸಾಲುಗಳನ್ನು ತಾನಾಗಿ ಸೇರಿಸುತ್ತಿರಿ (ಪ್ರತಿ {n} ನಿಮಿಷಗಳಿಗೊಮ್ಮೆ)",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "al.add": {
+  "en": "Add leads",
+  "te": "లీడ్స్ చేర్చండి",
+  "hi": "लीड जोड़ें",
+  "kn": "ಲೀಡ್‌ಗಳನ್ನು ಸೇರಿಸಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "al.add.sync": {
+  "en": "Add and keep in sync",
+  "te": "చేర్చి సింక్‌లో ఉంచండి",
+  "hi": "जोड़ें और सिंक में रखें",
+  "kn": "ಸೇರಿಸಿ ಮತ್ತು ಸಿಂಕ್‌ನಲ್ಲಿ ಇಡಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "al.adding": {
+  "en": "Adding…",
+  "te": "చేర్చుతోంది…",
+  "hi": "जोड़ रहे हैं…",
+  "kn": "ಸೇರಿಸಲಾಗುತ್ತಿದೆ…",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "al.choose": {
+  "en": "Choose one of the two answers above to continue.",
+  "te": "కొనసాగడానికి పై రెండు జవాబుల్లో ఒకటి ఎంచుకోండి.",
+  "hi": "आगे बढ़ने के लिए ऊपर के दो जवाबों में से एक चुनें।",
+  "kn": "ಮುಂದುವರಿಯಲು ಮೇಲಿನ ಎರಡು ಉತ್ತರಗಳಲ್ಲಿ ಒಂದನ್ನು ಆರಿಸಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "al.done.title": {
+  "en": "Done. Your leads are in.",
+  "te": "అయింది. మీ లీడ్స్ చేరాయి.",
+  "hi": "हो गया। आपकी लीड जुड़ गईं।",
+  "kn": "ಆಯಿತು. ನಿಮ್ಮ ಲೀಡ್‌ಗಳು ಸೇರಿವೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "al.done.link": {
+  "en": "Done. This sheet is linked.",
+  "te": "అయింది. ఈ షీట్ లింక్ అయింది.",
+  "hi": "हो गया। यह शीट लिंक हो गई।",
+  "kn": "ಆಯಿತು. ಈ ಶೀಟ್ ಲಿಂಕ್ ಆಗಿದೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "al.result": {
+  "en": "Added {added}, already in {already}, skipped {skipped}",
+  "te": "{added} చేర్చాం, {already} ఇప్పటికే ఉన్నాయి, {skipped} వదిలేశాం",
+  "hi": "{added} जोड़े, {already} पहले से थे, {skipped} छोड़े",
+  "kn": "{added} ಸೇರಿಸಿದೆ, {already} ಈಗಾಗಲೇ ಇವೆ, {skipped} ಬಿಟ್ಟಿದೆ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "al.goto": {
+  "en": "Go to Leads",
+  "te": "లీడ్స్‌కు వెళ్లండి",
+  "hi": "लीड्स पर जाएँ",
+  "kn": "ಲೀಡ್‌ಗಳಿಗೆ ಹೋಗಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "al.more": {
+  "en": "Add more leads",
+  "te": "ఇంకా లీడ్స్ చేర్చండి",
+  "hi": "और लीड जोड़ें",
+  "kn": "ಇನ್ನಷ್ಟು ಲೀಡ್‌ಗಳನ್ನು ಸೇರಿಸಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "al.field.name": {
+  "en": "Name",
+  "te": "పేరు",
+  "hi": "नाम",
+  "kn": "ಹೆಸರು",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "al.field.phone": {
+  "en": "Phone",
+  "te": "ఫోన్",
+  "hi": "फ़ोन",
+  "kn": "ಫೋನ್",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "al.field.email": {
+  "en": "Email",
+  "te": "ఈమెయిల్",
+  "hi": "ईमेल",
+  "kn": "ಇಮೇಲ್",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "al.field.city": {
+  "en": "City",
+  "te": "నగరం",
+  "hi": "शहर",
+  "kn": "ನಗರ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "al.field.message": {
+  "en": "Message",
+  "te": "సందేశం",
+  "hi": "संदेश",
+  "kn": "ಸಂದೇಶ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "al.field.external_id": {
+  "en": "ID",
+  "te": "ఐడి",
+  "hi": "आईडी",
+  "kn": "ಐಡಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "al.field.received_at": {
+  "en": "Date",
+  "te": "తేదీ",
+  "hi": "तारीख",
+  "kn": "ದಿನಾಂಕ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "al.field.source_note": {
+  "en": "Source note",
+  "te": "మూలం గమనిక",
+  "hi": "स्रोत नोट",
+  "kn": "ಮೂಲ ಟಿಪ್ಪಣಿ",
   "status": {
    "te": "draft",
    "hi": "draft",

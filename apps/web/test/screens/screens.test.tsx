@@ -62,6 +62,7 @@ vi.mock("@/components/v2/app/today/v6/day-one/LazyDayOne", async () => ({ LazyDa
 vi.mock("@/components/v2/app/today/v6/LazyYourDay", async () => ({ LazyYourDay: (await import("@/components/v2/app/today/v6/YourDay")).default }));
 vi.mock("@/components/v2/app/today/v6/LazyWorkingOn", async () => ({ LazyWorkingOn: (await import("@/components/v2/app/today/v6/WorkingOn")).default }));
 vi.mock("@/components/v2/app/lead-desk/LazyImportScreen", async () => ({ LazyImportScreen: (await import("@/components/v2/app/lead-desk/ImportScreen")).ImportScreen }));
+vi.mock("@/components/v2/app/lead-desk/LazyAddLeads", async () => ({ LazyAddLeads: (await import("@/components/v2/app/lead-desk/AddLeads")).AddLeads }));
 vi.mock("@/components/v2/app/ds/LazyFileField", async () => ({ LazyFileField: (await import("@/components/v2/app/ds/FileField")).FileField }));
 vi.mock("@/components/v2/app/today/ask/work/LazyWorkPreview", async () => ({ WorkPreview: (await import("@/components/v2/app/today/ask/work/WorkPreview")).WorkPreview }));
 // My assistant (design system v6): its interactive parts, and the working parts of Settings it reuses, are lazy chunks on a real page; the snapshot draws them itself

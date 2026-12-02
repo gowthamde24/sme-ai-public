@@ -215,6 +215,8 @@ describe("server-only code stays on the server", () => {
     const AUTHORIZE_PROBE = path.join("lib", "supabase", "authorize-probe.ts");
     // And the Lead Desk import (night 4): a file of up to 3 MB cannot go through a server action (its body limit is 1 MB), so the browser posts it to this app's OWN route `import/send/<step>` by a relative path: no token, never the API.
     const LEAD_IMPORT = path.join("components", "v2", "app", "lead-desk", "ImportScreen.tsx");
+    const ADD_LEADS = path.join("components", "v2", "app", "lead-desk", "AddLeads.tsx"); // the one-screen Add leads: a file goes to this app's OWN route `<workspace>/import/send/<step>`, like the older screen above: no token, never the API
+    expect(read(path.join(WEB_ROOT, ADD_LEADS))).not.toMatch(/Authorization|apiBaseUrl|NEXT_PUBLIC_API/i);
     // And the voice preview's words (night 5): Settings > AI assistant asks this app's OWN route `<workspace>/voice-sample?...&text=1` (a relative path) for the words the preview says: no token, never the API.
     const PREVIEW_WORDS = path.join("components", "v2", "app", "assistant", "AssistantSettings.tsx");
     // And a practice call's background sound (30 Nov): the browser's audio reads one loop from this app's OWN route `<workspace>/background-bed?name=` (a path built from the workspace id): no token, never the API.
@@ -258,7 +260,7 @@ describe("server-only code stays on the server", () => {
     // And My AI team v2 (job ai-team-v2): the day's poll every 20 s, a helper's panel and the stand-up's sound, from this app's OWN routes `<workspace>/ai-team/day|panel|standup-audio` (paths built from the workspace id): no token, never the API.
     const AITEAM = ["AiTeamView.tsx", "HelperPanel.tsx", "StandupCard.tsx"].map((f) => path.join("components", "v2", "app", "aiteam", f));
     for (const f of AITEAM) expect(read(path.join(WEB_ROOT, f))).not.toMatch(/Authorization|apiBaseUrl|NEXT_PUBLIC_API/i);
-    expect(callers).toEqual([...AITEAM, KYC_UPLOAD, PIN_LOOKUP, NAV_COUNTS, PALETTE_SEARCH, ACTIVITY_POLL, LIVE_CALLS, VOICE_INPUT, ASK_TRANSPORT, CHAT_LANGUAGE_POST, AUTHORIZE_PROBE, BELL_POLL, LIVE_LINES, CARDS_POST, CC_POST, CONTEXT_POST, CONVERSATION_CALLS, LEAD_IMPORT, PREVIEW_WORDS, PRON_POST, SELL_UPLOAD, SESSION_CHECK, PRACTICE_BED, VOICE_CHAT, WORK_POST, path.join("lib", "api", "client.ts")].sort());
+    expect(callers).toEqual([...AITEAM, KYC_UPLOAD, PIN_LOOKUP, NAV_COUNTS, PALETTE_SEARCH, ACTIVITY_POLL, LIVE_CALLS, VOICE_INPUT, ASK_TRANSPORT, CHAT_LANGUAGE_POST, AUTHORIZE_PROBE, BELL_POLL, LIVE_LINES, CARDS_POST, CC_POST, CONTEXT_POST, CONVERSATION_CALLS, ADD_LEADS, LEAD_IMPORT, PREVIEW_WORDS, PRON_POST, SELL_UPLOAD, SESSION_CHECK, PRACTICE_BED, VOICE_CHAT, WORK_POST, path.join("lib", "api", "client.ts")].sort());
     expect(read(path.join(WEB_ROOT, WORK_POST))).not.toMatch(/Authorization|apiBaseUrl|NEXT_PUBLIC_API/i);
     expect(read(path.join(WEB_ROOT, LIVE_CALLS))).not.toMatch(/Authorization|apiBaseUrl|NEXT_PUBLIC_API/i);
     expect(read(path.join(WEB_ROOT, VOICE_INPUT))).not.toMatch(/Authorization|apiBaseUrl|NEXT_PUBLIC_API/i);

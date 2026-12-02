@@ -2,7 +2,7 @@ import { escalate } from "@/lib/api/failure";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 
-import { LazyImportScreen } from "@/components/v2/app/lead-desk/LazyImportScreen";
+import { LazyAddLeads } from "@/components/v2/app/lead-desk/LazyAddLeads";
 import { ReloadButton } from "@/components/v2/app/lead-desk/ReloadButton";
 import { PageTop } from "@/components/v2/app/parts";
 import { indiaClock, indiaDay } from "@/components/v2/app/today/time";
@@ -45,18 +45,17 @@ export default async function ImportRoute({ params, searchParams }: PageProps<"/
   }
   const lang = await getLang();
   const tick = jobsScreens() !== "off";
-  const words = wordsFor(lang, ["li.", ...(tick ? ["jobs.trust.consent"] : [])]);
+  const words = wordsFor(lang, ["li.", "al.", ...(tick ? ["jobs.trust.consent"] : [])]);
   const base = `/app/tenants/${tenantId}`;
   const whenOf = (iso: string) => `${indiaDay(iso)} ${indiaClock(iso)}`;
   return (
     <main className={pageMain} lang={lang}>
       <PageTop title={words["li.list.heading"] ?? "Add leads from a list"} sub={words["li.sub"]} action={<Link href={`${base}/add-lead`} className={btnQuiet}>{words["li.one.heading"] ?? "Add one person"}</Link>} />
-      <LazyImportScreen
+      <LazyAddLeads
         words={words}
         start={startOf(source)}
         base={base}
         role={role}
-        consentTick={tick}
         test={importMode() === "mock"}
         fileEndpoint={`${base}/import/send`}
         sheets={sheets?.mode === "ok" ? { access: sheets.access, links: sheets.links } : null}

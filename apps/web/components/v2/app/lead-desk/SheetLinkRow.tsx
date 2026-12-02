@@ -24,9 +24,9 @@ export type SheetLinkActions = {
  * the sheet again every 10 s for up to 90 s until it was read again, and what the last pass did in one line ("Checked just now: 3 added, 2 already in, 1 skipped") with "See why" for the rows that were not added
  * (the row number and the reason; never a cell). Pause / Resume are the quiet buttons. An error of a step is said here; a failure that may have saved something is the "could not confirm" sentence with Reload.
  */
-export function SheetLinkRow({ words, link, actions, whenOf, onLink, now = () => Date.now() }: { words: Words; link: SheetLink; actions: SheetLinkActions; whenOf: (iso: string) => string; onLink: (l: SheetLink) => void; now?: () => number }) {
+export function SheetLinkRow({ words, link, actions, whenOf, onLink, watch = false, now = () => Date.now() }: { words: Words; link: SheetLink; actions: SheetLinkActions; whenOf: (iso: string) => string; onLink: (l: SheetLink) => void; /** a sheet just made: ask for it every 10 s (up to 90 s) until its first pass shows */ watch?: boolean; now?: () => number }) {
   const t = makeT(words);
-  const [reading, setReading] = React.useState(false);
+  const [reading, setReading] = React.useState(watch && !link.report && !link.last_synced_at); // a sheet just made: reading until its first pass shows
   const [cool, setCool] = React.useState(false);
   const [note, setNote] = React.useState<string | null>(null);
   const [failure, setFailure] = React.useState<Failure | null>(null);
@@ -71,7 +71,12 @@ export function SheetLinkRow({ words, link, actions, whenOf, onLink, now = () =>
       setReading(false);
       return setNote(t("li.link.queued"));
     }
+    watchFor(since);
+  };
+  /** Ask for the sheets again every 10 s, for up to 90 s, until this one was read again (its last_synced_at is not what it was). */
+  const watchFor = (since: string | null) => {
     const list = actions.listLinks;
+    if (!list) return;
     stopPolling();
     timers.current.poll = setInterval(async () => {
       const got = await list().catch(() => null);
@@ -90,6 +95,11 @@ export function SheetLinkRow({ words, link, actions, whenOf, onLink, now = () =>
       setNote(t("li.link.pending"));
     }, POLL_FOR_MS);
   };
+  React.useEffect(() => {
+    if (!watch || link.report || link.last_synced_at) return;
+    watchFor(null);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [watch]);
 
   const act = async (what: "pause" | "resume") => {
     setFailure(null);

@@ -118,9 +118,8 @@ export const NAV: readonly NavGroup[] = [
       { id: "retailers", label: "Find retailers", icon: "retailers", path: "/retailers", module: "lead_finder", roles: WRITERS },
       // night 4 (jobs DR, DS): Lead Desk, the core for every business, and "Ask Vijaya to do it". Each exists only while its feature flag is on (lib/screens/features.ts); they are tabs of Customers, Calls and Reports
       { id: "leaddesk", label: "Leads", icon: "leads", path: "/lead-desk", feature: "leads", roles: ALL_ROLES },
-      // two pages, two tabs with their own names (owner, 2 Dec 2026): the page for a LIST (a file, a Google Sheet, a pasted list, a contacts file) and the form for ONE person
-      { id: "import", label: "Add leads from a list", icon: "customers", path: "/import", feature: "leads", roles: WRITERS },
-      { id: "add_lead", label: "Add one person", icon: "customers", path: "/add-lead", feature: "leads", roles: WRITERS },
+      // ONE tab for both pages (the list page and the one-person form): a second tab entry costs about 30 bytes in a shared chunk of nine pages that have no room left; the pages tell themselves apart by their headings and a link to each other (owner, 2 Dec 2026)
+      { id: "import", label: "Add leads", icon: "customers", path: "/import", also: ["/add-lead"], feature: "leads", roles: WRITERS },
       { id: "outreach", label: "Campaigns", icon: "campaigns", path: "/outreach", feature: "outreach", unlessFeature: "jobs", roles: WRITERS },
       // JOBS on: the Campaigns page is reached with ?all=1 (the plain address opens the AI Team, where a campaign is a job): the Campaigns row of the side menu stays visible (owner, 27 Nov 2026)
       { id: "outreachall", label: "Campaigns", icon: "campaigns", path: "/outreach?all=1", also: ["/outreach", "/outreach/new", "/outreach/batches", "/campaigns"], feature: "campaigns_all", roles: WRITERS },
@@ -209,7 +208,7 @@ export const MENU: readonly MenuEntry[] = [
   { id: "reports", group: "overview", label: "Reports", icon: "report", members: ["report", "leadreport"] },
   { id: "everything", group: "overview", label: "Everything it did", icon: "report", members: ["everything"] },
   { id: "assistant", group: "overview", label: "Talk to assistant", icon: "assistant", members: ["assistant"] },
-  { id: "leads", group: "sell", label: "Leads", icon: "leads", members: ["leaddesk", "leads", "customers", "import", "add_lead", "sites"], bar: true, count: "leads" },
+  { id: "leads", group: "sell", label: "Leads", icon: "leads", members: ["leaddesk", "leads", "customers", "import", "sites"], bar: true, count: "leads" },
   { id: "find", group: "sell", label: "Find customers", icon: "find", members: ["retailers"] },
   { id: "calls", group: "sell", label: "Calls", icon: "calls", members: ["phonecalls", "outreach", "outreachall", "outreachrules", "offerconsent", "calllist", "campaigns", "tasks", "live"], bar: true, count: "calls" },
   { id: "chats", group: "sell", label: "Chats", icon: "chats", members: ["chats", "outbox", "templates"], bar: true, count: "chats" },
@@ -527,7 +526,7 @@ export const MENU_V6: readonly { id: MenuGroupId; label: string; rows: readonly 
     id: "d-results",
     label: "Results",
     rows: [
-      { id: "v6-leads", label: "Leads", icon: "leads", pages: ["leaddesk", "leads", "followups", "visits", "map", "import", "add_lead", "sites"], count: "leads" },
+      { id: "v6-leads", label: "Leads", icon: "leads", pages: ["leaddesk", "leads", "followups", "visits", "map", "import", "sites"], count: "leads" },
       { id: "v6-chats", label: "Conversations", icon: "chats", pages: ["chats", "outbox", "templates"], count: "chats" },
       { id: "v6-reports", label: "Performance", icon: "report", pages: ["performance", "report", "everything"] },
     ],
