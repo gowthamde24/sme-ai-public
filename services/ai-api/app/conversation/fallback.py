@@ -23,7 +23,7 @@ from typing import Any
 
 from app import speakable
 from app.agents.register import address
-from app.conversation import style_voice
+from app.conversation import style_voice, voice_options
 from app.conversation.parts import StreamingTts
 from app.conversation.pronounce import Pronunciations, default_pronunciations
 from app.conversation.voices import VoiceChoice, VoiceConfig
@@ -68,6 +68,8 @@ class FallbackTts:
         self._louds: dict[str, StreamNormaliser] = {}
         self.style: str | None = None   # the speaking style of the call (app/conversation/style_voice.py): friendly or None = the engine's own sound
         self.pace = 1.0   # the speaking speed of the workspace (1.0 = the engine's own); passed to an engine that can take it
+        # what the workspace set beside a voice (app/conversation/voice_options.py): {language: (voice id, Options)}; used only while that voice is the one that speaks the language. A call and a preview set this the same way.
+        self.options: Mapping[str, tuple[str, Any]] = {}
         self.served_engine = ""  # the engine that spoke the most recent piece: cartesia | sarvam_v4
         self.fallback_reason = ""  # "", "error", "timeout", "cooldown", "mid_stream"
         self.first_audio_ms: float | None = None
@@ -109,15 +111,21 @@ class FallbackTts:
         if key not in self._engines:
             self._engines[key] = self._factory(choice, language)
         engine = self._engines[key]
+        family = "sarvam" if choice.engine != "cartesia" else "cartesia"
+        speaking = self.config.resolve(language, self._chosen.get(language), self.gender)
+        saved = self.options.get(language)
+        chosen_options = saved[1] if saved is not None and saved[0] == speaking.id else None   # what the person set beside THIS voice (never another voice's numbers)
+        speed, extra, drop = voice_options.engine_overrides(chosen_options, family, language=language, model=choice.model, style_is_plain=self.style in (None, "friendly")) if chosen_options is not None else (None, {}, ())
         set_pace = getattr(engine, "set_pace", None)
         if set_pace is not None:
-            set_pace(self.pace)
+            set_pace(self.pace if speed is None else speed)   # an explicit speed replaces the workspace speed
         set_style = getattr(engine, "set_style", None)
         if set_style is not None:
-            family = "sarvam" if choice.engine != "cartesia" else "cartesia"
-            # a NAMED TUNED VOICE brings its own delivery numbers (docs/contracts/tuned-voices.md); a speaking style other than friendly overrides the keys it sets
-            own = self.config.resolve(language, self._chosen.get(language), self.gender).delivery.get(family, {})
-            set_style({**own, **style_voice.settings_for(self.style, family)})   # the style's real voice settings (pitch, loudness, temperature, volume, emotion); empty for friendly   # an engine that can speak faster or slower is told the workspace's speed before every piece
+            # a NAMED TUNED VOICE brings its own delivery numbers (docs/contracts/tuned-voices.md); a speaking style other than friendly overrides the keys it sets; what the person set beside the voice wins over both
+            own = speaking.delivery.get(family, {})
+            settings = {**own, **style_voice.settings_for(self.style, family)}
+            settings = {k: v for k, v in settings.items() if k not in drop}
+            set_style({**settings, **extra})   # the style's real voice settings (pitch, loudness, temperature, volume, emotion); empty for friendly   # an engine that can speak faster or slower is told the workspace's speed before every piece
         return engine
 
     async def prewarm(self) -> None:

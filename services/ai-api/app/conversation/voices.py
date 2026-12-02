@@ -113,10 +113,19 @@ class CatalogueVoice:
     base_id: str = ""
     tuned_version: int = 0
     delivery: Mapping[str, Mapping[str, Any]] = field(default_factory=dict)
+    # 2 Dec 2026 (owner): a preset is "tuned" only when its numbers differ audibly from the plain voice AND the owner approved it by ear: `approved` is DATA in voices.json, never decided by code. An unapproved
+    # preset stays in the catalogue (a workspace that chose it keeps working, and its numbers still apply) but is not listed. The display name of a preset is data too (`name` in its entry: the owner names each tuned voice).
+    approved: bool = False
+
+    @property
+    def is_preset(self) -> bool:
+        """A preset in the file, approved or not (a plain voice is not one)."""
+        return bool(self.base_id)
 
     @property
     def tuned(self) -> bool:
-        return bool(self.base_id)
+        """What the screen may call a tuned voice: a preset the owner approved by ear."""
+        return bool(self.base_id) and self.approved
 
     @property
     def sample_file(self) -> Path:
@@ -157,7 +166,7 @@ class VoiceConfig:
     def resolve(self, language: str, chosen_id: str | None = None, gender: str = "female") -> CatalogueVoice:
         """The voice that speaks `language`: the workspace's choice when it is a catalogue voice OF THAT LANGUAGE and of the workspace's GENDER, else that gender's default (an id that was removed from the catalogue, is no longer on the short list, or is stale, is ignored)."""
         picked = self.catalogue.get(chosen_id) if chosen_id else None
-        return picked if picked is not None and picked.language == language and picked.gender == gender and picked.listed else self.default_for(language, gender)
+        return picked if picked is not None and picked.language == language and picked.gender == gender and (picked.listed or picked.is_preset) else self.default_for(language, gender)   # (a preset that is not shown, because the owner has not approved it by ear, still speaks for a workspace that chose it)
 
     def for_language(self, language: str, chosen_id: str | None = None, gender: str = "female") -> LanguageVoices:
         return self.resolve(language, chosen_id, gender).voices
@@ -232,7 +241,12 @@ def parse_config(data: object) -> VoiceConfig:
             if not base.get("listed", every_voice_listed):
                 raise ValueError(f"{where}: a preset is made from a listed voice")
             preset = {**preset, "delivery": _delivery(preset.get("delivery"), where)}
-            raw = {**base, "id": raw["id"], "name": raw.get("name", base.get("name")), "label": raw.get("label", base.get("label")), "default": False, "recommended": False, "listed": True}
+            if set(raw) - {"id", "name", "label", "approved", "preset"}:
+                raise ValueError(f"{where}: a preset entry has only id, name, label, approved and preset")
+            approved_by_ear = raw.get("approved", False)
+            if not isinstance(approved_by_ear, bool):
+                raise ValueError(f"{where}: `approved` is true or false")
+            raw = {**base, "id": raw["id"], "name": raw.get("name", base.get("name")), "label": raw.get("label", base.get("label")), "default": False, "recommended": False, "listed": approved_by_ear, "approved": approved_by_ear}
         vid, lang = str(raw.get("id", "")), str(raw.get("language", ""))
         where = f"voices[{vid}]"
         if not ID_FORMAT.match(vid) or vid in catalogue:
@@ -258,7 +272,7 @@ def parse_config(data: object) -> VoiceConfig:
         if (sounds_like and sounds_like not in SOUNDS_LIKE) or any(b not in best_for_words for b in best_for):
             raise ValueError(f"{where}: sounds_like is one of {SOUNDS_LIKE}; best_for is any of {best_for_words}")
         catalogue[vid] = CatalogueVoice(vid, lang, name, label, gender, bool(raw.get("default", False)), LanguageVoices(primary, fallback), tags, bool(raw.get("recommended", False)), provider, listed, bool(raw.get("to_confirm_by_native_listener", False)), sounds_like, best_for,
-            str(preset["of"]) if preset else "", int(preset["version"]) if preset else 0, dict(preset["delivery"]) if preset else {})
+            str(preset["of"]) if preset else "", int(preset["version"]) if preset else 0, dict(preset["delivery"]) if preset else {}, bool(raw.get("approved", False)) if preset else False)
     for lang in CALL_LANGUAGES:
         if lang not in VOICED_LANGUAGES and not any(c.language == lang for c in catalogue.values()):
             continue   # a language with no voice yet (job M1): nothing to check until the file gives it one

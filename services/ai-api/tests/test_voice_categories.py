@@ -97,7 +97,7 @@ def test_the_api_returns_the_fields_and_filters_by_each() -> None:
 
 def test_group_sizes_per_language_are_what_the_report_says() -> None:
     """The thin groups the planner asked about: Telugu 13 voices, Kannada 7, Tamil 12, Malayalam 2 (every voice is listed)."""
-    per = Counter(v.language for v in voices() if not v.tuned)   # the plain voices: a named tuned voice repeats its base voice
+    per = Counter(v.language for v in voices() if not v.is_preset)   # the plain voices: a named tuned voice repeats its base voice
     assert (per["te"], per["kn"]) == (13, 7) and per["hi"] > 100 and per["en"] > 60
 
 

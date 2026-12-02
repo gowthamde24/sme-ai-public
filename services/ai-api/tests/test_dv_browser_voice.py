@@ -674,7 +674,7 @@ def test_every_catalogue_voice_has_its_pre_rendered_one_moment_lines_in_its_lang
 
     cfg, bank = default_config(), FillerBank.from_disk(seed=1)
     for voice in cfg.catalogue.values():
-        if voice.provider == "sarvam" or voice.tuned:
+        if voice.provider == "sarvam" or voice.is_preset:
             continue   # a named tuned voice has no pre-rendered lines of its own (the call just has no filler, as for a Sarvam voice); the new Sarvam voices have no pre-rendered lines yet (scripts/voice_filler_bank.py, run on the owner's go-ahead); without them the call just has no filler
         audio = bank._audio.get((voice.language, voice.id))  # noqa: SLF001
         assert audio is not None, f"no filler lines rendered for {voice.id}"
