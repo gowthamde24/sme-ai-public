@@ -12,6 +12,7 @@ import re
 
 from app.outgoing import goal as goal_rules
 from app.send_on_request.gate import Kind
+from app.whatsapp import optout
 
 _FLAGS = re.IGNORECASE
 
@@ -30,7 +31,16 @@ _OFFER = re.compile(
     _FLAGS,
 )
 # the customer says the last photos were wrong or asks for more / again / another: the usual reply (and the Owner) handle it, nothing is re-sent
-_AGAIN = re.compile(r"(\b(wrong|incorrect|mistake|not the (right|correct|same)|different|another|other|more|again|resend|re-?send|once more|correct (one|ones|photos?|pic|pics))\b|మళ్ళీ|మరొక|ఇంకా|తప్పు|फिर से|दोबारा|और भेज|गलत|ಮತ್ತೆ|ಇನ್ನೊಂದು|ತಪ್ಪು)", _FLAGS)
+_AGAIN = re.compile(
+    r"(\b(wrong|incorrect|mistake|not the (right|correct|same)|different|another|other|more|again|resend|re-?send|once more|correct (one|ones|photos?|pic|pics)|"
+    r"(?:not|\w*n'?t) match\w*|(was|were|is|are)(n'?t| not) (the )?(same|right|correct)|"
+    r"aur (dikhao|dikhaiye|dikha|photo\w*|bhejo|bhejiye)|ek aur|inka|inka pampandi|marinni|inkoti|inkokati|marokati|vere|vere rangu|alag|alag dikhao|doosra|doosri|dusra|dusri|dusre|galat|galat photo|galat photo bheji|idi kadu|idi kaadu|ye nahi|ye nahin|ye wali nahi|ye wala nahi|photos? kadu|photos? kaadu|"
+    r"bere|beroo|innondu|innashtu|idu alla|ide alla|beku bere)\b|"
+    r"మళ్ళీ|మళ్లీ|మరొక|ఇంకా|ఇంకొక|తప్పు|వేరే|వేరెవి|మరిన్ని|ఇది కాదు|ఇవి కాదు|కాదు|"
+    r"फिर से|दोबारा|और भेज|और दिखा|और फोटो|और फ़ोटो|दूसरा|दूसरी|दूसरे|कुछ और|अलग|ये नहीं|ये नही|यह नहीं|गलत|"
+    r"ಮತ್ತೆ|ಇನ್ನೊಂದು|ಇನ್ನಷ್ಟು|ಬೇರೆ|ತಪ್ಪು|ಇದು ಅಲ್ಲ|ಇವು ಅಲ್ಲ)",
+    _FLAGS,
+)
 # a second thing is being asked (a question about anything else): photos alone would drop it, so the usual reply (which reads the whole message) answers
 _QUESTION = re.compile(
     r"(\b(what|when|where|which|who|why|how|do you|does it|does the|are you|is there|is it|will you|can you tell|could you tell|timing|timings|deliver\w*|available|availability|kitna|kya|kab|kahan|kaise|entha|enti|ela|ekkada|eppudu|yenthe)\b|"
@@ -68,6 +78,41 @@ def _near(text: str, thing: re.Pattern[str], cue: re.Pattern[str]) -> bool:
             if start - t.end() <= _THING_AND_CUE_WINDOW and t.start() - end <= _THING_AND_CUE_WINDOW:
                 return True
     return False
+
+
+# an opt-out ANYWHERE in the message ("stop calling me. send photos ...", "... and STOP", "unsubscribe", "don't call", "call karna mat", "call చేయకండి", "कॉल मत करो", "ಕರೆ ಮಾಡಬೇಡಿ"). The ingest's own opt-out (app.whatsapp.optout) reads the WHOLE message only,
+# so a photo request that carries a stop word would be answered with photos. Wide on purpose: a false hit only leaves the usual reply (and the drafter and the opt-out rules of the ingest) in charge.
+_OPT_OUT_LATIN = re.compile(
+    r"(?<![a-z0-9])(stop|stopp?ed|unsubscribe|unsub|opt ?-?out|optout|quit|remove me|remove my (number|name|contact|details)|delete my (number|name|contact|details|data)|block (me|you|this)|i will block|do ?n'?o?t (call|calling|message|messaging|text|texting|contact|disturb|whatsapp|bother|ring|send)|never (call|message|text|contact|ring)( me)?|no more (calls?|messages?|texts?|calling|messaging)|leave me alone|dnd|spam)(?![a-z0-9])|"
+    r"(?<![a-z0-9])(call|phone|fon|fone|msg|message|whatsapp|sms|text|disturb|tang|pareshan|bother)( ?(karna|karo|kar|kijiye|karein|mat))? ?(mat|nahi|nahin|nako)(?![a-z0-9])|"
+    r"(?<![a-z0-9])mat (call|phone|fon|msg|message|whatsapp|bhejo|bhej|karo|kar|karna|kijiye|disturb|tang|pareshan)(?![a-z0-9])|"
+    r"(?<![a-z0-9])(band (karo|kar|kijiye|kardo|kar do|kijiyega|ho)|aapandi|aapeyandi|apandi|apeyandi|aapu|aapeyyandi|cheyakandi|cheyyakandi|cheyakunda|cheyakoodadu|cheyoddu|cheyyoddu|cheyodhu|pampakandi|pampoddu|pampakunda|matladakandi|matladoddu|vaddu|vaddandi|nillisi|nillisu|nilisi|maadabedi|madabedi|maadbedi|maadabeda|kalisabedi|kalisbedi|kaluhisabedi|kalsabedi|kareyabedi|mat karo|mat karna)(?![a-z0-9])|"
+    r"కాల్ చేయకండి|కాల్ చెయ్యకండి|కాల్ చేయొద్దు|ఫోన్ చేయకండి|ఫోన్ చెయ్యకండి|ఫోన్ చేయొద్దు|మెసేజ్ చేయకండి|మెసేజ్ పంపకండి|పంపకండి|చేయకండి|చెయ్యకండి|చేయొద్దు|చెయ్యొద్దు|పంపొద్దు|ఆపండి|ఆపేయండి|ఆపెయ్యండి|స్టాప్|స్టాపు|అన్‌సబ్‌స్క్రైబ్|అన్సబ్స్క్రైబ్|ఇబ్బంది పెట్టకండి|విసిగించకండి|ఫోన్ చేయవద్దు|కాల్ చేయవద్దు|"
+    r"(?<![\u0900-\u097f])मत(?![\u0900-\u097f])|मत करो|मत कीजिए|मत करें|मत करना|मत भेजो|मत भेजें|कॉल मत|कॉल ना|फोन मत|फ़ोन मत|मैसेज मत|मैसेज ना|बंद करो|बंद कीजिए|बंद कर दो|बंद करें|रोको|रुको|स्टॉप|स्टाप|अनसब्सक्राइब|परेशान मत|तंग मत|सदस्यता रद्द|(^|\s)मत(\s|$)|"
+    r"ಕರೆ ಮಾಡಬೇಡಿ|ಕಾಲ್ ಮಾಡಬೇಡಿ|ಫೋನ್ ಮಾಡಬೇಡಿ|ಮೆಸೇಜ್ ಮಾಡಬೇಡಿ|ಮಾಡಬೇಡಿ|ಕಳಿಸಬೇಡಿ|ಕಳುಹಿಸಬೇಡಿ|ನಿಲ್ಲಿಸಿ|ನಿಲ್ಲಿಸು|ಸ್ಟಾಪ್|ತೊಂದರೆ ಕೊಡಬೇಡಿ|ಬೇಡಿ",
+    re.IGNORECASE,
+)
+
+
+_SPACED = re.compile(r"(?<![a-z0-9])(?:[a-z][ ._-]){2,}[a-z](?![a-z0-9])")
+_PUNCT = re.compile(r"[\s\.,!?;:'\"()\[\]{}\-_*/\\|~`^]+")   # the same separators as the ingest's own reader
+
+
+def _optout_plain(text: str) -> str:
+    return " ".join(goal_rules.normalise(text).replace("\u093c", "").replace("\u2019", "'").replace("\u2018", "'").split())
+
+
+def mentions_opt_out(text: str | None) -> bool:
+    """True when ANY part of the message says stop / unsubscribe / don't call / don't message (English, Telugu, Hindi, Kannada, script and Latin spellings). The whole-message words of the ingest (app.whatsapp.optout)
+    count too when they stand as words anywhere in the message. Such a message is never answered with photos: the usual reply path (the ingest's opt-out rules and the drafter) handles it."""
+    plain = _optout_plain(text or "")
+    if not plain:
+        return False
+    joined = _SPACED.sub(lambda m: re.sub(r"[ ._-]", "", m.group(0)), plain)   # "s t o p", "s.t.o.p"
+    if _OPT_OUT_LATIN.search(plain) or _OPT_OUT_LATIN.search(joined):
+        return True
+    padded = f" {_PUNCT.sub(' ', plain.casefold()).strip()} "
+    return any(f" {phrase} " in padded for phrase in optout.PHRASES if phrase)
 
 
 def request_kind(text: str) -> Kind | None:
