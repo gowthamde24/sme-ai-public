@@ -49,3 +49,4 @@ Approving sends nothing. After you approve, WhatsApp opens on your phone with th
 - Your assistant We are open from 10 am to 8 pm.
 [button type=button: ✎ Teach this]
 [WhatsApp](/app/tenants/22222222-2222-2222-2222-222222222222/chats/33333333-3333-3333-3333-333333333333) [Open customer](/app/tenants/22222222-2222-2222-2222-222222222222/customers/33333333-3333-3333-3333-333333333333)
+[button type=button: Report a complaint about this call]

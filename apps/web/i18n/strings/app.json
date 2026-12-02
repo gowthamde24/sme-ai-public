@@ -88015,14 +88015,14 @@
   }
  },
  "lim.readonly": {
-  "en": "You can only read this page for now. Your assistant never does more by itself than your settings allow.",
-  "te": "ప్రస్తుతం ఈ పేజీని చదవడం మాత్రమే. మీ సెట్టింగ్స్ అనుమతించినదానికంటే ఎక్కువ మీ అసిస్టెంట్ తనంతట తాను చేయదు.",
-  "hi": "अभी यह पेज सिर्फ़ पढ़ने के लिए है। आपका असिस्टेंट आपकी सेटिंग से ज़्यादा अपने आप कुछ नहीं करता।",
-  "kn": "ಸದ್ಯಕ್ಕೆ ಈ ಪುಟವನ್ನು ಓದಲು ಮಾತ್ರ. ನಿಮ್ಮ ಸೆಟ್ಟಿಂಗ್ಸ್ ಅನುಮತಿಸಿದ್ದಕ್ಕಿಂತ ಹೆಚ್ಚು ನಿಮ್ಮ ಅಸಿಸ್ಟೆಂಟ್ ತಾನಾಗಿ ಮಾಡುವುದಿಲ್ಲ.",
+  "en": "Your assistant never does more by itself than your settings allow. The Owner can make a limit tighter below.",
+  "te": "మీ సెట్టింగ్స్ అనుమతించే దానికంటే ఎక్కువ మీ అసిస్టెంట్ తనంతట తాను ఎప్పుడూ చేయదు. ఓనర్ కింద ఒక పరిమితిని కఠినం చేయవచ్చు.",
+  "hi": "आपकी असिस्टेंट अपने-आप आपकी सेटिंग से ज़्यादा कभी नहीं करती। ओनर नीचे किसी सीमा को और सख़्त कर सकते हैं।",
+  "kn": "ನಿಮ್ಮ ಸೆಟ್ಟಿಂಗ್‌ಗಳು ಅನುಮತಿಸುವುದಕ್ಕಿಂತ ಹೆಚ್ಚು ನಿಮ್ಮ ಅಸಿಸ್ಟೆಂಟ್ ತಾನಾಗಿ ಎಂದಿಗೂ ಮಾಡುವುದಿಲ್ಲ. ಓನರ್ ಕೆಳಗೆ ಒಂದು ಮಿತಿಯನ್ನು ಕಠಿಣಗೊಳಿಸಬಹುದು.",
   "status": {
-   "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed"
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
   }
  },
  "lim.unread": {
@@ -152977,6 +152977,745 @@
   "te": "మూలం గమనిక",
   "hi": "स्रोत नोट",
   "kn": "ಮೂಲ ಟಿಪ್ಪಣಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "cpl.open": {
+  "en": "Report a complaint about this call",
+  "te": "ఈ కాల్ గురించి ఫిర్యాదు నమోదు చేయండి",
+  "hi": "इस कॉल की शिकायत दर्ज करें",
+  "kn": "ಈ ಕರೆಯ ಬಗ್ಗೆ ದೂರು ದಾಖಲಿಸಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "cpl.who": {
+  "en": "Who told you about the complaint?",
+  "te": "ఫిర్యాదు గురించి మీకు ఎవరు చెప్పారు?",
+  "hi": "शिकायत के बारे में आपको किसने बताया?",
+  "kn": "ದೂರಿನ ಬಗ್ಗೆ ನಿಮಗೆ ಯಾರು ಹೇಳಿದರು?",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "cpl.kind.to_business": {
+  "en": "The person complained to us",
+  "te": "ఆ వ్యక్తి మాకు ఫిర్యాదు చేశారు",
+  "hi": "उस व्यक्ति ने हमसे शिकायत की",
+  "kn": "ಆ ವ್ಯಕ್ತಿ ನಮಗೆ ದೂರು ನೀಡಿದರು",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "cpl.kind.telecom_provider": {
+  "en": "The person complained to our phone company",
+  "te": "ఆ వ్యక్తి మా ఫోన్ కంపెనీకి ఫిర్యాదు చేశారు",
+  "hi": "उस व्यक्ति ने हमारी फ़ोन कंपनी से शिकायत की",
+  "kn": "ಆ ವ್ಯಕ್ತಿ ನಮ್ಮ ಫೋನ್ ಕಂಪನಿಗೆ ದೂರು ನೀಡಿದರು",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "cpl.kind.regulator": {
+  "en": "The person complained to the regulator (for example TRAI)",
+  "te": "ఆ వ్యక్తి రెగ్యులేటర్‌కు (ఉదా. TRAI) ఫిర్యాదు చేశారు",
+  "hi": "उस व्यक्ति ने रेगुलेटर (जैसे TRAI) से शिकायत की",
+  "kn": "ಆ ವ್ಯಕ್ತಿ ನಿಯಂತ್ರಕರಿಗೆ (ಉದಾ. TRAI) ದೂರು ನೀಡಿದರು",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "cpl.rule": {
+  "en": "This only records it. At 3 complaints in 10 days you get a warning; at 5, your real outbound calls pause by themselves.",
+  "te": "ఇది నమోదు చేస్తుంది అంతే. 10 రోజుల్లో 3 ఫిర్యాదులకు హెచ్చరిక వస్తుంది; 5 అయితే మీ నిజమైన అవుట్‌గోయింగ్ కాల్స్ ఆటోమేటిక్‌గా ఆగిపోతాయి.",
+  "hi": "यह सिर्फ़ दर्ज करता है। 10 दिन में 3 शिकायतों पर चेतावनी मिलती है; 5 होने पर आपकी असली आउटगोइंग कॉल अपने-आप रुक जाती हैं।",
+  "kn": "ಇದು ದಾಖಲಿಸುತ್ತದೆ ಅಷ್ಟೇ. 10 ದಿನಗಳಲ್ಲಿ 3 ದೂರುಗಳಿಗೆ ಎಚ್ಚರಿಕೆ ಸಿಗುತ್ತದೆ; 5 ಆದರೆ ನಿಮ್ಮ ನಿಜವಾದ ಹೊರಹೋಗುವ ಕರೆಗಳು ತಾನಾಗಿ ನಿಲ್ಲುತ್ತವೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "cpl.record": {
+  "en": "Record the complaint",
+  "te": "ఫిర్యాదును నమోదు చేయండి",
+  "hi": "शिकायत दर्ज करें",
+  "kn": "ದೂರನ್ನು ದಾಖಲಿಸಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "cpl.recording": {
+  "en": "Recording…",
+  "te": "నమోదు చేస్తోంది…",
+  "hi": "दर्ज हो रहा है…",
+  "kn": "ದಾಖಲಿಸಲಾಗುತ್ತಿದೆ…",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "cpl.cancel": {
+  "en": "Cancel",
+  "te": "రద్దు చేయండి",
+  "hi": "रद्द करें",
+  "kn": "ರದ್ದುಮಾಡಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "cpl.done": {
+  "en": "Recorded. {n} complaints are on record in the last 10 days.",
+  "te": "నమోదైంది. గత 10 రోజుల్లో {n} ఫిర్యాదులు నమోదై ఉన్నాయి.",
+  "hi": "दर्ज हो गया। पिछले 10 दिनों में {n} शिकायतें दर्ज हैं।",
+  "kn": "ದಾಖಲಾಗಿದೆ. ಕಳೆದ 10 ದಿನಗಳಲ್ಲಿ {n} ದೂರುಗಳು ದಾಖಲಾಗಿವೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "cpl.done.one": {
+  "en": "Recorded. It is the only complaint on record in the last 10 days.",
+  "te": "నమోదైంది. గత 10 రోజుల్లో ఇదొక్కటే ఫిర్యాదు నమోదై ఉంది.",
+  "hi": "दर्ज हो गया। पिछले 10 दिनों में यही अकेली शिकायत दर्ज है।",
+  "kn": "ದಾಖಲಾಗಿದೆ. ಕಳೆದ 10 ದಿನಗಳಲ್ಲಿ ಇದೊಂದೇ ದೂರು ದಾಖಲಾಗಿದೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "cpl.warn": {
+  "en": "Careful: at 5 complaints in 10 days your real outbound calls pause by themselves.",
+  "te": "జాగ్రత్త: 10 రోజుల్లో 5 ఫిర్యాదులు అయితే మీ నిజమైన అవుట్‌గోయింగ్ కాల్స్ ఆటోమేటిక్‌గా ఆగిపోతాయి.",
+  "hi": "सावधान: 10 दिन में 5 शिकायतें होने पर आपकी असली आउटगोइंग कॉल अपने-आप रुक जाती हैं।",
+  "kn": "ಎಚ್ಚರ: 10 ದಿನಗಳಲ್ಲಿ 5 ದೂರುಗಳಾದರೆ ನಿಮ್ಮ ನಿಜವಾದ ಹೊರಹೋಗುವ ಕರೆಗಳು ತಾನಾಗಿ ನಿಲ್ಲುತ್ತವೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "cpl.paused": {
+  "en": "Real outbound calls are paused: {n} complaints in the last 10 days. They start again by themselves when the older ones are more than 10 days old.",
+  "te": "నిజమైన అవుట్‌గోయింగ్ కాల్స్ ఆగిపోయాయి: గత 10 రోజుల్లో {n} ఫిర్యాదులు. పాతవి 10 రోజులకు మించినప్పుడు అవి ఆటోమేటిక్‌గా మళ్లీ మొదలవుతాయి.",
+  "hi": "असली आउटगोइंग कॉल रुकी हैं: पिछले 10 दिनों में {n} शिकायतें। पुरानी शिकायतें 10 दिन से ज़्यादा पुरानी होने पर ये अपने-आप फिर शुरू हो जाएँगी।",
+  "kn": "ನಿಜವಾದ ಹೊರಹೋಗುವ ಕರೆಗಳು ನಿಂತಿವೆ: ಕಳೆದ 10 ದಿನಗಳಲ್ಲಿ {n} ದೂರುಗಳು. ಹಳೆಯವು 10 ದಿನಕ್ಕಿಂತ ಹಳೆಯದಾದಾಗ ಅವು ತಾನಾಗಿ ಮತ್ತೆ ಶುರುವಾಗುತ್ತವೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "cpl.err.forbidden": {
+  "en": "Only the Owner or an Admin can record a complaint.",
+  "te": "ఓనర్ లేదా అడ్మిన్ మాత్రమే ఫిర్యాదు నమోదు చేయగలరు.",
+  "hi": "शिकायत सिर्फ़ ओनर या एडमिन दर्ज कर सकते हैं।",
+  "kn": "ದೂರನ್ನು ಓನರ್ ಅಥವಾ ಅಡ್ಮಿನ್ ಮಾತ್ರ ದಾಖಲಿಸಬಹುದು.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "cpl.err.not_available": {
+  "en": "Recording complaints is not available here.",
+  "te": "ఇక్కడ ఫిర్యాదులు నమోదు చేయడం అందుబాటులో లేదు.",
+  "hi": "यहाँ शिकायत दर्ज करना उपलब्ध नहीं है।",
+  "kn": "ಇಲ್ಲಿ ದೂರು ದಾಖಲಿಸುವುದು ಲಭ್ಯವಿಲ್ಲ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "cpl.err.invalid": {
+  "en": "That was not accepted. Nothing was recorded. Choose who told you and try again.",
+  "te": "అంగీకరించబడలేదు. ఏదీ నమోదు కాలేదు. ఎవరు చెప్పారో ఎంచుకుని మళ్లీ ప్రయత్నించండి.",
+  "hi": "यह मंज़ूर नहीं हुआ। कुछ दर्ज नहीं हुआ। चुनें कि आपको किसने बताया और फिर कोशिश करें।",
+  "kn": "ಇದು ಸ್ವೀಕಾರವಾಗಲಿಲ್ಲ. ಏನೂ ದಾಖಲಾಗಿಲ್ಲ. ಯಾರು ಹೇಳಿದರು ಎಂದು ಆರಿಸಿ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "cpl.err.read_only": {
+  "en": "This workspace is read-only, so nothing was recorded.",
+  "te": "ఈ వర్క్‌స్పేస్ చదవడానికి మాత్రమే, కాబట్టి ఏదీ నమోదు కాలేదు.",
+  "hi": "यह वर्कस्पेस सिर्फ़ पढ़ने के लिए है, इसलिए कुछ दर्ज नहीं हुआ।",
+  "kn": "ಈ ವರ್ಕ್‌ಸ್ಪೇಸ್ ಓದಲು ಮಾತ್ರ, ಆದ್ದರಿಂದ ಏನೂ ದಾಖಲಾಗಿಲ್ಲ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "cpl.err.refused": {
+  "en": "That was not accepted. Nothing was recorded.",
+  "te": "అంగీకరించబడలేదు. ఏదీ నమోదు కాలేదు.",
+  "hi": "यह मंज़ूर नहीं हुआ। कुछ दर्ज नहीं हुआ।",
+  "kn": "ಇದು ಸ್ವೀಕಾರವಾಗಲಿಲ್ಲ. ಏನೂ ದಾಖಲಾಗಿಲ್ಲ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "cpl.err.unconfirmed": {
+  "en": "We could not confirm it. It may have been recorded: reload the page and check before you try again, so it is not counted twice.",
+  "te": "నిర్ధారించలేకపోయాం. నమోదై ఉండవచ్చు: మళ్లీ ప్రయత్నించే ముందు పేజీని రీలోడ్ చేసి చూడండి, రెండుసార్లు లెక్కించబడకుండా.",
+  "hi": "हम पक्का नहीं कर पाए। हो सकता है यह दर्ज हो गया हो: दोबारा कोशिश करने से पहले पेज रीलोड करके देखें, ताकि दो बार न गिना जाए।",
+  "kn": "ದೃಢಪಡಿಸಲು ಆಗಲಿಲ್ಲ. ದಾಖಲಾಗಿರಬಹುದು: ಮತ್ತೆ ಪ್ರಯತ್ನಿಸುವ ಮೊದಲು ಪುಟವನ್ನು ರೀಲೋಡ್ ಮಾಡಿ ನೋಡಿ, ಎರಡು ಬಾರಿ ಎಣಿಸದಂತೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "tc.no.complaints_pause": {
+  "en": "Real outbound calls are paused: 5 complaints came in within 10 days, or 2 stop requests did. No call was made. They start again by themselves when the older ones are more than 10 days old.",
+  "te": "Real outbound calls are paused: 5 complaints came in within 10 days, or 2 stop requests did. No call was made. They start again by themselves when the older ones are more than 10 days old.",
+  "hi": "Real outbound calls are paused: 5 complaints came in within 10 days, or 2 stop requests did. No call was made. They start again by themselves when the older ones are more than 10 days old.",
+  "kn": "Real outbound calls are paused: 5 complaints came in within 10 days, or 2 stop requests did. No call was made. They start again by themselves when the older ones are more than 10 days old.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  },
+  "humanOnly": true
+ },
+ "tc.no.no_proof_of_request": {
+  "en": "There is no written or digital enquiry from this person in the last 7 days and no registered consent. A list or a typed-in lead does not count. No call was made.",
+  "te": "There is no written or digital enquiry from this person in the last 7 days and no registered consent. A list or a typed-in lead does not count. No call was made.",
+  "hi": "There is no written or digital enquiry from this person in the last 7 days and no registered consent. A list or a typed-in lead does not count. No call was made.",
+  "kn": "There is no written or digital enquiry from this person in the last 7 days and no registered consent. A list or a typed-in lead does not count. No call was made.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  },
+  "humanOnly": true
+ },
+ "lim.ctl.title": {
+  "en": "Make a limit tighter",
+  "te": "పరిమితిని కఠినం చేయండి",
+  "hi": "किसी सीमा को सख़्त करें",
+  "kn": "ಮಿತಿಯನ್ನು ಕಠಿಣಗೊಳಿಸಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "lim.ctl.sub": {
+  "en": "Here you can only make things safer: switch something off, lower a number or shorten the hours. To allow more, use the settings page that holds the limit.",
+  "te": "ఇక్కడ మీరు సురక్షితంగా మాత్రమే మార్చగలరు: ఏదైనా ఆపండి, సంఖ్యను తగ్గించండి లేదా గంటలను తగ్గించండి. ఎక్కువ అనుమతించాలంటే ఆ పరిమితి ఉన్న సెట్టింగ్స్ పేజీని వాడండి.",
+  "hi": "यहाँ आप सिर्फ़ चीज़ें और सुरक्षित कर सकते हैं: कुछ बंद करें, संख्या घटाएँ या घंटे छोटे करें। ज़्यादा की इजाज़त देने के लिए वह सेटिंग पेज इस्तेमाल करें जिसमें वह सीमा है।",
+  "kn": "ಇಲ್ಲಿ ನೀವು ಸುರಕ್ಷಿತವಾಗಿ ಮಾತ್ರ ಬದಲಿಸಬಹುದು: ಏನನ್ನಾದರೂ ಆಫ್ ಮಾಡಿ, ಸಂಖ್ಯೆ ಕಡಿಮೆ ಮಾಡಿ ಅಥವಾ ಗಂಟೆಗಳನ್ನು ಕಡಿಮೆ ಮಾಡಿ. ಹೆಚ್ಚು ಅನುಮತಿಸಲು ಆ ಮಿತಿ ಇರುವ ಸೆಟ್ಟಿಂಗ್ಸ್ ಪುಟ ಬಳಸಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "lim.ctl.owneronly": {
+  "en": "Only the Owner can make limits tighter.",
+  "te": "ఓనర్ మాత్రమే పరిమితులను కఠినం చేయగలరు.",
+  "hi": "सीमाओं को सिर्फ़ ओनर सख़्त कर सकते हैं।",
+  "kn": "ಮಿತಿಗಳನ್ನು ಓನರ್ ಮಾತ್ರ ಕಠಿಣಗೊಳಿಸಬಹುದು.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "lim.ctl.ws.off": {
+  "en": "Switch off all helpers",
+  "te": "అన్ని హెల్పర్లను ఆపండి",
+  "hi": "सभी हेल्पर बंद करें",
+  "kn": "ಎಲ್ಲಾ ಹೆಲ್ಪರ್‌ಗಳನ್ನು ಆಫ್ ಮಾಡಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "lim.ctl.ws.sure": {
+  "en": "This stops the assistant and every helper from doing anything by themselves in this workspace, until you switch them on again in Settings. Switch them off?",
+  "te": "ఇది ఈ వర్క్‌స్పేస్‌లో అసిస్టెంట్ మరియు ప్రతి హెల్పర్ తనంతట తాను ఏదీ చేయకుండా ఆపుతుంది, మీరు సెట్టింగ్స్‌లో మళ్లీ ఆన్ చేసే వరకు. ఆపాలా?",
+  "hi": "यह इस वर्कस्पेस में असिस्टेंट और हर हेल्पर को अपने-आप कुछ भी करने से रोक देता है, जब तक आप सेटिंग में उन्हें फिर चालू न करें। बंद करें?",
+  "kn": "ಇದು ಈ ವರ್ಕ್‌ಸ್ಪೇಸ್‌ನಲ್ಲಿ ಅಸಿಸ್ಟೆಂಟ್ ಮತ್ತು ಪ್ರತಿ ಹೆಲ್ಪರ್ ತಾನಾಗಿ ಏನೂ ಮಾಡದಂತೆ ತಡೆಯುತ್ತದೆ, ನೀವು ಸೆಟ್ಟಿಂಗ್ಸ್‌ನಲ್ಲಿ ಮತ್ತೆ ಆನ್ ಮಾಡುವವರೆಗೆ. ಆಫ್ ಮಾಡಬೇಕೆ?",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "lim.ctl.ws.yes": {
+  "en": "Yes, switch them off",
+  "te": "అవును, ఆపండి",
+  "hi": "हाँ, बंद करें",
+  "kn": "ಹೌದು, ಆಫ್ ಮಾಡಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "lim.ctl.ws.no": {
+  "en": "No, keep them on",
+  "te": "వద్దు, ఆన్‌లో ఉంచండి",
+  "hi": "नहीं, चालू रखें",
+  "kn": "ಬೇಡ, ಆನ್‌ನಲ್ಲಿ ಇಡಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "lim.ctl.ask": {
+  "en": "Ask me first",
+  "te": "ముందు నన్ను అడగండి",
+  "hi": "पहले मुझसे पूछें",
+  "kn": "ಮೊದಲು ನನ್ನನ್ನು ಕೇಳಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "lim.ctl.msg": {
+  "en": "Lower the most messages one customer gets in a day",
+  "te": "ఒక కస్టమర్‌కు రోజుకు వెళ్లే గరిష్ట మెసేజ్‌లను తగ్గించండి",
+  "hi": "एक ग्राहक को दिन में जाने वाले ज़्यादा से ज़्यादा मैसेज घटाएँ",
+  "kn": "ಒಬ್ಬ ಗ್ರಾಹಕರಿಗೆ ದಿನಕ್ಕೆ ಹೋಗುವ ಗರಿಷ್ಠ ಮೆಸೇಜ್‌ಗಳನ್ನು ಕಡಿಮೆ ಮಾಡಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "lim.ctl.msg.help": {
+  "en": "The assistant never sends more than this to one customer in a day.",
+  "te": "అసిస్టెంట్ ఒక కస్టమర్‌కు రోజుకు దీనికంటే ఎక్కువ ఎప్పుడూ పంపదు.",
+  "hi": "असिस्टेंट एक ग्राहक को दिन में इससे ज़्यादा कभी नहीं भेजती।",
+  "kn": "ಅಸಿಸ್ಟೆಂಟ್ ಒಬ್ಬ ಗ್ರಾಹಕರಿಗೆ ದಿನಕ್ಕೆ ಇದಕ್ಕಿಂತ ಹೆಚ್ಚು ಎಂದಿಗೂ ಕಳುಹಿಸುವುದಿಲ್ಲ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "lim.ctl.disc": {
+  "en": "Lower the discount the assistant may give on a call",
+  "te": "కాల్‌లో అసిస్టెంట్ ఇవ్వగల డిస్కౌంట్‌ను తగ్గించండి",
+  "hi": "कॉल पर असिस्टेंट जो छूट दे सकती है उसे घटाएँ",
+  "kn": "ಕರೆಯಲ್ಲಿ ಅಸಿಸ್ಟೆಂಟ್ ನೀಡಬಹುದಾದ ರಿಯಾಯಿತಿಯನ್ನು ಕಡಿಮೆ ಮಾಡಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "lim.ctl.disc.help": {
+  "en": "A bigger discount is handed to you.",
+  "te": "ఇంతకంటే పెద్ద డిస్కౌంట్ మీకు అప్పగించబడుతుంది.",
+  "hi": "इससे बड़ी छूट आपको सौंप दी जाती है।",
+  "kn": "ಇದಕ್ಕಿಂತ ದೊಡ್ಡ ರಿಯಾಯಿತಿ ನಿಮಗೆ ಹಸ್ತಾಂತರಿಸಲಾಗುತ್ತದೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "lim.ctl.big": {
+  "en": "Hand over big orders on calls",
+  "te": "కాల్‌లో పెద్ద ఆర్డర్లను మీకు అప్పగించండి",
+  "hi": "कॉल पर बड़े ऑर्डर आपको सौंपें",
+  "kn": "ಕರೆಯಲ್ಲಿ ದೊಡ್ಡ ಆರ್ಡರ್‌ಗಳನ್ನು ನಿಮಗೆ ಹಸ್ತಾಂತರಿಸಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "lim.ctl.big.help": {
+  "en": "Enter an amount in rupees: an order above it is handed to you.",
+  "te": "రూపాయలలో మొత్తం రాయండి: దాని కంటే ఎక్కువ ఆర్డర్ మీకు అప్పగించబడుతుంది.",
+  "hi": "रुपये में रकम लिखें: इससे ऊपर का ऑर्डर आपको सौंप दिया जाता है।",
+  "kn": "ರೂಪಾಯಿಗಳಲ್ಲಿ ಮೊತ್ತ ಬರೆಯಿರಿ: ಅದಕ್ಕಿಂತ ಮೇಲಿನ ಆರ್ಡರ್ ನಿಮಗೆ ಹಸ್ತಾಂತರಿಸಲಾಗುತ್ತದೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "lim.ctl.big.none": {
+  "en": "No limit now",
+  "te": "ఇప్పుడు పరిమితి లేదు",
+  "hi": "अभी कोई सीमा नहीं",
+  "kn": "ಈಗ ಮಿತಿ ಇಲ್ಲ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "lim.ctl.big.set": {
+  "en": "Set the limit",
+  "te": "పరిమితి పెట్టండి",
+  "hi": "सीमा तय करें",
+  "kn": "ಮಿತಿ ಇಡಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "lim.ctl.big.bad": {
+  "en": "Write the amount in whole rupees.",
+  "te": "మొత్తాన్ని పూర్తి రూపాయలలో రాయండి.",
+  "hi": "रकम पूरे रुपये में लिखें।",
+  "kn": "ಮೊತ್ತವನ್ನು ಪೂರ್ಣ ರೂಪಾಯಿಗಳಲ್ಲಿ ಬರೆಯಿರಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "lim.ctl.big.above": {
+  "en": "That is above the limit you have now. This page can only lower it.",
+  "te": "ఇది ప్రస్తుత పరిమితి కంటే ఎక్కువ. ఈ పేజీ దీన్ని తగ్గించగలదు మాత్రమే.",
+  "hi": "यह आपकी मौजूदा सीमा से ऊपर है। यह पेज इसे सिर्फ़ घटा सकता है।",
+  "kn": "ಇದು ನಿಮ್ಮ ಈಗಿನ ಮಿತಿಗಿಂತ ಹೆಚ್ಚು. ಈ ಪುಟ ಅದನ್ನು ಕಡಿಮೆ ಮಾಡಬಹುದು ಮಾತ್ರ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "lim.ctl.pick": {
+  "en": "Choose",
+  "te": "ఎంచుకోండి",
+  "hi": "चुनें",
+  "kn": "ಆರಿಸಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "lim.ctl.lower": {
+  "en": "Lower it",
+  "te": "తగ్గించండి",
+  "hi": "घटाएँ",
+  "kn": "ಕಡಿಮೆ ಮಾಡಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "lim.ctl.nolower": {
+  "en": "it cannot go any lower here.",
+  "te": "ఇక్కడ ఇంతకంటే తగ్గించలేరు.",
+  "hi": "यहाँ इससे कम नहीं हो सकता।",
+  "kn": "ಇಲ್ಲಿ ಇದಕ್ಕಿಂತ ಕಡಿಮೆ ಮಾಡಲಾಗದು.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "lim.ctl.quiet": {
+  "en": "Make the quiet hours for messages longer",
+  "te": "మెసేజ్‌ల నిశ్శబ్ద గంటలను పొడిగించండి",
+  "hi": "मैसेज के शांत घंटे लंबे करें",
+  "kn": "ಮೆಸೇಜ್‌ಗಳ ಶಾಂತ ಗಂಟೆಗಳನ್ನು ಉದ್ದ ಮಾಡಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "lim.ctl.quiet.from": {
+  "en": "From",
+  "te": "నుండి",
+  "hi": "से",
+  "kn": "ಇಂದ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "lim.ctl.quiet.to": {
+  "en": "Until",
+  "te": "వరకు",
+  "hi": "तक",
+  "kn": "ವರೆಗೆ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "lim.ctl.quiet.go": {
+  "en": "Make it longer",
+  "te": "పొడిగించండి",
+  "hi": "लंबा करें",
+  "kn": "ಉದ್ದ ಮಾಡಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "lim.ctl.quiet.help": {
+  "en": "Nothing is sent to customers in these hours. They can start earlier and end later, never shorter.",
+  "te": "ఈ గంటల్లో కస్టమర్‌లకు ఏదీ పంపబడదు. ముందుగా మొదలై ఆలస్యంగా ముగియవచ్చు, తగ్గించలేరు.",
+  "hi": "इन घंटों में ग्राहकों को कुछ नहीं भेजा जाता। ये पहले शुरू और देर से ख़त्म हो सकते हैं, छोटे नहीं।",
+  "kn": "ಈ ಗಂಟೆಗಳಲ್ಲಿ ಗ್ರಾಹಕರಿಗೆ ಏನೂ ಕಳುಹಿಸುವುದಿಲ್ಲ. ಬೇಗ ಶುರುವಾಗಿ ತಡವಾಗಿ ಮುಗಿಯಬಹುದು, ಚಿಕ್ಕದಾಗಲಾರದು.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "lim.ctl.calls": {
+  "en": "Shorten the days and hours for calls",
+  "te": "కాల్స్ రోజులు, గంటలను తగ్గించండి",
+  "hi": "कॉल के दिन और घंटे घटाएँ",
+  "kn": "ಕರೆಗಳ ದಿನಗಳು ಮತ್ತು ಗಂಟೆಗಳನ್ನು ಕಡಿಮೆ ಮಾಡಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "lim.ctl.calls.days": {
+  "en": "Days the assistant may call",
+  "te": "అసిస్టెంట్ కాల్ చేయగల రోజులు",
+  "hi": "जिन दिनों असिस्टेंट कॉल कर सकती है",
+  "kn": "ಅಸಿಸ್ಟೆಂಟ್ ಕರೆ ಮಾಡಬಹುದಾದ ದಿನಗಳು",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "lim.ctl.calls.from": {
+  "en": "From",
+  "te": "నుండి",
+  "hi": "से",
+  "kn": "ಇಂದ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "lim.ctl.calls.to": {
+  "en": "Until",
+  "te": "వరకు",
+  "hi": "तक",
+  "kn": "ವರೆಗೆ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "lim.ctl.calls.go": {
+  "en": "Shorten",
+  "te": "తగ్గించండి",
+  "hi": "छोटा करें",
+  "kn": "ಕಡಿಮೆ ಮಾಡಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "lim.ctl.calls.help": {
+  "en": "Days can only be taken away, and the hours can only get shorter.",
+  "te": "రోజులను తీసివేయడమే చేయగలరు, గంటలు తగ్గడమే.",
+  "hi": "दिन सिर्फ़ हटाए जा सकते हैं और घंटे सिर्फ़ छोटे हो सकते हैं।",
+  "kn": "ದಿನಗಳನ್ನು ತೆಗೆಯಬಹುದು ಮಾತ್ರ, ಗಂಟೆಗಳು ಕಡಿಮೆಯಾಗಬಹುದು ಮಾತ್ರ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "lim.ctl.saved": {
+  "en": "Saved. It is tighter now.",
+  "te": "సేవ్ అయింది. ఇప్పుడు కఠినంగా ఉంది.",
+  "hi": "सेव हो गया। अब यह और सख़्त है।",
+  "kn": "ಉಳಿಸಲಾಗಿದೆ. ಈಗ ಇದು ಕಠಿಣವಾಗಿದೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "lim.ctl.never": {
+  "en": "Nothing on this page allows more, sends a message, places a call or changes a price.",
+  "te": "ఈ పేజీలో ఏదీ ఎక్కువ అనుమతించదు, మెసేజ్ పంపదు, కాల్ చేయదు లేదా ధర మార్చదు.",
+  "hi": "इस पेज पर कुछ भी ज़्यादा की इजाज़त नहीं देता, मैसेज नहीं भेजता, कॉल नहीं करता और कीमत नहीं बदलता।",
+  "kn": "ಈ ಪುಟದಲ್ಲಿ ಯಾವುದೂ ಹೆಚ್ಚು ಅನುಮತಿಸುವುದಿಲ್ಲ, ಮೆಸೇಜ್ ಕಳುಹಿಸುವುದಿಲ್ಲ, ಕರೆ ಮಾಡುವುದಿಲ್ಲ ಅಥವಾ ಬೆಲೆ ಬದಲಿಸುವುದಿಲ್ಲ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "lim.ctl.err.would_loosen": {
+  "en": "Limits can only be made tighter here. To allow more, use the settings page that holds this limit.",
+  "te": "ఇక్కడ పరిమితులను కఠినం చేయడమే సాధ్యం. ఎక్కువ అనుమతించాలంటే ఈ పరిమితి ఉన్న సెట్టింగ్స్ పేజీని వాడండి.",
+  "hi": "यहाँ सीमाएँ सिर्फ़ सख़्त की जा सकती हैं। ज़्यादा की इजाज़त के लिए वह सेटिंग पेज इस्तेमाल करें जिसमें यह सीमा है।",
+  "kn": "ಇಲ್ಲಿ ಮಿತಿಗಳನ್ನು ಕಠಿಣಗೊಳಿಸಬಹುದು ಮಾತ್ರ. ಹೆಚ್ಚು ಅನುಮತಿಸಲು ಈ ಮಿತಿ ಇರುವ ಸೆಟ್ಟಿಂಗ್ಸ್ ಪುಟ ಬಳಸಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "lim.ctl.err.not_saved": {
+  "en": "Save your assistant's settings first, then come back.",
+  "te": "ముందు మీ అసిస్టెంట్ సెట్టింగ్స్ సేవ్ చేసి, తర్వాత రండి.",
+  "hi": "पहले अपनी असिस्टेंट की सेटिंग सेव करें, फिर लौटें।",
+  "kn": "ಮೊದಲು ನಿಮ್ಮ ಅಸಿಸ್ಟೆಂಟ್ ಸೆಟ್ಟಿಂಗ್ಸ್ ಉಳಿಸಿ, ನಂತರ ಬನ್ನಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "lim.ctl.err.limits_elsewhere": {
+  "en": "Your call hours are set in Call settings. Change them there.",
+  "te": "మీ కాల్ గంటలు కాల్ సెట్టింగ్స్‌లో ఉన్నాయి. వాటిని అక్కడ మార్చండి.",
+  "hi": "आपके कॉल के घंटे कॉल सेटिंग में तय हैं। उन्हें वहीं बदलें।",
+  "kn": "ನಿಮ್ಮ ಕರೆ ಗಂಟೆಗಳು ಕಾಲ್ ಸೆಟ್ಟಿಂಗ್ಸ್‌ನಲ್ಲಿವೆ. ಅವನ್ನು ಅಲ್ಲಿ ಬದಲಿಸಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "lim.ctl.err.forbidden": {
+  "en": "Only the Owner can change limits.",
+  "te": "ఓనర్ మాత్రమే పరిమితులను మార్చగలరు.",
+  "hi": "सीमाएँ सिर्फ़ ओनर बदल सकते हैं।",
+  "kn": "ಮಿತಿಗಳನ್ನು ಓನರ್ ಮಾತ್ರ ಬದಲಿಸಬಹುದು.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "lim.ctl.err.invalid": {
+  "en": "That was not accepted. Nothing was changed.",
+  "te": "అంగీకరించబడలేదు. ఏదీ మారలేదు.",
+  "hi": "यह मंज़ूर नहीं हुआ। कुछ नहीं बदला।",
+  "kn": "ಇದು ಸ್ವೀಕಾರವಾಗಲಿಲ್ಲ. ಏನೂ ಬದಲಾಗಿಲ್ಲ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "lim.ctl.err.not_available": {
+  "en": "Changing limits is not available here.",
+  "te": "ఇక్కడ పరిమితులను మార్చడం అందుబాటులో లేదు.",
+  "hi": "यहाँ सीमाएँ बदलना उपलब्ध नहीं है।",
+  "kn": "ಇಲ್ಲಿ ಮಿತಿಗಳನ್ನು ಬದಲಿಸುವುದು ಲಭ್ಯವಿಲ್ಲ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "lim.ctl.err.read_only": {
+  "en": "This workspace is read-only, so nothing was changed.",
+  "te": "ఈ వర్క్‌స్పేస్ చదవడానికి మాత్రమే, కాబట్టి ఏదీ మారలేదు.",
+  "hi": "यह वर्कस्पेस सिर्फ़ पढ़ने के लिए है, इसलिए कुछ नहीं बदला।",
+  "kn": "ಈ ವರ್ಕ್‌ಸ್ಪೇಸ್ ಓದಲು ಮಾತ್ರ, ಆದ್ದರಿಂದ ಏನೂ ಬದಲಾಗಿಲ್ಲ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "lim.ctl.err.unconfirmed": {
+  "en": "We could not confirm it. Reload to see the limits as they are now. Pressing again is safe: this page can only make limits tighter.",
+  "te": "నిర్ధారించలేకపోయాం. ప్రస్తుత పరిమితులు చూడటానికి రీలోడ్ చేయండి. మళ్లీ నొక్కడం సురక్షితం: ఈ పేజీ పరిమితులను కఠినం చేయగలదు మాత్రమే.",
+  "hi": "हम पक्का नहीं कर पाए। सीमाएँ अभी कैसी हैं यह देखने के लिए रीलोड करें। दोबारा दबाना सुरक्षित है: यह पेज सीमाओं को सिर्फ़ सख़्त कर सकता है।",
+  "kn": "ದೃಢಪಡಿಸಲು ಆಗಲಿಲ್ಲ. ಮಿತಿಗಳು ಈಗ ಹೇಗಿವೆ ಎಂದು ನೋಡಲು ರೀಲೋಡ್ ಮಾಡಿ. ಮತ್ತೆ ಒತ್ತುವುದು ಸುರಕ್ಷಿತ: ಈ ಪುಟ ಮಿತಿಗಳನ್ನು ಕಠಿಣಗೊಳಿಸಬಹುದು ಮಾತ್ರ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "ev.older": {
+  "en": "Show older entries",
+  "te": "పాత ఎంట్రీలను చూపించండి",
+  "hi": "पुरानी प्रविष्टियाँ दिखाएँ",
+  "kn": "ಹಳೆಯ ನಮೂದುಗಳನ್ನು ತೋರಿಸಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "ev.older.busy": {
+  "en": "Loading…",
+  "te": "లోడ్ అవుతోంది…",
+  "hi": "लोड हो रहा है…",
+  "kn": "ಲೋಡ್ ಆಗುತ್ತಿದೆ…",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "ev.older.err": {
+  "en": "We could not load some older entries. Press the button to try again.",
+  "te": "కొన్ని పాత ఎంట్రీలను లోడ్ చేయలేకపోయాం. మళ్లీ ప్రయత్నించడానికి బటన్ నొక్కండి.",
+  "hi": "कुछ पुरानी प्रविष्टियाँ लोड नहीं हो सकीं। फिर कोशिश के लिए बटन दबाएँ।",
+  "kn": "ಕೆಲವು ಹಳೆಯ ನಮೂದುಗಳನ್ನು ಲೋಡ್ ಮಾಡಲಾಗಲಿಲ್ಲ. ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಲು ಬಟನ್ ಒತ್ತಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "ev.older.end": {
+  "en": "That is everything there is.",
+  "te": "ఉన్నదంతా ఇదే.",
+  "hi": "बस इतना ही है।",
+  "kn": "ಇರುವುದೆಲ್ಲಾ ಇಷ್ಟೇ.",
   "status": {
    "te": "draft",
    "hi": "draft",

@@ -16,6 +16,7 @@ import { callerNamed, refuseWhy } from "@/lib/calls/view";
 import { makeT, type Words } from "../../words";
 import { CallBackBox } from "../CallBackBox";
 import { PanelIslands } from "./Lazy";
+import type { ReportComplaint } from "./ComplaintBox";
 import type { LiveControlsProps } from "./LiveControls";
 
 export type CallPanelProps = {
@@ -30,6 +31,7 @@ export type CallPanelProps = {
   language: string | null;
   canRead: boolean;
   teach: TeachActions | null;
+  complaint?: ReportComplaint | null;
   approve: ((quoteId: string, type: string) => Promise<DecisionResult>) | null;
   liveControls: Omit<LiveControlsProps, "words"> | null;
 };
@@ -39,7 +41,7 @@ export type CallPanelProps = {
  * (a quote: ₹24,500 with Change and Approve), the transcript as bubbles with "Teach this" under each line the ASSISTANT said, and WhatsApp, Open customer. A live call gets the live panel: the circle, the clock, what is being said,
  * Listen, Whisper, Take over and End. The transcript is the Owner's and Admin's (Sales sees a sentence saying so).
  */
-export function CallPanel({ lang = "en", words, base, query, call, timeline, when, language, canRead, teach, approve, liveControls }: CallPanelProps) {
+export function CallPanel({ lang = "en", words, base, query, call, timeline, when, language, canRead, teach, approve, liveControls, complaint = null }: CallPanelProps) {
   const t = makeT(words);
   const name = call.who || t("ph.dir.inbound");
   const status = callStatus(call);
@@ -102,6 +104,7 @@ export function CallPanel({ lang = "en", words, base, query, call, timeline, whe
         leadId={call.leadId}
         approve={approve}
         teach={teach}
+        complaint={complaint}
         liveControls={liveControls}
       />
     </aside>

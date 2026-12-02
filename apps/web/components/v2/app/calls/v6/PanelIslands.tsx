@@ -13,6 +13,7 @@ import { clockShort } from "@/lib/calls/format";
 import { makeT, type Words } from "../../words";
 import type { LiveControlsProps } from "./LiveControls";
 import { LiveControls } from "./LazyLive";
+import { ComplaintBox, type ReportComplaint } from "./ComplaintBox";
 import { useLiveLines } from "./live-lines";
 
 export type Line = { who: "assistant" | "caller"; text: string; textEn: string | null };
@@ -33,6 +34,8 @@ export type IslandsProps = {
   /** Owner and Admin: approve the quote the call left. null = the buttons are not drawn. */
   approve: ((quoteId: string, type: string) => Promise<DecisionResult>) | null;
   teach: TeachActions | null;
+  /** Owner and Admin: record that someone complained (finished calls only); null = not drawn */
+  complaint?: ReportComplaint | null;
   liveControls: Omit<LiveControlsProps, "words"> | null;
 };
 
@@ -83,6 +86,7 @@ export function PanelIslands(p: IslandsProps) {
         )}
       </section>
       {!p.live ? <Buttons p={p} /> : null}
+      {!p.live && p.complaint ? <ComplaintBox words={p.words} report={p.complaint} /> : null}
     </div>
   );
 }
