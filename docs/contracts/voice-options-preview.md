@@ -77,7 +77,7 @@ Request (every option optional; unknown fields are a 422; no free text is accept
 }
 ```
 
-* **One audio file**: the spoken lines are rendered one after another through the same engine path as a call and joined with natural pauses (0.4 s between replies, 0.7 s before the closing); the screen plays one `<audio>`. Length about 15 to 25 seconds; the answer is about 0.6 to 1.2 MB of base64. There is no separate audio address.
+* **One audio file**: the spoken lines are rendered one after another through the same engine path as a call and joined with natural pauses (0.4 s between replies, 0.7 s before the closing); the screen plays one `<audio>`. Length about 20 to 26 seconds; the answer is about 1.4 to 1.6 MB of base64. There is no separate audio address.
 * **The sample is the call.** Every spoken line goes through the SAME text pipeline and voice path a call uses: the label guard (`app/speakable.py`), the respectful-reaction filter (`app/telephony/reactions.py`), the address rule (andi / sir / madam, Telugu), the business's speaking style, the chosen voice, and every chosen option. The opening is the business's own opening as the call speaks it (its saved opening line, the introduction wording and the AI mention exactly as the business set them); the other lines are fixed, human-checked templates (section 4). No model is called.
 * The screen sends ALL current values in ONE request. Each press is one paid render, so the button is disabled while one runs; the same combination again is free (`cached: true`, same `preview_id`).
 * **Every option changes the sample**: speed, volume, pitch, variation change the sound of every spoken line; `address` changes the polite word in the lines; `style` changes the words of the reaction and the closing and the style's own numbers; `voice_id` changes the voice. Nothing is previewed on its own.
@@ -129,13 +129,15 @@ Four assistant lines, about 250 to 320 characters in all: (1) the opening; (2) *
 
 "Voice by {provider}". For a tuned voice: its own name, the badge "Tuned by Stack19", and `tuned_note` (a fixed sentence from the API; never "our voice"). "This voice has no {pitch} setting." from `no_controls`. A voice that is not tuned has no badge and no note. Nothing claims two voices sound different unless the data says `approved`.
 
-## 9. Measured cost
+## 9. Measured cost (2 Dec 2026, staging, the demo workspace; one real render each)
 
-| engine | script | characters | credits or Rs |
-|---|---|---|---|
-| Cartesia (Sonic) | the four lines (Telugu, andi) | to be measured on the first real render | 1 credit per character: about 250 to 320 |
-| Sarvam (Bulbul v4 Flash) | the same | to be measured | Rs 3 per 1,000 characters by the price list: about Rs 0.8 to 1 |
+| engine | script | characters sent to the voice | audio | credits or Rs |
+|---|---|---|---|---|
+| Cartesia (Sonic), te-bhavani | the four lines, Telugu, madam, calm_caring | **320** | 21.7 s, 1,016 KB wav (about 1.35 MB base64) | **about 320 credits** (1 credit per character: the ledger's estimate; the provider's own counter was not read, only a person with the key can) |
+| Sarvam (Bulbul v4 Flash), te-kavitha | the same, andi, friendly | **308** | 25.3 s, 1,185 KB wav | **about Rs 0.92** at Rs 3 per 1,000 characters (the price list; an estimate) |
+
+The same combination again cost nothing (`cached: true`). The size of an answer is about 1.4 to 1.6 MB of base64: the screen plays it from a blob and never keeps it.
 
 ## 10. C2's questions (and 9, the approved flag), answered
 
-1. **Field names and units:** section 1; plain factors, no percent. 2. **Where the supported list lives:** on every voice item, `controls` and `no_controls` (section 2). 3. **Range and step:** section 1 and `controls[*]`; the server rounds to the step and refuses what is out of range. 4. **How the audio comes back:** inline base64 WAV in the JSON answer, `audio.seconds` 15 to 25 s, one file (section 3). 5. **The 429 body:** section 5; provider out of credits is a different answer, `503 preview_unavailable`. 6. **Does "Use this voice" take the options:** yes, same PUT, with `heard` (section 6). 7. **`auto` for address and style:** `auto` address = the rule a call follows when it does not know the person (అండీ) and in a SAVE it keeps the workspace's rule; `auto` style = the workspace's saved style. 8. **Is a repeat free:** yes, `cached: true` with the same `preview_id`; the cache is in memory (256), so a repeat after a restart costs once. 9. **"Approved by ear":** the catalogue data says it (`approved` on the preset entry, section 2): a preset that is not approved is not in the list; the tuned voice is its own row under the owner's NAME with the badge "Tuned by Stack19".
+1. **Field names and units:** section 1; plain factors, no percent. 2. **Where the supported list lives:** on every voice item, `controls` and `no_controls` (section 2). 3. **Range and step:** section 1 and `controls[*]`; the server rounds to the step and refuses what is out of range. 4. **How the audio comes back:** inline base64 WAV in the JSON answer, `audio.seconds` about 20 to 26 s, one file (section 3). 5. **The 429 body:** section 5; provider out of credits is a different answer, `503 preview_unavailable`. 6. **Does "Use this voice" take the options:** yes, same PUT, with `heard` (section 6). 7. **`auto` for address and style:** `auto` address = the rule a call follows when it does not know the person (అండీ) and in a SAVE it keeps the workspace's rule; `auto` style = the workspace's saved style. 8. **Is a repeat free:** yes, `cached: true` with the same `preview_id`; the cache is in memory (256), so a repeat after a restart costs once. 9. **"Approved by ear":** the catalogue data says it (`approved` on the preset entry, section 2): a preset that is not approved is not in the list; the tuned voice is its own row under the owner's NAME with the badge "Tuned by Stack19".
