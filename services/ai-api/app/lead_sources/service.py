@@ -1043,7 +1043,7 @@ class LeadSourcesService:
         except ValueError as exc:
             raise ApiError(422, str(exc), "Choose which column is the phone number or the e-mail address.") from None
         consent_id = uuid.uuid5(_NS, f"{body.link_id}:consent") if body.consent else None
-        return self.repo.sheet_link_create(
+        return self._sheet_link_out(self.repo.sheet_link_create(
             token,
             tenant_id,
             {
@@ -1056,13 +1056,19 @@ class LeadSourcesService:
                 "p_consent": body.consent.model_dump() if body.consent else None,
                 "p_cost_paise": body.cost_per_lead_paise,
             },
-        )
+        ))
+
+    @staticmethod
+    def _sheet_link_out(item: dict[str, Any]) -> dict[str, Any]:
+        """What a link answers: the database's row also holds the consent id and the column mapping, which are the link's own business and not part of the answer (2 Dec 2026: the strict answer model refused them and every
+        create, list, pause and resume was a 500 although the link had been made)."""
+        return {k: v for k, v in item.items() if k not in ("consent_id", "mapping")}
 
     def sheet_links(self, token: str, tenant_id: uuid.UUID) -> list[dict[str, Any]]:
-        return self.repo.sheet_links(token, tenant_id)
+        return [self._sheet_link_out(item) for item in self.repo.sheet_links(token, tenant_id)]
 
     def sheet_link_action(self, token: str, tenant_id: uuid.UUID, link_id: uuid.UUID, action: str) -> dict[str, Any]:
-        return self.repo.sheet_link_action(token, tenant_id, link_id, action)
+        return self._sheet_link_out(self.repo.sheet_link_action(token, tenant_id, link_id, action))
 
 
 def mp_default_tag(kind: str) -> str:

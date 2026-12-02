@@ -689,3 +689,27 @@ def test_the_source_list_can_answer_for_a_source_that_was_disconnected() -> None
     from app.lead_sources.models import SourceOut
 
     assert "disconnected" in typing.get_args(SourceOut.model_fields["status"].annotation)
+
+
+def test_every_answer_about_a_sheet_link_is_the_strict_model_even_though_the_database_row_holds_more() -> None:
+    """2 Dec 2026, staging: 'Keep this sheet in sync' answered 500 (ResponseValidationError) although the link was made and synced: the database's json for a link also holds `consent_id` and `mapping`, the strict
+    answer model refuses them, and the fake repository of these tests used to hide both. The fake now answers with the database's real keys; create, list, pause, resume and sync must still answer exactly the model."""
+    from app.lead_sources.models import SheetLinkOut
+
+    client, repo, _ = world(sheets=FakeSheetFetcher({SHEET_ID: CSV}))
+    link_id = str(uuid.uuid4())
+    body = {"link_id": link_id, "sheet_url": SHEET_URL, "mapping": {"name": 0, "phone": 1}, "consent": {"confirmed": True, "list_name": "Sheet list", "purpose": "Offers on our sarees", "basis": "explicit_consent", "how_collected": "Filled our stall form"}}
+    created = client.post(T + "/lead-sheet-links", json=body, headers=auth("a_owner"))
+    assert created.status_code == 201, created.text
+    assert {"consent_id", "mapping"} <= set(repo.links[link_id]), "the database row HAS the two extra keys"
+    model_keys = set(SheetLinkOut.model_fields)
+    assert set(created.json()) == model_keys and "consent_id" not in created.text and "mapping" not in created.text
+    listed = client.get(T + "/lead-sheet-links", headers=auth("a_owner"))
+    assert listed.status_code == 200 and [set(i) for i in listed.json()["items"]] == [model_keys]
+    for action in ("pause", "resume"):
+        done = client.post(T + f"/lead-sheet-links/{link_id}/{action}", headers=auth("a_owner"))
+        assert done.status_code == 200 and set(done.json()) == model_keys, action
+    synced = client.post(T + f"/lead-sheet-links/{link_id}/sync", headers=auth("a_owner"))
+    assert synced.status_code == 202 and synced.json()["status"] == "queued"
+    again = client.post(T + "/lead-sheet-links", json=body, headers=auth("a_owner"))
+    assert again.status_code == 201 and len(repo.links) == 1, "a retry with the same link id is the same link, never a second one"

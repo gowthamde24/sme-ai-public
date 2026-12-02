@@ -199,11 +199,11 @@ class FakeLeadSourcesRepository:
 
     def sheet_link_create(self, token: str, tenant_id: uuid.UUID, args: dict[str, Any]) -> dict[str, Any]:
         lid = args["p_id"]
-        self.links[lid] = {"id": lid, "status": "active", "source": "google_sheet", "last_synced_at": None, "last_row_count": None, "last_result": None, "last_error": None, "created_at": "2026-10-27T10:00:00+00:00", "next_sync_at": "2026-10-27T10:15:00+00:00", "sheet_id": args["p_sheet_id"], "gid": args["p_gid"], "mapping": args["p_mapping"], "header_sha": args["p_header_sha"], "args": args}
-        return {k: v for k, v in self.links[lid].items() if k not in ("sheet_id", "gid", "mapping", "header_sha", "args")}
+        self.links[lid] = {"id": lid, "status": "active", "source": "google_sheet", "last_synced_at": None, "last_row_count": None, "last_result": None, "last_error": None, "created_at": "2026-10-27T10:00:00+00:00", "next_sync_at": "2026-10-27T10:15:00+00:00", "sheet_id": args["p_sheet_id"], "gid": args["p_gid"], "consent_id": args["p_consent_id"], "mapping": args["p_mapping"], "header_sha": args["p_header_sha"], "args": args}
+        return {k: v for k, v in self.links[lid].items() if k not in ("sheet_id", "gid", "header_sha", "args")}   # (the database's own json: 2 Dec 2026 it holds consent_id and mapping too, which the fake had hidden)
 
     def sheet_links(self, token: str, tenant_id: uuid.UUID) -> list[dict[str, Any]]:
-        return [{k: v for k, v in link.items() if k not in ("sheet_id", "gid", "mapping", "header_sha", "args")} for link in self.links.values()]
+        return [{k: v for k, v in link.items() if k not in ("sheet_id", "gid", "header_sha", "args")} for link in self.links.values()]
 
     def sheet_link_action(self, token: str, tenant_id: uuid.UUID, link_id: uuid.UUID, action: str) -> dict[str, Any]:
         link = self.links.get(str(link_id))
@@ -212,7 +212,7 @@ class FakeLeadSourcesRepository:
         link["status"] = {"pause": "paused", "resume": "active", "sync_now": "active"}[action]
         if action == "sync_now":
             link["last_synced_at"] = None
-        return {k: v for k, v in link.items() if k not in ("sheet_id", "gid", "mapping", "header_sha", "args")}
+        return {k: v for k, v in link.items() if k not in ("sheet_id", "gid", "header_sha", "args")}
 
     # the registered worker account
     def live(self, worker_token: str, token_hash: str, rows: list[dict[str, Any]]) -> dict[str, Any]:
