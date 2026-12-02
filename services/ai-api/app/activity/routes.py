@@ -18,7 +18,7 @@ from typing import Annotated, Any, Literal
 from fastapi import APIRouter, Depends, Query
 from pydantic import BaseModel, ConfigDict, Field, StrictInt
 
-from app.activity import service
+from app.activity import service, windows
 from app.auth.deps import Runtime, TenantContext, get_runtime, require_tenant_role
 from app.errors import ApiError
 from app.tenancy.models import Role
@@ -66,9 +66,9 @@ def get_activity(
     return service.activity_out(ctx.tenant.id, raw, encode_cursor)
 
 
-@router.get("/limits")
+@router.get("/limits", response_model=windows.LimitsOut)
 def get_limits(ctx: Reader, runtime: RuntimeDep) -> dict[str, Any]:
-    return dict(_repo(runtime).limits(ctx.principal.token, ctx.tenant.id))
+    return windows.with_windows(dict(_repo(runtime).limits(ctx.principal.token, ctx.tenant.id)))
 
 
 class QuietHoursIn(BaseModel):
@@ -112,7 +112,7 @@ _WORDS = {
 
 
 @router.put("/limits")
-def tighten_limits(body: TightenIn, ctx: OwnerOnly, runtime: RuntimeDep) -> dict[str, Any]:
+def tighten_limits(body: TightenIn, ctx: OwnerOnly, runtime: RuntimeDep) -> dict[str, Any]:   # answers the same limits as GET /limits
     changes = body.model_dump(exclude_none=True)
     if body.message_quiet_hours is not None:
         changes["message_quiet_hours"] = body.message_quiet_hours.model_dump(exclude_none=True)
@@ -128,5 +128,5 @@ def tighten_limits(body: TightenIn, ctx: OwnerOnly, runtime: RuntimeDep) -> dict
         reason = str(got.get("reason") or "invalid")
         field = got.get("field")
         raise ApiError(_STATUS.get(reason, 422), reason if reason in _STATUS else "invalid", _WORDS.get(reason, _WORDS["invalid"]), extra={"field": field if isinstance(field, str) else None})
-    return dict(got["limits"])
+    return windows.with_windows(dict(got["limits"]))
 
