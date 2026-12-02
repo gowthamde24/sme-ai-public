@@ -65,6 +65,9 @@ export function LiveControls({ words, whisper, end, takeOver, ringing }: LiveCon
               {t("calls6.whisper.send")}
             </button>
           </div>
+          <p data-part="whisper-skip" className="m-0 text-xs text-muted">
+            {t("calls6.whisper.skip")}
+          </p>
           {sent === "ok" ? (
             <p role="status" className="m-0 text-sm font-medium text-green-text">
               {t("calls6.whisper.status")}

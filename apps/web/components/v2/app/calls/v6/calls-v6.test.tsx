@@ -297,6 +297,7 @@ describe("the live panel", () => {
     expect(within(ctl).getByRole("button", { name: "Take over (you talk)" })).toBeInTheDocument();
     expect(within(ctl).getByRole("button", { name: "End call" })).toBeInTheDocument();
     expect(within(ctl).getByLabelText("Whisper to your assistant")).toBeInTheDocument();
+    expect(within(ctl).getByText("If the assistant is answering a stop request or a question about who it is, it will skip your note: send it again after.")).toBeInTheDocument();
     expect(p.querySelectorAll('[data-part="teach"]')).toHaveLength(0);
     expect(p.querySelector('[data-part="call-recording"]')).toBeNull();
     expect(p.querySelector('[data-part="call-actions"]')).toBeNull();

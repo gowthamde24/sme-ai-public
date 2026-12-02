@@ -47,6 +47,7 @@ form:
 Whisper to your assistant
 <text label="Whisper to your assistant" placeholder="For example: offer the Saturday visit" maxlength=300>
 [button type=submit disabled: Whisper]
+If the assistant is answering a stop request or a question about who it is, it will skip your note: send it again after.
 {label="Being said now"}
 ### Being said now
 - Your assistant Namaste! I am the AI assistant of Demo Silks.
