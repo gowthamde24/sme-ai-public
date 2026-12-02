@@ -3,7 +3,7 @@
 import { Loader2 } from "lucide-react"; // (no Play icon here: a third importer of it made the bundler move it into another chunk and the shared chunks of other pages grew by a few bytes)
 import * as React from "react";
 
-import { sameOptions, saveOptions, snap, type Address, type NumberControl, type OptionPreset, type OptionStyle, type OptionVoice, type Options, type OptionsPreview } from "@/lib/voice-picker/options";
+import { STEP_WORD, sameOptions, saveOptions, stepOf, stepsFor, type Address, type NumberControl, type OptionPreset, type OptionStyle, type OptionVoice, type Options, type OptionsPreview } from "@/lib/voice-picker/options";
 
 import { alertBox, btnMain, btnQuiet, fieldHelp, okBox } from "../ui";
 import { makeT, type Words } from "../words";
@@ -11,14 +11,26 @@ import { makeT, type Words } from "../words";
 export type HearOptions = (options: Record<string, unknown>) => Promise<{ ok: true; preview: OptionsPreview } | { ok: false; error: string }>;
 export type UseOptions = (options: Record<string, unknown>, heard: string) => Promise<{ ok: true } | { ok: false; error: string }>;
 
-const NUMBERS: readonly NumberControl[] = ["speed", "volume", "pitch", "variation"];
+const MAIN: readonly NumberControl[] = ["speed", "volume"];
+const MORE: readonly NumberControl[] = ["pitch", "variation"];
 const STYLE_WORDS: Record<Exclude<OptionStyle, "auto">, string> = { friendly: "vc.tone.friendly", respectful: "vc.tone.respectful", quick: "vc.tone.quick", professional: "otp.style.professional", calm_caring: "otp.style.calm_caring", cheerful: "otp.style.cheerful", confident: "otp.style.confident" };
-const field = "w-full min-h-11 rounded-md border border-edge bg-surface px-3 text-[15px] text-ink";
+
+/** One choice among several: the chosen one is FILLED and has a tick (never colour alone), at least 44 px high, so it reads at 360 px and under a thumb. */
+function Choice({ on, label, onClick, disabled }: { on: boolean; label: string; onClick: () => void; disabled: boolean }) {
+  return (
+    <button type="button" role="radio" aria-checked={on} disabled={disabled} onClick={onClick} className={`min-h-11 rounded-md border px-2 py-1 text-[14px] font-semibold leading-tight disabled:opacity-60 ${on ? "border-ink bg-ink text-bg" : "border-edge bg-surface text-ink hover:bg-surface-2"}`}>
+      {on ? <span aria-hidden="true">✓ </span> : null}
+      {label}
+    </button>
+  );
+}
 
 /**
- * "Adjust" beside a voice (owner, 2 Dec 2026: "fix the previews so that I can know how it speaks before the call"). Only the controls THIS voice has (C1's `controls`; docs/contracts/voice-options-preview.md), what it does not have in
- * plain words, ONE "Hear it" that plays a short SAMPLE OF THE REAL CALL with EVERY option as it stands (never only the last one changed), and "Use this voice" that saves exactly what was last heard (the API refuses anything else).
- * A change clears the sample: "Press Hear it to hear this setting". Sir and madam can be saved, with a plain warning that every caller will be called that. A chunk of its own, loaded only when someone presses Adjust. Nothing plays or loads before "Hear it".
+ * "Adjust" beside a voice (owner, 2 Dec 2026: "fix the previews so that I can know how it speaks before the call"; later: simpler, buttons instead of sliders). Only the controls THIS voice has (C1's `controls`;
+ * docs/contracts/voice-options-preview.md), each a row of BUTTONS with fixed steps (lib/voice-picker/options.ts STEPS: the same numbers every time, so a repeat is a cache hit); what the voice does not have in plain words;
+ * ONE "Hear it" that plays a short SAMPLE OF THE REAL CALL with EVERY option as it stands (never only the last one changed); and "Use this voice" that saves exactly what was last heard (the API refuses anything else).
+ * A change clears the sample: "Press Hear it to hear this setting". Sir and madam can be saved, with a plain warning that every caller will be called that. A chunk of its own, loaded only when someone presses Adjust.
+ * Nothing plays or loads before "Hear it".
  */
 export default function VoiceAdjust({ words, voice, presets, hear, use, onClose }: { words: Words; voice: OptionVoice; presets: readonly OptionPreset[]; hear: HearOptions; use: UseOptions; onClose: () => void }) {
   const t = makeT(words);
@@ -84,25 +96,43 @@ export default function VoiceAdjust({ words, voice, presets, hear, use, onClose 
       else setError(out.error);
     });
   };
-  const num = (k: NumberControl) => {
+  // a preset FILLS the controls: the numbers it names, Normal for every number it does not name (C1: an absent key = Normal), and its style; the address is the person's own and is left alone.
+  // Its numbers are the ones for THIS voice's provider; with no provider known (or none for it) there is nothing to fill, so the preset is not drawn.
+  const presetOptions = (p: OptionPreset): Options | null => (p.byProvider ? (voice.provider ? (p.byProvider[voice.provider] ?? null) : null) : (p.options ?? null));
+  const filled = (p: OptionPreset): Options | null => {
+    const o = presetOptions(p);
+    if (!o) return null;
+    const out: Options = {};
+    for (const k of ["speed", "volume", "pitch", "variation"] as const) if (controls[k]) out[k] = o[k] ?? null;
+    if (controls.style) out.style = o.style ?? null;
+    return out;
+  };
+  const presetOn = (p: OptionPreset) => {
+    const f = filled(p);
+    return f !== null && (Object.entries(f) as [keyof Options, unknown][]).every(([k, v]) => (opts[k] ?? null) === (v ?? null));
+  };
+  const shownPresets = presets.filter((p) => filled(p) !== null).slice(0, 3);
+  const row = (k: NumberControl) => {
     const r = controls[k];
     if (!r) return null;
-    const value = opts[k] ?? r.default;
+    const chosen = stepOf(k, r, opts[k]);
+    const steps = stepsFor(k, r);
+    const cols = steps.length >= 5 ? "grid-cols-5" : steps.length === 3 ? "grid-cols-3" : "grid-cols-2";
     return (
-      <div key={k} data-control={k} className="flex flex-col gap-1">
-        <div className="flex items-baseline justify-between gap-3">
-          <label htmlFor={`vo-${k}`} className="text-[15px] font-semibold text-ink">
-            {t(`vo.${k}`)}
-          </label>
-          <output htmlFor={`vo-${k}`} aria-live="off" className="tabular-nums text-muted">
-            {value}
-          </output>
+      <div key={k} data-control={k} className="flex flex-col gap-1.5">
+        <p id={`vo-${k}`} className="m-0 text-[15px] font-semibold text-ink">
+          {t(`vo.${k}`)}
+        </p>
+        <div role="radiogroup" aria-labelledby={`vo-${k}`} className={`grid ${cols} gap-1.5`}>
+          {steps.map((s) => (
+            <Choice key={s.id} on={chosen === s.id} disabled={busy} label={STEP_WORD[s.id] ? t(STEP_WORD[s.id]) : (s.label ?? s.id)} onClick={() => change({ ...opts, [k]: s.value })} />
+          ))}
         </div>
-        <input id={`vo-${k}`} type="range" min={r.min} max={r.max} step={r.step} value={value} disabled={busy} onChange={(e) => change({ ...opts, [k]: snap(Number(e.target.value), r) })} className="min-h-11 w-full accent-[var(--v2-ink)]" />
       </div>
     );
   };
   const none = (voice.noControls ?? []).filter((k) => !controls[k]);
+  const more = MORE.filter((k) => controls[k]);
   const notApplied = heard?.preview.notApplied ?? [];
   const errText = error ? (words[`vo.err.${error}`] ? t(`vo.err.${error}`) : t("vo.err.down")) : null;
   return (
@@ -119,30 +149,34 @@ export default function VoiceAdjust({ words, voice, presets, hear, use, onClose 
         </button>
       </div>
 
-      {presets.length > 0 ? (
-        <div data-part="vo-presets" className="flex flex-wrap gap-2" role="group" aria-label={t("vo.presets")}>
-          {presets.map((p) => (
-            <button key={p.id} type="button" disabled={busy} onClick={() => change({ ...opts, ...p.options })} className={btnQuiet}>
-              {p.name}
-            </button>
-          ))}
+      {shownPresets.length > 0 ? (
+        <div data-part="vo-presets" className="flex flex-col gap-1.5">
+          <p id="vo-presets-h" className="m-0 flex flex-wrap items-baseline gap-2 text-[15px] font-semibold text-ink">
+            {t("vo.presets")}
+            <b data-part="vo-presets-badge" className="text-sm font-semibold text-brand-text">
+              {t("vc.tuned")}
+            </b>
+          </p>
+          <div role="radiogroup" aria-labelledby="vo-presets-h" className="grid grid-cols-3 gap-1.5">
+            {shownPresets.map((p) => (
+              <Choice key={p.id} on={presetOn(p)} disabled={busy} label={p.name} onClick={() => change({ ...opts, ...filled(p) })} />
+            ))}
+          </div>
         </div>
       ) : null}
 
-      {NUMBERS.map((k) => num(k))}
+      {MAIN.map((k) => row(k))}
 
       {controls.address ? (
-        <div data-control="address" className="flex flex-col gap-1">
-          <label htmlFor="vo-address" className="text-[15px] font-semibold text-ink">
+        <div data-control="address" className="flex flex-col gap-1.5">
+          <p id="vo-address" className="m-0 text-[15px] font-semibold text-ink">
             {t("vo.address")}
-          </label>
-          <select id="vo-address" value={opts.address ?? "auto"} disabled={busy} onChange={(e) => change({ ...opts, address: e.target.value === "auto" ? null : (e.target.value as Address) })} className={field}>
+          </p>
+          <div role="radiogroup" aria-labelledby="vo-address" className="grid grid-cols-2 gap-1.5">
             {controls.address.map((a) => (
-              <option key={a} value={a}>
-                {t(`vo.addr.${a}`)}
-              </option>
+              <Choice key={a} on={(opts.address ?? "auto") === a} disabled={busy} label={t(`vo.addr.${a}`)} onClick={() => change({ ...opts, address: a === "auto" ? null : (a as Address) })} />
             ))}
-          </select>
+          </div>
           {opts.address === "sir" || opts.address === "madam" ? (
             <p data-part="vo-addr-warn" role="note" className={`${fieldHelp} m-0 font-medium text-ink`}>
               {t(`vo.addr.warn.${opts.address}`)}
@@ -156,18 +190,23 @@ export default function VoiceAdjust({ words, voice, presets, hear, use, onClose 
       ) : null}
 
       {controls.style ? (
-        <div data-control="style" className="flex flex-col gap-1">
-          <label htmlFor="vo-style" className="text-[15px] font-semibold text-ink">
+        <div data-control="style" className="flex flex-col gap-1.5">
+          <p id="vo-style" className="m-0 text-[15px] font-semibold text-ink">
             {t("vo.style")}
-          </label>
-          <select id="vo-style" value={opts.style ?? "auto"} disabled={busy} onChange={(e) => change({ ...opts, style: e.target.value === "auto" ? null : (e.target.value as OptionStyle) })} className={field}>
+          </p>
+          <div role="radiogroup" aria-labelledby="vo-style" className="flex flex-wrap gap-1.5">
             {controls.style.map((s) => (
-              <option key={s} value={s}>
-                {s === "auto" ? t("vo.style.auto") : t(STYLE_WORDS[s])}
-              </option>
+              <Choice key={s} on={(opts.style ?? "auto") === s} disabled={busy} label={s === "auto" ? t("vo.style.auto") : t(STYLE_WORDS[s])} onClick={() => change({ ...opts, style: s === "auto" ? null : s })} />
             ))}
-          </select>
+          </div>
         </div>
+      ) : null}
+
+      {more.length > 0 ? (
+        <details data-part="vo-more" className="rounded-md border border-line bg-surface px-3">
+          <summary className="flex min-h-11 cursor-pointer list-none items-center text-[15px] font-semibold text-ink">{t("vo.more")}</summary>
+          <div className="flex flex-col gap-4 pb-3">{more.map((k) => row(k))}</div>
+        </details>
       ) : null}
 
       {none.length > 0 ? (
@@ -235,4 +274,3 @@ export default function VoiceAdjust({ words, voice, presets, hear, use, onClose 
     </section>
   );
 }
-

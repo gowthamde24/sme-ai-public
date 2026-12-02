@@ -11,7 +11,7 @@ export type Address = (typeof ADDRESSES)[number];
 export const STYLES = ["auto", "friendly", "respectful", "quick", "professional", "calm_caring", "cheerful", "confident"] as const;
 export type OptionStyle = (typeof STYLES)[number];
 
-export type NumberRange = { min: number; max: number; step: number; default: number };
+export type NumberRange = { min: number; max: number; step: number; default: number; /** C1's fixed button steps for this control (`steps: [{id, label, value}]`; value null = Normal). Absent = the web's own table (STEPS). */ steps?: Step[] };
 export type Controls = { speed?: NumberRange; volume?: NumberRange; pitch?: NumberRange; variation?: NumberRange; address?: readonly Address[]; style?: readonly OptionStyle[] };
 /** What the person has set. A missing key = the voice's own value (`null` is the same and is what is sent). */
 export type Options = { speed?: number | null; volume?: number | null; pitch?: number | null; variation?: number | null; address?: Address | null; style?: OptionStyle | null };
@@ -21,7 +21,12 @@ const num = (v: unknown): v is number => typeof v === "number" && Number.isFinit
 
 function range(v: unknown): NumberRange | null {
   if (!isRecord(v) || !num(v.min) || !num(v.max) || !num(v.step) || !num(v.default) || v.step <= 0 || v.min >= v.max || v.default < v.min || v.default > v.max) return null;
-  return { min: v.min, max: v.max, step: v.step, default: v.default };
+  const lo = v.min;
+  const hi = v.max;
+  const steps = Array.isArray(v.steps)
+    ? v.steps.flatMap((x): Step[] => (isRecord(x) && typeof x.id === "string" && /^[a-z_]{2,20}$/.test(x.id) && (x.value === null || (num(x.value) && x.value >= lo - 1e-9 && x.value <= hi + 1e-9)) ? [{ id: x.id, value: x.value as number | null, ...(typeof x.label === "string" && x.label.length <= 30 ? { label: x.label } : {}) }] : []))
+    : [];
+  return { min: v.min, max: v.max, step: v.step, default: v.default, ...(steps.length >= 2 && steps.some((x) => x.value === null) ? { steps } : {}) };
 }
 
 /** The controls of one voice item (its `controls`); null = the voice has none (the API has the switch off, or an older API): no "Adjust" button. */
@@ -53,7 +58,7 @@ export function parseNoControls(v: unknown): NumberControl[] {
 export type VoiceOptionsFields = { controls?: Controls | null; noControls?: NumberControl[]; savedOptions?: Options | null };
 export type OptionVoice = PickerVoice & VoiceOptionsFields;
 /** A quick preset (Calm, Warm, Quick): it only FILLS the controls. The list is empty until the owner has approved each by ear; the names are data. */
-export type OptionPreset = { id: string; name: string; options: Options };
+export type OptionPreset = { id: string; name: string; /** the same numbers for every voice (older shape) */ options?: Options; /** C1's shape: the numbers for each provider (`options.cartesia`, `options.sarvam`); a key that is absent = Normal */ byProvider?: Partial<Record<"cartesia" | "sarvam", Options>> };
 export type OptionsPicker = Picker & { optionPresets?: OptionPreset[] };
 
 /** What the workspace saved for one voice (`saved_options`), or null. Anything outside its range is dropped (the screen never starts from a value it could not send). */
@@ -148,4 +153,32 @@ export function cleanOptions(raw: unknown): Record<string, unknown> | null {
     else return null;
   }
   return out;
+}
+
+/**
+ * The FIXED button steps of the Adjust panel (owner, 2 Dec 2026: buttons, not sliders). Every number is on the API's own rounding grid (speed 0.05, volume 0.1, pitch 0.05, variation 0.05), so nothing is rounded and the same
+ * choices give the same sound, which the preview cache answers for free. `null` = "Normal" = the voice's own value (never a number). A step is drawn only when its number is inside the voice's range.
+ */
+export type Step = { id: string; value: number | null; label?: string };
+export const STEPS: Record<NumberControl, readonly Step[]> = {
+  speed: [{ id: "slow", value: 0.85 }, { id: "slower", value: 0.9 }, { id: "normal", value: null }, { id: "faster", value: 1.1 }, { id: "fast", value: 1.2 }],
+  volume: [{ id: "softer", value: 0.8 }, { id: "normal", value: null }, { id: "louder", value: 1.2 }],
+  pitch: [{ id: "lower", value: -0.15 }, { id: "normal", value: null }, { id: "higher", value: 0.15 }],
+  variation: [{ id: "calmer", value: 0.4 }, { id: "normal", value: null }, { id: "livelier", value: 0.7 }],
+};
+/** The steps this voice can take (a number outside its min/max is left out). */
+export const stepsFor = (k: NumberControl, r: NumberRange): Step[] => (r.steps ?? STEPS[k]).filter((s) => s.value === null || (s.value >= r.min - 1e-9 && s.value <= r.max + 1e-9));
+/** The word of a step: ids as C1 names them (owner's names: slow / slower / normal / faster / fast run from 0.85 to 1.20, so "slow" is the slowest). A step the web has no word for keeps the API's own English label. */
+export const STEP_WORD: Record<string, string> = { slow: "vo.step.slowest", slower: "vo.step.slow", normal: "vo.step.normal", faster: "vo.step.fast", fast: "vo.step.fastest", softer: "vo.step.softer", louder: "vo.step.louder", lower: "vo.step.lower", higher: "vo.step.higher", calmer: "vo.step.calmer", livelier: "vo.step.livelier" };
+/** Which step shows as chosen for a value: none set (or the voice's own) = Normal; a number = the nearest step (an old saved 1.05 shows as the nearest button, never as nothing). */
+export function stepOf(k: NumberControl, r: NumberRange, value: number | null | undefined): string {
+  const steps = stepsFor(k, r);
+  if (value === null || value === undefined) return "normal";
+  let best = steps[0];
+  let gap = Infinity;
+  for (const s of steps) {
+    const d = Math.abs((s.value ?? r.default) - value);
+    if (d < gap) (best = s), (gap = d);
+  }
+  return best.id;
 }

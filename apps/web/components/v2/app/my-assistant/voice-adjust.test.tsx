@@ -45,33 +45,138 @@ const press = async (el: HTMLElement) => act(async () => void fireEvent.click(el
 const hearBtn = () => screen.getByRole("button", { name: /^Hear it$|^Making the sample/ });
 const useBtn = () => document.querySelector('[data-part="vo-use"]') as HTMLButtonElement;
 
-describe("Adjust beside a voice: the controls (C1's voice-options-preview.md)", () => {
-  it("draws ONLY the controls the voice has, and says plainly which numbers it does not have", () => {
+const group = (name: string) => screen.getByRole("radiogroup", { name: name === "Style presets" ? /^Style presets/ : name }); // (the presets title carries the badge)
+const radio = (g: string, name: string) => within(group(g)).getByRole("radio", { name });
+const pick = (g: string, name: string) => fireEvent.click(radio(g, name));
+const checked = (g: string) => within(group(g)).getAllByRole("radio").filter((r) => r.getAttribute("aria-checked") === "true").map((r) => r.textContent?.replace("✓ ", ""));
+
+describe("Adjust beside a voice: buttons, not sliders (owner, 2 Dec 2026)", () => {
+  it("draws ONLY the controls the voice has, each a row of buttons, and says plainly which numbers it does not have", () => {
     mount(voiceWith(TE));
     expect([...panel().querySelectorAll("[data-control]")].map((c) => c.getAttribute("data-control"))).toEqual(["speed", "volume", "address", "style"]);
+    expect(document.querySelectorAll('input[type="range"]')).toHaveLength(0); // no sliders
+    expect(document.querySelector('[data-part="vo-more"]')).toBeNull(); // no pitch and no variation: no "More options"
     expect(screen.getByText("This voice has no pitch setting.")).toBeInTheDocument();
     expect(screen.getByText("This voice has no 'how lively' setting.")).toBeInTheDocument();
     cleanup();
     mount(voiceWith(SARVAM, { noControls: [] }));
-    expect([...panel().querySelectorAll("[data-control]")].map((c) => c.getAttribute("data-control"))).toEqual(["speed", "volume", "pitch", "variation", "style"]);
+    expect([...panel().querySelectorAll("[data-control]")].map((c) => c.getAttribute("data-control"))).toEqual(["speed", "volume", "style", "pitch", "variation"]); // pitch and variation come last, under More options
     expect(document.querySelector('[data-control="address"]')).toBeNull(); // a language with no address word shows none
     expect(document.querySelector('[data-part="vo-none"]')).toBeNull();
   });
-  it("a slider has the voice's own range and step; the address list is andi, sir, madam or 'as the call decides'", () => {
+  it("Speed has five buttons, Volume three, the address four, and Pitch / How lively are small steps inside a collapsed 'More options'", () => {
+    mount(voiceWith(SARVAM, { noControls: [] }));
+    expect(within(group("Speed")).getAllByRole("radio").map((r) => r.textContent?.replace("✓ ", ""))).toEqual(["Very slow", "Slow", "Normal", "Fast", "Very fast"]);
+    expect(within(group("Volume")).getAllByRole("radio").map((r) => r.textContent?.replace("✓ ", ""))).toEqual(["Softer", "Normal", "Louder"]);
+    expect(within(group("Pitch")).getAllByRole("radio").map((r) => r.textContent?.replace("✓ ", ""))).toEqual(["Lower", "Normal", "Higher"]);
+    expect(within(group("How lively")).getAllByRole("radio").map((r) => r.textContent?.replace("✓ ", ""))).toEqual(["Calmer", "Normal", "Livelier"]);
+    const more = document.querySelector('[data-part="vo-more"]') as HTMLDetailsElement;
+    expect(more.open).toBe(false);
+    expect(more).toContainElement(group("Pitch"));
+    expect(more).not.toContainElement(group("Speed"));
+    cleanup();
     mount(voiceWith(TE));
-    const speed = screen.getByLabelText("Speed") as HTMLInputElement;
-    expect([speed.min, speed.max, speed.step, speed.value]).toEqual(["0.75", "1.25", "0.05", "1"]);
-    expect([...(screen.getByLabelText("What it calls the person") as HTMLSelectElement).options].map((o) => o.textContent)).toEqual(["As the call decides", "andi", "sir", "madam"]);
+    expect(within(group("What it calls the person")).getAllByRole("radio").map((r) => r.textContent?.replace("✓ ", ""))).toEqual(["As the call decides", "andi", "sir", "madam"]);
+    expect(within(group("Speaking style")).getAllByRole("radio")).toHaveLength(8);
   });
-  it("starts from what the workspace saved for this voice", () => {
-    mount(voiceWith(TE, { savedOptions: { speed: 1.1, address: "andi", style: "calm_caring" } }));
-    expect((screen.getByLabelText("Speed") as HTMLInputElement).value).toBe("1.1");
-    expect((screen.getByLabelText("What it calls the person") as HTMLSelectElement).value).toBe("andi");
-    expect((screen.getByLabelText("Speaking style") as HTMLSelectElement).value).toBe("calm_caring");
+  it("a step the voice's range does not take is not drawn (a voice that tops out at 1.05 has no Fast)", () => {
+    mount(voiceWith({ speed: { min: 0.8, max: 1.05, step: 0.05, default: 1 } }));
+    expect(within(group("Speed")).getAllByRole("radio").map((r) => r.textContent?.replace("✓ ", ""))).toEqual(["Very slow", "Slow", "Normal"]);
+  });
+  it("the chosen button is FILLED and has a tick, not colour alone; every button is a 44 px target; Normal is chosen to begin with", () => {
+    mount(voiceWith(TE));
+    expect(checked("Speed")).toEqual(["Normal"]);
+    expect(radio("Speed", "Normal").textContent).toContain("✓");
+    expect(radio("Speed", "Normal").className).toContain("bg-ink");
+    expect(radio("Speed", "Fast").textContent).not.toContain("✓");
+    for (const r of document.querySelectorAll('[role="radio"]')) expect(r.className).toContain("min-h-11");
+    pick("Speed", "Fast");
+    expect(checked("Speed")).toEqual(["Fast"]);
+    expect(radio("Speed", "Fast").textContent).toContain("✓");
+    expect(radio("Speed", "Normal").textContent).not.toContain("✓");
+  });
+  it("starts from what the workspace saved for this voice (an old in-between number shows as the nearest button)", () => {
+    mount(voiceWith(TE, { savedOptions: { speed: 1.1, volume: 0.8, address: "andi", style: "calm_caring" } }));
+    expect(checked("Speed")).toEqual(["Fast"]);
+    expect(checked("Volume")).toEqual(["Softer"]);
+    expect(checked("What it calls the person")).toEqual(["andi"]);
+    expect(checked("Speaking style")).toEqual(["Calm and caring"]);
+    cleanup();
+    mount(voiceWith(TE, { savedOptions: { speed: 1.2 } }));
+    expect(checked("Speed")).toEqual(["Very fast"]);
   });
   it("a voice with no controls draws nothing", () => {
     mount(voiceWith(null));
     expect(panel()).toBeNull();
+  });
+});
+
+describe("Style presets (C1's option_presets; empty until the owner approves each by ear)", () => {
+  const PRESETS = [{ id: "calm", name: "Calm", options: { speed: 0.9, volume: 0.8 } }, { id: "warm", name: "Warm", options: { speed: 1, style: "friendly" } }, { id: "quick", name: "Quick", options: { speed: 1.1 } }] as never;
+  it("a row of three buttons at the top with the badge 'Tuned by' on the row title only", () => {
+    mount(voiceWith(TE), { presets: PRESETS });
+    const row = document.querySelector('[data-part="vo-presets"]') as HTMLElement;
+    expect(within(row).getAllByRole("radio").map((r) => r.textContent?.replace("✓ ", ""))).toEqual(["Calm", "Warm", "Quick"]);
+    expect(row.querySelectorAll('[data-part="vo-presets-badge"]')).toHaveLength(1);
+    expect(row.querySelector('[data-part="vo-presets-badge"]')).toHaveTextContent("Tuned by");
+    expect(panel().firstElementChild?.nextElementSibling).toBe(row); // right under the heading
+  });
+  it("a preset only FILLS the buttons below (they show it), the person can still change them, and it clears the old sample", async () => {
+    mount(voiceWith(TE), { presets: PRESETS });
+    await press(hearBtn());
+    expect(document.querySelector("audio")).not.toBeNull();
+    fireEvent.click(within(group("Style presets")).getByRole("radio", { name: "Calm" }));
+    expect(checked("Speed")).toEqual(["Slow"]);
+    expect(checked("Volume")).toEqual(["Softer"]);
+    expect(checked("Style presets")).toEqual(["Calm"]);
+    expect(document.querySelector("audio")).toBeNull();
+    pick("Volume", "Louder"); // changed by hand: the preset is no longer the chosen one
+    expect(checked("Style presets")).toEqual([]);
+    fireEvent.click(within(group("Style presets")).getByRole("radio", { name: "Warm" })); // a preset may carry the style too
+    expect(checked("Speaking style")).toEqual(["Friendly"]);
+  });
+  it("no preset row when the list is empty", () => {
+    mount(voiceWith(TE));
+    expect(document.querySelector('[data-part="vo-presets"]')).toBeNull();
+  });
+});
+
+describe("C1's shapes: presets per provider, steps from the API", () => {
+  const BY = [{ id: "calm", name: "Calm", byProvider: { cartesia: { speed: 0.9, volume: 0.8, style: "calm_caring" }, sarvam: { speed: 0.9, volume: 0.8, pitch: -0.15, variation: 0.4, style: "calm_caring" } } }, { id: "quick", name: "Quick", byProvider: { cartesia: { speed: 1.2, style: "quick" } } }] as never;
+  it("a preset fills the numbers for THIS voice's provider, Normal for every number it does not name, and its style chip", () => {
+    mount(voiceWith(TE, { provider: "cartesia", savedOptions: { speed: 1.1, volume: 1.2, address: "andi" } }), { presets: BY });
+    fireEvent.click(within(group("Style presets")).getByRole("radio", { name: "Calm" }));
+    expect(checked("Speed")).toEqual(["Slow"]);
+    expect(checked("Volume")).toEqual(["Softer"]);
+    expect(checked("Speaking style")).toEqual(["Calm and caring"]);
+    expect(checked("What it calls the person")).toEqual(["andi"]); // a preset never touches the address
+    fireEvent.click(within(group("Style presets")).getByRole("radio", { name: "Quick" }));
+    expect(checked("Speed")).toEqual(["Very fast"]);
+    expect(checked("Volume")).toEqual(["Normal"]); // not named by Quick: Normal
+    expect(checked("Speaking style")).toEqual(["Short and quick"]);
+  });
+  it("a Sarvam voice takes the Sarvam numbers (pitch and how lively too); a preset with none for its provider is not drawn", () => {
+    mount(voiceWith(SARVAM, { provider: "sarvam", noControls: [] }), { presets: BY });
+    expect(within(group("Style presets")).getAllByRole("radio").map((r) => r.textContent?.replace("✓ ", ""))).toEqual(["Calm"]); // Quick has no Sarvam numbers here
+    fireEvent.click(within(group("Style presets")).getByRole("radio", { name: "Calm" }));
+    expect(checked("Pitch")).toEqual(["Lower"]);
+    expect(checked("How lively")).toEqual(["Calmer"]);
+  });
+  it("with no provider known for the voice, a per-provider preset is not drawn (nothing is guessed)", () => {
+    mount(voiceWith(TE), { presets: BY });
+    expect(document.querySelector('[data-part="vo-presets"]')).toBeNull();
+  });
+  it("the buttons come from the API's `steps` (C1's ids, values and the voice's own range), with the owner's words for the ids it knows", async () => {
+    const steps = [{ id: "slow", label: "Slow", value: 0.85 }, { id: "slower", label: "Slower", value: 0.9 }, { id: "normal", label: "Normal", value: null }, { id: "faster", label: "Faster", value: 1.1 }, { id: "fast", label: "Fast", value: 1.2 }];
+    const { hear } = mount(voiceWith({ ...TE, speed: { ...RANGES.speed, steps } }));
+    expect(within(group("Speed")).getAllByRole("radio").map((r) => r.textContent?.replace("✓ ", ""))).toEqual(["Very slow", "Slow", "Normal", "Fast", "Very fast"]);
+    pick("Speed", "Very fast");
+    await press(hearBtn());
+    expect((hear.mock.calls[0][0] as Record<string, unknown>).speed).toBe(1.2);
+  });
+  it("a step id the web has no word for shows the API's own English label", () => {
+    mount(voiceWith({ ...TE, speed: { ...RANGES.speed, steps: [{ id: "normal", label: "Normal", value: null }, { id: "turbo", label: "Turbo", value: 1.2 }] } }));
+    expect(within(group("Speed")).getAllByRole("radio").map((r) => r.textContent?.replace("✓ ", ""))).toEqual(["Normal", "Turbo"]);
   });
 });
 
@@ -82,20 +187,30 @@ describe("ONE Hear it: a sample of the real call with ALL the options together",
     expect(document.querySelector("audio")).toBeNull();
     expect(screen.getByText("Press Hear it to hear this setting")).toBeInTheDocument();
   });
-  it("sends EVERY value in ONE request (not only the last one changed); a control left alone is null = the voice's own", async () => {
+  it("sends EVERY value in ONE request with the FIXED numbers of the buttons (Normal = null, the voice's own)", async () => {
     const { hear } = mount(voiceWith(TE));
-    fireEvent.change(screen.getByLabelText("Speed"), { target: { value: "1.1" } });
-    fireEvent.change(screen.getByLabelText("What it calls the person"), { target: { value: "madam" } });
-    fireEvent.change(screen.getByLabelText("Speaking style"), { target: { value: "calm_caring" } });
+    pick("Speed", "Fast");
+    pick("What it calls the person", "madam");
+    pick("Speaking style", "Calm and caring");
     await press(hearBtn());
     expect(hear).toHaveBeenCalledTimes(1);
     expect(hear).toHaveBeenCalledWith({ speed: 1.1, volume: null, address: "madam", style: "calm_caring" });
+    pick("Speed", "Very slow");
+    pick("Volume", "Louder");
+    await press(hearBtn());
+    expect(hear).toHaveBeenLastCalledWith({ speed: 0.85, volume: 1.2, address: "madam", style: "calm_caring" });
+    pick("Speed", "Normal");
+    await press(hearBtn());
+    expect((hear.mock.calls[2][0] as Record<string, unknown>).speed).toBeNull();
   });
-  it("a control the voice does not have is never sent", async () => {
+  it("a control the voice does not have is never sent; More options (pitch, how lively) are sent with their steps", async () => {
     const { hear } = mount(voiceWith(SARVAM, { noControls: [] }));
+    pick("Pitch", "Higher");
+    pick("How lively", "Livelier");
     await press(hearBtn());
     const sent = hear.mock.calls[0][0] as Record<string, unknown>;
     expect(Object.keys(sent).sort()).toEqual(["pitch", "speed", "style", "variation", "volume"]);
+    expect(sent).toMatchObject({ pitch: 0.15, variation: 0.7, speed: null });
     expect("address" in sent).toBe(false);
   });
   it("then ONE player with the sample (a blob), the sample lines with the caller's marked as text only, and a plain note that it is a sample, not a real customer", async () => {
@@ -114,20 +229,22 @@ describe("ONE Hear it: a sample of the real call with ALL the options together",
     mount(voiceWith(TE));
     await press(hearBtn());
     expect(document.querySelector("audio")).not.toBeNull();
-    fireEvent.change(screen.getByLabelText("Volume"), { target: { value: "1.2" } });
+    pick("Volume", "Louder");
     expect(document.querySelector("audio")).toBeNull();
     expect(screen.getByText("Press Hear it to hear this setting")).toBeInTheDocument();
   });
-  it("while the sample is made the button is off (one press = one paid render) and says so", async () => {
+  it("while the sample is made the button is off (one press = one paid render) and so are the choices", async () => {
     let finish: (v: unknown) => void = () => undefined;
     const hear = vi.fn(() => new Promise((r) => (finish = r)));
     mount(voiceWith(TE), { hear: hear as never });
     fireEvent.click(hearBtn());
     await waitFor(() => expect(screen.getByRole("button", { name: "Making the sample…" })).toBeDisabled());
+    expect(radio("Speed", "Fast")).toBeDisabled();
     fireEvent.click(screen.getByRole("button", { name: "Making the sample…" }));
     expect(hear).toHaveBeenCalledTimes(1);
     await act(async () => finish({ ok: true, preview: sample() }));
     expect(hearBtn()).not.toBeDisabled();
+    expect(radio("Speed", "Fast")).not.toBeDisabled();
   });
   it("a control the engine could not do is said, never hidden", async () => {
     mount(voiceWith(TE), { hear: vi.fn(async () => ({ ok: true as const, preview: sample({ notApplied: ["volume"] }) })) });
@@ -143,19 +260,6 @@ describe("ONE Hear it: a sample of the real call with ALL the options together",
       expect(document.querySelector("audio")).toBeNull();
     }
   });
-  it("a quick preset only FILLS the controls (the person can still change them), and clears the old sample", async () => {
-    mount(voiceWith(TE), { presets: [{ id: "calm", name: "Calm", options: { speed: 0.9 } }] });
-    await press(hearBtn());
-    await press(screen.getByRole("button", { name: "Calm" }));
-    expect((screen.getByLabelText("Speed") as HTMLInputElement).value).toBe("0.9");
-    expect(document.querySelector("audio")).toBeNull();
-    fireEvent.change(screen.getByLabelText("Speed"), { target: { value: "1" } });
-    expect((screen.getByLabelText("Speed") as HTMLInputElement).value).toBe("1");
-  });
-  it("no preset buttons when the list is empty (the owner has not approved any by ear)", () => {
-    mount(voiceWith(TE));
-    expect(document.querySelector('[data-part="vo-presets"]')).toBeNull();
-  });
 });
 
 describe("Use this voice: saves exactly what was heard", () => {
@@ -163,8 +267,8 @@ describe("Use this voice: saves exactly what was heard", () => {
     const { use } = mount(voiceWith(TE));
     expect(useBtn()).toBeDisabled();
     expect(useBtn()).toHaveTextContent("Press Hear it first, then use this voice");
-    fireEvent.change(screen.getByLabelText("Speed"), { target: { value: "1.1" } });
-    fireEvent.change(screen.getByLabelText("What it calls the person"), { target: { value: "andi" } });
+    pick("Speed", "Fast");
+    pick("What it calls the person", "andi");
     await press(hearBtn());
     expect(useBtn()).not.toBeDisabled();
     expect(useBtn()).toHaveTextContent("Use this voice with these settings");
@@ -175,35 +279,32 @@ describe("Use this voice: saves exactly what was heard", () => {
   it("a change after the last Hear it turns it off again: a setting nobody heard is never saved", async () => {
     const { use } = mount(voiceWith(TE));
     await press(hearBtn());
-    fireEvent.change(screen.getByLabelText("Speed"), { target: { value: "1.2" } });
+    pick("Speed", "Very fast");
     expect(useBtn()).toBeDisabled();
     await press(useBtn());
     expect(use).not.toHaveBeenCalled();
   });
   it("sir and madam can be saved (owner, 2 Dec 2026), with a plain warning that every caller will be called that", async () => {
     const { use } = mount(voiceWith(TE));
-    const select = screen.getByLabelText("What it calls the person");
     expect(screen.getByText("andi until it knows the caller; then sir for men, madam for women.")).toBeInTheDocument(); // the help of 'As the call decides'
-    fireEvent.change(select, { target: { value: "sir" } });
+    pick("What it calls the person", "sir");
     expect(screen.getByText("Every caller will be called sir, even if the caller is a woman.")).toBeInTheDocument();
     expect(screen.queryByText("andi until it knows the caller; then sir for men, madam for women.")).toBeNull();
-    fireEvent.change(select, { target: { value: "madam" } });
+    pick("What it calls the person", "madam");
     expect(screen.getByText("Every caller will be called madam, even if the caller is a man.")).toBeInTheDocument();
     expect(screen.queryByText(/listen/i)).toBeNull(); // no "listen only" anywhere
     await press(hearBtn());
     expect(useBtn()).not.toBeDisabled();
-    expect(useBtn()).toHaveTextContent("Use this voice with these settings");
     await press(useBtn());
     expect(use).toHaveBeenCalledWith({ speed: null, volume: null, address: "madam", style: null }, "9f1c0e2a7b44d3a1");
   });
   it("the sir/madam warning disappears when the choice goes back to andi or 'as the call decides'", () => {
     mount(voiceWith(TE));
-    const select = screen.getByLabelText("What it calls the person");
-    fireEvent.change(select, { target: { value: "sir" } });
+    pick("What it calls the person", "sir");
     expect(document.querySelector('[data-part="vo-addr-warn"]')).not.toBeNull();
-    fireEvent.change(select, { target: { value: "andi" } });
+    pick("What it calls the person", "andi");
     expect(document.querySelector('[data-part="vo-addr-warn"]')).toBeNull();
-    fireEvent.change(select, { target: { value: "auto" } });
+    pick("What it calls the person", "As the call decides");
     expect(document.querySelector('[data-part="vo-addr-warn"]')).toBeNull();
   });
   it("the API's refusal is said plainly and nothing is shown as saved", async () => {

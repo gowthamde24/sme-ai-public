@@ -1,4 +1,4 @@
-import { parseControls, parseNoControls, parseSavedOptions, type OptionPreset, type OptionsPicker, type Options } from "./options";
+import { ADDRESSES, STYLES, parseControls, parseNoControls, parseSavedOptions, type Address, type OptionPreset, type OptionsPicker, type OptionStyle, type Options } from "./options";
 import { parsePicker, VOICE_ID } from "./types";
 
 /**
@@ -8,14 +8,31 @@ import { parsePicker, VOICE_ID } from "./types";
  */
 const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
 
+function optionsOfPreset(o: unknown): Options | null {
+  if (!isRecord(o)) return null;
+  const options: Options = {};
+  for (const k of ["speed", "volume", "pitch", "variation"] as const) if (typeof o[k] === "number" && Number.isFinite(o[k])) options[k] = o[k] as number;
+  if ((ADDRESSES as readonly unknown[]).includes(o.address)) options.address = o.address as Address;
+  if ((STYLES as readonly unknown[]).includes(o.style)) options.style = o.style as OptionStyle;
+  return options;
+}
+
+/** `option_presets` (C1: `[{id, label, approved, options: {cartesia: {...}, sarvam: {...}}}]`; an older shape had `name` and one flat `options`). Only a preset the data says is approved (`approved` is not false) is kept. */
 function presetsOf(v: unknown): OptionPreset[] {
   if (!Array.isArray(v)) return [];
   return v
-    .flatMap((x) => {
-      if (!isRecord(x) || typeof x.id !== "string" || !/^[a-z0-9_]{1,30}$/.test(x.id) || typeof x.name !== "string" || x.name.trim() === "" || x.name.length > 30 || !isRecord(x.options)) return [];
-      const options: Options = {};
-      for (const k of ["speed", "volume", "pitch", "variation"] as const) if (typeof x.options[k] === "number" && Number.isFinite(x.options[k])) options[k] = x.options[k] as number;
-      return [{ id: x.id, name: x.name.trim(), options }];
+    .flatMap((x): OptionPreset[] => {
+      if (!isRecord(x) || typeof x.id !== "string" || !/^[a-z0-9_]{1,30}$/.test(x.id) || x.approved === false) return [];
+      const name = typeof x.label === "string" ? x.label : typeof x.name === "string" ? x.name : "";
+      if (name.trim() === "" || name.length > 30 || !isRecord(x.options)) return [];
+      const byProvider: NonNullable<OptionPreset["byProvider"]> = {};
+      for (const p of ["cartesia", "sarvam"] as const) {
+        const o = optionsOfPreset(x.options[p]);
+        if (o) byProvider[p] = o;
+      }
+      if (Object.keys(byProvider).length > 0) return [{ id: x.id, name: name.trim(), byProvider }];
+      const flat = optionsOfPreset(x.options);
+      return flat ? [{ id: x.id, name: name.trim(), options: flat }] : [];
     })
     .slice(0, 6);
 }
