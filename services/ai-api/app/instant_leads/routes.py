@@ -58,7 +58,13 @@ def activity(ctx: AnyMember, runtime: RuntimeDep, response: Response,
     rows = parts.repo.activity(ctx.principal.token, ctx.tenant.id, {
         "p_source": _source(source), "p_call": call, "p_limit": limit,
         "p_before_at": at[0] if at else None, "p_before_id": at[1] if at else None})
-    return service.page(rows, limit, "received_at", lambda row: row)
+    return service.page(rows, limit, "received_at", _activity_row)
+
+
+def _activity_row(row: dict[str, Any]) -> dict[str, Any]:
+    """The contract has two kinds: `first` (this arrival made the lead) and `repeat` (a known person enquired again). The database holds three words for the second: `repeat` (an import) and `again` (a live source: 980500_repeat_enquiry);
+    both are a repeat to the page (2 Dec 2026: 'again' was not in the model, the whole list answered 500)."""
+    return {**row, "kind": "first" if row.get("kind") == "first" else "repeat"}
 
 
 @router.get("/queue", response_model=QueueOut)

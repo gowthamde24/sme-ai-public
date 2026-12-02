@@ -152,3 +152,18 @@ def test_nothing_built_is_a_503_not_an_empty_page() -> None:
     made, _ = make_client()
     got = made.get(f"{BASE}/summary", headers=auth("a_owner"))
     assert got.status_code == 503 and got.json()["error"]["code"] == "instant_leads_unavailable"
+
+
+def test_every_kind_the_database_can_hold_is_a_first_or_a_repeat_to_the_page() -> None:
+    """2 Dec 2026, staging: the activity list answered 500 because a live repeat enquiry is stored as 'again' (migration 980500: first | repeat | again) and the model knew two words."""
+    import re
+    from pathlib import Path
+
+    sql = Path(__file__).resolve().parents[3].joinpath("supabase/migrations/20261231980500_repeat_enquiry.sql").read_text()
+    held = set(re.findall(r"'([a-z]+)'", re.search(r"lead_arrivals_kind_check check \(kind in \(([^)]*)\)", sql).group(1)))  # type: ignore[union-attr]
+    assert held == {"first", "repeat", "again"}
+    repo = Repo(activity=[row(n, kind=kind) for n, kind in enumerate(sorted(held), start=1)])
+    got = client(repo).get(f"{BASE}/activity?limit=10", headers=auth("a_owner"))
+    assert got.status_code == 200, got.text
+    kinds = {i["name"]: i["kind"] for i in got.json()["items"]}
+    assert set(kinds.values()) == {"first", "repeat"} and sorted(kinds.values()).count("repeat") == 2
