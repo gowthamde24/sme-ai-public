@@ -57,6 +57,7 @@ class ProviderService:
         done = (stored or {}).get("checklist") if isinstance((stored or {}).get("checklist"), dict) else {}
         return {
             "provider": provider,
+            "webhook_url": None,   # Interakt: the address to paste; NULL until the inbound receiver exists
             "available": bool(on),
             "status": "needs_attention" if stored and stored.get("needs_attention") else ("connected" if stored else "not_connected"),
             "key_last4": str(stored.get("last4") or "") or None if stored else None,

@@ -5106,6 +5106,7 @@
         "pronunciation",
         "search",
         "signup",
+        "signup_bounces",
         "voicesample",
         "whatsapp"
       ],
@@ -6423,6 +6424,7 @@
         "outcomes",
         "search",
         "signup",
+        "signup_bounces",
         "sites",
         "telephony",
         "tenancy",

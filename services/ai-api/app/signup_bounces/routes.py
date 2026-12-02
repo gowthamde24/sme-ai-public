@@ -4,17 +4,29 @@ NOTE: no `from __future__ import annotations` (request objects are attached at r
 # ruff: noqa: E501
 
 import logging
+import re
+from typing import Annotated
 
 from fastapi import APIRouter, Request
 from fastapi.responses import JSONResponse
+from pydantic import BaseModel, ConfigDict, StringConstraints
 
 from app.connectors.webhooks import _body, _connectors, _headers, _token
 from app.errors import ApiError, not_found
+from app.integrations.ratelimit import SlidingWindow
 from app.signup_bounces.svix import SignatureRejected
 from app.tenancy.repository import RepositoryError
 
 logger = logging.getLogger("app.signup_bounces")
 router = APIRouter(prefix="/v1/webhooks", tags=["webhooks"])
+public_router = APIRouter(prefix="/v1/signup", tags=["signup"])
+_PER_ADDRESS = SlidingWindow(5, 3600.0)   # 5 an hour per address (the per-minute rule per caller is in app/hardening/ratelimit.py)
+_ADDRESS = re.compile(r"^[^@\s]{1,64}@[^@\s]{1,255}$")
+
+
+class EmailDeliveryIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    email: Annotated[str, StringConstraints(strip_whitespace=True, min_length=3, max_length=320)]
 
 
 @router.post("/resend")
@@ -34,3 +46,17 @@ async def resend(request: Request) -> JSONResponse:
     except RepositoryError:
         raise ApiError(503, "webhooks_unavailable", "Not available right now.") from None   # OUR side failed: the provider may send it again
     return JSONResponse({"ok": True, "stored": counted})
+
+
+@public_router.post("/email-delivery")
+async def email_delivery(body: EmailDeliveryIn, request: Request) -> JSONResponse:
+    """The check-your-e-mail page has no session yet: one word about the sign-up confirmation mail of THIS address (never the address back). 404 while SIGNUP_BOUNCES is off."""
+    runtime = getattr(request.app.state, "runtime", None)
+    service = getattr(runtime, "signup_bounces", None)
+    if service is None:
+        raise not_found()
+    if not _ADDRESS.match(body.email):
+        raise ApiError(422, "validation_error", "That does not look like an e-mail address.")
+    if not _PER_ADDRESS.allow(service.email_hash(body.email)):
+        raise ApiError(429, "rate_limited", "Please wait a while before asking again.")
+    return JSONResponse({"email_delivery": service.delivery_state(_token(_connectors(request)), body.email)})

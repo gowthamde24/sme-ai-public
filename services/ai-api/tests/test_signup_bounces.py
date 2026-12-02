@@ -181,3 +181,22 @@ def test_a_sender_skips_an_address_on_the_block_list_and_sends_to_the_others() -
     assert sender.send(Email(to="here@example.test", subject="s", body="b")) is True and posted[0]["to"] == ["here@example.test"]
     plain = ResendEmailSender("re_key", "hello@example.test", client=httpx.Client(transport=httpx.MockTransport(handler)))
     assert plain.send(Email(to="gone@example.test", subject="s", body="b")) is True, "no block list wired: as before"
+
+
+def test_the_public_delivery_word_route_is_404_while_off_validates_and_limits_per_address() -> None:
+    client, _ = make_client()
+    assert client.post("/v1/signup/email-delivery", json={"email": "asha@example.com"}).status_code == 404
+    from types import SimpleNamespace
+
+    svc, repo = service()
+    client, _ = make_client(signup_bounces=svc, connectors=SimpleNamespace(receiver=SimpleNamespace(token=lambda: "tok")))
+    assert client.post("/v1/signup/email-delivery", json={"email": "not an address"}).status_code == 422
+    assert client.post("/v1/signup/email-delivery", json={"email": "a@b.co", "extra": 1}).status_code == 422
+    from app.signup_bounces import routes
+
+    routes._PER_ADDRESS._hits.clear()  # noqa: SLF001 - a fresh window for this test
+    got = [client.post("/v1/signup/email-delivery", json={"email": "Asha@Example.com"}).status_code for _ in range(7)]
+    assert got.count(429) == 2 and got[:5].count(429) == 0, "5 an hour per address; the 6th and 7th are refused"
+    other = client.post("/v1/signup/email-delivery", json={"email": "other@example.com"})
+    assert other.status_code == 200 and other.json() == {"email_delivery": "unknown"} and "other" not in other.text, "a word only, never the address back"
+    routes._PER_ADDRESS._hits.clear()  # noqa: SLF001

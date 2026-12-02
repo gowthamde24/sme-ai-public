@@ -291,6 +291,7 @@ from app.signup.routes import claim_router as signup_claim_router
 from app.signup.routes import router as signup_router
 from app.signup.sender import FakeSender, NoSender, PhoneCodeSender, WhatsAppCodeSender
 from app.signup.service import SignupRepository, SignupService
+from app.signup_bounces.routes import public_router as signup_bounces_public_router
 from app.signup_bounces.routes import router as signup_bounces_router
 from app.sites import errors as site_errors
 from app.sites.repository import PostgrestSitesRepository
@@ -1832,6 +1833,7 @@ def create_app(settings: Settings | None = None, *, runtime: Runtime | None = No
     app.include_router(assistant_settings_router)
     app.include_router(send_on_request_router)
     app.include_router(signup_bounces_router)
+    app.include_router(signup_bounces_public_router)
     app.include_router(wa_providers_router)
     app.include_router(price_asks_router)
     app.include_router(marks_messages_router)
