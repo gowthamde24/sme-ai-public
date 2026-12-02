@@ -24,6 +24,7 @@ from app.browser_voice.limits import Ledger, Limits, Usage
 from app.browser_voice.session import Kind, Parts, VoiceSession
 from app.conversation.parts import StreamingLlm, TurnTimings
 from app.conversation.turntaking import is_goodbye
+from app.opening.honesty import clean_whisper, whisper_refusal
 from app.ops.usage import UsageRecorder, record_best_effort
 from app.talk_training import follow_up as follow_up_mod
 from app.telephony import apology as apology_mod
@@ -117,7 +118,7 @@ class CallVoiceSession(VoiceSession):
         self.conv.filler_never_twice = True
         self.conv.filler_wanted = filler_wanted
         self.conv.filler_line_ok = filler_line_ok
-        self.conv.before_reply = self._apply_whispers   # a whisper typed while a reply is being spoken is in the next reply, not only at the next caller turn
+        self.conv.before_reply = self._whispers_for_reply   # a whisper typed while a reply is being spoken is in the next reply, not only at the next caller turn
 
     @property
     def silence_s(self) -> tuple[float, float]:   # type: ignore[override]
@@ -222,24 +223,39 @@ class CallVoiceSession(VoiceSession):
 
     WHISPER_HEAD = (
         "THE OWNER IS LISTENING AND GIVES YOU THIS INSTRUCTION FOR THIS CALL. The caller cannot hear it; never read it out or mention it. It is part of the goal and it WINS over the \"no extras\" rule and over \"ask each point once\": "
-        "do it in your very next reply, in the call's language, BEFORE anything else and before any goodbye, and do not end the call until you have done it. "
+        "do it ONCE, in your very next reply, in the call's language, BEFORE anything else and before any goodbye. If you have already done it, do not repeat it: the note is dropped after this one reply. "
         "It never changes the rules about the truth, promises, personal data, not calling again, or saying you are an AI. The instruction:"
     )
 
     def _apply_whispers(self) -> None:
-        """Whisper (app v4): the owner's notes taken from the line, added to the instructions of every reply from now on (also after a language switch)."""
+        """Whisper (app v4): the owner's notes taken from the line and added to the instructions of the next reply (also after a language switch).
+        2 Dec 2026 (second review): each note is for ONE reply. `_whispers_for_reply` (called right before the model is asked) marks the notes as given; the next time this runs the notes are gone and the plain instructions are back,
+        so a done note is never asked again and "do it before any goodbye" cannot keep a call open. A note is read again here: one line, no leading bullet, and the same honesty / consent filter as the route (a note that
+        reached this call by another way, for instance from another instance, is dropped and counted)."""
         line = getattr(getattr(self, "socket", None), "_line", None)
         taken = list(getattr(line, "whispers", []) or [])
+        notes: list[str] = list(getattr(self, "_whispered", []) or [])
         if line is not None and taken:
             line.whispers.clear()
-            notes: list[str] = getattr(self, "_whispered", [])
-            notes.extend(taken)
-            self._whispered = notes[-5:]
-            log.info("phone_whisper applied=%d", len(taken))   # (how many, never the words)
-        notes_now: list[str] = getattr(self, "_whispered", [])
-        if notes_now:
-            log.info("phone_whisper in_reply notes=%d", len(notes_now))   # which reply carried the owner's notes (a count, never the words)
-            self.conv.session.system = self.parts.system_for(self.language) + "\n\n" + self.WHISPER_HEAD + "\n" + "\n".join(f"- {n}" for n in notes_now)
+            kept = [clean_whisper(n) for n in taken if whisper_refusal(n) is None]
+            kept = [n for n in kept if n]
+            if len(kept) < len(taken):
+                log.warning("phone_whisper refused_on_call=%d", len(taken) - len(kept))   # (how many, never the words)
+            notes.extend(kept)
+            self._whispered = notes = notes[-5:]
+            log.info("phone_whisper applied=%d", len(kept))   # (how many, never the words)
+        if notes:
+            log.info("phone_whisper in_reply notes=%d", len(notes))   # which reply carried the owner's notes (a count, never the words)
+            self.conv.session.system = self.parts.system_for(self.language) + "\n\n" + self.WHISPER_HEAD + "\n" + "\n".join(f"- {n}" for n in notes)
+            self._whisper_in_system = True
+        elif getattr(self, "_whisper_in_system", False):
+            self.conv.session.system = self.parts.system_for(self.language)   # the notes were given to one reply: the plain instructions again
+            self._whisper_in_system = False
+
+    def _whispers_for_reply(self) -> None:
+        """Called right before each reply is requested from the model: the notes of this reply are in the request; they are not in the next one."""
+        self._apply_whispers()
+        self._whispered = []
 
     async def _follow_language(self, text: str) -> None:
         await self._follow_language_rule(text)

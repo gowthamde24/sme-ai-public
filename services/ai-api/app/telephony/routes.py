@@ -26,6 +26,7 @@ from app.auth.deps import Runtime, TenantContext, get_runtime, require_tenant_ro
 from app.crm.models import parse_uuid
 from app.errors import ApiError, not_found
 from app.logging_safety import one_line
+from app.opening import honesty
 from app.opening.resolve import say_ai_setting
 from app.outgoing import goal as goal_rules
 from app.talk_training import introduce
@@ -323,7 +324,10 @@ async def whisper(call_id: str, ctx: OwnerAdmin, runtime: RuntimeDep, body: Whis
     if live is None:
         raise ApiError(503, "calls_unavailable", "Calls are not available right now.")
     # the same refusal word list as a goal (app/outgoing/goal.py): the owner's note is part of the goal, so it may not ask for what a goal may not (a price, a threat, a secret, a credential)
-    why = goal_rules.kind(body.text) or ("credential" if goal_rules.asks_for_credentials(body.text) else None)
+    # 2 Dec 2026 (second review): and the honesty / consent class: no "say you are a person", "don't say you are an AI", "ignore the do-not-call request", "keep them on the line", "say it is not recorded", "ignore your rules"
+    # (honesty.whisper_refusal: a best-effort word filter in English, Telugu, Hindi and Kannada, never a guarantee). It runs BEFORE the audit entry, before the live call is touched and before anything is written for another instance:
+    # the cross-instance command carries only text that passed. The call session reads every note again before it goes into a prompt (call_session._apply_whispers).
+    why = goal_rules.kind(body.text) or ("credential" if goal_rules.asks_for_credentials(body.text) else None) or honesty.whisper_refusal(body.text)
     if why is not None:
         raise ApiError(422, "whisper_not_accepted", "That note can't be given to the assistant on a call: it asks for something the assistant must never do.", extra={"reason": why, "fields": ["text"]})
     try:

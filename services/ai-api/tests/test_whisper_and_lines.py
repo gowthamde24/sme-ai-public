@@ -38,7 +38,7 @@ def test_the_whisper_block_says_it_outranks_the_no_extras_rule_and_comes_before_
     head = CallVoiceSession.WHISPER_HEAD
     assert "INSTRUCTION FOR THIS CALL" in head and "part of the goal" in head and "WINS over" in head
     assert "no extras" in head and "ask each point once" in head
-    assert "BEFORE anything else and before any goodbye" in head and "do not end the call until you have done it" in head
+    assert "BEFORE anything else and before any goodbye" in head and "ONCE" in head and "do not repeat it" in head and "do not end the call" not in head   # 2 Dec 2026: was "do not end the call until you have done it"; a note is for one reply
     assert "never read it out" in head
     assert "truth" in head and "promises" in head and "personal data" in head and "not calling again" in head and "AI" in head
     goal = persona.outbound_goal_prompt(business="Stack19", assistant="Bhavani", language="te", goal=frame_goal("Ask about silk sarees"), tone="friendly", opening="x", person_name=None, person_gender=None, caller_address=None)
@@ -48,21 +48,24 @@ def test_the_whisper_block_says_it_outranks_the_no_extras_rule_and_comes_before_
 def fake_session(line: Any, base: str = "GOAL PROMPT") -> Any:
     me = types.SimpleNamespace(socket=types.SimpleNamespace(_line=line), conv=types.SimpleNamespace(session=Session(system=base, language="te")), parts=types.SimpleNamespace(system_for=lambda lang: base), language="te", WHISPER_HEAD=CallVoiceSession.WHISPER_HEAD)
     me.apply = types.MethodType(CallVoiceSession._apply_whispers, me)
+    me.for_reply = types.MethodType(CallVoiceSession._whispers_for_reply, me)
+    me._apply_whispers = me.apply
     return me
 
 
-def test_a_whisper_is_in_the_instructions_when_the_reply_is_requested_and_stays_for_every_later_reply(caplog: pytest.LogCaptureFixture) -> None:
+def test_a_whisper_is_in_the_instructions_when_the_reply_is_requested_and_is_gone_from_the_reply_after(caplog: pytest.LogCaptureFixture) -> None:
+    # changed 2 Dec 2026 (second review, finding 12): a note was kept for every later reply; now it is for ONE reply
     line = Line()
     me = fake_session(line)
     me.apply()
     assert me.conv.session.system == "GOAL PROMPT"   # nothing whispered: the instructions are untouched
     line.whispers.append(NOTE)
     with caplog.at_level(logging.INFO):
-        me.apply()
+        me.for_reply()
     assert me.conv.session.system.startswith("GOAL PROMPT") and CallVoiceSession.WHISPER_HEAD in me.conv.session.system and f"- {NOTE}" in me.conv.session.system
     assert line.whispers == []   # taken
-    me.apply()
-    assert f"- {NOTE}" in me.conv.session.system, "it stays for the replies after"
+    me.apply()   # the next reply
+    assert me.conv.session.system == "GOAL PROMPT" and NOTE not in me.conv.session.system, "given once, then gone"
     logged = " ".join(r.getMessage() for r in caplog.records)
     assert "phone_whisper applied=1" in logged and "phone_whisper in_reply notes=1" in logged and "how is she" not in logged   # a count, never the words
 
@@ -72,7 +75,7 @@ def test_only_the_last_five_whispers_are_kept() -> None:
     me = fake_session(line)
     for n in range(7):
         line.whispers.append(f"note {n}")
-        me.apply()
+        me.apply()   # (no reply asked yet: the notes pile up, the last five are kept)
     kept = me.conv.session.system
     assert "- note 6" in kept and "- note 2" in kept and "- note 1" not in kept
 
