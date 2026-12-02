@@ -124,7 +124,7 @@ def test_each_role_sees_only_what_it_may_act_on(client: TestClient, scene: Scene
     assert sales["needs_you"] == [] and sales["cards"] == {"waiting": 0, "money_held_paise": 40_000, "orders_open": 1}
     assert len(sales["recent"]) >= 1
     viewer = get(client, scene, scene.a, "today", "viewer").json()
-    assert viewer == {"cards": {"waiting": 0, "money_held_paise": 0, "orders_open": 0}, "needs_you": [], "recent": []}
+    assert viewer == {"cards": {"waiting": 0, "money_held_paise": 0, "orders_open": 0}, "needs_you": [], "recent": [], "sent_on_request": None}
 
 
 def test_another_businesss_rows_never_appear_in_either_direction(client: TestClient, scene: Scene) -> None:
