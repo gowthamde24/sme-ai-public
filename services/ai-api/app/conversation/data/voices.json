@@ -1291,7 +1291,7 @@
     "label": "gokul"
    },
    "provider": "cartesia",
-   "listed": true,
+   "listed": false,
    "to_confirm_by_native_listener": true
   },
   {

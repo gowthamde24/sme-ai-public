@@ -20,7 +20,7 @@ BASE = f"/v1/tenants/{TENANT_A.id}/ai-assistant"
 
 def test_every_voice_is_listed_and_the_numbers_are_the_documented_ones() -> None:
     voices = [v for v in CFG.catalogue.values() if not v.is_preset]   # the plain voices: a named tuned voice repeats its base voice (tests/test_tuned_voices.py)
-    assert all(v.listed for v in voices if v.id != "en-shubh") and len(voices) >= 230   # en-shubh: unlisted 24 Nov 2026, the voice check showed Sarvam refuses it
+    assert all(v.listed for v in voices if v.id not in ("en-shubh", "ta-arun")) and len(voices) >= 230   # en-shubh: unlisted 24 Nov 2026 (Sarvam refuses it); ta-arun: unlisted 3 Dec 2026 (Cartesia answers 404 for its voice id)
     by = Counter((v.language, v.provider) for v in voices)
     # docs.sarvam.ai (20 Nov 2026): Bulbul v4 Flash has 4 Telugu, 4 Kannada, 4 Tamil, 116 Hindi and 62 English speakers in the languages we call (the Hindi-English `enhi` ones, Marathi and Malayalam are not added)
     assert by[("te", "sarvam")] == 3 and by[("kn", "sarvam")] == 4 and by[("ta", "sarvam")] == 4   # Telugu has 3 of the 4 documented: "pooja" was removed (owner, 1 Dec 2026)

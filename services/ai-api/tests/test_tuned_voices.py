@@ -57,7 +57,7 @@ def test_the_ten_presets_are_the_tested_voices_and_nothing_else() -> None:
 
 def test_no_plain_voice_changed_and_none_was_unlisted() -> None:
     plain = {k: v for k, v in CFG.catalogue.items() if not v.is_preset}
-    assert len(plain) == 235 and all(v.listed for k, v in plain.items() if k != "en-shubh")
+    assert len(plain) == 235 and all(v.listed for k, v in plain.items() if k not in ("en-shubh", "ta-arun"))
     defaults = {(v.language, v.gender): v.id for v in plain.values() if v.default}
     assert defaults[("te", "female")] == "te-bhavani" and all(not v.default for v in PRESETS)
     for v in PRESETS:   # a workspace that chose the base voice keeps it
