@@ -28,6 +28,7 @@ import {
 } from "../lead-sources-actions";
 import { leadDeskContext } from "../lead-desk-prelude";
 import { menuTitle } from "../menu-title";
+import { syncAllSheetsAction } from "../import-actions";
 
 export const metadata = { title: `Lead sources · ${BRAND_NAME}` };
 export const dynamic = "force-dynamic";
@@ -116,6 +117,7 @@ export default async function LeadSourcesRoute({
           metaConnect={facebook}
           metaResult={META_RETURNS.find((r) => r === meta) ?? null}
           consentTick={jobsScreens() !== "off"}
+          syncSheets={syncAllSheetsAction.bind(null, tenantId)}
           openCard={typeof openCard === "string" && (CARD_KINDS as readonly string[]).includes(openCard) ? (openCard as CardKind) : null}
         />
       ) : null}

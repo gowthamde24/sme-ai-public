@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const h = vi.hoisted(() => ({
   tenant: vi.fn(), revalidate: vi.fn(), mode: "on" as string,
-  read: vi.fn(), preview: vi.fn(), imp: vi.fn(), link: vi.fn(), act: vi.fn(),
+  read: vi.fn(), preview: vi.fn(), imp: vi.fn(), link: vi.fn(), act: vi.fn(), list: vi.fn(),
   redirect: vi.fn((to: string) => { throw new Error(`redirect:${to}`); }),
 }));
 vi.mock("next/cache", () => ({ revalidatePath: (...a: unknown[]) => h.revalidate(...a) }));
@@ -16,12 +16,13 @@ vi.mock("@/lib/lead-desk/imports/source", () => ({
   importStep: (...a: unknown[]) => h.imp(...a),
   makeSheetLink: (...a: unknown[]) => h.link(...a),
   actOnLink: (...a: unknown[]) => h.act(...a),
+  listLinks: (...a: unknown[]) => h.list(...a),
 }));
 
 import { ApiAuthError } from "@/lib/api/client";
 import { MAX_BASE64_CHARS } from "@/lib/lead-desk/imports/types";
 
-import { createSheetLinkAction, importLeadsAction, previewLeadsAction, readLeadsAction, sheetLinkAction } from "./import-actions";
+import { createSheetLinkAction, importLeadsAction, previewLeadsAction, readLeadsAction, sheetLinkAction, sheetLinksAction, syncAllSheetsAction } from "./import-actions";
 
 const T = "22222222-2222-4222-8222-222222222222";
 const ID = "11111111-1111-4111-8111-111111111111";
@@ -125,3 +126,53 @@ describe("the import steps: bad input never leaves the server", () => {
     await expect(readLeadsAction(T, paste)).rejects.toThrow("redirect:/login");
   });
 });
+
+describe("the linked sheets again, and Sync now on the Lead sources card (2 Dec 2026)", () => {
+  const link = (id: string, status = "active") => ({ id, status });
+  beforeEach(() => {
+    h.mode = "on";
+    h.tenant.mockResolvedValue({ role: "owner" });
+    h.list.mockReset();
+    h.act.mockReset();
+    h.revalidate.mockReset();
+  });
+  it("the list is for Owner and Admin; a read writes nothing and revalidates nothing", async () => {
+    h.list.mockResolvedValue({ ok: true, data: [link(ID)] });
+    expect(await sheetLinksAction(T)).toEqual({ ok: true, data: [link(ID)] });
+    expect(h.revalidate).not.toHaveBeenCalled();
+    for (const role of ["sales", "viewer"]) {
+      h.tenant.mockResolvedValue({ role });
+      expect(await sheetLinksAction(T)).toEqual({ ok: false, error: "forbidden" });
+    }
+    expect(h.list).toHaveBeenCalledTimes(1);
+  });
+  it("Sync now on the card asks every ACTIVE sheet (not a paused one) and says how many", async () => {
+    const A = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
+    const B = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb";
+    h.list.mockResolvedValue({ ok: true, data: [link(ID), link(A, "paused"), link(B)] });
+    h.act.mockResolvedValue({ ok: true, data: link(ID) });
+    expect(await syncAllSheetsAction(T)).toEqual({ ok: true, data: { synced: 2 } });
+    expect(h.act.mock.calls.map((c) => [c[1], c[2]])).toEqual([[ID, "sync"], [B, "sync"]]);
+    expect(h.revalidate).toHaveBeenCalledWith(`/app/tenants/${T}/import`);
+  });
+  it("a sheet that was just synced counts as asked; if every sheet was, the answer is sync_too_soon; another failure is passed on", async () => {
+    h.list.mockResolvedValue({ ok: true, data: [link(ID)] });
+    h.act.mockResolvedValue({ ok: false, error: "sync_too_soon" });
+    expect(await syncAllSheetsAction(T)).toEqual({ ok: false, error: "sync_too_soon" });
+    h.list.mockResolvedValue({ ok: true, data: [link(ID), link("bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb")] });
+    h.act.mockResolvedValueOnce({ ok: true, data: link(ID) }).mockResolvedValueOnce({ ok: false, error: "sync_too_soon" });
+    expect(await syncAllSheetsAction(T)).toEqual({ ok: true, data: { synced: 1 } });
+    h.act.mockReset().mockResolvedValue({ ok: false, error: "forbidden" });
+    expect(await syncAllSheetsAction(T)).toEqual({ ok: false, error: "forbidden" });
+  });
+  it("no active sheet, a list that failed, or a person who may not: nothing is synced", async () => {
+    h.list.mockResolvedValue({ ok: true, data: [link(ID, "paused")] });
+    expect((await syncAllSheetsAction(T)).ok).toBe(false);
+    h.list.mockResolvedValue({ ok: false, error: "down" });
+    expect(await syncAllSheetsAction(T)).toEqual({ ok: false, error: "down" });
+    h.tenant.mockResolvedValue({ role: "sales" });
+    expect(await syncAllSheetsAction(T)).toEqual({ ok: false, error: "forbidden" });
+    expect(h.act).not.toHaveBeenCalled();
+  });
+});
+

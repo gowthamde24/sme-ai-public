@@ -12,6 +12,7 @@ import {
 
 import { DictInput } from "../voice-input/Dictatable";
 import { Pill } from "../parts";
+import { SheetLinkRow } from "./SheetLinkRow";
 import { alertBox, btnMain, btnQuiet, dataTable, dataTd, dataThCol, dataTr, fieldHelp, fieldInput, fieldLabel, fieldTextarea, listPlain, mutedText, noteBox, okBox, pageH3, surface, tableWrap, warnBox } from "../ui";
 import { indiaClock, indiaDay } from "../today/time";
 import { makeT, type Words } from "../words";
@@ -25,6 +26,8 @@ export type ImportActions = {
   import: Action<ImportResult>;
   createLink: Action<SheetLink>;
   linkAct: (linkId: string, what: "sync" | "pause" | "resume") => Promise<Out<SheetLink>>;
+  /** the linked sheets again: asked every 10 s for up to 90 s after Sync now, until the sheet was read again; absent = no polling */
+  listLinks?: () => Promise<Out<SheetLink[]>>;
 };
 export type ImportScreenProps = {
   /** which source is open first (the Sheet card on Lead sources links with `?source=sheet`); default the file */
@@ -113,7 +116,6 @@ export function ImportScreen({ words, base, role, test, fileEndpoint, actions, s
   const [busy, setBusy] = React.useState<null | "read" | "check" | "import">(null);
   const [failure, setFailure] = React.useState<(Failure & { at: "read" | "check" | "import" | "link" }) | null>(null);
   const [links, setLinks] = React.useState<SheetLink[]>(sheets?.links ?? []);
-  const [linkNote, setLinkNote] = React.useState<{ id: string; text: string } | null>(null);
   const importId = React.useRef<{ key: string; id: string } | null>(null);
   const linkId = React.useRef<string | null>(null);
 
@@ -253,19 +255,6 @@ export function ImportScreen({ words, base, role, test, fileEndpoint, actions, s
     setResult({ source: "google_sheet", counts: null, kept: true });
   }
 
-  async function actOnLink(id: string, what: "sync" | "pause" | "resume") {
-    setLinkNote(null);
-    let out: Out<SheetLink>;
-    try {
-      out = await actions.linkAct(id, what);
-    } catch {
-      out = { ok: false, error: WRITE_ERR };
-    }
-    if (!out.ok) return setFailure({ ...out, at: "link" });
-    setLinks((l) => l.map((x) => (x.id === id ? out.data : x)));
-    if (what === "sync") setLinkNote({ id, text: t("li.link.queued") });
-  }
-
   const again = () => {
     restart(kind);
     setFile(null);
@@ -281,6 +270,8 @@ export function ImportScreen({ words, base, role, test, fileEndpoint, actions, s
     linkId.current = null;
   };
 
+  // how often a linked sheet is read, as the server says (a sheet already linked tells it); before there is one, the neutral "every few minutes"
+  const everyMin = links.find((l) => typeof l.sync_every_min === "number")?.sync_every_min ?? null;
   const line = preview ? countsLine(preview.counts, t) : "";
   // nothing to add because EVERY row is one we already have (merged into a lead, imported before, or repeated in the list): that is not a problem, so no red box (owner's test, 2 Dec 2026)
   const allDuplicates = preview && preview.counts.ready === 0 && preview.counts.invalid === 0 && preview.counts.dnd === 0 && preview.counts.blocked === 0 ? preview.counts.duplicates_merged + preview.counts.duplicates_in_file + preview.counts.already_imported : 0;
@@ -410,7 +401,7 @@ export function ImportScreen({ words, base, role, test, fileEndpoint, actions, s
                 </label>
                 <label className="flex min-h-11 items-center gap-3 text-base">
                   <input type="radio" name="li-sync" className="size-6 accent-brand-text" checked={keep} onChange={() => (setKeep(true), stale())} />
-                  {t("li.sheet.keep")}
+                  {everyMin ? t("li.sheet.keep.n", { n: everyMin }) : t("li.sheet.keep")}
                 </label>
               </fieldset>
             ) : (
@@ -633,41 +624,10 @@ export function ImportScreen({ words, base, role, test, fileEndpoint, actions, s
           ) : (
             <ul className={listPlain}>
               {links.map((l) => (
-                <li key={l.id} className="rounded-xl border border-line p-3">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <p className="font-semibold">{t("li.link.name", { when: whenOf(l.created_at) })}</p>
-                    <Pill tone={l.status === "active" ? "green" : l.status === "paused" ? "neutral" : "amber"}>{t(`li.link.status.${l.status}`)}</Pill>
-                  </div>
-                  <p className="mt-1 text-sm text-muted">{l.last_synced_at ? t("li.link.last", { when: whenOf(l.last_synced_at), n: l.last_row_count ?? 0 }) : t("li.link.never")}</p>
-                  {l.last_error ? (
-                    <p role="alert" className="mt-1 text-sm font-semibold text-amber-text">
-                      {t(`li.link.err.${l.last_error}`)}
-                    </p>
-                  ) : null}
-                  {linkNote?.id === l.id ? (
-                    <p role="status" className="mt-1 text-sm">
-                      {linkNote.text}
-                    </p>
-                  ) : null}
-                  <div className="mt-2 flex flex-wrap gap-2">
-                    <button type="button" className={btnQuiet} onClick={() => void actOnLink(l.id, "sync")}>
-                      {t("li.link.sync")}
-                    </button>
-                    {l.status === "paused" ? (
-                      <button type="button" className={btnQuiet} onClick={() => void actOnLink(l.id, "resume")}>
-                        {t("li.link.resume")}
-                      </button>
-                    ) : (
-                      <button type="button" className={btnQuiet} onClick={() => void actOnLink(l.id, "pause")}>
-                        {t("li.link.pause")}
-                      </button>
-                    )}
-                  </div>
-                </li>
+                <SheetLinkRow key={l.id} words={words} link={l} whenOf={whenOf} actions={{ linkAct: actions.linkAct, listLinks: actions.listLinks }} onLink={(next) => setLinks((all) => all.map((x) => (x.id === next.id ? next : x)))} />
               ))}
             </ul>
           )}
-          {failure?.at === "link" ? <FailureNote words={words} failure={failure} /> : null}
         </section>
       ) : null}
     </div>

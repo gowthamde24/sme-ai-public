@@ -16,7 +16,7 @@ import { importMode, recentImports, sheetState } from "@/lib/lead-desk/imports/s
 import { startOf } from "@/lib/lead-desk/imports/start";
 import { jobsScreens } from "@/lib/screens/flag";
 
-import { createSheetLinkAction, importLeadsAction, previewLeadsAction, readLeadsAction, sheetLinkAction } from "../import-actions";
+import { createSheetLinkAction, importLeadsAction, previewLeadsAction, readLeadsAction, sheetLinkAction, sheetLinksAction } from "../import-actions";
 import { leadDeskContext } from "../lead-desk-prelude";
 
 export const metadata = { title: `Add leads from a list · ${BRAND_NAME}` };
@@ -66,6 +66,7 @@ export default async function ImportRoute({ params, searchParams }: PageProps<"/
           import: importLeadsAction.bind(null, tenantId),
           createLink: createSheetLinkAction.bind(null, tenantId),
           linkAct: sheetLinkAction.bind(null, tenantId),
+          listLinks: sheetLinksAction.bind(null, tenantId),
         }}
       />
       {sheets && sheets.mode === "unavailable" ? (

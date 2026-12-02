@@ -60,3 +60,10 @@ describe("a write the server did not confirm (owner's Google Sheet test, 2 Dec 2
   });
 });
 
+
+describe("Sync now asked twice within 30 s (C1: 429 sync_too_soon)", () => {
+  it("is its own word, not the general 'too many'", () => {
+    expect(leadFailure(err(429, "sync_too_soon"), true).error).toBe("sync_too_soon");
+    expect(leadFailure(err(429, "rate_limited")).error).toBe("rate_limited");
+  });
+});

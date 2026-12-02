@@ -207,7 +207,7 @@ describe("the import screen (night 4, item 3)", () => {
     fireEvent.click(screen.getByRole("radio", { name: "Google Sheet" }));
     expect(screen.getByText("Sharing it with our own address: ask our team to turn it on.")).toBeInTheDocument();
     fireEvent.change(screen.getByLabelText("Link to your Google Sheet"), { target: { value: "https://docs.google.com/spreadsheets/d/abc/edit" } });
-    fireEvent.click(screen.getByLabelText("Keep syncing: new rows are added every 15 minutes"));
+    fireEvent.click(screen.getByLabelText("Keep syncing: new rows are added every few minutes"));
     await act(async () => fireEvent.click(screen.getByRole("button", { name: "Read the list" })));
     fireEvent.change(screen.getByLabelText("This column is: Mob. No."), { target: { value: "phone" } });
     await act(async () => fireEvent.click(screen.getByRole("button", { name: "Check the list" })));
@@ -248,7 +248,7 @@ describe("a save the server did not confirm (owner's Google Sheet test, 2 Dec 20
     draw(a, "owner", { access: { modes: [{ mode: "anyone_with_link", available: true, service_account_email: null }] } as never, links: [] });
     fireEvent.click(screen.getByRole("radio", { name: "Google Sheet" }));
     fireEvent.change(screen.getByLabelText("Link to your Google Sheet"), { target: { value: "https://docs.google.com/spreadsheets/d/abc/edit" } });
-    fireEvent.click(screen.getByLabelText("Keep syncing: new rows are added every 15 minutes"));
+    fireEvent.click(screen.getByLabelText("Keep syncing: new rows are added every few minutes"));
     await act(async () => fireEvent.click(screen.getByRole("button", { name: "Read the list" })));
     fireEvent.change(screen.getByLabelText("This column is: Mob. No."), { target: { value: "phone" } });
     await act(async () => fireEvent.click(screen.getByRole("button", { name: "Check the list" })));

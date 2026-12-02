@@ -1,4 +1,4 @@
-import { actOnLink, importMode, importStep, makeSheetLink, previewStep, readStep, type Ctx } from "./source";
+import { actOnLink, importMode, importStep, listLinks, makeSheetLink, previewStep, readStep, type Ctx } from "./source";
 import { checkImportBody, checkPreviewBody, checkReadBody, checkSheetLinkBody, isUuid, type ImportResult, type Out, type PreviewResult, type ReadResult, type SheetLink } from "./types";
 
 /**
@@ -45,4 +45,11 @@ export async function runSheetLinkAct(who: Who, id: unknown, what: unknown): Pro
   if (!MAY_CONFIRM.includes(who.role)) return { ok: false, error: "forbidden" };
   if (!isUuid(id) || (what !== "sync" && what !== "pause" && what !== "resume")) return { ok: false, error: "invalid" };
   return actOnLink(who.ctx, id, what);
+}
+
+/** The linked sheets again (Owner and Admin, like the section that shows them). */
+export async function runLinkList(who: Who): Promise<Out<SheetLink[]>> {
+  if (importMode() === "off") return { ok: false, error: "not_available" };
+  if (!MAY_CONFIRM.includes(who.role)) return { ok: false, error: "forbidden" };
+  return listLinks(who.ctx);
 }

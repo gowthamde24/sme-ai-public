@@ -36,7 +36,7 @@ const SOURCE_ICON: Record<CardKind, { Icon: LucideIcon; k: "call" | "chat" | "fi
  * copy the address to forward JustDial / Sulekha mails to, with a short Gmail guide; copy a snippet or form link for the website; add a file (the existing import); WhatsApp and missed calls say what they do. A card that has a problem says so in plain words with one tap to fix it:
  * never silent. The card's own sentences come from the API as they are; the titles, buttons and answers are this app's words. Calls go to this app's own route (`endpoint`), never the API.
  */
-export function SourceCards({ words, initial, endpoint, base, metaReturn, openCard = null, post: given, consentTick = false, metaConnect = "on", metaResult = null }: { /** META_CONNECT_SCREENS: off = the Facebook card has no Connect (nothing behind it yet) */ metaConnect?: "off" | "mock" | "on"; /** how the way back from Facebook ended (`?meta=`), when it did not just connect */ metaResult?: MetaReturn | null; /** JOBS: Connect (Facebook, the website form) waits for the round consent tick and sends `consentConfirmed`. */ consentTick?: boolean; words?: Words; initial: Card[]; endpoint: string; base: string; metaReturn: boolean; /** a card to open at once (the assistant's "connect my IndiaMART": `?card=indiamart`) */ openCard?: CardKind | null; post?: CardsPost }) {
+export function SourceCards({ words, initial, endpoint, base, metaReturn, openCard = null, post: given, consentTick = false, metaConnect = "on", metaResult = null, syncSheets }: { /** META_CONNECT_SCREENS: off = the Facebook card has no Connect (nothing behind it yet) */ metaConnect?: "off" | "mock" | "on"; /** how the way back from Facebook ended (`?meta=`), when it did not just connect */ metaResult?: MetaReturn | null; /** JOBS: Connect (Facebook, the website form) waits for the round consent tick and sends `consentConfirmed`. */ consentTick?: boolean; words?: Words; initial: Card[]; endpoint: string; base: string; metaReturn: boolean; /** a card to open at once (the assistant's "connect my IndiaMART": `?card=indiamart`) */ openCard?: CardKind | null; post?: CardsPost; /** Sync now for the linked sheets (Owner, Admin); absent = the card only links to the Add leads page */ syncSheets?: SyncSheets }) {
   const t = makeT(words);
   const post = React.useMemo(() => given ?? makeCardsPost(endpoint), [given, endpoint]);
   const [cards, setCards] = React.useState(initial);
@@ -81,7 +81,7 @@ export function SourceCards({ words, initial, endpoint, base, metaReturn, openCa
             {!c.available ? (
               <p className="m-0 text-sm text-muted" data-part="card-off">{t("sc.unavailable")}</p>
             ) : metaOff ? null : (
-              <CardBody card={c} t={t} words={words} post={post} base={base} consentTick={consentTick} open={open === c.kind} onOpen={(o) => setOpen(o ? c.kind : null)} onChanged={refresh} />
+              <CardBody card={c} t={t} words={words} post={post} base={base} syncSheets={syncSheets} consentTick={consentTick} open={open === c.kind} onOpen={(o) => setOpen(o ? c.kind : null)} onChanged={refresh} />
             )}
             {/* a workspace taken off the Meta list keeps no other Facebook button, but what it still holds it can give up (review A2, 1 Dec 2026): only when the API says so */}
             {c.kind === "meta" && c.canDisconnect && (!c.available || metaOff) ? <MetaDisconnect t={t} post={post} onChanged={refresh} /> : null}
@@ -105,7 +105,45 @@ function testSaid(d: TestResult, t: T): string {
   return d.message || t("sc.test.done");
 }
 
-function CardBody({ card, t, words, post, base, open, onOpen, onChanged, consentTick }: { consentTick: boolean; card: Card; t: T; words?: Words; post: CardsPost; base: string; open: boolean; onOpen: (o: boolean) => void; onChanged: () => Promise<void> }) {
+export type SyncSheets = () => Promise<{ ok: true; data: { synced: number } } | { ok: false; error: string }>;
+
+/** The Google Sheet card: "Link a sheet" before there is one; after it "Sync now" (when the person may) and "Manage" (the Add leads page, where each sheet shows what the last pass did). Sync now waits 30 s after a press, as the server does. */
+function SheetsActions({ connected, base, t, sync }: { connected: boolean; base: string; t: T; sync?: SyncSheets }) {
+  const [state, setState] = React.useState<"idle" | "reading" | "started" | "soon" | "failed">("idle");
+  const [cool, setCool] = React.useState(false);
+  const href = `${base}/import?source=sheet`;
+  const press = async () => {
+    setState("reading");
+    const out = await sync?.().catch(() => ({ ok: false as const, error: "down" }));
+    if (out?.ok) {
+      setState("started");
+      setCool(true);
+      window.setTimeout(() => setCool(false), 30_000);
+    } else setState(out && out.error === "sync_too_soon" ? "soon" : "failed");
+  };
+  return (
+    <div className="flex flex-col gap-2" data-part="sheets-actions">
+      <div className="flex flex-wrap items-center gap-2">
+        {connected && sync ? (
+          <button type="button" data-part="sheets-sync" className={btnMain} disabled={state === "reading" || cool} onClick={() => void press()}>
+            {t("sc.sheets.sync")}
+          </button>
+        ) : null}
+        <a href={href} className={`${connected ? btnQuiet : btnMain} self-start`}>{connected ? t("sc.manage") : t("sc.act.sheets_link")}</a>
+      </div>
+      {state === "reading" ? <p role="status" className="m-0 text-sm text-ink">{t("sc.sheets.reading")}</p> : null}
+      {state === "started" ? (
+        <p role="status" className="m-0 text-sm text-ink">
+          {t("sc.sheets.started")} <a href={href} className="font-semibold text-brand-text underline">{t("sc.sheets.result")}</a>
+        </p>
+      ) : null}
+      {state === "soon" ? <p role="status" className="m-0 text-sm text-muted">{t("sc.sheets.soon")}</p> : null}
+      {state === "failed" ? <p role="alert" className="m-0 text-sm font-semibold text-amber-text">{t("sc.sheets.failed")}</p> : null}
+    </div>
+  );
+}
+
+function CardBody({ card, t, words, post, base, open, onOpen, onChanged, consentTick, syncSheets }: { syncSheets?: SyncSheets; consentTick: boolean; card: Card; t: T; words?: Words; post: CardsPost; base: string; open: boolean; onOpen: (o: boolean) => void; onChanged: () => Promise<void> }) {
   const action: CardAction = card.problem?.fix && card.problem.fix !== "none" ? card.problem.fix : card.action;
   const label = card.status === "connected" ? t("sc.manage") : card.status === "needs_attention" ? t("sc.fix") : t(`sc.act.${action}` as "sc.act.oauth");
   // the e-mail parser (slice 5) is shown the once-only way when the API gives it a Test; the older card (the address read any time) stays until then
@@ -114,7 +152,7 @@ function CardBody({ card, t, words, post, base, open, onOpen, onChanged, consent
   if (card.kind === "click_to_whatsapp") return card.state === "off" ? <a href={`${base}/integrations`} className={`${btnMain} self-start`}>{t("sc.act.open")}</a> : <More t={t}><CostBox card={card} t={t} post={post} onChanged={onChanged} /></More>;
   if (card.kind === "files") return <a href={`${base}/import?source=file`} className={`${btnMain} self-start`}>{t("sc.act.upload")}</a>;
   // the Google Sheet card: the API calls its action "upload" like the file card, which has no panel to open here (an EMPTY grey box showed, owner's test 2 Dec 2026). A sheet is linked on the import page, opened at the "Google Sheet" source.
-  if (card.kind === "sheets") return <a href={`${base}/import?source=sheet`} className={`${card.status === "connected" ? btnQuiet : btnMain} self-start`}>{card.status === "connected" ? t("sc.manage") : t("sc.act.sheets_link")}</a>;
+  if (card.kind === "sheets") return <SheetsActions connected={card.status === "connected"} base={base} t={t} sync={syncSheets} />;
   if (card.kind === "whatsapp") return card.status === "connected" ? null : <a href={`${base}/integrations`} className={`${btnMain} self-start`}>{t("sc.act.open")}</a>;
   if (action === "resume") return <ResumeButton card={card.kind} label={t("sc.act.resume")} t={t} post={post} onChanged={onChanged} />;
   if (action === "none" || action === "open") return <More t={t}><Tools card={card} t={t} words={words} post={post} onChanged={onChanged} /><CostBox card={card} t={t} post={post} onChanged={onChanged} /></More>;

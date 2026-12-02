@@ -48,13 +48,17 @@ export type PreviewResult = { rows_read: number; source: string; counts: Counts;
 export type ImportResult = { import_id: string; status: "done"; source: string; consent_id: string | null; counts: Counts; problems: Problem[]; created_at: string };
 export type ImportItem = { import_id: string; kind: string; source: string; rows_read: number; counts: Counts; problems: Problem[]; consent_id: string | null; by: string | null; created_at: string };
 export type SheetMode = { mode: "anyone_with_link" | "published_csv" | "service_account"; available: boolean; service_account_email: string | null };
-export type SheetLink = { id: string; status: "active" | "paused" | "needs_attention"; source: string; last_synced_at: string | null; last_row_count: number | null; last_result: Record<string, number> | null; last_error: "sheet_not_public" | "columns_changed" | "unreachable" | "too_large" | null; created_at: string; next_sync_at: string | null };
+export type SheetLink = { id: string; status: "active" | "paused" | "needs_attention"; source: string; last_synced_at: string | null; last_row_count: number | null; last_result: Record<string, number> | null; last_error: "sheet_not_public" | "columns_changed" | "unreachable" | "too_large" | null; created_at: string; next_sync_at: string | null; /** C1 (2 Dec 2026): how often the sheet is read, in minutes (setting, default 5); absent = an API from before it: the screen says "every few minutes" */ sync_every_min?: number | null; /** what the last pass did; null until the first pass after the API change */ report?: SyncReport | null };
+/** The report of a pass over a linked sheet (C1): `row` is the sheet's own row number (the header is row 1); no cell text is ever in it. `already in` = merged + already_imported; `other_not_added` = the database turned the row away (no permission, do-not-call, not valid). */
+export const SKIP_REASONS = ["no_phone", "phone_unreadable", "duplicate_in_file"] as const;
+export type SkippedRow = { row: number; reason: (typeof SKIP_REASONS)[number]; kept_by_email: boolean };
+export type SyncReport = { rows_read: number; added: number; merged: number; already_imported: number; other_not_added: number; skipped_total: number; skipped: SkippedRow[] };
 export type SheetAccess = { modes: SheetMode[] };
 
 /** Why a step did not work, as a closed word the screen has a sentence for (the API's text is never shown). */
 export const FAILURES = [
   "not_available", "forbidden", "read_only", "mfa", "invalid", "too_large", "consent_owner_only", "sheet_refused", "sheet_not_public", "sheet_link_invalid", "sheet_unreachable", "mapping_required_missing", "import_id_used", "real_data_gate",
-  "rate_limited", "csv_only", "connector_not_available", "too_many", "down", "unconfirmed",
+  "rate_limited", "csv_only", "connector_not_available", "too_many", "down", "unconfirmed", "sync_too_soon",
 ] as const;
 export type FailureCode = (typeof FAILURES)[number];
 export type Failure = { ok: false; error: FailureCode; reason?: RefusedReason };

@@ -20,6 +20,7 @@ export function leadFailure(error: unknown, wrote = false): Failure {
   }
   if (status === 409 && code === "import_id_used") return { ok: false, error: "import_id_used" };
   if (status === 413) return { ok: false, error: "too_large" };
+  if (status === 429 && code === "sync_too_soon") return { ok: false, error: "sync_too_soon" }; // Sync now asked twice within 30 s for the same sheet
   if (status === 429) return { ok: false, error: "rate_limited" };
   if (status === 422) {
     if (code === "sheet_refused") {

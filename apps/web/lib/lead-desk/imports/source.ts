@@ -162,6 +162,20 @@ export async function makeSheetLink(ctx: Ctx, body: SheetLinkBody, now: Date = n
   return { ok: true, data: asLink(link) };
 }
 
+/** The linked sheets again (the page asks for them every few seconds after Sync now, until the sheet was read again). A read: a failure is `down`, never a claim about what was saved. */
+export async function listLinks(ctx: Ctx): Promise<Out<SheetLink[]>> {
+  const mode = importMode();
+  if (mode === "off") return { ok: false, error: "not_available" };
+  if (mode === "on") {
+    try {
+      return { ok: true, data: await listSheetLinks(ctx.token, ctx.tenantId) };
+    } catch (error) {
+      return leadFailure(error);
+    }
+  }
+  return { ok: true, data: (await readMock()).links.map(asLink) };
+}
+
 export async function actOnLink(ctx: Ctx, id: string, what: "sync" | "pause" | "resume", now: Date = new Date()): Promise<Out<SheetLink>> {
   const mode = importMode();
   if (mode === "off") return { ok: false, error: "not_available" };

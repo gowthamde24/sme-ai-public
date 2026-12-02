@@ -1,4 +1,4 @@
-import { CONFIDENCES, FIELD_KEYS, READ_KINDS, type Column, type Counts, type Estimate, type FieldInfo, type ImportBody, type ImportItem, type ImportResult, type Mapping, type PreviewBody, type PreviewResult, type Problem, type ReadBody, type ReadResult, type SheetAccess, type SheetLink, type SheetLinkBody, type SheetMode } from "@/lib/lead-desk/imports/types";
+import { CONFIDENCES, FIELD_KEYS, READ_KINDS, SKIP_REASONS, type SkippedRow, type SyncReport, type Column, type Counts, type Estimate, type FieldInfo, type ImportBody, type ImportItem, type ImportResult, type Mapping, type PreviewBody, type PreviewResult, type Problem, type ReadBody, type ReadResult, type SheetAccess, type SheetLink, type SheetLinkBody, type SheetMode } from "@/lib/lead-desk/imports/types";
 
 import { ApiContractError, apiRequest } from "./client";
 import { isCanonicalUuid } from "./crm";
@@ -83,6 +83,17 @@ export function parseImportList(json: unknown): { items: ImportItem[]; next_curs
 
 const LINK_STATUS = ["active", "paused", "needs_attention"] as const;
 const LINK_ERRORS = ["sheet_not_public", "columns_changed", "unreachable", "too_large"] as const;
+const isRec = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
+const nat = (v: unknown, max = 10_000_000): number => (typeof v === "number" && Number.isSafeInteger(v) && v >= 0 && v <= max ? v : 0);
+/** The sync report is a help, never a reason to fail the page: anything that is not the shape is read as no report. */
+export function parseSyncReport(v: unknown): SyncReport | null {
+  if (!isRec(v)) return null;
+  const skipped: SkippedRow[] = Array.isArray(v.skipped)
+    ? v.skipped.flatMap((x): SkippedRow[] => (isRec(x) && typeof x.row === "number" && Number.isSafeInteger(x.row) && x.row >= 1 && (SKIP_REASONS as readonly unknown[]).includes(x.reason) ? [{ row: x.row, reason: x.reason as SkippedRow["reason"], kept_by_email: x.kept_by_email === true }] : [])).slice(0, 50)
+    : [];
+  return { rows_read: nat(v.rows_read), added: nat(v.added), merged: nat(v.merged), already_imported: nat(v.already_imported), other_not_added: nat(v.other_not_added), skipped_total: nat(v.skipped_total) || skipped.length, skipped };
+}
+
 export function parseSheetLink(json: unknown): SheetLink {
   const r = rec(json, "sheet link");
   let last: Record<string, number> | null = null;
@@ -100,6 +111,8 @@ export function parseSheetLink(json: unknown): SheetLink {
     last_error: r.last_error === null || r.last_error === undefined ? null : oneOf(r.last_error, LINK_ERRORS, "last_error"),
     created_at: iso(r.created_at, "created_at"),
     next_sync_at: optIso(r.next_sync_at, "next_sync_at"),
+    sync_every_min: typeof r.sync_every_min === "number" && Number.isSafeInteger(r.sync_every_min) && r.sync_every_min >= 1 && r.sync_every_min <= 1440 ? r.sync_every_min : null,
+    report: parseSyncReport(r.report),
   };
 }
 export function parseSheetLinks(json: unknown): SheetLink[] {

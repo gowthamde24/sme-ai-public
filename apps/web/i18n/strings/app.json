@@ -65663,14 +65663,14 @@
   }
  },
  "li.sheet.keep": {
-  "en": "Keep syncing: new rows are added every 15 minutes",
-  "te": "సింక్ చేస్తూ ఉండండి: కొత్త వరుసలు ప్రతి 15 నిమిషాలకు చేరతాయి",
-  "hi": "सिंक करते रहें: नई पंक्तियाँ हर 15 मिनट में जुड़ती हैं",
-  "kn": "ಸಿಂಕ್ ಮಾಡುತ್ತಿರಿ: ಹೊಸ ಸಾಲುಗಳು ಪ್ರತಿ 15 ನಿಮಿಷಕ್ಕೆ ಸೇರುತ್ತವೆ",
+  "en": "Keep syncing: new rows are added every few minutes",
+  "te": "సింక్ చేస్తూ ఉండండి: కొత్త వరుసలు ప్రతి కొన్ని నిమిషాలకు చేర్చబడతాయి",
+  "hi": "सिंक करते रहें: नई पंक्तियाँ हर कुछ मिनट में जुड़ती हैं",
+  "kn": "ಸಿಂಕ್ ಮಾಡುತ್ತಿರಿ: ಹೊಸ ಸಾಲುಗಳು ಪ್ರತಿ ಕೆಲವು ನಿಮಿಷಗಳಿಗೊಮ್ಮೆ ಸೇರುತ್ತವೆ",
   "status": {
-   "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed"
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
   }
  },
  "li.sheet.keep.owner": {
@@ -152262,6 +152262,237 @@
   "te": "ఒక వ్యక్తిని చేర్చండి",
   "hi": "एक व्यक्ति जोड़ें",
   "kn": "ಒಬ್ಬ ವ್ಯಕ್ತಿಯನ್ನು ಸೇರಿಸಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "li.sheet.keep.n": {
+  "en": "Keep syncing: new rows are added every {n} minutes",
+  "te": "సింక్ చేస్తూ ఉండండి: కొత్త వరుసలు ప్రతి {n} నిమిషాలకు చేర్చబడతాయి",
+  "hi": "सिंक करते रहें: नई पंक्तियाँ हर {n} मिनट में जुड़ती हैं",
+  "kn": "ಸಿಂಕ್ ಮಾಡುತ್ತಿರಿ: ಹೊಸ ಸಾಲುಗಳು ಪ್ರತಿ {n} ನಿಮಿಷಗಳಿಗೊಮ್ಮೆ ಸೇರುತ್ತವೆ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "li.link.every": {
+  "en": "Checked every {n} minutes.",
+  "te": "ప్రతి {n} నిమిషాలకు తనిఖీ చేస్తుంది.",
+  "hi": "हर {n} मिनट में जाँचती है।",
+  "kn": "ಪ್ರತಿ {n} ನಿಮಿಷಗಳಿಗೊಮ್ಮೆ ಪರಿಶೀಲಿಸುತ್ತದೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "li.link.every.few": {
+  "en": "Checked every few minutes.",
+  "te": "ప్రతి కొన్ని నిమిషాలకు తనిఖీ చేస్తుంది.",
+  "hi": "हर कुछ मिनट में जाँचती है।",
+  "kn": "ಪ್ರತಿ ಕೆಲವು ನಿಮಿಷಗಳಿಗೊಮ್ಮೆ ಪರಿಶೀಲಿಸುತ್ತದೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "li.link.reading": {
+  "en": "Reading your sheet…",
+  "te": "మీ షీట్ చదువుతోంది…",
+  "hi": "आपकी शीट पढ़ी जा रही है…",
+  "kn": "ನಿಮ್ಮ ಶೀಟ್ ಓದಲಾಗುತ್ತಿದೆ…",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "li.link.pending": {
+  "en": "Still reading. It is checked every few minutes: the result shows here when it is done.",
+  "te": "ఇంకా చదువుతోంది. ప్రతి కొన్ని నిమిషాలకు తనిఖీ అవుతుంది: పూర్తయ్యాక ఫలితం ఇక్కడ కనిపిస్తుంది.",
+  "hi": "अभी पढ़ रही है। हर कुछ मिनट में जाँच होती है: पूरा होने पर नतीजा यहाँ दिखेगा।",
+  "kn": "ಇನ್ನೂ ಓದುತ್ತಿದೆ. ಪ್ರತಿ ಕೆಲವು ನಿಮಿಷಗಳಿಗೊಮ್ಮೆ ಪರಿಶೀಲಿಸುತ್ತದೆ: ಮುಗಿದ ಮೇಲೆ ಫಲಿತಾಂಶ ಇಲ್ಲಿ ಕಾಣಿಸುತ್ತದೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "li.link.when.now": {
+  "en": "just now",
+  "te": "ఇప్పుడే",
+  "hi": "अभी-अभी",
+  "kn": "ಈಗಷ್ಟೇ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "li.link.report": {
+  "en": "Checked {when}: {added} added, {already} already in, {skipped} skipped",
+  "te": "{when} తనిఖీ చేసింది: {added} చేర్చాం, {already} ఇప్పటికే ఉన్నాయి, {skipped} వదిలేశాం",
+  "hi": "{when} जाँचा: {added} जोड़े, {already} पहले से थे, {skipped} छोड़े",
+  "kn": "{when} ಪರಿಶೀಲಿಸಲಾಗಿದೆ: {added} ಸೇರಿಸಿದೆ, {already} ಈಗಾಗಲೇ ಇವೆ, {skipped} ಬಿಟ್ಟಿದೆ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "li.link.report.other": {
+  "en": "{n} were not added: no permission to contact, do-not-call, or not valid.",
+  "te": "{n} చేర్చలేదు: సంప్రదించడానికి అనుమతి లేదు, డు-నాట్-కాల్, లేదా చెల్లవు.",
+  "hi": "{n} नहीं जोड़े गए: संपर्क की अनुमति नहीं, डू-नॉट-कॉल, या मान्य नहीं।",
+  "kn": "{n} ಸೇರಿಸಲಿಲ್ಲ: ಸಂಪರ್ಕಿಸಲು ಅನುಮತಿ ಇಲ್ಲ, ಡು-ನಾಟ್-ಕಾಲ್, ಅಥವಾ ಮಾನ್ಯವಲ್ಲ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "li.link.why": {
+  "en": "See why",
+  "te": "ఎందుకో చూడండి",
+  "hi": "कारण देखें",
+  "kn": "ಕಾರಣ ನೋಡಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "li.skip.no_phone": {
+  "en": "Row {row} has no phone number.",
+  "te": "వరుస {row}లో ఫోన్ నంబర్ లేదు.",
+  "hi": "पंक्ति {row} में फ़ोन नंबर नहीं है।",
+  "kn": "ಸಾಲು {row}ರಲ್ಲಿ ಫೋನ್ ಸಂಖ್ಯೆ ಇಲ್ಲ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "li.skip.phone_unreadable": {
+  "en": "Row {row}: the phone number could not be read.",
+  "te": "వరుస {row}: ఫోన్ నంబర్ చదవలేకపోయాం.",
+  "hi": "पंक्ति {row}: फ़ोन नंबर पढ़ा नहीं जा सका।",
+  "kn": "ಸಾಲು {row}: ಫೋನ್ ಸಂಖ್ಯೆ ಓದಲಾಗಲಿಲ್ಲ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "li.skip.duplicate_in_file": {
+  "en": "Row {row} is repeated in the sheet.",
+  "te": "వరుస {row} షీట్‌లో మళ్లీ ఉంది.",
+  "hi": "पंक्ति {row} शीट में दोबारा है।",
+  "kn": "ಸಾಲು {row} ಶೀಟ್‌ನಲ್ಲಿ ಪುನರಾವರ್ತನೆಯಾಗಿದೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "li.skip.kept": {
+  "en": "It was kept by its e-mail.",
+  "te": "దాన్ని ఈమెయిల్ ద్వారా ఉంచాం.",
+  "hi": "इसे ईमेल से रखा गया।",
+  "kn": "ಅದನ್ನು ಇಮೇಲ್ ಮೂಲಕ ಇಟ್ಟುಕೊಳ್ಳಲಾಗಿದೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "li.skip.more": {
+  "en": "and {n} more",
+  "te": "ఇంకా {n}",
+  "hi": "और {n}",
+  "kn": "ಇನ್ನೂ {n}",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "li.err.sync_too_soon": {
+  "en": "It was just checked. Please wait a little before pressing Sync now again.",
+  "te": "ఇప్పుడే తనిఖీ చేశాం. 'ఇప్పుడే సింక్ చేయండి' మళ్లీ నొక్కే ముందు కొంచెం ఆగండి.",
+  "hi": "अभी-अभी जाँचा गया है। 'अभी सिंक करें' दोबारा दबाने से पहले थोड़ा रुकें।",
+  "kn": "ಈಗಷ್ಟೇ ಪರಿಶೀಲಿಸಲಾಗಿದೆ. 'ಈಗ ಸಿಂಕ್ ಮಾಡಿ' ಮತ್ತೆ ಒತ್ತುವ ಮೊದಲು ಸ್ವಲ್ಪ ಕಾಯಿರಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "sc.sheets.sync": {
+  "en": "Sync now",
+  "te": "ఇప్పుడే సింక్ చేయండి",
+  "hi": "अभी सिंक करें",
+  "kn": "ಈಗಲೇ ಸಿಂಕ್ ಮಾಡಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "sc.sheets.reading": {
+  "en": "Reading your sheet…",
+  "te": "మీ షీట్ చదువుతోంది…",
+  "hi": "आपकी शीट पढ़ी जा रही है…",
+  "kn": "ನಿಮ್ಮ ಶೀಟ್ ಓದಲಾಗುತ್ತಿದೆ…",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "sc.sheets.started": {
+  "en": "Sync started. It takes about a minute.",
+  "te": "సింక్ మొదలైంది. సుమారు ఒక నిమిషం పడుతుంది.",
+  "hi": "सिंक शुरू हो गया। लगभग एक मिनट लगता है।",
+  "kn": "ಸಿಂಕ್ ಶುರುವಾಗಿದೆ. ಸುಮಾರು ಒಂದು ನಿಮಿಷ ಬೇಕು.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "sc.sheets.result": {
+  "en": "See the result",
+  "te": "ఫలితం చూడండి",
+  "hi": "नतीजा देखें",
+  "kn": "ಫಲಿತಾಂಶ ನೋಡಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "sc.sheets.soon": {
+  "en": "It was just checked. Please wait a little before pressing Sync now again.",
+  "te": "ఇప్పుడే తనిఖీ చేశాం. 'ఇప్పుడే సింక్ చేయండి' మళ్లీ నొక్కే ముందు కొంచెం ఆగండి.",
+  "hi": "अभी-अभी जाँचा गया है। 'अभी सिंक करें' दोबारा दबाने से पहले थोड़ा रुकें।",
+  "kn": "ಈಗಷ್ಟೇ ಪರಿಶೀಲಿಸಲಾಗಿದೆ. 'ಈಗ ಸಿಂಕ್ ಮಾಡಿ' ಮತ್ತೆ ಒತ್ತುವ ಮೊದಲು ಸ್ವಲ್ಪ ಕಾಯಿರಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "sc.sheets.failed": {
+  "en": "We could not start the sync. Open the sheet on the Add leads page to check it.",
+  "te": "సింక్ మొదలుపెట్టలేకపోయాం. తనిఖీ చేయడానికి లీడ్స్ చేర్చండి పేజీలో షీట్ తెరవండి.",
+  "hi": "हम सिंक शुरू नहीं कर पाए। जाँचने के लिए लीड जोड़ें पेज पर शीट खोलें।",
+  "kn": "ಸಿಂಕ್ ಶುರು ಮಾಡಲಾಗಲಿಲ್ಲ. ಪರಿಶೀಲಿಸಲು ಲೀಡ್ ಸೇರಿಸಿ ಪುಟದಲ್ಲಿ ಶೀಟ್ ತೆರೆಯಿರಿ.",
   "status": {
    "te": "draft",
    "hi": "draft",

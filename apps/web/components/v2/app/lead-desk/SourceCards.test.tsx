@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { Card } from "@/lib/sources/types";
@@ -218,6 +218,40 @@ describe("Lead source cards", () => {
     expect(within(c).queryByRole("button", { name: "Add a file or list" })).toBeNull();
     expect(within(c).queryByRole("button", { expanded: false })).toBeNull(); // nothing to open: no empty panel
     expect(c.querySelector("[data-panel]")).toBeNull();
+  });
+  it("a Sheet card with a sheet linked has a prominent 'Sync now' next to 'Manage' when the person may sync; it says it started, waits 30 s, and links to the report", async () => {
+    vi.useFakeTimers();
+    const sync = vi.fn(async () => ({ ok: true as const, data: { synced: 1 } }));
+    const sheets: Card = { ...base, kind: "sheets", state: "connected", status: "connected", headline: "1 sheet linked", action: "upload" };
+    show({ initial: [...CARDS, sheets], syncSheets: sync });
+    const c = card("sheets");
+    expect(within(c).getByRole("link", { name: "Manage" })).toBeTruthy();
+    await act(async () => void fireEvent.click(within(c).getByRole("button", { name: "Sync now" })));
+    expect(sync).toHaveBeenCalledTimes(1);
+    expect(within(c).getByRole("status")).toHaveTextContent("Sync started. It takes about a minute.");
+    expect(within(c).getByRole("link", { name: "See the result" }).getAttribute("href")).toBe("/app/tenants/T/import?source=sheet");
+    expect(within(c).getByRole("button", { name: "Sync now" })).toBeDisabled();
+    await act(async () => void vi.advanceTimersByTime(30_000));
+    expect(within(c).getByRole("button", { name: "Sync now" })).not.toBeDisabled();
+    vi.useRealTimers();
+  });
+  it("Sync now on the card: too soon and failures each say so; no Sync now before a sheet is linked or without the right to sync", async () => {
+    const sheetsOff: Card = { ...base, kind: "sheets", status: "not_connected", headline: "Not connected", action: "upload" };
+    const sync = vi.fn(async () => ({ ok: false as const, error: "sync_too_soon" }));
+    show({ initial: [...CARDS, sheetsOff], syncSheets: sync });
+    expect(within(card("sheets")).queryByRole("button", { name: "Sync now" })).toBeNull(); // nothing linked yet
+    cleanup();
+    const sheets: Card = { ...base, kind: "sheets", state: "connected", status: "connected", headline: "1 sheet linked", action: "upload" };
+    show({ initial: [...CARDS, sheets], syncSheets: sync });
+    await act(async () => void fireEvent.click(within(card("sheets")).getByRole("button", { name: "Sync now" })));
+    expect(within(card("sheets")).getByRole("status")).toHaveTextContent("It was just checked.");
+    cleanup();
+    show({ initial: [...CARDS, sheets], syncSheets: vi.fn(async () => ({ ok: false as const, error: "down" })) });
+    await act(async () => void fireEvent.click(within(card("sheets")).getByRole("button", { name: "Sync now" })));
+    expect(within(card("sheets")).getByRole("alert")).toHaveTextContent("We could not start the sync.");
+    cleanup();
+    show({ initial: [...CARDS, sheets] });
+    expect(within(card("sheets")).queryByRole("button", { name: "Sync now" })).toBeNull();
   });
   it("a Sheet card that already has a sheet linked says 'Manage' and goes to the same page", () => {
     const sheets: Card = { ...base, kind: "sheets", state: "connected", status: "connected", headline: "1 sheet linked", action: "upload" };
