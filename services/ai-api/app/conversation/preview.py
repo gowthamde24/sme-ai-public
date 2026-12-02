@@ -11,6 +11,7 @@ import uuid
 import wave
 from collections import OrderedDict
 from collections.abc import Callable
+from typing import Any
 
 from app.conversation.fallback import EngineFactory, FallbackTts
 from app.conversation.voices import VoiceConfig
@@ -31,6 +32,7 @@ class CallVoicePreview:
         self._cache: OrderedDict[str, tuple[bytes, str, str]] = OrderedDict()
         self._spent: dict[tuple[str, str], int] = {}
         self._minute = SlidingWindow(PREVIEW_PER_MINUTE, 60.0, clock=clock)
+        self.options: Any = None   # the options preview (app/conversation/voice_options.py): set by the wiring when VOICE_OPTIONS is on
 
     async def speak(self, tenant_id: uuid.UUID, language: str, chosen: str | None, text: str, gender: str = "female", pace: float = 1.0) -> tuple[bytes, str, str]:
         """(wav, the engine that spoke, the catalogue voice id). Raises VoiceError('rate_limited') over the daily cap and VoiceError('tts_unavailable') when no engine could."""

@@ -31,6 +31,7 @@ from app.browser_voice.runtime import BrowserVoice
 from app.browser_voice.session import Parts
 from app.commerce import facts as commerce_facts
 from app.connectors.phone import normalise, normalise_line
+from app.conversation import voice_options
 from app.conversation.fallback import FallbackTts
 from app.conversation.pronounce import default_pronunciations
 from app.conversation.providers import (
@@ -271,6 +272,7 @@ def phone_parts(bv: BrowserVoice, business: str, language: str, llm_choice: str,
     respectful = not (outbound is not None and outbound.goal and outbound.tone == "casual")   # no bare ఆ / ఆహా / ఓహో in front of a reply or between the replies (app/telephony/reactions.py), unless the business chose the casual tone
     base_tts.address_allow = titles   # a Telugu call may say సార్ / మేడం once it is clear (the call's instructions say when); no other word of address is ever spoken
     base_tts.pace = clamp_speed(stored.speed)
+    base_tts.options = voice_options.saved_for(training, stored.choices)   # what the workspace set beside its voice (speed, volume, pitch, variation): the same function as the preview
     base_tts.style = tone_of(stored)[0]   # the speaking style's real voice settings (pitch, loudness, volume ...; friendly sends nothing extra)
     # who the assistant says will follow up: the job's own choice, else the business's, else the business type's default (docs/contracts/follow-up.md)
     follow_up = follow_up_mod.effective(training, stored.pack_id, job)

@@ -4130,6 +4130,18 @@
       "extras": []
     },
     {
+      "code": "options_not_heard",
+      "statuses": [
+        409
+      ],
+      "areas": [
+        "conversation"
+      ],
+      "default_message": "Press Hear it, then use this voice.",
+      "wait": false,
+      "extras": []
+    },
+    {
       "code": "order_changed",
       "statuses": [
         409
@@ -4879,6 +4891,18 @@
         "assistant_context"
       ],
       "default_message": "That preview is too old. Read the file again.",
+      "wait": false,
+      "extras": []
+    },
+    {
+      "code": "preview_unavailable",
+      "statuses": [
+        503
+      ],
+      "areas": [
+        "conversation"
+      ],
+      "default_message": "Voice preview is not available right now.",
       "wait": false,
       "extras": []
     },
@@ -6153,9 +6177,10 @@
         422
       ],
       "areas": [
+        "conversation",
         "talk_training"
       ],
-      "default_message": "Something in the training can't be saved.",
+      "default_message": "Something in the settings can't be saved.",
       "wait": false,
       "extras": [
         "reason"

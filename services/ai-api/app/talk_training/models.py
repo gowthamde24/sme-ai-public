@@ -106,6 +106,16 @@ class FollowUpDoc(_Strict):
         return self
 
 
+class VoiceOptionsDoc(_Strict):
+    """The numbers set beside one voice. The address words and the speaking style are not here: they are the workspace's `caller_address` and `tone`, one of each per workspace."""
+
+    voice_id: Annotated[str, StringConstraints(pattern=r"^[a-z]{2}-[a-z0-9_]{1,40}$")]
+    speed: Annotated[float, Field(ge=0.75, le=1.25)] | None = None
+    volume: Annotated[float, Field(ge=0.5, le=1.5)] | None = None
+    pitch: Annotated[float, Field(ge=-0.3, le=0.3)] | None = None
+    variation: Annotated[float, Field(ge=0.3, le=0.9)] | None = None
+
+
 class TalkTraining(_Strict):
     """What the Owner edits. `greeting` per language (optional; the assistant ALWAYS also says it is an AI); `address`: plain (default: the name or nothing, never "sir / madam"), sir_madam, garu
     (Telugu "...garu"), ji (Hindi "...ji")."""
@@ -116,6 +126,7 @@ class TalkTraining(_Strict):
     tone: Literal["respectful", "friendly", "quick", "professional", "calm_caring", "cheerful", "confident"] | None = None   # the Owner's saved tone for calls to customers (the panel "How your assistant speaks"); None = not chosen yet (the business type decides)
     background: Literal["off", "quiet_office", "busy_office", "call_centre", "shop", "market", "showroom", "clinic_reception", "home", "street"] | None = None   # the quiet bed under the assistant's voice on calls (app/telephony/ambience.py BACKGROUNDS: all ten; 1 Dec 2026: seven of them could not be saved); None = not chosen: off
     background_volume_db: Annotated[StrictInt, Field(ge=-36, le=-14)] | None = None   # how loud that bed is (ambience.VOLUME_*); None = not chosen: the default level
+    voice_options: dict[Literal["te", "hi", "kn", "en"], VoiceOptionsDoc] = {}   # what the workspace set beside its chosen voice (docs/contracts/voice-options-preview.md): kept only while that voice is the chosen one
     caller_address: Literal["when_clear", "andi_only"] | None = None   # Telugu calls: సార్ / మేడం once clear (None = this, the default), or only అండీ
     say_ai_when_greeting: bool | None = None   # "Say 'AI assistant' when greeting" (owner, 20 Nov 2026; app/opening/greeting.py): None = not chosen = OFF (the name only). The honest answer when asked is never a setting.
     ai_off_undertaking: dict[str, str] | None = None   # written by the server only (app/talk_training/repository.py): when and who accepted the undertaking that allows the AI mention to be switched off

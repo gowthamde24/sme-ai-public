@@ -1466,7 +1466,13 @@ def _call_voice(settings: Settings) -> CallVoicePreview | None:
         return None
     sarvam = settings.sarvam_api_key.get_secret_value() if settings.sarvam_api_key else ""
     factory = real_engine_factory(cartesia_key=cartesia, sarvam_key=sarvam)
-    return CallVoicePreview(voice_catalogue(), factory)
+    service = CallVoicePreview(voice_catalogue(), factory)
+    if settings.voice_options:   # options beside each voice and the sample-of-a-call preview
+        from app.conversation.voice_options import VoiceOptionsPreview
+
+        credits = settings.voice_credits_total
+        service.options = VoiceOptionsPreview(voice_catalogue(), factory, credits_total=credits)
+    return service
 
 
 def _browser_voice(settings: Settings, config: AuthConfig) -> BrowserVoice | None:

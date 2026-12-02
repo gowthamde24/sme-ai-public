@@ -163,32 +163,58 @@ def applied_report(options: Options, voice: CatalogueVoice) -> tuple[dict[str, A
     return applied, not_applied
 
 
-# ---------------------------------------------------------------------------------------------------------------------------------- the sentences (fixed, human-checked, no model call)
-_LEAD = {
-    "te": {"friendly": "హలో, చెప్పండి.", "respectful": "నమస్కారం అండీ, చెప్పండి.", "quick": "ఆ, చెప్పండి.", "professional": "నమస్కారం, చెప్పండి.", "calm_caring": "ఏం పర్లేదు, చెప్పండి.", "cheerful": "ఆహా, చెప్పండి!", "confident": "హా, చెప్పండి."},
-    "en": {"friendly": "Sure, go ahead.", "respectful": "Good day, how can I help?", "quick": "Yes, tell me.", "professional": "Hello, how may I help you?", "calm_caring": "No problem, take your time.", "cheerful": "Oh nice, go ahead!", "confident": "Yes, go ahead."},
-    "hi": {"friendly": "हाँ जी, बताइए।", "respectful": "नमस्ते जी, बताइए।", "quick": "हाँ, बताइए।", "professional": "नमस्ते, कहिए।", "calm_caring": "कोई बात नहीं, आराम से बताइए।", "cheerful": "अरे वाह, बताइए!", "confident": "जी, बताइए।"},
-    "kn": {"friendly": "ಹೇಳಿ.", "respectful": "ನಮಸ್ಕಾರ, ಹೇಳಿ.", "quick": "ಹಾ, ಹೇಳಿ.", "professional": "ನಮಸ್ಕಾರ, ಹೇಳಿ.", "calm_caring": "ಪರವಾಗಿಲ್ಲ, ಹೇಳಿ.", "cheerful": "ಓಹೋ, ಹೇಳಿ!", "confident": "ಹಾ, ಹೇಳಿ."},
+# ---------------------------------------------------------------------------------------------------------------------------------- the sample of a call (fixed, human-checked, no model call)
+# The sample is four lines of the assistant (the opening, a reply with a reaction, a reply with a question about the visit and the time, a closing) and the two fixed lines of the caller that they answer.
+# Everything is a template per language, style and (Telugu) address. A day of the week and a length of time are in English, a reaction is a full respectful word: how a call speaks.
+_REACT = {
+    "te": {"friendly": "అవునండీ", "respectful": "సరేనండీ", "quick": "అలాగేనండీ", "professional": "సరేనండీ", "calm_caring": "ఏం పర్లేదండీ", "cheerful": "అవునండీ", "confident": "అలాగేనండీ"},
+    "en": {"friendly": "Sure", "respectful": "Certainly", "quick": "Yes", "professional": "Of course", "calm_caring": "No problem", "cheerful": "Great", "confident": "Yes"},
+    "hi": {"friendly": "हाँ जी", "respectful": "जी बिल्कुल", "quick": "हाँ", "professional": "जी", "calm_caring": "कोई बात नहीं", "cheerful": "बहुत अच्छा", "confident": "जी"},
+    "kn": {"friendly": "ಸರಿ", "respectful": "ಖಂಡಿತ", "quick": "ಹೌದು", "professional": "ಸರಿ", "calm_caring": "ಪರವಾಗಿಲ್ಲ", "cheerful": "ಒಳ್ಳೆಯದು", "confident": "ಸರಿ"},
 }
-_BODY = {
-    "te": "రేపు Monday సాయంత్రం shop కి రావచ్చు{word}. Two years warranty కూడా ఉంటుంది.",
-    "en": "You can come to the shop tomorrow, Monday evening. There is a two years warranty too.",
-    "hi": "कल Monday शाम को shop आ सकते हैं, two years की warranty भी है।",
-    "kn": "ನಾಳೆ Monday ಸಂಜೆ shop ಗೆ ಬರಬಹುದು, two years warranty ಕೂಡ ಇದೆ.",
+_CLOSING = {
+    "te": {"friendly": "సరే{w}, thank you, bye!", "respectful": "Thank you{w}, నమస్కారం!", "quick": "సరే{w}, bye!", "professional": "Thank you{w}, have a good day!", "calm_caring": "ఏం పర్లేదు{w}, thank you, bye!", "cheerful": "సరే{w}, thank you, bye bye!", "confident": "సరే{w}, thank you, bye!"},
+    "en": {"friendly": "Okay, thank you, bye!", "respectful": "Thank you, have a good day!", "quick": "Okay, bye!", "professional": "Thank you, have a good day!", "calm_caring": "No problem, thank you, bye!", "cheerful": "Lovely, thank you, bye bye!", "confident": "Okay, thank you, bye!"},
+    "hi": {"friendly": "ठीक है जी, thank you, bye!", "respectful": "Thank you जी, नमस्ते!", "quick": "ठीक है, bye!", "professional": "Thank you, have a good day!", "calm_caring": "कोई बात नहीं, thank you, bye!", "cheerful": "बढ़िया, thank you, bye bye!", "confident": "ठीक है, thank you, bye!"},
+    "kn": {"friendly": "ಸರಿ, thank you, bye!", "respectful": "Thank you, ನಮಸ್ಕಾರ!", "quick": "ಸರಿ, bye!", "professional": "Thank you, have a good day!", "calm_caring": "ಪರವಾಗಿಲ್ಲ, thank you, bye!", "cheerful": "ಸರಿ, thank you, bye bye!", "confident": "ಸರಿ, thank you, bye!"},
+}
+_BODY = {   # (the caller's first line, the reply with the reaction, the caller's second line, the reply that asks about the visit and the time)
+    "te": ("రేపు shop కి రావచ్చా?", "{r}, రేపు Monday సాయంత్రం shop కి రావచ్చు{w}. Two years warranty కూడా ఉంటుంది.", "ఏ time కి వస్తే బాగుంటుంది?", "Monday సాయంత్రం five కి రండి{w}. మీకు ఏ time కి వీలవుతుంది?"),
+    "en": ("Can I come to the shop tomorrow?", "{r}, you can come tomorrow, Monday evening. There is a two years warranty too.", "What time is good?", "Monday evening at five works. What time suits you?"),
+    "hi": ("क्या मैं कल shop आ सकता हूँ?", "{r}, कल Monday शाम को shop आ सकते हैं, two years की warranty भी है।", "कौन सा time ठीक रहेगा?", "Monday शाम five बजे आइए। आपको कौन सा time ठीक रहेगा?"),
+    "kn": ("ನಾಳೆ shop ಗೆ ಬರಬಹುದಾ?", "{r}, ನಾಳೆ Monday ಸಂಜೆ shop ಗೆ ಬರಬಹುದು, two years warranty ಕೂಡ ಇದೆ.", "ಯಾವ time ಅನುಕೂಲ?", "Monday ಸಂಜೆ five ಗೆ ಬನ್ನಿ. ನಿಮಗೆ ಯಾವ time ಅನುಕೂಲ?"),
 }
 _WORD = {"auto": " అండీ", "andi": " అండీ", "sir": " సార్", "madam": " మేడం"}
+PAUSES_MS = {"reply": 450, "closing": 700}   # the natural pauses between the lines, in the one audio file
 
 
-def sentence_for(language: str, style: str, address: str) -> str:
-    """The preview sentence: a short lead for the style, a day of the week and a length of time in English (how a call speaks), and the polite word for Telugu. 60 to 120 characters."""
-    lead = _LEAD.get(language, _LEAD["en"])[style if style in STYLES else "friendly"]
-    body = _BODY.get(language, _BODY["en"])
-    return f"{lead} {body.format(word=_WORD.get(address, _WORD['auto']))}" if language == "te" else f"{lead} {body}"
+@dataclass(frozen=True)
+class ScriptLine:
+    who: str
+    text: str
+    spoken: bool
+    part: str = ""
 
 
-def preview_id(voice_id: str, options: Options, style: str, sentence: str) -> str:
-    """16 hex characters: the same voice, options (as rounded), resolved style and sentence give the same id, so the same sound is rendered and paid for once."""
-    blob = json.dumps({"v": voice_id, "o": options.canonical(), "s": style, "t": sentence, "n": SENTENCE_VERSION}, sort_keys=True, ensure_ascii=False)
+def script_for(language: str, style: str, address: str, opening: str) -> list[ScriptLine]:
+    """The sample of a call, in order: the opening as the business set it, two replies to two fixed caller lines, and a closing."""
+    lang = language if language in _BODY else "en"
+    style = style if style in STYLES else "friendly"
+    word = _WORD.get(address, _WORD["auto"]) if lang == "te" else ""
+    caller1, reply1, caller2, reply2 = _BODY[lang]
+    return [
+        ScriptLine("assistant", opening, True, "opening"),
+        ScriptLine("caller", caller1, False),
+        ScriptLine("assistant", reply1.format(r=_REACT[lang][style], w=word), True, "reply_reaction"),
+        ScriptLine("caller", caller2, False),
+        ScriptLine("assistant", reply2.format(w=word), True, "reply_visit"),
+        ScriptLine("assistant", _CLOSING[lang][style].format(w=word), True, "closing"),
+    ]
+
+
+def preview_id(voice_id: str, options: Options, style: str, script: list[ScriptLine]) -> str:
+    """16 hex characters: the same voice, options (as rounded), resolved style and script give the same id, so the same sound is rendered and paid for once."""
+    blob = json.dumps({"v": voice_id, "o": options.canonical(), "s": style, "t": [[x.who, x.text, x.part] for x in script], "n": SENTENCE_VERSION}, sort_keys=True, ensure_ascii=False)
     return hashlib.sha256(blob.encode("utf-8")).hexdigest()[:16]
 
 
@@ -212,7 +238,7 @@ def saved_for(training: Mapping[str, Any] | None, choices: Mapping[str, str]) ->
 class Rendered:
     preview_id: str
     cached: bool
-    spoken_text: str
+    script: list[dict[str, Any]]
     voice_id: str
     engine: str
     applied: dict[str, Any]
@@ -231,7 +257,7 @@ class VoiceOptionsPreview:
         self._today = today or (lambda: time.strftime("%Y-%m-%d"))
         self._cache: OrderedDict[str, Rendered] = OrderedDict()
         self._minute = SlidingWindow(RUNAWAY_PER_MINUTE, 60.0, clock=clock)
-        self._heard: dict[tuple[str, str], float] = {}
+        self._heard: dict[tuple[str, str], tuple[float, str, str]] = {}   # (tenant, preview id) -> (when, voice id, the options as heard)
         self._ledger: dict[str, dict[str, dict[str, float]]] = {}
         self._lock = threading.Lock()
         self._credits_total = credits_total
@@ -239,14 +265,15 @@ class VoiceOptionsPreview:
         self._used_cartesia = 0.0
 
     # ---- what was heard
-    def heard(self, tenant_id: uuid.UUID, pid: str) -> bool:
-        stamp = self._heard.get((str(tenant_id), pid))
-        return stamp is not None and self._clock() - stamp < HEARD_HOURS * 3600
+    def heard(self, tenant_id: uuid.UUID, pid: str, voice_id: str, options: Options) -> bool:
+        """True when THIS workspace rendered (or replayed) preview `pid` in the last 24 hours AND it was this voice with these options (the style and address words included)."""
+        got = self._heard.get((str(tenant_id), pid))
+        return got is not None and self._clock() - got[0] < HEARD_HOURS * 3600 and got[1] == voice_id and got[2] == json.dumps(options.canonical(), sort_keys=True)
 
-    def _mark(self, tenant_id: uuid.UUID, pid: str) -> None:
+    def _mark(self, tenant_id: uuid.UUID, pid: str, voice_id: str, options: Options) -> None:
         now = self._clock()
-        self._heard = {k: t for k, t in self._heard.items() if now - t < HEARD_HOURS * 3600}
-        self._heard[(str(tenant_id), pid)] = now
+        self._heard = {k: v for k, v in self._heard.items() if now - v[0] < HEARD_HOURS * 3600}
+        self._heard[(str(tenant_id), pid)] = (now, voice_id, json.dumps(options.canonical(), sort_keys=True))
 
     # ---- the ledger
     def ledger(self) -> dict[str, Any]:
@@ -270,42 +297,59 @@ class VoiceOptionsPreview:
                     self._alerted.add(level)
                     log.warning("voice_credits_low level=%d left_percent=%.1f (previews only: calls use the same credits)", level, left)
 
-    # ---- one preview
-    async def render(self, tenant_id: uuid.UUID, voice: CatalogueVoice, options: Options, style: str, *, workspace_speed: float = 1.0, gender: str = "female") -> Rendered:
-        """`style` is the style in force (the workspace's when the person said auto). Raises VoiceError('rate_limited') over the runaway guard and VoiceError('tts_unavailable') when no engine could speak."""
+    # ---- one preview: a short sample of a call, in ONE audio file
+    async def render(self, tenant_id: uuid.UUID, voice: CatalogueVoice, options: Options, style: str, opening: str, *, workspace_speed: float = 1.0, gender: str = "female", never_say: tuple[str, ...] = ()) -> Rendered:
+        """`style` is the style in force (the workspace's when the person said auto). The lines go through the same guards a call uses (labels, bare interjections, never-say, the address words) and the same engine path.
+        Raises VoiceError('rate_limited') over the runaway guard and VoiceError('tts_unavailable') when no engine could speak."""
         from app.conversation.fallback import (
             FallbackTts,  # (here, not at the top: the engine path imports this module)
         )
+        from app.talk_training.guard import GuardedTts
 
-        sentence = sentence_for(voice.language, style, options.address)
-        pid = preview_id(voice.id, options, style, sentence)
+        script = script_for(voice.language, style, options.address, opening)
+        pid = preview_id(voice.id, options, style, script)
         hit = self._cache.get(pid)
         if hit is not None:
             self._cache.move_to_end(pid)
-            self._mark(tenant_id, pid)
+            self._mark(tenant_id, pid, voice.id, options)
             log.info("voice_options_render provider=%s chars=%d estimate=0 fp=%s cached=true", voice.provider, hit.chars, pid)
             return Rendered(**{**hit.__dict__, "cached": True})
         if not self._minute.allow(str(tenant_id)):
             raise VoiceError("rate_limited")
-        tts = FallbackTts(self._config, self._factory, chosen={voice.language: voice.id}, gender=gender, clock=self._clock, strict=True)
-        tts.pace = workspace_speed
-        tts.style = style if style != "auto" else None
-        tts.options = {voice.language: (voice.id, options)}
-        tts.begin_turn()
-        pcm = b"".join([c async for c in tts.stream(sentence, voice.language)])
+        base = FallbackTts(self._config, self._factory, chosen={voice.language: voice.id}, gender=gender, clock=self._clock, strict=True)
+        base.pace = workspace_speed
+        base.style = style if style != "auto" else None
+        base.options = {voice.language: (voice.id, options)}
+        titles = ("సార్", "మేడం") if options.address in ("sir", "madam") else ()
+        base.address_allow = titles
+        tts = GuardedTts(base, list(never_say), call_titles=titles)   # no goal tone: the same guard an incoming call has
+        rate = base.sample_rate
+        pcm = b""
+        spoken_chars = 0
+        for line in script:
+            if not line.spoken:
+                continue
+            base.begin_turn()
+            part = b"".join([c async for c in tts.stream(line.text, voice.language)])
+            if not part:
+                continue
+            if pcm:
+                pcm += bytes(2 * int(rate * PAUSES_MS["closing" if line.part == "closing" else "reply"] / 1000))
+            pcm += part
+            spoken_chars += len(line.text)
         if not pcm:
             raise VoiceError("tts_unavailable")
         buf = io.BytesIO()
         with wave.open(buf, "wb") as w:
             w.setnchannels(1)
             w.setsampwidth(2)
-            w.setframerate(tts.sample_rate)
+            w.setframerate(rate)
             w.writeframes(pcm[: len(pcm) // 2 * 2])
         applied, not_applied = applied_report(options, voice)
-        done = Rendered(pid, False, sentence, voice.id, tts.served_engine, applied, not_applied, buf.getvalue(), round(len(pcm) / 2 / tts.sample_rate, 1), len(sentence))
+        done = Rendered(pid, False, [{"who": x.who, "text": x.text, "spoken": x.spoken, **({"part": x.part} if x.part else {})} for x in script], voice.id, base.served_engine, applied, not_applied, buf.getvalue(), round(len(pcm) / 2 / rate, 1), spoken_chars)
         self._cache[pid] = done
         while len(self._cache) > CACHE_SIZE:
             self._cache.popitem(last=False)
-        self._mark(tenant_id, pid)
-        self._count(voice, len(sentence), pid)
+        self._mark(tenant_id, pid, voice.id, options)
+        self._count(voice, spoken_chars, pid)
         return done

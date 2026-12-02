@@ -329,6 +329,7 @@ number_on_dnd
 number_provider_unavailable
 numbers_unavailable
 open_payment_link
+options_not_heard
 order_changed
 order_closed
 order_event_refused
@@ -390,6 +391,7 @@ policy_version_outdated
 practice_busy
 practice_unavailable
 preview_expired
+preview_unavailable
 price_asks_unavailable
 price_csv_failed
 price_csv_unavailable

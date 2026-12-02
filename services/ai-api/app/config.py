@@ -451,6 +451,9 @@ class Settings(BaseSettings):
     browser_voice_semantic_turns: bool = True
     browser_voice_barge_in_ms: int = 450   # the phone's number
     browser_voice_verify_barge_in: bool = True
+    # options beside each voice and the sample-of-a-call preview (voice-options-preview.md)
+    voice_options: bool = False
+    voice_credits_total: int = Field(default=0, ge=0)   # owner's total voice credits; 0 = unknown
     # the most quiet (ms) that ends a turn once the speaker pauses mid-sentence
     browser_voice_pause_cap_ms: int = Field(default=600, ge=350, le=900)
     # Casual Live turns (small talk, general help) on the fast tier, written into the same thread.

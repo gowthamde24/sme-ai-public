@@ -92,6 +92,9 @@ ROUTE_WORDS = frozenset(
         "correction",   # POST /calls/{id}/correction (app v4)
         "take-over", "take-over-setting",   # WS /calls/{id}/take-over (app v4)
         "whisper",   # POST /calls/{id}/whisper (app v4)
+        "options-preview",   # POST .../voices/options-preview
+        "options-ledger",   # GET .../ai-assistant/voices/options-ledger
+        "lines",   # GET /calls/{id}/lines?after=n (the lines of one call, polled every 2 seconds)
         "low-stock",   # GET /money/summary, /catalogue/low-stock (app v4)
         "v1", "me", "tenants", "members", "audit-events", "health",
         # 5 Nov 2026 (C1): a switch per helper

@@ -12,7 +12,7 @@ Every refusal has one body: `{"error": {"code", "message", "retry_after", "reque
 - Extras are optional and differ by code. The common ones: `reason` (a closed word), `until` (a time), `fields` (the NAMES of the refused fields). Some codes carry others (the Extras column lists the keys per code). They do not repeat what the person submitted. **A client must treat every extra field as optional and ignore one it does not know.**
 - A code the web does not know yet: show `message` (the server's English sentence) or the generic "Something went wrong", plus `request_id`.
 
-## Codes (560)
+## Codes (562)
 
 | Code | Status | Area | Wait | Extras | Sentence the server sends today |
 |---|---|---|---|---|---|
@@ -347,6 +347,7 @@ Every refusal has one body: `{"error": {"code", "message", "retry_after", "reque
 | `number_provider_unavailable` | 502 | phone_numbers |  |  | The phone provider did not answer. Try again in a minute. |
 | `numbers_unavailable` | 503 | numbers, phone_numbers |  | fields, reason | This is not available right now. |
 | `open_payment_link` | 409 | connectors |  |  | This order already has an open payment link. |
+| `options_not_heard` | 409 | conversation |  |  | Press Hear it, then use this voice. |
 | `order_changed` | 409 | main |  |  | The order changed while you were working on it. Reload it and try again. |
 | `order_closed` | 409 | main |  |  | This order is closed. |
 | `order_event_refused` | 409 | main |  |  | (the sentence varies: show `message`) |
@@ -408,6 +409,7 @@ Every refusal has one body: `{"error": {"code", "message", "retry_after", "reque
 | `practice_busy` | 429 | talk_training | yes |  | That's a lot of practice for one hour. Try again a little later. |
 | `practice_unavailable` | 503 | talk_training |  |  | Practice is not available right now. |
 | `preview_expired` | 410 | assistant_context |  |  | That preview is too old. Read the file again. |
+| `preview_unavailable` | 503 | conversation |  |  | Voice preview is not available right now. |
 | `price_asks_unavailable` | 503 | price_asks |  |  | Price questions are not available right now. |
 | `price_csv_failed` | 502 | pricelists |  |  | The file could not be checked. Nothing was saved. |
 | `price_csv_unavailable` | 503 | pricelists |  |  | Price list files cannot be read right now. |
@@ -510,7 +512,7 @@ Every refusal has one body: `{"error": {"code", "message", "retry_after", "reque
 | `suppression_key_not_configured` | 503 | jobs, suppression |  |  | The suppression key is not configured, so numbers cannot be added. |
 | `suppression_unavailable` | 503 | erasure, suppression |  |  | Suppression keys are not available. |
 | `takeover_unavailable` | 409 | telephony |  |  | Listening in on a live call is not available yet. |
-| `talk_training_invalid` | 422 | talk_training |  | reason | Something in the training can't be saved. |
+| `talk_training_invalid` | 422 | conversation, talk_training |  | reason | Something in the settings can't be saved. |
 | `talk_training_unavailable` | 503 | talk_training |  |  | This is not available right now. |
 | `task_state` | 409 | main, tasks |  |  | That task is not waiting to run. |
 | `tasks_unavailable` | 503 | tasks, turns |  |  | Tasks are not available right now. |

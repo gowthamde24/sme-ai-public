@@ -1,0 +1,276 @@
+"""Options beside each voice and the preview that plays a SHORT SAMPLE OF A CALL with all of them (docs/contracts/voice-options-preview.md, 2 Dec 2026). Fake engines only: nothing is rendered, nothing is paid."""
+
+# ruff: noqa: E501
+
+from __future__ import annotations
+
+import base64
+import io
+import wave
+from collections.abc import AsyncIterator
+from typing import Any
+
+import pytest
+
+from app.conversation import voice_options as vo
+from app.conversation.fallback import FallbackTts
+from app.conversation.preview import CallVoicePreview
+from app.conversation.voices import default_config
+from tests.fakes import TENANT_A, auth, make_client
+from tests.test_nv_picker import FakeChoices
+
+CFG = default_config()
+BASE = f"/v1/tenants/{TENANT_A.id}/ai-assistant"
+PREVIEW = f"{BASE}/voices/options-preview"
+BHAVANI = CFG.catalogue["te-bhavani"]     # Cartesia: speed and volume
+KAVITHA = CFG.catalogue["te-kavitha"]     # Sarvam: speed, volume, pitch, variation
+ENGLISH = CFG.catalogue["en-janvi"]
+
+
+class Engine:
+    """An engine that remembers what it was told (the pace, the style numbers) and every text it was given."""
+
+    sample_rate = 24000
+
+    def __init__(self, log: list[dict[str, Any]], voice: str) -> None:
+        self.log, self.voice, self.pace, self.style = log, voice, 1.0, {}
+
+    async def prewarm(self) -> None: ...
+
+    def set_pace(self, speed: float) -> None:
+        self.pace = speed
+
+    def set_style(self, settings: dict[str, Any]) -> None:
+        self.style = dict(settings)
+
+    async def stream(self, text: str, language: str) -> AsyncIterator[bytes]:
+        self.log.append({"voice": self.voice, "text": text, "pace": self.pace, "style": dict(self.style)})
+        yield b"\x00\x01" * 2400
+
+
+def world(*, on: bool = True) -> tuple[Any, FakeChoices, list[dict[str, Any]], Any]:
+    log: list[dict[str, Any]] = []
+    engines: dict[tuple[str, str], Engine] = {}
+
+    def factory(choice: Any, language: str) -> Engine:
+        return engines.setdefault((choice.engine, choice.voice), Engine(log, choice.voice))
+
+    repo = FakeChoices()
+    from tests.test_tt_talk_training import FakeRepo as TrainingRepo
+
+    training = TrainingRepo()
+    service = CallVoicePreview(CFG, factory, today=lambda: "2026-12-02")
+    if on:
+        service.options = vo.VoiceOptionsPreview(CFG, factory, today=lambda: "2026-12-02")
+    client, _ = make_client(workspace=repo, talk_training=training, call_voice=service)
+    return client, repo, log, training
+
+
+def post(client: Any, **body: Any) -> Any:
+    return client.post(PREVIEW, json={"language": "te", "voice_id": "te-bhavani", **body}, headers=auth("a_owner"))
+
+
+# ---------------------------------------------------------------------------------------------------------------------------------- the rules
+def test_a_control_a_voice_does_not_have_is_refused_never_ignored_and_numbers_are_rounded_then_checked() -> None:
+    assert vo.parse({"speed": 1.07}, BHAVANI).speed == 1.05 and vo.parse({"volume": 0.96}, BHAVANI).volume == 1.0
+    for name, value in (("pitch", 0.1), ("variation", 0.5)):
+        with pytest.raises(vo.OptionError) as err:
+            vo.parse({name: value}, BHAVANI)
+        assert err.value.code == "option_not_supported" and err.value.fields == [name]
+    assert vo.parse({"pitch": 0.1, "variation": 0.5, "speed": 1.2}, KAVITHA).numbers() == {"speed": 1.2, "pitch": 0.1, "variation": 0.5}
+    for bad in ({"speed": 1.4}, {"speed": 0.5}, {"volume": 2.0}, {"speed": True}, {"speed": "fast"}):
+        with pytest.raises(vo.OptionError) as err:
+            vo.parse(bad, BHAVANI)
+        assert err.value.code == "option_out_of_range", bad
+    with pytest.raises(vo.OptionError):
+        vo.parse({"colour": 1}, BHAVANI)
+    with pytest.raises(vo.OptionError):
+        vo.parse({"address": "sir"}, ENGLISH)   # only Telugu has the three words
+    with pytest.raises(vo.OptionError) as err:
+        vo.parse({"style": "angry"}, BHAVANI)
+    assert err.value.fields == ["style"]
+
+
+def test_sir_and_madam_are_for_listening_only() -> None:
+    assert vo.parse({"address": "madam"}, BHAVANI).address == "madam"
+    for word in ("sir", "madam"):
+        with pytest.raises(vo.OptionError) as err:
+            vo.parse({"address": word}, BHAVANI, saving=True)
+        assert err.value.code == "address_not_saveable"
+    assert vo.parse({"address": "andi"}, BHAVANI, saving=True).address == "andi"
+
+
+def test_the_controls_of_a_voice_are_what_its_provider_really_has() -> None:
+    assert set(vo.controls_for(BHAVANI)) == {"speed", "volume", "address", "style"} and vo.no_controls(BHAVANI) == ["pitch", "variation"]
+    assert set(vo.controls_for(KAVITHA)) == {"speed", "volume", "pitch", "variation", "address", "style"} and vo.no_controls(KAVITHA) == []
+    assert "address" not in vo.controls_for(ENGLISH) and vo.controls_for(BHAVANI)["speed"] == {"min": 0.75, "max": 1.25, "step": 0.05, "default": 1.0}
+
+
+@pytest.mark.parametrize("language", ["te", "en", "hi", "kn"])
+@pytest.mark.parametrize("style", list(vo.STYLES))
+def test_the_sample_is_four_assistant_lines_and_two_caller_lines_in_every_language_and_style(language: str, style: str) -> None:
+    script = vo.script_for(language, style, "auto", "O" * 70)   # (an opening is about 70 characters)
+    assert [(x.who, x.part) for x in script] == [("assistant", "opening"), ("caller", ""), ("assistant", "reply_reaction"), ("caller", ""), ("assistant", "reply_visit"), ("assistant", "closing")]
+    assert script[0].text == "O" * 70 and [x.spoken for x in script] == [True, False, True, False, True, True]
+    spoken = " ".join(x.text for x in script if x.spoken)
+    assert "Monday" in spoken and "two years" in spoken.lower() and "{" not in spoken
+    assert 190 <= sum(len(x.text) for x in script if x.spoken) <= 300
+
+
+def test_the_address_word_changes_the_telugu_lines_and_nothing_else_has_one() -> None:
+    words = {a: " ".join(x.text for x in vo.script_for("te", "friendly", a, "O") if x.spoken) for a in ("auto", "andi", "sir", "madam")}
+    assert words["auto"] == words["andi"] and "అండీ" in words["andi"] and "సార్" in words["sir"] and "మేడం" in words["madam"]
+    assert "సార్" not in words["andi"] and "మేడం" not in words["sir"]
+    assert vo.script_for("en", "friendly", "auto", "O") == vo.script_for("en", "friendly", "andi", "O")
+
+
+def test_every_option_changes_the_preview_id_so_no_change_is_ever_only_one_sound() -> None:
+    def pid(voice: Any, **opt: Any) -> str:
+        options = vo.parse(opt, voice)
+        style = options.style if options.style != "auto" else "friendly"
+        return vo.preview_id(voice.id, options, style, vo.script_for(voice.language, style, options.address, "OPENING"))
+
+    base = pid(KAVITHA)
+    changed = {pid(KAVITHA, speed=1.1), pid(KAVITHA, volume=1.2), pid(KAVITHA, pitch=0.1), pid(KAVITHA, variation=0.7), pid(KAVITHA, address="madam"), pid(KAVITHA, style="calm_caring"), pid(BHAVANI), pid(CFG.catalogue["te-kavitha"], speed=1.1, volume=1.2)}
+    assert base not in changed and len(changed) == 8
+    assert pid(KAVITHA, speed=1.1) == pid(KAVITHA, speed=1.12), "rounded to the step, so near-identical settings are the same sound (and free)"
+
+
+# ---------------------------------------------------------------------------------------------------------------------------------- the engine path: a preview and a call send the same numbers
+def spoken_with(voice_id: str, language: str, options: vo.Options, *, style: str | None = None, workspace: float = 1.0, gender: str = "female") -> dict[str, Any]:
+    log: list[dict[str, Any]] = []
+    engines: dict[Any, Engine] = {}
+
+    def factory(choice: Any, lang: str) -> Engine:
+        return engines.setdefault((choice.engine, choice.voice), Engine(log, choice.voice))
+
+    tts = FallbackTts(CFG, factory, chosen={language: voice_id}, gender=gender, strict=True)
+    tts.pace, tts.style, tts.options = workspace, style, {language: (voice_id, options)}
+    import asyncio
+
+    async def go() -> None:
+        tts.begin_turn()
+        async for _ in tts.stream("నమస్కారం అండీ", language):
+            pass
+
+    asyncio.run(go())
+    return log[0]
+
+
+def test_an_explicit_speed_replaces_the_workspace_speed_and_the_styles_speed_factor_and_volume_is_sent_in_the_engines_own_name() -> None:
+    cartesia = spoken_with("te-bhavani", "te", vo.Options(speed=1.1, volume=1.2), style="calm_caring", workspace=0.9)
+    assert cartesia["pace"] == 1.1 and cartesia["style"].get("volume") == 1.2 and "speed" not in cartesia["style"], "calm_caring's 0.88 speed factor is not applied on top of the person's own 1.1"
+    sarvam = spoken_with("te-kavitha", "te", vo.Options(speed=1.0, volume=1.3, pitch=0.1, variation=0.7), style="quick")
+    assert sarvam["pace"] == 1.0 and sarvam["style"] == {"loudness": 1.3, "pitch": 0.1, "temperature": 0.7}
+    untouched = spoken_with("te-bhavani", "te", vo.Options(), workspace=0.9)
+    assert untouched["pace"] == 0.9, "no option set: the workspace speed, exactly as before"
+
+
+def test_the_options_of_another_voice_are_never_applied() -> None:
+    log = spoken_with("te-ramya", "te", vo.Options(speed=1.2))
+    other = FallbackTts(CFG, lambda choice, lang: Engine([], choice.voice), chosen={"te": "te-ramya"}, gender="female", strict=True)
+    other.options = {"te": ("te-bhavani", vo.Options(speed=1.2))}
+    engine = other._engine(CFG.catalogue["te-ramya"].voices.primary, "te")   # noqa: SLF001
+    assert log["pace"] == 1.2 and engine.pace == 1.0   # type: ignore[attr-defined]
+
+
+def test_a_saved_option_is_read_back_for_a_call_only_while_its_voice_is_the_chosen_one() -> None:
+    training = {"voice_options": {"te": {"voice_id": "te-bhavani", "speed": 1.1, "volume": 1.2}}, "caller_address": "andi_only"}
+    got = vo.saved_for(training, {"te": "te-bhavani"})
+    assert got["te"][0] == "te-bhavani" and got["te"][1].numbers() == {"speed": 1.1, "volume": 1.2} and got["te"][1].address == "andi"
+    assert vo.saved_for(training, {"te": "te-ramya"}) == {} and vo.saved_for(training, {}) == {} and vo.saved_for({}, {"te": "te-bhavani"}) == {} and vo.saved_for(None, {}) == {}
+
+
+# ---------------------------------------------------------------------------------------------------------------------------------- the routes
+def test_the_preview_is_one_audio_file_of_a_short_call_with_every_option_applied() -> None:
+    client, _repo, log, _ = world()
+    r = post(client, speed=1.1, volume=1.2, address="madam", style="calm_caring")
+    assert r.status_code == 200, r.text
+    body = r.json()
+    assert body["cached"] is False and body["voice_id"] == "te-bhavani" and len(body["preview_id"]) == 16 and body["not_applied"] == []
+    assert [x["part"] for x in body["script"] if x["spoken"]] == ["opening", "reply_reaction", "reply_visit", "closing"] and [x["who"] for x in body["script"]] == ["assistant", "caller", "assistant", "caller", "assistant", "assistant"]
+    assert body["applied"] == {"speed": 1.1, "volume": 1.2, "address": "madam", "style": "calm_caring"}
+    wav = base64.b64decode(body["audio"]["base64"])
+    with wave.open(io.BytesIO(wav)) as w:
+        assert w.getnchannels() == 1 and w.getframerate() == 24000 and w.getnframes() > 4 * 2400, "four lines and the pauses between them, in one file"
+    assert body["audio"]["mime"] == "audio/wav" and body["audio"]["seconds"] > 0.4 and body["chars"] == sum(len(x["text"]) for x in body["script"] if x["spoken"])
+    assert len(log) == 4 and all(e["pace"] == 1.1 and e["style"].get("volume") == 1.2 for e in log), "EVERY line is spoken with ALL the options, not one sound"
+    assert "మేడం" in log[1]["text"] and "మేడం" in log[3]["text"], "the address word reaches the voice (the call's guard lets it through for a preview of it)"
+
+
+def test_the_same_combination_again_is_free_and_every_change_is_a_new_render() -> None:
+    client, _, log, _ = world()
+    first = post(client, speed=1.1).json()
+    again = post(client, speed=1.1).json()
+    assert again["cached"] is True and again["preview_id"] == first["preview_id"] and len(log) == 4
+    other = post(client, speed=1.15).json()
+    assert other["cached"] is False and other["preview_id"] != first["preview_id"] and len(log) == 8
+
+
+def test_refusals_are_422_with_the_field_and_never_a_silent_ignore() -> None:
+    client, _, log, _ = world()
+    for body, code in (({"pitch": 0.1}, "option_not_supported"), ({"speed": 2.0}, "option_out_of_range"), ({"address": "boss"}, "option_not_supported"), ({"voice_id": "te-nobody"}, "unknown_voice")):
+        r = post(client, **body)
+        assert r.status_code == 422 and r.json()["error"]["code"] == code, (body, r.text)
+    assert post(client, colour=1).status_code == 422
+    assert not log, "nothing was rendered for a refused request"
+
+
+def test_the_runaway_guard_is_the_only_limit_and_the_switch_off_is_a_404() -> None:
+    client, *_ = world()
+    codes = [post(client, speed=0.75 + 0.05 * (n % 11), volume=0.5 + 0.1 * (n // 11)).status_code for n in range(33)]
+    assert codes[:30] == [200] * 30 and codes[30:] == [429] * 3
+    last = post(client, speed=0.75, volume=1.5)
+    assert last.status_code == 429 and last.json()["error"]["code"] == "rate_limited" and last.json()["error"]["retry_after"] == 60 and "wait a minute" in last.json()["error"]["message"]
+    off, *_ = world(on=False)
+    assert post(off).status_code == 404 and post(off).json()["error"]["code"] == "no_preview"
+    assert off.get(f"{BASE}/voices/options-ledger", headers=auth("a_owner")).status_code == 404
+    assert off.get(f"{BASE}/voices", headers=auth("a_owner")).json()["languages"][0]["voices"][0]["controls"] is None
+
+
+def test_only_owner_and_admin_may_preview_and_read_the_ledger() -> None:
+    client, *_ = world()
+    for user in ("a_sales", "a_viewer"):
+        assert client.post(PREVIEW, json={"language": "te", "voice_id": "te-bhavani"}, headers=auth(user)).status_code == 403
+        assert client.get(f"{BASE}/voices/options-ledger", headers=auth(user)).status_code == 403
+    assert client.post(PREVIEW, json={"language": "te", "voice_id": "te-bhavani"}, headers=auth("a_admin")).status_code == 200
+
+
+def test_the_ledger_counts_characters_and_credits_without_a_word_and_the_log_says_so(caplog: pytest.LogCaptureFixture) -> None:
+    import logging
+
+    client, *_ = world()
+    with caplog.at_level(logging.INFO, logger="app.voice_options"):
+        body = post(client).json()
+        post(client)
+    ledger = client.get(f"{BASE}/voices/options-ledger", headers=auth("a_owner")).json()
+    day = ledger["days"]["2026-12-02"]["cartesia"]
+    assert day["renders"] == 1 and day["chars"] == body["chars"] and day["credits_or_inr"] == body["chars"], "Cartesia: one credit a character; the repeat cost nothing"
+    text = " ".join(r.getMessage() for r in caplog.records)
+    assert "cached=false" in text and "cached=true" in text and "నమస్కారం" not in text and "Monday" not in text
+
+
+def test_the_voice_list_carries_the_controls_and_use_this_voice_saves_exactly_what_was_heard() -> None:
+    client, _repo, _, training = world()
+    te = client.get(f"{BASE}/voices", headers=auth("a_owner")).json()
+    bhavani = next(v for v in te["languages"][0]["voices"] if v["id"] == "te-bhavani")
+    kavitha = next(v for v in te["languages"][0]["voices"] if v["id"] == "te-kavitha")
+    assert set(bhavani["controls"]) == {"speed", "volume", "address", "style"} and bhavani["no_controls"] == ["pitch", "variation"] and bhavani["saved_options"] is None
+    assert "pitch" in kavitha["controls"] and kavitha["no_controls"] == [] and te["option_presets"] == []
+    options = {"speed": 1.1, "volume": 1.2, "address": "andi", "style": "calm_caring"}
+    put = {"language": "te", "voice_id": "te-bhavani", "options": options}
+    refused = client.put(f"{BASE}/voices", json=put, headers=auth("a_owner"))
+    assert refused.status_code == 409 and refused.json()["error"]["code"] == "options_not_heard"
+    heard = post(client, **options).json()["preview_id"]
+    assert client.put(f"{BASE}/voices", json={**put, "heard": "0" * 16}, headers=auth("a_owner")).status_code == 409, "an id that is not the heard one"
+    assert client.put(f"{BASE}/voices", json={**put, "options": {**options, "speed": 1.2}, "heard": heard}, headers=auth("a_owner")).status_code == 409, "options that differ from the ones heard"
+    ok = client.put(f"{BASE}/voices", json={**put, "heard": heard}, headers=auth("a_owner"))
+    assert ok.status_code == 200, ok.text
+    doc = training.rows[TENANT_A.id]["doc"]
+    assert doc["voice_options"] == {"te": {"voice_id": "te-bhavani", "speed": 1.1, "volume": 1.2, "pitch": None, "variation": None}} and doc["caller_address"] == "andi_only" and doc["tone"] == "calm_caring"
+    saved = next(v for v in ok.json()["languages"][0]["voices"] if v["id"] == "te-bhavani")["saved_options"]
+    assert saved == {"speed": 1.1, "volume": 1.2, "address": "andi", "style": "calm_caring"}
+    sir = client.put(f"{BASE}/voices", json={**put, "options": {"address": "sir"}, "heard": heard}, headers=auth("a_owner"))
+    assert sir.status_code == 422 and sir.json()["error"]["code"] == "address_not_saveable"
+    cleared = client.put(f"{BASE}/voices", json={"language": "te", "voice_id": "te-bhavani", "options": None}, headers=auth("a_owner"))
+    assert cleared.status_code == 200 and training.rows[TENANT_A.id]["doc"]["voice_options"] == {}
