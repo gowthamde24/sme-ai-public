@@ -35,8 +35,11 @@ export type Consent = { confirmed: true; list_name: string; purpose: string; bas
 /** What the three calls (read, preview, import) all carry: the source content, sent again each time (nothing is kept between them). */
 export type ReadBody = { kind: ReadKind; filename: string | null; content_base64: string | null; text: string | null; sheet_url: string | null; use_ai: boolean };
 export type PreviewBody = ReadBody & { mapping: Mapping | null; source: SourceTag | null; consent_confirmed: boolean };
-export type ImportBody = PreviewBody & { import_id: string; consent: Consent | null; cost_per_lead_paise: number | null };
-export type SheetLinkBody = { link_id: string; sheet_url: string; mapping: Mapping; consent: Consent | null; cost_per_lead_paise: number | null };
+/** C1 (2 Dec 2026, lead-sources.md "The closed consent choice"): `asked` = they asked us to contact them (the server stores the exact versioned words, its own defaults and the owner's confirmation), `keep_only` = the leads are kept and nobody is contacted. Sent INSTEAD of the `consent` details (both together are a 422). */
+export const CONSENT_CHOICES = ["asked", "keep_only"] as const;
+export type ConsentChoice = (typeof CONSENT_CHOICES)[number];
+export type ImportBody = PreviewBody & { import_id: string; consent: Consent | null; consent_choice?: ConsentChoice | null; cost_per_lead_paise: number | null };
+export type SheetLinkBody = { link_id: string; sheet_url: string; mapping: Mapping; consent: Consent | null; consent_choice?: ConsentChoice | null; cost_per_lead_paise: number | null };
 
 export type Column = { index: number; header: string; samples: string[]; field: Field | null; confidence: Confidence };
 export type FieldInfo = { field: Field; label: string; required: boolean };
@@ -108,6 +111,11 @@ export function parseConsent(v: unknown): Consent | null | "bad" {
   return { confirmed: true, list_name, purpose, basis: v.basis as Basis, how_collected };
 }
 
+function parseChoice(v: unknown): ConsentChoice | null | "bad" {
+  if (v === null || v === undefined) return null;
+  return (CONSENT_CHOICES as readonly unknown[]).includes(v) ? (v as ConsentChoice) : "bad";
+}
+
 export type Checked<T> = { ok: true; value: T } | { ok: false; error: "invalid" | "too_large" | "sheet_link_invalid" | "mapping_required_missing" };
 const no = (error: "invalid" | "too_large" | "sheet_link_invalid" | "mapping_required_missing" = "invalid"): { ok: false; error: typeof error } => ({ ok: false, error });
 
@@ -162,9 +170,11 @@ export function checkImportBody(v: unknown): Checked<ImportBody> {
   if (!isUuid(v.import_id)) return no();
   const consent = parseConsent(v.consent);
   if (consent === "bad") return no();
+  const choice = parseChoice(v.consent_choice);
+  if (choice === "bad" || (choice !== null && consent !== null)) return no(); // a closed choice and the consent details together: the API refuses it too (422)
   const cost = v.cost_per_lead_paise === null || v.cost_per_lead_paise === undefined ? null : v.cost_per_lead_paise;
   if (cost !== null && (typeof cost !== "number" || !Number.isInteger(cost) || cost < 0 || cost > MAX_COST_PAISE)) return no();
-  return { ok: true, value: { ...base.value, consent_confirmed: consent !== null, import_id: v.import_id, consent, cost_per_lead_paise: cost } };
+  return { ok: true, value: { ...base.value, consent_confirmed: consent !== null || choice === "asked", import_id: v.import_id, consent, ...(choice ? { consent_choice: choice } : {}), cost_per_lead_paise: cost } };
 }
 
 export function checkSheetLinkBody(v: unknown): Checked<SheetLinkBody> {
@@ -176,9 +186,11 @@ export function checkSheetLinkBody(v: unknown): Checked<SheetLinkBody> {
   if (!mappingHasContact(mapping)) return no("mapping_required_missing");
   const consent = parseConsent(v.consent);
   if (consent === "bad") return no();
+  const choice = parseChoice(v.consent_choice);
+  if (choice === "bad" || (choice !== null && consent !== null)) return no();
   const cost = v.cost_per_lead_paise === null || v.cost_per_lead_paise === undefined ? null : v.cost_per_lead_paise;
   if (cost !== null && (typeof cost !== "number" || !Number.isInteger(cost) || cost < 0 || cost > MAX_COST_PAISE)) return no();
-  return { ok: true, value: { link_id: v.link_id, sheet_url: url, mapping, consent, cost_per_lead_paise: cost } };
+  return { ok: true, value: { link_id: v.link_id, sheet_url: url, mapping, consent, ...(choice ? { consent_choice: choice } : {}), cost_per_lead_paise: cost } };
 }
 
 /** "12" or "12.50" rupees -> paise, or null when it is not an amount (at most two decimals, at most 100,000 rupees). Empty text is `undefined`: no cost given. */

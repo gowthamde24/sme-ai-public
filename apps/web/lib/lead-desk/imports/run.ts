@@ -29,7 +29,7 @@ export async function runImportStep(who: Who, step: Step, input: unknown): Promi
   }
   const body = checkImportBody(input);
   if (!body.ok) return { ok: false, error: body.error };
-  if ((body.value.consent !== null || body.value.consent_confirmed) && !MAY_CONFIRM.includes(who.role)) return { ok: false, error: "consent_owner_only" };
+  if ((body.value.consent !== null || body.value.consent_choice === "asked") && !MAY_CONFIRM.includes(who.role)) return { ok: false, error: "consent_owner_only" };
   return importStep(who.ctx, body.value);
 }
 

@@ -28,7 +28,7 @@ const actions = (over: Partial<ImportActions> = {}) => ({
   ...over,
 });
 const draw = (a: ReturnType<typeof actions>, role: "owner" | "admin" | "sales" = "owner", extra: Record<string, unknown> = {}) =>
-  render(<AddLeads words={words} base="/app/tenants/T" role={role} test={false} fileEndpoint="/app/tenants/T/import/send" actions={a as unknown as ImportActions} sheets={role === "sales" ? null : ({ access: { modes: [] }, links: [] } as never)} today={() => new Date("2026-12-02T10:00:00Z")} {...extra} />);
+  render(<AddLeads words={words} base="/app/tenants/T" role={role} test={false} fileEndpoint="/app/tenants/T/import/send" actions={a as unknown as ImportActions} sheets={role === "sales" ? null : ({ access: { modes: [] }, links: [] } as never)} {...extra} />);
 const box = () => document.getElementById("al-box") as HTMLTextAreaElement;
 const pasteIn = async (value: string) => {
   fireEvent.paste(box());
@@ -125,6 +125,21 @@ describe("after the first read: ONE line, and the columns only when one is unsur
     expect(screen.getByRole("alert")).toHaveTextContent("Match one column to Phone or to E-mail");
     expect(addBtn()).toBeDisabled();
   });
+  it("when EVERY used column is sure (exact or partial) only the one line shows and the table stays collapsed, even if the server still says needs_confirmation (planner: the mapping table must not open when all are sure)", async () => {
+    draw(actions({ read: vi.fn(async () => ({ ok: true as const, data: { ...READ_SURE, needs_confirmation: true } })) }));
+    await pasteIn(URL_);
+    expect(screen.getByText("6 rows found. Name, Phone, City look right.")).toBeInTheDocument();
+    expect((document.querySelector('[data-part="al-columns"]') as HTMLDetailsElement).open).toBe(false);
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+  it("a used column that is only a weak or AI guess opens the table", async () => {
+    for (const confidence of ["weak", "ai"] as const) {
+      cleanup();
+      draw(actions({ read: vi.fn(async () => ({ ok: true as const, data: { ...READ_SURE, columns: [COLS[0], { ...COLS[1], confidence }, COLS[2]] } })) }));
+      await pasteIn(URL_);
+      expect((document.querySelector('[data-part="al-columns"]') as HTMLDetailsElement).open).toBe(true);
+    }
+  });
   it("fixing the column in the table makes the line sure again and the permission question can go on", async () => {
     draw(actions({ read: vi.fn(async () => ({ ok: true as const, data: READ_UNSURE })) }));
     await pasteIn(URL_);
@@ -162,48 +177,49 @@ describe("ONE plain permission question; the statement is next to the buttons; n
     expect(yes.className).toContain("bg-ink");
     expect((document.querySelector('[data-part="al-keep"]') as HTMLElement).textContent).not.toContain("✓");
   });
-  it("'Yes' sends the consent record with the DEFAULTS filled in, though Details stays closed: 'Sheet 2 Dec', 'your enquiry', 'their own enquiry (sheet)'", async () => {
+  it("'Yes' sends the CLOSED CHOICE 'asked' and no consent details at all (the server writes the versioned words and its own defaults)", async () => {
     const a = actions();
     draw(a);
     await pasteIn(URL_);
     await pick("al-yes");
     fireEvent.click(screen.getByLabelText(/Keep adding new rows automatically/)); // off: a plain import
-    expect((document.querySelector('[data-part="al-details"]') as HTMLDetailsElement).open).toBe(false);
     await act(async () => void fireEvent.click(addBtn()));
     expect(a.import).toHaveBeenCalledTimes(1);
-    expect(a.import).toHaveBeenCalledWith(expect.objectContaining({ consent_confirmed: true, consent: { confirmed: true, list_name: "Sheet 2 Dec", purpose: "your enquiry", basis: "explicit_consent", how_collected: "their own enquiry (sheet)" } }));
+    const sent = ((a.import as unknown as { mock: { calls: [Record<string, unknown>][] } }).mock.calls[0])[0];
+    expect(sent).toMatchObject({ consent_choice: "asked", consent: null, consent_confirmed: true });
+    expect(JSON.stringify(sent)).not.toMatch(/list_name|how_collected|purpose|explicit_consent|legitimate_use/);
   });
-  it("'Not sure: just keep them' sends NO consent at all: the contacts are kept and nobody is contacted", async () => {
+  it("'Not sure: just keep them' sends 'keep_only': the contacts are kept and nobody is contacted", async () => {
     const a = actions();
     draw(a);
     await pasteIn(URL_);
     await pick("al-keep");
     fireEvent.click(screen.getByLabelText(/Keep adding new rows automatically/));
     await act(async () => void fireEvent.click(addBtn()));
-    expect(a.import).toHaveBeenCalledWith(expect.objectContaining({ consent: null, consent_confirmed: false }));
+    expect(a.import).toHaveBeenCalledWith(expect.objectContaining({ consent_choice: "keep_only", consent: null, consent_confirmed: false }));
   });
-  it("what is typed under Details replaces the defaults, and the record is still sent in full", async () => {
+  it("Details (optional) holds only where the leads came from and what a lead cost: no list name, purpose or basis fields (the server fills those)", async () => {
     const a = actions();
     draw(a);
     await pasteIn(URL_);
     await pick("al-yes");
+    const details = document.querySelector('[data-part="al-details"]') as HTMLDetailsElement;
+    expect(details.open).toBe(false);
+    expect(within(details).queryByLabelText("Name of this list")).toBeNull();
+    expect(within(details).queryByLabelText("What you will contact them about")).toBeNull();
+    expect(within(details).queryByLabelText("How you got these numbers")).toBeNull();
     fireEvent.click(screen.getByLabelText(/Keep adding new rows automatically/));
-    fireEvent.change(screen.getByLabelText("Name of this list"), { target: { value: "Open day" } });
     fireEvent.change(screen.getByLabelText("Cost per lead in rupees (optional)"), { target: { value: "12.50" } });
     await act(async () => void fireEvent.click(addBtn()));
-    expect(a.import).toHaveBeenCalledWith(expect.objectContaining({ cost_per_lead_paise: 1250, consent: expect.objectContaining({ list_name: "Open day", purpose: "your enquiry" }) }));
+    expect(a.import).toHaveBeenCalledWith(expect.objectContaining({ cost_per_lead_paise: 1250, consent_choice: "asked" }));
   });
-  it("an empty or too long detail, or a bad cost, keeps Add off with the reason", async () => {
+  it("a bad cost keeps Add off with the reason", async () => {
     draw(actions());
     await pasteIn(URL_);
     await pick("al-yes");
-    fireEvent.change(screen.getByLabelText("Name of this list"), { target: { value: "  " } });
-    expect(addBtn()).toBeDisabled();
-    expect(screen.getByRole("alert")).toHaveTextContent("cannot be empty or too long");
-    fireEvent.change(screen.getByLabelText("Name of this list"), { target: { value: "Open day" } });
-    expect(addBtn()).not.toBeDisabled();
     fireEvent.change(screen.getByLabelText("Cost per lead in rupees (optional)"), { target: { value: "abc" } });
     expect(addBtn()).toBeDisabled();
+    expect(screen.getByText("Write an amount like 12 or 12.50.")).toBeInTheDocument();
   });
   it("a Sales member sees no question: leads are kept, nobody is contacted, and there is no keep-in-sync", async () => {
     const a = actions();
@@ -214,7 +230,7 @@ describe("ONE plain permission question; the statement is next to the buttons; n
     expect(screen.queryByLabelText(/Keep adding new rows automatically/)).toBeNull();
     expect(addBtn()).not.toBeDisabled();
     await act(async () => void fireEvent.click(addBtn()));
-    expect(a.import).toHaveBeenCalledWith(expect.objectContaining({ consent: null, consent_confirmed: false }));
+    expect(a.import).toHaveBeenCalledWith(expect.objectContaining({ consent_choice: "keep_only", consent: null, consent_confirmed: false }));
   });
 });
 
@@ -237,7 +253,7 @@ describe("one final button; a sheet is kept in sync by default", () => {
     await pick("al-yes");
     await act(async () => void fireEvent.click(addBtn()));
     expect(a.createLink).toHaveBeenCalledTimes(1);
-    expect(a.createLink).toHaveBeenCalledWith({ link_id: "77777777-7777-4777-8777-777777777777", sheet_url: URL_, mapping: { name: 0, phone: 1, city: 2 }, consent: expect.objectContaining({ confirmed: true, list_name: "Sheet 2 Dec" }), cost_per_lead_paise: null });
+    expect(a.createLink).toHaveBeenCalledWith({ link_id: "77777777-7777-4777-8777-777777777777", sheet_url: URL_, mapping: { name: 0, phone: 1, city: 2 }, consent: null, consent_choice: "asked", cost_per_lead_paise: null });
     expect(a.import).not.toHaveBeenCalled();
     expect(screen.getByText("Done. This sheet is linked.")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Sync now" })).toBeInTheDocument(); // the linked sheet, with Sync now / Pause

@@ -3,11 +3,10 @@
 import Link from "next/link";
 import * as React from "react";
 
-import { DEFAULT_TAG, FIELD_KEYS, MAX_FILE_BYTES, importTagsFor, mappingHasContact, rupeesToPaise, type Basis, type Failure, type ImportBody, type ImportResult, type Mapping, type Out, type ReadBody, type ReadKind, type ReadResult, type SheetAccess, type SheetLink, type SheetLinkBody, type SourceTag } from "@/lib/lead-desk/imports/types";
-import { BASES } from "@/lib/lead-desk/imports/types";
+import { DEFAULT_TAG, FIELD_KEYS, MAX_FILE_BYTES, importTagsFor, mappingHasContact, rupeesToPaise, type Failure, type ImportBody, type ImportResult, type Mapping, type Out, type ReadBody, type ReadKind, type ReadResult, type SheetAccess, type SheetLink, type SheetLinkBody, type SourceTag } from "@/lib/lead-desk/imports/types";
 
 import { Pill } from "../parts";
-import { alertBox, btnMain, btnQuiet, dataTable, dataTd, dataThCol, dataTr, fieldHelp, fieldInput, fieldLabel, fieldTextarea, listPlain, noteBox, okBox, surface, tableWrap, warnBox } from "../ui";
+import { alertBox, btnMain, btnQuiet, dataTable, dataTd, dataThCol, dataTr, fieldHelp, fieldInput, fieldLabel, fieldTextarea, listPlain, noteBox, surface, tableWrap, warnBox } from "../ui";
 import { indiaClock, indiaDay } from "../today/time";
 import { makeT, type Words } from "../words";
 import { FailureNote } from "./FailureNote";
@@ -55,8 +54,6 @@ type Props = {
   sheets: { access: SheetAccess; links: SheetLink[] } | null;
   /** which source the page opens on (?source=) */
   start?: ReadKind;
-  /** today's date as the lists are named ("Sheet 2 Dec"); a test passes its own */
-  today?: () => Date;
 };
 type Answer = null | "asked" | "keep";
 type Done = { kind: "import"; added: number; already: number; skipped: number; problems: ImportResult["problems"] } | { kind: "link"; link: SheetLink };
@@ -65,11 +62,10 @@ const pickBtn = (on: boolean) => `flex w-full flex-col items-start gap-1 rounded
 
 /**
  * ADD LEADS, ONE SCREEN (owner, 2 Dec 2026: "the Add leads process is far too long"). One box takes a Google Sheet link, a pasted list or a dropped file and works out which; the columns are read at once and shown in ONE line
- * (a table only when a column is not sure, under "Change columns"); the permission is ONE plain question with two buttons and its statement beside them; the consent record's other facts (list name, what for, how the numbers came,
- * cost, where from) are filled in for you under "Details (optional)" and are STILL sent, because the record is a legal record; a sheet is kept in sync by default; ONE final button; then a clear result.
+ * (a table only when a column is not sure, under "Change columns"); the permission is ONE plain question with two buttons and its statement beside them; the consent record is the server's: it takes the closed choice (asked / keep_only) and writes the exact versioned words, its own defaults and who confirmed it and when (C1, lead-sources.md); under "Details (optional)" are only where the leads came from and what a lead cost; a sheet is kept in sync by default; ONE final button; then a clear result.
  * Nothing is chosen for the person on the permission question: the button stays off until one of the two is pressed. The server enforces consent again; a Sales member can keep leads but not confirm.
  */
-export function AddLeads({ words, base, role, test, fileEndpoint, actions, sheets, start = "file", today = () => new Date() }: Props) {
+export function AddLeads({ words, base, role, test, fileEndpoint, actions, sheets, start = "file" }: Props) {
   const t = makeT(words);
   const canConfirm = role === "owner" || role === "admin";
   const [kind, setKind] = React.useState<ReadKind>(start);
@@ -81,7 +77,7 @@ export function AddLeads({ words, base, role, test, fileEndpoint, actions, sheet
   const [choice, setChoice] = React.useState<(string | null)[]>([]);
   const [answer, setAnswer] = React.useState<Answer>(canConfirm ? null : "keep");
   const [keepSync, setKeepSync] = React.useState(true);
-  const [d, setD] = React.useState<{ list_name: string | null; purpose: string | null; how: string | null; basis: Basis; cost: string; source: SourceTag | null }>({ list_name: null, purpose: null, how: null, basis: BASES[0], cost: "", source: null });
+  const [d, setD] = React.useState<{ cost: string; source: SourceTag | null }>({ cost: "", source: null });
   const [busy, setBusy] = React.useState<null | "read" | "add">(null);
   const [failure, setFailure] = React.useState<(Failure & { at: "read" | "add" }) | null>(null);
   const [done, setDone] = React.useState<Done | null>(null);
@@ -102,18 +98,13 @@ export function AddLeads({ words, base, role, test, fileEndpoint, actions, sheet
     return m;
   }, [read, tabular, choice]);
   const hasContact = !tabular || mappingHasContact(mapping);
-  const kindWord = t(`al.kind.${kind === "sheet" ? "sheet" : kind === "paste" ? "list" : kind === "vcard" ? "contacts" : "file"}`);
-  const date = today().toLocaleDateString("en-IN", { day: "numeric", month: "short" });
-  const listName = d.list_name ?? `${kindWord} ${date}`;
-  const purpose = d.purpose ?? t("al.def.purpose");
-  const how = d.how ?? t("al.def.how", { kind: kindWord.toLowerCase() });
   const costPaise = rupeesToPaise(d.cost);
   const costBad = costPaise === null;
   const source: SourceTag = d.source ?? DEFAULT_TAG[kind];
-  const detailsBad = answer === "asked" && (listName.trim() === "" || listName.length > 120 || purpose.trim() === "" || purpose.length > 300 || how.trim() === "" || how.length > 300);
   const syncing = kind === "sheet" && keepSync && canConfirm && sheets !== null;
-  const unsure = read !== null && tabular && (read.needs_confirmation || !mappingHasContact(mapping) || read.columns.some((c, i) => choice[i] && (c.confidence === "weak" || c.confidence === "ai")));
-  const ready = read !== null && hasContact && answer !== null && !costBad && !detailsBad && busy === null;
+  // a column is SURE when the rules matched its header (exact or partial: C1); the table opens only when the phone/e-mail column is missing or a column that is used is not sure
+  const unsure = read !== null && tabular && (!mappingHasContact(mapping) || read.columns.some((c, i) => choice[i] && c.confidence !== "exact" && c.confidence !== "partial"));
+  const ready = read !== null && hasContact && answer !== null && !costBad && busy === null;
   const everyMin = links.find((l) => typeof l.sync_every_min === "number")?.sync_every_min ?? null;
 
   const reset = (next: ReadKind, keepText = false) => {
@@ -125,7 +116,7 @@ export function AddLeads({ words, base, role, test, fileEndpoint, actions, sheet
     setFileNote(null);
     if (!keepText) setText("");
     setFile(null);
-    setD((x) => ({ ...x, source: null, list_name: null, how: null }));
+    setD((x) => ({ ...x, source: null }));
   };
 
   const readBodyOf = (input: { kind: ReadKind; text: string; file: { name: string; b64: string } | null }): ReadBody => ({
@@ -205,11 +196,12 @@ export function AddLeads({ words, base, role, test, fileEndpoint, actions, sheet
     if (!read || !ready) return;
     setBusy("add");
     setFailure(null);
-    const consent = answer === "asked" ? ({ confirmed: true, list_name: listName.trim(), purpose: purpose.trim(), basis: d.basis, how_collected: how.trim() } as const) : null;
+    // the closed choice, INSTEAD of consent details: the server stores the exact versioned words, its own defaults and who confirmed it and when (C1, lead-sources.md)
+    const consent_choice = answer === "asked" ? ("asked" as const) : ("keep_only" as const);
     const cost = typeof costPaise === "number" ? costPaise : null;
     if (syncing && mapping) {
       if (!linkId.current) linkId.current = crypto.randomUUID();
-      const body: SheetLinkBody = { link_id: linkId.current, sheet_url: sheetUrl, mapping, consent, cost_per_lead_paise: cost };
+      const body: SheetLinkBody = { link_id: linkId.current, sheet_url: sheetUrl, mapping, consent: null, consent_choice, cost_per_lead_paise: cost };
       let out: Out<SheetLink>;
       try {
         out = await actions.createLink(body);
@@ -222,7 +214,7 @@ export function AddLeads({ words, base, role, test, fileEndpoint, actions, sheet
       setLinks((all) => [link, ...all.filter((x) => x.id !== link.id)]);
       return setDone({ kind: "link", link });
     }
-    const body: ImportBody = { ...readBodyOf({ kind, text, file }), mapping, source, consent_confirmed: consent !== null, import_id: "", consent, cost_per_lead_paise: cost };
+    const body: ImportBody = { ...readBodyOf({ kind, text, file }), mapping, source, consent_confirmed: consent_choice === "asked", import_id: "", consent: null, consent_choice, cost_per_lead_paise: cost };
     // the same content keeps the same id, so a retry after a dropped connection cannot add the list twice
     const key = JSON.stringify({ ...body, import_id: "" });
     if (!importId.current || importId.current.key !== key) importId.current = { key, id: crypto.randomUUID() };
@@ -243,7 +235,7 @@ export function AddLeads({ words, base, role, test, fileEndpoint, actions, sheet
     linkId.current = null;
     setAnswer(canConfirm ? null : "keep");
     setKeepSync(true);
-    setD({ list_name: null, purpose: null, how: null, basis: BASES[0], cost: "", source: null });
+    setD({ cost: "", source: null });
     reset(kind === "sheet" ? "file" : kind);
   };
 
@@ -409,30 +401,6 @@ export function AddLeads({ words, base, role, test, fileEndpoint, actions, sheet
                 <summary className="flex min-h-11 cursor-pointer items-center font-semibold text-brand-text">{t("al.details")}</summary>
                 <p className={fieldHelp}>{t("al.details.hint")}</p>
                 <div className="grid gap-4 sm:grid-cols-2">
-                  {answer === "asked" ? (
-                    <>
-                      <div>
-                        <label htmlFor="al-list" className={fieldLabel}>{t("li.consent.list_name")}</label>
-                        <input id="al-list" className={fieldInput} value={listName} maxLength={120} onChange={(e) => setD({ ...d, list_name: e.target.value })} />
-                      </div>
-                      <div>
-                        <label htmlFor="al-purpose" className={fieldLabel}>{t("li.consent.purpose")}</label>
-                        <input id="al-purpose" className={fieldInput} value={purpose} maxLength={300} onChange={(e) => setD({ ...d, purpose: e.target.value })} />
-                      </div>
-                      <div>
-                        <label htmlFor="al-how" className={fieldLabel}>{t("li.consent.how")}</label>
-                        <input id="al-how" className={fieldInput} value={how} maxLength={300} onChange={(e) => setD({ ...d, how: e.target.value })} />
-                      </div>
-                      <div>
-                        <label htmlFor="al-basis" className={fieldLabel}>{t("li.consent.basis")}</label>
-                        <select id="al-basis" className={fieldInput} value={d.basis} onChange={(e) => setD({ ...d, basis: e.target.value as Basis })}>
-                          {BASES.map((b) => (
-                            <option key={b} value={b}>{t(`li.consent.basis.${b}`)}</option>
-                          ))}
-                        </select>
-                      </div>
-                    </>
-                  ) : null}
                   <div>
                     <label htmlFor="al-source" className={fieldLabel}>{t("li.source.title")}</label>
                     <select id="al-source" className={fieldInput} value={source} onChange={(e) => setD({ ...d, source: e.target.value as SourceTag })} disabled={syncing}>
@@ -461,7 +429,6 @@ export function AddLeads({ words, base, role, test, fileEndpoint, actions, sheet
                   {busy === "add" ? t("al.adding") : syncing ? t("al.add.sync") : t("al.add")}
                 </button>
                 {answer === null && canConfirm ? <p className={fieldHelp + " !mt-0"} data-part="al-choose">{t("al.choose")}</p> : null}
-                {detailsBad ? <p role="alert" className={warnBox + " !mt-0"}>{t("al.details.bad")}</p> : null}
                 {failure?.at === "add" ? <FailureNote words={words} failure={failure} /> : null}
               </div>
             </section>

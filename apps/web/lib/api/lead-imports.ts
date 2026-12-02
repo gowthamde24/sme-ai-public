@@ -14,6 +14,15 @@ const base = (tenantId: string): string => {
   return `/v1/tenants/${tenantId}`;
 };
 const post = (path: string, token: string, body: unknown): Promise<unknown> => apiRequest(path, token, { method: "POST", body: JSON.stringify(body) });
+/** The consent as the API takes it: the closed choice INSTEAD of the details (both together are a 422), so the details key is left out when a choice is sent. */
+const withConsent = <T extends { consent: unknown; consent_choice?: unknown }>(body: T): Omit<T, "consent"> | T => {
+  if (!body.consent_choice) {
+    const { consent_choice: _none, ...rest } = body;
+    return rest as T;
+  }
+  const { consent: _details, ...rest } = body;
+  return rest;
+};
 
 function mappingOf(v: unknown, what: string): Mapping | null {
   if (v === null || v === undefined) return null;
@@ -133,7 +142,7 @@ export async function previewLeads(token: string, tenantId: string, body: Previe
   return parsePreview(await post(`${base(tenantId)}/lead-imports/preview`, token, body));
 }
 export async function importLeads(token: string, tenantId: string, body: ImportBody): Promise<ImportResult> {
-  return parseImportResult(await post(`${base(tenantId)}/lead-imports`, token, body));
+  return parseImportResult(await post(`${base(tenantId)}/lead-imports`, token, withConsent(body)));
 }
 export async function listLeadImports(token: string, tenantId: string, limit = 10): Promise<ImportItem[]> {
   return parseImportList(await apiRequest(`${base(tenantId)}/lead-imports?limit=${Math.max(1, Math.min(100, Math.trunc(limit)))}`, token)).items;
@@ -145,7 +154,7 @@ export async function listSheetLinks(token: string, tenantId: string): Promise<S
   return parseSheetLinks(await apiRequest(`${base(tenantId)}/lead-sheet-links`, token));
 }
 export async function createSheetLink(token: string, tenantId: string, body: SheetLinkBody): Promise<SheetLink> {
-  return parseSheetLink(await post(`${base(tenantId)}/lead-sheet-links`, token, body));
+  return parseSheetLink(await post(`${base(tenantId)}/lead-sheet-links`, token, withConsent(body)));
 }
 /** `sync` answers 202 `{status:"queued", link}`; pause and resume answer the link itself. */
 export async function actOnSheetLink(token: string, tenantId: string, linkId: string, what: "sync" | "pause" | "resume"): Promise<SheetLink> {

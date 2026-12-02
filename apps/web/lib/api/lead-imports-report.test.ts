@@ -35,3 +35,23 @@ describe("the sheet link with C1's sync_every_min and report (2 Dec 2026)", () =
     expect([r.rows_read, r.added, r.merged, r.already_imported, r.other_not_added]).toEqual([0, 0, 0, 0, 3]);
   });
 });
+
+describe("the consent goes to the API as the closed choice INSTEAD of the details", () => {
+  it("a choice is sent without the `consent` key; no choice keeps the details as before", async () => {
+    const { vi } = await import("vitest");
+    vi.resetModules();
+    const request = vi.fn(async () => ({ import_id: "11111111-1111-4111-8111-111111111111", status: "done", source: "excel_upload", consent_id: null, counts: { ready: 0, duplicates_merged: 0, duplicates_in_file: 0, already_imported: 0, invalid: 0, dnd: 0, no_consent: 0, blocked: 0 }, problems: [], created_at: "2026-12-02T10:00:00Z" }));
+    vi.doMock("./client", async (orig) => ({ ...(await orig<typeof import("./client")>()), apiRequest: (...a: unknown[]) => request(...(a as []) ) }));
+    const { importLeads } = await import("./lead-imports");
+    const T = "66666666-6666-4666-8666-666666666666";
+    const common = { kind: "paste", filename: null, content_base64: null, text: "Ravi, 9000000001", sheet_url: null, use_ai: true, mapping: null, source: "pasted_list", import_id: "11111111-1111-4111-8111-111111111111", cost_per_lead_paise: null } as never;
+    await importLeads("tok", T, { ...(common as object), consent: null, consent_choice: "asked", consent_confirmed: true } as never);
+    const sent = JSON.parse((request.mock.calls[0] as unknown as [string, string, { body: string }])[2].body);
+    expect(sent.consent_choice).toBe("asked");
+    expect("consent" in sent).toBe(false);
+    await importLeads("tok", T, { ...(common as object), consent: { confirmed: true, list_name: "L", purpose: "P", basis: "explicit_consent", how_collected: "H" }, consent_confirmed: true } as never);
+    const older = JSON.parse((request.mock.calls[1] as unknown as [string, string, { body: string }])[2].body);
+    expect(older.consent).toMatchObject({ confirmed: true });
+    expect("consent_choice" in older).toBe(false);
+  });
+});

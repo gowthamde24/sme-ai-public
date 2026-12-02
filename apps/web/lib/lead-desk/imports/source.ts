@@ -93,11 +93,11 @@ export async function importStep(ctx: Ctx, body: ImportBody, now: Date = new Dat
       return leadFailure(error, true);
     }
   }
-  const out = mockPreview({ ...body, consent_confirmed: body.consent !== null });
+  const out = mockPreview({ ...body, consent_confirmed: body.consent !== null || body.consent_choice === "asked" });
   if (!out.ok) return out;
   const jar = await readMock();
   const fp = fingerprint(body);
-  const consentId = body.consent ? `00000000-0000-4000-8000-${fp.padStart(12, "0")}` : null;
+  const consentId = body.consent || body.consent_choice === "asked" ? `00000000-0000-4000-8000-${fp.padStart(12, "0")}` : null;
   const mine = jar.imports.find((i) => i.id === body.import_id);
   if (mine && mine.fp !== fp) return { ok: false, error: "import_id_used" };
   const created = mine ? mine.at : now.toISOString();
