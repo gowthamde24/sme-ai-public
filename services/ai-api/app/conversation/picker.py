@@ -235,8 +235,8 @@ def saved_options_of(training: dict[str, Any], voice: str, language: str) -> dic
     if not isinstance(one, dict) or one.get("voice_id") != voice:
         return None
     saved = {k: one[k] for k in ("speed", "volume", "pitch", "variation") if one.get(k) is not None}
-    if language == "te" and training.get("caller_address") == "andi_only":
-        saved["address"] = "andi"
+    if language == "te" and training.get("caller_address") in voice_options.ADDRESS_OF_CALLER:
+        saved["address"] = voice_options.ADDRESS_OF_CALLER[training["caller_address"]]
     if training.get("tone"):
         saved["style"] = training["tone"]
     return saved or None
@@ -253,7 +253,7 @@ def _with_controls(runtime: Runtime, ctx: TenantContext, listed: VoicesOut) -> V
             item.controls = voice_options.controls_for(voice)
             item.no_controls = voice_options.no_controls(voice)
             item.saved_options = saved_options_of(training, voice.id, lang.language)
-    listed.option_presets = []   # filled from the catalogue data only after the owner approves each quick preset by ear
+    listed.option_presets = voice_options.option_presets()   # the quick presets the owner approved by ear (data in voices.json): they only fill the buttons
     return listed
 
 
@@ -349,10 +349,10 @@ def _save_options(runtime: Runtime, ctx: TenantContext, body: VoiceIn, voice: Ca
         if not body.heard or not service.heard(ctx.tenant.id, body.heard, voice.id, options):
             raise ApiError(409, "options_not_heard", "Press Hear it, then use this voice.")
         saved[language] = {"voice_id": voice.id, **options.numbers()}
-        if options.address == "andi":
-            doc["caller_address"] = "andi_only"
+        if language == "te" and options.address in voice_options.CALLER_ADDRESS_OF:
+            doc["caller_address"] = voice_options.CALLER_ADDRESS_OF[options.address]   # andi, or the business's fixed title for every caller
         elif options.address == "auto" and language == "te" and "address" in body.options:
-            doc["caller_address"] = None
+            doc["caller_address"] = None   # back to "the call decides"
         if options.style != "auto":
             doc["tone"] = options.style
     doc["voice_options"] = saved

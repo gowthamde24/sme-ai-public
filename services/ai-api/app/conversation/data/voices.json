@@ -3,6 +3,11 @@
  "first_audio_timeout_ms": 800,
  "cooldown_s": 30,
  "best_for_words": ["auto", "clinic", "education", "finance", "real_estate", "retail", "wholesale"],
+ "option_presets": [
+  {"id": "calm", "label": "Calm", "approved": true, "options": {"cartesia": {"speed": 0.9, "volume": 0.8, "style": "calm_caring"}, "sarvam": {"speed": 0.9, "volume": 0.8, "pitch": -0.15, "variation": 0.4, "style": "calm_caring"}}},
+  {"id": "warm", "label": "Warm", "approved": true, "options": {"cartesia": {"volume": 1.2, "style": "friendly"}, "sarvam": {"volume": 1.2, "pitch": 0.15, "variation": 0.7, "style": "friendly"}}},
+  {"id": "quick", "label": "Quick", "approved": true, "options": {"cartesia": {"speed": 1.2, "style": "quick"}, "sarvam": {"speed": 1.2, "style": "quick"}}}
+ ],
  "catalogue": [
   {
    "id": "te-sindhu",

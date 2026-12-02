@@ -142,7 +142,7 @@ def _out(runtime: Runtime, ctx: TenantContext) -> HowAssistantSpeaksOut:
         background=BackgroundOut(value=ambience.valid(training.background), saved=training.background is not None, volume=_volume_out(training.background_volume_db), options=[BackgroundOption(id=word, label=dict(ambience.LABELS[word]), sample_url=background_samples.sample_url(word)) for word in ambience.BACKGROUNDS]),  # type: ignore[arg-type]
         say_ai_when_greeting=SayAiOut(value=greeting.resolved_from(training.model_dump(mode="json")), saved=training.say_ai_when_greeting is not None, undertaking_accepted_at=_undertaking_at(training)),
         follow_up_with=_follow_up_out(runtime, ctx, training),
-        caller_address=CallerAddressOut(value=address_mod.caller_address(training.caller_address), default="when_clear", saved=training.caller_address is not None, languages=["te"], options=["when_clear", "andi_only"]),  # type: ignore[arg-type]
+        caller_address=CallerAddressOut(value=address_mod.caller_address(training.caller_address), default="when_clear", saved=training.caller_address is not None, languages=["te"], options=["when_clear", "andi_only", "sir", "madam"]),  # type: ignore[arg-type]
         pack_defaults=PackDefaultsOut(tone=pack_default, words=register.DEFAULT_STYLE),  # type: ignore[arg-type]
         legacy_address=(training.address if row is not None else None),
         updated_at=row.get("updated_at") if row is not None else None,

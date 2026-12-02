@@ -72,13 +72,13 @@ def post(client: Any, **body: Any) -> Any:
 
 # ---------------------------------------------------------------------------------------------------------------------------------- the rules
 def test_a_control_a_voice_does_not_have_is_refused_never_ignored_and_numbers_are_rounded_then_checked() -> None:
-    assert vo.parse({"speed": 1.07}, BHAVANI).speed == 1.05 and vo.parse({"volume": 0.96}, BHAVANI).volume == 1.0
+    assert vo.parse({"speed": 1.07}, BHAVANI).speed == 1.1 and vo.parse({"speed": 1.02}, BHAVANI).speed is None and vo.parse({"volume": 0.96}, BHAVANI).volume is None   # snapped to the nearest button; "Normal" is null
     for name, value in (("pitch", 0.1), ("variation", 0.5)):
         with pytest.raises(vo.OptionError) as err:
             vo.parse({name: value}, BHAVANI)
         assert err.value.code == "option_not_supported" and err.value.fields == [name]
-    assert vo.parse({"pitch": 0.1, "variation": 0.5, "speed": 1.2}, KAVITHA).numbers() == {"speed": 1.2, "pitch": 0.1, "variation": 0.5}
-    for bad in ({"speed": 1.4}, {"speed": 0.5}, {"volume": 2.0}, {"speed": True}, {"speed": "fast"}):
+    assert vo.parse({"pitch": 0.1, "variation": 0.5, "speed": 1.2}, KAVITHA).numbers() == {"speed": 1.2, "pitch": 0.15}   # 0.5 is Normal for variation: null
+    for bad in ({"speed": 1.4}, {"speed": 0.5}, {"volume": 2.0}, {"speed": True}, {"speed": "warp"}):
         with pytest.raises(vo.OptionError) as err:
             vo.parse(bad, BHAVANI)
         assert err.value.code == "option_out_of_range", bad
@@ -91,19 +91,22 @@ def test_a_control_a_voice_does_not_have_is_refused_never_ignored_and_numbers_ar
     assert err.value.fields == ["style"]
 
 
-def test_sir_and_madam_are_for_listening_only() -> None:
-    assert vo.parse({"address": "madam"}, BHAVANI).address == "madam"
-    for word in ("sir", "madam"):
-        with pytest.raises(vo.OptionError) as err:
-            vo.parse({"address": word}, BHAVANI, saving=True)
-        assert err.value.code == "address_not_saveable"
-    assert vo.parse({"address": "andi"}, BHAVANI, saving=True).address == "andi"
+def test_sir_and_madam_are_savable_choices_since_2_dec_when_the_business_fixes_the_title() -> None:
+    for word in ("auto", "andi", "sir", "madam"):
+        assert vo.parse({"address": word}, BHAVANI, saving=True).address == word
+    assert vo.CALLER_ADDRESS_OF == {"andi": "andi_only", "sir": "sir", "madam": "madam"}
 
 
 def test_the_controls_of_a_voice_are_what_its_provider_really_has() -> None:
     assert set(vo.controls_for(BHAVANI)) == {"speed", "volume", "address", "style"} and vo.no_controls(BHAVANI) == ["pitch", "variation"]
     assert set(vo.controls_for(KAVITHA)) == {"speed", "volume", "pitch", "variation", "address", "style"} and vo.no_controls(KAVITHA) == []
-    assert "address" not in vo.controls_for(ENGLISH) and vo.controls_for(BHAVANI)["speed"] == {"min": 0.75, "max": 1.25, "step": 0.05, "default": 1.0}
+    assert "address" not in vo.controls_for(ENGLISH)
+    speed = vo.controls_for(BHAVANI)["speed"]
+    assert (speed["min"], speed["max"], speed["step"], speed["default"]) == (0.75, 1.25, 0.05, 1.0)
+    assert [(s["id"], s["value"]) for s in speed["steps"]] == [("slow", 0.85), ("slower", 0.9), ("normal", None), ("faster", 1.1), ("fast", 1.2)]
+    assert [(s["id"], s["value"]) for s in vo.controls_for(BHAVANI)["volume"]["steps"]] == [("softer", 0.8), ("normal", None), ("louder", 1.2)]
+    assert [(s["id"], s["value"]) for s in vo.controls_for(KAVITHA)["pitch"]["steps"]] == [("lower", -0.15), ("normal", None), ("higher", 0.15)]
+    assert [(s["id"], s["value"]) for s in vo.controls_for(KAVITHA)["variation"]["steps"]] == [("calmer", 0.4), ("normal", None), ("livelier", 0.7)]
 
 
 @pytest.mark.parametrize("language", ["te", "en", "hi", "kn"])
@@ -203,7 +206,7 @@ def test_the_same_combination_again_is_free_and_every_change_is_a_new_render() -
     first = post(client, speed=1.1).json()
     again = post(client, speed=1.1).json()
     assert again["cached"] is True and again["preview_id"] == first["preview_id"] and len(log) == 4
-    other = post(client, speed=1.15).json()
+    other = post(client, speed=1.2).json()
     assert other["cached"] is False and other["preview_id"] != first["preview_id"] and len(log) == 8
 
 
@@ -218,9 +221,11 @@ def test_refusals_are_422_with_the_field_and_never_a_silent_ignore() -> None:
 
 def test_the_runaway_guard_is_the_only_limit_and_the_switch_off_is_a_404() -> None:
     client, *_ = world()
-    codes = [post(client, speed=0.75 + 0.05 * (n % 11), volume=0.5 + 0.1 * (n // 11)).status_code for n in range(33)]
+    combos = [{"speed": s, "style": st} for st in vo.STYLES for s in (0.85, 0.9, 1.1, 1.2)]   # 28 distinct sounds, then 5 more
+    combos += [{"speed": s, "volume": 0.8, "style": st} for st in vo.STYLES[:2] for s in (0.85, 0.9, 1.1)]
+    codes = [post(client, **combo).status_code for combo in combos[:33]]
     assert codes[:30] == [200] * 30 and codes[30:] == [429] * 3
-    last = post(client, speed=0.75, volume=1.5)
+    last = post(client, speed=1.2, volume=1.2, style="cheerful")
     assert last.status_code == 429 and last.json()["error"]["code"] == "rate_limited" and last.json()["error"]["retry_after"] == 60 and "wait a minute" in last.json()["error"]["message"]
     off, *_ = world(on=False)
     assert post(off).status_code == 404 and post(off).json()["error"]["code"] == "no_preview"
@@ -256,7 +261,7 @@ def test_the_voice_list_carries_the_controls_and_use_this_voice_saves_exactly_wh
     bhavani = next(v for v in te["languages"][0]["voices"] if v["id"] == "te-bhavani")
     kavitha = next(v for v in te["languages"][0]["voices"] if v["id"] == "te-kavitha")
     assert set(bhavani["controls"]) == {"speed", "volume", "address", "style"} and bhavani["no_controls"] == ["pitch", "variation"] and bhavani["saved_options"] is None
-    assert "pitch" in kavitha["controls"] and kavitha["no_controls"] == [] and te["option_presets"] == []
+    assert "pitch" in kavitha["controls"] and kavitha["no_controls"] == [] and [p["id"] for p in te["option_presets"]] == ["calm", "warm", "quick"]
     options = {"speed": 1.1, "volume": 1.2, "address": "andi", "style": "calm_caring"}
     put = {"language": "te", "voice_id": "te-bhavani", "options": options}
     refused = client.put(f"{BASE}/voices", json=put, headers=auth("a_owner"))
@@ -270,7 +275,62 @@ def test_the_voice_list_carries_the_controls_and_use_this_voice_saves_exactly_wh
     assert doc["voice_options"] == {"te": {"voice_id": "te-bhavani", "speed": 1.1, "volume": 1.2, "pitch": None, "variation": None}} and doc["caller_address"] == "andi_only" and doc["tone"] == "calm_caring"
     saved = next(v for v in ok.json()["languages"][0]["voices"] if v["id"] == "te-bhavani")["saved_options"]
     assert saved == {"speed": 1.1, "volume": 1.2, "address": "andi", "style": "calm_caring"}
-    sir = client.put(f"{BASE}/voices", json={**put, "options": {"address": "sir"}, "heard": heard}, headers=auth("a_owner"))
-    assert sir.status_code == 422 and sir.json()["error"]["code"] == "address_not_saveable"
+    fixed = {**options, "address": "madam"}
+    assert client.put(f"{BASE}/voices", json={**put, "options": fixed, "heard": heard}, headers=auth("a_owner")).status_code == 409, "madam was not the one that was heard"
+    heard_madam = post(client, **fixed).json()["preview_id"]
+    ok_madam = client.put(f"{BASE}/voices", json={**put, "options": fixed, "heard": heard_madam}, headers=auth("a_owner"))
+    assert ok_madam.status_code == 200 and training.rows[TENANT_A.id]["doc"]["caller_address"] == "madam"
+    assert next(v for v in ok_madam.json()["languages"][0]["voices"] if v["id"] == "te-bhavani")["saved_options"]["address"] == "madam"
+    auto = {**options, "address": "auto"}
+    heard_auto = post(client, **auto).json()["preview_id"]
+    assert client.put(f"{BASE}/voices", json={**put, "options": auto, "heard": heard_auto}, headers=auth("a_owner")).status_code == 200
+    assert training.rows[TENANT_A.id]["doc"]["caller_address"] is None, "auto: back to the call deciding once the gender is clear"
     cleared = client.put(f"{BASE}/voices", json={"language": "te", "voice_id": "te-bhavani", "options": None}, headers=auth("a_owner"))
     assert cleared.status_code == 200 and training.rows[TENANT_A.id]["doc"]["voice_options"] == {}
+
+
+# ---------------------------------------------------------------------------------------------------------------------------------- buttons: fixed steps, "Normal" is null, the quick presets
+def test_every_number_is_snapped_to_the_nearest_button_and_a_button_id_is_as_good_as_its_number() -> None:
+    assert [vo.snap("speed", v) for v in (0.8, 0.88, 0.97, 1.0, 1.04, 1.08, 1.16, 1.25)] == [0.85, 0.9, None, None, None, 1.1, 1.2, 1.2]
+    assert vo.snap("speed", 1.15) == 1.1 and vo.snap("speed", 0.95) is None, "a tie goes to the step nearer Normal"
+    assert vo.parse({"speed": "faster", "volume": "louder"}, BHAVANI).numbers() == {"speed": 1.1, "volume": 1.2}
+    assert vo.parse({"speed": "normal"}, BHAVANI).numbers() == {} and vo.parse({"speed": None}, BHAVANI).numbers() == {}
+    assert vo.parse({"pitch": "lower", "variation": "livelier"}, KAVITHA).numbers() == {"pitch": -0.15, "variation": 0.7}
+    with pytest.raises(vo.OptionError):
+        vo.parse({"speed": "warp"}, BHAVANI)
+    assert all(v is None or CFGCONTROLS[name][0] <= v <= CFGCONTROLS[name][1] for name, steps in vo.STEPS.items() for _i, _l, v in steps)
+
+
+CFGCONTROLS = vo.CONTROLS
+
+
+def test_the_normal_button_is_one_cache_entry_with_the_voices_own_sound() -> None:
+    client, _, log, _ = world()
+    first = post(client).json()
+    second = post(client, speed=None, volume=1.0, style="auto").json()
+    assert second["cached"] is True and second["preview_id"] == first["preview_id"] and len(log) == 4
+    assert first["applied"] == {"address": "auto", "style": "auto"}, "nothing is sent for Normal: the engine's and the workspace's own values"
+
+
+def test_the_quick_presets_are_data_use_only_button_values_and_are_listed_when_approved() -> None:
+    presets = vo.option_presets()
+    assert [p["id"] for p in presets] == ["calm", "warm", "quick"] and all(p["approved"] is True for p in presets)
+    for preset in presets:
+        assert set(preset["options"]) == {"cartesia", "sarvam"}
+        for provider, options in preset["options"].items():
+            assert set(options) <= {*vo.SUPPORTED[provider], "style"}, (preset["id"], provider)
+            for name in vo.CONTROLS:
+                if name in options:
+                    assert options[name] in {v for _i, _l, v in vo.STEPS[name]}, (preset["id"], name)
+            assert options["style"] in vo.STYLES
+    by = {p["id"]: p["options"] for p in presets}
+    assert by["calm"]["cartesia"]["speed"] < 1.0 and by["calm"]["cartesia"]["volume"] < 1.0 and by["quick"]["cartesia"]["speed"] > 1.0 and by["warm"]["sarvam"]["variation"] > 0.5
+    assert by["calm"]["cartesia"] != by["warm"]["cartesia"] != by["quick"]["cartesia"], "audibly different numbers"
+    client, *_ = world()
+    listed = client.get(f"{BASE}/voices", headers=auth("a_owner")).json()
+    assert [p["id"] for p in listed["option_presets"]] == ["calm", "warm", "quick"]
+    for provider, voice in (("cartesia", BHAVANI), ("sarvam", KAVITHA)):   # a preset FILLS the buttons: what it holds for a provider is accepted for that provider's voice
+        for preset in presets:
+            options = preset["options"][provider]
+            parsed = vo.parse(options, voice)
+            assert parsed.style == options["style"]

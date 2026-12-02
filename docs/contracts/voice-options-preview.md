@@ -5,20 +5,20 @@ Server: C1. Screens: C2 (`reports/c2-voice-options-layout-plan-2dec.md`; its que
 
 Switch: `VOICE_OPTIONS` (off by default; on for staging). Off: every route below answers `404 no_preview` and the voice list has no `controls`, so the screen draws no "Adjust" button.
 
-## 1. The controls (one list for the whole product)
+## 1. The controls: BUTTONS with fixed steps (owner, 2 Dec: "buttons, simpler")
 
-Names are the same for every provider; the server maps them to what each engine really has. A control a voice does not have is **not accepted** (422), never ignored.
+Names are the same for every provider; the server maps them to what each engine really has. A control a voice does not have is **not accepted** (422), never ignored. Each numeric control is a row of fixed BUTTONS; **"Normal" is `null`** (the voice's own value, never a number: the default sound is one cache entry and the workspace's own speed still applies).
 
-| control | meaning | range | step | default | Cartesia voice | Sarvam voice | maps to |
-|---|---|---|---|---|---|---|---|
-| `speed` | how fast it talks | factor 0.75 to 1.25 (1.0 = the voice's own pace) | 0.05 | 1.0 | yes | yes | Cartesia `generation_config.speed`; Sarvam `pace` |
-| `volume` | how loud | factor 0.5 to 1.5 | 0.1 | 1.0 | yes | yes | Cartesia `volume`; Sarvam `loudness` |
-| `pitch` | how high | -0.3 to 0.3 | 0.05 | 0 | no | yes | Sarvam `pitch` |
-| `variation` | how lively or flat | 0.3 to 0.9 | 0.05 | the voice's own (0.5 for Telugu on Sarvam) | no | yes | Sarvam `temperature` |
-| `address` | what it calls the person (Telugu only) | `auto` \| `andi` \| `sir` \| `madam` | , | `auto` | te only | te only | the polite word in the sample's lines (section 4) |
-| `style` | the speaking style | `auto` \| `friendly` \| `respectful` \| `quick` \| `professional` \| `calm_caring` \| `cheerful` \| `confident` | , | `auto` | yes | yes | the sample's wording AND the style's own delivery numbers (`conversation/style_voice.py`) |
+| control | buttons (id: value) | Cartesia voice | Sarvam voice | maps to |
+|---|---|---|---|---|
+| `speed` | slow: 0.85 · slower: 0.90 · **normal: null** · faster: 1.10 · fast: 1.20 | yes | yes | Cartesia `generation_config.speed`; Sarvam `pace` (the same factors: both are factors on the voice's own pace, well inside each engine's documented range) |
+| `volume` | softer: 0.8 · **normal: null** · louder: 1.2 | yes | yes | Cartesia `volume`; Sarvam `loudness` |
+| `pitch` | lower: -0.15 · **normal: null** · higher: 0.15 | no | yes | Sarvam `pitch` |
+| `variation` | calmer: 0.4 · **normal: null** · livelier: 0.7 | no | yes | Sarvam `temperature` |
+| `address` | `auto` (the call decides) · `andi` · `sir` · `madam` | te only | te only | the polite word of the sample's lines (section 4); on a save the workspace's `caller_address` (section 6) |
+| `style` | `auto` · `friendly` · `respectful` · `quick` · `professional` · `calm_caring` · `cheerful` · `confident` | yes | yes | the sample's wording AND the style's own delivery numbers (`conversation/style_voice.py`) |
 
-Telugu on Cartesia has `speed` and `volume` only (Cartesia's `emotion` is English only and is not offered). A number is rounded to its step, then range-checked: 1.07 becomes 1.05, 1.4 is a 422 `option_out_of_range`. An explicit option always wins over the voice's tuned numbers and over the style's numbers (with `speed` sent, the style's speed factor is not applied on top).
+Telugu on Cartesia has `speed` and `volume` only (Cartesia's `emotion` is English only and is not offered). **Any value sent is snapped to the nearest button** (a tie goes to the one nearer Normal): 1.07 becomes 1.10, 1.02 becomes `null`; a button's id ("faster") is accepted in place of its number; a value outside the control's overall range (speed 0.75 to 1.25, volume 0.5 to 1.5, pitch -0.3 to 0.3, variation 0.3 to 0.9) is a 422 `option_out_of_range`. So only a handful of sounds exist and repeats hit the cache. An explicit option always wins over the voice's tuned numbers and over the style's numbers (with `speed` sent, the style's speed factor is not applied on top).
 
 ## 2. What the voice list says
 
@@ -26,10 +26,10 @@ Telugu on Cartesia has `speed` and `volume` only (Cartesia's `emotion` is Englis
 
 ```json
 "controls": {
-  "speed":     {"min": 0.75, "max": 1.25, "step": 0.05, "default": 1.0},
-  "volume":    {"min": 0.5,  "max": 1.5,  "step": 0.1,  "default": 1.0},
-  "pitch":     {"min": -0.3, "max": 0.3,  "step": 0.05, "default": 0},      // Sarvam voices only (absent otherwise)
-  "variation": {"min": 0.3,  "max": 0.9,  "step": 0.05, "default": 0.5},    // Sarvam voices only
+  "speed":     {"min": 0.75, "max": 1.25, "step": 0.05, "default": 1.0, "steps": [{"id": "slow", "label": "Slow", "value": 0.85}, {"id": "slower", "label": "A bit slower", "value": 0.9}, {"id": "normal", "label": "Normal", "value": null}, {"id": "faster", "label": "A bit faster", "value": 1.1}, {"id": "fast", "label": "Fast", "value": 1.2}]},
+  "volume":    {"min": 0.5,  "max": 1.5,  "step": 0.1,  "default": 1.0, "steps": [{"id": "softer", ..., "value": 0.8}, {"id": "normal", ..., "value": null}, {"id": "louder", ..., "value": 1.2}]},
+  "pitch":     {"min": -0.3, "max": 0.3,  "step": 0.05, "default": 0, "steps": [lower -0.15, normal null, higher 0.15]},        // Sarvam voices only (absent otherwise)
+  "variation": {"min": 0.3,  "max": 0.9,  "step": 0.05, "default": 0.5, "steps": [calmer 0.4, normal null, livelier 0.7]},      // Sarvam voices only
   "address":   ["auto", "andi", "sir", "madam"],                             // Telugu voices only
   "style":     ["auto", "friendly", "respectful", "quick", "professional", "calm_caring", "cheerful", "confident"]
 },
@@ -37,13 +37,13 @@ Telugu on Cartesia has `speed` and `volume` only (Cartesia's `emotion` is Englis
 "saved_options": {"speed": 1.1, "address": "andi", "style": "calm_caring"}   // what the workspace saved for THIS voice (section 6), else null
 ```
 
-A control is drawn **only if it is a key of `controls`**. `provider` ("cartesia" | "sarvam") is already on the item: "Voice by {provider}".
+A control is drawn **only if it is a key of `controls`**; its buttons are `steps` (draw one button per step; the labels are English suggestions: the screen translates them; `value: null` is Normal and is what a selected "Normal" sends). `provider` ("cartesia" | "sarvam") is already on the item: "Voice by {provider}".
 
-**Tuned voices (owner decision, 2 Dec).** The badge stays **"Tuned by Stack19"** and the OWNER gives each tuned voice its own NAME. Both are DATA of the voice catalogue, never code:
+**Tuned voices (owner decision, 2 Dec; REVISED the same evening: for now there are NO named tuned voices in the list, the three quick presets below replace them; the data rules stay for when the owner names some later).** The badge stays **"Tuned by Stack19"** and the OWNER gives each tuned voice its own NAME. Both are DATA of the voice catalogue, never code:
 * A preset entry in `voices.json` is `{"id": "<base>_call<version>", "name": "<the owner's name>", "label": "...", "approved": true|false, "preset": {"of": "<base id>", "version": n, "delivery": {...}}}`. The name is the display `name` of the item (the plain voice keeps its own name); `provider` and `tuned_note` come with the item.
 * **`tuned` is true only when the data says `approved: true`**, which the owner sets by ear after he has heard that the numbers differ audibly from the plain voice. The screen never decides it from an id and never shows a preset that is not approved. An item that is not approved is **not in the list at all** (and the filter `?tuned=true` returns only approved ones).
 * The ten first presets (`*_call1`) all equal the plain sound or were not approved: they are `approved: false` today, so they are not listed. Their ids keep working: a workspace that chose one still speaks with it (same voice, the same numbers), and its `chosen_id` stays the old id (the screen may show the plain voice's row as chosen).
-* The new quick presets (Calm, Warm, Quick) are listed in `option_presets` (top level of the voice list, empty until the owner approves each by ear): `[{"id": "calm", "name": "...", "options": {"speed": 0.9, ...}}]`; they only FILL the controls, the person can still change them. They become tuned voices (a preset entry with a name) when the owner names and approves them.
+* **Quick presets** (`option_presets`, top level of the voice list): Calm, Warm, Quick. They only FILL the buttons (the person can still change them), they are not voices. Shape: `[{"id": "calm", "label": "Calm", "approved": true, "options": {"cartesia": {"speed": 0.9, "volume": 0.8, "style": "calm_caring"}, "sarvam": {"speed": 0.9, "volume": 0.8, "pitch": -0.15, "variation": 0.4, "style": "calm_caring"}}}, ...]`: pick `options[<the voice's provider>]`; a key that is absent means Normal (null); only button values are used, so the sound is a cache hit; a preset carries a `style` and never an `address`. Calm = slower (0.9) and softer (0.8), Sarvam also lower and calmer; Warm = louder (1.2) with the friendly style, Sarvam also higher (0.15) and livelier (0.7); Quick = fast (1.2) with the quick style. **Whether a preset is listed is DATA (`approved` in `voices.json`): it is approved on staging only so the owner can HEAR it; keeping, changing or dropping each one is the owner's ear.** They carry the badge "Tuned by Stack19" on their row in the screen (C2).
 
 ## 3. The preview: `POST /v1/tenants/{t}/ai-assistant/voices/options-preview` (Owner or Admin)
 
@@ -104,10 +104,10 @@ Four assistant lines, about 250 to 320 characters in all: (1) the opening; (2) *
 ```
 
 * `options` is the same object as in the preview (same validation, same rounding); `heard` is the `preview_id` the person last listened to.
-* The server recomputes the id from the voice and the options and checks that THIS workspace rendered or replayed that preview in the last 24 hours. Not the same, or not heard: `409 options_not_heard` ("Press Hear it, then use this voice."). So a call can never get a setting nobody listened to. (The server's memory of what was heard is in memory: after a restart the person presses Hear it once more.)
+* The server recomputes the id from the voice and the options and checks that THIS workspace rendered or replayed that preview in the last 24 hours. Not the same, or not heard: `409 options_not_heard` ("Press Hear it, then use this voice."), also for a fixed title that was not the one heard. So a call can never get a setting nobody listened to. (The server's memory of what was heard is in memory: after a restart the person presses Hear it once more.)
 * Without `options` the PUT is exactly as before; `options: null` clears the options of that voice. Choosing another voice for the language drops the old one's options.
 * Stored in the workspace's Talk training document, `voice_options` (no migration): `{ "te": {"voice_id": "te-bhavani", "speed": 1.1, "volume": 1.0} }`; the list returns it as `saved_options` of that voice. Calls read it at the start of each call and apply it through the same function as the preview (`FallbackTts.options`), only while that voice is still the chosen one.
-* `address` on a SAVE: `auto` keeps the workspace's rule (సార్ / మేడం once the person's gender is clear, else అండీ); `andi` means only అండీ (the existing `caller_address: andi_only`). **`sir` and `madam` are for listening only**: a save with them is `422 address_not_saveable` ("Sir and madam are used only when the call knows who is speaking."). We never call every caller sir or every caller madam (gender is never guessed).
+* **`address` on a SAVE (changed 2 Dec: sir and madam are savable):** `auto` (the default) = "As the call decides": అండీ until the person's gender is clear, then సార్ for a man and మేడం for a woman (`caller_address: when_clear`, saved as null); `andi` = always అండీ (`andi_only`); **`sir` = EVERY caller is called సార్ and `madam` = EVERY caller is called మేడం** (`caller_address: sir | madam`). A fixed title is the BUSINESS'S choice (for example a shop whose callers are all women): it is used from the first line (the opening line says "నమస్కారం సార్" / "నమస్కారం మేడం"), in every reply, in the listening sounds ("అవును సార్.", "సరే సార్."), and the OTHER title is taken out of anything the model writes; it is **NOT checked against anything known about the caller** (not the business's record of the person, not what they say). It applies to Telugu calls only (the other languages ignore it). The canned fixed lines (the "do not call again" answer, the voicemail line, the hand-over line) keep their అండీ. The screen must show this plain warning when sir or madam is picked: **"Every caller will be called {sir/madam}, even if the caller is a {woman/man}."** (sir: "...even if the caller is a woman"; madam: "...even if the caller is a man"). The same choice is also in `PUT /how-assistant-speaks {caller_address}` (values `when_clear | andi_only | sir | madam`).
 * `style` on a SAVE sets the workspace's speaking style (the one setting calls already read for tone and delivery: one style per workspace); `auto` leaves it.
 
 ## 7. Errors in one table
@@ -118,7 +118,6 @@ Four assistant lines, about 250 to 320 characters in all: (1) the opening; (2) *
 | 422 | `unknown_voice` | not a listed voice of the language |
 | 422 | `option_not_supported` | a control this voice does not have (`fields` names it), or `address` for a language that has none |
 | 422 | `option_out_of_range` | outside its range after rounding (`fields`, `min`, `max`) |
-| 422 | `address_not_saveable` | `sir` or `madam` in a save |
 | 409 | `options_not_heard` | `heard` does not match the options, or was not rendered by this workspace in the last 24 hours |
 | 429 | `rate_limited` | more than 30 renders in a minute for the workspace |
 | 503 | `preview_unavailable` | the provider is out of credits or unreachable |
@@ -140,4 +139,4 @@ The same combination again cost nothing (`cached: true`). The size of an answer 
 
 ## 10. C2's questions (and 9, the approved flag), answered
 
-1. **Field names and units:** section 1; plain factors, no percent. 2. **Where the supported list lives:** on every voice item, `controls` and `no_controls` (section 2). 3. **Range and step:** section 1 and `controls[*]`; the server rounds to the step and refuses what is out of range. 4. **How the audio comes back:** inline base64 WAV in the JSON answer, `audio.seconds` about 20 to 26 s, one file (section 3). 5. **The 429 body:** section 5; provider out of credits is a different answer, `503 preview_unavailable`. 6. **Does "Use this voice" take the options:** yes, same PUT, with `heard` (section 6). 7. **`auto` for address and style:** `auto` address = the rule a call follows when it does not know the person (అండీ) and in a SAVE it keeps the workspace's rule; `auto` style = the workspace's saved style. 8. **Is a repeat free:** yes, `cached: true` with the same `preview_id`; the cache is in memory (256), so a repeat after a restart costs once. 9. **"Approved by ear":** the catalogue data says it (`approved` on the preset entry, section 2): a preset that is not approved is not in the list; the tuned voice is its own row under the owner's NAME with the badge "Tuned by Stack19".
+1. **Field names and units:** section 1; plain factors, no percent. 2. **Where the supported list lives:** on every voice item, `controls` and `no_controls` (section 2). 3. **Range and step:** section 1 and `controls[*]`; the server rounds to the step and refuses what is out of range. 4. **How the audio comes back:** inline base64 WAV in the JSON answer, `audio.seconds` about 20 to 26 s, one file (section 3). 5. **The 429 body:** section 5; provider out of credits is a different answer, `503 preview_unavailable`. 6. **Does "Use this voice" take the options:** yes, same PUT, with `heard` (section 6). 7. **`auto` for address and style:** `auto` address = the call decides (అండీ until the gender is clear, then సార్ / మేడం) and in a SAVE it sets that default again; `auto` style = the workspace's saved style. 8. **Is a repeat free:** yes, `cached: true` with the same `preview_id`; the cache is in memory (256), so a repeat after a restart costs once. 9. **"Approved by ear":** the catalogue data says it (`approved` on the preset entry, section 2): a preset that is not approved is not in the list; the tuned voice is its own row under the owner's NAME with the badge "Tuned by Stack19".

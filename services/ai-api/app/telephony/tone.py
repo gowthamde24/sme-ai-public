@@ -381,6 +381,9 @@ def addressing_rule(chosen: str, language: str, name: str | None = None, gender:
     from app.agents.register import address as address_mod
 
     chosen = base(chosen) or chosen
+    if language == "te" and chosen != "casual" and address_mod.fixed_title(caller_address):   # the business fixed the title for every caller (2 Dec 2026): the same rule in every tone but the casual one
+        use = f" Use their name ({name}) at most once in the call." if name else ""
+        return (address_mod.call_address_rule(language, caller_address) or "") + " Use the 'మీరు' forms and never \"గారు\"." + use
     if language == "te" and chosen != "casual":
         andi_only = address_mod.caller_address(caller_address) == "andi_only"
         if chosen == "respectful" and andi_only:

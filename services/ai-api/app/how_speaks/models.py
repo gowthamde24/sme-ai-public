@@ -109,11 +109,11 @@ class FollowUpOut(_Strict):
 class CallerAddressOut(_Strict):
     """How the assistant addresses callers on TELUGU calls (1 Dec 2026; docs/contracts/how-assistant-speaks.md). Other languages are not touched: they never say sir or madam."""
 
-    value: Literal["when_clear", "andi_only"]
-    default: Literal["when_clear", "andi_only"]
+    value: Literal["when_clear", "andi_only", "sir", "madam"]
+    default: Literal["when_clear", "andi_only", "sir", "madam"]
     saved: bool   # the Owner chose (false: the default)
     languages: list[Literal["te"]]
-    options: list[Literal["when_clear", "andi_only"]]
+    options: list[Literal["when_clear", "andi_only", "sir", "madam"]]
 
 
 class FollowUpIn(_Strict):
@@ -156,7 +156,7 @@ class HowAssistantSpeaksIn(_Strict):
     say_ai_undertaking: UndertakingIn | None = None   # sent with `say_ai_when_greeting: false`: the Owner accepts the written undertaking; the server stores when and who (a later "off" needs no new one)
     say_ai_when_greeting: StrictBool | None = None   # greet with "I'm the AI assistant of {business}" (true, the default) or the name only (false: only with the undertaking, else 409 ai_undertaking_required); `null` = back to the default. A non-boolean is a 422.
     follow_up_with: FollowUpIn | None = None   # who the assistant says will follow up; `null` = back to the business type's default
-    caller_address: Literal["when_clear", "andi_only"] | None = None   # Telugu calls: సార్ / మేడం once clear (the default), or only అండీ; `null` = back to the default
+    caller_address: Literal["when_clear", "andi_only", "sir", "madam"] | None = None   # Telugu calls: సార్ / మేడం once clear (the default), or only అండీ; `null` = back to the default
     background: Background | None = None   # the quiet bed under the assistant's voice on calls; `null` = back to the default (off)
     background_volume_db: Annotated[StrictInt, Field(ge=-36, le=-14)] | None = None   # how loud it is; `null` = back to the default level
     words: dict[Language, WordsIn | None] | None = None

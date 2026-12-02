@@ -23,6 +23,7 @@ from fastapi import APIRouter, Request, WebSocket
 from fastapi.responses import JSONResponse, PlainTextResponse, Response
 from starlette.websockets import WebSocketDisconnect
 
+from app.agents.register import address as address_mod
 from app.agents.register.address import call_titles
 from app.browser_voice.audio import OUT_RATE
 from app.browser_voice.limits import Ledger
@@ -279,7 +280,7 @@ def phone_parts(bv: BrowserVoice, business: str, language: str, llm_choice: str,
     tts: Any = GuardedTts(base_tts, (training or {}).get("never_say") or [],
                           goal_tone=outbound.tone if outbound is not None and outbound.goal else None,
                           addressed_name=outbound.person_name if outbound is not None else None, titles_gender=outbound.person_gender if outbound is not None and not outbound.person_name else None,
-                          allowed_paise=pack.allowed_paise if pack is not None else None, call_titles=titles, respectful_reactions=respectful)   # with a fact pack, an amount that is not a price-list amount is never spoken
+                          allowed_paise=pack.allowed_paise if pack is not None else None, call_titles=titles, respectful_reactions=respectful, fixed_title=address_mod.fixed_title(address_choice))   # with a fact pack, an amount that is not a price-list amount is never spoken
     tts.follow_up = follow_up
     parts = Parts(
         follow_up=follow_up,
@@ -362,6 +363,7 @@ class Prepared:
     rendering: "asyncio.Future[bytes | None] | None" = None
     background: str = "quiet_office"   # the quiet bed under our voice (app/telephony/ambience.py): one of ambience.BACKGROUNDS
     background_volume: int | None = None   # the business's volume for it, in dB (None: the default level)
+    title: str | None = None   # the business's fixed title for every caller (సార్ or మేడం), Telugu only
     respectful: bool = True   # the reactions and the listening sounds are respectful full words (the casual tone is the only exception)
     ai_disclosed: bool = True   # whether the opening this call speaks really says it is an AI (stored on the call row, truthfully)
     employee_id: str | None = None   # the AI employee that took this call (None: the flag is off)
@@ -435,7 +437,7 @@ async def _prepare_for(service: InboundService, bv: Any, tenant: uuid.UUID, *, b
             return kept
 
         parts.greeting_keep = keep_and_store
-    return Prepared(tenant_id=tenant, parts=parts, model=model, slots=slots, text=text, rendering=rendering, respectful=not (outbound is not None and outbound.goal and outbound.tone == "casual"), ai_disclosed=not text or gate.has_ai_disclosure(text),
+    return Prepared(tenant_id=tenant, parts=parts, model=model, slots=slots, text=text, rendering=rendering, title=address_mod.fixed_title((training or {}).get("caller_address")) if language == "te" else None, respectful=not (outbound is not None and outbound.goal and outbound.tone == "casual"), ai_disclosed=not text or gate.has_ai_disclosure(text),
                     background=ambience.valid((training or {}).get("background") if isinstance(training, dict) else None), background_volume=ambience.volume((training or {}).get("background_volume_db") if isinstance(training, dict) else None), listening_tts=_listening_voice(bv, stored), employee_id=str(employee.get("id")) if isinstance(employee, dict) and employee.get("id") else None)
 
 
@@ -611,7 +613,7 @@ async def run_admitted(service: InboundService, bv: Any, live: Any, wire: Any, l
         getattr(line, "start_bed", lambda: None)()   # the same bed goes on in the pauses
     if prepared.listening_tts is not None and getattr(service, "backchannels", True):   # the assistant's small listening sounds (21 Nov 2026 audit): rendered once per call in the call's own voice, a few characters
         line.backchannel.enabled = True
-        asyncio.ensure_future(backchannel.render(line.backchannel_clips, prepared.listening_tts, language, respectful=prepared.respectful))
+        asyncio.ensure_future(backchannel.render(line.backchannel_clips, prepared.listening_tts, language, respectful=prepared.respectful, title=prepared.title))
     if reserving is not None:
         held = reserving
 

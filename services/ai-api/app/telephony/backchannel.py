@@ -34,7 +34,9 @@ QUESTION_MARKS = ("?", "？", "؟", "¿")
 CASUAL_TE = ("ఆ.", "హా.", "అవును అండీ.", "సరే.")   # a business that chose the casual tone keeps the sounds a friend makes
 
 
-def words_of(language: str, *, respectful: bool = True) -> tuple[str, ...]:
+def words_of(language: str, *, respectful: bool = True, title: str | None = None) -> tuple[str, ...]:
+    if language == "te" and title and respectful:   # the business fixed the title for every caller: two of the four sounds carry it
+        return (f"అవును {title}.", f"సరే {title}.", "అలాగేనండీ.", "అవునండీ.")
     if language == "te" and not respectful:
         return CASUAL_TE
     return WORDS.get(language, WORDS["en"])
@@ -101,7 +103,7 @@ class Clips:
         return clip
 
 
-async def render(clips: Clips, tts: Any, language: str, *, timeout_s: float = 8.0, respectful: bool = True) -> int:
+async def render(clips: Clips, tts: Any, language: str, *, timeout_s: float = 8.0, respectful: bool = True, title: str | None = None) -> int:
     """Speak the few listening words once with the call's own voice (a SEPARATE voice object from the one that talks, so the two never share a turn) and keep the clips. Returns how many were kept; any failure keeps what there is (no clip, no sound)."""
     import asyncio
     import logging
@@ -113,7 +115,7 @@ async def render(clips: Clips, tts: Any, language: str, *, timeout_s: float = 8.
     try:
         if callable(begin):
             begin()
-        for text in words_of(language, respectful=respectful):
+        for text in words_of(language, respectful=respectful, title=title):
             clips.put(await asyncio.wait_for(one(text), timeout_s))
     except Exception as exc:  # noqa: BLE001 - never a failed call because of a listening sound
         logging.getLogger("app.telephony.backchannel").info("backchannel_render_stopped %s", exc.__class__.__name__)

@@ -20,6 +20,7 @@ from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any
 
+from app.agents.register import address as address_mod
 from app.conversation.voices import CatalogueVoice, VoiceConfig
 from app.integrations.ratelimit import SlidingWindow
 from app.voice.interface import VoiceError
@@ -36,10 +37,21 @@ CONTROLS: dict[str, tuple[float, float, float, float]] = {
     "pitch": (-0.3, 0.3, 0.05, 0.0),
     "variation": (0.3, 0.9, 0.05, 0.5),
 }
+# 2 Dec 2026 (owner: buttons, simpler): FIXED steps. Whatever number arrives is snapped to the nearest step, so the same few sounds repeat and the cache is hit. The ids are stable (the screen translates the labels).
+# The same factors for both providers: Sarvam's `pace` and Cartesia's `speed` are factors on the voice's own pace; each is well inside the engine's documented range (Sarvam 0.5 to 2.0, Cartesia 0.6 to 1.5).
+# "Normal" is NULL: the voice's own value (never a number), so the default sound is ONE cache entry and the workspace's own speed still applies. Every value is on the grid of section 1 (speed 0.05 ... ), so nothing is rounded.
+STEPS: dict[str, tuple[tuple[str, str, float | None], ...]] = {
+    "speed": (("slow", "Slow", 0.85), ("slower", "A bit slower", 0.90), ("normal", "Normal", None), ("faster", "A bit faster", 1.10), ("fast", "Fast", 1.20)),
+    "volume": (("softer", "Softer", 0.8), ("normal", "Normal", None), ("louder", "Louder", 1.2)),
+    "pitch": (("lower", "Lower", -0.15), ("normal", "Normal", None), ("higher", "Higher", 0.15)),
+    "variation": (("calmer", "Calmer", 0.4), ("normal", "Normal", None), ("livelier", "More lively", 0.7)),
+}
 SUPPORTED: dict[str, tuple[str, ...]] = {"cartesia": ("speed", "volume"), "sarvam": ("speed", "volume", "pitch", "variation")}
 STYLES = ("friendly", "respectful", "quick", "professional", "calm_caring", "cheerful", "confident")
 ADDRESSES = ("andi", "sir", "madam")   # `auto` is also valid everywhere; only Telugu has the three words
-SAVEABLE_ADDRESSES = ("auto", "andi")   # sir and madam are for listening: a call never calls everybody sir or everybody madam (the owner's rule of 1 Dec 2026)
+# (2 Dec 2026, owner: sir and madam are SAVABLE: a business may fix the title for every caller; `auto` stays the default: the call decides once the person's gender is clear)
+CALLER_ADDRESS_OF = {"andi": "andi_only", "sir": "sir", "madam": "madam"}   # address option -> the workspace's `caller_address`; `auto` = null (when_clear)
+ADDRESS_OF_CALLER = {value: key for key, value in CALLER_ADDRESS_OF.items()}
 RUNAWAY_PER_MINUTE = 30   # renders a minute per workspace (cache hits do not count): a bug loop or a script, never a person
 CACHE_SIZE = 256
 HEARD_HOURS = 24
@@ -82,13 +94,23 @@ def _round(value: float, step: float) -> float:
     return round(round(value / step) * step, 4)
 
 
+def snap(name: str, value: float) -> float | None:
+    """The nearest fixed step of a control; None when the nearest is "Normal" (the voice's own value). A tie goes to the step nearer the normal one."""
+    default = CONTROLS[name][3]
+    anchors = [(default if v is None else v, v) for _i, _l, v in STEPS[name]]
+    return min(anchors, key=lambda a: (round(abs(a[0] - value), 6), round(abs(a[0] - default), 6)))[1]
+
+
 def supported_for(provider: str) -> tuple[str, ...]:
     return SUPPORTED.get(provider, ())
 
 
 def controls_for(voice: CatalogueVoice) -> dict[str, Any]:
     """The `controls` object of a voice in the list (a control is drawn only if it is a key here)."""
-    out: dict[str, Any] = {name: {"min": lo, "max": hi, "step": step, "default": default} for name, (lo, hi, step, default) in CONTROLS.items() if name in supported_for(voice.provider)}
+    out: dict[str, Any] = {
+        name: {"min": lo, "max": hi, "step": step, "default": default, "steps": [{"id": i, "label": label, "value": v} for i, label, v in STEPS[name]]}
+        for name, (lo, hi, step, default) in CONTROLS.items() if name in supported_for(voice.provider)
+    }
     if voice.language == "te":
         out["address"] = ["auto", *ADDRESSES]
     out["style"] = ["auto", *STYLES]
@@ -112,18 +134,18 @@ def parse(raw: Mapping[str, Any], voice: CatalogueVoice, *, saving: bool = False
             continue
         if name not in supported_for(voice.provider):
             raise OptionError("option_not_supported", f"This voice has no {name} setting.", [name])
+        if isinstance(value, str) and value in {i for i, _l, _v in STEPS[name]}:   # a button's id ("faster") is as good as its number
+            values[name] = next(v for i, _l, v in STEPS[name] if i == value)
+            continue
         if isinstance(value, bool) or not isinstance(value, int | float):
-            raise OptionError("option_out_of_range", f"{name} must be a number.", [name], {"min": lo, "max": hi})
-        rounded = _round(float(value), step)
-        if not lo - 1e-9 <= rounded <= hi + 1e-9:
+            raise OptionError("option_out_of_range", f"{name} must be a number or one of its buttons.", [name], {"min": lo, "max": hi})
+        if not lo - 1e-9 <= float(value) <= hi + 1e-9:
             raise OptionError("option_out_of_range", f"{name} must be between {lo:g} and {hi:g}.", [name], {"min": lo, "max": hi})
-        values[name] = rounded
+        values[name] = snap(name, float(value))
     address = raw.get("address")
     address = "auto" if address is None else address
     if address not in ("auto", *ADDRESSES) or (address != "auto" and voice.language != "te"):
         raise OptionError("option_not_supported", "This voice has no such way to address the caller.", ["address"])
-    if saving and address not in SAVEABLE_ADDRESSES:
-        raise OptionError("address_not_saveable", "Sir and madam are used only when the call knows who is speaking.", ["address"])
     style = raw.get("style")
     style = "auto" if style is None else style
     if style not in ("auto", *STYLES):
@@ -202,6 +224,8 @@ def script_for(language: str, style: str, address: str, opening: str) -> list[Sc
     style = style if style in STYLES else "friendly"
     word = _WORD.get(address, _WORD["auto"]) if lang == "te" else ""
     caller1, reply1, caller2, reply2 = _BODY[lang]
+    if lang == "te" and address in ("sir", "madam"):
+        opening = address_mod.with_title(opening, address_mod.FIXED_TITLES[address][0])   # a fixed title is used from the first line
     return [
         ScriptLine("assistant", opening, True, "opening"),
         ScriptLine("caller", caller1, False),
@@ -219,6 +243,25 @@ def preview_id(voice_id: str, options: Options, style: str, script: list[ScriptL
 
 
 # ---------------------------------------------------------------------------------------------------------------------------------- saved options (the Talk training document)
+def option_presets() -> list[dict[str, Any]]:
+    """The quick presets the owner has approved BY EAR (DATA in voices.json: `approved`): Calm, Warm, Quick. They only FILL the buttons; each carries its numbers per provider (only values that are button steps) and a style. The owner's ear decides which stay and what they say."""
+    from app.conversation.voices import DEFAULT_FILE
+
+    raw = json.loads(DEFAULT_FILE.read_text(encoding="utf-8")).get("option_presets") or []
+    out: list[dict[str, Any]] = []
+    for item in raw:
+        if not isinstance(item, dict) or item.get("approved") is not True:
+            continue
+        per: dict[str, dict[str, Any]] = {}
+        for provider, options in (item.get("options") or {}).items():
+            checked = {name: options[name] for name in CONTROLS if options.get(name) is not None and name in supported_for(provider) and options[name] in {v for _i, _l, v in STEPS[name]}}
+            if options.get("style") in STYLES:
+                checked["style"] = options["style"]
+            per[provider] = checked
+        out.append({"id": str(item["id"]), "label": str(item["label"]), "approved": True, "options": per})
+    return out
+
+
 def saved_for(training: Mapping[str, Any] | None, choices: Mapping[str, str]) -> dict[str, tuple[str, Options]]:
     """{language: (voice id, Options)} the workspace saved with a voice, kept only while that voice is still the chosen one for the language."""
     out: dict[str, tuple[str, Options]] = {}
@@ -228,7 +271,7 @@ def saved_for(training: Mapping[str, Any] | None, choices: Mapping[str, str]) ->
     for language, one in doc.items():
         if not isinstance(one, Mapping) or choices.get(str(language)) != one.get("voice_id"):
             continue
-        address = "andi" if (training or {}).get("caller_address") == "andi_only" else "auto"
+        address = ADDRESS_OF_CALLER.get(str((training or {}).get("caller_address")), "auto")
         out[str(language)] = (str(one["voice_id"]), Options(one.get("speed"), one.get("volume"), one.get("pitch"), one.get("variation"), address if str(language) == "te" else "auto", "auto"))
     return out
 
@@ -320,7 +363,7 @@ class VoiceOptionsPreview:
         base.pace = workspace_speed
         base.style = style if style != "auto" else None
         base.options = {voice.language: (voice.id, options)}
-        titles = ("సార్", "మేడం") if options.address in ("sir", "madam") else ()
+        titles = address_mod.FIXED_TITLES.get(options.address, ())
         base.address_allow = titles
         tts = GuardedTts(base, list(never_say), call_titles=titles)   # no goal tone: the same guard an incoming call has
         rate = base.sample_rate

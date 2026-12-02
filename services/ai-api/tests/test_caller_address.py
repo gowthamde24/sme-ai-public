@@ -43,9 +43,10 @@ def test_the_choice_and_its_default(saved: object, expected: str) -> None:
     assert call_titles(saved) == (CALL_TITLES_TE if expected == "when_clear" else ())
 
 
-def test_the_choice_is_saved_in_the_document_and_only_these_two_words_are_accepted() -> None:
+def test_the_choice_is_saved_in_the_document_and_only_these_four_words_are_accepted() -> None:
     assert TalkTraining.model_validate({"caller_address": "andi_only"}).caller_address == "andi_only" and TalkTraining().caller_address is None
-    for bad in ("always_sir", "sir", "", 1):
+    assert TalkTraining.model_validate({"caller_address": "sir"}).caller_address == "sir" and TalkTraining.model_validate({"caller_address": "madam"}).caller_address == "madam"   # 2 Dec 2026: a fixed title for every caller
+    for bad in ("always_sir", "boss", "", 1):
         with pytest.raises(ValueError):
             TalkTraining.model_validate({"caller_address": bad})
 

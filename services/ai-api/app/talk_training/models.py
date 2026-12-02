@@ -127,7 +127,7 @@ class TalkTraining(_Strict):
     background: Literal["off", "quiet_office", "busy_office", "call_centre", "shop", "market", "showroom", "clinic_reception", "home", "street"] | None = None   # the quiet bed under the assistant's voice on calls (app/telephony/ambience.py BACKGROUNDS: all ten; 1 Dec 2026: seven of them could not be saved); None = not chosen: off
     background_volume_db: Annotated[StrictInt, Field(ge=-36, le=-14)] | None = None   # how loud that bed is (ambience.VOLUME_*); None = not chosen: the default level
     voice_options: dict[Literal["te", "hi", "kn", "en"], VoiceOptionsDoc] = {}   # what the workspace set beside its chosen voice (docs/contracts/voice-options-preview.md): kept only while that voice is the chosen one
-    caller_address: Literal["when_clear", "andi_only"] | None = None   # Telugu calls: సార్ / మేడం once clear (None = this, the default), or only అండీ
+    caller_address: Literal["when_clear", "andi_only", "sir", "madam"] | None = None   # Telugu calls: సార్ / మేడం once clear (None = this, the default), only అండీ, or the business's fixed title for every caller (sir, madam)
     say_ai_when_greeting: bool | None = None   # "Say 'AI assistant' when greeting" (owner, 20 Nov 2026; app/opening/greeting.py): None = not chosen = OFF (the name only). The honest answer when asked is never a setting.
     ai_off_undertaking: dict[str, str] | None = None   # written by the server only (app/talk_training/repository.py): when and who accepted the undertaking that allows the AI mention to be switched off
     follow_up_with: FollowUpDoc | None = None   # None: not chosen = the business type's default (the owner, or the team for a clinic or a school)
