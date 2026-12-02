@@ -284,7 +284,7 @@ def phone_parts(bv: BrowserVoice, business: str, language: str, llm_choice: str,
     tts.follow_up = follow_up
     parts = Parts(
         follow_up=follow_up,
-        stt_for=lambda lang: SarvamRealtimeStt(bv.sarvam_key, language=lang, silence_ms=OWNER_SILENCE_MS, mode=stt_mode_for(lang, bv.stt_modes)),
+        stt_for=lambda lang: SarvamRealtimeStt(bv.sarvam_key, language=lang, model=bv.stt_model, silence_ms=OWNER_SILENCE_MS, mode=stt_mode_for(lang, bv.stt_modes)),
         tts=tts,
         llm=llm,
         system_for=lambda lang: goal_prompt(lang) if outbound is not None and outbound.goal else persona.system_prompt(business=business, assistant=assistant or persona.DEFAULT_ASSISTANT, language=lang, purpose=outbound.purpose if outbound else "inbound", goal=outbound.goal if outbound else None, facts=list(pack.facts) if pack is not None else [], allow_prices=bool(pack is not None and pack.has_prices), customer_first_name=None, training=training, visit_slots=visit_labels,

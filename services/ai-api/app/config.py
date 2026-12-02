@@ -705,6 +705,9 @@ class Settings(BaseSettings):
     browser_voice_day_seconds: int = 7200
     # "hi=transcribe,ml=verbatim": the recogniser mode per language, over the built-in defaults
     browser_voice_stt_modes: str = ""
+    # Sarvam realtime recogniser of live calls and owner talk (STT_REALTIME_MODEL); the default is the old one.
+    # Sarvam's docs call v3-realtime legacy and name v4 (2 Dec 2026): flip on staging only
+    stt_realtime_model: Literal["saaras:v3-realtime", "saaras:v4"] = "saaras:v3-realtime"
     browser_voice_day_tts_chars: int = 12000
     browser_voice_sessions_per_minute: int = 6
     # who answers the short turns: claude (the approved model, LLM_MODEL) or sarvam (105b:

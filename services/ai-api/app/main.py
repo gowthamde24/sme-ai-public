@@ -1530,6 +1530,7 @@ def _browser_voice(settings: Settings, config: AuthConfig) -> BrowserVoice | Non
         fast_model=settings.llm_model or "",
         turn_model=model,
         stt_modes=parse_stt_modes(settings.browser_voice_stt_modes),
+        stt_model=settings.stt_realtime_model,
         limits=limits,
         ledger=Ledger(limits, PostgrestUsageStore(config.rest_url, config.anon_key)),
         fillers=FillerBank.from_disk(),
