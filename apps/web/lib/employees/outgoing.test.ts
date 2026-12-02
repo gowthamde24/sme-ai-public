@@ -104,3 +104,13 @@ describe("the practice socket, rehearsing an outgoing call", () => {
     expect(m({ do_not_call: "unsure" })).toEqual({ type: "practice_outcome", doNotCall: "unsure" });
   });
 });
+
+describe("an agreement older than a year is asked for again (C1, 2 Dec 2026)", () => {
+  it("365 days is fine, 366 is not; a day in the future still is not", () => {
+    const today = "2026-12-02";
+    expect(agreementProblem({ how: "phone", agreedOn: "2025-12-02", words: null }, today)).toBeNull();
+    expect(agreementProblem({ how: "phone", agreedOn: "2025-12-01", words: null }, today)).toBe("incomplete");
+    expect(agreementProblem({ how: "phone", agreedOn: "2026-12-03", words: null }, today)).toBe("incomplete");
+    expect(agreementProblem({ how: "phone", agreedOn: "2026-11-01", words: null }, today)).toBeNull();
+  });
+});

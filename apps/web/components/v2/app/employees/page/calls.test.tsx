@@ -47,7 +47,7 @@ describe("Calls to people", () => {
     await loaded();
     const rows = [...document.querySelectorAll('[data-part="calls-person"]')].map((r) => r.textContent ?? "");
     expect(rows[0]).toContain("Can be called");
-    expect(rows[1]).toContain("Not called: the calling rules do not allow it yet");
+    expect(rows[1]).toContain("Not called: the agreement is missing or older than a year, or a safety check could not be made");
     expect(rows[1]).toContain("Agreed: On the phone");
     expect(rows[1]).not.toContain("Can be called");
     expect(rows[2]).toContain("Not called: on your do-not-call list");

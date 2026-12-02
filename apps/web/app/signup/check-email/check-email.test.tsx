@@ -10,6 +10,7 @@ vi.mock("@/lib/supabase/server", () => ({ createSupabaseServerClient: async () =
 const apiPublic = vi.fn();
 vi.mock("@/lib/api/client", async (orig) => ({ ...(await orig<typeof import("@/lib/api/client")>()), apiPublicRequest: (...a: unknown[]) => apiPublic(...a) }));
 
+import { ApiRequestError } from "@/lib/api/client";
 import { parseDelivery } from "@/lib/api/signup-delivery";
 import { maskedAddress, readSignupMail, SIGNUP_MAIL_COOKIE } from "@/lib/auth/signup-mail";
 
@@ -78,6 +79,20 @@ describe("the check-your-e-mail page", () => {
     const html = await page();
     expect(html).toContain("Nothing arrived?");
     expect(html).toContain("Send it again");
+  });
+  it("too many asks (429, 20 an hour for one caller address), a bad address (422) or a route that is off (404) all read as unknown: the usual page, never an error shown", async () => {
+    jar.set(SIGNUP_MAIL_COOKIE, "ravi@example.com");
+    for (const status of [429, 422, 404]) {
+      apiPublic.mockRejectedValue(new ApiRequestError(status, status === 429 ? "rate_limited" : "x", "x"));
+      const html = await page();
+      expect(html, String(status)).toContain("Nothing arrived?");
+      expect(html, String(status)).not.toContain('data-part="bounced"');
+    }
+  });
+  it("'blocked' (the address is on the sending block list) is shown as a bounce, in the same plain words", async () => {
+    jar.set(SIGNUP_MAIL_COOKIE, "ravi@example.com");
+    apiPublic.mockResolvedValue({ email_delivery: "blocked" });
+    expect(await page()).toContain('data-part="bounced"');
   });
   it("no cookie (another browser, an hour later): nothing about any address", async () => {
     const html = await page();

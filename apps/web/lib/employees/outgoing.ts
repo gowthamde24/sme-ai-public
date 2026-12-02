@@ -38,12 +38,14 @@ export function indianMobile(typed: string): string {
   return m ? `+91${m[1]}` : t;
 }
 
-/** A recorded agreement is complete only with how and the day; a day that is not a real day, or is after `today` (YYYY-MM-DD, India), is not accepted. */
+/** A recorded agreement is complete only with how and the day; a day that is not a real day, is after `today` (YYYY-MM-DD, India) or is more than a year before it, is not accepted. */
 export function agreementProblem(a: Agreement, today: string): "incomplete" | null {
   if (a.how === null && a.agreedOn === null) return null; // listed, not called
   if (a.how === null || a.agreedOn === null || !/^\d{4}-\d{2}-\d{2}$/.test(a.agreedOn) || a.agreedOn > today) return "incomplete";
   const d = new Date(`${a.agreedOn}T00:00:00Z`);
-  return Number.isNaN(d.getTime()) || d.toISOString().slice(0, 10) !== a.agreedOn ? "incomplete" : null;
+  if (Number.isNaN(d.getTime()) || d.toISOString().slice(0, 10) !== a.agreedOn) return "incomplete";
+  // C1, 2 Dec 2026 (after the independent review): an agreement older than 365 days is asked for again
+  return (Date.parse(`${today}T00:00:00Z`) - d.getTime()) / 86_400_000 > 365 ? "incomplete" : null;
 }
 export const todayInIndia = (now: Date = new Date()): string => new Date(now.getTime() + 330 * 60_000).toISOString().slice(0, 10);
 

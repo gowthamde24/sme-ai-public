@@ -25,7 +25,7 @@ import { requireUser } from "@/lib/auth/session";
 import { setupFlowScreens } from "@/lib/screens/flag";
 
 /** The closed words a refusal can be drawn as (`sf.err.*`): C1's setup-flow.md codes, plus our own. */
-export type FlowError = "forbidden" | "mfa" | "invalid" | "down" | "plan_not_allowed" | "nobody_ready" | "outbound_off" | "not_approved" | "too_many_people" | "planner_unavailable" | "ai_limit" | "not_approvable" | "stale";
+export type FlowError = "forbidden" | "mfa" | "invalid" | "down" | "plan_not_allowed" | "plan_too_short" | "plan_too_long" | "plan_limit" | "nobody_ready" | "outbound_off" | "not_approved" | "too_many_people" | "planner_unavailable" | "ai_limit" | "not_approvable" | "stale";
 export type FlowReply = { ok: true; flow: SetupFlow; results: FlowResults | null } | { ok: false; error: FlowError };
 
 const CODES: readonly string[] = ["plan_not_allowed", "nobody_ready", "outbound_off", "not_approved", "too_many_people", "planner_unavailable", "ai_limit", "not_approvable"];
@@ -49,6 +49,9 @@ function refused(error: unknown): FlowReply {
   if (error instanceof ApiRequestError) {
     const word = error.reason ?? error.code;
     if (word === "mfa_required") return { ok: false, error: "mfa" };
+    // C1, 2 Dec 2026: ten new plans an hour for a workspace (`429 ai_limit`, reason plan_limit_reached); a refused sentence says why (too_short, too_long, not_allowed)
+    if (word === "plan_limit_reached") return { ok: false, error: "plan_limit" };
+    if (error.code === "plan_not_allowed") return { ok: false, error: error.reason === "too_short" ? "plan_too_short" : error.reason === "too_long" ? "plan_too_long" : "plan_not_allowed" };
     if (CODES.includes(word)) return { ok: false, error: word as FlowError };
     if (error.status === 403) return { ok: false, error: "forbidden" };
     if (word === "plan_conflict" || word === "not_editable") return { ok: false, error: "stale" };
@@ -59,12 +62,12 @@ function refused(error: unknown): FlowReply {
 }
 const back = (tenantId: string) => revalidatePath(`/app/tenants/${tenantId}/my-assistant/setup-flow`);
 
-export async function startFlowAction(tenantId: string, sentence: string, channel: string): Promise<FlowReply> {
+export async function startFlowAction(tenantId: string, sentence: string, channel: string, requestId?: string): Promise<FlowReply> {
   const g = await gate(tenantId, false);
   if (typeof g === "string") return { ok: false, error: g };
   if (!(FLOW_CHANNELS as readonly string[]).includes(channel)) return { ok: false, error: "invalid" };
   try {
-    const flow = await createSetupFlow(g.token, tenantId, sentence, channel as FlowChannel);
+    const flow = await createSetupFlow(g.token, tenantId, sentence, channel as FlowChannel, typeof requestId === "string" ? requestId : undefined);
     back(tenantId);
     return { ok: true, flow, results: null };
   } catch (error) {

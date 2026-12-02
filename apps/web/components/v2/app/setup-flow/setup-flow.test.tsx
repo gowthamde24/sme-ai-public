@@ -93,7 +93,8 @@ describe("the screen: Tell, Review, Approve, Results", () => {
     fireEvent.change(screen.getByLabelText("Say what you want done, in one sentence."), { target: { value: "Remind everyone with a visit tomorrow" } });
     fireEvent.change(screen.getByLabelText("How"), { target: { value: "call" } });
     await act(async () => fireEvent.click(go));
-    expect(a.start).toHaveBeenCalledWith("Remind everyone with a visit tomorrow", "call");
+    // the form's own request id goes along: a second press of the button is the same request
+    expect(a.start).toHaveBeenCalledWith("Remind everyone with a visit tomorrow", "call", expect.stringMatching(/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/));
     expect(await screen.findByText("Ready to review")).toBeInTheDocument();
   });
   it("Review: three boxes with the counts and the reasons; a person who is not ready is named with the reason and cannot be sent to", () => {
@@ -104,6 +105,9 @@ describe("the screen: Tell, Review, Approve, Results", () => {
     expect(screen.getAllByLabelText(/^Question \d$/)).toHaveLength(2);
     expect(screen.getByText("Sample maroon saree", { selector: "span.text-sm" })).toBeInTheDocument();
     expect(document.querySelector('[data-part="sf-approve"]')).toHaveTextContent("I will call or message only these people, only between 10 am and 9 pm, and stop for anyone who says no.");
+    // the word list is a best-effort filter, never a guarantee: the owner is the check, and the screen says so (never "cannot be asked")
+    expect(document.querySelector('[data-part="sf-check"]')).toHaveTextContent("You are the check: read the sentence and every question above before you approve. Nothing is checked for you.");
+    expect(document.body.textContent ?? "").not.toMatch(/cannot be asked|cannot ask|never asks/i);
   });
   it("Save sends the edited questions, the photos kept and, only when someone was taken off, who was taken off", async () => {
     const a = actions();

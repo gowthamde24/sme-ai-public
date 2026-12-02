@@ -18,11 +18,11 @@ And 8 more people.
 <textarea label="Question 2" disabled maxlength=200 value="Which time suits you, morning or evening?">
 [button type=button disabled: Remove]
 [button type=button disabled: Add a question]
-3 to 200 characters each. Never a price, an offer or a payment: money always asks you.
+3 to 200 characters each. Do not put a price, an offer or a payment in a question: money always asks you. You read every line before you approve.
 {label="Photos"}
 ## Photos
 - Sample maroon saree Sample maroon saree
 [button type=button disabled: Save changes]
 {label="Approve"}
 ## Approve
-I will call or message only these people, only between 10 am and 9 pm, and stop for anyone who says no. Only the owner can approve and start.
+I will call or message only these people, only between 10 am and 9 pm, and stop for anyone who says no. You are the check: read the sentence and every question above before you approve. Nothing is checked for you. Only the owner can approve and start.

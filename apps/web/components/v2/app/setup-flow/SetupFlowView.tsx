@@ -9,7 +9,7 @@ import { alertBox, btnMain, btnQuiet, fieldHelp, noteBox, okBox, pageH2 } from "
 import { makeT, type Words } from "../words";
 
 export type FlowActions = {
-  start: (sentence: string, channel: string) => Promise<FlowReply>;
+  start: (sentence: string, channel: string, requestId: string) => Promise<FlowReply>;
   save: (flowId: string, patch: PlanPatch) => Promise<FlowReply>;
   approve: (flowId: string) => Promise<FlowReply>;
   run: (flowId: string) => Promise<FlowReply>;
@@ -32,6 +32,8 @@ export function SetupFlowView({ words, initial, results: initialResults, canWrit
   const [busy, startBusy] = useTransition();
   const [sentence, setSentence] = useState("");
   const [channel, setChannel] = useState<FlowChannel>("either");
+  // one id for this form: a second press of "Make a plan" is the same request (C1 answers the same flow, no second model call); a new id after a plan was made
+  const [requestId, setRequestId] = useState(() => crypto.randomUUID());
   const [questions, setQuestions] = useState<string[]>(initial?.questions ?? []);
   const [dropPeople, setDropPeople] = useState<ReadonlySet<string>>(new Set());
   const [dropPhotos, setDropPhotos] = useState<ReadonlySet<string>>(new Set());
@@ -77,7 +79,7 @@ export function SetupFlowView({ words, initial, results: initialResults, canWrit
       className="flex flex-col gap-3"
       onSubmit={(e) => {
         e.preventDefault();
-        if (actions) go(() => actions.start(sentence, channel));
+        if (actions) go(() => actions.start(sentence, channel, requestId), (r) => r.ok && setRequestId(crypto.randomUUID()));
       }}
     >
       <label htmlFor="sf-sentence" className="text-base font-semibold">
@@ -254,6 +256,9 @@ export function SetupFlowView({ words, initial, results: initialResults, canWrit
                 {t("sf.approve.h")}
               </h2>
               <p className="m-0 text-base">{t("sf.approve.text")}</p>
+              <p data-part="sf-check" className="m-0 text-base font-semibold">
+                {t("sf.approve.check")}
+              </p>
               {flow.state !== "reviewing" ? <p className={fieldHelp}>{t("sf.approve.first")}</p> : null}
               {isOwner ? (
                 <button type="button" className={btnMain} disabled={!live || busy || flow.state !== "reviewing" || flow.people.ready === 0} onClick={() => actions && go(() => actions.approve(flow.id))}>

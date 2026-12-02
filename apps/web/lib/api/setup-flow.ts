@@ -147,10 +147,12 @@ export function planBody(p: PlanPatch): Record<string, unknown> {
 }
 const post = (token: string, path: string, body?: unknown) => apiRequest(path, token, { method: "POST", ...(body === undefined ? {} : { body: JSON.stringify(body) }) });
 
-export async function createSetupFlow(token: string, tenantId: string, sentence: string, channel: FlowChannel): Promise<SetupFlow> {
+/** `id` (a uuid made once for the form) makes a repeated press the same request: C1 answers the same flow without asking the model again (2 Dec 2026). */
+export async function createSetupFlow(token: string, tenantId: string, sentence: string, channel: FlowChannel, id?: string): Promise<SetupFlow> {
   const s = sentence.trim();
   if (s.length < SENTENCE.min || s.length > SENTENCE.max) bad("sentence");
-  return parseSetupFlow(await post(token, base(tenantId), { sentence: s, channel: oneOf(channel, FLOW_CHANNELS, "channel") }));
+  if (id !== undefined && !isCanonicalUuid(id)) bad("request id");
+  return parseSetupFlow(await post(token, base(tenantId), { sentence: s, channel: oneOf(channel, FLOW_CHANNELS, "channel"), ...(id ? { id } : {}) }));
 }
 export const listSetupFlows = async (token: string, tenantId: string): Promise<FlowPage> => parseFlowPage(await apiRequest(`${base(tenantId)}?limit=10`, token));
 export const getSetupFlow = async (token: string, tenantId: string, flowId: string): Promise<SetupFlow> => parseSetupFlow(await apiRequest(flowPath(tenantId, flowId), token));
