@@ -105,7 +105,7 @@ function Connectable({ words, row, isOwner, actions }: { words: Words; row: Prov
         {caps.map(([k, on]) => (
           <li key={k} data-cap={k} data-on={on ? "1" : "0"} className={on ? "" : "text-muted"}>
             {on ? "✓ " : "– "}
-            {t(k)}
+            {t(on ? k : (`${k}.off` as typeof k))}
           </li>
         ))}
       </ul>

@@ -2,6 +2,7 @@
 
 import { cardBox } from "../Card";
 import { telHref as telOf } from "@/components/v2/app/prospects/ProspectContact";
+import { telHref } from "@/lib/calls/call-back";
 import { queueSafe } from "../robust/offline-queue";
 import { DictTextarea } from "../voice-input/Dictatable";
 import { ArrowRight, CalendarDays, Check, FileText, MessageCircle, Phone } from "lucide-react";
@@ -598,7 +599,12 @@ function PersonCard({ c, ctx }: { c: Extract<NeedsCard, { type: "person" }>; ctx
   if (ctx.compact && !open) {
     return (
       <CompactRow cardKey={c.key} tone={tone} label={say(words, `${badge}.row`)} title={title} reason={owed ? owed.why : gist} amount={c.visitAt ? indiaClock(c.visitAt) : null} at={c.at} ctx={ctx} onOpen={() => setOpen(true)}>
-        {first ? (
+        {c.callBack ? (
+          // the caller's number (C1, 1 Dec 2026): the way to call them back, right in the row (Owner, Admin, Sales only: the API sends it to nobody else)
+          <a href={telHref(c.callBack.phone)} data-part="row-call" className={rowPrimary} aria-label={say(words, "cb.call", { number: c.callBack.phone })}>
+            {say(words, "today.act.callback")}
+          </a>
+        ) : first ? (
           <Link prefetch={false} href={first.href} className={rowPrimary}>
             {first.label}
           </Link>

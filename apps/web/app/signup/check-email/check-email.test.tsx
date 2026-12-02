@@ -64,12 +64,12 @@ describe("the check-your-e-mail page", () => {
     jar.set(SIGNUP_MAIL_COOKIE, "ravi@example.com");
     apiPublic.mockResolvedValue({ email_delivery: "bounced" });
     const bounced = await page();
-    expect(bounced).toContain("We could not deliver the e-mail to that address. Check that it is spelt right, or use a different address.");
-    expect(bounced).toContain("Use a different e-mail");
+    expect(bounced).toContain("We could not deliver the email to that address. Check that it is spelt right, or use a different address.");
+    expect(bounced).toContain("Use a different email");
     expect(bounced).not.toContain("Send it again");
     apiPublic.mockResolvedValue({ email_delivery: "delayed" });
     const delayed = await page();
-    expect(delayed).toContain("The e-mail is taking longer than usual. You can ask for it again.");
+    expect(delayed).toContain("The email is taking longer than usual. You can ask for it again.");
     expect(delayed).toContain("Send it again");
   });
   it("a delivery route that is off or fails reads as unknown: the usual page, still with its buttons", async () => {

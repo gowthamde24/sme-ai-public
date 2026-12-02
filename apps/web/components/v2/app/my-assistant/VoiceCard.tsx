@@ -279,7 +279,7 @@ export function VoiceCard({ words, uiLang, picker, languages, first, langNames, 
   const categories = SOUNDS_LIKE.filter((c) => mine.some((v) => v.soundsLike === c));
   const chosenSounds = sounds !== null && categories.includes(sounds) ? sounds : null;
   // recommended first (and the one in use, whatever it is); everything else behind "See all voices (N)"; a language with no recommended voice shows them all
-  const shownFirst = chosenSounds ? mine.filter((v) => v.soundsLike === chosenSounds) : mine.some((v) => v.recommended) ? mine.filter((v) => v.recommended || v.id === inUse) : mine;
+  const shownFirst = chosenSounds ? mine.filter((v) => v.soundsLike === chosenSounds) : mine.some((v) => v.recommended) ? mine.filter((v) => v.recommended || v.tuned === true || v.id === inUse) : mine;
   const hiddenRest = chosenSounds ? [] : mine.filter((v) => !shownFirst.includes(v));
   return (
     <section data-part="mya-voice-card" aria-labelledby="vc-h" className="flex flex-col gap-5 rounded-xl border border-line bg-surface p-4 md:p-5">

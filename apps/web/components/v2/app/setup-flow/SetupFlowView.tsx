@@ -222,7 +222,7 @@ export function SetupFlowView({ words, initial, results: initialResults, canWrit
           ) : null}
 
           {editable ? (
-            <section aria-labelledby="sf-approve" data-part="sf-approve" className={`${noteBox} flex flex-col gap-3`}>
+            <section aria-labelledby="sf-approve" data-part="sf-approve" className="flex flex-col gap-3 border-t border-line pt-4">
               <h2 id="sf-approve" className={`${pageH2} !mt-0`}>
                 {t("sf.approve.h")}
               </h2>
@@ -242,7 +242,7 @@ export function SetupFlowView({ words, initial, results: initialResults, canWrit
       )}
 
       {flow.state === "approved" ? (
-        <section data-part="sf-run" className={`${noteBox} flex flex-col gap-3`}>
+        <section data-part="sf-run" className="flex flex-col gap-3 border-t border-line pt-4">
           <p className="m-0 text-base">{t("sf.run.text")}</p>
           {isOwner ? (
             <div className="flex flex-wrap gap-3">

@@ -1259,7 +1259,7 @@
   }
  },
  "checkemail.different": {
-  "en": "Use a different e-mail",
+  "en": "Use a different email",
   "te": "వేరే ఈమెయిల్ వాడండి",
   "hi": "दूसरा ईमेल इस्तेमाल करें",
   "kn": "ಬೇರೆ ಈಮೇಲ್ ಬಳಸಿ",
@@ -1270,7 +1270,7 @@
   }
  },
  "checkemail.bounced": {
-  "en": "We could not deliver the e-mail to that address. Check that it is spelt right, or use a different address.",
+  "en": "We could not deliver the email to that address. Check that it is spelt right, or use a different address.",
   "te": "ఆ అడ్రస్‌కి ఈమెయిల్ చేర్చలేకపోయాం. స్పెల్లింగ్ సరైనదో చూడండి, లేదా వేరే అడ్రస్ వాడండి.",
   "hi": "उस पते पर ईमेल नहीं पहुँचा सके। जाँचिए कि वर्तनी सही है, या दूसरा पता इस्तेमाल कीजिए।",
   "kn": "ಆ ವಿಳಾಸಕ್ಕೆ ಈಮೇಲ್ ತಲುಪಿಸಲು ಆಗಲಿಲ್ಲ. ಕಾಗುಣಿತ ಸರಿಯಿದೆಯೇ ನೋಡಿ, ಅಥವಾ ಬೇರೆ ವಿಳಾಸ ಬಳಸಿ.",
@@ -1281,7 +1281,7 @@
   }
  },
  "checkemail.delayed": {
-  "en": "The e-mail is taking longer than usual. You can ask for it again.",
+  "en": "The email is taking longer than usual. You can ask for it again.",
   "te": "ఈమెయిల్ రావడానికి మామూలు కంటే ఎక్కువ సమయం పడుతోంది. మళ్లీ అడగవచ్చు.",
   "hi": "ईमेल आने में सामान्य से ज़्यादा समय लग रहा है। आप इसे फिर से माँग सकते हैं।",
   "kn": "ಈಮೇಲ್ ಬರಲು ಸಾಮಾನ್ಯಕ್ಕಿಂತ ಹೆಚ್ಚು ಸಮಯ ಹಿಡಿಯುತ್ತಿದೆ. ಮತ್ತೆ ಕೇಳಬಹುದು.",

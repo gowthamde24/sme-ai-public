@@ -151389,5 +151389,38 @@
    "hi": "draft",
    "kn": "draft"
   }
+ },
+ "wp.cap.receive.off": {
+  "en": "Does not show your customers' replies",
+  "te": "మీ కస్టమర్ల రిప్లైలు చూపించదు",
+  "hi": "आपके ग्राहकों के जवाब नहीं दिखाता",
+  "kn": "ನಿಮ್ಮ ಗ್ರಾಹಕರ ಉತ್ತರಗಳನ್ನು ತೋರಿಸುವುದಿಲ್ಲ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "wp.cap.status.off": {
+  "en": "Does not show delivered and read",
+  "te": "delivered, read చూపించదు",
+  "hi": "delivered और read नहीं दिखाता",
+  "kn": "delivered, read ತೋರಿಸುವುದಿಲ್ಲ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "wp.cap.send.off": {
+  "en": "Does not send approved templates",
+  "te": "approve అయిన టెంప్లేట్‌లు పంపదు",
+  "hi": "approve हुए टेम्पलेट नहीं भेजता",
+  "kn": "approve ಆದ ಟೆಂಪ್ಲೇಟ್‌ಗಳನ್ನು ಕಳುಹಿಸುವುದಿಲ್ಲ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
  }
 }
