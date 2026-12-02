@@ -30,7 +30,7 @@ Paste this form into any page of your website. Each answer becomes a lead. Nothi
 [button type=button: Set it up]
 {label="Google Sheets"}
 ## Google Sheets
-Keep a sheet in sync: new rows become leads. [Set up a sheet in Add leads](/app/tenants/22222222-2222-2222-2222-222222222222/import)
+Keep a sheet in sync: new rows become leads. [Set up a sheet in Add leads](/app/tenants/22222222-2222-2222-2222-222222222222/import?source=sheet)
 {label="Zapier, n8n or Make"}
 ## Zapier, n8n or Make
 Send leads from any other tool to this address. Nothing set up yet.

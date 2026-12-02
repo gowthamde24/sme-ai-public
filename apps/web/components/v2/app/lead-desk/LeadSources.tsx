@@ -182,7 +182,7 @@ export function LeadSources({ words, base, test, sources: initial, unparsed: ini
 
               {card.kind === null ? (
                 <p className="mt-3">
-                  <Link href={`${base}/import`} className={btnQuiet}>
+                  <Link href={`${base}/import?source=sheet`} className={btnQuiet}>
                     {t("lsrc.card.sheets.link")}
                   </Link>
                 </p>

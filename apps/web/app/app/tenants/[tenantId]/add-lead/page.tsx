@@ -1,8 +1,9 @@
+import Link from "next/link";
 import { notFound } from "next/navigation";
 
 import { LazyImportScreen } from "@/components/v2/app/lead-desk/LazyImportScreen";
 import { PageTop } from "@/components/v2/app/parts";
-import { pageMain } from "@/components/v2/app/ui";
+import { btnQuiet, pageMain } from "@/components/v2/app/ui";
 import { BRAND_NAME } from "@/design/brand";
 import { wordsFor } from "@/i18n/app-words";
 import { getLang } from "@/i18n/get-lang";
@@ -11,7 +12,7 @@ import { importMode } from "@/lib/lead-desk/imports/source";
 import { createSheetLinkAction, importLeadsAction, previewLeadsAction, readLeadsAction, sheetLinkAction } from "../import-actions";
 import { leadDeskContext } from "../lead-desk-prelude";
 
-export const metadata = { title: `Add a lead · ${BRAND_NAME}` };
+export const metadata = { title: `Add one person · ${BRAND_NAME}` };
 export const dynamic = "force-dynamic";
 
 /**
@@ -30,7 +31,7 @@ export default async function AddLeadRoute({ params }: PageProps<"/app/tenants/[
   const base = `/app/tenants/${tenantId}`;
   return (
     <main className={pageMain} lang={lang}>
-      <PageTop title={words["li.one.title"] ?? "Add a lead"} sub={words["li.one.sub"]} />
+      <PageTop title={words["li.one.heading"] ?? "Add one person"} sub={words["li.one.sub"]} action={<Link href={`${base}/import`} className={btnQuiet}>{words["li.list.heading"] ?? "Add leads from a list"}</Link>} />
       <LazyImportScreen
         one
         words={words}

@@ -53,10 +53,16 @@ const dateText = (iso: string, lang: string): string => (iso ? new Date(iso).toL
 /** The page's box and its heading (the title, the line under it, "?" and "Add a lead"): what a person reads first. It needs no data, so the page sends it before the leads are read. */
 export function LeadsV6Shell({ words, lang, base, help, canAdd, children }: { words: Words; lang: string; base: string; help: ReactNode; canAdd: boolean; children: ReactNode }) {
   const t = makeT(words);
+  // "Add leads" opens the page where a list comes from a file, a Google Sheet, a pasted list or a contacts file; the one-person form is the smaller link beside it (owner's test, 2 Dec 2026: the button opened the one-person form)
   const addLink = canAdd ? (
-    <Link href={`${base}/add-lead`} className={btnQuiet}>
-      {t("lv6.add")}
-    </Link>
+    <>
+      <Link href={`${base}/add-lead`} className="inline-flex min-h-11 items-center text-sm font-semibold text-brand-text underline underline-offset-4" data-part="add-one">
+        {t("lv6.add_one")}
+      </Link>
+      <Link href={`${base}/import`} className={btnQuiet} data-part="add-leads">
+        {t("lv6.add")}
+      </Link>
+    </>
   ) : null;
   return (
     <main className={pageMain} lang={lang} data-part="leads-v6">
@@ -74,7 +80,7 @@ export function LeadsV6Body({ words, lang, base, rows, counts, chip, q, sourceNa
   if (counts.all === 0 && q === "" && !simple?.source) {
     return (
       <div className="mt-8">
-        <EmptyNext title={t("lv6.empty.title")} text={t("lv6.empty.text")} action={{ href: canAdd ? `${base}/add-lead` : base, label: canAdd ? t("lv6.add") : t("lv6.empty.today") }} />
+        <EmptyNext title={t("lv6.empty.title")} text={t("lv6.empty.text")} action={{ href: canAdd ? `${base}/import` : base, label: canAdd ? t("lv6.add") : t("lv6.empty.today") }} />
       </div>
     );
   }

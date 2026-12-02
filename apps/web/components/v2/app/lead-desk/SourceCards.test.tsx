@@ -206,7 +206,7 @@ describe("Lead source cards", () => {
     expect(within(card("indiamart")).getByRole("alert").textContent).toBe("IndiaMART key stopped working: paste a new one");
     expect(within(card("indiamart")).getByRole("button", { name: "Fix it" })).toBeTruthy();
     expect(within(card("missed_calls")).getByText("Not switched on yet. Ask us to switch this on.")).toBeTruthy();
-    expect(within(card("files")).getByRole("link", { name: "Add a file or list" }).getAttribute("href")).toBe("/app/tenants/T/import");
+    expect(within(card("files")).getByRole("link", { name: "Add a file or list" }).getAttribute("href")).toBe("/app/tenants/T/import?source=file");
     expect(within(card("whatsapp")).queryByRole("button")).toBeNull();
   });
   it("the Google Sheet card has ONE link 'Link a sheet' to the import page opened on the Google Sheet source; no 'Add a file or list' button, no empty grey panel (owner's test, 2 Dec 2026)", () => {

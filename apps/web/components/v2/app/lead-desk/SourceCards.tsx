@@ -112,7 +112,7 @@ function CardBody({ card, t, words, post, base, open, onOpen, onChanged, consent
   if (card.kind === "missed_calls" || card.kind === "google_ads" || (card.kind === "email_forward" && card.testLabel !== null)) return <AddressCard card={card} t={t} words={words} post={post} onChanged={onChanged} />;
   // Instagram and Facebook ads that open WhatsApp: nothing to connect here, test or disconnect: it is on when the business's WhatsApp is connected, else the way to connect it
   if (card.kind === "click_to_whatsapp") return card.state === "off" ? <a href={`${base}/integrations`} className={`${btnMain} self-start`}>{t("sc.act.open")}</a> : <More t={t}><CostBox card={card} t={t} post={post} onChanged={onChanged} /></More>;
-  if (card.kind === "files") return <a href={`${base}/import`} className={`${btnMain} self-start`}>{t("sc.act.upload")}</a>;
+  if (card.kind === "files") return <a href={`${base}/import?source=file`} className={`${btnMain} self-start`}>{t("sc.act.upload")}</a>;
   // the Google Sheet card: the API calls its action "upload" like the file card, which has no panel to open here (an EMPTY grey box showed, owner's test 2 Dec 2026). A sheet is linked on the import page, opened at the "Google Sheet" source.
   if (card.kind === "sheets") return <a href={`${base}/import?source=sheet`} className={`${card.status === "connected" ? btnQuiet : btnMain} self-start`}>{card.status === "connected" ? t("sc.manage") : t("sc.act.sheets_link")}</a>;
   if (card.kind === "whatsapp") return card.status === "connected" ? null : <a href={`${base}/integrations`} className={`${btnMain} self-start`}>{t("sc.act.open")}</a>;

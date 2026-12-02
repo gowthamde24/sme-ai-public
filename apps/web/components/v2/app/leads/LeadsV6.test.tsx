@@ -98,6 +98,22 @@ describe("the Leads page (design system v6)", () => {
     expect(screen.getByRole("link", { name: "Back to Today" })).toHaveAttribute("href", "/app/tenants/t1");
     expect(screen.queryByRole("link", { name: "Add leads" })).toBeNull();
   });
+  it("'Add leads' opens the page for a LIST (file, Google Sheet, pasted list, contacts file); 'Add one person' is the smaller link to the one-person form (owner's test, 2 Dec 2026)", () => {
+    render(<LeadsV6 {...props()} />);
+    const header = document.querySelector('[data-part="leads-v6"] header') ?? document.querySelector('[data-part="leads-v6"]')!;
+    expect(within(header as HTMLElement).getByRole("link", { name: "Add leads" })).toHaveAttribute("href", "/app/tenants/t1/import");
+    expect(within(header as HTMLElement).getByRole("link", { name: "Add one person" })).toHaveAttribute("href", "/app/tenants/t1/add-lead");
+    expect(document.querySelector('[data-part="add-one"]')!.className).not.toContain("border"); // a plain link, not a second button
+  });
+  it("the empty page's next step also goes to the list page", () => {
+    render(<LeadsV6 {...props({ rows: [], counts: chipCounts([]) })} />);
+    expect(document.querySelector('[data-part="empty-next"]')!.querySelector("a")).toHaveAttribute("href", "/app/tenants/t1/import");
+  });
+  it("a viewer has neither add link", () => {
+    render(<LeadsV6 {...props({ canAdd: false })} />);
+    expect(screen.queryByRole("link", { name: "Add one person" })).toBeNull();
+    expect(screen.queryByRole("link", { name: "Add leads" })).toBeNull();
+  });
   it("a filter with no match says so (not the empty page), the search keeps its words", () => {
     render(<LeadsV6 {...props({ rows: [], q: "zzz" })} />);
     expect(screen.getByText(/No leads match/)).toBeInTheDocument();

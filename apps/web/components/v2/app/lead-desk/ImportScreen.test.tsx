@@ -350,3 +350,14 @@ describe("a list where every row is one we already have (owner's test, 2 Dec 202
   });
 });
 
+
+describe("the other sources can be the first one too (?source=paste / vcf)", () => {
+  it("start=paste opens the pasted list box; start=vcard opens the contacts file", () => {
+    render(<ImportScreen words={words} base="/app/tenants/T" role="owner" test={false} fileEndpoint="/x" actions={actions() as unknown as ImportActions} sheets={null} start="paste" />);
+    expect(screen.getByRole("radio", { name: "Paste a list" })).toBeChecked();
+    expect(screen.getByLabelText("Your list, one lead per line")).toBeInTheDocument();
+    cleanup();
+    render(<ImportScreen words={words} base="/app/tenants/T" role="owner" test={false} fileEndpoint="/x" actions={actions() as unknown as ImportActions} sheets={null} start="vcard" />);
+    expect(screen.getAllByRole("radio").filter((r) => r.getAttribute("aria-checked") === "true" || (r as HTMLInputElement).checked)).toHaveLength(1);
+  });
+});

@@ -13,12 +13,13 @@ import { wordsFor } from "@/i18n/app-words";
 import { getLang } from "@/i18n/get-lang";
 import { ApiAuthError } from "@/lib/api/client";
 import { importMode, recentImports, sheetState } from "@/lib/lead-desk/imports/source";
+import { startOf } from "@/lib/lead-desk/imports/start";
 import { jobsScreens } from "@/lib/screens/flag";
 
 import { createSheetLinkAction, importLeadsAction, previewLeadsAction, readLeadsAction, sheetLinkAction } from "../import-actions";
 import { leadDeskContext } from "../lead-desk-prelude";
 
-export const metadata = { title: `Add leads · ${BRAND_NAME}` };
+export const metadata = { title: `Add leads from a list · ${BRAND_NAME}` };
 export const dynamic = "force-dynamic";
 
 /**
@@ -49,10 +50,10 @@ export default async function ImportRoute({ params, searchParams }: PageProps<"/
   const whenOf = (iso: string) => `${indiaDay(iso)} ${indiaClock(iso)}`;
   return (
     <main className={pageMain} lang={lang}>
-      <PageTop title={words["li.title"] ?? "Add leads"} sub={words["li.sub"]} action={<Link href={`${base}/add-lead`} className={btnQuiet}>{words["li.one.title"]}</Link>} />
+      <PageTop title={words["li.list.heading"] ?? "Add leads from a list"} sub={words["li.sub"]} action={<Link href={`${base}/add-lead`} className={btnQuiet}>{words["li.one.heading"] ?? "Add one person"}</Link>} />
       <LazyImportScreen
         words={words}
-        start={source === "sheet" ? "sheet" : "file"}
+        start={startOf(source)}
         base={base}
         role={role}
         consentTick={tick}

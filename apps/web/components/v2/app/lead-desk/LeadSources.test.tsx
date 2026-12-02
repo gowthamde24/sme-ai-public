@@ -37,7 +37,7 @@ describe("the lead sources page (night 4, item 4)", () => {
   it("has a card for each place leads come from", () => {
     draw(actions());
     for (const title of ["Meta Lead Ads (Facebook and Instagram)", "IndiaMART", "JustDial and other portals", "Your website form", "Google Sheets", "Zapier, n8n or Make"]) expect(screen.getByRole("heading", { name: title })).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Set up a sheet in Add leads" })).toHaveAttribute("href", "/app/tenants/T/import");
+    expect(screen.getByRole("link", { name: "Set up a sheet in Add leads" })).toHaveAttribute("href", "/app/tenants/T/import?source=sheet");
   });
 
   it("shows status, last lead, how many came, cost per lead and the end of the address", () => {

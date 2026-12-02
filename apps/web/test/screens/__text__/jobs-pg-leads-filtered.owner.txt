@@ -1,5 +1,5 @@
 # Leads
-Everyone who asked about your business, and businesses found near you. [Add leads](/app/tenants/22222222-2222-2222-2222-222222222222/add-lead) Show
+Everyone who asked about your business, and businesses found near you. [Add one person](/app/tenants/22222222-2222-2222-2222-222222222222/add-lead) [Add leads](/app/tenants/22222222-2222-2222-2222-222222222222/import) Show
 <select label="Filter by status">
   options: all (1)=all | new (1)=new* | contacted (0)=contacted | with a visit booked (0)=visit_booked | with a quote (0)=quote | won (0)=won | lost (0)=lost
 leads from
