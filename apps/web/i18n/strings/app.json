@@ -153721,5 +153721,148 @@
    "hi": "draft",
    "kn": "draft"
   }
+ },
+ "asg.title": {
+  "en": "Who does it",
+  "te": "ఎవరు చేస్తారు",
+  "hi": "कौन करेगा",
+  "kn": "ಯಾರು ಮಾಡುತ್ತಾರೆ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "asg.sub": {
+  "en": "Choose which AI employee makes the calls for this. It uses its own name and voice, and only its own hours: a call outside them is not made now.",
+  "te": "దీనికి కాల్స్ ఏ AI ఎంప్లాయీ చేయాలో ఎంచుకోండి. వాళ్ల సొంత పేరు, వాయిస్ వాడతారు, వాళ్ల సొంత టైమ్‌లోనే: ఆ టైమ్ బయట కాల్ ఇప్పుడు చేయరు.",
+  "hi": "इसके कॉल कौन सा AI एम्प्लॉयी करेगा, चुनें। वह अपना नाम और आवाज़ इस्तेमाल करता है, और सिर्फ़ अपने घंटों में: उनके बाहर कॉल अभी नहीं होता।",
+  "kn": "ಇದರ ಕಾಲ್‌ಗಳನ್ನು ಯಾವ AI ಎಂಪ್ಲಾಯಿ ಮಾಡಬೇಕು ಎಂದು ಆರಿಸಿ. ಅವರ ಸ್ವಂತ ಹೆಸರು ಮತ್ತು ವಾಯ್ಸ್ ಬಳಸುತ್ತಾರೆ, ಅವರ ಸ್ವಂತ ಸಮಯದಲ್ಲೇ: ಆ ಸಮಯದ ಹೊರಗೆ ಕಾಲ್ ಈಗ ಮಾಡುವುದಿಲ್ಲ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "asg.label": {
+  "en": "AI employee",
+  "te": "AI ఎంప్లాయీ",
+  "hi": "AI एम्प्लॉयी",
+  "kn": "AI ಎಂಪ್ಲಾಯಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "asg.choose": {
+  "en": "Choose",
+  "te": "ఎంచుకోండి",
+  "hi": "चुनें",
+  "kn": "ಆರಿಸಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "asg.main": {
+  "en": "The main assistant",
+  "te": "ప్రధాన అసిస్టెంట్",
+  "hi": "मुख्य असिस्टेंट",
+  "kn": "ಮುಖ್ಯ ಅಸಿಸ್ಟೆಂಟ್",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "asg.save": {
+  "en": "Save",
+  "te": "సేవ్ చేయండి",
+  "hi": "सेव करें",
+  "kn": "ಉಳಿಸಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "asg.saving": {
+  "en": "Saving…",
+  "te": "సేవ్ అవుతోంది…",
+  "hi": "सेव हो रहा है…",
+  "kn": "ಉಳಿಸಲಾಗುತ್ತಿದೆ…",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "asg.unknown": {
+  "en": "This page does not show who does it now. Choose and press Save to set it.",
+  "te": "ఇప్పుడు ఎవరు చేస్తున్నారో ఈ పేజీ చూపించదు. ఎంచుకుని సేవ్ నొక్కితే సెట్ అవుతుంది.",
+  "hi": "अभी कौन कर रहा है, यह पेज नहीं दिखाता। चुनें और सेव दबाएँ।",
+  "kn": "ಈಗ ಯಾರು ಮಾಡುತ್ತಿದ್ದಾರೆ ಎಂದು ಈ ಪುಟ ತೋರಿಸುವುದಿಲ್ಲ. ಆರಿಸಿ ಮತ್ತು ಉಳಿಸಿ ಒತ್ತಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "asg.saved": {
+  "en": "Saved. {name} will do this.",
+  "te": "సేవ్ అయింది. {name} దీన్ని చేస్తారు.",
+  "hi": "सेव हो गया। {name} इसे करेगा।",
+  "kn": "ಉಳಿಸಲಾಗಿದೆ. {name} ಇದನ್ನು ಮಾಡುತ್ತಾರೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "asg.err.forbidden": {
+  "en": "Only the owner or an admin can change this.",
+  "te": "దీన్ని ఓనర్ లేదా అడ్మిన్ మాత్రమే మార్చగలరు.",
+  "hi": "इसे सिर्फ़ ओनर या एडमिन बदल सकते हैं।",
+  "kn": "ಇದನ್ನು ಓನರ್ ಅಥವಾ ಅಡ್ಮಿನ್ ಮಾತ್ರ ಬದಲಾಯಿಸಬಹುದು.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "asg.err.not_found": {
+  "en": "This is finished, or that AI employee is not there any more. Reload the page.",
+  "te": "ఇది పూర్తయింది, లేదా ఆ AI ఎంప్లాయీ ఇప్పుడు లేరు. పేజీ రీలోడ్ చేయండి.",
+  "hi": "यह पूरा हो चुका है, या वह AI एम्प्लॉयी अब नहीं है। पेज रीलोड करें।",
+  "kn": "ಇದು ಮುಗಿದಿದೆ, ಅಥವಾ ಆ AI ಎಂಪ್ಲಾಯಿ ಈಗ ಇಲ್ಲ. ಪುಟ ರೀಲೋಡ್ ಮಾಡಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "asg.err.validation_error": {
+  "en": "That choice could not be used. Reload the page and try again.",
+  "te": "ఆ ఎంపిక వాడలేకపోయాం. పేజీ రీలోడ్ చేసి మళ్లీ ప్రయత్నించండి.",
+  "hi": "वह चुनाव इस्तेमाल नहीं हो सका। पेज रीलोड करके फिर कोशिश करें।",
+  "kn": "ಆ ಆಯ್ಕೆ ಬಳಸಲಾಗಲಿಲ್ಲ. ಪುಟ ರೀಲೋಡ್ ಮಾಡಿ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "asg.err.unconfirmed": {
+  "en": "We could not confirm it was saved. Pressing Save again is safe: the same choice twice changes nothing.",
+  "te": "సేవ్ అయిందో లేదో నిర్ధారించలేకపోయాం. మళ్లీ సేవ్ నొక్కడం సురక్షితం: ఒకే ఎంపిక రెండుసార్లు చేసినా ఏమీ మారదు.",
+  "hi": "हम पक्का नहीं कर पाए कि सेव हुआ या नहीं। दोबारा सेव दबाना सुरक्षित है: एक ही चुनाव दो बार करने से कुछ नहीं बदलता।",
+  "kn": "ಉಳಿಸಲಾಗಿದೆಯೇ ಎಂದು ದೃಢಪಡಿಸಲು ಆಗಲಿಲ್ಲ. ಮತ್ತೆ ಉಳಿಸಿ ಒತ್ತುವುದು ಸುರಕ್ಷಿತ: ಅದೇ ಆಯ್ಕೆ ಎರಡು ಬಾರಿ ಮಾಡಿದರೂ ಏನೂ ಬದಲಾಗುವುದಿಲ್ಲ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
  }
 }

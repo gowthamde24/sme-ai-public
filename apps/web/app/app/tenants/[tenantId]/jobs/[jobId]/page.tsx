@@ -6,6 +6,7 @@ import { ChevronRight } from "lucide-react";
 import { cache } from "react";
 
 import { JobPage } from "@/components/v2/app/jobs/detail/JobPage";
+import { AssignPicker } from "@/components/v2/app/employees/LazyAssignPicker";
 import { SampleChip } from "@/components/v2/app/jobs/SampleChip";
 import type { JobPageActions, WhoExtra } from "@/components/v2/app/jobs/detail/types";
 import { pageMain } from "@/components/v2/app/ui";
@@ -17,10 +18,12 @@ import { isCanonicalUuid } from "@/lib/api/crm";
 import { readWhoTarget, readWhoVoices } from "@/lib/api/job-who";
 import { getJob } from "@/lib/api/jobs";
 import { requireUser } from "@/lib/auth/session";
+import { readAssignable } from "@/lib/employees/assign";
 import { agoOf } from "@/lib/jobs/detail";
 import { jobNameKey } from "@/lib/jobs/types";
 import { jobsScreens, voicePickerScreens } from "@/lib/screens/flag";
 
+import { assignEmployeeAction } from "../../assign-actions";
 import { setJobEnabledAction } from "../actions";
 import { addJobFaqAction, removeJobFaqAction, renameJobAction, setJobFindsOutAction, setJobFollowUpNameAction, setJobSettingAction, setJobSpeaksAction, testJobAction } from "./actions";
 
@@ -81,6 +84,8 @@ export default async function JobRoute({ params }: PageProps<"/app/tenants/[tena
       ? { sampleEndpoint: voicePickerScreens() === "off" ? null : `${base}/voice-pick`, target: await readWhoTarget(token, tenantId, detail), changeJob: setJobSpeaksAction.bind(null, tenantId), voices: await readWhoVoices(token, tenantId) }
       : null;
   const name = detail.job.customName ?? words[jobNameKey(detail.job.kind)] ?? "";
+  // Who does it: only the Owner or an Admin, only when the workspace has an AI employee besides the main assistant that is on
+  const assignable = decides ? await readAssignable(token, tenantId) : null;
   return (
     <main className={pageMain} lang={lang}>
       <nav aria-label={words["jobs.page.title"]} className="mb-4 flex items-center gap-1.5 text-sm text-muted">
@@ -94,6 +99,11 @@ export default async function JobRoute({ params }: PageProps<"/app/tenants/[tena
         {detail.job.sample ? <SampleChip words={words} note className="ml-2" /> : null}
       </nav>
       <JobPage detail={detail} words={words} base={base} lang={lang} ago={agoOf(detail.job.lastRunAt, clock())} actions={actions} allSettingsHref={ALL_SETTINGS[detail.job.kind] ? `${base}${ALL_SETTINGS[detail.job.kind]}` : null} whoExtra={whoExtra} />
+      {assignable ? (
+        <div className="mt-6 max-w-3xl">
+          <AssignPicker words={wordsFor(lang, ["asg."])} employees={assignable} assign={assignEmployeeAction.bind(null, tenantId, "job", jobId)} />
+        </div>
+      ) : null}
     </main>
   );
 }
