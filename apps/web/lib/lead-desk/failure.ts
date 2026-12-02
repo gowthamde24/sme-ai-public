@@ -6,9 +6,11 @@ import { REFUSED_REASONS, type Failure, type RefusedReason } from "./imports/typ
  * What a refusal from the API becomes for the Lead Desk screens (night 4): ONE closed word the screen has a sentence for. The API's own text is never shown; a code the screen does not know is "down" (try again).
  * A rejected session is re-thrown, so the action sends the person to the sign-in page. Contract: contract-lead-sources.md ("Errors").
  */
-export function leadFailure(error: unknown): Failure {
+export function leadFailure(error: unknown, wrote = false): Failure {
   if (error instanceof ApiAuthError) throw error;
-  if (!(error instanceof ApiRequestError)) return { ok: false, error: "down" };
+  // `wrote`: the call changes something (an import, a linked sheet). A 5xx or a lost connection there does NOT mean nothing was changed (the server may have saved it and then failed to answer), so it is `unconfirmed`, never the old "Nothing was changed"
+  const unknown: Failure = { ok: false, error: wrote ? "unconfirmed" : "down" };
+  if (!(error instanceof ApiRequestError)) return unknown;
   const { status, code } = error;
   if (code === "real_data_gate" || error.reason === "real_data_gate") return { ok: false, error: "real_data_gate" };
   if (status === 403) {
@@ -31,5 +33,5 @@ export function leadFailure(error: unknown): Failure {
   if (status === 503 && code === "connector_not_available") return { ok: false, error: "connector_not_available" };
   if (status === 503 && code === "lead_sources_unavailable") return { ok: false, error: "not_available" };
   if (status === 404) return { ok: false, error: "not_available" };
-  return { ok: false, error: "down" };
+  return unknown;
 }

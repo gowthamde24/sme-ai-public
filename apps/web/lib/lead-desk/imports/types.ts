@@ -54,7 +54,7 @@ export type SheetAccess = { modes: SheetMode[] };
 /** Why a step did not work, as a closed word the screen has a sentence for (the API's text is never shown). */
 export const FAILURES = [
   "not_available", "forbidden", "read_only", "mfa", "invalid", "too_large", "consent_owner_only", "sheet_refused", "sheet_not_public", "sheet_link_invalid", "sheet_unreachable", "mapping_required_missing", "import_id_used", "real_data_gate",
-  "rate_limited", "csv_only", "connector_not_available", "too_many", "down",
+  "rate_limited", "csv_only", "connector_not_available", "too_many", "down", "unconfirmed",
 ] as const;
 export type FailureCode = (typeof FAILURES)[number];
 export type Failure = { ok: false; error: FailureCode; reason?: RefusedReason };

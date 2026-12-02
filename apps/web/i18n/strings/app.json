@@ -67203,14 +67203,14 @@
   }
  },
  "li.links.unavailable": {
-  "en": "The sheets kept in sync could not be loaded.",
-  "te": "సింక్‌లో ఉన్న షీట్‌లను లోడ్ చేయలేకపోయాం.",
-  "hi": "सिंक में रखी शीट लोड नहीं हो सकीं।",
-  "kn": "ಸಿಂಕ್‌ನಲ್ಲಿರುವ ಶೀಟ್‌ಗಳನ್ನು ಲೋಡ್ ಮಾಡಲಾಗಲಿಲ್ಲ.",
+  "en": "We could not load your linked sheets. You may already have some: reload the page to check.",
+  "te": "మీ లింక్ చేసిన షీట్లను లోడ్ చేయలేకపోయాం. కొన్ని ఇప్పటికే ఉండవచ్చు: పేజీని రీలోడ్ చేసి చూడండి.",
+  "hi": "आपकी लिंक की गई शीट लोड नहीं हो सकीं। हो सकता है कुछ पहले से हों: पेज रीलोड करके देखें।",
+  "kn": "ನಿಮ್ಮ ಲಿಂಕ್ ಮಾಡಿದ ಶೀಟ್‌ಗಳನ್ನು ಲೋಡ್ ಮಾಡಲಾಗಲಿಲ್ಲ. ಕೆಲವು ಈಗಾಗಲೇ ಇರಬಹುದು: ಪುಟವನ್ನು ರೀಲೋಡ್ ಮಾಡಿ ನೋಡಿ.",
   "status": {
-   "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed"
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
   }
  },
  "li.link.name": {
@@ -152189,6 +152189,39 @@
    "te": "reviewed",
    "hi": "reviewed",
    "kn": "reviewed"
+  }
+ },
+ "li.err.unconfirmed": {
+  "en": "We could not confirm it. It may have been saved: reload the page to check before you try again.",
+  "te": "నిర్ధారించలేకపోయాం. సేవ్ అయి ఉండవచ్చు: మళ్లీ ప్రయత్నించే ముందు పేజీని రీలోడ్ చేసి చూడండి.",
+  "hi": "हम पक्का नहीं कर पाए। हो सकता है यह सेव हो गया हो: दोबारा कोशिश करने से पहले पेज रीलोड करके देखें।",
+  "kn": "ದೃಢಪಡಿಸಲು ಆಗಲಿಲ್ಲ. ಉಳಿಸಿರಬಹುದು: ಮತ್ತೆ ಪ್ರಯತ್ನಿಸುವ ಮೊದಲು ಪುಟವನ್ನು ರೀಲೋಡ್ ಮಾಡಿ ನೋಡಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "li.reload": {
+  "en": "Reload the page",
+  "te": "పేజీని రీలోడ్ చేయండి",
+  "hi": "पेज रीलोड करें",
+  "kn": "ಪುಟವನ್ನು ರೀಲೋಡ್ ಮಾಡಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "li.pv.alldups": {
+  "en": "All {n} are already in your leads (nothing new to add).",
+  "te": "మొత్తం {n} ఇప్పటికే మీ లీడ్స్‌లో ఉన్నాయి (కొత్తగా చేర్చడానికి ఏమీ లేదు).",
+  "hi": "सभी {n} पहले से आपकी लीड्स में हैं (जोड़ने के लिए कुछ नया नहीं)।",
+  "kn": "ಎಲ್ಲಾ {n} ಈಗಾಗಲೇ ನಿಮ್ಮ ಲೀಡ್‌ಗಳಲ್ಲಿವೆ (ಹೊಸದಾಗಿ ಸೇರಿಸಲು ಏನೂ ಇಲ್ಲ).",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
   }
  }
 }

@@ -3,10 +3,11 @@ import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 
 import { LazyImportScreen } from "@/components/v2/app/lead-desk/LazyImportScreen";
+import { ReloadButton } from "@/components/v2/app/lead-desk/ReloadButton";
 import { PageTop } from "@/components/v2/app/parts";
 import { indiaClock, indiaDay } from "@/components/v2/app/today/time";
 import { Card } from "@/components/v2/app/Card";
-import { btnQuiet, dataTable, dataTd, dataThCol, dataTr, mutedText, pageMain } from "@/components/v2/app/ui";
+import { alertBox, btnQuiet, dataTable, dataTd, dataThCol, dataTr, mutedText, pageMain } from "@/components/v2/app/ui";
 import { BRAND_NAME } from "@/design/brand";
 import { wordsFor } from "@/i18n/app-words";
 import { getLang } from "@/i18n/get-lang";
@@ -66,7 +67,12 @@ export default async function ImportRoute({ params, searchParams }: PageProps<"/
           linkAct: sheetLinkAction.bind(null, tenantId),
         }}
       />
-      {sheets && sheets.mode === "unavailable" ? <p className={mutedText}>{words["li.links.unavailable"]}</p> : null}
+      {sheets && sheets.mode === "unavailable" ? (
+        <div role="alert" data-part="links-unavailable" className={alertBox}>
+          <p className="m-0">{words["li.links.unavailable"]}</p>
+          <ReloadButton label={words["li.reload"] ?? "Reload the page"} />
+        </div>
+      ) : null}
       <Card className="mt-6" title={words["li.recent.title"]}>
       {recent.mode === "unavailable" ? (
         <p className={mutedText}>{words["li.recent.unavailable"]}</p>

@@ -90,7 +90,7 @@ export async function importStep(ctx: Ctx, body: ImportBody, now: Date = new Dat
     try {
       return { ok: true, data: await importLeads(ctx.token, ctx.tenantId, body) };
     } catch (error) {
-      return leadFailure(error);
+      return leadFailure(error, true);
     }
   }
   const out = mockPreview({ ...body, consent_confirmed: body.consent !== null });
@@ -148,7 +148,7 @@ export async function makeSheetLink(ctx: Ctx, body: SheetLinkBody, now: Date = n
     try {
       return { ok: true, data: await createSheetLink(ctx.token, ctx.tenantId, body) };
     } catch (error) {
-      return leadFailure(error);
+      return leadFailure(error, true);
     }
   }
   if (!mappingHasContact(body.mapping)) return { ok: false, error: "mapping_required_missing" };
@@ -169,7 +169,7 @@ export async function actOnLink(ctx: Ctx, id: string, what: "sync" | "pause" | "
     try {
       return { ok: true, data: await actOnSheetLink(ctx.token, ctx.tenantId, id, what) };
     } catch (error) {
-      return leadFailure(error);
+      return leadFailure(error, true);
     }
   }
   const jar = await readMock();

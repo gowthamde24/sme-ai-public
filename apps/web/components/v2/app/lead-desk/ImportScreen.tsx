@@ -47,6 +47,8 @@ export type ImportScreenProps = {
 
 const KINDS: readonly ReadKind[] = ["file", "sheet", "paste", "vcard"];
 const READ_ERR = "down" as const;
+/** A write the server did not confirm (a failure or a lost connection): it may have been saved, so the screen says so and offers a reload, never "Nothing was changed". */
+const WRITE_ERR = "unconfirmed" as const;
 const whenOf = (iso: string) => `${indiaDay(iso)} ${indiaClock(iso)}`;
 
 function toBase64(file: File): Promise<string> {
@@ -75,9 +77,9 @@ function oneCsvBase64(name: string, phone: string, note: string): string {
 }
 
 /** The words of a Failure the server answered with: only a closed word is trusted from the network. */
-function failureFrom(v: unknown): Failure {
+function failureFrom(v: unknown, fallback: Failure["error"] = READ_ERR): Failure {
   const r = typeof v === "object" && v !== null ? (v as Record<string, unknown>) : {};
-  const error = typeof r.error === "string" && /^[a-z_]{1,40}$/.test(r.error) ? r.error : READ_ERR;
+  const error = typeof r.error === "string" && /^[a-z_]{1,40}$/.test(r.error) ? r.error : fallback;
   const reason = typeof r.reason === "string" && /^[a-z_]{1,30}$/.test(r.reason) ? r.reason : undefined;
   return { ok: false, error: error as Failure["error"], ...(reason ? { reason: reason as Failure["reason"] } : {}) };
 }
@@ -165,11 +167,11 @@ export function ImportScreen({ words, base, role, test, fileEndpoint, actions, s
         const response = await fetch(`${fileEndpoint}/${step}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
         const json: unknown = await response.json().catch(() => null);
         if (typeof json === "object" && json !== null && (json as { ok?: unknown }).ok === true) return { ok: true, data: (json as { data: T }).data };
-        return failureFrom(json);
+        return failureFrom(json, step === "import" ? WRITE_ERR : READ_ERR);
       }
       return await action(body);
     } catch {
-      return { ok: false, error: READ_ERR };
+      return { ok: false, error: step === "import" ? WRITE_ERR : READ_ERR };
     }
   }
 
@@ -243,7 +245,7 @@ export function ImportScreen({ words, base, role, test, fileEndpoint, actions, s
     try {
       out = await actions.createLink(body);
     } catch {
-      out = { ok: false, error: READ_ERR };
+      out = { ok: false, error: WRITE_ERR };
     }
     setBusy(null);
     if (!out.ok) return setFailure({ ...out, at: "import" });
@@ -257,7 +259,7 @@ export function ImportScreen({ words, base, role, test, fileEndpoint, actions, s
     try {
       out = await actions.linkAct(id, what);
     } catch {
-      out = { ok: false, error: READ_ERR };
+      out = { ok: false, error: WRITE_ERR };
     }
     if (!out.ok) return setFailure({ ...out, at: "link" });
     setLinks((l) => l.map((x) => (x.id === id ? out.data : x)));
@@ -280,6 +282,8 @@ export function ImportScreen({ words, base, role, test, fileEndpoint, actions, s
   };
 
   const line = preview ? countsLine(preview.counts, t) : "";
+  // nothing to add because EVERY row is one we already have (merged into a lead, imported before, or repeated in the list): that is not a problem, so no red box (owner's test, 2 Dec 2026)
+  const allDuplicates = preview && preview.counts.ready === 0 && preview.counts.invalid === 0 && preview.counts.dnd === 0 && preview.counts.blocked === 0 ? preview.counts.duplicates_merged + preview.counts.duplicates_in_file + preview.counts.already_imported : 0;
   const estimate = preview ? estimateLine(preview.estimate, t) : null;
   const doneLine = result?.counts ? countsLine(result.counts, t) : "";
 
@@ -572,7 +576,15 @@ export function ImportScreen({ words, base, role, test, fileEndpoint, actions, s
               {preview.problems.length > 8 ? <p className={fieldHelp}>{t("li.pv.more", { n: preview.problems.length - 8 })}</p> : null}
             </>
           ) : null}
-          {preview.counts.ready === 0 ? <p className={warnBox}>{t("li.pv.nothing")}</p> : null}
+          {preview.counts.ready === 0 ? (
+            allDuplicates ? (
+              <p className={fieldHelp} role="status" data-part="pv-alldups">
+                {t("li.pv.alldups", { n: allDuplicates })}
+              </p>
+            ) : (
+              <p className={warnBox}>{t("li.pv.nothing")}</p>
+            )
+          ) : null}
           <div className="mt-4">
             {kind === "sheet" && keep ? (
               <button type="button" className={btnMain} disabled={busy !== null || preview.counts.ready === 0} onClick={() => void doKeep()}>

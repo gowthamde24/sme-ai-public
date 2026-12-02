@@ -1,4 +1,4 @@
-import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { appDict } from "@/i18n/app";
@@ -241,3 +241,112 @@ describe("the page opens on the Google Sheet source when the Sheet card sends th
     expect(screen.queryByLabelText("Link to your Google Sheet")).toBeNull();
   });
 });
+
+describe("a save the server did not confirm (owner's Google Sheet test, 2 Dec 2026: the link WAS created but the page said Nothing was changed)", () => {
+  const READ_SHEET: ReadResult = { ...READ_FILE, kind: "sheet" };
+  const keepSheet = async (a: ReturnType<typeof actions>) => {
+    draw(a, "owner", { access: { modes: [{ mode: "anyone_with_link", available: true, service_account_email: null }] } as never, links: [] });
+    fireEvent.click(screen.getByRole("radio", { name: "Google Sheet" }));
+    fireEvent.change(screen.getByLabelText("Link to your Google Sheet"), { target: { value: "https://docs.google.com/spreadsheets/d/abc/edit" } });
+    fireEvent.click(screen.getByLabelText("Keep syncing: new rows are added every 15 minutes"));
+    await act(async () => fireEvent.click(screen.getByRole("button", { name: "Read the list" })));
+    fireEvent.change(screen.getByLabelText("This column is: Mob. No."), { target: { value: "phone" } });
+    await act(async () => fireEvent.click(screen.getByRole("button", { name: "Check the list" })));
+  };
+  const UNCONFIRMED = "We could not confirm it. It may have been saved: reload the page to check before you try again.";
+  it("a failed or lost create of a linked sheet says it could not be confirmed (it may be saved), offers Reload, and never says Nothing was changed", async () => {
+    const a = actions({ read: vi.fn(async () => ({ ok: true as const, data: READ_SHEET })), createLink: vi.fn(async () => ({ ok: false as const, error: "unconfirmed" as const })) });
+    await keepSheet(a);
+    await act(async () => fireEvent.click(screen.getByRole("button", { name: "Keep this sheet in sync" })));
+    const alert = screen.getByRole("alert");
+    expect(alert).toHaveTextContent(UNCONFIRMED);
+    expect(alert).not.toHaveTextContent("Nothing was changed");
+    expect(within(alert).getByRole("button", { name: "Reload the page" })).toBeInTheDocument();
+  });
+  it("a thrown error (the connection dropped) reads the same way", async () => {
+    const a = actions({ read: vi.fn(async () => ({ ok: true as const, data: READ_SHEET })), createLink: vi.fn(async () => { throw new Error("network"); }) });
+    await keepSheet(a);
+    await act(async () => fireEvent.click(screen.getByRole("button", { name: "Keep this sheet in sync" })));
+    expect(screen.getByRole("alert")).toHaveTextContent(UNCONFIRMED);
+  });
+  it("the retry sends the SAME link id, so a retry cannot make a second link", async () => {
+    const createLink = vi.fn(async () => ({ ok: false as const, error: "unconfirmed" as const }));
+    const a = actions({ read: vi.fn(async () => ({ ok: true as const, data: READ_SHEET })), createLink });
+    await keepSheet(a);
+    await act(async () => fireEvent.click(screen.getByRole("button", { name: "Keep this sheet in sync" })));
+    await act(async () => fireEvent.click(screen.getByRole("button", { name: "Keep this sheet in sync" })));
+    expect(createLink).toHaveBeenCalledTimes(2);
+    const ids = createLink.mock.calls.map((c) => (c as unknown as [{ link_id: string }])[0].link_id);
+    expect(ids[0]).toBe(ids[1]);
+  });
+  it("a refusal that really changed nothing keeps its own plain sentence and no Reload button", async () => {
+    const a = actions({ read: vi.fn(async () => ({ ok: true as const, data: READ_SHEET })), createLink: vi.fn(async () => ({ ok: false as const, error: "sheet_not_public" as const })) });
+    await keepSheet(a);
+    await act(async () => fireEvent.click(screen.getByRole("button", { name: "Keep this sheet in sync" })));
+    expect(screen.getByRole("alert")).toHaveTextContent("The sheet is private.");
+    expect(screen.queryByRole("button", { name: "Reload the page" })).toBeNull();
+  });
+  it("a failed IMPORT (a write) says the same; a failed READ or CHECK (nothing is written) keeps 'Nothing was changed'", async () => {
+    const a = actions({ import: vi.fn(async () => ({ ok: false as const, error: "unconfirmed" as const })) });
+    draw(a);
+    await paste();
+    await act(async () => fireEvent.click(screen.getByRole("button", { name: "Check the list" })));
+    await act(async () => fireEvent.click(screen.getByRole("button", { name: "Add these leads" })));
+    expect(screen.getByRole("alert")).toHaveTextContent(UNCONFIRMED);
+    cleanup();
+    const b = actions({ read: vi.fn(async () => ({ ok: false as const, error: "down" as const })) });
+    draw(b);
+    fireEvent.click(screen.getByRole("radio", { name: "Paste a list" }));
+    fireEvent.change(screen.getByLabelText("Your list, one lead per line"), { target: { value: "Ravi, 9000000001" } });
+    await act(async () => fireEvent.click(screen.getByRole("button", { name: "Read the list" })));
+    expect(screen.getByRole("alert")).toHaveTextContent("That did not work. Nothing was changed. Try again.");
+    expect(screen.queryByRole("button", { name: "Reload the page" })).toBeNull();
+  });
+  it("the Reload button reloads the page", async () => {
+    const reload = vi.fn();
+    vi.stubGlobal("location", { ...window.location, reload });
+    const a = actions({ import: vi.fn(async () => ({ ok: false as const, error: "unconfirmed" as const })) });
+    draw(a);
+    await paste();
+    await act(async () => fireEvent.click(screen.getByRole("button", { name: "Check the list" })));
+    await act(async () => fireEvent.click(screen.getByRole("button", { name: "Add these leads" })));
+    fireEvent.click(screen.getByRole("button", { name: "Reload the page" }));
+    expect(reload).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("a list where every row is one we already have (owner's test, 2 Dec 2026: '0 ready · 5 duplicates merged' then 'every row has a problem')", () => {
+  const dups = { ...COUNTS, ready: 0, duplicates_merged: 5, duplicates_in_file: 0, already_imported: 0, invalid: 0, dnd: 0, no_consent: 0, blocked: 0 };
+  const draws = async (counts: typeof COUNTS) => {
+    const a = actions({ preview: vi.fn(async () => ({ ok: true as const, data: { ...PREVIEW, problems: [], counts } })) });
+    draw(a);
+    await paste();
+    await act(async () => fireEvent.click(screen.getByRole("button", { name: "Check the list" })));
+    return a;
+  };
+  it("says 'All 5 are already in your leads (nothing new to add).', no red box, and the Add button stays off", async () => {
+    await draws(dups);
+    expect(screen.getByText("All 5 are already in your leads (nothing new to add).")).toBeInTheDocument();
+    expect(screen.queryByText("Nothing can be added: every row has a problem.")).toBeNull();
+    expect(screen.getByRole("button", { name: "Add these leads" })).toBeDisabled();
+  });
+  it("counts every kind of duplicate (merged, imported before, repeated in the list)", async () => {
+    await draws({ ...dups, duplicates_merged: 2, already_imported: 1, duplicates_in_file: 2 });
+    expect(screen.getByText("All 5 are already in your leads (nothing new to add).")).toBeInTheDocument();
+  });
+  it("rows that are really invalid, do-not-call or blocked keep the red 'every row has a problem' and no 'already in your leads'", async () => {
+    for (const bad of [{ invalid: 3 }, { dnd: 2 }, { blocked: 1 }]) {
+      cleanup();
+      await draws({ ...dups, ...bad });
+      expect(screen.getByText("Nothing can be added: every row has a problem.")).toBeInTheDocument();
+      expect(screen.queryByText(/already in your leads/)).toBeNull();
+      expect(screen.getByRole("button", { name: "Add these leads" })).toBeDisabled();
+    }
+  });
+  it("when some rows can be added, neither message shows", async () => {
+    await draws({ ...dups, ready: 3 });
+    expect(screen.queryByText(/already in your leads/)).toBeNull();
+    expect(screen.queryByText("Nothing can be added: every row has a problem.")).toBeNull();
+  });
+});
+
