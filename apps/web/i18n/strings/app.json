@@ -154139,5 +154139,720 @@
    "hi": "draft",
    "kn": "draft"
   }
+ },
+ "sg.home.sub": {
+  "en": "Everything here already has a safe setting. You can leave it as it is.",
+  "te": "ఇక్కడ అన్నింటికీ ఇప్పటికే సేఫ్ సెట్టింగ్ ఉంది. అలాగే వదిలేయవచ్చు.",
+  "hi": "यहाँ हर चीज़ की सेटिंग पहले से सुरक्षित है। आप इसे जैसा है वैसा छोड़ सकते हैं।",
+  "kn": "ಇಲ್ಲಿ ಎಲ್ಲದಕ್ಕೂ ಈಗಾಗಲೇ ಸುರಕ್ಷಿತ ಸೆಟ್ಟಿಂಗ್ ಇದೆ. ಹಾಗೆಯೇ ಬಿಡಬಹುದು.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "sg.g.business": {
+  "en": "Your business",
+  "te": "మీ బిజినెస్",
+  "hi": "आपका बिज़नेस",
+  "kn": "ನಿಮ್ಮ ಬಿಸಿನೆಸ್",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "sg.g.business.d": {
+  "en": "Name, kind of business, team",
+  "te": "పేరు, బిజినెస్ రకం, టీమ్",
+  "hi": "नाम, बिज़नेस का प्रकार, टीम",
+  "kn": "ಹೆಸರು, ಬಿಸಿನೆಸ್ ಪ್ರಕಾರ, ಟೀಮ್",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "sg.g.assistant": {
+  "en": "Your assistant",
+  "te": "మీ అసిస్టెంట్",
+  "hi": "आपका असिस्टेंट",
+  "kn": "ನಿಮ್ಮ ಅಸಿಸ್ಟೆಂಟ್",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "sg.g.assistant.d": {
+  "en": "Voice, what it knows, what it may do on its own",
+  "te": "వాయిస్, అది ఏం తెలుసుకుంది, అది తనంతట తాను ఏం చేయవచ్చు",
+  "hi": "आवाज़, वह क्या जानता है, वह अपने आप क्या कर सकता है",
+  "kn": "ವಾಯ್ಸ್, ಅದಕ್ಕೆ ಏನು ಗೊತ್ತು, ತಾನೇ ಏನು ಮಾಡಬಹುದು",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "sg.g.calls": {
+  "en": "Calls and messages",
+  "te": "కాల్స్ మరియు మెసేజ్‌లు",
+  "hi": "कॉल और मैसेज",
+  "kn": "ಕಾಲ್‌ಗಳು ಮತ್ತು ಮೆಸೇಜ್‌ಗಳು",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "sg.g.calls.d": {
+  "en": "Phone number, night hours, alerts, limits",
+  "te": "ఫోన్ నంబర్, రాత్రి టైమ్, అలర్ట్స్, లిమిట్స్",
+  "hi": "फ़ोन नंबर, रात के घंटे, अलर्ट, लिमिट",
+  "kn": "ಫೋನ್ ನಂಬರ್, ರಾತ್ರಿ ಸಮಯ, ಅಲರ್ಟ್‌ಗಳು, ಲಿಮಿಟ್‌ಗಳು",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "sg.g.money": {
+  "en": "Money",
+  "te": "డబ్బు",
+  "hi": "पैसे",
+  "kn": "ಹಣ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "sg.g.money.d": {
+  "en": "Balance, credits, plan and invoices",
+  "te": "బ్యాలెన్స్, క్రెడిట్స్, ప్లాన్, ఇన్వాయిస్‌లు",
+  "hi": "बैलेंस, क्रेडिट, प्लान और इनवॉइस",
+  "kn": "ಬ್ಯಾಲೆನ್ಸ್, ಕ್ರೆಡಿಟ್, ಪ್ಲಾನ್, ಇನ್‌ವಾಯ್ಸ್",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "sg.g.account": {
+  "en": "Account and safety",
+  "te": "అకౌంట్ మరియు సేఫ్టీ",
+  "hi": "अकाउंट और सुरक्षा",
+  "kn": "ಅಕೌಂಟ್ ಮತ್ತು ಸುರಕ್ಷತೆ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "sg.g.account.d": {
+  "en": "Sign-in, privacy, your data, developers",
+  "te": "సైన్-ఇన్, ప్రైవసీ, మీ డేటా, డెవలపర్లు",
+  "hi": "साइन-इन, प्राइवेसी, आपका डेटा, डेवलपर",
+  "kn": "ಸೈನ್-ಇನ್, ಪ್ರೈವಸಿ, ನಿಮ್ಮ ಡೇಟಾ, ಡೆವಲಪರ್‌ಗಳು",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "sg.all": {
+  "en": "All the old settings",
+  "te": "పాత సెట్టింగ్స్ అన్నీ",
+  "hi": "पुरानी सभी सेटिंग",
+  "kn": "ಹಳೆಯ ಎಲ್ಲಾ ಸೆಟ್ಟಿಂಗ್‌ಗಳು",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "sg.all.d": {
+  "en": "Every setting in the old list, while the new pages are finished",
+  "te": "కొత్త పేజీలు పూర్తయ్యే వరకు, పాత లిస్ట్‌లోని ప్రతి సెట్టింగ్",
+  "hi": "नए पेज पूरे होने तक, पुरानी सूची की हर सेटिंग",
+  "kn": "ಹೊಸ ಪುಟಗಳು ಮುಗಿಯುವವರೆಗೆ, ಹಳೆಯ ಪಟ್ಟಿಯ ಪ್ರತಿ ಸೆಟ್ಟಿಂಗ್",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "sg.rows": {
+  "en": "Settings",
+  "te": "సెట్టింగ్స్",
+  "hi": "सेटिंग",
+  "kn": "ಸೆಟ್ಟಿಂಗ್‌ಗಳು",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "sg.more.rows": {
+  "en": "More settings",
+  "te": "మరిన్ని సెట్టింగ్స్",
+  "hi": "और सेटिंग",
+  "kn": "ಇನ್ನಷ್ಟು ಸೆಟ್ಟಿಂಗ್‌ಗಳು",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "sg.more": {
+  "en": "More ({n})",
+  "te": "మరిన్ని ({n})",
+  "hi": "और ({n})",
+  "kn": "ಇನ್ನಷ್ಟು ({n})",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "sg.back": {
+  "en": "Back to Settings",
+  "te": "సెట్టింగ్స్‌కు వెనక్కి",
+  "hi": "सेटिंग पर वापस",
+  "kn": "ಸೆಟ್ಟಿಂಗ್‌ಗಳಿಗೆ ಹಿಂದೆ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "sg.p.business": {
+  "en": "These are about your shop. You can leave them as they are.",
+  "te": "ఇవి మీ షాప్ గురించి. అలాగే వదిలేయవచ్చు.",
+  "hi": "ये आपकी दुकान के बारे में हैं। आप इन्हें जैसा है वैसा छोड़ सकते हैं।",
+  "kn": "ಇವು ನಿಮ್ಮ ಅಂಗಡಿಯ ಬಗ್ಗೆ. ಹಾಗೆಯೇ ಬಿಡಬಹುದು.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "sg.p.assistant": {
+  "en": "Your assistant works with these. You can leave them as they are.",
+  "te": "మీ అసిస్టెంట్ వీటితో పనిచేస్తుంది. అలాగే వదిలేయవచ్చు.",
+  "hi": "आपका असिस्टेंट इनसे काम करता है। आप इन्हें जैसा है वैसा छोड़ सकते हैं।",
+  "kn": "ನಿಮ್ಮ ಅಸಿಸ್ಟೆಂಟ್ ಇವುಗಳಿಂದ ಕೆಲಸ ಮಾಡುತ್ತದೆ. ಹಾಗೆಯೇ ಬಿಡಬಹುದು.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "sg.p.calls": {
+  "en": "How and when customers hear from you. The safe times are already set.",
+  "te": "కస్టమర్లకు మీ నుంచి ఎలా, ఎప్పుడు మెసేజ్ వెళ్తుంది. సేఫ్ టైమ్స్ ఇప్పటికే సెట్ అయ్యాయి.",
+  "hi": "ग्राहकों को आपकी तरफ़ से कैसे और कब संदेश मिलता है। सुरक्षित समय पहले से तय हैं।",
+  "kn": "ಗ್ರಾಹಕರಿಗೆ ನಿಮ್ಮಿಂದ ಹೇಗೆ ಮತ್ತು ಯಾವಾಗ ಸಂದೇಶ ಹೋಗುತ್ತದೆ. ಸುರಕ್ಷಿತ ಸಮಯಗಳು ಈಗಾಗಲೇ ಹೊಂದಿಸಲಾಗಿದೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "sg.p.account": {
+  "en": "Your sign-in and your data. Changing these asks for your code.",
+  "te": "మీ సైన్-ఇన్ మరియు మీ డేటా. వీటిని మార్చేటప్పుడు మీ కోడ్ అడుగుతాం.",
+  "hi": "आपका साइन-इन और आपका डेटा। इन्हें बदलते समय आपका कोड माँगा जाएगा।",
+  "kn": "ನಿಮ್ಮ ಸೈನ್-ಇನ್ ಮತ್ತು ನಿಮ್ಮ ಡೇಟಾ. ಇವುಗಳನ್ನು ಬದಲಾಯಿಸುವಾಗ ನಿಮ್ಮ ಕೋಡ್ ಕೇಳುತ್ತೇವೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "sg.row.business": {
+  "en": "Business details",
+  "te": "బిజినెస్ వివరాలు",
+  "hi": "बिज़नेस की जानकारी",
+  "kn": "ಬಿಸಿನೆಸ್ ವಿವರಗಳು",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "sg.row.business.d": {
+  "en": "Name, town, languages and the kind of business",
+  "te": "పేరు, ఊరు, భాషలు, బిజినెస్ రకం",
+  "hi": "नाम, शहर, भाषाएँ और बिज़नेस का प्रकार",
+  "kn": "ಹೆಸರು, ಊರು, ಭಾಷೆಗಳು, ಬಿಸಿನೆಸ್ ಪ್ರಕಾರ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "sg.row.members": {
+  "en": "Team",
+  "te": "టీమ్",
+  "hi": "टीम",
+  "kn": "ಟೀಮ್",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "sg.row.members.d": {
+  "en": "Who can sign in and what they can do",
+  "te": "ఎవరు సైన్-ఇన్ అవ్వచ్చు, ఏం చేయవచ్చు",
+  "hi": "कौन साइन-इन कर सकता है और क्या कर सकता है",
+  "kn": "ಯಾರು ಸೈನ್-ಇನ್ ಆಗಬಹುದು, ಏನು ಮಾಡಬಹುದು",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "sg.row.profile": {
+  "en": "My profile",
+  "te": "నా ప్రొఫైల్",
+  "hi": "मेरी प्रोफ़ाइल",
+  "kn": "ನನ್ನ ಪ್ರೊಫೈಲ್",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "sg.row.profile.d": {
+  "en": "Your own name, photo and language",
+  "te": "మీ పేరు, ఫోటో, భాష",
+  "hi": "आपका नाम, फ़ोटो और भाषा",
+  "kn": "ನಿಮ್ಮ ಹೆಸರು, ಫೋಟೋ, ಭಾಷೆ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "sg.row.fields": {
+  "en": "Fields for customers and products",
+  "te": "కస్టమర్లు, ప్రొడక్ట్స్ కోసం ఫీల్డ్స్",
+  "hi": "ग्राहकों और प्रोडक्ट के लिए फ़ील्ड",
+  "kn": "ಗ್ರಾಹಕರು, ಪ್ರಾಡಕ್ಟ್‌ಗಳಿಗೆ ಫೀಲ್ಡ್‌ಗಳು",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "sg.row.fields.d": {
+  "en": "Extra details you keep about people and items",
+  "te": "మనుషుల గురించి, ఐటెమ్స్ గురించి మీరు ఉంచే అదనపు వివరాలు",
+  "hi": "लोगों और आइटम के बारे में आप जो अतिरिक्त जानकारी रखते हैं",
+  "kn": "ಜನರ ಬಗ್ಗೆ, ಐಟಂಗಳ ಬಗ್ಗೆ ನೀವು ಇಡುವ ಹೆಚ್ಚುವರಿ ವಿವರಗಳು",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "sg.row.voice": {
+  "en": "Voice and tone",
+  "te": "వాయిస్, టోన్",
+  "hi": "आवाज़ और टोन",
+  "kn": "ವಾಯ್ಸ್ ಮತ್ತು ಟೋನ್",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "sg.row.voice.d": {
+  "en": "How it sounds: voice, speed, tone",
+  "te": "ఎలా వినిపిస్తుంది: వాయిస్, స్పీడ్, టోన్",
+  "hi": "कैसा सुनाई देता है: आवाज़, स्पीड, टोन",
+  "kn": "ಹೇಗೆ ಕೇಳಿಸುತ್ತದೆ: ವಾಯ್ಸ್, ವೇಗ, ಟೋನ್",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "sg.row.knowledge": {
+  "en": "What it knows",
+  "te": "అది ఏం తెలుసుకుంది",
+  "hi": "वह क्या जानता है",
+  "kn": "ಅದಕ್ಕೆ ಏನು ಗೊತ್ತು",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "sg.row.knowledge.d": {
+  "en": "The facts it may use about your business",
+  "te": "మీ బిజినెస్ గురించి అది వాడగల వివరాలు",
+  "hi": "आपके बिज़नेस के बारे में वह जो बातें इस्तेमाल कर सकता है",
+  "kn": "ನಿಮ್ಮ ಬಿಸಿನೆಸ್ ಬಗ್ಗೆ ಅದು ಬಳಸಬಹುದಾದ ವಿವರಗಳು",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "sg.row.rules": {
+  "en": "What it may do on its own",
+  "te": "అది తనంతట తాను ఏం చేయవచ్చు",
+  "hi": "वह अपने आप क्या कर सकता है",
+  "kn": "ತಾನೇ ಏನು ಮಾಡಬಹುದು",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "sg.row.rules.d": {
+  "en": "When it replies, calls or asks you first",
+  "te": "ఎప్పుడు రిప్లై ఇస్తుంది, కాల్ చేస్తుంది, మిమ్మల్ని ముందు అడుగుతుంది",
+  "hi": "कब जवाब देता है, कॉल करता है या पहले आपसे पूछता है",
+  "kn": "ಯಾವಾಗ ಉತ್ತರಿಸುತ್ತದೆ, ಕಾಲ್ ಮಾಡುತ್ತದೆ, ನಿಮ್ಮನ್ನು ಮೊದಲು ಕೇಳುತ್ತದೆ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "sg.row.practice": {
+  "en": "Practice a call",
+  "te": "ప్రాక్టీస్ కాల్",
+  "hi": "कॉल की प्रैक्टिस",
+  "kn": "ಅಭ್ಯಾಸ ಕಾಲ್",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "sg.row.practice.d": {
+  "en": "Try your assistant the way a customer would",
+  "te": "కస్టమర్ లాగా మీ అసిస్టెంట్‌ను ట్రై చేయండి",
+  "hi": "ग्राहक की तरह अपने असिस्टेंट को आज़माएँ",
+  "kn": "ಗ್ರಾಹಕರಂತೆ ನಿಮ್ಮ ಅಸಿಸ್ಟೆಂಟ್ ಅನ್ನು ಪ್ರಯತ್ನಿಸಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "sg.row.employees": {
+  "en": "AI employees",
+  "te": "AI ఎంప్లాయీస్",
+  "hi": "AI एम्प्लॉयी",
+  "kn": "AI ಎಂಪ್ಲಾಯಿಗಳು",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "sg.row.employees.d": {
+  "en": "More helpers with their own jobs and hours",
+  "te": "తమ సొంత పనులు, టైమ్స్ ఉన్న మరిన్ని హెల్పర్లు",
+  "hi": "अपने काम और घंटों वाले और सहायक",
+  "kn": "ತಮ್ಮದೇ ಕೆಲಸ, ಸಮಯ ಇರುವ ಇನ್ನಷ್ಟು ಸಹಾಯಕರು",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "sg.row.quotes": {
+  "en": "Quote rules",
+  "te": "కోట్ రూల్స్",
+  "hi": "कोट के नियम",
+  "kn": "ಕೋಟ್ ನಿಯಮಗಳು",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "sg.row.quotes.d": {
+  "en": "How quotes are made and who approves them",
+  "te": "కోట్స్ ఎలా తయారవుతాయి, ఎవరు అప్రూవ్ చేస్తారు",
+  "hi": "कोट कैसे बनते हैं और कौन मंज़ूर करता है",
+  "kn": "ಕೋಟ್‌ಗಳು ಹೇಗೆ ತಯಾರಾಗುತ್ತವೆ, ಯಾರು ಅಪ್ರೂವ್ ಮಾಡುತ್ತಾರೆ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "sg.row.activity": {
+  "en": "Everything it did",
+  "te": "అది చేసినవన్నీ",
+  "hi": "उसने जो कुछ किया",
+  "kn": "ಅದು ಮಾಡಿದ್ದೆಲ್ಲಾ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "sg.row.activity.d": {
+  "en": "A list of what it did, with Undo where possible",
+  "te": "అది చేసిన వాటి లిస్ట్, వీలైనప్పుడు Undo తో",
+  "hi": "उसने जो किया उसकी सूची, जहाँ हो सके Undo के साथ",
+  "kn": "ಅದು ಮಾಡಿದ್ದರ ಪಟ್ಟಿ, ಸಾಧ್ಯವಿದ್ದಲ್ಲಿ Undo ಜೊತೆಗೆ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "sg.row.phone": {
+  "en": "Phone number",
+  "te": "ఫోన్ నంబర్",
+  "hi": "फ़ोन नंबर",
+  "kn": "ಫೋನ್ ನಂಬರ್",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "sg.row.phone.d": {
+  "en": "The number your customers call",
+  "te": "మీ కస్టమర్లు కాల్ చేసే నంబర్",
+  "hi": "वह नंबर जिस पर आपके ग्राहक कॉल करते हैं",
+  "kn": "ನಿಮ್ಮ ಗ್ರಾಹಕರು ಕಾಲ್ ಮಾಡುವ ನಂಬರ್",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "sg.row.night": {
+  "en": "Night hours and automatic sending",
+  "te": "రాత్రి టైమ్, ఆటోమేటిక్ సెండింగ్",
+  "hi": "रात के घंटे और अपने आप भेजना",
+  "kn": "ರಾತ್ರಿ ಸಮಯ ಮತ್ತು ತಾನೇ ಕಳುಹಿಸುವುದು",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "sg.row.night.d": {
+  "en": "When messages stop, and what it may send by itself",
+  "te": "మెసేజ్‌లు ఎప్పుడు ఆగుతాయి, అది తనంతట తాను ఏం పంపవచ్చు",
+  "hi": "संदेश कब रुकते हैं और वह अपने आप क्या भेज सकता है",
+  "kn": "ಸಂದೇಶಗಳು ಯಾವಾಗ ನಿಲ್ಲುತ್ತವೆ, ತಾನೇ ಏನು ಕಳುಹಿಸಬಹುದು",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "sg.row.alerts": {
+  "en": "Alerts to me",
+  "te": "నాకు అలర్ట్స్",
+  "hi": "मुझे अलर्ट",
+  "kn": "ನನಗೆ ಅಲರ್ಟ್‌ಗಳು",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "sg.row.alerts.d": {
+  "en": "What tells you that something needs you",
+  "te": "ఏదైనా మీ అవసరం ఉన్నప్పుడు ఏది చెబుతుంది",
+  "hi": "जब आपकी ज़रूरत हो तो आपको क्या बताता है",
+  "kn": "ಏನಾದರೂ ನಿಮ್ಮ ಅಗತ್ಯ ಇದ್ದಾಗ ಯಾವುದು ತಿಳಿಸುತ್ತದೆ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "sg.row.limits": {
+  "en": "Limits",
+  "te": "లిమిట్స్",
+  "hi": "लिमिट",
+  "kn": "ಲಿಮಿಟ್‌ಗಳು",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "sg.row.limits.d": {
+  "en": "The most messages, discounts and big orders it may handle",
+  "te": "అది చూసుకోగల గరిష్ట మెసేజ్‌లు, డిస్కౌంట్లు, పెద్ద ఆర్డర్లు",
+  "hi": "वह अधिकतम कितने संदेश, छूट और बड़े ऑर्डर सँभाल सकता है",
+  "kn": "ಅದು ನಿಭಾಯಿಸಬಹುದಾದ ಗರಿಷ್ಠ ಸಂದೇಶ, ರಿಯಾಯಿತಿ, ದೊಡ್ಡ ಆರ್ಡರ್‌ಗಳು",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "sg.row.dnc": {
+  "en": "Do-not-call list",
+  "te": "డు-నాట్-కాల్ లిస్ట్",
+  "hi": "डू-नॉट-कॉल सूची",
+  "kn": "ಡೂ-ನಾಟ್-ಕಾಲ್ ಪಟ್ಟಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "sg.row.dnc.d": {
+  "en": "People who must never be called",
+  "te": "ఎప్పుడూ కాల్ చేయకూడని వారు",
+  "hi": "जिन्हें कभी कॉल नहीं करना है",
+  "kn": "ಎಂದಿಗೂ ಕಾಲ್ ಮಾಡಬಾರದವರು",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "sg.row.security": {
+  "en": "Two-step sign-in",
+  "te": "టూ-స్టెప్ సైన్-ఇన్",
+  "hi": "टू-स्टेप साइन-इन",
+  "kn": "ಟೂ-ಸ್ಟೆಪ್ ಸೈನ್-ಇನ್",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "sg.row.security.d": {
+  "en": "A code as well as your password",
+  "te": "మీ పాస్‌వర్డ్‌తో పాటు ఒక కోడ్",
+  "hi": "आपके पासवर्ड के साथ एक कोड",
+  "kn": "ನಿಮ್ಮ ಪಾಸ್‌ವರ್ಡ್ ಜೊತೆಗೆ ಒಂದು ಕೋಡ್",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "sg.row.privacy": {
+  "en": "What we keep",
+  "te": "మేము ఏం ఉంచుతాం",
+  "hi": "हम क्या रखते हैं",
+  "kn": "ನಾವು ಏನು ಇಟ್ಟುಕೊಳ್ಳುತ್ತೇವೆ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "sg.row.privacy.d": {
+  "en": "Your data, for how long, and your choices",
+  "te": "మీ డేటా, ఎంతకాలం, మీ ఎంపికలు",
+  "hi": "आपका डेटा, कितने समय तक और आपके विकल्प",
+  "kn": "ನಿಮ್ಮ ಡೇಟಾ, ಎಷ್ಟು ಕಾಲ, ನಿಮ್ಮ ಆಯ್ಕೆಗಳು",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "sg.row.data": {
+  "en": "Your data",
+  "te": "మీ డేటా",
+  "hi": "आपका डेटा",
+  "kn": "ನಿಮ್ಮ ಡೇಟಾ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "sg.row.data.d": {
+  "en": "Download or bring in your information",
+  "te": "మీ సమాచారాన్ని డౌన్‌లోడ్ చేయండి లేదా తీసుకురండి",
+  "hi": "अपनी जानकारी डाउनलोड करें या लाएँ",
+  "kn": "ನಿಮ್ಮ ಮಾಹಿತಿಯನ್ನು ಡೌನ್‌ಲೋಡ್ ಮಾಡಿ ಅಥವಾ ತನ್ನಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "sg.row.language": {
+  "en": "Language and look",
+  "te": "భాష, లుక్",
+  "hi": "भाषा और लुक",
+  "kn": "ಭಾಷೆ ಮತ್ತು ಲುಕ್",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "sg.row.language.d": {
+  "en": "The app's language, and light or dark",
+  "te": "యాప్ భాష, లైట్ లేదా డార్క్",
+  "hi": "ऐप की भाषा, और लाइट या डार्क",
+  "kn": "ಆ್ಯಪ್‌ನ ಭಾಷೆ, ಮತ್ತು ಲೈಟ್ ಅಥವಾ ಡಾರ್ಕ್",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "sg.row.developers": {
+  "en": "Developers",
+  "te": "డెవలపర్లు",
+  "hi": "डेवलपर",
+  "kn": "ಡೆವಲಪರ್‌ಗಳು",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "sg.row.developers.d": {
+  "en": "Keys and webhooks, for people who connect other software",
+  "te": "ఇతర సాఫ్ట్‌వేర్‌ను కనెక్ట్ చేసే వారి కోసం కీస్, వెబ్‌హుక్స్",
+  "hi": "दूसरे सॉफ़्टवेयर जोड़ने वालों के लिए कीज़ और वेबहुक",
+  "kn": "ಬೇರೆ ಸಾಫ್ಟ್‌ವೇರ್ ಸೇರಿಸುವವರಿಗೆ ಕೀಗಳು, ವೆಬ್‌ಹುಕ್‌ಗಳು",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "sg.row.integrations": {
+  "en": "Connected apps",
+  "te": "కనెక్ట్ అయిన యాప్స్",
+  "hi": "जुड़े हुए ऐप",
+  "kn": "ಸಂಪರ್ಕಗೊಂಡ ಆ್ಯಪ್‌ಗಳು",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "sg.row.integrations.d": {
+  "en": "Other apps your business is connected to",
+  "te": "మీ బిజినెస్ కనెక్ట్ అయి ఉన్న ఇతర యాప్స్",
+  "hi": "आपका बिज़नेस जिन दूसरे ऐप से जुड़ा है",
+  "kn": "ನಿಮ್ಮ ಬಿಸಿನೆಸ್ ಸಂಪರ್ಕಗೊಂಡಿರುವ ಇತರ ಆ್ಯಪ್‌ಗಳು",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
  }
 }

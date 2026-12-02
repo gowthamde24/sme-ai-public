@@ -1,0 +1,9 @@
+# Settings
+Everything here already has a safe setting. You can leave it as it is.
+{label="Settings"}
+- [Your business Name, kind of business, team](/app/tenants/22222222-2222-2222-2222-222222222222/settings/business)
+- [Your assistant Voice, what it knows, what it may do on its own](/app/tenants/22222222-2222-2222-2222-222222222222/settings/assistant)
+- [Calls and messages Phone number, night hours, alerts, limits](/app/tenants/22222222-2222-2222-2222-222222222222/settings/calls)
+- [Money Balance, credits, plan and invoices](/app/tenants/22222222-2222-2222-2222-222222222222/billing)
+- [Account and safety Sign-in, privacy, your data, developers](/app/tenants/22222222-2222-2222-2222-222222222222/settings/account)
+[All the old settings](/app/tenants/22222222-2222-2222-2222-222222222222/settings/all) Every setting in the old list, while the new pages are finished

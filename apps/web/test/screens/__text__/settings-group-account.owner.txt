@@ -1,0 +1,12 @@
+# Account and safety
+Your sign-in and your data. Changing these asks for your code.
+{label="Settings"}
+- [Two-step sign-in A code as well as your password](/app/tenants/22222222-2222-2222-2222-222222222222/settings/all?section=security)
+- [What we keep Your data, for how long, and your choices](/app/tenants/22222222-2222-2222-2222-222222222222/settings/all?section=privacy)
+- [Your data Download or bring in your information](/app/tenants/22222222-2222-2222-2222-222222222222/settings/all?section=data)
+- [Language and look The app's language, and light or dark](/app/tenants/22222222-2222-2222-2222-222222222222/settings/all?section=language)
+summary: More (2)
+{label="More settings"}
+- [Developers Keys and webhooks, for people who connect other software](/app/tenants/22222222-2222-2222-2222-222222222222/developers)
+- [Connected apps Other apps your business is connected to](/app/tenants/22222222-2222-2222-2222-222222222222/integrations)
+[Back to Settings](/app/tenants/22222222-2222-2222-2222-222222222222/settings)

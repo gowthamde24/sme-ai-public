@@ -1,0 +1,6 @@
+# Calls and messages
+How and when customers hear from you. The safe times are already set.
+{label="Settings"}
+- [Phone number The number your customers call](/app/tenants/22222222-2222-2222-2222-222222222222/phone-number)
+- [Night hours and automatic sending When messages stop, and what it may send by itself](/app/tenants/22222222-2222-2222-2222-222222222222/settings/all?section=agent)
+[Back to Settings](/app/tenants/22222222-2222-2222-2222-222222222222/settings)
