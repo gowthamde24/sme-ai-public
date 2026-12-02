@@ -19,6 +19,8 @@ from typing import Any
 
 from app.assistant.language import detect_owner_language
 from app.autoreply import rules
+from app.opening.honesty import is_identity_question
+from app.outgoing import goal as goal_rules
 from app.send_on_request import matcher, texts
 from app.send_on_request.facts import (
     ConversationState,
@@ -29,7 +31,7 @@ from app.send_on_request.facts import (
 )
 from app.send_on_request.gate import KINDS, decide
 from app.send_on_request.repository import SendOnRequestRepository
-from app.send_on_request.request import request_kind
+from app.send_on_request.request import mentions_opt_out, request_kind
 from app.tenancy.repository import TokenRejected
 
 logger = logging.getLogger("app.autoreply.send_on_request")
@@ -69,7 +71,7 @@ class WorkerSources:
         if kind not in ("photos", "catalogue"):
             return Found()   # a booking is answered by the booking flow; a quote is never "wholly from saved prices" here, so it goes to the Owner
         items = self._repo.worker_items(self._token, tenant)
-        self.match = matcher.catalogue_picks(items) if kind == "catalogue" else matcher.match_item(text, items)
+        self.match = matcher.catalogue_picks(items, text) if kind == "catalogue" else matcher.match_item(text, items)
         return Found(count=len(self.match.photo_ids) if self.match else 0)
 
 
@@ -103,7 +105,12 @@ class SendOnRequestFlow:
             kind = request_kind(text)
             if kind is None or lead_raw is None:
                 return FlowResult()
-            if rules.asks_for_a_person(text) or rules.is_a_complaint(text):
+            plain = goal_rules.normalise(text)   # NFKC, zero-width removed, lower case, white space collapsed: EVERY check below reads the raw text AND this (2 Dec second review: "Call  me", zero-width and full-width letters)
+            if is_identity_question(text) or is_identity_question(plain):
+                return FlowResult()   # "are you a bot / is this AI / manishena ..." together with a photo request: NOTHING is sent, so the usual reply path runs and admits being an AI (ensure_honest)
+            if mentions_opt_out(text):
+                return FlowResult()   # stop / unsubscribe / "don't call" ANYWHERE in the message: nothing is sent; the usual path (the ingest's opt-out rules and the drafter) handles it
+            if any(rules.asks_for_a_person(t) or rules.is_a_complaint(t) for t in (text, plain)):
                 return FlowResult(hold=True)   # the customer asks for a person or complains: NOTHING is sent (money is the gate's: it logs it); the usual path drafts and holds it for the Owner with its own reason
             tenant, lead = uuid.UUID(str(item["tenant_id"])), uuid.UUID(str(lead_raw))
             source = sources or WorkerSources(self._repo, token)
