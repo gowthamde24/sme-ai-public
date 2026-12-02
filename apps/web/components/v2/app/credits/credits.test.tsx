@@ -143,7 +143,7 @@ describe("low balance and statement", () => {
     expect(screen.getByRole("status")).toHaveTextContent("Your balance is low: about 4 minutes of calls left.");
     expect(screen.getByRole("button", { name: "Add credits" })).toBeInTheDocument();
   });
-  const FIRST: StatementData = { items: [{ at: "2026-11-24T10:00:00Z", kind: "credit", label: "Top-up", amountPaise: 100000, amountText: "₹1,000", balanceAfterText: "₹1,100", invoiceNumber: "S19-2627-000001" }, { at: "2026-11-24T11:00:00Z", kind: "usage", label: "Calls", amountPaise: -500, amountText: "-₹5", balanceAfterText: "₹1,095", invoiceNumber: null }], hasMore: true, nextBefore: "b1", balanceText: "₹1,095" };
+  const FIRST: StatementData = { items: [{ at: "2026-11-24T10:00:00Z", kind: "credit", label: "Top-up", amountPaise: 100000, amountText: "₹1,000", balanceAfterText: "₹1,100", invoiceNumber: "S19-2627-000001" }, { at: "2026-11-24T11:00:00Z", kind: "usage", label: "Calls", amountPaise: -500, amountText: "-₹5", balanceAfterText: "₹1,095", invoiceNumber: null }], hasMore: true, nextBefore: "b1", balanceText: "₹1,095", openingText: null, closingText: null };
   it("lists what was added and taken, links a top-up to its invoice and reads earlier lines on request", async () => {
     const load = vi.fn(async () => ({ ok: true as const, statement: { ...FIRST, items: [{ ...FIRST.items[1], label: "Earlier" }], hasMore: false, nextBefore: null } }));
     render(<Statement first={FIRST} words={words} base="/b" load={load} />);

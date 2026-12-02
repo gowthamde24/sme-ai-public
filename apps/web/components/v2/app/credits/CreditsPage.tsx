@@ -2,7 +2,7 @@ import type { Pricing } from "@/lib/billing-v6/pricing";
 import { PlanCard, type PlanActions } from "./PlanCard";
 import Link from "next/link";
 
-import type { Statement as StatementData, Topup, TopupOptions } from "@/lib/api/credits";
+import type { Statement as StatementData, StatementRange as RangeData, Topup, TopupOptions } from "@/lib/api/credits";
 import type { BusinessProfile } from "@/lib/api/gstin";
 import type { UsageByEmployee, UsageDays } from "@/lib/api/usage-by-employee";
 import type { WorkspaceProfile } from "@/lib/api/workspace";
@@ -13,9 +13,11 @@ import { formatRupeesShort } from "@/lib/money";
 import { AddCredits } from "./AddCredits";
 import { BillingDetails, type AddressEdit } from "./BillingDetails";
 import { CallCosts } from "./CallCosts";
+import { CheckPayments, type CheckResult } from "./CheckPayments";
 import { LowBalance } from "./LowBalance";
 import { SpendByEmployee } from "./SpendByEmployee";
 import { Statement } from "./Statement";
+import { StatementRange } from "./StatementRange";
 import { LinkTabs } from "../ds/LinkTabs";
 import { PageTop } from "../parts";
 import { pageMain } from "../ui";
@@ -34,7 +36,7 @@ type Actions = React.ComponentProps<typeof AddCredits>["actions"] & { statement:
  * spent in 24 hours, calls in 30 days, the last top-up, spending by AI employee over 7, 30 or 90 days, and what calls cost), STATEMENT (the statement and the invoices, one for each paid top-up, opened as a printable page) and BILLING DETAILS (what is printed on the invoices, read only,
  * with the way to Settings). A part the API cannot give is said in its place and the rest still draws. Admin sees everything and cannot add.
  */
-export function CreditsPage({ words, lang, base, tab = "overview", balance, debtPaise, options, topups, statement, owner, actions, help, usage = null, usageDays = 30, workspace = null, business = null, pricing = null, planBalance = null, planActions = null, address = null }: { /** Business billing details' form: Owner and Admin only */ address?: AddressEdit | null; /** The plans and their prices (GET /v1/pricing) and the moves of "Your plan": the plan card is there only when both are */ pricing?: Pricing | null; planBalance?: BillingBalance | null; planActions?: PlanActions | null; words: Words; lang: string; base: string; /** the open tab (`?tab=`) */ tab?: BillingTab; balance: BillingBalance | null; /** The wallet ran past zero (call billing): the debt in paise, which the next top-up pays first. */ debtPaise?: number | null; options: TopupOptions | null; topups: readonly Topup[] | null; statement: StatementData | null; owner: boolean; actions: Actions; help: React.ReactNode; /** Spending by employee and the overview numbers (`GET /billing/usage-by-employee`); null = the API has none yet or it could not be read */ usage?: UsageByEmployee | null; usageDays?: UsageDays; /** the Billing details tab */ workspace?: WorkspaceProfile | null; business?: BusinessProfile | null }) {
+export function CreditsPage({ words, lang, base, tab = "overview", balance, debtPaise, options, topups, statement, owner, actions, help, usage = null, usageDays = 30, workspace = null, business = null, pricing = null, planBalance = null, planActions = null, address = null, range = null, rangeBad = false, checkPayments = null, checkResult = null }: { /** The statement's period (two dates) and whether dates were typed that cannot be used */ range?: RangeData | null; rangeBad?: boolean; /** "Check my payments" (the Owner): the server action the form posts to, and what the tab was opened with after it */ checkPayments?: (() => Promise<void>) | null; checkResult?: CheckResult; /** Business billing details' form: Owner and Admin only */ address?: AddressEdit | null; /** The plans and their prices (GET /v1/pricing) and the moves of "Your plan": the plan card is there only when both are */ pricing?: Pricing | null; planBalance?: BillingBalance | null; planActions?: PlanActions | null; words: Words; lang: string; base: string; /** the open tab (`?tab=`) */ tab?: BillingTab; balance: BillingBalance | null; /** The wallet ran past zero (call billing): the debt in paise, which the next top-up pays first. */ debtPaise?: number | null; options: TopupOptions | null; topups: readonly Topup[] | null; statement: StatementData | null; owner: boolean; actions: Actions; help: React.ReactNode; /** Spending by employee and the overview numbers (`GET /billing/usage-by-employee`); null = the API has none yet or it could not be read */ usage?: UsageByEmployee | null; usageDays?: UsageDays; /** the Billing details tab */ workspace?: WorkspaceProfile | null; business?: BusinessProfile | null }) {
   const t = makeT(words);
   const minutes = balance?.minutesEstimate ?? null;
   const last = topups?.find((x) => x.state === "paid") ?? null;
@@ -113,8 +115,15 @@ export function CreditsPage({ words, lang, base, tab = "overview", balance, debt
         {tab === "statement" ? (
           <>
             <Card aria-labelledby="cr-st" headingId="cr-st" title={t("cr.statement")}>
+              <StatementRange words={words} range={range} bad={rangeBad} statement={statement} tabHref={billingTabHref(base, "statement")} />
               {statement ? <Statement first={statement} words={words} base={base} load={actions.statement} /> : <p className="m-0 text-[15px] text-muted">{t("cr.err.unavailable")}</p>}
             </Card>
+
+            {checkPayments ? (
+              <Card aria-labelledby="cr-chk" headingId="cr-chk" title={t("cr.payments")}>
+                <CheckPayments words={words} check={checkPayments} result={checkResult} />
+              </Card>
+            ) : null}
 
             <Card aria-labelledby="cr-inv" headingId="cr-inv" title={t("cr.invoices")}>
               {topups && topups.some((x) => x.invoiceNumber) ? (

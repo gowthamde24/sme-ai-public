@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 
 import { ApiAuthError, ApiRequestError, fetchTenant } from "@/lib/api/client";
-import { cancelPlan, confirmOrder, confirmPlanOrder, createFirstPlanOrder, createOrder, createPlanOrder, failOrder, failOf, getStatement, startPlan, type CreditsFail, type Order, type StartFail, type Statement } from "@/lib/api/credits";
+import { cancelPlan, confirmOrder, confirmPlanOrder, createFirstPlanOrder, createOrder, createPlanOrder, failOrder, failOf, getStatement, checkPayments, rangeOf, startPlan, type CreditsFail, type Order, type StartFail, type Statement } from "@/lib/api/credits";
 import { isCanonicalUuid } from "@/lib/api/crm";
 import { requireUser } from "@/lib/auth/session";
 
@@ -63,6 +63,18 @@ export async function failTopupAction(tenantId: string, orderId: unknown, reason
     // only a record of why: never shown
   }
 }
+/** The same, for a chosen period (two dates): the cursor is only valid with the period it came from, so the page binds the period it drew. */
+export async function loadStatementRangeAction(tenantId: string, from: unknown, to: unknown, before: unknown): Promise<{ ok: true; statement: Statement } | CreditsFail> {
+  const range = rangeOf(from, to);
+  if (!isCanonicalUuid(tenantId) || !range) return { ok: false, error: "unavailable" };
+  const user = await requireUser();
+  try {
+    return { ok: true, statement: await getStatement(user.accessToken, tenantId, typeof before === "string" && before.length <= 80 ? before : null, range) };
+  } catch (error) {
+    return failOf(error);
+  }
+}
+
 export async function loadStatementAction(tenantId: string, before: unknown): Promise<{ ok: true; statement: Statement } | CreditsFail> {
   if (!isCanonicalUuid(tenantId)) return { ok: false, error: "unavailable" };
   const user = await requireUser();
@@ -136,3 +148,24 @@ export async function cancelPlanAction(tenantId: string): Promise<{ ok: true } |
     return failOf(error);
   }
 }
+
+/**
+ * "Check my payments" (Owner): a plain form on the Statement tab, no script. It asks the API to look up this workspace's open payments at the payment provider and settle the paid ones, then goes back to the tab with the
+ * counts in the address (`?check=ok&c=&s=&f=`), or `?check=unconfirmed` when the server or the line failed (a payment MAY have been settled: the tab says so and shows the statement as it is now). Pressing again is safe.
+ */
+export async function checkPaymentsAction(tenantId: string): Promise<void> {
+  if (!isCanonicalUuid(tenantId)) redirect("/app");
+  const back = `/app/tenants/${tenantId}/billing?tab=statement`;
+  const who = await owner(tenantId);
+  if (isFail(who)) redirect(`${back}&check=forbidden`);
+  let result = "unconfirmed";
+  try {
+    const out = await checkPayments(who.token, tenantId);
+    if (out) result = `ok&c=${out.checked}&s=${out.settled}&f=${out.failed}`;
+    revalidatePath(`/app/tenants/${tenantId}/billing`);
+  } catch (error) {
+    if (error instanceof ApiAuthError) redirect("/login");
+  }
+  redirect(`${back}&check=${result}`);
+}
+

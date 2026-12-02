@@ -49,7 +49,17 @@ export function parseTopups(json: unknown): Topup[] {
   }, 50);
 }
 export type StatementItem = { at: string; kind: "credit" | "usage" | "refund" | "expiry"; label: string; amountPaise: number; amountText: string; balanceAfterText: string; invoiceNumber: string | null };
-export type Statement = { items: StatementItem[]; hasMore: boolean; nextBefore: string | null; balanceText: string };
+/** `openingText` / `closingText`: the balance at the start and the end of the period (C1: the closing line equals the balance when no `to` is given); null when the API does not send them. */
+export type Statement = { items: StatementItem[]; hasMore: boolean; nextBefore: string | null; balanceText: string; openingText: string | null; closingText: string | null };
+/** A period of the statement: two real dates (India time, both days included), `from` not after `to`. */
+export type StatementRange = { from: string; to: string };
+/** A date typed as YYYY-MM-DD that is a real calendar day. */
+export const isDay = (v: unknown): v is string => {
+  if (typeof v !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(v)) return false;
+  const at = new Date(`${v}T00:00:00Z`);
+  return !Number.isNaN(at.getTime()) && at.toISOString().startsWith(v);
+};
+export const rangeOf = (from: unknown, to: unknown): StatementRange | null => (isDay(from) && isDay(to) && from <= to ? { from, to } : null);
 const KINDS = ["credit", "usage", "refund", "expiry"] as const;
 export function parseStatement(json: unknown): Statement {
   const x = rec(json, "statement");
@@ -62,6 +72,8 @@ export function parseStatement(json: unknown): Statement {
     hasMore: x.has_more === true,
     nextBefore: optStr(x.next_before, "next_before", 80),
     balanceText: typeof x.balance_text === "string" ? x.balance_text.slice(0, 60) : "",
+    openingText: typeof x.opening_text === "string" && x.opening_text ? x.opening_text.slice(0, 60) : null,
+    closingText: typeof x.closing_text === "string" && x.closing_text ? x.closing_text.slice(0, 60) : null,
   };
 }
 export type Invoice = { number: string; kind: string; issuedAt: string; description: string; subtotalText: string; gstText: string; totalText: string; gstPercent: number | null; split: "cgst_sgst" | "igst" | null; buyerName: string | null; buyerGstin: string | null; sellerName: string | null; sellerGstin: string | null; draft: boolean; lines: { label: string; text: string }[];
@@ -103,8 +115,12 @@ export async function failOrder(token: string, t: string, orderId: string, reaso
   await apiRequest(`${base(t)}/credits/topups/${encodeURIComponent(orderId)}/failed`, token, { method: "POST", body: JSON.stringify({ reason }) });
 }
 export const listTopups = async (token: string, t: string): Promise<Topup[]> => parseTopups(await apiRequest(`${base(t)}/credits/topups?limit=20`, token));
-export async function getStatement(token: string, t: string, before: string | null): Promise<Statement> {
+export async function getStatement(token: string, t: string, before: string | null, range: StatementRange | null = null): Promise<Statement> {
   const q = new URLSearchParams({ limit: "20" });
+  if (range) {
+    q.set("from", range.from);
+    q.set("to", range.to);
+  }
   if (before) q.set("before", before);
   return parseStatement(await apiRequest(`${base(t)}/credits/statement?${q.toString()}`, token));
 }

@@ -153864,5 +153864,137 @@
    "hi": "draft",
    "kn": "draft"
   }
+ },
+ "cr.range.from": {
+  "en": "From",
+  "te": "నుంచి",
+  "hi": "से",
+  "kn": "ಇಂದ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "cr.range.to": {
+  "en": "To",
+  "te": "వరకు",
+  "hi": "तक",
+  "kn": "ವರೆಗೆ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "cr.range.show": {
+  "en": "Show this period",
+  "te": "ఈ కాలాన్ని చూపించండి",
+  "hi": "यह अवधि दिखाएँ",
+  "kn": "ಈ ಅವಧಿಯನ್ನು ತೋರಿಸಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "cr.range.clear": {
+  "en": "Show everything",
+  "te": "అన్నీ చూపించండి",
+  "hi": "सब दिखाएँ",
+  "kn": "ಎಲ್ಲವನ್ನೂ ತೋರಿಸಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "cr.range.bad": {
+  "en": "Those dates cannot be used. Pick two real dates, with the first not after the second. The whole statement is shown instead.",
+  "te": "ఆ తేదీలు వాడలేం. రెండు నిజమైన తేదీలు ఎంచుకోండి, మొదటిది రెండోదాని తర్వాత కాకుండా. అందుకే మొత్తం స్టేట్‌మెంట్ చూపిస్తున్నాం.",
+  "hi": "वे तारीखें इस्तेमाल नहीं हो सकतीं। दो सही तारीखें चुनें, पहली दूसरी के बाद की न हो। इसलिए पूरा स्टेटमेंट दिखा रहे हैं।",
+  "kn": "ಆ ದಿನಾಂಕಗಳನ್ನು ಬಳಸಲಾಗದು. ಎರಡು ಸರಿಯಾದ ದಿನಾಂಕ ಆರಿಸಿ, ಮೊದಲನೆಯದು ಎರಡನೆಯದರ ನಂತರ ಇರಬಾರದು. ಆದ್ದರಿಂದ ಪೂರ್ತಿ ಸ್ಟೇಟ್‌ಮೆಂಟ್ ತೋರಿಸುತ್ತಿದ್ದೇವೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "cr.range.balances": {
+  "en": "From {from} to {to}: balance at the start {opening}, at the end {closing}.",
+  "te": "{from} నుంచి {to} వరకు: మొదట బ్యాలెన్స్ {opening}, చివర {closing}.",
+  "hi": "{from} से {to} तक: शुरू में बैलेंस {opening}, आख़िर में {closing}।",
+  "kn": "{from} ಇಂದ {to} ವರೆಗೆ: ಆರಂಭದಲ್ಲಿ ಬ್ಯಾಲೆನ್ಸ್ {opening}, ಕೊನೆಯಲ್ಲಿ {closing}.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "cr.check.body": {
+  "en": "Paid but the credits have not shown? Press this: we look up your open payments at the payment provider and add the ones that were paid. Each payment is added once, so pressing again is safe.",
+  "te": "పేమెంట్ చేశారు కానీ క్రెడిట్స్ కనిపించలేదా? దీన్ని నొక్కండి: మీ ఓపెన్ పేమెంట్స్‌ను పేమెంట్ ప్రొవైడర్ దగ్గర చూసి, చెల్లించినవి జోడిస్తాం. ప్రతి పేమెంట్ ఒక్కసారే జోడిస్తాం, కాబట్టి మళ్లీ నొక్కడం సురక్షితం.",
+  "hi": "पेमेंट किया पर क्रेडिट नहीं दिखे? इसे दबाएँ: हम आपके खुले पेमेंट पेमेंट प्रोवाइडर के पास देखते हैं और जो चुकाए गए हैं उन्हें जोड़ देते हैं। हर पेमेंट एक ही बार जुड़ता है, इसलिए दोबारा दबाना सुरक्षित है।",
+  "kn": "ಪೇಮೆಂಟ್ ಮಾಡಿದ್ದೀರಿ ಆದರೆ ಕ್ರೆಡಿಟ್ ಕಾಣಿಸಲಿಲ್ಲವೇ? ಇದನ್ನು ಒತ್ತಿ: ನಿಮ್ಮ ತೆರೆದ ಪೇಮೆಂಟ್‌ಗಳನ್ನು ಪೇಮೆಂಟ್ ಪ್ರೊವೈಡರ್ ಬಳಿ ನೋಡಿ, ಪಾವತಿಯಾದವುಗಳನ್ನು ಸೇರಿಸುತ್ತೇವೆ. ಪ್ರತಿ ಪೇಮೆಂಟ್ ಒಂದೇ ಬಾರಿ ಸೇರುತ್ತದೆ, ಆದ್ದರಿಂದ ಮತ್ತೆ ಒತ್ತುವುದು ಸುರಕ್ಷಿತ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "cr.check.go": {
+  "en": "Check my payments",
+  "te": "నా పేమెంట్స్ చెక్ చేయండి",
+  "hi": "मेरे पेमेंट चेक करें",
+  "kn": "ನನ್ನ ಪೇಮೆಂಟ್‌ಗಳನ್ನು ಚೆಕ್ ಮಾಡಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "cr.check.none": {
+  "en": "No payment is waiting. Everything is up to date.",
+  "te": "ఏ పేమెంట్ వేచి లేదు. అన్నీ అప్‌డేట్‌గా ఉన్నాయి.",
+  "hi": "कोई पेमेंट इंतज़ार में नहीं है। सब अप-टू-डेट है।",
+  "kn": "ಯಾವ ಪೇಮೆಂಟ್ ಕಾಯುತ್ತಿಲ್ಲ. ಎಲ್ಲವೂ ಅಪ್‌ಡೇಟ್ ಆಗಿದೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "cr.check.counts": {
+  "en": "Open payments checked: {c}. Paid and added now: {s}. Failed: {f}. The rest are still waiting.",
+  "te": "చెక్ చేసిన ఓపెన్ పేమెంట్స్: {c}. చెల్లించి ఇప్పుడు జోడించినవి: {s}. ఫెయిలైనవి: {f}. మిగిలినవి ఇంకా వేచి ఉన్నాయి.",
+  "hi": "जाँचे गए खुले पेमेंट: {c}। चुकाए गए और अभी जुड़े: {s}। फेल: {f}। बाक़ी अभी इंतज़ार में हैं।",
+  "kn": "ಚೆಕ್ ಮಾಡಿದ ತೆರೆದ ಪೇಮೆಂಟ್‌ಗಳು: {c}. ಪಾವತಿಯಾಗಿ ಈಗ ಸೇರಿದವು: {s}. ಫೇಲ್ ಆದವು: {f}. ಉಳಿದವು ಇನ್ನೂ ಕಾಯುತ್ತಿವೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "cr.check.unconfirmed": {
+  "en": "We could not confirm the check. A payment may have been added: look at the statement as it is now. Pressing the button again is safe.",
+  "te": "చెక్ నిర్ధారించలేకపోయాం. ఒక పేమెంట్ జోడించి ఉండవచ్చు: ఇప్పుడున్న స్టేట్‌మెంట్ చూడండి. బటన్ మళ్లీ నొక్కడం సురక్షితం.",
+  "hi": "हम चेक की पुष्टि नहीं कर पाए। हो सकता है कोई पेमेंट जुड़ गया हो: स्टेटमेंट अभी जैसा है देखें। बटन दोबारा दबाना सुरक्षित है।",
+  "kn": "ಚೆಕ್ ದೃಢಪಡಿಸಲು ಆಗಲಿಲ್ಲ. ಒಂದು ಪೇಮೆಂಟ್ ಸೇರಿರಬಹುದು: ಈಗಿರುವ ಸ್ಟೇಟ್‌ಮೆಂಟ್ ನೋಡಿ. ಬಟನ್ ಮತ್ತೆ ಒತ್ತುವುದು ಸುರಕ್ಷಿತ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "cr.payments": {
+  "en": "Payments",
+  "te": "పేమెంట్స్",
+  "hi": "पेमेंट",
+  "kn": "ಪೇಮೆಂಟ್‌ಗಳು",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
  }
 }
