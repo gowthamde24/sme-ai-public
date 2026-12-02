@@ -56,7 +56,7 @@ WORKSPACE_TABLES: tuple[str, ...] = (
     "outcomes", "assistant_settings", "webhook_endpoints", "webhook_deliveries", "crm_connections", "crm_deliveries", "notify_channels", "notify_deliveries", "commerce_connections", "commerce_orders", "commerce_checkouts", "call_complaints",
     "evidence", "evidence_links", "claims", "claim_reviews", "icp_config_versions", "mapper_config_versions", "import_batches", "import_rows",
     "assistant_conversations", "assistant_messages", "assistant_reply_drafts", "assistant_context_versions", "lead_inbound_addresses", "lead_profiles", "lead_website_forms",
-    "own_voices", "call_back_numbers", "send_on_request_settings", "send_on_request_log",
+    "own_voices", "call_back_numbers", "send_on_request_settings", "send_on_request_log", "employee_call_goals", "employee_call_people",
     "speaking_styles",
     "lead_playbooks", "knowledge_sources", "knowledge_facts",
     "lead_sources", "lead_consents", "lead_consent_evidence", "lead_intakes", "lead_flags", "lead_arrivals", "lead_sheet_links", "lead_unparsed",
@@ -67,7 +67,7 @@ WORKSPACE_TABLES: tuple[str, ...] = (
     "data_exports", "erasure_requests", "memberships", "audit_events", "business_profile",
 )  # fmt: skip
 # the tables whose primary key is the workspace id itself (no `id` column)
-ORDER_BY_TENANT = frozenset({"send_on_request_settings", "lead_finder_settings", "tenant_agent_settings", "tenant_data_policy", "outbox_settings", "store_settings", "scheduler_settings", "business_profile", "institution_profiles", "voice_settings", "billing_subscriptions", "billing_topup_settings", "assistant_settings", "outreach_policy"})
+ORDER_BY_TENANT = frozenset({"send_on_request_settings", "employee_call_goals", "lead_finder_settings", "tenant_agent_settings", "tenant_data_policy", "outbox_settings", "store_settings", "scheduler_settings", "business_profile", "institution_profiles", "voice_settings", "billing_subscriptions", "billing_topup_settings", "assistant_settings", "outreach_policy"})
 # the tables whose key is not `id`: the column that is unique within one workspace (job CV)
 ORDER_BY_OTHER = {"lead_source_costs": "source", "voice_choices": "language", "voice_note_usage": "ref_id", "billing_events": "event_id", "billing_usage_events": "ref_id", "billing_notices": "at", "billing_lapse_reminders": "day", "billing_pending_reminders": "day", "billing_trial_reminders": "day"}
 

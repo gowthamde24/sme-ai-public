@@ -58,6 +58,7 @@ call_not_here
 call_provider_failed
 call_settings_unavailable
 call_state
+calling_check_unavailable
 calls_unavailable
 campaign_not_ready
 campaign_state
@@ -278,6 +279,7 @@ no_approved_quote
 no_consent_template
 no_notes
 no_order_policy
+no_phone
 no_preview
 no_sample
 no_site_contact
@@ -287,6 +289,7 @@ no_template
 no_text_found
 no_usable_contacts
 no_whatsapp
+nobody_ready
 nobody_to_ask
 not_a_search
 not_an_answer
@@ -301,6 +304,7 @@ not_found
 not_generated
 not_in_a_state_for_this
 not_in_plan
+not_indian_number
 not_lapsed
 not_on_sandbox_list
 not_qualified
@@ -332,9 +336,11 @@ order_not_deliverable
 order_not_dispatched
 order_refused
 orders_unavailable
+outbound_off
 outbox_state
 outbox_unavailable
 outcomes_unavailable
+outgoing_goal_invalid
 outreach_state
 outreach_unavailable
 outside_calling_hours

@@ -243,6 +243,7 @@ from app.outbox.routes import router as outbox_router
 from app.outcomes.repository import PostgrestOutcomesRepository
 from app.outcomes.routes import customers_router as outcomes_customers_router
 from app.outcomes.routes import router as outcomes_router
+from app.outgoing.routes import router as outgoing_router
 from app.outreach import errors as outreach_errors
 from app.outreach.routes import router as outreach_router
 from app.outreach.wiring import build_outreach
@@ -410,6 +411,17 @@ def _call_commands(settings: Settings, config: AuthConfig, phone: Any, live: Liv
         phone.store.scheduler_token,
         per_workspace=settings.extra_lines,
     )
+
+
+def _outgoing_service(settings: Settings, config: AuthConfig, key_ring: Any) -> Any:
+    """EMPLOYEES: the call list of an employee that calls chosen people."""
+    if not settings.employees:
+        return None
+    from app.outgoing.repository import OutgoingRepository
+    from app.outgoing.service import OutgoingService
+
+    repo = OutgoingRepository(config.rest_url, config.anon_key)
+    return OutgoingService(repo, key_ring, bool(settings.outbound_real))
 
 
 def _provider_service(settings: Settings, secrets: Any) -> Any:
@@ -822,6 +834,7 @@ def build_runtime(settings: Settings) -> Runtime | None:
         ),
         signup_bounces=_bounce_service(settings, config),
         wa_providers=_provider_service(settings, workspace_secrets),
+        outgoing=_outgoing_service(settings, config, key_ring),
         send_on_request=(
             PostgrestSendOnRequestRepository(config.rest_url, config.anon_key)
             if settings.send_on_request
@@ -839,6 +852,16 @@ def build_runtime(settings: Settings) -> Runtime | None:
             PostgrestMarksSendRepository(config.rest_url, config.anon_key), FakeGuardianSender()
         ),
     )
+    if runtime.outgoing is not None and runtime.crm is not None:
+        crm = runtime.crm
+
+        def _read_contact(token: str, tenant: Any, contact_id: Any) -> dict[str, Any] | None:
+            row = crm.get_row(token, "contacts", tenant, contact_id)
+            if row is None:
+                return None
+            return {"full_name": row.full_name, "phone": row.phone}
+
+        runtime.outgoing.bind_contacts(_read_contact)
     receiver = getattr(getattr(runtime, "connectors", None), "receiver", None)
     if runtime.signup_bounces is not None and receiver is not None:
         block_check.bind(runtime.signup_bounces, receiver.token)
@@ -1845,6 +1868,7 @@ def create_app(settings: Settings | None = None, *, runtime: Runtime | None = No
     app.include_router(signup_bounces_router)
     app.include_router(signup_bounces_public_router)
     app.include_router(wa_providers_router)
+    app.include_router(outgoing_router)
     app.include_router(price_asks_router)
     app.include_router(marks_messages_router)
     app.include_router(materials_public_router)

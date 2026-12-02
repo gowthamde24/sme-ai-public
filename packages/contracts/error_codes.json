@@ -750,6 +750,18 @@
       "extras": []
     },
     {
+      "code": "calling_check_unavailable",
+      "statuses": [
+        503
+      ],
+      "areas": [
+        "outgoing"
+      ],
+      "default_message": "The do-not-call check is not available right now, so nobody can be added.",
+      "wait": false,
+      "extras": []
+    },
+    {
       "code": "calls_unavailable",
       "statuses": [
         503
@@ -3472,6 +3484,20 @@
       "extras": []
     },
     {
+      "code": "no_phone",
+      "statuses": [
+        422
+      ],
+      "areas": [
+        "outgoing"
+      ],
+      "default_message": "That person has no phone number.",
+      "wait": false,
+      "extras": [
+        "reason"
+      ]
+    },
+    {
       "code": "no_preview",
       "statuses": [
         404
@@ -3581,6 +3607,18 @@
         "outbox"
       ],
       "default_message": "WhatsApp is not connected for this business.",
+      "wait": false,
+      "extras": []
+    },
+    {
+      "code": "nobody_ready",
+      "statuses": [
+        409
+      ],
+      "areas": [
+        "outgoing"
+      ],
+      "default_message": "Nobody on the list is ready: each person needs an agreement and a number that may be called.",
       "wait": false,
       "extras": []
     },
@@ -3768,6 +3806,20 @@
       "extras": [
         "feature",
         "upgrade_to"
+      ]
+    },
+    {
+      "code": "not_indian_number",
+      "statuses": [
+        422
+      ],
+      "areas": [
+        "outgoing"
+      ],
+      "default_message": "Only Indian mobile numbers (+91) can be called.",
+      "wait": false,
+      "extras": [
+        "reason"
       ]
     },
     {
@@ -4151,6 +4203,18 @@
       "extras": []
     },
     {
+      "code": "outbound_off",
+      "statuses": [
+        409
+      ],
+      "areas": [
+        "outgoing"
+      ],
+      "default_message": "Calling is not switched on yet. You can practise, and save your list.",
+      "wait": false,
+      "extras": []
+    },
+    {
       "code": "outbox_state",
       "statuses": [
         409
@@ -4187,6 +4251,20 @@
       "default_message": "Outcomes are not available right now.",
       "wait": false,
       "extras": []
+    },
+    {
+      "code": "outgoing_goal_invalid",
+      "statuses": [
+        422
+      ],
+      "areas": [
+        "employees"
+      ],
+      "default_message": "That is not something an employee may be asked to say or ask.",
+      "wait": false,
+      "extras": [
+        "reason"
+      ]
     },
     {
       "code": "outreach_state",

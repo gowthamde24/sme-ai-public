@@ -12,7 +12,7 @@ Every refusal has one body: `{"error": {"code", "message", "retry_after", "reque
 - Extras are optional and differ by code. The common ones: `reason` (a closed word), `until` (a time), `fields` (the NAMES of the refused fields). Some codes carry others (the Extras column lists the keys per code). They do not repeat what the person submitted. **A client must treat every extra field as optional and ignore one it does not know.**
 - A code the web does not know yet: show `message` (the server's English sentence) or the generic "Something went wrong", plus `request_id`.
 
-## Codes (546)
+## Codes (552)
 
 | Code | Status | Area | Wait | Extras | Sentence the server sends today |
 |---|---|---|---|---|---|
@@ -76,6 +76,7 @@ Every refusal has one body: `{"error": {"code", "message", "retry_after", "reque
 | `call_provider_failed` | 502 | connectors, telephony |  | reason | The call could not be placed. |
 | `call_settings_unavailable` | 503 | callsettings |  |  | Call settings are not available right now. |
 | `call_state` | 409 | main |  |  | That cannot be done in the state the call is in now. Reload and look again. |
+| `calling_check_unavailable` | 503 | outgoing |  |  | The do-not-call check is not available right now, so nobody can be added. |
 | `calls_unavailable` | 503 | telephony |  |  | Calls are not available right now. |
 | `campaign_not_ready` | 409 | main |  |  | The campaign is not ready to approve. |
 | `campaign_state` | 409 | main |  |  | The campaign is not in a state that allows this. |
@@ -296,6 +297,7 @@ Every refusal has one body: `{"error": {"code", "message", "retry_after", "reque
 | `no_consent_template` | 409 | outbox |  |  | WhatsApp only allows an approved template after 24 hours of silence from the customer, and the consent_ask template is not approved yet. |
 | `no_notes` | 422 | assistant_context |  |  | Write or add some notes first, then test them. |
 | `no_order_policy` | 409 | main |  |  | No order policy is in force: the owner must publish one. |
+| `no_phone` | 422 | outgoing |  | reason | That person has no phone number. |
 | `no_preview` | 404 | conversation |  |  | There is no preview on this system. |
 | `no_sample` | 404 | conversation, pronunciation, telephony, voicesample |  |  | There is no sample for this sound. |
 | `no_site_contact` | 422 | main |  |  | This trip has no site contact to tell. |
@@ -305,6 +307,7 @@ Every refusal has one body: `{"error": {"code", "message", "retry_after", "reque
 | `no_text_found` | 422 | knowledge |  |  | No text was found in that file. |
 | `no_usable_contacts` | 422 | developer_api |  | refused | None of the contacts could be used: each needs a valid phone number and consent. See `refused` for the reason of each. |
 | `no_whatsapp` | 409 | outbox |  |  | WhatsApp is not connected for this business. |
+| `nobody_ready` | 409 | outgoing |  |  | Nobody on the list is ready: each person needs an agreement and a number that may be called. |
 | `nobody_to_ask` | 422 | turns |  |  | Nobody left out needs asking. |
 | `not_a_search` | 422 | lead_finder |  |  | Say what to find and where, for example: find new retailers in Jayanagar. |
 | `not_an_answer` | 422 | knowledge |  |  | Only a line the assistant said can be corrected. |
@@ -319,6 +322,7 @@ Every refusal has one body: `{"error": {"code", "message", "retry_after", "reque
 | `not_generated` | 404 | ai_team |  |  | Today's stand-up has not been made yet. |
 | `not_in_a_state_for_this` | 409 | connectors |  |  | This cannot be done in its present state. |
 | `not_in_plan` | 403 | lead_finder |  | feature, upgrade_to | Finding new customers is part of AI Workforce. |
+| `not_indian_number` | 422 | outgoing |  | reason | Only Indian mobile numbers (+91) can be called. |
 | `not_lapsed` | 409 | main |  |  | Your plan has not ended, so there is nothing to start again. |
 | `not_on_sandbox_list` | 403 | telephony |  |  | This number is not answered here. |
 | `not_qualified` | 409 | lead_finder |  |  | Only a qualified call has a quote suggestion. Run the call first. |
@@ -350,9 +354,11 @@ Every refusal has one body: `{"error": {"code", "message", "retry_after", "reque
 | `order_not_dispatched` | 409 | main |  |  | The truck cannot leave before the order is dispatched. |
 | `order_refused` | 422 | pricing |  |  | That amount or plan cannot be paid for. |
 | `orders_unavailable` | 503 | orders |  |  | Orders are not available right now. |
+| `outbound_off` | 409 | outgoing |  |  | Calling is not switched on yet. You can practise, and save your list. |
 | `outbox_state` | 409 | main |  |  | That cannot be done in the state it is in now. Reload and look again. |
 | `outbox_unavailable` | 503 | outbox, turns, visits |  |  | Messages are not available right now. |
 | `outcomes_unavailable` | 503 | outcomes |  |  | Outcomes are not available right now. |
+| `outgoing_goal_invalid` | 422 | employees |  | reason | That is not something an employee may be asked to say or ask. |
 | `outreach_state` | 409 | main |  |  | That is not possible in the state it is in now. |
 | `outreach_unavailable` | 503 | outreach |  |  | This is not available right now. |
 | `outside_calling_hours` | 409 | connectors |  |  | Calls are made only between 9 am and 9 pm India time. |

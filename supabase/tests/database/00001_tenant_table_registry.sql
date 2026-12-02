@@ -555,6 +555,15 @@ insert into tests.tenant_table_registry (table_name, insert_sql, update_set, del
    $$with l as (insert into public.leads (id, tenant_id, company_id, contact_id) values (gen_random_uuid(), %1$L, %3$L, %4$L) returning id)
      insert into public.send_on_request_log (id, tenant_id, lead_id, kind, outcome) select %2$L, %1$L, l.id, 'photos', 'sent' from l$$,
    'outcome = outcome', $$delete from public.send_on_request_log where id = %2$L$$, false),
+  -- 2 Dec 2026: an employee that calls people the owner chose: the goal (one row per employee) and the call list (one row per person)
+  ('employee_call_goals',
+   $$with e as (insert into public.ai_employees (id, tenant_id, name, role_code, created_by) values (gen_random_uuid(), %1$L, 'Synthetic ' || left(%2$L, 6), 'custom', %5$L) returning id)
+     insert into public.employee_call_goals (id, tenant_id, employee_id, goal) select %2$L, %1$L, e.id, 'Synthetic goal' from e$$,
+   'goal = goal', $$delete from public.employee_call_goals where id = %2$L$$, false),
+  ('employee_call_people',
+   $$with e as (insert into public.ai_employees (id, tenant_id, name, role_code, created_by) values (gen_random_uuid(), %1$L, 'Synthetic ' || left(%2$L, 6), 'custom', %5$L) returning id)
+     insert into public.employee_call_people (id, tenant_id, employee_id, name, phone) select %2$L, %1$L, e.id, 'Synthetic person', '+919000000000' from e$$,
+   'name = name', $$delete from public.employee_call_people where id = %2$L$$, false),
   -- Lead Finder (ADR 0119): written only by the lead finder functions
   ('lead_finder_settings',
    $$insert into public.lead_finder_settings (tenant_id) values (%1$L) on conflict (tenant_id) do update set fit_bar = 70$$,
@@ -1051,6 +1060,10 @@ select t, r, s, i, u, d from (values
   ('send_on_request_settings', 'owner', true, false, false, false), ('send_on_request_settings', 'admin', true, false, false, false),
   ('send_on_request_settings', 'sales', false, false, false, false), ('send_on_request_settings', 'viewer', false, false, false, false),
   ('send_on_request_log', 'owner', true, false, false, false), ('send_on_request_log', 'admin', true, false, false, false),
+  ('employee_call_goals', 'owner', true, false, false, false), ('employee_call_goals', 'admin', true, false, false, false),
+  ('employee_call_goals', 'sales', false, false, false, false), ('employee_call_goals', 'viewer', false, false, false, false),
+  ('employee_call_people', 'owner', true, false, false, false), ('employee_call_people', 'admin', true, false, false, false),
+  ('employee_call_people', 'sales', false, false, false, false), ('employee_call_people', 'viewer', false, false, false, false),
   ('send_on_request_log', 'sales', true, false, false, false), ('send_on_request_log', 'viewer', false, false, false, false),
   ('lead_finder_settings', 'owner', true, false, false, false), ('lead_finder_settings', 'admin', true, false, false, false),
   ('lead_finder_settings', 'sales', true, false, false, false), ('lead_finder_settings', 'viewer', false, false, false, false),
