@@ -200,3 +200,42 @@ def test_the_public_delivery_word_route_is_404_while_off_validates_and_limits_pe
     other = client.post("/v1/signup/email-delivery", json={"email": "other@example.com"})
     assert other.status_code == 200 and other.json() == {"email_delivery": "unknown"} and "other" not in other.text, "a word only, never the address back"
     routes._PER_ADDRESS._hits.clear()  # noqa: SLF001
+
+
+def test_the_block_check_starts_unbound_binds_and_never_loses_a_mail_by_accident() -> None:
+    from app.signup_bounces.block import BlockCheck
+
+    svc, repo = service()
+    check = BlockCheck()
+    repo.blocked = True
+    assert check("gone@example.test") is False, "unbound: the mail goes"
+    check.bind(svc, lambda: "tok")
+    assert check("gone@example.test") is True
+    repo.blocked = False
+    assert check("gone@example.test") is False
+    repo.fail = True
+    assert check("gone@example.test") is False, "a failing read: the mail goes"
+
+    def no_token() -> str:
+        raise RuntimeError("no account")
+
+    repo.fail, repo.blocked = False, True
+    check.bind(svc, no_token)
+    assert check("gone@example.test") is False, "no account token: the mail goes"
+
+
+def test_build_sender_passes_the_block_check_to_resend_only() -> None:
+    from app.billing.mail import FakeEmailSender, build_sender
+    from app.billing.resend_sender import ResendEmailSender
+
+    sender = build_sender("resend", "re_key", "hello@example.test", None, blocked=lambda to: True)
+    assert isinstance(sender, ResendEmailSender) and sender._blocked is not None  # noqa: SLF001
+    assert isinstance(build_sender("fake", blocked=lambda to: True), FakeEmailSender)
+
+
+def test_the_worker_check_is_bound_only_when_the_flag_and_the_key_are_there() -> None:
+    from app.signup_bounces.block import for_worker
+
+    assert for_worker(False, KEY, "http://x", "anon", lambda: "t")._service is None  # noqa: SLF001
+    assert for_worker(True, None, "http://x", "anon", lambda: "t")._service is None  # noqa: SLF001
+    assert for_worker(True, KEY, "http://x", "anon", lambda: "t")._service is not None  # noqa: SLF001

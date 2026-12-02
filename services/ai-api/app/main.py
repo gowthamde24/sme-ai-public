@@ -291,6 +291,7 @@ from app.signup.routes import claim_router as signup_claim_router
 from app.signup.routes import router as signup_router
 from app.signup.sender import FakeSender, NoSender, PhoneCodeSender, WhatsAppCodeSender
 from app.signup.service import SignupRepository, SignupService
+from app.signup_bounces.block import BlockCheck
 from app.signup_bounces.routes import public_router as signup_bounces_public_router
 from app.signup_bounces.routes import router as signup_bounces_router
 from app.sites import errors as site_errors
@@ -621,7 +622,8 @@ def build_runtime(settings: Settings) -> Runtime | None:
         settings, config.rest_url, f"{config.supabase_url}/auth/v1", config.anon_key,
         workspace_secrets,
     ))
-    return Runtime(
+    block_check = BlockCheck()   # SIGNUP_BOUNCES: bound below
+    runtime = Runtime(
         verifier=TokenVerifier.from_config(config),
         repository=PostgrestTenantRepository(config.rest_url, config.anon_key),
         crm=PostgrestCrmRepository(config.rest_url, config.anon_key),
@@ -731,7 +733,7 @@ def build_runtime(settings: Settings) -> Runtime | None:
         phone_inbound=phone_inbound,
         auto_reply=PostgrestAutoReplySwitch(config.rest_url, config.anon_key),
         workspace=PostgrestWorkspaceRepository(config.rest_url, config.anon_key),
-        mail_sender=_notice_sender(settings),
+        mail_sender=_notice_sender(settings, block_check),
         receipt_email=settings.receipt_email,
         public_web_base_url=settings.public_web_base_url,
         mail_reply_to=settings.mail_reply_to,
@@ -837,6 +839,10 @@ def build_runtime(settings: Settings) -> Runtime | None:
             PostgrestMarksSendRepository(config.rest_url, config.anon_key), FakeGuardianSender()
         ),
     )
+    receiver = getattr(getattr(runtime, "connectors", None), "receiver", None)
+    if runtime.signup_bounces is not None and receiver is not None:
+        block_check.bind(runtime.signup_bounces, receiver.token)
+    return runtime
 
 
 # SM232: the lifecycle's closed refusal codes, said once in plain words
@@ -1485,14 +1491,18 @@ def _browser_voice(settings: Settings, config: AuthConfig) -> BrowserVoice | Non
     )
 
 
-def _notice_sender(settings: Settings) -> EmailSender | None:
+def _notice_sender(settings: Settings, blocked: Any = None) -> EmailSender | None:
     """The sender of the privacy notices (the worker's provider settings); None when it cannot be
     built: the actions still work, the notice is skipped and logged."""
     try:
         secret = settings.resend_api_key
         key = secret.get_secret_value() if secret is not None else None
         return build_sender(
-            settings.billing_email_sender, key, settings.mail_from, settings.mail_reply_to
+            settings.billing_email_sender,
+            key,
+            settings.mail_from,
+            settings.mail_reply_to,
+            blocked=blocked,
         )
     except ValueError:
         return None
