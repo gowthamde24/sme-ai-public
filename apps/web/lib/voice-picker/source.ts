@@ -8,7 +8,7 @@ import type { Preview } from "@/lib/opening-line/types";
 import { readJar, writeJar } from "@/lib/mock/jar";
 import { voicePickerScreens } from "@/lib/screens/flag";
 
-import { cleanOptions, isListenOnly, type OptionsPreview } from "./options";
+import { cleanOptions, isListenOnly, type OptionsPicker, type OptionsPreview } from "./options";
 import { MOCK_VOICES, PICKER_LANGS, VOICE_ID, type Choices, type Gender, type Picker, type PickerLang } from "./types";
 
 /**
@@ -54,7 +54,7 @@ const refusal = (error: unknown): SaveError => {
   return "down";
 };
 
-export async function readVoicePicker(ctx: Ctx): Promise<{ mode: "off" } | { mode: "unavailable" } | { mode: "ok"; data: Picker }> {
+export async function readVoicePicker(ctx: Ctx): Promise<{ mode: "off" } | { mode: "unavailable" } | { mode: "ok"; data: OptionsPicker }> {
   const mode = voicePickerScreens();
   if (mode === "off") return { mode: "off" };
   if (mode === "mock") return { mode: "ok", data: await mock() };

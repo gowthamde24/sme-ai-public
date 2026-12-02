@@ -6,8 +6,8 @@ vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh }) }));
 
 import { wordsFor } from "@/i18n/app-words";
 import { CALL_LANG_NAMES } from "@/lib/assistant/types";
-import { parseControls, type OptionsPreview } from "@/lib/voice-picker/options";
-import { MOCK_VOICES, type PickerVoice } from "@/lib/voice-picker/types";
+import { parseControls, type OptionsPreview, type OptionVoice } from "@/lib/voice-picker/options";
+import { MOCK_VOICES } from "@/lib/voice-picker/types";
 
 import { VoiceCard } from "./VoiceCard";
 import VoiceAdjust from "./VoiceAdjust";
@@ -18,7 +18,7 @@ const RANGES = { speed: { min: 0.75, max: 1.25, step: 0.05, default: 1 }, volume
 const STYLES = ["auto", "friendly", "respectful", "quick", "professional", "calm_caring", "cheerful", "confident"];
 const TE = { ...RANGES, address: ["auto", "andi", "sir", "madam"], style: STYLES }; // Telugu on Cartesia: speed, volume, address, style (no pitch, no variation)
 const SARVAM = { ...RANGES, pitch: { min: -0.3, max: 0.3, step: 0.05, default: 0 }, variation: { min: 0.3, max: 0.9, step: 0.05, default: 0.5 }, style: STYLES }; // Hindi on Sarvam: no address
-const voiceWith = (raw: unknown, over: Partial<PickerVoice> = {}): PickerVoice => ({ ...MOCK_VOICES.find((v) => v.id === "te-ramya")!, controls: parseControls(raw), noControls: raw === TE ? ["pitch", "variation"] : [], ...over });
+const voiceWith = (raw: unknown, over: Partial<OptionVoice> = {}): OptionVoice => ({ ...MOCK_VOICES.find((v) => v.id === "te-ramya")!, controls: parseControls(raw), noControls: raw === TE ? ["pitch", "variation"] : [], ...over });
 const sample = (over: Partial<OptionsPreview> = {}): OptionsPreview => ({ previewId: "9f1c0e2a7b44d3a1", cached: false, voiceId: "te-ramya", script: [{ who: "assistant", text: "Namaste, this is Ravi's assistant.", spoken: true }, { who: "caller", text: "Yes, tell me.", spoken: false }, { who: "assistant", text: "Would Saturday suit you?", spoken: true }], applied: {}, notApplied: [], mime: "audio/wav", base64: WAV, seconds: 19.4, ...over });
 
 const created: string[] = [];
@@ -33,7 +33,7 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-function mount(voice: PickerVoice, over: { hear?: ReturnType<typeof vi.fn>; use?: ReturnType<typeof vi.fn>; presets?: { id: string; name: string; options: Record<string, number> }[] } = {}) {
+function mount(voice: OptionVoice, over: { hear?: ReturnType<typeof vi.fn>; use?: ReturnType<typeof vi.fn>; presets?: { id: string; name: string; options: Record<string, number> }[] } = {}) {
   const hear = over.hear ?? vi.fn(async (_o: Record<string, unknown>) => ({ ok: true as const, preview: sample() }));
   const use = over.use ?? vi.fn(async (_o: Record<string, unknown>, _h: string) => ({ ok: true as const }));
   const onClose = vi.fn();
@@ -201,8 +201,8 @@ describe("Use this voice: saves exactly what was heard", () => {
 });
 
 describe("the voice card: the Adjust button", () => {
-  const picker = (voices: PickerVoice[]) => ({ voices, choices: {}, active: {}, gender: "female" as const, fake: false });
-  const base = (voices: PickerVoice[], over: Record<string, unknown> = {}) => {
+  const picker = (voices: OptionVoice[]) => ({ voices, choices: {}, active: {}, gender: "female" as const, fake: false });
+  const base = (voices: OptionVoice[], over: Record<string, unknown> = {}) => {
     const adjust = { hear: vi.fn(async () => ({ ok: true as const, preview: sample() })), use: vi.fn(async () => ({ ok: true as const })) };
     render(
       <VoiceCard

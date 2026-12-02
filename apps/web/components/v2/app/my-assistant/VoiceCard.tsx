@@ -10,7 +10,8 @@ import type { AiUndertaking } from "@/lib/talk-training/ai-undertaking";
 import type { CallLang } from "@/lib/assistant/types";
 import type { Preview } from "@/lib/opening-line/types";
 import { BASE_TONE, type HowSpeaks, type SpeakTone } from "@/lib/talk-training/speaks";
-import { SOUNDS_LIKE, type Gender, type OptionPreset, type PickerLang, type PickerVoice } from "@/lib/voice-picker/types";
+import type { OptionPreset, OptionVoice } from "@/lib/voice-picker/options";
+import { SOUNDS_LIKE, type Gender, type PickerLang, type PickerVoice } from "@/lib/voice-picker/types";
 
 import type { SpeaksPanel } from "../assistant/HowAssistantSpeaks";
 import { Tick } from "../ds/Tick";
@@ -34,7 +35,7 @@ export type AdjustActions = {
   hear: (language: PickerLang, voiceId: string, options: Record<string, unknown>) => Promise<{ ok: true; preview: import("@/lib/voice-picker/options").OptionsPreview } | { ok: false; error: string }>;
   use: (language: PickerLang, voiceId: string, options: Record<string, unknown>, heard: string) => Promise<{ ok: true } | { ok: false; error: string }>;
 };
-export type VoiceCardPicker = { optionPresets?: readonly OptionPreset[]; voices: readonly PickerVoice[]; choices: Partial<Record<PickerLang, string | null>>; active: Partial<Record<PickerLang, string | null>>; gender: Gender; fake: boolean };
+export type VoiceCardPicker = { optionPresets?: readonly OptionPreset[]; voices: readonly OptionVoice[]; choices: Partial<Record<PickerLang, string | null>>; active: Partial<Record<PickerLang, string | null>>; gender: Gender; fake: boolean };
 export type VoiceCardProps = {
   words?: Words;
   /** the app's language: the background choices are named in it */
@@ -252,7 +253,7 @@ export function VoiceCard({ words, uiLang, picker, languages, first, langNames, 
   if (!picker && !speaks) return null;
 
   // "Adjust": only where the API sent this voice's controls, the person may edit and the move is wired
-  const adjustBtn = (v: PickerVoice, wide = false) =>
+  const adjustBtn = (v: OptionVoice, wide = false) =>
     adjust && canEdit && v.controls ? (
       <button type="button" data-adjust={v.id} aria-expanded={adjusting === v.id} aria-label={t("vo.adjust.aria", { name: v.name })} onClick={() => setAdjusting((c) => (c === v.id ? null : v.id))} className={`inline-flex min-h-11 items-center text-sm font-semibold text-brand-text underline underline-offset-4 ${wide ? "w-full pl-9" : ""}`}>
         {t("vo.adjust")}

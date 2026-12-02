@@ -1,6 +1,7 @@
 import { ApiContractError, ApiRequestError, apiBinaryRequest, apiRequest } from "./client";
 import { isCanonicalUuid } from "./crm";
 import { VOICE_ID, type Gender, type Picker, type PickerLang } from "@/lib/voice-picker/types";
+import type { OptionsPicker } from "@/lib/voice-picker/options";
 import { parseWithOptions } from "@/lib/voice-picker/with-options";
 
 /**
@@ -16,12 +17,12 @@ const base = (tenantId: string): string => {
   if (!isCanonicalUuid(tenantId)) throw new ApiContractError("id");
   return `/v1/tenants/${tenantId}/ai-assistant`;
 };
-const checked = (value: Picker | null): Picker => {
+const checked = (value: OptionsPicker | null): OptionsPicker => {
   if (value === null) throw new ApiContractError("Unexpected voice picker response.");
   return value;
 };
 
-export const getVoicePicker = async (token: string, tenantId: string): Promise<Picker> => checked(parseWithOptions(await apiRequest(`${base(tenantId)}/voices`, token)));
+export const getVoicePicker = async (token: string, tenantId: string): Promise<OptionsPicker> => checked(parseWithOptions(await apiRequest(`${base(tenantId)}/voices`, token)));
 
 export async function putVoiceChoice(token: string, tenantId: string, language: PickerLang, voiceId: string | null): Promise<Picker> {
   if (voiceId !== null && !VOICE_ID.test(voiceId)) throw new ApiContractError("voice id");

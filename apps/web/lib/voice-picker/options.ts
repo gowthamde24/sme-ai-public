@@ -2,6 +2,8 @@
  * Voice options beside each voice (C1, docs/contracts/voice-options-preview.md, 2 Dec 2026). Pure functions only: the page, the actions and the browser part all read the contract the same way.
  * A control is drawn ONLY when it is a key of the voice's `controls`; a control the voice does not have is never sent (the API refuses it with 422, never ignores it).
  */
+import type { Picker, PickerVoice } from "./types";
+
 export const NUMBER_CONTROLS = ["speed", "volume", "pitch", "variation"] as const;
 export type NumberControl = (typeof NUMBER_CONTROLS)[number];
 export const ADDRESSES = ["auto", "andi", "sir", "madam"] as const;
@@ -46,6 +48,13 @@ export function parseControls(v: unknown): Controls | null {
 export function parseNoControls(v: unknown): NumberControl[] {
   return Array.isArray(v) ? v.filter((x): x is NumberControl => (NUMBER_CONTROLS as readonly unknown[]).includes(x)) : [];
 }
+
+/** What C1's voice list adds to a voice item (voice-options-preview.md, section 2): the controls THIS voice has (a control is drawn only if it is a key), the four numbers it does not have, and what the workspace saved for it. Absent = the switch is off or an older API: no "Adjust" button. Kept here, not in types.ts, so the shared bundle is not touched. */
+export type VoiceOptionsFields = { controls?: Controls | null; noControls?: NumberControl[]; savedOptions?: Options | null };
+export type OptionVoice = PickerVoice & VoiceOptionsFields;
+/** A quick preset (Calm, Warm, Quick): it only FILLS the controls. The list is empty until the owner has approved each by ear; the names are data. */
+export type OptionPreset = { id: string; name: string; options: Options };
+export type OptionsPicker = Picker & { optionPresets?: OptionPreset[] };
 
 /** What the workspace saved for one voice (`saved_options`), or null. Anything outside its range is dropped (the screen never starts from a value it could not send). */
 export function parseSavedOptions(v: unknown, controls: Controls | null): Options | null {

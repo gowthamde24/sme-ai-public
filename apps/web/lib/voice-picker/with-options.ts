@@ -1,5 +1,5 @@
-import { parseControls, parseNoControls, parseSavedOptions, type Options } from "./options";
-import { parsePicker, VOICE_ID, type OptionPreset, type Picker } from "./types";
+import { parseControls, parseNoControls, parseSavedOptions, type OptionPreset, type OptionsPicker, type Options } from "./options";
+import { parsePicker, VOICE_ID } from "./types";
 
 /**
  * The voice list WITH the options part of C1's voice-options-preview.md (2 Dec 2026): each voice item's `controls`, `no_controls` and `saved_options`, and the top-level `option_presets`. SERVER ONLY: it lives apart from
@@ -20,7 +20,7 @@ function presetsOf(v: unknown): OptionPreset[] {
     .slice(0, 6);
 }
 
-export function parseWithOptions(json: unknown): Picker | null {
+export function parseWithOptions(json: unknown): OptionsPicker | null {
   const picker = parsePicker(json);
   if (!picker || !isRecord(json) || !Array.isArray(json.languages)) return picker;
   const raw = new Map<string, Record<string, unknown>>();

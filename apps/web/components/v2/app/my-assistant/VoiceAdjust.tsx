@@ -1,10 +1,9 @@
 "use client";
 
-import { Loader2, Play } from "lucide-react";
+import { Loader2 } from "lucide-react"; // (no Play icon here: a third importer of it made the bundler move it into another chunk and the shared chunks of other pages grew by a few bytes)
 import * as React from "react";
 
-import { isListenOnly, sameOptions, saveOptions, snap, type Address, type NumberControl, type OptionStyle, type Options, type OptionsPreview } from "@/lib/voice-picker/options";
-import type { OptionPreset, PickerVoice } from "@/lib/voice-picker/types";
+import { isListenOnly, sameOptions, saveOptions, snap, type Address, type NumberControl, type OptionPreset, type OptionStyle, type OptionVoice, type Options, type OptionsPreview } from "@/lib/voice-picker/options";
 
 import { alertBox, btnMain, btnQuiet, fieldHelp, okBox } from "../ui";
 import { makeT, type Words } from "../words";
@@ -21,7 +20,7 @@ const field = "w-full min-h-11 rounded-md border border-edge bg-surface px-3 tex
  * plain words, ONE "Hear it" that plays a short SAMPLE OF THE REAL CALL with EVERY option as it stands (never only the last one changed), and "Use this voice" that saves exactly what was last heard (the API refuses anything else).
  * A change clears the sample: "Press Hear it to hear this setting". Sir and madam are for listening only. A chunk of its own, loaded only when someone presses Adjust. Nothing plays or loads before "Hear it".
  */
-export default function VoiceAdjust({ words, voice, presets, hear, use, onClose }: { words: Words; voice: PickerVoice; presets: readonly OptionPreset[]; hear: HearOptions; use: UseOptions; onClose: () => void }) {
+export default function VoiceAdjust({ words, voice, presets, hear, use, onClose }: { words: Words; voice: OptionVoice; presets: readonly OptionPreset[]; hear: HearOptions; use: UseOptions; onClose: () => void }) {
   const t = makeT(words);
   const controls = voice.controls;
   const [opts, setOpts] = React.useState<Options>(voice.savedOptions ?? {});
@@ -173,7 +172,7 @@ export default function VoiceAdjust({ words, voice, presets, hear, use, onClose 
 
       <div className="flex flex-wrap items-center gap-3">
         <button type="button" data-part="vo-hear" disabled={busy} onClick={pressHear} className={`${btnMain} inline-flex items-center gap-1.5`}>
-          {busy && !saved ? <Loader2 className="size-4 animate-spin" aria-hidden="true" /> : <Play className="size-4" aria-hidden="true" />}
+          {busy && !saved ? <Loader2 className="size-4 animate-spin" aria-hidden="true" /> : null}
           {busy ? t("vo.hearing") : t("vo.hear")}
         </button>
         <button type="button" data-part="vo-reset" disabled={busy || Object.keys(opts).length === 0} onClick={() => change({})} className={btnQuiet}>

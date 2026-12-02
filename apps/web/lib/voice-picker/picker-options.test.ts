@@ -5,7 +5,7 @@ vi.mock("@/lib/api/voice-options", () => ({ postOptionsPreview: (...a: unknown[]
 
 import { ApiRequestError } from "@/lib/api/client";
 
-import { cleanOptions } from "./options";
+import { cleanOptions, type OptionVoice } from "./options";
 import { hearWithOptions, saveVoiceWithOptions } from "./source";
 import { parseWithOptions as parsePicker } from "./with-options";
 
@@ -23,7 +23,7 @@ beforeEach(() => {
 describe("the voice list with options (C1's voice-options-preview.md, section 2)", () => {
   it("reads each voice's `controls`, `no_controls` and `saved_options`, and the top-level `option_presets`", () => {
     const p = parsePicker(list([item({ controls: CONTROLS, no_controls: ["pitch", "variation"], saved_options: { speed: 1.1, address: "andi" } })], { option_presets: [{ id: "calm", name: "Calm", options: { speed: 0.9, volume: 1 } }, { id: "bad id", name: "x", options: {} }] }))!;
-    const v = p.voices[0];
+    const v = p.voices[0] as OptionVoice;
     expect(Object.keys(v.controls!)).toEqual(["speed", "volume", "address", "style"]);
     expect(v.noControls).toEqual(["pitch", "variation"]);
     expect(v.savedOptions).toEqual({ speed: 1.1, address: "andi" });
@@ -31,7 +31,7 @@ describe("the voice list with options (C1's voice-options-preview.md, section 2)
   });
   it("an older answer (no controls, no presets) still reads: no controls, no Adjust button", () => {
     const p = parsePicker(list([item()]))!;
-    expect(p.voices[0].controls).toBeUndefined();
+    expect((p.voices[0] as OptionVoice).controls).toBeUndefined();
     expect(p.optionPresets).toEqual([]);
   });
   it("a tuned voice keeps the owner's NAME (data) next to its badge note; nothing is decided from the id", () => {
