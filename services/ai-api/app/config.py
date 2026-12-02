@@ -346,7 +346,7 @@ class Settings(BaseSettings):
     # A new version is a new value here (and the new text on the web); the API refuses to record
     # an acceptance of any other.
     terms_version: str = "2026-10-01"
-    privacy_version: str = "2026-10-01"
+    privacy_version: str = "2026-12-02"   # docs/releases/privacy-version-2026-12-02.md
     # Job BN (ADR 0075): the date a new version binds (empty = at once), and whether a person who
     # has not accepted the binding version is stopped at the workspace routes (403
     # policy_acceptance_required). Off by default: switch it on when the first real version change

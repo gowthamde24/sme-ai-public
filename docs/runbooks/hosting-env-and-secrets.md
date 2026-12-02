@@ -346,7 +346,7 @@ Change only when the published terms or privacy notice change.
 | Variable | Kind | Read by | Value or when to set it |
 |---|---|---|---|
 | `TERMS_VERSION` | plain | api | Default `2026-10-01`; staging sets `2026-10-27` (deploy/staging.sh: the legal texts of 25 Oct 2026, the 14-day trial counted from the day WhatsApp is connected). |
-| `PRIVACY_VERSION` | plain | api | Default `2026-10-01`; staging sets `2026-10-27` together with the terms. |
+| `PRIVACY_VERSION` | plain | api | Default `2026-12-02` (2 Dec 2026: the notice now describes incoming calls and the caller's number kept for a call-back, with its 14-day limit; see docs/releases/privacy-version-2026-12-02.md); staging set `2026-10-27` together with the terms: a deployment that sets this variable must move it to `2026-12-02` in the SAME release as the web text, or leave it unset to take the default. |
 | `TERMS_EFFECTIVE_FROM` | plain | api | A date; empty = at once. |
 | `PRIVACY_EFFECTIVE_FROM` | plain | api | A date; empty = at once. |
 | `POLICY_ENFORCE` | plain | api | `false` until the first real version change is published. |
