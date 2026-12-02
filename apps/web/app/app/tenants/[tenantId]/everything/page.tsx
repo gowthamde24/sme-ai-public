@@ -12,6 +12,7 @@ import { isCanonicalUuid } from "@/lib/api/crm";
 import { escalate } from "@/lib/api/failure";
 import { requireUser } from "@/lib/auth/session";
 import { readEverything } from "@/lib/everything/source";
+import { olderEverythingAction } from "../everything-actions";
 import { appV4, assistantWorkScreens } from "@/lib/screens/flag";
 
 import { menuTitle } from "../menu-title";
@@ -48,7 +49,7 @@ export default async function EverythingPage({ params }: { params: Promise<{ ten
   return (
     <main className={pageMain} lang={lang}>
       <PageTop title={title} sub={t("ev.sub")} />
-      <EverythingView entries={result.entries} words={wordsFor(lang, ["ev."])} base={`/app/tenants/${tenantId}`} lang={lang} missing={result.missing} example={result.example} />
+      <EverythingView entries={result.entries} words={wordsFor(lang, ["ev."])} base={`/app/tenants/${tenantId}`} lang={lang} missing={result.missing} example={result.example} cursors={result.cursors} older={olderEverythingAction.bind(null, tenantId)} />
     </main>
   );
 }

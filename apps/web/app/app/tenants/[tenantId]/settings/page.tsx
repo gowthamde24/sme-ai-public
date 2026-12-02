@@ -130,7 +130,9 @@ import { readSettingsV6 } from "./settings-v6-data";
 import { createKeyAction, revokeKeyAction, rotateKeyAction } from "./developer-actions";
 import { offeredLangs } from "@/lib/languages";
 import { LimitsView } from "@/components/v2/app/limits/LimitsView";
-import { readLimits } from "@/lib/limits/source";
+import { readLimits, readLimitsRaw } from "@/lib/limits/source";
+import { LimitsControls } from "@/components/v2/app/limits/LazyLimitsControls";
+import { putLimitsAction } from "../limits-actions";
 
 export const metadata = { title: `Settings · ${BRAND_NAME}` };
 // Per-user data from the API: never statically rendered or cached.
@@ -369,6 +371,7 @@ export default async function SettingsPage({ params, searchParams }: PageProps<"
   const activityRange: "today" | "week" = pick(query.range) === "week" ? "week" : "today";
   const activity = section === "activity" && workMode !== "off" ? { mode: workMode, range: activityRange, entries: await readActivity(workMode, { token: user.accessToken, tenantId }, activityRange).catch((e) => (e instanceof ApiAuthError ? redirect("/login") : null)) } : null;
   const limits = section === "limits" ? await readLimits({ token: user.accessToken, tenantId }).catch((e) => (e instanceof ApiAuthError ? redirect("/login") : null)) : null;
+  const limitsRaw = section === "limits" ? await readLimitsRaw({ token: user.accessToken, tenantId }).catch((e) => (e instanceof ApiAuthError ? redirect("/login") : null)) : null;
   const tabs = [
     { key: "business", label: t("settings.tab.business") },
     { key: "profile", label: t("settings.tab.profile") },
@@ -805,6 +808,7 @@ export default async function SettingsPage({ params, searchParams }: PageProps<"
           </div>
         ) : null}
         {section === "limits" ? <LimitsView limits={limits} words={wordsFor(lang, ["lim."])} /> : null}
+        {section === "limits" && limitsRaw ? <LimitsControls words={wordsFor(lang, ["lim."], ["li.reload"])} limits={limitsRaw} isOwner={tenant.role === "owner"} put={putLimitsAction.bind(null, tenantId)} /> : null}
         {section === "notifications" ? jobsScreens() !== "off" ? <NotificationsSimple plain={settingsOpen()} words={wordsFor(lang, ["nset.", "jobs.set."])} /> : <NotificationsSettings words={wordsFor(lang, ["nset."])} /> : null}
         {section === "security" ? (
           <section className={`${surface} flex flex-col gap-3`} aria-label={t("settings.security.title")}>
