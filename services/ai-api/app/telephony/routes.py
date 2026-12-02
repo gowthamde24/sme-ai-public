@@ -240,6 +240,8 @@ def put_takeover_setting(ctx: OwnerOnly, runtime: RuntimeDep, body: TakeOverSett
 def search_calls(ctx: OwnerAdmin, runtime: RuntimeDep, response: Response, body: SearchIn) -> dict[str, Any]:
     """Which calls contain these words, with the matching lines (docs/contracts/calls-search.md). Owner and Admin only; a body, so the words are in no URL and no access log; the words are never logged; one audit entry per search."""
     response.headers["Cache-Control"] = "no-store"
+    if not _service(runtime).search_enabled:
+        raise not_found()   # CALL_SEARCH is off
     try:
         return _service(runtime).search(ctx.principal.token, ctx.tenant.id, body)
     except SearchTooOften:

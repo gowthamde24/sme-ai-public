@@ -9,9 +9,16 @@ from typing import Any
 
 import pytest
 
+from app.telephony.live import LiveCalls
 from app.telephony.repository import SearchTooOften
-from tests.fakes import TENANT_A, auth
-from tests.test_ph_calls_api import FakeCallsRepo, client
+from app.telephony.service import CallsService
+from tests.fakes import TENANT_A, auth, make_client
+from tests.test_ph_calls_api import NOW, FakeCallsRepo
+
+
+def client(repo: FakeCallsRepo, enabled: bool = True) -> Any:
+    c, _ = make_client(calls=CallsService(repo, clock=lambda: NOW, takeover_allowed=True, search_enabled=enabled), live_calls=LiveCalls())
+    return c
 
 URL = f"/v1/tenants/{TENANT_A.id}/calls/search"
 CALL = str(uuid.uuid4())
@@ -75,3 +82,9 @@ def test_the_words_searched_for_are_never_logged(caplog: pytest.LogCaptureFixtur
     with caplog.at_level(logging.DEBUG):
         client(repo).post(URL, json={"q": "kanjivaram"}, headers=auth("a_owner"))
     assert "kanjivaram" not in " ".join(r.getMessage() for r in caplog.records)
+
+
+def test_it_is_a_404_while_the_flag_is_off() -> None:
+    repo = Repo()
+    c = client(repo, enabled=False)
+    assert c.post(URL, json={"q": "silk"}, headers=auth("a_owner")).status_code == 404 and repo.asked == []

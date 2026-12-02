@@ -88,8 +88,9 @@ def shape(row: dict[str, Any], now: datetime) -> dict[str, Any]:
 
 
 class CallsService:
-    def __init__(self, repo: Any, clock: Any = lambda: datetime.now(UTC), *, announce_takeover: bool = False, takeover_allowed: bool = False) -> None:
+    def __init__(self, repo: Any, clock: Any = lambda: datetime.now(UTC), *, announce_takeover: bool = False, takeover_allowed: bool = False, search_enabled: bool = False) -> None:
         self._repo, self._clock = repo, clock
+        self.search_enabled = search_enabled   # CALL_SEARCH (off): the search of the words said on calls; 404 while off
         self.takeover_allowed = takeover_allowed   # TAKEOVER_ALLOWED (off): listening in on a live call is not available at launch; a business's own switch cannot turn it on
         self.announce_takeover = announce_takeover   # TAKEOVER_ANNOUNCE: a short spoken announcement to the caller when a person takes over (off by default; owner decision pending)
 

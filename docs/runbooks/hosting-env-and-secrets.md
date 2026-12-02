@@ -252,6 +252,7 @@ None is part of the rehearsal. The webhook addresses these providers call are `h
 | `EXOTEL_TRIAL_MAX_CALL_S` | plain | api | Sandbox only: a trial call is cut at this many seconds (default 180, never more). |
 | `TELEPHONY_INBOUND_BUSINESS` | plain | api | The business the inbound opening line names (staging `Stack19`). |
 | `BROWSER_VOICE_STT_MODES` | plain | api | What the speech recogniser writes per language, over the built-in defaults: `te=transcribe,kn=transcribe,en=transcribe,ta=transcribe,hi=verbatim,ml=verbatim`. Empty = the defaults. A language or mode it does not know is ignored. |
+| `CALL_SEARCH` | plain | api | Search by the words said on calls (`POST /calls/search`, docs/contracts/calls-search.md). Default off (404). Turn on ONLY after migrations 996300 (a person's erasure reaches call words) and 996500 (the index and function) are applied. |
 | `STT_REALTIME_MODEL` | plain | api | Which Sarvam realtime recogniser live phone calls and the owner's talk use: `saaras:v3-realtime` (the default and what production runs) or `saaras:v4`. Sarvam's docs call v3-realtime legacy and name only v4 (read 2 Dec 2026, no sunset date found, the docs contradict themselves). Change it ONLY on staging for a comparison call (latency, accuracy, endpointing); rollback = set it back and deploy. |
 | `BROWSER_VOICE_DAY_TTS_CHARS` | plain | api | Characters a workspace may send to the voice engines per day. Default `6000`. |
 | `BROWSER_VOICE_SESSIONS_PER_MINUTE` | plain | api | Sessions a workspace may open per minute (one runs at a time). Default `6`. |
