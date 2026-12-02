@@ -200,7 +200,7 @@ class FakeLeadSourcesRepository:
         raise NotFoundError("23503")
 
     def arrivals(self, token: str, tenant_id: uuid.UUID, lead_id: uuid.UUID) -> dict[str, Any]:
-        return {"items": [{"at": "2026-10-27T10:00:00+00:00", "kind": "first", "source": "webhook", "message": "Need a flat"}], "flags": ["dnd"]}
+        return {"items": [{"at": "2026-10-27T10:00:00+00:00", "kind": kind, "source": "webhook", "message": "Need a flat"} for kind in ("first", "repeat", "again")], "flags": ["dnd"]}
 
     def sheet_link_create(self, token: str, tenant_id: uuid.UUID, args: dict[str, Any]) -> dict[str, Any]:
         lid = args["p_id"]

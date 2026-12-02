@@ -637,6 +637,7 @@ def test_the_history_of_a_lead_is_for_owner_admin_and_sales() -> None:
     lead = uuid.uuid4()
     r = client.get(f"{T}/leads/{lead}/touches", headers=auth("a_sales"))
     assert r.status_code == 200 and r.json()["flags"] == ["dnd"] and r.json()["items"][0]["kind"] == "first"
+    assert [i["kind"] for i in r.json()["items"]] == ["first", "repeat", "repeat"], "the database's third word 'again' is a repeat to the page"
     assert client.get(f"{T}/leads/{lead}/touches", headers=auth("a_viewer")).status_code == 403 and client.get(f"{T}/leads/x/touches", headers=auth("a_owner")).status_code == 404
 
 

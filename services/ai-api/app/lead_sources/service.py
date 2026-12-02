@@ -1056,7 +1056,11 @@ class LeadSourcesService:
         return self.repo.unparsed(token, tenant_id)
 
     def arrivals(self, token: str, tenant_id: uuid.UUID, lead_id: uuid.UUID) -> dict[str, Any]:
-        return self.repo.arrivals(token, tenant_id, lead_id)
+        """The history of a lead. The database stores three kinds (first | repeat | again: an enquiry through a live source, migration 980500); the contract has two, so `again` is a `repeat`
+        (2 Dec 2026: the model refused the third word and the whole history answered 500)."""
+        out = dict(self.repo.arrivals(token, tenant_id, lead_id))
+        out["items"] = [{**item, "kind": "first" if item.get("kind") == "first" else "repeat"} for item in out.get("items") or []]
+        return out
 
     def sheet_access(self) -> dict[str, Any]:
         has_account = self.service_account_email is not None
