@@ -22,3 +22,10 @@ Always: only what was asked; nothing invented and nothing from the internet; Wha
 1. Settings: one switch per type with one plain line each; the money rule in bold ("Anything about money always comes to you"); the daily limit. While `sending.connected` is false: "WhatsApp sending is not connected, so nothing is sent yet."
 2. The log: who asked, what, what happened, why not. `asked_you` opens the held draft in Chats.
 3. Today shows one line when something was sent or is waiting: "3 sent on request today" (a server sentence, no new card type).
+
+## After the independent review (2 Dec 2026)
+* **Nothing is sent when the message also asks for a person, complains, or asks about money/price**: the hand-over rules of the draft (`app/autoreply/rules.py`) run BEFORE the gate; the usual path then drafts and holds it for the Owner. Photos that come with a price question are the Owner's; a quote request is still the quote type's own.
+* The money list is normalised (NFKC, zero-width, nukta dropped) and wider (discount/negotiation, payment and payment apps, bank details, refunds, dues/credit in English, Telugu, Hindi, Kannada, script and Latin). It is best effort: a miss sends PHOTOS only.
+* A message is a request only when it is nothing else: any other question in it (delivery, timings, "what/when/where/how") makes it the usual reply; offers ("I will send you my photos"), "wrong photos / more / again / another" are not requests. Repeats are limited by the daily limit.
+* The matcher: at least half of the item's name words and one that is not a colour must be in the message, and a colour in the message must be a colour of the item; two items that fit give none. Names in Telugu script, or digits under 3 characters, can never match (the usual reply answers).
+* A removed photo is never listed or sent; a refusal by the outbox no longer marks the enquiry done (outcome `refused`): the usual reply still goes.

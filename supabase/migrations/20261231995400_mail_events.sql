@@ -68,6 +68,7 @@ $$;
 revoke all on function public.scheduler_mail_suppressed(text) from public, anon;
 grant execute on function public.scheduler_mail_suppressed(text) to authenticated;
 
+-- NOTE (2 Dec 2026): the sign-up confirmation mail is sent by the sign-in provider, so our code cannot tag it: an event with NO purpose counts as the sign-up mail too (a tagged event of another purpose does not).
 -- the sign-up screen's word for the signed-in person's own address (the API computes the keyed hash from the token's e-mail; without the server's key nobody can ask about another address)
 create function public.mail_delivery_state(p_email_hash text) returns text
 language plpgsql
@@ -84,13 +85,13 @@ begin
   if p_email_hash is null or p_email_hash !~ '^[0-9a-f]{64}$' then
     return 'unknown';
   end if;
-  if exists (select 1 from signup.mail_events e where e.email_hash = p_email_hash and e.purpose = 'signup_confirm' and e.kind in ('bounced_permanent', 'complained') and e.created_at > now() - interval '7 days') then
+  if exists (select 1 from signup.mail_events e where e.email_hash = p_email_hash and (e.purpose is null or e.purpose = 'signup_confirm') and e.kind in ('bounced_permanent', 'complained') and e.created_at > now() - interval '7 days') then
     return 'bounced';
   end if;
   if exists (select 1 from signup.mail_suppressions s where s.email_hash = p_email_hash) then
     return 'blocked';
   end if;
-  select e.kind into v_kind from signup.mail_events e where e.email_hash = p_email_hash and e.purpose = 'signup_confirm' and e.created_at > now() - interval '7 days' order by e.created_at desc, e.id desc limit 1;
+  select e.kind into v_kind from signup.mail_events e where e.email_hash = p_email_hash and (e.purpose is null or e.purpose = 'signup_confirm') and e.created_at > now() - interval '7 days' order by e.created_at desc, e.id desc limit 1;
   return case v_kind when 'delivered' then 'delivered' when 'delayed' then 'delayed' when 'bounced_temporary' then 'delayed' else 'unknown' end;
 end;
 $$;

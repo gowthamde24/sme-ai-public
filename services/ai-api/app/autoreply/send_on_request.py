@@ -18,6 +18,7 @@ from dataclasses import dataclass
 from typing import Any
 
 from app.assistant.language import detect_owner_language
+from app.autoreply import rules
 from app.send_on_request import matcher, texts
 from app.send_on_request.facts import (
     ConversationState,
@@ -102,6 +103,8 @@ class SendOnRequestFlow:
             kind = request_kind(text)
             if kind is None or lead_raw is None:
                 return FlowResult()
+            if rules.asks_for_a_person(text) or rules.is_a_complaint(text):
+                return FlowResult(hold=True)   # the customer asks for a person or complains: NOTHING is sent (money is the gate's: it logs it); the usual path drafts and holds it for the Owner with its own reason
             tenant, lead = uuid.UUID(str(item["tenant_id"])), uuid.UUID(str(lead_raw))
             source = sources or WorkerSources(self._repo, token)
             settings = source.settings(tenant)   # unreadable settings: the usual reply and NO log row (nothing is known: "not connected" would be false)
@@ -128,8 +131,8 @@ class SendOnRequestFlow:
         line, lang, gloss = texts.caption(kind, language, match.name)
         answer = self._repo.worker_submit(token, uuid.UUID(str(item["enquiry_id"])), kind, line, lang, gloss or None, list(match.photo_ids))
         if answer.get("outcome") != "submitted":
-            if answer.get("outcome") == "skipped":
-                return "not_sent", "no_permission", False   # the outbox refused it (consent, STOP): the usual reply is NOT drafted either way, the enquiry is marked done by the database
+            if answer.get("outcome") in ("refused", "skipped"):
+                return "not_sent", "no_permission", False   # the outbox refused the photos (consent, STOP, a removed photo): nothing is marked done, so the usual reply path still runs
             return "not_sent", "nothing_to_send", False      # no longer pending: the usual path decides
         raw = answer.get("message")
         message: dict[str, Any] = raw if isinstance(raw, dict) else {}

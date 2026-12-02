@@ -28,3 +28,8 @@ Only while the e-mail is not confirmed. Sends a new confirmation to the new addr
 
 ## Decisions taken as the safest default (owner may change)
 Permanent bounce and complaint block further mail; temporary bounces do not. The sign-up screen never shows the address back in full (first letter and domain only, as today).
+
+## After the independent review (2 Dec 2026)
+* The sign-up confirmation mail is sent by the sign-in provider, so our code cannot tag it `purpose=signup_confirm`: **an event with no purpose counts as the sign-up mail** (one tagged for another purpose does not). Without this `delivered`, `delayed` and `bounced` could never come back.
+* `POST /v1/signup/email-delivery`: 5 an hour per address AND 20 an hour per caller address. **Both windows live in the API process** (no shared store exists for public routes): with several instances the real allowance is up to that many times larger. The answer has four words: `blocked` is shown as `bounced`. It remains a small oracle on whether an address got our sign-up mail recently or hard-bounced; the caps limit it, they do not remove it.
+* A malformed signature header, a non-ASCII value, an oversize timestamp: always `401 signature_invalid`. The secret may end in a newline and may be unpadded base64.

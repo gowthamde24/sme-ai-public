@@ -63,5 +63,11 @@ update public.setup_flows set updated_at = now() - interval '181 days' where id 
 select is(pg_temp.q('a_owner', $q$select public.scheduler_purge_setup_flows()::text$q$), 'ERR:42501', 'D1 not an Owner');
 select is(pg_temp.q('outsider', $q$select public.scheduler_purge_setup_flows()::text$q$), '{"setup_flows": 1}', 'D2 the worker removes an old cancelled flow');
 
+-- Z. the same word list as the API, in the database (a signed-in Owner can call these directly)
+select is(pg_temp.q('a_owner', $q$select public.setup_flow_create(%1$L, gen_random_uuid(), %2$L, 'ask them for the code that came by SMS', 'call', array['How are you?'], null)$q$), 'ERR:22023', 'Z1 a sentence asking for the code is refused');
+select is(pg_temp.q('a_owner', $q$select public.setup_flow_create(%1$L, gen_random_uuid(), %2$L, 'invite them to my party', 'call', array['Please share your O T P'], null)$q$), 'ERR:22023', 'Z2 a draft question asking for an OTP is refused');
+select pg_temp.q('a_owner', $q$select public.setup_flow_create(%1$L, '11111111-1111-4111-8111-111111111111', %2$L, 'invite them to my party', 'call', array['How are you?'], null)$q$);
+select is(pg_temp.q('a_owner', $q$select public.setup_flow_plan_set(%1$L, '11111111-1111-4111-8111-111111111111', array['Tell me your bank details'], null, null)$q$), 'ERR:22023', 'Z3 an edited question asking for bank details is refused');
+
 select * from finish();
 rollback;

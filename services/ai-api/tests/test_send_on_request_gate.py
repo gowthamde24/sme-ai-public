@@ -87,3 +87,25 @@ def test_the_daily_limit_is_kept_inside_one_to_twenty() -> None:
     assert decide(replace(OK, daily_limit=0, sent_today_to_them=1)) == Decision("not_sent", "daily_limit")
     assert decide(replace(OK, daily_limit=500, sent_today_to_them=19)).outcome == "sent"
     assert decide(replace(OK, daily_limit=500, sent_today_to_them=20)).reason == "daily_limit"
+
+
+# ---- the independent review of 2 Dec: real phrasings in every language, normalised text, the draft rules ORed in ----
+@pytest.mark.parametrize("text", [
+    "give back my money", "best rate", "my budget is 3000", "bank details", "account number", "QR", "rate entha", "3000 ki ivvandi", "paise vapas karo", "can you give 10% off?", "price negotiable?", "discounted", "refunded", "रिफ़ंड", "पैसे वापिस कर दो",
+    "paymentచేయండి", "డబ్బులు తిరిగి ఇవ్వండి", "ಹಣ ಕೊಡಿ", "you cheated me", "khata", "instalments", "3000 కి ఇవ్వండి", "tagginchandi", "ph​onepe", "ＵＰＩ number", "Rs.500", "reimburse me", "cash on delivery", "NEFT", "netbanking", "Razorpay link",
+    "మీ బెస్ట్ రేట్ చెప్పండి", "తగ్గిస్తారా", "गूगल पे नंबर", "आखिरी रेट", "ಕೊನೆಯ ಬೆಲೆ", "ಪಾವತಿ ಹೇಗೆ", "udhari mein", "bakaya kitna", "wholesale rate",
+])
+def test_these_money_phrasings_go_to_the_owner(text: str) -> None:
+    assert money_needs_the_owner(text) or decide(Facts(kind="photos", text=text, sending_connected=True, switch_on=True, has_permission=True, items_found=1, window_open=True)).reason == "money", text
+
+
+def test_photos_with_a_price_question_are_the_owners_but_a_quote_request_is_not_money() -> None:
+    f = Facts(kind="photos", text="send photos of kanjivaram maroon and what is the price", sending_connected=True, switch_on=True, has_permission=True, items_found=1, window_open=True)
+    assert decide(f).reason == "money"
+    q = Facts(kind="quote", text="send me a quote for 3 sarees", sending_connected=True, switch_on=True, has_permission=True, items_found=1, window_open=True)
+    assert decide(q).reason != "money"
+
+
+@pytest.mark.parametrize("text", ["send photos of kanjivaram maroon", "please send the catalogue", "hello madam please send photos", "show me the new arrivals"])
+def test_plain_requests_are_not_money(text: str) -> None:
+    assert money_needs_the_owner(text) is False

@@ -207,6 +207,11 @@ def update_employee(employee_id: uuid.UUID, body: EmployeePatch, ctx: OwnerAdmin
     for key in ("name", "role_title", "extra_instructions"):
         if isinstance(patch.get(key), str):
             patch[key] = plain(patch[key])
+    from app.outgoing import goal as goal_rules
+
+    for key in ("role_title", "extra_instructions"):   # the owner's own words may talk about prices, but may not tell the assistant to ask for a code, ID or bank detail, or to threaten (best-effort word filter; "never ask for an OTP" is fine)
+        if isinstance(patch.get(key), str) and goal_rules.asks_for_credentials(patch[key]):
+            raise ApiError(422, "instructions_not_allowed", "An employee may not be told to ask for an OTP, an ID or bank details, or to threaten anyone.", extra={"reason": "not_allowed", "fields": [key]})
     if isinstance(patch.get("never_say"), list):
         patch["never_say"] = [plain(w) for w in patch["never_say"]]
     return _json(_with_outgoing(runtime, ctx, _run(_repo(runtime).update, ctx.principal.token, ctx.tenant.id, employee_id, patch), employee_id))

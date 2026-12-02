@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import re
 
+from app.outgoing import goal as goal_rules
 from app.send_on_request.gate import Kind
 
 _FLAGS = re.IGNORECASE
@@ -23,7 +24,19 @@ _REFUSAL = re.compile(
     _FLAGS,
 )
 # the customer OFFERS to send: "I will send you my photos", "let me send", "I'll share" (not a request to us)
-_OFFER = re.compile(r"\b(i('| a)?ll|i will|i can|i shall|i am going to|i'm going to|let me|we will|we'll) (also )?(send|share|show|give|forward)\b", _FLAGS)
+_OFFER = re.compile(
+    r"(\b(i('| a)?ll|i will|i can|i shall|i am going to|i'm going to|let me|we will|we'll) (also )?(send|share|show|give|forward)\b|"
+    r"\b(i|we)\b(?:(?!\byou\b)[^.?!]){0,30}\b(send|sending|share|sharing|forward|forwarding|upload|attach)\b(?!(?:(?!\bme\b)[^.?!])*\b(to|for) me\b))",   # "I want to send you photos of my old saree": the customer's own photos, not a request to us
+    _FLAGS,
+)
+# the customer says the last photos were wrong or asks for more / again / another: the usual reply (and the Owner) handle it, nothing is re-sent
+_AGAIN = re.compile(r"(\b(wrong|incorrect|mistake|not the (right|correct|same)|different|another|other|more|again|resend|re-?send|once more|correct (one|ones|photos?|pic|pics))\b|మళ్ళీ|మరొక|ఇంకా|తప్పు|फिर से|दोबारा|और भेज|गलत|ಮತ್ತೆ|ಇನ್ನೊಂದು|ತಪ್ಪು)", _FLAGS)
+# a second thing is being asked (a question about anything else): photos alone would drop it, so the usual reply (which reads the whole message) answers
+_QUESTION = re.compile(
+    r"(\b(what|when|where|which|who|why|how|do you|does it|does the|are you|is there|is it|will you|can you tell|could you tell|timing|timings|deliver\w*|available|availability|kitna|kya|kab|kahan|kaise|entha|enti|ela|ekkada|eppudu|yenthe)\b|"
+    r"ఎంత|ఏమిటి|ఎక్కడ|ఎప్పుడు|ఎలా|कितना|क्या|कब|कहाँ|कहां|कैसे|ಎಷ್ಟು|ಏನು|ಎಲ್ಲಿ|ಯಾವಾಗ|ಹೇಗೆ)",
+    _FLAGS,
+)
 # an asking cue: send / show / share / give / need / want / please, and the common Telugu, Hindi, Kannada forms
 _ASK = re.compile(
     r"(\b(send|share|show|give|forward|whatsapp|can i (get|see|have)|could i (get|see|have)|may i (get|see|have)|i (want|need|would like)|want to see|need to see|please|pls|plz|kindly|pampandi|pampu|pampinchandi|bhejo|bhejiye|bhej do|dikhao|dikhaiye|chahiye|kavali|kaavali|kalisi|kaļisi|kodi|kodu)\b|"
@@ -60,14 +73,16 @@ def _near(text: str, thing: re.Pattern[str], cue: re.Pattern[str]) -> bool:
 def request_kind(text: str) -> Kind | None:
     """The one kind clearly asked for, or None (nothing clear, a refusal, or two kinds at once)."""
     t = " ".join((text or "").split())
-    if not t or len(t) > 400 or _REFUSAL.search(t) or _OFFER.search(t):
+    t = goal_rules.normalise(t)   # NFKC, zero-width characters removed, lower case
+    if not t or len(t) > 400 or _REFUSAL.search(t) or _OFFER.search(t) or _AGAIN.search(t):
         return None
+    asks_more = _QUESTION.search(t) is not None   # media and quotes are sent only when that is ALL the message asks
     found: list[Kind] = []
-    if _PHOTOS.search(t) and _near(t, _PHOTOS, _ASK):
+    if not asks_more and _PHOTOS.search(t) and _near(t, _PHOTOS, _ASK):
         found.append("photos")
-    if _CATALOGUE.search(t) and _near(t, _CATALOGUE, _ASK):
+    if not asks_more and _CATALOGUE.search(t) and _near(t, _CATALOGUE, _ASK):
         found.append("catalogue")
-    if _QUOTE.search(t) and _near(t, _QUOTE, _ASK):
+    if not asks_more and _QUOTE.search(t) and _near(t, _QUOTE, _ASK):
         found.append("quote")
     if _MINE.search(t) and _BOOKING_WORD.search(t) and _DETAIL.search(t) and _near(t, _BOOKING_WORD, _MINE) and _near(t, _BOOKING_WORD, _DETAIL):
         found.append("booking_details")

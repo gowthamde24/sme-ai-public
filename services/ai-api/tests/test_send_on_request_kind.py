@@ -61,3 +61,13 @@ def test_a_money_word_does_not_change_the_kind_the_gate_handles_money() -> None:
     assert request_kind("send photos and best price please") == "photos"
     f = Facts(kind="photos", text="send photos and best price please", sending_connected=True, switch_on=True, has_permission=True, items_found=3, window_open=True)
     assert decide(f).reason == "money", "the detector finds the photos; the gate then sends nothing and asks the Owner"
+
+
+def test_the_2_dec_review_offers_repeats_and_second_questions_are_not_requests() -> None:
+    for text in (
+        "I want to send you photos of my old saree", "I will send you photos", "wrong photos, send correct", "send more photos", "send me photos again", "can you send another one",
+        "Please send photos of kanjivaram maroon. Also do you deliver to Hyderabad and what are your shop timings?", "send photos and what time do you open",
+    ):
+        assert request_kind(text) is None, text
+    for text in ("Please send photos of the kanjivaram maroon saree", "I want you to send photos of the green saree", "can I see photos of the red saree", "send me a quote for 3 sarees"):
+        assert request_kind(text) is not None, text

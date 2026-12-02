@@ -21,7 +21,8 @@ from tests.test_employees_routes import FakeEmployees
 EID = uuid.uuid4()
 BASE = f"/v1/tenants/{TENANT_A.id}/employees/{EID}/call-list"
 EMP = f"/v1/tenants/{TENANT_A.id}/employees/{EID}"
-AGREED = {"how": "in_person", "agreed_on": "2026-11-20", "words": "He said call him about the party"}
+AGREED_ON = dt.date.today() - dt.timedelta(days=10)   # relative: an agreement older than a year or dated in the future is refused
+AGREED = {"how": "in_person", "agreed_on": AGREED_ON.isoformat(), "words": "He said call him about the party"}
 
 
 class Repo:
@@ -106,7 +107,7 @@ def test_a_person_is_added_with_a_clean_number_a_key_and_the_agreement_and_is_re
     p = got.json()
     assert p["ready"] is True and p["blocked"] is None and p["phone_hint"] == "••••2345" and "98480" not in got.text
     contact, name, phone, key, how, on, words = repo.added[0]
-    assert (name, phone, how, on) == ("Ravi", "+919848012345", "in_person", dt.date(2026, 11, 20)) and len(key) == 64 and words.startswith("He said")
+    assert (name, phone, how, on) == ("Ravi", "+919848012345", "in_person", AGREED_ON) and len(key) == 64 and words.startswith("He said")
 
 
 def test_without_an_agreement_a_person_is_listed_but_not_ready_and_adding_an_agreement_makes_them_ready() -> None:
@@ -194,3 +195,11 @@ def test_the_goal_is_saved_read_by_owner_and_admin_and_refused_when_not_allowed(
     assert cleared.status_code == 200 and repo.goal_value is None
     both = client.put(EMP, json={"outgoing": {"goal": "invite them to my birthday party"}, "name": "Priya"}, headers=auth("a_owner"))
     assert both.status_code == 200 and [c for c in emps.calls if c[0] == "update"], "a goal and other fields go together"
+
+
+def test_an_agreement_dated_in_the_future_or_over_a_year_old_is_refused_but_yesterday_is_fine() -> None:
+    client, _, _ = world2()
+    today = dt.date.today()
+    for when, ok in ((today + dt.timedelta(days=30), False), (today - dt.timedelta(days=400), False), (today - dt.timedelta(days=1), True), (today, True)):
+        got = client.post(f"{BASE}/people", json={"name": f"P{when}", "phone": f"+9198480{abs(hash(str(when))) % 100000:05d}", "agreement": {"how": "form", "agreed_on": when.isoformat()}}, headers=auth("a_owner"))
+        assert (got.status_code == 201) is ok, (when, got.status_code)

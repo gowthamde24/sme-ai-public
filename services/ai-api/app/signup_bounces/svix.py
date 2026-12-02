@@ -22,17 +22,22 @@ class SignatureRejected(Exception):
 def verify(headers: Mapping[str, str], raw: bytes, secret: str, *, clock: Callable[[], float] = time.time) -> str:
     """The event id (`svix-id`) of a request whose signature holds; raises SignatureRejected otherwise."""
     msg_id, stamp, sigs = headers.get("svix-id", ""), headers.get("svix-timestamp", ""), headers.get("svix-signature", "")
-    if not msg_id or not stamp.isdigit() or not sigs or not secret.startswith("whsec_"):
+    secret = secret.strip()   # a secret read from a secret manager often ends in a newline
+    # every refusal is SignatureRejected (a 401): a malformed header must never be a 500 or a 400
+    if not msg_id or not (stamp.isascii() and stamp.isdigit() and len(stamp) <= 12) or not sigs or not secret.startswith("whsec_"):
         raise SignatureRejected
     if abs(clock() - int(stamp)) > TOLERANCE_S:
         raise SignatureRejected
+    body = secret[len("whsec_"):]
     try:
-        key = base64.b64decode(secret[len("whsec_"):], validate=True)
+        key = base64.b64decode(body + "=" * (-len(body) % 4), validate=True)   # unpadded base64 is accepted, as the vendor libraries do
     except (binascii.Error, ValueError):
         raise SignatureRejected from None
-    expected = base64.b64encode(hmac.new(key, f"{msg_id}.{stamp}.".encode() + raw, hashlib.sha256).digest()).decode()
+    if not key:
+        raise SignatureRejected
+    expected = base64.b64encode(hmac.new(key, f"{msg_id}.{stamp}.".encode() + raw, hashlib.sha256).digest())
     for part in sigs.split(" "):
         version, _, value = part.partition(",")
-        if version == "v1" and hmac.compare_digest(value, expected):
+        if version == "v1" and value.isascii() and hmac.compare_digest(value.encode("ascii"), expected):   # bytes: a non-ASCII value must not raise
             return msg_id
     raise SignatureRejected

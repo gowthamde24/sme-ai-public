@@ -239,3 +239,61 @@ def test_the_worker_check_is_bound_only_when_the_flag_and_the_key_are_there() ->
     assert for_worker(False, KEY, "http://x", "anon", lambda: "t")._service is None  # noqa: SLF001
     assert for_worker(True, None, "http://x", "anon", lambda: "t")._service is None  # noqa: SLF001
     assert for_worker(True, KEY, "http://x", "anon", lambda: "t")._service is not None  # noqa: SLF001
+
+
+# ---- the independent review of 2 Dec: malformed headers are a 401 (never a 500), a secret read from a secret manager, the public route's limits ----
+def test_a_malformed_header_is_always_a_refusal_never_an_exception() -> None:
+    headers, raw = signed(event())
+    for bad in (
+        {**headers, "svix-signature": "v1,ééé"},             # non-ASCII signature
+        {**headers, "svix-signature": "v1," + headers["svix-signature"][3:] + "é"},
+        {**headers, "svix-timestamp": "²"},                             # a digit that is not 0-9
+        {**headers, "svix-timestamp": "١٢"},                       # Arabic-Indic digits
+        {**headers, "svix-timestamp": "9" * 5000},                           # too long to be a time
+        {**headers, "svix-timestamp": "9" * 13},
+    ):
+        with pytest.raises(svix.SignatureRejected):
+            svix.verify(bad, raw, SECRET, clock=lambda: NOW)
+
+
+def test_the_secret_may_end_in_a_newline_or_miss_its_padding() -> None:
+    headers, raw = signed(event())
+    assert svix.verify(headers, raw, SECRET + "\n", clock=lambda: NOW) == "msg_1"
+    assert svix.verify(headers, raw, "  " + SECRET + " \r\n", clock=lambda: NOW) == "msg_1"
+    odd = b"0123456789abcdefghij0123456789a"   # 31 bytes: base64 needs padding
+    unpadded = "whsec_" + base64.b64encode(odd).decode().rstrip("=")
+    assert unpadded != "whsec_" + base64.b64encode(odd).decode()
+    h2, raw2 = signed(event(), secret_bytes=odd)
+    assert svix.verify(h2, raw2, unpadded, clock=lambda: NOW) == "msg_1"
+    for bad_secret in ("whsec_", "whsec_!!!", "plain"):
+        with pytest.raises(svix.SignatureRejected):
+            svix.verify(headers, raw, bad_secret, clock=lambda: NOW)
+
+
+def test_the_route_answers_401_for_a_non_ascii_signature() -> None:
+    from types import SimpleNamespace
+
+    svc, _ = service()
+    client, _ = make_client(signup_bounces=svc, connectors=SimpleNamespace(receiver=SimpleNamespace(token=lambda: "tok")))
+    headers, raw = signed(event())
+    r = client.post("/v1/webhooks/resend", content=raw, headers={**headers, "svix-signature": "v1,abc"})
+    assert r.status_code == 401
+    r = client.post("/v1/webhooks/resend", content=raw, headers={**headers, "svix-timestamp": "9" * 5000})
+    assert r.status_code == 401, "a bad header is not a payload error"
+
+
+def test_the_public_route_limits_per_ip_too_and_says_bounced_for_a_block() -> None:
+    from types import SimpleNamespace
+
+    from app.signup_bounces import routes
+
+    svc, repo = service()
+    client, _ = make_client(signup_bounces=svc, connectors=SimpleNamespace(receiver=SimpleNamespace(token=lambda: "tok")))
+    routes._PER_ADDRESS._hits.clear()  # noqa: SLF001
+    routes._PER_IP._hits.clear()  # noqa: SLF001
+    repo.state = "blocked"
+    assert client.post("/v1/signup/email-delivery", json={"email": "gone@example.com"}).json() == {"email_delivery": "bounced"}, "the page needs four words: blocked is shown as bounced"
+    codes = [client.post("/v1/signup/email-delivery", json={"email": f"p{n}@example.com"}).status_code for n in range(24)]
+    assert codes.count(200) == 19 and codes.count(429) == 5, "20 an hour per caller address in all (one was used above)"
+    routes._PER_ADDRESS._hits.clear()  # noqa: SLF001
+    routes._PER_IP._hits.clear()  # noqa: SLF001

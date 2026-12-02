@@ -63,6 +63,9 @@ begin
   if not exists (select 1 from public.ai_employees e where e.tenant_id = p_tenant_id and e.id = p_employee_id) then
     raise exception 'unknown employee' using errcode = '23503';
   end if;
+  if app.goal_refused(p_sentence) or exists (select 1 from unnest(coalesce(p_questions, '{}'::text[])) q where app.goal_refused(q)) then
+    raise exception 'invalid input' using errcode = '22023';   -- the API's word list, held here too: a person can call this function directly
+  end if;
   begin
     insert into public.setup_flows (id, tenant_id, employee_id, created_by, sentence, channel, questions, needs)
     values (p_id, p_tenant_id, p_employee_id, auth.uid(), btrim(p_sentence), coalesce(p_channel, 'call'), coalesce(p_questions, '{}'), p_needs)
@@ -145,9 +148,12 @@ begin
   if f.state not in ('drafted', 'reviewing') then
     raise exception 'not editable' using errcode = '55000';
   end if;
+  if p_questions is not null and exists (select 1 from unnest(p_questions) q where app.goal_refused(q)) then
+    raise exception 'invalid input' using errcode = '22023';
+  end if;
   if p_photo_ids is not null and (cardinality(p_photo_ids) > 4 or cardinality(p_photo_ids) <> (select count(distinct x) from unnest(p_photo_ids) x)
      or (select count(*) from public.catalogue_photos p join public.catalogue_items i on i.tenant_id = p.tenant_id and i.id = p.item_id
-          where p.tenant_id = p_tenant_id and p.id = any (p_photo_ids) and i.active) <> cardinality(p_photo_ids)) then
+          where p.tenant_id = p_tenant_id and p.id = any (p_photo_ids) and p.removed_at is null and i.active) <> cardinality(p_photo_ids)) then
     raise exception 'invalid photos' using errcode = '22023';
   end if;
   begin

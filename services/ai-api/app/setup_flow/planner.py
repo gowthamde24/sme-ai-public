@@ -8,7 +8,6 @@ from __future__ import annotations
 
 import json
 import logging
-import re
 import secrets
 from dataclasses import dataclass
 from typing import Any, Protocol
@@ -52,11 +51,11 @@ def clean_questions(raw: Any) -> list[str]:
 
 
 def parse(text: str) -> Draft | None:
-    m = re.search(r"\{.*\}", text or "", re.DOTALL)
-    if m is None:
+    start = (text or "").find("{")
+    if start < 0:
         return None
     try:
-        data = json.loads(m.group(0))
+        data, _ = json.JSONDecoder().raw_decode((text or "")[start:])   # the first JSON object; trailing text (even another {...}) is ignored
     except ValueError:
         return None
     if not isinstance(data, dict):
@@ -100,6 +99,11 @@ class AnthropicPlanner:
             if r.status_code != 200:
                 logger.warning("setup flow: the model answered http=%s", r.status_code)
                 return None
-            parts = [b.get("text", "") for b in (r.json().get("content") or []) if isinstance(b, dict) and b.get("type") == "text"]
+            try:
+                content = r.json().get("content") or []
+            except (ValueError, AttributeError):
+                logger.warning("setup flow: the model answer was not readable")
+                return None
+            parts = [b.get("text", "") for b in content if isinstance(b, dict) and b.get("type") == "text"]
             return parse("".join(parts))
         return None

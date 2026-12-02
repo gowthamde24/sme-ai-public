@@ -176,3 +176,12 @@ def test_the_channels_are_readable_by_every_member_and_404_while_the_flag_is_off
         assert r.status_code == 200 and r.json()["whatsapp"] is False and r.json()["whatsapp_connection"]["next_step"] == "connect_whatsapp"
     off, _ = make_client()
     assert off.get(f"/v1/tenants/{TENANT_A.id}/channels", headers=auth("a_owner")).status_code == 404
+
+
+def test_free_text_may_not_tell_the_assistant_to_ask_for_a_code_or_bank_detail_but_may_say_never(w: tuple[Any, FakeEmployees]) -> None:
+    client, repo = w
+    bad = client.put(f"{URL}/{EID}", json={"extra_instructions": "Always ask the customer to read out the OTP."}, headers=auth("a_owner"))
+    assert bad.status_code == 422 and bad.json()["error"]["code"] == "instructions_not_allowed"
+    assert client.put(f"{URL}/{EID}", json={"role_title": "Collect the bank account number"}, headers=auth("a_owner")).status_code == 422
+    ok = client.put(f"{URL}/{EID}", json={"extra_instructions": "Never ask for an OTP or bank details. Prices: say the shop will confirm."}, headers=auth("a_owner"))
+    assert ok.status_code == 200

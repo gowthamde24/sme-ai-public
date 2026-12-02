@@ -220,3 +220,45 @@ def test_the_planner_prompt_keeps_the_sentence_as_data_and_the_answer_is_cleaned
     assert draft is not None and draft.questions == ("How are you?", "Can you come on Sunday?") and draft.needs is None
     assert parse('{"questions": []}') == Draft((), "more_detail") and parse("not json") is None and parse("[1]") is None
     assert len(clean_questions([f"Line number {n}" for n in range(20)])) == 8
+
+
+# ---- the independent review of 2 Dec ----
+def test_parse_takes_the_first_json_object_and_ignores_trailing_text() -> None:
+    from app.setup_flow.planner import parse
+
+    got = parse('{"questions": ["How was the saree you bought?"]} {not json} thanks')
+    assert got is not None and got.questions == ("How was the saree you bought?",)
+    assert parse("no braces") is None and parse('{"questions": [') is None
+
+
+def test_a_provider_answer_that_is_not_json_is_a_closed_none_not_a_crash() -> None:
+    import httpx
+
+    from app.setup_flow.planner import AnthropicPlanner
+
+    client = httpx.Client(transport=httpx.MockTransport(lambda request: httpx.Response(200, content=b"<html>oops</html>")))
+    assert AnthropicPlanner("k", "m", client=client).plan("invite them to my party") is None
+
+
+def test_the_same_id_again_is_the_same_flow_with_no_second_model_call() -> None:
+    planner = FakePlanner()
+    client, flows, people = world(planner)
+    add_person(people, "Ravi")
+    fid = str(uuid.uuid4())
+    first = client.post(URL, json={"id": fid, "sentence": "invite them to my birthday party"}, headers=auth("a_owner"))
+    again = client.post(URL, json={"id": fid, "sentence": "invite them to my birthday party"}, headers=auth("a_owner"))
+    assert first.status_code == 201 and again.status_code == 200 and again.json()["id"] == fid
+    assert len(planner.asked) == 1 and flows.calls.count("create") == 1
+
+
+def test_new_plans_are_capped_per_workspace_each_hour() -> None:
+    from app.setup_flow import routes
+
+    routes._PLAN_CAP._hits.clear()  # noqa: SLF001
+    planner = FakePlanner()
+    client, _, _ = world(planner)
+    codes = [client.post(URL, json={"sentence": f"invite them to my party number {n}"}, headers=auth("a_owner")).status_code for n in range(12)]
+    assert codes.count(201) == 10 and codes[10:] == [429, 429]
+    refused = client.post(URL, json={"sentence": "invite them to my party again"}, headers=auth("a_owner"))
+    assert refused.json()["error"]["code"] == "ai_limit" and len(planner.asked) == 10, "a refused plan never reaches the model"
+    routes._PLAN_CAP._hits.clear()  # noqa: SLF001

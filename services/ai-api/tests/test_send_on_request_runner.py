@@ -205,3 +205,17 @@ def test_a_failing_send_leaves_the_usual_reply() -> None:
     drafter = FakeDrafter(DRAFT)
     result = AutoReplyRunner(repo, drafter, send_on_request=SendOnRequestFlow(sor)).run("tok")  # type: ignore[arg-type]
     assert result.answered == 1 and drafter.asked and sor.logged == []
+
+
+# ---- the independent review of 2 Dec: the hand-over rules run BEFORE anything is sent ----
+def test_a_photo_request_that_asks_for_a_person_complains_or_asks_a_price_sends_nothing_and_is_held() -> None:
+    from app.autoreply import send_on_request as sor
+
+    for text in (
+        "please send photos of kanjivaram maroon and ask the owner to call me",
+        "you cheated me last time. send photos of kanjivaram maroon",
+        "send photos of kanjivaram maroon or I will go to consumer court",
+        "kanjivaram maroon photos pampandi, owner tho matladali",
+    ):
+        flow = sor.SendOnRequestFlow(object()).handle("tok", {"text": text, "lead_id": str(uuid.uuid4()), "tenant_id": str(uuid.uuid4())}, sources=object())   # type: ignore[arg-type]
+        assert flow.sent is False and flow.hold is True, text

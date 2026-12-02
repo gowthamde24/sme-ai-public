@@ -15,7 +15,7 @@ from typing import Annotated, Any, Literal
 
 from fastapi import APIRouter, Depends
 from fastapi.responses import JSONResponse
-from pydantic import BaseModel, ConfigDict, StringConstraints, model_validator
+from pydantic import BaseModel, ConfigDict, StringConstraints, field_validator, model_validator
 
 from app.auth.deps import Runtime, TenantContext, get_runtime, require_tenant_role
 from app.crm.repository import NotFoundError
@@ -38,11 +38,23 @@ _TEXT = {
 }
 
 
+AGREEMENT_MAX_AGE_DAYS = 365   # an agreement older than a year must be asked for again
+
+
 class Agreement(BaseModel):
     model_config = ConfigDict(extra="forbid")
     how: Literal["in_person", "phone", "message", "form"] | None = None
     agreed_on: dt.date | None = None
     words: Annotated[str, StringConstraints(max_length=300)] | None = None
+
+    @field_validator("agreed_on")
+    @classmethod
+    def _a_real_date(cls, value: dt.date | None) -> dt.date | None:
+        if value is not None:
+            today = dt.datetime.now(dt.UTC).date()
+            if value > today + dt.timedelta(days=1) or value < today - dt.timedelta(days=AGREEMENT_MAX_AGE_DAYS):
+                raise ValueError("the agreement date cannot be in the future or older than a year")
+        return value
 
 
 class PersonIn(BaseModel):

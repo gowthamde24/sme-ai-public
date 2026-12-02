@@ -13,6 +13,7 @@ from pydantic import BaseModel, ConfigDict, StringConstraints
 
 from app.connectors.webhooks import _body, _connectors, _headers, _token
 from app.errors import ApiError, not_found
+from app.hardening.clientip import client_ip
 from app.integrations.ratelimit import SlidingWindow
 from app.signup_bounces.svix import SignatureRejected
 from app.tenancy.repository import RepositoryError
@@ -21,6 +22,7 @@ logger = logging.getLogger("app.signup_bounces")
 router = APIRouter(prefix="/v1/webhooks", tags=["webhooks"])
 public_router = APIRouter(prefix="/v1/signup", tags=["signup"])
 _PER_ADDRESS = SlidingWindow(5, 3600.0)   # 5 an hour per address (the per-minute rule per caller is in app/hardening/ratelimit.py)
+_PER_IP = SlidingWindow(20, 3600.0)   # 20 an hour per caller address. Both windows are kept IN THIS PROCESS (no shared store exists for public routes): with N API instances the real allowance is up to N times these.
 _ADDRESS = re.compile(r"^[^@\s]{1,64}@[^@\s]{1,255}$")
 
 
@@ -57,6 +59,8 @@ async def email_delivery(body: EmailDeliveryIn, request: Request) -> JSONRespons
         raise not_found()
     if not _ADDRESS.match(body.email):
         raise ApiError(422, "validation_error", "That does not look like an e-mail address.")
-    if not _PER_ADDRESS.allow(service.email_hash(body.email)):
+    ip = client_ip(request.scope, getattr(request.app.state, "trusted_proxy_hops", 0))
+    if (ip != "unknown" and not _PER_IP.allow(ip)) or not _PER_ADDRESS.allow(service.email_hash(body.email)):
         raise ApiError(429, "rate_limited", "Please wait a while before asking again.")
-    return JSONResponse({"email_delivery": service.delivery_state(_token(_connectors(request)), body.email)})
+    state = service.delivery_state(_token(_connectors(request)), body.email)
+    return JSONResponse({"email_delivery": "bounced" if state == "blocked" else state})   # the page needs four words; "blocked" (an earlier hard bounce) would tell a stranger more than the page needs

@@ -31,7 +31,7 @@ select is(pg_temp.q('outsider', $q$select public.scheduler_mail_event_record('b2
 select is(pg_temp.q('outsider', $q$select public.scheduler_mail_suppressed(repeat('b', 64))::text$q$), 'true', 'B11 blocks the address');
 select is(pg_temp.q('outsider', $q$select public.scheduler_mail_suppressed(repeat('a', 64))::text$q$), 'false', 'B12 and only that one');
 select is(pg_temp.q('outsider', $q$select public.scheduler_mail_suppressed('nonsense')::text$q$), 'false', 'B13 a non-hash is simply not blocked');
-select is(pg_temp.q('outsider', $q$select public.scheduler_mail_event_record('c1', 'complained', repeat('c', 64), null) ->> 'recorded'$q$), 'true', 'B14 a complaint');
+select is(pg_temp.q('outsider', $q$select public.scheduler_mail_event_record('c1', 'complained', repeat('c', 64), 'receipt') ->> 'recorded'$q$), 'true', 'B14 a complaint');
 select is(pg_temp.q('outsider', $q$select public.scheduler_mail_suppressed(repeat('c', 64))::text$q$), 'true', 'B15 also blocks');
 select is(pg_temp.q('outsider', $q$select public.scheduler_mail_event_record('b2', 'bounced_permanent', repeat('b', 64), 'signup_confirm') ->> 'recorded'$q$), 'false', 'B16 a repeat of the permanent bounce is dropped');
 select is((select count(*)::text from signup.mail_suppressions where email_hash = repeat('b', 64)), '1', 'B17 one block');
@@ -47,6 +47,11 @@ select is(pg_temp.q('a_viewer', $q$select public.mail_delivery_state(repeat('d',
 select is(pg_temp.q('outsider', $q$select public.scheduler_mail_event_record('d2', 'bounced_temporary', repeat('e', 64), 'signup_confirm') ->> 'recorded'$q$), 'true', 'C8 a temporary bounce');
 select is(pg_temp.q('a_owner', $q$select public.mail_delivery_state(repeat('e', 64))$q$), 'delayed', 'C9 reads as delayed');
 select is(pg_temp.q('outsider', $q$select public.mail_delivery_state(repeat('a', 64))$q$), 'delivered', 'C10 the worker may read the word too');
+-- the sign-in provider sends the sign-up mail and cannot tag it: an event with no purpose counts, one tagged for another purpose does not
+select pg_temp.q('outsider', $q$select public.scheduler_mail_event_record('u1', 'delivered', repeat('f', 64), null) ->> 'recorded'$q$);
+select pg_temp.q('outsider', $q$select public.scheduler_mail_event_record('u2', 'delivered', repeat('9', 64), 'receipt') ->> 'recorded'$q$);
+select is(pg_temp.q('a_owner', $q$select public.mail_delivery_state(repeat('f', 64))$q$), 'delivered', 'C11 an untagged delivery is the sign-up mail');
+select is(pg_temp.q('a_owner', $q$select public.mail_delivery_state(repeat('9', 64))$q$), 'unknown', 'C12 a delivery tagged for another purpose is not');
 
 -- D. the purge
 update signup.mail_events set created_at = now() - interval '91 days' where provider_event_id in ('e1', 'c1');

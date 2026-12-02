@@ -26,6 +26,7 @@ from pydantic import BaseModel, ConfigDict, Field, StringConstraints
 from app.auth.deps import Runtime, TenantContext, get_runtime, require_tenant_role
 from app.crm.repository import NotFoundError
 from app.errors import ApiError, not_found
+from app.integrations.ratelimit import SlidingWindow
 from app.outgoing import goal as goal_rules
 from app.outgoing.routes import _person
 from app.plain_label import plain
@@ -34,6 +35,7 @@ from app.setup_flow.repository import FlowRefused
 from app.tenancy.models import Role
 
 router = APIRouter(prefix="/v1/tenants/{tenant_id}/setup-flows", tags=["setup-flows"])
+_PLAN_CAP = SlidingWindow(10, 3600.0)   # 10 new plans an hour per workspace (each is a paid model call); kept in this process, so with N API instances up to N times that
 RuntimeDep = Annotated[Runtime, Depends(get_runtime)]
 OwnerAdmin = Annotated[TenantContext, Depends(require_tenant_role(Role.OWNER, Role.ADMIN))]
 OwnerStrong = Annotated[TenantContext, Depends(require_tenant_role(Role.OWNER, strong=True))]
@@ -119,6 +121,13 @@ def create(body: FlowIn, ctx: OwnerAdmin, runtime: RuntimeDep) -> JSONResponse:
     why = goal_rules.check(sentence)
     if why is not None:
         raise ApiError(422, "plan_not_allowed", "That is not something the assistant may be asked to say or ask.", extra={"reason": why})
+    if body.id is not None:   # the same id again is the same flow: no second model call
+        try:
+            return _json(_flow_out(svc, ctx, svc.repo.get(ctx.principal.token, ctx.tenant.id, body.id)), 200)
+        except NotFoundError:
+            pass
+    if not _PLAN_CAP.allow(str(ctx.tenant.id)):
+        raise ApiError(429, "ai_limit", "That is enough plans for now. Try again in an hour.", extra={"reason": "plan_limit_reached"})
     employee = body.employee_id or _default_employee(svc, ctx)
     draft = svc.planner.plan(sentence) if svc.planner is not None else None
     if draft is None:

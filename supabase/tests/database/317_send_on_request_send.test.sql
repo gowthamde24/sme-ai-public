@@ -97,5 +97,13 @@ select is((select count(*)::text from public.outbox_messages where tenant_id = t
 select is((pg_temp.subm((select id from sr_e where k = 'sr2'), 'catalogue', format('array[%L,%L]::uuid[]', tests.rid('ph1'), tests.rid('phg')))::jsonb) ->> 'outcome', 'submitted', 'B15 the catalogue: one photo of two different items');
 select ok((select result from workspace.auto_reply_done where enquiry_id = (select id from sr_e where k = 'sr2')) in ('answered', 'held_for_owner'), 'B16 the message counts as answered (held for approval while the workspace does not auto-send)');
 
+-- C. a removed photo is never sent, and a refusal never silences the usual reply (2 Dec review)
+select pg_temp.mk('sr3');
+insert into sr_e values ('sr3', pg_temp.inbound('sr3', '2026-10-05 13:57:00+05:30', 'photos of kanjivaram maroon'));
+update public.catalogue_photos set removed_at = now(), removed_by = tests.uid('a_owner') where id = tests.rid('ph3');
+select is(pg_temp.sch(format($q$select (select count(*) from jsonb_array_elements(x -> 'photos') p where p #>> '{}' = %L)::text from jsonb_array_elements(public.scheduler_send_on_request_items(%L)) x where x ->> 'name' = 'Kanjivaram Maroon'$q$, tests.rid('ph3'), tests.tid('a'))), '0', 'C1 a removed photo is not offered');
+select ok(pg_temp.subm((select id from sr_e where k = 'sr3'), 'photos', format('array[%L]::uuid[]', tests.rid('ph3'))) like 'ERR:%', 'C2 and cannot be submitted');
+select is((select count(*)::text from workspace.auto_reply_done where enquiry_id = (select id from sr_e where k = 'sr3')), '0', 'C3 the refusal marked nothing done: the usual reply can still go');
+
 select * from finish();
 rollback;

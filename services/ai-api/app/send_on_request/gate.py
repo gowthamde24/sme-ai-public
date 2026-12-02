@@ -12,6 +12,9 @@ import re
 from dataclasses import dataclass
 from typing import Literal
 
+from app.autoreply import rules
+from app.outgoing import goal as goal_rules
+
 Kind = Literal["photos", "catalogue", "booking_details", "quote"]
 Outcome = Literal["sent", "queued", "waiting_for_window", "asked_you", "not_sent"]
 Reason = Literal["money", "no_permission", "window_closed", "stopped", "daily_limit", "nothing_to_send", "not_their_booking", "quote_needs_you", "not_connected", "type_off"]
@@ -23,20 +26,38 @@ DEFAULT_DAILY_LIMIT = 5
 MIN_DAILY_LIMIT, MAX_DAILY_LIMIT = 1, 20
 
 # MONEY always asks the Owner: a discount or a changed / negotiated price, a payment or a payment link, a refund, dues or credit. A plain "what is the price" is NOT here: it is the `quote` type's own request,
-# answered only from saved prices. Words of English, Telugu, Hindi and Kannada; a miss errs toward sending a plain price, so the quote engine (not this list) is the guard of the figures.
-_MONEY = re.compile(
-    r"(\b(discounts?|bargain\w*|negotiat\w*|reduce\w*|lower the price|less price|cheaper|last price|best price|final price|special price|offers?|concession|"
-    r"pay|payments?|paid|upi|gpay|google pay|phonepe|paytm|link to pay|advance|deposit|token amount|refunds?|money back|return my money|"
-    r"dues?|balance|credit|pending amount|outstanding|installments?|emi|on credit|udhar)\b|"
-    r"డిస్కౌంట్|తగ్గించ|తగ్గింపు|బేరం|చివరి ధర|చెల్లింపు|పేమెంట్|అడ్వాన్స్|రీఫండ్|డబ్బులు వాపస్|బాకీ|అప్పు|క్రెడిట్|"
-    r"छूट|डिस्काउंट|कम कर|मोलभाव|आखिरी रेट|आखिरी कीमत|पेमेंट|भुगतान|एडवांस|रिफंड|पैसे वापस|बकाया|उधार|"
-    r"ರಿಯಾಯಿತಿ|ಡಿಸ್ಕೌಂಟ್|ಕಡಿಮೆ ಮಾಡಿ|ಚೌಕಾಸಿ|ಕೊನೆಯ ಬೆಲೆ|ಪಾವತಿ|ಪೇಮೆಂಟ್|ಅಡ್ವಾನ್ಸ್|ರಿಫಂಡ್|ಬಾಕಿ|ಉದ್ರಿ)",
-    re.IGNORECASE,
+# answered only from saved prices. English, Telugu, Hindi and Kannada, in script and in Latin spellings. The text is normalised first (NFKC, zero-width characters and the Hindi nukta removed, lower case) and Latin words
+# match inside ASCII word edges (so "paymentచేయండి" is read). It is a BEST-EFFORT list: a miss errs toward sending PHOTOS only; the request is also held when the draft's own rules say money, complaint or a person
+# (app/autoreply/rules.py, run BEFORE anything is sent), and a quote is only ever from saved prices (the quote engine, not this list, guards the figures).
+_B0, _B1 = "(^|[^a-z0-9])", "($|[^a-z0-9])"
+_LATIN = (
+    r"discount\w*|discounted|bargain\w*|negotiat\w*|reduc\w*|lower (the )?(price|rate)|less (price|rate)|cheap\w*|last (price|rate)|(best|final|lowest|special|wholesale|bulk|cheapest|reduced|exact) (price|rate|deal|offer)|rates?( (kya|entha|enti|ketna|kitna|batao|bataiye|cheppandi|helu|ede|pata))?"
+    r"|offers?|deals?|[0-9]+ ?%|[0-9]+ percent|[0-9]{3,} ?(ki|ku|ke|lo|ka|ko)|tagg\w*|kam kar\w*|concession|price (cut|drop|off|down|reduction)|come down|bit less|a little less|budget|can you do it for|do it for [0-9]+|(for|at|within|under|upto|up to) [0-9]{3,}|[0-9]+ ?(rs|rupees?|inr|/-|only)|(rs|inr)[. ]*[0-9]+"
+    r"|pay\w*|upi|gpay|google ?pay|phone ?-?pe|paytm|bhim|neft|rtgs|imps|net ?banking|bank( details?| account| transfer)?|account (number|no|details?)|a/c|ifsc|qr( code)?|razorpay|cashfree|link to pay|payment link|cash on delivery|cod|cash|transfer\w*|invoice|booking amount|half now|advance|deposit\w*|token amount|cheque|wallet|money|amount"
+    r"|refund\w*|money back|give back (my )?(money|amount|payment)|return (my )?(money|amount|payment)|(money|amount|payment) (returned|back|return)|cash ?back|chargeback|reimburs\w*|compensat\w*|(paise|paisa|dabbulu|dabbu|paisalu) (vapas|wapas|vapis|wapis|thirigi|lauta\w*)|(vapas|wapas) (karo|do|chahiye|ivvandi)"
+    r"|dues?|balance|credit|pending( amount)?|outstanding|owe\w*|installments?|instalments?|emi|on credit|udhar\w*|udhaar|udhari|khata|ledger|loan|loans|bakaya|baaki|baki|appu|vayida\w*|kist|kisht|paise|paisa|paisalu|dabbulu|dabbu|daam|kimat|keemat|dhara"
 )
+_SCRIPT = (
+    "తక్కువ|తగ్గ|బేరం|చివరి ధర|ఫైనల్ రేటు|బెస్ట్ రేట్|రేటు|రేట్|ధర ఎంత|ఆఫర్|డిస్కౌంట్|ఎలా చెల్లించాలి|చెల్లించ|చెల్లింపు|పేమెంట్|యూపీఐ|గూగుల్ పే|ఫోన్ పే|అకౌంట్|బ్యాంక్|డబ్బు|రీఫండ్|రీఫండు|వాపసు|అడ్వాన్స్|వాయిదా|ఈఎంఐ|బ్యాలెన్స్|బాకీ|అప్పు([^డ]|$)|క్రెడిట్|[0-9]+ ?(కి|కే) ?ఇవ్వండి"
+    "|छूट|डिस्काउंट|कम कर|कम में|मोलभाव|आखिरी|बेस्ट रेट|रेट([^िी]|$)|पेमेंट|भुगतान|एडवांस|रिफंड|रिफण्ड|पैसे|पैसा|लौटा|यूपीआई|गूगल पे|फोन पे|पेटीएम|बैंक|खाता|अकाउंट|उधार|बकाया|बाकी कितना|किस्त|किश्त|ईएमआई|बैलेंस|क्रेडिट|ऑफर"
+    "|ರಿಯಾಯಿತಿ|ಡಿಸ್ಕೌಂಟ್|ಕಡಿಮೆ|ಚೌಕಾಸಿ|ಕೊನೆಯ ಬೆಲೆ|ಬೆಸ್ಟ್ ರೇಟ್|(^| )ದರ|ಆಫರ್|ಪಾವತಿ|ಪೇಮೆಂಟ್|ಹಣ([^\u0ccd]|$)|ದುಡ್ಡು|ಅಕೌಂಟ್|ಬ್ಯಾಂಕ್|ಯುಪಿಐ|ಗೂಗಲ್ ಪೇ|ಫೋನ್ ಪೇ|ಅಡ್ವಾನ್ಸ್|ರಿಫಂಡ್|ವಾಪಸ್|ಬಾಕಿ|ಉದ್ರಿ|ಸಾಲ([^\u0cc1\u0cbe]|$)|ಇಎಂಐ|ಬ್ಯಾಲೆನ್ಸ್|ಕಂತು"
+    "|₹"
+)
+_MONEY = re.compile(_B0 + "(" + _LATIN + ")" + _B1 + "|(" + _SCRIPT + ")")
+
+
+def _plain(text: str) -> str:
+    return goal_rules.normalise(text).replace("\u093c", "")   # NFKC, zero-width removed, lower case, look-alike letters folded; the Hindi nukta dropped (रिफ़ंड = रिफंड)
 
 
 def money_needs_the_owner(text: str) -> bool:
-    return bool(_MONEY.search(text or ""))
+    plain = _plain(text)
+    return bool(_MONEY.search(plain)) or rules.is_a_complaint(text or "") or rules.is_a_complaint(plain)
+
+
+def asks_a_price(text: str) -> bool:
+    """The draft rules' own price/money words (app/autoreply/rules.py). A plain price question is the quote type's request, so the gate adds this for every OTHER kind: photos that come with a price question are the Owner's."""
+    return rules.asks_about_money(text or "") or rules.asks_about_money(_plain(text))
 
 
 @dataclass(frozen=True)
@@ -75,7 +96,7 @@ def decide(f: Facts) -> Decision:
         return Decision("not_sent", "stopped")
     if not f.has_permission:
         return Decision("not_sent", "no_permission")
-    if money_needs_the_owner(f.text):
+    if money_needs_the_owner(f.text) or (f.kind != "quote" and asks_a_price(f.text)):
         return Decision("asked_you", "money")
     if f.kind == "quote" and not f.quote_wholly_from_saved_prices:
         return Decision("asked_you", "quote_needs_you")
