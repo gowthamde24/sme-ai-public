@@ -769,8 +769,10 @@ def test_asked_records_the_consent_with_the_servers_defaults_and_the_weaker_basi
     r = client.post(T + "/lead-imports", json={**import_body(), "import_id": str(uuid.uuid4()), "consent_choice": "asked"}, headers=auth("a_owner"))
     assert r.status_code == 201, r.text
     out = r.json()
-    assert out["consent_id"] and out["counts"]["no_consent"] == 0 and repo.calls.count("consent_confirm") == 1
+    assert out["consent_id"] and out["counts"]["no_consent"] == 0 and repo.calls.count("consent_confirm_v2") == 1 and repo.calls.count("consent_confirm") == 0
     stored = repo.consents[out["consent_id"]]
+    assert stored["statement_version"] == "dr-2026-12-02-asked", "the record names the version of the words the owner saw"
+    assert stored["statement_text"].startswith("Did these people ask you to contact them? Yes, they asked us to contact them.") and "with the date" in stored["statement_text"]
     assert stored["confirmed"] is True and stored["purpose"] == "your enquiry" and stored["how_collected"] == "their own enquiry (list)"
     assert stored["basis"] == "legitimate_use", "a default is never stronger than what the owner confirmed: 'they asked us' is not 'they consented in writing'"
     assert re.fullmatch(r"List \d{1,2} [A-Z][a-z]{2} 20\d\d", stored["list_name"]), stored["list_name"]
@@ -809,7 +811,9 @@ def test_a_link_without_a_mapping_is_mapped_by_the_columns_the_rules_are_sure_of
     assert r.status_code == 201, r.text
     stored = repo.links[link_id]["args"]
     assert stored["p_mapping"]["phone"] == 1 and stored["p_mapping"]["email"] == 2 and stored["p_mapping"]["name"] == 0
-    assert stored["p_consent"]["basis"] == "legitimate_use" and stored["p_consent"]["how_collected"] == "their own enquiry (sheet)" and stored["p_consent"]["list_name"].startswith("Sheet ")
+    record = repo.consents[stored["p_consent_id"]]   # the record of the choice is made first, the link points at it
+    assert stored["p_consent"] is None and record["statement_version"] == "dr-2026-12-02-asked"
+    assert record["basis"] == "legitimate_use" and record["how_collected"] == "their own enquiry (sheet)" and record["list_name"].startswith("Sheet ")
 
 
 def test_a_link_kept_only_has_no_consent_record() -> None:

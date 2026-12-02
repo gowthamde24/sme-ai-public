@@ -15,6 +15,7 @@ from app.rpc_base import RpcClient
 
 class LeadSourcesRepository(Protocol):
     def consent_confirm(self, token: str, tenant_id: uuid.UUID, consent_id: uuid.UUID, consent: dict[str, Any]) -> dict[str, Any]: ...
+    def consent_confirm_v2(self, token: str, tenant_id: uuid.UUID, consent_id: uuid.UUID, consent: dict[str, Any]) -> dict[str, Any]: ...
     def intake_apply(self, token: str, tenant_id: uuid.UUID, args: dict[str, Any]) -> dict[str, Any]: ...
     def intakes(self, token: str, tenant_id: uuid.UUID, limit: int, before: datetime | None) -> list[dict[str, Any]]: ...
     def import_undo(self, token: str, tenant_id: uuid.UUID, import_id: uuid.UUID) -> dict[str, Any]: ...
@@ -62,6 +63,10 @@ class PostgrestLeadSourcesRepository:
 
     def consent_confirm(self, token: str, tenant_id: uuid.UUID, consent_id: uuid.UUID, consent: dict[str, Any]) -> dict[str, Any]:
         return self._rpc.object(token, "lead_consent_confirm", {"p_tenant_id": str(tenant_id), "p_id": str(consent_id), "p_list_name": consent["list_name"], "p_purpose": consent["purpose"], "p_basis": consent["basis"], "p_how_collected": consent["how_collected"]})
+
+    def consent_confirm_v2(self, token: str, tenant_id: uuid.UUID, consent_id: uuid.UUID, consent: dict[str, Any]) -> dict[str, Any]:
+        """The record that names the version and the exact words the owner saw (migration 996000)."""
+        return self._rpc.object(token, "lead_consent_confirm_v2", {"p_tenant_id": str(tenant_id), "p_id": str(consent_id), "p_list_name": consent["list_name"], "p_purpose": consent["purpose"], "p_basis": consent["basis"], "p_how_collected": consent["how_collected"], "p_statement_version": consent["statement_version"], "p_statement_text": consent["statement_text"]})
 
     def intake_apply(self, token: str, tenant_id: uuid.UUID, args: dict[str, Any]) -> dict[str, Any]:
         return self._rpc.object(token, "lead_intake_apply", {"p_tenant_id": str(tenant_id), **args})

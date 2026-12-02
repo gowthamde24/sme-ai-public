@@ -84,6 +84,11 @@ class FakeLeadSourcesRepository:
         self.consents[str(consent_id)] = consent
         return {"id": str(consent_id), **consent}
 
+    def consent_confirm_v2(self, token: str, tenant_id: uuid.UUID, consent_id: uuid.UUID, consent: dict[str, Any]) -> dict[str, Any]:
+        self.calls.append("consent_confirm_v2")
+        self.consents[str(consent_id)] = consent
+        return {"id": str(consent_id), **consent}
+
     def intake_apply(self, token: str, tenant_id: uuid.UUID, args: dict[str, Any]) -> dict[str, Any]:
         self.calls.append("intake_apply")
         sha = hashlib.sha256(json.dumps([args["p_rows"], args["p_tag"], args["p_consent_id"]], sort_keys=True, default=str).encode()).hexdigest()

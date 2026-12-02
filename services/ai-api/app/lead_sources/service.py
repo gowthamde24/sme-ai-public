@@ -145,6 +145,14 @@ class _ReceivedAsMail:
         self.sender, self.subject, self.text, self.message_id = got.sender, got.subject, got.text, got.message_id
 
 
+# The words the owner sees before pressing "Yes, they asked us to contact them" (English is canonical; docs/contracts/lead-sources.md). The consent record keeps this version and these exact words.
+ASKED_VERSION = "dr-2026-12-02-asked"
+ASKED_TEXT = (
+    "Did these people ask you to contact them? Yes, they asked us to contact them. "
+    "For example they filled in your form, messaged you or called you. We record that you confirmed this, with the date."
+)
+
+
 class LeadSourcesService:
     FOLLOW_UP_S = (62.0, 122.0)   # seconds after a new lead is stored: two more outreach passes, for the rules that say 1 and 2 minutes
 
@@ -405,7 +413,14 @@ class LeadSourcesService:
         stamp = f"{when.day} {when.strftime('%b %Y')}"
         sheet = kind == "sheet"
         return {"confirmed": True, "list_name": f"{'Sheet' if sheet else 'List'} {stamp}", "purpose": "your enquiry", "basis": "legitimate_use",
-                "how_collected": f"their own enquiry ({'sheet' if sheet else 'list'})"}
+                "how_collected": f"their own enquiry ({'sheet' if sheet else 'list'})", "statement_version": ASKED_VERSION, "statement_text": ASKED_TEXT}
+
+    def _store_consent(self, token: str, tenant_id: uuid.UUID, consent_id: uuid.UUID, consent: dict[str, Any]) -> None:
+        """A choice of the page names its words and version (the record says what the owner saw); details typed by hand keep the first kind of record."""
+        if "statement_version" in consent:
+            self.repo.consent_confirm_v2(token, tenant_id, consent_id, consent)
+        else:
+            self.repo.consent_confirm(token, tenant_id, consent_id, consent)
 
     def commit(self, token: str, tenant_id: uuid.UUID, body: Any, *, can_confirm: bool = False) -> tuple[dict[str, Any], bool]:
         loaded = self.load(body)
@@ -417,7 +432,7 @@ class LeadSourcesService:
         consent = self.consent_of(body.consent, body.consent_choice, kind=loaded.kind, can_confirm=can_confirm)
         if consent is not None:
             consent_id = uuid.uuid5(_NS, f"{import_id}:consent")
-            self.repo.consent_confirm(token, tenant_id, consent_id, consent)
+            self._store_consent(token, tenant_id, consent_id, consent)
         totals, problems, replayed = self._apply(token, tenant_id, import_id, loaded.kind, tag, consent_id, prepared, body.cost_per_lead_paise, False, False)
         return {"import_id": str(import_id), "status": "done", "source": tag, "consent_id": str(consent_id) if consent_id else None, "counts": self._counts(totals, prepared.in_file), "problems": problems, "created_at": datetime.now(UTC).isoformat()}, replayed
 
@@ -1079,6 +1094,9 @@ class LeadSourcesService:
             raise ApiError(422, str(exc), "Choose which column is the phone number or the e-mail address.") from None
         consent = self.consent_of(body.consent, body.consent_choice, kind="sheet", can_confirm=can_confirm)
         consent_id = uuid.uuid5(_NS, f"{body.link_id}:consent") if consent else None
+        if consent is not None and "statement_version" in consent:
+            self._store_consent(token, tenant_id, consent_id, consent)   # type: ignore[arg-type]   # the record of the choice is made first; the link then points at it (the database's own path for an existing consent)
+            consent = None
         return self._sheet_link_out(self.repo.sheet_link_create(
             token,
             tenant_id,
