@@ -103,3 +103,44 @@ def test_the_canned_lines_and_the_listening_sounds_have_no_bare_interjection_for
 @pytest.mark.parametrize("word", backchannel.words_of("te"))
 def test_each_listening_word_is_a_full_word_not_a_lone_interjection(word: str) -> None:
     assert len(word.rstrip(".")) >= 6 and not BARE_START.match(word)
+
+
+# ---------------------------------------------------------------------------------------------------------------------------------- the learned pause (the "lazy" feel): capped at 600 ms and falling back after quick turns
+def test_the_learned_quiet_is_capped_at_the_phones_600_and_falls_back_after_two_quick_turns() -> None:
+    from app.conversation.turntaking import PauseModel
+
+    pm = PauseModel(highest=600)
+    pm.observe_gap(1200)
+    pm.observe_gap(1300)
+    assert pm.silence_ms(350) == 600, "the old cap was 900: a speaker who pauses a second no longer waits 900 ms for every later turn"
+    pm.note_turn(False)
+    assert pm.silence_ms(350) == 600, "one quick turn changes nothing"
+    pm.note_turn(False)
+    assert 350 < pm.silence_ms(350) < 600, "two quick turns in a row: half the way back"
+    pm.note_turn(False)
+    pm.note_turn(False)
+    assert pm.silence_ms(350) == 350, "four: all the way back to the language's base"
+    pm.observe_gap(1100)
+    assert pm.silence_ms(350) == 600, "a new pause in the middle of a turn brings it back in full"
+    assert PauseModel().silence_ms(350) == 350 and PauseModel(gaps_ms=[5000, 5000]).silence_ms(350) == 900, "the default model (the browser tests) is unchanged"
+
+
+def test_a_turn_with_a_pause_inside_it_is_not_a_quick_turn() -> None:
+    from app.conversation.turntaking import PauseModel
+
+    pm = PauseModel(highest=600)
+    pm.observe_gap(1200)
+    pm.observe_gap(1300)
+    pm.note_turn(False)
+    pm.note_turn(True)
+    pm.note_turn(False)
+    assert pm.silence_ms(350) == 600
+
+
+def test_the_setting_reaches_the_conversation_and_is_in_the_hosting_list() -> None:
+    from app.browser_voice.limits import Limits
+    from app.config import Settings
+
+    assert Limits().pause_cap_ms == 600 and Settings().browser_voice_pause_cap_ms == 600
+    with pytest.raises(ValueError):
+        Settings(browser_voice_pause_cap_ms=200)

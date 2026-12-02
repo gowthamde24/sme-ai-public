@@ -215,6 +215,8 @@ class Conversation:
                 break
             gap_from = tm.eot_at if tm.eot_at is not None else self.clock()
         merged = " ".join(parts).strip()
+        if merged and self.semantic_turns:
+            self.pauses.note_turn(len(parts) > 1)   # the learned quiet falls back toward the base after two quick turns (PauseModel)
         tm.command_turn = self._command_turn
         return merged or None
 

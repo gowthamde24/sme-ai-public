@@ -39,6 +39,7 @@ from app.conversation.turntaking import (
     RESUME_AFTER_MS,
     STOP_WORDS,
     Interruption,
+    PauseModel,
     classify_interruption,
     foreign_to_pin,
     is_goodbye,
@@ -210,6 +211,7 @@ class VoiceSession:
             audio_turn_mode=limits.audio_turn,
             command_hold_ms=limits.command_wait_ms,
             audio_tail=self.bus.recent,
+            pause_model=PauseModel(highest=limits.pause_cap_ms),
         )
         self._tune_fillers()
         # the speaker check (owner, 31 Oct 2026): a signature of this session's speaker, in memory, dropped at the end; browser sessions only (a phone call never has one)

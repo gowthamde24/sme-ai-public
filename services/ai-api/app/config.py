@@ -3,7 +3,7 @@ from datetime import date
 from functools import lru_cache
 from typing import Any, Literal
 
-from pydantic import SecretStr, field_validator, model_validator
+from pydantic import Field, SecretStr, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 # Supabase Auth signs access tokens with ES256 (JWKS) by default; legacy projects use HS256.
@@ -451,6 +451,8 @@ class Settings(BaseSettings):
     browser_voice_semantic_turns: bool = True
     browser_voice_barge_in_ms: int = 450   # the phone's number
     browser_voice_verify_barge_in: bool = True
+    # the most quiet (ms) that ends a turn once the speaker pauses mid-sentence
+    browser_voice_pause_cap_ms: int = Field(default=600, ge=350, le=900)
     # Casual Live turns (small talk, general help) on the fast tier, written into the same thread.
     browser_voice_fast_smalltalk: bool = True
     # Audio pacing: at most this many ms of audio are sent ahead of what the browser has played.

@@ -45,7 +45,7 @@ def goal_prompt(tone: str) -> str:
 @pytest.mark.parametrize("tone", ["respectful", "friendly"])
 def test_the_goal_call_prompt_carries_the_whole_call_style(tone: str) -> None:
     prompt = goal_prompt(tone)
-    assert "REACT LIKE A PERSON" in prompt and "ఓహో" in prompt and "ఆహా" in prompt                  # react words inside the sentence
+    assert "REACT RESPECTFULLY" in prompt and "అవునండీ" in prompt and "INSIDE the same sentence" in prompt   # a respectful reaction inside the sentence (2 Dec 2026: no bare ఆ / ఆహా / ఓహో)
     assert "Monday" in prompt and "never సోమవారం" in prompt                                           # the days of the week in English
     assert "TIMES AND COUNTS" in prompt and "two years" in prompt and "never రెండు years" in prompt   # a length of time in English words
     assert "NATURAL, NOT AN ADVERT" in prompt and "full natural phrases" in prompt                    # natural phrases, no advert
@@ -58,7 +58,7 @@ def test_the_goal_call_prompt_carries_the_whole_call_style(tone: str) -> None:
 
 def test_the_inbound_prompt_has_the_same_two_points() -> None:
     prompt = persona.system_prompt(business="Stack19", assistant="Bhavani", language="te", purpose="inbound", facts=[], customer_first_name=None)
-    assert "TIMES AND COUNTS" in prompt and "NATURAL, NOT AN ADVERT" in prompt and "REACT LIKE A PERSON" in prompt
+    assert "TIMES AND COUNTS" in prompt and "NATURAL, NOT AN ADVERT" in prompt and "REACT RESPECTFULLY" in prompt
 
 
 def test_the_thirteen_stored_lines_replayed_through_the_guards_are_clean_and_say_andi_for_an_unknown_gender() -> None:

@@ -1497,6 +1497,7 @@ def _browser_voice(settings: Settings, config: AuthConfig) -> BrowserVoice | Non
         semantic_turns=settings.browser_voice_semantic_turns,
         barge_in_ms=settings.browser_voice_barge_in_ms,
         verify_barge_in=settings.browser_voice_verify_barge_in,
+        pause_cap_ms=settings.browser_voice_pause_cap_ms,
         audio_ahead_ms=settings.browser_voice_audio_ahead_ms,
         speculative=settings.browser_voice_speculative,
         filler_after_ms=settings.browser_voice_filler_after_ms,

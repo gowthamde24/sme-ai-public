@@ -157,9 +157,9 @@ def test_the_telugu_call_prompts_tell_the_model_to_react_inside_the_answer_and_t
     incoming_text = incoming(None)
     goal_text = goal(None)
     for text in (incoming_text, goal_text):
-        assert "REACT LIKE A PERSON" in text and "INSIDE the same sentence" in text and "never a reaction as a sentence of its own" in text, text[:200]
+        assert "REACT RESPECTFULLY" in text and "INSIDE the same sentence" in text and "never a reaction as a sentence of its own" in text, text[:200]
         assert "Monday" in text and "Saturday" in text and "never సోమవారం or శనివారం" in text
-    assert "REACT LIKE A PERSON" not in incoming(None, "hi") and "REACT LIKE A PERSON" not in incoming(None, "en"), "other languages are not changed"
+    assert "REACT RESPECTFULLY" not in incoming(None, "hi") and "REACT RESPECTFULLY" not in incoming(None, "en"), "other languages are not changed"
 
 
 @pytest.mark.parametrize("written,spoken", [("శనివారం పదకొండుకి", "Saturday పదకొండుకి"), ("సోమవారం నుంచి శుక్రవారం దాకా", "Monday నుంచి Friday దాకా"), ("ఆదివారం కలుద్దాం", "Sunday కలుద్దాం")])
