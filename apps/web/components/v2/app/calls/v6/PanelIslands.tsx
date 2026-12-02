@@ -13,6 +13,7 @@ import { clockShort } from "@/lib/calls/format";
 import { makeT, type Words } from "../../words";
 import type { LiveControlsProps } from "./LiveControls";
 import { LiveControls } from "./LazyLive";
+import { useLiveLines } from "./live-lines";
 
 export type Line = { who: "assistant" | "caller"; text: string; textEn: string | null };
 export type IslandsProps = {
@@ -45,6 +46,9 @@ const b2 = "inline-flex min-h-11 grow items-center whitespace-nowrap justify-cen
  */
 export function PanelIslands(p: IslandsProps) {
   const t = makeT(p.words);
+  // the transcript stays fresh between the page's own reads (live-lines.ts); a live call shows the last eight lines
+  const all = useLiveLines({ base: p.base, callId: p.callId, live: p.live, initial: p.lines, enabled: p.canRead });
+  const lines = all && p.live ? all.slice(-8) : all;
   return (
     <div className="flex flex-col" data-part="call-islands">
       {p.live && p.liveControls ? (
@@ -55,13 +59,13 @@ export function PanelIslands(p: IslandsProps) {
       {!p.live ? <Outcome p={p} /> : null}
       <section aria-label={t(p.live ? "calls6.tr.live" : "calls6.tr.title")} className={`${pad} flex flex-col gap-2 py-3`} data-part="call-transcript">
         {p.live ? <h3 className="m-0 text-xs font-bold text-muted">{t("calls6.tr.live")}</h3> : null}
-        {p.lines === null && !p.canRead ? (
+        {lines === null && !p.canRead ? (
           <p className="m-0 text-sm text-muted">{t("ph.captions.hidden")}</p>
-        ) : p.lines === null || p.lines.length === 0 ? (
+        ) : lines === null || lines.length === 0 ? (
           <p className="m-0 text-sm text-muted">{t("ph.captions.none")}</p>
         ) : (
           <ol className="m-0 flex list-none flex-col gap-2 p-0 text-[13px] leading-[1.45]" aria-live={p.live ? "polite" : undefined}>
-            {p.lines.map((l, i) => (
+            {lines.map((l, i) => (
               <li key={i} data-who={l.who} className={`flex flex-col ${l.who === "caller" ? "items-end" : "items-start"}`}>
                 <span className="sr-only">{l.who === "assistant" ? t("calls6.tr.assistant") : p.speaker}</span>
                 <span lang={l.who === "caller" && p.language ? p.language : undefined} className={`max-w-[86%] px-3 py-[9px] text-ink [overflow-wrap:break-word] ${l.who === "assistant" ? "rounded-[8px_8px_8px_4px] bg-brand-bg" : "rounded-[8px_8px_4px_8px] bg-surface-2"}`}>

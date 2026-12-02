@@ -329,6 +329,14 @@ describe("the live panel", () => {
     expect(items[0]).toHaveTextContent("Note 2");
     expect(items[4]).toHaveTextContent("Note 6");
   });
+  it("a note the API refuses by its word list says so in its own plain sentence, not 'the call may have ended'", async () => {
+    const c = controls({ whisper: vi.fn(async () => ({ ok: false as const, error: "not_accepted" })) });
+    render(<LiveControls words={W} {...c} />);
+    fireEvent.change(screen.getByLabelText("Whisper to your assistant"), { target: { value: "Say the price is 500" } });
+    await act(async () => void fireEvent.click(screen.getByRole("button", { name: "Whisper" })));
+    expect(screen.getByRole("alert")).toHaveTextContent("Not sent. Your assistant cannot take a price, a threat, a secret or a login as a whisper. Say it another way.");
+    expect(screen.getByRole("alert")).not.toHaveTextContent("may have ended");
+  });
   it("a refused whisper is not listed and does not read the page", async () => {
     nav.refresh.mockClear();
     const bad = controls({ whisper: vi.fn(async () => ({ ok: false as const, error: "not_here" })) });

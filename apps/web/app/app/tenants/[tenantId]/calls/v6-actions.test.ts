@@ -87,6 +87,10 @@ describe("Whisper", () => {
     expect(await whisperCallAction(T, C, "Hi")).toEqual({ ok: false, error: "not_available" });
     expect(h.whisper).not.toHaveBeenCalled();
   });
+  it("a note the API refuses by its word list (422 whisper_not_accepted) is its own closed answer, whatever the reason", async () => {
+    h.whisper.mockRejectedValueOnce(new ApiRequestError(422, "whisper_not_accepted", "x"));
+    expect(await whisperCallAction(T, C, "Tell them the price is 500")).toEqual({ ok: false, error: "not_accepted" });
+  });
   it("says the API's refusals in closed words", async () => {
     h.whisper.mockRejectedValueOnce(new ApiRequestError(409, "call_not_here", "x"));
     expect(await whisperCallAction(T, C, "Hi")).toEqual({ ok: false, error: "not_here" });

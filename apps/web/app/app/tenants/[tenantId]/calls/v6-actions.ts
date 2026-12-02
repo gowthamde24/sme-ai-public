@@ -48,7 +48,7 @@ export async function approveCallQuoteAction(tenantId: string, quoteId: string, 
   }
 }
 
-export type WhisperResult = { ok: true } | { ok: false; error: "forbidden" | "empty" | "not_here" | "not_available" | "down" };
+export type WhisperResult = { ok: true } | { ok: false; error: "forbidden" | "empty" | "not_here" | "not_available" | "not_accepted" | "down" };
 export async function whisperCallAction(tenantId: string, callId: string, text: unknown): Promise<WhisperResult> {
   if (!designV6()) return { ok: false, error: "not_available" };
   if (!isCanonicalUuid(tenantId) || !isCanonicalUuid(callId)) return { ok: false, error: "forbidden" };
@@ -63,6 +63,7 @@ export async function whisperCallAction(tenantId: string, callId: string, text: 
   } catch (error) {
     if (error instanceof ApiAuthError) redirect("/login");
     if (error instanceof ApiRequestError) {
+      if (error.code === "whisper_not_accepted") return { ok: false, error: "not_accepted" }; // 422: a note the goal word list refuses (a price, a threat, a secret, a credential); the API's reason is not shown
       if (error.code === "call_not_here" || error.status === 409) return { ok: false, error: "not_here" };
       if (error.status === 403) return { ok: false, error: "forbidden" };
       if (error.status === 404 || error.status === 405) return { ok: false, error: "not_available" };
