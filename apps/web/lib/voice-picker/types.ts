@@ -1,5 +1,7 @@
 import type { CallLang } from "@/lib/assistant/types";
 
+import type { Controls, NumberControl, Options } from "./options";
+
 /**
  * The voice picker (owner decision 28 Oct, job-voice-picker.md; Settings > AI assistant > Voice): the catalogue of approved voices, and the voice the workspace chose for each language (none = the default of that language). The shapes the screen reads;
  * every answer is checked (lib/api/voice-picker.ts has C1's contract). A sample is a short recording made ONCE for each voice and kept as a file: the browser plays it through this app's own route.
@@ -46,10 +48,16 @@ export type PickerVoice = {
   tunedNote?: string | null;
   /** Who makes the voice ("cartesia" or "sarvam"), for the line "Voice by {provider}" in the details of a tuned voice. */
   provider?: "cartesia" | "sarvam" | null;
+  /** C1's voice-options-preview.md (2 Dec 2026): the controls THIS voice has (a control is drawn only if it is a key), the four numbers it does not have, and what the workspace saved for it. Absent = the switch is off or an older API: no "Adjust" button. */
+  controls?: Controls | null;
+  noControls?: NumberControl[];
+  savedOptions?: Options | null;
 };
+/** A quick preset (Calm, Warm, Quick): it only FILLS the controls. The list is empty until the owner has approved each by ear; the names are data. */
+export type OptionPreset = { id: string; name: string; options: Options };
 export type Choices = Partial<Record<PickerLang, string | null>>;
 /** `gender`: the ONE switch of the workspace (Female / Male); `voices` has the voices of both genders for every language (the screen shows the ones of the gender), `choices` the voice picked per language. */
-export type Picker = { gender: Gender; voices: PickerVoice[]; choices: Choices; /** The voice that SPEAKS now for each language (C1: `active_id`): the choice, else the default. Absent in an older answer: the screen works it out. */ active: Choices; fake: boolean };
+export type Picker = { gender: Gender; voices: PickerVoice[]; choices: Choices; /** The voice that SPEAKS now for each language (C1: `active_id`): the choice, else the default. Absent in an older answer: the screen works it out. */ active: Choices; fake: boolean; /** C1's `option_presets` (empty until the owner approves each by ear). */ optionPresets?: OptionPreset[] };
 
 const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
 const isPickerLang = (l: unknown): l is PickerLang => (PICKER_LANGS as readonly unknown[]).includes(l);

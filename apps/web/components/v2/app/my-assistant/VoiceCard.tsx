@@ -10,7 +10,7 @@ import type { AiUndertaking } from "@/lib/talk-training/ai-undertaking";
 import type { CallLang } from "@/lib/assistant/types";
 import type { Preview } from "@/lib/opening-line/types";
 import { BASE_TONE, type HowSpeaks, type SpeakTone } from "@/lib/talk-training/speaks";
-import { SOUNDS_LIKE, type Gender, type PickerLang, type PickerVoice } from "@/lib/voice-picker/types";
+import { SOUNDS_LIKE, type Gender, type OptionPreset, type PickerLang, type PickerVoice } from "@/lib/voice-picker/types";
 
 import type { SpeaksPanel } from "../assistant/HowAssistantSpeaks";
 import { Tick } from "../ds/Tick";
@@ -21,13 +21,20 @@ import { makeT, type Words } from "../words";
 
 export type ChooseVoice = (language: PickerLang, voiceId: string | null) => Promise<{ ok: true } | { ok: false; error: string }>;
 /** How loud the background is: a chunk of its own, loaded only when the API sends a level (these pages have a size budget). */
+/** "Adjust" beside a voice (owner, 2 Dec 2026): the controls, ONE Hear it that plays a sample of the real call with all of them, and Use this voice. A chunk of its own, loaded only when someone presses Adjust. */
+const VoiceAdjust = React.lazy(() => import("./VoiceAdjust"));
 const BackgroundVolume = React.lazy(() => import("./BackgroundVolume").then((m) => ({ default: m.BackgroundVolume })));
 /** The live "Hear it": a listed voice speaks the saved greeting, in the tone on the screen (C1: `POST /voices/preview {language, voice_id, tone}`). */
 export type HearVoice = (language: PickerLang, voiceId: string, tone: SpeakTone) => Promise<{ ok: true; preview: Preview } | { ok: false; error: string }>;
 /** The words of the preview in one tone and language (C1: `GET /voice-preview/text`), or null = keep our own sentence. */
 export type ToneExample = (language: PickerLang, tone: SpeakTone) => Promise<string | null>;
 
-export type VoiceCardPicker = { voices: readonly PickerVoice[]; choices: Partial<Record<PickerLang, string | null>>; active: Partial<Record<PickerLang, string | null>>; gender: Gender; fake: boolean };
+/** C1's voice-options-preview.md: the Adjust panel's two moves for ONE voice (`options` = what the voice's controls say; `heard` = the preview id). null = not there (the switch is off, or the person may not edit): no Adjust button. */
+export type AdjustActions = {
+  hear: (language: PickerLang, voiceId: string, options: Record<string, unknown>) => Promise<{ ok: true; preview: import("@/lib/voice-picker/options").OptionsPreview } | { ok: false; error: string }>;
+  use: (language: PickerLang, voiceId: string, options: Record<string, unknown>, heard: string) => Promise<{ ok: true } | { ok: false; error: string }>;
+};
+export type VoiceCardPicker = { optionPresets?: readonly OptionPreset[]; voices: readonly PickerVoice[]; choices: Partial<Record<PickerLang, string | null>>; active: Partial<Record<PickerLang, string | null>>; gender: Gender; fake: boolean };
 export type VoiceCardProps = {
   words?: Words;
   /** the app's language: the background choices are named in it */
@@ -42,6 +49,8 @@ export type VoiceCardProps = {
   endpoint: string;
   choose: ChooseVoice;
   hear: HearVoice | null;
+  /** the Adjust panel (voice options); null = not drawn */
+  adjust?: AdjustActions | null;
   /** tone, background and the AI switch (`GET/PUT /how-assistant-speaks`); null = not there */
   speaks: SpeaksPanel | null;
   /** our own example sentence for each language and tone (the words file); the API's text replaces it where it has one */
@@ -71,7 +80,7 @@ type Note = "saved" | "error" | "sample" | "live" | "rate" | "silent" | "unknown
  * the reason, if the API says no. One sound at a time: starting one stops the other. Nothing plays by itself. A recorded sample plays through our own route; a voice with no recording (`sample_ready: false`) is heard live in its own voice and the tone on the screen (`voice_id` and `tone` go with the preview; the sound must name that voice, else it is not played as this one).
  * No Warm/Calm/Bright, no Region, no speed.
  */
-export function VoiceCard({ words, uiLang, picker, languages, first, langNames, endpoint, choose, hear, speaks, examples, conversations, open = false, draftLangs, toneExample, canEdit, securityHref, testCallHref }: VoiceCardProps) {
+export function VoiceCard({ words, uiLang, picker, languages, first, langNames, endpoint, choose, hear, adjust = null, speaks, examples, conversations, open = false, draftLangs, toneExample, canEdit, securityHref, testCallHref }: VoiceCardProps) {
   const t = makeT(words);
   const router = useRouter();
   const [lang, setLang] = React.useState<PickerLang>(languages.includes(first) ? first : (languages[0] ?? first));
@@ -82,6 +91,7 @@ export function VoiceCard({ words, uiLang, picker, languages, first, langNames, 
   const [playing, setPlaying] = React.useState<string | null>(null);
   const [loading, setLoading] = React.useState<string | null>(null);
   const [note, setNote] = React.useState<Note>(null);
+  const [adjusting, setAdjusting] = React.useState<string | null>(null); // the voice whose Adjust panel is open (one at a time)
   // the voice just saved (shown with its language and a Play sample)
   const [savedVoice, setSavedVoice] = React.useState<{ voice: PickerVoice; language: PickerLang } | null>(null);
   const [busy, startVoice] = React.useTransition();
@@ -241,6 +251,14 @@ export function VoiceCard({ words, uiLang, picker, languages, first, langNames, 
   const noteText: Record<Exclude<Note, null | "saved">, string> = { error: t("vc.err.save"), sample: t("vp.err.sample"), live: t("vc.err.live"), rate: t("vc.err.rate"), silent: t("vt.hear.none"), unknown: t("vc.err.unknown"), unavailable: t("vc.err.unavailable"), other: t("vc.err.other") };
   if (!picker && !speaks) return null;
 
+  // "Adjust": only where the API sent this voice's controls, the person may edit and the move is wired
+  const adjustBtn = (v: PickerVoice, wide = false) =>
+    adjust && canEdit && v.controls ? (
+      <button type="button" data-adjust={v.id} aria-expanded={adjusting === v.id} aria-label={t("vo.adjust.aria", { name: v.name })} onClick={() => setAdjusting((c) => (c === v.id ? null : v.id))} className={`inline-flex min-h-11 items-center text-sm font-semibold text-brand-text underline underline-offset-4 ${wide ? "w-full pl-9" : ""}`}>
+        {t("vo.adjust")}
+      </button>
+    ) : null;
+  const adjustVoice = adjusting ? mine.find((v) => v.id === adjusting && v.controls) ?? null : null;
   // the open layout's voice rows: avatar initial, the name (bold when it is the one in use), one grey line, Play, then the round radio at the far right; hairlines between rows, no box, no tint
   const openRow = (v: (typeof mine)[number]) => {
     const on = v.id === inUse;
@@ -266,6 +284,7 @@ export function VoiceCard({ words, uiLang, picker, languages, first, langNames, 
               {v.tunedNote ?? t("vc.tuned.note")}
             </span>
           ) : null}
+          {adjustBtn(v)}
         </span>
         <button type="button" data-play={v.id} disabled={later} aria-pressed={here} aria-label={t(here ? "vc.stop.aria" : "vc.play.aria", { name: v.name })} onClick={() => play(v)} className="inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-lg px-2 text-[15px] font-semibold text-muted hover:text-ink disabled:opacity-50">
           {waiting ? <Loader2 className="size-4 animate-spin" aria-hidden="true" /> : here ? <Pause className="size-4" aria-hidden="true" /> : <Play className="size-4" aria-hidden="true" />}
@@ -367,7 +386,7 @@ export function VoiceCard({ words, uiLang, picker, languages, first, langNames, 
                   const waiting = loading === v.id;
                   const later = !(v.sampleReady && v.sampleUrl) && !hear; // (no recording and no live preview here: nothing to play)
                   return (
-                    <div key={v.id} data-voice={v.id} data-selected={on ? "true" : "false"} className={`flex min-h-16 items-center gap-2 rounded-xl border p-2 pl-3 ${on ? "border-brand-edge bg-surface-2" : "border-line bg-surface"}`}>
+                    <div key={v.id} data-voice={v.id} data-selected={on ? "true" : "false"} className={`flex min-h-16 flex-wrap items-center gap-2 rounded-xl border p-2 pl-3 ${on ? "border-brand-edge bg-surface-2" : "border-line bg-surface"}`}>
                       <label className={`flex min-h-11 min-w-0 flex-1 items-start gap-3 py-1 ${edit ? "cursor-pointer" : "opacity-80"}`}>
                         <input type="radio" name="vc-voice" value={v.id} checked={on} disabled={!edit} onChange={() => !on && use(v)} className={`${radio} mt-1`} />
                         <span className="min-w-0">
@@ -392,6 +411,7 @@ export function VoiceCard({ words, uiLang, picker, languages, first, langNames, 
                         {waiting ? <Loader2 className="size-4 animate-spin" aria-hidden="true" /> : here ? <Pause className="size-4" aria-hidden="true" /> : <Play className="size-4" aria-hidden="true" />}
                         {t(here ? "vt.stop" : "vt.play")}
                       </button>
+                      {adjustBtn(v, true)}
                     </div>
                   );
                 })}
@@ -402,6 +422,26 @@ export function VoiceCard({ words, uiLang, picker, languages, first, langNames, 
               </div>
               )
             )}
+            {adjust && adjustVoice ? (
+              <React.Suspense fallback={null}>
+                <VoiceAdjust
+                  key={adjustVoice.id}
+                  words={words ?? {}}
+                  voice={adjustVoice}
+                  presets={picker?.optionPresets ?? []}
+                  hear={(options) => adjust.hear(lang, adjustVoice.id, options)}
+                  use={async (options, heard) => {
+                    const out = await adjust.use(lang, adjustVoice.id, options, heard);
+                    if (out.ok) {
+                      setPicked((p) => ({ ...p, [lang]: adjustVoice.id }));
+                      router.refresh();
+                    }
+                    return out;
+                  }}
+                  onClose={() => setAdjusting(null)}
+                />
+              </React.Suspense>
+            ) : null}
             <div className="min-h-5" aria-live="polite">
               {note === "saved" ? (
                 <div role="status" data-part="vc-saved" className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1">

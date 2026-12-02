@@ -7,14 +7,16 @@ const fetchTenant = vi.fn();
 const save = vi.fn();
 const hear = vi.fn();
 const example = vi.fn();
+const hearOptions = vi.fn();
+const saveOptions = vi.fn();
 const revalidatePath = vi.fn();
 vi.mock("next/cache", () => ({ revalidatePath: (...a: unknown[]) => revalidatePath(...a) }));
 vi.mock("next/navigation", () => ({ redirect: (to: string) => { throw new Error(`redirect:${to}`); } }));
 vi.mock("@/lib/auth/session", () => ({ requireUser: () => requireUser() }));
 vi.mock("@/lib/api/client", async (orig) => ({ ...(await orig<typeof import("@/lib/api/client")>()), fetchTenant: (...a: unknown[]) => fetchTenant(...a) }));
-vi.mock("@/lib/voice-picker/source", () => ({ saveVoiceChoice: (...a: unknown[]) => save(...a), hearActive: (...a: unknown[]) => hear(...a), toneExample: (...a: unknown[]) => example(...a) }));
+vi.mock("@/lib/voice-picker/source", () => ({ saveVoiceChoice: (...a: unknown[]) => save(...a), hearActive: (...a: unknown[]) => hear(...a), toneExample: (...a: unknown[]) => example(...a), hearWithOptions: (...a: unknown[]) => hearOptions(...a), saveVoiceWithOptions: (...a: unknown[]) => saveOptions(...a) }));
 
-import { chooseVoiceAction, hearVoiceAction, toneExampleAction } from "./voice-picker-actions";
+import { chooseVoiceAction, hearOptionsAction, hearVoiceAction, toneExampleAction, useVoiceOptionsAction } from "./voice-picker-actions";
 
 const T = "22222222-2222-4222-8222-222222222222";
 beforeEach(() => {
@@ -67,5 +69,43 @@ describe("the voice card's live Hear it and its tone example", () => {
     expect(example).toHaveBeenCalledWith({ token: "tok", tenantId: T }, "te", "quick");
     fetchTenant.mockResolvedValue({ role: "viewer" });
     expect(await toneExampleAction(T, "te", "quick")).toBeNull();
+  });
+});
+
+describe("the Adjust panel's two moves (voice options)", () => {
+  it("Hear it with all the options: the Owner or an Admin; the answer is the sample", async () => {
+    hearOptions.mockResolvedValue({ ok: true, data: { previewId: "9f1c0e2a7b44d3a1" } });
+    expect(await hearOptionsAction(T, "te", "te-ramya", { speed: 1.1 })).toEqual({ ok: true, preview: { previewId: "9f1c0e2a7b44d3a1" } });
+    expect(hearOptions).toHaveBeenCalledWith({ token: "tok", tenantId: T }, "te", "te-ramya", { speed: 1.1 });
+    fetchTenant.mockResolvedValue({ role: "admin" });
+    expect((await hearOptionsAction(T, "te", "te-ramya", {})).ok).toBe(true);
+  });
+  it("Sales, Viewers and a bad workspace id are refused before any sample is made (each one is paid)", async () => {
+    for (const role of ["sales", "viewer"]) {
+      fetchTenant.mockResolvedValue({ role });
+      expect(await hearOptionsAction(T, "te", "te-ramya", {})).toEqual({ ok: false, error: "forbidden" });
+    }
+    expect(await hearOptionsAction("nope", "te", "te-ramya", {})).toEqual({ ok: false, error: "forbidden" });
+    expect(hearOptions).not.toHaveBeenCalled();
+  });
+  it("a refusal passes as its closed word", async () => {
+    hearOptions.mockResolvedValue({ ok: false, error: "rate" });
+    expect(await hearOptionsAction(T, "te", "te-ramya", {})).toEqual({ ok: false, error: "rate" });
+  });
+  it("Use this voice sends the heard id; success reads the pages again; a refusal changes nothing", async () => {
+    saveOptions.mockResolvedValue({ ok: true, data: {} });
+    expect(await useVoiceOptionsAction(T, "te", "te-ramya", { speed: 1.1 }, "9f1c0e2a7b44d3a1")).toEqual({ ok: true });
+    expect(saveOptions).toHaveBeenCalledWith({ token: "tok", tenantId: T }, "te", "te-ramya", { speed: 1.1 }, "9f1c0e2a7b44d3a1");
+    expect(revalidatePath).toHaveBeenCalledWith(`/app/tenants/${T}/my-assistant`);
+    revalidatePath.mockClear();
+    saveOptions.mockResolvedValue({ ok: false, error: "not_heard" });
+    expect(await useVoiceOptionsAction(T, "te", "te-ramya", {}, "9f1c0e2a7b44d3a1")).toEqual({ ok: false, error: "not_heard" });
+    expect(revalidatePath).not.toHaveBeenCalled();
+    fetchTenant.mockResolvedValue({ role: "sales" });
+    expect(await useVoiceOptionsAction(T, "te", "te-ramya", {}, "9f1c0e2a7b44d3a1")).toEqual({ ok: false, error: "forbidden" });
+  });
+  it("a signed-out person goes to the sign-in page", async () => {
+    fetchTenant.mockRejectedValue(new ApiAuthError("x"));
+    await expect(hearOptionsAction(T, "te", "te-ramya", {})).rejects.toThrow("redirect:/login");
   });
 });

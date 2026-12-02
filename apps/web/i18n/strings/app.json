@@ -151530,5 +151530,522 @@
    "hi": "draft",
    "kn": "draft"
   }
+ },
+ "vo.adjust": {
+  "en": "Adjust",
+  "te": "సెట్టింగ్స్ మార్చండి",
+  "hi": "सेटिंग बदलें",
+  "kn": "ಸೆಟ್ಟಿಂಗ್ ಬದಲಿಸಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "vo.adjust.aria": {
+  "en": "Adjust {name}",
+  "te": "{name} సెట్టింగ్స్ మార్చండి",
+  "hi": "{name} की सेटिंग बदलें",
+  "kn": "{name} ಸೆಟ್ಟಿಂಗ್ ಬದಲಿಸಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "vo.title": {
+  "en": "Adjust {name}",
+  "te": "{name} సెట్టింగ్స్",
+  "hi": "{name} की सेटिंग",
+  "kn": "{name} ಸೆಟ್ಟಿಂಗ್",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "vo.intro": {
+  "en": "Change the settings, then press Hear it. You hear a short sample of a call with all of them together.",
+  "te": "సెట్టింగ్స్ మార్చి, 'వినండి' నొక్కండి. అన్నీ కలిపి ఒక కాల్ చిన్న శాంపిల్ వినిపిస్తుంది.",
+  "hi": "सेटिंग बदलें, फिर 'सुनें' दबाएँ। सब कुछ मिलाकर एक कॉल का छोटा सैंपल सुनाई देगा।",
+  "kn": "ಸೆಟ್ಟಿಂಗ್ ಬದಲಿಸಿ, ನಂತರ 'ಕೇಳಿ' ಒತ್ತಿ. ಎಲ್ಲವನ್ನೂ ಸೇರಿಸಿ ಒಂದು ಕರೆಯ ಚಿಕ್ಕ ಸ್ಯಾಂಪಲ್ ಕೇಳಿಸುತ್ತದೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "vo.close": {
+  "en": "Close",
+  "te": "మూసివేయండి",
+  "hi": "बंद करें",
+  "kn": "ಮುಚ್ಚಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "vo.presets": {
+  "en": "Quick settings",
+  "te": "త్వరిత సెట్టింగ్స్",
+  "hi": "जल्दी सेटिंग",
+  "kn": "ತ್ವರಿತ ಸೆಟ್ಟಿಂಗ್",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "vo.speed": {
+  "en": "Speed",
+  "te": "వేగం",
+  "hi": "रफ़्तार",
+  "kn": "ವೇಗ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "vo.volume": {
+  "en": "Volume",
+  "te": "వాల్యూమ్",
+  "hi": "आवाज़ की तेज़ी",
+  "kn": "ವಾಲ್ಯೂಮ್",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "vo.pitch": {
+  "en": "Pitch",
+  "te": "స్వరం ఎత్తు",
+  "hi": "आवाज़ की ऊँचाई",
+  "kn": "ಸ್ವರದ ಎತ್ತರ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "vo.variation": {
+  "en": "How lively",
+  "te": "ఎంత ఉత్సాహంగా",
+  "hi": "कितनी जीवंत",
+  "kn": "ಎಷ್ಟು ಉತ್ಸಾಹ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "vo.address": {
+  "en": "What it calls the person",
+  "te": "వ్యక్తిని ఎలా పిలుస్తుంది",
+  "hi": "सामने वाले को कैसे बुलाती है",
+  "kn": "ವ್ಯಕ್ತಿಯನ್ನು ಹೇಗೆ ಕರೆಯುತ್ತದೆ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "vo.addr.auto": {
+  "en": "As the call decides",
+  "te": "కాల్ నిర్ణయించినట్టు",
+  "hi": "कॉल जैसा तय करे",
+  "kn": "ಕರೆ ನಿರ್ಧರಿಸಿದಂತೆ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "vo.addr.andi": {
+  "en": "andi",
+  "te": "అండీ",
+  "hi": "अंडी",
+  "kn": "ಅಂಡಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "vo.addr.sir": {
+  "en": "sir (listen only)",
+  "te": "సార్ (వినడానికి మాత్రమే)",
+  "hi": "sir (सिर्फ़ सुनने के लिए)",
+  "kn": "ಸರ್ (ಕೇಳಲು ಮಾತ್ರ)",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "vo.addr.madam": {
+  "en": "madam (listen only)",
+  "te": "మేడం (వినడానికి మాత్రమే)",
+  "hi": "madam (सिर्फ़ सुनने के लिए)",
+  "kn": "ಮೇಡಂ (ಕೇಳಲು ಮಾತ್ರ)",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "vo.addr.listen": {
+  "en": "Sir and madam are only for listening. A call uses them when it knows who is speaking.",
+  "te": "సార్, మేడం వినడానికి మాత్రమే. ఎవరు మాట్లాడుతున్నారో తెలిసినప్పుడే కాల్ వాటిని వాడుతుంది.",
+  "hi": "sir और madam सिर्फ़ सुनने के लिए हैं। कॉल इन्हें तभी बोलती है जब उसे पता हो कि कौन बोल रहा है।",
+  "kn": "ಸರ್, ಮೇಡಂ ಕೇಳಲು ಮಾತ್ರ. ಯಾರು ಮಾತನಾಡುತ್ತಿದ್ದಾರೆಂದು ಗೊತ್ತಾದಾಗ ಮಾತ್ರ ಕರೆ ಅವನ್ನು ಬಳಸುತ್ತದೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "vo.style": {
+  "en": "Speaking style",
+  "te": "మాట్లాడే తీరు",
+  "hi": "बोलने का अंदाज़",
+  "kn": "ಮಾತನಾಡುವ ಶೈಲಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "vo.style.auto": {
+  "en": "As set for your assistant",
+  "te": "మీ అసిస్టెంట్‌కు పెట్టినట్టు",
+  "hi": "आपकी असिस्टेंट के लिए जैसा तय है",
+  "kn": "ನಿಮ್ಮ ಅಸಿಸ್ಟೆಂಟ್‌ಗೆ ಇಟ್ಟಂತೆ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "vo.no.speed": {
+  "en": "This voice has no speed setting.",
+  "te": "ఈ వాయిస్‌కు వేగం సెట్టింగ్ లేదు.",
+  "hi": "इस आवाज़ में रफ़्तार की सेटिंग नहीं है।",
+  "kn": "ಈ ಧ್ವನಿಗೆ ವೇಗದ ಸೆಟ್ಟಿಂಗ್ ಇಲ್ಲ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "vo.no.volume": {
+  "en": "This voice has no volume setting.",
+  "te": "ఈ వాయిస్‌కు వాల్యూమ్ సెట్టింగ్ లేదు.",
+  "hi": "इस आवाज़ में वॉल्यूम की सेटिंग नहीं है।",
+  "kn": "ಈ ಧ್ವನಿಗೆ ವಾಲ್ಯೂಮ್ ಸೆಟ್ಟಿಂಗ್ ಇಲ್ಲ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "vo.no.pitch": {
+  "en": "This voice has no pitch setting.",
+  "te": "ఈ వాయిస్‌కు స్వరం ఎత్తు సెట్టింగ్ లేదు.",
+  "hi": "इस आवाज़ में ऊँचाई की सेटिंग नहीं है।",
+  "kn": "ಈ ಧ್ವನಿಗೆ ಸ್ವರದ ಎತ್ತರದ ಸೆಟ್ಟಿಂಗ್ ಇಲ್ಲ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "vo.no.variation": {
+  "en": "This voice has no 'how lively' setting.",
+  "te": "ఈ వాయిస్‌కు 'ఎంత ఉత్సాహంగా' సెట్టింగ్ లేదు.",
+  "hi": "इस आवाज़ में 'कितनी जीवंत' की सेटिंग नहीं है।",
+  "kn": "ಈ ಧ್ವನಿಗೆ 'ಎಷ್ಟು ಉತ್ಸಾಹ' ಸೆಟ್ಟಿಂಗ್ ಇಲ್ಲ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "vo.hear": {
+  "en": "Hear it",
+  "te": "వినండి",
+  "hi": "सुनें",
+  "kn": "ಕೇಳಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "vo.hearing": {
+  "en": "Making the sample…",
+  "te": "శాంపిల్ తయారవుతోంది…",
+  "hi": "सैंपल बन रहा है…",
+  "kn": "ಸ್ಯಾಂಪಲ್ ತಯಾರಾಗುತ್ತಿದೆ…",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "vo.reset": {
+  "en": "Back to the voice's own settings",
+  "te": "వాయిస్ సొంత సెట్టింగ్స్‌కు తిరిగి",
+  "hi": "आवाज़ की अपनी सेटिंग पर वापस",
+  "kn": "ಧ್ವನಿಯ ಸ್ವಂತ ಸೆಟ್ಟಿಂಗ್‌ಗೆ ಹಿಂತಿರುಗಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "vo.stale": {
+  "en": "Press Hear it to hear this setting",
+  "te": "ఈ సెట్టింగ్ వినడానికి 'వినండి' నొక్కండి",
+  "hi": "इस सेटिंग को सुनने के लिए 'सुनें' दबाएँ",
+  "kn": "ಈ ಸೆಟ್ಟಿಂಗ್ ಕೇಳಲು 'ಕೇಳಿ' ಒತ್ತಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "vo.sample": {
+  "en": "A sample of how {name} sounds on a call with these settings. The lines are sample lines, not a real customer.",
+  "te": "ఈ సెట్టింగ్స్‌తో కాల్‌లో {name} ఎలా వినిపిస్తుందో శాంపిల్. మాటలు శాంపిల్ మాటలు, నిజమైన కస్టమర్ కాదు.",
+  "hi": "इन सेटिंग के साथ कॉल में {name} कैसी सुनाई देगी, उसका सैंपल। बातें सैंपल हैं, असली ग्राहक नहीं।",
+  "kn": "ಈ ಸೆಟ್ಟಿಂಗ್‌ಗಳೊಂದಿಗೆ ಕರೆಯಲ್ಲಿ {name} ಹೇಗೆ ಕೇಳಿಸುತ್ತದೆ ಎಂಬ ಸ್ಯಾಂಪಲ್. ಮಾತುಗಳು ಸ್ಯಾಂಪಲ್, ನಿಜವಾದ ಗ್ರಾಹಕರಲ್ಲ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "vo.script": {
+  "en": "Sample lines",
+  "te": "శాంపిల్ మాటలు",
+  "hi": "सैंपल की बातें",
+  "kn": "ಸ್ಯಾಂಪಲ್ ಮಾತುಗಳು",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "vo.customer": {
+  "en": "Customer (text only)",
+  "te": "కస్టమర్ (టెక్స్ట్ మాత్రమే)",
+  "hi": "ग्राहक (सिर्फ़ टेक्स्ट)",
+  "kn": "ಗ್ರಾಹಕ (ಪಠ್ಯ ಮಾತ್ರ)",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "vo.assistant": {
+  "en": "Assistant",
+  "te": "అసిస్టెంట్",
+  "hi": "असिस्टेंट",
+  "kn": "ಅಸಿಸ್ಟೆಂಟ್",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "vo.notapplied": {
+  "en": "These had no effect on this voice: {what}.",
+  "te": "ఈ వాయిస్‌పై వీటి ప్రభావం లేదు: {what}.",
+  "hi": "इस आवाज़ पर इनका असर नहीं हुआ: {what}।",
+  "kn": "ಈ ಧ್ವನಿಯ ಮೇಲೆ ಇವುಗಳ ಪರಿಣಾಮ ಆಗಲಿಲ್ಲ: {what}.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "vo.use": {
+  "en": "Use this voice with these settings",
+  "te": "ఈ సెట్టింగ్స్‌తో ఈ వాయిస్ వాడండి",
+  "hi": "इन सेटिंग के साथ यह आवाज़ इस्तेमाल करें",
+  "kn": "ಈ ಸೆಟ್ಟಿಂಗ್‌ಗಳೊಂದಿಗೆ ಈ ಧ್ವನಿ ಬಳಸಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "vo.use.first": {
+  "en": "Press Hear it first, then use this voice",
+  "te": "ముందు 'వినండి' నొక్కండి, తర్వాత ఈ వాయిస్ వాడండి",
+  "hi": "पहले 'सुनें' दबाएँ, फिर यह आवाज़ इस्तेमाल करें",
+  "kn": "ಮೊದಲು 'ಕೇಳಿ' ಒತ್ತಿ, ನಂತರ ಈ ಧ್ವನಿ ಬಳಸಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "vo.use.listen": {
+  "en": "Sir and madam are for listening only: pick andi or the call's own to use this voice",
+  "te": "సార్, మేడం వినడానికి మాత్రమే: ఈ వాయిస్ వాడాలంటే అండీ లేదా కాల్ సొంతది ఎంచుకోండి",
+  "hi": "sir और madam सिर्फ़ सुनने के लिए हैं: यह आवाज़ इस्तेमाल करने के लिए andi या कॉल का अपना चुनें",
+  "kn": "ಸರ್, ಮೇಡಂ ಕೇಳಲು ಮಾತ್ರ: ಈ ಧ್ವನಿ ಬಳಸಲು ಅಂಡಿ ಅಥವಾ ಕರೆಯ ಸ್ವಂತದ್ದನ್ನು ಆರಿಸಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "vo.used": {
+  "en": "Saved. Calls will use {name} with these settings.",
+  "te": "సేవ్ అయింది. కాల్స్ ఈ సెట్టింగ్స్‌తో {name} వాయిస్ వాడతాయి.",
+  "hi": "सेव हो गया। कॉल इन सेटिंग के साथ {name} की आवाज़ इस्तेमाल करेंगी।",
+  "kn": "ಉಳಿಸಲಾಗಿದೆ. ಕರೆಗಳು ಈ ಸೆಟ್ಟಿಂಗ್‌ಗಳೊಂದಿಗೆ {name} ಧ್ವನಿ ಬಳಸುತ್ತವೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "vo.err.rate": {
+  "en": "Too many previews just now. Please wait a minute and try again.",
+  "te": "ఇప్పుడే చాలా ప్రివ్యూలు అయ్యాయి. ఒక నిమిషం ఆగి మళ్లీ ప్రయత్నించండి.",
+  "hi": "अभी बहुत सारे प्रीव्यू हो चुके हैं। एक मिनट रुककर फिर कोशिश करें।",
+  "kn": "ಈಗಾಗಲೇ ಹಲವಾರು ಪ್ರಿವ್ಯೂ ಆಗಿವೆ. ಒಂದು ನಿಮಿಷ ಕಾದು ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "vo.err.unavailable": {
+  "en": "Voice preview is not available right now.",
+  "te": "వాయిస్ ప్రివ్యూ ఇప్పుడు అందుబాటులో లేదు.",
+  "hi": "वॉइस प्रीव्यू अभी उपलब्ध नहीं है।",
+  "kn": "ಧ್ವನಿ ಪ್ರಿವ್ಯೂ ಈಗ ಲಭ್ಯವಿಲ್ಲ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "vo.err.down": {
+  "en": "Could not make the sample. Please try again.",
+  "te": "శాంపిల్ తయారు కాలేదు. మళ్లీ ప్రయత్నించండి.",
+  "hi": "सैंपल नहीं बन पाया। फिर कोशिश करें।",
+  "kn": "ಸ್ಯಾಂಪಲ್ ತಯಾರಾಗಲಿಲ್ಲ. ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "vo.err.invalid": {
+  "en": "These settings are not accepted for this voice.",
+  "te": "ఈ వాయిస్‌కు ఈ సెట్టింగ్స్ అంగీకరించబడవు.",
+  "hi": "इस आवाज़ के लिए ये सेटिंग मंज़ूर नहीं हैं।",
+  "kn": "ಈ ಧ್ವನಿಗೆ ಈ ಸೆಟ್ಟಿಂಗ್‌ಗಳು ಸ್ವೀಕಾರವಲ್ಲ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "vo.err.not_supported": {
+  "en": "This voice does not have one of these settings.",
+  "te": "ఈ వాయిస్‌కు ఈ సెట్టింగ్స్‌లో ఒకటి లేదు.",
+  "hi": "इस आवाज़ में इनमें से एक सेटिंग नहीं है।",
+  "kn": "ಈ ಧ್ವನಿಗೆ ಈ ಸೆಟ್ಟಿಂಗ್‌ಗಳಲ್ಲಿ ಒಂದು ಇಲ್ಲ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "vo.err.out_of_range": {
+  "en": "One of the numbers is outside what this voice allows.",
+  "te": "ఒక సంఖ్య ఈ వాయిస్ అనుమతించే పరిధిలో లేదు.",
+  "hi": "एक संख्या इस आवाज़ की सीमा से बाहर है।",
+  "kn": "ಒಂದು ಸಂಖ್ಯೆ ಈ ಧ್ವನಿ ಅನುಮತಿಸುವ ಮಿತಿಯ ಹೊರಗಿದೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "vo.err.unknown_voice": {
+  "en": "That voice is not available.",
+  "te": "ఆ వాయిస్ అందుబాటులో లేదు.",
+  "hi": "वह आवाज़ उपलब्ध नहीं है।",
+  "kn": "ಆ ಧ್ವನಿ ಲಭ್ಯವಿಲ್ಲ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "vo.err.not_heard": {
+  "en": "Press Hear it, then use this voice.",
+  "te": "'వినండి' నొక్కి, తర్వాత ఈ వాయిస్ వాడండి.",
+  "hi": "'सुनें' दबाएँ, फिर यह आवाज़ इस्तेमाल करें।",
+  "kn": "'ಕೇಳಿ' ಒತ್ತಿ, ನಂತರ ಈ ಧ್ವನಿ ಬಳಸಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "vo.err.listen_only": {
+  "en": "Sir and madam are only for listening.",
+  "te": "సార్, మేడం వినడానికి మాత్రమే.",
+  "hi": "sir और madam सिर्फ़ सुनने के लिए हैं।",
+  "kn": "ಸರ್, ಮೇಡಂ ಕೇಳಲು ಮಾತ್ರ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "vo.err.read_only": {
+  "en": "This workspace is read only.",
+  "te": "ఈ వర్క్‌స్పేస్ చదవడానికి మాత్రమే.",
+  "hi": "यह वर्कस्पेस सिर्फ़ पढ़ने के लिए है।",
+  "kn": "ಈ ವರ್ಕ್‌ಸ್ಪೇಸ್ ಓದಲು ಮಾತ್ರ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "vo.err.forbidden": {
+  "en": "Only the Owner or an Admin can do this.",
+  "te": "ఓనర్ లేదా అడ్మిన్ మాత్రమే ఇది చేయగలరు.",
+  "hi": "यह सिर्फ़ ओनर या एडमिन कर सकते हैं।",
+  "kn": "ಇದನ್ನು ಓನರ್ ಅಥವಾ ಅಡ್ಮಿನ್ ಮಾತ್ರ ಮಾಡಬಹುದು.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "vo.err.not_available": {
+  "en": "Voice preview is not available here.",
+  "te": "వాయిస్ ప్రివ్యూ ఇక్కడ అందుబాటులో లేదు.",
+  "hi": "वॉइस प्रीव्यू यहाँ उपलब्ध नहीं है।",
+  "kn": "ಧ್ವನಿ ಪ್ರಿವ್ಯೂ ಇಲ್ಲಿ ಲಭ್ಯವಿಲ್ಲ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
  }
 }
