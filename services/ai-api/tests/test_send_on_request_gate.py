@@ -80,7 +80,7 @@ def test_the_window_decides_between_now_a_template_and_waiting() -> None:
 
 def test_the_default_facts_send_nothing() -> None:
     for kind in KINDS:
-        assert decide(Facts(kind=kind)).outcome == "not_sent", kind   # type: ignore[arg-type]
+        assert decide(Facts(kind=kind)).outcome == "not_sent", kind
 
 
 def test_the_daily_limit_is_kept_inside_one_to_twenty() -> None:

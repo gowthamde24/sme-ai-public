@@ -52,7 +52,7 @@ class Repo:
 
 
 class RepoWithGoal(Repo):
-    def goal(self, token: str, tenant: uuid.UUID, employee: uuid.UUID) -> str | None:   # type: ignore[override]
+    def goal(self, token: str, tenant: uuid.UUID, employee: uuid.UUID) -> str | None:
         return self.goal_value
 
     goal_value: str | None = None
@@ -72,7 +72,7 @@ CONTACTS_BY_ID = {_ids[k]: v for k, v in CONTACTS.items()}
 def world2(calling_on: bool = False, ring: bool = True) -> tuple[Any, RepoWithGoal, FakeEmployees]:
     repo = RepoWithGoal()
     key_ring = KeyRing(current=KeyVersion(1, b"k" * 32)) if ring else None
-    svc = OutgoingService(repo, key_ring, calling_on, lambda token, tenant, cid: CONTACTS_BY_ID.get(str(cid)))
+    svc = OutgoingService(repo, key_ring, calling_on, lambda token, tenant, cid: CONTACTS_BY_ID.get(str(cid)))  # type: ignore[arg-type,return-value]
     emps = FakeEmployees()
     client, _ = make_client(employees=emps, outgoing=svc)
     return client, repo, emps

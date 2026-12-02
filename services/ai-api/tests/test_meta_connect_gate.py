@@ -61,7 +61,7 @@ def test_unset_empty_and_none_mean_nobody_and_all_must_be_written() -> None:
         assert meta_gate.parse_allowed(raw) == frozenset(), raw
     assert meta_gate.parse_allowed("all") is None
     one, two = uuid.uuid4(), uuid.uuid4()
-    assert meta_gate.parse_allowed(f"{one}; {two}") == {one, two} == meta_gate.parse_allowed(f"{one},{two}")
+    assert meta_gate.parse_allowed(f"{one}; {two}") == {one, two} == meta_gate.parse_allowed(f"{one},{two}")  # type: ignore[comparison-overlap]
     assert meta_gate.allows(None, one) and meta_gate.allows(frozenset({one}), one) and not meta_gate.allows(frozenset({one}), two) and not meta_gate.allows(frozenset(), one)
     for junk in ("everyone", f"all,{one}", "1234", "*"):
         with pytest.raises(ValueError):
@@ -269,7 +269,7 @@ def test_the_request_goes_to_the_api_with_the_workers_session_and_a_failure_wait
         answer = next(answers)
         if isinstance(answer, Exception):
             raise answer
-        return answer
+        return answer  # type: ignore[return-value]
 
     sweep = _sweep_through_the_api("https://api.example.test", "origin-value", httpx.Client(transport=httpx.MockTransport(transport)))
     with caplog.at_level(logging.WARNING):
@@ -286,7 +286,7 @@ def test_the_staging_worker_starts_with_exactly_what_staging_gives_it_and_agrees
 
     deploy = Path(__file__).resolve().parents[3] / "deploy"
     sys.path.insert(0, str(deploy))
-    import drift
+    import drift  # type: ignore[import-not-found]
 
     worker = drift.parse_declared((deploy / "settings" / "staging" / "worker.env").read_text(encoding="utf-8"))
     api = drift.parse_declared((deploy / "settings" / "staging" / "api.env").read_text(encoding="utf-8"))

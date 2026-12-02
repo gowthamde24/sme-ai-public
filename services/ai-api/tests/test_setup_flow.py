@@ -85,7 +85,7 @@ class FakePlanner:
     DEFAULT = Draft(("How are you?", "Would you like to come to my birthday party?"), None)
 
     def __init__(self, draft: Draft | None = None, *, none: bool = False) -> None:
-        self.draft, self.asked = (None if none else (draft or self.DEFAULT)), []
+        self.draft, self.asked = (None if none else (draft or self.DEFAULT)), []  # type: ignore[var-annotated]
 
     def plan(self, sentence: str) -> Draft | None:
         self.asked.append(sentence)
@@ -94,7 +94,7 @@ class FakePlanner:
 
 def world(planner: FakePlanner | None = None) -> tuple[Any, Flows, RepoWithGoal]:
     people_repo = RepoWithGoal()
-    out = OutgoingService(people_repo, KeyRing(current=KeyVersion(1, b"k" * 32)), False, lambda t, ten, cid: None)
+    out = OutgoingService(people_repo, KeyRing(current=KeyVersion(1, b"k" * 32)), False, lambda t, ten, cid: None)  # type: ignore[arg-type]
     flows = Flows()
     svc = SetupFlowService(flows, planner or FakePlanner(), out, Employees())   # type: ignore[arg-type]
     client, _ = make_client(setup_flow=svc, outgoing=out, employees=Employees())

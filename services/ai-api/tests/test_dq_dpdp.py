@@ -538,6 +538,6 @@ def test_with_turnstile_the_forms_and_the_verify_route_each_check_their_own_toke
         assert client.post("/v1/public/waitlist", json={**GOOD_WAITLIST, "captcha_token": "good-token-1234"}).status_code == 201
     assert calls == ["good-token-1234", "bad-token-5678", None, "good-token-1234"]
     assert "good-token-1234" not in caplog.text and "bad-token-5678" not in caplog.text, "the token is never logged"
-    plain = build_dpdp(Settings(captcha_provider="fake"), "http://rest.invalid", "anon")  # type: ignore[arg-type]
+    plain = build_dpdp(Settings(captcha_provider="fake"), "http://rest.invalid", "anon")
     assert isinstance(plain.captcha, FakeCaptcha) and plain.checker is plain.captcha
 

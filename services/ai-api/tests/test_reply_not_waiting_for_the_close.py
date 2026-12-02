@@ -13,7 +13,7 @@ import pytest
 
 from app.conversation.fakes import FakeAudioSource, FakeLlm, FakePlayout, FakeStt, FakeTts
 from app.conversation.parts import SttEvent, TurnTimings
-from app.conversation.pipeline import Conversation, Session
+from app.conversation.pipeline import Conversation, Session  # type: ignore[attr-defined]
 
 
 class SlowToClose(FakeStt):

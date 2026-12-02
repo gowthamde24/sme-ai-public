@@ -73,7 +73,7 @@ def test_how_i_speak_and_the_stored_document_take_all_four_values_and_the_list_r
     from app.talk_training.models import TalkTraining
 
     for value in ("when_clear", "andi_only", "sir", "madam"):
-        assert TalkTraining(caller_address=value).caller_address == value  # type: ignore[arg-type]
+        assert TalkTraining(caller_address=value).caller_address == value
     with pytest.raises(ValueError):
         TalkTraining(caller_address="boss")  # type: ignore[arg-type]
     from app.conversation.voice_options import saved_for

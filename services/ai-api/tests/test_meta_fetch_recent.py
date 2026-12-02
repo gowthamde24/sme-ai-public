@@ -29,7 +29,7 @@ B = f"/v1/tenants/{TENANT_B.id}/lead-sources/meta"
 
 @pytest.fixture(autouse=True)
 def _fresh_rate_window() -> None:
-    meta_routes.FETCHES = meta_routes.SlidingWindow(3, 600)
+    meta_routes.FETCHES = meta_routes.SlidingWindow(3, 600)  # type: ignore[attr-defined]
 
 
 def setup() -> Setup:
@@ -106,7 +106,7 @@ def test_the_press_is_bounded_and_the_newest_are_taken() -> None:
     s = setup()
     for i in range(70):
         lead(s, PAGE_A, str(3000 + i), f"2026-12-01T08:{i // 60:02d}:{i % 60:02d}+0000")
-    s.world.graph.form_lead_refs = lambda form_id, token, since, limit: [(str(3000 + i), f"2026-12-01T08:{i // 60:02d}:{i % 60:02d}+0000") for i in range(70)]  # type: ignore[method-assign]
+    s.world.graph.form_lead_refs = lambda form_id, token, since, limit: [(str(3000 + i), f"2026-12-01T08:{i // 60:02d}:{i % 60:02d}+0000") for i in range(70)]  # type: ignore[assignment,method-assign]
     assert press(s).json()["found"] == FETCH_TOTAL == 50
     ids = {i["leadgen_id"] for i in s.repo.inbox}
     assert "3069" in ids and "3019" not in ids and FETCH_FORMS == 25

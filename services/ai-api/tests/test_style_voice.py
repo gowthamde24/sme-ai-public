@@ -119,7 +119,7 @@ def test_hear_it_speaks_through_the_same_engine_and_settings_as_a_call() -> None
     sent: list[dict[str, Any]] = []
 
     class Spy(SarvamStreamTts):
-        async def stream(self, text: str, language: str):  # type: ignore[override,no-untyped-def]
+        async def stream(self, text: str, language: str):  # type: ignore[no-untyped-def]
             sent.append(self.voice_settings(language))
             yield b"\x00\x00" * 2400
 

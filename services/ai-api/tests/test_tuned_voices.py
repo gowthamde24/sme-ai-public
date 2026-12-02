@@ -36,7 +36,7 @@ def approved_raw() -> dict[str, Any]:
     for entry in raw["catalogue"]:
         if "preset" in entry:
             entry["approved"] = True
-    return raw
+    return raw  # type: ignore[no-any-return]
 
 
 ACFG = parse_config(approved_raw())
@@ -136,7 +136,7 @@ def spoken_with(voice_id: str, language: str, style: str | None = None, gender: 
         seen.append(spy)
         return spy
 
-    tts = FallbackTts(CFG, factory, chosen={language: voice_id}, gender=gender, strict=True)
+    tts = FallbackTts(CFG, factory, chosen={language: voice_id}, gender=gender, strict=True)  # type: ignore[arg-type]
     tts.style = style
 
     async def go() -> None:

@@ -60,7 +60,7 @@ def test_an_incoming_call_follows_the_choice_in_its_instructions() -> None:
 def test_other_languages_are_not_touched_by_the_choice() -> None:
     assert call_address_rule("en", "andi_only") is None and call_address_rule("hi", "andi_only") is None
     unmarked = lambda text: re.sub(r"[0-9a-f]{12}", "X", text)   # noqa: E731 - each prompt has its own random delimiter
-    assert unmarked(incoming("andi_only", "hi")) == unmarked(incoming(None, "hi"))
+    assert unmarked(incoming("andi_only", "hi")) == unmarked(incoming(None, "hi"))  # type: ignore[no-untyped-call]
 
 
 @pytest.mark.parametrize("tone", ["friendly", "quick", "respectful"])
@@ -92,7 +92,7 @@ class Spy:
 
 def spoken(choice: str | None, text: str) -> str:
     spy = Spy()
-    tts = FallbackTts(default_config(), lambda choice_, language: spy)  # type: ignore[arg-type,return-value]
+    tts = FallbackTts(default_config(), lambda choice_, language: spy)
     tts.address_allow = call_titles(choice)
 
     async def run() -> None:

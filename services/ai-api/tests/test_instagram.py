@@ -234,7 +234,7 @@ def test_echoes_deletions_media_and_what_is_left_out() -> None:
         "text",
     ]
     assert events_of(delivery(*left_out)) == []
-    for bad in (None, [], {"object": "page", "entry": []}, {"object": "instagram"}, {"object": "instagram", "entry": [None, {"id": "x"}]}):
+    for bad in (None, [], {"object": "page", "entry": []}, {"object": "instagram"}, {"object": "instagram", "entry": [None, {"id": "x"}]}):  # type: ignore[var-annotated]
         assert events_of(bad) == []
     assert len(events_of(delivery(*[message(mid=f"m-{i}") for i in range(600)]))) == 500
     long = events_of(delivery(message(text="a" * 5000)))
@@ -339,7 +339,7 @@ def test_another_member_never_lists_or_chooses_from_someone_elses_sign_in() -> N
     other = uuid.UUID(int=0x999)
     for attempt in (lambda: world.ig.accounts("person", TENANT, other), lambda: world.ig.select("person", TENANT, other, IG)):
         with pytest.raises(ApiError) as refused:
-            attempt()
+            attempt()  # type: ignore[no-untyped-call]
         assert code_of(refused) == (409, "instagram_signin_expired")
     assert world.graph.subscribed == set() and world.repo.named("claim") == []
     assert world.ig.select("person", TENANT, MEMBER, IG)["state"] == "connected"
@@ -383,7 +383,7 @@ def leads_service(world: World) -> tuple[MetaLeadsService, FakeMetaGraph, Any]:
     graph = FakeMetaGraph()
     graph.subscribed, graph.fields = world.graph.subscribed, world.graph.fields   # one Meta
     secrets = MetaLeadsSecrets(ConnectorVault(world.store))
-    service = MetaLeadsService(repo, graph, secrets, world.scheduler, app_id=FAKE_APP_ID, app_secret=APP_SECRET, verify_token="v", allowed=frozenset({TENANT}))
+    service = MetaLeadsService(repo, graph, secrets, world.scheduler, app_id=FAKE_APP_ID, app_secret=APP_SECRET, verify_token="v", allowed=frozenset({TENANT}))  # type: ignore[arg-type]
     service.instagram = world.ig
     return service, graph, repo
 
@@ -441,7 +441,7 @@ def test_what_may_have_left_is_unknown_never_failed_and_a_clear_refusal_is_faile
     ):
         world = World()
         world.connected()
-        world.graph.fail["send_text"] = error
+        world.graph.fail["send_text"] = error  # type: ignore[assignment]
         out = world.ig.reply("person", TENANT, LEAD, "hello", uuid.uuid4())
         assert (out["status"], out["failure"]) == (status, failure), error
         assert world.repo.named("reply_finish") == [(status, None, failure)] and world.repo.named("flag") == flagged
@@ -624,10 +624,10 @@ def test_the_repository_calls_the_migrations_functions() -> None:
     rpc = Rpc()
     repo = PostgrestInstagramRepository("http://x", "k", rpc=rpc)  # type: ignore[arg-type]
     i = uuid.UUID(int=1)
-    repo.status("t", i), repo.connect_start("t", i), repo.disconnect("t", i), repo.reply_begin("t", i, i, "x", i), repo.page_uses("t", i, "1"), repo.state_use("t", i, i, i), repo.connection("t", i)
-    repo.authorized("t", i, i, "h", i), repo.free("t", i, "1", "2"), repo.claim("t", i, i, "1", "2", "u"), repo.flag("t", i, "1", "expired"), repo.removed("t", "h", None), repo.delete_data("t", "h", None)
-    repo.purges("t", 1), repo.purged("t", i, True, False, None), repo.checks_due("t", 1), repo.inbound("t", "1", "m", "2", "text", "x", None, False), repo.echo("t", "1", "m", "2", "text", "x", None)
-    repo.unsent("t", "1", "m"), repo.person_name("t", i, i, "n", "u"), repo.reply_finish("t", i, "sent", "m", None)
+    repo.status("t", i), repo.connect_start("t", i), repo.disconnect("t", i), repo.reply_begin("t", i, i, "x", i), repo.page_uses("t", i, "1"), repo.state_use("t", i, i, i), repo.connection("t", i)  # type: ignore[func-returns-value]
+    repo.authorized("t", i, i, "h", i), repo.free("t", i, "1", "2"), repo.claim("t", i, i, "1", "2", "u"), repo.flag("t", i, "1", "expired"), repo.removed("t", "h", None), repo.delete_data("t", "h", None)  # type: ignore[func-returns-value]
+    repo.purges("t", 1), repo.purged("t", i, True, False, None), repo.checks_due("t", 1), repo.inbound("t", "1", "m", "2", "text", "x", None, False), repo.echo("t", "1", "m", "2", "text", "x", None)  # type: ignore[func-returns-value]
+    repo.unsent("t", "1", "m"), repo.person_name("t", i, i, "n", "u"), repo.reply_finish("t", i, "sent", "m", None)  # type: ignore[func-returns-value]
     assert len(rpc.seen) == 21
     for name, args in rpc.seen:
         params = {part.split()[0] for part in declared[name].split(",") if part.strip()}

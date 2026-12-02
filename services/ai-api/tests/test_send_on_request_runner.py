@@ -22,7 +22,7 @@ DRAFT = Draft("Sure, one moment.", "en", "Sure.", 0.9, False)
 class SorRepo:
     def __init__(self, on: tuple[str, ...] = (), sent: int = 0) -> None:
         self.types = {k: {"on": k in on} for k in ("photos", "catalogue", "booking_details", "quote")}
-        self.sent, self.logged = sent, []
+        self.sent, self.logged = sent, []  # type: ignore[var-annotated]
         self.fail: str | None = None
         self.items: list[dict[str, Any]] = []
         self.submitted: list[tuple[str, str, str, str | None, list[str]]] = []

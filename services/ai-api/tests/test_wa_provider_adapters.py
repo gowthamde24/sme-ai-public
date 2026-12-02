@@ -21,12 +21,12 @@ PUBLIC = lambda host, port: ["93.184.216.34"]  # noqa: E731 - a public address (
 
 
 def http(handler: Any) -> GuardedHttp:
-    return GuardedHttp(resolver=PUBLIC, transport=httpx.MockTransport(handler))  # type: ignore[arg-type]
+    return GuardedHttp(resolver=PUBLIC, transport=httpx.MockTransport(handler))
 
 
 class Seen:
     def __init__(self, status: int = 200, body: Any = None, headers: dict[str, str] | None = None) -> None:
-        self.status, self.body, self.headers, self.requests = status, body, headers or {}, []
+        self.status, self.body, self.headers, self.requests = status, body, headers or {}, []  # type: ignore[var-annotated]
 
     def __call__(self, request: httpx.Request) -> httpx.Response:
         self.requests.append(request)
@@ -103,7 +103,7 @@ def test_interakt_events_are_read_into_one_small_shape() -> None:
 def test_aisensy_sends_through_a_live_api_campaign_and_returns_nothing() -> None:
     seen = Seen(200, {"success": True})
     client = aisensy.AiSensyClient("AKEY", http(seen))
-    assert client.send_campaign("+919848012345", "visit_confirm", "Ravi", ["Tue 10 am"]) is None
+    assert client.send_campaign("+919848012345", "visit_confirm", "Ravi", ["Tue 10 am"]) is None  # type: ignore[func-returns-value]
     req = seen.requests[0]
     body = json.loads(req.content)
     assert req.url.path == "/campaign/t1/api/v2" and req.headers["host"] == "backend.aisensy.com"
@@ -129,7 +129,7 @@ def test_aisensy_refuses_odd_input_before_any_request() -> None:
 
 
 def test_the_private_address_guard_still_applies_to_the_providers() -> None:
-    c = GuardedHttp(resolver=lambda h, p: ["10.0.0.5"], transport=httpx.MockTransport(Seen()))  # type: ignore[arg-type]
+    c = GuardedHttp(resolver=lambda h, p: ["10.0.0.5"], transport=httpx.MockTransport(Seen()))
     with pytest.raises(ProviderError) as exc:
         interakt.InteraktClient("K", c).send_template("+919848012345", "t", "en", [], "m")
     assert exc.value.code == "unavailable"

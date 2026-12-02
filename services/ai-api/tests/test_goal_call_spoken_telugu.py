@@ -22,7 +22,8 @@ def test_the_goal_is_said_in_the_assistants_own_words_in_every_language(language
 
 @pytest.mark.parametrize("tone", ["friendly", "respectful", "casual"])
 def test_every_telugu_goal_call_gets_the_spoken_telugu_manner_and_other_languages_do_not(tone: str) -> None:
-    assert persona.GOAL_TALK_TE in prompt("te", tone)
+    expected = persona.GOAL_TALK_TE.replace(persona.REACT_TE, persona.REACT_TE_CASUAL) if tone == "casual" else persona.GOAL_TALK_TE   # the casual tone keeps its own reactions (2 Dec 2026)
+    assert expected in prompt("te", tone)
     assert persona.GOAL_TALK_TE not in prompt("en", tone) and persona.GOAL_TALK_TE not in prompt("hi", tone)
 
 

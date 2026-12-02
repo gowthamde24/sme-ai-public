@@ -156,7 +156,7 @@ def test_connect_with_facebook_never_needs_or_reads_pages_messaging_only_the_ins
 
     four = {"pages_show_list": ["5", "6"], "pages_read_engagement": ["5", "6"], "pages_manage_metadata": ["5", "6"], "pages_manage_ads": ["5", "6"], "leads_retrieval": ["5", "6"]}
     for extra, facebook_gets, instagram_gets in (({}, {"5", "6"}, {"5", "6"}), ({"pages_messaging": ["5"]}, {"5", "6"}, {"5"}), ({"pages_messaging": []}, {"5", "6"}, set())):
-        def debug(request: httpx.Request, extra: dict[str, list[str] | None] = extra) -> dict[str, Any]:
+        def debug(request: httpx.Request, extra: dict[str, list[str] | None] = extra) -> dict[str, Any]:  # type: ignore[assignment]
             return {"data": {"is_valid": True, "app_id": APP, "user_id": "77", "type": "USER", "scopes": list(REQUIRED_PERMISSIONS), "granular_scopes": granular(**four, **extra)}}
 
         def build(cls: Any) -> Any:

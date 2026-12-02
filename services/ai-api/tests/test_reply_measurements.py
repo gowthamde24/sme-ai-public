@@ -18,7 +18,7 @@ import pytest
 from app.browser_voice.audio import IN_RATE, OUT_RATE, FrameBus
 from app.conversation.fakes import FakeAudioSource, FakeLlm, FakePlayout, FakeStt, FakeTts
 from app.conversation.parts import TurnTimings
-from app.conversation.pipeline import Conversation, Session
+from app.conversation.pipeline import Conversation, Session  # type: ignore[attr-defined]
 from app.telephony import exotel
 from app.telephony.line import PhoneLine
 from app.telephony.pcm import tone
@@ -152,7 +152,7 @@ def test_with_semantic_turns_the_quiet_that_was_asked_for_is_kept() -> None:
 
 def test_a_whole_call_writes_the_new_numbers_on_each_replys_log_line(caplog: pytest.LogCaptureFixture) -> None:
     """A whole call on the simulated telephone: the reply's `phone_turn` line carries a real wait (not the old constant 0), the quiet asked for, the time from the caller's last sound, and the line's send wait."""
-    from tests.test_ph_call import Call, parts_for, until
+    from tests.test_ph_call import Call, parts_for, until  # type: ignore[attr-defined]
 
     async def run() -> None:
         call = await Call(parts_for()).start()

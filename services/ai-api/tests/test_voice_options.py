@@ -33,7 +33,7 @@ class Engine:
     sample_rate = 24000
 
     def __init__(self, log: list[dict[str, Any]], voice: str) -> None:
-        self.log, self.voice, self.pace, self.style = log, voice, 1.0, {}
+        self.log, self.voice, self.pace, self.style = log, voice, 1.0, {}  # type: ignore[var-annotated]
 
     async def prewarm(self) -> None: ...
 

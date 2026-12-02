@@ -18,7 +18,7 @@ ALL_ON = {k: True for k in KINDS}
 
 class Fake:
     def __init__(self, **over: Any) -> None:
-        self.s = over.get("settings", WorkspaceSettings(switches=ALL_ON, daily_limit=5, sending_connected=True))
+        self.s = over.get("settings", WorkspaceSettings(switches=ALL_ON, daily_limit=5, sending_connected=True))  # type: ignore[arg-type]
         self.c = over.get("conversation", ConversationState(stopped=False, has_permission=True, window_open=True))
         self.n = over.get("sent", 0)
         self.f = over.get("found", Found(count=6, is_theirs=True, wholly_from_saved_prices=True))
@@ -57,7 +57,7 @@ def test_a_failing_read_never_becomes_a_send(broken: str) -> None:
     for kind in KINDS:
         got = run(Fake(broken={broken}), kind)
         assert got.outcome in ("not_sent", "asked_you"), (broken, kind)   # a quote that could not be read goes to the Owner; nothing is ever sent
-        assert got.outcome != "sent" and got.outcome != "queued"
+        assert got.outcome != "sent" and got.outcome != "queued"  # type: ignore[comparison-overlap]
 
 
 @pytest.mark.parametrize("bad", [None, "yes", 3.5, {}])
@@ -69,13 +69,13 @@ def test_an_unusable_answer_never_becomes_a_send(bad: Any) -> None:
 def test_each_fact_reaches_the_gate() -> None:
     assert run(Fake(settings=WorkspaceSettings(switches={"photos": False}, sending_connected=True))).reason == "type_off"
     assert run(Fake(settings=WorkspaceSettings(switches={}, sending_connected=True))).reason == "type_off", "a switch that is not saved is OFF"
-    assert run(Fake(settings=WorkspaceSettings(switches=ALL_ON, sending_connected=False))).reason == "not_connected"
+    assert run(Fake(settings=WorkspaceSettings(switches=ALL_ON, sending_connected=False))).reason == "not_connected"  # type: ignore[arg-type]
     assert run(Fake(conversation=ConversationState(stopped=True, has_permission=True, window_open=True))).reason == "stopped"
     assert run(Fake(conversation=ConversationState(stopped=False, has_permission=False, window_open=True))).reason == "no_permission"
     assert run(Fake(conversation=ConversationState(stopped=False, has_permission=True, window_open=False, template_approved=True))).outcome == "queued"
     assert run(Fake(conversation=ConversationState(stopped=False, has_permission=True, window_open=False))).reason == "window_closed"
     assert run(Fake(sent=5)).reason == "daily_limit"
-    assert run(Fake(settings=WorkspaceSettings(switches=ALL_ON, daily_limit=1, sending_connected=True), sent=1)).reason == "daily_limit"
+    assert run(Fake(settings=WorkspaceSettings(switches=ALL_ON, daily_limit=1, sending_connected=True), sent=1)).reason == "daily_limit"  # type: ignore[arg-type]
     assert run(Fake(found=Found(count=0))).reason == "nothing_to_send"
     assert run(Fake(found=Found(count=1, is_theirs=False)), "booking_details", "my booking details").reason == "not_their_booking"
     assert run(Fake(found=Found(count=3, wholly_from_saved_prices=False)), "quote", "send quote").reason == "quote_needs_you"
