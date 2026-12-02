@@ -93,7 +93,7 @@ HONEST_EN = {"respectful": "Yes, I am an AI assistant.", "friendly": "Yes, I'm a
 CHECK_IN_TE = {"respectful": "హలో, ఉన్నారా అండి?", "friendly": "హలో, ఉన్నారా?", "casual": "హలో, ఉన్నావా?"}
 BYE_TE = {"respectful": "సరే, thank you, bye!", "friendly": "సరే, thank you, bye!", "casual": "సరే, thanks, bye bye!"}
 BYE_EN = {"respectful": "Okay, thank you, bye!", "friendly": "Okay, thanks, bye!", "casual": "Okay, cool, bye!"}
-INTERRUPTED_TE = {"respectful": "ఆ, చెప్పండి", "friendly": "ఆ, చెప్పండి", "casual": "ఆ, చెప్పు"}
+INTERRUPTED_TE = {"respectful": "చెప్పండి అండీ", "friendly": "చెప్పండి అండీ", "casual": "ఆ, చెప్పు"}
 ACKS_TE = {"respectful": "సరే / అలాగా / అవునా / అవును అండి", "friendly": "సరే / అలాగా / అవునా", "casual": "ఓహో / సరే / అవునా"}
 CANT_TE = {   # the true line said instead of any promise (promises.py), and a model example of "I can't arrange that"
     "respectful": "అది నేను ఈ కాల్ లో చేయలేను.",
@@ -154,7 +154,7 @@ HONEST_EN[QUICK] = "Yes, an AI assistant."
 CHECK_IN_TE[QUICK] = "హలో?"
 BYE_TE[QUICK] = "సరే, bye!"
 BYE_EN[QUICK] = "Okay, bye!"
-INTERRUPTED_TE[QUICK] = "ఆ, చెప్పండి"
+INTERRUPTED_TE[QUICK] = "చెప్పండి అండీ"
 ACKS_TE[QUICK] = "సరే / ఆ"
 CANT_TE[QUICK] = CANT_TE["friendly"]
 QUESTION_TE[QUICK] = "ఈ నెల stock చూశారా?"

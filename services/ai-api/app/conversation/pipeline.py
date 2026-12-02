@@ -119,6 +119,8 @@ class Conversation:
         self.filler_never_twice = False
         self.filler_wanted: Callable[[str], bool] | None = None
         self.filler_line_ok: Callable[[str], bool] | None = None
+        # called right before each reply is requested from the model (2 Dec 2026: the owner's whisper typed during a reply must be in the very next reply, not wait for the caller's next turn)
+        self.before_reply: Callable[[], None] | None = None
         self._said_to_us = ""
         self.router = router or (lambda text, tools, turn: route(text, tools_available=tools, turn_number=turn))   # the browser session routes by the conversational assistant's intent (job EA)
         self.on_stt = on_stt  # the browser session shows the caller's words as they come (partials and the final); the phone loop leaves it None
@@ -540,6 +542,8 @@ class Conversation:
         try:
             tm.llm_request_at = self.clock()
             raw = 0   # what the model wrote before its labels were taken out
+            if self.before_reply is not None:
+                self.before_reply()
 
             async def counted(source: AsyncIterator[str]) -> AsyncIterator[str]:
                 nonlocal raw

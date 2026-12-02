@@ -12,7 +12,7 @@ Every refusal has one body: `{"error": {"code", "message", "retry_after", "reque
 - Extras are optional and differ by code. The common ones: `reason` (a closed word), `until` (a time), `fields` (the NAMES of the refused fields). Some codes carry others (the Extras column lists the keys per code). They do not repeat what the person submitted. **A client must treat every extra field as optional and ignore one it does not know.**
 - A code the web does not know yet: show `message` (the server's English sentence) or the generic "Something went wrong", plus `request_id`.
 
-## Codes (559)
+## Codes (560)
 
 | Code | Status | Area | Wait | Extras | Sentence the server sends today |
 |---|---|---|---|---|---|
@@ -571,6 +571,7 @@ Every refusal has one body: `{"error": {"code", "message", "retry_after", "reque
 | `whatsapp_state` | 409 | main |  |  | That cannot be done in the state it is in now. A template under review is not edited. |
 | `whatsapp_template_state` | 409 | whatsapp |  |  | Only a draft goes to Meta for review. |
 | `whatsapp_unavailable` | 502, 503 | whatsapp |  |  | WhatsApp is not available on this system. |
+| `whisper_not_accepted` | 422 | telephony |  | fields, reason | That note can't be given to the assistant on a call: it asks for something the assistant must never do. |
 | `window_open` | 409 | outbox |  |  | The customer wrote in the last 24 hours: send your message directly. |
 | `workspace_limit_reached` | 409 | main |  |  | Your plan includes one workspace and you already have it. Ask us if you need another. |
 | `workspace_read_only` | 403 | lead_sources, main |  |  | This workspace is read-only because its plan has ended. You can still sign in, view and export your data. Choose a plan to continue. |

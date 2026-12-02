@@ -16,7 +16,7 @@ from typing import Any
 # the words, per call language (drafts for a native read; short, spoken, no honorific that a tone could forbid)
 WORDS: dict[str, tuple[str, ...]] = {
     "en": ("Hmm.", "Okay.", "I see."),
-    "te": ("ఆ.", "హా.", "అవును అండీ.", "సరే."),   # (30 Nov 2026: the sounds a shop in Andhra makes while listening)
+    "te": ("అవునండీ.", "సరేనండీ.", "అలాగేనండీ.", "అవును అండీ."),   # (2 Dec 2026: full respectful words; a lone "ఆ." or "హా." was heard as a drawn-out "aaa", rude to an older person)
     "hi": ("हम्म.", "हाँ जी.", "अच्छा."),
     "kn": ("ಹ್ಮ್.", "ಹೌದು.", "ಸರಿ."),
     "ta": ("ம்ம்.", "சரி.", "ஆமாம்."),
@@ -31,7 +31,12 @@ MIN_SPACING_MS = 5000    # at most one every 5 seconds of the call (was 7)
 QUESTION_MARKS = ("?", "？", "؟", "¿")
 
 
-def words_of(language: str) -> tuple[str, ...]:
+CASUAL_TE = ("ఆ.", "హా.", "అవును అండీ.", "సరే.")   # a business that chose the casual tone keeps the sounds a friend makes
+
+
+def words_of(language: str, *, respectful: bool = True) -> tuple[str, ...]:
+    if language == "te" and not respectful:
+        return CASUAL_TE
     return WORDS.get(language, WORDS["en"])
 
 
@@ -96,7 +101,7 @@ class Clips:
         return clip
 
 
-async def render(clips: Clips, tts: Any, language: str, *, timeout_s: float = 8.0) -> int:
+async def render(clips: Clips, tts: Any, language: str, *, timeout_s: float = 8.0, respectful: bool = True) -> int:
     """Speak the few listening words once with the call's own voice (a SEPARATE voice object from the one that talks, so the two never share a turn) and keep the clips. Returns how many were kept; any failure keeps what there is (no clip, no sound)."""
     import asyncio
     import logging
@@ -108,7 +113,7 @@ async def render(clips: Clips, tts: Any, language: str, *, timeout_s: float = 8.
     try:
         if callable(begin):
             begin()
-        for text in words_of(language):
+        for text in words_of(language, respectful=respectful):
             clips.put(await asyncio.wait_for(one(text), timeout_s))
     except Exception as exc:  # noqa: BLE001 - never a failed call because of a listening sound
         logging.getLogger("app.telephony.backchannel").info("backchannel_render_stopped %s", exc.__class__.__name__)

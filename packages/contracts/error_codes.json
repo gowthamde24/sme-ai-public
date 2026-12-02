@@ -6965,6 +6965,21 @@
       "extras": []
     },
     {
+      "code": "whisper_not_accepted",
+      "statuses": [
+        422
+      ],
+      "areas": [
+        "telephony"
+      ],
+      "default_message": "That note can't be given to the assistant on a call: it asks for something the assistant must never do.",
+      "wait": false,
+      "extras": [
+        "fields",
+        "reason"
+      ]
+    },
+    {
       "code": "window_open",
       "statuses": [
         409

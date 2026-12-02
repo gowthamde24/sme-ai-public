@@ -27,6 +27,7 @@ from app.crm.models import parse_uuid
 from app.errors import ApiError, not_found
 from app.logging_safety import one_line
 from app.opening.resolve import say_ai_setting
+from app.outgoing import goal as goal_rules
 from app.talk_training import introduce
 from app.talk_training.routes import training_for
 from app.telephony.cross import ask_other_instance
@@ -229,6 +230,36 @@ def put_takeover_setting(ctx: OwnerOnly, runtime: RuntimeDep, body: TakeOverSett
     return _service(runtime).set_takeover(ctx.principal.token, ctx.tenant.id, body.enabled)
 
 
+LINES_OVERLAP = 3   # the last lines the page already has come again: a late English line and an assistant line written where its turn began replace what the page holds (docs/contracts/calls.md)
+
+
+@router.get("/{call_id}/lines")
+def call_lines(call_id: str, ctx: OwnerAdmin, runtime: RuntimeDep, response: Response, after: Annotated[int, Query(ge=0, le=2000)] = 0) -> dict[str, Any]:
+    """The lines of ONE call, cheap to poll every 2 seconds (2 Dec 2026). A call that runs on THIS server answers from the session's own memory: no database read. An ended call: one read."""
+    response.headers["Cache-Control"] = "no-store"
+    cid = _id(call_id)
+    start = max(0, after - LINES_OVERLAP)
+    held = runtime.live_calls.line_of(ctx.tenant.id, cid) if runtime.live_calls is not None else None   # only this workspace's call: another workspace's id is not found below
+    if held is not None:
+        items = [dict(item) for item in list(held.transcript)]
+        over = bool(getattr(held, "over", False))   # the call session has ended (the caller hung up, or we did): the row is closed a moment later, after the last English lines and the summary
+        return {"live": not over, "state": "ending" if over else "in_progress", "ended": False, "can_whisper": not over, "source": "memory",
+                "lines": [_line_out(i, item) for i, item in enumerate(items) if i >= start], "next": len(items)}
+    try:
+        out = _service(runtime).get(ctx.principal.token, ctx.tenant.id, cid)   # the one read: 404 for another workspace's call
+    except CallStateError:
+        raise not_found() from None
+    turns = [t.model_dump() for t in (out.transcript or [])]
+    if out.live:   # a live call held by another API server: its lines are not here, they are saved when it ends
+        return {"live": True, "state": out.state, "ended": False, "can_whisper": False, "source": "database_live", "lines": [], "next": after}
+    return {"live": False, "state": out.state, "ended": True, "can_whisper": False, "source": "database",
+            "lines": [_line_out(i, item) for i, item in enumerate(turns) if i >= start], "next": len(turns)}
+
+
+def _line_out(i: int, item: dict[str, Any]) -> dict[str, Any]:
+    return {"i": i, "who": item.get("who"), "text": item.get("text"), "t": item.get("t"), "text_en": item.get("text_en")}
+
+
 @router.get("/{call_id}", response_model=CallDetailOut)
 def get_call(call_id: str, ctx: Reader, runtime: RuntimeDep, response: Response) -> CallDetailOut:
     response.headers["Cache-Control"] = "no-store"
@@ -291,6 +322,10 @@ async def whisper(call_id: str, ctx: OwnerAdmin, runtime: RuntimeDep, body: Whis
     live = runtime.live_calls
     if live is None:
         raise ApiError(503, "calls_unavailable", "Calls are not available right now.")
+    # the same refusal word list as a goal (app/outgoing/goal.py): the owner's note is part of the goal, so it may not ask for what a goal may not (a price, a threat, a secret, a credential)
+    why = goal_rules.kind(body.text) or ("credential" if goal_rules.asks_for_credentials(body.text) else None)
+    if why is not None:
+        raise ApiError(422, "whisper_not_accepted", "That note can't be given to the assistant on a call: it asks for something the assistant must never do.", extra={"reason": why, "fields": ["text"]})
     try:
         _service(runtime).get(ctx.principal.token, ctx.tenant.id, cid)   # proves the call is this workspace's
     except CallStateError:

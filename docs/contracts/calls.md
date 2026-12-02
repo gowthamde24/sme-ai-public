@@ -236,3 +236,30 @@ With `EXTRA_LINES` on, `total` is THIS workspace's lines and `in_use` is this wo
 ## `outcome_code` on every call row (26 Nov 2026, for words in the person's own language)
 `outcome_sentence` is made of closed English words only (an English fallback). `outcome_code` is the closed word that sentence is made from, always present and never empty, so the web can word it in Telugu, Hindi or Kannada: `live`; `refused_<reason>` (the `refuse_reason` words, e.g. `refused_billing_blocked`, `refused_outside_window`; plain `refused` for a reason this version does not know); `state_<state>` (`state_no_answer`, `state_busy`, `state_voicemail`, `state_failed`, `state_cancelled`, `state_queued`, `state_ringing`); `handover` (a person took over); `category_<category>` (`category_interested`, `category_visit_booked`, ...); `outcome_<outcome>` (`outcome_positive`, `outcome_negative`, `outcome_unclear`, `outcome_no_answer`, `outcome_failed`: used when the call has no category); `finished` ("Call finished"). The full list is `app/telephony/call_words.py: all_codes()` (a test keeps it equal to the sentences). `category`, `state` and `refuse_reason` stay on the row as before. A screen shows its own words for the code and falls back to `outcome_sentence` for a code it does not know.
 
+
+## The lines of ONE call, cheap enough to poll every 2 seconds (2 Dec 2026): `GET /v1/tenants/{t}/calls/{id}/lines?after=<n>`
+
+Owner and Admin only (Sales: 403 `forbidden`, as the detail's transcript). Another workspace's call, or an unknown id: `404 not_found`. Nothing is written; no model; nothing is logged but the route.
+
+Request: `after` = the number of lines the page already has (0 on the first request). Default 0. Max 2000.
+Response (200):
+
+```json
+{
+  "live": true,                 // the call is going on right now (false once the row is closed)
+  "state": "in_progress",       // in_progress | ending (the call is over, the record is being closed: keep polling) | completed | no_answer | busy | voicemail | failed | refused | cancelled | queued | ringing
+  "ended": false,               // true only when the record is closed and `lines` is final: stop polling then
+  "can_whisper": true,          // the call is held by THIS server: POST /calls/{id}/whisper will work (409 call_not_here otherwise)
+  "source": "memory",           // memory: the live session's own lines, NO database read at all; database: an ended call (one read); database_live: a live call held by another server (no lines yet)
+  "lines": [ {"i": 12, "who": "assistant", "text": "…", "t": 52.3, "text_en": null} ],
+  "next": 14                    // the index to send as `after` next time (the number of lines the call has so far)
+}
+```
+
+* **Line object** = the detail's transcript line plus its index: `i` (position, from 0), `who` (`assistant` | `caller`), `text`, `t` (seconds from the answer), `text_en` (the English line, `null` until it arrives).
+* **Overlap**: `lines` starts at `max(0, after - 3)`, not at `after`: the last three lines the page already has come again. **Replace a line by its `i`.** This is how a late English gloss reaches the page (it arrives 1 to 2 seconds after its line, a background translation) and how a line the server had to put EARLIER than the caller's words (an assistant line is written where its turn began) takes its place. Nothing else is needed: no separate gloss list.
+* **When is a line readable?** A caller's line the moment its transcript is final; an assistant line when its turn has been spoken (it holds what the caller heard of it, so an interrupted turn is short); `text_en` 1 to 2 seconds later.
+* **Ended calls**: `{"live": false, "ended": true, "state": …, "source": "database", "lines": [all lines from max(0, after-3)], "next": n}`: send `after=0` once and you have the whole call.
+* **A live call held by another API server** (not the case with one instance, as now): `live: true`, `source: "database_live"`, `lines: []`, `next: after`; the lines then come when the call ends.
+* **Cost:** a live call here: memory only (the membership check is the cached one of every route: no query). An ended call: one read. So polling every 2 seconds from one open page costs the database nothing while the call runs.
+* **A hang-up** (by the caller or by us): the call session ends at once, and the very next poll says `live: false, state: "ending"` (still from memory, with every line so far). The database row is closed a moment later, after the last English lines (at most 5 s) and the call's summary (seen: 1.7 s after our own goodbye); then `ended: true, state: completed` with the final lines. Keep polling until `ended: true`. The 6-minute rule is only for a server that died.

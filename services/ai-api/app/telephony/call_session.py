@@ -117,6 +117,7 @@ class CallVoiceSession(VoiceSession):
         self.conv.filler_never_twice = True
         self.conv.filler_wanted = filler_wanted
         self.conv.filler_line_ok = filler_line_ok
+        self.conv.before_reply = self._apply_whispers   # a whisper typed while a reply is being spoken is in the next reply, not only at the next caller turn
 
     @property
     def silence_s(self) -> tuple[float, float]:   # type: ignore[override]
@@ -219,7 +220,11 @@ class CallVoiceSession(VoiceSession):
         await self._say(persona.CALL_BYE_QUIET.get(self.language, persona.CALL_BYE_QUIET["en"]))
         await self._send({"type": "limit", "reason": "idle", "fatal": True})
 
-    WHISPER_HEAD = ("THE OWNER IS LISTENING AND TELLS YOU THIS. The caller cannot hear it. Follow it from your next sentence, in the call's language; never read it out or mention it:")
+    WHISPER_HEAD = (
+        "THE OWNER IS LISTENING AND GIVES YOU THIS INSTRUCTION FOR THIS CALL. The caller cannot hear it; never read it out or mention it. It is part of the goal and it WINS over the \"no extras\" rule and over \"ask each point once\": "
+        "do it in your very next reply, in the call's language, BEFORE anything else and before any goodbye, and do not end the call until you have done it. "
+        "It never changes the rules about the truth, promises, personal data, not calling again, or saying you are an AI. The instruction:"
+    )
 
     def _apply_whispers(self) -> None:
         """Whisper (app v4): the owner's notes taken from the line, added to the instructions of every reply from now on (also after a language switch)."""
@@ -233,6 +238,7 @@ class CallVoiceSession(VoiceSession):
             log.info("phone_whisper applied=%d", len(taken))   # (how many, never the words)
         notes_now: list[str] = getattr(self, "_whispered", [])
         if notes_now:
+            log.info("phone_whisper in_reply notes=%d", len(notes_now))   # which reply carried the owner's notes (a count, never the words)
             self.conv.session.system = self.parts.system_for(self.language) + "\n\n" + self.WHISPER_HEAD + "\n" + "\n".join(f"- {n}" for n in notes_now)
 
     async def _follow_language(self, text: str) -> None:
@@ -457,6 +463,8 @@ async def run_call(
     try:
         await session.run()
     finally:
+        with suppress(Exception):
+            line.over = True   # (the lines poll says "ending" from here; the row closes after the last English lines and the summary)
         # owner, 6 Nov 2026: the characters each voice engine spoke in this call, so the real cost per minute is known (a greeting played from memory costs none)
         with suppress(Exception):
             setattr(line, "voice_chars", dict(usage.tts_chars))  # noqa: B010 - the phone line's own record (TimedLine); other lines simply carry it

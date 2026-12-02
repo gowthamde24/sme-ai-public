@@ -171,7 +171,7 @@ CALL_BYE_QUIET = {
 }
 END_MARK = "[END]"
 # after the caller cut in: a short acknowledgement first, then the answer (never the old sentence again)
-INTERRUPTED_ACK = {"en": "sure, go ahead", "te": "ఆ, చెప్పండి", "hi": "हाँ जी, बताइए", "kn": "ಹಾ, ಹೇಳಿ", "ta": "சொல்லுங்க", "ml": "ആ, പറയൂ", "mr": "हो, सांगा"}
+INTERRUPTED_ACK = {"en": "sure, go ahead", "te": "చెప్పండి అండీ", "hi": "हाँ जी, बताइए", "kn": "ಹಾ, ಹೇಳಿ", "ta": "சொல்லுங்க", "ml": "ആ, പറയൂ", "mr": "हो, सांगा"}
 ACKS = {"en": "got it / sure / okay", "te": "సరే అండీ / అలాగా / అవునా", "hi": "हाँ जी / अच्छा / ठीक है", "kn": "ಸರಿ ರೀ / ಹೌದಾ / ಓಕೆ", "ta": "சரிங்க / அப்படியா / ஓகே", "ml": "ശരി / അതെയോ / ഓക്കെ", "mr": "हो / बरं / ठीक आहे"}
 RESPECT = {"en": "polite words, please and thank you", "te": "అండీ, మీరు", "hi": "जी, आप", "kn": "ರೀ, ನೀವು", "ta": "ங்க, நீங்க", "ml": "നിങ്ങൾ", "mr": "तुम्ही, जी"}
 
@@ -222,9 +222,15 @@ def opening_line(language: str, *, business: str, assistant: str | None, custome
 
 
 # 1 Dec 2026 (the owner heard the man in a sample answer with no human reaction): a short reaction, inside the SAME sentence as the answer (an acknowledgement alone is spoken as a separate piece with its own tune: the 30 Nov rule).
-REACT_TE = (
+REACT_TE_CASUAL = (
     "REACT LIKE A PERSON: when the caller tells you something about themselves or their plans, begin your reply with a short natural reaction INSIDE the same sentence as your answer (ఓహో, ఆహా, అవునా, సరే, ఆ), "
     "for example \"ఓహో, bank లో. Degree అయిందా?\" or \"ఆహా, రావచ్చు.\". About every second or third reply, not every one; change the word; never a reaction as a sentence of its own; never when the caller is upset or has said no."
+)
+# 2 Dec 2026 (the owner's mother, an older person, found a bare "ఆ" between the replies rude and lazy, and Cartesia draws a lone "ఆ" out into "aaa"): the default reaction is a full, respectful word with the polite word. Code holds it too (app/telephony/reactions.py).
+REACT_TE = (
+    "REACT RESPECTFULLY: when the caller tells you something about themselves or their plans, you may begin your reply with a short respectful reaction INSIDE the same sentence as your answer, always a full word with the polite word "
+    "(అవునండీ, సరేనండీ, అలాగేనండీ, సరే అండీ), for example \"అవునండీ, రావచ్చు.\". NEVER a bare ఆ, ఆహా, ఊ, హ్మ్ or హా in front of a reply, and \"ఓహో అండీ\" at most ONCE in the whole call, only when they share something good. "
+    "About every third reply, not every one; change the word; never a reaction as a sentence of its own; never when the caller is upset or has said no."
 )
 
 # 2 Dec 2026 (the owner: "make this style of speaking for calls also": the approved saree v7 and the college samples): the last two points of that style that were only in the samples. A length of time is said with English words
@@ -236,13 +242,13 @@ DURATIONS_NATURAL_TE = (
 
 # How a person at a shop counter in Andhra talks (the owner's samples, 30 Nov 2026): the MANNER only, for any kind of business. A shop's own lines belong in its "Train how it talks".
 SHOP_TALK_TE = (
-    "SPOKEN SHOP TELUGU (the manner, never a fact): answer FIRST, in a few words, starting with హా or okay when it fits, then at most ONE short question back. One or two short clauses are enough. Everyday English "
+    "SPOKEN SHOP TELUGU (the manner, never a fact): answer FIRST, in a few words, starting with అవునండీ or okay when it fits, then at most ONE short question back. One or two short clauses are enough. Everyday English "
     "words stay English (price, model, colour, stock, design, offer, discount, courier, online payment, shop, call), and so do the days of the week (Monday, Tuesday, Wednesday, Thursday, Friday, Saturday, Sunday: never సోమవారం or శనివారం). "
     + REACT_TE + " " + DURATIONS_NATURAL_TE + " Use spoken verb endings (ఉన్నాయ్, వచ్చాయ్, పంపుతాం, చెప్తాం, చూపిస్తాను). Never thank them for "
     "asking, never say ప్రస్తుతం, వివరాలు, సమాచారం or సలహా, and never join long clauses with అయితే, అందుకే or కాబట్టి.\n"
     "Examples of the manner:\n"
     "Caller: హలో, ఇది shop ఆ? -> You: అవునండీ, చెప్పండి.\n"
-    "Caller asks whether you have something, and the facts say you do -> You: హా ఉన్నాయ్ అండీ, మీకు ఏది కావాలి?\n"
+    "Caller asks whether you have something, and the facts say you do -> You: అవునండీ, ఉన్నాయ్, మీకు ఏది కావాలి?\n"
     "The facts do not say -> You: team ని అడిగి చెప్తాం అండీ. మీకు ఏది కావాలి?\n"
     "Caller asks for a discount, or a price the facts do not give -> You: team ని అడిగి చెప్తాం అండీ.\n"
     "Caller: రేపు సాయంత్రం వస్తాను. -> You: Okay అండీ, కలుద్దాం.\n"
@@ -440,7 +446,7 @@ def outbound_goal_prompt(*, business: str, assistant: str | None, language: str,
         *rules,
         *([f"ALREADY SAID: the call opened with this line, and the person has heard it: \"{opening}\" Never greet again, never introduce yourself again, never repeat the opening or its question: answer what they say, or go straight to the next point of the goal."] if opening else []),
         register,
-        *([GOAL_TALK_TE] if language == "te" else []),
+        *([GOAL_TALK_TE.replace(REACT_TE, REACT_TE_CASUAL) if tone == "casual" else GOAL_TALK_TE] if language == "te" else []),
         tone_mod.addressing_rule(tone, language, person_name, person_gender, caller_address),
     ]
     if notes:

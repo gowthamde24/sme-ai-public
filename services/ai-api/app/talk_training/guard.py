@@ -12,6 +12,7 @@ from collections.abc import AsyncIterator, Sequence
 from typing import Any
 
 from app.talk_training import follow_up as follow_up_mod
+from app.telephony import reactions as reactions_mod
 
 logger = logging.getLogger("app.talk_training.guard")
 
@@ -65,7 +66,7 @@ def _words(sentence: str) -> frozenset[str]:
 class GuardedTts:
     """The voice, with the never-say check in front of it: each sentence sent to be spoken is checked first."""
 
-    def __init__(self, inner: Any, never_say: Sequence[str], *, goal_tone: str | None = None, addressed_name: str | None = None, titles_gender: str | None = None, allowed_paise: frozenset[int] | None = None, call_titles: tuple[str, ...] = ()) -> None:
+    def __init__(self, inner: Any, never_say: Sequence[str], *, goal_tone: str | None = None, addressed_name: str | None = None, titles_gender: str | None = None, allowed_paise: frozenset[int] | None = None, call_titles: tuple[str, ...] = (), respectful_reactions: bool = True) -> None:
         self._inner, self._never = inner, list(never_say)
         # the fact pack's rule about money (28 Nov 2026): when set, a sentence that holds a rupee amount which is not one of these (a price-list amount) is never spoken; a short deflection is said instead
         self._allowed_paise = allowed_paise
@@ -76,6 +77,7 @@ class GuardedTts:
         self._titles_gender = titles_gender    # "male" / "female" when the name is unknown and the gender is known: Respectful may use sir / madam, at most twice in the call
         self._titles_used = 0
         self._call_titles = call_titles        # సార్ / మేడం where the business allows them on a Telugu call (once clear: the instructions say when)
+        self.reactions = reactions_mod.Reactions(enabled=respectful_reactions)   # no bare ఆ / ఆహా / ఓహో in front of a reply (app/telephony/reactions.py); the casual tone keeps them
         self.sample_rate = getattr(inner, "sample_rate", 24000)
         self.blocked = 0
         self.promises_blocked = 0
@@ -249,6 +251,13 @@ class GuardedTts:
                 said = self._deflect(said, language)
         elif self._goal_tone is not None:
             said = self._goal_line(text, language)
+            if not said:
+                return _silence()
+        if said:
+            before = self.reactions.stripped
+            said = self.reactions.filter(said, language)
+            if self.reactions.stripped != before:
+                logger.info("bare interjection taken out: n=%d", self.reactions.stripped - before)   # a count, never the line
             if not said:
                 return _silence()
         if self._goal_tone is not None and said:

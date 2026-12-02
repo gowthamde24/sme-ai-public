@@ -268,6 +268,7 @@ def phone_parts(bv: BrowserVoice, business: str, language: str, llm_choice: str,
     base_tts = FallbackTts(bv.config, bv.factory, chosen=dict(stored.choices), gender=stored.gender, pronunciations=default_pronunciations(), strict=True)   # the workspace's chosen voice and gender (before 21 Nov 2026 a call always spoke the default woman's voice)
     address_choice = (training or {}).get("caller_address")   # the business's choice for Telugu calls: సార్ / మేడం once clear (default), or only అండీ
     titles = () if outbound is not None and outbound.goal and outbound.tone == "casual" else call_titles(address_choice)
+    respectful = not (outbound is not None and outbound.goal and outbound.tone == "casual")   # no bare ఆ / ఆహా / ఓహో in front of a reply or between the replies (app/telephony/reactions.py), unless the business chose the casual tone
     base_tts.address_allow = titles   # a Telugu call may say సార్ / మేడం once it is clear (the call's instructions say when); no other word of address is ever spoken
     base_tts.pace = clamp_speed(stored.speed)
     base_tts.style = tone_of(stored)[0]   # the speaking style's real voice settings (pitch, loudness, volume ...; friendly sends nothing extra)
@@ -276,7 +277,7 @@ def phone_parts(bv: BrowserVoice, business: str, language: str, llm_choice: str,
     tts: Any = GuardedTts(base_tts, (training or {}).get("never_say") or [],
                           goal_tone=outbound.tone if outbound is not None and outbound.goal else None,
                           addressed_name=outbound.person_name if outbound is not None else None, titles_gender=outbound.person_gender if outbound is not None and not outbound.person_name else None,
-                          allowed_paise=pack.allowed_paise if pack is not None else None, call_titles=titles)   # with a fact pack, an amount that is not a price-list amount is never spoken
+                          allowed_paise=pack.allowed_paise if pack is not None else None, call_titles=titles, respectful_reactions=respectful)   # with a fact pack, an amount that is not a price-list amount is never spoken
     tts.follow_up = follow_up
     parts = Parts(
         follow_up=follow_up,
@@ -359,6 +360,7 @@ class Prepared:
     rendering: "asyncio.Future[bytes | None] | None" = None
     background: str = "quiet_office"   # the quiet bed under our voice (app/telephony/ambience.py): one of ambience.BACKGROUNDS
     background_volume: int | None = None   # the business's volume for it, in dB (None: the default level)
+    respectful: bool = True   # the reactions and the listening sounds are respectful full words (the casual tone is the only exception)
     ai_disclosed: bool = True   # whether the opening this call speaks really says it is an AI (stored on the call row, truthfully)
     employee_id: str | None = None   # the AI employee that took this call (None: the flag is off)
     listening_tts: Any = None   # the separate voice object for the listening sounds (None: no listening sounds on this call)
@@ -431,7 +433,7 @@ async def _prepare_for(service: InboundService, bv: Any, tenant: uuid.UUID, *, b
             return kept
 
         parts.greeting_keep = keep_and_store
-    return Prepared(tenant_id=tenant, parts=parts, model=model, slots=slots, text=text, rendering=rendering, ai_disclosed=not text or gate.has_ai_disclosure(text),
+    return Prepared(tenant_id=tenant, parts=parts, model=model, slots=slots, text=text, rendering=rendering, respectful=not (outbound is not None and outbound.goal and outbound.tone == "casual"), ai_disclosed=not text or gate.has_ai_disclosure(text),
                     background=ambience.valid((training or {}).get("background") if isinstance(training, dict) else None), background_volume=ambience.volume((training or {}).get("background_volume_db") if isinstance(training, dict) else None), listening_tts=_listening_voice(bv, stored), employee_id=str(employee.get("id")) if isinstance(employee, dict) and employee.get("id") else None)
 
 
@@ -607,7 +609,7 @@ async def run_admitted(service: InboundService, bv: Any, live: Any, wire: Any, l
         getattr(line, "start_bed", lambda: None)()   # the same bed goes on in the pauses
     if prepared.listening_tts is not None and getattr(service, "backchannels", True):   # the assistant's small listening sounds (21 Nov 2026 audit): rendered once per call in the call's own voice, a few characters
         line.backchannel.enabled = True
-        asyncio.ensure_future(backchannel.render(line.backchannel_clips, prepared.listening_tts, language))
+        asyncio.ensure_future(backchannel.render(line.backchannel_clips, prepared.listening_tts, language, respectful=prepared.respectful))
     if reserving is not None:
         held = reserving
 

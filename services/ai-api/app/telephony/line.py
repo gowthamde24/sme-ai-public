@@ -137,6 +137,7 @@ class PhoneLine:
         self._faded_at: int | None = None   # chunks_out right after the last stop: a second stop with nothing sent since is the same interruption
         self._sent = bytearray()   # the last KEEP_SENT_S of audio we sent (line rate), to fade from
         self.interruptions: dict[str, int] = {"stopped": 0, "ignored": 0}
+        self.over = False   # the call session has ended (set by run_call): a poll of the lines says "ending" at once, before the row is closed
         self.whispers: list[str] = []
         self.translator: Any = None   # app/telephony/translate.LineTranslator: the English line under each non-English caption (owner, 7 Nov 2026); None: no English lines
         # Take over (app v4): an Owner or Admin talks to the caller from the app. While it lasts the AI does not answer, the caller's audio goes to them, their audio goes to the caller.

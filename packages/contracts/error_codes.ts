@@ -555,6 +555,7 @@ export const API_ERROR_CODES = [
   "whatsapp_state",
   "whatsapp_template_state",
   "whatsapp_unavailable",
+  "whisper_not_accepted",
   "window_open",
   "workspace_limit_reached",
   "workspace_read_only",
