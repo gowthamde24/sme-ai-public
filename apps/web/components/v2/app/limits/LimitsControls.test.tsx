@@ -88,26 +88,15 @@ describe("switches only go OFF, and each press sends ONE change", () => {
 });
 
 describe("numbers only go DOWN", () => {
-  it("daily messages: only values below today's 3 are offered; choose one and press Lower it", async () => {
-    const put = ok();
-    draw(put);
-    const box = document.querySelector('[data-control="msg"]') as HTMLElement;
-    const select = within(box).getByRole("combobox") as HTMLSelectElement;
-    expect([...select.options].map((o) => o.value)).toEqual(["", "1", "2"]);
-    expect(within(box).getByRole("button", { name: "Lower it" })).toBeDisabled();
-    fireEvent.change(select, { target: { value: "2" } });
-    await press("Lower it", box);
-    expect(put).toHaveBeenCalledWith({ message_daily_limit: 2 });
+  it("the most messages one customer gets in a day has NO control here: its one editor is in Automation (owner, 3 Dec 2026)", () => {
+    draw(ok());
+    expect(document.querySelector('[data-control="msg"]')).toBeNull();
+    expect(screen.queryByText(/Lower the most messages/)).toBeNull();
   });
   it("discount: 0 to 9 when today's is 10", () => {
     draw(ok());
     const select = within(document.querySelector('[data-control="disc"]') as HTMLElement).getByRole("combobox") as HTMLSelectElement;
     expect([...select.options].map((o) => o.value).slice(1)).toEqual(["0", "1", "2", "3", "4", "5", "6", "7", "8", "9"]);
-  });
-  it("a limit that cannot go lower says so instead of drawing a useless control", () => {
-    draw(ok(), { caps: [{ key: "messages_per_customer_per_day", field: "message_daily_limit", value: 1, unit: "messages", can_tighten: true }] });
-    expect(document.querySelector('[data-control="msg"]')).toHaveTextContent("it cannot go any lower here.");
-    expect(screen.queryByRole("button", { name: "Lower it" })).toBeNull();
   });
   it("a cap the API says cannot be tightened has no control", () => {
     draw(ok(), { caps: [{ key: "call_discount_percent", field: "call_discount_percent", value: 10, unit: "percent", can_tighten: false }] });

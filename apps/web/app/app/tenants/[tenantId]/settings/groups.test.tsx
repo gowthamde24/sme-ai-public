@@ -7,7 +7,9 @@ const h = vi.hoisted(() => ({
   name: vi.fn(),
   picker: vi.fn(),
   auto: vi.fn(),
+  limits: vi.fn(),
 }));
+vi.mock("@/lib/limits/source", () => ({ readLimitsRaw: (...a: unknown[]) => h.limits(...a) }));
 vi.mock("@/lib/auth/session", () => ({ requireUser: async () => ({ accessToken: "tok" }) }));
 vi.mock("@/lib/api/workspace", () => ({ getWorkspaceProfile: (...a: unknown[]) => h.profile(...a) }));
 vi.mock("@/lib/assistant/source", () => ({ readAssistantName: (...a: unknown[]) => h.name(...a) }));
@@ -47,6 +49,7 @@ beforeEach(() => {
   h.name.mockReset().mockResolvedValue("Ravi");
   h.picker.mockReset().mockResolvedValue({ mode: "ok", data: { gender: "female", voices: [{ id: "te-ramya", language: "te", name: "Ramya", gender: "female" }], choices: { te: "te-ramya" }, active: { te: "te-ramya" } } });
   h.auto.mockReset().mockResolvedValue({ mode: "ok", data: { enabled: true } });
+  h.limits.mockReset().mockResolvedValue({ messageHours: { start: 21, end: 9, canTighten: true }, callHours: { days: [1, 2, 3, 4, 5, 6], from: 600, to: 1140, source: "assistant", canTighten: true }, effective: { messages: { start: 21, end: 9 }, calls: { days: [1], from: 600, to: 1140, narrowedBy: "law" } }, caps: [{ key: "messages_per_customer_per_day", value: 3, unit: "messages", field: "message_daily_limit", canTighten: true }] });
   h.role = "owner";
   vi.stubEnv("APP_V4", "1");
   vi.stubEnv("ASSISTANT_SCREENS", "1");
@@ -116,13 +119,31 @@ describe("the group pages: a promise, at most four rows, ONE More", () => {
     expect(html.match(/Could not be read just now\./g)?.length).toBe(3);
     expect(html.match(/>Change</g)?.length).toBe(3); // the way to change it is still there
   });
-  it("Calls and messages: phone number, night hours (Owner only), alerts, limits; do-not-call behind More; an Admin has no night-hours row", async () => {
-    let r = rowHrefs(await draw(CallsGroup as never));
-    expect(Object.keys(r)).toEqual(["phone", "night", "alerts", "limits", "dnc"]);
-    expect(r.night).toBe(`${B}/settings/all?section=agent`);
+  it("Calls and messages: the phone number, ONE night line from the API's own hours, the most messages a customer gets in a day (Recommended at the usual 3), alerts; limits, call hours and do-not-call behind More", async () => {
+    const html = await draw(CallsGroup as never);
+    expect([...html.matchAll(/<li data-row="([a-z]+)"/g)].map((m) => m[1])).toEqual(["phone", "night", "perday", "alerts"]);
+    expect(html).toContain("No messages between 9 pm and 9 am. No calls outside 10 am to 7 pm.");
+    expect(html).toContain("At most 3 a day");
+    expect(html).toContain("Recommended");
+    expect(html).not.toContain("Changed from the usual");
+    expect(html).toContain(`href="${B}/phone-number"`);
+    expect(html).toContain(`href="${B}/settings/all?section=agent"`); // the Owner's one editor for the window and the daily number
+    expect(Object.keys(rowHrefs(html))).toEqual(["limits", "calls_hours", "dnc"]);
+    expect(html).toContain("More (3)");
+  });
+  it("a changed daily number says 'Changed from the usual'; an Admin's Change opens Limits (the Automation editor is the Owner's); a failed read says so and keeps the button", async () => {
+    h.limits.mockResolvedValue({ messageHours: null, callHours: null, effective: null, caps: [{ key: "messages_per_customer_per_day", value: 5, unit: "messages", field: "message_daily_limit", canTighten: false }] });
     h.role = "admin";
-    r = rowHrefs(await draw(CallsGroup as never));
-    expect(Object.keys(r)).not.toContain("night");
+    let html = await draw(CallsGroup as never);
+    expect(html).toContain("At most 5 a day");
+    expect(html).toContain("Changed from the usual");
+    expect(html).not.toContain("Recommended");
+    expect(html).toContain(`href="${B}/settings/all?section=limits"`);
+    expect(html).not.toContain(`section=agent`);
+    h.limits.mockRejectedValue(new Error("down"));
+    html = await draw(CallsGroup as never);
+    expect(html.match(/Could not be read just now\./g)?.length).toBe(2); // the night line and the daily number
+    expect(html.match(/>Change</g)?.length).toBe(4);
     h.role = "sales";
     await expect(draw(CallsGroup as never)).rejects.toThrow("notFound");
   });
@@ -138,7 +159,9 @@ describe("the group pages: a promise, at most four rows, ONE More", () => {
     vi.stubEnv("APP_V4", "");
     vi.stubEnv("JOBS", "");
     expect(Object.keys(rowHrefs(await draw(AssistantGroup as never)))).toEqual(["knowledge", "practice", "quotes"]);
-    expect(Object.keys(rowHrefs(await draw(CallsGroup as never)))).toEqual(["phone", "night"]);
+    const html = await draw(CallsGroup as never);
+    expect([...html.matchAll(/<li data-row="([a-z]+)"/g)].map((m) => m[1])).toEqual(["phone", "night", "perday"]); // no alerts row without APP_V4
+    expect(Object.keys(rowHrefs(html))).toEqual(["calls_hours"]); // no limits (APP_V4), no do-not-call (JOBS)
   });
   it("no group page has more than four rows before More", async () => {
     for (const page of [BusinessGroup, AssistantGroup, CallsGroup, AccountGroup]) {

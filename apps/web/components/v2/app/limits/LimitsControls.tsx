@@ -49,7 +49,7 @@ export function LimitsControls({ words, limits, isOwner, put }: { words: Words; 
   if (!isOwner) return <p className="m-0 rounded-xl border border-line bg-surface p-4 text-sm text-muted" data-part="limits-owner-only">{t("lim.ctl.owneronly")}</p>;
 
   const askFirst = limits.kinds.filter((k) => !k.locked && k.mode === "alone" && k.canTighten && k.field);
-  const msgCap = limits.caps.find((c) => c.key === "messages_per_customer_per_day" && c.canTighten && c.field);
+  // (the most messages one customer gets in a day has ONE editor: Settings > Calls and messages > Automation; owner, 3 Dec 2026. It is not offered here.)
   const discCap = limits.caps.find((c) => c.key === "call_discount_percent" && c.canTighten && c.field);
   const bigCap = limits.caps.find((c) => c.key === "call_big_order_paise" && c.canTighten && c.field);
   const hoursMsg = limits.messageHours;
@@ -92,9 +92,6 @@ export function LimitsControls({ words, limits, isOwner, put }: { words: Words; 
         </ul>
       ) : null}
 
-      {msgCap ? (
-        <NumberControl id="msg" label={t("lim.ctl.msg")} help={t("lim.ctl.msg.help")} options={msgCap.value === null ? Array.from({ length: 20 }, (_, i) => i + 1) : tighter.messageDaily(msgCap.value)} none={t("lim.ctl.nolower")} pick={t("lim.ctl.pick")} button={t("lim.ctl.lower")} busy={busy} onSave={(n) => save("msg", { message_daily_limit: n })} note={note("msg")} />
-      ) : null}
       {discCap ? (
         <NumberControl id="disc" label={t("lim.ctl.disc")} help={t("lim.ctl.disc.help")} options={discCap.value === null ? Array.from({ length: 51 }, (_, i) => i) : tighter.discount(discCap.value)} unit="%" none={t("lim.ctl.nolower")} pick={t("lim.ctl.pick")} button={t("lim.ctl.lower")} busy={busy} onSave={(n) => save("disc", { call_discount_percent: n })} note={note("disc")} />
       ) : null}

@@ -18,6 +18,8 @@ export type LimitsOut = {
   caps: Cap[];
   messageHours: { start: number; end: number; canTighten: boolean } | null;
   callHours: CallHours | null;
+  /** What really applies (the API computes it; C1 2 Dec 2026): the messages window (outbox quiet hours) and the call hours cut to the legal 10:00 to 21:00. null = an API that does not send it yet. */
+  effective: { messages: { start: number; end: number } | null; calls: { days: number[]; from: number; to: number; narrowedBy: string } | null } | null;
 };
 
 const isRec = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
@@ -45,7 +47,17 @@ export function parseLimits(json: unknown): LimitsOut {
   const from = c ? int(c.from_minute, 0, 1440) : null;
   const to = c ? int(c.to_minute, 0, 1440) : null;
   const days = c && Array.isArray(c.days) ? c.days.filter((d): d is number => typeof d === "number" && Number.isInteger(d) && d >= 0 && d <= 7).slice(0, 7) : [];
+  const ef = isRec(json.effective) ? json.effective : null;
+  const em = ef && isRec(ef.messages) ? ef.messages : null;
+  const ec = ef && isRec(ef.calls) ? ef.calls : null;
+  const eStart = em ? int(em.quiet_start_hour, 0, 23) : null;
+  const eEnd = em ? int(em.quiet_end_hour, 0, 24) : null;
+  const eFrom = ec ? int(ec.from_minute, 0, 1440) : null;
+  const eTo = ec ? int(ec.to_minute, 0, 1440) : null;
+  const eDays = ec && Array.isArray(ec.days) ? ec.days.filter((d): d is number => typeof d === "number" && Number.isInteger(d) && d >= 1 && d <= 7).slice(0, 7) : [];
+  const effective = ef ? { messages: eStart !== null && eEnd !== null ? { start: eStart, end: eEnd } : null, calls: eFrom !== null && eTo !== null && ec ? { days: eDays, from: eFrom, to: eTo, narrowedBy: typeof ec.narrowed_by === "string" ? ec.narrowed_by.slice(0, 20) : "" } : null } : null;
   return {
+    effective,
     workspaceOn: json.workspace.on !== false,
     platformOn: json.workspace.platform_on !== false,
     assistantSaved: json.assistant_saved === true,
