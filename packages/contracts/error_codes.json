@@ -117,9 +117,10 @@
         429
       ],
       "areas": [
-        "jobs"
+        "jobs",
+        "setup_flow"
       ],
-      "default_message": "That is enough describing for today. Try again tomorrow.",
+      "default_message": "That is enough plans for now. Try again in an hour.",
       "wait": true,
       "extras": [
         "reason"
@@ -2280,6 +2281,21 @@
       "default_message": "This is not available right now.",
       "wait": false,
       "extras": []
+    },
+    {
+      "code": "instructions_not_allowed",
+      "statuses": [
+        422
+      ],
+      "areas": [
+        "employees"
+      ],
+      "default_message": "An employee may not be told to ask for an OTP, an ID or bank details, or to threaten anyone.",
+      "wait": false,
+      "extras": [
+        "fields",
+        "reason"
+      ]
     },
     {
       "code": "integrations_unavailable",

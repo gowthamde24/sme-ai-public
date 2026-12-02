@@ -184,6 +184,7 @@ export const API_ERROR_CODES = [
   "instagram_unavailable",
   "instagram_window_closed",
   "instant_leads_unavailable",
+  "instructions_not_allowed",
   "integrations_unavailable",
   "internal_error",
   "invalid",

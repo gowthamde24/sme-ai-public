@@ -12,7 +12,7 @@ Every refusal has one body: `{"error": {"code", "message", "retry_after", "reque
 - Extras are optional and differ by code. The common ones: `reason` (a closed word), `until` (a time), `fields` (the NAMES of the refused fields). Some codes carry others (the Extras column lists the keys per code). They do not repeat what the person submitted. **A client must treat every extra field as optional and ignore one it does not know.**
 - A code the web does not know yet: show `message` (the server's English sentence) or the generic "Something went wrong", plus `request_id`.
 
-## Codes (558)
+## Codes (559)
 
 | Code | Status | Area | Wait | Extras | Sentence the server sends today |
 |---|---|---|---|---|---|
@@ -25,7 +25,7 @@ Every refusal has one body: `{"error": {"code", "message", "retry_after", "reque
 | `agents_busy` | 503 | agent_runs |  |  | Agents are busy. Try again shortly. |
 | `agents_disabled` | 409 | assistant, main |  |  | Agents are not enabled for this workspace. |
 | `agents_unavailable` | 503 | agent_runs |  |  | Agents are not available right now. |
-| `ai_limit` | 429 | jobs | yes | reason | That is enough describing for today. Try again tomorrow. |
+| `ai_limit` | 429 | jobs, setup_flow | yes | reason | That is enough plans for now. Try again in an hour. |
 | `ai_promise_stale` | 409 | talk_training |  |  | The wording has changed. Read the new one and accept it. |
 | `ai_team_unavailable` | 503 | ai_team |  |  | This is not available right now. |
 | `ai_undertaking_required` | 409 | talk_training |  |  | To stop saying it is an AI assistant, first accept the written undertaking. |
@@ -200,6 +200,7 @@ Every refusal has one body: `{"error": {"code", "message", "retry_after", "reque
 | `instagram_unavailable` | 502 | lead_sources |  |  | Instagram did not answer. Try again in a moment. |
 | `instagram_window_closed` | 409 | lead_sources |  |  | Instagram allows a reply only within 24 hours of their message. |
 | `instant_leads_unavailable` | 503 | instant_leads |  |  | This is not available right now. |
+| `instructions_not_allowed` | 422 | employees |  | fields, reason | An employee may not be told to ask for an OTP, an ID or bank details, or to threaten anyone. |
 | `integrations_unavailable` | 503 | integrations |  |  | This is not available on this system. |
 | `internal_error` | 500 | errors |  |  | Something went wrong on our side. |
 | `invalid` | 422 | activity, setup_flow |  | field, reason | Say which limit to tighten. |

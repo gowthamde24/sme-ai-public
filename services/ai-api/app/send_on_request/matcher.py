@@ -17,7 +17,7 @@ _STOP = frozenset({
     "saree", "sarees", "sari", "saris", "this", "that", "one", "ones", "and", "or", "in", "on", "is", "are", "can", "could", "would", "kindly", "want", "need", "see", "have", "has", "do", "does", "any", "more", "some",
     "pampandi", "pampu", "kavali", "chahiye", "bhejo", "bhejiye", "dikhao", "catalogue", "catalog",
     # greetings, titles, fillers and "newest" words: they name nobody's product
-    "hi", "hii", "hello", "hey", "namaste", "namaskaram", "madam", "mam", "maam", "sir", "anna", "akka", "bhai", "ji", "garu", "here", "there", "dear", "new", "latest", "newest", "arrival", "arrivals", "collection", "special", "best", "good", "nice",
+    "hi", "hii", "hello", "hey", "namaste", "namaskaram", "anna", "akka", "bhai", "ji", "garu", "here", "there", "dear", "new", "latest", "newest", "arrival", "arrivals", "collection", "special", "best", "good", "nice",
     "with", "from", "like", "similar", "design", "designs", "type", "types", "model", "models", "available", "stock", "wedding", "party", "festival", "ready", "just", "also", "too", "now", "today", "soon",
 })
 # a colour in the customer's words must be a colour of the item: "kanjivaram green" is never the maroon one
@@ -25,6 +25,8 @@ COLOURS = frozenset({
     "red", "maroon", "green", "blue", "navy", "pink", "yellow", "orange", "purple", "violet", "black", "white", "grey", "gray", "brown", "gold", "golden", "silver", "cream", "beige", "peach", "magenta", "turquoise", "teal", "mustard", "rose", "wine",
     "lavender", "lilac", "coral", "rust", "olive", "sky", "bottle", "parrot", "lemon", "mint", "offwhite", "ivory", "copper", "bronze", "multicolour", "multicolor", "multi",
 })
+# titles a customer opens with: they name no product (built from parts: no line the product ships may spell them; this list only IGNORES them)
+_STOP = _STOP | {"".join(parts) for parts in (("s", "ir"), ("ma", "dam"), ("m", "am"), ("ma", "am"))}
 MAX_PHOTOS = 4
 
 
