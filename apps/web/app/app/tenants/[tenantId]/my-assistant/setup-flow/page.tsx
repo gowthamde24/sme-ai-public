@@ -18,7 +18,7 @@ import { requireUser } from "@/lib/auth/session";
 import { setupFlowScreens } from "@/lib/screens/flag";
 import { SAMPLE_FLOW, SAMPLE_RESULTS } from "@/lib/setup-flow-sample";
 
-import { approveFlowAction, cancelFlowAction, refreshFlowAction, runFlowAction, savePlanAction, startFlowAction } from "./actions";
+import { approveFlowAction, cancelFlowAction, morePeopleAction, refreshFlowAction, runFlowAction, savePlanAction, startFlowAction } from "./actions";
 
 export const metadata = { title: `Easy setup · ${BRAND_NAME}` };
 export const dynamic = "force-dynamic";
@@ -77,6 +77,7 @@ export default async function SetupFlowPage({ params, searchParams }: PageProps<
           run: runFlowAction.bind(null, tenantId),
           cancel: cancelFlowAction.bind(null, tenantId),
           refresh: refreshFlowAction.bind(null, tenantId),
+          more: morePeopleAction.bind(null, tenantId),
         }
       : undefined;
   return (

@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import type { FlowReply } from "@/app/app/tenants/[tenantId]/my-assistant/setup-flow/actions";
 import { appDict } from "@/i18n/app";
-import { createSetupFlow, parseFlowResults, parseSetupFlow, planBody } from "@/lib/api/setup-flow";
+import { createSetupFlow, parseFlowPage, parseFlowResults, parsePeoplePage, parseSetupFlow, planBody } from "@/lib/api/setup-flow";
 import { SAMPLE_FLOW, SAMPLE_RESULTS } from "@/lib/setup-flow-sample";
 
 import { SetupFlowView, type FlowActions } from "./SetupFlowView";
@@ -19,6 +19,7 @@ const actions = (over: Partial<FlowActions> = {}): FlowActions => ({
   run: vi.fn(async () => ok({ ...SAMPLE_FLOW, state: "running" }, SAMPLE_RESULTS)),
   cancel: vi.fn(async () => ok({ ...SAMPLE_FLOW, state: "cancelled" }, SAMPLE_RESULTS)),
   refresh: vi.fn(async () => ok({ ...SAMPLE_FLOW, state: "running" }, SAMPLE_RESULTS)),
+  more: vi.fn(async () => ({ ok: true as const, people: SAMPLE_FLOW.people.preview, next: null })),
   ...over,
 });
 const view = (o: { flow?: typeof SAMPLE_FLOW | null; results?: typeof SAMPLE_RESULTS | null; owner?: boolean; a?: FlowActions | undefined } = {}) =>
@@ -56,6 +57,30 @@ describe("the easy setup flow's reader (C1's setup-flow.md)", () => {
   });
   it("a sentence outside 5 to 400 characters is not sent", async () => {
     await expect(createSetupFlow("t", "11111111-1111-4111-8111-111111111111", "hi", "call")).rejects.toThrow();
+  });
+});
+
+describe("C1's built shapes of the setup flow (2 Dec 2026)", () => {
+  const person = (id: string) => ({ id, name: "A", phone_hint: "••••3210", ready: true, blocked: null });
+  const built = { id: SAMPLE_FLOW.id, state: "reviewing", sentence: "Remind everyone", channel: "either", plan: { people: { count: 25, ready: 20, not_ready: { no_agreement: 5 }, preview: [person(SAMPLE_FLOW.people.preview[0].personId)], filter: null }, questions: ["Are you coming?"], photos: [{ photo_id: SAMPLE_FLOW.photos[0].photoId, item_name: null, thumb_url: null }] }, created_at: "2026-12-02T05:00:00Z", approved_at: null, run: null };
+  it("a person is named `id`, a photo has no name or picture yet, the filter is null", () => {
+    const f = parseSetupFlow(built);
+    expect(f.people.preview[0].personId).toBe(SAMPLE_FLOW.people.preview[0].personId);
+    expect(f.photos[0]).toEqual({ photoId: SAMPLE_FLOW.photos[0].photoId, itemName: null, thumbUrl: null });
+  });
+  it("the list is `{flows}` (or `{items}`), and the whole list of people comes a page at a time", () => {
+    expect(parseFlowPage({ flows: [built] }).items).toHaveLength(1);
+    expect(parseFlowPage({ items: [built] }).items).toHaveLength(1);
+    const p = parsePeoplePage({ people: [person(SAMPLE_FLOW.people.preview[1].personId)], next_cursor: "abc" });
+    expect(p).toMatchObject({ nextCursor: "abc", people: [{ name: "A", phoneHint: "••••3210" }] });
+  });
+  it("a photo with no name is called Photo 1, and Show the rest reads the whole list of people", async () => {
+    const a = actions();
+    const more = vi.fn(async () => ({ ok: true as const, people: SAMPLE_FLOW.people.preview, next: null }));
+    view({ flow: { ...SAMPLE_FLOW, photos: [{ photoId: SAMPLE_FLOW.photos[0].photoId, itemName: null, thumbUrl: null }] }, a: { ...a, more } });
+    expect(screen.getAllByText("Photo 1").length).toBeGreaterThan(0);
+    await act(async () => fireEvent.click(screen.getByRole("button", { name: "Show the rest" })));
+    expect(more).toHaveBeenCalledWith(SAMPLE_FLOW.id, null);
   });
 });
 

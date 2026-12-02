@@ -10,11 +10,13 @@ import {
   cancelSetupFlow,
   createSetupFlow,
   FLOW_CHANNELS,
+  getFlowPeople,
   getFlowResults,
   getSetupFlow,
   putFlowPlan,
   runSetupFlow,
   type FlowChannel,
+  type FlowPerson,
   type FlowResults,
   type PlanPatch,
   type SetupFlow,
@@ -23,10 +25,10 @@ import { requireUser } from "@/lib/auth/session";
 import { setupFlowScreens } from "@/lib/screens/flag";
 
 /** The closed words a refusal can be drawn as (`sf.err.*`): C1's setup-flow.md codes, plus our own. */
-export type FlowError = "forbidden" | "mfa" | "invalid" | "down" | "plan_not_allowed" | "nobody_ready" | "outbound_off" | "not_approved" | "too_many_people" | "planner_unavailable" | "ai_limit" | "stale";
+export type FlowError = "forbidden" | "mfa" | "invalid" | "down" | "plan_not_allowed" | "nobody_ready" | "outbound_off" | "not_approved" | "too_many_people" | "planner_unavailable" | "ai_limit" | "not_approvable" | "stale";
 export type FlowReply = { ok: true; flow: SetupFlow; results: FlowResults | null } | { ok: false; error: FlowError };
 
-const CODES: readonly string[] = ["plan_not_allowed", "nobody_ready", "outbound_off", "not_approved", "too_many_people", "planner_unavailable", "ai_limit"];
+const CODES: readonly string[] = ["plan_not_allowed", "nobody_ready", "outbound_off", "not_approved", "too_many_people", "planner_unavailable", "ai_limit", "not_approvable"];
 
 /** Who may do what: write = Owner and Admin; approve, run and cancel = the Owner alone (the API also asks for the second factor). Only while the screen is really on (`mock` changes nothing). */
 async function gate(tenantId: string, ownerOnly: boolean): Promise<{ token: string } | FlowError> {
@@ -49,6 +51,7 @@ function refused(error: unknown): FlowReply {
     if (word === "mfa_required") return { ok: false, error: "mfa" };
     if (CODES.includes(word)) return { ok: false, error: word as FlowError };
     if (error.status === 403) return { ok: false, error: "forbidden" };
+    if (word === "plan_conflict" || word === "not_editable") return { ok: false, error: "stale" };
     if (error.status === 409) return { ok: false, error: "stale" };
     if (error.status === 422) return { ok: false, error: "invalid" };
   }
@@ -125,5 +128,18 @@ export async function refreshFlowAction(tenantId: string, flowId: string): Promi
     return await again(g.token, tenantId, flowId);
   } catch (error) {
     return refused(error);
+  }
+}
+
+/** "Show the rest": the next page of the plan's people (Owner, Admin). */
+export async function morePeopleAction(tenantId: string, flowId: string, cursor: string | null): Promise<{ ok: true; people: FlowPerson[]; next: string | null } | { ok: false; error: FlowError }> {
+  const g = await gate(tenantId, false);
+  if (typeof g === "string") return { ok: false, error: g };
+  try {
+    const page = await getFlowPeople(g.token, tenantId, flowId, cursor);
+    return { ok: true, people: page.people, next: page.nextCursor };
+  } catch (error) {
+    const r = refused(error);
+    return { ok: false, error: r.ok ? "down" : r.error };
   }
 }

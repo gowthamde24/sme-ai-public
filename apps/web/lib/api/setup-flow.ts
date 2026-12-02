@@ -19,7 +19,8 @@ export const MOST_PHOTOS = 4;
 export const MOST_PEOPLE = 50;
 
 export type FlowPerson = { personId: string; name: string; phoneHint: string; ready: boolean; blocked: Blocked | null };
-export type FlowPhoto = { photoId: string; itemName: string; thumbUrl: string | null };
+/** `itemName` and `thumbUrl` are null for now (C1, 2 Dec: the name and picture are read from the catalogue by `photoId`): the screen says "Photo 1" until it has a name. */
+export type FlowPhoto = { photoId: string; itemName: string | null; thumbUrl: string | null };
 export type SetupFlow = {
   id: string;
   state: FlowState;
@@ -40,6 +41,7 @@ export type PersonResult = { personId: string; name: string; phoneHint: string; 
 export type FlowTotals = { people: number; ready: number; called: number; answered: number; yes: number; no: number; maybe: number; noAnswer: number; messaged: number; notReady: number };
 export type FlowResults = { totals: FlowTotals; people: PersonResult[] };
 export type FlowPage = { items: SetupFlow[]; nextCursor: string | null };
+export type PeoplePage = { people: FlowPerson[]; nextCursor: string | null };
 /** `removePersonIds` takes these people off (C1, 2 Dec: ignored when not in the plan). It is sent ALONE, never with `personIds`: both together are a 422 plan_conflict. */
 export type PlanPatch = { questions?: string[]; photoIds?: string[]; personIds?: string[]; removePersonIds?: string[] };
 
@@ -54,6 +56,12 @@ const flowPath = (tenantId: string, flowId: string, tail = ""): string => {
 const blocked = (v: unknown): Blocked | null => (v === null || v === undefined ? null : oneOf(v, BLOCKED, "blocked"));
 /** A picture address: https, short, nothing else (a thumbnail is only ever shown as a picture). */
 const thumb = (v: unknown): string | null => (typeof v === "string" && v.length <= 600 && /^https:\/\/[^\s"'<>]+$/.test(v) ? v : null);
+
+/** One person of the plan: C1's built shape names the id `id` (the text of the contract said `person_id`): either is read. Only a hint of the number, never the number. */
+function parsePerson(p: unknown): FlowPerson {
+  const r = rec(p, "person");
+  return { personId: uuid(r.id ?? r.person_id, "person id"), name: str(r.name, "name", 200), phoneHint: str(r.phone_hint, "phone_hint", 20), ready: r.ready === true, blocked: blocked(r.blocked) };
+}
 
 export function parseSetupFlow(raw: unknown): SetupFlow {
   const x = rec(raw, "setup flow");
@@ -73,15 +81,12 @@ export function parseSetupFlow(raw: unknown): SetupFlow {
       count: int(people.count, "people count", 0, 100_000),
       ready: int(people.ready, "people ready", 0, 100_000),
       notReady,
-      preview: list(people.preview ?? [], "people preview", 20).map((p): FlowPerson => {
-        const r = rec(p, "person");
-        return { personId: uuid(r.person_id, "person_id"), name: str(r.name, "name", 200), phoneHint: str(r.phone_hint, "phone_hint", 20), ready: r.ready === true, blocked: blocked(r.blocked) };
-      }),
+      preview: list(people.preview ?? [], "people preview", 20).map(parsePerson),
     },
     questions: list(plan.questions ?? [], "questions", QUESTION.most).map((q) => str(q, "question", QUESTION.max)),
     photos: list(plan.photos ?? [], "photos", MOST_PHOTOS).map((p): FlowPhoto => {
       const r = rec(p, "photo");
-      return { photoId: uuid(r.photo_id, "photo_id"), itemName: str(r.item_name, "item_name", 200), thumbUrl: thumb(r.thumb_url) };
+      return { photoId: uuid(r.photo_id, "photo_id"), itemName: optStr(r.item_name, "item_name", 200), thumbUrl: thumb(r.thumb_url) };
     }),
     createdAt: iso(x.created_at, "created_at"),
     approvedAt: optIso(x.approved_at, "approved_at"),
@@ -90,7 +95,12 @@ export function parseSetupFlow(raw: unknown): SetupFlow {
 }
 export function parseFlowPage(raw: unknown): FlowPage {
   const x = rec(raw, "setup flows");
-  return { items: list(x.items, "items", 100).map(parseSetupFlow), nextCursor: optStr(x.next_cursor, "next_cursor", 500) };
+  // C1's built list is `{flows: [...]}` (the text of the contract said `items`): either is read
+  return { items: list(x.flows ?? x.items, "flows", 100).map(parseSetupFlow), nextCursor: optStr(x.next_cursor, "next_cursor", 500) };
+}
+export function parsePeoplePage(raw: unknown): PeoplePage {
+  const x = rec(raw, "setup flow people");
+  return { people: list(x.people, "people", 100).map(parsePerson), nextCursor: optStr(x.next_cursor, "next_cursor", 500) };
 }
 export function parseFlowResults(raw: unknown): FlowResults {
   const x = rec(raw, "results");
@@ -153,4 +163,7 @@ export async function runSetupFlow(token: string, tenantId: string, flowId: stri
 export async function cancelSetupFlow(token: string, tenantId: string, flowId: string): Promise<void> {
   await post(token, flowPath(tenantId, flowId, "/cancel"));
 }
+/** The whole list of people, paged (`GET /{id}/people`, at most 100 a page): the plan itself shows only the first 20. */
+export const getFlowPeople = async (token: string, tenantId: string, flowId: string, cursor: string | null): Promise<PeoplePage> =>
+  parsePeoplePage(await apiRequest(`${flowPath(tenantId, flowId, "/people")}?${new URLSearchParams({ limit: "100", ...(cursor ? { cursor } : {}) })}`, token));
 export const getFlowResults = async (token: string, tenantId: string, flowId: string): Promise<FlowResults> => parseFlowResults(await apiRequest(flowPath(tenantId, flowId, "/results"), token));

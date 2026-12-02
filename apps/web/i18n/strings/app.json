@@ -151422,5 +151422,38 @@
    "hi": "draft",
    "kn": "draft"
   }
+ },
+ "sf.err.not_approvable": {
+  "en": "Add at least one question first.",
+  "te": "ముందు కనీసం ఒక ప్రశ్న చేర్చండి.",
+  "hi": "पहले कम से कम एक सवाल जोड़िए।",
+  "kn": "ಮೊದಲು ಕನಿಷ್ಠ ಒಂದು ಪ್ರಶ್ನೆ ಸೇರಿಸಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "sf.photo.n": {
+  "en": "Photo {n}",
+  "te": "ఫోటో {n}",
+  "hi": "फ़ोटो {n}",
+  "kn": "ಫೋಟೋ {n}",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "sf.people.rest": {
+  "en": "Show the rest",
+  "te": "మిగతావి చూపించండి",
+  "hi": "बाक़ी दिखाइए",
+  "kn": "ಉಳಿದವನ್ನು ತೋರಿಸಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
  }
 }

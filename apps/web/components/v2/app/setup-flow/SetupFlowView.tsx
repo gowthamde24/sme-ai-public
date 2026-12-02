@@ -3,7 +3,7 @@
 import { useState, useTransition } from "react";
 
 import type { FlowError, FlowReply } from "@/app/app/tenants/[tenantId]/my-assistant/setup-flow/actions";
-import { BLOCKED, FLOW_CHANNELS, MOST_PHOTOS, QUESTION, SENTENCE, type FlowChannel, type FlowResults, type PlanPatch, type SetupFlow } from "@/lib/api/setup-flow";
+import { BLOCKED, FLOW_CHANNELS, MOST_PHOTOS, QUESTION, SENTENCE, type FlowChannel, type FlowPerson, type FlowResults, type PlanPatch, type SetupFlow } from "@/lib/api/setup-flow";
 
 import { alertBox, btnMain, btnQuiet, fieldHelp, noteBox, okBox, pageH2 } from "../ui";
 import { makeT, type Words } from "../words";
@@ -15,6 +15,8 @@ export type FlowActions = {
   run: (flowId: string) => Promise<FlowReply>;
   cancel: (flowId: string) => Promise<FlowReply>;
   refresh: (flowId: string) => Promise<FlowReply>;
+  /** The next page of the plan's people (the plan itself shows the first 20); `cursor` null = from the start. */
+  more: (flowId: string, cursor: string | null) => Promise<{ ok: true; people: FlowPerson[]; next: string | null } | { ok: false; error: FlowError }>;
 };
 
 /**
@@ -34,6 +36,9 @@ export function SetupFlowView({ words, initial, results: initialResults, canWrit
   const [dropPeople, setDropPeople] = useState<ReadonlySet<string>>(new Set());
   const [dropPhotos, setDropPhotos] = useState<ReadonlySet<string>>(new Set());
   const live = actions !== undefined;
+  // the plan shows its first 20 people; "Show the rest" reads the whole list, a page at a time
+  const [allPeople, setAllPeople] = useState<FlowPerson[] | null>(null);
+  const [nextPeople, setNextPeople] = useState<string | null>(null);
 
   const take = (r: FlowReply, keepEdits = false) => {
     if (!r.ok) return setError(r.error);
@@ -138,7 +143,7 @@ export function SetupFlowView({ words, initial, results: initialResults, canWrit
               </ul>
             ) : null}
             <ul className="m-0 flex list-none flex-col gap-1 p-0">
-              {flow.people.preview.map((p) => (
+              {(allPeople ?? flow.people.preview).map((p) => (
                 <li key={p.personId} data-person={p.personId} className="flex min-h-11 flex-wrap items-center gap-x-3 gap-y-1 border-t border-line py-1.5">
                   <span className={`font-semibold ${dropPeople.has(p.personId) ? "line-through opacity-60" : ""}`}>{p.name}</span>
                   <span dir="ltr" className="text-sm text-muted">{p.phoneHint}</span>
@@ -151,7 +156,29 @@ export function SetupFlowView({ words, initial, results: initialResults, canWrit
                 </li>
               ))}
             </ul>
-            {flow.people.count > flow.people.preview.length ? <p className={fieldHelp}>{t("sf.people.more", { n: flow.people.count - flow.people.preview.length })}</p> : null}
+            {flow.people.count > (allPeople ?? flow.people.preview).length ? (
+              <div className="flex flex-wrap items-center gap-3">
+                <p className={`${fieldHelp} m-0`}>{t("sf.people.more", { n: flow.people.count - (allPeople ?? flow.people.preview).length })}</p>
+                {live && actions && (allPeople === null || nextPeople !== null) ? (
+                  <button
+                    type="button"
+                    className={`${btnQuiet} !min-h-10`}
+                    disabled={busy}
+                    onClick={() =>
+                      startBusy(async () => {
+                        const r = await actions.more(flow.id, allPeople === null ? null : nextPeople).catch((): { ok: false; error: FlowError } => ({ ok: false, error: "down" }));
+                        if (!r.ok) return setError(r.error);
+                        setError(null);
+                        setAllPeople((all) => (all === null ? r.people : [...all, ...r.people]));
+                        setNextPeople(r.next);
+                      })
+                    }
+                  >
+                    {t("sf.people.rest")}
+                  </button>
+                ) : null}
+              </div>
+            ) : null}
           </section>
 
           <section aria-labelledby="sf-questions" data-part="sf-questions" className="flex flex-col gap-2">
@@ -196,11 +223,11 @@ export function SetupFlowView({ words, initial, results: initialResults, canWrit
                   <li key={p.photoId} data-photo={p.photoId} className="flex w-28 flex-col gap-1">
                     {p.thumbUrl ? (
                       // eslint-disable-next-line @next/next/no-img-element
-                      <img src={p.thumbUrl} alt={p.itemName} referrerPolicy="no-referrer" className={`h-28 w-28 rounded-lg object-cover ${dropPhotos.has(p.photoId) ? "opacity-40" : ""}`} />
+                      <img src={p.thumbUrl} alt={p.itemName ?? t("sf.photo.n", { n: flow.photos.indexOf(p) + 1 })} referrerPolicy="no-referrer" className={`h-28 w-28 rounded-lg object-cover ${dropPhotos.has(p.photoId) ? "opacity-40" : ""}`} />
                     ) : (
-                      <span className="grid h-28 w-28 place-items-center rounded-lg bg-surface-2 text-center text-xs text-muted">{p.itemName}</span>
+                      <span className="grid h-28 w-28 place-items-center rounded-lg bg-surface-2 text-center text-xs text-muted">{p.itemName ?? t("sf.photo.n", { n: flow.photos.indexOf(p) + 1 })}</span>
                     )}
-                    <span className="text-sm [overflow-wrap:anywhere]">{p.itemName}</span>
+                    <span className="text-sm [overflow-wrap:anywhere]">{p.itemName ?? t("sf.photo.n", { n: flow.photos.indexOf(p) + 1 })}</span>
                     {editable && canWrite && live ? (
                       <button type="button" className={`${btnQuiet} !min-h-10`} aria-pressed={dropPhotos.has(p.photoId)} onClick={() => setDropPhotos((s) => toggle(s, p.photoId))}>
                         {t(dropPhotos.has(p.photoId) ? "sf.people.keep" : "sf.photos.remove")}
