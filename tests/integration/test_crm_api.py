@@ -1064,7 +1064,7 @@ def test_there_are_no_delete_endpoints(world: World) -> None:
         "/v1/tenants/{tenant_id}/developer/webhooks/{webhook_id}",
         "/v1/tenants/{tenant_id}/connectors/crm/{type_}",
         "/v1/tenants/{tenant_id}/wa-providers/{provider}",   # a connection's own key
-        "/v1/tenants/{tenant_id}/employees/{employee_id}/call-list/people/{person_id}",   # a call list
+        "/v1/tenants/{tenant_id}/employees/{employee_id}/call-list/people/{person_id}",
     }
     deletes = [p for p, ops in spec["paths"].items() if "delete" in ops and p not in allowed]
     assert deletes == []
