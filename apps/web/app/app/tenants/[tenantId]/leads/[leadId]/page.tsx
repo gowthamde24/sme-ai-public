@@ -31,6 +31,8 @@ import { EvidencePanel } from "../../evidence-panel";
 import { SuggestionsPanel } from "../../suggestions-panel";
 import { correctOutcomeAction } from "../../outcome-actions";
 import { contactWhatsAppAction, requestCallAction } from "./contact-actions";
+import { TestLeadBar } from "@/components/v2/app/lead-desk/TestLeadBar";
+import { removeTestLeadAction } from "./test-lead-actions";
 import { contactWords } from "./contact-words";
 import { recordSentMessageAction } from "./sent-message-actions";
 import { SentMessageForm } from "./sent-message-form";
@@ -172,6 +174,7 @@ export default async function LeadPage({
         {company?.city ? `${company.city} · ` : ""}
         {statusText}
       </p>
+      {lead.is_test ? <TestLeadBar words={wordsFor(lang, ["tl."])} canRemove={REVIEW_ROLES.includes(tenant.role)} remove={removeTestLeadAction.bind(null, tenantId, leadId)} backHref={`/app/tenants/${tenantId}/${leadsScreens() === "off" ? "review" : "lead-desk"}`} /> : null}
       {WRITE_ROLES.includes(tenant.role) ? (
         <p>
           <Link href={`/app/tenants/${tenantId}/leads/${leadId}/followup`} className={link}>

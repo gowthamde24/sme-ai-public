@@ -151334,5 +151334,60 @@
    "hi": "reviewed",
    "kn": "reviewed"
   }
+ },
+ "tl.badge": {
+  "en": "Test lead",
+  "te": "టెస్ట్ లీడ్",
+  "hi": "टेस्ट लीड",
+  "kn": "ಟೆಸ್ಟ್ ಲೀಡ್",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "tl.note": {
+  "en": "Made by a Test button. It is not a real customer.",
+  "te": "టెస్ట్ బటన్ చేసింది. ఇది నిజమైన కస్టమర్ కాదు.",
+  "hi": "Test बटन ने बनाया। यह असली ग्राहक नहीं है।",
+  "kn": "ಟೆಸ್ಟ್ ಬಟನ್ ಮಾಡಿದ್ದು. ಇದು ನಿಜವಾದ ಗ್ರಾಹಕರಲ್ಲ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "tl.remove": {
+  "en": "Remove test lead",
+  "te": "టెస్ట్ లీడ్ తీసేయండి",
+  "hi": "टेस्ट लीड हटाइए",
+  "kn": "ಟೆಸ್ಟ್ ಲೀಡ್ ತೆಗೆಯಿರಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "tl.err.forbidden": {
+  "en": "Only the owner or an admin can remove it.",
+  "te": "దీన్ని owner లేదా admin మాత్రమే తీసేయగలరు.",
+  "hi": "इसे सिर्फ़ owner या admin हटा सकते हैं।",
+  "kn": "ಇದನ್ನು owner ಅಥವಾ admin ಮಾತ್ರ ತೆಗೆಯಬಹುದು.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "tl.err.down": {
+  "en": "We could not remove it just now. Nothing was changed. Try again in a minute.",
+  "te": "ఇప్పుడు తీసేయలేకపోయాం. ఏమీ మారలేదు. ఒక నిమిషం తర్వాత మళ్లీ ప్రయత్నించండి.",
+  "hi": "अभी नहीं हटा सके। कुछ नहीं बदला। एक मिनट बाद फिर कोशिश करें।",
+  "kn": "ಈಗ ತೆಗೆಯಲು ಆಗಲಿಲ್ಲ. ಏನೂ ಬದಲಾಗಿಲ್ಲ. ಒಂದು ನಿಮಿಷದ ನಂತರ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
  }
 }
