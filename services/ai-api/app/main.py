@@ -288,6 +288,7 @@ from app.sell_lists.repository import ListRepository
 from app.sell_lists.routes import router as sell_lists_router
 from app.send_on_request.repository import PostgrestSendOnRequestRepository
 from app.send_on_request.routes import router as send_on_request_router
+from app.setup_flow.routes import router as setup_flow_router
 from app.signup.routes import claim_router as signup_claim_router
 from app.signup.routes import router as signup_router
 from app.signup.sender import FakeSender, NoSender, PhoneCodeSender, WhatsAppCodeSender
@@ -411,6 +412,20 @@ def _call_commands(settings: Settings, config: AuthConfig, phone: Any, live: Liv
         phone.store.scheduler_token,
         per_workspace=settings.extra_lines,
     )
+
+
+def _setup_flow_service(settings: Settings, config: AuthConfig) -> Any:
+    """SETUP_FLOW: None unless the switch and EMPLOYEES are on."""
+    if not settings.setup_flow or not settings.employees:
+        return None
+    from app.setup_flow.planner import AnthropicPlanner
+    from app.setup_flow.repository import SetupFlowRepository
+    from app.setup_flow.service import SetupFlowService
+
+    key = settings.anthropic_api_key.get_secret_value() if settings.anthropic_api_key else ""
+    model = settings.auto_reply_model or settings.llm_model or ""
+    planner = AnthropicPlanner(key, model) if key and model else None
+    return SetupFlowService(SetupFlowRepository(config.rest_url, config.anon_key), planner)
 
 
 def _outgoing_service(settings: Settings, config: AuthConfig, key_ring: Any) -> Any:
@@ -835,6 +850,7 @@ def build_runtime(settings: Settings) -> Runtime | None:
         signup_bounces=_bounce_service(settings, config),
         wa_providers=_provider_service(settings, workspace_secrets),
         outgoing=_outgoing_service(settings, config, key_ring),
+        setup_flow=_setup_flow_service(settings, config),
         send_on_request=(
             PostgrestSendOnRequestRepository(config.rest_url, config.anon_key)
             if settings.send_on_request
@@ -852,6 +868,8 @@ def build_runtime(settings: Settings) -> Runtime | None:
             PostgrestMarksSendRepository(config.rest_url, config.anon_key), FakeGuardianSender()
         ),
     )
+    if runtime.setup_flow is not None:
+        runtime.setup_flow.bind(runtime.outgoing, runtime.employees)
     if runtime.outgoing is not None and runtime.crm is not None:
         crm = runtime.crm
 
@@ -1869,6 +1887,7 @@ def create_app(settings: Settings | None = None, *, runtime: Runtime | None = No
     app.include_router(signup_bounces_public_router)
     app.include_router(wa_providers_router)
     app.include_router(outgoing_router)
+    app.include_router(setup_flow_router)
     app.include_router(price_asks_router)
     app.include_router(marks_messages_router)
     app.include_router(materials_public_router)

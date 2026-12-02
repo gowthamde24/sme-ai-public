@@ -1,4 +1,4 @@
-# Contract: the one easy setup flow (C1 -> C2), 2 Dec 2026. Contract first: not built yet. Flag `SETUP_FLOW` (404 while off); calling also needs `EMPLOYEES` and the outbound switches (OFF in production).
+# Contract: the one easy setup flow (C1 -> C2), 2 Dec 2026. BUILT 2 Dec 2026 (local, not deployed): Tell, Review, Approve; see "Built shapes" at the end for what differs from the text below. Flag `SETUP_FLOW` (404 while off); calling also needs `EMPLOYEES` and the outbound switches (OFF in production).
 
 The owner types ONE sentence to the main assistant ("Call the customers who asked about silk sarees last month and invite them to the festival sale", "Remind everyone with a visit tomorrow"). The assistant turns it into a **plan** the owner can read and change: **people** (who), **questions** (what is said and asked), **photos** (what is shown). Nothing is called or sent until the owner approves. Then the **results** come back on the same screen. The steps on the screen: Tell → Review → Approve → Results.
 
@@ -28,3 +28,14 @@ New people typed or pasted into a sentence; prices or offers in the questions; m
 
 ## Decisions taken as the safest default (owner may change)
 Plan only from existing contacts and leads; 50 people cap; Owner-only approve and run; calls through the chosen-people caller, messages through the outbox; one model call per plan; nothing runs while the outbound switches are off.
+
+## Built shapes (2 Dec 2026), where they differ from the text above
+* **People are the call list of the flow's employee** (docs/contracts/outgoing-employee.md), minus the ones taken off; a flow never adds a person and has no filter yet: `plan.people.filter` is always `null`. `POST` takes an optional `employee_id` (default: the main assistant).
+* `SetupFlow` = `{id, state, sentence, channel, created_at, approved_at, plan: {people: {count, ready, not_ready: {<blocked>: n}, preview: [{id, name, phone_hint, ready, blocked}] (first 20), filter: null}, questions: [string], photos: [{photo_id, item_name: null, thumb_url: null}]}, run: null, needs?: "more_detail"}`. `photos[].item_name` and `thumb_url` are null for now: read the photo from the catalogue by `photo_id`.
+* `GET ""` -> `{flows: [SetupFlow]}` (newest first, `?limit`). `GET /{id}/people?cursor&limit(<=100)&ready` -> `{people: [{id, name, phone_hint, ready, blocked}], next_cursor}`.
+* `PUT /{id}/plan`: `person_ids` (the people to KEEP; the rest of the list is taken off) OR `remove_person_ids` (take these off); both -> `422 plan_conflict`. `questions` 1..8 lines of 3..200 characters, each checked by the same word list as a goal (`422 plan_not_allowed`, `reason: not_allowed`); an empty list is a 422. `photo_ids` at most 4, active catalogue items of this workspace only (`422 invalid`). Once approved: `409 not_editable`.
+* `POST ""` errors: `422 plan_not_allowed` (the sentence asks for something refused; the model is NOT called), `503 planner_unavailable` (nothing is saved), `404` for an unknown employee. A draft with no usable line has `plan.questions: []` and `needs: "more_detail"`.
+* `POST /{id}/approve`: `409 nobody_ready` (nobody on the list has an agreement and a callable number), `409 not_approvable` (no question yet); approving twice is the same approval. `POST /{id}/run`: `409 not_approved`, else ALWAYS `409 outbound_off` (no dialer for chosen people is wired: nothing runs). `POST /{id}/cancel`: allowed until it has started; twice is the same.
+* `GET /{id}/results` -> `{totals: {people, ready, called, answered, yes, no, maybe, no_answer, messaged: 0, not_ready}, people: [{person_id, name, phone_hint, state: waiting|called|no_answer|skipped, reply, note, blocked}]}` read from the list's results (nothing is filled in until a dialer exists).
+* Data: the sentence and the draft questions (the owner's words and the model's draft, no customer data) stay for 180 days after the last change and are erased with the workspace; the model (Anthropic) receives the sentence once to make the draft.
+

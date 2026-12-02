@@ -67,6 +67,12 @@ class NumberPurge:
                 raise
             except Exception:  # noqa: BLE001
                 logger.warning("housekeeping: the mail events were not purged")
+            try:   # setup flows finished, cancelled or untouched for 180 days
+                done.update(dict(rpc.call(token, "scheduler_purge_setup_flows", {}) or {}))
+            except TokenRejected:
+                raise
+            except Exception:  # noqa: BLE001
+                logger.warning("housekeeping: the setup flows were not purged")
             try:   # the call lists of employees that call chosen people: 180 days
                 done.update(dict(rpc.call(token, "scheduler_purge_call_lists", {}) or {}))
             except TokenRejected:

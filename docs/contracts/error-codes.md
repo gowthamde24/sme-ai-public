@@ -12,7 +12,7 @@ Every refusal has one body: `{"error": {"code", "message", "retry_after", "reque
 - Extras are optional and differ by code. The common ones: `reason` (a closed word), `until` (a time), `fields` (the NAMES of the refused fields). Some codes carry others (the Extras column lists the keys per code). They do not repeat what the person submitted. **A client must treat every extra field as optional and ignore one it does not know.**
 - A code the web does not know yet: show `message` (the server's English sentence) or the generic "Something went wrong", plus `request_id`.
 
-## Codes (552)
+## Codes (558)
 
 | Code | Status | Area | Wait | Extras | Sentence the server sends today |
 |---|---|---|---|---|---|
@@ -202,10 +202,10 @@ Every refusal has one body: `{"error": {"code", "message", "retry_after", "reque
 | `instant_leads_unavailable` | 503 | instant_leads |  |  | This is not available right now. |
 | `integrations_unavailable` | 503 | integrations |  |  | This is not available on this system. |
 | `internal_error` | 500 | errors |  |  | Something went wrong on our side. |
-| `invalid` | 422 | activity |  | field | Say which limit to tighten. |
+| `invalid` | 422 | activity, setup_flow |  | field, reason | Say which limit to tighten. |
 | `invalid_call` | 422 | developer_api |  | fields | Send a lead_id (the id of a lead you posted) and, if you like, dry_run: true. |
 | `invalid_campaign` | 422 | developer_api |  | fields | (the sentence varies: show `message`) |
-| `invalid_cursor` | 400, 422 | activity, crm_push, developer_api, leads, marksmessages, outcomes, send_on_request, webhooks_out |  |  | Invalid pagination cursor. |
+| `invalid_cursor` | 400, 422 | activity, crm_push, developer_api, leads, marksmessages, outcomes, send_on_request, setup_flow, webhooks_out |  |  | Invalid pagination cursor. |
 | `invalid_decision` | 422 | enquiries |  |  | A correction carries the corrected value; a confirm or a reject carries none. |
 | `invalid_delivery_state` | 422 | quotes |  |  | The delivery state is not a state or union territory code. |
 | `invalid_hours` | 422 | lead_finder |  |  | The calling hours must start before they end. |
@@ -307,16 +307,19 @@ Every refusal has one body: `{"error": {"code", "message", "retry_after", "reque
 | `no_text_found` | 422 | knowledge |  |  | No text was found in that file. |
 | `no_usable_contacts` | 422 | developer_api |  | refused | None of the contacts could be used: each needs a valid phone number and consent. See `refused` for the reason of each. |
 | `no_whatsapp` | 409 | outbox |  |  | WhatsApp is not connected for this business. |
-| `nobody_ready` | 409 | outgoing |  |  | Nobody on the list is ready: each person needs an agreement and a number that may be called. |
+| `nobody_ready` | 409 | outgoing, setup_flow |  |  | Nobody on the list is ready: each person needs an agreement and a number that may be called. |
 | `nobody_to_ask` | 422 | turns |  |  | Nobody left out needs asking. |
 | `not_a_search` | 422 | lead_finder |  |  | Say what to find and where, for example: find new retailers in Jayanagar. |
 | `not_an_answer` | 422 | knowledge |  |  | Only a line the assistant said can be corrected. |
 | `not_an_upgrade` | 409 | main |  |  | That plan is not above the one you are on. |
-| `not_approved` | 409 | outbox |  |  | A person has not approved this message, so it cannot be marked as sent. |
+| `not_approvable` | 409 | setup_flow |  |  | Add at least one question first. |
+| `not_approved` | 409 | outbox, setup_flow |  |  | Approve the plan first. |
 | `not_available` | 409, 503 | lead_sources |  |  | Not available right now. |
+| `not_cancellable` | 409 | setup_flow |  |  | This plan can no longer be cancelled. |
 | `not_configured` | 409 | google_calendar |  |  | This feature is not set up on this system yet. |
 | `not_confirmable` | 409 | main |  |  | A line needs a saree type and a quantity that a person confirmed or corrected. |
 | `not_connected` | 409 | lead_sources |  |  | Connect with Facebook first. |
+| `not_editable` | 409 | setup_flow |  | reason | This plan can no longer be changed. |
 | `not_for_schools` | 422 | assistant_context, lead_profile, main, tasks |  | reason | Leads of a school are never sent to the AI. |
 | `not_found` | 404 | assistant, assistant_work, connectors, developer_api, errors, extra_lines, lead_sources, main |  | reason | Not found. |
 | `not_generated` | 404 | ai_team |  |  | Today's stand-up has not been made yet. |
@@ -354,7 +357,7 @@ Every refusal has one body: `{"error": {"code", "message", "retry_after", "reque
 | `order_not_dispatched` | 409 | main |  |  | The truck cannot leave before the order is dispatched. |
 | `order_refused` | 422 | pricing |  |  | That amount or plan cannot be paid for. |
 | `orders_unavailable` | 503 | orders |  |  | Orders are not available right now. |
-| `outbound_off` | 409 | outgoing |  |  | Calling is not switched on yet. You can practise, and save your list. |
+| `outbound_off` | 409 | outgoing, setup_flow |  |  | Calling is not switched on yet. You can practise, and save your list. |
 | `outbox_state` | 409 | main |  |  | That cannot be done in the state it is in now. Reload and look again. |
 | `outbox_unavailable` | 503 | outbox, turns, visits |  |  | Messages are not available right now. |
 | `outcomes_unavailable` | 503 | outcomes |  |  | Outcomes are not available right now. |
@@ -389,12 +392,15 @@ Every refusal has one body: `{"error": {"code", "message", "retry_after", "reque
 | `photo_type_unsupported` | 415 | catalogue |  |  | Use a JPEG, PNG or WebP photo. |
 | `photo_unreadable` | 422 | catalogue |  |  | That file could not be read as a photo. |
 | `plan_changed` | 409 | main |  |  | The plan changed since you looked at it. Look at it again before approving. |
+| `plan_conflict` | 422 | setup_flow |  |  | Send either the people to keep or the people to take off, not both. |
 | `plan_expired` | 409 | assistant_work |  |  | This plan has expired. Ask again and I will make a new one. |
 | `plan_failed` | 502 | tasks |  |  | The assistant could not make a plan just now. Try again. |
 | `plan_has_no_price` | 409 | main |  |  | That plan has no price yet, so it cannot be started. |
 | `plan_limit_reached` | 409 | main |  |  | This plan's allowance for this is used up for now. It starts again with the next period. |
+| `plan_not_allowed` | 422 | setup_flow |  | reason | One of the lines is not something the assistant may say or ask. |
 | `plan_state` | 409 | assistant_work |  |  | Only a plan that ran can be undone. |
 | `plan_unknown` | 422 | main, pricing |  |  | That plan does not exist. |
+| `planner_unavailable` | 503 | setup_flow |  |  | The assistant could not make a plan just now. Try again in a minute. |
 | `playbook_invalid` | 422 | leadspack |  | reason | That playbook cannot be saved. |
 | `policy_acceptance_required` | 403 | privacy |  | privacy, terms | The terms or the privacy notice changed. Read and accept the new version to continue. |
 | `policy_version_outdated` | 409 | dpdp, integrations |  |  | The privacy notice has changed. Please read it again and send the form again. |

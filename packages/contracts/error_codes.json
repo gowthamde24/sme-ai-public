@@ -2311,12 +2311,14 @@
         422
       ],
       "areas": [
-        "activity"
+        "activity",
+        "setup_flow"
       ],
       "default_message": "Say which limit to tighten.",
       "wait": false,
       "extras": [
-        "field"
+        "field",
+        "reason"
       ]
     },
     {
@@ -2361,6 +2363,7 @@
         "marksmessages",
         "outcomes",
         "send_on_request",
+        "setup_flow",
         "webhooks_out"
       ],
       "default_message": "Invalid pagination cursor.",
@@ -3616,7 +3619,8 @@
         409
       ],
       "areas": [
-        "outgoing"
+        "outgoing",
+        "setup_flow"
       ],
       "default_message": "Nobody on the list is ready: each person needs an agreement and a number that may be called.",
       "wait": false,
@@ -3671,14 +3675,27 @@
       "extras": []
     },
     {
+      "code": "not_approvable",
+      "statuses": [
+        409
+      ],
+      "areas": [
+        "setup_flow"
+      ],
+      "default_message": "Add at least one question first.",
+      "wait": false,
+      "extras": []
+    },
+    {
       "code": "not_approved",
       "statuses": [
         409
       ],
       "areas": [
-        "outbox"
+        "outbox",
+        "setup_flow"
       ],
-      "default_message": "A person has not approved this message, so it cannot be marked as sent.",
+      "default_message": "Approve the plan first.",
       "wait": false,
       "extras": []
     },
@@ -3692,6 +3709,18 @@
         "lead_sources"
       ],
       "default_message": "Not available right now.",
+      "wait": false,
+      "extras": []
+    },
+    {
+      "code": "not_cancellable",
+      "statuses": [
+        409
+      ],
+      "areas": [
+        "setup_flow"
+      ],
+      "default_message": "This plan can no longer be cancelled.",
       "wait": false,
       "extras": []
     },
@@ -3730,6 +3759,20 @@
       "default_message": "Connect with Facebook first.",
       "wait": false,
       "extras": []
+    },
+    {
+      "code": "not_editable",
+      "statuses": [
+        409
+      ],
+      "areas": [
+        "setup_flow"
+      ],
+      "default_message": "This plan can no longer be changed.",
+      "wait": false,
+      "extras": [
+        "reason"
+      ]
     },
     {
       "code": "not_for_schools",
@@ -4208,7 +4251,8 @@
         409
       ],
       "areas": [
-        "outgoing"
+        "outgoing",
+        "setup_flow"
       ],
       "default_message": "Calling is not switched on yet. You can practise, and save your list.",
       "wait": false,
@@ -4634,6 +4678,18 @@
       "extras": []
     },
     {
+      "code": "plan_conflict",
+      "statuses": [
+        422
+      ],
+      "areas": [
+        "setup_flow"
+      ],
+      "default_message": "Send either the people to keep or the people to take off, not both.",
+      "wait": false,
+      "extras": []
+    },
+    {
       "code": "plan_expired",
       "statuses": [
         409
@@ -4682,6 +4738,20 @@
       "extras": []
     },
     {
+      "code": "plan_not_allowed",
+      "statuses": [
+        422
+      ],
+      "areas": [
+        "setup_flow"
+      ],
+      "default_message": "One of the lines is not something the assistant may say or ask.",
+      "wait": false,
+      "extras": [
+        "reason"
+      ]
+    },
+    {
       "code": "plan_state",
       "statuses": [
         409
@@ -4703,6 +4773,18 @@
         "pricing"
       ],
       "default_message": "That plan does not exist.",
+      "wait": false,
+      "extras": []
+    },
+    {
+      "code": "planner_unavailable",
+      "statuses": [
+        503
+      ],
+      "areas": [
+        "setup_flow"
+      ],
+      "default_message": "The assistant could not make a plan just now. Try again in a minute.",
       "wait": false,
       "extras": []
     },

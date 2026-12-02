@@ -83,6 +83,7 @@ ROUTE_WORDS = frozenset(
         "razorpay-billing",   # POST /webhooks/razorpay-billing (C12: signed billing events)
         "send-on-request", "log", "wa-providers", "checklist",   # send on request, connections
         "email-delivery",   # POST /signup/email-delivery (the check-your-e-mail page)
+        "setup-flows",   # the one-sentence setup (Tell, Review, Approve)
         "cashfree-billing",   # POST /webhooks/cashfree-billing (27 Nov 2026)
         "draft",   # POST /talk-training/draft (C15)
         "mark-sent",   # POST /outbox/messages/{id}/mark-sent (C10: "I sent it")

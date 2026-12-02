@@ -564,6 +564,11 @@ insert into tests.tenant_table_registry (table_name, insert_sql, update_set, del
    $$with e as (insert into public.ai_employees (id, tenant_id, name, role_code, created_by) values (gen_random_uuid(), %1$L, 'Synthetic ' || left(%2$L, 6), 'custom', %5$L) returning id)
      insert into public.employee_call_people (id, tenant_id, employee_id, name, phone) select %2$L, %1$L, e.id, 'Synthetic person', '+919000000000' from e$$,
    'name = name', $$delete from public.employee_call_people where id = %2$L$$, false),
+  -- 2 Dec 2026: the one-sentence setup (Tell, Review, Approve)
+  ('setup_flows',
+   $$with e as (insert into public.ai_employees (id, tenant_id, name, role_code, created_by) values (gen_random_uuid(), %1$L, 'Synthetic ' || left(%2$L, 6), 'custom', %5$L) returning id)
+     insert into public.setup_flows (id, tenant_id, employee_id, created_by, sentence) select %2$L, %1$L, e.id, %5$L, 'Synthetic setup sentence' from e$$,
+   'state = state', $$delete from public.setup_flows where id = %2$L$$, false),
   -- Lead Finder (ADR 0119): written only by the lead finder functions
   ('lead_finder_settings',
    $$insert into public.lead_finder_settings (tenant_id) values (%1$L) on conflict (tenant_id) do update set fit_bar = 70$$,
@@ -1064,6 +1069,8 @@ select t, r, s, i, u, d from (values
   ('employee_call_goals', 'sales', false, false, false, false), ('employee_call_goals', 'viewer', false, false, false, false),
   ('employee_call_people', 'owner', true, false, false, false), ('employee_call_people', 'admin', true, false, false, false),
   ('employee_call_people', 'sales', false, false, false, false), ('employee_call_people', 'viewer', false, false, false, false),
+  ('setup_flows', 'owner', true, false, false, false), ('setup_flows', 'admin', true, false, false, false),
+  ('setup_flows', 'sales', false, false, false, false), ('setup_flows', 'viewer', false, false, false, false),
   ('send_on_request_log', 'sales', true, false, false, false), ('send_on_request_log', 'viewer', false, false, false, false),
   ('lead_finder_settings', 'owner', true, false, false, false), ('lead_finder_settings', 'admin', true, false, false, false),
   ('lead_finder_settings', 'sales', true, false, false, false), ('lead_finder_settings', 'viewer', false, false, false, false),
