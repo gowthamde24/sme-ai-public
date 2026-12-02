@@ -587,3 +587,13 @@ def test_a_task_whose_plan_is_still_a_question_is_listed_without_a_plan() -> Non
            "created_at": "2026-11-14T07:00:00+00:00", "approved_at": None, "finished_at": None, "contacts_sample": []}
     out = TasksService._out(raw)
     assert out.plan is None and out.question == "Which leads?"
+
+
+def test_a_task_carries_the_employee_that_has_it_now() -> None:
+    """C2's "Who does it" card (2 Dec 2026): the database json (app.task_json) has `employee_id` (tasks.ai_employee_id; null = the default employee) and the strict answer model shows it."""
+    base: dict[str, Any] = {"id": str(uuid.uuid4()), "status": "planned", "instruction": "Call the wedding leads", "language": "te", "template": "custom", "question": "Which leads?", "plan": None,
+           "estimate": None, "cap_paise": None, "spent_paise": 0, "pause_reason": None, "progress": {"total": 0, "excluded": 0, "waiting": 0, "in_progress": 0, "done": 0, "failed": 0, "skipped": 0, "reached": 0, "negative": 0},
+           "created_at": "2026-11-14T07:00:00+00:00", "approved_at": None, "finished_at": None, "contacts_sample": []}
+    assert TasksService._out(base).employee_id is None
+    mine = str(uuid.uuid4())
+    assert str(TasksService._out({**base, "employee_id": mine}).employee_id) == mine

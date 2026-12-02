@@ -171,6 +171,7 @@ export interface TaskOut {
   pause_reason: "cap" | "owner" | "daily_limit" | null;
   progress: Progress;
   origin?: "screen" | "conversation";
+  employee_id?: string | null;
   plan_sha256: string | null;
   simulated?: boolean;
   wording?: "draft";

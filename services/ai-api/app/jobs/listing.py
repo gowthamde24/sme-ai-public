@@ -162,6 +162,8 @@ def overlay(job: dict[str, Any], metas: dict[str, dict[str, Any]], counts: dict[
     meta = metas.get(kind) or {}
     waiting = counts.get(kind, 0)
     job["custom_name"] = str(meta["custom_name"]) if meta.get("custom_name") else None
+    job["employee_id"] = str(meta["ai_employee_id"]) if meta.get("ai_employee_id") else None   # who has this job now (null: the default employee); `assign_id` is the id POST /employees/assign takes
+    job["assign_id"] = str(meta["id"]) if meta.get("id") else None
     job["needs_you"] = waiting
     if kind in META_SWITCH and meta.get("enabled") is False:
         job.update(enabled=False, status="paused", result={"code": "paused_by_owner", "params": {}})
