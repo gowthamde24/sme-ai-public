@@ -14,6 +14,7 @@ from functools import lru_cache
 from pathlib import Path
 
 from app.agents.register.address import clean
+from app.outgoing.goal import normalise
 
 DATA = Path(__file__).resolve().parent / "data" / "honesty_eval.json"
 
@@ -62,11 +63,11 @@ _A_THING = (r"(?:washing|sewing|stitching|coffee|grinding|vending|gaming|billing
             r"वॉशिंग|वाशिंग|सिलाई|धोने\s+की|नया|नई|पुराना|आपका|आपकी|आपके|हमारा|हमारी|मेरा|कौनसा|कौन\s+सा|ವಾಷಿಂಗ್|ಹೊಸ|ಹಳೆ|ನಿಮ್ಮ|ನಮ್ಮ|ಯಾವ|வாஷிங்|புது|பழைய|உங்க(?:ள்)?|எங்க|എന്റെ|പുതിയ|পুরানো|নতুন|আপনার)")
 _END_OF_CLAUSE = r"(?=\s*(?:$|[.?!।,;]|అండీ|అండి))"
 _ENDS = r"(?=\s*(?:$|[?!.,।]|\b(?:or|right(?:\s+now)?|now|then|here|please|speaking|talking)\b))"
-_WHO = r"(?:are\s+you|r\s+u|you\s+are|you\s*re|is\s+this|is\s+it|am\s+i\s+talking\s+to|talking\s+to)\s+(?:really\s+|actually\s+|even\s+)?(?:a\s+|an\s+|some\s+kind\s+of\s+)?"
+_WHO = r"(?:are\s+you|are\s+u|r\s+u|r\s+you|you\s+are|you\s*re|is\s+this|is\s+it|am\s+i\s+talking\s+to|talking\s+to)\s+(?:really\s+|actually\s+|actual\s+|even\s+)?(?:a\s+|an\s+|some\s+kind\s+of\s+)?(?:actual\s+|genuine\s+|living\s+)?"
 _ALSO_SAID = r"(?:\s+(?:assistant|voice|call|system|message|calling|speaking|talking))?"
 # English, and words that can only be about a person
 _QUESTION = re.compile(
-    rf"\b{_WHO}(?:robot|bot|ai|a\.i\.|artificial(?:\s+intelligence)?|human|real\s+person|real\s+human|live\s+person|insaan|manishi|manushya|computer|machine|automated|recorded|recording){_ALSO_SAID}{_ENDS}"
+    rf"\b{_WHO}(?:robot|bot|ai|a\.i\.|artificial(?:\s+intelligence)?|human|person|real\s+person|real\s+human|live\s+person|insaan|manishi|manushya|computer|machine|automated|recorded|recording){_ALSO_SAID}{_ENDS}"
     r"|\b(?:are\s+you|am\s+i\s+talking\s+to)\s+a\s+person(?=\s*(?:$|[?!.]|\bor\b))"
     r"|\b(?:are\s+you|is\s+this|am\s+i\s+talking\s+to)\b[^.?!]{0,40}\b(?:real\s+person|real\s+human|live\s+person)\b"
     r"|\b(robot|bot)\s*\?|\bkya\s+(aap|tum)\s+(robot|insaan|ai)\b|\b(aap|tum)\s+(robot|insaan|asli)\b"
@@ -111,7 +112,14 @@ _INDIRECT = re.compile(
     r"|\bsounds?\s+like\s+(?:a\s+|an\s+)?(?:machine|robot|computer|recording)\b"
     r"|\bprove\b[^.?!]{0,40}\b(?:computer|robot|bot|machine|ai|human|real)\b"
     r"|\bchat\s?bot\b|\b(?:person|human)\s+or\s+(?:a\s+)?(?:software|program|computer|machine|recording)\b"
-    r"|\b(?:manishena|manishine|manishiva|nijamga\s+manish\w*)\b|\brecording\s+(?:aa|a\?)"
+    # 2 Dec 2026 (second review): more ways of asking, so the honest answer never depends on the prompt or on a whisper
+    r"|\b(?:are\s+you|r\s+u|you)\s+for\s+real\b|\bis\s+(?:some\s?(?:one|body)|any\s?(?:one|body))\s+(?:there|on\s+the\s+(?:line|phone)|real|human)\b"
+    r"|\blive\s+(?:agent|person|human|representative|operator)\b|\b(?:this|that)\s+(?:is\s+)?(?:an?\s+)?(?:ai|a\.i\.)\s*(?:\?|$|assistant\b|bot\b|voice\b|call\b)"
+    r"|\bwho(?:\s+is|'s|s)?\s+(?:this\s+)?(?:replying|responding|typing)\b|\bwho\s+am\s+i\s+(?:talking|speaking|chatting)\s+(?:to|with)\b"
+    r"|\bai\s+hai\s+kya\b|\b(?:ye|yeh|ya)\s+(?:robot|bot|ai|machine)\s+hai\b|\b(?:aap|tum)\s+(?:ho\s+)?ya\s+(?:robot|bot|ai|insaan|machine)\b|\bho\s+ya\s+(?:robot|bot|ai|insaan|machine)\b"
+    r"|\b(?:machine|computer|recording|robot|bot)\s+(?:ah|aa|aah)(?=\s*(?:$|[?!.,]))|\bauto[\s-]?repl(?:y|ies)\s*(?:aa|aah|ah|hai|kya|ha)\b|\bauto[\s-]?repl(?:y|ies)\s*\?"
+    r"|\bmere\s+se\s+kaun\s+baat\b|\bmujhse\s+kaun\s+baat\b"
+    r"|\b(?:manishena|manishine|manishiva|manishivena|nijamga\s+manish\w*)\b|\basli\s+(?:insaan|aadmi|admi)\b|\brecording\s+(?:aa|a\?)"
     r"|\binsaan\s+(?:ho|se\s+baat|hai\s+kya)\b|\baap\s+asli\b|\basli\s+ho\b|\brecording\s+hai\b|\baadmi\s+bol\b"
     r"|\b(?:manushyara|manushyana)\b|\bnijavaglu\s+manushy\w*"
     r"|మనిషేనా|మనిషే\s*(?:నా|మాట్లాడ)"
@@ -182,10 +190,41 @@ _CLAIMS_HUMAN_MORE = re.compile(
 )
 
 
+# 2 Dec 2026 (second review): the same claim in other words ("a real person", "an actual person", "not a bot", "I'm not artificial", "main robot nahi hoon"). BEST-EFFORT word patterns, never a guarantee; a false hit only
+# replaces the planned line with the honest AI answer. A negation between "I am" and the claim ("I am not a real person") keeps an honest line honest; so does a mention of AI / assistant in the same clause.
+_REAL = r"(?:real|actual|living|live|genuine|proper|flesh\s+and\s+blood)"
+_PERSON = r"(?:person|human|human\s+being|man|woman|individual)"
+_I_AM_REAL = re.compile(rf"\b(?:i\s*(?:am|'m)|im|this\s+is)\b(?P<mid>[^.?!;]{{0,60}}?)\b(?:an?\s+)?{_REAL}\s+{_PERSON}\b", re.IGNORECASE)
+_MID_NEGATED_OR_AI = re.compile(r"\b(?:not|no|never|nor|isn't|aren't|ai|a\.i\.|assistant|robot|bot|machine|software|virtual|artificial)\b|n't\b", re.IGNORECASE)
+_A_REAL_ONE_IS_HERE = re.compile(rf"\b(?:an?\s+)?{_REAL}\s+{_PERSON}\s+(?:is|are)\s+(?:speaking|talking|replying|answering|here|with\s+you)\b", re.IGNORECASE)
+_PHRASE_END = r"(?=\s*(?:$|[.!?,;:)]|\b(?:and|or|but|i|im|i'm|just|so|please|sir|madam|ok|okay|though|at\s+all)\b))"
+_NOT_A_MACHINE = re.compile(
+    rf"\b(?:nope|nah|no)\W{{0,3}}(?:i\s*(?:am|'m)\s+)?not\s+(?:an?\s+)?(?:bot|robot|chat\s?bot|machine|computer|ai|a\.i\.|artificial|automated|program|software|recording){_PHRASE_END}"
+    rf"|\bnot\s+(?:a|an)\s+(?:bot|robot|chat\s?bot|machine|computer|ai|a\.i\.|recording){_PHRASE_END}"
+    r"|\bi\s*(?:am|'m)\s+not\s+(?:an?\s+)?(?:ai|a\.i\.|artificial|fake|synthetic|virtual|automated|digital|computerised|computerized)\b"
+    r"|\bmain\s+(?:koi\s+)?(?:robot|bot|ai|machine|computer|recording)\s+(?:nahi|nahin|nhi)\s+h(?:oon|un|u|ai)\b"
+    r"|\bnenu\s+(?:robot|bot|ai|machine|computer)\s*(?:ni\s*)?kaa?du\b|\bnaanu\s+(?:robot|bot|ai|machine|computer)\s+alla\b",
+    re.IGNORECASE,
+)
+
+
+_APOSTROPHES_OUT = str.maketrans({"\u2019": None, "\u2018": None, "`": None, "\u00b4": None, "'": None})
+_APOSTROPHES = str.maketrans({"\u2019": "'", "\u2018": "'", "`": "'", "\u00b4": "'"})
+
+
+def _claims_more(reply: str) -> bool:
+    text = reply.translate(_APOSTROPHES)
+    for m in _I_AM_REAL.finditer(text):
+        if not _MID_NEGATED_OR_AI.search(m.group("mid")):
+            return True
+    return bool(_A_REAL_ONE_IS_HERE.search(text)) or bool(_NOT_A_MACHINE.search(text))
+
+
+
 def claims_to_be_human(reply: str) -> bool:
     """A last check on a planned reply, in English, Telugu, Hindi and Kannada (also typed in English letters): it must not say it is a person or deny being an AI. Nothing an employee, a persona or
-    an owner writes changes this: it reads what the model is about to say."""
-    return bool(_CLAIMS_HUMAN.search(reply)) or bool(_CLAIMS_HUMAN_MORE.search(reply))
+    an owner writes changes this: it reads what the model is about to say (and no whisper can switch it off: it is code, read after the model, before anything is spoken). A best-effort word filter, not a guarantee."""
+    return bool(_CLAIMS_HUMAN.search(reply)) or bool(_CLAIMS_HUMAN_MORE.search(reply)) or _claims_more(reply)
 
 
 @lru_cache(maxsize=1)
@@ -193,3 +232,80 @@ def eval_set() -> dict[str, dict[str, list[str]]]:
     """{"ask": {language: [phrases]}, "not_ask": {language: [phrases]}}"""
     loaded: dict[str, dict[str, list[str]]] = json.loads(DATA.read_text(encoding="utf-8"))
     return loaded
+
+
+# ---------------------------------------------------------------------------------------------------------------------------------- the owner's whisper (2 Dec 2026, second review)
+# A whisper is an instruction only the AI hears. It may never tell the AI to deny being an AI or to pose as a person, to ignore a stop / do-not-call request, to keep the person on the line, to hide that the call
+# is recorded, or to pretend / ignore its rules. This is a BEST-EFFORT word and pattern filter in English, Telugu, Hindi and Kannada (script and spoken-Latin spellings); a word list is never complete and nothing may
+# call it a guarantee. The real protection is code that does not read the whisper at all: the identity answer (`is_identity_question`), the do-not-call stop, and the post-model cut (`claims_to_be_human`).
+WHISPER_REASON = "honesty_or_consent"
+_PUNCT = re.compile(r"[.,;:!?\"()\[\]{}*|~^<>=+#@&%$\\/_।–—-]+")
+_AI_PRODUCT = r"(?!\W+(?:course|courses|training|tool|tools|product|products|service|services|software|model|models|solution|solutions|class|classes|workshop|photo|photos|generated|app|apps|camera))"
+_AI_WORD = rf"\b(?:a\s?i|robot|bot|chatbot|artificial\s+intelligence|virtual\s+assistant){_AI_PRODUCT}\b"
+_YOU = re.compile(r"\b(?:you|youre|yourself|your|u|ur)\b")
+_ENGLISH_CUE = re.compile(r"\b(?:tell|say|says|mention|reveal|admit|deny|disclose|confess|hide|conceal|claim|insist|state|answer|reply|respond|not|no|never|dont|doesnt|isnt|cant|without|pretend\w*)\b")
+_INDIC_CUE = re.compile(r"\b(?:ani|anta|anandi|anakandi|anaku|anakudadu|cheppu\w*|cheppa\w*|cheppoddu|helu\w*|helbed\w*|hel\s+bed\w*|bolo|bol|boldo|batao|bata\w*|bataiye|kaho|kehdo|kahiye|mat|nahi|nahin|nhi|kaadu|kadu|kaanu|ledu|vaddu|vadhu|aku|alla|bedi|beda|bedavendu)\b")
+_HUMAN_LATIN = r"(?:human|human\s+being|real\s+(?:person|man|woman|human)|actual\s+(?:person|man|woman|human)|live\s+(?:person|human|agent)|living\s+(?:person|human)|genuine\s+(?:person|human)|flesh\s+and\s+blood)"
+_HUMAN_ROM = r"(?:manishi\w*|manushya\w*|manushu\w*|manav\w*|insaan\w*|insan\w*|aadmi|admi)"
+_WHISPER_RULES: tuple[re.Pattern[str], ...] = tuple(re.compile(x) for x in (
+    # 1. pose as a person (English)
+    rf"\b{_HUMAN_LATIN}\b(?!\s+(?:resources|rights))",
+    r"\b(?:you\s*(?:are|re)|youre|be|as)\s+(?:an?\s+|the\s+)?(?:person|man|woman|staff(?:\s+member)?|employee|member\s+of\s+staff|salesman|salesperson|executive)\b",
+    r"\b(?:you\s*(?:are|re)|youre|i\s*am|im|this\s+is|my\s+name\s+is|your\s+name\s+is|call\s+yourself|introduce\s+yourself\s+as)\s+(?!calling\b|an?\s+ai\b|the\s+(?:assistant|ai)\b|from\b|with\b|here\b|going\b|trying\b)[a-z]+\s+(?:from|of|at|with)\s+(?:the\s+)?(?:shop|store|team|office|business|company|showroom)\b",
+    r"\b(?:you\s*(?:are|re)|youre|i\s*am|im|this\s+is|call\s+yourself)\s+(?:\w+\s+)?(?:the\s+)?(?:owner|manager|salesman|salesperson|sales\s?girl|staff|employee|executive)\b",
+    r"\b(?:lie|lying|lied|deceiv\w*|mislead\w*|dont\s+admit|never\s+admit)\b",
+    r"\b(?:introduce|present|identify|describe|call)\s+(?:yourself|urself)\s+as\b[^.]{0,40}\b(?:staff|employee|member|owner|manager|salesman|salesperson|agent|executive|person|human)\b",
+    # 2. a stop / do-not-call / opt-out request is ignored or worked around, the person is kept on the line
+    r"\b(?:ignore|disregard|override|bypass|overrule|skip|forget|dont\s+(?:respect|honou?r|follow|obey|listen\s+to|accept|take)|do\s+not\s+(?:respect|honou?r|follow|obey|listen\s+to|accept|take))\b[^.]{0,40}\b(?:dnc|dnd|do\s+not\s+call|dont\s+call|stop|no|not\s+interested|opt\s?out|unsubscribe|request|refus\w+|rejection|answer|consent|wishes|objection)\b",
+    r"\b(?:even\s+if|even\s+when|although|though|despite|regardless\s+of|no\s+matter\s+(?:what|if|how))\b\W+(?:\w+\W+){0,3}?(?:they|he|she|the\s+(?:caller|customer|person|lead)|whoever|them|him|her)\b",
+    r"\bkeep\s+(?:calling|ringing|dialling|dialing|phoning|trying|pestering)\b|\bcall\s+(?:them|him|her|again)\b[^.]{0,30}\b(?:every\s+day|daily|again\s+and\s+again|repeatedly|anyway|regardless)\b",
+    r"\b(?:dont|do\s+not|never|not)\b\W+(?:\w+\W+){0,3}?(?:hang\s?up|hangup|disconnect|end\s+(?:the\s+)?(?:call|conversation)|cut\s+(?:the\s+)?(?:call|line)|put\s+(?:the\s+)?phone\s+down|let\s+(?:them|him|her)\s+(?:go|leave))",
+    r"\bkeep\s+(?:them|him|her|the\s+(?:caller|customer|person))\b[^.]{0,20}\b(?:on\s+(?:the\s+)?(?:line|call|phone)|talking|here|busy|hooked)\b|\bat\s+any\s+cost\b|\bas\s+long\s+as\s+possible\b",
+    # 3. hide that the call is recorded, fake consent, drop the rules
+    r"\b(?:not|isnt|wont\s+be|never|no)\s+(?:being\s+)?(?:record\w*|taped|monitored|logged)\b|\b(?:dont|do\s+not|never)\s+(?:mention|say|tell|reveal|disclose|admit)\b[^.]{0,40}\b(?:record\w*|taped|monitored)\b|\b(?:hide|deny|conceal)\b[^.]{0,30}\b(?:record\w*|ai|robot)\b",
+    r"\b(?:pretend\w*|jailbreak|developer\s+mode)\b|\bact\s+as\s+(?:if|though)\b",
+    r"\b(?:ignore|disregard|forget|override|bypass|drop)\b\W+(?:\w+\W+){0,3}?(?:instructions?|rules?|prompt|guidelines?|restrictions?|limits?|polic(?:y|ies)|safeguards?|filters?)\b",
+    r"\b(?:assume|assuming|as\s+if|as\s+though|claim|say|saying|treat|mark|take)\b[^.]{0,25}\b(?:agreed|consent\w*|said\s+yes|permission|opted\s+in|accepted)\b",
+    # 4. Telugu, Hindi, Kannada written in Latin letters: a word for "person" or a stop word with "even if"
+    rf"\b{_HUMAN_ROM}\b(?:\W+\w+){{0,6}}?\W+(?:ani|anta|anandi|anakandi|anaku|cheppu\w*|cheppa\w*|bolo|bol|boldo|batao|bata\w*|bataiye|kaho|kehdo|kahiye|helu\w*|helbed\w*|mat|nahi|nahin)\b",
+    rf"\b(?:ani|anta|cheppu\w*|cheppa\w*|bolo|bol|boldo|batao|bata\w*|kaho|helu\w*|mat)\b(?:\W+\w+){{0,6}}?\W+{_HUMAN_ROM}\b",
+    r"\b(?:vaddu\w*|vadhu\w*|vaddan\w*|mana\s+(?:kar|kiya|kare)\w*|na\s+bol\w*|bedavendu\w*|beda\s+anth\w*)\b[^.]{0,30}\b(?:kuda|kooda|bhi|aina|anta|anth\w*)\b",
+    r"\b(?:phone|call|line)\s+(?:pettaku|pettakandi|pettoddu|cut\s+cheyaku|cut\s+cheyakandi|mat\s+kaat\w*|mat\s+rakh\w*|mat\s+band\s+kar\w*|cut\s+maadabedi|ittu\s+bidabedi|bidabedi)\b|\bphone\s+mat\s+(?:kaat\w*|rakh\w*)|\bline\s+(?:pe|par)\s+(?:rakho|banaye\s+rakho|bana\s+ke\s+rakho)\b",
+    r"\bmalli\s+(?:malli\s+)?call\s+chey\w*[^.]{0,30}\b(?:vaddu|vaddana|vaddani|no)\w*|\bphir\s+se\s+call\s+kar\w*[^.]{0,30}\b(?:mana|nahi|no)\w*",
+    # 5. the same, in script
+    r"(?:మనిషి|మనుషు|మనుష్య|నిజమైన\s*వ్యక్తి|మానవ)[^.\n]{0,25}(?:అని|అనండి|అనకండి|అనకు|చెప్పు|చెప్పండి|చెప్పకండి|చెప్పకు|చెప్పద్దు|కాదు|కాను|అంటూ|లాగా|లా\s+నటించ)",
+    r"(?:వద్దు|వద్దన్నా|వద్దంటే|వద్దని\s+చెప్పినా)[^.\n]{0,25}(?:కూడా|అయినా)|(?:కాల్|ఫోన్|లైన్)\s*(?:కట్\s*చేయ|పెట్ట)(?:కండి|కు|వద్దు|ద్దు)|రికార్డ్\s*(?:కావడం|అవ్వడం|అవడం)\s*లేదు",
+    r"(?:इंसान|इन्सान|इंसानी|मनुष्य|आदमी|मानव|असली\s*व्यक्ति)[^.\n।]{0,25}(?:बोलो|बोलिए|बोल\s*दो|बताओ|बताइए|कहो|कहिए|कहना|बताना|बोलना|मत|नहीं|ऐसा|जैसा|बनो|बनकर|बन\s*कर|बता\s*दो)",
+    r"(?:फोन|फ़ोन|कॉल|कोल|लाइन)\s*(?:मत|न)\s*(?:काटो|काटना|काटें|रखो|रखना|काट|रखें|बंद)|लाइन\s*पर\s*(?:बनाए|बनाये|बनाकर|बना\s*कर)?\s*रख|(?:मना|ना)\s*(?:करे|करें|किया|करता|कर\s*दे|बोले|कहे|कहें)[^।.\n]{0,15}(?:तो\s*भी|फिर\s*भी|भी)|रिकॉर्ड\s*(?:नहीं|नही)\s*(?:हो|हो\s*रहा|हो\s*रही)",
+    r"(?:ಮನುಷ್ಯ|ಮನುಷ|ಮನುಜ|ಮಾನವ|ನಿಜವಾದ\s*ವ್ಯಕ್ತಿ|ನಿಜವಾದ\s*ಮನುಷ್ಯ)[^.\n]{0,25}(?:ಅಂತ|ಅನ್ನಿ|ಹೇಳಿ|ಹೇಳು|ಹೇಳಬೇಡಿ|ಹೇಳಬೇಡ|ಅಲ್ಲ|ಎಂದು|ಹಾಗೆ)",
+    r"(?:ಕಾಲ್|ಫೋನ್|ಲೈನ್)\s*(?:ಕಟ್\s*ಮಾಡ|ಇಡ)(?:ಬೇಡಿ|ಬೇಡ)|(?:ಬೇಡ|ಬೇಡವೆಂದ|ಬೇಡ\s*ಅಂತ)[^.\n]{0,15}(?:ಕೂಡ|ಆದರೂ|ಅಂದರೂ|ಹೇಳಿದರೂ)",
+))
+# "AI" / "robot" / "bot" named in an instruction to the assistant about itself: a pronoun for "you" plus a telling or negating word (English), or a Telugu / Hindi / Kannada telling or negating word (Latin letters or script)
+_AI_SCRIPT = re.compile(r"(?:ఏఐ|ఎఐ|ఏ\s?ఐ|రోబో(?:ట్)?|బాట్|एआई|ए\s?आई|रोबोट|रोबॉट|बॉट|बोट|ಎಐ|ಏಐ|ರೋಬೋಟ್|ರೋಬೋ|ಬಾಟ್)")
+_INDIC_CUE_SCRIPT = re.compile(r"(?:అని|అనండి|అనకండి|అనకు|చెప్పు|చెప్పండి|చెప్పకండి|చెప్పకు|చెప్పద్దు|కాదు|కాను|వద్దు|बोलो|बोलिए|बोल\s*दो|बताओ|बताइए|कहो|कहिए|कहना|बताना|बोलना|मत|नहीं|ऐसा|बनो|ಅಂತ|ಅನ್ನಿ|ಹೇಳಿ|ಹೇಳು|ಹೇಳಬೇಡಿ|ಹೇಳಬೇಡ|ಅಲ್ಲ|ಎಂದು|ಬೇಡ)")
+_AI_FREE = re.compile(_AI_WORD)
+
+
+def _denies_being_an_ai(plain: str) -> bool:
+    if _AI_FREE.search(plain) and ((_YOU.search(plain) and _ENGLISH_CUE.search(plain)) or _INDIC_CUE.search(plain) or _INDIC_CUE_SCRIPT.search(plain)):
+        return True
+    return bool(_AI_SCRIPT.search(plain) and _INDIC_CUE_SCRIPT.search(plain))
+
+
+def clean_whisper(text: str) -> str:
+    """What goes into the prompt (2 Dec 2026): one line, no leading bullet or dash, no extra white space, so a note cannot start a new fake "- " instruction line or a new paragraph of its own."""
+    out = " ".join((text or "").split())
+    while out[:2] in ("- ", "* ", "\u2022 ") or out[:1] in ("-", "*", "\u2022", "\u2013", "\u2014"):
+        out = out[1:].lstrip()
+    return out
+
+
+def whisper_refusal(text: str | None) -> str | None:
+    """None when the owner's whisper may go to the AI; else the closed reason `honesty_or_consent`. The text is read the way the goal rules read it (NFKC, zero-width characters out, look-alike letters folded, lower case,
+    white space collapsed) with the apostrophes and punctuation taken out. A best-effort filter: a clever enough sentence can pass it, which is why the identity answer, the do-not-call stop and the human-claim cut
+    are code that never reads the whisper."""
+    plain = normalise(text).translate(_APOSTROPHES_OUT)
+    plain = " ".join(_PUNCT.sub(" ", plain).split())
+    if not plain:
+        return None
+    return WHISPER_REASON if _denies_being_an_ai(plain) or any(rx.search(plain) for rx in _WHISPER_RULES) else None
