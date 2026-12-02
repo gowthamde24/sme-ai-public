@@ -16401,17 +16401,17 @@
   "until_read": true
  },
  "v9.smp.h": {
-  "en": "Hear the voices you can choose in Stack19",
-  "te": "Stack19లో మీరు ఎంచుకోగల వాయిస్‌లను వినండి",
-  "hi": "Stack19 में चुनी जा सकने वाली आवाज़ें सुनिए",
-  "kn": "Stack19ನಲ್ಲಿ ನೀವು ಆರಿಸಬಹುದಾದ ವಾಯ್ಸ್‌ಗಳನ್ನು ಕೇಳಿ",
+  "en": "Hear the voices you can choose in {brand}",
+  "te": "{brand}లో మీరు ఎంచుకోగల వాయిస్‌లను వినండి",
+  "hi": "{brand} में चुनी जा सकने वाली आवाज़ें सुनिए",
+  "kn": "{brand}ನಲ್ಲಿ ನೀವು ಆರಿಸಬಹುದಾದ ವಾಯ್ಸ್‌ಗಳನ್ನು ಕೇಳಿ",
   "status": {
    "te": "draft",
    "hi": "draft",
    "kn": "draft",
    "ta": "draft"
   },
-  "ta": "Hear the voices you can choose in Stack19",
+  "ta": "Hear the voices you can choose in {brand}",
   "until_read": true
  },
  "v9.smp.sub": {
@@ -16826,31 +16826,31 @@
   "until_read": true
  },
  "v9.smp.fun": {
-  "en": "Fun fact: nobody picked up a phone for these. We wrote the conversations, and both sides are voices you can choose in Stack19.",
-  "te": "సరదా విషయం: ఈ కాల్స్ కోసం ఎవరూ ఫోన్ ఎత్తలేదు. సంభాషణలు మేమే రాశాం, రెండు వైపులా Stack19లో మీరు ఎంచుకోగల వాయిస్‌లే.",
-  "hi": "मज़ेदार बात: इन कॉल्स के लिए किसी ने फ़ोन नहीं उठाया। बातचीत हमने लिखी है, और दोनों तरफ़ की आवाज़ें Stack19 में चुनी जा सकने वाली आवाज़ें हैं।",
-  "kn": "ಮೋಜಿನ ವಿಷಯ: ಈ ಕಾಲ್‌ಗಳಿಗಾಗಿ ಯಾರೂ ಫೋನ್ ಎತ್ತಲಿಲ್ಲ. ಸಂಭಾಷಣೆಗಳನ್ನು ನಾವೇ ಬರೆದಿದ್ದೇವೆ, ಎರಡೂ ಕಡೆಯ ವಾಯ್ಸ್‌ಗಳು Stack19ನಲ್ಲಿ ನೀವು ಆರಿಸಬಹುದಾದವೇ.",
+  "en": "Fun fact: nobody picked up a phone for these. We wrote the conversations, and both sides are voices you can choose in {brand}.",
+  "te": "సరదా విషయం: ఈ కాల్స్ కోసం ఎవరూ ఫోన్ ఎత్తలేదు. సంభాషణలు మేమే రాశాం, రెండు వైపులా {brand}లో మీరు ఎంచుకోగల వాయిస్‌లే.",
+  "hi": "मज़ेदार बात: इन कॉल्स के लिए किसी ने फ़ोन नहीं उठाया। बातचीत हमने लिखी है, और दोनों तरफ़ की आवाज़ें {brand} में चुनी जा सकने वाली आवाज़ें हैं।",
+  "kn": "ಮೋಜಿನ ವಿಷಯ: ಈ ಕಾಲ್‌ಗಳಿಗಾಗಿ ಯಾರೂ ಫೋನ್ ಎತ್ತಲಿಲ್ಲ. ಸಂಭಾಷಣೆಗಳನ್ನು ನಾವೇ ಬರೆದಿದ್ದೇವೆ, ಎರಡೂ ಕಡೆಯ ವಾಯ್ಸ್‌ಗಳು {brand}ನಲ್ಲಿ ನೀವು ಆರಿಸಬಹುದಾದವೇ.",
   "status": {
    "te": "draft",
    "hi": "draft",
    "kn": "draft",
    "ta": "draft"
   },
-  "ta": "Fun fact: nobody picked up a phone for these. We wrote the conversations, and both sides are voices you can choose in Stack19.",
+  "ta": "Fun fact: nobody picked up a phone for these. We wrote the conversations, and both sides are voices you can choose in {brand}.",
   "until_read": true
  },
  "v9.smp.voices": {
-  "en": "{first} and {second}: voices you can choose in Stack19, tuned by Stack19 for delivery, pace, greeting style and background sound.",
-  "te": "{first}, {second}: Stack19లో మీరు ఎంచుకోగల వాయిస్‌లు. డెలివరీ, వేగం, గ్రీటింగ్ స్టైల్, బ్యాక్‌గ్రౌండ్ సౌండ్ Stack19 ట్యూన్ చేసింది.",
-  "hi": "{first} और {second}: Stack19 में चुनी जा सकने वाली आवाज़ें। डिलीवरी, रफ़्तार, ग्रीटिंग का तरीका और बैकग्राउंड साउंड Stack19 ने ट्यून किए हैं।",
-  "kn": "{first} ಮತ್ತು {second}: Stack19ನಲ್ಲಿ ನೀವು ಆರಿಸಬಹುದಾದ ವಾಯ್ಸ್‌ಗಳು. ಡೆಲಿವರಿ, ವೇಗ, ಗ್ರೀಟಿಂಗ್ ಶೈಲಿ ಮತ್ತು ಬ್ಯಾಕ್‌ಗ್ರೌಂಡ್ ಸೌಂಡ್ ಅನ್ನು Stack19 ಟ್ಯೂನ್ ಮಾಡಿದೆ.",
+  "en": "{first} and {second}: voices you can choose in {brand}, tuned by {brand} for delivery, pace, greeting style and background sound.",
+  "te": "{first}, {second}: {brand}లో మీరు ఎంచుకోగల వాయిస్‌లు. డెలివరీ, వేగం, గ్రీటింగ్ స్టైల్, బ్యాక్‌గ్రౌండ్ సౌండ్ {brand} ట్యూన్ చేసింది.",
+  "hi": "{first} और {second}: {brand} में चुनी जा सकने वाली आवाज़ें। डिलीवरी, रफ़्तार, ग्रीटिंग का तरीका और बैकग्राउंड साउंड {brand} ने ट्यून किए हैं।",
+  "kn": "{first} ಮತ್ತು {second}: {brand}ನಲ್ಲಿ ನೀವು ಆರಿಸಬಹುದಾದ ವಾಯ್ಸ್‌ಗಳು. ಡೆಲಿವರಿ, ವೇಗ, ಗ್ರೀಟಿಂಗ್ ಶೈಲಿ ಮತ್ತು ಬ್ಯಾಕ್‌ಗ್ರೌಂಡ್ ಸೌಂಡ್ ಅನ್ನು {brand} ಟ್ಯೂನ್ ಮಾಡಿದೆ.",
   "status": {
    "te": "draft",
    "hi": "draft",
    "kn": "draft",
    "ta": "draft"
   },
-  "ta": "{first} and {second}: voices you can choose in Stack19, tuned by Stack19 for delivery, pace, greeting style and background sound.",
+  "ta": "{first} and {second}: voices you can choose in {brand}, tuned by {brand} for delivery, pace, greeting style and background sound.",
   "until_read": true
  },
  "v9.smp.g.in": {

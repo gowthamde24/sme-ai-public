@@ -15,7 +15,7 @@ export type SampleWords = {
   /** "Outbound · coming soon" */ tagOut: string;
   /** "Language" (the selector's name) */ langAria: string;
   /** "Sample {n} of {total}" (a carousel dot) */ dot: string;
-  /** "{first} and {second}: voices you can choose in Stack19, tuned by Stack19 ..." */ voices: string;
+  /** "{first} and {second}: voices you can choose here, tuned by us ..." */ voices: string;
   play: string; pause: string; seek: string; /** "{at} of {total}" */ time: string; show: string; hide: string; label: string; failed: string; who: Record<SampleSide, string>;
 };
 
