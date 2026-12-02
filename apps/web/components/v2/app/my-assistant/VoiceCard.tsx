@@ -93,6 +93,15 @@ export function VoiceCard({ words, uiLang, picker, languages, first, langNames, 
   const [loading, setLoading] = React.useState<string | null>(null);
   const [note, setNote] = React.useState<Note>(null);
   const [adjusting, setAdjusting] = React.useState<string | null>(null); // the voice whose Adjust panel is open (one at a time)
+  // focus goes into the panel when it opens (VoiceAdjust does that) and back to the voice's own Adjust button when it closes; the page does not scroll
+  const wasAdjusting = React.useRef<string | null>(null);
+  React.useEffect(() => {
+    const before = wasAdjusting.current;
+    wasAdjusting.current = adjusting;
+    if (before && adjusting === null) document.querySelector<HTMLElement>(`[data-adjust="${CSS.escape(before)}"]`)?.focus({ preventScroll: true });
+  }, [adjusting]);
+  // "See all voices" opens by itself when the voice whose panel is open is inside it
+  const [seeAll, setSeeAll] = React.useState(false);
   // the voice just saved (shown with its language and a Play sample)
   const [savedVoice, setSavedVoice] = React.useState<{ voice: PickerVoice; language: PickerLang } | null>(null);
   const [busy, startVoice] = React.useTransition();
@@ -256,10 +265,34 @@ export function VoiceCard({ words, uiLang, picker, languages, first, langNames, 
   const adjustBtn = (v: OptionVoice, wide = false) =>
     adjust && canEdit && v.controls ? (
       <button type="button" data-adjust={v.id} aria-expanded={adjusting === v.id} aria-label={t("vo.adjust.aria", { name: v.name })} onClick={() => setAdjusting((c) => (c === v.id ? null : v.id))} className={`inline-flex min-h-11 items-center text-sm font-semibold text-brand-text underline underline-offset-4 ${wide ? "w-full pl-9" : ""}`}>
-        {t("vo.adjust")}
+        {adjusting === v.id ? t("vo.close") : t("vo.adjust")}
       </button>
     ) : null;
   const adjustVoice = adjusting ? mine.find((v) => v.id === adjusting && v.controls) ?? null : null;
+  // the panel opens INLINE, right under the voice it was pressed for (owner, 2 Dec 2026: it used to open far below, after "See all voices"); the rows under it move down, one panel at a time
+  const adjustPanel = (v: OptionVoice) =>
+    adjust && adjustVoice && adjustVoice.id === v.id ? (
+      <div data-part="vc-adjust-slot" className="w-full basis-full pb-3 pt-1">
+        <React.Suspense fallback={null}>
+          <VoiceAdjust
+            key={adjustVoice.id}
+            words={words ?? {}}
+            voice={adjustVoice}
+            presets={picker?.optionPresets ?? []}
+            hear={(options) => adjust.hear(lang, adjustVoice.id, options)}
+            use={async (options, heard) => {
+              const out = await adjust.use(lang, adjustVoice.id, options, heard);
+              if (out.ok) {
+                setPicked((p) => ({ ...p, [lang]: adjustVoice.id }));
+                router.refresh();
+              }
+              return out;
+            }}
+            onClose={() => setAdjusting(null)}
+          />
+        </React.Suspense>
+      </div>
+    ) : null;
   // the open layout's voice rows: avatar initial, the name (bold when it is the one in use), one grey line, Play, then the round radio at the far right; hairlines between rows, no box, no tint
   const openRow = (v: (typeof mine)[number]) => {
     const on = v.id === inUse;
@@ -267,7 +300,8 @@ export function VoiceCard({ words, uiLang, picker, languages, first, langNames, 
     const waiting = loading === v.id;
     const later = !(v.sampleReady && v.sampleUrl) && !hear;
     return (
-      <div key={v.id} data-voice={v.id} data-selected={on ? "true" : "false"} className="flex min-h-14 items-center gap-3 border-t border-line py-2">
+      <React.Fragment key={v.id}>
+      <div data-voice={v.id} data-selected={on ? "true" : "false"} className="flex min-h-14 items-center gap-3 border-t border-line py-2">
         <span aria-hidden="true" className="grid size-9 shrink-0 place-items-center rounded-full bg-surface-2 text-[15px] font-semibold text-muted">
           {v.name.slice(0, 1)}
         </span>
@@ -293,6 +327,8 @@ export function VoiceCard({ words, uiLang, picker, languages, first, langNames, 
         </button>
         <input type="radio" name="vc-voice" value={v.id} checked={on} disabled={!edit} aria-label={v.name} onChange={() => !on && use(v)} className={`${radio} shrink-0 !accent-[var(--v2-ink)]`} />
       </div>
+      {adjustPanel(v)}
+      </React.Fragment>
     );
   };
   // 'Sounds like' (C1's voice categories): a row of chips, only the categories this language has voices for; none chosen = Recommended first
@@ -365,7 +401,7 @@ export function VoiceCard({ words, uiLang, picker, languages, first, langNames, 
                     );
                   })}
                   {hiddenRest.length > 0 ? (
-                    <details data-part="vc-see-all" className="border-t border-line">
+                    <details data-part="vc-see-all" className="border-t border-line" open={seeAll || (adjustVoice !== null && hiddenRest.some((x) => x.id === adjustVoice.id))} onToggle={(e) => setSeeAll(e.currentTarget.open)}>
                       <summary className="flex min-h-11 cursor-pointer list-none items-center py-2 text-[15px] font-semibold text-ink">{t("vc.see_all", { n: mine.length })}</summary>
                       <div className="flex flex-col">{hiddenRest.map(openRow)}</div>
                     </details>
@@ -413,6 +449,7 @@ export function VoiceCard({ words, uiLang, picker, languages, first, langNames, 
                         {t(here ? "vt.stop" : "vt.play")}
                       </button>
                       {adjustBtn(v, true)}
+                      {adjustPanel(v)}
                     </div>
                   );
                 })}
@@ -423,26 +460,6 @@ export function VoiceCard({ words, uiLang, picker, languages, first, langNames, 
               </div>
               )
             )}
-            {adjust && adjustVoice ? (
-              <React.Suspense fallback={null}>
-                <VoiceAdjust
-                  key={adjustVoice.id}
-                  words={words ?? {}}
-                  voice={adjustVoice}
-                  presets={picker?.optionPresets ?? []}
-                  hear={(options) => adjust.hear(lang, adjustVoice.id, options)}
-                  use={async (options, heard) => {
-                    const out = await adjust.use(lang, adjustVoice.id, options, heard);
-                    if (out.ok) {
-                      setPicked((p) => ({ ...p, [lang]: adjustVoice.id }));
-                      router.refresh();
-                    }
-                    return out;
-                  }}
-                  onClose={() => setAdjusting(null)}
-                />
-              </React.Suspense>
-            ) : null}
             <div className="min-h-5" aria-live="polite">
               {note === "saved" ? (
                 <div role="status" data-part="vc-saved" className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1">

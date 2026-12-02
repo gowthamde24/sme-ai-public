@@ -3,7 +3,7 @@
 import { Loader2 } from "lucide-react"; // (no Play icon here: a third importer of it made the bundler move it into another chunk and the shared chunks of other pages grew by a few bytes)
 import * as React from "react";
 
-import { STEP_WORD, sameOptions, saveOptions, stepOf, stepsFor, type Address, type NumberControl, type OptionPreset, type OptionStyle, type OptionVoice, type Options, type OptionsPreview } from "@/lib/voice-picker/options";
+import { STEP_WORD, sameOptions, saveOptions, stepOf, stepsFor, type Address, type NumberControl, type OptionPreset, type OptionStyle, type OptionVoice, type Options, type OptionsPreview, type Step } from "@/lib/voice-picker/options";
 
 import { alertBox, btnMain, btnQuiet, fieldHelp, okBox } from "../ui";
 import { makeT, type Words } from "../words";
@@ -11,8 +11,6 @@ import { makeT, type Words } from "../words";
 export type HearOptions = (options: Record<string, unknown>) => Promise<{ ok: true; preview: OptionsPreview } | { ok: false; error: string }>;
 export type UseOptions = (options: Record<string, unknown>, heard: string) => Promise<{ ok: true } | { ok: false; error: string }>;
 
-const MAIN: readonly NumberControl[] = ["speed", "volume"];
-const MORE: readonly NumberControl[] = ["pitch", "variation"];
 const STYLE_WORDS: Record<Exclude<OptionStyle, "auto">, string> = { friendly: "vc.tone.friendly", respectful: "vc.tone.respectful", quick: "vc.tone.quick", professional: "otp.style.professional", calm_caring: "otp.style.calm_caring", cheerful: "otp.style.cheerful", confident: "otp.style.confident" };
 
 /** One choice among several: the chosen one is FILLED and has a tick (never colour alone), at least 44 px high, so it reads at 360 px and under a thumb. */
@@ -53,6 +51,11 @@ export default function VoiceAdjust({ words, voice, presets, hear, use, onClose 
     if (!src) return;
     return () => URL.revokeObjectURL(src);
   }, [src]);
+  // the panel is opened INLINE under its voice: focus moves into it (without scrolling the page: the voice the person pressed stays where it was)
+  const root = React.useRef<HTMLElement | null>(null);
+  React.useEffect(() => {
+    root.current?.focus({ preventScroll: true });
+  }, []);
   if (!controls) return null;
   const upToDate = heard !== null && sameOptions(controls, heard.opts, opts);
   const change = (next: Options) => {
@@ -112,37 +115,43 @@ export default function VoiceAdjust({ words, voice, presets, hear, use, onClose 
     return f !== null && (Object.entries(f) as [keyof Options, unknown][]).every(([k, v]) => (opts[k] ?? null) === (v ?? null));
   };
   const shownPresets = presets.filter((p) => filled(p) !== null).slice(0, 3);
-  const row = (k: NumberControl) => {
+  // ONE number row: the buttons of the steps it is given; the chosen one is filled (the nearest step of an old saved value)
+  const numberRow = (k: NumberControl, id: string, title: string, list: readonly Step[], wordOf: (s: Step) => string) => {
     const r = controls[k];
-    if (!r) return null;
+    if (!r || list.length === 0) return null;
     const chosen = stepOf(k, r, opts[k]);
-    const steps = stepsFor(k, r);
-    const cols = steps.length >= 5 ? "grid-cols-3 sm:grid-cols-5" : steps.length === 3 ? "grid-cols-3" : "grid-cols-2"; // five buttons wrap 3 + 2 on a phone: one row of five is too narrow for the words at 360 px
     return (
-      <div key={k} data-control={k} className="flex flex-col gap-1.5">
-        <p id={`vo-${k}`} className="m-0 text-[15px] font-semibold text-ink">
-          {t(`vo.${k}`)}
+      <div key={id} data-control={k} data-row={id} className="flex flex-col gap-1.5">
+        <p id={`vo-${id}`} className="m-0 text-[15px] font-semibold text-ink">
+          {title}
         </p>
-        <div role="radiogroup" aria-labelledby={`vo-${k}`} className={`grid ${cols} gap-1.5`}>
-          {steps.map((s) => (
-            <Choice key={s.id} on={chosen === s.id} disabled={busy} label={STEP_WORD[s.id] ? t(STEP_WORD[s.id]) : (s.label ?? s.id)} onClick={() => change({ ...opts, [k]: s.value })} />
+        <div role="radiogroup" aria-labelledby={`vo-${id}`} className={`grid gap-1.5 ${list.length >= 3 ? "grid-cols-3" : "grid-cols-2"}`}>
+          {list.map((x) => (
+            <Choice key={x.id} on={chosen === x.id} disabled={busy} label={wordOf(x)} onClick={() => change({ ...opts, [k]: x.value })} />
           ))}
         </div>
       </div>
     );
   };
-  const none = (voice.noControls ?? []).filter((k) => !controls[k]);
-  const more = MORE.filter((k) => controls[k]);
+  const stepWord = (x: Step) => (STEP_WORD[x.id] ? t(STEP_WORD[x.id]) : (x.label ?? x.id));
+  // SPEED: three buttons on the first level (Slower, Normal, Faster: the steps just below and above Normal); a voice with five steps keeps the two outer ones (Very slow, Very fast) under More
+  const sr = controls.speed;
+  const sorted = sr ? [...stepsFor("speed", sr)].sort((x, y) => (x.value ?? sr.default) - (y.value ?? sr.default)) : [];
+  const at = sorted.findIndex((x) => x.value === null);
+  const speedMain = at >= 0 ? sorted.slice(Math.max(0, at - 1), at + 2) : sorted;
+  const speedOuter = at >= 0 ? [...sorted.slice(0, Math.max(0, at - 1)), ...sorted.slice(at + 2)] : [];
+  const speedWord = (x: Step) => (x.value === null ? t("vo.step.normal") : x.value < (sr?.default ?? 1) ? t("vo.speed.slower") : t("vo.speed.faster"));
+  const outerWord = (x: Step) => (x.value !== null && x.value < (sr?.default ?? 1) ? t("vo.step.slowest") : t("vo.step.fastest"));
+  const hasMore = Boolean(controls.volume || controls.style || controls.pitch || controls.variation || speedOuter.length > 0 || (voice.noControls ?? []).includes("volume"));
   const notApplied = heard?.preview.notApplied ?? [];
   const errText = error ? (words[`vo.err.${error}`] ? t(`vo.err.${error}`) : t("vo.err.down")) : null;
   return (
-    <section data-part="vo-adjust" data-voice={voice.id} aria-labelledby="vo-h" className="flex flex-col gap-4 rounded-xl border border-line bg-surface-2 p-4">
+    <section ref={root} tabIndex={-1} data-part="vo-adjust" data-voice={voice.id} aria-labelledby="vo-h" className="flex flex-col gap-4 rounded-xl border border-line bg-surface-2 p-4 outline-none focus-visible:ring-2 focus-visible:ring-[var(--v2-ink)]">
       <div className="flex items-start justify-between gap-3">
         <div>
           <h3 id="vo-h" className="m-0 font-display text-[17px] font-bold text-ink">
             {t("vo.title", { name: voice.name })}
           </h3>
-          <p className={fieldHelp}>{t("vo.intro")}</p>
         </div>
         <button type="button" onClick={onClose} className={btnQuiet}>
           {t("vo.close")}
@@ -151,11 +160,8 @@ export default function VoiceAdjust({ words, voice, presets, hear, use, onClose 
 
       {shownPresets.length > 0 ? (
         <div data-part="vo-presets" className="flex flex-col gap-1.5">
-          <p id="vo-presets-h" className="m-0 flex flex-wrap items-baseline gap-2 text-[15px] font-semibold text-ink">
+          <p id="vo-presets-h" className="m-0 text-[15px] font-semibold text-ink">
             {t("vo.presets")}
-            <b data-part="vo-presets-badge" className="text-sm font-semibold text-brand-text">
-              {t("vc.tuned")}
-            </b>
           </p>
           <div role="radiogroup" aria-labelledby="vo-presets-h" className="grid grid-cols-3 gap-1.5">
             {shownPresets.map((p) => (
@@ -165,10 +171,10 @@ export default function VoiceAdjust({ words, voice, presets, hear, use, onClose 
         </div>
       ) : null}
 
-      {MAIN.map((k) => row(k))}
+      {numberRow("speed", "speed", t("vo.speed"), speedMain, speedWord)}
 
       {controls.address ? (
-        <div data-control="address" className="flex flex-col gap-1.5">
+        <div data-control="address" data-row="address" className="flex flex-col gap-1.5">
           <p id="vo-address" className="m-0 text-[15px] font-semibold text-ink">
             {t("vo.address")}
           </p>
@@ -189,50 +195,62 @@ export default function VoiceAdjust({ words, voice, presets, hear, use, onClose 
         </div>
       ) : null}
 
-      {controls.style ? (
-        <div data-control="style" className="flex flex-col gap-1.5">
-          <p id="vo-style" className="m-0 text-[15px] font-semibold text-ink">
-            {t("vo.style")}
-          </p>
-          <div role="radiogroup" aria-labelledby="vo-style" className="flex flex-wrap gap-1.5">
-            {controls.style.map((s) => (
-              <Choice key={s} on={(opts.style ?? "auto") === s} disabled={busy} label={s === "auto" ? t("vo.style.auto") : t(STYLE_WORDS[s])} onClick={() => change({ ...opts, style: s === "auto" ? null : s })} />
-            ))}
-          </div>
-        </div>
-      ) : null}
-
-      {more.length > 0 ? (
+      {hasMore ? (
         <details data-part="vo-more" className="rounded-md border border-line bg-surface px-3">
           <summary className="flex min-h-11 cursor-pointer list-none items-center text-[15px] font-semibold text-ink">{t("vo.more")}</summary>
-          <div className="flex flex-col gap-4 pb-3">{more.map((k) => row(k))}</div>
+          <div className="flex flex-col gap-4 pb-3">
+            {numberRow("volume", "volume", t("vo.volume"), controls.volume ? stepsFor("volume", controls.volume) : [], stepWord)}
+            {!controls.volume && (voice.noControls ?? []).includes("volume") ? (
+              <p data-part="vo-none" className="m-0 text-sm text-muted">
+                {t("vo.no.volume")}
+              </p>
+            ) : null}
+            {controls.style ? (
+              <div data-control="style" data-row="style" className="flex flex-col gap-1.5">
+                <p id="vo-style" className="m-0 text-[15px] font-semibold text-ink">
+                  {t("vo.style")}
+                </p>
+                <div role="radiogroup" aria-labelledby="vo-style" className="flex flex-col gap-1.5">
+                  {controls.style.map((x) => {
+                    const on = (opts.style ?? "auto") === x;
+                    return (
+                      <button key={x} type="button" role="radio" aria-checked={on} disabled={busy} onClick={() => change({ ...opts, style: x === "auto" ? null : x })} className={`flex min-h-[44px] flex-col items-start rounded-md border px-3 py-1.5 text-left disabled:opacity-60 ${on ? "border-ink bg-ink text-surface" : "border-edge bg-surface text-ink"}`}>
+                        <span data-part="vo-tone-name" className="text-[14px] font-semibold leading-tight">
+                          {on ? <span aria-hidden="true">✓ </span> : null}
+                          {x === "auto" ? t("vo.style.auto") : t(STYLE_WORDS[x])}
+                        </span>
+                        <span className={`text-[13px] leading-snug ${on ? "text-surface" : "text-muted"}`}>{t(`vo.style.d.${x}`)}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            ) : null}
+            {numberRow("speed", "speed-outer", t("vo.speed.outer"), speedOuter, outerWord)}
+            {numberRow("pitch", "pitch", t("vo.pitch"), controls.pitch ? stepsFor("pitch", controls.pitch) : [], stepWord)}
+            {numberRow("variation", "variation", t("vo.variation"), controls.variation ? stepsFor("variation", controls.variation) : [], stepWord)}
+          </div>
         </details>
       ) : null}
 
-      {none.length > 0 ? (
-        <ul data-part="vo-none" className="m-0 flex list-none flex-col gap-0.5 p-0 text-sm text-muted">
-          {none.map((k) => (
-            <li key={k}>{t(`vo.no.${k}`)}</li>
-          ))}
-        </ul>
-      ) : null}
-
-      <div className="flex flex-wrap items-center gap-3">
-        <button type="button" data-part="vo-hear" disabled={busy} onClick={pressHear} className={`${btnMain} inline-flex items-center gap-1.5`}>
-          {busy && !saved ? <Loader2 className="size-4 animate-spin" aria-hidden="true" /> : null}
-          {busy ? t("vo.hearing") : t("vo.hear")}
-        </button>
-        <button type="button" data-part="vo-reset" disabled={busy || Object.keys(opts).length === 0} onClick={() => change({})} className={btnQuiet}>
-          {t("vo.reset")}
-        </button>
+      <div className="flex flex-col gap-2">
+        <div className="flex flex-wrap items-center gap-3">
+          <button type="button" data-part="vo-hear" disabled={busy} onClick={pressHear} className={`${btnMain} inline-flex items-center gap-1.5`}>
+            {busy && !saved ? <Loader2 className="size-4 animate-spin" aria-hidden="true" /> : null}
+            {busy ? t("vo.hearing") : t("vo.hear")}
+          </button>
+          {Object.keys(opts).length > 0 ? (
+            <button type="button" data-part="vo-reset" disabled={busy} onClick={() => change({})} className={btnQuiet}>
+              {t("vo.reset")}
+            </button>
+          ) : null}
+        </div>
+        <p data-part="vo-hear-note" className="m-0 text-sm text-muted">
+          {t("vo.hear.note")}
+        </p>
       </div>
 
       <div aria-live="polite" className="flex flex-col gap-3">
-        {heard === null && !busy && !errText ? (
-          <p data-part="vo-stale" className="m-0 text-sm text-muted">
-            {t("vo.stale")}
-          </p>
-        ) : null}
         {errText ? (
           <p role="alert" data-part="vo-error" className={`${alertBox} m-0`}>
             {errText}
