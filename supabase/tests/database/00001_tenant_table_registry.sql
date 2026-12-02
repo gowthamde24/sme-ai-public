@@ -547,6 +547,10 @@ insert into tests.tenant_table_registry (table_name, insert_sql, update_set, del
   ('call_back_numbers',
    $$with c as (insert into public.phone_calls (id, tenant_id, direction, provider) values (%2$L, %1$L, 'inbound', 'sandbox') returning id) insert into public.call_back_numbers (id, call_id, tenant_id) select %2$L, id, %1$L from c$$,
    'on_do_not_call = on_do_not_call', $$delete from public.call_back_numbers where id = %2$L$$, false),
+  -- 2 Dec 2026: after how many days the words said on calls are deleted (one row per workspace; no row = never)
+  ('call_text_retention',
+   $$insert into public.call_text_retention (tenant_id) values (%1$L) on conflict (tenant_id) do update set days = null$$,
+   'days = days', $$delete from public.call_text_retention where tenant_id = %1$L$$, false),
   -- 1 Dec 2026: send on request: the Owner's switches (one row per workspace) and the log of what was sent when a customer asked
   ('send_on_request_settings',
    $$insert into public.send_on_request_settings (tenant_id) values (%1$L) on conflict (tenant_id) do update set daily_limit = 5$$,
@@ -1062,6 +1066,8 @@ select t, r, s, i, u, d from (values
   ('phone_calls', 'sales', true, false, false, false), ('phone_calls', 'viewer', false, false, false, false),
   ('call_back_numbers', 'owner', true, false, false, false), ('call_back_numbers', 'admin', true, false, false, false),
   ('call_back_numbers', 'sales', true, false, false, false), ('call_back_numbers', 'viewer', false, false, false, false),
+  ('call_text_retention', 'owner', true, false, false, false), ('call_text_retention', 'admin', true, false, false, false),
+  ('call_text_retention', 'sales', false, false, false, false), ('call_text_retention', 'viewer', false, false, false, false),
   ('send_on_request_settings', 'owner', true, false, false, false), ('send_on_request_settings', 'admin', true, false, false, false),
   ('send_on_request_settings', 'sales', false, false, false, false), ('send_on_request_settings', 'viewer', false, false, false, false),
   ('send_on_request_log', 'owner', true, false, false, false), ('send_on_request_log', 'admin', true, false, false, false),
