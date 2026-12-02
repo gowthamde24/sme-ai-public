@@ -26,8 +26,8 @@ describe("How it talks to you: the actions", () => {
     await saveTalkPrefsAction(T, "te", { speed: "slower" });
     await undoTalkPrefsAction(T, "te", "tok-1234567");
     await previewTalkPrefsAction(T, "te", { style: "friendly" });
-    expect(h.load).toHaveBeenCalledWith("tok", "te");
-    expect(h.save).toHaveBeenCalledWith("tok", "te", { speed: "slower" });
+    expect(h.load).toHaveBeenCalledWith("tok", "te", T);
+    expect(h.save).toHaveBeenCalledWith("tok", "te", { speed: "slower" }, T);
     expect(h.undo).toHaveBeenCalledWith("tok", "te", "tok-1234567");
     expect(h.preview).toHaveBeenCalledWith("tok", "te", { style: "friendly" });
   });

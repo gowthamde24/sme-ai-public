@@ -151455,5 +151455,60 @@
    "hi": "draft",
    "kn": "draft"
   }
+ },
+ "otp.style.quick": {
+  "en": "Quick",
+  "te": "త్వరగా",
+  "hi": "जल्दी",
+  "kn": "ಬೇಗ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "otp.style.professional": {
+  "en": "Professional",
+  "te": "ప్రొఫెషనల్",
+  "hi": "प्रोफ़ेशनल",
+  "kn": "ಪ್ರೊಫೆಷನಲ್",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "otp.style.calm_caring": {
+  "en": "Calm and caring",
+  "te": "ప్రశాంతంగా, ఆప్యాయంగా",
+  "hi": "शांत और परवाह भरा",
+  "kn": "ಶಾಂತ, ಕಾಳಜಿಯುಳ್ಳ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "otp.style.cheerful": {
+  "en": "Cheerful",
+  "te": "ఉత్సాహంగా",
+  "hi": "खुशमिज़ाज",
+  "kn": "ಉತ್ಸಾಹದಿಂದ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "otp.style.confident": {
+  "en": "Confident",
+  "te": "ఆత్మవిశ్వాసంతో",
+  "hi": "आत्मविश्वास से भरा",
+  "kn": "ಆತ್ಮವಿಶ್ವಾಸದಿಂದ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
  }
 }

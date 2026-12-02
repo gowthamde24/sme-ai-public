@@ -90,6 +90,8 @@ export const waProviderScreens = (value: string | undefined = process.env.WA_PRO
 export const signupBouncesScreens = (value: string | undefined = process.env.SIGNUP_BOUNCES_SCREENS): ScreenMode => screenMode(value);
 /** Google Calendar two-way sync (C1's google-calendar.md; the API answers `configured:false` until the owner makes the OAuth client). `mock` = a made-up connected calendar, nothing changes; off = not there. */
 export const googleCalendarScreens = (value: string | undefined = process.env.GOOGLE_CALENDAR_SCREENS): ScreenMode => screenMode(value);
+/** The owner's own assistant style from C1's `GET/PUT /me/assistant-style` (seven styles, stored per user on the server). Off: the style is whatever owner-talk-prefs says (or the test cookie). `1`: used for the style field when the route answers; a route that is missing falls back to the old way. */
+export const assistantStyleScreens = (value: string | undefined = process.env.ASSISTANT_STYLE_SCREENS): ScreenMode => screenMode(value);
 export const sendOnRequestScreens = (value: string | undefined = process.env.SEND_ON_REQUEST_SCREENS): ScreenMode => screenMode(value);
 /** An employee's "Calls to people" tab (C1's outgoing-employee.md): `1` = the API (the tab shows only for an employee the API says can do it), `mock` = made-up people, labelled, nothing can be changed. Off: no tab. It switches no calling on. */
 export const outgoingCallScreens = (value: string | undefined = process.env.OUTGOING_CALL_SCREENS): ScreenMode => screenMode(value);

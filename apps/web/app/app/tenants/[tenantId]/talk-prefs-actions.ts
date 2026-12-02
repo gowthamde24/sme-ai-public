@@ -30,12 +30,12 @@ async function member(tenantId: string): Promise<string | null> {
 
 export async function loadTalkPrefsAction(tenantId: string, language: unknown): Promise<PrefsResult> {
   const token = await member(tenantId);
-  return token ? loadTalkPrefs(token, language) : { ok: false, error: "not_available" };
+  return token ? loadTalkPrefs(token, language, tenantId) : { ok: false, error: "not_available" };
 }
 
 export async function saveTalkPrefsAction(tenantId: string, language: unknown, patch: unknown): Promise<PrefsResult> {
   const token = await member(tenantId);
-  return token ? saveTalkPrefs(token, language, patch) : { ok: false, error: "not_available" };
+  return token ? saveTalkPrefs(token, language, patch, tenantId) : { ok: false, error: "not_available" };
 }
 
 export async function undoTalkPrefsAction(tenantId: string, language: unknown, undoToken: unknown): Promise<PrefsResult> {

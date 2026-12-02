@@ -67,7 +67,7 @@ export async function readVoiceTab(c: Ctx) {
     const profile = own.length ? own : await getWorkspaceProfile(c.token, c.tenantId).then((p) => p.languages, (e) => soft<string[]>(e) ?? []);
     const talkLangs: TalkLang[] = [...new Set([...profile.filter(isTalkLang), ...TALK_LANGS])].filter((l) => profile.length === 0 || profile.includes(l) || l === "en");
     const first: TalkLang = talkLangs.find((l) => l !== "en") ?? "en";
-    const prefs = await readTalkPrefs(c.token, first).catch((e) => soft<never>(e));
+    const prefs = await readTalkPrefs(c.token, first, c.tenantId).catch((e) => soft<never>(e));
     talk = prefs?.mode === "ok" ? { prefs, languages: talkLangs, first } : null;
   }
   return { talk, picker: picker?.mode === "ok" ? picker.data : null, languages, training, speaks: speaksRead?.mode === "ok" ? { initial: speaksRead.data, demo: speaksRead.demo } : null, opening: opening?.mode === "ok" ? opening.data : null };
