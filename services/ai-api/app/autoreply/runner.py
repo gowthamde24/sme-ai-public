@@ -107,7 +107,11 @@ class AutoReplyRunner:
                 result.answered += 1
             return
         item = self._with_notes(token, item)
-        request_held = self._send_on_request is not None and self._send_on_request.holds_the_reply(token, item, employee_may_send_media=bool((item.get("autonomy") or {}).get("may_send_media", True)))
+        flow = self._send_on_request.handle(token, item, employee_may_send_media=bool((item.get("autonomy") or {}).get("may_send_media", True))) if self._send_on_request is not None else None
+        if flow is not None and flow.sent:   # the photos went to the outbox as the reply (send-on-request): nothing more is drafted
+            result.answered += 1
+            return
+        request_held = flow is not None and flow.hold
         draft = self._drafter.draft(item)
         if draft is None:
             self._repository.skip(token, enquiry, "model unavailable or unusable")

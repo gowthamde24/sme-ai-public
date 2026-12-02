@@ -24,6 +24,18 @@ class SorRepo:
         self.types = {k: {"on": k in on} for k in ("photos", "catalogue", "booking_details", "quote")}
         self.sent, self.logged = sent, []
         self.fail: str | None = None
+        self.items: list[dict[str, Any]] = []
+        self.submitted: list[tuple[str, str, str, str | None, list[str]]] = []
+        self.answer: dict[str, Any] = {"outcome": "submitted", "message": {"status": "queued"}}
+
+    def worker_items(self, token: str, tenant: uuid.UUID) -> list[dict[str, Any]]:
+        return self.items
+
+    def worker_submit(self, token: str, enquiry: uuid.UUID, kind: str, text: str, language: str, gloss: str | None, photos: list[str]) -> dict[str, Any]:
+        if self.fail == "submit":
+            raise RepositoryError("down")
+        self.submitted.append((kind, text, language, gloss, photos))
+        return self.answer
 
     def worker_settings(self, token: str, tenant: uuid.UUID) -> dict[str, Any]:
         if self.fail == "settings":
@@ -116,3 +128,80 @@ def test_a_refused_token_is_not_swallowed() -> None:
     repo = FakeRepo([msg("Can you send a quote for 3 sarees")])
     with pytest.raises(TokenRejected):
         AutoReplyRunner(repo, FakeDrafter(DRAFT), send_on_request=SendOnRequestFlow(sor)).run("tok")  # type: ignore[arg-type]
+
+
+# ---- sending photos and the catalogue ---------------------------------------------------------------------------------------------------------------
+MAROON = {"item_id": "i1", "name": "Kanjivaram Maroon", "fabric": "kanchi_pattu", "colours": ["maroon"], "occasions": [], "photos": ["p1", "p2", "p3", "p4"]}
+GREEN = {"item_id": "i2", "name": "Banarasi Green", "fabric": "banarasi", "colours": ["green"], "occasions": [], "photos": ["p5"]}
+GREEN2 = {"item_id": "i3", "name": "Mysore Green", "fabric": "mysore_silk", "colours": ["green"], "occasions": [], "photos": ["p6"]}
+
+
+def sending(text: str, on: tuple[str, ...] = ("photos", "catalogue"), items: list[dict[str, Any]] | None = None) -> tuple[SorRepo, FakeRepo, FakeDrafter, Any]:
+    sor = SorRepo(on=on)
+    sor.items = [MAROON, GREEN, GREEN2] if items is None else items
+    repo = FakeRepo([msg(text)])
+    drafter = FakeDrafter(DRAFT)
+    result = AutoReplyRunner(repo, drafter, send_on_request=SendOnRequestFlow(sor)).run("tok")  # type: ignore[arg-type]
+    return sor, repo, drafter, result
+
+
+def test_one_clearly_meant_item_goes_as_photos_with_a_fixed_caption_and_nothing_is_drafted() -> None:
+    sor, repo, drafter, result = sending("please send photos of the kanjivaram maroon saree")
+    assert (result.answered, result.held) == (1, 0) and drafter.asked == [] and repo.submitted == [], "the photos took the place of the model's reply"
+    assert sor.submitted == [("photos", "Here are the photos of Kanjivaram Maroon.", "en", None, ["p1", "p2", "p3", "p4"])]
+    assert sor.logged == [("photos", ["Kanjivaram Maroon"], "sent", None)]
+
+
+def test_a_telugu_message_gets_the_telugu_line_with_an_english_gloss_for_the_owner() -> None:
+    sor, _, _, _ = sending("kanjivaram maroon saree ఫోటోలు పంపండి")
+    kind, line, language, gloss, photos = sor.submitted[0]
+    assert (kind, language, photos) == ("photos", "te", ["p1", "p2", "p3", "p4"]) and "Kanjivaram Maroon" in line and gloss == "Here are the photos of Kanjivaram Maroon."
+
+
+def test_no_single_item_means_the_usual_reply_and_a_log_row_that_says_nothing_to_send() -> None:
+    for text in ("please send photos of the green saree", "please send photos", "please send photos of the purple one"):
+        sor, repo, drafter, result = sending(text)
+        assert sor.submitted == [] and drafter.asked and result.answered == 1, text
+        assert sor.logged == [("photos", [], "not_sent", "nothing_to_send")], text
+
+
+def test_the_catalogue_goes_as_the_first_photo_of_up_to_four_items() -> None:
+    sor, _, drafter, result = sending("send me your catalogue")
+    assert result.answered == 1 and drafter.asked == []
+    assert sor.submitted[0][0] == "catalogue" and sor.submitted[0][4] == ["p1", "p5", "p6"] and sor.submitted[0][1].startswith("Here is a look at our catalogue")
+    assert sor.logged[0][0] == "catalogue" and sor.logged[0][2] == "sent"
+
+
+def test_a_switch_that_is_off_or_money_in_the_message_sends_nothing() -> None:
+    sor, _, drafter, _ = sending("please send photos of the kanjivaram maroon saree", on=("catalogue",))
+    assert sor.submitted == [] and sor.logged == [("photos", [], "not_sent", "type_off")] and drafter.asked
+    sor, _, _, result = sending("send photos of the kanjivaram maroon saree and the best price please")
+    assert sor.submitted == [] and result.held == 1 and sor.logged[0][2:] == ("asked_you", "money")
+
+
+def test_an_outbox_that_holds_or_refuses_the_photos_is_logged_and_never_sent_twice() -> None:
+    sor = SorRepo(on=("photos",))
+    sor.items = [MAROON]
+    sor.answer = {"outcome": "submitted", "message": {"status": "needs_approval"}}
+    repo = FakeRepo([msg("please send photos of the kanjivaram maroon saree")])
+    result = AutoReplyRunner(repo, FakeDrafter(DRAFT), send_on_request=SendOnRequestFlow(sor)).run("tok")  # type: ignore[arg-type]
+    assert result.answered == 1 and sor.logged[0][2:] == ("asked_you", None), "held by the outbox for approval: not a money reason"
+    sor.answer = {"outcome": "submitted", "message": {"status": "needs_approval", "reason": "money"}}
+    sor.logged.clear()
+    AutoReplyRunner(FakeRepo([msg("please send photos of the kanjivaram maroon saree")]), FakeDrafter(DRAFT), send_on_request=SendOnRequestFlow(sor)).run("tok")  # type: ignore[arg-type]
+    assert sor.logged[0][2:] == ("asked_you", "money")
+    sor.answer = {"outcome": "skipped", "sqlstate": "P0001"}
+    sor.logged.clear()
+    repo = FakeRepo([msg("please send photos of the kanjivaram maroon saree")])
+    AutoReplyRunner(repo, FakeDrafter(DRAFT), send_on_request=SendOnRequestFlow(sor)).run("tok")  # type: ignore[arg-type]
+    assert sor.logged[0][2:] == ("not_sent", "no_permission")
+
+
+def test_a_failing_send_leaves_the_usual_reply() -> None:
+    sor = SorRepo(on=("photos",))
+    sor.items = [MAROON]
+    sor.fail = "submit"
+    repo = FakeRepo([msg("please send photos of the kanjivaram maroon saree")])
+    drafter = FakeDrafter(DRAFT)
+    result = AutoReplyRunner(repo, drafter, send_on_request=SendOnRequestFlow(sor)).run("tok")  # type: ignore[arg-type]
+    assert result.answered == 1 and drafter.asked and sor.logged == []

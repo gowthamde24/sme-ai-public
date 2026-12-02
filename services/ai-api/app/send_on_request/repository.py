@@ -21,6 +21,8 @@ class SendOnRequestRepository(Protocol):
     def worker_settings(self, token: str, tenant_id: uuid.UUID) -> dict[str, Any]: ...
     def worker_log(self, token: str, tenant_id: uuid.UUID, lead_id: uuid.UUID, kind: str, what: list[str], outcome: str, reason: str | None) -> dict[str, Any]: ...
     def worker_sent_today(self, token: str, tenant_id: uuid.UUID, lead_id: uuid.UUID) -> int: ...
+    def worker_items(self, token: str, tenant_id: uuid.UUID) -> list[dict[str, Any]]: ...
+    def worker_submit(self, token: str, enquiry_id: uuid.UUID, kind: str, text: str, language: str, gloss_en: str | None, photo_ids: list[str]) -> dict[str, Any]: ...
 
 
 class PostgrestSendOnRequestRepository:
@@ -57,3 +59,9 @@ class PostgrestSendOnRequestRepository:
     def worker_sent_today(self, token: str, tenant_id: uuid.UUID, lead_id: uuid.UUID) -> int:
         out = self._rpc.call(token, "scheduler_send_on_request_sent_today", {"p_tenant_id": str(tenant_id), "p_lead_id": str(lead_id)})
         return out if isinstance(out, int) and not isinstance(out, bool) and out >= 0 else 10**6   # an unreadable count is over any limit
+
+    def worker_items(self, token: str, tenant_id: uuid.UUID) -> list[dict[str, Any]]:
+        return self._rpc.array(token, "scheduler_send_on_request_items", {"p_tenant_id": str(tenant_id)})
+
+    def worker_submit(self, token: str, enquiry_id: uuid.UUID, kind: str, text: str, language: str, gloss_en: str | None, photo_ids: list[str]) -> dict[str, Any]:
+        return self._rpc.object(token, "scheduler_send_on_request_submit", {"p_enquiry_id": str(enquiry_id), "p_kind": kind, "p_text": text, "p_language": language, "p_gloss_en": gloss_en, "p_photo_ids": photo_ids})
