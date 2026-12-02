@@ -117,3 +117,30 @@ def test_a_bad_cursor_or_limit_is_refused() -> None:
     assert client.get(f"{URL}/log?cursor=not-a-cursor", headers=auth("a_owner")).status_code == 422
     assert client.get(f"{URL}/log?limit=0", headers=auth("a_owner")).status_code == 422
     assert client.get(f"{URL}/log?limit=101", headers=auth("a_owner")).status_code == 422
+
+
+def test_today_shows_one_server_sentence_only_when_something_went_and_only_to_the_right_roles() -> None:
+    class Counting(Repo):
+        n = 0
+
+        def today_count(self, token: str, tenant: uuid.UUID) -> int:
+            if self.n < 0:
+                raise RuntimeError("down")
+            return self.n
+
+    from tests.test_today_routes import world as today_world
+
+    _, today_repo = today_world()
+    repo = Counting()
+    client, _ = make_client(today=today_repo, send_on_request=repo)
+    today = f"/v1/tenants/{TENANT_A.id}/today"
+    assert client.get(today, headers=auth("a_owner")).json()["sent_on_request"] is None, "nothing went: no line"
+    repo.n = 3
+    got = client.get(today, headers=auth("a_owner")).json()["sent_on_request"]
+    assert got == {"count": 3, "sentence": "3 sent on request today"}
+    assert client.get(today, headers=auth("a_sales")).json()["sent_on_request"] == got
+    assert client.get(today, headers=auth("a_viewer")).json()["sent_on_request"] is None, "a Viewer sees no line"
+    repo.n = -1
+    assert client.get(today, headers=auth("a_owner")).status_code == 200, "a failing count never breaks Today"
+    off, _ = make_client(today=today_repo)
+    assert off.get(today, headers=auth("a_owner")).json()["sent_on_request"] is None, "flag off: no line"

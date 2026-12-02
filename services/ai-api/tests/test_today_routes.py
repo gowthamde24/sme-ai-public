@@ -238,7 +238,7 @@ def test_the_percent_read_refuses_a_shape_that_is_not_the_contract() -> None:
 def test_today_matches_the_contract() -> None:
     client, _ = world()
     body = client.get(f"/v1/tenants/{TENANT_A.id}/today", headers=auth("a_owner")).json()
-    assert set(body) == {"cards", "needs_you", "recent"}
+    assert set(body) == {"cards", "needs_you", "recent", "sent_on_request"} and body["sent_on_request"] is None
     assert body["cards"] == {"waiting": 1, "money_held_paise": 0, "orders_open": 1}
     item = body["needs_you"][0]
     assert set(item) == {

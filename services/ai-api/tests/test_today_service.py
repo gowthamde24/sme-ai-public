@@ -207,6 +207,7 @@ def test_an_empty_business_is_all_zero_and_empty() -> None:
         "cards": {"waiting": 0, "money_held_paise": 0, "orders_open": 0},
         "needs_you": [],
         "recent": [],
+        "sent_on_request": None,
     }
 
 

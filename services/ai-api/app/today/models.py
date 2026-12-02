@@ -110,10 +110,16 @@ class RecentStep(_Out):
     target: Target
 
 
+class SentOnRequestLine(_Out):
+    count: int
+    sentence: str   # a server sentence, e.g. "3 sent on request today" (docs/contracts/send-on-request.md)
+
+
 class TodayOut(_Out):
     cards: TodayCards
     needs_you: list[NeedsYouItem]
     recent: list[RecentStep]
+    sent_on_request: SentOnRequestLine | None = None   # only while SEND_ON_REQUEST is on and something went today; no new card type
 
 
 class AiUsageOut(_Out):

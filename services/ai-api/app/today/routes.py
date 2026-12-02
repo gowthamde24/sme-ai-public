@@ -36,6 +36,7 @@ from app.today.models import (
     AiUsageWeekOut,
     BriefingOut,
     NavCountsOut,
+    SentOnRequestLine,
     TodayOut,
 )
 
@@ -65,6 +66,19 @@ def _attach_numbers(runtime: Runtime, ctx: TenantContext, out: TodayOut) -> None
         item.call_back = numbers.get(item.target.id)
 
 
+def _attach_sent_on_request(runtime: Runtime, ctx: TenantContext, out: TodayOut) -> None:
+    """"3 sent on request today": one server sentence, only for Owner, Admin and Sales, only while SEND_ON_REQUEST is on and at least one went (or was queued) today. A failing read leaves Today as it was."""
+    repo = getattr(runtime, "send_on_request", None)
+    if repo is None or ctx.role not in (Role.OWNER, Role.ADMIN, Role.SALES):
+        return
+    try:
+        n = int(repo.today_count(ctx.principal.token, ctx.tenant.id))
+    except Exception:  # noqa: BLE001 - Today never fails because of a count
+        return
+    if n > 0:
+        out.sent_on_request = SentOnRequestLine(count=n, sentence=f"{n} sent on request today")
+
+
 @router.get("/today", response_model=TodayOut)
 def get_today(ctx: AnyMember, runtime: RuntimeDep) -> TodayOut:
     """What waits for the caller, money held on closed orders, open orders, the last five steps.
@@ -73,6 +87,7 @@ def get_today(ctx: AnyMember, runtime: RuntimeDep) -> TodayOut:
     """
     out = service.shape_today(_repo(runtime).today_summary(ctx.principal.token, ctx.tenant.id))
     _attach_numbers(runtime, ctx, out)
+    _attach_sent_on_request(runtime, ctx, out)
     return out
 
 
