@@ -82,7 +82,7 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-const WORDS: SampleWords = { groupIn: "Calls your assistant answers", groupOut: "Calling your leads: coming soon", groupOutNote: "Not available yet.", tagIn: "Inbound", tagOut: "Outbound · coming soon", langAria: "Language", dot: "Sample {n} of {total}", voices: "{first} and {second}: voices you can choose in Stack19.", play: "Play", pause: "Pause", seek: "Position in the recording", time: "{at} of {total}", show: "Read the words", hide: "Hide the words", label: "Sample. Both voices are AI.", failed: "Could not play.", who: { assistant: "Assistant (AI)", customer: "Customer (AI voice, made up)" } };
+const WORDS: SampleWords = { groupIn: "Calls your assistant answers", groupOut: "Calling your leads: coming soon", groupOutNote: "Not available yet.", tagIn: "Inbound", tagOut: "Outbound · coming soon", langAria: "Language", langAll: "All languages", prev: "Previous sample", next: "Next sample", dot: "Sample {n} of {total}", voices: "{first} and {second}: voices you can choose in Stack19.", play: "Play", pause: "Pause", seek: "Position in the recording", time: "{at} of {total}", show: "Read the words", hide: "Hide the words", label: "Sample. Both voices are AI.", failed: "Could not play.", who: { assistant: "Assistant (AI)", customer: "Customer (AI voice, made up)" } };
 const two = () => parseSampleManifest(manifest(entry("a"), entry("b", { language: "en", title: { en: "An English call" } })), here);
 const played = () => parseSampleManifest(manifest(entry("a"), entry("b", { title: { en: "A second call" } })), here) as unknown as SampleCall[]; // two in one language: the selector shows one language at a time // (what the player gets: every title filled in, as these entries' are)
 
@@ -194,20 +194,41 @@ describe("the manifest's direction, business type and voices (the planner's Hear
     const out = renderToStaticMarkup(<V9SampleCalls t={siteT("en")} lang="en" samples={two()} />);
     expect(out).not.toContain("tuned by Stack19");
   });
-  it("the language selector: a chip for each language that has a sample, with its count; it starts on the page's language, picking another shows only that language's cards", () => {
+  it("the language selector: 'All languages' first with the total, then a chip for each language with its count; to start with EVERY sample is shown, the visitor's language first; a chip narrows to one language, All brings the rest back", () => {
     const samples = parseSampleManifest(manifest(typed("te-1"), typed("te-2", { direction: "outgoing" }), typed("en-1", { language: "en", title: { en: "An English call" } })), here) as unknown as SampleCall[];
-    render(<SampleCallsClient samples={samples} words={WORDS} titleLang="en" pageLang="te" types={[{ id: "clinic", label: "Clinics" }]} />);
+    render(<SampleCallsClient samples={samples} words={WORDS} titleLang="en" pageLang="en" types={[{ id: "clinic", label: "Clinics" }]} />);
     const group = screen.getByRole("group", { name: "Language" });
-    expect(within(group).getAllByRole("button").map((b) => b.textContent)).toEqual(["తెలుగు 2", "English 1"]);
-    expect(within(group).getByRole("button", { name: /తెలుగు/ })).toHaveAttribute("aria-pressed", "true");
+    expect(within(group).getAllByRole("button").map((b) => b.textContent)).toEqual(["All languages 3", "తెలుగు 2", "English 1"]);
+    expect(within(group).getByRole("button", { name: /All languages/ })).toHaveAttribute("aria-pressed", "true");
+    // the English one first (the visitor's language), then the others; incoming before outgoing as always
+    expect([...document.querySelectorAll("[data-sample]")].map((e) => e.getAttribute("data-sample"))).toEqual(["en-1", "te-1", "te-2"]);
+    fireEvent.click(within(group).getByRole("button", { name: /తెలుగు/ }));
     expect([...document.querySelectorAll("[data-sample]")].map((e) => e.getAttribute("data-sample"))).toEqual(["te-1", "te-2"]);
     fireEvent.click(within(group).getByRole("button", { name: /English/ }));
     expect([...document.querySelectorAll("[data-sample]")].map((e) => e.getAttribute("data-sample"))).toEqual(["en-1"]);
+    fireEvent.click(within(group).getByRole("button", { name: /All languages/ }));
+    expect(document.querySelectorAll("[data-sample]")).toHaveLength(3);
     cleanup();
     render(<SampleCallsClient samples={samples.filter((x) => x.language === "te")} words={WORDS} titleLang="en" />);
     expect(screen.queryByRole("group", { name: "Language" })).toBeNull();
   });
-  it("without the page's language among the samples the selector starts on the language with most; each card has its business type, an Inbound or Outbound tag, a picture of the sound and, with more than one card in a row, a dot for each", () => {
+  it("a row of cards has arrows (and dots) so no card is cut off without a clue; the arrow at the end of the row is off", () => {
+    const samples = parseSampleManifest(manifest(typed("a"), typed("b"), typed("c")), here) as unknown as SampleCall[];
+    render(<SampleCallsClient samples={samples} words={WORDS} titleLang="en" pageLang="te" />);
+    const prev = screen.getByRole("button", { name: "Previous sample" });
+    const next = screen.getByRole("button", { name: "Next sample" });
+    expect(prev).toBeDisabled();
+    expect(next).toBeEnabled();
+    fireEvent.click(next);
+    expect(prev).toBeEnabled();
+    fireEvent.click(next);
+    expect(next).toBeDisabled();
+    expect(screen.getAllByRole("button", { name: /^Sample \d of 3$/ })).toHaveLength(3);
+    cleanup();
+    render(<SampleCallsClient samples={[samples[0]]} words={WORDS} titleLang="en" pageLang="te" />);
+    expect(screen.queryByRole("button", { name: "Next sample" })).toBeNull(); // one card: nothing to move
+  });
+  it("each card has its business type, an Inbound or Outbound tag, a picture of the sound and, with more than one card in a row, a dot for each", () => {
     const samples = parseSampleManifest(manifest(typed("a"), typed("b"), typed("c", { direction: "outgoing" })), here) as unknown as SampleCall[];
     render(<SampleCallsClient samples={samples} words={WORDS} titleLang="en" pageLang="hi" types={[{ id: "clinic", label: "Clinics" }]} />);
     const a = document.querySelector('[data-sample="a"]') as HTMLElement;

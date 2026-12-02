@@ -1457,6 +1457,12 @@
     .v9 .smp-list { list-style: none; margin: 0 auto; padding: 4px 2px 8px; max-width: 1000px; display: flex; gap: 20px; align-items: flex-start; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; }
     .v9 .smp-list::-webkit-scrollbar { display: none; }
     .v9 .smp-list > .smp { flex: 0 0 min(88%, 400px); scroll-snap-align: start; }
+    .v9 .smp-row { position: relative; max-width: 1000px; margin: 0 auto; }
+    .v9 .smp-arrow { position: absolute; top: 120px; width: 44px; height: 44px; border-radius: 50%; border: 1px solid var(--line); background: #fff; display: grid; place-items: center; cursor: pointer; box-shadow: 0 2px 8px rgba(0,0,0,.12); z-index: 1; }
+    .v9 .smp-arrow:disabled { opacity: 0; pointer-events: none; }
+    .v9 .smp-arrow svg { width: 20px; height: 20px; fill: none; stroke: var(--ink); stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
+    .v9 .smp-arrow-prev { left: -14px; }
+    .v9 .smp-arrow-next { right: -14px; }
     .v9 .smp-dots { display: flex; justify-content: center; gap: 4px; margin-top: 6px; }
     .v9 .smp-dot { width: 24px; height: 24px; padding: 0; border: 0; background: transparent; cursor: pointer; display: grid; place-items: center; }
     .v9 .smp-dot::before { content: ""; width: 10px; height: 10px; border-radius: 50%; background: var(--line); }

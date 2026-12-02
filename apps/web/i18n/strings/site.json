@@ -17062,5 +17062,47 @@
   },
   "ta": "Car showrooms",
   "until_read": true
+ },
+ "v9.smp.lang.all": {
+  "en": "All languages",
+  "te": "అన్ని భాషలు",
+  "hi": "सभी भाषाएँ",
+  "kn": "ಎಲ್ಲಾ ಭಾಷೆಗಳು",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft",
+   "ta": "draft"
+  },
+  "ta": "All languages",
+  "until_read": true
+ },
+ "v9.smp.prev": {
+  "en": "Previous sample",
+  "te": "ముందటి శాంపిల్",
+  "hi": "पिछला सैंपल",
+  "kn": "ಹಿಂದಿನ ಸ್ಯಾಂಪಲ್",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft",
+   "ta": "draft"
+  },
+  "ta": "Previous sample",
+  "until_read": true
+ },
+ "v9.smp.next": {
+  "en": "Next sample",
+  "te": "తర్వాతి శాంపిల్",
+  "hi": "अगला सैंपल",
+  "kn": "ಮುಂದಿನ ಸ್ಯಾಂಪಲ್",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft",
+   "ta": "draft"
+  },
+  "ta": "Next sample",
+  "until_read": true
  }
 }

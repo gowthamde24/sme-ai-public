@@ -14,6 +14,8 @@ export type SampleWords = {
   /** "Inbound" */ tagIn: string;
   /** "Outbound · coming soon" */ tagOut: string;
   /** "Language" (the selector's name) */ langAria: string;
+  /** "All languages" (the first chip: every sample, the visitor's language first) */ langAll: string;
+  /** "Previous" / "Next" (the arrows of a row of cards) */ prev: string; next: string;
   /** "Sample {n} of {total}" (a carousel dot) */ dot: string;
   /** "{first} and {second}: voices you can choose here, tuned by us ..." */ voices: string;
   play: string; pause: string; seek: string; /** "{at} of {total}" */ time: string; show: string; hide: string; label: string; failed: string; who: Record<SampleSide, string>;
@@ -38,37 +40,46 @@ function bars(id: string): number[] {
 }
 
 /** One row of cards you can swipe (or scroll with the keys), with a dot for each card. */
-function Row({ label, count, dot, children }: { label: string; count: number; dot: string; children: React.ReactNode }) {
+function Row({ label, count, dot, prev, next, children }: { label: string; count: number; dot: string; prev: string; next: string; children: React.ReactNode }) {
   const track = useRef<HTMLUListElement | null>(null);
   const [on, setOn] = useState(0);
   const go = (i: number) => {
-    const kid = track.current?.children[i] as HTMLElement | undefined;
+    const to = Math.min(count - 1, Math.max(0, i));
+    const kid = track.current?.children[to] as HTMLElement | undefined;
     kid?.scrollIntoView?.({ behavior: "smooth", inline: "start", block: "nearest" });
-    setOn(i);
+    setOn(to);
   };
   return (
-    <>
+    <div className="smp-row">
       <ul className="smp-list" ref={track} aria-label={label} onScroll={(e) => {
         const el = e.currentTarget;
         const first = el.children[0] as HTMLElement | undefined;
         if (first) setOn(Math.min(count - 1, Math.max(0, Math.round(el.scrollLeft / (first.offsetWidth + 20)))));
       }}>{children}</ul>
       {count > 1 ? (
-        <div className="smp-dots" role="group" aria-label={label}>
-          {Array.from({ length: count }, (_, i) => (
-            <button key={i} type="button" className="smp-dot" aria-label={dot.replace("{n}", String(i + 1)).replace("{total}", String(count))} aria-current={on === i ? "true" : undefined} onClick={() => go(i)} />
-          ))}
-        </div>
+        <>
+          <button type="button" className="smp-arrow smp-arrow-prev" aria-label={prev} disabled={on === 0} onClick={() => go(on - 1)}>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" /></svg>
+          </button>
+          <button type="button" className="smp-arrow smp-arrow-next" aria-label={next} disabled={on >= count - 1} onClick={() => go(on + 1)}>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7" /></svg>
+          </button>
+          <div className="smp-dots" role="group" aria-label={label}>
+            {Array.from({ length: count }, (_, i) => (
+              <button key={i} type="button" className="smp-dot" aria-label={dot.replace("{n}", String(i + 1)).replace("{total}", String(count))} aria-current={on === i ? "true" : undefined} onClick={() => go(i)} />
+            ))}
+          </div>
+        </>
       ) : null}
-    </>
+    </div>
   );
 }
 
 export function SampleCallsClient({ samples, words, titleLang, types = [], pageLang }: { samples: readonly SampleCall[]; words: SampleWords; titleLang: string; /** the business types the cards name: id -> the word */ types?: readonly { id: string; label: string }[]; /** the page's language: the selector starts on it when it has samples, else on the language with most */ pageLang?: string }) {
   const langs = SAMPLE_LANG_ORDER.filter((l) => samples.some((x) => x.language === l));
-  const most = [...langs].sort((x, y) => samples.filter((q) => q.language === y).length - samples.filter((q) => q.language === x).length)[0] ?? null;
+  // every sample is shown to start with, the visitor's language first (never a view of one sample for a visitor whose language has few); a chip narrows it to one language
   const [picked, setPicked] = useState<SampleCallLang | null>(null);
-  const only: SampleCallLang | null = picked ?? (langs.find((l) => l === pageLang) ?? most);
+  const only: SampleCallLang | null = picked;
   const [current, setCurrent] = useState<string | null>(null);
   const [playing, setPlaying] = useState(false);
   const [at, setAt] = useState(0);
@@ -117,7 +128,8 @@ export function SampleCallsClient({ samples, words, titleLang, types = [], pageL
     setAt(to);
   };
 
-  const shown = samples.filter((x) => x.language === only);
+  const first = (x: SampleCall) => (x.language === pageLang ? 0 : 1);
+  const shown = only ? samples.filter((x) => x.language === only) : [...samples].sort((a, b) => first(a) - first(b));
   const incoming = shown.filter((x) => x.direction === "incoming");
   const outgoing = shown.filter((x) => x.direction === "outgoing");
   const card = (s: SampleCall) => {
@@ -168,6 +180,9 @@ export function SampleCallsClient({ samples, words, titleLang, types = [], pageL
     <div className="smp-groups">
       {langs.length > 1 ? (
         <div className="smp-filter" role="group" aria-label={words.langAria}>
+          <button type="button" className="smp-chip" aria-pressed={only === null} onClick={() => setPicked(null)}>
+            {words.langAll} <span className="smp-count">{samples.length}</span>
+          </button>
           {langs.map((l) => (
             <button key={l} type="button" className="smp-chip" lang={l} aria-pressed={only === l} onClick={() => setPicked(l)}>
               {SAMPLE_LANG_NAMES[l]} <span className="smp-count">{samples.filter((x) => x.language === l).length}</span>
@@ -178,14 +193,14 @@ export function SampleCallsClient({ samples, words, titleLang, types = [], pageL
       {incoming.length > 0 ? (
         <section aria-label={words.groupIn} data-group="incoming">
           <h3 className="smp-group">{words.groupIn}</h3>
-          <Row label={words.groupIn} count={incoming.length} dot={words.dot}>{incoming.map(card)}</Row>
+          <Row label={words.groupIn} count={incoming.length} dot={words.dot} prev={words.prev} next={words.next}>{incoming.map(card)}</Row>
         </section>
       ) : null}
       {outgoing.length > 0 ? (
         <section aria-label={words.groupOut} data-group="outgoing">
           <h3 className="smp-group">{words.groupOut}</h3>
           <p className="smp-group-note">{words.groupOutNote}</p>
-          <Row label={words.groupOut} count={outgoing.length} dot={words.dot}>{outgoing.map(card)}</Row>
+          <Row label={words.groupOut} count={outgoing.length} dot={words.dot} prev={words.prev} next={words.next}>{outgoing.map(card)}</Row>
         </section>
       ) : null}
     </div>
