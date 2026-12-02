@@ -133,7 +133,7 @@ describe("the table", () => {
 });
 
 describe("the live strip", () => {
-  it("the real circle, 'N live now', each caller as 'name · outbound · 0:42' with a timer that counts on, Listen and 'Open <first name>'", () => {
+  it("the real circle, 'N live now', each caller as 'name · outbound · 0:42' with a timer that counts on, and 'Open <first name>'; no Listen", () => {
     vi.useFakeTimers();
     render(<LiveStrip words={W} calls={[{ id: id(1), who: "Ravi Kumar", direction: "outbound", elapsedS: 42, answered: true, href: `${BASE}/calls/${id(1)}` }, { id: id(2), who: "Sita", direction: "inbound", elapsedS: 0, answered: false, href: `${BASE}/calls/${id(2)}` }]} />);
     const strip = document.querySelector('[data-part="live-strip"]') as HTMLElement;
@@ -144,15 +144,14 @@ describe("the live strip", () => {
     expect(strip.querySelector(`[data-live-call="${id(2)}"]`)).toHaveTextContent("Sita · incoming · Ringing");
     expect(within(strip).getByRole("link", { name: "Open Ravi Kumar" })).toHaveAttribute("href", `${BASE}/calls/${id(1)}`);
     expect(within(strip).getByRole("link", { name: "Sita" })).toHaveAttribute("href", `${BASE}/calls/${id(2)}`);
-    expect(within(strip).getByRole("button", { name: "Listen" })).toBeInTheDocument();
+    expect(within(strip).queryByRole("button")).toBeNull(); // no Listen: the API cannot stream a call, and a control that does nothing is not shown (owner, 2 Dec 2026)
     act(() => void vi.advanceTimersByTime(3000));
     expect(first).toHaveTextContent("0:45");
   });
-  it("Listen is a sample: it says so and plays nothing", () => {
+  it("there is no Listen control and no \"sample\" note: nothing in the strip pretends to play a call", () => {
     render(<LiveStrip words={W} calls={[{ id: id(1), who: "Ravi", direction: "inbound", elapsedS: 1, answered: true, href: "/x" }]} />);
-    fireEvent.click(screen.getByRole("button", { name: "Listen" }));
-    expect(screen.getByRole("button", { name: "Listening" })).toHaveAttribute("aria-pressed", "true");
-    expect(screen.getByText(/Listening is a sample here/)).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Listen/ })).toBeNull();
+    expect(screen.queryByText(/is a sample here/)).toBeNull();
     expect(document.querySelector("audio")).toBeNull();
   });
   it("draws nothing when no call is live", () => {
@@ -285,7 +284,7 @@ describe("the panel's lower part (outcome, recording, transcript, buttons)", () 
 describe("the live panel", () => {
   const LIVE = parseCallDetail({ ...base, who: "Ravi Kumar", id: id(1), live: true, state: "in_progress", answered_at: "2026-11-13T04:00:00Z", elapsed_s: 42, transcript: [{ who: "assistant", text: "Namaste!", t: 1 }, { who: "caller", text: "Hello", t: 3 }], correction: null, can_take_over: true, category: null, outcome: null }, id(1));
   const controls = (over = {}) => ({ whisper: vi.fn(async () => ({ ok: true as const })), end: vi.fn(async () => ({ ok: true as const })), takeOver: { url: "wss://example.test/take-over", tokenUrl: `${BASE}/calls/${id(1)}/take-over-token` }, ringing: false, ...over });
-  it("the orb, the clock, what is being said, and Listen, Whisper, Take over, End; no Teach this, no recording", async () => {
+  it("the orb, the clock, what is being said, and Whisper, Take over, End; no Listen, no Teach this, no recording", async () => {
     render(panel({ call: LIVE, timeline: null, liveControls: controls() }));
     const p = document.querySelector('[data-part="call-panel"]') as HTMLElement;
     expect(p).toHaveAttribute("data-live", "1");
@@ -294,7 +293,7 @@ describe("the live panel", () => {
     expect(p.querySelector('[data-status="live"]')).toHaveTextContent("Live");
     expect(p).toHaveTextContent("Being said now");
     const ctl = p.querySelector('[data-part="live-controls"]') as HTMLElement;
-    expect(within(ctl).getByRole("button", { name: "Listen" })).toBeInTheDocument();
+    expect(within(ctl).queryByRole("button", { name: /Listen/ })).toBeNull();
     expect(within(ctl).getByRole("button", { name: "Take over (you talk)" })).toBeInTheDocument();
     expect(within(ctl).getByRole("button", { name: "End call" })).toBeInTheDocument();
     expect(within(ctl).getByLabelText("Whisper to your assistant")).toBeInTheDocument();
@@ -324,7 +323,7 @@ describe("the live panel", () => {
     expect(screen.queryByLabelText("Whisper to your assistant")).toBeNull();
     expect(screen.queryByRole("button", { name: "End call" })).toBeNull();
     expect(screen.queryByRole("button", { name: /Take over/ })).toBeNull();
-    expect(screen.getByRole("button", { name: "Listen" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Listen/ })).toBeNull();
   });
 });
 

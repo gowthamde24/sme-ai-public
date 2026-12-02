@@ -32,7 +32,6 @@ table:
 ## Priya S. (synthetic)
 Incoming · 6 Oct, 10:40 am · Telugu · Test call Live 0:42
 {label="Controls for this live call"}
-[button type=button: Listen]
 [button type=button: End call]
 form:
 Whisper to your assistant

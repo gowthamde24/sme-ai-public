@@ -94766,44 +94766,11 @@
    "kn": "reviewed"
   }
  },
- "calls6.live.listen": {
-  "en": "Listen",
-  "te": "వినండి",
-  "hi": "सुनें",
-  "kn": "ಕೇಳಿ",
-  "status": {
-   "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed"
-  }
- },
- "calls6.live.listening": {
-  "en": "Listening",
-  "te": "వింటున్నారు",
-  "hi": "सुन रहे हैं",
-  "kn": "ಕೇಳುತ್ತಿದ್ದೀರಿ",
-  "status": {
-   "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed"
-  }
- },
  "calls6.live.open": {
   "en": "Open",
   "te": "తెరవండి",
   "hi": "खोलें",
   "kn": "ತೆರೆಯಿರಿ",
-  "status": {
-   "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed"
-  }
- },
- "calls6.live.listen.note": {
-  "en": "Listening is a sample here: no sound plays yet.",
-  "te": "ఇక్కడ వినడం ఒక శాంపిల్: ఇంకా సౌండ్ రాదు.",
-  "hi": "यहाँ सुनना सिर्फ़ सैंपल है: अभी आवाज़ नहीं आती।",
-  "kn": "ಇಲ್ಲಿ ಕೇಳುವುದು ಒಂದು ಸ್ಯಾಂಪಲ್: ಇನ್ನೂ ಶಬ್ದ ಬರುವುದಿಲ್ಲ.",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
@@ -95689,29 +95656,6 @@
    "hi": "reviewed",
    "kn": "reviewed"
   }
- },
- "chats6.attach": {
-  "en": "Attach",
-  "te": "అటాచ్ చేయండి",
-  "hi": "अटैच करें",
-  "kn": "ಅಟ್ಯಾಚ್ ಮಾಡಿ",
-  "status": {
-   "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed"
-  }
- },
- "chats6.attach.note": {
-  "en": "Attaching is a sample here: nothing is attached or sent.",
-  "te": "ఇక్కడ అటాచ్ చేయడం శాంపిల్ మాత్రమే: ఏదీ అటాచ్ చేయం, పంపం.",
-  "hi": "यहाँ अटैच करना सिर्फ़ सैंपल है: कुछ अटैच नहीं होता और कुछ भेजा नहीं जाता।",
-  "kn": "ಅಟ್ಯಾಚ್ ಮಾಡುವುದು ಇಲ್ಲಿ ಸ್ಯಾಂಪಲ್ ಮಾತ್ರ: ಏನೂ ಅಟ್ಯಾಚ್ ಆಗುವುದಿಲ್ಲ, ಕಳುಹಿಸುವುದೂ ಇಲ್ಲ.",
-  "status": {
-   "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed"
-  },
-  "humanOnly": true
  },
  "chats6.card.title": {
   "en": "Customer",

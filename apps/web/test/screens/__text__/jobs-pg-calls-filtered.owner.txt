@@ -33,7 +33,6 @@ Show calls that came in on
 {label="1 live now"}
 {role=status} 1 live now
 - [Ravi Kumar (synthetic)](/app/tenants/22222222-2222-2222-2222-222222222222/calls/99999999-9999-4999-8999-999999999932?status=no_answer&when=7d&q=sita) · incoming · 0:42
-[button type=button: Listen]
 [Open Ravi Kumar (synthetic)](/app/tenants/22222222-2222-2222-2222-222222222222/calls/99999999-9999-4999-8999-999999999932?status=no_answer&when=7d&q=sita)
 caption: Your calls, newest first
 table:
@@ -43,7 +42,6 @@ table:
 ## Priya S. (synthetic)
 Incoming · 6 Oct, 10:40 am · Telugu · Test call Live 0:42
 {label="Controls for this live call"}
-[button type=button: Listen]
 [button type=button: End call]
 form:
 Whisper to your assistant
