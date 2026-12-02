@@ -184,6 +184,7 @@ class Runtime:
     sell_lists: Any = None   # WHAT_YOU_SELL_LISTS: the lists' repository; None: 404
     employees: Any = None   # EMPLOYEES: the repository; None: 404
     send_on_request: Any = None   # SEND_ON_REQUEST: the repository; None: 404
+    me_style: Any = None   # how the assistant talks to ME (per user); None = 404
     setup_flow: Any = None   # SETUP_FLOW: the SetupFlowService; None = off
     outgoing: Any = None   # EMPLOYEES: the call-list service; None = off
     wa_providers: Any = None   # WA_PROVIDERS: the ProviderService; None = off

@@ -158,6 +158,8 @@ from app.hardening.observe import Metrics, ObserveMiddleware, install_logging
 from app.hardening.ops_routes import build_router as build_ops_router
 from app.hardening.originlock import OriginLockMiddleware
 from app.hardening.ratelimit import RateLimitMiddleware
+from app.how_speaks.me_style import MeStyleRepository
+from app.how_speaks.me_style import router as me_style_router
 from app.how_speaks.routes import router as how_speaks_router
 from app.insights.routes import PostgrestInsights
 from app.insights.routes import router as insights_router
@@ -851,6 +853,7 @@ def build_runtime(settings: Settings) -> Runtime | None:
         wa_providers=_provider_service(settings, workspace_secrets),
         outgoing=_outgoing_service(settings, config, key_ring),
         setup_flow=_setup_flow_service(settings, config),
+        me_style=MeStyleRepository(config.rest_url, config.anon_key),
         send_on_request=(
             PostgrestSendOnRequestRepository(config.rest_url, config.anon_key)
             if settings.send_on_request
@@ -1888,6 +1891,7 @@ def create_app(settings: Settings | None = None, *, runtime: Runtime | None = No
     app.include_router(wa_providers_router)
     app.include_router(outgoing_router)
     app.include_router(setup_flow_router)
+    app.include_router(me_style_router)
     app.include_router(price_asks_router)
     app.include_router(marks_messages_router)
     app.include_router(materials_public_router)
