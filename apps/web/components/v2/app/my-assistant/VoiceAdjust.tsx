@@ -18,7 +18,7 @@ const STYLE_WORDS: Record<Exclude<OptionStyle, "auto">, string> = { friendly: "v
 /** One choice among several: the chosen one is FILLED and has a tick (never colour alone), at least 44 px high, so it reads at 360 px and under a thumb. */
 function Choice({ on, label, onClick, disabled }: { on: boolean; label: string; onClick: () => void; disabled: boolean }) {
   return (
-    <button type="button" role="radio" aria-checked={on} disabled={disabled} onClick={onClick} className={`min-h-11 rounded-md border px-2 py-1 text-[14px] font-semibold leading-tight disabled:opacity-60 ${on ? "border-ink bg-ink text-bg" : "border-edge bg-surface text-ink hover:bg-surface-2"}`}>
+    <button type="button" role="radio" aria-checked={on} disabled={disabled} onClick={onClick} className={`min-h-[44px] rounded-md border px-2 py-1 text-[14px] font-semibold leading-tight disabled:opacity-60 ${on ? "border-ink bg-ink text-bg" : "border-edge bg-surface text-ink hover:bg-surface-2"}`}>
       {on ? <span aria-hidden="true">✓ </span> : null}
       {label}
     </button>
@@ -117,7 +117,7 @@ export default function VoiceAdjust({ words, voice, presets, hear, use, onClose 
     if (!r) return null;
     const chosen = stepOf(k, r, opts[k]);
     const steps = stepsFor(k, r);
-    const cols = steps.length >= 5 ? "grid-cols-5" : steps.length === 3 ? "grid-cols-3" : "grid-cols-2";
+    const cols = steps.length >= 5 ? "grid-cols-3 sm:grid-cols-5" : steps.length === 3 ? "grid-cols-3" : "grid-cols-2"; // five buttons wrap 3 + 2 on a phone: one row of five is too narrow for the words at 360 px
     return (
       <div key={k} data-control={k} className="flex flex-col gap-1.5">
         <p id={`vo-${k}`} className="m-0 text-[15px] font-semibold text-ink">

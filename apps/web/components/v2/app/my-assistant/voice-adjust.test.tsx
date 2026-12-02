@@ -89,7 +89,7 @@ describe("Adjust beside a voice: buttons, not sliders (owner, 2 Dec 2026)", () =
     expect(radio("Speed", "Normal").textContent).toContain("✓");
     expect(radio("Speed", "Normal").className).toContain("bg-ink");
     expect(radio("Speed", "Fast").textContent).not.toContain("✓");
-    for (const r of document.querySelectorAll('[role="radio"]')) expect(r.className).toContain("min-h-11");
+    for (const r of document.querySelectorAll('[role="radio"]')) expect(r.className).toContain("min-h-[44px]");
     pick("Speed", "Fast");
     expect(checked("Speed")).toEqual(["Fast"]);
     expect(radio("Speed", "Fast").textContent).toContain("✓");
