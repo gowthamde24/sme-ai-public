@@ -203,13 +203,23 @@ export function streamedToday(i: StreamIn): ReactElement {
   // ---- 3. the rest ----
   const rest = early(Promise.all([v6.band, v6.lower, composed]).then(([band, lower, { data }]) => ({ dayOne: band.dayOne !== null, words: band.words, lower, ready: readyStore(data.store), mockLive: band.mockLive, liveCalls: band.liveCalls })));
   const yourDayNode = settle(rest.then((r): ReactNode => (r.dayOne ? null : <YourDayBox><LazyYourDay view={dayViewOf(now, r.lower, r.ready)} words={r.words} tenantId={tenant} mockLive={r.mockLive} liveCalls={r.liveCalls} /></YourDayBox>)));
-  const workingNode = settle(rest.then((r): ReactNode => (r.dayOne ? null : <WorkingBox><LazyWorkingOn working={r.lower.working} words={r.words} /></WorkingBox>)));
+  // "3 sent on request today" (C1's sent_on_request, a server sentence) belongs with what the assistant is doing: it sits under the "Your assistant is working on" card, not alone above the page
+  const workingNode = settle(
+    Promise.all([rest, todayAsked]).then(
+      ([r, today]): ReactNode =>
+        r.dayOne ? null : (
+          <WorkingBox>
+            <LazyWorkingOn working={r.lower.working} words={r.words} />
+            {today.sentOnRequest ? <p data-part="sent-on-request" lang="en" className="m-0 mt-2 px-1 text-sm text-muted">{today.sentOnRequest.sentence}</p> : null}
+          </WorkingBox>
+        ),
+    ),
+  );
   const visitsNode = settle(rest.then((r): ReactNode => (r.ready ? <VisitsBox><VisitsCard rows={visitRowsOf(r.ready)} t={tt} /></VisitsBox> : null)));
   const resultsNode = settle(rest.then((r): ReactNode => <ResultsBox><ResultsCard stages={r.lower.results.stages} costs={r.lower.results.costs} t={tt} /></ResultsBox>));
 
   // ---- the notices ----
   const sendingNode = settle(Promise.all([todayAsked, demoAsked]).then(([data, demo]): ReactNode => (data.sending?.stopped ? <SendingBanner words={words} demo={demo} /> : null)));
-  const sentNode = settle(todayAsked.then((data): ReactNode => (data.sentOnRequest ? <p data-part="sent-on-request" lang="en" className="m-0 text-sm text-muted">{data.sentOnRequest.sentence}</p> : null)));
   const exampleNode = settle(
     sampleAsked.then((sample): ReactNode => {
       // the "example data" banner (blueprint 3.2) is the first-run offer of a workspace made with a chosen business type; a workspace that existed before business types sees it only while a sample is loaded (so it can be removed)
@@ -234,7 +244,6 @@ export function streamedToday(i: StreamIn): ReactElement {
         <Part of={exampleNode} fallback={null} />
         {i.help}
         <Part of={sendingNode} fallback={null} />
-        <Part of={sentNode} fallback={null} />
         <V6Layout
           band={
             <Part
