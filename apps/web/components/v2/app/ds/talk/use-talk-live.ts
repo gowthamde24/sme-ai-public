@@ -1,6 +1,6 @@
 "use client";
 
-import type { PracticeFollowUp } from "@/lib/browser-voice/protocol";
+import type { PracticeFollowUp, PracticeReply } from "@/lib/browser-voice/protocol";
 import * as React from "react";
 
 import { AskVoiceContext } from "../../today/ask/ask-store";
@@ -17,6 +17,8 @@ export type TalkLive = {
   outcome?: "yes" | "unsure" | null;
   /** A practice call: the to-do a real call would make. Kept like `outcome`. */
   followUp?: PracticeFollowUp | null;
+  /** An outgoing rehearsal: what the person answered. Kept like `outcome`. */
+  reply?: PracticeReply | null;
   /** The bar is a live conversation (true from start() to end()). */
   active: boolean;
   state: TalkState;

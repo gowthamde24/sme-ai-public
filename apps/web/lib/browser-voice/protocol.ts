@@ -25,6 +25,7 @@ export type VoiceSource = { kind: string; label: string };
 
 /** `who` is "owner", "team" or the name the assistant would say. */
 export type PracticeFollowUp = { why: "asked_to_be_called" | "question"; who: string };
+export type PracticeReply = { answer: "yes" | "no" | "maybe" | "unclear"; note: string | null };
 export type ServerMessage =
   | { type: "ready"; sessionId: string; language: VoiceLang; /** practice_call: the call\'s background sound to loop; absent or null = none */ background?: CallBackground | null; sessionSeconds: number | null; daySecondsLeft: number | null; /** The conversation the spoken turns belong to (the written chat's own thread); null from an older API. */ conversationId: string | null }
   | { type: "state"; state: VoiceState; step: Step | null }
@@ -34,7 +35,7 @@ export type ServerMessage =
   /** An ACTION is proposed: the plan waits for the owner's yes (a tap, or a spoken "yes" the API recognises). */
   | { type: "confirm_action"; action: ConfirmAction }
   /** practice_call: what a real call would do with what was just said (nothing is saved in practice): not being called, and/or a to-do for a person (C1's follow-up contract). At least one of the two. */
-  | { type: "practice_outcome"; doNotCall?: "yes" | "unsure"; followUp?: PracticeFollowUp }
+  | { type: "practice_outcome"; doNotCall?: "yes" | "unsure"; followUp?: PracticeFollowUp; /** an outgoing rehearsal (outgoing-employee.md): what the person answered */ reply?: PracticeReply }
   /** The Lead Finder's card (docs/contracts/lead-finder.md 1b): a search's plan waiting for the OK, or its result after a spoken "yes". Read with the same SearchOut reader as the typed chat's. */
   | { type: "lead_finder"; card: LeadFinderCard }
   /** The owner's answer to a plan went through (by tap or by voice). */
@@ -108,7 +109,9 @@ export function parseServerMessage(raw: unknown): ServerMessage | null {
       const why = json.follow_up === "asked_to_be_called" ? ("asked_to_be_called" as const) : json.follow_up === "question" ? ("question" as const) : null;
       const who = typeof json.with === "string" && json.with.trim() !== "" && json.with.trim().length <= 40 ? json.with.trim() : null;
       const followUp = why && who ? { why, who } : null;
-      return doNotCall || followUp ? { type: "practice_outcome", ...(doNotCall ? { doNotCall } : {}), ...(followUp ? { followUp } : {}) } : null;
+      const answer = json.reply === "yes" || json.reply === "no" || json.reply === "maybe" || json.reply === "unclear" ? json.reply : null;
+      const reply: PracticeReply | null = answer ? { answer, note: typeof json.note === "string" && json.note.trim() !== "" ? json.note.trim().slice(0, 200) : null } : null;
+      return doNotCall || followUp || reply ? { type: "practice_outcome", ...(doNotCall ? { doNotCall } : {}), ...(followUp ? { followUp } : {}), ...(reply ? { reply } : {}) } : null;
     }
     case "audio_end":
       return { type: "audio_end", turn: num(json.turn) ?? 0 };
@@ -189,8 +192,8 @@ export function endWordOf(close: { code: number; reason?: string } | null, last:
 /** The messages to the API. `sttLanguage` pins the recogniser to one language (partials come in that script from the first word; absent = the API listens for any language). `mode` "dictate" = words only (no answer, no voice, nothing stored); `conversationId` = the written chat's thread, so typed, dictated and spoken turns are ONE conversation. */
 /** "practice_call" (app v4, C1 #402): the Owner plays a customer and hears the phone assistant exactly as a caller would (the saved training, the inbound opening line); nothing is stored. */
 export type VoiceMode = "live" | "dictate" | "practice_call";
-export const startMessage = (accessToken: string, language: VoiceLang, extra: { mode?: VoiceMode; conversationId?: string | null; sttLanguage?: VoiceLang | null; /** practice_call only: the AI employee who answers (absent or unknown = the main one, as on a real call) */ employeeId?: string | null } = {}): string =>
-  JSON.stringify({ type: "start", access_token: accessToken, language, ...(extra.mode === "practice_call" && extra.employeeId && UUID.test(extra.employeeId) ? { employee_id: extra.employeeId } : {}), ...(extra.mode === "dictate" || extra.mode === "practice_call" ? { mode: extra.mode } : {}), ...(extra.sttLanguage ? { stt_language: extra.sttLanguage } : {}), ...(extra.conversationId && UUID.test(extra.conversationId) ? { conversation_id: extra.conversationId } : {}) });
+export const startMessage = (accessToken: string, language: VoiceLang, extra: { mode?: VoiceMode; conversationId?: string | null; sttLanguage?: VoiceLang | null; /** practice_call only: the AI employee who answers (absent or unknown = the main one, as on a real call) */ employeeId?: string | null; /** practice_call only: rehearse the call this employee would MAKE, to a person of this name (the employee speaks first). Only for an API that has it: an older one would ignore it and answer as on an incoming call. */ rehearse?: { personName: string | null } | null } = {}): string =>
+  JSON.stringify({ type: "start", access_token: accessToken, language, ...(extra.mode === "practice_call" && extra.employeeId && UUID.test(extra.employeeId) ? { employee_id: extra.employeeId } : {}), ...(extra.mode === "practice_call" && extra.rehearse ? { rehearse: "outgoing", person_name: extra.rehearse.personName?.trim().slice(0, 80) || null } : {}), ...(extra.mode === "dictate" || extra.mode === "practice_call" ? { mode: extra.mode } : {}), ...(extra.sttLanguage ? { stt_language: extra.sttLanguage } : {}), ...(extra.conversationId && UUID.test(extra.conversationId) ? { conversation_id: extra.conversationId } : {}) });
 export const BARGE_IN = JSON.stringify({ type: "barge_in" });
 /** "Something made a sound while it spoke": the API pauses the reply and judges it (a cough, "hmm", "haan", "ok" = it resumes after a short quiet; real words = it ends the reply and those words are the next turn). An API that does not know it treats it as a plain barge_in. */
 export const BARGE_IN_VERIFY = JSON.stringify({ type: "barge_in", verify: true });

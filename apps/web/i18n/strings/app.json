@@ -150586,5 +150586,753 @@
    "hi": "reviewed",
    "kn": "reviewed"
   }
+ },
+ "emp.page.tab.calls": {
+  "en": "Calls to people",
+  "te": "వ్యక్తులకు కాల్స్",
+  "hi": "लोगों को कॉल",
+  "kn": "ಜನರಿಗೆ ಕಾಲ್‌ಗಳು",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "emp.calls.sample": {
+  "en": "Simulated: made-up people. Nothing here is saved or phoned.",
+  "te": "Simulated: ఇవి కల్పించిన పేర్లు. ఇక్కడ ఏదీ సేవ్ కాదు, ఎవరికీ ఫోన్ వెళ్ళదు.",
+  "hi": "Simulated: ये बनाए हुए लोग हैं। यहाँ कुछ सेव नहीं होता और किसी को फ़ोन नहीं जाता।",
+  "kn": "Simulated: ಇವು ತಯಾರಿಸಿದ ಹೆಸರುಗಳು. ಇಲ್ಲಿ ಏನೂ ಸೇವ್ ಆಗುವುದಿಲ್ಲ, ಯಾರಿಗೂ ಫೋನ್ ಹೋಗುವುದಿಲ್ಲ.",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "emp.calls.off": {
+  "en": "Calling is not switched on yet. You can practise, and save your list.",
+  "te": "కాలింగ్ ఇంకా ఆన్ చేయలేదు. మీరు ప్రాక్టీస్ చేయవచ్చు, మీ లిస్ట్ సేవ్ చేయవచ్చు.",
+  "hi": "कॉलिंग अभी चालू नहीं हुई है। आप प्रैक्टिस कर सकते हैं और अपनी लिस्ट सेव कर सकते हैं।",
+  "kn": "ಕಾಲಿಂಗ್ ಇನ್ನೂ ಆನ್ ಆಗಿಲ್ಲ. ನೀವು ಪ್ರಾಕ್ಟೀಸ್ ಮಾಡಬಹುದು, ನಿಮ್ಮ ಲಿಸ್ಟ್ ಸೇವ್ ಮಾಡಬಹುದು.",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "emp.calls.goal.title": {
+  "en": "What should {name} call about?",
+  "te": "{name} దేని గురించి కాల్ చేయాలి?",
+  "hi": "{name} किस बारे में कॉल करे?",
+  "kn": "{name} ಯಾವುದರ ಬಗ್ಗೆ ಕಾಲ್ ಮಾಡಬೇಕು?",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "emp.calls.goal.help": {
+  "en": "Say it in your own words. For example: ask how they are and invite them to my birthday party.",
+  "te": "మీ మాటల్లో చెప్పండి. ఉదాహరణకి: ఎలా ఉన్నారో అడిగి, నా బర్త్‌డే పార్టీకి పిలవండి.",
+  "hi": "अपने शब्दों में लिखें। जैसे: उनका हाल पूछें और मेरी बर्थडे पार्टी में बुलाएँ।",
+  "kn": "ನಿಮ್ಮ ಮಾತುಗಳಲ್ಲಿ ಹೇಳಿ. ಉದಾಹರಣೆಗೆ: ಹೇಗಿದ್ದೀರಿ ಎಂದು ಕೇಳಿ, ನನ್ನ ಬರ್ತ್‌ಡೇ ಪಾರ್ಟಿಗೆ ಕರೆಯಿರಿ.",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "emp.calls.goal.label": {
+  "en": "What to call about",
+  "te": "కాల్ దేని గురించి",
+  "hi": "कॉल किस बारे में",
+  "kn": "ಕಾಲ್ ಯಾವುದರ ಬಗ್ಗೆ",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "emp.calls.goal.rules": {
+  "en": "Not allowed: prices, offers to people who do not know you, threats, collecting debts, medical or money advice, or asking for an OTP, ID or bank details.",
+  "te": "ఇవి కుదరవు: ధరలు, మీరు తెలియనివాళ్లకి ఆఫర్లు, బెదిరింపులు, బాకీ వసూలు, మెడికల్ లేదా డబ్బు సలహాలు, OTP, ID లేదా బ్యాంక్ వివరాలు అడగడం.",
+  "hi": "ये मना है: दाम, अनजान लोगों को ऑफ़र, धमकी, उधार वसूली, मेडिकल या पैसे की सलाह, और OTP, ID या बैंक की जानकारी माँगना।",
+  "kn": "ಇವು ಆಗುವುದಿಲ್ಲ: ಬೆಲೆಗಳು, ನಿಮ್ಮನ್ನು ಗೊತ್ತಿಲ್ಲದವರಿಗೆ ಆಫರ್, ಬೆದರಿಕೆ, ಸಾಲ ವಸೂಲಿ, ಮೆಡಿಕಲ್ ಅಥವಾ ಹಣದ ಸಲಹೆ, OTP, ID ಅಥವಾ ಬ್ಯಾಂಕ್ ವಿವರ ಕೇಳುವುದು.",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "emp.calls.goal.clear": {
+  "en": "Clear",
+  "te": "తీసేయండి",
+  "hi": "हटाएँ",
+  "kn": "ತೆಗೆದುಹಾಕಿ",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "emp.calls.err.too_short": {
+  "en": "Write a little more (at least 3 letters).",
+  "te": "ఇంకొంచెం రాయండి (కనీసం 3 అక్షరాలు).",
+  "hi": "थोड़ा और लिखें (कम से कम 3 अक्षर)।",
+  "kn": "ಇನ್ನೂ ಸ್ವಲ್ಪ ಬರೆಯಿರಿ (ಕನಿಷ್ಠ 3 ಅಕ್ಷರ).",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "emp.calls.err.too_long": {
+  "en": "Keep it to 300 letters or less.",
+  "te": "300 అక్షరాల లోపు రాయండి.",
+  "hi": "300 अक्षरों के अंदर लिखें।",
+  "kn": "300 ಅಕ್ಷರಗಳ ಒಳಗೆ ಬರೆಯಿರಿ.",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "emp.calls.err.not_allowed": {
+  "en": "It may not call about this. See what is not allowed below the box.",
+  "te": "దీని గురించి కాల్ చేయడం కుదరదు. ఏవి కుదరవో బాక్స్ కింద చూడండి.",
+  "hi": "इस बारे में कॉल नहीं हो सकती। क्या मना है, बॉक्स के नीचे देखें।",
+  "kn": "ಇದರ ಬಗ್ಗೆ ಕಾಲ್ ಮಾಡಲಾಗದು. ಏನು ಆಗುವುದಿಲ್ಲ ಎಂದು ಬಾಕ್ಸ್ ಕೆಳಗೆ ನೋಡಿ.",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "emp.calls.err.not_indian_number": {
+  "en": "Only Indian mobile numbers (+91) can be phoned.",
+  "te": "ఇండియా మొబైల్ నంబర్లకి (+91) మాత్రమే కాల్ చేయగలం.",
+  "hi": "सिर्फ़ भारतीय मोबाइल नंबर (+91) पर कॉल हो सकती है।",
+  "kn": "ಭಾರತದ ಮೊಬೈಲ್ ನಂಬರ್‌ಗಳಿಗೆ (+91) ಮಾತ್ರ ಕಾಲ್ ಮಾಡಬಹುದು.",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "emp.calls.err.outbound_off": {
+  "en": "Calling is not switched on yet.",
+  "te": "కాలింగ్ ఇంకా ఆన్ చేయలేదు.",
+  "hi": "कॉलिंग अभी चालू नहीं हुई है।",
+  "kn": "ಕಾಲಿಂಗ್ ಇನ್ನೂ ಆನ್ ಆಗಿಲ್ಲ.",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "emp.calls.err.nobody_ready": {
+  "en": "Nobody on the list can be called yet.",
+  "te": "లిస్ట్‌లో ఇంకా ఎవరికీ కాల్ చేయడం కుదరదు.",
+  "hi": "लिस्ट में अभी किसी को कॉल नहीं हो सकती।",
+  "kn": "ಲಿಸ್ಟ್‌ನಲ್ಲಿ ಇನ್ನೂ ಯಾರಿಗೂ ಕಾಲ್ ಮಾಡಲಾಗದು.",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "emp.calls.err.mfa_required": {
+  "en": "Confirm with your authenticator code, then try again.",
+  "te": "మీ authenticator కోడ్‌తో కన్ఫర్మ్ చేసి, మళ్ళీ ప్రయత్నించండి.",
+  "hi": "अपने authenticator कोड से कन्फ़र्म करें, फिर कोशिश करें।",
+  "kn": "ನಿಮ್ಮ authenticator ಕೋಡ್‌ನಿಂದ ಕನ್ಫರ್ಮ್ ಮಾಡಿ, ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "emp.calls.try.title": {
+  "en": "Practise the call",
+  "te": "కాల్ ప్రాక్టీస్ చేయండి",
+  "hi": "कॉल की प्रैक्टिस करें",
+  "kn": "ಕಾಲ್ ಪ್ರಾಕ್ಟೀಸ್ ಮಾಡಿ",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "emp.calls.try.help": {
+  "en": "{name} speaks first, as on the call. You answer as the person being called. Nothing is saved and nobody is phoned.",
+  "te": "కాల్‌లో లాగే {name} ముందు మాట్లాడుతుంది. కాల్ అందుకున్న వ్యక్తిలా మీరు జవాబు ఇవ్వండి. ఏదీ సేవ్ కాదు, ఎవరికీ ఫోన్ వెళ్ళదు.",
+  "hi": "कॉल की तरह {name} पहले बोलेगा। आप उस व्यक्ति की तरह जवाब दें जिसे कॉल की गई है। कुछ सेव नहीं होता और किसी को फ़ोन नहीं जाता।",
+  "kn": "ಕಾಲ್‌ನಂತೆಯೇ {name} ಮೊದಲು ಮಾತಾಡುತ್ತದೆ. ಕಾಲ್ ಬಂದ ವ್ಯಕ್ತಿಯಂತೆ ನೀವು ಉತ್ತರಿಸಿ. ಏನೂ ಸೇವ್ ಆಗುವುದಿಲ್ಲ, ಯಾರಿಗೂ ಫೋನ್ ಹೋಗುವುದಿಲ್ಲ.",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "emp.calls.try.person": {
+  "en": "Their name (optional)",
+  "te": "వారి పేరు (ఐచ్ఛికం)",
+  "hi": "उनका नाम (वैकल्पिक)",
+  "kn": "ಅವರ ಹೆಸರು (ಐಚ್ಛಿಕ)",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "emp.calls.try.start": {
+  "en": "Practise now",
+  "te": "ఇప్పుడు ప్రాక్టీస్ చేయండి",
+  "hi": "अभी प्रैक्टिस करें",
+  "kn": "ಈಗ ಪ್ರಾಕ್ಟೀಸ್ ಮಾಡಿ",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "emp.calls.try.sample": {
+  "en": "Practice works once this part is connected.",
+  "te": "ఈ భాగం కనెక్ట్ అయ్యాక ప్రాక్టీస్ పని చేస్తుంది.",
+  "hi": "यह हिस्सा जुड़ने के बाद प्रैक्टिस चलेगी।",
+  "kn": "ಈ ಭಾಗ ಕನೆಕ್ಟ್ ಆದ ನಂತರ ಪ್ರಾಕ್ಟೀಸ್ ಕೆಲಸ ಮಾಡುತ್ತದೆ.",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "emp.calls.try.save_first": {
+  "en": "Save what it should call about first.",
+  "te": "ముందు కాల్ దేని గురించో సేవ్ చేయండి.",
+  "hi": "पहले सेव करें कि कॉल किस बारे में है।",
+  "kn": "ಮೊದಲು ಕಾಲ್ ಯಾವುದರ ಬಗ್ಗೆ ಎಂದು ಸೇವ್ ಮಾಡಿ.",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "emp.calls.try.no_voice": {
+  "en": "Voice practice is not switched on here.",
+  "te": "ఇక్కడ వాయిస్ ప్రాక్టీస్ ఆన్ చేయలేదు.",
+  "hi": "यहाँ वॉइस प्रैक्टिस चालू नहीं है।",
+  "kn": "ಇಲ್ಲಿ ವಾಯ್ಸ್ ಪ್ರಾಕ್ಟೀಸ್ ಆನ್ ಆಗಿಲ್ಲ.",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "emp.calls.try.reply": {
+  "en": "Their reply: {reply}",
+  "te": "వారి జవాబు: {reply}",
+  "hi": "उनका जवाब: {reply}",
+  "kn": "ಅವರ ಉತ್ತರ: {reply}",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "emp.calls.reply.yes": {
+  "en": "Yes",
+  "te": "అవును",
+  "hi": "हाँ",
+  "kn": "ಹೌದು",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "emp.calls.reply.no": {
+  "en": "No",
+  "te": "కాదు",
+  "hi": "नहीं",
+  "kn": "ಇಲ್ಲ",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "emp.calls.reply.maybe": {
+  "en": "Maybe",
+  "te": "బహుశా",
+  "hi": "शायद",
+  "kn": "ಬಹುಶಃ",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "emp.calls.reply.unclear": {
+  "en": "Not clear",
+  "te": "స్పష్టంగా లేదు",
+  "hi": "साफ़ नहीं",
+  "kn": "ಸ್ಪಷ್ಟವಿಲ್ಲ",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "emp.calls.people.title": {
+  "en": "People to call",
+  "te": "కాల్ చేయాల్సిన వ్యక్తులు",
+  "hi": "जिन्हें कॉल करनी है",
+  "kn": "ಕಾಲ್ ಮಾಡಬೇಕಾದ ಜನರು",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "emp.calls.rule.tick": {
+  "en": "The tick records their agreement. By itself it does not allow a call: the list shows who may be called.",
+  "te": "టిక్ వారి అనుమతిని రికార్డ్ చేస్తుంది. అది ఒక్కటే కాల్‌కి సరిపోదు: ఎవరికి కాల్ చేయవచ్చో లిస్ట్‌లో కనిపిస్తుంది.",
+  "hi": "टिक से उनकी अनुमति रिकॉर्ड होती है। सिर्फ़ इससे कॉल की इजाज़त नहीं मिलती: किसे कॉल हो सकती है, लिस्ट में दिखता है।",
+  "kn": "ಟಿಕ್ ಅವರ ಒಪ್ಪಿಗೆಯನ್ನು ರೆಕಾರ್ಡ್ ಮಾಡುತ್ತದೆ. ಅದೊಂದೇ ಕಾಲ್‌ಗೆ ಸಾಕಾಗುವುದಿಲ್ಲ: ಯಾರಿಗೆ ಕಾಲ್ ಮಾಡಬಹುದು ಎಂದು ಲಿಸ್ಟ್‌ನಲ್ಲಿ ಕಾಣುತ್ತದೆ.",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "emp.calls.people.help": {
+  "en": "Only people you choose. Calls are made between {from} and {to}, India time.",
+  "te": "మీరు ఎంచుకున్నవాళ్లకే. కాల్స్ భారత టైమ్‌లో {from} నుంచి {to} మధ్యే వెళ్తాయి.",
+  "hi": "सिर्फ़ आपके चुने हुए लोग। कॉल भारतीय समय से {from} से {to} के बीच होती हैं।",
+  "kn": "ನೀವು ಆರಿಸಿದವರಿಗೆ ಮಾತ್ರ. ಕಾಲ್‌ಗಳು ಭಾರತದ ಟೈಮ್‌ನಲ್ಲಿ {from} ರಿಂದ {to} ನಡುವೆ ಹೋಗುತ್ತವೆ.",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "emp.calls.people.empty": {
+  "en": "Nobody on the list yet.",
+  "te": "లిస్ట్‌లో ఇంకా ఎవరూ లేరు.",
+  "hi": "लिस्ट में अभी कोई नहीं है।",
+  "kn": "ಲಿಸ್ಟ್‌ನಲ್ಲಿ ಇನ್ನೂ ಯಾರೂ ಇಲ್ಲ.",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "emp.calls.people.loading": {
+  "en": "Reading the list…",
+  "te": "లిస్ట్ లోడ్ అవుతోంది…",
+  "hi": "लिस्ट लोड हो रही है…",
+  "kn": "ಲಿಸ್ಟ್ ಲೋಡ್ ಆಗುತ್ತಿದೆ…",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "emp.calls.retry": {
+  "en": "Try again",
+  "te": "మళ్ళీ ప్రయత్నించండి",
+  "hi": "फिर कोशिश करें",
+  "kn": "ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "emp.calls.add.title": {
+  "en": "Add a person",
+  "te": "ఒక వ్యక్తిని జోడించండి",
+  "hi": "एक व्यक्ति जोड़ें",
+  "kn": "ಒಬ್ಬರನ್ನು ಸೇರಿಸಿ",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "emp.calls.add.name": {
+  "en": "Name",
+  "te": "పేరు",
+  "hi": "नाम",
+  "kn": "ಹೆಸರು",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "emp.calls.add.phone": {
+  "en": "Mobile number",
+  "te": "మొబైల్ నంబర్",
+  "hi": "मोबाइल नंबर",
+  "kn": "ಮೊಬೈಲ್ ನಂಬರ್",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "emp.calls.add.button": {
+  "en": "Add to the list",
+  "te": "లిస్ట్‌లో జోడించండి",
+  "hi": "लिस्ट में जोड़ें",
+  "kn": "ಲಿಸ್ಟ್‌ಗೆ ಸೇರಿಸಿ",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "emp.calls.agree.tick": {
+  "en": "This person agreed that I may phone them about this.",
+  "te": "ఈ విషయం గురించి ఫోన్ చేయడానికి ఈ వ్యక్తి నాకు అనుమతి ఇచ్చారు.",
+  "hi": "इस व्यक्ति ने अनुमति दी है कि मैं इस बारे में उन्हें फ़ोन करूँ।",
+  "kn": "ಈ ವಿಷಯದ ಬಗ್ಗೆ ಫೋನ್ ಮಾಡಲು ಈ ವ್ಯಕ್ತಿ ನನಗೆ ಒಪ್ಪಿಗೆ ನೀಡಿದ್ದಾರೆ.",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "emp.calls.agree.choose": {
+  "en": "Choose",
+  "te": "ఎంచుకోండి",
+  "hi": "चुनें",
+  "kn": "ಆಯ್ಕೆಮಾಡಿ",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "emp.calls.agree.how": {
+  "en": "How did they agree?",
+  "te": "ఎలా అనుమతి ఇచ్చారు?",
+  "hi": "अनुमति कैसे दी?",
+  "kn": "ಒಪ್ಪಿಗೆ ಹೇಗೆ ನೀಡಿದರು?",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "emp.calls.agree.how.in_person": {
+  "en": "In person",
+  "te": "నేరుగా",
+  "hi": "आमने-सामने",
+  "kn": "ನೇರವಾಗಿ",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "emp.calls.agree.how.phone": {
+  "en": "On the phone",
+  "te": "ఫోన్‌లో",
+  "hi": "फ़ोन पर",
+  "kn": "ಫೋನ್‌ನಲ್ಲಿ",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "emp.calls.agree.how.message": {
+  "en": "In a message",
+  "te": "మెసేజ్‌లో",
+  "hi": "मैसेज में",
+  "kn": "ಮೆಸೇಜ್‌ನಲ್ಲಿ",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "emp.calls.agree.how.form": {
+  "en": "On a form",
+  "te": "ఫారంలో",
+  "hi": "फ़ॉर्म पर",
+  "kn": "ಫಾರ್ಮ್‌ನಲ್ಲಿ",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "emp.calls.agree.on": {
+  "en": "On which day?",
+  "te": "ఏ రోజు?",
+  "hi": "किस दिन?",
+  "kn": "ಯಾವ ದಿನ?",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "emp.calls.agree.words": {
+  "en": "Their words (optional)",
+  "te": "వారి మాటలు (ఐచ్ఛికం)",
+  "hi": "उनके शब्द (वैकल्पिक)",
+  "kn": "ಅವರ ಮಾತುಗಳು (ಐಚ್ಛಿಕ)",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "emp.calls.agree.need": {
+  "en": "Choose how and the day they agreed. The day cannot be in the future.",
+  "te": "ఎలా, ఏ రోజు అనుమతి ఇచ్చారో ఎంచుకోండి. రాబోయే తేదీ కుదరదు.",
+  "hi": "चुनें कि अनुमति कैसे और किस दिन दी। आगे की तारीख़ नहीं चलेगी।",
+  "kn": "ಹೇಗೆ ಮತ್ತು ಯಾವ ದಿನ ಒಪ್ಪಿಗೆ ನೀಡಿದರು ಎಂದು ಆಯ್ಕೆಮಾಡಿ. ಮುಂದಿನ ತಾರೀಖು ಆಗದು.",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "emp.calls.agree.none": {
+  "en": "Without how and when they agreed, they stay on the list but are not called.",
+  "te": "ఎలా, ఎప్పుడు అనుమతి ఇచ్చారో లేకపోతే, లిస్ట్‌లో ఉంటారు కానీ కాల్ వెళ్ళదు.",
+  "hi": "कैसे और कब अनुमति दी, यह न हो तो नाम लिस्ट में रहेगा पर कॉल नहीं होगी।",
+  "kn": "ಹೇಗೆ, ಯಾವಾಗ ಒಪ್ಪಿಗೆ ನೀಡಿದರು ಎಂಬುದು ಇಲ್ಲದಿದ್ದರೆ ಲಿಸ್ಟ್‌ನಲ್ಲಿರುತ್ತಾರೆ, ಆದರೆ ಕಾಲ್ ಹೋಗುವುದಿಲ್ಲ.",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "emp.calls.agree.summary": {
+  "en": "Agreed: {how}, {date}",
+  "te": "అనుమతి: {how}, {date}",
+  "hi": "अनुमति: {how}, {date}",
+  "kn": "ಒಪ್ಪಿಗೆ: {how}, {date}",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "emp.calls.agree.missing": {
+  "en": "No agreement recorded",
+  "te": "అనుమతి రికార్డ్‌లో లేదు",
+  "hi": "अनुमति रिकॉर्ड में नहीं",
+  "kn": "ಒಪ್ಪಿಗೆ ರೆಕಾರ್ಡ್‌ನಲ್ಲಿಲ್ಲ",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "emp.calls.agree.edit": {
+  "en": "Agreement",
+  "te": "అనుమతి",
+  "hi": "अनुमति",
+  "kn": "ಒಪ್ಪಿಗೆ",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "emp.calls.remove": {
+  "en": "Remove",
+  "te": "తీసేయండి",
+  "hi": "हटाएँ",
+  "kn": "ತೆಗೆದುಹಾಕಿ",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "emp.calls.remove.confirm": {
+  "en": "Remove {person} from the list?",
+  "te": "{person} ని లిస్ట్ నుంచి తీసేయాలా?",
+  "hi": "{person} को लिस्ट से हटाएँ?",
+  "kn": "{person} ಅವರನ್ನು ಲಿಸ್ಟ್‌ನಿಂದ ತೆಗೆಯಬೇಕೆ?",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "emp.calls.remove.yes": {
+  "en": "Yes, remove",
+  "te": "అవును, తీసేయండి",
+  "hi": "हाँ, हटाएँ",
+  "kn": "ಹೌದು, ತೆಗೆಯಿರಿ",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "emp.calls.cancel": {
+  "en": "Cancel",
+  "te": "రద్దు చేయండి",
+  "hi": "रद्द करें",
+  "kn": "ರದ್ದುಮಾಡಿ",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "emp.calls.ready": {
+  "en": "Can be called",
+  "te": "కాల్ చేయవచ్చు",
+  "hi": "कॉल हो सकती है",
+  "kn": "ಕಾಲ್ ಮಾಡಬಹುದು",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "emp.calls.blocked.no_agreement": {
+  "en": "Not called: no agreement recorded",
+  "te": "కాల్ వెళ్ళదు: అనుమతి రికార్డ్‌లో లేదు",
+  "hi": "कॉल नहीं होगी: अनुमति रिकॉर्ड में नहीं",
+  "kn": "ಕಾಲ್ ಹೋಗುವುದಿಲ್ಲ: ಒಪ್ಪಿಗೆ ರೆಕಾರ್ಡ್‌ನಲ್ಲಿಲ್ಲ",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "emp.calls.blocked.do_not_call": {
+  "en": "Not called: on your do-not-call list",
+  "te": "కాల్ వెళ్ళదు: మీ do-not-call లిస్ట్‌లో ఉన్నారు",
+  "hi": "कॉल नहीं होगी: आपकी do-not-call लिस्ट में हैं",
+  "kn": "ಕಾಲ್ ಹೋಗುವುದಿಲ್ಲ: ನಿಮ್ಮ do-not-call ಲಿಸ್ಟ್‌ನಲ್ಲಿದ್ದಾರೆ",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "emp.calls.blocked.no_phone": {
+  "en": "Not called: no phone number",
+  "te": "కాల్ వెళ్ళదు: ఫోన్ నంబర్ లేదు",
+  "hi": "कॉल नहीं होगी: फ़ोन नंबर नहीं",
+  "kn": "ಕಾಲ್ ಹೋಗುವುದಿಲ್ಲ: ಫೋನ್ ನಂಬರ್ ಇಲ್ಲ",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "emp.calls.blocked.not_indian_number": {
+  "en": "Not called: not an Indian mobile number",
+  "te": "కాల్ వెళ్ళదు: ఇండియా మొబైల్ నంబర్ కాదు",
+  "hi": "कॉल नहीं होगी: भारतीय मोबाइल नंबर नहीं",
+  "kn": "ಕಾಲ್ ಹೋಗುವುದಿಲ್ಲ: ಭಾರತದ ಮೊಬೈಲ್ ನಂಬರ್ ಅಲ್ಲ",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "emp.calls.blocked.other": {
+  "en": "Not called: the calling rules do not allow it yet",
+  "te": "కాల్ వెళ్ళదు: కాలింగ్ రూల్స్ ఇంకా ఒప్పుకోవు",
+  "hi": "कॉल नहीं होगी: कॉलिंग के नियम अभी इजाज़त नहीं देते",
+  "kn": "ಕಾಲ್ ಹೋಗುವುದಿಲ್ಲ: ಕಾಲಿಂಗ್ ನಿಯಮಗಳು ಇನ್ನೂ ಒಪ್ಪುವುದಿಲ್ಲ",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "emp.calls.result.waiting": {
+  "en": "Waiting",
+  "te": "వేచి ఉంది",
+  "hi": "इंतज़ार में",
+  "kn": "ಕಾಯುತ್ತಿದೆ",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "emp.calls.result.called": {
+  "en": "Called",
+  "te": "కాల్ చేశారు",
+  "hi": "कॉल हो गई",
+  "kn": "ಕಾಲ್ ಮಾಡಲಾಗಿದೆ",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "emp.calls.result.no_answer": {
+  "en": "No answer",
+  "te": "ఎత్తలేదు",
+  "hi": "फ़ोन नहीं उठाया",
+  "kn": "ಉತ್ತರಿಸಲಿಲ್ಲ",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "emp.calls.start.button": {
+  "en": "Start calling",
+  "te": "కాలింగ్ మొదలుపెట్టండి",
+  "hi": "कॉलिंग शुरू करें",
+  "kn": "ಕಾಲಿಂಗ್ ಶುರು ಮಾಡಿ",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "emp.calls.start.confirm": {
+  "en": "This will phone the people who can be called now: {n}. Start?",
+  "te": "ఇప్పుడు కాల్ చేయగల వ్యక్తులకి ఫోన్ వెళ్తుంది: {n}. మొదలుపెట్టాలా?",
+  "hi": "अभी जिन्हें कॉल हो सकती है, उन्हें फ़ोन जाएगा: {n}। शुरू करें?",
+  "kn": "ಈಗ ಕಾಲ್ ಮಾಡಬಹುದಾದವರಿಗೆ ಫೋನ್ ಹೋಗುತ್ತದೆ: {n}. ಶುರು ಮಾಡಲೇ?",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "emp.calls.start.yes": {
+  "en": "Yes, start",
+  "te": "అవును, మొదలుపెట్టండి",
+  "hi": "हाँ, शुरू करें",
+  "kn": "ಹೌದು, ಶುರು ಮಾಡಿ",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "emp.calls.start.done": {
+  "en": "Calling has started. The list shows each result.",
+  "te": "కాలింగ్ మొదలైంది. ప్రతి ఫలితం లిస్ట్‌లో కనిపిస్తుంది.",
+  "hi": "कॉलिंग शुरू हो गई है। हर नतीजा लिस्ट में दिखेगा।",
+  "kn": "ಕಾಲಿಂಗ್ ಶುರುವಾಗಿದೆ. ಪ್ರತಿ ಫಲಿತಾಂಶ ಲಿಸ್ಟ್‌ನಲ್ಲಿ ಕಾಣುತ್ತದೆ.",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
  }
 }

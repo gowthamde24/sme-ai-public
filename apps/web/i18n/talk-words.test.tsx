@@ -24,12 +24,12 @@ describe("the words of the live talk view", () => {
     expect(named.filter((k) => !TALK_WORDS.some((g) => k.startsWith(g) || `${k}.`.startsWith(g))), "not loaded by TALK_WORDS").toEqual([]);
   });
   it("every screen that draws the view loads the whole list", () => {
-    const hosts = ["app/app/tenants/[tenantId]/calls/calls-v6-data.tsx", "app/app/tenants/[tenantId]/my-assistant/view.tsx", "app/app/tenants/[tenantId]/today-v6.tsx"];
+    const hosts = ["app/app/tenants/[tenantId]/calls/calls-v6-data.tsx", "app/app/tenants/[tenantId]/employees/[employeeId]/page.tsx", "app/app/tenants/[tenantId]/my-assistant/view.tsx", "app/app/tenants/[tenantId]/today-v6.tsx"];
     for (const f of hosts) expect(fs.readFileSync(path.join(WEB, f), "utf8"), f).toContain("...TALK_WORDS");
     const drawn: string[] = [];
     const walk = (d: string) => fs.readdirSync(d, { withFileTypes: true }).forEach((e) => (e.isDirectory() ? walk(path.join(d, e.name)) : /\.tsx$/.test(e.name) && !/\.test\./.test(e.name) && /<TalkLiveBody\b/.test(fs.readFileSync(path.join(d, e.name), "utf8")) ? drawn.push(e.name) : undefined));
     walk(path.join(WEB, "components"));
-    expect(drawn.sort(), "a new screen that draws the view: add its page to `hosts` above").toEqual(["HearItYourself.tsx", "LiveBar.tsx", "PracticePanel.tsx"]);
+    expect(drawn.sort(), "a new screen that draws the view: add its page to `hosts` above").toEqual(["HearItYourself.tsx", "LiveBar.tsx", "OutgoingPractice.tsx", "PracticePanel.tsx"]);
   });
   it.each(["en", "te", "hi", "kn"] as const)("a running conversation shows no raw key in %s, with the jump button there too", (lang) => {
     const live = {

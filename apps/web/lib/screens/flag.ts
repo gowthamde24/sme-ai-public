@@ -91,6 +91,8 @@ export const signupBouncesScreens = (value: string | undefined = process.env.SIG
 /** Google Calendar two-way sync (C1's google-calendar.md; the API answers `configured:false` until the owner makes the OAuth client). `mock` = a made-up connected calendar, nothing changes; off = not there. */
 export const googleCalendarScreens = (value: string | undefined = process.env.GOOGLE_CALENDAR_SCREENS): ScreenMode => screenMode(value);
 export const sendOnRequestScreens = (value: string | undefined = process.env.SEND_ON_REQUEST_SCREENS): ScreenMode => screenMode(value);
+/** An employee's "Calls to people" tab (C1's outgoing-employee.md): `1` = the API (the tab shows only for an employee the API says can do it), `mock` = made-up people, labelled, nothing can be changed. Off: no tab. It switches no calling on. */
+export const outgoingCallScreens = (value: string | undefined = process.env.OUTGOING_CALL_SCREENS): ScreenMode => screenMode(value);
 export const autoReplyScreens = (value: string | undefined = process.env.AUTO_REPLY_SCREENS): ScreenMode => screenMode(value);
 
 /** Settings > AI assistant > "Pronunciation" (job pronunciation-quality, owner 30 Oct): the words the assistant must say a certain way (word + "sounds like" + Hear it in the chosen voice), and the "Mispronounced?" action on spoken chat messages. C1's API (`/ai-assistant/pronunciation`, lib/api/pronunciation.ts has the assumed contract): `mock` = the list kept in a cookie of the browser (the sounds are tones), `1` = the API, unset = the part is not there. */

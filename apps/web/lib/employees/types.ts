@@ -66,6 +66,8 @@ export type Employee = {
   readonly personaIn: "my_assistant" | "employee";
   readonly voices: Readonly<Record<string, string>>;
   readonly callsToday: number;
+  /** calls to people the owner chose (outgoing-employee.md): present only when the API sends it, so absent = this API cannot do it (the screen then offers neither the goal nor the practice) */
+  readonly outgoing?: { readonly goal: string | null };
   /** this employee's own channels, and what is still needed for them (C1, migration 992780) */
   readonly channels: { readonly phone: boolean; readonly whatsapp: boolean; readonly webChat: boolean };
   readonly needs: readonly ChannelNeed[];
