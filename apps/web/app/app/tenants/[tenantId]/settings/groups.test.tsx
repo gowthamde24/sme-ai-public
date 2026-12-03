@@ -155,7 +155,7 @@ describe("the group pages: a promise, at most four rows, ONE More", () => {
     expect(html).toContain("Ask me about everything. Nothing goes out without your OK.");
     expect(html).not.toContain("Recommended");
     html = await put(true, "alone");
-    expect(html).toContain("Answer, and book visits by itself. It also books visits; money, promises and complaints still wait for you.");
+    expect(html).toContain("Answer, and book visits by itself. It also books visits, on calls and on WhatsApp; money, promises and complaints still wait for you.");
     expect(html).not.toContain("Recommended");
     html = await put(false, "alone");
     expect(html).toContain("A mix of your own. It asks you before replying on WhatsApp, but books visits on calls by itself.");
