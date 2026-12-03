@@ -1,8 +1,8 @@
 # Account and safety
 Your sign-in and your data. Changing these asks for your code.
-{label="Settings"}
-- [Two-step sign-in A code as well as your password](/app/tenants/22222222-2222-2222-2222-222222222222/settings/all?section=security)
-- [What we keep Your data, for how long, and your choices](/app/tenants/22222222-2222-2222-2222-222222222222/settings/all?section=privacy)
-- [Your data Download or bring in your information](/app/tenants/22222222-2222-2222-2222-222222222222/settings/all?section=data)
-- [Language and look The app's language, and light or dark](/app/tenants/22222222-2222-2222-2222-222222222222/settings/all?section=language)
+{label="Where things stand"}
+- Two-step sign-in Off: only your password protects your account. [Turn on](/app/security)
+- What we keep [Open](/app/tenants/22222222-2222-2222-2222-222222222222/settings/all?section=privacy)
+- Your data [Open](/app/tenants/22222222-2222-2222-2222-222222222222/settings/all?section=data)
+- Language and look English [Change](/app/tenants/22222222-2222-2222-2222-222222222222/settings/all?section=language)
 [Back to Settings](/app/tenants/22222222-2222-2222-2222-222222222222/settings)

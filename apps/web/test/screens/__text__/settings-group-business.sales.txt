@@ -1,6 +1,6 @@
 # Your business
 These are about your shop. You can leave them as they are.
-{label="Settings"}
-- [Team Who can sign in and what they can do](/app/tenants/22222222-2222-2222-2222-222222222222/settings/all?section=members)
-- [My profile Your own name, photo and language](/app/tenants/22222222-2222-2222-2222-222222222222/settings/all?section=profile)
+{label="Where things stand"}
+- Team Could not be read just now. [Open](/app/tenants/22222222-2222-2222-2222-222222222222/settings/all?section=members)
+- My profile owner@example.test [Change](/app/tenants/22222222-2222-2222-2222-222222222222/settings/all?section=profile)
 [Back to Settings](/app/tenants/22222222-2222-2222-2222-222222222222/settings)

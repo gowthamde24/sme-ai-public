@@ -1,27 +1,59 @@
-import { PageTop } from "@/components/v2/app/parts";
-import { GroupPage } from "@/components/v2/app/settings-groups/SettingsRows";
-import { link, pageMain } from "@/components/v2/app/ui";
 import Link from "next/link";
 import type { Metadata } from "next";
 
+import { PageTop } from "@/components/v2/app/parts";
+import { GroupPage, ValueRows, type ValueRow } from "@/components/v2/app/settings-groups/SettingsRows";
+import { link, pageMain } from "@/components/v2/app/ui";
 import { BRAND_NAME } from "@/design/brand";
+import { fetchMembers } from "@/lib/api/orders";
+import { getWorkspaceProfile } from "@/lib/api/workspace";
+import { requireUser } from "@/lib/auth/session";
+import { readPackCached } from "@/lib/packs/read";
 
 import { groupContext, rowOf } from "../group";
 
 export const metadata: Metadata = { title: `Your business · ${BRAND_NAME}` };
 export const dynamic = "force-dynamic";
 
-/** Settings > Your business: the business details, the team and the person's own profile; the fields for customers and products behind More (admins). Rows that open the sections of /settings/all until each is rebuilt here. */
+/** A read that fails is null (the row says "Could not be read just now", never a guess). */
+const soft = async <T,>(run: () => Promise<T>): Promise<T | null> => {
+  try {
+    return await run();
+  } catch {
+    return null;
+  }
+};
+
+/**
+ * Settings > Your business (every member). Rows that say where things stand, each with one Change that opens the editor that holds the setting today: the business name and town and the kind of business (Owner and Admin), the team (how many
+ * people), and the person's own profile (their e-mail). The fields for customers and products are behind More (admins). Nothing changes meaning.
+ */
 export default async function BusinessGroup({ params }: PageProps<"/app/tenants/[tenantId]/settings/business">) {
   const { tenantId } = await params;
-  const { words, admin, base } = await groupContext(tenantId);
+  const { words, admin, base, lang } = await groupContext(tenantId);
+  const user = await requireUser();
+  const t = (k: string, vars?: Record<string, string>) => (words[k] ?? k).replace(/\{(\w+)\}/g, (_m, n: string) => vars?.[n] ?? "");
   const all = `${base}/settings/all`;
-  const rows = [...(admin ? [rowOf(words, "business", `${all}?section=business`)] : []), rowOf(words, "members", `${all}?section=members`), rowOf(words, "profile", `${all}?section=profile`)];
+  const [profile, pack, members] = await Promise.all([
+    admin ? soft(() => getWorkspaceProfile(user.accessToken, tenantId)) : Promise.resolve(null),
+    admin ? soft(() => readPackCached(user.accessToken, tenantId)) : Promise.resolve(null),
+    soft(() => fetchMembers(user.accessToken, tenantId)),
+  ]);
+  const rows: ValueRow[] = [
+    ...(admin
+      ? [
+          { id: "name", label: t("sg.v.bizname"), value: profile ? (profile.city ? t("sg.v.bizname.value", { name: profile.name, town: profile.city }) : profile.name) : null, action: { label: t("sg.v.change"), href: `${all}?section=business` } },
+          { id: "type", label: t("sg.v.biztype"), value: pack ? ((pack.names as Record<string, string>)[lang] ?? pack.names.en) : null, action: { label: t("sg.v.change"), href: all } },
+        ]
+      : []),
+    { id: "team", label: t("sg.v.team"), value: members ? t(members.length === 1 ? "sg.v.team.one" : "sg.v.team.many", { n: String(members.length) }) : null, action: { label: t("sg.v.open"), href: `${all}?section=members` } },
+    { id: "me", label: t("sg.v.me"), value: user.email ?? null, action: { label: t("sg.v.change"), href: `${all}?section=profile` } },
+  ];
   const more = admin ? [rowOf(words, "fields", `${all}?section=fields`)] : [];
   return (
-    <main className={pageMain}>
+    <main className={pageMain} lang={lang}>
       <PageTop title={words["sg.g.business"] ?? "Your business"} />
-      <GroupPage words={words} promise={words["sg.p.business"] ?? ""} rows={rows} more={more} back={<Link href={`${base}/settings`} className={link}>{words["sg.back"]}</Link>} />
+      <GroupPage words={words} promise={words["sg.p.business"] ?? ""} lead={<ValueRows rows={rows} label={t("sg.v.values")} unread={t("sg.v.unread")} />} rows={[]} more={more} back={<Link href={`${base}/settings`} className={link}>{words["sg.back"]}</Link>} />
     </main>
   );
 }

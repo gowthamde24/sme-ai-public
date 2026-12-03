@@ -9,10 +9,15 @@ const h = vi.hoisted(() => ({
   auto: vi.fn(),
   limits: vi.fn(),
   balance: vi.fn(),
+  members: vi.fn(),
+  pack: vi.fn(),
+  mfa: true,
 }));
 vi.mock("@/lib/billing-v6/source", () => ({ readBillingBalance: (...a: unknown[]) => h.balance(...a) }));
 vi.mock("@/lib/limits/source", () => ({ readLimitsRaw: (...a: unknown[]) => h.limits(...a) }));
-vi.mock("@/lib/auth/session", () => ({ requireUser: async () => ({ accessToken: "tok" }) }));
+vi.mock("@/lib/auth/session", () => ({ requireUser: async () => ({ accessToken: "tok", email: "ravi@example.test", hasSecondFactor: h.mfa }) }));
+vi.mock("@/lib/api/orders", () => ({ fetchMembers: (...a: unknown[]) => h.members(...a) }));
+vi.mock("@/lib/packs/read", () => ({ readPackCached: (...a: unknown[]) => h.pack(...a) }));
 vi.mock("@/lib/api/workspace", () => ({ getWorkspaceProfile: (...a: unknown[]) => h.profile(...a) }));
 vi.mock("@/lib/assistant/source", () => ({ readAssistantName: (...a: unknown[]) => h.name(...a) }));
 vi.mock("@/lib/voice-picker/source", () => ({ readVoicePicker: (...a: unknown[]) => h.picker(...a) }));
@@ -53,6 +58,10 @@ beforeEach(() => {
   h.picker.mockReset().mockResolvedValue({ mode: "ok", data: { gender: "female", voices: [{ id: "te-ramya", language: "te", name: "Ramya", gender: "female" }], choices: { te: "te-ramya" }, active: { te: "te-ramya" } } });
   h.auto.mockReset().mockResolvedValue({ mode: "ok", data: { enabled: true } });
   h.limits.mockReset().mockResolvedValue({ messageHours: { start: 21, end: 9, canTighten: true }, callHours: { days: [1, 2, 3, 4, 5, 6], from: 600, to: 1140, source: "assistant", canTighten: true }, effective: { messages: { start: 21, end: 9 }, calls: { days: [1], from: 600, to: 1140, narrowedBy: "law" } }, caps: [{ key: "messages_per_customer_per_day", value: 3, unit: "messages", field: "message_daily_limit", canTighten: true }] });
+  h.members.mockReset().mockResolvedValue([{}, {}, {}]);
+  h.pack.mockReset().mockResolvedValue({ packId: "textiles", names: { en: "Saree shop", te: "చీరల షాప్" } });
+  h.mfa = true;
+  h.profile.mockResolvedValue({ name: "Ravi Silks", city: "Hyderabad", languages: ["te", "en"] });
   h.balance.mockReset().mockResolvedValue({ text: "₹1,095", minutesEstimate: 219, planName: "Pro", low: false });
   h.role = "owner";
   vi.stubEnv("APP_V4", "1");
@@ -87,14 +96,31 @@ describe("Settings: five plain rows", () => {
 });
 
 describe("the group pages: a promise, at most four rows, ONE More", () => {
-  it("Your business: details, team and profile (admins also get fields behind More); a Sales person has no business-details row", async () => {
+  it("Your business: the name and town, the kind of business, the team and my profile each SAY where they stand with one button; fields behind More for admins; a Sales person has only the team and their profile", async () => {
     let html = await draw(BusinessGroup as never);
-    expect(rowHrefs(html)).toMatchObject({ business: `${B}/settings/all?section=business`, members: `${B}/settings/all?section=members`, profile: `${B}/settings/all?section=profile`, fields: `${B}/settings/all?section=fields` });
-    expect(html).toContain("More (1)");
+    expect([...html.matchAll(/<li data-row="([a-z]+)"/g)].map((m) => m[1])).toEqual(["name", "type", "team", "me"]);
+    expect(html).toContain("Ravi Silks, Hyderabad");
+    expect(html).toContain("Saree shop");
+    expect(html).toContain("3 people");
+    expect(html).toContain("ravi@example.test");
+    expect(html).toContain(`href="${B}/settings/all?section=business"`);
+    expect(html).toContain(`href="${B}/settings/all?section=members"`);
+    expect(html).toContain(`href="${B}/settings/all?section=profile"`);
+    expect(Object.keys(rowHrefs(html))).toEqual(["fields"]);
     h.role = "sales";
     html = await draw(BusinessGroup as never);
-    expect(Object.keys(rowHrefs(html))).toEqual(["members", "profile"]);
+    expect([...html.matchAll(/<li data-row="([a-z]+)"/g)].map((m) => m[1])).toEqual(["team", "me"]);
     expect(html).not.toContain("<details");
+    expect(h.profile).toHaveBeenCalledTimes(1); // (only the first, the Owner's, page asked for the business profile)
+  });
+  it("a read that fails says so in its own row and keeps the button; one person is '1 person'", async () => {
+    h.profile.mockRejectedValue(new Error("down"));
+    h.pack.mockResolvedValue(null);
+    h.members.mockResolvedValue([{}]);
+    const html = await draw(BusinessGroup as never);
+    expect(html.match(/Could not be read just now\./g)?.length).toBe(2);
+    expect(html).toContain("1 person");
+    expect(html.match(/>Change</g)?.length).toBe(3);
   });
   it("Your assistant: the name field, then rows that SAY where things stand (languages, voice, what it may do on its own) with one Change each; knowledge, practice, employees, quote rules and Everything it did behind More; not for Sales or Viewers", async () => {
     const html = await draw(AssistantGroup as never);
@@ -176,12 +202,21 @@ describe("the group pages: a promise, at most four rows, ONE More", () => {
     expect(Object.keys(rowHrefs(await draw(SettingsHome as never)))).not.toContain("money");
     vi.stubEnv("EARLY_ACCESS", "");
   });
-  it("Account and safety: sign-in, what we keep, your data, language for everybody; developers and connected apps behind More for admins only", async () => {
-    let r = rowHrefs(await draw(AccountGroup as never));
-    expect(Object.keys(r)).toEqual(["security", "privacy", "data", "language", "developers", "integrations"]);
+  it("Account and safety: two-step sign-in (on or off, in words), what we keep, your data and the app's language; developers and connected apps behind More for admins only", async () => {
+    let html = await draw(AccountGroup as never);
+    expect([...html.matchAll(/<li data-row="([a-z]+)"/g)].map((m) => m[1])).toEqual(["security", "privacy", "data", "language"]);
+    expect(html).toContain("On: you sign in with a code as well as your password.");
+    expect(html).toContain(">Manage<");
+    expect(html).toContain(`href="/app/security"`);
+    expect(html).toContain("English");
+    expect(Object.keys(rowHrefs(html))).toEqual(["developers", "integrations"]);
+    h.mfa = false;
     h.role = "sales";
-    r = rowHrefs(await draw(AccountGroup as never));
-    expect(Object.keys(r)).toEqual(["security", "privacy", "data", "language"]);
+    html = await draw(AccountGroup as never);
+    expect(html).toContain("Off: only your password protects your account.");
+    expect(html).toContain(">Turn on<");
+    expect(Object.keys(rowHrefs(html))).toEqual([]);
+    expect(html).not.toContain("<details");
   });
   it("a row for a feature that is off is not drawn (no dead link)", async () => {
     vi.stubEnv("EMPLOYEES", "");
