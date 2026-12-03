@@ -61,7 +61,8 @@ describe("POST lead-sources/cards", () => {
   });
   it("Facebook: \"fetch recent leads\" answers the counts, for an Owner or Admin only", async () => {
     const id = "55555555-5555-4555-8555-555555555555";
-    expect(await json(await post({ op: "meta_fetch" }, id))).toEqual({ ok: true, data: { forms: 1, found: 2, added: 1, already: 1 } });
+    expect(await json(await post({ op: "meta_fetch" }, id))).toEqual({ ok: true, data: { forms: 1, found: 2, added: 1, already: 1, outcome: { queued: 1, pending: 0, stored: 1, skipped: { no_contact: 0, invalid: 0, other: 0 }, summary: "all_stored", reason: null } } });
+    expect(await json(await post({ op: "meta_outcome" }, id))).toEqual({ ok: true, data: { queued: 1, pending: 0, stored: 1, skipped: { no_contact: 0, invalid: 0, other: 0 }, summary: "all_stored", reason: null } });
     h.tenant.mockResolvedValue({ role: "sales" });
     expect((await post({ op: "meta_fetch" }, id)).status).toBe(404);
   });

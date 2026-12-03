@@ -43,6 +43,8 @@ export function kindOfText(text: string): ReadKind {
   return SHEET_URL.test(text.trim()) ? "sheet" : "paste";
 }
 
+/** One earlier import, as the "Your lists" line needs it (no table: what it was, when, how many leads were added, and what was left out). */
+export type ListedImport = { id: string; at: string; source: string; added: number; already: number; invalid: number };
 type Props = {
   words: Words;
   base: string;
@@ -52,6 +54,8 @@ type Props = {
   fileEndpoint: string;
   actions: ImportActions;
   sheets: { access: SheetAccess; links: SheetLink[] } | null;
+  /** The lists added before (the last few imports), for ONE "Your lists" list with the linked sheets; null = they could not be read (the page says so itself). */
+  recent?: ListedImport[] | null;
   /** which source the page opens on (?source=) */
   start?: ReadKind;
 };
@@ -65,7 +69,7 @@ const pickBtn = (on: boolean) => `flex w-full flex-col items-start gap-1 rounded
  * (a table only when a column is not sure, under "Change columns"); the permission is ONE plain question with two buttons and its statement beside them; the consent record is the server's: it takes the closed choice (asked / keep_only) and writes the exact versioned words, its own defaults and who confirmed it and when (C1, lead-sources.md); under "Details (optional)" are only where the leads came from and what a lead cost; a sheet is kept in sync by default; ONE final button; then a clear result.
  * Nothing is chosen for the person on the permission question: the button stays off until one of the two is pressed. The server enforces consent again; a Sales member can keep leads but not confirm.
  */
-export function AddLeads({ words, base, role, test, fileEndpoint, actions, sheets, start = "file" }: Props) {
+export function AddLeads({ words, base, role, test, fileEndpoint, actions, sheets, recent = null, start = "file" }: Props) {
   const t = makeT(words);
   const canConfirm = role === "owner" || role === "admin";
   const [kind, setKind] = React.useState<ReadKind>(start);
@@ -309,24 +313,8 @@ export function AddLeads({ words, base, role, test, fileEndpoint, actions, sheet
               </div>
               <p className={fieldHelp + " !mb-0"}>{t("al.box.hint")}</p>
             </div>
-            <div role="radiogroup" aria-label={t("li.src.title")} className="mt-3 flex flex-wrap gap-2">
-              {(["file", "sheet", "paste", "vcard"] as const).map((k) => (
-                <button
-                  key={k}
-                  type="button"
-                  role="radio"
-                  aria-checked={kind === k}
-                  className={`min-h-[44px] rounded-md border px-3 text-sm font-semibold ${kind === k ? "border-ink bg-ink text-bg" : "border-edge bg-surface text-ink hover:bg-surface-2"}`}
-                  onClick={() => {
-                    reset(k);
-                    if (k === "file" || k === "vcard") fileInput.current?.click();
-                  }}
-                >
-                  {kind === k ? <span aria-hidden="true">✓ </span> : null}
-                  {t(`li.src.${k}`)}
-                </button>
-              ))}
-            </div>
+            {kind === "sheet" && text.trim() !== "" ? <p className={fieldHelp} data-part="al-is-sheet">{t("al.is.sheet")}</p> : null}
+            <p className={fieldHelp} data-part="al-steps">{t("al.steps")}</p>
             {fileNote ? <p role="alert" className={alertBox}>{t(fileNote === "big" ? "li.file.big" : "li.file.fail")}</p> : null}
             {busy === "read" ? <p role="status" className="mb-0 mt-3 text-sm font-medium">{t("li.reading")}</p> : null}
             {failure?.at === "read" ? <FailureNote words={words} failure={failure} /> : null}
@@ -436,12 +424,20 @@ export function AddLeads({ words, base, role, test, fileEndpoint, actions, sheet
         </>
       )}
 
-      {canConfirm && sheets && links.length > 0 && !done ? (
-        <section aria-labelledby="al-links" className={surface} id="sheets">
-          <h2 id="al-links" className="m-0 font-display text-lg font-bold">{t("li.links.title")}</h2>
+      {!done && ((canConfirm && sheets && links.length > 0) || (recent !== null && recent.length > 0)) ? (
+        <section aria-labelledby="al-lists" className={surface} id="sheets" data-part="al-lists">
+          <h2 id="al-lists" className="m-0 font-display text-lg font-bold">{t("al.lists.title")}</h2>
           <ul className={listPlain}>
-            {links.map((l) => (
-              <SheetLinkRow key={l.id} words={words} link={l} whenOf={whenOf} actions={{ linkAct: actions.linkAct, listLinks: actions.listLinks }} onLink={(next) => setLinks((all) => all.map((x) => (x.id === next.id ? next : x)))} />
+            {canConfirm && sheets
+              ? links.map((l) => (
+                  <SheetLinkRow key={l.id} words={words} link={l} whenOf={whenOf} actions={{ linkAct: actions.linkAct, listLinks: actions.listLinks }} onLink={(next) => setLinks((all) => all.map((x) => (x.id === next.id ? next : x)))} />
+                ))
+              : null}
+            {(recent ?? []).map((r) => (
+              <li key={r.id} data-part="al-list-import" className="flex flex-col gap-0.5 border-t border-line py-3 first:border-t-0">
+                <span className="text-base font-semibold">{t(`li.tag.${r.source}`) === `li.tag.${r.source}` ? r.source : t(`li.tag.${r.source}`)}</span>
+                <span className="text-sm text-muted">{[whenOf(r.at), t("al.list.added", { n: r.added }), r.already > 0 ? t("al.list.already", { n: r.already }) : null, r.invalid > 0 ? t("al.list.invalid", { n: r.invalid }) : null].filter(Boolean).join(" · ")}</span>
+              </li>
             ))}
           </ul>
         </section>

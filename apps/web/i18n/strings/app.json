@@ -65547,9 +65547,9 @@
   "hi": "फ़ाइल चुनें",
   "kn": "ಫೈಲ್ ಆರಿಸಿ",
   "status": {
-   "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed"
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
   }
  },
  "li.file.hint": {
@@ -152489,10 +152489,10 @@
   }
  },
  "al.box.label": {
-  "en": "Paste a Google Sheet link or a list, or drop a file",
-  "te": "Google Sheet లింక్ లేదా జాబితాను పేస్ట్ చేయండి, లేదా ఫైల్‌ను వదలండి",
-  "hi": "Google Sheet का लिंक या सूची पेस्ट करें, या फ़ाइल यहाँ छोड़ें",
-  "kn": "Google Sheet ಲಿಂಕ್ ಅಥವಾ ಪಟ್ಟಿಯನ್ನು ಪೇಸ್ಟ್ ಮಾಡಿ, ಅಥವಾ ಫೈಲ್ ಬಿಡಿ",
+  "en": "Choose your list",
+  "te": "మీ లిస్ట్ ఎంచుకోండి",
+  "hi": "अपनी लिस्ट चुनें",
+  "kn": "ನಿಮ್ಮ ಪಟ್ಟಿಯನ್ನು ಆರಿಸಿ",
   "status": {
    "te": "draft",
    "hi": "draft",
@@ -152522,10 +152522,10 @@
   }
  },
  "al.box.hint": {
-  "en": "A Google Sheets link, a pasted list, or an Excel, CSV or contacts file (up to 3 MB and 5,000 rows).",
-  "te": "Google Sheets లింక్, పేస్ట్ చేసిన జాబితా, లేదా Excel, CSV లేదా కాంటాక్ట్స్ ఫైల్ (3 MB వరకు, 5,000 వరుసల వరకు).",
-  "hi": "Google Sheets का लिंक, पेस्ट की गई सूची, या Excel, CSV या कॉन्टैक्ट फ़ाइल (3 MB और 5,000 पंक्तियों तक)।",
-  "kn": "Google Sheets ಲಿಂಕ್, ಪೇಸ್ಟ್ ಮಾಡಿದ ಪಟ್ಟಿ, ಅಥವಾ Excel, CSV ಅಥವಾ ಕಾಂಟ್ಯಾಕ್ಟ್ಸ್ ಫೈಲ್ (3 MB ವರೆಗೆ, 5,000 ಸಾಲುಗಳವರೆಗೆ).",
+  "en": "Excel, CSV or contacts file (up to 3 MB and 5,000 rows). Or paste a list, or the link of a Google Sheet, in the box.",
+  "te": "Excel, CSV లేదా కాంటాక్ట్స్ ఫైల్ (3 MB, 5,000 వరుసల వరకు). లేదా బాక్స్‌లో లిస్ట్ లేదా Google Sheet లింక్ పేస్ట్ చేయండి.",
+  "hi": "Excel, CSV या कॉन्टैक्ट फ़ाइल (3 MB और 5,000 पंक्तियों तक)। या बॉक्स में लिस्ट या Google Sheet का लिंक पेस्ट करें।",
+  "kn": "Excel, CSV ಅಥವಾ ಕಾಂಟ್ಯಾಕ್ಟ್ಸ್ ಫೈಲ್ (3 MB, 5,000 ಸಾಲುಗಳವರೆಗೆ). ಅಥವಾ ಬಾಕ್ಸ್‌ನಲ್ಲಿ ಪಟ್ಟಿ ಅಥವಾ Google Sheet ಲಿಂಕ್ ಪೇಸ್ಟ್ ಮಾಡಿ.",
   "status": {
    "te": "draft",
    "hi": "draft",
@@ -156631,6 +156631,72 @@
   "te": "ప్రతి చోటు కొత్త వాళ్లను ఇక్కడికి తనంతట తానే పంపుతుంది. మీరు వాడేవాటిని కనెక్ట్ చేయండి.",
   "hi": "हर जगह नए लोगों को अपने आप यहाँ भेजती है। जिन्हें आप इस्तेमाल करते हैं उन्हें जोड़ें।",
   "kn": "ಪ್ರತಿ ಜಾಗವೂ ಹೊಸ ಜನರನ್ನು ತಾನಾಗಿಯೇ ಇಲ್ಲಿಗೆ ಕಳುಹಿಸುತ್ತದೆ. ನೀವು ಬಳಸುವವನ್ನು ಕನೆಕ್ಟ್ ಮಾಡಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "al.lists.title": {
+  "en": "Your lists",
+  "te": "మీ లిస్టులు",
+  "hi": "आपकी लिस्ट",
+  "kn": "ನಿಮ್ಮ ಪಟ್ಟಿಗಳು",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "al.list.added": {
+  "en": "{n} added",
+  "te": "{n} చేరాయి",
+  "hi": "{n} जुड़ीं",
+  "kn": "{n} ಸೇರಿದವು",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "al.list.already": {
+  "en": "{n} already here",
+  "te": "{n} ముందే ఉన్నాయి",
+  "hi": "{n} पहले से थीं",
+  "kn": "{n} ಮೊದಲೇ ಇದ್ದವು",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "al.list.invalid": {
+  "en": "{n} not valid",
+  "te": "{n} సరిగా లేవు",
+  "hi": "{n} सही नहीं थीं",
+  "kn": "{n} ಸರಿಯಿಲ್ಲ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "al.steps": {
+  "en": "Next: we check the columns, you confirm they agreed to be contacted, and then they are added.",
+  "te": "తర్వాత: కాలమ్స్ చెక్ చేస్తాం, వాళ్లు కాంటాక్ట్‌కు ఒప్పుకున్నారని మీరు నిర్ధారిస్తారు, తర్వాత చేరుస్తాం.",
+  "hi": "आगे: हम कॉलम जाँचते हैं, आप पुष्टि करते हैं कि उन्होंने संपर्क की हामी दी, फिर वे जुड़ जाते हैं।",
+  "kn": "ಮುಂದೆ: ನಾವು ಕಾಲಮ್‌ಗಳನ್ನು ಪರಿಶೀಲಿಸುತ್ತೇವೆ, ಅವರು ಸಂಪರ್ಕಕ್ಕೆ ಒಪ್ಪಿದ್ದಾರೆ ಎಂದು ನೀವು ದೃಢಪಡಿಸುತ್ತೀರಿ, ನಂತರ ಸೇರಿಸುತ್ತೇವೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "al.is.sheet": {
+  "en": "This is a Google Sheet.",
+  "te": "ఇది Google Sheet.",
+  "hi": "यह एक Google Sheet है।",
+  "kn": "ಇದು Google Sheet.",
   "status": {
    "te": "draft",
    "hi": "draft",

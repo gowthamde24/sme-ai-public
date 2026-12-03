@@ -15,8 +15,6 @@ import { ConsentTick } from "./ConsentTick";
 import { CopyBox } from "./CopyBox";
 import { PortalsList } from "./PortalsList";
 
-/** The state is a dot and a word (no pill): green only when it works, orange only when it needs the owner, grey otherwise. */
-const DOT: Record<Card["state"], string> = { connected: "bg-green-text", waiting: "bg-muted", needs_attention: "bg-brand", paused: "bg-muted", off: "border border-muted" };
 /** A bare line icon in the category colour of what the source is (design system: no tile, no circle): ads and the web find customers, calls are blue, chats are green. */
 const SOURCE_ICON: Record<CardKind, { Icon: LucideIcon; k: "call" | "chat" | "find" | "offer" }> = {
   meta: { Icon: Megaphone, k: "find" },

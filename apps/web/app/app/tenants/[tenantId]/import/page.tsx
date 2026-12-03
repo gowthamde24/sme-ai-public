@@ -5,9 +5,7 @@ import { notFound, redirect } from "next/navigation";
 import { LazyAddLeads } from "@/components/v2/app/lead-desk/LazyAddLeads";
 import { ReloadButton } from "@/components/v2/app/lead-desk/ReloadButton";
 import { PageTop } from "@/components/v2/app/parts";
-import { indiaClock, indiaDay } from "@/components/v2/app/today/time";
-import { Card } from "@/components/v2/app/Card";
-import { alertBox, btnQuiet, dataTable, dataTd, dataThCol, dataTr, mutedText, pageMain } from "@/components/v2/app/ui";
+import { alertBox, btnQuiet, mutedText, pageMain } from "@/components/v2/app/ui";
 import { BRAND_NAME } from "@/design/brand";
 import { wordsFor } from "@/i18n/app-words";
 import { getLang } from "@/i18n/get-lang";
@@ -47,7 +45,6 @@ export default async function ImportRoute({ params, searchParams }: PageProps<"/
   const tick = jobsScreens() !== "off";
   const words = wordsFor(lang, ["li.", "al.", ...(tick ? ["jobs.trust.consent"] : [])]);
   const base = `/app/tenants/${tenantId}`;
-  const whenOf = (iso: string) => `${indiaDay(iso)} ${indiaClock(iso)}`;
   return (
     <main className={pageMain} lang={lang}>
       <PageTop title={words["li.list.heading"] ?? "Add leads from a list"} sub={words["li.sub"]} action={<Link href={`${base}/add-lead`} className={btnQuiet}>{words["li.one.heading"] ?? "Add one person"}</Link>} />
@@ -59,6 +56,7 @@ export default async function ImportRoute({ params, searchParams }: PageProps<"/
         test={importMode() === "mock"}
         fileEndpoint={`${base}/import/send`}
         sheets={sheets?.mode === "ok" ? { access: sheets.access, links: sheets.links } : null}
+        recent={recent.mode === "ok" ? recent.items.slice(0, 10).map((i) => ({ id: i.import_id, at: i.created_at, source: i.source, added: i.counts.ready, already: i.counts.duplicates_merged + i.counts.duplicates_in_file, invalid: i.counts.invalid })) : null}
         actions={{
           read: readLeadsAction.bind(null, tenantId),
           preview: previewLeadsAction.bind(null, tenantId),
@@ -74,54 +72,9 @@ export default async function ImportRoute({ params, searchParams }: PageProps<"/
           <ReloadButton label={words["li.reload"] ?? "Reload the page"} />
         </div>
       ) : null}
-      <Card className="mt-6" title={words["li.recent.title"]}>
       {recent.mode === "unavailable" ? (
-        <p className={mutedText}>{words["li.recent.unavailable"]}</p>
-      ) : recent.mode === "ok" && recent.items.length > 0 ? (
-        <div className="overflow-x-auto">
-          <table className={dataTable}>
-            <thead>
-              <tr>
-                {["when", "source", "rows", "added", "dups", "invalid", "by"].map((c) => (
-                  <th key={c} scope="col" className={dataThCol}>
-                    {words[`li.col.${c}`]}
-                  </th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {recent.items.map((i) => (
-                <tr key={i.import_id} className={dataTr}>
-                  <td className={dataTd} data-label={words["li.col.when"]}>
-                    {whenOf(i.created_at)}
-                  </td>
-                  <td className={dataTd} data-label={words["li.col.source"]}>
-                    {words[`li.tag.${i.source}`] ?? i.source}
-                  </td>
-                  <td className={dataTd} data-label={words["li.col.rows"]}>
-                    {i.rows_read}
-                  </td>
-                  <td className={dataTd} data-label={words["li.col.added"]}>
-                    {i.counts.ready}
-                  </td>
-                  <td className={dataTd} data-label={words["li.col.dups"]}>
-                    {i.counts.duplicates_merged + i.counts.duplicates_in_file}
-                  </td>
-                  <td className={dataTd} data-label={words["li.col.invalid"]}>
-                    {i.counts.invalid}
-                  </td>
-                  <td className={dataTd} data-label={words["li.col.by"]}>
-                    {i.by ?? "-"}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      ) : (
-        <p className={mutedText}>{words["li.recent.empty"]}</p>
-      )}
-      </Card>
+        <p data-part="recent-unavailable" className={mutedText}>{words["li.recent.unavailable"]}</p>
+      ) : null}
     </main>
   );
 }

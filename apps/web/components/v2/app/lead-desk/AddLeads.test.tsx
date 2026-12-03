@@ -57,7 +57,7 @@ describe("ONE box: a Google Sheet link, a pasted list or a dropped file (owner, 
     await pasteIn(URL_);
     expect(a.read).toHaveBeenCalledTimes(1);
     expect(a.read).toHaveBeenCalledWith(expect.objectContaining({ kind: "sheet", sheet_url: URL_, text: null }));
-    expect(screen.getByRole("radio", { name: "Google Sheet" })).toBeChecked();
+    expect(screen.getByText("This is a Google Sheet.")).toBeInTheDocument(); // the page worked out what it is: no mode button was pressed
   });
   it("typing (not pasting) a list waits for 'Read the list'; pasting a list reads at once", async () => {
     const a = actions({ read: vi.fn(async () => ({ ok: true as const, data: { ...READ_SURE, kind: "paste" as const, columns: [], mapping: null, rows: 2 } })) });
@@ -73,10 +73,13 @@ describe("ONE box: a Google Sheet link, a pasted list or a dropped file (owner, 
     expect(b.read).toHaveBeenCalledTimes(1);
     expect(screen.getByText("2 leads found.")).toBeInTheDocument();
   });
-  it("the four old buttons stay as small tabs under the box; the page can open on one (?source=)", () => {
+  it("ONE box and ONE 'Choose a file': no source buttons at all (owner-approved picture, 3 Dec); the page can still open on a sheet (?source=)", () => {
     draw(actions(), "owner", { start: "sheet" });
-    expect(within(screen.getByRole("radiogroup", { name: "Where is your list?" })).getAllByRole("radio").map((r) => r.textContent?.replace("✓ ", ""))).toEqual(["Excel or CSV file", "Google Sheet", "Paste a list", "Contacts file (.vcf)"]);
-    expect(screen.getByRole("radio", { name: "Google Sheet" })).toBeChecked();
+    expect(screen.queryByRole("radiogroup")).toBeNull();
+    expect(screen.queryByRole("radio")).toBeNull();
+    expect(screen.getAllByRole("button", { name: /Choose a file/ })).toHaveLength(1);
+    expect(screen.getByText("Choose your list")).toBeInTheDocument();
+    expect(screen.getByText(/we check the columns, you confirm they agreed to be contacted/)).toBeInTheDocument();
     expect(box().placeholder).toBe("Paste the link of your Google Sheet");
   });
   it("a dropped file is read at once through the file route; a .vcf is a contacts file", async () => {
@@ -326,12 +329,29 @@ describe("a clear result, and a save the server did not confirm", () => {
 describe("the sheets already linked are still on the page", () => {
   it("each with Sync now and Pause, from the same row as after a create", () => {
     render(<AddLeads words={words} base="/app/tenants/T" role="admin" test={false} fileEndpoint="/x" actions={actions() as unknown as ImportActions} sheets={{ access: { modes: [] } as never, links: [LINK] }} />);
-    expect(screen.getByText("Sheets kept in sync")).toBeInTheDocument();
+    expect(screen.getByText("Your lists")).toBeInTheDocument();
+    expect(screen.queryByText("Sheets kept in sync")).toBeNull();
     expect(screen.getByRole("button", { name: "Sync now" })).toBeInTheDocument();
   });
   it("a Sales member does not see them", () => {
     render(<AddLeads words={words} base="/app/tenants/T" role="sales" test={false} fileEndpoint="/x" actions={actions() as unknown as ImportActions} sheets={null} />);
-    expect(screen.queryByText("Sheets kept in sync")).toBeNull();
+    expect(screen.queryByText("Your lists")).toBeNull();
+  });
+  it("ONE list holds the linked sheets (with Sync now) and the lists added before, newest first, as lines not a table", () => {
+    render(<AddLeads words={words} base="/app/tenants/T" role="admin" test={false} fileEndpoint="/x" actions={actions() as unknown as ImportActions} sheets={{ access: { modes: [] } as never, links: [LINK] }} recent={[{ id: "i1", at: "2026-11-28T05:10:00Z", source: "excel_upload", added: 41, already: 5, invalid: 2 }, { id: "i2", at: "2026-11-25T05:10:00Z", source: "paste", added: 6, already: 0, invalid: 0 }]} />);
+    expect(screen.getAllByText("Your lists")).toHaveLength(1);
+    expect(screen.getByRole("button", { name: "Sync now" })).toBeInTheDocument();
+    const rows = document.querySelectorAll('[data-part="al-list-import"]');
+    expect(rows).toHaveLength(2);
+    expect(rows[0]).toHaveTextContent("41 added · 5 already here · 2 not valid");
+    expect(rows[1]).toHaveTextContent("6 added");
+    expect(rows[1].textContent).not.toMatch(/already here|not valid/);
+    expect(document.querySelector("table")).toBeNull();
+  });
+  it("a Sales member sees the earlier lists but no sheets", () => {
+    render(<AddLeads words={words} base="/app/tenants/T" role="sales" test={false} fileEndpoint="/x" actions={actions() as unknown as ImportActions} sheets={null} recent={[{ id: "i1", at: "2026-11-28T05:10:00Z", source: "paste", added: 3, already: 0, invalid: 0 }]} />);
+    expect(screen.getByText("Your lists")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Sync now" })).toBeNull();
   });
   it("test mode says nothing is sent", () => {
     render(<AddLeads words={words} base="/app/tenants/T" role="owner" test fileEndpoint="/x" actions={actions() as unknown as ImportActions} sheets={null} />);
