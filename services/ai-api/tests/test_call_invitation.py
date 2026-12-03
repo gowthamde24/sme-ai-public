@@ -96,7 +96,7 @@ async def test_an_invitation_ends_the_turn_without_a_goodbye_or_a_hang_up(reply:
 @arun
 async def test_words_that_only_sound_like_an_invitation_still_close_the_call(line: str) -> None:
     events: list[str] = []
-    out = await spoken(PhoneLlm(ScriptLlm(line + " " + persona.END_MARK), "Shop", lambda: "en", on_event=events.append), [said("user", "okay fine")])
+    out = await spoken(PhoneLlm(ScriptLlm(line + " " + persona.END_MARK), "Shop", lambda: "en", on_event=events.append), [said("user", "no, that's all")])   # (a closing caller turn: after any other turn a goodbye is cut, 3 Dec 2026)
     assert out.strip() == line and events == ["end"]
 
 
@@ -135,14 +135,14 @@ async def test_a_second_invitation_that_is_all_there_is_to_say_becomes_the_goodb
     llm = PhoneLlm(ScriptLlm("Anything else you would like to say?", "Okay. Anything else you would like to say?"), "Shop", lambda: "en", on_event=events.append)
     first = await spoken(llm, [said("user", "okay")])
     out = await spoken(llm, [said("user", "okay"), said("assistant", first), said("user", "hmm okay then fine")])
-    assert out.split() == ["Okay.", *persona.CALL_BYE["en"].split()] and events == ["invited", "end"]
+    assert out.split() == ["Okay."] and events == ["invited", "invited"], "('hmm okay then fine' does not close: the quiet that follows gives the goodbye; 3 Dec 2026)"
 
 
 @arun
 async def test_a_second_invitation_with_the_models_own_goodbye_closes_as_before() -> None:
     events: list[str] = []
     llm = PhoneLlm(ScriptLlm("Anything else you would like to say? Bye! [END]"), "Shop", lambda: "en", on_event=events.append)
-    out = await spoken(llm, [said("assistant", "Anything else you would like to say?"), said("user", "my son will come"), said("assistant", "Okay."), said("user", "fine")])
+    out = await spoken(llm, [said("assistant", "Anything else you would like to say?"), said("user", "my son will come"), said("assistant", "Okay."), said("user", "no, that's all")])
     assert "anything else" not in out.lower() and "Bye!" in out and events == ["end"]
 
 

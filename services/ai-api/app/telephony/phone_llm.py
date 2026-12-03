@@ -112,8 +112,10 @@ class PhoneLlm:
         mark = persona.END_MARK
         invitation = closing.InvitationFilter(first=not invited_before)
         self.fixed_reply = False
-        # 3 Dec 2026: a goodbye is allowed only when the caller's last turn is not a question (the owner's second Bhavani call: 'కాస్ట్ చెప్తారా?' was answered with 'bye' and the line hung up)
-        stripper = closing.GoodbyeStripper() if closing.is_question(last) else None
+        # 3 Dec 2026: a goodbye is allowed ONLY when the caller's last turn closes (a no / nothing else / that's all / bye, or a bare 'okay' right after the invitation): 'కాస్ట్ చెప్తారా?' and 'అదే ప్రైస్ డీటెయిల్స్ కావాలి' were answered with 'bye' and the line hung up
+        stripper = None if closing.is_closing_signal(last, asked_more=asked_more) else closing.GoodbyeStripper()
+        may_close = stripper is None   # only a closing caller turn lets the model's own goodbye arm the hang-up
+        end_blocked = False            # the model wrote the end mark in a place the stripper could not take out (a long sentence): not acted on
         model_pieces = self._inner.stream(system, messages, model)
         async for piece in invitation.run(stripper.run(model_pieces) if stripper is not None else model_pieces):
             if claims_to_be_human(said + piece):
@@ -128,7 +130,10 @@ class PhoneLlm:
                 if before:
                     yield before
                 held = ""
-                self._event("end")
+                if may_close:
+                    self._event("end")
+                else:
+                    end_blocked = True
                 continue
             cut = held.rfind("[")
             if cut >= 0 and mark.startswith(held[cut:]):
@@ -144,7 +149,7 @@ class PhoneLlm:
             # what the assistant tells the caller is what is recorded (30 Nov 2026): "we will not call you again" ends the call as a do-not-call, however the model came to say it
             self._event("stop")
             return
-        if stripper is not None and stripper.stripped and not invitation.invited:
+        if stripper is not None and (stripper.stripped or end_blocked or (said and GOODBYE_AT_END.search(said))) and not invitation.invited:
             # the answer is given, the goodbye is not: the caller may still have something to say, so the one short goodbye comes after about five quiet seconds (the same rule as after 'anything else?')
             self.invited = self.awaiting_more = True
             self._event("invited")
@@ -154,7 +159,12 @@ class PhoneLlm:
             self.invited = self.awaiting_more = True
             self._event("invited")
             return
-        if invitation.dropped and mark not in said and not GOODBYE_AT_END.search(said) and len(said.split()) <= 3:
+        if not may_close and invitation.dropped and mark not in said and not GOODBYE_AT_END.search(said) and len(said.split()) <= 3:
+            # a second "anything else?" and nothing else worth saying, after a turn that does not close: the call goes on; the quiet that follows gives the one short goodbye
+            self.invited = self.awaiting_more = True
+            self._event("invited")
+            return
+        if may_close and invitation.dropped and mark not in said and not GOODBYE_AT_END.search(said) and len(said.split()) <= 3:
             # a second "anything else?" and nothing else worth saying: the call is over
             self._event("end")
             yield (" " if said and not said[-1].isspace() else "") + persona.CALL_BYE.get(language, persona.CALL_BYE["en"])

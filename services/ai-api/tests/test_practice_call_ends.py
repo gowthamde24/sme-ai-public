@@ -19,8 +19,8 @@ from app.telephony.phone_llm import PhoneLlm
 from tests.test_dv_browser_voice import TENANT, USER, FakeSocket, arun, fake_parts, until
 
 
-def _practice(*pieces: str, grace: float = 0.4, heard: str = "Okay, I will come tomorrow.") -> tuple[PracticeCallSession, FakeSocket]:
-    """`heard`: what the caller says. A statement by default: a goodbye is allowed after a turn that is not a question (3 Dec 2026)."""
+def _practice(*pieces: str, grace: float = 0.4, heard: str = "No, nothing else, thank you.") -> tuple[PracticeCallSession, FakeSocket]:
+    """`heard`: what the caller says. A closing turn by default: a goodbye is allowed only after a caller turn that closes (3 Dec 2026)."""
     sock = FakeSocket()
     limits = Limits(greeting=False)
     parts = dataclasses.replace(fake_parts(llm=FakeLlm(pieces)), stt_for=lambda language: FakeStt(heard, silence_ms=300))

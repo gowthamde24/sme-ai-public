@@ -91,16 +91,34 @@ def test_the_log_case_a_new_question_after_the_invitation_gets_its_answer_and_no
     assert "invited" in events, "the call goes on: about five quiet seconds, then the one short goodbye (the same rule as after 'anything else?')"
 
 
-def test_a_goodbye_after_a_statement_still_closes_the_call() -> None:
-    events: list[str] = []
-    said = reply_to("సరే, అలాగే వస్తాను.", "సరే అండీ, thank you, bye! [END]", events)
-    assert "bye" in said and "end" in events
+def test_a_request_or_a_new_fact_after_the_invitation_gets_its_answer_and_no_goodbye_the_fourth_call() -> None:
+    """'అదే ప్రైస్ డీటెయిల్స్ కావాలి' is a REQUEST: no question mark, no question word. It still closed the call."""
+    for caller in ("అదే ప్రైస్ డీటెయిల్స్ కావాలి", "విలు చూసుకొని వస్తాం లేండి", "సరే, శనివారం వస్తాను", "I need the price details", "నా నంబర్ మారింది"):
+        events: list[str] = []
+        said = reply_to(caller, "ప్రైస్ డీటెయిల్స్ ఈ కాల్ లో చెప్పలేనండీ, shop కి వస్తే అక్కడే చూడొచ్చు. సరే, thank you, bye! [END]", events)
+        assert "bye" not in said and "thank you" not in said and "[END]" not in said, (caller, said)
+        assert "shop కి వస్తే అక్కడే చూడొచ్చు" in said and "end" not in events and "invited" in events, (caller, events)
 
 
-def test_saying_there_is_nothing_more_still_gets_the_one_short_goodbye() -> None:
+def test_a_caller_turn_that_closes_still_gets_the_goodbye_and_the_hang_up() -> None:
+    for caller in ("ఏం లేదు మేడం.", "అంతే", "ఏం లేదండి", "no, that's all", "कुछ नहीं, बस", "ಇಲ್ಲ, ಅಷ್ಟೇ", "இல்ல, அவ்ளோதான்", "ഇല്ല, അത്രേ ഉള്ളൂ", "काही नाही, एवढंच", "thank you, bye"):
+        events: list[str] = []
+        said = reply_to(caller, "సరే అండీ, thank you, bye! [END]", events)
+        assert "end" in events, (caller, said, events)
+
+
+def test_a_bare_ok_closes_only_right_after_the_invitation() -> None:
+    after = HISTORY   # the assistant has just asked 'anything else?'
+    llm = phone("సరే అండీ, thank you, bye! [END]", [])
     events: list[str] = []
-    said = reply_to("అంతే", "ఏదో [END]", events)
-    assert "end" in events and said.strip()
+    llm = phone("సరే అండీ, thank you, bye! [END]", events)
+    said: str = run(collect(llm.stream("SYSTEM", [*after, {"role": "user", "content": "ఓకే"}], "m")))
+    assert "end" in events and "bye" in said, "right after 'anything else?' a bare ok is the answer 'no'"
+    events2: list[str] = []
+    llm2 = phone("సరే అండీ, thank you, bye! [END]", events2)
+    no_invitation = [{"role": "assistant", "content": "ధర ఈ call లో చెప్పలేనండీ."}, {"role": "user", "content": "ఓకే"}]
+    said2: str = run(collect(llm2.stream("SYSTEM", no_invitation, "m")))
+    assert "end" not in events2 and "bye" not in said2 and "invited" in events2, "an ok with no invitation before it is not a closing signal"
 
 
 def test_the_owners_one_reply_note_is_not_the_callers_words() -> None:
@@ -109,7 +127,7 @@ def test_the_owners_one_reply_note_is_not_the_callers_words() -> None:
     assert owner_note.caller_text("ఓకే.") == "ఓకే."
     events: list[str] = []
     # the note names the AI, a refusal-like word and a question: none of it may reach the phone's triggers or the question test
-    said = reply_to("సరే అలాగే.\n\n" + note, "సరే అండీ, thank you, bye! [END]", events)
+    said = reply_to("అంతే\n\n" + note, "సరే అండీ, thank you, bye! [END]", events)
     assert "end" in events and "bye" in said
 
 
@@ -127,3 +145,27 @@ def test_a_goal_prompt_asked_for_twice_is_the_same_text_so_the_provider_cache_st
     raw = persona.outbound_goal_prompt(business="B", assistant="A", language="te", goal="g")
     again = persona.outbound_goal_prompt(business="B", assistant="A", language="te", goal="g")
     assert raw != again, "the builder itself is random per call: that is why the call must build it once"
+
+
+@pytest.mark.parametrize("text", ["Do you have a good day in mind?", "ధన్యవాదాలు చెప్పాలి అంటే, మీ ఇష్టం. ఏ రోజు రావచ్చు?", "Okay. Is there anything else I can help with?", "Thank you for the details, the price starts at four thousand five hundred rupees.", "సరే అండీ. ఏ రోజు వీలవుతుంది?"])
+def test_ordinary_speech_is_never_cut_by_the_goodbye_rule(text: str) -> None:
+    for size in (1, 5, 400):
+        stripper = closing.GoodbyeStripper()
+        assert run(collect(stripper.run(pieces_of(text, size)))).strip() == text.strip() and not stripper.stripped, (text, size)
+
+
+def test_the_goodbye_sentence_the_thanks_sentence_and_the_end_mark_go_and_a_bare_ok_stays() -> None:
+    for text, kept in (("సరే అండీ. Thank you, bye!", "సరే అండీ."), ("ధర 4500. Thank you. [END]", "ధర 4500."), ("Okay. Have a good day! [END]", "Okay."), ("The price is on the shop board. Take care.", "The price is on the shop board.")):
+        stripper = closing.GoodbyeStripper()
+        assert run(collect(stripper.run(pieces_of(text, 3)))).strip() == kept and stripper.stripped, text
+
+
+def test_a_goodbye_the_stripper_cannot_see_still_never_arms_the_hang_up_after_a_turn_that_does_not_close() -> None:
+    """A goodbye clause inside one LONG sentence flows through the stripper (a long sentence is content); the end mark and a bye at the end of the reply must still not close the call."""
+    long_sentence = "ధర ఈ call లో చెప్పలేనండీ, shop కి వస్తే అక్కడే అన్ని details చూడొచ్చు అండీ, మీరు వచ్చినప్పుడు అడగండి, సరే thank you bye!"
+    events: list[str] = []
+    said = reply_to("అదే ప్రైస్ డీటెయిల్స్ కావాలి", long_sentence, events)
+    assert "end" not in events and "invited" in events, (said, events)
+    events2: list[str] = []
+    reply_to("కాస్ట్ చెప్తారా?", "ధర ఈ call లో చెప్పలేనండీ, shop కి వస్తే అక్కడే అన్ని details చూడొచ్చు అండీ, మీరు వచ్చినప్పుడు అడగండి [END]", events2)
+    assert "end" not in events2 and "invited" in events2, events2

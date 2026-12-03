@@ -2,6 +2,7 @@
 fixed lines are part of the history, an interrupted sentence is heard to its end, a goodbye closes
 the call, and nothing claims to be checking while nothing is."""
 
+# ruff: noqa: E501
 from __future__ import annotations
 
 import asyncio
@@ -80,12 +81,12 @@ def test_when_nothing_more_comes_the_first_words_are_the_turn() -> None:
     assert _finish("Stop, I have a question.") == "Stop, I have a question."
 
 
-def _events(*pieces: str) -> list[str]:
+def _events(*pieces: str, caller: str = "okay") -> list[str]:
     seen: list[str] = []
     llm = PhoneLlm(FakeLlm(pieces), "Padma Silks", lambda: "en", on_event=seen.append)
 
     async def run() -> None:
-        async for _ in llm.stream("s", [{"role": "user", "content": "okay"}], "m"):
+        async for _ in llm.stream("s", [{"role": "user", "content": caller}], "m"):
             pass
 
     asyncio.run(run())
@@ -94,7 +95,7 @@ def _events(*pieces: str) -> list[str]:
 
 def test_a_goodbye_without_the_word_bye_still_closes_the_call() -> None:
     for line in ("Have a good day.", "Okay, have a nice evening, Ravi!", "Sure. Take care."):
-        assert _events("Sure, noted. ", line) == ["end"], line
+        assert _events("Sure, noted. ", line, caller="no, that's all") == ["end"], line   # (closing caller turn, 3 Dec 2026)
     for line in ("What day is good for you?", "Do you have a good day in mind?"):
         assert _events(line) == [], line
 
