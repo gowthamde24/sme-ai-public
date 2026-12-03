@@ -18,3 +18,28 @@ def test_a_mailbox_recording_written_in_telugu_or_hindi_letters_is_a_mailbox(tex
 @pytest.mark.parametrize("text", ["హలో అండీ", "మాట్లాడండి మేడం", "ఎక్కడ?", "ఓకే హా", "नमस्ते, बोलिए", "message ఏమైనా ఉందా"])
 def test_a_person_is_not_taken_for_a_mailbox(text: str) -> None:
     assert not triggers.voicemail_greeting(text)
+
+
+def test_a_mailbox_recording_ends_the_call_with_no_speech_and_the_record_says_voicemail_no_answer() -> None:
+    import asyncio
+    from collections.abc import AsyncIterator
+    from typing import Any
+
+    from app.telephony import outcome as outcome_mod
+    from app.telephony.phone_llm import PhoneLlm
+
+    class Model:
+        async def stream(self, system: str, messages: list[dict[str, str]], model: str) -> AsyncIterator[str]:
+            raise AssertionError("the model must not be asked to answer a recording")
+            yield ""
+
+    events: list[str] = []
+    llm = PhoneLlm(Model(), "Lakshmi Narasimha Silks", lambda: "te", on_event=events.append, voicemail_action="hang_up")
+
+    async def go() -> str:
+        return "".join([p async for p in llm.stream("s", [{"role": "assistant", "content": "నమస్కారం అండీ."}, {"role": "user", "content": REAL}], "m")])
+
+    said: Any = asyncio.run(go())
+    assert said == "" and events == ["voicemail"], "hang_up: nothing is said to the recording"
+    result = outcome_mod.deterministic(answered=True, transcript=[], end_reason="silence", voicemail=True, stop_requested=False, handover=False)
+    assert (result.state, result.end_reason, result.outcome) == ("voicemail", "voicemail", "no_answer")

@@ -443,6 +443,8 @@ def outbound_goal_prompt(*, business: str, assistant: str | None, language: str,
         "The only question allowed before that is rule 6's \"who am I speaking with\", and only when the goal limits who may hear it; after you know it is the right person, give the reason, then ask.\n"
         "13. LATIN LETTERS FOR ENGLISH WORDS. In Telugu keep everyday English words in Latin letters, always: parents, parent, school, marks, teacher, class, exam, result, maths, science, homework, phone. Never write them in Telugu script (\"parents\", never \"పేరెంట్స్\"). "
         "Say thanks as \"థాంక్స్ అండి\" (\"థాంక్స్\" in a casual tone), never \"ధన్యవాదాలు\".",
+        "14. FACTS: SAY WHAT YOU WERE GIVEN, ADMIT WHAT YOU WERE NOT. When the person asks for a fact (where the shop is, an address, a price, a discount, stock, a time), look in the goal first: if the goal states it, say it plainly, as it is written. "
+        "Only if the goal does NOT contain it, say so in ONE short plain sentence (that you do not have it on this call); NEVER answer \"where\" with the business's own name or any place you were not given, never make up or hint at an answer, and add no \"by the way\" remark or anything you were not asked.",
         *rules,
         *([f"ALREADY SAID: the call opened with this line, and the person has heard it: \"{opening}\" Never greet again, never introduce yourself again, never repeat the opening or its question: answer what they say, or go straight to the next point of the goal."] if opening else []),
         register,

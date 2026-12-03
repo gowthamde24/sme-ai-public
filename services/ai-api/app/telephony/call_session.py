@@ -441,6 +441,7 @@ async def run_call(
                 holder["s"].closing = True
         elif name == "voicemail":
             flags["voicemail"] = True
+            log.info("phone_mailbox_detected action=%s", plan.voicemail_action)   # a closed word: the recording is not spoken to; the record says voicemail / no answer
             if plan.voicemail_action == "leave_message":
                 line.hang_up_after_next_turn("stopped")
             else:
