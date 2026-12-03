@@ -12,11 +12,15 @@ const h = vi.hoisted(() => ({
   members: vi.fn(),
   pack: vi.fn(),
   speaks: vi.fn(),
+  autonomy: vi.fn(),
   mfa: true,
 }));
 vi.mock("@/lib/billing-v6/source", () => ({ readBillingBalance: (...a: unknown[]) => h.balance(...a) }));
 vi.mock("@/lib/limits/source", () => ({ readLimitsRaw: (...a: unknown[]) => h.limits(...a) }));
 vi.mock("@/lib/auth/session", () => ({ requireUser: async () => ({ accessToken: "tok", email: "ravi@example.test", hasSecondFactor: h.mfa }) }));
+vi.mock("@/lib/api/autonomy", () => ({ getAutonomy: (...a: unknown[]) => h.autonomy(...a) }));
+vi.mock("../autonomy-actions", () => ({ saveAutonomyAction: vi.fn() }));
+vi.mock("@/components/v2/app/assistant-autonomy/LazyAutonomyChoice", () => ({ AutonomyChoice: ({ initial, canEdit }: { initial: { level: string }; canEdit: boolean }) => <p data-part="autonomy-mock">{initial.level}:{String(canEdit)}</p> }));
 vi.mock("@/lib/api/how-speaks", () => ({ getHowSpeaks: (...a: unknown[]) => h.speaks(...a) }));
 vi.mock("@/lib/api/orders", () => ({ fetchMembers: (...a: unknown[]) => h.members(...a) }));
 vi.mock("@/lib/packs/read", () => ({ readPackCached: (...a: unknown[]) => h.pack(...a) }));
@@ -60,6 +64,7 @@ beforeEach(() => {
   h.picker.mockReset().mockResolvedValue({ mode: "ok", data: { gender: "female", voices: [{ id: "te-ramya", language: "te", name: "Ramya", gender: "female" }], choices: { te: "te-ramya" }, active: { te: "te-ramya" } } });
   h.auto.mockReset().mockResolvedValue({ mode: "ok", data: { enabled: true } });
   h.limits.mockReset().mockResolvedValue({ messageHours: { start: 21, end: 9, canTighten: true }, callHours: { days: [1, 2, 3, 4, 5, 6], from: 600, to: 1140, source: "assistant", canTighten: true }, effective: { messages: { start: 21, end: 9 }, calls: { days: [1], from: 600, to: 1140, narrowedBy: "law" } }, kinds: [{ kind: "call_visits", mode: "needs_ok" }], caps: [{ key: "messages_per_customer_per_day", value: 3, unit: "messages", field: "message_daily_limit", canTighten: true }] });
+  h.autonomy.mockReset().mockRejectedValue(new Error("route not there yet"));
   h.speaks.mockReset().mockResolvedValue({ tone: { value: "calm_caring", source: "saved" } });
   h.members.mockReset().mockResolvedValue([{}, {}, {}]);
   h.pack.mockReset().mockResolvedValue({ packId: "textiles", names: { en: "Saree shop", te: "చీరల షాప్" } });
@@ -159,6 +164,20 @@ describe("the group pages: a promise, at most four rows, ONE More", () => {
     expect(html).not.toContain("Recommended");
     html = await put(false, "alone");
     expect(html).toContain("A mix of your own. It asks you before replying on WhatsApp, but books visits on calls by itself.");
+  });
+  it("with C1's autonomy route the three-choice radio replaces the read-only row (Owner can save, Admin only reads); without the route the read-only row stays", async () => {
+    h.autonomy.mockResolvedValue({ level: "routine", autoReply: true, bookVisits: false, saved: true });
+    let html = await draw(AssistantGroup as never);
+    expect(html).toContain('data-part="autonomy-mock"');
+    expect(html).toContain("routine:true");
+    expect([...html.matchAll(/<li data-row="([a-z]+)"/g)].map((m) => m[1])).toEqual(["langs", "voice", "tone"]);
+    h.role = "admin";
+    html = await draw(AssistantGroup as never);
+    expect(html).toContain("routine:false");
+    h.autonomy.mockRejectedValue(new Error("404"));
+    html = await draw(AssistantGroup as never);
+    expect(html).not.toContain('data-part="autonomy-mock"');
+    expect([...html.matchAll(/<li data-row="([a-z]+)"/g)].map((m) => m[1])).toEqual(["langs", "voice", "tone", "auto"]);
   });
   it("the tone is the ONE stored tone, read in plain words (warm is friendly); the usual for the business type says so; a failed read says so in its own row; no row while the panel is off", async () => {
     h.speaks.mockResolvedValue({ tone: { value: "warm", source: "pack_default" } });

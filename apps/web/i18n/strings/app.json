@@ -155503,5 +155503,126 @@
    "hi": "draft",
    "kn": "draft"
   }
+ },
+ "sg.a.save": {
+  "en": "Save",
+  "te": "సేవ్ చేయండి",
+  "hi": "सेव करें",
+  "kn": "ಉಳಿಸಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "sg.a.saving": {
+  "en": "Saving…",
+  "te": "సేవ్ అవుతోంది…",
+  "hi": "सेव हो रहा है…",
+  "kn": "ಉಳಿಸಲಾಗುತ್ತಿದೆ…",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "sg.a.saved": {
+  "en": "Saved. {choice}.",
+  "te": "సేవ్ అయింది. {choice}.",
+  "hi": "सेव हो गया। {choice}।",
+  "kn": "ಉಳಿಸಲಾಗಿದೆ. {choice}.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "sg.a.rules": {
+  "en": "See the rules behind it",
+  "te": "దీని వెనుక ఉన్న రూల్స్ చూడండి",
+  "hi": "इसके पीछे के नियम देखें",
+  "kn": "ಇದರ ಹಿಂದಿನ ನಿಯಮಗಳನ್ನು ನೋಡಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "sg.a.owneronly": {
+  "en": "Only the Owner can change this.",
+  "te": "దీన్ని ఓనర్ మాత్రమే మార్చగలరు.",
+  "hi": "इसे सिर्फ़ ओनर बदल सकते हैं।",
+  "kn": "ಇದನ್ನು ಓನರ್ ಮಾತ್ರ ಬದಲಾಯಿಸಬಹುದು.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "sg.a.custom.pick": {
+  "en": "Pick one of the three to change it.",
+  "te": "మార్చడానికి ఈ మూడింటిలో ఒకటి ఎంచుకోండి.",
+  "hi": "बदलने के लिए इन तीनों में से एक चुनें।",
+  "kn": "ಬದಲಾಯಿಸಲು ಈ ಮೂರರಲ್ಲಿ ಒಂದನ್ನು ಆರಿಸಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "sg.a.err.mfa": {
+  "en": "Saving this needs your two-step code first (sign in again with it).",
+  "te": "దీన్ని సేవ్ చేయడానికి ముందు మీ టూ-స్టెప్ కోడ్ కావాలి (దానితో మళ్లీ సైన్-ఇన్ అవ్వండి).",
+  "hi": "इसे सेव करने के लिए पहले आपका टू-स्टेप कोड चाहिए (उसके साथ दोबारा साइन-इन करें)।",
+  "kn": "ಇದನ್ನು ಉಳಿಸಲು ಮೊದಲು ನಿಮ್ಮ ಟೂ-ಸ್ಟೆಪ್ ಕೋಡ್ ಬೇಕು (ಅದರೊಂದಿಗೆ ಮತ್ತೆ ಸೈನ್-ಇನ್ ಆಗಿ).",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "sg.a.err.not_saved": {
+  "en": "Your assistant's settings have not been saved yet, so nothing was changed. Set up your assistant first.",
+  "te": "మీ అసిస్టెంట్ సెట్టింగ్స్ ఇంకా సేవ్ కాలేదు, కాబట్టి ఏదీ మారలేదు. ముందు మీ అసిస్టెంట్‌ను సెటప్ చేయండి.",
+  "hi": "आपके असिस्टेंट की सेटिंग अभी सेव नहीं हुई हैं, इसलिए कुछ नहीं बदला। पहले अपना असिस्टेंट सेट करें।",
+  "kn": "ನಿಮ್ಮ ಅಸಿಸ್ಟೆಂಟ್ ಸೆಟ್ಟಿಂಗ್‌ಗಳು ಇನ್ನೂ ಉಳಿಸಲಾಗಿಲ್ಲ, ಆದ್ದರಿಂದ ಏನೂ ಬದಲಾಗಿಲ್ಲ. ಮೊದಲು ನಿಮ್ಮ ಅಸಿಸ್ಟೆಂಟ್ ಸೆಟಪ್ ಮಾಡಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "sg.a.err.forbidden": {
+  "en": "Only the Owner can change this.",
+  "te": "దీన్ని ఓనర్ మాత్రమే మార్చగలరు.",
+  "hi": "इसे सिर्फ़ ओनर बदल सकते हैं।",
+  "kn": "ಇದನ್ನು ಓನರ್ ಮಾತ್ರ ಬದಲಾಯಿಸಬಹುದು.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "sg.a.err.invalid": {
+  "en": "That choice could not be used. Reload the page and try again.",
+  "te": "ఆ ఎంపిక వాడలేకపోయాం. పేజీ రీలోడ్ చేసి మళ్లీ ప్రయత్నించండి.",
+  "hi": "वह चुनाव इस्तेमाल नहीं हो सका। पेज रीलोड करके फिर कोशिश करें।",
+  "kn": "ಆ ಆಯ್ಕೆ ಬಳಸಲಾಗಲಿಲ್ಲ. ಪುಟ ರೀಲೋಡ್ ಮಾಡಿ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "sg.a.err.unconfirmed": {
+  "en": "We could not confirm it was saved. Pressing Save again is safe: the same choice twice changes nothing.",
+  "te": "సేవ్ అయిందో లేదో నిర్ధారించలేకపోయాం. మళ్లీ సేవ్ నొక్కడం సురక్షితం: ఒకే ఎంపిక రెండుసార్లు చేసినా ఏమీ మారదు.",
+  "hi": "हम पक्का नहीं कर पाए कि सेव हुआ या नहीं। दोबारा सेव दबाना सुरक्षित है: एक ही चुनाव दो बार करने से कुछ नहीं बदलता।",
+  "kn": "ಉಳಿಸಲಾಗಿದೆಯೇ ಎಂದು ದೃಢಪಡಿಸಲು ಆಗಲಿಲ್ಲ. ಮತ್ತೆ ಉಳಿಸಿ ಒತ್ತುವುದು ಸುರಕ್ಷಿತ: ಅದೇ ಆಯ್ಕೆ ಎರಡು ಬಾರಿ ಮಾಡಿದರೂ ಏನೂ ಬದಲಾಗುವುದಿಲ್ಲ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
  }
 }
