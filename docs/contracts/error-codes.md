@@ -12,7 +12,7 @@ Every refusal has one body: `{"error": {"code", "message", "retry_after", "reque
 - Extras are optional and differ by code. The common ones: `reason` (a closed word), `until` (a time), `fields` (the NAMES of the refused fields). Some codes carry others (the Extras column lists the keys per code). They do not repeat what the person submitted. **A client must treat every extra field as optional and ignore one it does not know.**
 - A code the web does not know yet: show `message` (the server's English sentence) or the generic "Something went wrong", plus `request_id`.
 
-## Codes (566)
+## Codes (567)
 
 | Code | Status | Area | Wait | Extras | Sentence the server sends today |
 |---|---|---|---|---|---|
@@ -333,6 +333,7 @@ Every refusal has one body: `{"error": {"code", "message", "retry_after", "reque
 | `not_on_sandbox_list` | 403 | telephony |  |  | This number is not answered here. |
 | `not_qualified` | 409 | lead_finder |  |  | Only a qualified call has a quote suggestion. Run the call first. |
 | `not_removable` | 409 | jobs |  |  | This number stays on the list: only a number you added yourself can be removed. |
+| `not_saved` | 409 | activity |  |  | Save the AI assistant's settings first; there is nothing to set yet. |
 | `not_staff` | 403 | admin |  |  | This is for Stack19 staff only. |
 | `not_switchable` | 409 | today |  |  | This helper has no switch of its own yet. |
 | `not_waiting` | 409 | outbox |  |  | That message is no longer waiting. |

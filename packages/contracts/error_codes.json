@@ -3956,6 +3956,18 @@
       "extras": []
     },
     {
+      "code": "not_saved",
+      "statuses": [
+        409
+      ],
+      "areas": [
+        "activity"
+      ],
+      "default_message": "Save the AI assistant's settings first; there is nothing to set yet.",
+      "wait": false,
+      "extras": []
+    },
+    {
       "code": "not_staff",
       "statuses": [
         403

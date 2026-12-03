@@ -317,6 +317,7 @@ export const API_ERROR_CODES = [
   "not_on_sandbox_list",
   "not_qualified",
   "not_removable",
+  "not_saved",
   "not_staff",
   "not_switchable",
   "not_waiting",
