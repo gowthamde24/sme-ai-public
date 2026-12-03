@@ -154943,28 +154943,6 @@
    "kn": "draft"
   }
  },
- "sg.v.auto.on": {
-  "en": "Answers routine WhatsApp messages by itself. Anything about money, a promise or a complaint waits for you.",
-  "te": "రొటీన్ WhatsApp మెసేజ్‌లకు తనంతట తాను జవాబిస్తుంది. డబ్బు, వాగ్దానం, ఫిర్యాదు గురించి ఏదైనా మీ కోసం ఆగుతుంది.",
-  "hi": "रूटीन WhatsApp संदेशों का जवाब अपने आप देता है। पैसे, वादे या शिकायत की कोई भी बात आपके लिए रुकी रहती है।",
-  "kn": "ಸಾಮಾನ್ಯ WhatsApp ಸಂದೇಶಗಳಿಗೆ ತಾನೇ ಉತ್ತರಿಸುತ್ತದೆ. ಹಣ, ಮಾತು ಅಥವಾ ದೂರಿನ ಬಗ್ಗೆ ಏನಾದರೂ ನಿಮಗಾಗಿ ಕಾಯುತ್ತದೆ.",
-  "status": {
-   "te": "draft",
-   "hi": "draft",
-   "kn": "draft"
-  }
- },
- "sg.v.auto.off": {
-  "en": "Asks you first. Nothing goes out on WhatsApp without your OK.",
-  "te": "ముందు మిమ్మల్ని అడుగుతుంది. మీ OK లేకుండా WhatsApp లో ఏదీ వెళ్లదు.",
-  "hi": "पहले आपसे पूछता है। आपकी OK के बिना WhatsApp पर कुछ नहीं जाता।",
-  "kn": "ಮೊದಲು ನಿಮ್ಮನ್ನು ಕೇಳುತ್ತದೆ. ನಿಮ್ಮ OK ಇಲ್ಲದೆ WhatsApp ನಲ್ಲಿ ಏನೂ ಹೋಗುವುದಿಲ್ಲ.",
-  "status": {
-   "te": "draft",
-   "hi": "draft",
-   "kn": "draft"
-  }
- },
  "sg.v.name": {
   "en": "Its name",
   "te": "దాని పేరు",
@@ -155399,6 +155377,127 @@
   "te": "ఆఫ్: మీ పాస్‌వర్డ్ మాత్రమే మీ అకౌంట్‌ను కాపాడుతుంది.",
   "hi": "बंद: सिर्फ़ आपका पासवर्ड आपके अकाउंट की रक्षा करता है।",
   "kn": "ಆಫ್: ನಿಮ್ಮ ಪಾಸ್‌ವರ್ಡ್ ಮಾತ್ರ ನಿಮ್ಮ ಅಕೌಂಟ್ ಅನ್ನು ಕಾಪಾಡುತ್ತದೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "sg.v.tone": {
+  "en": "Tone",
+  "te": "టోన్",
+  "hi": "टोन",
+  "kn": "ಟೋನ್",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "sg.v.tone.usual": {
+  "en": "The usual for your kind of business; nobody has changed it.",
+  "te": "మీ బిజినెస్ రకానికి సాధారణమైనది; ఎవరూ మార్చలేదు.",
+  "hi": "आपके बिज़नेस के प्रकार के लिए आम; किसी ने बदला नहीं है।",
+  "kn": "ನಿಮ್ಮ ಬಿಸಿನೆಸ್ ಪ್ರಕಾರಕ್ಕೆ ಸಾಮಾನ್ಯ; ಯಾರೂ ಬದಲಾಯಿಸಿಲ್ಲ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "sg.v.auto.routine": {
+  "en": "Answer routine questions",
+  "te": "రొటీన్ ప్రశ్నలకు జవాబిస్తుంది",
+  "hi": "रूटीन सवालों का जवाब देता है",
+  "kn": "ಸಾಮಾನ್ಯ ಪ್ರಶ್ನೆಗಳಿಗೆ ಉತ್ತರಿಸುತ್ತದೆ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "sg.v.auto.routine.d": {
+  "en": "It answers routine WhatsApp messages by itself; anything about money, a promise or a complaint waits for you.",
+  "te": "రొటీన్ WhatsApp మెసేజ్‌లకు తనంతట తాను జవాబిస్తుంది; డబ్బు, వాగ్దానం, ఫిర్యాదు గురించి ఏదైనా మీ కోసం ఆగుతుంది.",
+  "hi": "यह रूटीन WhatsApp संदेशों का जवाब अपने आप देता है; पैसे, वादे या शिकायत की कोई भी बात आपके लिए रुकी रहती है।",
+  "kn": "ಇದು ಸಾಮಾನ್ಯ WhatsApp ಸಂದೇಶಗಳಿಗೆ ತಾನೇ ಉತ್ತರಿಸುತ್ತದೆ; ಹಣ, ಮಾತು ಅಥವಾ ದೂರಿನ ಬಗ್ಗೆ ಏನಾದರೂ ನಿಮಗಾಗಿ ಕಾಯುತ್ತದೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "sg.v.auto.ask": {
+  "en": "Ask me about everything",
+  "te": "అన్నింటి గురించి నన్ను అడుగుతుంది",
+  "hi": "हर बात पर मुझसे पूछता है",
+  "kn": "ಎಲ್ಲದರ ಬಗ್ಗೆ ನನ್ನನ್ನು ಕೇಳುತ್ತದೆ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "sg.v.auto.ask.d": {
+  "en": "Nothing goes out without your OK.",
+  "te": "మీ OK లేకుండా ఏదీ వెళ్లదు.",
+  "hi": "आपकी OK के बिना कुछ नहीं जाता।",
+  "kn": "ನಿಮ್ಮ OK ಇಲ್ಲದೆ ಏನೂ ಹೋಗುವುದಿಲ್ಲ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "sg.v.auto.visits": {
+  "en": "Answer, and book visits by itself",
+  "te": "జవాబిస్తుంది, విజిట్‌లను తనంతట తాను బుక్ చేస్తుంది",
+  "hi": "जवाब देता है और विज़िट अपने आप बुक करता है",
+  "kn": "ಉತ್ತರಿಸುತ್ತದೆ, ಭೇಟಿಗಳನ್ನು ತಾನೇ ಬುಕ್ ಮಾಡುತ್ತದೆ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "sg.v.auto.visits.d": {
+  "en": "It also books visits; money, promises and complaints still wait for you.",
+  "te": "విజిట్‌లను కూడా బుక్ చేస్తుంది; డబ్బు, వాగ్దానాలు, ఫిర్యాదులు ఇంకా మీ కోసం ఆగుతాయి.",
+  "hi": "यह विज़िट भी बुक करता है; पैसे, वादे और शिकायतें अब भी आपके लिए रुकी रहती हैं।",
+  "kn": "ಇದು ಭೇಟಿಗಳನ್ನೂ ಬುಕ್ ಮಾಡುತ್ತದೆ; ಹಣ, ಮಾತುಗಳು, ದೂರುಗಳು ಇನ್ನೂ ನಿಮಗಾಗಿ ಕಾಯುತ್ತವೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "sg.v.auto.custom": {
+  "en": "A mix of your own",
+  "te": "మీ సొంత మిక్స్",
+  "hi": "आपका अपना मिश्रण",
+  "kn": "ನಿಮ್ಮದೇ ಮಿಶ್ರಣ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "sg.v.auto.custom.d": {
+  "en": "It asks you before replying on WhatsApp, but books visits on calls by itself.",
+  "te": "WhatsApp లో రిప్లై ఇచ్చే ముందు మిమ్మల్ని అడుగుతుంది, కానీ కాల్స్‌లో విజిట్‌లను తనంతట తాను బుక్ చేస్తుంది.",
+  "hi": "WhatsApp पर जवाब देने से पहले आपसे पूछता है, पर कॉल में विज़िट अपने आप बुक करता है।",
+  "kn": "WhatsApp ನಲ್ಲಿ ಉತ್ತರಿಸುವ ಮೊದಲು ನಿಮ್ಮನ್ನು ಕೇಳುತ್ತದೆ, ಆದರೆ ಕಾಲ್‌ಗಳಲ್ಲಿ ಭೇಟಿಗಳನ್ನು ತಾನೇ ಬುಕ್ ಮಾಡುತ್ತದೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "vo.style.help": {
+  "en": "This is the same tone as in Your assistant. Changing it here changes it for every call.",
+  "te": "ఇది మీ అసిస్టెంట్‌లో ఉన్న టోనే. ఇక్కడ మారిస్తే అన్ని కాల్స్‌కూ మారుతుంది.",
+  "hi": "यह वही टोन है जो आपके असिस्टेंट में है। यहाँ बदलने से हर कॉल के लिए बदल जाता है।",
+  "kn": "ಇದು ನಿಮ್ಮ ಅಸಿಸ್ಟೆಂಟ್‌ನಲ್ಲಿರುವ ಅದೇ ಟೋನ್. ಇಲ್ಲಿ ಬದಲಾಯಿಸಿದರೆ ಎಲ್ಲಾ ಕಾಲ್‌ಗಳಿಗೂ ಬದಲಾಗುತ್ತದೆ.",
   "status": {
    "te": "draft",
    "hi": "draft",

@@ -11,11 +11,13 @@ const h = vi.hoisted(() => ({
   balance: vi.fn(),
   members: vi.fn(),
   pack: vi.fn(),
+  speaks: vi.fn(),
   mfa: true,
 }));
 vi.mock("@/lib/billing-v6/source", () => ({ readBillingBalance: (...a: unknown[]) => h.balance(...a) }));
 vi.mock("@/lib/limits/source", () => ({ readLimitsRaw: (...a: unknown[]) => h.limits(...a) }));
 vi.mock("@/lib/auth/session", () => ({ requireUser: async () => ({ accessToken: "tok", email: "ravi@example.test", hasSecondFactor: h.mfa }) }));
+vi.mock("@/lib/api/how-speaks", () => ({ getHowSpeaks: (...a: unknown[]) => h.speaks(...a) }));
 vi.mock("@/lib/api/orders", () => ({ fetchMembers: (...a: unknown[]) => h.members(...a) }));
 vi.mock("@/lib/packs/read", () => ({ readPackCached: (...a: unknown[]) => h.pack(...a) }));
 vi.mock("@/lib/api/workspace", () => ({ getWorkspaceProfile: (...a: unknown[]) => h.profile(...a) }));
@@ -57,7 +59,8 @@ beforeEach(() => {
   h.name.mockReset().mockResolvedValue("Ravi");
   h.picker.mockReset().mockResolvedValue({ mode: "ok", data: { gender: "female", voices: [{ id: "te-ramya", language: "te", name: "Ramya", gender: "female" }], choices: { te: "te-ramya" }, active: { te: "te-ramya" } } });
   h.auto.mockReset().mockResolvedValue({ mode: "ok", data: { enabled: true } });
-  h.limits.mockReset().mockResolvedValue({ messageHours: { start: 21, end: 9, canTighten: true }, callHours: { days: [1, 2, 3, 4, 5, 6], from: 600, to: 1140, source: "assistant", canTighten: true }, effective: { messages: { start: 21, end: 9 }, calls: { days: [1], from: 600, to: 1140, narrowedBy: "law" } }, caps: [{ key: "messages_per_customer_per_day", value: 3, unit: "messages", field: "message_daily_limit", canTighten: true }] });
+  h.limits.mockReset().mockResolvedValue({ messageHours: { start: 21, end: 9, canTighten: true }, callHours: { days: [1, 2, 3, 4, 5, 6], from: 600, to: 1140, source: "assistant", canTighten: true }, effective: { messages: { start: 21, end: 9 }, calls: { days: [1], from: 600, to: 1140, narrowedBy: "law" } }, kinds: [{ kind: "call_visits", mode: "needs_ok" }], caps: [{ key: "messages_per_customer_per_day", value: 3, unit: "messages", field: "message_daily_limit", canTighten: true }] });
+  h.speaks.mockReset().mockResolvedValue({ tone: { value: "calm_caring", source: "saved" } });
   h.members.mockReset().mockResolvedValue([{}, {}, {}]);
   h.pack.mockReset().mockResolvedValue({ packId: "textiles", names: { en: "Saree shop", te: "చీరల షాప్" } });
   h.mfa = true;
@@ -66,6 +69,7 @@ beforeEach(() => {
   h.role = "owner";
   vi.stubEnv("APP_V4", "1");
   vi.stubEnv("ASSISTANT_SCREENS", "1");
+  vi.stubEnv("SPEAKS_PANEL_SCREENS", "1");
   vi.stubEnv("VOICE_PICKER_SCREENS", "1");
   vi.stubEnv("JOBS", "1");
   vi.stubEnv("EMPLOYEES", "1");
@@ -128,9 +132,11 @@ describe("the group pages: a promise, at most four rows, ONE More", () => {
     expect(html).toContain("Ravi");
     expect(html).toContain("తెలుగు, English");
     expect(html).toContain("Ramya, a woman&#x27;s voice");
-    expect(html).toContain("Answers routine WhatsApp messages by itself.");
-    expect([...html.matchAll(/<li data-row="([a-z]+)"/g)].map((m) => m[1])).toEqual(["langs", "voice", "auto"]);
-    expect(html.match(/>Change</g)?.length).toBe(3);
+    expect(html).toContain("Answer routine questions. It answers routine WhatsApp messages by itself; anything about money, a promise or a complaint waits for you.");
+    expect(html).toContain("Recommended");
+    expect(html).toContain("Calm and caring. Slow and gentle: reassuring for a worried caller.");
+    expect([...html.matchAll(/<li data-row="([a-z]+)"/g)].map((m) => m[1])).toEqual(["langs", "voice", "tone", "auto"]);
+    expect(html.match(/>Change</g)?.length).toBe(4);
     const r = rowHrefs(html);
     expect(Object.keys(r)).toEqual(["knowledge", "practice", "employees", "quotes", "activity"]);
     expect(html).toContain(`href="${B}/ai-team/training?section=voice"`);
@@ -139,15 +145,35 @@ describe("the group pages: a promise, at most four rows, ONE More", () => {
     h.role = "viewer";
     await expect(draw(AssistantGroup as never)).rejects.toThrow("notFound");
   });
-  it("automatic replies off says the assistant asks first; a read that fails says so in its own row and never guesses", async () => {
-    h.auto.mockResolvedValue({ mode: "ok", data: { enabled: false } });
-    expect(await draw(AssistantGroup as never)).toContain("Asks you first. Nothing goes out on WhatsApp without your OK.");
-    h.picker.mockRejectedValue(new Error("down"));
+  it("what it may do on its own is one of THREE plain choices read from today's two stored settings: replies on + visits wait = routine (Recommended); replies off + visits wait = ask; replies on + visits alone = book visits; replies off + visits alone = a mix, said as it is", async () => {
+    const put = async (enabled: boolean, mode: string) => {
+      h.auto.mockResolvedValue({ mode: "ok", data: { enabled } });
+      h.limits.mockResolvedValue({ messageHours: null, callHours: null, effective: null, kinds: [{ kind: "call_visits", mode }], caps: [] });
+      return draw(AssistantGroup as never);
+    };
+    let html = await put(false, "needs_ok");
+    expect(html).toContain("Ask me about everything. Nothing goes out without your OK.");
+    expect(html).not.toContain("Recommended");
+    html = await put(true, "alone");
+    expect(html).toContain("Answer, and book visits by itself. It also books visits; money, promises and complaints still wait for you.");
+    expect(html).not.toContain("Recommended");
+    html = await put(false, "alone");
+    expect(html).toContain("A mix of your own. It asks you before replying on WhatsApp, but books visits on calls by itself.");
+  });
+  it("the tone is the ONE stored tone, read in plain words (warm is friendly); the usual for the business type says so; a failed read says so in its own row; no row while the panel is off", async () => {
+    h.speaks.mockResolvedValue({ tone: { value: "warm", source: "pack_default" } });
+    let html = await draw(AssistantGroup as never);
+    expect(html).toContain("Friendly. Relaxed and warm, like talking to a regular customer. The usual for your kind of business; nobody has changed it.");
+    expect(html).toContain(`href="${B}/ai-team/training?section=voice"`);
+    h.speaks.mockRejectedValue(new Error("down"));
     h.profile.mockResolvedValue(null);
+    h.picker.mockRejectedValue(new Error("down"));
     h.auto.mockResolvedValue({ mode: "unavailable" });
-    const html = await draw(AssistantGroup as never);
-    expect(html.match(/Could not be read just now\./g)?.length).toBe(3);
-    expect(html.match(/>Change</g)?.length).toBe(3); // the way to change it is still there
+    html = await draw(AssistantGroup as never);
+    expect(html.match(/Could not be read just now\./g)?.length).toBe(4);
+    vi.stubEnv("SPEAKS_PANEL_SCREENS", "");
+    html = await draw(AssistantGroup as never);
+    expect([...html.matchAll(/<li data-row="([a-z]+)"/g)].map((m) => m[1])).toEqual(["langs", "voice", "auto"]);
   });
   it("Calls and messages: the phone number, ONE night line from the API's own hours, the most messages a customer gets in a day (Recommended at the usual 3), alerts; limits, call hours and do-not-call behind More", async () => {
     const html = await draw(CallsGroup as never);

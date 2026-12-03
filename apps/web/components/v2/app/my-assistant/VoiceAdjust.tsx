@@ -210,6 +210,9 @@ export default function VoiceAdjust({ words, voice, presets, hear, use, onClose 
                 <p id="vo-style" className="m-0 text-[15px] font-semibold text-ink">
                   {t("vo.style")}
                 </p>
+                <p data-part="vo-tone-help" className={`${fieldHelp} m-0`}>
+                  {t("vo.style.help")}
+                </p>
                 <div role="radiogroup" aria-labelledby="vo-style" className="flex flex-col gap-1.5">
                   {controls.style.map((x) => {
                     const on = (opts.style ?? "auto") === x;

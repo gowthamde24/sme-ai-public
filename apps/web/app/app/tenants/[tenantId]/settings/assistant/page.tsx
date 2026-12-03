@@ -12,8 +12,11 @@ import { getWorkspaceProfile } from "@/lib/api/workspace";
 import { requireUser } from "@/lib/auth/session";
 import { readAssistantName } from "@/lib/assistant/source";
 import { CALL_LANG_NAMES, type CallLang } from "@/lib/assistant/types";
+import { autonomyChoice } from "@/lib/assistant/autonomy";
+import { getHowSpeaks } from "@/lib/api/how-speaks";
 import { readAutoReply } from "@/lib/auto-reply/source";
-import { appV4, assistantScreens, employeeScreens, voicePickerScreens } from "@/lib/screens/flag";
+import { readLimitsRaw } from "@/lib/limits/source";
+import { appV4, assistantScreens, employeeScreens, speaksPanelScreens, voicePickerScreens } from "@/lib/screens/flag";
 import { LIVE_LANGS, inForce, type PickerLang } from "@/lib/voice-picker/types";
 import { readVoicePicker } from "@/lib/voice-picker/source";
 
@@ -44,20 +47,34 @@ export default async function AssistantGroup({ params }: PageProps<"/app/tenants
   const ctx = { token: user.accessToken, tenantId };
   const t = (k: string, vars?: Record<string, string>) => (words[k] ?? k).replace(/\{(\w+)\}/g, (_m, n: string) => vars?.[n] ?? "");
   const training = `${base}/ai-team/training`;
-  const [profile, name, picker, auto] = await Promise.all([
+  const tw = wordsFor(lang, ["vo.style.d."], ["vc.tone.friendly", "vc.tone.respectful", "vc.tone.quick", "otp.style.professional", "otp.style.calm_caring", "otp.style.cheerful", "otp.style.confident"]);
+  const [profile, name, picker, auto, speaks, limits] = await Promise.all([
     soft(() => getWorkspaceProfile(user.accessToken, tenantId)),
     assistantScreens() === "on" ? soft(() => readAssistantName(ctx)) : Promise.resolve(null),
     voicePickerScreens() !== "off" ? soft(() => readVoicePicker(ctx)) : Promise.resolve(null),
     soft(() => readAutoReply(ctx)),
+    speaksPanelScreens() === "on" ? soft(() => getHowSpeaks(user.accessToken, tenantId)) : Promise.resolve(null),
+    soft(() => readLimitsRaw(ctx)),
   ]);
+  // the one tone: `talk_training.doc.tone` (the voice card's How it talks, Talk training and Adjust all write it); an old value stays readable (warm is friendly)
+  const toneName = (id: string) => (tw[`vc.tone.${id}`] ?? tw[`otp.style.${id}`] ?? id);
+  const tone = speaks ? { id: speaks.tone.value as string, source: speaks.tone.source as string } : null;
   const langs = profile?.languages.filter((l): l is CallLang => (l as string) in CALL_LANG_NAMES) ?? null;
   const live = (langs ?? []).find((l) => (LIVE_LANGS as readonly string[]).includes(l)) as PickerLang | undefined;
   const voice = picker && picker.mode === "ok" ? inForce(picker.data, live ?? "en") : null;
+  const visits = limits?.kinds?.find((k) => k.kind === "call_visits")?.mode ?? null;
+  const choiceKey = autonomyChoice(auto && auto.mode === "ok" ? auto.data.enabled : null, visits);
   const rows: ValueRow[] = [
     { id: "langs", label: t("sg.v.langs"), value: langs && langs.length > 0 ? langs.map((l) => CALL_LANG_NAMES[l]).join(", ") : null, action: { label: t("sg.v.change"), href: `${base}/settings/all?section=business` } },
     { id: "voice", label: t("sg.v.voice"), value: voice ? t(voice.gender === "male" ? "sg.v.voice.man" : "sg.v.voice.woman", { name: voice.name }) : null, action: { label: t("sg.v.change"), href: `${training}?section=voice` } },
-    { id: "auto", label: t("sg.v.auto"), value: auto && auto.mode === "ok" ? t(auto.data.enabled ? "sg.v.auto.on" : "sg.v.auto.off") : null, action: { label: t("sg.v.change"), href: `${training}?section=rules` } },
-  ];
+    ...(speaksPanelScreens() !== "off" ? [{ id: "tone", label: t("sg.v.tone"), value: tone ? `${tone.id === "warm" ? toneName("friendly") : toneName(tone.id)}. ${tw[`vo.style.d.${tone.id === "warm" ? "friendly" : tone.id}`] ?? ""}${tone.source === "pack_default" ? ` ${t("sg.v.tone.usual")}` : ""}`.trim() : null, action: { label: t("sg.v.change"), href: `${training}?section=voice` } } as ValueRow] : []),
+    {
+      id: "auto",
+      label: t("sg.v.auto"),
+      value: choiceKey ? `${t(`sg.v.auto.${choiceKey}`)}. ${t(`sg.v.auto.${choiceKey}.d`)}` : null,
+      mark: choiceKey === "routine" ? { kind: "recommended", text: t("sg.v.recommended") } : null,
+      action: { label: t("sg.v.change"), href: `${training}?section=rules` },
+    },  ];
   const more = [rowOf(words, "knowledge", `${training}?section=knowledge`), rowOf(words, "practice", `${training}?section=practice`), ...(employeeScreens() !== "off" ? [rowOf(words, "employees", `${base}/employees`)] : []), rowOf(words, "quotes", `${base}/settings/all?section=quotes`), ...(appV4() ? [rowOf(words, "activity", `${base}/everything`)] : [])];
   const lead = (
     <>
