@@ -390,7 +390,7 @@ export function V9How({ t }: { t: SiteT }) {
               <MarkForms />
               {t("v9.how.4")}
             </span>
-            <span className="chip-item lg">
+            <span className="chip-item lg chip-soon">
               <MarkWhatsApp />
               {t("v9.how.5")}
             </span>
@@ -420,7 +420,7 @@ export function V9How({ t }: { t: SiteT }) {
             <span className="flow-lbl">
               {t("v9.how.10")}
             </span>
-            <span className="chip-item lg">
+            <span className="chip-item lg chip-soon">
               <MarkWhatsApp />
               {t("v9.how.5")}
             </span>

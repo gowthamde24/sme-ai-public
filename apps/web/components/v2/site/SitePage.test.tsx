@@ -133,6 +133,17 @@ describe("the home page (landing v9, approved by the owner on 23 Nov 2026: mocks
     const right = html.slice(html.indexOf("flow-orb"), html.indexOf('id="finder"'));
     expect(right).toMatch(/chip-item lg chip-soon[^>]*>(<svg[^]*?<\/svg>)Google Sheets \(soon\)/);
   });
+  it("a chip that says (soon) is drawn dashed: both WhatsApp chips, and the word is translated (te, hi, kn reviewed; Tamil a draft)", () => {
+    const html = home();
+    const row = html.slice(html.indexOf('class="flowline"'), html.indexOf('id="finder"'));
+    const chips = [...row.matchAll(/<span class="(chip-item lg[^"]*)">(?:<svg[^]*?<\/svg>)?([^<]*)<\/span>/g)].map((m) => [m[1].includes("chip-soon"), m[2].trim()] as const);
+    for (const [dashed, label] of chips) expect(dashed, label).toBe(/\(soon\)/.test(label)); // the style always matches the word
+    expect(chips.filter(([, l]) => l === "WhatsApp (soon)")).toHaveLength(2);
+    const want = { en: "WhatsApp (soon)", te: "WhatsApp (త్వరలో)", hi: "WhatsApp (जल्द)", kn: "WhatsApp (ಬೇಗ ಬರಲಿದೆ)", ta: "WhatsApp (விரைவில்)" } as const;
+    for (const lang of ["en", "te", "hi", "kn", "ta"] as const) expect(siteT(lang)("v9.how.5"), lang).toBe(want[lang]);
+    expect(siteT("ta")("v9.how.8")).toBe("Meta ads (விரைவில்)");
+    expect(siteT("ta")("v9.how.13")).toBe("Google Sheets (விரைவில்)");
+  });
   it("in every language the Google Sheets source is the plain name (live) and the result-side one still says soon in that language's word", () => {
     for (const lang of ["en", "te", "hi", "kn", "ta"] as const) {
       expect(siteT(lang)("v9.how.7"), lang).toBe("Google Sheets");
@@ -163,7 +174,7 @@ describe("the home page (landing v9, approved by the owner on 23 Nov 2026: mocks
     expect(row).toContain('fill="#25D366"');
     expect(row).toContain('fill="#34A853"');
     expect(row).toContain('fill="#0467DF"');
-    expect(row.match(/chip-item lg chip-soon/g)).toHaveLength(3); // Meta ads, Google Sheets (result side), Your CRM
+    expect(row.match(/chip-item lg chip-soon/g)).toHaveLength(5); // WhatsApp (twice: the chip is dashed because it says soon), Meta ads, Google Sheets (result side), Your CRM
     expect(text(html)).toContain("WhatsApp, Google Sheets and Meta are trademarks of their owners");
   });
   it("the plans are the plan data's: three cards with their monthly prices, extra minutes, searches and the 18% GST line", () => {

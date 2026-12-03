@@ -12346,12 +12346,12 @@
   "hi": "WhatsApp (जल्द)",
   "kn": "WhatsApp (ಬೇಗ ಬರಲಿದೆ)",
   "status": {
-   "te": "draft",
-   "hi": "draft",
-   "kn": "draft",
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed",
    "ta": "draft"
   },
-  "ta": "WhatsApp (soon)",
+  "ta": "WhatsApp (விரைவில்)",
   "until_read": true
  },
  "v9.how.6": {
@@ -12391,7 +12391,7 @@
    "kn": "reviewed",
    "ta": "draft"
   },
-  "ta": "Meta ads (soon)"
+  "ta": "Meta ads (விரைவில்)"
  },
  "v9.how.10": {
   "en": "Result goes to",
@@ -12430,7 +12430,7 @@
    "kn": "reviewed",
    "ta": "draft"
   },
-  "ta": "Your CRM (soon)"
+  "ta": "Your CRM (விரைவில்)"
  },
  "v9.how.13": {
   "en": "Google Sheets (soon)",
@@ -12443,7 +12443,7 @@
    "kn": "reviewed",
    "ta": "draft"
   },
-  "ta": "Google Sheets (soon)"
+  "ta": "Google Sheets (விரைவில்)"
  },
  "v9.finder.1": {
   "en": "Lead Finder (soon)",
