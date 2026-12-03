@@ -4,6 +4,7 @@
   GET  /v1/tenants/{tenant_id}/lead-sources/meta/pages                Owner, Admin: {items: [{id, name, selected}]}
   POST /v1/tenants/{tenant_id}/lead-sources/meta/pages/{page_id}/select   Owner, Admin (second factor as for connect): {id, name, selected}
   POST /v1/tenants/{tenant_id}/lead-sources/meta/fetch-recent         Owner, Admin (second factor as for connect): the connected Page's leads since the connection -> {forms, found, added, already}; they never start a call or message
+  GET  /v1/tenants/{tenant_id}/lead-sources/meta/fetch-recent         Owner, Admin: what became of the queued leads {outcome: {queued, pending, stored, skipped: {no_contact, invalid, other}, summary, reason, plain} | null}
   POST /v1/tenants/{tenant_id}/lead-sources/meta/disconnect           Owner, Admin: the Facebook card (leads already received stay)
   POST /v1/integrations/meta-leads/finish                             signed in (who started the sign-in): the web's return page hands over {state, code, error} -> {tenant_id, result}
   GET  /v1/webhooks/meta-leads                                        PUBLIC: Meta's handshake (META_LEADS_VERIFY_TOKEN)
@@ -95,22 +96,55 @@ def meta_select(page_id: str, ctx: ManagerStrong, runtime: RuntimeDep) -> dict[s
     return meta_leads_here(runtime, ctx.tenant.id).select(ctx.principal.token, ctx.tenant.id, ctx.principal.user_id, page_id)
 
 
+class Skipped(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    no_contact: int
+    invalid: int
+    other: int
+
+
+class FetchOutcome(BaseModel):
+    """What became of the queued leads (3 Dec 2026). `added` of the press means QUEUED; this says what the worker did with them."""
+
+    model_config = ConfigDict(extra="forbid")
+    queued: int
+    pending: int
+    stored: int
+    skipped: Skipped
+    summary: Literal["nothing", "waiting", "all_stored", "some_stored", "none_stored"]
+    reason: Literal["no_contact", "invalid", "other"] | None
+    plain: str
+
+
 class FetchRecentOut(BaseModel):
     model_config = ConfigDict(extra="forbid")
     forms: int
     found: int
     added: int
     already: int
+    outcome: FetchOutcome | None = None
+
+
+class FetchOutcomeOut(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    outcome: FetchOutcome | None
 
 
 @member_router.post("/fetch-recent", response_model=FetchRecentOut)
-def meta_fetch_recent(ctx: ManagerStrong, runtime: RuntimeDep) -> dict[str, int]:
+def meta_fetch_recent(ctx: ManagerStrong, runtime: RuntimeDep) -> dict[str, Any]:
     """Fetch the connected Page's leads made since the connection (for when Meta has not sent them). They are stored like any lead and never start an automatic call or message. No body."""
     service = meta_leads_here(runtime, ctx.tenant.id)
     key = str(ctx.tenant.id)
     if not FETCHES.allow(key):
         raise ApiError(429, "meta_try_later", "Too many connection attempts. Try again in a few minutes.", retry_after=int(FETCHES.retry_after(key)))
     return service.fetch_recent(ctx.principal.token, ctx.tenant.id)
+
+
+@member_router.get("/fetch-recent", response_model=FetchOutcomeOut)
+def meta_fetch_outcome(ctx: Manager, runtime: RuntimeDep, response: Response) -> dict[str, Any]:
+    """What became of the leads the last 'Fetch recent leads' presses queued (the last 24 hours): stored, still waiting, or skipped by a closed word. Poll it after a press until `summary` is not `waiting`."""
+    response.headers["Cache-Control"] = "no-store"
+    return {"outcome": meta_leads_here(runtime, ctx.tenant.id).fetch_outcome(ctx.principal.token, ctx.tenant.id)}
 
 
 @member_router.post("/disconnect", response_model=Card)

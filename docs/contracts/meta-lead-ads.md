@@ -224,3 +224,21 @@ The web reads only `?meta=connected` today; the other four results, and the new 
 
 ### Unverified about Meta (check in step 11)
 The Graph version `v25.0` against the changelog; the permission list (and whether `ads_read` or `business_management` is also needed); `Authorization: Bearer` with `appsecret_proof` on these calls; the Login for Business dialog parameters, and the behaviour when the configuration issues a system-user token instead of a user token; that `debug_token` returns `scopes`, `user_id` and `expires_at` for it; that `/me/accounts` lists the shared Pages with `tasks` including `ADVERTISE`; the subscribe, list and unsubscribe answers of `subscribed_apps`; the error numbers mapped to token, permission and rate; the webhook envelope (`object: page`, `entry[].id` the Page); that deauthorize and data deletion arrive as a form field `signed_request` with `issued_at`, with the same app-scoped `user_id` that `debug_token` gives; whether test leads arrive while the app is in development mode.
+
+## Change, 3 Dec (afternoon): what became of the leads a press queued (C2: read this)
+Before: `{forms, found, added, already}` and `added` meant QUEUED, so a lead the worker then dropped (no phone, no e-mail) still showed as "1 new". Now (additive; migration `20261231996800`, pgTAP 328):
+* `POST /v1/tenants/{t}/lead-sources/meta/fetch-recent` answers `{forms, found, added, already, outcome}`. `added` still means QUEUED. The call waits up to 2 s for the worker's first pass, so `outcome` is usually final already.
+* `GET /v1/tenants/{t}/lead-sources/meta/fetch-recent` (Owner or Admin; no second factor; `Cache-Control: no-store`) answers `{outcome}` for the fetched leads of the last 24 hours. Poll it every 2 s after a press until `summary` is not `waiting`.
+```json
+{ "outcome": { "queued": 1, "pending": 0, "stored": 0,
+               "skipped": { "no_contact": 1, "invalid": 0, "other": 0 },
+               "summary": "nothing" | "waiting" | "all_stored" | "some_stored" | "none_stored",
+               "reason": "no_contact" | "invalid" | "other" | null,
+               "plain": "1 found, 0 added; 1 skipped: a lead needs a phone number or an e-mail." } }
+```
+* `outcome` is `null` (never an error) when the database has no such function; the press itself still works.
+* `summary`: `nothing` (queued 0: no lead since the connection), `waiting` (some are still being read), `all_stored`, `some_stored`, `none_stored` (everything queued was skipped). `reason` is the skip word with the highest count (null when nothing was skipped).
+* Skip words: `no_contact` = the form answers hold no usable phone number and no e-mail (a name only, or only Meta's test placeholders); `invalid` = the phone or e-mail could not be read; `other` = Meta did not give the lead (refused / unreachable / expired). Plain sentences for the screen (English; use your own words in the app): no_contact "a lead needs a phone number or an e-mail"; invalid "the phone number or e-mail could not be read"; other "Meta did not give the lead; try again". **Never show "N new" from `added` alone: show `stored`, and say what was skipped.**
+* The card line "Waiting for the first lead" is TRUE while no lead has ever been stored; it is not stale.
+* Meta's Lead Ads Testing Tool: a form that asks a phone gets `<test lead: dummy data for phone_number>`, which is a placeholder and not an answer, so the lead is `no_contact`; a form that asks an e-mail gets `test@fb.com` and IS stored, marked as a test (kept out of the counts and reports). The importer stays strict (no staging exception). To test end to end use a form with an e-mail question, or fill the form's preview with a real phone number.
+* The worker logs the QUESTION NAMES of a lead it drops as `no_contact` (`meta: a lead had no phone and no e-mail: question names=full_name,...`; never a value).

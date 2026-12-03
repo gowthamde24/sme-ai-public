@@ -86,6 +86,19 @@ def _thread(run: Callable[[], None]) -> None:
     threading.Thread(target=run, name="meta-leads", daemon=True).start()
 
 
+_KEY = re.compile(r"[a-z][a-z0-9_]{0,39}")
+
+
+def question_names(body: dict[str, Any]) -> str:
+    """The names of the questions a lead answered, as the form calls them (`full_name`, `phone_number`, `what_is_your_budget`), at most 12, a name that is not a plain key shown as `other`. Never a value."""
+    data = body.get("field_data") if isinstance(body, dict) else None
+    keys: list[str] = []
+    for item in data[:12] if isinstance(data, list) else []:
+        name = str(item.get("name") or "").lower() if isinstance(item, dict) else ""
+        keys.append(name if _KEY.fullmatch(name) else "other")
+    return ",".join(keys) or "none"
+
+
 class MetaLeadsInbox:
     def __init__(self, repo: MetaLeadsRepository, graph: MetaLeadsApi, secrets: MetaLeadsSecrets, arrivals: Arrivals, *, allows: Callable[[uuid.UUID], bool] = lambda tenant: True) -> None:
         self.allows = allows   # META_CONNECT_TENANTS: a workspace taken off the list has no lead fetched (its waiting ids expire in the database after 7 days)
@@ -185,6 +198,7 @@ class MetaLeadsInbox:
         try:
             row = lead_with_consent(body, LeadgenRef(leadgen_id, page_id, form_id), self._form_reader(page_id, page_token, transient))
         except MetaError:
+            logger.info("meta: a lead had no phone and no e-mail: question names=%s", question_names(body), extra=numbers)   # the form's question KEYS (full_name, email ...), never an answer
             self.repo.fail(worker, item_id, "no_contact", True)
             return True
         consent = row.pop("_consent", None)

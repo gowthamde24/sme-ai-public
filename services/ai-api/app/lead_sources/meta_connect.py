@@ -17,6 +17,7 @@ import json
 import logging
 import re
 import secrets
+import time
 import uuid
 from collections.abc import Callable
 from datetime import UTC, datetime
@@ -57,6 +58,28 @@ MAX_BY_ID = 25   # granted Pages that me/accounts did not list, read one by one
 FETCH_FORMS = 25   # "fetch recent leads": at most this many of the Page's forms,
 FETCH_PER_FORM = 50   # this many leads asked of each,
 FETCH_TOTAL = 50   # and this many handed on in one press (the newest)
+SETTLE_S = 2.0     # after a press, wait up to this long for the worker's first pass so the answer already says what became of the leads (3 Dec 2026)
+_SKIP_TEXT = {"no_contact": "a lead needs a phone number or an e-mail", "invalid": "the phone number or e-mail could not be read", "other": "Meta did not give the lead; try again"}
+
+
+def outcome_view(raw: dict[str, Any]) -> dict[str, Any]:
+    """What became of the queued leads, with a closed `summary` word and one plain sentence (3 Dec 2026: a '1 new' that ended as a drop was shown as a success). `raw` is the database's numbers."""
+    skipped_raw = raw.get("skipped")
+    skipped_in: dict[str, Any] = skipped_raw if isinstance(skipped_raw, dict) else {}
+    skipped = {key: int(skipped_in.get(key) or 0) for key in ("no_contact", "invalid", "other")}
+    queued, pending, stored = int(raw.get("queued") or 0), int(raw.get("pending") or 0), int(raw.get("stored") or 0)
+    lost = sum(skipped.values())
+    reason = max(skipped, key=lambda key: skipped[key]) if lost else None
+    if queued == 0:
+        summary, plain = "nothing", "No new lead since the connection."
+    elif pending > 0:
+        summary, plain = "waiting", f"{queued} found, being read now."
+    elif lost == 0:
+        summary, plain = "all_stored", f"{stored} lead{'s' if stored != 1 else ''} added."
+    else:
+        summary = "none_stored" if stored == 0 else "some_stored"
+        plain = f"{queued} found, {stored} added; {lost} skipped: {_SKIP_TEXT[reason or 'other']}."
+    return {"queued": queued, "pending": pending, "stored": stored, "skipped": skipped, "summary": summary, "reason": reason, "plain": plain}
 NO_LEAD_ACCESS = "NO_LEAD_ACCESS"   # a Page read by id whose lead forms Meta refuses: listed, never chosen
 _DELETION_CODE = re.compile(r"[0-9a-f]{32}")
 T = TypeVar("T")
@@ -340,7 +363,7 @@ class MetaLeadsService:
         return {"id": page.id, "name": page.name, "selected": True}
 
     # ------------------------------------------------------------------------------------------------------------- fetch recent leads
-    def fetch_recent(self, token: str, tenant_id: uuid.UUID) -> dict[str, int]:
+    def fetch_recent(self, token: str, tenant_id: uuid.UUID) -> dict[str, Any]:
         """The leads of the connected Page's forms made since the connection, through the SAME inbox as the webhook, for when Meta has not announced them. `{forms, found, added, already}`.
         No id comes from the caller. Only ids and creation times are read here; each lead is then fetched and stored like a webhook lead, except that the database never lets a fetched one start a
         call or a message (migration 20261231995100). Without that migration the database has no such function and nothing is stored."""
@@ -382,11 +405,32 @@ class MetaLeadsService:
             except RepositoryError as exc:
                 logger.error("meta fetch recent: the leads could not be kept (%s)", exc.__class__.__name__)
                 raise ApiError(*RECEIVING_DOWN) from None
-        totals = {"forms": len(forms), "found": len(items), "added": int(out.get("stored") or 0), "already": int(out.get("already") or 0)}
+        totals: dict[str, Any] = {"forms": len(forms), "found": len(items), "added": int(out.get("stored") or 0), "already": int(out.get("already") or 0)}
         logger.info("meta fetch recent: forms=%d found=%d added=%d already=%d", totals["forms"], totals["found"], totals["added"], totals["already"])
         if totals["added"]:
             self.inbox.kick(self.scheduler.token, self.scheduler.invalidate)
+        totals["outcome"] = self._settled_outcome(token, tenant_id, wait=bool(totals["added"]))
         return totals
+
+    def fetch_outcome(self, token: str, tenant_id: uuid.UUID) -> dict[str, Any] | None:
+        """What became of the leads the last presses queued (the last 24 hours): None when the database cannot say."""
+        self.repo.status(token, tenant_id)   # Owner or Admin of THIS business first
+        try:
+            return outcome_view(self.repo.fetch_outcome(token, tenant_id))
+        except RepositoryError:
+            return None
+
+    def _settled_outcome(self, token: str, tenant_id: uuid.UUID, *, wait: bool) -> dict[str, Any] | None:
+        """The outcome, after giving the worker's first pass a moment (up to SETTLE_S) when something was just queued."""
+        end = time.monotonic() + SETTLE_S
+        while True:
+            try:
+                view = outcome_view(self.repo.fetch_outcome(token, tenant_id))
+            except RepositoryError:
+                return None   # without the migration the press still works and the answer has no outcome
+            if not wait or view["pending"] == 0 or time.monotonic() >= end:
+                return view
+            time.sleep(0.4)
 
     # ------------------------------------------------------------------------------------------------------------- disconnect
     def disconnect(self, token: str, tenant_id: uuid.UUID) -> None:

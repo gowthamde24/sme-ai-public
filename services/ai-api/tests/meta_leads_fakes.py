@@ -261,8 +261,17 @@ class InboxRepo(FakeMetaRepo):
             if not any(i["tenant_id"] == str(tenant_id) and i["leadgen_id"] == lead["leadgen_id"] for i in self.inbox):
                 stored += 1
                 self.inbox.append({"page_id": page_id, "leadgen_id": lead["leadgen_id"], "form_id": lead["form_id"], "id": str(uuid.uuid4()), "tenant_id": str(tenant_id), "status": "waiting", "attempts": 0, "reason": None,
-                                   "due": True, "late": True, "made_at": lead["created_at"]})
+                                   "due": True, "late": True, "fetched": True, "made_at": lead["created_at"]})
         return {"taken": taken, "stored": stored, "already": taken - stored}
+
+    def fetch_outcome(self, token: str, tenant_id: uuid.UUID) -> dict[str, Any]:
+        """Migration 20261231996800: the numbers of the fetched leads of this business, by what became of them."""
+        if "fetch_outcome" in self.broken:
+            raise UpstreamError("no such function")
+        mine = [i for i in self.inbox if i["tenant_id"] == str(tenant_id) and i.get("fetched")]
+        lost = [i for i in mine if i["status"] in ("dropped", "failed")]
+        return {"queued": len(mine), "pending": sum(i["status"] == "waiting" for i in mine), "stored": sum(i["status"] == "done" for i in mine),
+                "skipped": {"no_contact": sum(i["reason"] == "no_contact" for i in lost), "invalid": sum(i["reason"] == "invalid" for i in lost), "other": sum(i["reason"] not in ("no_contact", "invalid") for i in lost)}}
 
     def claim(self, worker_token: str, limit: int) -> list[dict[str, Any]]:
         self._worker("claim", worker_token)

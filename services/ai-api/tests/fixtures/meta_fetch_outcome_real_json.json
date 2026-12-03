@@ -1,0 +1,32 @@
+{
+ "all_waiting": {
+  "pending": 4,
+  "queued": 4,
+  "skipped": {
+   "invalid": 0,
+   "no_contact": 0,
+   "other": 0
+  },
+  "stored": 0
+ },
+ "empty": {
+  "pending": 0,
+  "queued": 0,
+  "skipped": {
+   "invalid": 0,
+   "no_contact": 0,
+   "other": 0
+  },
+  "stored": 0
+ },
+ "mixed": {
+  "pending": 0,
+  "queued": 4,
+  "skipped": {
+   "invalid": 1,
+   "no_contact": 1,
+   "other": 1
+  },
+  "stored": 1
+ }
+}
