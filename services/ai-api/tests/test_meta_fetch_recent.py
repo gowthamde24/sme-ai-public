@@ -200,7 +200,7 @@ def test_a_lead_with_only_a_name_is_a_drop_with_the_plain_sentence_not_a_success
         s.drain()
     got = s.client.get(f"{A}/fetch-recent", headers=owner()).json()["outcome"]
     assert got == {"queued": 1, "pending": 0, "stored": 0, "skipped": {"no_contact": 1, "invalid": 0, "other": 0}, "summary": "none_stored", "reason": "no_contact",
-                   "plain": "1 found, 0 added; 1 skipped: a lead needs a phone number or an e-mail."}, got
+                   "plain": "1 found, 0 added; 1 skipped: the form answers had no phone number or e-mail."}, got
     assert s.repo.applied == [] and "question names=full_name,what_is_your_budget" in caplog.text, "the form's question keys are logged"
     for private in ("Asha Test", "5000"):
         assert private not in caplog.text, private

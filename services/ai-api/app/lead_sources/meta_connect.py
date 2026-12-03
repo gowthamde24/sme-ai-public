@@ -59,7 +59,7 @@ FETCH_FORMS = 25   # "fetch recent leads": at most this many of the Page's forms
 FETCH_PER_FORM = 50   # this many leads asked of each,
 FETCH_TOTAL = 50   # and this many handed on in one press (the newest)
 SETTLE_S = 2.0     # after a press, wait up to this long for the worker's first pass so the answer already says what became of the leads (3 Dec 2026)
-_SKIP_TEXT = {"no_contact": "a lead needs a phone number or an e-mail", "invalid": "the phone number or e-mail could not be read", "other": "Meta did not give the lead; try again"}
+_SKIP_TEXT = {"no_contact": "the form answers had no phone number or e-mail", "invalid": "the phone number or e-mail could not be read", "other": "Meta did not give the lead; try again"}
 
 
 def outcome_view(raw: dict[str, Any]) -> dict[str, Any]:
