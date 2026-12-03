@@ -5,7 +5,7 @@ import type { Metadata } from "next";
 import { PageTop } from "@/components/v2/app/parts";
 import { GroupPage, ValueRows, type ValueRow } from "@/components/v2/app/settings-groups/SettingsRows";
 import { AssistantNameCard } from "@/components/v2/app/settings/LazyAssistantNameCard";
-import { link, pageMain } from "@/components/v2/app/ui";
+import { link, pageMain, surface } from "@/components/v2/app/ui";
 import { BRAND_NAME } from "@/design/brand";
 import { wordsFor } from "@/i18n/app-words";
 import { getWorkspaceProfile } from "@/lib/api/workspace";
@@ -62,7 +62,7 @@ export default async function AssistantGroup({ params }: PageProps<"/app/tenants
   const lead = (
     <>
       {assistantScreens() === "on" ? (
-        <section data-part="assistant-name" className="rounded-xl border border-line bg-surface p-4 shadow-[var(--v2-shadow)]">
+        <section data-part="assistant-name" className={surface}>
           <AssistantNameCard words={wordsFor(lang, ["sv6.asst.", "jobs.set.b."])} name={name} rename={renameAssistantAction.bind(null, tenantId)} setupHref={`${base}/settings/all?section=assistant`} />
         </section>
       ) : null}

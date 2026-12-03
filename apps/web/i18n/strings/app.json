@@ -155306,17 +155306,6 @@
    "kn": "draft"
   }
  },
- "sg.v.bizname.value": {
-  "en": "{name}, {town}",
-  "te": "{name}, {town}",
-  "hi": "{name}, {town}",
-  "kn": "{name}, {town}",
-  "status": {
-   "te": "draft",
-   "hi": "draft",
-   "kn": "draft"
-  }
- },
  "sg.v.biztype": {
   "en": "Kind of business",
   "te": "బిజినెస్ రకం",

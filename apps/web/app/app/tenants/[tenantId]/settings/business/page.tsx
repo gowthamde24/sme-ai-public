@@ -42,7 +42,7 @@ export default async function BusinessGroup({ params }: PageProps<"/app/tenants/
   const rows: ValueRow[] = [
     ...(admin
       ? [
-          { id: "name", label: t("sg.v.bizname"), value: profile ? (profile.city ? t("sg.v.bizname.value", { name: profile.name, town: profile.city }) : profile.name) : null, action: { label: t("sg.v.change"), href: `${all}?section=business` } },
+          { id: "name", label: t("sg.v.bizname"), value: profile ? (profile.city ? `${profile.name}, ${profile.city}` : profile.name) : null, action: { label: t("sg.v.change"), href: `${all}?section=business` } },
           { id: "type", label: t("sg.v.biztype"), value: pack ? ((pack.names as Record<string, string>)[lang] ?? pack.names.en) : null, action: { label: t("sg.v.change"), href: all } },
         ]
       : []),
