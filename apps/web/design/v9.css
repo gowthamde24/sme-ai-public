@@ -1447,6 +1447,7 @@
 
     /* Sample calls (website-voice-samples.md): flat bordered cards, one column on a phone, two when there is room */
     .v9 .smp-fun { margin: 10px auto 0; max-width: 640px; font-size: 16px; line-height: 1.5; color: var(--ink); }
+    .v9 .smp-foot { margin: 24px auto 0; max-width: 640px; text-align: center; font-size: 14px; line-height: 1.5; color: var(--muted); }
     .v9 .smp-groups { display: grid; grid-template-columns: minmax(0, 1fr); gap: 28px; }
     .v9 .smp-filter { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
     .v9 .smp-chip { min-height: 44px; padding: 0 16px; border: 1px solid var(--line); border-radius: 8px; background: #fff; font-size: 15px; font-weight: 700; color: var(--ink); cursor: pointer; }

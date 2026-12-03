@@ -158,6 +158,13 @@ describe("the section", () => {
     expect(en).toContain("Hear the voices you can choose in Stack19");
     // the owner's copy direction (1 Dec 2026): not "AI-generated demo", and never a claim of real recordings or real people
     for (const lang of SITE_LANGS) expect(renderToStaticMarkup(<V9SampleCalls t={siteT(lang)} lang={lang} samples={two()} />), lang).not.toMatch(/AI-generated|AI generated|demo/i);
+    // the ONE footer line (owner, 3 Dec 2026): once at the bottom of the section, not on every card, and it says "invented", never "AI"
+    for (const lang of SITE_LANGS) {
+      const html = renderToStaticMarkup(<V9SampleCalls t={siteT(lang)} lang={lang} samples={two()} />);
+      expect(html.match(/class="smp-foot"/g)?.length, lang).toBe(1);
+      expect(html.lastIndexOf('class="smp-foot"'), lang).toBeGreaterThan(html.lastIndexOf('id="sample-calls-h"'));
+    }
+    expect(renderToStaticMarkup(<V9SampleCalls t={siteT("en")} lang="en" samples={two()} />)).toContain("Business names and details in the samples are invented.");
   });
   it("every line of the section is held in English in Telugu, Hindi and Kannada until a person has read it", () => {
     const t = siteT("te");

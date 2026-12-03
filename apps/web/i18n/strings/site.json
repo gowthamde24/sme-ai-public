@@ -16839,6 +16839,20 @@
   "ta": "Fun fact: nobody picked up a phone for these. We wrote the conversations, and both sides are voices you can choose in {brand}.",
   "until_read": true
  },
+ "v9.smp.foot": {
+  "en": "Business names and details in the samples are invented.",
+  "te": "సాంపిల్స్‌లోని బిజినెస్ పేర్లు, వివరాలు కల్పితం.",
+  "hi": "सैंपल में दिए बिज़नेस के नाम और ब्योरे काल्पनिक हैं।",
+  "kn": "ಸ್ಯಾಂಪಲ್‌ಗಳಲ್ಲಿನ ಬಿಸಿನೆಸ್ ಹೆಸರುಗಳು, ವಿವರಗಳು ಕಾಲ್ಪನಿಕ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft",
+   "ta": "draft"
+  },
+  "ta": "Business names and details in the samples are invented.",
+  "until_read": true
+ },
  "v9.smp.voices": {
   "en": "{first} and {second}: voices you can choose in {brand}.",
   "te": "{first}, {second}: {brand}లో మీరు ఎంచుకోగల వాయిస్‌లు.",
