@@ -9,7 +9,8 @@ from collections.abc import AsyncIterator
 from app.conversation.fakes import FakeAudioSource, FakePlayout, FakeStt, FakeTts
 from app.conversation.pipeline import Conversation
 from app.telephony.call_session import CallVoiceSession
-from tests.test_whisper_and_lines import NOTE, Line, fake_session, run
+from tests.test_to_takeover_switch import Line
+from tests.test_whisper_and_lines import NOTE, fake_session, run
 
 
 class Seen:
