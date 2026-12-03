@@ -113,33 +113,44 @@ def _sub(pattern: re.Pattern[str], text: str, drop: Callable[[re.Match[str]], bo
     return pattern.sub(one, text), count
 
 
-def _remove(text: str, curly_only: bool) -> tuple[str, int]:
-    """The text (already folded) without its labels, and how many were removed. No logging, no whitespace work."""
+def _remove(text: str, curly_only: bool, kinds: dict[str, int] | None = None) -> tuple[str, int]:
+    """The text (already folded) without its labels, and how many were removed. No logging, no whitespace work. `kinds` (3 Dec 2026): when given, how many of each CLASS of segment were removed
+    (brace, square, angle, round, markup = bold/hash/bare snake_case, stray = a lone brace): a closed list, never a word, so the log can say what kind of label still reaches the speak step."""
     n = 0
+
+    def note(kind: str, count: int) -> None:
+        if kinds is not None and count:
+            kinds[kind] = kinds.get(kind, 0) + count
+
     while True:   # nested braces: the innermost pair first, again until none is left
         text, k = _sub(_CURLY, text, lambda m: not re.search(r"\n[ \t]*\n", m.group(0)))
         if not k:
             break
         n += k
+        note("brace", k)
     if curly_only:
         text, k = _sub(_SQUARE, text, lambda m: _is_square_label(m.group(2), True) and not m.string.startswith("(", m.end()))   # a [link](label) survives
         n += k
+        note("square", k)
         text, k = _sub(_ANGLE, text, lambda m: _is_angle_label(m.group(2), True))
         n += k
+        note("angle", k)
     else:
-        for pattern, drop in (
-            (_SQUARE, lambda m: _is_square_label(m.group(2), False)),
-            (_ANGLE, lambda m: _is_angle_label(m.group(2), False)),
-            (_ROUND, lambda m: _is_round_label(m.group(2))),
-            (_BOLD, lambda m: True),
-            (_HASH, lambda m: True),
-            (_BARE, lambda m: True),
+        for kind, pattern, drop in (
+            ("square", _SQUARE, lambda m: _is_square_label(m.group(2), False)),
+            ("angle", _ANGLE, lambda m: _is_angle_label(m.group(2), False)),
+            ("round", _ROUND, lambda m: _is_round_label(m.group(2))),
+            ("markup", _BOLD, lambda m: True),
+            ("markup", _HASH, lambda m: True),
+            ("markup", _BARE, lambda m: True),
         ):
             text, k = _sub(pattern, text, drop)
             n += k
+            note(kind, k)
         if n:
             text, k = _sub(_EMPTY_PAIRS, text, lambda m: True)   # "[ {x} ]" leaves "[ ]": the empty pair goes too
     text, k = _STRAY.subn("", text)
+    note("stray", k)
     return text, n + k
 
 
@@ -152,12 +163,14 @@ def _finish(text: str, *, channel: str, curly_only: bool, strip_front: bool) -> 
     folded = text.translate(_FOLD) if text else ""
     if not _MAYBE.search(folded):
         return text
-    removed, n = _remove(folded, curly_only)
+    kinds: dict[str, int] = {}
+    removed, n = _remove(folded, curly_only, kinds)
     if not n:
         return text
     with _lock:
         _counts["removed"] += n
-    log.warning("speakable: %d label segment(s) removed channel=%s", n, channel or "-")
+    zero_width = sum(1 for ch in text if ch in "\u200b\u200c\u200d\u2060\ufeff")   # a hidden character is how a label is smuggled past a plain look (counted, never shown)
+    log.warning("speakable: %d label segment(s) removed channel=%s kinds=%s", n, channel or "-", ",".join(f"{k}:{v}" for k, v in sorted(kinds.items())) + (f",zero_width:{zero_width}" if zero_width else ""))   # classes and counts only, never a word
     out = _SPACES.sub(" ", removed)
     return out.lstrip(" \t") if strip_front and out[:1] in " \t" and text[:1] not in " \t" else out   # a tag at the very start leaves no gap in front of the words
 
