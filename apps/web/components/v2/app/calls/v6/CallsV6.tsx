@@ -60,6 +60,8 @@ export type CallsV6Props = {
   simple?: boolean;
   /** How many calls are in each tab (`GET /calls/counts`); null = the API has no such route (yet) or it could not be read: no tabs, the plain list as before */
   counts?: CallCounts | null;
+  /** CALL_SEARCH_SCREENS, Owner and Admin: the address of "Search inside calls" (the words said on calls); null = no link */
+  searchInside?: string | null;
 };
 
 /**
@@ -99,6 +101,11 @@ export function CallsV6(p: CallsV6Props) {
               </Link>
             ) : null}
             {p.simple ? null : <CallsSearch words={p.words} base={p.base} query={p.query} />}
+            {p.searchInside ? (
+              <Link href={p.searchInside} prefetch={false} data-part="search-inside" className="inline-flex min-h-11 items-center rounded-xl border border-line bg-surface px-4 text-[13px] font-semibold text-ink hover:bg-surface-2">
+                {t("cs.open")}
+              </Link>
+            ) : null}
           </>
         )
       }

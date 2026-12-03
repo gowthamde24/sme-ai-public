@@ -4,7 +4,8 @@ How and when customers hear from you. The safe times are already set.
 - Phone number [Change](/app/tenants/22222222-2222-2222-2222-222222222222/phone-number)
 - No messages or calls at night Could not be read just now. [Change](/app/tenants/22222222-2222-2222-2222-222222222222/settings/all?section=agent)
 - Messages to one customer in a day Could not be read just now. [Change](/app/tenants/22222222-2222-2222-2222-222222222222/settings/all?section=agent)
-summary: More (1)
+summary: More (2)
 {label="More settings"}
 - [Call hours The days and hours calls may go out](/app/tenants/22222222-2222-2222-2222-222222222222/ai-team/training?section=rules)
+- [How long call text is kept Until you delete your workspace, or delete them after 30 to 365 days](/app/tenants/22222222-2222-2222-2222-222222222222/settings/calls/text-retention)
 [Back to Settings](/app/tenants/22222222-2222-2222-2222-222222222222/settings)

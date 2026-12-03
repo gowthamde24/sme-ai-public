@@ -203,8 +203,8 @@ describe("the group pages: a promise, at most four rows, ONE More", () => {
     expect(html).not.toContain("Changed from the usual");
     expect(html).toContain(`href="${B}/phone-number"`);
     expect(html).toContain(`href="${B}/settings/all?section=agent"`); // the Owner's one editor for the window and the daily number
-    expect(Object.keys(rowHrefs(html))).toEqual(["limits", "calls_hours", "dnc"]);
-    expect(html).toContain("More (3)");
+    expect(Object.keys(rowHrefs(html))).toEqual(["limits", "calls_hours", "keep", "dnc"]);
+    expect(html).toContain("More (4)");
   });
   it("a changed daily number says 'Changed from the usual'; an Admin's Change opens Limits (the Automation editor is the Owner's); a failed read says so and keeps the button", async () => {
     h.limits.mockResolvedValue({ messageHours: null, callHours: null, effective: null, caps: [{ key: "messages_per_customer_per_day", value: 5, unit: "messages", field: "message_daily_limit", canTighten: false }] });
@@ -270,7 +270,7 @@ describe("the group pages: a promise, at most four rows, ONE More", () => {
     expect(Object.keys(rowHrefs(await draw(AssistantGroup as never)))).toEqual(["knowledge", "practice", "quotes"]);
     const html = await draw(CallsGroup as never);
     expect([...html.matchAll(/<li data-row="([a-z]+)"/g)].map((m) => m[1])).toEqual(["phone", "night", "perday"]); // no alerts row without APP_V4
-    expect(Object.keys(rowHrefs(html))).toEqual(["calls_hours"]); // no limits (APP_V4), no do-not-call (JOBS)
+    expect(Object.keys(rowHrefs(html))).toEqual(["calls_hours", "keep"]); // no limits (APP_V4), no do-not-call (JOBS)
   });
   it("no group page has more than four rows before More", async () => {
     for (const page of [BusinessGroup, AssistantGroup, CallsGroup, AccountGroup]) {

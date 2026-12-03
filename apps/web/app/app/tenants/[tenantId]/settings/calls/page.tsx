@@ -49,6 +49,7 @@ export default async function CallsGroup({ params }: PageProps<"/app/tenants/[te
   const more = [
     ...(appV4() ? [rowOf(words, "limits", `${all}?section=limits`)] : []),
     rowOf(words, "calls_hours", `${base}/ai-team/training?section=rules`),
+    rowOf(words, "keep", `${base}/settings/calls/text-retention`),
     ...(jobsScreens() !== "off" ? [rowOf(words, "dnc", `${base}/do-not-call`)] : []),
   ];
   return (

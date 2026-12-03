@@ -155723,5 +155723,511 @@
    "hi": "draft",
    "kn": "draft"
   }
+ },
+ "sg.tr.title": {
+  "en": "How long call text is kept",
+  "te": "కాల్స్‌లో మాట్లాడిన మాటలు ఎంతకాలం ఉంచుతారు",
+  "hi": "कॉल में कही बातें कितने समय रखी जाती हैं",
+  "kn": "ಕರೆಗಳಲ್ಲಿ ಹೇಳಿದ ಮಾತುಗಳನ್ನು ಎಷ್ಟು ಕಾಲ ಇಡುತ್ತಾರೆ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "sg.tr.back": {
+  "en": "Back to Calls and messages",
+  "te": "కాల్స్, మెసేజ్‌లకు వెనక్కి",
+  "hi": "कॉल और मैसेज पर वापस",
+  "kn": "ಕರೆ, ಮೆಸೇಜ್‌ಗಳಿಗೆ ಹಿಂದೆ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "sg.tr.honest": {
+  "en": "Words said on calls are kept until you delete your workspace, unless you choose to delete them after 30, 90, 180 or 365 days. Summaries and notes are not deleted.",
+  "te": "కాల్స్‌లో మాట్లాడిన మాటలు మీరు వర్క్‌స్పేస్ తీసేసే వరకు ఉంటాయి, మీరు 30, 90, 180 లేదా 365 రోజుల తర్వాత తీసేయమని ఎంచుకుంటే తప్ప. సారాంశాలు, నోట్స్ తీసేయరు.",
+  "hi": "कॉल में कही बातें तब तक रखी जाती हैं जब तक आप वर्कस्पेस नहीं हटाते, जब तक कि आप 30, 90, 180 या 365 दिन बाद हटाना न चुनें। सारांश और नोट्स नहीं हटाए जाते।",
+  "kn": "ಕರೆಗಳಲ್ಲಿ ಹೇಳಿದ ಮಾತುಗಳು ನೀವು ವರ್ಕ್‌ಸ್ಪೇಸ್ ತೆಗೆಯುವವರೆಗೆ ಇರುತ್ತವೆ, ನೀವು 30, 90, 180 ಅಥವಾ 365 ದಿನಗಳ ನಂತರ ತೆಗೆಯಲು ಆರಿಸಿದರೆ ಮಾತ್ರ ಬೇರೆ. ಸಾರಾಂಶ, ನೋಟ್ಸ್ ತೆಗೆಯುವುದಿಲ್ಲ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "sg.tr.forever.pick": {
+  "en": "Keep until I delete my workspace",
+  "te": "నేను వర్క్‌స్పేస్ తీసేసే వరకు ఉంచండి",
+  "hi": "जब तक मैं वर्कस्पेस न हटाऊँ, रखें",
+  "kn": "ನಾನು ವರ್ಕ್‌ಸ್ಪೇಸ್ ತೆಗೆಯುವವರೆಗೆ ಇಡಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "sg.tr.forever.d": {
+  "en": "The usual. Nothing is deleted early.",
+  "te": "మామూలుగా ఇలాగే ఉంటుంది. ఏదీ ముందుగా తీసేయరు.",
+  "hi": "आम तौर पर यही रहता है। कुछ भी पहले नहीं हटाया जाता।",
+  "kn": "ಸಾಮಾನ್ಯವಾಗಿ ಹೀಗೇ ಇರುತ್ತದೆ. ಯಾವುದನ್ನೂ ಮುಂಚೆ ತೆಗೆಯುವುದಿಲ್ಲ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "sg.tr.days.pick": {
+  "en": "Delete after {n} days",
+  "te": "{n} రోజుల తర్వాత తీసేయండి",
+  "hi": "{n} दिन बाद हटा दें",
+  "kn": "{n} ದಿನಗಳ ನಂತರ ತೆಗೆಯಿರಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "sg.tr.days.d": {
+  "en": "Call text older than this is deleted. The call, its summary, the answers it captured, the result, the length and the cost stay.",
+  "te": "దీని కంటే పాత కాల్ మాటలు తీసేస్తారు. కాల్, దాని సారాంశం, తీసుకున్న జవాబులు, ఫలితం, సమయం, ఖర్చు అలాగే ఉంటాయి.",
+  "hi": "इससे पुरानी कॉल की बातें हटा दी जाती हैं। कॉल, उसका सारांश, ली गई जानकारी, नतीजा, अवधि और ख़र्च बने रहते हैं।",
+  "kn": "ಇದಕ್ಕಿಂತ ಹಳೆಯ ಕರೆಯ ಮಾತುಗಳನ್ನು ತೆಗೆಯಲಾಗುತ್ತದೆ. ಕರೆ, ಅದರ ಸಾರಾಂಶ, ಪಡೆದ ಉತ್ತರಗಳು, ಫಲಿತಾಂಶ, ಅವಧಿ, ಖರ್ಚು ಹಾಗೇ ಇರುತ್ತವೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "sg.tr.forever": {
+  "en": "Until you delete your workspace",
+  "te": "మీరు మీ వర్క్‌స్పేస్ తీసేసే వరకు",
+  "hi": "जब तक आप अपना वर्कस्पेस नहीं हटाते",
+  "kn": "ನೀವು ನಿಮ್ಮ ವರ್ಕ್‌ಸ್ಪೇಸ್ ತೆಗೆಯುವವರೆಗೆ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "sg.tr.days": {
+  "en": "After {n} days",
+  "te": "{n} రోజుల తర్వాత",
+  "hi": "{n} दिन बाद",
+  "kn": "{n} ದಿನಗಳ ನಂತರ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "sg.tr.warn": {
+  "en": "Call text older than {n} days is deleted within the hour. It cannot be brought back, and searching calls will no longer find those words.",
+  "te": "{n} రోజుల కంటే పాత కాల్ మాటలు ఒక గంటలో తీసేస్తారు. వాటిని తిరిగి తేలేం, కాల్స్ వెతికినా ఆ మాటలు కనిపించవు.",
+  "hi": "{n} दिन से पुरानी कॉल की बातें एक घंटे में हटा दी जाएँगी। उन्हें वापस नहीं लाया जा सकता, और कॉल खोजने पर वे शब्द नहीं मिलेंगे।",
+  "kn": "{n} ದಿನಗಳಿಗಿಂತ ಹಳೆಯ ಕರೆಯ ಮಾತುಗಳನ್ನು ಒಂದು ಗಂಟೆಯಲ್ಲಿ ತೆಗೆಯಲಾಗುತ್ತದೆ. ಅವನ್ನು ಮರಳಿ ತರಲಾಗುವುದಿಲ್ಲ, ಕರೆಗಳನ್ನು ಹುಡುಕಿದರೂ ಆ ಮಾತುಗಳು ಸಿಗುವುದಿಲ್ಲ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "sg.tr.save.delete": {
+  "en": "Save and delete older call text",
+  "te": "సేవ్ చేసి, పాత కాల్ మాటలు తీసేయండి",
+  "hi": "सेव करें और पुरानी कॉल की बातें हटाएँ",
+  "kn": "ಉಳಿಸಿ, ಹಳೆಯ ಕರೆಯ ಮಾತುಗಳನ್ನು ತೆಗೆಯಿರಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "sg.row.keep": {
+  "en": "How long call text is kept",
+  "te": "కాల్స్‌లో మాట్లాడిన మాటలు ఎంతకాలం ఉంచుతారు",
+  "hi": "कॉल में कही बातें कितने समय रखी जाती हैं",
+  "kn": "ಕರೆಗಳಲ್ಲಿ ಹೇಳಿದ ಮಾತುಗಳನ್ನು ಎಷ್ಟು ಕಾಲ ಇಡುತ್ತಾರೆ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "sg.row.keep.d": {
+  "en": "Until you delete your workspace, or delete them after 30 to 365 days",
+  "te": "మీరు వర్క్‌స్పేస్ తీసేసే వరకు, లేదా 30 నుంచి 365 రోజుల తర్వాత తీసేయవచ్చు",
+  "hi": "जब तक आप वर्कस्पेस नहीं हटाते, या 30 से 365 दिन बाद हटाएँ",
+  "kn": "ನೀವು ವರ್ಕ್‌ಸ್ಪೇಸ್ ತೆಗೆಯುವವರೆಗೆ, ಅಥವಾ 30 ರಿಂದ 365 ದಿನಗಳ ನಂತರ ತೆಗೆಯಿರಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "cs.title": {
+  "en": "Search inside calls",
+  "te": "కాల్స్ లోపల వెతకండి",
+  "hi": "कॉल के अंदर खोजें",
+  "kn": "ಕರೆಗಳ ಒಳಗೆ ಹುಡುಕಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "cs.open": {
+  "en": "Search inside calls",
+  "te": "కాల్స్ లోపల వెతకండి",
+  "hi": "कॉल के अंदर खोजें",
+  "kn": "ಕರೆಗಳ ಒಳಗೆ ಹುಡುಕಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "cs.back": {
+  "en": "Back to Calls",
+  "te": "కాల్స్‌కు వెనక్కి",
+  "hi": "कॉल पर वापस",
+  "kn": "ಕರೆಗಳಿಗೆ ಹಿಂದೆ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "cs.honest": {
+  "en": "Search looks inside the text of your calls. Incoming calls keep the last 3 digits of the number only.",
+  "te": "ఈ సెర్చ్ మీ కాల్స్‌లో మాట్లాడిన మాటల్లో వెతుకుతుంది. ఇన్‌కమింగ్ కాల్స్‌లో నంబర్ చివరి 3 అంకెలు మాత్రమే ఉంటాయి.",
+  "hi": "यह खोज आपकी कॉल में कही बातों के अंदर देखती है। आने वाली कॉल में नंबर के सिर्फ़ आख़िरी 3 अंक रखे जाते हैं।",
+  "kn": "ಈ ಹುಡುಕಾಟ ನಿಮ್ಮ ಕರೆಗಳಲ್ಲಿ ಹೇಳಿದ ಮಾತುಗಳ ಒಳಗೆ ನೋಡುತ್ತದೆ. ಒಳಬರುವ ಕರೆಗಳಲ್ಲಿ ನಂಬರ್‌ನ ಕೊನೆಯ 3 ಅಂಕೆಗಳನ್ನು ಮಾತ್ರ ಇಡಲಾಗುತ್ತದೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "cs.note": {
+  "en": "Only the owner and admins can search. Your words are not saved and are not in the page address.",
+  "te": "ఓనర్, అడ్మిన్లు మాత్రమే వెతకగలరు. మీరు టైప్ చేసిన మాటలు సేవ్ అవ్వవు, పేజీ అడ్రస్‌లో ఉండవు.",
+  "hi": "सिर्फ़ ओनर और एडमिन खोज सकते हैं। आपके शब्द सेव नहीं होते और पेज के पते में नहीं आते।",
+  "kn": "ಓನರ್ ಮತ್ತು ಅಡ್ಮಿನ್‌ಗಳು ಮಾತ್ರ ಹುಡುಕಬಹುದು. ನೀವು ಟೈಪ್ ಮಾಡಿದ ಮಾತುಗಳು ಉಳಿಸುವುದಿಲ್ಲ, ಪುಟದ ವಿಳಾಸದಲ್ಲಿ ಇರುವುದಿಲ್ಲ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "cs.kept": {
+  "en": "How long call text is kept",
+  "te": "కాల్స్‌లో మాటలు ఎంతకాలం ఉంచుతారు",
+  "hi": "कॉल की बातें कितने समय रखी जाती हैं",
+  "kn": "ಕರೆಯ ಮಾತುಗಳನ್ನು ಎಷ್ಟು ಕಾಲ ಇಡುತ್ತಾರೆ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "cs.q": {
+  "en": "Words to look for",
+  "te": "వెతకాల్సిన మాటలు",
+  "hi": "खोजने के शब्द",
+  "kn": "ಹುಡುಕಬೇಕಾದ ಮಾತುಗಳು",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "cs.q.hint": {
+  "en": "For example: silk saree",
+  "te": "ఉదాహరణకు: silk saree",
+  "hi": "जैसे: silk saree",
+  "kn": "ಉದಾಹರಣೆಗೆ: silk saree",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "cs.who": {
+  "en": "Who said it",
+  "te": "ఎవరు అన్నారు",
+  "hi": "किसने कहा",
+  "kn": "ಯಾರು ಹೇಳಿದರು",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "cs.who.any": {
+  "en": "Anyone",
+  "te": "ఎవరైనా",
+  "hi": "कोई भी",
+  "kn": "ಯಾರಾದರೂ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "cs.who.caller": {
+  "en": "The caller",
+  "te": "కాల్ చేసినవారు",
+  "hi": "कॉल करने वाला",
+  "kn": "ಕರೆ ಮಾಡಿದವರು",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "cs.dir": {
+  "en": "Calls",
+  "te": "కాల్స్",
+  "hi": "कॉल",
+  "kn": "ಕರೆಗಳು",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "cs.dir.any": {
+  "en": "All",
+  "te": "అన్నీ",
+  "hi": "सभी",
+  "kn": "ಎಲ್ಲವೂ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "cs.dir.inbound": {
+  "en": "Incoming",
+  "te": "ఇన్‌కమింగ్",
+  "hi": "आने वाली",
+  "kn": "ಒಳಬರುವ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "cs.dir.outbound": {
+  "en": "Outgoing",
+  "te": "అవుట్‌గోయింగ్",
+  "hi": "जाने वाली",
+  "kn": "ಹೊರಹೋಗುವ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "cs.go": {
+  "en": "Search",
+  "te": "వెతకండి",
+  "hi": "खोजें",
+  "kn": "ಹುಡುಕಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "cs.busy": {
+  "en": "Searching…",
+  "te": "వెతుకుతోంది…",
+  "hi": "खोज रहे हैं…",
+  "kn": "ಹುಡುಕುತ್ತಿದೆ…",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "cs.results": {
+  "en": "Calls with these words",
+  "te": "ఈ మాటలు ఉన్న కాల్స్",
+  "hi": "इन शब्दों वाली कॉल",
+  "kn": "ಈ ಮಾತುಗಳಿರುವ ಕರೆಗಳು",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "cs.caller": {
+  "en": "A caller",
+  "te": "ఒక కాలర్",
+  "hi": "एक कॉलर",
+  "kn": "ಒಬ್ಬ ಕರೆ ಮಾಡಿದವರು",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "cs.line.caller": {
+  "en": "Caller",
+  "te": "కాలర్",
+  "hi": "कॉलर",
+  "kn": "ಕರೆ ಮಾಡಿದವರು",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "cs.line.assistant": {
+  "en": "Assistant",
+  "te": "అసిస్టెంట్",
+  "hi": "असिस्टेंट",
+  "kn": "ಅಸಿಸ್ಟೆಂಟ್",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "cs.more_lines": {
+  "en": "and {n} more lines in this call",
+  "te": "ఈ కాల్‌లో ఇంకా {n} లైన్లు",
+  "hi": "इस कॉल में और {n} पंक्तियाँ",
+  "kn": "ಈ ಕರೆಯಲ್ಲಿ ಇನ್ನೂ {n} ಸಾಲುಗಳು",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "cs.open_call": {
+  "en": "Open the call",
+  "te": "కాల్ తెరవండి",
+  "hi": "कॉल खोलें",
+  "kn": "ಕರೆ ತೆರೆಯಿರಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "cs.more": {
+  "en": "Show more calls",
+  "te": "ఇంకా కాల్స్ చూపండి",
+  "hi": "और कॉल दिखाएँ",
+  "kn": "ಇನ್ನಷ್ಟು ಕರೆಗಳನ್ನು ತೋರಿಸಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "cs.limited": {
+  "en": "We looked at the newest 2,000 calls that have these words. Use more words to narrow it.",
+  "te": "ఈ మాటలు ఉన్న కొత్త 2,000 కాల్స్ వరకు చూశాం. తగ్గించడానికి ఇంకొన్ని మాటలు వాడండి.",
+  "hi": "इन शब्दों वाली सबसे नई 2,000 कॉल तक देखा। कम करने के लिए और शब्द डालें।",
+  "kn": "ಈ ಮಾತುಗಳಿರುವ ಹೊಸ 2,000 ಕರೆಗಳವರೆಗೆ ನೋಡಿದ್ದೇವೆ. ಕಡಿಮೆ ಮಾಡಲು ಇನ್ನಷ್ಟು ಮಾತುಗಳನ್ನು ಬಳಸಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "cs.empty": {
+  "en": "No call has all of these words.",
+  "te": "ఈ మాటలన్నీ ఉన్న కాల్ ఏదీ లేదు.",
+  "hi": "इन सभी शब्दों वाली कोई कॉल नहीं मिली।",
+  "kn": "ಈ ಎಲ್ಲಾ ಮಾತುಗಳಿರುವ ಕರೆ ಯಾವುದೂ ಇಲ್ಲ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "cs.err.short": {
+  "en": "Type at least 2 letters.",
+  "te": "కనీసం 2 అక్షరాలు టైప్ చేయండి.",
+  "hi": "कम से कम 2 अक्षर लिखें।",
+  "kn": "ಕನಿಷ್ಠ 2 ಅಕ್ಷರಗಳನ್ನು ಟೈಪ್ ಮಾಡಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "cs.err.long": {
+  "en": "Use at most 6 words, up to 80 letters.",
+  "te": "గరిష్టంగా 6 మాటలు, 80 అక్షరాల వరకు వాడండి.",
+  "hi": "ज़्यादा से ज़्यादा 6 शब्द, 80 अक्षर तक लिखें।",
+  "kn": "ಗರಿಷ್ಠ 6 ಮಾತುಗಳು, 80 ಅಕ್ಷರಗಳವರೆಗೆ ಬಳಸಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "cs.err.forbidden": {
+  "en": "Only the owner or an admin can search inside calls.",
+  "te": "కాల్స్ లోపల ఓనర్ లేదా అడ్మిన్ మాత్రమే వెతకగలరు.",
+  "hi": "कॉल के अंदर सिर्फ़ ओनर या एडमिन खोज सकते हैं।",
+  "kn": "ಕರೆಗಳ ಒಳಗೆ ಓನರ್ ಅಥವಾ ಅಡ್ಮಿನ್ ಮಾತ್ರ ಹುಡುಕಬಹುದು.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "cs.err.down": {
+  "en": "Search is not available right now. Nothing was changed.",
+  "te": "సెర్చ్ ఇప్పుడు అందుబాటులో లేదు. ఏదీ మారలేదు.",
+  "hi": "खोज अभी उपलब्ध नहीं है। कुछ नहीं बदला।",
+  "kn": "ಹುಡುಕಾಟ ಈಗ ಲಭ್ಯವಿಲ್ಲ. ಏನೂ ಬದಲಾಗಿಲ್ಲ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "cs.err.net": {
+  "en": "We could not reach the server. Nothing was changed. Try again.",
+  "te": "సర్వర్‌ను అందుకోలేకపోయాం. ఏదీ మారలేదు. మళ్లీ ప్రయత్నించండి.",
+  "hi": "सर्वर तक नहीं पहुँच पाए। कुछ नहीं बदला। फिर से कोशिश करें।",
+  "kn": "ಸರ್ವರ್ ತಲುಪಲಾಗಲಿಲ್ಲ. ಏನೂ ಬದಲಾಗಿಲ್ಲ. ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "cs.len.s": {
+  "en": "{n} s",
+  "te": "{n} సెకన్లు",
+  "hi": "{n} सेकंड",
+  "kn": "{n} ಸೆಕೆಂಡ್",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "cs.len.m": {
+  "en": "{m} min {s} s",
+  "te": "{m} నిమిషాలు {s} సెకన్లు",
+  "hi": "{m} मिनट {s} सेकंड",
+  "kn": "{m} ನಿಮಿಷ {s} ಸೆಕೆಂಡ್",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
  }
 }

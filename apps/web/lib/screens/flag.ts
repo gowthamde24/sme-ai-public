@@ -135,6 +135,8 @@ export const siteTrialCopy = (value: string | undefined = process.env.SITE_TRIAL
 export const appV4 = (value: string | undefined = process.env.APP_V4): boolean => value === "1";
 
 /** The owner's "Place a test call" screen (job test-call, 10 Nov 2026; C1's `POST /calls/place`, PR #434): Owner only, on the Calls page. It places a REAL phone call to a number on the deployment's test list, so it is off unless `1` (staging only; production never sets it). */
+/** Search inside the words said on calls (C1's POST /calls/search; its own switch CALL_SEARCH must be on in the API). `1` = the screen; unset = no link and no page (404). */
+export const callSearchScreens = (value: string | undefined = process.env.CALL_SEARCH_SCREENS): boolean => value === "1";
 export const testCallScreens = (value: string | undefined = process.env.TEST_CALL_SCREENS): boolean => value === "1";
 /**
  * The two plan tiers (owner decision 4 Nov): AI Workforce = every feature, Lead Desk = every feature except the Lead Finder. What the screens read is lib/plan/tier.ts (`GET /billing/entitlements`, C1's draft in
