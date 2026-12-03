@@ -122,3 +122,19 @@ describe("the page reads every sample of the release (a silent cap of 24 once hi
     expect(MAX_SAMPLES).toBeGreaterThanOrEqual(55);
   });
 });
+
+describe("only the languages of the release go in (owner, 3 Dec 2026: English and Telugu only)", () => {
+  const ready = (id: string, language: string) => ({ id, card: "clinic", language, title: "Clinic", file: `${id}.mp3`, seconds: 60, direction: "incoming", voices: [], tuned: {}, product_support: language === "hi" ? "live" : "live", do_not_publish: false, publish_ready: true, transcript: [{ who: "assistant", start_s: 0, end_s: 2, text: "Hello" }] });
+  const json = { version: 9, samples: [ready("a-te", "te"), ready("b-en", "en"), ready("c-hi", "hi"), ready("d-ta", "ta"), ready("e-ml", "ml"), ready("f-mr", "mr")] };
+  const convert = script.convertManifest as unknown as (j: unknown, o?: Record<string, unknown>) => { manifest: { samples: { id: string }[] }; files: [string, string][]; skipped: [string, string][] };
+  it("with languages=[te,en] the others are left out with a reason and their files are never listed for copying", () => {
+    const out = convert(json, { languages: ["te", "en"], withOutgoing: true });
+    expect(out.manifest.samples.map((s) => s.id)).toEqual(["a-te", "b-en"]);
+    expect(out.files.map(([, f]) => f)).toEqual(["a-te.mp3", "b-en.mp3"]);
+    expect(out.skipped.map(([id, why]) => `${id}: ${why}`)).toEqual(["c-hi: not in this release (language)", "d-ta: not in this release (language)", "e-ml: not in this release (language)", "f-mr: not in this release (language)"]);
+  });
+  it("without it every ready language goes in, as before", () => {
+    expect(convert(json, { withOutgoing: true }).manifest.samples).toHaveLength(6);
+  });
+});
+

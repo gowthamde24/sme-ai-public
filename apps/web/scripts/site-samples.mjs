@@ -5,7 +5,7 @@
 // A sample marked do_not_publish_until_lifted_per_file_by_planner is never copied: the planner lifts that mark in C1's manifest, file by file. A sample whose words depend on the caller-number fix
 // (depends_on_caller_number_fix) is left out too, unless --with-caller-number says that fix is live.
 // THE FILES THIS MAKES ARE NEVER COMMITTED (public/samples/.gitignore). Building the website image with them there PUBLISHES them: the owner's release yes first. The page shows them only with SAMPLE_CALLS=1.
-import { copyFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { copyFileSync, existsSync, mkdirSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -100,10 +100,19 @@ function convertFlat(s, { withCallerNumber, withOutgoing, audioOf }) {
   return { entry: out, source: audioOf(s.file) };
 }
 
+/**
+ * `languages` (3 Dec 2026, owner: "remove all other voices, except English and Telugu"): only the sample calls in these languages go into the release, whatever else C1's manifest marks ready. A sample in another language is left out with the reason
+ * "not in this release" (its sound file is never copied, so it is never baked and never public). Absent = every language.
+ */
 export function convertManifest(json, options) {
   const entries = [];
   const skipped = [];
+  const only = Array.isArray(options?.languages) && options.languages.length > 0 ? options.languages : null;
   for (const s of Array.isArray(json?.samples) ? json.samples : []) {
+    if (only && !only.includes(s?.language)) {
+      skipped.push([s?.id, "not in this release (language)"]);
+      continue;
+    }
     const r = convertSample(s, options);
     if (r.entry) entries.push({ entry: r.entry, source: r.source });
     else skipped.push([s?.id, r.skip]);
@@ -111,13 +120,26 @@ export function convertManifest(json, options) {
   return { manifest: { version: 1, samples: entries.map((e) => e.entry) }, files: entries.map((e) => [e.source, `${e.entry.file}`]), skipped };
 }
 
-if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+const isMain = (() => {
+  try {
+    return Boolean(process.argv[1]) && realpathSync(resolve(process.argv[1])) === realpathSync(fileURLToPath(import.meta.url));
+  } catch {
+    return false;
+  }
+})();
+if (isMain) {
   const args = process.argv.slice(2).filter((a) => !a.startsWith("--"));
   const withCallerNumber = process.argv.includes("--with-caller-number");
   const withOutgoing = process.argv.includes("--with-outgoing");
+  const langArg = process.argv.find((a) => a.startsWith("--languages="));
+  const languages = langArg ? langArg.slice("--languages=".length).split(",").map((x) => x.trim()).filter(Boolean) : null;
+  if (languages && languages.some((l) => !LANGS.includes(l))) {
+    console.error(`--languages takes site language codes (${LANGS.join(", ")})`);
+    process.exit(2);
+  }
   const [from, to] = args;
   if (!from || !existsSync(from)) {
-    console.error("use: node scripts/site-samples.mjs <C1's samples manifest.json> [output folder] [--with-caller-number] [--with-outgoing]");
+    console.error("use: node scripts/site-samples.mjs <C1's samples manifest.json> [output folder] [--with-caller-number] [--with-outgoing] [--languages=te,en]");
     process.exit(2);
   }
   const web = resolve(dirname(fileURLToPath(import.meta.url)), "..");
@@ -125,7 +147,7 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
   mkdirSync(out, { recursive: true });
   // an old-format audio path starts with ~/; a flat `file` is next to C1's manifest
   const home = (p) => (p.startsWith("~/") ? join(homedir(), p.slice(2)) : p.includes("/") ? p : join(dirname(resolve(from)), p));
-  const { manifest, files, skipped } = convertManifest(JSON.parse(readFileSync(from, "utf8")), { withCallerNumber, withOutgoing, audioOf: home });
+  const { manifest, files, skipped } = convertManifest(JSON.parse(readFileSync(from, "utf8")), { withCallerNumber, withOutgoing, languages, audioOf: home });
   const missing = files.filter(([src]) => !existsSync(src));
   const kept = manifest.samples.filter((e) => !missing.some(([, f]) => f === e.file));
   for (const [src, f] of files) if (existsSync(src)) copyFileSync(src, join(out, f));

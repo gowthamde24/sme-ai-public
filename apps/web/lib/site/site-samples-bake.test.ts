@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
-import { bake, checkBake } from "../../scripts/site-samples-bake.mjs";
+import { bake, checkBake, parseExpect } from "../../scripts/site-samples-bake.mjs";
 
 const manifest = (files: string[], over: Record<string, unknown> = {}) => JSON.stringify({ version: 1, samples: files.map((file) => ({ id: file.replace(".mp3", ""), file, language: "te", seconds: 60 })), ...over });
 function setup(files = ["clinic-te.mp3"], extra: Record<string, string> = {}) {
@@ -84,5 +84,41 @@ describe("the command line (the way the release runs it)", () => {
     const run = spawnSync(process.execPath, [script, tree, folder], { encoding: "utf8" });
     expect(run.status).toBe(1);
     expect(run.stderr).toMatch(/^STOP: /);
+  });
+});
+
+describe("the release's own numbers (--expect), so the right samples and no others go out", () => {
+  const withLangs = (langs: string[]) => {
+    const files = langs.map((l, i) => `s${i}-${l}.mp3`);
+    const s = setup(files);
+    writeFileSync(join(s.folder, "manifest.json"), JSON.stringify({ version: 1, samples: files.map((file, i) => ({ id: file.replace(".mp3", ""), file, language: langs[i], seconds: 60, direction: "incoming", title: { en: "x" }, transcript: [], voices: [], product_support: "live" })) }));
+    return s;
+  };
+  it("parses te:18,en:4 and refuses any other shape", () => {
+    expect(parseExpect("te:18,en:4")).toEqual({ te: 18, en: 4 });
+    for (const bad of ["", "te", "te:x", "te:18;en:4", "telugu:18", undefined, null]) expect(parseExpect(bad as never), String(bad)).toBeNull();
+  });
+  it("passes when the languages and counts are exactly as expected", () => {
+    const { tree, folder } = withLangs(["te", "te", "en"]);
+    expect(checkBake(tree, folder, { te: 2, en: 1 }).ok).toBe(true);
+  });
+  it("refuses a language that was taken off the site (Hindi in an English-and-Telugu release), a missing one and a wrong count", () => {
+    const hi = withLangs(["te", "en", "hi"]);
+    expect(checkBake(hi.tree, hi.folder, { te: 1, en: 1 })).toMatchObject({ ok: false, reason: expect.stringContaining("hi 1") });
+    const few = withLangs(["te", "en"]);
+    expect(checkBake(few.tree, few.folder, { te: 2, en: 1 })).toMatchObject({ ok: false });
+    expect(checkBake(few.tree, few.folder, { te: 1 })).toMatchObject({ ok: false });
+  });
+  it("on the command line a refusal prints STOP and exits 1, a pass bakes", () => {
+    const bad = withLangs(["te", "hi"]);
+    mkdirSync(join(bad.tree, "apps", "web", "scripts"), { recursive: true });
+    const script = join(bad.tree, "apps", "web", "scripts", "site-samples-bake.mjs");
+    copyFileSync(join(process.cwd(), "scripts", "site-samples-bake.mjs"), script);
+    const refused = spawnSync(process.execPath, [script, bad.tree, bad.folder, "--expect=te:1,en:1"], { encoding: "utf8" });
+    expect(refused.status).toBe(1);
+    expect(refused.stderr).toMatch(/^STOP: the release must hold/);
+    expect(readdirSync(join(bad.tree, "apps", "web", "public", "samples")).filter((n) => n.endsWith(".mp3"))).toEqual([]);
+    const ok = spawnSync(process.execPath, [script, bad.tree, bad.folder, "--expect=te:1,hi:1"], { encoding: "utf8" });
+    expect(ok.status, ok.stderr).toBe(0);
   });
 });

@@ -26,7 +26,13 @@ const insideGit = (dir) => {
 };
 
 /** Checks everything and returns { ok: true, files } or { ok: false, reason }. Writes nothing. */
-export function checkBake(tree, folder) {
+/** "te:18,en:4" -> { te: 18, en: 4 }, or null when it is not that shape. */
+export function parseExpect(text) {
+  if (typeof text !== "string" || !/^[a-z]{2}:\d{1,3}(,[a-z]{2}:\d{1,3})*$/.test(text)) return null;
+  return Object.fromEntries(text.split(",").map((p) => [p.slice(0, 2), Number(p.slice(3))]));
+}
+
+export function checkBake(tree, folder, expect = null) {
   if (!tree || !existsSync(tree) || !statSync(tree).isDirectory()) return { ok: false, reason: "the release tree is not a folder" };
   const real = realpathSync(tree);
   if (existsSync(join(real, ".git"))) return { ok: false, reason: "the release tree has a .git: it must be a plain extract of `git archive`, never a working copy" };
@@ -53,6 +59,13 @@ export function checkBake(tree, folder) {
     if (!names.includes(s.file)) return { ok: false, reason: `the manifest names ${s.file}, which is not in the folder` };
     named.add(s.file);
   }
+  // the release's own numbers (`--expect=te:18,en:4`): the languages and how many of each, exactly. A language that is not named is refused too, so a sample that must not go out (a language taken off the site) can never ride along
+  if (expect) {
+    const count = {};
+    for (const s of manifest.samples) count[s.language] = (count[s.language] ?? 0) + 1;
+    const same = Object.keys(expect).length === Object.keys(count).length && Object.entries(expect).every(([l, n]) => count[l] === n);
+    if (!same) return { ok: false, reason: `the release must hold ${Object.entries(expect).map(([l, n]) => `${l} ${n}`).join(", ")} but the manifest has ${Object.entries(count).map(([l, n]) => `${l} ${n}`).join(", ")}` };
+  }
   const unnamed = names.filter((n) => n !== "manifest.json" && !named.has(n));
   if (unnamed.length) return { ok: false, reason: `these .mp3 files are not named by the manifest: ${unnamed.slice(0, 5).join(", ")}` };
   let all = 0;
@@ -66,8 +79,8 @@ export function checkBake(tree, folder) {
 }
 
 /** Copies after every check passed. Returns the same shape as checkBake. */
-export function bake(tree, folder) {
-  const c = checkBake(tree, folder);
+export function bake(tree, folder, expect = null) {
+  const c = checkBake(tree, folder, expect);
   if (!c.ok) return c;
   mkdirSync(c.into, { recursive: true });
   rmSync(join(c.into, ".gitignore"), { force: true }); // from the extract only
@@ -84,8 +97,15 @@ const isMain = (() => {
   }
 })();
 if (isMain) {
-  const [tree, folder = DEFAULT_FOLDER] = process.argv.slice(2);
-  const out = bake(tree, folder);
+  const rest = process.argv.slice(2);
+  const [tree, folder = DEFAULT_FOLDER] = rest.filter((a) => !a.startsWith("--"));
+  const expectArg = rest.find((a) => a.startsWith("--expect="));
+  const expect = expectArg ? parseExpect(expectArg.slice("--expect=".length)) : null;
+  if (expectArg && expect === null) {
+    console.error("STOP: --expect takes the shape te:18,en:4");
+    process.exit(1);
+  }
+  const out = bake(tree, folder, expect);
   if (!out.ok) {
     console.error(`STOP: ${out.reason}`);
     process.exit(1);
