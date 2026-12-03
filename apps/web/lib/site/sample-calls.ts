@@ -58,10 +58,14 @@ function readSample(v: unknown, exists: (file: string) => boolean): SampleEntry 
   return { id, language, support: supportOf(language, v.product_support), card, title, src: `/samples/${file}`, seconds: length, lines: (lines as SampleLine[]).sort((a, b) => a.start - b.start), direction, type, voices: readVoices(v.voices) };
 }
 
+/** The most samples the page reads from the manifest (the 3 Dec release has 55). */
+export const MAX_SAMPLES = 80;
+
 export function parseSampleManifest(json: unknown, exists: (file: string) => boolean): SampleEntry[] {
   if (!rec(json) || json.version !== 1 || !Array.isArray(json.samples)) return [];
   const out: SampleEntry[] = [];
-  for (const entry of json.samples.slice(0, 24)) {
+  // the release holds 55 conversations (3 Dec 2026): the cap is a safety limit against a runaway file, not a selection
+  for (const entry of json.samples.slice(0, MAX_SAMPLES)) {
     const sample = readSample(entry, exists);
     if (sample && !out.some((x) => x.id === sample.id)) out.push(sample);
   }

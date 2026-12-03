@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { parseSampleManifest } from "./sample-calls";
+import { MAX_SAMPLES, parseSampleManifest } from "./sample-calls";
 import * as script from "../../scripts/site-samples.mjs";
 import { SAMPLE_TYPE_WORDS } from "./sample-calls-types";
 
@@ -87,5 +87,38 @@ describe("C1's manifest of 3 Dec 2026 (version 2, one file per sample)", () => {
     expect(skipped).toEqual([["old-te", "not ready: caller_number"]]);
     const read = parseSampleManifest(manifest, () => true);
     expect(read.map((e) => [e.id, e.language, e.support])).toEqual([["salon-hi-b1", "hi", "live"], ["salon-ml-a", "ml", "coming_soon"]]);
+  });
+});
+
+describe("a file-code title and an internal voice id never reach the page (C1's manifest v9, 3 Dec 2026)", () => {
+  const { STEM_TITLE, titleOf, voiceName } = script as unknown as { STEM_TITLE: Record<string, string>; titleOf: (s: unknown) => string; voiceName: (n: string) => string };
+  it("a title that is only a file code becomes the plain name of what the call is about", () => {
+    expect(titleOf({ id: "restaurant-table-te-c-v2", title: "restaurant-table-te-c", card: "restaurant" })).toBe("Restaurant: table booking");
+    expect(titleOf({ id: "clinic-appointment-te-madam-c-v2", title: "clinic-appointment-te-madam-c", card: "clinic" })).toBe("Clinic: appointment");
+    expect(titleOf({ id: "tailor-te-m1-v2", title: "tailor-te-m1", card: "textile" })).toBe("Tailor shop");
+    expect(titleOf({ id: "realestate-flat-en-mf-c-v2", title: "realestate-flat-en-mf-c", card: "real_estate" })).toBe("Real estate: flat enquiry");
+    expect(titleOf({ id: "never-heard-te-v2", title: "never-heard-te", card: "auto" })).toBe("Auto service"); // not in the table: the card's kind
+  });
+  it("a real title is kept as it was written (made-up brackets out), never replaced", () => {
+    expect(titleOf({ id: "salon-mr-b3", title: "Beauty parlour: facial", card: "salon" })).toBe("Beauty parlour: facial");
+    expect(titleOf({ id: "x-1", title: "unisex salon (Nila Unisex Salon, invented)", card: "salon" })).toBe("Unisex salon");
+  });
+  it("no title the table makes holds a language code, a version or a variant letter", () => {
+    for (const t of Object.values(STEM_TITLE)) expect(t as string).not.toMatch(/\b(te|hi|ta|ml|mr|en|v2|m1|m2|mf|fm)\b/i);
+  });
+  it("an internal voice id is its first name; a plain name is kept", () => {
+    expect(voiceName("neha_mr_narration")).toBe("Neha");
+    expect(voiceName("nilesh_mr_conversation")).toBe("Nilesh");
+    expect(voiceName("soham_mr_narration")).toBe("Soham");
+    expect(voiceName("Ramya")).toBe("Ramya");
+  });
+});
+
+describe("the page reads every sample of the release (a silent cap of 24 once hid 31 of the 55)", () => {
+  const entry = (n: number) => ({ id: `s-${n}`, language: "te", direction: "incoming", title: { en: `Call ${n}` }, file: `s-${n}.mp3`, seconds: 60, transcript: [{ who: "assistant", start_s: 0, end_s: 2, text: "Namaste" }, { who: "customer", start_s: 3, end_s: 5, text: "Hello" }], voices: [], product_support: "live" });
+  it("reads 55, and stops only at the safety limit", () => {
+    expect(parseSampleManifest({ version: 1, samples: Array.from({ length: 55 }, (_, i) => entry(i)) }, () => true)).toHaveLength(55);
+    expect(parseSampleManifest({ version: 1, samples: Array.from({ length: 500 }, (_, i) => entry(i)) }, () => true).length).toBe(MAX_SAMPLES);
+    expect(MAX_SAMPLES).toBeGreaterThanOrEqual(55);
   });
 });

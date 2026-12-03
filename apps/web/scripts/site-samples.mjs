@@ -22,6 +22,27 @@ const cleanTitle = (v) => {
 };
 /** The plain voice ids that have a tuned preset (lib/site/tuned-voices.json): only these are marked `tuned` in the site's manifest, so a card never calls any other voice tuned. */
 const TUNED = new Set(JSON.parse(readFileSync(resolve(dirname(fileURLToPath(import.meta.url)), "../lib/site/tuned-voices.json"), "utf8")).voices);
+/**
+ * C1's manifest v9 gives ~30 samples a file-code for a title ("restaurant-table-te-c") and three Marathi voices an internal id ("neha_mr_narration"). The page must never show either: a title that is only a file code becomes the plain name of
+ * what the call is about (by the id with its language, address-variant and version words taken off), else the card's kind; a voice id with underscores becomes its first name.
+ */
+export const STEM_TITLE = {
+  "restaurant-table": "Restaurant: table booking", "testdrive-followup": "Car showroom: test drive follow-up", "insurance-renewal": "Insurance: policy renewal", "clinic-appointment": "Clinic: appointment",
+  tailor: "Tailor shop", "course-followup": "Coaching: course follow-up", electricals: "Electrical shop", yoga: "Yoga class", bakery: "Bakery", tuition: "Tuition centre", tyres: "Tyre shop",
+  "hr-screening": "HR: candidate screening", "wholesale-order": "Wholesale: order", "salon-bridal": "Salon: bridal booking", "college-mba-admission": "College: MBA admission",
+  "realestate-sitevisit": "Real estate: site visit", "realestate-flat": "Real estate: flat enquiry", mobile: "Mobile shop", dental: "Dental clinic", acservice: "AC service", fitness: "Fitness centre",
+  driving: "Driving school", "saree-shop": "Saree shop", garments: "Garments shop", restaurant: "Restaurant", salon: "Salon", coaching: "Coaching centre", autoservice: "Auto service", clinic: "Clinic", insurance: "Insurance office", shop: "Shop",
+};
+const CARD_TITLE = { textile: "Textile shop", clinic: "Clinic", education: "Education", real_estate: "Real estate", restaurant: "Restaurant", salon: "Salon", retail: "Shop", auto: "Auto service", insurance: "Insurance", services: "Services", fitness: "Fitness", hr: "HR", wholesale: "Wholesale", food: "Food", electronics: "Electronics" };
+const stemOf = (id) => {
+  const parts = String(id).replace(/-v\d+$/, "").split("-");
+  const at = parts.findIndex((p) => /^(te|hi|ta|ml|mr|en|kn)$/.test(p));
+  return (at > 0 ? parts.slice(0, at) : parts).join("-");
+};
+const isFileCode = (t) => typeof t === "string" && /^[a-z0-9]+(?:[-_][a-z0-9]+)+$/.test(t.trim());
+export const titleOf = (s) => (isFileCode(s.title) || !cleanTitle(s.title) ? (STEM_TITLE[stemOf(s.id)] ?? CARD_TITLE[s.card] ?? cleanTitle(s.card)) : cleanTitle(s.title));
+/** "neha_mr_narration" -> "Neha"; a plain name is kept. */
+export const voiceName = (n) => (/^[a-z]+(?:_[a-z0-9]+)+$/.test(n) ? n.split("_")[0].charAt(0).toUpperCase() + n.split("_")[0].slice(1) : n);
 const slug = (v) => typeof v === "string" && /^[a-z0-9-]{1,60}$/.test(v);
 
 /** One entry of C1's manifest -> the site's entry, or the reason it is left out. Pure. */
@@ -61,8 +82,8 @@ function convertFlat(s, { withCallerNumber, withOutgoing, audioOf }) {
   const direction = s.direction === "outgoing" ? "outgoing" : s.direction === "incoming" ? "incoming" : null;
   if (!direction || !LANGS.includes(s.language) || !(s.seconds > 0) || !/^[A-Za-z0-9._-]{1,80}\.mp3$/.test(s.file) || !Array.isArray(s.transcript) || s.transcript.length === 0) return { skip: "incomplete" };
   if (direction === "outgoing" && !withOutgoing) return { skip: "outgoing calls are not published yet" };
-  const voices = (Array.isArray(s.voices) ? s.voices : []).flatMap((v) => ((v?.role === "assistant" || v?.role === "customer") && typeof v.name === "string" ? [{ role: v.role, name: v.name, tuned: s.tuned?.[v.role] === true }] : []));
-  const title = cleanTitle(s.title) || cleanTitle(s.card);
+  const voices = (Array.isArray(s.voices) ? s.voices : []).flatMap((v) => ((v?.role === "assistant" || v?.role === "customer") && typeof v.name === "string" ? [{ role: v.role, name: voiceName(v.name), tuned: s.tuned?.[v.role] === true }] : []));
+  const title = titleOf(s);
   if (!title) return { skip: "no title" };
   const out = {
     id: s.id,
