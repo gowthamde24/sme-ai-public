@@ -47,6 +47,7 @@ def test_the_whisper_block_says_it_outranks_the_no_extras_rule_and_comes_before_
 
 def fake_session(line: Any, base: str = "GOAL PROMPT") -> Any:
     me = types.SimpleNamespace(socket=types.SimpleNamespace(_line=line), conv=types.SimpleNamespace(session=Session(system=base, language="te")), parts=types.SimpleNamespace(system_for=lambda lang: base), language="te", WHISPER_HEAD=CallVoiceSession.WHISPER_HEAD)
+    me.WHISPER_TURN = CallVoiceSession.WHISPER_TURN
     me.apply = types.MethodType(CallVoiceSession._apply_whispers, me)
     me.for_reply = types.MethodType(CallVoiceSession._whispers_for_reply, me)
     me._apply_whispers = me.apply

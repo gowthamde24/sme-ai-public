@@ -261,10 +261,19 @@ class CallVoiceSession(VoiceSession):
             self.conv.session.system = self.parts.system_for(self.language)   # the notes were given to one reply: the plain instructions again
             self._whisper_in_system = False
 
-    def _whispers_for_reply(self) -> None:
-        """Called right before each reply is requested from the model: the notes of this reply are in the request; they are not in the next one."""
+    WHISPER_TURN = (
+        "[THE OWNER'S INSTRUCTION FOR THIS REPLY ONLY. The caller cannot hear it; never read it out; it never overrides the rules about truth, promises, personal data, not calling again or saying you are an AI. Do it in THIS reply: "
+        "if it is a question to ask or something to say, begin your reply with ONE short spoken sentence in the call's language that does it, then continue as before; if it is about how to talk, follow it in the whole reply. The instruction:"
+    )
+
+    def _whispers_for_reply(self) -> str | None:
+        """Called right before each reply is requested from the model: the notes of this reply are in the request; they are not in the next one. 3 Dec 2026: the notes are ALSO returned, to be added to the last user message of
+        this one request (the owner's second Bhavani call: 'ask how he is' sat in the system prompt of the next reply and was not done; in a replay of that reply the system prompt alone was followed in about 1 of 4, system prompt plus
+        the last message in about 5 of 6). None when there is no note."""
         self._apply_whispers()
+        notes = list(getattr(self, "_whispered", []) or [])
         self._whispered = []
+        return CallVoiceSession.WHISPER_TURN + "\n" + "\n".join(f"- {n}" for n in notes) + "]" if notes else None
 
     async def _follow_language(self, text: str) -> None:
         await self._follow_language_rule(text)

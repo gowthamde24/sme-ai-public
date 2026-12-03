@@ -120,7 +120,7 @@ class Conversation:
         self.filler_wanted: Callable[[str], bool] | None = None
         self.filler_line_ok: Callable[[str], bool] | None = None
         # called right before each reply is requested from the model (2 Dec 2026: the owner's whisper typed during a reply must be in the very next reply, not wait for the caller's next turn)
-        self.before_reply: Callable[[], None] | None = None
+        self.before_reply: Callable[[], str | None] | None = None   # runs right before the model is asked; a text it returns is added to the LAST user message of THIS request only (3 Dec 2026: the phone's whisper)
         self._said_to_us = ""
         self.router = router or (lambda text, tools, turn: route(text, tools_available=tools, turn_number=turn))   # the browser session routes by the conversational assistant's intent (job EA)
         self.on_stt = on_stt  # the browser session shows the caller's words as they come (partials and the final); the phone loop leaves it None
@@ -544,8 +544,13 @@ class Conversation:
         try:
             tm.llm_request_at = self.clock()
             raw = 0   # what the model wrote before its labels were taken out
-            if self.before_reply is not None:
-                self.before_reply()
+            extra = self.before_reply() if self.before_reply is not None else None
+            if extra and messages and messages[-1].get("role") == "user":
+                # 3 Dec 2026 (the owner's whisper 'ask how he is' was in the system prompt of the reply and the model did not do it): an instruction for ONE reply sits where the model reads it last, in the request's last user message
+                messages = [*messages[:-1], {**messages[-1], "content": f"{messages[-1]['content']}\n\n{extra}"}]
+                if spec is not None:
+                    self._schedule_cancel(spec)   # a speculative reply was started before the instruction existed
+                    spec = None
 
             async def counted(source: AsyncIterator[str]) -> AsyncIterator[str]:
                 nonlocal raw
