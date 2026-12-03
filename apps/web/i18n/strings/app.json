@@ -156713,5 +156713,16 @@
    "hi": "draft",
    "kn": "draft"
   }
+ },
+ "il.ontheway": {
+  "en": "+{n} on the way",
+  "te": "+{n} వస్తున్నాయి",
+  "hi": "+{n} रास्ते में",
+  "kn": "+{n} ಬರುತ್ತಿವೆ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
  }
 }

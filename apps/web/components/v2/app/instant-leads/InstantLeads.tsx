@@ -30,6 +30,8 @@ export function SourceChips({ summary, where, t }: { summary: Summary; where: Wh
           <Link key={s.key} href={hrefOf({ ...where, source: s.key })} prefetch={false} aria-current={on ? "true" : undefined} data-source={s.key} className={`inline-flex min-h-11 items-center gap-2 rounded-lg border px-3 text-sm font-semibold ${on ? "border-brand-edge bg-brand-bg text-brand-text" : "border-line bg-surface text-ink"}`}>
             {t(`il.src.${s.key}`)}
             {s.state === "not_available" ? null : <span className="font-normal text-muted">{s.countTotal.toLocaleString("en-IN")}</span>}
+            {/* leads that are on their way (Facebook announced them, not read yet): shown only above 0, so a lead is never missing from the count without a word about it */}
+            {s.pendingCount > 0 ? <span data-part="il-ontheway" className="font-normal text-brand-text">{t("il.ontheway", { n: s.pendingCount })}</span> : null}
             {s.state === "needs_attention" ? <span aria-label={t("il.state.needs_attention")} className="size-2 rounded-full bg-amber-text" /> : null}
           </Link>
         );

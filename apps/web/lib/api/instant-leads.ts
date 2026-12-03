@@ -12,7 +12,7 @@ export function parseSummary(raw: unknown): Summary {
   const x = rec(raw, "instant_leads.summary");
   const rows = readRows(x.sources, "instant_leads.sources", (row) => {
     const s = rec(row, "source");
-    return { key: oneOf(s.key, SOURCE_KEYS, "source.key"), state: oneOf(s.state, ["connected", "needs_attention", "not_connected", "not_available"] as const, "source.state"), count7d: int(s.count_7d, "source.count_7d"), countTotal: int(s.count_total, "source.count_total"), lastAt: optIso(s.last_at, "source.last_at") };
+    return { key: oneOf(s.key, SOURCE_KEYS, "source.key"), state: oneOf(s.state, ["connected", "needs_attention", "not_connected", "not_available"] as const, "source.state"), count7d: int(s.count_7d, "source.count_7d"), countTotal: int(s.count_total, "source.count_total"), lastAt: optIso(s.last_at, "source.last_at"), pendingCount: typeof s.pending_count === "number" && Number.isInteger(s.pending_count) && s.pending_count > 0 && s.pending_count <= 1_000_000 ? s.pending_count : 0 };
   }, 40);
   // in the contract's order; "All" must be there (the page cannot be drawn without it)
   const sources = SOURCE_KEYS.flatMap((k) => rows.filter((r) => r.key === k).slice(0, 1));

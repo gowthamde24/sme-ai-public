@@ -87,6 +87,19 @@ describe("Activity", () => {
     await draw("activity", { source: "nonsense", call: "x", cursor: "a b<" });
     expect(api.fetchActivity).toHaveBeenLastCalledWith("t", T, { source: "all", call: null, cursor: null });
   });
+  it("a source with leads on their way says '+N on the way' on its chip, only above 0 (All carries the sum); nothing at 0", async () => {
+    api.fetchSummary.mockResolvedValue({ ...MOCK_SUMMARY, sources: MOCK_SUMMARY.sources.map((s) => ({ ...s, pendingCount: s.key === "meta_ads" ? 2 : s.key === "all" ? 2 : 0 })) } satisfies Summary);
+    await draw();
+    const chip = (k: string) => within(part("il-sources")).getAllByRole("link").find((c) => c.getAttribute("data-source") === k) as HTMLElement;
+    expect(chip("meta_ads")).toHaveTextContent("+2 on the way");
+    expect(chip("all")).toHaveTextContent("+2 on the way");
+    expect(chip("website").textContent).not.toMatch(/on the way/);
+    cleanup();
+    api.fetchSummary.mockResolvedValue({ ...MOCK_SUMMARY, sources: MOCK_SUMMARY.sources.map((s) => ({ ...s, pendingCount: 0 })) } satisfies Summary);
+    await draw();
+    expect(document.querySelector('[data-part="il-ontheway"]')).toBeNull();
+    expect(document.body.textContent).not.toMatch(/on the way/);
+  });
   it("offers the Instagram DMs source only when switched on, or while enquiries are counted under it", async () => {
     const sources = () => within(part("il-sources")).getAllByRole("link").map((c) => c.getAttribute("data-source"));
     await draw("activity", { source: "instagram_dm" });

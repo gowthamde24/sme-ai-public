@@ -8,6 +8,12 @@ const summary = { sources: ["all", "meta_ads", "website"].map((k) => src(k)), qu
 const arrival = { id, lead_id: id, name: null, source: "website", source_tag: "website_form", kind: "repeat", received_at: "2026-12-01T05:00:00Z", message: null, call: { state: "stopped", at: null, result: null, reason: "something_new" } };
 
 describe("Instant leads: the API's answers (instant-leads.md)", () => {
+  it("summary: pending_count (C1, 3 Dec) is the leads on their way: a whole number above 0, else 0 (an older API sends none; an odd value claims nothing)", () => {
+    const withPending = (n: unknown) => parseSummary({ ...summary, sources: ["all", "meta_ads", "website"].map((k) => src(k, k === "website" ? {} : { pending_count: n })) });
+    expect(withPending(2).sources.map((x) => x.pendingCount)).toEqual([2, 2, 0]);
+    expect(parseSummary(summary).sources.map((x) => x.pendingCount)).toEqual([0, 0, 0]); // no field
+    for (const odd of [-1, 1.5, "2", null, 10_000_000]) expect(withPending(odd).sources.every((x) => x.pendingCount === 0), String(odd)).toBe(true);
+  });
   it("summary: the contract's order, 'All' must be there, and a calling word it does not know claims nothing", () => {
     const s = parseSummary({ ...summary, sources: [...summary.sources].reverse(), calling: { mode: "live", rule_on: false } });
     expect(s.sources.map((x) => x.key)).toEqual(["all", "meta_ads", "website"]);

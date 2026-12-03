@@ -16,7 +16,7 @@ export const MOCK_SUMMARY: Summary = {
       ["portals", "not_connected", 0, 0],
       ["other", "not_connected", 0, 0],
     ] as const
-  ).map(([key, state, count7d, countTotal]) => ({ key, state, count7d, countTotal, lastAt: countTotal ? at(12) : null })),
+  ).map(([key, state, count7d, countTotal]) => ({ key, state, count7d, countTotal, lastAt: countTotal ? at(12) : null, pendingCount: 0 })),
   waitingFirstCall: 1,
   needsRetry: 1,
   mode: "off",

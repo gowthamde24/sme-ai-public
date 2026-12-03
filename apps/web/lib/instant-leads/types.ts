@@ -4,7 +4,8 @@ export type SourceKey = (typeof SOURCE_KEYS)[number];
 export const isSourceKey = (v: unknown): v is SourceKey => typeof v === "string" && (SOURCE_KEYS as readonly string[]).includes(v);
 
 export type SourceState = "connected" | "needs_attention" | "not_connected" | "not_available";
-export type SourceSummary = { key: SourceKey; state: SourceState; count7d: number; countTotal: number; lastAt: string | null };
+/** `pendingCount` (C1, 3 Dec 2026): leads Facebook announced (or a press queued) that are still being read, not stored yet. Only Meta ads and All carry a number (All is the sum); 0 for every other source and for an older API that sends none. */
+export type SourceSummary = { key: SourceKey; state: SourceState; count7d: number; countTotal: number; lastAt: string | null; pendingCount: number };
 /** `off` = no calls are placed on this system; `test` = made-up results, nobody is dialled. There is no "live" word yet: an unknown one is read as null and nothing is claimed. */
 export type CallingMode = "off" | "test" | null;
 export type Summary = { sources: SourceSummary[]; waitingFirstCall: number; needsRetry: number; mode: CallingMode; ruleOn: boolean };
