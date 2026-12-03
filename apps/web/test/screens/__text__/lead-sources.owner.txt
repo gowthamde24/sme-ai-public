@@ -1,4 +1,4 @@
-# Lead sources
+# Where leads come from
 Places where new leads arrive by themselves. Each one has its own address.
 summary:
 ## Before you start calling
@@ -38,6 +38,7 @@ Send leads from any other tool to this address. Nothing set up yet.
 {label="Mails we could not read"}
 ## Mails we could not read
 Add these leads by hand, then discard the mail. No unread mails.
+summary: Setup guides for each place
 {label="Guides for each source"}
 ## Guides for each source
 Works with anything that can send a web request.

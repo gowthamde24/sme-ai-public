@@ -227,6 +227,31 @@ describe("\"Fetch recent leads\" on the connected Facebook card (meta-lead-ads.m
   });
 });
 
+describe("Lead source cards: two groups, one status line, the consent rule short (owner-approved picture, 3 Dec)", () => {
+  it("connected cards come first under 'Bringing leads in now', the rest under 'Add another place'; each card is built once", () => {
+    show();
+    const heads = [...document.querySelectorAll("[data-group]")].map((h) => h.textContent);
+    expect(heads).toEqual(["Bringing leads in now", "Add another place"]);
+    const order = [...document.querySelectorAll("[data-group], [data-card]")].map((n) => (n.getAttribute("data-group") ? `#${n.getAttribute("data-group")}` : n.getAttribute("data-cstate")));
+    expect(order.indexOf("#add")).toBeGreaterThan(order.lastIndexOf("connected"));
+    expect(document.querySelectorAll('[data-card="website"]')).toHaveLength(1);
+  });
+  it("every connected card has exactly ONE status line, and the old 'Manage' / 'Test and settings' / 'Fetch recent leads' words are gone", () => {
+    show();
+    for (const card of document.querySelectorAll('[data-cstate="connected"]')) expect(card.querySelectorAll('[data-part="card-state"]').length, card.getAttribute("data-card") ?? "").toBeLessThanOrEqual(1);
+    expect(document.body.textContent).not.toMatch(/Manage|Test and settings|Fetch recent leads|Pull now/);
+  });
+  it("the consent rule is ONE sentence on a connected card, with 'How to set up the form' for the long explanation; a card not connected shows only the fold", () => {
+    show();
+    const site = card("website");
+    expect(within(site).getByText(/Your form needs a box, never ticked for them/)).toBeTruthy();
+    expect(site.querySelector('[data-part="card-howto"] summary')?.textContent).toBe("How to set up the form");
+    const meta = card("meta"); // not connected in the sample set
+    expect(within(meta).queryByText(/Your ad form needs a tick box that is not ticked/, { selector: "p.m-0" })).toBeNull();
+    expect(meta.querySelector('[data-part="card-howto"] summary')?.textContent).toBe("How to set up the form");
+  });
+});
+
 describe("Lead source cards: one heading, two clearly different Meta cards (owner, 17 Nov)", () => {
   it("keeps the section's own heading for screen readers only: the page's title and sub line are the visible ones", () => {
     show();

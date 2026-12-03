@@ -81,10 +81,10 @@ export function SourceCards({ words, initial, endpoint, base, metaReturn, openCa
               </div>
               <p className="m-0 text-[15px] leading-snug text-muted">{t(`sc.${c.kind}.what` as "sc.meta.what")}</p>
               {/* ONE status line, one dot (never two lines that can disagree): Facebook's is worked out with what a press found, the others from the card's own state */}
-              {connected && c.kind === "meta" && c.status === "connected" && !metaOff ? <MetaStatus card={c} t={t} post={post} base={base} onChanged={refresh} /> : connected ? <StatusLine card={c} t={t} /> : c.detail ? <p className="m-0 text-sm text-ink">{refText(words, c.codes?.detail, c.detail)}</p> : null}
+              {connected && c.kind === "meta" && c.status === "connected" && !metaOff ? <MetaStatus card={c} t={t} post={post} base={base} onChanged={refresh} /> : connected && c.kind !== "files" ? <StatusLine card={c} t={t} /> : connected ? null : c.detail ? <p className="m-0 text-sm text-ink">{refText(words, c.codes?.detail, c.detail)}</p> : null}
               {c.problem ? <p className={warnBox} role="alert">{refText(words, c.codes?.problemMessage, c.problem.message)}</p> : null}
               {c.kind === "meta" && !metaOff && metaResult ? <p className={warnBox} role="alert" data-part="meta-return">{t(`sc.meta.ret.${metaResult}` as "sc.meta.ret.error")}</p> : null}
-              {consent ? <ConsentNote kind={c.kind as "meta" | "google_ads" | "website"} t={t} recopy={c.kind === "website" && connected} /> : null}
+              {consent ? <ConsentNote kind={c.kind as "meta" | "google_ads" | "website"} t={t} recopy={c.kind === "website" && connected} compact={!connected} /> : null}
               {!c.available ? (
                 <p className="m-0 text-sm text-muted" data-part="card-off">{t("sc.unavailable")}</p>
               ) : metaOff ? null : (
@@ -113,12 +113,13 @@ function StatusLine({ card, t }: { card: Card; t: T }) {
 }
 
 /** The consent rule in one plain sentence, with the long explanation behind "How to set up the form" (owner, 3 Dec 2026: the paragraph was too heavy). */
-function ConsentNote({ kind, t, recopy }: { kind: "meta" | "google_ads" | "website"; t: T; recopy: boolean }) {
+function ConsentNote({ kind, t, recopy, compact }: { kind: "meta" | "google_ads" | "website"; t: T; recopy: boolean; /** a card that is not connected yet: only the fold (the sentence sits inside it), so the row stays short */ compact: boolean }) {
   return (
     <div className="w-full" data-part={kind === "website" ? "website-consent" : "ad-consent"}>
-      <p className={`${fieldHelp} m-0`}>{t(`sc.${kind}.consent.short` as "sc.meta")}</p>
+      {compact ? null : <p className={`${fieldHelp} m-0`}>{t(`sc.${kind}.consent.short` as "sc.meta")}</p>}
       <details className="mt-1" data-part="card-howto">
         <summary className="cursor-pointer text-sm font-semibold text-brand-text">{t("sc.howto")}</summary>
+        {compact ? <p className={`${fieldHelp} mt-2`}>{t(`sc.${kind}.consent.short` as "sc.meta")}</p> : null}
         <p className={`${fieldHelp} mt-2`}>{t(`sc.${kind}.consent` as "sc.meta")}</p>
         {recopy ? <p className={fieldHelp} data-part="website-recopy">{t("sc.website.recopy")}</p> : null}
       </details>
