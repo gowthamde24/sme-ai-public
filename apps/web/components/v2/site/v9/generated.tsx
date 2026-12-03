@@ -398,7 +398,7 @@ export function V9How({ t }: { t: SiteT }) {
               <MarkUpload />
               {t("v9.how.6")}
             </span>
-            <span className="chip-item lg chip-soon">
+            <span className="chip-item lg">
               <MarkSheets />
               {t("v9.how.7")}
             </span>
@@ -430,7 +430,7 @@ export function V9How({ t }: { t: SiteT }) {
             </span>
             <span className="chip-item lg chip-soon">
               <MarkSheets />
-              {t("v9.how.7")}
+              {t("v9.how.13")}
             </span>
             <span className="chip-item lg chip-soon">
               <MarkCrm />

@@ -17,6 +17,7 @@ vi.mock("./v9/lazy", async () => { const m = await import("./v9/below"); return 
 import { renderToStaticMarkup } from "react-dom/server";
 
 import { type SiteLang } from "@/i18n/lang";
+import { siteT } from "@/i18n/site";
 import { SITE_LANGS } from "@/i18n/site-lang";
 import siteJson from "@/i18n/strings/site.json";
 import { sitePath, type SiteTarget } from "@/lib/site/paths";
@@ -116,13 +117,29 @@ describe("the home page (landing v9, approved by the owner on 23 Nov 2026: mocks
     expect(html).toContain('href="mailto:hello@stack19.com');
     expect(html).not.toMatch(/wa\.me|tel:|95023/); // (the sample numbers in the pictures are masked samples)
   });
-  it("what is not built yet is labelled soon: Google Sheets, Your CRM and Meta ads", () => {
-    const t = text(home());
-    expect(t).toContain("Google Sheets (soon)");
+  it("what is not built yet is labelled soon: Meta ads and, on the result side, Google Sheets and Your CRM; the Google Sheets SOURCE is live (owner, 3 Dec 2026: a Sheet link and Sync now work)", () => {
+    const html = home();
+    const t = text(html);
+    expect(t).toContain("Google Sheets (soon)"); // the result side
     expect(t).toContain("Your CRM (soon)");
     expect(t).toContain("Meta ads (soon)");
     expect(t).toContain("Google Sheets & CRM (soon)");
-    expect(t).not.toMatch(/Google Sheets(?! \(soon\)| &| and Meta)/);
+    // exactly ONE plain "Google Sheets" in the diagram: the live source on the left (the footer's trademark line and the import features say it in a sentence)
+    const row = text(html.slice(html.indexOf('class="flowline"'), html.indexOf('id="finder"')));
+    expect((row.match(/Google Sheets(?! \(soon\))/g) ?? []).length).toBe(1);
+    const left = html.slice(html.indexOf('class="flowline"'), html.indexOf("flow-orb"));
+    expect(left).toMatch(/<span class="chip-item lg"><svg[^]*?<\/svg>Google Sheets<\/span>/); // not dashed, not "soon"
+    expect(left).not.toMatch(/Google Sheets \(soon\)/);
+    const right = html.slice(html.indexOf("flow-orb"), html.indexOf('id="finder"'));
+    expect(right).toMatch(/chip-item lg chip-soon[^>]*>(<svg[^]*?<\/svg>)Google Sheets \(soon\)/);
+  });
+  it("in every language the Google Sheets source is the plain name (live) and the result-side one still says soon in that language's word", () => {
+    for (const lang of ["en", "te", "hi", "kn", "ta"] as const) {
+      expect(siteT(lang)("v9.how.7"), lang).toBe("Google Sheets");
+      expect(siteT(lang)("v9.how.13"), lang).toMatch(/^Google Sheets \(.+\)$/);
+      expect(siteT(lang)("v9.how.8"), lang).toMatch(/\(.+\)$/); // Meta ads stays soon
+      expect(siteT(lang)("v9.how.12"), lang).toMatch(/\(.+\)$/); // Your CRM stays soon
+    }
   });
   it("every voice pill says 'Sample soon' (there are no recordings yet), in every language tab's markup, and no voice provider other than the one credited is named", () => {
     const html = home();
@@ -140,13 +157,13 @@ describe("the home page (landing v9, approved by the owner on 23 Nov 2026: mocks
     expect(t).not.toMatch(/Tamil|தமிழ்/);
     expect(t).not.toMatch(/\b\d[\d,]* (customers|businesses|shops) (trust|use|rely)/i);
   });
-  it("the flow row shows each connection with its mark: WhatsApp, Google Sheets and Meta in their official colours, the ones not built yet dashed and labelled soon; the footer names the trademarks", () => {
+  it("the flow row shows each connection with its mark: WhatsApp, Google Sheets and Meta in their official colours, the ones not built yet dashed and labelled soon (Google Sheets as a source is live); the footer names the trademarks", () => {
     const html = home();
     const row = html.slice(html.indexOf('class="flowline"'), html.indexOf('id="finder"'));
     expect(row).toContain('fill="#25D366"');
     expect(row).toContain('fill="#34A853"');
     expect(row).toContain('fill="#0467DF"');
-    expect(row.match(/chip-item lg chip-soon/g)).toHaveLength(4); // Google Sheets (twice), Meta ads, Your CRM
+    expect(row.match(/chip-item lg chip-soon/g)).toHaveLength(3); // Meta ads, Google Sheets (result side), Your CRM
     expect(text(html)).toContain("WhatsApp, Google Sheets and Meta are trademarks of their owners");
   });
   it("the plans are the plan data's: three cards with their monthly prices, extra minutes, searches and the 18% GST line", () => {
