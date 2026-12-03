@@ -232,7 +232,7 @@ class CallVoiceSession(VoiceSession):
         await self._send({"type": "limit", "reason": "idle", "fatal": True})
 
     WHISPER_ABOUT = (
-        " The owner is whispering about THE PERSON ON THE PHONE, the one you are talking to: \"she\", \"he\", \"her\", \"him\", \"they\" or \"the person\" in the instruction mean THAT person (never call them girl, boy, lady, sir or madam because of it). "
+        " The owner is whispering about THE PERSON ON THE PHONE, the one you are talking to: \"she\", \"he\", \"her\", \"him\", \"they\" or \"the person\" in the instruction mean THAT person (never use a gendered word for them because of it: no girl, boy or lady, and no title). "
         "Say it to them directly, in the second person (\"how are you\", \"how is your family\"), never about them in the third person. After that sentence, answer anything the caller just asked, using only facts you were given; add no other claim."
     )
     WHISPER_HEAD = (
