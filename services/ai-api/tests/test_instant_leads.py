@@ -40,8 +40,9 @@ def waiting(n: int, attempts: int = 0, held: str | None = None) -> dict[str, Any
 
 
 class Repo:
-    def __init__(self, activity: list[Any] | None = None, queue: list[Any] | None = None) -> None:
-        self.rows, self.waiting = activity or [], queue or []
+    def __init__(self, activity: list[Any] | None = None, queue: list[Any] | None = None,
+                 pending: dict[str, Any] | None = None) -> None:
+        self.rows, self.waiting, self.pending = activity or [], queue or [], pending
         self.asked: list[dict[str, Any]] = []
 
     def summary(self, token: str, tenant_id: uuid.UUID) -> dict[str, Any]:
@@ -49,7 +50,8 @@ class Repo:
                                         "last_at": "2026-12-01T03:00:00+00:00"},
                             "portals": {"count_7d": 0, "count_total": 1,
                                         "last_at": "2026-11-01T03:00:00+00:00"}},
-                "queue": {"waiting_first_call": 1, "needs_retry": 0}, "rule_on": False}
+                "queue": {"waiting_first_call": 1, "needs_retry": 0}, "rule_on": False,
+                **({} if self.pending is None else {"pending": self.pending})}
 
     def activity(self, token: str, tenant_id: uuid.UUID, args: dict[str, Any]) -> list[Any]:
         self.asked.append(args)
@@ -85,6 +87,21 @@ def test_the_tabs_come_in_one_order_with_an_honest_word_each() -> None:
     assert body["sources"][0]["last_at"].startswith("2026-12-01T03:00")
     assert body["calling"] == {"mode": "off", "rule_on": False}
     assert got.headers["cache-control"] == "no-store"
+
+
+def test_leads_on_the_way_are_counted_on_the_meta_tab_and_on_all() -> None:
+    """3 Dec 2026: the New leads chip says '+1 on the way' while a Facebook lead is announced but not stored."""
+    body = client(Repo(pending={"meta_ads": 2})).get(f"{BASE}/summary", headers=auth("a_owner")).json()
+    by = {s["key"]: s["pending_count"] for s in body["sources"]}
+    assert by["meta_ads"] == 2 and by["all"] == 2
+    assert all(n == 0 for k, n in by.items() if k not in ("meta_ads", "all"))
+    sales = client(Repo(pending={"meta_ads": 1})).get(f"{BASE}/summary", headers=auth("a_sales")).json()
+    assert {s["key"]: s["pending_count"] for s in sales["sources"]}["meta_ads"] == 1   # every role that may read the summary
+
+
+def test_an_older_database_answer_without_pending_counts_zero() -> None:
+    body = client(Repo()).get(f"{BASE}/summary", headers=auth("a_owner")).json()
+    assert all(s["pending_count"] == 0 for s in body["sources"])
 
 
 def test_without_the_cards_a_tab_that_received_something_is_connected() -> None:
