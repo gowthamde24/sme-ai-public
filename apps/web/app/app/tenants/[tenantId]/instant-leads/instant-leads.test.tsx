@@ -79,7 +79,7 @@ describe("Activity", () => {
     expect(screen.getByRole("link", { name: "Show more" })).toHaveAttribute("href", `/app/tenants/${T}/instant-leads?source=website&call=retry&cursor=abc123%3D`);
     expect(screen.getByRole("link", { name: "Back to the first page" })).toHaveAttribute("href", `/app/tenants/${T}/instant-leads?source=website&call=retry`);
     expect(within(part("il-filter")).getAllByRole("link").map((l) => l.textContent)).toEqual(["Everything", "Waiting for a call", "Will try again", "Called", "Not called"]);
-    expect(within(part("il-filter")).getByRole("link", { current: "true" })).toHaveTextContent("Will try again");
+    expect(within(part("il-filter")).getByRole("link", { current: true })).toHaveTextContent("Will try again");
     expect(within(part("il-filter")).getByRole("link", { name: "Called" })).toHaveAttribute("href", `/app/tenants/${T}/instant-leads?source=website&call=called`);
     expect(within(part("il-filter")).getByRole("link", { name: "Everything" })).toHaveAttribute("href", `/app/tenants/${T}/instant-leads?source=website`);
     expect(document.querySelector("[data-part=il-filter] button, [data-part=il-filter] select")).toBeNull(); // no lone filter and no Show button

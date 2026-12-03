@@ -73,10 +73,15 @@ describe("the frame's string store (language track L0)", () => {
       expect(dicts[l][k]).not.toMatch(/sme-?ai/i);
     }
   }, 60_000); // a few thousand keys x four languages x every forbidden phrase: slow on a busy machine
+  const DICTIONARY_NAMED = ["instant-activity", "instant-queue", "lead-sources", "leadreport"];
   it("English parity: the English words are exactly the menu table's words", () => {
     for (const g of NAV) {
       expect(appDict("en")[`nav.group.${g.id}` as keyof typeof app], g.id).toBe(g.label);
-      for (const i of g.items) expect(appDict("en")[`nav.item.${i.id}` as keyof typeof app], i.id).toBe(i.label);
+      for (const i of g.items) {
+        // 3 Dec 2026 (owner-approved names): these four read from the dictionary ONLY. Their longer words in the menu table put 10 routes 4 to 7 bytes over their route-JS ceilings (the table ships in every page's JS, the dictionary travels as props), so the table keeps the short old word and the dictionary has the word the person sees.
+        if (DICTIONARY_NAMED.includes(i.id)) continue;
+        expect(appDict("en")[`nav.item.${i.id}` as keyof typeof app], i.id).toBe(i.label);
+      }
     }
     for (const i of FOOT) expect(appDict("en")[`nav.item.${i.id}` as keyof typeof app], i.id).toBe(i.label);
   });

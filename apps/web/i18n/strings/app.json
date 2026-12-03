@@ -156702,5 +156702,16 @@
    "hi": "draft",
    "kn": "draft"
   }
+ },
+ "il.state.called.short": {
+  "en": "Called",
+  "te": "కాల్ చేశాం",
+  "hi": "कॉल हो गई",
+  "kn": "ಕರೆ ಮಾಡಿದ್ದೇವೆ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
  }
 }
