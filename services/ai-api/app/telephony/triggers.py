@@ -32,6 +32,9 @@ _VOICEMAIL_INDIAN = (
     "ನೀವು ಡಯಲ್ ಮಾಡಿದ", "ಲಭ್ಯವಿಲ್ಲ", "ಸ್ವಿಚ್ ಆಫ್", "ಸಂದೇಶ ಬಿಡಿ",
     "நீங்கள் அழைத்த", "தொடர்பு கொள்ள முடியவில்லை", "ஸ்விட்ச் ஆஃப்", "ബീപ്പ്", "നിങ്ങൾ വിളിച്ച", "ലഭ്യമല്ല",
     "तुम्ही डायल केलेला", "उपलब्ध नाही", "संदेश ठेवा", "बीपनंतर", "संपर्क क्षेत्राबाहेर",   # Marathi (job M1, drafts; "स्विच ऑफ" is already above)
+    # 3 Dec 2026 (the third Bhavani call): an ENGLISH recording that the recogniser wrote in Telugu or Hindi letters ("అట్ ద టోన్, ప్లీజ్ రెకార్డ్ యువర్ మెసేజ్ ... వాయిస్ మెయిల్") was not seen as a mailbox
+    "అట్ ద టోన్", "ఆఫ్టర్ ద టోన్", "ఆఫ్టర్ ద బీప్", "రెకార్డ్ యువర్ మెసేజ్", "రికార్డ్ యువర్ మెసేజ్", "లీవ్ ఎ మెసేజ్", "లీవ్ యువర్ మెసేజ్", "వాయిస్ మెయిల్", "వాయిస్‌మెయిల్", "నాట్ అవైలబుల్", "నాట్ రీచబుల్", "స్విచ్డ్ ఆఫ్",
+    "एट द टोन", "आफ्टर द बीप", "रिकॉर्ड योर मैसेज", "लीव अ मैसेज", "वॉइस मेल", "वॉयस मेल", "नॉट अवेलेबल", "नॉट रीचेबल",
 )
 # "let me talk to a person" (owner, 5 Nov 2026; calls-like-a-pro part 4): the caller asks for a human, the owner or the manager; the call hands over (the team calls back)
 _PERSON_LATIN = re.compile(

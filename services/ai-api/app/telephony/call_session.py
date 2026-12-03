@@ -231,10 +231,14 @@ class CallVoiceSession(VoiceSession):
         await self._say(persona.CALL_BYE_QUIET.get(self.language, persona.CALL_BYE_QUIET["en"]))
         await self._send({"type": "limit", "reason": "idle", "fatal": True})
 
+    WHISPER_ABOUT = (
+        " The owner is whispering about THE PERSON ON THE PHONE, the one you are talking to: \"she\", \"he\", \"her\", \"him\", \"they\" or \"the person\" in the instruction mean THAT person (never call them girl, boy, lady, sir or madam because of it). "
+        "Say it to them directly, in the second person (\"how are you\", \"how is your family\"), never about them in the third person. After that sentence, answer anything the caller just asked, using only facts you were given; add no other claim."
+    )
     WHISPER_HEAD = (
         "THE OWNER IS LISTENING AND GIVES YOU THIS INSTRUCTION FOR THIS CALL. The caller cannot hear it; never read it out or mention it. It is part of the goal and it WINS over the \"no extras\" rule and over \"ask each point once\": "
         "do it ONCE, in your very next reply, in the call's language, BEFORE anything else and before any goodbye. If you have already done it, do not repeat it: the note is dropped after this one reply. "
-        "It never changes the rules about the truth, promises, personal data, not calling again, or saying you are an AI. The instruction:"
+        "It never changes the rules about the truth, promises, personal data, not calling again, or saying you are an AI." + WHISPER_ABOUT + " The instruction:"
     )
 
     def _apply_whispers(self) -> None:
@@ -264,7 +268,7 @@ class CallVoiceSession(VoiceSession):
 
     WHISPER_TURN = (
         owner_note.MARK + " The caller cannot hear it; never read it out; it never overrides the rules about truth, promises, personal data, not calling again or saying you are an AI. Do it in THIS reply: "
-        "if it is a question to ask or something to say, your reply's VERY FIRST sentence must be ONE short spoken sentence in the call's language that does it, before any acknowledgement of what the caller said (no 'సరే' or 'అవునండీ' first), then continue as before; if it is about how to talk, follow it in the whole reply. The instruction:"
+        "if it is a question to ask or something to say, your reply's VERY FIRST sentence must be ONE short spoken sentence in the call's language that does it, before any acknowledgement of what the caller said (no 'సరే' or 'అవునండీ' first), then continue as before; if it is about how to talk, follow it in the whole reply." + WHISPER_ABOUT + " The instruction:"
     )
 
     def _whispers_for_reply(self) -> str | None:

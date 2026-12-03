@@ -53,6 +53,7 @@ from app.telephony import apology
 from app.voice.interface import VoiceError
 
 log = logging.getLogger("app.conversation")
+wlog = logging.getLogger("app.telephony.whisper")   # (the app logs app.telephony.* at INFO; app.conversation lines of INFO do not reach the log: the third call showed no check line)
 
 BARGE_IN_MIN_SPEECH_MS = 100  # sound this long while we speak counts as the caller talking (shorter would trigger on a cough)
 
@@ -589,7 +590,7 @@ class Conversation:
     WHISPER_CHECK_SYSTEM = (
         "You check ONE sentence of a phone assistant against an instruction its owner gave for this reply. Answer with exactly one word: YES or NO. "
         "YES when the sentence does what the instruction asks (it asks that question, says that thing, or the instruction is only about how to talk and the sentence does not break it). "
-        "NO when the sentence does not do it, even if it is polite and on the subject. Judge the meaning, in any language."
+        "NO when the sentence does not do it, even if it is polite and on the subject, and NO when it talks ABOUT a third person (the girl, the boy, she, he) instead of speaking TO the person on the phone. Judge the meaning, in any language."
     )
 
     async def _read_first_sentence(self, it: AsyncIterator[str]) -> tuple[list[str], bool]:
@@ -619,7 +620,7 @@ class Conversation:
         try:
             answer = await asyncio.wait_for(ask(), self.WHISPER_CHECK_S)
         except (TimeoutError, Exception):  # noqa: BLE001 - a check that cannot be made must never silence a reply
-            log.info("phone_whisper_check unavailable")
+            wlog.info("phone_whisper_check unavailable")
             return True
         return not answer.strip().upper().startswith("NO")
 
@@ -630,11 +631,11 @@ class Conversation:
         pieces, ended = await self._read_first_sentence(it)
         first = speakable.without_labels("".join(pieces), channel="voice").strip()
         if getattr(self.llm, "fixed_reply", False):   # a fixed line of the phone (a refusal, the honest answer, a hand-over): nothing to check, nothing to ask again
-            log.info("phone_whisper_check result=skipped_fixed_line")
+            wlog.info("phone_whisper_check result=skipped_fixed_line")
         elif await self._first_sentence_ok(first, notes):
-            log.info("phone_whisper_check result=followed try=1")
+            wlog.info("phone_whisper_check result=followed try=1")
         else:
-            log.info("phone_whisper_check result=retry try=1")
+            wlog.info("phone_whisper_check result=retry try=1")
             aclose = getattr(it, "aclose", None)
             if aclose is not None:
                 with suppress(Exception):
@@ -645,7 +646,7 @@ class Conversation:
             it = self.llm.stream(self.session.system, retry_messages, model).__aiter__()
             pieces, ended = await self._read_first_sentence(it)
             again = speakable.without_labels("".join(pieces), channel="voice").strip()
-            log.info("phone_whisper_check result=%s try=2", "followed" if await self._first_sentence_ok(again, notes) else "whisper_not_followed")
+            wlog.info("phone_whisper_check result=%s try=2", "followed" if await self._first_sentence_ok(again, notes) else "whisper_not_followed")
         for piece in pieces:
             yield piece
         while not ended:

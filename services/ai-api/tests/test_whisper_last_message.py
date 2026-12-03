@@ -140,3 +140,12 @@ def test_the_turn_text_is_none_without_a_note_and_names_the_hard_rules() -> None
     assert "THIS REPLY ONLY" in text and "never read it out" in text and "VERY FIRST sentence" in text and "before any acknowledgement" in text and "how to talk" in text
     for word in ("truth", "promises", "personal data", "AI"):
         assert word in text
+
+
+def test_the_note_says_plainly_it_is_about_the_person_on_the_phone_and_is_to_be_said_to_them_directly() -> None:
+    """3 Dec 2026, the owner's third call: 'ask how is she?' (she = the mother on the line) came out as 'how is the girl?': the model took 'she' for a third person."""
+    for text in (CallVoiceSession.WHISPER_HEAD, CallVoiceSession.WHISPER_TURN):
+        assert "THE PERSON ON THE PHONE" in text and "mean THAT person" in text and "second person" in text and "never about them in the third person" in text
+        assert "never call them girl, boy, lady, sir or madam" in text
+        assert "answer anything the caller just asked, using only facts you were given; add no other claim" in text
+    assert "speaking TO the person on the phone" in Conversation.WHISPER_CHECK_SYSTEM and "third person" in Conversation.WHISPER_CHECK_SYSTEM
