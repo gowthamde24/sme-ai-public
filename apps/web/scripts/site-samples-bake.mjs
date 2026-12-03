@@ -32,6 +32,7 @@ export function parseExpect(text) {
   return Object.fromEntries(text.split(",").map((p) => [p.slice(0, 2), Number(p.slice(3))]));
 }
 
+/** @param {string} tree @param {string} folder @param {Record<string, number> | null} [expect] */
 export function checkBake(tree, folder, expect = null) {
   if (!tree || !existsSync(tree) || !statSync(tree).isDirectory()) return { ok: false, reason: "the release tree is not a folder" };
   const real = realpathSync(tree);
@@ -79,6 +80,7 @@ export function checkBake(tree, folder, expect = null) {
 }
 
 /** Copies after every check passed. Returns the same shape as checkBake. */
+/** @param {string} tree @param {string} folder @param {Record<string, number> | null} [expect] */
 export function bake(tree, folder, expect = null) {
   const c = checkBake(tree, folder, expect);
   if (!c.ok) return c;
