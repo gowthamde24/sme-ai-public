@@ -1,4 +1,5 @@
-import { mkdirSync, mkdtempSync, readdirSync, writeFileSync, existsSync } from "node:fs";
+import { spawnSync } from "node:child_process";
+import { copyFileSync, mkdirSync, mkdtempSync, readdirSync, writeFileSync, existsSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
@@ -61,5 +62,27 @@ describe("baking the sample calls into a release build tree", () => {
     const b = setup(["a.mp3"]);
     writeFileSync(join(b.folder, "a.mp3"), "");
     expect(checkBake(b.tree, b.folder)).toMatchObject({ ok: false, reason: expect.stringContaining("empty") });
+  });
+});
+
+describe("the command line (the way the release runs it)", () => {
+  it("bakes and says so when run from a temp tree whose path is a symlink on macOS (/var -> /private/var): it once did NOTHING and printed nothing", () => {
+    const { tree, folder } = setup(["a-te.mp3"]);
+    mkdirSync(join(tree, "apps", "web", "scripts"), { recursive: true });
+    const script = join(tree, "apps", "web", "scripts", "site-samples-bake.mjs");
+    copyFileSync(join(process.cwd(), "scripts", "site-samples-bake.mjs"), script);
+    const run = spawnSync(process.execPath, [script, tree, folder], { encoding: "utf8" });
+    expect(run.status, run.stderr).toBe(0);
+    expect(run.stdout).toMatch(/Baked 1 sound files and manifest\.json/);
+    expect(readdirSync(join(tree, "apps", "web", "public", "samples")).sort()).toEqual(["a-te.mp3", "manifest.json"]);
+  });
+  it("a refusal prints STOP and exits 1 (never silent)", () => {
+    const { tree, folder } = setup(["a-te.mp3"], { "notes.txt": "x" });
+    mkdirSync(join(tree, "apps", "web", "scripts"), { recursive: true });
+    const script = join(tree, "apps", "web", "scripts", "site-samples-bake.mjs");
+    copyFileSync(join(process.cwd(), "scripts", "site-samples-bake.mjs"), script);
+    const run = spawnSync(process.execPath, [script, tree, folder], { encoding: "utf8" });
+    expect(run.status).toBe(1);
+    expect(run.stderr).toMatch(/^STOP: /);
   });
 });

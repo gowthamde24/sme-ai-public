@@ -75,7 +75,15 @@ export function bake(tree, folder) {
   return c;
 }
 
-if (process.argv[1] && fileURLToPath(import.meta.url) === resolve(process.argv[1])) {
+// the real paths are compared: a temp folder on macOS is /var/... but the module is /private/var/..., which once made this script do NOTHING and print nothing (3 Dec 2026 rehearsal)
+const isMain = (() => {
+  try {
+    return Boolean(process.argv[1]) && realpathSync(fileURLToPath(import.meta.url)) === realpathSync(resolve(process.argv[1]));
+  } catch {
+    return false;
+  }
+})();
+if (isMain) {
   const [tree, folder = DEFAULT_FOLDER] = process.argv.slice(2);
   const out = bake(tree, folder);
   if (!out.ok) {
