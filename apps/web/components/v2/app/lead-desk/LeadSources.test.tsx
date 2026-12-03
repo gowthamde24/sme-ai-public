@@ -131,11 +131,11 @@ describe("the lead sources page (night 4, item 4)", () => {
     const mart = src({ kind: "indiamart", tag: "indiamart", label: "IndiaMART", token_hint: null });
     const a = actions();
     draw(a, [mart]);
-    await act(async () => fireEvent.click(screen.getByRole("button", { name: "Pull now" })));
+    await act(async () => fireEvent.click(screen.getByRole("button", { name: "Check for new leads now" })));
     expect(screen.getByRole("status")).toHaveTextContent("Fetched 5: 3 new, 1 merged, 0 invalid, 1 already had.");
     cleanup();
     draw(actions({ pull: vi.fn(async () => ({ ok: false as const, error: "connector_not_available" as const })) }), [mart]);
-    await act(async () => fireEvent.click(screen.getByRole("button", { name: "Pull now" })));
+    await act(async () => fireEvent.click(screen.getByRole("button", { name: "Check for new leads now" })));
     expect(screen.getByRole("alert")).toHaveTextContent("This is not switched on yet. Ask our team to turn it on.");
   });
 

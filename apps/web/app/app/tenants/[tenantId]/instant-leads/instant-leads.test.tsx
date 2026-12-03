@@ -54,7 +54,9 @@ describe("Instant leads: who gets the page", () => {
 describe("Activity", () => {
   it("says calling is off, shows every source with its count, and each arrival with what happens about the call; no phone number and no raw key", async () => {
     await draw();
-    expect(part("il-calling")).toHaveTextContent("Calling new leads is not switched on yet");
+    expect(part("il-calling")).toHaveTextContent("Your assistant is not calling new leads yet. They wait in Calls waiting until you choose when it should call.");
+    expect(within(part("il-calling")).getByRole("link", { name: "Choose when" })).toHaveAttribute("href", `/app/tenants/${T}/settings/calls`);
+    expect(part("il-rule")).toBeNull(); // ONE line, never two boxes
     expect(part("il-simulated")).toBeNull();
     const chips = within(part("il-sources")).getAllByRole("link");
     expect(chips.map((c) => c.getAttribute("data-source"))).toEqual(["all", "meta_ads", "whatsapp", "website", "google_sheets", "portals", "other"]);
@@ -76,7 +78,11 @@ describe("Activity", () => {
     expect(api.fetchActivity).toHaveBeenCalledWith("t", T, { source: "website", call: "retry", cursor: "p1" });
     expect(screen.getByRole("link", { name: "Show more" })).toHaveAttribute("href", `/app/tenants/${T}/instant-leads?source=website&call=retry&cursor=abc123%3D`);
     expect(screen.getByRole("link", { name: "Back to the first page" })).toHaveAttribute("href", `/app/tenants/${T}/instant-leads?source=website&call=retry`);
-    expect(screen.getByRole("combobox", { name: "Call" })).toHaveValue("retry");
+    expect(within(part("il-filter")).getAllByRole("link").map((l) => l.textContent)).toEqual(["Everything", "Waiting for a call", "Will try again", "Called", "Not called"]);
+    expect(within(part("il-filter")).getByRole("link", { current: "true" })).toHaveTextContent("Will try again");
+    expect(within(part("il-filter")).getByRole("link", { name: "Called" })).toHaveAttribute("href", `/app/tenants/${T}/instant-leads?source=website&call=called`);
+    expect(within(part("il-filter")).getByRole("link", { name: "Everything" })).toHaveAttribute("href", `/app/tenants/${T}/instant-leads?source=website`);
+    expect(document.querySelector("[data-part=il-filter] button, [data-part=il-filter] select")).toBeNull(); // no lone filter and no Show button
     cleanup();
     await draw("activity", { source: "nonsense", call: "x", cursor: "a b<" });
     expect(api.fetchActivity).toHaveBeenLastCalledWith("t", T, { source: "all", call: null, cursor: null });
@@ -133,18 +139,18 @@ describe("Activity", () => {
 describe("Queue", () => {
   it("shows the totals, and a held call says why instead of a time", async () => {
     await draw("queue", {});
-    expect(part("il-queue-totals")).toHaveTextContent("Waiting for the first call: 1. To try again: 1.");
+    expect(part("il-queue-totals")).toHaveTextContent("Waiting for a first call: 1. To try again: 1.");
     const rows = within(part("il-queue")).getAllByRole("listitem");
     expect(rows[0]).toHaveTextContent("Waiting: calling is not switched on");
     expect(rows[0].textContent).not.toMatch(/Due /);
-    expect(rows[1]).toHaveTextContent(/Try again.*Tries so far: 1 · Last try: no answer.*Due /);
+    expect(rows[1]).toHaveTextContent(/To try again.*Tries so far: 1 · Last try: no answer.*Due /);
     expect(part("il-filter")).toBeNull();
   });
   it("test calling is labelled Simulated; no rule is said; sample mode says every row is made up", async () => {
     api.fetchSummary.mockResolvedValue({ ...MOCK_SUMMARY, mode: "test", ruleOn: false } satisfies Summary);
     await draw("queue");
-    expect(part("il-calling")).toHaveTextContent("Simulated calls");
-    expect(part("il-rule")).toHaveTextContent("No rule to call new leads is switched on.");
+    expect(part("il-calling")).toHaveTextContent("These are practice calls. Nobody is phoned.");
+    expect(part("il-rule")).toBeNull();
     cleanup();
     vi.stubEnv("INSTANT_LEADS_SCREENS", "mock");
     api.fetchSummary.mockClear();

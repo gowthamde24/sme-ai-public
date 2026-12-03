@@ -78,6 +78,7 @@ export default async function LeadSourcesRoute({
     "li.cost.",
     "sc.",
     "lsrc.copy",
+    "nav.item.lead-sources",
     ...(jobsScreens() !== "off" ? ["jobs.trust.consent"] : []),
   ]);
   const list =
@@ -101,8 +102,8 @@ export default async function LeadSourcesRoute({
   return (
     <main className={pageMain} lang={lang}>
       <PageTop
-        title={await menuTitle("sources", lang, got.ctx.accessToken, tenantId)}
-        sub={cards?.ok ? words["sc.sub"] : words["lsrc.sub"]}
+        title={words["nav.item.lead-sources"] ?? (await menuTitle("sources", lang, got.ctx.accessToken, tenantId))}
+        sub={cards?.ok ? words["sc.page.sub"] : words["lsrc.sub"]}
       />
       <div className="mt-4">
         <CallingRules words={words} open={false} />
@@ -136,9 +137,12 @@ export default async function LeadSourcesRoute({
         // the one error line is for a page that shows nothing: when the cards are drawn, the older list of addresses ("More ways") is simply not there (it said "could not be loaded" under working cards)
         <p className={mutedText}>{words["lsrc.unavailable"]}</p>
       )}
-      <div className="mt-8">
-        <GuideCards words={words} base={`/app/tenants/${tenantId}`} />
-      </div>
+      <details className="mt-8" data-part="guides-fold">
+        <summary className="cursor-pointer text-base font-semibold text-brand-text">{words["sc.guides"]}</summary>
+        <div className="mt-3">
+          <GuideCards words={words} base={`/app/tenants/${tenantId}`} />
+        </div>
+      </details>
     </main>
   );
 }

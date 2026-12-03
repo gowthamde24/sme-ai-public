@@ -131,7 +131,7 @@ export const NAV: readonly NavGroup[] = [
       { id: "employees", label: "AI employees", icon: "jobs", path: "/employees", feature: "employees", roles: ALL_ROLES },
       { id: "offerconsent", label: "Who wants offers", icon: "campaigns", path: "/marketing-consent", feature: "offers", roles: WRITERS },
       { id: "tasks", label: "Tasks", icon: "calls", path: "/tasks", feature: "tasks", roles: ALL_ROLES },
-      { id: "leadreport", label: "Analytics", icon: "report", path: "/lead-report", feature: "outreach", roles: ADMINS },
+      { id: "leadreport", label: "Results", icon: "report", path: "/lead-report", feature: "outreach", roles: ADMINS },
     ],
   },
   {
@@ -164,10 +164,10 @@ export const NAV: readonly NavGroup[] = [
     items: [
       { id: "integrations", label: "Integrations", icon: "integrations", path: "/integrations", module: "integrations", roles: ADMINS },
       // Instant leads, Activity and Queue (C1's instant-leads.md): what arrived by itself and the calls still to be made; they exist only while INSTANT_LEADS_SCREENS is on
-      { id: "instant-activity", label: "Activity", icon: "integrations", path: "/instant-leads", feature: "instant_leads", roles: WRITERS },
-      { id: "instant-queue", label: "Queue", icon: "calls", path: "/instant-leads/queue", feature: "instant_leads", roles: WRITERS },
+      { id: "instant-activity", label: "New leads", icon: "integrations", path: "/instant-leads", feature: "instant_leads", roles: WRITERS },
+      { id: "instant-queue", label: "Calls waiting", icon: "calls", path: "/instant-leads/queue", feature: "instant_leads", roles: WRITERS },
       // night 4: where leads arrive from (Meta, IndiaMART, portals, the website form, a sheet, a webhook); a tab of Settings
-      { id: "lead-sources", label: "Sources", icon: "integrations", path: "/lead-sources", feature: "leads", roles: ADMINS },
+      { id: "lead-sources", label: "Where leads come from", icon: "integrations", path: "/lead-sources", feature: "leads", roles: ADMINS },
       // 25 Nov 2026 (docs/contracts/crm-push.md): results into the business's own CRM or sheet (HubSpot, LeadSquared, Google Sheets ...); exists only while CRM_PUSH_SCREENS is on
       // Developers (owner, 27 Nov 2026, app-structure step 1): the keys, webhooks and activity page lives at the foot of the side menu; offered while its screens are on
       { id: "developers", label: "Developers", icon: "integrations", path: "/developers", feature: "developers", roles: ADMINS },

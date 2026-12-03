@@ -74,7 +74,7 @@ export async function InstantLeadsView({ view, tenantId, query }: { view: "activ
     <main className={pageMain} lang={lang}>
       <PageTop title={t(view === "queue" ? "il.queue" : "il.activity")} sub={t(view === "queue" ? "il.queue.sub" : "il.activity.sub")} />
       {mode === "mock" ? <p data-part="il-simulated" className={warnBox}>{t("il.simulated")}</p> : null}
-      <CallingNote summary={summary} t={t} />
+      <CallingNote summary={summary} t={t} chooseHref={manages ? `${base}/settings/calls` : null} />
       <SourceChips summary={summary} where={where} t={t} />
       {chosen ? <SourceState source={chosen} base={base} manages={manages} t={t} /> : null}
       {view === "activity" ? (

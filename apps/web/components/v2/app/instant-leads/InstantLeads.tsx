@@ -1,9 +1,9 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 
-import { CALL_STATES, type Arrival, type CallState, type Page, type Queued, type SourceKey, type SourceSummary, type Summary } from "@/lib/instant-leads/types";
+import { type Arrival, type CallState, type Page, type Queued, type SourceKey, type SourceSummary, type Summary } from "@/lib/instant-leads/types";
 
-import { alertBox, btnQuiet, fieldInput, fieldLabel, inlineLink, link, mutedText, noteBox, pill, pillAmber, pillBrand, pillNeutral, surfaceFlat, warnBox } from "../ui";
+import { alertBox, inlineLink, link, mutedText, noteBox, pill, pillAmber, pillBrand, pillNeutral, surfaceFlat, warnBox } from "../ui";
 import { indiaClock, indiaDay } from "../today/time";
 import { dayShort } from "../visits/dates";
 import type { Say } from "../words";
@@ -38,14 +38,22 @@ export function SourceChips({ summary, where, t }: { summary: Summary; where: Wh
   );
 }
 
-/** What this system does about calling, said before any row: not switched on, test results, or no rule. */
-export function CallingNote({ summary, t }: { summary: Summary; t: Say }) {
+/**
+ * What this system does about calling, in ONE plain line shown only when calling is not on (3 Dec 2026, owner-approved picture): practice calls say nobody is phoned; "not switched on" or "no rule" is the same line, with "Choose when"
+ * (Settings > Calls and messages) for an Owner or Admin. Calling on with a rule: nothing.
+ */
+export function CallingNote({ summary, t, chooseHref }: { summary: Summary; t: Say; chooseHref: string | null }) {
+  if (summary.mode === "test") return <p data-part="il-calling" className={warnBox}>{t("il.calling.test")}</p>;
+  if (summary.mode !== "off" && summary.ruleOn) return null;
   return (
-    <>
-      {summary.mode === "off" ? <p data-part="il-calling" className={warnBox}>{t("il.calling.off")}</p> : null}
-      {summary.mode === "test" ? <p data-part="il-calling" className={warnBox}>{t("il.calling.test")}</p> : null}
-      {summary.ruleOn ? null : <p data-part="il-rule" className={noteBox}>{t("il.calling.norule")}</p>}
-    </>
+    <p data-part="il-calling" className={warnBox}>
+      {t("il.calling.one")}{" "}
+      {chooseHref ? (
+        <Link prefetch={false} href={chooseHref} className={inlineLink}>
+          {t("il.calling.choose")}
+        </Link>
+      ) : null}
+    </p>
   );
 }
 
@@ -121,24 +129,22 @@ function More({ where, cursor, nextCursor, t }: { where: Where; cursor: string |
   );
 }
 
+/** What happened to each lead, as links (no button, no reload): the call states the API filters by. "No call planned" stays reachable by its address (`?call=not_planned`) and shows as a row's own line. */
+const ACTIVITY_CHOICES = ["waiting", "retry", "called", "stopped"] as const;
+
 export function Activity({ page, where, cursor, source, lang, t }: { page: Page<Arrival> | null; where: Where; cursor: string | null; source: SourceSummary | undefined; lang: string; t: Say }) {
   return (
     <section aria-label={t("il.activity")}>
-      <form method="get" action={path(where)} data-part="il-filter" className="mt-4 flex flex-wrap items-end gap-3">
-        {where.source !== "all" ? <input type="hidden" name="source" value={where.source} /> : null}
-        <label className="block">
-          <span className={fieldLabel}>{t("il.filter.call")}</span>
-          <select name="call" defaultValue={where.call ?? ""} className={fieldInput}>
-            <option value="">{t("il.filter.any")}</option>
-            {CALL_STATES.map((s) => (
-              <option key={s} value={s}>
-                {t(`il.state.${s}`)}
-              </option>
-            ))}
-          </select>
-        </label>
-        <button type="submit" className={btnQuiet}>{t("il.filter.show")}</button>
-      </form>
+      <nav aria-label={t("il.filter.label")} data-part="il-filter" className="mt-2 flex flex-wrap gap-2">
+        {([null, ...ACTIVITY_CHOICES] as const).map((s) => {
+          const on = (where.call ?? null) === s;
+          return (
+            <Link key={s ?? "all"} href={hrefOf({ ...where, call: s })} prefetch={false} aria-current={on ? "true" : undefined} data-call-choice={s ?? "all"} className={`inline-flex min-h-11 items-center rounded-lg border px-3 text-sm font-semibold ${on ? "border-brand-edge text-brand-text" : "border-line bg-surface text-ink"}`}>
+              {s === null ? t("il.filter.everything") : t(`il.state.${s}.short`)}
+            </Link>
+          );
+        })}
+      </nav>
       {page === null ? <p role="alert" className={alertBox}>{t("il.unavailable")}</p> : null}
       {page && page.items.length === 0 && source?.state !== "not_available" ? <p data-part="il-empty" className={mutedText}>{t(where.call ? "il.empty.filter" : "il.empty.activity")}</p> : null}
       {page && page.items.length ? (

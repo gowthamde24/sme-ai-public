@@ -2,7 +2,7 @@ import { ApiContractError, ApiRequestError, apiRequest } from "./client";
 import { isCanonicalUuid } from "./crm";
 import { putSourceCosts } from "./outreach";
 import { listSources, setSourceStatus } from "./lead-sources";
-import { parseAuthorize, parseCards, parseConnect, parseCosts, parseEmail, parsePages, parsePortals, parseTest, parseWebsite, type Card, type ConnectInfo, type EmailAddress, type MetaFetched, type MetaPage, type Portal, type SourceError, type TestResult, type WebsiteSnippet } from "@/lib/sources/types";
+import { parseOutcome, parseAuthorize, parseCards, parseConnect, parseCosts, parseEmail, parsePages, parsePortals, parseTest, parseWebsite, type Card, type ConnectInfo, type EmailAddress, type MetaFetched, type MetaOutcome, type MetaPage, type Portal, type SourceError, type TestResult, type WebsiteSnippet } from "@/lib/sources/types";
 
 /**
  * The lead-source cards from C1's API (contract-context-sources.md part B), under `/v1/tenants/{id}/lead-sources`, the signed-in person's own token, SERVER SIDE ONLY (Owner and Admin):
@@ -56,7 +56,12 @@ export async function metaFetchRecent(token: string, tenantId: string): Promise<
     if (typeof v !== "number" || !Number.isInteger(v) || v < 0) throw new ApiContractError("Unexpected lead-source response.");
     return v;
   };
-  return { forms: count(x.forms), found: count(x.found), added: count(x.added), already: count(x.already) };
+  return { forms: count(x.forms), found: count(x.found), added: count(x.added), already: count(x.already), outcome: parseOutcome(x.outcome) };
+}
+/** What became of the fetched leads of the last 24 hours (Owner or Admin, no second factor, no-store): the screen asks again every 2 seconds after a press until the summary is not `waiting`. `null` = no such answer. */
+export async function metaFetchOutcome(token: string, tenantId: string): Promise<MetaOutcome | null> {
+  const answer: unknown = await apiRequest(`${base(tenantId)}/meta/fetch-recent`, token);
+  return typeof answer === "object" && answer !== null ? parseOutcome((answer as Record<string, unknown>).outcome) : null;
 }
 /**
  * The owner's own IndiaMART key (contract lead-sources-v2.md, slice 4): `POST /cards/indiamart/connect {key}` asks IndiaMART first and stores nothing when it says no (422 `key_rejected`). The key is sent once and never

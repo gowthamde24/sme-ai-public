@@ -13,10 +13,27 @@ export type CardStatus = (typeof STATUSES)[number];
 export const ACTIONS = ["oauth", "paste_key", "copy_address", "copy_snippet", "upload", "resume", "open", "none"] as const;
 export type CardAction = (typeof ACTIONS)[number];
 
-export type Card = { kind: CardKind; status: CardStatus; headline: string; detail: string | null; received7d: number; lastReceivedAt: string | null; state: CardState; receivedTotal: number; canTest: boolean; canDisconnect: boolean; testLabel: string | null; costPerLeadPaise: number | null; costSource: string | null; action: CardAction; problem: { message: string; fix: CardAction } | null; available: boolean; /** The words as codes (C1 #832): this app's own sentence for a code it knows, the English field otherwise. */ codes?: CardCodes };
+export type Card = { kind: CardKind; status: CardStatus; headline: string; detail: string | null; received7d: number; lastReceivedAt: string | null; state: CardState; receivedTotal: number; /** Leads Meta announced or a press queued that are still being read (C1, 3 Dec: only the Facebook card has any; 0 elsewhere and for an older API). */ pendingCount?: number; canTest: boolean; canDisconnect: boolean; testLabel: string | null; costPerLeadPaise: number | null; costSource: string | null; action: CardAction; problem: { message: string; fix: CardAction } | null; available: boolean; /** The words as codes (C1 #832): this app's own sentence for a code it knows, the English field otherwise. */ codes?: CardCodes };
 export type MetaPage = { id: string; name: string; selected: boolean };
 /** "Fetch recent leads" (meta-lead-ads.md, 1 Dec night): what one press read from the connected Page's forms. */
-export type MetaFetched = { forms: number; found: number; added: number; already: number };
+export type MetaFetched = { forms: number; found: number; added: number; already: number; outcome: MetaOutcome | null };
+/**
+ * What became of the leads a "Fetch recent leads" press (or Meta's own announcement) queued (C1, meta-lead-ads.md "Change, 3 Dec (afternoon)"): `queued` leads, of which `pending` are still being read, `stored` were kept, and `skipped` were dropped for a closed reason
+ * (`no_contact` = no phone and no e-mail in the form answers; `invalid` = the phone or e-mail could not be read; `other` = Meta did not give the lead). `summary` says it in one word and `reason` is the skip word with the highest count. There is NO per-lead list (privacy).
+ * Never show "N new" from `added` alone: show `stored` and say what was skipped. `null` = the API has no such answer (older API): the screen then says only what it was told.
+ */
+export const OUTCOME_SUMMARIES = ["nothing", "waiting", "all_stored", "some_stored", "none_stored"] as const;
+export type MetaOutcome = { queued: number; pending: number; stored: number; skipped: { no_contact: number; invalid: number; other: number }; summary: (typeof OUTCOME_SUMMARIES)[number]; reason: "no_contact" | "invalid" | "other" | null };
+export function parseOutcome(v: unknown): MetaOutcome | null {
+  if (typeof v !== "object" || v === null || Array.isArray(v)) return null;
+  const x = v as Record<string, unknown>;
+  const n = (k: unknown): number | null => (typeof k === "number" && Number.isInteger(k) && k >= 0 && k <= 1_000_000 ? k : null);
+  const sk = typeof x.skipped === "object" && x.skipped !== null ? (x.skipped as Record<string, unknown>) : {};
+  const [queued, pending, stored, a, b, c] = [n(x.queued), n(x.pending), n(x.stored), n(sk.no_contact), n(sk.invalid), n(sk.other)];
+  if (queued === null || pending === null || stored === null || a === null || b === null || c === null || !(OUTCOME_SUMMARIES as readonly unknown[]).includes(x.summary)) return null;
+  const reason = x.reason === "no_contact" || x.reason === "invalid" || x.reason === "other" ? x.reason : null;
+  return { queued, pending, stored, skipped: { no_contact: a, invalid: b, other: c }, summary: x.summary as MetaOutcome["summary"], reason };
+}
 export type EmailAddress = { address: string; guide: { step: number; text: string }[]; portals: string[]; confirmation: { code: string; receivedAt: string | null } | null };
 export type WebsiteSnippet = { snippet: string; formLink: string | null; webhookUrl: string | null };
 /** The closed words a refusal becomes. */
@@ -47,7 +64,7 @@ export function parseCards(json: unknown): Card[] | null {
   for (const raw of json.items.slice(0, 20)) {
     if (!isRec(raw) || !(CARD_KINDS as readonly unknown[]).includes(raw.kind) || !(STATUSES as readonly unknown[]).includes(raw.status)) continue; // a card this app does not know is left out
     const problem = isRec(raw.problem) && s(raw.problem.message, 300) ? { message: s(raw.problem.message, 300) as string, fix: action(isRec(raw.problem.fix) ? raw.problem.fix.type : null) } : null;
-    out.push({ kind: raw.kind as CardKind, status: raw.status as CardStatus, headline: s(raw.headline, 120) ?? "", detail: s(raw.detail, 200), received7d: typeof raw.received_7d === "number" && raw.received_7d >= 0 ? Math.trunc(raw.received_7d) : 0, lastReceivedAt: s(raw.last_received_at, 40), state: stateOf(raw), receivedTotal: nat(raw.received_total), canTest: raw.can_test === true, canDisconnect: raw.can_disconnect === true, testLabel: s(raw.test_label, 120), costPerLeadPaise: isRec(raw.ad_cost) && typeof raw.ad_cost.cost_per_lead_paise === "number" && raw.ad_cost.cost_per_lead_paise >= 0 ? Math.trunc(raw.ad_cost.cost_per_lead_paise) : null, costSource: costSourceOf(raw), action: isRec(raw.action) ? action(raw.action.type) : "none", problem, available: raw.available !== false, codes: readCodes(raw.text) });
+    out.push({ kind: raw.kind as CardKind, status: raw.status as CardStatus, headline: s(raw.headline, 120) ?? "", detail: s(raw.detail, 200), received7d: typeof raw.received_7d === "number" && raw.received_7d >= 0 ? Math.trunc(raw.received_7d) : 0, lastReceivedAt: s(raw.last_received_at, 40), state: stateOf(raw), receivedTotal: nat(raw.received_total), pendingCount: nat(raw.pending_count), canTest: raw.can_test === true, canDisconnect: raw.can_disconnect === true, testLabel: s(raw.test_label, 120), costPerLeadPaise: isRec(raw.ad_cost) && typeof raw.ad_cost.cost_per_lead_paise === "number" && raw.ad_cost.cost_per_lead_paise >= 0 ? Math.trunc(raw.ad_cost.cost_per_lead_paise) : null, costSource: costSourceOf(raw), action: isRec(raw.action) ? action(raw.action.type) : "none", problem, available: raw.available !== false, codes: readCodes(raw.text) });
   }
   return out;
 }

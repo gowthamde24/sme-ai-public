@@ -61472,25 +61472,25 @@
   }
  },
  "nav.item.leadreport": {
-  "en": "Analytics",
-  "te": "అనలిటిక్స్",
-  "hi": "एनालिटिक्स",
-  "kn": "ಅನಾಲಿಟಿಕ್ಸ್",
+  "en": "Results",
+  "te": "ఫలితాలు",
+  "hi": "नतीजे",
+  "kn": "ಫಲಿತಾಂಶಗಳು",
   "status": {
-   "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed"
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
   }
  },
  "nav.item.lead-sources": {
-  "en": "Sources",
-  "te": "సోర్సులు",
-  "hi": "सोर्स",
-  "kn": "ಸೋರ್ಸ್‌ಗಳು",
+  "en": "Where leads come from",
+  "te": "లీడ్స్ ఎక్కడి నుంచి వస్తాయి",
+  "hi": "लीड्स कहाँ से आती हैं",
+  "kn": "ಲೀಡ್‌ಗಳು ಎಲ್ಲಿಂದ ಬರುತ್ತವೆ",
   "status": {
-   "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed"
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
   }
  },
  "pc.who": {
@@ -67819,25 +67819,25 @@
   }
  },
  "lsrc.pull": {
-  "en": "Pull now",
-  "te": "ఇప్పుడే తీసుకురండి",
-  "hi": "अभी लाएँ",
-  "kn": "ಈಗಲೇ ತನ್ನಿ",
+  "en": "Check for new leads now",
+  "te": "కొత్త లీడ్స్ ఇప్పుడే చూడండి",
+  "hi": "अभी नई लीड्स देखें",
+  "kn": "ಹೊಸ ಲೀಡ್‌ಗಳನ್ನು ಈಗ ನೋಡಿ",
   "status": {
-   "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed"
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
   }
  },
  "lsrc.pulling": {
-  "en": "Pulling...",
-  "te": "తీసుకొస్తున్నాం...",
-  "hi": "ला रहे हैं...",
-  "kn": "ತರುತ್ತಿದ್ದೇವೆ...",
+  "en": "Checking…",
+  "te": "చూస్తోంది…",
+  "hi": "देख रहे हैं…",
+  "kn": "ನೋಡುತ್ತಿದೆ…",
   "status": {
-   "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed"
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
   }
  },
  "lsrc.pull.done": {
@@ -75486,14 +75486,14 @@
   }
  },
  "sc.manage": {
-  "en": "Manage",
-  "te": "నిర్వహించండి",
-  "hi": "संभालें",
-  "kn": "ನಿರ್ವಹಿಸಿ",
+  "en": "Change",
+  "te": "మార్చండి",
+  "hi": "बदलें",
+  "kn": "ಬದಲಾಯಿಸಿ",
   "status": {
-   "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed"
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
   }
  },
  "sc.fix": {
@@ -75695,10 +75695,10 @@
   }
  },
  "sc.meta.fetch": {
-  "en": "Fetch recent leads",
-  "te": "ఇటీవలి లీడ్స్ తీసుకురండి",
-  "hi": "हाल के लीड लाएँ",
-  "kn": "ಇತ್ತೀಚಿನ ಲೀಡ್‌ಗಳನ್ನು ತನ್ನಿ",
+  "en": "Check for new leads now",
+  "te": "కొత్త లీడ్స్ ఇప్పుడే చూడండి",
+  "hi": "अभी नई लीड्स देखें",
+  "kn": "ಹೊಸ ಲೀಡ್‌ಗಳನ್ನು ಈಗ ನೋಡಿ",
   "status": {
    "te": "draft",
    "hi": "draft",
@@ -75706,10 +75706,10 @@
   }
  },
  "sc.meta.fetch.busy": {
-  "en": "Fetching…",
-  "te": "తీసుకొస్తున్నాం…",
-  "hi": "ला रहे हैं…",
-  "kn": "ತರುತ್ತಿದ್ದೇವೆ…",
+  "en": "Checking…",
+  "te": "చూస్తోంది…",
+  "hi": "देख रहे हैं…",
+  "kn": "ನೋಡುತ್ತಿದೆ…",
   "status": {
    "te": "draft",
    "hi": "draft",
@@ -126770,14 +126770,14 @@
   }
  },
  "sc.card.more": {
-  "en": "Test and settings",
-  "te": "టెస్ట్, సెట్టింగ్స్",
-  "hi": "जाँच और सेटिंग",
-  "kn": "ಪರೀಕ್ಷೆ ಮತ್ತು ಸೆಟ್ಟಿಂಗ್",
+  "en": "More",
+  "te": "ఇంకా",
+  "hi": "और",
+  "kn": "ಇನ್ನಷ್ಟು",
   "status": {
-   "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed"
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
   }
  },
  "tv6.day.empty": {
@@ -145614,47 +145614,47 @@
   }
  },
  "il.activity": {
-  "en": "Activity",
-  "te": "యాక్టివిటీ",
-  "hi": "एक्टिविटी",
-  "kn": "ಆಕ್ಟಿವಿಟಿ",
+  "en": "New leads",
+  "te": "కొత్త లీడ్స్",
+  "hi": "नई लीड्स",
+  "kn": "ಹೊಸ ಲೀಡ್‌ಗಳು",
   "status": {
-   "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed"
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
   }
  },
  "il.queue": {
-  "en": "Queue",
-  "te": "క్యూ",
-  "hi": "क्यू",
-  "kn": "ಕ್ಯೂ",
+  "en": "Calls waiting",
+  "te": "కాల్స్ వేచి ఉన్నాయి",
+  "hi": "कॉल इंतज़ार में",
+  "kn": "ಕರೆಗಳು ಕಾಯುತ್ತಿವೆ",
   "status": {
-   "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed"
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
   }
  },
  "il.activity.sub": {
-  "en": "Enquiries that arrived by themselves from your connected places, newest first.",
-  "te": "మీ కనెక్ట్ చేసిన చోట్ల నుంచి వాటంతట అవే వచ్చిన ఎంక్వైరీలు, కొత్తవి ముందు.",
-  "hi": "आपकी जोड़ी हुई जगहों से अपने आप आई एन्क्वायरी, नई पहले।",
-  "kn": "ನೀವು ಕನೆಕ್ಟ್ ಮಾಡಿದ ಕಡೆಗಳಿಂದ ತಾನಾಗಿಯೇ ಬಂದ ಎನ್‌ಕ್ವೈರಿಗಳು, ಹೊಸವು ಮೊದಲು.",
+  "en": "Every new enquiry from your ads, website and sheets, newest first, and what happened to each one.",
+  "te": "మీ ప్రకటనలు, వెబ్‌సైట్, షీట్ల నుంచి వచ్చిన ప్రతి కొత్త ఎంక్వైరీ, కొత్తవి మొదట, ప్రతిదానికి ఏమైందో.",
+  "hi": "आपके विज्ञापनों, वेबसाइट और शीट से आई हर नई पूछताछ, सबसे नई पहले, और हर एक का क्या हुआ।",
+  "kn": "ನಿಮ್ಮ ಜಾಹೀರಾತು, ವೆಬ್‌ಸೈಟ್, ಶೀಟ್‌ಗಳಿಂದ ಬಂದ ಪ್ರತಿ ಹೊಸ ವಿಚಾರಣೆ, ಹೊಸದು ಮೊದಲು, ಮತ್ತು ಪ್ರತಿಯೊಂದಕ್ಕೆ ಏನಾಯಿತು.",
   "status": {
-   "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed"
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
   }
  },
  "il.queue.sub": {
-  "en": "Calls still to be made to new enquiries, the earliest due first.",
-  "te": "కొత్త ఎంక్వైరీలకు ఇంకా చేయాల్సిన కాల్స్, ముందుగా చేయాల్సింది ముందు.",
-  "hi": "नई एन्क्वायरी को अभी होने वाली कॉल, सबसे पहले वाली पहले।",
-  "kn": "ಹೊಸ ಎನ್‌ಕ್ವೈರಿಗಳಿಗೆ ಇನ್ನೂ ಮಾಡಬೇಕಾದ ಕಾಲ್‌ಗಳು, ಮೊದಲು ಮಾಡಬೇಕಾದದ್ದು ಮೊದಲು.",
+  "en": "The leads your assistant will phone next, and when. A held call says why.",
+  "te": "మీ అసిస్టెంట్ తర్వాత ఫోన్ చేయబోయే లీడ్స్, ఎప్పుడు. ఆపిన కాల్ ఎందుకో చెబుతుంది.",
+  "hi": "जिन लीड्स को आपका असिस्टेंट आगे फ़ोन करेगा, और कब। रुकी हुई कॉल बताती है कि क्यों।",
+  "kn": "ನಿಮ್ಮ ಅಸಿಸ್ಟೆಂಟ್ ಮುಂದೆ ಫೋನ್ ಮಾಡುವ ಲೀಡ್‌ಗಳು, ಮತ್ತು ಯಾವಾಗ. ನಿಲ್ಲಿಸಿದ ಕರೆ ಏಕೆ ಎಂದು ಹೇಳುತ್ತದೆ.",
   "status": {
-   "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed"
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
   }
  },
  "il.sources": {
@@ -145768,14 +145768,14 @@
   }
  },
  "il.calling.test": {
-  "en": "Simulated calls: the results here are made up by a test system. Nobody is dialled.",
-  "te": "Simulated కాల్స్: ఇక్కడి ఫలితాలు టెస్ట్ సిస్టమ్ తయారు చేసినవి. ఎవరికీ కాల్ వెళ్ళదు.",
-  "hi": "Simulated कॉल: यहाँ के नतीजे टेस्ट सिस्टम के बनाए हुए हैं। किसी को कॉल नहीं जाती।",
-  "kn": "Simulated ಕಾಲ್‌ಗಳು: ಇಲ್ಲಿನ ಫಲಿತಾಂಶಗಳನ್ನು ಟೆಸ್ಟ್ ಸಿಸ್ಟಮ್ ತಯಾರಿಸಿದೆ. ಯಾರಿಗೂ ಕಾಲ್ ಹೋಗುವುದಿಲ್ಲ.",
+  "en": "These are practice calls. Nobody is phoned.",
+  "te": "ఇవి ప్రాక్టీస్ కాల్స్. ఎవరికీ ఫోన్ చేయరు.",
+  "hi": "ये अभ्यास वाली कॉल हैं। किसी को फ़ोन नहीं किया जाता।",
+  "kn": "ಇವು ಅಭ್ಯಾಸದ ಕರೆಗಳು. ಯಾರಿಗೂ ಫೋನ್ ಮಾಡುವುದಿಲ್ಲ.",
   "status": {
-   "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed"
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
   }
  },
  "il.calling.norule": {
@@ -146263,25 +146263,25 @@
   }
  },
  "il.group.waiting_first_call": {
-  "en": "First call",
-  "te": "మొదటి కాల్",
-  "hi": "पहली कॉल",
-  "kn": "ಮೊದಲ ಕಾಲ್",
+  "en": "Waiting for a first call",
+  "te": "మొదటి కాల్ కోసం వేచి ఉంది",
+  "hi": "पहली कॉल के इंतज़ार में",
+  "kn": "ಮೊದಲ ಕರೆಗೆ ಕಾಯುತ್ತಿದೆ",
   "status": {
-   "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed"
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
   }
  },
  "il.group.needs_retry": {
-  "en": "Try again",
-  "te": "మళ్ళీ ట్రై",
-  "hi": "दोबारा कोशिश",
-  "kn": "ಮತ್ತೆ ಟ್ರೈ",
+  "en": "To try again",
+  "te": "మళ్లీ ప్రయత్నించాలి",
+  "hi": "फिर कोशिश करनी है",
+  "kn": "ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಬೇಕು",
   "status": {
-   "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed"
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
   }
  },
  "il.attempts": {
@@ -146362,14 +146362,14 @@
   }
  },
  "il.queue.totals": {
-  "en": "Waiting for the first call: {waiting}. To try again: {retry}.",
-  "te": "మొదటి కాల్ కోసం: {waiting}. మళ్ళీ ట్రై చేయాల్సినవి: {retry}.",
-  "hi": "पहली कॉल बाक़ी: {waiting}। दोबारा कोशिश: {retry}।",
-  "kn": "ಮೊದಲ ಕಾಲ್ ಬಾಕಿ: {waiting}. ಮತ್ತೆ ಟ್ರೈ ಮಾಡಬೇಕಾದವು: {retry}.",
+  "en": "Waiting for a first call: {waiting}. To try again: {retry}.",
+  "te": "మొదటి కాల్ కోసం వేచి ఉన్నవి: {waiting}. మళ్లీ ప్రయత్నించాల్సినవి: {retry}.",
+  "hi": "पहली कॉल के इंतज़ार में: {waiting}। दोबारा कोशिश वाली: {retry}।",
+  "kn": "ಮೊದಲ ಕರೆಗೆ ಕಾಯುತ್ತಿರುವುದು: {waiting}. ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಬೇಕಾದವು: {retry}.",
   "status": {
-   "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed"
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
   }
  },
  "il.empty.activity": {
@@ -146450,25 +146450,25 @@
   }
  },
  "nav.item.instant-activity": {
-  "en": "Activity",
-  "te": "యాక్టివిటీ",
-  "hi": "एक्टिविटी",
-  "kn": "ಆಕ್ಟಿವಿಟಿ",
+  "en": "New leads",
+  "te": "కొత్త లీడ్స్",
+  "hi": "नई लीड्स",
+  "kn": "ಹೊಸ ಲೀಡ್‌ಗಳು",
   "status": {
-   "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed"
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
   }
  },
  "nav.item.instant-queue": {
-  "en": "Queue",
-  "te": "క్యూ",
-  "hi": "क्यू",
-  "kn": "ಕ್ಯೂ",
+  "en": "Calls waiting",
+  "te": "కాల్స్ వేచి ఉన్నాయి",
+  "hi": "कॉल इंतज़ार में",
+  "kn": "ಕರೆಗಳು ಕಾಯುತ್ತಿವೆ",
   "status": {
-   "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed"
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
   }
  },
  "ig.t": {
@@ -152423,10 +152423,10 @@
   }
  },
  "sc.sheets.sync": {
-  "en": "Sync now",
-  "te": "ఇప్పుడే సింక్ చేయండి",
-  "hi": "अभी सिंक करें",
-  "kn": "ಈಗಲೇ ಸಿಂಕ್ ಮಾಡಿ",
+  "en": "Check for new leads now",
+  "te": "కొత్త లీడ్స్ ఇప్పుడే చూడండి",
+  "hi": "अभी नई लीड्स देखें",
+  "kn": "ಹೊಸ ಲೀಡ್‌ಗಳನ್ನು ಈಗ ನೋಡಿ",
   "status": {
    "te": "draft",
    "hi": "draft",
@@ -156235,6 +156235,402 @@
   "te": "ఈ కాల్‌లో ఇంకా 1 లైన్",
   "hi": "इस कॉल में और 1 पंक्ति",
   "kn": "ಈ ಕರೆಯಲ್ಲಿ ಇನ್ನೂ 1 ಸಾಲು",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "il.calling.one": {
+  "en": "Your assistant is not calling new leads yet. They wait in Calls waiting until you choose when it should call.",
+  "te": "మీ అసిస్టెంట్ ఇంకా కొత్త లీడ్స్‌కు కాల్ చేయడం లేదు. ఎప్పుడు చేయాలో మీరు ఎంచుకునే వరకు అవి 'కాల్స్ వేచి ఉన్నాయి'లో ఉంటాయి.",
+  "hi": "आपका असिस्टेंट अभी नई लीड्स को कॉल नहीं कर रहा। जब तक आप तय नहीं करते कि कब कॉल करे, वे 'कॉल इंतज़ार में' रहती हैं।",
+  "kn": "ನಿಮ್ಮ ಅಸಿಸ್ಟೆಂಟ್ ಇನ್ನೂ ಹೊಸ ಲೀಡ್‌ಗಳಿಗೆ ಕರೆ ಮಾಡುತ್ತಿಲ್ಲ. ಯಾವಾಗ ಮಾಡಬೇಕು ಎಂದು ನೀವು ಆರಿಸುವವರೆಗೆ ಅವು 'ಕರೆಗಳು ಕಾಯುತ್ತಿವೆ'ಯಲ್ಲಿ ಇರುತ್ತವೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "il.calling.choose": {
+  "en": "Choose when",
+  "te": "ఎప్పుడో ఎంచుకోండి",
+  "hi": "कब, यह चुनें",
+  "kn": "ಯಾವಾಗ ಎಂದು ಆರಿಸಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "il.filter.everything": {
+  "en": "Everything",
+  "te": "అన్నీ",
+  "hi": "सब कुछ",
+  "kn": "ಎಲ್ಲವೂ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "il.filter.label": {
+  "en": "What happened to each lead",
+  "te": "ప్రతి లీడ్‌కు ఏమైంది",
+  "hi": "हर लीड का क्या हुआ",
+  "kn": "ಪ್ರತಿ ಲೀಡ್‌ಗೆ ಏನಾಯಿತು",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "il.state.waiting.short": {
+  "en": "Waiting for a call",
+  "te": "కాల్ కోసం వేచి ఉన్నవి",
+  "hi": "कॉल के इंतज़ार में",
+  "kn": "ಕರೆಗೆ ಕಾಯುತ್ತಿರುವುದು",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "il.state.retry.short": {
+  "en": "Will try again",
+  "te": "మళ్లీ ప్రయత్నిస్తాం",
+  "hi": "फिर कोशिश होगी",
+  "kn": "ಮತ್ತೆ ಪ್ರಯತ್ನಿಸುತ್ತೇವೆ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "il.state.stopped.short": {
+  "en": "Not called",
+  "te": "కాల్ చేయలేదు",
+  "hi": "कॉल नहीं हुई",
+  "kn": "ಕರೆ ಮಾಡಿಲ್ಲ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "sc.group.now": {
+  "en": "Bringing leads in now",
+  "te": "ఇప్పుడు లీడ్స్ తెస్తున్నవి",
+  "hi": "अभी लीड्स ला रहे हैं",
+  "kn": "ಈಗ ಲೀಡ್‌ಗಳನ್ನು ತರುತ್ತಿರುವವು",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "sc.group.add": {
+  "en": "Add another place",
+  "te": "ఇంకో చోటు జోడించండి",
+  "hi": "एक और जगह जोड़ें",
+  "kn": "ಇನ್ನೊಂದು ಜಾಗ ಸೇರಿಸಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "sc.howto": {
+  "en": "How to set up the form",
+  "te": "ఫారం ఎలా సెట్ చేయాలి",
+  "hi": "फ़ॉर्म कैसे सेट करें",
+  "kn": "ಫಾರ್ಮ್ ಹೇಗೆ ಹೊಂದಿಸುವುದು",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "sc.meta.consent.short": {
+  "en": "Your ad form needs a tick box that is not ticked for them: “Yes, call me about my enquiry”. Without the tick the lead is shown here, but your assistant will not call it.",
+  "te": "మీ యాడ్ ఫారంలో వాళ్లకు ముందే టిక్ చేయని ఒక బాక్స్ ఉండాలి: “అవును, నా ఎంక్వైరీ గురించి కాల్ చేయండి”. టిక్ లేకపోతే లీడ్ ఇక్కడ కనిపిస్తుంది, కానీ మీ అసిస్టెంట్ కాల్ చేయదు.",
+  "hi": "आपके विज्ञापन फ़ॉर्म में एक टिक बॉक्स चाहिए जो पहले से टिक न हो: “हाँ, मेरी पूछताछ के बारे में कॉल करें”। टिक के बिना लीड यहाँ दिखती है, पर आपका असिस्टेंट उसे कॉल नहीं करेगा।",
+  "kn": "ನಿಮ್ಮ ಜಾಹೀರಾತು ಫಾರ್ಮ್‌ನಲ್ಲಿ ಮೊದಲೇ ಟಿಕ್ ಮಾಡದ ಒಂದು ಬಾಕ್ಸ್ ಬೇಕು: “ಹೌದು, ನನ್ನ ವಿಚಾರಣೆ ಬಗ್ಗೆ ಕರೆ ಮಾಡಿ”. ಟಿಕ್ ಇಲ್ಲದಿದ್ದರೆ ಲೀಡ್ ಇಲ್ಲಿ ಕಾಣಿಸುತ್ತದೆ, ಆದರೆ ನಿಮ್ಮ ಅಸಿಸ್ಟೆಂಟ್ ಕರೆ ಮಾಡುವುದಿಲ್ಲ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "sc.google_ads.consent.short": {
+  "en": "Your Google Ads form needs a box asking to be called. Without the tick the lead is shown here, but your assistant will not call it.",
+  "te": "మీ Google Ads ఫారంలో కాల్ చేయమని అడిగే బాక్స్ ఉండాలి. టిక్ లేకపోతే లీడ్ ఇక్కడ కనిపిస్తుంది, కానీ మీ అసిస్టెంట్ కాల్ చేయదు.",
+  "hi": "आपके Google Ads फ़ॉर्म में कॉल के लिए पूछने वाला बॉक्स चाहिए। टिक के बिना लीड यहाँ दिखती है, पर आपका असिस्टेंट उसे कॉल नहीं करेगा।",
+  "kn": "ನಿಮ್ಮ Google Ads ಫಾರ್ಮ್‌ನಲ್ಲಿ ಕರೆ ಮಾಡಲು ಕೇಳುವ ಬಾಕ್ಸ್ ಬೇಕು. ಟಿಕ್ ಇಲ್ಲದಿದ್ದರೆ ಲೀಡ್ ಇಲ್ಲಿ ಕಾಣಿಸುತ್ತದೆ, ಆದರೆ ನಿಮ್ಮ ಅಸಿಸ್ಟೆಂಟ್ ಕರೆ ಮಾಡುವುದಿಲ್ಲ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "sc.website.consent.short": {
+  "en": "Your form needs a box, never ticked for them, that says they agree to be called or messaged. Without the tick the lead is shown, not called.",
+  "te": "మీ ఫారంలో వాళ్లకు ముందే టిక్ చేయని, కాల్ లేదా మెసేజ్‌కు ఒప్పుకుంటున్నట్టు చెప్పే బాక్స్ ఉండాలి. టిక్ లేకపోతే లీడ్ కనిపిస్తుంది, కాల్ చేయరు.",
+  "hi": "आपके फ़ॉर्म में एक बॉक्स चाहिए, जो पहले से टिक न हो, जिसमें कॉल या मैसेज के लिए हामी हो। टिक के बिना लीड दिखती है, कॉल नहीं होती।",
+  "kn": "ನಿಮ್ಮ ಫಾರ್ಮ್‌ನಲ್ಲಿ ಮೊದಲೇ ಟಿಕ್ ಮಾಡದ, ಕರೆ ಅಥವಾ ಮೆಸೇಜ್‌ಗೆ ಒಪ್ಪಿಗೆ ಎನ್ನುವ ಬಾಕ್ಸ್ ಬೇಕು. ಟಿಕ್ ಇಲ್ಲದಿದ್ದರೆ ಲೀಡ್ ಕಾಣಿಸುತ್ತದೆ, ಕರೆ ಮಾಡುವುದಿಲ್ಲ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "sc.status.working": {
+  "en": "Working",
+  "te": "పని చేస్తోంది",
+  "hi": "चल रहा है",
+  "kn": "ಕೆಲಸ ಮಾಡುತ್ತಿದೆ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "sc.status.none": {
+  "en": "Connected. No leads yet.",
+  "te": "కనెక్ట్ అయింది. ఇంకా లీడ్స్ రాలేదు.",
+  "hi": "जुड़ गया। अभी कोई लीड नहीं।",
+  "kn": "ಸಂಪರ್ಕವಾಗಿದೆ. ಇನ್ನೂ ಲೀಡ್‌ಗಳು ಬಂದಿಲ್ಲ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "sc.meta.s.checking": {
+  "en": "Checking Facebook…",
+  "te": "Facebook చూస్తోంది…",
+  "hi": "Facebook देख रहे हैं…",
+  "kn": "Facebook ನೋಡುತ್ತಿದೆ…",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "sc.meta.s.found.one": {
+  "en": "Found 1 new lead. Getting its details…",
+  "te": "1 కొత్త లీడ్ దొరికింది. వివరాలు తెచ్చుకుంటోంది…",
+  "hi": "1 नई लीड मिली। उसकी जानकारी ला रहे हैं…",
+  "kn": "1 ಹೊಸ ಲೀಡ್ ಸಿಕ್ಕಿದೆ. ಅದರ ವಿವರ ತರುತ್ತಿದೆ…",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "sc.meta.s.found.other": {
+  "en": "Found {n} new leads. Getting their details…",
+  "te": "{n} కొత్త లీడ్స్ దొరికాయి. వివరాలు తెచ్చుకుంటోంది…",
+  "hi": "{n} नई लीड्स मिलीं। उनकी जानकारी ला रहे हैं…",
+  "kn": "{n} ಹೊಸ ಲೀಡ್‌ಗಳು ಸಿಕ್ಕಿವೆ. ಅವುಗಳ ವಿವರ ತರುತ್ತಿದೆ…",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "sc.meta.s.added.one": {
+  "en": "Added 1 lead.",
+  "te": "1 లీడ్ చేరింది.",
+  "hi": "1 लीड जुड़ गई।",
+  "kn": "1 ಲೀಡ್ ಸೇರಿದೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "sc.meta.s.added.other": {
+  "en": "Added {n} leads.",
+  "te": "{n} లీడ్స్ చేరాయి.",
+  "hi": "{n} लीड्स जुड़ गईं।",
+  "kn": "{n} ಲೀಡ್‌ಗಳು ಸೇರಿವೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "sc.meta.s.cannot.one": {
+  "en": "Could not add 1 lead: {why}.",
+  "te": "1 లీడ్ చేర్చలేకపోయాం: {why}.",
+  "hi": "1 लीड नहीं जोड़ पाए: {why}।",
+  "kn": "1 ಲೀಡ್ ಸೇರಿಸಲಾಗಲಿಲ್ಲ: {why}.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "sc.meta.s.cannot.other": {
+  "en": "Could not add {n} leads: {why}.",
+  "te": "{n} లీడ్స్ చేర్చలేకపోయాం: {why}.",
+  "hi": "{n} लीड्स नहीं जोड़ पाए: {why}।",
+  "kn": "{n} ಲೀಡ್‌ಗಳನ್ನು ಸೇರಿಸಲಾಗಲಿಲ್ಲ: {why}.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "sc.meta.s.some": {
+  "en": "Added {a}. Could not add {b}: {why}.",
+  "te": "{a} చేరాయి. {b} చేర్చలేకపోయాం: {why}.",
+  "hi": "{a} जुड़ गईं। {b} नहीं जोड़ पाए: {why}।",
+  "kn": "{a} ಸೇರಿವೆ. {b} ಸೇರಿಸಲಾಗಲಿಲ್ಲ: {why}.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "sc.meta.s.ontheway.one": {
+  "en": "1 lead on the way.",
+  "te": "1 లీడ్ వస్తోంది.",
+  "hi": "1 लीड रास्ते में है।",
+  "kn": "1 ಲೀಡ್ ಬರುತ್ತಿದೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "sc.meta.s.ontheway.other": {
+  "en": "{n} leads on the way.",
+  "te": "{n} లీడ్స్ వస్తున్నాయి.",
+  "hi": "{n} लीड्स रास्ते में हैं।",
+  "kn": "{n} ಲೀಡ್‌ಗಳು ಬರುತ್ತಿವೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "sc.meta.s.already": {
+  "en": "No new leads. We already had {n}.",
+  "te": "కొత్త లీడ్స్ లేవు. {n} ముందే ఉన్నాయి.",
+  "hi": "कोई नई लीड नहीं। {n} पहले से थीं।",
+  "kn": "ಹೊಸ ಲೀಡ್‌ಗಳಿಲ್ಲ. {n} ಮೊದಲೇ ಇದ್ದವು.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "sc.meta.s.asked": {
+  "en": "Asked Facebook for recent leads. New ones show in New leads in a minute.",
+  "te": "Facebookను ఇటీవలి లీడ్స్ అడిగాం. కొత్తవి ఒక నిమిషంలో 'కొత్త లీడ్స్'లో కనిపిస్తాయి.",
+  "hi": "Facebook से हाल की लीड्स माँगी हैं। नई एक मिनट में 'नई लीड्स' में दिखेंगी।",
+  "kn": "Facebook ಅನ್ನು ಇತ್ತೀಚಿನ ಲೀಡ್‌ಗಳನ್ನು ಕೇಳಿದ್ದೇವೆ. ಹೊಸವು ಒಂದು ನಿಮಿಷದಲ್ಲಿ 'ಹೊಸ ಲೀಡ್‌ಗಳು'ನಲ್ಲಿ ಕಾಣಿಸುತ್ತವೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "sc.meta.why.no_contact": {
+  "en": "the form had no phone number or e-mail",
+  "te": "ఫారంలో ఫోన్ నంబర్ లేదా ఈమెయిల్ లేదు",
+  "hi": "फ़ॉर्म में फ़ोन नंबर या ई-मेल नहीं था",
+  "kn": "ಫಾರ್ಮ್‌ನಲ್ಲಿ ಫೋನ್ ನಂಬರ್ ಅಥವಾ ಇ-ಮೇಲ್ ಇರಲಿಲ್ಲ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "sc.meta.why.invalid": {
+  "en": "the phone number or e-mail could not be read",
+  "te": "ఫోన్ నంబర్ లేదా ఈమెయిల్ చదవలేకపోయాం",
+  "hi": "फ़ोन नंबर या ई-मेल पढ़ा नहीं जा सका",
+  "kn": "ಫೋನ್ ನಂಬರ್ ಅಥವಾ ಇ-ಮೇಲ್ ಓದಲಾಗಲಿಲ್ಲ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "sc.meta.why.other": {
+  "en": "Facebook did not give the lead, try again",
+  "te": "Facebook ఆ లీడ్ ఇవ్వలేదు, మళ్లీ ప్రయత్నించండి",
+  "hi": "Facebook ने वह लीड नहीं दी, फिर कोशिश करें",
+  "kn": "Facebook ಆ ಲೀಡ್ ಕೊಡಲಿಲ್ಲ, ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "sc.meta.fix.no_contact": {
+  "en": "Fix: add a phone number question to your Facebook form.",
+  "te": "సరిచేయడానికి: మీ Facebook ఫారంలో ఫోన్ నంబర్ ప్రశ్న చేర్చండి.",
+  "hi": "ठीक करने के लिए: अपने Facebook फ़ॉर्म में फ़ोन नंबर का सवाल जोड़ें।",
+  "kn": "ಸರಿಪಡಿಸಲು: ನಿಮ್ಮ Facebook ಫಾರ್ಮ್‌ಗೆ ಫೋನ್ ನಂಬರ್ ಪ್ರಶ್ನೆ ಸೇರಿಸಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "sc.meta.seeit": {
+  "en": "See it",
+  "te": "చూడండి",
+  "hi": "देखें",
+  "kn": "ನೋಡಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "sc.sheets.lists": {
+  "en": "Your lists",
+  "te": "మీ లిస్టులు",
+  "hi": "आपकी लिस्ट",
+  "kn": "ನಿಮ್ಮ ಪಟ್ಟಿಗಳು",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "sc.guides": {
+  "en": "Setup guides for each place",
+  "te": "ప్రతి చోటుకు సెటప్ గైడ్లు",
+  "hi": "हर जगह के सेटअप गाइड",
+  "kn": "ಪ್ರತಿ ಜಾಗಕ್ಕೆ ಸೆಟಪ್ ಗೈಡ್‌ಗಳು",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "sc.portals.fold": {
+  "en": "Portals that need their team to switch it on",
+  "te": "తమ టీమ్ ఆన్ చేయాల్సిన పోర్టల్స్",
+  "hi": "वे पोर्टल जिनकी टीम को इसे चालू करना होता है",
+  "kn": "ತಮ್ಮ ತಂಡ ಆನ್ ಮಾಡಬೇಕಾದ ಪೋರ್ಟಲ್‌ಗಳು",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "sc.page.sub": {
+  "en": "Each place sends new people here by itself. Connect the ones you use.",
+  "te": "ప్రతి చోటు కొత్త వాళ్లను ఇక్కడికి తనంతట తానే పంపుతుంది. మీరు వాడేవాటిని కనెక్ట్ చేయండి.",
+  "hi": "हर जगह नए लोगों को अपने आप यहाँ भेजती है। जिन्हें आप इस्तेमाल करते हैं उन्हें जोड़ें।",
+  "kn": "ಪ್ರತಿ ಜಾಗವೂ ಹೊಸ ಜನರನ್ನು ತಾನಾಗಿಯೇ ಇಲ್ಲಿಗೆ ಕಳುಹಿಸುತ್ತದೆ. ನೀವು ಬಳಸುವವನ್ನು ಕನೆಕ್ಟ್ ಮಾಡಿ.",
   "status": {
    "te": "draft",
    "hi": "draft",

@@ -6,7 +6,7 @@ import * as React from "react";
 import { Globe, Mail, Megaphone, MessageCircle, MessageSquare, PhoneMissed, Search, ShoppingBag, Table2, Upload, type LucideIcon } from "lucide-react";
 
 import type { PullResult } from "@/lib/lead-desk/sources/types";
-import type { Card, CardAction, CardKind, ConnectInfo, Done, EmailAddress, MetaFetched, MetaPage, SourceError, TestResult, WebsiteSnippet } from "@/lib/sources/types";
+import type { Card, CardAction, CardKind, ConnectInfo, Done, EmailAddress, MetaFetched, MetaOutcome, MetaPage, SourceError, TestResult, WebsiteSnippet } from "@/lib/sources/types";
 
 import { alertBox, btnMain, btnQuiet, fieldHelp, fieldInput, fieldLabel, okBox, warnBox } from "../ui";
 import { makeT, type Words } from "../words";
@@ -47,50 +47,84 @@ export function SourceCards({ words, initial, endpoint, base, metaReturn, openCa
   };
   // the one orange button of the grid is the first card that can still be connected; every other action is outlined (CSS, ds.css)
   const first = cards.findIndex((c) => c.available && c.state !== "connected");
+  // two groups (owner-approved picture, 3 Dec 2026): the places that bring leads in now, then the ones to add. A card that is switched off, coming soon or not connected is in the second group, in a compact form.
+  const live = (c: Card) => c.available && (c.status === "connected" || c.status === "needs_attention");
+  // ONE list, so a card that gets connected moves to the first group WITHOUT being rebuilt (the address a card shows once must not vanish when its state changes)
+  const rows: ({ head: "now" | "add" } | { card: Card })[] = [
+    ...(cards.some(live) ? [{ head: "now" as const }] : []),
+    ...cards.filter(live).map((card) => ({ card })),
+    ...(cards.some((c) => !live(c)) ? [{ head: "add" as const }] : []),
+    ...cards.filter((c) => !live(c)).map((card) => ({ card })),
+  ];
   return (
     <section className="mt-5 flex flex-col gap-3" aria-labelledby="cards-h" data-part="source-cards">
       {/* one heading on the page (owner, 17 Nov: "Lead sources" and "Where your leads come from" said the same twice): the page's title and sub line carry it, this one is for screen readers */}
       <h2 id="cards-h" className="sr-only">{t("sc.title")}</h2>
       <ul className="grid grid-cols-1 gap-3.5 md:grid-cols-2 xl:grid-cols-3" data-part="source-grid">
-        {cards.map((raw, i) => {
+        {rows.map((row) => {
+          if ("head" in row)
+            return (
+              <li key={`head-${row.head}`} data-group={row.head} className="col-span-full m-0 mt-2 list-none text-xs font-bold uppercase tracking-wide text-muted">
+                {t(row.head === "now" ? "sc.group.now" : "sc.group.add")}
+              </li>
+            );
+          const raw = row.card;
           // with the Connect screens off there is nothing behind Facebook's button: the card says it is not switched on (one already connected still shows its state)
           const metaOff = raw.kind === "meta" && metaConnect === "off";
           const c = metaOff && raw.status !== "connected" ? { ...raw, available: false } : raw;
           const { Icon, k } = SOURCE_ICON[c.kind];
+          const connected = c.available && (c.status === "connected" || c.status === "needs_attention");
+          const consent = c.kind === "meta" || c.kind === "google_ads" || c.kind === "website";
           return (
-          <li key={c.kind} className="flex h-full min-w-0 flex-col items-start gap-2 rounded-xl border border-line bg-surface p-[18px] text-left" data-card={c.kind} data-cstate={c.status} data-first={i === first ? "1" : undefined}>
-            <div className="flex w-full min-w-0 items-center gap-3">
-              <Icon aria-hidden="true" data-k={k} className="size-6 shrink-0" strokeWidth={1.8} />
-              <h3 className="min-w-0 text-[17px] font-semibold leading-snug text-ink">{t(`sc.${c.kind}` as "sc.meta")}</h3>
-            </div>
-            <p className="m-0 text-[15px] leading-snug text-muted">{t(`sc.${c.kind}.what` as "sc.meta.what")}</p>
-            {c.available ? (
-              <p className="m-0 flex items-center gap-2 text-sm text-muted" data-part="card-state">
-                <span aria-hidden="true" className={`size-2 shrink-0 rounded-full ${DOT[c.state]}`} />
-                <span className={c.state === "needs_attention" ? "font-medium text-ink" : ""}>{t(`sc.state.${c.state}` as "sc.state.connected")}</span>
-              </p>
-            ) : null}
-            {/* one line about the leads: ours (last lead, how many this week) replaces the API's own sentence, which said the same thing again */}
-            {c.state === "connected" || c.state === "waiting" ? <p className="m-0 text-sm text-ink" data-part="last-lead">{lastLead(t, c)}</p> : c.detail ? <p className="text-sm text-ink">{refText(words, c.codes?.detail, c.detail)}</p> : null}
-            {c.problem ? <p className={warnBox} role="alert">{refText(words, c.codes?.problemMessage, c.problem.message)}</p> : null}
-            {c.kind === "website" ? <p className={fieldHelp} data-part="website-consent">{t("sc.website.consent" as "sc.meta")}</p> : null}
-            {/* an ad form asks for the agreement itself (owner, 30 Nov 2026): without it that lead is not called */}
-            {c.kind === "meta" && !metaOff && metaResult ? <p className={warnBox} role="alert" data-part="meta-return">{t(`sc.meta.ret.${metaResult}` as "sc.meta.ret.error")}</p> : null}
-            {c.kind === "meta" || c.kind === "google_ads" ? <p className={fieldHelp} data-part="ad-consent">{t(`sc.${c.kind}.consent` as "sc.meta")}</p> : null}
-            {c.kind === "website" && (c.state === "connected" || c.state === "waiting") ? <p className={fieldHelp} data-part="website-recopy">{t("sc.website.recopy")}</p> : null}
-            {!c.available ? (
-              <p className="m-0 text-sm text-muted" data-part="card-off">{t("sc.unavailable")}</p>
-            ) : metaOff ? null : (
-              <CardBody card={c} t={t} words={words} post={post} base={base} syncSheets={syncSheets} consentTick={consentTick} open={open === c.kind} onOpen={(o) => setOpen(o ? c.kind : null)} onChanged={refresh} />
-            )}
-            {/* a workspace taken off the Meta list keeps no other Facebook button, but what it still holds it can give up (review A2, 1 Dec 2026): only when the API says so */}
-            {c.kind === "meta" && c.canDisconnect && (!c.available || metaOff) ? <MetaDisconnect t={t} post={post} onChanged={refresh} /> : null}
-            {c.kind === "meta" && c.status === "connected" && c.available && !metaOff ? <FetchRecent t={t} post={post} onChanged={refresh} /> : null}
-          </li>
+            <li key={c.kind} className="flex h-full min-w-0 flex-col items-start gap-2 rounded-xl border border-line bg-surface p-[18px] text-left" data-card={c.kind} data-cstate={c.status} data-first={cards.indexOf(raw) === first ? "1" : undefined}>
+              <div className="flex w-full min-w-0 items-center gap-3">
+                <Icon aria-hidden="true" data-k={k} className="size-6 shrink-0" strokeWidth={1.8} />
+                <h4 className="m-0 min-w-0 text-[17px] font-semibold leading-snug text-ink">{t(`sc.${c.kind}` as "sc.meta")}</h4>
+              </div>
+              <p className="m-0 text-[15px] leading-snug text-muted">{t(`sc.${c.kind}.what` as "sc.meta.what")}</p>
+              {/* ONE status line, one dot (never two lines that can disagree): Facebook's is worked out with what a press found, the others from the card's own state */}
+              {connected && c.kind === "meta" && c.status === "connected" && !metaOff ? <MetaStatus card={c} t={t} post={post} base={base} onChanged={refresh} /> : connected ? <StatusLine card={c} t={t} /> : c.detail ? <p className="m-0 text-sm text-ink">{refText(words, c.codes?.detail, c.detail)}</p> : null}
+              {c.problem ? <p className={warnBox} role="alert">{refText(words, c.codes?.problemMessage, c.problem.message)}</p> : null}
+              {c.kind === "meta" && !metaOff && metaResult ? <p className={warnBox} role="alert" data-part="meta-return">{t(`sc.meta.ret.${metaResult}` as "sc.meta.ret.error")}</p> : null}
+              {consent ? <ConsentNote kind={c.kind as "meta" | "google_ads" | "website"} t={t} recopy={c.kind === "website" && connected} /> : null}
+              {!c.available ? (
+                <p className="m-0 text-sm text-muted" data-part="card-off">{t("sc.unavailable")}</p>
+              ) : metaOff ? null : (
+                <CardBody card={c} t={t} words={words} post={post} base={base} syncSheets={syncSheets} consentTick={consentTick} open={open === c.kind} onOpen={(o) => setOpen(o ? c.kind : null)} onChanged={refresh} />
+              )}
+              {/* a workspace taken off the Meta list keeps no other Facebook button, but what it still holds it can give up (review A2, 1 Dec 2026): only when the API says so */}
+              {c.kind === "meta" && c.canDisconnect && (!c.available || metaOff) ? <MetaDisconnect t={t} post={post} onChanged={refresh} /> : null}
+            </li>
           );
         })}
       </ul>
     </section>
+  );
+}
+
+/** The ONE status line of a connected card (not Facebook): working with the last lead and the week's number, or "Connected. No leads yet.", or the state that needs the owner. */
+function StatusLine({ card, t }: { card: Card; t: T }) {
+  const tone = card.state === "needs_attention" ? "bg-brand" : card.state === "paused" ? "bg-muted" : "bg-green-text";
+  const text = card.state === "needs_attention" ? t("sc.state.needs_attention") : card.state === "paused" ? t("sc.state.paused") : card.lastReceivedAt ? `${t("sc.status.working")} · ${lastLead(t, card)}` : t("sc.status.none");
+  return (
+    <p className="m-0 flex items-center gap-2 text-[15px] font-semibold text-ink" data-part="card-state" data-state={card.state}>
+      <span aria-hidden="true" className={`size-2.5 shrink-0 rounded-full ${tone}`} />
+      <span>{text}</span>
+    </p>
+  );
+}
+
+/** The consent rule in one plain sentence, with the long explanation behind "How to set up the form" (owner, 3 Dec 2026: the paragraph was too heavy). */
+function ConsentNote({ kind, t, recopy }: { kind: "meta" | "google_ads" | "website"; t: T; recopy: boolean }) {
+  return (
+    <div className="w-full" data-part={kind === "website" ? "website-consent" : "ad-consent"}>
+      <p className={`${fieldHelp} m-0`}>{t(`sc.${kind}.consent.short` as "sc.meta")}</p>
+      <details className="mt-1" data-part="card-howto">
+        <summary className="cursor-pointer text-sm font-semibold text-brand-text">{t("sc.howto")}</summary>
+        <p className={`${fieldHelp} mt-2`}>{t(`sc.${kind}.consent` as "sc.meta")}</p>
+        {recopy ? <p className={fieldHelp} data-part="website-recopy">{t("sc.website.recopy")}</p> : null}
+      </details>
+    </div>
   );
 }
 
@@ -129,7 +163,7 @@ function SheetsActions({ connected, base, t, sync }: { connected: boolean; base:
             {t("sc.sheets.sync")}
           </button>
         ) : null}
-        <a href={href} className={`${connected ? btnQuiet : btnMain} self-start`}>{connected ? t("sc.manage") : t("sc.act.sheets_link")}</a>
+        <a href={href} className={`${connected ? btnQuiet : btnMain} self-start`}>{connected ? t("sc.sheets.lists") : t("sc.act.sheets_link")}</a>
       </div>
       {state === "reading" ? <p role="status" className="m-0 text-sm text-ink">{t("sc.sheets.reading")}</p> : null}
       {state === "started" ? (
@@ -231,7 +265,14 @@ function AddressCard({ card, t, words, post, onChanged }: { card: Card; t: T; wo
         <div><button type="button" className={btnQuiet} disabled={busy} onClick={() => setAsking(true)}>{t("sc.addr.new")}</button></div>
       )}
       {error ? <p className={alertBox} role="alert">{sentence(t, error)}</p> : null}
-      {card.kind === "email_forward" ? <PortalsList words={words} post={post} address={shown?.fields[0]?.value ?? null} /> : null}
+      {card.kind === "email_forward" ? (
+        <details data-part="portals-fold">
+          <summary className="cursor-pointer text-sm font-semibold text-brand-text">{t("sc.portals.title")}</summary>
+          <div className="mt-2">
+            <PortalsList words={words} post={post} address={shown?.fields[0]?.value ?? null} hideTitle />
+          </div>
+        </details>
+      ) : null}
       <Tools card={card} t={t} words={words} post={post} onChanged={onChanged} />
       <CostBox card={card} t={t} post={post} onChanged={onChanged} />
     </div>
@@ -478,37 +519,115 @@ function Panel({ card, action, t, words, post, onChanged, consentTick }: { conse
   );
 }
 
-/** "Fetch recent leads" on a connected Facebook Page (meta-lead-ads.md, 1 Dec night): for when Meta has not sent them. It says what was found, and that nothing is sent or called by itself. */
-function FetchRecent({ t, post, onChanged }: { t: T; post: CardsPost; onChanged: () => Promise<void> }) {
+/**
+ * The Facebook card's ONE status line and its ONE button (owner-approved picture, 3 Dec 2026; C1's meta-lead-ads.md "Change, 3 Dec (afternoon)"). The line is worked out from what C1 says: the card's `pendingCount` (leads on their way) and the `outcome`
+ * of a press (queued / pending / stored / skipped by closed reasons), never from "added" alone. While leads are being read the screen asks again every 2 seconds (at most 60 times), and the card every 5 seconds when leads are on their way without a press.
+ * Never two lines that disagree: Checking... -> Found n new leads, getting details... -> Added n / Could not add n: why. A lead dropped for no phone or e-mail is not a received lead. Nothing is sent or called by itself.
+ */
+function MetaStatus({ card, t, post, base, onChanged }: { card: Card; t: T; post: CardsPost; base: string; onChanged: () => Promise<void> }) {
   const [busy, setBusy] = React.useState(false);
   const [error, setError] = React.useState<SourceError | null>(null);
   const [done, setDone] = React.useState<MetaFetched | null>(null);
+  const [outcome, setOutcome] = React.useState<MetaOutcome | null>(null);
+  const polls = React.useRef(0);
+  const change = React.useRef(onChanged);
+  React.useEffect(() => {
+    change.current = onChanged;
+  });
+  const waiting = outcome?.summary === "waiting";
+  React.useEffect(() => {
+    if (!waiting || polls.current >= 60) return;
+    const timer = window.setTimeout(() => {
+      polls.current += 1;
+      void (async () => {
+        const r = (await post({ op: "meta_outcome" })) as Done<MetaOutcome | null>;
+        if (r.ok && r.data) {
+          setOutcome(r.data);
+          if (r.data.summary !== "waiting") await change.current();
+        }
+      })();
+    }, 2000);
+    return () => window.clearTimeout(timer);
+  }, [waiting, outcome, post]);
+  // leads that are on their way without a press (Meta announced them): the card reads itself again every 5 seconds, at most 24 times
+  const onTheWay = card.pendingCount ?? 0;
+  const refreshes = React.useRef(0);
+  React.useEffect(() => {
+    if (onTheWay === 0 || outcome !== null || refreshes.current >= 24) return;
+    const timer = window.setTimeout(() => {
+      refreshes.current += 1;
+      void change.current();
+    }, 5000);
+    return () => window.clearTimeout(timer);
+  }, [onTheWay, outcome, card]);
   const go = async () => {
     setBusy(true);
     setError(null);
     setDone(null);
+    setOutcome(null);
+    polls.current = 0;
     const r = (await post({ op: "meta_fetch" })) as Done<MetaFetched>;
     if (r.ok) {
       setDone(r.data);
+      setOutcome(r.data.outcome);
       await onChanged();
     } else setError(r.error);
     setBusy(false);
   };
-  // (here the limit is three presses in ten minutes, and "not connected" has nothing to do with a test)
+  const one = (n: number, key: string, vars: Record<string, string | number> = {}) => t(`${key}.${n === 1 ? "one" : "other"}` as "sc.meta", { n, ...vars });
+  const why = (o: MetaOutcome) => t(`sc.meta.why.${o.reason ?? "other"}` as "sc.meta.why.other");
+  let tone = "bg-green-text";
+  let text: string;
+  let hint: string | null = null;
+  let seeIt = false;
+  if (busy) {
+    tone = "bg-brand-edge";
+    text = t("sc.meta.s.checking");
+  } else if (outcome && outcome.summary !== "nothing") {
+    const skipped = outcome.skipped.no_contact + outcome.skipped.invalid + outcome.skipped.other;
+    if (outcome.summary === "waiting") {
+      tone = "bg-brand-edge";
+      text = one(outcome.queued, "sc.meta.s.found");
+    } else if (outcome.summary === "all_stored") {
+      text = one(outcome.stored, "sc.meta.s.added");
+      seeIt = true;
+    } else if (outcome.summary === "some_stored") {
+      tone = "bg-amber-text";
+      text = t("sc.meta.s.some", { a: outcome.stored, b: skipped, why: why(outcome) });
+      seeIt = true;
+    } else {
+      tone = "bg-amber-text";
+      text = one(skipped, "sc.meta.s.cannot", { why: why(outcome) });
+    }
+    if (outcome.summary !== "waiting" && outcome.reason === "no_contact") hint = t("sc.meta.fix.no_contact");
+  } else if (done && outcome === null) {
+    text = t("sc.meta.s.asked"); // an older API: it says nothing of what became of them
+  } else if (done && done.already > 0 && onTheWay === 0) {
+    text = t("sc.meta.s.already", { n: done.already });
+  } else if (onTheWay > 0) {
+    tone = "bg-brand-edge";
+    text = one(onTheWay, "sc.meta.s.ontheway");
+  } else if (card.state === "needs_attention") {
+    tone = "bg-brand";
+    text = t("sc.state.needs_attention");
+  } else text = card.lastReceivedAt ? `${t("sc.status.working")} · ${lastLead(t, card)}` : t("sc.status.none");
+  // what the line already says is not said again: the sub-line only adds the last lead when the line is about a press
+  const sub = !busy && (outcome || done) && card.lastReceivedAt ? lastLead(t, card) : null;
   const said = (e: SourceError) => (e === "slow" ? t("sc.meta.fetch.slow") : e === "notconnected" ? t("sc.meta.fetch.none") : sentence(t, e));
   return (
-    <div className="flex flex-col gap-2" data-part="meta-fetch">
+    <div className="flex w-full flex-col gap-2" data-part="meta-fetch">
+      <p className="m-0 flex flex-wrap items-center gap-x-2 text-[15px] font-semibold text-ink" role="status" data-part="card-state" data-meta-status={outcome?.summary ?? (onTheWay > 0 ? "ontheway" : "idle")}>
+        <span aria-hidden="true" className={`size-2.5 shrink-0 rounded-full ${tone}`} />
+        <span>{text}</span>
+        {seeIt ? <a href={`${base}/instant-leads?source=meta_ads`} className="text-brand-text underline underline-offset-4">{t("sc.meta.seeit")}</a> : null}
+      </p>
+      {hint ? <p className={`${fieldHelp} m-0`}>{hint}</p> : null}
+      {sub ? <p className={`${fieldHelp} m-0`} data-part="last-lead">{sub}</p> : null}
       <div>
-        <button type="button" className={btnQuiet} disabled={busy} onClick={() => void go()}>
+        <button type="button" className={btnMain} disabled={busy} onClick={() => void go()}>
           {busy ? t("sc.meta.fetch.busy") : t("sc.meta.fetch")}
         </button>
       </div>
-      {done ? (
-        <div className={okBox} role="status">
-          <p className="m-0">{t("sc.meta.fetch.done", { found: done.found, added: done.added })}</p>
-          <p className="m-0">{t("sc.meta.fetch.safe")}</p>
-        </div>
-      ) : null}
       {error ? <p className={alertBox} role="alert">{said(error)}</p> : null}
     </div>
   );
@@ -522,7 +641,7 @@ function PullNow({ t, post, onChanged }: { t: T; post: CardsPost; onChanged: () 
   return (
     <div className="flex flex-col gap-2" data-part="pull-now">
       <div>
-        <button type="button" className={btnQuiet} disabled={busy} onClick={() => void (async () => { setBusy(true); setError(null); setDone(null); const r = (await post({ op: "pull" })) as Done<PullResult>; if (r.ok) { setDone(r.data); await onChanged(); } else setError(r.error); setBusy(false); })()}>
+        <button type="button" className={btnMain} disabled={busy} onClick={() => void (async () => { setBusy(true); setError(null); setDone(null); const r = (await post({ op: "pull" })) as Done<PullResult>; if (r.ok) { setDone(r.data); await onChanged(); } else setError(r.error); setBusy(false); })()}>
           {busy ? t("lsrc.pulling") : t("lsrc.pull")}
         </button>
       </div>

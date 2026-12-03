@@ -69,7 +69,7 @@ describe("a Facebook card that must sign in again offers the way there itself (o
   const open = (pages: unknown) => {
     reply = (b) => (b.op === "meta_pages" ? pages : b.op === "meta_connect" ? { ok: true, data: "https://www.facebook.com/dialog/oauth?again=1" } : { ok: true, data: waiting });
     show({ initial: waiting, metaConnect: "on" });
-    fireEvent.click(within(card("meta")).getByRole("button", { name: "Manage" }));
+    fireEvent.click(within(card("meta")).getByRole("button", { name: "Change" }));
   };
 
   it("the sign-in has expired: it says so with 'Continue with Facebook' under it; no disconnect is needed first", async () => {
@@ -98,7 +98,7 @@ describe("a Facebook card that must sign in again offers the way there itself (o
   it("a card with its Page listed offers no new sign-in, until choosing one says the sign-in ran out", async () => {
     reply = (b) => (b.op === "meta_pages" ? { ok: true, data: [{ id: "p1", name: "Sample Page", selected: false }] } : b.op === "meta_select" ? { ok: false, error: "meta_signin" } : { ok: true, data: waiting });
     show({ initial: waiting, metaConnect: "on" });
-    fireEvent.click(within(card("meta")).getByRole("button", { name: "Manage" }));
+    fireEvent.click(within(card("meta")).getByRole("button", { name: "Change" }));
     await within(card("meta")).findByText(/Sample Page/);
     expect(within(card("meta")).queryByRole("button", { name: "Continue with Facebook" })).toBeNull();
     fireEvent.click(within(card("meta")).getByRole("button", { name: /Use this Page|Choose/ }));
@@ -114,7 +114,7 @@ describe("a workspace off the Meta list can give up what it holds (review A2, 1 
   ])("%s: only Disconnect, asked once, and it is sent", async (_n, over) => {
     reply = (b) => (b.op === "cards" ? { ok: true, data: held({ canDisconnect: false }) } : { ok: true, data: null });
     show({ initial: held(over), metaConnect: "off" });
-    expect(within(card("meta")).queryByRole("button", { name: /Continue with Facebook|Connect|Manage/ })).toBeNull();
+    expect(within(card("meta")).queryByRole("button", { name: /Continue with Facebook|Connect|Change/ })).toBeNull();
     fireEvent.click(within(card("meta")).getByRole("button", { name: "Disconnect" }));
     expect(card("meta")).toHaveTextContent("Leads already received stay.");
     expect(calls.some((c) => c.op === "meta_disconnect")).toBe(false);
@@ -129,33 +129,87 @@ describe("a workspace off the Meta list can give up what it holds (review A2, 1 
 
 describe("\"Fetch recent leads\" on the connected Facebook card (meta-lead-ads.md, 1 Dec night)", () => {
   const meta = (over: Partial<Card> = {}) => [{ ...base, kind: "meta", status: "connected", state: "connected", headline: "Connected", action: "open", canDisconnect: true, ...over }] as Card[];
-  const press = () => fireEvent.click(within(card("meta")).getByRole("button", { name: "Fetch recent leads" }));
+  const press = () => fireEvent.click(within(card("meta")).getByRole("button", { name: "Check for new leads now" }));
   const fetched = () => calls.filter((c) => c.op === "meta_fetch");
   it("is there only on a connected card with the Connect screens on, and asks nothing until pressed", () => {
     for (const over of [{ status: "not_connected", state: "off", action: "oauth" }, { status: "needs_attention", state: "needs_attention" }, { available: false }] as Partial<Card>[]) {
       show({ initial: meta(over), metaConnect: "on" });
-      expect(within(card("meta")).queryByRole("button", { name: "Fetch recent leads" }), JSON.stringify(over)).toBeNull();
+      expect(within(card("meta")).queryByRole("button", { name: "Check for new leads now" }), JSON.stringify(over)).toBeNull();
       cleanup();
     }
     show({ initial: meta(), metaConnect: "off" });
-    expect(within(card("meta")).queryByRole("button", { name: "Fetch recent leads" })).toBeNull();
+    expect(within(card("meta")).queryByRole("button", { name: "Check for new leads now" })).toBeNull();
     cleanup();
     show({ initial: CARDS.filter((c) => c.kind !== "meta"), metaConnect: "on" });
-    expect(screen.queryByRole("button", { name: "Fetch recent leads" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Check for new leads now" })).toBeNull();
     cleanup();
     show({ initial: meta(), metaConnect: "on" });
-    expect(within(card("meta")).getByRole("button", { name: "Fetch recent leads" })).toBeTruthy();
+    expect(within(card("meta")).getByRole("button", { name: "Check for new leads now" })).toBeTruthy();
     expect(fetched()).toHaveLength(0);
   });
-  it("says how many were found and how many are new, that nothing is sent or called by itself, and reads the cards again", async () => {
-    reply = (b) => (b.op === "meta_fetch" ? { ok: true, data: { forms: 2, found: 7, added: 3, already: 4 } } : { ok: true, data: meta() });
+  const OUT = (over: Record<string, unknown> = {}) => ({ queued: 1, pending: 0, stored: 1, skipped: { no_contact: 0, invalid: 0, other: 0 }, summary: "all_stored", reason: null, ...over });
+  const answer = (outcome: unknown, extra: Record<string, unknown> = {}) => (reply = (b) => (b.op === "meta_fetch" ? { ok: true, data: { forms: 2, found: 7, added: 3, already: 4, outcome, ...extra } } : b.op === "meta_outcome" ? { ok: true, data: outcome } : { ok: true, data: meta() }));
+  const line = () => within(card("meta")).getByRole("status");
+  it("ONE status line: 'Added 3 leads.' with a way to see them, never 'N found, M new', and the cards are read again", async () => {
+    answer(OUT({ queued: 3, stored: 3 }));
     show({ initial: meta(), metaConnect: "on" });
     press();
-    const said = await within(card("meta")).findByRole("status");
-    expect(said).toHaveTextContent("7 found, 3 new");
-    expect(said).toHaveTextContent("These are shown to you; nothing is sent or called by itself.");
+    await waitFor(() => expect(line()).toHaveTextContent("Added 3 leads."));
+    expect(within(line()).getByRole("link", { name: "See it" })).toHaveAttribute("href", "/app/tenants/T/instant-leads?source=meta_ads");
+    expect(within(card("meta")).queryByText(/found, .* new/)).toBeNull();
+    expect(within(card("meta")).getAllByRole("status")).toHaveLength(1);
     await waitFor(() => expect(calls.some((c) => c.op === "cards")).toBe(true));
     expect(fetched()).toHaveLength(1);
+  });
+  it("while the leads are being read it says so, asks again every 2 seconds, and ends on 'Added'", async () => {
+    answer(OUT({ queued: 2, pending: 2, stored: 0, summary: "waiting" }));
+    show({ initial: meta(), metaConnect: "on" });
+    press();
+    await waitFor(() => expect(line()).toHaveTextContent("Found 2 new leads. Getting their details…"));
+    reply = (b) => (b.op === "meta_outcome" ? { ok: true, data: OUT({ queued: 2, stored: 2 }) } : { ok: true, data: meta() });
+    await waitFor(() => expect(line()).toHaveTextContent("Added 2 leads."), { timeout: 5000 });
+    expect(calls.filter((c) => c.op === "meta_outcome").length).toBeGreaterThanOrEqual(1);
+  });
+  it("a lead dropped for no phone or e-mail is 'Could not add', with the reason and what to fix; a part-stored press says both", async () => {
+    answer(OUT({ queued: 1, stored: 0, skipped: { no_contact: 1, invalid: 0, other: 0 }, summary: "none_stored", reason: "no_contact" }));
+    show({ initial: meta(), metaConnect: "on" });
+    press();
+    await waitFor(() => expect(line()).toHaveTextContent("Could not add 1 lead: the form had no phone number or e-mail."));
+    expect(card("meta")).toHaveTextContent("Fix: add a phone number question to your Facebook form.");
+    expect(within(card("meta")).queryByRole("link", { name: "See it" })).toBeNull();
+    cleanup();
+    answer(OUT({ queued: 3, stored: 1, skipped: { no_contact: 0, invalid: 2, other: 0 }, summary: "some_stored", reason: "invalid" }));
+    show({ initial: meta(), metaConnect: "on" });
+    press();
+    await waitFor(() => expect(line()).toHaveTextContent("Added 1. Could not add 2: the phone number or e-mail could not be read."));
+    cleanup();
+    answer(OUT({ queued: 1, stored: 0, skipped: { no_contact: 0, invalid: 0, other: 1 }, summary: "none_stored", reason: "other" }));
+    show({ initial: meta(), metaConnect: "on" });
+    press();
+    await waitFor(() => expect(line()).toHaveTextContent("Facebook did not give the lead, try again"));
+  });
+  it("nothing found, and an older API with no outcome, each say only what is known", async () => {
+    answer(OUT({ queued: 0, stored: 0, summary: "nothing" }), { already: 4 });
+    show({ initial: meta(), metaConnect: "on" });
+    press();
+    await waitFor(() => expect(line()).toHaveTextContent("No new leads. We already had 4."));
+    cleanup();
+    answer(null);
+    show({ initial: meta(), metaConnect: "on" });
+    press();
+    await waitFor(() => expect(line()).toHaveTextContent("Asked Facebook for recent leads."));
+    expect(card("meta").textContent).not.toMatch(/found, \d+ new|Added/);
+  });
+  it("leads on their way (the card's pending count) never sit under 'No leads yet'", () => {
+    show({ initial: meta({ pendingCount: 2, lastReceivedAt: null }), metaConnect: "on" });
+    expect(line()).toHaveTextContent("2 leads on the way.");
+    expect(card("meta").textContent).not.toMatch(/No leads yet|No lead yet/);
+    cleanup();
+    show({ initial: meta({ pendingCount: 1 }), metaConnect: "on" });
+    expect(line()).toHaveTextContent("1 lead on the way.");
+    cleanup();
+    show({ initial: meta({ pendingCount: 0, lastReceivedAt: null }), metaConnect: "on" });
+    expect(line()).toHaveTextContent("Connected. No leads yet.");
   });
   it("says each refusal in words that are true here, and claims nothing was found", async () => {
     for (const [error, words] of [
@@ -166,7 +220,7 @@ describe("\"Fetch recent leads\" on the connected Facebook card (meta-lead-ads.m
       show({ initial: meta(), metaConnect: "on" });
       press();
       expect(await within(card("meta")).findByRole("alert"), error).toHaveTextContent(words);
-      expect(within(card("meta")).queryByRole("status"), error).toBeNull();
+      expect(card("meta").textContent, error).not.toMatch(/Added|Found \d|found, /); // a refusal claims nothing was found
       expect(card("meta").textContent, error).not.toMatch(/sc\.[a-z]+\./);
       cleanup();
     }
@@ -225,43 +279,43 @@ describe("Lead source cards", () => {
     const sheets: Card = { ...base, kind: "sheets", state: "connected", status: "connected", headline: "1 sheet linked", action: "upload" };
     show({ initial: [...CARDS, sheets], syncSheets: sync });
     const c = card("sheets");
-    expect(within(c).getByRole("link", { name: "Manage" })).toBeTruthy();
-    await act(async () => void fireEvent.click(within(c).getByRole("button", { name: "Sync now" })));
+    expect(within(c).getByRole("link", { name: "Your lists" })).toBeTruthy();
+    await act(async () => void fireEvent.click(within(c).getByRole("button", { name: "Check for new leads now" })));
     expect(sync).toHaveBeenCalledTimes(1);
     expect(within(c).getByRole("status")).toHaveTextContent("Sync started. It takes about a minute.");
     expect(within(c).getByRole("link", { name: "See the result" }).getAttribute("href")).toBe("/app/tenants/T/import?source=sheet");
-    expect(within(c).getByRole("button", { name: "Sync now" })).toBeDisabled();
+    expect(within(c).getByRole("button", { name: "Check for new leads now" })).toBeDisabled();
     await act(async () => void vi.advanceTimersByTime(30_000));
-    expect(within(c).getByRole("button", { name: "Sync now" })).not.toBeDisabled();
+    expect(within(c).getByRole("button", { name: "Check for new leads now" })).not.toBeDisabled();
     vi.useRealTimers();
   });
   it("Sync now on the card: too soon and failures each say so; no Sync now before a sheet is linked or without the right to sync", async () => {
     const sheetsOff: Card = { ...base, kind: "sheets", status: "not_connected", headline: "Not connected", action: "upload" };
     const sync = vi.fn(async () => ({ ok: false as const, error: "sync_too_soon" }));
     show({ initial: [...CARDS, sheetsOff], syncSheets: sync });
-    expect(within(card("sheets")).queryByRole("button", { name: "Sync now" })).toBeNull(); // nothing linked yet
+    expect(within(card("sheets")).queryByRole("button", { name: "Check for new leads now" })).toBeNull(); // nothing linked yet
     cleanup();
     const sheets: Card = { ...base, kind: "sheets", state: "connected", status: "connected", headline: "1 sheet linked", action: "upload" };
     show({ initial: [...CARDS, sheets], syncSheets: sync });
-    await act(async () => void fireEvent.click(within(card("sheets")).getByRole("button", { name: "Sync now" })));
+    await act(async () => void fireEvent.click(within(card("sheets")).getByRole("button", { name: "Check for new leads now" })));
     expect(within(card("sheets")).getByRole("status")).toHaveTextContent("It was just checked.");
     cleanup();
     show({ initial: [...CARDS, sheets], syncSheets: vi.fn(async () => ({ ok: false as const, error: "down" })) });
-    await act(async () => void fireEvent.click(within(card("sheets")).getByRole("button", { name: "Sync now" })));
+    await act(async () => void fireEvent.click(within(card("sheets")).getByRole("button", { name: "Check for new leads now" })));
     expect(within(card("sheets")).getByRole("alert")).toHaveTextContent("We could not start the sync.");
     cleanup();
     show({ initial: [...CARDS, sheets] });
-    expect(within(card("sheets")).queryByRole("button", { name: "Sync now" })).toBeNull();
+    expect(within(card("sheets")).queryByRole("button", { name: "Check for new leads now" })).toBeNull();
   });
   it("a Sheet card that already has a sheet linked says 'Manage' and goes to the same page", () => {
     const sheets: Card = { ...base, kind: "sheets", state: "connected", status: "connected", headline: "1 sheet linked", action: "upload" };
     show({ initial: [...CARDS, sheets] });
-    expect(within(card("sheets")).getByRole("link", { name: "Manage" }).getAttribute("href")).toBe("/app/tenants/T/import?source=sheet");
+    expect(within(card("sheets")).getByRole("link", { name: "Your lists" }).getAttribute("href")).toBe("/app/tenants/T/import?source=sheet");
   });
   it("every connected card says when its last lead came, and a card with none says so", () => {
     show();
-    expect(within(card("website")).getByText("Last lead 3 h ago · 12 this week")).toBeTruthy();
-    expect(within(card("whatsapp")).getByText("No lead yet")).toBeTruthy();
+    expect(within(card("website")).getByText("Working · Last lead 3 h ago · 12 this week")).toBeTruthy();
+    expect(within(card("whatsapp")).getByText("Connected. No leads yet.")).toBeTruthy();
     expect(within(card("meta")).queryByText(/Last lead/)).toBeNull();
   });
   it("Test: asks the card's own test, shows the API's sentence, reads the cards again; a refusal is in plain words", async () => {
@@ -333,7 +387,7 @@ describe("Lead source cards", () => {
   it("website: the snippet and the ready form link", async () => {
     reply = (b) => (b.op === "website" ? { ok: true, data: { snippet: "<script src=x></script>", formLink: "https://f.test/1" } } : { ok: true, data: CARDS });
     show();
-    fireEvent.click(within(card("website")).getByRole("button", { name: "Manage" }));
+    fireEvent.click(within(card("website")).getByRole("button", { name: "Change" }));
     expect(((await screen.findByLabelText("Website snippet")) as HTMLTextAreaElement).value).toBe("<script src=x></script>");
     expect((screen.getByLabelText("Ready form link") as HTMLInputElement).value).toBe("https://f.test/1");
   });
@@ -380,7 +434,7 @@ describe("Lead source cards", () => {
     expect(calls.some((c) => c.op === "website")).toBe(false); // nothing to read before it is on
     unmount();
     show();
-    fireEvent.click(within(card("website")).getByRole("button", { name: "Manage" }));
+    fireEvent.click(within(card("website")).getByRole("button", { name: "Change" }));
     expect(await screen.findByLabelText("Address for other tools (Zapier, Make, a form builder)")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Make a new address" }));
     expect(screen.getByText(/The old address stops working at once/)).toBeTruthy();
@@ -443,15 +497,15 @@ describe("Lead source cards", () => {
   it("IndiaMART Pull now: only when connected; says what came; a slow down is in plain words", async () => {
     const im = CARDS.map((c) => (c.kind === "indiamart" ? { ...c, state: "connected" as const, status: "connected" as const, problem: null, canTest: true, canDisconnect: true, testLabel: "Check my IndiaMART key" } : c));
     show();
-    expect(within(card("indiamart")).queryByRole("button", { name: "Pull now" })).toBeNull(); // needs attention: no pull
+    expect(within(card("indiamart")).queryByRole("button", { name: "Check for new leads now" })).toBeNull(); // needs attention: no pull
     cleanup();
     reply = (b) => (b.op === "pull" ? { ok: true, data: { fetched: 5, created: 3, merged: 1, invalid: 0, existing: 1, window_start: "a", window_end: "b" } } : { ok: true, data: im });
     show({ initial: im });
-    fireEvent.click(within(card("indiamart")).getByRole("button", { name: "Pull now" }));
+    fireEvent.click(within(card("indiamart")).getByRole("button", { name: "Check for new leads now" }));
     expect(await within(card("indiamart")).findByText("Fetched 5: 3 new, 1 merged, 0 invalid, 1 already had.")).toBeTruthy();
     expect(calls.map((c) => c.op)).toContain("pull");
     reply = (b) => (b.op === "pull" ? { ok: false, error: "slow" } : { ok: true, data: im });
-    fireEvent.click(within(card("indiamart")).getByRole("button", { name: "Pull now" }));
+    fireEvent.click(within(card("indiamart")).getByRole("button", { name: "Check for new leads now" }));
     expect(await within(card("indiamart")).findByText("IndiaMART lets you pull only once in a few minutes. Try again soon.")).toBeTruthy();
   });
   it("ads that open WhatsApp: off points to Integrations (nothing to test or disconnect); on shows the count and the cost box only", () => {
