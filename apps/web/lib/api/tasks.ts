@@ -150,6 +150,7 @@ export function parseTask(json: unknown): TaskOut {
     pause_reason: pause,
     progress: parseProgress(x.progress),
     plan_sha256: sha,
+    ...(x.employee_id === null || typeof x.employee_id === "string" ? employeeOf(x.employee_id) : {}),
     simulated: simulated(x),
     wording: draft(x),
     created_at: iso(x.created_at, "created_at"),
@@ -157,6 +158,8 @@ export function parseTask(json: unknown): TaskOut {
     finished_at: optIso(x.finished_at, "finished_at"),
   };
 }
+/** Who has the task (an extra of the row, LENIENT: a value that is not a uuid or null is "not known", never an error that would take the page down). */
+const employeeOf = (v: string | null): { employee_id?: string | null } => (v === null ? { employee_id: null } : /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(v) ? { employee_id: v.toLowerCase() } : {});
 
 export function parseTaskList(json: unknown): TaskOut[] {
   return list(json, "task list", 200).map(parseTask);

@@ -62,7 +62,14 @@ export function parseJob(json: unknown): Job {
     fix: fix ? { code: word(fix.code, "fix.code"), count: int(fix.count, "fix.count", 0, 1_000_000) } : null,
     planGate: gate ? oneOf(gate.code, PLAN_GATES, "plan_gate.code") : null,
     ...(x.speaks !== undefined ? { speaks: parseSpeaks(x.speaks) } : {}),
+    ...optUuid("employeeId", x.employee_id),
+    ...optUuid("assignId", x.assign_id),
   };
+}
+/** An extra of a row, LENIENT like `parseSpeaks`: null stays null, a uuid is kept, anything else (or nothing) is left out = "not known". */
+function optUuid<K extends string>(key: K, v: unknown): { [P in K]?: string | null } {
+  if (v === null) return { [key]: null } as { [P in K]?: string | null };
+  return typeof v === "string" && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(v) ? ({ [key]: v.toLowerCase() } as { [P in K]?: string | null }) : {};
 }
 /** One row of a list the API sends that this screen cannot read is left out (logged), never a failed page: the owner sees the other jobs (staging walk, 20 Nov). */
 function rows<T>(items: readonly unknown[], one: (row: unknown) => T, what: string): T[] {

@@ -26,6 +26,18 @@ describe("jobs: what the API sends", () => {
     expect(parseJobs({ items: [wire] })).toHaveLength(1);
     expect(parseJobs([wire])).toHaveLength(1);
   });
+  it("who has the job (C1, 2 Dec): employee_id and assign_id are kept when they are a uuid or null, and left out (not known) when absent or odd, never an error", () => {
+    const E = "11111111-2222-4333-8444-555555555555";
+    const A = "aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee";
+    expect(parseJob({ ...wire, employee_id: E, assign_id: A })).toMatchObject({ employeeId: E, assignId: A });
+    expect(parseJob({ ...wire, employee_id: null, assign_id: null })).toMatchObject({ employeeId: null, assignId: null });
+    const none = parseJob(wire);
+    expect("employeeId" in none).toBe(false);
+    expect("assignId" in none).toBe(false);
+    const odd = parseJob({ ...wire, employee_id: "not-an-id", assign_id: 7 });
+    expect("employeeId" in odd).toBe(false);
+    expect("assignId" in odd).toBe(false);
+  });
   it("payment_reminders is v1.1: the closed list keeps the word and a job of that kind still parses (nothing relies on one being there)", () => {
     expect(JOB_KINDS).toContain("payment_reminders");
     expect(parseJob({ ...wire, kind: "payment_reminders" }).kind).toBe("payment_reminders");

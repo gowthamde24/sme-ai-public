@@ -9,7 +9,7 @@ import { JobPage } from "@/components/v2/app/jobs/detail/JobPage";
 import { AssignPicker } from "@/components/v2/app/employees/LazyAssignPicker";
 import { SampleChip } from "@/components/v2/app/jobs/SampleChip";
 import type { JobPageActions, WhoExtra } from "@/components/v2/app/jobs/detail/types";
-import { pageMain } from "@/components/v2/app/ui";
+import { mutedText, pageMain } from "@/components/v2/app/ui";
 import { BRAND_NAME } from "@/design/brand";
 import { wordsFor } from "@/i18n/app-words";
 import { getLang } from "@/i18n/get-lang";
@@ -99,11 +99,12 @@ export default async function JobRoute({ params }: PageProps<"/app/tenants/[tena
         {detail.job.sample ? <SampleChip words={words} note className="ml-2" /> : null}
       </nav>
       <JobPage detail={detail} words={words} base={base} lang={lang} ago={agoOf(detail.job.lastRunAt, clock())} actions={actions} allSettingsHref={ALL_SETTINGS[detail.job.kind] ? `${base}${ALL_SETTINGS[detail.job.kind]}` : null} whoExtra={whoExtra} />
-      {assignable ? (
+      {assignable && detail.job.assignId ? (
         <div className="mt-6 max-w-3xl">
-          <AssignPicker words={wordsFor(lang, ["asg."])} employees={assignable} assign={assignEmployeeAction.bind(null, tenantId, "job", jobId)} />
+          <AssignPicker words={wordsFor(lang, ["asg."])} employees={assignable} assign={assignEmployeeAction.bind(null, tenantId, "job", detail.job.assignId)} current={detail.job.employeeId} />
         </div>
       ) : null}
+      {assignable && detail.job.assignId === null ? <p className={`${mutedText} mt-6 max-w-3xl`}>{wordsFor(lang, ["asg.job.first"])["asg.job.first"]}</p> : null}
     </main>
   );
 }

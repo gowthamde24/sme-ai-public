@@ -338,6 +338,23 @@ describe("the live panel", () => {
     expect(screen.getByRole("alert")).toHaveTextContent("Not sent. Your assistant cannot take a price, a threat, a secret or a login as a whisper. Say it another way.");
     expect(screen.getByRole("alert")).not.toHaveTextContent("may have ended");
   });
+  it("each reason of a refused note has its own sentence; honesty says the assistant always tells it is an AI, and an unknown group falls back to the general one", async () => {
+    const lines: [string, RegExp][] = [["honesty", /always says it is an AI/], ["price", /cannot give your assistant a price/], ["pressure", /threaten the person/], ["secret", /a code, a PIN, a password/], ["scam", /bank, an office or another company/], ["advice", /medical or money advice/]];
+    for (const [why, rx] of lines) {
+      const c = controls({ whisper: vi.fn(async () => ({ ok: false as const, error: "not_accepted", why })) });
+      const { unmount } = render(<LiveControls words={W} {...c} />);
+      fireEvent.change(screen.getByLabelText("Whisper to your assistant"), { target: { value: "x" } });
+      await act(async () => void fireEvent.click(screen.getByRole("button", { name: "Whisper" })));
+      expect(screen.getByRole("alert")).toHaveTextContent(rx);
+      expect(screen.getByRole("alert")).toHaveTextContent(/^Not sent\./);
+      unmount();
+    }
+    const c = controls({ whisper: vi.fn(async () => ({ ok: false as const, error: "not_accepted", why: "weird" })) });
+    render(<LiveControls words={W} {...c} />);
+    fireEvent.change(screen.getByLabelText("Whisper to your assistant"), { target: { value: "x" } });
+    await act(async () => void fireEvent.click(screen.getByRole("button", { name: "Whisper" })));
+    expect(screen.getByRole("alert")).toHaveTextContent("Your assistant cannot take a price, a threat, a secret or a login as a whisper");
+  });
   it("a refused whisper is not listed and does not read the page", async () => {
     nav.refresh.mockClear();
     const bad = controls({ whisper: vi.fn(async () => ({ ok: false as const, error: "not_here" })) });

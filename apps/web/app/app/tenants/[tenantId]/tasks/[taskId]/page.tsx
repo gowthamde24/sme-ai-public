@@ -73,7 +73,7 @@ export default async function TaskRoute({ params }: PageProps<"/app/tenants/[ten
       </div>
       {assignable ? (
         <div className="mt-6 max-w-3xl">
-          <AssignPicker words={wordsFor(lang, ["asg."])} employees={assignable} assign={assignEmployeeAction.bind(null, tenantId, "task", taskId)} />
+          <AssignPicker words={wordsFor(lang, ["asg."])} employees={assignable} assign={assignEmployeeAction.bind(null, tenantId, "task", taskId)} current={task.employee_id} />
         </div>
       ) : null}
     </main>

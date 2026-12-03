@@ -8,7 +8,7 @@ import { AssignPicker, type Assign } from "./AssignPicker";
 const W = Object.fromEntries(Object.entries(appDict("en") as Record<string, string>).filter(([k]) => k.startsWith("asg.")));
 const EMPS = [{ id: "e1", name: "Anu", roleTitle: "Collections" }, { id: "e2", name: "Bala", roleTitle: null }];
 afterEach(cleanup);
-const draw = (assign: Assign) => render(<AssignPicker words={W} employees={EMPS} assign={assign} />);
+const draw = (assign: Assign, current?: string | null) => render(<AssignPicker words={W} employees={EMPS} assign={assign} current={current} />);
 const choose = (v: string) => fireEvent.change(screen.getByLabelText("AI employee"), { target: { value: v } });
 const press = () => act(async () => void fireEvent.click(screen.getByRole("button", { name: "Save" })));
 
@@ -53,5 +53,26 @@ describe("Who does it", () => {
     assign.mockResolvedValueOnce({ ok: true, employeeId: "e2" });
     await press();
     expect(screen.queryByRole("alert")).toBeNull();
+  });
+  it("when the page knows who has it, it says so and preselects it (an employee, or null = the main assistant)", () => {
+    const first = draw(vi.fn(), "e2");
+    expect(screen.getByLabelText("AI employee")).toHaveValue("e2");
+    expect(screen.getByText("Now: Bala.")).toBeInTheDocument();
+    expect(screen.queryByText(/does not show who does it now/)).toBeNull();
+    first.unmount();
+    draw(vi.fn(), null);
+    expect(screen.getByLabelText("AI employee")).toHaveValue("main");
+    expect(screen.getByText("Now: The main assistant.")).toBeInTheDocument();
+  });
+  it("an employee that is not in the list (paused or removed) is said as such, and nothing is preselected", () => {
+    draw(vi.fn(), "gone-id");
+    expect(screen.getByLabelText("AI employee")).toHaveValue("");
+    expect(screen.getByText(/paused or removed/)).toBeInTheDocument();
+  });
+  it("after a save the Now line follows the choice", async () => {
+    draw(vi.fn(async () => ({ ok: true as const, employeeId: "e1" })), null);
+    choose("e1");
+    await press();
+    expect(screen.getByText("Now: Anu.")).toBeInTheDocument();
   });
 });

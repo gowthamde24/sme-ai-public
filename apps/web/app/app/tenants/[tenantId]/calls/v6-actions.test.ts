@@ -88,9 +88,12 @@ describe("Whisper", () => {
     expect(await whisperCallAction(T, C, "Hi")).toEqual({ ok: false, error: "not_available" });
     expect(h.whisper).not.toHaveBeenCalled();
   });
-  it("a note the API refuses by its word list (422 whisper_not_accepted) is its own closed answer, whatever the reason", async () => {
-    h.whisper.mockRejectedValueOnce(new ApiRequestError(422, "whisper_not_accepted", "x"));
-    expect(await whisperCallAction(T, C, "Tell them the price is 500")).toEqual({ ok: false, error: "not_accepted" });
+  it("a note the API refuses (422 whisper_not_accepted) is its own closed answer; the API's reason picks one of six groups, an unknown or missing reason is the general one", async () => {
+    const cases: [string | undefined, string][] = [["price", "price"], ["honesty_or_consent", "honesty"], ["threat", "pressure"], ["pressure", "pressure"], ["debt", "pressure"], ["secret", "secret"], ["credential", "secret"], ["scam", "scam"], ["medical", "advice"], ["money_advice", "advice"], ["something_new", "other"], [undefined, "other"], ["constructor", "other"]];
+    for (const [reason, why] of cases) {
+      h.whisper.mockRejectedValueOnce(new ApiRequestError(422, "whisper_not_accepted", "x", reason));
+      expect(await whisperCallAction(T, C, "Tell them the price is 500")).toEqual({ ok: false, error: "not_accepted", why });
+    }
   });
   it("says the API's refusals in closed words", async () => {
     h.whisper.mockRejectedValueOnce(new ApiRequestError(409, "call_not_here", "x"));

@@ -156,3 +156,14 @@ describe("the tasks API calls", () => {
     await expect(getTask("t", T, ID)).rejects.toThrow(ApiContractError);
   });
 });
+
+describe("who has the task (C1, 2 Dec)", () => {
+  const E = "11111111-2222-4333-8444-555555555555";
+  it("employee_id is kept as a uuid or null, and left out (not known) when absent or odd", () => {
+    expect(parseTask({ ...TASK, employee_id: E }).employee_id).toBe(E);
+    expect(parseTask({ ...TASK, employee_id: null }).employee_id).toBeNull();
+    expect("employee_id" in parseTask(TASK)).toBe(false);
+    expect("employee_id" in parseTask({ ...TASK, employee_id: "x" })).toBe(false);
+    expect("employee_id" in parseTask({ ...TASK, employee_id: 5 })).toBe(false);
+  });
+});

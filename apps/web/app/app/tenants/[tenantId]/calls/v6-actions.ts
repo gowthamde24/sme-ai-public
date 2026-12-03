@@ -50,7 +50,15 @@ export async function approveCallQuoteAction(tenantId: string, quoteId: string, 
   }
 }
 
-export type WhisperResult = { ok: true } | { ok: false; error: "forbidden" | "empty" | "not_here" | "not_available" | "not_accepted" | "down" };
+/**
+ * `why` of a refused note (422 `whisper_not_accepted` + `reason`, C1 calls.md 2-3 Dec): the API's closed reason, put into six groups the screen has a sentence for. A reason the web does not know (or none) is `other`, the older general sentence.
+ * honesty = asks the AI to deny being an AI, to ignore a stop, to keep them on the line, or to hide the recording; price; pressure = threat, pressure, debt; secret = a code, PIN, card or login; scam = claiming to be a bank or an office, a prize, an app or a link; advice = medical or money advice.
+ */
+const WHISPER_WHY = ["honesty", "price", "pressure", "secret", "scam", "advice", "other"] as const;
+export type WhisperWhy = (typeof WHISPER_WHY)[number];
+const WHY_OF: Record<string, WhisperWhy> = { honesty_or_consent: "honesty", price: "price", threat: "pressure", pressure: "pressure", debt: "pressure", secret: "secret", credential: "secret", scam: "scam", medical: "advice", money_advice: "advice" };
+const whisperWhy = (reason: unknown): WhisperWhy => (typeof reason === "string" && Object.hasOwn(WHY_OF, reason) ? (WHY_OF[reason] as WhisperWhy) : "other");
+export type WhisperResult = { ok: true } | { ok: false; error: "forbidden" | "empty" | "not_here" | "not_available" | "down" } | { ok: false; error: "not_accepted"; why: WhisperWhy };
 export async function whisperCallAction(tenantId: string, callId: string, text: unknown): Promise<WhisperResult> {
   if (!designV6()) return { ok: false, error: "not_available" };
   if (!isCanonicalUuid(tenantId) || !isCanonicalUuid(callId)) return { ok: false, error: "forbidden" };
@@ -65,7 +73,7 @@ export async function whisperCallAction(tenantId: string, callId: string, text: 
   } catch (error) {
     if (error instanceof ApiAuthError) redirect("/login");
     if (error instanceof ApiRequestError) {
-      if (error.code === "whisper_not_accepted") return { ok: false, error: "not_accepted" }; // 422: a note the goal word list refuses (a price, a threat, a secret, a credential); the API's reason is not shown
+      if (error.code === "whisper_not_accepted") return { ok: false, error: "not_accepted", why: whisperWhy(error.reason) }; // 422: nothing was sent; the closed reason picks the sentence
       if (error.code === "call_not_here" || error.status === 409) return { ok: false, error: "not_here" };
       if (error.status === 403) return { ok: false, error: "forbidden" };
       if (error.status === 404 || error.status === 405) return { ok: false, error: "not_available" };

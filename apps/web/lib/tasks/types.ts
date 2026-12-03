@@ -59,6 +59,8 @@ export type TaskOut = {
   plan_sha256: string | null;
   /** Where the plan came from (C1, 14 Nov): `conversation` = made in a chat or Talk live (its yes lives there, never a Needs-you item); `screen` = typed or Lead Desk. Absent from an older API. */
   origin?: "screen" | "conversation";
+  /** The AI employee that makes this task's calls (C1, 2 Dec): a uuid, or null = the main assistant. Absent from an older API (nothing is known). */
+  employee_id?: string | null;
   simulated: boolean;
   wording: "draft";
   created_at: string;

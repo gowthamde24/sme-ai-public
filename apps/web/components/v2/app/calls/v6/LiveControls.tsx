@@ -10,7 +10,7 @@ import { makeT, type Words } from "../../words";
 export type LiveControlsProps = {
   words: Words;
   /** Whisper (Owner, Admin): the server action; null = not drawn */
-  whisper: ((text: string) => Promise<{ ok: true } | { ok: false; error: string }>) | null;
+  whisper: ((text: string) => Promise<{ ok: true } | { ok: false; error: string; why?: string }>) | null;
   /** End call (Owner, Admin) */
   end: (() => Promise<{ ok: true } | { ok: false; error: string }>) | null;
   /** Take over (Owner, Admin, only where the API says this call can be taken over) */
@@ -26,7 +26,7 @@ export function LiveControls({ words, whisper, end, takeOver, ringing }: LiveCon
   const t = makeT(words);
   const [text, setText] = React.useState("");
   const [sent, setSent] = React.useState<"idle" | "ok" | "err">("idle");
-  const [refused, setRefused] = React.useState(false); // the API would not take this note (a price, a threat, a secret or a login): a plain sentence of its own, not "the call may have ended"
+  const [refused, setRefused] = React.useState<string | null>(null); // the API would not take this note: the sentence for its reason (honesty, price, pressure, secret, scam, advice, or the general one), never "the call may have ended"
   // what was whispered in this panel (the API keeps the last five for the call, so the list does the same): the page cannot show them back, and a person who typed one wants to see it went
   const [said, setSaid] = React.useState<{ at: string; text: string }[]>([]);
   const router = useRouter();
@@ -47,7 +47,7 @@ export function LiveControls({ words, whisper, end, takeOver, ringing }: LiveCon
             start(async () => {
               const r = await whisper(words).catch(() => ({ ok: false as const, error: "down" }));
               setSent(r.ok ? "ok" : "err");
-              setRefused(!r.ok && r.error === "not_accepted");
+              setRefused(!r.ok && r.error === "not_accepted" ? (("why" in r && r.why) || "other") : null);
               if (r.ok) {
                 setText("");
                 setSaid((l) => [...l.slice(-4), { at: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }), text: words }]);
@@ -75,7 +75,7 @@ export function LiveControls({ words, whisper, end, takeOver, ringing }: LiveCon
           ) : null}
           {sent === "err" ? (
             <p role="alert" className="m-0 text-sm font-medium text-red-text">
-              {t(refused ? "calls6.whisper.err.not_accepted" : "calls6.whisper.err")}
+              {t(refused === null ? "calls6.whisper.err" : refused !== "other" && words[`calls6.whisper.err.${refused}`] ? `calls6.whisper.err.${refused}` : "calls6.whisper.err.not_accepted")}
             </p>
           ) : null}
           {said.length > 0 ? (
