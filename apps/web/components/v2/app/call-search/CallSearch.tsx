@@ -134,7 +134,7 @@ export function CallSearch({ words, lang, base, search, keptHref }: { words: Wor
                   </li>
                 ))}
               </ul>
-              {hit.moreMatches > 0 ? <p className="m-0 text-sm text-muted">{t("cs.more_lines", { n: String(hit.moreMatches) })}</p> : null}
+              {hit.moreMatches > 0 ? <p className="m-0 text-sm text-muted">{hit.moreMatches === 1 ? t("cs.more_line") : t("cs.more_lines", { n: String(hit.moreMatches) })}</p> : null}
               <a href={`${base}/calls/${hit.callId}`} className={`${link} !min-h-11`}>{t("cs.open_call")}</a>
             </li>
           ))}

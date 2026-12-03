@@ -155790,17 +155790,6 @@
    "kn": "draft"
   }
  },
- "sg.tr.days.d": {
-  "en": "Call text older than this is deleted. The call, its summary, the answers it captured, the result, the length and the cost stay.",
-  "te": "దీని కంటే పాత కాల్ మాటలు తీసేస్తారు. కాల్, దాని సారాంశం, తీసుకున్న జవాబులు, ఫలితం, సమయం, ఖర్చు అలాగే ఉంటాయి.",
-  "hi": "इससे पुरानी कॉल की बातें हटा दी जाती हैं। कॉल, उसका सारांश, ली गई जानकारी, नतीजा, अवधि और ख़र्च बने रहते हैं।",
-  "kn": "ಇದಕ್ಕಿಂತ ಹಳೆಯ ಕರೆಯ ಮಾತುಗಳನ್ನು ತೆಗೆಯಲಾಗುತ್ತದೆ. ಕರೆ, ಅದರ ಸಾರಾಂಶ, ಪಡೆದ ಉತ್ತರಗಳು, ಫಲಿತಾಂಶ, ಅವಧಿ, ಖರ್ಚು ಹಾಗೇ ಇರುತ್ತವೆ.",
-  "status": {
-   "te": "draft",
-   "hi": "draft",
-   "kn": "draft"
-  }
- },
  "sg.tr.forever": {
   "en": "Until you delete your workspace",
   "te": "మీరు మీ వర్క్‌స్పేస్ తీసేసే వరకు",
@@ -156224,6 +156213,28 @@
   "te": "{m} నిమిషాలు {s} సెకన్లు",
   "hi": "{m} मिनट {s} सेकंड",
   "kn": "{m} ನಿಮಿಷ {s} ಸೆಕೆಂಡ್",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "sg.tr.stays": {
+  "en": "Only the words are deleted. The call, its summary, the answers it captured, the result, the length and the cost stay.",
+  "te": "మాటలు మాత్రమే తీసేస్తారు. కాల్, దాని సారాంశం, తీసుకున్న జవాబులు, ఫలితం, సమయం, ఖర్చు అలాగే ఉంటాయి.",
+  "hi": "सिर्फ़ बातें हटाई जाती हैं। कॉल, उसका सारांश, ली गई जानकारी, नतीजा, अवधि और ख़र्च बने रहते हैं।",
+  "kn": "ಮಾತುಗಳನ್ನು ಮಾತ್ರ ತೆಗೆಯಲಾಗುತ್ತದೆ. ಕರೆ, ಅದರ ಸಾರಾಂಶ, ಪಡೆದ ಉತ್ತರಗಳು, ಫಲಿತಾಂಶ, ಅವಧಿ, ಖರ್ಚು ಹಾಗೇ ಇರುತ್ತವೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "cs.more_line": {
+  "en": "and 1 more line in this call",
+  "te": "ఈ కాల్‌లో ఇంకా 1 లైన్",
+  "hi": "इस कॉल में और 1 पंक्ति",
+  "kn": "ಈ ಕರೆಯಲ್ಲಿ ಇನ್ನೂ 1 ಸಾಲು",
   "status": {
    "te": "draft",
    "hi": "draft",

@@ -41,6 +41,15 @@ describe("Search inside calls", () => {
     expect(screen.getByText("Ravi")).toBeInTheDocument();
     expect([...document.querySelectorAll("mark")].map((m) => m.textContent)).toEqual(["silk", "saree", "silk", "saree"]);
     expect(screen.getByText("and 2 more lines in this call")).toBeInTheDocument();
+    cleanup();
+    draw(vi.fn(async () => ({ ok: true as const, page: page({ items: [hit({ moreMatches: 1 })] }) })));
+    type("silk");
+    await go();
+    expect(screen.getByText("and 1 more line in this call")).toBeInTheDocument();
+    cleanup();
+    draw(vi.fn(async () => ({ ok: true as const, page: page({ items: [hit({ matches: [{ i: 3, who: "caller", text: "I want a silk saree", textEn: null }, { i: 4, who: "assistant", text: "Yes, silk sarees are here", textEn: null }], moreMatches: 2 })] }) })));
+    type("silk saree");
+    await go();
     expect(screen.getByRole("link", { name: "Open the call" })).toHaveAttribute("href", `/app/tenants/t1/calls/${C1}`);
     expect(screen.getByText(/Caller:/)).toBeInTheDocument();
     expect(screen.getByText(/Assistant:/)).toBeInTheDocument();

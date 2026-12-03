@@ -18,10 +18,12 @@ describe("How long call text is kept", () => {
   it("C1's honest line, five choices (keep, then 30, 90, 180, 365 days), the current one ticked, Save off until something changes", () => {
     draw(R(null));
     expect(screen.getByText(/Words said on calls are kept until you delete your workspace, unless you choose to delete them after 30, 90, 180 or 365 days\. Summaries and notes are not deleted\./)).toBeInTheDocument();
-    expect(radios().map((r) => r.closest("label")?.textContent?.split(/(?=The usual|Call text)/)[0].replace("Recommended", "").trim())).toEqual(["Keep until I delete my workspace", "Delete after 30 days", "Delete after 90 days", "Delete after 180 days", "Delete after 365 days"]);
+    expect(radios().map((r) => r.closest("label")?.textContent?.split(/(?=The usual)/)[0].trim())).toEqual(["Keep until I delete my workspace", "Delete after 30 days", "Delete after 90 days", "Delete after 180 days", "Delete after 365 days"]);
     expect(radios().map((r) => r.checked)).toEqual([true, false, false, false, false]);
     expect(saveBtn()).toBeDisabled();
     expect(screen.queryByRole("note")).toBeNull();
+    expect(screen.queryByText("Recommended")).toBeNull(); // a shorter time is the owner's own call: no mark
+    expect(screen.getByText("Only the words are deleted. The call, its summary, the answers it captured, the result, the length and the cost stay.")).toBeInTheDocument();
   });
   it("a current limit is ticked", () => {
     draw(R(180));

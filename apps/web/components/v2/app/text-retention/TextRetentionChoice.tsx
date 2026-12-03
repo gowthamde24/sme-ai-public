@@ -48,13 +48,13 @@ export function TextRetentionChoice({ words, initial, canEdit, save }: { words: 
             <span className="min-w-0">
               <span className="block text-[16px] font-semibold text-ink">
                 {v === FOREVER ? t("sg.tr.forever.pick") : t("sg.tr.days.pick", { n: v })}
-                {v === FOREVER ? <b data-part="recommended" className="ml-2 text-sm font-semibold text-brand-text">{t("sg.v.recommended")}</b> : null}
               </span>
-              <span className="block text-sm text-muted">{v === FOREVER ? t("sg.tr.forever.d") : t("sg.tr.days.d")}</span>
+              {v === FOREVER ? <span className="block text-sm text-muted">{t("sg.tr.forever.d")}</span> : null}
             </span>
           </label>
         ))}
       </div>
+      <p data-part="retention-stays" className={`${fieldHelp} m-0`}>{t("sg.tr.stays")}</p>
       {deletesNow ? (
         <p data-part="retention-warn" role="note" className={`${fieldHelp} m-0 font-medium text-ink`}>
           {t("sg.tr.warn", { n: String(days) })}
