@@ -2,9 +2,11 @@
 "listening"). About a moment and a half after the closing line has played, unless the other person
 starts to speak; then they are answered. Nothing more is said by the end itself."""
 
+# ruff: noqa: E501
 from __future__ import annotations
 
 import asyncio
+import dataclasses
 import time
 from typing import Any
 
@@ -17,11 +19,13 @@ from app.telephony.phone_llm import PhoneLlm
 from tests.test_dv_browser_voice import TENANT, USER, FakeSocket, arun, fake_parts, until
 
 
-def _practice(*pieces: str, grace: float = 0.4) -> tuple[PracticeCallSession, FakeSocket]:
+def _practice(*pieces: str, grace: float = 0.4, heard: str = "Okay, I will come tomorrow.") -> tuple[PracticeCallSession, FakeSocket]:
+    """`heard`: what the caller says. A statement by default: a goodbye is allowed after a turn that is not a question (3 Dec 2026)."""
     sock = FakeSocket()
     limits = Limits(greeting=False)
+    parts = dataclasses.replace(fake_parts(llm=FakeLlm(pieces)), stt_for=lambda language: FakeStt(heard, silence_ms=300))
     session = PracticeCallSession(
-        sock, fake_parts(llm=FakeLlm(pieces)), tenant_id=TENANT, user_id=USER, language="en",
+        sock, parts, tenant_id=TENANT, user_id=USER, language="en",
         limits=limits, ledger=Ledger(limits), usage=Usage(),
     )
     session.CLOSE_GRACE_S = grace

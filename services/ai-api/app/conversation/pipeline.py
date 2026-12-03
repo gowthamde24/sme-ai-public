@@ -16,6 +16,7 @@ from __future__ import annotations
 
 import asyncio
 import logging
+import re
 import time
 import unicodedata
 from collections.abc import AsyncIterator, Callable
@@ -120,6 +121,7 @@ class Conversation:
         self.filler_wanted: Callable[[str], bool] | None = None
         self.filler_line_ok: Callable[[str], bool] | None = None
         # called right before each reply is requested from the model (2 Dec 2026: the owner's whisper typed during a reply must be in the very next reply, not wait for the caller's next turn)
+        self.whisper_notes: list[str] = []   # the notes of the reply being requested (set by before_reply): its FIRST sentence is checked against them, and said again once if it does not do them
         self.before_reply: Callable[[], str | None] | None = None   # runs right before the model is asked; a text it returns is added to the LAST user message of THIS request only (3 Dec 2026: the phone's whisper)
         self._said_to_us = ""
         self.router = router or (lambda text, tools, turn: route(text, tools_available=tools, turn_number=turn))   # the browser session routes by the conversational assistant's intent (job EA)
@@ -545,6 +547,7 @@ class Conversation:
             tm.llm_request_at = self.clock()
             raw = 0   # what the model wrote before its labels were taken out
             extra = self.before_reply() if self.before_reply is not None else None
+            notes, self.whisper_notes = list(self.whisper_notes), []
             if extra and messages and messages[-1].get("role") == "user":
                 # 3 Dec 2026 (the owner's whisper 'ask how he is' was in the system prompt of the reply and the model did not do it): an instruction for ONE reply sits where the model reads it last, in the request's last user message
                 messages = [*messages[:-1], {**messages[-1], "content": f"{messages[-1]['content']}\n\n{extra}"}]
@@ -559,7 +562,10 @@ class Conversation:
                     yield text
 
             # 2 Dec 2026: a {tag} the model puts in front of a line ({ask_visit}) is never spoken, shown or kept (app/speakable.py), whatever it is called
-            async for delta in speakable.filtered(counted(spec.stream() if spec is not None else self.llm.stream(self.session.system, messages, model)), channel="voice"):
+            source = spec.stream() if spec is not None else self.llm.stream(self.session.system, messages, model)
+            if notes and extra:
+                source = self._whispered_source(source, notes, messages, model)   # ONLY a reply that carries a note: no extra model call and no wait on any other reply
+            async for delta in speakable.filtered(counted(source), channel="voice"):
                 if tm.first_token_at is None:
                     tm.first_token_at = self.clock()
                 parts.append(delta)
@@ -577,6 +583,76 @@ class Conversation:
         finally:
             tm.reply_text = "".join(parts)
             await queue.put(None)
+
+    WHISPER_SENTENCE_END = re.compile(r"[.?!।\n]")
+    WHISPER_CHECK_S = 2.5   # the check never holds a reply longer than this: a check that is late is taken as passed
+    WHISPER_CHECK_SYSTEM = (
+        "You check ONE sentence of a phone assistant against an instruction its owner gave for this reply. Answer with exactly one word: YES or NO. "
+        "YES when the sentence does what the instruction asks (it asks that question, says that thing, or the instruction is only about how to talk and the sentence does not break it). "
+        "NO when the sentence does not do it, even if it is polite and on the subject. Judge the meaning, in any language."
+    )
+
+    async def _read_first_sentence(self, it: AsyncIterator[str]) -> tuple[list[str], bool]:
+        """The pieces of a stream up to the end of its first sentence (labels do not count as text), and whether the stream ended."""
+        pieces: list[str] = []
+        while True:
+            try:
+                piece = await it.__anext__()
+            except StopAsyncIteration:
+                return pieces, True
+            pieces.append(piece)
+            if self.WHISPER_SENTENCE_END.search(speakable.without_labels("".join(pieces), channel="voice")):
+                return pieces, False
+
+    async def _first_sentence_ok(self, first: str, notes: list[str]) -> bool:
+        """A cheap model check of the first spoken sentence against the notes (fast model, a one-word answer). Late, failed or unclear: passed (the reply is never held for a check)."""
+        if not first.strip():
+            return True
+        prompt = "Owner's instruction(s) for this reply:\n" + "\n".join(f"- {n}" for n in notes) + f"\n\nThe reply's first sentence:\n{first}\n\nDoes the sentence do what the instruction asks? Answer YES or NO."
+
+        async def ask() -> str:
+            text = ""
+            async for delta in getattr(self.llm, "raw", self.llm).stream(self.WHISPER_CHECK_SYSTEM, [{"role": "user", "content": prompt}], self.models["fast"]):   # (the bare model: never the phone's own triggers)
+                text += delta
+            return text
+
+        try:
+            answer = await asyncio.wait_for(ask(), self.WHISPER_CHECK_S)
+        except (TimeoutError, Exception):  # noqa: BLE001 - a check that cannot be made must never silence a reply
+            log.info("phone_whisper_check unavailable")
+            return True
+        return not answer.strip().upper().startswith("NO")
+
+    async def _whispered_source(self, first_source: AsyncIterator[str], notes: list[str], messages: list[dict[str, str]], model: str) -> AsyncIterator[str]:
+        """3 Dec 2026 (the owner's whisper must be done, not only asked): the first sentence of a reply that carries a note is held until it is finished, checked once, and if it does not do the note the reply is asked for
+        AGAIN once with a harder instruction; the second try is spoken whatever it says (logged as phone_whisper_followed / phone_whisper_retry / whisper_not_followed: closed words, never the note)."""
+        it = first_source.__aiter__()
+        pieces, ended = await self._read_first_sentence(it)
+        first = speakable.without_labels("".join(pieces), channel="voice").strip()
+        if getattr(self.llm, "fixed_reply", False):   # a fixed line of the phone (a refusal, the honest answer, a hand-over): nothing to check, nothing to ask again
+            log.info("phone_whisper_check result=skipped_fixed_line")
+        elif await self._first_sentence_ok(first, notes):
+            log.info("phone_whisper_check result=followed try=1")
+        else:
+            log.info("phone_whisper_check result=retry try=1")
+            aclose = getattr(it, "aclose", None)
+            if aclose is not None:
+                with suppress(Exception):
+                    await aclose()
+            hard = ("\n\n[RETRY: the first draft of this reply did NOT do the owner's instruction. The FIRST sentence of your reply MUST do exactly this, in the call's language, before anything else: "
+                    + " ".join(notes) + ". Write that sentence first, then continue as before.]")
+            retry_messages = [*messages[:-1], {**messages[-1], "content": messages[-1]["content"] + hard}] if messages and messages[-1].get("role") == "user" else messages
+            it = self.llm.stream(self.session.system, retry_messages, model).__aiter__()
+            pieces, ended = await self._read_first_sentence(it)
+            again = speakable.without_labels("".join(pieces), channel="voice").strip()
+            log.info("phone_whisper_check result=%s try=2", "followed" if await self._first_sentence_ok(again, notes) else "whisper_not_followed")
+        for piece in pieces:
+            yield piece
+        while not ended:
+            try:
+                yield await it.__anext__()
+            except StopAsyncIteration:
+                break
 
     async def _consume(self, queue: asyncio.Queue[str | None], tm: TurnTimings, epoch: int) -> None:
         rate = int(getattr(self.tts, "sample_rate", 24000) or 24000)

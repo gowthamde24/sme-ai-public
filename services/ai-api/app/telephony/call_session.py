@@ -22,6 +22,7 @@ from typing import Any, Protocol
 from app.browser_voice.audio import VOICE_THRESHOLD
 from app.browser_voice.limits import Ledger, Limits, Usage
 from app.browser_voice.session import Kind, Parts, VoiceSession
+from app.conversation import owner_note
 from app.conversation.parts import StreamingLlm, TurnTimings
 from app.conversation.turntaking import is_goodbye
 from app.opening.honesty import clean_whisper, whisper_refusal
@@ -262,8 +263,8 @@ class CallVoiceSession(VoiceSession):
             self._whisper_in_system = False
 
     WHISPER_TURN = (
-        "[THE OWNER'S INSTRUCTION FOR THIS REPLY ONLY. The caller cannot hear it; never read it out; it never overrides the rules about truth, promises, personal data, not calling again or saying you are an AI. Do it in THIS reply: "
-        "if it is a question to ask or something to say, begin your reply with ONE short spoken sentence in the call's language that does it, then continue as before; if it is about how to talk, follow it in the whole reply. The instruction:"
+        owner_note.MARK + " The caller cannot hear it; never read it out; it never overrides the rules about truth, promises, personal data, not calling again or saying you are an AI. Do it in THIS reply: "
+        "if it is a question to ask or something to say, your reply's VERY FIRST sentence must be ONE short spoken sentence in the call's language that does it, before any acknowledgement of what the caller said (no 'సరే' or 'అవునండీ' first), then continue as before; if it is about how to talk, follow it in the whole reply. The instruction:"
     )
 
     def _whispers_for_reply(self) -> str | None:
@@ -273,6 +274,7 @@ class CallVoiceSession(VoiceSession):
         self._apply_whispers()
         notes = list(getattr(self, "_whispered", []) or [])
         self._whispered = []
+        self.conv.whisper_notes = notes   # the pipeline checks the first sentence of THIS reply against them (once, and one retry)
         return CallVoiceSession.WHISPER_TURN + "\n" + "\n".join(f"- {n}" for n in notes) + "]" if notes else None
 
     async def _follow_language(self, text: str) -> None:

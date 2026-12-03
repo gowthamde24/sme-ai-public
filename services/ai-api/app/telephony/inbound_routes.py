@@ -258,8 +258,9 @@ def phone_parts(bv: BrowserVoice, business: str, language: str, llm_choice: str,
     def opening_for(lang: str) -> str:
         return call_opening(lang, business=business, assistant=assistant, training=training, say_ai=say_ai, outbound=outbound, introduction=introduction(), recording_notice=recording_notice, monitor_notice=monitor_notice)
 
+    @persona.stable_per_language
     def goal_prompt(lang: str) -> str:
-        """An outbound GOAL call is not an enquiry call (11 Nov 2026): its own prompt, the goal first and the hard rules above everything."""
+        """An outbound GOAL call is not an enquiry call (11 Nov 2026): its own prompt, the goal first and the hard rules above everything. Built once per language: asking again must give the same text (the provider's prompt cache)."""
         assert outbound is not None and outbound.goal is not None  # noqa: S101 - the caller checks
         return persona.outbound_goal_prompt(business=business, assistant=assistant or persona.DEFAULT_ASSISTANT, language=lang, goal=outbound.goal, tone=outbound.tone, opening=opening_for(lang),
                                            introduced_as=introduce_mod.phrase(lang, introduction()), person_name=outbound.person_name, person_gender=outbound.person_gender,

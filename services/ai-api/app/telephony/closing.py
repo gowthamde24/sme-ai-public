@@ -179,3 +179,64 @@ def nothing_more(text: str) -> bool:
         else:
             return False
     return said_nothing or _THANKS.search(text) is not None
+
+
+# ---- a goodbye only after a turn that is not a question (3 Dec 2026, the owner's second Bhavani call: the caller asked 'కాస్ట్ చెప్తారా?' and the answer came with 'సరే, thank you, bye!' and a hang-up) -------------------------
+_QUESTION_WORDS = re.compile(
+    r"\?|\b(?:what|how|when|where|who|whom|whose|why|which|do you|can you|could you|will you|would you|is it|are you|is there|are there)\b|"
+    r"ఎంత|ఏమిటి|ఏంటి|ఎక్కడ|ఎప్పుడు|ఎలా|ఎందుకు|ఎవరు|ఏమి|ఏది|ఏ రోజు|ఎన్ని|"
+    r"क्या|कितना|कितने|कितनी|कब|कहाँ|कहां|कैसे|कौन|क्यों|कौनसा|"
+    r"ಎಷ್ಟು|ಎಲ್ಲಿ|ಯಾವಾಗ|ಹೇಗೆ|ಏನು|ಯಾರು|ಯಾಕೆ|"
+    r"எவ்வளவு|எப்போது|எங்கே|எப்படி|என்ன|ஏன்|யார்|"
+    r"എത്ര|എപ്പോൾ|എവിടെ|എങ്ങനെ|എന്ത്|ആര്|എന്തിന്|"
+    r"किती|केव्हा|कुठे|कसे|काय|कोण|का\b",
+    re.IGNORECASE)
+_ASKING_END = re.compile(r"(?:ఉందా|ఉన్నాయా|ఉన్నారా|ఉంటుందా|ఉంటాయా|చెప్తారా|చెప్పగలరా|చెబుతారా|కావాలా|వస్తారా|వస్తుందా|అవుతుందా|అవుతాయా|ఇస్తారా|చేస్తారా|ఎంతా|అవునా)\s*[.!]?\s*$")   # Telugu question words that end an utterance (a bare closing vowel is NOT one: అనుకుంటా, వస్తా are statements)
+
+
+def is_question(text: str) -> bool:
+    """Is what the caller just said a question (a question mark, a question word in any call language, or a Telugu question ending)? A wrong 'yes' only keeps the call open one more turn, so it errs that way."""
+    t = (text or "").strip()
+    if not t or nothing_more(t):
+        return False
+    return _QUESTION_WORDS.search(t) is not None or _ASKING_END.search(t) is not None
+
+
+def _trim_ack(head: str) -> str:
+    """What stays of a reply once its goodbye is cut off: no comma left hanging, and no one-or-two-word 'సరే,' / 'okay,' left standing alone at the end."""
+    out = head.rstrip(" ,;:-–—\n")
+    ends = list(re.finditer(r"[.?!।]\s*", out))
+    tail = out[ends[-1].end():] if ends else out
+    if len(tail.split()) <= 2 and (ends or len(out.split()) <= 2):
+        return out[: ends[-1].end()].rstrip() if ends else ""
+    return out
+
+
+class GoodbyeStripper:
+    """The model's reply passed through with every goodbye (and the end mark) and what follows it taken out, for a turn in which a goodbye is not allowed. A short window of the text is held back so a goodbye that arrives
+    in pieces ('thank' + ' you') is still seen; everything before it flows at once. After the stream `stripped` says whether a goodbye was taken out."""
+
+    HOLD = 14
+
+    def __init__(self) -> None:
+        self.stripped = False
+
+    async def run(self, pieces: AsyncIterator[str]) -> AsyncIterator[str]:
+        held = ""
+        async for piece in pieces:
+            if self.stripped:
+                continue   # the rest is read to the end (the model's usage is counted) and never spoken
+            held += piece
+            found = _BYE_START.search(held)
+            if found is not None:
+                self.stripped = True
+                head = _trim_ack(held[: found.start()])
+                if head:
+                    yield head
+                held = ""
+                continue
+            if len(held) > self.HOLD:
+                yield held[: -self.HOLD]
+                held = held[-self.HOLD:]
+        if held and not self.stripped:
+            yield held

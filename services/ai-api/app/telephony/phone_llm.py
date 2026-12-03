@@ -13,6 +13,7 @@ from __future__ import annotations
 import re
 from collections.abc import AsyncIterator, Callable
 
+from app.conversation import owner_note
 from app.conversation.parts import StreamingLlm
 from app.opening.honesty import claims_to_be_human, is_identity_question
 from app.talk_training import follow_up as follow_up_mod
@@ -36,6 +37,12 @@ class PhoneLlm:
         self.awaiting_confirm = False   # "shall we not call you again?" was asked and not yet answered: a call that ends now counts as "do not call" (for the Owner to review)
         self.invited = False            # "anything else?" was said once in this call
         self.awaiting_more = False      # ... and not yet answered
+        self.fixed_reply = False        # the reply being streamed is one of the phone's own fixed lines (no model words in it): the whisper check leaves it alone
+
+    @property
+    def raw(self) -> StreamingLlm:
+        """The bare model behind the phone's rules (the whisper check asks it a question that must not meet the call's triggers)."""
+        return self._inner
 
     def _honest(self, language: str) -> str:
         return (self._honest_line(language) if self._honest_line is not None else None) or persona.HONEST_AI.get(language, persona.HONEST_AI["en"])   # the owner's short, warm words (6 Nov 2026): honest, never claims to be human
@@ -50,7 +57,8 @@ class PhoneLlm:
             self._on_event(name)
 
     async def stream(self, system: str, messages: list[dict[str, str]], model: str) -> AsyncIterator[str]:
-        last = next((m["content"] for m in reversed(messages) if m.get("role") == "user"), "")
+        self.fixed_reply = True   # until the model is really asked below
+        last = owner_note.caller_text(next((m["content"] for m in reversed(messages) if m.get("role") == "user"), ""))   # the caller's words only: the owner's one-reply note is not theirs
         language = self._language()
         user_turns = sum(1 for m in messages if m.get("role") == "user")
         ours = [m.get("content", "") for m in messages if m.get("role") == "assistant"]
@@ -103,7 +111,11 @@ class PhoneLlm:
         held = ""   # text that may be the start of the end mark ("[EN" ... "D]"): held back until it is clear
         mark = persona.END_MARK
         invitation = closing.InvitationFilter(first=not invited_before)
-        async for piece in invitation.run(self._inner.stream(system, messages, model)):
+        self.fixed_reply = False
+        # 3 Dec 2026: a goodbye is allowed only when the caller's last turn is not a question (the owner's second Bhavani call: 'కాస్ట్ చెప్తారా?' was answered with 'bye' and the line hung up)
+        stripper = closing.GoodbyeStripper() if closing.is_question(last) else None
+        model_pieces = self._inner.stream(system, messages, model)
+        async for piece in invitation.run(stripper.run(model_pieces) if stripper is not None else model_pieces):
             if claims_to_be_human(said + piece):
                 self.honest_answers += 1
                 yield self._honest(language)
@@ -131,6 +143,11 @@ class PhoneLlm:
         if said and triggers.says_wont_call(said):
             # what the assistant tells the caller is what is recorded (30 Nov 2026): "we will not call you again" ends the call as a do-not-call, however the model came to say it
             self._event("stop")
+            return
+        if stripper is not None and stripper.stripped and not invitation.invited:
+            # the answer is given, the goodbye is not: the caller may still have something to say, so the one short goodbye comes after about five quiet seconds (the same rule as after 'anything else?')
+            self.invited = self.awaiting_more = True
+            self._event("invited")
             return
         if invitation.invited:
             # they were asked to speak: this turn ends here, with no goodbye and no hang-up, however the model wrote it
