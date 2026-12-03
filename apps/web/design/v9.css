@@ -1447,14 +1447,14 @@
 
     /* Sample calls (website-voice-samples.md): flat bordered cards, one column on a phone, two when there is room */
     .v9 .smp-fun { margin: 10px auto 0; max-width: 640px; font-size: 16px; line-height: 1.5; color: var(--ink); }
-    .v9 .smp-groups { display: grid; gap: 28px; }
+    .v9 .smp-groups { display: grid; grid-template-columns: minmax(0, 1fr); gap: 28px; }
     .v9 .smp-filter { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
     .v9 .smp-chip { min-height: 44px; padding: 0 16px; border: 1px solid var(--line); border-radius: 8px; background: #fff; font-size: 15px; font-weight: 700; color: var(--ink); cursor: pointer; }
     .v9 .smp-chip[aria-pressed="true"] { background: var(--orange-soft); border-color: var(--orange); }
     .v9 .smp-group { margin: 0 auto 6px; max-width: 1000px; text-align: left; font-size: 20px; font-weight: 800; color: var(--ink); }
     .v9 .smp-group-note { margin: 0 auto 14px; max-width: 1000px; text-align: left; font-size: 15px; color: var(--muted); }
-    .v9 .smp-soon-chips { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 8px; padding-left: 12px; margin-left: 4px; border-left: 2px dashed var(--line, #c9c3bb); }
-    .v9 .smp-soon-h { flex-basis: 100%; font-size: 13px; font-weight: 700; color: var(--body); }
+    .v9 .smp-soon-chips { display: flex; flex: 1 0 100%; flex-wrap: wrap; justify-content: center; align-items: center; gap: 8px; margin-top: 4px; padding-top: 10px; border-top: 2px dashed var(--line, #c9c3bb); }
+    .v9 .smp-soon-h { flex: 0 0 100%; text-align: center; font-size: 13px; font-weight: 700; color: var(--body); }
     .v9 .smp-chip[data-soon] { border-style: dashed; }
     .v9 .smp-tag[data-tag="draft"] { border-style: dashed; }
     .v9 .smp-soon-note { margin: 4px 0 0; font-size: 14px; line-height: 1.4; color: var(--body); font-weight: 600; }

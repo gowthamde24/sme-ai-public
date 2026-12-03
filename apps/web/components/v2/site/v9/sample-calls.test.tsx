@@ -152,7 +152,8 @@ describe("the section", () => {
       expect(out, lang).not.toMatch(/v9\.smp\./);
     }
     const en = renderToStaticMarkup(<V9SampleCalls t={siteT("en")} lang="en" samples={two()} />);
-    expect(en).toContain("A scripted conversation spoken by synthetic voices, not a recording of a real customer. The business is made up.");
+    expect(en).toContain("A scripted conversation spoken by synthetic voices, not a recording of a real customer.");
+    expect(en).not.toContain("The business is made up"); // the owner said it is fine not to say so (3 Dec 2026); the call is still said to be scripted, synthetic and not a real customer
     expect(en).toContain("Fun fact: nobody picked up a phone for these. We wrote the conversations, and both sides are voices you can choose in Stack19.");
     expect(en).toContain("Hear the voices you can choose in Stack19");
     // the owner's copy direction (1 Dec 2026): not "AI-generated demo", and never a claim of real recordings or real people

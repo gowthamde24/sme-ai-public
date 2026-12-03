@@ -16429,17 +16429,17 @@
   "until_read": true
  },
  "v9.smp.label": {
-  "en": "A scripted conversation spoken by synthetic voices, not a recording of a real customer. The business is made up.",
-  "te": "ఇది రాసిపెట్టిన సంభాషణ, సింథటిక్ వాయిస్‌లు మాట్లాడాయి. నిజమైన కస్టమర్ రికార్డింగ్ కాదు. బిజినెస్ కల్పితం.",
-  "hi": "यह लिखी हुई बातचीत है, जिसे सिंथेटिक आवाज़ों ने बोला है। यह किसी असली ग्राहक की रिकॉर्डिंग नहीं है। बिज़नेस बनाया हुआ है।",
-  "kn": "ಇದು ಬರೆದಿಟ್ಟ ಸಂಭಾಷಣೆ, ಸಿಂಥೆಟಿಕ್ ವಾಯ್ಸ್‌ಗಳು ಮಾತನಾಡಿವೆ. ನಿಜವಾದ ಗ್ರಾಹಕರ ರೆಕಾರ್ಡಿಂಗ್ ಅಲ್ಲ. ಬಿಸಿನೆಸ್ ಕಲ್ಪಿತ.",
+  "en": "A scripted conversation spoken by synthetic voices, not a recording of a real customer.",
+  "te": "ఇది రాసిపెట్టిన సంభాషణ, సింథటిక్ వాయిస్‌లు మాట్లాడాయి. నిజమైన కస్టమర్ రికార్డింగ్ కాదు.",
+  "hi": "यह लिखी हुई बातचीत है, जिसे सिंथेटिक आवाज़ों ने बोला है। यह किसी असली ग्राहक की रिकॉर्डिंग नहीं है।",
+  "kn": "ಇದು ಬರೆದಿಟ್ಟ ಸಂಭಾಷಣೆ, ಸಿಂಥೆಟಿಕ್ ವಾಯ್ಸ್‌ಗಳು ಮಾತನಾಡಿವೆ. ನಿಜವಾದ ಗ್ರಾಹಕರ ರೆಕಾರ್ಡಿಂಗ್ ಅಲ್ಲ.",
   "status": {
    "te": "draft",
    "hi": "draft",
    "kn": "draft",
    "ta": "draft"
   },
-  "ta": "A scripted conversation spoken by synthetic voices, not a recording of a real customer. The business is made up.",
+  "ta": "A scripted conversation spoken by synthetic voices, not a recording of a real customer.",
   "until_read": true
  },
  "v9.smp.play": {
