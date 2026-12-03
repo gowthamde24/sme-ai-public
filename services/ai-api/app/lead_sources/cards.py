@@ -64,7 +64,8 @@ CODES: dict[str, str] = {
     "Send a test lead to your Leads": "test.website", "Send a test missed call to your Leads": "test.missed_calls", "Send a test Google Ads lead to your Leads": "test.google_ads",
     "Send a test portal e-mail to your Leads": "test.email_forward", "Check your IndiaMART key": "test.indiamart",
 }
-_DYNAMIC = ((re.compile(r"^(\d+) leads? this week$"), "detail.leads_this_week"), (re.compile(r"^(\d+) new chats? this week$"), "detail.chats_this_week"), (re.compile(r"^(\d+) sheets? linked$"), "detail.sheets_linked"))
+_DYNAMIC = ((re.compile(r"^(\d+) leads? this week$"), "detail.leads_this_week"), (re.compile(r"^(\d+) new chats? this week$"), "detail.chats_this_week"), (re.compile(r"^(\d+) sheets? linked$"), "detail.sheets_linked"),
+            (re.compile(r"^(\d+) leads? on the way$"), "detail.leads_on_the_way"))
 
 
 def text_ref(sentence: str | None) -> dict[str, Any] | None:
@@ -138,7 +139,7 @@ def _detail(received: int, last: datetime | None, now: datetime) -> str:
     return "Nothing received for 7 days" if now - last > timedelta(days=7) else "No new leads this week"
 
 
-def _card(kind: str, status: str, headline: str, detail: str | None, received: int, last: datetime | None, action: dict[str, str], *, available: bool = True, problem: dict[str, Any] | None = None, total: int | None = None) -> dict[str, Any]:
+def _card(kind: str, status: str, headline: str, detail: str | None, received: int, last: datetime | None, action: dict[str, str], *, available: bool = True, problem: dict[str, Any] | None = None, total: int | None = None, pending: int = 0) -> dict[str, Any]:
     if status == "needs_attention" and problem is not None and problem.get("code") == "source_paused":
         state = "paused"
     elif status == "needs_attention":
@@ -152,7 +153,7 @@ def _card(kind: str, status: str, headline: str, detail: str | None, received: i
         "last_received_at": last, "action": action, "problem": problem, "available": available,
         "state": state, "received_count": received, "received_total": max(received, total or 0), "last_lead_at": last,
         "can_test": kind in TESTABLE and status in ("connected", "needs_attention"), "can_disconnect": kind in DISCONNECTABLE and status in ("connected", "needs_attention"),
-        "test_label": TESTABLE.get(kind), "cost_source": COST_SOURCE[kind],
+        "test_label": TESTABLE.get(kind), "cost_source": COST_SOURCE[kind], "pending_count": pending,
     }
     card["text"] = card_text(card)
     return card
@@ -188,6 +189,7 @@ def _meta_connect_card(state: dict[str, Any], stats: dict[str, Any], now: dateti
     connect = _action("oauth", "Continue with Facebook")
     again = _action("oauth", "Connect again")
     status = state.get("status")
+    waiting = max(0, int(state.get("waiting") or 0))
 
     def attention(code: str, message: str) -> dict[str, Any]:
         return _card("meta", "needs_attention", "Needs a look", None, received, last, connect, problem={"code": code, "message": message, "fix": again}, total=total)
@@ -200,13 +202,19 @@ def _meta_connect_card(state: dict[str, Any], stats: dict[str, Any], now: dateti
     elif status == "connected" and int(state.get("failed") or 0) > 0:
         card = attention("meta_leads_waiting", "Some leads could not be fetched from Facebook. Connect again and we try them again.")
     elif status == "connected":
-        card = _card("meta", "connected", "Connected", _detail(received, last, now), received, last, connect, total=total)
+        # 3 Dec 2026: leads Meta announced (or a press queued) that are still being read are 'on the way': the card never says 'Waiting for the first lead' while one is coming
+        detail = f"{waiting} lead{'s' if waiting != 1 else ''} on the way" if waiting > 0 else _detail(received, last, now)
+        card = _card("meta", "connected", "Connected", detail, received, last, connect, total=total, pending=waiting)
+        if waiting > 0:
+            card["state"] = "connected"
+            card["text"] = card_text(card)
     elif state.get("signin"):
         card = _card("meta", "connected", "Choose your Page", "Choose the Facebook Page your leads come from", received, last, connect, total=total)
         card["state"] = "needs_attention"
     else:
         return _card("meta", "not_connected", "Not connected", None, received, last, connect, total=total)
     card["can_disconnect"] = True
+    card["pending_count"] = waiting
     return card
 
 

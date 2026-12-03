@@ -387,6 +387,7 @@ class Card(_Strict):
     can_disconnect: bool
     test_label: str | None
     cost_source: str
+    pending_count: int = 0   # leads announced or fetched and still being read (3 Dec 2026: the Facebook card; 0 for the others)
     text: CardText = CardText()
 
 
