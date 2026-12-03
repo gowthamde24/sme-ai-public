@@ -33,7 +33,7 @@ export function V9SampleCalls({ t, lang, samples: entries = sampleCalls() }: { t
           titleLang={lang}
           types={types}
           pageLang={lang}
-          words={{ groupIn: t("v9.smp.g.in"), groupOut: t("v9.smp.g.out"), groupOutNote: t("v9.smp.g.out.note"), tagIn: t("v9.smp.tag.in"), tagOut: t("v9.smp.tag.out"), langAria: t("v9.smp.lang.aria"), langAll: t("v9.smp.lang.all"), none: t("v9.smp.none"), prev: t("v9.smp.prev"), next: t("v9.smp.next"), dot: t("v9.smp.dot"), voices: t("v9.smp.voices"), voicesTuned: t("v9.smp.voices.tuned"), play: t("v9.smp.play"), pause: t("v9.smp.pause"), seek: t("v9.smp.seek"), time: t("v9.smp.time"), show: t("v9.smp.show"), hide: t("v9.smp.hide"), label: t("v9.smp.label"), failed: t("v9.smp.failed"), who: { assistant: t("v9.smp.who.assistant"), customer: t("v9.smp.who.customer") } }}
+          words={{ groupIn: t("v9.smp.g.in"), groupOut: t("v9.smp.g.out"), groupOutNote: t("v9.smp.g.out.note"), tagIn: t("v9.smp.tag.in"), tagOut: t("v9.smp.tag.out"), langAria: t("v9.smp.lang.aria"), langAll: t("v9.smp.lang.all"), none: t("v9.smp.none"), soonH: t("v9.smp.soon.h"), tagDraft: t("v9.smp.tag.draft"), soonNote: t("v9.smp.soon.note"), prev: t("v9.smp.prev"), next: t("v9.smp.next"), dot: t("v9.smp.dot"), voices: t("v9.smp.voices"), voicesTuned: t("v9.smp.voices.tuned"), play: t("v9.smp.play"), pause: t("v9.smp.pause"), seek: t("v9.smp.seek"), time: t("v9.smp.time"), show: t("v9.smp.show"), hide: t("v9.smp.hide"), label: t("v9.smp.label"), failed: t("v9.smp.failed"), who: { assistant: t("v9.smp.who.assistant"), customer: t("v9.smp.who.customer") } }}
         />
       </div>
     </section>

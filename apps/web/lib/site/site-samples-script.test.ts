@@ -53,4 +53,39 @@ describe("the script that prepares the website's samples from C1's manifest", ()
     expect(convertSample(sample({ do_not_publish_until_lifted_per_file_by_planner: true })).skip).toBe("not lifted by the planner");
     expect(convertSample(sample({ do_not_publish_until_lifted_per_file_by_planner: false })).entry).toBeTruthy();
   });
+
+});
+
+describe("C1's manifest of 3 Dec 2026 (version 2, one file per sample)", () => {
+  const flat = (over: Record<string, unknown> = {}) => ({
+    id: "salon-hi-b1", card: "salon", language: "hi", title: "unisex salon (Glow Touch Salon, invented)", file: "salon-hi-b1.mp3", seconds: 58.2, direction: "incoming", business_type: "unisex salon (Glow Touch Salon, invented)",
+    voices: [{ role: "assistant", name: "Asha", gender: "woman", engine: "Cartesia" }, { role: "customer", name: "Rohit", gender: "man", engine: "Cartesia" }], tuned: { assistant: false }, depends_on: ["none"], product_support: "live", draft: "draft", do_not_publish: false, publish_ready: true,
+    transcript: [{ who: "assistant", text: "नमस्ते", start_s: 0.5, end_s: 3 }, { who: "customer", text: "हाँ", start_s: 3.5, end_s: 5 }], ...over,
+  });
+  it("makes the site's entry: our file name, a title without the made-up business name, the card's business type, the voices' names, product_support", () => {
+    const { entry, source } = convertSample(flat(), { audioOf: (f: string) => `/private/${f}` });
+    expect(entry).toMatchObject({ id: "salon-hi-b1", language: "hi", direction: "incoming", title: { en: "Unisex salon" }, file: "salon-hi-b1.mp3", seconds: 58.2, business_type: "general_business", product_support: "live" });
+    expect(entry?.voices).toEqual([{ role: "assistant", name: "Asha", tuned: false }, { role: "customer", name: "Rohit", tuned: false }]);
+    expect(source).toBe("/private/salon-hi-b1.mp3");
+    expect(JSON.stringify(entry)).not.toMatch(/Glow Touch|invented/);
+  });
+  it("leaves out what is not ready: do_not_publish true, publish_ready false (with C1's reason), and every outgoing call unless --with-outgoing", () => {
+    expect(convertSample(flat({ do_not_publish: true })).skip).toBe("do_not_publish is still true");
+    expect(convertSample(flat({ publish_ready: false, blocked_by: "caller_number" })).skip).toBe("not ready: caller_number");
+    expect(convertSample(flat({ direction: "outgoing" })).skip).toBe("outgoing calls are not published yet");
+    expect(convertSample(flat({ direction: "outgoing" }), { withOutgoing: true }).entry?.direction).toBe("outgoing");
+    expect(convertSample(flat({ publish_ready: undefined, depends_on: ["caller_number"] })).skip).toBe("depends on the caller-number fix");
+  });
+  it("a voice is tuned only when C1's `tuned` says so for its role; coming_soon is kept for ta, ml and mr", () => {
+    const t = convertSample(flat({ tuned: { assistant: true, customer: true } })).entry;
+    expect(t?.voices.map((v: { tuned: boolean }) => v.tuned)).toEqual([true, true]);
+    expect(convertSample(flat({ language: "ml", product_support: "coming_soon" })).entry?.product_support).toBe("coming_soon");
+  });
+  it("what it writes is what the page reads: Malayalam and Marathi are accepted languages and come out coming soon", () => {
+    const { manifest, files, skipped } = convertManifest({ samples: [flat(), flat({ id: "salon-ml-a", language: "ml", product_support: "coming_soon" }), flat({ id: "old-te", language: "te", publish_ready: false, blocked_by: "caller_number" })] }, { audioOf: (f: string) => f });
+    expect(files.map((f: string[]) => f[1])).toEqual(["salon-hi-b1.mp3", "salon-ml-a.mp3"]);
+    expect(skipped).toEqual([["old-te", "not ready: caller_number"]]);
+    const read = parseSampleManifest(manifest, () => true);
+    expect(read.map((e) => [e.id, e.language, e.support])).toEqual([["salon-hi-b1", "hi", "live"], ["salon-ml-a", "ml", "coming_soon"]]);
+  });
 });

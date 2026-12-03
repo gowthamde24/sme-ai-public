@@ -17132,5 +17132,47 @@
    "ta": "draft"
   },
   "until_read": true
+ },
+ "v9.smp.soon.h": {
+  "en": "Coming soon: not available for live calls yet",
+  "te": "త్వరలో: ఇంకా లైవ్ కాల్స్‌కు అందుబాటులో లేదు",
+  "hi": "जल्द आ रहा है: अभी लाइव कॉल के लिए उपलब्ध नहीं",
+  "kn": "ಶೀಘ್ರದಲ್ಲಿ: ಇನ್ನೂ ಲೈವ್ ಕಾಲ್‌ಗಳಿಗೆ ಲಭ್ಯವಿಲ್ಲ",
+  "ta": "Coming soon: not available for live calls yet",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft",
+   "ta": "draft"
+  },
+  "until_read": true
+ },
+ "v9.smp.tag.draft": {
+  "en": "Draft",
+  "te": "డ్రాఫ్ట్",
+  "hi": "ड्राफ़्ट",
+  "kn": "ಡ್ರಾಫ್ಟ್",
+  "ta": "Draft",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft",
+   "ta": "draft"
+  },
+  "until_read": true
+ },
+ "v9.smp.soon.note": {
+  "en": "Draft sample. {language} is not available for live calls yet.",
+  "te": "డ్రాఫ్ట్ శాంపిల్. {language} ఇంకా లైవ్ కాల్స్‌కు అందుబాటులో లేదు.",
+  "hi": "ड्राफ़्ट सैंपल। {language} अभी लाइव कॉल के लिए उपलब्ध नहीं है।",
+  "kn": "ಡ್ರಾಫ್ಟ್ ಸ್ಯಾಂಪಲ್. {language} ಇನ್ನೂ ಲೈವ್ ಕಾಲ್‌ಗಳಿಗೆ ಲಭ್ಯವಿಲ್ಲ.",
+  "ta": "Draft sample. {language} is not available for live calls yet.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft",
+   "ta": "draft"
+  },
+  "until_read": true
  }
 }

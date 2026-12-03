@@ -1,7 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 
-import { isSampleCard, isSampleType, SAMPLE_LANGS, type SampleCallLang, type SampleEntry, type SampleLine, type SampleVoices } from "./sample-calls-types";
+import { isSampleCard, isSampleType, SAMPLE_LANGS, supportOf, type SampleCallLang, type SampleEntry, type SampleLine, type SampleVoices } from "./sample-calls-types";
 
 /**
  * Which sample calls the home page shows. SERVER ONLY, read at each request. Nothing unless `SAMPLE_CALLS=1` (off by default: publishing waits for the voice providers' publish-terms check and the owner's release yes), and then only the entries of
@@ -55,7 +55,7 @@ function readSample(v: unknown, exists: (file: string) => boolean): SampleEntry 
   const direction = v.direction === undefined || v.direction === "incoming" ? "incoming" : v.direction === "outgoing" ? "outgoing" : null;
   if (!direction) return null;
   const type = isSampleType(v.business_type) ? v.business_type : null;
-  return { id, language, card, title, src: `/samples/${file}`, seconds: length, lines: (lines as SampleLine[]).sort((a, b) => a.start - b.start), direction, type, voices: readVoices(v.voices) };
+  return { id, language, support: supportOf(language, v.product_support), card, title, src: `/samples/${file}`, seconds: length, lines: (lines as SampleLine[]).sort((a, b) => a.start - b.start), direction, type, voices: readVoices(v.voices) };
 }
 
 export function parseSampleManifest(json: unknown, exists: (file: string) => boolean): SampleEntry[] {

@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 // Bakes the website's sample calls into a RELEASE BUILD TREE (planner's decision, 2 Dec 2026: "baked into the sme-site image from a local folder outside git").
-//   node scripts/site-samples-bake.mjs <release tree> [folder, default ~/Desktop/stack19-samples/site-release]
+//   node scripts/site-samples-bake.mjs <release tree> [folder, default ~/Desktop/stack19-samples/site-built]
 // <release tree> is the throwaway extract of `git archive <release commit>` that `gcloud builds submit` uploads (docs/runbooks/landing-prod-deploy-by-hand.md step 1). The folder holds the ready files
-// (`manifest.json` in the site's own format + the .mp3 it names: what `scripts/site-samples.mjs` writes). This copies them into <release tree>/apps/web/public/samples/.
+// (`manifest.json` in the site's own format + the .mp3 it names: what `scripts/site-samples.mjs` writes from C1's `site-release` folder). This copies them into <release tree>/apps/web/public/samples/.
 // GUARDS (each one refuses with a reason, nothing is copied): the tree must be a plain extract (no .git: a working copy is never a build tree, so nothing can be committed from it); the folder must exist,
 // sit OUTSIDE the tree and outside any git working copy; it holds only manifest.json and .mp3 files, every .mp3 is named by the manifest and every file the manifest names is there; the manifest has no
 // do_not_publish mark; sizes are sane. The tree's public/samples/.gitignore is removed from the TREE (the upload tool must not read it as a reason to skip the audio); the repository's own copy is untouched.
@@ -12,7 +12,8 @@ import { homedir } from "node:os";
 import { dirname, join, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 
-export const DEFAULT_FOLDER = join(homedir(), "Desktop", "stack19-samples", "site-release");
+/** The folder `site-samples.mjs` writes (the site's own manifest.json, version 1, plus the .mp3 it names). It is NOT C1's own folder `site-release` (that holds C1's manifest, version 2, with the files that are not ready too). */
+export const DEFAULT_FOLDER = join(homedir(), "Desktop", "stack19-samples", "site-built");
 const MAX_FILE = 5 * 1024 * 1024;
 const MAX_ALL = 40 * 1024 * 1024;
 const NAME = /^[a-z0-9-]{1,60}\.mp3$/;

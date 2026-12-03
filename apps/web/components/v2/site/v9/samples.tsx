@@ -18,6 +18,9 @@ export type SampleWords = {
   /** "Outbound · coming soon" */ tagOut: string;
   /** "Language" (the selector's name) */ langAria: string;
   /** "All languages" (the first chip: every sample, the visitor's language first) */ langAll: string;
+  /** "Coming soon: not available for live calls yet" (the heading of the languages the product does not serve for real calls yet) */ soonH: string;
+  /** "Draft" (the tag of a sample in such a language) */ tagDraft: string;
+  /** "Draft sample. {language} is not available for live calls yet." */ soonNote: string;
   /** "No samples in {language} yet." (a quiet line when the visitor's language has no sample; {language} is its English name) */ none: string;
   /** "Previous" / "Next" (the arrows of a row of cards) */ prev: string; next: string;
   /** "Sample {n} of {total}" (a carousel dot) */ dot: string;
@@ -135,8 +138,13 @@ export function SampleCallsClient({ samples, words, titleLang, types = [], pageL
 
   const first = (x: SampleCall) => (x.language === pageLang ? 0 : 1);
   const shown = only ? samples.filter((x) => x.language === only) : [...samples].sort((a, b) => first(a) - first(b));
-  const incoming = shown.filter((x) => x.direction === "incoming");
-  const outgoing = shown.filter((x) => x.direction === "outgoing");
+  // a sample in a language the product does not serve for real calls yet is never mixed in with the live ones: it sits last, under its own heading, marked Draft
+  const liveShown = shown.filter((x) => x.support === "live");
+  const soonShown = shown.filter((x) => x.support === "coming_soon");
+  const incoming = liveShown.filter((x) => x.direction === "incoming");
+  const outgoing = liveShown.filter((x) => x.direction === "outgoing");
+  const liveLangs = langs.filter((l) => samples.some((x) => x.language === l && x.support === "live"));
+  const soonLangs = langs.filter((l) => !liveLangs.includes(l));
   const card = (s: SampleCall) => {
     const mine = current === s.id;
     const now = mine ? at : 0;
@@ -152,8 +160,10 @@ export function SampleCallsClient({ samples, words, titleLang, types = [], pageL
         <div className="smp-top">
           <span className="smp-type">{types.find((x) => x.id === s.type)?.label ?? ""}</span>
           <span className="smp-tag" data-tag={s.direction}>{s.direction === "outgoing" ? words.tagOut : words.tagIn}</span>
+          {s.support === "coming_soon" ? <span className="smp-tag" data-tag="draft">{words.tagDraft}</span> : null}
         </div>
         <h3>{title}</h3>
+        {s.support === "coming_soon" ? <p className="smp-soon-note" data-part="draft-note">{words.soonNote.replace("{language}", LANG_NAMES_EN[s.language as keyof typeof LANG_NAMES_EN] ?? s.language)}</p> : null}
         {named ? <p className="smp-voices">{named}</p> : null}
         <p className="smp-label">{words.label}</p>
         <div className="smp-wave" aria-hidden="true">
@@ -192,16 +202,26 @@ export function SampleCallsClient({ samples, words, titleLang, types = [], pageL
           {words.none.replace("{language}", missing)}
         </p>
       ) : null}
-      {langs.length > 1 ? (
+      {langs.length > 1 || soonLangs.length > 0 ? (
         <div className="smp-filter" role="group" aria-label={words.langAria}>
           <button type="button" className="smp-chip" aria-pressed={only === null} onClick={() => setPicked(null)}>
             {words.langAll} <span className="smp-count">{samples.length}</span>
           </button>
-          {langs.map((l) => (
+          {liveLangs.map((l) => (
             <button key={l} type="button" className="smp-chip" lang={l} aria-pressed={only === l} onClick={() => setPicked(l)}>
               {SAMPLE_LANG_NAMES[l]} <span className="smp-count">{samples.filter((x) => x.language === l).length}</span>
             </button>
           ))}
+          {soonLangs.length > 0 ? (
+            <span className="smp-soon-chips" role="group" aria-label={words.soonH} data-part="soon-chips">
+              <span className="smp-soon-h">{words.soonH}</span>
+              {soonLangs.map((l) => (
+                <button key={l} type="button" className="smp-chip" data-soon="" lang={l} aria-pressed={only === l} onClick={() => setPicked(l)}>
+                  {SAMPLE_LANG_NAMES[l]} <span className="smp-count">{samples.filter((x) => x.language === l).length}</span>
+                </button>
+              ))}
+            </span>
+          ) : null}
         </div>
       ) : null}
       {incoming.length > 0 ? (
@@ -215,6 +235,12 @@ export function SampleCallsClient({ samples, words, titleLang, types = [], pageL
           <h3 className="smp-group">{words.groupOut}</h3>
           <p className="smp-group-note">{words.groupOutNote}</p>
           <Row label={words.groupOut} count={outgoing.length} dot={words.dot} prev={words.prev} next={words.next}>{outgoing.map(card)}</Row>
+        </section>
+      ) : null}
+      {soonShown.length > 0 ? (
+        <section aria-label={words.soonH} data-group="soon">
+          <h3 className="smp-group">{words.soonH}</h3>
+          <Row label={words.soonH} count={soonShown.length} dot={words.dot} prev={words.prev} next={words.next}>{soonShown.map(card)}</Row>
         </section>
       ) : null}
     </div>
