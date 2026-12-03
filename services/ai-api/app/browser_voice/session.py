@@ -745,7 +745,11 @@ class VoiceSession:
                 await self._answer(text, tm)
             finally:
                 await self._end_turn()
-            self.bus.drop_before(0.0 if not tm.interrupted else PREROLL_S)
+            self.bus.drop_before(PREROLL_S if tm.interrupted else self._kept_after_turn_s())
+
+    def _kept_after_turn_s(self) -> float:
+        """How much of the audio that came in while we answered survives the turn's end. A browser: none (it is our own voice through the microphone). A phone call overrides it (the caller's sound the line ignored)."""
+        return 0.0
 
     async def _listen_for_turn(self, tm: TurnTimings) -> str | None:
         """Listen for the caller's turn. When the line has been quiet for ~8 s one gentle check-in; the end comes at the idle limit (standard D3)."""

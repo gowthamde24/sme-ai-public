@@ -77,6 +77,9 @@ SPEECH_GAP_MS = 140    # a short dip inside speech does not end it
 MIN_SOUND_MS = 100     # shorter than this is not logged at all (a click)
 FADE_MS = 200
 KEEP_SENT_S = 1.0      # how much of what we sent is kept, to fade from where the caller's ear is
+TAIL_KEEP_S = 2.5      # 3 Dec 2026 (the brother's Bhavani call: a question asked over the tail of a reply was thrown away): a caller sound of at least STOP_SPEECH_MS that was ignored while we talked
+TAIL_MERGE_S = 1.0     # two ignored runs this close are one question said in two pieces
+TAIL_MAX_S = 4.0       # is still kept for the next listen when it ended within this many seconds of the turn's end (or is still going); never more than TAIL_MAX_S of audio is kept
 log = logging.getLogger("app.telephony.line")
 LEAD_S = 0.3   # how far ahead of the caller's ear we may send: a small cushion for the network, never a burst of the whole clip
 
@@ -132,6 +135,8 @@ class PhoneLine:
         self._floor_levels: list[float] = []   # the quiet level of this line, from the call's first second
         self.noise_floor: int | None = None
         self._talk_ms = 0          # the caller's sound while we talk, in this run
+        self._run_start: float | None = None   # when this run of the caller's sound began (the line's clock)
+        self._ignored_run: tuple[float, float] | None = None   # (start, end) of the last ignored run that was long enough to be words: kept for the next listen (kept_sound_s)
         self._gap_ms = 0
         self._stopped_run = False
         self._faded_at: int | None = None   # chunks_out right after the last stop: a second stop with nothing sent since is the same interruption
@@ -353,6 +358,8 @@ class PhoneLine:
             level = rms(frame)
             self._peak = max(self._peak, level)
             if level >= self._barge_threshold:
+                if self._talk_ms == 0:
+                    self._run_start = self._heard_s()
                 self._talk_ms += 20
                 self._gap_ms = 0
                 closing = self._hang_up_interruptible and self._hang_up_after_audio_end is not None   # the closing line is playing
@@ -428,6 +435,24 @@ class PhoneLine:
             del self._owner_pending[: self.chunk]
             await self._emit(part, keep=False, bed=False)   # the owner's own voice: no bed
 
+    def _heard_s(self) -> float:
+        """The caller's audio received so far, in seconds (16 kHz, 16 bit): the clock the kept sound is measured in, so it is the length of AUDIO to keep whatever the pace it arrived at."""
+        return self.bytes_in / (STT_RATE * 2)
+
+    def kept_sound_s(self) -> float:
+        """3 Dec 2026: how many seconds of the caller's audio the session must KEEP at the end of a turn instead of throwing away what came in while we talked: the caller's sound that was ignored (too short, no word yet)
+        but is as long as a word (STOP_SPEECH_MS) and is still going or ended within TAIL_KEEP_S, plus a 300 ms lead-in. 0.0 = nothing to keep. Read once: the sound is the next listen's after this."""
+        now = self._heard_s()
+        start: float | None = None
+        if self._talk_ms >= self.stop_speech_ms and not self._stopped_run and self._run_start is not None:
+            start = self._run_start   # still going
+        elif self._ignored_run is not None and now - self._ignored_run[1] <= TAIL_KEEP_S:
+            start = self._ignored_run[0]
+        self._ignored_run = None
+        if start is None:
+            return 0.0
+        return min(TAIL_MAX_S, now - start + 0.3)
+
     def _end_sound_run(self) -> None:
         if self._talk_ms >= MIN_SOUND_MS and not self._stopped_run:
             self.interruptions["ignored"] += 1
@@ -439,6 +464,10 @@ class PhoneLine:
                 why = "shorter_than_800ms_closing"
             else:
                 why = "no_words_arrived"
+            if self._talk_ms >= self.stop_speech_ms and self._run_start is not None and why != "backchannel_words":
+                before = self._ignored_run
+                first = before[0] if before is not None and self._run_start - before[1] <= TAIL_MERGE_S else self._run_start   # one question said in two runs: kept from the first
+                self._ignored_run = (first, self._heard_s())   # words-length sound, nobody heard it: the next listen gets it (kept_sound_s)
             log.info("phone_interruption decision=ignored rule=%s speech_ms=%d peak=%d threshold=%d words=%d", why, self._talk_ms, round(self._peak), round(self._barge_threshold), len(_words_of(self._caller_text)))   # a backchannel or a noise: we kept talking
         self._talk_ms, self._gap_ms, self._stopped_run = 0, 0, False
         self._peak = 0.0

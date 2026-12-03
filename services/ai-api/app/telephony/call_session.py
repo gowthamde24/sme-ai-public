@@ -104,6 +104,15 @@ class CallVoiceSession(VoiceSession):
     closing = False   # the goodbye has been said (owner, 11 Nov 2026): no "are you there?" check and no second goodbye after it; the line closes when the closing line has played
     invite_open = False   # we asked "anything else?" (1 Dec 2026): a few quiet seconds after it, one short goodbye; no "are you there?" in between
 
+    def _kept_after_turn_s(self) -> float:
+        """3 Dec 2026: a question the caller asked over the tail of our answer (a sound as long as a word that the line judged and ignored) is not thrown away with the rest: the next listen hears it from its start."""
+        line = getattr(getattr(self, "socket", None), "_line", None)
+        kept = getattr(line, "kept_sound_s", None)
+        seconds = float(kept()) if callable(kept) else 0.0
+        if seconds > 0.0:
+            log.info("phone_kept_tail_sound seconds=%.1f", seconds)   # a number only
+        return seconds
+
     def _line_numbers(self, tm: TurnTimings) -> str:
         """send_wait_ms: from the first voice audio of the answer being in hand to the first piece of it handed to the provider (the line's real-time pacing, and a filler still playing). Measurement only."""
         line = getattr(getattr(self, "socket", None), "_line", None)
