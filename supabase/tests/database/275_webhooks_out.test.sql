@@ -87,13 +87,19 @@ select is(pg_temp.q('x5', $q$select (select e ->> 'event' from jsonb_array_eleme
 update public.webhook_deliveries set claimed_until = null;
 create temp table claimed as select e as j from jsonb_array_elements((select tests.scalar_as(tests.uid('x5'), 'select public.webhook_deliveries_claim(50)::text')::jsonb)) e;
 select is((select j -> 'data' -> 'lead' -> 'contact' ->> 'name' from claimed where j ->> 'event' = 'lead.created'), 'Ravi Kumar', 'D2 a lead event carries the lead''s own contact');
-select is((select j -> 'data' -> 'lead' -> 'contact' ->> 'phone' from claimed where j ->> 'event' = 'lead.created'), '+919800000001', 'D3 ... with the lead''s own number');
+select is(coalesce((select j -> 'data' -> 'lead' -> 'contact' ->> 'phone' from claimed where j ->> 'event' = 'lead.created'), 'left out'), 'left out', 'D3 ... but not the phone number: it is left out unless the endpoint opted in (migration 997500)');
 select is((select count(*)::text from claimed where j::text like '%919800000999%' or j::text like '%Someone Else%'), '0', 'D4 never another person''s number or name');
 select is((select j -> 'data' -> 'call' ->> 'summary' from claimed where j ->> 'event' = 'call.completed'), 'Wants forty sarees', 'D5 a call event carries the summary');
 select is((select (j -> 'data' -> 'call' ->> 'duration_seconds') || '/' || (j -> 'data' -> 'call' ->> 'cost_paise') || '/' || (j -> 'data' -> 'call' -> 'captured' ->> 'budget') from claimed where j ->> 'event' = 'call.completed'),
           '42/50/50000', 'D6 ... the duration, the cost and what was captured');
 select is((select (j -> 'data' -> 'call' -> 'transcript')::text from claimed where j ->> 'event' = 'call.completed'), 'null', 'D7 no transcript unless the endpoint opted in');
 select is((select (j -> 'data' -> 'call' ->> 'caller_last4') || '/' || coalesce(j -> 'data' -> 'lead' ->> 'name', 'nobody') from claimed where j ->> 'event' = 'call.missed' and j -> 'data' -> 'call' ? 'caller_last4'), '4321/nobody', 'D8 a missed caller who is nobody we know: only the last four digits');
+update public.webhook_endpoints set send_phone = true;
+update public.webhook_deliveries set claimed_until = null;
+create temp table claimed_phone as select e as j from jsonb_array_elements((select tests.scalar_as(tests.uid('x5'), 'select public.webhook_deliveries_claim(50)::text')::jsonb)) e;
+select is((select j -> 'data' -> 'lead' -> 'contact' ->> 'phone' from claimed_phone where j ->> 'event' = 'lead.created'), '+919800000001', 'D8b with send_phone on the lead''s own number is included');
+select is((select count(*)::text from claimed_phone where j::text like '%919800000999%'), '0', 'D8c ... and still never another person''s number');
+update public.webhook_endpoints set send_phone = false;
 select is((select j -> 'data' -> 'outcome' ->> 'category' from claimed where j ->> 'event' = 'job.outcome' order by j ->> 'created_at' desc limit 1), 'not_interested', 'D9 an outcome event carries the outcome as it is now');
 update public.webhook_endpoints set send_transcript = true where url = 'https://hooks.example.com/in';
 update public.webhook_deliveries set claimed_until = null where event = 'call.completed';
