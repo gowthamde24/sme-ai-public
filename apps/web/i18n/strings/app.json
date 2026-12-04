@@ -157340,5 +157340,27 @@
    "hi": "reviewed",
    "kn": "reviewed"
   }
+ },
+ "chats6.composer.hide": {
+  "en": "Hide",
+  "te": "దాచండి",
+  "hi": "छिपाएँ",
+  "kn": "ಮರೆಮಾಡಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "chats6.composer.open": {
+  "en": "Write a message",
+  "te": "మెసేజ్ రాయండి",
+  "hi": "मैसेज लिखें",
+  "kn": "ಮೆಸೇಜ್ ಬರೆಯಿರಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
  }
 }

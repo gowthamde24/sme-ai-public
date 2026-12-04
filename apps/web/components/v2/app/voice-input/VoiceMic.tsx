@@ -167,7 +167,7 @@ export function VoiceMic({ target, size = "icon", className = "", options, inlin
       disabled={state !== "idle"}
       aria-label={w("vi.lang.change", "Change the language it listens for")}
       data-part="hear"
-      className="inline-flex min-h-11 items-center rounded-md bg-surface-2 px-3 text-xs font-semibold text-muted hover:text-ink disabled:opacity-60"
+      className="inline-flex min-h-11 items-center rounded-md border-0 bg-[color-mix(in_srgb,currentColor_10%,transparent)]! px-3 text-xs! font-semibold text-muted! hover:text-ink! disabled:opacity-60"
     >
       {w("vi.lang", "Hearing: {lang}", { lang: hearName })}
     </button>
@@ -210,7 +210,8 @@ export function VoiceMic({ target, size = "icon", className = "", options, inlin
       ) : null}
     </>
   );
-  const micClass = `inline-flex items-center justify-center gap-2 rounded-md border font-semibold disabled:opacity-60 ${listening ? "vi-pulse border-[#ff773c] bg-[#ff773c] text-[#1e1e24]" : "border-edge bg-surface text-ink hover:border-brand-edge"}`;
+  // outside a field (the reply bar of Chats, the Talk box, the setup forms) the mic is the same quiet button as inside one (owner 5 Dec 2026: no black outlines): no visible border, grey, orange while it listens; the icon-only one is a plain round button
+  const micClass = `inline-flex items-center justify-center gap-2 border font-semibold disabled:opacity-60 ${size === "icon" ? "round-ok rounded-full" : "rounded-md"} ${listening ? "vi-pulse border-[#ff773c] bg-[#ff773c] text-[#1e1e24]" : "border-transparent bg-transparent text-muted hover:bg-surface-2 hover:text-ink"}`;
   // inside a field the mic is a plain round icon (no border; grey, orange while it listens), as tall as the field allows up to 40 px, so it never pokes out of the box
   const inlineMic = `round-ok inline-flex h-[min(40px,calc(100%-4px))] aspect-square items-center justify-center rounded-full border-0 font-semibold disabled:opacity-60 ${listening ? "vi-pulse bg-[#ff773c] text-[#1e1e24]" : "bg-transparent text-muted hover:bg-surface-2 hover:text-ink"}`;
   const icon = listening ? <Square className="size-4 shrink-0 fill-current" aria-hidden="true" /> : <Mic className="size-5 shrink-0" aria-hidden="true" />;

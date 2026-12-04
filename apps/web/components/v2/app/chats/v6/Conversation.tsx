@@ -1,7 +1,7 @@
 "use client";
 
 import { ASK_EVENT } from "@/components/v2/app/today/ask/ask-event";
-import { ChevronLeft, Phone, UserRound } from "lucide-react";
+import { ChevronDown, ChevronLeft, Phone, UserRound } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import * as React from "react";
@@ -79,6 +79,9 @@ const b2 = "inline-flex min-h-11 items-center justify-center rounded-xl border b
  * Send / Edit / Write my own, the composer ("Type a message, or tell your assistant what to reply…", the mic, attach) and the per-chat "Assistant: on/off". Everything goes through the EXISTING outbox: Send is the approve (second factor, every rule re-checked), Edit is the
  * edit of a waiting message, Write my own declines the draft once your own words go. The auto-send policy decides what needs approval; nothing here skips it. WhatsApp sending is mocked on staging, and Attach is a sample (nothing is attached or sent). The customer's number is not shown.
  */
+/** Where the browser keeps whether the reply box is folded. */
+const COMPOSER_KEY = "sme.chat.composer";
+
 export function Conversation(p: ConversationProps) {
   const t = makeT(p.words);
   // "Ravi" for "Ravi Kumar": the window note and the composer speak to the customer by first name (owner, 18 Nov); without a name, "the customer"
@@ -105,6 +108,30 @@ export function Conversation(p: ConversationProps) {
   const [waitingText, setWaitingText] = React.useState(p.waiting?.text ?? "");
   const composer = React.useRef<HTMLDivElement>(null);
   const boxRef = React.useRef<HTMLTextAreaElement>(null);
+  // the reply box can be folded to one bar so the conversation gets the room (owner 5 Dec 2026); the choice is kept in this browser; a draft, a reply action or dictation opens it
+  const [open, setOpen] = React.useState(true);
+  React.useEffect(() => {
+    try {
+      if (window.localStorage.getItem(COMPOSER_KEY) === "closed") setOpen(false);
+    } catch {
+      /* storage off: stays open */
+    }
+  }, []);
+  const setFolded = (next: boolean) => {
+    setOpen(!next);
+    try {
+      window.localStorage.setItem(COMPOSER_KEY, next ? "closed" : "open");
+    } catch {
+      /* storage off */
+    }
+  };
+  React.useEffect(() => {
+    if (text !== "" || own) setOpen(true);
+  }, [text, own]);
+  const reveal = () => {
+    setOpen(true);
+    window.requestAnimationFrame(() => boxRef.current?.focus());
+  };
   const [tplId, setTplId] = React.useState<string | null>(null);
   const queueMode = !p.thread.window_open && p.queued !== undefined && p.queue !== undefined;
   const templateMode = !queueMode && !p.thread.window_open && p.templates !== undefined;
@@ -223,7 +250,7 @@ export function Conversation(p: ConversationProps) {
     if (closed) return p.canReply && !p.thread.window_open && !queueMode ? { kind: "template", run: pickTemplate } : null;
     if (["not_configured", "no_key", "token_expired"].includes(code)) return p.canDecide ? { kind: "link", href: setupHref, label: "chats6.next.setup" } : null;
     if (["send_failed", "adapter_error", "timeout", "rejected", "rate_limited", "unreachable", "recipient_unreachable", "not_delivered_health", "spam_limited", "other_error"].includes(code)) {
-      return p.canReply && p.thread.window_open && !p.thread.stopped ? { kind: "again", run: () => { setText(m.text); boxRef.current?.focus(); } } : null;
+      return p.canReply && p.thread.window_open && !p.thread.stopped ? { kind: "again", run: () => { setText(m.text); reveal(); } } : null;
     }
     return null; // a customer who said STOP, no opt-in, a daily limit...: nothing the person can do from here; the reason says it
   };
@@ -336,7 +363,7 @@ export function Conversation(p: ConversationProps) {
                   disabled={busy !== null}
                   onClick={() => {
                     setOwn(true);
-                    composer.current?.querySelector("textarea")?.focus();
+                    reveal();
                   }}
                   className={b2}
                 >
@@ -440,36 +467,47 @@ export function Conversation(p: ConversationProps) {
             }}
           >
             <div ref={composer} className="flex flex-col gap-2">
-              <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
-                <label htmlFor={`${id}-text`} className="text-[13px] font-bold text-ink" data-part="composer-to">
+              <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1" data-part="composer-head">
+                <button type="button" onClick={() => setFolded(open)} aria-expanded={open} aria-controls={`${id}-composer-body`} data-part="composer-toggle" className="inline-flex min-h-11 min-w-0 flex-1 items-center gap-2 rounded-md text-left text-[13px] font-bold text-ink">
+                  <ChevronDown aria-hidden="true" className={`size-4 shrink-0 text-muted transition-transform ${open ? "" : "-rotate-90"}`} />
+                  <span className="min-w-0 truncate" data-part="composer-to">
+                    {t("chats6.composer.to", { name: first })}
+                  </span>
+                  <span className="ml-auto shrink-0 text-[13px] font-semibold text-brand-text">{open ? t("chats6.composer.hide") : t("chats6.composer.open")}</span>
+                </button>
+                {open ? (
+                  <button type="button" onClick={() => window.dispatchEvent(new Event(ASK_EVENT))} className="inline-flex min-h-11 items-center text-[13px] font-semibold text-brand-text underline underline-offset-4" data-part="ask-assistant">
+                    {t("chats6.composer.ask")}
+                  </button>
+                ) : null}
+              </div>
+              <div id={`${id}-composer-body`} data-part="composer-body" className={open ? "flex flex-col gap-2" : "hidden"}>
+                <label htmlFor={`${id}-text`} className="sr-only">
                   {t("chats6.composer.to", { name: first })}
                 </label>
-                <button type="button" onClick={() => window.dispatchEvent(new Event(ASK_EVENT))} className="inline-flex min-h-11 items-center text-[13px] font-semibold text-brand-text underline underline-offset-4" data-part="ask-assistant">
-                  {t("chats6.composer.ask")}
-                </button>
-              </div>
-              <ReplyBox id={`${id}-text`} inputRef={boxRef} value={text} onChange={setText} onSend={() => { if (busy === null && text.trim() !== "") void send(); }} maxLength={1000} placeholder={t("chats6.composer.placeholder", { name: first })} />
-              <div className="flex flex-wrap items-center gap-2" data-part="composer-tools">
-                <div className="flex flex-wrap items-center gap-2">
-                  {/* the language chip is always there (not only on focus): the toolbar never changes shape when the box gains or loses focus, so Send does not move under the finger */}
-                  <VoiceMic target={boxRef} focused />
+                <ReplyBox id={`${id}-text`} inputRef={boxRef} value={text} onChange={setText} onSend={() => { if (busy === null && text.trim() !== "") void send(); }} maxLength={1000} placeholder={t("chats6.composer.placeholder", { name: first })} />
+                <div className="flex flex-wrap items-center gap-2" data-part="composer-tools">
+                  <div className="flex flex-wrap items-center gap-2">
+                    {/* the language chip is always there (not only on focus): the toolbar never changes shape when the box gains or loses focus, so Send does not move under the finger */}
+                    <VoiceMic target={boxRef} focused />
+                  </div>
+                  <div className="ml-auto flex items-center gap-2">
+                    <select aria-label={t("wa.reply.language")} value={language} onChange={(e) => setLanguage(e.target.value)} className="min-h-11 shrink-0 rounded-xl border border-line bg-surface px-2 text-[13px] text-ink">
+                      {LANGS.map((l) => (
+                        <option key={l} value={l}>
+                          {t(`today.lang.${l}`)}
+                        </option>
+                      ))}
+                    </select>
+                    <button type="submit" disabled={busy !== null || text.trim() === ""} className={`${b1} shrink-0 border border-transparent disabled:!border-edge disabled:!bg-surface-2 disabled:!text-muted disabled:!opacity-100`}>
+                      {busy === "reply" ? t("dta.btn.working") : t("wa.reply.send")}
+                    </button>
+                  </div>
                 </div>
-                <div className="ml-auto flex items-center gap-2">
-                  <select aria-label={t("wa.reply.language")} value={language} onChange={(e) => setLanguage(e.target.value)} className="min-h-11 shrink-0 rounded-xl border border-line bg-surface px-2 text-[13px] text-ink">
-                    {LANGS.map((l) => (
-                      <option key={l} value={l}>
-                        {t(`today.lang.${l}`)}
-                      </option>
-                    ))}
-                  </select>
-                  <button type="submit" disabled={busy !== null || text.trim() === ""} className={`${b1} shrink-0`}>
-                    {busy === "reply" ? t("dta.btn.working") : t("wa.reply.send")}
-                  </button>
-                </div>
+              {own ? <p className="m-0 text-sm text-brand-text">{t("chats6.ready.own.hint")}</p> : null}
+              <p className="m-0 text-xs text-muted">{t("wa.reply.rules")}</p>
               </div>
             </div>
-            {own ? <p className="m-0 text-sm text-brand-text">{t("chats6.ready.own.hint")}</p> : null}
-            <p className="m-0 text-xs text-muted">{t("wa.reply.rules")}</p>
           </form>
         ) : null}
         <div className="px-4 pb-2">
