@@ -95,7 +95,10 @@ def _ledger_month(runtime: Runtime, ctx: TenantContext) -> int | None:
     bv = runtime.browser_voice
     if bv is None or bv.ledger._store is None:
         return None
-    answer = bv.ledger._store.month(ctx.principal.token, ctx.tenant.id)
+    read = getattr(bv.ledger._store, "month", None)   # not part of the store protocol: a store without it has no month
+    if read is None:
+        return None
+    answer = read(ctx.principal.token, ctx.tenant.id)
     seconds = answer.get("seconds") if isinstance(answer, dict) else None
     return seconds if isinstance(seconds, int) and not isinstance(seconds, bool) else None
 
