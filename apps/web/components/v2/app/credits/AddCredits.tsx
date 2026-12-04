@@ -45,6 +45,15 @@ export function AddCredits({ options, words, actions, label, detailsHref }: { op
   const [line, setLine] = React.useState<{ text: string; tone: "ok" | "info" | "bad"; details?: boolean } | null>(null);
   /** A payment the server has not confirmed yet: what "Check the payment" asks with. It stays while the sheet is closed. */
   const [waiting, setWaiting] = React.useState<{ orderId: string; paymentId: string; signature: string; added: string; paid: boolean; hold: boolean } | null>(null);
+  // Escape closes the sheet (owner, 5 Dec: no trapped dialogs), except while a payment is being made
+  React.useEffect(() => {
+    if (!open) return;
+    const key = (e: KeyboardEvent) => {
+      if (e.key === "Escape" && !busy) setOpen(false);
+    };
+    document.addEventListener("keydown", key);
+    return () => document.removeEventListener("keydown", key);
+  }, [open, busy]);
   const sum = preview(rupees, options.gstPercent);
   const valid = Number.isInteger(rupees) && rupees >= options.customMin && rupees <= options.customMax;
   const pick = (r: number) => {

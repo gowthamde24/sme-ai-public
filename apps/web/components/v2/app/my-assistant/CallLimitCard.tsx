@@ -52,7 +52,7 @@ export function CallLimitCard({ words, initial, canEdit, mock, actions }: { word
           <div role="group" aria-label={t("cl.ask", { n: asking })} className="flex flex-col gap-2">
             <p className="m-0 text-base font-semibold">{t("cl.ask", { n: asking })}</p>
             <div className="flex flex-wrap gap-2">
-              <button type="button" disabled={busy} onClick={() => void save(asking)} className={`${btnMain} min-h-11`}>
+              <button type="button" disabled={busy} onClick={() => void save(asking)} className={`${btnMain} !min-h-12`}>
                 {t("cl.yes")}
               </button>
               <button type="button" disabled={busy} onClick={() => setAsking(null)} className={`${btnQuiet} min-h-11`}>

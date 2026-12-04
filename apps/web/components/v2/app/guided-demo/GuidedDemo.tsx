@@ -163,7 +163,7 @@ export default function GuidedDemo({ words, routes, actions }: { words?: Words; 
   const done = step >= STEP_KEYS.length;
   const key = STEP_KEYS[Math.min(step, STEP_KEYS.length - 1)];
   return (
-    <section role="region" aria-label={t("gd.label")} data-part="guided-demo" className="fixed inset-x-3 bottom-20 z-40 flex max-h-[60vh] flex-col gap-2 overflow-y-auto rounded-xl border border-line bg-surface p-4 shadow-lg md:inset-x-auto md:bottom-4 md:left-4 md:w-[440px]">
+    <section role="region" aria-label={t("gd.label")} data-part="guided-demo" onKeyDown={(e) => { if (e.key === "Escape") close(); }} className="fixed inset-x-3 bottom-20 z-40 flex max-h-[60vh] flex-col gap-2 overflow-y-auto rounded-xl border border-line bg-surface p-4 shadow-lg md:inset-x-auto md:bottom-4 md:left-4 md:w-[440px]">
       <div className="flex items-center justify-between gap-2">
         <p className="text-sm font-semibold text-muted">{done ? t("gd.label") : t("gd.step", { n: String(step + 1), total: String(STEP_KEYS.length) })}</p>
         <button type="button" onClick={close} aria-label={t("gd.close")} title={t("gd.close")} className={`${quiet} !min-h-9 !px-2`}>

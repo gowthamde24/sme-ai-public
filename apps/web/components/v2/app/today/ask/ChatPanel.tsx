@@ -301,6 +301,7 @@ export function ChatPanel({ session, chips, voice, onClose, voiceOptions, varian
     <button
       type="button"
       data-chat="dictate"
+      data-voice-mic=""
       aria-pressed={dictating}
       disabled={talk.active || dict.state === "connecting"}
       onClick={dict.toggle}

@@ -54,7 +54,7 @@ export function MarketingConsentList({ words, lang, base, q, state, list, after,
           <input type="search" name="q" defaultValue={q} maxLength={60} placeholder={t("mc.search")} className={fieldInput} />
         </label>
         {state ? <input type="hidden" name="state" value={state} /> : null}
-        <button type="submit" className={btnMainLink}>
+        <button type="submit" className={`${btnMainLink} !min-h-12`}>
           {t("mc.search.go")}
         </button>
       </form>

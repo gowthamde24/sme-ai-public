@@ -1,10 +1,9 @@
 import { notFound } from "next/navigation";
-import Link from "next/link";
 import type { Metadata } from "next";
 
 import { PageTop } from "@/components/v2/app/parts";
 import { GroupPage, ValueRows, type ValueRow } from "@/components/v2/app/settings-groups/SettingsRows";
-import { link, pageMain } from "@/components/v2/app/ui";
+import { pageMain } from "@/components/v2/app/ui";
 import { BRAND_NAME } from "@/design/brand";
 import { requireUser } from "@/lib/auth/session";
 import { nightWords } from "@/lib/limits/night";
@@ -55,7 +54,7 @@ export default async function CallsGroup({ params }: PageProps<"/app/tenants/[te
   return (
     <main className={pageMain}>
       <PageTop title={words["sg.g.calls"] ?? "Calls and messages"} />
-      <GroupPage words={words} promise={words["sg.p.calls"] ?? ""} lead={<ValueRows rows={rows} label={t("sg.v.values")} unread={t("sg.v.unread")} />} rows={[]} more={more} back={<Link href={`${base}/settings`} className={link}>{words["sg.back"]}</Link>} />
+      <GroupPage words={words} promise={words["sg.p.calls"] ?? ""} lead={<ValueRows rows={rows} label={t("sg.v.values")} unread={t("sg.v.unread")} />} rows={[]} more={more} />
     </main>
   );
 }

@@ -232,9 +232,9 @@ describe("the legal pages' frame and the legal links", () => {
 
 describe("the root layout carries the notice (job BH)", () => {
   const html = async () => renderToStaticMarkup(await RootLayout({ children: <p>page</p> } as never));
-  it("first visit: the notice is on the page (server-rendered, no flicker), in a sticky wrapper after the page so it never covers the footer", async () => {
+  it("first visit: the notice is on the page (server-rendered, no flicker), in a wrapper fixed to the window edge (it adds nothing to the page height)", async () => {
     const out = await html();
-    expect(out).toMatch(/<div[^>]*class="[^"]*sticky bottom-0[^"]*"[^>]*>\s*<section[^>]*data-cookie="notice"/);
+    expect(out).toMatch(/<div[^>]*class="[^"]*fixed inset-x-0 bottom-0[^"]*"[^>]*>\s*<section[^>]*data-cookie="notice"/);
     expect(out.indexOf("<p>page</p>")).toBeLessThan(out.indexOf('data-cookie="notice"'));
     expect(out).toContain('data-cookie="notice"');
     expect(out).toContain("We only use cookies the site needs.");

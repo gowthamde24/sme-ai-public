@@ -32,7 +32,7 @@ export function SettingsRows({ rows, label, bare = false }: { rows: readonly Set
 }
 
 /** A group page: a promise line, up to four rows, then ONE More (collapsed) with the rest, and a way back. */
-export function GroupPage({ words, promise, rows, more, back, lead = null }: { words: Words; promise: string; rows: readonly SettingsRow[]; more: readonly SettingsRow[]; back: ReactNode; /** the group's own rows with a value or a control in them (ValueRows, a name field), drawn before the plain rows */ lead?: ReactNode }) {
+export function GroupPage({ words, promise, rows, more, back = null, lead = null }: { words: Words; promise: string; rows: readonly SettingsRow[]; more: readonly SettingsRow[]; /** the way back is drawn at the top of the page by the workspace layout (components/v2/app/back/BackTop.tsx); only a page that needs its own passes it */ back?: ReactNode; /** the group's own rows with a value or a control in them (ValueRows, a name field), drawn before the plain rows */ lead?: ReactNode }) {
   const t = makeT(words);
   return (
     <div className="mt-4 flex max-w-3xl flex-col gap-4" data-part="settings-group">
@@ -47,7 +47,7 @@ export function GroupPage({ words, promise, rows, more, back, lead = null }: { w
           </div>
         </details>
       ) : null}
-      <p className="m-0">{back}</p>
+      {back ? <p className="m-0">{back}</p> : null}
     </div>
   );
 }

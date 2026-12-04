@@ -42768,7 +42768,7 @@
   "en": "Trips",
   "te": "ట్రిప్పులు",
   "hi": "ट्रिप",
-  "kn": "ಟ್రಿಪ್‌ಗಳು",
+  "kn": "ಟ್ರಿಪ್‌ಗಳು",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
@@ -116973,10 +116973,10 @@
   }
  },
  "nav.item.v6-phone": {
-  "en": "Phone numbers and channels",
-  "te": "ఫోన్ నంబర్లు, ఛానెల్స్",
-  "hi": "फ़ोन नंबर और चैनल",
-  "kn": "ಫೋನ್ ನಂಬರ್‌ಗಳು ಮತ್ತು ಚಾನೆಲ್‌ಗಳು",
+  "en": "Phone numbers",
+  "te": "ఫోన్ నంబర్లు",
+  "hi": "फ़ोन नंबर",
+  "kn": "ಫೋನ್ ನಂಬರ್‌ಗಳು",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
@@ -128687,7 +128687,7 @@
   "en": "← Lead sources",
   "te": "← లీడ్ సోర్సెస్",
   "hi": "← लीड स्रोत",
-  "kn": "← ಲೀಡ್ ಮೂలಗಳು",
+  "kn": "← ಲೀಡ್ ಮೂಲಗಳು",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
@@ -143688,17 +143688,6 @@
    "kn": "reviewed"
   }
  },
- "nav.item.v6-developers": {
-  "en": "Developers",
-  "te": "డెవలపర్స్",
-  "hi": "डेवलपर्स",
-  "kn": "ಡೆವಲಪರ್ಸ್",
-  "status": {
-   "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed"
-  }
- },
  "nav.item.developers": {
   "en": "Developers",
   "te": "డెవలపర్స్",
@@ -156719,6 +156708,655 @@
   "te": "+{n} వస్తున్నాయి",
   "hi": "+{n} रास्ते में",
   "kn": "+{n} ಬರುತ್ತಿವೆ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "calling.rules.hide": {
+  "en": "Hide the six rules",
+  "te": "ఆరు రూల్స్ దాచండి",
+  "hi": "छह नियम छिपाएँ",
+  "kn": "ಆರು ನಿಯಮಗಳನ್ನು ಮರೆಮಾಡಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "calls6.less": {
+  "en": "Show less",
+  "te": "తక్కువ చూపించండి",
+  "hi": "कम दिखाएँ",
+  "kn": "ಕಡಿಮೆ ತೋರಿಸಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "bk.aria": {
+  "en": "Back",
+  "te": "వెనక్కి",
+  "hi": "वापस",
+  "kn": "ಹಿಂದಕ್ಕೆ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "bk.to": {
+  "en": "Back to {name}",
+  "te": "{name} కి వెనక్కి",
+  "hi": "{name} पर वापस जाएँ",
+  "kn": "{name} ಗೆ ಹಿಂದಿರುಗಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "bk.n.settings": {
+  "en": "Settings",
+  "te": "సెట్టింగ్స్",
+  "hi": "सेटिंग्स",
+  "kn": "ಸೆಟ್ಟಿಂಗ್ಸ್",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "bk.n.calls_settings": {
+  "en": "Call settings",
+  "te": "కాల్ సెట్టింగ్స్",
+  "hi": "कॉल सेटिंग्स",
+  "kn": "ಕರೆ ಸೆಟ್ಟಿಂಗ್ಸ್",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "bk.n.admissions": {
+  "en": "Admissions",
+  "te": "అడ్మిషన్లు",
+  "hi": "एडमिशन",
+  "kn": "ಅಡ್ಮಿಷನ್",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "bk.n.announcements": {
+  "en": "Announcements",
+  "te": "ప్రకటనలు",
+  "hi": "घोषणाएँ",
+  "kn": "ಪ್ರಕಟಣೆಗಳು",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "bk.n.billing": {
+  "en": "Billing",
+  "te": "బిల్లింగ్",
+  "hi": "बिलिंग",
+  "kn": "ಬಿಲ್ಲಿಂಗ್",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "bk.n.calls": {
+  "en": "Calls",
+  "te": "కాల్స్",
+  "hi": "कॉल",
+  "kn": "ಕರೆಗಳು",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "bk.n.campaigns": {
+  "en": "Campaigns",
+  "te": "క్యాంపెయిన్లు",
+  "hi": "कैंपेन",
+  "kn": "ಕ್ಯಾಂಪೇನ್‌ಗಳು",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "bk.n.campaign": {
+  "en": "Campaign",
+  "te": "క్యాంపెయిన్",
+  "hi": "कैंपेन",
+  "kn": "ಕ್ಯಾಂಪೇನ್",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "bk.n.chats": {
+  "en": "Conversations",
+  "te": "చాట్లు",
+  "hi": "चैट",
+  "kn": "ಚಾಟ್‌ಗಳು",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "bk.n.customers": {
+  "en": "Customers",
+  "te": "కస్టమర్లు",
+  "hi": "कस्टमर",
+  "kn": "ಕಸ್ಟಮರ್‌ಗಳು",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "bk.n.dues": {
+  "en": "Dues",
+  "te": "బాకీలు",
+  "hi": "बकाया",
+  "kn": "ಬಾಕಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "bk.n.employees": {
+  "en": "AI employees",
+  "te": "AI ఉద్యోగులు",
+  "hi": "AI कर्मचारी",
+  "kn": "AI ಉದ್ಯೋಗಿಗಳು",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "bk.n.fees": {
+  "en": "Fees",
+  "te": "ఫీజులు",
+  "hi": "फीस",
+  "kn": "ಶುಲ್ಕ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "bk.n.help": {
+  "en": "Help",
+  "te": "సహాయం",
+  "hi": "मदद",
+  "kn": "ಸಹಾಯ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "bk.n.instant": {
+  "en": "Instant leads",
+  "te": "ఇన్‌స్టంట్ లీడ్స్",
+  "hi": "इंस्टेंट लीड",
+  "kn": "ಇನ್‌ಸ್ಟಂಟ್ ಲೀಡ್",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "bk.n.channels": {
+  "en": "Phone numbers and channels",
+  "te": "ఫోన్ నంబర్లు, ఛానెల్స్",
+  "hi": "फ़ोन नंबर और चैनल",
+  "kn": "ಫೋನ್ ನಂಬರ್‌ಗಳು ಮತ್ತು ಚಾನೆಲ್‌ಗಳು",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "bk.n.jobs": {
+  "en": "AI Team",
+  "te": "AI టీమ్",
+  "hi": "AI टीम",
+  "kn": "AI ತಂಡ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "bk.n.office": {
+  "en": "Office",
+  "te": "ఆఫీస్",
+  "hi": "ऑफिस",
+  "kn": "ಆಫೀಸ್",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "bk.n.orders": {
+  "en": "Orders",
+  "te": "ఆర్డర్లు",
+  "hi": "ऑर्डर",
+  "kn": "ಆರ್ಡರ್",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "bk.n.trip": {
+  "en": "Trip",
+  "te": "ట్రిప్",
+  "hi": "ट्रिप",
+  "kn": "ಟ್ರಿಪ್",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "bk.n.products": {
+  "en": "Products",
+  "te": "ప్రొడక్ట్స్",
+  "hi": "प्रोडक्ट",
+  "kn": "ಪ್ರಾಡಕ್ಟ್",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "bk.n.quote": {
+  "en": "Quote",
+  "te": "కోట్",
+  "hi": "कोट",
+  "kn": "ಕೋಟ್",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "bk.n.report": {
+  "en": "Reports",
+  "te": "రిపోర్ట్స్",
+  "hi": "रिपोर्ट",
+  "kn": "ರಿಪೋರ್ಟ್‌ಗಳು",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "bk.n.students": {
+  "en": "Students",
+  "te": "విద్యార్థులు",
+  "hi": "छात्र",
+  "kn": "ವಿದ್ಯಾರ್ಥಿಗಳು",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "bk.n.student": {
+  "en": "Student",
+  "te": "విద్యార్థి",
+  "hi": "छात्र",
+  "kn": "ವಿದ್ಯಾರ್ಥಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "bk.n.sell": {
+  "en": "What you sell",
+  "te": "మీరు అమ్మేవి",
+  "hi": "आप जो बेचते हैं",
+  "kn": "ನೀವು ಮಾರುವುದು",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "bk.n.list": {
+  "en": "List",
+  "te": "లిస్ట్",
+  "hi": "लिस्ट",
+  "kn": "ಲಿಸ್ಟ್",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "nav.item.v6-usage": {
+  "en": "Usage",
+  "te": "వాడకం",
+  "hi": "इस्तेमाल",
+  "kn": "ಬಳಕೆ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "nav.item.usage": {
+  "en": "Usage",
+  "te": "వాడకం",
+  "hi": "इस्तेमाल",
+  "kn": "ಬಳಕೆ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "us.title": {
+  "en": "Usage",
+  "te": "వాడకం",
+  "hi": "इस्तेमाल",
+  "kn": "ಬಳಕೆ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "us.sub": {
+  "en": "What your assistant has used. In free early access nothing is charged.",
+  "te": "మీ అసిస్టెంట్ ఎంత వాడిందో. ఫ్రీ ఎర్లీ యాక్సెస్‌లో ఏదీ ఛార్జ్ చేయరు.",
+  "hi": "आपके असिस्टेंट ने कितना इस्तेमाल किया। फ्री अर्ली एक्सेस में कुछ चार्ज नहीं होता।",
+  "kn": "ನಿಮ್ಮ ಅಸಿಸ್ಟೆಂಟ್ ಎಷ್ಟು ಬಳಸಿದೆ. ಉಚಿತ ಅರ್ಲಿ ಆಕ್ಸೆಸ್‌ನಲ್ಲಿ ಏನೂ ಚಾರ್ಜ್ ಆಗುವುದಿಲ್ಲ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "us.ai": {
+  "en": "AI use",
+  "te": "AI వాడకం",
+  "hi": "AI का इस्तेमाल",
+  "kn": "AI ಬಳಕೆ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "us.today": {
+  "en": "Today",
+  "te": "ఈ రోజు",
+  "hi": "आज",
+  "kn": "ಇಂದು",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "us.month": {
+  "en": "This month",
+  "te": "ఈ నెల",
+  "hi": "इस महीने",
+  "kn": "ಈ ತಿಂಗಳು",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "us.pct": {
+  "en": "{n}% used",
+  "te": "{n}% వాడారు",
+  "hi": "{n}% इस्तेमाल हुआ",
+  "kn": "{n}% ಬಳಸಲಾಗಿದೆ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "us.resets": {
+  "en": "Starts again {when}",
+  "te": "మళ్లీ మొదలవుతుంది {when}",
+  "hi": "फिर से शुरू होगा {when}",
+  "kn": "ಮತ್ತೆ ಶುರುವಾಗುತ್ತದೆ {when}",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "us.state.warn": {
+  "en": "Getting close to the limit.",
+  "te": "లిమిట్‌కి దగ్గరవుతోంది.",
+  "hi": "लिमिट के पास पहुँच रहा है।",
+  "kn": "ಮಿತಿಯ ಹತ್ತಿರ ಬರುತ್ತಿದೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "us.state.light": {
+  "en": "The limit is reached: simpler answers until it starts again. Nothing stops.",
+  "te": "లిమిట్ అయిపోయింది: మళ్లీ మొదలయ్యేవరకు సింపుల్ సమాధానాలు. ఏదీ ఆగదు.",
+  "hi": "लिमिट पूरी हो गई: दोबारा शुरू होने तक सरल जवाब। कुछ बंद नहीं होता।",
+  "kn": "ಮಿತಿ ಮುಗಿದಿದೆ: ಮತ್ತೆ ಶುರುವಾಗುವವರೆಗೆ ಸರಳ ಉತ್ತರಗಳು. ಏನೂ ನಿಲ್ಲುವುದಿಲ್ಲ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "us.state.paused": {
+  "en": "The AI is paused until it starts again. Quotes, orders and follow-ups keep working.",
+  "te": "మళ్లీ మొదలయ్యేవరకు AI ఆగి ఉంది. కోట్లు, ఆర్డర్లు, ఫాలో-అప్‌లు పని చేస్తాయి.",
+  "hi": "दोबारा शुरू होने तक AI रुका है। कोट, ऑर्डर और फॉलो-अप चलते रहते हैं।",
+  "kn": "ಮತ್ತೆ ಶುರುವಾಗುವವರೆಗೆ AI ನಿಂತಿದೆ. ಕೋಟ್, ಆರ್ಡರ್, ಫಾಲೋ-ಅಪ್ ಕೆಲಸ ಮಾಡುತ್ತವೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "us.state.ok": {
+  "en": "Plenty left.",
+  "te": "ఇంకా చాలా మిగిలి ఉంది.",
+  "hi": "काफ़ी बाकी है।",
+  "kn": "ಇನ್ನೂ ಸಾಕಷ್ಟು ಉಳಿದಿದೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "us.people": {
+  "en": "Team members, last 30 days",
+  "te": "టీమ్ సభ్యులు, చివరి 30 రోజులు",
+  "hi": "टीम के सदस्य, पिछले 30 दिन",
+  "kn": "ತಂಡದ ಸದಸ್ಯರು, ಕಳೆದ 30 ದಿನ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "us.row": {
+  "en": "{calls} calls · {minutes} min",
+  "te": "{calls} కాల్స్ · {minutes} నిమిషాలు",
+  "hi": "{calls} कॉल · {minutes} मिनट",
+  "kn": "{calls} ಕರೆಗಳು · {minutes} ನಿಮಿಷ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "us.total": {
+  "en": "In all: {calls} calls · {minutes} minutes",
+  "te": "మొత్తం: {calls} కాల్స్ · {minutes} నిమిషాలు",
+  "hi": "कुल: {calls} कॉल · {minutes} मिनट",
+  "kn": "ಒಟ್ಟು: {calls} ಕರೆಗಳು · {minutes} ನಿಮಿಷ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "us.none": {
+  "en": "No calls in these 30 days.",
+  "te": "ఈ 30 రోజుల్లో కాల్స్ లేవు.",
+  "hi": "इन 30 दिनों में कोई कॉल नहीं।",
+  "kn": "ಈ 30 ದಿನಗಳಲ್ಲಿ ಕರೆಗಳಿಲ್ಲ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "us.unread": {
+  "en": "Could not be read just now.",
+  "te": "ఇప్పుడు చదవలేకపోయాం.",
+  "hi": "अभी पढ़ नहीं पाए।",
+  "kn": "ಈಗ ಓದಲು ಆಗಲಿಲ್ಲ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "us.default": {
+  "en": "main",
+  "te": "ప్రధాన",
+  "hi": "मुख्य",
+  "kn": "ಮುಖ್ಯ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "cr.plan.payg": {
+  "en": "Right now you pay as you go: {rate} from your balance. Choose a plan to add a business number and included minutes.",
+  "te": "ఇప్పుడు మీరు వాడిన దానికే పే చేస్తున్నారు: మీ బ్యాలెన్స్ నుంచి {rate}. బిజినెస్ నంబర్, ఇన్‌క్లూడెడ్ నిమిషాలు కావాలంటే ఒక ప్లాన్ ఎంచుకోండి.",
+  "hi": "अभी आप जितना इस्तेमाल करते हैं उतना ही देते हैं: आपके बैलेंस से {rate}। बिज़नेस नंबर और शामिल मिनट चाहिए तो एक प्लान चुनें।",
+  "kn": "ಈಗ ನೀವು ಬಳಸಿದಷ್ಟಕ್ಕೆ ಮಾತ್ರ ಪಾವತಿಸುತ್ತಿದ್ದೀರಿ: ನಿಮ್ಮ ಬ್ಯಾಲೆನ್ಸ್‌ನಿಂದ {rate}. ಬಿಸಿನೆಸ್ ನಂಬರ್ ಮತ್ತು ಸೇರಿರುವ ನಿಮಿಷಗಳು ಬೇಕಾದರೆ ಒಂದು ಪ್ಲಾನ್ ಆಯ್ಕೆ ಮಾಡಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "cr.plan.payg.norate": {
+  "en": "Right now you pay as you go from your balance. Choose a plan to add a business number and included minutes.",
+  "te": "ఇప్పుడు మీరు వాడిన దానికే మీ బ్యాలెన్స్ నుంచి పే చేస్తున్నారు. బిజినెస్ నంబర్, ఇన్‌క్లూడెడ్ నిమిషాలు కావాలంటే ఒక ప్లాన్ ఎంచుకోండి.",
+  "hi": "अभी आप जितना इस्तेमाल करते हैं उतना ही अपने बैलेंस से देते हैं। बिज़नेस नंबर और शामिल मिनट चाहिए तो एक प्लान चुनें।",
+  "kn": "ಈಗ ನೀವು ಬಳಸಿದಷ್ಟಕ್ಕೆ ಮಾತ್ರ ನಿಮ್ಮ ಬ್ಯಾಲೆನ್ಸ್‌ನಿಂದ ಪಾವತಿಸುತ್ತಿದ್ದೀರಿ. ಬಿಸಿನೆಸ್ ನಂಬರ್ ಮತ್ತು ಸೇರಿರುವ ನಿಮಿಷಗಳು ಬೇಕಾದರೆ ಒಂದು ಪ್ಲಾನ್ ಆಯ್ಕೆ ಮಾಡಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "cr.plan.balanceonly": {
+  "en": "Pay as you go (balance only)",
+  "te": "వాడినదానికే పే (బ్యాలెన్స్ మాత్రమే)",
+  "hi": "जितना इस्तेमाल उतना पैसा (सिर्फ़ बैलेंस)",
+  "kn": "ಬಳಸಿದಷ್ಟಕ್ಕೆ ಪಾವತಿ (ಬ್ಯಾಲೆನ್ಸ್ ಮಾತ್ರ)",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "cr.plan.here": {
+  "en": "You are here",
+  "te": "మీరు ఇక్కడ ఉన్నారు",
+  "hi": "आप यहाँ हैं",
+  "kn": "ನೀವು ಇಲ್ಲಿದ್ದೀರಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "cr.plan.tag": {
+  "en": "Current plan",
+  "te": "ప్రస్తుత ప్లాన్",
+  "hi": "मौजूदा प्लान",
+  "kn": "ಪ್ರಸ್ತುತ ಪ್ಲಾನ್",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "cr.plan.manage": {
+  "en": "Manage",
+  "te": "మేనేజ్ చేయండి",
+  "hi": "मैनेज करें",
+  "kn": "ಮ್ಯಾನೇಜ್ ಮಾಡಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "nav.item.v6-connectors": {
+  "en": "Connectors",
+  "te": "కనెక్టర్లు",
+  "hi": "कनेक्टर",
+  "kn": "ಕನೆಕ್ಟರ್‌ಗಳು",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "chats6.composer.hide": {
+  "en": "Hide",
+  "te": "దాచండి",
+  "hi": "छिपाएँ",
+  "kn": "ಮರೆಮಾಡಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "chats6.composer.open": {
+  "en": "Write a message",
+  "te": "మెసేజ్ రాయండి",
+  "hi": "मैसेज लिखें",
+  "kn": "ಮೆಸೇಜ್ ಬರೆಯಿರಿ",
   "status": {
    "te": "draft",
    "hi": "draft",

@@ -45,9 +45,12 @@ def test_sounds_like_follows_the_tags_by_the_priority_order() -> None:
 def test_exactly_two_recommended_per_gender_in_te_hi_kn_en_with_the_default_inside_and_a_spread(lang: str, gender: str) -> None:
     group = [v for v in voices() if v.language == lang and v.gender == gender]
     rec = [v for v in group if v.recommended]
-    assert len(rec) == 2, (lang, gender, [v.id for v in rec])
+    demoted = _script().DEMOTED   # 5 Dec 2026: Suchitra and Chetan sound robotic: selectable, never recommended, never the default; so the Kannada men have ONE recommended voice (only two men exist)
+    expected = min(2, len([v for v in group if v.id not in demoted]))
+    assert len(rec) == expected, (lang, gender, [v.id for v in rec])
+    assert not any(v.id in demoted for v in rec) and not any(v.default for v in group if v.id in demoted)
     assert any(v.default for v in rec), "today's default stays inside the recommended two"
-    if len({v.sounds_like for v in group}) >= 2 and not any(v.id in _script().PINNED for v in rec):
+    if expected == 2 and len({v.sounds_like for v in group}) >= 2 and not any(v.id in _script().PINNED for v in rec):
         assert len({v.sounds_like for v in rec}) == 2, f"{lang} {gender}: the two recommended voices sound different (a pinned legacy-mapping voice is the reviewed exception)"
 
 

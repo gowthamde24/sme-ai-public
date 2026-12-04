@@ -34,17 +34,17 @@ def prepare(text: str, language: str, engine: str) -> str:
     return text
 
 
-def test_the_work_list_is_four_recommended_voices_per_language_times_seven_styles() -> None:
+def test_the_work_list_is_the_recommended_voices_four_per_language_three_in_kannada_times_seven_styles() -> None:
     todo = sp.items()
-    assert len(todo) == 16 * 7 == 112
+    assert len(todo) == 15 * 7 == 105
     assert {i.language for i in todo} == set(sp.LANGUAGES) and {i.style for i in todo} == set(tone_mod.CHOICES)
     assert all(i.voice.recommended and i.voice.listed and "{" not in i.line for i in todo)
     for lang in sp.LANGUAGES:
-        assert len({i.voice.id for i in todo if i.language == lang}) == 4
+        assert len({i.voice.id for i in todo if i.language == lang}) == (3 if lang == "kn" else 4)   # Kannada: two women and ONE man (Chetan and Suchitra are demoted)
     chars = {"sarvam_v4": 0, "cartesia": 0}
     for i in todo:
         chars[i.voice.voices.primary.engine] += len(i.line)
-    assert 4_500 <= chars["sarvam_v4"] <= 8_000 and 2_000 <= chars["cartesia"] <= 4_000, chars
+    assert 3_000 <= chars["sarvam_v4"] <= 8_000 and 2_000 <= chars["cartesia"] <= 6_000, chars   # the budget of a full re-render (Meera and Divya are Cartesia voices)
 
 
 @arun

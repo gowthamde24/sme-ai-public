@@ -1,0 +1,67 @@
+import type { AiUsage } from "@/lib/api/ai-usage";
+import type { UsageByEmployee } from "@/lib/api/usage-by-employee";
+
+import { indiaClock, indiaDay } from "../today/time";
+import { makeT, type Words } from "../words";
+
+const whenOf = (iso: string) => `${indiaDay(iso)} ${indiaClock(iso)}`;
+
+/**
+ * "Usage" (owner, 5 Dec 2026): what the AI has used today and this month, in plain words, and the calls and minutes of each team member in the last 30 days. No money anywhere (it must work under free early access, where nothing is
+ * charged). A read that failed is `null` and says so in its own place. Server markup, no script.
+ */
+export function UsageView({ words, ai, people }: { words?: Words; ai: AiUsage | null; people: UsageByEmployee | null }) {
+  const t = makeT(words);
+  const meter = (label: string, percent: number, resets: string) => (
+    <li key={label} className="flex items-baseline justify-between gap-3 border-t border-line px-4 py-3.5 first:border-t-0" data-part="usage-meter">
+      <span className="min-w-0">
+        <span className="block text-base font-semibold text-ink">{label}</span>
+        <span className="block text-sm text-muted">{t("us.resets", { when: whenOf(resets) })}</span>
+      </span>
+      <span className="shrink-0 text-base font-bold text-ink">{t("us.pct", { n: percent })}</span>
+    </li>
+  );
+  const callsAll = people ? people.employees.reduce((a, e) => a + e.calls, 0) : 0;
+  const minutesAll = people ? Math.round(people.employees.reduce((a, e) => a + e.minutes, 0)) : 0;
+  return (
+    <div className="mt-6 flex max-w-[760px] flex-col gap-7" data-part="usage">
+      <section aria-labelledby="us-ai">
+        <p id="us-ai" role="heading" aria-level={2} className="m-0 mb-2 text-xs font-bold uppercase tracking-[0.07em] text-muted">{t("us.ai")}</p>
+        {ai ? (
+          <>
+            <ul className="m-0 list-none rounded-xl border border-line bg-surface p-0">
+              {meter(t("us.today"), ai.today_percent, ai.resets_at_today)}
+              {meter(t("us.month"), ai.month_percent, ai.resets_at_month)}
+            </ul>
+            <p className="m-0 mt-2 text-sm text-muted" data-part="usage-state" data-state={ai.state}>{t(`us.state.${ai.state}`)}</p>
+          </>
+        ) : (
+          <p className="m-0 text-base text-muted">{t("us.unread")}</p>
+        )}
+      </section>
+      <section aria-labelledby="us-people">
+        <p id="us-people" role="heading" aria-level={2} className="m-0 mb-2 text-xs font-bold uppercase tracking-[0.07em] text-muted">{t("us.people")}</p>
+        {people === null ? (
+          <p className="m-0 text-base text-muted">{t("us.unread")}</p>
+        ) : people.employees.length === 0 || callsAll === 0 ? (
+          <p className="m-0 text-base text-muted" data-part="usage-none">{t("us.none")}</p>
+        ) : (
+          <>
+            <ul className="m-0 list-none rounded-xl border border-line bg-surface p-0">
+              {people.employees.map((e) => (
+                <li key={e.employeeId} className="flex items-baseline justify-between gap-3 border-t border-line px-4 py-3.5 first:border-t-0" data-part="usage-person">
+                  <span className="min-w-0 text-base font-semibold text-ink">
+                    {e.name}
+                    {e.isDefault ? <span data-part="usage-main" className="ml-2 rounded border border-line px-1.5 py-0.5 align-[1px] text-xs font-semibold text-muted">{t("us.default")}</span> : null}
+                  </span>
+                  <span className="shrink-0 text-sm text-muted">{t("us.row", { calls: e.calls, minutes: Math.round(e.minutes) })}</span>
+                </li>
+              ))}
+            </ul>
+            <p className="m-0 mt-2 text-sm font-semibold text-ink" data-part="usage-total">{t("us.total", { calls: callsAll, minutes: minutesAll })}</p>
+          </>
+        )}
+      </section>
+    </div>
+  );
+}

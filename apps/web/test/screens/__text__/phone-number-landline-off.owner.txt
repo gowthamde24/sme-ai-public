@@ -9,7 +9,7 @@ Off. Calls are not answered yet.
 details (open):
 summary:
 ## Before you start calling
-Read the six rules
+Read the six rules Hide the six rules
 {role=list}
 - 1 Call only people with a recorded agreement to be phoned, who also wrote to you in the last 7 days (admission applications: 3 months) or have consent registered with a consent registrar. Buying or scraping lists is not allowed.
 - 2 Calls are made only between 10:00 and 21:00.

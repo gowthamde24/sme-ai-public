@@ -59,7 +59,10 @@ export function CallsTable({ words, base, query, items, selectedId, when, pageSi
         <ul className="m-0 flex list-none flex-col p-0">{first.map(row)}</ul>
         {rest.length > 0 ? (
           <details className="group">
-            <summary className="flex min-h-11 cursor-pointer list-none items-center py-3 text-[15px] font-semibold text-muted underline underline-offset-4 group-open:hidden [&::-webkit-details-marker]:hidden">{words["calls6.more"] ?? "Show more"}</summary>
+            <summary className="flex min-h-11 cursor-pointer list-none items-center py-3 text-[15px] font-semibold text-muted underline underline-offset-4 [&::-webkit-details-marker]:hidden">
+              <span className="group-open:hidden">{words["calls6.more"] ?? "Show more"}</span>
+              <span className="hidden group-open:inline">{words["calls6.less"] ?? "Show less"}</span>
+            </summary>
             <ul className="m-0 flex list-none flex-col p-0">{rest.map(row)}</ul>
           </details>
         ) : null}

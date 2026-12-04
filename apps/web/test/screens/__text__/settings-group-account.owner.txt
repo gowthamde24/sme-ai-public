@@ -9,4 +9,3 @@ summary: More (2)
 {label="More settings"}
 - [Developers Keys and webhooks, for people who connect other software](/app/tenants/22222222-2222-2222-2222-222222222222/developers)
 - [Connected apps Other apps your business is connected to](/app/tenants/22222222-2222-2222-2222-222222222222/integrations)
-[Back to Settings](/app/tenants/22222222-2222-2222-2222-222222222222/settings)
