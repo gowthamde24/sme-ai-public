@@ -310,7 +310,7 @@ def _end_value(value: Any) -> str:
     if "://" in text or "@" in text or "www." in text.lower():
         return "HIDDEN"
     text = re.sub(r"[A-Za-z0-9_+=-]*\d[A-Za-z0-9_+=-]*", lambda m: "LONG" if len(m.group()) >= 20 else m.group(), text)
-    text = re.sub(r"\+?\d(?:[\s().:_-]*\d){6,}", "NUM", text)
+    text = re.sub(r"\+?\d(?:[\s().:_-]{0,6}\d){6,}", "NUM", text)   # at most 6 signs between two digits: bounded work on the 200 characters, and nobody spaces a number wider
     return re.sub(r"[^A-Za-z0-9_.:-]", "", re.sub(r"\s+", "_", text.strip()))[:60] or "-"
 
 
@@ -330,6 +330,11 @@ def _clock_time(value: Any) -> str:
     return "OTHER"
 
 
+def _one_line(text: str) -> str:
+    """A log argument with no line break in it (a carrier's text must never start a line of its own in the log)."""
+    return text.replace("\r", "").replace("\n", "")
+
+
 def _end_words(source: Any) -> str:
     return " ".join(f"{name}={_end_value(source(name))}" for name in END_FIELDS)
 
@@ -337,7 +342,7 @@ def _end_words(source: Any) -> str:
 def _log_how_it_ended(event: str, body: dict[str, Any]) -> None:
     """Why the carrier says the call ended: one line for the call and one for each leg (field NAMES of the leg, then the same few values). Logging only: it decides nothing and never fails the webhook."""
     try:
-        log.info("voicelink_call_end event=%s %s", event, _end_words(lambda name: _pick(body, name)))
+        log.info("voicelink_call_end event=%s %s", _one_line(event), _one_line(_end_words(lambda name: _pick(body, name))))
         legs = _pick(body, "legs")
         if isinstance(legs, dict):   # one leg as an object, or several under keys of their own (the keys are not logged: they could be numbers)
             nested = [leg for leg in legs.values() if isinstance(leg, dict)]
@@ -346,7 +351,7 @@ def _log_how_it_ended(event: str, body: dict[str, Any]) -> None:
             if isinstance(leg, dict):
                 names = re.sub(r"\d{7,}", "NUM", _shape(leg))[:300]
                 times = " ".join(f"{name}={_clock_time(leg.get(name))}" for name in LEG_TIMES)
-                log.info("voicelink_call_leg event=%s n=%d fields=%s %s type=%s %s", event, n, names, _end_words(leg.get), _end_value(leg.get("legType")), times)
+                log.info("voicelink_call_leg event=%s n=%d fields=%s %s type=%s %s", _one_line(event), n, _one_line(names), _one_line(_end_words(leg.get)), _one_line(_end_value(leg.get("legType"))), _one_line(times))
     except Exception as exc:  # noqa: BLE001 - a diagnosis line only
         log.warning("voicelink_call_end unread %s", exc.__class__.__name__)
 

@@ -633,3 +633,18 @@ def test_a_leg_says_its_type_and_its_times_of_day_and_a_number_in_a_time_field_i
     lines = [r.getMessage() for r in caplog.records if r.getMessage().startswith("voicelink_call_leg")]
     assert "type=customer ringTime=20:22:35 answerTime=" in lines[0] and lines[0].endswith(".250Z") and "answerTime=OTHER" not in lines[0]
     assert lines[1].endswith("type=bot ringTime=OTHER answerTime=OTHER endTime=OTHER") and "9000000998" not in caplog.text
+
+
+def test_a_phone_number_in_a_carrier_word_is_hidden_however_it_is_spaced_and_a_long_run_of_signs_costs_no_time() -> None:
+    import time
+
+    from app.telephony.voicelink_routes import _end_value, _one_line
+
+    for spaced in ("busy 91 90000 00998", "to +91-90000-00998 now", "call 9000.000.998", "9 0 0 0 0 0 0 9 9 8"):
+        out = _end_value(spaced)
+        assert "NUM" in out and "9000" not in out, spaced
+    started = time.perf_counter()
+    _end_value("1" + " . " * 60 + "x" * 100)   # digits far apart: the old open-ended run of signs was the slow shape
+    _end_value("1 " * 100)
+    assert time.perf_counter() - started < 0.5
+    assert _one_line("a\r\nb\nc") == "abc"
