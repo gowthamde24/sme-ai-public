@@ -30,7 +30,7 @@ import { MOCK_COOKIE } from "@/lib/plan/mock";
 
 import PlansPage from "./plans/page";
 import { cancelPlanAction, endPlanTrialAction, fixPlanPaymentAction, resumePlanAction, startPlanAction } from "./plan-actions";
-import SettingsPage from "./settings/page";
+import SettingsPage from "./settings/all/page";
 
 const settingsProps = (query: Record<string, string> = {}) => ({ params: Promise.resolve({ tenantId: TENANT }), searchParams: Promise.resolve(query) }) as unknown as Parameters<typeof SettingsPage>[0];
 const plansProps = () => ({ params: Promise.resolve({ tenantId: TENANT }) }) as unknown as Parameters<typeof PlansPage>[0];

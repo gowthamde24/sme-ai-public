@@ -53,6 +53,8 @@ export async function saveSpeaksAction(tenantId: string, input: unknown): Promis
     const tenant = await fetchTenant(user.accessToken, tenantId);
     if (tenant.role !== "owner" && tenant.role !== "admin") return { ok: false, error: "forbidden" }; // (the API checks again and answers 403 / mfa_required itself)
     if (change.sayAi !== undefined && tenant.role !== "owner") return { ok: false, error: "forbidden" }; // the AI mention is the Owner's alone (C1, greeting-disclosure.md, 30 Nov 2026)
+    if (change.followUp !== undefined && tenant.role !== "owner") return { ok: false, error: "forbidden" }; // who the assistant names is the Owner's (C1, follow-up.md: PUT is Owner)
+    if (change.callerAddress !== undefined && tenant.role !== "owner") return { ok: false, error: "forbidden" }; // how callers are addressed is the Owner's (C1, how-assistant-speaks.md: PUT is Owner)
     const facts: Facts = await readFacts(user.accessToken, tenantId, user.id);
     const data = await saveSpeaks({ token: user.accessToken, tenantId }, change, facts);
     revalidatePath(`/app/tenants/${tenantId}/ai-team/training`);
@@ -66,7 +68,7 @@ export async function saveSpeaksAction(tenantId: string, input: unknown): Promis
       if (error.status === 409 && error.code === "ai_promise_stale") return { ok: false, error: "say_ai_stale" }; // its words changed since they were shown
       if (error.status === 422) {
         // a refusal of a save that carried Introduce as is most likely that; any other refusal is "not accepted" (nothing was saved)
-        return { ok: false, error: change.introduceAs ? "introduce" : "rejected" };
+        return { ok: false, error: change.introduceAs ? "introduce" : change.followUp?.value === "name" ? "follow_up" : "rejected" };
       }
     }
     return { ok: false, error: "down" };

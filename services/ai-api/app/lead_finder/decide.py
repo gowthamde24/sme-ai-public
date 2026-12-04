@@ -139,7 +139,7 @@ def fit_score(buyer: BuyerType | None, place: Place, stock: StockMatch, km: floa
 
 def reason_line(buyer: BuyerType | None, stock: StockMatch, place: Place, *, uses_stock: bool = True) -> str:
     """One line, built from closed words and our own item names only (no personal data, no model)."""
-    who = buyer.label if buyer else (place.category or "Business")
+    who = buyer.label if buyer else "Business"   # never Google's own category word: it may not be stored (1 Dec 2026)
     if not uses_stock:
         line = who if buyer else f"{who}; not an organisation we look for"
     elif stock.enough:
@@ -151,9 +151,7 @@ def reason_line(buyer: BuyerType | None, stock: StockMatch, place: Place, *, use
         line = f"{who}; nothing in our stock matches yet"
     else:
         line = f"{who}; not a buyer of what we sell"
-    if place.review_count:
-        line += f"; {place.review_count} reviews"
-    return line[:300]
+    return line[:300]   # no rating and no review count: Google's figures are never part of a stored line
 
 
 def within_hours(now: datetime, s: Settings) -> bool:

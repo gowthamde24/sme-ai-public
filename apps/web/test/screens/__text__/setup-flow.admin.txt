@@ -1,0 +1,28 @@
+[Back to Today](/app/tenants/22222222-2222-2222-2222-222222222222)
+# Easy setup
+Say what you want done in one sentence. You read the plan and approve it. Nothing is called or sent before that. Sample plan. Nothing here is real and nothing can be changed. Ready to review Call the customers who asked about silk sarees last month and invite them to the festival sale
+{label="People"}
+## People
+9 of 12 can be reached. Only people who agreed, and are not on your do-not-call list, are called or messaged.
+- Left out: 2 (no agreement recorded)
+- Left out: 1 (on your do-not-call list)
+- Sample Person A ••••3210
+- Sample Person B ••••4411
+- Sample Person C ••••9087 no agreement recorded
+- Sample Person D ••••1122 on your do-not-call list
+And 8 more people.
+{label="What is said and asked"}
+## What is said and asked
+<textarea label="Question 1" disabled maxlength=200 value="Would you like to come to our festival sale on Saturday?">
+[button type=button disabled: Remove]
+<textarea label="Question 2" disabled maxlength=200 value="Which time suits you, morning or evening?">
+[button type=button disabled: Remove]
+[button type=button disabled: Add a question]
+3 to 200 characters each. Do not put a price, an offer or a payment in a question: money always asks you. You read every line before you approve.
+{label="Photos"}
+## Photos
+- Sample maroon saree Sample maroon saree
+[button type=button disabled: Save changes]
+{label="Approve"}
+## Approve
+I will call or message only these people, only between 10 am and 9 pm, and stop for anyone who says no. You are the check: read the sentence and every question above before you approve. Nothing is checked for you. Only the owner can approve and start.

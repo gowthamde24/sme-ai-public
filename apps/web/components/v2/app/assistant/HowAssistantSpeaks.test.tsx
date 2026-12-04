@@ -10,7 +10,7 @@ import type { TalkTrainingState } from "@/lib/talk-training/types";
 import { HowAssistantSpeaks, changeOf } from "./HowAssistantSpeaks";
 import { TalkTraining } from "./TalkTraining";
 
-const W = wordsFor("en", ["tt.", "sp.", "today.err.mfa.link"]);
+const W = wordsFor("en", ["tt.", "sp.", "vc.addr.", "today.err.mfa.link"]);
 const t = (key: string, vars?: Record<string, string | number>) => (W[key] ?? key).replace(/\{(\w+)\}/g, (m, k: string) => (vars && k in vars ? String(vars[k]) : m));
 const lang = (style = "everyday_mixed", saved = false) => ({ style, saved, examples: "draft" });
 const RAW = (over: Record<string, unknown> = {}) => ({
@@ -28,12 +28,37 @@ afterEach(cleanup);
 const mount = (h: HowSpeaks = H(), save: (c: unknown) => Promise<{ ok: true; data: HowSpeaks } | { ok: false; error: string }> = vi.fn(async () => ({ ok: true as const, data: h })), off = false, demo = true) =>
   render(<HowAssistantSpeaks t={t} langNames={CALL_LANG_NAMES} business="Lakshmi Silks" off={off} panel={{ initial: h, demo, save: save as never }} securityHref="/app/security" />);
 
+describe("how callers are addressed, on this panel", () => {
+  const address = { value: "when_clear", default: "when_clear", saved: false, languages: ["te"], options: ["when_clear", "andi_only"] };
+  const part = () => document.querySelector('[data-part="vc-address"]') as HTMLElement | null;
+  it("is not there for an API without the setting, and nothing of it is ever sent", () => {
+    mount();
+    expect(part()).toBeNull();
+    expect(changeOf(H(), { tone: "friendly", words: { te: { style: "everyday_mixed" }, kn: { style: "everyday_mixed" }, hi: { style: "everyday_mixed" }, ta: { style: "everyday_mixed" } }, introduceAs: { kind: "business", text: null }, callerAddress: "andi_only" })).toBeNull();
+  });
+  it("waits for Save like the rest of the panel, and sends only what changed", async () => {
+    const h = H({ caller_address: address });
+    const save = vi.fn(async () => ({ ok: true as const, data: H({ caller_address: { ...address, value: "andi_only", saved: true } }) }));
+    mount(h, save);
+    expect(part()).toHaveTextContent("Telugu calls only.");
+    expect(document.querySelector('[data-part="sp-save"]')).toBeDisabled();
+    fireEvent.click(within(part() as HTMLElement).getByRole("radio", { name: "Always అండీ" }));
+    expect(save).not.toHaveBeenCalled();
+    fireEvent.click(document.querySelector('[data-part="sp-save"]') as HTMLElement);
+    await waitFor(() => expect(save).toHaveBeenCalledWith({ callerAddress: "andi_only" }));
+  });
+  it("is greyed where the panel is read-only", () => {
+    mount(H({ caller_address: address }), undefined, true);
+    for (const r of within(part() as HTMLElement).getAllByRole("radio")) expect(r).toBeDisabled();
+  });
+});
+
 describe("How your assistant speaks (owner decision 11 Nov; C1's contract docs/contracts/how-assistant-speaks.md)", () => {
   it("one panel: Tone (Friendly, Respectful, Short and quick; never Casual), Words (never Formal) and Introduce as, and no Region; the test mode says it is made up", () => {
     mount();
     const root = document.querySelector('[data-part="sp-panel"]') as HTMLElement;
     expect(within(root).getByRole("heading", { name: "How your assistant speaks" })).toBeInTheDocument();
-    expect(root.querySelector('[data-part="sp-notsaved"]')).toHaveTextContent("Test mode");
+    expect(root.querySelector('[data-part="sp-notsaved"]')).toHaveTextContent("Simulated:");
     const tone = root.querySelector('[data-part="sp-tone"]') as HTMLElement;
     expect([...tone.querySelectorAll("input")].map((i) => i.value)).toEqual(["friendly", "respectful", "quick"]);
     expect(within(tone).getByRole("radio", { name: /Friendly/ })).toBeChecked();

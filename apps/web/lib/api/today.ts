@@ -1,5 +1,6 @@
 import { ApiContractError, apiRequest } from "./client";
 import { isCanonicalUuid } from "./crm";
+import { parseCallBack, type CallBackField } from "@/lib/calls/call-back";
 
 /**
  * Today and the helpers' status (job AD / D3), read from `GET /v1/tenants/{tenant}/today` and `.../agents/status` (the AI usage is lib/api/ai-usage.ts). Server side only,
@@ -9,7 +10,7 @@ import { isCanonicalUuid } from "./crm";
  * What a person is shown depends on their role, decided by the database: a Viewer gets zeros and empty lists, Sales get the cards and the recent steps but nothing
  * to approve, an Admin gets approvals, and only the Owner is asked about money held on closed orders. A screen should show what it is given.
  */
-export type NeedsYouKind = "quote_approval" | "followup_due" | "order_money_held" | "outbox_approval" | "call_approval" | "hot_lead_waiting" | "outreach_paused" | "material_quote_approval" | "campaign_approval" | "fees_overdue" | "person_requested" | "visit_requested" | "voice_credits" | "credits_low" | "line_renewal" | "enquired_again" | "crm_push_failing" | "indiamart_key_expired" | "unknown_item";
+export type NeedsYouKind = "quote_approval" | "followup_due" | "order_money_held" | "outbox_approval" | "call_approval" | "hot_lead_waiting" | "outreach_paused" | "material_quote_approval" | "campaign_approval" | "fees_overdue" | "person_requested" | "follow_up_owed" | "visit_requested" | "voice_credits" | "credits_low" | "line_renewal" | "enquired_again" | "crm_push_failing" | "indiamart_key_expired" | "unknown_item";
 export type NeedsYouAgent = "quote_writer" | "followup_desk" | "order_desk";
 
 /**
@@ -37,6 +38,8 @@ export interface NeedsYouItem {
   at: string;
   amount_paise: number | null;
   target: Target;
+  /** C1's `call_back` (1 Dec 2026), on person_requested, visit_requested and follow_up_owed only: the number of a caller who asked to be called back. Absent = the API did not send the field; null = no number kept. Never logged. */
+  callBack?: CallBackField;
   /** Only on `unknown_item`: the API sent no target this screen can read, so the row has nothing to open (its `target` is a placeholder, never followed). */
   noTarget?: boolean;
 }
@@ -58,6 +61,8 @@ export interface Today {
   recent: RecentStep[];
   /** Items of a kind this screen draws elsewhere or not yet (a top-up notice has its own card), left out of `needs_you`. The API's `waiting` counts them, so a count shown to the person subtracts them. */
   skipped?: number;
+  /** C1's `sent_on_request` (2 Dec 2026): "3 sent on request today", a server sentence; null = nothing went today, a Viewer, or the feature is off. Absent = an API from before it. */
+  sentOnRequest?: { count: number; sentence: string } | null;
 }
 
 export const AGENT_KEYS = ["main", "lead_finder", "researcher", "requirement_analyst", "quote_writer", "followup_desk", "order_desk"] as const;
@@ -93,11 +98,12 @@ function when(v: unknown, what: string): string {
 }
 
 // 5 Nov (C1 #347): person_requested, a caller asked for a person (the team calls back, then marks it done: POST /calls/{id}/handled)
+// 1 Dec (C1, follow-up.md): follow_up_owed, a call said somebody would follow up (called back, or an answer): the same envelope as person_requested; cleared by the call's "handled"
 // 5 Nov (C1 #354): visit_requested, a caller agreed a visit time on the call (the team books it in Visits, then marks it done the same way)
 // 4 Nov (C1 #307): a draft building-materials quote, a draft campaign (a fee reminder ...), a school's overdue fees (one row: a count and a total, no child's name)
 // 6 Nov (C1, after #376): voice_credits, Cartesia voice at 80 or 100 percent of today's limit or this month's credits (the summary is the API's; target {type: "billing", id: the workspace}); the platform owner's workspace, Owner and Admin only
 // 17 Nov (C1 #799): enquired_again, a known customer enquired again through a live source (a new arrival on their lead, the standing rule ran): "reply or call back", target the lead; once per customer, gone when the lead is no longer New or a message went out
-const KINDS: readonly NeedsYouKind[] = ["quote_approval", "followup_due", "order_money_held", "outbox_approval", "call_approval", "hot_lead_waiting", "outreach_paused", "material_quote_approval", "campaign_approval", "fees_overdue", "person_requested", "visit_requested", "voice_credits", "credits_low", "line_renewal", "enquired_again", "crm_push_failing", "indiamart_key_expired"];
+const KINDS: readonly NeedsYouKind[] = ["quote_approval", "followup_due", "order_money_held", "outbox_approval", "call_approval", "hot_lead_waiting", "outreach_paused", "material_quote_approval", "campaign_approval", "fees_overdue", "person_requested", "follow_up_owed", "visit_requested", "voice_credits", "credits_low", "line_renewal", "enquired_again", "crm_push_failing", "indiamart_key_expired"];
 const AGENTS: readonly NeedsYouAgent[] = ["quote_writer", "followup_desk", "order_desk"];
 
 export function parseTarget(json: unknown): Target {
@@ -126,6 +132,7 @@ export function parseNeedsYouItem(json: unknown): NeedsYouItem {
     at: when(at, "at"),
     amount_paise: amount === null ? null : paise(amount, "amount_paise"),
     target: parseTarget(json.target),
+    ...((kind === "person_requested" || kind === "visit_requested" || kind === "follow_up_owed") && "call_back" in json ? { callBack: parseCallBack(json.call_back) } : {}),
   };
 }
 
@@ -190,6 +197,13 @@ export function parseUnknownItem(item: unknown): NeedsYouItem | null {
   }
 }
 
+/** The one line about what was sent on request today: a count and the server's own sentence (short plain text); anything else is no line. */
+export function parseSentOnRequest(v: unknown): { count: number; sentence: string } | null {
+  if (!isRecord(v)) return null;
+  const { count, sentence } = v;
+  return typeof count === "number" && Number.isSafeInteger(count) && count > 0 && count <= 100_000 && typeof sentence === "string" && sentence.trim() !== "" && sentence.length <= 120 ? { count, sentence: sentence.trim() } : null;
+}
+
 export function parseToday(json: unknown): Today {
   if (!isRecord(json) || !isRecord(json.cards) || !Array.isArray(json.needs_you) || !Array.isArray(json.recent)) return bad("body");
   if (json.recent.length > 5) return bad("recent steps (more than five)");
@@ -211,6 +225,7 @@ export function parseToday(json: unknown): Today {
     },
     needs_you: shown,
     recent: json.recent.map(parseRecentStep),
+    ...("sent_on_request" in json ? { sentOnRequest: parseSentOnRequest(json.sent_on_request) } : {}),
     skipped,
   };
 }

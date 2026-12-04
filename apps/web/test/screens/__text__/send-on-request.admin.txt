@@ -1,0 +1,21 @@
+[WhatsApp](/app/tenants/22222222-2222-2222-2222-222222222222/integrations/whatsapp)
+# Send what customers ask for
+When a customer asks on WhatsApp, the assistant can send these by itself. You switch each one on. Simulated: made-up rows. Nothing is sent and nothing can be changed. Anything about money always comes to you.
+{label="What it may send"}
+## What it may send
+WhatsApp sending is not connected, so nothing is sent yet.
+<checkbox label="PhotosUp to 4 of your own catalogue photos of what was asked for." disabled checked>
+Photos Up to 4 of your own catalogue photos of what was asked for.
+<checkbox label="Your catalogueThe items you marked to show." disabled>
+Your catalogue The items you marked to show.
+<checkbox label="Booking detailsThe date, time and place of a visit, only to the person whose booking it is." disabled>
+Booking details The date, time and place of a visit, only to the person whose booking it is.
+<checkbox label="A quoteMade only from your saved prices. A missing or old price, a discount or any changed figure comes to you." disabled>
+A quote Made only from your saved prices. A missing or old price, a discount or any changed figure comes to you. Most sends a day to one customer
+<select label="Most sends a day to one customer" disabled>
+  options: 1 | 2 | 3 | 4 | 5* | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14 | 15 | 16 | 17 | 18 | 19 | 20
+From 1 to 20. Only the Owner can change these.
+{label="What was asked for"}
+## What was asked for
+- [Sample Person A](/app/tenants/22222222-2222-2222-2222-222222222222/leads/00000000-0000-4000-8000-000000000011) Tue, 1 Dec, 10:40 Photos: Sample maroon saree Not sent WhatsApp sending is not connected
+- [No name yet](/app/tenants/22222222-2222-2222-2222-222222222222/leads/00000000-0000-4000-8000-000000000012) Mon, 30 Nov, 18:10 A quote Asked you It is about money [Open the draft in Chats](/app/tenants/22222222-2222-2222-2222-222222222222/chats/00000000-0000-4000-8000-000000000012)

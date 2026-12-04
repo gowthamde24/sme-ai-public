@@ -1,7 +1,7 @@
 # Calls
 Every call your assistant answered or made
 {role=search} Search calls . Looks in names, numbers and what happened. The exact words said on a call are not searched yet.
-<search name=q label="Search calls. Looks in names, numbers and what happened. The exact words said on a call are not searched yet." placeholder="Search name, number or what they said" maxlength=80>
+<search name=q label="Search calls. Looks in names, numbers and what happened. The exact words said on a call are not searched yet." placeholder="Search the list: name, number, summary" maxlength=80>
 [button type=submit: Search]
 {label="Kinds of calls"} [All 4](/app/tenants/22222222-2222-2222-2222-222222222222/calls current=page) [Incoming 2](/app/tenants/22222222-2222-2222-2222-222222222222/calls?bucket=incoming) [Outgoing 2](/app/tenants/22222222-2222-2222-2222-222222222222/calls?bucket=outgoing) [Missed 1](/app/tenants/22222222-2222-2222-2222-222222222222/calls?bucket=missed) [Test 1](/app/tenants/22222222-2222-2222-2222-222222222222/calls?bucket=test) [Other 2](/app/tenants/22222222-2222-2222-2222-222222222222/calls?bucket=other)
 summary:
@@ -15,7 +15,7 @@ Read the six rules
 - 5 By default every call starts by saying it is an AI assistant calling for your business. It never claims to be a person, and says it is an AI when asked.
 - 6 Registered telemarketing rules (DND/DLT) may apply to your business.
 [Learn more](/acceptable-use)
-{label="Filter calls by status"} [All 4](/app/tenants/22222222-2222-2222-2222-222222222222/calls current=true) [Completed 1](/app/tenants/22222222-2222-2222-2222-222222222222/calls?status=completed) [Transferred 0](/app/tenants/22222222-2222-2222-2222-222222222222/calls?status=transferred) [No answer 1](/app/tenants/22222222-2222-2222-2222-222222222222/calls?status=no_answer) [Rejected 1](/app/tenants/22222222-2222-2222-2222-222222222222/calls?status=rejected) [Spam 0](/app/tenants/22222222-2222-2222-2222-222222222222/calls?status=spam) [Live 1](/app/tenants/22222222-2222-2222-2222-222222222222/calls?status=live)
+{label="Filter calls by status"} [All 4](/app/tenants/22222222-2222-2222-2222-222222222222/calls current=true) [Completed 1](/app/tenants/22222222-2222-2222-2222-222222222222/calls?status=completed) [Asked for a person 0](/app/tenants/22222222-2222-2222-2222-222222222222/calls?status=asked_person) [Ended early 0](/app/tenants/22222222-2222-2222-2222-222222222222/calls?status=cut_short) [No answer 1](/app/tenants/22222222-2222-2222-2222-222222222222/calls?status=no_answer) [Rejected 1](/app/tenants/22222222-2222-2222-2222-222222222222/calls?status=rejected) [Spam 0](/app/tenants/22222222-2222-2222-2222-222222222222/calls?status=spam) [Live 1](/app/tenants/22222222-2222-2222-2222-222222222222/calls?status=live)
 summary: Any time
 - [Any time](/app/tenants/22222222-2222-2222-2222-222222222222/calls current=true)
 - [Today](/app/tenants/22222222-2222-2222-2222-222222222222/calls?when=today)
@@ -27,7 +27,6 @@ summary: All numbers
 {label="1 live now"}
 {role=status} 1 live now
 - [Ravi Kumar (synthetic)](/app/tenants/22222222-2222-2222-2222-222222222222/calls/99999999-9999-4999-8999-999999999932) · incoming · 0:42
-[button type=button: Listen]
 [Open Ravi Kumar (synthetic)](/app/tenants/22222222-2222-2222-2222-222222222222/calls/99999999-9999-4999-8999-999999999932)
 caption: Your calls, newest first
 table:
@@ -41,10 +40,5 @@ table:
 Incoming · 6 Oct, 10:40 am · 2:06 · Telugu · Test call Completed
 {label="What happened"} Summary : Priya wants 20 Kanchi silk sarees for a wedding on 2 November and will visit on Saturday. Wants 20 Kanchi silk sarees for a wedding, visiting Saturday
 {label="What to do next"} Quote ₹48,000 [Change](/app/tenants/22222222-2222-2222-2222-222222222222/quotes/99999999-9999-4999-8999-999999999912) Approving sends nothing. After you approve, WhatsApp opens on your phone with the words ready and you press send there.
-{label="Recording"}
-[button type=button: Play]
-{label="Recording"}
-0:00 / 2:06 Sample player. The sound of calls is not stored, so there is nothing to hear.
 {label="Transcript"} Only the owner and admins read what is said on a call.
-[button type=button: Call back]
 [WhatsApp](/app/tenants/22222222-2222-2222-2222-222222222222/chats/33333333-3333-3333-3333-333333333333) [Open customer](/app/tenants/22222222-2222-2222-2222-222222222222/customers/33333333-3333-3333-3333-333333333333)

@@ -2,11 +2,13 @@ import { ApiAuthError, ApiRequestError } from "@/lib/api/client";
 import { getVoicePicker, putVoiceChoice, putVoiceGender } from "@/lib/api/voice-picker";
 import { PreviewUnsupported, previewSpoken } from "@/lib/api/opening-line";
 import { getToneExample } from "@/lib/api/voice-samples";
+import { postOptionsPreview, putVoiceWithOptions } from "@/lib/api/voice-options";
 import type { CallLang } from "@/lib/assistant/types";
 import type { Preview } from "@/lib/opening-line/types";
 import { readJar, writeJar } from "@/lib/mock/jar";
 import { voicePickerScreens } from "@/lib/screens/flag";
 
+import { cleanOptions, type OptionsPicker, type OptionsPreview } from "./options";
 import { MOCK_VOICES, PICKER_LANGS, VOICE_ID, type Choices, type Gender, type Picker, type PickerLang } from "./types";
 
 /**
@@ -52,7 +54,7 @@ const refusal = (error: unknown): SaveError => {
   return "down";
 };
 
-export async function readVoicePicker(ctx: Ctx): Promise<{ mode: "off" } | { mode: "unavailable" } | { mode: "ok"; data: Picker }> {
+export async function readVoicePicker(ctx: Ctx): Promise<{ mode: "off" } | { mode: "unavailable" } | { mode: "ok"; data: OptionsPicker }> {
   const mode = voicePickerScreens();
   if (mode === "off") return { mode: "off" };
   if (mode === "mock") return { mode: "ok", data: await mock() };
@@ -140,5 +142,63 @@ export async function toneExample(ctx: Ctx, language: unknown, tone: unknown): P
   } catch (error) {
     if (error instanceof ApiAuthError) throw error;
     return null;
+  }
+}
+
+/** What a voice-options move can answer, in closed words (C1's voice-options-preview.md, section 7). */
+export type OptionsError = SaveError | "rate" | "unavailable" | "unknown_voice" | "not_supported" | "out_of_range" | "not_heard";
+const optionsRefusal = (error: unknown): OptionsError => {
+  if (error instanceof ApiRequestError) {
+    if (error.code === "workspace_read_only") return "read_only";
+    if (error.code === "no_preview" || error.status === 404 || error.status === 405) return "not_available";
+    if (error.code === "rate_limited" || error.status === 429) return "rate";
+    if (error.code === "preview_unavailable" || error.status === 503) return "unavailable";
+    if (error.code === "address_not_saveable") return "invalid"; // an API from before 2 Dec evening: it still refused sir and madam in a save
+    if (error.code === "options_not_heard") return "not_heard";
+    if (error.code === "unknown_voice") return "unknown_voice";
+    if (error.code === "option_not_supported") return "not_supported";
+    if (error.code === "option_out_of_range") return "out_of_range";
+    if (error.status === 403) return "forbidden";
+    if (error.status === 422 || error.status === 400) return "invalid";
+  }
+  return "down";
+};
+
+/**
+ * "Hear it" with ALL the options (C1: `POST /voices/options-preview`): ONE short sample of the real call, rendered with every value in `options` together. Each press is one paid render, so only on a press (never on a change).
+ * The test mode has no sound. The browser's values are cleaned here (known keys, small numbers, the two word lists); the API refuses what a voice does not have.
+ */
+export async function hearWithOptions(ctx: Ctx, language: unknown, voiceId: unknown, options: unknown): Promise<{ ok: true; data: OptionsPreview } | { ok: false; error: OptionsError }> {
+  const mode = voicePickerScreens();
+  if (mode === "off" || mode === "mock") return { ok: false, error: "not_available" };
+  if (typeof language !== "string" || !(PICKER_LANGS as readonly string[]).includes(language)) return { ok: false, error: "invalid" };
+  if (typeof voiceId !== "string" || !VOICE_ID.test(voiceId)) return { ok: false, error: "invalid" };
+  const clean = cleanOptions(options);
+  if (!clean) return { ok: false, error: "invalid" };
+  try {
+    return { ok: true, data: await postOptionsPreview(ctx.token, ctx.tenantId, { language, voice_id: voiceId, ...clean }) };
+  } catch (error) {
+    if (error instanceof ApiAuthError) throw error;
+    return { ok: false, error: optionsRefusal(error) };
+  }
+}
+
+/**
+ * "Use this voice" with the options that were HEARD (C1: the same `PUT /voices` with `options` and `heard` = the preview id). The API checks that this workspace heard exactly these options in the last 24 hours (409 `options_not_heard`),
+ * Every option is savable, sir and madam too (owner, 2 Dec 2026): the screen warns that every caller will be called that.
+ */
+export async function saveVoiceWithOptions(ctx: Ctx, language: unknown, voiceId: unknown, options: unknown, heard: unknown): Promise<{ ok: true; data: Picker } | { ok: false; error: OptionsError }> {
+  const mode = voicePickerScreens();
+  if (mode === "off" || mode === "mock") return { ok: false, error: "not_available" };
+  if (typeof language !== "string" || !(PICKER_LANGS as readonly string[]).includes(language)) return { ok: false, error: "invalid" };
+  if (typeof voiceId !== "string" || !VOICE_ID.test(voiceId)) return { ok: false, error: "invalid" };
+  if (typeof heard !== "string" || !/^[0-9a-f]{8,64}$/.test(heard)) return { ok: false, error: "not_heard" };
+  const clean = cleanOptions(options);
+  if (!clean) return { ok: false, error: "invalid" };
+  try {
+    return { ok: true, data: await putVoiceWithOptions(ctx.token, ctx.tenantId, language as PickerLang, voiceId, clean, heard) };
+  } catch (error) {
+    if (error instanceof ApiAuthError) throw error;
+    return { ok: false, error: optionsRefusal(error) };
   }
 }

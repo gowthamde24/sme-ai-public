@@ -51,12 +51,15 @@ PUBLIC_RULES: tuple[PublicRule, ...] = (
     PublicRule("calculate_materials", "/v1/calculate/materials", True, 30),  # job CN: the public paver calculator (pure; no business data)
     PublicRule("privacy_notice", "/v1/privacy/notice", True, 60),  # job DQ: the privacy notice facts
     PublicRule("subprocessors", "/v1/privacy/subprocessors", True, 60),
-    PublicRule("grievance", "/v1/privacy/grievance", True, 6),  # a person filing a grievance (the hour's allowance is in the route)
-    PublicRule("waitlist", "/v1/public/waitlist", True, 6),
+    # the three public forms: ATTEMPTS a minute from one address. Our web server posts every visitor's form from its own address, so this is roomy; the hour's allowances are in the route (app/dpdp/runtime.py)
+    PublicRule("grievance", "/v1/privacy/grievance", True, 60),
+    PublicRule("waitlist", "/v1/public/waitlist", True, 60),
     PublicRule("turnstile_verify", "/v1/public/turnstile/verify", True, 300),   # the web asks for every checked form: one address (the web server) for all visitors, so a roomy 300 a minute; each person has 60 in the route
-    PublicRule("contact", "/v1/public/contact", True, 6),   # the "Talk to us" form: six an hour from one address, like the waitlist
+    PublicRule("contact", "/v1/public/contact", True, 60),   # the "Talk to us" form
+    PublicRule("signup_email_delivery", "/v1/signup/email-delivery", True, 30),   # the check-your-e-mail page (no session yet); 5 an hour per address is in the route
     PublicRule("lead_templates", "/v1/lead-templates", False, 60),  # job DR / A1: the nine business types and their templates (static data)
     PublicRule("lead_intake", "/v1/lead-intake/", False, 60),  # job DR / A2: a website form, a webhook, a portal's mail, Meta (the secret address is the credential; the database holds its own caps)
+    PublicRule("meta_leads_webhook", "/v1/webhooks/meta-leads", False, 1200),  # Connect with Facebook: ONE address for every business's Page (the app secret's signature is the credential); before the general webhooks rule
     PublicRule("webhooks", "/v1/webhooks/", False, 300),
     PublicRule("developer_api", "/api/v1/", False, 120),  # ADR 0121: the developer API, per address, before the key's own 60 a minute (counted in the database)
     PublicRule("exotel_stream_url", "/v1/telephony/exotel/stream-url", True, 30),  # job phone-calls part 5: Exotel asks once per call (the WebSocket itself has its token and the gate)

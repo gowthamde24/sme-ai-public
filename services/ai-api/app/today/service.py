@@ -91,8 +91,8 @@ def _summary(kind: str, ref: str, amount: int | None) -> str:
         return "Your call minutes are used up. Calls wait in a queue until you top up." if ref == "call_minutes" else "Your business messages are used up. They wait in the outbox until you top up."
     if kind == "voice_credits":
         return {
-            "day_80": "Cartesia voice is at 80 percent of today's limit. Past the limit, calls speak with Sarvam Bulbul.",
-            "day_100": "Cartesia voice reached today's limit. Calls speak with Sarvam Bulbul until tomorrow.",
+            "day_80": "Cartesia voice is at 80 percent of today's limit. Past the limit, calls in a Cartesia voice cannot speak.",
+            "day_100": "Cartesia voice reached today's limit. Calls in a Cartesia voice cannot speak until tomorrow.",
             "month_80": "Cartesia voice is at 80 percent of this month's credits. Past them, overage charges apply.",
             "month_100": "Cartesia voice used this month's credits. Overage charges apply now.",
         }.get(ref, "Cartesia voice credits need a look.")
@@ -119,6 +119,12 @@ def _summary(kind: str, ref: str, amount: int | None) -> str:
         return f"A {_CAMPAIGN_WORDS.get(ref, 'message campaign')} is drafted and waiting for your approval. Nothing is sent before you approve it."
     if kind == "visit_requested":
         return f"A caller wants to visit on {_india_time(ref)}. Book it in Visits, then mark it done."
+    if kind == "follow_up_owed":   # ref: "<why>|<the callback time the caller said, or nothing>"
+        why, _, when = ref.partition("|")
+        if why == "asked_to_be_called":
+            at_time = f" (they said {_india_time(when)})" if when else ""
+            return f"A caller asked to be called back{at_time}. Call them, then mark it done."
+        return "Your assistant told a caller that somebody would find out and get back to them. Find the answer, tell them, then mark it done."
     if kind == "person_requested":
         return "A caller asked to talk to a person. Call them back, then mark it done."
     if kind == "fees_overdue":

@@ -8,7 +8,7 @@ Shared by all your numbers.
 {role=list}
 - Line 1 In use
 - Line 2 Open
-When all lines are busy, a new caller hears a busy tone. Test data. No line is read. [Add a line](mailto:support@stack19.com?subject=Add%20a%20line)
+When all lines are busy, a new caller hears a busy tone. Simulated: no line is read. [Add a line](mailto:support@stack19.com?subject=Add%20a%20line)
 details (open):
 summary:
 ## Before you start calling

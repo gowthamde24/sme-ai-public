@@ -58,7 +58,10 @@ export type ProductRow = Pick<
 export type LeadRow = Pick<
   LeadOut,
   "id" | "company_id" | "status" | "source" | "created_via" | "created_at"
->;
+> & {
+  /** C1's `is_test` (2 Dec 2026): a source card's Test button made this lead; "Remove test lead" archives it (`POST /leads/{id}/archive`). Absent = an API from before it. */
+  is_test?: boolean;
+};
 export type OpportunityRow = Pick<
   OpportunityOut,
   "id" | "title" | "status" | "closed_at" | "created_via" | "created_at"
@@ -178,6 +181,7 @@ const ROW_PARSERS: Record<EntityKey, (r: Record<string, unknown>) => unknown> =
       source: strOrNull(r, "source"),
       created_via: oneOf(r, "created_via", ORIGINS),
       created_at: str(r, "created_at"),
+      ...(r.is_test === true ? { is_test: true } : {}),
     }),
     opportunities: (r): OpportunityRow => ({
       id: str(r, "id"),
@@ -284,4 +288,10 @@ export async function fetchLead(
     accessToken,
   );
   return isRecord(json) ? (ROW_PARSERS.leads(json) as LeadRow) : bad("lead");
+}
+
+/** "Remove test lead" (Owner, Admin): the existing `POST /v1/tenants/{t}/leads/{id}/archive`. Only ever offered for a lead the API marks `is_test`. */
+export async function archiveLead(accessToken: string, tenantId: string, leadId: string): Promise<void> {
+  if (!isCanonicalUuid(tenantId) || !isCanonicalUuid(leadId)) throw new ApiContractError("id");
+  await apiRequest(`/v1/tenants/${tenantId}/leads/${leadId}/archive`, accessToken, { method: "POST", body: JSON.stringify({}) });
 }

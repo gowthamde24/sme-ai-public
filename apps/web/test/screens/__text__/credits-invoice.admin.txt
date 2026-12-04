@@ -1,4 +1,5 @@
 [← Credits and billing](/app/tenants/22222222-2222-2222-2222-222222222222/billing) [Download PDF](/app/tenants/22222222-2222-2222-2222-222222222222/billing/invoices/S19-2627-000001/pdf)
+[button type=button: E-mail me this invoice]
 [button type=button: Print]
 Stack19 Stack19 GSTIN: 36AAAAA0000A1Z5
 # Tax invoice

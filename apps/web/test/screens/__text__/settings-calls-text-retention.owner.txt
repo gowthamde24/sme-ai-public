@@ -1,0 +1,2 @@
+# How long call text is kept
+[Back to Calls and messages](/app/tenants/22222222-2222-2222-2222-222222222222/settings/calls)

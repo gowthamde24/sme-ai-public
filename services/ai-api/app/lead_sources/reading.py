@@ -20,6 +20,14 @@ _BULLET = re.compile(r"^\s*(?:[-*•]|\(?\d{1,4}[.)])\s+")
 _TIME_FORMATS = ("%Y-%m-%d %H:%M:%S", "%Y-%m-%d %H:%M", "%Y-%m-%dT%H:%M:%S", "%Y-%m-%d", "%d-%m-%Y %H:%M:%S", "%d-%m-%Y %H:%M", "%d-%m-%Y", "%d/%m/%Y %H:%M:%S", "%d/%m/%Y %H:%M", "%d/%m/%Y", "%d.%m.%Y")
 
 
+# What a spreadsheet shows in a cell that holds no value (a formula that failed). Google Sheets reads a phone typed as "+91 98..." as a formula and the cell becomes #ERROR!; it is never data (2 Dec 2026).
+_ERROR_CELL = re.compile(r"^#(?:ERROR!|N/A|VALUE!|REF!|NAME\?|DIV/0!|NUM!|NULL!|SPILL!|CALC!|GETTING_DATA)$", re.IGNORECASE)
+
+
+def is_error_cell(raw: str) -> bool:
+    return bool(_ERROR_CELL.match(raw.strip()))
+
+
 def _cut(value: str, limit: int) -> str:
     return re.sub(r"\s+", " ", "".join(ch if ch.isprintable() or ch in "\t\n" else " " for ch in value)).strip()[:limit]
 
@@ -41,8 +49,12 @@ def rows_from_grid(grid: Grid, mapping: dict[str, int]) -> list[dict[str, Any]]:
         row: dict[str, Any] = {"line": grid.lines[i]}
         for field, ci in mapping.items():
             if (i, ci) in grid.formulas:
+                row.setdefault("unreadable", []).append(field)
                 continue   # a formula is never read as a value
             raw = cells[ci] if ci < len(cells) else ""
+            if is_error_cell(raw):
+                row.setdefault("unreadable", []).append(field)   # #ERROR!, #N/A ...: never data; the row says which cell could not be read
+                continue
             if field == "received_at":
                 when = parse_time(raw) if raw.strip() else None
                 if when:

@@ -173,7 +173,9 @@ def test_a_casual_goal_changes_the_register_of_the_prompt() -> None:
     assert "only at NATURAL points" in respectful and "in most sentences" not in respectful and "in most sentences" not in casual and "in most sentences" not in friendly
     for chosen, text in (("casual", casual), ("friendly", friendly)):
         examples = text.split("Examples of this tone")[1].split("ADDRESSING")[0]
-        assert "అండీ" not in examples and "గారు" not in examples, f"no example in {chosen} pushes the particle"
+        assert "గారు" not in examples, f"no example in {chosen} has the honorific"
+        if chosen == "casual":
+            assert "అండీ" not in examples, "no casual example pushes the particle"   # (friendly: since 1 Dec 2026 its opening is the owner's plain style, which has the polite word once)
     assert "సరే అండీ, bye" not in casual and "సరే అండీ, bye" not in friendly, "the example goodbye follows the tone too"
     assert casual != friendly != respectful
 

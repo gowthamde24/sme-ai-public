@@ -117,9 +117,10 @@
         429
       ],
       "areas": [
-        "jobs"
+        "jobs",
+        "setup_flow"
       ],
-      "default_message": "That is enough describing for today. Try again tomorrow.",
+      "default_message": "That is enough plans for now. Try again in an hour.",
       "wait": true,
       "extras": [
         "reason"
@@ -750,6 +751,18 @@
       "extras": []
     },
     {
+      "code": "calling_check_unavailable",
+      "statuses": [
+        503
+      ],
+      "areas": [
+        "outgoing"
+      ],
+      "default_message": "The do-not-call check is not available right now, so nobody can be added.",
+      "wait": false,
+      "extras": []
+    },
+    {
       "code": "calls_unavailable",
       "statuses": [
         503
@@ -1006,6 +1019,18 @@
       "extras": []
     },
     {
+      "code": "consent_needs_owner",
+      "statuses": [
+        403
+      ],
+      "areas": [
+        "lead_sources"
+      ],
+      "default_message": "Only the Owner or an Admin can confirm that these people asked to be contacted. You can keep them without that.",
+      "wait": false,
+      "extras": []
+    },
+    {
       "code": "consent_required",
       "statuses": [
         409,
@@ -1043,6 +1068,18 @@
         "assistant_work"
       ],
       "default_message": "Say how these people agreed to be contacted (they walked in, they asked us, or they are existing customers).",
+      "wait": false,
+      "extras": []
+    },
+    {
+      "code": "contact_stopped",
+      "statuses": [
+        409
+      ],
+      "areas": [
+        "lead_sources"
+      ],
+      "default_message": "This person asked not to be contacted.",
       "wait": false,
       "extras": []
     },
@@ -1815,6 +1852,7 @@
         "connectors",
         "errors",
         "hardening",
+        "instant_leads",
         "jobs",
         "lead_sources",
         "main",
@@ -2053,6 +2091,225 @@
       "extras": []
     },
     {
+      "code": "instagram_account_unavailable",
+      "statuses": [
+        409
+      ],
+      "areas": [
+        "lead_sources"
+      ],
+      "default_message": "That Instagram account was not shared with us. Connect again and choose it on Facebook.",
+      "wait": false,
+      "extras": []
+    },
+    {
+      "code": "instagram_consent_required",
+      "statuses": [
+        422
+      ],
+      "areas": [
+        "lead_sources"
+      ],
+      "default_message": "Tick the box to say you agree before you connect.",
+      "wait": false,
+      "extras": []
+    },
+    {
+      "code": "instagram_disconnect_first",
+      "statuses": [
+        409
+      ],
+      "areas": [
+        "lead_sources"
+      ],
+      "default_message": "Disconnect the account you have connected before you choose another one.",
+      "wait": false,
+      "extras": []
+    },
+    {
+      "code": "instagram_no_conversation",
+      "statuses": [
+        409
+      ],
+      "areas": [
+        "lead_sources"
+      ],
+      "default_message": "This person has not written to the connected Instagram account.",
+      "wait": false,
+      "extras": []
+    },
+    {
+      "code": "instagram_no_messaging",
+      "statuses": [
+        409
+      ],
+      "areas": [
+        "lead_sources"
+      ],
+      "default_message": "You cannot reply to messages for the Facebook Page of that account. Ask a Page admin for message access.",
+      "wait": false,
+      "extras": []
+    },
+    {
+      "code": "instagram_not_connected",
+      "statuses": [
+        409
+      ],
+      "areas": [
+        "lead_sources"
+      ],
+      "default_message": "Connect Instagram first.",
+      "wait": false,
+      "extras": []
+    },
+    {
+      "code": "instagram_permission_missing",
+      "statuses": [
+        409
+      ],
+      "areas": [
+        "lead_sources"
+      ],
+      "default_message": "Meta did not give a permission we need. Connect again and allow every permission.",
+      "wait": false,
+      "extras": []
+    },
+    {
+      "code": "instagram_receiving_unavailable",
+      "statuses": [
+        503
+      ],
+      "areas": [
+        "lead_sources"
+      ],
+      "default_message": "Not available right now.",
+      "wait": false,
+      "extras": []
+    },
+    {
+      "code": "instagram_secret_unavailable",
+      "statuses": [
+        503
+      ],
+      "areas": [
+        "lead_sources"
+      ],
+      "default_message": "The connection's key store did not answer. Try again in a moment.",
+      "wait": false,
+      "extras": []
+    },
+    {
+      "code": "instagram_signin_expired",
+      "statuses": [
+        409
+      ],
+      "areas": [
+        "lead_sources"
+      ],
+      "default_message": "The sign-in has run out. Press Connect Instagram again.",
+      "wait": false,
+      "extras": []
+    },
+    {
+      "code": "instagram_taken",
+      "statuses": [
+        409
+      ],
+      "areas": [
+        "lead_sources"
+      ],
+      "default_message": "That Instagram account or its Facebook Page is connected to another business. It must be disconnected there first.",
+      "wait": false,
+      "extras": []
+    },
+    {
+      "code": "instagram_too_long",
+      "statuses": [
+        422
+      ],
+      "areas": [
+        "lead_sources"
+      ],
+      "default_message": "An Instagram message holds 1,000 bytes: about 1,000 English letters, or about 330 Telugu or Hindi letters.",
+      "wait": false,
+      "extras": []
+    },
+    {
+      "code": "instagram_too_many",
+      "statuses": [
+        429
+      ],
+      "areas": [
+        "lead_sources"
+      ],
+      "default_message": "Too many replies to this person just now. Try again in a few minutes.",
+      "wait": true,
+      "extras": []
+    },
+    {
+      "code": "instagram_try_later",
+      "statuses": [
+        429
+      ],
+      "areas": [
+        "lead_sources"
+      ],
+      "default_message": "Too many connection attempts. Try again in a few minutes.",
+      "wait": true,
+      "extras": []
+    },
+    {
+      "code": "instagram_unavailable",
+      "statuses": [
+        502
+      ],
+      "areas": [
+        "lead_sources"
+      ],
+      "default_message": "Instagram did not answer. Try again in a moment.",
+      "wait": false,
+      "extras": []
+    },
+    {
+      "code": "instagram_window_closed",
+      "statuses": [
+        409
+      ],
+      "areas": [
+        "lead_sources"
+      ],
+      "default_message": "Instagram allows a reply only within 24 hours of their message.",
+      "wait": false,
+      "extras": []
+    },
+    {
+      "code": "instant_leads_unavailable",
+      "statuses": [
+        503
+      ],
+      "areas": [
+        "instant_leads"
+      ],
+      "default_message": "This is not available right now.",
+      "wait": false,
+      "extras": []
+    },
+    {
+      "code": "instructions_not_allowed",
+      "statuses": [
+        422
+      ],
+      "areas": [
+        "employees"
+      ],
+      "default_message": "An employee may not be told to ask for an OTP, an ID or bank details, or to threaten anyone.",
+      "wait": false,
+      "extras": [
+        "fields",
+        "reason"
+      ]
+    },
+    {
       "code": "integrations_unavailable",
       "statuses": [
         503
@@ -2082,12 +2339,14 @@
         422
       ],
       "areas": [
-        "activity"
+        "activity",
+        "setup_flow"
       ],
       "default_message": "Say which limit to tighten.",
       "wait": false,
       "extras": [
-        "field"
+        "field",
+        "reason"
       ]
     },
     {
@@ -2131,6 +2390,8 @@
         "leads",
         "marksmessages",
         "outcomes",
+        "send_on_request",
+        "setup_flow",
         "webhooks_out"
       ],
       "default_message": "Invalid pagination cursor.",
@@ -2828,6 +3089,20 @@
       "extras": []
     },
     {
+      "code": "mapping_unsure",
+      "statuses": [
+        422
+      ],
+      "areas": [
+        "lead_sources"
+      ],
+      "default_message": "I could not tell for sure which column is the phone number or the e-mail address. Please choose the columns.",
+      "wait": false,
+      "extras": [
+        "read"
+      ]
+    },
+    {
       "code": "marketing_blocked",
       "statuses": [
         409
@@ -2945,6 +3220,138 @@
         "turns"
       ],
       "default_message": "That message was not answered. Send it again as a new message.",
+      "wait": false,
+      "extras": []
+    },
+    {
+      "code": "meta_disconnect_first",
+      "statuses": [
+        409
+      ],
+      "areas": [
+        "lead_sources"
+      ],
+      "default_message": "Disconnect the Page you have connected before you choose another one.",
+      "wait": false,
+      "extras": []
+    },
+    {
+      "code": "meta_page_no_advertise",
+      "statuses": [
+        409
+      ],
+      "areas": [
+        "lead_sources"
+      ],
+      "default_message": "You cannot advertise on that Page, so its leads cannot be read. Ask a Page admin for advertiser access.",
+      "wait": false,
+      "extras": []
+    },
+    {
+      "code": "meta_page_taken",
+      "statuses": [
+        409
+      ],
+      "areas": [
+        "lead_sources"
+      ],
+      "default_message": "That Page is connected to another business. It must be disconnected there first.",
+      "wait": false,
+      "extras": []
+    },
+    {
+      "code": "meta_page_unavailable",
+      "statuses": [
+        409
+      ],
+      "areas": [
+        "lead_sources"
+      ],
+      "default_message": "Facebook did not share that Page with us. Connect again and choose it on Facebook.",
+      "wait": false,
+      "extras": []
+    },
+    {
+      "code": "meta_permission_missing",
+      "statuses": [
+        409
+      ],
+      "areas": [
+        "lead_sources"
+      ],
+      "default_message": "Facebook did not give a permission we need. Connect again and allow every permission.",
+      "wait": false,
+      "extras": []
+    },
+    {
+      "code": "meta_receiving_unavailable",
+      "statuses": [
+        503
+      ],
+      "areas": [
+        "lead_sources"
+      ],
+      "default_message": "Not available right now.",
+      "wait": false,
+      "extras": []
+    },
+    {
+      "code": "meta_secret_unavailable",
+      "statuses": [
+        503
+      ],
+      "areas": [
+        "lead_sources"
+      ],
+      "default_message": "The connection's key store did not answer. Try again in a moment.",
+      "wait": false,
+      "extras": []
+    },
+    {
+      "code": "meta_signin_expired",
+      "statuses": [
+        409
+      ],
+      "areas": [
+        "lead_sources"
+      ],
+      "default_message": "The Facebook sign-in has run out. Press Continue with Facebook again.",
+      "wait": false,
+      "extras": []
+    },
+    {
+      "code": "meta_source_limit",
+      "statuses": [
+        409
+      ],
+      "areas": [
+        "lead_sources"
+      ],
+      "default_message": "This workspace has too many lead sources to add another one.",
+      "wait": false,
+      "extras": []
+    },
+    {
+      "code": "meta_try_later",
+      "statuses": [
+        429
+      ],
+      "areas": [
+        "lead_sources"
+      ],
+      "default_message": "Too many connection attempts. Try again in a few minutes.",
+      "wait": true,
+      "extras": []
+    },
+    {
+      "code": "meta_unavailable",
+      "statuses": [
+        502
+      ],
+      "areas": [
+        "lead_sources"
+      ],
+      "default_message": "Facebook did not answer. Try again in a moment.",
       "wait": false,
       "extras": []
     },
@@ -3122,6 +3529,20 @@
       "extras": []
     },
     {
+      "code": "no_phone",
+      "statuses": [
+        422
+      ],
+      "areas": [
+        "outgoing"
+      ],
+      "default_message": "That person has no phone number.",
+      "wait": false,
+      "extras": [
+        "reason"
+      ]
+    },
+    {
       "code": "no_preview",
       "statuses": [
         404
@@ -3235,6 +3656,19 @@
       "extras": []
     },
     {
+      "code": "nobody_ready",
+      "statuses": [
+        409
+      ],
+      "areas": [
+        "outgoing",
+        "setup_flow"
+      ],
+      "default_message": "Nobody on the list is ready: each person needs an agreement and a number that may be called.",
+      "wait": false,
+      "extras": []
+    },
+    {
       "code": "nobody_to_ask",
       "statuses": [
         422
@@ -3283,14 +3717,27 @@
       "extras": []
     },
     {
+      "code": "not_approvable",
+      "statuses": [
+        409
+      ],
+      "areas": [
+        "setup_flow"
+      ],
+      "default_message": "Add at least one question first.",
+      "wait": false,
+      "extras": []
+    },
+    {
       "code": "not_approved",
       "statuses": [
         409
       ],
       "areas": [
-        "outbox"
+        "outbox",
+        "setup_flow"
       ],
-      "default_message": "A person has not approved this message, so it cannot be marked as sent.",
+      "default_message": "Approve the plan first.",
       "wait": false,
       "extras": []
     },
@@ -3304,6 +3751,18 @@
         "lead_sources"
       ],
       "default_message": "Not available right now.",
+      "wait": false,
+      "extras": []
+    },
+    {
+      "code": "not_cancellable",
+      "statuses": [
+        409
+      ],
+      "areas": [
+        "setup_flow"
+      ],
+      "default_message": "This plan can no longer be cancelled.",
       "wait": false,
       "extras": []
     },
@@ -3339,9 +3798,23 @@
       "areas": [
         "lead_sources"
       ],
-      "default_message": "Connect this source first, then test it.",
+      "default_message": "Connect with Facebook first.",
       "wait": false,
       "extras": []
+    },
+    {
+      "code": "not_editable",
+      "statuses": [
+        409
+      ],
+      "areas": [
+        "setup_flow"
+      ],
+      "default_message": "This plan can no longer be changed.",
+      "wait": false,
+      "extras": [
+        "reason"
+      ]
     },
     {
       "code": "not_for_schools",
@@ -3421,6 +3894,20 @@
       ]
     },
     {
+      "code": "not_indian_number",
+      "statuses": [
+        422
+      ],
+      "areas": [
+        "outgoing"
+      ],
+      "default_message": "Only Indian mobile numbers (+91) can be called.",
+      "wait": false,
+      "extras": [
+        "reason"
+      ]
+    },
+    {
       "code": "not_lapsed",
       "statuses": [
         409
@@ -3465,6 +3952,18 @@
         "jobs"
       ],
       "default_message": "This number stays on the list: only a number you added yourself can be removed.",
+      "wait": false,
+      "extras": []
+    },
+    {
+      "code": "not_saved",
+      "statuses": [
+        409
+      ],
+      "areas": [
+        "activity"
+      ],
+      "default_message": "Save the AI assistant's settings first; there is nothing to set yet.",
       "wait": false,
       "extras": []
     },
@@ -3669,6 +4168,18 @@
       "extras": []
     },
     {
+      "code": "options_not_heard",
+      "statuses": [
+        409
+      ],
+      "areas": [
+        "conversation"
+      ],
+      "default_message": "Press Hear it, then use this voice.",
+      "wait": false,
+      "extras": []
+    },
+    {
       "code": "order_changed",
       "statuses": [
         409
@@ -3801,6 +4312,19 @@
       "extras": []
     },
     {
+      "code": "outbound_off",
+      "statuses": [
+        409
+      ],
+      "areas": [
+        "outgoing",
+        "setup_flow"
+      ],
+      "default_message": "Calling is not switched on yet. You can practise, and save your list.",
+      "wait": false,
+      "extras": []
+    },
+    {
       "code": "outbox_state",
       "statuses": [
         409
@@ -3837,6 +4361,20 @@
       "default_message": "Outcomes are not available right now.",
       "wait": false,
       "extras": []
+    },
+    {
+      "code": "outgoing_goal_invalid",
+      "statuses": [
+        422
+      ],
+      "areas": [
+        "employees"
+      ],
+      "default_message": "That is not something an employee may be asked to say or ask.",
+      "wait": false,
+      "extras": [
+        "reason"
+      ]
     },
     {
       "code": "outreach_state",
@@ -3973,6 +4511,18 @@
       "extras": []
     },
     {
+      "code": "payload_invalid",
+      "statuses": [
+        400
+      ],
+      "areas": [
+        "signup_bounces"
+      ],
+      "default_message": "Not understood.",
+      "wait": false,
+      "extras": []
+    },
+    {
       "code": "payload_too_large",
       "statuses": [
         413
@@ -3983,6 +4533,18 @@
         "whatsapp"
       ],
       "default_message": "Too large.",
+      "wait": false,
+      "extras": []
+    },
+    {
+      "code": "payment_check_unavailable",
+      "statuses": [
+        503
+      ],
+      "areas": [
+        "main"
+      ],
+      "default_message": "We could not check your payment just now. Nothing was changed. If you paid, it will be added shortly: check again in a minute.",
       "wait": false,
       "extras": []
     },
@@ -4182,6 +4744,18 @@
       "extras": []
     },
     {
+      "code": "plan_conflict",
+      "statuses": [
+        422
+      ],
+      "areas": [
+        "setup_flow"
+      ],
+      "default_message": "Send either the people to keep or the people to take off, not both.",
+      "wait": false,
+      "extras": []
+    },
+    {
       "code": "plan_expired",
       "statuses": [
         409
@@ -4230,6 +4804,20 @@
       "extras": []
     },
     {
+      "code": "plan_not_allowed",
+      "statuses": [
+        422
+      ],
+      "areas": [
+        "setup_flow"
+      ],
+      "default_message": "One of the lines is not something the assistant may say or ask.",
+      "wait": false,
+      "extras": [
+        "reason"
+      ]
+    },
+    {
       "code": "plan_state",
       "statuses": [
         409
@@ -4251,6 +4839,18 @@
         "pricing"
       ],
       "default_message": "That plan does not exist.",
+      "wait": false,
+      "extras": []
+    },
+    {
+      "code": "planner_unavailable",
+      "statuses": [
+        503
+      ],
+      "areas": [
+        "setup_flow"
+      ],
+      "default_message": "The assistant could not make a plan just now. Try again in a minute.",
       "wait": false,
       "extras": []
     },
@@ -4329,6 +4929,18 @@
         "assistant_context"
       ],
       "default_message": "That preview is too old. Read the file again.",
+      "wait": false,
+      "extras": []
+    },
+    {
+      "code": "preview_unavailable",
+      "statuses": [
+        503
+      ],
+      "areas": [
+        "conversation"
+      ],
+      "default_message": "Voice preview is not available right now.",
       "wait": false,
       "extras": []
     },
@@ -4732,6 +5344,7 @@
         "pronunciation",
         "search",
         "signup",
+        "signup_bounces",
         "voicesample",
         "whatsapp"
       ],
@@ -5068,6 +5681,18 @@
       "extras": []
     },
     {
+      "code": "search_too_often",
+      "statuses": [
+        429
+      ],
+      "areas": [
+        "telephony"
+      ],
+      "default_message": "Too many searches in a minute. Please wait a little.",
+      "wait": true,
+      "extras": []
+    },
+    {
       "code": "search_unavailable",
       "statuses": [
         503
@@ -5189,6 +5814,18 @@
       "extras": []
     },
     {
+      "code": "sending_switched_off",
+      "statuses": [
+        409
+      ],
+      "areas": [
+        "lead_sources"
+      ],
+      "default_message": "Sending is switched off right now.",
+      "wait": false,
+      "extras": []
+    },
+    {
       "code": "session_ended",
       "statuses": [
         401
@@ -5300,6 +5937,18 @@
         "main"
       ],
       "default_message": "The shop is closed that day.",
+      "wait": false,
+      "extras": []
+    },
+    {
+      "code": "signature_invalid",
+      "statuses": [
+        401
+      ],
+      "areas": [
+        "signup_bounces"
+      ],
+      "default_message": "Not authorised.",
       "wait": false,
       "extras": []
     },
@@ -5561,6 +6210,18 @@
       "extras": []
     },
     {
+      "code": "sync_too_soon",
+      "statuses": [
+        429
+      ],
+      "areas": [
+        "lead_sources"
+      ],
+      "default_message": "This sheet was just asked to be read. Give it half a minute.",
+      "wait": true,
+      "extras": []
+    },
+    {
       "code": "takeover_unavailable",
       "statuses": [
         409
@@ -5578,9 +6239,10 @@
         422
       ],
       "areas": [
+        "conversation",
         "talk_training"
       ],
-      "default_message": "Something in the training can't be saved.",
+      "default_message": "Something in the settings can't be saved.",
       "wait": false,
       "extras": [
         "reason"
@@ -6011,6 +6673,7 @@
         "followups",
         "how_speaks",
         "insights",
+        "instant_leads",
         "integrations",
         "jobs",
         "lead_profile",
@@ -6024,6 +6687,7 @@
         "outcomes",
         "search",
         "signup",
+        "signup_bounces",
         "sites",
         "telephony",
         "tenancy",
@@ -6283,7 +6947,8 @@
       "areas": [
         "billing",
         "commerce",
-        "connectors"
+        "connectors",
+        "signup_bounces"
       ],
       "default_message": "Not available right now.",
       "wait": true,
@@ -6387,6 +7052,21 @@
       "extras": []
     },
     {
+      "code": "whisper_not_accepted",
+      "statuses": [
+        422
+      ],
+      "areas": [
+        "telephony"
+      ],
+      "default_message": "That note can't be given to the assistant on a call: it asks for something the assistant must never do.",
+      "wait": false,
+      "extras": [
+        "fields",
+        "reason"
+      ]
+    },
+    {
       "code": "window_open",
       "statuses": [
         409
@@ -6416,6 +7096,7 @@
         403
       ],
       "areas": [
+        "lead_sources",
         "main"
       ],
       "default_message": "This workspace is read-only because its plan has ended. You can still sign in, view and export your data. Choose a plan to continue.",

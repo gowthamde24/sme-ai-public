@@ -1,0 +1,159 @@
+{
+ "assistant_saved": true,
+ "caps": [
+  {
+   "can_tighten": true,
+   "field": "message_daily_limit",
+   "key": "messages_per_customer_per_day",
+   "source": "outbox_settings",
+   "unit": "messages",
+   "value": 3
+  },
+  {
+   "can_tighten": true,
+   "field": "call_discount_percent",
+   "key": "call_discount_percent",
+   "source": "assistant_settings",
+   "unit": "percent",
+   "value": 5
+  },
+  {
+   "can_tighten": true,
+   "field": "call_big_order_paise",
+   "key": "call_big_order_paise",
+   "source": "assistant_settings",
+   "unit": "paise",
+   "value": 5000000
+  }
+ ],
+ "kinds": [
+  {
+   "can_tighten": false,
+   "field": "messages_alone",
+   "kind": "message_routine",
+   "locked": false,
+   "locked_reason": null,
+   "mode": "needs_ok",
+   "source": "outbox_settings"
+  },
+  {
+   "can_tighten": false,
+   "field": null,
+   "kind": "message_other",
+   "locked": true,
+   "locked_reason": "always_asks",
+   "mode": "needs_ok",
+   "source": "policy"
+  },
+  {
+   "can_tighten": false,
+   "field": null,
+   "kind": "message_sensitive",
+   "locked": true,
+   "locked_reason": "always_asks",
+   "mode": "needs_ok",
+   "source": "policy"
+  },
+  {
+   "can_tighten": true,
+   "field": "call_prices",
+   "kind": "call_prices",
+   "locked": false,
+   "locked_reason": null,
+   "mode": "alone",
+   "source": "assistant_settings"
+  },
+  {
+   "can_tighten": true,
+   "field": "call_visits",
+   "kind": "call_visits",
+   "locked": false,
+   "locked_reason": null,
+   "mode": "alone",
+   "source": "assistant_settings"
+  },
+  {
+   "can_tighten": true,
+   "field": "call_media",
+   "kind": "call_media",
+   "locked": false,
+   "locked_reason": null,
+   "mode": "alone",
+   "source": "assistant_settings"
+  },
+  {
+   "can_tighten": false,
+   "field": "call_dues",
+   "kind": "call_dues",
+   "locked": false,
+   "locked_reason": null,
+   "mode": "needs_ok",
+   "source": "assistant_settings"
+  },
+  {
+   "can_tighten": false,
+   "field": null,
+   "kind": "quote_send",
+   "locked": true,
+   "locked_reason": "always_asks",
+   "mode": "needs_ok",
+   "source": "policy"
+  },
+  {
+   "can_tighten": false,
+   "field": null,
+   "kind": "price_change",
+   "locked": true,
+   "locked_reason": "always_asks",
+   "mode": "needs_ok",
+   "source": "policy"
+  },
+  {
+   "can_tighten": false,
+   "field": null,
+   "kind": "payment",
+   "locked": true,
+   "locked_reason": "always_asks",
+   "mode": "needs_ok",
+   "source": "policy"
+  },
+  {
+   "can_tighten": false,
+   "field": null,
+   "kind": "delete_data",
+   "locked": true,
+   "locked_reason": "always_asks",
+   "mode": "needs_ok",
+   "source": "policy"
+  }
+ ],
+ "quiet_hours": {
+  "calls": {
+   "can_tighten": true,
+   "days": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6
+   ],
+   "field": "call_hours",
+   "from_minute": 600,
+   "holidays": [],
+   "source": "assistant",
+   "to_minute": 1140
+  },
+  "messages": {
+   "end_hour": 9,
+   "field": "message_quiet_hours",
+   "source": "outbox_settings",
+   "start_hour": 21
+  }
+ },
+ "workspace": {
+  "field": "workspace_on",
+  "on": true,
+  "platform_on": true
+ }
+}

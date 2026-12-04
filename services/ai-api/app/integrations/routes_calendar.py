@@ -22,6 +22,7 @@ from fastapi.responses import Response
 
 from app.auth.deps import AnyMember, Runtime, get_runtime
 from app.errors import ApiError, not_found
+from app.hardening.clientip import request_address
 from app.integrations.ics import build_calendar
 from app.integrations.ratelimit import SlidingWindow
 from app.integrations.repository import IntegrationsRepository
@@ -65,17 +66,13 @@ def revoke_feed(ctx: AnyMember, runtime: RuntimeDep) -> dict[str, Any]:
     return _repo(runtime).calendar_revoke(ctx.principal.token, ctx.tenant.id)
 
 
-def _client(request: Request) -> str:
-    return request.client.host if request.client else "unknown"
-
-
 def _too_many(seconds: int) -> ApiError:
     return ApiError(429, "rate_limited", "Too many requests. Try again later.", headers={"Retry-After": str(seconds)})
 
 
 @public_router.get("/feed/{token_ics}")
 def read_feed(token_ics: str, request: Request, runtime: RuntimeDep) -> Response:
-    who = _client(request)
+    who = request_address(request)
     if not PER_ADDRESS.allow(who):
         raise _too_many(PER_ADDRESS.retry_after(who))
     token = token_ics[:-4] if token_ics.endswith(".ics") else ""

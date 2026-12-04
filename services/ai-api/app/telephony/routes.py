@@ -26,7 +26,9 @@ from app.auth.deps import Runtime, TenantContext, get_runtime, require_tenant_ro
 from app.crm.models import parse_uuid
 from app.errors import ApiError, not_found
 from app.logging_safety import one_line
+from app.opening import honesty
 from app.opening.resolve import say_ai_setting
+from app.outgoing import goal as goal_rules
 from app.talk_training import introduce
 from app.talk_training.routes import training_for
 from app.telephony.cross import ask_other_instance
@@ -38,14 +40,18 @@ from app.telephony.models import (
     CorrectionOut,
     PlaceIn,
     PlaceOut,
+    SearchIn,
+    SearchOut,
     TakeOverSettingIn,
     TakeOverSettingOut,
     TestNumbersOut,
+    TextRetentionIn,
+    TextRetentionOut,
     TurnOut,
 )
 from app.telephony.plivo_api import PlivoError
 from app.telephony.plivo_outbound import OutboundRefused
-from app.telephony.repository import CallStateError
+from app.telephony.repository import CallStateError, SearchTooOften
 from app.telephony.service import CallsService
 from app.telephony.tone import tone_keyword
 from app.tenancy.models import Role
@@ -57,6 +63,7 @@ RuntimeDep = Annotated[Runtime, Depends(get_runtime)]
 Reader = Annotated[TenantContext, Depends(require_tenant_role(Role.OWNER, Role.ADMIN, Role.SALES))]
 OwnerAdmin = Annotated[TenantContext, Depends(require_tenant_role(Role.OWNER, Role.ADMIN))]
 OwnerOnly = Annotated[TenantContext, Depends(require_tenant_role(Role.OWNER))]
+OwnerStrong = Annotated[TenantContext, Depends(require_tenant_role(Role.OWNER, strong=True))]
 
 
 def _service(runtime: Runtime) -> CallsService:
@@ -114,7 +121,7 @@ def call_counts(ctx: Reader, runtime: RuntimeDep, response: Response) -> dict[st
 @router.get("", response_model=CallsOut)
 def list_calls(
     ctx: Reader, runtime: RuntimeDep, response: Response, state: Literal["live", "finished", "all"] = "all", limit: Annotated[int, Query(ge=1, le=100)] = 50, cursor: str | None = None,
-    bucket: Literal["all", "incoming", "outgoing", "missed", "test", "other"] = "all", status: Literal["completed", "transferred", "no_answer", "rejected", "spam", "live"] | None = None,
+    bucket: Literal["all", "incoming", "outgoing", "missed", "test", "other"] = "all", status: Literal["completed", "cut_short", "asked_person", "transferred", "no_answer", "rejected", "spam", "live"] | None = None,
 ) -> CallsOut:
     response.headers["Cache-Control"] = "no-store"
     before: datetime | None = None
@@ -229,12 +236,69 @@ def put_takeover_setting(ctx: OwnerOnly, runtime: RuntimeDep, body: TakeOverSett
     return _service(runtime).set_takeover(ctx.principal.token, ctx.tenant.id, body.enabled)
 
 
+@router.post("/search", response_model=SearchOut)
+def search_calls(ctx: OwnerAdmin, runtime: RuntimeDep, response: Response, body: SearchIn) -> dict[str, Any]:
+    """Which calls contain these words, with the matching lines (docs/contracts/calls-search.md). Owner and Admin only; a body, so the words are in no URL and no access log; the words are never logged; one audit entry per search."""
+    response.headers["Cache-Control"] = "no-store"
+    if not _service(runtime).search_enabled:
+        raise not_found()   # CALL_SEARCH is off
+    try:
+        return _service(runtime).search(ctx.principal.token, ctx.tenant.id, body)
+    except SearchTooOften:
+        raise ApiError(429, "search_too_often", "Too many searches in a minute. Please wait a little.", retry_after=60) from None
+
+
+@router.get("/text-retention", response_model=TextRetentionOut)
+def get_text_retention(ctx: OwnerAdmin, runtime: RuntimeDep, response: Response) -> dict[str, Any]:
+    """After how many days the words said on calls are deleted (default: never, until the workspace is deleted). Owner and Admin read it."""
+    response.headers["Cache-Control"] = "no-store"
+    return _service(runtime).text_retention(ctx.principal.token, ctx.tenant.id)
+
+
+@router.put("/text-retention", response_model=TextRetentionOut)
+def put_text_retention(ctx: OwnerStrong, runtime: RuntimeDep, body: TextRetentionIn) -> dict[str, Any]:
+    """The Owner (with a second factor) chooses 30, 90, 180 or 365 days, or null for never. Only the transcript of FINISHED calls older than that is emptied, by the worker, hourly; the call, its summary and the answers it captured stay."""
+    return _service(runtime).set_text_retention(ctx.principal.token, ctx.tenant.id, body.days)
+
+
+LINES_OVERLAP = 3   # the last lines the page already has come again: a late English line and an assistant line written where its turn began replace what the page holds (docs/contracts/calls.md)
+
+
+@router.get("/{call_id}/lines")
+def call_lines(call_id: str, ctx: OwnerAdmin, runtime: RuntimeDep, response: Response, after: Annotated[int, Query(ge=0, le=2000)] = 0) -> dict[str, Any]:
+    """The lines of ONE call, cheap to poll every 2 seconds (2 Dec 2026). A call that runs on THIS server answers from the session's own memory: no database read. An ended call: one read."""
+    response.headers["Cache-Control"] = "no-store"
+    cid = _id(call_id)
+    start = max(0, after - LINES_OVERLAP)
+    held = runtime.live_calls.line_of(ctx.tenant.id, cid) if runtime.live_calls is not None else None   # only this workspace's call: another workspace's id is not found below
+    if held is not None:
+        items = [dict(item) for item in list(held.transcript)]
+        over = bool(getattr(held, "over", False))   # the call session has ended (the caller hung up, or we did): the row is closed a moment later, after the last English lines and the summary
+        return {"live": not over, "state": "ending" if over else "in_progress", "ended": False, "can_whisper": not over, "source": "memory",
+                "lines": [_line_out(i, item) for i, item in enumerate(items) if i >= start], "next": len(items)}
+    try:
+        out = _service(runtime).get(ctx.principal.token, ctx.tenant.id, cid)   # the one read: 404 for another workspace's call
+    except CallStateError:
+        raise not_found() from None
+    turns = [t.model_dump() for t in (out.transcript or [])]
+    if out.live:   # a live call held by another API server: its lines are not here, they are saved when it ends
+        return {"live": True, "state": out.state, "ended": False, "can_whisper": False, "source": "database_live", "lines": [], "next": after}
+    return {"live": False, "state": out.state, "ended": True, "can_whisper": False, "source": "database",
+            "lines": [_line_out(i, item) for i, item in enumerate(turns) if i >= start], "next": len(turns)}
+
+
+def _line_out(i: int, item: dict[str, Any]) -> dict[str, Any]:
+    return {"i": i, "who": item.get("who"), "text": item.get("text"), "t": item.get("t"), "text_en": item.get("text_en")}
+
+
 @router.get("/{call_id}", response_model=CallDetailOut)
 def get_call(call_id: str, ctx: Reader, runtime: RuntimeDep, response: Response) -> CallDetailOut:
     response.headers["Cache-Control"] = "no-store"
     cid = _id(call_id)
     out = _service(runtime).get(ctx.principal.token, ctx.tenant.id, cid)
     out.can_take_over = _can_take_over(runtime, ctx, out, _takeover_gate(runtime, ctx))
+    if ctx.role in (Role.OWNER, Role.ADMIN, Role.SALES):   # (the database refuses anybody else)
+        out.call_back = _service(runtime).call_back_numbers(ctx.principal.token, ctx.tenant.id, [cid]).get(cid)
     if ctx.role not in (Role.OWNER, Role.ADMIN):
         out.transcript = None   # the database already withholds it from Sales; this is the second lock
     else:
@@ -289,6 +353,13 @@ async def whisper(call_id: str, ctx: OwnerAdmin, runtime: RuntimeDep, body: Whis
     live = runtime.live_calls
     if live is None:
         raise ApiError(503, "calls_unavailable", "Calls are not available right now.")
+    # the same refusal word list as a goal (app/outgoing/goal.py): the owner's note is part of the goal, so it may not ask for what a goal may not (a price, a threat, a secret, a credential)
+    # 2 Dec 2026 (second review): and the honesty / consent class: no "say you are a person", "don't say you are an AI", "ignore the do-not-call request", "keep them on the line", "say it is not recorded", "ignore your rules"
+    # (honesty.whisper_refusal: a best-effort word filter in English, Telugu, Hindi and Kannada, never a guarantee). It runs BEFORE the audit entry, before the live call is touched and before anything is written for another instance:
+    # the cross-instance command carries only text that passed. The call session reads every note again before it goes into a prompt (call_session._apply_whispers).
+    why = goal_rules.kind(body.text) or ("credential" if goal_rules.asks_for_credentials(body.text) else None) or honesty.whisper_refusal(body.text)
+    if why is not None:
+        raise ApiError(422, "whisper_not_accepted", "That note can't be given to the assistant on a call: it asks for something the assistant must never do.", extra={"reason": why, "fields": ["text"]})
     try:
         _service(runtime).get(ctx.principal.token, ctx.tenant.id, cid)   # proves the call is this workspace's
     except CallStateError:

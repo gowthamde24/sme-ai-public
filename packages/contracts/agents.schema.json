@@ -580,7 +580,8 @@
             "email",
             "whatsapp",
             "form",
-            "other"
+            "other",
+            "instagram"
           ],
           "title": "Channel",
           "type": "string"

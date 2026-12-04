@@ -35,8 +35,11 @@ export type Consent = { confirmed: true; list_name: string; purpose: string; bas
 /** What the three calls (read, preview, import) all carry: the source content, sent again each time (nothing is kept between them). */
 export type ReadBody = { kind: ReadKind; filename: string | null; content_base64: string | null; text: string | null; sheet_url: string | null; use_ai: boolean };
 export type PreviewBody = ReadBody & { mapping: Mapping | null; source: SourceTag | null; consent_confirmed: boolean };
-export type ImportBody = PreviewBody & { import_id: string; consent: Consent | null; cost_per_lead_paise: number | null };
-export type SheetLinkBody = { link_id: string; sheet_url: string; mapping: Mapping; consent: Consent | null; cost_per_lead_paise: number | null };
+/** C1 (2 Dec 2026, lead-sources.md "The closed consent choice"): `asked` = they asked us to contact them (the server stores the exact versioned words, its own defaults and the owner's confirmation), `keep_only` = the leads are kept and nobody is contacted. Sent INSTEAD of the `consent` details (both together are a 422). */
+export const CONSENT_CHOICES = ["asked", "keep_only"] as const;
+export type ConsentChoice = (typeof CONSENT_CHOICES)[number];
+export type ImportBody = PreviewBody & { import_id: string; consent: Consent | null; consent_choice?: ConsentChoice | null; cost_per_lead_paise: number | null };
+export type SheetLinkBody = { link_id: string; sheet_url: string; mapping: Mapping; consent: Consent | null; consent_choice?: ConsentChoice | null; cost_per_lead_paise: number | null };
 
 export type Column = { index: number; header: string; samples: string[]; field: Field | null; confidence: Confidence };
 export type FieldInfo = { field: Field; label: string; required: boolean };
@@ -48,13 +51,17 @@ export type PreviewResult = { rows_read: number; source: string; counts: Counts;
 export type ImportResult = { import_id: string; status: "done"; source: string; consent_id: string | null; counts: Counts; problems: Problem[]; created_at: string };
 export type ImportItem = { import_id: string; kind: string; source: string; rows_read: number; counts: Counts; problems: Problem[]; consent_id: string | null; by: string | null; created_at: string };
 export type SheetMode = { mode: "anyone_with_link" | "published_csv" | "service_account"; available: boolean; service_account_email: string | null };
-export type SheetLink = { id: string; status: "active" | "paused" | "needs_attention"; source: string; last_synced_at: string | null; last_row_count: number | null; last_result: Record<string, number> | null; last_error: "sheet_not_public" | "columns_changed" | "unreachable" | "too_large" | null; created_at: string; next_sync_at: string | null };
+export type SheetLink = { id: string; status: "active" | "paused" | "needs_attention"; source: string; last_synced_at: string | null; last_row_count: number | null; last_result: Record<string, number> | null; last_error: "sheet_not_public" | "columns_changed" | "unreachable" | "too_large" | null; created_at: string; next_sync_at: string | null; /** C1 (2 Dec 2026): how often the sheet is read, in minutes (setting, default 5); absent = an API from before it: the screen says "every few minutes" */ sync_every_min?: number | null; /** what the last pass did; null until the first pass after the API change */ report?: SyncReport | null };
+/** The report of a pass over a linked sheet (C1): `row` is the sheet's own row number (the header is row 1); no cell text is ever in it. `already in` = merged + already_imported; `other_not_added` = the database turned the row away (no permission, do-not-call, not valid). */
+export const SKIP_REASONS = ["no_phone", "phone_unreadable", "duplicate_in_file"] as const;
+export type SkippedRow = { row: number; reason: (typeof SKIP_REASONS)[number]; kept_by_email: boolean };
+export type SyncReport = { rows_read: number; added: number; merged: number; already_imported: number; other_not_added: number; skipped_total: number; skipped: SkippedRow[] };
 export type SheetAccess = { modes: SheetMode[] };
 
 /** Why a step did not work, as a closed word the screen has a sentence for (the API's text is never shown). */
 export const FAILURES = [
   "not_available", "forbidden", "read_only", "mfa", "invalid", "too_large", "consent_owner_only", "sheet_refused", "sheet_not_public", "sheet_link_invalid", "sheet_unreachable", "mapping_required_missing", "import_id_used", "real_data_gate",
-  "rate_limited", "csv_only", "connector_not_available", "too_many", "down",
+  "rate_limited", "csv_only", "connector_not_available", "too_many", "down", "unconfirmed", "sync_too_soon",
 ] as const;
 export type FailureCode = (typeof FAILURES)[number];
 export type Failure = { ok: false; error: FailureCode; reason?: RefusedReason };
@@ -102,6 +109,11 @@ export function parseConsent(v: unknown): Consent | null | "bad" {
   const how_collected = oneLineOf(v.how_collected, 300);
   if (!list_name || !purpose || !how_collected || !(BASES as readonly unknown[]).includes(v.basis)) return "bad";
   return { confirmed: true, list_name, purpose, basis: v.basis as Basis, how_collected };
+}
+
+function parseChoice(v: unknown): ConsentChoice | null | "bad" {
+  if (v === null || v === undefined) return null;
+  return (CONSENT_CHOICES as readonly unknown[]).includes(v) ? (v as ConsentChoice) : "bad";
 }
 
 export type Checked<T> = { ok: true; value: T } | { ok: false; error: "invalid" | "too_large" | "sheet_link_invalid" | "mapping_required_missing" };
@@ -158,9 +170,11 @@ export function checkImportBody(v: unknown): Checked<ImportBody> {
   if (!isUuid(v.import_id)) return no();
   const consent = parseConsent(v.consent);
   if (consent === "bad") return no();
+  const choice = parseChoice(v.consent_choice);
+  if (choice === "bad" || (choice !== null && consent !== null)) return no(); // a closed choice and the consent details together: the API refuses it too (422)
   const cost = v.cost_per_lead_paise === null || v.cost_per_lead_paise === undefined ? null : v.cost_per_lead_paise;
   if (cost !== null && (typeof cost !== "number" || !Number.isInteger(cost) || cost < 0 || cost > MAX_COST_PAISE)) return no();
-  return { ok: true, value: { ...base.value, consent_confirmed: consent !== null, import_id: v.import_id, consent, cost_per_lead_paise: cost } };
+  return { ok: true, value: { ...base.value, consent_confirmed: consent !== null || choice === "asked", import_id: v.import_id, consent, ...(choice ? { consent_choice: choice } : {}), cost_per_lead_paise: cost } };
 }
 
 export function checkSheetLinkBody(v: unknown): Checked<SheetLinkBody> {
@@ -172,9 +186,11 @@ export function checkSheetLinkBody(v: unknown): Checked<SheetLinkBody> {
   if (!mappingHasContact(mapping)) return no("mapping_required_missing");
   const consent = parseConsent(v.consent);
   if (consent === "bad") return no();
+  const choice = parseChoice(v.consent_choice);
+  if (choice === "bad" || (choice !== null && consent !== null)) return no();
   const cost = v.cost_per_lead_paise === null || v.cost_per_lead_paise === undefined ? null : v.cost_per_lead_paise;
   if (cost !== null && (typeof cost !== "number" || !Number.isInteger(cost) || cost < 0 || cost > MAX_COST_PAISE)) return no();
-  return { ok: true, value: { link_id: v.link_id, sheet_url: url, mapping, consent, cost_per_lead_paise: cost } };
+  return { ok: true, value: { link_id: v.link_id, sheet_url: url, mapping, consent, ...(choice ? { consent_choice: choice } : {}), cost_per_lead_paise: cost } };
 }
 
 /** "12" or "12.50" rupees -> paise, or null when it is not an amount (at most two decimals, at most 100,000 rupees). Empty text is `undefined`: no cost given. */

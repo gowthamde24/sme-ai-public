@@ -42,10 +42,51 @@ _PUNCT_RUNS = re.compile(r"[ \t]{0,20}([,;])(?:[ \t]{0,20}[,;]){1,20}")
 CALL_TITLES_TE: tuple[str, ...] = ("సార్", "సర్", "మేడం", "మేడమ్", "మేడమ్‌")
 
 
-def call_address_rule(language: str) -> str | None:
+# the business's choice for Telugu calls: `when_clear` (the default: సార్ for a man and మేడం for a woman once it is clear, else అండీ), `andi_only`, or (owner, 2 Dec 2026, after 1 Dec's "no always sir") a FIXED title for every
+# caller: `sir` (సార్) or `madam` (మేడం). A fixed title is the business's own choice (a shop whose callers are all women): it is used from the first line and is NOT checked against what is known of the caller.
+CALLER_ADDRESS: tuple[str, ...] = ("when_clear", "andi_only", "sir", "madam")
+DEFAULT_CALLER_ADDRESS = "when_clear"
+FIXED_TITLES: dict[str, tuple[str, ...]] = {"sir": ("సార్", "సర్"), "madam": ("మేడం", "మేడమ్", "మేడమ్‌")}
+
+
+def caller_address(word: object) -> str:
+    """The business's saved choice; anything else (nothing saved, a word we do not know) is the default."""
+    return word if isinstance(word, str) and word in CALLER_ADDRESS else DEFAULT_CALLER_ADDRESS
+
+
+def fixed_title(choice: object) -> str | None:
+    """The one title every caller gets when the business fixed it (సార్ or మేడం), else None."""
+    chosen = caller_address(choice)
+    return FIXED_TITLES[chosen][0] if chosen in FIXED_TITLES else None
+
+
+def call_titles(choice: object) -> tuple[str, ...]:
+    """The words of address a call's last filter lets through for this choice: both once clear, none for only-అండీ, and for a fixed title only that one (the other is taken out of what the model wrote)."""
+    chosen = caller_address(choice)
+    if chosen in FIXED_TITLES:
+        return FIXED_TITLES[chosen]
+    return CALL_TITLES_TE if chosen == "when_clear" else ()
+
+
+def with_title(text: str, title: str | None) -> str:
+    """A greeting with the business's fixed title: "నమస్కారం అండీ, ..." becomes "నమస్కారం సార్, ..." (the first one only; text without that greeting is left as it is)."""
+    return text.replace("నమస్కారం అండీ", f"నమస్కారం {title}", 1) if title else text
+
+
+ANDI_ONLY_RULE = "ADDRESSING PEOPLE: never call anybody సార్ or మేడం (nor sir or madam), even when it is clear who is speaking: say అండీ. Never any other word of address."
+
+
+def call_address_rule(language: str, choice: object = None) -> str | None:
     """The addressing line of a CALL's instructions; None: the language keeps the general rule."""
     if language != "te":
         return None
+    if caller_address(choice) == "andi_only":
+        return ANDI_ONLY_RULE
+    title = fixed_title(choice)
+    if title is not None:
+        other = "మేడం" if title == "సార్" else "సార్"
+        return (f"ADDRESSING PEOPLE: the business has chosen that EVERY person is addressed as {title}, from your very first sentence to the goodbye, whoever they are, whatever their voice, name or words suggest. "
+                f"Say {title} naturally about once in each reply (for example \"సరే {title}\"), together with the polite అండీ as usual; NEVER {other}, and never any other word of address.")
     return (
         "ADDRESSING PEOPLE: call a man సార్ and a woman మేడం, but ONLY when it is clear: they say it themselves, the business's record of them says it, or what they say leaves no doubt. Never guess from the voice, "
         "or from a name that could be either. Until it is clear, and whenever you are in doubt, say అండీ. Never any other word of address."

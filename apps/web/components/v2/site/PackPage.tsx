@@ -43,6 +43,7 @@ export function PackPage({ pack, t, lang, actions }: { pack: SitePack; t: SiteT;
               {say(pack.hero.h1, lang)}
             </h1>
             <p className="mt-7 max-w-[31em] text-lg leading-relaxed text-muted sm:text-xl">{say(pack.hero.sub, lang)}</p>
+            <p className="mt-6 max-w-[34em] border border-line px-4 py-3 text-base font-semibold text-ink" data-part="setup-notice">{t("v9.setup.notice")}</p>
             <div className="mt-9 flex flex-wrap gap-3">
               <Link href={start.href} className={`${btnPrimary} rounded-full font-bold max-sm:w-full`}>
                 {start.label}

@@ -16,6 +16,7 @@ const PATHS: Record<string, ReactNode> = {
     </>
   ),
   money: <path d="M7 5h10M7 9h10M8 5c5 0 6 8 0 8h-1l7 7" />,
+  contacts: <path d="M4 6h16v12H4zM4 7l8 6 8-6" />,
   usage: <path d="M4 20V10M10 20V4M16 20v-7M22 20H2" />,
   health: <path d="M3 12h4l3-7 4 14 3-7h4" />,
   compliance: <path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z" />,

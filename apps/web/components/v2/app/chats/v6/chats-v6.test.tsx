@@ -199,19 +199,18 @@ describe("the conversation", () => {
     expect(a.reply).toHaveBeenCalled();
     expect(a.reject).not.toHaveBeenCalled();
   });
-  it("the composer: the placeholder, a mic, attach (a sample that says nothing is sent), a language, the rules line", () => {
+  it("the composer: the placeholder, a mic, no Attach button (it attached nothing, so it is not shown), a language, the rules line", () => {
     render(convo());
     expect(screen.getByPlaceholderText("Type your message to Ravi…")).toBeInTheDocument();
     expect(document.querySelector('[data-part="composer"] textarea')).not.toBeNull(); // the same field as Today: it grows, Enter sends
-    // the text box has a row of its own; the tools (attach, language, Send) sit on the row under it, so nothing overlaps the box (owner, 16 Nov)
+    // the text box has a row of its own; the tools (language, Send) sit on the row under it, so nothing overlaps the box (owner, 16 Nov)
     const tools = document.querySelector('[data-part="composer-tools"]') as HTMLElement;
     expect(tools).not.toContainElement(document.querySelector('[data-part="composer"] textarea') as HTMLElement);
-    expect(within(tools).getByRole("button", { name: "Attach" })).toBeInTheDocument();
+    expect(within(tools).queryByRole("button", { name: "Attach" })).toBeNull();
     expect(within(tools).getByLabelText("Language")).toBeInTheDocument();
     expect(within(tools).getByRole("button", { name: "Send reply" })).toBeInTheDocument();
     expect((document.querySelector('[data-part="composer"] textarea') as HTMLElement).style.overflowY).toBe("hidden"); // no scrollbar on an empty or short box
-    fireEvent.click(screen.getByRole("button", { name: "Attach" }));
-    expect(screen.getByRole("note")).toHaveTextContent("Attaching is a sample here: nothing is attached or sent.");
+    expect(screen.queryByText(/Attaching is a sample here/)).toBeNull();
     expect(screen.getByLabelText("Language")).toHaveValue("en");
     expect(screen.getByText(/follows the same rules as every message/)).toBeInTheDocument();
   });

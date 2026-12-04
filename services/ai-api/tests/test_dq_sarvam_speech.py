@@ -96,7 +96,7 @@ def test_sarvam_text_to_speech_sends_the_tag_the_pace_and_the_temperature(lang: 
         seen["json"], seen["key"] = json.loads(request.read()), request.headers.get("api-subscription-key")
         return httpx.Response(200, json={"request_id": "r", "audios": [base64.b64encode(WAV).decode()]})
 
-    speech = SarvamTts(KEY, client=client(handler)).synthesize("x y", lang, speaker="ritu", pace=3.0, temperature=0.0)
+    speech = SarvamTts(KEY, "bulbul:v3", client=client(handler)).synthesize("x y", lang, speaker="ritu", pace=3.0, temperature=0.0)
     assert speech.audio == WAV and speech.content_type == "audio/wav"
     assert seen["json"]["language_code"] == tag and seen["json"]["speaker"] == "ritu"
     assert seen["json"]["output_audio_codec"] == "wav", "Bulbul v3 refuses opus; WhatsApp audio is coded from this WAV by the converter"

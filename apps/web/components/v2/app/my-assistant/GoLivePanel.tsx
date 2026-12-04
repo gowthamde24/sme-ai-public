@@ -12,7 +12,7 @@ import { fixHref, tabHref } from "./tabs";
 const REQUIRED: readonly Missing[] = ["business_name", "phone_number"];
 
 /** The tone the state's chip takes (the status colours of design system v6: green is done, blue is under way, grey is not started). */
-export const STATE_PILL = { live: "completed", in_training: "transferred", not_live: "no_answer" } as const;
+export const STATE_PILL = { live: "completed", in_training: "transferred", not_live: "no_answer", paused: "no_answer" } as const;
 
 /**
  * The "Go live" tab: where the assistant stands, the two things that are needed (a business name and a connected phone number, nothing else), what still runs on defaults (and that this is fine), and the Go live / Pause button again. A status that cannot be read is an empty state with its
@@ -32,7 +32,7 @@ export function GoLivePanel({ words, base, status, button, mock, knows = null }:
         </h2>
         {status.state === "live" ? null : <StatusPill status={STATE_PILL[status.state]}>{status.state === "not_live" ? t("mya.g.state.not_live") : t(`nav.assistant.${status.state}` as "nav.assistant.live")}</StatusPill>}
       </div>
-      <p className="m-0 text-base">{t(`mya.g.sub.${status.state}` as "mya.g.sub.live")}</p>
+      <p className="m-0 text-base">{t(status.heldBySupport ? ("mya.g.sub.held" as "mya.g.sub.live") : (`mya.g.sub.${status.state}` as "mya.g.sub.live"))}</p>
       {status.state === "live" && status.missing.length === 0 ? null : (
       <div>
         <p className="m-0 text-base font-semibold">{t("mya.g.need")}</p>

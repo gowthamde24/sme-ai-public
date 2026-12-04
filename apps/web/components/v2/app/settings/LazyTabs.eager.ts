@@ -10,3 +10,6 @@ export { GrievanceForm } from "../privacy/GrievanceForm";
 export { GstinForm } from "../gstin/GstinForm";
 export { SendingForm, QuietHoursForm, RemindersForm } from "../agent-settings/AgentSettingsForms";
 export { AutomationSimple } from "../agent-settings/AutomationSimple";
+export { MyProfile } from "./MyProfile";
+export { BusinessTypeCard } from "./BusinessTypeCard";
+export { NotificationsSettings } from "./NotificationsSettings";

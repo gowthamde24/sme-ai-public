@@ -66,6 +66,8 @@ export type Employee = {
   readonly personaIn: "my_assistant" | "employee";
   readonly voices: Readonly<Record<string, string>>;
   readonly callsToday: number;
+  /** calls to people the owner chose (outgoing-employee.md): present only when the API sends it, so absent = this API cannot do it (the screen then offers neither the goal nor the practice) */
+  readonly outgoing?: { readonly goal: string | null };
   /** this employee's own channels, and what is still needed for them (C1, migration 992780) */
   readonly channels: { readonly phone: boolean; readonly whatsapp: boolean; readonly webChat: boolean };
   readonly needs: readonly ChannelNeed[];
@@ -78,7 +80,7 @@ export type EmployeeList = { readonly employees: readonly Employee[]; readonly l
 export type ActivityCall = { readonly id: string; readonly direction: string; readonly state: string; readonly purpose: string | null; readonly language: string | null; readonly outcome: string | null; readonly durationS: number | null; readonly createdAt: string };
 
 /** The closed refusals of the routes, drawn as plain sentences by the screen (`emp.err.*`), never the API's own text. */
-export const REFUSALS = ["employee_limit", "name_taken", "last_default", "settings_elsewhere", "hours_wider", "validation_error", "voice_unavailable", "rate_limited", "forbidden", "not_found", "unavailable"] as const;
+export const REFUSALS = ["employee_limit", "name_taken", "last_default", "settings_elsewhere", "hours_wider", "validation_error", "voice_unavailable", "instructions_not_allowed", "rate_limited", "forbidden", "not_found", "unavailable"] as const;
 export type Refusal = (typeof REFUSALS)[number];
 export type Fail = { readonly ok: false; readonly error: Refusal };
 export type Done<T> = { readonly ok: true; readonly data: T } | Fail;

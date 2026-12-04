@@ -38,24 +38,24 @@ class GreetingAudio:
         self._rendering: dict[str, asyncio.Future[bytes | None]] = {}
 
     @staticmethod
-    def key(language: str, text: str) -> str:
-        return hashlib.sha256(f"{language}|{text}".encode()).hexdigest()
+    def key(language: str, text: str, voice: str = "") -> str:
+        return hashlib.sha256(f"{language}|{voice}|{text}".encode()).hexdigest()
 
-    def get(self, language: str, text: str) -> bytes | None:
-        """The rendered audio, or None (then the line speaks it the usual way)."""
-        k = self.key(language, text)
+    def get(self, language: str, text: str, *, voice: str = "") -> bytes | None:
+        """The rendered audio of this opening IN THIS VOICE, or None (then the line speaks it the usual way). Without the voice in the key, a call in a newly chosen voice greeted in the old one (1 Dec 2026)."""
+        k = self.key(language, text, voice)
         pcm = self._cache.get(k)
         if pcm is not None:
             self._cache.move_to_end(k)
         return pcm
 
-    def keep(self, language: str, text: str, pcm: bytes, *, rate: int, engine: str = "") -> bool:
+    def keep(self, language: str, text: str, pcm: bytes, *, rate: int, engine: str = "", voice: str = "") -> bool:
         """Keep audio a real call has just spoken (no extra voice request, no extra credits). Only the primary voice at the line's input rate is kept, so a later call never greets in the
         fallback's voice and then answers in the primary's."""
         pcm = strip_wav(pcm)
         if rate != OUT_RATE or not pcm or (engine and engine != "cartesia"):
             return False
-        k = self.key(language, text)
+        k = self.key(language, text, voice)
         if k not in self._cache:
             self._cache[k] = pcm
             while len(self._cache) > self._max:

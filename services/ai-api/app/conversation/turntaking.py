@@ -42,6 +42,9 @@ _DANGLING = {
     "rom": "ki ku ni nu tho toh to ni lo nundi nunchi gurinchi kosam mariyu kani leda ante endukante anni inka alage appudu mari aa pai meeda daggara aur lekin ya kyunki agar jab ke ko ka ki mein se par saath liye phir matlab jaise ye woh mera meri tak bhi hi kuch mattu aadare ge alli".split(),
 }
 _FILLER_ONLY = {"um", "uh", "er", "erm", "hmm", "mm", "ah", "so", "well", "ఆ", "ఏ", "అంటే", "మరి", "ఉమ్", "హ్మ్", "यानी", "मतलब", "अम", "ಅಂದ್ರೆ", "ಉಂ", "அதாவது", "ஆ", "ante", "matlab", "basically"}
+# a word that only POINTS at what comes next ("your", "our", "a"): said last, the speaker is not done, even when the recogniser put a full stop after it (owner's Telugu practice, 30 Nov 2026: "మీ" was
+# answered as a whole turn). A question mark still ends it. Number words that are also answers (एक, ಒಂದು, ఒకటి) are not here.
+_CANNOT_END = {"మీ", "మా", "మన", "నా", "నీ", "ఒక", "mee", "oka", "आपका", "आपकी", "आपके", "हमारा", "हमारी", "हमारे", "ನಿಮ್ಮ", "ನಮ್ಮ", "ನನ್ನ", "உங்கள்", "உங்க", "எங்கள்", "നിങ്ങളുടെ", "ഞങ്ങളുടെ"}
 _ENDERS = ".?!।॥…"   # (an ellipsis is an unfinished sentence: handled before this)
 _TRAIL_OPEN = re.compile(r"(?:\.{2,}|…|[,;:\-–—])\s*$")
 _BARE_NUMBER = re.compile(r"(?:^|\s)[\d][\d,.]*\s*$")
@@ -66,6 +69,8 @@ def completeness(text: str, language: str = "en") -> Completeness:
         return "incomplete"
     last = tokens[-1]
     if len(tokens) == 1 and last in _FILLER_ONLY:
+        return "incomplete"
+    if last in _CANNOT_END and not _QUESTIONISH.search(stripped):
         return "incomplete"
     dangling = set(_DANGLING.get(language, ())) | set(_DANGLING["rom"]) | set(_DANGLING["en"] if language == "en" or stripped.isascii() else ())
     if last in dangling and (last in _DANGLING["en"] or stripped[-1] not in _ENDERS):
@@ -142,11 +147,25 @@ class PauseModel:
     keep: int = 8
     lowest: int = 200
     highest: int = 900
+    # 2 Dec 2026 (the owner's mother found the reply "lazy": after two mid-sentence pauses the quiet that ends her turn went from 350 to 900 ms and stayed there for the whole call): the learned quiet falls back toward the
+    # language's base after two quick turns in a row (a turn that ended with no pause inside it), by half each time, and is back in full as soon as the speaker pauses mid-turn again.
+    relief: float = 1.0
+    quick_turns: int = 0
 
     def observe_gap(self, gap_ms: int) -> None:
         """They paused `gap_ms` and then continued the same turn."""
         if 150 <= gap_ms <= 6000:
             self.gaps_ms = [*self.gaps_ms, int(gap_ms)][-self.keep :]
+            self.relief, self.quick_turns = 1.0, 0
+
+    def note_turn(self, had_pause: bool) -> None:
+        """A turn of the speaker ended; `had_pause`: they stopped and went on inside it."""
+        if had_pause:
+            self.quick_turns = 0
+            return
+        self.quick_turns += 1
+        if self.quick_turns >= 2:
+            self.relief = max(0.0, self.relief - 0.5)
 
     def typical_ms(self) -> int:
         return int(statistics.median(self.gaps_ms)) if self.gaps_ms else 600
@@ -154,7 +173,8 @@ class PauseModel:
     def silence_ms(self, base: int) -> int:
         if len(self.gaps_ms) < 2:
             return max(self.lowest, min(self.highest, base))
-        wanted = max(base, int(0.85 * self.typical_ms()))
+        wanted = min(self.highest, max(base, int(0.85 * self.typical_ms())))
+        wanted = base + int((wanted - base) * self.relief) if wanted > base else wanted   # (after two quick turns: part of the way back to the base)
         return max(self.lowest, min(self.highest, wanted))
 
 

@@ -1,11 +1,11 @@
 import { ApiAuthError } from "@/lib/api/client";
 import { pullIndiaMart } from "@/lib/api/lead-sources";
 import type { PullResult } from "@/lib/lead-desk/sources/types";
-import { getCards, getEmailAddress, getPortals, getWebsite, indiaMartDisconnect, indiaMartKey, metaConnect, metaDisconnect, metaPages, metaSelect, connectCard, disconnectCard, resumeCard, rotateCard, setCardCost, rotateEmailAddress, sourceErrorOf, testCard } from "@/lib/api/source-cards";
+import { getCards, getEmailAddress, getPortals, getWebsite, indiaMartDisconnect, indiaMartKey, metaConnect, metaDisconnect, metaFetchOutcome, metaFetchRecent, metaPages, metaSelect, connectCard, disconnectCard, resumeCard, rotateCard, setCardCost, rotateEmailAddress, sourceErrorOf, testCard } from "@/lib/api/source-cards";
 import { readJar, writeJar } from "@/lib/mock/jar";
 import { sourceCardsScreens, type ScreenMode } from "@/lib/screens/flag";
 
-import { COST_SOURCE, type Card, type ConnectInfo, type Done, EmailAddress, MetaPage, Portal, TestResult, WebsiteSnippet } from "./types";
+import { COST_SOURCE, type Card, type ConnectInfo, type Done, EmailAddress, MetaFetched, MetaOutcome, MetaPage, Portal, TestResult, WebsiteSnippet } from "./types";
 
 /** The one door the cards' route and the sources page go through: the API (`1`) or a stand-in in the memory of this server (`mock`, nothing leaves the process). Every call ends in `Done`: the data, or a closed word. */
 export type SourcesApi = {
@@ -15,6 +15,10 @@ export type SourcesApi = {
   metaPages(): Promise<Done<MetaPage[]>>;
   metaSelect(pageId: string): Promise<Done<null>>;
   metaDisconnect(): Promise<Done<null>>;
+  /** "Fetch recent leads" on the connected Facebook card. */
+  metaFetchRecent(): Promise<Done<MetaFetched>>;
+  /** What became of the fetched leads (poll every 2 s after a press until the summary is not `waiting`). */
+  metaFetchOutcome(): Promise<Done<MetaOutcome | null>>;
   indiaMartKey(key: string): Promise<Done<{ status: "connected" | "needs_attention"; hint: string }>>;
   indiaMartDisconnect(): Promise<Done<null>>;
   /** "Pull now": ask IndiaMART for the enquiries since the last pull (the scheduled pull comes later). */
@@ -50,6 +54,8 @@ export const liveApi = (token: string, tenantId: string): SourcesApi => ({
   metaPages: () => wrap(() => metaPages(token, tenantId)),
   metaSelect: (id) => wrap(async () => (await metaSelect(token, tenantId, id), null)),
   metaDisconnect: () => wrap(async () => (await metaDisconnect(token, tenantId), null)),
+  metaFetchRecent: () => wrap(() => metaFetchRecent(token, tenantId)),
+  metaFetchOutcome: () => wrap(() => metaFetchOutcome(token, tenantId)),
   indiaMartKey: (k) => wrap(() => indiaMartKey(token, tenantId, k)),
   indiaMartDisconnect: () => wrap(async () => (await indiaMartDisconnect(token, tenantId), null)),
   pull: () => wrap(() => pullIndiaMart(token, tenantId)),
@@ -142,6 +148,8 @@ export function mockApi(tenantId: string): SourcesApi {
     metaPages: async () => ok([{ id: "p1", name: "Sri Traders", selected: (await load()).on.includes("meta") }, { id: "p2", name: "Sri Traders Offers", selected: false }]),
     metaSelect: async () => (await turn("meta", true), ok(null)),
     metaDisconnect: async () => (await turn("meta", false), ok(null)),
+    metaFetchRecent: async () => ok({ forms: 1, found: 2, added: 1, already: 1, outcome: { queued: 1, pending: 0, stored: 1, skipped: { no_contact: 0, invalid: 0, other: 0 }, summary: "all_stored", reason: null } }),
+    metaFetchOutcome: async () => ok({ queued: 1, pending: 0, stored: 1, skipped: { no_contact: 0, invalid: 0, other: 0 }, summary: "all_stored", reason: null }), // (made up, like the rest of this stand-in; the page says so)
     indiaMartKey: async (key) => {
       if (key.trim().length < 8) return { ok: false, error: "badkey" };
       await turn("indiamart", true); // the key itself is not kept, even here

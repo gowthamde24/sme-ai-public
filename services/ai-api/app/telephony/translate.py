@@ -47,8 +47,11 @@ def drop_unsaid_titles(source: str, said: str) -> str:
     out = _LEADING_TITLE.sub("", said)
     out = out[:1].upper() + out[1:] if out != said else out
     out = _UNSAID_TITLE.sub("", out)
-    out = re.sub(r"\s+([,.!?])", r"\1", out)
+    out = re.sub(r"\s+([,.;:!?])", r"\1", out)
     return " ".join(out.split()) or said
+
+
+_STRAY_SLASH = re.compile(r"\s*/+\s*(?=[,.;:!?]|$)")   # "this call/; they'll" (2 Dec 2026: a slash left where a title was taken out or the translator wrote one): the slash goes, the mark stays
 _REMARK = re.compile(
     r"\b(?:the|this|your) (?:input|line|text|sentence|message|phrase)\b.{0,40}\b(?:cut off|truncated|incomplete|fragment|garbled|unclear)\b"
     r"|\bfull (?:line|text|sentence|message)\b|\bcomplete (?:line|text|sentence|message)\b|\btranslat(?:e|es|ed|ing|ion)\b|\bas an ai\b"
@@ -64,7 +67,7 @@ def clean_translation(answer: str, source: str) -> str | None:
         return None
     if len(said) > max(80, 4 * len(source)):
         return None
-    return drop_unsaid_titles(source, said)[:MAX_CHARS]
+    return _STRAY_SLASH.sub("", drop_unsaid_titles(source, said))[:MAX_CHARS]
 
 
 def needs_english(text: str) -> bool:

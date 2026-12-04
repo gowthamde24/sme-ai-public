@@ -1,0 +1,293 @@
+"""The invitation before a goodbye (owner's phone test, 1 Dec 2026: the assistant said "సరే అండి, ఇంకేమైనా ఉంటే చెప్పండి, thanks bye" and hung up: it asked the person to speak and gave them no time).
+
+The rule, in code and not only in the instructions:
+  * an invitation ("anything else?") ENDS the assistant's turn: whatever the model wrote after it (the goodbye, the end mark) is not spoken, and nothing hangs up;
+  * the person's "no / nothing / that's all" is answered by one short goodbye, and the call ends (they can still talk over it);
+  * about five seconds of quiet: one short goodbye, the same way (app/telephony/call_session.py);
+  * anything else they say is answered and the call goes on;
+  * the assistant invites at most once in a call.
+"Do not call me" and the close after a second refusal never invite (they are decided elsewhere and end at once). Pure functions and one stream filter; nothing is logged."""
+
+# ruff: noqa: E501
+from __future__ import annotations
+
+import re
+import unicodedata
+from collections.abc import AsyncIterator
+
+INVITE_WAIT_S = 5.0   # quiet after the invitation (counted once our words have played) before the one short goodbye
+
+# where an invitation starts: "anything else" as people say it in the call languages
+_STEM = re.compile(
+    r"ఇంకేమైనా|ఇంకేమన్నా|ఇంకా ఏమైనా|ఇంకేదైనా|ఇంకా ఏదైనా|\banything else\b|\bany other (?:questions?|doubts?)\b|और कुछ|कुछ और|ಇನ್ನೇನಾದರೂ|ಇನ್ನೇನಾದ್ರೂ|ಬೇರೆ ಏನಾದರೂ|ಬೇರೆ ಏನಾದ್ರೂ|"
+    r"வேற ஏதாவது|வேறு ஏதாவது|വേറെ എന്തെങ്കിലും|आणखी काही",
+    re.IGNORECASE)
+# where the goodbye the model glued onto it starts
+_BYE_START = re.compile(
+    r"\[END\]|\bthank you\b|\bthanks\b|\bbye\b|\bgoodbye\b|\bhave a\b|\btake care\b|థాంక్స్|థ్యాంక్స్|థాంక్యూ|ధన్యవాదాలు|బై(?=$|[\s.,!?])|బాయ్|धन्यवाद|शुक्रिया|बाय(?=$|[\s.,!?।])|"
+    r"ಧನ್ಯವಾದ|ಥ್ಯಾಂಕ್ಸ್|ಬೈ(?=$|[\s.,!?])|நன்றி|பை(?=$|[\s.,!?])|നന്ദി|ബൈ(?=$|[\s.,!?])",
+    re.IGNORECASE)
+_SENTENCE_END = re.compile(r"[.?!।\n]")
+# it asks them to speak NOW (a question, or "if there is, tell me") ...
+_ASKS = re.compile(
+    r"\?|ఉంటే|ఉందా|ఉన్నాయా|కావాలా|చెప్పండి|చెప్పు|అడగండి|అడుగు|\btell me\b|\bi can (?:help|do)\b|\b(?:can|could|may) i (?:help|do)\b|\blet me know\b|\bask\b|\byou(?:'d| would)? (?:like|want|need)\b|बताइए|बताएं|बताओ|पूछ|ಇದ್ರೆ|ಇದ್ದರೆ|ಇದೆಯಾ|ಹೇಳಿ|"
+    r"இருந்தா|இருக்கா|சொல்லுங்க|ഉണ്ടെങ്കിൽ|ഉണ്ടോ|പറയൂ|असेल|आहे का|सांगा",
+    re.IGNORECASE)
+# ... and is not "if there is anything else, CALL US" (that is part of a goodbye)
+_LATER = re.compile(r"\bcall\b|\bmessage\b|\bwhatsapp\b|\bcontact\b|కాల్|ఫోన్|మెసేజ్|कॉल|फोन|ಕಾಲ್|ಫೋನ್|கால்|போன்|കോൾ|വിളിക്ക", re.IGNORECASE)
+
+
+def _is_invitation(segment: str) -> bool:
+    return _ASKS.search(segment) is not None and _LATER.search(segment) is None
+
+
+def _clause_end(text: str, start: int, stem_end: int, *, final: bool) -> int | None:
+    """Where the invitation that starts at `start` ends: after its sentence's end mark, or just before the goodbye glued onto it. None: more of the reply is needed to know."""
+    stop = _SENTENCE_END.search(text, stem_end)
+    bye = _BYE_START.search(text, stem_end)
+    if bye is not None and (stop is None or bye.start() < stop.start()):
+        return bye.start()
+    if stop is not None:
+        return stop.end()
+    return len(text) if final else None
+
+
+def has_invitation(text: str) -> bool:
+    """Does this line ask the other person whether there is anything else?"""
+    for found in _STEM.finditer(text or ""):
+        end = _clause_end(text, found.start(), found.end(), final=True)
+        if end is not None and _is_invitation(text[found.start():end]):
+            return True
+    return False
+
+
+def _tidy(segment: str) -> str:
+    """The invitation as it is spoken: no comma left hanging where the goodbye was cut off."""
+    out = segment.rstrip(" ,;:-–—\n")
+    return out if not out or out[-1] in ".?!।" else out + "."
+
+
+class InvitationFilter:
+    """The model's reply, passed through until it invites. `first`: may this reply still invite (nobody invited earlier in the call)?
+    After the stream: `invited` (this reply ended on the invitation), `dropped` (a SECOND invitation was left out)."""
+
+    def __init__(self, *, first: bool) -> None:
+        self.first = first
+        self.invited = False
+        self.dropped = False
+
+    async def run(self, pieces: AsyncIterator[str]) -> AsyncIterator[str]:
+        async for out in (self._until_invited(pieces) if self.first else self._without_inviting(pieces)):
+            if out:
+                yield out
+
+    async def _until_invited(self, pieces: AsyncIterator[str]) -> AsyncIterator[str]:
+        text = ""
+        sent = 0       # how much of `text` has been passed on
+        looked = 0     # invitations before this point are settled
+        async for piece in pieces:
+            if self.invited:
+                continue   # the rest of the reply is read to the end (the model's usage is counted) and never spoken
+            text += piece
+            while True:
+                found = _STEM.search(text, looked)
+                if found is None:
+                    yield text[sent:]
+                    sent = len(text)
+                    break
+                if found.start() > sent:
+                    yield text[sent:found.start()]
+                    sent = found.start()
+                end = _clause_end(text, found.start(), found.end(), final=False)
+                if end is None:
+                    break   # held back until it is clear where the invitation ends
+                looked = max(end, found.end())
+                if _is_invitation(text[found.start():end]):   # (else, "if there is anything else, call us": part of a goodbye, passed on with what follows)
+                    self.invited = True
+                    yield _tidy(text[sent:end])
+                    sent = len(text)
+                    break
+        if not self.invited and len(text) > sent:
+            found = _STEM.search(text, looked)
+            if found is not None and _is_invitation(text[found.start():]):   # the reply ended inside the invitation
+                self.invited = True
+                yield _tidy(text[sent:])
+            else:
+                yield text[sent:]
+
+    def _allowed(self, sentence: str) -> str:
+        """One sentence of a reply that may not invite again: a second invitation goes, whole; a goodbye glued behind it stays."""
+        for found in _STEM.finditer(sentence):
+            end = _clause_end(sentence, found.start(), found.end(), final=True)
+            if end is not None and _is_invitation(sentence[found.start():end]):
+                self.dropped = True
+                tail = sentence[end:]
+                return tail if _BYE_START.match(tail) else ""
+        return sentence
+
+    async def _without_inviting(self, pieces: AsyncIterator[str]) -> AsyncIterator[str]:
+        """After the call's one invitation, a reply is passed on a sentence at a time (its first words cannot be taken back once spoken)."""
+        text = ""
+        async for piece in pieces:
+            text += piece
+            while (stop := _SENTENCE_END.search(text)) is not None:
+                yield self._allowed(text[:stop.end()])
+                text = text[stop.end():]
+        if text:
+            yield self._allowed(text)
+
+
+# ---- "no, nothing, that's all" ------------------------------------------------------------------------------------------------------------------
+_POLITE = ("thank you so much", "thank you", "thanks", "okay", "ok", "sir", "madam", "ji", "andi", "మేడం", "మేడమ్", "సార్", "సర్", "మేడమ్ గారు", "सर", "मैडम", "मैम", "ಮೇಡಂ", "ಸರ್", "மேடம்", "சார்", "മാഡം", "സർ", "मॅडम", "అండీ", "అండి", "సరే", "ఓకే", "థాంక్స్", "థ్యాంక్స్", "థాంక్యూ", "ధన్యవాదాలు", "जी", "ठीक है", "धन्यवाद", "ರೀ", "ಸರಿ", "ಧನ್ಯವಾದ",
+           "ಥ್ಯಾಂಕ್ಸ್", "சரி", "ங்க", "நன்றி", "ശരി", "നന്ദി", "बरं", "ठीक आहे")
+_THANKS = re.compile(r"\bthank|థాంక్|థ్యాంక్|ధన్యవాద|धन्यवाद|ಧನ್ಯವಾದ|ಥ್ಯಾಂಕ್|நன்றி|നന്ദി", re.IGNORECASE)
+_NOTHING = (
+    "no i am fine", "no i'm fine", "i am good", "i'm good", "no questions", "nothing else", "nothing more", "nothing", "that is all", "that's all", "thats all", "that is it", "that's it", "thats it", "all good", "not now", "no", "nope",
+    "ledu", "ledhu", "em ledu", "emi ledu", "inkem ledu", "anthe", "vaddu",
+    "ఇంకా ఏమీ లేదు", "ఇంకా ఏం లేదు", "ఇంకేమీ లేదు", "ఇంకేమి లేదు", "ఇంకేం లేదు", "ఇంకేమీ లేవు", "ఇంకేం లేవు", "ఏమీ లేదు", "ఏమి లేదు", "ఏం లేదు", "ఏమీ లేవు", "ఏం లేవు", "ఏం లేదండి", "ఏం లేదండీ", "ఏమీ లేదండి", "ఇంకేం లేదండి", "ఇంకేమీ లేదండి", "ఏం వద్దు", "లేదండీ", "లేదండి", "లేదు", "లేవండి", "లేవు", "అంతేనండి", "అంతేనండీ", "అంతే", "వద్దండి", "వద్దు", "చాలు",
+    "और कुछ नहीं", "कुछ नहीं", "नहीं", "बस इतना ही", "बस इतना", "बस",
+    "ಇನ್ನೇನೂ ಇಲ್ಲ", "ಏನೂ ಇಲ್ಲ", "ಏನಿಲ್ಲ", "ಇಲ್ಲ", "ಅಷ್ಟೇ", "ಬೇಡ",
+    "ஒன்னும் இல்ல", "ஒண்ணும் இல்ல", "ஒன்றும் இல்லை", "இல்லை", "இல்ல", "அவ்ளோதான்", "அவ்வளவுதான்", "வேண்டாம்",
+    "ഒന്നുമില്ല", "ഇല്ല", "അത്രേ ഉള്ളൂ", "വേണ്ട",
+    "काही नाही", "नाही", "एवढंच",
+)
+
+
+def _words(text: str) -> str:
+    """The letters and marks of each word, in order, one space between (no punctuation)."""
+    t = unicodedata.normalize("NFC", text or "").casefold().replace("‌", "").replace("’", "'")
+    return " ".join("".join(c if unicodedata.category(c)[0] in "LMN" or c == "'" else " " for c in t).split())
+
+
+_POLITE_SET = sorted({_words(p) for p in _POLITE}, key=len, reverse=True)
+_NOTHING_SET = sorted({_words(p) for p in _NOTHING}, key=len, reverse=True)
+
+
+def nothing_more(text: str) -> bool:
+    """Asked "anything else?", the person says there is nothing more, and says NOTHING ELSE ("no, what are the fees?" is a question). A bare "okay" is left to the model."""
+    rest = _words(text)
+    if not rest or len(rest) > 80:
+        return False
+    said_nothing = False
+    while rest:
+        for group, counts in ((_NOTHING_SET, True), (_POLITE_SET, False)):
+            hit = next((p for p in group if rest == p or rest.startswith(p + " ")), None)
+            if hit is not None:
+                rest = rest[len(hit):].strip()
+                said_nothing = said_nothing or counts
+                break
+        else:
+            return False
+    return said_nothing or _THANKS.search(text) is not None
+
+
+# ---- a goodbye only after a turn that is not a question (3 Dec 2026, the owner's second Bhavani call: the caller asked 'కాస్ట్ చెప్తారా?' and the answer came with 'సరే, thank you, bye!' and a hang-up) -------------------------
+_QUESTION_WORDS = re.compile(
+    r"\?|\b(?:what|how|when|where|who|whom|whose|why|which|do you|can you|could you|will you|would you|is it|are you|is there|are there)\b|"
+    r"ఎంత|ఏమిటి|ఏంటి|ఎక్కడ|ఎప్పుడు|ఎలా|ఎందుకు|ఎవరు|ఏమి|ఏది|ఏ రోజు|ఎన్ని|"
+    r"क्या|कितना|कितने|कितनी|कब|कहाँ|कहां|कैसे|कौन|क्यों|कौनसा|"
+    r"ಎಷ್ಟು|ಎಲ್ಲಿ|ಯಾವಾಗ|ಹೇಗೆ|ಏನು|ಯಾರು|ಯಾಕೆ|"
+    r"எவ்வளவு|எப்போது|எங்கே|எப்படி|என்ன|ஏன்|யார்|"
+    r"എത്ര|എപ്പോൾ|എവിടെ|എങ്ങനെ|എന്ത്|ആര്|എന്തിന്|"
+    r"किती|केव्हा|कुठे|कसे|काय|कोण|का\b",
+    re.IGNORECASE)
+_ASKING_END = re.compile(r"(?:ఉందా|ఉన్నాయా|ఉన్నారా|ఉంటుందా|ఉంటాయా|చెప్తారా|చెప్పగలరా|చెబుతారా|కావాలా|వస్తారా|వస్తుందా|అవుతుందా|అవుతాయా|ఇస్తారా|చేస్తారా|ఎంతా|అవునా)\s*[.!]?\s*$")   # Telugu question words that end an utterance (a bare closing vowel is NOT one: అనుకుంటా, వస్తా are statements)
+
+
+def is_question(text: str) -> bool:
+    """Is what the caller just said a question (a question mark, a question word in any call language, or a Telugu question ending)? A wrong 'yes' only keeps the call open one more turn, so it errs that way."""
+    t = (text or "").strip()
+    if not t or nothing_more(t):
+        return False
+    return _QUESTION_WORDS.search(t) is not None or _ASKING_END.search(t) is not None
+
+
+_BYE_SENTENCE_END = re.compile(r"(?:\bbye(?:\s+bye)?|\bgoodbye|\bhave an? (?:good|nice|great|lovely|wonderful) (?:day|evening|night|one)(?:,? [a-z'’]{1,12})?|\btake care|బై|బాయ్|అలవిదా|अलविदा|बाय|ಬೈ|பை|ബൈ)[\s!.\u0964,)\"']*$", re.IGNORECASE)
+_TERMINATOR = re.compile(r"[.!?\u0964]+\s+|\n+")
+
+
+def _is_goodbye_sentence(sentence: str) -> bool:
+    """A sentence that is the goodbye: it ends on a goodbye word, carries the end mark, or is nothing but thanks and polite words (a bare 'okay' is not a goodbye). A sentence that only MENTIONS 'have a good day in mind?' is not."""
+    text = sentence.strip()
+    if not text:
+        return False
+    return "[END]" in text or _BYE_SENTENCE_END.search(text) is not None or (len(text.split()) <= 6 and _THANKS.search(text) is not None and _polite_only(text))
+
+
+class GoodbyeStripper:
+    """The model's reply passed through with its goodbye taken out, for a caller turn that does not close (see is_closing_signal): the goodbye sentence ('సరే, thank you, bye!'), the end mark and everything after them. A sentence is
+    held back only while it is short (a goodbye is) and its end is not yet seen; a long sentence flows at once, so the answer is not delayed. An invitation that has a goodbye glued to it keeps its invitation. After the stream
+    `stripped` says whether a goodbye was taken out."""
+
+    HOLD_CHARS = 60
+
+    def __init__(self) -> None:
+        self.stripped = False
+
+    def _keep_of(self, sentence: str) -> str:
+        found = _STEM.search(sentence)
+        bye = _BYE_START.search(sentence)
+        if found is not None and bye is not None and bye.start() > found.start() and _is_invitation(sentence[found.start():bye.start()]):
+            return _tidy(sentence[: bye.start()]) + " "   # the invitation stays, the goodbye behind it goes
+        return ""
+
+    async def run(self, pieces: AsyncIterator[str]) -> AsyncIterator[str]:
+        buf, passing = "", False   # `passing`: the sentence in progress is long, so it is content and flows through
+        async for piece in pieces:
+            if self.stripped:
+                continue   # the rest is read to the end (the model's usage is counted) and never spoken
+            buf += piece
+            while not self.stripped:
+                end = _TERMINATOR.search(buf)
+                if end is None:
+                    if len(buf) > self.HOLD_CHARS and not passing:
+                        passing = True
+                    if passing and buf:
+                        yield buf
+                        buf = ""
+                    break
+                sentence, buf = buf[: end.end()], buf[end.end():]
+                if passing:
+                    passing = False
+                    yield sentence
+                elif _is_goodbye_sentence(sentence):
+                    self.stripped = True
+                    keep = self._keep_of(sentence)
+                    if keep.strip():
+                        yield keep
+                else:
+                    yield sentence
+        if buf and not self.stripped:
+            if not passing and _is_goodbye_sentence(buf):
+                self.stripped = True
+                keep = self._keep_of(buf)
+                if keep.strip():
+                    yield keep
+            else:
+                yield buf
+
+
+# ---- an ALLOW-LIST for the goodbye (3 Dec 2026, the fourth Bhavani call): the model's goodbye / end mark is kept ONLY after a caller turn that closes ------------------------------------------------------
+# A question ('కాస్ట్ చెప్తారా?') was covered on its own; a REQUEST ('అదే ప్రైస్ డీటెయిల్స్ కావాలి', no question mark, no question word) still closed the call. So the rule is turned round: anything that is not a closing signal
+# (a question, a request, a new fact, a correction, an 'ok' with no invitation before it) gets its answer and no goodbye; the normal ~5 s quiet then gives the one short goodbye.
+def _polite_only(text: str) -> bool:
+    """Nothing but polite words: 'okay', 'సరే అండీ', 'ఓకే మేడం', 'thank you'."""
+    rest = _words(text)
+    if not rest or len(rest) > 40:
+        return False
+    while rest:
+        hit = next((p for p in _POLITE_SET if rest == p or rest.startswith(p + " ")), None)
+        if hit is None:
+            return False
+        rest = rest[len(hit):].strip()
+    return True
+
+
+def is_closing_signal(text: str, *, asked_more: bool) -> bool:
+    """The caller's last turn CLOSES the call: a no / nothing else / that's all / 'ఏం లేదు' / 'అంతే' / bye / thanks-and-bye in any call language, or (only right after the one 'anything else?' invitation) a bare 'okay'
+    or 'thank you'. Everything else is not a closing signal."""
+    from app.conversation.turntaking import is_goodbye
+
+    if not (text or "").strip():
+        return False
+    return nothing_more(text) or is_goodbye(text) or (asked_more and _polite_only(text))

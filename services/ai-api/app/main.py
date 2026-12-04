@@ -158,9 +158,13 @@ from app.hardening.observe import Metrics, ObserveMiddleware, install_logging
 from app.hardening.ops_routes import build_router as build_ops_router
 from app.hardening.originlock import OriginLockMiddleware
 from app.hardening.ratelimit import RateLimitMiddleware
+from app.how_speaks.me_style import MeStyleRepository
+from app.how_speaks.me_style import router as me_style_router
 from app.how_speaks.routes import router as how_speaks_router
 from app.insights.routes import PostgrestInsights
 from app.insights.routes import router as insights_router
+from app.instant_leads.routes import router as instant_leads_router
+from app.instant_leads.wiring import build_instant_leads
 from app.integrations import errors as integration_errors
 from app.integrations.policy import PolicyVersions
 from app.integrations.repository import PostgrestIntegrationsRepository
@@ -193,6 +197,13 @@ from app.lead_profile.service import LeadProfileService
 from app.lead_sources import form_templates
 from app.lead_sources.form_template_routes import public_router as form_template_intake_router
 from app.lead_sources.form_template_routes import router as form_template_router
+from app.lead_sources.instagram_routes import callback_router as instagram_callback_router
+from app.lead_sources.instagram_routes import member_router as instagram_member_router
+from app.lead_sources.meta_routes import callback_router as meta_leads_callback_router
+from app.lead_sources.meta_routes import connect_router as meta_connect_router
+from app.lead_sources.meta_routes import member_router as meta_leads_member_router
+from app.lead_sources.meta_routes import webhook_router as meta_leads_webhook_router
+from app.lead_sources.meta_wiring import build_meta_leads
 from app.lead_sources.routes import public_router as lead_intake_router
 from app.lead_sources.routes import router as lead_sources_router
 from app.lead_sources.wiring import build_lead_sources
@@ -234,6 +245,7 @@ from app.outbox.routes import router as outbox_router
 from app.outcomes.repository import PostgrestOutcomesRepository
 from app.outcomes.routes import customers_router as outcomes_customers_router
 from app.outcomes.routes import router as outcomes_router
+from app.outgoing.routes import router as outgoing_router
 from app.outreach import errors as outreach_errors
 from app.outreach.routes import router as outreach_router
 from app.outreach.wiring import build_outreach
@@ -276,10 +288,16 @@ from app.search.routes import PostgrestSearch
 from app.search.routes import router as search_router
 from app.sell_lists.repository import ListRepository
 from app.sell_lists.routes import router as sell_lists_router
+from app.send_on_request.repository import PostgrestSendOnRequestRepository
+from app.send_on_request.routes import router as send_on_request_router
+from app.setup_flow.routes import router as setup_flow_router
 from app.signup.routes import claim_router as signup_claim_router
 from app.signup.routes import router as signup_router
 from app.signup.sender import FakeSender, NoSender, PhoneCodeSender, WhatsAppCodeSender
 from app.signup.service import SignupRepository, SignupService
+from app.signup_bounces.block import BlockCheck
+from app.signup_bounces.routes import public_router as signup_bounces_public_router
+from app.signup_bounces.routes import router as signup_bounces_router
 from app.sites import errors as site_errors
 from app.sites.repository import PostgrestSitesRepository
 from app.sites.routes import router as sites_router
@@ -335,6 +353,7 @@ from app.voice_notes.repository import PostgrestVoiceNotesRepository
 from app.voice_notes.routes import router as voice_notes_router
 from app.voicesample.routes import router as voice_sample_router
 from app.voicesample.service import VoiceSampleService
+from app.wa_providers.routes import router as wa_providers_router
 from app.webhooks_out.routes import router as webhooks_out_router
 from app.webhooks_out.wiring import build_webhooks_out
 from app.websearch.repository import PostgrestResearchUsageRepository
@@ -395,6 +414,57 @@ def _call_commands(settings: Settings, config: AuthConfig, phone: Any, live: Liv
         phone.store.scheduler_token,
         per_workspace=settings.extra_lines,
     )
+
+
+def _setup_flow_service(settings: Settings, config: AuthConfig) -> Any:
+    """SETUP_FLOW: None unless the switch and EMPLOYEES are on."""
+    if not settings.setup_flow or not settings.employees:
+        return None
+    from app.setup_flow.planner import AnthropicPlanner
+    from app.setup_flow.repository import SetupFlowRepository
+    from app.setup_flow.service import SetupFlowService
+
+    key = settings.anthropic_api_key.get_secret_value() if settings.anthropic_api_key else ""
+    model = settings.auto_reply_model or settings.llm_model or ""
+    planner = AnthropicPlanner(key, model) if key and model else None
+    return SetupFlowService(SetupFlowRepository(config.rest_url, config.anon_key), planner)
+
+
+def _outgoing_service(settings: Settings, config: AuthConfig, key_ring: Any) -> Any:
+    """EMPLOYEES: the call list of an employee that calls chosen people."""
+    if not settings.employees:
+        return None
+    from app.outgoing.repository import OutgoingRepository
+    from app.outgoing.service import OutgoingService
+
+    repo = OutgoingRepository(config.rest_url, config.anon_key)
+    return OutgoingService(repo, key_ring, bool(settings.outbound_real))
+
+
+def _provider_service(settings: Settings, secrets: Any) -> Any:
+    """WA_PROVIDERS: None without the switch or a secrets store."""
+    if not settings.wa_providers or secrets is None:
+        return None
+    from app.connector_vault import ConnectorVault
+    from app.wa_providers.service import ProviderService
+
+    flags = (("interakt", settings.wa_provider_interakt), ("aisensy", settings.wa_provider_aisensy))
+    on = frozenset(p for p, flag in flags if flag)
+    return ProviderService(ConnectorVault(secrets), on)
+
+
+def _bounce_service(settings: Settings, config: AuthConfig) -> Any:
+    """SIGNUP_BOUNCES: None unless the switch, the key and the secret are all set."""
+    wh = settings.resend_webhook_secret
+    secret = wh.get_secret_value() if wh else ""
+    key = settings.suppression_hmac_key
+    if not settings.signup_bounces or not secret or key is None:
+        return None
+    from app.signup_bounces.repository import PostgrestMailEventRepository
+    from app.signup_bounces.service import BounceService
+
+    repo = PostgrestMailEventRepository(config.rest_url, config.anon_key)
+    return BounceService(repo, key.get_secret_value().encode(), secret)
 
 
 def _signup_service(
@@ -573,7 +643,16 @@ def build_runtime(settings: Settings) -> Runtime | None:
         else None
     )
     workspace_secrets = build_workspace_secrets(settings, config.rest_url, config.anon_key)
-    return Runtime(
+    lead_sources = build_lead_sources(
+        settings, config.rest_url, f"{config.supabase_url}/auth/v1", config.anon_key, key_ring
+    )
+    # "Connect with Facebook" (META_LEADS_CONNECT): None while off
+    lead_sources.attach_meta_leads(build_meta_leads(
+        settings, config.rest_url, f"{config.supabase_url}/auth/v1", config.anon_key,
+        workspace_secrets,
+    ))
+    block_check = BlockCheck()   # SIGNUP_BOUNCES: bound below
+    runtime = Runtime(
         verifier=TokenVerifier.from_config(config),
         repository=PostgrestTenantRepository(config.rest_url, config.anon_key),
         crm=PostgrestCrmRepository(config.rest_url, config.anon_key),
@@ -589,6 +668,7 @@ def build_runtime(settings: Settings) -> Runtime | None:
         key_ring=key_ring,
         followups=PostgrestFollowupsRepository(config.rest_url, config.anon_key),
         today=PostgrestTodayRepository(config.rest_url, config.anon_key),
+        instant_leads=build_instant_leads(settings, config.rest_url, config.anon_key),
         outbox=PostgrestOutboxRepository(config.rest_url, config.anon_key),
         outbox_adapter=metered(_outbox_adapter(settings), usage),
         usage=usage,
@@ -611,9 +691,7 @@ def build_runtime(settings: Settings) -> Runtime | None:
             PostgrestPlaybookRepository(config.rest_url, config.anon_key), default_templates()
         ),
         knowledge=KnowledgeService(PostgrestKnowledgeRepository(config.rest_url, config.anon_key)),
-        lead_sources=build_lead_sources(
-            settings, config.rest_url, f"{config.supabase_url}/auth/v1", config.anon_key, key_ring
-        ),
+        lead_sources=lead_sources,
         lead_profiles=LeadProfileService(
             PostgrestLeadProfileRepository(config.rest_url, config.anon_key)
         ),
@@ -675,6 +753,7 @@ def build_runtime(settings: Settings) -> Runtime | None:
             PostgrestCallsRepository(config.rest_url, config.anon_key),
             announce_takeover=settings.takeover_announce,
             takeover_allowed=settings.takeover_allowed,
+            search_enabled=settings.call_search,
         ),
         live_calls=live_calls,
         call_commands=_call_commands(settings, config, phone_inbound, live_calls),
@@ -684,7 +763,7 @@ def build_runtime(settings: Settings) -> Runtime | None:
         phone_inbound=phone_inbound,
         auto_reply=PostgrestAutoReplySwitch(config.rest_url, config.anon_key),
         workspace=PostgrestWorkspaceRepository(config.rest_url, config.anon_key),
-        mail_sender=_notice_sender(settings),
+        mail_sender=_notice_sender(settings, block_check),
         receipt_email=settings.receipt_email,
         public_web_base_url=settings.public_web_base_url,
         mail_reply_to=settings.mail_reply_to,
@@ -771,6 +850,16 @@ def build_runtime(settings: Settings) -> Runtime | None:
             if settings.employees
             else None
         ),
+        signup_bounces=_bounce_service(settings, config),
+        wa_providers=_provider_service(settings, workspace_secrets),
+        outgoing=_outgoing_service(settings, config, key_ring),
+        setup_flow=_setup_flow_service(settings, config),
+        me_style=MeStyleRepository(config.rest_url, config.anon_key),
+        send_on_request=(
+            PostgrestSendOnRequestRepository(config.rest_url, config.anon_key)
+            if settings.send_on_request
+            else None
+        ),
         outcomes=PostgrestOutcomesRepository(config.rest_url, config.anon_key),
         assistant_settings=AssistantSettingsService(
             PostgrestAssistantSettingsRepository(config.rest_url, config.anon_key)
@@ -783,6 +872,22 @@ def build_runtime(settings: Settings) -> Runtime | None:
             PostgrestMarksSendRepository(config.rest_url, config.anon_key), FakeGuardianSender()
         ),
     )
+    if runtime.setup_flow is not None:
+        runtime.setup_flow.bind(runtime.outgoing, runtime.employees)
+    if runtime.outgoing is not None and runtime.crm is not None:
+        crm = runtime.crm
+
+        def _read_contact(token: str, tenant: Any, contact_id: Any) -> dict[str, Any] | None:
+            row = crm.get_row(token, "contacts", tenant, contact_id)
+            if row is None:
+                return None
+            return {"full_name": row.full_name, "phone": row.phone}
+
+        runtime.outgoing.bind_contacts(_read_contact)
+    receiver = getattr(getattr(runtime, "connectors", None), "receiver", None)
+    if runtime.signup_bounces is not None and receiver is not None:
+        block_check.bind(runtime.signup_bounces, receiver.token)
+    return runtime
 
 
 # SM232: the lifecycle's closed refusal codes, said once in plain words
@@ -974,6 +1079,12 @@ _REPOSITORY_ERRORS: dict[type[Exception], ApiError] = {
     ),
     billing_errors.PlanHasNoPriceError: ApiError(
         409, "plan_has_no_price", "That plan has no price yet, so it cannot be started."
+    ),
+    billing_errors.PaymentCheckUnavailableError: ApiError(
+        503,
+        "payment_check_unavailable",
+        "We could not check your payment just now. Nothing was changed. "
+        "If you paid, it will be added shortly: check again in a minute.",
     ),
     billing_errors.ProviderUnavailableError: ApiError(
         503, "billing_unavailable", "The payment page is not available. Try again in a minute."
@@ -1356,7 +1467,13 @@ def _call_voice(settings: Settings) -> CallVoicePreview | None:
         return None
     sarvam = settings.sarvam_api_key.get_secret_value() if settings.sarvam_api_key else ""
     factory = real_engine_factory(cartesia_key=cartesia, sarvam_key=sarvam)
-    return CallVoicePreview(voice_catalogue(), factory)
+    service = CallVoicePreview(voice_catalogue(), factory)
+    if settings.voice_options:   # options beside each voice and the sample-of-a-call preview
+        from app.conversation.voice_options import VoiceOptionsPreview
+
+        credits = settings.voice_credits_total
+        service.options = VoiceOptionsPreview(voice_catalogue(), factory, credits_total=credits)
+    return service
 
 
 def _browser_voice(settings: Settings, config: AuthConfig) -> BrowserVoice | None:
@@ -1387,6 +1504,7 @@ def _browser_voice(settings: Settings, config: AuthConfig) -> BrowserVoice | Non
         semantic_turns=settings.browser_voice_semantic_turns,
         barge_in_ms=settings.browser_voice_barge_in_ms,
         verify_barge_in=settings.browser_voice_verify_barge_in,
+        pause_cap_ms=settings.browser_voice_pause_cap_ms,
         audio_ahead_ms=settings.browser_voice_audio_ahead_ms,
         speculative=settings.browser_voice_speculative,
         filler_after_ms=settings.browser_voice_filler_after_ms,
@@ -1413,6 +1531,7 @@ def _browser_voice(settings: Settings, config: AuthConfig) -> BrowserVoice | Non
         fast_model=settings.llm_model or "",
         turn_model=model,
         stt_modes=parse_stt_modes(settings.browser_voice_stt_modes),
+        stt_model=settings.stt_realtime_model,
         limits=limits,
         ledger=Ledger(limits, PostgrestUsageStore(config.rest_url, config.anon_key)),
         fillers=FillerBank.from_disk(),
@@ -1425,14 +1544,18 @@ def _browser_voice(settings: Settings, config: AuthConfig) -> BrowserVoice | Non
     )
 
 
-def _notice_sender(settings: Settings) -> EmailSender | None:
+def _notice_sender(settings: Settings, blocked: Any = None) -> EmailSender | None:
     """The sender of the privacy notices (the worker's provider settings); None when it cannot be
     built: the actions still work, the notice is skipped and logged."""
     try:
         secret = settings.resend_api_key
         key = secret.get_secret_value() if secret is not None else None
         return build_sender(
-            settings.billing_email_sender, key, settings.mail_from, settings.mail_reply_to
+            settings.billing_email_sender,
+            key,
+            settings.mail_from,
+            settings.mail_reply_to,
+            blocked=blocked,
         )
     except ValueError:
         return None
@@ -1583,6 +1706,8 @@ def create_app(settings: Settings | None = None, *, runtime: Runtime | None = No
         release=settings.sentry_release or SERVICE_VERSION,
     )
     app.state.runtime = runtime
+    # the limits kept inside a route read the caller like the middleware does
+    app.state.trusted_proxy_hops = settings.trusted_proxy_hops
     # private to this process: the bootstrap request marks its own sub-requests with it
     app.state.internal_token = secrets.token_hex(16)
     install_log_redaction()
@@ -1725,6 +1850,7 @@ def create_app(settings: Settings | None = None, *, runtime: Runtime | None = No
     app.include_router(catalogue_router)
     app.include_router(pricelists_router)
     app.include_router(today_router)
+    app.include_router(instant_leads_router)
     app.include_router(assistant_router)
     app.include_router(turns_router)
     app.include_router(voice_router)
@@ -1768,6 +1894,13 @@ def create_app(settings: Settings | None = None, *, runtime: Runtime | None = No
     app.include_router(outcomes_customers_router)
     app.include_router(assistant_context_router)
     app.include_router(assistant_settings_router)
+    app.include_router(send_on_request_router)
+    app.include_router(signup_bounces_router)
+    app.include_router(signup_bounces_public_router)
+    app.include_router(wa_providers_router)
+    app.include_router(outgoing_router)
+    app.include_router(setup_flow_router)
+    app.include_router(me_style_router)
     app.include_router(price_asks_router)
     app.include_router(marks_messages_router)
     app.include_router(materials_public_router)
@@ -1779,6 +1912,11 @@ def create_app(settings: Settings | None = None, *, runtime: Runtime | None = No
     app.include_router(calendar_public_router)
     app.include_router(google_calendar_member_router)
     app.include_router(google_calendar_public_router)
+    app.include_router(meta_leads_callback_router)
+    app.include_router(instagram_callback_router)
+    app.include_router(instagram_member_router)
+    app.include_router(meta_connect_router)
+    app.include_router(meta_leads_webhook_router)
     app.include_router(calendar_in_member_router)
     app.include_router(calendar_in_public_router)
     app.include_router(policy_router)
@@ -1798,6 +1936,7 @@ def create_app(settings: Settings | None = None, *, runtime: Runtime | None = No
     app.include_router(knowledge_router)
     app.include_router(form_template_router)
     app.include_router(form_template_intake_router)
+    app.include_router(meta_leads_member_router)   # before /lead-sources/{source_id}/...
     app.include_router(lead_sources_router)
     app.include_router(assistant_work_router)
     app.include_router(talk_training_router)

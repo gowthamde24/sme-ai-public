@@ -6,7 +6,7 @@ import { redirect } from "next/navigation";
 import { ApiAuthError, fetchTenant } from "@/lib/api/client";
 import { isCanonicalUuid } from "@/lib/api/crm";
 import { requireUser } from "@/lib/auth/session";
-import { runImportStep, runSheetLink, runSheetLinkAct, type Who } from "@/lib/lead-desk/imports/run";
+import { runImportStep, runLinkList, runSheetLink, runSheetLinkAct, type Who } from "@/lib/lead-desk/imports/run";
 import type { ImportResult, Out, PreviewResult, ReadResult, SheetLink } from "@/lib/lead-desk/imports/types";
 
 /**
@@ -69,3 +69,35 @@ export async function sheetLinkAction(tenantId: string, linkId: string, what: "s
   if (out.ok) revalidatePath(`/app/tenants/${tenantId}/import`);
   return out;
 }
+
+/** The linked sheets again: the page asks every few seconds after Sync now, until the sheet was read again (the worker reads within about a minute). A read: nothing is written and nothing is revalidated. */
+export async function sheetLinksAction(tenantId: string): Promise<Out<SheetLink[]>> {
+  const who = await whoIs(tenantId);
+  if (!who) return NOT_THERE;
+  return signedIn(() => runLinkList(who));
+}
+
+/**
+ * "Sync now" on the Lead sources Google Sheet card: every ACTIVE linked sheet is asked to sync (the worker reads within about a minute; the report shows on the Add leads page). Owner and Admin. A sheet that was just
+ * synced (C1's 429 sync_too_soon) counts as already asked; if every sheet was, the answer is `sync_too_soon`; the first other failure is passed on.
+ */
+export async function syncAllSheetsAction(tenantId: string): Promise<Out<{ synced: number }>> {
+  const who = await whoIs(tenantId);
+  if (!who) return NOT_THERE;
+  const list = await signedIn(() => runLinkList(who));
+  if (!list.ok) return list;
+  const active = list.data.filter((l) => l.status === "active");
+  if (active.length === 0) return { ok: false, error: "not_available" };
+  let synced = 0;
+  let tooSoon = 0;
+  for (const link of active) {
+    const out = await signedIn(() => runSheetLinkAct(who, link.id, "sync"));
+    if (out.ok) synced += 1;
+    else if (out.error === "sync_too_soon") tooSoon += 1;
+    else return out;
+  }
+  if (synced === 0 && tooSoon > 0) return { ok: false, error: "sync_too_soon" };
+  revalidatePath(`/app/tenants/${tenantId}/import`);
+  return { ok: true, data: { synced } };
+}
+

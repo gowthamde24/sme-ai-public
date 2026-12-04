@@ -28,6 +28,12 @@ def client_ip(scope: Mapping[str, Any], hops: int) -> str:
         return peer
 
 
+def request_address(request: Any) -> str:
+    """The caller's address for a limit kept inside a route: read like the middleware's (`client_ip`), never the socket's own peer. Behind a proxy the peer is the proxy, so a limit keyed on it is ONE limit
+    shared by everyone (1 Dec 2026: the public forms allowed five an hour for all visitors together)."""
+    return client_ip(request.scope, int(getattr(request.app.state, "trusted_proxy_hops", 0)))
+
+
 def short_hash(text: str) -> str:
     """Eight hex characters: enough to tell one caller from another in a log line, not enough to find the address again."""
     return hashlib.sha256(text.encode()).hexdigest()[:8]

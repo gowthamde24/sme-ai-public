@@ -8,6 +8,7 @@ import { ADDRESSES, DOMAIN } from "@/lib/site/business";
 import { btnQuiet } from "../ui";
 import { BrandMark } from "../frame-parts";
 import { makeT, type Words } from "../words";
+import { EmailInvoiceButton } from "./EmailInvoiceButton";
 import { PrintButton } from "./PrintButton";
 
 const label = "m-0 text-xs font-semibold uppercase tracking-wide text-muted";
@@ -19,7 +20,7 @@ const num = "text-right font-mono tabular-nums";
  * the payment box and the footer. An invoice is a legal document: it stays in English with Indian number grouping (the amounts are the API's own text). The toolbar and everything around the sheet are hidden when printing (design/ds.css `@media print`). The Draft note shows ONLY while the seller's tax details are
  * missing. Fields the API does not send are left out, never invented.
  */
-export function InvoiceView({ invoice, words, back, pdfHref = null, pdfFailed = false }: { invoice: Invoice; words: Words; back: string; /** this invoice's PDF download */ pdfHref?: string | null; /** the last download did not work */ pdfFailed?: boolean }) {
+export function InvoiceView({ invoice, words, back, pdfHref = null, pdfFailed = false, email = null }: { invoice: Invoice; words: Words; back: string; /** this invoice's PDF download */ pdfHref?: string | null; /** the last download did not work */ pdfFailed?: boolean; /** "E-mail me this invoice" (Owner, Admin): absent = no button */ email?: (() => Promise<import("@/lib/api/credits").InvoiceMailReply>) | null }) {
   const t = makeT(words);
   const date = (iso: string | null) => (iso ? new Date(iso).toLocaleDateString("en-IN", { timeZone: "Asia/Kolkata", day: "numeric", month: "short", year: "numeric" }) : null);
   const credit = invoice.kind === "credit_note";
@@ -48,6 +49,7 @@ export function InvoiceView({ invoice, words, back, pdfHref = null, pdfFailed = 
               {t("cr.inv.pdf")}
             </a>
           ) : null}
+          {email ? <EmailInvoiceButton words={words} send={email} /> : null}
           <PrintButton label={t("cr.inv.print")} />
         </div>
       </div>

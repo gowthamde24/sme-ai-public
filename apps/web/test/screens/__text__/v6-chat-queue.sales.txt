@@ -22,7 +22,6 @@ Message to Ravi
 [button type=button: Ask your assistant instead]
 <textarea label="Message to Ravi" placeholder="Type your message to Ravi…" maxlength=1000>
 WhatsApp allows free messages for 24 hours after the customer's last message. We'll send a short hello first; your message goes as soon as they reply. [Call instead](/app/tenants/22222222-2222-2222-2222-222222222222/customers/33333333-aaaa-4aaa-8aaa-000000000001)
-[button type=button: Attach]
 <select label="Language">
   options: English=en* | Telugu=te | Hindi=hi | Kannada=kn | Tamil=ta
 [button type=submit disabled: Send reply]

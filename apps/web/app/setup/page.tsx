@@ -1,11 +1,12 @@
+import Link from "next/link";
 import { redirect } from "next/navigation";
 
-import { authH1, authLead, authMain } from "@/components/v2/auth/ui";
+import { authAlert, authH1, authLead, authMain, authSubmit } from "@/components/v2/auth/ui";
 import { getLang } from "@/i18n/get-lang";
 import { signupT } from "@/i18n/signup";
 import { ApiAuthError } from "@/lib/api/client";
 import { fetchAccountSetup, type AccountSetup } from "@/lib/api/account";
-import { getSignupStatus } from "@/lib/api/signup-open";
+import { readSignupState } from "@/lib/api/signup-open";
 import { SignupSteps } from "@/components/v2/auth/SignupSteps";
 import { requireUser } from "@/lib/auth/session";
 import { listPacks } from "@/lib/api/pack";
@@ -52,17 +53,33 @@ export default async function SetupPage() {
   if (state !== null && state !== "needed") redirect("/app");
   const lang = await getLang();
   const t = signupT(lang);
-  // opening sign-up (C1's docs/contracts/signup.md): while the API has it on, the next missing check (terms and privacy, then the phone code) comes before the business is made; closed or unreadable = the set-up as it was
-  const status = await getSignupStatus(user.accessToken);
-  const pending = status && status.open ? (!status.consentDone ? "consent" : !status.phoneVerified ? "phone" : null) : null;
+  // opening sign-up (C1's docs/contracts/signup.md): while the API has it on, the next missing check (terms, privacy and acceptable use, then the phone code) comes before the business is made. Closed (the API says so) = the set-up as
+  // it was. Unreadable = we do not know whether the checks are needed: no form, only "try again" (review C3, 1 Dec 2026; `completeSetup` checks the consent again)
+  const signup = await readSignupState(user.accessToken);
+  if (signup.kind === "unreadable")
+    return (
+      <main id="main" className={authMain} lang={lang}>
+        <h1 className={authH1}>{t("su.title")}</h1>
+        <p role="alert" className={authAlert} data-part="signup-unreadable">
+          {t("su.err.unavailable")}
+        </p>
+        <p>
+          <Link href="/setup" prefetch={false} className={`${authSubmit} inline-flex items-center justify-center`}>
+            {t("su.retry")}
+          </Link>
+        </p>
+      </main>
+    );
+  const status = signup.kind === "status" ? signup.status : null;
+  const pending = status && status.open ? (!status.consentDone ? "consent" : !status.phoneVerified && status.phoneRequired ? "phone" : null) : null;
   if (status && pending) {
     const words: Record<string, string> = {};
-    for (const k of ["su.terms", "su.privacy", "su.read.terms", "su.read.privacy", "su.agree", "su.phone.l", "su.phone.h", "su.phone.send", "su.code.sent", "su.code.l", "su.code.verify", "su.code.resend", "su.err.signup_closed", "su.err.email_unconfirmed", "su.err.email_not_allowed", "su.err.rate_limited", "su.err.phone_taken", "su.err.phone_code_unavailable", "su.err.validation_error", "su.err.code_wrong", "su.err.code_expired", "su.err.code_missing", "su.err.code_locked", "su.err.version_outdated", "su.err.unavailable"] as const) words[k] = t(k);
+    for (const k of ["su.terms", "su.privacy", "su.aup", "su.read.terms", "su.read.privacy", "su.read.aup", "su.agree", "su.phone.l", "su.phone.h", "su.phone.send", "su.code.sent", "su.code.l", "su.code.verify", "su.code.resend", "su.err.signup_closed", "su.err.email_unconfirmed", "su.err.email_not_allowed", "su.err.rate_limited", "su.err.phone_taken", "su.err.phone_code_unavailable", "su.err.validation_error", "su.err.code_wrong", "su.err.code_expired", "su.err.code_missing", "su.err.code_locked", "su.err.version_outdated", "su.err.unavailable"] as const) words[k] = t(k);
     return (
       <main id="main" className={authMain} lang={lang}>
         <h1 className={authH1}>{t("su.title")}</h1>
         <p className={authLead}>{t("su.sub")}</p>
-        <SignupSteps words={words} step={pending} versions={{ terms: status.termsVersion, privacy: status.privacyVersion }} links={{ terms: "/terms", privacy: "/privacy" }} actions={{ consent: acceptConsentAction, start: startPhoneAction, verify: verifyPhoneAction }} />
+        <SignupSteps words={words} step={pending} versions={{ terms: status.termsVersion, privacy: status.privacyVersion, aup: status.aupVersion }} links={{ terms: "/terms", privacy: "/privacy", aup: "/acceptable-use/policy" }} actions={{ consent: acceptConsentAction, start: startPhoneAction, verify: verifyPhoneAction }} />
       </main>
     );
   }

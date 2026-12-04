@@ -21,6 +21,7 @@ from urllib.parse import urlencode
 import httpx
 import websockets
 
+from app import speakable
 from app.conversation.parts import SttEvent
 from app.voice.interface import TAGS, VoiceError
 
@@ -90,6 +91,14 @@ class SarvamRealtimeStt:
             raise VoiceError("unreachable") from None
 
 
+# TELUGU as it is spoken live. The owner's ear, 1 Dec 2026, on a test of the same lines at three expression levels: Kavitha B and C good, Tarun B good. The default (friendly) delivery is exactly B: pace 1.0
+# (the engine's own base pace of 1.05 comes back to 1.0), pitch -0.05, temperature 0.5 (it was 0.75 for a few hours, and the engine's 0.6 before). A speaking style other than friendly keeps its own values,
+# and the workspace's speed still applies on top. Pitch is a Bulbul v4 control.
+TE_PACE = 1.0 / 1.05
+TE_TEMPERATURE = 0.5
+TE_PITCH = -0.05
+
+
 class SarvamStreamTts:
     """Bulbul v3 / v4 Flash over `/text-to-speech/ws`. `prewarm()` opens and configures the connection while the model is still thinking; the next `stream()` uses it. No in-band cancel exists, so an interrupted
     piece is stopped by closing the socket (the docs' own barge-in recipe)."""
@@ -117,9 +126,17 @@ class SarvamStreamTts:
     def __repr__(self) -> str:
         return f"SarvamStreamTts(model={self._model})"
 
+    def voice_settings(self, language: str) -> dict[str, Any]:
+        """pace and (where there is one) pitch / loudness / temperature, as sent for this language."""
+        own = {k: v for k, v in self._style.items() if k in ("pitch", "loudness", "temperature")}
+        if language != "te":
+            return {"pace": self._pace, **own}
+        friendly = {"pitch": TE_PITCH} if not self._style and "v4" in self._model else {}   # no style of its own: the friendly delivery
+        return {"temperature": TE_TEMPERATURE, **friendly, **own, "pace": round(max(0.5, min(2.0, self._pace * TE_PACE)), 2)}
+
     async def _open(self, language: str) -> websockets.ClientConnection:
         ws = await websockets.connect(f"{SARVAM_WS}/text-to-speech/ws?{urlencode({'model': self._model, 'send_completion_event': 'true'})}", additional_headers={"api-subscription-key": self._key}, max_size=None)
-        await ws.send(json.dumps({"type": "config", "data": {"speaker": self._speaker, "target_language_code": TAGS.get(language, "en-IN"), "language_code": TAGS.get(language, "en-IN"), "pace": self._pace, "min_buffer_size": self._min_buffer, "max_chunk_length": 150, "output_audio_codec": "linear16", "speech_sample_rate": self.sample_rate, **{k: v for k, v in self._style.items() if k in ("pitch", "loudness", "temperature")}}}))
+        await ws.send(json.dumps({"type": "config", "data": {"speaker": self._speaker, "target_language_code": TAGS.get(language, "en-IN"), "language_code": TAGS.get(language, "en-IN"), **self.voice_settings(language), "min_buffer_size": self._min_buffer, "max_chunk_length": 150, "output_audio_codec": "linear16", "speech_sample_rate": self.sample_rate}}))
         return ws
 
     async def prewarm(self) -> None:
@@ -128,6 +145,9 @@ class SarvamStreamTts:
                 self._warm, self._warm_language = await self._open(self._language), self._language
 
     async def stream(self, text: str, language: str) -> AsyncIterator[bytes]:
+        text = speakable.clean(text, channel="tts")
+        if not text:
+            return
         ws, self._warm = (self._warm, None) if self._warm is not None and self._warm_language == language else (None, self._warm)
         try:
             ws = ws or await self._open(language)
@@ -191,6 +211,9 @@ class CartesiaStreamTts:
                     sum(c.isalpha() for c in text), sum("\u0c00" <= c <= "\u0c7f" for c in text), sum(c.isascii() and c.isalpha() for c in text), sum(c.isdigit() for c in text), reason)
 
     async def stream(self, text: str, language: str) -> AsyncIterator[bytes]:
+        text = speakable.clean(text, channel="tts")
+        if not text:
+            return
         body = {"model_id": self._model, "transcript": text, "voice": {"mode": "id", "id": self._voice_id}, "language": language, "output_format": {"container": "raw", "encoding": "pcm_s16le", "sample_rate": self.sample_rate}}
         speed = max(0.6, min(1.5, self._speed * self._style.get("speed", 1.0)))
         config: dict[str, Any] = {}

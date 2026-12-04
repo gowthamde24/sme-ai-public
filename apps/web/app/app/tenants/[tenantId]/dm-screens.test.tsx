@@ -25,7 +25,7 @@ import { MOCK_COOKIE as OUTCOME_COOKIE } from "@/lib/outcomes/mock";
 import { saveAssistantAction } from "./assistant-actions";
 import LiveCallPage from "./office/live/page";
 import { correctOutcomeAction } from "./outcome-actions";
-import SettingsPage from "./settings/page";
+import SettingsPage from "./settings/all/page";
 
 const settingsProps = (query: Record<string, string> = {}) => ({ params: Promise.resolve({ tenantId: TENANT }), searchParams: Promise.resolve(query) }) as unknown as Parameters<typeof SettingsPage>[0];
 const liveProps = () => ({ params: Promise.resolve({ tenantId: TENANT }) }) as unknown as Parameters<typeof LiveCallPage>[0];

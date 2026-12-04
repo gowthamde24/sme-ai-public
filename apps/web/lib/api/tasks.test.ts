@@ -72,7 +72,7 @@ describe("the tasks API readers", () => {
     ["a pause reason it does not know", { ...TASK, pause_reason: "weather" }],
     ["a hash that is not hex", { ...TASK, plan_sha256: "not hex!" }],
     ["wording that is not draft", { ...TASK, wording: "final" }],
-    ["simulated false", { ...TASK, simulated: false }],
+    ["simulated that is not true or false", { ...TASK, simulated: "no" }],
     ["a sample contact without an id", { ...TASK, plan: { ...PLAN, contacts_sample: [{ name: "x" }] } }],
   ])("refuse %s", (_name, body) => {
     expect(() => parseTask(body)).toThrow(ApiContractError);
@@ -154,5 +154,16 @@ describe("the tasks API calls", () => {
   it("never draws an answer that is not the contract", async () => {
     h.request.mockResolvedValueOnce({ id: ID });
     await expect(getTask("t", T, ID)).rejects.toThrow(ApiContractError);
+  });
+});
+
+describe("who has the task (C1, 2 Dec)", () => {
+  const E = "11111111-2222-4333-8444-555555555555";
+  it("employee_id is kept as a uuid or null, and left out (not known) when absent or odd", () => {
+    expect(parseTask({ ...TASK, employee_id: E }).employee_id).toBe(E);
+    expect(parseTask({ ...TASK, employee_id: null }).employee_id).toBeNull();
+    expect("employee_id" in parseTask(TASK)).toBe(false);
+    expect("employee_id" in parseTask({ ...TASK, employee_id: "x" })).toBe(false);
+    expect("employee_id" in parseTask({ ...TASK, employee_id: 5 })).toBe(false);
   });
 });

@@ -1,7 +1,7 @@
 "use client";
 
 import { ASK_EVENT } from "@/components/v2/app/today/ask/ask-event";
-import { ChevronLeft, Paperclip, Phone, UserRound } from "lucide-react";
+import { ChevronLeft, Phone, UserRound } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import * as React from "react";
@@ -101,7 +101,6 @@ export function Conversation(p: ConversationProps) {
   const [busy, setBusy] = React.useState<string | null>(null);
   const [said, setSaid] = React.useState<{ ok: boolean; text: string } | null>(null);
   const [failure, setFailure] = React.useState<Failed | null>(null);
-  const [attach, setAttach] = React.useState(false);
   const [on, setOn] = React.useState(p.assistantOn);
   const [waitingText, setWaitingText] = React.useState(p.waiting?.text ?? "");
   const composer = React.useRef<HTMLDivElement>(null);
@@ -452,9 +451,6 @@ export function Conversation(p: ConversationProps) {
               <ReplyBox id={`${id}-text`} inputRef={boxRef} value={text} onChange={setText} onSend={() => { if (busy === null && text.trim() !== "") void send(); }} maxLength={1000} placeholder={t("chats6.composer.placeholder", { name: first })} />
               <div className="flex flex-wrap items-center gap-2" data-part="composer-tools">
                 <div className="flex flex-wrap items-center gap-2">
-                  <button type="button" aria-pressed={attach} onClick={() => setAttach((a) => !a)} className="inline-flex size-11 shrink-0 items-center justify-center rounded-xl border border-line bg-surface text-ink hover:bg-surface-2 aria-pressed:border-brand-edge" aria-label={t("chats6.attach")}>
-                    <Paperclip aria-hidden="true" className="size-5" />
-                  </button>
                   {/* the language chip is always there (not only on focus): the toolbar never changes shape when the box gains or loses focus, so Send does not move under the finger */}
                   <VoiceMic target={boxRef} focused />
                 </div>
@@ -473,11 +469,6 @@ export function Conversation(p: ConversationProps) {
               </div>
             </div>
             {own ? <p className="m-0 text-sm text-brand-text">{t("chats6.ready.own.hint")}</p> : null}
-            {attach ? (
-              <p role="note" className="m-0 text-sm text-muted">
-                {t("chats6.attach.note")}
-              </p>
-            ) : null}
             <p className="m-0 text-xs text-muted">{t("wa.reply.rules")}</p>
           </form>
         ) : null}

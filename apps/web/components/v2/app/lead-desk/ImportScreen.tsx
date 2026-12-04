@@ -12,6 +12,7 @@ import {
 
 import { DictInput } from "../voice-input/Dictatable";
 import { Pill } from "../parts";
+import { SheetLinkRow } from "./SheetLinkRow";
 import { alertBox, btnMain, btnQuiet, dataTable, dataTd, dataThCol, dataTr, fieldHelp, fieldInput, fieldLabel, fieldTextarea, listPlain, mutedText, noteBox, okBox, pageH3, surface, tableWrap, warnBox } from "../ui";
 import { indiaClock, indiaDay } from "../today/time";
 import { makeT, type Words } from "../words";
@@ -25,8 +26,12 @@ export type ImportActions = {
   import: Action<ImportResult>;
   createLink: Action<SheetLink>;
   linkAct: (linkId: string, what: "sync" | "pause" | "resume") => Promise<Out<SheetLink>>;
+  /** the linked sheets again: asked every 10 s for up to 90 s after Sync now, until the sheet was read again; absent = no polling */
+  listLinks?: () => Promise<Out<SheetLink[]>>;
 };
 export type ImportScreenProps = {
+  /** which source is open first (the Sheet card on Lead sources links with `?source=sheet`); default the file */
+  start?: ReadKind;
   words: Words;
   /** `/app/tenants/{id}` */
   base: string;
@@ -45,6 +50,8 @@ export type ImportScreenProps = {
 
 const KINDS: readonly ReadKind[] = ["file", "sheet", "paste", "vcard"];
 const READ_ERR = "down" as const;
+/** A write the server did not confirm (a failure or a lost connection): it may have been saved, so the screen says so and offers a reload, never "Nothing was changed". */
+const WRITE_ERR = "unconfirmed" as const;
 const whenOf = (iso: string) => `${indiaDay(iso)} ${indiaClock(iso)}`;
 
 function toBase64(file: File): Promise<string> {
@@ -73,9 +80,9 @@ function oneCsvBase64(name: string, phone: string, note: string): string {
 }
 
 /** The words of a Failure the server answered with: only a closed word is trusted from the network. */
-function failureFrom(v: unknown): Failure {
+function failureFrom(v: unknown, fallback: Failure["error"] = READ_ERR): Failure {
   const r = typeof v === "object" && v !== null ? (v as Record<string, unknown>) : {};
-  const error = typeof r.error === "string" && /^[a-z_]{1,40}$/.test(r.error) ? r.error : READ_ERR;
+  const error = typeof r.error === "string" && /^[a-z_]{1,40}$/.test(r.error) ? r.error : fallback;
   const reason = typeof r.reason === "string" && /^[a-z_]{1,30}$/.test(r.reason) ? r.reason : undefined;
   return { ok: false, error: error as Failure["error"], ...(reason ? { reason: reason as Failure["reason"] } : {}) };
 }
@@ -86,10 +93,10 @@ function failureFrom(v: unknown): Failure {
  * the first problems -> Add. Then the result and two ways on. The file is read in this browser to base64 (3 MB at most) and posted with each step; nothing is kept between the steps. A retry of the same import is safe: the
  * `import_id` is made once for the same content. Test mode says so; the calls are the server actions, a file goes through the route in `fileEndpoint`.
  */
-export function ImportScreen({ words, base, role, test, fileEndpoint, actions, sheets, one = false, consentTick = false }: ImportScreenProps) {
+export function ImportScreen({ words, base, role, test, fileEndpoint, actions, sheets, one = false, consentTick = false, start = "file" }: ImportScreenProps) {
   const t = makeT(words);
   const canConfirm = role === "owner" || role === "admin";
-  const [kind, setKind] = React.useState<ReadKind>("file");
+  const [kind, setKind] = React.useState<ReadKind>(start); // where the list is: the page opens on "Google Sheet" from the Sheet card (?source=sheet)
   const [file, setFile] = React.useState<{ name: string; b64: string } | null>(null);
   const [fileNote, setFileNote] = React.useState<null | "big" | "fail">(null);
   const [dragging, setDragging] = React.useState(false);
@@ -99,7 +106,7 @@ export function ImportScreen({ words, base, role, test, fileEndpoint, actions, s
   const [read, setRead] = React.useState<ReadResult | null>(null);
   const [choice, setChoice] = React.useState<(Field | null)[]>([]);
   const [consent, setConsent] = React.useState<ConsentState>(emptyConsent);
-  const [source, setSource] = React.useState<SourceTag>(one ? DEFAULT_TAG.paste : DEFAULT_TAG.file);
+  const [source, setSource] = React.useState<SourceTag>(one ? DEFAULT_TAG.paste : DEFAULT_TAG[start]);
   const [phone, setPhone] = React.useState("");
   const [who, setWho] = React.useState("");
   const [note, setNote] = React.useState("");
@@ -109,7 +116,6 @@ export function ImportScreen({ words, base, role, test, fileEndpoint, actions, s
   const [busy, setBusy] = React.useState<null | "read" | "check" | "import">(null);
   const [failure, setFailure] = React.useState<(Failure & { at: "read" | "check" | "import" | "link" }) | null>(null);
   const [links, setLinks] = React.useState<SheetLink[]>(sheets?.links ?? []);
-  const [linkNote, setLinkNote] = React.useState<{ id: string; text: string } | null>(null);
   const importId = React.useRef<{ key: string; id: string } | null>(null);
   const linkId = React.useRef<string | null>(null);
 
@@ -163,11 +169,11 @@ export function ImportScreen({ words, base, role, test, fileEndpoint, actions, s
         const response = await fetch(`${fileEndpoint}/${step}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
         const json: unknown = await response.json().catch(() => null);
         if (typeof json === "object" && json !== null && (json as { ok?: unknown }).ok === true) return { ok: true, data: (json as { data: T }).data };
-        return failureFrom(json);
+        return failureFrom(json, step === "import" ? WRITE_ERR : READ_ERR);
       }
       return await action(body);
     } catch {
-      return { ok: false, error: READ_ERR };
+      return { ok: false, error: step === "import" ? WRITE_ERR : READ_ERR };
     }
   }
 
@@ -241,25 +247,12 @@ export function ImportScreen({ words, base, role, test, fileEndpoint, actions, s
     try {
       out = await actions.createLink(body);
     } catch {
-      out = { ok: false, error: READ_ERR };
+      out = { ok: false, error: WRITE_ERR };
     }
     setBusy(null);
     if (!out.ok) return setFailure({ ...out, at: "import" });
     setLinks((l) => [out.data, ...l.filter((x) => x.id !== out.data.id)]);
     setResult({ source: "google_sheet", counts: null, kept: true });
-  }
-
-  async function actOnLink(id: string, what: "sync" | "pause" | "resume") {
-    setLinkNote(null);
-    let out: Out<SheetLink>;
-    try {
-      out = await actions.linkAct(id, what);
-    } catch {
-      out = { ok: false, error: READ_ERR };
-    }
-    if (!out.ok) return setFailure({ ...out, at: "link" });
-    setLinks((l) => l.map((x) => (x.id === id ? out.data : x)));
-    if (what === "sync") setLinkNote({ id, text: t("li.link.queued") });
   }
 
   const again = () => {
@@ -277,7 +270,11 @@ export function ImportScreen({ words, base, role, test, fileEndpoint, actions, s
     linkId.current = null;
   };
 
+  // how often a linked sheet is read, as the server says (a sheet already linked tells it); before there is one, the neutral "every few minutes"
+  const everyMin = links.find((l) => typeof l.sync_every_min === "number")?.sync_every_min ?? null;
   const line = preview ? countsLine(preview.counts, t) : "";
+  // nothing to add because EVERY row is one we already have (merged into a lead, imported before, or repeated in the list): that is not a problem, so no red box (owner's test, 2 Dec 2026)
+  const allDuplicates = preview && preview.counts.ready === 0 && preview.counts.invalid === 0 && preview.counts.dnd === 0 && preview.counts.blocked === 0 ? preview.counts.duplicates_merged + preview.counts.duplicates_in_file + preview.counts.already_imported : 0;
   const estimate = preview ? estimateLine(preview.estimate, t) : null;
   const doneLine = result?.counts ? countsLine(result.counts, t) : "";
 
@@ -404,7 +401,7 @@ export function ImportScreen({ words, base, role, test, fileEndpoint, actions, s
                 </label>
                 <label className="flex min-h-11 items-center gap-3 text-base">
                   <input type="radio" name="li-sync" className="size-6 accent-brand-text" checked={keep} onChange={() => (setKeep(true), stale())} />
-                  {t("li.sheet.keep")}
+                  {everyMin ? t("li.sheet.keep.n", { n: everyMin }) : t("li.sheet.keep")}
                 </label>
               </fieldset>
             ) : (
@@ -570,7 +567,15 @@ export function ImportScreen({ words, base, role, test, fileEndpoint, actions, s
               {preview.problems.length > 8 ? <p className={fieldHelp}>{t("li.pv.more", { n: preview.problems.length - 8 })}</p> : null}
             </>
           ) : null}
-          {preview.counts.ready === 0 ? <p className={warnBox}>{t("li.pv.nothing")}</p> : null}
+          {preview.counts.ready === 0 ? (
+            allDuplicates ? (
+              <p className={fieldHelp} role="status" data-part="pv-alldups">
+                {t("li.pv.alldups", { n: allDuplicates })}
+              </p>
+            ) : (
+              <p className={warnBox}>{t("li.pv.nothing")}</p>
+            )
+          ) : null}
           <div className="mt-4">
             {kind === "sheet" && keep ? (
               <button type="button" className={btnMain} disabled={busy !== null || preview.counts.ready === 0} onClick={() => void doKeep()}>
@@ -619,41 +624,10 @@ export function ImportScreen({ words, base, role, test, fileEndpoint, actions, s
           ) : (
             <ul className={listPlain}>
               {links.map((l) => (
-                <li key={l.id} className="rounded-xl border border-line p-3">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <p className="font-semibold">{t("li.link.name", { when: whenOf(l.created_at) })}</p>
-                    <Pill tone={l.status === "active" ? "green" : l.status === "paused" ? "neutral" : "amber"}>{t(`li.link.status.${l.status}`)}</Pill>
-                  </div>
-                  <p className="mt-1 text-sm text-muted">{l.last_synced_at ? t("li.link.last", { when: whenOf(l.last_synced_at), n: l.last_row_count ?? 0 }) : t("li.link.never")}</p>
-                  {l.last_error ? (
-                    <p role="alert" className="mt-1 text-sm font-semibold text-amber-text">
-                      {t(`li.link.err.${l.last_error}`)}
-                    </p>
-                  ) : null}
-                  {linkNote?.id === l.id ? (
-                    <p role="status" className="mt-1 text-sm">
-                      {linkNote.text}
-                    </p>
-                  ) : null}
-                  <div className="mt-2 flex flex-wrap gap-2">
-                    <button type="button" className={btnQuiet} onClick={() => void actOnLink(l.id, "sync")}>
-                      {t("li.link.sync")}
-                    </button>
-                    {l.status === "paused" ? (
-                      <button type="button" className={btnQuiet} onClick={() => void actOnLink(l.id, "resume")}>
-                        {t("li.link.resume")}
-                      </button>
-                    ) : (
-                      <button type="button" className={btnQuiet} onClick={() => void actOnLink(l.id, "pause")}>
-                        {t("li.link.pause")}
-                      </button>
-                    )}
-                  </div>
-                </li>
+                <SheetLinkRow key={l.id} words={words} link={l} whenOf={whenOf} actions={{ linkAct: actions.linkAct, listLinks: actions.listLinks }} onLink={(next) => setLinks((all) => all.map((x) => (x.id === next.id ? next : x)))} />
               ))}
             </ul>
           )}
-          {failure?.at === "link" ? <FailureNote words={words} failure={failure} /> : null}
         </section>
       ) : null}
     </div>

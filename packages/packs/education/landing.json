@@ -24,10 +24,10 @@
       "kn": "ಶಾಲೆ, ಕಾಲೇಜು, ವಿಶ್ವವಿದ್ಯಾಲಯ, ಕೋಚಿಂಗ್ ಸಂಸ್ಥೆಗಳಿಗಾಗಿ"
     },
     "h1": {
-      "en": "Fee reminders and admission enquiries on WhatsApp, handled.",
-      "te": "ఫీజు రిమైండర్లు, అడ్మిషన్ ఎంక్వయిరీలు వాట్సాప్‌లో, చూసుకుంటాయి.",
-      "hi": "फ़ीस रिमाइंडर और एडमिशन पूछताछ व्हाट्सऐप पर, संभाली हुई।",
-      "kn": "ಫೀಸ್ ರಿಮೈಂಡರ್, ಅಡ್ಮಿಷನ್ ವಿಚಾರಣೆ ವಾಟ್ಸಾಪ್‌ನಲ್ಲಿ, ನೋಡಿಕೊಳ್ಳುತ್ತದೆ."
+      "en": "Help with fee reminders and admission enquiries.",
+      "te": "ఫీజు రిమైండర్లు, అడ్మిషన్ ఎంక్వైరీలలో హెల్ప్.",
+      "hi": "फ़ीस रिमाइंडर और एडमिशन इन्क्वायरी में मदद।",
+      "kn": "ಫೀಸ್ ರಿಮೈಂಡರ್ ಮತ್ತು ಅಡ್ಮಿಷನ್ ಎನ್‌ಕ್ವೈರಿಗಳಲ್ಲಿ ಸಹಾಯ."
     },
     "sub": {
       "en": "{brand} answers parents, books campus visits and sends your approved fee-reminder templates. You approve each campaign once, and nothing goes out without it.",
@@ -252,10 +252,10 @@
           "kn": "ಅಡ್ಮಿಷನ್ ವಿಚಾರಣೆ"
         },
         "body": {
-          "en": "Answered in the parent's language, any time of day.",
-          "te": "తల్లిదండ్రుల భాషలో, రోజులో ఎప్పుడైనా జవాబు.",
-          "hi": "अभिभावक की भाषा में, दिन के किसी भी समय जवाब।",
-          "kn": "ಪೋಷಕರ ಭಾಷೆಯಲ್ಲಿ, ದಿನದ ಯಾವ ಹೊತ್ತಿನಲ್ಲೂ ಉತ್ತರ."
+          "en": "Answered in the parent's language.",
+          "te": "తల్లిదండ్రుల భాషలో జవాబు.",
+          "hi": "अभिभावक की भाषा में जवाब।",
+          "kn": "ಪೋಷಕರ ಭಾಷೆಯಲ್ಲಿ ಉತ್ತರ."
         }
       },
       {

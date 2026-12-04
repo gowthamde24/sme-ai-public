@@ -39,3 +39,31 @@ describe("a refusal from the API becomes one closed word", () => {
     expect(() => leadFailure(new ApiAuthError("x"))).toThrow(ApiAuthError);
   });
 });
+
+describe("a write the server did not confirm (owner's Google Sheet test, 2 Dec 2026)", () => {
+  it("a 5xx or a lost connection on a WRITE is `unconfirmed`: it may have been saved, so it is never 'Nothing was changed'", () => {
+    for (const e of [err(500, "boom"), err(502, "bad_gateway"), err(503, "x"), err(504, "x"), new Error("network")]) expect(leadFailure(e, true).error).toBe("unconfirmed");
+  });
+  it("the same failures on a READ keep `down` (nothing was written)", () => {
+    for (const e of [err(500, "boom"), err(503, "x"), new Error("network")]) expect(leadFailure(e).error).toBe("down");
+  });
+  it("a refusal that really means nothing was saved keeps its own word, write or not", () => {
+    expect(leadFailure(err(422, "sheet_not_public"), true).error).toBe("sheet_not_public");
+    expect(leadFailure(err(422, "invalid"), true).error).toBe("invalid");
+    expect(leadFailure(err(429, "rate_limited"), true).error).toBe("rate_limited");
+    expect(leadFailure(err(403, "mfa_required"), true).error).toBe("mfa");
+    expect(leadFailure(err(404, "not_found"), true).error).toBe("not_available");
+    expect(leadFailure(err(413, "x"), true).error).toBe("too_large");
+  });
+  it("a rejected session is still passed on", () => {
+    expect(() => leadFailure(new ApiAuthError("x"), true)).toThrow(ApiAuthError);
+  });
+});
+
+
+describe("Sync now asked twice within 30 s (C1: 429 sync_too_soon)", () => {
+  it("is its own word, not the general 'too many'", () => {
+    expect(leadFailure(err(429, "sync_too_soon"), true).error).toBe("sync_too_soon");
+    expect(leadFailure(err(429, "rate_limited")).error).toBe("rate_limited");
+  });
+});

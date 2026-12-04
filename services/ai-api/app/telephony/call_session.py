@@ -16,16 +16,28 @@ import logging
 import uuid
 from collections.abc import Awaitable, Callable
 from contextlib import suppress
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Any, Protocol
 
+from app.browser_voice.audio import VOICE_THRESHOLD
 from app.browser_voice.limits import Ledger, Limits, Usage
 from app.browser_voice.session import Kind, Parts, VoiceSession
-from app.conversation.parts import StreamingLlm
+from app.conversation import owner_note
+from app.conversation.parts import StreamingLlm, TurnTimings
 from app.conversation.turntaking import is_goodbye
+from app.opening.honesty import clean_whisper, whisper_refusal
 from app.ops.usage import UsageRecorder, record_best_effort
+from app.talk_training import follow_up as follow_up_mod
 from app.telephony import apology as apology_mod
-from app.telephony import call_usage, caller_guard, language_rule, persona, triggers
+from app.telephony import (
+    call_back_number,
+    call_usage,
+    caller_guard,
+    language_rule,
+    persona,
+    triggers,
+)
+from app.telephony import closing as closing_mod
 from app.telephony import outcome as outcome_mod
 from app.telephony import tone as tone_mod
 from app.telephony.handover import FINISHED
@@ -57,6 +69,7 @@ class CallPlan:
     goal_tone: str | None = None        # an outbound GOAL call: its tone (respectful | friendly | casual); None for every other call
     caller_ending: str | None = None   # the caller's last three digits, for the Calls list ("Caller ending 998"); never the whole number
     goal: str | None = None            # an outbound GOAL call: the goal's words, so the record is judged against its points (done / partly / not done, what the person agreed to)
+    caller_number: str | None = field(default=None, repr=False)   # the caller's whole number, only while the call is on and only for an incoming call whose number was shown: kept (call_back_number.py) only if a to-do is raised; never printed
     caller_hidden: bool = False        # the call showed the shop's own number or ours (a forward that hid the real caller): the record says so and no lead is made from it
     carrier: str = ""                  # the phone provider that carried the call (exotel | plivo | vobiz): the usage ledger records Plivo's seconds only for a Plivo call
 
@@ -90,6 +103,22 @@ class CallVoiceSession(VoiceSession):
     VOICE_DOWN_END_AFTER = 3   # (26 Nov 2026, no fallback voices) the chosen voice could not speak for 3 turns in a row: the call ends instead of going on in another voice or in silence
 
     closing = False   # the goodbye has been said (owner, 11 Nov 2026): no "are you there?" check and no second goodbye after it; the line closes when the closing line has played
+    invite_open = False   # we asked "anything else?" (1 Dec 2026): a few quiet seconds after it, one short goodbye; no "are you there?" in between
+
+    def _kept_after_turn_s(self) -> float:
+        """3 Dec 2026: a question the caller asked over the tail of our answer (a sound as long as a word that the line judged and ignored) is not thrown away with the rest: the next listen hears it from its start."""
+        line = getattr(getattr(self, "socket", None), "_line", None)
+        kept = getattr(line, "kept_sound_s", None)
+        seconds = float(kept()) if callable(kept) else 0.0
+        if seconds > 0.0:
+            log.info("phone_kept_tail_sound seconds=%.1f", seconds)   # a number only
+        return seconds
+
+    def _line_numbers(self, tm: TurnTimings) -> str:
+        """send_wait_ms: from the first voice audio of the answer being in hand to the first piece of it handed to the provider (the line's real-time pacing, and a filler still playing). Measurement only."""
+        line = getattr(getattr(self, "socket", None), "_line", None)
+        sent = line.first_sent_at_or_after(tm.first_audio_at) if line is not None and tm.first_audio_at is not None else None
+        return " send_wait_ms=-" if sent is None or tm.first_audio_at is None else f" send_wait_ms={round((sent - tm.first_audio_at) * 1000)}"
 
     def _tune_fillers(self) -> None:
         """Owner, 30 Nov 2026 ("one moment" was said between every answer): a call says it only when the answer is really late, once, never on two turns running, and never after a yes or no, a goodbye or
@@ -99,10 +128,39 @@ class CallVoiceSession(VoiceSession):
         self.conv.filler_never_twice = True
         self.conv.filler_wanted = filler_wanted
         self.conv.filler_line_ok = filler_line_ok
+        self.conv.before_reply = self._whispers_for_reply   # a whisper typed while a reply is being spoken is in the next reply, not only at the next caller turn
 
     @property
     def silence_s(self) -> tuple[float, float]:   # type: ignore[override]
-        return (1e9, 1e9) if self._taken_over() or self.closing else self.PHONE_SILENCE_S
+        if self._taken_over() or self.closing:
+            return (1e9, 1e9)
+        return (1e9, closing_mod.INVITE_WAIT_S) if self.invite_open else self.PHONE_SILENCE_S
+
+    def _our_words_still_playing(self) -> bool:
+        """The wait for an answer to "anything else?" starts when the question has been HEARD, not when it was sent."""
+        if not self.invite_open:
+            return False
+        line = getattr(getattr(self, "socket", None), "_line", None)
+        playing = getattr(line, "playing", None)
+        if callable(playing):
+            return bool(playing())
+        return float(getattr(self.playout, "unplayed_seconds", lambda: 0.0)()) > 0
+
+    async def _goodbye_and_keep_listening(self) -> bool:
+        """Nobody answered "anything else?": one short goodbye. The line closes when it has played, unless they talk over it (the call then goes on)."""
+        if not self.invite_open or self._taken_over():
+            return False
+        self.invite_open, self.closing = False, True
+        line = getattr(getattr(self, "socket", None), "_line", None)
+        after = getattr(line, "hang_up_after_next_turn", None)
+        if callable(after):
+            after("goodbye", interruptible=True)
+        self._turn_active = True
+        try:
+            await self._say(persona.CALL_BYE.get(self.language, persona.CALL_BYE["en"]))
+        finally:
+            await self._end_turn()
+        return True
 
     def _taken_over(self) -> bool:
         return bool(getattr(getattr(getattr(self, "socket", None), "_line", None), "taken_over", False))
@@ -122,6 +180,7 @@ class CallVoiceSession(VoiceSession):
         """While a person has taken the call over, the AI does not answer (the caller's words still reach the transcript)."""
         if self._taken_over():
             return
+        self.invite_open = False   # they spoke: the question is answered (this reply may ask it only if nobody has yet)
         line = getattr(getattr(self, "socket", None), "_line", None)
         add_turn = getattr(line, "add_turn", None)
         index, began = (len(line.transcript), line.elapsed()) if callable(add_turn) and line is not None else (0, 0.0)
@@ -172,21 +231,55 @@ class CallVoiceSession(VoiceSession):
         await self._say(persona.CALL_BYE_QUIET.get(self.language, persona.CALL_BYE_QUIET["en"]))
         await self._send({"type": "limit", "reason": "idle", "fatal": True})
 
-    WHISPER_HEAD = ("THE OWNER IS LISTENING AND TELLS YOU THIS. The caller cannot hear it. Follow it from your next sentence, in the call's language; never read it out or mention it:")
+    WHISPER_ABOUT = (
+        " The owner is whispering about THE PERSON ON THE PHONE, the one you are talking to: \"she\", \"he\", \"her\", \"him\", \"they\" or \"the person\" in the instruction mean THAT person (never use a gendered word for them because of it: no girl, boy or lady, and no title). "
+        "Say it to them directly, in the second person (\"how are you\", \"how is your family\"), never about them in the third person. After that sentence, answer anything the caller just asked, using only facts you were given; add no other claim."
+    )
+    WHISPER_HEAD = (
+        "THE OWNER IS LISTENING AND GIVES YOU THIS INSTRUCTION FOR THIS CALL. The caller cannot hear it; never read it out or mention it. It is part of the goal and it WINS over the \"no extras\" rule and over \"ask each point once\": "
+        "do it ONCE, in your very next reply, in the call's language, BEFORE anything else and before any goodbye. If you have already done it, do not repeat it: the note is dropped after this one reply. "
+        "It never changes the rules about the truth, promises, personal data, not calling again, or saying you are an AI." + WHISPER_ABOUT + " The instruction:"
+    )
 
     def _apply_whispers(self) -> None:
-        """Whisper (app v4): the owner's notes taken from the line, added to the instructions of every reply from now on (also after a language switch)."""
+        """Whisper (app v4): the owner's notes taken from the line and added to the instructions of the next reply (also after a language switch).
+        2 Dec 2026 (second review): each note is for ONE reply. `_whispers_for_reply` (called right before the model is asked) marks the notes as given; the next time this runs the notes are gone and the plain instructions are back,
+        so a done note is never asked again and "do it before any goodbye" cannot keep a call open. A note is read again here: one line, no leading bullet, and the same honesty / consent filter as the route (a note that
+        reached this call by another way, for instance from another instance, is dropped and counted)."""
         line = getattr(getattr(self, "socket", None), "_line", None)
         taken = list(getattr(line, "whispers", []) or [])
+        notes: list[str] = list(getattr(self, "_whispered", []) or [])
         if line is not None and taken:
             line.whispers.clear()
-            notes: list[str] = getattr(self, "_whispered", [])
-            notes.extend(taken)
-            self._whispered = notes[-5:]
-            log.info("phone_whisper applied=%d", len(taken))   # (how many, never the words)
-        notes_now: list[str] = getattr(self, "_whispered", [])
-        if notes_now:
-            self.conv.session.system = self.parts.system_for(self.language) + "\n\n" + self.WHISPER_HEAD + "\n" + "\n".join(f"- {n}" for n in notes_now)
+            kept = [clean_whisper(n) for n in taken if whisper_refusal(n) is None]
+            kept = [n for n in kept if n]
+            if len(kept) < len(taken):
+                log.warning("phone_whisper refused_on_call=%d", len(taken) - len(kept))   # (how many, never the words)
+            notes.extend(kept)
+            self._whispered = notes = notes[-5:]
+            log.info("phone_whisper applied=%d", len(kept))   # (how many, never the words)
+        if notes:
+            log.info("phone_whisper in_reply notes=%d", len(notes))   # which reply carried the owner's notes (a count, never the words)
+            self.conv.session.system = self.parts.system_for(self.language) + "\n\n" + self.WHISPER_HEAD + "\n" + "\n".join(f"- {n}" for n in notes)
+            self._whisper_in_system = True
+        elif getattr(self, "_whisper_in_system", False):
+            self.conv.session.system = self.parts.system_for(self.language)   # the notes were given to one reply: the plain instructions again
+            self._whisper_in_system = False
+
+    WHISPER_TURN = (
+        owner_note.MARK + " The caller cannot hear it; never read it out; it never overrides the rules about truth, promises, personal data, not calling again or saying you are an AI. Do it in THIS reply: "
+        "if it is a question to ask or something to say, your reply's VERY FIRST sentence must be ONE short spoken sentence in the call's language that does it, before any acknowledgement of what the caller said (no 'సరే' or 'అవునండీ' first), then continue as before; if it is about how to talk, follow it in the whole reply." + WHISPER_ABOUT + " The instruction:"
+    )
+
+    def _whispers_for_reply(self) -> str | None:
+        """Called right before each reply is requested from the model: the notes of this reply are in the request; they are not in the next one. 3 Dec 2026: the notes are ALSO returned, to be added to the last user message of
+        this one request (the owner's second Bhavani call: 'ask how he is' sat in the system prompt of the next reply and was not done; in a replay of that reply the system prompt alone was followed in about 1 of 4, system prompt plus
+        the last message in about 5 of 6). None when there is no note."""
+        self._apply_whispers()
+        notes = list(getattr(self, "_whispered", []) or [])
+        self._whispered = []
+        self.conv.whisper_notes = notes   # the pipeline checks the first sentence of THIS reply against them (once, and one retry)
+        return CallVoiceSession.WHISPER_TURN + "\n" + "\n".join(f"- {n}" for n in notes) + "]" if notes else None
 
     async def _follow_language(self, text: str) -> None:
         await self._follow_language_rule(text)
@@ -265,6 +358,7 @@ async def run_call(
     today: Callable[[], str] = lambda: "",
     on_do_not_call: Callable[[CallOutcome, uuid.UUID | None], Awaitable[None] | None] | None = None,
     on_handover: Callable[[], Awaitable[None] | None] | None = None,
+    number_keeper: call_back_number.NumberKeeper | None = None,   # an incoming call: keeps the caller's number if a to-do is raised (call_back_number.py)
     clock: Callable[[], float] | None = None,
     call_id_ready: Awaitable[uuid.UUID] | None = None,
     usage_recorder: UsageRecorder | None = None,
@@ -320,11 +414,21 @@ async def run_call(
     def act(coro: Awaitable[None]) -> None:
         acted.append(asyncio.ensure_future(coro))
 
+    no_number = plan.direction == "inbound" and number_keeper is not None and not number_keeper.known   # an incoming call whose number was hidden: nobody can call back
+
+    def handover_words(language: str) -> str:
+        if no_number:
+            return call_back_number.NO_NUMBER_HANDOVER.get(language, call_back_number.NO_NUMBER_HANDOVER["en"])   # promises no call-back
+        return follow_up_mod.hand_over(language, parts.follow_up, persona.HANDOVER_ACK)
+
     def on_event(name: str) -> None:
         """From the phone model, before it replies: the reply of this turn is the last, the line closes when it has played."""
         if flags["stop"] or flags["handover"]:
             return
-        if name in ("stop", "stop_unsure"):
+        if name == "invited":
+            if "s" in holder:
+                holder["s"].invite_open = True
+        elif name in ("stop", "stop_unsure"):
             flags[name] = True
             flags["stop"] = True
             line.hang_up_after_next_turn("goodbye")
@@ -337,6 +441,7 @@ async def run_call(
                 holder["s"].closing = True
         elif name == "voicemail":
             flags["voicemail"] = True
+            log.info("phone_mailbox_detected action=%s", plan.voicemail_action)   # a closed word: the recording is not spoken to; the record says voicemail / no answer
             if plan.voicemail_action == "leave_message":
                 line.hang_up_after_next_turn("stopped")
             else:
@@ -350,12 +455,13 @@ async def run_call(
             act(holder["s"].speak_and_hang_up(persona.STOP_ACK.get(plan.language, persona.STOP_ACK["en"]), "goodbye"))
         elif digit == "1":
             flags["handover"] = True
-            act(holder["s"].speak_and_hang_up(persona.HANDOVER_ACK.get(plan.language, persona.HANDOVER_ACK["en"]), "handover"))
+            act(holder["s"].speak_and_hang_up(handover_words(plan.language), "handover"))
 
     limits = Limits(session_seconds=plan.max_call_s, greeting=True)
     usage = Usage()
     kwargs: dict[str, Any] = {"clock": clock} if clock is not None else {}
     session = CallVoiceSession(DtmfSocket(line, on_digit), parts, tenant_id=plan.tenant_id, user_id=plan.call_id, language=plan.language, limits=limits, ledger=ledger, usage=usage, token="", mode="live", **kwargs)
+    session.bus.voice_threshold = lambda: max(VOICE_THRESHOLD, float(line.barge_threshold))   # measurement only: a noisy line's own level, so its hiss does not read as the caller still speaking
     if hasattr(line, "notice_speaker"):   # the take-over announcement (TAKEOVER_ANNOUNCE) is spoken in the call's own voice and language
         line.notice_speaker = lambda: session._say(persona.TAKE_OVER_NOTICE.get(session.language, persona.TAKE_OVER_NOTICE["en"]))
     holder["s"] = session
@@ -370,15 +476,36 @@ async def run_call(
         session.closing = True
         line.hang_up_after_next_turn("goodbye")
 
+    # a call may say that somebody will find out or call back ONLY once that is written down for the business (the voice waits for this; app/talk_training/guard.py). A goal call speaks no promise at all.
+    record_follow_up = getattr(store, "record_follow_up", None)
+    if plan.goal is None and record_follow_up is not None and hasattr(parts.tts, "follow_up_gate"):
+        follow_up_written: dict[str, bool] = {}
+
+        async def follow_up_gate() -> bool:
+            if number_keeper is not None and not number_keeper.known:
+                return False   # no number, no call-back: the promise is not spoken (the line said instead names no call-back)
+            if not follow_up_written:
+                call_id = await asyncio.wait_for(asyncio.shield(marking), 2.0)
+                if await asyncio.wait_for(asyncio.to_thread(record_follow_up, call_id, "question"), 2.5):
+                    follow_up_written["yes"] = True
+                    if number_keeper is not None:
+                        await asyncio.wait_for(asyncio.to_thread(number_keeper.keep, call_id), 2.5)   # the number is kept the moment the to-do is
+            return bool(follow_up_written)
+
+        parts.tts.follow_up_gate = follow_up_gate
     if hasattr(parts.tts, "on_refusals_exhausted"):
         parts.tts.on_refusals_exhausted = refusals_exhausted
     phone_llm = PhoneLlm(parts.llm, plan.business, lambda: session.language, on_event=on_event, voicemail_action=plan.voicemail_action,
                           honest_line=(lambda lang: tone_mod.honest_line(lang, plan.goal_tone or "friendly")) if plan.goal_tone else None)
+    phone_llm.no_number = no_number
+    phone_llm.follow_up = parts.follow_up
     session.conv.llm = phone_llm   # the transcript gets one line per turn when the turn ends (CallVoiceSession._answer); the model's streaming pieces are never lines
     started = (clock or asyncio.get_running_loop().time)()
     try:
         await session.run()
     finally:
+        with suppress(Exception):
+            line.over = True   # (the lines poll says "ending" from here; the row closes after the last English lines and the summary)
         # owner, 6 Nov 2026: the characters each voice engine spoke in this call, so the real cost per minute is known (a greeting played from memory costs none)
         with suppress(Exception):
             setattr(line, "voice_chars", dict(usage.tts_chars))  # noqa: B010 - the phone line's own record (TimedLine); other lines simply carry it
@@ -409,6 +536,7 @@ async def run_call(
             result = await asyncio.wait_for(outcome_mod.from_model(outcome_llm, model, result, plan.language, today(), offered_slots=plan.visit_slots, questions=plan.task_questions, goal=plan.goal), SUMMARY_TIMEOUT_S)
         except TimeoutError:
             log.warning("phone_call_summary_timeout")   # the record is written without a summary rather than not at all
+    result = outcome_mod.mark_follow_up(result, plan.direction, parts.follow_up.name if parts.follow_up else None)
     if plan.caller_hidden:
         result.captured = {**result.captured, "caller_number": caller_guard.HIDDEN}
     elif plan.caller_ending:
@@ -445,6 +573,12 @@ async def run_call(
                     await done
             except Exception as exc:  # noqa: BLE001 - only the class is kept; the call's row still says do_not_call
                 log.error("phone_do_not_call not_recorded reason=%s", exc.__class__.__name__)
+    if number_keeper is not None and row_id is not None:   # the caller's number: kept only when this call raised a to-do somebody must call back; a "do not call" removes anything kept during the call
+        with suppress(Exception):
+            if result.do_not_call:
+                await asyncio.to_thread(number_keeper.clear, row_id)
+            elif call_back_number.owes_a_call_back(result.captured, handover=result.handover, do_not_call=False):
+                await asyncio.to_thread(number_keeper.keep, row_id)
     if result.handover and on_handover is not None:
         with suppress(Exception):
             out = on_handover()

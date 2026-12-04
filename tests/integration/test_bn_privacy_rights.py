@@ -311,7 +311,7 @@ def test_the_gate_stops_a_person_who_has_not_accepted_a_new_version(stack: Stack
         assert gated.post("/v1/me/policy-acceptances", json={"terms_version": "2000-01-01"}, headers=bearer(owner)).status_code == 409
         half = gated.post("/v1/me/policy-acceptances", json={"terms_version": "2099-01-01"}, headers=bearer(owner))
         assert half.status_code == 200 and half.json()["blocking"] is True, "the privacy notice is still to be accepted"
-        accepted = gated.post("/v1/me/policy-acceptances", json={"terms_version": "2099-01-01", "privacy_version": "2026-10-01"}, headers=bearer(owner))
+        accepted = gated.post("/v1/me/policy-acceptances", json={"terms_version": "2099-01-01", "privacy_version": settings.privacy_version}, headers=bearer(owner))
         assert accepted.status_code == 200 and accepted.json()["blocking"] is False, accepted.text
         assert gated.get(url(world.a, "/retention"), headers=bearer(owner)).status_code == 200
         assert gated.get(url(world.a, "/retention"), headers=bearer(world.a.users["admin"])).status_code == 403, "the admin has not accepted it"

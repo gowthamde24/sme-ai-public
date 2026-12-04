@@ -10,7 +10,7 @@ import { alertBox, btnQuiet, mutedText, pageMain, pillLinkBase, pillLinkInfo, pi
 import { BRAND_NAME } from "@/design/brand";
 import { appDict, appT } from "@/i18n/app";
 import { withModuleT, withModuleWords } from "@/lib/packs/module-words";
-import { audienceModules } from "@/lib/lead-finder/types";
+import { audienceModules, isProspectLabel } from "@/lib/lead-finder/types";
 import { partsWords, wordsFor } from "@/i18n/app-words";
 import { getLang } from "@/i18n/get-lang";
 import { CALL_LANG_NAMES } from "@/lib/assistant/types";
@@ -113,6 +113,8 @@ export default async function ProspectsPage({ params, searchParams }: PageProps<
 
   const statusRaw = one(query.status);
   const status = (STATUS_FILTER as readonly string[]).includes(statusRaw ?? "") ? (statusRaw as ProspectStatus) : null;
+  const labelRaw = one(query.label);
+  const label = isProspectLabel(labelRaw) ? labelRaw : null;
   const idRaw = one(query.id);
   const onlyId = idRaw && isCanonicalUuid(idRaw) ? idRaw : null;
   // Today's "Call" on one business (owner, 5 Nov): its practice call opens at once
@@ -139,7 +141,7 @@ export default async function ProspectsPage({ params, searchParams }: PageProps<
           },
         );
       } else {
-        [page, stats] = await Promise.all([listProspects(token, tenantId, { status, cursor, limit: 50 }).catch(orNull), getProspectStats(token, tenantId).catch(orNull)]);
+        [page, stats] = await Promise.all([listProspects(token, tenantId, { status, label, cursor, limit: 50 }).catch(orNull), getProspectStats(token, tenantId).catch(orNull)]);
       }
     }
   } catch (error) {
@@ -189,6 +191,7 @@ export default async function ProspectsPage({ params, searchParams }: PageProps<
         stats={stats}
         page={page}
         status={status}
+        label={label}
         onlyId={onlyId}
         gone={gone}
         practiceOpen={practiceOpen}

@@ -6,7 +6,8 @@ import * as React from "react";
 import type { CreditsFail, Order, StartFail } from "@/lib/api/credits";
 import type { BillingBalance } from "@/lib/billing-v6/balance";
 import type { Pricing } from "@/lib/billing-v6/pricing";
-import { payOrder } from "@/lib/credits/checkout";
+import { openPayment } from "@/lib/credits/pay";
+import { unconfirmed } from "@/lib/credits/unconfirmed";
 
 import { NoRefundLine } from "../NoRefundLine";
 import { Card } from "../Card";
@@ -15,7 +16,7 @@ import { makeT, type Words } from "../words";
 
 export type PlanActions = {
   order: (planId: string, planName: string) => Promise<{ ok: true; order: Order } | CreditsFail>;
-  confirm: (orderId: string, paymentId: string, signature: string) => Promise<{ ok: true } | CreditsFail>;
+  confirm: (orderId: string, paymentId: string, signature: string) => Promise<{ ok: true } | StartFail>;
   cancel: () => Promise<{ ok: true } | CreditsFail>;
   /** The first plan, when there is none (or the last one was cancelled): make the checkout, then start the plan with what was paid. */
   first: (planId: string, planName: string) => Promise<{ ok: true; order: Order } | CreditsFail>;
@@ -36,23 +37,40 @@ export function PlanCard({ pricing, balance, owner, words, actions, detailsHref 
   const noPlan = balance !== null && sub === null;
   const current = noPlan ? null : (balance?.planId ?? null);
   /** A first-plan checkout that is not confirmed yet: "Check the payment" asks the server again (safe to repeat; nothing is paid twice). */
-  const [waiting, setWaiting] = React.useState<{ planId: string; planName: string; orderId: string; provider: "cashfree" | "fake" } | null>(null);
+  const [waiting, setWaiting] = React.useState<{ planId: string; planName: string; orderId: string; provider: "cashfree" | "fake"; /** what the payment window said when it did not say "paid" */ closed: "closed" | "failed" | null; hold: boolean } | null>(null);
+  /** The same for a CHANGE of a running plan. While either one may have taken money (`hold`), no other plan can be bought. */
+  const [changing, setChanging] = React.useState<{ planName: string; orderId: string; paymentId: string; signature: string; paid: boolean; hold: boolean } | null>(null);
   const currentName = noPlan ? null : (pricing.plans.find((p) => p.id === current)?.name ?? balance?.planName ?? null);
-  const begin = async (w: NonNullable<typeof waiting>, closed: "closed" | "failed" | null) => {
-    const out = await actions.start(w.planId, w.orderId, w.provider);
+  const begin = async (w: Omit<NonNullable<typeof waiting>, "hold">) => {
+    const { closed } = w;
+    const out = await actions.start(w.planId, w.orderId, w.provider).catch(() => ({ ok: false as const, error: "unavailable" as const }));
     setBusy(null);
     if (out.ok) {
       setWaiting(null);
       setLine({ text: t("cr.plan.done", { plan: w.planName }), tone: "ok" });
       return router.refresh();
     }
+    // the money may have gone unless the server says it sees no payment AND the window did not say "paid"
+    const hold = !(out.error === "not_verified" && closed !== null);
     if (out.error === "not_verified") {
-      setWaiting(w);
+      setWaiting({ ...w, hold });
       // the payment page was closed or failed and the provider has no payment: say that; otherwise it may only be late
-      return setLine({ text: t(closed === "closed" ? "cr.err.closed" : closed === "failed" ? "cr.err.failed" : "cr.plan.notyet"), tone: closed === "closed" ? "info" : "bad" });
+      return setLine({ text: t(closed !== null ? "cr.pay.nopay" : "cr.plan.notyet"), tone: "bad" });
     }
-    setWaiting(w);
-    setLine({ text: t(out.error === "mfa" ? "cr.plan.mfa" : out.error === "forbidden" ? "cr.err.forbidden" : "cr.plan.notyet"), tone: "bad" });
+    setWaiting({ ...w, hold });
+    setLine({ text: t(out.error === "mfa" ? "cr.plan.mfa" : out.error === "forbidden" ? "cr.err.forbidden" : "cr.pay.unknown"), tone: "bad" });
+  };
+  const settle = async (w: Omit<NonNullable<typeof changing>, "hold">) => {
+    const out = await actions.confirm(w.orderId, w.paymentId, w.signature).catch(() => ({ ok: false as const, error: "unavailable" as const }));
+    setBusy(null);
+    if (out.ok) {
+      setChanging(null);
+      setLine({ text: t("cr.plan.done", { plan: w.planName }), tone: "ok" });
+      return router.refresh();
+    }
+    const u = unconfirmed(out.error, w.paid);
+    setChanging({ ...w, hold: u.hold });
+    setLine({ text: t(u.line), tone: "bad" });
   };
   const buyFirst = async (planId: string, planName: string) => {
     const made = await actions.first(planId, planName);
@@ -61,30 +79,32 @@ export function PlanCard({ pricing, balance, owner, words, actions, detailsHref 
       return setLine({ text: t(made.error === "forbidden" ? "cr.err.forbidden" : made.error === "billing_state" ? "cr.err.billing_state" : "cr.err.unavailable"), tone: "bad", details: made.error === "billing_state" });
     }
     const provider = made.order.provider === "cashfree" ? "cashfree" : "fake";
-    const paid = provider === "cashfree" ? await payOrder(made.order) : ({ ok: true } as const);
+    const paid = provider === "cashfree" ? await openPayment(made.order) : ({ ok: true } as const);
     // asked either way: Cashfree's popup can close with an error text although the payment went through, and the server asks Cashfree
-    await begin({ planId, planName, orderId: made.order.orderId, provider }, paid.ok ? null : paid.reason);
+    await begin({ planId, planName, orderId: made.order.orderId, provider, closed: paid.ok ? null : paid.reason });
   };
   const choose = async (planId: string, planName: string) => {
     setBusy(planId);
     setLine(null);
     setWaiting(null);
+    setChanging(null);
     if (noPlan) return buyFirst(planId, planName);
     const made = await actions.order(planId, planName);
     if (!made.ok) {
       setBusy(null);
       return setLine({ text: t(made.error === "forbidden" ? "cr.err.forbidden" : made.error === "billing_state" ? "cr.err.billing_state" : "cr.err.unavailable"), tone: "bad", details: made.error === "billing_state" });
     }
-    const paid = await payOrder(made.order);
+    const paid = await openPayment(made.order);
     if (!paid.ok) {
-      setBusy(null);
-      return setLine({ text: t(paid.reason === "closed" ? "cr.err.closed" : "cr.err.failed"), tone: paid.reason === "closed" ? "info" : "bad" });
+      const shut = () => setLine({ text: t(paid.reason === "closed" ? "cr.err.closed" : "cr.err.failed"), tone: paid.reason === "closed" ? "info" : "bad" });
+      if (made.order.provider !== "cashfree") {
+        setBusy(null);
+        return shut();
+      }
+      // as for a top-up: Cashfree's popup can close with an error although the payment went through, so the server asks Cashfree
+      return settle({ planName, orderId: made.order.orderId, paymentId: `cf_${made.order.orderId}`, signature: "cashfree_no_signature", paid: false });
     }
-    const done = await actions.confirm(made.order.orderId, paid.paymentId, paid.signature);
-    setBusy(null);
-    if (!done.ok) return setLine({ text: t("cr.plan.err.confirm"), tone: "bad" });
-    setLine({ text: t("cr.plan.done", { plan: planName }), tone: "ok" });
-    router.refresh();
+    await settle({ planName, orderId: made.order.orderId, paymentId: paid.paymentId, signature: paid.signature, paid: true });
   };
   const cancel = async () => {
     setBusy("cancel");
@@ -111,7 +131,7 @@ export function PlanCard({ pricing, balance, owner, words, actions, detailsHref 
               <p className="m-0 mt-1 text-[15px] text-ink">{p.includedMinutes ? t("cr.plan.minutes", { n: p.includedMinutes }) : p.rateText ?? ""}</p>
               {p.includedMinutes && p.rateText ? <p className="m-0 text-sm text-muted">{p.rateText}</p> : null}
               {owner ? (
-                <button type="button" disabled={mine || busy !== null} onClick={() => void choose(p.id, p.name)} className={`mt-3 ${mine ? btnQuiet : btnMain}`} data-part="choose-plan">
+                <button type="button" disabled={mine || busy !== null || Boolean(waiting?.hold || changing?.hold)} onClick={() => void choose(p.id, p.name)} className={`mt-3 ${mine ? btnQuiet : btnMain}`} data-part="choose-plan">
                   {mine ? t("cr.plan.yours") : busy === p.id ? t("cr.plan.opening") : t("cr.plan.choose")}
                 </button>
               ) : null}
@@ -127,14 +147,15 @@ export function PlanCard({ pricing, balance, owner, words, actions, detailsHref 
           </button>
         </p>
       ) : null}
-      {waiting ? (
+      {waiting || changing ? (
         <p className="m-0 mt-3">
           <button
             type="button"
             disabled={busy !== null}
             onClick={() => {
               setBusy("check");
-              void begin(waiting, null);
+              if (waiting) void begin(waiting);
+              else if (changing) void settle(changing);
             }}
             className={btnQuiet}
             data-part="check-payment"

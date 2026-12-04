@@ -7,7 +7,8 @@ import { ApiAuthError, fetchTenant } from "@/lib/api/client";
 import { isCanonicalUuid } from "@/lib/api/crm";
 import { requireUser } from "@/lib/auth/session";
 import type { Preview } from "@/lib/opening-line/types";
-import { hearActive, saveVoiceChoice, saveVoiceGender, toneExample, type SaveError } from "@/lib/voice-picker/source";
+import type { OptionsPreview } from "@/lib/voice-picker/options";
+import { hearActive, hearWithOptions, saveVoiceChoice, saveVoiceGender, saveVoiceWithOptions, toneExample, type OptionsError, type SaveError } from "@/lib/voice-picker/source";
 
 /** The voice picker's one move: the Owner or an Admin chooses the voice of a language (`null` = back to the default). The workspace is the one the page bound the action to; the language and the voice id are checked again in lib/voice-picker/source.ts. */
 export type VoiceChoiceResult = { ok: true } | { ok: false; error: SaveError };
@@ -59,4 +60,26 @@ export async function toneExampleAction(tenantId: string, language: unknown, ton
   const g = await gate(tenantId);
   if (!g.ok) return null;
   return toneExample({ token: g.token, tenantId }, language, tone);
+}
+
+/**
+ * The Adjust panel's ONE "Hear it": a short sample of the real call with ALL the chosen options together (spends provider credits, so only on a press). The Owner or an Admin.
+ * The answer carries the audio (about 15 to 25 s, one file) and the lines of the sample; the page plays it from a blob and never keeps it.
+ */
+export type HearOptionsResult = { ok: true; preview: OptionsPreview } | { ok: false; error: OptionsError };
+export async function hearOptionsAction(tenantId: string, language: unknown, voiceId: unknown, options: unknown): Promise<HearOptionsResult> {
+  const g = await gate(tenantId);
+  if (!g.ok) return g;
+  const out = await hearWithOptions({ token: g.token, tenantId }, language, voiceId, options);
+  return out.ok ? { ok: true, preview: out.data } : out;
+}
+
+/** "Use this voice" with exactly the options that were heard (`heard` = the preview id of the last Hear it). */
+export async function useVoiceOptionsAction(tenantId: string, language: unknown, voiceId: unknown, options: unknown, heard: unknown): Promise<VoiceChoiceResult | { ok: false; error: OptionsError }> {
+  const g = await gate(tenantId);
+  if (!g.ok) return g;
+  const out = await saveVoiceWithOptions({ token: g.token, tenantId }, language, voiceId, options, heard);
+  if (out.ok) revalidatePath(`/app/tenants/${tenantId}/my-assistant`);
+  if (out.ok) revalidatePath(`/app/tenants/${tenantId}/settings`);
+  return out.ok ? { ok: true } : out;
 }

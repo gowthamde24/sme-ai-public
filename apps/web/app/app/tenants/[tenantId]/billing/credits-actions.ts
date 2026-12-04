@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 
 import { ApiAuthError, ApiRequestError, fetchTenant } from "@/lib/api/client";
-import { cancelPlan, confirmOrder, confirmPlanOrder, createFirstPlanOrder, createOrder, createPlanOrder, failOrder, failOf, getStatement, startPlan, type CreditsFail, type Order, type StartFail, type Statement } from "@/lib/api/credits";
+import { cancelPlan, confirmOrder, confirmPlanOrder, createFirstPlanOrder, createOrder, createPlanOrder, failOrder, failOf, getStatement, checkPayments, rangeOf, startPlan, type CreditsFail, type Order, type StartFail, type Statement } from "@/lib/api/credits";
 import { isCanonicalUuid } from "@/lib/api/crm";
 import { requireUser } from "@/lib/auth/session";
 
@@ -35,7 +35,14 @@ export async function createTopupAction(tenantId: string, amountRupees: unknown)
     return failOf(error);
   }
 }
-export async function confirmTopupAction(tenantId: string, orderId: unknown, paymentId: unknown, signature: unknown): Promise<{ ok: true; addedText: string } | CreditsFail> {
+/** What a confirm refusal means for the money: see StartFail in lib/api/credits.ts. null = not about the payment itself. */
+function paymentAnswer(error: unknown): StartFail | null {
+  if (!(error instanceof ApiRequestError)) return null;
+  if (error.status === 503 && error.code === "payment_check_unavailable") return { ok: false, error: "unchecked" };
+  return error.status === 402 ? { ok: false, error: "not_verified" } : null;
+}
+/** 402 = the provider shows no payment for this order yet: its own answer (`not_verified`), never "could not do that". */
+export async function confirmTopupAction(tenantId: string, orderId: unknown, paymentId: unknown, signature: unknown): Promise<{ ok: true; addedText: string } | StartFail> {
   const who = await owner(tenantId);
   if (isFail(who)) return who;
   if (typeof orderId !== "string" || typeof paymentId !== "string" || typeof signature !== "string" || orderId.length > 80 || paymentId.length > 80 || signature.length > 200) return { ok: false, error: "unavailable" };
@@ -44,7 +51,7 @@ export async function confirmTopupAction(tenantId: string, orderId: unknown, pay
     revalidatePath(`/app/tenants/${tenantId}/billing`);
     return { ok: true, addedText: r.addedText };
   } catch (error) {
-    return failOf(error);
+    return paymentAnswer(error) ?? failOf(error);
   }
 }
 export async function failTopupAction(tenantId: string, orderId: unknown, reason: unknown): Promise<void> {
@@ -56,6 +63,18 @@ export async function failTopupAction(tenantId: string, orderId: unknown, reason
     // only a record of why: never shown
   }
 }
+/** The same, for a chosen period (two dates): the cursor is only valid with the period it came from, so the page binds the period it drew. */
+export async function loadStatementRangeAction(tenantId: string, from: unknown, to: unknown, before: unknown): Promise<{ ok: true; statement: Statement } | CreditsFail> {
+  const range = rangeOf(from, to);
+  if (!isCanonicalUuid(tenantId) || !range) return { ok: false, error: "unavailable" };
+  const user = await requireUser();
+  try {
+    return { ok: true, statement: await getStatement(user.accessToken, tenantId, typeof before === "string" && before.length <= 80 ? before : null, range) };
+  } catch (error) {
+    return failOf(error);
+  }
+}
+
 export async function loadStatementAction(tenantId: string, before: unknown): Promise<{ ok: true; statement: Statement } | CreditsFail> {
   if (!isCanonicalUuid(tenantId)) return { ok: false, error: "unavailable" };
   const user = await requireUser();
@@ -77,7 +96,7 @@ export async function createPlanOrderAction(tenantId: string, planId: unknown, p
     return failOf(error);
   }
 }
-export async function confirmPlanAction(tenantId: string, orderId: unknown, paymentId: unknown, signature: unknown): Promise<{ ok: true } | CreditsFail> {
+export async function confirmPlanAction(tenantId: string, orderId: unknown, paymentId: unknown, signature: unknown): Promise<{ ok: true } | StartFail> {
   const who = await owner(tenantId);
   if (isFail(who)) return who;
   if (typeof orderId !== "string" || typeof paymentId !== "string" || typeof signature !== "string" || orderId.length > 80 || paymentId.length > 80 || signature.length > 200) return { ok: false, error: "unavailable" };
@@ -86,7 +105,7 @@ export async function confirmPlanAction(tenantId: string, orderId: unknown, paym
     revalidatePath(`/app/tenants/${tenantId}/billing`);
     return { ok: true };
   } catch (error) {
-    return failOf(error);
+    return paymentAnswer(error) ?? failOf(error);
   }
 }
 /** The first plan (Owner): what the browser pays. Then `startPlanAction` with the checkout's reference. */
@@ -111,7 +130,8 @@ export async function startPlanAction(tenantId: string, planId: unknown, orderId
     revalidatePath(`/app/tenants/${tenantId}/billing`);
     return { ok: true };
   } catch (error) {
-    if (error instanceof ApiRequestError && error.status === 402) return { ok: false, error: "not_verified" };
+    const answer = paymentAnswer(error);
+    if (answer) return answer;
     const out = failOf(error);
     return out.error === "amount" ? { ok: false, error: "unavailable" } : out;
   }
@@ -128,3 +148,24 @@ export async function cancelPlanAction(tenantId: string): Promise<{ ok: true } |
     return failOf(error);
   }
 }
+
+/**
+ * "Check my payments" (Owner): a plain form on the Statement tab, no script. It asks the API to look up this workspace's open payments at the payment provider and settle the paid ones, then goes back to the tab with the
+ * counts in the address (`?check=ok&c=&s=&f=`), or `?check=unconfirmed` when the server or the line failed (a payment MAY have been settled: the tab says so and shows the statement as it is now). Pressing again is safe.
+ */
+export async function checkPaymentsAction(tenantId: string): Promise<void> {
+  if (!isCanonicalUuid(tenantId)) redirect("/app");
+  const back = `/app/tenants/${tenantId}/billing?tab=statement`;
+  const who = await owner(tenantId);
+  if (isFail(who)) redirect(`${back}&check=forbidden`);
+  let result = "unconfirmed";
+  try {
+    const out = await checkPayments(who.token, tenantId);
+    if (out) result = `ok&c=${out.checked}&s=${out.settled}&f=${out.failed}`;
+    revalidatePath(`/app/tenants/${tenantId}/billing`);
+  } catch (error) {
+    if (error instanceof ApiAuthError) redirect("/login");
+  }
+  redirect(`${back}&check=${result}`);
+}
+

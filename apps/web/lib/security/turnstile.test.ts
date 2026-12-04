@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 
 import { buildCsp } from "./csp";
-import { passesTurnstile, turnstileSiteKey } from "./turnstile";
+import { formProof, hasFormToken, passesTurnstile, turnstileSiteKey } from "./turnstile";
 
 const ON = "0x4AAA-site";
 
@@ -26,6 +26,20 @@ describe("Turnstile on the public forms", () => {
     const verify = vi.fn(async () => true);
     for (const t of [undefined, null, "", "short", 5, "x".repeat(3000)]) expect(await passesTurnstile(t, null, ON, verify)).toBe(false);
     expect(verify).not.toHaveBeenCalled();
+  });
+  it("a form's token goes to ONE place: unspent with the form when the API checks it there, else spent here and the form carries null", async () => {
+    const verify = vi.fn(async () => true);
+    expect(await formProof("a-good-token-123", "203.0.113.7", true, ON, verify)).toEqual({ captchaToken: "a-good-token-123" });
+    expect(verify).not.toHaveBeenCalled();
+    expect(await formProof("a-good-token-123", "203.0.113.7", false, ON, verify)).toEqual({ captchaToken: null });
+    expect(verify).toHaveBeenCalledWith("a-good-token-123", "203.0.113.7");
+    expect(await formProof("a-used-token-123", null, false, ON, async () => false)).toBeNull();
+    for (const inForm of [true, false]) for (const t of [undefined, "short", 5, "x".repeat(3000)]) expect(await formProof(t, null, inForm, ON, verify)).toBeNull();
+    expect(await formProof("a-good-token-123", null, true, undefined, verify)).toEqual({ captchaToken: null }); // the web's check off
+    expect(verify).toHaveBeenCalledTimes(1);
+    expect(hasFormToken("a-good-token-123", ON)).toBe(true);
+    expect(hasFormToken("short", ON)).toBe(false);
+    expect(hasFormToken(undefined, undefined)).toBe(true);
   });
   it("the page policy allows Cloudflare's frame only when the check is on", () => {
     expect(buildCsp("n", false)).not.toContain("challenges.cloudflare.com");

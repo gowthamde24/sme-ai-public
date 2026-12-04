@@ -9,6 +9,7 @@ import base64
 import hashlib
 import hmac
 import json
+import re
 import uuid
 from datetime import UTC, datetime
 from typing import Any
@@ -636,6 +637,7 @@ def test_the_history_of_a_lead_is_for_owner_admin_and_sales() -> None:
     lead = uuid.uuid4()
     r = client.get(f"{T}/leads/{lead}/touches", headers=auth("a_sales"))
     assert r.status_code == 200 and r.json()["flags"] == ["dnd"] and r.json()["items"][0]["kind"] == "first"
+    assert [i["kind"] for i in r.json()["items"]] == ["first", "repeat", "repeat"], "the database's third word 'again' is a repeat to the page"
     assert client.get(f"{T}/leads/{lead}/touches", headers=auth("a_viewer")).status_code == 403 and client.get(f"{T}/leads/x/touches", headers=auth("a_owner")).status_code == 404
 
 
@@ -689,3 +691,146 @@ def test_the_source_list_can_answer_for_a_source_that_was_disconnected() -> None
     from app.lead_sources.models import SourceOut
 
     assert "disconnected" in typing.get_args(SourceOut.model_fields["status"].annotation)
+
+
+def test_every_answer_about_a_sheet_link_is_the_strict_model_even_though_the_database_row_holds_more() -> None:
+    """2 Dec 2026, staging: 'Keep this sheet in sync' answered 500 (ResponseValidationError) although the link was made and synced: the database's json for a link also holds `consent_id` and `mapping`, the strict
+    answer model refuses them, and the fake repository of these tests used to hide both. The fake now answers with the database's real keys; create, list, pause, resume and sync must still answer exactly the model."""
+    from app.lead_sources.models import SheetLinkOut
+
+    client, repo, _ = world(sheets=FakeSheetFetcher({SHEET_ID: CSV}))
+    link_id = str(uuid.uuid4())
+    body = {"link_id": link_id, "sheet_url": SHEET_URL, "mapping": {"name": 0, "phone": 1}, "consent": {"confirmed": True, "list_name": "Sheet list", "purpose": "Offers on our sarees", "basis": "explicit_consent", "how_collected": "Filled our stall form"}}
+    created = client.post(T + "/lead-sheet-links", json=body, headers=auth("a_owner"))
+    assert created.status_code == 201, created.text
+    assert {"consent_id", "mapping"} <= set(repo.links[link_id]), "the database row HAS the two extra keys"
+    model_keys = set(SheetLinkOut.model_fields)
+    assert set(created.json()) == model_keys and "consent_id" not in created.text and "mapping" not in created.text
+    listed = client.get(T + "/lead-sheet-links", headers=auth("a_owner"))
+    assert listed.status_code == 200 and [set(i) for i in listed.json()["items"]] == [model_keys]
+    for action in ("pause", "resume"):
+        done = client.post(T + f"/lead-sheet-links/{link_id}/{action}", headers=auth("a_owner"))
+        assert done.status_code == 200 and set(done.json()) == model_keys, action
+    synced = client.post(T + f"/lead-sheet-links/{link_id}/sync", headers=auth("a_owner"))
+    assert synced.status_code == 202 and synced.json()["status"] == "queued"
+    again = client.post(T + "/lead-sheet-links", json=body, headers=auth("a_owner"))
+    assert again.status_code == 201 and len(repo.links) == 1, "a retry with the same link id is the same link, never a second one"
+
+
+SHEET_WITH_BAD_CELLS = "Name,Phone,Email\nRavi,98765 43210,ravi@example.test\nAnita,#ERROR!,anita@example.test\nBob,,\nCara,#N/A,\nRavi Again,098765-43210,\n"
+
+
+def test_a_sheet_pass_keeps_an_honest_report_by_row_and_an_error_cell_is_never_a_phone() -> None:
+    """2 Dec 2026: a sheet row whose phone cell was #ERROR! vanished without a word and the page counted it. Now the link says: rows read, added, and every row the worker could not use, with its row number and reason."""
+    sheets = FakeSheetFetcher({SHEET_ID: SHEET_WITH_BAD_CELLS})
+    client, repo, service = world(sheets=sheets)
+    link_id = str(uuid.uuid4())
+    made = client.post(T + "/lead-sheet-links", json={"link_id": link_id, "sheet_url": SHEET_URL, "mapping": {"name": 0, "phone": 1, "email": 2}}, headers=auth("a_owner"))
+    assert made.status_code == 201, made.text
+    assert made.json()["report"] is None and made.json()["sync_every_min"] == 5
+    assert SheetSync(service).run("worker-token") == 1
+    assert repo.due_asked == 5
+    phones = [c.get("phone") for c in repo.contacts.values()] if isinstance(repo.contacts, dict) else [c.get("phone") for c in repo.contacts]
+    assert not any("#" in str(p) for p in phones)
+    item = client.get(T + "/lead-sheet-links", headers=auth("a_owner")).json()["items"][0]
+    report = item["report"]
+    assert report["rows_read"] == 5
+    by_row = {s["row"]: s for s in report["skipped"]}
+    assert by_row[3] == {"row": 3, "reason": "phone_unreadable", "kept_by_email": True}
+    assert by_row[4]["reason"] == "no_phone" and not by_row[4]["kept_by_email"]
+    assert by_row[5]["reason"] == "phone_unreadable" and not by_row[5]["kept_by_email"]
+    assert by_row[6]["reason"] == "duplicate_in_file"
+    assert report["skipped_total"] == 3   # rows 4, 5, 6 (row 3 went on by its e-mail)
+    assert item["next_sync_at"] is not None and item["sync_every_min"] == 5
+
+
+def test_error_cells_are_unreadable_whatever_the_error_is() -> None:
+    from app.lead_sources.reading import is_error_cell
+
+    for cell in ("#ERROR!", " #N/A ", "#VALUE!", "#REF!", "#NAME?", "#DIV/0!", "#NUM!", "#NULL!"):
+        assert is_error_cell(cell), cell
+    for cell in ("98765 43210", "#1 shop", "", "+91 98765 43210"):
+        assert not is_error_cell(cell), cell
+
+
+def test_sync_now_can_be_asked_once_in_half_a_minute_per_link() -> None:
+    sheets = FakeSheetFetcher({SHEET_ID: CSV})
+    client, _, _ = world(sheets=sheets)
+    link_id = str(uuid.uuid4())
+    client.post(T + "/lead-sheet-links", json={"link_id": link_id, "sheet_url": SHEET_URL, "mapping": {"name": 0, "phone": 1}}, headers=auth("a_owner"))
+    first = client.post(T + f"/lead-sheet-links/{link_id}/sync", headers=auth("a_owner"))
+    again = client.post(T + f"/lead-sheet-links/{link_id}/sync", headers=auth("a_admin"))
+    assert first.status_code == 202 and again.status_code == 429 and again.json()["error"]["code"] == "sync_too_soon"
+    assert client.post(T + f"/lead-sheet-links/{link_id}/pause", headers=auth("a_owner")).status_code == 200   # other actions are not limited
+
+
+# ============================================================================ the closed consent choice and the link without a mapping (planner and owner, 2 Dec 2026)
+def test_asked_records_the_consent_with_the_servers_defaults_and_the_weaker_basis() -> None:
+    client, repo, _ = world()
+    r = client.post(T + "/lead-imports", json={**import_body(), "import_id": str(uuid.uuid4()), "consent_choice": "asked"}, headers=auth("a_owner"))
+    assert r.status_code == 201, r.text
+    out = r.json()
+    assert out["consent_id"] and out["counts"]["no_consent"] == 0 and repo.calls.count("consent_confirm_v2") == 1 and repo.calls.count("consent_confirm") == 0
+    stored = repo.consents[out["consent_id"]]
+    assert stored["statement_version"] == "dr-2026-12-02-asked", "the record names the version of the words the owner saw"
+    assert stored["statement_text"].startswith("Did these people ask you to contact them? Yes, they asked us to contact them.") and "with the date" in stored["statement_text"]
+    assert stored["confirmed"] is True and stored["purpose"] == "your enquiry" and stored["how_collected"] == "their own enquiry (list)"
+    assert stored["basis"] == "legitimate_use", "a default is never stronger than what the owner confirmed: 'they asked us' is not 'they consented in writing'"
+    assert re.fullmatch(r"List \d{1,2} [A-Z][a-z]{2} 20\d\d", stored["list_name"]), stored["list_name"]
+
+
+def test_keep_only_stores_the_people_with_no_consent_record() -> None:
+    client, repo, _ = world()
+    for who in ("a_owner", "a_sales"):
+        out = client.post(T + "/lead-imports", json={**import_body(), "import_id": str(uuid.uuid4()), "consent_choice": "keep_only"}, headers=auth(who)).json()
+        assert out["consent_id"] is None and out["counts"]["no_consent"] == 2
+    assert repo.calls.count("consent_confirm") == 0 and all(c["consent"] is None for c in repo.contacts.values())
+
+
+def test_only_the_owner_or_an_admin_can_say_they_asked() -> None:
+    client, repo, _ = world()
+    sales = client.post(T + "/lead-imports", json={**import_body(), "import_id": str(uuid.uuid4()), "consent_choice": "asked"}, headers=auth("a_sales"))
+    assert sales.status_code == 403 and sales.json()["error"]["code"] == "consent_needs_owner"
+    assert repo.calls.count("consent_confirm") == 0 and not repo.contacts, "nothing was stored"
+    admin = client.post(T + "/lead-imports", json={**import_body(), "import_id": str(uuid.uuid4()), "consent_choice": "asked"}, headers=auth("a_admin"))
+    assert admin.status_code == 201
+
+
+def test_the_details_and_the_choice_together_are_refused_and_an_unknown_choice_too() -> None:
+    client, _, _ = world()
+    consent = {"confirmed": True, "list_name": "x", "purpose": "y", "basis": "explicit_consent", "how_collected": "z"}
+    both = client.post(T + "/lead-imports", json={**import_body(), "import_id": str(uuid.uuid4()), "consent": consent, "consent_choice": "asked"}, headers=auth("a_owner"))
+    wrong = client.post(T + "/lead-imports", json={**import_body(), "import_id": str(uuid.uuid4()), "consent_choice": "yes"}, headers=auth("a_owner"))
+    assert both.status_code == 422 and wrong.status_code == 422
+
+
+def test_a_link_without_a_mapping_is_mapped_by_the_columns_the_rules_are_sure_of() -> None:
+    sheets = FakeSheetFetcher({SHEET_ID: "Name,Mobile Number,Email,City\nRavi,98765 43210,r@example.test,Hyderabad\n"})
+    client, repo, _ = world(sheets=sheets)
+    link_id = str(uuid.uuid4())
+    r = client.post(T + "/lead-sheet-links", json={"link_id": link_id, "sheet_url": SHEET_URL, "consent_choice": "asked"}, headers=auth("a_owner"))
+    assert r.status_code == 201, r.text
+    stored = repo.links[link_id]["args"]
+    assert stored["p_mapping"]["phone"] == 1 and stored["p_mapping"]["email"] == 2 and stored["p_mapping"]["name"] == 0
+    record = repo.consents[stored["p_consent_id"]]   # the record of the choice is made first, the link points at it
+    assert stored["p_consent"] is None and record["statement_version"] == "dr-2026-12-02-asked"
+    assert record["basis"] == "legitimate_use" and record["how_collected"] == "their own enquiry (sheet)" and record["list_name"].startswith("Sheet ")
+
+
+def test_a_link_kept_only_has_no_consent_record() -> None:
+    sheets = FakeSheetFetcher({SHEET_ID: "Name,Mobile Number\nRavi,98765 43210\n"})
+    client, repo, _ = world(sheets=sheets)
+    link_id = str(uuid.uuid4())
+    r = client.post(T + "/lead-sheet-links", json={"link_id": link_id, "sheet_url": SHEET_URL, "consent_choice": "keep_only"}, headers=auth("a_owner"))
+    assert r.status_code == 201, r.text
+    assert repo.links[link_id]["args"]["p_consent"] is None and repo.links[link_id]["args"]["p_consent_id"] is None
+
+
+def test_a_link_without_a_mapping_asks_when_the_phone_column_is_not_clear() -> None:
+    sheets = FakeSheetFetcher({SHEET_ID: "Name,Col B,Col C\nRavi,98765 43210,Hyderabad\n"})
+    client, repo, _ = world(sheets=sheets)
+    r = client.post(T + "/lead-sheet-links", json={"link_id": str(uuid.uuid4()), "sheet_url": SHEET_URL, "consent_choice": "keep_only"}, headers=auth("a_owner"))
+    assert r.status_code == 422, r.text
+    error = r.json()["error"]
+    assert error["code"] == "mapping_unsure" and error["read"]["needs_confirmation"] is True and [c["header"] for c in error["read"]["columns"]] == ["Name", "Col B", "Col C"]
+    assert not repo.links, "nothing is linked until the owner chooses the columns"

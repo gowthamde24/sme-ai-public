@@ -15,6 +15,7 @@ from typing import Any, Protocol
 
 import httpx
 
+from app import speakable
 from app.assistant.language import Language, detect_language, reply_matches
 from app.knowledge.prompt import facts_block
 from app.opening.honesty import HONESTY_RULE
@@ -102,7 +103,8 @@ def parse(raw: str, language: Language) -> Draft | None:
         data = json.loads(found.group(0))
     except ValueError:
         return None
-    text, gloss = str(data.get("text") or "").strip(), str(data.get("gloss_en") or "").strip()
+    text = speakable.without_labels(str(data.get("text") or ""), channel="draft", curly_only=True).strip()   # a {label} is never in a customer's message (2 Dec 2026)
+    gloss = speakable.without_labels(str(data.get("gloss_en") or ""), channel="draft", curly_only=True).strip()
     try:
         confidence = float(data.get("confidence", 0))
     except (TypeError, ValueError):

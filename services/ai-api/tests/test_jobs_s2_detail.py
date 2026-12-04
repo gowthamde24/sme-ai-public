@@ -374,7 +374,7 @@ def test_a_researcher_that_a_business_never_has_is_404() -> None:
 
 
 # ------------------------------------------------------------------------------------------------------------------ the detail of every kind
-DETAIL_KEYS = {"id", "kind", "custom_name", "enabled", "status", "result", "needs_you", "last_run_at", "fix", "plan_gate", "business_name", "what_it_does", "says", "when", "settings", "effect", "finds_out", "faqs", "results", "failure", "test_channel", "cost"}
+DETAIL_KEYS = {"id", "kind", "custom_name", "employee_id", "assign_id", "enabled", "status", "result", "needs_you", "last_run_at", "fix", "plan_gate", "business_name", "what_it_does", "says", "when", "settings", "effect", "finds_out", "faqs", "results", "failure", "test_channel", "cost"}
 
 
 @pytest.mark.parametrize("kind", KINDS)
@@ -392,7 +392,7 @@ def test_every_kind_has_a_job_page(kind: str) -> None:
     assert set(body["results"]) == {"days", "numbers", "items"} and body["results"]["days"] == 7
     assert body["cost"] == {"minutes_used": 13, "minutes_included": 60, "rupees": None}
     for s in body["settings"]["main"] + body["settings"]["more"]:
-        assert set(s) == ({"key", "type", "value", "options"} if s["type"] == "choice" else {"key", "type", "value"})
+        assert set(s) == {"key", "type", "value"} | {"choice": {"options"}, "text": {"max_length"}}.get(s["type"], set())
 
 
 def test_a_kind_with_no_subsystem_still_has_a_page() -> None:
@@ -417,7 +417,7 @@ def test_the_page_has_an_etag_and_a_304_on_a_repeat() -> None:
 def test_speed_to_lead_reads_its_rules_its_policy_and_the_assistants_hours() -> None:
     body = World(outreach=Outreach(rule(1, within=10, channel="both", language="te"), rule(2, within=10, channel="both", language="te"), steps=[{"after_minutes": 10}, {"after_minutes": 120}])).get("speed_to_lead").json()
     values = {s["key"]: s["value"] for s in body["settings"]["main"] + body["settings"]["more"]}
-    assert values == {"when": "after_10_min", "language": "te", "tries": "tries_2", "thank_you_whatsapp": True, "from_hour": "10:00", "to_hour": "21:00", "say_ai_when_greeting": "business"}
+    assert values == {"when": "after_10_min", "language": "te", "tries": "tries_2", "thank_you_whatsapp": True, "from_hour": "10:00", "to_hour": "21:00", "say_ai_when_greeting": "business", "follow_up_with": "business", "follow_up_name": None}
     assert [s["key"] for s in body["settings"]["main"]] == ["when", "language", "tries", "thank_you_whatsapp"]
     assert body["when"] == {"from_hour": "10:00", "to_hour": "21:00", "days": ["mon", "tue", "wed", "thu", "fri", "sat"], "pace_per_hour": None}
     assert body["results"]["numbers"] == {"called": 10, "picked_up": 5, "visits": 2}
@@ -433,14 +433,17 @@ def test_rules_that_disagree_read_as_null_not_as_the_first() -> None:
 def test_the_other_kinds_read_their_own_places() -> None:
     w = World(offers=(offer(cap=2),))
     visits = w.get("store_visits").json()
-    assert {s["key"]: s["value"] for s in visits["settings"]["main"] + visits["settings"]["more"]} == {"from_hour": "10:00", "to_hour": "20:30", "slot_minutes": "minutes_30", "buffer_minutes": "minutes_0", "say_ai_when_greeting": "business"}
+    assert {s["key"]: s["value"] for s in visits["settings"]["main"] + visits["settings"]["more"]} == {"from_hour": "10:00", "to_hour": "20:30", "slot_minutes": "minutes_30", "buffer_minutes": "minutes_0", "say_ai_when_greeting": "business", "follow_up_with": "business", "follow_up_name": None}
     assert visits["when"] == {"from_hour": "10:00", "to_hour": "20:30", "days": ["mon", "tue", "wed", "thu", "fri", "sat"], "pace_per_hour": None}
     followups = w.get("followups").json()
     assert {s["key"]: s["value"] for s in followups["settings"]["main"]} == {"nudges": "nudges_2", "gap_days": "days_3"}
     assert followups["when"] == {"from_hour": "09:00", "to_hour": "21:00", "days": ["mon", "tue", "wed", "thu", "fri", "sat"], "pace_per_hour": None}
     assert {s["key"]: s["value"] for s in w.get("offers").json()["settings"]["main"]} == {"weekly_cap": "cap_2"}
     assert {s["key"]: s["value"] for s in w.get("researcher").json()["settings"]["main"]} == {"results_per_search": "results_10", "fit_bar": "fit_70"}
-    assert w.get("answer_calls").json()["settings"] == {"main": [], "more": [{"key": "say_ai_when_greeting", "type": "choice", "value": "business", "options": ["business", "on", "off"]}]}
+    assert w.get("answer_calls").json()["settings"] == {"main": [], "more": [
+        {"key": "say_ai_when_greeting", "type": "choice", "value": "business", "options": ["business", "on", "off"]},
+        {"key": "follow_up_with", "type": "choice", "value": "business", "options": ["business", "owner", "team", "name"]},
+        {"key": "follow_up_name", "type": "text", "value": None, "max_length": 40}]}
 
 
 def test_a_value_the_options_have_no_word_for_reads_as_null() -> None:
@@ -455,7 +458,8 @@ def test_the_catalogue_keeps_its_own_rules() -> None:
         assert sum(1 for s in specs if s.area == "main") <= catalogue.MAX_MAIN, kind
         assert len({s.key for s in specs}) == len(specs), kind
         for s in specs:
-            assert (s.options == ()) == (s.type == "toggle"), (kind, s.key)
+            assert (s.options == ()) == (s.type != "choice"), (kind, s.key)
+            assert (s.max_length > 0) == (s.type == "text"), (kind, s.key)
             assert len(set(s.options)) == len(s.options)
     assert set(catalogue.CATALOGUE) == set(KINDS)
     assert catalogue.LANGUAGES == ("auto", "en", "te", "hi", "kn", "ta", "ml", "mr")   # the seven languages and "the customer's own"
@@ -626,7 +630,7 @@ def test_a_value_outside_options_is_422_setting_invalid_and_nothing_is_written(k
 def test_pause_stops_every_rule_that_is_on_and_resume_turns_on_only_what_the_owner_paused() -> None:
     w = World(outreach=Outreach(rule(1), rule(2, active=False, reason="owner"), rule(3, active=False, reason="billing"), rule(4, active=False, reason="cap_calls")))
     r = w.post("speed_to_lead", "pause")
-    assert r.status_code == 200 and r.json()["enabled"] is False and r.json()["kind"] == "speed_to_lead" and set(r.json()) == {"id", "kind", "custom_name", "enabled", "status", "result", "needs_you", "last_run_at", "fix", "plan_gate"}
+    assert r.status_code == 200 and r.json()["enabled"] is False and r.json()["kind"] == "speed_to_lead" and set(r.json()) == {"id", "kind", "custom_name", "employee_id", "assign_id", "enabled", "status", "result", "needs_you", "last_run_at", "fix", "plan_gate"}
     assert w.outreach.calls == [("rule_state", (str(uuid.UUID(int=0x501)), "pause"))]
     w.outreach.calls.clear()
     r = w.post("speed_to_lead", "resume")
@@ -830,7 +834,7 @@ def test_a_paused_job_is_not_made_waiting_by_what_waits() -> None:
 
 
 # ------------------------------------------------------------------------------------------------ the docs' nullability (docs/contracts/jobs-detail.md), asserted on every answer
-NULLABLE_JOB = {"custom_name", "last_run_at", "fix", "plan_gate"}
+NULLABLE_JOB = {"custom_name", "last_run_at", "fix", "plan_gate", "employee_id", "assign_id"}
 NULLABLE_DETAIL = NULLABLE_JOB | {"failure"}
 
 
@@ -856,7 +860,21 @@ def test_the_answers_are_null_only_where_the_docs_say_so(kind: str) -> None:
     assert detail["result"]["code"] and isinstance(detail["result"]["params"], dict) and detail["status"] and isinstance(detail["enabled"], bool) and isinstance(detail["needs_you"], int)
     assert isinstance(detail["results"]["days"], int)
     for s in detail["settings"]["main"] + detail["settings"]["more"]:
-        assert isinstance(s["key"], str) and s["type"] in ("choice", "toggle")
-        assert s["value"] is None or (isinstance(s["value"], str) if s["type"] == "choice" else isinstance(s["value"], bool))
+        assert isinstance(s["key"], str) and s["type"] in ("choice", "toggle", "text")
+        assert s["value"] is None or (isinstance(s["value"], bool) if s["type"] == "toggle" else isinstance(s["value"], str))   # a text row's null: nothing typed
+        if s["type"] == "text":
+            assert isinstance(s["max_length"], int) and s["max_length"] > 0
         if s["type"] == "choice":
             assert isinstance(s["options"], list) and s["options"] and (s["value"] is None or s["value"] in s["options"])
+
+
+def test_a_job_says_which_employee_has_it_now_and_the_id_to_assign_it_with() -> None:
+    """C2's "Who does it" card (2 Dec 2026): `employee_id` is the AI employee that has the job (null: the default) and `assign_id` the id POST /employees/assign takes for kind job."""
+    w = World()
+    assert w.get("speed_to_lead").json()["employee_id"] is None and w.get("speed_to_lead").json()["assign_id"] is None   # no jobs_meta row yet
+    meta = w.trust.meta_ensure("t", uuid.uuid4(), "speed_to_lead")
+    meta["ai_employee_id"] = str(uuid.UUID(int=0xE1))
+    one = w.get("speed_to_lead").json()
+    assert one["employee_id"] == str(uuid.UUID(int=0xE1)) and one["assign_id"] == meta["id"]
+    listed = {j["kind"]: j for j in w.client.get(JOBS, headers=auth("a_sales")).json()["items"]}
+    assert listed["speed_to_lead"]["employee_id"] == str(uuid.UUID(int=0xE1)) and listed["answer_calls"]["employee_id"] is None

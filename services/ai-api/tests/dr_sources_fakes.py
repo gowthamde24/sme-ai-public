@@ -84,6 +84,11 @@ class FakeLeadSourcesRepository:
         self.consents[str(consent_id)] = consent
         return {"id": str(consent_id), **consent}
 
+    def consent_confirm_v2(self, token: str, tenant_id: uuid.UUID, consent_id: uuid.UUID, consent: dict[str, Any]) -> dict[str, Any]:
+        self.calls.append("consent_confirm_v2")
+        self.consents[str(consent_id)] = consent
+        return {"id": str(consent_id), **consent}
+
     def intake_apply(self, token: str, tenant_id: uuid.UUID, args: dict[str, Any]) -> dict[str, Any]:
         self.calls.append("intake_apply")
         sha = hashlib.sha256(json.dumps([args["p_rows"], args["p_tag"], args["p_consent_id"]], sort_keys=True, default=str).encode()).hexdigest()
@@ -195,15 +200,15 @@ class FakeLeadSourcesRepository:
         raise NotFoundError("23503")
 
     def arrivals(self, token: str, tenant_id: uuid.UUID, lead_id: uuid.UUID) -> dict[str, Any]:
-        return {"items": [{"at": "2026-10-27T10:00:00+00:00", "kind": "first", "source": "webhook", "message": "Need a flat"}], "flags": ["dnd"]}
+        return {"items": [{"at": "2026-10-27T10:00:00+00:00", "kind": kind, "source": "webhook", "message": "Need a flat"} for kind in ("first", "repeat", "again")], "flags": ["dnd"]}
 
     def sheet_link_create(self, token: str, tenant_id: uuid.UUID, args: dict[str, Any]) -> dict[str, Any]:
         lid = args["p_id"]
-        self.links[lid] = {"id": lid, "status": "active", "source": "google_sheet", "last_synced_at": None, "last_row_count": None, "last_result": None, "last_error": None, "created_at": "2026-10-27T10:00:00+00:00", "next_sync_at": "2026-10-27T10:15:00+00:00", "sheet_id": args["p_sheet_id"], "gid": args["p_gid"], "mapping": args["p_mapping"], "header_sha": args["p_header_sha"], "args": args}
-        return {k: v for k, v in self.links[lid].items() if k not in ("sheet_id", "gid", "mapping", "header_sha", "args")}
+        self.links[lid] = {"id": lid, "status": "active", "source": "google_sheet", "last_synced_at": None, "last_row_count": None, "last_result": None, "last_error": None, "report": None, "created_at": "2026-10-27T10:00:00+00:00", "next_sync_at": "2026-10-27T10:15:00+00:00", "sheet_id": args["p_sheet_id"], "gid": args["p_gid"], "consent_id": args["p_consent_id"], "mapping": args["p_mapping"], "header_sha": args["p_header_sha"], "args": args}
+        return {k: v for k, v in self.links[lid].items() if k not in ("sheet_id", "gid", "header_sha", "args")}   # (the database's own json: 2 Dec 2026 it holds consent_id and mapping too, which the fake had hidden)
 
     def sheet_links(self, token: str, tenant_id: uuid.UUID) -> list[dict[str, Any]]:
-        return [{k: v for k, v in link.items() if k not in ("sheet_id", "gid", "mapping", "header_sha", "args")} for link in self.links.values()]
+        return [{k: v for k, v in link.items() if k not in ("sheet_id", "gid", "header_sha", "args")} for link in self.links.values()]
 
     def sheet_link_action(self, token: str, tenant_id: uuid.UUID, link_id: uuid.UUID, action: str) -> dict[str, Any]:
         link = self.links.get(str(link_id))
@@ -212,14 +217,9 @@ class FakeLeadSourcesRepository:
         link["status"] = {"pause": "paused", "resume": "active", "sync_now": "active"}[action]
         if action == "sync_now":
             link["last_synced_at"] = None
-        return {k: v for k, v in link.items() if k not in ("sheet_id", "gid", "mapping", "header_sha", "args")}
+        return {k: v for k, v in link.items() if k not in ("sheet_id", "gid", "header_sha", "args")}
 
     # the registered worker account
-    def meta_consent(self, worker_token: str, token_hash: str, items: list[dict[str, Any]]) -> dict[str, Any]:
-        self.calls.append("meta_consent")
-        self.meta_consents = [*getattr(self, "meta_consents", []), *items]
-        return {"status": "recorded", "recorded": len(items), "granted": sum(1 for i in items if i.get("ticked") is True), "ask_first": sum(1 for i in items if i.get("ticked") is not True)}
-
     def live(self, worker_token: str, token_hash: str, rows: list[dict[str, Any]]) -> dict[str, Any]:
         self.calls.append("live")
         sid = self.by_hash.get(token_hash)
@@ -250,7 +250,8 @@ class FakeLeadSourcesRepository:
         self.unparsed_.append({"id": uuid.uuid4(), "source_id": sid, "subject": subject, "body": body})
         return {"status": "kept"}
 
-    def sheets_due(self, worker_token: str, limit: int) -> list[dict[str, Any]]:
+    def sheets_due(self, worker_token: str, limit: int, every_min: int) -> list[dict[str, Any]]:
+        self.due_asked = every_min
         return [{"id": k["id"], "sheet_id": k["sheet_id"], "gid": k["gid"], "mapping": k["mapping"], "header_sha": k["header_sha"]} for k in self.links.values() if k["status"] == "active" and k["last_synced_at"] is None][:limit]
 
     def sheet_apply(self, worker_token: str, link_id: uuid.UUID, rows: list[dict[str, Any]], header_sha: str) -> dict[str, Any]:
@@ -261,6 +262,10 @@ class FakeLeadSourcesRepository:
         out = self._core("google_sheet", link["args"]["p_consent_id"], rows, False, False) if rows else {"counts": {}}
         link["last_synced_at"], link["last_row_count"], link["last_result"], link["last_error"] = "2026-10-27T10:30:00+00:00", len(rows), out["counts"], None
         return {"status": "done", "counts": out["counts"]}
+
+    def sheet_report(self, worker_token: str, link_id: uuid.UUID, report: dict[str, Any]) -> bool:
+        self.links[str(link_id)]["report"] = report
+        return True
 
     def sheet_failed(self, worker_token: str, link_id: uuid.UUID, error: str) -> bool:
         link = self.links[str(link_id)]

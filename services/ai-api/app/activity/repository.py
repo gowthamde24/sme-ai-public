@@ -17,6 +17,8 @@ class ActivityRepository(Protocol):
     def activity(self, token: str, tenant_id: uuid.UUID, *, limit: int, before_at: datetime | None, before_key: str | None, kind: str | None) -> dict[str, Any]: ...
     def limits(self, token: str, tenant_id: uuid.UUID) -> dict[str, Any]: ...
     def tighten(self, token: str, tenant_id: uuid.UUID, changes: dict[str, Any]) -> dict[str, Any]: ...
+    def autonomy(self, token: str, tenant_id: uuid.UUID) -> dict[str, Any]: ...
+    def set_autonomy(self, token: str, tenant_id: uuid.UUID, level: str) -> dict[str, Any]: ...
 
 
 class PostgrestActivityRepository:
@@ -35,3 +37,9 @@ class PostgrestActivityRepository:
     def tighten(self, token: str, tenant_id: uuid.UUID, changes: dict[str, Any]) -> dict[str, Any]:
         """All or nothing. The answer is {"ok": true, "limits": ...} or {"ok": false, "reason": ..., "field": ...}."""
         return self._rpc.object(token, "limits_tighten", {"p_tenant_id": str(tenant_id), "p_changes": changes})
+
+    def autonomy(self, token: str, tenant_id: uuid.UUID) -> dict[str, Any]:
+        return self._rpc.object(token, "assistant_autonomy_get", {"p_tenant_id": str(tenant_id)})
+
+    def set_autonomy(self, token: str, tenant_id: uuid.UUID, level: str) -> dict[str, Any]:
+        return self._rpc.object(token, "assistant_autonomy_set", {"p_tenant_id": str(tenant_id), "p_level": level})

@@ -1,3 +1,7 @@
+import { isIP } from "node:net";
+
+import { fromCloudflare } from "./cloudflare-ranges";
+
 /**
  * A best-effort brake on sign-ups from one address: at most N per hour (SIGNUP_MAX_PER_HOUR, default 5). It lives in this server process's
  * memory, so it is NOT shared between instances and starts again on a restart; it keeps no personal data (the key is only held in memory,
@@ -46,11 +50,25 @@ export function createSignupLimiter(options: { maxPerHour: number; now?: () => n
   };
 }
 
-/** The address a request came from, as the hosting layer reports it: the first entry of x-forwarded-for, else x-real-ip, else "unknown". */
+/** A header's text as one address, or null. An IPv4 address written in IPv6 form (::ffff:a.b.c.d) is the IPv4 address. */
+const oneAddress = (text: string | null | undefined): string | null => {
+  const t = (text ?? "").trim().replace(/^::ffff:(?=\d{1,3}(\.\d{1,3}){3}$)/i, "");
+  return isIP(t) === 0 ? null : t;
+};
+
+/**
+ * The address a request came from, for the hourly brakes and the check box's `remoteip`. Only what a platform we trust wrote is used; a sender can write any header before that.
+ *  - Our host (Cloud Run) APPENDS the address that connected to it to x-forwarded-for, so the LAST entry is the one a sender cannot write. Everything left of it may be invented.
+ *  - Our public names come through Cloudflare (a Worker forwards to the host's own address). Then that last entry is Cloudflare's, shared by many visitors, and the visitor is in `cf-connecting-ip`, which Cloudflare writes over whatever the
+ *    sender put there. It is believed ONLY when the last entry is a Cloudflare address: the host's own address answers directly too, and there anybody can write that header. With no good `cf-connecting-ip` the Cloudflare address is the key
+ *    (shared by many: stricter, never freer).
+ * Not covered: a person's OWN Cloudflare Worker calling the host's address can write that header. The origin lock (docs/runbooks/origin-lock.md) closes that way, because then only what came through our Worker is answered.
+ * `x-real-ip` is not read: neither platform writes it for the host.
+ */
 export function clientIp(headers: { get(name: string): string | null }): string {
-  const forwarded = headers.get("x-forwarded-for")?.split(",")[0]?.trim();
-  const candidate = forwarded || headers.get("x-real-ip")?.trim() || "";
-  return /^[0-9a-fA-F:.]{2,45}$/.test(candidate) ? candidate : "unknown";
+  const peer = oneAddress(headers.get("x-forwarded-for")?.split(",").pop());
+  if (peer === null) return "unknown";
+  return fromCloudflare(peer) ? (oneAddress(headers.get("cf-connecting-ip")) ?? peer) : peer;
 }
 
 let shared: SignupLimiter | undefined;

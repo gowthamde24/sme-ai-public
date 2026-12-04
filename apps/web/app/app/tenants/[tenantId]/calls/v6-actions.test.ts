@@ -1,17 +1,18 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const h = vi.hoisted(() => ({ user: vi.fn(), tenant: vi.fn(), approve: vi.fn(), approveMaterial: vi.fn(), whisper: vi.fn(), revalidate: vi.fn() }));
+const h = vi.hoisted(() => ({ user: vi.fn(), tenant: vi.fn(), approve: vi.fn(), approveMaterial: vi.fn(), whisper: vi.fn(), complaint: vi.fn(), revalidate: vi.fn() }));
 vi.mock("@/lib/auth/session", () => ({ requireUser: () => h.user() }));
 vi.mock("@/lib/api/client", async (orig) => ({ ...(await orig<typeof import("@/lib/api/client")>()), fetchTenant: (...a: unknown[]) => h.tenant(...a) }));
 vi.mock("@/lib/api/quotes", () => ({ approveQuote: (...a: unknown[]) => h.approve(...a) }));
 vi.mock("@/lib/api/calls", () => ({ whisperCall: (...a: unknown[]) => h.whisper(...a) }));
+vi.mock("@/lib/api/call-complaints", () => ({ postCallComplaint: (...a: unknown[]) => h.complaint(...a) }));
 vi.mock("../quotes/material-actions", () => ({ approveMaterialQuoteAction: (...a: unknown[]) => h.approveMaterial(...a) }));
 vi.mock("next/cache", () => ({ revalidatePath: (...a: unknown[]) => h.revalidate(...a) }));
 vi.mock("next/navigation", () => ({ redirect: (to: string) => { throw new Error(`redirect:${to}`); } }));
 
 import { ApiAuthError, ApiRequestError } from "@/lib/api/client";
 
-import { approveCallQuoteAction, whisperCallAction } from "./v6-actions";
+import { approveCallQuoteAction, reportComplaintAction, whisperCallAction } from "./v6-actions";
 
 /** Design system v6: Approve on the quote a call left behind, and Whisper on a live call. */
 const T = "66666666-6666-4666-8666-666666666666";
@@ -87,6 +88,13 @@ describe("Whisper", () => {
     expect(await whisperCallAction(T, C, "Hi")).toEqual({ ok: false, error: "not_available" });
     expect(h.whisper).not.toHaveBeenCalled();
   });
+  it("a note the API refuses (422 whisper_not_accepted) is its own closed answer; the API's reason picks one of six groups, an unknown or missing reason is the general one", async () => {
+    const cases: [string | undefined, string][] = [["price", "price"], ["honesty_or_consent", "honesty"], ["threat", "pressure"], ["pressure", "pressure"], ["debt", "pressure"], ["secret", "secret"], ["credential", "secret"], ["scam", "scam"], ["medical", "advice"], ["money_advice", "advice"], ["something_new", "other"], [undefined, "other"], ["constructor", "other"]];
+    for (const [reason, why] of cases) {
+      h.whisper.mockRejectedValueOnce(new ApiRequestError(422, "whisper_not_accepted", "x", reason));
+      expect(await whisperCallAction(T, C, "Tell them the price is 500")).toEqual({ ok: false, error: "not_accepted", why });
+    }
+  });
   it("says the API's refusals in closed words", async () => {
     h.whisper.mockRejectedValueOnce(new ApiRequestError(409, "call_not_here", "x"));
     expect(await whisperCallAction(T, C, "Hi")).toEqual({ ok: false, error: "not_here" });
@@ -100,3 +108,51 @@ describe("Whisper", () => {
     await expect(whisperCallAction(T, C, "Hi")).rejects.toThrow("redirect:/login");
   });
 });
+
+describe("Report a complaint (call compliance)", () => {
+  const ANSWER = { id: "c1", complaints10d: 3, warn: true, paused: false };
+  beforeEach(() => {
+    h.complaint.mockReset().mockResolvedValue(ANSWER);
+    h.tenant.mockResolvedValue({ role: "owner" });
+  });
+  it("Owner and Admin record it for THIS call with the person's own token; the calls page is read again", async () => {
+    expect(await reportComplaintAction(T, C, "regulator")).toEqual({ ok: true, answer: ANSWER });
+    expect(h.complaint).toHaveBeenCalledWith("tok", T, "regulator", C); // (the kind and the call, once)
+    expect(h.revalidate).toHaveBeenCalledWith(`/app/tenants/${T}/calls`);
+    h.tenant.mockResolvedValue({ role: "admin" });
+    expect((await reportComplaintAction(T, C, "to_business")).ok).toBe(true);
+  });
+  it("Sales and Viewers, a bad id, a bad kind and the screens off are refused before any request", async () => {
+    for (const role of ["sales", "viewer"]) {
+      h.tenant.mockResolvedValue({ role });
+      expect(await reportComplaintAction(T, C, "regulator")).toEqual({ ok: false, error: "forbidden" });
+    }
+    h.tenant.mockResolvedValue({ role: "owner" });
+    expect(await reportComplaintAction(T, "../x", "regulator")).toEqual({ ok: false, error: "invalid" });
+    expect(await reportComplaintAction(T, C, "angry")).toEqual({ ok: false, error: "invalid" });
+    vi.stubEnv("DESIGN_V6", "");
+    expect(await reportComplaintAction(T, C, "regulator")).toEqual({ ok: false, error: "not_available" });
+    expect(h.complaint).not.toHaveBeenCalled();
+  });
+  it("a server error or a lost connection is UNCONFIRMED (it may have been recorded and a second press would count twice); a refusal that recorded nothing is its own word", async () => {
+    for (const e of [new ApiRequestError(500, "boom", "x"), new ApiRequestError(503, "x", "x"), new Error("network")]) {
+      h.complaint.mockRejectedValueOnce(e);
+      expect(await reportComplaintAction(T, C, "regulator")).toEqual({ ok: false, error: "unconfirmed" });
+    }
+    h.complaint.mockRejectedValueOnce(new ApiRequestError(422, "invalid", "x"));
+    expect(await reportComplaintAction(T, C, "regulator")).toEqual({ ok: false, error: "invalid" });
+    h.complaint.mockRejectedValueOnce(new ApiRequestError(403, "forbidden", "x"));
+    expect(await reportComplaintAction(T, C, "regulator")).toEqual({ ok: false, error: "forbidden" });
+    h.complaint.mockRejectedValueOnce(new ApiRequestError(404, "not_found", "x"));
+    expect(await reportComplaintAction(T, C, "regulator")).toEqual({ ok: false, error: "not_available" });
+    h.complaint.mockRejectedValueOnce(new ApiRequestError(403, "workspace_read_only", "x"));
+    expect(await reportComplaintAction(T, C, "regulator")).toEqual({ ok: false, error: "read_only" });
+    h.complaint.mockRejectedValueOnce(new ApiRequestError(409, "other", "x"));
+    expect(await reportComplaintAction(T, C, "regulator")).toEqual({ ok: false, error: "refused" });
+  });
+  it("a signed-out person goes to the sign-in page", async () => {
+    h.tenant.mockRejectedValueOnce(new ApiAuthError("x"));
+    await expect(reportComplaintAction(T, C, "regulator")).rejects.toThrow("redirect:/login");
+  });
+});
+

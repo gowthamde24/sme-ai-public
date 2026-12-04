@@ -4,9 +4,10 @@ import * as React from "react";
 
 import type { CallLang } from "@/lib/assistant/types";
 import { introduceProblem, type IntroduceAs } from "@/lib/talk-training/introduce";
-import { BASE_TONES, EXAMPLE_LANGS, SPEAK_LANGS, STYLES, type ExampleLang, type HowSpeaks, type SpeakLang, type SpeaksChange, type SpeakStyle, type SpeakTone } from "@/lib/talk-training/speaks";
+import { BASE_TONES, EXAMPLE_LANGS, SPEAK_LANGS, STYLES, type CallerAddressChoice, type ExampleLang, type HowSpeaks, type SpeakLang, type SpeaksChange, type SpeakStyle, type SpeakTone } from "@/lib/talk-training/speaks";
 import { exampleLine } from "@/lib/talk-training/speaks-examples";
 
+import { CallerAddressField } from "../my-assistant/CallerAddressField";
 import { alertBox, btnMain, checkRow, fieldHelp, noteBox, okBox } from "../ui";
 import type { Say } from "../words";
 import { IntroduceAsField } from "./IntroduceAsField";
@@ -18,17 +19,19 @@ const hearBtn = "mt-2 inline-flex min-h-11 items-center rounded-md border border
 export type SpeaksOut = { ok: true; data: HowSpeaks } | { ok: false; error: string };
 export type SpeaksPanel = { initial: HowSpeaks; /** the test mode (made-up choices kept in this browser): the panel says so */ demo: boolean; save: (change: SpeaksChange) => Promise<SpeaksOut>; /** the written promise, as the API words it (needed to turn the AI mention off; without it the switch can only be turned on) */ promise?: () => Promise<{ ok: true; data: import("@/lib/talk-training/ai-undertaking").AiUndertaking } | { ok: false; error: string }> };
 
-export type Draft = { tone: SpeakTone; words: Record<SpeakLang, { style: SpeakStyle }>; introduceAs: IntroduceAs };
+export type Draft = { tone: SpeakTone; words: Record<SpeakLang, { style: SpeakStyle }>; introduceAs: IntroduceAs; /** absent where the API has no such setting */ callerAddress?: CallerAddressChoice };
 export const draftOf = (h: HowSpeaks): Draft => ({
   tone: h.tone.value,
   words: Object.fromEntries(SPEAK_LANGS.map((l) => [l, { style: h.words[l].style }])) as Draft["words"],
   introduceAs: { kind: h.introduceAs.kind, text: h.introduceAs.text },
+  ...(h.callerAddress ? { callerAddress: h.callerAddress.value } : {}),
 });
 
 /** What changed since the last saved answer: only that is sent (the contract: a key left out is not changed). Nothing changed = null. */
 export function changeOf(from: HowSpeaks, d: Draft): SpeaksChange | null {
   const c: SpeaksChange = {};
   if (d.tone !== from.tone.value) c.tone = d.tone;
+  if (from.callerAddress && d.callerAddress && d.callerAddress !== from.callerAddress.value) c.callerAddress = d.callerAddress;
   for (const l of SPEAK_LANGS) {
     const a = from.words[l];
     const b = d.words[l];
@@ -186,6 +189,8 @@ export function HowAssistantSpeaks({ t, langNames, business, off, panel, securit
         {hearButton("words")}
         {example("words")}
       </fieldset>
+
+      {state.callerAddress && d.callerAddress ? <CallerAddressField t={t} value={d.callerAddress} canEdit={!off} saving={busy} onChange={(callerAddress) => touch({ ...d, callerAddress })} /> : null}
 
       <IntroduceAsField t={t} value={d.introduceAs} off={off} business={business} ownerName={state.introduceAs.ownerName} onChange={(introduceAs) => touch({ ...d, introduceAs })} />
 

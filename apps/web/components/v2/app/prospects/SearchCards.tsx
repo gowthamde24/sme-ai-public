@@ -24,7 +24,6 @@ export function GoogleMark() {
 /** `onCancel` absent: no Cancel button (a salesperson in the chat, who cannot cancel a search). */
 export function PlanCard({ search, words, canApprove, busy, onOk, onCancel }: { search: Search; words: Words; canApprove: boolean; busy: boolean; onOk: () => void; onCancel?: () => void }) {
   const t = makeT(words);
-  const cost = rupees(search.estCostPaise);
   return (
     <div className="flex flex-col gap-3 rounded-xl bg-surface-2 p-3 sm:p-4" data-plan-card="">
       <div className="flex flex-wrap items-center gap-2">
@@ -39,8 +38,12 @@ export function PlanCard({ search, words, canApprove, busy, onOk, onCancel }: { 
         <dd>{search.area ?? t("lf.plan.area.none")}</dd>
         <dt>{t("lf.plan.max")}</dt>
         <dd>{t("lf.plan.max.n", { n: search.maxResults })}</dd>
-        <dt>{t("lf.plan.cost")}</dt>
-        <dd className="tabular-nums">{search.costIsEstimate ? t("lf.plan.cost.estimate", { amount: cost }) : cost}</dd>
+        {search.pricePaise === undefined ? null : (
+          <>
+            <dt>{t("lf.plan.cost")}</dt>
+            <dd className="tabular-nums">{search.pricePaise === 0 ? t("lf.plan.cost.free") : rupees(search.pricePaise)}</dd>
+          </>
+        )}
         {search.searchesLeftToday !== null ? (
           <>
             <dt>{t("lf.plan.left")}</dt>
@@ -86,10 +89,10 @@ export function ResultCard({ search, words, base, demo = false }: { search: Sear
         {demo && search.provider === "fixture" ? <span className={pillClass("info")}>{t("lf.demo")}</span> : null}
         {search.attribution ? <GoogleMark /> : null}
       </div>
-      <p className="text-base">{t("lf.result.line", n)}</p>
-      {n.needs_owner > 0 ? (
-        <Link href={`${base}/retailers?status=needs_owner`} className="inline-flex min-h-11 items-center font-semibold underline">
-          {t("lf.result.show")}
+      <p className="text-base">{t("lf.result.found", { n: n.new })}</p>
+      {n.new > 0 ? (
+        <Link href={`${base}/retailers`} className="inline-flex min-h-11 items-center font-semibold underline">
+          {t("lf.result.open")}
         </Link>
       ) : null}
     </div>

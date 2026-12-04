@@ -1,0 +1,9 @@
+{
+ "note": "The languages the product serves for REAL calls (te, hi, kn, en). Samples in any other language are shown as 'Coming soon: not available for live calls yet' and marked Draft, whatever the manifest says. A person adds a language here when the product ships it.",
+ "live": [
+  "te",
+  "hi",
+  "kn",
+  "en"
+ ]
+}

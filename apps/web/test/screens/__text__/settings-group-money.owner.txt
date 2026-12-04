@@ -1,0 +1,13 @@
+# Money
+What you have, what you pay and where the invoices are. Nothing here is charged without you.
+{label="Where things stand"}
+- Balance Could not be read just now. [Add credits](/app/tenants/22222222-2222-2222-2222-222222222222/billing)
+- Plan Could not be read just now. [Change](/app/tenants/22222222-2222-2222-2222-222222222222/billing)
+- Statement [Open](/app/tenants/22222222-2222-2222-2222-222222222222/billing?tab=statement)
+- Billing details [Change](/app/tenants/22222222-2222-2222-2222-222222222222/billing?tab=details)
+summary: More (3)
+{label="More settings"}
+- [Invoices Every invoice, to open or print](/app/tenants/22222222-2222-2222-2222-222222222222/billing?tab=statement)
+- [Check my payments If you paid and the credits have not shown](/app/tenants/22222222-2222-2222-2222-222222222222/billing?tab=statement)
+- [The whole Credits and billing page Spending by employee, plans, auto top-up and more](/app/tenants/22222222-2222-2222-2222-222222222222/billing)
+[Back to Settings](/app/tenants/22222222-2222-2222-2222-222222222222/settings)

@@ -58,7 +58,8 @@ def test_a_snapshot_never_writes_a_phone_number_or_a_key_like_value() -> None:
 def test_the_declared_files_of_staging_exist_hold_no_number_and_the_script_checks_them_before_a_deploy(which: str) -> None:
     text = (DEPLOY / "settings" / "staging" / f"{which}.env").read_text(encoding="utf-8")
     parsed = drift.parse_declared(text)
-    assert parsed and not any(v.isdigit() and len(v) >= 10 for v in parsed.values()), "no phone number in git"
+    # (a Meta APP id is a long public number that every sign-in address shows: it is not a phone number, and this one name is the only exception)
+    assert parsed and not any(v.isdigit() and len(v) >= 10 for k, v in parsed.items() if k != "META_LEADS_APP_ID"), "no phone number in git"
     assert not any("sb_publishable" in v for v in parsed.values())
     staging = (DEPLOY / "staging.sh").read_text(encoding="utf-8")
     assert "drift.py check staging" in staging and "for resource in web worker" in staging

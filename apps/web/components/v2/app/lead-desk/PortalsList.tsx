@@ -18,7 +18,7 @@ export const messageFor = (askText: string, address: string | null): string => (
  * it on, we cannot) and has one button, "Copy message": the short text to send that team, with the shop's own lead address written in when this page holds it (it is shown once, so a page that does not hold it keeps the API's pointer).
  * Nothing is drawn when the list cannot be read.
  */
-export function PortalsList({ words, post, address }: { words?: Words; post: CardsPost; address: string | null }) {
+export function PortalsList({ words, post, address, hideTitle = false }: { words?: Words; post: CardsPost; address: string | null; /** the caller shows the title (a fold's summary) */ hideTitle?: boolean }) {
   const t = makeT(words);
   const [portals, setPortals] = React.useState<Portal[] | null>(null);
   const [copied, setCopied] = React.useState<string | null>(null);
@@ -36,7 +36,7 @@ export function PortalsList({ words, post, address }: { words?: Words; post: Car
   if (!portals || portals.length === 0) return null;
   return (
     <section className="flex flex-col gap-2" data-part="portals" aria-labelledby="sc-portals-h">
-      <h4 id="sc-portals-h" className="m-0 text-[15px] font-semibold text-ink">{t("sc.portals.title")}</h4>
+      {hideTitle ? <h4 id="sc-portals-h" className="sr-only">{t("sc.portals.title")}</h4> : <h4 id="sc-portals-h" className="m-0 text-[15px] font-semibold text-ink">{t("sc.portals.title")}</h4>}
       <p className="m-0 text-sm text-muted">{t("sc.portals.how")}</p>
       <ul className="m-0 flex list-none flex-col divide-y divide-line border-y border-line p-0">
         {portals.map((p) => (

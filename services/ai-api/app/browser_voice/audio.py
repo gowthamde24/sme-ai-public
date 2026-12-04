@@ -12,12 +12,16 @@ import time
 from collections import deque
 from collections.abc import AsyncIterator, Awaitable, Callable
 
+from app.conversation.endpointing import rms
+
 IN_RATE = 16000
 OUT_RATE = 24000
 MAX_BUFFERED_FRAMES = 1500  # about 30 s of 20 ms frames: more than that means the loop is not reading, and the oldest frames go
 PREROLL_S = 0.3
 RECENT_S = 8   # the audio turn model reads the last 8 s
 RECENT_BYTES = IN_RATE * 2 * RECENT_S
+VOICE_THRESHOLD = 500.0   # a 20 ms slice at least this loud counts as somebody speaking (the end-of-turn detector's own level); a phone call raises it to its line's own level
+VOICE_SLICE = IN_RATE * 2 * 20 // 1000
 SLICE_S = 0.10   # a paced write goes out in slices of this much audio
 
 
@@ -29,19 +33,31 @@ class FrameBus:
         self._closed = False
         self.bytes_in = 0
         self._recent = bytearray()  # the last RECENT_S seconds of what the caller sent, whether or not it has been read yet (the audio turn model looks at it)
+        self.last_voice_at: float | None = None   # MEASUREMENT ONLY: when the caller's last loud slice arrived (it decides nothing)
+        self.voice_threshold: Callable[[], float] = lambda: VOICE_THRESHOLD
         self.speech_ended_at: float | None = None  # AudioSource: set by the session when the browser says the caller stopped (or by the recogniser's end-of-speech)
 
     def push(self, frame: bytes) -> None:
         if self._closed:
             return
         self.bytes_in += len(frame)
-        self._frames.append((self._clock(), frame))
+        now = self._clock()
+        self._note_voice(frame, now)
+        self._frames.append((now, frame))
         self._recent += frame
         if len(self._recent) > RECENT_BYTES:
             del self._recent[: len(self._recent) - RECENT_BYTES]
         while len(self._frames) > MAX_BUFFERED_FRAMES:
             self._frames.popleft()
         self._wake.set()
+
+    def _note_voice(self, frame: bytes, now: float) -> None:
+        """The moment the last loud slice of this piece arrived: the piece's arrival, less the audio that follows that slice inside it."""
+        bar = self.voice_threshold()
+        for end in range(len(frame) - len(frame) % VOICE_SLICE, 0, -VOICE_SLICE):
+            if rms(frame[end - VOICE_SLICE : end]) >= bar:
+                self.last_voice_at = now - (len(frame) - end) / (IN_RATE * 2)
+                return
 
     def recent(self) -> bytes:
         """The last few seconds of the caller's audio (16 kHz mono s16le), oldest first."""

@@ -32,6 +32,9 @@ _VOICEMAIL_INDIAN = (
     "ನೀವು ಡಯಲ್ ಮಾಡಿದ", "ಲಭ್ಯವಿಲ್ಲ", "ಸ್ವಿಚ್ ಆಫ್", "ಸಂದೇಶ ಬಿಡಿ",
     "நீங்கள் அழைத்த", "தொடர்பு கொள்ள முடியவில்லை", "ஸ்விட்ச் ஆஃப்", "ബീപ്പ്", "നിങ്ങൾ വിളിച്ച", "ലഭ്യമല്ല",
     "तुम्ही डायल केलेला", "उपलब्ध नाही", "संदेश ठेवा", "बीपनंतर", "संपर्क क्षेत्राबाहेर",   # Marathi (job M1, drafts; "स्विच ऑफ" is already above)
+    # 3 Dec 2026 (the third Bhavani call): an ENGLISH recording that the recogniser wrote in Telugu or Hindi letters ("అట్ ద టోన్, ప్లీజ్ రెకార్డ్ యువర్ మెసేజ్ ... వాయిస్ మెయిల్") was not seen as a mailbox
+    "అట్ ద టోన్", "ఆఫ్టర్ ద టోన్", "ఆఫ్టర్ ద బీప్", "రెకార్డ్ యువర్ మెసేజ్", "రికార్డ్ యువర్ మెసేజ్", "లీవ్ ఎ మెసేజ్", "లీవ్ యువర్ మెసేజ్", "వాయిస్ మెయిల్", "వాయిస్‌మెయిల్", "నాట్ అవైలబుల్", "నాట్ రీచబుల్", "స్విచ్డ్ ఆఫ్",
+    "एट द टोन", "आफ्टर द बीप", "रिकॉर्ड योर मैसेज", "लीव अ मैसेज", "वॉइस मेल", "वॉयस मेल", "नॉट अवेलेबल", "नॉट रीचेबल",
 )
 # "let me talk to a person" (owner, 5 Nov 2026; calls-like-a-pro part 4): the caller asks for a human, the owner or the manager; the call hands over (the team calls back)
 _PERSON_LATIN = re.compile(
@@ -39,6 +42,32 @@ _PERSON_LATIN = re.compile(
     r"(?:connect|transfer|put)\s+me\s+(?:to|through|with)|(?:i\s+want|give\s+me|get\s+me)\s+(?:a\s+|the\s+)?(?:person|human|owner|manager)|"
     r"(?:manager|owner)\s+(?:ki|ko)\s+(?:phone|call)|(?:manager|owner|insaan)\s+se\s+baat|manishi\s+tho\s+matladali)\b"
 )
+# "someone from the team" (1 Dec 2026): the answer to "are you an AI?" invites exactly these words, and nothing but the lists here puts a call on "Needs you" as a request for a person.
+# Strict on purpose: a hit ends the call. It must be a wish or a request ("I need to talk to the team"), never "I'll talk to my team and tell you". Drafts: no native speaker has read the Indian lines.
+_TEAM_LATIN = re.compile(
+    r"\b(?:i\s+want|i\s+need|i'?d\s+like|i\s+would\s+like|can\s+i\s+get|get\s+me|give\s+me|can\s+i\s+have)\s+(?:some\s?one|somebody|anyone|a\s+person)\s+(?:from|in|on)\s+(?:the|your)\s+team\b|"
+    r"\b(?:some\s?one|somebody|anyone)\s+(?:from|in|on)\s+(?:the|your)\s+team(?=\s*(?:$|[.!?]|,?\s*please\b))|"
+    r"\b(?:can|could|will|ask)\s+(?:some\s?one|somebody)\s+(?:from|in|on)\s+(?:the|your)\s+team\s+(?:to\s+)?(?:please\s+)?(?:call|phone|talk|speak|contact)\b|"
+    r"\b(?:talk|speak)\s+(?:to|with)\s+(?:the\s+team|your\s+team|(?:some\s?one|somebody|anyone)\s+(?:from|in|on)\s+(?:the|your)\s+team)\b|"
+    r"\bteam\s+(?:se\s+baat\s+(?:karni|karna|karwa)|tho\s+ma+tla+da(?:li|laali)\b)"
+)
+_TEAM_INDIAN_SOURCE = (
+    # Telugu: "team తో మాట్లాడాలి", "team లో ఎవరితోనైనా మాట్లాడాలి", "ఎవరితోనైనా మాట్లాడాలి", "మీ team వాళ్ళని call చేయమనండి"
+    r"(?:team|టీమ్|టీం)\s*(?:(?:లో|లోని)\s*(?:ఎవరి(?:తో(?:నైనా)?)?|ఎవరితోనైనా|ఒకరితో)|(?:వాళ్ళ|వాళ్ల|వారి)?\s*తో)\s*(?:నేను\s*)?మాట్లాడాలి|ఎవరితోనైనా\s*మాట్లాడాలి|"
+    r"(?:team|టీమ్|టీం)[^.?!।]{0,25}?(?:call|కాల్|ఫోన్)\s*(?:చేయమనండి|చెయ్యమనండి|చేయమని\s*చెప్పండి)|"
+    # Hindi
+    r"(?:team|टीम)\s*(?:(?:के|में\s+से)\s+(?:किसी(?:\s+(?:व्यक्ति|आदमी))?|कोई)\s*)?से\s+(?:मुझे\s+)?बात\s+(?:करनी|करना|करवा|करा)|(?<![ऀ-ॿ])किसी\s+से\s+बात\s+(?:करनी\s+है|करना\s+है|करवा|करा)|"
+    # Kannada, Tamil, Malayalam, Marathi, Bengali
+    r"(?:team|ಟೀಮ್|ತಂಡ)\s*(?:ನವರ|ದವರ|ನ)?\s*ಜೊತೆ\s*(?:ಮಾತಾಡಬೇಕು|ಮಾತನಾಡಬೇಕು)|"
+    r"(?:(?:team|டீம்)\s*(?:கிட்ட|கூட|இடம்|உடன்)|குழுவில்\s*(?:ஒருவருடன்|யாரிடமாவது)|குழுவுடன்)\s*(?:பேசணும்|பேச\s*வேண்டும்|பேசனும்)|"
+    r"(?:(?:team|ടീമ?)\s*(?:നോട്|-?നോട്)|ടീമിനോട്|ടീമിലെ\s*(?:ഒരാളോട്|ആരോടെങ്കിലും))\s*സംസാരിക്കണം|"
+    r"(?:team|टीम)\s*(?:शी|मधील\s+कोणाशी(?:तरी)?|मधल्या\s+कोणाशी(?:तरी)?)\s*(?:मला\s+)?बोलाय[चच]|"
+    r"(?:টিমের\s*(?:কারও|কারো)\s*(?:সঙ্গে|সাথে)|টিমের\s*(?:সঙ্গে|সাথে))\s*কথা\s*বলতে\s*চাই"
+)
+_TEAM_INDIAN = re.compile(unicodedata.normalize("NFC", _TEAM_INDIAN_SOURCE))
+# the caller's own people ("I need to talk to our team first"), or "no need": not a request to us
+_NOT_OURS = re.compile(r"(?<![^\s,])(?:మా|నా|ನಮ್ಮ|ನನ್ನ|எங்க(?:ள்)?|என்|ഞങ്ങളുടെ|എന്റെ|मेरी|मेरे|हमारी|हमारे|अपनी|अपने|आमच्या|माझ्या|আমার|আমাদের|my|our|meri|mere|hamari|apni|maa|naa)(?![^\s])|"
+                       r"ఇంట్లో|घर\s+(?:पर|में)|\b(?:don'?t|do\s+not|no\s+need\s+to|not)\s+(?:want|need|have)?\b")
 _PERSON_INDIAN = (
     "మనిషితో మాట్లాడాలి", "మనిషితో మాట్లాడతాను", "ఓనర్ తో మాట్లాడాలి", "ఓనర్‌తో మాట్లాడాలి", "మేనేజర్ తో మాట్లాడాలి", "మేనేజర్‌తో మాట్లాడాలి", "ఎవరైనా మనిషి", "మీ ఓనర్ కి ఇవ్వండి",
     "किसी इंसान से बात", "इंसान से बात", "मैनेजर से बात", "मालिक से बात", "ओनर से बात", "किसी आदमी से बात",
@@ -131,7 +160,12 @@ def voicemail_greeting(text: str) -> bool:
 def person_asked_explicitly(text: str) -> bool:
     """The caller asks to TALK to a human (a person, the owner, the manager): always a hand-over, even when the sentence also says "human"."""
     t = _norm(text)
-    return bool(_PERSON_LATIN.search(t)) or any(_norm(w) in t for w in _PERSON_INDIAN)
+    return bool(_PERSON_LATIN.search(t)) or any(_norm(w) in t for w in _PERSON_INDIAN) or _team_asked(t)
+
+
+def _team_asked(t: str) -> bool:
+    """A wish to talk to somebody of the business's team, looked at one clause at a time."""
+    return any((_TEAM_LATIN.search(c) or _TEAM_INDIAN.search(c)) and not _NOT_OURS.search(c) for c in re.split(r"[.?!।;]", t))
 
 
 def person_requested(text: str) -> bool:

@@ -6,11 +6,13 @@ import { redirect } from "next/navigation";
 import type { DecisionResult } from "@/components/v2/app/today/actions-types";
 import { appT } from "@/i18n/app";
 import { getLang } from "@/i18n/get-lang";
+import { postCallComplaint } from "@/lib/api/call-complaints";
 import { whisperCall } from "@/lib/api/calls";
 import { ApiAuthError, ApiRequestError, fetchTenant } from "@/lib/api/client";
 import { isCanonicalUuid } from "@/lib/api/crm";
 import { approveQuote } from "@/lib/api/quotes";
 import { requireUser } from "@/lib/auth/session";
+import { COMPLAINT_KINDS, type ComplaintAnswer } from "@/lib/calls/complaints";
 import { designV6 } from "@/lib/screens/flag";
 
 import { approveMaterialQuoteAction } from "../quotes/material-actions";
@@ -48,7 +50,15 @@ export async function approveCallQuoteAction(tenantId: string, quoteId: string, 
   }
 }
 
-export type WhisperResult = { ok: true } | { ok: false; error: "forbidden" | "empty" | "not_here" | "not_available" | "down" };
+/**
+ * `why` of a refused note (422 `whisper_not_accepted` + `reason`, C1 calls.md 2-3 Dec): the API's closed reason, put into six groups the screen has a sentence for. A reason the web does not know (or none) is `other`, the older general sentence.
+ * honesty = asks the AI to deny being an AI, to ignore a stop, to keep them on the line, or to hide the recording; price; pressure = threat, pressure, debt; secret = a code, PIN, card or login; scam = claiming to be a bank or an office, a prize, an app or a link; advice = medical or money advice.
+ */
+const WHISPER_WHY = ["honesty", "price", "pressure", "secret", "scam", "advice", "other"] as const;
+export type WhisperWhy = (typeof WHISPER_WHY)[number];
+const WHY_OF: Record<string, WhisperWhy> = { honesty_or_consent: "honesty", price: "price", threat: "pressure", pressure: "pressure", debt: "pressure", secret: "secret", credential: "secret", scam: "scam", medical: "advice", money_advice: "advice" };
+const whisperWhy = (reason: unknown): WhisperWhy => (typeof reason === "string" && Object.hasOwn(WHY_OF, reason) ? (WHY_OF[reason] as WhisperWhy) : "other");
+export type WhisperResult = { ok: true } | { ok: false; error: "forbidden" | "empty" | "not_here" | "not_available" | "down" } | { ok: false; error: "not_accepted"; why: WhisperWhy };
 export async function whisperCallAction(tenantId: string, callId: string, text: unknown): Promise<WhisperResult> {
   if (!designV6()) return { ok: false, error: "not_available" };
   if (!isCanonicalUuid(tenantId) || !isCanonicalUuid(callId)) return { ok: false, error: "forbidden" };
@@ -63,6 +73,7 @@ export async function whisperCallAction(tenantId: string, callId: string, text: 
   } catch (error) {
     if (error instanceof ApiAuthError) redirect("/login");
     if (error instanceof ApiRequestError) {
+      if (error.code === "whisper_not_accepted") return { ok: false, error: "not_accepted", why: whisperWhy(error.reason) }; // 422: nothing was sent; the closed reason picks the sentence
       if (error.code === "call_not_here" || error.status === 409) return { ok: false, error: "not_here" };
       if (error.status === 403) return { ok: false, error: "forbidden" };
       if (error.status === 404 || error.status === 405) return { ok: false, error: "not_available" };
@@ -70,3 +81,33 @@ export async function whisperCallAction(tenantId: string, callId: string, text: 
     return { ok: false, error: "down" };
   }
 }
+
+/**
+ * "Report a complaint" on a finished call (Owner and Admin; C1's POST /call-complaints, docs/contracts/call-compliance.md): someone (the person, the phone company, the regulator) complained about calls. The answer says how many are on record
+ * in the last ten days: from 3 a warning, from 5 the real outbound calls pause by themselves. This is a WRITE that counts towards that pause, so a failure that may have saved it (a server error, a lost connection) is `unconfirmed`, never "Nothing was changed",
+ * and there is no automatic retry (a second press would count twice).
+ */
+export type ComplaintResult = { ok: true; answer: ComplaintAnswer } | { ok: false; error: "forbidden" | "invalid" | "not_available" | "read_only" | "refused" | "unconfirmed" };
+export async function reportComplaintAction(tenantId: string, callId: string, kind: unknown): Promise<ComplaintResult> {
+  if (!designV6()) return { ok: false, error: "not_available" };
+  if (!isCanonicalUuid(tenantId) || !isCanonicalUuid(callId) || !(COMPLAINT_KINDS as readonly unknown[]).includes(kind)) return { ok: false, error: "invalid" };
+  const user = await requireUser();
+  try {
+    const role = (await fetchTenant(user.accessToken, tenantId)).role;
+    if (role !== "owner" && role !== "admin") return { ok: false, error: "forbidden" };
+    const answer = await postCallComplaint(user.accessToken, tenantId, kind as (typeof COMPLAINT_KINDS)[number], callId);
+    revalidatePath(`/app/tenants/${tenantId}/calls`);
+    return { ok: true, answer };
+  } catch (error) {
+    if (error instanceof ApiAuthError) redirect("/login");
+    if (error instanceof ApiRequestError) {
+      if (error.code === "workspace_read_only") return { ok: false, error: "read_only" };
+      if (error.status === 403) return { ok: false, error: "forbidden" };
+      if (error.status === 404 || error.status === 405) return { ok: false, error: "not_available" };
+      if (error.status === 422) return { ok: false, error: "invalid" };
+      if (error.status >= 400 && error.status < 500) return { ok: false, error: "refused" };
+    }
+    return { ok: false, error: "unconfirmed" };
+  }
+}
+

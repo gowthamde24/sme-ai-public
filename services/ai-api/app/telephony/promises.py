@@ -22,6 +22,9 @@ SAFE = {
     "te": {"respectful": "అది నేను ఈ కాల్ లో చేయలేనండీ.", "friendly": "అది నేను ఈ కాల్ లో చేయలేను.", "casual": "అది నేను ఈ కాల్ లో చేయలేను."},
     "hi": {t: "यह मैं इस कॉल में नहीं कर सकती।" for t in tone_mod.TONES},
     "kn": {t: "ಅದನ್ನು ನಾನು ಈ ಕಾಲ್‌ನಲ್ಲಿ ಮಾಡಲಾಗುವುದಿಲ್ಲ." for t in tone_mod.TONES},
+    "ta": {t: "அதை இந்த கால்ல என்னால செய்ய முடியாது." for t in tone_mod.TONES},
+    "ml": {t: "അത് ഈ കോളിൽ എനിക്ക് ചെയ്യാൻ കഴിയില്ല." for t in tone_mod.TONES},
+    "mr": {t: "ते मी या कॉलमध्ये करू शकत नाही." for t in tone_mod.TONES},
 }
 
 _TEAM_EN = r"(?:our|the|my)\s+(?:team|staff|people|colleagues?|manager|owner|sales\s*team)|someone|somebody|a\s+(?:person|colleague|team\s*member)|we|they|he|she"
@@ -40,9 +43,9 @@ _PATTERNS: tuple[tuple[str, re.Pattern[str]], ...] = tuple(
         ("callback", r"(?:మా\s*(?:టీమ్|team|స్టాఫ్|వాళ్ళు|వాళ్లు|ఓనర్|owner)|team|టీమ్|వాళ్ళు|వాళ్లు|ఎవరైనా)[^.?!]{0,40}(?:call|కాల్|ఫోన్|సంప్రదిస్|మాట్లాడ|మెసేజ్|message)[^.?!]{0,20}(?:చేస్తా|చేస్తారు|చేస్తాం|చేస్తాడు|చేస్తుంది|చేయిస్తా|పెడతా|పెడతారు|చేస్తాను|చేయిస్తాను|మాట్లాడతా|సంప్రదిస్తా)"),
         ("callback", r"(?:తిరిగి|మళ్ళీ|మళ్లీ|call\s*back|కాల్\s*బ్యాక్)[^.?!]{0,25}(?:call|కాల్|ఫోన్)?[^.?!]{0,15}(?:చేస్తా|చేస్తారు|చేస్తాం|చేస్తాను)"),
         ("note", r"(?:note|నోట్|రాసు|రాస్తా|రాసుకు)[^.?!]{0,25}(?:చేసుకుంటా|చేసుకుంటాను|చేసుకుంటాం|చేస్తా|చేస్తాను|పెట్టుకుంటా|పెట్టుకుంటాను|కుంటా|చేసి\s*పెడతా|వేసుకుంటా)"),
-        ("pass_on", r"(?:మీ\s*(?:నంబర్|number|నెంబర్|details|డిటైల్స్|పేరు|message|మెసేజ్)|ఆ\s*విషయం|ఈ\s*విషయం|ఈ\s*details)[^.?!]{0,30}(?:ఇస్తా|ఇస్తాను|ఇస్తాం|షేర్|share|పంపిస్తా|పంపుతా|పంపిస్తాను|పాస్|pass|చెప్తా|చెబుతా|చెప్తాను|చెప్పేస్తా|ఫార్వర్డ్|forward)"),
+        ("pass_on", r"(?:మీ\s*(?:నంబర్|number|నెంబర్|details|డిటైల్స్|పేరు|message|మెసేజ్)|ఆ\s*విషయం|ఈ\s*విషయం|ఈ\s*details)[^.?!]{0,30}(?:(?:ఇస్తా|పంపిస్తా|పంపుతా|చెప్తా|చెబుతా|చెప్పేస్తా)(?:ను|ం|ము)?(?![\u0C00-\u0C7F])|షేర్|share|పాస్|pass|ఫార్వర్డ్|forward)"),   # (1 Dec 2026: not the question forms "చెప్తారా?", "ఇస్తారా?": asking for a name or a number is no promise)
         ("pass_on", r"(?:టీమ్|team|ఓనర్|owner)(?:కి|కు|తో|ke)?[^.?!]{0,25}(?:చెప్తా|చెబుతా|చెప్తాను|చెప్పేస్తా|ఇస్తా|పంపిస్తా|పాస్\s*చేస్తా|తెలియజేస్తా)"),
-        ("arrange", r"(?:arrange|book|confirm|ఏర్పాటు|బుక్|కన్ఫర్మ్|confirm)[^.?!]{0,20}(?:చేస్తా|చేస్తాను|చేస్తాం|చేయిస్తా|చేయిస్తాను|చేసి\s*పెడతా|చేసి\s*పెడతాను)"),
+        ("arrange", r"(?:arrange|book|confirm|ఏర్పాటు|బుక్|కన్ఫర్మ్|confirm)[^.?!]{0,20}(?:చేస్తా|చేయిస్తా|చేసి\s*పెడతా)(?:ను|ం|ము)?(?![\u0C00-\u0C7F])"),   # (1 Dec 2026: not "చేస్తారా?")
         ("ask_number", r"(?:ఈ\s*నంబర్|ఈ\s*number|ఈ\s*నెంబర్|మీ\s*నంబర్)[^.?!]{0,20}(?:కి|కే|లో|కు)?[^.?!]{0,15}(?:call|కాల్|ఫోన్)[^.?!]{0,15}(?:చేయమంటారా|చేయమంటావా|చేయొచ్చా|చేయాలా|చేయమంటారు|చేయనా)"),
         # ---- giving up the goal (owner, 11 Nov 2026: "మీ సౌకర్యం ఎలాగో అలాగే ఉండండి"): not a promise, but a goal call never tells the person to carry on as they please
         ("gives_up", r"(?:మీ\s*సౌకర్యం|మీ\s*ఇష్టం|మీకు\s*ఎలా\s*వీలైతే)[^.?!]{0,20}(?:ఉండండి|చేయండి|ఉండొచ్చు|చేసుకోండి)"),
@@ -61,6 +64,60 @@ _PATTERNS: tuple[tuple[str, re.Pattern[str]], ...] = tuple(
 
 def _norm(text: str) -> str:
     return unicodedata.normalize("NFC", text).replace("‌", "").replace("‍", "")
+
+
+# "I'll ask and tell you", "they will get back to you": what an INCOMING call may say about a question it cannot answer. Saying it creates a to-do for the business (follow_up_owed below).
+_ASK_AND_TELL = tuple(re.compile(rx, re.IGNORECASE | re.DOTALL) for rx in (
+    r"\b(?:ask|check\s+with|confirm\s+with)\b[^.?!]{0,30}\b(?:and|then)\b[^.?!]{0,20}\b(?:tell|let\s+you\s+know|get\s+back|inform)\b",
+    r"\b(?:will|'ll|shall)\b[^.?!]{0,20}\b(?:get\s+back\s+to\s+you|let\s+you\s+know)\b",
+    r"(?:అడిగి|కనుక్కుని|తెలుసుకుని|చూసి)\s*(?:మీకు\s*)?(?:చెప్తా|చెబుతా|చెప్తాం|చెబుతాం|చెప్తాను|చెబుతాను|చెప్తారు|చెబుతారు)",
+    r"(?:పూछ|पूछ|पता)\s*(?:कर|के)[^.?!।]{0,20}(?:बता|बताऊ|बताएं|बताएँ|बताएंगे)",
+    r"(?:ಕೇಳಿ|ತಿಳಿದುಕೊಂಡು)\s*(?:ನಿಮಗೆ\s*)?(?:ಹೇಳ|ತಿಳಿಸ)",
+    r"(?:கேட்டு|விசாரித்து)[^.?!]{0,15}(?:சொல்|தெரிவிக்)",
+    r"(?:ചോദിച്ച്|ചോദിച്ചിട്ട്|അന്വേഷിച്ച്)[^.?!]{0,15}(?:പറയ|അറിയിക്)",
+    r"(?:विचारून)[^.?!।]{0,15}(?:सांग|कळव)",
+    # "the team / the owner / somebody will call, tell or get in touch" said ABOUT somebody (the forms the patterns above do not have; kept here so an outbound goal call's own guard is unchanged). § stands for a typed name.
+    r"(?:§|\bowner\b)[^.?!]{0,30}(?:\bwill\b|\bshall\b|'ll\b)[^.?!]{0,25}\b(?:call|ring|contact|get\s+back|message|tell|let\s+you\s+know)\b",
+    r"(?:§|\b(?:team|owner|someone|somebody|we|they)\b)[^.?!]{0,20}\bcan\s+(?:get\s+back\s+to\s+you|call\s+you(?:\s+back)?)",
+    r"(?:§|owner|ఓనర్|गारు)[^.?!]{0,40}(?:call|కాల్|ఫోన్)\s*(?:చేస్తారు|చేస్తుంది|చేస్తాడు)",
+    r"(?:§|owner|team|ओनर)[^.?!।]{0,30}(?:कॉल|फोन|call)\s*(?:करेंगे|करेगा|करेगी)",
+    r"(?:§|owner|team|ಓನರ್)[^.?!]{0,30}(?:ಕಾಲ್|ಫೋನ್|call)\s*(?:ಮಾಡ್ತಾರೆ|ಮಾಡುತ್ತಾರೆ)",
+    r"(?:§|owner|ஓனர்)[^.?!]{0,40}(?:கூப்பிடுவா|கால்\s*பண்ணுவா)",
+    r"(?:§|owner|ഓണർ)[^.?!]{0,40}വിളിക്കും",
+    r"(?:§|owner|team|ओनर)[^.?!।]{0,40}(?:कॉल|फोन|call)\s*(?:करेल|करतील)",
+    r"(?:టీమ్|team|ఓనర్|owner|ఎవరైనా|వాళ్ళు|వాళ్లు|గారు)[^.?!]{0,40}(?:చెప్తారు|చెబుతారు|తెలియజేస్తారు|సంప్రదిస్తారు|సంప్రదిస్తుంది|తిరిగి\s*చేస్తుంది|మాట్లాడతారు|మాట్లాడుతారు)",
+    r"(?:टीम|कोई|ओनर|मालिक|owner)[^.?!।]{0,30}(?:बताएगा|बताएगी|बताएंगे|बताएँगे|संपर्क\s*करेगी|संपर्क\s*करेंगे)",
+    r"(?:ಟೀಮ್|ಯಾರಾದರೂ|ಓನರ್|owner)[^.?!]{0,30}(?:ತಿಳಿಸುತ್ತಾರೆ|ತಿಳಿಸ್ತಾರೆ|ಹೇಳ್ತಾರೆ|ಹೇಳುತ್ತಾರೆ|ಸಂಪರ್ಕಿಸುತ್ತಾರೆ|ಸಂಪರ್ಕಿಸುತ್ತದೆ|ಮಾಡ್ತಾರೆ|ಮಾಡುತ್ತಾರೆ)",
+    r"(?:டீம்|team|ஓனர்|owner|யாராவது|அவங்க)[^.?!]{0,40}(?:கூப்பிடுவா|கூப்பிடுவார்|கால்\s*பண்ணுவா|பேசுவா|சொல்வா|சொல்லுவா|தொடர்பு\s*கொள்)(?![^.?!]{0,12}(?:மாட்ட))",
+    r"(?:ടീം|ടീമി|ഓണർ|owner|team|ആരെങ്കിലും|അവർ)[^.?!]{0,40}(?:വിളിക്കും|അറിയിക്കും|പറയും|ബന്ധപ്പെടും)",
+    r"(?:टीम|कोणीतरी|ओनर|मालक|owner)[^.?!।]{0,40}(?:(?:कॉल|फोन|संपर्क)\s*(?:करेल|करतील)|कळवेल|कळवतील|सांगतील|सांगेल)",
+    # "the team / the owner / <name> will CONFIRM" (1 Dec 2026): the call's own instructions tell the model to say it for a visit, and it opened no item. A promise by somebody, never a question to the caller
+    # ("can you confirm?"). Drafts for Kannada, Tamil, Malayalam and Marathi: no native speaker has read them. "§" is the typed name of who follows up.
+    r"(?:§|\b(?:team|owner|manager|someone|somebody|we|they)\b)[^.?!,]{0,25}(?:\bwill\b|\bshall\b|'ll\b)[^.?!,]{0,20}\bconfirm\b",
+    r"(?:§|team|టీమ్|owner|ఓనర్|గారు|ఎవరైనా|వాళ్ళు|వాళ్లు)[^.?!]{0,40}(?:confirm|కన్ఫర్మ్|కన్‌ఫర్మ్|నిర్ధారణ)\s*(?:చేస్తారు|చేస్తారండీ|చేస్తారండి|చేస్తాం|చేస్తాము|చేస్తుంది|చేస్తాడు|చేసి\s*(?:చెప్తారు|చెబుతారు))",
+    r"(?:§|team|टीम|owner|ओनर|मालिक|कोई)[^.?!।]{0,40}(?:confirm|कन्फर्म|कन्फ़र्म|कंफर्म|कंफ़र्म|पक्का)\s*(?:करेगी|करेंगे|करेगा|करेंगी|कर\s*देंगे|कर\s*देगी|कर\s*देगा)",
+    r"(?:§|team|ಟೀಮ್|owner|ಓನರ್|ಯಾರಾದರೂ)[^.?!]{0,40}(?:confirm|ಕನ್ಫರ್ಮ್|ಖಚಿತ)\s*(?:ಪಡಿಸ್ತಾರೆ|ಪಡಿಸುತ್ತಾರೆ|ಮಾಡ್ತಾರೆ|ಮಾಡುತ್ತಾರೆ|ಮಾಡುತ್ತೇವೆ|ಮಾಡ್ತೀವಿ)",
+    r"(?:§|team|டீம்|owner|ஓனர்|யாராவது|அவங்க)[^.?!]{0,40}(?:confirm|கன்ஃபர்ம்|கன்பர்ம்|உறுதி)\s*(?:பண்ணுவாங்க|பண்ணுவார்|செய்வார்|செய்வாங்க|பண்ணுவோம்|செய்வோம்)",
+    r"(?:§|team|ടീം|owner|ഓണർ|ആരെങ്കിലും|അവർ)[^.?!]{0,40}(?:confirm|കൺഫേം|ഉറപ്പ്)\s*(?:ചെയ്യും|വരുത്തും|ആക്കും)",
+    r"(?:§|team|टीम|owner|ओनर|मालक|कोणीतरी)[^.?!।]{0,40}(?:confirm|कन्फर्म|निश्चित)\s*(?:करेल|करतील|करू)",
+))
+# a match that says it will NOT happen ("we will not call you again") is no promise
+_NEGATED = re.compile(r"\b(?:not|never|nobody|no\s+one|cannot)\b|n't\b|नहीं|नाही|முடியாது|மாட்ட|ಇಲ್ಲ|కాదు", re.IGNORECASE)
+_NEGATED_JUST_BEFORE = re.compile(r"(?:can't|cannot|can\s+not|won't|will\s+not|not\s+able\s+to|unable\s+to)\s+(?:\w+\s+){0,2}$", re.IGNORECASE)
+
+
+def follow_up_promised(lines: list[str], name: str | None = None) -> bool:
+    """Did any of these SPOKEN lines say that somebody will find out, call or get back? (The words are never kept or logged.)"""
+    patterns = (*(rx for word, rx in _PATTERNS if word in ("callback", "pass_on")), *_ASK_AND_TELL)
+    for text in lines:
+        line = _norm(text)
+        if name:   # the typed name of who follows up counts as that person
+            line = re.sub(re.escape(_norm(name)), " § ", line, flags=re.IGNORECASE)
+        for rx in patterns:
+            for found in rx.finditer(line):
+                if not _NEGATED.search(found.group(0)) and not _NEGATED_JUST_BEFORE.search(line[:found.start()]):
+                    return True
+    return False
 
 
 def find(text: str) -> str | None:

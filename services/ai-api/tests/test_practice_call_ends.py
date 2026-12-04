@@ -2,9 +2,11 @@
 "listening"). About a moment and a half after the closing line has played, unless the other person
 starts to speak; then they are answered. Nothing more is said by the end itself."""
 
+# ruff: noqa: E501
 from __future__ import annotations
 
 import asyncio
+import dataclasses
 import time
 from typing import Any
 
@@ -17,11 +19,13 @@ from app.telephony.phone_llm import PhoneLlm
 from tests.test_dv_browser_voice import TENANT, USER, FakeSocket, arun, fake_parts, until
 
 
-def _practice(*pieces: str, grace: float = 0.4) -> tuple[PracticeCallSession, FakeSocket]:
+def _practice(*pieces: str, grace: float = 0.4, heard: str = "No, nothing else, thank you.") -> tuple[PracticeCallSession, FakeSocket]:
+    """`heard`: what the caller says. A closing turn by default: a goodbye is allowed only after a caller turn that closes (3 Dec 2026)."""
     sock = FakeSocket()
     limits = Limits(greeting=False)
+    parts = dataclasses.replace(fake_parts(llm=FakeLlm(pieces)), stt_for=lambda language: FakeStt(heard, silence_ms=300))
     session = PracticeCallSession(
-        sock, fake_parts(llm=FakeLlm(pieces)), tenant_id=TENANT, user_id=USER, language="en",
+        sock, parts, tenant_id=TENANT, user_id=USER, language="en",
         limits=limits, ledger=Ledger(limits), usage=Usage(),
     )
     session.CLOSE_GRACE_S = grace
@@ -82,3 +86,16 @@ def test_an_open_call_keeps_the_phones_silence_rules(closing: bool) -> None:
     session.closing = closing
     expected: Any = (1e9, 1e9) if closing else PracticeCallSession.PHONE_SILENCE_S
     assert session.silence_s == expected
+
+
+@arun
+async def test_a_rehearsal_says_what_a_real_call_would_add_to_today() -> None:
+    session, sock = _practice("We will check and get back to you. ", "Anything else?")
+    assert await session.note_follow_up() is True
+    run = asyncio.ensure_future(session.run())
+    sock.feed_speech()
+    await until(lambda: "timings" in sock.types())
+    await until(lambda: any(m.get("follow_up") for m in sock.json))
+    assert {"type": "practice_outcome", "follow_up": "question", "with": "team"} in sock.json
+    sock.inbox.put_nowait(("close", None))
+    await run

@@ -70,9 +70,6 @@ export function V9Hero({ t }: { t: SiteT }) {
             <span>
               {t("v9.hero.1")}
             </span>
-            <a href="#voices">
-              {t("v9.hero.2")}
-            </a>
           </div>
           <h1>
             {t("v9.hero.3")}
@@ -83,9 +80,6 @@ export function V9Hero({ t }: { t: SiteT }) {
           <div className="hero-acts">
             <a href="#early-access" className="btn-primary">
               {t("v9.hero.5")}
-            </a>
-            <a href="#voices" className="text-link-cta">
-              {t("v9.hero.2")}
             </a>
           </div>
           <div className="hero-trust">
@@ -396,7 +390,7 @@ export function V9How({ t }: { t: SiteT }) {
               <MarkForms />
               {t("v9.how.4")}
             </span>
-            <span className="chip-item lg">
+            <span className="chip-item lg chip-soon">
               <MarkWhatsApp />
               {t("v9.how.5")}
             </span>
@@ -404,7 +398,7 @@ export function V9How({ t }: { t: SiteT }) {
               <MarkUpload />
               {t("v9.how.6")}
             </span>
-            <span className="chip-item lg chip-soon">
+            <span className="chip-item lg">
               <MarkSheets />
               {t("v9.how.7")}
             </span>
@@ -426,7 +420,7 @@ export function V9How({ t }: { t: SiteT }) {
             <span className="flow-lbl">
               {t("v9.how.10")}
             </span>
-            <span className="chip-item lg">
+            <span className="chip-item lg chip-soon">
               <MarkWhatsApp />
               {t("v9.how.5")}
             </span>
@@ -436,7 +430,7 @@ export function V9How({ t }: { t: SiteT }) {
             </span>
             <span className="chip-item lg chip-soon">
               <MarkSheets />
-              {t("v9.how.7")}
+              {t("v9.how.13")}
             </span>
             <span className="chip-item lg chip-soon">
               <MarkCrm />

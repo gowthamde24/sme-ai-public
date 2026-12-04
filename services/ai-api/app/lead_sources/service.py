@@ -145,6 +145,14 @@ class _ReceivedAsMail:
         self.sender, self.subject, self.text, self.message_id = got.sender, got.subject, got.text, got.message_id
 
 
+# The words the owner sees before pressing "Yes, they asked us to contact them" (English is canonical; docs/contracts/lead-sources.md). The consent record keeps this version and these exact words.
+ASKED_VERSION = "dr-2026-12-02-asked"
+ASKED_TEXT = (
+    "Did these people ask you to contact them? Yes, they asked us to contact them. "
+    "For example they filled in your form, messaged you or called you. We record that you confirmed this, with the date."
+)
+
+
 class LeadSourcesService:
     FOLLOW_UP_S = (62.0, 122.0)   # seconds after a new lead is stored: two more outreach passes, for the rules that say 1 and 2 minutes
 
@@ -165,16 +173,20 @@ class LeadSourcesService:
         service_account_email: str | None = None,
         indiamart_available: bool = False,
         indiamart_push: bool = False,
+        sheet_sync_every_min: int = 5,
         billing: Any = None,
         matcher: mp.ColumnMatcher | None = None,
         after_arrival: Callable[[str], Any] | None = None,
     ) -> None:
         self.repo = repo
+        self.sheet_sync_every_min = sheet_sync_every_min
+        self._sync_asked: dict[str, float] = {}
         self.sheets = sheets
         self.dnd = dnd
         self.key_ring = key_ring
         self.receiver = receiver
         self.meta = meta
+        self.meta_leads: Any = None   # "Connect with Facebook" (META_LEADS_CONNECT); None while off: the card says "coming soon"
         self._meta_secret = meta_app_secret
         self.resend = resend
         self.inbound_domain = (inbound_domain or "").strip().lower() or None
@@ -386,16 +398,41 @@ class LeadSourcesService:
         cost = None if per_message is None or per_minute is None else messages * per_message + minutes * per_minute
         return {"rows_read": len(raw), "source": tag, "counts": counts, "estimate": {"messages": messages, "call_minutes": minutes, "cost_paise": cost, "basis": "estimate"}, "problems": problems, "dnd_lookup": prepared.dnd_lookup}
 
-    def commit(self, token: str, tenant_id: uuid.UUID, body: Any) -> tuple[dict[str, Any], bool]:
+    @staticmethod
+    def consent_of(consent: Any, choice: str | None, *, kind: str, can_confirm: bool, now: datetime | None = None) -> dict[str, Any] | None:
+        """The consent record to store: the details the page sent, or those of the closed choice (planner and owner, 2 Dec 2026).
+        `asked` = "Yes, they asked us to contact them": the owner or an admin confirms; the record keeps who, when and the purpose and how the numbers came, with the server's defaults.
+        Its basis is `legitimate_use` (they enquired themselves): never `explicit_consent`, which would say more than the owner confirmed. `keep_only` stores no record: the people are saved and nobody is called or messaged."""
+        if consent is not None:
+            return dict(consent.model_dump())
+        if choice != "asked":
+            return None
+        if not can_confirm:
+            raise ApiError(403, "consent_needs_owner", "Only the Owner or an Admin can confirm that these people asked to be contacted. You can keep them without that.")
+        when = (now or datetime.now(reading.IST)).astimezone(reading.IST)
+        stamp = f"{when.day} {when.strftime('%b %Y')}"
+        sheet = kind == "sheet"
+        return {"confirmed": True, "list_name": f"{'Sheet' if sheet else 'List'} {stamp}", "purpose": "your enquiry", "basis": "legitimate_use",
+                "how_collected": f"their own enquiry ({'sheet' if sheet else 'list'})", "statement_version": ASKED_VERSION, "statement_text": ASKED_TEXT}
+
+    def _store_consent(self, token: str, tenant_id: uuid.UUID, consent_id: uuid.UUID, consent: dict[str, Any]) -> None:
+        """A choice of the page names its words and version (the record says what the owner saw); details typed by hand keep the first kind of record."""
+        if "statement_version" in consent:
+            self.repo.consent_confirm_v2(token, tenant_id, consent_id, consent)
+        else:
+            self.repo.consent_confirm(token, tenant_id, consent_id, consent)
+
+    def commit(self, token: str, tenant_id: uuid.UUID, body: Any, *, can_confirm: bool = False) -> tuple[dict[str, Any], bool]:
         loaded = self.load(body)
         raw = self._raw_rows(loaded, body.mapping)
         prepared = self.prepare(raw)
         tag = self._tag(body)
         import_id = body.import_id
         consent_id: uuid.UUID | None = None
-        if body.consent is not None:
+        consent = self.consent_of(body.consent, body.consent_choice, kind=loaded.kind, can_confirm=can_confirm)
+        if consent is not None:
             consent_id = uuid.uuid5(_NS, f"{import_id}:consent")
-            self.repo.consent_confirm(token, tenant_id, consent_id, body.consent.model_dump())
+            self._store_consent(token, tenant_id, consent_id, consent)
         totals, problems, replayed = self._apply(token, tenant_id, import_id, loaded.kind, tag, consent_id, prepared, body.cost_per_lead_paise, False, False)
         return {"import_id": str(import_id), "status": "done", "source": tag, "consent_id": str(consent_id) if consent_id else None, "counts": self._counts(totals, prepared.in_file), "problems": problems, "created_at": datetime.now(UTC).isoformat()}, replayed
 
@@ -423,7 +460,12 @@ class LeadSourcesService:
         except SignInError:
             raise ApiError(503, "lead_intake_unavailable", "Not available right now.") from None
 
-    def _available(self, kind: str) -> bool:
+    def meta_leads_for(self, tenant_id: uuid.UUID) -> Any:
+        """"Connect with Facebook" for THIS workspace: None while the flag is off, and for every workspace META_CONNECT_TENANTS does not name (which then sees what it saw without the feature)."""
+        service = self.meta_leads
+        return service if service is not None and service.allows(tenant_id) else None
+
+    def _available(self, kind: str, tenant_id: uuid.UUID) -> bool:
         if kind == "indiamart":
             return self.indiamart_available
         if self.receiver is None:
@@ -431,23 +473,30 @@ class LeadSourcesService:
         if kind == "email_forward":
             return self.inbound_domain is not None
         if kind == "meta_lead_ads":
-            return self.meta is not None and self._meta_secret is not None
+            return self.meta_leads_for(tenant_id) is not None or (self.meta is not None and self._meta_secret is not None)
         return True
 
-    def _source_out(self, item: dict[str, Any]) -> dict[str, Any]:
+    def _source_out(self, item: dict[str, Any], tenant_id: uuid.UUID) -> dict[str, Any]:
         out = {k: v for k, v in item.items() if k != "consent_id"}
-        out["available"] = self._available(str(item.get("kind")))
+        out["available"] = self._available(str(item.get("kind")), tenant_id)
         return out
 
     def sources(self, token: str, tenant_id: uuid.UUID) -> list[dict[str, Any]]:
-        return [self._source_out(s) for s in self.repo.sources(token, tenant_id)]
+        return [self._source_out(s, tenant_id) for s in self.repo.sources(token, tenant_id)]
+
+    def attach_meta_leads(self, meta_leads: Any) -> None:
+        """"Connect with Facebook" (None while off): its fetched leads are cleaned and followed up exactly like every other source's."""
+        from app.lead_sources.meta_inbox import Arrivals
+
+        self.meta_leads = meta_leads.bind(Arrivals(prepare=self.prepare, arrived=self._first_touch)) if meta_leads is not None else None
 
     # ------------------------------------------------------------------------------------------------------------- the Sources page (job EB part B)
     def cards(self, token: str, tenant_id: uuid.UUID) -> list[dict[str, Any]]:
         """The cards: one clear action and a live status each, in plain words."""
         available = cards_mod.Available(
-            meta=self._available("meta_lead_ads"), indiamart=self.indiamart_available,
-            email_forward=self._available("email_forward"), website=self.receiver is not None, missed_calls=self.receiver is not None, google_ads=self.receiver is not None,
+            # the Facebook card's one action is "Connect": offered only where the Connect routes exist (the single-Page webhook settings have no button of their own)
+            meta=self.meta_leads_for(tenant_id) is not None, indiamart=self.indiamart_available,
+            email_forward=self._available("email_forward", tenant_id), website=self.receiver is not None, missed_calls=self.receiver is not None, google_ads=self.receiver is not None,
         )
         sources = self.repo.sources(token, tenant_id)
         stats = self.repo.cards_stats(token, tenant_id)
@@ -456,7 +505,24 @@ class LeadSourcesService:
                 stats = {**stats, "indiamart_pull": self.repo.indiamart_status(token, tenant_id)}   # the scheduled pull's word on the key; a card never fails for it
             except Exception as exc:   # noqa: BLE001
                 logger.warning("indiamart status not read: %s", exc.__class__.__name__)
-        return cards_mod.build_cards(sources, stats, available)
+        meta_state: dict[str, Any] | None = None
+        if (connect := self.meta_leads_for(tenant_id)) is not None:
+            try:
+                meta_state = connect.repo.status(token, tenant_id)
+            except Exception as exc:   # noqa: BLE001 - a card never fails the page
+                logger.warning("facebook connection state not read: %s", exc.__class__.__name__)
+        cards = cards_mod.build_cards(sources, stats, available, meta_state=meta_state)
+        if self.meta_leads is not None and meta_state is None and not self.meta_leads.allows(tenant_id) and self._holds_meta(token, tenant_id):
+            # taken off META_CONNECT_TENANTS while holding a Page or a sign-in: the card stays as if off, and says it can be disconnected (the one door left open to it)
+            cards = [{**card, "can_disconnect": True} if card.get("kind") == "meta" else card for card in cards]
+        return cards
+
+    def _holds_meta(self, token: str, tenant_id: uuid.UUID) -> bool:
+        try:
+            return bool(self.meta_leads.holds(token, tenant_id))   # the database answers an Owner or an Admin; anybody else is offered nothing
+        except Exception as exc:   # noqa: BLE001 - a card never fails the page
+            logger.warning("facebook connection state not read: %s", exc.__class__.__name__)
+            return False
 
     def email_address(self, token: str, tenant_id: uuid.UUID, *, rotate: bool = False) -> dict[str, Any]:
         """The workspace's forwarding address (made on first use, shown again as often as asked; `rotate` makes a new one and the old one stops working)."""
@@ -507,7 +573,7 @@ class LeadSourcesService:
                      "p_token_hint": secret[-4:], "p_consent_id": None, "p_consent": None, "p_cost_paise": None},
                 )
             self.repo.website_set(token, tenant_id, source_id, secret)
-        info = self._secret("website_form", secret)
+        info = self._secret("website_form", secret, tenant_id)
         url = str(info["url"])
         return {"snippet": info["snippet_html"], "form_link": f"{url}/form", "webhook_url": url}
 
@@ -538,9 +604,9 @@ class LeadSourcesService:
                                                        "p_consent_id": None, "p_consent": None, "p_cost_paise": None})
         card = self._card(token, tenant_id, kind)
         if mail:
-            address = str(self._secret("email_forward", secret)["email_address"])
+            address = str(self._secret("email_forward", secret, tenant_id)["email_address"])
             return {**card, "connect": {"type": "copy", "shown_once": True, "fields": [{"label": "Your lead e-mail address", "value": address, "secret": True}], "steps": list(steps), "step_codes": [f"connect.{kind}.{i}" for i in range(1, len(steps) + 1)]}}
-        url = str(self._secret("webhook", secret)["url"])
+        url = str(self._secret("webhook", secret, tenant_id)["url"])
         return {**card, "connect": {"type": "copy", "shown_once": True, "fields": [{"label": f"Address for {title}", "value": url, "secret": True}], "steps": list(steps), "step_codes": [f"connect.{kind}.{i}" for i in range(1, len(steps) + 1)]}}
 
     def card_connect(self, token: str, tenant_id: uuid.UUID, kind: str) -> dict[str, Any]:
@@ -603,8 +669,18 @@ class LeadSourcesService:
             raise ApiError(502, "provider_unreachable", "The test lead did not arrive. Try again in a minute.")
         return {"ok": True, "kind": kind, "result": "lead_created", "message_text": {"code": "test.lead_created", "params": {"kind": kind}}, "message": f"A test lead arrived from {card['title']}.", "lead": {"lead_id": str(lead_id), "name": str(row["name"]), "source": kind}}
 
+    def _meta_leads_to_leave(self, token: str, tenant_id: uuid.UUID) -> Any:
+        """The Facebook connection a workspace may give up: also one taken off META_CONNECT_TENANTS while it holds a Page or a sign-in."""
+        service = self.meta_leads
+        if service is None:
+            return None
+        return service if service.allows(tenant_id) or service.holds(token, tenant_id) else None
+
     def card_disconnect(self, token: str, tenant_id: uuid.UUID, kind: str) -> dict[str, Any]:
         """Disconnect: the secret address stops working at once, the shown address is forgotten, every lead already received stays."""
+        if kind == "meta" and (connect := self._meta_leads_to_leave(token, tenant_id)) is not None:   # Connect with Facebook: the Page is unsubscribed and its token deleted
+            connect.disconnect(token, tenant_id)
+            return self._card(token, tenant_id, kind)
         if kind not in cards_mod.DISCONNECTABLE:
             raise ApiError(409, "not_available", "This source cannot be disconnected from here yet.")
         kinds = ("website_form", "webhook") if kind == "website" else (kind,)
@@ -637,7 +713,7 @@ class LeadSourcesService:
             return None
         return name if isinstance(name, str) and name.strip() else None
 
-    def _secret(self, kind: str, secret: str) -> dict[str, Any]:
+    def _secret(self, kind: str, secret: str, tenant_id: uuid.UUID) -> dict[str, Any]:
         url = f"{self.base}/v1/lead-intake/{secret}" if self.base else f"/v1/lead-intake/{secret}"
         snippet = None
         if kind == "website_form":
@@ -653,13 +729,15 @@ class LeadSourcesService:
                 '  <input type="text" name="_hp" tabindex="-1" autocomplete="off" style="position:absolute;left:-9999px" aria-hidden="true">\n'
                 '  <button type="submit">Send</button>\n</form>'
             )
+        connecting = self.meta_leads_for(tenant_id) is not None   # there is nothing to paste into Meta for a workspace that connects with a button
         return {
             "shown_once": True,
             "url": url if kind in ("website_form", "webhook", "email_forward") else None,
             "email_address": f"leads+{secret}@{self.inbound_domain}" if kind == "email_forward" and self.inbound_domain else None,
             "snippet_html": snippet,
-            "meta_callback_url": (f"{self.base}/v1/lead-intake/meta/{secret}" if self.base else f"/v1/lead-intake/meta/{secret}") if kind == "meta_lead_ads" else None,
-            "meta_verify_token": secret if kind == "meta_lead_ads" else None,
+            # nothing to paste into Meta once Connect with Facebook is on: that per-source webhook path is switched off
+            "meta_callback_url": (f"{self.base}/v1/lead-intake/meta/{secret}" if self.base else f"/v1/lead-intake/meta/{secret}") if kind == "meta_lead_ads" and not connecting else None,
+            "meta_verify_token": secret if kind == "meta_lead_ads" and not connecting else None,
         }
 
     def source_create(self, token: str, tenant_id: uuid.UUID, body: Any) -> tuple[dict[str, Any], bool]:
@@ -681,20 +759,20 @@ class LeadSourcesService:
                 "p_cost_paise": body.cost_per_lead_paise,
             },
         )
-        out = self._source_out(created["source"])
+        out = self._source_out(created["source"], tenant_id)
         if created.get("created") and secret:
-            out["secret"] = self._secret(body.kind, secret)
+            out["secret"] = self._secret(body.kind, secret, tenant_id)
         return out, bool(created.get("created"))
 
     def source_rotate(self, token: str, tenant_id: uuid.UUID, source_id: uuid.UUID) -> dict[str, Any]:
         secret = secrets.token_urlsafe(24)
         item = self.repo.source_rotate(token, tenant_id, source_id, token_hash(secret), secret[-4:])
-        out = self._source_out(item)
-        out["secret"] = self._secret(str(item.get("kind")), secret)
+        out = self._source_out(item, tenant_id)
+        out["secret"] = self._secret(str(item.get("kind")), secret, tenant_id)
         return out
 
     def source_status(self, token: str, tenant_id: uuid.UUID, source_id: uuid.UUID, status: str) -> dict[str, Any]:
-        return self._source_out(self.repo.source_status(token, tenant_id, source_id, status))
+        return self._source_out(self.repo.source_status(token, tenant_id, source_id, status), tenant_id)
 
     # ------------------------------------------------------------------------------------------------------------- the public doors
     def _live(self, secret: str, rows: list[dict[str, Any]]) -> str:
@@ -978,7 +1056,11 @@ class LeadSourcesService:
         return self.repo.unparsed(token, tenant_id)
 
     def arrivals(self, token: str, tenant_id: uuid.UUID, lead_id: uuid.UUID) -> dict[str, Any]:
-        return self.repo.arrivals(token, tenant_id, lead_id)
+        """The history of a lead. The database stores three kinds (first | repeat | again: an enquiry through a live source, migration 980500); the contract has two, so `again` is a `repeat`
+        (2 Dec 2026: the model refused the third word and the whole history answered 500)."""
+        out = dict(self.repo.arrivals(token, tenant_id, lead_id))
+        out["items"] = [{**item, "kind": "first" if item.get("kind") == "first" else "repeat"} for item in out.get("items") or []]
+        return out
 
     def sheet_access(self) -> dict[str, Any]:
         has_account = self.service_account_email is not None
@@ -990,18 +1072,36 @@ class LeadSourcesService:
             ]
         }
 
-    def sheet_link_create(self, token: str, tenant_id: uuid.UUID, body: Any) -> dict[str, Any]:
+    @staticmethod
+    def sure_mapping(grid: Grid) -> dict[str, int]:
+        """The columns the rules are SURE of (an exact or a partial header match), for a link made without a mapping. If the phone or the e-mail column is only a weak guess, or neither is there,
+        it asks (422 mapping_unsure with the columns, like the read step) instead of guessing."""
+        columns = [[r[i] for r in grid.rows] for i in range(len(grid.header))]
+        suggestions = mp.suggest(grid.header, columns)
+        sure = {s.field: s.index for s in suggestions if s.field and s.confidence in ("exact", "partial")}
+        unsure_contact = any(s.field in ("phone", "email") and s.confidence not in ("exact", "partial") for s in suggestions)
+        if unsure_contact or ("phone" not in sure and "email" not in sure):
+            cols = [{"index": s.index, "header": s.header, "samples": [v[:60] for v in columns[s.index] if v.strip()][:3], "field": s.field, "confidence": s.confidence} for s in suggestions]
+            raise ApiError(422, "mapping_unsure", "I could not tell for sure which column is the phone number or the e-mail address. Please choose the columns.",
+                           extra={"read": {"kind": "sheet", "rows": len(grid.rows), "columns": cols, "mapping": mp.mapping_from(suggestions), "needs_confirmation": True}})
+        return sure
+
+    def sheet_link_create(self, token: str, tenant_id: uuid.UUID, body: Any, *, can_confirm: bool = False) -> dict[str, Any]:
         try:
             ref = parse_sheet_url(body.sheet_url)
         except SheetError:
             raise ApiError(422, "sheet_link_invalid", "That is not a Google Sheets link.") from None
         grid = self._grid_of(self._sheet_bytes(body.sheet_url))
         try:
-            mapping = mp.validate_mapping(body.mapping, len(grid.header))
+            mapping = mp.validate_mapping(body.mapping if body.mapping is not None else self.sure_mapping(grid), len(grid.header))
         except ValueError as exc:
             raise ApiError(422, str(exc), "Choose which column is the phone number or the e-mail address.") from None
-        consent_id = uuid.uuid5(_NS, f"{body.link_id}:consent") if body.consent else None
-        return self.repo.sheet_link_create(
+        consent = self.consent_of(body.consent, body.consent_choice, kind="sheet", can_confirm=can_confirm)
+        consent_id = uuid.uuid5(_NS, f"{body.link_id}:consent") if consent else None
+        if consent is not None and "statement_version" in consent:
+            self._store_consent(token, tenant_id, consent_id, consent)   # type: ignore[arg-type]   # the record of the choice is made first; the link then points at it (the database's own path for an existing consent)
+            consent = None
+        return self._sheet_link_out(self.repo.sheet_link_create(
             token,
             tenant_id,
             {
@@ -1011,16 +1111,38 @@ class LeadSourcesService:
                 "p_mapping": mapping,
                 "p_header_sha": reading.header_sha(grid.header),
                 "p_consent_id": str(consent_id) if consent_id else None,
-                "p_consent": body.consent.model_dump() if body.consent else None,
+                "p_consent": consent,
                 "p_cost_paise": body.cost_per_lead_paise,
             },
-        )
+        ))
+
+    def _sheet_link_out(self, item: dict[str, Any]) -> dict[str, Any]:
+        """What a link answers: the database's row also holds the consent id and the column mapping, which are the link's own business and not part of the answer (2 Dec 2026: the strict answer model refused them and every
+        create, list, pause and resume was a 500 although the link had been made)."""
+        out = {k: v for k, v in item.items() if k not in ("consent_id", "mapping")}
+        out["sync_every_min"] = self.sheet_sync_every_min
+        last = out.get("last_synced_at")
+        if out.get("status") == "active" and isinstance(last, str):   # the database knows no interval: the page's "next read" follows the setting
+            try:
+                out["next_sync_at"] = (datetime.fromisoformat(last) + timedelta(minutes=self.sheet_sync_every_min)).isoformat()
+            except ValueError:
+                pass
+        return out
 
     def sheet_links(self, token: str, tenant_id: uuid.UUID) -> list[dict[str, Any]]:
-        return self.repo.sheet_links(token, tenant_id)
+        return [self._sheet_link_out(item) for item in self.repo.sheet_links(token, tenant_id)]
+
+    SYNC_NOW_GAP_S = 30.0
 
     def sheet_link_action(self, token: str, tenant_id: uuid.UUID, link_id: uuid.UUID, action: str) -> dict[str, Any]:
-        return self.repo.sheet_link_action(token, tenant_id, link_id, action)
+        if action == "sync_now":
+            now = time.monotonic()
+            if now - self._sync_asked.get(str(link_id), -1e9) < self.SYNC_NOW_GAP_S:
+                raise ApiError(429, "sync_too_soon", "This sheet was just asked to be read. Give it half a minute.")
+            if len(self._sync_asked) > 2000:
+                self._sync_asked = {k: v for k, v in self._sync_asked.items() if now - v < self.SYNC_NOW_GAP_S}
+            self._sync_asked[str(link_id)] = now
+        return self._sheet_link_out(self.repo.sheet_link_action(token, tenant_id, link_id, action))
 
 
 def mp_default_tag(kind: str) -> str:

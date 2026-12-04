@@ -1,0 +1,15 @@
+[Back to Integrations](/app/tenants/22222222-2222-2222-2222-222222222222/integrations)
+# Google Calendar
+Your appointments appear in your own Google Calendar, and times you are busy there are not offered to customers. Sample calendar. Nothing here is real and nothing can be changed.
+## Primary calendar Connected
+sample.owner@example.com Last synced 1 Dec, 3:30 pm
+legend: What to sync
+<checkbox label="Put our appointments in my calendarEach appointment appears as “Appointment: Priya S.” with only the purpose and the number of people. No phone number or e-mail goes in." checked>
+Put our appointments in my calendar Each appointment appears as “Appointment: Priya S.” with only the purpose and the number of people. No phone number or e-mail goes in.
+<checkbox label="Do not offer times I am busyBusy times in this calendar for the next 60 days are not given to customers. Only that you are busy is seen, never the title.">
+Do not offer times I am busy Busy times in this calendar for the next 60 days are not given to customers. Only that you are busy is seen, never the title.
+Two permissions only: add our appointments, and see when you are busy.
+[button type=button disabled: Connect a different Google account]
+[button type=button disabled: Sync now]
+Disconnecting takes back the permission and deletes our copy of the key and the busy times. Events already in your calendar stay there.
+[button type=button disabled: Disconnect]

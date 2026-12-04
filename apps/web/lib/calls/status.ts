@@ -9,25 +9,34 @@ import type { CallRow, CallStatusWord } from "@/lib/api/calls";
  *   live                                            -> live        (ringing or on the line)
  *   refused, reason blocked_caller                  -> spam        (the caller is on the block list)
  *   refused, any other reason                       -> rejected    (the gate did not let the call happen)
- *   completed and it ended in a hand-over (end_reason handover)                         -> transferred
+ *   completed and the caller asked for a person (end_reason handover)                   -> asked_person (nobody is transferred; the team calls back)
  *   completed                                       -> completed
+ * `cut_short` (an answered call that ended almost at once) comes only from the API: the list does not carry what the caller said, so the web does not guess it.
+ * ONE exception to "an API status wins": an API of before 1 Dec 2026 calls a request for a person `transferred` (code `handover`), which was never true: it is read as asked_person.
  *   no_answer, busy, voicemail, failed, cancelled, queued (nobody talked to the assistant) -> no_answer
  */
-export const STATUS_ORDER: readonly CallStatusWord[] = ["completed", "transferred", "no_answer", "rejected", "spam", "live"];
+/** The filter chips and counts, in this order. No chip for `transferred`: nothing produces it (an old link to it shows an empty list). */
+export const STATUS_ORDER: readonly CallStatusWord[] = ["completed", "asked_person", "cut_short", "no_answer", "rejected", "spam", "live"];
 
-type Statusable = Pick<CallRow, "state" | "live" | "status" | "refuseReason" | "endReason">;
+type Statusable = Pick<CallRow, "state" | "live" | "status" | "refuseReason" | "endReason"> & { outcomeCode?: string | null };
 
 export function callStatus(c: Statusable): CallStatusWord {
+  if (c.status === "transferred" && (c.outcomeCode === "handover" || c.endReason === "handover")) return "asked_person";
   if (c.status) return c.status;
   if (c.live) return "live";
   if (c.state === "refused") return c.refuseReason === "blocked_caller" ? "spam" : "rejected";
-  if (c.state === "completed") return c.endReason === "handover" ? "transferred" : "completed";
+  if (c.state === "completed") return c.endReason === "handover" ? "asked_person" : "completed";
   return "no_answer";
+}
+
+/** The pill's colour: its status, except that a request for a person which somebody has already called back no longer waits (grey, not amber). The word stays. */
+export function pillTone(status: CallStatusWord, outcomeCode: string | null | undefined): CallStatusWord {
+  return status === "asked_person" && outcomeCode === "asked_person_done" ? "no_answer" : status;
 }
 
 /** How many calls are in each status, plus the total ("all"). Every status is present (0 when none), so the chips never jump. */
 export function statusCounts(calls: readonly Statusable[]): Record<CallStatusWord | "all", number> {
-  const out: Record<CallStatusWord | "all", number> = { all: calls.length, completed: 0, transferred: 0, no_answer: 0, rejected: 0, spam: 0, live: 0 };
+  const out: Record<CallStatusWord | "all", number> = { all: calls.length, completed: 0, asked_person: 0, cut_short: 0, transferred: 0, no_answer: 0, rejected: 0, spam: 0, live: 0 };
   for (const c of calls) out[callStatus(c)] += 1;
   return out;
 }

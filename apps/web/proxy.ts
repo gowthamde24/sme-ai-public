@@ -36,6 +36,11 @@ export async function proxy(request: NextRequest) {
   if (lock && !sameSecret(request.headers.get("x-stack19-origin") ?? "", lock)) {
     return new NextResponse("Not allowed", { status: 403, headers: { "Cache-Control": "no-store" } });
   }
+  // A prefetch (Next's own, or the browser's `purpose: prefetch`) still goes through everything here except the session work. It must not skip the proxy: any caller can add that header, and what comes after the lock is
+  // what closes website mode, sets the page's policy and writes the headers the pages trust (review B5, 1 Dec 2026).
+  const prefetch = request.headers.has("next-router-prefetch") || request.headers.get("purpose") === "prefetch";
+  // the proxy's own words for the render: whatever a caller sent under these names is thrown away
+  request.headers.delete("x-sme-t0");
   // SERVER_TIMING=1 (staging only): the proxy's own time goes out as a real `Server-Timing` header on a workspace page, and the moment it took the request goes to the render (`x-sme-t0`: the proxy always sets it, a browser cannot choose it) so the render's spans can be placed on the same line. lib/observe/*
   const timing = serverTimingOn() && inTimingScope(request.nextUrl.pathname);
   if (timing) request.headers.set("x-sme-t0", String(began));
@@ -63,9 +68,11 @@ export async function proxy(request: NextRequest) {
     pathname.startsWith("/app") ||
     staffArea ||
     pathname === "/login" ||
-    pathname.startsWith("/auth/");
+    pathname.startsWith("/auth/") ||
+    pathname === "/integrations/meta-leads/return"; // Facebook's way back: the session is refreshed here, the route itself decides (it must keep what came with it)
 
-  if (!needsSession) {
+  if (!needsSession || prefetch) {
+    // no session work for a prefetch (as before): the page and its actions check the person themselves (requireUser)
     const response = NextResponse.next({ request });
     response.headers.set("Content-Security-Policy", csp);
     return response;
@@ -117,15 +124,11 @@ function redirectWithCookies(target: URL, from: NextResponse, csp: string) {
   return redirect;
 }
 
-// Every page, but not static assets or prefetches (they need no policy of their own).
+// Every page, prefetches included (see `prefetch` above), but not static assets. There is no route under /api in this app.
 export const config = {
   matcher: [
     {
       source: "/((?!api|_next/static|_next/image|favicon.ico).*)",
-      missing: [
-        { type: "header", key: "next-router-prefetch" },
-        { type: "header", key: "purpose", value: "prefetch" },
-      ],
     },
   ],
 };

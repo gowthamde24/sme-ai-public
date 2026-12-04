@@ -96,6 +96,23 @@ def test_a_promise_or_an_amount_in_an_answer_is_refused_with_a_closed_reason() -
         assert got.status_code == 422 and got.json()["error"]["code"] == "talk_training_invalid" and got.json()["error"].get("reason") == reason, (reason, got.text)
 
 
+def test_a_save_that_does_not_name_a_part_keeps_what_is_saved() -> None:
+    """The training screen sends only its own parts. The tone, the background sound and both greeting choices are set on other screens and must survive its save."""
+    client, repo = world()
+    elsewhere = {"tone": "respectful", "background": "shop", "say_ai_when_greeting": True, "say_ai_by_job": {"followups": "on"}}
+    assert client.put(URL, json={**RULES, **elsewhere}, headers=auth("a_owner")).status_code == 200
+    again = client.put(URL, json={**RULES, "questions": ["When do you need it?"]}, headers=auth("a_owner"))
+    assert again.status_code == 200, again.text
+    kept = again.json()["training"]
+    assert {k: kept[k] for k in elsewhere} == elsewhere and kept["questions"] == ["When do you need it?"]
+    assert {k: repo.rows[TENANT_A.id]["doc"][k] for k in elsewhere} == elsewhere
+    # a part the body names is the body's, null included: it can still be put back to the default
+    cleared = client.put(URL, json={**RULES, "tone": None, "say_ai_by_job": {}}, headers=auth("a_owner")).json()["training"]
+    assert cleared["tone"] is None and cleared["say_ai_by_job"] == {} and cleared["background"] == "shop"
+    # and an unknown part is still refused
+    assert client.put(URL, json={**RULES, "extra": 1}, headers=auth("a_owner")).status_code == 422
+
+
 def test_the_second_factor_is_the_databases_answer() -> None:
     client, repo = world()
 
@@ -216,8 +233,10 @@ def test_a_practice_call_answers_like_a_real_call_and_can_try_an_unsaved_trainin
     assert bye.json()["ended"] is True and bye.json()["reply"] == "సరే అండీ, bye!", "a bye ends it with the natural closing line, as on a call"
     ended = FakeVoice(["సరే, Thank you, bye! [END]"])
     client2, _ = make_client(talk_training=FakeRepo(), packs=FakePacks(), browser_voice=ended)
-    closing = client2.post(f"{URL}/practice", json={"language": "te", "turns": turns}, headers=auth("a_owner")).json()
+    closing = client2.post(f"{URL}/practice", json={"language": "te", "turns": [{"who": "customer", "text": "ఏం లేదు, థాంక్స్."}]}, headers=auth("a_owner")).json()   # (a closing turn: after anything else a goodbye is cut out and the call goes on, 3 Dec 2026)
     assert closing["ended"] is True and "[END]" not in closing["reply"]
+    kept_open = client2.post(f"{URL}/practice", json={"language": "te", "turns": turns}, headers=auth("a_owner")).json()   # 'పట్టు చీరలు ఉన్నాయా?' is a question
+    assert kept_open["ended"] is False and "bye" not in kept_open["reply"].lower() and "[END]" not in kept_open["reply"]
     assert client.post(f"{URL}/practice", json={"turns": [{"who": "assistant", "text": "hi"}]}, headers=auth("a_owner")).status_code == 422, "the last turn must be the customer's"
     assert client.post(f"{URL}/practice", json={"turns": turns}, headers=auth("a_sales")).status_code == 403
     off, _ = make_client(talk_training=FakeRepo(), packs=FakePacks())

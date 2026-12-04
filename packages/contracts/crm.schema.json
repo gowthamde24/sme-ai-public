@@ -986,6 +986,11 @@
           ],
           "title": "Disqualified Reason"
         },
+        "is_test": {
+          "default": false,
+          "title": "Is Test",
+          "type": "boolean"
+        },
         "profile": {
           "anyOf": [
             {

@@ -19,3 +19,7 @@ export const SendingForm = dynamic(() => import("../agent-settings/AgentSettings
 export const QuietHoursForm = dynamic(() => import("../agent-settings/AgentSettingsForms").then((m) => m.QuietHoursForm));
 export const RemindersForm = dynamic(() => import("../agent-settings/AgentSettingsForms").then((m) => m.RemindersForm));
 export const AutomationSimple = dynamic(() => import("../agent-settings/AutomationSimple").then((m) => m.AutomationSimple));
+// 2 Dec 2026: three more sections that only one tab draws (Settings had 349 B of route-JS budget left): your profile, the business type card and the notifications switches
+export const MyProfile = dynamic(() => import("./MyProfile").then((m) => m.MyProfile));
+export const BusinessTypeCard = dynamic(() => import("./BusinessTypeCard").then((m) => m.BusinessTypeCard));
+export const NotificationsSettings = dynamic(() => import("./NotificationsSettings").then((m) => m.NotificationsSettings));

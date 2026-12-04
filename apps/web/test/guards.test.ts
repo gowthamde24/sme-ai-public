@@ -204,6 +204,9 @@ describe("server-only code stays on the server", () => {
     // The one other caller is the Ask box's transport in the BROWSER: it posts to this app's own route (a path it is given, `<workspace>/ask`), never to the API, and holds no token.
     const ASK_TRANSPORT = path.join("components", "v2", "app", "today", "ask", "transport.ts");
     // The others are browser parts that ask this app's OWN routes, never the API, and hold no token: the notification bell's poll (job BU, `<workspace>/notifications`) and the page guard (job BW, `/app/session`).
+    // And the live call panel (owner, 2 Dec 2026: faster live updates): every 2 seconds while the call is live and the tab is in view it asks this app's OWN route `<workspace>/calls/<id>/lines?after=n` (a path built from the workspace and call ids): no token, never the API.
+    const LIVE_LINES = path.join("components", "v2", "app", "calls", "v6", "live-lines.ts");
+    expect(read(path.join(WEB_ROOT, LIVE_LINES))).not.toMatch(/Authorization|apiBaseUrl|NEXT_PUBLIC_API/i);
     const BELL_POLL = path.join("components", "v2", "app", "notify", "use-notifications.ts");
     const SESSION_CHECK = path.join("components", "v2", "app", "robust", "RobustShell.tsx");
     // And the transport of the screens of job CC (the import's file, the export's download, a thread's reply): this app's own routes by a relative path, no token, no API address.
@@ -212,6 +215,8 @@ describe("server-only code stays on the server", () => {
     const AUTHORIZE_PROBE = path.join("lib", "supabase", "authorize-probe.ts");
     // And the Lead Desk import (night 4): a file of up to 3 MB cannot go through a server action (its body limit is 1 MB), so the browser posts it to this app's OWN route `import/send/<step>` by a relative path: no token, never the API.
     const LEAD_IMPORT = path.join("components", "v2", "app", "lead-desk", "ImportScreen.tsx");
+    const ADD_LEADS = path.join("components", "v2", "app", "lead-desk", "AddLeads.tsx"); // the one-screen Add leads: a file goes to this app's OWN route `<workspace>/import/send/<step>`, like the older screen above: no token, never the API
+    expect(read(path.join(WEB_ROOT, ADD_LEADS))).not.toMatch(/Authorization|apiBaseUrl|NEXT_PUBLIC_API/i);
     // And the voice preview's words (night 5): Settings > AI assistant asks this app's OWN route `<workspace>/voice-sample?...&text=1` (a relative path) for the words the preview says: no token, never the API.
     const PREVIEW_WORDS = path.join("components", "v2", "app", "assistant", "AssistantSettings.tsx");
     // And a practice call's background sound (30 Nov): the browser's audio reads one loop from this app's OWN route `<workspace>/background-bed?name=` (a path built from the workspace id): no token, never the API.
@@ -255,7 +260,10 @@ describe("server-only code stays on the server", () => {
     // And My AI team v2 (job ai-team-v2): the day's poll every 20 s, a helper's panel and the stand-up's sound, from this app's OWN routes `<workspace>/ai-team/day|panel|standup-audio` (paths built from the workspace id): no token, never the API.
     const AITEAM = ["AiTeamView.tsx", "HelperPanel.tsx", "StandupCard.tsx"].map((f) => path.join("components", "v2", "app", "aiteam", f));
     for (const f of AITEAM) expect(read(path.join(WEB_ROOT, f))).not.toMatch(/Authorization|apiBaseUrl|NEXT_PUBLIC_API/i);
-    expect(callers).toEqual([...AITEAM, KYC_UPLOAD, PIN_LOOKUP, NAV_COUNTS, PALETTE_SEARCH, ACTIVITY_POLL, LIVE_CALLS, VOICE_INPUT, ASK_TRANSPORT, CHAT_LANGUAGE_POST, AUTHORIZE_PROBE, BELL_POLL, CARDS_POST, CC_POST, CONTEXT_POST, CONVERSATION_CALLS, LEAD_IMPORT, PREVIEW_WORDS, PRON_POST, SELL_UPLOAD, SESSION_CHECK, PRACTICE_BED, VOICE_CHAT, WORK_POST, path.join("lib", "api", "client.ts")].sort());
+    // And the public website's voice gallery: after a visitor presses its button, the browser reads one fixed static list of this same site (`/samples/voices/manifest.json`): no token, never the API.
+    const VOICE_GALLERY_LIST = path.join("components", "v2", "site", "v9", "gallery.tsx");
+    expect(read(path.join(WEB_ROOT, VOICE_GALLERY_LIST))).not.toMatch(/Authorization|apiBaseUrl|NEXT_PUBLIC_API/i);
+    expect(callers).toEqual([...AITEAM, KYC_UPLOAD, PIN_LOOKUP, NAV_COUNTS, PALETTE_SEARCH, ACTIVITY_POLL, LIVE_CALLS, VOICE_INPUT, ASK_TRANSPORT, CHAT_LANGUAGE_POST, AUTHORIZE_PROBE, BELL_POLL, LIVE_LINES, CARDS_POST, CC_POST, CONTEXT_POST, CONVERSATION_CALLS, ADD_LEADS, LEAD_IMPORT, PREVIEW_WORDS, PRON_POST, SELL_UPLOAD, SESSION_CHECK, PRACTICE_BED, VOICE_CHAT, VOICE_GALLERY_LIST, WORK_POST, path.join("lib", "api", "client.ts")].sort());
     expect(read(path.join(WEB_ROOT, WORK_POST))).not.toMatch(/Authorization|apiBaseUrl|NEXT_PUBLIC_API/i);
     expect(read(path.join(WEB_ROOT, LIVE_CALLS))).not.toMatch(/Authorization|apiBaseUrl|NEXT_PUBLIC_API/i);
     expect(read(path.join(WEB_ROOT, VOICE_INPUT))).not.toMatch(/Authorization|apiBaseUrl|NEXT_PUBLIC_API/i);
@@ -296,6 +304,7 @@ describe("server-only code stays on the server", () => {
         path.join("app", "login", "google-action.ts"), // "Continue with Google" on the sign-in page: asks the Auth server for Google's address; signs existing people in only
         path.join("app", "signup", "actions.ts"),
         path.join("app", "staff", "actions.ts"), // the staff console's "session ended" button ends this browser's session and opens the sign-in page with ?next=/staff
+        path.join("app", "signup", "check-email", "actions.ts"), // SIGNUP_BOUNCES_SCREENS: "Send it again" asks the Auth server to resend the sign-up mail (a person has no session before it is confirmed)
         path.join("app", "signup", "oauth-actions.ts"), // job CL: "Continue with Google / Facebook" asks the Auth server for the provider's address
         path.join("lib", "auth", "session.ts"),
         "proxy.ts",

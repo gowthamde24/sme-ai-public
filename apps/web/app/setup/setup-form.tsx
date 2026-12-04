@@ -45,7 +45,10 @@ export function SetupForm({ action, words, lang, groups, remembered = null, othe
             if (result.ok) {
               rememberLanguage(chosen);
               router.push("/app");
-            } else setError(result.error ? { text: result.error, english: true } : { text: words.error, english: false }); // the API's own sentence is plain English
+            } else {
+              setError(result.error ? { text: result.error, english: true } : { text: words.error, english: false }); // the API's own sentence is plain English
+              if (result.reload) router.refresh();
+            }
           } catch {
             setError({ text: words.error, english: false }); // the server could not be reached: nothing was saved
           }

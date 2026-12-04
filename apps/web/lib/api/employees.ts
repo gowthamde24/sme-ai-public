@@ -66,6 +66,7 @@ export function parseEmployee(row: unknown): Employee {
     personaIn: x.persona_in === "my_assistant" ? "my_assistant" : "employee",
     voices,
     callsToday: optInt(x.calls_today, "calls_today", 0, 1_000_000) ?? 0,
+    ...(typeof x.outgoing === "object" && x.outgoing !== null ? { outgoing: { goal: optStr((x.outgoing as Record<string, unknown>).goal, "outgoing goal", 1000) } } : {}),
     channels: parseOwnChannels(x.channels, strList(x.responsibilities, "responsibilities", 30, 60)),
     needs: parseNeeds(x.needs),
   };
@@ -181,3 +182,14 @@ export async function previewEmployee(token: string, tenantId: string, id: strin
   return { spokenText: str(x.spoken_text, "spoken_text", 1000), mime: str(audio.mime, "mime", 40), base64: str(audio.base64, "base64", 8_000_000), voiceId: optStr(x.voice_id, "voice_id", 100) };
 }
 export const ASK_FIRST_SET: ReadonlySet<string> = new Set(ASK_FIRST);
+
+/**
+ * Who does a task or a job (`POST /assign`, Owner/Admin; C1 docs/contracts/employees.md): `employeeId` null takes the choice away (the default assistant does it). Setting the same value again changes nothing, so a retry is safe.
+ * A finished or cancelled task, or an employee that is archived or not there, is a 404 (`not_found`). The reads of a task and a job do not say who has them now, so the screens only write.
+ */
+export async function assignEmployee(token: string, tenantId: string, input: { kind: "task" | "job"; id: string; employeeId: string | null }): Promise<{ kind: "task" | "job"; id: string; employeeId: string | null }> {
+  if (!isCanonicalUuid(tenantId) || !isCanonicalUuid(input.id) || (input.employeeId !== null && !isCanonicalUuid(input.employeeId))) throw new ApiContractError("id");
+  const x = rec(await apiRequest(`${base(tenantId)}/assign`, token, { method: "POST", body: JSON.stringify({ kind: input.kind, id: input.id, employee_id: input.employeeId }) }), "assign");
+  return { kind: input.kind, id: str(x.id, "id", 64), employeeId: x.employee_id === null || x.employee_id === undefined ? null : str(x.employee_id, "employee_id", 64) };
+}
+

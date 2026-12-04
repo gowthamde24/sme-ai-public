@@ -20,7 +20,11 @@ from typing import Any
 # complete), plus the framework's documentation routes. Anything else in a path is user-supplied.
 ROUTE_WORDS = frozenset(
     {
+        "fetch-recent",   # POST /lead-sources/meta/fetch-recent (1 Dec)
+        "text-retention",   # GET|PUT /calls/text-retention (2 Dec)
+        "autonomy",   # GET|PUT /assistant/autonomy (3 Dec)
         "check",
+        "instagram", "accounts",   # Connect Instagram (docs/contracts/instagram-dm.md, 1 Dec)
         "payments-check",
         "invoices.zip",
         "pdf",
@@ -73,9 +77,16 @@ ROUTE_WORDS = frozenset(
         "admin", "audit", "businesses", "support-access",   # admin console (13 Nov)
         "overview", "search", "tickets", "support",
         "config", "disconnect",   # GET /whatsapp/connect/config, POST /whatsapp/disconnect (W3)
+        "meta-leads", "pages", "select",
+        "meta-connect", "sweep",   # Connect with Facebook (callback, Pages)
+        "deauthorize", "data-deletion",   # Meta's removal and data-deletion calls
         "first", "submit-drafts",   # POST /whatsapp/templates/first and /submit-drafts (13 Nov)
         "checkout",   # POST /billing/checkout (C12)
         "razorpay-billing",   # POST /webhooks/razorpay-billing (C12: signed billing events)
+        "send-on-request", "log", "wa-providers", "checklist",   # send on request, connections
+        "email-delivery",   # POST /signup/email-delivery (the check-your-e-mail page)
+        "setup-flows",   # the one-sentence setup (Tell, Review, Approve)
+        "assistant-style",   # GET/PUT /me/assistant-style
         "cashfree-billing",   # POST /webhooks/cashfree-billing (27 Nov 2026)
         "draft",   # POST /talk-training/draft (C15)
         "mark-sent",   # POST /outbox/messages/{id}/mark-sent (C10: "I sent it")
@@ -83,6 +94,9 @@ ROUTE_WORDS = frozenset(
         "correction",   # POST /calls/{id}/correction (app v4)
         "take-over", "take-over-setting",   # WS /calls/{id}/take-over (app v4)
         "whisper",   # POST /calls/{id}/whisper (app v4)
+        "options-preview",   # POST .../voices/options-preview
+        "options-ledger",   # GET .../ai-assistant/voices/options-ledger
+        "lines",   # GET /calls/{id}/lines?after=n (the lines of one call, polled every 2 seconds)
         "low-stock",   # GET /money/summary, /catalogue/low-stock (app v4)
         "v1", "me", "tenants", "members", "audit-events", "health",
         # 5 Nov 2026 (C1): a switch per helper
@@ -138,6 +152,9 @@ ROUTE_WORDS = frozenset(
         "consents", "marketing", "privacy", "notice", "subprocessors", "grievance", "public",
         "waitlist", "speaking-style", "lead-templates", "lead-playbook", "knowledge",
         "how-assistant-speaks",
+        "instant-leads",
+        "finish",
+        "queue",
         "bootstrap",
         "sources", "facts", "draft-facts", "decide", "reset",
         # job DR / A2: lead imports, sheets kept in sync, live sources, the public intake doors

@@ -9,6 +9,7 @@ from __future__ import annotations
 import base64
 import logging
 import re
+from collections.abc import Callable
 
 import httpx
 
@@ -23,10 +24,11 @@ _ADDRESS = re.compile(r"^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$")
 class ResendEmailSender:
     name = "resend"
 
-    def __init__(self, api_key: str, mail_from: str, reply_to: str | None = None, *, client: httpx.Client | None = None) -> None:
+    def __init__(self, api_key: str, mail_from: str, reply_to: str | None = None, *, client: httpx.Client | None = None, blocked: Callable[[str], bool] | None = None) -> None:
         if not _ADDRESS.match(mail_from) or (reply_to is not None and not _ADDRESS.match(reply_to)):
             raise ValueError("MAIL_FROM and MAIL_REPLY_TO must each be one plain address")
         self._key = api_key
+        self._blocked = blocked   # the sending block list (docs/contracts/signup-bounces.md): an address that bounced for good or complained gets nothing more from us
         self._from = f"Stack19 <{mail_from}>"
         self._reply_to = reply_to
         self._client = client or httpx.Client(timeout=httpx.Timeout(15.0, connect=5.0))
@@ -35,6 +37,9 @@ class ResendEmailSender:
         return "ResendEmailSender(key=<hidden>)"
 
     def send(self, message: Email) -> bool:
+        if self._blocked is not None and self._blocked(message.to):
+            logger.info("e-mail: one message skipped (the address is on the sending block list)")
+            return False
         headers = {"Authorization": f"Bearer {self._key}", "Content-Type": "application/json", "User-Agent": "stack19-api"}
         if message.idempotency_key:
             headers["Idempotency-Key"] = message.idempotency_key[:256]

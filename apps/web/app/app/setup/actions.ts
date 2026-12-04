@@ -6,7 +6,7 @@ import { cookies } from "next/headers";
 import { submitAccountSetup } from "@/lib/api/account";
 import { fetchAccountSetup } from "@/lib/api/account";
 import { saveProfile } from "@/lib/api/profile";
-import { claimTrial, getSignupStatus } from "@/lib/api/signup-open";
+import { claimTrial, getSignupStatus, readSignupState } from "@/lib/api/signup-open";
 import { getCurrentPolicies } from "@/lib/api/policy";
 import { requireUser } from "@/lib/auth/session";
 import { SIGNUP_MARKETING_COOKIE } from "@/lib/dpdp/cookie";
@@ -23,6 +23,10 @@ import { runCompleteSetup } from "./setup-logic";
  */
 export async function completeSetup(input: CompleteSetupInput): Promise<CompleteSetupResult> {
   const user = await requireUser();
+  // opening sign-up: while it is open nobody gets a business before agreeing to the three texts, and the page showing the step is not enough (review C3, 1 Dec 2026: this action can be called without it). A status that cannot be
+  // read counts as not passed. `reload`: /setup then shows the step, or says it could not check. (The phone check only gates the free credit, which the database decides.)
+  const signup = await readSignupState(user.accessToken);
+  if (signup.kind === "unreadable" || (signup.kind === "status" && signup.status.open && !signup.status.consentDone)) return { ok: false, error: "", reload: true };
   // an account made by e-mail carries the versions it accepted on the sign-up page; one made through Google or Facebook has no form, and the person was shown "By continuing you agree to the Terms and the Privacy Policy" on the sign-up
   // page, so the setup records the versions in force (the database writes the acceptance before it makes the business, job CK). If they cannot be read the business is still made and the accept page asks.
   const policies = user.signupPolicies ?? (await getCurrentPolicies().catch(() => undefined));

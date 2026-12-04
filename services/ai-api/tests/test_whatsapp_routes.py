@@ -108,6 +108,16 @@ def test_bad_signatures_are_rate_limited_per_address(w: World) -> None:
     assert w.post_webhook(payload).status_code in (200, 429), "the limit counts failures; a good one is judged on its own allowance"
 
 
+def test_junk_from_one_caller_behind_the_proxy_does_not_shut_the_webhook_for_meta(w: World, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(routes, "PER_ADDRESS", SlidingWindow(3, 60))
+    w.client.app.state.trusted_proxy_hops = 1  # type: ignore[attr-defined]
+    body = payloads.raw(payloads.inbound(PNI, "919876543210", "wamid.junk"))
+    junk = [w.client.post("/v1/webhooks/whatsapp", content=body, headers={"x-forwarded-for": "198.51.100.66", "X-Hub-Signature-256": "sha256=00"}).status_code for _ in range(5)]
+    assert junk == [401, 401, 401, 429, 429]
+    good = w.client.post("/v1/webhooks/whatsapp", content=body, headers={"x-forwarded-for": "203.0.113.9", "X-Hub-Signature-256": webhook.sign(body, SECRET)})
+    assert good.status_code == 200, "Meta comes from its own address, with its own allowance"
+
+
 def test_the_body_size_is_capped_before_it_is_read_into_the_database(w: World) -> None:
     big = b"{" + b" " * (webhook.MAX_BODY_BYTES + 10) + b"}"
     r = w.client.post("/v1/webhooks/whatsapp", content=big, headers={"X-Hub-Signature-256": webhook.sign(big, SECRET)})

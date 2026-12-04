@@ -1,6 +1,6 @@
 # Lead Finder
 It finds shops that could buy from you. You contact them yourself. Businesses only, never families. You contact these businesses yourself. Your assistant only calls people who enquired. 1 search left 1 free search a month · 1 left · last search 12 Nov [Find shops now](#finder-box)
-{role=note} Made-up businesses for the demo
+{role=note} Simulated: made-up businesses
 {label="Find new retailers in …"}
 form:
 Find new retailers in …
@@ -11,7 +11,7 @@ Nothing is searched until you press OK.
 ## The radar
 Searching around Hyderabad
 {role=img label="Where 3 of the businesses are, around the middle of the search"}
-Checked 18 businesses. 11 worth a call. Rings are kilometres from the middle of the businesses it found.
+Checked 18 businesses. Rings are kilometres from the middle of the businesses it found.
 {label="Shops it found. You decide."}
 ## Shops it found. You decide.
 3 of 18

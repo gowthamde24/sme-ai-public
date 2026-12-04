@@ -1,7 +1,7 @@
 "use client";
 
 import { ASK_EVENT } from "@/components/v2/app/today/ask/ask-event";
-import { AlertTriangle, Check, Clock, Info, Paperclip, Pencil, Phone, RotateCcw, X } from "lucide-react";
+import { AlertTriangle, Check, Clock, Info, Pencil, Phone, RotateCcw, X } from "lucide-react";
 import Link from "next/link";
 import * as React from "react";
 
@@ -70,7 +70,6 @@ export function QueueComposer(p: QueueComposerProps) {
   const [dismissed, setDismissed] = React.useState<string | null>(null);
   const [busy, setBusy] = React.useState(false);
   const [err, setErr] = React.useState<QueueRefusal | "reply" | null>(null);
-  const [attach, setAttach] = React.useState(false);
   const boxRef = React.useRef<HTMLTextAreaElement>(null);
   const qRef = React.useRef<QueuedMessage | null>(p.initial);
   const busyRef = React.useRef(false);
@@ -346,9 +345,6 @@ export function QueueComposer(p: QueueComposerProps) {
         </div>
         <div className="flex flex-wrap items-center gap-2" data-part="composer-tools">
           <div className="flex flex-wrap items-center gap-2">
-            <button type="button" aria-pressed={attach} onClick={() => setAttach((a) => !a)} className="inline-flex size-11 shrink-0 items-center justify-center rounded-md border border-line bg-surface text-ink hover:bg-surface-2 aria-pressed:border-brand-edge" aria-label={t("chats6.attach")}>
-              <Paperclip aria-hidden="true" className="size-5" />
-            </button>
             <VoiceMic target={boxRef} focused />
           </div>
           <div className="ml-auto flex items-center gap-2">
@@ -365,11 +361,6 @@ export function QueueComposer(p: QueueComposerProps) {
           </div>
         </div>
       </div>
-      {attach ? (
-        <p role="note" className="m-0 text-sm text-muted">
-          {t("chats6.attach.note")}
-        </p>
-      ) : null}
     </form>
   );
 }

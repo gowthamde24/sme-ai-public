@@ -87,3 +87,18 @@ Body: any of these, nothing else (an unknown or wrongly shaped field is `422`), 
 - No toggle is shown for a locked kind, and no "allow" is offered here.
 - The page shows what the database says; it never computes a mode itself.
 - Nothing here sends a message, places a call or changes a price.
+
+## `legal` and `effective` on GET /limits (and PUT /limits) (2 Dec 2026)
+Read-only, no migration (computed by the API from the json `app.limits_json` already returns; the strict models and the test use a real staging json). Every old key is unchanged.
+```json
+"legal":     { "calls": { "from_minute": 600, "to_minute": 1260, "source": "law" } },
+"effective": { "messages": { "quiet_start_hour": 21, "quiet_end_hour": 9, "source": "outbox_settings" },
+               "calls": { "days": [1,2,3,4,5,6], "from_minute": 600, "to_minute": 1140, "holidays": [], "narrowed_by": "law" | "assistant" | "call_settings" | "default" },
+               "notes": ["employee_hours_hold_their_task_calls", "incoming_calls_are_answered_at_any_hour"] }
+```
+* MESSAGES: ONE window, the outbox quiet hours (`outbox_settings.quiet_start_hour`..`quiet_end_hour`, India time): no message goes inside it. Limits' `quiet_hours.messages` reads the same two columns: there is nothing to intersect.
+* CALLS: the hours the placing code uses (`app.outreach_hours`: the call settings' hours, else the assistant's call hours, else Mon-Sat 10:00 to 19:00) cut to the fixed legal window 10:00 to 21:00 (`from_minute`/`to_minute` are minutes after midnight; `days` 1 = Monday .. 7 = Sunday). `narrowed_by` says what set the edges (`law` when the legal window cut them). Hours wholly outside the legal window give an EMPTY window (`from_minute == to_minute`): no call goes.
+* NOT part of `effective` (per employee or per kind of call; the notes say so): an AI employee's own hours (they hold only the task calls that employee makes, the call is held, not handed to the main assistant) and INCOMING calls, which are answered at any hour (the answering gate is never given hours).
+* The web line: "No messages between {quiet_start_hour} and {quiet_end_hour}. No calls outside {from} to {to}."
+* Messages per customer per day: one stored value, `outbox_settings.per_customer_daily_limit` (1-20, default 3). The real editor is `PUT /outbox/settings` (can raise or lower; second factor). `PUT /limits {message_daily_limit}` writes the same column but can only LOWER it (a higher value: 422 `would_loosen`).
+* Tone/style: see reports/style-tone-and-windows-map-2dec.md (one editor, `talk_training.doc.tone`; which stored value a call reads and the precedence).

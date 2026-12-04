@@ -4,6 +4,7 @@
 
 from __future__ import annotations
 
+import logging
 import time
 import uuid
 
@@ -43,6 +44,7 @@ class LiveCalls:
         if entry is None or entry[0] != tenant_id:
             return False
         entry[1].whispers.append(text)
+        logging.getLogger("app.telephony.live").info("phone_whisper received chars=%d", len(text))   # (a length, never the words)
         return True
 
     def local_count(self) -> int:

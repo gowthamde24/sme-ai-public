@@ -246,20 +246,28 @@ describe("the privacy note", () => {
 });
 
 describe("the side menu", () => {
-  it("has the Staff console tag, the eight areas, the badge counts, the role and 2FA", () => {
+  it("has the Staff console tag, the nine areas, the badge counts, the role and 2FA", () => {
     render(<StaffSidebar me={ME} overview={overview()} keep="" active="overview" />);
     expect(screen.getByText("Staff console")).toBeInTheDocument();
     const nav = within(screen.getByRole("navigation", { name: "Staff areas" }));
-    for (const label of ["Overview", "Businesses", "Support", "Money", "Usage & cost", "Health", "Compliance", "Audit log"]) expect(nav.getByText(label)).toBeInTheDocument();
+    for (const label of ["Overview", "Businesses", "Support", "Money", "Contact requests", "Usage & cost", "Health", "Compliance", "Audit log"]) expect(nav.getByText(label)).toBeInTheDocument();
     expect(nav.getByText("Support").closest("a, .sc-item")).toHaveTextContent("7");
     expect(nav.getByText("Health").closest(".sc-item")).toHaveTextContent("1");
     expect(nav.getByText("Compliance").closest(".sc-item")).toHaveTextContent("3");
     expect(nav.getByText("Businesses").closest("a, .sc-item")).toHaveTextContent("128");
     expect(nav.getByRole("link", { name: "Overview" })).toHaveAttribute("aria-current", "page");
-    expect(nav.getAllByRole("link").map((l) => l.getAttribute("href"))).toEqual(["/staff", "/staff/businesses", "/staff/support"]); // only the areas that exist are links
+    expect(nav.getAllByRole("link").map((l) => l.getAttribute("href"))).toEqual(["/staff", "/staff/businesses", "/staff/support", "/staff/invoices", "/staff/contacts"]); // only the areas that exist are links
     expect(screen.getByText("OWNER")).toBeInTheDocument();
     expect(screen.getByText("2FA on")).toBeInTheDocument();
     expect(screen.getByText("Gowtham")).toBeInTheDocument();
+  });
+  it("Money is a link for the owner and finance, and quiet for support (the money screens are not theirs)", () => {
+    for (const [role, link] of [["finance", true], ["support", false]] as const) {
+      render(<StaffSidebar me={ME} overview={overview(role)} keep="" active="money" />);
+      const nav = within(screen.getByRole("navigation", { name: "Staff areas" }));
+      expect(Boolean(nav.getByText("Money").closest("a"))).toBe(link);
+      cleanup();
+    }
   });
   it("shows SUPPORT and FINANCE, and keeps a mock ?role= on the link", () => {
     const { rerender } = render(<StaffSidebar me={{ ...ME, name: "Anu S." }} overview={overview("support")} keep="?role=support" active="overview" />);

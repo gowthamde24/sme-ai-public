@@ -1082,6 +1082,19 @@
           "title": "Origin",
           "type": "string"
         },
+        "employee_id": {
+          "anyOf": [
+            {
+              "format": "uuid",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Employee Id"
+        },
         "plan_sha256": {
           "anyOf": [
             {

@@ -2129,16 +2129,6 @@
    "status": "draft"
   },
   {
-   "voice_id": "te-pooja_conversation",
-   "language": "te",
-   "engine": "sarvam_v4",
-   "seconds": 6.9,
-   "bytes": 41996,
-   "sha256": "a12a1974659b79770815158c23bde5df525417715d4b6b20e5ca2470d1cc52bc",
-   "sentence": "నమస్కారం అండీ, నేను Pooja, మీ assistant ని. ఈ రోజు మీకు ఎలా help చేయగలను?",
-   "status": "draft"
-  },
-  {
    "voice_id": "te-ramya",
    "language": "te",
    "engine": "cartesia",
@@ -2224,6 +2214,116 @@
    "engine": "sarvam_v4",
    "status": "failed",
    "reason": "error:VoiceError (Sarvam refuses shubh_enhi_customer for English; voice unlisted 24 Nov 2026)"
+  },
+  {
+   "voice_id": "te-kavitha_call1",
+   "language": "te",
+   "engine": "sarvam_v4",
+   "seconds": 5.65,
+   "bytes": 34508,
+   "sha256": "ccf47aec992a1fbf6782fd2198f4c96a7a5709b4e3b877ad9540f8fd5588e3ae",
+   "sentence": "నమస్కారం అండీ, నేను Kavitha, మీ assistant ని. ఈ రోజు మీకు ఎలా help చేయగలను?",
+   "status": "draft",
+   "tuned": true
+  },
+  {
+   "voice_id": "te-bhavani_call1",
+   "language": "te",
+   "engine": "cartesia",
+   "seconds": 4.96,
+   "bytes": 30332,
+   "sha256": "41b32cdbaadba27d8abc305de842aad486091f63168b82931ad95970d7189ba7",
+   "sentence": "నమస్కారం అండీ, నేను Bhavani, మీ assistant ని. ఈ రోజు మీకు ఎలా help చేయగలను?",
+   "status": "draft",
+   "tuned": true
+  },
+  {
+   "voice_id": "te-ramya_call1",
+   "language": "te",
+   "engine": "cartesia",
+   "seconds": 5.28,
+   "bytes": 32204,
+   "sha256": "6645e248a88f34bebc223da51457671f52d8f9213f1460c20fe7d8ad17b61a0d",
+   "sentence": "నమస్కారం అండీ, నేను Ramya, మీ assistant ని. ఈ రోజు మీకు ఎలా help చేయగలను?",
+   "status": "draft",
+   "tuned": true
+  },
+  {
+   "voice_id": "te-sarika_call1",
+   "language": "te",
+   "engine": "cartesia",
+   "seconds": 5.6,
+   "bytes": 34220,
+   "sha256": "56beb39d25cb23a84d8cdb5e5397523a7844730190a5b54ec470253fb375a778",
+   "sentence": "నమస్కారం అండీ, నేను Sarika, మీ assistant ని. ఈ రోజు మీకు ఎలా help చేయగలను?",
+   "status": "draft",
+   "tuned": true
+  },
+  {
+   "voice_id": "te-sindhu_call1",
+   "language": "te",
+   "engine": "cartesia",
+   "seconds": 5.36,
+   "bytes": 32780,
+   "sha256": "ce13e55405653f6b24f99e954dabf72632b8a8281c8b11112b254372f5f10c47",
+   "sentence": "నమస్కారం అండీ, నేను Sindhu, మీ assistant ని. ఈ రోజు మీకు ఎలా help చేయగలను?",
+   "status": "draft",
+   "tuned": true
+  },
+  {
+   "voice_id": "te-divya_call1",
+   "language": "te",
+   "engine": "cartesia",
+   "seconds": 4.72,
+   "bytes": 28892,
+   "sha256": "eb37c93cf5dd0588a9215f037d1ee3c67a31ec30ea1fb664e692b4179f07c46e",
+   "sentence": "నమస్కారం అండీ, నేను Divya, మీ assistant ని. ఈ రోజు మీకు ఎలా help చేయగలను?",
+   "status": "draft",
+   "tuned": true
+  },
+  {
+   "voice_id": "te-deepthi_call1",
+   "language": "te",
+   "engine": "cartesia",
+   "seconds": 5.52,
+   "bytes": 33644,
+   "sha256": "845ac106bc99adf865e15dabf7f44dfc8bafd20e01a9a7a6acd41aef2fbc1119",
+   "sentence": "నమస్కారం అండీ, నేను Deepthi, మీ assistant ని. ఈ రోజు మీకు ఎలా help చేయగలను?",
+   "status": "draft",
+   "tuned": true
+  },
+  {
+   "voice_id": "te-pavan_call1",
+   "language": "te",
+   "engine": "cartesia",
+   "seconds": 5.2,
+   "bytes": 31772,
+   "sha256": "80db4819b6301a1f596ac31d20a5d9f75c35599d15e4755b80e22c6d1b0ba737",
+   "sentence": "నమస్కారం అండీ, నేను Pavan, మీ assistant ని. ఈ రోజు మీకు ఎలా help చేయగలను?",
+   "status": "draft",
+   "tuned": true
+  },
+  {
+   "voice_id": "en-janvi_call1",
+   "language": "en",
+   "engine": "cartesia",
+   "seconds": 3.68,
+   "bytes": 22700,
+   "sha256": "69da684f1d0a13d84848f27a3d61d4b9020de32d59c16b240954df19814e77bf",
+   "sentence": "Hello, I'm Janvi, your assistant. How can I help you today?",
+   "status": "draft",
+   "tuned": true
+  },
+  {
+   "voice_id": "hi-meera_call1",
+   "language": "hi",
+   "engine": "cartesia",
+   "seconds": 4.8,
+   "bytes": 29324,
+   "sha256": "ee1f89dd03d4e90a152966bd933e157ad796ff6b559bc628b486a6b8c82a8296",
+   "sentence": "नमस्ते जी, मैं Meera, आपका assistant। आज मैं आपकी क्या help करूँ?",
+   "status": "draft",
+   "tuned": true
   }
  ]
 }

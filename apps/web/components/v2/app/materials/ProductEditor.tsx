@@ -14,8 +14,7 @@ import { PhotoTray, type TraySlot } from "../catalogue/PhotoTray";
 import { moveItem } from "../catalogue/catalogue-logic";
 import type { Uploader } from "../catalogue/catalogue-types";
 import { photoErrorKey } from "../catalogue/photo-errors";
-import { preparePhoto } from "../catalogue/prepare-photo";
-import { uploaderFor } from "../catalogue/upload-client";
+import type { preparePhoto } from "../catalogue/prepare-photo";
 import { CustomFieldsInputs, type FieldValues } from "../fields/CustomFieldsInputs";
 import { say, type TodayWords } from "../today/today-words";
 import { errorLine, field, help, label, okLine, primary, quiet } from "../visits/styles";
@@ -52,8 +51,12 @@ export function ProductEditor(p: { base: string; itemId: string; item: MaterialI
   const { words, item } = p;
   const router = useRouter();
   const go = p.go ?? ((href: string) => router.push(href));
-  const upload = React.useMemo(() => p.uploader ?? uploaderFor(p.uploadUrl), [p.uploader, p.uploadUrl]);
-  const prepare = p.prepare ?? preparePhoto;
+  // the picture shrinker and the uploader are loaded when the first photo is picked, not with the page (as in the saree catalogue's editor: these pages' first-visit JavaScript has a budget)
+  const upload = React.useMemo<Uploader>(
+    () => p.uploader ?? ((file, photoId, onProgress) => import("../catalogue/upload-client").then((m) => m.uploaderFor(p.uploadUrl)(file, photoId, onProgress)).catch(() => ({ ok: false as const, code: "network" as const }))),
+    [p.uploader, p.uploadUrl],
+  );
+  const prepare: typeof preparePhoto = p.prepare ?? ((file) => import("../catalogue/prepare-photo").then((m) => m.preparePhoto(file)).catch(() => ({ ok: false as const, code: "photo_type_unsupported" as const })));
   const owner = p.role === "owner";
   const [name, setName] = React.useState(item?.name ?? "");
   const [unit, setUnit] = React.useState<(typeof UNITS)[number]>(item?.sell_unit ?? "sq_ft");

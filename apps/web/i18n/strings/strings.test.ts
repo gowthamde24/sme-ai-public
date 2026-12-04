@@ -13,6 +13,8 @@ const SETS: Record<string, Record<string, Entry>> = { site, login, legal, pub } 
 // Tamil (ta) is a language of the public website only: an entry has it where the site has a Tamil text; the others fall back to their English (and the test of the unused keys below says which)
 const langsOf = (e: Entry) => e.only ?? [...TRANSLATED_LANGS, ...(e.ta !== undefined ? ["ta"] : [])];
 const placeholders = (s: string) => [...s.matchAll(/\{(\w+)\}/g)].map((m) => m[1]).sort();
+/** A changed line nobody has read yet shows its English in te / hi / kn (`until_read`, 1 Dec 2026). */
+const held = (e: unknown, lang: string): boolean => { const x = e as { until_read?: boolean; status?: Record<string, string> }; return x.until_read === true && lang !== "en" && lang !== "ta" && x.status?.[lang] !== "reviewed"; };
 
 describe("string store: four languages (and Tamil on the public site)", () => {
   for (const [name, data] of Object.entries(SETS)) {
@@ -35,7 +37,9 @@ describe("string store: four languages (and Tamil on the public site)", () => {
       const LATIN_LABELS = /^(price\.founding\.t|contact\.(copy|mail|who\.phone)|contact\.addr\.billing|calc\.(unit\.sq_(ft|m)|pieces|pallets|trips)|hm\.(wf\.early|w\.[2-6]\.n)|ld\.deep\.(tag|\w+\.t)|h2\.nav\.(finder|plans|login|early\.short)|h2\.(hear\.on|finder\.skip|foot\.(product|whatsapp))|help\.(4|7)\.t|h3\.ask\.chip\.5|h4\.(eb|nav)\.faq|cookie\.(notice|panel|analytics)\.title)$/;
       for (const lang of ["te", "hi", "kn", "ta"] as const) {
         // a key with no Tamil text shows its English (nothing to check); one with a Tamil text must be in Tamil script unless it is on the list of Latin-on-purpose words
-        const missing = keys.filter((k) => !exempt.test(k) && !(lang !== "te" && LATIN_LABELS.test(k)) && (lang !== "ta" || (data[k] as Entry).ta !== undefined) && !script[lang].test(dicts[lang][k]));
+        // (a held line shows English: what must be in the language's script is then the draft the file keeps for its reader)
+        const words = (k: string): string => (held(data[k], lang) ? ((data[k] as unknown as Record<string, string>)[lang] ?? "") : dicts[lang][k]);
+        const missing = keys.filter((k) => !exempt.test(k) && !(lang !== "te" && LATIN_LABELS.test(k)) && (lang !== "ta" || (data[k] as Entry).ta !== undefined) && !script[lang].test(words(k)));
         expect(missing, `${name}:${lang}`).toEqual([]);
       }
     });
@@ -75,7 +79,7 @@ describe("honesty: no claims we cannot prove today", () => {
   it("the English home copy says what it must: the owner approves money and campaigns, and AI calls in the hero example are early access (and nothing else is)", () => {
     expect(en["hm.ctl.d"]).toMatch(/money reminders and discounts wait for your approval/);
     // owner, 20:52 on 27 Oct: the headline makes no promise of a number; the fast first call is the Lead Desk row's explained "about a minute", by source
-    expect(en["hero.h1"]).toBe("Every enquiry answered. Every customer followed up."); // reworded 19 Nov 2026 (no product name)
+    expect(en["hero.h1"]).toBe("Help with your enquiries and follow-ups."); // 1 Dec 2026: no headline promises what is still in testing
     expect(en["hero.note"]).toBe("Money reminders and discounts wait for your approval."); // owner, 28 Oct: no trial length or price on any screen until pricing is set
     expect(en["hm.pl.sub"]).toBe("Prices are announced at launch.");
     // "early access" is said only where it is true: the AI calls (job DM); nothing says sign-up is by invitation
@@ -182,6 +186,20 @@ describe("string store: everyday register", () => {
   });
 });
 
+describe("held lines (1 Dec 2026)", () => {
+  it("every held line keeps a draft in all three languages and no reviewed mark it did not earn", () => {
+    for (const [name, data] of Object.entries(SETS)) {
+      for (const [k, e] of Object.entries(data as unknown as Record<string, { en: string; te: string; hi: string; kn: string; status: Record<string, string>; until_read?: boolean }>)) {
+        if (!e.until_read) continue;
+        for (const l of ["te", "hi", "kn"] as const) {
+          expect(e[l].trim().length, `${name}.${k}:${l}`).toBeGreaterThan(0);
+          if (e.status[l] !== "reviewed") expect(dictFor(data as never, l)[k as never], `${name}.${k}:${l}`).toBe(e.en);
+        }
+      }
+    }
+  });
+});
+
 describe("string store: no bad hyphen wrap", () => {
   it("puts an invisible word joiner after a hyphen between two letters, in te / hi / kn / ta only", () => {
     expect(keepHyphenatedWordsWhole("फ़ॉलो-अप")).toBe("फ़ॉलो-⁠अप");
@@ -194,7 +212,8 @@ describe("string store: no bad hyphen wrap", () => {
       for (const l of ["te", "hi", "kn", "ta"] as const) {
         const d = dictFor(data as never, l) as Record<string, string>;
         for (const [k, v] of Object.entries(d)) {
-          const raw = (data as unknown as Record<string, Record<string, string>>)[k][l] ?? (data as unknown as Record<string, Record<string, string>>)[k].en; // (no Tamil text: the English)
+          const entry = (data as unknown as Record<string, Record<string, string>>)[k];
+          const raw = held(entry, l) ? entry.en : (entry[l] ?? entry.en); // (no Tamil text, or a held line: the English)
           expect(v.replaceAll("⁠", ""), `${set}.${k}:${l}`).toBe(raw);
           for (const c of [...v].filter((ch) => !raw.includes(ch))) expect(c, `${set}.${k}:${l}`).toBe("⁠");
         }
@@ -206,7 +225,7 @@ describe("string store: no bad hyphen wrap", () => {
     for (const [set, data] of Object.entries({ site, login })) {
       for (const l of ["te", "hi", "kn", "ta"] as const) {
         const d = dictFor(data as never, l) as Record<string, string>;
-        for (const [k, v] of Object.entries(d)) if (/[\p{L}\p{M}]-[\p{L}\p{M}]/u.test(v)) bad.push(`${set}.${k}:${l}`);
+        for (const [k, v] of Object.entries(d)) if (!held((data as unknown as Record<string, unknown>)[k], l) && /[\p{L}\p{M}]-[\p{L}\p{M}]/u.test(v)) bad.push(`${set}.${k}:${l}`);
       }
     }
     expect(bad).toEqual([]);

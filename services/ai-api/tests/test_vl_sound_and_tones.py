@@ -120,7 +120,7 @@ def test_the_phone_call_speaks_the_workspaces_voice_tone_and_speed_not_the_defau
     assert getattr(inner, "gender", "male") == "male" and getattr(inner, "pace", 0.9) == 0.9
     assert "respectful" in parts.system_for("te").lower()
     default_parts, _ = phone_parts(bv, "Sample Stores", "te", "anthropic", None, ())  # type: ignore[arg-type]
-    assert default_parts.voice_for("te") == "te-kavitha", "nothing saved: the default woman (Bulbul v4 since 21 Nov 2026)"
+    assert default_parts.voice_for("te") == "te-bhavani", "nothing saved: the default woman (Bhavani since 1 Dec 2026)"
 
 
 def test_a_speed_is_clamped_to_the_settings_range() -> None:
@@ -213,7 +213,7 @@ def test_every_voice_is_listed_with_at_least_two_of_each_gender_and_one_default_
             listed = CFG.voices_of(language, gender, listed_only=True)
             assert len(listed) >= 2 and sum(v.default for v in listed) == 1, (language, gender)
             assert {v.provider for v in listed} == {"cartesia", "sarvam"}, "voices of both providers"
-    assert all(v.listed for v in CFG.catalogue.values() if v.id != "en-shubh"), "owner, 21 Nov 2026: all the voices of Sarvam and Cartesia (but en-shubh: the 24 Nov voice check showed Sarvam refuses it)"
+    assert all(v.listed for v in CFG.catalogue.values() if v.id not in ("en-shubh", "ta-arun") and not v.is_preset), "ta-arun: unlisted 3 Dec 2026 (Cartesia answers 404 for its voice id). owner, 21 Nov 2026: all the voices of Sarvam and Cartesia (but en-shubh: the 24 Nov voice check showed Sarvam refuses it); a preset is shown only when the data says the owner approved it by ear (2 Dec 2026)"
     assert all(v.to_confirm for v in CFG.catalogue.values() if v.provider == "sarvam" and v.listed) and all(v.to_confirm for v in CFG.voices_of("te", listed_only=True) if v.id in ("te-ramya", "te-kavitha")), "no native listener has confirmed the list yet (a Cartesia voice of the old list too)"
     assert [v.id for v in CFG.voices_of("ml", listed_only=True)] == ["ml-latha", "ml-vijay"]
 

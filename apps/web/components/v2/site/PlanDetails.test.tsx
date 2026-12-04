@@ -41,7 +41,7 @@ describe("the plan comparison", () => {
 });
 
 describe("how minutes are billed", () => {
-  it("says only what is true: 30-second blocks, nobody-answers free, the same rate both ways, testing free, GST on credits, the free start of 30 and 100 rupees", () => {
+  it("says only what is true: 30-second blocks, nobody-answers free, the same rate both ways, testing free, GST on credits, and no free-credit offer while sign-up is closed", () => {
     const { container } = render(<MinutesBilled t={siteT("en")} lang="en" />);
     const text = container.textContent ?? "";
     expect(text).toContain("every 30 seconds");
@@ -49,7 +49,7 @@ describe("how minutes are billed", () => {
     expect(text).toContain("cost the same as calls we make for you");
     expect(text).toContain("Testing is free");
     expect(text).toContain("18% GST is added when you add credits, not on each call");
-    expect(text).toContain(`₹${PLAN_FACTS.trialEmail} when you sign up with your e-mail, ₹${PLAN_FACTS.trialPhone} once you verify your phone`);
+    expect(text).not.toMatch(/free start|sign up with your e-mail|verify your phone|90 days/i);
     expect(text).not.toMatch(/never expire|14 days|unlimited/i);
     expect(container.querySelector("a")?.getAttribute("href")).toMatch(/refunds/);
   });

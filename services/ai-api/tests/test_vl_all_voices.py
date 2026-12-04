@@ -19,11 +19,11 @@ BASE = f"/v1/tenants/{TENANT_A.id}/ai-assistant"
 
 
 def test_every_voice_is_listed_and_the_numbers_are_the_documented_ones() -> None:
-    voices = list(CFG.catalogue.values())
-    assert all(v.listed for v in voices if v.id != "en-shubh") and len(voices) >= 230   # en-shubh: unlisted 24 Nov 2026, the voice check showed Sarvam refuses it
+    voices = [v for v in CFG.catalogue.values() if not v.is_preset]   # the plain voices: a named tuned voice repeats its base voice (tests/test_tuned_voices.py)
+    assert all(v.listed for v in voices if v.id not in ("en-shubh", "ta-arun")) and len(voices) >= 230   # en-shubh: unlisted 24 Nov 2026 (Sarvam refuses it); ta-arun: unlisted 3 Dec 2026 (Cartesia answers 404 for its voice id)
     by = Counter((v.language, v.provider) for v in voices)
     # docs.sarvam.ai (20 Nov 2026): Bulbul v4 Flash has 4 Telugu, 4 Kannada, 4 Tamil, 116 Hindi and 62 English speakers in the languages we call (the Hindi-English `enhi` ones, Marathi and Malayalam are not added)
-    assert by[("te", "sarvam")] == 4 and by[("kn", "sarvam")] == 4 and by[("ta", "sarvam")] == 4
+    assert by[("te", "sarvam")] == 3 and by[("kn", "sarvam")] == 4 and by[("ta", "sarvam")] == 4   # Telugu has 3 of the 4 documented: "pooja" was removed (owner, 1 Dec 2026)
     assert by[("hi", "sarvam")] == 116 and by[("en", "sarvam")] == 62 + 1, "62 English speakers plus shubh_enhi_customer, the Hindi-English one that was already the English man's voice"
     assert by[("ml", "sarvam")] == 0 and by[("mr", "sarvam")] == 0 and not CFG.has_voices("mr")
     assert sum(1 for v in voices if v.provider == "cartesia") == 45, "the 45 Cartesia voices of the catalogue builder"
@@ -35,7 +35,7 @@ def test_one_default_per_language_and_gender_and_the_bulbul_defaults_of_the_firs
     for language in ("te", "en", "hi", "kn", "ta", "ml"):
         for gender in ("female", "male"):
             assert sum(v.default for v in CFG.voices_of(language, gender)) == 1, (language, gender)
-    assert {lang: CFG.default_for(lang).id for lang in ("te", "hi", "kn", "en")} == {"te": "te-kavitha", "hi": "hi-kavya", "kn": "kn-chaitra", "en": "en-janvi"}
+    assert {lang: CFG.default_for(lang).id for lang in ("te", "hi", "kn", "en")} == {"te": "te-bhavani", "hi": "hi-kavya", "kn": "kn-chaitra", "en": "en-janvi"}
 
 
 def test_every_sarvam_voice_is_a_v4_flash_persona_of_its_language_with_a_cartesia_voice_of_the_same_language_and_gender_behind_it() -> None:
@@ -57,7 +57,7 @@ def test_a_sarvam_voice_without_a_documented_gender_says_it_was_read_from_the_na
 
     raw = json.loads(DEFAULT_FILE.read_text(encoding="utf-8"))["catalogue"]
     by_name = [e for e in raw if e.get("gender_source") == "name"]
-    assert len(by_name) == 183 and all(e["provider"] == "sarvam" for e in by_name)
+    assert len(by_name) == 182 and all(e["provider"] == "sarvam" for e in by_name)
 
 
 def test_the_list_is_quick_with_every_voice_and_the_filters_work() -> None:
@@ -96,7 +96,7 @@ def test_the_endpoint_takes_the_filters(query: str) -> None:
             if "q=ritu" in query:
                 assert "ritu" in (v["id"] + v["name"]).lower()
     # the defaults are still named whatever the filter hides
-    assert next(x for x in languages if x["language"] == "te")["default_id"] == "te-kavitha"
+    assert next(x for x in languages if x["language"] == "te")["default_id"] == "te-bhavani"
 
 
 @pytest.mark.parametrize("query", ["gender=other", "provider=google", "q=" + "x" * 41])
@@ -107,7 +107,7 @@ def test_a_bad_filter_is_a_422(query: str) -> None:
 
 def test_any_listed_voice_of_the_workspaces_gender_can_be_chosen_including_the_long_list() -> None:
     client, _ = world()
-    for language, vid in (("hi", "hi-ishita_devotional"), ("en", "en-simran_conversation"), ("te", "te-pooja_conversation"), ("kn", "kn-suchitra_narration")):
+    for language, vid in (("hi", "hi-ishita_devotional"), ("en", "en-simran_conversation"), ("te", "te-kavitha_narration"), ("kn", "kn-suchitra_narration")):
         r = client.put(f"{BASE}/voices", json={"language": language, "voice_id": vid}, headers=auth("a_owner"))
         assert r.status_code == 200 and next(x for x in r.json()["languages"] if x["language"] == language)["chosen_id"] == vid, (language, vid, r.text[:120])
     # a man's voice in a female workspace flips the workspace to male in the same call (planner, 21 Nov 2026); a nobody is still a 422

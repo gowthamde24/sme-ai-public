@@ -4,7 +4,7 @@ import { headers } from "next/headers";
 
 import { postWaitlist } from "@/lib/api/waitlist";
 import { clientIp } from "@/lib/auth/signup-limit";
-import { passesTurnstile } from "@/lib/security/turnstile";
+import { hasFormToken, passesTurnstile } from "@/lib/security/turnstile";
 import { sharedLeadLimiter } from "@/lib/site/lead-limit";
 import { waitlistMode } from "@/lib/waitlist/mode";
 import { readWaitlist, type WaitlistResult } from "@/lib/waitlist/types";
@@ -22,6 +22,8 @@ export async function joinWaitlist(input: unknown): Promise<WaitlistResult> {
   if (typeof raw.website === "string" && raw.website !== "") return { ok: true };
   const ip = clientIp(await headers());
   if (!sharedLeadLimiter().allow(ip)) return { ok: false, error: "rate" };
-  if (!(await passesTurnstile(raw.turnstileToken, ip))) return { ok: false, error: "check" }; // the check box (when it is on): no good token, no form
-  return mode === "mock" ? { ok: true } : postWaitlist(read.value);
+  // the check box (when it is on): no good token, no form. `mock` sends no form, so the token is checked here; a real post carries it to where the API says it is checked (postWaitlist)
+  if (mode === "mock") return (await passesTurnstile(raw.turnstileToken, ip)) ? { ok: true } : { ok: false, error: "check" };
+  if (!hasFormToken(raw.turnstileToken)) return { ok: false, error: "check" };
+  return postWaitlist(read.value, { token: raw.turnstileToken, ip });
 }

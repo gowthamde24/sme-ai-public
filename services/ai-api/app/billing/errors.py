@@ -21,6 +21,10 @@ class ProviderUnavailableError(RepositoryError):
     """The payment provider did not answer (network, a refusal): nothing was created; try again."""
 
 
+class PaymentCheckUnavailableError(RepositoryError):
+    """The payment provider could not be asked (it did not answer, answered with an error, refused the read, or sent something that is not an order): the payment is neither confirmed nor refused. Nothing was settled or recorded; try again."""
+
+
 class NothingToCancelError(RepositoryError):
     """SM823: there is no subscription to cancel, or it is cancelled already."""
 

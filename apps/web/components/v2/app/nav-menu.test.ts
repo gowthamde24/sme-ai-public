@@ -127,7 +127,7 @@ describe("the parts that need a feature flag (night 4: Lead Desk, Ask your assis
   it("show up as tabs of Leads and Calls when on, for the roles that may use them", () => {
     const view = withFeatures(["leads", "outreach", "tasks"]);
     const tab = (menu: string, role: Role) => tabsOf(MENU.find((m) => m.id === menu)!, role, view).map((t) => t.id);
-    expect(tab("leads", "owner").slice(0, 3)).toEqual(["leaddesk", "customers", "import"]);
+    expect(tab("leads", "owner").slice(0, 3)).toEqual(["leaddesk", "customers", "import"]); // ONE tab for the list page and the one-person form (a second entry would grow a shared chunk of nine pages that have no room)
     expect(tab("leads", "owner")).not.toContain("leads"); // one list of leads while Lead Desk is on
     expect(tab("leads", "viewer")).not.toContain("import");
     expect(tab("calls", "owner")).toEqual(["outreach", "outreachrules", "tasks", "live"]);

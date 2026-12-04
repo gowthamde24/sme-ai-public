@@ -26,7 +26,8 @@ BEST_FOR = {
 }
 OVERRIDES: dict[str, str] = {}   # voice id -> sounds_like, for a voice a listener places differently from its tags (reviewed; empty until a listener says so)
 RECOMMENDED_LANGUAGES = ("te", "hi", "kn", "en")
-PINNED = {"en-shalini"}   # reviewed: the Sarvam voices a legacy v3 speaker (shalini, rahul ...) is mapped to on a call (tests/test_vl_sarvam_v4.py); it stays recommended, ahead of the spread rule; en-shubh (shubh_enhi_customer) was dropped from the list on 24 Nov 2026: the voice check showed Sarvam refuses it for English
+# te-sarika (1 Dec 2026): the second recommended Telugu woman stays who it was when the default moved to Bhavani; the spread rule alone would recommend the Kavitha NARRATION persona, which is made for reading aloud
+PINNED = {"en-shalini", "te-sarika"}   # reviewed: the Sarvam voices a legacy v3 speaker (shalini, rahul ...) is mapped to on a call (tests/test_vl_sarvam_v4.py); it stays recommended, ahead of the spread rule; en-shubh (shubh_enhi_customer) was dropped from the list on 24 Nov 2026: the voice check showed Sarvam refuses it for English
 CUSTOMER_ORDER = ("warm_friendly", "calm_reassuring", "bright_young", "energetic", "deep_confident")   # for the second recommended voice: the styles that suit a customer call first; a Sarvam voice among equals (it is the one a legacy v3 speaker maps to)
 
 
@@ -68,7 +69,7 @@ def recommended_ids(voices: list[dict], sl: dict[str, str]) -> set[str]:
 
 def main() -> int:
     text = DATA.read_text(encoding="utf-8")
-    voices = json.loads(text)["catalogue"]
+    voices = [v for v in json.loads(text)["catalogue"] if "preset" not in v]   # a named tuned voice (docs/contracts/tuned-voices.md) takes everything from its base voice
     sl = {v["id"]: sounds_like(v) for v in voices}
     rec = recommended_ids(voices, sl)
     out: list[str] = []
@@ -94,14 +95,14 @@ def main() -> int:
             out.append(f'   "sounds_like": "{sl[current]}",')
             out.append(f'   "best_for": {json.dumps(BEST_FOR[sl[current]])},')
     new = "\n".join(out)
-    after = json.loads(new)["catalogue"]   # still valid JSON
+    after = [v for v in json.loads(new)["catalogue"] if "preset" not in v]   # still valid JSON
     if "--check" not in sys.argv:
         DATA.write_text(new, encoding="utf-8")
     print("language gender: voices | recommended | sounds_like spread")
     for lang in ("te", "hi", "kn", "en", "ta", "ml"):
-        for gender in ("female", "male"):
-            g = [v for v in after if v["language"] == lang and v["gender"] == gender]
-            print(f"{lang} {gender}: {len(g)} | {sum(bool(v['recommended']) for v in g)} | {dict(Counter(v['sounds_like'] for v in g))}")
+        for side in ("female", "male"):   # the voice's voice kind, not a person's data
+            g = [v for v in after if v["language"] == lang and v["gender"] == side]
+            print(f"{lang} {side}: {len(g)} | {sum(bool(v['recommended']) for v in g)} | {dict(Counter(v['sounds_like'] for v in g))}")
     return 0
 
 

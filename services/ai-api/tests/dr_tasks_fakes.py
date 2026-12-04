@@ -184,7 +184,7 @@ class FakeTasksRepository:
             raise TaskStateError("SM953")
         self.tasks[task_id] = {
             "id": str(task_id), "status": args["p_status"], "instruction": args["p_instruction"], "language": args["p_language"], "template": args["p_template"], "question": args["p_question"],
-            "plan": args["p_plan"], "estimate": args["p_estimate"] or {}, "estimated_paise": args["p_estimated_paise"], "cap_paise": None, "spent_paise": 0, "pause_reason": None,
+            "plan": args["p_plan"], "estimate": args["p_estimate"] or {}, "estimated_paise": args["p_estimated_paise"], "cap_paise": None, "spent_paise": 0, "pause_reason": None, "employee_id": None,
             "plan_sha256": None, "approved_at": None, "finished_at": None, "created_at": NOW.isoformat(), "updated_at": NOW.isoformat(),
         }
         if args["p_contacts"] is not None:

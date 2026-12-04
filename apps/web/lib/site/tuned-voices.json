@@ -1,0 +1,4 @@
+{
+  "note": "The voices C1 has tuned by ear for phone calls (docs/contracts/tuned-voices.md, 1 Dec 2026): the plain voice ids the ten presets are made from (preset id = <id>_call1). Only these may be called tuned on the website. A voice not listed (en-shalini, en-dev_conversational, hi-kavya, any other) is never called tuned. Add an id here only when C1's contract lists its preset.",
+  "voices": ["te-kavitha", "te-bhavani", "te-ramya", "te-sarika", "te-sindhu", "te-divya", "te-deepthi", "te-pavan", "en-janvi", "hi-meera"]
+}

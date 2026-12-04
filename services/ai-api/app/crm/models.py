@@ -236,6 +236,7 @@ class LeadRow(_Row):
     status: LeadStatus
     source: str | None
     disqualified_reason: str | None
+    is_test: bool = False   # a source card's Test button made it: POST /leads/{id}/archive
 
 
 class LeadOut(LeadRow):

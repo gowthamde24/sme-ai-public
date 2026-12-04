@@ -18,10 +18,12 @@ import logging
 import re
 import time
 import unicodedata
+from collections import deque
 from collections.abc import Awaitable, Callable
 from contextlib import suppress
 from typing import Any, Literal, Protocol
 
+from app import speakable
 from app.browser_voice.audio import OUT_RATE
 from app.conversation.endpointing import rms
 from app.telephony import backchannel as backchannel_mod
@@ -75,6 +77,9 @@ SPEECH_GAP_MS = 140    # a short dip inside speech does not end it
 MIN_SOUND_MS = 100     # shorter than this is not logged at all (a click)
 FADE_MS = 200
 KEEP_SENT_S = 1.0      # how much of what we sent is kept, to fade from where the caller's ear is
+TAIL_KEEP_S = 2.5      # 3 Dec 2026 (the brother's Bhavani call: a question asked over the tail of a reply was thrown away): a caller sound of at least STOP_SPEECH_MS that was ignored while we talked
+TAIL_MERGE_S = 1.0     # two ignored runs this close are one question said in two pieces
+TAIL_MAX_S = 4.0       # is still kept for the next listen when it ended within this many seconds of the turn's end (or is still going); never more than TAIL_MAX_S of audio is kept
 log = logging.getLogger("app.telephony.line")
 LEAD_S = 0.3   # how far ahead of the caller's ear we may send: a small cushion for the network, never a burst of the whole clip
 
@@ -118,6 +123,9 @@ class PhoneLine:
         self._down: Resampler | None = None
         self._up: Resampler | None = None
         self._play_until = 0.0         # when the provider will have played everything we sent
+        # measurement only: when each piece of our audio left for the provider, and when each turn's checkpoint should have finished playing by our own clock
+        self._sent_times: deque[float] = deque(maxlen=400)
+        self._marks_due: dict[str, tuple[float, float]] = {}   # name -> (should have played by, sent at)
         self._began = clock()
         self._barge_threshold = barge_threshold
         self.stop_speech_ms = STOP_SPEECH_MS if barge_ms == 160 else barge_ms   # (barge_ms: tests may set their own)
@@ -127,11 +135,14 @@ class PhoneLine:
         self._floor_levels: list[float] = []   # the quiet level of this line, from the call's first second
         self.noise_floor: int | None = None
         self._talk_ms = 0          # the caller's sound while we talk, in this run
+        self._run_start: float | None = None   # when this run of the caller's sound began (the line's clock)
+        self._ignored_run: tuple[float, float] | None = None   # (start, end) of the last ignored run that was long enough to be words: kept for the next listen (kept_sound_s)
         self._gap_ms = 0
         self._stopped_run = False
         self._faded_at: int | None = None   # chunks_out right after the last stop: a second stop with nothing sent since is the same interruption
         self._sent = bytearray()   # the last KEEP_SENT_S of audio we sent (line rate), to fade from
         self.interruptions: dict[str, int] = {"stopped": 0, "ignored": 0}
+        self.over = False   # the call session has ended (set by run_call): a poll of the lines says "ending" at once, before the row is closed
         self.whispers: list[str] = []
         self.translator: Any = None   # app/telephony/translate.LineTranslator: the English line under each non-English caption (owner, 7 Nov 2026); None: no English lines
         # Take over (app v4): an Owner or Admin talks to the caller from the app. While it lasts the AI does not answer, the caller's audio goes to them, their audio goes to the caller.
@@ -287,6 +298,7 @@ class PhoneLine:
             self._listen(pcm, speaking)
         elif isinstance(event, exotel.Mark):
             self._marks_played.add(event.name)   # the provider says a checkpoint has played
+            self._note_mark_played(event.name)
         elif isinstance(event, exotel.Dtmf):
             self.dtmf.append(event.digit)
             self._q.put_nowait(("text", {"type": "dtmf", "digit": event.digit}))
@@ -313,6 +325,7 @@ class PhoneLine:
             return
         self._bc_until = self._clock() + len(clip) / 2 / OUT_RATE + 0.4   # the caller going on talking over this small sound is not an interruption
         self.backchannels_said += 1
+        log.info("listening_sound n=%d", self.backchannels_said)
         await self.send_bytes(clip)
         await self.flush()
 
@@ -345,6 +358,8 @@ class PhoneLine:
             level = rms(frame)
             self._peak = max(self._peak, level)
             if level >= self._barge_threshold:
+                if self._talk_ms == 0:
+                    self._run_start = self._heard_s()
                 self._talk_ms += 20
                 self._gap_ms = 0
                 closing = self._hang_up_interruptible and self._hang_up_after_audio_end is not None   # the closing line is playing
@@ -420,6 +435,24 @@ class PhoneLine:
             del self._owner_pending[: self.chunk]
             await self._emit(part, keep=False, bed=False)   # the owner's own voice: no bed
 
+    def _heard_s(self) -> float:
+        """The caller's audio received so far, in seconds (16 kHz, 16 bit): the clock the kept sound is measured in, so it is the length of AUDIO to keep whatever the pace it arrived at."""
+        return self.bytes_in / (STT_RATE * 2)
+
+    def kept_sound_s(self) -> float:
+        """3 Dec 2026: how many seconds of the caller's audio the session must KEEP at the end of a turn instead of throwing away what came in while we talked: the caller's sound that was ignored (too short, no word yet)
+        but is as long as a word (STOP_SPEECH_MS) and is still going or ended within TAIL_KEEP_S, plus a 300 ms lead-in. 0.0 = nothing to keep. Read once: the sound is the next listen's after this."""
+        now = self._heard_s()
+        start: float | None = None
+        if self._talk_ms >= self.stop_speech_ms and not self._stopped_run and self._run_start is not None:
+            start = self._run_start   # still going
+        elif self._ignored_run is not None and now - self._ignored_run[1] <= TAIL_KEEP_S:
+            start = self._ignored_run[0]
+        self._ignored_run = None
+        if start is None:
+            return 0.0
+        return min(TAIL_MAX_S, now - start + 0.3)
+
     def _end_sound_run(self) -> None:
         if self._talk_ms >= MIN_SOUND_MS and not self._stopped_run:
             self.interruptions["ignored"] += 1
@@ -431,6 +464,10 @@ class PhoneLine:
                 why = "shorter_than_800ms_closing"
             else:
                 why = "no_words_arrived"
+            if self._talk_ms >= self.stop_speech_ms and self._run_start is not None and why != "backchannel_words":
+                before = self._ignored_run
+                first = before[0] if before is not None and self._run_start - before[1] <= TAIL_MERGE_S else self._run_start   # one question said in two runs: kept from the first
+                self._ignored_run = (first, self._heard_s())   # words-length sound, nobody heard it: the next listen gets it (kept_sound_s)
             log.info("phone_interruption decision=ignored rule=%s speech_ms=%d peak=%d threshold=%d words=%d", why, self._talk_ms, round(self._peak), round(self._barge_threshold), len(_words_of(self._caller_text)))   # a backchannel or a noise: we kept talking
         self._talk_ms, self._gap_ms, self._stopped_run = 0, 0, False
         self._peak = 0.0
@@ -495,7 +532,7 @@ class PhoneLine:
     def add_turn(self, text: str, *, index: int, t: float) -> None:
         """One whole assistant turn (owner, 7 Nov 2026: never one line per streaming piece, which split Telugu letters): what the caller heard of it. It goes where the turn began, so words the
         caller said over it stay after it."""
-        said = space_scripts(" ".join(QUESTION_TAG.sub("", text).split()))   # (the topic tags {q_parent} the model puts before a question are never shown)
+        said = space_scripts(speakable.clean(QUESTION_TAG.sub("", text), channel="transcript"))   # (a topic tag the model puts before a question, {q_parent} or any other {label}, is never shown)
         if not said:
             return
         item: dict[str, Any] = {"who": "assistant", "text": said, "t": t}
@@ -544,6 +581,9 @@ class PhoneLine:
             return
         self._seq += 1
         self._mark_sent_at = self._clock()
+        self._marks_due[f"turn-{self._seq}"] = (max(self._play_until, self._mark_sent_at), self._mark_sent_at)
+        while len(self._marks_due) > 20:
+            del self._marks_due[next(iter(self._marks_due))]
         await self._wire.send_text(self._p.mark_message(self.start.stream_sid, f"turn-{self._seq}"))
 
     async def _emit(self, chunk: bytes, *, keep: bool = True, bed: bool = True) -> None:
@@ -566,7 +606,24 @@ class PhoneLine:
             self.first_out_s = self._clock() - self._began
         now = self._clock()
         self._play_until = max(self._play_until, self._bed_until, now) + len(chunk) / 2 / self.rate   # (behind the one bed piece that may still be queued)
+        self._sent_times.append(now)
         await self._wire.send_text(self._p.media_message(self.start.stream_sid, chunk, self.rate))
+
+    @property
+    def barge_threshold(self) -> float:
+        """How loud a sound on this line has to be to count as the caller (raised from the line's own quiet level)."""
+        return self._barge_threshold
+
+    def first_sent_at_or_after(self, moment: float) -> float | None:
+        """When the first piece of our audio from `moment` on was handed to the provider (None: none was, or it is too long ago to know). Measurement only."""
+        return next((t for t in self._sent_times if t >= moment), None)
+
+    def _note_mark_played(self, name: str) -> None:
+        """The provider says a turn has played. Logged: how much later that word came than our own clock expected, which is the way there, the provider's own queue and the way back together.
+        Not logged for a turn the caller cut off. Measurement only."""
+        due = self._marks_due.pop(name, None)
+        if due is not None and self._last_clear_at < due[1]:
+            log.info("phone_mark_played mark=%s late_ms=%d", name if name.startswith("turn-") and name[5:].isdigit() else "other", round((self._clock() - due[0]) * 1000))
 
     async def hang_up(self, reason: str) -> None:
         """We end the call: first let the provider finish playing what we sent (a goodbye cut in half is rude), then close. The last line must have fully played: our own estimate of the playing time, then the provider's own "played"

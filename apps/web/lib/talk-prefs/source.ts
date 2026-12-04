@@ -1,7 +1,8 @@
 import { ApiAuthError, ApiRequestError } from "@/lib/api/client";
+import { getAssistantStyle, putAssistantStyle, type AssistantStyle } from "@/lib/api/assistant-style";
 import { getTalkPrefs, previewTalkPrefs, putTalkPrefs, undoTalkPrefs } from "@/lib/api/talk-prefs";
 import { readJar, writeJar } from "@/lib/mock/jar";
-import { ownerTalkPrefs } from "@/lib/screens/flag";
+import { assistantStyleScreens, ownerTalkPrefs } from "@/lib/screens/flag";
 
 import { MOCK_START, mockOptions, mockPrefs, mockSample, type MockChoices } from "./mock";
 import { ADDRESSES, cleanPatch, isTalkLang, SPEEDS, STYLES, VOICE_ID, WORDS, type Field, type Patch, type TalkLang, type TalkPrefs } from "./types";
@@ -46,26 +47,41 @@ const refusal = (error: unknown): Fail => {
   return "down";
 };
 
-export async function readTalkPrefs(token: string, language: unknown): Promise<{ mode: "off" } | { mode: "unavailable" } | { mode: "ok"; mock: boolean; data: TalkPrefs }> {
+/**
+ * The style from C1's `me/assistant-style` (ASSISTANT_STYLE_SCREENS, `1` only, never in the test mode, which keeps its cookie): the saved value and the seven ids replace the style of owner-talk-prefs. A route that is missing or does not read leaves
+ * the answer exactly as it was (the fallback), so nothing breaks while it is not deployed. Only an expired session is passed on.
+ */
+async function withStyle(data: TalkPrefs, token: string, tenantId: string | undefined): Promise<TalkPrefs> {
+  if (assistantStyleScreens() !== "on" || !tenantId) return data;
+  try {
+    const s = await getAssistantStyle(token, tenantId);
+    return s ? { ...data, style: s.value, options: { ...data.options, style: s.options } } : data;
+  } catch (error) {
+    if (error instanceof ApiAuthError) throw error;
+    return data;
+  }
+}
+
+export async function readTalkPrefs(token: string, language: unknown, tenantId?: string): Promise<{ mode: "off" } | { mode: "unavailable" } | { mode: "ok"; mock: boolean; data: TalkPrefs }> {
   const mode = ownerTalkPrefs();
   if (mode === "off") return { mode: "off" };
   const l: TalkLang = isTalkLang(language) ? language : "en";
   if (mode === "mock") return { mode: "ok", mock: true, data: mockPrefs(l, (await readJar(MOCK_COOKIE, parseJar, START)).cur) };
   try {
-    return { mode: "ok", mock: false, data: await getTalkPrefs(token, l) };
+    return { mode: "ok", mock: false, data: await withStyle(await getTalkPrefs(token, l), token, tenantId) };
   } catch (error) {
     if (error instanceof ApiAuthError) throw error;
     return { mode: "unavailable" };
   }
 }
 
-export async function loadTalkPrefs(token: string, language: unknown): Promise<Out<TalkPrefs>> {
-  const out = await readTalkPrefs(token, language);
+export async function loadTalkPrefs(token: string, language: unknown, tenantId?: string): Promise<Out<TalkPrefs>> {
+  const out = await readTalkPrefs(token, language, tenantId);
   return out.mode === "ok" ? { ok: true, data: out.data } : { ok: false, error: out.mode === "off" ? "not_available" : "down" };
 }
 
 /** One change (a field and an id/value of the lists). */
-export async function saveTalkPrefs(token: string, language: unknown, patch: unknown): Promise<Out<TalkPrefs>> {
+export async function saveTalkPrefs(token: string, language: unknown, patch: unknown, tenantId?: string): Promise<Out<TalkPrefs>> {
   const mode = ownerTalkPrefs();
   const p = cleanPatch(patch);
   if (mode === "off") return { ok: false, error: "not_available" };
@@ -90,8 +106,21 @@ export async function saveTalkPrefs(token: string, language: unknown, patch: unk
     if (!(await writeJar(MOCK_COOKIE, { cur: next, prev: jar.cur, token: token2 }))) return { ok: false, error: "down" };
     return { ok: true, data: mockPrefs(language, next, token2, [field]) };
   }
+  // the style, when C1's `me/assistant-style` is on: it is saved there (per user, on the server); a route that is missing (404) falls back to owner-talk-prefs as before
+  if (p.style !== undefined && assistantStyleScreens() === "on" && tenantId) {
+    try {
+      const saved = await putAssistantStyle(token, tenantId, p.style as AssistantStyle);
+      if (saved) {
+        const base = await getTalkPrefs(token, language);
+        return { ok: true, data: { ...base, style: saved.value, options: { ...base.options, style: saved.options }, changed: ["style"], undoToken: null } };
+      }
+    } catch (error) {
+      if (error instanceof ApiAuthError) throw error;
+      if (!(error instanceof ApiRequestError && (error.status === 404 || error.status === 405 || error.status === 501))) return { ok: false, error: refusal(error) };
+    }
+  }
   try {
-    return { ok: true, data: await putTalkPrefs(token, language, p) };
+    return { ok: true, data: await withStyle(await putTalkPrefs(token, language, p), token, tenantId) };
   } catch (error) {
     if (error instanceof ApiAuthError) throw error;
     return { ok: false, error: refusal(error) };

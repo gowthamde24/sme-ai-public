@@ -1,7 +1,10 @@
 import { ApiAuthError, ApiContractError, ApiRequestError } from "@/lib/api/client";
 import type { ScreenMode } from "@/lib/screens/flag";
 
-import { apiAccess, apiAssign, apiBusinesses, apiBusinessView, apiGoodwill, apiMe, apiOverview, apiPause, apiReply, apiResume, apiSearch, apiThread, apiTicketStatus, apiTickets, apiUnmask } from "./api";
+import { type InvoiceQuery, apiCreditNote, apiInvoices, apiContacts, apiPaymentsCheck, apiAccess, apiAssign, apiBusinesses, apiBusinessView, apiGoodwill, apiMe, apiOverview, apiPause, apiReply, apiResume, apiSearch, apiThread, apiTicketStatus, apiTickets, apiUnmask } from "./api";
+import { SAMPLE_CONTACTS_JSON, parseContacts, type ContactRequest } from "./contacts";
+import { type CreditNoteDone, type PaymentsChecked, type Register, parseCreditNote, parsePaymentsChecked, parseRegister } from "./invoices";
+import { registerJson, sampleInvoice } from "./invoice-fixtures";
 import { type MockJar, cookieJar, mockBody } from "./mock-state";
 import { REASONS } from "./reasons";
 import { type MockState, accessJson, businessById, businessesJson, businessWith, meJson, overviewJson, searchJson, supportViewJson, threadJson, ticketIndex, ticketsJson, unmaskedJson } from "./staff-fixtures";
@@ -21,6 +24,8 @@ export type Failure =
   | "second_confirm_required"
   | "goodwill_limit"
   | "ticket_closed"
+  | "credit_note_too_large"
+  | "refund_in_progress"
   | "not_found"
   | "invalid";
 /** `ref` = a short reference of an "unavailable" failure: it is in the server log with the reason, and the person can read it to support (the shop app's error page does the same). */
@@ -36,6 +41,8 @@ export function failureOf(error: unknown): Failure {
     if (error.status === 409 && error.code === "owner_ok_required") return "owner_ok_required";
     if (error.status === 409 && error.code === "goodwill_limit") return "goodwill_limit";
     if (error.status === 409 && error.code === "ticket_closed") return "ticket_closed";
+    if (error.status === 409 && error.code === "refund_in_progress") return "refund_in_progress";
+    if (error.status === 422 && error.code === "credit_note_too_large") return "credit_note_too_large";
     if (error.status === 422) return error.code === "reason_required" ? "reason_required" : "invalid";
   }
   return "unavailable";
@@ -97,6 +104,10 @@ export interface Source {
   pause(tenantId: string, code: string, text: string | null): Promise<Result<BusinessRow>>;
   resume(tenantId: string, code: string, text: string | null): Promise<Result<BusinessRow>>;
   credit(tenantId: string, input: GoodwillInput): Promise<Result<GoodwillResult>>;
+  contacts(): Promise<Result<ContactRequest[]>>;
+  invoices(query: InvoiceQuery): Promise<Result<Register>>;
+  creditNote(tenantId: string, number: string, input: { totalPaise: number; code: string; text: string; key: string }): Promise<Result<CreditNoteDone>>;
+  paymentsCheck(): Promise<Result<PaymentsChecked>>;
   /** A fresh authenticator code was just entered (mock only: with the real API the sign-in session itself carries it; see actions.ts). */
   freshCode(): Promise<void>;
   unmask(tenantId: string, accessId: string, reasonCode: string, reasonText: string): Promise<Result<Unmasked>>;
@@ -121,6 +132,10 @@ export function makeSource(mode: Exclude<ScreenMode, "off">, token: string, role
       pause: (tenantId, code, text) => attempt(() => apiPause(token, tenantId, code, text)),
       resume: (tenantId, code, text) => attempt(() => apiResume(token, tenantId, code, text)),
       credit: (tenantId, input) => attempt(() => apiGoodwill(token, tenantId, input)),
+      contacts: () => attempt(() => apiContacts(token)),
+      invoices: (query) => attempt(() => apiInvoices(token, query)),
+      creditNote: (tenantId, number, input) => attempt(() => apiCreditNote(token, tenantId, number, input)),
+      paymentsCheck: () => attempt(() => apiPaymentsCheck(token)),
       freshCode: async () => undefined,
       unmask: (tenantId, accessId, code, text) => attempt(() => apiUnmask(token, tenantId, accessId, code, text)),
     };
@@ -228,6 +243,30 @@ export function makeSource(mode: Exclude<ScreenMode, "off">, token: string, role
         const b = businessById(tenantId)!;
         const row = businessWith(b, now(), next) as { balance_text: string };
         return parseGoodwill({ credited_paise: input.amountPaise, credited_text: `₹${(input.amountPaise / 100).toLocaleString("en-IN")}`, balance_paise: 0, balance_text: row.balance_text, replayed: false });
+      }),
+    contacts: () =>
+      attempt(async () => {
+        supportish();
+        return parseContacts(SAMPLE_CONTACTS_JSON);
+      }),
+    invoices: (query) =>
+      attempt(async () => {
+        moneyish();
+        return parseRegister(registerJson(query));
+      }),
+    creditNote: (_tenantId, number, input) =>
+      attempt(async () => {
+        moneyish();
+        needReason(input.code, input.text);
+        const invoice = sampleInvoice(number) ?? ((): never => { throw new ApiRequestError(404, "not_found", "Not found."); })();
+        if (input.totalPaise > invoice.creditable_paise) throw new ApiRequestError(422, "credit_note_too_large", "More than is left on this invoice.");
+        if ((await jar.read()).fresh < now().getTime()) throw new ApiRequestError(403, "second_confirm_required", "Enter your authenticator code again to do this.");
+        return parseCreditNote({ number: "C19-2627-000002", total_paise: input.totalPaise, gst_paise: Math.round((input.totalPaise * 18) / 118), against_number: number, replayed: false });
+      }),
+    paymentsCheck: () =>
+      attempt(async () => {
+        moneyish();
+        return parsePaymentsChecked({ checked: 0, settled: 0, failed: 0 });
       }),
     freshCode: async () => {
       const st = await jar.read();

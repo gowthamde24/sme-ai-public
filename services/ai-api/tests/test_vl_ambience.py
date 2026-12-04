@@ -156,11 +156,11 @@ def test_the_line_mixes_the_bed_into_its_own_audio_only_and_with_no_bed_changes_
 def test_the_ai_disclosure_words_are_exactly_as_they_were() -> None:
     # copied from the opening and honesty lines on the day the bed was added (20 Nov 2026): nothing about a background may change what the caller is told
     assert persona.INBOUND_OPENING["en"] == "Hello, I'm {assistant}, the AI assistant from {business}. How can I help you?"
-    assert persona.INBOUND_OPENING["te"] == "హలో, నేను {business} నుంచి {assistant}, AI అసిస్టెంట్\u200cని. చెప్పండి, నేను మీకు ఎలా help చేయగలను?"
+    assert persona.INBOUND_OPENING["te"] == "నమస్కారం అండీ, {business} నుంచి AI అసిస్టెంట్ మాట్లాడుతున్నాను, చెప్పండి."   # (1 Dec 2026: the plain style the owner approved; it still says AI in its first sentence)
     assert tone_mod.HONEST_EN["friendly"] == "Yes, I'm an AI assistant."
     assert tone_mod.HONEST_TE["friendly"] == "అవును, నేను AI assistant ని."
     assert tone_mod.OPENERS_EN["friendly"] == "Hello, this is the AI assistant of {business}. Is this a good time to talk?"
-    assert tone_mod.OPENERS_TE["friendly"] == "హలో, నేను {business} నుంచి AI assistant ని. ఒక్క నిమిషం మాట్లాడొచ్చా?"
+    assert tone_mod.OPENERS_TE["friendly"] == "నమస్కారం అండీ, {business} నుంచి AI assistant మాట్లాడుతున్నాను, ఒక్క నిమిషం మాట్లాడొచ్చా?"
 
 
 def test_the_bed_ducks_while_the_voice_speaks_and_comes_back_after() -> None:

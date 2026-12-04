@@ -93,10 +93,12 @@ describe("the quote screen's WhatsApp controls hold no number and open nothing t
 
   // the one tel: link of the app: "Call from your phone" on a business the Lead Finder found (owner decision, Lead Finder v1.0, 18 Nov 2026: the person calls from their own dialer, nothing is dialled by us)
   const PROSPECT_PHONE = path.join("components", "v2", "app", "prospects", "ProspectContact.tsx");
+  // the second tel: link: the number of a caller who asked to be called back (owner approved the caller-number fix, 1 Dec 2026; C1's caller-number.md). Built in ONE file from a number that passed its own check; the screens import `telHref`.
+  const CALL_BACK_PHONE = path.join("lib", "calls", "call-back.ts");
   it("no source file but the number rule contains a wa.me address, and none opens a window, prefetches the route or links to a tel: address", () => {
     const offenders: string[] = [];
     for (const f of sources) {
-      if (rel(f) === path.join("lib", "whatsapp", "link.ts") || rel(f) === SHARE || rel(f) === SITE_OWN || rel(f) === PROSPECT_PHONE) continue;
+      if (rel(f) === path.join("lib", "whatsapp", "link.ts") || rel(f) === SHARE || rel(f) === SITE_OWN || rel(f) === PROSPECT_PHONE || rel(f) === CALL_BACK_PHONE) continue;
       const text = read(f).split("\n").filter((l) => !/^\s*(\/\/|\*|\/\*)/.test(l)).join("\n");
       if (/wa\.me|["'`]tel:|window\.open\(|api\.whatsapp\.com/.test(text)) offenders.push(rel(f));
     }

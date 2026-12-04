@@ -23,6 +23,14 @@ from app.talk_training.models import IntroduceAs
 CallState = Literal["queued", "ringing", "in_progress", "completed", "no_answer", "busy", "voicemail", "failed", "refused", "cancelled"]
 
 
+class CallBackOut(BaseModel):
+    """The caller's number, kept only because a call raised a to-do somebody must call back (docs/contracts/caller-number.md). Owner, Admin and Sales only. Gone when the call is marked done, and after 14 days."""
+
+    phone: str   # +digits
+    on_do_not_call: bool   # the number is on the business's do-not-call list: they asked for THIS call back, and the assistant and campaigns still never dial it
+    expires_at: datetime
+
+
 class TurnOut(BaseModel):
     who: Literal["assistant", "caller"]
     text: str
@@ -64,7 +72,7 @@ class CallOut(BaseModel):
     cost_paise: int
     callback_at: datetime | None = None
     # for the Calls page (13 Nov 2026): a closed status and one plain sentence made only from closed words (never a name, a number or what was said)
-    status: Literal["completed", "transferred", "no_answer", "rejected", "spam", "live"] = "completed"
+    status: Literal["completed", "cut_short", "asked_person", "transferred", "no_answer", "rejected", "spam", "live"] = "completed"
     outcome_sentence: str = ""   # the English fallback; the web words it per language from `outcome_code`
     outcome_code: str = "finished"   # the closed word the sentence is made from (see call_words.all_codes): live, refused_<reason>, state_<state>, handover, category_<category>, outcome_<outcome>, finished
 
@@ -102,6 +110,7 @@ class CallDetailOut(CallOut):
     summary: str | None = None
     captured: dict[str, str] | None = None
     transcript: list[TurnOut] | None = None   # Owner and Admin only; Sales get null
+    call_back: CallBackOut | None = None   # Owner, Admin, Sales; null when no number was kept (a call that raised no to-do, a hidden number, done, or older than 14 days)
     end_reason: str | None = None
 
 
@@ -153,6 +162,62 @@ class TestNumbersOut(BaseModel):
 class PlaceOut(BaseModel):
     call_id: str
     state: Literal["ringing"]
+
+
+class SearchIn(BaseModel):
+    """Search the words said on calls (docs/contracts/calls-search.md). A body, never a URL: what a person searches for is customer words."""
+
+    model_config = ConfigDict(extra="forbid")
+    q: Annotated[str, StringConstraints(strip_whitespace=True, min_length=2, max_length=80)]
+    who: Literal["any", "caller"] = "any"
+    direction: Literal["any", "inbound", "outbound"] = "any"
+    limit: Annotated[int, Field(ge=1, le=25)] = 10
+    offset: Annotated[int, Field(ge=0, le=500)] = 0
+
+
+class SearchLine(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    i: int
+    who: Literal["assistant", "caller"]
+    t: float | None = None
+    text: str
+    text_en: str | None = None
+
+
+class SearchItem(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    call_id: uuid.UUID
+    created_at: datetime
+    direction: Literal["inbound", "outbound"]
+    status: str
+    language: str | None = None
+    duration_s: int | None = None
+    contact_id: uuid.UUID | None = None
+    contact_name: str | None = None
+    matches: list[SearchLine]
+    more_matches: int
+
+
+class SearchOut(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    items: list[SearchItem]
+    has_more: bool
+    limited: bool
+    next_offset: int | None = None
+
+
+class TextRetentionOut(BaseModel):
+    """After how many days the words said on this business's calls are deleted (2 Dec 2026). `days` null = never (until the workspace is deleted): the default. Only the transcript goes; the call, its summary, the answers it captured, outcome, duration and cost stay."""
+
+    model_config = ConfigDict(extra="forbid")
+    days: Literal[30, 90, 180, 365] | None = None
+    options: list[int] = [30, 90, 180, 365]
+    updated_at: datetime | None = None
+
+
+class TextRetentionIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    days: Literal[30, 90, 180, 365] | None
 
 
 class TakeOverSettingOut(BaseModel):

@@ -7,6 +7,7 @@ and never fails the tick (a refused token does, so the worker signs in again).""
 from __future__ import annotations
 
 import logging
+import time
 from collections.abc import Callable
 
 from app.rpc_base import RpcClient
@@ -43,3 +44,63 @@ class OrphanCalls:
         if n:
             logger.warning("orphaned calls closed: %d", n)   # (a number only)
         return n
+
+
+class NumberPurge:
+    """Nothing about a caller's number is kept past 14 days (1 Dec 2026): the worker removes the numbers kept for call-backs and the missed-call numbers older than that (`scheduler_purge_caller_numbers`). Once an hour is enough;
+    a failure is logged by class name only and never fails the tick."""
+
+    EVERY_S = 3600.0
+
+    def __init__(self, call: Callable[[str], dict[str, int]], clock: Callable[[], float] = time.monotonic) -> None:
+        self._call, self._clock = call, clock
+        self._last: float | None = None
+
+    @classmethod
+    def over_rpc(cls, rest_url: str, anon_key: str) -> NumberPurge:
+        rpc = RpcClient(rest_url, anon_key)
+        def both(token: str) -> dict[str, int]:
+            done = dict(rpc.call(token, "scheduler_purge_caller_numbers", {}) or {})
+            try:   # the mail events and the block list (docs/contracts/signup-bounces.md): a missing function (an older database) never fails the tick
+                done.update(dict(rpc.call(token, "scheduler_purge_mail_events", {}) or {}))
+            except TokenRejected:
+                raise
+            except Exception:  # noqa: BLE001
+                logger.warning("housekeeping: the mail events were not purged")
+            try:   # setup flows finished, cancelled or untouched for 180 days
+                done.update(dict(rpc.call(token, "scheduler_purge_setup_flows", {}) or {}))
+            except TokenRejected:
+                raise
+            except Exception:  # noqa: BLE001
+                logger.warning("housekeeping: the setup flows were not purged")
+            try:   # the call lists of employees that call chosen people: 180 days
+                done.update(dict(rpc.call(token, "scheduler_purge_call_lists", {}) or {}))
+            except TokenRejected:
+                raise
+            except Exception:  # noqa: BLE001
+                logger.warning("housekeeping: the call lists were not purged")
+            try:   # the words said on calls, for the workspaces that chose to delete them after N days (an older database has no such function: never fails the tick)
+                done.update(dict(rpc.call(token, "scheduler_purge_call_text", {}) or {}))
+            except TokenRejected:
+                raise
+            except Exception:  # noqa: BLE001
+                logger.warning("housekeeping: the call text was not purged")
+            return done
+
+        return cls(both)
+
+    def run(self, token: str) -> dict[str, int] | None:
+        now = self._clock()
+        if self._last is not None and now - self._last < self.EVERY_S:
+            return None
+        try:
+            done = self._call(token)
+        except TokenRejected:
+            raise
+        except Exception as exc:  # noqa: BLE001 - never fails the tick
+            logger.error("purging old caller numbers failed: %s", exc.__class__.__name__)
+            return None
+        self._last = now
+        if any(done.values()):
+            logger.info("old caller numbers removed: %s", ",".join(f"{k}={v}" for k, v in sorted(done.items())))   # (counts only)
+        return done

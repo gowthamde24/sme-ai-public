@@ -57,7 +57,7 @@ def test_a_trained_greeting_is_used_as_the_owner_wrote_it_when_off_and_gets_the_
 def test_every_language_has_a_name_only_opening_and_the_setting_decides(language: str) -> None:
     assert persona.mention_ai_applies(language, False) is False and persona.mention_ai_applies(language, True) is True
     assert opening(language, False) != opening(language, True) and not gate.has_ai_disclosure(opening(language, False)) and gate.has_ai_disclosure(opening(language, True))
-    assert "Padma Silks" in opening(language, False) and persona.DEFAULT_ASSISTANT in opening(language, False)
+    assert "Padma Silks" in opening(language, False) and (language == "te" or persona.DEFAULT_ASSISTANT in opening(language, False)), "the Telugu plain greeting (1 Dec 2026) has no assistant name"
 
 
 def test_a_call_we_place_follows_the_setting_too() -> None:

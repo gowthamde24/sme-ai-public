@@ -317,3 +317,45 @@ def test_a_yearly_plan_is_refused_everywhere_monthly_plans_only() -> None:
     for path in ("subscription-checkout", "subscribe", "change-quote", "change"):
         r = client.post(f"{URL}/{path}", json={"plan_id": "sales_assistant", "interval": "yearly", "checkout_ref": "x"}, headers=auth("a_owner"))
         assert r.status_code == 422, (path, r.status_code)
+
+
+# ---- 1 Dec 2026 (review item): Cashfree cannot be asked -> 503, nothing settled; asked and unpaid -> 402 as before; paid -> settled as before --------------------
+def _cashfree_world(how: str | None, status: str = "PAID") -> tuple[Any, PayRepo]:
+    from tests.test_cashfree_billing import Cf, Down, provider
+
+    cf = Down(how) if how else Cf()
+    cf.order_status = status
+    client, repo = world(provider(cf)[0])
+    repo.orders["cf_order1234"] = {"purpose": "topup", "base": 100000, "total": 118000}
+    return client, repo
+
+
+def _confirm(client: Any) -> Any:
+    return client.post(f"{URL}/orders/cf_order1234/confirm", json={"payment_id": "ignored", "signature": "ignored"}, headers=auth("a_owner"))
+
+
+def test_a_confirmation_when_cashfree_cannot_be_asked_is_503_and_settles_nothing() -> None:
+    for how in ("unreachable", "5xx", "refused", "not_json", "odd_order"):
+        client, repo = _cashfree_world(how)
+        got = _confirm(client)
+        assert got.status_code == 503 and got.json()["error"]["code"] == "payment_check_unavailable", (how, got.text)
+        assert not [c for c in repo.calls if c[0] in ("order_settle", "subscribe", "change_apply", "note_method")] and "paid" not in repo.orders["cf_order1234"], how
+
+
+def test_asked_and_not_paid_is_still_402_and_paid_still_settles() -> None:
+    client, repo = _cashfree_world(None, status="ACTIVE")
+    got = _confirm(client)
+    assert got.status_code == 402 and got.json()["error"]["code"] == "payment_not_verified" and not [c for c in repo.calls if c[0] == "order_settle"]
+    client, repo = _cashfree_world(None)
+    assert _confirm(client).status_code == 200 and [c for c in repo.calls if c[0] == "order_settle"] == [("order_settle", ("cf_order1234", "cf_order1234.5551234"))]
+
+
+def test_the_top_up_confirmation_does_not_turn_an_unasked_payment_into_not_verified() -> None:
+    import inspect
+
+    from app.billing.errors import PaymentCheckUnavailableError
+    from app.credits import service as credits_service
+
+    assert PaymentCheckUnavailableError.__mro__[1].__name__ == "RepositoryError"
+    handled = inspect.getsource(credits_service.CreditsService.confirm_topup)
+    assert "except (PaymentNotVerifiedError, OrderRefusedError)" in handled and "PaymentCheckUnavailableError" not in handled, "it passes up to the one mapping to 503"

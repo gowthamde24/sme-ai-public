@@ -14,10 +14,12 @@ import { isCanonicalUuid } from "@/lib/api/crm";
 import { getEmployee, getEmployees } from "@/lib/api/employees";
 import { requireUser } from "@/lib/auth/session";
 import { readEmployeeLines } from "@/lib/employees/lines";
-import { employeeScreens, jobsScreens } from "@/lib/screens/flag";
+import { employeeScreens, jobsScreens, outgoingCallScreens } from "@/lib/screens/flag";
+import { TALK_WORDS } from "@/lib/browser-voice/talk-words";
 import { readVoicePicker } from "@/lib/voice-picker/source";
 
 import { loadActivityAction, patchEmployeeAction, previewEmployeeAction, setEmployeePhoneAction, setEmployeeStatusAction, setEmployeeVoiceAction } from "../actions";
+import { addCallPersonAction, loadCallListAction, releaseCallPersonAction, saveOutgoingGoalAction, setCallAgreementAction, startCallsAction } from "../outgoing-actions";
 
 export const metadata = { title: `AI employee · ${BRAND_NAME}` };
 export const dynamic = "force-dynamic";
@@ -44,8 +46,9 @@ export default async function EmployeeRoute({ params, searchParams }: PageProps<
     notFound();
   }
   const lang = await getLang();
-  const words = wordsFor(lang, ["emp.", "outcome.cat."], VOICE_WORDS);
+  const callsMode = outgoingCallScreens();
   const base = `/app/tenants/${tenantId}`;
+  const words = wordsFor(lang, ["emp.", "outcome.cat."], VOICE_WORDS);
   const employee = await getEmployee(user.accessToken, tenantId, employeeId).catch((error) => {
     if (error instanceof ApiAuthError) redirect("/login");
     if (error instanceof ApiRequestError && (error.status === 404 || error.status === 422)) notFound();
@@ -84,11 +87,27 @@ export default async function EmployeeRoute({ params, searchParams }: PageProps<
     preview: previewEmployeeAction.bind(null, tenantId, employeeId),
     activity: loadActivityAction.bind(null, tenantId, employeeId),
   };
+  // the tab only where it can do something: made-up people for looking (`mock`), or an API that says this employee can make such calls
+  const calls = callsMode === "mock" || (callsMode === "on" && employee.outgoing !== undefined)
+    ? {
+        sample: callsMode === "mock",
+        isOwner: role === "owner",
+        actions: {
+          load: loadCallListAction.bind(null, tenantId, employeeId),
+          saveGoal: saveOutgoingGoalAction.bind(null, tenantId, employeeId),
+          add: addCallPersonAction.bind(null, tenantId, employeeId),
+          agree: setCallAgreementAction.bind(null, tenantId, employeeId),
+          release: releaseCallPersonAction.bind(null, tenantId, employeeId),
+          start: startCallsAction.bind(null, tenantId, employeeId),
+        },
+      }
+    : undefined;
   return (
     <main className={pageMain} lang={lang}>
       <EmployeePage
         employee={employee}
-        words={words}
+        words={calls ? { ...words, ...wordsFor(lang, [...TALK_WORDS, "pr."], ["calling.rules.1"]) } : words}
+        calls={calls}
         lang={lang}
         base={base}
         canEdit={owns}

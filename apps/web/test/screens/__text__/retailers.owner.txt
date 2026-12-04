@@ -1,6 +1,6 @@
 # Find customers
 New businesses that may buy from you, best fit first. You contact these businesses yourself. Your assistant only calls people who enquired.
-{role=note} Made-up businesses for the demo
+{role=note} Simulated: made-up businesses
 {label="Find new retailers in …"}
 form:
 Find new retailers in …

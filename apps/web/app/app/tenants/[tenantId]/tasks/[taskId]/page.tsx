@@ -1,5 +1,6 @@
 import { notFound } from "next/navigation";
 
+import { AssignPicker } from "@/components/v2/app/employees/LazyAssignPicker";
 import { PageTop } from "@/components/v2/app/parts";
 import { TaskDetail } from "@/components/v2/app/tasks/TaskDetail";
 import { powersOf } from "@/components/v2/app/tasks/task-actions";
@@ -8,10 +9,12 @@ import { BRAND_NAME } from "@/design/brand";
 import { wordsFor } from "@/i18n/app-words";
 import { getLang } from "@/i18n/get-lang";
 import { isCanonicalUuid } from "@/lib/api/crm";
+import { readAssignable } from "@/lib/employees/assign";
 import { taskScreens } from "@/lib/screens/flag";
 import { readContacts, readReport, readTask } from "@/lib/tasks/source";
 import { isOver } from "@/lib/tasks/types";
 
+import { assignEmployeeAction } from "../../assign-actions";
 import { boundTaskActions } from "../../tasks-bound";
 import { taskContext } from "../prelude";
 
@@ -43,7 +46,11 @@ export default async function TaskRoute({ params }: PageProps<"/app/tenants/[ten
       </main>
     );
   const task = read.value;
-  const [people, report] = await Promise.all([task.status === "planned" && (task.plan?.contacts_total ?? 0) > 0 ? readContacts(ctx, taskId) : null, isOver(task.status) ? readReport(ctx, taskId) : null]);
+  // Who does it: the Owner or an Admin, a task that is not over, a workspace with an AI employee besides the main assistant that is on
+  const decides = tenant.role === "owner" || tenant.role === "admin";
+  const [assignable, people, report] = await Promise.all([
+    decides && !isOver(task.status) ? readAssignable(accessToken, tenantId) : null,
+    task.status === "planned" && (task.plan?.contacts_total ?? 0) > 0 ? readContacts(ctx, taskId) : null, isOver(task.status) ? readReport(ctx, taskId) : null]);
   return (
     <main className={pageMain} lang={lang}>
       <PageTop title={words["tk.detail.title"] ?? "Task"} sub={<span className="[overflow-wrap:anywhere]">{task.instruction}</span>} />
@@ -64,6 +71,11 @@ export default async function TaskRoute({ params }: PageProps<"/app/tenants/[ten
           powers={powersOf(tenant.role)}
         />
       </div>
+      {assignable ? (
+        <div className="mt-6 max-w-3xl">
+          <AssignPicker words={wordsFor(lang, ["asg."])} employees={assignable} assign={assignEmployeeAction.bind(null, tenantId, "task", taskId)} current={task.employee_id} />
+        </div>
+      ) : null}
     </main>
   );
 }

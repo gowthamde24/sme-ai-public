@@ -9,10 +9,12 @@ import { card, field, h2, help, label as labelClass, muted, okLine, primary, typ
 import { makeT, type Words } from "../words";
 
 const LABEL: Record<SettingsField, string> = { fitBar: "lf.set.fit", dailyCallCap: "lf.set.cap", callFromHour: "lf.set.from", callToHour: "lf.set.to", searchesPerDay: "lf.set.searches", resultsPerSearch: "lf.set.results" };
+/** The calls a day and the calling hours are not shown: the assistant never calls a business the Lead Finder found. */
+const SHOWN: readonly SettingsField[] = SETTINGS_FIELDS.filter((f) => f !== "dailyCallCap" && f !== "callFromHour" && f !== "callToHour");
 const HELP: Partial<Record<SettingsField, string>> = { fitBar: "lf.set.fit.help", callToHour: "lf.set.hours.help" };
 
 /**
- * Settings -> Lead Finder (job lead-finder part D, contract section 6; Owner and Admin): the fit bar, the calls a day, the calling hours, the searches a day and the results per search. Each is a whole number in the contract's range,
+ * Settings -> Lead Finder (job lead-finder part D, contract section 6; Owner and Admin): the score for a Good match, the searches a day and the results per search. Each is a whole number in the contract's range,
  * the calling hours start before they end, and only what changed is sent (the PUT takes a subset). A problem is said next to its field before anything is sent; the API checks again.
  */
 export function FinderSettingsForm({ words, initial, save }: { words: Words; initial: FinderSettings; save: (changes: Partial<Record<SettingsField, number>>) => Promise<Reply<FinderSettings>> }) {
@@ -63,7 +65,7 @@ export function FinderSettingsForm({ words, initial, save }: { words: Words; ini
           void submit();
         }}
       >
-        {SETTINGS_FIELDS.map((f) => {
+        {SHOWN.map((f) => {
           const [min, max] = RANGES[f];
           const wrong = problem?.field === f;
           return (

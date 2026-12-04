@@ -21,6 +21,7 @@ from fastapi.responses import JSONResponse
 from app.auth.deps import PrincipalDep, Runtime, TenantContext, get_runtime, require_tenant_role
 from app.crm.models import parse_uuid
 from app.errors import ApiError, not_found
+from app.hardening.clientip import request_address
 from app.integrations.ratelimit import SlidingWindow
 from app.team.models import AcceptInvitationIn, ChangeRoleIn, CreateInvitationIn, RemoveMemberIn
 from app.team.repository import TeamRepository
@@ -88,8 +89,7 @@ def remove_member(user_id: str, body: RemoveMemberIn, ctx: AnyMember, runtime: R
 
 @public_router.post("/invitations/accept")
 def accept_invitation(body: AcceptInvitationIn, principal: PrincipalDep, runtime: RuntimeDep, request: Request) -> JSONResponse:
-    address = request.client.host if request.client else "unknown"
-    if not ACCEPT_PER_ADDRESS.allow(address):
+    if not ACCEPT_PER_ADDRESS.allow(request_address(request)):
         raise ApiError(429, "invitation_locked", "Too many tries. Wait a little and try again.")
     answer = _team(runtime).accept_invitation(principal.token, body.code)
     status = answer.get("status")

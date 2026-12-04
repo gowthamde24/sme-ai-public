@@ -26,8 +26,9 @@ const labelBox = (p: Pin): Box => {
 };
 const overlaps = (a: Box, b: Box): boolean => a.x0 < b.x1 && b.x0 < a.x1 && a.y0 < b.y1 && b.y0 < a.y1;
 
-export function buildRadar(items: readonly Pick<Prospect, "id" | "name" | "area" | "status" | "lat" | "lng">[], labelled = 5): Radar | null {
-  const placed = items.filter((p): p is typeof p & { lat: number; lng: number } => typeof p.lat === "number" && typeof p.lng === "number" && Number.isFinite(p.lat) && Number.isFinite(p.lng));
+export function buildRadar(items: readonly (Pick<Prospect, "id" | "name" | "area" | "status" | "lat" | "lng"> & Partial<Pick<Prospect, "source" | "verdict">>)[], labelled = 5): Radar | null {
+  // a Google row may be put on a map only if the map is a Google map (find-customers-labels.md): this one is our own drawing
+  const placed = items.filter((p) => p.source !== "google_maps").filter((p): p is typeof p & { lat: number; lng: number } => typeof p.lat === "number" && typeof p.lng === "number" && Number.isFinite(p.lat) && Number.isFinite(p.lng));
   if (placed.length < 2) return null;
   const lat0 = placed.reduce((a, p) => a + p.lat, 0) / placed.length;
   const lng0 = placed.reduce((a, p) => a + p.lng, 0) / placed.length;
@@ -41,7 +42,7 @@ export function buildRadar(items: readonly Pick<Prospect, "id" | "name" | "area"
     x: Math.max(-1, Math.min(1, e / outerKm)),
     y: Math.max(-1, Math.min(1, -n / outerKm)), // north is up
     km: Math.hypot(e, n),
-    tone: toneOf(p.status),
+    tone: p.verdict ? (p.verdict.label === "strong_match" ? "go" : p.verdict.label === "check_first" ? "ask" : "quiet") : toneOf(p.status),
     labelled: false,
   }));
   // the list is best fit first: the best few carry their name, but a name that would sit on the assistant, on another pin or on another name is left out (that pin is still there, and its card has the name)

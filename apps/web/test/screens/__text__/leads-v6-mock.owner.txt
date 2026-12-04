@@ -1,5 +1,5 @@
 # Leads
-Everyone who asked about your business, and businesses found near you. [Add leads](/app/tenants/22222222-2222-2222-2222-222222222222/add-lead)
+Everyone who asked about your business, and businesses found near you. [Add one person](/app/tenants/22222222-2222-2222-2222-222222222222/add-lead) [Add leads](/app/tenants/22222222-2222-2222-2222-222222222222/import)
 {role=note} Test data: these leads are made up and nothing is sent to anyone.
 {role=search} Search leads
 <search name=q label="Search leads" placeholder="Name, number or words said" maxlength=80>

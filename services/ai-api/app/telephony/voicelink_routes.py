@@ -19,6 +19,7 @@ import re
 import uuid
 from contextlib import suppress
 from dataclasses import dataclass
+from datetime import UTC, datetime
 from typing import Any
 
 from fastapi import APIRouter, Request, WebSocket
@@ -52,6 +53,10 @@ PROVIDER = "voicelink"
 MIN_TOKEN = 32
 PURPOSES = ("sales_followup", "payment_reminder", "admission_followup", "visit_reminder", "event_reminder")
 MAX_WEBHOOK_BYTES = 64_000
+END_EVENTS = ("call.ended", "call.completed")
+END_FIELDS = ("hangupCause", "hangupReason", "sipStatus", "status", "durationSec", "ringDurationSec")   # the ONLY webhook values ever logged (1 Dec 2026): why and when a call ended
+MAX_LEGS = 4
+LEG_TIMES = ("ringTime", "answerTime", "endTime")   # with `legType`: which leg is which, and which one ended first. A leg's `targetNumber` is never read
 
 
 @dataclass(frozen=True)
@@ -270,12 +275,14 @@ async def webhook(request: Request, token: str) -> JSONResponse:
     call_id = str(_pick(body, "callId", "call_id", "unique_id", "uuid") or "")[:100]
     custom = _custom(_pick(body, "customParameters", "custom_parameters"))
     row, tenant = _uuid(custom.get("call")), _uuid(custom.get("tenant"))
-    status = _status_word(_pick(body, "callStatus", "call_status"))
+    status = _status_word(_pick(body, "callStatus", "call_status", "status"))   # call.ended says `status`, call.completed also `callStatus` (seen 1 Dec 2026)
     kind = str(_pick(body, "direction", "call_type") or "")
     direction = "inbound" if kind.upper() in ("INBOUND", "VL-IN") else "outbound" if kind.upper() in ("OUTBOUND", "VL-OUT") else kind[:10].lower()
     seconds = str(_pick(body, "duration", "call_duration", "talk_duration") or "")[:8]
     key = config.fingerprint_key()
     log.info("voicelink_webhook event=%s call_fp=%s direction=%s status=%s duration=%s ours=%s", _log_safe(event), inbound.fingerprint(key, call_id), _log_safe(direction), _log_safe(status), _log_safe(seconds), row is not None and tenant is not None)
+    if event in END_EVENTS:
+        _log_how_it_ended(event, body)
     if row is not None and tenant is not None:
         if event == "call.initiated":
             await asyncio.to_thread(_mark_ringing, service, tenant, row, call_id)
@@ -289,6 +296,64 @@ async def webhook(request: Request, token: str) -> JSONResponse:
 def _log_safe(value: str) -> str:
     """A value from the carrier's request, made safe for one log line: no line breaks, only letters, digits and a few signs, at most 40 characters."""
     return re.sub(r"[^A-Za-z0-9_.:-]", "", value.replace("\r", "").replace("\n", ""))[:40]
+
+
+def _end_value(value: Any) -> str:
+    """One of END_FIELDS, safe to log: no phone number (7 or more digits, however spaced), no address, nothing shaped like a token; at most 60 characters of letters, digits and a few signs."""
+    if value is None or value == "":
+        return "-"
+    if isinstance(value, int | float):
+        return str(round(value, 2)) if abs(value) < 1_000_000 else "NUM"
+    if not isinstance(value, str):
+        return "OTHER"
+    text = value[:200]
+    if "://" in text or "@" in text or "www." in text.lower():
+        return "HIDDEN"
+    text = re.sub(r"[A-Za-z0-9_+=-]+", lambda m: ("LONG" if len(m.group()) >= 20 else m.group()) if any(c.isdigit() for c in m.group()) else m.group(), text)   # each run of word signs once (linear): a run with a digit in it is shortened to LONG when 20 or more
+    text = re.sub(r"\+?\d(?:[\s().:_-]{0,6}\d){6,}", "NUM", text)   # at most 6 signs between two digits: bounded work on the 200 characters, and nobody spaces a number wider
+    return re.sub(r"[^A-Za-z0-9_.:-]", "", re.sub(r"\s+", "_", text.strip()))[:60] or "-"
+
+
+def _clock_time(value: Any) -> str:
+    """A leg's time as the time of day only, and only for what is clearly a time: a written date and time, or an epoch number of 2023 to 2036 in seconds or milliseconds (no Indian number falls in either range)."""
+    if value is None or value == "":
+        return "-"
+    if isinstance(value, str):
+        found = re.fullmatch(r"\d{4}-\d\d-\d\d[ T](\d\d:\d\d:\d\d(?:\.\d{1,6})?)(?:Z|[+-]\d\d:?\d\d)?", value.strip())
+        if found:
+            return found.group(1)
+    with suppress(ValueError, TypeError, OverflowError):
+        number = float(value)
+        seconds = number / 1000 if 1.7e12 <= number <= 2.1e12 else number
+        if 1.7e9 <= seconds <= 2.1e9:
+            return datetime.fromtimestamp(seconds, UTC).strftime("%H:%M:%S.%f")[:12] + "Z"
+    return "OTHER"
+
+
+def _one_line(text: str) -> str:
+    """A log argument with no line break in it (a carrier's text must never start a line of its own in the log)."""
+    return text.replace("\r", "").replace("\n", "")
+
+
+def _end_words(source: Any) -> str:
+    return " ".join(f"{name}={_end_value(source(name))}" for name in END_FIELDS)
+
+
+def _log_how_it_ended(event: str, body: dict[str, Any]) -> None:
+    """Why the carrier says the call ended: one line for the call and one for each leg (field NAMES of the leg, then the same few values). Logging only: it decides nothing and never fails the webhook."""
+    try:
+        log.info("voicelink_call_end event=%s %s", _one_line(event), _one_line(_end_words(lambda name: _pick(body, name))))
+        legs = _pick(body, "legs")
+        if isinstance(legs, dict):   # one leg as an object, or several under keys of their own (the keys are not logged: they could be numbers)
+            nested = [leg for leg in legs.values() if isinstance(leg, dict)]
+            legs = nested or [legs]
+        for n, leg in enumerate(legs[:MAX_LEGS] if isinstance(legs, list) else []):
+            if isinstance(leg, dict):
+                names = re.sub(r"\d{7,}", "NUM", _shape(leg))[:300]
+                times = " ".join(f"{name}={_clock_time(leg.get(name))}" for name in LEG_TIMES)
+                log.info("voicelink_call_leg event=%s n=%d fields=%s %s type=%s %s", _one_line(event), n, _one_line(names), _one_line(_end_words(leg.get)), _one_line(_end_value(leg.get("legType"))), _one_line(times))
+    except Exception as exc:  # noqa: BLE001 - a diagnosis line only
+        log.warning("voicelink_call_end unread %s", exc.__class__.__name__)
 
 
 def _shape(body: dict[str, Any], depth: int = 0) -> str:

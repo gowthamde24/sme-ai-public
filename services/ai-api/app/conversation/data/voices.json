@@ -1,8 +1,13 @@
 {
- "$comment": "The voices a workspace owner can choose from for their assistant on calls and in previews (job voice-picker, owner decision 28 Oct; Bulbul v3 is dropped). Data, not code: the CATALOGUE is the list of allowed voices, one entry marked default per language (the default is what speaks until the owner chooses). Each entry names its Cartesia voice and a Bulbul v4 Flash FALLBACK voice of the SAME gender (checked on load). Ids are '<language>-<name>'. Add or remove a voice here and render its sample with scripts/voice_catalogue_samples.py. Labels are plain words for the screen. Voice system v2 (29 Oct 2026): native Cartesia voices of both genders in te, en, hi, kn, ta, ml, built by scripts/voice_catalogue_build.py; tags in plain words; recommended = the best three by a speech-to-text round trip. Voice list of 20 Nov 2026: `listed` marks the SHORT LIST the owner sees (two women and two men per language where the catalogue has them); `provider` is cartesia | sarvam (the engine that speaks the voice first; the other one is its fallback of the same language and gender); every listed voice is `to_confirm_by_native_listener` (chosen by documented gender and style, nobody has listened yet). Unlisted entries stay so a stored choice never breaks, but they are ignored (the default speaks). 21 Nov 2026 (owner: \"we also need all those from Sarvam and Cartesia\"): EVERY voice is listed, the 45 Cartesia voices of scripts/voice_catalogue_build.py and every Bulbul v4 Flash speaker documented for te, hi, kn, en and ta (docs.sarvam.ai/api/api-guides-tutorials/text-to-speech/voices): `gender_source: name` = the docs state no gender, it is read from the speaker's first name and must be confirmed by a listener. Each Sarvam voice has the Cartesia default of its language and gender behind it. Marathi has Sarvam speakers but no Cartesia voice to back them, so none is added; Malayalam has no Bulbul v4 Flash speaker.",
+ "$comment": "The voices a workspace owner can choose from for their assistant on calls and in previews (job voice-picker, owner decision 28 Oct; Bulbul v3 is dropped). Data, not code: the CATALOGUE is the list of allowed voices, one entry marked default per language (the default is what speaks until the owner chooses). Each entry names its Cartesia voice and a Bulbul v4 Flash FALLBACK voice of the SAME gender (checked on load). Ids are '<language>-<name>'. Add or remove a voice here and render its sample with scripts/voice_catalogue_samples.py. Labels are plain words for the screen. Voice system v2 (29 Oct 2026): native Cartesia voices of both genders in te, en, hi, kn, ta, ml, built by scripts/voice_catalogue_build.py; tags in plain words; recommended = the best three by a speech-to-text round trip. Voice list of 20 Nov 2026: `listed` marks the SHORT LIST the owner sees (two women and two men per language where the catalogue has them); `provider` is cartesia | sarvam (the engine that speaks the voice first; the other one is its fallback of the same language and gender); every listed voice is `to_confirm_by_native_listener` (chosen by documented gender and style, nobody has listened yet). Unlisted entries stay so a stored choice never breaks, but they are ignored (the default speaks). 21 Nov 2026 (owner: \"we also need all those from Sarvam and Cartesia\"): EVERY voice is listed, the 45 Cartesia voices of scripts/voice_catalogue_build.py and every Bulbul v4 Flash speaker documented for te, hi, kn, en and ta (docs.sarvam.ai/api/api-guides-tutorials/text-to-speech/voices): `gender_source: name` = the docs state no gender, it is read from the speaker's first name and must be confirmed by a listener. Each Sarvam voice has the Cartesia default of its language and gender behind it. Marathi has Sarvam speakers but no Cartesia voice to back them, so none is added; Malayalam has no Bulbul v4 Flash speaker. 1 Dec 2026 (owner, after hearing both on calls; reverses 23 Nov for Telugu): the Telugu woman's default and recommended voice is Bhavani (Cartesia); Kavitha stays in the list.",
  "first_audio_timeout_ms": 800,
  "cooldown_s": 30,
  "best_for_words": ["auto", "clinic", "education", "finance", "real_estate", "retail", "wholesale"],
+ "option_presets": [
+  {"id": "calm", "label": "Calm", "approved": true, "options": {"cartesia": {"speed": 0.9, "volume": 0.8, "style": "calm_caring"}, "sarvam": {"speed": 0.9, "volume": 0.8, "pitch": -0.15, "variation": 0.4, "style": "calm_caring"}}},
+  {"id": "warm", "label": "Warm", "approved": true, "options": {"cartesia": {"volume": 1.2, "style": "friendly"}, "sarvam": {"volume": 1.2, "pitch": 0.15, "variation": 0.7, "style": "friendly"}}},
+  {"id": "quick", "label": "Quick", "approved": true, "options": {"cartesia": {"speed": 1.2, "style": "quick"}, "sarvam": {"speed": 1.2, "style": "quick"}}}
+ ],
  "catalogue": [
   {
    "id": "te-sindhu",
@@ -74,8 +79,8 @@
    "tags": [
     "warm"
    ],
-   "recommended": false,
-   "default": false,
+   "recommended": true,
+   "default": true,
    "primary": {
     "engine": "cartesia",
     "model": "sonic-3.6",
@@ -1286,7 +1291,7 @@
     "label": "gokul"
    },
    "provider": "cartesia",
-   "listed": true,
+   "listed": false,
    "to_confirm_by_native_listener": true
   },
   {
@@ -1362,8 +1367,8 @@
    "tags": [
     "warm"
    ],
-   "recommended": true,
-   "default": true,
+   "recommended": false,
+   "default": false,
    "provider": "sarvam",
    "primary": {
     "engine": "sarvam_v4",
@@ -1610,37 +1615,6 @@
     "model": "bulbul:v4-flash",
     "voice": "kavitha_te_narration",
     "label": "Kavitha"
-   },
-   "fallback": {
-    "engine": "cartesia",
-    "model": "sonic-3.6",
-    "voice": "cf061d8b-a752-4865-81a2-57570a6e0565",
-    "gender": "female",
-    "label": "Ramya"
-   },
-   "listed": true,
-   "to_confirm_by_native_listener": true,
-   "gender_source": "name"
-  },
-  {
-   "id": "te-pooja_conversation",
-   "language": "te",
-   "name": "Pooja",
-   "label": "Conversation",
-   "gender": "female",
-   "sounds_like": "warm_friendly",
-   "best_for": ["retail", "clinic"],
-   "tags": [
-    "warm"
-   ],
-   "recommended": false,
-   "default": false,
-   "provider": "sarvam",
-   "primary": {
-    "engine": "sarvam_v4",
-    "model": "bulbul:v4-flash",
-    "voice": "pooja_te_conversation",
-    "label": "Pooja"
    },
    "fallback": {
     "engine": "cartesia",
@@ -7278,6 +7252,16 @@
    "listed": true,
    "to_confirm_by_native_listener": true,
    "gender_source": "name"
-  }
+  },
+  {"id": "te-kavitha_call1", "approved": false, "preset": {"of": "te-kavitha", "version": 1, "delivery": {"sarvam": {"pace": 1.1, "pitch": -0.05, "temperature": 0.5}}}},
+  {"id": "te-bhavani_call1", "approved": false, "preset": {"of": "te-bhavani", "version": 1, "delivery": {"cartesia": {"speed": 1.0}}}},
+  {"id": "te-ramya_call1", "approved": false, "preset": {"of": "te-ramya", "version": 1, "delivery": {"cartesia": {"speed": 1.0}}}},
+  {"id": "te-sarika_call1", "approved": false, "preset": {"of": "te-sarika", "version": 1, "delivery": {"cartesia": {"speed": 1.0}}}},
+  {"id": "te-sindhu_call1", "approved": false, "preset": {"of": "te-sindhu", "version": 1, "delivery": {"cartesia": {"speed": 1.0}}}},
+  {"id": "te-divya_call1", "approved": false, "preset": {"of": "te-divya", "version": 1, "delivery": {"cartesia": {"speed": 1.0}}}},
+  {"id": "te-deepthi_call1", "approved": false, "preset": {"of": "te-deepthi", "version": 1, "delivery": {"cartesia": {"speed": 1.0}}}},
+  {"id": "te-pavan_call1", "approved": false, "preset": {"of": "te-pavan", "version": 1, "delivery": {"cartesia": {"speed": 0.94}}}},
+  {"id": "en-janvi_call1", "approved": false, "preset": {"of": "en-janvi", "version": 1, "delivery": {"cartesia": {"speed": 1.0}}}},
+  {"id": "hi-meera_call1", "approved": false, "preset": {"of": "hi-meera", "version": 1, "delivery": {"cartesia": {"speed": 1.0}}}}
  ]
 }

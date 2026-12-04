@@ -21,8 +21,8 @@ describe("V2Root and the design system v6", () => {
 });
 
 describe("the status pill", () => {
-  it("is one of six statuses, each with its word, a dot and its own data-status (the colours are ds.css's)", () => {
-    expect(STATUSES).toEqual(["completed", "transferred", "no_answer", "rejected", "spam", "live"]);
+  it("is one of eight statuses, each with its word, a dot and its own data-status (the colours are ds.css's)", () => {
+    expect(STATUSES).toEqual(["completed", "asked_person", "cut_short", "transferred", "no_answer", "rejected", "spam", "live"]);
     render(
       <ul>
         {STATUSES.map((s) => (
@@ -33,7 +33,7 @@ describe("the status pill", () => {
       </ul>,
     );
     for (const s of STATUSES) expect(document.querySelector(`[data-status="${s}"]`)).toHaveTextContent(s.replace("_", " "));
-    expect(document.querySelectorAll("[data-dot]")).toHaveLength(6);
+    expect(document.querySelectorAll("[data-dot]")).toHaveLength(8);
   });
 });
 

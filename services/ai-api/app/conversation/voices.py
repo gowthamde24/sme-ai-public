@@ -9,10 +9,13 @@ from __future__ import annotations
 
 import json
 import re
-from dataclasses import dataclass
+from collections.abc import Mapping
+from dataclasses import dataclass, field
 from functools import cache, lru_cache
 from pathlib import Path
+from typing import Any
 
+from app.conversation import style_voice
 from app.voice.interface import VoiceError
 
 ENGINES: tuple[str, ...] = ("cartesia", "sarvam_v4")
@@ -105,6 +108,24 @@ class CatalogueVoice:
     to_confirm: bool = False    # chosen by documented gender and style: no native listener has confirmed it yet
     sounds_like: str = ""                # ONE of SOUNDS_LIKE ("" only in a small test file that does not say)
     best_for: tuple[str, ...] = ()       # businesses it suits, from the file's `best_for_words`
+    # A NAMED TUNED VOICE (1 Dec 2026; docs/contracts/tuned-voices.md): the same Cartesia / Sarvam voice as `base_id`, with the delivery numbers Stack19 tested by ear for phone calls. `delivery` has the same shape as a
+    # speaking style's settings (style_voice.STYLE_VOICE: {"sarvam": {...}, "cartesia": {...}}) and is the voice's own default; a speaking style other than friendly overrides the keys it sets. "" = a plain voice.
+    base_id: str = ""
+    tuned_version: int = 0
+    delivery: Mapping[str, Mapping[str, Any]] = field(default_factory=dict)
+    # 2 Dec 2026 (owner): a preset is "tuned" only when its numbers differ audibly from the plain voice AND the owner approved it by ear: `approved` is DATA in voices.json, never decided by code. An unapproved
+    # preset stays in the catalogue (a workspace that chose it keeps working, and its numbers still apply) but is not listed. The display name of a preset is data too (`name` in its entry: the owner names each tuned voice).
+    approved: bool = False
+
+    @property
+    def is_preset(self) -> bool:
+        """A preset in the file, approved or not (a plain voice is not one)."""
+        return bool(self.base_id)
+
+    @property
+    def tuned(self) -> bool:
+        """What the screen may call a tuned voice: a preset the owner approved by ear."""
+        return bool(self.base_id) and self.approved
 
     @property
     def sample_file(self) -> Path:
@@ -145,7 +166,7 @@ class VoiceConfig:
     def resolve(self, language: str, chosen_id: str | None = None, gender: str = "female") -> CatalogueVoice:
         """The voice that speaks `language`: the workspace's choice when it is a catalogue voice OF THAT LANGUAGE and of the workspace's GENDER, else that gender's default (an id that was removed from the catalogue, is no longer on the short list, or is stale, is ignored)."""
         picked = self.catalogue.get(chosen_id) if chosen_id else None
-        return picked if picked is not None and picked.language == language and picked.gender == gender and picked.listed else self.default_for(language, gender)
+        return picked if picked is not None and picked.language == language and picked.gender == gender and (picked.listed or picked.is_preset) else self.default_for(language, gender)   # (a preset that is not shown, because the owner has not approved it by ear, still speaks for a workspace that chose it)
 
     def for_language(self, language: str, chosen_id: str | None = None, gender: str = "female") -> LanguageVoices:
         return self.resolve(language, chosen_id, gender).voices
@@ -165,6 +186,34 @@ def _choice(raw: object, where: str, *, fallback: bool = False) -> VoiceChoice:
     return VoiceChoice(str(engine), model, voice, str(raw.get("label", "")), gender)
 
 
+_DELIVERY_KEYS: dict[str, tuple[str, ...]] = {"sarvam": ("pace", "pitch", "loudness", "temperature"), "cartesia": ("speed", "volume", "emotion")}
+
+
+def _delivery(raw: object, where: str) -> dict[str, dict[str, Any]]:
+    """The delivery numbers of a preset: {engine: {setting: value}}, only the settings the engine documents, every number inside its documented range (style_voice.RANGES). Nothing is clamped silently here: a number out of range is a mistake in the file."""
+    if not isinstance(raw, dict) or not raw:
+        raise ValueError(f"{where}: delivery must be a non-empty object of engines")
+    out: dict[str, dict[str, Any]] = {}
+    for engine, settings in raw.items():
+        if engine not in _DELIVERY_KEYS or not isinstance(settings, dict):
+            raise ValueError(f"{where}: delivery engines are {tuple(_DELIVERY_KEYS)}")
+        clean: dict[str, Any] = {}
+        for key, value in settings.items():
+            if key not in _DELIVERY_KEYS[engine]:
+                raise ValueError(f"{where}: {engine} delivery takes {_DELIVERY_KEYS[engine]}, not {key!r}")
+            if key == "emotion":
+                if not isinstance(value, str) or not value:
+                    raise ValueError(f"{where}: emotion is a word")
+                clean[key] = value
+                continue
+            low, high = style_voice.RANGES[key]
+            if isinstance(value, bool) or not isinstance(value, (int, float)) or not low <= value <= high:
+                raise ValueError(f"{where}: {engine} {key} must be a number from {low} to {high}")
+            clean[key] = float(value)
+        out[engine] = clean
+    return out
+
+
 def parse_config(data: object) -> VoiceConfig:
     """Check a loaded file. Every call language that has voices (always the VOICED_LANGUAGES) has a catalogue with exactly one default per gender; ids are '<language>-<name>' and unique; a fallback is a DIFFERENT engine from its primary and has the SAME gender as the voice it backs up; the timeout is sane."""
     if not isinstance(data, dict) or not isinstance(data.get("catalogue"), list):
@@ -175,9 +224,29 @@ def parse_config(data: object) -> VoiceConfig:
     best_for_words = tuple(str(w) for w in data.get("best_for_words", ()))   # the businesses a voice may suit: DATA, so no business word sits in code
     every_voice_listed = not any(isinstance(r, dict) and "listed" in r for r in data["catalogue"])   # a file that never says `listed` (a small test file) lists every voice
     catalogue: dict[str, CatalogueVoice] = {}
+    plain = {str(r.get("id")): r for r in data["catalogue"] if isinstance(r, dict) and "preset" not in r}
     for raw in data["catalogue"]:
         if not isinstance(raw, dict):
             raise ValueError("voices: an entry is not an object")
+        preset: dict[str, Any] | None = None
+        if "preset" in raw:   # a named tuned voice: everything of its base voice, with its own id, name, label and delivery numbers
+            where = f"voices[{raw.get('id')}].preset"
+            preset = raw["preset"] if isinstance(raw["preset"], dict) else None
+            base = plain.get(str(preset.get("of"))) if preset else None
+            version = preset.get("version") if preset else None
+            if preset is None or base is None or not isinstance(version, int) or isinstance(version, bool) or version < 1 or set(preset) - {"of", "version", "delivery"}:
+                raise ValueError(f"{where}: a preset names a plain voice (`of`), a version from 1 and its delivery")
+            if str(raw.get("id")) != f"{preset['of']}_call{version}":
+                raise ValueError(f"{where}: the id of a preset is '<base id>_call<version>' (a changed delivery is a new version, never a changed one)")
+            if not base.get("listed", every_voice_listed):
+                raise ValueError(f"{where}: a preset is made from a listed voice")
+            preset = {**preset, "delivery": _delivery(preset.get("delivery"), where)}
+            if set(raw) - {"id", "name", "label", "approved", "preset"}:
+                raise ValueError(f"{where}: a preset entry has only id, name, label, approved and preset")
+            approved_by_ear = raw.get("approved", False)
+            if not isinstance(approved_by_ear, bool):
+                raise ValueError(f"{where}: `approved` is true or false")
+            raw = {**base, "id": raw["id"], "name": raw.get("name", base.get("name")), "label": raw.get("label", base.get("label")), "default": False, "recommended": False, "listed": approved_by_ear, "approved": approved_by_ear}
         vid, lang = str(raw.get("id", "")), str(raw.get("language", ""))
         where = f"voices[{vid}]"
         if not ID_FORMAT.match(vid) or vid in catalogue:
@@ -202,7 +271,8 @@ def parse_config(data: object) -> VoiceConfig:
         best_for = tuple(str(b) for b in raw.get("best_for", ()))
         if (sounds_like and sounds_like not in SOUNDS_LIKE) or any(b not in best_for_words for b in best_for):
             raise ValueError(f"{where}: sounds_like is one of {SOUNDS_LIKE}; best_for is any of {best_for_words}")
-        catalogue[vid] = CatalogueVoice(vid, lang, name, label, gender, bool(raw.get("default", False)), LanguageVoices(primary, fallback), tags, bool(raw.get("recommended", False)), provider, listed, bool(raw.get("to_confirm_by_native_listener", False)), sounds_like, best_for)
+        catalogue[vid] = CatalogueVoice(vid, lang, name, label, gender, bool(raw.get("default", False)), LanguageVoices(primary, fallback), tags, bool(raw.get("recommended", False)), provider, listed, bool(raw.get("to_confirm_by_native_listener", False)), sounds_like, best_for,
+            str(preset["of"]) if preset else "", int(preset["version"]) if preset else 0, dict(preset["delivery"]) if preset else {}, bool(raw.get("approved", False)) if preset else False)
     for lang in CALL_LANGUAGES:
         if lang not in VOICED_LANGUAGES and not any(c.language == lang for c in catalogue.values()):
             continue   # a language with no voice yet (job M1): nothing to check until the file gives it one

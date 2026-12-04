@@ -39,6 +39,7 @@ from app.conversation.turntaking import (
     RESUME_AFTER_MS,
     STOP_WORDS,
     Interruption,
+    PauseModel,
     classify_interruption,
     foreign_to_pin,
     is_goodbye,
@@ -49,6 +50,7 @@ from app.conversation.turntaking import (
 from app.conversation.voices import SPEAKS_INSTEAD
 from app.logging_safety import one_line
 from app.ops.usage import UsageRecorder, record_best_effort
+from app.talk_training.follow_up import FollowUp
 from app.turns.intent import (
     Intent,
     classify,
@@ -110,6 +112,7 @@ class Parts:
     voice_name: Callable[[str], str] = lambda language: ""  # its name for the screen ("Ramya")
     refresh: Callable[[], None] | None = None   # reads the workspace's voice settings again (called at the start of every turn, so a change in Settings speaks from the next turn)
     fillers: FillerBank | None = None
+    follow_up: FollowUp | None = None   # who the assistant says will follow up (app/talk_training/follow_up.py); None: the team
     background: dict[str, object] | None = None   # a rehearsal: the call's background for the browser to loop (app/telephony/ambience.py browser_bed); None: no background
     # job EA: the owner's yes or no to a plan the assistant proposed -> {action_id, status, task}; raises ApiError (mfa_required, action_expired, ...). None: the socket cannot confirm.
     confirm: Callable[..., dict[str, Any]] | None = None
@@ -208,6 +211,7 @@ class VoiceSession:
             audio_turn_mode=limits.audio_turn,
             command_hold_ms=limits.command_wait_ms,
             audio_tail=self.bus.recent,
+            pause_model=PauseModel(highest=limits.pause_cap_ms),
         )
         self._tune_fillers()
         # the speaker check (owner, 31 Oct 2026): a signature of this session's speaker, in memory, dropped at the end; browser sessions only (a phone call never has one)
@@ -741,7 +745,11 @@ class VoiceSession:
                 await self._answer(text, tm)
             finally:
                 await self._end_turn()
-            self.bus.drop_before(0.0 if not tm.interrupted else PREROLL_S)
+            self.bus.drop_before(PREROLL_S if tm.interrupted else self._kept_after_turn_s())
+
+    def _kept_after_turn_s(self) -> float:
+        """How much of the audio that came in while we answered survives the turn's end. A browser: none (it is our own voice through the microphone). A phone call overrides it (the caller's sound the line ignored)."""
+        return 0.0
 
     async def _listen_for_turn(self, tm: TurnTimings) -> str | None:
         """Listen for the caller's turn. When the line has been quiet for ~8 s one gentle check-in; the end comes at the idle limit (standard D3)."""
@@ -753,6 +761,10 @@ class VoiceSession:
                 done, _ = await asyncio.wait({task}, timeout=1.0)
                 if done:
                     return task.result()
+                if self._our_words_still_playing():
+                    self._last_sound = self.clock()
+                if self._rehearsal_over(tm):
+                    raise TimeoutError
                 quiet = self.clock() - max(started, self._last_sound)
                 if self.silence_s is not None:   # a phone call's own timings (check-in, end), owner 6 Nov 2026
                     check_after, end_after = self.silence_s
@@ -761,7 +773,10 @@ class VoiceSession:
                     check_after = 8.0
                     action = silence_action(quiet, self._checked_in) if self.idle_s >= 15 else ("end" if quiet >= self.idle_s else "wait")
                 if action == "end":
-                    raise TimeoutError
+                    if not await self._goodbye_and_keep_listening():
+                        raise TimeoutError
+                    self.bus.drop_before(0.0)   # our own words came back through the microphone
+                    started = self._last_sound = self.clock()
                 if action == "check_in":
                     self._checked_in = True
                     await self._say(self.check_in_words().get(self.language) or CHECK_IN.get(self.language, CHECK_IN["en"]))
@@ -790,6 +805,16 @@ class VoiceSession:
         log.info("browser_voice_apology language=%s n=%d", self.language, ap.said)   # the count, never the words
         await self._say(line)
         self.bus.drop_before(0.0)   # our own question came back through the microphone
+
+    def _our_words_still_playing(self) -> bool:
+        return False   # (a phone call's wait after "anything else?" counts from when it was heard)
+
+    def _rehearsal_over(self, tm: TurnTimings) -> bool:
+        return False   # (a phone rehearsal ends a moment after its goodbye)
+
+    async def _goodbye_and_keep_listening(self) -> bool:
+        """The quiet has run out. True: a goodbye was said and the line is still open for a moment (the person may talk over it); False: the session ends as it does for silence."""
+        return False
 
     # how long the line may be quiet: None = Live talk's own (check-in at ~8 s, end at the idle limit); a phone call sets (check-in after, end after) in seconds
     silence_s: tuple[float, float] | None = None
@@ -893,9 +918,9 @@ class VoiceSession:
 
         # one line per turn: where the time went (numbers and closed words only; never a word that was said). `phone_turn` on a phone call, `talk_turn` in the browser (with the language: the Kannada tail, 15 Nov)
         kind = "phone_turn" if getattr(self, "is_phone", False) else "talk_turn"
-        log.info("%s n=%d wait_end_of_turn_ms=%s transcript_ms=%s model_first_token_ms=%s voice_first_audio_ms=%s since_transcript_ms=%s to_first_sound_ms=%s route_ms=%s piece_wait_ms=%s tier=%s engine=%s filler=%s speculative=%s interrupted=%s held_ms=%s lang=%s",
-                 kind, self.usage.turns, ms(tm.eot_ms), ms(tm.stt_final_ms), ms(tm.llm_first_token_ms), ms(tm.tts_first_audio_ms), ms(tm.after_final_ms), ms(tm.first_sound_ms), ms(tm.route_ms), ms(tm.piece_wait_ms), tm.model_tier or "-", tm.tts_engine or "-",
-                 tm.filler_played, tm.speculative, tm.interrupted, tm.held_ms, self.language)
+        log.info("%s n=%d wait_end_of_turn_ms=%s transcript_ms=%s model_first_token_ms=%s voice_first_audio_ms=%s since_transcript_ms=%s to_first_sound_ms=%s route_ms=%s piece_wait_ms=%s tier=%s engine=%s filler=%s speculative=%s interrupted=%s held_ms=%s lang=%s quiet_set_ms=%s from_last_voice_ms=%s shadow=%s shadow_saved_ms=%s%s",
+                 kind, self.usage.turns, ms(tm.heard_quiet_ms), ms(tm.stt_final_ms), ms(tm.llm_first_token_ms), ms(tm.tts_first_audio_ms), ms(tm.after_final_ms), ms(tm.first_sound_ms), ms(tm.route_ms), ms(tm.piece_wait_ms), tm.model_tier or "-", tm.tts_engine or "-",
+                 tm.filler_played, tm.speculative, tm.interrupted, tm.held_ms, self.language, "-" if tm.quiet_set_ms is None else tm.quiet_set_ms, ms(tm.from_last_voice_ms), tm.shadow or "-", ms(tm.stt_final_ms) if tm.shadow == "same" else "-", self._line_numbers(tm))
         await self._send(
             {
                 "type": "timings",
@@ -915,6 +940,10 @@ class VoiceSession:
                 "held_ms": tm.held_ms,
             }
         )
+
+    def _line_numbers(self, tm: TurnTimings) -> str:
+        """More "name=value" numbers for the turn's log line, from the line the audio goes out on (a phone call adds them)."""
+        return ""
 
     async def _say(self, text: str) -> None:
         """A short fixed line, spoken and captioned (the answer to a spoken yes or no)."""

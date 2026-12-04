@@ -23,7 +23,8 @@ from fastapi import APIRouter, Request, WebSocket
 from fastapi.responses import JSONResponse, PlainTextResponse, Response
 from starlette.websockets import WebSocketDisconnect
 
-from app.agents.register.address import CALL_TITLES_TE
+from app.agents.register import address as address_mod
+from app.agents.register.address import call_titles
 from app.browser_voice.audio import OUT_RATE
 from app.browser_voice.limits import Ledger
 from app.browser_voice.routes import OWNER_SILENCE_MS, stt_mode_for
@@ -31,6 +32,7 @@ from app.browser_voice.runtime import BrowserVoice
 from app.browser_voice.session import Parts
 from app.commerce import facts as commerce_facts
 from app.connectors.phone import normalise, normalise_line
+from app.conversation import voice_options
 from app.conversation.fallback import FallbackTts
 from app.conversation.pronounce import default_pronunciations
 from app.conversation.providers import (
@@ -44,10 +46,12 @@ from app.employees import apply as employees_apply
 from app.errors import ApiError
 from app.logging_safety import one_line
 from app.opening import greeting
+from app.talk_training import follow_up as follow_up_mod
 from app.talk_training import introduce as introduce_mod
 from app.telephony import (
     ambience,
     backchannel,
+    call_back_number,
     caller_guard,
     exotel,
     fact_pack,
@@ -254,29 +258,38 @@ def phone_parts(bv: BrowserVoice, business: str, language: str, llm_choice: str,
     def opening_for(lang: str) -> str:
         return call_opening(lang, business=business, assistant=assistant, training=training, say_ai=say_ai, outbound=outbound, introduction=introduction(), recording_notice=recording_notice, monitor_notice=monitor_notice)
 
+    @persona.stable_per_language
     def goal_prompt(lang: str) -> str:
-        """An outbound GOAL call is not an enquiry call (11 Nov 2026): its own prompt, the goal first and the hard rules above everything."""
+        """An outbound GOAL call is not an enquiry call (11 Nov 2026): its own prompt, the goal first and the hard rules above everything. Built once per language: asking again must give the same text (the provider's prompt cache)."""
         assert outbound is not None and outbound.goal is not None  # noqa: S101 - the caller checks
         return persona.outbound_goal_prompt(business=business, assistant=assistant or persona.DEFAULT_ASSISTANT, language=lang, goal=outbound.goal, tone=outbound.tone, opening=opening_for(lang),
-                                           introduced_as=introduce_mod.phrase(lang, introduction()), person_name=outbound.person_name, person_gender=outbound.person_gender)
+                                           introduced_as=introduce_mod.phrase(lang, introduction()), person_name=outbound.person_name, person_gender=outbound.person_gender,
+                                           caller_address=(training or {}).get("caller_address"))
 
     # the never-say list is a HARD rule: every sentence is checked by code before the voice speaks it; on an outbound goal call a sentence that PROMISES an action is replaced by a true line, and the tone's particles are taken out
     stored = stored or Stored(training=training)
     base_tts = FallbackTts(bv.config, bv.factory, chosen=dict(stored.choices), gender=stored.gender, pronunciations=default_pronunciations(), strict=True)   # the workspace's chosen voice and gender (before 21 Nov 2026 a call always spoke the default woman's voice)
-    if outbound is None or not outbound.goal:
-        base_tts.address_allow = CALL_TITLES_TE   # a Telugu call may say సార్ / మేడం once it is clear (the call's instructions say when); no other word of address is ever spoken
+    address_choice = (training or {}).get("caller_address")   # the business's choice for Telugu calls: సార్ / మేడం once clear (default), or only అండీ
+    titles = () if outbound is not None and outbound.goal and outbound.tone == "casual" else call_titles(address_choice)
+    respectful = not (outbound is not None and outbound.goal and outbound.tone == "casual")   # no bare ఆ / ఆహా / ఓహో in front of a reply or between the replies (app/telephony/reactions.py), unless the business chose the casual tone
+    base_tts.address_allow = titles   # a Telugu call may say సార్ / మేడం once it is clear (the call's instructions say when); no other word of address is ever spoken
     base_tts.pace = clamp_speed(stored.speed)
+    base_tts.options = voice_options.saved_for(training, stored.choices)   # what the workspace set beside its voice (speed, volume, pitch, variation): the same function as the preview
     base_tts.style = tone_of(stored)[0]   # the speaking style's real voice settings (pitch, loudness, volume ...; friendly sends nothing extra)
+    # who the assistant says will follow up: the job's own choice, else the business's, else the business type's default (docs/contracts/follow-up.md)
+    follow_up = follow_up_mod.effective(training, stored.pack_id, job)
     tts: Any = GuardedTts(base_tts, (training or {}).get("never_say") or [],
                           goal_tone=outbound.tone if outbound is not None and outbound.goal else None,
                           addressed_name=outbound.person_name if outbound is not None else None, titles_gender=outbound.person_gender if outbound is not None and not outbound.person_name else None,
-                          allowed_paise=pack.allowed_paise if pack is not None else None)   # with a fact pack, an amount that is not a price-list amount is never spoken
+                          allowed_paise=pack.allowed_paise if pack is not None else None, call_titles=titles, respectful_reactions=respectful, fixed_title=address_mod.fixed_title(address_choice))   # with a fact pack, an amount that is not a price-list amount is never spoken
+    tts.follow_up = follow_up
     parts = Parts(
-        stt_for=lambda lang: SarvamRealtimeStt(bv.sarvam_key, language=lang, silence_ms=OWNER_SILENCE_MS, mode=stt_mode_for(lang, bv.stt_modes)),
+        follow_up=follow_up,
+        stt_for=lambda lang: SarvamRealtimeStt(bv.sarvam_key, language=lang, model=bv.stt_model, silence_ms=OWNER_SILENCE_MS, mode=stt_mode_for(lang, bv.stt_modes)),
         tts=tts,
         llm=llm,
         system_for=lambda lang: goal_prompt(lang) if outbound is not None and outbound.goal else persona.system_prompt(business=business, assistant=assistant or persona.DEFAULT_ASSISTANT, language=lang, purpose=outbound.purpose if outbound else "inbound", goal=outbound.goal if outbound else None, facts=list(pack.facts) if pack is not None else [], allow_prices=bool(pack is not None and pack.has_prices), customer_first_name=None, training=training, visit_slots=visit_labels,
-                                                      corrections=corrections, opening=opening_for(lang), opening_says_ai=gate.has_ai_disclosure(opening_for(lang)), tone=tone_of(stored)[0], employee=employee),
+                                                      corrections=corrections, opening=opening_for(lang), opening_says_ai=gate.has_ai_disclosure(opening_for(lang)), tone=tone_of(stored)[0], employee=employee, follow_up=follow_up),
         greeting_for=opening_for,
         models={"fast": model, "strong": model},
         voice_for=lambda lang: resolve_sound(bv.config, stored, lang).voice.id,
@@ -349,7 +362,10 @@ class Prepared:
     slots: list[dict[str, Any]]
     text: str | None = None
     rendering: "asyncio.Future[bytes | None] | None" = None
-    background: str = "quiet_office"   # the quiet bed under our voice (app/telephony/ambience.py): quiet_office | shop | off
+    background: str = "quiet_office"   # the quiet bed under our voice (app/telephony/ambience.py): one of ambience.BACKGROUNDS
+    background_volume: int | None = None   # the business's volume for it, in dB (None: the default level)
+    title: str | None = None   # the business's fixed title for every caller (సార్ or మేడం), Telugu only
+    respectful: bool = True   # the reactions and the listening sounds are respectful full words (the casual tone is the only exception)
     ai_disclosed: bool = True   # whether the opening this call speaks really says it is an AI (stored on the call row, truthfully)
     employee_id: str | None = None   # the AI employee that took this call (None: the flag is off)
     listening_tts: Any = None   # the separate voice object for the listening sounds (None: no listening sounds on this call)
@@ -390,31 +406,40 @@ async def _prepare_for(service: InboundService, bv: Any, tenant: uuid.UUID, *, b
         parts, model = service.parts_for(bv, business, language, service.llm_choice)
     text = parts.greeting_for(language)
     rendering: asyncio.Future[bytes | None] | None = None   # never rendered ahead (no credits spent outside a real call): the greeting this call speaks is kept for the next one
-    parts.greeting_audio = GREETINGS.get
-    parts.greeting_keep = GREETINGS.keep
+    voice_for = getattr(parts, "voice_for", None)
+
+    def voice_of(spoken_in: str) -> str:
+        return str(voice_for(spoken_in)) if callable(voice_for) else ""
+
+    def kept_greeting(spoken_in: str, said: str) -> bytes | None:   # the saved opening of the voice this call speaks, never of another
+        return GREETINGS.get(spoken_in, said, voice=voice_of(spoken_in))
+
+    def keep_greeting(spoken_in: str, said: str, pcm: bytes, *, rate: int, engine: str = "") -> bool:
+        return GREETINGS.keep(spoken_in, said, pcm, rate=rate, engine=engine, voice=voice_of(spoken_in))
+
+    parts.greeting_audio = kept_greeting
+    parts.greeting_keep = keep_greeting
     store = service.opening_store
     if text and store is not None:
         # the opening kept ready across restarts (owner, 6 Nov 2026; app/telephony/opening_store.py): read while the call is admitted (a read only), stored when a call has just spoken it
-        voice_for = getattr(parts, "voice_for", None)
-        voice = str(voice_for(language)) if callable(voice_for) else ""
-        path = opening_path(tenant, language, voice, text)
-        if GREETINGS.get(language, text) is None:
+        path = opening_path(tenant, language, voice_of(language), text)
+        if kept_greeting(language, text) is None:
             try:
                 pcm = await asyncio.wait_for(asyncio.to_thread(store.get, path), OPENING_READ_S)
             except Exception:  # noqa: BLE001 - not ready in time: the opening is streamed
                 pcm = None
             if pcm:
-                GREETINGS.keep(language, text, pcm, rate=OUT_RATE, engine="cartesia")
+                keep_greeting(language, text, pcm, rate=OUT_RATE, engine="cartesia")
 
         def keep_and_store(language: str, said: str, pcm: bytes, *, rate: int, engine: str = "") -> bool:
-            kept = GREETINGS.keep(language, said, pcm, rate=rate, engine=engine)
+            kept = keep_greeting(language, said, pcm, rate=rate, engine=engine)
             if kept and language == language and said == text:
                 asyncio.ensure_future(asyncio.to_thread(store.put, path, pcm))   # after the call spoke it: never before admission
             return kept
 
         parts.greeting_keep = keep_and_store
-    return Prepared(tenant_id=tenant, parts=parts, model=model, slots=slots, text=text, rendering=rendering, ai_disclosed=not text or gate.has_ai_disclosure(text),
-                    background=ambience.valid((training or {}).get("background") if isinstance(training, dict) else None), listening_tts=_listening_voice(bv, stored), employee_id=str(employee.get("id")) if isinstance(employee, dict) and employee.get("id") else None)
+    return Prepared(tenant_id=tenant, parts=parts, model=model, slots=slots, text=text, rendering=rendering, title=address_mod.fixed_title((training or {}).get("caller_address")) if language == "te" else None, respectful=not (outbound is not None and outbound.goal and outbound.tone == "casual"), ai_disclosed=not text or gate.has_ai_disclosure(text),
+                    background=ambience.valid((training or {}).get("background") if isinstance(training, dict) else None), background_volume=ambience.volume((training or {}).get("background_volume_db") if isinstance(training, dict) else None), listening_tts=_listening_voice(bv, stored), employee_id=str(employee.get("id")) if isinstance(employee, dict) and employee.get("id") else None)
 
 
 def assistant_of(info: dict[str, Any] | None) -> str | None:
@@ -435,6 +460,18 @@ def caller_marks(settings: gate.Settings, start: Any, outbound: Any) -> tuple[st
     if outbound is None and caller_guard.hidden_by_forwarding(start.from_number, start.to_number, settings.shop_numbers):
         return None, True
     return caller_ending(start.from_number), False
+
+
+def _number_keeper(service: InboundService, tenant: uuid.UUID, number: str | None) -> call_back_number.NumberKeeper:
+    """Keeps the number of an incoming call only if it raises a to-do (call_back_number.py). `number` None: it was hidden or not shown."""
+
+    def keys(phone: str) -> dict[str, Any] | None:
+        if service.key_ring is None:
+            return None
+        made, _ = service.key_ring.keys_of(None, phone)
+        return made if made.get("phone") else None
+
+    return call_back_number.NumberKeeper(service.store, tenant, number, keys)
 
 
 def _do_not_call_recorder(service: InboundService, tenant: uuid.UUID, number: str, hidden: bool) -> Callable[[Any, uuid.UUID | None], Any]:
@@ -485,7 +522,8 @@ async def _greeting_ready(prepared: Prepared, language: str) -> bool:
     if prepared.rendering is not None and not prepared.rendering.done():
         with suppress(Exception):
             await asyncio.wait_for(asyncio.shield(prepared.rendering), GRACE_S)
-    return GREETINGS.get(language, prepared.text) is not None
+    ready = getattr(prepared.parts, "greeting_audio", None) or GREETINGS.get
+    return ready(language, prepared.text) is not None
 
 
 async def _close(wire: Any) -> None:
@@ -572,11 +610,11 @@ async def run_admitted(service: InboundService, bv: Any, live: Any, wire: Any, l
         prepared = again if again is not None and again.tenant_id == tenant else await _prepare_for(service, bv, tenant, outbound=outbound)
     parts, model, slots = prepared.parts, prepared.model, prepared.slots
     with suppress(Exception):   # never a failed call because of the bed (no file, no bed)
-        line.ambience = ambience.load_bed(prepared.background, int(getattr(line, "rate", ambience.BED_RATE)))
+        line.ambience = ambience.load_bed(prepared.background, int(getattr(line, "rate", ambience.BED_RATE)), volume_db=prepared.background_volume)
         getattr(line, "start_bed", lambda: None)()   # the same bed goes on in the pauses
     if prepared.listening_tts is not None and getattr(service, "backchannels", True):   # the assistant's small listening sounds (21 Nov 2026 audit): rendered once per call in the call's own voice, a few characters
         line.backchannel.enabled = True
-        asyncio.ensure_future(backchannel.render(line.backchannel_clips, prepared.listening_tts, language))
+        asyncio.ensure_future(backchannel.render(line.backchannel_clips, prepared.listening_tts, language, respectful=prepared.respectful, title=prepared.title))
     if reserving is not None:
         held = reserving
 
@@ -600,6 +638,10 @@ async def run_admitted(service: InboundService, bv: Any, live: Any, wire: Any, l
         with suppress(Exception):
             info = await asyncio.to_thread(service.store.line_find, number)   # remembered from admission: no new wait
     ending, hidden = caller_marks(service.gate_settings, start, outbound)
+    keeper = _number_keeper(service, tenant, None if outbound is not None or hidden else normalise(getattr(start, "from_number", None))) if outbound is None else None
+    if keeper is not None and not keeper.known:   # an incoming call with no number to call back: the assistant promises no call-back
+        shown = parts.system_for
+        parts.system_for = lambda lang, _shown=shown: _shown(lang) + "\n\n" + call_back_number.NO_NUMBER_RULE
     plan = CallPlan(call_id=call_id, tenant_id=tenant, direction="outbound" if outbound else "inbound", language=language, business=service.business, max_call_s=max_call_s,
                     cost_paise_per_minute=(service.cost_paise_per_minute_inbound if outbound is None and service.cost_paise_per_minute_inbound is not None else service.cost_paise_per_minute), cost_pulse_s=service.cost_pulse_s, visit_slots=tuple(str(sl.get("starts_at")) for sl in slots if sl.get("starts_at")),
                     carrier=provider, caller_ending=ending, caller_hidden=hidden, goal=(outbound.goal if outbound is not None and outbound.goal else None), goal_tone=outbound.tone if outbound is not None and outbound.goal else None, task_questions=outbound.questions if outbound else (), assistant_name=assistant_of(info), line_id=str(info.get("line_id")) if info and info.get("line_id") else None)
@@ -619,7 +661,7 @@ async def run_admitted(service: InboundService, bv: Any, live: Any, wire: Any, l
         summary_llm, summary_model = text_model(bv, max_tokens=500) if service.call_summaries else (None, model)
         result = await run_call(plan, line, parts, service.store.for_call(tenant), ledger=Ledger(bv.limits), model=summary_model, call_id_ready=begin_row, outcome_llm=summary_llm,
                                 today=lambda: inbound.now_utc().astimezone(timezone(timedelta(hours=5, minutes=30))).date().isoformat(), usage_recorder=service.usage, call_charger=service.charge,
-                                on_do_not_call=_do_not_call_recorder(service, tenant, str(getattr(start, "from_number", "") or ""), hidden))
+                                on_do_not_call=_do_not_call_recorder(service, tenant, str(getattr(start, "from_number", "") or ""), hidden), number_keeper=keeper)
         outcome_name, cost = result.outcome or result.state, result.cost_paise
     except Exception as exc:  # noqa: BLE001 - only the class is kept
         log.error("phone_inbound crashed %s", exc.__class__.__name__)

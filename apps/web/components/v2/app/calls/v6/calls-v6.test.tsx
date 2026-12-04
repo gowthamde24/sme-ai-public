@@ -31,10 +31,9 @@ import { CallsTable } from "./CallsTable";
 import { CallsV6 } from "./CallsV6";
 import { LiveControls } from "./LiveControls";
 import { LiveStrip } from "./LiveStrip";
-import { PanelIslands, Recording } from "./PanelIslands";
 
 /** Design system v6: the Calls page and its pieces (search and chips, table, live strip, right panel). */
-const W = wordsFor("en", ["calls6.", "ph.", "outcome.cat.", "outcome.result.", "dst.teach", "today.err."], ["dta.btn.working"]);
+const W = wordsFor("en", ["calls6.", "cb.", "ph.", "outcome.cat.", "outcome.result.", "dst.teach", "today.err."], ["dta.btn.working", "lsrc.copy", "lsrc.copied"]);
 const BASE = "/app/tenants/11111111-1111-4111-8111-111111111111";
 const L = "22222222-2222-4222-8222-222222222222";
 const Q = "44444444-4444-4444-8444-444444444444";
@@ -58,25 +57,25 @@ afterEach(() => {
 
 describe("the search, the chips and the dropdowns", () => {
   const q = parseCallsQuery({});
-  const counts = { all: 5, completed: 1, transferred: 0, no_answer: 1, rejected: 1, spam: 1, live: 1 };
-  it("a search box at the heading that asks for a name, a number or what they said, keeps the other filters, and is read to screen readers with its limit", () => {
+  const counts = { all: 5, completed: 1, asked_person: 0, cut_short: 0, transferred: 0, no_answer: 1, rejected: 1, spam: 1, live: 1 };
+  it("a search box at the heading that asks for a name, a number or a summary, keeps the other filters, and is read to screen readers with its limit", () => {
     render(<CallsSearch words={W} base={BASE} query={parseCallsQuery({ status: "spam", when: "7d", line: "l1", q: "ravi" })} />);
     const form = screen.getByRole("search");
     expect(form).toHaveAttribute("action", `${BASE}/calls`);
-    expect(within(form).getByPlaceholderText("Search name, number or what they said")).toHaveValue("ravi");
+    expect(within(form).getByPlaceholderText("Search the list: name, number, summary")).toHaveValue("ravi");
     expect([...form.querySelectorAll("input[type=hidden]")].map((i) => `${(i as HTMLInputElement).name}=${(i as HTMLInputElement).value}`)).toEqual(["status=spam", "when=7d", "line=l1"]);
     expect(within(form).getByText(/exact words said on a call are not searched yet/)).toHaveClass("sr-only");
     expect(within(form).getByRole("button", { name: "Search" })).toHaveAttribute("type", "submit");
   });
-  it("seven chips with their counts, the current one marked, each a link that keeps the query", () => {
+  it("eight chips with their counts, the current one marked, each a link that keeps the query", () => {
     render(<CallsFilters words={W} base={BASE} query={parseCallsQuery({ status: "no_answer", q: "sita" })} counts={counts} lines={[]} />);
     const nav7 = screen.getByRole("navigation", { name: "Filter calls by status" });
     const chips = [...nav7.querySelectorAll("a")];
-    expect(chips.map((a) => a.textContent)).toEqual(["All5", "Completed1", "Transferred0", "No answer1", "Rejected1", "Spam1", "Live1"]);
+    expect(chips.map((a) => a.textContent)).toEqual(["All5", "Completed1", "Asked for a person0", "Ended early0", "No answer1", "Rejected1", "Spam1", "Live1"]);
     expect(chips.filter((a) => a.getAttribute("aria-current") === "true").map((a) => a.dataset.chip)).toEqual(["no_answer"]);
     expect(chips[1]).toHaveAttribute("href", `${BASE}/calls?status=completed&q=sita`);
     expect(chips[0]).toHaveAttribute("href", `${BASE}/calls?q=sita`);
-    expect(nav7.querySelectorAll("[data-status]")).toHaveLength(6);
+    expect(nav7.querySelectorAll("[data-status]")).toHaveLength(7);
   });
   it("a date dropdown and a number dropdown (empty until the API labels the numbers)", () => {
     render(<CallsFilters words={W} base={BASE} query={q} counts={counts} lines={[]} />);
@@ -134,7 +133,7 @@ describe("the table", () => {
 });
 
 describe("the live strip", () => {
-  it("the real circle, 'N live now', each caller as 'name · outbound · 0:42' with a timer that counts on, Listen and 'Open <first name>'", () => {
+  it("the real circle, 'N live now', each caller as 'name · outbound · 0:42' with a timer that counts on, and 'Open <first name>'; no Listen", () => {
     vi.useFakeTimers();
     render(<LiveStrip words={W} calls={[{ id: id(1), who: "Ravi Kumar", direction: "outbound", elapsedS: 42, answered: true, href: `${BASE}/calls/${id(1)}` }, { id: id(2), who: "Sita", direction: "inbound", elapsedS: 0, answered: false, href: `${BASE}/calls/${id(2)}` }]} />);
     const strip = document.querySelector('[data-part="live-strip"]') as HTMLElement;
@@ -145,15 +144,14 @@ describe("the live strip", () => {
     expect(strip.querySelector(`[data-live-call="${id(2)}"]`)).toHaveTextContent("Sita · incoming · Ringing");
     expect(within(strip).getByRole("link", { name: "Open Ravi Kumar" })).toHaveAttribute("href", `${BASE}/calls/${id(1)}`);
     expect(within(strip).getByRole("link", { name: "Sita" })).toHaveAttribute("href", `${BASE}/calls/${id(2)}`);
-    expect(within(strip).getByRole("button", { name: "Listen" })).toBeInTheDocument();
+    expect(within(strip).queryByRole("button")).toBeNull(); // no Listen: the API cannot stream a call, and a control that does nothing is not shown (owner, 2 Dec 2026)
     act(() => void vi.advanceTimersByTime(3000));
     expect(first).toHaveTextContent("0:45");
   });
-  it("Listen is a sample: it says so and plays nothing", () => {
+  it("there is no Listen control and no \"sample\" note: nothing in the strip pretends to play a call", () => {
     render(<LiveStrip words={W} calls={[{ id: id(1), who: "Ravi", direction: "inbound", elapsedS: 1, answered: true, href: "/x" }]} />);
-    fireEvent.click(screen.getByRole("button", { name: "Listen" }));
-    expect(screen.getByRole("button", { name: "Listening" })).toHaveAttribute("aria-pressed", "true");
-    expect(screen.getByText(/Listening is a sample here/)).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Listen/ })).toBeNull();
+    expect(screen.queryByText(/is a sample here/)).toBeNull();
     expect(document.querySelector("audio")).toBeNull();
   });
   it("draws nothing when no call is live", () => {
@@ -181,6 +179,18 @@ describe("the right panel of a finished call", () => {
     expect(p).toHaveTextContent("Telugu");
     expect(p).toHaveTextContent("2:06");
     expect(within(p).getByRole("link", { name: "All calls" })).toHaveAttribute("href", `${BASE}/calls?status=completed`);
+  });
+  it("the caller's number (C1, 1 Dec 2026): in its own section with the tap-to-call link; a call that asked for a person and has none says so; a call that did not says nothing", () => {
+    const asked = (extra: Record<string, unknown>) => parseCallDetail({ ...base, id: id(2), direction: "inbound", state: "completed", end_reason: "handover", summary: "x", captured: {}, transcript: null, ...extra }, id(2));
+    const { rerender } = render(panel({ call: asked({ call_back: { phone: "+919876543210", on_do_not_call: false, expires_at: "2026-12-15T10:00:00Z" } }), lang: "en" }));
+    const sec = document.querySelector('[data-part="call-callback"]') as HTMLElement;
+    expect(within(sec).getByRole("link", { name: "Call +91 98765 43210" })).toHaveAttribute("href", "tel:+919876543210");
+    rerender(panel({ call: asked({ call_back: null }) }));
+    expect(document.querySelector('[data-part="call-callback"]')).toHaveTextContent("No number: the caller hid it, or this is older than 14 days.");
+    rerender(panel({ call: asked({ call_back: null, end_reason: null }) }));
+    expect(document.querySelector('[data-part="call-callback"]')?.textContent ?? "").not.toContain("No number");
+    rerender(panel({ call: asked({}) }));
+    expect(document.querySelector('[data-part="call-callback"]')).toBeNull();
   });
   it("the owner's correction comes first and is marked as theirs", () => {
     const corrected = parseCallDetail({ ...base, id: id(2), summary: "AI words.", captured: {}, transcript: null, correction: { summary: "Her words.", captured: {}, note: null, corrected_at: "2026-11-12T07:00:00Z" } }, id(2));
@@ -249,33 +259,19 @@ describe("the panel's lower part (outcome, recording, transcript, buttons)", () 
     render(panel({ canRead: false, call: parseCallDetail({ ...base, id: id(2), transcript: null, correction: null }, id(2)) }));
     expect(screen.getByText(/Only the owner and admins read what is said/)).toBeInTheDocument();
   });
-  it("the recording is a SAMPLE player that says nothing is recorded, and plays nothing", () => {
-    vi.useFakeTimers();
+  it("draws no recording player on any call: call sound is not stored, so there is nothing to play (1 Dec 2026)", () => {
     render(panel());
-    const rec = document.querySelector('[data-part="call-recording"]') as HTMLElement;
-    expect(rec).toHaveTextContent("The sound of calls is not stored");
-    expect(rec).toHaveTextContent("0:00 / 2:06");
-    fireEvent.click(within(rec).getByRole("button", { name: "Play" }));
-    act(() => void vi.advanceTimersByTime(3000));
-    expect(rec).toHaveTextContent("0:03 / 2:06");
-    fireEvent.click(within(rec).getByRole("button", { name: "Pause" }));
-    expect(document.querySelector("audio")).toBeNull();
+    expect(document.querySelector('[data-part="call-recording"]')).toBeNull();
+    expect(document.querySelector("audio, progress")).toBeNull();
+    expect(screen.queryByRole("button", { name: /^(Play|Pause)$/ })).toBeNull();
+    expect(document.body.textContent).not.toMatch(/Sample player|nothing to hear/i);
   });
-  it("the recording stops and rewinds at the end", () => {
-    vi.useFakeTimers();
-    render(<Recording words={W} seconds={2} />);
-    fireEvent.click(screen.getByRole("button", { name: "Play" }));
-    act(() => void vi.advanceTimersByTime(2500));
-    expect(screen.getByRole("button", { name: "Play" })).toBeInTheDocument();
-    expect(screen.getByText("0:00 / 0:02")).toBeInTheDocument();
-  });
-  it("Call back only notes the wish (a sample); WhatsApp opens the customer's chat here, never a number; Open customer", () => {
+  it("has no Call back button (nothing is called from this panel); WhatsApp opens the customer's chat here, never a number; Open customer", () => {
     render(panel());
     const acts = document.querySelector('[data-part="call-actions"]') as HTMLElement;
     expect(within(acts).getByRole("link", { name: "WhatsApp" })).toHaveAttribute("href", `${BASE}/chats/${L}`);
     expect(within(acts).getByRole("link", { name: "Open customer" })).toHaveAttribute("href", `${BASE}/customers/${L}`);
-    fireEvent.click(within(acts).getByRole("button", { name: "Call back" }));
-    expect(acts).toHaveTextContent("nothing is called from here yet");
+    expect(within(acts).queryByRole("button")).toBeNull();
     expect(acts.innerHTML).not.toMatch(/wa\.me|tel:|\+91\d/);
   });
   it("a call with no customer has no customer buttons", () => {
@@ -288,7 +284,7 @@ describe("the panel's lower part (outcome, recording, transcript, buttons)", () 
 describe("the live panel", () => {
   const LIVE = parseCallDetail({ ...base, who: "Ravi Kumar", id: id(1), live: true, state: "in_progress", answered_at: "2026-11-13T04:00:00Z", elapsed_s: 42, transcript: [{ who: "assistant", text: "Namaste!", t: 1 }, { who: "caller", text: "Hello", t: 3 }], correction: null, can_take_over: true, category: null, outcome: null }, id(1));
   const controls = (over = {}) => ({ whisper: vi.fn(async () => ({ ok: true as const })), end: vi.fn(async () => ({ ok: true as const })), takeOver: { url: "wss://example.test/take-over", tokenUrl: `${BASE}/calls/${id(1)}/take-over-token` }, ringing: false, ...over });
-  it("the orb, the clock, what is being said, and Listen, Whisper, Take over, End; no Teach this, no recording", async () => {
+  it("the orb, the clock, what is being said, and Whisper, Take over, End; no Listen, no Teach this, no recording", async () => {
     render(panel({ call: LIVE, timeline: null, liveControls: controls() }));
     const p = document.querySelector('[data-part="call-panel"]') as HTMLElement;
     expect(p).toHaveAttribute("data-live", "1");
@@ -297,22 +293,76 @@ describe("the live panel", () => {
     expect(p.querySelector('[data-status="live"]')).toHaveTextContent("Live");
     expect(p).toHaveTextContent("Being said now");
     const ctl = p.querySelector('[data-part="live-controls"]') as HTMLElement;
-    expect(within(ctl).getByRole("button", { name: "Listen" })).toBeInTheDocument();
+    expect(within(ctl).queryByRole("button", { name: /Listen/ })).toBeNull();
     expect(within(ctl).getByRole("button", { name: "Take over (you talk)" })).toBeInTheDocument();
     expect(within(ctl).getByRole("button", { name: "End call" })).toBeInTheDocument();
     expect(within(ctl).getByLabelText("Whisper to your assistant")).toBeInTheDocument();
+    expect(within(ctl).getByText("If the assistant is answering a stop request or a question about who it is, it will skip your note: send it again after.")).toBeInTheDocument();
     expect(p.querySelectorAll('[data-part="teach"]')).toHaveLength(0);
     expect(p.querySelector('[data-part="call-recording"]')).toBeNull();
     expect(p.querySelector('[data-part="call-actions"]')).toBeNull();
   });
-  it("Whisper sends the words through the action and says only the assistant hears it", async () => {
+  it("Whisper sends the words through the action, says it was SENT (never 'used'), lists it and reads the call again at once", async () => {
+    nav.refresh.mockClear();
     const c = controls();
     render(<LiveControls words={W} {...c} />);
     fireEvent.change(screen.getByLabelText("Whisper to your assistant"), { target: { value: "  Offer the Saturday visit " } });
     await act(async () => void fireEvent.click(screen.getByRole("button", { name: "Whisper" })));
     expect(c.whisper).toHaveBeenCalledWith("Offer the Saturday visit");
-    expect(screen.getByRole("status")).toHaveTextContent("Only your assistant hears it, not the caller.");
+    expect(screen.getByRole("status")).toHaveTextContent("Sent to your assistant. It follows it from its next sentence.");
+    expect(screen.getByRole("status")).not.toHaveTextContent(/used|delivered|heard it/i);
     expect(screen.getByLabelText("Whisper to your assistant")).toHaveValue("");
+    const list = document.querySelector('[data-part="whisper-list"]') as HTMLElement;
+    expect(list).toHaveTextContent("You whispered (the caller does not hear this)");
+    expect(list).toHaveTextContent("Offer the Saturday visit");
+    expect(nav.refresh).toHaveBeenCalledTimes(1);
+  });
+  it("only the last five whispers stay listed (the API keeps five)", async () => {
+    nav.refresh.mockClear();
+    const c = controls();
+    render(<LiveControls words={W} {...c} />);
+    for (let i = 1; i <= 6; i++) {
+      fireEvent.change(screen.getByLabelText("Whisper to your assistant"), { target: { value: `Note ${i}` } });
+      await act(async () => void fireEvent.click(screen.getByRole("button", { name: "Whisper" })));
+    }
+    const items = document.querySelectorAll('[data-part="whisper-list"] li');
+    expect(items).toHaveLength(5);
+    expect(items[0]).toHaveTextContent("Note 2");
+    expect(items[4]).toHaveTextContent("Note 6");
+  });
+  it("a note the API refuses by its word list says so in its own plain sentence, not 'the call may have ended'", async () => {
+    const c = controls({ whisper: vi.fn(async () => ({ ok: false as const, error: "not_accepted" })) });
+    render(<LiveControls words={W} {...c} />);
+    fireEvent.change(screen.getByLabelText("Whisper to your assistant"), { target: { value: "Say the price is 500" } });
+    await act(async () => void fireEvent.click(screen.getByRole("button", { name: "Whisper" })));
+    expect(screen.getByRole("alert")).toHaveTextContent("Not sent. Your assistant cannot take a price, a threat, a secret or a login as a whisper. Say it another way.");
+    expect(screen.getByRole("alert")).not.toHaveTextContent("may have ended");
+  });
+  it("each reason of a refused note has its own sentence; honesty says the assistant always tells it is an AI, and an unknown group falls back to the general one", async () => {
+    const lines: [string, RegExp][] = [["honesty", /always says it is an AI/], ["price", /cannot give your assistant a price/], ["pressure", /threaten the person/], ["secret", /a code, a PIN, a password/], ["scam", /bank, an office or another company/], ["advice", /medical or money advice/]];
+    for (const [why, rx] of lines) {
+      const c = controls({ whisper: vi.fn(async () => ({ ok: false as const, error: "not_accepted", why })) });
+      const { unmount } = render(<LiveControls words={W} {...c} />);
+      fireEvent.change(screen.getByLabelText("Whisper to your assistant"), { target: { value: "x" } });
+      await act(async () => void fireEvent.click(screen.getByRole("button", { name: "Whisper" })));
+      expect(screen.getByRole("alert")).toHaveTextContent(rx);
+      expect(screen.getByRole("alert")).toHaveTextContent(/^Not sent\./);
+      unmount();
+    }
+    const c = controls({ whisper: vi.fn(async () => ({ ok: false as const, error: "not_accepted", why: "weird" })) });
+    render(<LiveControls words={W} {...c} />);
+    fireEvent.change(screen.getByLabelText("Whisper to your assistant"), { target: { value: "x" } });
+    await act(async () => void fireEvent.click(screen.getByRole("button", { name: "Whisper" })));
+    expect(screen.getByRole("alert")).toHaveTextContent("Your assistant cannot take a price, a threat, a secret or a login as a whisper");
+  });
+  it("a refused whisper is not listed and does not read the page", async () => {
+    nav.refresh.mockClear();
+    const bad = controls({ whisper: vi.fn(async () => ({ ok: false as const, error: "not_here" })) });
+    render(<LiveControls words={W} {...bad} />);
+    fireEvent.change(screen.getByLabelText("Whisper to your assistant"), { target: { value: "Late" } });
+    await act(async () => void fireEvent.click(screen.getByRole("button", { name: "Whisper" })));
+    expect(document.querySelector('[data-part="whisper-list"]')).toBeNull();
+    expect(nav.refresh).not.toHaveBeenCalled();
   });
   it("a refused whisper says so, and the button waits for words", async () => {
     const c = controls({ whisper: vi.fn(async () => ({ ok: false as const, error: "not_here" })) });
@@ -327,7 +377,7 @@ describe("the live panel", () => {
     expect(screen.queryByLabelText("Whisper to your assistant")).toBeNull();
     expect(screen.queryByRole("button", { name: "End call" })).toBeNull();
     expect(screen.queryByRole("button", { name: /Take over/ })).toBeNull();
-    expect(screen.getByRole("button", { name: "Listen" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Listen/ })).toBeNull();
   });
 });
 
@@ -426,7 +476,7 @@ describe("callsHref", () => {
 });
 
 describe("the Calls tabs (IA step 2)", () => {
-  const COUNTS = { buckets: { all: 8, incoming: 2, outgoing: 6, missed: 1, test: 1, other: 2 }, statuses: { completed: 4, transferred: 0, no_answer: 4, rejected: 0, spam: 0, live: 0 } };
+  const COUNTS = { buckets: { all: 8, incoming: 2, outgoing: 6, missed: 1, test: 1, other: 2 }, statuses: { completed: 4, asked_person: 0, cut_short: 0, transferred: 0, no_answer: 4, rejected: 0, spam: 0, live: 0 } };
   const props = (over: Partial<React.ComponentProps<typeof CallsV6>> = {}): React.ComponentProps<typeof CallsV6> => ({
     words: W, lang: "en", base: BASE, query: parseCallsQuery({}), calls: ROWS, now: NOW, olderHref: null, selectedId: null, phoneOpen: false, shortWhen: when, selected: null, when, language: "Telugu", canRead: true, teach: null, approve: null, liveControls: null,
     help: <i data-help />, testHref: null, repoll: null, counts: COUNTS, ...over,

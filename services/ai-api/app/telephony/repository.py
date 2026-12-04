@@ -5,6 +5,7 @@
 from __future__ import annotations
 
 import uuid
+from collections.abc import Sequence
 from datetime import datetime
 from typing import Any, Protocol
 
@@ -12,6 +13,10 @@ import httpx
 
 from app.rpc_base import RpcClient
 from app.tenancy.repository import RepositoryError
+
+
+class SearchTooOften(RepositoryError):
+    """SM962: too many searches of the words said on calls in a minute (20 a minute per person)."""
 
 
 class CallStateError(RepositoryError):
@@ -26,10 +31,14 @@ class CallsRepository(Protocol):
     def list_calls(self, token: str, tenant_id: uuid.UUID, state: str, limit: int, before: datetime | None, bucket: str = "all", status: str | None = None) -> list[dict[str, Any]]: ...
     def counts(self, token: str, tenant_id: uuid.UUID) -> dict[str, Any]: ...
     def get(self, token: str, tenant_id: uuid.UUID, call_id: uuid.UUID) -> dict[str, Any]: ...
+    def call_back_numbers_for(self, token: str, tenant_id: uuid.UUID, call_ids: Sequence[uuid.UUID]) -> list[dict[str, Any]]: ...
     def handled(self, token: str, tenant_id: uuid.UUID, call_id: uuid.UUID) -> dict[str, Any]: ...
     def demo_start(self, token: str, tenant_id: uuid.UUID) -> dict[str, Any]: ...
     def demo_end(self, token: str, tenant_id: uuid.UUID) -> dict[str, Any]: ...
     def correct(self, token: str, tenant_id: uuid.UUID, call_id: uuid.UUID, summary: str | None, captured: dict[str, str] | None, note: str | None) -> dict[str, Any]: ...
+    def text_retention_get(self, token: str, tenant_id: uuid.UUID) -> dict[str, Any]: ...
+    def text_retention_set(self, token: str, tenant_id: uuid.UUID, days: int | None) -> dict[str, Any]: ...
+    def search(self, token: str, tenant_id: uuid.UUID, q: str, who: str, direction: str, limit: int, offset: int) -> dict[str, Any]: ...
     def takeover_get(self, token: str, tenant_id: uuid.UUID) -> dict[str, Any]: ...
     def takeover_set(self, token: str, tenant_id: uuid.UUID, enabled: bool) -> dict[str, Any]: ...
     def takeover_event(self, token: str, tenant_id: uuid.UUID, call_id: uuid.UUID, event: str, detail: dict[str, int]) -> None: ...
@@ -37,7 +46,7 @@ class CallsRepository(Protocol):
 
 class PostgrestCallsRepository:
     def __init__(self, rest_url: str, anon_key: str, *, client: httpx.Client | None = None) -> None:
-        self._rpc = RpcClient(rest_url, anon_key, {"SM961": CallStateError, "23514": CorrectionInvalid}, client=client)
+        self._rpc = RpcClient(rest_url, anon_key, {"SM961": CallStateError, "SM962": SearchTooOften, "23514": CorrectionInvalid}, client=client)
 
     def close(self) -> None:
         self._rpc.close()
@@ -55,6 +64,10 @@ class PostgrestCallsRepository:
         """"Correct it" (migration 20261231330000): null keeps a field, an empty string (or {}) clears it."""
         return self._rpc.object(token, "phone_call_correct", {"p_tenant_id": str(tenant_id), "p_call_id": str(call_id), "p_summary": summary, "p_captured": captured, "p_note": note})
 
+    def call_back_numbers_for(self, token: str, tenant_id: uuid.UUID, call_ids: Sequence[uuid.UUID]) -> list[dict[str, Any]]:
+        """The numbers kept for these calls (migration 20261231995200; Owner, Admin, Sales; at most 100 calls)."""
+        return self._rpc.array(token, "call_back_numbers_for", {"p_tenant_id": str(tenant_id), "p_call_ids": [str(i) for i in call_ids[:100]]})
+
     def handled(self, token: str, tenant_id: uuid.UUID, call_id: uuid.UUID) -> dict[str, Any]:
         """A hand-over call was dealt with (the caller was called back): it leaves Today (migration 20261231160000)."""
         return self._rpc.object(token, "phone_call_handled", {"p_tenant_id": str(tenant_id), "p_call_id": str(call_id)})
@@ -65,6 +78,17 @@ class PostgrestCallsRepository:
 
     def demo_end(self, token: str, tenant_id: uuid.UUID) -> dict[str, Any]:
         return self._rpc.object(token, "demo_end_live_call", {"p_tenant_id": str(tenant_id)})
+
+    def search(self, token: str, tenant_id: uuid.UUID, q: str, who: str, direction: str, limit: int, offset: int) -> dict[str, Any]:
+        """The words said on calls (migration 20261231996500; Owner and Admin; bounded, audited: the query is never logged)."""
+        return self._rpc.object(token, "phone_calls_search", {"p_tenant_id": str(tenant_id), "p_q": q, "p_who": who, "p_direction": direction, "p_limit": limit, "p_offset": offset})
+
+    def text_retention_get(self, token: str, tenant_id: uuid.UUID) -> dict[str, Any]:
+        return self._rpc.object(token, "call_text_retention_get", {"p_tenant_id": str(tenant_id)})
+
+    def text_retention_set(self, token: str, tenant_id: uuid.UUID, days: int | None) -> dict[str, Any]:
+        """The Owner's choice (migration 20261231996400; the second factor is asked by the database too)."""
+        return self._rpc.object(token, "call_text_retention_set", {"p_tenant_id": str(tenant_id), "p_days": days})
 
     def takeover_get(self, token: str, tenant_id: uuid.UUID) -> dict[str, Any]:
         """The business's switch for live take-over (job TO, migration 20261231430000): {enabled, updated_at}. Off until the Owner turns it on."""

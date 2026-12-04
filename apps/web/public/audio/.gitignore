@@ -1,0 +1,4 @@
+# ADDING AUDIO HERE PUBLISHES IT: this repository is public, and everything under apps/web/public/ is served by the website.
+# Voice clips made by a speech provider are published only with that provider's written permission AND the owner's release yes
+# (1 Dec 2026). scripts/site_voices/render.py writes into site/; its output stays on the machine that made it.
+site/

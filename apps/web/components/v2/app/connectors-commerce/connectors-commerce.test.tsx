@@ -88,7 +88,7 @@ describe("the cards", () => {
   });
   it("the review sample says nothing is sent and switches every button off that would change something", () => {
     mount(sampleData(), actions(), { readOnly: true });
-    expect(screen.getByText("Sample cards: nothing is sent or saved.")).toBeInTheDocument();
+    expect(screen.getByText("Simulated: nothing is sent or saved.")).toBeInTheDocument();
     open("teams");
     expect(card("teams").getByRole("button", { name: "Connect" })).toBeDisabled();
   });

@@ -12,13 +12,13 @@ import type { PubKey, PubT } from "@/i18n/public";
 import type { SiteLang } from "@/i18n/lang";
 import type { SiteT } from "@/i18n/site";
 import { turnstileSiteKey } from "@/lib/security/turnstile";
-import { articleBySlug, articleKeys, FREE_START, HELP_ARTICLES, INCIDENTS, pubVars, TALK_TIMES, TALK_TYPES } from "@/lib/public/data";
+import { articleBySlug, articleKeys, HELP_ARTICLES, INCIDENTS, pubVars, TALK_TIMES, TALK_TYPES } from "@/lib/public/data";
 import type { TalkAction } from "@/lib/public/demo";
 import { overall, type Health } from "@/lib/public/health";
 import { startEntry } from "@/lib/site/entry";
 import { ADDRESSES } from "@/lib/site/business";
 import { siteWhatsappHref } from "@/lib/site/whatsapp";
-import { waitlistMode } from "@/lib/waitlist/mode";
+import { talkMode } from "@/lib/public/talk-mode";
 import { sitePath } from "@/lib/site/paths";
 import { PUBLIC_PLANS, rupees, type PublicPlan } from "@/lib/site/plans";
 
@@ -32,7 +32,7 @@ function planLines(plan: PublicPlan, p: PubT): string[] {
   return [p("pub.price.l.mins", { n: nf.format(plan.minutes) }), p("pub.price.l.extra", v), p(plan.setup === "priority" ? "pub.price.l.prio" : "pub.price.l.number")];
 }
 
-/** Pricing (approved mock): Rs 100 free, the three plans (one chosen: Pro, with the ink border), "Pay for what you use" rows, the GST note, three questions. */
+/** Pricing (approved mock): free early access (no free-credit offer while sign-up is closed), the three plans (one chosen: Pro, with the ink border), "Pay for what you use" rows, the GST note, three questions. */
 export function PricingPublic({ t, p, lang }: Props) {
   const v = pubVars();
   const start = startEntry(t, lang, p("pub.c.start"));
@@ -41,9 +41,8 @@ export function PricingPublic({ t, p, lang }: Props) {
     <>
       <PubHead title={p("pub.price.title")} sub={p("pub.price.sub")} />
       <PubBody wide>
-        <div className="my-6 max-w-[760px] border-b border-line border-t-ink py-5 [border-top-width:1px] [border-top-color:var(--v2-ink)]" data-part="free-start">
-          <p className="text-xl font-bold">{p("pub.price.trial.t", v)}</p>
-          <p className="mt-1 text-base text-muted">{p("pub.price.trial.d", { minutes: FREE_START.minutes })}</p>
+        <div className="my-6 max-w-[760px] border-b border-line border-t-ink py-5 [border-top-width:1px] [border-top-color:var(--v2-ink)]" data-part="early-access">
+          <p className="text-xl font-bold">{p("pub.price.early")}</p>
           <p className="mt-4">
             <Link href={start.href} className={`${btnPrimary} max-sm:w-full`}>{start.label}</Link>
           </p>
@@ -253,12 +252,12 @@ export function RulesPage({ t, p, kind }: { t: SiteT; p: PubT; kind: "aup" | "re
 }
 
 /**
- * Talk to us / Book a demo (approved mock). The form is shown only where what it takes is stored (or in `mock` mode, for review): with the switch off (lib/waitlist/mode.ts) the page says so in plain words and gives the two
+ * Talk to us / Book a demo (approved mock). The form is shown only where what it takes is stored (or in `mock` mode, for review): with its switch off (`TALK_FORM`, lib/public/talk-mode.ts) the page says so in plain words and gives the two
  * ways that do reach us, WhatsApp and e-mail. No "thank you" and no reply time is promised there.
  */
 export function TalkPage({ t, p, lang, action }: { t: SiteT; p: PubT; lang: SiteLang; action: TalkAction | undefined }) {
   const v = pubVars();
-  const open = action !== undefined && waitlistMode() !== "off";
+  const open = action !== undefined && talkMode() !== "off";
   const words: TalkWords = {
     name: p("pub.talk.name"), contact: p("pub.talk.contact"), type: p("pub.talk.type"), choose: p("pub.talk.type.choose"), time: p("pub.talk.time"), what: p("pub.talk.what"), consent: p("pub.talk.consent"), callOk: p("pub.talk.callok"), privacy: p("pub.talk.privacy"), submit: p("pub.talk.submit"), note: p("pub.talk.note"),
     okTitle: p("pub.talk.ok.t"), okBody: p("pub.talk.ok.d", v), errName: p("pub.talk.err.name"), errContact: p("pub.talk.err.contact"), errConsent: p("pub.talk.err.consent"), errRate: p("pub.talk.err.rate"), errCheck: p("pub.talk.err.check"), errGeneric: p("pub.talk.err.generic", v), errBusy: p("pub.talk.err.busy", v), okRef: p("pub.talk.ok.ref"),

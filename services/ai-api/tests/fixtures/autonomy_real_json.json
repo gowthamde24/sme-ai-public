@@ -1,0 +1,45 @@
+{
+ "get_custom": {
+  "auto_reply": false,
+  "book_visits": true,
+  "level": "custom",
+  "saved": true
+ },
+ "get_nothing_saved": {
+  "auto_reply": false,
+  "book_visits": false,
+  "level": "ask_all",
+  "saved": false
+ },
+ "set_ask_all": {
+  "autonomy": {
+   "auto_reply": false,
+   "book_visits": false,
+   "level": "ask_all",
+   "saved": true
+  },
+  "ok": true
+ },
+ "set_not_saved": {
+  "ok": false,
+  "reason": "not_saved"
+ },
+ "set_routine": {
+  "autonomy": {
+   "auto_reply": true,
+   "book_visits": false,
+   "level": "routine",
+   "saved": true
+  },
+  "ok": true
+ },
+ "set_routine_and_visits": {
+  "autonomy": {
+   "auto_reply": true,
+   "book_visits": true,
+   "level": "routine_and_visits",
+   "saved": true
+  },
+  "ok": true
+ }
+}

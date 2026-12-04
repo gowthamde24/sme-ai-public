@@ -3,24 +3,25 @@ leaves the price facts out unless the channel may state them (`allow_prices`).""
 
 from __future__ import annotations
 
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from typing import Any
 
 NOTHING = "FACTS YOU MAY STATE: none have been approved yet. Do not state any fact about the business (a price, an address, hours, an offer); say the team will get back to the customer."
 
 
-def facts_block(facts: Sequence[dict[str, Any]], *, allow_prices: bool) -> str:
+def facts_block(facts: Sequence[dict[str, Any]], *, allow_prices: bool, ours: Callable[[str], str] | None = None) -> str:
     """Only approved facts reach here (the database returns nothing else). A price fact is included only when `allow_prices` is true."""
     usable = [f for f in facts if allow_prices or f.get("kind") != "price"]
     if not usable:
-        return NOTHING
+        return ours(NOTHING) if ours else NOTHING
     lines = [f"- {' '.join(str(f['text']).split())}" for f in usable]
     rule = "State only these facts; if the customer asks for anything else, say ONCE, naturally, that you will ask the owner and the team will call back; never invent. Never work out a total, a discount or a balance."
     if not allow_prices:
         rule += " Do not state any price or amount."
     else:
         rule += " A price is said only exactly as listed above, written as digits with Rs (for example Rs 1,250); an item or a price that is not listed is not quoted: say that you will ask the owner."
-    return "FACTS YOU MAY STATE (approved by the business owner):\n" + "\n".join(lines) + "\n" + rule
+    # `ours` rewrites our own rule's words only (who follows up on a call); the facts themselves are never touched
+    return "FACTS YOU MAY STATE (approved by the business owner):\n" + "\n".join(lines) + "\n" + (ours(rule) if ours else rule)
 
 
 def playbook_block(playbook: dict[str, Any], safety: Sequence[str], goal_label: str | None = None) -> str:

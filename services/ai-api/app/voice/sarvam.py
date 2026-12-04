@@ -12,6 +12,7 @@ from collections.abc import Sequence
 
 import httpx
 
+from app import speakable
 from app.voice.audio import extension
 from app.voice.http import call
 from app.voice.interface import TAGS, Price, Speech, Transcript, VoiceError, language_of_tag
@@ -68,17 +69,21 @@ class SarvamStt:
 class SarvamTts:
     name = "sarvam"
     price = Price(
-        inr_per_1000_chars=3.0, note="Rs 3 per 1,000 characters (Bulbul v3), sarvam.ai/api-pricing"
+        inr_per_1000_chars=2.0,
+        note="Rs 2 per 1,000 characters (Bulbul v4 Flash; v3, still used where v4 has no voice, "
+        "is Rs 3): pay as you go, sarvam.ai/api-pricing, read 1 Dec 2026",
     )
 
     def __init__(
         self,
         key: str,
-        model: str = "bulbul:v3",
+        model: str = "bulbul:v4-flash",
         speaker: str | None = None,
         client: httpx.Client | None = None,
     ) -> None:
         self._key, self._model, self._speaker = key, model, speaker
+        if not model.startswith("bulbul:v4"):
+            self.price = Price(inr_per_1000_chars=3.0, note="Rs 3 per 1,000 characters (Bulbul v3), sarvam.ai/api-pricing, read 1 Dec 2026")
         self._client = client or httpx.Client(timeout=httpx.Timeout(60.0, connect=10.0))
 
     def __repr__(self) -> str:
@@ -103,6 +108,9 @@ class SarvamTts:
         return V3_MODEL, chosen   # no listed Sarvam v4 voice for this language (Malayalam): v3, with the speaker it was given (or its own default)
 
     def synthesize(self, text: str, language: str, *, speaker: str | None = None, pace: float | None = None, temperature: float | None = None) -> Speech:
+        text = speakable.clean(text, channel="tts")   # a {label} is never sent to a voice (app/speakable.py)
+        if not text:
+            raise VoiceError("no_text")
         tag = TAGS.get(language)
         if tag is None:
             raise VoiceError("unsupported_language")

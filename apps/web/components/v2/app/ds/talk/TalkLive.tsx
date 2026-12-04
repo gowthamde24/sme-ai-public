@@ -152,9 +152,9 @@ function Notes({ live, t }: { live: Live; t: ReturnType<typeof makeT> }) {
     : null;
   return (
     <>
-      {live.outcome ? (
+      {live.outcome || live.followUp ? (
         <div className="mt-2">
-          <PracticeOutcome outcome={live.outcome} words={(k) => t(k)} prefix="tv6.talk.outcome" />
+          <PracticeOutcome outcome={live.outcome} followUp={live.followUp} words={(k) => t(k)} prefix="tv6.talk.outcome" />
         </div>
       ) : null}
       {live.connecting ? (
@@ -217,10 +217,10 @@ const waiting = (live: Live) => (live.real ? (live.planStatus ?? "proposed") ===
  * "Talk live" in place (design system v6): what the command bar shows while it is a live conversation. The real circle (components/v2/Orb) follows the state; a red timer under it; the label "LIVE WITH YOUR ASSISTANT · SPEAKING/LISTENING"; the transcript streams here (the owner's lines small and grey,
  * the assistant's larger, the key numbers in orange); a plan card appears inside with "Yes, start" and "Change". `controls` is the second row: moving sound bars with "Just talk. Interrupt any time.", the language, Mute, Type, End. Voice is mocked on staging (`mock`).
  */
-export function TalkLiveBody({ live, words, language, onType, onAttach, mock = !live.real, afterLine = null, variant = "card", appLang = "en", voiceHref }: { /** Where the voice that talks to the owner is chosen: the bar says "Voice" with a Change voice link to it. */ voiceHref?: string; live: Live; /** The bar's "Attach" button (a file goes into the conversation as a typed message while the voice call goes on); absent = no button. */ onAttach?: () => void; words?: Words; /** The app's language: the time phrase of a plan is written in it (the words arrive already in it). */ appLang?: string; language: string; onType: () => void; mock?: boolean; /** `bar` = inside Today's composer (the final design): the label with a red timer, YOU and YOUR ASSISTANT, the plan card and the control row; the orb is outside. */ variant?: "card" | "bar"; /** Something under a line of the transcript (My assistant: "Teach this" under the assistant's answers); null = nothing */ afterLine?: ((line: TalkLine, index: number) => React.ReactNode) | null }) {
+export function TalkLiveBody({ live, words, language, onType, onAttach, mock = !live.real, afterLine = null, variant = "card", appLang = "en", voiceHref }: { /** Where the voice that talks to the owner is chosen: the bar says "Voice" with a Change voice link to it. */ voiceHref?: string; live: Live; /** The bar's "Attach" button (a file goes into the conversation as a typed message while the voice call goes on); absent = no button. */ onAttach?: () => void; words?: Words; /** The app's language: the time phrase of a plan is written in it (the words arrive already in it). */ appLang?: string; language: string; /** Absent: there is nothing to type here, so no button. */ onType?: () => void; mock?: boolean; /** `bar` = inside Today's composer (the final design): the label with a red timer, YOU and YOUR ASSISTANT, the plan card and the control row; the orb is outside. */ variant?: "card" | "bar"; /** Something under a line of the transcript (My assistant: "Teach this" under the assistant's answers); null = nothing */ afterLine?: ((line: TalkLine, index: number) => React.ReactNode) | null }) {
   const t = makeT(words);
   const step = usePlanStep(live);
-  if (variant === "bar") return <BarBody live={live} t={t} language={language} onType={onType} onAttach={onAttach} mock={mock} appLang={appLang} voiceHref={voiceHref} />;
+  if (variant === "bar") return <BarBody live={live} t={t} language={language} onType={onType ?? live.end} onAttach={onAttach} mock={mock} appLang={appLang} voiceHref={voiceHref} />;
   const stateWord = stateWordOf(live, t);
   return (
     <div data-part="talk-live" data-talk-state={live.state} className="flex flex-col gap-4">
@@ -320,9 +320,11 @@ export function TalkLiveBody({ live, words, language, onType, onAttach, mock = !
         <button type="button" aria-pressed={live.muted} onClick={live.toggleMute} className={btnQuiet}>
           {t(live.muted ? "dst.unmute" : "dst.mute")}
         </button>
-        <button type="button" onClick={onType} className={btnQuiet}>
-          {t("dst.type")}
-        </button>
+        {onType ? (
+          <button type="button" onClick={onType} className={btnQuiet}>
+            {t("dst.type")}
+          </button>
+        ) : null}
         <button type="button" onClick={live.end} className="inline-flex min-h-11 items-center rounded-lg bg-red-text px-4 text-sm font-semibold text-bg">
           {t("dst.end")}
         </button>

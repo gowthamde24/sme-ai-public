@@ -4,6 +4,7 @@ import { JobsToday } from "@/components/v2/app/jobs/JobsToday";
 import { FinishChip } from "@/components/v2/app/today/v6/day-one/FinishChip";
 import { doneCount, showChecklist, showChip, stepViews } from "@/components/v2/app/today/v6/day-one/steps";
 import { TALK_WORDS } from "@/lib/browser-voice/talk-words";
+import { callStatus } from "@/lib/calls/status";
 import { todayOpen } from "@/lib/screens/flag";
 import type { DayOneIn, LiveCallSeed, V6In } from "@/components/v2/app/today/v6/types";
 import { wordsFor } from "@/i18n/app-words";
@@ -53,10 +54,10 @@ async function readCalls(token: string, tenantId: string): Promise<{ times: stri
   try {
     const page = await Promise.race([listCalls(token, tenantId), new Promise<null>((resolve) => setTimeout(() => resolve(null), 1500))]);
     if (!page) return null;
-    // "sent to you" on the day line = the calls handed to the owner TODAY (status transferred, India day); unknown (an API that sends no status) = left out, never the number of cards waiting (owner, 14 Nov)
+    // "asked for a person" on the day line = the calls TODAY (India day) where the caller asked for a person; unknown (an API that sends no status) = left out, never the number of cards waiting (owner, 14 Nov)
     const real = page.items.filter((c) => !c.sandbox);
     const day = new Date(Date.now() + 5.5 * 3600_000).toISOString().slice(0, 10);
-    const transferred = real.some((c) => c.status !== null) ? real.filter((c) => c.status === "transferred" && new Date(Date.parse(c.createdAt) + 5.5 * 3600_000).toISOString().slice(0, 10) === day).length : null;
+    const transferred = real.some((c) => c.status !== null) ? real.filter((c) => callStatus(c) === "asked_person" && new Date(Date.parse(c.createdAt) + 5.5 * 3600_000).toISOString().slice(0, 10) === day).length : null;
     return { transferred, times: real.map((c) => c.createdAt), live: page.items.filter((c) => c.live).slice(0, 5).map((c) => ({ id: c.id, who: c.who, elapsedS: c.elapsedS })) };
   } catch (error) {
     if (error instanceof ApiAuthError) throw error;

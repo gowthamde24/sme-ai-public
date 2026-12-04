@@ -12,6 +12,7 @@ import { getLang } from "@/i18n/get-lang";
 import { ApiAuthError, fetchTenant } from "@/lib/api/client";
 import { isCanonicalUuid } from "@/lib/api/crm";
 import { listSuggestions, readJobs } from "@/lib/api/jobs";
+import { readJobsWeek } from "@/lib/api/jobs-week";
 import { requireUser } from "@/lib/auth/session";
 import { JOB_FILTERS, type JobFilter } from "@/lib/jobs/types";
 import { readPackCached } from "@/lib/packs/read";
@@ -58,7 +59,10 @@ export default async function JobsRoute({ params, searchParams }: PageProps<"/ap
       </main>
     );
   }
-  const jobs = await readJobs(user.accessToken, tenantId);
+  const read = await readJobs(user.accessToken, tenantId);
+  // the last seven days' calls and visits beside each job (C1's jobs/week, one call for all; a failure is no numbers)
+  const week = read && read.length > 0 ? await readJobsWeek(user.accessToken, tenantId) : null;
+  const jobs = read && week && week.size > 0 ? read.map((j) => (week.has(j.id) ? { ...j, week: week.get(j.id) } : j)) : read;
   // the empty page offers the business type's suggested jobs (Owner and Admin start them; the others see no empty-state offer)
   const suggestions = jobs && jobs.length === 0 && owns ? ((await listSuggestions(user.accessToken, tenantId, (await readPackCached(user.accessToken, tenantId).catch(() => null))?.modules ?? null))?.items ?? []) : [];
   // the New job sheet (Owner and Admin): its ideas are read here only when the page needs them at once (no jobs yet: three live cards; `?new=1`: the sheet is open); otherwise the sheet asks when it is opened

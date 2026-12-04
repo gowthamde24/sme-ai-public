@@ -46,7 +46,7 @@ const TICKETS = [
 const PROVIDERS = [
   { provider: "cartesia", role: "voice", rupees: 38900 },
   { provider: "sarvam", role: "speech_to_text", rupees: 12400 },
-  { provider: "plivo", role: "calls_and_numbers", rupees: 21700 },
+  { provider: "voicelink", role: "calls_and_numbers", rupees: 21700 },
   { provider: "anthropic", role: "ai_model", rupees: 8600 },
   { provider: "meta", role: "whatsapp", rupees: 2300 },
   { provider: "google", role: "lead_search", rupees: 0 },

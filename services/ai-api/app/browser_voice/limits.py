@@ -44,6 +44,7 @@ class Limits:
     speaker_check: str = "off"   # off | shadow | on: is a sound that interrupts the SAME voice as this session's speaker? Browser sessions only; never a phone call (owner, 31 Oct 2026)
     speaker_model: str = ""
     barge_in_ms: int = 450        # speech this long over the assistant's voice is an interruption (the phone's rule, telephony/line.py STOP_SPEECH_MS: 450 ms; stop words interrupt at any length)
+    pause_cap_ms: int = 600       # the most quiet that ends a speaker's turn once they have shown they pause mid-sentence (2 Dec 2026: was 900; the base is 300 to 380 ms); BROWSER_VOICE_PAUSE_CAP_MS
     verify_barge_in: bool = True  # standard B1/B2: a sound while the assistant speaks pauses it; a cough, a "hmm" or a TV lets it go on (a real interruption stops it)
 
 

@@ -8,6 +8,19 @@ afterEach(() => {
 });
 
 describe("the page of one AI employee: tabs", () => {
+  it("has 'Calls to people' only where the page was given its moves; an address asking for it otherwise opens Overview", async () => {
+    const view = show({ initialTab: "calls" });
+    expect(screen.queryByRole("tab", { name: "Calls to people" })).toBeNull();
+    expect(screen.getByRole("tab", { name: "Overview" })).toHaveAttribute("aria-selected", "true");
+    view.unmount();
+    const list = { people: [], callingOn: false, hours: { from: "10:00", to: "21:00" } };
+    const move = vi.fn(async () => ({ ok: true as const, data: list }));
+    show({ initialTab: "calls", calls: { sample: false, isOwner: true, actions: { load: move, saveGoal: vi.fn(), add: move, agree: move, release: move, start: move } } });
+    expect(screen.getAllByRole("tab").map((t) => t.textContent)).toEqual(["Overview", "Voice and language", "Rules", "Responsibilities", "Activity", "Phone", "Calls to people"]);
+    expect(screen.getByRole("tab", { name: "Calls to people" })).toHaveAttribute("aria-selected", "true");
+    expect(await screen.findByText("Nobody on the list yet.")).toBeInTheDocument();
+  });
+
   it("draws the six tabs as real tabs and opens Overview", async () => {
     show();
     const tabs = screen.getAllByRole("tab");

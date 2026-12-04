@@ -26,7 +26,6 @@ Message to Ravi
 Not sent Your message did not go to Ravi. Nothing was sent.
 [button type=button: Try again]
 [Call instead](/app/tenants/22222222-2222-2222-2222-222222222222/customers/33333333-aaaa-4aaa-8aaa-000000000001)
-[button type=button: Attach]
 <select label="Language">
   options: English=en* | Telugu=te | Hindi=hi | Kannada=kn | Tamil=ta
 [button type=submit disabled: Send reply]

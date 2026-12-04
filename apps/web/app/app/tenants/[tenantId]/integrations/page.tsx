@@ -1,8 +1,12 @@
+import { googleCalendarScreens } from "@/lib/screens/flag";
 import { Calculator, CalendarDays, FileSpreadsheet, Mail, MessageCircle, Upload, Wallet, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 
+import { InstagramCard } from "@/components/v2/app/integrations/InstagramCard";
 import { ADMINS } from "@/components/v2/app/nav";
+import { indiaClock, indiaDay } from "@/components/v2/app/today/time";
+import { dayShort } from "@/components/v2/app/visits/dates";
 import { ApiDownV2, NotShownV2, PageTop } from "@/components/v2/app/parts";
 import { btnMain, pageMain } from "@/components/v2/app/ui";
 import { appT } from "@/i18n/app";
@@ -11,8 +15,12 @@ import { ApiAuthError, ApiRequestError, fetchTenant } from "@/lib/api/client";
 import { escalate } from "@/lib/api/failure";
 import { isCanonicalUuid } from "@/lib/api/crm";
 import { requireUser } from "@/lib/auth/session";
-import { partsWords } from "@/i18n/app-words";
+import { partsWords, wordsFor } from "@/i18n/app-words";
+import { getInstagram, INSTAGRAM_OFF, instagramReturn, type InstagramState } from "@/lib/api/instagram";
+import { metaConnectHere } from "@/lib/api/meta-connect";
 import { BRAND_NAME } from "@/design/brand";
+
+import { connectInstagramAction, disconnectInstagramAction, instagramAccountsAction, selectInstagramAction } from "./instagram-actions";
 
 export const metadata = { title: `Integrations · ${BRAND_NAME}` };
 // Per-user data from the API: never statically rendered or cached.
@@ -34,7 +42,7 @@ const card = "flex h-full min-w-0 flex-col items-start gap-2 rounded-xl border b
  * /app/tenants/[tenantId]/integrations (owner and admin): what can be connected. The price list import goes to the price-list page, WhatsApp to its Connect page and the calendar and the accounting export to Settings > Data (job CC);
  * every other card says "Not available yet" and what it would do. Nothing here connects, sends or charges anything by itself.
  */
-export default async function IntegrationsPage({ params }: PageProps<"/app/tenants/[tenantId]/integrations">) {
+export default async function IntegrationsPage({ params, searchParams }: PageProps<"/app/tenants/[tenantId]/integrations">) {
   const user = await requireUser();
   const { tenantId } = await params;
   if (!isCanonicalUuid(tenantId)) notFound();
@@ -50,6 +58,22 @@ export default async function IntegrationsPage({ params }: PageProps<"/app/tenan
   const lang = await getLang();
   const t = appT(lang);
   if (!(ADMINS as readonly string[]).includes(tenant.role)) return <NotShownV2 tenantId={tenantId} tenantName={tenant.name} title={t("nav.item.integrations")} message={t("int.admins_only")} />;
+  // Instagram messages (META_CONNECT_SCREENS, off by default: no card). `mock` is a sample nothing can be changed in; a read that fails leaves the card saying so and the rest of the page as it is
+  // and only where the API says this workspace may (every other one has no card, as with the switch off)
+  const connect = (await metaConnectHere(user.accessToken, tenantId).catch(() => redirect("/login"))).instagram;
+  let instagram: InstagramState | "down" | null = null;
+  if (connect === "mock") instagram = { ...INSTAGRAM_OFF, state: "not_connected" };
+  else if (connect === "on") {
+    try {
+      instagram = await getInstagram(user.accessToken, tenantId);
+    } catch (error) {
+      if (error instanceof ApiAuthError) redirect("/login");
+      escalate(error);
+      instagram = "down";
+    }
+  }
+  const returned = connect === "on" ? instagramReturn((await searchParams).instagram) : null;
+  const words = instagram === null ? {} : wordsFor(lang, ["ig."]);
   return (
     <main className={pageMain} lang={lang}>
       <PageTop title={t("nav.item.integrations")} sub={t("integrations.sub")} />
@@ -74,11 +98,31 @@ export default async function IntegrationsPage({ params }: PageProps<"/app/tenan
             </div>
             <p className="m-0 text-[15px] leading-snug text-muted">{t(`integrations.${key}.body` as "integrations.email.body")}</p>
             <p className="m-0 flex items-center gap-2 text-sm text-muted"><span aria-hidden="true" className="size-2 shrink-0 rounded-full bg-green-text" />{t("integrations.available")}</p>
-            <Link href={href(`/app/tenants/${tenantId}`)} className={`${btnMain} mt-1 gap-2 self-start`}>
+            <Link href={key === "calendar" && googleCalendarScreens() !== "off" ? `/app/tenants/${tenantId}/integrations/google-calendar` : href(`/app/tenants/${tenantId}`)} className={`${btnMain} mt-1 gap-2 self-start`}>
               {t(cta as "integrations.whatsapp.cta")}
             </Link>
           </li>
         ))}
+        {instagram === null ? null : (
+          <li key="instagram" className={card}>
+            <div className="flex w-full min-w-0 items-center gap-3">
+              <MessageCircle data-k="chat" className="size-6 shrink-0" strokeWidth={1.8} aria-hidden="true" />
+              <h2 className="min-w-0 text-[17px] font-semibold leading-snug text-ink">{words["ig.t"]}</h2>
+            </div>
+            {connect === "mock" ? <p className="m-0 text-sm font-semibold text-info-text">{words["ig.simulated"]}</p> : null}
+            {instagram === "down" ? (
+              <p role="alert" className="m-0 text-sm text-muted">{words["ig.err"]}</p>
+            ) : (
+              <InstagramCard
+                words={words}
+                initial={instagram}
+                back={returned}
+                when={instagram.lastMessageAt ? `${dayShort(indiaDay(instagram.lastMessageAt), lang)}, ${indiaClock(instagram.lastMessageAt)}` : null}
+                actions={connect === "on" ? { connect: connectInstagramAction.bind(null, tenantId), accounts: instagramAccountsAction.bind(null, tenantId), select: selectInstagramAction.bind(null, tenantId), disconnect: disconnectInstagramAction.bind(null, tenantId) } : undefined}
+              />
+            )}
+          </li>
+        )}
         {OTHERS.map(({ key, icon: Icon }) => (
           <li key={key} className={card}>
             <div className="flex w-full min-w-0 items-center gap-3">
