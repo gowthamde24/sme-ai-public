@@ -22,8 +22,7 @@ export function eligible(el: EventTarget | null): el is Field {
   return (el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement) && voiceAllowed(el) && !hasOwnMic(el);
 }
 
-const MIC_ROOM = 56; // px of the right edge kept free of text while a field carries the microphone (the 44 px button and its margin)
-const CHIP_ROOM = 52; // px kept free UNDER the field while it carries the microphone: the language chip and the timer sit there, so they never cover the next row
+const MIC_ROOM = 140; // px of the right edge kept free of text while a field carries the microphone: the 44 px button and the small language button beside it (both inside the field's own row)
 
 /**
  * "A microphone on every input box" (owner, 5 Dec 2026): ONE microphone follows the focus. When a person focuses a text field that may have one, a round mic appears inside its right edge (the same VoiceMic every dictating field uses:
@@ -87,8 +86,6 @@ export default function GlobalDictation() {
     const previous = field.style.paddingRight;
     const current = parseFloat(getComputedStyle(field).paddingRight) || 0;
     if (current < MIC_ROOM) field.style.paddingRight = `${MIC_ROOM}px`;
-    const marginBefore = field.style.marginBottom;
-    if ((parseFloat(getComputedStyle(field).marginBottom) || 0) < CHIP_ROOM) field.style.marginBottom = `${CHIP_ROOM}px`;
     window.addEventListener("scroll", measure, true);
     window.addEventListener("resize", measure);
     const watcher = typeof ResizeObserver === "function" ? new ResizeObserver(measure) : null;
@@ -99,14 +96,13 @@ export default function GlobalDictation() {
       window.removeEventListener("resize", measure);
       watcher?.disconnect();
       field.style.paddingRight = previous;
-      field.style.marginBottom = marginBefore;
     };
   }, [field]);
 
   if (!field || !box || typeof document === "undefined") return null;
   return createPortal(
-    <div ref={overlay} data-global-mic="" className="[&_[data-part=mic-panel]>div:last-child]:!fixed [&_[data-part=mic-panel]>div:last-child]:!bottom-20 [&_[data-part=mic-panel]>div:last-child]:!left-1/2 [&_[data-part=mic-panel]>div:last-child]:!max-w-[92vw] [&_[data-part=mic-panel]>div:last-child]:!-translate-x-1/2" style={{ position: "fixed", left: box.left, top: box.top, width: box.width, height: box.height, pointerEvents: "none", zIndex: 60 }}>
-      <VoiceMic key={serial.current} target={target} inline focused />
+    <div ref={overlay} data-global-mic="" style={{ position: "fixed", left: box.left, top: box.top, width: box.width, height: box.height, pointerEvents: "none", zIndex: 60 }}>
+      <VoiceMic key={serial.current} target={target} inline compact focused />
     </div>,
     document.body,
   );

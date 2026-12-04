@@ -59,7 +59,7 @@ function setValue(el: Field, value: string, caret: number): void {
  * does that); "Undo" takes the last dictation out again. "Hearing: Telugu" is the language it listens for (the app's, until changed). Hidden where the browser cannot record, where voice is off for the workspace and on fields that
  * must never have one (see voiceAllowed). The first time it says "Your voice is turned into text and not saved." The audio goes to the API as it is spoken and is kept nowhere, in the browser or on the server.
  */
-export function VoiceMic({ target, size = "icon", className = "", options, inline = false, focused = false, flow = false, voice: given = null }: { /** an inline microphone's chip and messages take their own place under the box (the box grows while they show) instead of floating over what is below it */ flow?: boolean; /** the voice setup, where the field is outside the workspace page (the search box lives in the app frame, above the workspace's own voice setup) */ voice?: BrowserVoice | null; target: React.RefObject<Field | null>; /** a one-line field: the button sits inside it at the right edge and the rest floats under it (the parent is `relative`) */ inline?: boolean; /** the field has focus (the chip of an inline microphone shows only then, or while listening) */ focused?: boolean; /** "icon": a 44 px button; "wide": the whole width with its word on a phone (under 640 px), an icon above it; "big": always the whole width */ size?: "icon" | "wide" | "big"; className?: string; options?: VoiceInputOptions }) {
+export function VoiceMic({ target, size = "icon", className = "", options, inline = false, focused = false, flow = false, compact = false, voice: given = null }: { /** the global microphone (GlobalDictation): the language is a small button INSIDE the field's own row, next to the microphone; the timer, Undo and the messages are one label fixed at the screen's edge, so nothing ever covers the page's text */ compact?: boolean; /** an inline microphone's chip and messages take their own place under the box (the box grows while they show) instead of floating over what is below it */ flow?: boolean; /** the voice setup, where the field is outside the workspace page (the search box lives in the app frame, above the workspace's own voice setup) */ voice?: BrowserVoice | null; target: React.RefObject<Field | null>; /** a one-line field: the button sits inside it at the right edge and the rest floats under it (the parent is `relative`) */ inline?: boolean; /** the field has focus (the chip of an inline microphone shows only then, or while listening) */ focused?: boolean; /** "icon": a 44 px button; "wide": the whole width with its word on a phone (under 640 px), an icon above it; "big": always the whole width */ size?: "icon" | "wide" | "big"; className?: string; options?: VoiceInputOptions }) {
   const frame = useFrameData(NO_FRAME_DATA);
   const v4 = frame.v4 === true; // (voice typing is part of app v4)
   // a school workspace's free text is about students, parents and classes: no microphone there, except on a field that says it is not (data-voice="allow", e.g. how the assistant talks to customers)
@@ -216,6 +216,32 @@ export function VoiceMic({ target, size = "icon", className = "", options, inlin
   // a ONE-LINE field (owner, 9 Nov 2026): the field stays one line at full width; the microphone is a round button inside it at the right edge, and what it has to say (the language chip only while it listens or the field has focus, the state, Undo, a refusal) floats under the field without moving anything
   if (inline) {
     const open = focused || listening || busy || undo !== null || error !== null || input.notice !== null || showHint;
+    if (compact) {
+      const label2 = hearName;
+      const detail = listening || busy || undo !== null || error !== null || input.notice !== null || showHint;
+      return (
+        <>
+          <button type="button" onClick={press} disabled={busy} aria-label={label} aria-pressed={listening} data-part="mic" data-voice-mic="" data-state={state} className={`${micClass} absolute right-0.5 top-1/2 z-10 size-11 -translate-y-1/2`}>
+            {icon}
+            {listening ? <span className="sr-only">{callClock(input.seconds)}</span> : null}
+          </button>
+          {open ? (
+            <button type="button" onClick={() => setPicked({ for: fieldLang, hear: nextHear(hear) })} disabled={state !== "idle"} aria-label={w("vi.lang.change", "Change the language it listens for")} data-part="hear" className="pointer-events-auto absolute right-12 top-1/2 z-10 inline-flex min-h-9 -translate-y-1/2 items-center rounded-md bg-surface-2 px-2 text-xs font-semibold text-muted hover:text-ink disabled:opacity-60">
+              {label2}
+            </button>
+          ) : null}
+          {detail ? (
+            <div data-part="mic-panel" className="pointer-events-none fixed bottom-20 left-1/2 z-[80] flex max-w-[92vw] -translate-x-1/2 flex-col items-center gap-1">
+              <div className="pointer-events-auto flex flex-wrap items-center justify-center gap-1 rounded-md border border-line bg-surface px-2 shadow-[var(--v2-shadow)] empty:hidden">
+                {listening ? <span className="px-2 text-sm font-semibold tabular-nums">{callClock(input.seconds)}</span> : null}
+                {undoButton}
+              </div>
+              <div className="pointer-events-auto flex flex-col gap-1 rounded-lg bg-surface/95 px-2 empty:hidden">{messages}</div>
+            </div>
+          ) : null}
+        </>
+      );
+    }
     return (
       <>
         <button type="button" onClick={press} disabled={busy} aria-label={label} aria-pressed={listening} data-part="mic" data-voice-mic="" data-state={state} className={`${micClass} absolute right-0.5 z-10 size-11 ${flow ? "top-1.5" : "top-1/2 -translate-y-1/2"}`}>

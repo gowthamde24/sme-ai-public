@@ -50,22 +50,17 @@ describe("the microphone on every text box", () => {
     act(() => screen.getByRole("button", { name: "other" }).focus());
     await waitFor(() => expect(mic()).toBeNull());
   });
-  it("the language chip and the timer sit in room reserved UNDER the field (never over the next row) and are given back; the longer messages are a label fixed at the screen's edge", async () => {
-    draw(
-      <>
-        <input aria-label="first" type="text" ref={(e) => void (e && sized(e))} />
-        <input aria-label="second" type="text" ref={(e) => void (e && sized(e))} />
-      </>,
-    );
+  it("the language is a small button INSIDE the field's own row beside the mic (the field keeps room for both); nothing hangs under the field", async () => {
+    draw(<input aria-label="first" type="text" ref={(e) => void (e && sized(e))} />);
     act(() => screen.getByLabelText("first").focus());
-    await waitFor(() => expect(document.querySelector("[data-global-mic]")).not.toBeNull());
-    expect((screen.getByLabelText("first") as HTMLElement).style.marginBottom).toBe("52px");
-    const overlay = document.querySelector("[data-global-mic]") as HTMLElement;
-    expect(overlay.className).toContain("div:last-child]:!fixed");
-    expect(overlay.className).toContain("!bottom-20");
-    act(() => screen.getByLabelText("second").focus());
-    await waitFor(() => expect((screen.getByLabelText("first") as HTMLElement).style.marginBottom).toBe(""));
-    expect((screen.getByLabelText("second") as HTMLElement).style.marginBottom).toBe("52px");
+    await waitFor(() => expect(mic()).not.toBeNull());
+    const chip = document.querySelector("[data-global-mic] [data-part=hear]") as HTMLElement;
+    expect(chip).not.toBeNull();
+    expect(chip.className).toContain("right-12"); // left of the mic, inside the field
+    expect(chip).toHaveTextContent("తెలుగు"); // just the language, no sentence
+    expect(screen.getByLabelText("first").style.paddingRight).toBe("140px");
+    expect(document.querySelector("[data-global-mic] [data-part=mic-panel]")).toBeNull(); // idle: no label under or over anything
+    expect(screen.getByLabelText("first").style.marginBottom).toBe("");
   });
   it("a textarea and a search box get it too; the field keeps room for the button", async () => {
     draw(
@@ -76,7 +71,7 @@ describe("the microphone on every text box", () => {
     );
     act(() => screen.getByLabelText("Notes").focus());
     await waitFor(() => expect(mic()).not.toBeNull());
-    expect((screen.getByLabelText("Notes") as HTMLElement).style.paddingRight).toBe("56px");
+    expect((screen.getByLabelText("Notes") as HTMLElement).style.paddingRight).toBe("140px");
     act(() => screen.getByLabelText("Find").focus());
     await waitFor(() => expect(document.querySelectorAll("[data-global-mic]")).toHaveLength(1));
     expect(mic()).not.toBeNull();
