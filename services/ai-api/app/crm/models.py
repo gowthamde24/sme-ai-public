@@ -422,12 +422,6 @@ def is_live_source(word: str | None) -> bool:
     return re.sub(r"[^a-z0-9]+", "_", word.strip().lower()).strip("_") in LIVE_SOURCE_WORDS
 
 
-def reject_live_source(word: str | None) -> str | None:
-    if is_live_source(word):
-        raise ValueError("that word is kept for leads from your forms, ads and portals")
-    return word
-
-
 class LeadCreate(_Strict):
     """Leads always start as `new`: there is no status field on create."""
 
@@ -436,11 +430,6 @@ class LeadCreate(_Strict):
     contact_id: ApiUuid | None = None
     owner_user_id: ApiUuid | None = None
     source: Text100 | None = None
-
-    @field_validator("source")
-    @classmethod
-    def _not_a_live_source(cls, v: str | None) -> str | None:
-        return reject_live_source(v)
 
     @model_validator(mode="after")
     def _contact_needs_company(self) -> LeadCreate:
@@ -456,11 +445,6 @@ class LeadUpdate(_Strict):
     status: LeadStatus | None = None
     source: Text100 | None = None
     disqualified_reason: Text500 | None = None
-
-    @field_validator("source")
-    @classmethod
-    def _not_a_live_source(cls, v: str | None) -> str | None:
-        return reject_live_source(v)
 
 
 class OpportunityCreate(_Strict):

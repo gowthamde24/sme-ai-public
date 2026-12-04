@@ -25,7 +25,7 @@ insert into public.developer_api_keys (tenant_id, name, key_hash, prefix, last4,
   (tests.tid('b'), 'B1', pg_temp.h('kb1'), 'sk_test_bb01', 'wxyz', array['leads:write'], tests.uid('b_owner'));
 
 -- ---- A: the answer for a key under both limits keeps its shape
-select is((pg_temp.q('x5', pg_temp.auth('kb1'))::jsonb - 'tenant_id' - 'key_id')::text, '{"ok": true, "name": "B1", "remaining": 59}', 'A1 the answer of a key under both limits has the same shape as before');
+select is((pg_temp.q('x5', pg_temp.auth('kb1'))::jsonb - 'tenant_id' - 'key_id')::text, '{"ok": true, "mode": "test", "name": "B1", "remaining": 59}', 'A1 the answer of a key under both limits has the same shape as before (plus the key''s mode since 997200)');
 select is(pg_temp.q('x5', pg_temp.auth('ka1'))::jsonb ->> 'remaining', '59', 'A2 ... and counts down per key');
 delete from integrations.developer_api_usage;
 

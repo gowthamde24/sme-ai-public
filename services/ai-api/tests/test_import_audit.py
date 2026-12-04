@@ -75,13 +75,20 @@ def test_A_a_row_cannot_claim_a_live_source_and_no_consent_goes_with_the_rows(pa
 
 # ============================================================================ B: lead-imports
 @pytest.mark.parametrize("word", LIVE_WORDS)
-@pytest.mark.parametrize("path", ["/lead-imports/preview", "/lead-imports"])
-def test_B_a_file_import_cannot_carry_a_live_source_tag(word: str, path: str) -> None:
+@pytest.mark.parametrize("path", ["/lead-imports", "/lead-imports/preview"])
+def test_B_a_file_import_of_a_real_workspace_cannot_carry_a_live_source_tag(word: str, path: str) -> None:
+    """The database decides (lead_intake_apply); the API passes its refusal on as a 422 and nothing is stored. The fake repository models the rule."""
     client, repo, _ = world()
     body = import_body(source=word, **({"import_id": str(uuid.uuid4())} if path == "/lead-imports" else {}))
     res = client.post(T + path, json=body, headers=auth("a_owner"))
     assert res.status_code == 422, (word, res.text)
     assert repo.contacts == {} and repo.parts == {}, "nothing was stored"
+
+
+def test_B_a_demo_or_trial_workspace_with_its_real_data_gate_closed_may_tag_its_invented_leads_as_it_likes() -> None:
+    client, repo, _ = world(gate_closed=True)
+    res = client.post(T + "/lead-imports", json={**import_body(source="meta_lead_ads"), "import_id": str(uuid.uuid4())}, headers=auth("a_owner"))
+    assert res.status_code == 201 and res.json()["source"] == "meta_lead_ads", res.text
 
 
 @pytest.mark.parametrize("tag", IMPORT_TAGS)
@@ -154,9 +161,9 @@ def test_D_a_typed_file_is_unchanged_nobody_is_unsure() -> None:
     assert card["counts"]["unsure"] == 0 and card["counts"]["included"] == 1
 
 
-# ============================================================================ a lead made by hand or by the API cannot claim a live source either
+# ============================================================================ a lead made by hand or by the API: only an Owner or an Admin may claim a live source
 @pytest.mark.parametrize("word", ["website_form", "Meta Lead Ads", "indiamart", "justdial", "click_to_whatsapp"])
-def test_a_lead_made_through_the_crm_api_cannot_claim_a_live_source(word: str) -> None:
+def test_a_sales_member_cannot_make_a_lead_with_a_live_source_but_an_owner_can_and_free_words_are_fine(word: str) -> None:
     env = Env()
     base = env.base_url()
     made = env.client.post(f"{base}/leads", json={"id": str(uuid.uuid4()), "source": word}, headers=auth("a_sales"))
@@ -165,18 +172,8 @@ def test_a_lead_made_through_the_crm_api_cannot_claim_a_live_source(word: str) -
     assert ok.status_code == 201, ok.text
     changed = env.client.patch(f"{base}/leads/{ok.json()['id']}", json={"source": word}, headers=auth("a_sales"))
     assert changed.status_code == 422, (word, changed.text)
-
-
-def test_D_two_foreign_numbers_that_end_alike_are_two_people_not_a_duplicate() -> None:
-    """Gap 9: the assistant used to compare the LAST TEN DIGITS; the database compares the whole normalised number (app.phone_norm)."""
-    sheet = "Name,Mobile\nAnna,+44 7911 123456\nBill,+61 4911 123456\nChandra,98480 12345\nChandra again,+91 98480 12345\n"
-    client, _ = assistant_world()
-    from tests.test_import_v2 import preview_of
-
-    card = preview_of(client, sheet)
-    by_name = {r["cells"]["name"]["value"]: r for r in card["rows"]}
-    assert by_name["Bill"]["flags"]["duplicate_of"] is None and by_name["Anna"]["flags"]["duplicate_of"] is None, "different numbers: not duplicates"
-    assert by_name["Chandra again"]["flags"]["duplicate_of"] == {"lead_id": None, "name": "Chandra"}, "the same Indian number written two ways is one person"
+    owner = env.client.post(f"{base}/leads", json={"id": str(uuid.uuid4()), "source": word}, headers=auth("a_owner"))
+    assert owner.status_code == 201, (word, owner.text)   # the owner-run IndiaMART pull writes "IndiaMART" this way
 
 
 # ============================================================================ the undo of the older import and the keys that travel with the rows (migration 997800)

@@ -45,6 +45,7 @@ from app.crm.models import (
     RecordConsentIn,
     SuppressIn,
     decode_cursor,
+    is_live_source,
     parse_uuid,
 )
 from app.errors import ApiError, not_found
@@ -56,6 +57,19 @@ router = APIRouter(prefix="/v1/tenants/{tenant_id}")
 READERS: tuple[Role, ...] = ()  # any member
 SALES_PLUS: tuple[Role, ...] = (Role.OWNER, Role.ADMIN, Role.SALES)
 ADMIN_PLUS: tuple[Role, ...] = (Role.OWNER, Role.ADMIN)
+
+
+def _live_source_only_for_owners(ctx: TenantContext, source: str | None) -> None:
+    """Import audit gap 7b (5 Dec 2026): a live-door word means "enquired in writing" to the proof.
+
+    Only the Owner or an Admin writes one by hand or through the API (the owner-run IndiaMART pull
+    does); Sales may not."""
+    if is_live_source(source) and ctx.role not in (Role.OWNER, Role.ADMIN):
+        raise ApiError(
+            422,
+            "validation_error",
+            "That word is kept for leads that came in through your forms, ads and portals.",
+        )
 
 
 @dataclass(frozen=True)
@@ -193,6 +207,8 @@ def _register(api: EntityApi) -> None:
 
     # ----------------------------------------------------------------------- create (idempotent)
     def create_row(ctx: writer_dep, runtime: RuntimeDep, response: Response, body: Any) -> Any:
+        if entity == "leads":
+            _live_source_only_for_owners(ctx, body.source)
         row, created = runtime.crm.create_row(
             ctx.principal.token, entity, ctx.tenant.id, body.model_dump(mode="json")
         )
@@ -217,6 +233,8 @@ def _register(api: EntityApi) -> None:
     def update_row(row_id: str, ctx: writer_dep, runtime: RuntimeDep, body: Any) -> Any:
         changes = body.model_dump(mode="json", exclude_unset=True)
         _require_changes(changes)
+        if entity == "leads":
+            _live_source_only_for_owners(ctx, changes.get("source"))
         rid = _row_id(row_id)
         current = runtime.crm.get_row(ctx.principal.token, entity, ctx.tenant.id, rid)
         if current is None:

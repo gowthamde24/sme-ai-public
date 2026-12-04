@@ -636,7 +636,7 @@ insert into tests.tenant_table_registry (table_name, insert_sql, update_set, del
    'status = status', $$delete from public.developer_sandbox_leads where id = %2$L$$, true),
   -- outbound webhooks (migration 20261231992000): written only by webhook_endpoint_* (Owner or Admin) and, for the log, by the queueing triggers and the worker's webhook_delivery_record
   ('developer_live_access',
-   $$insert into public.developer_live_access (tenant_id) values (%1$L)$$,
+   $$insert into public.developer_live_access (tenant_id) values (%1$L) on conflict (tenant_id) do nothing$$,
    'status = status', $$delete from public.developer_live_access where tenant_id = %1$L$$, false),
   ('webhook_endpoints',
    $$insert into public.webhook_endpoints (id, tenant_id, url, events, secret_last4, created_by) values (%2$L, %1$L, 'https://hooks.example.com/generic', array['lead.created'], 'wxyz', %5$L)$$,

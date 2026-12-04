@@ -218,11 +218,11 @@ def test_the_real_client_asks_for_three_fields_with_the_token_in_a_header_and_ne
     assert grant.access_token == "ya29.real" and "ya29" not in repr(grant)
     contacts, more = g.list_contacts(grant.access_token)
     assert [c.name for c in contacts] == ["First", "Second"] and more is False
-    people = [r for r in seen if "people.googleapis.com" in str(r.url)]
+    people = [r for r in seen if r.url.host == "people.googleapis.com"]
     assert all(r.headers["authorization"] == "Bearer ya29.real" for r in people) and "personFields=names%2CphoneNumbers%2CemailAddresses" in str(people[0].url)
     assert "access_token" not in str(people[0].url), "the token is never in the address"
     g.revoke(grant.access_token)
-    assert any("oauth2.googleapis.com/revoke" in str(r.url) for r in seen)
+    assert any(r.url.host == "oauth2.googleapis.com" and r.url.path == "/revoke" for r in seen)
     for status, code in ((401, "revoked"), (403, "forbidden"), (503, "unavailable"), (400, "bad_response")):
         bad = HttpContacts("cid", "csecret", client=httpx.Client(transport=httpx.MockTransport(lambda r, s=status: httpx.Response(s, json={}))))
         with pytest.raises(ContactsError) as err:

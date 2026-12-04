@@ -11,7 +11,8 @@ import uuid
 from datetime import UTC, datetime
 from typing import Any
 
-from app.crm.repository import ConflictError, NotFoundError
+from app.crm.repository import ConflictError, InvalidValueError, NotFoundError
+from app.lead_sources.models import IMPORT_TAGS as LIST_TAGS
 from app.lead_sources.phones import check_phone
 
 
@@ -91,6 +92,8 @@ class FakeLeadSourcesRepository:
 
     def intake_apply(self, token: str, tenant_id: uuid.UUID, args: dict[str, Any]) -> dict[str, Any]:
         self.calls.append("intake_apply")
+        if args["p_kind"] in ("file", "paste", "vcard", "sheet") and args["p_tag"] not in LIST_TAGS and not self.gate_closed:
+            raise InvalidValueError("22023")   # lead_intake_apply (migration 997700/997720): a list of a real workspace is never a live source
         sha = hashlib.sha256(json.dumps([args["p_rows"], args["p_tag"], args["p_consent_id"]], sort_keys=True, default=str).encode()).hexdigest()
         prior = self.parts.get(args["p_intake_id"])
         if not args["p_dry_run"] and prior is not None:

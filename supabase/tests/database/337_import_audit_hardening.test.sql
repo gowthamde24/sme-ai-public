@@ -51,6 +51,9 @@ select is((pg_temp.imp('a_owner', '9', 'file', 'excel_upload', 'null', '[{"name"
 select is((pg_temp.imp('a_owner', '10', 'sheet', 'google_sheet', 'null', '[{"name": "L7", "phone": "+919800000017"}]', 'true'))::jsonb #>> '{counts,ready}', '1', 'B7 ... google_sheet');
 select is((pg_temp.imp('a_owner', '11', 'indiamart', 'indiamart', 'null', '[{"name": "L8", "phone": "+919800000018"}]', 'true'))::jsonb #>> '{counts,ready}', '1', 'B8 ... and IndiaMART''s own pull keeps its own tag');
 select is((select count(*)::int from public.lead_arrivals where tenant_id = tests.tid('a') and source_tag in ('website_form', 'meta_lead_ads', 'justdial', 'webhook')), 0, 'B9 no live arrival was recorded');
+-- a workspace whose real-data gate is CLOSED (a demo, a trial: nobody real can be called) may tag its invented leads as it likes (997720)
+select is((pg_temp.val('b_owner', format($q$select public.lead_intake_apply(%s, %s, %s, 1, 'file', 'meta_lead_ads', null, '[{"name": "Demo Lead", "phone": "+00 90000 00071"}]'::jsonb, null, false)::text$q$, quote_literal(tests.tid('b')), pg_temp.rid('ib1'), pg_temp.rid('impb1'))))::jsonb #>> '{counts,ready}', '1', 'B10 a gate-closed workspace may import with a live tag (the demo seed)');
+select is(pg_temp.val('a_owner', format($q$select public.lead_intake_apply(%s, %s, %s, 1, 'file', 'meta_lead_ads', null, '[{"name": "Real Lead", "phone": "+919800000099"}]'::jsonb, null, false)::text$q$, pg_temp.tid('a'), pg_temp.rid('ia1'), pg_temp.rid('impa1'))), 'ERR:22023', 'B11 ... a real (gate-open) workspace may not');
 
 -- ============================================================================ C. a sheet kept in sync: the consent covers the first read only
 select pg_temp.clock('2026-10-26 14:00:00+05:30');

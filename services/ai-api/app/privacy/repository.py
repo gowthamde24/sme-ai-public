@@ -39,6 +39,8 @@ SELECT_OF: dict[str, str] = {
     "assistant_files": "id,tenant_id,created_by,name,content_type,kind,size_bytes,sha256,expires_at,created_at",
     "workspace_secrets": "id,tenant_id,kind,secret_name,last4,set_by,set_at",   # where the key is; never the key, never the fingerprint (no column grant)
     "developer_api_keys": "id,tenant_id,name,mode,prefix,last4,scopes,ip_allow,created_by,created_at,rotated_at,revoked_at",   # never the key's hash (no column grant)
+    # live developer keys (migration 997200): what the client may read; the operator's KYC note and the person who accepted the contract are not granted to any client
+    "developer_live_access": "tenant_id,status,kyc_verified_at,contract_version,contract_accepted_at,a2p_declared_on,a2p_operator,hours_end,rate_per_key,rate_per_workspace,suspended_at,suspended_reason,updated_at",
     "calendar_busy": "id,tenant_id",   # Google Calendar busy blocks: a member sees that they exist, never the times (no column grant)
     # online stores (migration 20261231992340): the column grants of the three tables; the store's webhook hash and a shopper's number and name are not granted to any client
     "commerce_connections": "id,tenant_id,kind,store_label,secret_last4,state,problem,webhooks_registered,last_event_at,created_at,updated_at,settings",
