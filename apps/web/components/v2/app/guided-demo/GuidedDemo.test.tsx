@@ -101,4 +101,13 @@ describe("the guided demo", () => {
     await act(async () => void fireEvent.click(screen.getByRole("button", { name: "Close the demo" })));
     expect(screen.getByRole("button", { name: "Start demo" })).toBeInTheDocument();
   });
+  it("Escape closes the demo from inside it (owner, 5 Dec: no trapped panels), and the Start button is back", async () => {
+    draw();
+    await act(async () => void fireEvent.click(screen.getByRole("button", { name: "Start demo" })));
+    const panel = document.querySelector("[data-part=guided-demo]") as HTMLElement;
+    expect(panel).not.toBeNull();
+    await act(async () => void fireEvent.keyDown(panel, { key: "Escape" }));
+    expect(document.querySelector("[data-part=guided-demo]")).toBeNull();
+    expect(screen.getByRole("button", { name: "Start demo" })).toBeInTheDocument();
+  });
 });

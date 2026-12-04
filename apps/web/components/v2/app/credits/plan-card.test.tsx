@@ -31,7 +31,12 @@ afterEach(() => {
 describe("Your plan on the Billing page", () => {
   it("shows the three plans with their prices and the GST note, and says there is no plan yet", () => {
     draw(balance());
-    expect(screen.getByText("You have no plan yet. You pay for the calls you use.")).toBeInTheDocument();
+    expect(screen.getByText("Right now you pay as you go: ₹5 a minute from your balance. Choose a plan to add a business number and included minutes.")).toBeInTheDocument();
+    // the current state is marked on its own line above the cards: balance only, "You are here"
+    const here = document.querySelector("[data-part=plan-balance-only]") as HTMLElement;
+    expect(here).toHaveTextContent("Pay as you go (balance only)");
+    expect(within(here).getByText("You are here")).toBeInTheDocument();
+    expect(document.querySelector("[data-part=plan-current-tag]")).toBeNull();
     for (const [id, price] of [["payg", "₹499 a month"], ["sales_assistant", "₹1,999 a month"], ["sales_lead_finder", "₹5,999 a month"]]) {
       const li = document.querySelector(`[data-plan="${id}"]`) as HTMLElement;
       expect(within(li).getByText(price)).toBeInTheDocument();
@@ -43,7 +48,11 @@ describe("Your plan on the Billing page", () => {
     const a = draw(balance({ planId: "sales_assistant", planName: "Pro", subscription: { interval: "monthly", status: "active", periodEnd: "2026-12-27", cancelAtPeriodEnd: false } }));
     expect(screen.getByText(/You are on Pro\./)).toHaveTextContent("Renews on 2026-12-27");
     const mine = document.querySelector('[data-plan="sales_assistant"]') as HTMLElement;
-    expect(within(mine).getByRole("button", { name: "Your plan" })).toBeDisabled();
+    expect(within(mine).getByText("Current plan")).toBeInTheDocument();
+    const manage = within(mine).getByRole("link", { name: "Manage" });
+    expect(manage).toHaveAttribute("href", "#cr-plan-cancel"); // the running plan's own controls
+    expect(within(mine).queryByRole("button")).toBeNull();
+    expect(document.querySelector("[data-part=plan-balance-only]")).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Cancel at the end of the period" }));
     await waitFor(() => expect(a.cancel).toHaveBeenCalled());
     expect(await screen.findByRole("status")).toHaveTextContent("Your plan runs until the end of the period");
@@ -99,7 +108,12 @@ describe("Your plan on the Billing page", () => {
       ["a cancelled one", balance({ planId: "payg", subscription: { interval: "monthly", status: "cancelled", periodEnd: "2026-11-01", cancelAtPeriodEnd: true } })],
     ])("with %s every plan can be chosen, none is 'yours', and there is nothing to cancel", (_n, b) => {
       draw(b);
-      expect(screen.getByText("You have no plan yet. You pay for the calls you use.")).toBeInTheDocument();
+      expect(screen.getByText("Right now you pay as you go: ₹5 a minute from your balance. Choose a plan to add a business number and included minutes.")).toBeInTheDocument();
+    // the current state is marked on its own line above the cards: balance only, "You are here"
+    const here = document.querySelector("[data-part=plan-balance-only]") as HTMLElement;
+    expect(here).toHaveTextContent("Pay as you go (balance only)");
+    expect(within(here).getByText("You are here")).toBeInTheDocument();
+    expect(document.querySelector("[data-part=plan-current-tag]")).toBeNull();
       expect(screen.getAllByRole("button", { name: "Choose plan" })).toHaveLength(3);
       expect(screen.queryByRole("button", { name: "Cancel at the end of the period" })).toBeNull();
     });

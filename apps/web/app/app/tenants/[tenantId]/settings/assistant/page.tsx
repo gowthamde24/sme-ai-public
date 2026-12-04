@@ -1,12 +1,11 @@
 import { notFound } from "next/navigation";
-import Link from "next/link";
 import type { Metadata } from "next";
 
 import { PageTop } from "@/components/v2/app/parts";
 import { GroupPage, ValueRows, type ValueRow } from "@/components/v2/app/settings-groups/SettingsRows";
 import { AutonomyChoice } from "@/components/v2/app/assistant-autonomy/LazyAutonomyChoice";
 import { AssistantNameCard } from "@/components/v2/app/settings/LazyAssistantNameCard";
-import { link, pageMain, surface } from "@/components/v2/app/ui";
+import { pageMain, surface } from "@/components/v2/app/ui";
 import { BRAND_NAME } from "@/design/brand";
 import { wordsFor } from "@/i18n/app-words";
 import { getWorkspaceProfile } from "@/lib/api/workspace";
@@ -100,7 +99,7 @@ export default async function AssistantGroup({ params }: PageProps<"/app/tenants
   return (
     <main className={pageMain} lang={lang}>
       <PageTop title={words["sg.g.assistant"] ?? "Your assistant"} />
-      <GroupPage words={words} promise={words["sg.p.assistant"] ?? ""} lead={lead} rows={[]} more={more} back={<Link href={`${base}/settings`} className={link}>{words["sg.back"]}</Link>} />
+      <GroupPage words={words} promise={words["sg.p.assistant"] ?? ""} lead={lead} rows={[]} more={more} />
     </main>
   );
 }

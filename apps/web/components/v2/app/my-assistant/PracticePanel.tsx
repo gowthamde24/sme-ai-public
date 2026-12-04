@@ -159,26 +159,27 @@ export function PracticePanel({ words, language, langName, practice, teach, test
         ) : null}
         {practice && !ended && !full ? (
           <form
-            className="flex items-end gap-2"
+            className="flex flex-col"
             onSubmit={(e) => {
               e.preventDefault();
               send();
             }}
           >
-            <div className="min-w-0 flex-1">
-              <label htmlFor="mya-practice-in" className={fieldLabel}>
-                {t("tt.practice.input")}
-              </label>
+            <label htmlFor="mya-practice-in" className={fieldLabel}>
+              {t("tt.practice.input")}
+            </label>
+            {/* the box and the button are ONE row of the same height (the label sits above both): the button never sits lower than the box */}
+            <div className="flex items-stretch gap-2" data-part="practice-row">
               {/* grows with what is typed, up to six lines; Enter sends, Shift+Enter makes a new line */}
               <textarea id="mya-practice-in" ref={input} rows={1} lang={practiceLang} value={text} maxLength={400} disabled={busy} onChange={(e) => setText(e.target.value)} onKeyDown={(e) => {
                 if (e.key !== "Enter" || e.shiftKey || e.nativeEvent.isComposing) return;
                 e.preventDefault();
                 send();
-              }} className={`${fieldTextarea} block resize-none overflow-y-auto`} />
+              }} className={`${fieldTextarea} block min-h-14 min-w-0 flex-1 resize-none overflow-y-auto`} />
+              <button type="submit" disabled={busy || text.trim() === ""} className={`${btnMain} shrink-0 disabled:!border-edge disabled:!bg-surface-2 disabled:!text-muted disabled:!opacity-100`}>
+                {busy ? t("tt.practice.sending") : t("tt.practice.send")}
+              </button>
             </div>
-            <button type="submit" disabled={busy || text.trim() === ""} className={btnQuiet}>
-              {busy ? t("tt.practice.sending") : t("tt.practice.send")}
-            </button>
           </form>
         ) : null}
         {turns.length > 0 ? (

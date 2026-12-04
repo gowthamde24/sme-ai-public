@@ -137,6 +137,10 @@ export const appV4 = (value: string | undefined = process.env.APP_V4): boolean =
 /** The owner's "Place a test call" screen (job test-call, 10 Nov 2026; C1's `POST /calls/place`, PR #434): Owner only, on the Calls page. It places a REAL phone call to a number on the deployment's test list, so it is off unless `1` (staging only; production never sets it). */
 /** Search inside the words said on calls (C1's POST /calls/search; its own switch CALL_SEARCH must be on in the API). `1` = the screen; unset = no link and no page (404). */
 export const callSearchScreens = (value: string | undefined = process.env.CALL_SEARCH_SCREENS): boolean => value === "1";
+/** The Usage page (owner, 5 Dec 2026): what the AI has used today and this month, and the calls and minutes of each team member. Owner and Admin; it works under free early access (it shows no money). `1` = the page and its menu row; `mock` = sample numbers; unset = neither. */
+export const usageScreens = (value: string | undefined = process.env.USAGE_SCREENS): ScreenMode => screenMode(value);
+/** The microphone on every text box (owner, 5 Dec 2026): ONE mic follows the focus into any text field that may have one (the same rule as every dictating field), loaded only after the first focus in a text box. `1` = on; unset = off. Needs app v4 and the workspace's voice setup, as every voice typing does. */
+export const dictationEverywhere = (value: string | undefined = process.env.DICTATION_EVERYWHERE): boolean => value === "1";
 export const testCallScreens = (value: string | undefined = process.env.TEST_CALL_SCREENS): boolean => value === "1";
 /**
  * The two plan tiers (owner decision 4 Nov): AI Workforce = every feature, Lead Desk = every feature except the Lead Finder. What the screens read is lib/plan/tier.ts (`GET /billing/entitlements`, C1's draft in

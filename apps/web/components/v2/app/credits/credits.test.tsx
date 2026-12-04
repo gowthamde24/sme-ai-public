@@ -24,6 +24,19 @@ const words = Object.fromEntries(Object.entries(appDict("en") as Record<string, 
 const OPTIONS: TopupOptions = { gstPercent: 18, customMin: 100, customMax: 100000, mode: "fake", checkoutReady: true, presets: [500, 1000, 2000, 5000].map((r) => ({ addedPaise: r * 100, gstPaise: r * 18, totalPaise: r * 118, addedText: `₹${r.toLocaleString("en-IN")}`, gstText: "", totalText: "" })) };
 const ORDER: Order = { mode: "fake", provider: "fake", paymentSessionId: null, orderId: "order_1", keyId: null, amountPaise: 118000, addedText: "₹1,000", gstText: "₹180", totalText: "₹1,180", name: "Shop", description: "Credits" };
 
+describe("Add credits: the sheet can always be left (owner, 5 Dec 2026: no trapped dialogs)", () => {
+  it("Escape closes the sheet; so does its Close button", () => {
+    render(<AddCredits options={OPTIONS} words={words} actions={{ create: vi.fn(), confirm: vi.fn(), fail: vi.fn() }} />);
+    fireEvent.click(screen.getByRole("button", { name: "Add credits" }));
+    expect(screen.getByRole("dialog")).toBeInTheDocument();
+    fireEvent.keyDown(document, { key: "Escape" });
+    expect(screen.queryByRole("dialog")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Add credits" }));
+    fireEvent.click(screen.getAllByRole("button", { name: "Close" })[0]);
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
+});
+
 describe("Add credits", () => {
   it("shows credits, GST and the total as three lines for the chosen amount, and says it is a test", () => {
     render(<AddCredits options={OPTIONS} words={words} actions={{ create: vi.fn(), confirm: vi.fn(), fail: vi.fn() }} />);

@@ -40,6 +40,8 @@ export function PlanCard({ pricing, balance, owner, words, actions, detailsHref 
   const [waiting, setWaiting] = React.useState<{ planId: string; planName: string; orderId: string; provider: "cashfree" | "fake"; /** what the payment window said when it did not say "paid" */ closed: "closed" | "failed" | null; hold: boolean } | null>(null);
   /** The same for a CHANGE of a running plan. While either one may have taken money (`hold`), no other plan can be bought. */
   const [changing, setChanging] = React.useState<{ planName: string; orderId: string; paymentId: string; signature: string; paid: boolean; hold: boolean } | null>(null);
+  // what a balance-only workspace pays per minute, in the API's own words (null when it does not say)
+  const payRate = pricing.plans.find((p) => p.rateText)?.rateText ?? null;
   const currentName = noPlan ? null : (pricing.plans.find((p) => p.id === current)?.name ?? balance?.planName ?? null);
   const begin = async (w: Omit<NonNullable<typeof waiting>, "hold">) => {
     const { closed } = w;
@@ -116,24 +118,40 @@ export function PlanCard({ pricing, balance, owner, words, actions, detailsHref 
   };
   return (
     <Card data-part="plan" aria-labelledby="cr-plan" headingId="cr-plan" title={t("cr.plan.title")}>
-      <p className="m-0 text-[15px] text-ink" data-part="plan-current">
-        {currentName ? t("cr.plan.current", { plan: currentName }) : t("cr.plan.none")}
+      <p id="cr-plan-current" className="m-0 text-[15px] text-ink" data-part="plan-current">
+        {currentName ? t("cr.plan.current", { plan: currentName }) : noPlan ? t(payRate ? "cr.plan.payg" : "cr.plan.payg.norate", { rate: payRate ?? "" }) : t("cr.plan.none")}
         {sub ? ` · ${sub.cancelAtPeriodEnd ? t("cr.plan.ends", { date: sub.periodEnd ?? "" }) : t("cr.plan.renews", { date: sub.periodEnd ?? "" })}` : ""}
       </p>
+      {noPlan ? (
+        <p className="m-0 mt-3 flex flex-wrap items-center gap-2 text-[15px] font-semibold text-ink" data-part="plan-balance-only">
+          {t("cr.plan.balanceonly")}
+          <span data-part="plan-here" className="rounded border border-ink px-1.5 py-0.5 text-xs font-bold">{t("cr.plan.here")}</span>
+        </p>
+      ) : null}
       <ul className="m-0 mt-3 grid list-none gap-3 p-0 md:grid-cols-3">
         {pricing.plans.map((p) => {
           const mine = p.id === current;
           return (
             <li key={p.id} data-plan={p.id} className={`flex flex-col gap-1 rounded-xl border p-4 ${mine ? "border-ink" : "border-line"}`}>
-              <h3 className="m-0 text-lg font-bold text-ink">{p.name}</h3>
+              <h3 className="m-0 flex flex-wrap items-center gap-2 text-lg font-bold text-ink">
+                {p.name}
+                {mine ? <span data-part="plan-current-tag" className="rounded border border-ink px-1.5 py-0.5 text-xs font-bold">{t("cr.plan.tag")}</span> : null}
+              </h3>
               <p className="m-0 font-display text-2xl font-extrabold text-ink">{p.monthlyText}</p>
               {pricing.gstText ? <p className="m-0 text-sm text-muted">{pricing.gstText}</p> : null}
               <p className="m-0 mt-1 text-[15px] text-ink">{p.includedMinutes ? t("cr.plan.minutes", { n: p.includedMinutes }) : p.rateText ?? ""}</p>
               {p.includedMinutes && p.rateText ? <p className="m-0 text-sm text-muted">{p.rateText}</p> : null}
               {owner ? (
-                <button type="button" disabled={mine || busy !== null || Boolean(waiting?.hold || changing?.hold)} onClick={() => void choose(p.id, p.name)} className={`mt-3 ${mine ? btnQuiet : btnMain}`} data-part="choose-plan">
-                  {mine ? t("cr.plan.yours") : busy === p.id ? t("cr.plan.opening") : t("cr.plan.choose")}
-                </button>
+                mine ? (
+                  // the running plan's own controls are the renewal line at the top and "Cancel at the end of the period" below: Manage goes to them (no money moves here)
+                  <a href={sub && !sub.cancelAtPeriodEnd ? "#cr-plan-cancel" : "#cr-plan-current"} className={`mt-3 ${btnQuiet}`} data-part="manage-plan">
+                    {t("cr.plan.manage")}
+                  </a>
+                ) : (
+                  <button type="button" disabled={busy !== null || Boolean(waiting?.hold || changing?.hold)} onClick={() => void choose(p.id, p.name)} className={`mt-3 ${btnMain}`} data-part="choose-plan">
+                    {busy === p.id ? t("cr.plan.opening") : t("cr.plan.choose")}
+                  </button>
+                )
               ) : null}
             </li>
           );
@@ -141,7 +159,7 @@ export function PlanCard({ pricing, balance, owner, words, actions, detailsHref 
       </ul>
       {owner ? <NoRefundLine words={words} className="mt-3" /> : null}
       {owner && sub && !sub.cancelAtPeriodEnd ? (
-        <p className="m-0 mt-3">
+        <p id="cr-plan-cancel" className="m-0 mt-3">
           <button type="button" disabled={busy !== null} onClick={() => void cancel()} className={btnQuiet} data-part="cancel-plan">
             {t("cr.plan.cancel")}
           </button>

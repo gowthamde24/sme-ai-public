@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { NO_COUNTS } from "@/lib/nav-counts";
 
 import { NavGroups } from "./NavGroups";
-import { menuGroups, menuGroupsV4D, type PackFrame } from "./nav";
+import { menuGroups, type PackFrame } from "./nav";
 
 const T = "22222222-2222-2222-2222-222222222222";
 const TEXTILES: PackFrame = { name: "Textiles", accent: "rose_silk", validated: true, coreTab: "quotes", modules: ["today", "enquiries", "quotes", "orders", "visits", "office", "contacts", "catalogue", "inbox", "reports", "integrations", "lead_finder"], labels: {} };
@@ -36,18 +36,6 @@ describe("NavGroups (sidebar v2)", () => {
     expect(badge("m-calls")).toBeNull();
     expect(badge("m-leads")).toBeNull();
   });
-  it("the desktop menu of app v4 (owner, 7 Nov): small headings that never fold, and the design's chips: numbers, a dot for a live call, \"N new\" for the Lead Finder; none for a 0 or a null", () => {
-    const groups = menuGroupsV4D("owner", TEXTILES);
-    render(<NavGroups design groups={groups} tenantId={T} activeItemId="m-today" counts={COUNTS} />);
-    expect(screen.queryByRole("button")).toBeNull(); // no folding
-    expect(screen.getByRole("group", { name: "Customers" })).toBeInTheDocument();
-    expect([badge("m-today"), badge("m-leads"), badge("m-chats"), badge("m-calls"), badge("m-quotes"), badge("v4d-finder"), badge("m-aiteam"), badge("m-orders"), badge("m-reports"), badge("settings")]).toEqual(["5", "12", "2", "1 live", "1", "2 new", "4 working", null, null, null]);
-    expect(document.querySelector('[data-nav-badge="m-calls"] .sr-only')?.textContent).toBe("1 live"); // the dot says it in words for a screen reader
-    expect(document.querySelector('[data-nav-badge="m-calls"]')?.querySelector('[aria-hidden="true"]')).not.toBeNull();
-    cleanup();
-    render(<NavGroups design groups={groups} tenantId={T} activeItemId="m-today" counts={{ ...COUNTS, liveCalls: 0, newLeads: null, prospectsNeedingOwner: 0 }} />);
-    expect([badge("m-calls"), badge("m-leads"), badge("v4d-finder")]).toEqual([null, null, null]);
-  });
   it("a heading folds its group (remembered), but never the group of the current page", () => {
     const { unmount } = render(<NavGroups groups={menuGroups("owner", TEXTILES)} tenantId={T} activeItemId="m-today"  />);
     const business = screen.getByRole("group", { name: "Business" });
@@ -67,5 +55,45 @@ describe("NavGroups (sidebar v2)", () => {
     expect(screen.getByRole("link", { name: /Campus visits/ })).toHaveAttribute("title", "Campus visits");
     expect(screen.queryByRole("button", { name: "Sell" })).toBeNull();
     expect(document.querySelector('[data-nav-badge="m-visits"]')).toHaveTextContent("2 today");
+  });
+});
+
+describe("the design menu's sections fold (owner 5 Dec 2026): a chevron on the section name, no boxes", () => {
+  const groups = [
+    { id: "d-main", label: "", items: [{ id: "v6-today", label: "Today", icon: "today", path: "", roles: [] }] },
+    { id: "d-results", label: "Results", items: [{ id: "v6-leads", label: "Leads", icon: "leads", path: "/leads", roles: [] }] },
+    { id: "d-calling", label: "Calling", items: [{ id: "v6-calls", label: "Calls", icon: "calls", path: "/calls", roles: [] }] },
+  ] as never;
+  const draw = (active: string, collapsed = false) => render(<NavGroups design groups={groups} tenantId="t1" activeItemId={active} labels={{}} collapsed={collapsed} />);
+  const head = (name: string) => screen.getByRole("button", { name }) as HTMLButtonElement;
+  it("every NAMED section has a button with aria-expanded (open to begin with); the top group has none; there are no boxes", () => {
+    const { container } = draw("v6-today");
+    expect(head("Results").getAttribute("aria-expanded")).toBe("true");
+    expect(head("Calling").getAttribute("aria-expanded")).toBe("true");
+    expect(container.querySelectorAll('[data-part="nav-fold"]')).toHaveLength(2);
+    expect(container.querySelector("[data-boxed]")).toBeNull();
+    expect(container.querySelector('[data-nav-group="d-results"]')!.className).not.toContain("border");
+  });
+  it("pressing the name folds the rows away and opens them again; the choice is kept in this browser", () => {
+    draw("v6-today");
+    fireEvent.click(head("Results"));
+    expect(head("Results").getAttribute("aria-expanded")).toBe("false");
+    expect(document.querySelector('[data-nav-row="v6-leads"]')).toBeNull();
+    expect(document.querySelector('[data-nav-row="v6-calls"]')).not.toBeNull(); // the other section stays
+    expect(window.localStorage.getItem("sme_nav_folded")).toContain("d-results");
+    fireEvent.click(head("Results"));
+    expect(head("Results").getAttribute("aria-expanded")).toBe("true");
+    expect(document.querySelector('[data-nav-row="v6-leads"]')).not.toBeNull();
+  });
+  it("the section that holds the current page never folds away", () => {
+    draw("v6-leads");
+    fireEvent.click(head("Results"));
+    expect(document.querySelector('[data-nav-row="v6-leads"]')).not.toBeNull();
+    expect(document.querySelector('[data-nav-row="v6-leads"][aria-current="page"]')).not.toBeNull();
+  });
+  it("in the collapsed 72 px rail there are no buttons (a hairline between groups)", () => {
+    const { container } = draw("v6-today", true);
+    expect(container.querySelector('[data-part="nav-fold"]')).toBeNull();
+    expect(container.querySelector("hr")).not.toBeNull();
   });
 });

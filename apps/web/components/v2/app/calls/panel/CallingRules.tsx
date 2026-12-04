@@ -1,3 +1,5 @@
+import { ChevronDown } from "lucide-react";
+
 import { makeT, type Words } from "../../words";
 import { cardBox } from "../../Card";
 
@@ -18,8 +20,15 @@ export function CallingRules({ words, open = true }: { words: Words; open?: bool
       <details open={open} className="group">
         <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 py-1 [&::-webkit-details-marker]:hidden">
           <h2 className="m-0 min-w-0 font-display text-[17px] font-extrabold text-ink">{t("calling.rules.title")}</h2>
-          <span data-part="rules-read" className="shrink-0 text-sm font-semibold text-muted group-open:hidden">
-            {t("calling.rules.read")}
+          {/* the label says what pressing does: "Read the six rules" when folded, "Hide the six rules" when open (a native <details>: Enter and Space work, a screen reader says expanded or collapsed) */}
+          <span className="inline-flex shrink-0 items-center gap-1.5 text-sm font-semibold text-muted">
+            <span data-part="rules-read" className="group-open:hidden">
+              {t("calling.rules.read")}
+            </span>
+            <span data-part="rules-hide" className="hidden group-open:inline">
+              {t("calling.rules.hide")}
+            </span>
+            <ChevronDown aria-hidden="true" className="size-4 transition-transform group-open:rotate-180" />
           </span>
         </summary>
         <ol role="list" className="m-0 mt-1 list-none p-0">

@@ -70,7 +70,7 @@ export function LowStock({ items, canCount, base, count, words, countsAvailable 
                   {t("ls.how_many")}
                   <input inputMode="numeric" value={value} onChange={(e) => setValue(e.target.value)} className={`${fieldInput} w-28`} maxLength={7} />
                 </label>
-                <button type="submit" disabled={busy} className={btnMain}>
+                <button type="submit" disabled={busy} className={`${btnMain} !min-h-12`}>
                   {busy ? t("ls.saving") : t("ls.save")}
                 </button>
                 {i.quantity !== null ? (

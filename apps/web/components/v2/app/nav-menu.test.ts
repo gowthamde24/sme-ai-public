@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { FOOT, MENU, MENU_GROUPS, NAV, activeMenuId, hrefOf, menuBar, menuGroups, menuGroupsV6, menuItemId, menuOfPage, tabsOf, type PackFrame, type Role } from "./nav";
+import { FOOT, MENU, MENU_GROUPS, NAV, activeMenuId, hrefOf, menuBar, menuGroups, menuGroupsV6, activeV6Id, menuItemId, menuOfPage, tabsOf, type PackFrame, type Role } from "./nav";
 
 const T = "22222222-2222-2222-2222-222222222222";
 const ROLES: Role[] = ["owner", "admin", "sales", "viewer"];
@@ -142,6 +142,30 @@ describe("the parts that need a feature flag (night 4: Lead Desk, Ask your assis
   });
 });
 
+describe("Usage and Billing (owner, 5 Dec 2026; planner: both rows once paid plans start)", () => {
+  const ids = (role: "owner" | "admin" | "sales", view: PackFrame) => menuGroupsV6(role, view).flatMap((g) => g.items).map((i) => i.id);
+  it("Usage is offered to the owner and the admin whenever its feature is on, with early access on or off; never to sales", () => {
+    for (const early of [[], ["early_access"]]) {
+      expect(ids("owner", { ...TEXTILES, features: ["usage", ...early] })).toContain("v6-usage");
+      expect(ids("admin", { ...TEXTILES, features: ["usage", ...early] })).toContain("v6-usage");
+      expect(ids("sales", { ...TEXTILES, features: ["usage", ...early] })).not.toContain("v6-usage");
+    }
+    expect(ids("owner", { ...TEXTILES, features: [] })).not.toContain("v6-usage");
+  });
+  it("Billing is offered only while early access is OFF; when it ends (paid plans, Feb 2027) the menu has BOTH a Usage row and a Billing row", () => {
+    expect(ids("owner", { ...TEXTILES, features: ["usage", "early_access"] })).not.toContain("v6-billing");
+    const both = ids("owner", { ...TEXTILES, features: ["usage"] });
+    expect(both).toContain("v6-usage");
+    expect(both).toContain("v6-billing");
+  });
+  it("both sit in the Setup group, Usage first", () => {
+    const setup = menuGroupsV6("owner", { ...TEXTILES, features: ["usage"] }).find((g) => g.items.some((i) => i.id === "v6-usage"));
+    const order = (setup?.items ?? []).map((i) => i.id);
+    expect(order.indexOf("v6-usage")).toBeGreaterThan(-1);
+    expect(order.indexOf("v6-usage")).toBeLessThan(order.indexOf("v6-billing"));
+  });
+});
+
 describe("free early access: the Billing row (owner's launch scope, 18 Nov)", () => {
   const ids = (view: PackFrame) => menuGroupsV6("owner", view).flatMap((g) => g.items).map((i) => i.id);
   it("is in the v6 menu, and is not offered when the feature early_access is on", () => {
@@ -161,7 +185,7 @@ describe("What you sell replaces Catalogue (planner, 19 Nov; JOBS on only)", () 
   it("JOBS on: What you sell takes the Catalogue's place in the Setup group, and goes to its own page", () => {
     const groups = menuGroupsV6("owner", view(["jobs"]));
     const setup = groups.find((g) => g.id === "d-setup")!.items.map((i) => i.id);
-    expect(setup).toEqual(["v6-sell", "v6-phone", "v6-billing", "v6-settings"]);
+    expect(setup).toEqual(["v6-sell", "v6-connectors", "v6-phone", "v6-billing", "v6-settings"]);
     const sell = groups.flatMap((g) => g.items).find((i) => i.id === "v6-sell")!;
     expect(sell.label).toBe("What you sell");
     expect(sell.path).toBe("/what-you-sell");
@@ -184,5 +208,24 @@ describe("Jobs replaces Office / AI team (planner, 19 Nov; JOBS on only)", () =>
     expect(on.find((i) => i.id === "v6-jobs")?.label).toBe("AI Team");
     expect(on.find((i) => i.id === "v6-myassistant")?.members ?? []).not.toContain("office");
     expect(menuGroups("owner", view(["jobs"])).flatMap((g) => g.items).find((i) => i.id === "m-aiteam")).toBeUndefined();
+  });
+});
+
+describe("ONE Connectors row (owner 5 Dec 2026): every old address still lights it", () => {
+  const view = { modules: ["enquiries", "inbox", "reports", "lead_finder", "integrations"], features: ["app_v4", "outreach", "leads", "connectors", "developers", "jobs", "campaigns_all", "instant_leads"] } as unknown as Parameters<typeof menuGroupsV6>[1];
+  const groups = menuGroupsV6("owner", view);
+  it.each([["/connectors", "v6-connectors"], ["/lead-sources", "v6-connectors"], ["/integrations/whatsapp", "v6-connectors"], ["/developers", "v6-connectors"], ["/instant-leads", "v6-instant"], ["/phone-number", "v6-phone"]])("%s lights %s", (rest, row) => {
+    expect(activeV6Id(groups, `/app/tenants/${T}${rest}`, null)).toBe(row);
+  });
+  it("Connectors sits in Setup after What you sell; Instant leads keeps only its own pages; there is no Developers row", () => {
+    const setup = groups.find((g) => g.id === "d-setup")!.items.map((i) => i.id);
+    expect(setup.indexOf("v6-connectors")).toBe(setup.indexOf("v6-sell") + 1);
+    expect(groups.flatMap((g) => g.items).find((i) => i.id === "v6-instant")!.members).toEqual(["instant-activity", "instant-queue", "leadreport"]);
+    expect(groups.flatMap((g) => g.items).map((i) => i.id)).not.toContain("v6-developers");
+  });
+  it("Connectors has its own icon (the link), not the plug that Instant leads keeps", () => {
+    const items = groups.flatMap((g) => g.items);
+    expect(items.find((i) => i.id === "v6-connectors")!.icon).toBe("sources");
+    expect(items.find((i) => i.id === "v6-instant")!.icon).toBe("integrations");
   });
 });

@@ -234,6 +234,34 @@ describe("the conversation", () => {
     expect(screen.getByText("Your role cannot send replies.")).toBeInTheDocument();
     expect(screen.getByPlaceholderText("Type your message to Ravi…")).toHaveValue("Hello");
   });
+  it("the reply box folds to one bar and opens again (owner 5 Dec 2026): a chevron header with aria-expanded, remembered in this browser, a draft keeps it open", async () => {
+    window.localStorage.removeItem("sme.chat.composer");
+    render(convo());
+    const toggle = () => document.querySelector('[data-part="composer-toggle"]') as HTMLButtonElement;
+    const body = () => document.querySelector('[data-part="composer-body"]') as HTMLElement;
+    expect(toggle().getAttribute("aria-expanded")).toBe("true");
+    expect(body().className).not.toContain("hidden");
+    expect(toggle().textContent).toContain("Hide");
+    fireEvent.click(toggle());
+    expect(toggle().getAttribute("aria-expanded")).toBe("false");
+    expect(body().className).toContain("hidden");
+    expect(toggle().textContent).toContain("Write a message");
+    expect(window.localStorage.getItem("sme.chat.composer")).toBe("closed");
+    expect(document.querySelector('[data-part="composer-body"] textarea')).not.toBeNull(); // still mounted: a draft and the dictation target survive a fold
+    fireEvent.click(toggle());
+    expect(toggle().getAttribute("aria-expanded")).toBe("true");
+    expect(window.localStorage.getItem("sme.chat.composer")).toBe("open");
+  });
+  it("a folded reply box stays folded after a reload; typing a draft opens it", async () => {
+    window.localStorage.setItem("sme.chat.composer", "closed");
+    render(convo());
+    const toggle = () => document.querySelector('[data-part="composer-toggle"]') as HTMLButtonElement;
+    await waitFor(() => expect(toggle().getAttribute("aria-expanded")).toBe("false"));
+    const box = document.querySelector('[data-part="composer-body"] textarea') as HTMLTextAreaElement;
+    fireEvent.change(box, { target: { value: "Hello" } });
+    await waitFor(() => expect(toggle().getAttribute("aria-expanded")).toBe("true"));
+    window.localStorage.removeItem("sme.chat.composer");
+  });
   it("Sales sees the waiting reply but cannot send it; Viewer-like people get no composer", () => {
     render(convo({ canDecide: false, canReply: true }));
     const card = document.querySelector('[data-part="reply-ready"]') as HTMLElement;
@@ -473,6 +501,15 @@ const TL = parseTimeline({
 });
 describe("the customer card", () => {
   const card = (over: Partial<React.ComponentProps<typeof CustomerCard>> = {}) => render(<CustomerCard words={W} base={BASE} now={NOW} backHref={`${BASE}/chats/${L1}`} leadId={L1} name="Ravi Kumar" head={HEAD} timeline={TL.items} source="WhatsApp" approve={async () => decision("Approved.")} {...over} />);
+  it("History can be folded (owner 5 Dec 2026): a native details section, open to begin with, its heading is the summary", () => {
+    card();
+    const d = document.querySelector('details[data-part="chat-history"]') as HTMLDetailsElement;
+    expect(d).not.toBeNull();
+    expect(d.open).toBe(true);
+    expect(d.querySelector("summary h3")).toHaveTextContent("History");
+    d.open = false;
+    expect(d.open).toBe(false);
+  });
   it("name, where from, interested in, how many, budget, event", () => {
     card();
     const c = document.querySelector('[data-chat="customer"]') as HTMLElement;

@@ -10,7 +10,7 @@ import { MoreSheet } from "./LazyMoreSheet";
 import { ownWords, rowWord } from "./NavGroups";
 import { word, withPackWords, type Labels } from "./labels";
 import { barNumber } from "./nav-badges";
-import { ADMINS, WRITERS, activeV6Id, hrefOf, menuBar, menuGroupsV4, menuGroups, menuGroupsV6 } from "./nav";
+import { ADMINS, WRITERS, activeV6Id, hrefOf, menuBar, menuGroups, menuGroupsV6 } from "./nav";
 import { useNavCounts } from "./use-nav-counts";
 import { useWorkspace, type Membership } from "./use-workspace";
 
@@ -35,7 +35,7 @@ export function shortcutsOf(role: string, modules: readonly string[]): { id: "re
 }
 
 export function TabBar({ memberships, labels: given_labels, frame: given, email, signOut, mark: accountMark }: { memberships: readonly Membership[]; labels?: Labels; frame: FrameData; email: string | null; signOut: () => Promise<void>; /** The round mark, drawn by the server (the person's picture over their letters, or the letters of the e-mail address). */ mark: ReactNode }) {
-  const { current, pathname, tab, activeMenu, activeV4 } = useWorkspace(memberships);
+  const { current, pathname, tab, activeMenu } = useWorkspace(memberships);
   const frame = useFrameData(given);
   const labels = withPackWords(given_labels, frame.pack);
   const [open, setOpen] = useState(false);
@@ -53,15 +53,13 @@ export function TabBar({ memberships, labels: given_labels, frame: given, email,
   }, []);
   const counts = useNavCounts(current?.id ?? null);
   if (!current) return null;
-  // app v4: the bar is the five groups and there is no "More" (⌘K reaches every page; the person and Sign out are in the top bar)
   // design system v6 (owner, 13 Nov 2026): the bar is Today, Calls, Chats, Leads and More (My assistant, Campaigns, Reports, Catalogue, Phone numbers, Billing); never AI team, Sales or Customers
   const v6 = frame.ds === true ? menuGroupsV6(current.role, frame.pack) : null;
   const v6Items = v6?.flatMap((g) => g.items) ?? [];
-  const v4 = frame.v4 === true && !v6;
-  const tabs = v6 ? (frame.jobs === true ? V6_BAR_JOBS : V6_BAR).map((id) => v6Items.find((i) => i.id === id)).filter((i): i is NonNullable<typeof i> => i !== undefined) : v4 ? (menuGroupsV4(current.role, frame.pack)[0]?.items ?? []) : menuBar(current.role, frame.pack);
-  const activeId = v6 ? activeV6Id(v6, pathname, tab) : v4 ? activeV4 : activeMenu;
+  const tabs = v6 ? (frame.jobs === true ? V6_BAR_JOBS : V6_BAR).map((id) => v6Items.find((i) => i.id === id)).filter((i): i is NonNullable<typeof i> => i !== undefined) : menuBar(current.role, frame.pack);
+  const activeId = v6 ? activeV6Id(v6, pathname, tab) : activeMenu;
   // the More sheet: every other row, in its groups (Overview's "Talk to assistant" too: the orb is on every page, but a word helps)
-  const rest = (v6 ?? (v4 ? [] : menuGroups(current.role, frame.pack)))
+  const rest = (v6 ?? menuGroups(current.role, frame.pack))
     .map((g) => ({ ...g, items: g.items.filter((i) => !tabs.some((t) => t.id === i.id)) }))
     .filter((g) => g.items.length > 0);
   const moreOn = activeId ? rest.some((g) => g.items.some((i) => i.id === activeId)) : false;
@@ -69,7 +67,7 @@ export function TabBar({ memberships, labels: given_labels, frame: given, email,
   const own = ownWords(frame.pack, given_labels);
   return (
     <>
-      <nav aria-label={word(labels, "frame.menu.quick", "Quick menu")} className={`v2-glass grid border-t border-line pb-[env(safe-area-inset-bottom)] ${COLS[tabs.length + (v4 ? 0 : 1)] ?? "grid-cols-6"}`}>
+      <nav aria-label={word(labels, "frame.menu.quick", "Quick menu")} className={`v2-glass grid border-t border-line pb-[env(safe-area-inset-bottom)] ${COLS[tabs.length + 1] ?? "grid-cols-6"}`}>
         {tabs.map((i) => {
           const on = activeId === i.id;
           const n = barNumber(i.count, counts, frame.waiting);
@@ -79,12 +77,6 @@ export function TabBar({ memberships, labels: given_labels, frame: given, email,
               {on ? mark : null}
               <span className="relative">
                 <NavIcon name={i.icon} className="size-6" />
-                {v4 && (i.id === "calls" || i.id === "v4-customers") && (counts.liveCalls ?? 0) > 0 ? (
-                  <span data-bar-live={i.id} className="absolute -left-1 -top-1">
-                    <span aria-hidden="true" className="lv-dot block" />
-                    <span className="sr-only">{word(labels, "frame.live.aria", "Live call")}</span>
-                  </span>
-                ) : null}
                 {n !== null ? (
                   <span data-bar-badge={i.id} className="absolute -right-2.5 -top-1.5 grid min-w-5 place-items-center rounded bg-brand px-1 text-xs font-semibold leading-5 text-on-brand">
                     <span className="sr-only">{text}: </span>
@@ -96,7 +88,7 @@ export function TabBar({ memberships, labels: given_labels, frame: given, email,
             </Link>
           );
         })}
-        {v4 ? null : (
+        {(
           <button ref={moreRef} type="button" onClick={() => setOpen(true)} aria-haspopup="dialog" aria-expanded={open} data-bar-tab="more" className={`${cell} ${moreOn ? "text-brand-text" : "text-muted"}`}>
             {moreOn ? mark : null}
             <SpriteIcon id="menu" className="size-6" />
@@ -104,7 +96,7 @@ export function TabBar({ memberships, labels: given_labels, frame: given, email,
           </button>
         )}
       </nav>
-      {open && !v4 ? (
+      {open ? (
         <MoreSheet current={current} memberships={memberships} email={email} signOut={signOut} accountMark={accountMark} labels={labels} rest={rest} activeMenu={activeMenu} waiting={frame.waiting} counts={counts} own={own} onClose={close} balanceBox={v6 ? { balance: frame.balance ?? null } : null} hideMoney={frame.earlyAccess === true} shortcuts={v6 ? shortcutsOf(current.role, frame.pack?.modules ?? []) : []} />
       ) : null}
     </>

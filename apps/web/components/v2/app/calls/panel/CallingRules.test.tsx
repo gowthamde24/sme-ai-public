@@ -1,4 +1,4 @@
-import { cleanup, render, screen, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 
 import { appDict } from "@/i18n/app";
@@ -33,7 +33,7 @@ describe("CallingRules: one block, one set of words, four languages", () => {
   it("the pages ask the store for ONLY the calling.rules. prefix, and the block has no word of its own", () => {
     const words = wordsFor("en", ["calling.rules."]);
     expect(Object.keys(words).every((k) => k.startsWith("calling.rules."))).toBe(true);
-    expect(Object.keys(words)).toHaveLength(9);
+    expect(Object.keys(words)).toHaveLength(10);
   });
 
   it("folded, the summary says 'Read the six rules' (and the rules are still in the page); open, the summary is just the heading", () => {
@@ -45,4 +45,34 @@ describe("CallingRules: one block, one set of words, four languages", () => {
     rerender(<CallingRules words={words} open />);
     expect((container.querySelector("details") as HTMLDetailsElement).open).toBe(true);
   });
+
+  it("opened by pressing the summary, it can be closed by pressing it again, and the summary says what pressing does (Read ... when folded, Hide ... when open)", () => {
+    const words = wordsFor("en", ["calling.rules."]);
+    const { container } = render(<CallingRules words={words} open={false} />);
+    const details = container.querySelector("details") as HTMLDetailsElement;
+    const summary = container.querySelector("summary") as HTMLElement;
+    // both labels are in the summary; the folded/open look decides which shows (group-open:)
+    const read = summary.querySelector("[data-part=rules-read]") as HTMLElement;
+    const hide = summary.querySelector("[data-part=rules-hide]") as HTMLElement;
+    expect(read).toHaveTextContent("Read the six rules");
+    expect(hide).toHaveTextContent("Hide the six rules");
+    expect(read.className).toContain("group-open:hidden");
+    expect(hide.className).toContain("hidden");
+    expect(hide.className).toContain("group-open:inline");
+    fireEvent.click(summary);
+    expect(details.open).toBe(true);
+    fireEvent.click(summary);
+    expect(details.open).toBe(false);
+    // the summary is the native disclosure button: reachable by keyboard, announced as expanded or collapsed
+    expect(summary.tagName).toBe("SUMMARY");
+    expect(summary.getAttribute("tabindex")).not.toBe("-1");
+  });
+
+  for (const lang of ["te", "hi", "kn"] as const) {
+    it(`${lang}: the 'hide' words exist in the language's own script`, () => {
+      const hideWord = (appDict(lang) as Record<string, string>)["calling.rules.hide"];
+      expect(hideWord).not.toBe((appDict("en") as Record<string, string>)["calling.rules.hide"]);
+      expect(hideWord).toMatch(lang === "te" ? /[ఀ-౿]/ : lang === "hi" ? /[ऀ-ॿ]/ : /[ಀ-೿]/);
+    });
+  }
 });
