@@ -1,0 +1,241 @@
+"""Connect with Zoho (app/crm_push/oauth_connect.py): the signed state, the consent address, the callback that parks the grant, the ticket that saves it, and every way it can fail, with a FAKE Zoho. Nothing
+here touches the real Zoho (PROVIDER-WAITING: our client is not registered)."""
+
+# ruff: noqa: E501
+
+from __future__ import annotations
+
+import json
+import uuid
+from typing import Any
+from urllib.parse import parse_qs, urlsplit
+
+import pytest
+from pydantic import SecretStr
+
+from app.config import Settings
+from app.crm_push.adapters.base import Outcome
+from app.crm_push.adapters.oauth import ZohoCrm
+from app.crm_push.oauth_connect import OAuthConnect, Signer, ZohoProvider
+from app.crm_push.registry import build_registry, describe
+from app.crm_push.service import CrmPush, read_creds
+from app.crm_push.wiring import _oauth
+from app.google_calendar.state import StateSigner
+from app.workspace_secrets import FakeSecretStore
+from tests.fakes import TENANT_A, auth, make_client
+from tests.test_crm_push import BASE, FakeHttp, FakeRepo, call_record, ok
+
+KEY = b"k" * 32
+REDIRECT = "https://api.example.test/v1/integrations/crm/zoho_crm/callback"
+WEB = "https://app.example.test"
+REFRESH = "1000.refresh-token-0123456789abcdef.0123456789"
+GRANT = {"access_token": "1000.access", "refresh_token": REFRESH, "api_domain": "https://www.zohoapis.in", "token_type": "Bearer", "expires_in": 3600}
+
+
+class Clock:
+    def __init__(self) -> None:
+        self.now = 1_800_000_000.0
+
+    def __call__(self) -> float:
+        return self.now
+
+
+def world(*, registered: bool = True, grant: Any = None, clock: Clock | None = None) -> tuple[Any, FakeRepo, FakeSecretStore, FakeHttp, OAuthConnect | None, Clock]:
+    clock = clock or Clock()
+    repo, store = FakeRepo(), FakeSecretStore()
+    http = FakeHttp((r"POST https://accounts\.zoho\.in/oauth/v2/token", ok(GRANT if grant is None else grant)), (r"POST https://accounts\.zoho\.com/oauth/v2/token", ok(GRANT)))
+    settings = Settings(crm_push_zoho_client_id="1000.CLIENTID" if registered else None, crm_push_zoho_client_secret=SecretStr("client-secret-0123456789") if registered else None)
+    service = CrmPush(repo, store, build_registry(settings), http=http)
+    oauth = OAuthConnect(store, Signer(KEY, clock=clock), {"zoho_crm": ZohoProvider("1000.CLIENTID", "client-secret-0123456789")}, http, redirect_base="https://api.example.test", web_base=WEB, clock=clock) if registered else None
+    service.oauth = oauth
+    client, _ = make_client(crm_push=service)
+    return client, repo, store, http, oauth, clock
+
+
+def start(client: Any, user: str = "a_owner") -> Any:
+    return client.post(f"{BASE}/zoho_crm/connect/start", headers=auth(user))
+
+
+def state_of(response: Any) -> str:
+    return str(parse_qs(urlsplit(response.json()["authorize_url"]).query)["state"][0])
+
+
+def callback(client: Any, **params: str) -> Any:
+    return client.get("/v1/integrations/crm/zoho_crm/callback", params=params, follow_redirects=False)
+
+
+def where(response: Any) -> tuple[str, dict[str, str]]:
+    parts = urlsplit(response.headers["location"])
+    return parts.scheme + "://" + parts.netloc + parts.path, {k: v[0] for k, v in parse_qs(parts.query).items()}
+
+
+# ============================================================================ the card
+def test_the_card_needs_setup_by_us_until_our_client_is_registered_and_then_offers_connect_without_any_secret() -> None:
+    plain = build_registry(Settings())["zoho_crm"]
+    assert describe(plain, None)["state"] == "needs_setup" and "oauth" not in describe(plain, None)
+    registered = build_registry(Settings(crm_push_zoho_client_id="1000.CLIENTID", crm_push_zoho_client_secret=SecretStr("client-secret-0123456789")))["zoho_crm"]
+    card = describe(registered, None)
+    assert card["state"] == "not_connected" and card["oauth"] == {"start": True} and card["credentials"] == []
+    assert "client-secret" not in json.dumps(card) and "CLIENTID" not in json.dumps(card)
+    assert describe(build_registry(Settings())["salesforce"], None)["state"] == "needs_setup", "Salesforce is not part of this step"
+
+
+# ============================================================================ start
+def test_start_gives_zohos_consent_address_with_a_signed_state_for_this_workspace_and_person() -> None:
+    client, _, _, _, oauth, clock = world()
+    got = start(client)
+    assert got.status_code == 200
+    url = urlsplit(got.json()["authorize_url"])
+    q = {k: v[0] for k, v in parse_qs(url.query).items()}
+    assert (url.scheme, url.netloc, url.path) == ("https", "accounts.zoho.com", "/oauth/v2/auth")
+    assert q["client_id"] == "1000.CLIENTID" and q["response_type"] == "code" and q["access_type"] == "offline" and q["redirect_uri"] == REDIRECT
+    assert q["scope"] == ZohoProvider.SCOPES and "client-secret" not in got.text, "the client secret never leaves the server"
+    assert oauth is not None and (parsed := oauth.signer.verify(q["state"])) is not None and parsed.tenant_id == TENANT_A.id and parsed.kind == "zoho_crm"
+    assert got.json()["expires_at"] == int(clock.now) + 600
+
+
+def test_start_is_for_the_owner_or_an_admin_only_refuses_before_registration_and_is_rate_limited() -> None:
+    client, _, _, _, _, _ = world()
+    for user in ("a_sales", "a_viewer", "b_owner", "outsider"):
+        assert start(client, user).status_code in (403, 404), user
+    assert client.post(f"{BASE}/zoho_crm/connect/start").status_code == 401
+    assert client.post(f"{BASE}/hubspot/connect/start", headers=auth("a_owner")).status_code == 404, "a key tool has no browser flow"
+    assert start(client, "a_admin").status_code == 200
+    statuses = [start(client).status_code for _ in range(8)]
+    assert statuses.count(429) >= 1 and 200 in statuses
+    early, _, _, _, _, _ = world(registered=False)
+    refused = start(early)
+    assert refused.status_code == 409 and refused.json()["error"]["code"] == "needs_setup_by_us"
+
+
+# ============================================================================ the callback
+def test_the_callback_exchanges_the_code_parks_the_grant_and_sends_the_browser_back_with_a_ticket_and_no_secret_in_the_address() -> None:
+    client, _, store, http, oauth, _ = world()
+    state = state_of(start(client))
+    got = callback(client, code="1000.the-grant-code", state=state, **{"accounts-server": "https://accounts.zoho.in", "location": "in"})
+    assert got.status_code == 303
+    page, q = where(got)
+    assert page == f"{WEB}/app/tenants/{TENANT_A.id}/connectors" and q["crm"] == "zoho_crm" and q["result"] == "ready" and uuid.UUID(q["ticket"])
+    assert REFRESH not in got.headers["location"] and "client-secret" not in got.headers["location"] and got.headers["cache-control"] == "no-store"
+    token_call = http.seen("accounts.zoho.in/oauth/v2/token")[0]
+    assert token_call["form"] == {"grant_type": "authorization_code", "client_id": "1000.CLIENTID", "client_secret": "client-secret-0123456789", "redirect_uri": REDIRECT, "code": "1000.the-grant-code"}
+    assert oauth is not None and store.access(oauth.pending_name(TENANT_A.id, uuid.UUID(q["ticket"]))) is not None, "the grant is parked in the secret store"
+
+
+def test_the_ticket_saves_the_connection_once_for_the_same_person_in_the_same_workspace_and_the_parked_grant_is_gone() -> None:
+    client, repo, store, _, oauth, _ = world()
+    q = where(callback(client, code="c", state=state_of(start(client)), **{"accounts-server": "https://accounts.zoho.in"}))[1]
+    assert oauth is not None
+    saved = client.put(f"{BASE}/zoho_crm", json={"credentials": {"ticket": q["ticket"]}}, headers=auth("a_owner"))
+    assert saved.status_code == 200 and REFRESH not in saved.text
+    assert REFRESH not in json.dumps(list(repo.conns.values()), default=str), "the grant is in the secret store, never in the database"
+    conn = repo.conns["zoho_crm"]
+    assert read_creds(store, TENANT_A.id, uuid.UUID(str(conn["id"]))) == {"refresh_token": REFRESH, "accounts_server": "accounts.zoho.in", "api_domain": "https://www.zohoapis.in"}
+    assert store.access(oauth.pending_name(TENANT_A.id, uuid.UUID(q["ticket"]))) is None, "used up"
+    again = client.put(f"{BASE}/zoho_crm", json={"credentials": {"ticket": q["ticket"]}}, headers=auth("a_owner"))
+    assert again.status_code == 422 and again.json()["error"]["code"] == "ticket_invalid"
+
+
+def test_a_ticket_is_no_use_to_another_person_another_workspace_a_later_time_or_a_made_up_id() -> None:
+    client, _, store, _, oauth, clock = world()
+    assert oauth is not None
+
+    def fresh() -> str:
+        return where(callback(client, code="c", state=state_of(start(client, "a_owner")), **{"accounts-server": "https://accounts.zoho.in"}))[1]["ticket"]
+
+    ticket = fresh()
+    other_person = client.put(f"{BASE}/zoho_crm", json={"credentials": {"ticket": ticket}}, headers=auth("a_admin"))
+    assert other_person.status_code == 422 and other_person.json()["error"]["code"] == "ticket_invalid"
+    assert store.access(oauth.pending_name(TENANT_A.id, uuid.UUID(ticket))) is None, "a wrong person burns it: the grant is not left lying around"
+    ticket = fresh()
+    assert client.put(f"{BASE}/zoho_crm", json={"credentials": {"ticket": ticket}}, headers=auth("b_owner")).status_code in (403, 404)
+    ticket = fresh()
+    clock.now += 601
+    late = client.put(f"{BASE}/zoho_crm", json={"credentials": {"ticket": ticket}}, headers=auth("a_owner"))
+    assert late.status_code == 422 and late.json()["error"]["code"] == "ticket_invalid"
+    for junk in ("not-a-uuid", str(uuid.uuid4()), ""):
+        assert client.put(f"{BASE}/zoho_crm", json={"credentials": {"ticket": junk}}, headers=auth("a_owner")).status_code == 422
+    assert client.put(f"{BASE}/zoho_crm", json={"credentials": {"refresh_token": REFRESH, "accounts_server": "accounts.zoho.in", "api_domain": "https://www.zohoapis.in"}}, headers=auth("a_owner")).status_code == 422, "a grant cannot be pasted: only a ticket from the callback"
+
+
+@pytest.mark.parametrize(("make_params", "result"), [
+    (lambda s: {"code": "c", "state": "garbage", "accounts-server": "https://accounts.zoho.in"}, "invalid"),
+    (lambda s: {"code": "c", "state": s + "x", "accounts-server": "https://accounts.zoho.in"}, "invalid"),
+    (lambda s: {"state": s, "error": "access_denied"}, "denied"),
+    (lambda s: {"state": s}, "denied"),
+    (lambda s: {"code": "c", "state": s, "accounts-server": "https://evil.example.com"}, "error"),
+    (lambda s: {"code": "c", "state": s}, "error"),
+])
+def test_every_way_the_callback_can_go_wrong_ends_in_one_closed_word_and_no_grant(make_params: Any, result: str) -> None:
+    client, _, store, http, _, _ = world()
+    got = callback(client, **make_params(state_of(start(client))))
+    assert got.status_code == 303 and where(got)[1]["result"] == result and "ticket" not in where(got)[1]
+    assert not http.seen("evil.example.com") and not store.secrets, "nothing was asked of a foreign address and nothing is parked"
+
+
+def test_a_token_answer_without_a_refresh_token_or_with_a_foreign_api_domain_is_an_error_even_when_zoho_says_200() -> None:
+    for grant in ({"error": "invalid_code"}, {"access_token": "x", "api_domain": "https://www.zohoapis.in"}, {"refresh_token": REFRESH, "api_domain": "https://evil.example.com"}, {"refresh_token": REFRESH}):
+        client, _, store, _, _, _ = world(grant=grant)
+        got = callback(client, code="c", state=state_of(start(client)), **{"accounts-server": "https://accounts.zoho.in"})
+        assert where(got)[1]["result"] == "error" and not store.secrets, grant
+
+
+def test_a_state_is_good_once_and_only_for_its_own_connector_and_for_ten_minutes() -> None:
+    client, _, _, _, oauth, clock = world()
+    state = state_of(start(client))
+    first = callback(client, code="c", state=state, **{"accounts-server": "https://accounts.zoho.in"})
+    assert where(first)[1]["result"] == "ready"
+    replay = callback(client, code="c2", state=state, **{"accounts-server": "https://accounts.zoho.in"})
+    assert where(replay)[1]["result"] == "expired", "the same state again finds the parked grant: refused"
+    assert oauth is not None
+    foreign = oauth.signer.sign(TENANT_A.id, uuid.uuid4(), uuid.uuid4(), "salesforce")
+    assert where(callback(client, code="c", state=foreign, **{"accounts-server": "https://accounts.zoho.in"}))[1]["result"] == "invalid"
+    old = state_of(start(client))
+    clock.now += 601
+    assert where(callback(client, code="c", state=old, **{"accounts-server": "https://accounts.zoho.in"}))[1]["result"] == "invalid"
+
+
+def test_the_callback_is_a_404_when_connectors_are_off_the_tool_is_unknown_or_our_client_is_not_registered() -> None:
+    off, _, _, _, _, _ = make_client(crm_push=None)[0], None, None, None, None, None
+    assert off.get("/v1/integrations/crm/zoho_crm/callback", follow_redirects=False).status_code == 404
+    client, _, _, _, _, _ = world()
+    assert client.get("/v1/integrations/crm/hubspot/callback", follow_redirects=False).status_code == 404
+    assert client.get("/v1/integrations/crm/Not%20A%20Tool/callback", follow_redirects=False).status_code == 404
+    early, _, _, _, _, _ = world(registered=False)
+    assert early.get("/v1/integrations/crm/zoho_crm/callback", follow_redirects=False).status_code == 404
+
+
+# ============================================================================ the state and the pieces
+def test_the_state_is_ours_only_and_a_google_calendar_state_cannot_stand_in_for_it() -> None:
+    a, b = Signer(KEY), Signer(b"j" * 32)
+    t, m, n = uuid.uuid4(), uuid.uuid4(), uuid.uuid4()
+    state = a.sign(t, m, n, "zoho_crm")
+    assert (p := a.verify(state)) is not None and (p.tenant_id, p.member_id, p.nonce, p.kind) == (t, m, n, "zoho_crm")
+    assert b.verify(state) is None and a.verify(state[:-2] + "AA") is None and a.verify("") is None and a.verify("a.b.c") is None
+    assert a.verify(StateSigner(KEY).sign(t, m, n)) is None and StateSigner(KEY).verify(state) is None
+    with pytest.raises(ValueError):
+        Signer(b"short")
+    assert "k" * 32 not in repr(a) and "redacted" in repr(ZohoProvider("id", "secret")) and "secret" not in repr(ZohoProvider("id", "secret")).replace("redacted", "")
+
+
+def test_the_flow_exists_only_with_everything_it_needs() -> None:
+    store, http = FakeSecretStore(), FakeHttp()
+    full: dict[str, Any] = {"crm_push_zoho_client_id": "1000.CLIENTID", "crm_push_zoho_client_secret": SecretStr("client-secret-0123456789"), "public_base_url": "https://api.example.test", "suppression_hmac_key": SecretStr("h" * 32), "public_web_base_url": WEB}
+    assert _oauth(Settings(**full), store, http) is not None
+    for missing in ("crm_push_zoho_client_id", "crm_push_zoho_client_secret", "public_base_url", "suppression_hmac_key"):
+        assert _oauth(Settings(**{k: v for k, v in full.items() if k != missing}), store, http) is None, missing
+    assert _oauth(Settings(**{**full, "public_base_url": "http://api.example.test"}), store, http) is None, "https only"
+    assert _oauth(Settings(**full), None, http) is None, "no secret store"
+    assert _oauth(Settings(**{k: v for k, v in full.items() if k != "public_web_base_url"}), store, http) is not None, "in development the web address falls back to localhost, like Google Calendar"
+
+
+def test_the_parked_grant_is_what_the_zoho_adapter_expects_and_a_push_works_with_it() -> None:
+    client, repo, store, http, _, _ = world()
+    q = where(callback(client, code="c", state=state_of(start(client)), **{"accounts-server": "https://accounts.zoho.in"}))[1]
+    client.put(f"{BASE}/zoho_crm", json={"credentials": {"ticket": q["ticket"]}}, headers=auth("a_owner"))
+    creds = read_creds(store, TENANT_A.id, uuid.UUID(str(repo.conns["zoho_crm"]["id"])))
+    assert creds is not None
+    zoho = FakeHttp((r"POST https://accounts\.zoho\.in/oauth/v2/token", ok({"access_token": "tok", "expires_in": 3600})),
+                    (r"POST https://www\.zohoapis\.in/crm/v6/Leads/upsert", ok({"data": [{"code": "SUCCESS", "action": "insert", "details": {"id": "99"}}]})))
+    out = ZohoCrm("1000.CLIENTID", "client-secret-0123456789").push(zoho, creds, {}, {"name": "Last_Name", "phone": "Phone"}, call_record(outcome=""))
+    assert isinstance(out, Outcome) and out.ok and out.word in ("created", "noted")

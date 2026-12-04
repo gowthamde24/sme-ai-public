@@ -21,7 +21,8 @@ import uuid
 from datetime import datetime
 from typing import Annotated, Any
 
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Depends, Query, Request
+from fastapi.responses import RedirectResponse
 from pydantic import BaseModel, ConfigDict, Field
 
 from app.auth.deps import Runtime, TenantContext, get_runtime, require_tenant_role
@@ -36,6 +37,7 @@ from app.workspace_secrets import SecretStoreError
 logger = logging.getLogger("app.crm_push")
 
 router = APIRouter(prefix="/v1/tenants/{tenant_id}/connectors/crm", tags=["connectors"])
+public_router = APIRouter(prefix="/v1/integrations/crm", tags=["connectors"])   # the vendors' browser callbacks (no sign-in: the signed state is the credential)
 RuntimeDep = Annotated[Runtime, Depends(get_runtime)]
 Manager = Annotated[TenantContext, Depends(require_tenant_role(Role.OWNER, Role.ADMIN))]
 DEFAULT_EVENTS = ["call.completed", "call.missed", "lead.created", "job.outcome"]
@@ -115,6 +117,18 @@ def list_connectors(ctx: Manager, runtime: RuntimeDep) -> dict[str, Any]:
     return {"items": cards, "events": [{"event": e, "description": EVENT_WORDS[e]} for e in EVENTS], "available": service.store is not None}
 
 
+@router.post("/{type_}/connect/start")
+def connect_start(type_: str, ctx: Manager, runtime: RuntimeDep) -> dict[str, Any]:
+    """Press "Connect with <tool>": the address of the other tool's consent screen (open it in the browser). {authorize_url, expires_at}. 409 needs_setup_by_us until our client is registered."""
+    service = _service(runtime)
+    adapter = _adapter(service, type_)
+    if adapter.spec.kind != "oauth":
+        raise not_found()
+    if adapter.spec.needs_setup or service.oauth is None:
+        raise ApiError(409, "needs_setup_by_us", adapter.spec.needs_setup or "We still need to register Stack19 with this tool (one time, by us). Until then it cannot be connected.")
+    return service.oauth.start(ctx.tenant.id, ctx.principal.user_id, type_)
+
+
 @router.put("/{type_}")
 def connect(type_: str, body: ConnectIn, ctx: Manager, runtime: RuntimeDep) -> dict[str, Any]:
     service = _service(runtime)
@@ -123,7 +137,15 @@ def connect(type_: str, body: ConnectIn, ctx: Manager, runtime: RuntimeDep) -> d
     spec = adapter.spec
     if spec.needs_setup:
         raise ApiError(409, "needs_setup_by_us", spec.needs_setup)
-    ways = [{s.key for s in spec.credentials}]
+    if spec.kind == "oauth":   # the grant was parked by the callback: this signed-in person takes it with the ticket the page was sent back with
+        ticket = body.credentials.get("ticket", "")
+        if set(body.credentials) != {"ticket"} or service.oauth is None:
+            raise ApiError(422, "credentials_invalid", "Press Connect and sign in to the other tool first.")
+        taken = service.oauth.take_ticket(ctx.tenant.id, ctx.principal.user_id, type_, ticket)
+        if taken is None:
+            raise ApiError(422, "ticket_invalid", "This connection attempt has run out of time or is not yours. Press Connect again.")
+        body = body.model_copy(update={"credentials": taken})
+    ways = [set(body.credentials)] if spec.kind == "oauth" else [{s.key for s in spec.credentials}]   # an OAuth tool's credentials are the grant the ticket gave: whatever the callback parked
     if spec.shared_credentials and adapter.shared_address() is not None:
         ways.append({s.key for s in spec.shared_credentials})   # the second way exists only while we hold the key it needs
     if set(body.credentials) not in ways or any(not _SECRET.fullmatch(v.strip()) for v in body.credentials.values()):
@@ -241,3 +263,13 @@ def retry(type_: str, ctx: Manager, runtime: RuntimeDep) -> dict[str, Any]:
     if got is None:
         raise not_found()
     return {"requeued": got.get("requeued", 0)}
+
+
+@public_router.get("/{type_}/callback")
+def oauth_callback(type_: str, request: Request, runtime: RuntimeDep) -> RedirectResponse:
+    """The other tool sends the browser back here after its consent screen. Never answers with data: a redirect to the Connectors page with a closed result word (ready, denied, expired, error, invalid)."""
+    service = runtime.crm_push
+    if service is None or service.oauth is None or not _KEY.fullmatch(type_) or type_ not in service.oauth.providers:
+        raise not_found()
+    params = {k: v for k, v in request.query_params.items() if k in ("code", "state", "error", "accounts-server", "location") and len(v) <= 600}
+    return RedirectResponse(service.oauth.callback(type_, params), status_code=303, headers={"Cache-Control": "no-store", "Referrer-Policy": "no-referrer"})

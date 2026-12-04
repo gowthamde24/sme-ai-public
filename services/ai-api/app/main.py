@@ -105,6 +105,7 @@ from app.credits.service import CreditsService, PostgrestCreditsRepository
 from app.crm import repository as crm_repo
 from app.crm.repository import PostgrestCrmRepository
 from app.crm.routes import router as crm_router
+from app.crm_push.routes import public_router as crm_push_public_router
 from app.crm_push.routes import router as crm_push_router
 from app.crm_push.wiring import build_crm_push
 from app.customfields.errors import CustomFieldLimitError, CustomValueInvalidError
@@ -1954,6 +1955,7 @@ def create_app(settings: Settings | None = None, *, runtime: Runtime | None = No
     app.include_router(developer_api_router)
     app.include_router(webhooks_out_router)
     app.include_router(crm_push_router)
+    app.include_router(crm_push_public_router)
     app.include_router(connectors_overview_router)
     app.include_router(usage_overview_router)
     app.include_router(notify_out_router)

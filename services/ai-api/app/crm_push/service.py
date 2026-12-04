@@ -7,11 +7,15 @@ from __future__ import annotations
 
 import json
 import uuid
+from typing import TYPE_CHECKING
 
 from app.crm_push.adapters.base import Adapter
 from app.crm_push.repository import CrmPushRepository
 from app.crm_push.transport import GuardedHttp, Http
 from app.workspace_secrets import SecretStore, SecretStoreError
+
+if TYPE_CHECKING:
+    from app.crm_push.oauth_connect import OAuthConnect
 
 
 def secret_name(tenant_id: uuid.UUID, connection_id: uuid.UUID) -> str:
@@ -39,6 +43,7 @@ class CrmPush:
         self.store = store
         self.adapters = adapters
         self.http: Http = http or GuardedHttp()
+        self.oauth: OAuthConnect | None = None   # the browser flow of the OAuth tools (Zoho); None until our client is registered and the pieces it needs are there
 
     def __repr__(self) -> str:
         return "CrmPush(<store>)"

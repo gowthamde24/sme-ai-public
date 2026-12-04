@@ -65,6 +65,8 @@ def describe(adapter: Adapter, connection: dict[str, Any] | None) -> dict[str, A
     script = getattr(adapter, "script", None)
     if script:
         out["script"] = script
+    if spec.kind == "oauth" and not spec.needs_setup:
+        out["oauth"] = {"start": True}   # the page shows "Connect with <tool>" and calls POST connect/start; the way back carries ?crm=<type>&result=<word>&ticket=<id> and the page saves with {credentials: {ticket}}
     address = adapter.shared_address()
     if address is not None and spec.shared_credentials:   # the way that needs OUR key: shown only when we have one
         out["shared"] = {"address": address, "credentials": [{"key": c.key, "label": c.label, "help": c.help, "example": c.example} for c in spec.shared_credentials], "setup_steps": list(spec.shared_steps)}
