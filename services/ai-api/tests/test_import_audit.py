@@ -18,8 +18,9 @@ from typing import Any
 
 import pytest
 
+from app.crm.models import LIVE_SOURCE_WORDS
 from app.lead_sources.models import IMPORT_TAGS
-from app.leads.models import LIVE_SOURCE_WORDS, NEUTRAL_IMPORT_SOURCE, without_live_sources
+from app.leads.models import NEUTRAL_IMPORT_SOURCE, without_live_sources
 from tests.fakes import FakeLeadsRepository, auth
 from tests.test_aw_files import cards_of
 from tests.test_aw_files_read import fid, png
@@ -151,3 +152,16 @@ def test_D_a_typed_file_is_unchanged_nobody_is_unsure() -> None:
     client, _ = assistant_world()
     card = preview_of(client)
     assert card["counts"]["unsure"] == 0 and card["counts"]["included"] == 1
+
+
+# ============================================================================ a lead made by hand or by the API cannot claim a live source either
+@pytest.mark.parametrize("word", ["website_form", "Meta Lead Ads", "indiamart", "justdial", "click_to_whatsapp"])
+def test_a_lead_made_through_the_crm_api_cannot_claim_a_live_source(word: str) -> None:
+    env = Env()
+    base = env.base_url()
+    made = env.client.post(f"{base}/leads", json={"id": str(uuid.uuid4()), "source": word}, headers=auth("a_sales"))
+    assert made.status_code == 422, (word, made.text)
+    ok = env.client.post(f"{base}/leads", json={"id": str(uuid.uuid4()), "source": "walk-in"}, headers=auth("a_sales"))
+    assert ok.status_code == 201, ok.text
+    changed = env.client.patch(f"{base}/leads/{ok.json()['id']}", json={"source": word}, headers=auth("a_sales"))
+    assert changed.status_code == 422, (word, changed.text)

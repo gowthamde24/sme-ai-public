@@ -405,6 +405,29 @@ class ProductUpdate(_Strict):
         return None if v is None else _attributes_ok(v)
 
 
+# 5 Dec 2026 (import audit): the words that mean "this person enquired through a live source of the
+# workspace". The call-back proof (`app.call_back_proof`) counts a lead whose source is one of them
+# as a written enquiry, so a lead made BY HAND, by a list or by the API may not carry one: only the
+# live doors (forms, ads, portals) write them. Kept here so every model that takes a source says it.
+LIVE_SOURCE_WORDS = frozenset({
+    "website_form", "meta_lead_ads", "google_ads", "indiamart", "justdial", "99acres",
+    "magicbricks", "housing", "sulekha", "tradeindia", "email_forward", "click_to_whatsapp",
+    "whatsapp", "webhook", "missed_calls", "lead_finder", "instagram_dm",
+})
+
+
+def is_live_source(word: str | None) -> bool:
+    if not isinstance(word, str):
+        return False
+    return re.sub(r"[^a-z0-9]+", "_", word.strip().lower()).strip("_") in LIVE_SOURCE_WORDS
+
+
+def reject_live_source(word: str | None) -> str | None:
+    if is_live_source(word):
+        raise ValueError("that word is kept for leads from your forms, ads and portals")
+    return word
+
+
 class LeadCreate(_Strict):
     """Leads always start as `new`: there is no status field on create."""
 
@@ -413,6 +436,11 @@ class LeadCreate(_Strict):
     contact_id: ApiUuid | None = None
     owner_user_id: ApiUuid | None = None
     source: Text100 | None = None
+
+    @field_validator("source")
+    @classmethod
+    def _not_a_live_source(cls, v: str | None) -> str | None:
+        return reject_live_source(v)
 
     @model_validator(mode="after")
     def _contact_needs_company(self) -> LeadCreate:
@@ -428,6 +456,11 @@ class LeadUpdate(_Strict):
     status: LeadStatus | None = None
     source: Text100 | None = None
     disqualified_reason: Text500 | None = None
+
+    @field_validator("source")
+    @classmethod
+    def _not_a_live_source(cls, v: str | None) -> str | None:
+        return reject_live_source(v)
 
 
 class OpportunityCreate(_Strict):
