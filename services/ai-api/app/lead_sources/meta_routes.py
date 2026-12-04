@@ -50,6 +50,7 @@ webhook_router = APIRouter(prefix="/v1/webhooks/meta-leads", tags=["webhooks"])
 MAX_DELIVERY = 1_048_576   # Meta batches up to 1,000 updates in one delivery
 _NO_STORE = {"Cache-Control": "no-store", "Referrer-Policy": "no-referrer", "X-Robots-Tag": "noindex, nofollow"}
 SWEEPS = SlidingWindow(10, 60)   # the worker asks once a minute
+FORM_LISTS = SlidingWindow(12, 600)   # the form list of the "Pick your form" step: twelve reads in ten minutes for one workspace
 FETCHES = SlidingWindow(3, 600)   # "fetch recent leads": three presses in ten minutes for one workspace (per API process)
 
 
@@ -145,6 +146,29 @@ def meta_fetch_outcome(ctx: Manager, runtime: RuntimeDep, response: Response) ->
     """What became of the leads the last 'Fetch recent leads' presses queued (the last 24 hours): stored, still waiting, or skipped by a closed word. Poll it after a press until `summary` is not `waiting`."""
     response.headers["Cache-Control"] = "no-store"
     return {"outcome": meta_leads_here(runtime, ctx.tenant.id).fetch_outcome(ctx.principal.token, ctx.tenant.id)}
+
+
+class FormItem(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    id: str
+    name: str
+    waiting: int | None
+
+
+class FormsOut(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    forms: list[FormItem]
+
+
+@member_router.get("/forms", response_model=FormsOut)
+def meta_forms(ctx: Manager, runtime: RuntimeDep, response: Response) -> dict[str, Any]:
+    """The connected Page's lead forms by name, for the "Pick your form" step. Read only; no lead is read. Limited like Fetch recent leads."""
+    response.headers["Cache-Control"] = "no-store"
+    service = meta_leads_here(runtime, ctx.tenant.id)
+    key = str(ctx.tenant.id)
+    if not FORM_LISTS.allow(key):
+        raise ApiError(429, "meta_try_later", "Too many connection attempts. Try again in a few minutes.", retry_after=int(FORM_LISTS.retry_after(key)))
+    return service.forms(ctx.principal.token, ctx.tenant.id)
 
 
 @member_router.post("/disconnect", response_model=Card)

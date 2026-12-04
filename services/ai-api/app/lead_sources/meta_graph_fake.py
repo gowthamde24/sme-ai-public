@@ -98,6 +98,11 @@ class FakeMetaGraph:
         self._page_token(page_id, page_token)
         return [form_id for form_id, (page, _form) in self.forms.items() if page == page_id][:limit]
 
+    def form_list(self, page_id: str, page_token: str, limit: int) -> list[tuple[str, str]]:
+        self._step("form_list")
+        self._page_token(page_id, page_token)
+        return [(form_id, str(form.get("name") or "")) for form_id, (page, form) in self.forms.items() if page == page_id][:limit]
+
     def form_lead_refs(self, form_id: str, page_token: str, since: int, limit: int) -> list[tuple[str, str]]:
         self._step("form_lead_refs")
         page_id = self.forms[form_id][0]
