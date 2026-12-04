@@ -157362,5 +157362,27 @@
    "hi": "draft",
    "kn": "draft"
   }
+ },
+ "bk.n.leads": {
+  "en": "Leads",
+  "te": "లీడ్స్",
+  "hi": "लीड",
+  "kn": "ಲೀಡ್‌ಗಳು",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "bk.n.pricelist": {
+  "en": "Price lists",
+  "te": "ధరల జాబితాలు",
+  "hi": "प्राइस लिस्ट",
+  "kn": "ಬೆಲೆ ಪಟ್ಟಿಗಳು",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
  }
 }
