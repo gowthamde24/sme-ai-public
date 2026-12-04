@@ -49,8 +49,15 @@ export function SideNav({ memberships, labels: given_labels, frame: given, email
   useEffect(() => {
     // (app v4 draws the menu twice, one for each width: the one that is shown is the one with a box)
     if (navRef.current && navRef.current.scrollHeight <= navRef.current.clientHeight + 1) return; // (a menu that is not scrolled on its own, a short window, shows all its rows: nothing to bring into view, and the header must not move)
-    const rows = Array.from(navRef.current?.querySelectorAll<HTMLElement>('[aria-current="page"]') ?? []);
-    (rows.find((r) => r.offsetParent !== null) ?? rows[0])?.scrollIntoView?.({ block: "nearest" });
+    const nav = navRef.current;
+    const rows = Array.from(nav?.querySelectorAll<HTMLElement>('[aria-current="page"]') ?? []);
+    const row = rows.find((r) => r.offsetParent !== null) ?? rows[0];
+    if (!nav || !row) return;
+    // only the menu's own list moves (the browser's scroll-into-view call also scrolls the page and the box around the list: the owner saw the whole menu pushed up on the Performance page, 5 Dec)
+    const top = row.getBoundingClientRect().top - nav.getBoundingClientRect().top;
+    const bottom = row.getBoundingClientRect().bottom - nav.getBoundingClientRect().bottom;
+    if (top < 0) nav.scrollTop += top;
+    else if (bottom > 0) nav.scrollTop += bottom;
   }, [activeMenu, frame.ready, frame.pack]);
   // design system v6 (DESIGN_V6): ONE short menu at every width from 768 px up
   const v6 = current && frame.ds ? menuGroupsV6(current.role, frame.pack) : null;

@@ -52,7 +52,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
       <body>
         {children}
         {websiteOnly() ? null : <ServiceWorker lang={lang} />}
-        <V2Root theme={theme} lang={lang} className="sticky bottom-0 z-[70]">
+        <V2Root theme={theme} lang={lang} className="fixed inset-x-0 bottom-0 z-[70]">
           <CookieConsent initial={readConsent(jar.get(CONSENT_COOKIE)?.value)} words={Object.fromEntries(COOKIE_WORD_KEYS.map((k) => [k, t(k)]))} />
         </V2Root>
       </body>

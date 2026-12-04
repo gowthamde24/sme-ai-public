@@ -1,5 +1,5 @@
 /** The side menu's box: sticky, as tall as the window, from 768px up (the phone has the bottom bar instead). */
-export const frameBand = "sticky top-0 z-30 hidden h-dvh shrink-0 flex-col border-r border-line bg-surface transition-[width] duration-200 ease-out motion-reduce:transition-none md:flex";
+export const frameBand = "sticky top-0 z-30 hidden h-dvh shrink-0 flex-col overflow-y-clip border-r border-line bg-surface transition-[width] duration-200 ease-out motion-reduce:transition-none md:flex";
 
 /**
  * An icon button of the top bar (owner-approved boxy mock, 26 Nov 2026): no border at rest, a soft grey round hover, a round focus ring, a 44px target. It is written as `min-h-[44px] min-w-[44px]` (not `size-11`) on purpose: the
