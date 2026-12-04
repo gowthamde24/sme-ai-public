@@ -44,8 +44,10 @@ Wedding on 2 December
 {label="Open quote"}
 ### Open quote
 ₹48,000 Quote 12 Approving sends nothing. After you approve, WhatsApp opens on your phone with the words ready and you press send there.
-{label="History"}
+details (open):
+summary:
 ### History
+⌄
 - 10:40 · Call : Wants 20 Kanchi silk sarees for a wedding, visiting Saturday
 - Yesterday · Quote : Quote 12
 - Sun · Message from them : Price for 20 pieces please
