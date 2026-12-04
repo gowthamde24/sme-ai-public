@@ -7,7 +7,14 @@ from __future__ import annotations
 from datetime import datetime
 from typing import Annotated, Any, Literal
 
-from pydantic import BaseModel, ConfigDict, Field, StringConstraints, model_validator
+from pydantic import (
+    BaseModel,
+    ConfigDict,
+    Field,
+    StringConstraints,
+    field_validator,
+    model_validator,
+)
 
 from app.crm.models import ApiUuid
 
@@ -61,10 +68,22 @@ class ReadIn(_Strict):
         return self
 
 
+# 5 Dec 2026 (import audit): a list import may only carry the tags of a LIST. The live tags (a form, an ad, a portal, IndiaMART) are what the call-back proof counts as "the person enquired"; an import
+# that claimed one would give a whole list that proof (gate.py: "a list never counts").
+IMPORT_TAGS = ("excel_upload", "google_sheet", "pasted_list", "vcard")
+
+
 class PreviewIn(ReadIn):
     mapping: dict[str, int] | None = None
     source: SourceTag | None = None
     consent_confirmed: bool = False
+
+    @field_validator("source")
+    @classmethod
+    def _a_list_is_not_a_live_source(cls, value: str | None) -> str | None:
+        if value is not None and value not in IMPORT_TAGS:
+            raise ValueError("a list import cannot be tagged as a live source")
+        return value
 
 
 class ImportIn(PreviewIn):

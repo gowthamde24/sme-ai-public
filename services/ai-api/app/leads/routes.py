@@ -28,6 +28,7 @@ from app.leads.models import (
     LeadLabelCreate,
     LeadLabelOut,
     ReviewQueueLeadOut,
+    without_live_sources,
 )
 from app.leads.review import score_inputs
 from app.suppression import service as suppression
@@ -123,7 +124,7 @@ def preview_lead_import(
     ctx: SalesPlus,
     runtime: RuntimeDep,
 ) -> ImportBatchReport:
-    rows = [r.model_dump(exclude_none=True) for r in payload.rows]
+    rows = without_live_sources([r.model_dump(exclude_none=True) for r in payload.rows])
     return runtime.leads.import_leads(
         ctx.principal.token,
         ctx.tenant.id,
@@ -149,6 +150,8 @@ def commit_import_batch(
     failure while keying never fails the import. Shared by `POST /leads/import` and the
     spreadsheet import (job BI).
     """
+    # a list never counts as a live enquiry (import audit, 5 Dec 2026)
+    rows = without_live_sources(rows)
     report = runtime.leads.import_leads(
         token, tenant_id, batch_id, rows, dry_run=False, label=label
     )

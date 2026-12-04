@@ -36,6 +36,7 @@ from app.integrations import importer
 from app.integrations import mapping as mapping_mod
 from app.integrations.repository import IntegrationsRepository
 from app.integrations.sheet import MAX_UPLOAD_BYTES, PART_ROWS, Grid, SheetRefused, load_grid
+from app.leads.models import without_live_sources
 from app.leads.routes import commit_import_batch
 from app.suppression import service as suppression
 from app.tenancy.models import Role
@@ -192,7 +193,7 @@ def _customer_preview(runtime: Runtime, ctx: TenantContext, job_id: uuid.UUID, p
     by_row: dict[int, Any] = {}
     # parts of 500 (job CK): the database takes at most 500 rows per call. A row that repeats a row of an EARLIER part is only found when the parts run for real (it then shows as a duplicate)
     for index, start, part in _parts(prepared.rows):
-        report = runtime.leads.import_leads(ctx.principal.token, ctx.tenant.id, _part_id(job_id, index), part, dry_run=True, label=None)
+        report = runtime.leads.import_leads(ctx.principal.token, ctx.tenant.id, _part_id(job_id, index), without_live_sources(part), dry_run=True, label=None)
         by_row.update({start + o.row: o for o in report.rows})
     for n, (row, line, note) in enumerate(zip(prepared.rows, prepared.lines, prepared.notes, strict=True), start=1):
         out = by_row.get(n)

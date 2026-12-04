@@ -209,6 +209,9 @@ def revalidate(rows: list[dict[str, Any]], destination: str, known: dict[str, di
             if tail and tail not in seen:
                 seen[tail] = str(cells.get("name", {}).get("value") or "")
             blocked = flags["invalid_phone"] or flags["duplicate_of"] is not None or not str(cells.get("name", {}).get("value") or "").strip()
+            # import audit, 5 Dec 2026: a name or number the reader was NOT sure of (a photo, a scan, handwriting) is only added when the owner ticks the row himself: a misread digit string that still
+            # looks like a number would otherwise give a stranger the consent chosen for the list
+            blocked = blocked or bool(phone.get("unsure") or cells.get("name", {}).get("unsure"))
         else:
             price = str(cells.get("price", {}).get("value") or "")
             flags["invalid_phone"] = False

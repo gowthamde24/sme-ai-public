@@ -10,6 +10,7 @@ Rules:
 from __future__ import annotations
 
 import json
+import re
 from datetime import datetime
 from enum import StrEnum
 from typing import Annotated, Any
@@ -268,3 +269,31 @@ class ExportRecordOut(BaseModel):
     created_by: ApiUuid | None
     created_via: RecordOrigin
     created_at: datetime
+
+
+# 5 Dec 2026 (import audit): the words that mean "this person enquired through a live source of the
+# workspace". The call-back proof (`app.call_back_proof`) counts a lead whose source is one of them
+# as a written enquiry. A LIST is never that, so an import may not claim one: the word is replaced
+# by the neutral `excel_upload` before the rows reach the database.
+LIVE_SOURCE_WORDS = frozenset({
+    "website_form", "meta_lead_ads", "google_ads", "indiamart", "justdial", "99acres",
+    "magicbricks", "housing", "sulekha", "tradeindia", "email_forward", "click_to_whatsapp",
+    "whatsapp", "webhook", "missed_calls", "lead_finder", "instagram_dm",
+})
+NEUTRAL_IMPORT_SOURCE = "excel_upload"
+
+
+def without_live_sources(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """The rows of a list import with any live-source word in `source` made neutral.
+
+    Other words (a free "Facebook ad", "walk-in") are kept as typed. A copy: the caller's rows are
+    not changed."""
+    out: list[dict[str, Any]] = []
+    for row in rows:
+        word = row.get("source")
+        if isinstance(word, str):
+            key = re.sub(r"[^a-z0-9]+", "_", word.strip().lower()).strip("_")
+            if key in LIVE_SOURCE_WORDS:
+                row = {**row, "source": NEUTRAL_IMPORT_SOURCE}
+        out.append(row)
+    return out
