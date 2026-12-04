@@ -173,6 +173,13 @@ if $do_worker; then
     W_ENV="$W_ENV,TELEPHONY_PROVIDER=voicelink,PLIVO_BALANCE_CHECK=true,PLIVO_BALANCE_CURRENCY=INR,PLIVO_BALANCE_MIN_INR=${PROD_VOICELINK_MIN_INR:-500}"
     W_SECRETS="$W_SECRETS,VOICELINK_USERNAME=sme-voicelink-username:latest,VOICELINK_PASSWORD=sme-voicelink-password:latest"
   fi
+  # Outbound webhooks (connectors v2, 5 Dec 2026; docs/contracts/webhooks-out.md): OFF unless PROD_WORKER_WEBHOOKS_OUT=1. They send real lead and call data to an address the customer chose, so this is NOT switched on for any release without the owner's explicit yes.
+  # The switch gives the worker WEBHOOKS_OUT plus its workspace secret store (the signing secrets live there): WORKSPACE_SECRETS=gcp and the project. Enabling later is ONE reviewed change: the API's WEBHOOKS_OUT=on in deploy/settings/production/api.env, and this switch on the worker deploy
+  # with ALLOW_FLAG_CHANGE=WEBHOOKS_OUT,WORKSPACE_SECRETS,WORKSPACE_SECRETS_PROJECT (the drift guard stops on any other difference). The worker's service account must also read the sme-ws-* secrets: an IAM step, PRINTED below for the owner's exact OK, never run here.
+  if [ "$slice" != waitlist ] && [ "${PROD_WORKER_WEBHOOKS_OUT:-0}" = 1 ]; then
+    W_ENV="$W_ENV,WEBHOOKS_OUT=on,WORKSPACE_SECRETS=gcp,WORKSPACE_SECRETS_PROJECT=$PROJECT_ID"
+    echo "NEEDS (IAM; the owner's OK for this exact grant): the worker's service account sme-worker-run@$PROJECT_ID.iam.gserviceaccount.com reads and uses only the secrets named sme-ws-* (the same conditional binding as the API's, docs/runbooks/hosting-env-and-secrets.md, WORKSPACE_SECRETS_PROJECT)"
+  fi
   RUN_SA="sme-worker-run@$PROJECT_ID.iam.gserviceaccount.com" SCHEDULER_SA="sme-tick@$PROJECT_ID.iam.gserviceaccount.com" SCHEDULER_EMAIL="${PROD_SCHEDULER_EMAIL:?set PROD_SCHEDULER_EMAIL}" \
     WORKER_EVERY_MINUTES=1 WORKER_OUTBOX_ADAPTER="$OUTBOX_FOR_WORKER" \
     WORKER_EXTRA_ENV="$W_ENV" \

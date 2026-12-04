@@ -201,3 +201,15 @@ def test_staging_sh_hands_the_connector_flags_to_the_worker_only_when_its_own_sw
         mine = [line for line in lines if f",{flag}=on" in line]
         assert len(mine) == 1, flag
         assert mine[0].startswith(f'if [ "${{WORKER_{flag}:-0}}" = 1 ]; then'), flag
+
+
+def test_production_sh_gives_the_worker_webhooks_only_behind_its_own_switch_and_never_runs_the_iam_grant() -> None:
+    """Webhooks send real lead and call data off the platform: off unless PROD_WORKER_WEBHOOKS_OUT=1; the switch adds WEBHOOKS_OUT with the workspace secret store, and the IAM grant is only PRINTED."""
+    lines = [line.strip() for line in (DEPLOY / "production.sh").read_text().splitlines() if not line.lstrip().startswith("#")]
+    mine = [line for line in lines if ",WEBHOOKS_OUT=on" in line]
+    assert len(mine) == 1 and mine[0].startswith('W_ENV="$W_ENV,WEBHOOKS_OUT=on,WORKSPACE_SECRETS=gcp,WORKSPACE_SECRETS_PROJECT=$PROJECT_ID"')
+    at = lines.index(mine[0])
+    assert 'PROD_WORKER_WEBHOOKS_OUT:-0}" = 1' in lines[at - 1], "only inside its own switch"
+    assert lines[at + 1].startswith('echo "NEEDS (IAM;'), "the grant is printed for the owner, not run"
+    assert not any("WEBHOOKS_OUT" in line for line in (DEPLOY / "settings" / "production" / "worker.env").read_text().splitlines() if not line.startswith("#")), "production declares no webhooks"
+    assert not any(line.startswith("WEBHOOKS_OUT=") for line in (DEPLOY / "settings" / "production" / "api.env").read_text().splitlines()), "nor does the production API"

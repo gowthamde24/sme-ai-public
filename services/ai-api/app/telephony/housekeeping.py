@@ -85,6 +85,12 @@ class NumberPurge:
                 raise
             except Exception:  # noqa: BLE001
                 logger.warning("housekeeping: the call text was not purged")
+            try:   # the developer sandbox (leads, simulated calls, the activity log, usage) after 30 days: the retention the developer contract promises (a database without the function never fails the tick)
+                done.update({f"developer_{k}": v for k, v in dict(rpc.call(token, "scheduler_developer_purge", {}) or {}).items()})
+            except TokenRejected:
+                raise
+            except Exception:  # noqa: BLE001
+                logger.warning("housekeeping: the developer sandbox was not purged")
             return done
 
         return cls(both)
