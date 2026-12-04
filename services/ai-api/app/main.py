@@ -90,6 +90,7 @@ from app.connectors.repository import PostgrestConnectorsRepository
 from app.connectors.routes import router as connectors_router
 from app.connectors.webhooks import router as webhooks_router
 from app.connectors.wiring import build_connectors
+from app.connectors_overview.routes import router as connectors_overview_router
 from app.conversation import audio_turn, speaker
 from app.conversation.engines import real_engine_factory
 from app.conversation.fillers import FillerBank
@@ -1951,6 +1952,7 @@ def create_app(settings: Settings | None = None, *, runtime: Runtime | None = No
     app.include_router(developer_api_router)
     app.include_router(webhooks_out_router)
     app.include_router(crm_push_router)
+    app.include_router(connectors_overview_router)
     app.include_router(notify_out_router)
     app.include_router(commerce_router)
     app.include_router(commerce_public_router)

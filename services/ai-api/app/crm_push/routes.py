@@ -25,6 +25,7 @@ from fastapi import APIRouter, Depends, Query
 from pydantic import BaseModel, ConfigDict, Field
 
 from app.auth.deps import Runtime, TenantContext, get_runtime, require_tenant_role
+from app.connectors_overview.mapping import crm_reason
 from app.crm_push.fields import EVENTS, clean_mapping
 from app.crm_push.registry import EVENT_WORDS, describe
 from app.crm_push.service import CrmPush, read_creds, secret_name
@@ -109,6 +110,8 @@ def list_connectors(ctx: Manager, runtime: RuntimeDep) -> dict[str, Any]:
     from app.crm_push.registry import ORDER
 
     cards = [describe(service.adapters[k], by_type.get(k)) for k in ORDER if k in service.adapters]
+    for card in cards:   # connectors v2 (docs/contracts/connectors-v2.md): a failing connector says why in the list itself
+        card["reason"] = crm_reason(card)
     return {"items": cards, "events": [{"event": e, "description": EVENT_WORDS[e]} for e in EVENTS], "available": service.store is not None}
 
 
