@@ -1,6 +1,6 @@
 -- The Owner chooses which Google calendar the visits go to (migration 20261231997600): who may, what is accepted, what happens to the busy blocks and the push channel, that events already written
 -- keep their own calendar, that only NEW visits use the new one, and that choosing 'primary' again is the way back.
---   A catalog   B who and what   C the change   D the way back
+--   A catalog   B who and what   C the change   E the worker follows the choice   D the way back
 begin;
 select no_plan();
 select tests.seed_two_tenants();
@@ -76,10 +76,26 @@ select pg_temp.sch(format($q$select public.scheduler_gcal_busy_replace(%L, '[{"s
 select is(pg_temp.j(pg_temp.sc('a_owner', format('select public.google_calendar_choose(%L, %L, %L)', pg_temp.a(), 'visits@group.calendar.google.com', 'Visits')), 'calendar_name'), 'Visits', 'C: the same calendar again only renames it');
 select is((select count(*) from public.calendar_busy where tenant_id = pg_temp.a()), 1::bigint, 'C: ...and drops nothing');
 
+-- ---------------------------------------------------------------------------------------------------------------------------------- E the worker follows the choice
+-- (the chosen calendar is 'visits@group.calendar.google.com' again for this section)
+select pg_temp.sc('a_owner', format('select public.google_calendar_choose(%L, %L, %L)', pg_temp.a(), 'visits@group.calendar.google.com', 'Visits'));
+select pg_temp.visit('done_visit', now() + interval '4 days');
+select pg_temp.visit('failed_visit', now() + interval '5 days');
+select pg_temp.sch(format('select public.scheduler_gcal_event_done(%L, %L, %L, %L, %L, now())', pg_temp.a(), tests.rid('done_visit'), 'ccccc00001', 'written', repeat('a', 64)));
+select is((select calendar_id from integrations.google_event_links where tenant_id = pg_temp.a() and visit_id = tests.rid('done_visit')), 'visits@group.calendar.google.com', 'E: a NEW event written by the worker is linked to the chosen calendar');
+select pg_temp.sch(format('select public.scheduler_gcal_event_failed(%L, %L, %L, %L)', pg_temp.a(), tests.rid('failed_visit'), 'ddddd00001', 'quota'));
+select is((select calendar_id from integrations.google_event_links where tenant_id = pg_temp.a() and visit_id = tests.rid('failed_visit')), 'visits@group.calendar.google.com', 'E: ...and so is a first failed attempt');
+select pg_temp.sch(format('select public.scheduler_gcal_event_done(%L, %L, %L, %L, %L, now())', pg_temp.a(), tests.rid('old_visit'), 'aaaaa00001', 'written', repeat('b', 64)));
+select is((select calendar_id from integrations.google_event_links where tenant_id = pg_temp.a() and visit_id = tests.rid('old_visit')), 'primary', 'E: an event that already existed keeps ITS calendar when it is pushed again');
+select is((select (e ->> 'calendar_id') from jsonb_array_elements(pg_temp.sch(format('select public.scheduler_gcal_own_events(%L)', pg_temp.a()))::jsonb) e where e ->> 'visit_id' = tests.rid('old_visit')::text), 'primary',
+          'E: the list of our own events says which calendar each one is in');
+select is((select count(*) from jsonb_array_elements(pg_temp.sch(format('select public.scheduler_gcal_own_events(%L)', pg_temp.a()))::jsonb) e where e ->> 'calendar_id' = 'visits@group.calendar.google.com'), 1::bigint,
+          'E: ...so the busy times of the chosen calendar are only freed by events written there');
+
 -- ---------------------------------------------------------------------------------------------------------------------------------- D the way back
 select is(pg_temp.j(pg_temp.sc('a_owner', format('select public.google_calendar_choose(%L, %L, null)', pg_temp.a(), 'primary')), 'calendar_id'), 'primary', 'D: choosing primary again is the way back');
 select is((select calendar_name is null from integrations.google_calendar_links where tenant_id = pg_temp.a()), true, 'D: ...with no name');
-select is((select count(*) from integrations.google_event_links where tenant_id = pg_temp.a() and calendar_id = 'visits@group.calendar.google.com'), 1::bigint, 'D: an event written to the other calendar still points at it');
+select is((select count(*) from integrations.google_event_links where tenant_id = pg_temp.a() and calendar_id = 'visits@group.calendar.google.com'), 3::bigint, 'D: events written to the other calendar still point at it');
 
 select * from finish();
 rollback;

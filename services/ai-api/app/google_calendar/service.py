@@ -13,7 +13,7 @@ import uuid
 from typing import Any, Protocol
 
 from app.errors import ApiError
-from app.google_calendar.google import SCOPES, GoogleApi, GoogleError
+from app.google_calendar.google import PRIMARY, SCOPES, GoogleApi, GoogleError
 from app.google_calendar.repository import GoogleCalendarRepository, LinkStateError
 from app.google_calendar.state import StateSigner, code_challenge
 from app.google_calendar.sync import forget_at_google
@@ -79,6 +79,30 @@ class GoogleCalendarService:
         self._stop(token, tenant_id, result.pop("stop_channel", None))
         return {"configured": True, **result}
 
+    def choose(self, token: str, tenant_id: uuid.UUID, calendar_id: str, calendar_name: str | None) -> dict[str, Any]:
+        """The Owner picks WHICH calendar the visits go to ("primary", or the id of another calendar of this Google account, typed from Google Calendar's settings). A calendar this account cannot see is
+        refused BEFORE anything changes (422 calendar_not_found). New visits go to the chosen calendar; events already written stay where they are and are still moved or cancelled there."""
+        wanted = calendar_id.strip()
+        if wanted != PRIMARY:
+            ref = self.repo.ref(token, tenant_id)   # NotConnectedError when there is no link
+            try:
+                access = self._access_for(str(ref["secret_name"]))
+                if access is None:
+                    raise ApiError(409, "google_calendar_needs_reconnect", "Connect Google Calendar again: Google no longer accepts the old permission.")
+                now = dt.datetime.now(dt.UTC)
+                self.google.freebusy(access, now, now + dt.timedelta(hours=1), wanted)   # a harmless read of THAT calendar
+            except GoogleError as exc:
+                if exc.code == "not_found":
+                    raise ApiError(422, "calendar_not_found", "We cannot see that calendar. Check the calendar ID, and that this Google account can add events to it.") from None
+                if exc.code in ("revoked", "missing_scope", "forbidden"):
+                    raise ApiError(409, "google_calendar_needs_reconnect", "Connect Google Calendar again: Google no longer accepts the old permission.") from None
+                raise ApiError(503, "google_calendar_try_later", "Google did not answer. Try again in a moment.", retry_after=30) from None
+            except SecretStoreError:
+                raise ApiError(503, "google_calendar_secret_unavailable", "The connection's key store did not answer. Try again in a moment.", retry_after=30) from None
+        result = self.repo.choose(token, tenant_id, wanted, calendar_name.strip() if calendar_name and calendar_name.strip() else None)
+        self._stop(token, tenant_id, result.pop("stop_channel", None))
+        return {"configured": True, **result}
+
     def test(self, token: str, tenant_id: uuid.UUID) -> dict[str, Any]:
         """Test it (connectors v2): ask Google for one hour of busy times, a harmless READ. {ok, reason} with `reason` one of the page's closed words: signin_again (Google no longer accepts the permission) or slow (Google or our key store did not answer). Not connected is the usual 409."""
         if not self._test_window.allow(str(tenant_id)):
@@ -89,8 +113,10 @@ class GoogleCalendarService:
             if access is None:
                 return {"ok": False, "reason": "signin_again"}
             now = dt.datetime.now(dt.UTC)
-            self.google.freebusy(access, now, now + dt.timedelta(hours=1))
+            self.google.freebusy(access, now, now + dt.timedelta(hours=1), str(ref.get("calendar_id") or PRIMARY))   # the calendar the Owner chose
         except GoogleError as exc:
+            if exc.code == "not_found":
+                return {"ok": False, "reason": "calendar_not_found"}   # the chosen calendar cannot be seen by this Google account
             return {"ok": False, "reason": "signin_again" if exc.code in ("revoked", "missing_scope", "forbidden") else "slow"}
         except SecretStoreError:
             return {"ok": False, "reason": "slow"}

@@ -23,7 +23,7 @@ from collections.abc import Callable
 from typing import Any
 from zoneinfo import ZoneInfo
 
-from app.google_calendar.google import GoogleApi, GoogleError, event_times, parse_time
+from app.google_calendar.google import PRIMARY, GoogleApi, GoogleError, event_times, parse_time
 from app.google_calendar.repository import GoogleCalendarRepository
 from app.google_calendar.vault import Vault
 from app.tenancy.repository import TokenRejected
@@ -177,22 +177,24 @@ class GoogleCalendarSync:
         except GoogleError as exc:
             self._repo.link_failed(token, tenant, "token", exc.code, exc.code == "revoked")
             return
+        calendar = str(link.get("calendar_id") or PRIMARY)   # the calendar the Owner chose (primary by default)
         if link.get("events_due"):
-            if not self._events(token, tenant, access, bool(link.get("email_unknown")), counts):
+            if not self._events(token, tenant, access, bool(link.get("email_unknown")), counts, calendar):
                 return
         if link.get("channel_due"):
-            self._channel(token, tenant, access, secret.channel_token, link, counts)
+            self._channel(token, tenant, access, secret.channel_token, link, counts, calendar)
         if link.get("busy_due"):
-            self._busy(token, tenant, access, counts)
+            self._busy(token, tenant, access, counts, calendar)
 
     # ---- 3. write our appointments
-    def _events(self, token: str, tenant: uuid.UUID, access: str, email_unknown: bool, counts: dict[str, int]) -> bool:
+    def _events(self, token: str, tenant: uuid.UUID, access: str, email_unknown: bool, counts: dict[str, int], calendar: str = PRIMARY) -> bool:
         """False when the link must stop for this tick (the token was refused, Google is busy or down)."""
         for visit in self._repo.visits_due(token, tenant):
             visit_id = uuid.UUID(str(visit["visit_id"]))
             eid = str(visit.get("event_id") or event_id_for(visit_id))
             try:
-                state, digest, organizer = self._push(access, visit, visit_id, eid)
+                # an event that exists is kept in the calendar it was written to; only a NEW one goes to the chosen calendar
+                state, digest, organizer = self._push(access, visit, visit_id, eid, str(visit.get("event_calendar_id") or calendar) if visit.get("event_state") is not None else calendar)
             except GoogleError as exc:
                 if exc.code == "revoked":
                     self._repo.link_failed(token, tenant, "token", "revoked", True)
@@ -214,16 +216,16 @@ class GoogleCalendarSync:
                     logger.info("google calendar: address not kept: %s", exc.__class__.__name__)
         return True
 
-    def _push(self, access: str, visit: dict[str, Any], visit_id: uuid.UUID, eid: str) -> tuple[str, str | None, str | None]:
+    def _push(self, access: str, visit: dict[str, Any], visit_id: uuid.UUID, eid: str, calendar: str = PRIMARY) -> tuple[str, str | None, str | None]:
         g = self._google
         known = visit.get("event_state")   # None: no event link yet; pending: a write that may or may not have reached Google; written
         if visit.get("status") == "cancelled":
             if known is not None:
-                found = g.get_event(access, eid)
+                found = g.get_event(access, eid, calendar)
                 if found is not None and found.get("status") != "cancelled":
                     if not is_ours(found, visit_id):
                         raise GoogleError("not_ours")
-                    g.delete_event(access, eid)
+                    g.delete_event(access, eid, calendar)
             return "deleted", None, None
         body = event_body(visit)
         digest = body_hash(body)
@@ -232,32 +234,32 @@ class GoogleCalendarSync:
         saved: dict[str, Any]
         if known is None:
             try:
-                saved = g.insert_event(access, eid, body)
+                saved = g.insert_event(access, eid, body, calendar)
             except GoogleError as exc:
                 if exc.code != "conflict":
                     raise
-                saved = self._patch_ours(access, visit_id, eid, body)
+                saved = self._patch_ours(access, visit_id, eid, body, calendar)
         else:
-            saved = self._patch_ours(access, visit_id, eid, body)
+            saved = self._patch_ours(access, visit_id, eid, body, calendar)
         organizer = (saved.get("organizer") or {}).get("email") if isinstance(saved, dict) else None
         return "written", digest, organizer if isinstance(organizer, str) else None
 
-    def _patch_ours(self, access: str, visit_id: uuid.UUID, eid: str, body: dict[str, Any]) -> dict[str, Any]:
-        found = self._google.get_event(access, eid)
+    def _patch_ours(self, access: str, visit_id: uuid.UUID, eid: str, body: dict[str, Any], calendar: str = PRIMARY) -> dict[str, Any]:
+        found = self._google.get_event(access, eid, calendar)
         if found is None:
-            return self._google.insert_event(access, eid, body)
+            return self._google.insert_event(access, eid, body, calendar)
         if not is_ours(found, visit_id):
             raise GoogleError("not_ours")   # an event we did not make is never edited
-        return self._google.patch_event(access, eid, body)
+        return self._google.patch_event(access, eid, body, calendar)
 
     # ---- 4. the push channel
-    def _channel(self, token: str, tenant: uuid.UUID, access: str, channel_token: str, link: dict[str, Any], counts: dict[str, int]) -> None:
+    def _channel(self, token: str, tenant: uuid.UUID, access: str, channel_token: str, link: dict[str, Any], counts: dict[str, int], calendar: str = PRIMARY) -> None:
         if self._push_address is None:
             self._repo.link_failed(token, tenant, "channel", "no_public_address", False)
             return
         channel_id = uuid.uuid4()
         try:
-            opened = self._google.watch(access, str(channel_id), channel_token, self._push_address, CHANNEL_TTL_S)
+            opened = self._google.watch(access, str(channel_id), channel_token, self._push_address, CHANNEL_TTL_S, calendar)
         except GoogleError as exc:
             self._repo.link_failed(token, tenant, "channel", exc.code if exc.code != "revoked" else "revoked", exc.code == "revoked")
             return
@@ -271,17 +273,19 @@ class GoogleCalendarSync:
                 logger.info("google calendar: old channel not stopped: %s", exc.code)
 
     # ---- 5. busy times
-    def _busy(self, token: str, tenant: uuid.UUID, access: str, counts: dict[str, int]) -> None:
+    def _busy(self, token: str, tenant: uuid.UUID, access: str, counts: dict[str, int], calendar: str = PRIMARY) -> None:
         now = self._clock()
         try:
-            busy = self._google.freebusy(access, now, now + WINDOW)
+            busy = self._google.freebusy(access, now, now + WINDOW, calendar)
             spans: list[tuple[dt.datetime, dt.datetime]] = []
             gets = 0
             for own in self._repo.own_events(token, tenant):
+                if str(own.get("calendar_id") or PRIMARY) != calendar:
+                    continue   # written to another calendar: it does not make THIS calendar's busy time free
                 wrote = (parse_time(own.get("starts_at")), parse_time(own.get("ends_at")))
                 if not own.get("current") and gets < MAX_EVENT_GETS:
                     gets += 1
-                    found = self._google.get_event(access, str(own["event_id"]))   # events.get of OUR event only
+                    found = self._google.get_event(access, str(own["event_id"]), calendar)   # events.get of OUR event only
                     if found is None or found.get("status") == "cancelled" or not is_ours(found, str(own["visit_id"])):
                         continue
                     times = event_times(found)

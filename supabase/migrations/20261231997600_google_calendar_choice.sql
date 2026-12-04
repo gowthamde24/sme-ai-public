@@ -65,3 +65,66 @@ $$;
 
 revoke all on function public.google_calendar_choose(uuid, text, text) from public, anon;
 grant execute on function public.google_calendar_choose(uuid, text, text) to authenticated;
+
+-- The worker's own functions must follow the choice: a NEW event link gets the calendar the Owner chose (it was written as 'primary' here before); the list of our own events says which calendar each one is in
+-- (the busy times of the chosen calendar must not be freed by events we wrote to another one). Everything else in these three functions is as it was.
+create or replace function public.scheduler_gcal_event_done(p_tenant_id uuid, p_visit_id uuid, p_event_id text, p_state text, p_hash text, p_visit_updated_at timestamptz) returns jsonb
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+  perform app.gcal_scheduler_gate();
+  if p_tenant_id is null or p_visit_id is null or p_event_id is null or p_event_id !~ '^[a-v0-9]{5,255}$' or p_state not in ('written', 'deleted')
+     or (p_hash is not null and p_hash !~ '^[0-9a-f]{64}$') or p_visit_updated_at is null then
+    perform app.gcal_error('invalid');
+  end if;
+  insert into integrations.google_event_links (tenant_id, visit_id, calendar_id, event_id, state, last_pushed_hash, visit_updated_at, pushed_at, attempts, next_attempt_at, last_error_code)
+  values (p_tenant_id, p_visit_id, coalesce((select l.calendar_id from integrations.google_calendar_links l where l.tenant_id = p_tenant_id), 'primary'), p_event_id, p_state, p_hash, p_visit_updated_at, now(), 0, now(), null)
+  on conflict (tenant_id, visit_id) do update
+     set event_id = excluded.event_id, state = excluded.state, last_pushed_hash = excluded.last_pushed_hash, visit_updated_at = excluded.visit_updated_at,
+         pushed_at = now(), attempts = 0, next_attempt_at = now(), last_error_code = null;
+  update integrations.google_calendar_links set last_synced_at = now(), last_error_code = null where tenant_id = p_tenant_id;
+  return jsonb_build_object('visit_id', p_visit_id, 'state', p_state);
+end;
+$$;
+
+create or replace function public.scheduler_gcal_event_failed(p_tenant_id uuid, p_visit_id uuid, p_event_id text, p_error_code text) returns jsonb
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  g integrations.google_event_links;
+begin
+  perform app.gcal_scheduler_gate();
+  if p_tenant_id is null or p_visit_id is null or p_event_id is null or p_event_id !~ '^[a-v0-9]{5,255}$' or p_error_code is null or p_error_code !~ '^[a-z][a-z_]{1,39}$' then
+    perform app.gcal_error('invalid');
+  end if;
+  insert into integrations.google_event_links (tenant_id, visit_id, calendar_id, event_id, state, attempts, next_attempt_at, last_error_code)
+  values (p_tenant_id, p_visit_id, coalesce((select l.calendar_id from integrations.google_calendar_links l where l.tenant_id = p_tenant_id), 'primary'), p_event_id, 'pending', 1, now() + interval '1 minute', p_error_code)
+  on conflict (tenant_id, visit_id) do update
+     set attempts = least(google_event_links.attempts + 1, 1000),
+         next_attempt_at = now() + least(power(2, least(google_event_links.attempts + 1, 9)), 360) * interval '1 minute',
+         last_error_code = excluded.last_error_code
+  returning * into g;
+  update integrations.google_calendar_links set last_error_code = p_error_code where tenant_id = p_tenant_id;
+  return jsonb_build_object('visit_id', p_visit_id, 'attempts', g.attempts, 'next_attempt_at', g.next_attempt_at);
+end;
+$$;
+
+create or replace function public.scheduler_gcal_own_events(p_tenant_id uuid) returns jsonb
+language plpgsql
+stable
+security definer
+set search_path = ''
+as $$
+begin
+  perform app.gcal_scheduler_gate();
+  return coalesce((select jsonb_agg(jsonb_build_object('visit_id', v.id, 'event_id', g.event_id, 'calendar_id', g.calendar_id, 'starts_at', v.starts_at, 'ends_at', v.ends_at,
+                                                       'current', g.last_error_code is null and g.visit_updated_at >= v.updated_at and v.status <> 'cancelled') order by v.starts_at, v.id)
+                     from integrations.google_event_links g
+                     join public.store_visits v on v.tenant_id = g.tenant_id and v.id = g.visit_id
+                    where g.tenant_id = p_tenant_id and g.state = 'written' and v.ends_at > now() - interval '1 day'), '[]'::jsonb);
+end;
+$$;
