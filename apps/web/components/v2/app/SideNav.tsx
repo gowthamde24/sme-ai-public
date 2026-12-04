@@ -73,7 +73,7 @@ export function SideNav({ memberships, labels: given_labels, frame: given, email
   const openWord = word(labels, "frame.sidebar.open", "Open the sidebar");
   const homeHref = current ? `/app/tenants/${current.id}` : "/app";
   return (
-    <aside data-rail={collapsed ? "1" : undefined} className={`${frameBand} ${collapsed ? "w-[72px]" : "w-[256px]"}${frame.ds ? ` ${collapsed ? "[--dk-side-w:72px]" : ""} [--dk-side-row:40px]` : ""}${settled ? "" : " transition-none!"} ${frame.v4 ? "nv-short" : ""} print:hidden`}>
+    <aside data-rail={collapsed ? "1" : undefined} className={`${frameBand} ${collapsed ? "w-[72px]" : "w-[256px]"}${frame.ds ? ` ${collapsed ? "[--dk-side-w:72px]" : ""} [--dk-side-row:40px] [@media(max-height:900px)]:[--dk-side-row:36px]` : ""}${settled ? "" : " transition-none!"} print:hidden`}>
       {frame.ds ? (
         <div data-part="menu-top" className={`flex shrink-0 items-center ${collapsed ? "flex-col gap-1 px-0 pb-1 pt-3" : "justify-between gap-2 py-2 pl-4 pr-2"}`}>
           <Link href={homeHref} data-part="menu-logo" aria-label={BRAND_NAME} title={collapsed ? BRAND_NAME : undefined} data-tip={collapsed ? BRAND_NAME : undefined} className="inline-flex min-h-11 items-center gap-2.5 rounded-xl">
@@ -87,9 +87,9 @@ export function SideNav({ memberships, labels: given_labels, frame: given, email
       ) : null}
       <WorkspaceSwitcher memberships={memberships} labels={labels} plan={frame.plan} loading={!frame.ready} collapsed={collapsed} pack={frame.ds ? null : badge} logoUrl={frame.logoUrl} still={still} early={frame.earlyAccess === true} />
       {/* the rows scroll on their own above the fixed foot (owner's review, 5 Nov: AI team and Setup must never sit hidden under the meters): a soft shadow at an edge says there is more; the current row is scrolled into view */}
-      <nav ref={navRef} aria-label={aria} data-nav-scroll="" className={`v2-scroll-hint min-h-0 flex-1 overflow-y-auto overscroll-contain ${collapsed ? "px-3 py-2" : "p-2"} lg:py-1${frame.v4 ? " [@media(max-height:900px)]:flex-none [@media(max-height:900px)]:overflow-visible" : ""}`}>
+      <nav ref={navRef} aria-label={aria} data-nav-scroll="" className={`v2-scroll-hint min-h-0 flex-1 overflow-y-auto overscroll-contain [scrollbar-width:thin] ${collapsed ? "px-3 py-2" : "p-2"} lg:py-1`}>
         {current && v6 ? (
-          <div data-part="menu-v6" className="lg:[&_[data-nav-row]]:min-h-10">
+          <div data-part="menu-v6" className="lg:[&_[data-nav-row]]:min-h-10 lg:[@media(max-height:900px)]:[&_[data-nav-row]]:min-h-9">
             <NavGroups design groups={v6rows ?? v6} tenantId={current.id} activeItemId={activeV6} labels={labels} waiting={frame.waiting} counts={counts} collapsed={collapsed} own={ownWords(frame.pack, given_labels)} assistant={frame.assistant ?? null} />
           </div>
         ) : current ? (
@@ -108,7 +108,7 @@ export function SideNav({ memberships, labels: given_labels, frame: given, email
         )}
       </nav>
       {/* mt-auto: the foot (the balance and "Top up") stays at the BOTTOM of the menu even when the rows do not stretch (a short window: the rows above are `flex-none` then; owner, 19 Nov) */}
-      <div className="mt-auto space-y-1.5 border-t border-line p-2">
+      <div data-part="menu-foot" className="mt-auto shrink-0 space-y-1.5 border-t border-line p-2">
         {frame.ds && current && settings ? (
           <div data-part="menu-foot-rows">
             {footRows.map((row) => (
