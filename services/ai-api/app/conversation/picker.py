@@ -488,7 +488,9 @@ def style_sample(file_name: str) -> Response:
     parts = file_name[:-4].split(".") if file_name.endswith(".mp3") else []
     voice_id, style, language = (parts + ["", "", ""])[:3] if len(parts) == 3 else ("", "", "")
     voice = default_config().catalogue.get(voice_id) if ID_FORMAT.match(voice_id) else None
-    path = STYLE_SAMPLES / f"{voice_id}.{style}.{language}.mp3"
-    if voice is None or style not in tone_mod.CHOICES or language not in ("te", "hi", "kn", "en") or not path.is_file():
+    known = voice is not None and style in tone_mod.CHOICES and language in ("te", "hi", "kn", "en")
+    # the path is taken from the folder's own listing, never built from what the caller typed
+    path = {f.name: f for f in STYLE_SAMPLES.glob("*.mp3")}.get(f"{voice_id}.{style}.{language}.mp3") if known else None
+    if path is None:
         raise ApiError(404, "no_sample", "There is no sample for this voice.")
     return FileResponse(path, media_type="audio/mpeg", headers={"Cache-Control": "public, max-age=86400"})

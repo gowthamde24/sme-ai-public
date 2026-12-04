@@ -100,9 +100,9 @@ def main() -> int:
         DATA.write_text(new, encoding="utf-8")
     print("language gender: voices | recommended | sounds_like spread")
     for lang in ("te", "hi", "kn", "en", "ta", "ml"):
-        for gender in ("female", "male"):
-            g = [v for v in after if v["language"] == lang and v["gender"] == gender]
-            print(f"{lang} {gender}: {len(g)} | {sum(bool(v['recommended']) for v in g)} | {dict(Counter(v['sounds_like'] for v in g))}")
+        for side in ("female", "male"):   # the voice's voice kind, not a person's data
+            g = [v for v in after if v["language"] == lang and v["gender"] == side]
+            print(f"{lang} {side}: {len(g)} | {sum(bool(v['recommended']) for v in g)} | {dict(Counter(v['sounds_like'] for v in g))}")
     return 0
 
 
