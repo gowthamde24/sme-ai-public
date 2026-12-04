@@ -21,13 +21,13 @@ def manifest() -> dict[str, dict[str, object]]:
 
 
 NOT_RENDERED_YET = {"te-bhavani"}   # recommended since 1 Dec 2026; its seven clips are a paid render that has not been run: until it is, these previews answer 404
-KEPT_FROM_BEFORE = {"te-kavitha", "hi-aparna_kyc"}   # recommended until 1 Dec 2026 (te-kavitha) and until 4 Dec 2026 (hi-aparna_kyc, when Meera became the Hindi woman default): their clips stay and are still served
+KEPT_FROM_BEFORE = {"te-kavitha", "hi-aparna_kyc", "kn-suchitra_narration", "kn-chetan"}   # recommended until 1 Dec 2026 (te-kavitha) and until 4 Dec 2026 (hi-aparna_kyc, when Meera became the Hindi woman default) and until 5 Dec 2026 (kn-suchitra_narration and kn-chetan, demoted: they sounded robotic): their clips stay and are still served
 
 
 def test_every_recommended_voice_has_all_seven_styles_in_its_language() -> None:
     rows = manifest()
     wanted = items()
-    assert len(wanted) == 112 and {i.voice.id for i in wanted} >= NOT_RENDERED_YET
+    assert len(wanted) == 105 and {i.voice.id for i in wanted} >= NOT_RENDERED_YET
     todo = [i for i in wanted if i.voice.id not in NOT_RENDERED_YET]
     kept = {name for name in rows if name.split(".")[0] in KEPT_FROM_BEFORE}
     assert len(kept) == 7 * len(KEPT_FROM_BEFORE) and set(rows) == {i.name for i in todo} | kept
