@@ -472,6 +472,7 @@ export const API_ERROR_CODES = [
   "setting_invalid",
   "settings_invalid",
   "sheet_link_invalid",
+  "sheet_not_found",
   "sheet_not_public",
   "sheet_refused",
   "sheet_unreachable",

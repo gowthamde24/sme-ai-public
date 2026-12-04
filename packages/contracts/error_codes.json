@@ -5334,10 +5334,12 @@
         429
       ],
       "areas": [
+        "calendar_in",
         "conversation",
         "developer_api",
         "dpdp",
         "errors",
+        "google_calendar",
         "hardening",
         "integrations",
         "lead_sources",
@@ -5874,6 +5876,18 @@
         "lead_sources"
       ],
       "default_message": "That is not a Google Sheets link.",
+      "wait": false,
+      "extras": []
+    },
+    {
+      "code": "sheet_not_found",
+      "statuses": [
+        422
+      ],
+      "areas": [
+        "lead_sources"
+      ],
+      "default_message": "We could not find that sheet. Check the link.",
       "wait": false,
       "extras": []
     },

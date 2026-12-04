@@ -153,7 +153,7 @@ def test_check_says_readable_with_the_column_names_only() -> None:
 
 
 def test_check_names_why_a_sheet_cannot_be_read() -> None:
-    cases = [({}, "not_shared"), ({SHEET: SheetError("sheet_not_found")}, "not_found"), ({SHEET: SheetError("not_a_sheet")}, "not_a_sheet")]
+    cases: list[tuple[dict[str, bytes | str | SheetError], str]] = [({}, "not_shared"), ({SHEET: SheetError("sheet_not_found")}, "not_found"), ({SHEET: SheetError("not_a_sheet")}, "not_a_sheet")]
     for sheets, reason in cases:
         c = world(key=False, sheets=FakeSheetFetcher(sheets))
         assert c.post(f"{T}/lead-sources/sheets/check", json={"url": URL}, headers=auth("a_owner")).json() == {"readable": False, "columns": [], "reason": reason}

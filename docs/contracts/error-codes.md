@@ -12,7 +12,7 @@ Every refusal has one body: `{"error": {"code", "message", "retry_after", "reque
 - Extras are optional and differ by code. The common ones: `reason` (a closed word), `until` (a time), `fields` (the NAMES of the refused fields). Some codes carry others (the Extras column lists the keys per code). They do not repeat what the person submitted. **A client must treat every extra field as optional and ignore one it does not know.**
 - A code the web does not know yet: show `message` (the server's English sentence) or the generic "Something went wrong", plus `request_id`.
 
-## Codes (567)
+## Codes (568)
 
 | Code | Status | Area | Wait | Extras | Sentence the server sends today |
 |---|---|---|---|---|---|
@@ -444,7 +444,7 @@ Every refusal has one body: `{"error": {"code", "message", "retry_after", "reque
 | `quote_text_refused` | 409 | quotes |  |  | The stored quote cannot be rendered. |
 | `quote_text_unavailable` | 503 | quotes |  |  | Quote text is not available right now. |
 | `quotes_unavailable` | 503 | lead_finder, quotes |  |  | Quotes are not available right now. |
-| `rate_limited` | 429 | conversation, developer_api, dpdp, errors, hardening, integrations, lead_sources, pronunciation, search, signup, signup_bounces, voicesample, whatsapp | yes |  | Request failed. |
+| `rate_limited` | 429 | calendar_in, conversation, developer_api, dpdp, errors, google_calendar, hardening, integrations, lead_sources, pronunciation, search, signup, signup_bounces, voicesample, whatsapp | yes |  | Request failed. |
 | `reader_unavailable` | 503 | knowledge |  |  | Pictures and scanned pages cannot be read yet. Type or paste the text instead. |
 | `real_data_gate_closed` | 409 | main |  |  | This workspace accepts synthetic data only for now: use an e-mail address on a reserved domain (such as example.test) and a phone number that starts with +00. |
 | `real_data_not_open` | 422 | assistant_work |  |  | (the sentence varies: show `message`) |
@@ -488,6 +488,7 @@ Every refusal has one body: `{"error": {"code", "message", "retry_after", "reque
 | `setting_invalid` | 422 | jobs |  | fields | That choice is not one of the options. |
 | `settings_invalid` | 422 | crm_push |  | reason | Fill in every setting with the text the other tool shows. |
 | `sheet_link_invalid` | 422 | lead_sources |  |  | That is not a Google Sheets link. |
+| `sheet_not_found` | 422 | lead_sources |  |  | We could not find that sheet. Check the link. |
 | `sheet_not_public` | 422 | lead_sources |  |  | Share the sheet as 'Anyone with the link can view', or publish it to the web, and try again. |
 | `sheet_refused` | 422 | assistant_context, lead_sources |  | reason | That file is too big. |
 | `sheet_unreachable` | 502 | lead_sources |  |  | Google Sheets could not be reached. Try again. |
