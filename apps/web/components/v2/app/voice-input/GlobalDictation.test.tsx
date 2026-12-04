@@ -173,3 +173,31 @@ describe("DictationAttach: nothing is loaded until the first focus in a text box
 });
 
 void fireEvent;
+
+describe("the field never becomes wider than its column (owner bug on staging, 5 Dec 2026: the test-call box ran past its card)", () => {
+  const inRow = (rowWidth: number, fieldWidth: number) => {
+    const row = document.createElement("div");
+    Object.defineProperty(row, "clientWidth", { value: rowWidth, configurable: true });
+    document.body.appendChild(row);
+    const input = document.createElement("textarea");
+    input.setAttribute("aria-label", "About");
+    input.getBoundingClientRect = () => ({ left: 10, top: 10, width: fieldWidth, height: 80, right: 10 + fieldWidth, bottom: 90, x: 10, y: 10, toJSON: () => ({}) }) as DOMRect;
+    row.appendChild(input);
+    return { row, input };
+  };
+  it("a field that fills its row keeps its own width (only the right padding grows, for the controls)", async () => {
+    draw(<span />);
+    const { input } = inRow(400, 400);
+    act(() => input.focus());
+    await waitFor(() => expect(mic()).not.toBeNull());
+    await waitFor(() => expect(input.style.getPropertyValue("padding-right")).not.toBe(""));
+    expect(input.style.getPropertyValue("width")).toBe(""); // never a wider box
+  });
+  it("a field that is only as wide as its text (a field inside a sentence) grows by what the controls take", async () => {
+    draw(<span />);
+    const { input } = inRow(900, 120);
+    act(() => input.focus());
+    await waitFor(() => expect(mic()).not.toBeNull());
+    await waitFor(() => expect(input.style.getPropertyValue("width")).not.toBe(""));
+  });
+});

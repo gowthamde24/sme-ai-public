@@ -97,8 +97,13 @@ export default function GlobalDictation() {
     const undo = [restore("padding-right"), restore("min-height"), restore("outline-offset"), restore("width")];
     const current = parseFloat(getComputedStyle(field).paddingRight) || 0;
     const width0 = field.getBoundingClientRect().width;
-    // an inline box that is only as wide as its text (a field inside a sentence) grows by what the controls take, so its text is not cut; a field that fills its row keeps its width
-    const inline = getComputedStyle(field).display.startsWith("inline");
+    // an inline box that is only as wide as its text (a field inside a sentence) grows by what the controls take, so its text is not cut. A field that FILLS its row (every textarea and input of a form: they are inline-block
+    // too, at the full width of their column) keeps its width: the controls live inside its padding, so it never becomes wider than its card (owner bug on staging, 5 Dec 2026: the test-call box ran past its card)
+    const holder = field.parentElement;
+    const holderStyle = holder ? getComputedStyle(holder) : null;
+    const room = holder && holderStyle ? holder.clientWidth - (parseFloat(holderStyle.paddingLeft) || 0) - (parseFloat(holderStyle.paddingRight) || 0) : 0;
+    const fills = room > 0 && width0 >= room - 2;
+    const inline = getComputedStyle(field).display.startsWith("inline") && !fills;
     const reserve = (pad: number) => {
       field.style.setProperty("padding-right", `${pad}px`, "important");
       if (inline && width0 > 0) field.style.setProperty("width", `${width0 + (pad - current)}px`, "important");
