@@ -40,6 +40,7 @@ class TalkingPart(_Out):
     today_minutes: float | None
     day_limit_minutes: float | None
     month_minutes: float | None
+    live_month_minutes: float | None
     voice_notes_today_minutes: float | None
     voice_notes_month_minutes: float | None
     reason: str | None

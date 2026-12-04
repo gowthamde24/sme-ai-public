@@ -41,6 +41,9 @@ def test_the_month_of_talking_is_both_halves_or_none() -> None:
     assert both["month_minutes"] == 60.0 and both["reason"] is None, "Live talk and typing (50) plus voice notes (10)"
     assert shape.talking_section(600, 3600, {"today_seconds": 0, "month_seconds": 600}, None)["month_minutes"] is None
     assert shape.talking_section(600, 3600, None, 3000)["month_minutes"] is None, "a month without the voice notes' half would be a made-up total"
+    live_only = shape.talking_section(600, 3600, None, 3000)
+    assert live_only["live_month_minutes"] == 50.0 and live_only["voice_notes_month_minutes"] is None, "the live-talk month stands on its own when the voice-notes number is missing"
+    assert shape.talking_section(600, 3600, {"today_seconds": 0, "month_seconds": 600}, None)["live_month_minutes"] is None
     assert shape.talking_section(600, 3600, {"today_seconds": 0, "month_seconds": 0}, 0)["month_minutes"] == 0.0, "a real zero is a zero"
 
 
@@ -152,5 +155,6 @@ def test_off_is_a_404_and_only_owner_or_admin_may_read_it() -> None:
 def test_the_month_comes_from_the_new_read_and_a_database_without_it_says_not_tracked() -> None:
     with_month = world(store=MonthStore({"month_start": "2026-12-01", "seconds": 3000, "days_counted": 5})).get(URL, headers=auth("a_owner")).json()["talking"]
     assert with_month["month_minutes"] == 60.0 and with_month["reason"] is None and with_month["voice_notes_month_minutes"] == 10.0
+    assert with_month["live_month_minutes"] == 50.0
     without = world(store=MonthStore(RuntimeError("function does not exist"))).get(URL, headers=auth("a_owner")).json()["talking"]
     assert without["month_minutes"] is None and without["reason"] == "not_tracked" and without["today_minutes"] == 11.0

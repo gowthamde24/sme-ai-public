@@ -35,17 +35,17 @@ def ai_section(percent: dict[str, Any] | None, today: dict[str, Any] | None) -> 
 
 
 def talking_section(ledger_used_seconds: int | None, day_limit_seconds: int | None, notes: dict[str, Any] | None, ledger_month_seconds: int | None = None) -> dict[str, Any]:
-    """Talking minutes: Live talk and typing by voice share one ledger; `month_minutes` is its month (read since migration 20261231997000) plus the voice notes' month, and None with `not_tracked` while that month cannot be read; voice notes keep their own day and month."""
+    """Talking minutes: Live talk and typing by voice share one ledger; `live_month_minutes` is the ledger's own month (read since migration 20261231997000), `month_minutes` that plus the voice notes' month, and None with `not_tracked` while either half cannot be read; voice notes keep their own day and month."""
     notes_today, notes_month = minutes((notes or {}).get("today_seconds")), minutes((notes or {}).get("month_seconds"))
     ledger_today = minutes(ledger_used_seconds)
     if ledger_today is None and notes is None:
-        return {"today_minutes": None, "day_limit_minutes": None, "month_minutes": None, "voice_notes_today_minutes": None, "voice_notes_month_minutes": None, "reason": "unavailable"}
+        return {"today_minutes": None, "day_limit_minutes": None, "month_minutes": None, "live_month_minutes": minutes(ledger_month_seconds), "voice_notes_today_minutes": None, "voice_notes_month_minutes": None, "reason": "unavailable"}
     today = None if ledger_today is None else round(ledger_today + (notes_today or 0.0), 1)
     ledger_month = minutes(ledger_month_seconds)
     month = None if ledger_month is None or notes_month is None else round(ledger_month + notes_month, 1)   # Live talk and typing, plus voice notes: both halves or neither
     reason = None if today is not None and month is not None else ("not_tracked" if today is not None else "unavailable")
     return {
-        "today_minutes": today, "day_limit_minutes": minutes(day_limit_seconds), "month_minutes": month,
+        "today_minutes": today, "day_limit_minutes": minutes(day_limit_seconds), "month_minutes": month, "live_month_minutes": ledger_month,
         "voice_notes_today_minutes": notes_today, "voice_notes_month_minutes": notes_month, "reason": reason,
     }
 
