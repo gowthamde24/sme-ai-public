@@ -2399,6 +2399,20 @@
       "extras": []
     },
     {
+      "code": "invalid_days",
+      "statuses": [
+        422
+      ],
+      "areas": [
+        "usage_overview"
+      ],
+      "default_message": "Choose 7, 30 or 90 days.",
+      "wait": false,
+      "extras": [
+        "fields"
+      ]
+    },
+    {
       "code": "invalid_decision",
       "statuses": [
         422

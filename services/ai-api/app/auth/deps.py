@@ -273,6 +273,7 @@ class Runtime:
     call_voice: CallVoicePreview | None = None
     # job DV: talk to the assistant in the browser (a WebSocket); None = off
     browser_voice: BrowserVoice | None = None
+    usage_overview: bool = False   # USAGE_OVERVIEW=on: GET usage/overview
     # inbound calls on the Exotel sandbox (app.telephony.inbound_routes.InboundService); None = off
     phone_inbound: Any = None
     # job DY: the Owner's switch for automatic WhatsApp replies; None = not available here

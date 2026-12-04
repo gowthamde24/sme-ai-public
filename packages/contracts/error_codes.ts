@@ -192,6 +192,7 @@ export const API_ERROR_CODES = [
   "invalid_call",
   "invalid_campaign",
   "invalid_cursor",
+  "invalid_days",
   "invalid_decision",
   "invalid_delivery_state",
   "invalid_hours",

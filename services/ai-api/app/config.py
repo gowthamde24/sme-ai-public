@@ -454,6 +454,7 @@ class Settings(BaseSettings):
     browser_voice_verify_barge_in: bool = True
     # options beside each voice and the sample-of-a-call preview (voice-options-preview.md)
     voice_options: bool = False
+    usage_overview: Literal["off", "on"] = "off"   # GET usage/overview
     # minutes between reads of a linked Google Sheet (owner, 2 Dec 2026: 15 was too late);
     # a link whose last read failed waits four times as long
     sheet_sync_every_min: int = Field(default=5, ge=2, le=60)

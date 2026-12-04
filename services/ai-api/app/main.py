@@ -343,6 +343,7 @@ from app.timeline.routes import router as timeline_router
 from app.today.repository import PostgrestTodayRepository
 from app.today.routes import router as today_router
 from app.turns.routes import router as turns_router
+from app.usage_overview.routes import router as usage_overview_router
 from app.visits import errors as visit_errors
 from app.visits.repository import PostgrestVisitsRepository
 from app.visits.routes import router as visits_router
@@ -761,6 +762,7 @@ def build_runtime(settings: Settings) -> Runtime | None:
         voice_sample=VoiceSampleService(voice_stack.tts if voice_stack is not None else None),
         call_voice=_call_voice(settings),
         browser_voice=_browser_voice(settings, config),
+        usage_overview=settings.usage_overview == "on",
         phone_inbound=phone_inbound,
         auto_reply=PostgrestAutoReplySwitch(config.rest_url, config.anon_key),
         workspace=PostgrestWorkspaceRepository(config.rest_url, config.anon_key),
@@ -1953,6 +1955,7 @@ def create_app(settings: Settings | None = None, *, runtime: Runtime | None = No
     app.include_router(webhooks_out_router)
     app.include_router(crm_push_router)
     app.include_router(connectors_overview_router)
+    app.include_router(usage_overview_router)
     app.include_router(notify_out_router)
     app.include_router(commerce_router)
     app.include_router(commerce_public_router)
