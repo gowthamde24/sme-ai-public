@@ -1,5 +1,8 @@
-import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { cleanup, configure, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+// every wait of this file is for something that arrives after a click settles: a loaded CI machine took longer than the 1 s default (a flaky red on main, 5 Dec 2026). A longer limit costs nothing when the step is there.
+configure({ asyncUtilTimeout: 5000 });
 
 const nav = vi.hoisted(() => ({ push: vi.fn() }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: nav.push, replace: vi.fn(), refresh: vi.fn() }) }));

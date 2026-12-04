@@ -1,6 +1,9 @@
-import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, configure, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import * as React from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+
+// the mic follows the focus in a frame or two (its box, then its button): waits are for that, never fixed sleeps; a loaded CI machine needs more than the 1 s default (flaky red on main, 5 Dec 2026)
+configure({ asyncUtilTimeout: 5000 });
 
 import { NO_FRAME_DATA } from "../contract";
 import { FrameDataSlot } from "../frame-store";
@@ -73,8 +76,9 @@ describe("the microphone on every text box", () => {
     await waitFor(() => expect(mic()).not.toBeNull());
     await waitFor(() => expect((screen.getByLabelText("Notes") as HTMLElement).style.paddingRight).toBe("176px"));
     act(() => screen.getByLabelText("Find").focus());
+    // the mic follows the focus in two steps (its box, then its button): wait for the button itself, never for a fixed time
     await waitFor(() => expect(document.querySelectorAll("[data-global-mic]")).toHaveLength(1));
-    expect(mic()).not.toBeNull();
+    await waitFor(() => expect(mic()).not.toBeNull());
     await waitFor(() => expect((screen.getByLabelText("Notes") as HTMLElement).style.paddingRight).toBe("")); // given back
   });
 

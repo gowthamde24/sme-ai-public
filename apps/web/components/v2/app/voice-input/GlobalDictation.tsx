@@ -54,19 +54,23 @@ export default function GlobalDictation() {
       if (eligible(e.target)) pick(e.target);
       else if (!(e.target instanceof Node && overlay.current?.contains(e.target))) pick(null);
     };
+    const pending = new Set<number>(); // the blur timers still waiting: cleared when this goes away, so none fires into a page that has moved on (or a test that has ended)
     const onOut = () => {
       // the focus is on its way somewhere else: when it lands outside the field and outside the microphone, and nothing is being recorded, the microphone goes
-      window.setTimeout(() => {
+      const id = window.setTimeout(() => {
+        pending.delete(id);
         const active = document.activeElement;
         if (active === target.current || (active instanceof Node && overlay.current?.contains(active))) return;
         if (overlay.current?.querySelector('[data-state="listening"],[data-state="asking"],[data-state="finishing"]')) return;
         pick(null);
       }, 120);
+      pending.add(id);
     };
     document.addEventListener("focusin", onIn);
     document.addEventListener("focusout", onOut);
     return () => {
       window.cancelAnimationFrame(first);
+      pending.forEach((id) => window.clearTimeout(id));
       document.removeEventListener("focusin", onIn);
       document.removeEventListener("focusout", onOut);
     };
