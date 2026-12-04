@@ -30,6 +30,7 @@ from app.auth.deps import Runtime, TenantContext, get_runtime, require_tenant_ro
 from app.crm.models import parse_uuid
 from app.errors import ApiError, not_found
 from app.hardening.replay import ReplayGuard
+from app.integrations.ratelimit import SlidingWindow
 from app.lead_sources import consent_tick, guides, mime, portal_connections
 from app.lead_sources.columns_ai import RunColumnMatcher
 from app.lead_sources.models import (
@@ -56,9 +57,12 @@ from app.lead_sources.models import (
     SampleLeadIn,
     SampleLeadOut,
     SheetAccessOut,
+    SheetCheckIn,
+    SheetCheckOut,
     SheetLinkIn,
     SheetLinkOut,
     SheetLinksOut,
+    SheetShareAddressOut,
     SourceCreate,
     SourceOut,
     SourcesOut,
@@ -149,6 +153,23 @@ def get_import(import_id: str, ctx: Importer, runtime: RuntimeDep) -> dict[str, 
 @router.get("/lead-sheet-links/access", response_model=SheetAccessOut)
 def sheet_access(ctx: Manager, runtime: RuntimeDep) -> dict[str, Any]:
     return _service(runtime).sheet_access()
+
+
+SHEET_CHECKS = SlidingWindow(20, 60)   # "Check my sheet": twenty a minute for one workspace (per API process)
+
+
+@router.get("/lead-sources/sheets/share-address", response_model=SheetShareAddressOut)
+def sheet_share_address(ctx: Manager, runtime: RuntimeDep) -> dict[str, Any]:
+    """The address to share a private sheet with (connectors v2). `available: false` until our service account has a key: draw nothing then."""
+    return _service(runtime).sheet_share_address()
+
+
+@router.post("/lead-sources/sheets/check", response_model=SheetCheckOut)
+def sheet_check(body: SheetCheckIn, ctx: Manager, runtime: RuntimeDep) -> dict[str, Any]:
+    """Can we read this sheet? `{readable, columns, reason}`: nothing is kept and no row is shown, only the column names."""
+    if not SHEET_CHECKS.allow(str(ctx.tenant.id)):
+        raise ApiError(429, "rate_limited", "Too many checks just now. Please wait a minute and try again.", retry_after=60)
+    return _service(runtime).sheet_check(body.url)
 
 
 @router.get("/lead-sheet-links", response_model=SheetLinksOut)

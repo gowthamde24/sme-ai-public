@@ -298,6 +298,21 @@ class SheetModeOut(_Strict):
     service_account_email: str | None = None
 
 
+class SheetShareAddressOut(_Strict):
+    address: str | None
+    available: bool
+
+
+class SheetCheckIn(_Strict):
+    url: str = Field(min_length=1, max_length=2000)
+
+
+class SheetCheckOut(_Strict):
+    readable: bool
+    columns: list[str]
+    reason: Literal["not_shared", "not_found", "not_a_sheet"] | None
+
+
 class SheetAccessOut(_Strict):
     modes: list[SheetModeOut]
 

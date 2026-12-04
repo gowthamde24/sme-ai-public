@@ -171,6 +171,7 @@ class LeadSourcesService:
         inbound_secret: str | None = None,
         public_base_url: str | None = None,
         service_account_email: str | None = None,
+        private_sheets: bool = False,
         indiamart_available: bool = False,
         indiamart_push: bool = False,
         sheet_sync_every_min: int = 5,
@@ -193,6 +194,7 @@ class LeadSourcesService:
         self._inbound_secret = inbound_secret
         self.base = (public_base_url or "").rstrip("/")
         self.service_account_email = service_account_email
+        self.private_sheets = private_sheets   # a service-account key exists: a sheet shared with the address can be read
         self.indiamart_available = indiamart_available
         self.indiamart_push = indiamart_push   # INDIAMART_PUSH: a web-address source also understands IndiaMART's Push API body
         self.billing = billing
@@ -226,6 +228,10 @@ class LeadSourcesService:
                 raise ApiError(422, "sheet_link_invalid", "That is not a Google Sheets link.") from None
             if exc.code == "sheet_not_public":
                 raise ApiError(422, "sheet_not_public", "Share the sheet as 'Anyone with the link can view', or publish it to the web, and try again.") from None
+            if exc.code == "sheet_not_found":
+                raise ApiError(422, "sheet_not_found", "We could not find that sheet. Check the link.") from None
+            if exc.code == "not_a_sheet":
+                raise ApiError(422, "sheet_link_invalid", "That is not a Google Sheet (an uploaded Excel file does not count). Open it in Google Sheets and try again.") from None
             if exc.code == "too_large":
                 raise ApiError(422, "sheet_refused", "That sheet is too big.", extra={"reason": "too_large"}) from None
             raise ApiError(502, "sheet_unreachable", "Google Sheets could not be reached. Try again.") from None
@@ -1062,13 +1068,34 @@ class LeadSourcesService:
         out["items"] = [{**item, "kind": "first" if item.get("kind") == "first" else "repeat"} for item in out.get("items") or []]
         return out
 
+    def sheet_share_address(self) -> dict[str, Any]:
+        """The address a shop shares its private sheet with (connectors v2). `available` is False until our service account has a key: the card is not drawn then. Nothing secret."""
+        ready = self.private_sheets and self.sheets is not None and self.service_account_email is not None
+        return {"address": self.service_account_email if ready else None, "available": bool(ready)}
+
+    def sheet_check(self, url: str) -> dict[str, Any]:
+        """Can we read this sheet, and what are its columns? `{readable, columns, reason}`; `reason` is not_shared | not_found | not_a_sheet when not readable. Reads the sheet like a link does, keeps nothing, and shows only the header words."""
+        if self.sheets is None:
+            raise ApiError(503, "sheets_unavailable", "Google Sheets cannot be read right now.")
+        try:
+            data = self.sheets.fetch(parse_sheet_url(url))
+        except SheetError as exc:
+            reasons = {"sheet_link_invalid": "not_a_sheet", "not_a_sheet": "not_a_sheet", "sheet_not_public": "not_shared", "sheet_not_found": "not_found"}
+            if exc.code in reasons:
+                return {"readable": False, "columns": [], "reason": reasons[exc.code]}
+            if exc.code == "too_large":
+                raise ApiError(422, "sheet_refused", "That sheet is too big.", extra={"reason": "too_large"}) from None
+            raise ApiError(502, "sheet_unreachable", "Google Sheets could not be reached. Try again.") from None
+        grid = self._grid_of(data)
+        return {"readable": True, "columns": [str(h)[:60] for h in grid.header if str(h).strip()][:40], "reason": None}
+
     def sheet_access(self) -> dict[str, Any]:
         has_account = self.service_account_email is not None
         return {
             "modes": [
                 {"mode": "anyone_with_link", "available": self.sheets is not None, "service_account_email": None},
                 {"mode": "published_csv", "available": self.sheets is not None, "service_account_email": None},
-                {"mode": "service_account", "available": False, "service_account_email": self.service_account_email if has_account else None},
+                {"mode": "service_account", "available": self.private_sheets and self.sheets is not None, "service_account_email": self.service_account_email if has_account else None},
             ]
         }
 

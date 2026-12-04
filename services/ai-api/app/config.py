@@ -273,6 +273,7 @@ class Settings(BaseSettings):
     meta_leads_config_id: str | None = None
     meta_leads_verify_token: SecretStr | None = None
     google_sheets_service_account_email: str | None = None  # shown to share a private sheet with
+    google_sheets_service_account_key: SecretStr | None = None   # key file (JSON), a secret
     calls_provider: str = "off"  # off | fake | exotel
     exotel_sid: str | None = None
     exotel_api_key: str | None = None
