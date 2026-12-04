@@ -200,4 +200,10 @@ describe("the field never becomes wider than its column (owner bug on staging, 5
     await waitFor(() => expect(mic()).not.toBeNull());
     await waitFor(() => expect(input.style.getPropertyValue("width")).not.toBe(""));
   });
+  it("when no mic ever comes (the browser cannot record) the room kept for it is given back: no blank gap in the field", async () => {
+    draw(<span />, { supported: false });
+    const { input } = inRow(400, 400);
+    act(() => input.focus());
+    await waitFor(() => expect(input.style.getPropertyValue("padding-right")).toBe(""), { timeout: 4000 });
+  });
 });
