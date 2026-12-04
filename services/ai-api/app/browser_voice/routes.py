@@ -300,6 +300,8 @@ class PracticeCallSession(CallVoiceSession):
     end_after_turn = False   # the call is closing (the model's end mark, "stop", or "give me a person", as on a real line): this turn's line plays, then the session ends
 
     def note_event(self, name: str) -> None:
+        if name == "invited":
+            self.invite_open = True
         if name in ("stop", "stop_unsure"):   # a rehearsal records nothing: it SHOWS what a real call would do with these words
             self.would_do_not_call = "unsure" if name == "stop_unsure" else "yes"
         if name in ("end", "stop", "stop_unsure", "handover"):   # there is no voicemail in a browser
@@ -310,6 +312,15 @@ class PracticeCallSession(CallVoiceSession):
     CLOSE_SPEECH_MAX_S = 12.0   # they started to speak in that moment: this long at most for their words before the end (a sound that is no words must not keep the call open)
     _close_at: float | None = None
 
+    would_follow_up = False
+    follow_up_with = "team"   # who a real call would name: owner, team or the typed name (set when the rehearsal is built)
+    _follow_up_told = False
+
+    async def note_follow_up(self) -> bool:
+        """The rehearsal's follow-up gate: the line is spoken as a real call would speak it, and the screen is told what a real call would add."""
+        self.would_follow_up = True
+        return True
+
     async def _answer(self, text: str, tm: Any) -> None:
         # (words after a closing line are answered like any turn: the call is open again until a reply closes it)
         self.closing, self.end_after_turn, self._close_at = False, False, None
@@ -317,9 +328,26 @@ class PracticeCallSession(CallVoiceSession):
         if self.would_do_not_call is not None:
             await self._send({"type": "practice_outcome", "do_not_call": self.would_do_not_call})
             self.would_do_not_call = None
+        if self.would_follow_up and not self._follow_up_told:
+            self._follow_up_told = True
+            await self._send({"type": "practice_outcome", "follow_up": "question", "with": self.follow_up_with})
         if self.end_after_turn:
             unplayed = float(getattr(self.playout, "unplayed_seconds", lambda: 0.0)())
             self._close_at = self.clock() + unplayed + self.CLOSE_GRACE_S
+
+    def _rehearsal_over(self, tm: Any) -> bool:
+        deadline = self._close_at
+        if deadline is None:
+            return False
+        now = self.clock()
+        return now >= deadline and (tm.speech_start_at is None or now >= deadline + self.CLOSE_SPEECH_MAX_S)
+
+    async def _goodbye_and_keep_listening(self) -> bool:
+        if not await super()._goodbye_and_keep_listening():
+            return False
+        self.end_after_turn = True
+        self._close_at = self.clock() + float(getattr(self.playout, "unplayed_seconds", lambda: 0.0)()) + self.CLOSE_GRACE_S
+        return True
 
     async def _listen_for_turn(self, tm: Any) -> str | None:
         deadline = self._close_at
@@ -385,7 +413,7 @@ async def practice_parts(bv: BrowserVoice, runtime: Runtime, ctx: TenantContext,
         parts, _ = build_call_parts(service, bv, ctx.tenant.name, language, inputs)
         training = inputs.training
     sound = ambience.valid(training.get("background") if isinstance(training, dict) else None)   # the same choice a real call reads
-    parts.background = ambience.browser_bed(sound, background_samples.sample_url(sound))
+    parts.background = ambience.browser_bed(sound, background_samples.sample_url(sound), training.get("background_volume_db") if isinstance(training, dict) else None)
     set_budget = getattr(parts.tts, "set_primary_budget", None)
     if callable(set_budget) and not bv.talk_primary:
         set_budget(0)
@@ -446,7 +474,13 @@ async def voice_chat(ws: WebSocket, tenant_id: str) -> None:
             # as on a real call (app/telephony/call_session.py): the phone model's rules (the honest-AI answer, the end mark, stop) and the assistant's sentences shown as captions
             from app.telephony.phone_llm import PhoneLlm
 
-            practice_session.conv.llm = CaptionLlm(PhoneLlm(parts.llm, ctx.tenant.name, lambda: practice_session.language, on_event=practice_session.note_event), practice_session.emit)
+            phone_llm = PhoneLlm(parts.llm, ctx.tenant.name, lambda: practice_session.language, on_event=practice_session.note_event)
+            phone_llm.follow_up = parts.follow_up
+            practice_session.conv.llm = CaptionLlm(phone_llm, practice_session.emit)
+            if parts.follow_up is not None:
+                practice_session.follow_up_with = parts.follow_up.label
+            if hasattr(parts.tts, "follow_up_gate"):
+                parts.tts.follow_up_gate = practice_session.note_follow_up
         else:
             parts = await run_in_threadpool(build_parts, bv, runtime, ctx, lambda kind, data: box["emit"](kind, data), count_ask, thread, str(pin) if pin else None)
             session = VoiceSession(StarletteSocket(ws), parts, tenant_id=ctx.tenant.id, user_id=ctx.principal.user_id, language=str(language), limits=bv.limits, ledger=bv.ledger, usage=usage, token=ctx.principal.token, mode=str(mode), usage_recorder=getattr(runtime, "usage", None))

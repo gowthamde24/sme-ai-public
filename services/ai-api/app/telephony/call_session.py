@@ -24,8 +24,10 @@ from app.browser_voice.session import Kind, Parts, VoiceSession
 from app.conversation.parts import StreamingLlm
 from app.conversation.turntaking import is_goodbye
 from app.ops.usage import UsageRecorder, record_best_effort
+from app.talk_training import follow_up as follow_up_mod
 from app.telephony import apology as apology_mod
 from app.telephony import call_usage, caller_guard, language_rule, persona, triggers
+from app.telephony import closing as closing_mod
 from app.telephony import outcome as outcome_mod
 from app.telephony import tone as tone_mod
 from app.telephony.handover import FINISHED
@@ -90,6 +92,16 @@ class CallVoiceSession(VoiceSession):
     VOICE_DOWN_END_AFTER = 3   # (26 Nov 2026, no fallback voices) the chosen voice could not speak for 3 turns in a row: the call ends instead of going on in another voice or in silence
 
     closing = False   # the goodbye has been said (owner, 11 Nov 2026): no "are you there?" check and no second goodbye after it; the line closes when the closing line has played
+    invite_open = False   # we asked "anything else?" (1 Dec 2026): a few quiet seconds after it, one short goodbye; no "are you there?" in between
+
+    def _tune_fillers(self) -> None:
+        """Owner, 30 Nov 2026 ("one moment" was said between every answer): a call says it only when the answer is really late, once, never on two turns running, and never after a yes or no, a goodbye or
+        "do not call me". The old rule (800 ms, Live talk's) sat just under the normal time to the first sound of an answer, so it fired almost every time."""
+        self.conv.filler_after_ms = CALL_FILLER_AFTER_MS
+        self.conv.filler_on_casual = True   # what decides is the wait and the words, not the router's tier (it chooses no model on a call)
+        self.conv.filler_never_twice = True
+        self.conv.filler_wanted = filler_wanted
+        self.conv.filler_line_ok = filler_line_ok
 
     def _tune_fillers(self) -> None:
         """Owner, 30 Nov 2026 ("one moment" was said between every answer): a call says it only when the answer is really late, once, never on two turns running, and never after a yes or no, a goodbye or
@@ -102,7 +114,35 @@ class CallVoiceSession(VoiceSession):
 
     @property
     def silence_s(self) -> tuple[float, float]:   # type: ignore[override]
-        return (1e9, 1e9) if self._taken_over() or self.closing else self.PHONE_SILENCE_S
+        if self._taken_over() or self.closing:
+            return (1e9, 1e9)
+        return (1e9, closing_mod.INVITE_WAIT_S) if self.invite_open else self.PHONE_SILENCE_S
+
+    def _our_words_still_playing(self) -> bool:
+        """The wait for an answer to "anything else?" starts when the question has been HEARD, not when it was sent."""
+        if not self.invite_open:
+            return False
+        line = getattr(getattr(self, "socket", None), "_line", None)
+        playing = getattr(line, "playing", None)
+        if callable(playing):
+            return bool(playing())
+        return float(getattr(self.playout, "unplayed_seconds", lambda: 0.0)()) > 0
+
+    async def _goodbye_and_keep_listening(self) -> bool:
+        """Nobody answered "anything else?": one short goodbye. The line closes when it has played, unless they talk over it (the call then goes on)."""
+        if not self.invite_open or self._taken_over():
+            return False
+        self.invite_open, self.closing = False, True
+        line = getattr(getattr(self, "socket", None), "_line", None)
+        after = getattr(line, "hang_up_after_next_turn", None)
+        if callable(after):
+            after("goodbye", interruptible=True)
+        self._turn_active = True
+        try:
+            await self._say(persona.CALL_BYE.get(self.language, persona.CALL_BYE["en"]))
+        finally:
+            await self._end_turn()
+        return True
 
     def _taken_over(self) -> bool:
         return bool(getattr(getattr(getattr(self, "socket", None), "_line", None), "taken_over", False))
@@ -122,6 +162,7 @@ class CallVoiceSession(VoiceSession):
         """While a person has taken the call over, the AI does not answer (the caller's words still reach the transcript)."""
         if self._taken_over():
             return
+        self.invite_open = False   # they spoke: the question is answered (this reply may ask it only if nobody has yet)
         line = getattr(getattr(self, "socket", None), "_line", None)
         add_turn = getattr(line, "add_turn", None)
         index, began = (len(line.transcript), line.elapsed()) if callable(add_turn) and line is not None else (0, 0.0)
@@ -324,7 +365,10 @@ async def run_call(
         """From the phone model, before it replies: the reply of this turn is the last, the line closes when it has played."""
         if flags["stop"] or flags["handover"]:
             return
-        if name in ("stop", "stop_unsure"):
+        if name == "invited":
+            if "s" in holder:
+                holder["s"].invite_open = True
+        elif name in ("stop", "stop_unsure"):
             flags[name] = True
             flags["stop"] = True
             line.hang_up_after_next_turn("goodbye")
@@ -350,7 +394,7 @@ async def run_call(
             act(holder["s"].speak_and_hang_up(persona.STOP_ACK.get(plan.language, persona.STOP_ACK["en"]), "goodbye"))
         elif digit == "1":
             flags["handover"] = True
-            act(holder["s"].speak_and_hang_up(persona.HANDOVER_ACK.get(plan.language, persona.HANDOVER_ACK["en"]), "handover"))
+            act(holder["s"].speak_and_hang_up(follow_up_mod.hand_over(plan.language, parts.follow_up, persona.HANDOVER_ACK), "handover"))
 
     limits = Limits(session_seconds=plan.max_call_s, greeting=True)
     usage = Usage()
@@ -370,10 +414,24 @@ async def run_call(
         session.closing = True
         line.hang_up_after_next_turn("goodbye")
 
+    # a call may say that somebody will find out or call back ONLY once that is written down for the business (the voice waits for this; app/talk_training/guard.py). A goal call speaks no promise at all.
+    record_follow_up = getattr(store, "record_follow_up", None)
+    if plan.goal is None and record_follow_up is not None and hasattr(parts.tts, "follow_up_gate"):
+        follow_up_written: dict[str, bool] = {}
+
+        async def follow_up_gate() -> bool:
+            if not follow_up_written:
+                call_id = await asyncio.wait_for(asyncio.shield(marking), 2.0)
+                if await asyncio.wait_for(asyncio.to_thread(record_follow_up, call_id, "question"), 2.5):
+                    follow_up_written["yes"] = True
+            return bool(follow_up_written)
+
+        parts.tts.follow_up_gate = follow_up_gate
     if hasattr(parts.tts, "on_refusals_exhausted"):
         parts.tts.on_refusals_exhausted = refusals_exhausted
     phone_llm = PhoneLlm(parts.llm, plan.business, lambda: session.language, on_event=on_event, voicemail_action=plan.voicemail_action,
                           honest_line=(lambda lang: tone_mod.honest_line(lang, plan.goal_tone or "friendly")) if plan.goal_tone else None)
+    phone_llm.follow_up = parts.follow_up
     session.conv.llm = phone_llm   # the transcript gets one line per turn when the turn ends (CallVoiceSession._answer); the model's streaming pieces are never lines
     started = (clock or asyncio.get_running_loop().time)()
     try:
@@ -409,6 +467,7 @@ async def run_call(
             result = await asyncio.wait_for(outcome_mod.from_model(outcome_llm, model, result, plan.language, today(), offered_slots=plan.visit_slots, questions=plan.task_questions, goal=plan.goal), SUMMARY_TIMEOUT_S)
         except TimeoutError:
             log.warning("phone_call_summary_timeout")   # the record is written without a summary rather than not at all
+    result = outcome_mod.mark_follow_up(result, plan.direction, parts.follow_up.name if parts.follow_up else None)
     if plan.caller_hidden:
         result.captured = {**result.captured, "caller_number": caller_guard.HIDDEN}
     elif plan.caller_ending:

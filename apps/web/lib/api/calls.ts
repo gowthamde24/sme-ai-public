@@ -3,6 +3,7 @@ import type { TestTone } from "@/lib/calls/test-call";
 import { introduceToApi, parseIntroduceAs, type IntroduceAs } from "@/lib/talk-training/introduce";
 import { CALL_BUCKETS, type CallBucket } from "@/lib/calls/buckets";
 import { isCanonicalUuid } from "./crm";
+import { parseCallBack, type CallBackField } from "@/lib/calls/call-back";
 
 /**
  * Two calls of C1's Calls API (docs/contracts/calls.md; services/ai-api/app/telephony/routes.py), with the signed-in person's own token:
@@ -75,13 +76,14 @@ export type CallRow = {
   /** Which of the business's numbers the call came in on, as the API labels it (masked, never a full number); the number dropdown of the Calls page is built from these. Absent until C1 sends it. */
   line: { id: string; label: string } | null;
 };
-export const CALL_STATUS_WORDS = ["completed", "transferred", "no_answer", "rejected", "spam", "live"] as const;
+/** `asked_person` and `cut_short` are C1's of 1 Dec 2026. `transferred` is only read, from an API of before: nothing hands a call to a person. */
+export const CALL_STATUS_WORDS = ["completed", "asked_person", "cut_short", "transferred", "no_answer", "rejected", "spam", "live"] as const;
 export type CallStatusWord = (typeof CALL_STATUS_WORDS)[number];
 export type Captured = Readonly<Record<string, string>>;
 export type Correction = { summary: string | null; captured: Captured; note: string | null; correctedAt: string };
 /** A line of what was said; `textEn` = the same line in English (the API's `text_en`; null when the line is English or not translated yet). */
 export type TranscriptLine = { who: "assistant" | "caller"; text: string; t: number; textEn: string | null };
-export type CallDetail = CallRow & { summary: string | null; endReason: string | null; captured: Captured; transcript: TranscriptLine[] | null; correction: Correction | null };
+export type CallDetail = CallRow & { summary: string | null; endReason: string | null; captured: Captured; transcript: TranscriptLine[] | null; correction: Correction | null; /** C1's `call_back` (1 Dec 2026): the number of a caller who asked to be called back; undefined = the API did not send the field, null = no number kept. */ callBack?: CallBackField };
 export type CallsPage = { items: CallRow[]; nextCursor: string | null; pollAfterS: number };
 
 const iso = (v: unknown): string | null => (typeof v === "string" && v.length <= 40 && !Number.isNaN(Date.parse(v)) ? v : null);
@@ -161,6 +163,7 @@ export function parseCallDetail(json: unknown, callId: string): CallDetail {
     captured: captured(json.captured),
     transcript,
     correction: c && correctedAt ? { summary: shortText(c.summary, 600), captured: captured(c.captured), note: shortText(c.note, 300), correctedAt } : null,
+    ...("call_back" in json ? { callBack: parseCallBack(json.call_back) } : {}),
   };
 }
 
@@ -191,7 +194,8 @@ export function parseCallCounts(json: unknown): CallCounts {
   const s = json.statuses;
   return {
     buckets: { all: n(b.all), incoming: n(b.incoming), outgoing: n(b.outgoing), missed: n(b.missed), test: n(b.test), other: n(b.other) },
-    statuses: { completed: n(s.completed), transferred: n(s.transferred), no_answer: n(s.no_answer), rejected: n(s.rejected), spam: n(s.spam), live: n(s.live) },
+    // an API from before 1 Dec 2026 does not count the two new words: absent = 0 (a wrong number is still refused)
+    statuses: { completed: n(s.completed), asked_person: n(s.asked_person ?? 0), cut_short: n(s.cut_short ?? 0), transferred: n(s.transferred), no_answer: n(s.no_answer), rejected: n(s.rejected), spam: n(s.spam), live: n(s.live) },
   };
 }
 /** How many calls are in each tab (Owner, Admin, Sales). Counts cover every call of the workspace, not one page. */

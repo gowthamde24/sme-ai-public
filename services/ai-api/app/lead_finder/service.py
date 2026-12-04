@@ -18,7 +18,7 @@ from datetime import UTC, datetime, timedelta
 from typing import Any
 
 from app.errors import ApiError
-from app.lead_finder import decide, dedupe, intent, packdata, qualify
+from app.lead_finder import decide, dedupe, intent, labels, packdata, qualify
 from app.lead_finder.errors import NotForThisBusinessError
 from app.lead_finder.models import (
     ActionResultOut,
@@ -70,7 +70,7 @@ def not_available() -> ApiError:
     return ApiError(403, "lead_finder_not_available", "Finding new customers is not available for this business.")
 
 
-UPGRADE_NOTE = "More searches are part of AI Workforce."
+UPGRADE_NOTE = "Buying more searches is not switched on yet."
 
 
 def not_in_plan() -> ApiError:
@@ -80,7 +80,7 @@ def not_in_plan() -> ApiError:
 
 def free_search_used() -> ApiError:
     """The free search of this calendar month is used (a plan without the Lead Finder has one a month; owner decision 18 Nov 2026). No charge: the screen shows an upgrade link."""
-    return ApiError(403, "free_search_used", "Your free search for this month is used. " + UPGRADE_NOTE, extra={"feature": "lead_finder", "upgrade_to": "ai_workforce"})
+    return ApiError(403, "free_search_used", "This month's free searches are used. " + UPGRADE_NOTE, extra={"feature": "lead_finder", "upgrade_to": "ai_workforce"})
 
 
 INDIVIDUALS = {
@@ -120,14 +120,38 @@ def place_of(row: dict[str, Any]) -> Place:
                  website=row.get("website"), rating=float(row["rating"]) if row.get("rating") is not None else None, review_count=row.get("review_count"))
 
 
-def prospect_out(row: dict[str, Any]) -> ProspectOut:
-    return ProspectOut.model_validate({**{k: row.get(k) for k in ProspectOut.model_fields if k not in ("attribution", "details_available")}, "attribution": ATTRIBUTION if row.get("source") == "google_maps" else None,
+LABEL_PAGES = 10   # how many pages a label filter or the label counts read at most
+
+
+def _score(row: dict[str, Any]) -> int:
+    """The page marker's number (the list is ordered by the stored score; it is never shown)."""
+    return int(row["fit_score"]) if isinstance(row.get("fit_score"), int) else -1
+
+
+SIMULATED = "Simulated search (made-up businesses)"
+
+
+def labelled(out: Any, simulated: bool) -> Any:
+    """Where Google's answers are invented (LEAD_FINDER_PLACES_MOCK, staging) nothing may carry Google's name: the row says it is simulated."""
+    if not simulated or getattr(out, "attribution", None) is None:
+        return out
+    return out.model_copy(update={"attribution": None, "source_label": SIMULATED})
+
+
+def prospect_out(row: dict[str, Any], bar: int, *, uses_stock: bool = True) -> ProspectOut:
+    """A stored row as a screen gets it: a label, why, and what blocks it (app/lead_finder/labels.py); no points and no stored reason line."""
+    label = labels.label_of(row, bar, uses_stock=uses_stock)
+    own = ("attribution", "details_available", "label", "reasons", "warnings", "blocks", "fit_score", "fit_reason")
+    return ProspectOut.model_validate({**{k: row.get(k) for k in ProspectOut.model_fields if k not in own}, "fit_score": None, "fit_reason": None,
+                                       "label": label, "reasons": labels.reasons_of(row, label), "warnings": labels.warnings_of(row), "blocks": labels.blocks_of(row),
+                                       "attribution": ATTRIBUTION if row.get("source") == "google_maps" else None,
                                        "details_available": row.get("details_available", True) is not False})
 
 
 def search_out(row: dict[str, Any], left: int | None = None) -> SearchOut:
-    fields = {k: row.get(k) for k in SearchOut.model_fields if k not in ("attribution", "searches_left_today", "cost_is_estimate")}
-    return SearchOut.model_validate({**fields, "attribution": ATTRIBUTION if row.get("provider") == "places" else None, "searches_left_today": left, "cost_is_estimate": row.get("provider") == "places"})
+    fields = {k: row.get(k) for k in SearchOut.model_fields if k not in ("attribution", "searches_left_today", "cost_is_estimate", "est_cost_paise", "cost_paise", "price_paise")}
+    # what the search costs US (Google) is never shown to a customer (owner, 1 Dec 2026); it stays in the database and the staff usage ledger
+    return SearchOut.model_validate({**fields, "attribution": ATTRIBUTION if row.get("provider") == "places" else None, "searches_left_today": left, "est_cost_paise": 0, "cost_paise": 0, "cost_is_estimate": False})
 
 
 class LeadFinderService:
@@ -143,6 +167,12 @@ class LeadFinderService:
         self._clock = clock or (lambda: datetime.now(UTC))
         self._places_mock = places_mock
         self._details_factory = details_factory or (lambda key: GooglePlaceDetails(key))
+
+    def _search_out(self, row: dict[str, Any], left: int | None = None) -> SearchOut:
+        return labelled(search_out(row, left), self._places_mock)  # type: ignore[no-any-return]
+
+    def _prospect_out(self, row: dict[str, Any], bar: int, *, uses_stock: bool = True) -> ProspectOut:
+        return labelled(prospect_out(row, bar, uses_stock=uses_stock), self._places_mock)  # type: ignore[no-any-return]
 
     # ------------------------------------------------------------------------------------------------------------------- gates
     def data_for(self, token: str, tenant_id: uuid.UUID) -> packdata.PackLeadFinder:
@@ -207,6 +237,15 @@ class LeadFinderService:
             out.append({**r, "name": p.name, "category": p.category, "area": p.area, "phone": p.phone, "website": p.website, "rating": p.rating, "review_count": p.review_count, "details_available": True})
         return out
 
+    def extra_price(self, token: str, tenant_id: uuid.UUID) -> int | None:
+        """The plan's price for a search after the free ones; None when it cannot be told."""
+        try:
+            got = self.repo.allowance(token, tenant_id).get("extra_search_paise")
+        except Exception as exc:  # noqa: BLE001 - the screen still shows the feature
+            logger.warning("lead finder price unknown: %s", exc.__class__.__name__)
+            return None
+        return got if isinstance(got, int) and got >= 0 else None
+
     def free_left(self, token: str, tenant_id: uuid.UUID) -> tuple[int | None, int | None]:
         """(searches per month, searches left this month) of this business; (None, None) = no monthly limit. A failure to tell is NO limit here (the database refuses the approval itself)."""
         try:
@@ -232,6 +271,7 @@ class LeadFinderService:
             available=True, source=self.source_for(data, bool(ctx.get("real_data_open"))).provider, reason="ok", audience=data.audience,  # type: ignore[arg-type]
             access="limit_reached" if limited else "available", searches_per_month=per, searches_left_this_month=left,
             upgrade=UpgradeNote(note=UPGRADE_NOTE) if per is not None else None,
+            extra_search_paise=self.extra_price(token, tenant_id),
         )
 
     # ------------------------------------------------------------------------------------------------------------------- settings
@@ -272,29 +312,30 @@ class LeadFinderService:
         now = self._clock()
         row = self.repo.search_plan(token, tenant_id, {
             "p_id": str(search_id or uuid.uuid4()), "p_query": query, "p_area": area, "p_category_hint": hint, "p_max_results": max_results, "p_provider": source.provider,
-            "p_sku": source.sku(), "p_est_cost_paise": source.estimate_paise(request), "p_source_label": source_label(source.provider, query, area, now),
+            "p_sku": source.sku(), "p_est_cost_paise": source.estimate_paise(request), "p_source_label": SIMULATED if self._places_mock and source.provider == "places" else source_label(source.provider, query, area, now),
         })
         left = max(0, int(settings.get("searches_per_day", 5)) - int(ctx.get("searches_today", 0)))
-        return search_out(row, left)
+        out = self._search_out(row, left)
+        return out.model_copy(update={"price_paise": (self.extra_price(token, tenant_id) or 0) if left == 0 else 0})
 
     def approve(self, token: str, tenant_id: uuid.UUID, search_id: uuid.UUID) -> SearchOut:
         data = self.data_for(token, tenant_id)
         row = self.repo.search_approve(token, tenant_id, search_id)
         if row.get("state") == "done":
-            return search_out(row)
+            return self._search_out(row)
         ctx = self.repo.context(token, tenant_id)
         source = self.source_for(data, bool(ctx.get("real_data_open")))
         if source.provider != row.get("provider"):
             # the flag or the gate changed between the plan and the OK: never run a search on a source the Owner did not see
-            return search_out(self.repo.search_finish(token, tenant_id, search_id, [], "failed", 0, {"error": 1}))
+            return self._search_out(self.repo.search_finish(token, tenant_id, search_id, [], "failed", 0, {"error": 1}))
         request = SearchRequest(query=str(row["query"]), area=row.get("area"), max_results=int(row["max_results"]))
         if getattr(source, "billed", False) and not google_allowed(self._usage, "search_enterprise", 1):
             # the free monthly cap of this Google SKU is used up (or cannot be checked): stop here, spend nothing; the search says so and can be run after the cap resets
-            return search_out(self.repo.search_finish(token, tenant_id, search_id, [], "failed", 0, {"error": 1, "monthly_cap": 1}))
+            return self._search_out(self.repo.search_finish(token, tenant_id, search_id, [], "failed", 0, {"error": 1, "monthly_cap": 1}))
         try:
             result = source.search(request)
         except SourceError:
-            return search_out(self.repo.search_finish(token, tenant_id, search_id, [], "failed", 0, {"error": 1}))
+            return self._search_out(self.repo.search_finish(token, tenant_id, search_id, [], "failed", 0, {"error": 1}))
         if source.provider == "places" and result.requests > 0 and result.cost_paise > 0:   # Google really answered and billed (the fixture and the mock make no request and cost nothing): one line, as soon as it is known, before our own database work
             record_best_effort(self._usage, tenant_id, [UsageLine("google", "search_enterprise", result.requests, "search", str(search_id))])
         known = dedupe.Known.from_context(ctx)
@@ -310,7 +351,7 @@ class LeadFinderService:
             counts[d.status] = counts.get(d.status, 0) + 1
         for reason, n in dups.items():
             counts[f"duplicate_{reason}"] = n
-        return search_out(self.repo.search_finish(token, tenant_id, search_id, items, "done", result.cost_paise, counts))
+        return self._search_out(self.repo.search_finish(token, tenant_id, search_id, items, "done", result.cost_paise, counts))
 
     @staticmethod
     def _item(p: Place, d: decide.Decision, provider: str = "fixture") -> dict[str, Any]:
@@ -322,19 +363,27 @@ class LeadFinderService:
 
     def cancel(self, token: str, tenant_id: uuid.UUID, search_id: uuid.UUID) -> SearchOut:
         self.data_for(token, tenant_id)
-        return search_out(self.repo.search_cancel(token, tenant_id, search_id))
+        return self._search_out(self.repo.search_cancel(token, tenant_id, search_id))
 
     def searches(self, token: str, tenant_id: uuid.UUID, limit: int) -> SearchListOut:
         self.data_for(token, tenant_id)
-        return SearchListOut(items=[search_out(r) for r in self.repo.searches(token, tenant_id, limit)])
+        return SearchListOut(items=[self._search_out(r) for r in self.repo.searches(token, tenant_id, limit)])
 
     def search(self, token: str, tenant_id: uuid.UUID, search_id: uuid.UUID) -> SearchOut:
         self.data_for(token, tenant_id)
-        return search_out(self.repo.search_get(token, tenant_id, search_id))
+        return self._search_out(self.repo.search_get(token, tenant_id, search_id))
 
     # ------------------------------------------------------------------------------------------------------------------- prospects
-    def prospects(self, token: str, tenant_id: uuid.UUID, status: str | None, search_id: uuid.UUID | None, limit: int, cursor: str | None) -> ProspectListOut:
-        self.data_for(token, tenant_id)
+    def _bar(self, token: str, tenant_id: uuid.UUID) -> int:
+        """The owner's bar as it is now (the labels follow it); the default when the settings cannot be read."""
+        try:
+            return decide.Settings.from_row(self.repo.settings_get(token, tenant_id)).fit_bar
+        except (RepositoryError, ApiError, KeyError, ValueError, TypeError):
+            return decide.Settings().fit_bar
+
+    def prospects(self, token: str, tenant_id: uuid.UUID, status: str | None, search_id: uuid.UUID | None, limit: int, cursor: str | None, label: str | None = None) -> ProspectListOut:
+        data = self.data_for(token, tenant_id)
+        bar = self._bar(token, tenant_id)
         before: tuple[int, uuid.UUID] | None = None
         if cursor:
             try:
@@ -342,10 +391,24 @@ class LeadFinderService:
                 before = (int(score), uuid.UUID(pid))
             except ValueError:
                 raise ApiError(422, "bad_cursor", "That page marker is not valid.") from None
-        rows = self.live(token, tenant_id, self.repo.prospects(token, tenant_id, status, search_id, limit, before))
-        items = [prospect_out(r) for r in rows]
-        nxt = f"{items[-1].fit_score if items[-1].fit_score is not None else -1}_{items[-1].id}" if len(items) == limit else None
-        return ProspectListOut(items=items, next_cursor=nxt)
+        # a label is worked out here, so a label filter reads pages until it has enough (nothing is fetched from Google for a row that is left out)
+        picked: list[dict[str, Any]] = []
+        more = False
+        for _ in range(LABEL_PAGES):
+            rows = self.repo.prospects(token, tenant_id, status, search_id, limit, before)
+            matching = [r for r in rows if label is None or labels.label_of(r, bar, uses_stock=data.uses_stock) == label]
+            room = limit - len(picked)
+            picked += matching[:room]
+            full = len(picked) == limit
+            more = len(rows) == limit or len(matching) > room
+            if full or len(rows) < limit:
+                break
+            before = (_score(rows[-1]), uuid.UUID(str(rows[-1]["id"])))
+        else:
+            rows = []
+        last = picked[-1] if len(picked) == limit else (rows[-1] if more and rows else None)
+        nxt = f"{_score(last)}_{last['id']}" if more and last is not None else None
+        return ProspectListOut(items=[self._prospect_out(r, bar, uses_stock=data.uses_stock) for r in self.live(token, tenant_id, picked)], next_cursor=nxt)
 
     def best_prospects(self, token: str, tenant_id: uuid.UUID, count: int) -> list[ProspectOut]:
         """The workspace's best real prospects, highest fit first, for the example cards of a "find new customers" job template (jobs contract 1.1 T7). Not suppressed, not skipped, not "not interested", with a name,
@@ -357,18 +420,27 @@ class LeadFinderService:
         for row in self.live(token, tenant_id, keep[:count]):
             if row.get("details_available") is False or not (row.get("name") and row.get("area")):
                 continue
-            out.append(prospect_out(row))
+            out.append(self._prospect_out(row, decide.Settings().fit_bar).model_copy(update={"fit_score": row.get("fit_score")}))   # (the job template's example card still ranks by it)
             if len(out) == count:
                 break
         return out
 
     def prospect(self, token: str, tenant_id: uuid.UUID, prospect_id: uuid.UUID) -> ProspectOut:
-        self.data_for(token, tenant_id)
-        return prospect_out(self.live(token, tenant_id, [self.repo.prospect_get(token, tenant_id, prospect_id)])[0])
+        data = self.data_for(token, tenant_id)
+        return self._prospect_out(self.live(token, tenant_id, [self.repo.prospect_get(token, tenant_id, prospect_id)])[0], self._bar(token, tenant_id), uses_stock=data.uses_stock)
 
     def stats(self, token: str, tenant_id: uuid.UUID, search_id: uuid.UUID | None) -> StatsOut:
-        self.data_for(token, tenant_id)
-        return StatsOut.model_validate(self.repo.stats(token, tenant_id, search_id))
+        data = self.data_for(token, tenant_id)
+        bar, counts = self._bar(token, tenant_id), dict.fromkeys(labels.LABELS, 0)
+        before: tuple[int, uuid.UUID] | None = None
+        for _ in range(LABEL_PAGES):
+            rows = self.repo.prospects(token, tenant_id, None, search_id, 200, before)
+            for row in rows:
+                counts[labels.label_of(row, bar, uses_stock=data.uses_stock)] += 1
+            if len(rows) < 200:
+                break
+            before = (_score(rows[-1]), uuid.UUID(str(rows[-1]["id"])))
+        return StatsOut.model_validate({**self.repo.stats(token, tenant_id, search_id), "by_label": counts})
 
     def act(self, token: str, tenant_id: uuid.UUID, body: ActionsIn) -> ActionsOut:
         self.data_for(token, tenant_id)
@@ -386,14 +458,14 @@ class LeadFinderService:
 
     def mark_contacted(self, token: str, tenant_id: uuid.UUID, prospect_id: uuid.UUID, body: ContactedIn) -> ProspectOut:
         """The owner reached the business personally: it moves to `contacted` (never to a call queue; the database refuses any AI call to a prospect). Again = a new time and note."""
-        self.data_for(token, tenant_id)
+        data = self.data_for(token, tenant_id)
         now = self._clock()
         if body.contacted_at is not None:
             at = body.contacted_at if body.contacted_at.tzinfo else body.contacted_at.replace(tzinfo=UTC)
             if at > now + timedelta(minutes=5) or at < now - timedelta(days=60):
                 raise ApiError(422, "contacted_at_invalid", "The time must not be in the future, and not more than 60 days back.")
         row = self.repo.mark_contacted(token, tenant_id, prospect_id, body.contacted_at, body.note)
-        return prospect_out(self.live(token, tenant_id, [row])[0])
+        return self._prospect_out(self.live(token, tenant_id, [row])[0], self._bar(token, tenant_id), uses_stock=data.uses_stock)
 
     def redecide(self, token: str, tenant_id: uuid.UUID) -> RedecideOut:
         """Prospects that waited for the calling hours or the day's cap are decided again, and so are those that need the Owner only for a reason that can change (REDECIDE_NEEDS). The worker can call this;
@@ -437,6 +509,6 @@ class LeadFinderService:
         checks = qualify.evaluate(result, stock)
         call_id = uuid.uuid4()
         final = self.repo.call_finish(token, tenant_id, prospect_id, call_id, result.outcome, result.qualification())
-        return SimulatedCallOut(call_id=call_id, prospect=prospect_out(final), persona=body.persona, language=body.language, outcome=result.outcome, end_reason=result.end_reason,
+        return SimulatedCallOut(call_id=call_id, prospect=self._prospect_out(final, self._bar(token, tenant_id), uses_stock=data.uses_stock), persona=body.persona, language=body.language, outcome=result.outcome, end_reason=result.end_reason,
                                 summary=result.summary, whatsapp_ok=result.whatsapp_ok, pitched=result.pitched, quote_suggestion=result.quote_suggestion,
                                 transcript=[TurnOut(who=t.who, text=t.text, t=t.t) for t in result.turns], evals={c.name: c.passed for c in checks})

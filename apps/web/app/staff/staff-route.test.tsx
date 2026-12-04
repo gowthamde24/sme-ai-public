@@ -69,6 +69,21 @@ describe("the flag", () => {
   });
 });
 
+describe("the invoice register is not there for anyone who is not platform staff (planner, 30 Nov 2026)", () => {
+  beforeEach(() => {
+    process.env.STAFF_CONSOLE = "1";
+    apiOverview.mockResolvedValue(parseOverview(overviewJson("owner", new Date())));
+  });
+  it("403 not_staff at /staff/invoices is a 404; the rest of the console keeps its own 'no access' screen", async () => {
+    apiMe.mockRejectedValue(new ApiRequestError(403, "not_staff", "no"));
+    path = "/staff/invoices?period=fy";
+    await expect(ConsoleLayout({ children: <p>register</p> })).rejects.toThrow(NotFoundSignal);
+    path = "/staff";
+    render(await ConsoleLayout({ children: <p>register</p> }));
+    expect(screen.queryByText("register")).toBeNull();
+  });
+});
+
 describe("Overview, mock source", () => {
   it("draws the approved Overview: menu with Staff console, the four figures, queue, health, six businesses, costs and the privacy note", async () => {
     await draw(OverviewPage);

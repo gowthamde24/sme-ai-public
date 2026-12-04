@@ -163,6 +163,7 @@ import_state
 indiamart_key_unreadable
 individuals_not_allowed
 insights_unavailable
+instant_leads_unavailable
 integrations_unavailable
 internal_error
 invalid
@@ -235,6 +236,17 @@ marks_messages_unavailable
 materials_unavailable
 message_id_used
 message_unanswered
+meta_disconnect_first
+meta_page_no_advertise
+meta_page_taken
+meta_page_unavailable
+meta_permission_missing
+meta_receiving_unavailable
+meta_secret_unavailable
+meta_signin_expired
+meta_source_limit
+meta_try_later
+meta_unavailable
 method_not_allowed
 mfa_required
 model_busy

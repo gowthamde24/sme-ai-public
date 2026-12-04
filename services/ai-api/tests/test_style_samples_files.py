@@ -20,10 +20,18 @@ def manifest() -> dict[str, dict[str, object]]:
     return {f["name"]: f for f in data["files"]}
 
 
+NOT_RENDERED_YET = {"te-bhavani"}   # recommended since 1 Dec 2026; its seven clips are a paid render that has not been run: until it is, these previews answer 404
+KEPT_FROM_BEFORE = {"te-kavitha"}   # recommended until 1 Dec 2026: its clips stay and are still served
+
+
 def test_every_recommended_voice_has_all_seven_styles_in_its_language() -> None:
     rows = manifest()
-    todo = items()
-    assert len(todo) == 112 == len(rows)
+    wanted = items()
+    assert len(wanted) == 112 and {i.voice.id for i in wanted} >= NOT_RENDERED_YET
+    todo = [i for i in wanted if i.voice.id not in NOT_RENDERED_YET]
+    kept = {name for name in rows if name.split(".")[0] in KEPT_FROM_BEFORE}
+    assert len(kept) == 7 * len(KEPT_FROM_BEFORE) and set(rows) == {i.name for i in todo} | kept
+    assert not any(name.split(".")[0] in NOT_RENDERED_YET for name in rows), "rendered now: take it out of NOT_RENDERED_YET"
     for item in todo:
         row = rows[item.name]
         assert row["status"] == "draft" and row["style"] == item.style and row["language"] == item.language and row["line"] == item.line, item.name

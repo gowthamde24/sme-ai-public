@@ -161,6 +161,8 @@ from app.hardening.ratelimit import RateLimitMiddleware
 from app.how_speaks.routes import router as how_speaks_router
 from app.insights.routes import PostgrestInsights
 from app.insights.routes import router as insights_router
+from app.instant_leads.routes import router as instant_leads_router
+from app.instant_leads.wiring import build_instant_leads
 from app.integrations import errors as integration_errors
 from app.integrations.policy import PolicyVersions
 from app.integrations.repository import PostgrestIntegrationsRepository
@@ -193,6 +195,11 @@ from app.lead_profile.service import LeadProfileService
 from app.lead_sources import form_templates
 from app.lead_sources.form_template_routes import public_router as form_template_intake_router
 from app.lead_sources.form_template_routes import router as form_template_router
+from app.lead_sources.meta_routes import callback_router as meta_leads_callback_router
+from app.lead_sources.meta_routes import connect_router as meta_connect_router
+from app.lead_sources.meta_routes import member_router as meta_leads_member_router
+from app.lead_sources.meta_routes import webhook_router as meta_leads_webhook_router
+from app.lead_sources.meta_wiring import build_meta_leads
 from app.lead_sources.routes import public_router as lead_intake_router
 from app.lead_sources.routes import router as lead_sources_router
 from app.lead_sources.wiring import build_lead_sources
@@ -573,6 +580,14 @@ def build_runtime(settings: Settings) -> Runtime | None:
         else None
     )
     workspace_secrets = build_workspace_secrets(settings, config.rest_url, config.anon_key)
+    lead_sources = build_lead_sources(
+        settings, config.rest_url, f"{config.supabase_url}/auth/v1", config.anon_key, key_ring
+    )
+    # "Connect with Facebook" (META_LEADS_CONNECT): None while off
+    lead_sources.attach_meta_leads(build_meta_leads(
+        settings, config.rest_url, f"{config.supabase_url}/auth/v1", config.anon_key,
+        workspace_secrets,
+    ))
     return Runtime(
         verifier=TokenVerifier.from_config(config),
         repository=PostgrestTenantRepository(config.rest_url, config.anon_key),
@@ -589,6 +604,7 @@ def build_runtime(settings: Settings) -> Runtime | None:
         key_ring=key_ring,
         followups=PostgrestFollowupsRepository(config.rest_url, config.anon_key),
         today=PostgrestTodayRepository(config.rest_url, config.anon_key),
+        instant_leads=build_instant_leads(settings, config.rest_url, config.anon_key),
         outbox=PostgrestOutboxRepository(config.rest_url, config.anon_key),
         outbox_adapter=metered(_outbox_adapter(settings), usage),
         usage=usage,
@@ -611,9 +627,7 @@ def build_runtime(settings: Settings) -> Runtime | None:
             PostgrestPlaybookRepository(config.rest_url, config.anon_key), default_templates()
         ),
         knowledge=KnowledgeService(PostgrestKnowledgeRepository(config.rest_url, config.anon_key)),
-        lead_sources=build_lead_sources(
-            settings, config.rest_url, f"{config.supabase_url}/auth/v1", config.anon_key, key_ring
-        ),
+        lead_sources=lead_sources,
         lead_profiles=LeadProfileService(
             PostgrestLeadProfileRepository(config.rest_url, config.anon_key)
         ),
@@ -1583,6 +1597,8 @@ def create_app(settings: Settings | None = None, *, runtime: Runtime | None = No
         release=settings.sentry_release or SERVICE_VERSION,
     )
     app.state.runtime = runtime
+    # the limits kept inside a route read the caller like the middleware does
+    app.state.trusted_proxy_hops = settings.trusted_proxy_hops
     # private to this process: the bootstrap request marks its own sub-requests with it
     app.state.internal_token = secrets.token_hex(16)
     install_log_redaction()
@@ -1725,6 +1741,7 @@ def create_app(settings: Settings | None = None, *, runtime: Runtime | None = No
     app.include_router(catalogue_router)
     app.include_router(pricelists_router)
     app.include_router(today_router)
+    app.include_router(instant_leads_router)
     app.include_router(assistant_router)
     app.include_router(turns_router)
     app.include_router(voice_router)
@@ -1779,6 +1796,9 @@ def create_app(settings: Settings | None = None, *, runtime: Runtime | None = No
     app.include_router(calendar_public_router)
     app.include_router(google_calendar_member_router)
     app.include_router(google_calendar_public_router)
+    app.include_router(meta_leads_callback_router)
+    app.include_router(meta_connect_router)
+    app.include_router(meta_leads_webhook_router)
     app.include_router(calendar_in_member_router)
     app.include_router(calendar_in_public_router)
     app.include_router(policy_router)
@@ -1798,6 +1818,7 @@ def create_app(settings: Settings | None = None, *, runtime: Runtime | None = No
     app.include_router(knowledge_router)
     app.include_router(form_template_router)
     app.include_router(form_template_intake_router)
+    app.include_router(meta_leads_member_router)   # before /lead-sources/{source_id}/...
     app.include_router(lead_sources_router)
     app.include_router(assistant_work_router)
     app.include_router(talk_training_router)

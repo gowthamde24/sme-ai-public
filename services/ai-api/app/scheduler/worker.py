@@ -53,6 +53,8 @@ from app.lead_finder.housekeeping import ConversationPlanExpiry, PlacesExpiry
 from app.lead_profile.read_runner import LeadReadRunner
 from app.lead_profile.read_wiring import build_lead_reader
 from app.lead_sources.indiamart_pull import IndiaMartPuller, build_indiamart_puller
+from app.lead_sources.meta_connect import MetaLeadsService
+from app.lead_sources.meta_wiring import build_meta_leads
 from app.lead_sources.sync import SheetSync
 from app.lead_sources.wiring import build_lead_sources
 from app.notifications.repository import PostgrestNotificationsRepository
@@ -146,6 +148,7 @@ class Worker:
         crm_push: CrmPushRunner | None = None,
         notify: NotifyRunner | None = None,
         commerce: CommerceRunner | None = None,
+        meta_leads: MetaLeadsService | None = None,
     ) -> None:
         if not MIN_INTERVAL <= interval_seconds <= MAX_INTERVAL:
             raise ValueError("the interval must be between 5 and 3600 seconds")
@@ -214,6 +217,8 @@ class Worker:
         self._notify = notify
         # commerce-notify section B: abandoned-cart call-backs and the old-row clean-up (None unless COMMERCE=on and the secret store exists)
         self._commerce = commerce
+        # Connect with Facebook (None unless META_LEADS_CONNECT is on): announced leads still to be fetched, tokens still to be deleted
+        self._meta_leads = meta_leads
 
     def tick_once(self) -> TickResult | None:
         """One tick. Never raises: a failed tick is logged (by class name only) and answered with None."""
@@ -243,6 +248,7 @@ class Worker:
             self._receipts(token)
             self._billing_trial_clocks(token)
             self._dpdp(token)
+            self._meta_leads_pass(token)   # before the outreach step: a lead fetched now is followed up in this tick
             self._outreach_pass(token)
             self._closed_lines_pass(token)
             self._usage_alerts_pass(token)
@@ -348,6 +354,17 @@ class Worker:
             raise
         except Exception as exc:
             logger.error("dpdp jobs crashed: %s", exc.__class__.__name__)
+
+    def _meta_leads_pass(self, token: str) -> None:
+        """Facebook leads that are due are fetched, and its tokens that must go are deleted (app/lead_sources/meta_connect.py). A failure here never fails the tick (a refused token does, so we sign in again)."""
+        if self._meta_leads is None:
+            return
+        try:
+            self._meta_leads.run(token)
+        except TokenRejected:
+            raise
+        except Exception as exc:
+            logger.error("facebook leads pass crashed: %s", exc.__class__.__name__)
 
     def _outreach_pass(self, token: str) -> None:
         if self._outreach is None:
@@ -632,6 +649,8 @@ def build_worker(settings: Settings) -> Worker:
     vapid = build_vapid(settings)
     repository = PostgrestSchedulerRepository(config.rest_url, config.anon_key)
     lead_sources = build_lead_sources(settings, config.rest_url, f"{config.supabase_url}/auth/v1", config.anon_key, build_key_ring(settings))
+    # Connect with Facebook (META_LEADS_CONNECT): the worker reads leads, so it needs the app id and secret and the secret store, not the sign-in settings
+    lead_sources.attach_meta_leads(build_meta_leads(settings, config.rest_url, f"{config.supabase_url}/auth/v1", config.anon_key, for_api=False))
     return Worker(
         repository,
         adapter,
@@ -671,6 +690,7 @@ def build_worker(settings: Settings) -> Worker:
         lead_sheets=SheetSync(lead_sources),
         indiamart_pull=build_indiamart_puller(settings, config.rest_url, config.anon_key, lead_sources),
         voice=VoiceNotes(repository, *build_note_voice(settings)),
+        meta_leads=lead_sources.meta_leads,
     )
 
 

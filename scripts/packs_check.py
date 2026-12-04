@@ -295,6 +295,35 @@ def check_call_tones(packs: dict[str, dict[str, Any]], packs_dir: Path = PACKS) 
     return errs
 
 
+FOLLOW_UP_WORDS = ("owner", "team")   # a typed name is the business's own choice, never a pack's
+
+
+def check_follow_up(packs: dict[str, dict[str, Any]], packs_dir: Path = PACKS) -> list[str]:
+    """follow_up.json: who follows up by default, per pack. A default, only known pack ids, only owner or team."""
+    path = packs_dir / "follow_up.json"
+    if not path.is_file():
+        return ["follow_up.json is missing"]
+    try:
+        doc = load_json(path)
+    except ValueError:
+        return ["follow_up.json is not valid JSON"]
+    errs: list[str] = []
+    if not isinstance(doc, dict) or doc.get("default") not in FOLLOW_UP_WORDS:
+        errs.append(f"follow_up.json: default must be one of {FOLLOW_UP_WORDS}")
+    by_pack = doc.get("by_pack") if isinstance(doc, dict) else None
+    if not isinstance(by_pack, dict):
+        return [*errs, "follow_up.json: by_pack must be an object"]
+    for pack_id, word in by_pack.items():
+        if pack_id not in packs:
+            errs.append(f"follow_up.json: {pack_id!r} is not a pack")
+        if word not in FOLLOW_UP_WORDS:
+            errs.append(f"follow_up.json: {pack_id}: must be one of {FOLLOW_UP_WORDS}")
+    extra = sorted(set(doc) - {"$comment", "default", "by_pack"})
+    if extra:
+        errs.append(f"follow_up.json: unknown keys {extra}")
+    return errs
+
+
 def check_all(packs_dir: Path = PACKS) -> list[str]:
     errs: list[str] = []
     schema = load_json(packs_dir / "pack.schema.json")
@@ -312,6 +341,7 @@ def check_all(packs_dir: Path = PACKS) -> list[str]:
         if not schema_errs:
             errs.extend(check_pack(name, pack, modules, keys))
     errs.extend(check_call_tones(packs, packs_dir))
+    errs.extend(check_follow_up(packs, packs_dir))
     errs.extend(check_landing(packs, packs_dir))
     errs.extend(check_leads(packs, packs_dir))
     defaults = [n for n, p in packs.items() if p.get("default_for_existing_workspaces")]

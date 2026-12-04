@@ -1,4 +1,5 @@
 import type { OutboxCategory, OutboxFlag, OutboxLanguage } from "@/lib/api/outbox";
+import type { CallBackField } from "@/lib/calls/call-back";
 import type { AgentStatus, NeedsYouItem as ApiNeedsYouItem, RecentStep } from "@/lib/api/today";
 
 /**
@@ -59,7 +60,7 @@ export type NeedsCard =
    * What the shop told a customer it would come back to (C1, 15-16 Nov; `GET /price-asks`): "Price asked: X" (`kind` price: the assistant could not state a price) or "Promised: X" (`follow_up`: "we will check / send / confirm"). `neededBy` is the day the customer named (YYYY-MM-DD, India time) or null; `leadHref` opens the chat; Done = answered.
    */
   | { type: "promise"; key: string; at: string; id: string; kind: "price" | "follow_up"; item: string; customer: string | null; neededBy: string | null; chatHref: string | null }
-  | { type: "person"; key: string; at: string; id: string; customer: string | null; city: string | null; leadHref: string | null; gist: string | null; visitAt: string | null; bookHref: string | null };
+  | { type: "person"; key: string; at: string; id: string; /** a follow-up a call promised (follow_up_owed): the server\'s sentence saying why, and the call to open */ followUp?: { why: string; callHref: string }; customer: string | null; city: string | null; /** the number of the caller who asked to be called back (C1, 1 Dec 2026): undefined = the API did not send it, null = none kept */ callBack?: CallBackField; leadHref: string | null; gist: string | null; visitAt: string | null; bookHref: string | null };
 
 /**
  * The outbox log of the last 24 hours, boiled down (components/v2/app/today/digest.ts). `none` = the person may not read the log (a Viewer); `error` = it could not be read.
@@ -95,6 +96,8 @@ export type TodayData = {
   store: ({ state: "ready" } & StoreToday) | { state: "error" } | null;
   /** The share of this week's AI allowance used (0 to 100), for the usage card. Owner and Admin only: null = not asked; `error` = could not be read. */
   week: { percent: number } | "error" | null;
+  /** C1's "3 sent on request today" (a server sentence); null = none to say. */
+  sentOnRequest?: { count: number; sentence: string } | null;
   /** Whether sending is stopped for the whole system (the operator's kill switch). Owner and Admin only: null = not asked, or could not be read (no banner is drawn for what is not known). */
   sending: { stopped: boolean } | null;
   /** One promise for the last 24 hours of the outbox, never rejected: the overnight line and "Done while you slept" read it under a Suspense each. null = not asked. */

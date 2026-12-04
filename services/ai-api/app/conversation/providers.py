@@ -90,6 +90,12 @@ class SarvamRealtimeStt:
             raise VoiceError("unreachable") from None
 
 
+# TELUGU as it is spoken live (owner, 1 Dec 2026: on real calls the Telugu voice sounded flat and read out). Two documented settings, to be judged by ear on a call: the engine's own base pace of 1.05 comes back to 1.0
+# (Sarvam calls 1.0 already a little fast), and where the speaking style sets no expressiveness it is raised above the engine's default of 0.6. A style's own values and the workspace's speed still apply on top.
+TE_PACE = 1.0 / 1.05
+TE_TEMPERATURE = 0.75
+
+
 class SarvamStreamTts:
     """Bulbul v3 / v4 Flash over `/text-to-speech/ws`. `prewarm()` opens and configures the connection while the model is still thinking; the next `stream()` uses it. No in-band cancel exists, so an interrupted
     piece is stopped by closing the socket (the docs' own barge-in recipe)."""
@@ -117,9 +123,16 @@ class SarvamStreamTts:
     def __repr__(self) -> str:
         return f"SarvamStreamTts(model={self._model})"
 
+    def voice_settings(self, language: str) -> dict[str, Any]:
+        """pace and (where there is one) pitch / loudness / temperature, as sent for this language."""
+        own = {k: v for k, v in self._style.items() if k in ("pitch", "loudness", "temperature")}
+        if language != "te":
+            return {"pace": self._pace, **own}
+        return {"temperature": TE_TEMPERATURE, **own, "pace": round(max(0.5, min(2.0, self._pace * TE_PACE)), 2)}
+
     async def _open(self, language: str) -> websockets.ClientConnection:
         ws = await websockets.connect(f"{SARVAM_WS}/text-to-speech/ws?{urlencode({'model': self._model, 'send_completion_event': 'true'})}", additional_headers={"api-subscription-key": self._key}, max_size=None)
-        await ws.send(json.dumps({"type": "config", "data": {"speaker": self._speaker, "target_language_code": TAGS.get(language, "en-IN"), "language_code": TAGS.get(language, "en-IN"), "pace": self._pace, "min_buffer_size": self._min_buffer, "max_chunk_length": 150, "output_audio_codec": "linear16", "speech_sample_rate": self.sample_rate, **{k: v for k, v in self._style.items() if k in ("pitch", "loudness", "temperature")}}}))
+        await ws.send(json.dumps({"type": "config", "data": {"speaker": self._speaker, "target_language_code": TAGS.get(language, "en-IN"), "language_code": TAGS.get(language, "en-IN"), **self.voice_settings(language), "min_buffer_size": self._min_buffer, "max_chunk_length": 150, "output_audio_codec": "linear16", "speech_sample_rate": self.sample_rate}}))
         return ws
 
     async def prewarm(self) -> None:

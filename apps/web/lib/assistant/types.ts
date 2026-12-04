@@ -22,7 +22,7 @@ export const DAYS = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"] as const;
 export type Day = (typeof DAYS)[number];
 
 export const NAME_MAX = 24;
-export const SPEED = { min: 0.8, max: 1.2, step: 0.05 } as const;
+export const SPEED = { min: 0.75, max: 1.25, step: 0.05 } as const;
 
 export type AssistantSettings = {
   name: string;

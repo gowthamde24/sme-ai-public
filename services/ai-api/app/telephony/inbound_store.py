@@ -87,6 +87,11 @@ class InboundStore:
         out = self._call("phone_do_not_call_record", {"p_tenant_id": str(tenant_id), "p_call_id": str(call_id), "p_phone": phone, "p_keys": keys, "p_unsure": unsure})
         return out if isinstance(out, dict) else {}
 
+    def record_follow_up(self, tenant_id: uuid.UUID, call_id: uuid.UUID, why: str) -> bool:
+        """A follow-up the assistant is about to promise, written on the call while it is on. True only when it was written."""
+        out = self._call("phone_follow_up_record", {"p_tenant_id": str(tenant_id), "p_call_id": str(call_id), "p_why": why})
+        return isinstance(out, dict) and out.get("recorded") is True
+
     def for_call(self, tenant_id: uuid.UUID) -> CallRow:
         return CallRow(self, tenant_id)
 
@@ -187,6 +192,9 @@ class CallRow:
         """The visit time the caller agreed to (captured.visit_at) becomes a booking when the call is a customer's (it has a lead) and the owner lets the assistant book. One stable id per call: a retry books once."""
         visit_id = uuid.uuid5(uuid.NAMESPACE_URL, f"sme-ai-appointment-call:{self._tenant}:{call_id}")
         self._store._call("appointment_book_from_call", {"p_tenant_id": str(self._tenant), "p_call_id": str(call_id), "p_visit_id": str(visit_id)})
+
+    def record_follow_up(self, call_id: uuid.UUID, why: str) -> bool:
+        return self._store.record_follow_up(self._tenant, call_id, why)
 
     def finish(self, call_id: uuid.UUID, outcome: CallOutcome, duration_s: float) -> None:
         self._store._call("phone_call_finish", {

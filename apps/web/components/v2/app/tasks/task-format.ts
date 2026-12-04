@@ -51,10 +51,10 @@ export function codeText(t: Say, prefix: string, code: string): string {
 }
 
 /** What was captured from one person, as short phrases: an amount question's answer as rupees, the rest as plain text. `amountKeys` = the plan's questions of type amount. */
-export function capturedText(row: Pick<ReportRow, "captured">, amountKeys: ReadonlySet<string>): { key: string; value: string }[] {
+export function capturedText(row: Pick<ReportRow, "captured" | "how">, amountKeys: ReadonlySet<string>): { key: string; value: string; maybe: boolean }[] {
   return Object.entries(row.captured ?? {})
     .filter(([, v]) => v !== null && v !== "")
-    .map(([k, v]) => ({ key: humanize(k), value: typeof v === "number" && amountKeys.has(k) ? formatRupeesShort(v) : String(v) }));
+    .map(([k, v]) => ({ key: humanize(k), value: typeof v === "number" && amountKeys.has(k) ? formatRupeesShort(v) : String(v), maybe: row.how?.[k] === "implied" }));
 }
 
 export const TASK_STATE_WORD: Record<TaskStatus, string> = { needs_answer: "tk.status.needs_answer", planned: "pc.state.planned", approved: "pc.state.approved", running: "pc.state.running", paused: "pc.state.paused", done: "pc.state.done", cancelled: "pc.state.cancelled" };

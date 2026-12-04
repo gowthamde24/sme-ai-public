@@ -44,10 +44,10 @@ describe("/retailers: the Prospects tab", () => {
   it("an owner sees the box, the list best fit first with the badge, the why and the source, and the demo label; the screen decides again first", async () => {
     render(await ProspectsPage(props()));
     expect(screen.getByRole("heading", { level: 1, name: "Find customers" })).toBeInTheDocument();
-    expect(screen.getByText("Made-up businesses for the demo")).toBeInTheDocument();
+    expect(screen.getByText("Simulated: made-up businesses")).toBeInTheDocument();
     expect(screen.getByRole("textbox", { name: "Find new retailers in …" })).toBeInTheDocument();
     expect(lf.redecideProspects).toHaveBeenCalledWith("tok", T);
-    expect(lf.listProspects).toHaveBeenCalledWith("tok", T, { status: null, cursor: null, limit: 50 });
+    expect(lf.listProspects).toHaveBeenCalledWith("tok", T, { status: null, label: null, cursor: null, limit: 50 });
     const row = within(document.querySelector(`[data-prospect="${P1}"]`) as HTMLElement);
     expect(row.getByRole("heading", { name: "Sri Lakshmi Sarees" })).toBeInTheDocument();
     expect(row.getByText("Needs you")).toBeInTheDocument();
@@ -73,7 +73,7 @@ describe("/retailers: the Prospects tab", () => {
     render(await ProspectsPage(props()));
     expect(screen.getAllByText("Google Maps")).toHaveLength(1);
     // a made-up row in a workspace that searches Google says what it is on the row itself
-    expect(within(document.querySelector('[data-prospect="b1b1b1b1-0000-4000-8000-000000000002"]') as HTMLElement).getByText("Made-up businesses for the demo")).toBeInTheDocument();
+    expect(within(document.querySelector('[data-prospect="b1b1b1b1-0000-4000-8000-000000000002"]') as HTMLElement).getByText("Simulated: made-up businesses")).toBeInTheDocument();
   });
   it("a salesperson gets the list and the box, and no practice call", async () => {
     fetchTenant.mockResolvedValue(tenant("sales"));
@@ -104,12 +104,12 @@ describe("/retailers: the Prospects tab", () => {
   it("filters by a closed status and pages with the cursor; an unknown status is no filter", async () => {
     lf.listProspects.mockResolvedValue({ ...page(PROSPECT_LOW), nextCursor: "c-2" });
     render(await ProspectsPage(props({ status: "needs_owner", cursor: "c-1" })));
-    expect(lf.listProspects).toHaveBeenCalledWith("tok", T, { status: "needs_owner", cursor: "c-1", limit: 50 });
+    expect(lf.listProspects).toHaveBeenCalledWith("tok", T, { status: "needs_owner", label: null, cursor: "c-1", limit: 50 });
     expect(screen.getByRole("link", { name: "Show more" })).toHaveAttribute("href", `/app/tenants/${T}/retailers?status=needs_owner&cursor=c-2`);
     expect(screen.getByRole("link", { name: "Needs you (11)" })).toHaveAttribute("aria-current", "page");
     lf.listProspects.mockClear();
     render(await ProspectsPage(props({ status: "everything" })));
-    expect(lf.listProspects).toHaveBeenCalledWith("tok", T, { status: null, cursor: null, limit: 50 });
+    expect(lf.listProspects).toHaveBeenCalledWith("tok", T, { status: null, label: null, cursor: null, limit: 50 });
   });
   it("opens one prospect (from a Needs-you row on Today), and says so when it is gone", async () => {
     lf.getProspect.mockResolvedValue(parseProspect(PROSPECT_LOW));

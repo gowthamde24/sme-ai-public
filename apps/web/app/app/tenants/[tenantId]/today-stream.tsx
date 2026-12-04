@@ -203,7 +203,18 @@ export function streamedToday(i: StreamIn): ReactElement {
   // ---- 3. the rest ----
   const rest = early(Promise.all([v6.band, v6.lower, composed]).then(([band, lower, { data }]) => ({ dayOne: band.dayOne !== null, words: band.words, lower, ready: readyStore(data.store), mockLive: band.mockLive, liveCalls: band.liveCalls })));
   const yourDayNode = settle(rest.then((r): ReactNode => (r.dayOne ? null : <YourDayBox><LazyYourDay view={dayViewOf(now, r.lower, r.ready)} words={r.words} tenantId={tenant} mockLive={r.mockLive} liveCalls={r.liveCalls} /></YourDayBox>)));
-  const workingNode = settle(rest.then((r): ReactNode => (r.dayOne ? null : <WorkingBox><LazyWorkingOn working={r.lower.working} words={r.words} /></WorkingBox>)));
+  // "3 sent on request today" (C1's sent_on_request, a server sentence) belongs with what the assistant is doing: it sits under the "Your assistant is working on" card, not alone above the page
+  const workingNode = settle(
+    Promise.all([rest, todayAsked]).then(
+      ([r, today]): ReactNode =>
+        r.dayOne ? null : (
+          <WorkingBox>
+            <LazyWorkingOn working={r.lower.working} words={r.words} />
+            {today.sentOnRequest ? <p data-part="sent-on-request" lang="en" className="m-0 mt-2 px-1 text-sm text-muted">{today.sentOnRequest.sentence}</p> : null}
+          </WorkingBox>
+        ),
+    ),
+  );
   const visitsNode = settle(rest.then((r): ReactNode => (r.ready ? <VisitsBox><VisitsCard rows={visitRowsOf(r.ready)} t={tt} /></VisitsBox> : null)));
   const resultsNode = settle(rest.then((r): ReactNode => <ResultsBox><ResultsCard stages={r.lower.results.stages} costs={r.lower.results.costs} t={tt} /></ResultsBox>));
 

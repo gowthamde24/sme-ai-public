@@ -37,7 +37,7 @@ describe("Send marks to parents", () => {
   });
   it("shows the test-mode note only in test mode", () => {
     const { unmount } = draw({ mock: true });
-    expect(screen.getByRole("note")).toHaveTextContent("Test mode: nothing is sent");
+    expect(screen.getByRole("note")).toHaveTextContent("Simulated: nothing is sent");
     unmount();
     draw();
     expect(screen.queryByRole("note")).toBeNull();

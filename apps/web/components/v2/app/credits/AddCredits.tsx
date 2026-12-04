@@ -3,8 +3,9 @@
 import { useRouter } from "next/navigation";
 import * as React from "react";
 
-import type { CreditsFail, Order, TopupOptions } from "@/lib/api/credits";
-import { payOrder } from "@/lib/credits/checkout";
+import type { CreditsFail, Order, StartFail, TopupOptions } from "@/lib/api/credits";
+import { openPayment } from "@/lib/credits/pay";
+import { unconfirmed } from "@/lib/credits/unconfirmed";
 
 import { NoRefundLine } from "../NoRefundLine";
 import { btnMain, btnQuiet, fieldInput, fieldLabel } from "../ui";
@@ -12,7 +13,7 @@ import { makeT, type Words } from "../words";
 
 type Actions = {
   create: (amountRupees: number) => Promise<{ ok: true; order: Order } | CreditsFail>;
-  confirm: (orderId: string, paymentId: string, signature: string) => Promise<{ ok: true; addedText: string } | CreditsFail>;
+  confirm: (orderId: string, paymentId: string, signature: string) => Promise<{ ok: true; addedText: string } | StartFail>;
   fail: (orderId: string, reason: "failed" | "dismissed" | "cancelled") => Promise<void>;
 };
 
@@ -31,8 +32,8 @@ const inr = (paise: number): string => {
 };
 
 /**
- * Add credits (mock "Add credits"; C1's docs/contracts/credits-topup.md): four amounts or another whole-rupee amount, credits + GST + total as three lines, then Razorpay's Checkout (or the faked payment on staging); after payment the top-up is confirmed once (the server checks the
- * signature) and the page is read again. A test or fake mode says so in one line. Every refusal is one plain sentence (`cr.err.*`). Owner only: the button is not drawn for anyone else.
+ * Add credits (mock "Add credits"; C1's docs/contracts/credits-topup.md): four amounts or another whole-rupee amount, credits + GST + total as three lines, then Razorpay's Checkout (or the faked payment on staging); after payment the top-up is confirmed (the server checks the
+ * payment) and the page is read again. A payment the server has not confirmed keeps "Check the payment" (lib/credits/unconfirmed.ts), and while the money may have gone no second payment can be started. A test or fake mode says so in one line. Every refusal is one plain sentence (`cr.err.*`). Owner only: the button is not drawn for anyone else.
  */
 export function AddCredits({ options, words, actions, label, detailsHref }: { options: TopupOptions; words: Words; actions: Actions; label?: string; /** Billing details, offered when the API asks for the state first */ detailsHref?: string }) {
   const t = makeT(words);
@@ -42,14 +43,38 @@ export function AddCredits({ options, words, actions, label, detailsHref }: { op
   const [custom, setCustom] = React.useState("");
   const [busy, setBusy] = React.useState(false);
   const [line, setLine] = React.useState<{ text: string; tone: "ok" | "info" | "bad"; details?: boolean } | null>(null);
+  /** A payment the server has not confirmed yet: what "Check the payment" asks with. It stays while the sheet is closed. */
+  const [waiting, setWaiting] = React.useState<{ orderId: string; paymentId: string; signature: string; added: string; paid: boolean; hold: boolean } | null>(null);
   const sum = preview(rupees, options.gstPercent);
   const valid = Number.isInteger(rupees) && rupees >= options.customMin && rupees <= options.customMax;
   const pick = (r: number) => {
     setRupees(r);
     setCustom("");
-    setLine(null);
+    if (!waiting) setLine(null);
   };
   const say = (e: CreditsFail["error"]) => t(`cr.err.${e === "mfa" ? "forbidden" : e}` as "cr.err.unavailable");
+  const added = (text: string) => {
+    setWaiting(null);
+    setLine({ text: t("cr.paid", { added: text }), tone: "ok" });
+    router.refresh();
+  };
+  /** The server did not confirm: say what is known, keep the way to ask again. */
+  const keep = (w: { orderId: string; paymentId: string; signature: string; added: string; paid: boolean }, error: StartFail["error"]) => {
+    const u = unconfirmed(error, w.paid);
+    setWaiting({ ...w, hold: u.hold });
+    setLine({ text: t(u.line), tone: "bad" });
+  };
+  /** Ask the server about the payment. A thrown call (no connection) is "could not check", never "failed". */
+  const ask = async (w: { orderId: string; paymentId: string; signature: string }): Promise<{ ok: true; addedText: string } | StartFail> => actions.confirm(w.orderId, w.paymentId, w.signature).catch(() => ({ ok: false as const, error: "unavailable" as const }));
+  const check = async () => {
+    if (!waiting) return;
+    setBusy(true);
+    setLine({ text: t("cr.waiting"), tone: "info" });
+    const out = await ask(waiting);
+    setBusy(false);
+    if (out.ok) return added(out.addedText || waiting.added);
+    keep(waiting, out.error);
+  };
   const pay = async () => {
     if (!valid) return setLine({ text: t("cr.err.amount"), tone: "bad" });
     setBusy(true);
@@ -59,16 +84,17 @@ export function AddCredits({ options, words, actions, label, detailsHref }: { op
       setBusy(false);
       return setLine({ text: say(made.error), tone: "bad", details: made.error === "billing_state" });
     }
-    const paid = await payOrder(made.order);
+    setWaiting(null);
+    const paid = await openPayment(made.order);
+    const base = { orderId: made.order.orderId, added: made.order.addedText || inr(sum.added) };
     if (!paid.ok && made.order.provider === "cashfree") {
-      // Cashfree's popup can close with an error text although the payment went through (a failed try, then a success on the same order): the server asks Cashfree, and only an order that is NOT paid is reported as failed
-      const settled = await actions.confirm(made.order.orderId, `cf_${made.order.orderId}`, "cashfree_no_signature");
-      if (settled.ok) {
-        setBusy(false);
-        setLine({ text: t("cr.paid", { added: settled.addedText || inr(sum.added) }), tone: "ok" });
-        router.refresh();
-        return;
-      }
+      // Cashfree's popup can close with an error text although the payment went through (a failed try, then a success on the same order): the server asks Cashfree, and only an order it shows NO payment for is reported as failed
+      const w = { ...base, paymentId: `cf_${made.order.orderId}`, signature: "cashfree_no_signature", paid: false };
+      const settled = await ask(w);
+      setBusy(false);
+      if (settled.ok) return added(settled.addedText || w.added);
+      if (settled.error === "not_verified") void actions.fail(made.order.orderId, paid.reason === "closed" ? "dismissed" : "failed");
+      return keep(w, settled.error);
     }
     if (!paid.ok) {
       void actions.fail(made.order.orderId, paid.reason === "closed" ? "dismissed" : "failed");
@@ -76,11 +102,11 @@ export function AddCredits({ options, words, actions, label, detailsHref }: { op
       return setLine({ text: t(paid.reason === "closed" ? "cr.err.closed" : "cr.err.failed"), tone: paid.reason === "closed" ? "info" : "bad" });
     }
     setLine({ text: t("cr.waiting"), tone: "info" });
-    const done = await actions.confirm(made.order.orderId, paid.paymentId, paid.signature);
+    const w = { ...base, paymentId: paid.paymentId, signature: paid.signature, paid: true };
+    const done = await ask(w);
     setBusy(false);
-    if (!done.ok) return setLine({ text: say(done.error), tone: "bad" });
-    setLine({ text: t("cr.paid", { added: done.addedText || inr(sum.added) }), tone: "ok" });
-    router.refresh();
+    if (done.ok) return added(done.addedText || w.added);
+    keep(w, done.error);
   };
   return (
     <>
@@ -118,7 +144,7 @@ export function AddCredits({ options, words, actions, label, detailsHref }: { op
                 onChange={(e) => {
                   const v = e.target.value.replace(/\D/g, "");
                   setCustom(v);
-                  setLine(null);
+                  if (!waiting) setLine(null);
                   if (v !== "") setRupees(Number(v));
                 }}
                 className={fieldInput}
@@ -157,7 +183,12 @@ export function AddCredits({ options, words, actions, label, detailsHref }: { op
               </p>
             ) : null}
             <div className="mt-4 flex flex-wrap items-center gap-3">
-              <button type="button" disabled={busy || !valid} onClick={() => void pay()} className={btnMain}>
+              {waiting ? (
+                <button type="button" disabled={busy} onClick={() => void check()} data-part="check-payment" className={waiting.hold ? btnMain : btnQuiet}>
+                  {t("cr.plan.check")}
+                </button>
+              ) : null}
+              <button type="button" disabled={busy || !valid || Boolean(waiting?.hold)} onClick={() => void pay()} className={btnMain}>
                 {t("cr.sheet.pay", { total: valid ? inr(sum.total) : "" })}
               </button>
               <button type="button" onClick={() => setOpen(false)} className={btnQuiet}>

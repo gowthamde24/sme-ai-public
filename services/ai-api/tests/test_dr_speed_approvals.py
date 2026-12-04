@@ -283,6 +283,9 @@ def _settings(**kw: Any) -> Settings:
 def test_the_dialer_is_off_unless_chosen_and_there_is_no_real_one() -> None:
     assert build_dialer(_settings()) is None
     assert isinstance(build_dialer(_settings(outreach_dialer="fake")), FakeDialer)
+    # where API_ENV is production (staging says so too) the test dialer needs its second word, else there is no dialer and the calls wait
+    assert build_dialer(_settings(outreach_dialer="fake", api_env="production")) is None
+    assert isinstance(build_dialer(_settings(outreach_dialer="fake", api_env="production", outreach_test_dialer="allowed")), FakeDialer)
     with pytest.raises(ConfigurationError):
         build_dialer(_settings(outreach_dialer="twilio"))
 

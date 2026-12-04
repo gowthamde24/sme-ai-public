@@ -38,7 +38,7 @@ const line = (name: string) => document.querySelector(`[data-setting-line="${nam
 const pick = (label: string, value: string) => fireEvent.change(screen.getByLabelText(label), { target: { value } });
 
 describe("Calls filters as a sentence (JOBS)", () => {
-  const counts = { all: 4, completed: 1, transferred: 0, no_answer: 1, rejected: 1, spam: 0, live: 1 };
+  const counts = { all: 4, completed: 1, asked_person: 0, cut_short: 0, transferred: 0, no_answer: 1, rejected: 1, spam: 0, live: 1 };
   const draw = (query = parseCallsQuery({}), lines: { id: string; label: string }[] = [{ id: "l1", label: "Main line" }]) => render(<CallsFiltersSimple words={W} base={BASE} query={query} counts={counts} lines={lines} shown={4} total={4} />);
 
   it("says 'Show all (4) calls from any time.' with the choice inside, a search box and one live line", () => {
@@ -47,7 +47,7 @@ describe("Calls filters as a sentence (JOBS)", () => {
     expect(screen.getByRole("searchbox")).toBeInTheDocument();
     // the status choice holds every status of the old chips, each with its count
     const options = Array.from((screen.getByLabelText("Which calls") as HTMLSelectElement).options).map((o) => o.textContent);
-    expect(options).toEqual(["all (4)", "completed (1)", "transferred (0)", "unanswered (1)", "refused (1)", "spam (0)", "live (1)"]);
+    expect(options).toEqual(["all (4)", "completed (1)", "asked for a person (0)", "ended early (0)", "unanswered (1)", "refused (1)", "spam (0)", "live (1)"]);
   });
 
   it("a choice goes to the SAME address the old chip or dropdown led to", () => {

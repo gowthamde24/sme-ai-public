@@ -80,6 +80,7 @@ done
 export API_URL="https://sme-api-$PROJECT_NUMBER.$REGION.run.app"
 export MAIL_DOMAIN="${MAIL_DOMAIN:-stack19.com}"   # the domain verified at the e-mail provider; the addresses are made from it here, never written out (job RESEND)
 export PRIVACY_EMAIL="${PRIVACY_EMAIL:-privacy@${MAIL_DOMAIN}}" HELLO_EMAIL="${HELLO_EMAIL:-hello@${MAIL_DOMAIN}}"   # the inboxes of the privacy notice and the waitlist (job DQ, DPDP)
+export OUTREACH_TEST_DIALER=allowed   # staging only: speed to lead runs against the test dialer (made-up results on synthetic leads)
 export WEB_ORIGIN="${WEB_ORIGIN:-https://staging.stack19.com}"   # the address the web is served from (the API's CORS fence, the sitemap): the custom domain, a Cloudflare Worker in front of the run.app address (docs/ops/staging.md)
 export BUILD_SA="sme-build@$PROJECT_ID.iam.gserviceaccount.com"
 dirty=""; git diff --quiet HEAD -- . 2>/dev/null || dirty="-dirty$(date +%H%M%S)"
@@ -141,10 +142,15 @@ if [ "$what" = "worker" ] || [ "$what" = "all" ]; then
     WORKER_AR_ENV="$WORKER_AR_ENV,WORKSPACE_SECRETS=gcp,WORKSPACE_SECRETS_PROJECT=$PROJECT_ID,PUBLIC_BASE_URL=$API_URL"
     WORKER_AR_SECRETS="$WORKER_AR_SECRETS,GOOGLE_OAUTH_CLIENT_ID=sme-google-oauth-client-id:latest,GOOGLE_OAUTH_CLIENT_SECRET=sme-google-oauth-client-secret:latest"
   fi
+  # Connect with Facebook on staging (1 Dec 2026; docs/contracts/meta-lead-ads.md): the SEPARATE development app, for the owner's "Stack19" workspace only (the same values as deploy/settings/staging/api.env).
+  # The worker fetches and retries leads, so it reads that app's secret (owner's IAM grant) and each business's Page token; it deletes nothing itself (it asks the API: PUBLIC_BASE_URL).
+  WORKER_AR_ENV="$WORKER_AR_ENV,META_LEADS_CONNECT=on,META_LEAD_PROVIDER=graph,META_LEADS_APP_ID=1157315907186399,META_CONNECT_TENANTS=63e9ce7f-1343-45c3-b3d4-2c1f59253aae"
+  case "$WORKER_AR_ENV" in *WORKSPACE_SECRETS=*) ;; *) WORKER_AR_ENV="$WORKER_AR_ENV,WORKSPACE_SECRETS=gcp,WORKSPACE_SECRETS_PROJECT=$PROJECT_ID,PUBLIC_BASE_URL=$API_URL" ;; esac
+  WORKER_AR_SECRETS="$WORKER_AR_SECRETS,META_LEADS_APP_SECRET=sme-meta-leads-app-secret:latest"
   # the worker has its own image (the API's code plus ffmpeg, job DJ), built here with the same TAG. TELEPHONY_MAX_CALL_S: the worker closes a call that said nothing for the call cap + 60 s (the live bar never lies), so it must know the cap
   RUN_SA="sme-worker-run@$PROJECT_ID.iam.gserviceaccount.com" SCHEDULER_SA="sme-tick@$PROJECT_ID.iam.gserviceaccount.com" SCHEDULER_EMAIL="scheduler@demo.example.test" \
     WORKER_EVERY_MINUTES=1 WORKER_OUTBOX_ADAPTER=whatsapp \
-    WORKER_EXTRA_ENV="RECEIPT_EMAIL=true,PUBLIC_WEB_BASE_URL=${WEB_ORIGIN},BILLING_EMAIL_SENDER=resend,MAIL_FROM=noreply@${MAIL_DOMAIN},MAIL_REPLY_TO=support@${MAIL_DOMAIN},SPEECH_PROVIDER=sarvam,OUTREACH_DIALER=fake,TELEPHONY_MAX_CALL_S=${TELEPHONY_MAX_CALL_S:-180},WHATSAPP_GRAPH_VERSION=v25.0,WHATSAPP_ALLOWED_RECIPIENTS=${WHATSAPP_ALLOWED_RECIPIENTS}${WORKER_AR_ENV}" \
+    WORKER_EXTRA_ENV="RECEIPT_EMAIL=true,PUBLIC_WEB_BASE_URL=${WEB_ORIGIN},BILLING_EMAIL_SENDER=resend,MAIL_FROM=noreply@${MAIL_DOMAIN},MAIL_REPLY_TO=support@${MAIL_DOMAIN},SPEECH_PROVIDER=sarvam,OUTREACH_DIALER=fake,TELEPHONY_MAX_CALL_S=${TELEPHONY_MAX_CALL_S:-300},WHATSAPP_GRAPH_VERSION=v25.0,WHATSAPP_ALLOWED_RECIPIENTS=${WHATSAPP_ALLOWED_RECIPIENTS}${WORKER_AR_ENV}" \
     WORKER_EXTRA_SECRETS="RESEND_API_KEY=sme-resend-api-key:latest,SARVAM_API_KEY=sme-sarvam-api-key:latest,WHATSAPP_ACCESS_TOKEN=sme-whatsapp-token:latest${WORKER_AR_SECRETS}" \
     ./deploy/cloudrun.sh worker $execute
 fi

@@ -68,7 +68,8 @@ export async function proxy(request: NextRequest) {
     pathname.startsWith("/app") ||
     staffArea ||
     pathname === "/login" ||
-    pathname.startsWith("/auth/");
+    pathname.startsWith("/auth/") ||
+    pathname === "/integrations/meta-leads/return"; // Facebook's way back: the session is refreshed here, the route itself decides (it must keep what came with it)
 
   if (!needsSession || prefetch) {
     // no session work for a prefetch (as before): the page and its actions check the person themselves (requireUser)

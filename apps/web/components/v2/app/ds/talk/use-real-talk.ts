@@ -3,6 +3,7 @@
 import * as React from "react";
 
 import type { ActionStatus, ConfirmAction } from "@/lib/api/turns";
+import type { PracticeFollowUp, PracticeReply } from "@/lib/browser-voice/protocol";
 import { browserAudio } from "@/lib/browser-voice/audio-io";
 import { VoiceClient, type AudioIO, type Snapshot, type SocketLike } from "@/lib/browser-voice/client";
 import type { AskHow, AskOutcome } from "@/lib/api/ask-consent";
@@ -26,7 +27,7 @@ export type RealTalkOptions = {
    * A PRACTICE CALL (the person plays a customer and hears the phone assistant): C1's "practice_call". It is told only the language and the AI employee, as a real call is (no pinned recogniser, no
    * conversation thread), and the API ends a quiet one itself after asking "are you there?", so there is no 30 second stop of our own.
    */
-  practice?: { employeeId: string | null } | null;
+  practice?: { employeeId: string | null; /** the call the employee would MAKE (outgoing-employee.md) */ rehearse?: { personName: string | null } } | null;
   /** What the assistant answers and speaks in, and what the recogniser is pinned to (the composer's language); default: the app's language, detecting. */
   language?: VoiceLang;
   stt?: VoiceLang | null;
@@ -87,6 +88,8 @@ export function useRealTalk(voice: BrowserVoice | null, o: Omit<RealTalkOptions,
   const [finished, setFinished] = React.useState(false);
   const [seconds, setSeconds] = React.useState(0);
   const [muted, setMuted] = React.useState(false);
+  const [followUp, setFollowUp] = React.useState<PracticeFollowUp | null>(null);
+  const [reply, setReply] = React.useState<PracticeReply | null>(null);
   const [outcome, setOutcome] = React.useState<"yes" | "unsure" | null>(null); // (not cleared by reset(): the line stays when the card goes back to its button)
   const [decided, setDecided] = React.useState<{ id: string; status: ActionStatus } | null>(null);
   const [planBusy, setPlanBusy] = React.useState(false);
@@ -182,6 +185,8 @@ export function useRealTalk(voice: BrowserVoice | null, o: Omit<RealTalkOptions,
     timedOut.current = false;
     reset();
     setOutcome(null);
+    setFollowUp(null);
+    setReply(null);
     setActive(true);
     if (token.current === null || Date.now() - token.current.at > TOKEN_FRESH_MS) {
       const out = await askVoiceToken(voice.tokenUrl);
@@ -202,7 +207,7 @@ export function useRealTalk(voice: BrowserVoice | null, o: Omit<RealTalkOptions,
       url: voice.url,
       token: token.current.value,
       language: o.language ?? voice.language,
-      ...(o.practice ? { mode: "practice_call" as const, employeeId: o.practice.employeeId } : {}),
+      ...(o.practice ? { mode: "practice_call" as const, employeeId: o.practice.employeeId, rehearse: o.practice.rehearse ?? null } : {}),
       sttLanguage: o.practice ? null : (o.stt ?? null),
       conversationId: o.practice ? null : (o.conversation?.get() ?? null),
       audio: wrapped,
@@ -218,6 +223,8 @@ export function useRealTalk(voice: BrowserVoice | null, o: Omit<RealTalkOptions,
         }
         setSnap(next);
         if (next.outcome) setOutcome(next.outcome);
+        if (next.followUp) setFollowUp(next.followUp);
+        if (next.reply) setReply(next.reply);
         if (next.phase === "ready") {
           clearConnect();
           if (next.conversationId) o.conversation?.adopt(next.conversationId);
@@ -395,6 +402,8 @@ export function useRealTalk(voice: BrowserVoice | null, o: Omit<RealTalkOptions,
   return {
     real: true,
     outcome,
+    followUp,
+    reply,
     active,
     state,
     seconds,

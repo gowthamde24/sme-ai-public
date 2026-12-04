@@ -112,7 +112,7 @@ describe("Add credits", () => {
     render(<BillingV6 {...props({ actions: { freeStart: async () => ({ ok: true }), topup } })} />);
     fireEvent.click(screen.getByRole("button", { name: "Add credits" }));
     const sheet = screen.getByRole("dialog", { name: "Add credits" });
-    expect(within(sheet).getByText(/TEST: no real money moves/)).toBeInTheDocument();
+    expect(within(sheet).getByText(/Simulated: no real money moves/)).toBeInTheDocument();
     const radios = within(sheet).getAllByRole("radio");
     expect(radios.map((r) => r.textContent)).toEqual(["₹500", "₹1,000", "₹2,000", "₹5,000"]);
     expect(radios[1]).toHaveAttribute("aria-checked", "true");

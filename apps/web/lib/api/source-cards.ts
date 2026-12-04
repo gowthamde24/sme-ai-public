@@ -2,11 +2,11 @@ import { ApiContractError, ApiRequestError, apiRequest } from "./client";
 import { isCanonicalUuid } from "./crm";
 import { putSourceCosts } from "./outreach";
 import { listSources, setSourceStatus } from "./lead-sources";
-import { parseAuthorize, parseCards, parseConnect, parseCosts, parseEmail, parsePages, parsePortals, parseTest, parseWebsite, type Card, type ConnectInfo, type EmailAddress, type MetaPage, type Portal, type SourceError, type TestResult, type WebsiteSnippet } from "@/lib/sources/types";
+import { parseOutcome, parseAuthorize, parseCards, parseConnect, parseCosts, parseEmail, parsePages, parsePortals, parseTest, parseWebsite, type Card, type ConnectInfo, type EmailAddress, type MetaFetched, type MetaOutcome, type MetaPage, type Portal, type SourceError, type TestResult, type WebsiteSnippet } from "@/lib/sources/types";
 
 /**
  * The lead-source cards from C1's API (contract-context-sources.md part B), under `/v1/tenants/{id}/lead-sources`, the signed-in person's own token, SERVER SIDE ONLY (Owner and Admin):
- *   GET /cards · POST /meta/connect -> {authorize_url} · GET /meta/pages · POST /meta/pages/{id}/select · POST /meta/disconnect
+ *   GET /cards · POST /meta/connect -> {authorize_url} · GET /meta/pages · POST /meta/pages/{id}/select · POST /meta/disconnect · POST /meta/fetch-recent -> {forms, found, added, already}
  *   PUT /indiamart/key {crm_key} -> {status, key_hint} (the key is never returned) · POST /indiamart/disconnect
  *   GET /email-address · POST /email-address/rotate · GET /website
  */
@@ -20,8 +20,10 @@ const need = <T>(v: T | null): T => {
 };
 const post = (body: unknown = {}): RequestInit => ({ method: "POST", body: JSON.stringify(body) });
 
+const META_REFUSALS: Readonly<Record<string, SourceError>> = { meta_signin_expired: "meta_signin", meta_page_unavailable: "meta_gone", meta_page_no_advertise: "meta_advertise", meta_page_taken: "meta_taken", meta_disconnect_first: "meta_first", meta_permission_missing: "meta_permission", meta_source_limit: "meta_limit", meta_try_later: "slow", meta_unavailable: "down", meta_secret_unavailable: "down", meta_receiving_unavailable: "notavailable", mfa_required: "mfa" };
 export function sourceErrorOf(error: unknown): SourceError {
   if (!(error instanceof ApiRequestError)) return "down";
+  if (Object.prototype.hasOwnProperty.call(META_REFUSALS, error.code)) return META_REFUSALS[error.code];
   if (error.code === "key_rejected" || error.code === "invalid_key" || error.code === "indiamart_key_rejected") return "badkey";
   if (error.code === "consent_required") return "consent_required"; // 422: JOBS' consent tick was not sent (the web shows the same sentence as the tick)
   if (error.code === "not_connected") return "notconnected";
@@ -46,6 +48,21 @@ export async function metaSelect(token: string, tenantId: string, pageId: string
   await apiRequest(`${base(tenantId)}/meta/pages/${pageId}/select`, token, post());
 }
 export const metaDisconnect = async (token: string, tenantId: string): Promise<void> => void (await apiRequest(`${base(tenantId)}/meta/disconnect`, token, post()));
+/** Asks for the connected Page's recent leads, for when Meta has not sent them. No body. A fetched lead never starts a call or a message (the API's and the database's rule). */
+export async function metaFetchRecent(token: string, tenantId: string): Promise<MetaFetched> {
+  const answer: unknown = await apiRequest(`${base(tenantId)}/meta/fetch-recent`, token, { method: "POST" });
+  const x = typeof answer === "object" && answer !== null ? (answer as Record<string, unknown>) : {};
+  const count = (v: unknown): number => {
+    if (typeof v !== "number" || !Number.isInteger(v) || v < 0) throw new ApiContractError("Unexpected lead-source response.");
+    return v;
+  };
+  return { forms: count(x.forms), found: count(x.found), added: count(x.added), already: count(x.already), outcome: parseOutcome(x.outcome) };
+}
+/** What became of the fetched leads of the last 24 hours (Owner or Admin, no second factor, no-store): the screen asks again every 2 seconds after a press until the summary is not `waiting`. `null` = no such answer. */
+export async function metaFetchOutcome(token: string, tenantId: string): Promise<MetaOutcome | null> {
+  const answer: unknown = await apiRequest(`${base(tenantId)}/meta/fetch-recent`, token);
+  return typeof answer === "object" && answer !== null ? parseOutcome((answer as Record<string, unknown>).outcome) : null;
+}
 /**
  * The owner's own IndiaMART key (contract lead-sources-v2.md, slice 4): `POST /cards/indiamart/connect {key}` asks IndiaMART first and stores nothing when it says no (422 `key_rejected`). The key is sent once and never
  * kept or shown again here; the answer is the card. (The older `PUT /indiamart/key` fallback was removed when this door went live on staging, 15 Nov.)

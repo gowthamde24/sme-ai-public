@@ -20,7 +20,7 @@ import { setAutoReplyAction } from "../auto-reply-actions";
 import { saveCallSettingsAction } from "../call-settings-actions";
 import { previewOpeningLineAction } from "../opening-line-actions";
 import { saveTalkTrainingAction, resetTalkTrainingAction } from "../talk-training-actions";
-import { chooseVoiceAction, hearVoiceAction, toneExampleAction } from "../voice-picker-actions";
+import { chooseVoiceAction, hearOptionsAction, hearVoiceAction, toneExampleAction, useVoiceOptionsAction } from "../voice-picker-actions";
 import { saveCallLimitAction } from "../call-limit-actions";
 import { loadTalkPrefsAction, previewTalkPrefsAction, saveTalkPrefsAction, undoTalkPrefsAction } from "../talk-prefs-actions";
 import { addFactAction, addFileAction, addPasteAction, decideFactAction, discardSourceAction, draftFactsAction, editFactAction } from "../lead-setup-actions";
@@ -86,7 +86,7 @@ function toneExamples(): Record<string, Record<(typeof TONE_WORDS)[number], stri
 export function voiceTab({ lang, t, tenantId, base, owner, data, business, ownerFirst = null, testCallHref = null, pack = null }: Common & { data: Awaited<ReturnType<typeof readVoiceTab>>; business: string; ownerFirst?: string | null; testCallHref?: string | null; pack?: string | null }) {
   const { picker, training, speaks } = data;
   const words = wordsFor(lang, ["tt.", "bv.end.", "sp.", "vt."], ["today.err.mfa.link", "ope.preview", "vp.mock", "vp.err.sample", "vp.owneronly"]);
-  const cardWords = wordsFor(lang, ["vc.", "sp.err."], ["today.err.mfa.link", "vp.mock", "vp.err.sample", "vp.owneronly", "vp.none", "vp.recommended", "vt.lang", "vt.voice", "vt.play", "vt.stop", "vt.ex.label", "vt.hear.none", "sp.notsaved", "mya.v.selected"]);
+  const cardWords = wordsFor(lang, ["vc.", "vo.", "sp.err."], ["otp.style.professional", "otp.style.calm_caring", "otp.style.cheerful", "otp.style.confident", "today.err.mfa.link", "vp.mock", "vp.err.sample", "vp.owneronly", "vp.none", "vp.recommended", "vt.lang", "vt.voice", "vt.play", "vt.stop", "vt.ex.label", "vt.hear.none", "sp.notsaved", "mya.v.selected"]);
   // with "How it talks to you" on, the tab has two parts: how it talks to customers (the cards) and how it talks to the person
   const you = data.talk ? (
     <TalkToYou
@@ -113,13 +113,14 @@ export function voiceTab({ lang, t, tenantId, base, owner, data, business, owner
       <VoiceCard
         words={cardWords}
         uiLang={lang}
-        picker={pickerOn ? { voices: pickerOn.voices, choices: pickerOn.choices, active: pickerOn.active, gender: pickerOn.gender, fake: pickerOn.fake } : null}
+        picker={pickerOn ? { optionPresets: pickerOn.optionPresets, voices: pickerOn.voices, choices: pickerOn.choices, active: pickerOn.active, gender: pickerOn.gender, fake: pickerOn.fake } : null}
         languages={inOneOrder(data.languages)}
         first={first}
         langNames={CALL_LANG_NAMES}
         endpoint={`${base}/voice-pick`}
         choose={chooseVoiceAction.bind(null, tenantId)}
         hear={pickerOn ? hearVoiceAction.bind(null, tenantId) : null}
+        adjust={pickerOn && voicePickerScreens() === "on" ? { hear: hearOptionsAction.bind(null, tenantId), use: useVoiceOptionsAction.bind(null, tenantId) } : null}
         speaks={speaksPanel}
         examples={toneExamples()}
         conversations={toneConversations(pack)}

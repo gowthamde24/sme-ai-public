@@ -20,6 +20,6 @@ describe("under every button that pays (owner's refund policy, 30 Nov 2026)", ()
   it("is drawn by each screen that starts a payment, and the page that feeds it loads its words", () => {
     const read = (f: string) => fs.readFileSync(path.resolve(__dirname, "../../..", f), "utf8");
     for (const f of ["components/v2/app/credits/AddCredits.tsx", "components/v2/app/credits/PlanCard.tsx", "components/v2/app/billing/TopupSheet.tsx", "components/v2/app/plan/PlanPicker.tsx"]) expect(read(f), f).toContain("<NoRefundLine ");
-    for (const f of ["app/app/tenants/[tenantId]/billing/page.tsx", "app/app/tenants/[tenantId]/plans/page.tsx", "app/app/tenants/[tenantId]/settings/page.tsx"]) expect(read(f), f).toContain('"pay."');
+    for (const f of ["app/app/tenants/[tenantId]/billing/page.tsx", "app/app/tenants/[tenantId]/plans/page.tsx", "app/app/tenants/[tenantId]/settings/all/page.tsx"]) expect(read(f), f).toContain('"pay."');
   });
 });

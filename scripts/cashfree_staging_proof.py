@@ -14,6 +14,7 @@ import base64
 import hashlib
 import hmac
 import json
+import os
 import sys
 import time
 import urllib.error
@@ -112,7 +113,7 @@ def main() -> int:
     cp.sql(f"select app.operator_archive_workspace('{tenant}', 'synthetic proof workspace of the Cashfree sandbox proof of 27 Nov 2026 (staging only)')")
     failed = [x for x in cp.LINES if x.startswith("FAIL")]
     note(f"\nRESULT: {len([x for x in cp.LINES if x.startswith('PASS')])} checks passed, {len(failed)} failed")
-    Path("/Users/gowthamreddys/Desktop/stack19-jobs/reports/cashfree-staging-proof.md").write_text("\n".join(cp.LINES) + "\n")
+    (Path(os.environ.get("PROOF_REPORT_DIR", ".")) / "cashfree-staging-proof.md").write_text("\n".join(cp.LINES) + "\n")
     return 1 if failed else 0
 
 

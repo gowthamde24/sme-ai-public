@@ -10,20 +10,32 @@ import type { AiUndertaking } from "@/lib/talk-training/ai-undertaking";
 import type { CallLang } from "@/lib/assistant/types";
 import type { Preview } from "@/lib/opening-line/types";
 import { BASE_TONE, type HowSpeaks, type SpeakTone } from "@/lib/talk-training/speaks";
+import type { OptionPreset, OptionVoice } from "@/lib/voice-picker/options";
 import { SOUNDS_LIKE, type Gender, type PickerLang, type PickerVoice } from "@/lib/voice-picker/types";
 
 import type { SpeaksPanel } from "../assistant/HowAssistantSpeaks";
 import { Tick } from "../ds/Tick";
+import { CallerAddressField } from "./CallerAddressField";
+import { FollowUpWithField } from "./FollowUpWithField";
 import { alertBox, btnMain, btnQuiet, fieldHelp, okBox } from "../ui";
 import { makeT, type Words } from "../words";
 
 export type ChooseVoice = (language: PickerLang, voiceId: string | null) => Promise<{ ok: true } | { ok: false; error: string }>;
+/** How loud the background is: a chunk of its own, loaded only when the API sends a level (these pages have a size budget). */
+/** "Adjust" beside a voice (owner, 2 Dec 2026): the controls, ONE Hear it that plays a sample of the real call with all of them, and Use this voice. A chunk of its own, loaded only when someone presses Adjust. */
+const VoiceAdjust = React.lazy(() => import("./VoiceAdjust"));
+const BackgroundVolume = React.lazy(() => import("./BackgroundVolume").then((m) => ({ default: m.BackgroundVolume })));
 /** The live "Hear it": a listed voice speaks the saved greeting, in the tone on the screen (C1: `POST /voices/preview {language, voice_id, tone}`). */
 export type HearVoice = (language: PickerLang, voiceId: string, tone: SpeakTone) => Promise<{ ok: true; preview: Preview } | { ok: false; error: string }>;
 /** The words of the preview in one tone and language (C1: `GET /voice-preview/text`), or null = keep our own sentence. */
 export type ToneExample = (language: PickerLang, tone: SpeakTone) => Promise<string | null>;
 
-export type VoiceCardPicker = { voices: readonly PickerVoice[]; choices: Partial<Record<PickerLang, string | null>>; active: Partial<Record<PickerLang, string | null>>; gender: Gender; fake: boolean };
+/** C1's voice-options-preview.md: the Adjust panel's two moves for ONE voice (`options` = what the voice's controls say; `heard` = the preview id). null = not there (the switch is off, or the person may not edit): no Adjust button. */
+export type AdjustActions = {
+  hear: (language: PickerLang, voiceId: string, options: Record<string, unknown>) => Promise<{ ok: true; preview: import("@/lib/voice-picker/options").OptionsPreview } | { ok: false; error: string }>;
+  use: (language: PickerLang, voiceId: string, options: Record<string, unknown>, heard: string) => Promise<{ ok: true } | { ok: false; error: string }>;
+};
+export type VoiceCardPicker = { optionPresets?: readonly OptionPreset[]; voices: readonly OptionVoice[]; choices: Partial<Record<PickerLang, string | null>>; active: Partial<Record<PickerLang, string | null>>; gender: Gender; fake: boolean };
 export type VoiceCardProps = {
   words?: Words;
   /** the app's language: the background choices are named in it */
@@ -38,6 +50,8 @@ export type VoiceCardProps = {
   endpoint: string;
   choose: ChooseVoice;
   hear: HearVoice | null;
+  /** the Adjust panel (voice options); null = not drawn */
+  adjust?: AdjustActions | null;
   /** tone, background and the AI switch (`GET/PUT /how-assistant-speaks`); null = not there */
   speaks: SpeaksPanel | null;
   /** our own example sentence for each language and tone (the words file); the API's text replaces it where it has one */
@@ -67,7 +81,7 @@ type Note = "saved" | "error" | "sample" | "live" | "rate" | "silent" | "unknown
  * the reason, if the API says no. One sound at a time: starting one stops the other. Nothing plays by itself. A recorded sample plays through our own route; a voice with no recording (`sample_ready: false`) is heard live in its own voice and the tone on the screen (`voice_id` and `tone` go with the preview; the sound must name that voice, else it is not played as this one).
  * No Warm/Calm/Bright, no Region, no speed.
  */
-export function VoiceCard({ words, uiLang, picker, languages, first, langNames, endpoint, choose, hear, speaks, examples, conversations, open = false, draftLangs, toneExample, canEdit, securityHref, testCallHref }: VoiceCardProps) {
+export function VoiceCard({ words, uiLang, picker, languages, first, langNames, endpoint, choose, hear, adjust = null, speaks, examples, conversations, open = false, draftLangs, toneExample, canEdit, securityHref, testCallHref }: VoiceCardProps) {
   const t = makeT(words);
   const router = useRouter();
   const [lang, setLang] = React.useState<PickerLang>(languages.includes(first) ? first : (languages[0] ?? first));
@@ -78,6 +92,16 @@ export function VoiceCard({ words, uiLang, picker, languages, first, langNames, 
   const [playing, setPlaying] = React.useState<string | null>(null);
   const [loading, setLoading] = React.useState<string | null>(null);
   const [note, setNote] = React.useState<Note>(null);
+  const [adjusting, setAdjusting] = React.useState<string | null>(null); // the voice whose Adjust panel is open (one at a time)
+  // focus goes into the panel when it opens (VoiceAdjust does that) and back to the voice's own Adjust button when it closes; the page does not scroll
+  const wasAdjusting = React.useRef<string | null>(null);
+  React.useEffect(() => {
+    const before = wasAdjusting.current;
+    wasAdjusting.current = adjusting;
+    if (before && adjusting === null) document.querySelector<HTMLElement>(`[data-adjust="${CSS.escape(before)}"]`)?.focus({ preventScroll: true });
+  }, [adjusting]);
+  // "See all voices" opens by itself when the voice whose panel is open is inside it
+  const [seeAll, setSeeAll] = React.useState(false);
   // the voice just saved (shown with its language and a Play sample)
   const [savedVoice, setSavedVoice] = React.useState<{ voice: PickerVoice; language: PickerLang } | null>(null);
   const [busy, startVoice] = React.useTransition();
@@ -101,11 +125,15 @@ export function VoiceCard({ words, uiLang, picker, languages, first, langNames, 
 
   // ALL the listed voices of the language, women first, then men (C1: the short list has both; choosing one of the other gender switches the assistant's voice type with the same call)
   // one row per voice name (a narration variant shares its name with the plain voice): keep the one in use, else the first
-  const oneEach = <V extends { id: string; name: string }>(list: readonly V[]): V[] =>
-    list.filter((v) => {
-      const same = list.filter((x) => x.name === v.name);
+  // a TUNED voice (C1's tuned-voices.md) shares its name with its plain voice and is its own choice: it is its own row, before the plain one, which stays listed
+  const oneEach = <V extends { id: string; name: string; tuned?: boolean }>(list: readonly V[]): V[] => {
+    const kept = list.filter((v) => {
+      const same = list.filter((x) => x.name === v.name && (x.tuned === true) === (v.tuned === true));
       return (same.find((x) => x.id === picker?.active[lang]) ?? same[0]) === v;
     });
+    const plainOf = (v: V) => kept.some((x) => x.tuned !== true && x.name === v.name);
+    return kept.flatMap((v) => (v.tuned === true ? (plainOf(v) ? [] : [v]) : [...kept.filter((x) => x.tuned === true && x.name === v.name), v]));
+  };
   const mine = picker ? [...oneEach(picker.voices.filter((v) => v.language === lang && v.gender === "female")), ...oneEach(picker.voices.filter((v) => v.language === lang && v.gender === "male"))] : [];
   const own = picker ? mine.filter((v) => v.gender === picker.gender) : [];
   const inUse = picker ? (picked[lang] ?? (picker.active[lang] && mine.some((v) => v.id === picker.active[lang]) ? picker.active[lang] : null) ?? own.find((v) => v.id === picker.choices[lang])?.id ?? own.find((v) => v.isDefault)?.id ?? null) : null;
@@ -233,6 +261,38 @@ export function VoiceCard({ words, uiLang, picker, languages, first, langNames, 
   const noteText: Record<Exclude<Note, null | "saved">, string> = { error: t("vc.err.save"), sample: t("vp.err.sample"), live: t("vc.err.live"), rate: t("vc.err.rate"), silent: t("vt.hear.none"), unknown: t("vc.err.unknown"), unavailable: t("vc.err.unavailable"), other: t("vc.err.other") };
   if (!picker && !speaks) return null;
 
+  // "Adjust": only where the API sent this voice's controls, the person may edit and the move is wired
+  const adjustBtn = (v: OptionVoice, wide = false) =>
+    adjust && canEdit && v.controls ? (
+      <button type="button" data-adjust={v.id} aria-expanded={adjusting === v.id} aria-label={t("vo.adjust.aria", { name: v.name })} onClick={() => setAdjusting((c) => (c === v.id ? null : v.id))} className={`inline-flex min-h-11 items-center text-sm font-semibold text-brand-text underline underline-offset-4 ${wide ? "w-full pl-9" : ""}`}>
+        {adjusting === v.id ? t("vo.close") : t("vo.adjust")}
+      </button>
+    ) : null;
+  const adjustVoice = adjusting ? mine.find((v) => v.id === adjusting && v.controls) ?? null : null;
+  // the panel opens INLINE, right under the voice it was pressed for (owner, 2 Dec 2026: it used to open far below, after "See all voices"); the rows under it move down, one panel at a time
+  const adjustPanel = (v: OptionVoice) =>
+    adjust && adjustVoice && adjustVoice.id === v.id ? (
+      <div data-part="vc-adjust-slot" className="w-full basis-full pb-3 pt-1">
+        <React.Suspense fallback={null}>
+          <VoiceAdjust
+            key={adjustVoice.id}
+            words={words ?? {}}
+            voice={adjustVoice}
+            presets={picker?.optionPresets ?? []}
+            hear={(options) => adjust.hear(lang, adjustVoice.id, options)}
+            use={async (options, heard) => {
+              const out = await adjust.use(lang, adjustVoice.id, options, heard);
+              if (out.ok) {
+                setPicked((p) => ({ ...p, [lang]: adjustVoice.id }));
+                router.refresh();
+              }
+              return out;
+            }}
+            onClose={() => setAdjusting(null)}
+          />
+        </React.Suspense>
+      </div>
+    ) : null;
   // the open layout's voice rows: avatar initial, the name (bold when it is the one in use), one grey line, Play, then the round radio at the far right; hairlines between rows, no box, no tint
   const openRow = (v: (typeof mine)[number]) => {
     const on = v.id === inUse;
@@ -240,7 +300,8 @@ export function VoiceCard({ words, uiLang, picker, languages, first, langNames, 
     const waiting = loading === v.id;
     const later = !(v.sampleReady && v.sampleUrl) && !hear;
     return (
-      <div key={v.id} data-voice={v.id} data-selected={on ? "true" : "false"} className="flex min-h-14 items-center gap-3 border-t border-line py-2">
+      <React.Fragment key={v.id}>
+      <div data-voice={v.id} data-selected={on ? "true" : "false"} className="flex min-h-14 items-center gap-3 border-t border-line py-2">
         <span aria-hidden="true" className="grid size-9 shrink-0 place-items-center rounded-full bg-surface-2 text-[15px] font-semibold text-muted">
           {v.name.slice(0, 1)}
         </span>
@@ -248,10 +309,17 @@ export function VoiceCard({ words, uiLang, picker, languages, first, langNames, 
           <span className={`block text-[16px] text-ink ${on ? "font-bold" : "font-semibold"}`}>{v.name}</span>
           <span className="block text-sm text-muted">
             {t(v.gender === "male" ? "vc.man" : "vc.woman")}
+            {v.tuned ? ` · ${t("vc.tuned")}${v.provider ? ` · ${t("vc.provider", { provider: v.provider === "sarvam" ? "Sarvam" : "Cartesia" })}` : ""}` : ""}
             {v.recommended ? ` · ${t("vp.recommended")}` : ""}
             {on ? ` · ${t("mya.v.selected")}` : ""}
             {later ? ` · ${t("vc.later")}` : ""}
           </span>
+          {v.tuned ? (
+            <span data-part="vc-tuned-note" className="block text-sm text-muted">
+              {v.tunedNote ?? t("vc.tuned.note")}
+            </span>
+          ) : null}
+          {adjustBtn(v)}
         </span>
         <button type="button" data-play={v.id} disabled={later} aria-pressed={here} aria-label={t(here ? "vc.stop.aria" : "vc.play.aria", { name: v.name })} onClick={() => play(v)} className="inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-lg px-2 text-[15px] font-semibold text-muted hover:text-ink disabled:opacity-50">
           {waiting ? <Loader2 className="size-4 animate-spin" aria-hidden="true" /> : here ? <Pause className="size-4" aria-hidden="true" /> : <Play className="size-4" aria-hidden="true" />}
@@ -259,13 +327,15 @@ export function VoiceCard({ words, uiLang, picker, languages, first, langNames, 
         </button>
         <input type="radio" name="vc-voice" value={v.id} checked={on} disabled={!edit} aria-label={v.name} onChange={() => !on && use(v)} className={`${radio} shrink-0 !accent-[var(--v2-ink)]`} />
       </div>
+      {adjustPanel(v)}
+      </React.Fragment>
     );
   };
   // 'Sounds like' (C1's voice categories): a row of chips, only the categories this language has voices for; none chosen = Recommended first
   const categories = SOUNDS_LIKE.filter((c) => mine.some((v) => v.soundsLike === c));
   const chosenSounds = sounds !== null && categories.includes(sounds) ? sounds : null;
   // recommended first (and the one in use, whatever it is); everything else behind "See all voices (N)"; a language with no recommended voice shows them all
-  const shownFirst = chosenSounds ? mine.filter((v) => v.soundsLike === chosenSounds) : mine.some((v) => v.recommended) ? mine.filter((v) => v.recommended || v.id === inUse) : mine;
+  const shownFirst = chosenSounds ? mine.filter((v) => v.soundsLike === chosenSounds) : mine.some((v) => v.recommended) ? mine.filter((v) => v.recommended || v.tuned === true || v.id === inUse) : mine;
   const hiddenRest = chosenSounds ? [] : mine.filter((v) => !shownFirst.includes(v));
   return (
     <section data-part="mya-voice-card" aria-labelledby="vc-h" className="flex flex-col gap-5 rounded-xl border border-line bg-surface p-4 md:p-5">
@@ -331,7 +401,7 @@ export function VoiceCard({ words, uiLang, picker, languages, first, langNames, 
                     );
                   })}
                   {hiddenRest.length > 0 ? (
-                    <details data-part="vc-see-all" className="border-t border-line">
+                    <details data-part="vc-see-all" className="border-t border-line" open={seeAll || (adjustVoice !== null && hiddenRest.some((x) => x.id === adjustVoice.id))} onToggle={(e) => setSeeAll(e.currentTarget.open)}>
                       <summary className="flex min-h-11 cursor-pointer list-none items-center py-2 text-[15px] font-semibold text-ink">{t("vc.see_all", { n: mine.length })}</summary>
                       <div className="flex flex-col">{hiddenRest.map(openRow)}</div>
                     </details>
@@ -353,13 +423,15 @@ export function VoiceCard({ words, uiLang, picker, languages, first, langNames, 
                   const waiting = loading === v.id;
                   const later = !(v.sampleReady && v.sampleUrl) && !hear; // (no recording and no live preview here: nothing to play)
                   return (
-                    <div key={v.id} data-voice={v.id} data-selected={on ? "true" : "false"} className={`flex min-h-16 items-center gap-2 rounded-xl border p-2 pl-3 ${on ? "border-brand-edge bg-surface-2" : "border-line bg-surface"}`}>
+                    <div key={v.id} data-voice={v.id} data-selected={on ? "true" : "false"} className={`flex min-h-16 flex-wrap items-center gap-2 rounded-xl border p-2 pl-3 ${on ? "border-brand-edge bg-surface-2" : "border-line bg-surface"}`}>
                       <label className={`flex min-h-11 min-w-0 flex-1 items-start gap-3 py-1 ${edit ? "cursor-pointer" : "opacity-80"}`}>
                         <input type="radio" name="vc-voice" value={v.id} checked={on} disabled={!edit} onChange={() => !on && use(v)} className={`${radio} mt-1`} />
                         <span className="min-w-0">
                           <span className="block text-[16px] font-semibold text-ink">{v.name}</span>
                           <span className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-sm text-muted">
                             {t(v.gender === "male" ? "vc.man" : "vc.woman")}
+                            {v.tuned ? <b data-part="vc-tuned" title={v.tunedNote ?? t("vc.tuned.note")} className="font-semibold text-brand-text">{t("vc.tuned")}</b> : null}
+                            {v.tuned && v.provider ? <span>{t("vc.provider", { provider: v.provider === "sarvam" ? "Sarvam" : "Cartesia" })}</span> : null}
                             {v.recommended ? <b className="font-semibold text-brand-text">{t("vp.recommended")}</b> : null}
                             {on ? (
                               <span data-part="mya-inuse" className="inline-flex items-center gap-1 font-semibold text-green-text">
@@ -368,6 +440,7 @@ export function VoiceCard({ words, uiLang, picker, languages, first, langNames, 
                               </span>
                             ) : null}
                           </span>
+                          {v.tuned ? <span data-part="vc-tuned-note" className="block text-sm text-muted">{v.tunedNote ?? t("vc.tuned.note")}</span> : null}
                           {later ? <span className="block text-sm text-muted">{t("vc.later")}</span> : null}
                         </span>
                       </label>
@@ -375,6 +448,8 @@ export function VoiceCard({ words, uiLang, picker, languages, first, langNames, 
                         {waiting ? <Loader2 className="size-4 animate-spin" aria-hidden="true" /> : here ? <Pause className="size-4" aria-hidden="true" /> : <Play className="size-4" aria-hidden="true" />}
                         {t(here ? "vt.stop" : "vt.play")}
                       </button>
+                      {adjustBtn(v, true)}
+                      {adjustPanel(v)}
                     </div>
                   );
                 })}
@@ -455,6 +530,11 @@ export function VoiceCard({ words, uiLang, picker, languages, first, langNames, 
             ))}
           </div>
           <p className={`${fieldHelp} mt-0`}>{t("vc.bg.d")}</p>
+          {bg.volume && bg.value !== "off" ? (
+            <React.Suspense fallback={null}>
+              <BackgroundVolume key={`${bg.value}:${bg.volume.value}:${bg.volume.saved}`} words={words} volume={bg.volume} sampleUrl={bg.options.find((o) => o.id === bg.value)?.sampleUrl ?? null} canEdit={canEdit} saving={saving} onSave={(db) => change({ backgroundVolume: db })} />
+            </React.Suspense>
+          ) : null}
         </fieldset>
       ) : null}
 
@@ -516,6 +596,10 @@ export function VoiceCard({ words, uiLang, picker, languages, first, langNames, 
           ) : null}
         </p>
       ) : null}
+
+      {state?.callerAddress ? <CallerAddressField t={t} value={state.callerAddress.value} canEdit={canEdit} saving={saving} onChange={(callerAddress) => change({ callerAddress })} /> : null}
+
+      {state?.followUp ? <FollowUpWithField t={t} value={state.followUp} canEdit={canEdit} saving={saving} onChange={(followUp) => change({ followUp })} /> : null}
 
       {testCallHref ? (
         <div data-part="vc-testcall" className="flex flex-col items-start gap-1">

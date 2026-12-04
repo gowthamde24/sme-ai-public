@@ -312,7 +312,9 @@ class VoicelinkApi:
         return data if isinstance(data, dict) else {}
 
     def add_lead(self, *, did_number: str, customer_number: str, custom_parameters: dict[str, str], websocket_url: str, webhook_url: str) -> str:
-        """Queue ONE outbound call. Returns VoiceLink's queue id (or "queued" when it names none)."""
+        """Queue ONE outbound call. Returns VoiceLink's queue id (or "queued" when it names none).
+        `call_limit` is NOT sent (1 Dec 2026): VoiceLink documents it only as "Maximum call limit for all leads", with no unit. While we sent 1, every outbound call ended about a second after the answer. Send no value
+        for it until its meaning is known: if it counted attempts, a large one could ring a person again and again."""
         did = digits_with_country(did_number)
         number = indian_mobile_10(customer_number)
         if did is None:
@@ -320,7 +322,7 @@ class VoicelinkApi:
         if number is None:
             raise VoicelinkError("bad_number")
         data = self._request("POST", "/add_lead", json_body={"did_number": did, "customer_number": number, "country_code": "91", "custom_parameters": json.dumps(custom_parameters, separators=(",", ":")),
-                                                              "websocket_url": websocket_url, "webhook_url": webhook_url, "call_limit": 1})
+                                                              "websocket_url": websocket_url, "webhook_url": webhook_url})
         if isinstance(data, dict):
             for key in ("outbound_queue_id", "queue_id", "id"):
                 if data.get(key):

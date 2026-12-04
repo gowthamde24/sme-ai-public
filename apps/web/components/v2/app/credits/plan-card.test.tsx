@@ -58,16 +58,31 @@ describe("Your plan on the Billing page", () => {
     expect(refresh).toHaveBeenCalled();
     expect(await screen.findByRole("status")).toHaveTextContent("Done. You are on Pro.");
   });
-  it("a closed checkout confirms nothing and says so plainly; a refused order says it could not", async () => {
+  it("a closed Cashfree checkout: the server is asked (the payment may have gone through); no payment there = said plainly, with 'Check the payment', and another plan can still be chosen; a refused order says it could not", async () => {
     payOrder.mockResolvedValue({ ok: false, reason: "closed" });
-    const a = draw(running());
+    const a = draw(running(), acts({ confirm: vi.fn(async () => ({ ok: false as const, error: "not_verified" as const })) }));
     fireEvent.click(within(document.querySelector('[data-plan="sales_lead_finder"]') as HTMLElement).getByRole("button", { name: "Choose plan" }));
-    expect(await screen.findByRole("status")).toBeInTheDocument();
-    expect(a.confirm).not.toHaveBeenCalled();
+    expect(await screen.findByRole("alert")).toHaveTextContent("we see no payment yet");
+    expect(a.confirm).toHaveBeenCalledWith("order_9", "cf_order_9", "cashfree_no_signature");
+    expect(screen.getByRole("button", { name: "Check the payment" })).toBeEnabled();
+    for (const b of screen.getAllByRole("button", { name: "Choose plan" })) expect(b).toBeEnabled();
     cleanup();
     draw(running(), acts({ order: vi.fn(async () => ({ ok: false as const, error: "unavailable" as const })) }));
     fireEvent.click(within(document.querySelector('[data-plan="sales_lead_finder"]') as HTMLElement).getByRole("button", { name: "Choose plan" }));
     expect(await screen.findByRole("alert")).toBeInTheDocument();
+  });
+  it("a plan change paid in the window but not confirmed: no other plan can be bought meanwhile, and 'Check the payment' asks again until it is", async () => {
+    payOrder.mockResolvedValue({ ok: true, paymentId: "pay_1", signature: "sig_1" });
+    const confirm = vi.fn().mockResolvedValueOnce({ ok: false, error: "not_verified" }).mockResolvedValue({ ok: true });
+    const a = draw(running(), acts({ confirm }));
+    fireEvent.click(within(document.querySelector('[data-plan="sales_assistant"]') as HTMLElement).getByRole("button", { name: "Choose plan" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("Do not pay again.");
+    for (const b of screen.getAllByRole("button", { name: "Choose plan" })) expect(b).toBeDisabled();
+    fireEvent.click(screen.getByRole("button", { name: "Check the payment" }));
+    expect(await screen.findByRole("status")).toHaveTextContent("Done.");
+    expect(confirm.mock.calls).toEqual([["order_9", "pay_1", "sig_1"], ["order_9", "pay_1", "sig_1"]]);
+    expect(a.order).toHaveBeenCalledTimes(1);
+    expect(screen.queryByRole("button", { name: "Check the payment" })).toBeNull();
   });
   it("when the API asks for the billing state first, it says so with a way there, and nothing is paid", async () => {
     payOrder.mockClear();
@@ -119,6 +134,33 @@ describe("Your plan on the Billing page", () => {
       expect(start.mock.calls).toEqual([["payg", "order_9", "cashfree"], ["payg", "order_9", "cashfree"]]);
       expect(a.first).toHaveBeenCalledTimes(1);
       expect(payOrder).not.toHaveBeenCalled();
+    });
+    it("a first plan paid but not confirmed holds every plan; one whose window closed does not, and neither is told 'nothing was charged'", async () => {
+      payOrder.mockResolvedValue({ ok: true, paymentId: "p", signature: "s" });
+      draw(balance(), acts({ start: vi.fn(async () => ({ ok: false as const, error: "not_verified" as const })) }));
+      pick("payg");
+      expect(await screen.findByRole("alert")).toHaveTextContent("the plan has not started yet");
+      for (const b of screen.getAllByRole("button", { name: "Choose plan" })) expect(b).toBeDisabled();
+      cleanup();
+      payOrder.mockResolvedValue({ ok: false, reason: "closed" });
+      const start = vi.fn(async () => ({ ok: false as const, error: "not_verified" as const }));
+      draw(balance(), acts({ start }));
+      pick("payg");
+      expect(await screen.findByRole("alert")).toHaveTextContent("we see no payment yet");
+      for (const b of screen.getAllByRole("button", { name: "Choose plan" })) expect(b).toBeEnabled();
+      fireEvent.click(screen.getByRole("button", { name: "Check the payment" }));
+      await waitFor(() => expect(start).toHaveBeenCalledTimes(2));
+      expect(await screen.findByRole("alert")).toHaveTextContent("we see no payment yet");
+      expect(screen.queryByText(/Nothing was charged/)).toBeNull();
+      for (const b of screen.getAllByRole("button", { name: "Choose plan" })) expect(b).toBeEnabled();
+    });
+    it.each(["closed", "failed"] as const)("when the provider could not be asked after a window that %s, it says so, says not to pay again, and no plan can be bought meanwhile", async (reason) => {
+      payOrder.mockResolvedValue({ ok: false, reason });
+      draw(balance(), acts({ start: vi.fn(async () => ({ ok: false as const, error: "unchecked" as const })) }));
+      pick("payg");
+      expect(await screen.findByRole("alert")).toHaveTextContent("We could not check the payment just now. If money left your account, do not pay again");
+      for (const b of screen.getAllByRole("button", { name: "Choose plan" })) expect(b).toBeDisabled();
+      expect(screen.getByRole("button", { name: "Check the payment" })).toBeEnabled();
     });
     it("asks for the two-step code and for the billing state in plain words", async () => {
       payOrder.mockResolvedValue({ ok: true, paymentId: "p", signature: "s" });

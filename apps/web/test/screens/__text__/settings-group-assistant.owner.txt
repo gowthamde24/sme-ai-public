@@ -1,0 +1,12 @@
+# Your assistant
+Your assistant works with these. You can leave them as they are.
+{label="Where things stand"}
+- Languages it speaks Could not be read just now. [Change](/app/tenants/22222222-2222-2222-2222-222222222222/settings/all?section=business)
+- Voice Could not be read just now. [Change](/app/tenants/22222222-2222-2222-2222-222222222222/ai-team/training?section=voice)
+- What it may do on its own Could not be read just now. [Change](/app/tenants/22222222-2222-2222-2222-222222222222/ai-team/training?section=rules)
+summary: More (3)
+{label="More settings"}
+- [What it knows The facts it may use about your business](/app/tenants/22222222-2222-2222-2222-222222222222/ai-team/training?section=knowledge)
+- [Practice a call Try your assistant the way a customer would](/app/tenants/22222222-2222-2222-2222-222222222222/ai-team/training?section=practice)
+- [Quote rules How quotes are made and who approves them](/app/tenants/22222222-2222-2222-2222-222222222222/settings/all?section=quotes)
+[Back to Settings](/app/tenants/22222222-2222-2222-2222-222222222222/settings)

@@ -22,6 +22,9 @@ SAFE = {
     "te": {"respectful": "అది నేను ఈ కాల్ లో చేయలేనండీ.", "friendly": "అది నేను ఈ కాల్ లో చేయలేను.", "casual": "అది నేను ఈ కాల్ లో చేయలేను."},
     "hi": {t: "यह मैं इस कॉल में नहीं कर सकती।" for t in tone_mod.TONES},
     "kn": {t: "ಅದನ್ನು ನಾನು ಈ ಕಾಲ್‌ನಲ್ಲಿ ಮಾಡಲಾಗುವುದಿಲ್ಲ." for t in tone_mod.TONES},
+    "ta": {t: "அதை இந்த கால்ல என்னால செய்ய முடியாது." for t in tone_mod.TONES},
+    "ml": {t: "അത് ഈ കോളിൽ എനിക്ക് ചെയ്യാൻ കഴിയില്ല." for t in tone_mod.TONES},
+    "mr": {t: "ते मी या कॉलमध्ये करू शकत नाही." for t in tone_mod.TONES},
 }
 
 _TEAM_EN = r"(?:our|the|my)\s+(?:team|staff|people|colleagues?|manager|owner|sales\s*team)|someone|somebody|a\s+(?:person|colleague|team\s*member)|we|they|he|she"
@@ -61,6 +64,51 @@ _PATTERNS: tuple[tuple[str, re.Pattern[str]], ...] = tuple(
 
 def _norm(text: str) -> str:
     return unicodedata.normalize("NFC", text).replace("‌", "").replace("‍", "")
+
+
+# "I'll ask and tell you", "they will get back to you": what an INCOMING call may say about a question it cannot answer. Saying it creates a to-do for the business (follow_up_owed below).
+_ASK_AND_TELL = tuple(re.compile(rx, re.IGNORECASE | re.DOTALL) for rx in (
+    r"\b(?:ask|check\s+with|confirm\s+with)\b[^.?!]{0,30}\b(?:and|then)\b[^.?!]{0,20}\b(?:tell|let\s+you\s+know|get\s+back|inform)\b",
+    r"\b(?:will|'ll|shall)\b[^.?!]{0,20}\b(?:get\s+back\s+to\s+you|let\s+you\s+know)\b",
+    r"(?:అడిగి|కనుక్కుని|తెలుసుకుని|చూసి)\s*(?:మీకు\s*)?(?:చెప్తా|చెబుతా|చెప్తాం|చెబుతాం|చెప్తాను|చెబుతాను|చెప్తారు|చెబుతారు)",
+    r"(?:పూछ|पूछ|पता)\s*(?:कर|के)[^.?!।]{0,20}(?:बता|बताऊ|बताएं|बताएँ|बताएंगे)",
+    r"(?:ಕೇಳಿ|ತಿಳಿದುಕೊಂಡು)\s*(?:ನಿಮಗೆ\s*)?(?:ಹೇಳ|ತಿಳಿಸ)",
+    r"(?:கேட்டு|விசாரித்து)[^.?!]{0,15}(?:சொல்|தெரிவிக்)",
+    r"(?:ചോദിച്ച്|ചോദിച്ചിട്ട്|അന്വേഷിച്ച്)[^.?!]{0,15}(?:പറയ|അറിയിക്)",
+    r"(?:विचारून)[^.?!।]{0,15}(?:सांग|कळव)",
+    # "the team / the owner / somebody will call, tell or get in touch" said ABOUT somebody (the forms the patterns above do not have; kept here so an outbound goal call's own guard is unchanged). § stands for a typed name.
+    r"(?:§|\bowner\b)[^.?!]{0,30}(?:\bwill\b|\bshall\b|'ll\b)[^.?!]{0,25}\b(?:call|ring|contact|get\s+back|message|tell|let\s+you\s+know)\b",
+    r"(?:§|\b(?:team|owner|someone|somebody|we|they)\b)[^.?!]{0,20}\bcan\s+(?:get\s+back\s+to\s+you|call\s+you(?:\s+back)?)",
+    r"(?:§|owner|ఓనర్|गारు)[^.?!]{0,40}(?:call|కాల్|ఫోన్)\s*(?:చేస్తారు|చేస్తుంది|చేస్తాడు)",
+    r"(?:§|owner|team|ओनर)[^.?!।]{0,30}(?:कॉल|फोन|call)\s*(?:करेंगे|करेगा|करेगी)",
+    r"(?:§|owner|team|ಓನರ್)[^.?!]{0,30}(?:ಕಾಲ್|ಫೋನ್|call)\s*(?:ಮಾಡ್ತಾರೆ|ಮಾಡುತ್ತಾರೆ)",
+    r"(?:§|owner|ஓனர்)[^.?!]{0,40}(?:கூப்பிடுவா|கால்\s*பண்ணுவா)",
+    r"(?:§|owner|ഓണർ)[^.?!]{0,40}വിളിക്കും",
+    r"(?:§|owner|team|ओनर)[^.?!।]{0,40}(?:कॉल|फोन|call)\s*(?:करेल|करतील)",
+    r"(?:టీమ్|team|ఓనర్|owner|ఎవరైనా|వాళ్ళు|వాళ్లు|గారు)[^.?!]{0,40}(?:చెప్తారు|చెబుతారు|తెలియజేస్తారు|సంప్రదిస్తారు|సంప్రదిస్తుంది|తిరిగి\s*చేస్తుంది|మాట్లాడతారు|మాట్లాడుతారు)",
+    r"(?:टीम|कोई|ओनर|मालिक|owner)[^.?!।]{0,30}(?:बताएगा|बताएगी|बताएंगे|बताएँगे|संपर्क\s*करेगी|संपर्क\s*करेंगे)",
+    r"(?:ಟೀಮ್|ಯಾರಾದರೂ|ಓನರ್|owner)[^.?!]{0,30}(?:ತಿಳಿಸುತ್ತಾರೆ|ತಿಳಿಸ್ತಾರೆ|ಹೇಳ್ತಾರೆ|ಹೇಳುತ್ತಾರೆ|ಸಂಪರ್ಕಿಸುತ್ತಾರೆ|ಸಂಪರ್ಕಿಸುತ್ತದೆ|ಮಾಡ್ತಾರೆ|ಮಾಡುತ್ತಾರೆ)",
+    r"(?:டீம்|team|ஓனர்|owner|யாராவது|அவங்க)[^.?!]{0,40}(?:கூப்பிடுவா|கூப்பிடுவார்|கால்\s*பண்ணுவா|பேசுவா|சொல்வா|சொல்லுவா|தொடர்பு\s*கொள்)(?![^.?!]{0,12}(?:மாட்ட))",
+    r"(?:ടീം|ടീമി|ഓണർ|owner|team|ആരെങ്കിലും|അവർ)[^.?!]{0,40}(?:വിളിക്കും|അറിയിക്കും|പറയും|ബന്ധപ്പെടും)",
+    r"(?:टीम|कोणीतरी|ओनर|मालक|owner)[^.?!।]{0,40}(?:(?:कॉल|फोन|संपर्क)\s*(?:करेल|करतील)|कळवेल|कळवतील|सांगतील|सांगेल)",
+))
+# a match that says it will NOT happen ("we will not call you again") is no promise
+_NEGATED = re.compile(r"\b(?:not|never|nobody|no\s+one|cannot)\b|n't\b|नहीं|नाही|முடியாது|மாட்ட|ಇಲ್ಲ|కాదు", re.IGNORECASE)
+_NEGATED_JUST_BEFORE = re.compile(r"(?:can't|cannot|can\s+not|won't|will\s+not|not\s+able\s+to|unable\s+to)\s+(?:\w+\s+){0,2}$", re.IGNORECASE)
+
+
+def follow_up_promised(lines: list[str], name: str | None = None) -> bool:
+    """Did any of these SPOKEN lines say that somebody will find out, call or get back? (The words are never kept or logged.)"""
+    patterns = (*(rx for word, rx in _PATTERNS if word in ("callback", "pass_on")), *_ASK_AND_TELL)
+    for text in lines:
+        line = _norm(text)
+        if name:   # the typed name of who follows up counts as that person
+            line = re.sub(re.escape(_norm(name)), " § ", line, flags=re.IGNORECASE)
+        for rx in patterns:
+            for found in rx.finditer(line):
+                if not _NEGATED.search(found.group(0)) and not _NEGATED_JUST_BEFORE.search(line[:found.start()]):
+                    return True
+    return False
 
 
 def find(text: str) -> str | None:

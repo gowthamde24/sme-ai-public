@@ -49,7 +49,17 @@ export function parseTopups(json: unknown): Topup[] {
   }, 50);
 }
 export type StatementItem = { at: string; kind: "credit" | "usage" | "refund" | "expiry"; label: string; amountPaise: number; amountText: string; balanceAfterText: string; invoiceNumber: string | null };
-export type Statement = { items: StatementItem[]; hasMore: boolean; nextBefore: string | null; balanceText: string };
+/** `openingText` / `closingText`: the balance at the start and the end of the period (C1: the closing line equals the balance when no `to` is given); null when the API does not send them. */
+export type Statement = { items: StatementItem[]; hasMore: boolean; nextBefore: string | null; balanceText: string; openingText: string | null; closingText: string | null };
+/** A period of the statement: two real dates (India time, both days included), `from` not after `to`. */
+export type StatementRange = { from: string; to: string };
+/** A date typed as YYYY-MM-DD that is a real calendar day. */
+export const isDay = (v: unknown): v is string => {
+  if (typeof v !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(v)) return false;
+  const at = new Date(`${v}T00:00:00Z`);
+  return !Number.isNaN(at.getTime()) && at.toISOString().startsWith(v);
+};
+export const rangeOf = (from: unknown, to: unknown): StatementRange | null => (isDay(from) && isDay(to) && from <= to ? { from, to } : null);
 const KINDS = ["credit", "usage", "refund", "expiry"] as const;
 export function parseStatement(json: unknown): Statement {
   const x = rec(json, "statement");
@@ -62,6 +72,8 @@ export function parseStatement(json: unknown): Statement {
     hasMore: x.has_more === true,
     nextBefore: optStr(x.next_before, "next_before", 80),
     balanceText: typeof x.balance_text === "string" ? x.balance_text.slice(0, 60) : "",
+    openingText: typeof x.opening_text === "string" && x.opening_text ? x.opening_text.slice(0, 60) : null,
+    closingText: typeof x.closing_text === "string" && x.closing_text ? x.closing_text.slice(0, 60) : null,
   };
 }
 export type Invoice = { number: string; kind: string; issuedAt: string; description: string; subtotalText: string; gstText: string; totalText: string; gstPercent: number | null; split: "cgst_sgst" | "igst" | null; buyerName: string | null; buyerGstin: string | null; sellerName: string | null; sellerGstin: string | null; draft: boolean; lines: { label: string; text: string }[];
@@ -103,8 +115,12 @@ export async function failOrder(token: string, t: string, orderId: string, reaso
   await apiRequest(`${base(t)}/credits/topups/${encodeURIComponent(orderId)}/failed`, token, { method: "POST", body: JSON.stringify({ reason }) });
 }
 export const listTopups = async (token: string, t: string): Promise<Topup[]> => parseTopups(await apiRequest(`${base(t)}/credits/topups?limit=20`, token));
-export async function getStatement(token: string, t: string, before: string | null): Promise<Statement> {
+export async function getStatement(token: string, t: string, before: string | null, range: StatementRange | null = null): Promise<Statement> {
   const q = new URLSearchParams({ limit: "20" });
+  if (range) {
+    q.set("from", range.from);
+    q.set("to", range.to);
+  }
   if (before) q.set("before", before);
   return parseStatement(await apiRequest(`${base(t)}/credits/statement?${q.toString()}`, token));
 }
@@ -159,8 +175,44 @@ export async function createFirstPlanOrder(token: string, t: string, planId: str
 export async function startPlan(token: string, t: string, planId: string, checkoutRef: string): Promise<void> {
   await apiRequest(`${base(t)}/subscribe`, token, { method: "POST", body: JSON.stringify({ plan_id: planId, interval: "monthly", checkout_ref: checkoutRef }) });
 }
-export type StartFail = CreditsFail | { ok: false; error: "not_verified" };
+/**
+ * `not_verified`: the provider was asked and shows no payment (402). `unchecked`: the provider could NOT be asked (503 `payment_check_unavailable`): nothing is known, so nothing is recorded as failed and paying again is not offered.
+ */
+export type StartFail = CreditsFail | { ok: false; error: "not_verified" | "unchecked" };
 
 export async function cancelPlan(token: string, t: string): Promise<void> {
   await apiRequest(`${base(t)}/plan/cancel`, token, { method: "POST", body: JSON.stringify({}) });
+}
+
+/**
+ * "E-mail me this invoice" (C1's invoice-and-receipt.md): `POST /billing/gst-invoices/{number}/email` mails the invoice to the signed-in person's own address (Owner, Admin; at most 3 times after the automatic one). Answers: sent (with the resends left),
+ * `limit` (429 invoice_mail_limit), `unavailable` (503 mail_unavailable: the PDF download is the other way), `forbidden`, `missing` (404), or `down`.
+ */
+export type InvoiceMailReply = { ok: true; resendsLeft: number | null } | { ok: false; error: "limit" | "unavailable" | "forbidden" | "missing" | "down" };
+export async function emailInvoice(token: string, tenantId: string, number: string): Promise<InvoiceMailReply> {
+  if (!/^[A-Za-z0-9/_-]{1,40}$/.test(number) || !isCanonicalUuid(tenantId)) return { ok: false, error: "missing" };
+  try {
+    const json = await apiRequest(`/v1/tenants/${tenantId}/billing/gst-invoices/${encodeURIComponent(number)}/email`, token, { method: "POST" });
+    const left = typeof json === "object" && json !== null && typeof (json as Record<string, unknown>).resends_left === "number" ? ((json as Record<string, unknown>).resends_left as number) : null;
+    return { ok: true, resendsLeft: left !== null && Number.isSafeInteger(left) && left >= 0 && left <= 10 ? left : null };
+  } catch (error) {
+    if (error instanceof ApiAuthError) throw error;
+    if (error instanceof ApiRequestError) {
+      const word = error.reason ?? error.code;
+      if (word === "invoice_mail_limit" || error.status === 429) return { ok: false, error: "limit" };
+      if (word === "mail_unavailable" || error.status === 503) return { ok: false, error: "unavailable" };
+      if (error.status === 403) return { ok: false, error: "forbidden" };
+      if (error.status === 404) return { ok: false, error: "missing" };
+    }
+    return { ok: false, error: "down" };
+  }
+}
+/** "Check my payments" (Owner): `POST /billing/orders/check` looks the workspace's open payments up at the provider and settles the paid ones. -> `{checked, settled, failed}`; null when it could not be done. */
+export async function checkPayments(token: string, tenantId: string): Promise<{ checked: number; settled: number; failed: number } | null> {
+  if (!isCanonicalUuid(tenantId)) return null;
+  const json = await apiRequest(`/v1/tenants/${tenantId}/billing/orders/check`, token, { method: "POST" });
+  if (typeof json !== "object" || json === null) return null;
+  const n = (v: unknown): number => (typeof v === "number" && Number.isSafeInteger(v) && v >= 0 && v <= 100_000 ? v : 0);
+  const r = json as Record<string, unknown>;
+  return { checked: n(r.checked), settled: n(r.settled), failed: n(r.failed) };
 }

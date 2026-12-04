@@ -105,7 +105,7 @@ describe("the demo video: each step on the real screens, from fixtures", () => {
     expect(beat()).toBe("plan");
     clean();
     await key("ArrowRight");
-    await waitFor(() => expect(document.querySelector("[data-result-card]")).toHaveTextContent("Found 16 · 5 call-ready · 3 need you · 8 skipped"), LONG);
+    await waitFor(() => expect(document.querySelector("[data-result-card]")).toHaveTextContent("New businesses found: 16"), LONG);
     expect(beat()).toBe("found");
     expect(screen.getByText("Mallige Silk Boutique")).toBeInTheDocument();
     expect(refresh).not.toHaveBeenCalled(); // the OK reads no page again

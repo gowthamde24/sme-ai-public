@@ -72,7 +72,29 @@ export const aboutBusinessScreens = (value: string | undefined = process.env.ABO
 /** Lead sources as big simple cards (job context-and-easy-sources part B, contract-context-sources.md): one clear action and a live status each (Meta, IndiaMART, forwarded e-mails, website, files, WhatsApp, missed calls). `mock` = made-up cards kept in the memory of the server (nothing is sent), `1` = the API (`/lead-sources/cards` and its connect calls), unset = the part is not there. */
 export const sourceCardsScreens = (value: string | undefined = process.env.SOURCE_CARDS_SCREENS): ScreenMode => screenMode(value);
 
+/** META_CONNECT_SCREENS (C1's docs/contracts/meta-lead-ads.md): the Facebook card's Connect screens. Off (unset) = the card says it is not switched on and has no button: the API has no connect routes yet. */
+export const metaConnectScreens = (value: string | undefined = process.env.META_CONNECT_SCREENS): ScreenMode => screenMode(value);
+
+/** Instagram MESSAGES are paused (owner, 1 Dec 2026: not for the first launch). The card and the "Instagram DMs" lead source stay in the code and are not drawn unless `INSTAGRAM_DM_SCREENS=1`; unset on every system. Instagram lead-form ads are not this. */
+export const instagramDmScreens = (value: string | undefined = process.env.INSTAGRAM_DM_SCREENS): boolean => value === "1";
+
 /** Settings > AI assistant > "Automatic replies" (job DY, C1's `GET/PUT /ai-assistant/auto-reply`, Owner with the second factor): the switch that lets the assistant answer customers' WhatsApp messages on its own, with the standing rules in plain words and today's counts. `mock` = the switch kept in a cookie of the browser (nothing is sent), `1` = the API, unset = the part is not there. */
+/** Instant leads, Activity and Queue (C1's instant-leads.md): `1` = the API, `mock` = made-up rows for review. Off by default: no page, no menu entry. */
+export const instantLeadsScreens = (value: string | undefined = process.env.INSTANT_LEADS_SCREENS): ScreenMode => screenMode(value);
+/** Send what the customer asks for on WhatsApp (C1's send-on-request.md): `1` = the API, `mock` = made-up rows for review. Off: no page and no link. */
+/** The one easy setup flow (C1's setup-flow.md, API flag SETUP_FLOW): say one sentence, review the plan, approve, see the results. `mock` = made-up flow, nothing changes; off = not there. */
+export const setupFlowScreens = (value: string | undefined = process.env.SETUP_FLOW_SCREENS): ScreenMode => screenMode(value);
+/** WhatsApp provider connectors, Interakt and AiSensy (C1's wa-provider-connectors.md, API flags WA_PROVIDERS and one per provider). `mock` = made-up providers, nothing is sent or stored; off = not there. */
+export const waProviderScreens = (value: string | undefined = process.env.WA_PROVIDER_SCREENS): ScreenMode => screenMode(value);
+/** Sign-up e-mail bounces (C1's signup-bounces.md): the check-your-e-mail page offers "Send it again", says when the mail bounced and offers a different address. Off: the page is as it was. */
+export const signupBouncesScreens = (value: string | undefined = process.env.SIGNUP_BOUNCES_SCREENS): ScreenMode => screenMode(value);
+/** Google Calendar two-way sync (C1's google-calendar.md; the API answers `configured:false` until the owner makes the OAuth client). `mock` = a made-up connected calendar, nothing changes; off = not there. */
+export const googleCalendarScreens = (value: string | undefined = process.env.GOOGLE_CALENDAR_SCREENS): ScreenMode => screenMode(value);
+/** The owner's own assistant style from C1's `GET/PUT /me/assistant-style` (seven styles, stored per user on the server). Off: the style is whatever owner-talk-prefs says (or the test cookie). `1`: used for the style field when the route answers; a route that is missing falls back to the old way. */
+export const assistantStyleScreens = (value: string | undefined = process.env.ASSISTANT_STYLE_SCREENS): ScreenMode => screenMode(value);
+export const sendOnRequestScreens = (value: string | undefined = process.env.SEND_ON_REQUEST_SCREENS): ScreenMode => screenMode(value);
+/** An employee's "Calls to people" tab (C1's outgoing-employee.md): `1` = the API (the tab shows only for an employee the API says can do it), `mock` = made-up people, labelled, nothing can be changed. Off: no tab. It switches no calling on. */
+export const outgoingCallScreens = (value: string | undefined = process.env.OUTGOING_CALL_SCREENS): ScreenMode => screenMode(value);
 export const autoReplyScreens = (value: string | undefined = process.env.AUTO_REPLY_SCREENS): ScreenMode => screenMode(value);
 
 /** Settings > AI assistant > "Pronunciation" (job pronunciation-quality, owner 30 Oct): the words the assistant must say a certain way (word + "sounds like" + Hear it in the chosen voice), and the "Mispronounced?" action on spoken chat messages. C1's API (`/ai-assistant/pronunciation`, lib/api/pronunciation.ts has the assumed contract): `mock` = the list kept in a cookie of the browser (the sounds are tones), `1` = the API, unset = the part is not there. */
@@ -113,6 +135,8 @@ export const siteTrialCopy = (value: string | undefined = process.env.SITE_TRIAL
 export const appV4 = (value: string | undefined = process.env.APP_V4): boolean => value === "1";
 
 /** The owner's "Place a test call" screen (job test-call, 10 Nov 2026; C1's `POST /calls/place`, PR #434): Owner only, on the Calls page. It places a REAL phone call to a number on the deployment's test list, so it is off unless `1` (staging only; production never sets it). */
+/** Search inside the words said on calls (C1's POST /calls/search; its own switch CALL_SEARCH must be on in the API). `1` = the screen; unset = no link and no page (404). */
+export const callSearchScreens = (value: string | undefined = process.env.CALL_SEARCH_SCREENS): boolean => value === "1";
 export const testCallScreens = (value: string | undefined = process.env.TEST_CALL_SCREENS): boolean => value === "1";
 /**
  * The two plan tiers (owner decision 4 Nov): AI Workforce = every feature, Lead Desk = every feature except the Lead Finder. What the screens read is lib/plan/tier.ts (`GET /billing/entitlements`, C1's draft in

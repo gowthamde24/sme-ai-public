@@ -51,6 +51,9 @@ export type Availability = {
   searchesPerMonth?: number;
   searchesLeft?: number;
   upgrade?: boolean;
+  /** The plan's price for a search after the free ones (null = the plan sells none), and whether paying for one is switched on. */
+  extraSearchPaise?: number | null;
+  extraSearchBuyable?: boolean;
 };
 
 /**
@@ -97,6 +100,8 @@ export type Search = {
   found: number;
   counts: SearchCounts | null;
   searchesLeftToday: number | null;
+  /** What THIS search costs the business (0 = one of the free ones); absent from an API that does not say. Our own cost is never shown. */
+  pricePaise?: number;
   /** Set ("Google Maps") when the results come from Google: the screen shows "Google Maps" next to them. */
   attribution: string | null;
   createdAt: string;
@@ -121,7 +126,20 @@ export type StockMatch = { matched: string[]; low: string[]; enough: boolean };
 export type QuoteLine = { item: string; unit: string; pricePaise: number | null; moq: number | null; quantitySaid: string };
 export type Qualification = { summary: string; captured: Partial<Record<CapturedKey, string>>; language: string; whatsappOk: boolean; callback: boolean; pitched: string[]; quoteSuggestion: QuoteLine[]; simulated: true };
 
+/** Four labels instead of points (C1's docs/contracts/find-customers-labels.md, 1 Dec 2026). */
+export const PROSPECT_LABELS = ["strong_match", "possible_match", "check_first", "not_a_match"] as const;
+export type ProspectLabel = (typeof PROSPECT_LABELS)[number];
+export const isProspectLabel = (v: unknown): v is ProspectLabel => typeof v === "string" && (PROSPECT_LABELS as readonly string[]).includes(v);
+export type MatchReason = { code: "buyer_type"; buyer: string } | { code: "may_need"; items: string[] } | { code: "distance"; km: number };
+export const MATCH_WARNINGS = ["possible_competitor", "very_large", "low_stock"] as const;
+export const MATCH_BLOCKS = ["no_phone", "contacted_recently", "do_not_call"] as const;
+export type Verdict = { label: ProspectLabel; reasons: MatchReason[]; warnings: (typeof MATCH_WARNINGS)[number][]; blocks: (typeof MATCH_BLOCKS)[number][] };
+/** No way to contact is ever offered for a business on the do-not-call list. */
+export const noContact = (p: { verdict?: Verdict }): boolean => p.verdict?.blocks.includes("do_not_call") === true;
+
 export type Prospect = {
+  /** Absent from an API that has no labels yet. */
+  verdict?: Verdict;
   id: string;
   searchId: string | null;
   /** null = Google Maps could not give the details just now (route 1 keeps none of them: `detailsAvailable` is false). Draw "Details unavailable"; never cache these fields. */
@@ -160,7 +178,7 @@ export type Prospect = {
   updatedAt: string;
 };
 export type ProspectPage = { items: Prospect[]; nextCursor: string | null };
-export type ProspectStats = { total: number; byStatus: Partial<Record<ProspectStatus, number>> };
+export type ProspectStats = { /** Present once the API labels businesses. */ byLabel?: Partial<Record<ProspectLabel, number>>; total: number; byStatus: Partial<Record<ProspectStatus, number>> };
 export type ActionResult = { id: string; ok: boolean; status: ProspectStatus | null; error: "prospect_state" | "not_found" | null };
 
 export type Turn = { who: "assistant" | "business"; text: string; t: number };
@@ -234,7 +252,8 @@ export const TALKING_POINT_CHARS = 200;
 export const reasonKey = (r: DecisionReason | null): string | null => (r ? `lf.reason.${r}` : null);
 
 /** The one line of why: "fit 82 · 1 of the first 10 calls — needs your OK" (the fit and the decision in words). The Prospects list and Today's Needs-you rows draw it. */
-export function reasonLine(p: { fitScore: number | null; decisionReason: DecisionReason | null }, t: (key: string, vars?: Record<string, string | number>) => string): string {
+export function reasonLine(p: { fitScore: number | null; decisionReason: DecisionReason | null; verdict?: Verdict }, t: (key: string, vars?: Record<string, string | number>) => string): string {
+  if (p.verdict) return t(`lf.label.${p.verdict.label}`); // a labelled business says its label, never points or a calling decision
   const key = reasonKey(p.decisionReason);
   return [p.fitScore !== null ? t("lf.fit", { n: p.fitScore }) : null, key ? t(key) : null].filter(Boolean).join(" · ");
 }

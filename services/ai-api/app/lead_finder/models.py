@@ -10,6 +10,8 @@ from typing import Annotated, Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints
 
+from app.lead_finder import labels as labels_mod
+
 ProspectStatus = Literal["new", "researching", "call_ready", "needs_owner", "skipped", "contacted", "qualified", "not_interested"]
 Action = Literal["call", "later", "skip", "not_interested", "do_not_call"]
 PersonaName = Literal["interested", "price_shopper", "busy_call_later", "not_interested", "wants_whatsapp", "rude_hangs_up"]
@@ -48,6 +50,8 @@ class AvailabilityOut(_Out):
     access: Literal["available", "limit_reached", "hidden"] = "hidden"
     searches_per_month: int | None = None        # 1 on a plan without the Lead Finder; null = no monthly limit (AI Workforce)
     searches_left_this_month: int | None = None  # null = no monthly limit
+    extra_search_paise: int | None = None        # the plan's price for a search after the free ones (the customer's price; our cost is never sent)
+    extra_search_buyable: bool = False           # false while payments for an extra search are not switched on
     upgrade: UpgradeNote | None = None           # null when nothing is needed
     # who it finds (owner decision 4 Nov 2026): a shop's buyers ("businesses") or, for a school, organisations only (associations, companies, coaching centres, vendors, institutions; never individuals)
     audience: Literal["businesses", "organisations"] = "businesses"
@@ -97,6 +101,7 @@ class SearchOut(_Out):
     sku: str
     est_cost_paise: int
     cost_paise: int
+    price_paise: int = 0   # what THIS search costs the business: 0 while a free one covers it
     cost_is_estimate: bool = True
     source_label: str
     found: int
@@ -152,6 +157,11 @@ class ProspectOut(_Out):
     created_at: datetime
     updated_at: datetime
     details_available: bool = True
+    # four words instead of points (docs/contracts/find-customers-labels.md); worked out when read. `fit_score` and `fit_reason` are sent as null on the list and the page.
+    label: labels_mod.Label = "possible_match"
+    reasons: list[dict[str, Any]] = []
+    warnings: list[labels_mod.Warning_] = []
+    blocks: list[labels_mod.Block] = []
     contacted_by: str | None = None   # the member's display name who marked it contacted ("Mark as contacted", 19 Nov)
     contact_note: str | None = None
 
@@ -164,6 +174,7 @@ class ProspectListOut(_Out):
 class StatsOut(_Out):
     total: int
     by_status: dict[str, int]
+    by_label: dict[str, int] = {}
 
 
 class ContactedIn(_In):

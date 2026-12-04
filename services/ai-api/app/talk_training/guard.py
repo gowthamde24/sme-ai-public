@@ -11,6 +11,8 @@ import unicodedata
 from collections.abc import AsyncIterator, Sequence
 from typing import Any
 
+from app.talk_training import follow_up as follow_up_mod
+
 logger = logging.getLogger("app.talk_training.guard")
 
 SAFE = {
@@ -83,6 +85,13 @@ class GuardedTts:
         self.refusals = 0                       # refusals to a person who may not hear the subject (12 Nov 2026): at most REFUSAL_LIMIT, then the short close and the hang-up
         self.everyday_swaps = 0                 # written forms swapped for what people say (ధన్యవాదాలు -> థాంక్స్ అండి, పేరెంట్స్ -> parents): a metric
         self.on_refusals_exhausted: Any = None  # set by the call session: the line closes after this turn
+        # an INCOMING call (set by the call session): awaited before a sentence that says somebody will find out or call back. It writes the business's to-do and answers whether it did;
+        # when it did not, the sentence is not spoken (owner, 1 Dec 2026: no promise that nothing stands behind)
+        self.follow_up_gate: Any = None
+        self.follow_ups_refused = 0
+        # who the assistant says will follow up (set where the call's parts are built); None: the long-standing team lines, and no swap
+        self.follow_up: follow_up_mod.FollowUp | None = None
+        self.i_will_call_swapped = 0
         self._refusal_closed = False
         self.said_lines: list[str] = []         # every line the voice was really given on a goal call, in order (after the guards): the call's transcript shows THESE, not the model's raw reply (12 Nov 2026)
         self.particles = 0                      # the polite particle (అండి / అండీ) spoken, and the sentences it was spoken in: particles per sentence
@@ -228,21 +237,52 @@ class GuardedTts:
             if any(a not in self._allowed_paise for a in all_amounts_paise(text, price_context=self._price_asked)):
                 self.amounts_blocked += 1
                 logger.info("amount blocked: language=%s", language)   # a closed line, never the amount or the sentence
-                return self._inner.stream(SAFE.get(language, SAFE["en"]), language, *args, **kwargs)  # type: ignore[no-any-return]
-        if said != text:
+                said = self._deflect(SAFE.get(language, SAFE["en"]), language)
+        elif said != text:
             self.blocked += 1
             if self._goal_tone is not None:   # (the usual safe line says "I will check with the team and get back to you": a promise a goal call cannot keep)
                 from app.telephony import promises
 
                 said = promises.safe_line(language, self._goal_tone)
+            else:
+                said = self._deflect(said, language)
         elif self._goal_tone is not None:
             said = self._goal_line(text, language)
             if not said:
                 return _silence()
         if self._goal_tone is not None and said:
             self.said_lines.append(said)
+        if self.follow_up is not None and self._goal_tone is None and said:
+            said, swapped = follow_up_mod.without_i_will_call(said, language, self.follow_up)
+            if swapped:
+                self.i_will_call_swapped += swapped
+                logger.info("first-person call promise swapped: n=%d language=%s", swapped, language)   # a count, never the line
+        if self.follow_up_gate is not None and self._goal_tone is None and said:
+            from app.telephony import promises
+
+            if promises.follow_up_promised([said], self.follow_up.name if self.follow_up else None):
+                return self._once_written(said, language, args, kwargs)
         result: AsyncIterator[bytes] = self._inner.stream(said, language, *args, **kwargs)
         return result
+
+    def _deflect(self, team_line: str, language: str) -> str:
+        """The safe line said instead of a blocked one: the long-standing team line, or the one naming who follows up."""
+        return team_line if self.follow_up is None or self.follow_up.value == "team" else follow_up_mod.deflect_line(language, self.follow_up)
+
+    async def _once_written(self, said: str, language: str, args: tuple[Any, ...], kwargs: dict[str, Any]) -> AsyncIterator[bytes]:
+        """A promise is spoken only after it is written down."""
+        from app.telephony import promises
+
+        try:
+            written = await self.follow_up_gate()
+        except Exception:  # noqa: BLE001 - not written: not promised
+            written = False
+        if not written:
+            self.follow_ups_refused += 1
+            logger.warning("follow_up not_recorded: the promise was not spoken language=%s", language)   # never the line
+            said = promises.safe_line(language, "friendly")
+        async for chunk in self._inner.stream(said, language, *args, **kwargs):
+            yield chunk
 
     def as_said(self, text: str, language: str) -> str:
         """A piece of the model's reply (for example what was heard of it before a barge-in) the way the guards would have spoken it: no honorific where it is not allowed, no topic tag. No counter moves."""

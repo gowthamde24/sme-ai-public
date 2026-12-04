@@ -90,14 +90,14 @@ export async function importStep(ctx: Ctx, body: ImportBody, now: Date = new Dat
     try {
       return { ok: true, data: await importLeads(ctx.token, ctx.tenantId, body) };
     } catch (error) {
-      return leadFailure(error);
+      return leadFailure(error, true);
     }
   }
-  const out = mockPreview({ ...body, consent_confirmed: body.consent !== null });
+  const out = mockPreview({ ...body, consent_confirmed: body.consent !== null || body.consent_choice === "asked" });
   if (!out.ok) return out;
   const jar = await readMock();
   const fp = fingerprint(body);
-  const consentId = body.consent ? `00000000-0000-4000-8000-${fp.padStart(12, "0")}` : null;
+  const consentId = body.consent || body.consent_choice === "asked" ? `00000000-0000-4000-8000-${fp.padStart(12, "0")}` : null;
   const mine = jar.imports.find((i) => i.id === body.import_id);
   if (mine && mine.fp !== fp) return { ok: false, error: "import_id_used" };
   const created = mine ? mine.at : now.toISOString();
@@ -148,7 +148,7 @@ export async function makeSheetLink(ctx: Ctx, body: SheetLinkBody, now: Date = n
     try {
       return { ok: true, data: await createSheetLink(ctx.token, ctx.tenantId, body) };
     } catch (error) {
-      return leadFailure(error);
+      return leadFailure(error, true);
     }
   }
   if (!mappingHasContact(body.mapping)) return { ok: false, error: "mapping_required_missing" };
@@ -162,6 +162,20 @@ export async function makeSheetLink(ctx: Ctx, body: SheetLinkBody, now: Date = n
   return { ok: true, data: asLink(link) };
 }
 
+/** The linked sheets again (the page asks for them every few seconds after Sync now, until the sheet was read again). A read: a failure is `down`, never a claim about what was saved. */
+export async function listLinks(ctx: Ctx): Promise<Out<SheetLink[]>> {
+  const mode = importMode();
+  if (mode === "off") return { ok: false, error: "not_available" };
+  if (mode === "on") {
+    try {
+      return { ok: true, data: await listSheetLinks(ctx.token, ctx.tenantId) };
+    } catch (error) {
+      return leadFailure(error);
+    }
+  }
+  return { ok: true, data: (await readMock()).links.map(asLink) };
+}
+
 export async function actOnLink(ctx: Ctx, id: string, what: "sync" | "pause" | "resume", now: Date = new Date()): Promise<Out<SheetLink>> {
   const mode = importMode();
   if (mode === "off") return { ok: false, error: "not_available" };
@@ -169,7 +183,7 @@ export async function actOnLink(ctx: Ctx, id: string, what: "sync" | "pause" | "
     try {
       return { ok: true, data: await actOnSheetLink(ctx.token, ctx.tenantId, id, what) };
     } catch (error) {
-      return leadFailure(error);
+      return leadFailure(error, true);
     }
   }
   const jar = await readMock();

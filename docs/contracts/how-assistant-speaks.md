@@ -52,3 +52,11 @@ The first save of the panel writes `tone` into the document and leaves `address`
 * The first save of `tone` or `introduce_as` on a workspace that never saved its Talk training writes the whole document with the business type's defaults (questions, examples ...) and only those two parts changed, exactly as `PUT /talk-training` does, so nothing the calls use today disappears.
 * `preview` is the opening line of the Owner's own test call with the tone in force and the saved introduction; Lead Desk and customer calls keep the business name for now.
 * Two stores are written (the Talk training document, then the speaking style), each audited by its own function; if the second fails the first stays (the PUT answers an error; a retry is safe, it is idempotent).
+
+## Background volume (1 Dec 2026)
+
+* `GET` answers `background.volume`: `{"value_db": -24, "min_db": -36, "max_db": -18, "default_db": -24, "saved": false}` (whole numbers). `value_db` is the gain a browser puts on the background's sample loop in the pauses; while the assistant speaks it is 4 dB lower.
+* `PUT {"background_volume_db": n}`: a whole number from -36 to -18, else 422 and nothing is saved. `null` goes back to the default. A body without the key keeps what is saved.
+* While nothing is saved, calls keep the level they had before. The same saved value is used by incoming calls, outgoing calls and practice calls, in the assistant's words and in the pauses.
+* At the loudest the background is, on average over its loop, 20 dB under the voice in the pauses and 24 dB under it while the voice speaks.
+* The same day: all ten background sounds can be saved (seven of them were refused when saved).

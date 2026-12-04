@@ -60,7 +60,8 @@ def test_the_list_shows_fresh_details_and_nothing_of_them_is_stored() -> None:
     client, repo = world()
     search(client)
     page = client.get(f"{URL}/prospects?limit=50", headers=auth("a_owner")).json()
-    assert page["items"] and all(p["details_available"] is True and p["name"] and p["attribution"] == "Google Maps" for p in page["items"])
+    # the mock invents its businesses: nothing carries Google's name (1 Dec 2026)
+    assert page["items"] and all(p["details_available"] is True and p["name"] and p["attribution"] is None and p["source_label"].startswith("Simulated") for p in page["items"])
     assert any(p["phone"] and p["phone"].startswith("+00 ") for p in page["items"]), "the mock's numbers are in the reserved range"
     assert all(r["name"] is None and r["phone"] is None for r in repo.rows.values()), "the answer carried them; the rows did not"
     one = client.get(f"{URL}/prospects/{page['items'][0]['id']}", headers=auth("a_owner")).json()
@@ -79,7 +80,7 @@ def test_when_google_cannot_answer_the_screen_says_the_details_are_unavailable()
                        "fit_reason": "x", "stock_match": None, "owner_approved": False, "suppressed": False, "ask_after": None, "last_contacted_at": None, "lead_id": None, "qualification": None,
                        "created_at": NOW.isoformat(), "updated_at": NOW.isoformat(), "fetched_at": NOW.isoformat(), **{k: None for k in ("name", "name_key", "category", "area", "phone", "phone_key", "website", "rating", "review_count")}}
     item = client.get(f"{URL}/prospects", headers=auth("a_owner")).json()["items"][0]
-    assert item["details_available"] is False and item["name"] is None and item["phone"] is None and item["fit_score"] == 80
+    assert item["details_available"] is False and item["name"] is None and item["phone"] is None and item["fit_score"] is None and item["label"] in ("strong_match", "possible_match")
     call = client.post(f"{URL}/prospects/{rid}/simulated-call", json={"persona": "interested"}, headers=auth("a_owner"))
     assert call.status_code == 409 and call.json()["error"]["code"] == "prospect_no_ai_call", "a real Google prospect is never called, not even in a simulation (owner decision 18 Nov 2026)"
 

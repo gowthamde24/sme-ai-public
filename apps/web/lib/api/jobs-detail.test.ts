@@ -86,6 +86,12 @@ describe("one job's page: what the API sends (the adapter)", () => {
     // a toggle's value is a BOOLEAN on the wire (no options); the page keeps on/off for its ticks
     expect(parseJobDetail({ ...wire, settings: { main: [], more: [{ key: "stop_after", type: "toggle", value: false }] } }).settings[0]).toMatchObject({ value: "off", options: ["on", "off"], more: true });
     expect(parseJobDetail(wire).settings[1]).toMatchObject({ key: "notify_visit", type: "toggle", value: "on" });
+    // follow-up.md: a text row carries its own longest length; a value that is longer, or a row without a length, is not the contract
+    const rows = [{ key: "follow_up_with", type: "choice", value: "name", options: ["business", "owner", "team", "name"] }, { key: "follow_up_name", type: "text", value: "Sita", max_length: 40 }];
+    const read = parseJobDetail({ ...wire, settings: { main: [], more: rows } });
+    expect(read.settings.map((x) => [x.key, x.type, x.value, x.maxLength])).toEqual([["follow_up_with", "choice", "name", undefined], ["follow_up_name", "text", "Sita", 40]]);
+    for (const bad of [{ key: "follow_up_name", type: "text", value: "x".repeat(41), max_length: 40 }, { key: "follow_up_name", type: "text", value: "Sita" }]) expect(parseJobDetail({ ...wire, settings: { main: [], more: [bad] } }).unavailable).toContain("settings");
+    expect(parseJobDetail({ ...wire, settings: { main: [], more: [{ key: "follow_up_name", type: "text", value: null, max_length: 40 }] } }).settings[0]).toMatchObject({ value: "" });
     // the old words are not the contract any more: "on"/"off" strings are refused, never guessed
     expect(parseJobDetail({ ...wire, settings: { main: [], more: [{ key: "stop_after", type: "toggle", value: "on", options: ["on", "off"] }] } }).unavailable).toContain("settings");
     // the old flat array (with `area`) is not the contract: it is refused, never guessed

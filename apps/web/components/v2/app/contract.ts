@@ -36,7 +36,7 @@ export type FrameData = {
   /** The rupee balance for the menu's business card ("₹1,550"), or null when it is not known. Only with `ds`. Never "credits". */
   balance?: { text: string; low: boolean; minutes: number | null } | null;
   /** The assistant's state for the menu's "My assistant" badge (Not live / In training / Live), or null when it is not known. Only with `ds`. */
-  assistant?: "not_live" | "in_training" | "live" | null;
+  assistant?: "not_live" | "in_training" | "live" | "paused" | null;
 };
 /** Every part unreadable: the frame says "Not available yet" in each place. */
 export const NO_FRAME_DATA: FrameData = { plan: null, usage: null, waiting: null, ready: true, showUsage: true, live: false, logoUrl: null, pack: null };

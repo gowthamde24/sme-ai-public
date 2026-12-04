@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import sys
 import urllib.error
 import urllib.request
@@ -207,7 +208,7 @@ def main() -> int:
     note(f"\nclean-up: Priya and Ravi archived, {len(p.workspaces)} synthetic workspaces archived")
     failed = [x for x in cp.LINES if x.startswith("FAIL")]
     note(f"\nRESULT: {len([x for x in cp.LINES if x.startswith('PASS')])} checks passed, {len(failed)} failed")
-    Path("/Users/gowthamreddys/Desktop/stack19-jobs/reports/employees-proof.md").write_text("\n".join(cp.LINES) + "\n")
+    (Path(os.environ.get("PROOF_REPORT_DIR", ".")) / "employees-proof.md").write_text("\n".join(cp.LINES) + "\n")
     return 1 if failed else 0
 
 

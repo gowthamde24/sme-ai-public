@@ -77,3 +77,17 @@ def test_sarvam_config_carries_pitch_loudness_temperature_of_the_style(style: st
     assert tts._pace != plain or "pace" not in want  # noqa: SLF001
     tts.set_style({})
     assert tts._pace == plain  # noqa: SLF001
+
+
+def test_live_telugu_is_a_little_slower_and_more_expressive_and_a_styles_own_values_win() -> None:
+    """Owner, 1 Dec 2026: flat and read-out on real calls. Telugu only; other languages are sent exactly what they were."""
+    from app.conversation.providers import SarvamStreamTts
+
+    tts = SarvamStreamTts("k", speaker="s", language="te")
+    assert tts.voice_settings("te") == {"temperature": 0.75, "pace": 1.0}
+    assert tts.voice_settings("hi") == {"pace": 1.05} and tts.voice_settings("en") == {"pace": 1.05}
+    tts.set_style({"pace": 0.88, "pitch": -0.08, "temperature": 0.55})
+    assert tts.voice_settings("te") == {"temperature": 0.55, "pitch": -0.08, "pace": 0.88}
+    tts.set_style({})
+    tts.set_pace(1.2)
+    assert tts.voice_settings("te")["pace"] == 1.2 and tts.voice_settings("hi")["pace"] == 1.26

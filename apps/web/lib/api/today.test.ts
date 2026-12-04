@@ -228,3 +228,11 @@ describe("the IndiaMART key was refused (25 Nov 2026, migration 20261231992420)"
     expect(item.target).toEqual({ type: "lead_sources", id: "11111111-aaaa-4aaa-8aaa-000000000004" });
   });
 });
+
+describe("follow_up_owed (C1's follow-up contract): the same row as a caller who asked for a person", () => {
+  const row = { kind: "follow_up_owed", id: "11111111-1111-4111-8111-111111111111", customer: "Sample Caller", city: null, agent: "followup_desk", summary: "Asked to be called back at 5 pm.", at: "2026-12-01T05:00:00Z", amount_paise: null, target: { type: "phone_call", id: "11111111-1111-4111-8111-111111111111" } };
+  it("is read as itself, strictly (it is decided in place on Today)", () => {
+    expect(parseNeedsYouItem(row)).toMatchObject({ kind: "follow_up_owed", summary: "Asked to be called back at 5 pm.", target: { type: "phone_call" } });
+    expect(() => parseNeedsYouItem({ ...row, target: { type: "nowhere", id: row.id } })).toThrow();
+  });
+});

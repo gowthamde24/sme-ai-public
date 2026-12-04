@@ -217,14 +217,15 @@
 @layer theme {
   /* which state each pill is: the colour tone says it (green = Done, amber = Waiting, red = Failed, the rest Info); a call's status is Done only when completed, the others are Info (nothing for the owner to fix) */
   [data-ui="v2"][data-jobs="1"] :is(.jb-pill-green, [data-status="completed"]) { --p-bg: var(--jb-done-bg); --p-fg: var(--jb-done-fg); --p-ic: var(--jb-ic-check); }
-  [data-ui="v2"][data-jobs="1"] :is(.jb-pill-amber, [data-needs-tag]) { --p-bg: var(--jb-wait-bg); --p-fg: var(--jb-wait-fg); --p-ic: var(--jb-ic-clock); }
+  [data-ui="v2"][data-jobs="1"] :is(.jb-pill-amber, [data-needs-tag], [data-status="asked_person"]) { --p-bg: var(--jb-wait-bg); --p-fg: var(--jb-wait-fg); --p-ic: var(--jb-ic-clock); }
   [data-ui="v2"][data-jobs="1"] :is(.jb-pill-red, [data-needs-late]) { --p-bg: var(--jb-fail-bg); --p-fg: var(--jb-fail-fg); --p-ic: var(--jb-ic-alert); }
-  [data-ui="v2"][data-jobs="1"] :is(.jb-pill-info, .jb-pill-neutral, .jb-pill-brand, [data-status="transferred"], [data-status="no_answer"], [data-status="rejected"], [data-status="spam"], [data-status="live"]) { --p-bg: var(--jb-info-bg); --p-fg: var(--jb-info-fg); --p-ic: var(--jb-ic-info); }
+  [data-ui="v2"][data-jobs="1"] :is(.jb-pill-info, .jb-pill-neutral, .jb-pill-brand, [data-status="transferred"], [data-status="no_answer"], [data-status="rejected"], [data-status="spam"], [data-status="live"], [data-status="cut_short"]) { --p-bg: var(--jb-info-bg); --p-fg: var(--jb-info-fg); --p-ic: var(--jb-ic-info); }
   [data-ui="v2"][data-jobs="1"] [data-status="transferred"] { --p-ic: var(--jb-ic-arrow); }
   [data-ui="v2"][data-jobs="1"] [data-status="no_answer"] { --p-ic: var(--jb-ic-minus); }
   [data-ui="v2"][data-jobs="1"] [data-status="rejected"] { --p-ic: var(--jb-ic-x); }
   [data-ui="v2"][data-jobs="1"] [data-status="spam"] { --p-ic: var(--jb-ic-ban); }
   [data-ui="v2"][data-jobs="1"] [data-status="live"] { --p-ic: var(--jb-ic-dot); }
+  [data-ui="v2"][data-jobs="1"] [data-status="cut_short"] { --p-ic: var(--jb-ic-minus); }
   [data-ui="v2"][data-jobs="1"] :is(.jb-pill, span[data-status], [data-needs-late], [data-needs-tag]) {
     display: inline-flex !important;
     align-items: center !important;

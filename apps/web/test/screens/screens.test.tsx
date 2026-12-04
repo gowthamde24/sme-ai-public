@@ -62,6 +62,7 @@ vi.mock("@/components/v2/app/today/v6/day-one/LazyDayOne", async () => ({ LazyDa
 vi.mock("@/components/v2/app/today/v6/LazyYourDay", async () => ({ LazyYourDay: (await import("@/components/v2/app/today/v6/YourDay")).default }));
 vi.mock("@/components/v2/app/today/v6/LazyWorkingOn", async () => ({ LazyWorkingOn: (await import("@/components/v2/app/today/v6/WorkingOn")).default }));
 vi.mock("@/components/v2/app/lead-desk/LazyImportScreen", async () => ({ LazyImportScreen: (await import("@/components/v2/app/lead-desk/ImportScreen")).ImportScreen }));
+vi.mock("@/components/v2/app/lead-desk/LazyAddLeads", async () => ({ LazyAddLeads: (await import("@/components/v2/app/lead-desk/AddLeads")).AddLeads }));
 vi.mock("@/components/v2/app/ds/LazyFileField", async () => ({ LazyFileField: (await import("@/components/v2/app/ds/FileField")).FileField }));
 vi.mock("@/components/v2/app/today/ask/work/LazyWorkPreview", async () => ({ WorkPreview: (await import("@/components/v2/app/today/ask/work/WorkPreview")).WorkPreview }));
 // My assistant (design system v6): its interactive parts, and the working parts of Settings it reuses, are lazy chunks on a real page; the snapshot draws them itself
@@ -130,6 +131,7 @@ vi.mock("@/lib/api/outbox", async (orig) => (await import("./state")).wrap(await
 vi.mock("@/lib/api/visits", async (orig) => (await import("./state")).wrap(await orig<typeof import("@/lib/api/visits")>(), ["getTodayVisits", "getSlots", "getVisitSettings", "listVisits", "getAiUsageWeek"]));
 vi.mock("@/lib/api/catalogue", async (orig) => (await import("./state")).wrap(await orig<typeof import("@/lib/api/catalogue")>(), ["listCatalogueItems", "getCatalogueItem", "getLowStock"]));
 vi.mock("@/lib/api/scheduler", async (orig) => (await import("./state")).wrap(await orig<typeof import("@/lib/api/scheduler")>(), ["getSchedulerStatus", "getSchedulerSettings"]));
+vi.mock("@/lib/api/text-retention", async (orig) => (await import("./state")).wrap(await orig<typeof import("@/lib/api/text-retention")>(), ["getTextRetention"]));
 vi.mock("@/lib/api/ai-usage", async (orig) => (await import("./state")).wrap(await orig<typeof import("@/lib/api/ai-usage")>(), ["getAiUsage"]));
 vi.mock("@/lib/api/quote-policies", async (orig) => (await import("./state")).wrap(await orig<typeof import("@/lib/api/quote-policies")>(), ["fetchQuotePolicyVersions"]));
 vi.mock("@/lib/api/quotes", async (orig) => (await import("./state")).wrap(await orig<typeof import("@/lib/api/quotes")>(), ["fetchQuoteSetup", "fetchEnquiryQuotes", "fetchQuote", "fetchQuoteText", "fetchQuotes"]));

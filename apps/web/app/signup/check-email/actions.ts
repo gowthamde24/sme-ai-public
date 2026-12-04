@@ -1,0 +1,32 @@
+"use server";
+
+import { cookies, headers } from "next/headers";
+
+import { clientIp, createSignupLimiter } from "@/lib/auth/signup-limit";
+import { readSignupMail, SIGNUP_MAIL_COOKIE } from "@/lib/auth/signup-mail";
+import { signupBouncesScreens } from "@/lib/screens/flag";
+import { createSupabaseServerClient } from "@/lib/supabase/server";
+
+export type ResendReply = { ok: true } | { ok: false; error: "wait" | "fail" };
+
+/** Three a time per address and per visitor address in an hour, in this server's memory (the Auth server has its own limit too). */
+const perAddress = createSignupLimiter({ maxPerHour: 3 });
+const perVisitor = createSignupLimiter({ maxPerHour: 10 });
+
+/**
+ * "Send it again": the sign-up confirmation mail once more, to the address this browser signed up with (its own httpOnly cookie, SIGNUP_BOUNCES_SCREENS). No session is needed: the Auth server's resend call takes the address. The answer
+ * never says whether an account exists; a person without the cookie gets a refusal that says nothing about any address.
+ */
+export async function resendConfirmationAction(): Promise<ResendReply> {
+  if (signupBouncesScreens() !== "on") return { ok: false, error: "fail" };
+  const email = readSignupMail((await cookies()).get(SIGNUP_MAIL_COOKIE)?.value);
+  if (!email) return { ok: false, error: "fail" };
+  if (!perAddress.allow(`a:${email}`) || !perVisitor.allow(`v:${clientIp(await headers())}`)) return { ok: false, error: "wait" };
+  try {
+    const supabase = await createSupabaseServerClient();
+    const { error } = await supabase.auth.resend({ type: "signup", email });
+    return error ? { ok: false, error: "fail" } : { ok: true };
+  } catch {
+    return { ok: false, error: "fail" };
+  }
+}

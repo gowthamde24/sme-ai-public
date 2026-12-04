@@ -24,7 +24,6 @@ Message to Ravi
 [button type=button: Ask your assistant instead]
 <textarea label="Message to Ravi" disabled placeholder="Type your message to Ravi…" maxlength=1000 value="Yes, the red Kanchi silk is in stock.">
 Sending… Ravi replied. Your message is going now.
-[button type=button: Attach]
 <select label="Language">
   options: English=en* | Telugu=te | Hindi=hi | Kannada=kn | Tamil=ta
 [button type=submit disabled: Send reply]

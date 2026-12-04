@@ -1,0 +1,17 @@
+# Search inside calls
+[Back to Calls](/app/tenants/22222222-2222-2222-2222-222222222222/calls) Search looks inside the text of your calls. Incoming calls keep the last 3 digits of the number only. Only the owner and admins can search. Your words are not saved and are not in the page address. [How long call text is kept](/app/tenants/22222222-2222-2222-2222-222222222222/settings/calls/text-retention)
+{role=search} Words to look for
+<search label="Words to look for" placeholder="For example: silk saree" maxlength=80 autocomplete=off>
+legend: Who said it
+<radio name=cs-who label="Anyone" value=any checked>
+Anyone
+<radio name=cs-who label="The caller" value=caller>
+The caller
+legend: Calls
+<radio name=cs-dir label="All" value=any checked>
+All
+<radio name=cs-dir label="Incoming" value=inbound>
+Incoming
+<radio name=cs-dir label="Outgoing" value=outbound>
+Outgoing
+[button type=submit: Search]

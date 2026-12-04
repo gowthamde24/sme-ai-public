@@ -35,6 +35,7 @@ from app.auth.deps import Runtime, TenantContext, get_runtime, require_tenant_ro
 from app.crm.models import parse_uuid
 from app.display_name import lead_title, real_name
 from app.errors import ApiError, not_found
+from app.hardening.clientip import request_address
 from app.integrations.ratelimit import SlidingWindow
 from app.tenancy.models import Role
 from app.whatsapp import first_templates, not_sent, webhook
@@ -76,10 +77,6 @@ def _id(raw: str) -> uuid.UUID:
     return parsed
 
 
-def _address(request: Request) -> str:
-    return request.client.host if request.client else "unknown"
-
-
 # ------------------------------------------------------------------------------------------------ the webhook
 @public_router.get("/whatsapp", response_class=PlainTextResponse)
 def verify(
@@ -92,7 +89,7 @@ def verify(
     wa = runtime.whatsapp
     if wa is None or not wa.verify_token:
         raise ApiError(503, "whatsapp_unavailable", "WhatsApp is not available on this system.")
-    if not BAD_PER_ADDRESS.allow("verify:" + _address(request)):
+    if not BAD_PER_ADDRESS.allow("verify:" + request_address(request)):
         raise ApiError(429, "rate_limited", "Too many requests.")
     answer = webhook.verify_challenge(mode, token, challenge, wa.verify_token)
     if answer is None:
@@ -105,7 +102,7 @@ async def receive(request: Request, runtime: RuntimeDep) -> JSONResponse:
     wa = runtime.whatsapp
     if wa is None or not wa.app_secret or wa.ingest is None:
         raise ApiError(503, "whatsapp_unavailable", "WhatsApp is not available on this system.")
-    address = _address(request)
+    address = request_address(request)
     if not PER_ADDRESS.allow(address):
         raise ApiError(429, "rate_limited", "Too many requests.")
     declared = request.headers.get("content-length")

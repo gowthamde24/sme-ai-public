@@ -256,6 +256,17 @@ class Settings(BaseSettings):
     meta_lead_provider: str = "off"  # off | fake | graph (graph only after Meta's app verification)
     meta_app_secret: SecretStr | None = None
     meta_page_token: SecretStr | None = None
+    # "Connect with Facebook" (docs/contracts/meta-lead-ads.md): off (default; the routes answer
+    # 404, the worker does nothing and the Facebook card says "coming soon") | on.
+    meta_leads_connect: Literal["off", "on"] = "off"
+    # who may connect Facebook / Instagram (lead_sources/meta_gate.py): unset = NONE; ids; "all"
+    meta_connect_tenants: str | None = None
+    # the SEPARATE Meta app of Connect with Facebook; never the WhatsApp app's settings. The API
+    # needs all four; the worker needs the app id and secret. Values only from the secret store.
+    meta_leads_app_id: str | None = None
+    meta_leads_app_secret: SecretStr | None = None
+    meta_leads_config_id: str | None = None
+    meta_leads_verify_token: SecretStr | None = None
     google_sheets_service_account_email: str | None = None  # shown to share a private sheet with
     calls_provider: str = "off"  # off | fake | exotel
     exotel_sid: str | None = None
@@ -289,6 +300,9 @@ class Settings(BaseSettings):
     # and hand-off reminders still run), "fake" = a table-driven fake that dials nobody (staging
     # and development, chosen explicitly). No real telephony exists yet.
     outreach_dialer: str = ""
+    # 1 Dec 2026: the test dialer writes made-up call results, so where API_ENV=production
+    # (staging says so too) it also needs this second word, "allowed". Only staging sets it.
+    outreach_test_dialer: str = ""
     # Job 3 step 3 (10 Nov 2026): who places the calls of an APPROVED Lead Desk task.
     # "" or "fake" = a fake that dials nobody; "plivo" = real calls through Plivo to sandbox
     # numbers only (needs TELEPHONY_OUTBOUND and the Plivo Auth ID and Token, else the fake

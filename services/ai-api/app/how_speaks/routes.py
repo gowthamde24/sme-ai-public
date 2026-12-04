@@ -22,6 +22,8 @@ from app.how_speaks import styles
 from app.how_speaks.models import (
     BackgroundOption,
     BackgroundOut,
+    BackgroundVolumeOut,
+    FollowUpOut,
     HowAssistantSpeaksIn,
     HowAssistantSpeaksOut,
     IntroduceOut,
@@ -35,6 +37,7 @@ from app.how_speaks.models import (
 )
 from app.opening import greeting
 from app.speaking.models import LanguageStyle, SpeakingStyleIn
+from app.talk_training import follow_up as follow_up_mod
 from app.talk_training import introduce
 from app.talk_training.models import TalkTraining
 from app.talk_training.routes import _defaults, _repo, check_promise_version
@@ -56,6 +59,15 @@ def _pack_default_tone(runtime: Runtime, ctx: TenantContext) -> str:
     except Exception as exc:  # noqa: BLE001 - only the class is logged; the default is friendly
         logger.warning("pack tone lookup failed %s", exc.__class__.__name__)
     return tone_mod.DEFAULT_TONE
+
+
+def _pack_id(runtime: Runtime, ctx: TenantContext) -> str | None:
+    try:
+        if runtime.packs is not None:
+            return str(runtime.packs.workspace_pack(ctx.principal.token, ctx.tenant.id).get("pack_id") or "") or None
+    except Exception as exc:  # noqa: BLE001 - only the class is logged; the default is the owner
+        logger.warning("pack lookup failed %s", exc.__class__.__name__)
+    return None
 
 
 def _speaking(runtime: Runtime) -> Any:
@@ -95,6 +107,16 @@ def _preview(language: str, tone: str, business: str, pick: introduce.Introduce)
     return (tone_mod.opener(language, tone, pick) or "").replace("{business}", business)
 
 
+def _follow_up_out(runtime: Runtime, ctx: TenantContext, training: TalkTraining) -> FollowUpOut:
+    fu = follow_up_mod.effective(training.model_dump(mode="json"), _pack_id(runtime, ctx))
+    return FollowUpOut(value=fu.value, name=fu.name, saved=fu.saved)  # type: ignore[arg-type]
+
+
+def _volume_out(saved: int | None) -> BackgroundVolumeOut:
+    chosen = ambience.volume(saved)
+    return BackgroundVolumeOut(value_db=ambience.VOLUME_DEFAULT_DB if chosen is None else chosen, min_db=ambience.VOLUME_MIN_DB, max_db=ambience.VOLUME_MAX_DB, default_db=ambience.VOLUME_DEFAULT_DB, saved=chosen is not None)
+
+
 def _out(runtime: Runtime, ctx: TenantContext) -> HowAssistantSpeaksOut:
     row, training = _row_and_training(runtime, ctx)
     pack_default = _pack_default_tone(runtime, ctx)
@@ -115,8 +137,9 @@ def _out(runtime: Runtime, ctx: TenantContext) -> HowAssistantSpeaksOut:
             kind=pick.kind, text=pick.text, options=["business", "owner", "custom"], owner_name=_owner_name(runtime, ctx),  # type: ignore[arg-type]
             preview=IntroducePreviewOut(te=_preview("te", value, business, pick), en=_preview("en", value, business, pick)),
         ),
-        background=BackgroundOut(value=ambience.valid(training.background), saved=training.background is not None, options=[BackgroundOption(id=word, label=dict(ambience.LABELS[word]), sample_url=background_samples.sample_url(word)) for word in ambience.BACKGROUNDS]),  # type: ignore[arg-type]
+        background=BackgroundOut(value=ambience.valid(training.background), saved=training.background is not None, volume=_volume_out(training.background_volume_db), options=[BackgroundOption(id=word, label=dict(ambience.LABELS[word]), sample_url=background_samples.sample_url(word)) for word in ambience.BACKGROUNDS]),  # type: ignore[arg-type]
         say_ai_when_greeting=SayAiOut(value=greeting.resolved_from(training.model_dump(mode="json")), saved=training.say_ai_when_greeting is not None, undertaking_accepted_at=_undertaking_at(training)),
+        follow_up_with=_follow_up_out(runtime, ctx, training),
         pack_defaults=PackDefaultsOut(tone=pack_default, words=register.DEFAULT_STYLE),  # type: ignore[arg-type]
         legacy_address=(training.address if row is not None else None),
         updated_at=row.get("updated_at") if row is not None else None,
@@ -144,20 +167,30 @@ def put_how_assistant_speaks(ctx: OwnerStrong, runtime: RuntimeDep, body: HowAss
             pick = introduce.check(body.introduce_as.kind, body.introduce_as.text)
         except introduce.IntroduceError as err:
             raise ApiError(422, "validation_error", f"Invalid input: introduce_as ({err.reason})", extra={"fields": ["introduce_as"], "reason": err.reason}) from None
+    follow_doc: dict[str, Any] | None = None
+    if "follow_up_with" in sent and body.follow_up_with is not None:
+        try:
+            follow_doc = {"value": body.follow_up_with.value, "name": follow_up_mod.check_name(body.follow_up_with.name) if body.follow_up_with.value == "name" else None}
+        except follow_up_mod.FollowUpError as err:
+            raise ApiError(422, "validation_error", f"Invalid input: follow_up_with ({err.reason})", extra={"fields": ["follow_up_with"], "reason": err.reason}) from None
     words = body.words or {}
     for lang, choice in words.items():
         if choice is not None and choice.region is not None and choice.region not in register.REGIONS[lang]:
             raise ApiError(422, "validation_error", f"Invalid input: words.{lang}.region", extra={"fields": [f"words.{lang}.region"], "reason": "region_not_of_language"})
     # 2. the Talk training document (tone, introduce_as): the saved document, else the business type's defaults, with only these parts changed
-    if "tone" in sent or "introduce_as" in sent or "background" in sent or "say_ai_when_greeting" in sent:
+    if {"tone", "introduce_as", "background", "background_volume_db", "say_ai_when_greeting", "follow_up_with"} & sent:
         _, training = _row_and_training(runtime, ctx)
         doc = training.model_dump(mode="json")
         if "tone" in sent:
             doc["tone"] = body.tone   # None = back to "not chosen yet" (the business type decides)
         if "say_ai_when_greeting" in sent:
             doc["say_ai_when_greeting"] = body.say_ai_when_greeting   # None = back to the default: ON
+        if "follow_up_with" in sent:
+            doc["follow_up_with"] = follow_doc   # None = back to the business type's default
         if "background" in sent:
             doc["background"] = body.background   # None = back to "not chosen yet": off
+        if "background_volume_db" in sent:
+            doc["background_volume_db"] = body.background_volume_db   # None = back to the default level
         if "introduce_as" in sent:
             doc["introduce_as"] = {"kind": pick.kind, "text": pick.text} if pick is not None else {"kind": "business", "text": None}
         _repo(runtime).save(ctx.principal.token, ctx.tenant.id, TalkTraining.model_validate(doc).model_dump(mode="json"))

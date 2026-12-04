@@ -327,6 +327,47 @@ describe("the voice card, \"Your assistant's voice\" (owner, 20 Nov 2026)", () =
     expect(document.querySelector('[data-part="vc-background"]')).toBeNull();
   });
 
+  it("the background's level: a slider only when the API sends one, never while the background is off; saved as the owner's own change", async () => {
+    const LEVEL = { value_db: -24, min_db: -36, max_db: -18, default_db: -24, saved: false }; // C1's numbers (1 Dec 2026)
+    const part = () => document.querySelector('[data-part="vc-bg-volume"]');
+    setup(); // an older API: no level, no control
+    await Promise.resolve();
+    expect(part()).toBeNull();
+    cleanup();
+    setup({ speaks: { initial: H({ background: { ...BG, value: "off", volume: LEVEL } }), demo: false, save: vi.fn() as never } });
+    await Promise.resolve();
+    expect(part()).toBeNull();
+    cleanup();
+    const save = vi.fn(async () => ({ ok: true as const, data: H({ background: { ...BG, value: "shop", volume: { ...LEVEL, value_db: -30, saved: true } } }) }));
+    setup({ speaks: { initial: H({ background: { ...BG, value: "shop", volume: LEVEL } }), demo: false, save: save as never } });
+    const slider = await screen.findByRole("slider", { name: "How loud the background is" });
+    expect([slider.getAttribute("min"), slider.getAttribute("max"), (slider as HTMLInputElement).value]).toEqual(["-36", "-18", "-24"]);
+    fireEvent.change(slider, { target: { value: "-30" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save the level" }));
+    await waitFor(() => expect(save).toHaveBeenCalledWith({ backgroundVolume: -30 }));
+    expect(await screen.findByRole("button", { name: "Back to the usual level" })).toBeInTheDocument();
+    expect(screen.getByRole("slider")).toHaveAttribute("aria-valuetext", "6 dB quieter than usual");
+  });
+
+  it("how callers are addressed (Telugu only): drawn only when the API sends it; a choice is saved at once; no sir-only or madam-only choice", async () => {
+    const part = () => document.querySelector('[data-part="vc-address"]') as HTMLElement | null;
+    setup({ speaks: { initial: H(), demo: false, save: vi.fn() as never } });
+    expect(part()).toBeNull();
+    cleanup();
+    const address = { value: "when_clear", default: "when_clear", saved: false, languages: ["te"], options: ["when_clear", "andi_only"] };
+    const save = vi.fn(async () => ({ ok: true as const, data: H({ caller_address: { ...address, value: "andi_only", saved: true } }) }));
+    setup({ speaks: { initial: H({ caller_address: address }), demo: false, save: save as never } });
+    const box = part() as HTMLElement;
+    expect(box).toHaveTextContent("How should the assistant address callers?");
+    expect(box).toHaveTextContent("Telugu calls only. The assistant never guesses sir or madam from the caller's voice.");
+    expect(within(box).getAllByRole("radio").map((r) => r.closest("label")?.textContent)).toEqual(["సార్ / మేడం once it is clear, అండీ until then", "Always అండీ"]);
+    expect(within(box).getByRole("radio", { name: /once it is clear/ })).toBeChecked();
+    await act(async () => void fireEvent.click(within(box).getByRole("radio", { name: "Always అండీ" })));
+    await waitFor(() => expect(save).toHaveBeenCalledWith({ callerAddress: "andi_only" }));
+    await waitFor(() => expect(within(part() as HTMLElement).getByRole("radio", { name: "Always అండీ" })).toBeChecked());
+    expect(save).toHaveBeenCalledTimes(1);
+  });
+
   const PROMISE = { version: "ai-mention-off-2026-11-30", title: "Turn off the AI mention in the opening line?", lead: "I understand and agree:", points: ["Point one, as the API words it.", "Point two.", "Point three.", "Point four."], accepted: false, acceptedAt: null };
   const speaksWith = (over: Record<string, unknown> = {}, h: Record<string, unknown> = {}) => {
     const save = vi.fn(async (c: { sayAi?: boolean }) => ({ ok: true as const, data: H({ say_ai_when_greeting: c.sayAi === false ? { value: false, saved: true, undertaking_accepted_at: "2026-11-30T10:00:00Z" } : { value: true, saved: true, undertaking_accepted_at: null }, ...h }) }));
@@ -433,7 +474,7 @@ describe("the voice card, \"Your assistant's voice\" (owner, 20 Nov 2026)", () =
 
   it("the test mode says the choices stay in this browser and the sounds are tones", () => {
     setup({ picker: { voices: MOCK_VOICES, choices: {}, active: {}, gender: "female", fake: true }, speaks: { initial: H(), demo: true, save: vi.fn() as never } });
-    expect(root()).toHaveTextContent("Test mode: your choice is kept in this browser only");
+    expect(root()).toHaveTextContent("Simulated: your choice is kept in this browser only");
     expect(root().querySelector('[data-part="sp-notsaved"]')).toBeInTheDocument();
   });
 });
@@ -498,3 +539,28 @@ describe("'Sounds like' chips of the open voice list (C1's voice categories)", (
   });
 });
 
+
+describe("tuned voices (C1's tuned-voices.md, 1 Dec 2026)", () => {
+  const tuned = { ...MOCK_VOICES.find((v) => v.id === "te-ramya")!, id: "te-ramya_call1", tuned: true, baseVoiceId: "te-ramya", tunedNote: "Settings chosen and tested by Stack19 for phone calls: speech preparation, opening style, address rules. Delivery: pace 1.1, pitch -0.05, temperature 0.5.", provider: "cartesia" as const, isDefault: false, recommended: false };
+  const withTuned = () => [...MOCK_VOICES, tuned];
+  it("a tuned voice is its own row with the badge, BEFORE its plain voice of the same name, which stays listed", () => {
+    setup({ picker: { voices: withTuned(), choices: {}, active: {}, gender: "female", fake: false }, languages: ["te"] });
+    const rows = [...document.querySelectorAll("[data-voice]")].map((e) => e.getAttribute("data-voice"));
+    expect(rows.indexOf("te-ramya_call1")).toBeGreaterThanOrEqual(0);
+    expect(rows.indexOf("te-ramya_call1")).toBe(rows.indexOf("te-ramya") - 1);
+    expect(document.querySelector('[data-voice="te-ramya_call1"]')).toHaveTextContent("Tuned by Stack19");
+    // the server's exact note is shown as sent (it says which numbers differ from the provider's own, if any)
+    expect(document.querySelector('[data-voice="te-ramya_call1"] [data-part="vc-tuned-note"]')).toHaveTextContent("Delivery: pace 1.1, pitch -0.05, temperature 0.5.");
+    expect(document.querySelector('[data-voice="te-ramya"]')).not.toHaveTextContent("Tuned by Stack19");
+  });
+  it("choosing the tuned voice saves its own id; a workspace that chose the plain voice keeps seeing it chosen", async () => {
+    const { choose } = setup({ picker: { voices: withTuned(), choices: { te: "te-ramya" }, active: { te: "te-ramya" }, gender: "female", fake: false }, languages: ["te"] });
+    expect(document.querySelector('[data-voice="te-ramya"]')).toHaveAttribute("data-selected", "true");
+    fireEvent.click(within(document.querySelector('[data-voice="te-ramya_call1"]') as HTMLElement).getByRole("radio"));
+    await waitFor(() => expect(choose).toHaveBeenCalledWith("te", "te-ramya_call1"));
+  });
+  it("never says the voice is Stack19's own: no 'our voice', 'exclusive' or 'trained' anywhere on the card", () => {
+    setup({ picker: { voices: withTuned(), choices: {}, active: {}, gender: "female", fake: false }, languages: ["te"] });
+    expect(document.body.textContent ?? "").not.toMatch(/our voice|exclusive|trained by/i);
+  });
+});

@@ -768,7 +768,7 @@ add({ id: "outbox-blocked", roles: ["owner"], render: async () => (await import(
 add({
   id: "settings-agent",
   roles: ["owner"],
-  render: async () => (await import("@/app/app/tenants/[tenantId]/settings/page")).default(props({}, { section: "agent" })),
+  render: async () => (await import("@/app/app/tenants/[tenantId]/settings/all/page")).default(props({}, { section: "agent" })),
   handlers: (role) => ({ ...outboxHandlers(role), getSchedulerSettings: () => SETTINGS_JSON }),
 });
 // JOBS (owner 19 Nov): Settings > Automation as sentences with the choice inside, the "What it will do" lines, "More choices" and ONE Save (the same three actions as the three forms of before)
@@ -779,7 +779,7 @@ add({
     const before = process.env.JOBS;
     process.env.JOBS = "mock";
     try {
-      return await (await import("@/app/app/tenants/[tenantId]/settings/page")).default(props({}, { section: "agent" }));
+      return await (await import("@/app/app/tenants/[tenantId]/settings/all/page")).default(props({}, { section: "agent" }));
     } finally {
       if (before === undefined) delete process.env.JOBS;
       else process.env.JOBS = before;
@@ -787,6 +787,14 @@ add({
   },
   handlers: (role) => ({ ...outboxHandlers(role), getSchedulerSettings: () => SETTINGS_JSON }),
 });
+add({ id: "settings-home", roles: ["owner", "sales"], render: async () => (await import("@/app/app/tenants/[tenantId]/settings/page")).default(props({}, {})), handlers: (role) => ({ ...base(role) }) });
+add({ id: "settings-group-business", roles: ["owner", "sales"], render: async () => (await import("@/app/app/tenants/[tenantId]/settings/business/page")).default(props({}, {})), handlers: (role) => ({ ...base(role) }) });
+add({ id: "settings-group-assistant", roles: ["owner"], render: async () => (await import("@/app/app/tenants/[tenantId]/settings/assistant/page")).default(props({}, {})), handlers: (role) => ({ ...base(role) }) });
+add({ id: "settings-group-calls", roles: ["owner"], render: async () => (await import("@/app/app/tenants/[tenantId]/settings/calls/page")).default(props({}, {})), handlers: (role) => ({ ...base(role) }) });
+add({ id: "settings-calls-text-retention", roles: ["owner"], render: async () => (await import("@/app/app/tenants/[tenantId]/settings/calls/text-retention/page")).default(props({}, {})), handlers: (role) => ({ ...base(role), getTextRetention: () => ({ days: 90, options: [30, 90, 180, 365] }) }) });
+add({ id: "call-search", roles: ["owner", "admin"], env: { CALL_SEARCH_SCREENS: "1" }, render: async () => (await import("@/app/app/tenants/[tenantId]/calls/search/page")).default(props({}, {})), handlers: (role) => ({ ...base(role) }) });
+add({ id: "settings-group-money", roles: ["owner"], render: async () => (await import("@/app/app/tenants/[tenantId]/settings/money/page")).default(props({}, {})), handlers: (role) => ({ ...base(role) }) });
+add({ id: "settings-group-account", roles: ["owner", "sales"], render: async () => (await import("@/app/app/tenants/[tenantId]/settings/account/page")).default(props({}, {})), handlers: (role) => ({ ...base(role) }) });
 add({ id: "help", render: async () => (await import("@/app/app/tenants/[tenantId]/help/page")).default(props({})), handlers: (role) => ({ ...base(role) }) });
 add({ id: "help-guide-today", render: async () => (await import("@/app/app/tenants/[tenantId]/help/[guide]/page")).default(props({ guide: "today" })), handlers: (role) => ({ ...base(role) }) });
 add({ id: "help-guide-outbox-english-only", roles: ["owner"], render: async () => (await import("@/app/app/tenants/[tenantId]/help/[guide]/page")).default(props({ guide: "outbox" })), handlers: (role) => ({ ...base(role) }) });
@@ -811,7 +819,7 @@ add({ id: "ai-team-training", render: async () => (await import("@/app/app/tenan
 add({ id: "office-old-address", roles: ["owner"], render: async () => (await import("@/app/app/tenants/[tenantId]/office/page")).default(props({}, { agent: "quote_writer" })), handlers: (role) => base(role) });
 add({ id: "leads-old-address", roles: ["owner"], render: async () => (await import("@/app/app/tenants/[tenantId]/leads/page")).default(props({})) as unknown as Promise<ReactElement>, handlers: (role) => base(role) }); // a typed or bookmarked /leads: the harness records the redirect to /review
 for (const section of ["business", "language", "security"] as const) {
-  add({ id: `settings-${section}`, roles: ["owner", "sales"], render: async () => (await import("@/app/app/tenants/[tenantId]/settings/page")).default(props({}, { section })), handlers: (role) => ({ ...base(role), getBusinessProfile: () => ({ gstin: "27AAPFU0939F1ZV", state: "Maharashtra" }) }) });
+  add({ id: `settings-${section}`, roles: ["owner", "sales"], render: async () => (await import("@/app/app/tenants/[tenantId]/settings/all/page")).default(props({}, { section })), handlers: (role) => ({ ...base(role), getBusinessProfile: () => ({ gstin: "27AAPFU0939F1ZV", state: "Maharashtra" }) }) });
 }
 // Settings > Data and > Privacy (job CC): the invented answers of the new reads
 const DATA_HANDLERS = {
@@ -842,20 +850,20 @@ add({
   id: "settings-v6-preview-staging",
   roles: ["owner"],
   env: { DESIGN_V6: "1", PREVIEW_JOBS: "1" },
-  render: async () => (await import("@/app/app/tenants/[tenantId]/settings/page")).default(props({}, {})),
+  render: async () => (await import("@/app/app/tenants/[tenantId]/settings/all/page")).default(props({}, {})),
   handlers: (role) => ({ ...base(role), getProfile: () => parseProfile({ name: "Pavers Corner (synthetic)", town: "Guntur", languages: ["en", "te"], setup_complete: true }) }),
 });
-add({ id: "settings-business-edit", roles: ["owner", "admin", "sales"], render: async () => (await import("@/app/app/tenants/[tenantId]/settings/page")).default(props({}, { section: "business" })), handlers: (role) => ({ ...base(role), getProfile: () => parseProfile({ name: "Pavers Corner (synthetic)", town: "Guntur", languages: ["en", "te"], setup_complete: true }) }) });
-add({ id: "settings-business-type", roles: ["owner", "admin"], render: async () => (await import("@/app/app/tenants/[tenantId]/settings/page")).default(props({}, { section: "business" })), handlers: (role) => ({ ...base(role), listPacks: async () => (await import("@/lib/packs/pack-test-kit")).packsWire().packs.map(parsePackSummary), getWorkspaceProfile: () => parseWorkspaceProfile({ name: "Pavers Corner (synthetic)", type: "hardware_store", type_name: "Hardware store", type_label: null, city: "Guntur", phone: "+00 000 000 0001", languages: ["en", "te"], logo_url: null, name_used_in: ["menu_header", "assistant_greeting", "voice_preview", "call_opening", "whatsapp_opening"], updated_at: null }) }) });
-add({ id: "settings-business-fresh", roles: ["owner"], render: async () => (await import("@/app/app/tenants/[tenantId]/settings/page")).default(props({}, { section: "business" })), handlers: (role) => ({ ...base(role), getWorkspaceProfile: () => parseWorkspaceProfile({ name: "My business", type: "other", type_name: null, type_label: "Pet grooming (synthetic)", city: null, phone: null, languages: [], logo_url: null, name_used_in: ["menu_header"], updated_at: null }) }) });
-add({ id: "settings-profile", roles: ROLES, render: async () => (await import("@/app/app/tenants/[tenantId]/settings/page")).default(props({}, { section: "profile" })), handlers: (role) => ({ ...base(role), getMyProfile: () => parseMyProfile({ display_name: "Asha (synthetic)", language: "te", picture: "google", picture_url: "https://lh3.googleusercontent.com/synthetic" }) }) });
-add({ id: "settings-quotes", roles: ["owner", "admin"], render: async () => (await import("@/app/app/tenants/[tenantId]/settings/page")).default(props({}, { section: "quotes" })), handlers: (role) => ({ ...base(role), fetchQuotePolicyVersions: () => QUOTE_POLICIES }) });
-add({ id: "settings-quotes-no-second-factor", roles: ["owner"], aal: "aal1", render: async () => (await import("@/app/app/tenants/[tenantId]/settings/page")).default(props({}, { section: "quotes" })), handlers: (role) => ({ ...base(role), fetchQuotePolicyVersions: () => QUOTE_POLICIES }) });
-add({ id: "settings-data", roles: ["owner", "sales"], render: async () => (await import("@/app/app/tenants/[tenantId]/settings/page")).default(props({}, { section: "data" })), handlers: (role) => ({ ...base(role), ...DATA_HANDLERS }) });
-add({ id: "settings-privacy", roles: ROLES, render: async () => (await import("@/app/app/tenants/[tenantId]/settings/page")).default(props({}, { section: "privacy" })), handlers: (role) => ({ ...base(role), ...PRIVACY_HANDLERS }) });
-add({ id: "settings-members", roles: ["owner", "viewer"], render: async () => (await import("@/app/app/tenants/[tenantId]/settings/page")).default(props({}, { section: "members" })), handlers: (role) => ({ ...base(role), fetchMembers: () => parseMembers(MEMBERS_JSON) }) });
-add({ id: "settings-profile-unreadable", roles: ["owner", "viewer"], render: async () => (await import("@/app/app/tenants/[tenantId]/settings/page")).default(props({}, { section: "profile" })), handlers: (role) => ({ ...base(role), getMyProfile: () => { throw new ApiRequestError(502, "upstream_error", "x"); } }) });
-add({ id: "settings-members-unreadable", roles: ["owner"], render: async () => (await import("@/app/app/tenants/[tenantId]/settings/page")).default(props({}, { section: "members" })), handlers: (role) => ({ ...base(role), fetchMembers: () => { throw new ApiRequestError(503, "api_unreachable", "x"); } }) });
+add({ id: "settings-business-edit", roles: ["owner", "admin", "sales"], render: async () => (await import("@/app/app/tenants/[tenantId]/settings/all/page")).default(props({}, { section: "business" })), handlers: (role) => ({ ...base(role), getProfile: () => parseProfile({ name: "Pavers Corner (synthetic)", town: "Guntur", languages: ["en", "te"], setup_complete: true }) }) });
+add({ id: "settings-business-type", roles: ["owner", "admin"], render: async () => (await import("@/app/app/tenants/[tenantId]/settings/all/page")).default(props({}, { section: "business" })), handlers: (role) => ({ ...base(role), listPacks: async () => (await import("@/lib/packs/pack-test-kit")).packsWire().packs.map(parsePackSummary), getWorkspaceProfile: () => parseWorkspaceProfile({ name: "Pavers Corner (synthetic)", type: "hardware_store", type_name: "Hardware store", type_label: null, city: "Guntur", phone: "+00 000 000 0001", languages: ["en", "te"], logo_url: null, name_used_in: ["menu_header", "assistant_greeting", "voice_preview", "call_opening", "whatsapp_opening"], updated_at: null }) }) });
+add({ id: "settings-business-fresh", roles: ["owner"], render: async () => (await import("@/app/app/tenants/[tenantId]/settings/all/page")).default(props({}, { section: "business" })), handlers: (role) => ({ ...base(role), getWorkspaceProfile: () => parseWorkspaceProfile({ name: "My business", type: "other", type_name: null, type_label: "Pet grooming (synthetic)", city: null, phone: null, languages: [], logo_url: null, name_used_in: ["menu_header"], updated_at: null }) }) });
+add({ id: "settings-profile", roles: ROLES, render: async () => (await import("@/app/app/tenants/[tenantId]/settings/all/page")).default(props({}, { section: "profile" })), handlers: (role) => ({ ...base(role), getMyProfile: () => parseMyProfile({ display_name: "Asha (synthetic)", language: "te", picture: "google", picture_url: "https://lh3.googleusercontent.com/synthetic" }) }) });
+add({ id: "settings-quotes", roles: ["owner", "admin"], render: async () => (await import("@/app/app/tenants/[tenantId]/settings/all/page")).default(props({}, { section: "quotes" })), handlers: (role) => ({ ...base(role), fetchQuotePolicyVersions: () => QUOTE_POLICIES }) });
+add({ id: "settings-quotes-no-second-factor", roles: ["owner"], aal: "aal1", render: async () => (await import("@/app/app/tenants/[tenantId]/settings/all/page")).default(props({}, { section: "quotes" })), handlers: (role) => ({ ...base(role), fetchQuotePolicyVersions: () => QUOTE_POLICIES }) });
+add({ id: "settings-data", roles: ["owner", "sales"], render: async () => (await import("@/app/app/tenants/[tenantId]/settings/all/page")).default(props({}, { section: "data" })), handlers: (role) => ({ ...base(role), ...DATA_HANDLERS }) });
+add({ id: "settings-privacy", roles: ROLES, render: async () => (await import("@/app/app/tenants/[tenantId]/settings/all/page")).default(props({}, { section: "privacy" })), handlers: (role) => ({ ...base(role), ...PRIVACY_HANDLERS }) });
+add({ id: "settings-members", roles: ["owner", "viewer"], render: async () => (await import("@/app/app/tenants/[tenantId]/settings/all/page")).default(props({}, { section: "members" })), handlers: (role) => ({ ...base(role), fetchMembers: () => parseMembers(MEMBERS_JSON) }) });
+add({ id: "settings-profile-unreadable", roles: ["owner", "viewer"], render: async () => (await import("@/app/app/tenants/[tenantId]/settings/all/page")).default(props({}, { section: "profile" })), handlers: (role) => ({ ...base(role), getMyProfile: () => { throw new ApiRequestError(502, "upstream_error", "x"); } }) });
+add({ id: "settings-members-unreadable", roles: ["owner"], render: async () => (await import("@/app/app/tenants/[tenantId]/settings/all/page")).default(props({}, { section: "members" })), handlers: (role) => ({ ...base(role), fetchMembers: () => { throw new ApiRequestError(503, "api_unreachable", "x"); } }) });
 
 // ---- the saree catalogue (job BC) ----------------------------------------------------------------------------------------------
 const catalogueRows = (opts: unknown): Record<string, unknown>[] => {
@@ -974,7 +982,7 @@ add({ id: "retailers-places", roles: ["owner"], render: async () => (await impor
 add({ id: "retailers-school", roles: ["owner"], render: async () => (await import("@/app/app/tenants/[tenantId]/retailers/page")).default(props({})), handlers: finderHandlers(LF.SCHOOL, []) });
 add({ id: "retailers-unreadable", roles: ["admin"], render: async () => (await import("@/app/app/tenants/[tenantId]/retailers/page")).default(props({})), handlers: finderHandlers(null, []) });
 // Settings > Lead Finder (Owner and Admin, only where the Lead Finder is available)
-add({ id: "settings-leadfinder", roles: ["owner", "admin"], render: async () => (await import("@/app/app/tenants/[tenantId]/settings/page")).default(props({}, { section: "leadfinder" })), handlers: (role) => ({ ...base(role), readAvailability: () => parseAvailability(LF.AVAILABLE), getFinderSettings: () => parseFinderSettings(LF.SETTINGS) }) });
+add({ id: "settings-leadfinder", roles: ["owner", "admin"], render: async () => (await import("@/app/app/tenants/[tenantId]/settings/all/page")).default(props({}, { section: "leadfinder" })), handlers: (role) => ({ ...base(role), readAvailability: () => parseAvailability(LF.AVAILABLE), getFinderSettings: () => parseFinderSettings(LF.SETTINGS) }) });
 
 // ---- the team and joining a business (job CC) ----------------------------------------------------------------------------------
 const TEAM = {
@@ -1330,8 +1338,8 @@ add({
 });
 add({ id: "call-list-construction", roles: ["owner", "sales"], render: async () => (await import("@/app/app/tenants/[tenantId]/call-list/page")).default(props({})), handlers: (role) => ({ ...cons(role), getCallList: () => parseCallList(CALL_LIST_JSON) }) });
 add({ id: "call-list-empty", roles: ["owner"], render: async () => (await import("@/app/app/tenants/[tenantId]/call-list/page")).default(props({}, { tab: "done" })), handlers: (role) => ({ ...cons(role), getCallList: () => parseCallList({ items: [], next_cursor: null }) }) });
-add({ id: "settings-fields-construction", roles: ["owner", "sales"], render: async () => (await import("@/app/app/tenants/[tenantId]/settings/page")).default(props({}, { section: "fields" })), handlers: (role) => ({ ...base(role), getWorkspacePack: packOf(CONSTRUCTION), listCustomFields: fieldsOf(CONSTRUCTION) }) });
-add({ id: "settings-fields-not-saved-yet", roles: ["owner"], render: async () => (await import("@/app/app/tenants/[tenantId]/settings/page")).default(props({}, { section: "fields", fieldnote: "unavailable" })), handlers: (role) => ({ ...base(role), getWorkspacePack: packOf(CONSTRUCTION), listCustomFields: () => { throw new ApiRequestError(404, "not_found", "x"); } }) });
+add({ id: "settings-fields-construction", roles: ["owner", "sales"], render: async () => (await import("@/app/app/tenants/[tenantId]/settings/all/page")).default(props({}, { section: "fields" })), handlers: (role) => ({ ...base(role), getWorkspacePack: packOf(CONSTRUCTION), listCustomFields: fieldsOf(CONSTRUCTION) }) });
+add({ id: "settings-fields-not-saved-yet", roles: ["owner"], render: async () => (await import("@/app/app/tenants/[tenantId]/settings/all/page")).default(props({}, { section: "fields", fieldnote: "unavailable" })), handlers: (role) => ({ ...base(role), getWorkspacePack: packOf(CONSTRUCTION), listCustomFields: () => { throw new ApiRequestError(404, "not_found", "x"); } }) });
 add({ id: "customers-new-education", roles: ["owner"], render: async () => (await import("@/app/app/tenants/[tenantId]/customers/new/page")).default(props({})), handlers: (role) => ({ ...base(role), getWorkspacePack: packOf(EDUCATION), listCustomFields: fieldsOf(EDUCATION) }) });
 add({ id: "catalogue-new-construction", roles: ["owner"], render: async () => (await import("@/app/app/tenants/[tenantId]/catalogue/new/page")).default(props({})), handlers: (role) => ({ ...base(role), getWorkspacePack: packOf(CONSTRUCTION), listCustomFields: fieldsOf(CONSTRUCTION) }) });
 add({ id: "office-construction", roles: ["owner"], render: async () => (await import("@/app/app/tenants/[tenantId]/ai-team/page")).default(props({})), handlers: (role) => ({ ...base(role), getAgentsStatus: () => agentsStatus(), getWorkspacePack: packOf(CONSTRUCTION) }) });
@@ -1361,8 +1369,8 @@ add({ id: "product-construction", roles: ["owner", "sales"], render: async () =>
 add({ id: "product-construction-incomplete", roles: ["owner"], render: async () => (await import("@/app/app/tenants/[tenantId]/materials/[itemId]/page")).default(props({ itemId: ITEM_BARE_JSON.id })), handlers: (role) => ({ ...cons(role), getMaterialItem: () => parseMaterialItem(ITEM_BARE_JSON), getCatalogueCustom: () => ({}) }) });
 add({ id: "product-edit-construction", roles: ["owner", "admin"], render: async () => (await import("@/app/app/tenants/[tenantId]/materials/[itemId]/edit/page")).default(props({ itemId: MATERIAL_ITEM_JSON.id })), handlers: (role) => ({ ...cons(role), getMaterialItem: itemRead }) });
 add({ id: "quotes-construction", roles: ["owner", "sales"], render: async () => (await import("@/app/app/tenants/[tenantId]/quotes/page")).default(props({})), handlers: (role) => ({ ...cons(role), ...quoteSide2() }) });
-add({ id: "quote-rules-construction", roles: ["owner", "admin"], render: async () => (await import("@/app/app/tenants/[tenantId]/settings/page")).default(props({}, { section: "quotes" })), handlers: (role) => ({ ...cons(role), getMaterialPolicy: () => parseMaterialPolicy(MATERIAL_POLICY_JSON) }) });
-add({ id: "quote-rules-construction-none", roles: ["owner"], render: async () => (await import("@/app/app/tenants/[tenantId]/settings/page")).default(props({}, { section: "quotes" })), handlers: (role) => ({ ...cons(role), getMaterialPolicy: () => parseMaterialPolicy({ current: null, versions: [] }) }) });
+add({ id: "quote-rules-construction", roles: ["owner", "admin"], render: async () => (await import("@/app/app/tenants/[tenantId]/settings/all/page")).default(props({}, { section: "quotes" })), handlers: (role) => ({ ...cons(role), getMaterialPolicy: () => parseMaterialPolicy(MATERIAL_POLICY_JSON) }) });
+add({ id: "quote-rules-construction-none", roles: ["owner"], render: async () => (await import("@/app/app/tenants/[tenantId]/settings/all/page")).default(props({}, { section: "quotes" })), handlers: (role) => ({ ...cons(role), getMaterialPolicy: () => parseMaterialPolicy({ current: null, versions: [] }) }) });
 const quotePage = (id: string, quote: object, roles: readonly Role[], search: Record<string, string> = {}, aal?: "aal1" | "aal2") =>
   add({ id, roles, aal, render: async () => (await import("@/app/app/tenants/[tenantId]/quotes/[quoteId]/page")).default(props({ quoteId: MATERIAL_QUOTE }, search)), handlers: (role) => ({ ...cons(role), getMaterialQuote: () => parseMaterialQuoteDetail(quote), getSite: () => parseSite(SITE_JSON), ...leadSide }) });
 quotePage("quote-construction-draft", QUOTE_DETAIL_JSON, ["owner", "admin", "sales", "viewer"], { made: "1" });
@@ -1494,7 +1502,7 @@ const withEnv = async <T,>(vars: Record<string, string>, run: () => Promise<T>):
 const TOPUP_ENV = { TOPUP_SCREENS: "mock" };
 // the demo video's own page (DEMO_VIDEO, a demo workspace only): with the flag off, as everywhere but staging, it is the normal Today
 add({ id: "demo-video-off", roles: ["owner", "sales"], render: async () => (await import("@/app/app/tenants/[tenantId]/demo-video/page")).default(props({})), handlers: (role) => base(role) });
-add({ id: "settings-plan-topups", roles: ["owner", "admin"], render: () => withEnv(TOPUP_ENV, async () => (await import("@/app/app/tenants/[tenantId]/settings/page")).default(props({}, { section: "plan" }))), handlers: (role) => ({ ...base(role), getBusinessProfile: () => ({ gstin: null, state: null }) }) });
+add({ id: "settings-plan-topups", roles: ["owner", "admin"], render: () => withEnv(TOPUP_ENV, async () => (await import("@/app/app/tenants/[tenantId]/settings/all/page")).default(props({}, { section: "plan" }))), handlers: (role) => ({ ...base(role), getBusinessProfile: () => ({ gstin: null, state: null }) }) });
 add({ id: "today-topups", roles: ["owner", "admin"], render: () => withEnv(TOPUP_ENV, todayPage()), handlers: (role) => ({ ...todayBase(role), getWorkspacePack: packOf(defaultPackId(), "legacy"), getExampleStatus: SAMPLE_NONE, getProfile: PROFILE_DONE }) });
 // JOBS: Today's "Running now" in test mode (JOBS=mock): GET /jobs/today (the full Job objects: a failed job with its fix, a job a missing WhatsApp blocks); the Owner switches
 add({ id: "today-jobs-mock", roles: ["owner"], render: () => withEnv({ DESIGN_V6: "1", JOBS: "mock" }, todayPage()), handlers: (role) => ({ ...todayBase(role), getWorkspacePack: packOf(defaultPackId(), "legacy"), getExampleStatus: SAMPLE_NONE, getProfile: PROFILE_DONE }) });
@@ -1565,8 +1573,8 @@ for (const step of [1, 2, 3, 4, 5, 6]) {
 
 // the assistant does the work (C2, ASSISTANT_WORK_SCREENS=mock): Settings > Activity with its example entries (Owner with Undo, Admin without), and the fixture-only preview of the chat's work cards
 const WORK_ENV = { ASSISTANT_WORK_SCREENS: "mock" };
-add({ id: "settings-activity", roles: ["owner", "admin"], render: () => withEnv(WORK_ENV, async () => (await import("@/app/app/tenants/[tenantId]/settings/page")).default(props({}, { section: "activity" }))), handlers: (role) => base(role) });
-add({ id: "settings-activity-today", roles: ["owner"], render: () => withEnv(WORK_ENV, async () => (await import("@/app/app/tenants/[tenantId]/settings/page")).default(props({}, { section: "activity", range: "today" }))), handlers: (role) => base(role) });
+add({ id: "settings-activity", roles: ["owner", "admin"], render: () => withEnv(WORK_ENV, async () => (await import("@/app/app/tenants/[tenantId]/settings/all/page")).default(props({}, { section: "activity" }))), handlers: (role) => base(role) });
+add({ id: "settings-activity-today", roles: ["owner"], render: () => withEnv(WORK_ENV, async () => (await import("@/app/app/tenants/[tenantId]/settings/all/page")).default(props({}, { section: "activity", range: "today" }))), handlers: (role) => base(role) });
 add({ id: "assistant-work-preview", roles: ["owner"], render: () => withEnv(WORK_ENV, async () => (await import("@/app/app/tenants/[tenantId]/assistant-work-preview/page")).default(props({}))), handlers: (role) => base(role) });
 
 // ---- design system v6 pages (C2, DESIGN_V6=1): the Leads, Campaigns, Reports, Catalogue, Phone numbers and Billing pages --------------------------------------------------
@@ -1775,15 +1783,15 @@ queueScenario("v6-chat-queue-night", "legacy_morning"); // the old night word re
 const SETA_ENV = { DESIGN_V6: "1", JOBS: "mock", APP_V4: "1" };
 const SETA_BUSINESS = (languages: string[] = ["en", "te"]) => () => parseWorkspaceProfile({ name: "Pavers Corner (synthetic)", type: "hardware_store", type_name: "Hardware store", type_label: null, city: "Guntur", phone: "+00 000 000 0001", address_line: "12-4-56, Gandhi Road", area: "Brodipet", pincode: "522002", languages, logo_url: null, name_used_in: ["menu_header", "assistant_greeting", "voice_preview", "call_opening", "whatsapp_opening"], updated_at: null });
 const SETA_TEAM = (role: Role) => () => ({ ...TEAM, members: TEAM.members.map((m) => ({ ...m, is_you: m.user_id === "11111111-1111-4111-8111-111111111111" ? role === "owner" : false })) });
-add({ id: "jobs-settings-a-landing", roles: ["owner", "admin", "sales"], render: () => withEnv(SETA_ENV, async () => (await import("@/app/app/tenants/[tenantId]/settings/page")).default(props({}, {}))), handlers: (role) => ({ ...base(role), getWorkspaceProfile: SETA_BUSINESS(), getTeam: SETA_TEAM(role), getBusinessProfile: () => ({ gstin: "27AAPFU0939F1ZV", state: "Maharashtra" }) }) });
-add({ id: "jobs-settings-a-business", roles: ["owner", "admin"], render: () => withEnv(SETA_ENV, async () => (await import("@/app/app/tenants/[tenantId]/settings/page")).default(props({}, { section: "business" }))), handlers: (role) => ({ ...base(role), listPacks: async () => (await import("@/lib/packs/pack-test-kit")).packsWire().packs.map(parsePackSummary), getWorkspaceProfile: SETA_BUSINESS(), getBusinessProfile: () => ({ gstin: "27AAPFU0939F1ZV", state: "Maharashtra" }) }) });
-add({ id: "jobs-settings-a-language", roles: ["owner", "sales"], render: () => withEnv(SETA_ENV, async () => (await import("@/app/app/tenants/[tenantId]/settings/page")).default(props({}, { section: "language" }))), handlers: (role) => ({ ...base(role), getWorkspaceProfile: SETA_BUSINESS(["te", "en"]) }) });
-add({ id: "jobs-settings-a-notifications", roles: ["owner"], render: () => withEnv(SETA_ENV, async () => (await import("@/app/app/tenants/[tenantId]/settings/page")).default(props({}, { section: "notifications" }))), handlers: (role) => base(role) });
+add({ id: "jobs-settings-a-landing", roles: ["owner", "admin", "sales"], render: () => withEnv(SETA_ENV, async () => (await import("@/app/app/tenants/[tenantId]/settings/all/page")).default(props({}, {}))), handlers: (role) => ({ ...base(role), getWorkspaceProfile: SETA_BUSINESS(), getTeam: SETA_TEAM(role), getBusinessProfile: () => ({ gstin: "27AAPFU0939F1ZV", state: "Maharashtra" }) }) });
+add({ id: "jobs-settings-a-business", roles: ["owner", "admin"], render: () => withEnv(SETA_ENV, async () => (await import("@/app/app/tenants/[tenantId]/settings/all/page")).default(props({}, { section: "business" }))), handlers: (role) => ({ ...base(role), listPacks: async () => (await import("@/lib/packs/pack-test-kit")).packsWire().packs.map(parsePackSummary), getWorkspaceProfile: SETA_BUSINESS(), getBusinessProfile: () => ({ gstin: "27AAPFU0939F1ZV", state: "Maharashtra" }) }) });
+add({ id: "jobs-settings-a-language", roles: ["owner", "sales"], render: () => withEnv(SETA_ENV, async () => (await import("@/app/app/tenants/[tenantId]/settings/all/page")).default(props({}, { section: "language" }))), handlers: (role) => ({ ...base(role), getWorkspaceProfile: SETA_BUSINESS(["te", "en"]) }) });
+add({ id: "jobs-settings-a-notifications", roles: ["owner"], render: () => withEnv(SETA_ENV, async () => (await import("@/app/app/tenants/[tenantId]/settings/all/page")).default(props({}, { section: "notifications" }))), handlers: (role) => base(role) });
 add({ id: "jobs-settings-a-team", roles: ROLES, render: () => withEnv({ JOBS: "mock" }, async () => (await import("@/app/app/tenants/[tenantId]/team/page")).default(props({}))), handlers: (role) => ({ ...base(role), getTeam: SETA_TEAM(role), listInvitations: () => INVITATIONS }) });
 // ---- JOBS (C2, 19 Nov): the Settings cards of group B in plain sentences with the choice inside (Your assistant, Quotes, Connections, Privacy and data, Developer keys), with their effect lines and "More choices". Made-up data, nothing is sent. ----
 const SETB_ENV = { JOBS: "mock" };
 const SETB_HOME_ENV = { ...SETB_ENV, DESIGN_V6: "1", DEVELOPER_KEYS_SCREENS: "mock", PHONE_NUMBER_SCREENS: "mock" };
-const settingsPage = async (query: Record<string, string>) => (await import("@/app/app/tenants/[tenantId]/settings/page")).default(props({}, query));
+const settingsPage = async (query: Record<string, string>) => (await import("@/app/app/tenants/[tenantId]/settings/all/page")).default(props({}, query));
 add({ id: "settings-quotes-jobs", roles: ["owner", "admin"], render: () => withEnv(SETB_ENV, () => settingsPage({ section: "quotes" })), handlers: (role) => ({ ...base(role), fetchQuotePolicyVersions: () => QUOTE_POLICIES }) });
 add({ id: "settings-privacy-jobs", roles: ["owner", "admin", "sales"], render: () => withEnv(SETB_ENV, () => settingsPage({ section: "privacy" })), handlers: (role) => ({ ...base(role), ...PRIVACY_HANDLERS }) });
 // (the assistant form is drawn itself: the page reaches it through a lazy chunk, and the other pages' snapshots rely on that chunk not being there)
@@ -1858,6 +1866,23 @@ add({ id: "employees-list-full", roles: ["owner"], render: () => empEnv(async ()
 add({ id: "employees-new", roles: ["owner", "admin"], render: () => empEnv(async () => (await import("@/app/app/tenants/[tenantId]/employees/new/page")).default(props({}))), handlers: empHandlers(5) });
 add({ id: "employees-page", roles: ["owner", "sales"], render: () => empEnv(async () => (await import("@/app/app/tenants/[tenantId]/employees/[employeeId]/page")).default(props({ employeeId: EMP_ID }, { tab: "rules" }))), handlers: empHandlers(5) });
 add({ id: "developers", roles: ["owner", "admin"], render: () => withEnv({ DEVELOPER_KEYS_SCREENS: "mock" }, async () => (await import("@/app/app/tenants/[tenantId]/developers/page")).default(props({}, { tab: "keys" }))), handlers: base });
+// Instant leads, Activity and Queue (C1's instant-leads.md): the made-up rows of mock mode, so the words of both pages are on record
+for (const [id, view] of [["instant-leads", "activity"], ["instant-leads-queue", "queue"]] as const)
+  add({
+    id,
+    roles: ["owner", "sales"],
+    env: { INSTANT_LEADS_SCREENS: "mock" },
+    render: async () => (view === "activity" ? (await import("@/app/app/tenants/[tenantId]/instant-leads/page")).default(props({})) : (await import("@/app/app/tenants/[tenantId]/instant-leads/queue/page")).default(props({}))),
+    handlers: base,
+  });
+// Send what the customer asks for (C1's send-on-request.md): the made-up rows of mock mode, so the page's words are on record
+add({ id: "send-on-request", roles: ["owner", "admin", "sales"], env: { SEND_ON_REQUEST_SCREENS: "mock" }, render: async () => (await import("@/app/app/tenants/[tenantId]/integrations/whatsapp/send-on-request/page")).default(props({})), handlers: base });
+// The one easy setup flow (C1's setup-flow.md): the made-up plan of mock mode, so the page's words are on record (Owner and Admin only)
+add({ id: "setup-flow", roles: ["owner", "admin"], env: { SETUP_FLOW_SCREENS: "mock" }, render: async () => (await import("@/app/app/tenants/[tenantId]/my-assistant/setup-flow/page")).default(props({})), handlers: base });
+// WhatsApp provider connectors, Interakt and AiSensy (C1's wa-provider-connectors.md): the made-up providers of mock mode, so the page's words are on record (Owner and Admin only)
+add({ id: "wa-providers", roles: ["owner", "admin"], env: { WA_PROVIDER_SCREENS: "mock" }, render: async () => (await import("@/app/app/tenants/[tenantId]/integrations/whatsapp/providers/page")).default(props({})), handlers: base });
+// Google Calendar two-way sync (C1's google-calendar.md): the made-up connected calendar of mock mode, so the page's words are on record
+add({ id: "google-calendar", roles: ["owner", "admin", "sales"], env: { GOOGLE_CALENDAR_SCREENS: "mock" }, render: async () => (await import("@/app/app/tenants/[tenantId]/integrations/google-calendar/page")).default(props({})), handlers: base });
 add({ id: "connectors", roles: ["owner", "admin"], render: () => withEnv({ CRM_PUSH_SCREENS: "mock" }, async () => (await import("@/app/app/tenants/[tenantId]/connectors/page")).default(props({}))), handlers: base });
 add({ id: "developers-overview", roles: ["owner"], render: async () => (await import("@/app/app/tenants/[tenantId]/developers/page")).default(props({})), handlers: base });
 add({ id: "what-you-sell-mock-pricelist", roles: ["owner", "sales"], render: sellPage, handlers: sellPack("wholesale_b2b") });

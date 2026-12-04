@@ -7,6 +7,12 @@ vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh, push }), usePat
 
 // the lazy picker (Today's first load) is the real one in a test
 vi.mock("../visits/LazySlotPicker", async () => ({ SlotPicker: (await import("../visits/SlotPicker")).SlotPicker }));
+vi.mock("./lazy-bits", async () => ({
+  DictTextarea: (await import("../voice-input/Dictatable")).DictTextarea,
+  MessagePhotos: (await import("../catalogue/MessagePhotos")).MessagePhotos,
+  AskFirstActions: (await import("../ask-first/AskFirstActions")).AskFirstActions,
+}));
+vi.mock("../calls/LazyCallBackBox", async () => ({ CallBackBox: (await import("../calls/CallBackBox")).CallBackBox }));
 
 import { appDict } from "@/i18n/app";
 
@@ -547,6 +553,23 @@ describe("Needs you: a caller who asked for a person (C1 #347)", () => {
     expect(actions.callHandled).toHaveBeenCalledWith(CALL_ID);
     expect(screen.queryByRole("article")).toBeNull();
     expect(screen.getByRole("status")).toHaveTextContent("Marked as done. It's off your list.");
+  });
+  it("the caller's number (C1, 1 Dec 2026): a tap-to-call link and Copy on the card; null says there is no number; a field the API did not send draws nothing; Done takes the card and the number off", async () => {
+    const callBack = { phone: "+919876543210", onDoNotCall: true, expiresAt: "2026-12-15T10:00:00Z" };
+    const { unmount } = board([person({ callBack })]);
+    const a = cardOf(/asked to talk to a person/);
+    expect(within(a).getByRole("link", { name: "Call +91 98765 43210" })).toHaveAttribute("href", "tel:+919876543210");
+    expect(within(a).getByRole("button", { name: "Copy" })).toBeInTheDocument();
+    expect(within(a).getByRole("note")).toHaveTextContent("on your do-not-contact list");
+    await act(async () => fireEvent.click(within(a).getByRole("button", { name: "Done, we called back" })));
+    expect(screen.queryByText("+91 98765 43210")).toBeNull();
+    unmount();
+    board([person({ callBack: null })]);
+    expect(screen.getByText("No number: the caller hid it, or this is older than 14 days.")).toBeInTheDocument();
+    cleanup();
+    board([person()]);
+    expect(screen.queryByText(/No number/)).toBeNull();
+    expect(document.querySelector('[data-part="callback"]')).toBeNull();
   });
   it("a call with no lead has no Call back; a Viewer gets no Done", () => {
     board([person({ leadHref: null })], { role: "viewer" });

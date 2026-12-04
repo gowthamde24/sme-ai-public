@@ -37,7 +37,7 @@ describe("the lead sources page (night 4, item 4)", () => {
   it("has a card for each place leads come from", () => {
     draw(actions());
     for (const title of ["Meta Lead Ads (Facebook and Instagram)", "IndiaMART", "JustDial and other portals", "Your website form", "Google Sheets", "Zapier, n8n or Make"]) expect(screen.getByRole("heading", { name: title })).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Set up a sheet in Add leads" })).toHaveAttribute("href", "/app/tenants/T/import");
+    expect(screen.getByRole("link", { name: "Set up a sheet in Add leads" })).toHaveAttribute("href", "/app/tenants/T/import?source=sheet");
   });
 
   it("shows status, last lead, how many came, cost per lead and the end of the address", () => {
@@ -131,11 +131,11 @@ describe("the lead sources page (night 4, item 4)", () => {
     const mart = src({ kind: "indiamart", tag: "indiamart", label: "IndiaMART", token_hint: null });
     const a = actions();
     draw(a, [mart]);
-    await act(async () => fireEvent.click(screen.getByRole("button", { name: "Pull now" })));
+    await act(async () => fireEvent.click(screen.getByRole("button", { name: "Check for new leads now" })));
     expect(screen.getByRole("status")).toHaveTextContent("Fetched 5: 3 new, 1 merged, 0 invalid, 1 already had.");
     cleanup();
     draw(actions({ pull: vi.fn(async () => ({ ok: false as const, error: "connector_not_available" as const })) }), [mart]);
-    await act(async () => fireEvent.click(screen.getByRole("button", { name: "Pull now" })));
+    await act(async () => fireEvent.click(screen.getByRole("button", { name: "Check for new leads now" })));
     expect(screen.getByRole("alert")).toHaveTextContent("This is not switched on yet. Ask our team to turn it on.");
   });
 

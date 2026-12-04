@@ -39,7 +39,7 @@ export default async function LeadDeskPage({ params, searchParams }: PageProps<"
   if (designV6()) return LeadsV6Page({ ctx: got.ctx, query });
   const { accessToken, userId, tenant } = got.ctx;
   const lang = await getLang();
-  const words = wordsFor(lang, ["ld.desk.", "ld.source.", "ld.status.", "ol.hot.", "lp.", "li.one.title"]);
+  const words = wordsFor(lang, ["ld.desk.", "ld.source.", "ld.status.", "ol.hot.", "lp.", "li.one.title", "lv6.add"]);
   const base = `/app/tenants/${tenantId}`;
   const filter = parseFilter(query);
   const cursor = Array.isArray(query.after) ? query.after[0] : query.after;
@@ -57,7 +57,7 @@ export default async function LeadDeskPage({ params, searchParams }: PageProps<"
   const date = (iso: string) => (iso ? new Date(iso).toLocaleDateString(lang, { day: "numeric", month: "short", timeZone: "Asia/Kolkata" }) : "");
   return (
     <main className={pageMain} lang={lang}>
-      <PageTop title={await menuTitle("leads", lang, accessToken, tenantId)} sub={words["ld.desk.sub"] ?? ""} action={tenant.role !== "viewer" ? <Link href={`${base}/add-lead`} className={btnMain}>{words["li.one.title"]}</Link> : undefined} />
+      <PageTop title={await menuTitle("leads", lang, accessToken, tenantId)} sub={words["ld.desk.sub"] ?? ""} action={tenant.role !== "viewer" ? (<><Link href={`${base}/add-lead`} className="inline-flex min-h-11 items-center text-sm font-semibold text-brand-text underline underline-offset-4">{words["lv6.add_one"] ?? "Add one person"}</Link><Link href={`${base}/import`} className={btnMain}>{words["lv6.add"] ?? "Add leads"}</Link></>) : undefined} />
       {leadsScreens() === "mock" ? (
         <p role="note" className="mt-3 text-sm text-muted">
           {words["ld.desk.mock"]}

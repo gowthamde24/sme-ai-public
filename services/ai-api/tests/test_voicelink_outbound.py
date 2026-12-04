@@ -107,7 +107,7 @@ def test_add_lead_sends_ten_digits_the_country_code_apart_and_our_ids_as_a_json_
     queued = api(fake).add_lead(did_number=LINE, customer_number=OWNER, custom_parameters={"call": str(ROW), "tenant": str(TENANT)}, websocket_url="wss://x.test/ws", webhook_url="https://x.test/hook")
     assert queued == "4711"
     sent = next(b for m, p, b, _ in fake.seen if p.endswith("/add_lead"))
-    assert sent["did_number"] == "918065590140" and sent["customer_number"] == "9000000998" and sent["country_code"] == "91" and sent["call_limit"] == 1
+    assert sent["did_number"] == "918065590140" and sent["customer_number"] == "9000000998" and sent["country_code"] == "91" and "call_limit" not in sent
     assert json.loads(sent["custom_parameters"]) == {"call": str(ROW), "tenant": str(TENANT)} and sent["websocket_url"] == "wss://x.test/ws" and sent["webhook_url"] == "https://x.test/hook"
     assert indian_mobile_10("+919000000998") == "9000000998" and indian_mobile_10("+14155550100") is None and indian_mobile_10("9000000998") == "9000000998"
     assert digits_with_country("+918065590140") == "918065590140"
@@ -580,3 +580,45 @@ def test_the_call_detail_script_prints_field_names_and_only_non_personal_values(
     assert "call_status: str = 'Answered'" in out and "duration: int = 67" in out and "total_cost: str = '0.5000'" in out and "did_number: str (length 12)" in out and "hangup_by: str = 'bot'" in out
     for secret in ("919429492464", "919573989785", "secret.mp3", "bearer-xyz", "never-printed", "files.example.test"):
         assert secret not in out, secret
+
+
+# ------------------------------------------------------------------------------------------------------------------ why the carrier says a call ended (1 Dec 2026: two calls cut a second after the answer; only field names were logged)
+def ended(**call: Any) -> dict[str, Any]:
+    """The shape VoiceLink really sent on 1 Dec 2026: everything under `call`, and `status` (not `callStatus`) in call.ended."""
+    return {"event": "call.ended", "timestamp": "t", "call": {"id": "vl-9", "direction": "outbound", "from": "918065590140", "to": "919000000998", "customParameters": {"call": str(ROW), "tenant": str(TENANT)}, **call}}
+
+
+def test_the_webhook_logs_why_and_when_a_call_ended_for_the_call_and_each_leg_and_nothing_else(caplog: pytest.LogCaptureFixture) -> None:
+    client, _ = hook_client(OutRepo(state="in_progress"))
+    legs = [{"legId": "leg-1", "to": "919000000998", "callerName": "Lakshmi", "recordingUrl": "https://x.test/y.wav", "hangupCause": "NORMAL_CLEARING", "hangupReason": "caller +91 90000-00998 left", "sipStatus": 200, "status": "answered", "durationSec": 1},
+            {"hangupCause": "RECOVERY_ON_TIMER_EXPIRE", "hangupReason": f"see https://x.test/{TOKEN}", "sipStatus": "486 Busy Here"}]
+    body = {**ended(hangupCause="CALL_REJECTED", hangupReason=f"bad key {TOKEN}", sipStatus=603, status="failed", durationSec=0, ringDurationSec=9), "legs": legs}
+    with caplog.at_level(logging.INFO, logger="app.telephony.voicelink"):
+        assert client.post(f"/v1/telephony/voicelink/webhook/{TOKEN}", json=body).status_code == 200
+    lines = [r.getMessage() for r in caplog.records if r.getMessage().startswith(("voicelink_call_end", "voicelink_call_leg"))]
+    assert lines[0] == "voicelink_call_end event=call.ended hangupCause=CALL_REJECTED hangupReason=bad_key_LONG sipStatus=603 status=failed durationSec=0 ringDurationSec=9"
+    assert lines[1].startswith("voicelink_call_leg event=call.ended n=0 fields=callerName,durationSec,hangupCause,")
+    assert lines[1].endswith("hangupCause=NORMAL_CLEARING hangupReason=caller_NUM_left sipStatus=200 status=answered durationSec=1 ringDurationSec=-")
+    assert "hangupCause=RECOVERY_ON_TIMER_EXPIRE hangupReason=HIDDEN sipStatus=486_Busy_Here" in lines[2] and len(lines) == 3
+    for private in ("9000000998", "90000-00998", "8065590140", "Lakshmi", "x.test", TOKEN, "leg-1", "vl-9"):
+        assert private not in caplog.text, private
+
+
+def test_legs_under_keys_of_their_own_are_read_without_logging_the_keys_and_odd_shapes_never_fail_the_webhook(caplog: pytest.LogCaptureFixture) -> None:
+    client, _ = hook_client(OutRepo(state="in_progress"))
+    with caplog.at_level(logging.INFO, logger="app.telephony.voicelink"):
+        for legs in ({"919000000998": {"hangupCause": "USER_BUSY"}}, {"hangupCause": "NO_ANSWER"}, "none", [1, None], [{"919000000998": 1, "sipStatus": {"code": 486}}] * 9):
+            assert client.post(f"/v1/telephony/voicelink/webhook/{TOKEN}", json={**ended(), "event": "call.completed", "legs": legs}).status_code == 200
+    text = caplog.text
+    assert "hangupCause=USER_BUSY" in text and "hangupCause=NO_ANSWER" in text and "sipStatus=OTHER" in text and "9000000998" not in text
+    assert sum(r.getMessage().startswith("voicelink_call_leg") for r in caplog.records) == 6, "at most four legs of one webhook"
+
+
+def test_call_ended_says_status_so_an_unanswered_call_is_saved_as_what_it_was_not_as_failed() -> None:
+    for word, saved in (("no-answer", ("no_answer", "no_answer")), ("BUSY", ("busy", "busy"))):
+        client, repo = hook_client()
+        client.post(f"/v1/telephony/voicelink/webhook/{TOKEN}", json=ended(status=word))
+        assert ("finish", saved) in repo.calls, word
+    client, repo = hook_client()   # callStatus, when there is one, still wins
+    client.post(f"/v1/telephony/voicelink/webhook/{TOKEN}", json=ended(status="ended", callStatus="NoAnswered"))
+    assert ("finish", ("no_answer", "no_answer")) in repo.calls

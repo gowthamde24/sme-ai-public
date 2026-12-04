@@ -11,7 +11,7 @@ import { badgeOf, badgeOfDesign, type Badge } from "./nav-badges";
 import { hrefOf, type MenuGroup, type MenuRow, type NavItem, type PackFrame } from "./nav";
 
 /** The assistant's status chip on the "My assistant" row (design system v6): Not live (quiet), In training (soft orange), Live (green). */
-export type AssistantBadgeState = "not_live" | "in_training" | "live";
+export type AssistantBadgeState = "not_live" | "in_training" | "live" | "paused";
 import { ownWords, rowWord } from "./nav-words";
 
 export { ownWords, rowWord };
@@ -149,7 +149,7 @@ export function NavGroups({ groups, tenantId, activeItemId, labels, waiting = nu
             {isFolded ? null : (
               <div className="space-y-0.5">
                 {g.items.map((i) => (
-                  <NavLink key={i.id} item={i} tenantId={tenantId} on={activeItemId === i.id} labels={labels} badge={"status" in i && i.status === "assistant" ? (assistant ? { text: say(`nav.assistant.${assistant}`, assistant === "live" ? "Live" : assistant === "in_training" ? "In training" : "Not live", {}), tone: assistant === "live" ? "green" : assistant === "in_training" ? "soft" : "quiet" } : null) : (design ? badgeOfDesign : badgeOf)(i.count, counts, waiting, say)} collapsed={collapsed} onNavigate={onNavigate} own={own} design={design} />
+                  <NavLink key={i.id} item={i} tenantId={tenantId} on={activeItemId === i.id} labels={labels} badge={"status" in i && i.status === "assistant" ? (assistant ? { text: say(`nav.assistant.${assistant}`, assistant === "live" ? "Live" : assistant === "in_training" ? "In training" : assistant === "paused" ? "Paused" : "Not live", {}), tone: assistant === "live" ? "green" : assistant === "in_training" ? "soft" : "quiet" } : null) : (design ? badgeOfDesign : badgeOf)(i.count, counts, waiting, say)} collapsed={collapsed} onNavigate={onNavigate} own={own} design={design} />
                 ))}
               </div>
             )}

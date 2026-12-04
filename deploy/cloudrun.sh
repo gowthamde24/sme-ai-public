@@ -90,6 +90,8 @@ common_env() {
     "$SUPABASE_URL" "$PUBLIC_KEY" "$SUPABASE_URL" "$SUPABASE_URL"
   # job DQ (DPDP): the privacy and hello inboxes the API shows in the notice and the worker e-mails (set by deploy/staging.sh from MAIL_DOMAIN; empty = not set)
   printf '%s' "${PRIVACY_EMAIL:+,PRIVACY_EMAIL=$PRIVACY_EMAIL}${HELLO_EMAIL:+,HELLO_EMAIL=$HELLO_EMAIL}"
+  # the second word the test dialer needs (app/outreach/wiring.py); only deploy/staging.sh exports it
+  printf '%s' "${OUTREACH_TEST_DIALER:+,OUTREACH_TEST_DIALER=$OUTREACH_TEST_DIALER}"
 }
 
 if [ "$what" = "secrets" ]; then

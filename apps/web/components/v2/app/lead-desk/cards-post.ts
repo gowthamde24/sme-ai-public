@@ -7,6 +7,8 @@ export type CardsBody =
   | { op: "meta_pages" }
   | { op: "meta_select"; pageId: string }
   | { op: "meta_disconnect" }
+  | { op: "meta_fetch" }
+  | { op: "meta_outcome" }
   | { op: "indiamart_key"; key: string }
   | { op: "indiamart_disconnect" }
   | { op: "pull" }

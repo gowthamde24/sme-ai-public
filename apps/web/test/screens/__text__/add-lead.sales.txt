@@ -1,5 +1,5 @@
-# Add a lead
-One person who asked about your business. Only the phone number is needed.
+# Add one person
+One person who asked about your business. Only the phone number is needed. [Add leads from a list](/app/tenants/22222222-2222-2222-2222-222222222222/import)
 {role=note} Test mode: your leads stay in this browser and nothing is sent to anyone.
 {label="Add a lead"}
 ## Add a lead

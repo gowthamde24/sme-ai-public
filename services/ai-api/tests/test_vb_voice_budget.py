@@ -7,14 +7,16 @@ from __future__ import annotations
 
 import asyncio
 import dataclasses
+import re
 import uuid
+from pathlib import Path
 from typing import Any
 
 from app.browser_voice.runtime import BrowserVoice
 from app.conversation.fallback import FallbackTts
 from app.conversation.voices import default_config
 from app.today.service import needs_item
-from app.voice.budget import FixedBudget, Hold, RpcVoiceBudget
+from app.voice.budget import PER_CALL, FixedBudget, Hold, RpcVoiceBudget
 from tests.test_dv_browser_voice import arun, until
 from tests.test_nv_voices import CARTESIA_FIRST, Engine, run, speak
 
@@ -100,8 +102,17 @@ def test_the_database_cap_fails_closed_and_gives_back_only_a_real_reservation() 
     assert budget.release(hold, 500) == {"used": 500, "granted": 2000, "day_used": 1100} and up.calls[1] == ("voice_budget_release", {"p_hold": str(uuid.UUID(int=5)), "p_used": 500})
 
 
+def test_a_call_asks_for_all_that_the_database_allows_a_call() -> None:
+    """1 Dec 2026: the code asked for 2,000 after the database's per-call limit was raised to 30,000, so a call in a Cartesia voice fell silent after two or three minutes of speech."""
+    migration = (Path(__file__).resolve().parents[3] / "supabase" / "migrations" / "20261231992740_voice_budget_sponsored.sql").read_text(encoding="utf-8")
+    allowed = int(re.search(r"per_call_chars = (\d+)", migration).group(1))  # type: ignore[union-attr]
+    assert PER_CALL >= allowed == 30_000
+    day = FixedBudget(day_chars=1_500_000, per_call=allowed)
+    assert day.reserve(PER_CALL, "call").granted == allowed
+
+
 def test_the_day_limit_holds_across_calls() -> None:
-    day = FixedBudget(day_chars=20_000)
+    day = FixedBudget(day_chars=20_000, per_call=2000)
     holds = [day.reserve(5000, "call") for _ in range(12)]
     assert [h.granted for h in holds] == [2000] * 10 + [0, 0] and day.used == 20_000, "2,000 a call, 20,000 a day: the 11th call speaks with Sarvam"
     day.release(holds[0], 300)
@@ -115,7 +126,7 @@ async def test_a_phone_call_reserves_after_admission_gives_back_what_it_did_not_
 
     store = FakeStore()
     svc = service(store=store)
-    svc.budget = FixedBudget(day_chars=20_000)
+    svc.budget = FixedBudget(day_chars=20_000, per_call=2000)
     sim, task = await _call(svc, inbound.mint(SECRET, inbound.monotonic(), "CA123"))
     heard = sim.heard
     await until(lambda: bool(heard.marks), 5)
@@ -133,7 +144,7 @@ async def test_a_refused_call_reserves_nothing() -> None:
     from tests.test_ph_inbound import SECRET, FakeStore, _call, service
 
     svc = service(store=FakeStore(), numbers=frozenset({"+919999999999"}))   # the caller is not on the allowed list
-    svc.budget = FixedBudget(day_chars=20_000)
+    svc.budget = FixedBudget(day_chars=20_000, per_call=2000)
     sim, task = await _call(svc, inbound.mint(SECRET, inbound.monotonic(), "CA123"))
     await asyncio.wait_for(task, 10)
     assert svc.budget.used == 0 and svc.budget.released == []
@@ -150,6 +161,6 @@ def test_the_warning_reads_plainly_in_needs_you() -> None:
     row = {"kind": "voice_credits", "id": str(uuid.UUID(int=9)), "customer": "Voice credits", "city": None, "agent": "followup_desk", "ref": "day_80", "at": "2026-11-06T10:00:00Z",
            "amount_paise": None, "target": {"type": "billing", "id": str(uuid.UUID(int=1))}}
     item = needs_item(row)
-    assert item.kind == "voice_credits" and item.customer == "Voice credits" and "80 percent of today's limit" in item.summary and "Sarvam" in item.summary
+    assert item.kind == "voice_credits" and item.customer == "Voice credits" and "80 percent of today's limit" in item.summary and "cannot speak" in item.summary and "Sarvam" not in item.summary
     for ref, words in (("day_100", "reached today's limit"), ("month_80", "80 percent of this month's credits"), ("month_100", "Overage charges apply now")):
         assert words in needs_item({**row, "ref": ref}).summary

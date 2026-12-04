@@ -19,6 +19,7 @@ import type { Health } from "@/lib/public/health";
 import { sitePath, type SiteTarget } from "@/lib/site/paths";
 
 import { SitePage, type SiteActions } from "../SitePage";
+import { hasWaitlist } from "../WaitlistSection";
 import { TalkForm, type TalkWords } from "./TalkForm";
 
 afterEach(cleanup);
@@ -204,7 +205,7 @@ describe("Talk to us", () => {
 
   it("with the form switched off there is no form, no thank-you and no reply time: plain words, WhatsApp and the e-mail address, in every language the page is served in", () => {
     for (const value of ["off", ""]) {
-      vi.stubEnv("WAITLIST", value);
+      vi.stubEnv("TALK_FORM", value);
       for (const lang of SITE_LANGS) {
         const out = html(lang, page("talk-to-us"));
         expect(out, lang).toContain('data-part="talk-closed"');
@@ -219,8 +220,22 @@ describe("Talk to us", () => {
     }
     vi.unstubAllEnvs();
   });
+  it("has its own switch: the early-access form's switch does not open it, and its switch does not open the early-access form; a real form needs the check box's site key", () => {
+    const talk = () => html("en", page("talk-to-us"));
+    vi.stubEnv("WAITLIST", "1");
+    expect(talk()).toContain('data-part="talk-closed"');
+    expect(hasWaitlist(vi.fn())).toBe(true);
+    vi.stubEnv("WAITLIST", "");
+    vi.stubEnv("TALK_FORM", "1");
+    expect(talk()).toContain('data-part="talk-closed"'); // no TURNSTILE_SITE_KEY: nobody would check a sender
+    vi.stubEnv("TURNSTILE_SITE_KEY", "1x00000000000000000000AA");
+    expect(talk()).toContain('id="tk-name"');
+    expect(talk()).not.toContain('data-part="talk-closed"');
+    expect(hasWaitlist(vi.fn())).toBe(false);
+    vi.unstubAllEnvs();
+  });
   it("is plain labelled fields: name, phone or e-mail, kind of business, a good time, what you sell, the consent box; no sentence form", () => {
-    vi.stubEnv("WAITLIST", "mock"); // the form is drawn only where it can store (or in review's mock mode)
+    vi.stubEnv("TALK_FORM", "mock"); // the form is drawn only where it can store (or in review's mock mode)
     const out = html("en", page("talk-to-us"));
     vi.unstubAllEnvs();
     for (const id of ["tk-name", "tk-contact", "tk-type", "tk-time", "tk-what"]) expect(out).toContain(`id="${id}"`);

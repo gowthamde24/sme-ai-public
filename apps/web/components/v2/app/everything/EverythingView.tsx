@@ -15,8 +15,21 @@ type W = Readonly<Record<string, string>>;
  * "Everything it did" (app v4 part 8): the merged timeline, filter chips by kind (with their counts), and Undo only on a row whose action the API says can be undone. A source that could not be read is said in words ("Not shown yet"),
  * never left out silently and never guessed. The words of a row are the page's own, filled with the API's own names and summaries.
  */
-export function EverythingView({ entries, words, base, lang, missing, example }: { entries: readonly Entry[]; words: W; base: string; lang: string; missing: readonly Kind[]; example: boolean }) {
+export function EverythingView({ entries: first, words, base, lang, missing, example, cursors: firstCursors = {}, older }: { entries: readonly Entry[]; words: W; base: string; lang: string; missing: readonly Kind[]; example: boolean; /** where the next older page of each kind starts (the API's cursors); none = nothing older */ cursors?: Partial<Record<Kind, string>>; /** Show older (a server action); absent = no paging */ older?: (cursors: Partial<Record<Kind, string>>) => Promise<{ ok: true; entries: Entry[]; cursors: Partial<Record<Kind, string>>; missing: Kind[] } | { ok: false; error: string }> }) {
   const w = (k: string, vars?: Record<string, string>) => fill(words[k] ?? k, vars);
+  const [more, setMore] = React.useState<{ entries: Entry[]; cursors: Partial<Record<Kind, string>>; failed: boolean; ended: boolean }>({ entries: [], cursors: firstCursors, failed: false, ended: false });
+  const [loading, setLoading] = React.useState(false);
+  const seen = new Set(first.map((e) => e.id));
+  const entries = [...first, ...more.entries.filter((e) => !seen.has(e.id))];
+  const hasOlder = !!older && !more.ended && Object.keys(more.cursors).length > 0;
+  const showOlder = async () => {
+    if (!older || loading) return;
+    setLoading(true);
+    const out = await older(more.cursors).catch(() => ({ ok: false as const, error: "down" }));
+    setLoading(false);
+    if (!out.ok) return setMore((m) => ({ ...m, failed: true }));
+    setMore((m) => ({ entries: [...m.entries, ...out.entries], cursors: out.cursors, failed: out.missing.length > 0, ended: Object.keys(out.cursors).length === 0 }));
+  };
   const [kind, setKind] = React.useState<Kind | null>(null);
   const [gone, setGone] = React.useState<Record<string, "done" | "expired" | "error">>({});
   const [busy, setBusy] = React.useState<string | null>(null);
@@ -91,6 +104,16 @@ export function EverythingView({ entries, words, base, lang, missing, example }:
           })}
         </ol>
       )}
+      {hasOlder ? (
+        <div className="flex flex-col items-start gap-2" data-part="older">
+          <button type="button" disabled={loading} onClick={() => void showOlder()} className="inline-flex min-h-11 items-center rounded-md border border-edge bg-surface px-4 text-sm font-semibold hover:bg-surface-2 disabled:opacity-60">
+            {loading ? w("ev.older.busy") : w("ev.older")}
+          </button>
+          {more.failed ? <p role="alert" className="m-0 text-sm font-semibold text-amber-text">{w("ev.older.err")}</p> : null}
+        </div>
+      ) : older && more.ended ? (
+        <p className="m-0 text-sm text-muted" data-part="older-end">{w("ev.older.end")}</p>
+      ) : null}
     </section>
   );
 }

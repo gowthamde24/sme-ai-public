@@ -18,7 +18,7 @@ import { overall, type Health } from "@/lib/public/health";
 import { startEntry } from "@/lib/site/entry";
 import { ADDRESSES } from "@/lib/site/business";
 import { siteWhatsappHref } from "@/lib/site/whatsapp";
-import { waitlistMode } from "@/lib/waitlist/mode";
+import { talkMode } from "@/lib/public/talk-mode";
 import { sitePath } from "@/lib/site/paths";
 import { PUBLIC_PLANS, rupees, type PublicPlan } from "@/lib/site/plans";
 
@@ -252,12 +252,12 @@ export function RulesPage({ t, p, kind }: { t: SiteT; p: PubT; kind: "aup" | "re
 }
 
 /**
- * Talk to us / Book a demo (approved mock). The form is shown only where what it takes is stored (or in `mock` mode, for review): with the switch off (lib/waitlist/mode.ts) the page says so in plain words and gives the two
+ * Talk to us / Book a demo (approved mock). The form is shown only where what it takes is stored (or in `mock` mode, for review): with its switch off (`TALK_FORM`, lib/public/talk-mode.ts) the page says so in plain words and gives the two
  * ways that do reach us, WhatsApp and e-mail. No "thank you" and no reply time is promised there.
  */
 export function TalkPage({ t, p, lang, action }: { t: SiteT; p: PubT; lang: SiteLang; action: TalkAction | undefined }) {
   const v = pubVars();
-  const open = action !== undefined && waitlistMode() !== "off";
+  const open = action !== undefined && talkMode() !== "off";
   const words: TalkWords = {
     name: p("pub.talk.name"), contact: p("pub.talk.contact"), type: p("pub.talk.type"), choose: p("pub.talk.type.choose"), time: p("pub.talk.time"), what: p("pub.talk.what"), consent: p("pub.talk.consent"), callOk: p("pub.talk.callok"), privacy: p("pub.talk.privacy"), submit: p("pub.talk.submit"), note: p("pub.talk.note"),
     okTitle: p("pub.talk.ok.t"), okBody: p("pub.talk.ok.d", v), errName: p("pub.talk.err.name"), errContact: p("pub.talk.err.contact"), errConsent: p("pub.talk.err.consent"), errRate: p("pub.talk.err.rate"), errCheck: p("pub.talk.err.check"), errGeneric: p("pub.talk.err.generic", v), errBusy: p("pub.talk.err.busy", v), okRef: p("pub.talk.ok.ref"),

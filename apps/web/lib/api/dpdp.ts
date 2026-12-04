@@ -90,10 +90,20 @@ export async function putMarketingConsent(token: string, given: boolean, via: Co
   return parseConsents(await apiRequest("/v1/me/consents/marketing", token, { method: "PUT", body: JSON.stringify({ given, via }) }));
 }
 
-export async function postGrievance(input: GrievanceInput, grievanceId: string): Promise<GrievanceResult> {
+/**
+ * A grievance. The route is public (a legal channel: it must always be reachable); a signed-in person's own session goes with it, which gives them their own hourly allowance (contract-dpdp.md, "Limits of the three public forms"). A session
+ * the API does not accept (401) must not lose the complaint: it is sent once more without it, as anybody may. The same grievance id both times, so it is stored once.
+ */
+export async function postGrievance(input: GrievanceInput, grievanceId: string, accessToken: string): Promise<GrievanceResult> {
   if (!(GRIEVANCE_KINDS as readonly string[]).includes(input.kind)) return { ok: false, error: "invalid" };
   try {
-    const out = rec(await apiPublicRequest("/v1/privacy/grievance", { method: "POST", body: { grievance_id: grievanceId, name: input.name, contact: input.contact, kind: input.kind, details: input.details, language: input.language, captcha_token: null } }), "grievance");
+    const body = { grievance_id: grievanceId, name: input.name, contact: input.contact, kind: input.kind, details: input.details, language: input.language, captcha_token: null };
+    const send = (headers?: Record<string, string>): Promise<unknown> => apiPublicRequest("/v1/privacy/grievance", { method: "POST", body, ...(headers ? { headers } : {}) });
+    const answer = await send({ Authorization: `Bearer ${accessToken}` }).catch((error: unknown) => {
+      if (error instanceof ApiRequestError && error.status === 401) return send();
+      throw error;
+    });
+    const out = rec(answer, "grievance");
     const days = int(out.answer_within_days, "answer_within_days", 1, 365);
     const ref = str(out.reference, "reference", 40);
     if (!/^GR-\d{4}-\d{6}$/.test(ref)) bad("reference");

@@ -15,10 +15,10 @@ import { refuseWhy } from "@/lib/calls/view";
 import { CallingRules } from "@/components/v2/app/calls/panel/CallingRules";
 import { practiceEmployees } from "@/lib/employees/practice";
 import { HearItYourself } from "@/components/v2/app/calls/panel/Lazy";
-import { browserVoice, callsPanel, jobsScreens, teachScreens, testCallScreens } from "@/lib/screens/flag";
+import { browserVoice, callSearchScreens, callsPanel, jobsScreens, teachScreens, testCallScreens } from "@/lib/screens/flag";
 
 import { hangUpCallAction } from "./actions";
-import { approveCallQuoteAction, whisperCallAction } from "./v6-actions";
+import { approveCallQuoteAction, reportComplaintAction, whisperCallAction } from "./v6-actions";
 import { teachAction, undoTeachAction } from "../teach-actions";
 
 /** The moment the page is drawn (ms), read once, so every "today" on it agrees. */
@@ -52,7 +52,7 @@ export async function CallsV6Page(o: { token: string; tenantId: string; role: st
   const panel = callsPanel();
   const hear = panel && writer && browserVoice();
   const practising = hear ? await practiceEmployees(token, tenantId) : [];
-  const words = wordsFor(lang, ["calls6.", "calling.rules.", "ph.", "oc.", "outcome.cat.", "outcome.result.", "dst.teach", "today.err.", ...(simple ? ["jobs.pg.calls."] : []), ...(panel ? ["cpn.hear."] : []), ...(hear ? ["pr.", ...TALK_WORDS, "tt.practice."] : [])], ["dta.btn.working", ...(simple ? ["jobs.pg.more"] : [])]);
+  const words = wordsFor(lang, ["calls6.", "cpl.", "cb.", "calling.rules.", "ph.", "oc.", "outcome.cat.", "outcome.result.", "dst.teach", "today.err.", ...(simple ? ["jobs.pg.calls."] : []), ...(panel ? ["cpn.hear."] : []), ...(hear ? ["pr.", ...TALK_WORDS, "tt.practice."] : [])], ["cs.open", "li.reload", "dta.btn.working", "lsrc.copy", "lsrc.copied", ...(simple ? ["jobs.pg.more"] : [])]);
   const now = clock();
   const why = (reason: string | null) => words[`ph.why.${refuseWhy(reason)}`] ?? "";
   // the tabs' counts come with the list; an API without the counts route (404) or one that cannot be read leaves the tabs out and the plain list stays
@@ -118,6 +118,7 @@ export async function CallsV6Page(o: { token: string; tenantId: string; role: st
       canRead={writer}
       teach={writer && teachScreens() !== "off" ? { save: teachAction.bind(null, tenantId), undo: undoTeachAction.bind(null, tenantId) } : null}
       approve={writer ? approveCallQuoteAction.bind(null, tenantId) : null}
+      complaint={writer && call ? reportComplaintAction.bind(null, tenantId, call.id) : null}
       liveControls={liveControls}
       help={helpTipFor(lang, base, "calls", true)}
       testHref={owner && testCallScreens() ? `${base}/calls?test=1` : null}
@@ -125,6 +126,7 @@ export async function CallsV6Page(o: { token: string; tenantId: string; role: st
       repoll={anyLive && !cursor ? <Repoll seconds={page?.pollAfterS ?? 5} /> : null}
       simple={simple}
       counts={counts}
+      searchInside={writer && callSearchScreens() ? `${base}/calls/search` : null}
     />
   );
 }

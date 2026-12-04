@@ -39,9 +39,13 @@ class ConnectorVault:
     def get(self, tenant_id: uuid.UUID, kind: str) -> dict[str, Any] | None:
         """The stored value, or None when there is none or it cannot be read (a closed outcome; the reason is never carried)."""
         try:
-            raw = self._store.access(secret_name(tenant_id, kind))
+            return self.read(tenant_id, kind)
         except SecretStoreError:
             return None
+
+    def read(self, tenant_id: uuid.UUID, kind: str) -> dict[str, Any] | None:
+        """As `get`, but a store that cannot be asked raises SecretStoreError: None then means there really is no value."""
+        raw = self._store.access(secret_name(tenant_id, kind))
         if not raw:
             return None
         try:

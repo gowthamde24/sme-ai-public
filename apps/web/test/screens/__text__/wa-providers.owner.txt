@@ -1,0 +1,61 @@
+[Back to WhatsApp](/app/tenants/22222222-2222-2222-2222-222222222222/integrations/whatsapp)
+# WhatsApp providers
+Already run WhatsApp on Interakt or AiSensy? Connect that account here. Sample providers. Nothing here is real and nothing can be changed. We send only approved templates through your provider, and your provider bills you. Everything else is the same as our own sending: permission, STOP, do-not-call, limits, and your OK for anything about money.
+-
+{label="InteraktConnectedKey ending a1b2"}
+## Interakt Connected Key ending a1b2
+Needs the Growth plan or above for the API; incoming messages need Advanced.
+- ✓ Sends approved templates
+- – Does not show your customers' replies
+- – Does not show delivered and read
+The key is saved but not checked yet, and sending through this provider is not switched on yet.
+-
+<checkbox label="I have turned off Interakt's own auto-replies and chatbots, so two assistants do not answer one customer." disabled checked>
+I have turned off Interakt's own auto-replies and chatbots, so two assistants do not answer one customer.
+-
+<checkbox label="I have pasted the webhook address in Interakt." disabled>
+I have pasted the webhook address in Interakt.
+form:
+API key
+<password label="API key" disabled autocomplete=off>
+From Interakt: Developer Settings. Needs a plan that has the API (not Starter). The key is saved once and never shown again. Webhook secret (to see replies)
+<password label="Webhook secret (to see replies)" disabled autocomplete=off>
+Optional. Interakt shows incoming messages only on its Advanced plan or above.
+[button type=submit disabled: Replace the key]
+### Send a test message to yourself
+One approved template goes to your own verified phone number, nobody else.
+<text label="Template name" disabled placeholder="Template name">
+<select label="Language" disabled>
+  options: en* | hi | te | kn | ta | mr
+[button type=button disabled: Send test]
+### Webhook address for Interakt
+https://api.example.invalid/v1/webhooks/interakt/sample-token-0000
+[button type=button: Copy]
+Paste this in Interakt, Developer Settings, with your webhook secret. Keep it private. Removing deletes the key. Sending through this provider stops at once, and messages waiting are marked as not sent.
+[button type=button disabled: Remove this connection]
+-
+{label="AiSensyNot connected"}
+## AiSensy Not connected
+Sending only: replies to your customers are not seen here.
+- ✓ Sends approved templates
+- – Does not show your customers' replies
+- – Does not show delivered and read
+AiSensy is sending only: we do not see your customers' replies or whether a message was delivered.
+form:
+API key
+<password label="API key" disabled autocomplete=off>
+From AiSensy: Developer, then API Campaign key. The key is saved once and never shown again.
+legend: Your Live API campaigns
+In AiSensy, make an API campaign for each approved template we may use and set it Live. Write the template and its campaign name here.
+<text label="Template 1" disabled placeholder="Template 1">
+<text label="Campaign name 1" disabled placeholder="Campaign name 1">
+[button type=button disabled: Add another template]
+[button type=submit disabled: Connect]
+-
+{label="WatiComing soon"}
+## Wati Coming soon
+Tell us which one you use: [hello@stack19.com](mailto:hello@stack19.com?subject=Which%20WhatsApp%20provider%20I%20use)
+-
+{label="GupshupComing soon"}
+## Gupshup Coming soon
+Tell us which one you use: [hello@stack19.com](mailto:hello@stack19.com?subject=Which%20WhatsApp%20provider%20I%20use)

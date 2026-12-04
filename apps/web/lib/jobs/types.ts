@@ -35,8 +35,13 @@ export type Job = {
   planGate: PlanGate | null;
   /** How this job sounds to customers: the language, the voice (its first name) and the number it calls or writes from. Each may be missing (the shop's own); null = the API says nothing (older answer). A named job shows them as chips. */
   speaks?: JobSpeaks | null;
+  /** Who has the job (C1, 2 Dec): the AI employee's id, or null = the main assistant; absent = an older API. `assignId` is the id `POST /assign` takes for a job (its jobs_meta row); null = the job has no such row yet, absent = an older API. */
+  employeeId?: string | null;
+  assignId?: string | null;
   /** The staging preview ("my business") drew this from the sample data because the API route is not there yet (lib/screens/preview.ts); never set otherwise. */
   sample?: true;
+  /** C1's jobs/week: the last seven days' calls and visits for this job (null = it has no such thing); absent = the numbers could not be read. */
+  week?: { calls: number | null; visits: number | null };
 };
 /** `voice` is the catalogue id, `voiceName` its first name ("Ramya"; the chip shows the name). The number is only ever the shop's. */
 export type JobSpeaks = { language: string | null; voice: string | null; voiceName: string | null; number: string | null };

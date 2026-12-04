@@ -1,4 +1,4 @@
--- Meta lead form consent (migration 20261231940000): the per-lead evidence, the grant when the box is ticked, "ask first" otherwise, replays change nothing.
+-- Meta lead form consent (migrations 20261231940000, 950000, 993400, 993900, 994300): the per-lead evidence, the grant when the box is ticked, "ask first" otherwise, replays change nothing.
 begin;
 select no_plan();
 select tests.seed_two_tenants();
@@ -18,25 +18,28 @@ select pg_temp.val('a_owner', format($q$select public.lead_source_create(%L, %L,
 select is(pg_temp.w(format($q$select public.scheduler_lead_intake_live(%L, '[{"name": "Ticked Lead", "phone": "+919822220001", "external_id": "5551"}, {"name": "Unticked Lead", "phone": "+919822220002", "external_id": "5552"}, {"name": "No Box Lead", "phone": "+919822220003", "external_id": "5553"}]'::jsonb)::text$q$, pg_temp.h('meta-token')))::jsonb ->> 'status', 'received', 'A1 three Meta leads arrive');
 select is((select count(*)::int from public.contacts where tenant_id = tests.tid('a') and full_name in ('Ticked Lead', 'Unticked Lead', 'No Box Lead') and phone_consent = 'unknown' and whatsapp_consent = 'unknown'), 3, 'A2 none of them has consent from the arrival itself (a Meta source has no confirmation)');
 
--- B. ticked
-select is(pg_temp.w(format($q$select public.scheduler_lead_meta_consent(%L, '[{"leadgen_id": "5551", "form_id": "77", "disclaimer": "Contact consent. I agree that Stack19 may call or WhatsApp me about my enquiry.", "box_text": "I agree that Stack19 may call or WhatsApp me about my enquiry.", "checkbox_key": "contact_consent", "ticked": true}]'::jsonb)::text$q$, pg_temp.h('meta-token')))::jsonb ->> 'granted', '1', 'B1 a ticked box: consent granted');
+-- B. ticked (the consent travels with the row through the live door; the older worker door is gone, migration 20261231994300)
+create function pg_temp.say(p_phone text, p_name text, p_ext text, p_consent jsonb) returns text language sql as $$
+  select pg_temp.w(format($q$select public.scheduler_lead_intake_live(%L, jsonb_build_array(jsonb_build_object('name', %L, 'phone', %L, 'external_id', %L, 'consent', %L::jsonb)))::text$q$, pg_temp.h('meta-token'), p_name, p_phone, p_ext, p_consent::text)) $$;
+select is(pg_temp.say('+919822220001', 'Ticked Lead', '5551', '{"form_id": "77", "disclaimer": "Contact consent. I agree that Stack19 may call or WhatsApp me about my enquiry.", "box_text": "I agree that Stack19 may call or WhatsApp me about my enquiry.", "checkbox_key": "contact_consent", "ticked": true}')::jsonb ->> 'status', 'received', 'B1 a ticked box arrives');
 select is((select phone_consent::text || ',' || whatsapp_consent::text from public.contacts where tenant_id = tests.tid('a') and full_name = 'Ticked Lead'), 'granted,granted', 'B2 ... for the phone and for WhatsApp');
 select is((select count(*)::int from public.consent_events e join public.contacts c on c.id = e.contact_id where c.full_name = 'Ticked Lead' and e.event_type = 'granted' and e.basis = 'explicit_consent' and e.evidence_type = 'web_form' and e.evidence_ref = 'meta_form:77-5551'), 2, 'B3 ... in the ledger, with the form and the lead as the evidence reference');
 select is((select ticked::text || '|' || checkbox_key || '|' || form_id || '|' || leadgen_id from public.lead_consent_evidence where tenant_id = tests.tid('a') and leadgen_id = '5551'), 'true|contact_consent|77|5551', 'B4 the evidence row holds the form, the key, the answer');
 select ok((select disclaimer_text from public.lead_consent_evidence where leadgen_id = '5551') like '%call or WhatsApp me%', 'B5 ... and the wording the form showed');
-select is(pg_temp.w(format($q$select public.scheduler_lead_meta_consent(%L, '[{"leadgen_id": "5551", "form_id": "77", "disclaimer": "x", "checkbox_key": "contact_consent", "ticked": true}]'::jsonb)::text$q$, pg_temp.h('meta-token')))::jsonb ->> 'recorded', '0', 'B6 a replay records nothing');
+select is(pg_temp.say('+919822220001', 'Ticked Lead', '5551', '{"form_id": "77", "disclaimer": "x", "box_text": "You may call me.", "checkbox_key": "contact_consent", "ticked": true}')::jsonb -> 'counts' ->> 'already_imported', '1', 'B6 a replay is an already-imported lead');
 select is((select count(*)::int from public.consent_events e join public.contacts c on c.id = e.contact_id where c.full_name = 'Ticked Lead'), 2, 'B7 ... and adds no ledger event');
 
 -- C. not ticked, or no box on the form: ask first
-select is(pg_temp.w(format($q$select public.scheduler_lead_meta_consent(%L, '[{"leadgen_id": "5552", "form_id": "77", "disclaimer": "Contact consent", "checkbox_key": "contact_consent", "ticked": false}, {"leadgen_id": "5553", "form_id": "66"}]'::jsonb)::text$q$, pg_temp.h('meta-token')))::jsonb ->> 'ask_first', '2', 'C1 an unticked box and a form without a box: both stay ask-first');
+select pg_temp.say('+919822220002', 'Unticked Lead', '5552', '{"form_id": "77", "disclaimer": "Contact consent", "checkbox_key": "contact_consent", "ticked": false}');
+select pg_temp.say('+919822220003', 'No Box Lead', '5553', '{"form_id": "66"}');
 select is((select count(*)::int from public.contacts where tenant_id = tests.tid('a') and full_name in ('Unticked Lead', 'No Box Lead') and phone_consent = 'unknown' and whatsapp_consent = 'unknown'), 2, 'C2 their consent is untouched');
 select is((select string_agg(coalesce(ticked::text, 'none'), ',' order by leadgen_id) from public.lead_consent_evidence where leadgen_id in ('5552', '5553')), 'false,none', 'C3 the evidence says false and none');
 select is((select count(*)::int from public.consent_events e join public.contacts c on c.id = e.contact_id where c.full_name in ('Unticked Lead', 'No Box Lead')), 0, 'C4 no ledger event for them');
 
 -- D. who may call it, who may read the evidence
-select is(pg_temp.w(format($q$select public.scheduler_lead_meta_consent(%L, '[{"leadgen_id": "5551", "form_id": "77"}]'::jsonb)::text$q$, pg_temp.h('no-such-token')))::jsonb ->> 'status', 'unknown', 'D1 an unknown address answers unknown');
-select is(pg_temp.val('a_owner', format($q$select public.scheduler_lead_meta_consent(%L, '[{"leadgen_id": "5551", "form_id": "77"}]'::jsonb)::text$q$, pg_temp.h('meta-token'))), 'ERR:42501', 'D2 only the worker account calls it');
-select is(pg_temp.w(format($q$select public.scheduler_lead_meta_consent(%L, '[]'::jsonb)::text$q$, pg_temp.h('meta-token'))), 'ERR:22023', 'D3 an empty list is invalid');
+select is(pg_temp.w(format($q$select public.scheduler_lead_intake_live(%L, '[{"name": "Nobody", "phone": "+919822220004", "external_id": "5554"}]'::jsonb)::text$q$, pg_temp.h('no-such-token')))::jsonb ->> 'status', 'unknown', 'D1 an unknown address answers unknown');
+select is(pg_temp.val('a_owner', format($q$select public.scheduler_lead_intake_live(%L, '[{"name": "Nobody", "phone": "+919822220004", "external_id": "5554"}]'::jsonb)::text$q$, pg_temp.h('meta-token'))), 'ERR:42501', 'D2 only the worker account calls it');
+select hasnt_function('public', 'scheduler_lead_meta_consent', 'D3 the older consent door is gone');
 select is(pg_temp.val('a_owner', $q$select count(*)::text from public.lead_consent_evidence$q$), '3', 'D4 the Owner reads the evidence');
 select is(pg_temp.val('a_sales', $q$select count(*)::text from public.lead_consent_evidence$q$), '3', 'D5 Sales reads it too');
 select is(pg_temp.val('a_viewer', $q$select count(*)::text from public.lead_consent_evidence$q$), '0', 'D6 a Viewer does not');
@@ -74,7 +77,7 @@ select is((select string_agg(c.full_name || '=' || l.is_test::text, ',' order by
 select is(pg_temp.val('a_owner', format($q$select (s ->> 'leads') from jsonb_array_elements(public.outreach_report(%L, (now() at time zone 'Asia/Kolkata')::date, (now() at time zone 'Asia/Kolkata')::date) -> 'by_source') s where s ->> 'source' = 'meta_lead_ads'$q$, tests.tid('a'))), '7', 'G6 the report counts the seven real Meta leads and leaves the test one out');
 
 -- wording that never mentions a call (30 Nov 2026), after the counts above
-select pg_temp.w(format($q$select public.scheduler_lead_intake_live(%L, '[{"name": "Arrival Vague", "phone": "+919822220019", "external_id": "7009", "consent": {"form_id": "77", "checkbox_key": "contact_consent", "ticked": true, "disclaimer": "Contact consent. I agree.", "leadgen_id": "7009"}}]'::jsonb)::text$q$, pg_temp.h('meta-token')));
+select pg_temp.w(format($q$select public.scheduler_lead_intake_live(%L, '[{"name": "Arrival Vague", "phone": "+919822220019", "external_id": "7009", "consent": {"form_id": "77", "checkbox_key": "contact_consent", "ticked": true, "disclaimer": "Contact consent. I agree.", "box_text": "I agree.", "leadgen_id": "7009"}}]'::jsonb)::text$q$, pg_temp.h('meta-token')));
 select is((select whatsapp_consent::text || '/' || phone_consent::text from public.contacts where tenant_id = tests.tid('a') and full_name = 'Arrival Vague'), 'granted/unknown', 'E10 a ticked box whose words never mention a call gives no agreement to be phoned');
 select pg_temp.w(format($q$select public.scheduler_lead_intake_live(%L, '[{"name": "Arrival Paragraph", "phone": "+919822220020", "external_id": "7010", "consent": {"form_id": "77", "checkbox_key": "contact_consent", "ticked": true, "disclaimer": "Contact consent. We may call you about offers. I accept the terms.", "box_text": "I accept the terms.", "leadgen_id": "7010"}}]'::jsonb)::text$q$, pg_temp.h('meta-token')));
 select is((select whatsapp_consent::text || '/' || phone_consent::text from public.contacts where tenant_id = tests.tid('a') and full_name = 'Arrival Paragraph'), 'granted/unknown', 'E11 a paragraph that mentions a call does not make a ticked box say so');

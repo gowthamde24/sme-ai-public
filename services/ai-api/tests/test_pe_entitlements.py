@@ -55,7 +55,8 @@ def test_a_lead_desk_workspace_has_the_lead_finder_with_one_free_search_a_month(
     avail = client.get(f"{URL}/lead-finder/availability", headers=auth("a_owner")).json()
     assert avail["available"] is True and avail["access"] == "available" and avail["reason"] == "ok"
     assert avail["searches_per_month"] == 1 and avail["searches_left_this_month"] == 1
-    assert avail["upgrade"] == {"to": "ai_workforce", "note": "More searches are part of AI Workforce.", "href": "/plans"}
+    assert avail["upgrade"] == {"to": "ai_workforce", "note": "Buying more searches is not switched on yet.", "href": "/plans"}
+    assert avail["extra_search_buyable"] is False   # paying for an extra search is not switched on
     planned = client.post(f"{URL}/lead-finder/plan", json={"text": "find new retailers in Jayanagar"}, headers=auth("a_owner"))
     assert planned.status_code == 201, planned.text
     assert client.post(f"{URL}/lead-finder/searches/{planned.json()['id']}/approve", headers=auth("a_owner")).status_code == 200
@@ -97,7 +98,8 @@ def test_in_the_chat_a_lead_desk_workspace_gets_the_plan_card_and_after_its_free
     again = events(turn(client, text, message=uuid.uuid4()))
     cards = [d["card"] for n, d in again if n == "work_card"]
     assert len(cards) == 1 and cards[0]["kind"] == "cant_do" and cards[0]["reason"] == "not_in_plan" and cards[0]["upgrade_to"] == "ai_workforce" and cards[0]["screen"]["href"] == "/plans"
-    assert ("AI Workforce" in text_of(again)) and "lead_finder" not in [n for n, _ in again]
+    said = text_of(again)   # the plain limit sentence, in the language asked: no old plan name, no price, nothing to buy
+    assert "Prospects" in said and "AI Workforce" not in said and "lead_finder" not in [n for n, _ in again]
     assert llm.requests == [] and len(repo.searches_rows) == 1, "no model call, no second search"
 
 

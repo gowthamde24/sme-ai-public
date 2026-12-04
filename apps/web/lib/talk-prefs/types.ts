@@ -6,7 +6,8 @@ export const TALK_LANGS = ["te", "kn", "hi", "en"] as const;
 export type TalkLang = (typeof TALK_LANGS)[number];
 export const isTalkLang = (v: unknown): v is TalkLang => (TALK_LANGS as readonly unknown[]).includes(v);
 
-export const STYLES = ["friendly", "respectful", "very_formal", "short_direct"] as const;
+// the four of owner-talk-prefs.md, then the five more of voice-styles.md (C1, 2 Dec 2026: `quick`, `professional`, `calm_caring`, `cheerful`, `confident`; the route `me/assistant-style` has all seven of the customers' styles)
+export const STYLES = ["friendly", "respectful", "very_formal", "short_direct", "quick", "professional", "calm_caring", "cheerful", "confident"] as const;
 export const ADDRESSES = ["by_name", "garu", "sir_madam", "anna_akka"] as const;
 export const WORDS = ["pure", "mix", "more_english"] as const;
 export const SPEEDS = ["slower", "normal", "faster"] as const;

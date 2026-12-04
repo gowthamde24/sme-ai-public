@@ -10,14 +10,18 @@ import type { TimelineItem } from "@/lib/api/customer-timeline";
 import { callsHref, type CallsQuery } from "@/lib/calls/filter";
 import { clockShort } from "@/lib/calls/format";
 import { outcomeCard } from "@/lib/calls/outcome-card";
-import { callSentence, callStatus, sentenceText } from "@/lib/calls/status";
+import { callSentence, callStatus, pillTone, sentenceText } from "@/lib/calls/status";
 import { callerNamed, refuseWhy } from "@/lib/calls/view";
 
 import { makeT, type Words } from "../../words";
+import { CallBackBox } from "../CallBackBox";
 import { PanelIslands } from "./Lazy";
+import type { ReportComplaint } from "./ComplaintBox";
 import type { LiveControlsProps } from "./LiveControls";
 
 export type CallPanelProps = {
+  /** the person's language (the date of the number's expiry is written in it) */
+  lang?: string;
   words: Words;
   base: string;
   query: CallsQuery;
@@ -27,16 +31,17 @@ export type CallPanelProps = {
   language: string | null;
   canRead: boolean;
   teach: TeachActions | null;
+  complaint?: ReportComplaint | null;
   approve: ((quoteId: string, type: string) => Promise<DecisionResult>) | null;
   liveControls: Omit<LiveControlsProps, "words"> | null;
 };
 
 /**
  * The right panel of the Calls page for one call (approved mock): the name, "Incoming · 9:42 · 4:12 · Telugu" under it and the status pill at the right; "Summary:" and the words (the owner's correction first); then, in one lazy chunk (PanelIslands), the outcome card
- * (a quote: ₹24,500 with Change and Approve), the recording player, the transcript as bubbles with "Teach this" under each line the ASSISTANT said, and Call back, WhatsApp, Open customer. A live call gets the live panel: the circle, the clock, what is being said,
+ * (a quote: ₹24,500 with Change and Approve), the transcript as bubbles with "Teach this" under each line the ASSISTANT said, and WhatsApp, Open customer. A live call gets the live panel: the circle, the clock, what is being said,
  * Listen, Whisper, Take over and End. The transcript is the Owner's and Admin's (Sales sees a sentence saying so).
  */
-export function CallPanel({ words, base, query, call, timeline, when, language, canRead, teach, approve, liveControls }: CallPanelProps) {
+export function CallPanel({ lang = "en", words, base, query, call, timeline, when, language, canRead, teach, approve, liveControls, complaint = null }: CallPanelProps) {
   const t = makeT(words);
   const name = call.who || t("ph.dir.inbound");
   const status = callStatus(call);
@@ -61,7 +66,7 @@ export function CallPanel({ words, base, query, call, timeline, when, language, 
           <h2 className="m-0 text-[17px] font-bold leading-tight [overflow-wrap:anywhere]">{name}</h2>
           <p className="m-0 mt-0.5 text-[12.5px] text-muted">{meta}</p>
         </div>
-        <StatusPill status={status}>{t(`calls6.st.${status}`)}</StatusPill>
+        <StatusPill status={pillTone(status, call.outcomeCode)}>{t(`calls6.st.${status}`)}</StatusPill>
       </header>
       {call.live ? (
         <p className="m-0 border-b border-line px-[18px] py-3 font-display text-3xl font-bold tabular-nums text-ink" data-part="call-clock">
@@ -80,6 +85,11 @@ export function CallPanel({ words, base, query, call, timeline, when, language, 
           {call.correction?.summary ? <p className="m-0 text-xs font-bold text-brand-text">{t("ph.yours")}</p> : null}
         </section>
       )}
+      {!call.live && call.callBack !== undefined ? (
+        <section aria-label={t("cb.t")} className="flex flex-col gap-1.5 border-b border-line px-[18px] py-3.5" data-part="call-callback">
+          <CallBackBox words={words} value={call.callBack} todo={call.direction === "inbound" && status === "asked_person" && call.outcomeCode !== "asked_person_done"} lang={lang} />
+        </section>
+      ) : null}
       <PanelIslands
         words={words}
         base={base}
@@ -87,14 +97,14 @@ export function CallPanel({ words, base, query, call, timeline, when, language, 
         live={call.live}
         speaker={speaker}
         language={call.language}
-        lines={call.live && lines ? lines.slice(-8) : lines}
+        lines={lines}
         canRead={canRead}
         whenText={visitAt ? when(visitAt) : null}
         outcome={card}
         leadId={call.leadId}
         approve={approve}
         teach={teach}
-        seconds={call.durationS ?? call.elapsedS}
+        complaint={complaint}
         liveControls={liveControls}
       />
     </aside>

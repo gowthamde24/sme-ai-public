@@ -1,5 +1,7 @@
 "use client";
 
+import { EnhanceBox } from "./EnhanceBox";
+import type { EnhanceReply } from "@/lib/api/enhance";
 import { DictInput, DictTextarea } from "../voice-input/Dictatable";
 import * as React from "react";
 
@@ -28,7 +30,7 @@ const toBase64 = (blob: Blob): Promise<string> =>
  * voice note up to 2 minutes) which first shows "Here is what I understood", editable, saved only when the person says so (add to my notes, or replace); "Try it", which answers a customer's question from the saved notes and says when it would wait for the owner;
  * and the earlier versions, any of which can be brought back as a NEW version. Read by every member, changed by the Owner and Admins only (the screen is read-only for others). Calls go to this app's own route (`endpoint`), never the API.
  */
-export function AboutBusiness({ words, initial, endpoint, canEdit, lang, sourcesHref, post: given }: { words?: Words; initial: ContextState; endpoint: string; canEdit: boolean; lang: string; sourcesHref: string; post?: Post }) {
+export function AboutBusiness({ words, initial, endpoint, canEdit, lang, sourcesHref, post: given, enhance }: { words?: Words; initial: ContextState; endpoint: string; canEdit: boolean; lang: string; sourcesHref: string; post?: Post; /** "Make it better" under the pasted words (Owner, Admin); absent = no button */ enhance?: (language: string, text: string) => Promise<EnhanceReply> }) {
   const t = makeT(words);
   const post = React.useMemo(() => given ?? makePost(endpoint), [given, endpoint]);
   const [notes, setNotes] = React.useState(initial.notes);
@@ -256,6 +258,7 @@ export function AboutBusiness({ words, initial, endpoint, canEdit, lang, sources
           {add === "paste" && !preview ? (
             <div className="flex flex-col gap-2">
               <textarea aria-label={t("ctx.add.paste")} value={pasted} onChange={(e) => setPasted(e.target.value)} rows={5} maxLength={NOTES_MAX} placeholder={t("ctx.add.paste.ph")} className={fieldTextarea} />
+              {enhance && words ? <EnhanceBox words={words} text={pasted} defaultLang={lang} enhance={enhance} onUse={setPasted} /> : null}
               <div><button type="button" className={btnMain} disabled={reading || !pasted.trim()} onClick={() => void readPaste()}>{reading ? t("ctx.add.reading") : t("ctx.add.read")}</button></div>
             </div>
           ) : null}

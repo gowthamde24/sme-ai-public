@@ -37,11 +37,11 @@ export async function changeMarketing(token: string, given: boolean, via: Consen
   }
 }
 
-/** A grievance: checked here (the API checks again), then posted without a sign-in. `mock` answers with a fake reference and keeps nothing. */
-export async function raiseGrievance(input: GrievanceInput, now: Date = new Date()): Promise<GrievanceResult> {
+/** A grievance: checked here (the API checks again), then posted with the person's session (postGrievance). `mock` answers with a fake reference and keeps nothing. */
+export async function raiseGrievance(token: string, input: GrievanceInput, now: Date = new Date()): Promise<GrievanceResult> {
   if (dpdpScreens() === "mock") {
     const due = new Date(now.getTime() + 30 * 86_400_000).toISOString().slice(0, 10);
     return { ok: true, reference: `GR-${now.getUTCFullYear()}-000001`, answerDueOn: due, answerWithinDays: 30 };
   }
-  return postGrievance(input, randomUUID());
+  return postGrievance(input, randomUUID(), token);
 }

@@ -7,8 +7,8 @@ import type { Employee, EmployeeStatus } from "@/lib/employees/types";
 
 import { pillAmber, pillGreen, pillNeutral } from "../../ui";
 import { makeT, type Words } from "../../words";
-import { ActivityTab, OverviewTab, PhoneTab, ResponsibilitiesTab, RulesTab, VoiceTab } from "./LazyTabs";
-import type { CatalogueVoice, LineChoice, PageActions } from "./shared";
+import { ActivityTab, CallsTab, OverviewTab, PhoneTab, ResponsibilitiesTab, RulesTab, VoiceTab } from "./LazyTabs";
+import type { CallActions, CatalogueVoice, LineChoice, PageActions } from "./shared";
 import { TAB_KEYS, type TabKey } from "./tabs";
 
 const chip = (s: EmployeeStatus) => (s === "on" ? pillGreen : s === "paused" ? pillAmber : pillNeutral);
@@ -27,6 +27,8 @@ export type EmployeePageProps = {
   /** the workspace's phone lines and the other employees' names by line id */
   lines: readonly LineChoice[] | null;
   takenBy: Readonly<Record<string, string>>;
+  /** "Calls to people": absent = the tab is not there */
+  calls?: { actions: CallActions; sample: boolean; isOwner: boolean };
 };
 
 /**
@@ -37,8 +39,10 @@ export function EmployeePage(props: EmployeePageProps) {
   const { words, base, canEdit, actions, lang } = props;
   const t = makeT(words);
   const [emp, setEmp] = React.useState<Employee>(props.employee);
-  const [on, setOn] = React.useState<TabKey>(props.initialTab);
-  const [seen, setSeen] = React.useState<ReadonlySet<TabKey>>(() => new Set([props.initialTab]));
+  const keys = TAB_KEYS.filter((k) => k !== "calls" || props.calls);
+  const first: TabKey = keys.includes(props.initialTab) ? props.initialTab : "overview";
+  const [on, setOn] = React.useState<TabKey>(first);
+  const [seen, setSeen] = React.useState<ReadonlySet<TabKey>>(() => new Set([first]));
   const refs = React.useRef<(HTMLButtonElement | null)[]>([]);
   const open = (k: TabKey) => {
     setOn(k);
@@ -52,8 +56,8 @@ export function EmployeePage(props: EmployeePageProps) {
     }
   };
   const move = (to: number) => {
-    const n = (to + TAB_KEYS.length) % TAB_KEYS.length;
-    open(TAB_KEYS[n]);
+    const n = (to + keys.length) % keys.length;
+    open(keys[n]);
     refs.current[n]?.focus();
   };
   const roleName = emp.roleTitle ?? t(`emp.role.${emp.roleCode}`);
@@ -83,7 +87,7 @@ export function EmployeePage(props: EmployeePageProps) {
         </p>
       ) : null}
       <div role="tablist" aria-label={t("emp.page.tabs")} className="-mx-4 flex gap-5 overflow-x-auto overflow-y-hidden border-b border-line px-4 md:mx-0 md:px-0">
-        {TAB_KEYS.map((k, i) => (
+        {keys.map((k, i) => (
           <button
             key={k}
             ref={(el) => {
@@ -97,7 +101,7 @@ export function EmployeePage(props: EmployeePageProps) {
             tabIndex={on === k ? 0 : -1}
             onClick={() => open(k)}
             onKeyDown={(e) => {
-              const to = e.key === "ArrowRight" ? i + 1 : e.key === "ArrowLeft" ? i - 1 : e.key === "Home" ? 0 : e.key === "End" ? TAB_KEYS.length - 1 : null;
+              const to = e.key === "ArrowRight" ? i + 1 : e.key === "ArrowLeft" ? i - 1 : e.key === "Home" ? 0 : e.key === "End" ? keys.length - 1 : null;
               if (to === null) return;
               e.preventDefault();
               move(to);
@@ -108,7 +112,7 @@ export function EmployeePage(props: EmployeePageProps) {
           </button>
         ))}
       </div>
-      {TAB_KEYS.map((k) => (
+      {keys.map((k) => (
         <div key={k} role="tabpanel" id={`emp-panel-${k}`} aria-labelledby={`emp-tab-${k}`} hidden={on !== k} className={on === k ? "flex flex-col gap-4" : "hidden"}>
           {seen.has(k) ? (
             k === "overview" ? (
@@ -121,6 +125,8 @@ export function EmployeePage(props: EmployeePageProps) {
               <ResponsibilitiesTab {...common} />
             ) : k === "activity" ? (
               <ActivityTab {...common} lang={lang} />
+            ) : k === "calls" && props.calls ? (
+              <CallsTab {...common} calls={props.calls.actions} sample={props.calls.sample} isOwner={props.calls.isOwner} lang={lang} />
             ) : (
               <PhoneTab {...common} lines={props.lines} takenBy={props.takenBy} />
             )

@@ -87,3 +87,27 @@ describe("cost per lead: rupees to paise", () => {
     for (const bad of ["abc", "12.345", "-5", "1e3", "100001", "12,50,00,000"]) expect(rupeesToPaise(bad), bad).toBeNull();
   });
 });
+
+describe("the closed consent choice (C1, 2 Dec 2026): `asked` or `keep_only` INSTEAD of the consent details", () => {
+  const ID = "11111111-1111-4111-8111-111111111111";
+  const body = { kind: "paste", text: "Ravi, 9000000001", import_id: ID };
+  const details = { confirmed: true, list_name: "L", purpose: "P", basis: "explicit_consent", how_collected: "H" };
+  it("an import with `asked` is a confirmation (consent_confirmed true); `keep_only` is not", () => {
+    const asked = checkImportBody({ ...body, consent_choice: "asked" });
+    expect(asked.ok && asked.value).toMatchObject({ consent_choice: "asked", consent: null, consent_confirmed: true });
+    const keep = checkImportBody({ ...body, consent_choice: "keep_only" });
+    expect(keep.ok && keep.value).toMatchObject({ consent_choice: "keep_only", consent: null, consent_confirmed: false });
+  });
+  it("the choice together with the consent details is refused (the API answers 422 too); an unknown choice is refused", () => {
+    expect(checkImportBody({ ...body, consent_choice: "asked", consent: details }).ok).toBe(false);
+    expect(checkImportBody({ ...body, consent_choice: "yes" }).ok).toBe(false);
+    expect(checkImportBody({ ...body, consent: details }).ok).toBe(true); // the older way still works (the one-person form)
+  });
+  it("a linked sheet takes the choice the same way", () => {
+    const link = { link_id: ID, sheet_url: "https://docs.google.com/spreadsheets/d/abc/edit", mapping: { phone: 1 }, cost_per_lead_paise: null };
+    const ok = checkSheetLinkBody({ ...link, consent_choice: "asked" });
+    expect(ok.ok && ok.value).toMatchObject({ consent_choice: "asked", consent: null });
+    expect(checkSheetLinkBody({ ...link, consent_choice: "asked", consent: details }).ok).toBe(false);
+    expect(checkSheetLinkBody({ ...link, consent_choice: "maybe" }).ok).toBe(false);
+  });
+});

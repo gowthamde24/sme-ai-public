@@ -3,6 +3,13 @@ Your balance, what you used, and how to add more.
 {label="Billing sections"} [Overview](/app/tenants/22222222-2222-2222-2222-222222222222/billing) [Statement](/app/tenants/22222222-2222-2222-2222-222222222222/billing?tab=statement current=page) [Billing details](/app/tenants/22222222-2222-2222-2222-222222222222/billing?tab=details)
 {label="Statement"}
 ## Statement
+form:
+<hidden name=tab value=statement>
+From
+<date name=from label="From" required>
+To
+<date name=to label="To" required>
+[button type=submit: Show this period]
 - Top-up + ₹1,000 24 Nov, 3:31 pm · Added · [Invoice S19-2627-000001](/app/tenants/22222222-2222-2222-2222-222222222222/billing/invoices/S19-2627-000001) ₹1,250
 - Calls − ₹25 24 Nov, 5:30 pm · Calls and messages ₹1,225
 {label="Invoices"}

@@ -9,6 +9,8 @@ export type JobPageActions = {
   setEnabled: (enabled: boolean) => Promise<Reply<JobSwitched>>;
   rename: (name: string) => Promise<Reply<JobPatched>>;
   setSetting: (key: string, value: string | boolean) => Promise<Reply<JobPatched>>;
+  /** "A name" for who follows up: the choice and the name together (follow-up.md) */
+  setFollowUpName?: (name: string) => Promise<Reply<JobPatched>>;
   setFindsOut: (key: string, enabled: boolean) => Promise<Reply<JobPatched>>;
   addFaq: (question: string, answer: string) => Promise<Reply<JobFaq>>;
   removeFaq: (faqId: string) => Promise<Reply<{ id: string }>>;

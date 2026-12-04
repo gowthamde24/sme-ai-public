@@ -26,7 +26,6 @@ Message to Ravi
 Will send when they reply We sent Ravi a short hello. Your message goes as soon as they reply.
 [button type=button: Cancel]
 [Call instead](/app/tenants/22222222-2222-2222-2222-222222222222/customers/33333333-aaaa-4aaa-8aaa-000000000001)
-[button type=button: Attach]
 <select label="Language">
   options: English=en* | Telugu=te | Hindi=hi | Kannada=kn | Tamil=ta
 [button type=submit disabled: Send reply]

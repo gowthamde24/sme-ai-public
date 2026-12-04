@@ -3,7 +3,7 @@ import Link from "next/link";
 
 import type { AppT } from "@/i18n/app";
 import type { Availability, CallLanguage, ProspectPage, ProspectStats, ProspectStatus } from "@/lib/lead-finder/types";
-import { STATUS_FILTER } from "@/lib/lead-finder/types";
+import { PROSPECT_LABELS, STATUS_FILTER, type ProspectLabel } from "@/lib/lead-finder/types";
 import type { Radar } from "@/lib/lead-finder/radar";
 
 import { PageTop } from "../parts";
@@ -17,9 +17,14 @@ import { ProspectCards, type CardActions } from "./ProspectCards";
  * The Lead Finder of app v4 (part 5, owner 7 Nov 2026, from app-Finder.png): the box that plans a search, then (wide screens) the radar and "how it decides" on the left and the shops it found on the right, one column on a phone: box,
  * radar, shops, then how it decides. Server markup (the page reads the data and hands it in); it lives here, not in the page, so that its classes are generated with the rest of components/v2.
  */
-export function FinderV4({ lang, t, w, words, base, finder, around, radar, checked, total, stats, page, status, onlyId, gone, practiceOpen, admin, langNames, finderActions, cardActions, sweeps = null, quota = null, title, jobs = false }: { /** JOBS (mock 05): the Researcher cards, and the line that says these are public listings nobody calls for you. */ jobs?: boolean; /** The weekly search (SWEEP_SCREENS), drawn under the search box; null = not there. */ sweeps?: React.ReactNode; /** The free-searches note under the title (FinderQuota). */ quota?: React.ReactNode; /** The page title where the tab says another word (the v6 tab "Find customers"). */ title?: string; lang: string; t: AppT; w: Readonly<Record<string, string>>; words: Words; base: string; finder: Availability | null; around: string | null; radar: Radar | null; checked: { checked: number; worth: number } | null; total: number; stats: ProspectStats | null; page: ProspectPage | null; status: ProspectStatus | null; onlyId: string | null; gone: boolean; practiceOpen: string | null; admin: boolean; langNames: Record<CallLanguage, string>; finderActions: FinderActions; cardActions: CardActions }) {
+export function FinderV4({ lang, t, w, words, base, finder, around, radar, checked, total, stats, page, status, label = null, onlyId, gone, practiceOpen, admin, langNames, finderActions, cardActions, sweeps = null, quota = null, title, jobs = false }: { /** JOBS (mock 05): the Researcher cards, and the line that says these are public listings nobody calls for you. */ jobs?: boolean; /** The weekly search (SWEEP_SCREENS), drawn under the search box; null = not there. */ sweeps?: React.ReactNode; /** The free-searches note under the title (FinderQuota). */ quota?: React.ReactNode; /** The page title where the tab says another word (the v6 tab "Find customers"). */ title?: string; lang: string; t: AppT; w: Readonly<Record<string, string>>; words: Words; base: string; finder: Availability | null; around: string | null; radar: Radar | null; checked: { checked: number; worth: number } | null; total: number; stats: ProspectStats | null; page: ProspectPage | null; status: ProspectStatus | null; label?: ProspectLabel | null; onlyId: string | null; gone: boolean; practiceOpen: string | null; admin: boolean; langNames: Record<CallLanguage, string>; finderActions: FinderActions; cardActions: CardActions }) {
   const href = (s: ProspectStatus | null) => (s ? `${base}/retailers?${new URLSearchParams({ status: s })}` : `${base}/retailers`);
   const count = (s: ProspectStatus) => stats?.byStatus[s];
+  // with labels (stats say how many of each) the filters are the four labels; "Not a match" is left out until somebody asks for it
+  const labels = stats?.byLabel ?? null;
+  const hidden = labels && !label && !onlyId ? (labels.not_a_match ?? 0) : 0;
+  const shown = page && labels && !label && !onlyId ? { ...page, items: page.items.filter((p) => p.verdict?.label !== "not_a_match") } : page;
+  const labelHref = (l: ProspectLabel | null) => (l ? `${base}/retailers?${new URLSearchParams({ label: l })}` : `${base}/retailers`);
   return (
     <main className={pageMain} lang={lang}>
       <PageTop title={title ?? w["nav.item.v4d-finder"]} sub={w["lf.v4.sub"]} />
@@ -55,7 +60,7 @@ export function FinderV4({ lang, t, w, words, base, finder, around, radar, check
                 <h2 id="fc-title" className="m-0 font-display text-xl font-bold">
                   {w["lf.v4.found"]}
                 </h2>
-                {page && page.items.length > 0 ? <span className="text-sm text-muted">{(w["lf.v4.of"] ?? "").replace("{n}", String(page.items.length)).replace("{m}", String(Math.max(total, page.items.length)))}</span> : null}
+                {shown && shown.items.length > 0 ? <span className="text-sm text-muted">{(w["lf.v4.of"] ?? "").replace("{n}", String(shown.items.length)).replace("{m}", String(Math.max(total - hidden, shown.items.length)))}</span> : null}
               </div>
               {onlyId ? (
                 <p className="m-0 flex flex-wrap items-center gap-3">
@@ -64,6 +69,18 @@ export function FinderV4({ lang, t, w, words, base, finder, around, radar, check
                     {t("lf.all")}
                   </Link>
                 </p>
+              ) : labels ? (
+                <nav aria-label={t("lf.f.label")} className="flex flex-wrap gap-2" data-filter="labels">
+                  {[null, ...PROSPECT_LABELS.filter((l) => l !== "not_a_match" || label === l)].map((l) => {
+                    const n = l ? labels[l] : stats ? Math.max(0, stats.total - (labels.not_a_match ?? 0)) : undefined;
+                    const word = l ? t(`lf.label.${l}`) : t("lf.f.all");
+                    return (
+                      <Link key={l ?? "all"} href={labelHref(l)} aria-current={l === label ? "page" : undefined} className={`${pillLinkBase} ${l === label ? pillLinkInfo : pillLinkQuiet}`}>
+                        {n !== undefined ? `${word} (${n})` : word}
+                      </Link>
+                    );
+                  })}
+                </nav>
               ) : (
                 <nav aria-label={t("lf.f.label")} className="flex flex-wrap gap-2" data-filter="">
                   {[null, ...STATUS_FILTER].map((s) => {
@@ -81,14 +98,22 @@ export function FinderV4({ lang, t, w, words, base, finder, around, radar, check
                 <p role="alert" className={alertBox}>
                   {t("lf.na")}
                 </p>
-              ) : page.items.length === 0 ? (
-                gone ? null : <p className={mutedText}>{t(status ? "lf.none.filter" : "lf.none")}</p>
+              ) : shown === null || shown.items.length === 0 ? (
+                gone ? null : <p className={mutedText}>{t(status || label ? "lf.none.filter" : "lf.none")}</p>
               ) : (
-                <ProspectCards items={page.items} words={w} base={base} canPractice={admin} canSearch={admin} practiceOpen={practiceOpen} labelFixture={finder.source !== "fixture"} langNames={langNames} actions={cardActions} jobs={jobs} />
+                <ProspectCards items={shown.items} words={w} base={base} canPractice={admin} canSearch={admin} practiceOpen={practiceOpen} labelFixture={finder.source !== "fixture"} langNames={langNames} actions={cardActions} jobs={jobs} />
               )}
+              {hidden > 0 ? (
+                <p className="m-0 flex flex-wrap items-center gap-x-3 text-sm text-muted" data-part="lf-hidden">
+                  <span>{t("lf.hidden", { n: hidden })}</span>
+                  <Link href={labelHref("not_a_match")} className="inline-flex min-h-11 items-center font-semibold text-brand-text underline">
+                    {t("lf.hidden.show")}
+                  </Link>
+                </p>
+              ) : null}
               {page?.nextCursor ? (
                 <p className="m-0">
-                  <Link href={`${base}/retailers?${new URLSearchParams({ ...(status ? { status } : {}), cursor: page.nextCursor })}`} className={btnQuiet}>
+                  <Link href={`${base}/retailers?${new URLSearchParams({ ...(status ? { status } : {}), ...(label ? { label } : {}), cursor: page.nextCursor })}`} className={btnQuiet}>
                     {t("lf.more")}
                   </Link>
                 </p>

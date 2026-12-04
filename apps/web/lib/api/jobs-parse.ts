@@ -62,7 +62,14 @@ export function parseJob(json: unknown): Job {
     fix: fix ? { code: word(fix.code, "fix.code"), count: int(fix.count, "fix.count", 0, 1_000_000) } : null,
     planGate: gate ? oneOf(gate.code, PLAN_GATES, "plan_gate.code") : null,
     ...(x.speaks !== undefined ? { speaks: parseSpeaks(x.speaks) } : {}),
+    ...optUuid("employeeId", x.employee_id),
+    ...optUuid("assignId", x.assign_id),
   };
+}
+/** An extra of a row, LENIENT like `parseSpeaks`: null stays null, a uuid is kept, anything else (or nothing) is left out = "not known". */
+function optUuid<K extends string>(key: K, v: unknown): { [P in K]?: string | null } {
+  if (v === null) return { [key]: null } as { [P in K]?: string | null };
+  return typeof v === "string" && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(v) ? ({ [key]: v.toLowerCase() } as { [P in K]?: string | null }) : {};
 }
 /** One row of a list the API sends that this screen cannot read is left out (logged), never a failed page: the owner sees the other jobs (staging walk, 20 Nov). */
 function rows<T>(items: readonly unknown[], one: (row: unknown) => T, what: string): T[] {
@@ -105,8 +112,14 @@ export function parseSays(v: unknown): JobSays[] {
 /** One Setting `{key, type: choice|toggle, value, options?}` (no `area`: which list it came in says where it goes). A choice's value is one of its options; a toggle has no options and its value is a BOOLEAN on the wire (the page keeps "on"/"off" for its ticks). */
 function parseSetting(row: unknown, more: boolean): JobSetting {
   const x = rec(row, "setting");
-  const type = oneOf(x.type ?? "choice", ["choice", "toggle"] as const, "setting.type");
+  const type = oneOf(x.type ?? "choice", ["choice", "toggle", "text"] as const, "setting.type");
   const key = word(x.key, "setting.key");
+  // a typed value (follow-up.md: `follow_up_name {type: text, value: string|null, max_length}`): at most its own length, and never longer than 200
+  if (type === "text") {
+    const maxLength = typeof x.max_length === "number" && Number.isInteger(x.max_length) && x.max_length >= 1 && x.max_length <= 200 ? x.max_length : bad("setting.max_length");
+    const value = x.value === null || x.value === undefined ? OWN_SETTING : typeof x.value === "string" && x.value.length <= maxLength ? x.value : bad("setting.value");
+    return { key, type, value, options: [], more, maxLength };
+  }
   // contract jobs-detail.md: `value` is `string|null` (choice) and `boolean|null` (toggle): NULL = "your own setting" (what is stored matches none of the options, or could not be read): the page shows that and selects NOTHING; it never picks an option for the owner (that would silently change the job). It is the empty string here (OWN_SETTING). Staging 20 Nov: a null crashed the whole job page.
   if (type === "toggle") {
     const value = x.value === null || x.value === undefined ? OWN_SETTING : bool(x.value, "setting.value") ? "on" : "off";

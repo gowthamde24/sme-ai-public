@@ -20,6 +20,7 @@ from typing import Any
 # complete), plus the framework's documentation routes. Anything else in a path is user-supplied.
 ROUTE_WORDS = frozenset(
     {
+        "fetch-recent",   # POST /lead-sources/meta/fetch-recent (1 Dec)
         "check",
         "payments-check",
         "invoices.zip",
@@ -73,6 +74,9 @@ ROUTE_WORDS = frozenset(
         "admin", "audit", "businesses", "support-access",   # admin console (13 Nov)
         "overview", "search", "tickets", "support",
         "config", "disconnect",   # GET /whatsapp/connect/config, POST /whatsapp/disconnect (W3)
+        "meta-leads", "pages", "select",
+        "meta-connect", "sweep",   # Connect with Facebook (callback, Pages)
+        "deauthorize", "data-deletion",   # Meta's removal and data-deletion calls
         "first", "submit-drafts",   # POST /whatsapp/templates/first and /submit-drafts (13 Nov)
         "checkout",   # POST /billing/checkout (C12)
         "razorpay-billing",   # POST /webhooks/razorpay-billing (C12: signed billing events)
@@ -138,6 +142,9 @@ ROUTE_WORDS = frozenset(
         "consents", "marketing", "privacy", "notice", "subprocessors", "grievance", "public",
         "waitlist", "speaking-style", "lead-templates", "lead-playbook", "knowledge",
         "how-assistant-speaks",
+        "instant-leads",
+        "finish",
+        "queue",
         "bootstrap",
         "sources", "facts", "draft-facts", "decide", "reset",
         # job DR / A2: lead imports, sheets kept in sync, live sources, the public intake doors

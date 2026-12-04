@@ -25,7 +25,7 @@ Stored, e-mailed to the privacy inbox, the person is acknowledged by e-mail when
 
 ### POST /v1/public/waitlist  (the public site's "book a demo / join the waitlist")
 Body (strict): `{ "name": str 1..120, "business_type": "textiles"|"construction"|"education"|"other", "city": str 1..80, "phone": str|null, "email": str|null (at least one of the two), "language": "en"|"te"|"hi"|"kn"|"ta"|"ml", "marketing_opt_in": bool (default false), "notice_version": str (the privacy_version the person saw), "captcha_token": str|null }`
--> `201 { "status": "joined", "marketing_opt_in": bool }` (the same contact again answers 200 `{"status":"already_joined"}`; it never says which). Rate limited 5 per hour per address and 3 per hour per contact. The consent (given or not) is stored with the notice version and the time. Nothing is sent to the person. The hello inbox gets one e-mail that says only "New waitlist entry": no name, phone, e-mail, town or business type (owner decision 11 Nov 2026); the operator reads the entry in the database and removes it on request with `app.operator_delete_waitlist_entry(<e-mail or phone>)` (it logs only that a removal happened). 429 `rate_limited`, 400 `captcha_failed`.
+-> `201 { "status": "joined", "marketing_opt_in": bool }` (the same contact again answers 200 `{"status":"already_joined"}`; it never says which). Rate limits: see "Limits of the three public forms" below. The consent (given or not) is stored with the notice version and the time. Nothing is sent to the person. The hello inbox gets one e-mail that says only "New waitlist entry": no name, phone, e-mail, town or business type (owner decision 11 Nov 2026); the operator reads the entry in the database and removes it on request with `app.operator_delete_waitlist_entry(<e-mail or phone>)` (it logs only that a removal happened). 429 `rate_limited`, 400 `captcha_failed`.
 
 ## 2. A signed-in person
 
@@ -48,7 +48,7 @@ Body `{ "given": true|false, "via": "signup"|"google"|"settings" (default "setti
 - Lapsed workspace: unchanged fields on `GET /billing/access` (`access`, `read_only_since`, `delete_on`, `data_days_left`). **New:** `erasure_warning_sent_at` (ts|null) on the same answer. 90 days read-only, an e-mail to the Owner 48 hours before, then the workspace is erased.
 
 ## 4. Captcha
-Every public POST takes an optional `captcha_token`. `CAPTCHA_PROVIDER=none` (today, everywhere) accepts without one; when it is switched to `turnstile` a missing/invalid token is `400 captcha_failed`. The web needs no change today; when it adds the widget, send the widget's token as `captcha_token`.
+Every public POST takes an optional `captcha_token`. `CAPTCHA_PROVIDER=none` (today, everywhere) accepts without one; when it is switched to `turnstile` a missing/invalid token is `400 captcha_failed`. Where the web sends the widget's token: `form_check`, below.
 
 ## 5. Not in this contract
 Cookie banner, the privacy page layout and the wording of the notice are C2's. The breach runbook is internal (docs-private/runbooks/breach.md).
@@ -63,6 +63,22 @@ Cookie banner, the privacy page layout and the wording of the notice are C2's. T
 
 ## The web's check box: `POST /v1/public/turnstile/verify` (release 2, 26 Nov 2026)
 No sign-in. Body `{token, ip?}` (strict; `token` 1 to 2048 characters). Answer `200 {"ok": true|false}` and nothing else: no reason, and the token is never logged or stored. 429 `rate_limited` past 60 checks a minute for one person (the key is `ip` when the web sends it, else the caller's address); the public rate rule `turnstile_verify` allows 300 a minute for the web server as a whole.
-A Cloudflare Turnstile token is **single use**, so exactly one place checks it. With `CAPTCHA_PROVIDER=turnstile` (and `CAPTCHA_SECRET`) that place is THIS route: the web (`lib/security/turnstile.ts`, only when `TURNSTILE_SITE_KEY` is set) asks it for the waitlist, "Talk to us" and the sign-in after failures, and sends the forms on with `captcha_token: null`; the forms' own check (`captcha` in the runtime) is then off. With `none` the route answers `ok: true` for any token; with `fake` (tests) only the token `pass` is good, and the forms still check themselves. The privacy grievance form has no check box on the web and stays open (a legal channel).
-Known limit: a program that posts straight to the API instead of through the web is not asked for a token (the per-address and per-contact limits and the database caps still apply).
+A Cloudflare Turnstile token is **single use**, so one token goes to ONE place. `GET /v1/privacy/notice` says which, in `form_check`:
+* `"in_form"` (a captcha is on): send the check box's token as `captcha_token` to the form's own route (waitlist, contact, grievance). Do **not** spend it at this route first. The sign-in after failures keeps using this route.
+* `"none"`: no check is on.
+* no `form_check` at all (an older API): the old way: this route first, then the form with `captcha_token: null`.
+With `none` this route answers `ok: true` for any token; with `fake` (tests) only `pass` is good.
+
+## Limits of the three public forms (1 Dec 2026)
+Until 1 Dec the hour's limit was keyed on the socket's peer, which behind Cloud Run is the proxy: **all visitors together had five forms an hour**; and with Turnstile on, the form routes checked nothing, so a post straight to the API skipped the check box. Now:
+| Post | Hour's allowance | Counted |
+|---|---|---|
+| waitlist or contact, captcha on | 120 per caller address (our web server posts every visitor's form from its own address, so this is shared by web visitors) | only after the token passed; no token or a bad one is `400 captcha_failed` and spends nothing |
+| grievance, signed in (`Authorization: Bearer <the person's session>`; no token needed) | 5 per person | a session that does not verify is `401` |
+| grievance with a `captcha_token`, not signed in | as waitlist | as waitlist |
+| grievance with neither (the legal channel stays open) | **5 for the whole platform** | what is posted here never uses up anybody else's allowance |
+| captcha off | 5 per caller address | as before |
+Every counted post also has 3 an hour per contact. Attempts: 60 a minute per caller address and route. The caller's address is read from `X-Forwarded-For` as far as `TRUSTED_PROXY_HOPS` goes (`app/hardening/clientip.py`); the same now holds for the WhatsApp webhook, the calendar feed and invitation acceptance, which were keyed on the proxy too. The forms send no visitor address to the API and nothing new is kept.
+**Deploy order:** the web that reads `form_check` goes first (it works with an older API). An older web with this API: the waitlist and "Talk to us" answer `captcha_failed` while the captcha is on (closed, never unchecked); the grievance stays open from the shared allowance.
+**What this does not cover:** `waitlist_join` and `contact_submit` may be called in the database with the public key (their daily caps are the only brake there). An origin lock (`docs/runbooks/origin-lock.md`) only stops calls to the `run.app` address; the Cloudflare Worker adds the header to everything it forwards, so it does not prove that a call comes from our web server, and it checks no token.
 

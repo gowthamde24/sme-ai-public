@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useId, useState } from "react";
 
-import { FOR_GOOD, reasonLine, type ActionResult, type CallLanguage, type ContactDaysAgo, type Persona, type PracticeCall as Call, type Prospect, type ProspectAction, type ProspectStatus, type QuoteDraftMade, type QuoteDraftView } from "@/lib/lead-finder/types";
+import { FOR_GOOD, noContact, reasonLine, type ActionResult, type CallLanguage, type ContactDaysAgo, type Persona, type PracticeCall as Call, type Prospect, type ProspectAction, type ProspectStatus, type QuoteDraftMade, type QuoteDraftView } from "@/lib/lead-finder/types";
 
 import { FailureNote } from "../cc/FailureNote";
 import { card, danger, muted, pillClass, secondary, type Failed, type Reply } from "../cc/kit";
@@ -16,6 +16,7 @@ import { MarkContacted } from "./LazyMarkContacted";
 import { ProspectContact } from "./ProspectContact";
 import { QuoteDraft } from "./QuoteDraft";
 import { ResearcherCard } from "./LazyResearcherCard";
+import { VerdictChip, VerdictNotes } from "./Verdict";
 
 export type ListActions = {
   act: (ids: string[], action: ProspectAction) => Promise<Reply<ActionResult[]>>;
@@ -152,14 +153,18 @@ export function ProspectList({ items, words, base, canPractice, labelFixture = f
               <div className="min-w-0 flex-1">
                 <div className="flex flex-wrap items-center gap-2">
                   <h3 className="break-words font-display text-lg font-bold leading-snug">{p.name ?? t("lf.details.unavailable")}</h3>
-                  <span className={pillClass(TONE[p.status])} data-badge={p.status}>
-                    {t(`lf.status.${p.status}`)}
-                  </span>
+                  {p.verdict ? <VerdictChip label={p.verdict.label} t={t} /> : null}
+                  {p.verdict && (p.status === "new" || p.status === "researching" || p.status === "call_ready" || p.status === "needs_owner") ? null : (
+                    <span className={pillClass(TONE[p.status])} data-badge={p.status}>
+                      {t(`lf.status.${p.status}`)}
+                    </span>
+                  )}
                   {p.attribution ? <GoogleMark /> : null}
                   {labelFixture && p.source === "fixture" ? <span className={pillClass("info")}>{t("lf.demo")}</span> : null}
                 </div>
                 {facts(p, t) ? <p className={`${muted} break-words`} data-facts="">{facts(p, t)}</p> : null}
-                {reasonLine(p, t) ? <p className="mt-1 break-words text-base font-medium">{reasonLine(p, t)}</p> : null}
+                {!p.verdict && reasonLine(p, t) ? <p className="mt-1 break-words text-base font-medium">{reasonLine(p, t)}</p> : null}
+                {p.verdict ? <VerdictNotes verdict={p.verdict} t={t} /> : null}
                 <p className={`${muted} break-words`} data-source="">
                   {p.sourceLabel}
                 </p>
@@ -172,7 +177,7 @@ export function ProspectList({ items, words, base, canPractice, labelFixture = f
               )}
             </div>
             {jobs ? null : <ProspectContact prospect={p} words={words} base={base} />}
-            {!jobs && actions.mark && !p.suppressed && p.status !== "not_interested" ? <MarkContacted prospect={p} words={words} actions={{ mark: actions.mark }} /> : null}
+            {!jobs && actions.mark && !p.suppressed && !noContact(p) && p.status !== "not_interested" ? <MarkContacted prospect={p} words={words} actions={{ mark: actions.mark }} /> : null}
             {demoPracticeCall && p.status === "call_ready" && canPractice ? <PracticeCall open={practiceOpen === p.id} prospect={p} words={words} base={base} langNames={langNames} run={(persona, language) => actions.practice!(p.id, persona, language)} draft={businesses ? { preview: actions.quoteDraft, make: actions.makeQuoteDraft } : undefined} quotes={businesses} /> : null}
             {p.status === "qualified" && p.leadId && businesses ? <QuoteDraft words={words} base={base} canMake={canPractice} actions={{ preview: () => actions.quoteDraft(p.id), make: () => actions.makeQuoteDraft(p.id) }} /> : null}
           </li>

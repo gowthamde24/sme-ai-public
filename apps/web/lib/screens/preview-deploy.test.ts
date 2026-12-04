@@ -30,7 +30,7 @@ describe("the production web flags (owner, 25 Nov 2026: Customer Zero sees the r
     expect(JSON.stringify(prod)).not.toMatch(/mock|[0-9a-f]{8}-[0-9a-f]{4}-/);
   });
   it("never has a staging-only, demo, test-call, staff, developer, offer or draft-legal flag", () => {
-    for (const k of ["PREVIEW_JOBS", "DEMO_CALL", "GUIDED_DEMO", "TEST_CALL_TONE", "STAFF_CONSOLE", "DEVELOPER_KEYS_SCREENS", "OFFER_SCREENS", "LEGAL_DRAFT_PAGES", "ASSISTANT_WORK_TENANTS", "WAITLIST", "SAMPLE_CALLS", "VOICE_GALLERY", "RAZORPAY_CHECKOUT", "BILLING_V2", "AUTO_REPLY_SCREENS", "SWEEP_SCREENS", "OWNER_TALK_PREFS"]) expect(Object.keys(prod), k).not.toContain(k);
+    for (const k of ["PREVIEW_JOBS", "DEMO_CALL", "GUIDED_DEMO", "TEST_CALL_TONE", "STAFF_CONSOLE", "DEVELOPER_KEYS_SCREENS", "OFFER_SCREENS", "LEGAL_DRAFT_PAGES", "ASSISTANT_WORK_TENANTS", "WAITLIST", "SAMPLE_CALLS", "VOICE_GALLERY", "INSTAGRAM_DM_SCREENS", "TALK_FORM", "RAZORPAY_CHECKOUT", "BILLING_V2", "AUTO_REPLY_SCREENS", "SWEEP_SCREENS", "OWNER_TALK_PREFS", "SETUP_FLOW_SCREENS", "WA_PROVIDER_SCREENS", "SIGNUP_BOUNCES_SCREENS", "GOOGLE_CALENDAR_SCREENS", "ASSISTANT_STYLE_SCREENS"]) expect(Object.keys(prod), k).not.toContain(k);
   });
   it("may have the 'Do it' bar for every workspace (ASSISTANT_WORK_SCREENS=1, owner, 29 Nov 2026) but never a list of workspaces for it, and the Tell and industry-page flags, when set, are the real thing (`1`, never `mock`) and exist on staging too", () => {
     expect(prod.ASSISTANT_WORK_TENANTS, "no list of workspace ids in production: unset means every workspace").toBeUndefined();

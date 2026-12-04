@@ -17,7 +17,8 @@ import { requireUser } from "@/lib/auth/session";
 import { readBillingBalance, readInvoices, readPricing } from "@/lib/billing-v6/source";
 import { TOPUP_CHOICES } from "@/lib/billing-v6/mock-state";
 import { formatRupeesShort } from "@/lib/money";
-import { getBalance, getOptions, getStatement, listTopups } from "@/lib/api/credits";
+import { getBalance, getOptions, getStatement, listTopups, rangeOf } from "@/lib/api/credits";
+import { checkResultOf } from "@/components/v2/app/credits/CheckPayments";
 import { getBusinessProfile } from "@/lib/api/gstin";
 import { getUsageByEmployee, USAGE_DAYS, type UsageDays } from "@/lib/api/usage-by-employee";
 import { getWorkspaceProfile } from "@/lib/api/workspace";
@@ -26,7 +27,7 @@ import { balanceScreens, billingV2, callsPanel, creditsScreens, designV6, earlyA
 
 import { freeStartAction, setLimitAction, topupAction } from "./actions";
 import { saveBillingAddressAction } from "./billing-address-actions";
-import { cancelPlanAction, confirmPlanAction, confirmTopupAction, createFirstPlanOrderAction, startPlanAction, createPlanOrderAction, createTopupAction, failTopupAction, loadStatementAction } from "./credits-actions";
+import { cancelPlanAction, confirmPlanAction, confirmTopupAction, createFirstPlanOrderAction, startPlanAction, createPlanOrderAction, createTopupAction, failTopupAction, loadStatementAction, loadStatementRangeAction, checkPaymentsAction } from "./credits-actions";
 
 export const dynamic = "force-dynamic";
 
@@ -66,13 +67,17 @@ export default async function BillingPage({ params, searchParams }: PageProps<"/
     const daysRaw = Number(pick(sp.days));
     const usageDays: UsageDays = (USAGE_DAYS as readonly number[]).includes(daysRaw) ? (daysRaw as UsageDays) : 30;
     const auth = (error: unknown) => (error instanceof ApiAuthError ? redirect("/login") : null); // (a read that fails says so in its place; only a rejected session leaves the page)
+    // the statement's period (`?from=&to=`, two real dates, from not after to); typed but unusable dates are said and the whole statement is shown
+    const range = rangeOf(pick(sp.from), pick(sp.to));
+    const rangeBad = !range && (pick(sp.from) !== undefined || pick(sp.to) !== undefined);
+    const owns = tenant.role === "owner";
     const overview = tab === "overview";
     const statementTab = tab === "statement";
     const [read, options, topups, statement, usage, workspace, business, pricing, planBalance] = await Promise.all([
       overview ? getBalance(user.accessToken, tenantId).catch(auth) : null,
       overview ? getOptions(user.accessToken, tenantId).catch(auth) : null,
       overview || statementTab ? listTopups(user.accessToken, tenantId).catch(auth) : null,
-      statementTab ? getStatement(user.accessToken, tenantId, null).catch(auth) : null,
+      statementTab ? getStatement(user.accessToken, tenantId, null, range).catch(auth) : null,
       overview ? getUsageByEmployee(user.accessToken, tenantId, usageDays).catch(auth) : null,
       tab === "details" ? getWorkspaceProfile(user.accessToken, tenantId).catch(auth) : null,
       tab === "details" ? getBusinessProfile(user.accessToken, tenantId).catch(auth) : null,
@@ -101,7 +106,11 @@ export default async function BillingPage({ params, searchParams }: PageProps<"/
         pricing={pricing}
         planBalance={planBalance}
         planActions={{ order: createPlanOrderAction.bind(null, tenantId), confirm: confirmPlanAction.bind(null, tenantId), cancel: cancelPlanAction.bind(null, tenantId), first: createFirstPlanOrderAction.bind(null, tenantId), start: startPlanAction.bind(null, tenantId) }}
-        actions={{ create: createTopupAction.bind(null, tenantId), confirm: confirmTopupAction.bind(null, tenantId), fail: failTopupAction.bind(null, tenantId), statement: loadStatementAction.bind(null, tenantId) }}
+        actions={{ create: createTopupAction.bind(null, tenantId), confirm: confirmTopupAction.bind(null, tenantId), fail: failTopupAction.bind(null, tenantId), statement: range ? loadStatementRangeAction.bind(null, tenantId, range.from, range.to) : loadStatementAction.bind(null, tenantId) }}
+        range={range}
+        rangeBad={rangeBad}
+        checkPayments={owns ? checkPaymentsAction.bind(null, tenantId) : null}
+        checkResult={owns ? checkResultOf({ check: pick(sp.check), c: pick(sp.c), s: pick(sp.s), f: pick(sp.f) }) : null}
       />
     );
   }

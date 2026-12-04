@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 
+import { fromCloudflare } from "./cloudflare-ranges";
 import { clientIp, createSignupLimiter, DEFAULT_MAX_PER_HOUR, parseMaxPerHour } from "./signup-limit";
 
 describe("parseMaxPerHour", () => {
@@ -45,16 +46,42 @@ describe("the per-address brake", () => {
   });
 });
 
-describe("clientIp", () => {
+describe("clientIp: only what a trusted platform wrote", () => {
   const h = (map: Record<string, string>) => ({ get: (n: string) => map[n] ?? null });
-  it("takes the first x-forwarded-for entry, else x-real-ip", () => {
-    expect(clientIp(h({ "x-forwarded-for": "203.0.113.7, 10.0.0.1" }))).toBe("203.0.113.7");
-    expect(clientIp(h({ "x-real-ip": "198.51.100.2" }))).toBe("198.51.100.2");
+  const CF = "172.64.0.5"; // an address in Cloudflare's published ranges
+
+  it("straight to our host: the LAST entry (the host appends it); what the sender wrote in front of it is not the caller", () => {
+    expect(clientIp(h({ "x-forwarded-for": "203.0.113.7" }))).toBe("203.0.113.7");
+    for (const written of ["6.6.6.6", "6.6.6.6, 7.7.7.7", `${CF}`, "not an ip", "x".repeat(300)]) expect(clientIp(h({ "x-forwarded-for": `${written}, 203.0.113.7` })), written).toBe("203.0.113.7");
     expect(clientIp(h({ "x-forwarded-for": "2001:db8::1" }))).toBe("2001:db8::1");
+    expect(clientIp(h({ "x-forwarded-for": "::ffff:203.0.113.7" }))).toBe("203.0.113.7");
   });
+
+  it("straight to our host, an invented cf-connecting-ip (or x-real-ip) changes nothing", () => {
+    for (const invented of ["6.6.6.6", "7.7.7.7"]) expect(clientIp(h({ "x-forwarded-for": "203.0.113.7", "cf-connecting-ip": invented, "x-real-ip": invented }))).toBe("203.0.113.7");
+    expect(clientIp(h({ "x-real-ip": "198.51.100.2" }))).toBe("unknown");
+    expect(clientIp(h({ "cf-connecting-ip": "198.51.100.2" }))).toBe("unknown");
+  });
+
+  it("through Cloudflare (the last entry is Cloudflare's): the visitor Cloudflare named, whatever else the sender wrote", () => {
+    for (const forwarded of [CF, `198.51.100.9, ${CF}`, `6.6.6.6, 198.51.100.9, ${CF}`]) expect(clientIp(h({ "x-forwarded-for": forwarded, "cf-connecting-ip": "198.51.100.9" })), forwarded).toBe("198.51.100.9");
+    expect(clientIp(h({ "x-forwarded-for": "2a06:98c0:3600::103", "cf-connecting-ip": "2001:db8::9" }))).toBe("2001:db8::9");
+    expect(clientIp(h({ "x-forwarded-for": `::ffff:${CF}`, "cf-connecting-ip": "198.51.100.9" }))).toBe("198.51.100.9");
+  });
+
+  it("through Cloudflare without a good visitor header: Cloudflare's address (shared, so stricter), never an entry the sender could write", () => {
+    for (const bad of [undefined, "", "not an ip", "198.51.100.9, 6.6.6.6"]) expect(clientIp(h({ "x-forwarded-for": `6.6.6.6, ${CF}`, ...(bad === undefined ? {} : { "cf-connecting-ip": bad }) })), String(bad)).toBe(CF);
+  });
+
   it("is 'unknown' for nothing or for something that is not an address", () => {
     expect(clientIp(h({}))).toBe("unknown");
     expect(clientIp(h({ "x-forwarded-for": "not an ip; drop table" }))).toBe("unknown");
     expect(clientIp(h({ "x-forwarded-for": "x".repeat(300) }))).toBe("unknown");
+    expect(clientIp(h({ "x-forwarded-for": "203.0.113.7, " }))).toBe("unknown");
+  });
+
+  it("knows Cloudflare's ranges at their edges", () => {
+    for (const ip of ["104.16.0.0", "104.27.255.255", "162.159.255.255", "131.0.75.255", "2606:4700::1", "2a06:98c7:ffff::1"]) expect(fromCloudflare(ip), ip).toBe(true);
+    for (const ip of ["104.15.255.255", "104.28.0.0", "162.160.0.0", "131.0.76.0", "2606:4701::1", "2a06:98c8::1", "203.0.113.7", "2001:db8::1", "not an ip", ""]) expect(fromCloudflare(ip), ip).toBe(false);
   });
 });

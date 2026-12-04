@@ -49,6 +49,7 @@ from app.conversation.turntaking import (
 from app.conversation.voices import SPEAKS_INSTEAD
 from app.logging_safety import one_line
 from app.ops.usage import UsageRecorder, record_best_effort
+from app.talk_training.follow_up import FollowUp
 from app.turns.intent import (
     Intent,
     classify,
@@ -110,6 +111,7 @@ class Parts:
     voice_name: Callable[[str], str] = lambda language: ""  # its name for the screen ("Ramya")
     refresh: Callable[[], None] | None = None   # reads the workspace's voice settings again (called at the start of every turn, so a change in Settings speaks from the next turn)
     fillers: FillerBank | None = None
+    follow_up: FollowUp | None = None   # who the assistant says will follow up (app/talk_training/follow_up.py); None: the team
     background: dict[str, object] | None = None   # a rehearsal: the call's background for the browser to loop (app/telephony/ambience.py browser_bed); None: no background
     # job EA: the owner's yes or no to a plan the assistant proposed -> {action_id, status, task}; raises ApiError (mfa_required, action_expired, ...). None: the socket cannot confirm.
     confirm: Callable[..., dict[str, Any]] | None = None
@@ -753,6 +755,10 @@ class VoiceSession:
                 done, _ = await asyncio.wait({task}, timeout=1.0)
                 if done:
                     return task.result()
+                if self._our_words_still_playing():
+                    self._last_sound = self.clock()
+                if self._rehearsal_over(tm):
+                    raise TimeoutError
                 quiet = self.clock() - max(started, self._last_sound)
                 if self.silence_s is not None:   # a phone call's own timings (check-in, end), owner 6 Nov 2026
                     check_after, end_after = self.silence_s
@@ -761,7 +767,10 @@ class VoiceSession:
                     check_after = 8.0
                     action = silence_action(quiet, self._checked_in) if self.idle_s >= 15 else ("end" if quiet >= self.idle_s else "wait")
                 if action == "end":
-                    raise TimeoutError
+                    if not await self._goodbye_and_keep_listening():
+                        raise TimeoutError
+                    self.bus.drop_before(0.0)   # our own words came back through the microphone
+                    started = self._last_sound = self.clock()
                 if action == "check_in":
                     self._checked_in = True
                     await self._say(self.check_in_words().get(self.language) or CHECK_IN.get(self.language, CHECK_IN["en"]))
@@ -790,6 +799,16 @@ class VoiceSession:
         log.info("browser_voice_apology language=%s n=%d", self.language, ap.said)   # the count, never the words
         await self._say(line)
         self.bus.drop_before(0.0)   # our own question came back through the microphone
+
+    def _our_words_still_playing(self) -> bool:
+        return False   # (a phone call's wait after "anything else?" counts from when it was heard)
+
+    def _rehearsal_over(self, tm: TurnTimings) -> bool:
+        return False   # (a phone rehearsal ends a moment after its goodbye)
+
+    async def _goodbye_and_keep_listening(self) -> bool:
+        """The quiet has run out. True: a goodbye was said and the line is still open for a moment (the person may talk over it); False: the session ends as it does for silence."""
+        return False
 
     # how long the line may be quiet: None = Live talk's own (check-in at ~8 s, end at the idle limit); a phone call sets (check-in after, end after) in seconds
     silence_s: tuple[float, float] | None = None
