@@ -27,13 +27,17 @@ NOTE_TO_CONTACT = 202   # HubSpot-defined association type: note to contact
 class HubSpot(Adapter):
     spec = Spec(
         key="hubspot", label="HubSpot", kind="key",
-        credentials=(Setting("token", "HubSpot access token", secret=True, help="From a HubSpot private app you already have, or from a service key. Give it the contacts and notes permissions."),),
+        credentials=(Setting("token", "HubSpot access token", secret=True, help="From a HubSpot private app you already have, or from a service key (a newer way, still in beta; not yet tried by us on a real account). Give it the contacts and notes permissions."),),
         targets=(("firstname", "First name"), ("lastname", "Last name"), ("email", "Email"), ("phone", "Phone"), ("mobilephone", "Mobile phone"), ("hs_lead_status", "Lead status"), ("company", "Company")),
         default_mapping=default_note_mapping({"name": "firstname", "phone": "phone", "email": "email", "source": ""}),
-        docs=("https://developers.hubspot.com/docs/api/private-apps", "https://developers.hubspot.com/docs/api-reference/crm-contacts-v3/search/post-crm-v3-objects-contacts-search",
+        docs=("https://developers.hubspot.com/docs/apps/developer-platform/build-apps/authentication/account-service-keys", "https://developers.hubspot.com/changelog/legacy-private-app-creation-sunset", "https://developers.hubspot.com/docs/apps/legacy-apps/private-apps/overview", "https://developers.hubspot.com/docs/api-reference/crm-contacts-v3/search/post-crm-v3-objects-contacts-search",
               "https://developers.hubspot.com/docs/api-reference/crm-contacts-v3/basic/post-crm-v3-objects-contacts", "https://developers.hubspot.com/docs/api/crm/notes"),
-        verify=("the exact scope names for notes", "the phone search property (hs_searchable_calculated_phone_number)", "where to keep the lead source (a custom contact property)"),
-        setup_steps=("If your HubSpot already has a private app (Settings, Integrations, Private Apps), open it. HubSpot no longer lets new accounts make one, so with none, make a service key instead (HubSpot's newer way; we have not tried it on a free account yet, so press Test to see if it works).", "Give it the permissions to read and write contacts and to write notes.", "Copy its access token (or the key) and paste it here."),
+        verify=("that a SERVICE KEY works with this adapter on a free account (a public beta; a third-party tool reports it works as a Bearer token in a private-app field, which is not proof for us)", "the exact scope names for notes", "the phone search property (hs_searchable_calculated_phone_number)", "where to keep the lead source (a custom contact property)"),
+        setup_steps=(
+            "If your HubSpot already has a private app (Settings, Integrations, Legacy apps: it used to be called Private Apps), open it and copy its access token. HubSpot stopped letting anyone make new ones (new accounts since 28 September 2026, older accounts since 26 October 2026), but the ones that exist still work.",
+            "With none, make a service key, HubSpot's newer way (it is still a public beta). In HubSpot's settings look for Service keys, make one and give it the permissions to read and write contacts and to write notes. We have NOT tried a service key with Stack19 on a real HubSpot account yet: press Test, it tells you at once whether it works.",
+            "Copy the token (or the key) and paste it here. Keep it secret: anyone who has it can read your contacts.",
+        ),
     )
 
     @staticmethod

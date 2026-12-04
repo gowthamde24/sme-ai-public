@@ -678,3 +678,14 @@ def test_a_secret_store_that_fails_saves_nothing() -> None:
 
 
 _ = (UTC, pytest)
+
+
+def test_the_hubspot_card_tells_the_truth_about_private_apps_and_service_keys_and_does_not_round_up() -> None:
+    """5 Dec 2026: new private apps are gone, the service key that replaces them is a beta nobody here has run. The words must say both, and must not promise that it works."""
+    spec = HubSpot().spec
+    steps = " ".join(spec.setup_steps)
+    assert "Legacy apps" in steps and "28 September 2026" in steps and "26 October 2026" in steps and "service key" in steps and "public beta" in steps
+    assert "NOT tried" in steps and "press Test" in steps, "the card says it is unproven and points at Test"
+    assert "beta" in spec.credentials[0].help and "not yet tried" in spec.credentials[0].help
+    assert any("SERVICE KEY works" in v for v in spec.verify), "the owner-side proof is listed as open"
+    assert not re.search(r"\b(works|supported|verified)\b", spec.credentials[0].help.replace("not yet tried", "")), "no word that rounds it up"
