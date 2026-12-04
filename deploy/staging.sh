@@ -149,6 +149,11 @@ if [ "$what" = "worker" ] || [ "$what" = "all" ]; then
     WORKER_AR_ENV="$WORKER_AR_ENV,WORKSPACE_SECRETS=gcp,WORKSPACE_SECRETS_PROJECT=$PROJECT_ID,PUBLIC_BASE_URL=$API_URL"
     WORKER_AR_SECRETS="$WORKER_AR_SECRETS,GOOGLE_OAUTH_CLIENT_ID=sme-google-oauth-client-id:latest,GOOGLE_OAUTH_CLIENT_SECRET=sme-google-oauth-client-secret:latest"
   fi
+  # Google Sheets with OUR service account (connectors v2, 5 Dec 2026; WORKER_GOOGLE_SHEETS=1): the worker writes results into a sheet shared with that account (CRM_PUSH, the "no script" way) and reads a private lead sheet
+  # for the sync. The key is the secret sme-google-sheets-sa-key (the owner makes it: reports/google-setup-steps-for-owner.md; sme-worker-run needs secretAccessor on it: an IAM step, printed, never run). Off until it exists.
+  if [ "${WORKER_GOOGLE_SHEETS:-0}" = 1 ]; then
+    WORKER_AR_SECRETS="$WORKER_AR_SECRETS,GOOGLE_SHEETS_SERVICE_ACCOUNT_KEY=sme-google-sheets-sa-key:latest"
+  fi
   # Connect with Facebook on staging (1 Dec 2026; docs/contracts/meta-lead-ads.md): the SEPARATE development app, for the owner's "Stack19" workspace only (the same values as deploy/settings/staging/api.env).
   # The worker fetches and retries leads, so it reads that app's secret (owner's IAM grant) and each business's Page token; it deletes nothing itself (it asks the API: PUBLIC_BASE_URL).
   WORKER_AR_ENV="$WORKER_AR_ENV,META_LEADS_CONNECT=on,META_LEAD_PROVIDER=graph,META_LEADS_APP_ID=1157315907186399,META_CONNECT_TENANTS=63e9ce7f-1343-45c3-b3d4-2c1f59253aae"

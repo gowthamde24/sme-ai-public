@@ -1077,17 +1077,23 @@ class LeadSourcesService:
         """Can we read this sheet, and what are its columns? `{readable, columns, reason}`; `reason` is not_shared | not_found | not_a_sheet when not readable. Reads the sheet like a link does, keeps nothing, and shows only the header words."""
         if self.sheets is None:
             raise ApiError(503, "sheets_unavailable", "Google Sheets cannot be read right now.")
+        ref = None
         try:
-            data = self.sheets.fetch(parse_sheet_url(url))
+            ref = parse_sheet_url(url)
+            data = self.sheets.fetch(ref)
         except SheetError as exc:
             reasons = {"sheet_link_invalid": "not_a_sheet", "not_a_sheet": "not_a_sheet", "sheet_not_public": "not_shared", "sheet_not_found": "not_found"}
             if exc.code in reasons:
-                return {"readable": False, "columns": [], "reason": reasons[exc.code]}
+                reason = reasons[exc.code]
+                if reason == "not_shared" and ref is not None and ref.published:
+                    reason = "published_link"   # a "publish to the web" link has no file to share: the shop copies the normal address from the browser instead
+                # `share_with`: the address to share with when sharing is the fix (we hold the key), so the page can say it without a second call
+                return {"readable": False, "columns": [], "reason": reason, "share_with": self.sheet_share_address()["address"] if reason == "not_shared" else None}
             if exc.code == "too_large":
                 raise ApiError(422, "sheet_refused", "That sheet is too big.", extra={"reason": "too_large"}) from None
             raise ApiError(502, "sheet_unreachable", "Google Sheets could not be reached. Try again.") from None
         grid = self._grid_of(data)
-        return {"readable": True, "columns": [str(h)[:60] for h in grid.header if str(h).strip()][:40], "reason": None}
+        return {"readable": True, "columns": [str(h)[:60] for h in grid.header if str(h).strip()][:40], "reason": None, "share_with": None}
 
     def sheet_access(self) -> dict[str, Any]:
         has_account = self.service_account_email is not None

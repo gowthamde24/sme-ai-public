@@ -205,3 +205,9 @@ Every lead-source card now carries `text`: for each English sentence a reference
   * TradeIndia Inquiry API credentials (no TradeIndia documentation found): https://support.kylas.io/portal/en/kb/articles/how-to-integrate-kylas-crm-with-your-trade-india-account-to-capture-leads
   * Sulekha and Housing.com: nothing public found.
 * **Switches:** `INDIAMART_PUSH` (api) and `INDIAMART_PULL` (worker), both off by default; see `docs/runbooks/hosting-env-and-secrets.md`.
+
+## Private Google Sheets: the check and the fix path (connectors v2, 5 Dec 2026)
+- `GET lead-sources/sheets/share-address` -> `{address, available}`: `available: false` (and no address) until our service account's key exists: draw nothing then.
+- `POST lead-sources/sheets/check` `{url}` (Owner or Admin, 20 a minute per workspace) -> `{readable, columns, reason, share_with}`. `columns` are header names only; no row is ever returned. `reason` when not readable: `not_shared` (nobody we may read it as: share it with `share_with`, the address of our service account, as Viewer; `share_with` is null when we hold no key, and then the sheet must be "anyone with the link"), `not_found`, `not_a_sheet` (an Excel file in Drive, a wrong address), `published_link` (a "Publish to the web" link has no file to share: copy the normal address from the browser). `share_with` is set only with `not_shared`. Pressing Check again after sharing is the whole fix: the same call then answers `readable: true`.
+- A linked sheet that is unshared later shows on its card as a problem (`sheet_needs_attention` becomes the overview reason `not_shared`).
+- Reading only: results written INTO a sheet use the other way (docs/contracts/crm-push.md, "Google Sheets, the second way"), where the sheet is shared as **Editor**.

@@ -126,8 +126,8 @@ def test_an_open_sheet_never_uses_the_key_and_a_closed_one_does() -> None:
 
 
 # ---------------------------------------------------------------------------------------------------------- the routes
-def world(*, key: bool, sheets: Any) -> Any:
-    g = FakeGoogle()
+def world(*, key: bool, sheets: Any, google: FakeGoogle | None = None) -> Any:
+    g = google or FakeGoogle()
     private = reader(g) if key else None
     service = LeadSourcesService(FakeLeadSourcesRepository(), receiver=Receiver(), inbound_domain="leads.example.test", public_base_url="https://api.example.test",
                                  sheets=PublicThenPrivate(sheets, private), service_account_email=private.address if private else None, private_sheets=private is not None)
@@ -148,7 +148,7 @@ def test_the_share_address_is_only_offered_once_the_key_exists() -> None:
 def test_check_says_readable_with_the_column_names_only() -> None:
     c = world(key=True, sheets=FakeSheetFetcher({SHEET: "Name,Mob. No.,Note\nAsha,90000 00001,x\n"}))
     r = c.post(f"{T}/lead-sources/sheets/check", json={"url": URL}, headers=auth("a_owner"))
-    assert r.status_code == 200 and r.json() == {"readable": True, "columns": ["Name", "Mob. No.", "Note"], "reason": None}
+    assert r.status_code == 200 and r.json() == {"readable": True, "columns": ["Name", "Mob. No.", "Note"], "reason": None, "share_with": None}
     assert "Asha" not in r.text, "no row is ever shown"
 
 
@@ -156,7 +156,7 @@ def test_check_names_why_a_sheet_cannot_be_read() -> None:
     cases: list[tuple[dict[str, bytes | str | SheetError], str]] = [({}, "not_shared"), ({SHEET: SheetError("sheet_not_found")}, "not_found"), ({SHEET: SheetError("not_a_sheet")}, "not_a_sheet")]
     for sheets, reason in cases:
         c = world(key=False, sheets=FakeSheetFetcher(sheets))
-        assert c.post(f"{T}/lead-sources/sheets/check", json={"url": URL}, headers=auth("a_owner")).json() == {"readable": False, "columns": [], "reason": reason}
+        assert c.post(f"{T}/lead-sources/sheets/check", json={"url": URL}, headers=auth("a_owner")).json() == {"readable": False, "columns": [], "reason": reason, "share_with": None}
     c = world(key=False, sheets=FakeSheetFetcher())
     assert c.post(f"{T}/lead-sources/sheets/check", json={"url": "https://evil.test/x"}, headers=auth("a_owner")).json()["reason"] == "not_a_sheet"
     down = world(key=False, sheets=FakeSheetFetcher({SHEET: SheetError("unreachable")}))
@@ -169,6 +169,34 @@ def test_a_private_sheet_shared_with_the_address_is_readable_and_checks_are_limi
     routes.SHEET_CHECKS = routes.SlidingWindow(20, 60)  # type: ignore[attr-defined]
     c = world(key=True, sheets=FakeSheetFetcher({}))
     r = c.post(f"{T}/lead-sources/sheets/check", json={"url": URL}, headers=auth("a_owner"))
-    assert r.json() == {"readable": True, "columns": ["Name", "Phone", "Note"], "reason": None}
+    assert r.json() == {"readable": True, "columns": ["Name", "Phone", "Note"], "reason": None, "share_with": None}
     codes = [c.post(f"{T}/lead-sources/sheets/check", json={"url": URL}, headers=auth("a_owner")).status_code for _ in range(21)]
     assert 429 in codes
+
+
+@pytest.fixture(autouse=False)
+def fresh_check_window() -> None:
+    from app.lead_sources import routes
+
+    routes.SHEET_CHECKS = routes.SlidingWindow(20, 60)  # type: ignore[attr-defined]
+
+
+def test_the_fix_for_a_sheet_that_is_not_shared_is_the_address_to_share_with_and_then_it_reads(fresh_check_window: None) -> None:
+    """The path a shop walks: check says not shared and names OUR address; the shop shares it; the SAME check now reads the columns. Without our key there is no address to name (the sheet must be open to anyone with the link)."""
+    google = FakeGoogle()
+    google.answers[SHEET] = (403, {"error": {"status": "PERMISSION_DENIED"}})   # Google: not shared with our account
+    keyed = world(key=True, sheets=FakeSheetFetcher({SHEET: SheetError("sheet_not_public")}), google=google)
+    first = keyed.post(f"{T}/lead-sources/sheets/check", json={"url": URL}, headers=auth("a_owner")).json()
+    assert first == {"readable": False, "columns": [], "reason": "not_shared", "share_with": EMAIL}
+    google.answers.clear()   # the shop shares the sheet with the address
+    again = keyed.post(f"{T}/lead-sources/sheets/check", json={"url": URL}, headers=auth("a_owner")).json()
+    assert again == {"readable": True, "columns": ["Name", "Phone", "Note"], "reason": None, "share_with": None}
+    unkeyed = world(key=False, sheets=FakeSheetFetcher({SHEET: SheetError("sheet_not_public")}))
+    assert unkeyed.post(f"{T}/lead-sources/sheets/check", json={"url": URL}, headers=auth("a_owner")).json()["share_with"] is None
+
+
+def test_a_published_to_the_web_link_gets_its_own_reason_because_there_is_nothing_to_share(fresh_check_window: None) -> None:
+    published = "https://docs.google.com/spreadsheets/d/e/2PACX-1vAbCdEfGhIjKlMnOpQrStUv/pub?output=csv"
+    c = world(key=True, sheets=FakeSheetFetcher({"2PACX-1vAbCdEfGhIjKlMnOpQrStUv": SheetError("sheet_not_public")}))
+    got = c.post(f"{T}/lead-sources/sheets/check", json={"url": published}, headers=auth("a_owner")).json()
+    assert got == {"readable": False, "columns": [], "reason": "published_link", "share_with": None}

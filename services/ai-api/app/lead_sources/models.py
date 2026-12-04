@@ -329,7 +329,9 @@ class SheetCheckIn(_Strict):
 class SheetCheckOut(_Strict):
     readable: bool
     columns: list[str]
-    reason: Literal["not_shared", "not_found", "not_a_sheet"] | None
+    # not_shared: share it with `share_with` (when we hold our service account's key; else null: the sheet must be "anyone with the link"); published_link: copy the normal address from the browser
+    reason: Literal["not_shared", "not_found", "not_a_sheet", "published_link"] | None
+    share_with: str | None = None
 
 
 class SheetAccessOut(_Strict):
