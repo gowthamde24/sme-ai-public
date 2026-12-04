@@ -111,6 +111,12 @@ def google_calendar_settings(body: SettingsIn, ctx: Owner, runtime: RuntimeDep) 
     return _run(_service(runtime).settings, ctx.principal.token, ctx.tenant.id, body.write_events, body.block_busy)  # type: ignore[no-any-return]
 
 
+@member_router.post("/test")
+def google_calendar_test(ctx: OwnerOrAdmin, runtime: RuntimeDep) -> dict[str, Any]:
+    """Test it: a harmless read of the calendar. {ok, reason}; `reason` is signin_again or slow when not ok (the Owner or an Admin)."""
+    return _run(_service(runtime).test, ctx.principal.token, ctx.tenant.id)  # type: ignore[no-any-return]
+
+
 @member_router.post("/sync-now")
 def google_calendar_sync_now(ctx: OwnerOrAdmin, runtime: RuntimeDep) -> dict[str, Any]:
     """Sync with Google Calendar now (within about a minute)."""

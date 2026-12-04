@@ -5,18 +5,22 @@ scheduler account). Tokens never leave this module except into Secret Manager (v
 
 from __future__ import annotations
 
+import datetime as dt
 import hmac
 import logging
 import urllib.parse
 import uuid
 from typing import Any, Protocol
 
+from app.errors import ApiError
 from app.google_calendar.google import SCOPES, GoogleApi, GoogleError
 from app.google_calendar.repository import GoogleCalendarRepository, LinkStateError
 from app.google_calendar.state import StateSigner, code_challenge
 from app.google_calendar.sync import forget_at_google
 from app.google_calendar.vault import LinkSecret, Vault
+from app.integrations.ratelimit import SlidingWindow
 from app.tenancy.repository import Forbidden
+from app.workspace_secrets import SecretStoreError
 
 logger = logging.getLogger("app.google_calendar.service")
 
@@ -37,6 +41,7 @@ class GoogleCalendarService:
         self.scheduler = scheduler
         self.redirect_uri = public_base_url.rstrip("/") + CALLBACK_PATH
         self._web = web_base_url.rstrip("/")
+        self._test_window = SlidingWindow(6, 60.0)   # Test it: 6 presses a minute for a workspace
 
     def __repr__(self) -> str:
         return "GoogleCalendarService(<configured>)"
@@ -73,6 +78,23 @@ class GoogleCalendarService:
         result = self.repo.settings_set(token, tenant_id, write_events, block_busy)
         self._stop(token, tenant_id, result.pop("stop_channel", None))
         return {"configured": True, **result}
+
+    def test(self, token: str, tenant_id: uuid.UUID) -> dict[str, Any]:
+        """Test it (connectors v2): ask Google for one hour of busy times, a harmless READ. {ok, reason} with `reason` one of the page's closed words: signin_again (Google no longer accepts the permission) or slow (Google or our key store did not answer). Not connected is the usual 409."""
+        if not self._test_window.allow(str(tenant_id)):
+            raise ApiError(429, "rate_limited", "Too many tests just now. Please wait a minute and try again.", retry_after=60)
+        ref = self.repo.ref(token, tenant_id)   # NotConnectedError when there is no link
+        try:
+            access = self._access_for(str(ref["secret_name"]))
+            if access is None:
+                return {"ok": False, "reason": "signin_again"}
+            now = dt.datetime.now(dt.UTC)
+            self.google.freebusy(access, now, now + dt.timedelta(hours=1))
+        except GoogleError as exc:
+            return {"ok": False, "reason": "signin_again" if exc.code in ("revoked", "missing_scope", "forbidden") else "slow"}
+        except SecretStoreError:
+            return {"ok": False, "reason": "slow"}
+        return {"ok": True, "reason": None}
 
     def sync_now(self, token: str, tenant_id: uuid.UUID) -> dict[str, Any]:
         result = self.repo.sync_now(token, tenant_id)

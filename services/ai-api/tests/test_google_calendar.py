@@ -533,3 +533,31 @@ def test_the_owner_script_refuses_without_the_flag_and_never_prints_a_value(monk
     assert [a[2] for a, _ in created] == ["sme-google-oauth-client-id", "sme-google-oauth-client-secret"]
     assert all("fake-SECRET" not in " ".join(a) for a, _ in calls), "a value never goes on the command line"
     assert created[1][1] == "fake-SECRET_value-0123456789", "it goes on stdin"
+
+
+def test_test_it_reads_one_hour_of_busy_times_and_says_ok(w: World) -> None:
+    w.connect()
+    r = w.call("POST", T + "/test", "a_owner")
+    assert r.status_code == 200 and r.json() == {"ok": True, "reason": None}
+    assert w.google.calls.count("freebusy") >= 1
+    assert w.call("POST", T + "/test", "a_admin").status_code == 200
+    assert w.call("POST", T + "/test", "a_viewer").status_code == 403
+
+
+def test_test_it_says_a_closed_reason_when_google_refuses_or_is_slow(w: World) -> None:
+    from app.google_calendar.google import GoogleError
+
+    w.connect()
+    w.google.fail["freebusy"] = GoogleError("revoked", 400)
+    assert w.call("POST", T + "/test", "a_owner").json() == {"ok": False, "reason": "signin_again"}
+    w.google.fail["freebusy"] = GoogleError("unavailable", 503)
+    assert w.call("POST", T + "/test", "a_owner").json() == {"ok": False, "reason": "slow"}
+    w.google.fail["access_token"] = GoogleError("revoked", 400)
+    assert w.call("POST", T + "/test", "a_owner").json() == {"ok": False, "reason": "signin_again"}
+
+
+def test_test_it_is_not_connected_before_connecting_and_limited_to_six_a_minute(w: World) -> None:
+    assert w.call("POST", T + "/test", "a_owner").status_code == 409
+    w.connect()
+    codes = [w.call("POST", T + "/test", "a_owner").status_code for _ in range(8)]
+    assert codes[:5].count(200) >= 4 and 429 in codes[5:]
