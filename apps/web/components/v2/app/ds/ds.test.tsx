@@ -52,7 +52,7 @@ describe("the v6 side menu (owner, 13 Nov 2026)", () => {
       ["", ["Today", "AI Team", "My assistant"]],
       ["Results", ["Leads", "Conversations", "Performance"]],
       ["Calling", ["Calls", "Campaigns", "Instant leads", "Find customers"]],
-      ["Setup", ["What you sell", "Catalogue", "Phone numbers and channels", "Billing", "Settings", "Developers"]],
+      ["Setup", ["What you sell", "Catalogue", "Phone numbers and channels", "Usage", "Billing", "Settings", "Developers"]],
     ]);
     const drawn = owner.map((g) => [g.label, g.items.map((i) => i.label)]);
     expect(drawn[0][0]).toBe("");
