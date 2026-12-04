@@ -122,7 +122,7 @@ const readFoldedHere = () => foldedHere;
 export function NavGroups({ groups, tenantId, activeItemId, labels, waiting = null, counts = NO_COUNTS, collapsed = false, onNavigate, own = {}, foldable = true, design = false, assistant = null }: { /** Design system v6: the state shown as a chip on the row that has `status: "assistant"`. */ assistant?: AssistantBadgeState | null; /** app v4's desktop menu (owner, 7 Nov 2026): small plain headings that never fold, and the design's chips (a number, a dot for a live call, "N new"). */ design?: boolean; groups: readonly MenuGroup[]; tenantId: string; activeItemId: string | null; labels?: Labels; waiting?: number | null; counts?: NavCounts; collapsed?: boolean; onNavigate?: () => void; /** The business type's own words (`ownWords`). */ own?: Readonly<Record<string, string>>; foldable?: boolean }) {
   // the folded groups of this browser (the first, server render: none)
   const text = useSyncExternalStore(subscribeFold, foldSnapshot, () => "[]");
-  const folded = foldable && !design ? (readFoldedHere() ?? parseFolded(text)) : [];
+  const folded = foldable ? (readFoldedHere() ?? parseFolded(text)) : [];
   const toggle = (id: string) => storeFolded(folded.includes(id) ? folded.filter((x) => x !== id) : [...folded, id]);
   const say = (key: string, fallback: string, vars: Record<string, string | number>) => word(labels, key, fallback, vars);
   return (
@@ -132,14 +132,13 @@ export function NavGroups({ groups, tenantId, activeItemId, labels, waiting = nu
         const holdsCurrent = g.items.some((i) => i.id === activeItemId);
         // app v4's one group has no heading, so it never folds
         const isFolded = foldable && g.label !== "" && !collapsed && folded.includes(g.id) && !holdsCurrent;
-        // the design menu's sections (Results, Calling, Setup) are quiet boxes with the section name as the first line inside (owner 5 Dec 2026); the top group has no name and no box; the 72 px rail keeps only a hairline between groups
-        const boxed = g.label !== "" && !collapsed && g.id.startsWith("d-");
         return (
-          <div key={g.id} role="group" aria-label={heading} data-nav-group={g.id} data-boxed={boxed ? "" : undefined} className={boxed ? "rounded-xl border border-line bg-[color-mix(in_srgb,currentColor_3%,transparent)] px-1 pb-1.5" : undefined}>
+          <div key={g.id} role="group" aria-label={heading} data-nav-group={g.id}>
             {g.label === "" ? null : collapsed ? (
               gi > 0 ? <hr className="mx-3 my-1 border-line" /> : null
-            ) : foldable && !design ? (
-              <button type="button" onClick={() => toggle(g.id)} aria-expanded={!isFolded} className="flex min-h-9 w-full items-center justify-between gap-2 rounded-md px-3 text-xs font-semibold uppercase tracking-wider text-muted hover:text-ink">
+            ) : foldable ? (
+              // a section name folds its rows (remembered in this browser; the section holding the current page never folds away); the design menu's name is the quiet small one with the chevron on the right (owner 5 Dec 2026)
+              <button type="button" onClick={() => toggle(g.id)} aria-expanded={!isFolded} data-part="nav-fold" className={design ? "flex min-h-9 w-full items-center justify-between gap-2 rounded-md px-3 pt-1 text-xs font-medium text-muted hover:text-ink" : "flex min-h-9 w-full items-center justify-between gap-2 rounded-md px-3 text-xs font-semibold uppercase tracking-wider text-muted hover:text-ink"}>
                 <span className="min-w-0 text-left [overflow-wrap:anywhere]">{heading}</span>
                 <SpriteIcon id="chevron-down" className={`size-4 shrink-0 transition-transform duration-150 ${isFolded ? "-rotate-90" : ""}`} />
               </button>

@@ -52,7 +52,7 @@ export function MoreSheet({ current, memberships, email, signOut, accountMark, l
                   <p className="text-sm capitalize text-muted">{current.role}</p>
                 </div>
               </div>
-              <NavGroups groups={rest} tenantId={current.id} activeItemId={activeMenu} labels={labels} waiting={waiting} counts={counts} onNavigate={onClose} own={own} foldable={false} />
+              <NavGroups groups={rest} tenantId={current.id} activeItemId={activeMenu} labels={labels} waiting={waiting} counts={counts} onNavigate={onClose} own={own} foldable={rest.some((g) => g.id.startsWith("d-"))} />
               {shortcuts.length > 0 ? (
                 <div data-part="more-shortcuts" className="space-y-2">
                   {shortcuts.map((s) => (

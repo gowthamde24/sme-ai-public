@@ -58,28 +58,42 @@ describe("NavGroups (sidebar v2)", () => {
   });
 });
 
-describe("the design menu's sections are quiet boxes (owner 5 Dec 2026)", () => {
+describe("the design menu's sections fold (owner 5 Dec 2026): a chevron on the section name, no boxes", () => {
   const groups = [
     { id: "d-main", label: "", items: [{ id: "v6-today", label: "Today", icon: "today", path: "", roles: [] }] },
     { id: "d-results", label: "Results", items: [{ id: "v6-leads", label: "Leads", icon: "leads", path: "/leads", roles: [] }] },
+    { id: "d-calling", label: "Calling", items: [{ id: "v6-calls", label: "Calls", icon: "calls", path: "/calls", roles: [] }] },
   ] as never;
-  const draw = (collapsed: boolean) => render(<NavGroups design groups={groups} tenantId="t1" activeItemId="v6-leads" labels={{}} collapsed={collapsed} />);
-  it("a named section is a box (soft border, rounded) holding its name and rows; the top group is not", () => {
-    const { container } = draw(false);
-    const box = container.querySelector('[data-nav-group="d-results"]') as HTMLElement;
-    expect(box.hasAttribute("data-boxed")).toBe(true);
-    expect(box.className).toContain("border-line");
-    expect(box.className).toContain("rounded-xl");
-    expect(box.querySelector('[data-nav-row="v6-leads"]')).not.toBeNull();
-    expect((container.querySelector('[data-nav-group="d-main"]') as HTMLElement).hasAttribute("data-boxed")).toBe(false);
-  });
-  it("in the collapsed rail there is no box (a hairline between groups instead)", () => {
-    const { container } = draw(true);
+  const draw = (active: string, collapsed = false) => render(<NavGroups design groups={groups} tenantId="t1" activeItemId={active} labels={{}} collapsed={collapsed} />);
+  const head = (name: string) => screen.getByRole("button", { name }) as HTMLButtonElement;
+  it("every NAMED section has a button with aria-expanded (open to begin with); the top group has none; there are no boxes", () => {
+    const { container } = draw("v6-today");
+    expect(head("Results").getAttribute("aria-expanded")).toBe("true");
+    expect(head("Calling").getAttribute("aria-expanded")).toBe("true");
+    expect(container.querySelectorAll('[data-part="nav-fold"]')).toHaveLength(2);
     expect(container.querySelector("[data-boxed]")).toBeNull();
-    expect(container.querySelector("hr")).not.toBeNull();
+    expect(container.querySelector('[data-nav-group="d-results"]')!.className).not.toContain("border");
   });
-  it("the current row keeps its highlight inside the box", () => {
-    const { container } = draw(false);
-    expect(container.querySelector('[data-nav-group="d-results"] [aria-current="page"]')).not.toBeNull();
+  it("pressing the name folds the rows away and opens them again; the choice is kept in this browser", () => {
+    draw("v6-today");
+    fireEvent.click(head("Results"));
+    expect(head("Results").getAttribute("aria-expanded")).toBe("false");
+    expect(document.querySelector('[data-nav-row="v6-leads"]')).toBeNull();
+    expect(document.querySelector('[data-nav-row="v6-calls"]')).not.toBeNull(); // the other section stays
+    expect(window.localStorage.getItem("sme_nav_folded")).toContain("d-results");
+    fireEvent.click(head("Results"));
+    expect(head("Results").getAttribute("aria-expanded")).toBe("true");
+    expect(document.querySelector('[data-nav-row="v6-leads"]')).not.toBeNull();
+  });
+  it("the section that holds the current page never folds away", () => {
+    draw("v6-leads");
+    fireEvent.click(head("Results"));
+    expect(document.querySelector('[data-nav-row="v6-leads"]')).not.toBeNull();
+    expect(document.querySelector('[data-nav-row="v6-leads"][aria-current="page"]')).not.toBeNull();
+  });
+  it("in the collapsed 72 px rail there are no buttons (a hairline between groups)", () => {
+    const { container } = draw("v6-today", true);
+    expect(container.querySelector('[data-part="nav-fold"]')).toBeNull();
+    expect(container.querySelector("hr")).not.toBeNull();
   });
 });
