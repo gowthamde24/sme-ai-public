@@ -22,7 +22,8 @@ export function eligible(el: EventTarget | null): el is Field {
   return (el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement) && voiceAllowed(el) && !hasOwnMic(el);
 }
 
-const MIC_ROOM = 140; // px of the right edge kept free of text while a field carries the microphone: the 44 px button and the small language button beside it (both inside the field's own row)
+const MIC_ROOM = 176; // px of the right edge kept free of text while a field carries the microphone (the 40 px round button, the language chip beside it and 8 px of air); the real width of the chip is measured once it is drawn and this grows or shrinks to fit
+const MIN_FIELD = 40; // a field that carries the microphone is at least as tall as the 40 px buttons, so the icon and the chip sit inside it
 
 /**
  * "A microphone on every input box" (owner, 5 Dec 2026): ONE microphone follows the focus. When a person focuses a text field that may have one, a round mic appears inside its right edge (the same VoiceMic every dictating field uses:
@@ -83,9 +84,33 @@ export default function GlobalDictation() {
     };
     const r0 = field.getBoundingClientRect();
     setBox(r0.width > 0 && r0.height > 0 ? { left: r0.left, top: r0.top, width: r0.width, height: field instanceof HTMLTextAreaElement ? Math.min(r0.height, 60) : r0.height } : null);
-    const previous = field.style.paddingRight;
+    // inline styles with !important: the density rules of ds.css set these on every field and would win over a plain inline value
+    const restore = (prop: string) => {
+      const value = field.style.getPropertyValue(prop);
+      const priority = field.style.getPropertyPriority(prop);
+      return () => (value ? field.style.setProperty(prop, value, priority) : field.style.removeProperty(prop));
+    };
+    const undo = [restore("padding-right"), restore("min-height"), restore("outline-offset"), restore("width")];
     const current = parseFloat(getComputedStyle(field).paddingRight) || 0;
-    if (current < MIC_ROOM) field.style.paddingRight = `${MIC_ROOM}px`;
+    const width0 = field.getBoundingClientRect().width;
+    // an inline box that is only as wide as its text (a field inside a sentence) grows by what the controls take, so its text is not cut; a field that fills its row keeps its width
+    const inline = getComputedStyle(field).display.startsWith("inline");
+    const reserve = (pad: number) => {
+      field.style.setProperty("padding-right", `${pad}px`, "important");
+      if (inline && width0 > 0) field.style.setProperty("width", `${width0 + (pad - current)}px`, "important");
+    };
+    if (current < MIC_ROOM) reserve(MIC_ROOM);
+    measure();
+    if (field.getBoundingClientRect().height < MIN_FIELD) field.style.setProperty("min-height", `${MIN_FIELD}px`, "important");
+    field.style.setProperty("outline-offset", "0px", "important"); // the focus ring touches the border: ONE ring, not a ring and a thin line with a gap between them
+    // once the chip is drawn: the text stops 8 px before it, whatever the language's name is (a long value is cut before the chip, not under it)
+    const fit = window.setTimeout(() => {
+      const chip = document.querySelector<HTMLElement>("[data-global-mic] [data-part=hear]");
+      if (!chip) return;
+      const need = Math.ceil(48 + chip.getBoundingClientRect().width + 8); // the chip sits 48 px from the field's right edge (right-12); its own width and 8 px of air (measured by width, not by position: the field may be moving)
+      if (need > 0 && Math.abs(need - (parseFloat(getComputedStyle(field).paddingRight) || 0)) > 1) reserve(Math.max(need, current));
+      measure(); // the field changed its size by our own hand: the controls follow it at once
+    }, 80);
     window.addEventListener("scroll", measure, true);
     window.addEventListener("resize", measure);
     const watcher = typeof ResizeObserver === "function" ? new ResizeObserver(measure) : null;
@@ -95,7 +120,8 @@ export default function GlobalDictation() {
       window.removeEventListener("scroll", measure, true);
       window.removeEventListener("resize", measure);
       watcher?.disconnect();
-      field.style.paddingRight = previous;
+      window.clearTimeout(fit);
+      undo.forEach((u) => u());
     };
   }, [field]);
 

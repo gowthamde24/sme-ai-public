@@ -58,7 +58,7 @@ describe("the microphone on every text box", () => {
     expect(chip).not.toBeNull();
     expect(chip.className).toContain("right-12"); // left of the mic, inside the field
     expect(chip).toHaveTextContent("తెలుగు"); // just the language, no sentence
-    expect(screen.getByLabelText("first").style.paddingRight).toBe("140px");
+    expect(screen.getByLabelText("first").style.paddingRight).toBe("176px");
     expect(document.querySelector("[data-global-mic] [data-part=mic-panel]")).toBeNull(); // idle: no label under or over anything
     expect(screen.getByLabelText("first").style.marginBottom).toBe("");
   });
@@ -71,7 +71,7 @@ describe("the microphone on every text box", () => {
     );
     act(() => screen.getByLabelText("Notes").focus());
     await waitFor(() => expect(mic()).not.toBeNull());
-    expect((screen.getByLabelText("Notes") as HTMLElement).style.paddingRight).toBe("140px");
+    expect((screen.getByLabelText("Notes") as HTMLElement).style.paddingRight).toBe("176px");
     act(() => screen.getByLabelText("Find").focus());
     await waitFor(() => expect(document.querySelectorAll("[data-global-mic]")).toHaveLength(1));
     expect(mic()).not.toBeNull();
@@ -153,6 +153,18 @@ describe("DictationAttach: nothing is loaded until the first focus in a text box
     expect(mic()).toBeNull();
     act(() => screen.getByLabelText("t").focus());
     await waitFor(() => expect(mic()).not.toBeNull());
+  });
+
+  it("the field is at least 40 px tall and its focus ring touches its border (one ring) while the mic is on it, and both are given back", async () => {
+    draw(<input aria-label="short" type="text" ref={(e) => void (e && sized(e))} />);
+    const f = screen.getByLabelText("short");
+    act(() => f.focus());
+    await waitFor(() => expect(mic()).not.toBeNull());
+    expect(f.style.getPropertyValue("outline-offset")).toBe("0px");
+    expect(f.style.getPropertyPriority("padding-right")).toBe("important");
+    act(() => f.blur());
+    await waitFor(() => expect(f.style.getPropertyValue("outline-offset")).toBe(""));
+    expect(f.style.getPropertyValue("padding-right")).toBe("");
   });
 });
 
