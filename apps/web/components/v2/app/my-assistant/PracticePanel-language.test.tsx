@@ -57,8 +57,12 @@ describe("the typed practice row (owner, 5 Dec: the Send button sat lower than t
     expect(row.parentElement?.querySelector("label")).toBe(row.previousElementSibling);
     expect(box.className).toContain("min-h-14"); // as tall as the 56 px primary button, so the two edges line up
     expect(send.className).toContain("bg-brand");
-    expect(send.className).not.toContain("bg-surface");
+    expect(send.className.split(" ")).not.toContain("bg-surface");
     expect(send).toHaveTextContent("Send");
+    // empty, it is off but still a button: grey face, an edge, full strength (not a pale ghost)
+    expect(send).toBeDisabled();
+    expect(send.className).toContain("disabled:!bg-surface-2");
+    expect(send.className).toContain("disabled:!opacity-100");
   });
 });
 

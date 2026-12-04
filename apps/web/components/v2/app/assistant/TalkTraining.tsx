@@ -396,7 +396,7 @@ function Practice({ offered, t, doc, langNames, first, practice, voice, unsaved,
             <div className="block min-w-0 flex-1 [&>div]:h-full [&_input]:h-full [&_input]:min-h-14">
               <DictInput voice="allow" aria-labelledby="tt-practice-in" lang={lang} value={text} maxLength={400} disabled={busy} onChange={(e) => setText(e.target.value)} className={fieldInput} />
             </div>
-            <button type="submit" disabled={busy || text.trim() === ""} className={`${btnMain} shrink-0`}>
+            <button type="submit" disabled={busy || text.trim() === ""} className={`${btnMain} shrink-0 disabled:!border-edge disabled:!bg-surface-2 disabled:!text-muted disabled:!opacity-100`}>
               {busy ? t("tt.practice.sending") : t("tt.practice.send")}
             </button>
           </div>

@@ -34,7 +34,9 @@ describe("UsageView", () => {
     render(<UsageView ai={ai()} people={people([emp({ employeeId: "a", name: "Vijaya", isDefault: true, calls: 58, minutes: 144.4, spentText: "₹99.00" }), emp({ employeeId: "b", name: "Follow-up", calls: 21, minutes: 36.2 })])} />);
     const rows = [...document.querySelectorAll<HTMLElement>("[data-part=usage-person]")];
     expect(rows).toHaveLength(2);
-    expect(within(rows[0]).getByText("Vijaya (main assistant)")).toBeInTheDocument();
+    expect(rows[0]).toHaveTextContent("Vijaya");
+    expect(within(rows[0]).getByText("main")).toHaveAttribute("data-part", "usage-main"); // a small tag, the name is never repeated in words
+    expect(rows[1].querySelector("[data-part=usage-main]")).toBeNull();
     expect(rows[0]).toHaveTextContent("58 calls · 144 min");
     expect(document.querySelector("[data-part=usage-total]")).toHaveTextContent("In all: 79 calls · 181 minutes");
     expect(document.body.textContent).not.toMatch(/₹|paise|rupee/i);

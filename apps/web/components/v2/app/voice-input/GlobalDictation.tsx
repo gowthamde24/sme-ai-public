@@ -100,8 +100,10 @@ export default function GlobalDictation() {
   }, [field]);
 
   if (!field || !box || typeof document === "undefined") return null;
+  // what the mic has to say (the language chip, the timer, Undo, a refusal) never covers the page's text: it is a small label fixed at the edge of the screen AWAY from the field (bottom for a field in the upper half, top for the lower half)
+  const toast = box.top > window.innerHeight / 2 ? "[&_[data-part=mic-panel]]:!top-16 [&_[data-part=mic-panel]]:!bottom-auto" : "[&_[data-part=mic-panel]]:!bottom-20 [&_[data-part=mic-panel]]:!top-auto";
   return createPortal(
-    <div ref={overlay} data-global-mic="" style={{ position: "fixed", left: box.left, top: box.top, width: box.width, height: box.height, pointerEvents: "none", zIndex: 60 }}>
+    <div ref={overlay} data-global-mic="" data-toast={box.top > window.innerHeight / 2 ? "top" : "bottom"} className={`[&_[data-part=mic-panel]]:!fixed [&_[data-part=mic-panel]]:!left-1/2 [&_[data-part=mic-panel]]:!mt-0 [&_[data-part=mic-panel]]:!-translate-x-1/2 [&_[data-part=mic-panel]]:!items-center ${toast}`} style={{ position: "fixed", left: box.left, top: box.top, width: box.width, height: box.height, pointerEvents: "none", zIndex: 60 }}>
       <VoiceMic key={serial.current} target={target} inline focused />
     </div>,
     document.body,

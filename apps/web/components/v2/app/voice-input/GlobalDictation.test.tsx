@@ -50,6 +50,27 @@ describe("the microphone on every text box", () => {
     act(() => screen.getByRole("button", { name: "other" }).focus());
     await waitFor(() => expect(mic()).toBeNull());
   });
+  it("what the mic says (language chip, timer, Undo, refusals) is a label fixed away from the field, never under it: at the bottom for a field in the upper half, at the top for one in the lower half", async () => {
+    Object.defineProperty(window, "innerHeight", { value: 800, configurable: true });
+    const at = (top: number) => (e: HTMLElement | null) => {
+      if (e) e.getBoundingClientRect = () => ({ left: 10, top, width: 300, height: 48, right: 310, bottom: top + 48, x: 10, y: top, toJSON: () => ({}) }) as DOMRect;
+    };
+    draw(
+      <>
+        <input aria-label="upper" type="text" ref={at(100)} />
+        <input aria-label="lower" type="text" ref={at(700)} />
+      </>,
+    );
+    act(() => screen.getByLabelText("upper").focus());
+    await waitFor(() => expect(document.querySelector("[data-global-mic]")).not.toBeNull());
+    const up = document.querySelector("[data-global-mic]") as HTMLElement;
+    expect(up.getAttribute("data-toast")).toBe("bottom");
+    expect(up.className).toContain("[&_[data-part=mic-panel]]:!fixed");
+    expect(up.className).toContain("!bottom-20");
+    act(() => screen.getByLabelText("lower").focus());
+    await waitFor(() => expect(document.querySelector("[data-global-mic]")?.getAttribute("data-toast")).toBe("top"));
+    expect(document.querySelector("[data-global-mic]")?.className).toContain("!top-16");
+  });
   it("a textarea and a search box get it too; the field keeps room for the button", async () => {
     draw(
       <>

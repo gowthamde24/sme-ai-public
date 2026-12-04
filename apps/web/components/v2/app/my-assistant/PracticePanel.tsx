@@ -176,7 +176,7 @@ export function PracticePanel({ words, language, langName, practice, teach, test
                 e.preventDefault();
                 send();
               }} className={`${fieldTextarea} block min-h-14 min-w-0 flex-1 resize-none overflow-y-auto`} />
-              <button type="submit" disabled={busy || text.trim() === ""} className={`${btnMain} shrink-0`}>
+              <button type="submit" disabled={busy || text.trim() === ""} className={`${btnMain} shrink-0 disabled:!border-edge disabled:!bg-surface-2 disabled:!text-muted disabled:!opacity-100`}>
                 {busy ? t("tt.practice.sending") : t("tt.practice.send")}
               </button>
             </div>

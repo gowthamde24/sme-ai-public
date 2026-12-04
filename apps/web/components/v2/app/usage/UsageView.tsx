@@ -50,7 +50,10 @@ export function UsageView({ words, ai, people }: { words?: Words; ai: AiUsage | 
             <ul className="m-0 list-none rounded-xl border border-line bg-surface p-0">
               {people.employees.map((e) => (
                 <li key={e.employeeId} className="flex items-baseline justify-between gap-3 border-t border-line px-4 py-3.5 first:border-t-0" data-part="usage-person">
-                  <span className="min-w-0 text-base font-semibold text-ink">{e.isDefault ? t("us.default", { name: e.name }) : e.name}</span>
+                  <span className="min-w-0 text-base font-semibold text-ink">
+                    {e.name}
+                    {e.isDefault ? <span data-part="usage-main" className="ml-2 rounded border border-line px-1.5 py-0.5 align-[1px] text-xs font-semibold text-muted">{t("us.default")}</span> : null}
+                  </span>
                   <span className="shrink-0 text-sm text-muted">{t("us.row", { calls: e.calls, minutes: Math.round(e.minutes) })}</span>
                 </li>
               ))}
