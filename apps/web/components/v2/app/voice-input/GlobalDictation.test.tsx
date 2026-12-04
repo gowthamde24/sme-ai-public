@@ -204,6 +204,6 @@ describe("the field never becomes wider than its column (owner bug on staging, 5
     draw(<span />, { supported: false });
     const { input } = inRow(400, 400);
     act(() => input.focus());
-    await waitFor(() => expect(input.style.getPropertyValue("padding-right")).toBe(""), { timeout: 4000 });
+    await waitFor(() => expect(input.style.getPropertyValue("padding-right")).toBe("")); // (the component looks for about 3 s; the file waits up to 5 s)
   });
 });
