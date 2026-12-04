@@ -38,7 +38,7 @@ describe("the microphone on every text box", () => {
   it("a plain text box gets ONE microphone when it is focused, and loses it when the focus goes elsewhere", async () => {
     draw(
       <>
-        <input aria-label="Business name" type="text" ref={(e) => e && sized(e)} />
+        <input aria-label="Business name" type="text" ref={(e) => void (e && sized(e))} />
         <button type="button">other</button>
       </>,
     );
@@ -53,8 +53,8 @@ describe("the microphone on every text box", () => {
   it("a textarea and a search box get it too; the field keeps room for the button", async () => {
     draw(
       <>
-        <textarea aria-label="Notes" ref={(e) => e && sized(e)} />
-        <input aria-label="Find" type="search" ref={(e) => e && sized(e)} />
+        <textarea aria-label="Notes" ref={(e) => void (e && sized(e))} />
+        <input aria-label="Find" type="search" ref={(e) => void (e && sized(e))} />
       </>,
     );
     act(() => screen.getByLabelText("Notes").focus());
@@ -91,7 +91,7 @@ describe("the microphone on every text box", () => {
   ];
   for (const [what, attrs] of EXCLUDED)
     it(`${what}: no microphone`, async () => {
-      draw(<input aria-label="field" ref={(e) => e && sized(e)} {...(attrs as React.InputHTMLAttributes<HTMLInputElement>)} />);
+      draw(<input aria-label="field" ref={(e) => void (e && sized(e))} {...(attrs as React.InputHTMLAttributes<HTMLInputElement>)} />);
       expect(eligible(screen.getByLabelText("field"))).toBe(false);
       act(() => screen.getByLabelText("field").focus());
       await new Promise((r) => setTimeout(r, 40));
@@ -103,7 +103,7 @@ describe("the microphone on every text box", () => {
         <input aria-label="off" disabled />
         <input aria-label="ro" readOnly />
         <div>
-          <input aria-label="own" type="text" ref={(e) => e && sized(e)} />
+          <input aria-label="own" type="text" ref={(e) => void (e && sized(e))} />
           <button type="button" data-voice-mic="" aria-label="Speak instead of typing">mic</button>
         </div>
       </>,
@@ -115,12 +115,12 @@ describe("the microphone on every text box", () => {
     }
   });
   it("where the browser cannot record there is no microphone at all; in a school workspace only a box marked allow gets one", async () => {
-    draw(<input aria-label="x" type="text" ref={(e) => e && sized(e)} />, { supported: false });
+    draw(<input aria-label="x" type="text" ref={(e) => void (e && sized(e))} />, { supported: false });
     act(() => screen.getByLabelText("x").focus());
     await new Promise((r) => setTimeout(r, 40));
     expect(mic()).toBeNull();
     cleanup();
-    draw(<input aria-label="y" type="text" ref={(e) => e && sized(e)} />, { school: true });
+    draw(<input aria-label="y" type="text" ref={(e) => void (e && sized(e))} />, { school: true });
     act(() => screen.getByLabelText("y").focus());
     await new Promise((r) => setTimeout(r, 40));
     expect(mic()).toBeNull();
@@ -133,7 +133,7 @@ describe("DictationAttach: nothing is loaded until the first focus in a text box
       <>
         <DictationAttach />
         <button type="button">b</button>
-        <input aria-label="t" type="text" ref={(e) => e && sized(e)} />
+        <input aria-label="t" type="text" ref={(e) => void (e && sized(e))} />
       </>,
     );
     act(() => screen.getByRole("button", { name: "b" }).focus());
