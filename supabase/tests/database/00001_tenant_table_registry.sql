@@ -633,6 +633,9 @@ insert into tests.tenant_table_registry (table_name, insert_sql, update_set, del
      insert into public.developer_sandbox_leads (id, tenant_id, key_id, idem_key, body_sha, name, phone, consent, next_step) select %2$L, %1$L, k.id, 'idem', repeat('a', 64), 'Generic lead', '+919800000001', '{"given": true}'::jsonb, 'none' from k$$,
    'status = status', $$delete from public.developer_sandbox_leads where id = %2$L$$, true),
   -- outbound webhooks (migration 20261231992000): written only by webhook_endpoint_* (Owner or Admin) and, for the log, by the queueing triggers and the worker's webhook_delivery_record
+  ('developer_live_access',
+   $$insert into public.developer_live_access (tenant_id) values (%1$L)$$,
+   'status = status', $$delete from public.developer_live_access where tenant_id = %1$L$$, false),
   ('webhook_endpoints',
    $$insert into public.webhook_endpoints (id, tenant_id, url, events, secret_last4, created_by) values (%2$L, %1$L, 'https://hooks.example.com/generic', array['lead.created'], 'wxyz', %5$L)$$,
    'active = active', $$delete from public.webhook_endpoints where id = %2$L$$, true),
@@ -1108,6 +1111,8 @@ select t, r, s, i, u, d from (values
   ('commerce_checkouts', 'sales', false, false, false, false), ('commerce_checkouts', 'viewer', false, false, false, false),
   ('developer_sandbox_leads', 'owner', true, false, false, false), ('developer_sandbox_leads', 'admin', true, false, false, false),
   ('developer_sandbox_leads', 'sales', false, false, false, false), ('developer_sandbox_leads', 'viewer', false, false, false, false),
+  ('developer_live_access', 'owner', true, false, false, false), ('developer_live_access', 'admin', true, false, false, false),
+  ('developer_live_access', 'sales', false, false, false, false), ('developer_live_access', 'viewer', false, false, false, false),
   ('webhook_endpoints', 'owner', true, false, false, false), ('webhook_endpoints', 'admin', true, false, false, false),
   ('webhook_endpoints', 'sales', false, false, false, false), ('webhook_endpoints', 'viewer', false, false, false, false),
   ('webhook_deliveries', 'owner', true, false, false, false), ('webhook_deliveries', 'admin', true, false, false, false),
