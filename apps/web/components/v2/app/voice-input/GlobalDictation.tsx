@@ -119,7 +119,7 @@ export default function GlobalDictation() {
       const chip = document.querySelector<HTMLElement>("[data-global-mic] [data-part=hear]");
       if (!chip) {
         // the button draws a frame or two after its box: look again (a few times), never once
-        if (++tries < 40) fit = window.setTimeout(settle, 100);
+        if (++tries < 30) fit = window.setTimeout(settle, 100);
         else undo.forEach((u) => u()); // no mic came (the browser cannot record, or the screen is not one that has it): the room kept for it is given back, never left as a blank gap
         return;
       }
