@@ -167,6 +167,7 @@ export const API_ERROR_CODES = [
   "http_error",
   "image_too_large",
   "import_file_changed",
+  "import_not_undoable",
   "import_state",
   "indiamart_key_unreadable",
   "individuals_not_allowed",

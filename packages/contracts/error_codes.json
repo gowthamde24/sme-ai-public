@@ -2077,6 +2077,18 @@
       "extras": []
     },
     {
+      "code": "import_not_undoable",
+      "statuses": [
+        409
+      ],
+      "areas": [
+        "integrations"
+      ],
+      "default_message": "Only a finished import of customers can be undone here.",
+      "wait": false,
+      "extras": []
+    },
+    {
       "code": "import_state",
       "statuses": [
         409

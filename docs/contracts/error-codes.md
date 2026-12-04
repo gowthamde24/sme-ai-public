@@ -12,7 +12,7 @@ Every refusal has one body: `{"error": {"code", "message", "retry_after", "reque
 - Extras are optional and differ by code. The common ones: `reason` (a closed word), `until` (a time), `fields` (the NAMES of the refused fields). Some codes carry others (the Extras column lists the keys per code). They do not repeat what the person submitted. **A client must treat every extra field as optional and ignore one it does not know.**
 - A code the web does not know yet: show `message` (the server's English sentence) or the generic "Something went wrong", plus `request_id`.
 
-## Codes (573)
+## Codes (574)
 
 | Code | Status | Area | Wait | Extras | Sentence the server sends today |
 |---|---|---|---|---|---|
@@ -183,6 +183,7 @@ Every refusal has one body: `{"error": {"code", "message", "retry_after", "reque
 | `http_error` | 400 | errors |  |  | Request failed. |
 | `image_too_large` | 413 | workspace |  |  | That picture is bigger than 5 MB. |
 | `import_file_changed` | 409 | integrations, main |  |  | This is not the file that was checked. Check it again. |
+| `import_not_undoable` | 409 | integrations |  |  | Only a finished import of customers can be undone here. |
 | `import_state` | 409 | assistant_work, main |  |  | That import is not in a state that allows this. Check the file again. |
 | `indiamart_key_unreadable` | 503 | lead_sources |  |  | Your IndiaMART key could not be read right now. Try again in a minute. |
 | `individuals_not_allowed` | 422 | lead_finder |  | audience | (the sentence varies: show `message`) |

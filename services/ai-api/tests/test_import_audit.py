@@ -177,3 +177,54 @@ def test_D_two_foreign_numbers_that_end_alike_are_two_people_not_a_duplicate() -
     by_name = {r["cells"]["name"]["value"]: r for r in card["rows"]}
     assert by_name["Bill"]["flags"]["duplicate_of"] is None and by_name["Anna"]["flags"]["duplicate_of"] is None, "different numbers: not duplicates"
     assert by_name["Chandra again"]["flags"]["duplicate_of"] == {"lead_id": None, "name": "Chandra"}, "the same Indian number written two ways is one person"
+
+
+# ============================================================================ the undo of the older import and the keys that travel with the rows (migration 997800)
+def test_A_the_older_import_can_be_undone_by_an_owner_or_an_admin_once() -> None:
+    env = Env()
+    base = env.base_url()
+    batch = uuid.uuid4()
+    rows = [{"company_name": "Acme", "contact_name": "Asha", "contact_phone": "9876543210"}, {"company_name": "Bina Co", "contact_name": "Bina", "contact_phone": "9876543211"}, {"company_name": "Only Co"}]
+    assert env.client.post(f"{base}/leads/import", json={"batch_id": str(batch), "rows": rows}, headers=auth("a_owner")).status_code == 201
+    for user in ("a_sales", "a_viewer"):
+        assert env.client.post(f"{base}/leads/import/{batch}/undo", headers=auth(user)).status_code == 403, user
+    assert env.client.post(f"{base}/leads/import/{batch}/undo").status_code == 401
+    assert env.client.post(f"{base}/leads/import/not-a-uuid/undo", headers=auth("a_owner")).status_code == 404
+    first = env.client.post(f"{base}/leads/import/{batch}/undo", headers=auth("a_admin"))
+    assert first.status_code == 200 and first.json() == {"archived": 2, "kept": 0, "already_undone": 0}
+    second = env.client.post(f"{base}/leads/import/{batch}/undo", headers=auth("a_owner"))
+    assert second.json() == {"archived": 0, "kept": 0, "already_undone": 2}
+
+
+def test_C_the_customers_spreadsheet_import_can_be_undone_by_its_job_and_other_kinds_cannot() -> None:
+    leads = FakeLeadsRepository()
+    w = World(leads=leads)
+    assert preview(w).status_code == 200 and confirm(w).status_code == 200
+    undo = w.client.post(f"{SPREADSHEET}/{JOB}/undo", headers=auth("a_owner"))
+    assert undo.status_code == 200 and undo.json()["archived"] == 2 and leads.calls.count("import_batches_undo") == 1, undo.text
+    assert w.client.post(f"{SPREADSHEET}/{JOB}/undo", headers=auth("a_sales")).status_code == 403
+    assert w.client.post(f"{SPREADSHEET}/{uuid.uuid4()}/undo", headers=auth("a_owner")).status_code == 404
+
+
+def test_C_the_keys_of_a_new_person_travel_with_the_row_so_the_database_records_them_in_the_same_step() -> None:
+    from tests.fakes import make_client
+    from tests.suppression_fakes import RING, FakeSuppression
+
+    leads = FakeLeadsRepository()
+    client, _ = make_client(leads=leads, suppression=FakeSuppression(), key_ring=RING)
+    seen = spy(leads)
+    body = {"batch_id": str(uuid.uuid4()), "rows": [{"company_name": "Acme", "contact_name": "Asha", "contact_email": "asha@example.test", "contact_phone": "9876543210"}, {"company_name": "No Contact"}]}
+    base = f"/v1/tenants/{Env().base_url().rsplit('/', 1)[-1]}"
+    assert client.post(f"{base}/leads/import", json=body, headers=auth("a_owner")).status_code == 201
+    first, second = seen[-1][0], seen[-1][1]
+    assert first["contact_keys"]["version"] == 1 and len(first["contact_keys"]["phone"]) == 64 and len(first["contact_keys"]["email"]) == 64
+    assert "asha@example.test" not in json.dumps(first["contact_keys"]) and "9876543210" not in json.dumps(first["contact_keys"]), "only keyed hashes, never the identifier"
+    assert "contact_keys" not in second, "a row with nobody to key is sent as it was"
+
+
+def test_C_without_a_key_ring_the_rows_go_as_they_were() -> None:
+    env = Env()
+    seen = spy(env.leads)
+    body = {"batch_id": str(uuid.uuid4()), "rows": [{"company_name": "Acme", "contact_phone": "9876543210"}]}
+    assert env.client.post(f"{env.base_url()}/leads/import", json=body, headers=auth("a_owner")).status_code == 201
+    assert "contact_keys" not in seen[-1][0]
