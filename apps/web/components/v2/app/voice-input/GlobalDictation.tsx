@@ -31,22 +31,25 @@ const MIN_FIELD = 40; // a field that carries the microphone is at least as tall
  * and only loaded after the first focus in a text field (DictationAttach).
  */
 export default function GlobalDictation() {
-  const [field, setField] = React.useState<Field | null>(null);
-  const [box, setBox] = React.useState<{ left: number; top: number; width: number; height: number } | null>(null);
+  // the field that carries the microphone and a counter that restarts the mic when the field changes (state, not a ref: nothing is read from a ref while drawing)
+  const [picked, setPicked] = React.useState<{ el: Field | null; n: number }>({ el: null, n: 0 });
+  const field = picked.el;
+  const [box, setBox] = React.useState<{ of: Field; left: number; top: number; width: number; height: number } | null>(null);
   const target = React.useRef<Field | null>(null);
-  const serial = React.useRef(0);
   const overlay = React.useRef<HTMLDivElement>(null);
-  target.current = field;
+  React.useEffect(() => {
+    target.current = field; // what the mic and the focus handlers read; set after the draw, never during it
+  }, [field]);
 
   const pick = React.useCallback((el: Field | null) => {
-    setField((now) => {
-      if (now !== el) serial.current += 1;
-      return el;
-    });
+    setPicked((now) => (now.el === el ? now : { el, n: now.n + 1 }));
   }, []);
 
   React.useEffect(() => {
-    if (eligible(document.activeElement)) pick(document.activeElement);
+    // a field that already has the focus when this chunk loads (the first focus is what loaded it): taken on the next frame, not inside the effect
+    const first = window.requestAnimationFrame(() => {
+      if (eligible(document.activeElement)) pick(document.activeElement);
+    });
     const onIn = (e: FocusEvent) => {
       if (eligible(e.target)) pick(e.target);
       else if (!(e.target instanceof Node && overlay.current?.contains(e.target))) pick(null);
@@ -63,6 +66,7 @@ export default function GlobalDictation() {
     document.addEventListener("focusin", onIn);
     document.addEventListener("focusout", onOut);
     return () => {
+      window.cancelAnimationFrame(first);
       document.removeEventListener("focusin", onIn);
       document.removeEventListener("focusout", onOut);
     };
@@ -70,20 +74,16 @@ export default function GlobalDictation() {
 
   // where the field is now, and again when the page scrolls or resizes or a growing box changes its size
   React.useLayoutEffect(() => {
-    if (!field) {
-      setBox(null);
-      return;
-    }
+    if (!field) return; // (a box that belongs to another field is never drawn: see the return below)
     let frame = 0;
     const measure = () => {
       cancelAnimationFrame(frame);
       frame = requestAnimationFrame(() => {
         const r = field.getBoundingClientRect();
-        setBox(r.width > 0 && r.height > 0 ? { left: r.left, top: r.top, width: r.width, height: field instanceof HTMLTextAreaElement ? Math.min(r.height, 60) : r.height } : null);
+        setBox(r.width > 0 && r.height > 0 ? { of: field, left: r.left, top: r.top, width: r.width, height: field instanceof HTMLTextAreaElement ? Math.min(r.height, 60) : r.height } : null);
       });
     };
-    const r0 = field.getBoundingClientRect();
-    setBox(r0.width > 0 && r0.height > 0 ? { left: r0.left, top: r0.top, width: r0.width, height: field instanceof HTMLTextAreaElement ? Math.min(r0.height, 60) : r0.height } : null);
+    measure();
     // inline styles with !important: the density rules of ds.css set these on every field and would win over a plain inline value
     const restore = (prop: string) => {
       const value = field.style.getPropertyValue(prop);
@@ -125,10 +125,10 @@ export default function GlobalDictation() {
     };
   }, [field]);
 
-  if (!field || !box || typeof document === "undefined") return null;
+  if (!field || !box || box.of !== field || typeof document === "undefined") return null;
   return createPortal(
     <div ref={overlay} data-global-mic="" style={{ position: "fixed", left: box.left, top: box.top, width: box.width, height: box.height, pointerEvents: "none", zIndex: 60 }}>
-      <VoiceMic key={serial.current} target={target} inline compact focused />
+      <VoiceMic key={picked.n} target={target} inline compact focused />
     </div>,
     document.body,
   );

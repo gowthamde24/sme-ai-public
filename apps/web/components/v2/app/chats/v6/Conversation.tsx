@@ -79,8 +79,34 @@ const b2 = "inline-flex min-h-11 items-center justify-center rounded-xl border b
  * Send / Edit / Write my own, the composer ("Type a message, or tell your assistant what to reply…", the mic, attach) and the per-chat "Assistant: on/off". Everything goes through the EXISTING outbox: Send is the approve (second factor, every rule re-checked), Edit is the
  * edit of a waiting message, Write my own declines the draft once your own words go. The auto-send policy decides what needs approval; nothing here skips it. WhatsApp sending is mocked on staging, and Attach is a sample (nothing is attached or sent). The customer's number is not shown.
  */
-/** Where the browser keeps whether the reply box is folded. */
+/** Where the browser keeps whether the reply box is folded (a private window or blocked storage: it lasts for this page only). */
 const COMPOSER_KEY = "sme.chat.composer";
+let composerHere: boolean | null = null;
+const composerListeners = new Set<() => void>();
+const subscribeComposer = (l: () => void) => {
+  composerListeners.add(l);
+  window.addEventListener("storage", l);
+  return () => {
+    composerListeners.delete(l);
+    window.removeEventListener("storage", l);
+  };
+};
+const composerFolded = (): boolean => {
+  try {
+    return window.localStorage.getItem(COMPOSER_KEY) === "closed";
+  } catch {
+    return composerHere ?? false; // storage blocked: this page's own choice
+  }
+};
+const setComposerFolded = (next: boolean) => {
+  composerHere = next;
+  try {
+    window.localStorage.setItem(COMPOSER_KEY, next ? "closed" : "open");
+  } catch {
+    /* storage off: kept for this page */
+  }
+  composerListeners.forEach((l) => l());
+};
 
 export function Conversation(p: ConversationProps) {
   const t = makeT(p.words);
@@ -108,29 +134,21 @@ export function Conversation(p: ConversationProps) {
   const [waitingText, setWaitingText] = React.useState(p.waiting?.text ?? "");
   const composer = React.useRef<HTMLDivElement>(null);
   const boxRef = React.useRef<HTMLTextAreaElement>(null);
-  // the reply box can be folded to one bar so the conversation gets the room (owner 5 Dec 2026); the choice is kept in this browser; a draft, a reply action or dictation opens it
-  const [open, setOpen] = React.useState(true);
-  React.useEffect(() => {
-    try {
-      if (window.localStorage.getItem(COMPOSER_KEY) === "closed") setOpen(false);
-    } catch {
-      /* storage off: stays open */
-    }
-  }, []);
+  // the reply box can be folded to one bar so the conversation gets the room (owner 5 Dec 2026); the choice is kept in this browser; a draft, a reply action or dictation opens it. `peek` is the person's own opening in this visit (a draft, a reply action); no effect sets state here
+  const folded = React.useSyncExternalStore(subscribeComposer, composerFolded, () => false);
+  const [peek, setPeek] = React.useState(false);
+  const open = !folded || peek;
   const setFolded = (next: boolean) => {
-    setOpen(!next);
-    try {
-      window.localStorage.setItem(COMPOSER_KEY, next ? "closed" : "open");
-    } catch {
-      /* storage off */
-    }
+    setComposerFolded(next);
+    setPeek(false);
   };
-  React.useEffect(() => {
-    if (text !== "" || own) setOpen(true);
-  }, [text, own]);
   const reveal = () => {
-    setOpen(true);
+    setPeek(true);
     window.requestAnimationFrame(() => boxRef.current?.focus());
+  };
+  const edit = (v: string) => {
+    setText(v);
+    if (v !== "") setPeek(true);
   };
   const [tplId, setTplId] = React.useState<string | null>(null);
   const queueMode = !p.thread.window_open && p.queued !== undefined && p.queue !== undefined;
@@ -485,7 +503,7 @@ export function Conversation(p: ConversationProps) {
                 <label htmlFor={`${id}-text`} className="sr-only">
                   {t("chats6.composer.to", { name: first })}
                 </label>
-                <ReplyBox id={`${id}-text`} inputRef={boxRef} value={text} onChange={setText} onSend={() => { if (busy === null && text.trim() !== "") void send(); }} maxLength={1000} placeholder={t("chats6.composer.placeholder", { name: first })} />
+                <ReplyBox id={`${id}-text`} inputRef={boxRef} value={text} onChange={edit} onSend={() => { if (busy === null && text.trim() !== "") void send(); }} maxLength={1000} placeholder={t("chats6.composer.placeholder", { name: first })} />
                 <div className="flex flex-wrap items-center gap-2" data-part="composer-tools">
                   <div className="flex flex-wrap items-center gap-2">
                     {/* the language chip is always there (not only on focus): the toolbar never changes shape when the box gains or loses focus, so Send does not move under the finger */}

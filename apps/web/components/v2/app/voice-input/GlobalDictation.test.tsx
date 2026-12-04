@@ -71,11 +71,11 @@ describe("the microphone on every text box", () => {
     );
     act(() => screen.getByLabelText("Notes").focus());
     await waitFor(() => expect(mic()).not.toBeNull());
-    expect((screen.getByLabelText("Notes") as HTMLElement).style.paddingRight).toBe("176px");
+    await waitFor(() => expect((screen.getByLabelText("Notes") as HTMLElement).style.paddingRight).toBe("176px"));
     act(() => screen.getByLabelText("Find").focus());
     await waitFor(() => expect(document.querySelectorAll("[data-global-mic]")).toHaveLength(1));
     expect(mic()).not.toBeNull();
-    expect((screen.getByLabelText("Notes") as HTMLElement).style.paddingRight).toBe(""); // given back
+    await waitFor(() => expect((screen.getByLabelText("Notes") as HTMLElement).style.paddingRight).toBe("")); // given back
   });
 
   // the exclusion list: the same rule as every other microphone (voiceAllowed), checked again on the global one
