@@ -11,8 +11,8 @@ describe("backTarget: the page a sub-page came from", () => {
     ["/settings/calls/text-retention", "/settings/calls", "calls_settings"],
     ["/campaigns/new", "/campaigns", "campaigns"],
     ["/campaigns/abc/edit", "/campaigns/abc", "campaign"],
-    ["/customers/new", "/customers", "customers"],
-    ["/customers/7c1", "/customers", "customers"],
+    ["/customers/new", "/leads", "leads"], // (no Customers list page exists: a customer opens from Leads)
+    ["/customers/7c1", "/leads", "leads"],
     ["/jobs/new", "/jobs", "jobs"],
     ["/jobs/9f2", "/jobs", "jobs"],
     ["/students/s1/edit", "/students/s1", "student"],
