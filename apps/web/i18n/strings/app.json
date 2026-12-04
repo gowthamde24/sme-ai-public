@@ -156724,5 +156724,27 @@
    "hi": "draft",
    "kn": "draft"
   }
+ },
+ "calling.rules.hide": {
+  "en": "Hide the six rules",
+  "te": "ఆరు రూల్స్ దాచండి",
+  "hi": "छह नियम छिपाएँ",
+  "kn": "ಆರು ನಿಯಮಗಳನ್ನು ಮರೆಮಾಡಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "calls6.less": {
+  "en": "Show less",
+  "te": "తక్కువ చూపించండి",
+  "hi": "कम दिखाएँ",
+  "kn": "ಕಡಿಮೆ ತೋರಿಸಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
  }
 }

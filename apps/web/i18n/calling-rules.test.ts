@@ -19,8 +19,8 @@ const BANNED = { te: /సందేశం|సమాధానం|దయచేస�
 const WEB = path.resolve(__dirname, "..");
 
 describe("calling.rules strings", () => {
-  it("are the title, 'Read the six rules', six rules and 'Learn more'", () => {
-    expect(keys.sort()).toEqual(["calling.rules.1", "calling.rules.2", "calling.rules.3", "calling.rules.4", "calling.rules.5", "calling.rules.6", "calling.rules.more", "calling.rules.read", "calling.rules.title"]);
+  it("are the title, 'Read the six rules', 'Hide the six rules', six rules and 'Learn more'", () => {
+    expect(keys.sort()).toEqual(["calling.rules.1", "calling.rules.2", "calling.rules.3", "calling.rules.4", "calling.rules.5", "calling.rules.6", "calling.rules.hide", "calling.rules.more", "calling.rules.read", "calling.rules.title"]);
   });
   it("say exactly the six lines in English", () => {
     expect(dict["calling.rules.1"].en).toBe("Call only people with a recorded agreement to be phoned, who also wrote to you in the last 7 days (admission applications: 3 months) or have consent registered with a consent registrar. Buying or scraping lists is not allowed.");
