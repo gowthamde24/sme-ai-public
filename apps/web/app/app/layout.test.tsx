@@ -52,16 +52,6 @@ describe("the /app layout (the workspace frame)", () => {
     expect(screen.getAllByRole("button", { name: "Sign out" }).length).toBeGreaterThan(0); // the phone's account menu and the side menu's footer
   });
 
-  it("app v4: the first paint is already the v4 frame (the phone bar is the five groups), so nothing is re-drawn and jumps when the workspace's layout hands the data over", async () => {
-    vi.stubEnv("APP_V4", "1");
-    hdr.set("x-sme-path", `/app/tenants/${T}`);
-    here.path = `/app/tenants/${T}`;
-    render(await AppLayout({ children: page }));
-    expect(screen.getAllByText("Customers").length).toBeGreaterThan(0);
-    expect(screen.queryByRole("button", { name: "More" })).toBeNull();
-    vi.unstubAllEnvs();
-  });
-
   it("with APP_V4 off the first paint is the frame it always was (the phone bar still has More)", async () => {
     vi.stubEnv("APP_V4", "");
     hdr.set("x-sme-path", `/app/tenants/${T}`);

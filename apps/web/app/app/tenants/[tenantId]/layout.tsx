@@ -87,7 +87,13 @@ export default async function TenantLayout({ children, params }: LayoutProps<"/a
   mark("tenant_layout_done");
   if (asked !== null && video && !asked.stage) redirect(videoHref(tenantId));
   const data = video ? { ...read, live: false } : read;
-  const rawPath = (await headers()).get("x-sme-path");
+  // the way back needs the proxy's path header; outside a request, or without it, there is simply no back link
+  let rawPath: string | null = null;
+  try {
+    rawPath = (await headers()).get("x-sme-path");
+  } catch {
+    rawPath = null;
+  }
   const backPath = rawPath && rawPath.startsWith(`/app/tenants/${tenantId}`) ? rawPath.slice(`/app/tenants/${tenantId}`.length) || "/" : null;
   const backWords = Object.fromEntries(Object.entries(dict).filter(([k]) => k.startsWith("bk.")));
   const turnOn = canTurnOn ? turnOnAssistantAction.bind(null, tenantId) : null;

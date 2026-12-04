@@ -7,6 +7,6 @@ What your assistant has used. In free early access nothing is charged.
 Plenty left.
 {label="Team members, last 30 days"}
 {role=heading} Team members, last 30 days
-- Vijaya (main assistant) 58 calls · 144 min
+- Main assistant (main assistant) 58 calls · 144 min
 - Lead follow-up 21 calls · 36 min
 In all: 79 calls · 181 minutes
