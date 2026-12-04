@@ -21,7 +21,7 @@ def manifest() -> dict[str, dict[str, object]]:
 
 
 NOT_RENDERED_YET = {"te-bhavani"}   # recommended since 1 Dec 2026; its seven clips are a paid render that has not been run: until it is, these previews answer 404
-KEPT_FROM_BEFORE = {"te-kavitha"}   # recommended until 1 Dec 2026: its clips stay and are still served
+KEPT_FROM_BEFORE = {"te-kavitha", "hi-aparna_kyc"}   # recommended until 1 Dec 2026 (te-kavitha) and until 4 Dec 2026 (hi-aparna_kyc, when Meera became the Hindi woman default): their clips stay and are still served
 
 
 def test_every_recommended_voice_has_all_seven_styles_in_its_language() -> None:
