@@ -9,7 +9,10 @@ const BANNED = /guarantee|best in|#1|number one|testimonial|customers love|thous
 
 describe("the industry pages' data", () => {
   it("no headline promises that every call or enquiry is answered, caught or turned into a sale (1 Dec 2026: calls are still in testing)", () => {
-    for (const p of INDUSTRY_PAGES) expect(p.headline, p.slug).not.toMatch(/^(Answer|Never miss|Catch|Fill|Turn|Take|Book)\b|every (call|time|enquiry|custom)/i);
+    for (const p of INDUSTRY_PAGES) {
+      expect(p.headline, p.slug).not.toMatch(/^(?:Answer|Never miss|Catch|Fill|Turn|Take|Book)\b/i);
+      expect(p.headline, p.slug).not.toMatch(/every (?:call|time|enquiry|custom)/i);
+    }
   });
   it("sixteen pages (the top 15 business types of reports/business-type-catalogue.md and wholesale) with one honest headline, exactly three plain sections and a sample call of four lines", () => {
     expect(INDUSTRY_PAGES.map((p) => p.slug)).toEqual(["textiles", "clinics", "coaching", "real-estate", "car-dealers", "wholesale", "kirana", "jewellery", "electronics", "boutiques", "restaurants", "bakeries", "salons", "home-repair", "gyms", "small-business"]);

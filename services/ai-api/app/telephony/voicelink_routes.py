@@ -309,7 +309,7 @@ def _end_value(value: Any) -> str:
     text = value[:200]
     if "://" in text or "@" in text or "www." in text.lower():
         return "HIDDEN"
-    text = re.sub(r"[A-Za-z0-9_+=-]*\d[A-Za-z0-9_+=-]*", lambda m: "LONG" if len(m.group()) >= 20 else m.group(), text)
+    text = re.sub(r"[A-Za-z0-9_+=-]+", lambda m: ("LONG" if len(m.group()) >= 20 else m.group()) if any(c.isdigit() for c in m.group()) else m.group(), text)   # each run of word signs once (linear): a run with a digit in it is shortened to LONG when 20 or more
     text = re.sub(r"\+?\d(?:[\s().:_-]{0,6}\d){6,}", "NUM", text)   # at most 6 signs between two digits: bounded work on the 200 characters, and nobody spaces a number wider
     return re.sub(r"[^A-Za-z0-9_.:-]", "", re.sub(r"\s+", "_", text.strip()))[:60] or "-"
 

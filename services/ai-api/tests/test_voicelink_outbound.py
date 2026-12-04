@@ -648,3 +648,17 @@ def test_a_phone_number_in_a_carrier_word_is_hidden_however_it_is_spaced_and_a_l
     _end_value("1 " * 100)
     assert time.perf_counter() - started < 0.5
     assert _one_line("a\r\nb\nc") == "abc"
+
+
+def test_a_word_run_with_a_digit_is_shortened_when_long_and_a_long_run_of_word_signs_is_fast() -> None:
+    import time
+
+    from app.telephony.voicelink_routes import _end_value
+
+    assert _end_value("bad_key_" + "a1" * 12) == "LONG"   # underscore is a word sign: one run of 20 or more signs holding a digit
+    assert _end_value("bad key " + "a1" * 12) == "bad_key_LONG"   # a space ends the run, so only the long word is shortened
+    assert _end_value("status_ok") == "status_ok"   # no digit: kept
+    started = time.perf_counter()
+    _end_value("a" * 199 + "!")
+    _end_value("1" * 200)
+    assert time.perf_counter() - started < 0.5
