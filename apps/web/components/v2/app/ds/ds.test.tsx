@@ -47,16 +47,16 @@ describe("an empty page shows its next step", () => {
 
 describe("the v6 side menu (owner, 13 Nov 2026)", () => {
   const owner = menuGroupsV6("owner");
-  it("is Today, AI Team, My assistant; Results: Leads, Conversations, Performance; Calling: Calls, Campaigns, Instant leads, Find customers; Setup (Settings and Developers are pinned to the foot)", () => {
+  it("is Today, AI Team, My assistant; Results: Leads, Conversations, Performance; Calling: Calls, Campaigns, Instant leads, Find customers; Setup (Settings is pinned to the foot; Connectors is ONE row, Developers is a card on its page)", () => {
     expect(MENU_V6.map((g) => [g.label, g.rows.map((r) => r.label)])).toEqual([
       ["", ["Today", "AI Team", "My assistant"]],
       ["Results", ["Leads", "Conversations", "Performance"]],
       ["Calling", ["Calls", "Campaigns", "Instant leads", "Find customers"]],
-      ["Setup", ["What you sell", "Catalogue", "Phone numbers and channels", "Usage", "Billing", "Settings", "Developers"]],
+      ["Setup", ["What you sell", "Catalogue", "Connectors", "Phone numbers", "Usage", "Billing", "Settings"]],
     ]);
     const drawn = owner.map((g) => [g.label, g.items.map((i) => i.label)]);
     expect(drawn[0][0]).toBe("");
-    expect(drawn.find((g) => g[0] === "Setup")).toEqual(["Setup", expect.arrayContaining(["Phone numbers and channels", "Billing", "Settings"])]);
+    expect(drawn.find((g) => g[0] === "Setup")).toEqual(["Setup", expect.arrayContaining(["Phone numbers", "Billing", "Settings"])]);
     expect(owner[0].items.slice(0, 2).map((i) => i.label)).toEqual(["Today", "My assistant"]);
   });
   it("names no assistant: the row says 'My assistant'", () => {
@@ -179,8 +179,8 @@ describe("the v6 menu with JOBS on (planner decision 19 Nov)", () => {
 describe("the app structure, step 1 (owner, 27 Nov 2026)", () => {
   const view = { modules: ["enquiries", "inbox", "reports", "lead_finder", "integrations"], features: ["app_v4", "outreach", "leads", "connectors", "developers", "jobs", "campaigns_all"] } as unknown as Parameters<typeof menuGroupsV6>[1];
   const rows = menuGroupsV6("owner", view).flatMap((g) => g.items);
-  it("Instant leads is ONE entry whose tabs are Sources, Analytics and Connectors (the pages that exist); Find customers is its own entry; Campaigns is a row with JOBS on too", () => {
-    expect(rows.find((r) => r.id === "v6-instant")?.members).toEqual(["lead-sources", "leadreport", "connectors"]);
+  it("Instant leads keeps only its own pages (the lead report here); the sources and the connector cards moved to the ONE Connectors row; Find customers is its own entry; Campaigns is a row with JOBS on too", () => {
+    expect(rows.find((r) => r.id === "v6-instant")?.members).toEqual(["leadreport"]);
     expect(rows.find((r) => r.id === "v6-find")?.members).toEqual(["retailers"]);
     // Campaigns: with JOBS on the row opens the Campaigns page itself (?all=1, past the redirect to the AI Team); with JOBS off it opens /outreach
     expect(rows.find((r) => r.id === "v6-campaigns")?.path).toBe("/outreach?all=1");
@@ -190,11 +190,19 @@ describe("the app structure, step 1 (owner, 27 Nov 2026)", () => {
     expect(rows.find((r) => r.id === "v6-reports")?.members.slice(0, 2)).toEqual(["performance", "report"]);
     expect(menuGroupsV6("viewer", view).flatMap((g) => g.items).find((r) => r.id === "v6-reports")?.members ?? []).not.toContain("performance");
   });
-  it("Developers is a row only while its screens are on, and only for an owner or admin", () => {
-    expect(rows.map((r) => r.id)).toContain("v6-developers");
+  it("ONE Connectors row (owner 5 Dec 2026) owns the connector cards, the lead sources, the WhatsApp setup and Developers; Developers is no row of its own; the row's own page opens first", () => {
+    const c = rows.find((r) => r.id === "v6-connectors");
+    expect(c?.members).toEqual(["connectors", "lead-sources", "integrations", "developers"]);
+    expect(c?.path).toBe("/connectors");
+    expect(c?.label).toBe("Connectors");
+    expect(rows.map((r) => r.id)).not.toContain("v6-developers");
+    expect(rows.find((r) => r.id === "v6-phone")?.members).toEqual(["phone"]);
+    expect(rows.find((r) => r.id === "v6-phone")?.label).toBe("Phone numbers");
+  });
+  it("Developers lights the Connectors row only while its screens are on, and only for an owner or admin; a role that may open none of the pages has no Connectors row", () => {
     const off = { ...view, features: (view as unknown as { features: string[] }).features.filter((f) => f !== "developers") } as unknown as Parameters<typeof menuGroupsV6>[1];
-    expect(menuGroupsV6("owner", off).flatMap((g) => g.items).map((r) => r.id)).not.toContain("v6-developers");
-    expect(menuGroupsV6("sales", view).flatMap((g) => g.items).map((r) => r.id)).not.toContain("v6-developers");
+    expect(menuGroupsV6("owner", off).flatMap((g) => g.items).find((r) => r.id === "v6-connectors")?.members).not.toContain("developers");
+    expect(menuGroupsV6("sales", view).flatMap((g) => g.items).map((r) => r.id)).not.toContain("v6-connectors");
   });
   it("every row leads to a page of its own address, and a row is hidden when none of its pages is offered", () => {
     for (const r of rows) expect(typeof r.path, r.id).toBe("string"); // (Today is the workspace home: its path is empty)

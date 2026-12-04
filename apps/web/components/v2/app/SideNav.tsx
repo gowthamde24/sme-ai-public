@@ -63,8 +63,8 @@ export function SideNav({ memberships, labels: given_labels, frame: given, email
   const v6 = current && frame.ds ? menuGroupsV6(current.role, frame.pack) : null;
   const badge = frame.pack && !frame.pack.validated ? frame.pack : null;
   // v6: Settings leaves its group and sits at the foot, above the money box (the group "Setup" keeps the other rows, in their order)
-  // the foot (pinned): Settings, then Developers (owner, 27 Nov 2026)
-  const footIds = ["v6-settings", "v6-developers"] as const;
+  // the foot (pinned): Settings (Developers is a card on the Connectors page now, owner 5 Dec 2026)
+  const footIds = ["v6-settings"] as const;
   const footRows = v6 ? footIds.flatMap((id) => v6.flatMap((g) => g.items).filter((i) => i.id === id)) : [];
   const settings = footRows[0] ?? null;
   const v6rows = v6 && footRows.length ? v6.map((g) => ({ ...g, items: g.items.filter((i) => !(footIds as readonly string[]).includes(i.id)) })).filter((g) => g.items.length > 0) : v6;

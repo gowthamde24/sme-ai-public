@@ -428,7 +428,8 @@ export const MENU_V6: readonly { id: MenuGroupId; label: string; rows: readonly 
       // with JOBS on, /campaigns and /outreach open the AI Team (a campaign is a job there): the row then opens the Campaigns page with ?all=1 (page `outreachall`)
       // (Payment reminders is not a tab while JOBS is on: its address opens the AI Team, where it is a job)
       { id: "v6-campaigns", label: "Campaigns", icon: "campaigns", pages: ["outreachall", "outreach", "outreachrules", "campaigns"], withoutWhen: { feature: "jobs", pages: ["campaigns"] } },
-      { id: "v6-instant", label: "Instant leads", icon: "integrations", pages: ["instant-activity", "instant-queue", "lead-sources", "leadreport", "connectors"] },
+      // Instant leads keeps only its own pages; the sources, the connector cards, the WhatsApp setup and Developers are ONE row, "Connectors", in Setup (owner 5 Dec 2026)
+      { id: "v6-instant", label: "Instant leads", icon: "integrations", pages: ["instant-activity", "instant-queue", "leadreport"] },
       { id: "v6-find", label: "Find customers", icon: "retailers", pages: ["retailers"] },
     ],
   },
@@ -439,12 +440,13 @@ export const MENU_V6: readonly { id: MenuGroupId; label: string; rows: readonly 
       // JOBS (planner, 19 Nov): "What you sell" replaces Catalogue in this place while JOBS is on; the old pages keep their addresses and are one tap away from it
       { id: "v6-sell", label: "What you sell", icon: "catalogue", pages: ["sell"], onlyWith: "jobs" },
       { id: "v6-catalogue", label: "Catalogue", icon: "catalogue", pages: ["sarees", "catalogue", "programmes"], hiddenWith: "jobs" },
-      { id: "v6-phone", label: "Phone numbers and channels", icon: "phone", pages: ["phone", "integrations"] },
+      // ONE row for everything that connects a tool (owner 5 Dec 2026): the lead sources, the connector cards, the WhatsApp setup and the developer keys (a card on its page). Every old address opens its own page and lights this row. The row is there when the person may open ANY of its pages.
+      { id: "v6-connectors", label: "Connectors", icon: "sources", pages: ["connectors", "lead-sources", "integrations", "developers"] },
+      { id: "v6-phone", label: "Phone numbers", icon: "phone", pages: ["phone"] },
       { id: "v6-usage", label: "Usage", icon: "report", pages: ["usage"] },
       { id: "v6-billing", label: "Billing", icon: "dues", pages: ["billing"] },
       // pinned to the foot of the side menu (SideNav), after Settings
       { id: "v6-settings", label: "Settings", icon: "settings", pages: ["settings", "team"] },
-      { id: "v6-developers", label: "Developers", icon: "integrations", pages: ["developers"] },
     ],
   },
 ];

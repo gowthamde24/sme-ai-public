@@ -57,3 +57,29 @@ describe("NavGroups (sidebar v2)", () => {
     expect(document.querySelector('[data-nav-badge="m-visits"]')).toHaveTextContent("2 today");
   });
 });
+
+describe("the design menu's sections are quiet boxes (owner 5 Dec 2026)", () => {
+  const groups = [
+    { id: "d-main", label: "", items: [{ id: "v6-today", label: "Today", icon: "today", path: "", roles: [] }] },
+    { id: "d-results", label: "Results", items: [{ id: "v6-leads", label: "Leads", icon: "leads", path: "/leads", roles: [] }] },
+  ] as never;
+  const draw = (collapsed: boolean) => render(<NavGroups design groups={groups} tenantId="t1" activeItemId="v6-leads" labels={{}} collapsed={collapsed} />);
+  it("a named section is a box (soft border, rounded) holding its name and rows; the top group is not", () => {
+    const { container } = draw(false);
+    const box = container.querySelector('[data-nav-group="d-results"]') as HTMLElement;
+    expect(box.hasAttribute("data-boxed")).toBe(true);
+    expect(box.className).toContain("border-line");
+    expect(box.className).toContain("rounded-xl");
+    expect(box.querySelector('[data-nav-row="v6-leads"]')).not.toBeNull();
+    expect((container.querySelector('[data-nav-group="d-main"]') as HTMLElement).hasAttribute("data-boxed")).toBe(false);
+  });
+  it("in the collapsed rail there is no box (a hairline between groups instead)", () => {
+    const { container } = draw(true);
+    expect(container.querySelector("[data-boxed]")).toBeNull();
+    expect(container.querySelector("hr")).not.toBeNull();
+  });
+  it("the current row keeps its highlight inside the box", () => {
+    const { container } = draw(false);
+    expect(container.querySelector('[data-nav-group="d-results"] [aria-current="page"]')).not.toBeNull();
+  });
+});

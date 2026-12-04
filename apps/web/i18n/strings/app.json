@@ -116973,10 +116973,10 @@
   }
  },
  "nav.item.v6-phone": {
-  "en": "Phone numbers and channels",
-  "te": "ఫోన్ నంబర్లు, ఛానెల్స్",
-  "hi": "फ़ोन नंबर और चैनल",
-  "kn": "ಫೋನ್ ನಂಬರ್‌ಗಳು ಮತ್ತು ಚಾನೆಲ್‌ಗಳು",
+  "en": "Phone numbers",
+  "te": "ఫోన్ నంబర్లు",
+  "hi": "फ़ोन नंबर",
+  "kn": "ಫೋನ್ ನಂಬರ್‌ಗಳು",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
@@ -143688,17 +143688,6 @@
    "kn": "reviewed"
   }
  },
- "nav.item.v6-developers": {
-  "en": "Developers",
-  "te": "డెవలపర్స్",
-  "hi": "डेवलपर्स",
-  "kn": "ಡೆವಲಪರ್ಸ್",
-  "status": {
-   "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed"
-  }
- },
  "nav.item.developers": {
   "en": "Developers",
   "te": "డెవలపర్స్",
@@ -157339,6 +157328,17 @@
    "te": "draft",
    "hi": "draft",
    "kn": "draft"
+  }
+ },
+ "nav.item.v6-connectors": {
+  "en": "Connectors",
+  "te": "కనెక్టర్లు",
+  "hi": "कनेक्टर",
+  "kn": "ಕನೆಕ್ಟರ್‌ಗಳು",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
   }
  }
 }

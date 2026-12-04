@@ -132,8 +132,10 @@ export function NavGroups({ groups, tenantId, activeItemId, labels, waiting = nu
         const holdsCurrent = g.items.some((i) => i.id === activeItemId);
         // app v4's one group has no heading, so it never folds
         const isFolded = foldable && g.label !== "" && !collapsed && folded.includes(g.id) && !holdsCurrent;
+        // the design menu's sections (Results, Calling, Setup) are quiet boxes with the section name as the first line inside (owner 5 Dec 2026); the top group has no name and no box; the 72 px rail keeps only a hairline between groups
+        const boxed = g.label !== "" && !collapsed && g.id.startsWith("d-");
         return (
-          <div key={g.id} role="group" aria-label={heading} data-nav-group={g.id}>
+          <div key={g.id} role="group" aria-label={heading} data-nav-group={g.id} data-boxed={boxed ? "" : undefined} className={boxed ? "rounded-xl border border-line bg-[color-mix(in_srgb,currentColor_3%,transparent)] px-1 pb-1.5" : undefined}>
             {g.label === "" ? null : collapsed ? (
               gi > 0 ? <hr className="mx-3 my-1 border-line" /> : null
             ) : foldable && !design ? (
