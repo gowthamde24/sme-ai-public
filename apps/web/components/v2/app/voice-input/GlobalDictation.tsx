@@ -23,6 +23,7 @@ export function eligible(el: EventTarget | null): el is Field {
 }
 
 const MIC_ROOM = 56; // px of the right edge kept free of text while a field carries the microphone (the 44 px button and its margin)
+const CHIP_ROOM = 52; // px kept free UNDER the field while it carries the microphone: the language chip and the timer sit there, so they never cover the next row
 
 /**
  * "A microphone on every input box" (owner, 5 Dec 2026): ONE microphone follows the focus. When a person focuses a text field that may have one, a round mic appears inside its right edge (the same VoiceMic every dictating field uses:
@@ -86,6 +87,8 @@ export default function GlobalDictation() {
     const previous = field.style.paddingRight;
     const current = parseFloat(getComputedStyle(field).paddingRight) || 0;
     if (current < MIC_ROOM) field.style.paddingRight = `${MIC_ROOM}px`;
+    const marginBefore = field.style.marginBottom;
+    if ((parseFloat(getComputedStyle(field).marginBottom) || 0) < CHIP_ROOM) field.style.marginBottom = `${CHIP_ROOM}px`;
     window.addEventListener("scroll", measure, true);
     window.addEventListener("resize", measure);
     const watcher = typeof ResizeObserver === "function" ? new ResizeObserver(measure) : null;
@@ -96,14 +99,13 @@ export default function GlobalDictation() {
       window.removeEventListener("resize", measure);
       watcher?.disconnect();
       field.style.paddingRight = previous;
+      field.style.marginBottom = marginBefore;
     };
   }, [field]);
 
   if (!field || !box || typeof document === "undefined") return null;
-  // what the mic has to say (the language chip, the timer, Undo, a refusal) never covers the page's text: it is a small label fixed at the edge of the screen AWAY from the field (bottom for a field in the upper half, top for the lower half)
-  const toast = box.top > window.innerHeight / 2 ? "[&_[data-part=mic-panel]]:!top-16 [&_[data-part=mic-panel]]:!bottom-auto" : "[&_[data-part=mic-panel]]:!bottom-20 [&_[data-part=mic-panel]]:!top-auto";
   return createPortal(
-    <div ref={overlay} data-global-mic="" data-toast={box.top > window.innerHeight / 2 ? "top" : "bottom"} className={`[&_[data-part=mic-panel]]:!fixed [&_[data-part=mic-panel]]:!left-1/2 [&_[data-part=mic-panel]]:!mt-0 [&_[data-part=mic-panel]]:!-translate-x-1/2 [&_[data-part=mic-panel]]:!items-center ${toast}`} style={{ position: "fixed", left: box.left, top: box.top, width: box.width, height: box.height, pointerEvents: "none", zIndex: 60 }}>
+    <div ref={overlay} data-global-mic="" className="[&_[data-part=mic-panel]>div:last-child]:!fixed [&_[data-part=mic-panel]>div:last-child]:!bottom-20 [&_[data-part=mic-panel]>div:last-child]:!left-1/2 [&_[data-part=mic-panel]>div:last-child]:!max-w-[92vw] [&_[data-part=mic-panel]>div:last-child]:!-translate-x-1/2" style={{ position: "fixed", left: box.left, top: box.top, width: box.width, height: box.height, pointerEvents: "none", zIndex: 60 }}>
       <VoiceMic key={serial.current} target={target} inline focused />
     </div>,
     document.body,
