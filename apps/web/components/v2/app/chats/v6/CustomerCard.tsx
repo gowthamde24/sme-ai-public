@@ -83,10 +83,15 @@ export function CustomerCard({ words, base, leadId, name, head, timeline, source
           <p className="m-0 text-sm text-muted">{timeline === null ? t("chats6.card.unread") : t("chats6.card.noquote")}</p>
         )}
       </section>
-      <section aria-labelledby="cc-history" data-part="chat-history">
-        <h3 id="cc-history" className={h4}>
-          {t("chats6.card.history")}
-        </h3>
+      <details open data-part="chat-history" className="group">
+        <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 rounded-md [&::-webkit-details-marker]:hidden">
+          <h3 id="cc-history" className={`${h4} m-0`}>
+            {t("chats6.card.history")}
+          </h3>
+          <span aria-hidden="true" className="text-muted transition-transform group-open:rotate-180">
+            ⌄
+          </span>
+        </summary>
         {timeline === null ? (
           <p className="m-0 text-sm text-muted">{t("chats6.card.unread")}</p>
         ) : history.length === 0 ? (
@@ -105,7 +110,7 @@ export function CustomerCard({ words, base, leadId, name, head, timeline, source
             ))}
           </ol>
         )}
-      </section>
+      </details>
     </aside>
   );
 }

@@ -501,6 +501,15 @@ const TL = parseTimeline({
 });
 describe("the customer card", () => {
   const card = (over: Partial<React.ComponentProps<typeof CustomerCard>> = {}) => render(<CustomerCard words={W} base={BASE} now={NOW} backHref={`${BASE}/chats/${L1}`} leadId={L1} name="Ravi Kumar" head={HEAD} timeline={TL.items} source="WhatsApp" approve={async () => decision("Approved.")} {...over} />);
+  it("History can be folded (owner 5 Dec 2026): a native details section, open to begin with, its heading is the summary", () => {
+    card();
+    const d = document.querySelector('details[data-part="chat-history"]') as HTMLDetailsElement;
+    expect(d).not.toBeNull();
+    expect(d.open).toBe(true);
+    expect(d.querySelector("summary h3")).toHaveTextContent("History");
+    d.open = false;
+    expect(d.open).toBe(false);
+  });
   it("name, where from, interested in, how many, budget, event", () => {
     card();
     const c = document.querySelector('[data-chat="customer"]') as HTMLElement;
