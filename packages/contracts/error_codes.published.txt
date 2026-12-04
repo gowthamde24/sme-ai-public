@@ -48,6 +48,7 @@ calendar_needs_reconnect
 calendar_needs_setup
 calendar_no_public_address
 calendar_not_connected
+calendar_not_found
 calendar_plan_refused
 calendar_secret_unavailable
 calendar_try_later
@@ -157,6 +158,9 @@ google_calendar_not_connected
 google_calendar_secret_unavailable
 google_calendar_try_later
 google_calendar_unavailable
+google_contacts_not_available
+google_contacts_refused
+google_contacts_try_later
 held_by_support
 hello_not_approved
 http_error
@@ -509,6 +513,7 @@ team_unavailable
 telephony_off
 terms_required
 ticket_closed
+ticket_invalid
 timeline_unavailable
 today_unavailable
 token_expiring

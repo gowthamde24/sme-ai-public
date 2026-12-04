@@ -626,6 +626,18 @@
       "extras": []
     },
     {
+      "code": "calendar_not_found",
+      "statuses": [
+        422
+      ],
+      "areas": [
+        "google_calendar"
+      ],
+      "default_message": "We cannot see that calendar. Check the calendar ID, and that this Google account can add events to it.",
+      "wait": false,
+      "extras": []
+    },
+    {
       "code": "calendar_plan_refused",
       "statuses": [
         422
@@ -1950,18 +1962,19 @@
         "google_calendar"
       ],
       "default_message": "The connection's key store did not answer. Try again in a moment.",
-      "wait": false,
+      "wait": true,
       "extras": []
     },
     {
       "code": "google_calendar_try_later",
       "statuses": [
-        429
+        429,
+        503
       ],
       "areas": [
         "google_calendar"
       ],
-      "default_message": "Too many connection attempts. Try again in a few minutes.",
+      "default_message": "Google did not answer. Try again in a moment.",
       "wait": true,
       "extras": []
     },
@@ -1975,6 +1988,30 @@
       ],
       "default_message": "Google did not answer. Try again in a moment.",
       "wait": false,
+      "extras": []
+    },
+    {
+      "code": "google_contacts_refused",
+      "statuses": [
+        409
+      ],
+      "areas": [
+        "google_contacts"
+      ],
+      "default_message": "Google did not let us read your contacts. Check that you allowed it, and try again.",
+      "wait": false,
+      "extras": []
+    },
+    {
+      "code": "google_contacts_try_later",
+      "statuses": [
+        503
+      ],
+      "areas": [
+        "google_contacts"
+      ],
+      "default_message": "Google did not answer. Try again in a moment.",
+      "wait": true,
       "extras": []
     },
     {
@@ -3490,7 +3527,7 @@
       "areas": [
         "crm_push"
       ],
-      "default_message": "",
+      "default_message": "We still need to register Stack19 with this tool (one time, by us). Until then it cannot be connected.",
       "wait": false,
       "extras": []
     },
@@ -5350,10 +5387,12 @@
       "areas": [
         "calendar_in",
         "conversation",
+        "crm_push",
         "developer_api",
         "dpdp",
         "errors",
         "google_calendar",
+        "google_contacts",
         "hardening",
         "integrations",
         "lead_sources",
@@ -6359,6 +6398,19 @@
         "admin"
       ],
       "default_message": "This ticket is closed. Reopen it to reply.",
+      "wait": false,
+      "extras": []
+    },
+    {
+      "code": "ticket_invalid",
+      "statuses": [
+        422
+      ],
+      "areas": [
+        "crm_push",
+        "google_contacts"
+      ],
+      "default_message": "This connection attempt has run out of time or is not yours. Press Connect again.",
       "wait": false,
       "extras": []
     },

@@ -12,7 +12,7 @@ Every refusal has one body: `{"error": {"code", "message", "retry_after", "reque
 - Extras are optional and differ by code. The common ones: `reason` (a closed word), `until` (a time), `fields` (the NAMES of the refused fields). Some codes carry others (the Extras column lists the keys per code). They do not repeat what the person submitted. **A client must treat every extra field as optional and ignore one it does not know.**
 - A code the web does not know yet: show `message` (the server's English sentence) or the generic "Something went wrong", plus `request_id`.
 
-## Codes (569)
+## Codes (573)
 
 | Code | Status | Area | Wait | Extras | Sentence the server sends today |
 |---|---|---|---|---|---|
@@ -66,6 +66,7 @@ Every refusal has one body: `{"error": {"code", "message", "retry_after", "reque
 | `calendar_needs_setup` | 409 | calendar_in |  |  | This connection needs a step from us first. We will tell you when it is ready. |
 | `calendar_no_public_address` | 503 | calendar_in |  |  | This system has no public address yet, so a calendar cannot send bookings here. |
 | `calendar_not_connected` | 409 | calendar_in |  |  | This calendar is not connected. |
+| `calendar_not_found` | 422 | google_calendar |  |  | We cannot see that calendar. Check the calendar ID, and that this Google account can add events to it. |
 | `calendar_plan_refused` | 422 | calendar_in |  |  | Calendly does not allow webhooks on this account. Check the plan and your role in Calendly. |
 | `calendar_secret_unavailable` | 503 | calendar_in |  |  | The key store did not answer. Try again in a moment. |
 | `calendar_try_later` | 429 | calendar_in | yes |  | Too many connection attempts. Try again in a few minutes. |
@@ -172,9 +173,11 @@ Every refusal has one body: `{"error": {"code", "message", "retry_after", "reque
 | `goodwill_limit` | 409 | admin |  |  | That is over the goodwill limit: ₹3,000 per business in 30 days. |
 | `google_calendar_needs_reconnect` | 409 | google_calendar |  |  | Connect Google Calendar again: Google no longer accepts the old permission. |
 | `google_calendar_not_connected` | 409 | google_calendar |  |  | Google Calendar is not connected. |
-| `google_calendar_secret_unavailable` | 503 | google_calendar |  |  | The connection's key store did not answer. Try again in a moment. |
-| `google_calendar_try_later` | 429 | google_calendar | yes |  | Too many connection attempts. Try again in a few minutes. |
+| `google_calendar_secret_unavailable` | 503 | google_calendar | yes |  | The connection's key store did not answer. Try again in a moment. |
+| `google_calendar_try_later` | 429, 503 | google_calendar | yes |  | Google did not answer. Try again in a moment. |
 | `google_calendar_unavailable` | 502 | google_calendar |  |  | Google did not answer. Try again in a moment. |
+| `google_contacts_refused` | 409 | google_contacts |  |  | Google did not let us read your contacts. Check that you allowed it, and try again. |
+| `google_contacts_try_later` | 503 | google_contacts | yes |  | Google did not answer. Try again in a moment. |
 | `held_by_support` | 409 | assistant_status, jobs |  |  | Stack19 support paused your assistant. Ask support to resume it. |
 | `hello_not_approved` | 409 | outbox |  |  | The hello message is not approved by WhatsApp yet, so your message cannot wait. Call instead. |
 | `http_error` | 400 | errors |  |  | Request failed. |
@@ -296,7 +299,7 @@ Every refusal has one body: `{"error": {"code", "message", "retry_after", "reque
 | `module_off` | 403 | main |  |  | That is not part of this kind of business, so it is switched off. |
 | `name_invalid` | 422 | jobs |  |  | A helper's name cannot be only digits, a web address, an e-mail address or a phone number, and has at most 40 characters. |
 | `needs_photo` | 409 | main |  |  | An active item needs a photo. Add one, or make the item inactive first. |
-| `needs_setup_by_us` | 409 | crm_push |  |  | (the sentence varies: show `message`) |
+| `needs_setup_by_us` | 409 | crm_push |  |  | We still need to register Stack19 with this tool (one time, by us). Until then it cannot be connected. |
 | `no_approved_quote` | 409 | main |  |  | This customer has no approved quote without an order yet, so no order can be made. |
 | `no_consent_template` | 409 | outbox |  |  | WhatsApp only allows an approved template after 24 hours of silence from the customer, and the consent_ask template is not approved yet. |
 | `no_notes` | 422 | assistant_context |  |  | Write or add some notes first, then test them. |
@@ -445,7 +448,7 @@ Every refusal has one body: `{"error": {"code", "message", "retry_after", "reque
 | `quote_text_refused` | 409 | quotes |  |  | The stored quote cannot be rendered. |
 | `quote_text_unavailable` | 503 | quotes |  |  | Quote text is not available right now. |
 | `quotes_unavailable` | 503 | lead_finder, quotes |  |  | Quotes are not available right now. |
-| `rate_limited` | 429 | calendar_in, conversation, developer_api, dpdp, errors, google_calendar, hardening, integrations, lead_sources, pronunciation, search, signup, signup_bounces, voicesample, whatsapp | yes |  | Request failed. |
+| `rate_limited` | 429 | calendar_in, conversation, crm_push, developer_api, dpdp, errors, google_calendar, google_contacts, hardening, integrations, lead_sources, pronunciation, search, signup, signup_bounces, voicesample, whatsapp | yes |  | Request failed. |
 | `reader_unavailable` | 503 | knowledge |  |  | Pictures and scanned pages cannot be read yet. Type or paste the text instead. |
 | `real_data_gate_closed` | 409 | main |  |  | This workspace accepts synthetic data only for now: use an e-mail address on a reserved domain (such as example.test) and a phone number that starts with +00. |
 | `real_data_not_open` | 422 | assistant_work |  |  | (the sentence varies: show `message`) |
@@ -527,6 +530,7 @@ Every refusal has one body: `{"error": {"code", "message", "retry_after", "reque
 | `telephony_off` | 403 | telephony |  |  | Phone calls are not answered here. |
 | `terms_required` | 403 | main |  |  | Accept the terms when you sign up to continue. |
 | `ticket_closed` | 409 | admin |  |  | This ticket is closed. Reopen it to reply. |
+| `ticket_invalid` | 422 | crm_push, google_contacts |  |  | This connection attempt has run out of time or is not yours. Press Connect again. |
 | `timeline_unavailable` | 503 | timeline |  |  | The timeline is not available right now. |
 | `today_unavailable` | 503 | today |  |  | This is not available right now. |
 | `token_expiring` | 409 | assistant, main |  |  | Your session is about to expire. Sign in again and retry. |

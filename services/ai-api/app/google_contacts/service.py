@@ -30,7 +30,6 @@ logger = logging.getLogger("app.google_contacts")
 TTL_S = 600
 KIND = "google_contacts"
 RESULTS = ("ready", "denied", "expired", "missing_scope", "error", "invalid")
-NOT_AVAILABLE = (409, "google_contacts_not_available", "Importing from Google Contacts is not available right now.")
 
 
 class GoogleContactsService:
