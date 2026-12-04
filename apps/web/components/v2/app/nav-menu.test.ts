@@ -142,6 +142,30 @@ describe("the parts that need a feature flag (night 4: Lead Desk, Ask your assis
   });
 });
 
+describe("Usage and Billing (owner, 5 Dec 2026; planner: both rows once paid plans start)", () => {
+  const ids = (role: "owner" | "admin" | "sales", view: PackFrame) => menuGroupsV6(role, view).flatMap((g) => g.items).map((i) => i.id);
+  it("Usage is offered to the owner and the admin whenever its feature is on, with early access on or off; never to sales", () => {
+    for (const early of [[], ["early_access"]]) {
+      expect(ids("owner", { ...TEXTILES, features: ["usage", ...early] })).toContain("v6-usage");
+      expect(ids("admin", { ...TEXTILES, features: ["usage", ...early] })).toContain("v6-usage");
+      expect(ids("sales", { ...TEXTILES, features: ["usage", ...early] })).not.toContain("v6-usage");
+    }
+    expect(ids("owner", { ...TEXTILES, features: [] })).not.toContain("v6-usage");
+  });
+  it("Billing is offered only while early access is OFF; when it ends (paid plans, Feb 2027) the menu has BOTH a Usage row and a Billing row", () => {
+    expect(ids("owner", { ...TEXTILES, features: ["usage", "early_access"] })).not.toContain("v6-billing");
+    const both = ids("owner", { ...TEXTILES, features: ["usage"] });
+    expect(both).toContain("v6-usage");
+    expect(both).toContain("v6-billing");
+  });
+  it("both sit in the Setup group, Usage first", () => {
+    const setup = menuGroupsV6("owner", { ...TEXTILES, features: ["usage"] }).find((g) => g.items.some((i) => i.id === "v6-usage"));
+    const order = (setup?.items ?? []).map((i) => i.id);
+    expect(order.indexOf("v6-usage")).toBeGreaterThan(-1);
+    expect(order.indexOf("v6-usage")).toBeLessThan(order.indexOf("v6-billing"));
+  });
+});
+
 describe("free early access: the Billing row (owner's launch scope, 18 Nov)", () => {
   const ids = (view: PackFrame) => menuGroupsV6("owner", view).flatMap((g) => g.items).map((i) => i.id);
   it("is in the v6 menu, and is not offered when the feature early_access is on", () => {

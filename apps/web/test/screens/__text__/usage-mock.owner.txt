@@ -1,0 +1,12 @@
+# Usage
+What your assistant has used. In free early access nothing is charged.
+{label="AI use"}
+{role=heading} AI use
+- Today Starts again 2026-12-06 0:00 42% used
+- This month Starts again 2027-01-02 0:00 18% used
+Plenty left.
+{label="Team members, last 30 days"}
+{role=heading} Team members, last 30 days
+- Vijaya (main assistant) 58 calls · 144 min
+- Lead follow-up 21 calls · 36 min
+In all: 79 calls · 181 minutes

@@ -63,6 +63,7 @@ export const V6_PAGES: readonly NavItem[] = [
   { id: "myassistant", label: "My assistant", icon: "assistant", path: "/my-assistant", roles: ADMINS },
   // IA step 2 (owner, 27 Nov 2026): how the calls went. The first tab of the Performance row; This week stays its second tab (Reports stays reachable)
   { id: "performance", label: "Performance", icon: "report", path: "/performance", module: "reports", roles: WRITERS },
+  { id: "usage", label: "Usage", icon: "report", path: "/usage", feature: "usage", roles: ADMINS }, // what the AI and the team used; always offered to owner and admin while USAGE_SCREENS is on, also under free early access (the Billing row below hides then)
   { id: "billing", label: "Billing", icon: "dues", path: "/billing", also: ["/plans"], roles: ADMINS, unlessFeature: "early_access" }, // free early access (EARLY_ACCESS=1): the row is not offered; the page says so
   // JOBS (planner, 19 Nov): "What you sell" takes the place of Catalogue in the menu; its page is offered by the feature "jobs" (the page itself answers 404 while the flag is off). Every member reads it, Owner and Admin change it.
   { id: "sell", label: "What you sell", icon: "catalogue", path: "/what-you-sell", feature: "jobs", roles: ALL_ROLES },
@@ -552,6 +553,7 @@ export const MENU_V6: readonly { id: MenuGroupId; label: string; rows: readonly 
       { id: "v6-sell", label: "What you sell", icon: "catalogue", pages: ["sell"], onlyWith: "jobs" },
       { id: "v6-catalogue", label: "Catalogue", icon: "catalogue", pages: ["sarees", "catalogue", "programmes"], hiddenWith: "jobs" },
       { id: "v6-phone", label: "Phone numbers and channels", icon: "phone", pages: ["phone", "integrations"] },
+      { id: "v6-usage", label: "Usage", icon: "report", pages: ["usage"] },
       { id: "v6-billing", label: "Billing", icon: "dues", pages: ["billing"] },
       // pinned to the foot of the side menu (SideNav), after Settings
       { id: "v6-settings", label: "Settings", icon: "settings", pages: ["settings", "team"] },

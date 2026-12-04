@@ -157065,5 +157065,214 @@
    "hi": "draft",
    "kn": "draft"
   }
+ },
+ "nav.item.v6-usage": {
+  "en": "Usage",
+  "te": "వాడకం",
+  "hi": "इस्तेमाल",
+  "kn": "ಬಳಕೆ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "nav.item.usage": {
+  "en": "Usage",
+  "te": "వాడకం",
+  "hi": "इस्तेमाल",
+  "kn": "ಬಳಕೆ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "us.title": {
+  "en": "Usage",
+  "te": "వాడకం",
+  "hi": "इस्तेमाल",
+  "kn": "ಬಳಕೆ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "us.sub": {
+  "en": "What your assistant has used. In free early access nothing is charged.",
+  "te": "మీ అసిస్టెంట్ ఎంత వాడిందో. ఫ్రీ ఎర్లీ యాక్సెస్‌లో ఏదీ ఛార్జ్ చేయరు.",
+  "hi": "आपके असिस्टेंट ने कितना इस्तेमाल किया। फ्री अर्ली एक्सेस में कुछ चार्ज नहीं होता।",
+  "kn": "ನಿಮ್ಮ ಅಸಿಸ್ಟೆಂಟ್ ಎಷ್ಟು ಬಳಸಿದೆ. ಉಚಿತ ಅರ್ಲಿ ಆಕ್ಸೆಸ್‌ನಲ್ಲಿ ಏನೂ ಚಾರ್ಜ್ ಆಗುವುದಿಲ್ಲ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "us.ai": {
+  "en": "AI use",
+  "te": "AI వాడకం",
+  "hi": "AI का इस्तेमाल",
+  "kn": "AI ಬಳಕೆ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "us.today": {
+  "en": "Today",
+  "te": "ఈ రోజు",
+  "hi": "आज",
+  "kn": "ಇಂದು",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "us.month": {
+  "en": "This month",
+  "te": "ఈ నెల",
+  "hi": "इस महीने",
+  "kn": "ಈ ತಿಂಗಳು",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "us.pct": {
+  "en": "{n}% used",
+  "te": "{n}% వాడారు",
+  "hi": "{n}% इस्तेमाल हुआ",
+  "kn": "{n}% ಬಳಸಲಾಗಿದೆ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "us.resets": {
+  "en": "Starts again {when}",
+  "te": "మళ్లీ మొదలవుతుంది {when}",
+  "hi": "फिर से शुरू होगा {when}",
+  "kn": "ಮತ್ತೆ ಶುರುವಾಗುತ್ತದೆ {when}",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "us.state.warn": {
+  "en": "Getting close to the limit.",
+  "te": "లిమిట్‌కి దగ్గరవుతోంది.",
+  "hi": "लिमिट के पास पहुँच रहा है।",
+  "kn": "ಮಿತಿಯ ಹತ್ತಿರ ಬರುತ್ತಿದೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "us.state.light": {
+  "en": "The limit is reached: simpler answers until it starts again. Nothing stops.",
+  "te": "లిమిట్ అయిపోయింది: మళ్లీ మొదలయ్యేవరకు సింపుల్ సమాధానాలు. ఏదీ ఆగదు.",
+  "hi": "लिमिट पूरी हो गई: दोबारा शुरू होने तक सरल जवाब। कुछ बंद नहीं होता।",
+  "kn": "ಮಿತಿ ಮುಗಿದಿದೆ: ಮತ್ತೆ ಶುರುವಾಗುವವರೆಗೆ ಸರಳ ಉತ್ತರಗಳು. ಏನೂ ನಿಲ್ಲುವುದಿಲ್ಲ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "us.state.paused": {
+  "en": "The AI is paused until it starts again. Quotes, orders and follow-ups keep working.",
+  "te": "మళ్లీ మొదలయ్యేవరకు AI ఆగి ఉంది. కోట్లు, ఆర్డర్లు, ఫాలో-అప్‌లు పని చేస్తాయి.",
+  "hi": "दोबारा शुरू होने तक AI रुका है। कोट, ऑर्डर और फॉलो-अप चलते रहते हैं।",
+  "kn": "ಮತ್ತೆ ಶುರುವಾಗುವವರೆಗೆ AI ನಿಂತಿದೆ. ಕೋಟ್, ಆರ್ಡರ್, ಫಾಲೋ-ಅಪ್ ಕೆಲಸ ಮಾಡುತ್ತವೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "us.state.ok": {
+  "en": "Plenty left.",
+  "te": "ఇంకా చాలా మిగిలి ఉంది.",
+  "hi": "काफ़ी बाकी है।",
+  "kn": "ಇನ್ನೂ ಸಾಕಷ್ಟು ಉಳಿದಿದೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "us.people": {
+  "en": "Team members, last 30 days",
+  "te": "టీమ్ సభ్యులు, చివరి 30 రోజులు",
+  "hi": "टीम के सदस्य, पिछले 30 दिन",
+  "kn": "ತಂಡದ ಸದಸ್ಯರು, ಕಳೆದ 30 ದಿನ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "us.row": {
+  "en": "{calls} calls · {minutes} min",
+  "te": "{calls} కాల్స్ · {minutes} నిమిషాలు",
+  "hi": "{calls} कॉल · {minutes} मिनट",
+  "kn": "{calls} ಕರೆಗಳು · {minutes} ನಿಮಿಷ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "us.total": {
+  "en": "In all: {calls} calls · {minutes} minutes",
+  "te": "మొత్తం: {calls} కాల్స్ · {minutes} నిమిషాలు",
+  "hi": "कुल: {calls} कॉल · {minutes} मिनट",
+  "kn": "ಒಟ್ಟು: {calls} ಕರೆಗಳು · {minutes} ನಿಮಿಷ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "us.none": {
+  "en": "No calls in these 30 days.",
+  "te": "ఈ 30 రోజుల్లో కాల్స్ లేవు.",
+  "hi": "इन 30 दिनों में कोई कॉल नहीं।",
+  "kn": "ಈ 30 ದಿನಗಳಲ್ಲಿ ಕರೆಗಳಿಲ್ಲ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "us.unread": {
+  "en": "Could not be read just now.",
+  "te": "ఇప్పుడు చదవలేకపోయాం.",
+  "hi": "अभी पढ़ नहीं पाए।",
+  "kn": "ಈಗ ಓದಲು ಆಗಲಿಲ್ಲ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "us.default": {
+  "en": "{name} (main assistant)",
+  "te": "{name} (ప్రధాన అసిస్టెంట్)",
+  "hi": "{name} (मुख्य असिस्टेंट)",
+  "kn": "{name} (ಮುಖ್ಯ ಅಸಿಸ್ಟೆಂಟ್)",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
  }
 }
