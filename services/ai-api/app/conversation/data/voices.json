@@ -1005,7 +1005,7 @@
     "mature",
     "energetic"
    ],
-   "recommended": false,
+   "recommended": true,
    "default": false,
    "primary": {
     "engine": "cartesia",
@@ -1035,7 +1035,7 @@
     "calm"
    ],
    "recommended": true,
-   "default": false,
+   "default": true,
    "primary": {
     "engine": "cartesia",
     "model": "sonic-3.6",
@@ -1577,8 +1577,8 @@
    "tags": [
     "calm"
    ],
-   "recommended": true,
-   "default": true,
+   "recommended": false,
+   "default": false,
    "provider": "sarvam",
    "primary": {
     "engine": "sarvam_v4",
@@ -1669,7 +1669,7 @@
    "tags": [
     "calm"
    ],
-   "recommended": true,
+   "recommended": false,
    "default": false,
    "provider": "sarvam",
    "primary": {
