@@ -138,6 +138,13 @@ if [ "$what" = "worker" ] || [ "$what" = "all" ]; then
   if [ "${WORKER_TEMPLATE_SYNC:-0}" = 1 ]; then WORKER_AR_ENV="$WORKER_AR_ENV,TEMPLATE_SYNC=true"; fi
   # the worker's voice notes (WhatsApp voice replies) and its other Sarvam REST speech use Bulbul v4 Flash (owner, 20 Nov 2026: "we move to Bulbul v4"; Malayalam and any speaker v4 cannot place stay on v3 inside SarvamTts): off unless WORKER_SARVAM_V4=1
   if [ "${WORKER_SARVAM_V4:-0}" = 1 ]; then WORKER_AR_ENV="$WORKER_AR_ENV,SARVAM_TTS_MODEL=bulbul:v4-flash"; fi
+  # Connectors (connectors v2, 5 Dec 2026): the worker is the one that DELIVERS results (CRM_PUSH), PULLS from IndiaMART (INDIAMART_PULL), sends outbound webhooks (WEBHOOKS_OUT) and reads Calendly, Cal.com and Outlook
+  # bookings (CALENDAR_IN). Before this the API could be switched on and the worker never knew, so a Test worked and nothing was delivered. Each is off unless its own switch is 1 (the API needs the same flag in
+  # deploy/settings/staging/api.env, then ALLOW_FLAG_CHANGE=<flag>); the workspace-secrets lines below are added for the worker anyway.
+  if [ "${WORKER_CRM_PUSH:-0}" = 1 ]; then WORKER_AR_ENV="$WORKER_AR_ENV,CRM_PUSH=on"; fi
+  if [ "${WORKER_INDIAMART_PULL:-0}" = 1 ]; then WORKER_AR_ENV="$WORKER_AR_ENV,INDIAMART_PULL=on"; fi
+  if [ "${WORKER_WEBHOOKS_OUT:-0}" = 1 ]; then WORKER_AR_ENV="$WORKER_AR_ENV,WEBHOOKS_OUT=on"; fi
+  if [ "${WORKER_CALENDAR_IN:-0}" = 1 ]; then WORKER_AR_ENV="$WORKER_AR_ENV,CALENDAR_IN=on"; fi
   if [ "${WORKER_GOOGLE_CALENDAR:-0}" = 1 ]; then
     WORKER_AR_ENV="$WORKER_AR_ENV,WORKSPACE_SECRETS=gcp,WORKSPACE_SECRETS_PROJECT=$PROJECT_ID,PUBLIC_BASE_URL=$API_URL"
     WORKER_AR_SECRETS="$WORKER_AR_SECRETS,GOOGLE_OAUTH_CLIENT_ID=sme-google-oauth-client-id:latest,GOOGLE_OAUTH_CLIENT_SECRET=sme-google-oauth-client-secret:latest"

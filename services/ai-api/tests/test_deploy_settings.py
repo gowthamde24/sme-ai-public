@@ -192,3 +192,12 @@ def test_staging_sh_reads_its_api_settings_from_the_files_and_no_script_replaces
     assert 'API_SETTINGS_DIR="deploy/settings/staging"' in text
     for old in ("TELEPHONY_INBOUND", "LIVE_MODE", "(?<![A-Z_])EXTRA_ENV", "can_read"):
         assert not re.search(old, text), f"{old}: the shell composition of API settings is gone"
+
+
+def test_staging_sh_hands_the_connector_flags_to_the_worker_only_when_its_own_switch_is_one() -> None:
+    """The 30 Nov gap: CRM_PUSH and INDIAMART_PULL never reached the worker, so a Test worked and nothing was delivered. Each flag is added only inside its own `[ "${WORKER_<FLAG>:-0}" = 1 ]` line."""
+    lines = [line.strip() for line in (DEPLOY / "staging.sh").read_text().splitlines() if not line.lstrip().startswith("#")]
+    for flag in ("CRM_PUSH", "INDIAMART_PULL", "WEBHOOKS_OUT", "CALENDAR_IN"):
+        mine = [line for line in lines if f",{flag}=on" in line]
+        assert len(mine) == 1, flag
+        assert mine[0].startswith(f'if [ "${{WORKER_{flag}:-0}}" = 1 ]; then'), flag

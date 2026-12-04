@@ -27,13 +27,13 @@ NOTE_TO_CONTACT = 202   # HubSpot-defined association type: note to contact
 class HubSpot(Adapter):
     spec = Spec(
         key="hubspot", label="HubSpot", kind="key",
-        credentials=(Setting("token", "Private app access token", secret=True, help="HubSpot: Settings, Integrations, Private Apps. Give it the contacts and notes permissions."),),
+        credentials=(Setting("token", "HubSpot access token", secret=True, help="From a HubSpot private app you already have, or from a service key. Give it the contacts and notes permissions."),),
         targets=(("firstname", "First name"), ("lastname", "Last name"), ("email", "Email"), ("phone", "Phone"), ("mobilephone", "Mobile phone"), ("hs_lead_status", "Lead status"), ("company", "Company")),
         default_mapping=default_note_mapping({"name": "firstname", "phone": "phone", "email": "email", "source": ""}),
         docs=("https://developers.hubspot.com/docs/api/private-apps", "https://developers.hubspot.com/docs/api-reference/crm-contacts-v3/search/post-crm-v3-objects-contacts-search",
               "https://developers.hubspot.com/docs/api-reference/crm-contacts-v3/basic/post-crm-v3-objects-contacts", "https://developers.hubspot.com/docs/api/crm/notes"),
         verify=("the exact scope names for notes", "the phone search property (hs_searchable_calculated_phone_number)", "where to keep the lead source (a custom contact property)"),
-        setup_steps=("In HubSpot open Settings, Integrations, Private Apps and make a private app.", "Give it the permissions to read and write contacts and to write notes.", "Copy its access token and paste it here."),
+        setup_steps=("If your HubSpot already has a private app (Settings, Integrations, Private Apps), open it. HubSpot no longer lets new accounts make one, so with none, make a service key instead (HubSpot's newer way; we have not tried it on a free account yet, so press Test to see if it works).", "Give it the permissions to read and write contacts and to write notes.", "Copy its access token (or the key) and paste it here."),
     )
 
     @staticmethod
