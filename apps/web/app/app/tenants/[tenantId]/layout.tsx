@@ -8,6 +8,7 @@ import { btnMain } from "@/components/v2/app/ui";
 import { ReadOnlyBanner } from "@/components/v2/app/readonly/ReadOnlyBanner";
 import { ReadOnlyScope } from "@/components/v2/app/readonly/ReadOnlyScope";
 import { BackTop } from "@/components/v2/app/back/BackTop";
+import { DictationAttach } from "@/components/v2/app/voice-input/DictationAttach";
 import { ModuleGate } from "@/components/v2/app/frame-store";
 import { ProblemView } from "@/components/v2/app/robust/ProblemView";
 import type { Availability } from "@/components/v2/app/today/ask/ask-types";
@@ -30,7 +31,7 @@ import { CALL_LANG_NAMES } from "@/lib/assistant/types";
 import { audienceModules, isChatCardWord, type Audience } from "@/lib/lead-finder/types";
 import { requireUser } from "@/lib/auth/session";
 import { mark, timed } from "@/lib/observe/server-timing";
-import { assistantWorkScreens, browserVoice, guidedDemo, pronunciationScreens, taskScreens } from "@/lib/screens/flag";
+import { assistantWorkScreens, browserVoice, dictationEverywhere, guidedDemo, pronunciationScreens, taskScreens } from "@/lib/screens/flag";
 import { readIsDemo } from "./today-read";
 import { routesFor } from "@/lib/guided-demo/script";
 import { GuidedDemo } from "@/components/v2/app/guided-demo/LazyGuidedDemo";
@@ -112,6 +113,7 @@ export default async function TenantLayout({ children, params }: LayoutProps<"/a
       {/* ONE conversation for the workspace (job DQ part 0): Today's card and the floating panel of the other screens read the same thread */}
       <AskProvider lang={lang} base={`/app/tenants/${tenantId}`} words={askWords} chipWords={chipWords} availability={availability} voice={voice} readOnly={access.readOnly} doIt={voice ? null : doIt} turnOn={turnOn}>
         {/* the way back, at the top of a sub-page (one pattern: lib/nav/back-parent.ts names the pages; the path is the proxy's header) */}
+        {dictationEverywhere() ? <DictationAttach /> : null}
         <BackTop path={backPath} base={`/app/tenants/${tenantId}`} words={backWords} />
         {/* a server with no pack routes gives no pack: the product as it always was, every page on */}
         {data.pack ? (
