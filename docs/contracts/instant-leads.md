@@ -20,11 +20,12 @@ Owner, Admin, Sales. A Viewer: `403`. No phone number or e-mail in any answer he
 ## 1. `GET /v1/tenants/{t}/instant-leads/summary`
 
     {
-      "sources": [ {"key": "all", "state": "connected", "count_7d": 12, "count_total": 40, "last_at": "…" | null}, … one per key, in the order above ],
+      "sources": [ {"key": "all", "state": "connected", "count_7d": 12, "count_total": 40, "last_at": "…" | null, "pending_count": 0}, … one per key, in the order above ],
       "queue": {"waiting_first_call": 3, "needs_retry": 1},
       "calling": {"mode": "off" | "test", "rule_on": true | false}
     }
 
+`pending_count` (3 Dec 2026): leads Facebook announced (or a "Fetch recent leads" press queued) that are still being read, not yet stored. Only `meta_ads` and `all` can be above 0 (`all` = the sum); every role that may read the summary sees it (Owner, Admin, Sales). It is the same number as the Facebook card's `pending_count` (lead-sources cards). The New leads chip shows "+N on the way" when it is above 0 and nothing when it is 0; after a few seconds the lead is in the list (count_total grows, pending_count falls). A number only: no lead is named. Migration 996900.
 `state`: `connected` | `needs_attention` | `not_connected` | `not_available`. `not_available` = it cannot be connected on this system today (say so plainly, no Connect button). `instagram_dm` is `not_available`. The Connect / Fix button leads to the existing Lead sources page.
 `calling.mode`: `off` = speed to lead places no calls on this system (calls wait; say "Calling new leads is not switched on yet"). `test` (staging only) = results are made up by a test double and nobody is dialled; say so on the page. There is no "live" value yet. `rule_on` = the business has an approved, running speed-to-lead rule.
 

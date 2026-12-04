@@ -13,6 +13,7 @@ import logging
 import os
 import re
 import uuid
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from functools import lru_cache
 from pathlib import Path
@@ -68,7 +69,7 @@ class FakeEmailSender:
         return True
 
 
-def build_sender(name: str, api_key: str | None = None, mail_from: str | None = None, reply_to: str | None = None) -> EmailSender:
+def build_sender(name: str, api_key: str | None = None, mail_from: str | None = None, reply_to: str | None = None, *, blocked: Callable[[str], bool] | None = None) -> EmailSender:
     """BILLING_EMAIL_SENDER: `fake` (sends nothing) or `resend` (Resend's HTTP API; needs RESEND_API_KEY, which comes from Secret Manager and is never logged, and MAIL_FROM). Anything else stops the process at start."""
     if name == "fake":
         return FakeEmailSender()
@@ -77,7 +78,7 @@ def build_sender(name: str, api_key: str | None = None, mail_from: str | None = 
             raise ValueError("BILLING_EMAIL_SENDER=resend needs RESEND_API_KEY and MAIL_FROM")
         from app.billing.resend_sender import ResendEmailSender
 
-        return ResendEmailSender(api_key, mail_from, reply_to)
+        return ResendEmailSender(api_key, mail_from, reply_to, blocked=blocked)
     raise ValueError("BILLING_EMAIL_SENDER must be 'fake' or 'resend'")
 
 

@@ -20,7 +20,10 @@ def _db(rms: float) -> float:
     return 20 * math.log10(rms / 32768)
 
 
-def test_the_level_is_25_to_30_db_under_speech_and_off_stays_off() -> None:
+def test_the_calibrated_level_and_the_default_over_it_and_off_stays_off() -> None:
+    """The audio is calibrated 25 to 30 dB under speech (the level of a saved -24). Since 1 Dec 2026
+    the DEFAULT is 7 dB over that (the owner's ear on the website sample): about 19 dB under the
+    voice in the pauses and 23 under it while it speaks."""
     pauses = ambience.BED_DB
     speaking = ambience.BED_DB + ambience.DUCK_DB
     assert -30.0 <= speaking <= pauses <= -25.0
@@ -29,7 +32,9 @@ def test_the_level_is_25_to_30_db_under_speech_and_off_stays_off() -> None:
     got = ambience.browser_bed("shop", background_samples.sample_url("shop"))
     assert got is not None and got["url"] == "/v1/background-samples/shop.mp3"
     voice = _db(loudness.TARGET_RMS)
-    assert abs(ambience.PREVIEW_DBFS + float(str(got["gain_db"])) - (voice + pauses)) < 0.2
+    at_default = voice + pauses + ambience.volume_change_db(None)
+    assert abs(ambience.PREVIEW_DBFS + float(str(got["gain_db"])) - at_default) < 0.2
+    assert pauses + ambience.volume_change_db(None) == -19.0
     assert float(str(got["speaking_gain_db"])) == pytest.approx(
         float(str(got["gain_db"])) + ambience.DUCK_DB)
 

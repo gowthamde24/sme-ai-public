@@ -29,7 +29,11 @@ from typing import Any
 
 import httpx
 
-from app.billing.errors import NotSupportedError, PaymentMethodDeclinedError
+from app.billing.errors import (
+    NotSupportedError,
+    PaymentCheckUnavailableError,
+    PaymentMethodDeclinedError,
+)
 from app.billing.provider import (
     ChargeResult,
     CreateSubscription,
@@ -155,21 +159,36 @@ class CashfreeBilling:
         got = self._call("GET", f"/orders/{order_id}/payments")
         return [p for p in got if isinstance(p, dict)] if isinstance(got, list) else []
 
-    def paid_payment_id(self, order_id: str) -> str | None:
-        """The server-side proof that an order is paid (the browser's return proves nothing): the order is PAID and one payment is SUCCESS. Answers our payment reference `<order_id>.<cf_payment_id>`, else None."""
+    def paid_payment_id_strict(self, order_id: str) -> str | None:
+        """Like `paid_payment_id`, but it tells "Cashfree answered and the order is not paid" (None) apart from "Cashfree could not be asked" (PaymentCheckUnavailableError: unreachable, an error status, a refused read,
+        an answer that is not an order). A confirmation never settles on the second and never says "not paid" for it (1 Dec 2026; review item)."""
         if not _ID.match(order_id):
             return None
         try:
             order = self._call("GET", f"/orders/{order_id}")
-            if not isinstance(order, dict) or order.get("order_status") != "PAID":
-                return None
-            for p in self._payments(order_id):
-                pid = str(p.get("cf_payment_id") or "")
-                if p.get("payment_status") == "SUCCESS" and _PAY.match(pid):
+            status = order.get("order_status") if isinstance(order, dict) else None
+            if not isinstance(status, str):
+                raise PaymentCheckUnavailableError(self.name)
+            if status != "PAID":
+                return None   # Cashfree answered: this order is not paid
+            got = self._call("GET", f"/orders/{order_id}/payments")
+            if not isinstance(got, list):
+                raise PaymentCheckUnavailableError(self.name)
+            for p in got:
+                pid = str(p.get("cf_payment_id") or "") if isinstance(p, dict) else ""
+                if isinstance(p, dict) and p.get("payment_status") == "SUCCESS" and _PAY.match(pid):
                     return f"{order_id}.{pid}"
         except (NotSupportedError, PaymentMethodDeclinedError):
-            return None
+            raise PaymentCheckUnavailableError(self.name) from None
         return None
+
+    def paid_payment_id(self, order_id: str) -> str | None:
+        """The server-side proof that an order is paid (the browser's return proves nothing): the order is PAID and one payment is SUCCESS. Answers our payment reference `<order_id>.<cf_payment_id>`, else None. A
+        Cashfree that cannot be asked is also None here (the sweeps and the webhook path try again later); a confirmation uses `paid_payment_id_strict`."""
+        try:
+            return self.paid_payment_id_strict(order_id)
+        except PaymentCheckUnavailableError:
+            return None
 
     def payment_method_of(self, order_id: str) -> str | None:
         """How the order was paid, for the invoice: card, upi, netbanking ... (the kind only: never a card or account number). None when Cashfree does not say."""

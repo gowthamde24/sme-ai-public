@@ -29,3 +29,7 @@ Text only for now; audio for them is NOT planned before 3 Dec.
 
 ## Stages (each its own PR, in this order)
 1. This note. 2. The 7 styles + `GET/PUT /me/assistant-style` + the table. 3. The 10 backgrounds + their sample files + licences file. 4. The fixed-sentence voice files (the paid run) + `voice-style-samples` + the first-press cache (Postgres, capped at 3,000 rows, each audio <= 60 KB).
+
+## Built 2 Dec 2026 (local, not deployed)
+`GET/PUT /v1/tenants/{tenant_id}/me/assistant-style` (any member, own value only; `{value, saved, options: [the 7 style objects]}`; PUT `{value: <id> | null}`; 422 for anything else) over the table `public.user_assistant_style` (migration 20261231995800, one row a person, RLS own row, written only by the functions). `casual` is not accepted. The customer-side `tone` list and the style preview files were built earlier; a separate "style-preview" route is NOT built (previews are the pre-recorded files).
+

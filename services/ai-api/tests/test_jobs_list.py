@@ -94,7 +94,7 @@ def test_a_workspace_with_nothing_set_up_lists_the_jobs_as_off_and_never_fails()
     kinds = [j["kind"] for j in jobs]
     assert kinds[:5] == ["speed_to_lead", "answer_calls", "followups", "store_visits", "offers"]
     for j in jobs:
-        assert set(j) == {"id", "kind", "custom_name", "enabled", "status", "result", "needs_you", "last_run_at", "fix", "plan_gate"}
+        assert set(j) == {"id", "kind", "custom_name", "employee_id", "assign_id", "enabled", "status", "result", "needs_you", "last_run_at", "fix", "plan_gate"}
         assert j["enabled"] is False and j["status"] in ("paused", "waiting")
         assert uuid.UUID(j["id"]) == listing.job_id(A, j["kind"])
     assert r.headers["etag"]

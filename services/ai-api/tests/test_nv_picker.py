@@ -101,8 +101,8 @@ def test_a_fallback_voice_keeps_the_gender_of_the_voice_it_backs_up() -> None:
     "mutate, message",
     [
         (lambda r: r["catalogue"].append(copy.deepcopy(r["catalogue"][0])), "unique"),
-        (lambda r: [e.update(default=False) for e in r["catalogue"] if e["language"] == "te" and e["gender"] == "female"], "exactly one female default"),
-        (lambda r: [e.update(default=True) for e in r["catalogue"] if e["language"] == "te" and e["gender"] == "male"], "exactly one male default"),
+        (lambda r: [e.update(default=False) for e in r["catalogue"] if e.get("language") == "te" and e.get("gender") == "female"], "exactly one female default"),
+        (lambda r: [e.update(default=True) for e in r["catalogue"] if e.get("language") == "te" and e.get("gender") == "male"], "exactly one male default"),
         (lambda r: r["catalogue"][0].update(id="en-" + r["catalogue"][0]["id"][3:]), "must start with it"),
         (lambda r: r["catalogue"][0].update(tags=["loud"]), "tags are at most three"),
         (lambda r: r["catalogue"][0].update(label="x" * 21), "label of at most 20"),
@@ -156,14 +156,14 @@ def test_any_member_reads_the_catalogue_with_sample_urls_and_the_default_active(
     assert r.status_code == 200 and body["gender"] == "female" and [x["language"] for x in body["languages"]] == ["te", "en", "hi", "kn", "ta", "ml"]
     te = body["languages"][0]
     assert te["default_id"] == "te-bhavani" and te["chosen_id"] is None and te["active_id"] == "te-bhavani"
-    assert {v["gender"] for v in te["voices"]} == {"female", "male"} and len(te["voices"]) == te["total"] >= 14, "every voice of the language: the screen filters"
+    assert {v["gender"] for v in te["voices"]} == {"female", "male"} and len(te["voices"]) == te["total"] >= 13, "every voice of the language: the screen filters"
     by_provider = {v["id"]: v["provider"] for v in te["voices"]}
     assert by_provider["te-ramya"] == "cartesia" and by_provider["te-kavitha"] == "sarvam" and by_provider["te-charan"] == "cartesia" and by_provider["te-tarun"] == "sarvam" and {"cartesia", "sarvam"} == set(by_provider.values())
     first = te["voices"][0]
     assert (first["id"], first["default"], first["chosen"]) == ("te-bhavani", True, False) and first["sample_url"] == "/v1/voice-samples/te-bhavani.mp3"
     kavitha = next(v for v in te["voices"] if v["id"] == "te-kavitha")
     assert kavitha["recommended"] is False and kavitha["default"] is False, "Kavitha stays in the list, without the recommendation"
-    assert set(first) == {"id", "name", "label", "gender", "tags", "recommended", "default", "chosen", "sample_url", "sample_text", "provider", "sample_ready", "to_confirm", "sounds_like", "best_for"} and first["tags"] and first["recommended"] is True
+    assert set(first) == {"id", "name", "label", "gender", "tags", "recommended", "default", "chosen", "sample_url", "sample_text", "provider", "sample_ready", "to_confirm", "sounds_like", "best_for", "tuned", "base_voice_id", "tuned_version", "tuned_note", "controls", "no_controls", "saved_options"} and first["tags"] and first["recommended"] is True
     assert len({v["sample_text"].replace(v["name"], "{name}") for v in te["voices"]}) == 1, "the SAME sentence for every voice of a language (only the voice's own name differs)"
     assert client.get(f"{BASE}/voices", headers=auth("b_owner")).status_code == 404, "another business reads nothing of ours"
 

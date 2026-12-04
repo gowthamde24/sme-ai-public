@@ -72,7 +72,7 @@ def test_the_pace_is_kept_inside_what_the_provider_takes_and_the_speaker_falls_b
         bodies.append(json.loads(request.read()))
         return httpx.Response(200, json={"audios": [base64.b64encode(WAV).decode()]})
 
-    tts = SarvamTts(SECRET, speaker="shubh", client=httpx.Client(transport=httpx.MockTransport(handler)))
+    tts = SarvamTts(SECRET, "bulbul:v3", speaker="shubh", client=httpx.Client(transport=httpx.MockTransport(handler)))
     tts.synthesize("x y", "hi", pace=9.0)
     tts.synthesize("x y", "hi", pace=0.01)
     tts.synthesize("x y", "hi", speaker="ritu")

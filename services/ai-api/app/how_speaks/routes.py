@@ -16,6 +16,7 @@ from typing import Annotated, Any
 from fastapi import APIRouter, Depends, Response
 
 from app.agents import register
+from app.agents.register import address as address_mod
 from app.auth.deps import OwnerOrAdmin, Runtime, TenantContext, get_runtime, require_tenant_role
 from app.errors import ApiError
 from app.how_speaks import styles
@@ -23,6 +24,7 @@ from app.how_speaks.models import (
     BackgroundOption,
     BackgroundOut,
     BackgroundVolumeOut,
+    CallerAddressOut,
     FollowUpOut,
     HowAssistantSpeaksIn,
     HowAssistantSpeaksOut,
@@ -140,6 +142,7 @@ def _out(runtime: Runtime, ctx: TenantContext) -> HowAssistantSpeaksOut:
         background=BackgroundOut(value=ambience.valid(training.background), saved=training.background is not None, volume=_volume_out(training.background_volume_db), options=[BackgroundOption(id=word, label=dict(ambience.LABELS[word]), sample_url=background_samples.sample_url(word)) for word in ambience.BACKGROUNDS]),  # type: ignore[arg-type]
         say_ai_when_greeting=SayAiOut(value=greeting.resolved_from(training.model_dump(mode="json")), saved=training.say_ai_when_greeting is not None, undertaking_accepted_at=_undertaking_at(training)),
         follow_up_with=_follow_up_out(runtime, ctx, training),
+        caller_address=CallerAddressOut(value=address_mod.caller_address(training.caller_address), default="when_clear", saved=training.caller_address is not None, languages=["te"], options=["when_clear", "andi_only", "sir", "madam"]),  # type: ignore[arg-type]
         pack_defaults=PackDefaultsOut(tone=pack_default, words=register.DEFAULT_STYLE),  # type: ignore[arg-type]
         legacy_address=(training.address if row is not None else None),
         updated_at=row.get("updated_at") if row is not None else None,
@@ -178,7 +181,7 @@ def put_how_assistant_speaks(ctx: OwnerStrong, runtime: RuntimeDep, body: HowAss
         if choice is not None and choice.region is not None and choice.region not in register.REGIONS[lang]:
             raise ApiError(422, "validation_error", f"Invalid input: words.{lang}.region", extra={"fields": [f"words.{lang}.region"], "reason": "region_not_of_language"})
     # 2. the Talk training document (tone, introduce_as): the saved document, else the business type's defaults, with only these parts changed
-    if {"tone", "introduce_as", "background", "background_volume_db", "say_ai_when_greeting", "follow_up_with"} & sent:
+    if {"tone", "introduce_as", "background", "background_volume_db", "say_ai_when_greeting", "follow_up_with", "caller_address"} & sent:
         _, training = _row_and_training(runtime, ctx)
         doc = training.model_dump(mode="json")
         if "tone" in sent:
@@ -187,6 +190,8 @@ def put_how_assistant_speaks(ctx: OwnerStrong, runtime: RuntimeDep, body: HowAss
             doc["say_ai_when_greeting"] = body.say_ai_when_greeting   # None = back to the default: ON
         if "follow_up_with" in sent:
             doc["follow_up_with"] = follow_doc   # None = back to the business type's default
+        if "caller_address" in sent:
+            doc["caller_address"] = body.caller_address   # None = back to the default: సార్ / మేడం once clear
         if "background" in sent:
             doc["background"] = body.background   # None = back to "not chosen yet": off
         if "background_volume_db" in sent:

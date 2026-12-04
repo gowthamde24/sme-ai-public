@@ -3,12 +3,14 @@
 Logging and prints p50 / p95 / max per stage, overall and by model tier and voice engine.
 
 Stages (all in ms, the caller's last word is t = 0):
-  eot            end-of-speech detection: how long we waited after the last speech before deciding the turn was over   (wait_end_of_turn_ms)
+  eot            end-of-speech detection: from the caller last being heard to the recogniser saying the turn is over  (wait_end_of_turn_ms; every line from before 2 Dec 2026 says 0: it was not measured)
   stt_final      the speech-to-text final transcript after that point                                                  (transcript_ms)
   llm_first      the model's first token after the final transcript                                                    (model_first_token_ms)
   tts_first      the voice's first audio after the first words of the reply                                            (voice_first_audio_ms)
   after_final    final transcript to the first sound we send (llm_first + tts_first + glue)                            (since_transcript_ms)
-  first_sound    the caller's last word to the first sound we send: what the caller feels, before the carrier           (to_first_sound_ms)
+  first_sound    the RECOGNISER saying the caller stopped to the first sound we send: it leaves out the wait in `eot`   (to_first_sound_ms)
+  also on newer lines: quiet_set_ms (the quiet the recogniser was told to wait), from_last_voice_ms (the caller last heard to our first sound), send_wait_ms (voice audio in hand to handed to the provider).
+  The `phone_mark_played late_ms` lines say how long after our own clock the provider reported a turn as played: the line there and back. None of this is the time to the caller's ear.
   route          final transcript to the model request: model choice, prompt and context                              (route_ms, from 15 Nov)
   piece_wait     the model's first token to the first piece handed to the voice                                         (piece_wait_ms, from 15 Nov)
 The carrier's own playback delay (Plivo) is not in our log; `--probe` is for the barge-in and carrier tests with a sandbox call.

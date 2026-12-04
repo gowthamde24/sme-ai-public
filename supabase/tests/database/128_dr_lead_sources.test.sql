@@ -34,7 +34,7 @@ select is((select count(*)::int from pg_proc p join pg_namespace n on n.oid = p.
 select is((select count(*)::int from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public'
             and p.proname = any (array['lead_consent_confirm', 'lead_intake_apply', 'lead_intakes_list', 'lead_source_create', 'lead_sources_list', 'lead_source_rotate', 'lead_source_set_status', 'scheduler_lead_intake_live',
                                        'scheduler_lead_unparsed_add', 'lead_unparsed_list', 'lead_unparsed_discard', 'lead_arrivals_list', 'lead_sheet_link_create', 'lead_sheet_links_list', 'lead_sheet_link_action',
-                                       'scheduler_sheet_links_due', 'scheduler_lead_sheet_apply', 'scheduler_lead_sheet_failed'])), 18, 'A7 eighteen functions');
+                                       'scheduler_sheet_links_due', 'scheduler_lead_sheet_apply', 'scheduler_lead_sheet_failed'])), 19, 'A7 nineteen functions (the due-list has a second form since 995900)');
 
 -- ============================================================================ B. the consent confirmation
 select is(pg_temp.val('a_owner', format($q$select public.lead_consent_confirm(%s, %s, 'Diwali list', 'Offers on our flats', 'explicit_consent', 'Collected on our stall form')::text$q$, pg_temp.tid('a'), pg_temp.rid('c1'))) like '%Diwali list%', true, 'B1 the Owner confirms consent for a list');
@@ -196,6 +196,22 @@ select is(pg_temp.val('a_owner', format($q$select public.lead_sheet_link_action(
 select is(pg_temp.w(format($q$select public.scheduler_lead_sheet_failed(%s, 'sheet_not_public')::text$q$, pg_temp.rid('sh1'))), 'false', 'H13 a failure of a paused link changes nothing');
 select is(pg_temp.val('a_owner', format($q$select jsonb_array_length(public.lead_sheet_links_list(%s))::text$q$, pg_temp.tid('a'))), '1', 'H14 the list has the link');
 select is(pg_temp.val('a_sales', format($q$select public.lead_sheet_links_list(%s)::text$q$, pg_temp.tid('a'))), 'ERR:42501', 'H15 Sales does not manage links');
+
+-- H16-H25: the report of a pass (20261231995900) and the interval of a read
+select is(pg_temp.w(format($q$select public.scheduler_lead_sheet_report(%s, '{"rows_read": 3, "skipped": [{"row": 7, "reason": "no_phone"}]}'::jsonb)::text$q$, pg_temp.rid('sh1'))), 'true', 'H16 the worker saves the report of a pass');
+select is(pg_temp.val('a_owner', format($q$select ((public.lead_sheet_links_list(%s) -> 0) -> 'report' ->> 'rows_read')$q$, pg_temp.tid('a'))), '3', 'H17 ... and the link list carries it');
+select is(pg_temp.val('a_owner', format($q$select public.scheduler_lead_sheet_report(%s, '{}'::jsonb)::text$q$, pg_temp.rid('sh1'))), 'ERR:42501', 'H18 a person cannot write a report');
+select is(pg_temp.w(format($q$select public.scheduler_lead_sheet_report(%s, '[1]'::jsonb)::text$q$, pg_temp.rid('sh1'))), 'ERR:22023', 'H19 a report is an object');
+select is(pg_temp.w(format($q$select public.scheduler_lead_sheet_report(%s, '{}'::jsonb)::text$q$, quote_literal('00000000-0000-0000-0000-0000000000aa'))), 'false', 'H20 an unknown link changes nothing');
+update public.lead_sheet_links set status = 'active', last_error = null, last_synced_at = app.outbox_now() - interval '6 minutes' where id = tests.rid('sh1');
+select is(pg_temp.w('select jsonb_array_length(public.scheduler_sheet_links_due(10, 5))::text'), '1', 'H21 read every 5 minutes: a link read 6 minutes ago is due');
+select is(pg_temp.w('select jsonb_array_length(public.scheduler_sheet_links_due(10, 10))::text'), '0', 'H22 ... and not when the setting is 10 minutes');
+update public.lead_sheet_links set last_error = 'unreachable' where id = tests.rid('sh1');
+select is(pg_temp.w('select jsonb_array_length(public.scheduler_sheet_links_due(10, 5))::text'), '0', 'H23 a link whose last read failed waits four times as long (20 minutes)');
+update public.lead_sheet_links set last_synced_at = app.outbox_now() - interval '21 minutes' where id = tests.rid('sh1');
+select is(pg_temp.w('select jsonb_array_length(public.scheduler_sheet_links_due(10, 5))::text'), '1', 'H24 ... and is due after it');
+select is(pg_temp.w('select public.scheduler_sheet_links_due(10, 1)::text'), 'ERR:22023', 'H25 an interval under 2 minutes is refused');
+select is(pg_temp.w('select jsonb_array_length(public.scheduler_sheet_links_due(10))::text'), '1', 'H26 the one-argument function of the older worker still answers (15 minutes)');
 
 -- ============================================================================ I. isolation and roles
 select is(pg_temp.val('b_owner', format($q$select count(*)::text from public.lead_sources where tenant_id = %s$q$, pg_temp.tid('a'))), '0', 'I1 another business sees none of the sources');

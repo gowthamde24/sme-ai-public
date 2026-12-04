@@ -71,6 +71,11 @@ class Hours(BaseModel):
     to_minute: Annotated[int, Field(ge=1, le=1440)]
 
 
+class OutgoingPatch(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    goal: Annotated[str, StringConstraints(max_length=2000)] | None = None   # the owner's own words; null clears (docs/contracts/outgoing-employee.md)
+
+
 class EmployeePatch(BaseModel):
     model_config = ConfigDict(extra="forbid")
     name: Annotated[str, StringConstraints(min_length=1, max_length=60)] | None = None
@@ -88,6 +93,7 @@ class EmployeePatch(BaseModel):
     autonomy: Autonomy | None = None
     ask_first: list[AskFirst] | None = None
     hours: Hours | None = None
+    outgoing: OutgoingPatch | None = None
 
 
 class StatusIn(BaseModel):
@@ -163,20 +169,52 @@ def assign(body: AssignIn, ctx: OwnerAdminStrong, runtime: RuntimeDep) -> JSONRe
     return _json(_run(_repo(runtime).assign, ctx.principal.token, ctx.tenant.id, body.kind, body.id, body.employee_id))
 
 
+def _with_outgoing(runtime: Runtime, ctx: TenantContext, employee: dict[str, Any], employee_id: uuid.UUID) -> dict[str, Any]:
+    """The employee's outgoing goal (Owner and Admin read it; for anybody else the key is left out). A failing read leaves the employee as it was."""
+    outgoing = getattr(runtime, "outgoing", None)
+    if outgoing is None or ctx.role not in (Role.OWNER, Role.ADMIN):
+        return employee
+    try:
+        return {**employee, "outgoing": {"goal": outgoing.repo.goal(ctx.principal.token, ctx.tenant.id, employee_id)}}
+    except Exception:  # noqa: BLE001 - a goal that cannot be read never hides the employee
+        return employee
+
+
 @router.get("/{employee_id}")
 def one_employee(employee_id: uuid.UUID, ctx: AnyMember, runtime: RuntimeDep) -> JSONResponse:
-    return _json(_run(_repo(runtime).get, ctx.principal.token, ctx.tenant.id, employee_id))
+    return _json(_with_outgoing(runtime, ctx, _run(_repo(runtime).get, ctx.principal.token, ctx.tenant.id, employee_id), employee_id))
 
 
 @router.put("/{employee_id}")
 def update_employee(employee_id: uuid.UUID, body: EmployeePatch, ctx: OwnerAdminStrong, runtime: RuntimeDep) -> JSONResponse:
     patch = body.model_dump(exclude_unset=True)
+    goal_given = "outgoing" in patch
+    outgoing_patch = patch.pop("outgoing", None) or {}
+    if goal_given:   # the owner's goal for an outgoing employee: refused words first, then saved (docs/contracts/outgoing-employee.md section 1)
+        service = getattr(runtime, "outgoing", None)
+        if service is None:
+            raise not_found()
+        goal = outgoing_patch.get("goal")
+        if goal is not None:
+            from app.outgoing import goal as goal_rules
+
+            why = goal_rules.check(plain(goal))
+            if why is not None:
+                raise ApiError(422, "outgoing_goal_invalid", "That is not something an employee may be asked to say or ask.", extra={"reason": why})
+        service.repo.set_goal(ctx.principal.token, ctx.tenant.id, employee_id, plain(goal) if goal is not None else None)
+        if not patch:
+            return _json(_with_outgoing(runtime, ctx, _run(_repo(runtime).get, ctx.principal.token, ctx.tenant.id, employee_id), employee_id))
     for key in ("name", "role_title", "extra_instructions"):
         if isinstance(patch.get(key), str):
             patch[key] = plain(patch[key])
+    from app.outgoing import goal as goal_rules
+
+    for key in ("role_title", "extra_instructions"):   # the owner's own words may talk about prices, but may not tell the assistant to ask for a code, ID or bank detail, or to threaten (best-effort word filter; "never ask for an OTP" is fine)
+        if isinstance(patch.get(key), str) and goal_rules.asks_for_credentials(patch[key]):
+            raise ApiError(422, "instructions_not_allowed", "An employee may not be told to ask for an OTP, an ID or bank details, or to threaten anyone.", extra={"reason": "not_allowed", "fields": [key]})
     if isinstance(patch.get("never_say"), list):
         patch["never_say"] = [plain(w) for w in patch["never_say"]]
-    return _json(_run(_repo(runtime).update, ctx.principal.token, ctx.tenant.id, employee_id, patch))
+    return _json(_with_outgoing(runtime, ctx, _run(_repo(runtime).update, ctx.principal.token, ctx.tenant.id, employee_id, patch), employee_id))
 
 
 @router.post("/{employee_id}/status")

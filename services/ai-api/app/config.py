@@ -3,7 +3,7 @@ from datetime import date
 from functools import lru_cache
 from typing import Any, Literal
 
-from pydantic import SecretStr, field_validator, model_validator
+from pydantic import Field, SecretStr, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 # Supabase Auth signs access tokens with ES256 (JWKS) by default; legacy projects use HS256.
@@ -259,6 +259,11 @@ class Settings(BaseSettings):
     # "Connect with Facebook" (docs/contracts/meta-lead-ads.md): off (default; the routes answer
     # 404, the worker does nothing and the Facebook card says "coming soon") | on.
     meta_leads_connect: Literal["off", "on"] = "off"
+    # "Connect Instagram" (docs/contracts/instagram-dm.md): off | on. On needs META_LEADS_CONNECT=on
+    # (the same Meta app, secret store, webhook and workspace list) and, in the API, its own
+    # sign-in configuration (META_INSTAGRAM_CONFIG_ID: the Instagram permissions).
+    instagram_connect: Literal["off", "on"] = "off"
+    meta_instagram_config_id: str | None = None
     # who may connect Facebook / Instagram (lead_sources/meta_gate.py): unset = NONE; ids; "all"
     meta_connect_tenants: str | None = None
     # the SEPARATE Meta app of Connect with Facebook; never the WhatsApp app's settings. The API
@@ -288,7 +293,9 @@ class Settings(BaseSettings):
     voice_stt_provider: str = "off"
     voice_tts_provider: str = "off"
     sarvam_stt_model: str = "saaras:v4"
-    sarvam_tts_model: str = "bulbul:v3"
+    # the one-shot voice path only: spoken answers, voice notes, samples (calls use the
+    # catalogue's voices). v4 Flash since 1 Dec 2026: Rs 2 against Rs 3 per 1,000 characters
+    sarvam_tts_model: str = "bulbul:v4-flash"
     sarvam_tts_speaker: str | None = None
     # Night 3 (ADR 0101): ONE switch for the whole speech stack. "" = as before (each
     # VOICE_*_PROVIDER decides; off unless named), "fake" = the fake provider everywhere
@@ -339,7 +346,7 @@ class Settings(BaseSettings):
     # A new version is a new value here (and the new text on the web); the API refuses to record
     # an acceptance of any other.
     terms_version: str = "2026-10-01"
-    privacy_version: str = "2026-10-01"
+    privacy_version: str = "2026-12-02"   # docs/releases/privacy-version-2026-12-02.md
     # Job BN (ADR 0075): the date a new version binds (empty = at once), and whether a person who
     # has not accepted the binding version is stopped at the workspace routes (403
     # policy_acceptance_required). Off by default: switch it on when the first real version change
@@ -444,6 +451,14 @@ class Settings(BaseSettings):
     browser_voice_semantic_turns: bool = True
     browser_voice_barge_in_ms: int = 450   # the phone's number
     browser_voice_verify_barge_in: bool = True
+    # options beside each voice and the sample-of-a-call preview (voice-options-preview.md)
+    voice_options: bool = False
+    # minutes between reads of a linked Google Sheet (owner, 2 Dec 2026: 15 was too late);
+    # a link whose last read failed waits four times as long
+    sheet_sync_every_min: int = Field(default=5, ge=2, le=60)
+    voice_credits_total: int = Field(default=0, ge=0)   # owner's total voice credits; 0 = unknown
+    # the most quiet (ms) that ends a turn once the speaker pauses mid-sentence
+    browser_voice_pause_cap_ms: int = Field(default=600, ge=350, le=900)
     # Casual Live turns (small talk, general help) on the fast tier, written into the same thread.
     browser_voice_fast_smalltalk: bool = True
     # Audio pacing: at most this many ms of audio are sent ahead of what the browser has played.
@@ -588,6 +603,13 @@ class Settings(BaseSettings):
     # The named lists of "What you sell" (28 Nov 2026): off until the planner turns it on.
     what_you_sell_lists: bool = False
     employees: bool = False   # EMPLOYEES: AI employees
+    send_on_request: bool = False   # SEND_ON_REQUEST (1 Dec 2026): send on request; 404 while off
+    wa_providers: bool = False   # WA_PROVIDERS (2 Dec 2026): provider connections; off = 404
+    wa_provider_interakt: bool = False
+    wa_provider_aisensy: bool = False
+    setup_flow: bool = False   # SETUP_FLOW (2 Dec 2026): Tell, Review, Approve; needs EMPLOYEES
+    signup_bounces: bool = False   # SIGNUP_BOUNCES (2 Dec 2026): bounce events; off = 404
+    resend_webhook_secret: SecretStr | None = None   # Svix secret of the Resend webhook
     # The number picker (28 Nov 2026): a business picks its own VoiceLink number; we buy it with OUR
     # money. Off until the planner turns it on (and the database switch is on too).
     phone_picker: bool = False
@@ -683,6 +705,11 @@ class Settings(BaseSettings):
     browser_voice_day_seconds: int = 7200
     # "hi=transcribe,ml=verbatim": the recogniser mode per language, over the built-in defaults
     browser_voice_stt_modes: str = ""
+    # search by the words said on calls (POST /calls/search): off until migration 996300 is applied
+    call_search: bool = False
+    # the Sarvam realtime recogniser (STT_REALTIME_MODEL); the default is the old one
+    # Sarvam's docs call v3-realtime legacy and name v4 (2 Dec 2026): flip on staging only
+    stt_realtime_model: Literal["saaras:v3-realtime", "saaras:v4"] = "saaras:v3-realtime"
     browser_voice_day_tts_chars: int = 12000
     browser_voice_sessions_per_minute: int = 6
     # who answers the short turns: claude (the approved model, LLM_MODEL) or sarvam (105b:

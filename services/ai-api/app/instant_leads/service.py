@@ -60,6 +60,7 @@ def summary(raw: dict[str, Any], cards: list[dict[str, Any]] | None,
     counted = {str(k): v for k, v in (raw.get("sources") or {}).items()}
     totals = {k: int(v.get("count_total") or 0) for k, v in counted.items()}
     words = states(cards, totals)
+    pending = {str(k): max(0, int(v or 0)) for k, v in (raw.get("pending") or {}).items()}
     rows = []
     for key in SOURCES:
         picked = list(counted.values()) if key == "all" else [counted.get(key) or {}]
@@ -69,6 +70,7 @@ def summary(raw: dict[str, Any], cards: list[dict[str, Any]] | None,
             "count_7d": sum(int(v.get("count_7d") or 0) for v in picked),
             "count_total": sum(int(v.get("count_total") or 0) for v in picked),
             "last_at": max(lasts, key=datetime.fromisoformat) if lasts else None,
+            "pending_count": sum(pending.values()) if key == "all" else pending.get(key, 0),
         })
     return {"sources": rows, "queue": raw.get("queue"),
             "calling": {"mode": mode, "rule_on": bool(raw.get("rule_on"))}}

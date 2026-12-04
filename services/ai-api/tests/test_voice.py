@@ -160,7 +160,7 @@ def test_sarvam_text_to_speech_decodes_the_audio() -> None:
         seen["json"] = json.loads(request.read())
         return httpx.Response(200, json={"audios": [base64.b64encode(WAV).decode()]})
 
-    speech = SarvamTts(SECRET, speaker="shubh", client=handler_to_client(handler)).synthesize(
+    speech = SarvamTts(SECRET, "bulbul:v3", speaker="shubh", client=handler_to_client(handler)).synthesize(
         "నమస్కారం", "te"
     )
     assert speech.audio == WAV and speech.content_type == "audio/wav"

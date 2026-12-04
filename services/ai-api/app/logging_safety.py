@@ -21,7 +21,10 @@ from typing import Any
 ROUTE_WORDS = frozenset(
     {
         "fetch-recent",   # POST /lead-sources/meta/fetch-recent (1 Dec)
+        "text-retention",   # GET|PUT /calls/text-retention (2 Dec)
+        "autonomy",   # GET|PUT /assistant/autonomy (3 Dec)
         "check",
+        "instagram", "accounts",   # Connect Instagram (docs/contracts/instagram-dm.md, 1 Dec)
         "payments-check",
         "invoices.zip",
         "pdf",
@@ -80,6 +83,10 @@ ROUTE_WORDS = frozenset(
         "first", "submit-drafts",   # POST /whatsapp/templates/first and /submit-drafts (13 Nov)
         "checkout",   # POST /billing/checkout (C12)
         "razorpay-billing",   # POST /webhooks/razorpay-billing (C12: signed billing events)
+        "send-on-request", "log", "wa-providers", "checklist",   # send on request, connections
+        "email-delivery",   # POST /signup/email-delivery (the check-your-e-mail page)
+        "setup-flows",   # the one-sentence setup (Tell, Review, Approve)
+        "assistant-style",   # GET/PUT /me/assistant-style
         "cashfree-billing",   # POST /webhooks/cashfree-billing (27 Nov 2026)
         "draft",   # POST /talk-training/draft (C15)
         "mark-sent",   # POST /outbox/messages/{id}/mark-sent (C10: "I sent it")
@@ -87,6 +94,9 @@ ROUTE_WORDS = frozenset(
         "correction",   # POST /calls/{id}/correction (app v4)
         "take-over", "take-over-setting",   # WS /calls/{id}/take-over (app v4)
         "whisper",   # POST /calls/{id}/whisper (app v4)
+        "options-preview",   # POST .../voices/options-preview
+        "options-ledger",   # GET .../ai-assistant/voices/options-ledger
+        "lines",   # GET /calls/{id}/lines?after=n (the lines of one call, polled every 2 seconds)
         "low-stock",   # GET /money/summary, /catalogue/low-stock (app v4)
         "v1", "me", "tenants", "members", "audit-events", "health",
         # 5 Nov 2026 (C1): a switch per helper

@@ -68,7 +68,7 @@ def test_the_example_of_the_owner_the_name_only() -> None:
 def test_an_inbound_call_says_ai_only_when_the_setting_is_on(language: str) -> None:
     off = persona.opening_line(language, business="Sri Sai Homes", assistant="Priya", customer=None, inbound=True, mention_ai=False)
     on = persona.opening_line(language, business="Sri Sai Homes", assistant="Priya", customer=None, inbound=True, mention_ai=True)
-    assert not render.says_ai(off) and "Sri Sai Homes" in off and "Priya" in off, language
+    assert not render.says_ai(off) and "Sri Sai Homes" in off and ("Priya" in off or language == "te"), language
     assert render.says_ai(on) and gate.has_ai_disclosure(on) and off != on, language
     assert gate.has_ai_disclosure(on), "ON keeps the words the gate and the disclosure test know"
 
@@ -76,9 +76,9 @@ def test_an_inbound_call_says_ai_only_when_the_setting_is_on(language: str) -> N
 def test_with_the_setting_on_the_standard_opening_words_are_exactly_as_they_were() -> None:
     # (the pin of 20 Nov 2026, rewritten: the words are unchanged when the setting is ON; the default is no longer "always")
     assert persona.INBOUND_OPENING["en"] == "Hello, I'm {assistant}, the AI assistant from {business}. How can I help you?"
-    assert persona.INBOUND_OPENING["te"] == "హలో, నేను {business} నుంచి {assistant}, AI అసిస్టెంట్‌ని. చెప్పండి, నేను మీకు ఎలా help చేయగలను?"
+    assert persona.INBOUND_OPENING["te"] == "నమస్కారం అండీ, {business} నుంచి AI అసిస్టెంట్ మాట్లాడుతున్నాను, చెప్పండి."   # (1 Dec 2026: the plain style)
     assert tone_mod.opener("en", "friendly") == "Hello, this is the AI assistant of {business}. Is this a good time to talk?"
-    assert tone_mod.opener("te", "friendly") == "హలో, నేను {business} నుంచి AI assistant ని. ఒక్క నిమిషం మాట్లాడొచ్చా?"
+    assert tone_mod.opener("te", "friendly") == "నమస్కారం అండీ, {business} నుంచి AI assistant మాట్లాడుతున్నాను, ఒక్క నిమిషం మాట్లాడొచ్చా?"
     assert tone_mod.honest_line("en", "friendly") == "Yes, I'm an AI assistant." and tone_mod.honest_line("te", "friendly") == "అవును, నేను AI assistant ని."
 
 
@@ -220,5 +220,5 @@ def test_no_inbound_opening_asks_the_person_who_rang_us_for_their_time() -> None
     for table in (persona.INBOUND_OPENING, persona.PLAIN_INBOUND_OPENING):
         for language, text in table.items():
             assert not any(q in text for q in outbound_questions), (language, text)
-    assert persona.PLAIN_INBOUND_OPENING["te"].endswith("చెప్పండి, నేను మీకు ఎలా help చేయగలను?")
+    assert persona.PLAIN_INBOUND_OPENING["te"].endswith("చెప్పండి.") and persona.PLAIN_INBOUND_OPENING["te"].startswith("నమస్కారం అండీ,")
     assert persona.PLAIN_INBOUND_OPENING["en"].endswith("How can I help you?") and persona.INBOUND_OPENING["en"].endswith("How can I help you?")

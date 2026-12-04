@@ -194,7 +194,7 @@ def build_parts(bv: BrowserVoice, runtime: Runtime, ctx: TenantContext, emit: Ca
 
     llm = TieredLlm(CaptionLlm(fast, emit), ask, on_ask_turn)
     return Parts(
-        stt_for=lambda language: SarvamRealtimeStt(bv.sarvam_key, language=pin_box["lang"] or "auto", silence_ms=OWNER_SILENCE_MS, mode=stt_mode_for(pin_box["lang"] or language, bv.stt_modes)),   # any of the six languages in any turn: the recogniser detects it and writes what was said as spoken (the mode per language, STT_MODES); the reply follows what was said
+        stt_for=lambda language: SarvamRealtimeStt(bv.sarvam_key, language=pin_box["lang"] or "auto", model=bv.stt_model, silence_ms=OWNER_SILENCE_MS, mode=stt_mode_for(pin_box["lang"] or language, bv.stt_modes)),   # any of the six languages in any turn: the recogniser detects it and writes what was said as spoken (the mode per language, STT_MODES); the reply follows what was said
         tts=tts,
         llm=llm,
         system_for=system_for,

@@ -67,7 +67,7 @@ def input_sha256(model_input: ModelInput) -> str:
 # ---- the Requirement Agent's input (T008): ONE enquiry, already scrubbed of contact details. A
 # constant allowlist again: the channel, when it arrived, the subject and the text. No lead,
 # contact, company, price, catalogue or other enquiry.
-ENQUIRY_CHANNELS = frozenset({"email", "whatsapp", "form", "other"})
+ENQUIRY_CHANNELS = frozenset({"email", "whatsapp", "form", "other", "instagram"})
 SUBJECT_MAX, BODY_MAX = 200, 6000
 
 

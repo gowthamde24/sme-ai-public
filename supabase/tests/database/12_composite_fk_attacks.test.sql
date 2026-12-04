@@ -32,6 +32,9 @@ insert into public.crm_connections (id, tenant_id, type, events, created_by) val
 insert into public.notify_channels (id, tenant_id, kind, created_by) values (tests.rid('b_fk_notify'), tests.tid('b'), 'slack', tests.uid('b_owner'));
 insert into public.commerce_connections (id, tenant_id, kind, store_label, token_hash, created_by) values (tests.rid('b_fk_commerce'), tests.tid('b'), 'shopify', 'synthetic-shop.myshopify.com', md5('b_fk_commerce') || md5('b_fk_commerce2'), tests.uid('b_owner'));
 
+-- 1 Dec 2026: the number kept for a call-back references its call; the generic attack needs a tenant-B call to aim at
+insert into public.phone_calls (id, tenant_id, direction, provider) values (tests.rid('b_fk_call'), tests.tid('b'), 'inbound', 'sandbox');
+
 -- job CK: a custom field value references its definition; the generic attack needs a tenant-B definition to aim at
 insert into public.custom_field_defs (id, tenant_id, entity, code, label, kind, source)
 values (tests.rid('b_fk_def'), tests.tid('b'), 'contact', 'b_fk_def', '{"en": "Synthetic field"}'::jsonb, 'text', 'owner');

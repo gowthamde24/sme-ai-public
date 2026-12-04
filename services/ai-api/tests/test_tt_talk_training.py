@@ -233,8 +233,10 @@ def test_a_practice_call_answers_like_a_real_call_and_can_try_an_unsaved_trainin
     assert bye.json()["ended"] is True and bye.json()["reply"] == "సరే అండీ, bye!", "a bye ends it with the natural closing line, as on a call"
     ended = FakeVoice(["సరే, Thank you, bye! [END]"])
     client2, _ = make_client(talk_training=FakeRepo(), packs=FakePacks(), browser_voice=ended)
-    closing = client2.post(f"{URL}/practice", json={"language": "te", "turns": turns}, headers=auth("a_owner")).json()
+    closing = client2.post(f"{URL}/practice", json={"language": "te", "turns": [{"who": "customer", "text": "ఏం లేదు, థాంక్స్."}]}, headers=auth("a_owner")).json()   # (a closing turn: after anything else a goodbye is cut out and the call goes on, 3 Dec 2026)
     assert closing["ended"] is True and "[END]" not in closing["reply"]
+    kept_open = client2.post(f"{URL}/practice", json={"language": "te", "turns": turns}, headers=auth("a_owner")).json()   # 'పట్టు చీరలు ఉన్నాయా?' is a question
+    assert kept_open["ended"] is False and "bye" not in kept_open["reply"].lower() and "[END]" not in kept_open["reply"]
     assert client.post(f"{URL}/practice", json={"turns": [{"who": "assistant", "text": "hi"}]}, headers=auth("a_owner")).status_code == 422, "the last turn must be the customer's"
     assert client.post(f"{URL}/practice", json={"turns": turns}, headers=auth("a_sales")).status_code == 403
     off, _ = make_client(talk_training=FakeRepo(), packs=FakePacks())

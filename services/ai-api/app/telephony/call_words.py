@@ -6,7 +6,9 @@ from __future__ import annotations
 
 from typing import Any, Literal
 
-Status = Literal["completed", "transferred", "no_answer", "rejected", "spam", "live"]
+# "transferred" is kept only so an older screen's filter is still accepted: no call gets it, because nothing hands a call to a person today (take-over is off and writes nothing on the call's row)
+Status = Literal["completed", "cut_short", "asked_person", "transferred", "no_answer", "rejected", "spam", "live"]
+CUT_SHORT_S = 10   # an answered call this short, with no word from the caller and no result, did not "complete"
 
 CATEGORY_SENTENCE = {
     "interested": "Interested; wants to know more",
@@ -42,14 +44,30 @@ def status_of(row: dict[str, Any], live: bool) -> Status:
         return "rejected"
     if state in ("no_answer", "busy", "voicemail", "failed", "queued", "ringing"):
         return "no_answer"
-    if row.get("end_reason") == "handover" or row.get("handled_at"):
-        return "transferred"
-    return "completed"
+    if row.get("end_reason") == "handover":
+        return "asked_person"
+    return "cut_short" if cut_short(row) else "completed"
+
+
+def cut_short(row: dict[str, Any]) -> bool:
+    """Answered, over within seconds, nothing from the caller written down and no result: "Ended early" (1 Dec 2026: calls cut a second after the answer read as Completed). It does not say who hung up.
+    `caller_spoke` comes from the database (it knows without the list carrying the words); without it nothing is ever called cut short. Mirrors app.phone_call_status."""
+    seconds = row.get("duration_s")
+    return (row.get("state") == "completed" and bool(row.get("answered_at")) and not row.get("category") and row.get("caller_spoke") is False
+            and isinstance(seconds, int) and not isinstance(seconds, bool) and seconds < CUT_SHORT_S)
+
+
+def _asked(row: dict[str, Any]) -> str:
+    """The caller asked for a person: nobody was put through. `handled_at` = the team marked the call as dealt with."""
+    return "asked_person_done" if row.get("handled_at") else "asked_person"
+
+
+ASKED_SENTENCE = {"asked_person": "Asked for a person: call them back", "asked_person_done": "Asked for a person: called back"}
 
 
 def code_of(row: dict[str, Any], live: bool) -> str:
-    """The closed word the sentence is made from, so a screen can word it in the person's own language (26 Nov 2026): `live`, `refused_<reason>` (or `refused`), `state_<state>`, `handover`, `category_<category>`,
-    `outcome_<outcome>` or `finished`. Always one of them, never empty; `outcome_sentence` stays as the English fallback and says exactly what the English of this code is."""
+    """The closed word the sentence is made from, so a screen can word it in the person's own language (26 Nov 2026): `live`, `refused_<reason>` (or `refused`), `state_<state>`, `asked_person`, `asked_person_done`,
+    `cut_short`, `category_<category>`, `outcome_<outcome>` or `finished`. Always one of them, never empty; `outcome_sentence` stays as the English fallback and says exactly what the English of this code is."""
     state = str(row.get("state") or "")
     if live:
         return "live"
@@ -58,8 +76,10 @@ def code_of(row: dict[str, Any], live: bool) -> str:
         return f"refused_{reason}" if reason in REFUSED_SENTENCE else "refused"
     if state in STATE_SENTENCE:
         return f"state_{state}"
-    if row.get("end_reason") == "handover" or row.get("handled_at"):
-        return "handover"
+    if row.get("end_reason") == "handover":
+        return _asked(row)
+    if cut_short(row):
+        return "cut_short"
     category = row.get("category")
     if isinstance(category, str) and category in CATEGORY_SENTENCE:
         return f"category_{category}"
@@ -71,7 +91,7 @@ def code_of(row: dict[str, Any], live: bool) -> str:
 
 def all_codes() -> list[str]:
     """Every code `code_of` can give (the web words each one; a test keeps this list and the sentences equal)."""
-    return sorted(["live", "refused", "handover", "finished", *(f"refused_{k}" for k in REFUSED_SENTENCE), *(f"state_{k}" for k in STATE_SENTENCE), *(f"category_{k}" for k in CATEGORY_SENTENCE), *(f"outcome_{k}" for k in OUTCOME_SENTENCE)])
+    return sorted(["live", "refused", "cut_short", *ASKED_SENTENCE, "finished", *(f"refused_{k}" for k in REFUSED_SENTENCE), *(f"state_{k}" for k in STATE_SENTENCE), *(f"category_{k}" for k in CATEGORY_SENTENCE), *(f"outcome_{k}" for k in OUTCOME_SENTENCE)])
 
 
 def sentence_of(row: dict[str, Any], live: bool) -> str:
@@ -82,8 +102,10 @@ def sentence_of(row: dict[str, Any], live: bool) -> str:
         return REFUSED_SENTENCE.get(str(row.get("refuse_reason")), "The call was not placed")
     if state in STATE_SENTENCE:
         return STATE_SENTENCE[state]
-    if row.get("end_reason") == "handover" or row.get("handled_at"):
-        return "A person took over"
+    if row.get("end_reason") == "handover":
+        return ASKED_SENTENCE[_asked(row)]
+    if cut_short(row):
+        return "Ended early"
     category = row.get("category")
     if isinstance(category, str) and category in CATEGORY_SENTENCE:
         return CATEGORY_SENTENCE[category]

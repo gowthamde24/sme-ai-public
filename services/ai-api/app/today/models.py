@@ -11,6 +11,8 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict
 
+from app.telephony.models import CallBackOut
+
 AgentKey = Literal[
     "main",
     "lead_finder",
@@ -96,6 +98,7 @@ class NeedsYouItem(_Out):
     at: datetime
     amount_paise: int | None
     target: Target
+    call_back: CallBackOut | None = None   # the caller's number, on the items about a call somebody must return (a person asked, a visit asked, a follow-up owed); Owner, Admin, Sales; gone when done
 
 
 class RecentStep(_Out):
@@ -107,10 +110,16 @@ class RecentStep(_Out):
     target: Target
 
 
+class SentOnRequestLine(_Out):
+    count: int
+    sentence: str   # a server sentence, e.g. "3 sent on request today" (docs/contracts/send-on-request.md)
+
+
 class TodayOut(_Out):
     cards: TodayCards
     needs_you: list[NeedsYouItem]
     recent: list[RecentStep]
+    sent_on_request: SentOnRequestLine | None = None   # only while SEND_ON_REQUEST is on and something went today; no new card type
 
 
 class AiUsageOut(_Out):

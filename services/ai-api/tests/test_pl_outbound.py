@@ -568,3 +568,24 @@ def test_a_purchase_alone_allows_no_automatic_call(purpose: str) -> None:
         out.place("tok", TENANT, PERSON, lead_id=LEAD, approval_kind="standing_rule",
                   purpose=purpose, kind="task")
     assert caught.value.reason == "no_proof_of_request" and api.placed == []
+
+
+# ---------------------------------------------------------------------------------------------------------------------------------- the call row says truthfully whether the spoken opening says "AI assistant"
+def _disclosed(*, say_ai: bool, introduce: tuple[str, str | None] | None, owner_test: bool = True, language: str = "te") -> bool:
+    out, repo, _ = placer()
+    placed = out.place("tok", TENANT, OWNER, approval_kind="owner_test", business="Padma Silks", goal="Ask about silk sarees", language=language, owner_test=owner_test, introduce=introduce, say_ai=say_ai)
+    return bool(repo.rows[placed.call_id]["ai_disclosed"])
+
+
+def test_the_introduction_wording_of_an_own_test_call_is_recorded_as_a_disclosure() -> None:
+    """2 Dec 2026, call 9f00794e: it opened "నేను Gowtham తరఫున AI assistant ని" and the row said ai_disclosed=false."""
+    assert _disclosed(say_ai=False, introduce=("owner", "Gowtham")) is True
+    assert _disclosed(say_ai=False, introduce=("custom", "Priya assistant")) is True
+    assert _disclosed(say_ai=False, introduce=("owner", "Gowtham"), language="en") is True
+    assert _disclosed(say_ai=False, introduce=("business", None)) is True   # (every introduction form carries the AI words: tone.opener, the same line the call speaks)
+
+
+def test_a_call_whose_opening_does_not_say_it_is_still_recorded_as_not_disclosed() -> None:
+    assert _disclosed(say_ai=False, introduce=None) is False
+    assert _disclosed(say_ai=False, introduce=("owner", "Gowtham"), owner_test=False) is False   # a customer call keeps the business name: the introduction is read for the Owner's own test call only
+    assert _disclosed(say_ai=True, introduce=None) is True

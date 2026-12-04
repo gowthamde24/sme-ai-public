@@ -35,15 +35,15 @@ def test_every_background_the_screen_offers_can_be_saved() -> None:
         assert got.status_code == 200 and got.json()["background"]["value"] == word and got.json()["background"]["saved"] is True, word
 
 
-def test_unchosen_is_todays_level_exactly_in_the_call_and_in_the_browser() -> None:
+def test_unchosen_is_the_default_level_exactly_in_the_call_and_in_the_browser() -> None:
     plain, chosen_default = ambience.load_bed("shop", 8000), ambience.load_bed("shop", 8000, volume_db=ambience.VOLUME_DEFAULT_DB)
-    assert plain is not None and chosen_default is not None and plain.level == chosen_default.level == 1.0
+    assert plain is not None and chosen_default is not None and plain.level == chosen_default.level == pytest.approx(10 ** (7 / 20)), "7 dB over the level the audio is calibrated at"
     assert plain.mix_into(bytes(1600)) == chosen_default.mix_into(bytes(1600))
     before = ambience.browser_bed("shop", "/x.mp3")
-    assert before is not None and before["gain_db"] == -24.3 and before == ambience.browser_bed("shop", "/x.mp3", ambience.VOLUME_DEFAULT_DB)
+    assert before is not None and before["gain_db"] == -17.3 and before == ambience.browser_bed("shop", "/x.mp3", ambience.VOLUME_DEFAULT_DB)
 
 
-@pytest.mark.parametrize("saved", [-36, -30, -18])
+@pytest.mark.parametrize("saved", [-36, -30, -18, -14])
 def test_a_saved_volume_moves_calls_and_rehearsals_by_the_same_amount_in_pauses_and_under_speech(saved: int) -> None:
     change = saved - ambience.VOLUME_DEFAULT_DB
     for speaking in (False, True):
@@ -51,19 +51,19 @@ def test_a_saved_volume_moves_calls_and_rehearsals_by_the_same_amount_in_pauses_
         assert base is not None and mine is not None
         assert voice_db_over(mine, speaking) - voice_db_over(base, speaking) == pytest.approx(change, abs=0.6), speaking
     web = ambience.browser_bed("call_centre", "/x.mp3", saved)
-    assert web is not None and web["gain_db"] == pytest.approx(-24.3 + change) and web["speaking_gain_db"] == pytest.approx(-28.3 + change)
+    assert web is not None and web["gain_db"] == pytest.approx(-17.3 + change) and web["speaking_gain_db"] == pytest.approx(-21.3 + change)
 
 
 def test_even_the_loudest_choice_stays_far_under_the_voice() -> None:
     for sound in ambience.BACKGROUNDS[1:]:
         quiet_part, under_words = (ambience.load_bed(sound, 8000, volume_db=ambience.VOLUME_MAX_DB) for _ in range(2))
         assert quiet_part is not None and under_words is not None
-        assert voice_db_over(quiet_part, False) <= -17.5 and voice_db_over(under_words, True) <= -21.5, sound   # any one second, with the loop's own swell
+        assert voice_db_over(quiet_part, False) <= -13.5 and voice_db_over(under_words, True) <= -17.5, sound   # any one second, with the loop's own swell
         loop = quiet_part._loop   # noqa: SLF001 - the whole loop, as it plays at this volume
-        assert 20 * math.log10(loudness.rms_of(loop) * quiet_part.level / loudness.TARGET_RMS) == pytest.approx(-20.0, abs=0.1), sound
+        assert 20 * math.log10(loudness.rms_of(loop) * quiet_part.level / loudness.TARGET_RMS) == pytest.approx(-16.0, abs=0.1), sound
 
 
-@pytest.mark.parametrize("bad", [-17, -37, 0, 5, -24.5, "-24", True])
+@pytest.mark.parametrize("bad", [-13, -37, 0, 5, -24.5, "-24", True])
 def test_a_volume_out_of_range_or_not_a_whole_number_is_refused_and_nothing_changes(bad: object) -> None:
     client, _, _ = world("textiles")
     assert client.put(URL, json={"background_volume_db": -20}, headers=auth("a_owner")).status_code == 200
@@ -75,7 +75,7 @@ def test_a_volume_out_of_range_or_not_a_whole_number_is_refused_and_nothing_chan
 def test_get_put_reset_and_the_other_choices_are_kept() -> None:
     client, _, _ = world("textiles")
     first = client.get(URL, headers=auth("a_owner")).json()["background"]["volume"]
-    assert first == {"value_db": -24, "min_db": -36, "max_db": -18, "default_db": -24, "saved": False}
+    assert first == {"value_db": -17, "min_db": -36, "max_db": -14, "default_db": -17, "saved": False}
     client.put(URL, json={"background": "street", "tone": "cheerful"}, headers=auth("a_owner"))
     saved = client.put(URL, json={"background_volume_db": -30}, headers=auth("a_owner")).json()
     assert saved["background"]["volume"]["value_db"] == -30 and saved["background"]["volume"]["saved"] is True and saved["background"]["value"] == "street" and saved["tone"]["value"] == "cheerful"
@@ -87,3 +87,12 @@ def test_get_put_reset_and_the_other_choices_are_kept() -> None:
 
 def test_the_stored_word_is_trusted_only_when_it_is_a_whole_number_in_range() -> None:
     assert ambience.volume(-30) == -30 and all(ambience.volume(x) is None for x in (None, True, -30.0, "-30", -99, 0))
+
+
+def test_a_saved_level_sounds_as_it_did_before_the_default_moved_and_only_an_unset_one_is_louder() -> None:
+    """1 Dec 2026: the default went from -24 to -17. A business that had saved -24 (or any other level) hears exactly what it heard before; the bed's own calibration did not move."""
+    assert ambience.VOLUME_DEFAULT_DB == -17 and ambience.VOLUME_REFERENCE_DB == -24
+    assert ambience.volume_change_db(-24) == 0 and ambience.volume_change_db(-30) == -6 and ambience.volume_change_db(None) == 7
+    saved, unset = ambience.load_bed("shop", 8000, volume_db=-24), ambience.load_bed("shop", 8000)
+    assert saved is not None and unset is not None and saved.level == 1.0 and unset.level == pytest.approx(10 ** (7 / 20))
+    assert ambience.DEFAULT_BACKGROUND == "off", "a business that has chosen no sound still hears none"

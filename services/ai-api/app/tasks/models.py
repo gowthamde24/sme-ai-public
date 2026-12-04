@@ -248,6 +248,7 @@ class TaskOut(_Strict):
     pause_reason: Literal["cap", "owner", "daily_limit"] | None
     progress: Progress
     origin: Literal["screen", "conversation"] = "screen"   # where it was made: a plan proposed in a conversation never waits in Needs you
+    employee_id: uuid.UUID | None = None   # the AI employee that has this task now (null: the default employee); change it with POST /employees/assign
     plan_sha256: str | None
     simulated: bool = True
     wording: Literal["draft"] = "draft"

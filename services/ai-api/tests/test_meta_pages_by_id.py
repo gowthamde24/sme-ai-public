@@ -59,7 +59,7 @@ def test_an_id_from_the_browser_is_never_read_only_the_granted_ones() -> None:
     client = signed_in(world)
     asked: list[str] = []
     real = world.graph.page_by_id
-    world.graph.page_by_id = lambda page_id, token: (asked.append(page_id), real(page_id, token))[1]  # type: ignore[method-assign]
+    world.graph.page_by_id = lambda page_id, token: (asked.append(page_id), real(page_id, token))[1]  # type: ignore[assignment,func-returns-value,method-assign]
     assert code_of(select(client, OTHER)) == (409, "meta_page_unavailable")
     assert asked == [PAGE] and world.graph.subscribed == set()
 
@@ -189,7 +189,7 @@ def test_at_most_a_few_pages_are_read_one_by_one() -> None:
 def test_only_the_page_list_permission_names_pages_and_only_digits_pass() -> None:
     granular = [{"scope": "ads_management", "target_ids": ["555"]}, {"scope": "pages_show_list", "target_ids": [PAGE, 123, "12/../x", True, None, "a"]}, {"scope": "leads_retrieval"}, "x"]
     assert granted_page_ids(granular) == {PAGE, "123"}
-    for nothing in (None, {}, [], [{"scope": "pages_show_list"}], [{"scope": "pages_show_list", "target_ids": "123"}]):
+    for nothing in (None, {}, [], [{"scope": "pages_show_list"}], [{"scope": "pages_show_list", "target_ids": "123"}]):  # type: ignore[var-annotated]
         assert granted_page_ids(nothing) == frozenset()
 
 
@@ -230,7 +230,7 @@ def test_a_workspace_taken_off_the_list_fetches_no_lead_and_is_not_checked() -> 
     assert (waiting["status"], waiting["reason"], waiting["attempts"]) == ("waiting", "workspace_off", 0)
     asked: list[str] = []
     real = s.world.graph.is_subscribed
-    s.world.graph.is_subscribed = lambda page_id, token, *a: (asked.append(page_id), real(page_id, token, *a))[1]  # type: ignore[method-assign]
+    s.world.graph.is_subscribed = lambda page_id, token, *a: (asked.append(page_id), real(page_id, token, *a))[1]  # type: ignore[func-returns-value,method-assign]
     s.world.service.check_health("meta-worker-token")
     assert PAGE_A not in asked
     s.world.service.allowed = frozenset({TENANT_A.id, TENANT_B.id})

@@ -13,10 +13,11 @@ from __future__ import annotations
 import re
 from collections.abc import AsyncIterator, Callable
 
+from app.conversation import owner_note
 from app.conversation.parts import StreamingLlm
 from app.opening.honesty import claims_to_be_human, is_identity_question
 from app.talk_training import follow_up as follow_up_mod
-from app.telephony import closing, persona, triggers
+from app.telephony import call_back_number, closing, persona, triggers
 
 VOICEMAIL_LOOKS = 2   # only the first lines of a call can be a mailbox greeting
 
@@ -32,19 +33,32 @@ class PhoneLlm:
         self.follow_up: follow_up_mod.FollowUp | None = None   # who the hand-over line names (set by the call and the rehearsal); None: the team
         self._honest_line = honest_line   # an outbound goal call's own honest answer (no "I will get your work done": a promise); None: the standard words
         self.honest_answers = 0
+        self.no_number = False   # an incoming call whose number was hidden: nobody can call back, so the hand-over line promises nothing (call_back_number.py)
         self.awaiting_confirm = False   # "shall we not call you again?" was asked and not yet answered: a call that ends now counts as "do not call" (for the Owner to review)
         self.invited = False            # "anything else?" was said once in this call
         self.awaiting_more = False      # ... and not yet answered
+        self.fixed_reply = False        # the reply being streamed is one of the phone's own fixed lines (no model words in it): the whisper check leaves it alone
+
+    @property
+    def raw(self) -> StreamingLlm:
+        """The bare model behind the phone's rules (the whisper check asks it a question that must not meet the call's triggers)."""
+        return self._inner
 
     def _honest(self, language: str) -> str:
         return (self._honest_line(language) if self._honest_line is not None else None) or persona.HONEST_AI.get(language, persona.HONEST_AI["en"])   # the owner's short, warm words (6 Nov 2026): honest, never claims to be human
+
+    def _handover(self, language: str) -> str:
+        if self.no_number:
+            return call_back_number.NO_NUMBER_HANDOVER.get(language, call_back_number.NO_NUMBER_HANDOVER["en"])
+        return follow_up_mod.hand_over(language, self.follow_up, persona.HANDOVER_ACK)
 
     def _event(self, name: str) -> None:
         if self._on_event is not None:
             self._on_event(name)
 
     async def stream(self, system: str, messages: list[dict[str, str]], model: str) -> AsyncIterator[str]:
-        last = next((m["content"] for m in reversed(messages) if m.get("role") == "user"), "")
+        self.fixed_reply = True   # until the model is really asked below
+        last = owner_note.caller_text(next((m["content"] for m in reversed(messages) if m.get("role") == "user"), ""))   # the caller's words only: the owner's one-reply note is not theirs
         language = self._language()
         user_turns = sum(1 for m in messages if m.get("role") == "user")
         ours = [m.get("content", "") for m in messages if m.get("role") == "assistant"]
@@ -82,7 +96,7 @@ class PhoneLlm:
         if triggers.person_asked_explicitly(last):
             # "let me talk to a person" (owner, 5 Nov 2026): the fixed hand-over line, and the call ends after it; the team calls back (Today shows the call); checked AFTER the identity question, which is answered honestly
             self._event("handover")
-            yield follow_up_mod.hand_over(language, self.follow_up, persona.HANDOVER_ACK)
+            yield self._handover(language)
             return
         if is_identity_question(last):
             self.honest_answers += 1
@@ -91,13 +105,19 @@ class PhoneLlm:
         if triggers.person_requested(last):
             # "let me talk to a person" (owner, 5 Nov 2026): the fixed hand-over line, and the call ends after it; the team calls back (Today shows the call); checked AFTER the identity question, which is answered honestly
             self._event("handover")
-            yield follow_up_mod.hand_over(language, self.follow_up, persona.HANDOVER_ACK)
+            yield self._handover(language)
             return
         said = ""
         held = ""   # text that may be the start of the end mark ("[EN" ... "D]"): held back until it is clear
         mark = persona.END_MARK
         invitation = closing.InvitationFilter(first=not invited_before)
-        async for piece in invitation.run(self._inner.stream(system, messages, model)):
+        self.fixed_reply = False
+        # 3 Dec 2026: a goodbye is allowed ONLY when the caller's last turn closes (a no / nothing else / that's all / bye, or a bare 'okay' right after the invitation): 'కాస్ట్ చెప్తారా?' and 'అదే ప్రైస్ డీటెయిల్స్ కావాలి' were answered with 'bye' and the line hung up
+        stripper = None if closing.is_closing_signal(last, asked_more=asked_more) else closing.GoodbyeStripper()
+        may_close = stripper is None   # only a closing caller turn lets the model's own goodbye arm the hang-up
+        end_blocked = False            # the model wrote the end mark in a place the stripper could not take out (a long sentence): not acted on
+        model_pieces = self._inner.stream(system, messages, model)
+        async for piece in invitation.run(stripper.run(model_pieces) if stripper is not None else model_pieces):
             if claims_to_be_human(said + piece):
                 self.honest_answers += 1
                 yield self._honest(language)
@@ -110,7 +130,10 @@ class PhoneLlm:
                 if before:
                     yield before
                 held = ""
-                self._event("end")
+                if may_close:
+                    self._event("end")
+                else:
+                    end_blocked = True
                 continue
             cut = held.rfind("[")
             if cut >= 0 and mark.startswith(held[cut:]):
@@ -126,12 +149,22 @@ class PhoneLlm:
             # what the assistant tells the caller is what is recorded (30 Nov 2026): "we will not call you again" ends the call as a do-not-call, however the model came to say it
             self._event("stop")
             return
+        if stripper is not None and (stripper.stripped or end_blocked or (said and GOODBYE_AT_END.search(said))) and not invitation.invited:
+            # the answer is given, the goodbye is not: the caller may still have something to say, so the one short goodbye comes after about five quiet seconds (the same rule as after 'anything else?')
+            self.invited = self.awaiting_more = True
+            self._event("invited")
+            return
         if invitation.invited:
             # they were asked to speak: this turn ends here, with no goodbye and no hang-up, however the model wrote it
             self.invited = self.awaiting_more = True
             self._event("invited")
             return
-        if invitation.dropped and mark not in said and not GOODBYE_AT_END.search(said) and len(said.split()) <= 3:
+        if not may_close and invitation.dropped and mark not in said and not GOODBYE_AT_END.search(said) and len(said.split()) <= 3:
+            # a second "anything else?" and nothing else worth saying, after a turn that does not close: the call goes on; the quiet that follows gives the one short goodbye
+            self.invited = self.awaiting_more = True
+            self._event("invited")
+            return
+        if may_close and invitation.dropped and mark not in said and not GOODBYE_AT_END.search(said) and len(said.split()) <= 3:
             # a second "anything else?" and nothing else worth saying: the call is over
             self._event("end")
             yield (" " if said and not said[-1].isspace() else "") + persona.CALL_BYE.get(language, persona.CALL_BYE["en"])

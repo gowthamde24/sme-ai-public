@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import logging
 import uuid
+from collections.abc import Sequence
 from datetime import UTC, datetime
 from typing import Any
 
@@ -14,6 +15,7 @@ from app.display_name import lead_title, real_name
 from app.errors import ApiError
 from app.telephony import call_words, caller_guard
 from app.telephony.models import (
+    CallBackOut,
     CallDetailOut,
     CallOut,
     CallsOut,
@@ -86,8 +88,9 @@ def shape(row: dict[str, Any], now: datetime) -> dict[str, Any]:
 
 
 class CallsService:
-    def __init__(self, repo: Any, clock: Any = lambda: datetime.now(UTC), *, announce_takeover: bool = False, takeover_allowed: bool = False) -> None:
+    def __init__(self, repo: Any, clock: Any = lambda: datetime.now(UTC), *, announce_takeover: bool = False, takeover_allowed: bool = False, search_enabled: bool = False) -> None:
         self._repo, self._clock = repo, clock
+        self.search_enabled = search_enabled   # CALL_SEARCH (off): the search of the words said on calls; 404 while off
         self.takeover_allowed = takeover_allowed   # TAKEOVER_ALLOWED (off): listening in on a live call is not available at launch; a business's own switch cannot turn it on
         self.announce_takeover = announce_takeover   # TAKEOVER_ANNOUNCE: a short spoken announcement to the caller when a person takes over (off by default; owner decision pending)
 
@@ -111,6 +114,18 @@ class CallsService:
         except Exception as exc:  # noqa: BLE001 - only the class is logged
             logging.getLogger("app.telephony.service").warning("takeover_setting_unreadable %s", exc.__class__.__name__)
             return False
+
+    def search(self, token: str, tenant_id: uuid.UUID, body: Any) -> dict[str, Any]:
+        out: dict[str, Any] = self._repo.search(token, tenant_id, body.q, body.who, body.direction, body.limit, body.offset)
+        return out
+
+    def text_retention(self, token: str, tenant_id: uuid.UUID) -> dict[str, Any]:
+        raw = self._repo.text_retention_get(token, tenant_id)
+        return {"days": raw.get("days"), "updated_at": raw.get("updated_at")}
+
+    def set_text_retention(self, token: str, tenant_id: uuid.UUID, days: int | None) -> dict[str, Any]:
+        raw = self._repo.text_retention_set(token, tenant_id, days)
+        return {"days": raw.get("days"), "updated_at": raw.get("updated_at")}
 
     def takeover_event(self, token: str, tenant_id: uuid.UUID, call_id: uuid.UUID, event: str, **detail: int) -> None:
         """One audit entry for a take-over session event (start, whisper, hang_up, end). Numbers only: never a word that was said."""
@@ -141,6 +156,23 @@ class CallsService:
 
     def demo_end(self, token: str, tenant_id: uuid.UUID) -> dict[str, Any]:
         return {"ended": int(self._repo.demo_end(token, tenant_id).get("ended") or 0)}
+
+    def call_back_numbers(self, token: str, tenant_id: uuid.UUID, call_ids: Sequence[uuid.UUID]) -> dict[uuid.UUID, CallBackOut]:
+        """The numbers kept for these calls, by call id. Empty when there is none, the role may not read them, or the database cannot be asked: a screen without the number is the screen as before."""
+        fetch = getattr(self._repo, "call_back_numbers_for", None)
+        if fetch is None or not call_ids:
+            return {}
+        try:
+            rows = fetch(token, tenant_id, call_ids)
+        except Exception:  # noqa: BLE001 - never a failed screen because of this
+            return {}
+        out: dict[uuid.UUID, CallBackOut] = {}
+        for row in rows:
+            try:
+                out[uuid.UUID(str(row["call_id"]))] = CallBackOut(phone=str(row["phone"]), on_do_not_call=bool(row.get("on_do_not_call")), expires_at=row["expires_at"])
+            except (KeyError, ValueError):
+                continue
+        return out
 
     def get(self, token: str, tenant_id: uuid.UUID, call_id: uuid.UUID) -> CallDetailOut:
         row = self._repo.get(token, tenant_id, call_id)

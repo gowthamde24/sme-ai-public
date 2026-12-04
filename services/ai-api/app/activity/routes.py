@@ -2,6 +2,8 @@
 
   GET /v1/tenants/{tenant_id}/activity-log?limit=&cursor=&kind=   Owner, Admin   one newest-first timeline of calls, WhatsApp messages and the assistant's changes, with an undo state per item
   GET /v1/tenants/{tenant_id}/limits                              Owner, Admin   what the assistant does alone and what waits for the Owner, from the real settings
+  GET /v1/tenants/{tenant_id}/assistant/autonomy                  any member    "What it may do on its own": one level over two stored settings (docs/contracts/assistant-autonomy.md)
+  PUT /v1/tenants/{tenant_id}/assistant/autonomy                  Owner + 2nd factor   set the level: replies AND visit booking in one transaction, one audit entry; loosening allowed here
   PUT /v1/tenants/{tenant_id}/limits                              Owner          make limits TIGHTER (all or nothing); loosening is refused here and stays in the existing settings pages
 
 The database does the work and the checks. NOTE: no `from __future__ import annotations` (FastAPI reads the signatures)."""
@@ -18,7 +20,7 @@ from typing import Annotated, Any, Literal
 from fastapi import APIRouter, Depends, Query
 from pydantic import BaseModel, ConfigDict, Field, StrictInt
 
-from app.activity import service
+from app.activity import service, windows
 from app.auth.deps import Runtime, TenantContext, get_runtime, require_tenant_role
 from app.errors import ApiError
 from app.tenancy.models import Role
@@ -66,9 +68,9 @@ def get_activity(
     return service.activity_out(ctx.tenant.id, raw, encode_cursor)
 
 
-@router.get("/limits")
+@router.get("/limits", response_model=windows.LimitsOut)
 def get_limits(ctx: Reader, runtime: RuntimeDep) -> dict[str, Any]:
-    return dict(_repo(runtime).limits(ctx.principal.token, ctx.tenant.id))
+    return windows.with_windows(dict(_repo(runtime).limits(ctx.principal.token, ctx.tenant.id)))
 
 
 class QuietHoursIn(BaseModel):
@@ -112,7 +114,7 @@ _WORDS = {
 
 
 @router.put("/limits")
-def tighten_limits(body: TightenIn, ctx: OwnerOnly, runtime: RuntimeDep) -> dict[str, Any]:
+def tighten_limits(body: TightenIn, ctx: OwnerOnly, runtime: RuntimeDep) -> dict[str, Any]:   # answers the same limits as GET /limits
     changes = body.model_dump(exclude_none=True)
     if body.message_quiet_hours is not None:
         changes["message_quiet_hours"] = body.message_quiet_hours.model_dump(exclude_none=True)
@@ -128,5 +130,41 @@ def tighten_limits(body: TightenIn, ctx: OwnerOnly, runtime: RuntimeDep) -> dict
         reason = str(got.get("reason") or "invalid")
         field = got.get("field")
         raise ApiError(_STATUS.get(reason, 422), reason if reason in _STATUS else "invalid", _WORDS.get(reason, _WORDS["invalid"]), extra={"field": field if isinstance(field, str) else None})
-    return dict(got["limits"])
+    return windows.with_windows(dict(got["limits"]))
 
+
+# ---- "What it may do on its own": ONE level over two stored settings (3 Dec 2026; docs/contracts/assistant-autonomy.md) ----------------------------------------------
+
+
+class AutonomyOut(BaseModel):
+    """The strict shape of what `assistant_autonomy_get` and `_set` answer. `level` is 'custom' unless the two stored settings match exactly one of the three levels."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    level: Literal["ask_all", "routine", "routine_and_visits", "custom"]
+    auto_reply: bool
+    book_visits: bool
+    saved: bool
+
+
+class AutonomyIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    level: Literal["ask_all", "routine", "routine_and_visits"]
+
+
+AnyMember = Annotated[TenantContext, Depends(require_tenant_role())]
+OwnerStrong = Annotated[TenantContext, Depends(require_tenant_role(Role.OWNER, strong=True))]
+
+
+@router.get("/assistant/autonomy", response_model=AutonomyOut)
+def get_autonomy(ctx: AnyMember, runtime: RuntimeDep) -> AutonomyOut:
+    return AutonomyOut.model_validate(_repo(runtime).autonomy(ctx.principal.token, ctx.tenant.id))
+
+
+@router.put("/assistant/autonomy", response_model=AutonomyOut)
+def put_autonomy(body: AutonomyIn, ctx: OwnerStrong, runtime: RuntimeDep) -> AutonomyOut:
+    got = _repo(runtime).set_autonomy(ctx.principal.token, ctx.tenant.id, body.level)
+    if not got.get("ok"):
+        raise ApiError(409, "not_saved", "Save the AI assistant's settings first; there is nothing to set yet.")
+    return AutonomyOut.model_validate(got["autonomy"])

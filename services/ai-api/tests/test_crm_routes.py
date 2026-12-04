@@ -501,6 +501,8 @@ def test_only_companies_have_a_name_filter(env: tuple[TestClient, FakeCrmReposit
 DELETE_ALLOWED = {
     "/v1/tenants/{tenant_id}/developer/webhooks/{webhook_id}",
     "/v1/tenants/{tenant_id}/connectors/crm/{type_}",
+    "/v1/tenants/{tenant_id}/wa-providers/{provider}",   # a provider connection's own stored key
+    "/v1/tenants/{tenant_id}/employees/{employee_id}/call-list/people/{person_id}",
 }
 
 

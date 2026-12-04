@@ -15,7 +15,9 @@ from pydantic import AwareDatetime, Field, StringConstraints
 
 from app.crm.models import ApiUuid, _Strict
 
-Channel = Literal["email", "whatsapp", "form", "other"]
+Channel = Literal["email", "whatsapp", "form", "other"]   # what a person can say when they paste an enquiry
+# what a stored enquiry may carry: an Instagram message arrives only through Meta's webhook (docs/contracts/instagram-dm.md)
+StoredChannel = Literal["email", "whatsapp", "form", "other", "instagram"]
 
 
 class EnquiryOut(_Strict):
@@ -23,7 +25,7 @@ class EnquiryOut(_Strict):
     lead_id: uuid.UUID
     company_id: uuid.UUID | None
     contact_id: uuid.UUID | None
-    channel: Channel
+    channel: StoredChannel
     received_at: datetime
     subject: str | None
     body: str

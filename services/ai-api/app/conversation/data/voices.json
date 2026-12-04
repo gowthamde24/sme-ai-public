@@ -3,6 +3,11 @@
  "first_audio_timeout_ms": 800,
  "cooldown_s": 30,
  "best_for_words": ["auto", "clinic", "education", "finance", "real_estate", "retail", "wholesale"],
+ "option_presets": [
+  {"id": "calm", "label": "Calm", "approved": true, "options": {"cartesia": {"speed": 0.9, "volume": 0.8, "style": "calm_caring"}, "sarvam": {"speed": 0.9, "volume": 0.8, "pitch": -0.15, "variation": 0.4, "style": "calm_caring"}}},
+  {"id": "warm", "label": "Warm", "approved": true, "options": {"cartesia": {"volume": 1.2, "style": "friendly"}, "sarvam": {"volume": 1.2, "pitch": 0.15, "variation": 0.7, "style": "friendly"}}},
+  {"id": "quick", "label": "Quick", "approved": true, "options": {"cartesia": {"speed": 1.2, "style": "quick"}, "sarvam": {"speed": 1.2, "style": "quick"}}}
+ ],
  "catalogue": [
   {
    "id": "te-sindhu",
@@ -1286,7 +1291,7 @@
     "label": "gokul"
    },
    "provider": "cartesia",
-   "listed": true,
+   "listed": false,
    "to_confirm_by_native_listener": true
   },
   {
@@ -1610,37 +1615,6 @@
     "model": "bulbul:v4-flash",
     "voice": "kavitha_te_narration",
     "label": "Kavitha"
-   },
-   "fallback": {
-    "engine": "cartesia",
-    "model": "sonic-3.6",
-    "voice": "cf061d8b-a752-4865-81a2-57570a6e0565",
-    "gender": "female",
-    "label": "Ramya"
-   },
-   "listed": true,
-   "to_confirm_by_native_listener": true,
-   "gender_source": "name"
-  },
-  {
-   "id": "te-pooja_conversation",
-   "language": "te",
-   "name": "Pooja",
-   "label": "Conversation",
-   "gender": "female",
-   "sounds_like": "warm_friendly",
-   "best_for": ["retail", "clinic"],
-   "tags": [
-    "warm"
-   ],
-   "recommended": false,
-   "default": false,
-   "provider": "sarvam",
-   "primary": {
-    "engine": "sarvam_v4",
-    "model": "bulbul:v4-flash",
-    "voice": "pooja_te_conversation",
-    "label": "Pooja"
    },
    "fallback": {
     "engine": "cartesia",
@@ -7278,6 +7252,16 @@
    "listed": true,
    "to_confirm_by_native_listener": true,
    "gender_source": "name"
-  }
+  },
+  {"id": "te-kavitha_call1", "approved": false, "preset": {"of": "te-kavitha", "version": 1, "delivery": {"sarvam": {"pace": 1.1, "pitch": -0.05, "temperature": 0.5}}}},
+  {"id": "te-bhavani_call1", "approved": false, "preset": {"of": "te-bhavani", "version": 1, "delivery": {"cartesia": {"speed": 1.0}}}},
+  {"id": "te-ramya_call1", "approved": false, "preset": {"of": "te-ramya", "version": 1, "delivery": {"cartesia": {"speed": 1.0}}}},
+  {"id": "te-sarika_call1", "approved": false, "preset": {"of": "te-sarika", "version": 1, "delivery": {"cartesia": {"speed": 1.0}}}},
+  {"id": "te-sindhu_call1", "approved": false, "preset": {"of": "te-sindhu", "version": 1, "delivery": {"cartesia": {"speed": 1.0}}}},
+  {"id": "te-divya_call1", "approved": false, "preset": {"of": "te-divya", "version": 1, "delivery": {"cartesia": {"speed": 1.0}}}},
+  {"id": "te-deepthi_call1", "approved": false, "preset": {"of": "te-deepthi", "version": 1, "delivery": {"cartesia": {"speed": 1.0}}}},
+  {"id": "te-pavan_call1", "approved": false, "preset": {"of": "te-pavan", "version": 1, "delivery": {"cartesia": {"speed": 0.94}}}},
+  {"id": "en-janvi_call1", "approved": false, "preset": {"of": "en-janvi", "version": 1, "delivery": {"cartesia": {"speed": 1.0}}}},
+  {"id": "hi-meera_call1", "approved": false, "preset": {"of": "hi-meera", "version": 1, "delivery": {"cartesia": {"speed": 1.0}}}}
  ]
 }

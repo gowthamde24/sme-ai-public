@@ -83,7 +83,7 @@ from app.scheduler.repository import PostgrestSchedulerRepository, SchedulerRepo
 from app.scheduler.session import PrincipalSession, SignInError
 from app.scheduler.tick import TickResult, run_tick
 from app.suppression.wiring import build_key_ring
-from app.telephony.housekeeping import OrphanCalls
+from app.telephony.housekeeping import NumberPurge, OrphanCalls
 from app.tenancy.repository import TokenRejected
 from app.voice.factory import build_note_voice
 from app.webhooks_out.runner import WebhookRunner
@@ -137,6 +137,7 @@ class Worker:
         places_expiry: PlacesExpiry | None = None,
         plan_expiry: PlacesExpiry | None = None,
         orphan_calls: OrphanCalls | None = None,
+        number_purge: NumberPurge | None = None,
         standups: StandupRunner | None = None,
         google_calendar: GoogleCalendarSync | None = None,
         outlook: OutlookSync | None = None,
@@ -195,6 +196,7 @@ class Worker:
         # plans and questions made in a conversation and never answered are cancelled after 30 minutes
         self._plan_expiry = plan_expiry
         self._orphan_calls = orphan_calls
+        self._number_purge = number_purge
         # owner decision 9 Nov 2026: the morning stand-up (text only, real numbers, made once a day at each business's opening time)
         self._standups = standups
         # appointment booking slice 4: our appointments to the Owner's Google Calendar, its busy times back, the push channel (None: not configured)
@@ -241,6 +243,8 @@ class Worker:
                 self._plan_expiry.run_if_due(token)
             if self._orphan_calls is not None:
                 self._orphan_calls.run(token)   # every tick: the live-calls bar never shows a call nobody is on
+            if self._number_purge is not None:
+                self._number_purge.run(token)   # once an hour: no caller's number is kept past 14 days
             self._standup_pass(token)
             self._push_to_the_team(token)
             self._lead_sheet_sync(token)
@@ -605,10 +609,10 @@ def _kyc_refresh_for(settings: Settings, config: Any) -> Callable[[str], int] | 
     return lambda token: service.refresh_pending(token, rpc)
 
 
-def _billing_sender(settings: Settings) -> EmailSender:
+def _billing_sender(settings: Settings, blocked: Callable[[str], bool] | None = None) -> EmailSender:
     try:
         key = settings.resend_api_key.get_secret_value() if settings.resend_api_key is not None else None
-        return build_sender(settings.billing_email_sender, key, settings.mail_from, settings.mail_reply_to)
+        return build_sender(settings.billing_email_sender, key, settings.mail_from, settings.mail_reply_to, blocked=blocked)
     except ValueError as exc:
         raise ConfigurationError(str(exc)) from None
 
@@ -644,6 +648,11 @@ def build_worker(settings: Settings) -> Worker:
         settings.scheduler_password.get_secret_value(),
         client=httpx.Client(timeout=httpx.Timeout(10.0, connect=5.0)),
     )
+    from app.signup_bounces.block import for_worker
+
+    hmac_key = settings.suppression_hmac_key
+    secret_key = hmac_key.get_secret_value().encode() if hmac_key else None
+    block_check = for_worker(settings.signup_bounces, secret_key, config.rest_url, config.anon_key, session.token)   # SIGNUP_BOUNCES
     adapter = metered(adapter, PostgrestUsageRecorder(RpcClient(config.rest_url, config.anon_key, timeout=USAGE_TIMEOUT_S), session))   # each WhatsApp send Meta accepted is a line of the provider usage ledger
     storage = HttpStorageClient(f"{config.supabase_url}/storage/v1", config.anon_key)
     vapid = build_vapid(settings)
@@ -656,12 +665,12 @@ def build_worker(settings: Settings) -> Worker:
         adapter,
         session,
         interval_seconds=settings.scheduler_interval_seconds,
-        billing_mail=BillingReminders(PostgrestBillingMailRepository(config.rest_url, config.anon_key), _billing_sender(settings)),
-        billing_pending_mail=PendingReminders(PostgrestBillingMailRepository(config.rest_url, config.anon_key), _billing_sender(settings)),
-        billing_trial_mail=TrialReminders(PostgrestBillingMailRepository(config.rest_url, config.anon_key), _billing_sender(settings)),
-        receipt_mail=ReceiptMails(PostgrestBillingMailRepository(config.rest_url, config.anon_key), _billing_sender(settings), settings.public_web_base_url, support_email=settings.mail_reply_to) if settings.receipt_email else None,
+        billing_mail=BillingReminders(PostgrestBillingMailRepository(config.rest_url, config.anon_key), _billing_sender(settings, block_check)),
+        billing_pending_mail=PendingReminders(PostgrestBillingMailRepository(config.rest_url, config.anon_key), _billing_sender(settings, block_check)),
+        billing_trial_mail=TrialReminders(PostgrestBillingMailRepository(config.rest_url, config.anon_key), _billing_sender(settings, block_check)),
+        receipt_mail=ReceiptMails(PostgrestBillingMailRepository(config.rest_url, config.anon_key), _billing_sender(settings, block_check), settings.public_web_base_url, support_email=settings.mail_reply_to) if settings.receipt_email else None,
         billing_clocks=BillingService(PostgrestBillingRepository(config.rest_url, config.anon_key), _billing_provider(settings)),
-        dpdp_jobs=build_dpdp_jobs(settings, config.rest_url, config.anon_key, _billing_sender(settings)),
+        dpdp_jobs=build_dpdp_jobs(settings, config.rest_url, config.anon_key, _billing_sender(settings, block_check)),
         outreach=build_outreach_runner(settings, config.rest_url, config.anon_key),
         phone_numbers=build_phone_numbers(settings, config.rest_url, config.anon_key, build_workspace_secrets(settings, config.rest_url, config.anon_key)),
         auto_reply=build_auto_reply(settings, config.rest_url, config.anon_key),
@@ -669,6 +678,7 @@ def build_worker(settings: Settings) -> Worker:
         places_expiry=PlacesExpiry.over_rpc(config.rest_url, config.anon_key),
         plan_expiry=ConversationPlanExpiry.over_rpc(config.rest_url, config.anon_key),
         orphan_calls=OrphanCalls.over_rpc(config.rest_url, config.anon_key, int(settings.telephony_max_call_s)),
+        number_purge=NumberPurge.over_rpc(config.rest_url, config.anon_key),
         standups=StandupRunner(PostgrestAiTeamRepository(config.rest_url, config.anon_key)),
         google_calendar=build_google_calendar_sync(settings, config.rest_url, config.anon_key),
         outlook=build_outlook_sync(settings, config.rest_url, config.anon_key),
@@ -680,10 +690,10 @@ def build_worker(settings: Settings) -> Worker:
         notify=build_notify_runner(settings, config.rest_url, config.anon_key),
         commerce=build_commerce_runner(settings, config.rest_url, f"{config.supabase_url}/auth/v1", config.anon_key, lead_sources),
         kyc_refresh=_kyc_refresh_for(settings, config),
-        usage_alerts=UsageAlerts(PostgrestBillingRepository(config.rest_url, config.anon_key), _billing_sender(settings), FakeOwnerWhatsApp()),
+        usage_alerts=UsageAlerts(PostgrestBillingRepository(config.rest_url, config.anon_key), _billing_sender(settings, block_check), FakeOwnerWhatsApp()),
         call_reconcile=(lambda tok: CallCharger(RpcClient(config.rest_url, config.anon_key), lambda: tok).reconcile()) if settings.billing_charge_calls else None,
         extra_lines=build_extra_lines_pass(settings, config.rest_url, config.anon_key),
-        google_alerts=GoogleCapAlerts(RpcClient(config.rest_url, config.anon_key), _billing_sender(settings)),
+        google_alerts=GoogleCapAlerts(RpcClient(config.rest_url, config.anon_key), _billing_sender(settings, block_check)),
         storage=storage,
         housekeeping=Housekeeping(PostgrestPrivacyRepository(config.rest_url, config.anon_key), storage),
         push=PushRunner(PostgrestNotificationsRepository(config.rest_url, config.anon_key), WebPushSender(vapid)) if vapid is not None else None,

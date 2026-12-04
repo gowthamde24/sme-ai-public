@@ -145,6 +145,14 @@ class _ReceivedAsMail:
         self.sender, self.subject, self.text, self.message_id = got.sender, got.subject, got.text, got.message_id
 
 
+# The words the owner sees before pressing "Yes, they asked us to contact them" (English is canonical; docs/contracts/lead-sources.md). The consent record keeps this version and these exact words.
+ASKED_VERSION = "dr-2026-12-02-asked"
+ASKED_TEXT = (
+    "Did these people ask you to contact them? Yes, they asked us to contact them. "
+    "For example they filled in your form, messaged you or called you. We record that you confirmed this, with the date."
+)
+
+
 class LeadSourcesService:
     FOLLOW_UP_S = (62.0, 122.0)   # seconds after a new lead is stored: two more outreach passes, for the rules that say 1 and 2 minutes
 
@@ -165,11 +173,14 @@ class LeadSourcesService:
         service_account_email: str | None = None,
         indiamart_available: bool = False,
         indiamart_push: bool = False,
+        sheet_sync_every_min: int = 5,
         billing: Any = None,
         matcher: mp.ColumnMatcher | None = None,
         after_arrival: Callable[[str], Any] | None = None,
     ) -> None:
         self.repo = repo
+        self.sheet_sync_every_min = sheet_sync_every_min
+        self._sync_asked: dict[str, float] = {}
         self.sheets = sheets
         self.dnd = dnd
         self.key_ring = key_ring
@@ -387,16 +398,41 @@ class LeadSourcesService:
         cost = None if per_message is None or per_minute is None else messages * per_message + minutes * per_minute
         return {"rows_read": len(raw), "source": tag, "counts": counts, "estimate": {"messages": messages, "call_minutes": minutes, "cost_paise": cost, "basis": "estimate"}, "problems": problems, "dnd_lookup": prepared.dnd_lookup}
 
-    def commit(self, token: str, tenant_id: uuid.UUID, body: Any) -> tuple[dict[str, Any], bool]:
+    @staticmethod
+    def consent_of(consent: Any, choice: str | None, *, kind: str, can_confirm: bool, now: datetime | None = None) -> dict[str, Any] | None:
+        """The consent record to store: the details the page sent, or those of the closed choice (planner and owner, 2 Dec 2026).
+        `asked` = "Yes, they asked us to contact them": the owner or an admin confirms; the record keeps who, when and the purpose and how the numbers came, with the server's defaults.
+        Its basis is `legitimate_use` (they enquired themselves): never `explicit_consent`, which would say more than the owner confirmed. `keep_only` stores no record: the people are saved and nobody is called or messaged."""
+        if consent is not None:
+            return dict(consent.model_dump())
+        if choice != "asked":
+            return None
+        if not can_confirm:
+            raise ApiError(403, "consent_needs_owner", "Only the Owner or an Admin can confirm that these people asked to be contacted. You can keep them without that.")
+        when = (now or datetime.now(reading.IST)).astimezone(reading.IST)
+        stamp = f"{when.day} {when.strftime('%b %Y')}"
+        sheet = kind == "sheet"
+        return {"confirmed": True, "list_name": f"{'Sheet' if sheet else 'List'} {stamp}", "purpose": "your enquiry", "basis": "legitimate_use",
+                "how_collected": f"their own enquiry ({'sheet' if sheet else 'list'})", "statement_version": ASKED_VERSION, "statement_text": ASKED_TEXT}
+
+    def _store_consent(self, token: str, tenant_id: uuid.UUID, consent_id: uuid.UUID, consent: dict[str, Any]) -> None:
+        """A choice of the page names its words and version (the record says what the owner saw); details typed by hand keep the first kind of record."""
+        if "statement_version" in consent:
+            self.repo.consent_confirm_v2(token, tenant_id, consent_id, consent)
+        else:
+            self.repo.consent_confirm(token, tenant_id, consent_id, consent)
+
+    def commit(self, token: str, tenant_id: uuid.UUID, body: Any, *, can_confirm: bool = False) -> tuple[dict[str, Any], bool]:
         loaded = self.load(body)
         raw = self._raw_rows(loaded, body.mapping)
         prepared = self.prepare(raw)
         tag = self._tag(body)
         import_id = body.import_id
         consent_id: uuid.UUID | None = None
-        if body.consent is not None:
+        consent = self.consent_of(body.consent, body.consent_choice, kind=loaded.kind, can_confirm=can_confirm)
+        if consent is not None:
             consent_id = uuid.uuid5(_NS, f"{import_id}:consent")
-            self.repo.consent_confirm(token, tenant_id, consent_id, body.consent.model_dump())
+            self._store_consent(token, tenant_id, consent_id, consent)
         totals, problems, replayed = self._apply(token, tenant_id, import_id, loaded.kind, tag, consent_id, prepared, body.cost_per_lead_paise, False, False)
         return {"import_id": str(import_id), "status": "done", "source": tag, "consent_id": str(consent_id) if consent_id else None, "counts": self._counts(totals, prepared.in_file), "problems": problems, "created_at": datetime.now(UTC).isoformat()}, replayed
 
@@ -1020,7 +1056,11 @@ class LeadSourcesService:
         return self.repo.unparsed(token, tenant_id)
 
     def arrivals(self, token: str, tenant_id: uuid.UUID, lead_id: uuid.UUID) -> dict[str, Any]:
-        return self.repo.arrivals(token, tenant_id, lead_id)
+        """The history of a lead. The database stores three kinds (first | repeat | again: an enquiry through a live source, migration 980500); the contract has two, so `again` is a `repeat`
+        (2 Dec 2026: the model refused the third word and the whole history answered 500)."""
+        out = dict(self.repo.arrivals(token, tenant_id, lead_id))
+        out["items"] = [{**item, "kind": "first" if item.get("kind") == "first" else "repeat"} for item in out.get("items") or []]
+        return out
 
     def sheet_access(self) -> dict[str, Any]:
         has_account = self.service_account_email is not None
@@ -1032,18 +1072,36 @@ class LeadSourcesService:
             ]
         }
 
-    def sheet_link_create(self, token: str, tenant_id: uuid.UUID, body: Any) -> dict[str, Any]:
+    @staticmethod
+    def sure_mapping(grid: Grid) -> dict[str, int]:
+        """The columns the rules are SURE of (an exact or a partial header match), for a link made without a mapping. If the phone or the e-mail column is only a weak guess, or neither is there,
+        it asks (422 mapping_unsure with the columns, like the read step) instead of guessing."""
+        columns = [[r[i] for r in grid.rows] for i in range(len(grid.header))]
+        suggestions = mp.suggest(grid.header, columns)
+        sure = {s.field: s.index for s in suggestions if s.field and s.confidence in ("exact", "partial")}
+        unsure_contact = any(s.field in ("phone", "email") and s.confidence not in ("exact", "partial") for s in suggestions)
+        if unsure_contact or ("phone" not in sure and "email" not in sure):
+            cols = [{"index": s.index, "header": s.header, "samples": [v[:60] for v in columns[s.index] if v.strip()][:3], "field": s.field, "confidence": s.confidence} for s in suggestions]
+            raise ApiError(422, "mapping_unsure", "I could not tell for sure which column is the phone number or the e-mail address. Please choose the columns.",
+                           extra={"read": {"kind": "sheet", "rows": len(grid.rows), "columns": cols, "mapping": mp.mapping_from(suggestions), "needs_confirmation": True}})
+        return sure
+
+    def sheet_link_create(self, token: str, tenant_id: uuid.UUID, body: Any, *, can_confirm: bool = False) -> dict[str, Any]:
         try:
             ref = parse_sheet_url(body.sheet_url)
         except SheetError:
             raise ApiError(422, "sheet_link_invalid", "That is not a Google Sheets link.") from None
         grid = self._grid_of(self._sheet_bytes(body.sheet_url))
         try:
-            mapping = mp.validate_mapping(body.mapping, len(grid.header))
+            mapping = mp.validate_mapping(body.mapping if body.mapping is not None else self.sure_mapping(grid), len(grid.header))
         except ValueError as exc:
             raise ApiError(422, str(exc), "Choose which column is the phone number or the e-mail address.") from None
-        consent_id = uuid.uuid5(_NS, f"{body.link_id}:consent") if body.consent else None
-        return self.repo.sheet_link_create(
+        consent = self.consent_of(body.consent, body.consent_choice, kind="sheet", can_confirm=can_confirm)
+        consent_id = uuid.uuid5(_NS, f"{body.link_id}:consent") if consent else None
+        if consent is not None and "statement_version" in consent:
+            self._store_consent(token, tenant_id, consent_id, consent)   # type: ignore[arg-type]   # the record of the choice is made first; the link then points at it (the database's own path for an existing consent)
+            consent = None
+        return self._sheet_link_out(self.repo.sheet_link_create(
             token,
             tenant_id,
             {
@@ -1053,16 +1111,38 @@ class LeadSourcesService:
                 "p_mapping": mapping,
                 "p_header_sha": reading.header_sha(grid.header),
                 "p_consent_id": str(consent_id) if consent_id else None,
-                "p_consent": body.consent.model_dump() if body.consent else None,
+                "p_consent": consent,
                 "p_cost_paise": body.cost_per_lead_paise,
             },
-        )
+        ))
+
+    def _sheet_link_out(self, item: dict[str, Any]) -> dict[str, Any]:
+        """What a link answers: the database's row also holds the consent id and the column mapping, which are the link's own business and not part of the answer (2 Dec 2026: the strict answer model refused them and every
+        create, list, pause and resume was a 500 although the link had been made)."""
+        out = {k: v for k, v in item.items() if k not in ("consent_id", "mapping")}
+        out["sync_every_min"] = self.sheet_sync_every_min
+        last = out.get("last_synced_at")
+        if out.get("status") == "active" and isinstance(last, str):   # the database knows no interval: the page's "next read" follows the setting
+            try:
+                out["next_sync_at"] = (datetime.fromisoformat(last) + timedelta(minutes=self.sheet_sync_every_min)).isoformat()
+            except ValueError:
+                pass
+        return out
 
     def sheet_links(self, token: str, tenant_id: uuid.UUID) -> list[dict[str, Any]]:
-        return self.repo.sheet_links(token, tenant_id)
+        return [self._sheet_link_out(item) for item in self.repo.sheet_links(token, tenant_id)]
+
+    SYNC_NOW_GAP_S = 30.0
 
     def sheet_link_action(self, token: str, tenant_id: uuid.UUID, link_id: uuid.UUID, action: str) -> dict[str, Any]:
-        return self.repo.sheet_link_action(token, tenant_id, link_id, action)
+        if action == "sync_now":
+            now = time.monotonic()
+            if now - self._sync_asked.get(str(link_id), -1e9) < self.SYNC_NOW_GAP_S:
+                raise ApiError(429, "sync_too_soon", "This sheet was just asked to be read. Give it half a minute.")
+            if len(self._sync_asked) > 2000:
+                self._sync_asked = {k: v for k, v in self._sync_asked.items() if now - v < self.SYNC_NOW_GAP_S}
+            self._sync_asked[str(link_id)] = now
+        return self._sheet_link_out(self.repo.sheet_link_action(token, tenant_id, link_id, action))
 
 
 def mp_default_tag(kind: str) -> str:

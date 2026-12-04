@@ -29,6 +29,7 @@ from typing import Any
 
 from pydantic import ValidationError
 
+from app import speakable
 from app.agents.errors import (
     AgentDbError,
     AgentsDisabled,
@@ -733,6 +734,7 @@ class AssistantRunner:
         """`extra`: events sent after the drafts (job EA: `confirm_action`, `clarify`). A reply that is not a plain answer has its type (and task) stored right after it."""
         self._guard()
         cleaned = address.clean(reply.text, (self.address_as,))   # no sir / madam in any reply, whatever the model wrote (unless the person chose that word)
+        cleaned = speakable.without_labels(cleaned, channel="chat", curly_only=True)   # a {label} the model leaves in front of a line is never shown (2 Dec 2026)
         if cleaned != reply.text:
             reply = replace(reply, text=cleaned)
         if reply.kind in ("answer", "clarify") and not reply.drafts and not extra:   # a turn never ends with a promise to look again: the sentence is cut (the rest of the answer stands)

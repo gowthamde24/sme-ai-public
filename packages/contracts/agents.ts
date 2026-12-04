@@ -82,7 +82,7 @@ export interface EnquiryOut {
   lead_id: string;
   company_id: string | null;
   contact_id: string | null;
-  channel: "email" | "whatsapp" | "form" | "other";
+  channel: "email" | "whatsapp" | "form" | "other" | "instagram";
   received_at: string;
   subject: string | null;
   body: string;

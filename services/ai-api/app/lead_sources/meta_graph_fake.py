@@ -25,6 +25,7 @@ class FakeMetaGraph:
         self.leads: dict[str, tuple[str, dict[str, Any]]] = {}   # leadgen id -> (page id, Graph lead object)
         self.forms: dict[str, tuple[str, dict[str, Any]]] = {}   # form id -> (page id, Graph form object)
         self.subscribed: set[str] = set()
+        self.fields: dict[str, tuple[str, ...]] = {}   # page id -> the subscription's fields (Meta replaces the list at each subscribe)
         self.granted_page_ids: set[str] = set()   # what debug_token names under pages_show_list
         self.unlisted: set[str] = set()   # Pages of this person that me/accounts does not list (they can still be read by id)
         self.no_lead_access: set[str] = set()   # Pages whose lead forms Meta refuses to this person
@@ -75,20 +76,33 @@ class FakeMetaGraph:
         self._page_token(page_id, page_token)
         return page_id not in self.no_lead_access
 
-    def subscribe(self, page_id: str, page_token: str) -> None:
+    def subscribe(self, page_id: str, page_token: str, fields: tuple[str, ...] = ("leadgen",)) -> None:
         self._step("subscribe")
         self._page_token(page_id, page_token)
         self.subscribed.add(page_id)
+        self.fields[page_id] = tuple(fields)
 
-    def is_subscribed(self, page_id: str, page_token: str) -> bool:
+    def is_subscribed(self, page_id: str, page_token: str, field: str = "leadgen") -> bool:
         self._step("is_subscribed")
         self._page_token(page_id, page_token)
-        return page_id in self.subscribed
+        return page_id in self.subscribed and field in self.fields.get(page_id, ("leadgen",))
 
     def unsubscribe(self, page_id: str, page_token: str) -> None:
         self._step("unsubscribe")
         self._page_token(page_id, page_token)
         self.subscribed.discard(page_id)
+        self.fields.pop(page_id, None)
+
+    def form_ids(self, page_id: str, page_token: str, limit: int) -> list[str]:
+        self._step("form_ids")
+        self._page_token(page_id, page_token)
+        return [form_id for form_id, (page, _form) in self.forms.items() if page == page_id][:limit]
+
+    def form_lead_refs(self, form_id: str, page_token: str, since: int, limit: int) -> list[tuple[str, str]]:
+        self._step("form_lead_refs")
+        page_id = self.forms[form_id][0]
+        self._page_token(page_id, page_token)
+        return [(lead_id, str(body.get("created_time") or "")) for lead_id, (page, body) in self.leads.items() if page == page_id and body.get("form_id") == form_id][:limit]   # `since` is not applied here: the caller must not trust Meta's filter
 
     def form_ids(self, page_id: str, page_token: str, limit: int) -> list[str]:
         self._step("form_ids")

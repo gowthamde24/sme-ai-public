@@ -15,14 +15,22 @@ from __future__ import annotations
 
 import base64
 import uuid
-from typing import Annotated, Literal
+from typing import Annotated, Any, Literal
 from urllib.parse import quote
 
 from fastapi import APIRouter, Depends, Query, Response
 from fastapi.responses import FileResponse
-from pydantic import BaseModel, ConfigDict, StringConstraints, model_validator
+from pydantic import (
+    BaseModel,
+    ConfigDict,
+    StrictFloat,
+    StrictInt,
+    StringConstraints,
+    model_validator,
+)
 
 from app.auth.deps import Runtime, TenantContext, get_runtime, require_tenant_role
+from app.conversation import voice_options
 from app.conversation.preview import PREVIEW_DAILY_CHARS as PREVIEW_DAILY_CHARS  # noqa: F401
 from app.conversation.sound_read import sound_of
 from app.conversation.voices import (
@@ -50,6 +58,16 @@ OwnerAdmin = Annotated[TenantContext, Depends(require_tenant_role(Role.OWNER, Ro
 Language = Literal["en", "te", "hi", "kn", "ta", "ml", "mr"]
 Gender = Literal["female", "male"]
 SAMPLE_URL = "/v1/voice-samples/{id}.mp3"
+TUNED_NOTE = "Settings chosen and tested by Stack19 for phone calls: speech preparation, opening style, address rules."   # the voice itself is the provider's (cartesia or sarvam): never say or imply it is ours
+NEUTRAL = {"pace": 1.0, "speed": 1.0, "volume": 1.0}   # a number equal to this is the provider's own: it is not listed as a custom setting
+
+
+def tuned_note(c: CatalogueVoice) -> str | None:
+    """What "tuned" truly is for THIS voice: the fixed sentence, and, only where a number differs from the provider's own, that number (a Cartesia voice at speed 1.0 claims no custom pace)."""
+    if not c.tuned:
+        return None
+    custom = [f"{k} {v:g}" for settings in c.delivery.values() for k, v in settings.items() if k != "emotion" and v != NEUTRAL.get(k)]
+    return TUNED_NOTE + (f" Delivery: {', '.join(custom)}." if custom else "")
 
 
 class _Strict(BaseModel):
@@ -62,6 +80,9 @@ class VoiceIn(_Strict):
     gender: Gender | None = None
     language: Language | None = None
     voice_id: str | None = None
+    # (2 Dec 2026, docs/contracts/voice-options-preview.md) the options set beside the voice and the id of the preview that was heard with them; `options: null` clears them
+    options: dict[str, Any] | None = None
+    heard: Annotated[str, StringConstraints(pattern=r"^[0-9a-f]{16}$")] | None = None
 
     @model_validator(mode="after")
     def _one_form(self) -> VoiceIn:
@@ -87,6 +108,15 @@ class VoiceOut(_Strict):
     to_confirm: bool   # chosen by documented gender and style: no native listener has confirmed it yet
     sounds_like: str   # warm_friendly | calm_reassuring | bright_young | energetic | deep_confident (what it sounds like, for the picker's groups)
     best_for: list[str]   # the businesses it suits: real_estate, education, clinic, retail, auto, wholesale, finance
+    # a NAMED TUNED VOICE (docs/contracts/tuned-voices.md): a Cartesia / Sarvam voice (see `provider`) with the delivery Stack19 tested by ear for phone calls; not a voice of our own
+    tuned: bool = False
+    base_voice_id: str | None = None   # the plain voice it is made from (a workspace that chose that one keeps it); the screen may show the tuned one in its place
+    tuned_version: int | None = None
+    tuned_note: str | None = None   # the one fixed sentence the badge may carry
+    # docs/contracts/voice-options-preview.md (only when VOICE_OPTIONS is on): the controls this voice HAS (draw only these), the ones it has not, and what the workspace saved for it
+    controls: dict[str, Any] | None = None
+    no_controls: list[str] | None = None
+    saved_options: dict[str, Any] | None = None
 
 
 class LanguageOut(_Strict):
@@ -101,6 +131,7 @@ class LanguageOut(_Strict):
 class VoicesOut(_Strict):
     gender: Gender
     languages: list[LanguageOut]
+    option_presets: list[dict[str, Any]] | None = None   # quick presets that only FILL the controls: empty until the owner has approved each by ear (only when VOICE_OPTIONS is on)
 
 
 def _repo(runtime: Runtime) -> WorkspaceRepository:
@@ -110,10 +141,10 @@ def _repo(runtime: Runtime) -> WorkspaceRepository:
 
 
 def _voice(c: CatalogueVoice, chosen: str | None) -> VoiceOut:
-    return VoiceOut(id=c.id, name=c.name, label=c.label, gender=c.gender, tags=list(c.tags), recommended=c.recommended, default=c.default, chosen=c.id == chosen, sample_url=SAMPLE_URL.format(id=c.id), sample_text=sample_text_of(c), provider=c.provider, sample_ready=c.sample_ready, to_confirm=c.to_confirm, sounds_like=c.sounds_like, best_for=list(c.best_for))  # type: ignore[arg-type]
+    return VoiceOut(id=c.id, name=c.name, label=c.label, gender=c.gender, tags=list(c.tags), recommended=c.recommended, default=c.default, chosen=c.id == chosen, sample_url=SAMPLE_URL.format(id=c.id), sample_text=sample_text_of(c), provider=c.provider, sample_ready=c.sample_ready, to_confirm=c.to_confirm, sounds_like=c.sounds_like, best_for=list(c.best_for), tuned=c.tuned, base_voice_id=c.base_id or None, tuned_version=c.tuned_version or None, tuned_note=tuned_note(c))  # type: ignore[arg-type]
 
 
-def matches(c: CatalogueVoice, gender: str | None, provider: str | None, q: str | None, sounds_like: str | None = None, best_for: str | None = None) -> bool:
+def matches(c: CatalogueVoice, gender: str | None, provider: str | None, q: str | None, sounds_like: str | None = None, best_for: str | None = None, tuned: bool | None = None) -> bool:
     """The list filters of GET /voices: the voice's gender, its provider, what it sounds like, which business it suits, and a case-insensitive search over its id, name, label and tags."""
     if gender is not None and c.gender != gender:
         return False
@@ -123,13 +154,15 @@ def matches(c: CatalogueVoice, gender: str | None, provider: str | None, q: str 
         return False
     if best_for is not None and best_for not in c.best_for:
         return False
+    if tuned is not None and c.tuned != tuned:
+        return False
     if q:
         needle = q.strip().lower()
         return needle in f"{c.id} {c.name} {c.label} {' '.join(c.tags)}".lower()
     return True
 
 
-def out(config: VoiceConfig, choices: dict[str, str], gender: str = "female", *, only_gender: str | None = None, provider: str | None = None, q: str | None = None, sounds_like: str | None = None, best_for: str | None = None) -> VoicesOut:
+def out(config: VoiceConfig, choices: dict[str, str], gender: str = "female", *, only_gender: str | None = None, provider: str | None = None, q: str | None = None, sounds_like: str | None = None, best_for: str | None = None, tuned: bool | None = None) -> VoicesOut:
     """The catalogue with this workspace's choices. A stored choice that is not (any longer) a catalogue voice of its language AND of the workspace's gender is reported as no choice."""
     rows: list[LanguageOut] = []
     for lang in CALL_LANGUAGES:
@@ -137,10 +170,10 @@ def out(config: VoiceConfig, choices: dict[str, str], gender: str = "female", *,
             continue   # a call language with no voice in the catalogue yet (job M1: Marathi): nothing to choose
         default = config.default_for(lang, gender)
         picked = config.catalogue.get(choices.get(lang, ""))
-        chosen = picked.id if picked is not None and picked.language == lang and picked.gender == gender and picked.listed else None
+        chosen = picked.id if picked is not None and picked.language == lang and picked.gender == gender and (picked.listed or picked.is_preset) else None   # (a preset that is not shown still speaks for a workspace that chose it)
         active = config.resolve(lang, chosen, gender).id
         listed = config.voices_of(lang, listed_only=True)
-        rows.append(LanguageOut(language=lang, default_id=default.id, chosen_id=chosen, active_id=active, voices=[_voice(c, chosen) for c in listed if matches(c, only_gender, provider, q, sounds_like, best_for)], total=len(listed)))  # type: ignore[arg-type]
+        rows.append(LanguageOut(language=lang, default_id=default.id, chosen_id=chosen, active_id=active, voices=[_voice(c, chosen) for c in listed if matches(c, only_gender, provider, q, sounds_like, best_for, tuned)], total=len(listed)))  # type: ignore[arg-type]
     return VoicesOut(gender=gender, languages=rows)  # type: ignore[arg-type]
 
 
@@ -169,10 +202,165 @@ def get_voices(
     q: Annotated[str | None, Query(max_length=40)] = None,
     sounds_like: Annotated[Literal["warm_friendly", "calm_reassuring", "bright_young", "energetic", "deep_confident"] | None, Query()] = None,
     best_for: Annotated[str | None, Query(pattern="^[a-z_]{1,30}$")] = None,   # one of the file's best_for_words; any other word matches no voice
+    tuned: Annotated[bool | None, Query()] = None,   # true: only the named tuned voices; false: only the plain ones
 ) -> VoicesOut:
     """`?gender=female|male&provider=cartesia|sarvam&q=text&sounds_like=warm_friendly&best_for=clinic` filter the voices of every language (a long list: 200+ voices); no filter returns them all. `gender` here is the voice filter, not the workspace's voice type. Every voice carries `sounds_like` (one of five) and `best_for` (the businesses it suits); `recommended` is exactly two women and two men in Telugu, Hindi, Kannada and English."""
     choices, gender = voice_state(runtime, ctx)
-    return out(default_config(), choices, gender, only_gender=voice_gender, provider=provider, q=q, sounds_like=sounds_like, best_for=best_for)
+    listed = out(default_config(), choices, gender, only_gender=voice_gender, provider=provider, q=q, sounds_like=sounds_like, best_for=best_for, tuned=tuned)
+    if _options_service(runtime) is not None:
+        listed = _with_controls(runtime, ctx, listed)
+    return listed
+
+
+# ---- options beside each voice, and the preview that plays a short sample of the call with all of them (docs/contracts/voice-options-preview.md) ----------------------------------
+
+
+def _options_service(runtime: Runtime) -> Any:
+    service = runtime.call_voice
+    return getattr(service, "options", None) if service is not None else None
+
+
+def _training(runtime: Runtime, ctx: TenantContext) -> dict[str, Any]:
+    from app.talk_training.routes import training_for
+
+    try:
+        return training_for(runtime, ctx)
+    except Exception:   # noqa: BLE001 - the list must come even when the training cannot be read: no saved options are shown
+        return {}
+
+
+def saved_options_of(training: dict[str, Any], voice: str, language: str) -> dict[str, Any] | None:
+    """What the workspace saved for THIS voice: the numbers, the address word (andi when it chose "only అండీ") and the style (its tone); None when it saved nothing for it."""
+    one = (training.get("voice_options") or {}).get(language)
+    if not isinstance(one, dict) or one.get("voice_id") != voice:
+        return None
+    saved = {k: one[k] for k in ("speed", "volume", "pitch", "variation") if one.get(k) is not None}
+    if language == "te" and training.get("caller_address") in voice_options.ADDRESS_OF_CALLER:
+        saved["address"] = voice_options.ADDRESS_OF_CALLER[training["caller_address"]]
+    if training.get("tone"):
+        saved["style"] = training["tone"]
+    return saved or None
+
+
+def _with_controls(runtime: Runtime, ctx: TenantContext, listed: VoicesOut) -> VoicesOut:
+    config = default_config()
+    training = _training(runtime, ctx)
+    for lang in listed.languages:
+        for item in lang.voices:
+            voice = config.catalogue.get(item.id)
+            if voice is None:
+                continue
+            item.controls = voice_options.controls_for(voice)
+            item.no_controls = voice_options.no_controls(voice)
+            item.saved_options = saved_options_of(training, voice.id, lang.language)
+    listed.option_presets = voice_options.option_presets()   # the quick presets the owner approved by ear (data in voices.json): they only fill the buttons
+    return listed
+
+
+class OptionsPreviewIn(_Strict):
+    language: Language
+    voice_id: Annotated[str, StringConstraints(max_length=40)]
+    speed: StrictFloat | StrictInt | None = None
+    volume: StrictFloat | StrictInt | None = None
+    pitch: StrictFloat | StrictInt | None = None
+    variation: StrictFloat | StrictInt | None = None
+    address: Annotated[str, StringConstraints(max_length=12)] | None = None
+    style: Annotated[str, StringConstraints(max_length=16)] | None = None
+
+
+class OptionsPreviewOut(_Strict):
+    preview_id: str
+    cached: bool
+    voice_id: str
+    engine: str
+    script: list[dict[str, Any]]
+    applied: dict[str, Any]
+    not_applied: list[str]
+    audio: dict[str, Any]
+    chars: int
+
+
+def _listed_voice(voice_id: str, language: str) -> CatalogueVoice:
+    picked = default_config().catalogue.get(voice_id) if ID_FORMAT.match(voice_id) else None
+    if picked is None or picked.language != language or not picked.listed:
+        raise ApiError(422, "unknown_voice", "That voice is not one of the voices on the list for this language.", extra={"fields": ["voice_id"]})
+    return picked
+
+
+def _parsed(raw: dict[str, Any], voice: CatalogueVoice, *, saving: bool = False) -> voice_options.Options:
+    try:
+        return voice_options.parse(raw, voice, saving=saving)
+    except voice_options.OptionError as err:
+        raise ApiError(422, err.code, err.message, extra={"fields": err.fields, **err.extra}) from None
+
+
+@router.post("/voices/options-preview", response_model=OptionsPreviewOut)
+async def voice_options_preview(body: OptionsPreviewIn, ctx: OwnerAdmin, runtime: RuntimeDep) -> OptionsPreviewOut:
+    """"Hear it": a short sample of a real call (the opening, a reply with a reaction, a reply about the visit and the time, a closing) with the chosen voice and EVERY chosen option, in one audio file."""
+    service = _options_service(runtime)
+    if service is None:
+        raise ApiError(404, "no_preview", "There is no preview on this system.")
+    from app.opening.routes import rendered_opening
+
+    voice = _listed_voice(body.voice_id, body.language)
+    options = _parsed(body.model_dump(exclude={"language", "voice_id"}), voice)
+    sound = sound_of(runtime, ctx, body.language, voice_id=voice.id)   # THE resolution a call uses: the workspace speed and its speaking style
+    style = options.style if options.style != "auto" else sound.tone
+    opening, _ = rendered_opening(runtime, ctx, body.language, None, None, None, line=None, mention_ai=None, name=None)   # the business's own opening, the introduction wording and the AI mention as it set them
+    never_say = tuple(str(x) for x in (_training(runtime, ctx).get("never_say") or []))
+    try:
+        done = await service.render(ctx.tenant.id, voice, options, style, opening, workspace_speed=sound.pace, gender=voice.gender, never_say=never_say)
+    except VoiceError as err:
+        if err.code == "rate_limited":
+            raise ApiError(429, "rate_limited", "Too many previews just now. Please wait a minute and try again.", retry_after=60) from None
+        raise ApiError(503, "preview_unavailable", "Voice preview is not available right now.") from None
+    return OptionsPreviewOut(preview_id=done.preview_id, cached=done.cached, voice_id=done.voice_id, engine=done.engine, script=done.script, applied=done.applied, not_applied=done.not_applied,
+                             audio={"mime": "audio/wav", "base64": base64.b64encode(done.wav).decode("ascii"), "seconds": done.seconds}, chars=done.chars)
+
+
+@router.get("/voices/options-ledger")
+def voice_options_ledger(ctx: OwnerAdmin, runtime: RuntimeDep) -> dict[str, Any]:
+    """What the previews spent today (provider, renders, characters, estimated credits): for the owner and for the staff alert. Never a word of any line."""
+    service = _options_service(runtime)
+    if service is None:
+        raise ApiError(404, "no_preview", "There is no preview on this system.")
+    ledger: dict[str, Any] = service.ledger()
+    return ledger
+
+
+def _save_options(runtime: Runtime, ctx: TenantContext, body: VoiceIn, voice: CatalogueVoice | None) -> None:
+    """The options heard with a voice are saved with it (the workspace's Talk training document: no migration); the address word and the style go to the two settings that already exist."""
+    from app.talk_training.models import TalkTraining
+    from app.talk_training.routes import _repo as training_repo
+
+    service = _options_service(runtime)
+    if service is None:
+        raise ApiError(404, "no_preview", "There is no preview on this system.")
+    token, tenant = ctx.principal.token, ctx.tenant.id
+    stored = training_repo(runtime).get(token, tenant)
+    doc: dict[str, Any] = dict(stored["doc"]) if isinstance(stored, dict) and isinstance(stored.get("doc"), dict) else _training(runtime, ctx)
+    saved: dict[str, Any] = dict(doc.get("voice_options") or {})
+    language = str(body.language)
+    if body.options is None:
+        saved.pop(language, None)
+    else:
+        assert voice is not None  # noqa: S101 - the caller checks
+        options = _parsed(body.options, voice, saving=True)
+        if not body.heard or not service.heard(ctx.tenant.id, body.heard, voice.id, options):
+            raise ApiError(409, "options_not_heard", "Press Hear it, then use this voice.")
+        saved[language] = {"voice_id": voice.id, **options.numbers()}
+        if language == "te" and options.address in voice_options.CALLER_ADDRESS_OF:
+            doc["caller_address"] = voice_options.CALLER_ADDRESS_OF[options.address]   # andi, or the business's fixed title for every caller
+        elif options.address == "auto" and language == "te" and "address" in body.options:
+            doc["caller_address"] = None   # back to "the call decides"
+        if options.style != "auto":
+            doc["tone"] = options.style
+    doc["voice_options"] = saved
+    try:
+        valid = TalkTraining.model_validate(doc)
+    except Exception:  # noqa: BLE001
+        raise ApiError(422, "talk_training_invalid", "Something in the settings can't be saved.", extra={"reason": "invalid"}) from None
+    training_repo(runtime).save(token, tenant, valid.model_dump(mode="json"))
 
 
 @router.put("/voices", response_model=VoicesOut)
@@ -189,10 +377,13 @@ def put_voices(body: VoiceIn, ctx: OwnerAdmin, runtime: RuntimeDep) -> VoicesOut
             if picked.gender != current:
                 # the owner picks the voice they like (planner, 21 Nov 2026): the assistant's gender becomes the voice's, in the same call (pronouns and wording follow it); the other languages go back to the new gender's defaults, as a gender switch always does
                 _repo(runtime).set_voice_gender(ctx.principal.token, ctx.tenant.id, picked.gender)
+        if "options" in body.model_fields_set and body.voice_id is not None:
+            _save_options(runtime, ctx, body, picked if body.options is not None else None)   # (before the choice: options that were not heard stop the whole save)
         row = _repo(runtime).set_voice_choice(ctx.principal.token, ctx.tenant.id, str(body.language), body.voice_id)
     raw = row.get("choices", {})
     after = "male" if row.get("gender") == "male" else "female"
-    return out(config, {str(k): str(v) for k, v in raw.items()} if isinstance(raw, dict) else {}, after)
+    listed = out(config, {str(k): str(v) for k, v in raw.items()} if isinstance(raw, dict) else {}, after)
+    return _with_controls(runtime, ctx, listed) if _options_service(runtime) is not None else listed
 
 
 # ---- the preview: the opening line in the active voice ------------------------------------------------------------------------------------------------

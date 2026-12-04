@@ -374,7 +374,7 @@ def test_a_researcher_that_a_business_never_has_is_404() -> None:
 
 
 # ------------------------------------------------------------------------------------------------------------------ the detail of every kind
-DETAIL_KEYS = {"id", "kind", "custom_name", "enabled", "status", "result", "needs_you", "last_run_at", "fix", "plan_gate", "business_name", "what_it_does", "says", "when", "settings", "effect", "finds_out", "faqs", "results", "failure", "test_channel", "cost"}
+DETAIL_KEYS = {"id", "kind", "custom_name", "employee_id", "assign_id", "enabled", "status", "result", "needs_you", "last_run_at", "fix", "plan_gate", "business_name", "what_it_does", "says", "when", "settings", "effect", "finds_out", "faqs", "results", "failure", "test_channel", "cost"}
 
 
 @pytest.mark.parametrize("kind", KINDS)
@@ -630,7 +630,7 @@ def test_a_value_outside_options_is_422_setting_invalid_and_nothing_is_written(k
 def test_pause_stops_every_rule_that_is_on_and_resume_turns_on_only_what_the_owner_paused() -> None:
     w = World(outreach=Outreach(rule(1), rule(2, active=False, reason="owner"), rule(3, active=False, reason="billing"), rule(4, active=False, reason="cap_calls")))
     r = w.post("speed_to_lead", "pause")
-    assert r.status_code == 200 and r.json()["enabled"] is False and r.json()["kind"] == "speed_to_lead" and set(r.json()) == {"id", "kind", "custom_name", "enabled", "status", "result", "needs_you", "last_run_at", "fix", "plan_gate"}
+    assert r.status_code == 200 and r.json()["enabled"] is False and r.json()["kind"] == "speed_to_lead" and set(r.json()) == {"id", "kind", "custom_name", "employee_id", "assign_id", "enabled", "status", "result", "needs_you", "last_run_at", "fix", "plan_gate"}
     assert w.outreach.calls == [("rule_state", (str(uuid.UUID(int=0x501)), "pause"))]
     w.outreach.calls.clear()
     r = w.post("speed_to_lead", "resume")
@@ -834,7 +834,7 @@ def test_a_paused_job_is_not_made_waiting_by_what_waits() -> None:
 
 
 # ------------------------------------------------------------------------------------------------ the docs' nullability (docs/contracts/jobs-detail.md), asserted on every answer
-NULLABLE_JOB = {"custom_name", "last_run_at", "fix", "plan_gate"}
+NULLABLE_JOB = {"custom_name", "last_run_at", "fix", "plan_gate", "employee_id", "assign_id"}
 NULLABLE_DETAIL = NULLABLE_JOB | {"failure"}
 
 
@@ -866,3 +866,15 @@ def test_the_answers_are_null_only_where_the_docs_say_so(kind: str) -> None:
             assert isinstance(s["max_length"], int) and s["max_length"] > 0
         if s["type"] == "choice":
             assert isinstance(s["options"], list) and s["options"] and (s["value"] is None or s["value"] in s["options"])
+
+
+def test_a_job_says_which_employee_has_it_now_and_the_id_to_assign_it_with() -> None:
+    """C2's "Who does it" card (2 Dec 2026): `employee_id` is the AI employee that has the job (null: the default) and `assign_id` the id POST /employees/assign takes for kind job."""
+    w = World()
+    assert w.get("speed_to_lead").json()["employee_id"] is None and w.get("speed_to_lead").json()["assign_id"] is None   # no jobs_meta row yet
+    meta = w.trust.meta_ensure("t", uuid.uuid4(), "speed_to_lead")
+    meta["ai_employee_id"] = str(uuid.UUID(int=0xE1))
+    one = w.get("speed_to_lead").json()
+    assert one["employee_id"] == str(uuid.UUID(int=0xE1)) and one["assign_id"] == meta["id"]
+    listed = {j["kind"]: j for j in w.client.get(JOBS, headers=auth("a_sales")).json()["items"]}
+    assert listed["speed_to_lead"]["employee_id"] == str(uuid.UUID(int=0xE1)) and listed["answer_calls"]["employee_id"] is None

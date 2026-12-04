@@ -9,8 +9,6 @@ from typing import Any
 
 from tests.dr_tasks_fakes import FakeDb
 
-T0 = datetime.now(UTC)
-
 
 class FakeTurnDb(FakeDb):
     def __init__(self, people: list[dict[str, Any]] | None = None) -> None:
@@ -19,7 +17,7 @@ class FakeTurnDb(FakeDb):
         self.conversations: dict[uuid.UUID, dict[str, Any]] = {}
         self.finished: list[tuple[str, str | None]] = []
         self.marked: list[dict[str, Any]] = []
-        self.clock = T0
+        self.clock = datetime.now(UTC)   # taken per world, not at import: a plan expires after 30 minutes, and a single long test run is older than that by the time it reaches the plan card tests
 
     def _tick(self) -> datetime:
         self.clock += timedelta(seconds=5)

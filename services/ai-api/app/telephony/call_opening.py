@@ -8,6 +8,7 @@ from __future__ import annotations
 
 from typing import Any, Protocol
 
+from app.agents.register import address as address_mod
 from app.telephony import persona
 from app.telephony import tone as tone_mod
 
@@ -33,12 +34,16 @@ def call_opening(language: str, *, business: str, assistant: str | None, trainin
     from app.talk_training.prompt import greeting as trained_greeting
     from app.telephony import plivo_outbound
 
+    title = address_mod.fixed_title((training or {}).get("caller_address")) if language == "te" else None   # the business's fixed title for every caller (Telugu), else None
+
     if outbound is not None:   # we rang them: no "you rang us" greeting
         owner_line = tone_mod.opener(language, outbound.tone, introduction, say_ai) if outbound.goal and outbound.owner_test else None
         # ONE greeting (owner decision 13 Nov 2026, decided by C1): a call to a customer opens with the Owner's Talk training greeting when there is one
         standard = outbound.opening_line if say_ai else plivo_outbound.opening_for(outbound.kind, language, outbound.tone, None, False)
         placed = persona.opening_line(language, business=business, assistant=assistant, customer=None, owner_line=owner_line or trained_greeting(training, language) or standard, inbound=False, mention_ai=say_ai)
+        placed = address_mod.with_title(placed, title)   # a fixed title is used from the first line
         return persona.with_monitoring_notice(language, placed) if monitor_notice else placed
     said = persona.opening_line(language, business=business, assistant=assistant, customer=None, inbound=True, greeting=trained_greeting(training, language), mention_ai=say_ai)
+    said = address_mod.with_title(said, title)   # a fixed title is used from the first line
     said = persona.with_recording_notice(language, said) if recording_notice else said   # only a call a person rang in on says it is recorded (VOICELINK_RECORDING_EXPECTED)
     return persona.with_monitoring_notice(language, said) if monitor_notice else said

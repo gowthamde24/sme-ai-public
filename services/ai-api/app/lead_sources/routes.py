@@ -112,7 +112,7 @@ def preview_import(body: PreviewIn, ctx: Importer, runtime: RuntimeDep) -> dict[
 
 @router.post("/lead-imports", response_model=ImportOut, status_code=201)
 def import_leads(body: ImportIn, response: Response, ctx: Importer, runtime: RuntimeDep) -> dict[str, Any]:
-    out, replayed = _service(runtime).commit(ctx.principal.token, ctx.tenant.id, body)
+    out, replayed = _service(runtime).commit(ctx.principal.token, ctx.tenant.id, body, can_confirm=ctx.role in (Role.OWNER, Role.ADMIN))
     if replayed:
         response.status_code = 200
     return out
@@ -158,7 +158,7 @@ def list_sheet_links(ctx: Manager, runtime: RuntimeDep) -> dict[str, Any]:
 
 @router.post("/lead-sheet-links", response_model=SheetLinkOut, status_code=201)
 def create_sheet_link(body: SheetLinkIn, ctx: Manager, runtime: RuntimeDep) -> dict[str, Any]:
-    return _service(runtime).sheet_link_create(ctx.principal.token, ctx.tenant.id, body)
+    return _service(runtime).sheet_link_create(ctx.principal.token, ctx.tenant.id, body, can_confirm=ctx.role in (Role.OWNER, Role.ADMIN))
 
 
 @router.post("/lead-sheet-links/{link_id}/sync", status_code=202)

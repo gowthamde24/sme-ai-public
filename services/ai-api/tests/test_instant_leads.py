@@ -2,6 +2,7 @@
 The database decides who reads and what counts (pgTAP 305); here: the tabs' words, the pages, and
 honest calling states."""
 
+# ruff: noqa: E501
 from __future__ import annotations
 
 import uuid
@@ -39,8 +40,9 @@ def waiting(n: int, attempts: int = 0, held: str | None = None) -> dict[str, Any
 
 
 class Repo:
-    def __init__(self, activity: list[Any] | None = None, queue: list[Any] | None = None) -> None:
-        self.rows, self.waiting = activity or [], queue or []
+    def __init__(self, activity: list[Any] | None = None, queue: list[Any] | None = None,
+                 pending: dict[str, Any] | None = None) -> None:
+        self.rows, self.waiting, self.pending = activity or [], queue or [], pending
         self.asked: list[dict[str, Any]] = []
 
     def summary(self, token: str, tenant_id: uuid.UUID) -> dict[str, Any]:
@@ -48,7 +50,8 @@ class Repo:
                                         "last_at": "2026-12-01T03:00:00+00:00"},
                             "portals": {"count_7d": 0, "count_total": 1,
                                         "last_at": "2026-11-01T03:00:00+00:00"}},
-                "queue": {"waiting_first_call": 1, "needs_retry": 0}, "rule_on": False}
+                "queue": {"waiting_first_call": 1, "needs_retry": 0}, "rule_on": False,
+                **({} if self.pending is None else {"pending": self.pending})}
 
     def activity(self, token: str, tenant_id: uuid.UUID, args: dict[str, Any]) -> list[Any]:
         self.asked.append(args)
@@ -84,6 +87,21 @@ def test_the_tabs_come_in_one_order_with_an_honest_word_each() -> None:
     assert body["sources"][0]["last_at"].startswith("2026-12-01T03:00")
     assert body["calling"] == {"mode": "off", "rule_on": False}
     assert got.headers["cache-control"] == "no-store"
+
+
+def test_leads_on_the_way_are_counted_on_the_meta_tab_and_on_all() -> None:
+    """3 Dec 2026: the New leads chip says '+1 on the way' while a Facebook lead is announced but not stored."""
+    body = client(Repo(pending={"meta_ads": 2})).get(f"{BASE}/summary", headers=auth("a_owner")).json()
+    by = {s["key"]: s["pending_count"] for s in body["sources"]}
+    assert by["meta_ads"] == 2 and by["all"] == 2
+    assert all(n == 0 for k, n in by.items() if k not in ("meta_ads", "all"))
+    sales = client(Repo(pending={"meta_ads": 1})).get(f"{BASE}/summary", headers=auth("a_sales")).json()
+    assert {s["key"]: s["pending_count"] for s in sales["sources"]}["meta_ads"] == 1   # every role that may read the summary
+
+
+def test_an_older_database_answer_without_pending_counts_zero() -> None:
+    body = client(Repo()).get(f"{BASE}/summary", headers=auth("a_owner")).json()
+    assert all(s["pending_count"] == 0 for s in body["sources"])
 
 
 def test_without_the_cards_a_tab_that_received_something_is_connected() -> None:
@@ -152,3 +170,18 @@ def test_nothing_built_is_a_503_not_an_empty_page() -> None:
     made, _ = make_client()
     got = made.get(f"{BASE}/summary", headers=auth("a_owner"))
     assert got.status_code == 503 and got.json()["error"]["code"] == "instant_leads_unavailable"
+
+
+def test_every_kind_the_database_can_hold_is_a_first_or_a_repeat_to_the_page() -> None:
+    """2 Dec 2026, staging: the activity list answered 500 because a live repeat enquiry is stored as 'again' (migration 980500: first | repeat | again) and the model knew two words."""
+    import re
+    from pathlib import Path
+
+    sql = Path(__file__).resolve().parents[3].joinpath("supabase/migrations/20261231980500_repeat_enquiry.sql").read_text()
+    held = set(re.findall(r"'([a-z]+)'", re.search(r"lead_arrivals_kind_check check \(kind in \(([^)]*)\)", sql).group(1)))  # type: ignore[union-attr]
+    assert held == {"first", "repeat", "again"}
+    repo = Repo(activity=[row(n, kind=kind) for n, kind in enumerate(sorted(held), start=1)])
+    got = client(repo).get(f"{BASE}/activity?limit=10", headers=auth("a_owner"))
+    assert got.status_code == 200, got.text
+    kinds = {i["name"]: i["kind"] for i in got.json()["items"]}
+    assert set(kinds.values()) == {"first", "repeat"} and sorted(kinds.values()).count("repeat") == 2

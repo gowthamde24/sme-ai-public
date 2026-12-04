@@ -121,6 +121,7 @@ export interface LeadOut {
   status: LeadStatus;
   source: string | null;
   disqualified_reason: string | null;
+  is_test?: boolean;
   profile?: LeadProfileOut | null;
   is_new?: boolean;
   display_name: string;

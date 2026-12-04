@@ -22,6 +22,7 @@ class StatusOut(_Strict):
     consent_done: bool
     phone_verified: bool
     trial_claimed: bool
+    email_delivery: Literal["unknown", "delivered", "delayed", "bounced", "blocked"] = "unknown"   # docs/contracts/signup-bounces.md; always "unknown" while SIGNUP_BOUNCES is off
 
 
 class ConsentIn(_Strict):

@@ -17,6 +17,7 @@ import json
 import logging
 import re
 import secrets
+import time
 import uuid
 from collections.abc import Callable
 from datetime import UTC, datetime
@@ -25,9 +26,12 @@ from typing import Any, Protocol, TypeVar
 from app.errors import ApiError, not_found
 from app.google_calendar.state import StateSigner
 from app.lead_sources import meta_gate
+from app.lead_sources.instagram_connect import InstagramService
 from app.lead_sources.meta import MetaError, signature_ok
 from app.lead_sources.meta_graph import (
     ADVERTISE_TASK,
+    LEADGEN_FIELD,
+    MESSAGES_FIELD,
     REQUIRED_PERMISSIONS,
     MetaLeadsApi,
     MetaPageAccess,
@@ -54,6 +58,28 @@ MAX_BY_ID = 25   # granted Pages that me/accounts did not list, read one by one
 FETCH_FORMS = 25   # "fetch recent leads": at most this many of the Page's forms,
 FETCH_PER_FORM = 50   # this many leads asked of each,
 FETCH_TOTAL = 50   # and this many handed on in one press (the newest)
+SETTLE_S = 2.0     # after a press, wait up to this long for the worker's first pass so the answer already says what became of the leads (3 Dec 2026)
+_SKIP_TEXT = {"no_contact": "the form answers had no phone number or e-mail", "invalid": "the phone number or e-mail could not be read", "other": "Meta did not give the lead; try again"}
+
+
+def outcome_view(raw: dict[str, Any]) -> dict[str, Any]:
+    """What became of the queued leads, with a closed `summary` word and one plain sentence (3 Dec 2026: a '1 new' that ended as a drop was shown as a success). `raw` is the database's numbers."""
+    skipped_raw = raw.get("skipped")
+    skipped_in: dict[str, Any] = skipped_raw if isinstance(skipped_raw, dict) else {}
+    skipped = {key: int(skipped_in.get(key) or 0) for key in ("no_contact", "invalid", "other")}
+    queued, pending, stored = int(raw.get("queued") or 0), int(raw.get("pending") or 0), int(raw.get("stored") or 0)
+    lost = sum(skipped.values())
+    reason = max(skipped, key=lambda key: skipped[key]) if lost else None
+    if queued == 0:
+        summary, plain = "nothing", "No new lead since the connection."
+    elif pending > 0:
+        summary, plain = "waiting", f"{queued} found, being read now."
+    elif lost == 0:
+        summary, plain = "all_stored", f"{stored} lead{'s' if stored != 1 else ''} added."
+    else:
+        summary = "none_stored" if stored == 0 else "some_stored"
+        plain = f"{queued} found, {stored} added; {lost} skipped: {_SKIP_TEXT[reason or 'other']}."
+    return {"queued": queued, "pending": pending, "stored": stored, "skipped": skipped, "summary": summary, "reason": reason, "plain": plain}
 NO_LEAD_ACCESS = "NO_LEAD_ACCESS"   # a Page read by id whose lead forms Meta refuses: listed, never chosen
 _DELETION_CODE = re.compile(r"[0-9a-f]{32}")
 T = TypeVar("T")
@@ -133,6 +159,15 @@ class MetaLeadsService:
         self.base = public_base_url.rstrip("/")
         self.redirect_uri = web_base_url.rstrip("/") + RETURN_PATH
         self.inbox: MetaLeadsInbox | None = None
+        self.instagram: InstagramService | None = None   # "Connect Instagram" (INSTAGRAM_CONNECT); None while off, and then nothing here asks the database about it
+
+    def allows(self, tenant_id: uuid.UUID) -> bool:
+        return meta_gate.allows(self.allowed, tenant_id)
+
+    def holds(self, token: str, tenant_id: uuid.UUID) -> bool:
+        """Does this workspace hold a Page or a sign-in? Asked with the person's own token (Owner or Admin: the database checks)."""
+        status = self.repo.status(token, tenant_id)
+        return bool(status.get("page_id") or status.get("signin"))
 
     def allows(self, tenant_id: uuid.UUID) -> bool:
         return meta_gate.allows(self.allowed, tenant_id)
@@ -237,7 +272,9 @@ class MetaLeadsService:
     def _attach(self, sched: str, tenant_id: uuid.UUID, member_id: uuid.UUID, page: MetaPageAccess, once_subscribed: Callable[[], object] | None = None) -> str:
         """Subscribe the Page, tie it to the business, store its token. The database's answer word. Nothing is changed when Meta refuses the subscription; a subscription of a Page that
         turns out to be another business's changes nothing for them (it is the same app's) and is left alone."""
-        self.graph.subscribe(page.id, page.token)
+        # Meta replaces the Page's field list: when this business's Instagram messages come through the same Page, they stay in it
+        shared = self.instagram is not None and self.instagram.uses_page(sched, tenant_id, page.id)
+        self.graph.subscribe(page.id, page.token, (LEADGEN_FIELD, MESSAGES_FIELD) if shared else (LEADGEN_FIELD,))
         if once_subscribed is not None:
             once_subscribed()
         result = self.repo.claim_page(sched, tenant_id, member_id, page.id, page.name)
@@ -334,7 +371,7 @@ class MetaLeadsService:
         return {"id": page.id, "name": page.name, "selected": True}
 
     # ------------------------------------------------------------------------------------------------------------- fetch recent leads
-    def fetch_recent(self, token: str, tenant_id: uuid.UUID) -> dict[str, int]:
+    def fetch_recent(self, token: str, tenant_id: uuid.UUID) -> dict[str, Any]:
         """The leads of the connected Page's forms made since the connection, through the SAME inbox as the webhook, for when Meta has not announced them. `{forms, found, added, already}`.
         No id comes from the caller. Only ids and creation times are read here; each lead is then fetched and stored like a webhook lead, except that the database never lets a fetched one start a
         call or a message (migration 20261231995100). Without that migration the database has no such function and nothing is stored."""
@@ -376,11 +413,32 @@ class MetaLeadsService:
             except RepositoryError as exc:
                 logger.error("meta fetch recent: the leads could not be kept (%s)", exc.__class__.__name__)
                 raise ApiError(*RECEIVING_DOWN) from None
-        totals = {"forms": len(forms), "found": len(items), "added": int(out.get("stored") or 0), "already": int(out.get("already") or 0)}
+        totals: dict[str, Any] = {"forms": len(forms), "found": len(items), "added": int(out.get("stored") or 0), "already": int(out.get("already") or 0)}
         logger.info("meta fetch recent: forms=%d found=%d added=%d already=%d", totals["forms"], totals["found"], totals["added"], totals["already"])
         if totals["added"]:
             self.inbox.kick(self.scheduler.token, self.scheduler.invalidate)
+        totals["outcome"] = self._settled_outcome(token, tenant_id, wait=bool(totals["added"]))
         return totals
+
+    def fetch_outcome(self, token: str, tenant_id: uuid.UUID) -> dict[str, Any] | None:
+        """What became of the leads the last presses queued (the last 24 hours): None when the database cannot say."""
+        self.repo.status(token, tenant_id)   # Owner or Admin of THIS business first
+        try:
+            return outcome_view(self.repo.fetch_outcome(token, tenant_id))
+        except RepositoryError:
+            return None
+
+    def _settled_outcome(self, token: str, tenant_id: uuid.UUID, *, wait: bool) -> dict[str, Any] | None:
+        """The outcome, after giving the worker's first pass a moment (up to SETTLE_S) when something was just queued."""
+        end = time.monotonic() + SETTLE_S
+        while True:
+            try:
+                view = outcome_view(self.repo.fetch_outcome(token, tenant_id))
+            except RepositoryError:
+                return None   # without the migration the press still works and the answer has no outcome
+            if not wait or view["pending"] == 0 or time.monotonic() >= end:
+                return view
+            time.sleep(0.4)
 
     # ------------------------------------------------------------------------------------------------------------- disconnect
     def disconnect(self, token: str, tenant_id: uuid.UUID) -> None:
@@ -392,11 +450,16 @@ class MetaLeadsService:
             try:
                 page_token = self.secrets.page_token(tenant_id, str(page_id))
                 if page_token is not None:
-                    self.graph.unsubscribe(str(page_id), page_token)
+                    if self.instagram is not None and self.instagram.uses_page(self._worker(), tenant_id, str(page_id)):
+                        self.graph.subscribe(str(page_id), page_token, (MESSAGES_FIELD,))   # the Page goes on sending this business's Instagram messages
+                    else:
+                        self.graph.unsubscribe(str(page_id), page_token)
             except MetaError as exc:
                 logger.info("meta disconnect: the Page was not unsubscribed: reason=%s %s", exc.reason, exc.detail)
             except SecretStoreError as exc:
                 logger.warning("meta disconnect: the token could not be read (%s)", exc.__class__.__name__)
+            except (RepositoryError, ApiError) as exc:   # unsure whether Instagram uses the Page: it is left as it is
+                logger.warning("meta disconnect: the Page subscription was left as it is (%s)", exc.__class__.__name__)
         self.repo.disconnect(token, tenant_id)
         try:
             self.clean_secrets(self.scheduler.token(), limit=CLEAN_NOW)
@@ -438,6 +501,9 @@ class MetaLeadsService:
     def deauthorize(self, signed_request: str | None) -> None:
         """The person removed our app on Facebook."""
         who, when = self._signed(signed_request)
+        if self.instagram is not None:
+            instagram = self.instagram
+            self._as_worker(lambda worker: instagram.removed(worker, who, when))
         self._as_worker(lambda worker: self.repo.removed(worker, who, when))
         self._clean_after_call()
         logger.info("meta: the app was removed by a person")
@@ -446,6 +512,9 @@ class MetaLeadsService:
         """Meta's data-deletion request: `{url, confirmation_code}`, the shape Meta asks for. The address shows how far the deletion is."""
         who, when = self._signed(signed_request)
         code = secrets.token_hex(16)
+        if self.instagram is not None:   # before the request is recorded: an answer with a code means both are done
+            instagram = self.instagram
+            self._as_worker(lambda worker: instagram.delete_data(worker, who, when))
         self._as_worker(lambda worker: self.repo.delete_data(worker, who, code, when))
         self._clean_after_call()
         logger.info("meta: a data deletion was asked for")
@@ -489,6 +558,13 @@ class MetaLeadsService:
         else:
             self.clean_secrets(worker_token)
         self.check_health(worker_token)
+        if self.instagram is not None:
+            self.instagram.check_health(worker_token)
+
+    def sweep_for(self, token: str) -> int:
+        """The API's side of the worker's request: delete what the DATABASE says must go. The database tells only the registered worker account (any other sign-in is refused there, before
+        anything is read or deleted)."""
+        return self.clean_secrets(token, limit=CLEAN_NOW)
 
     def sweep_for(self, token: str) -> int:
         """The API's side of the worker's request: delete what the DATABASE says must go. The database tells only the registered worker account (any other sign-in is refused there, before
@@ -497,7 +573,7 @@ class MetaLeadsService:
 
     def clean_secrets(self, worker_token: str, limit: int = 20) -> int:
         """Deletes what the database says must go (a finished or expired sign-in, a removed Page token), then says so. What cannot be deleted now is asked again next time. How many are done."""
-        done = 0
+        done = self.instagram.clean_secrets(worker_token, limit) if self.instagram is not None else 0
         for item in self.repo.purges(worker_token, limit):
             tenant_id = uuid.UUID(str(item["tenant_id"]))
             token, signin = item.get("token") is True, item.get("signin") is True
@@ -530,6 +606,10 @@ class MetaLeadsService:
         """A signed delivery: the ids are kept, THEN Meta is answered; the leads are fetched at once in a thread. Anything that stops the ids being kept answers an error, so Meta sends them again."""
         if not signature_ok(self.app_secret, raw, signature):
             raise ApiError(401, "unauthorized", "Not allowed.")
+        if isinstance(payload, dict) and payload.get("object") == "instagram":
+            if self.instagram is not None:   # off: answered and dropped, so Meta does not send it again
+                self._receive_instagram(self.instagram, payload)
+            return
         if self.inbox is None:
             raise ApiError(*RECEIVING_DOWN)
         try:
@@ -542,3 +622,13 @@ class MetaLeadsService:
             raise ApiError(*RECEIVING_DOWN) from None
         if totals["stored"] or totals["already"]:
             self.inbox.kick(self.scheduler.token, self.scheduler.invalidate)
+
+    def _receive_instagram(self, instagram: InstagramService, payload: object) -> None:
+        try:
+            instagram.receive(self._worker(), payload)
+        except TokenRejected:
+            self.scheduler.invalidate()
+            raise ApiError(*RECEIVING_DOWN) from None
+        except RepositoryError as exc:
+            logger.error("instagram webhook: the delivery could not be kept (%s)", exc.__class__.__name__)
+            raise ApiError(*RECEIVING_DOWN) from None

@@ -26,6 +26,7 @@ from typing import Any, Protocol
 
 from app.connectors.phone import normalise
 from app.rpc_base import RpcClient
+from app.talk_training import introduce as introduce_mod
 from app.telephony import gate, persona
 from app.telephony import tone as tone_mod
 from app.telephony.line_limits import WorkspaceLines
@@ -319,7 +320,8 @@ class PlivoOutbound:
             if total is not None:
                 workspace = (total, self._active_for(tenant_id))
         # the call's row says truthfully whether its opening mentions the AI (a call placed with the mention off is marked)
-        disclosed = gate.has_ai_disclosure(self._opening(kind, language, use_tone, business, say_ai))
+        intro = introduce_mod.Introduce(introduce[0], introduce[1]) if owner_test and introduce else None   # (the opening that is really spoken: inbound_routes.call_opening reads the same choice, for the Owner's own test call only)
+        disclosed = gate.has_ai_disclosure(self._opening(kind, language, use_tone, business, say_ai, intro)) or (intro is not None and introduce_mod.phrase(language, intro) is not None)
         reason = self._decide(number, purpose, language, kind, business, have_line=line is not None, workspace=workspace, tone=use_tone, billing_ok=not (line or {}).get("billing_blocked"), proof=proof, prospect=prospect, approval=approval_kind if approved else None, facts=facts, facts_unread=facts_unread, say_ai=say_ai)
         if reason is not None:
             self._repo.begin(token, tenant_id, purpose, language, refuse_reason=reason, ai_disclosed=disclosed)   # the refusal is recorded, with its closed word
@@ -365,9 +367,9 @@ class PlivoOutbound:
         return "cancelled"
 
     @staticmethod
-    def _opening(kind: str, language: str, tone: str, business: str, say_ai: bool) -> str:
-        """The words this call would open with (the gate's check and the call row read the same ones)."""
-        return persona.opening_line(language, business=business, assistant=None, customer=None, owner_line=opening_for(kind, language, tone, None, say_ai), inbound=False, mention_ai=say_ai)
+    def _opening(kind: str, language: str, tone: str, business: str, say_ai: bool, introduce: object | None = None) -> str:
+        """The words this call would open with (the gate's check and the call row read the same ones). `introduce`: the Owner's own introduction wording of an own test call, which always says "AI assistant" (2 Dec 2026: the row said not disclosed for a call that opened "...తరఫున AI assistant ని")."""
+        return persona.opening_line(language, business=business, assistant=None, customer=None, owner_line=opening_for(kind, language, tone, introduce, say_ai), inbound=False, mention_ai=say_ai)
 
     def _decide(self, number: str | None, purpose: str, language: str, kind: str, business: str, *, have_line: bool, workspace: tuple[int, int] | None = None, tone: str = tone_mod.DEFAULT_TONE, approval: gate.Approval | None = None, billing_ok: bool = True, proof: bool | None = None, prospect: bool = False, facts: dict[str, Any] | None = None, facts_unread: bool = False, say_ai: bool = True) -> str | None:
         if number is None:

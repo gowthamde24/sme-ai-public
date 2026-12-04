@@ -12,6 +12,7 @@ from collections.abc import AsyncIterator, Sequence
 from typing import Any
 
 from app.talk_training import follow_up as follow_up_mod
+from app.telephony import reactions as reactions_mod
 
 logger = logging.getLogger("app.talk_training.guard")
 
@@ -45,9 +46,9 @@ def safe_line(text: str, never_say: Sequence[str], language: str) -> str:
     return text
 
 
-TAG = re.compile(r"\{q_[a-z0-9_]{1,30}\}\s*")   # a topic tag the model puts before a question: {q_parent}
+TAG = re.compile(r"\{(?!refusal\})[A-Za-z][A-Za-z0-9_]{0,40}\}\s*", re.IGNORECASE)   # a topic tag the model puts before a question: {q_parent}. ANY name counts (2 Dec 2026: the model wrote {ask_visit}, and only q_ tags were removed: the voice said them)
 REFUSAL_TAG = re.compile(r"\{refusal\}\s*", re.IGNORECASE)   # the model starts every refusal to a person who may not hear the subject with this tag (counted and removed here, never spoken)
-LOOSE_TAG = re.compile(r"\{q_[a-z0-9_]*\}?|\{q_[a-z0-9_]*$")   # a tag cut in pieces (never spoken)
+LOOSE_TAG = re.compile(r"\{(?!refusal\})[A-Za-z_][A-Za-z0-9_]*\}?|\{[A-Za-z_][A-Za-z0-9_]*$|[{}]", re.IGNORECASE)   # a tag cut in pieces, and any brace left over (never spoken)
 
 
 async def _silence() -> AsyncIterator[bytes]:
@@ -65,7 +66,7 @@ def _words(sentence: str) -> frozenset[str]:
 class GuardedTts:
     """The voice, with the never-say check in front of it: each sentence sent to be spoken is checked first."""
 
-    def __init__(self, inner: Any, never_say: Sequence[str], *, goal_tone: str | None = None, addressed_name: str | None = None, titles_gender: str | None = None, allowed_paise: frozenset[int] | None = None) -> None:
+    def __init__(self, inner: Any, never_say: Sequence[str], *, goal_tone: str | None = None, addressed_name: str | None = None, titles_gender: str | None = None, allowed_paise: frozenset[int] | None = None, call_titles: tuple[str, ...] = (), respectful_reactions: bool = True, fixed_title: str | None = None) -> None:
         self._inner, self._never = inner, list(never_say)
         # the fact pack's rule about money (28 Nov 2026): when set, a sentence that holds a rupee amount which is not one of these (a price-list amount) is never spoken; a short deflection is said instead
         self._allowed_paise = allowed_paise
@@ -75,6 +76,9 @@ class GuardedTts:
         self._addressed_name = addressed_name  # the called person's own name (Lead Desk): the only name "గారు" may follow, and only in Respectful
         self._titles_gender = titles_gender    # "male" / "female" when the name is unknown and the gender is known: Respectful may use sir / madam, at most twice in the call
         self._titles_used = 0
+        self._fixed_title = fixed_title        # the business's title for EVERY caller (సార్ or మేడం): the other one is taken out of any line, goal call or not
+        self._call_titles = call_titles        # సార్ / మేడం where the business allows them on a Telugu call (once clear: the instructions say when)
+        self.reactions = reactions_mod.Reactions(enabled=respectful_reactions)   # no bare ఆ / ఆహా / ఓహో in front of a reply (app/telephony/reactions.py); the casual tone keeps them
         self.sample_rate = getattr(inner, "sample_rate", 24000)
         self.blocked = 0
         self.promises_blocked = 0
@@ -136,7 +140,7 @@ class GuardedTts:
         if self._goal_tone == "respectful" and self._titles_gender and len(found) + self._titles_used <= 2:
             self._titles_used += len(found)
             return said
-        return address.clean(said)
+        return address.clean(said, self._call_titles)
 
     @staticmethod
     def _plain(sentence: str) -> str:
@@ -248,6 +252,17 @@ class GuardedTts:
                 said = self._deflect(said, language)
         elif self._goal_tone is not None:
             said = self._goal_line(text, language)
+            if not said:
+                return _silence()
+        if said and self._fixed_title:
+            from app.agents.register import address
+
+            said = address.clean(said, self._call_titles)   # (only the fixed title is allowed: a title the model wrote for the other gender is taken out)
+        if said:
+            before = self.reactions.stripped
+            said = self.reactions.filter(said, language)
+            if self.reactions.stripped != before:
+                logger.info("bare interjection taken out: n=%d", self.reactions.stripped - before)   # a count, never the line
             if not said:
                 return _silence()
         if self._goal_tone is not None and said:

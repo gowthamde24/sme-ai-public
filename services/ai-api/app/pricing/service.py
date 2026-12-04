@@ -364,8 +364,8 @@ class PricingService:
     def settle_checked(self, token: str, tenant_id: uuid.UUID, order_id: str, payment_id: str, signature: str) -> dict[str, Any]:
         """Check the provider's signature over "<order>|<payment>", then settle the stored order once. Answers the database's word on it ({settled, replayed, purpose}); a wrong signature settles nothing."""
         provider = self._need_provider()
-        proof = getattr(provider, "paid_payment_id", None)
-        if callable(proof):   # a provider with no browser signature (Cashfree): the order is looked up at the provider, and ITS payment reference is the one stored
+        proof = getattr(provider, "paid_payment_id_strict", None) or getattr(provider, "paid_payment_id", None)
+        if callable(proof):   # a provider with no browser signature (Cashfree): the order is looked up at the provider, and ITS payment reference is the one stored. "Could not be asked" raises PaymentCheckUnavailableError: nothing is settled
             real = proof(order_id)
             if not real:
                 raise PaymentNotVerifiedError(order_id)

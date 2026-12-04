@@ -19,6 +19,7 @@ import re
 import uuid
 from contextlib import suppress
 from dataclasses import dataclass
+from datetime import UTC, datetime
 from typing import Any
 
 from fastapi import APIRouter, Request, WebSocket
@@ -55,6 +56,7 @@ MAX_WEBHOOK_BYTES = 64_000
 END_EVENTS = ("call.ended", "call.completed")
 END_FIELDS = ("hangupCause", "hangupReason", "sipStatus", "status", "durationSec", "ringDurationSec")   # the ONLY webhook values ever logged (1 Dec 2026): why and when a call ended
 MAX_LEGS = 4
+LEG_TIMES = ("ringTime", "answerTime", "endTime")   # with `legType`: which leg is which, and which one ended first. A leg's `targetNumber` is never read
 
 
 @dataclass(frozen=True)
@@ -312,6 +314,22 @@ def _end_value(value: Any) -> str:
     return re.sub(r"[^A-Za-z0-9_.:-]", "", re.sub(r"\s+", "_", text.strip()))[:60] or "-"
 
 
+def _clock_time(value: Any) -> str:
+    """A leg's time as the time of day only, and only for what is clearly a time: a written date and time, or an epoch number of 2023 to 2036 in seconds or milliseconds (no Indian number falls in either range)."""
+    if value is None or value == "":
+        return "-"
+    if isinstance(value, str):
+        found = re.fullmatch(r"\d{4}-\d\d-\d\d[ T](\d\d:\d\d:\d\d(?:\.\d{1,6})?)(?:Z|[+-]\d\d:?\d\d)?", value.strip())
+        if found:
+            return found.group(1)
+    with suppress(ValueError, TypeError, OverflowError):
+        number = float(value)
+        seconds = number / 1000 if 1.7e12 <= number <= 2.1e12 else number
+        if 1.7e9 <= seconds <= 2.1e9:
+            return datetime.fromtimestamp(seconds, UTC).strftime("%H:%M:%S.%f")[:12] + "Z"
+    return "OTHER"
+
+
 def _end_words(source: Any) -> str:
     return " ".join(f"{name}={_end_value(source(name))}" for name in END_FIELDS)
 
@@ -327,7 +345,8 @@ def _log_how_it_ended(event: str, body: dict[str, Any]) -> None:
         for n, leg in enumerate(legs[:MAX_LEGS] if isinstance(legs, list) else []):
             if isinstance(leg, dict):
                 names = re.sub(r"\d{7,}", "NUM", _shape(leg))[:300]
-                log.info("voicelink_call_leg event=%s n=%d fields=%s %s", event, n, names, _end_words(leg.get))
+                times = " ".join(f"{name}={_clock_time(leg.get(name))}" for name in LEG_TIMES)
+                log.info("voicelink_call_leg event=%s n=%d fields=%s %s type=%s %s", event, n, names, _end_words(leg.get), _end_value(leg.get("legType")), times)
     except Exception as exc:  # noqa: BLE001 - a diagnosis line only
         log.warning("voicelink_call_end unread %s", exc.__class__.__name__)
 

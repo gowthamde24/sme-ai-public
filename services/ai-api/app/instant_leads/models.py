@@ -27,6 +27,7 @@ class SourceOut(_Out):
     count_7d: int
     count_total: int
     last_at: datetime | None
+    pending_count: int = 0   # Facebook leads still being read; meta_ads and all only
 
 
 class QueueCounts(_Out):
