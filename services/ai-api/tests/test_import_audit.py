@@ -165,3 +165,15 @@ def test_a_lead_made_through_the_crm_api_cannot_claim_a_live_source(word: str) -
     assert ok.status_code == 201, ok.text
     changed = env.client.patch(f"{base}/leads/{ok.json()['id']}", json={"source": word}, headers=auth("a_sales"))
     assert changed.status_code == 422, (word, changed.text)
+
+
+def test_D_two_foreign_numbers_that_end_alike_are_two_people_not_a_duplicate() -> None:
+    """Gap 9: the assistant used to compare the LAST TEN DIGITS; the database compares the whole normalised number (app.phone_norm)."""
+    sheet = "Name,Mobile\nAnna,+44 7911 123456\nBill,+61 4911 123456\nChandra,98480 12345\nChandra again,+91 98480 12345\n"
+    client, _ = assistant_world()
+    from tests.test_import_v2 import preview_of
+
+    card = preview_of(client, sheet)
+    by_name = {r["cells"]["name"]["value"]: r for r in card["rows"]}
+    assert by_name["Bill"]["flags"]["duplicate_of"] is None and by_name["Anna"]["flags"]["duplicate_of"] is None, "different numbers: not duplicates"
+    assert by_name["Chandra again"]["flags"]["duplicate_of"] == {"lead_id": None, "name": "Chandra"}, "the same Indian number written two ways is one person"
