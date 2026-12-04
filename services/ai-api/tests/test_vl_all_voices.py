@@ -35,7 +35,7 @@ def test_one_default_per_language_and_gender_and_the_bulbul_defaults_of_the_firs
     for language in ("te", "en", "hi", "kn", "ta", "ml"):
         for gender in ("female", "male"):
             assert sum(v.default for v in CFG.voices_of(language, gender)) == 1, (language, gender)
-    assert {lang: CFG.default_for(lang).id for lang in ("te", "hi", "kn", "en")} == {"te": "te-bhavani", "hi": "hi-kavya", "kn": "kn-chaitra", "en": "en-janvi"}
+    assert {lang: CFG.default_for(lang).id for lang in ("te", "hi", "kn", "en")} == {"te": "te-bhavani", "hi": "hi-meera", "kn": "kn-chaitra", "en": "en-janvi"}
 
 
 def test_every_sarvam_voice_is_a_v4_flash_persona_of_its_language_with_a_cartesia_voice_of_the_same_language_and_gender_behind_it() -> None:

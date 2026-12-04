@@ -705,8 +705,8 @@
     "warm",
     "bright"
    ],
-   "recommended": false,
-   "default": false,
+   "recommended": true,
+   "default": true,
    "primary": {
     "engine": "cartesia",
     "model": "sonic-3.6",
@@ -1488,7 +1488,7 @@
     "warm"
    ],
    "recommended": true,
-   "default": true,
+   "default": false,
    "provider": "sarvam",
    "primary": {
     "engine": "sarvam_v4",
