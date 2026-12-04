@@ -44,7 +44,7 @@ def test_the_default_config_has_bulbul_v4_first_for_te_hi_kn_and_cartesia_first_
     assert set(cfg.languages) == set(VOICED_LANGUAGES) == set(CALL_LANGUAGES) - {"mr"}, "Marathi is a call language with no voice yet (job M1)"
     for lang in VOICED_LANGUAGES:
         v = cfg.for_language(lang)
-        if lang in ("hi", "kn"):   # owner, 21 Nov 2026: "We move to Bulbul v4": the Sarvam voice is the default, a Cartesia voice of the same language and gender is behind it (Telugu went to Bhavani on 1 Dec 2026)
+        if lang == "kn":   # owner, 21 Nov 2026: "We move to Bulbul v4": the Sarvam voice is the default, a Cartesia voice of the same language and gender is behind it (Telugu went to Bhavani on 1 Dec 2026, Hindi to Meera on 4 Dec 2026)
             assert v.primary.engine == "sarvam_v4" and v.primary.model == "bulbul:v4-flash" and v.primary.voice.endswith(("_conversation", "_conversational", "_customer", "_narration"))
             assert v.fallback.engine == "cartesia" and v.fallback.model == "sonic-3.6"
             continue
