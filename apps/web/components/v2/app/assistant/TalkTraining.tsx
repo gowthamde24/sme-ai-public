@@ -382,21 +382,24 @@ function Practice({ offered, t, doc, langNames, first, practice, voice, unsaved,
       ) : null}
       {end || full ? null : (
         <form
-          className="flex items-end gap-2"
+          className="flex flex-col"
           onSubmit={(e) => {
             e.preventDefault();
             send();
           }}
         >
-          <div className="block min-w-0 flex-1">
-            <span id="tt-practice-in" className={fieldLabel}>
-              {t("tt.practice.input")}
-            </span>
-            <DictInput voice="allow" aria-labelledby="tt-practice-in" lang={lang} value={text} maxLength={400} disabled={busy} onChange={(e) => setText(e.target.value)} className={fieldInput} />
+          <span id="tt-practice-in" className={fieldLabel}>
+            {t("tt.practice.input")}
+          </span>
+          {/* the box and the button are ONE row of the same height (the label sits above both) */}
+          <div className="flex items-stretch gap-2" data-part="practice-row">
+            <div className="block min-w-0 flex-1 [&>div]:h-full [&_input]:h-full [&_input]:min-h-14">
+              <DictInput voice="allow" aria-labelledby="tt-practice-in" lang={lang} value={text} maxLength={400} disabled={busy} onChange={(e) => setText(e.target.value)} className={fieldInput} />
+            </div>
+            <button type="submit" disabled={busy || text.trim() === ""} className={`${btnMain} shrink-0`}>
+              {busy ? t("tt.practice.sending") : t("tt.practice.send")}
+            </button>
           </div>
-          <button type="submit" disabled={busy || text.trim() === ""} className={btnMain}>
-            {busy ? t("tt.practice.sending") : t("tt.practice.send")}
-          </button>
         </form>
       )}
       {turns.length ? (

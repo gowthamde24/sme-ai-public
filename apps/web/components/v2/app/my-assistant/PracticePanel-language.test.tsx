@@ -44,6 +44,24 @@ describe("while a practice call runs", () => {
   });
 });
 
+describe("the typed practice row (owner, 5 Dec: the Send button sat lower than the box and was grey and small)", () => {
+  it("the box and Send are ONE row of the same height (the label is above both), and Send is the primary button", () => {
+    useTalkLive.mockReturnValue(idle);
+    draw({ practice: vi.fn() as never });
+    const row = document.querySelector('[data-part="practice-row"]') as HTMLElement;
+    expect(row.className).toContain("items-stretch");
+    const box = row.querySelector("textarea") as HTMLTextAreaElement;
+    const send = row.querySelector("button[type=submit]") as HTMLButtonElement;
+    expect(box.parentElement).toBe(row);
+    expect(send.parentElement).toBe(row);
+    expect(row.parentElement?.querySelector("label")).toBe(row.previousElementSibling);
+    expect(box.className).toContain("min-h-14"); // as tall as the 56 px primary button, so the two edges line up
+    expect(send.className).toContain("bg-brand");
+    expect(send.className).not.toContain("bg-surface");
+    expect(send).toHaveTextContent("Send");
+  });
+});
+
 describe("the typed practice box (owner, 30 Nov: it should grow with more lines)", () => {
   it("is a box of several lines: Shift+Enter makes a new line, Enter sends what is typed", async () => {
     useTalkLive.mockReturnValue(idle);
