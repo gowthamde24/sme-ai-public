@@ -8,4 +8,3 @@ summary: More (2)
 {label="More settings"}
 - [Call hours The days and hours calls may go out](/app/tenants/22222222-2222-2222-2222-222222222222/ai-team/training?section=rules)
 - [How long call text is kept Until you delete your workspace, or delete them after 30 to 365 days](/app/tenants/22222222-2222-2222-2222-222222222222/settings/calls/text-retention)
-[Back to Settings](/app/tenants/22222222-2222-2222-2222-222222222222/settings)

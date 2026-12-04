@@ -1,11 +1,13 @@
 import { NO_FRAME_DATA } from "@/components/v2/app/contract";
 import Link from "next/link";
 import { cache } from "react";
+import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 
 import { btnMain } from "@/components/v2/app/ui";
 import { ReadOnlyBanner } from "@/components/v2/app/readonly/ReadOnlyBanner";
 import { ReadOnlyScope } from "@/components/v2/app/readonly/ReadOnlyScope";
+import { BackTop } from "@/components/v2/app/back/BackTop";
 import { ModuleGate } from "@/components/v2/app/frame-store";
 import { ProblemView } from "@/components/v2/app/robust/ProblemView";
 import type { Availability } from "@/components/v2/app/today/ask/ask-types";
@@ -84,6 +86,9 @@ export default async function TenantLayout({ children, params }: LayoutProps<"/a
   mark("tenant_layout_done");
   if (asked !== null && video && !asked.stage) redirect(videoHref(tenantId));
   const data = video ? { ...read, live: false } : read;
+  const rawPath = (await headers()).get("x-sme-path");
+  const backPath = rawPath && rawPath.startsWith(`/app/tenants/${tenantId}`) ? rawPath.slice(`/app/tenants/${tenantId}`.length) || "/" : null;
+  const backWords = Object.fromEntries(Object.entries(dict).filter(([k]) => k.startsWith("bk.")));
   const turnOn = canTurnOn ? turnOnAssistantAction.bind(null, tenantId) : null;
   const askWords = Object.fromEntries(ASK_WORD_KEYS.map((k) => [k, t(k)]));
   // the suggestion chips of the screens, in the person's language and for the business type (`ask.chip.quotes@programmes`)
@@ -106,6 +111,8 @@ export default async function TenantLayout({ children, params }: LayoutProps<"/a
       {topupBanner}
       {/* ONE conversation for the workspace (job DQ part 0): Today's card and the floating panel of the other screens read the same thread */}
       <AskProvider lang={lang} base={`/app/tenants/${tenantId}`} words={askWords} chipWords={chipWords} availability={availability} voice={voice} readOnly={access.readOnly} doIt={voice ? null : doIt} turnOn={turnOn}>
+        {/* the way back, at the top of a sub-page (one pattern: lib/nav/back-parent.ts names the pages; the path is the proxy's header) */}
+        <BackTop path={backPath} base={`/app/tenants/${tenantId}`} words={backWords} />
         {/* a server with no pack routes gives no pack: the product as it always was, every page on */}
         {data.pack ? (
           <ModuleGate modules={data.pack.modules} fallback={<ProblemView kind={403} variant="module" labels={labels} homeHref={`/app/tenants/${tenantId}`} />}>

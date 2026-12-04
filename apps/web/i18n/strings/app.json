@@ -156746,5 +156746,324 @@
    "hi": "draft",
    "kn": "draft"
   }
+ },
+ "bk.aria": {
+  "en": "Back",
+  "te": "వెనక్కి",
+  "hi": "वापस",
+  "kn": "ಹಿಂದಕ್ಕೆ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "bk.to": {
+  "en": "Back to {name}",
+  "te": "{name} కి వెనక్కి",
+  "hi": "{name} पर वापस जाएँ",
+  "kn": "{name} ಗೆ ಹಿಂದಿರುಗಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "bk.n.settings": {
+  "en": "Settings",
+  "te": "సెట్టింగ్స్",
+  "hi": "सेटिंग्स",
+  "kn": "ಸೆಟ್ಟಿಂಗ್ಸ್",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "bk.n.calls_settings": {
+  "en": "Call settings",
+  "te": "కాల్ సెట్టింగ్స్",
+  "hi": "कॉल सेटिंग्स",
+  "kn": "ಕರೆ ಸೆಟ್ಟಿಂಗ್ಸ್",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "bk.n.admissions": {
+  "en": "Admissions",
+  "te": "అడ్మిషన్లు",
+  "hi": "एडमिशन",
+  "kn": "ಅಡ್ಮಿಷನ್",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "bk.n.announcements": {
+  "en": "Announcements",
+  "te": "ప్రకటనలు",
+  "hi": "घोषणाएँ",
+  "kn": "ಪ್ರಕಟಣೆಗಳು",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "bk.n.billing": {
+  "en": "Billing",
+  "te": "బిల్లింగ్",
+  "hi": "बिलिंग",
+  "kn": "ಬಿಲ್ಲಿಂಗ್",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "bk.n.calls": {
+  "en": "Calls",
+  "te": "కాల్స్",
+  "hi": "कॉल",
+  "kn": "ಕರೆಗಳು",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "bk.n.campaigns": {
+  "en": "Campaigns",
+  "te": "క్యాంపెయిన్లు",
+  "hi": "कैंपेन",
+  "kn": "ಕ್ಯಾಂಪೇನ್‌ಗಳು",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "bk.n.campaign": {
+  "en": "Campaign",
+  "te": "క్యాంపెయిన్",
+  "hi": "कैंपेन",
+  "kn": "ಕ್ಯಾಂಪೇನ್",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "bk.n.chats": {
+  "en": "Conversations",
+  "te": "చాట్లు",
+  "hi": "चैट",
+  "kn": "ಚಾಟ್‌ಗಳು",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "bk.n.customers": {
+  "en": "Customers",
+  "te": "కస్టమర్లు",
+  "hi": "कस्टमर",
+  "kn": "ಕಸ್ಟಮರ್‌ಗಳು",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "bk.n.dues": {
+  "en": "Dues",
+  "te": "బాకీలు",
+  "hi": "बकाया",
+  "kn": "ಬಾಕಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "bk.n.employees": {
+  "en": "AI employees",
+  "te": "AI ఉద్యోగులు",
+  "hi": "AI कर्मचारी",
+  "kn": "AI ಉದ್ಯೋಗಿಗಳು",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "bk.n.fees": {
+  "en": "Fees",
+  "te": "ఫీజులు",
+  "hi": "फीस",
+  "kn": "ಶುಲ್ಕ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "bk.n.help": {
+  "en": "Help",
+  "te": "సహాయం",
+  "hi": "मदद",
+  "kn": "ಸಹಾಯ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "bk.n.instant": {
+  "en": "Instant leads",
+  "te": "ఇన్‌స్టంట్ లీడ్స్",
+  "hi": "इंस्टेंट लीड",
+  "kn": "ಇನ್‌ಸ್ಟಂಟ್ ಲೀಡ್",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "bk.n.channels": {
+  "en": "Phone numbers and channels",
+  "te": "ఫోన్ నంబర్లు, ఛానెల్స్",
+  "hi": "फ़ोन नंबर और चैनल",
+  "kn": "ಫೋನ್ ನಂಬರ್‌ಗಳು ಮತ್ತು ಚಾನೆಲ್‌ಗಳು",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "bk.n.jobs": {
+  "en": "AI Team",
+  "te": "AI టీమ్",
+  "hi": "AI टीम",
+  "kn": "AI ತಂಡ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "bk.n.office": {
+  "en": "Office",
+  "te": "ఆఫీస్",
+  "hi": "ऑफिस",
+  "kn": "ಆಫೀಸ್",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "bk.n.orders": {
+  "en": "Orders",
+  "te": "ఆర్డర్లు",
+  "hi": "ऑर्डर",
+  "kn": "ಆರ್ಡರ್",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "bk.n.trip": {
+  "en": "Trip",
+  "te": "ట్రిప్",
+  "hi": "ट्रिप",
+  "kn": "ಟ್ರಿಪ್",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "bk.n.products": {
+  "en": "Products",
+  "te": "ప్రొడక్ట్స్",
+  "hi": "प्रोडक्ट",
+  "kn": "ಪ್ರಾಡಕ್ಟ್",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "bk.n.quote": {
+  "en": "Quote",
+  "te": "కోట్",
+  "hi": "कोट",
+  "kn": "ಕೋಟ್",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "bk.n.report": {
+  "en": "Reports",
+  "te": "రిపోర్ట్స్",
+  "hi": "रिपोर्ट",
+  "kn": "ರಿಪೋರ್ಟ್‌ಗಳು",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "bk.n.students": {
+  "en": "Students",
+  "te": "విద్యార్థులు",
+  "hi": "छात्र",
+  "kn": "ವಿದ್ಯಾರ್ಥಿಗಳು",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "bk.n.student": {
+  "en": "Student",
+  "te": "విద్యార్థి",
+  "hi": "छात्र",
+  "kn": "ವಿದ್ಯಾರ್ಥಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "bk.n.sell": {
+  "en": "What you sell",
+  "te": "మీరు అమ్మేవి",
+  "hi": "आप जो बेचते हैं",
+  "kn": "ನೀವು ಮಾರುವುದು",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "bk.n.list": {
+  "en": "List",
+  "te": "లిస్ట్",
+  "hi": "लिस्ट",
+  "kn": "ಲಿಸ್ಟ್",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
  }
 }

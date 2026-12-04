@@ -1,9 +1,8 @@
-import Link from "next/link";
 import type { Metadata } from "next";
 
 import { PageTop } from "@/components/v2/app/parts";
 import { GroupPage, ValueRows, type ValueRow } from "@/components/v2/app/settings-groups/SettingsRows";
-import { link, pageMain } from "@/components/v2/app/ui";
+import { pageMain } from "@/components/v2/app/ui";
 import { BRAND_NAME } from "@/design/brand";
 import { CALL_LANG_NAMES, type CallLang } from "@/lib/assistant/types";
 import { requireUser } from "@/lib/auth/session";
@@ -33,7 +32,7 @@ export default async function AccountGroup({ params }: PageProps<"/app/tenants/[
   return (
     <main className={pageMain} lang={lang}>
       <PageTop title={words["sg.g.account"] ?? "Account and safety"} />
-      <GroupPage words={words} promise={words["sg.p.account"] ?? ""} lead={<ValueRows rows={rows} label={t("sg.v.values")} unread={t("sg.v.unread")} />} rows={[]} more={more} back={<Link href={`${base}/settings`} className={link}>{words["sg.back"]}</Link>} />
+      <GroupPage words={words} promise={words["sg.p.account"] ?? ""} lead={<ValueRows rows={rows} label={t("sg.v.values")} unread={t("sg.v.unread")} />} rows={[]} more={more} />
     </main>
   );
 }
