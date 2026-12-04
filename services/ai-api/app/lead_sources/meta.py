@@ -158,20 +158,6 @@ def ticked_words_of(boxes: dict[str, str], answers: list[tuple[str, bool]]) -> s
     return " ".join(words for key, words in boxes.items() if key in ticked)[:TICKED_TEXT_MAX] or None
 
 
-def ticked_keys_of(graph_lead: object) -> list[str]:
-    """The keys of the boxes the person ticked."""
-    answers = graph_lead.get("custom_disclaimer_responses") if isinstance(graph_lead, dict) else None
-    return [str(a.get("checkbox_key") or "")[:60] for a in (answers if isinstance(answers, list) else [])[:10] if isinstance(a, dict) and str(a.get("is_checked")).strip().lower() in ("1", "true")]
-
-
-def box_texts_of(form: object) -> dict[str, str]:
-    """Each box's own words, by its key."""
-    legal = form.get("legal_content") if isinstance(form, dict) else None
-    disclaimer = legal.get("custom_disclaimer") if isinstance(legal, dict) else None
-    boxes = disclaimer.get("checkboxes") if isinstance(disclaimer, dict) else None
-    return {str(b.get("key") or "")[:60]: " ".join(str(b["text"]).split())[:300] for b in (boxes if isinstance(boxes, list) else [])[:10] if isinstance(b, dict) and isinstance(b.get("text"), str)}
-
-
 def disclaimer_text_of(form: object) -> str | None:
     """The wording a form showed, from `legal_content.custom_disclaimer` (title, text, each checkbox's label), at most 800 characters; never a person's answer."""
     legal = form.get("legal_content") if isinstance(form, dict) else None

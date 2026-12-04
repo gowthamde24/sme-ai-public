@@ -169,14 +169,6 @@ class MetaLeadsService:
         status = self.repo.status(token, tenant_id)
         return bool(status.get("page_id") or status.get("signin"))
 
-    def allows(self, tenant_id: uuid.UUID) -> bool:
-        return meta_gate.allows(self.allowed, tenant_id)
-
-    def holds(self, token: str, tenant_id: uuid.UUID) -> bool:
-        """Does this workspace hold a Page or a sign-in? Asked with the person's own token (Owner or Admin: the database checks)."""
-        status = self.repo.status(token, tenant_id)
-        return bool(status.get("page_id") or status.get("signin"))
-
     def bind(self, arrivals: Arrivals) -> MetaLeadsService:
         """Connect receiving to the lead sources (how a row is cleaned, what runs when it has arrived)."""
         self.inbox = MetaLeadsInbox(self.repo, self.graph, self.secrets, arrivals, allows=self.allows)
@@ -560,11 +552,6 @@ class MetaLeadsService:
         self.check_health(worker_token)
         if self.instagram is not None:
             self.instagram.check_health(worker_token)
-
-    def sweep_for(self, token: str) -> int:
-        """The API's side of the worker's request: delete what the DATABASE says must go. The database tells only the registered worker account (any other sign-in is refused there, before
-        anything is read or deleted)."""
-        return self.clean_secrets(token, limit=CLEAN_NOW)
 
     def sweep_for(self, token: str) -> int:
         """The API's side of the worker's request: delete what the DATABASE says must go. The database tells only the registered worker account (any other sign-in is refused there, before
