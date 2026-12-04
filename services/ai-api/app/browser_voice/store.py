@@ -11,6 +11,7 @@ from app.rpc_base import RpcClient
 class UsageStore(Protocol):
     def get(self, token: str, tenant_id: uuid.UUID) -> dict[str, Any]: ...
     def add(self, token: str, tenant_id: uuid.UUID, seconds: int, chars: int, sessions: int) -> dict[str, Any]: ...
+    def month(self, token: str, tenant_id: uuid.UUID) -> dict[str, Any]: ...
 
 
 class PostgrestUsageStore:
@@ -22,3 +23,7 @@ class PostgrestUsageStore:
 
     def add(self, token: str, tenant_id: uuid.UUID, seconds: int, chars: int, sessions: int) -> dict[str, Any]:
         return self._rpc.object(token, "browser_voice_usage_add", {"p_tenant_id": str(tenant_id), "p_seconds": seconds, "p_chars": chars, "p_sessions": sessions})
+
+    def month(self, token: str, tenant_id: uuid.UUID) -> dict[str, Any]:
+        """The month so far, {month_start, seconds, days_counted} (migration 20261231997000; read only). Without that migration the database has no such function and this raises: the caller treats it as 'not tracked'."""
+        return self._rpc.object(token, "browser_voice_usage_month", {"p_tenant_id": str(tenant_id)})

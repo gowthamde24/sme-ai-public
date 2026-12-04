@@ -90,6 +90,16 @@ def _ledger(runtime: Runtime, ctx: TenantContext) -> tuple[int | None, int | Non
     return max(0, limit - int(bv.ledger.seconds_left(ctx.tenant.id))), limit
 
 
+def _ledger_month(runtime: Runtime, ctx: TenantContext) -> int | None:
+    """Seconds of the month so far (migration 20261231997000). A database without that function answers an error: the caller says 'not tracked'."""
+    bv = runtime.browser_voice
+    if bv is None or bv.ledger._store is None:
+        return None
+    answer = bv.ledger._store.month(ctx.principal.token, ctx.tenant.id)
+    seconds = answer.get("seconds") if isinstance(answer, dict) else None
+    return seconds if isinstance(seconds, int) and not isinstance(seconds, bool) else None
+
+
 def _ai_percent(repo: Any, token: str, tenant: Any) -> dict[str, Any]:
     return today_service.shape_ai_usage_percent(repo.ai_usage_percent(token, tenant)).model_dump()
 
@@ -109,11 +119,12 @@ def usage_overview(ctx: Manager, runtime: RuntimeDep, days: Annotated[int, Query
     percent = _safe("ai", _ai_percent, today_repo, token, tenant) if today_repo is not None else None
     spent = _safe("ai_today", _ai_today, today_repo, token, tenant) if today_repo is not None else None
     used, limit = _safe("ledger", _ledger, runtime, ctx) or (None, None)
+    month = _safe("ledger_month", _ledger_month, runtime, ctx)
     notes = _safe("voice_notes", notes_repo.usage, token, tenant) if notes_repo is not None else None
     thirty = _safe("calls", insights.usage_by_employee, token, tenant, 30) if insights is not None else None
     team = thirty if days == 30 else (_safe("team", insights.usage_by_employee, token, tenant, days) if insights is not None else None)
     return {
-        "ai": shape.ai_section(_plain(percent), _plain(spent)), "talking": shape.talking_section(used, limit, _plain(notes)),
+        "ai": shape.ai_section(_plain(percent), _plain(spent)), "talking": shape.talking_section(used, limit, _plain(notes), month),
         "calls": shape.calls_section(_plain(thirty)), "team": shape.team_section(_plain(team), days),
     }
 

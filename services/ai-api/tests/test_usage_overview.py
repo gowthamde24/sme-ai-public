@@ -36,6 +36,14 @@ def test_talking_minutes_add_the_ledger_and_the_voice_notes_and_the_month_is_not
     assert shape.talking_section(None, None, {"today_seconds": 60, "month_seconds": 60})["today_minutes"] is None, "voice notes alone are not the day's talking time"
 
 
+def test_the_month_of_talking_is_both_halves_or_none() -> None:
+    both = shape.talking_section(600, 3600, {"today_seconds": 0, "month_seconds": 600}, 3000)
+    assert both["month_minutes"] == 60.0 and both["reason"] is None, "Live talk and typing (50) plus voice notes (10)"
+    assert shape.talking_section(600, 3600, {"today_seconds": 0, "month_seconds": 600}, None)["month_minutes"] is None
+    assert shape.talking_section(600, 3600, None, 3000)["month_minutes"] is None, "a month without the voice notes' half would be a made-up total"
+    assert shape.talking_section(600, 3600, {"today_seconds": 0, "month_seconds": 0}, 0)["month_minutes"] == 0.0, "a real zero is a zero"
+
+
 def test_calls_sum_the_team_and_a_missing_source_is_none() -> None:
     assert shape.calls_section(None) == {"last_30_days_minutes": None, "reason": "unavailable"}
     assert shape.calls_section({"employees": [{"minutes": 10.5}, {"minutes": 4}, {"minutes": None}]}) == {"last_30_days_minutes": 14.5, "reason": None}
@@ -75,8 +83,10 @@ class Notes:
 
 
 class Ledger:
-    _store = object()
     limits = SimpleNamespace(day_seconds=3600)
+
+    def __init__(self, store: Any = None) -> None:
+        self._store = store if store is not None else object()
 
     def sync(self, tenant: Any, token: str) -> None:
         return None
@@ -85,11 +95,21 @@ class Ledger:
         return 3000.0
 
 
-def world(*, on: bool = True, insights: Any = None, ledger: bool = True) -> Any:
+class MonthStore:
+    def __init__(self, answer: Any) -> None:
+        self.answer = answer
+
+    def month(self, token: str, tenant: Any) -> dict[str, Any]:
+        if isinstance(self.answer, Exception):
+            raise self.answer
+        return self.answer  # type: ignore[no-any-return]
+
+
+def world(*, on: bool = True, insights: Any = None, ledger: bool = True, store: Any = None) -> Any:
     client, _ = make_client()
     rt = client.app.state.runtime  # type: ignore[attr-defined]
     client.app.state.runtime = dataclasses.replace(  # type: ignore[attr-defined]
-        rt, usage_overview=on, today=Today(), insights=insights if insights is not None else Insights(), voice_notes=Notes(), browser_voice=SimpleNamespace(ledger=Ledger()) if ledger else None)
+        rt, usage_overview=on, today=Today(), insights=insights if insights is not None else Insights(), voice_notes=Notes(), browser_voice=SimpleNamespace(ledger=Ledger(store)) if ledger else None)
     return client
 
 
@@ -127,3 +147,10 @@ def test_off_is_a_404_and_only_owner_or_admin_may_read_it() -> None:
     assert c.get(URL).status_code == 401
     assert c.get(URL, headers=auth("a_viewer")).status_code == 403 and c.get(URL, headers=auth("a_sales")).status_code == 403
     assert c.get(URL, headers=auth("a_admin")).status_code == 200
+
+
+def test_the_month_comes_from_the_new_read_and_a_database_without_it_says_not_tracked() -> None:
+    with_month = world(store=MonthStore({"month_start": "2026-12-01", "seconds": 3000, "days_counted": 5})).get(URL, headers=auth("a_owner")).json()["talking"]
+    assert with_month["month_minutes"] == 60.0 and with_month["reason"] is None and with_month["voice_notes_month_minutes"] == 10.0
+    without = world(store=MonthStore(RuntimeError("function does not exist"))).get(URL, headers=auth("a_owner")).json()["talking"]
+    assert without["month_minutes"] is None and without["reason"] == "not_tracked" and without["today_minutes"] == 11.0
