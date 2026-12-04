@@ -49,8 +49,8 @@ describe("/privacy and /terms (job BH)", () => {
     expect(screen.getByRole("heading", { level: 1, name: title })).toHaveAttribute("lang", "en");
     expect(screen.queryByRole("note")).toBeNull();
     expect(document.body.textContent).toContain(`Version ${LEGAL_VERSION}`);
-    expect(LEGAL_UPDATED).toBe("2026-11-30");
-    expect(document.body.textContent).toContain("Last updated: 30 November 2026");
+    expect(LEGAL_UPDATED).toBe("2026-12-02");
+    expect(document.body.textContent).toContain("Last updated: 2 December 2026");
     expect(document.body.textContent).not.toMatch(/pending legal review|\[EFFECTIVE DATE\]|\[CONFIRM|\[LEGAL REVIEW/);
   });
   it("the draft banner comes back, in English, when the flag is switched on again, and nothing else changes", async () => {
