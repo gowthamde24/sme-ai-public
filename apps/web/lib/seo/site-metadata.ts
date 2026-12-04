@@ -9,7 +9,7 @@ import { articleBySlug, articleKeys, pubVars } from "@/lib/public/data";
 import { SITE_PACKS, textIn } from "@/lib/site/packs";
 import { sitePath, type SiteTarget } from "@/lib/site/paths";
 
-import { LANDING_LANGS, OG_SIZE, SITE_LIVE, ogImagePath, ogImagePathForSlug } from "./site";
+import { OG_SIZE, PUBLIC_LANGS, SITE_LIVE, ogImagePath, ogImagePathForSlug } from "./site";
 
 const LOCALE: Record<SiteLang, string> = { en: "en_IN", te: "te_IN", hi: "hi_IN", kn: "kn_IN", ta: "ta_IN" };
 const HREFLANG: Record<SiteLang, string> = { en: "en-IN", te: "te-IN", hi: "hi-IN", kn: "kn-IN", ta: "ta-IN" };
@@ -49,9 +49,10 @@ export function siteMetadata(lang: SiteLang, target: SiteTarget, canonical: stri
     description,
     alternates: {
       canonical,
-      languages: { ...Object.fromEntries(LANDING_LANGS.map((l) => [HREFLANG[l], sitePath(l, target)])), "x-default": sitePath("en", target) },
+      languages: { ...Object.fromEntries(PUBLIC_LANGS.map((l) => [HREFLANG[l], sitePath(l, target)])), "x-default": sitePath("en", target) },
     },
-    robots: index ? { index: true, follow: true } : { index: false, follow: false },
+    // Tamil pages stay reachable but are never indexed until they are finished (owner, 5 Dec 2026)
+    robots: index && lang !== "ta" ? { index: true, follow: true } : { index: false, follow: false },
     openGraph: { type: "website", siteName: BRAND_NAME, title, description, url: canonical, locale: LOCALE[lang], images: [img] },
     twitter: { card: "summary_large_image", title, description, images: [img.url] },
   };

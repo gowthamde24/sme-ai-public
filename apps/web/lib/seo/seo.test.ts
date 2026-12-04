@@ -9,7 +9,7 @@ import sitemap from "@/app/sitemap";
 import { SITE_PACKS } from "@/lib/site/packs";
 import { allTargets } from "@/lib/site/routes";
 import { sitePath } from "@/lib/site/paths";
-import { LANDING_LANGS, OG_SIZE, SITE_LIVE, isRouteLang, landingPath, ogImagePath, ogImagePathForSlug } from "./site";
+import { LANDING_LANGS, OG_SIZE, PUBLIC_LANGS, SITE_LIVE, isRouteLang, landingPath, ogImagePath, ogImagePathForSlug } from "./site";
 
 const WEB = path.resolve(import.meta.dirname, "../..");
 const pngSize = (rel: string) => {
@@ -56,18 +56,20 @@ describe("SEO with the launch switch on", () => {
     expect(live.SITE_URL).toBe("https://shop.example"); // the sign-in redirect
     expect(live.PUBLIC_URL).toBe("https://stack19.com");
     const rule = Array.isArray(r.rules) ? r.rules[0] : r.rules;
-    expect(rule.allow).toEqual(expect.arrayContaining(["/", "/te", "/hi", "/kn", "/ta"]));
+    expect(rule.allow).toEqual(expect.arrayContaining(["/", "/te", "/hi", "/kn"]));
+    expect(rule.allow).not.toContain("/ta"); // Tamil is not offered or listed until it is finished (owner, 5 Dec 2026)
     expect(rule.disallow).toEqual(expect.arrayContaining(["/app", "/auth", "/api", "/login", "/signup"]));
     expect(r.sitemap).toBe("https://stack19.com/sitemap.xml");
     expect(r.host).toBe("https://stack19.com");
     expect(rule.allow).toEqual(expect.arrayContaining(["/privacy", "/terms", "/data-deletion"]));
     const urls = s.map((e) => e.url);
     // every page of the site in every language, then the three legal pages
-    const expected = allTargets().flatMap((t) => LANDING_LANGS.map((l) => `https://stack19.com${sitePath(l, t) === "/" ? "/" : sitePath(l, t)}`));
+    const expected = allTargets().flatMap((t) => PUBLIC_LANGS.map((l) => `https://stack19.com${sitePath(l, t) === "/" ? "/" : sitePath(l, t)}`));
     expect(urls).toEqual([...expected, "https://stack19.com/privacy", "https://stack19.com/terms", "https://stack19.com/data-deletion", "https://stack19.com/acceptable-use/policy"]);
-    expect(urls).toEqual(expect.arrayContaining(["https://stack19.com/pricing", "https://stack19.com/te/pricing", "https://stack19.com/hi/construction", "https://stack19.com/kn/education", "https://stack19.com/ta/pricing", "https://stack19.com/textiles"]));
+    expect(urls.some((u) => /\/ta(\/|$)/.test(u))).toBe(false); // Tamil is not listed until it is finished
+    expect(urls).toEqual(expect.arrayContaining(["https://stack19.com/pricing", "https://stack19.com/te/pricing", "https://stack19.com/hi/construction", "https://stack19.com/kn/education", "https://stack19.com/textiles"]));
     expect(new Set(urls).size).toBe(urls.length);
-    for (const e of s.filter((x) => x.url.includes("/pricing"))) expect(Object.keys(e.alternates?.languages ?? {}).sort()).toEqual(["en-IN", "hi-IN", "kn-IN", "ta-IN", "te-IN"]);
+    for (const e of s.filter((x) => x.url.includes("/pricing"))) expect(Object.keys(e.alternates?.languages ?? {}).sort()).toEqual(["en-IN", "hi-IN", "kn-IN", "te-IN"]);
     expect(s.find((e) => e.url === "https://stack19.com/te/pricing")?.alternates?.languages).toMatchObject({ "en-IN": "https://stack19.com/pricing", "kn-IN": "https://stack19.com/kn/pricing" });
     expect(s[0].alternates?.languages).toMatchObject({ "te-IN": "https://stack19.com/te", "en-IN": "https://stack19.com/" });
   });
