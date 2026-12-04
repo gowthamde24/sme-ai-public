@@ -78,7 +78,7 @@ def test_the_catalogue_has_native_voices_of_both_genders_in_all_six_languages_wi
             assert [c.default for c in group].count(True) == 1 and group[0].default, "the default comes first"
             assert 1 <= sum(c.recommended for c in group if c.listed) <= 4, (lang, gender)   # (the best three by a round trip, plus the Bulbul default of te and hi)
             assert cfg.default_for(lang, gender).id == group[0].id
-    assert {lang: cfg.default_for(lang).name for lang in CALL_LANGUAGES[:4]} == {"te": "Bhavani", "en": "Janvi", "hi": "Kavya", "kn": "Chaitra"}, "owner: Bulbul v4 is the default for hi and kn (21 Nov 2026), Bhavani for te (1 Dec 2026); English stays Cartesia"
+    assert {lang: cfg.default_for(lang).name for lang in CALL_LANGUAGES[:4]} == {"te": "Bhavani", "en": "Janvi", "hi": "Meera", "kn": "Chaitra"}, "owner: Bulbul v4 is the default for hi and kn (21 Nov 2026), Bhavani for te (1 Dec 2026); English stays Cartesia"
     assert cfg.catalogue["kn-prakash"].gender == "male"
     for c in cfg.catalogue.values():
         assert c.id.startswith(f"{c.language}-") and {c.voices.primary.engine, c.voices.fallback.engine} == {"cartesia", "sarvam_v4"} and 0 < len(c.label) <= 20, "one engine first, the OTHER one behind it (either direction)"
@@ -204,13 +204,23 @@ def test_an_id_that_is_not_a_catalogue_voice_of_that_language_is_refused_and_not
     assert not repo.calls and repo.choices == {}
 
 
+def test_meera_is_the_hindi_woman_default_and_comes_first_while_shreya_stays_selectable() -> None:
+    cfg = default_config()
+    women = cfg.voices_of("hi", "female", listed_only=True)
+    assert women[0].id == "hi-meera" and women[0].default and women[0].recommended, "owner, 4 Dec 2026: Meera is the default and recommended Hindi woman voice"
+    assert [c.id for c in women if c.default] == ["hi-meera"], "one default only"
+    shreya = cfg.catalogue["hi-shreya_conversational"]
+    assert shreya.listed and not shreya.default and not shreya.recommended, "Shreya stays in the list, chosen by hand, without the recommendation"
+    assert cfg.catalogue["hi-kavya"].listed and not cfg.catalogue["hi-kavya"].default, "Kavya stays selectable"
+
+
 def test_null_goes_back_to_the_default() -> None:
     client, repo = world()
     h = auth("a_owner")
     client.put(f"{BASE}/voices", json={"language": "hi", "voice_id": "hi-sanya"}, headers=h)
     r = client.put(f"{BASE}/voices", json={"language": "hi", "voice_id": None}, headers=h)
     hi = r.json()["languages"][2]
-    assert hi["chosen_id"] is None and hi["active_id"] == "hi-kavya" and repo.calls[-1] == ("hi", None)
+    assert hi["chosen_id"] is None and hi["active_id"] == "hi-meera" and repo.calls[-1] == ("hi", None)
 
 
 def test_the_gender_flips_the_workspace_clears_the_choices_and_a_voice_of_the_other_gender_is_refused() -> None:
