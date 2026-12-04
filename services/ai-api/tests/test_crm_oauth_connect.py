@@ -16,7 +16,7 @@ from pydantic import SecretStr
 from app.config import Settings
 from app.crm_push.adapters.base import Outcome
 from app.crm_push.adapters.oauth import ZohoCrm
-from app.crm_push.oauth_connect import OAuthConnect, Signer, ZohoProvider
+from app.crm_push.oauth_connect import OAuthConnect, SalesforceProvider, Signer, ZohoProvider
 from app.crm_push.registry import build_registry, describe
 from app.crm_push.service import CrmPush, read_creds
 from app.crm_push.wiring import _oauth
@@ -239,3 +239,89 @@ def test_the_parked_grant_is_what_the_zoho_adapter_expects_and_a_push_works_with
                     (r"POST https://www\.zohoapis\.in/crm/v6/Leads/upsert", ok({"data": [{"code": "SUCCESS", "action": "insert", "details": {"id": "99"}}]})))
     out = ZohoCrm("1000.CLIENTID", "client-secret-0123456789").push(zoho, creds, {}, {"name": "Last_Name", "phone": "Phone"}, call_record(outcome=""))
     assert isinstance(out, Outcome) and out.ok and out.word in ("created", "noted")
+
+
+# ============================================================================ Salesforce (the same flow, with PKCE and a sandbox choice)
+SF_REFRESH = "5Aep861.sf-refresh-token-0123456789"
+SF_GRANT = {"access_token": "00Dxx!AQ.access", "refresh_token": SF_REFRESH, "instance_url": "https://acme.my.salesforce.com", "id": "https://login.salesforce.com/id/00D/005", "token_type": "Bearer", "issued_at": "1800000000000"}
+SF_CALLBACK = "/v1/integrations/crm/salesforce/callback"
+
+
+def sf_world(*, grant: Any = None) -> tuple[Any, FakeRepo, FakeSecretStore, FakeHttp, OAuthConnect, Clock]:
+    clock = Clock()
+    repo, store = FakeRepo(), FakeSecretStore()
+    http = FakeHttp((r"POST https://(login|test)\.salesforce\.com/services/oauth2/token", ok(SF_GRANT if grant is None else grant)))
+    settings = Settings(crm_push_salesforce_client_id="3MVG9.CLIENTID", crm_push_salesforce_client_secret=SecretStr("sf-client-secret-0123456789"))
+    service = CrmPush(repo, store, build_registry(settings), http=http)
+    oauth = OAuthConnect(store, Signer(KEY, clock=clock), {"salesforce": SalesforceProvider("3MVG9.CLIENTID", "sf-client-secret-0123456789")}, http, redirect_base="https://api.example.test", web_base=WEB, clock=clock)
+    service.oauth = oauth
+    client, _ = make_client(crm_push=service)
+    return client, repo, store, http, oauth, clock
+
+
+def sf_start(client: Any, body: Any = None) -> Any:
+    return client.post(f"{BASE}/salesforce/connect/start", json=body, headers=auth("a_owner")) if body is not None else client.post(f"{BASE}/salesforce/connect/start", headers=auth("a_owner"))
+
+
+def test_the_salesforce_card_is_connectable_once_our_app_is_registered() -> None:
+    assert describe(build_registry(Settings())["salesforce"], None)["state"] == "needs_setup"
+    card = describe(build_registry(Settings(crm_push_salesforce_client_id="3MVG9.CLIENTID", crm_push_salesforce_client_secret=SecretStr("sf-client-secret-0123456789")))["salesforce"], None)
+    assert card["state"] == "not_connected" and card["oauth"] == {"start": True} and "sf-client-secret" not in json.dumps(card)
+
+
+def test_salesforce_start_gives_the_login_address_with_pkce_and_a_sandbox_choice() -> None:
+    client, _, _, _, oauth, _ = sf_world()
+    for body, host in ((None, "login.salesforce.com"), ({}, "login.salesforce.com"), ({"variant": "sandbox"}, "test.salesforce.com")):
+        got = sf_start(client, body)
+        assert got.status_code == 200, (body, got.text)
+        url = urlsplit(got.json()["authorize_url"])
+        q = {k: v[0] for k, v in parse_qs(url.query).items()}
+        assert (url.netloc, url.path) == (host, "/services/oauth2/authorize") and q["scope"] == "api refresh_token" and q["response_type"] == "code" and q["client_id"] == "3MVG9.CLIENTID"
+        assert q["code_challenge_method"] == "S256" and len(q["code_challenge"]) == 43 and q["redirect_uri"] == "https://api.example.test/v1/integrations/crm/salesforce/callback" and "sf-client-secret" not in got.text
+        assert (parsed := oauth.signer.verify(q["state"])) is not None and parsed.kind == ("salesforce:sandbox" if body == {"variant": "sandbox"} else "salesforce")
+    assert sf_start(client, {"variant": "production"}).status_code == 422, "only the offered words"
+    assert sf_start(client, {"variant": "Sandbox"}).status_code == 422 and sf_start(client, {"extra": 1}).status_code == 422
+
+
+def test_salesforce_callback_exchanges_with_the_verifier_at_the_right_login_host_and_the_ticket_saves_the_grant() -> None:
+    for body, host in ((None, "login.salesforce.com"), ({"variant": "sandbox"}, "test.salesforce.com")):
+        client, repo, store, http, oauth, _ = sf_world()
+        q = {k: v[0] for k, v in parse_qs(urlsplit(sf_start(client, body).json()["authorize_url"]).query).items()}
+        got = client.get(SF_CALLBACK, params={"code": "aPrx.code", "state": q["state"]}, follow_redirects=False)
+        assert got.status_code == 303 and SF_REFRESH not in got.headers["location"]
+        ticket = {k: v[0] for k, v in parse_qs(urlsplit(got.headers["location"]).query).items()}
+        assert ticket["crm"] == "salesforce" and ticket["result"] == "ready"
+        call = http.seen("services/oauth2/token")[0]
+        assert call["url"] == f"https://{host}/services/oauth2/token" and call["form"]["grant_type"] == "authorization_code" and call["form"]["code"] == "aPrx.code"
+        assert call["form"]["code_verifier"] == oauth.signer.code_verifier(uuid.UUID(ticket["ticket"])), "the PKCE verifier is made again from the state, never stored"
+        saved = client.put(f"{BASE}/salesforce", json={"credentials": {"ticket": ticket["ticket"]}}, headers=auth("a_owner"))
+        assert saved.status_code == 200 and SF_REFRESH not in saved.text
+        assert read_creds(store, TENANT_A.id, uuid.UUID(str(repo.conns["salesforce"]["id"]))) == {"refresh_token": SF_REFRESH, "login_host": host, "instance_url": "https://acme.my.salesforce.com"}
+
+
+def test_salesforce_refuses_a_foreign_instance_address_a_missing_refresh_token_and_a_zoho_state() -> None:
+    for grant in ({**SF_GRANT, "instance_url": "https://evil.example.com"}, {k: v for k, v in SF_GRANT.items() if k != "refresh_token"}, {"error": "invalid_grant"}):
+        client, _, store, _, _, _ = sf_world(grant=grant)
+        q = {k: v[0] for k, v in parse_qs(urlsplit(sf_start(client).json()["authorize_url"]).query).items()}
+        got = client.get(SF_CALLBACK, params={"code": "c", "state": q["state"]}, follow_redirects=False)
+        assert "result=error" in got.headers["location"] and not store.secrets, grant
+    client, _, store, _, oauth, _ = sf_world()
+    foreign = oauth.signer.sign(TENANT_A.id, uuid.uuid4(), uuid.uuid4(), "zoho_crm")
+    assert "result=invalid" in client.get(SF_CALLBACK, params={"code": "c", "state": foreign}, follow_redirects=False).headers["location"]
+    odd = oauth.signer.sign(TENANT_A.id, uuid.uuid4(), uuid.uuid4(), "salesforce:production")
+    assert "result=invalid" in client.get(SF_CALLBACK, params={"code": "c", "state": odd}, follow_redirects=False).headers["location"], "an unknown variant in a signed state is still refused"
+
+
+def test_the_parked_salesforce_grant_is_what_the_adapter_expects_and_a_push_works_with_it() -> None:
+    from app.crm_push.adapters.oauth import Salesforce
+
+    client, repo, store, _, _, _ = sf_world()
+    q = {k: v[0] for k, v in parse_qs(urlsplit(sf_start(client).json()["authorize_url"]).query).items()}
+    ticket = {k: v[0] for k, v in parse_qs(urlsplit(client.get(SF_CALLBACK, params={"code": "c", "state": q["state"]}, follow_redirects=False).headers["location"]).query).items()}["ticket"]
+    client.put(f"{BASE}/salesforce", json={"credentials": {"ticket": ticket}}, headers=auth("a_owner"))
+    creds = read_creds(store, TENANT_A.id, uuid.UUID(str(repo.conns["salesforce"]["id"])))
+    assert creds is not None
+    sf = FakeHttp((r"POST https://login\.salesforce\.com/services/oauth2/token", ok({"access_token": "tok"})), (r"GET https://acme\.my\.salesforce\.com/services/data/.*/query", ok({"records": []})),
+                  (r"POST https://acme\.my\.salesforce\.com/services/data/.*/sobjects/Lead", ok({"id": "00Q1", "success": True})))
+    out = Salesforce("3MVG9.CLIENTID", "sf-client-secret-0123456789").push(sf, creds, {}, {"name": "LastName", "phone": "Phone"}, call_record(outcome=""))
+    assert out.ok and out.word in ("created", "noted")

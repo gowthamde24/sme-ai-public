@@ -117,8 +117,12 @@ def list_connectors(ctx: Manager, runtime: RuntimeDep) -> dict[str, Any]:
     return {"items": cards, "events": [{"event": e, "description": EVENT_WORDS[e]} for e in EVENTS], "available": service.store is not None}
 
 
+class StartIn(_Strict):
+    variant: str = Field(default="", max_length=20, pattern=r"^[a-z]{0,20}$")   # a closed word the tool offers (Salesforce: "sandbox"); empty = the usual
+
+
 @router.post("/{type_}/connect/start")
-def connect_start(type_: str, ctx: Manager, runtime: RuntimeDep) -> dict[str, Any]:
+def connect_start(type_: str, ctx: Manager, runtime: RuntimeDep, body: StartIn | None = None) -> dict[str, Any]:
     """Press "Connect with <tool>": the address of the other tool's consent screen (open it in the browser). {authorize_url, expires_at}. 409 needs_setup_by_us until our client is registered."""
     service = _service(runtime)
     adapter = _adapter(service, type_)
@@ -126,7 +130,7 @@ def connect_start(type_: str, ctx: Manager, runtime: RuntimeDep) -> dict[str, An
         raise not_found()
     if adapter.spec.needs_setup or service.oauth is None:
         raise ApiError(409, "needs_setup_by_us", adapter.spec.needs_setup or "We still need to register Stack19 with this tool (one time, by us). Until then it cannot be connected.")
-    return service.oauth.start(ctx.tenant.id, ctx.principal.user_id, type_)
+    return service.oauth.start(ctx.tenant.id, ctx.principal.user_id, type_, body.variant if body else "")
 
 
 @router.put("/{type_}")

@@ -28,7 +28,7 @@ from typing import Any, Protocol
 from urllib.parse import urlencode, urlsplit
 
 from app.crm_push.adapters.base import dig, host_ok
-from app.crm_push.adapters.oauth import ZOHO_ACCOUNTS, ZOHO_API_SUFFIXES
+from app.crm_push.adapters.oauth import _SF_HOST, ZOHO_ACCOUNTS, ZOHO_API_SUFFIXES
 from app.crm_push.transport import Http
 from app.errors import ApiError
 from app.integrations.ratelimit import SlidingWindow
@@ -92,19 +92,21 @@ class Signer:
 
 
 class Provider(Protocol):
-    """One vendor's side of the flow."""
+    """One vendor's side of the flow. `variant` is a closed word the start chose and the state carries back ("" or, for Salesforce, "sandbox")."""
 
     key: str
+    variants: tuple[str, ...]
 
-    def authorize_url(self, state: str, redirect_uri: str) -> str: ...
+    def authorize_url(self, state: str, redirect_uri: str, variant: str = "", code_challenge: str = "") -> str: ...
 
-    def exchange(self, http: Http, code: str, params: dict[str, str], redirect_uri: str) -> dict[str, str] | None:
+    def exchange(self, http: Http, code: str, params: dict[str, str], redirect_uri: str, variant: str = "", code_verifier: str = "") -> dict[str, str] | None:
         """The credentials the adapter expects in the secret (see adapters/oauth.py), or None: the vendor did not give a usable grant."""
         ...
 
 
 class ZohoProvider:
     key = "zoho_crm"
+    variants: tuple[str, ...] = ()
     # least permission: read leads (the test), create and change them (the upsert), add a note. Zoho's page names the pattern `ZohoCRM.modules.<module>.<operation>`; the exact operation words are in VERIFY.
     SCOPES = "ZohoCRM.modules.leads.READ,ZohoCRM.modules.leads.CREATE,ZohoCRM.modules.leads.UPDATE,ZohoCRM.modules.notes.CREATE"
     START = "https://accounts.zoho.com/oauth/v2/auth"   # Zoho detects the person's data centre from the login and answers with `location` and `accounts-server`
@@ -115,10 +117,10 @@ class ZohoProvider:
     def __repr__(self) -> str:
         return "ZohoProvider(<redacted>)"
 
-    def authorize_url(self, state: str, redirect_uri: str) -> str:
+    def authorize_url(self, state: str, redirect_uri: str, variant: str = "", code_challenge: str = "") -> str:
         return self.START + "?" + urlencode({"scope": self.SCOPES, "client_id": self._id, "response_type": "code", "access_type": "offline", "prompt": "consent", "redirect_uri": redirect_uri, "state": state})
 
-    def exchange(self, http: Http, code: str, params: dict[str, str], redirect_uri: str) -> dict[str, str] | None:
+    def exchange(self, http: Http, code: str, params: dict[str, str], redirect_uri: str, variant: str = "", code_verifier: str = "") -> dict[str, str] | None:
         server = urlsplit(params.get("accounts-server", "")).hostname or ""
         if server not in ZOHO_ACCOUNTS:
             return None   # only Zoho's own account servers are ever asked for a token
@@ -127,6 +129,39 @@ class ZohoProvider:
         if not a.ok or not isinstance(refresh, str) or not refresh or not isinstance(api, str) or not host_ok(urlsplit(api).hostname or "", ZOHO_API_SUFFIXES):
             return None
         return {"refresh_token": refresh, "accounts_server": server, "api_domain": api}
+
+
+class SalesforceProvider:
+    key = "salesforce"
+    variants: tuple[str, ...] = ("sandbox",)
+    SCOPES = "api refresh_token"   # api: the REST API (find, create and change a lead, add a task); refresh_token: stay connected without asking again. Nothing else.
+    HOSTS = {"": "login.salesforce.com", "sandbox": "test.salesforce.com"}
+
+    def __init__(self, client_id: str, client_secret: str) -> None:
+        self._id, self._secret = client_id, client_secret
+
+    def __repr__(self) -> str:
+        return "SalesforceProvider(<redacted>)"
+
+    def authorize_url(self, state: str, redirect_uri: str, variant: str = "", code_challenge: str = "") -> str:
+        query = {"response_type": "code", "client_id": self._id, "redirect_uri": redirect_uri, "scope": self.SCOPES, "state": state, "prompt": "login consent"}
+        if code_challenge:
+            query.update(code_challenge=code_challenge, code_challenge_method="S256")   # PKCE: Salesforce's newer apps ask for it
+        return f"https://{self.HOSTS[variant]}/services/oauth2/authorize?" + urlencode(query)
+
+    def exchange(self, http: Http, code: str, params: dict[str, str], redirect_uri: str, variant: str = "", code_verifier: str = "") -> dict[str, str] | None:
+        host = self.HOSTS.get(variant)   # the login host comes from the signed state, never from the callback's own parameters
+        if host is None:
+            return None
+        form = {"grant_type": "authorization_code", "code": code, "client_id": self._id, "client_secret": self._secret, "redirect_uri": redirect_uri}
+        if code_verifier:
+            form["code_verifier"] = code_verifier
+        a = http.request("POST", f"https://{host}/services/oauth2/token", form=form)
+        refresh, instance = dig(a.body, "refresh_token"), dig(a.body, "instance_url")
+        instance_host = urlsplit(instance).hostname or "" if isinstance(instance, str) else ""
+        if not a.ok or not isinstance(refresh, str) or not refresh or not _SF_HOST.fullmatch(instance_host):
+            return None
+        return {"refresh_token": refresh, "login_host": host, "instance_url": "https://" + instance_host}
 
 
 class OAuthConnect:
@@ -146,14 +181,18 @@ class OAuthConnect:
     def pending_name(tenant_id: uuid.UUID, nonce: uuid.UUID) -> str:
         return f"sme-ws-{tenant_id}-crmoauth-{nonce}"
 
-    def start(self, tenant_id: uuid.UUID, member_id: uuid.UUID, kind: str) -> dict[str, Any]:
+    def start(self, tenant_id: uuid.UUID, member_id: uuid.UUID, kind: str, variant: str = "") -> dict[str, Any]:
         provider = self.providers.get(kind)
         if provider is None:
             raise ApiError(409, "needs_setup_by_us", "We still need to register Stack19 with this tool (one time, by us). Until then it cannot be connected.")
         if not self._start_window.allow(str(tenant_id)):
             raise ApiError(429, "rate_limited", "Too many connection attempts just now. Please wait a minute and try again.", retry_after=60)
-        state = self.signer.sign(tenant_id, member_id, uuid.uuid4(), kind)
-        return {"authorize_url": provider.authorize_url(state, self.redirect_uri(kind)), "expires_at": int(self._clock()) + TTL_S}
+        if variant and variant not in provider.variants:
+            raise ApiError(422, "validation_error", "That choice is not offered for this tool.")
+        nonce = uuid.uuid4()
+        state = self.signer.sign(tenant_id, member_id, nonce, f"{kind}:{variant}" if variant else kind)
+        challenge = _b64(hashlib.sha256(self.signer.code_verifier(nonce).encode("ascii")).digest())
+        return {"authorize_url": provider.authorize_url(state, self.redirect_uri(kind), variant, challenge), "expires_at": int(self._clock()) + TTL_S}
 
     def back(self, tenant_id: uuid.UUID | None, kind: str, result: str, ticket: uuid.UUID | None = None) -> str:
         """Where the browser goes afterwards: the Connectors page with a closed result word (and the ticket for `ready`)."""
@@ -166,7 +205,8 @@ class OAuthConnect:
     def callback(self, kind: str, params: dict[str, str]) -> str:
         """The address the browser is sent to. Never answers with data, never says why beyond a closed word."""
         parsed = self.signer.verify(params.get("state", ""))
-        if parsed is None or parsed.kind != kind or kind not in self.providers:
+        base, _, variant = (parsed.kind if parsed is not None else "").partition(":")
+        if parsed is None or base != kind or kind not in self.providers or (variant and variant not in self.providers[kind].variants):
             return self.back(None, kind, "invalid")
         name = self.pending_name(parsed.tenant_id, parsed.nonce)
         try:
@@ -177,7 +217,7 @@ class OAuthConnect:
         code = params.get("code", "")
         if params.get("error") or not code or len(code) > 600:
             return self.back(parsed.tenant_id, kind, "denied")
-        creds = self.providers[kind].exchange(self.http, code, params, self.redirect_uri(kind))
+        creds = self.providers[kind].exchange(self.http, code, params, self.redirect_uri(kind), variant, self.signer.code_verifier(parsed.nonce))
         if creds is None:
             logger.info("crm oauth: the code was not exchanged (%s)", kind)
             return self.back(parsed.tenant_id, kind, "error")

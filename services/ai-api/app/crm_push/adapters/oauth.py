@@ -130,7 +130,8 @@ class Salesforce(Adapter):
             docs=("https://help.salesforce.com/s/articleView?id=xcloud.remoteaccess_oauth_web_server_flow.htm", "https://help.salesforce.com/s/articleView?id=xcloud.remoteaccess_oauth_refresh_token_flow.htm",
                   "https://developer.salesforce.com/docs/platform/api-rest/guide/resources-list.html", "https://developer.salesforce.com/docs/platform/api-rest/guide/resources-query.html", "https://developer.salesforce.com/docs/platform/api-rest/guide/errorcodes.html"),
             verify=("whether one app registered by us can be used by other companies' orgs without a package or an admin install", "the status of DUPLICATES_DETECTED", "that the Task (not a Note) is what companies want"),
-            needs_setup="We still need to register Stack19 with Salesforce (one time, by us). Until then this cannot be connected.",
+            needs_setup="" if client_id and client_secret else "We still need to register Stack19 with Salesforce (one time, by us). Until then this cannot be connected.",
+            setup_steps=("Press Connect with Salesforce and sign in to the Salesforce org whose leads should get the results (choose Sandbox only to try it in a test org).", "Salesforce asks you to allow Stack19 to use its API and to stay connected: allow it.", "You come back here: press Test to check it works."),
         )
 
     def _access(self, http: Http, creds: dict[str, str]) -> str | Outcome:

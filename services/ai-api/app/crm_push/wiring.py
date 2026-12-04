@@ -9,7 +9,13 @@ import logging
 from typing import Any
 
 from app.config import Settings
-from app.crm_push.oauth_connect import OAuthConnect, Provider, Signer, ZohoProvider
+from app.crm_push.oauth_connect import (
+    OAuthConnect,
+    Provider,
+    SalesforceProvider,
+    Signer,
+    ZohoProvider,
+)
 from app.crm_push.registry import build_registry
 from app.crm_push.repository import PostgrestCrmPushRepository
 from app.crm_push.runner import CrmPushRunner
@@ -45,6 +51,10 @@ def _oauth(settings: Settings, store: Any, http: Any) -> OAuthConnect | None:
     zoho_secret = settings.crm_push_zoho_client_secret.get_secret_value().strip() if settings.crm_push_zoho_client_secret is not None else ""
     if zoho_id and zoho_secret:
         providers["zoho_crm"] = ZohoProvider(zoho_id, zoho_secret)
+    sf_id = (settings.crm_push_salesforce_client_id or "").strip()
+    sf_secret = settings.crm_push_salesforce_client_secret.get_secret_value().strip() if settings.crm_push_salesforce_client_secret is not None else ""
+    if sf_id and sf_secret:
+        providers["salesforce"] = SalesforceProvider(sf_id, sf_secret)
     return OAuthConnect(store, Signer(key), providers, http or GuardedHttp(), redirect_base=base, web_base=web) if providers else None
 
 
