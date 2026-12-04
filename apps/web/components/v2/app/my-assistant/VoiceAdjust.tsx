@@ -13,10 +13,10 @@ export type UseOptions = (options: Record<string, unknown>, heard: string) => Pr
 
 const STYLE_WORDS: Record<Exclude<OptionStyle, "auto">, string> = { friendly: "vc.tone.friendly", respectful: "vc.tone.respectful", quick: "vc.tone.quick", professional: "otp.style.professional", calm_caring: "otp.style.calm_caring", cheerful: "otp.style.cheerful", confident: "otp.style.confident" };
 
-/** One choice among several: the chosen one is FILLED and has a tick (never colour alone), at least 44 px high, so it reads at 360 px and under a thumb. */
+/** One choice among several: the chosen one has the app's soft brand tint, a brand border and a tick (never colour alone; owner 5 Dec: no heavy black fills), at least 44 px high, so it reads at 360 px and under a thumb. */
 function Choice({ on, label, onClick, disabled }: { on: boolean; label: string; onClick: () => void; disabled: boolean }) {
   return (
-    <button type="button" role="radio" aria-checked={on} disabled={disabled} onClick={onClick} className={`min-h-[44px] rounded-md border px-2 py-1 text-[14px] font-semibold leading-tight disabled:opacity-60 ${on ? "border-ink bg-ink text-bg" : "border-edge bg-surface text-ink hover:bg-surface-2"}`}>
+    <button type="button" role="radio" aria-checked={on} disabled={disabled} onClick={onClick} className={`min-h-[44px] rounded-md border px-2 py-1 text-[14px] font-semibold leading-tight disabled:opacity-60 ${on ? "border-brand-edge bg-brand-bg text-brand-text" : "border-line bg-surface text-ink hover:bg-surface-2"}`}>
       {on ? <span aria-hidden="true">✓ </span> : null}
       {label}
     </button>
@@ -217,12 +217,12 @@ export default function VoiceAdjust({ words, voice, presets, hear, use, onClose 
                   {controls.style.map((x) => {
                     const on = (opts.style ?? "auto") === x;
                     return (
-                      <button key={x} type="button" role="radio" aria-checked={on} disabled={busy} onClick={() => change({ ...opts, style: x === "auto" ? null : x })} className={`flex min-h-[44px] flex-col items-start rounded-md border px-3 py-1.5 text-left disabled:opacity-60 ${on ? "border-ink bg-ink text-surface" : "border-edge bg-surface text-ink"}`}>
+                      <button key={x} type="button" role="radio" aria-checked={on} disabled={busy} onClick={() => change({ ...opts, style: x === "auto" ? null : x })} className={`flex min-h-[44px] flex-col items-start rounded-md border px-3 py-1.5 text-left disabled:opacity-60 ${on ? "border-brand-edge bg-brand-bg text-brand-text" : "border-line bg-surface text-ink hover:bg-surface-2"}`}>
                         <span data-part="vo-tone-name" className="text-[14px] font-semibold leading-tight">
                           {on ? <span aria-hidden="true">✓ </span> : null}
                           {x === "auto" ? t("vo.style.auto") : t(STYLE_WORDS[x])}
                         </span>
-                        <span className={`text-[13px] leading-snug ${on ? "text-surface" : "text-muted"}`}>{t(`vo.style.d.${x}`)}</span>
+                        <span className={`text-[13px] leading-snug ${on ? "text-brand-text" : "text-muted"}`}>{t(`vo.style.d.${x}`)}</span>
                       </button>
                     );
                   })}
@@ -283,7 +283,7 @@ export default function VoiceAdjust({ words, voice, presets, hear, use, onClose 
       </div>
 
       <div className="flex flex-col gap-2 border-t border-line pt-3">
-        <button type="button" data-part="vo-use" disabled={busy || !upToDate} onClick={pressUse} className={btnMain}>
+        <button type="button" data-part="vo-use" disabled={busy || !upToDate} onClick={pressUse} className={`${btnMain} disabled:!border-edge disabled:!bg-surface-2 disabled:!text-muted disabled:!opacity-100`}>
           {upToDate ? t("vo.use") : t("vo.use.first")}
         </button>
         {saved ? (

@@ -110,11 +110,11 @@ describe("Adjust beside a voice: buttons, not sliders (owner, 2 Dec 2026)", () =
     expect(labels("Speed")).toEqual(["Slower", "Normal"]);
     expect(labels("Even slower or faster")).toEqual(["Very slow"]);
   });
-  it("the chosen button is FILLED and has a tick, not colour alone; every button is a 44 px target; Normal is chosen to begin with", () => {
+  it("the chosen button has the soft brand tint and a tick, not colour alone; every button is a 44 px target; Normal is chosen to begin with", () => {
     mount(voiceWith(TE));
     expect(checked("Speed")).toEqual(["Normal"]);
     expect(radio("Speed", "Normal").textContent).toContain("✓");
-    expect(radio("Speed", "Normal").className).toContain("bg-ink");
+    expect(radio("Speed", "Normal").className).toContain("bg-brand-bg");
     expect(radio("Speed", "Faster").textContent).not.toContain("✓");
     for (const r of document.querySelectorAll('[role="radio"]')) expect(r.className).toContain("min-h-[44px]");
     pick("Speed", "Faster");
