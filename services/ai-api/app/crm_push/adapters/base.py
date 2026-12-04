@@ -78,10 +78,16 @@ class Spec:
     verify: tuple[str, ...] = ()                       # what needs a real account (shown to the owner as plain words in the contract, not in the app)
     needs_setup: str = ""                              # non-empty: the connect screen says "Needs setup by us" (OAuth client not registered yet); the words say why
     setup_steps: tuple[str, ...] = ()                  # what the business does in the other tool before pasting (plain words)
+    shared_credentials: tuple[Setting, ...] = ()       # a SECOND way to connect that needs a key of OURS (a service account the shop shares its sheet with); drawn only when shared_address() is not None
+    shared_steps: tuple[str, ...] = ()
 
 
 class Adapter:
     spec: Spec
+
+    def shared_address(self) -> str | None:
+        """The address the shop shares its file with (the second way), or None when we have no key: that way is then not offered and a save with it is refused."""
+        return None
 
     def check(self, creds: dict[str, str], config: dict[str, str]) -> str | None:
         """None when the settings are well formed, else a closed word ('config'). Cheap, no network."""

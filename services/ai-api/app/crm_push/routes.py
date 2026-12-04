@@ -123,7 +123,10 @@ def connect(type_: str, body: ConnectIn, ctx: Manager, runtime: RuntimeDep) -> d
     spec = adapter.spec
     if spec.needs_setup:
         raise ApiError(409, "needs_setup_by_us", spec.needs_setup)
-    if set(body.credentials) != {s.key for s in spec.credentials} or any(not _SECRET.fullmatch(v.strip()) for v in body.credentials.values()):
+    ways = [{s.key for s in spec.credentials}]
+    if spec.shared_credentials and adapter.shared_address() is not None:
+        ways.append({s.key for s in spec.shared_credentials})   # the second way exists only while we hold the key it needs
+    if set(body.credentials) not in ways or any(not _SECRET.fullmatch(v.strip()) for v in body.credentials.values()):
         raise ApiError(422, "credentials_invalid", "Fill in every key. A key has no spaces.")
     if set(body.settings) != {s.key for s in spec.settings} or any(not _PLAIN.fullmatch(v.strip()) for v in body.settings.values()):
         raise ApiError(422, "settings_invalid", "Fill in every setting with the text the other tool shows.")
