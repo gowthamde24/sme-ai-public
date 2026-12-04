@@ -158,7 +158,6 @@ google_calendar_not_connected
 google_calendar_secret_unavailable
 google_calendar_try_later
 google_calendar_unavailable
-google_contacts_not_available
 google_contacts_refused
 google_contacts_try_later
 held_by_support
