@@ -8,7 +8,7 @@ import { sitePath } from "@/lib/site/paths";
 const link = "inline-flex min-h-11 items-center justify-center rounded-lg border px-5 text-base font-semibold";
 
 /**
- * The 404 page of the PUBLIC site (site audit 5 Dec 2026). Until now stack19.com showed the app's own "Back to your workspaces" page, in English, drawn by script (an empty body for
+ * The 404 page of the PUBLIC site (site audit 5 Dec 2026). Until now the public website showed the app's own "Back to your workspaces" page, in English, drawn by script (an empty body for
  * crawlers). This one is drawn on the server in the visitor's language, inside the site's own header and footer, with two ways out: the home page and Contact. The 404 status is the route's.
  */
 export function SiteNotFound({ lang, theme }: { lang: SiteLang; theme?: Theme }) {
