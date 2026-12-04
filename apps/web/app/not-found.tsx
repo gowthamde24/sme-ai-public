@@ -1,6 +1,5 @@
 import { cookies, headers } from "next/headers";
 
-import { SiteNotFound } from "@/components/v2/site/SiteNotFound";
 import { ProblemView } from "@/components/v2/app/robust/ProblemView";
 import { notFoundMain, notFoundRoot } from "@/components/v2/app/ui";
 import { V2Root } from "@/components/v2/V2Root";
@@ -26,6 +25,7 @@ export default async function NotFound() {
     }
     const fromPath = htmlLangFor(path);
     const jar = await cookies();
+    const { SiteNotFound } = await import("@/components/v2/site/SiteNotFound"); // loaded only when a public-site 404 is drawn: a static import would put the site header and footer into the server graph of every route
     return <SiteNotFound lang={fromPath !== "en" ? fromPath : lang} theme={readTheme(jar.get(THEME_COOKIE)?.value)} />;
   }
   // job DH: loaded only when a 404 is really drawn. A static import here put the whole app dictionary (1.7 MB of server code) into the server graph of EVERY route, because Next includes the not-found page in each one, so a cold
