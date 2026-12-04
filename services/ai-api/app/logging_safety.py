@@ -53,7 +53,7 @@ ROUTE_WORDS = frozenset(
         "rule-templates",   # GET /outreach/rule-templates (rules v2, 16 Nov)
         "staff",   # GET /visits/staff, PUT /visits/staff/{id} (14 Nov)
         "practice",   # POST /talk-training/practice (app v4)
-        "integrations", "google-calendar", "callback", "sync-now",   # Google Calendar (slice 4)
+        "integrations", "google-calendar", "google-contacts", "callback", "sync-now",   # Google Calendar, Contacts
         "calendars", "calendly", "calcom", "outlook",   # calendars in (section D)
         "bookings", "needs-person",   # GET /calendars/bookings/needs-person
         "goodwill-credit", "unmask",   # POST /admin/businesses/{id}/goodwill-credit (14 Nov)

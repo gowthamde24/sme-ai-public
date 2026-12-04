@@ -86,6 +86,7 @@ def test_every_route_without_a_sign_in_has_a_rate_rule_and_is_on_the_known_list(
         "/v1/webhooks/meta-leads",  # Connect with Facebook: the app's one Page webhook (verify token for the handshake, the app secret's signature for deliveries; rate rule meta_leads_webhook)
         "/v1/webhooks/meta-leads/deauthorize", "/v1/webhooks/meta-leads/data-deletion", "/v1/webhooks/meta-leads/data-deletion/{code}",  # Meta's signed removal and data-deletion calls, and the status of one (the random code is the credential)
         "/v1/integrations/crm/{type_}/callback",  # connectors v2: the OAuth tools' browser redirect (Zoho; signed expiring state; rate rule crm_oauth_callback)
+        "/v1/integrations/google-contacts/callback",  # connectors v2: Google's browser redirect after the contacts consent screen (signed expiring state; rate rule google_contacts_callback)
         "/v1/integrations/google-calendar/callback", "/v1/integrations/google-calendar/push",  # appointment booking slice 4: Google's browser redirect (signed one-time state) and push notifications (channel token)
         "/v1/telephony/exotel/stream-url",  # job phone-calls part 5: the Voicebot applet asks it once per call for the call's own stream address (rate limited; the stream checks its token and Exotel's own record)
     }

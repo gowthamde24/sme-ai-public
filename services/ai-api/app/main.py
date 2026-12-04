@@ -153,6 +153,9 @@ from app.glance.routes import router as glance_router
 from app.google_calendar.routes import member_router as google_calendar_member_router
 from app.google_calendar.routes import public_router as google_calendar_public_router
 from app.google_calendar.wiring import build_google_calendar
+from app.google_contacts.routes import member_router as google_contacts_member_router
+from app.google_contacts.routes import public_router as google_contacts_public_router
+from app.google_contacts.wiring import build_google_contacts
 from app.hardening.admission import PageGuardMiddleware
 from app.hardening.compress import CompressResponses
 from app.hardening.headers import SecurityHeadersMiddleware
@@ -730,6 +733,7 @@ def build_runtime(settings: Settings) -> Runtime | None:
             settings, config.rest_url, config.anon_key, workspace_secrets
         ),
         crm_push=build_crm_push(settings, config.rest_url, config.anon_key, workspace_secrets),
+        google_contacts=build_google_contacts(settings, workspace_secrets),
         commerce=build_commerce(
             settings,
             config.rest_url,
@@ -1916,6 +1920,8 @@ def create_app(settings: Settings | None = None, *, runtime: Runtime | None = No
     app.include_router(calendar_public_router)
     app.include_router(google_calendar_member_router)
     app.include_router(google_calendar_public_router)
+    app.include_router(google_contacts_member_router)
+    app.include_router(google_contacts_public_router)
     app.include_router(meta_leads_callback_router)
     app.include_router(instagram_callback_router)
     app.include_router(instagram_member_router)

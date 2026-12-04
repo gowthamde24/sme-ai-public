@@ -526,6 +526,11 @@ class Settings(BaseSettings):
     google_oauth_client_id: SecretStr | None = None
     google_oauth_client_secret: SecretStr | None = None
     google_calendar_fake: bool = False
+    # Google Contacts import (connectors v2, app/google_contacts): ONE read of the person's own
+    # contacts (contacts.readonly, no refresh token, revoked at once), handed to the Files import.
+    # Off by default; needs the same OAuth client as Google Calendar, WORKSPACE_SECRETS,
+    # PUBLIC_BASE_URL (https) and the web address.
+    google_contacts_import: Literal["off", "on"] = "off"
     public_web_base_url: str | None = None
     telephony_max_concurrent: int = 2
     # the longest an inbound call may run, in seconds (never above 300);

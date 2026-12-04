@@ -256,6 +256,9 @@ class Runtime:
     # results into a business's own CRM or sheet (app/crm_push.CrmPush)
     # None: CRM_PUSH=off, every route answers 404
     crm_push: Any = None
+    # Google Contacts, one read for the Files import (app/google_contacts.GoogleContactsService)
+    # None: GOOGLE_CONTACTS_IMPORT=off or something it needs is missing, every route answers 404
+    google_contacts: Any = None
     # commerce (Shopify, WooCommerce), notifications out (Slack, Telegram, Teams), calendars in
     # (Calendly, Cal.com, Outlook): each is None unless its switch is on
     commerce: Any = None

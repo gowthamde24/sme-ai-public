@@ -86,6 +86,11 @@ class Signer:
         return parsed if parsed.expires > self._clock() else None
 
 
+    def code_verifier(self, nonce: uuid.UUID) -> str:
+        """The PKCE verifier (RFC 7636) of one sign-in: an HMAC of the nonce under this key, so nobody stores it and only this API can make it again at the callback."""
+        return _b64(hmac.new(self._key, b"pkce|" + str(nonce).encode(), hashlib.sha256).digest())
+
+
 class Provider(Protocol):
     """One vendor's side of the flow."""
 
