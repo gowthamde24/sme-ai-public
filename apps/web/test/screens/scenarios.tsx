@@ -1949,3 +1949,6 @@ add({ id: "developers-webhooks", roles: ["owner", "admin"], render: devTab("hook
 add({ id: "developers-webhooks-closed", roles: ["owner"], render: devTab("hooks"), handlers: devClosed });
 add({ id: "developers-activity", roles: ["owner", "admin"], render: devTab("activity"), handlers: devOpen });
 add({ id: "developers-activity-closed", roles: ["owner"], render: devTab("activity"), handlers: devClosed });
+// "Connect your tools" (CONNECT_V2_SCREENS): the start list at /lead-sources, and the Google Sheet step screen; both read the mock sources and the sample results connectors
+add({ id: "connect-list", roles: ["owner", "admin"], env: { CONNECT_V2_SCREENS: "1", SOURCE_CARDS_SCREENS: "mock", CRM_PUSH_SCREENS: "mock", LEADS_SCREENS: "mock" }, render: async () => (await import("@/app/app/tenants/[tenantId]/lead-sources/page")).default(props({})), handlers: base });
+add({ id: "connect-sheet", roles: ["owner", "admin"], until: "Share your sheet", env: { CONNECT_V2_SCREENS: "1", SOURCE_CARDS_SCREENS: "mock", LEADS_SCREENS: "mock" }, render: async () => (await import("@/app/app/tenants/[tenantId]/lead-sources/[tool]/page")).default(props({ tool: "sheet" })), handlers: base });

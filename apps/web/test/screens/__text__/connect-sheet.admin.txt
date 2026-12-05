@@ -1,0 +1,15 @@
+[‹ Connect your tools](/app/tenants/22222222-2222-2222-2222-222222222222/lead-sources)
+# Google Sheet
+Leads from a sheet you already keep.
+-
+## 1 . Share your sheet
+Open your sheet and press Share. Under General access choose “Anyone with the link”, then “Viewer”. Anyone who has the link can read the sheet, so keep in it only what you want to share with us.
+[button type=button: Next]
+-
+## 2 . Add your sheet
+-
+## 3 . Test it
+Technical: a Google Sheet shared by link, read only. We read it every few minutes. [Have us set it up ( Opens WhatsApp with a message to us. )](/app/support/whatsapp?page=connectors&tool=sheet)
+{label="Good to know"}
+{role=heading} Good to know
+We only read new rows. We never change or delete anything in your sheet. To stop, turn off “Anyone with the link” under Share. We look for these columns: name, phone and a note.

@@ -44,6 +44,8 @@ export type Tool = {
   href: string;
   /** Set = the one button starts the sign-in at that tool instead of opening a page. */
   oauth: OauthTool | null;
+  /** The one choice the sign-in may carry (the API's `oauth.variants`: HubSpot `eu`, Salesforce `sandbox`): one small tick beside the button. */
+  variants: string[];
   /** True = behind "More tools". */
   more: boolean;
 };
@@ -65,7 +67,7 @@ const LEAD_KINDS: { kind: CardKind; id: string; nameKey: string; mark: string }[
   { kind: "click_to_whatsapp", id: "click_whatsapp", nameKey: "click_whatsapp", mark: "click_to_whatsapp" },
 ];
 
-const reasonOfFix = (fix: CardAction | undefined): Reason => (fix === "oauth" ? "signin_again" : fix === "paste_key" ? "key_rejected" : fix === "copy_address" || fix === "copy_snippet" ? "address_changed" : fix === "tick_box" ? "no_tick_box" : "other");
+const reasonOfFix = (fix: CardAction | undefined): Reason => (fix === "oauth" ? "signin_again" : fix === "paste_key" ? "key_rejected" : fix === "copy_address" || fix === "copy_snippet" ? "address_changed" : fix === "resume" ? "paused" : "other");
 
 function leadState(c: LeadCard): ToolState {
   if (c.state === "needs_attention" || c.status === "needs_attention" || c.state === "paused") return "needs_attention";
@@ -99,6 +101,7 @@ export function leadTools(cards: readonly LeadCard[]): Tool[] {
       action: state === "connected" ? "change" : state === "needs_attention" ? "reconnect" : "setup",
       href: step ? `/lead-sources/${k.id}` : `/lead-sources?classic=1&card=${k.kind}`,
       oauth: null,
+      variants: [],
       more: !step,
     });
   }
@@ -147,6 +150,7 @@ export function resultTools(page: ConnectorsPage | null): Tool[] {
         action: oauth && state !== "connected" ? "connect" : state === "connected" ? "change" : state === "needs_attention" ? "reconnect" : "setup",
         href: `/connectors?classic=1&open=${c.type}`,
         oauth: oauth && state !== "connected" ? oauth : null,
+        variants: oauth && state !== "connected" ? c.oauthVariants : [],
         more: !(RESULT_FIRST as readonly string[]).includes(c.type),
       };
     });
@@ -173,6 +177,7 @@ export function calendarTools(page: CalendarsPage | null, google: CalendarStatus
       action: state === "connected" ? "change" : "connect",
       href: "/integrations/google-calendar",
       oauth: state === "connected" ? null : "google_calendar",
+      variants: [],
       more: false,
     });
   }
@@ -197,6 +202,7 @@ export function calendarTools(page: CalendarsPage | null, google: CalendarStatus
       action: state === "connected" ? "change" : state === "needs_attention" ? "reconnect" : "setup",
       href: "/connectors?classic=1",
       oauth: null,
+      variants: [],
       more: true,
     });
   }

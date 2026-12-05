@@ -10,6 +10,11 @@ import type { Card } from "@/lib/api/crm-push";
 import type { ConnectorActions } from "./actions";
 import { ConnectorsView, CHIPS } from "./ConnectorsView";
 
+vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn(), replace: vi.fn(), push: vi.fn() }) }));
+const fakeTab = () => {
+  const tab = { closed: false, opener: {} as unknown, document: { title: "", body: { textContent: "" } }, location: { href: "" }, close: vi.fn(() => void (tab.closed = true)) };
+  return tab;
+};
 afterEach(cleanup);
 const words = Object.fromEntries(Object.entries(appDict("en") as Record<string, string>).filter(([k]) => k.startsWith("crm.")));
 const KEY = "sekret-key-0123456789";
@@ -153,13 +158,19 @@ describe("Connect with Zoho / Salesforce: a card connected by signing in has ONE
   const oauth = (type: string, label: string, over: Partial<Card> = {}): Card => ({ ...ls, type, label, state: "not_connected", credentials: [], settings: [], setupSteps: [], needsSetup: null, oauthStart: true, oauthVariants: [], connection: null, ...over });
   const page = (...items: Card[]) => ({ ...SAMPLE_PAGE, items });
   const assign = vi.fn();
+  let tab = fakeTab();
   const open = (type: string) => fireEvent.click(within(card(type)).getByRole("button", { name: "Open" }));
   const SIGN_IN = "https://accounts.zoho.com/oauth/v2/auth?x=1";
   beforeEach(() => {
     assign.mockReset();
+    tab = fakeTab();
+    vi.spyOn(window, "open").mockImplementation((() => tab) as never); // the sign-in opens in a NEW tab, opened inside the click
     vi.stubGlobal("location", { ...window.location, assign });
   });
-  afterEach(() => vi.unstubAllGlobals());
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+  });
 
   it("reads the API's oauth.start flag", () => {
     const raw = { ...SAMPLE_PAGE.items[2], type: "zoho_crm", label: "Zoho CRM", state: "not_connected", our_fields: [], default_mapping: {}, uses_notes: true, note_value: "@note", setup_steps: [], targets: [], credentials: [], settings: [], script: null, connection: null };
@@ -183,7 +194,8 @@ describe("Connect with Zoho / Salesforce: a card connected by signing in has ONE
     view(actions({ start }), page(oauth("zoho_crm", "Zoho CRM")));
     open("zoho_crm");
     fireEvent.click(within(card("zoho_crm")).getByRole("button", { name: "Connect with Zoho" }));
-    await waitFor(() => expect(assign).toHaveBeenCalledWith(SIGN_IN));
+    await waitFor(() => expect(tab.location.href).toBe(SIGN_IN));
+    expect(assign).not.toHaveBeenCalled(); // this page stays; it waits for the other tab
     expect(start).toHaveBeenCalledWith("zoho_crm", undefined);
   });
   it("Salesforce has one small tick for a test account, and only where the API names that choice; ticked, the test login is asked for", async () => {
@@ -195,7 +207,7 @@ describe("Connect with Zoho / Salesforce: a card connected by signing in has ONE
     fireEvent.click(within(card("salesforce")).getByLabelText("This is a test account"));
     fireEvent.click(within(card("salesforce")).getByRole("button", { name: "Connect with Salesforce" }));
     await waitFor(() => expect(start).toHaveBeenCalledWith("salesforce", "sandbox"));
-    await waitFor(() => expect(assign).toHaveBeenCalled());
+    await waitFor(() => expect(tab.location.href).not.toBe(""));
   });
   it("without the tick Salesforce asks for the real login", async () => {
     const start = vi.fn(async () => ({ ok: true as const, url: "https://login.salesforce.com/services/oauth2/authorize?x=1" }));
@@ -211,6 +223,7 @@ describe("Connect with Zoho / Salesforce: a card connected by signing in has ONE
     fireEvent.click(within(card("zoho_crm")).getByRole("button", { name: "Connect with Zoho" }));
     expect(await within(card("zoho_crm")).findByRole("alert")).toHaveTextContent("Confirm your sign-in code first, then try again.");
     expect(assign).not.toHaveBeenCalled();
+    expect(tab.close).toHaveBeenCalled(); // the blank tab that was opened for the sign-in is closed again
     expect(within(card("zoho_crm")).getByRole("button", { name: "Connect with Zoho" })).toBeEnabled(); // the person may try again
   });
   it("a failure names the step in small print, so a screenshot tells the cause, and writes it to the console (no address)", async () => {
@@ -252,7 +265,7 @@ describe("Connect with Zoho / Salesforce: a card connected by signing in has ONE
     fireEvent.click(within(panel).getByLabelText("My HubSpot is in Europe"));
     fireEvent.click(within(panel).getByRole("button", { name: "Connect with HubSpot" }));
     await waitFor(() => expect(start).toHaveBeenCalledWith("hubspot", "eu"));
-    await waitFor(() => expect(assign).toHaveBeenCalledWith("https://app-eu1.hubspot.com/oauth/authorize?x=1"));
+    await waitFor(() => expect(tab.location.href).toBe("https://app-eu1.hubspot.com/oauth/authorize?x=1"));
   });
   it("HubSpot without the tick asks for the ordinary sign-in; Pipedrive has no tick and no body", async () => {
     const start = vi.fn(async () => ({ ok: true as const, url: "https://oauth.pipedrive.com/oauth/authorize?x=1" }));
@@ -279,5 +292,27 @@ describe("Connect with Zoho / Salesforce: a card connected by signing in has ONE
     const panel = card("hubspot");
     expect(within(panel).getByText("Needs a look: connect HubSpot again.")).toBeInTheDocument();
     expect(within(panel).getByRole("button", { name: "Connect with HubSpot again" })).toBeInTheDocument();
+  });
+
+  it("while the sign-in is open in the other tab this page says so calmly, offers Cancel, and keeps the button off", async () => {
+    const start = vi.fn(async () => ({ ok: true as const, url: SIGN_IN }));
+    view(actions({ start }), page(oauth("zoho_crm", "Zoho CRM")));
+    open("zoho_crm");
+    const panel = card("zoho_crm");
+    fireEvent.click(within(panel).getByRole("button", { name: "Connect with Zoho" }));
+    expect(await within(panel).findByText("Waiting for you to finish in the other tab.")).toBeInTheDocument();
+    expect(within(panel).getByRole("button", { name: "Connect with Zoho" })).toBeDisabled();
+    fireEvent.click(within(panel).getByRole("button", { name: "Cancel" }));
+    expect(tab.close).toHaveBeenCalled();
+    expect(within(panel).queryByText("Waiting for you to finish in the other tab.")).toBeNull();
+    expect(within(panel).getByRole("button", { name: "Connect with Zoho" })).toBeEnabled();
+  });
+  it("a browser that refuses the new tab gets the old way: this page goes to the provider", async () => {
+    vi.spyOn(window, "open").mockImplementation((() => null) as never);
+    const start = vi.fn(async () => ({ ok: true as const, url: SIGN_IN }));
+    view(actions({ start }), page(oauth("zoho_crm", "Zoho CRM")));
+    open("zoho_crm");
+    fireEvent.click(within(card("zoho_crm")).getByRole("button", { name: "Connect with Zoho" }));
+    await waitFor(() => expect(assign).toHaveBeenCalledWith(SIGN_IN));
   });
 });

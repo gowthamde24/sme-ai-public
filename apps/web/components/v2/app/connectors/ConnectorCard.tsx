@@ -1,9 +1,13 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import * as React from "react";
 
 import { ERROR_WORDS, type Card, type Connection, type Deliveries, type Fail } from "@/lib/api/crm-push";
 
+import { SetUpForMe } from "../connect/SetUpForMe";
+import { SignInStatus } from "../connect/SignInStatus";
+import { useSignInTab } from "../connect/sign-in-tab";
 import { copyToClipboard } from "../lead-desk/CopyBox";
 import { btnMain, btnQuiet, fieldInput, fieldLabel } from "../ui";
 import { makeT, type Words } from "../words";
@@ -105,7 +109,7 @@ export function ConnectorCard({ card, words, events, actions, readOnly, open, on
               {card.script ? <ScriptBox script={card.script} words={words} /> : null}
               {card.oauthStart ? (
                 <>
-                  <OauthConnect card={card} conn={conn} words={words} busy={busy || readOnly} onStart={(variant) => void run(() => actions.start(card.type, variant), (r) => window.location.assign(r.url))} />
+                  <OauthConnect card={card} conn={conn} words={words} busy={busy || readOnly} start={actions.start} onProblem={(f) => setProblem(f ? say({ ok: false, error: f.error as Fail["error"], step: f.step }) : null)} />
                   {card.credentials.length > 0 || card.settings.length > 0 ? (
                     <details data-part="connector-key-way">
                       <summary className="min-h-11 cursor-pointer py-2.5 text-[15px] font-semibold text-muted">{t("crm.oauth.key")}</summary>
@@ -124,7 +128,9 @@ export function ConnectorCard({ card, words, events, actions, readOnly, open, on
                   <MappingTable card={card} conn={conn} words={words} busy={busy || readOnly} onSave={(m) => void run(() => actions.change(card.type, { mapping: m }), (r) => { setConn(r.connection); setNote(t("crm.saved")); })} />
                   <Actions card={card} conn={conn} words={words} busy={busy || readOnly} actions={actions} run={run} setConn={setConn} setNote={setNote} />
                 </>
-              ) : null}
+              ) : (
+                <SetUpForMe tool={card.type} words={words} />
+              )}
             </>
           )}
         </div>
@@ -140,26 +146,36 @@ const SHORT: Record<string, string> = { zoho_crm: "Zoho", salesforce: "Salesforc
  * A tool you connect by signing in at the other tool (Zoho, Salesforce): ONE button, no keys to type. The button sends the browser to the tool's own sign-in page; the person says yes there and comes back to this page, which
  * saves the connection (OauthReturn). Salesforce has one small tick for a business with a test account. A connection that needs a fresh sign-in gets the same button, worded "again".
  */
-function OauthConnect({ card, conn, words, busy, onStart }: { card: Card; conn: Connection | null; words: Words; busy: boolean; onStart: (variant?: string) => void }) {
+function OauthConnect({ card, conn, words, busy, start, onProblem }: { card: Card; conn: Connection | null; words: Words; busy: boolean; start: ConnectorActions["start"]; onProblem: (f: { error: string; step?: string } | null) => void }) {
   const t = makeT(words);
+  const router = useRouter();
   const variant = card.oauthVariants[0]; // the one choice this tool may carry: HubSpot "eu", Salesforce "sandbox"
   const [ticked, setTicked] = React.useState(false);
   const tool = SHORT[card.type] ?? card.label;
   const again = conn !== null;
+  const signIn = useSignInTab({ tool: card.type, onChange: () => router.refresh() });
+  const waiting = signIn.phase.kind === "waiting";
+  // the sign-in opens in a NEW TAB: `begin` opens a blank one inside this click, before anything is awaited; this tab waits and turns Connected by itself
+  const press = async () => {
+    onProblem(null);
+    const r = await signIn.begin(() => start(card.type, variant && ticked ? variant : undefined));
+    if (!r.ok) onProblem(r);
+  };
   return (
     <div className="flex flex-col gap-3" data-part="connector-oauth">
       {again ? null : <p className="m-0 text-[15px] text-muted">{t("crm.oauth.hint", { tool })}</p>}
       <div>
-        <button type="button" disabled={busy} className={btnMain} onClick={() => onStart(variant && ticked ? variant : undefined)}>
+        <button type="button" disabled={busy || waiting} className={btnMain} onClick={() => void press()}>
           {again ? t("crm.oauth.again", { tool }) : t("crm.oauth.connect", { tool })}
         </button>
       </div>
       {variant && !again ? (
         <label className="flex min-h-11 items-center gap-2 text-[15px] text-ink">
-          <input type="checkbox" checked={ticked} disabled={busy} onChange={(e) => setTicked(e.target.checked)} className="size-5" />
+          <input type="checkbox" checked={ticked} disabled={busy || waiting} onChange={(e) => setTicked(e.target.checked)} className="size-5" />
           {t(`crm.oauth.variant.${variant}` as "crm.oauth.variant.eu")}
         </label>
       ) : null}
+      <SignInStatus phase={signIn.phase} tool={tool} words={words} onCancel={signIn.cancel} />
     </div>
   );
 }

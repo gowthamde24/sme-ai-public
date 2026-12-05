@@ -10,7 +10,12 @@ import type { CrmReturn } from "@/lib/connectors/crm-return";
 import type { ConnectorActions } from "./actions";
 import { OauthReturn } from "./OauthReturn";
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  window.sessionStorage.clear();
+  vi.useRealTimers();
+  vi.unstubAllGlobals();
+});
 beforeEach(() => vi.clearAllMocks());
 const words = Object.fromEntries(Object.entries(appDict("en") as Record<string, string>).filter(([k]) => k.startsWith("crm.")));
 const PATH = "/app/tenants/T/connectors";
@@ -55,5 +60,59 @@ describe("the line at the top of the Connectors page when Zoho or Salesforce has
     draw(ready, finish, true);
     expect(finish).not.toHaveBeenCalled();
     expect(screen.getByRole("status")).toHaveTextContent(/Something went wrong/);
+  });
+
+  describe("in the tab that was opened for the sign-in", () => {
+    const said: unknown[] = [];
+    class Channel {
+      constructor(readonly name: string) {}
+      postMessage(m: unknown) {
+        said.push(m);
+      }
+      close() {}
+    }
+    beforeEach(() => {
+      said.length = 0;
+      vi.stubGlobal("BroadcastChannel", Channel);
+      window.sessionStorage.setItem("connect.signin.tab", "1");
+    });
+    it("saves the ticket HERE, tells the waiting tab only 'connected' (never the ticket), says it can be closed, and closes itself", async () => {
+      vi.useFakeTimers({ shouldAdvanceTime: true });
+      const close = vi.spyOn(window, "close").mockImplementation(() => {});
+      const finish = vi.fn(async () => ({ ok: true as const, connection: conn }));
+      draw(ready, finish);
+      await waitFor(() => expect(screen.getByRole("status")).toHaveTextContent("Zoho is connected. You can close this tab."));
+      expect(finish).toHaveBeenCalledWith("zoho_crm", "abc123DEF456");
+      expect(said).toEqual([{ type: "connected", tool: "zoho_crm" }]);
+      expect(JSON.stringify(said)).not.toContain("abc123DEF456");
+      await vi.advanceTimersByTimeAsync(700);
+      expect(close).toHaveBeenCalled();
+      close.mockRestore();
+    });
+    it("a refusal or a cancelled sign-in is said here with the sentence, passed on as one closed word, and the tab is NOT closed", async () => {
+      vi.useFakeTimers({ shouldAdvanceTime: true });
+      const close = vi.spyOn(window, "close").mockImplementation(() => {});
+      draw({ connector: "salesforce", result: "denied", ticket: null }, vi.fn());
+      expect(screen.getByRole("status")).toHaveTextContent("You cancelled, so nothing was connected. You can close this tab.");
+      expect(said).toEqual([{ type: "failed", tool: "salesforce", word: "denied" }]);
+      cleanup();
+      said.length = 0;
+      draw(ready, vi.fn(async () => ({ ok: false as const, error: "mfa" as const })));
+      await waitFor(() => expect(said).toEqual([{ type: "failed", tool: "zoho_crm", word: "crm_mfa" }]));
+      await vi.advanceTimersByTimeAsync(700);
+      expect(close).not.toHaveBeenCalled();
+      close.mockRestore();
+    });
+  });
+  it("an ordinary tab (no sign-in flag, or a browser that refused the new tab) says nothing about closing, tells nobody, and does not close", async () => {
+    const posted = vi.fn();
+    vi.stubGlobal("BroadcastChannel", class { postMessage = posted; close() {} });
+    const close = vi.spyOn(window, "close").mockImplementation(() => {});
+    draw(ready, vi.fn(async () => ({ ok: true as const, connection: conn })));
+    await waitFor(() => expect(screen.getByRole("status")).toHaveTextContent("Zoho is connected."));
+    expect(screen.getByRole("status")).not.toHaveTextContent("close this tab");
+    expect(posted).not.toHaveBeenCalled();
+    expect(close).not.toHaveBeenCalled();
+    close.mockRestore();
   });
 });

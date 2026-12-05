@@ -37,7 +37,7 @@ export default async function ConnectToolRoute({ params, searchParams }: PagePro
   const endpoint = `${base}/lead-sources/cards`;
   const consentTick = jobsScreens() !== "off";
   const titleKey = { sheet: "cx.t.sheet", form: "cx.t.form", facebook: "cx.t.facebook", whatsapp: "cx.t.whatsapp" }[tool as (typeof STEP_TOOLS)[number]];
-  const words = wordsFor(lang, ["cx.", "sc.", "lsrc.copy", "lsrc.copied", "li.", "al.", ...(consentTick ? ["jobs.trust.consent"] : [])]);
+  const words = wordsFor(lang, ["cx.", "crm.setup.", "sc.", "lsrc.copy", "lsrc.copied", "li.", "al.", ...(consentTick ? ["jobs.trust.consent"] : [])]);
   const cardOf = async (kind: string) => {
     const mode = cardsMode();
     const api = mode === "off" ? null : sourcesApiFor(mode, token, tenantId);
@@ -88,7 +88,7 @@ export default async function ConnectToolRoute({ params, searchParams }: PagePro
   }
   const sub = words[`cx.${ { sheet: "sheet", form: "form", facebook: "fb", whatsapp: "wa" }[tool as (typeof STEP_TOOLS)[number]] }.sub`] ?? "";
   return (
-    <StepScreen words={words} base={base} title={words[titleKey] ?? ""} sub={sub} aside={aside.map((k) => words[k] ?? "")}>
+    <StepScreen words={words} base={base} title={words[titleKey] ?? ""} sub={sub} aside={aside.map((k) => words[k] ?? "")} setupTool={tool}>
       {body}
     </StepScreen>
   );

@@ -1,0 +1,53 @@
+# Connect your tools
+Where your leads come from, where results go, and your calendar.
+{label="Get leads from"}
+{role=heading} Get leads from
+-
+{role=img label="Google Sheet"}
+Google Sheet Not connected · New rows in your sheet become leads. [Connect](/app/tenants/22222222-2222-2222-2222-222222222222/lead-sources/sheet label="Connect: Google Sheet")
+-
+{role=img label="Your website form"}
+Your website form Not connected · People who fill the form on your website. [Connect](/app/tenants/22222222-2222-2222-2222-222222222222/lead-sources/form label="Connect: Your website form")
+-
+{role=img label="Facebook lead ads"}
+Facebook lead ads Not connected · People who fill your ad form. [Connect](/app/tenants/22222222-2222-2222-2222-222222222222/lead-sources/facebook label="Connect: Facebook lead ads")
+-
+{role=img label="WhatsApp"}
+WhatsApp Connected · No leads yet. [Change](/app/tenants/22222222-2222-2222-2222-222222222222/lead-sources/whatsapp label="Change: WhatsApp")
+summary: More tools
+-
+{role=img label="Google Ads lead forms"}
+Google Ads lead forms Not connected · People who fill your Google ad form. [Connect](/app/tenants/22222222-2222-2222-2222-222222222222/lead-sources?classic=1&card=google_ads label="Connect: Google Ads lead forms")
+-
+{role=img label="IndiaMART"} I
+IndiaMART Not connected · Enquiries from IndiaMART. [Connect](/app/tenants/22222222-2222-2222-2222-222222222222/lead-sources?classic=1&card=indiamart label="Connect: IndiaMART")
+-
+{role=img label="JustDial, Sulekha and other portals"}
+JustDial, Sulekha and other portals Not connected · Enquiries from JustDial and other portals. [Connect](/app/tenants/22222222-2222-2222-2222-222222222222/lead-sources?classic=1&card=email_forward label="Connect: JustDial, Sulekha and other portals")
+-
+{role=img label="Excel or CSV file"}
+Excel or CSV file Connected · No leads yet. [Change](/app/tenants/22222222-2222-2222-2222-222222222222/lead-sources?classic=1&card=files label="Change: Excel or CSV file")
+-
+{role=img label="Missed calls"}
+Missed calls Not connected · People who ring and do not get through. [Connect](/app/tenants/22222222-2222-2222-2222-222222222222/lead-sources?classic=1&card=missed_calls label="Connect: Missed calls")
+-
+{role=img label="Click-to-WhatsApp ads"}
+Click-to-WhatsApp ads Not connected · People who tap your ad and open WhatsApp. [Connect](/app/tenants/22222222-2222-2222-2222-222222222222/lead-sources?classic=1&card=click_to_whatsapp label="Connect: Click-to-WhatsApp ads")
+{label="Send results to"}
+{role=heading} Send results to
+-
+{role=img label="HubSpot"}
+HubSpot Connected · Sending your calls and leads. [Change](/app/tenants/22222222-2222-2222-2222-222222222222/connectors?classic=1&open=hubspot label="Change: HubSpot")
+summary: More tools
+-
+{role=img label="LeadSquared"} L
+LeadSquared Not connected · Calls and leads will appear here. [Connect](/app/tenants/22222222-2222-2222-2222-222222222222/connectors?classic=1&open=leadsquared label="Connect: LeadSquared")
+{label="Calendar"}
+{role=heading} Calendar
+summary: More tools
+-
+{role=img label="Calendly"}
+Calendly Connected · Bookings become leads and visits. [Change](/app/tenants/22222222-2222-2222-2222-222222222222/connectors?classic=1 label="Change: Calendly")
+-
+{role=img label="Cal.com"} C
+Cal.com Not connected · Bookings become leads and visits. [Connect](/app/tenants/22222222-2222-2222-2222-222222222222/connectors?classic=1 label="Connect: Cal.com")
