@@ -68,11 +68,17 @@ describe("the frame's string store (language track L0)", () => {
     expect(Object.values(dicts.te).some((v) => v.includes("కన్సెంట్")), "Telugu says అనుమతి for consent").toBe(false); // the only difference allowed is the invisible word joiner after a hyphen
   });
   it("makes no claim we cannot prove, never hard-codes the brand name", () => {
-    for (const l of LANGS) for (const k of keys) {
-      for (const [re, label] of FORBIDDEN) expect(re.test(dicts[l][k]), `${l}:${k} contains ${label}`).toBe(false);
-      expect(dicts[l][k]).not.toMatch(/sme-?ai/i);
-    }
-  }, 60_000); // a few thousand keys x four languages x every forbidden phrase: slow on a busy machine
+    // ONE assertion over the offenders, not one expect() (with a built message) for every key x language x phrase: that was tens of thousands of matchers, 3.4 s here and 7 to 9 s on a busy CI runner,
+    // and it grew with every string added (the CI slow-test guard failed main twice on 4 Dec 2026). The check is the same; a failure still names every offender.
+    const found: string[] = [];
+    for (const l of LANGS)
+      for (const k of keys) {
+        const text = dicts[l][k];
+        for (const [re, label] of FORBIDDEN) if (re.test(text)) found.push(`${l}:${k} contains ${label}`);
+        if (/sme-?ai/i.test(text)) found.push(`${l}:${k} spells the brand name out`);
+      }
+    expect(found).toEqual([]);
+  });
   const DICTIONARY_NAMED = ["instant-activity", "instant-queue", "lead-sources", "leadreport"];
   it("English parity: the English words are exactly the menu table's words", () => {
     for (const g of NAV) {

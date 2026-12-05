@@ -293,7 +293,7 @@ describe("voice typing on Train how it talks (owner decision, 9 Nov 2026)", () =
     t.rec.level = 0.3;
     await new Promise((r) => setTimeout(r, 300));
     t.rec.level = 0; // silence from here
-    await waitFor(() => expect(screen.getByRole("button", { name: "Undo the last dictation" })).toBeInTheDocument(), { timeout: 5000 });
+    await waitFor(() => expect(screen.getByRole("button", { name: "Undo the last dictation" })).toBeInTheDocument());
     expect(t.upload).toHaveBeenCalledTimes(1);
     fireEvent.change(screen.getByLabelText("Greeting"), { target: { value: "typed after" } });
     expect(screen.queryByRole("button", { name: "Undo the last dictation" })).toBeNull();
@@ -311,7 +311,7 @@ describe("voice typing on Train how it talks (owner decision, 9 Nov 2026)", () =
     fireEvent.click((await mics())[0]);
     await screen.findByRole("button", { name: "Listening… tap to stop" });
     t.rec.level = 0.3;
-    await waitFor(() => expect(field.value).toBe("price is ₹4,500"), { timeout: 4000 }); // the amount is in the field, as text, to be fixed before saving
+    await waitFor(() => expect(field.value).toBe("price is ₹4,500")); // the amount is in the field, as text, to be fixed before saving
     expect(await screen.findByText("Tap the mic to keep going")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Listening… tap to stop" })).toBeNull();
   }, 10_000);

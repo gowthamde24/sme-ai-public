@@ -3,7 +3,8 @@
 //   key | English | current draft | corrected | comment | where it appears (page)
 // covering: the home page texts and its sample chats, the Privacy Policy, the data-deletion page, the sign-up and sign-in screens, and the 200 app strings people see most.
 // The import checks a filled sheet and writes the corrections back: into the JSON string files (i18n/strings/*.json) and, for the two legal texts, into lib/legal/*-text.<lang>.ts. Plain Node, no dependencies.
-import { readFileSync, readdirSync, writeFileSync } from "node:fs";
+import { createHash } from "node:crypto";
+import { readFileSync, readdirSync, statSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import vm from "node:vm";
 
@@ -123,11 +124,28 @@ const textOf = (entry, lang) => (Array.isArray(entry.only) && entry.only.length 
  * "Most seen" without any usage counting: how many of the app's screens show the string. The screens' plain-text snapshots (test/screens/__text__, one per screen and role) are the record of what each screen says;
  * a string that is on more screens ranks higher. The menu and the top bar (`nav.`, `frame.`) are on every screen, so they come first. Ties keep the order of the string file. Deterministic.
  */
-const rankCache = new WeakMap(); // the ranking costs a second (every string against every screen): once per loaded string set
+const rankCache = new WeakMap(); // the ranking costs seconds (every string against every screen): once per loaded string set
+const rankByContent = new Map(); // ... and once per CONTENT: a test that loads its own copy of the same strings gets a new object, so the line above never hit (3 s each, 8 times in one test file: a CI runner took 6 to 25 s per test)
+/** What the ranking is made of: each string's English text and its two flags, and the screens' snapshot files (name, size, time). Same fingerprint, same ranking. */
+function rankFingerprint(app, screensDir) {
+  const h = createHash("sha1").update(screensDir);
+  try {
+    for (const f of readdirSync(screensDir).filter((x) => x.endsWith(".txt")).sort()) {
+      const s = statSync(path.join(screensDir, f));
+      h.update(`${f}\u0000${s.size}\u0000${s.mtimeMs}\u0001`);
+    }
+  } catch {
+    h.update("no snapshots");
+  }
+  for (const [key, entry] of Object.entries(app)) h.update(`${key}\u0000${entry.en}\u0000${entry.humanOnly ? 1 : 0}\u0000${Array.isArray(entry.only) ? entry.only.join(",") : "-"}\u0001`);
+  return h.digest("hex");
+}
 export function rankAppStrings(app, screensDir = SCREENS_DIR) {
   const cached = rankCache.get(app)?.get(screensDir);
   if (cached) return cached;
-  const result = computeRanking(app, screensDir);
+  const fingerprint = rankFingerprint(app, screensDir);
+  const result = rankByContent.get(fingerprint) ?? computeRanking(app, screensDir);
+  rankByContent.set(fingerprint, result);
   rankCache.set(app, (rankCache.get(app) ?? new Map()).set(screensDir, result));
   return result;
 }
@@ -144,6 +162,14 @@ function computeRanking(app, screensDir) {
     screens.set(id, (screens.get(id) ?? "") + "\n" + readFileSync(path.join(screensDir, f), "utf8"));
   }
   const total = screens.size;
+  // A string can only be on a screen when every 4 letters in a row of each of its parts are somewhere in the screens' text: one pass makes the set of those, and a string that is on no screen (most of them) is
+  // turned away by a few lookups instead of a search through every screen (the same ranking; it took 3 s, now about one)
+  const grams = new Set();
+  for (const text of screens.values()) for (let i = 0; i + 4 <= text.length; i++) grams.add(text.slice(i, i + 4));
+  const maybeSeen = (p) => {
+    for (let i = 0; i + 4 <= p.length; i++) if (!grams.has(p.slice(i, i + 4))) return false;
+    return true;
+  };
   const everywhere = /^(nav\.|frame\.)/;
   const ranked = [];
   let order = 0;
@@ -155,7 +181,8 @@ function computeRanking(app, screensDir) {
     if (everywhere.test(key)) seen = null;
     else if (parts.length) {
       const re = new RegExp(parts.map((p) => p.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("[\\s\\S]*?"));
-      seen = [...screens].filter(([, text]) => re.test(text)).map(([id]) => id);
+      // every part must be on the screen for the pattern to match, and a plain substring search is far faster than the pattern: look for the parts first (the same answer, a few times faster: the string file has grown to thousands of strings and this ranking took 3 s, once for every test that loads its own copy)
+      seen = parts.every(maybeSeen) ? [...screens].filter(([, text]) => parts.every((p) => text.includes(p)) && re.test(text)).map(([id]) => id) : [];
     }
     if (seen !== null && seen.length === 0) continue;
     ranked.push({ key, score: seen === null ? total : seen.length, seen, order });

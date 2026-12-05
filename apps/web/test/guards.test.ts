@@ -36,7 +36,13 @@ const files = walk(WEB_ROOT).filter(
   (f) => f !== SELF && !f.endsWith("package-lock.json"),
 );
 
-const read = (file: string) => readFileSync(file, "utf8");
+// every guard below reads the same few thousand files: each file is read ONCE (the tests only read, nothing here writes); 8 to 18 s per test on a loaded CI runner when each test read them all again
+const contents = new Map<string, string>();
+const read = (file: string): string => {
+  let text = contents.get(file);
+  if (text === undefined) contents.set(file, (text = readFileSync(file, "utf8")));
+  return text;
+};
 const rel = (file: string) => path.relative(WEB_ROOT, file);
 
 // Names that must not appear anywhere in apps/web.
