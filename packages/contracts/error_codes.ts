@@ -251,6 +251,7 @@ export const API_ERROR_CODES = [
   "line_not_found",
   "lines_unavailable",
   "list_not_products",
+  "live_leads_unavailable",
   "live_not_available",
   "live_not_verified",
   "live_promise_missing",

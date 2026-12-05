@@ -7,7 +7,7 @@
 -- ---------------------------------------------------------------------------------------------------------------- 1. the source words
 -- Added ONLY where a live arrival counts as a written enquiry (the arrival lists), never in the lead-level lists: a lead row is stamped with the time it was MADE, which would make every live lead "fresh"
 -- whatever enquiry time the business sent. The proof of enquiry for a developer lead is its arrival, stamped with the business's `enquiry_at`.
-create function pg_temp.patch_once(p_fn regprocedure, p_old text, p_new text) returns void language plpgsql as $f$
+create or replace function pg_temp.developer_live_patch_once(p_fn regprocedure, p_old text, p_new text) returns void language plpgsql as $f$
 declare
   v_def text := pg_get_functiondef(p_fn);
 begin
@@ -20,14 +20,14 @@ begin
   execute replace(v_def, p_old, p_new);
 end $f$;
 
-select pg_temp.patch_once('app.lead_tag_ok(text)'::regprocedure, $o$'google_ads', 'click_to_whatsapp'])$o$, $n$'google_ads', 'click_to_whatsapp', 'developer_api', 'developer_api_unproven'])$n$);
-select pg_temp.patch_once('app.call_back_proof(uuid, uuid, integer)'::regprocedure,
+select pg_temp.developer_live_patch_once('app.lead_tag_ok(text)'::regprocedure, $o$'google_ads', 'click_to_whatsapp'])$o$, $n$'google_ads', 'click_to_whatsapp', 'developer_api', 'developer_api_unproven'])$n$);
+select pg_temp.developer_live_patch_once('app.call_back_proof(uuid, uuid, integer)'::regprocedure,
   $o$and a.source_tag in ('website_form', 'meta_lead_ads', 'google_ads', 'indiamart', 'justdial', '99acres', 'magicbricks', 'housing', 'sulekha', 'tradeindia', 'email_forward', 'click_to_whatsapp')$o$,
   $n$and a.source_tag in ('website_form', 'meta_lead_ads', 'google_ads', 'indiamart', 'justdial', '99acres', 'magicbricks', 'housing', 'sulekha', 'tradeindia', 'email_forward', 'click_to_whatsapp', 'developer_api')$n$);
-select pg_temp.patch_once('app.digital_enquiry_age_days(uuid, uuid)'::regprocedure,
+select pg_temp.developer_live_patch_once('app.digital_enquiry_age_days(uuid, uuid)'::regprocedure,
   $o$and a.source_tag in ('website_form', 'meta_lead_ads', 'google_ads', 'indiamart', 'justdial', '99acres', 'magicbricks', 'housing', 'email_forward', 'click_to_whatsapp')$o$,
   $n$and a.source_tag in ('website_form', 'meta_lead_ads', 'google_ads', 'indiamart', 'justdial', '99acres', 'magicbricks', 'housing', 'email_forward', 'click_to_whatsapp', 'developer_api')$n$);
-select pg_temp.patch_once('app.leads_live_source_guard()'::regprocedure, E'''click_to_whatsapp'',\n           ''whatsapp''', E'''click_to_whatsapp'', ''developer_api'',\n           ''whatsapp''');
+select pg_temp.developer_live_patch_once('app.leads_live_source_guard()'::regprocedure, E'''click_to_whatsapp'',\n           ''whatsapp''', E'''click_to_whatsapp'', ''developer_api'',\n           ''whatsapp''');
 
 -- ---------------------------------------------------------------------------------------------------------------- 2. the consent record keeps what the business supplied
 do $$

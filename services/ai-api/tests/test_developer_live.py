@@ -351,3 +351,15 @@ def test_the_closed_list_and_the_keyed_hash_are_stable() -> None:
     assert sensitive_fields({"Date-Of-Birth": "x", "a": {"CVV": "1"}}) == ["Date-Of-Birth", "a.CVV"]
     assert number_hash(None, "+919800000001") is None and number_hash(b"k", None) is None
     assert number_hash(b"k" * 32, "+91 98000 00001") == number_hash(b"k" * 32, "+919800000001") and number_hash(b"k" * 32, "+919800000001") != number_hash(b"j" * 32, "+919800000001")
+
+
+def test_when_the_data_layer_is_unreachable_a_live_lead_says_try_again_and_stores_nothing() -> None:
+    from app.tenancy.repository import UpstreamError
+    client, repo, secret = ready()
+
+    def down(*args: Any, **kwargs: Any) -> Any:
+        raise UpstreamError("down")
+
+    repo.live_lead_create = down  # type: ignore[method-assign]
+    got = post_lead(client, secret, live_body())
+    assert got.status_code == 503 and got.json()["error"]["code"] == "live_leads_unavailable" and got.headers["Stack19-Mode"] == "live" and got.headers["Retry-After"] == "60" and repo.live_leads == {}

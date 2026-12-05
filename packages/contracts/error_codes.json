@@ -3126,6 +3126,18 @@
       "extras": []
     },
     {
+      "code": "live_leads_unavailable",
+      "statuses": [
+        503
+      ],
+      "areas": [
+        "developer_api"
+      ],
+      "default_message": "Adding leads with a live key is not available right now. Try again in a minute.",
+      "wait": true,
+      "extras": []
+    },
+    {
       "code": "live_not_available",
       "statuses": [
         422

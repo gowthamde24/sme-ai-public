@@ -58,7 +58,7 @@ from app.developer_api.repository import (
 )
 from app.errors import ApiError, not_found
 from app.tenancy.models import Role
-from app.tenancy.repository import Forbidden
+from app.tenancy.repository import Forbidden, UpstreamError
 
 logger = logging.getLogger("app.developer_api")
 
@@ -372,6 +372,8 @@ async def _live_lead(response: Response, runtime: Runtime, caller: Caller, body:
         got = await asyncio.to_thread(service.repo.live_lead_create, caller.worker, caller.key_hash, idem, K.body_sha(data), data)
     except Forbidden:
         raise ApiError(401, "invalid_key", "This key is not valid (unknown, rotated or revoked).", headers={**live_mode, "WWW-Authenticate": "Bearer"}) from None
+    except UpstreamError:   # the data layer is unreachable: nothing was stored, so a retry with the same Idempotency-Key is safe
+        raise ApiError(503, "live_leads_unavailable", "Adding leads with a live key is not available right now. Try again in a minute.", headers=live_mode, retry_after=60) from None
     except InvalidValueError:
         await _live_log(service, caller, "lead_refused", "invalid", lead)
         raise ApiError(422, "invalid_lead", "Some fields are not valid: check the times (not in the future) and the consent details.", headers=live_mode) from None
