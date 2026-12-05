@@ -31,7 +31,7 @@ export function GoogleCalendar({ words, status: initial, result, isOwner, action
   const [said, setSaid] = useState<string | null>(null);
   const [sure, setSure] = useState(false);
   const [busy, go] = useTransition();
-  const signIn = useSignInTab({ tool: "google_calendar", onChange: () => router.refresh() });
+  const signIn = useSignInTab({ tool: "google_calendar", onChange: () => router.refresh(), connected: status.status === "connected" });
   const can = isOwner && actions !== undefined && !busy;
   const run = (fn: () => Promise<CalReply>, ok: string | null, after?: (r: Extract<CalReply, { ok: true }>) => void) =>
     go(async () => {
@@ -101,7 +101,7 @@ export function GoogleCalendar({ words, status: initial, result, isOwner, action
           ) : null}
           <p className={fieldHelp}>{t("gcal.scopes")}</p>
 
-          {isOwner ? <SignInStatus phase={signIn.phase} tool="Google Calendar" words={words} onCancel={signIn.cancel} /> : null}
+          {isOwner ? <SignInStatus phase={signIn.phase} tool="Google Calendar" words={words} onCancel={signIn.cancel} tabGone={signIn.tabGone} /> : null}
           {isOwner ? (
             <div className="flex flex-wrap gap-3">
               <button type="button" className={btnMain} disabled={!can || signIn.phase.kind === "waiting"} onClick={onConnect}>

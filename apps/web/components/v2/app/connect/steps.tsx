@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 
 import { PageTop } from "../parts";
 import { pageMain } from "../ui";
-import { SetUpForMe } from "./SetUpForMe";
+import { SetUpForMe, type SetupBox } from "./SetUpForMe";
 import { makeT, type Words } from "../words";
 
 /**
@@ -12,7 +12,7 @@ import { makeT, type Words } from "../words";
  */
 export type StepState = "now" | "later" | "done";
 
-export function StepScreen({ words, base, title, sub, aside, setupTool, children }: { words?: Words; base: string; title: string; sub: string; aside: string[]; /** the tool of this guide: "Have us set it up" at its bottom */ setupTool?: string; children: ReactNode }) {
+export function StepScreen({ words, base, title, sub, aside, setupTool, setupBox = null, children }: { words?: Words; base: string; title: string; sub: string; aside: string[]; /** the tool of this guide: "Have us set it up" at its bottom */ setupTool?: string; /** "Have us set it up" can store a request: the action and each tool's state */ setupBox?: SetupBox | null; children: ReactNode }) {
   const t = makeT(words);
   return (
     <main className={pageMain} data-part="connect-steps">
@@ -23,7 +23,7 @@ export function StepScreen({ words, base, title, sub, aside, setupTool, children
       <div className="mt-5 grid max-w-[980px] gap-x-8 gap-y-6 lg:grid-cols-[minmax(0,600px)_300px] lg:items-start">
         <div className="min-w-0">
           {children}
-          {setupTool ? <div className="mt-6 border-t border-line pt-3"><SetUpForMe tool={setupTool} words={words} /></div> : null}
+          {setupTool ? <div className="mt-6 border-t border-line pt-3"><SetUpForMe tool={setupTool} words={words} box={setupBox} /></div> : null}
         </div>
         <aside aria-labelledby="cx-aside" className="min-w-0 lg:pt-1">
           <p id="cx-aside" role="heading" aria-level={2} className="m-0 mb-2 text-xs font-bold uppercase tracking-[0.07em] text-muted">

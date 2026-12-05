@@ -10,7 +10,7 @@ export type ConnectorActions = {
   log: (type: string, before: string | null) => Promise<Ok<{ log: Deliveries }>>;
   retry: (type: string) => Promise<Ok<{ requeued: number }>>;
   /** "Connect with Zoho / Salesforce": the provider's sign-in address to send the browser to (a variant is the one choice a tool may carry: HubSpot `eu`, Salesforce `sandbox`) */
-  start: (type: string, variant?: string) => Promise<Ok<{ url: string }>>;
+  start: (type: string, variant?: string, host?: string) => Promise<Ok<{ url: string }>>;
   /** the page came back with a one-time ticket: save the connection */
   finish: (type: string, ticket: string) => Promise<Ok<{ connection: Connection }>>;
 };

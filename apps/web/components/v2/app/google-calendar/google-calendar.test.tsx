@@ -94,14 +94,38 @@ describe("the Google Calendar page", () => {
     expect(await screen.findByRole("alert")).toBeInTheDocument();
     vi.restoreAllMocks();
   });
-  it("the tab that gets the person back from Google (the sign-in tab) says it is done and that it can be closed", async () => {
-    window.sessionStorage.setItem("connect.signin.tab", "1");
+  it("the tab that gets the person back from Google tells the waiting tab, and only when that tab answers says it can be closed and where the first tab is", async () => {
+    class Channel {
+      static all: Channel[] = [];
+      onmessage: ((e: MessageEvent) => void) | null = null;
+      constructor(readonly name: string) {
+        Channel.all.push(this);
+      }
+      postMessage(m: unknown) {
+        for (const c of Channel.all) if (c !== this) c.onmessage?.({ data: m } as MessageEvent);
+      }
+      close() {
+        Channel.all = Channel.all.filter((c) => c !== this);
+      }
+    }
+    vi.stubGlobal("BroadcastChannel", Channel);
+    const waiter = new Channel("connect-signin");
+    const heard: unknown[] = [];
+    waiter.onmessage = (e) => {
+      heard.push(e.data);
+      const m = e.data as { type: string; tool: string };
+      if (m.type === "connected" || m.type === "failed") waiter.postMessage({ type: "ack", tool: m.tool });
+    };
     view({ status: SAMPLE_CALENDAR, result: "connected" });
     expect(await screen.findByText(/You can close this tab\./)).toBeInTheDocument();
-    window.sessionStorage.clear();
+    expect(screen.getByText(/Go back to the first tab/)).toBeInTheDocument();
+    expect(heard[0]).toEqual({ type: "connected", tool: "google_calendar" });
     cleanup();
-    view({ status: SAMPLE_CALENDAR, result: "connected" });
-    expect(screen.queryByText(/You can close this tab\./)).toBeNull(); // an ordinary tab adds nothing
+    waiter.close();
+    view({ status: SAMPLE_CALENDAR, result: "connected" }); // nobody waiting: an ordinary tab adds nothing
+    await act(async () => void (await new Promise((r) => setTimeout(r, 1700))));
+    expect(screen.queryByText(/You can close this tab\./)).toBeNull();
+    vi.unstubAllGlobals();
   });
   it("needs_reconnect says Connect again; not configured says nothing can be connected yet; the return says how it went", () => {
     view({ status: { ...SAMPLE_CALENDAR, status: "needs_reconnect" }, result: "missing_scope" });

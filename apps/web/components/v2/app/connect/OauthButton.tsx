@@ -46,7 +46,7 @@ export function OauthButton({ tool, label, again, variant, words, start }: { too
           {t(`crm.oauth.variant.${variant}` as "crm.oauth.variant.eu")}
         </label>
       ) : null}
-      <SignInStatus phase={signIn.phase} tool={label} words={words} onCancel={() => { signIn.cancel(); setBusy(false); }} />
+      <SignInStatus phase={signIn.phase} tool={label} words={words} tabGone={signIn.tabGone} onCancel={() => { signIn.cancel(); setBusy(false); }} />
       {problem ? (
         <p role="alert" className="m-0 max-w-[16rem] text-right text-sm font-semibold text-ink">
           {problem}

@@ -148,14 +148,19 @@ export async function retryAction(tenantId: string, type: string): Promise<{ ok:
  * "Connect with Zoho" / "Connect with Salesforce": the address of the provider's own sign-in page, which the card sends the browser to (lib/api/crm-oauth.ts). `variant` is the one choice a tool may carry (HubSpot "eu", Salesforce "sandbox"). The API asks for the
  * second factor itself (`mfa`), and answers `needs_setup` while Stack19 is not registered with the provider (the card then has no button).
  */
-export async function startOauthAction(tenantId: string, type: string, variant?: string): Promise<{ ok: true; url: string } | Fail> {
+export async function startOauthAction(tenantId: string, type: string, variant?: string, host?: string): Promise<{ ok: true; url: string } | Fail> {
   const g = await gate(tenantId);
   if (isFail(g)) return g;
   const crm = crmOf(type);
   if (!crm || (variant !== undefined && !OAUTH_VARIANTS[crm].includes(variant))) return { ok: false, error: "other" };
+  // the org's own address (Salesforce "my address is different") goes with the choice "my_domain" and never with anything else
+  const withHost = variant === "my_domain";
+  if (withHost ? typeof host !== "string" || host.trim() === "" || host.length > 300 : host !== undefined) return withHost ? { ok: false, error: "host" } : { ok: false, error: "other" };
   try {
-    return { ok: true, url: (await startCrmConnect(g.token, tenantId, crm, variant)).url };
+    const started = withHost ? await startCrmConnect(g.token, tenantId, crm, variant, host) : await startCrmConnect(g.token, tenantId, crm, variant);
+    return { ok: true, url: started.url };
   } catch (error) {
+    if (error instanceof ApiRequestError && error.status === 422 && error.extra?.fields?.includes("host")) return { ok: false, error: "host" }; // the address is not a *.my.salesforce.com one
     return { ...failOf(error), step: stepOf(error) };
   }
 }

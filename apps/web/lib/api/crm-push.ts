@@ -128,7 +128,7 @@ export function parseDeliveries(json: unknown): Deliveries {
   };
 }
 
-export type Fail = { ok: false; error: "mfa" | "forbidden" | "unavailable" | "needs_setup" | "credentials" | "settings" | "mapping" | "ticket_invalid" | "rate_limited" | "other"; reason?: ErrorWord; /** which step failed, in one closed word, for small print (the Connect buttons) */ step?: string };
+export type Fail = { ok: false; error: "mfa" | "forbidden" | "unavailable" | "needs_setup" | "credentials" | "settings" | "mapping" | "ticket_invalid" | "rate_limited" | "host" | "other"; reason?: ErrorWord; /** which step failed, in one closed word, for small print (the Connect buttons) */ step?: string };
 export function failOf(error: unknown): Fail {
   if (error instanceof ApiAuthError) throw error;
   if (error instanceof ApiRequestError) {

@@ -101,4 +101,19 @@ describe("Connect with Zoho / Salesforce: the moves of the card (Owner and Admin
     h.start.mockRejectedValueOnce(new ApiAuthError());
     await expect(startOauthAction(T, "zoho_crm")).rejects.toBeInstanceOf(ApiAuthError);
   });
+  it("Salesforce 'my address is different': the choice and the pasted address go together and only together; a refused address is the plain 'host' sentence", async () => {
+    await startOauthAction(T, "salesforce", "my_domain", "acme.my.salesforce.com");
+    expect(h.start).toHaveBeenLastCalledWith("tok-1", T, "salesforce", "my_domain", "acme.my.salesforce.com");
+    h.start.mockClear();
+    expect(await startOauthAction(T, "salesforce", "my_domain")).toEqual({ ok: false, error: "host" }); // no address typed
+    expect(await startOauthAction(T, "salesforce", "my_domain", "   ")).toEqual({ ok: false, error: "host" });
+    expect(await startOauthAction(T, "salesforce", "my_domain", "x".repeat(400))).toEqual({ ok: false, error: "host" });
+    expect(await startOauthAction(T, "salesforce", "sandbox", "acme.my.salesforce.com")).toEqual({ ok: false, error: "other" }); // an address with another choice
+    expect(await startOauthAction(T, "salesforce", undefined, "acme.my.salesforce.com")).toEqual({ ok: false, error: "other" });
+    expect(await startOauthAction(T, "zoho_crm", "my_domain", "acme.my.salesforce.com")).toEqual({ ok: false, error: "other" }); // not Zoho's choice
+    expect(h.start).not.toHaveBeenCalled();
+    const refused = new ApiRequestError(422, "validation_error", "x", undefined, undefined, undefined, { fields: ["host"] });
+    h.start.mockRejectedValueOnce(refused);
+    expect(await startOauthAction(T, "salesforce", "my_domain", "example.com")).toEqual({ ok: false, error: "host" });
+  });
 });

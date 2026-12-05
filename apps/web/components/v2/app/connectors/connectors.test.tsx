@@ -315,4 +315,41 @@ describe("Connect with Zoho / Salesforce: a card connected by signing in has ONE
     fireEvent.click(within(card("zoho_crm")).getByRole("button", { name: "Connect with Zoho" }));
     await waitFor(() => expect(assign).toHaveBeenCalledWith(SIGN_IN));
   });
+
+  it("Salesforce 'My Salesforce address is different' is ONE small Advanced line: the normal sign-in stays the main button; the address goes with the choice my_domain", async () => {
+    const start = vi.fn(async () => ({ ok: true as const, url: "https://acme.my.salesforce.com/services/oauth2/authorize?x=1" }));
+    view(actions({ start }), page(oauth("salesforce", "Salesforce", { oauthVariants: ["sandbox", "my_domain"] })));
+    open("salesforce");
+    const panel = card("salesforce");
+    const fold = panel.querySelector('[data-part="connector-oauth-advanced"]') as HTMLDetailsElement;
+    expect(fold).not.toBeNull();
+    expect(fold.open).toBe(false);
+    expect(within(fold).getByText("Advanced")).toBeInTheDocument();
+    expect(within(panel).getAllByLabelText(/test account/)).toHaveLength(1); // the tick is the test account, never the address choice
+    const input = within(fold).getByLabelText("My Salesforce address is different") as HTMLInputElement;
+    const go = within(fold).getByRole("button", { name: "Connect with this address" });
+    expect(go).toBeDisabled(); // nothing typed
+    fireEvent.change(input, { target: { value: "https://acme.my.salesforce.com/lightning/page/home" } });
+    fireEvent.click(go);
+    await waitFor(() => expect(start).toHaveBeenCalledWith("salesforce", "my_domain", "https://acme.my.salesforce.com/lightning/page/home"));
+    await waitFor(() => expect(tab.location.href).toContain("acme.my.salesforce.com"));
+  });
+  it("the main Salesforce button still asks for the ordinary sign-in (no address), and a card without the choice has no Advanced line", async () => {
+    const start = vi.fn(async () => ({ ok: true as const, url: "https://login.salesforce.com/services/oauth2/authorize?x=1" }));
+    view(actions({ start }), page(oauth("salesforce", "Salesforce", { oauthVariants: ["sandbox", "my_domain"] }), oauth("hubspot", "HubSpot", { oauthVariants: ["eu"] })));
+    open("salesforce");
+    fireEvent.click(within(card("salesforce")).getByRole("button", { name: "Connect with Salesforce" }));
+    await waitFor(() => expect(start).toHaveBeenCalledWith("salesforce", undefined));
+    open("hubspot");
+    expect(card("hubspot").querySelector('[data-part="connector-oauth-advanced"]')).toBeNull();
+  });
+  it("an address Salesforce does not know is said in one plain sentence", async () => {
+    const start = vi.fn(async () => ({ ok: false as const, error: "host" as const }));
+    view(actions({ start }), page(oauth("salesforce", "Salesforce", { oauthVariants: ["my_domain"] })));
+    open("salesforce");
+    const fold = card("salesforce").querySelector('[data-part="connector-oauth-advanced"]') as HTMLElement;
+    fireEvent.change(within(fold).getByLabelText("My Salesforce address is different"), { target: { value: "example.com" } });
+    fireEvent.click(within(fold).getByRole("button", { name: "Connect with this address" }));
+    expect(await within(card("salesforce")).findByRole("alert")).toHaveTextContent("Paste the address of your Salesforce, the one that ends in .my.salesforce.com");
+  });
 });

@@ -8,7 +8,10 @@ import { wordsFor } from "@/i18n/app-words";
 import { getLang } from "@/i18n/get-lang";
 import { ApiAuthError } from "@/lib/api/client";
 import { metaConnectHere } from "@/lib/api/meta-connect";
+import { readSetupState } from "@/lib/api/support-requests";
 import { STEP_TOOLS } from "@/lib/connectors/unified";
+
+import { sendSetupRequestAction } from "../../support-request-actions";
 import { importMode, sheetState } from "@/lib/lead-desk/imports/source";
 import { META_RETURNS } from "@/lib/lead-desk/meta-return";
 import { connectV2Screens, jobsScreens } from "@/lib/screens/flag";
@@ -37,7 +40,7 @@ export default async function ConnectToolRoute({ params, searchParams }: PagePro
   const endpoint = `${base}/lead-sources/cards`;
   const consentTick = jobsScreens() !== "off";
   const titleKey = { sheet: "cx.t.sheet", form: "cx.t.form", facebook: "cx.t.facebook", whatsapp: "cx.t.whatsapp" }[tool as (typeof STEP_TOOLS)[number]];
-  const words = wordsFor(lang, ["cx.", "crm.setup.", "sc.", "lsrc.copy", "lsrc.copied", "li.", "al.", ...(consentTick ? ["jobs.trust.consent"] : [])]);
+  const words = wordsFor(lang, ["cx.", "crm.setup.", "crm.fail.", "sc.", "lsrc.copy", "lsrc.copied", "li.", "al.", ...(consentTick ? ["jobs.trust.consent"] : [])]);
   const cardOf = async (kind: string) => {
     const mode = cardsMode();
     const api = mode === "off" ? null : sourcesApiFor(mode, token, tenantId);
@@ -87,8 +90,10 @@ export default async function ConnectToolRoute({ params, searchParams }: PagePro
     aside = ["cx.wa.aside1"];
   }
   const sub = words[`cx.${ { sheet: "sheet", form: "form", facebook: "fb", whatsapp: "wa" }[tool as (typeof STEP_TOOLS)[number]] }.sub`] ?? "";
+  const requests = await readSetupState(token, tenantId);
+  const setupBox = requests ? { send: sendSetupRequestAction.bind(null, tenantId), byTool: requests } : null;
   return (
-    <StepScreen words={words} base={base} title={words[titleKey] ?? ""} sub={sub} aside={aside.map((k) => words[k] ?? "")} setupTool={tool}>
+    <StepScreen words={words} base={base} title={words[titleKey] ?? ""} sub={sub} aside={aside.map((k) => words[k] ?? "")} setupTool={tool} setupBox={setupBox}>
       {body}
     </StepScreen>
   );

@@ -74,7 +74,7 @@ describe("Connect with Zoho / Salesforce: only the provider's own sign-in addres
   it("knows its four connectors, the one choice each may carry, and the shape of a ticket", () => {
     for (const c of ["zoho_crm", "salesforce", "hubspot", "pipedrive"]) expect(crmOf(c)).toBe(c);
     expect(crmOf("freshsales")).toBeNull();
-    expect(OAUTH_VARIANTS).toEqual({ zoho_crm: [], salesforce: ["sandbox"], hubspot: ["eu"], pipedrive: [] });
+    expect(OAUTH_VARIANTS).toEqual({ zoho_crm: [], salesforce: ["sandbox", "my_domain"], hubspot: ["eu"], pipedrive: [] });
     expect(isTicket("abc123DEF456")).toBe(true);
     for (const bad of ["abc", "bad ticket!", "x".repeat(200), 7, null]) expect(isTicket(bad)).toBe(false);
   });
@@ -100,5 +100,22 @@ describe("Connect with Zoho / Salesforce: only the provider's own sign-in addres
     request.mockResolvedValue({ authorize_url: "https://oauth.pipedrive.com/oauth/authorize?x=1", expires_at: "2026-12-05T10:00:00Z" });
     await startCrmConnect("tok", T, "pipedrive", "eu");
     expect(request).toHaveBeenLastCalledWith(`/v1/tenants/${T}/connectors/crm/pipedrive/connect/start`, "tok", { method: "POST" });
+  });
+  it("Salesforce 'my address is different': the org's own *.my.salesforce.com page (also develop and sandbox) is followed, nothing near it", () => {
+    for (const host of ["acme.my.salesforce.com", "acme-corp.my.salesforce.com", "acme.develop.my.salesforce.com", "acme--uat.sandbox.my.salesforce.com"]) expect(crmAuthorizeUrl("salesforce", `https://${host}/services/oauth2/authorize?x=1`), host).not.toBeNull();
+    for (const evil of ["https://my.salesforce.com/services/oauth2/authorize?x=1", "https://acme.my.salesforce.com.evil.example/services/oauth2/authorize?x=1", "https://acme.my.salesforce.evil/services/oauth2/authorize?x=1", "https://acme.evil.my.salesforce.com.x/services/oauth2/authorize?x=1", "https://a.b.c.my.salesforce.com/services/oauth2/authorize?x=1", "https://acme.my.salesforce.com/other?x=1", "http://acme.my.salesforce.com/services/oauth2/authorize?x=1", "https://acme.my.salesforce.com:444/services/oauth2/authorize?x=1"]) expect(crmAuthorizeUrl("salesforce", evil), evil).toBeNull();
+    expect(crmAuthorizeUrl("zoho_crm", "https://acme.my.salesforce.com/services/oauth2/authorize?x=1")).toBeNull();
+  });
+  it("sends {variant: my_domain, host} for Salesforce only, with the address as the shop pasted it; a host never goes with any other choice or tool", async () => {
+    request.mockResolvedValue({ authorize_url: "https://acme.my.salesforce.com/services/oauth2/authorize?x=1", expires_at: "2026-12-05T10:00:00Z" });
+    await startCrmConnect("tok", T, "salesforce", "my_domain", "  https://acme.my.salesforce.com/lightning/page/home ");
+    expect(request).toHaveBeenLastCalledWith(`/v1/tenants/${T}/connectors/crm/salesforce/connect/start`, "tok", { method: "POST", body: JSON.stringify({ variant: "my_domain", host: "https://acme.my.salesforce.com/lightning/page/home" }) });
+    await startCrmConnect("tok", T, "salesforce", "sandbox", "acme.my.salesforce.com"); // a host with another choice: not sent
+    expect(request).toHaveBeenLastCalledWith(`/v1/tenants/${T}/connectors/crm/salesforce/connect/start`, "tok", { method: "POST", body: JSON.stringify({ variant: "sandbox" }) });
+    await startCrmConnect("tok", T, "salesforce", undefined, "acme.my.salesforce.com");
+    expect(request).toHaveBeenLastCalledWith(`/v1/tenants/${T}/connectors/crm/salesforce/connect/start`, "tok", { method: "POST" });
+    request.mockResolvedValue({ authorize_url: "https://app.hubspot.com/oauth/authorize?x=1", expires_at: "2026-12-05T10:00:00Z" });
+    await startCrmConnect("tok", T, "hubspot", "my_domain", "acme.my.salesforce.com"); // not HubSpot's choice
+    expect(request).toHaveBeenLastCalledWith(`/v1/tenants/${T}/connectors/crm/hubspot/connect/start`, "tok", { method: "POST" });
   });
 });
