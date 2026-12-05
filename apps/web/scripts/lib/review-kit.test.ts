@@ -254,7 +254,7 @@ describe("the two commands", () => {
     expect(readFileSync(path.join(out, "HOW-TO-REVIEW.md"), "utf8")).toContain("How to review");
     expect(readFileSync(path.join(out, "HOW-TO-REVIEW.html"), "utf8")).toContain("<h1>");
     expect(run("review-kit-export.mjs", "--lang", "xx").status).toBe(2);
-  });
+  }, 60_000); // (starts real node processes, each one ranks the strings: 3 s each when idle, four times that on a loaded CI runner; the global 20 s is too tight for it)
   it("import refuses a bad sheet (exit 1, nothing written) and accepts a good one in a dry run", () => {
     const r = first("te", (x) => x.key.startsWith("login.") && !/\{\w+\}/.test(x.en));
     const bad = path.join(dir, "bad.csv");
@@ -269,5 +269,5 @@ describe("the two commands", () => {
     expect(ok.stdout).toContain("1 text(s) corrected");
     expect(ok.stdout).toContain("dry run: nothing written.");
     expect(run("review-kit-import.mjs", good).status).toBe(2);
-  });
+  }, 60_000);
 });
