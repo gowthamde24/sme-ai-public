@@ -3,8 +3,9 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 
-import { ApiAuthError, fetchTenant } from "@/lib/api/client";
-import { change, connect, disconnect, failOf, listDeliveries, retryDead, testConnection, type Connection, type Deliveries, type Fail, type TestResult } from "@/lib/api/crm-push";
+import { ApiAuthError, ApiContractError, ApiRequestError, fetchTenant } from "@/lib/api/client";
+import { crmOf, isTicket, OAUTH_VARIANTS, startCrmConnect } from "@/lib/api/crm-oauth";
+import { change, connect, disconnect, failOf, setPull, listDeliveries, retryDead, testConnection, type Connection, type Deliveries, type Fail, type TestResult } from "@/lib/api/crm-push";
 import { isCanonicalUuid } from "@/lib/api/crm";
 import { crmPushScreens } from "@/lib/screens/flag";
 import { requireUser } from "@/lib/auth/session";
@@ -139,6 +140,65 @@ export async function retryAction(tenantId: string, type: string): Promise<{ ok:
     again(tenantId);
     return { ok: true, requeued };
   } catch (error) {
+    return failOf(error);
+  }
+}
+
+/**
+ * "Connect with Zoho" / "Connect with Salesforce": the address of the provider's own sign-in page, which the card sends the browser to (lib/api/crm-oauth.ts). `variant` is the one choice a tool may carry (HubSpot "eu", Salesforce "sandbox"). The API asks for the
+ * second factor itself (`mfa`), and answers `needs_setup` while Stack19 is not registered with the provider (the card then has no button).
+ */
+export async function startOauthAction(tenantId: string, type: string, variant?: string, host?: string): Promise<{ ok: true; url: string } | Fail> {
+  const g = await gate(tenantId);
+  if (isFail(g)) return g;
+  const crm = crmOf(type);
+  if (!crm || (variant !== undefined && !OAUTH_VARIANTS[crm].includes(variant))) return { ok: false, error: "other" };
+  // the org's own address (Salesforce "my address is different") goes with the choice "my_domain" and never with anything else
+  const withHost = variant === "my_domain";
+  if (withHost ? typeof host !== "string" || host.trim() === "" || host.length > 300 : host !== undefined) return withHost ? { ok: false, error: "host" } : { ok: false, error: "other" };
+  try {
+    const started = withHost ? await startCrmConnect(g.token, tenantId, crm, variant, host) : await startCrmConnect(g.token, tenantId, crm, variant);
+    return { ok: true, url: started.url };
+  } catch (error) {
+    if (error instanceof ApiRequestError && error.status === 422 && error.extra?.fields?.includes("host")) return { ok: false, error: "host" }; // the address is not a *.my.salesforce.com one
+    return { ...failOf(error), step: stepOf(error) };
+  }
+}
+/** Which step of the start went wrong, in one closed word (never a value, never the address): the person's screenshot then tells us the cause. */
+function stepOf(error: unknown): string {
+  if (error instanceof ApiContractError) return `answer_${error.message.replace(/[^a-z_]/g, "").slice(0, 40) || "shape"}`;
+  if (error instanceof ApiRequestError) return `api_${error.status}_${error.code.replace(/[^a-z_0-9]/g, "").slice(0, 30)}`;
+  return "network";
+}
+/** The page came back from the provider with `?crm=<type>&result=ready&ticket=<id>`: the one-time ticket saves the connection like a pasted key (a used, foreign or old ticket is `ticket_invalid`: press Connect again). */
+export async function finishOauthAction(tenantId: string, type: string, ticket: unknown): Promise<{ ok: true; connection: Connection } | Fail> {
+  const g = await gate(tenantId);
+  if (isFail(g)) return g;
+  const crm = crmOf(type);
+  if (!crm || !isTicket(ticket)) return { ok: false, error: "other" };
+  try {
+    const connection = await connect(g.token, tenantId, crm, { credentials: { ticket } }); // NO settings: a Pipedrive sign-in names the company address itself
+    again(tenantId);
+    return { ok: true, connection };
+  } catch (error) {
+    return failOf(error);
+  }
+}
+
+/**
+ * "Also bring new leads from <tool>" (C1's crm-push.md, lead pull): the switch on a connected card that has `can_pull` (Owner or Admin, and the API asks for the second factor: `mfa`). `backDays` 0 = only leads made after the switch; the
+ * shop's own tick asks for up to 30 days before. A 404 is the API's switch being off, or the tool not readable: `unavailable` (the card does not draw the switch). The people it brings arrive WITHOUT permission to contact; the shop decides in Leads.
+ */
+export async function pullAction(tenantId: string, type: string, on: unknown, backDays?: unknown): Promise<{ ok: true; connection: Connection } | Fail> {
+  const g = await gate(tenantId);
+  if (isFail(g)) return g;
+  if (!TYPE.test(type) || typeof on !== "boolean" || (backDays !== undefined && (typeof backDays !== "number" || !Number.isInteger(backDays) || backDays < 0 || backDays > 30))) return { ok: false, error: "other" };
+  try {
+    const connection = await setPull(g.token, tenantId, type, { on, backDays: on && typeof backDays === "number" ? backDays : 0 });
+    again(tenantId);
+    return { ok: true, connection };
+  } catch (error) {
+    if (error instanceof ApiRequestError && error.status === 404) return { ok: false, error: "unavailable" };
     return failOf(error);
   }
 }

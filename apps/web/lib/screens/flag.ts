@@ -330,3 +330,5 @@ export const kycPerClient = (value: string | undefined = process.env.KYC_PER_CLI
 
 /** AI employees (owner, 26 Nov 2026; C1's docs/contracts/employees.md, API flag EMPLOYEES): the AI Team page lists the employees, "New AI employee" is a wizard, each employee has its own page. `1` = the API; unset = off (the menu keeps the jobs page). */
 export const employeeScreens = (value: string | undefined = process.env.EMPLOYEES): ScreenMode => screenMode(value);
+/** "Connect your tools" (docs/contracts/connectors-v2.md): ONE simple page over the lead sources, the results connectors and the calendars. `1` = the page `/connect` and its step screens, and the old Sources and Connectors pages lead to it (they stay reachable with `?classic=1`); unset = nothing changes. It reads the same APIs as the old pages (SOURCE_CARDS_SCREENS, CRM_PUSH_SCREENS), so a group whose own switch is off is simply not drawn. */
+export const connectV2Screens = (value: string | undefined = process.env.CONNECT_V2_SCREENS): boolean => value === "1";

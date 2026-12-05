@@ -15,10 +15,12 @@ import { loadCommerceData } from "@/lib/api/commerce-notify";
 import { listEndpoints } from "@/lib/api/webhooks-out";
 import { sampleData } from "@/lib/commerce-notify/sample";
 import { SAMPLE_PAGE } from "@/lib/crm-push/sample";
-import { crmPushScreens } from "@/lib/screens/flag";
+import { readSetupState } from "@/lib/api/support-requests";
+import { connectV2Screens, crmPushScreens } from "@/lib/screens/flag";
 import { requireUser } from "@/lib/auth/session";
 
-import { changeAction, connectAction, disconnectAction, logAction, retryAction, testAction } from "./connectors-actions";
+import { sendSetupRequestAction } from "../support-request-actions";
+import { changeAction, connectAction, disconnectAction, finishOauthAction, logAction, pullAction, retryAction, startOauthAction, testAction } from "./connectors-actions";
 
 export const metadata = { title: `Connectors · ${BRAND_NAME}` };
 export const dynamic = "force-dynamic";
@@ -29,8 +31,11 @@ export const dynamic = "force-dynamic";
  */
 export default async function ConnectorsPage({ params, searchParams }: PageProps<"/app/tenants/[tenantId]/connectors">) {
   const { tenantId } = await params;
-  const { calendar_outlook: back } = await searchParams;
+  const query = await searchParams;
+  const { calendar_outlook: back, classic } = query;
   const outlookResult = typeof back === "string" ? back : null;
+  // CONNECT_V2_SCREENS: "Connect your tools" is the page now (Lead sources shows it); this one stays for `?classic=1` and for the return from Outlook's
+  if (connectV2Screens() && classic !== "1" && outlookResult === null) redirect(`/app/tenants/${tenantId}/lead-sources`);
   const mode = crmPushScreens();
   if (mode === "off" || !isCanonicalUuid(tenantId)) notFound();
   const user = await requireUser();
@@ -59,7 +64,7 @@ export default async function ConnectorsPage({ params, searchParams }: PageProps
   if (mode === "mock") {
     const none = async () => ({ ok: false as const, error: "other" as const });
     return (
-      <ConnectorsView words={words} ui={ui} page={SAMPLE_PAGE} readOnly webhooks={{ count: 0 }} developersHref={developersHref} actions={{ connect: none, change: none, disconnect: none, test: none, log: none, retry: none }}>
+      <ConnectorsView words={words} ui={ui} page={SAMPLE_PAGE} readOnly webhooks={{ count: 0 }} developersHref={developersHref} actions={{ connect: none, change: none, disconnect: none, test: none, log: none, retry: none, pull: none, start: none, finish: none }}>
         <CommerceConnectors words={words} ui={ui} data={sampleData()} actions={bindActions(tenantId, commerceMoves)} readOnly outlookResult={null} />
       </ConnectorsView>
     );
@@ -82,6 +87,9 @@ export default async function ConnectorsPage({ params, searchParams }: PageProps
       </main>
     );
   }
+  // "Have us set it up" can store a request when the API has the route (its own switch); until then it is the plain support chat link
+  const requests = await readSetupState(user.accessToken, tenantId);
+  const setup = requests ? { send: sendSetupRequestAction.bind(null, tenantId), byTool: requests } : null;
   const hooks = await listEndpoints(user.accessToken, tenantId).then((h) => ({ count: h.length })).catch((error) => {
     if (error instanceof ApiAuthError) redirect("/login");
     return null; // WEBHOOKS_OUT off: the card says "not open yet"
@@ -101,7 +109,12 @@ export default async function ConnectorsPage({ params, searchParams }: PageProps
         test: testAction.bind(null, tenantId),
         log: logAction.bind(null, tenantId),
         retry: retryAction.bind(null, tenantId),
+        pull: pullAction.bind(null, tenantId),
+        start: startOauthAction.bind(null, tenantId),
+        finish: finishOauthAction.bind(null, tenantId),
       }}
+      setup={setup}
+      initialOpen={typeof query.open === "string" && /^[a-z0-9_]{2,30}$/.test(query.open) ? query.open : null}
     >
       {await commerce()}
     </ConnectorsView>

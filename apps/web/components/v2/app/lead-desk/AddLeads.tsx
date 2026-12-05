@@ -58,6 +58,8 @@ type Props = {
   recent?: ListedImport[] | null;
   /** which source the page opens on (?source=) */
   start?: ReadKind;
+  /** "Connect your tools" (Google Sheet steps): told once when a sheet is linked (the link) or a list was added (no link), so the steps can go on. */
+  onDone?: (done: { kind: "link"; link: SheetLink } | { kind: "import" }) => void;
 };
 type Answer = null | "asked" | "keep";
 type Done = { kind: "import"; added: number; already: number; skipped: number; problems: ImportResult["problems"] } | { kind: "link"; link: SheetLink };
@@ -69,7 +71,7 @@ const pickBtn = (on: boolean) => `flex w-full flex-col items-start gap-1 rounded
  * (a table only when a column is not sure, under "Change columns"); the permission is ONE plain question with two buttons and its statement beside them; the consent record is the server's: it takes the closed choice (asked / keep_only) and writes the exact versioned words, its own defaults and who confirmed it and when (C1, lead-sources.md); under "Details (optional)" are only where the leads came from and what a lead cost; a sheet is kept in sync by default; ONE final button; then a clear result.
  * Nothing is chosen for the person on the permission question: the button stays off until one of the two is pressed. The server enforces consent again; a Sales member can keep leads but not confirm.
  */
-export function AddLeads({ words, base, role, test, fileEndpoint, actions, sheets, recent = null, start = "file" }: Props) {
+export function AddLeads({ words, base, role, test, fileEndpoint, actions, sheets, recent = null, start = "file", onDone }: Props) {
   const t = makeT(words);
   const canConfirm = role === "owner" || role === "admin";
   const [kind, setKind] = React.useState<ReadKind>(start);
@@ -85,6 +87,13 @@ export function AddLeads({ words, base, role, test, fileEndpoint, actions, sheet
   const [busy, setBusy] = React.useState<null | "read" | "add">(null);
   const [failure, setFailure] = React.useState<(Failure & { at: "read" | "add" }) | null>(null);
   const [done, setDone] = React.useState<Done | null>(null);
+  const told = React.useRef(onDone);
+  React.useEffect(() => {
+    told.current = onDone;
+  });
+  React.useEffect(() => {
+    if (done) told.current?.(done.kind === "link" ? { kind: "link", link: done.link } : { kind: "import" });
+  }, [done]);
   const [links, setLinks] = React.useState<SheetLink[]>(sheets?.links ?? []);
   const pasted = React.useRef(false);
   const fileInput = React.useRef<HTMLInputElement | null>(null);

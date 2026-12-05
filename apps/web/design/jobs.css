@@ -187,6 +187,16 @@
 @media (prefers-reduced-motion: reduce) {
   html[data-nav-loading] [data-ui="v2"][data-jobs="1"] [data-ask="orb"] { opacity: 0.7; }
 }
+/* the logo that breathes while a small page waits (/connect/done): the same breathe and ring the orb uses while a page opens; still (a little faded) when the person asked for less motion */
+[data-ui="v2"][data-jobs="1"] [data-part="logo-loading"] { position: relative; display: block; isolation: isolate; }
+[data-ui="v2"][data-jobs="1"] [data-part="logo-loading"]::before { content: ""; position: absolute; inset: -6px; z-index: -1; border-radius: 50%; background: var(--v2-brand); opacity: 0; pointer-events: none; }
+@media (prefers-reduced-motion: no-preference) {
+  [data-ui="v2"][data-jobs="1"] [data-part="logo-loading"] { animation: jb-breathe 1.2s ease-in-out infinite; }
+  [data-ui="v2"][data-jobs="1"] [data-part="logo-loading"]::before { animation: jb-ring 1.2s ease-out infinite; }
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-ui="v2"][data-jobs="1"] [data-part="logo-loading"] { opacity: 0.7; }
+}
 /* the brand mark on the first open: under 600 ms, over the page, never taking a tap */
 [data-ui="v2"][data-jobs="1"] .jb-intro {
   position: fixed;

@@ -1,18 +1,24 @@
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { appDict } from "@/i18n/app";
 import { parseCard, parseConnection, parseDeliveries, parsePage, failOf } from "@/lib/api/crm-push";
 import { ApiRequestError } from "@/lib/api/client";
 import { SAMPLE_PAGE } from "@/lib/crm-push/sample";
+import type { Card } from "@/lib/api/crm-push";
 
 import type { ConnectorActions } from "./actions";
 import { ConnectorsView, CHIPS } from "./ConnectorsView";
 
+vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn(), replace: vi.fn(), push: vi.fn() }) }));
+const fakeTab = () => {
+  const tab = { closed: false, opener: {} as unknown, document: { title: "", body: { textContent: "" } }, location: { href: "" }, close: vi.fn(() => void (tab.closed = true)) };
+  return tab;
+};
 afterEach(cleanup);
 const words = Object.fromEntries(Object.entries(appDict("en") as Record<string, string>).filter(([k]) => k.startsWith("crm.")));
 const KEY = "sekret-key-0123456789";
-const actions = (over: Partial<ConnectorActions> = {}): ConnectorActions => ({ connect: vi.fn(), change: vi.fn(), disconnect: vi.fn(), test: vi.fn(), log: vi.fn(), retry: vi.fn(), ...over });
+const actions = (over: Partial<ConnectorActions> = {}): ConnectorActions => ({ connect: vi.fn(), change: vi.fn(), disconnect: vi.fn(), test: vi.fn(), log: vi.fn(), retry: vi.fn(), pull: vi.fn(), start: vi.fn(), finish: vi.fn(), ...over });
 const view = (a: ConnectorActions, page = SAMPLE_PAGE, extra: Partial<{ readOnly: boolean; webhooks: { count: number } | null }> = {}) =>
   render(<ConnectorsView words={words} ui="en" page={page} actions={a} readOnly={extra.readOnly ?? false} webhooks={extra.webhooks === undefined ? { count: 2 } : extra.webhooks} developersHref="/app/tenants/T/developers" />);
 const card = (type: string) => document.querySelector(`[data-part="connector"][data-type="${type}"]`) as HTMLElement;
@@ -144,5 +150,322 @@ describe("Connectors API shapes", () => {
     expect(failOf(new ApiRequestError(403, "mfa_required", "x")).error).toBe("mfa");
     expect(failOf(new ApiRequestError(503, "crm_push_unavailable", "x")).error).toBe("unavailable");
     expect(failOf(new ApiRequestError(500, "boom", "x")).error).toBe("other");
+  });
+});
+
+describe("Connect with Zoho / Salesforce: a card connected by signing in has ONE button and no key form", () => {
+  const ls = SAMPLE_PAGE.items.find((c) => c.type === "leadsquared") as Card;
+  const oauth = (type: string, label: string, over: Partial<Card> = {}): Card => ({ ...ls, type, label, state: "not_connected", credentials: [], settings: [], setupSteps: [], needsSetup: null, oauthStart: true, oauthVariants: [], connection: null, ...over });
+  const page = (...items: Card[]) => ({ ...SAMPLE_PAGE, items });
+  const assign = vi.fn();
+  let tab = fakeTab();
+  const open = (type: string) => fireEvent.click(within(card(type)).getByRole("button", { name: "Open" }));
+  const SIGN_IN = "https://accounts.zoho.com/oauth/v2/auth?x=1";
+  beforeEach(() => {
+    assign.mockReset();
+    tab = fakeTab();
+    vi.spyOn(window, "open").mockImplementation((() => tab) as never); // the sign-in opens in a NEW tab, opened inside the click
+    vi.stubGlobal("location", { ...window.location, assign });
+  });
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+  });
+
+  it("reads the API's oauth.start flag", () => {
+    const raw = { ...SAMPLE_PAGE.items[2], type: "zoho_crm", label: "Zoho CRM", state: "not_connected", our_fields: [], default_mapping: {}, uses_notes: true, note_value: "@note", setup_steps: [], targets: [], credentials: [], settings: [], script: null, connection: null };
+    expect(parseCard({ ...raw, oauth: { start: true } }).oauthStart).toBe(true);
+    expect(parseCard({ ...raw, oauth: { start: false } }).oauthStart).toBe(false);
+    expect(parseCard(raw).oauthStart).toBe(false);
+    expect(parseCard({ ...raw, oauth: "yes" }).oauthStart).toBe(false);
+  });
+  it("Zoho: one button 'Connect with Zoho' and a plain hint; no key boxes, no 'Save and connect'", () => {
+    view(actions(), page(oauth("zoho_crm", "Zoho CRM")));
+    open("zoho_crm");
+    const panel = card("zoho_crm");
+    expect(within(panel).getByRole("button", { name: "Connect with Zoho" })).toBeEnabled();
+    expect(within(panel).getByText(/sign in to Zoho and say yes/)).toBeInTheDocument();
+    expect(within(panel).queryByRole("button", { name: "Save and connect" })).toBeNull();
+    expect(panel.querySelector("input")).toBeNull();
+    expect(within(panel).getAllByRole("button").map((b) => b.textContent)).toEqual(["Close", "Connect with Zoho"]);
+  });
+  it("pressing it asks for the sign-in address and sends the browser there", async () => {
+    const start = vi.fn(async () => ({ ok: true as const, url: SIGN_IN }));
+    view(actions({ start }), page(oauth("zoho_crm", "Zoho CRM")));
+    open("zoho_crm");
+    fireEvent.click(within(card("zoho_crm")).getByRole("button", { name: "Connect with Zoho" }));
+    await waitFor(() => expect(tab.location.href).toBe(SIGN_IN));
+    expect(assign).not.toHaveBeenCalled(); // this page stays; it waits for the other tab
+    expect(start).toHaveBeenCalledWith("zoho_crm", undefined);
+  });
+  it("Salesforce has one small tick for a test account, and only where the API names that choice; ticked, the test login is asked for", async () => {
+    const start = vi.fn(async () => ({ ok: true as const, url: "https://test.salesforce.com/services/oauth2/authorize?x=1" }));
+    view(actions({ start }), page(oauth("zoho_crm", "Zoho CRM"), oauth("salesforce", "Salesforce", { oauthVariants: ["sandbox"] })));
+    open("zoho_crm");
+    expect(within(card("zoho_crm")).queryByLabelText("This is a test account")).toBeNull();
+    open("salesforce");
+    fireEvent.click(within(card("salesforce")).getByLabelText("This is a test account"));
+    fireEvent.click(within(card("salesforce")).getByRole("button", { name: "Connect with Salesforce" }));
+    await waitFor(() => expect(start).toHaveBeenCalledWith("salesforce", "sandbox"));
+    await waitFor(() => expect(tab.location.href).not.toBe(""));
+  });
+  it("without the tick Salesforce asks for the real login", async () => {
+    const start = vi.fn(async () => ({ ok: true as const, url: "https://login.salesforce.com/services/oauth2/authorize?x=1" }));
+    view(actions({ start }), page(oauth("salesforce", "Salesforce", { oauthVariants: ["sandbox"] })));
+    open("salesforce");
+    fireEvent.click(within(card("salesforce")).getByRole("button", { name: "Connect with Salesforce" }));
+    await waitFor(() => expect(start).toHaveBeenCalledWith("salesforce", undefined));
+  });
+  it("a refusal says why in one plain sentence and the browser stays here", async () => {
+    const start = vi.fn(async () => ({ ok: false as const, error: "mfa" as const }));
+    view(actions({ start }), page(oauth("zoho_crm", "Zoho CRM")));
+    open("zoho_crm");
+    fireEvent.click(within(card("zoho_crm")).getByRole("button", { name: "Connect with Zoho" }));
+    expect(await within(card("zoho_crm")).findByRole("alert")).toHaveTextContent("Confirm your sign-in code first, then try again.");
+    expect(assign).not.toHaveBeenCalled();
+    expect(tab.close).toHaveBeenCalled(); // the blank tab that was opened for the sign-in is closed again
+    expect(within(card("zoho_crm")).getByRole("button", { name: "Connect with Zoho" })).toBeEnabled(); // the person may try again
+  });
+  it("a failure names the step in small print, so a screenshot tells the cause, and writes it to the console (no address)", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const start = vi.fn(async () => ({ ok: false as const, error: "other" as const, step: "answer_authorize_url_missing" }));
+    view(actions({ start }), page(oauth("zoho_crm", "Zoho CRM")));
+    open("zoho_crm");
+    fireEvent.click(within(card("zoho_crm")).getByRole("button", { name: "Connect with Zoho" }));
+    expect(await within(card("zoho_crm")).findByRole("alert")).toHaveTextContent("That did not work. Try again in a minute. (answer_authorize_url_missing)");
+    expect(warn).toHaveBeenCalledWith("connect failed at", "answer_authorize_url_missing");
+    warn.mockRestore();
+  });
+  it("a connection that needs a fresh sign-in has the same button, worded again, and still no key form", () => {
+    view(actions(), page(oauth("zoho_crm", "Zoho CRM", { connection: { ...(connected as object), failing: true } as never })));
+    open("zoho_crm");
+    const panel = card("zoho_crm");
+    expect(within(panel).getByRole("button", { name: "Connect with Zoho again" })).toBeInTheDocument();
+    expect(within(panel).queryByRole("button", { name: /Save key|Save and connect/ })).toBeNull();
+  });
+  it("a card connected by a key keeps its key form (nothing changes for HubSpot)", () => {
+    view(actions());
+    open("leadsquared");
+    expect(within(card("leadsquared")).getByRole("button", { name: "Save and connect" })).toBeInTheDocument();
+    expect(within(card("leadsquared")).queryByRole("button", { name: /^Connect with/ })).toBeNull();
+  });
+
+  it("HubSpot: ONE button 'Connect with HubSpot' and a small tick 'My HubSpot is in Europe' that asks for the European sign-in; the key way is kept under 'Use a key instead'", async () => {
+    const start = vi.fn(async () => ({ ok: true as const, url: "https://app-eu1.hubspot.com/oauth/authorize?x=1" }));
+    const hubspot = oauth("hubspot", "HubSpot", { oauthVariants: ["eu"], credentials: [{ key: "token", label: "Private app access token", help: "", example: "" }], setupSteps: ["In HubSpot open Settings."] });
+    view(actions({ start }), page(hubspot));
+    open("hubspot");
+    const panel = card("hubspot");
+    const fold = panel.querySelector('[data-part="connector-key-way"]') as HTMLDetailsElement;
+    expect(fold).not.toBeNull();
+    expect(fold.open).toBe(false);
+    expect(within(fold).getByText("Use a key instead")).toBeInTheDocument();
+    expect(within(fold).getByLabelText("Private app access token")).toBeInTheDocument(); // the key form is kept exactly as it was
+    expect(panel.querySelectorAll('[data-part="connector-oauth"] button')).toHaveLength(1);
+    fireEvent.click(within(panel).getByLabelText("My HubSpot is in Europe"));
+    fireEvent.click(within(panel).getByRole("button", { name: "Connect with HubSpot" }));
+    await waitFor(() => expect(start).toHaveBeenCalledWith("hubspot", "eu"));
+    await waitFor(() => expect(tab.location.href).toBe("https://app-eu1.hubspot.com/oauth/authorize?x=1"));
+  });
+  it("HubSpot without the tick asks for the ordinary sign-in; Pipedrive has no tick and no body", async () => {
+    const start = vi.fn(async () => ({ ok: true as const, url: "https://oauth.pipedrive.com/oauth/authorize?x=1" }));
+    view(actions({ start }), page(oauth("hubspot", "HubSpot", { oauthVariants: ["eu"] }), oauth("pipedrive", "Pipedrive")));
+    open("hubspot");
+    fireEvent.click(within(card("hubspot")).getByRole("button", { name: "Connect with HubSpot" }));
+    await waitFor(() => expect(start).toHaveBeenLastCalledWith("hubspot", undefined));
+    open("pipedrive");
+    expect(within(card("pipedrive")).queryByRole("checkbox")).toBeNull();
+    fireEvent.click(within(card("pipedrive")).getByRole("button", { name: "Connect with Pipedrive" }));
+    await waitFor(() => expect(start).toHaveBeenLastCalledWith("pipedrive", undefined));
+  });
+  it("a card with no oauth key (our app is not registered yet) shows just the key form, as before", () => {
+    view(actions());
+    open("hubspot");
+    const panel = card("hubspot");
+    expect(within(panel).queryByRole("button", { name: /^Connect with/ })).toBeNull();
+    expect(panel.querySelector('[data-part="connector-key-way"]')).toBeNull();
+  });
+  it("a connection that has died says 'Needs a look: connect HubSpot again' with the Connect button", () => {
+    const failing = { ...(connected as object), failing: true } as never;
+    view(actions(), page(oauth("hubspot", "HubSpot", { oauthVariants: ["eu"], state: "connected", connection: failing })));
+    open("hubspot");
+    const panel = card("hubspot");
+    expect(within(panel).getByText("Needs a look: connect HubSpot again.")).toBeInTheDocument();
+    expect(within(panel).getByRole("button", { name: "Connect with HubSpot again" })).toBeInTheDocument();
+  });
+
+  it("while the sign-in is open in the other tab this page says so calmly, offers Cancel, and keeps the button off", async () => {
+    const start = vi.fn(async () => ({ ok: true as const, url: SIGN_IN }));
+    view(actions({ start }), page(oauth("zoho_crm", "Zoho CRM")));
+    open("zoho_crm");
+    const panel = card("zoho_crm");
+    fireEvent.click(within(panel).getByRole("button", { name: "Connect with Zoho" }));
+    expect(await within(panel).findByText("Waiting for you to finish in the other tab.")).toBeInTheDocument();
+    expect(within(panel).getByRole("button", { name: "Connect with Zoho" })).toBeDisabled();
+    fireEvent.click(within(panel).getByRole("button", { name: "Cancel" }));
+    expect(tab.close).toHaveBeenCalled();
+    expect(within(panel).queryByText("Waiting for you to finish in the other tab.")).toBeNull();
+    expect(within(panel).getByRole("button", { name: "Connect with Zoho" })).toBeEnabled();
+  });
+  it("a browser that refuses the new tab gets the old way: this page goes to the provider", async () => {
+    vi.spyOn(window, "open").mockImplementation((() => null) as never);
+    const start = vi.fn(async () => ({ ok: true as const, url: SIGN_IN }));
+    view(actions({ start }), page(oauth("zoho_crm", "Zoho CRM")));
+    open("zoho_crm");
+    fireEvent.click(within(card("zoho_crm")).getByRole("button", { name: "Connect with Zoho" }));
+    await waitFor(() => expect(assign).toHaveBeenCalledWith(SIGN_IN));
+  });
+
+  it("Salesforce 'My Salesforce address is different' is ONE small Advanced line: the normal sign-in stays the main button; the address goes with the choice my_domain", async () => {
+    const start = vi.fn(async () => ({ ok: true as const, url: "https://acme.my.salesforce.com/services/oauth2/authorize?x=1" }));
+    view(actions({ start }), page(oauth("salesforce", "Salesforce", { oauthVariants: ["sandbox", "my_domain"] })));
+    open("salesforce");
+    const panel = card("salesforce");
+    const fold = panel.querySelector('[data-part="connector-oauth-advanced"]') as HTMLDetailsElement;
+    expect(fold).not.toBeNull();
+    expect(fold.open).toBe(false);
+    expect(within(fold).getByText("Advanced")).toBeInTheDocument();
+    expect(within(panel).getAllByLabelText(/test account/)).toHaveLength(1); // the tick is the test account, never the address choice
+    const input = within(fold).getByLabelText("My Salesforce address is different") as HTMLInputElement;
+    const go = within(fold).getByRole("button", { name: "Connect with this address" });
+    expect(go).toBeDisabled(); // nothing typed
+    fireEvent.change(input, { target: { value: "https://acme.my.salesforce.com/lightning/page/home" } });
+    fireEvent.click(go);
+    await waitFor(() => expect(start).toHaveBeenCalledWith("salesforce", "my_domain", "https://acme.my.salesforce.com/lightning/page/home"));
+    await waitFor(() => expect(tab.location.href).toContain("acme.my.salesforce.com"));
+  });
+  it("the main Salesforce button still asks for the ordinary sign-in (no address), and a card without the choice has no Advanced line", async () => {
+    const start = vi.fn(async () => ({ ok: true as const, url: "https://login.salesforce.com/services/oauth2/authorize?x=1" }));
+    view(actions({ start }), page(oauth("salesforce", "Salesforce", { oauthVariants: ["sandbox", "my_domain"] }), oauth("hubspot", "HubSpot", { oauthVariants: ["eu"] })));
+    open("salesforce");
+    fireEvent.click(within(card("salesforce")).getByRole("button", { name: "Connect with Salesforce" }));
+    await waitFor(() => expect(start).toHaveBeenCalledWith("salesforce", undefined));
+    open("hubspot");
+    expect(card("hubspot").querySelector('[data-part="connector-oauth-advanced"]')).toBeNull();
+  });
+  it("an address Salesforce does not know is said in one plain sentence", async () => {
+    const start = vi.fn(async () => ({ ok: false as const, error: "host" as const }));
+    view(actions({ start }), page(oauth("salesforce", "Salesforce", { oauthVariants: ["my_domain"] })));
+    open("salesforce");
+    const fold = card("salesforce").querySelector('[data-part="connector-oauth-advanced"]') as HTMLElement;
+    fireEvent.change(within(fold).getByLabelText("My Salesforce address is different"), { target: { value: "example.com" } });
+    fireEvent.click(within(fold).getByRole("button", { name: "Connect with this address" }));
+    expect(await within(card("salesforce")).findByRole("alert")).toHaveTextContent("Paste the address of your Salesforce, the one that ends in .my.salesforce.com");
+  });
+
+});
+
+describe("Also bring new leads from Zoho (the lead pull): collapsed, one switch, always the permission sentence", () => {
+  const ls = SAMPLE_PAGE.items.find((c) => c.type === "leadsquared") as Card;
+  const zoho = (over: Partial<Card> = {}, pull: unknown = null): Card => ({ ...ls, type: "zoho_crm", label: "Zoho CRM", state: "connected", credentials: [], settings: [], setupSteps: [], needsSetup: null, oauthStart: true, oauthVariants: [], canPull: true, connection: { ...(connected as object), pull } as never, ...over });
+  const pageOf = (...items: Card[]) => ({ ...SAMPLE_PAGE, items });
+  const openCard = (type: string) => fireEvent.click(within(card(type)).getByRole("button", { name: "Open" }));
+  const pullOf = (over: Record<string, unknown> = {}) => ({ on: true, since: "2026-12-05T10:00:00Z", lastAt: "2026-12-05T11:05:00Z", lastError: null, received: 3, lastReceivedAt: "2026-12-05T11:05:00Z", ...over });
+  const pullReady = () => waitFor(() => expect(document.querySelector('[data-part="connector-pull"]')).not.toBeNull());
+  const section = () => card("zoho_crm").querySelector('[data-part="connector-pull"]') as HTMLDetailsElement;
+
+  it("reads the pull object of a connection and the can_pull flag of a card", () => {
+    const raw = { id: "00000000-0000-4000-8000-0000000000a1", config: {}, mapping: {}, events: ["call.completed"], active: true, health: { status: "ok" }, last_test: null };
+    expect(parseConnection(raw).pull).toBeNull();
+    expect(parseConnection({ ...raw, pull: { on: true, since: "2026-12-05T10:00:00Z", last_at: "2026-12-05T11:05:00Z", last_error: "auth", received: 4, last_received_at: null } }).pull).toEqual({ on: true, since: "2026-12-05T10:00:00Z", lastAt: "2026-12-05T11:05:00Z", lastError: "auth", received: 4, lastReceivedAt: null });
+    expect(parseConnection({ ...raw, pull: { on: "yes", last_error: "<b>x</b>" } }).pull).toMatchObject({ on: false, lastError: null });
+    const cardRaw = { ...SAMPLE_PAGE.items[2], type: "zoho_crm", label: "Zoho CRM", state: "connected", our_fields: [], default_mapping: {}, uses_notes: true, note_value: "@note", setup_steps: [], targets: [], credentials: [], settings: [], script: null, connection: null };
+    expect(parseCard({ ...cardRaw, can_pull: true }).canPull).toBe(true);
+    expect(parseCard(cardRaw).canPull).toBe(false);
+  });
+  it("is a collapsed line 'Also bring new leads from Zoho · Off' inside a connected card that can pull; the permission sentence is always there", async () => {
+    view(actions(), pageOf(zoho()));
+    openCard("zoho_crm");
+    await pullReady();
+    expect(section().open).toBe(false);
+    expect(within(section()).getByText(/Also bring new leads from Zoho/, { selector: "summary" })).toHaveTextContent("Off");
+    expect(within(section()).getByRole("switch", { name: "Also bring new leads from Zoho" })).not.toBeChecked();
+    expect(within(section()).getByText("They arrive without permission to contact. You decide in Leads.")).toBeInTheDocument();
+  });
+  it("the on/off is the app's own switch (not a tick box), and the 30-day choice is a round tick box that is EMPTY by default and shown only while the switch is off", async () => {
+    view(actions(), pageOf(zoho()));
+    openCard("zoho_crm");
+    await pullReady();
+    const sw = within(section()).getByRole("switch", { name: "Also bring new leads from Zoho" });
+    expect(sw.tagName).toBe("BUTTON");
+    expect(sw).toHaveAttribute("data-part", "status-switch");
+    expect(sw).toHaveAttribute("aria-checked", "false");
+    const back = within(section()).getByLabelText("Also the last 30 days") as HTMLInputElement;
+    expect(back.type).toBe("checkbox");
+    expect(back.checked).toBe(false); // never ticked unless the shop ticks it
+    expect(within(section()).getAllByRole("checkbox")).toHaveLength(1); // the switch is not a second tick box
+    cleanup();
+    view(actions(), pageOf(zoho({}, pullOf())));
+    openCard("zoho_crm");
+    await pullReady();
+    expect(within(section()).getByRole("switch")).toHaveAttribute("aria-checked", "true");
+    expect(within(section()).queryByLabelText("Also the last 30 days")).toBeNull(); // once it is on there is nothing to tick
+  });
+  it("a connected card shows its state, the pull switch and the buttons first: 'when to send' and 'which field goes where' are folded (closed) under Advanced, and each mapping row stacks on a phone", async () => {
+    view(actions(), pageOf(zoho({}, pullOf())));
+    openCard("zoho_crm");
+    await pullReady();
+    const adv = within(card("zoho_crm")).getByText("Advanced: when to send and which field goes where").closest("details") as HTMLDetailsElement;
+    expect(adv.open).toBe(false);
+    expect(adv.querySelector('[data-part="connector-mapping"]')).not.toBeNull();
+    expect(section().compareDocumentPosition(adv) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy(); // the switch comes before the fold
+    const row = adv.querySelector("tbody tr") as HTMLElement;
+    expect(row.className).toContain("block"); // a block (stacked) row below the sm breakpoint
+    expect((row.querySelector("select") as HTMLSelectElement).className).toContain("w-full");
+  });
+  it("a card that cannot pull, or one that is not connected, has no switch", () => {
+    view(actions(), pageOf(zoho({ canPull: false })));
+    openCard("zoho_crm");
+    expect(section()).toBeNull();
+    cleanup();
+    view(actions(), pageOf(zoho({ connection: null, state: "not_connected" })));
+    openCard("zoho_crm");
+    expect(section()).toBeNull();
+  });
+  it("switching on asks the API (only leads from now on), and the answer's pull object is shown: not read yet, then the last read", async () => {
+    const connection = { ...(connected as object), pull: pullOf({ lastAt: null, received: 0, lastReceivedAt: null }) } as never;
+    const pull = vi.fn(async () => ({ ok: true as const, connection }));
+    view(actions({ pull }), pageOf(zoho()));
+    openCard("zoho_crm");
+    await pullReady();
+    fireEvent.click(within(section()).getByRole("switch"));
+    await waitFor(() => expect(pull).toHaveBeenCalledWith("zoho_crm", true, undefined));
+    expect(await within(section()).findByText("Not read yet.")).toBeInTheDocument();
+    expect(within(section()).getByRole("switch")).toBeChecked();
+    expect(within(section()).queryByLabelText("Also the last 30 days")).toBeNull(); // the tick is for switching ON
+  });
+  it("the small tick 'Also the last 30 days' asks for 30 days back, and only when switching on", async () => {
+    const pull = vi.fn(async () => ({ ok: true as const, connection: { ...(connected as object), pull: pullOf() } as never }));
+    view(actions({ pull }), pageOf(zoho()));
+    openCard("zoho_crm");
+    await pullReady();
+    fireEvent.click(within(section()).getByLabelText("Also the last 30 days"));
+    fireEvent.click(within(section()).getByRole("switch"));
+    await waitFor(() => expect(pull).toHaveBeenCalledWith("zoho_crm", true, 30));
+    fireEvent.click(await within(section()).findByRole("switch")); // now on: switching off sends no days
+    await waitFor(() => expect(pull).toHaveBeenLastCalledWith("zoho_crm", false, undefined));
+  });
+  it("an 'on' switch says the last read and how many came, or the plain sentence for what went wrong", async () => {
+    view(actions(), pageOf(zoho({}, pullOf())));
+    openCard("zoho_crm");
+    await pullReady();
+    expect(within(section()).getByText(/Last read .* · 3 new so far/)).toBeInTheDocument();
+    cleanup();
+    for (const [word, sentence] of [["auth", "Needs a look: connect Zoho again."], ["rate_limited", "Zoho asked us to wait; we try again soon."], ["server", "Could not read Zoho just now."]] as const) {
+      view(actions(), pageOf(zoho({}, pullOf({ lastError: word }))));
+      openCard("zoho_crm");
+    await pullReady();
+      expect(within(section()).getByText(sentence), word).toBeInTheDocument();
+      cleanup();
+    }
+  });
+  it("the second step missing is said in plain words and the switch stays as it was", async () => {
+    const pull = vi.fn(async () => ({ ok: false as const, error: "mfa" as const }));
+    view(actions({ pull }), pageOf(zoho()));
+    openCard("zoho_crm");
+    await pullReady();
+    fireEvent.click(within(section()).getByRole("switch"));
+    expect(await within(card("zoho_crm")).findByRole("alert")).toHaveTextContent("Confirm your sign-in code first, then try again.");
+    expect(within(section()).getByRole("switch")).not.toBeChecked();
   });
 });

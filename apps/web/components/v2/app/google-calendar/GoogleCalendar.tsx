@@ -6,6 +6,9 @@ import { useState, useTransition } from "react";
 import type { CalError, CalReply } from "@/app/app/tenants/[tenantId]/integrations/google-calendar/actions";
 import { googleUrl, type CalendarStatus, type CalResult } from "@/lib/api/google-calendar";
 
+import { SignInDone } from "../connect/SignInDone";
+import { SignInStatus } from "../connect/SignInStatus";
+import { useSignInTab } from "../connect/sign-in-tab";
 import { alertBox, btnMain, btnQuiet, fieldHelp, noteBox, okBox } from "../ui";
 import { makeT, type Words } from "../words";
 
@@ -28,6 +31,7 @@ export function GoogleCalendar({ words, status: initial, result, isOwner, action
   const [said, setSaid] = useState<string | null>(null);
   const [sure, setSure] = useState(false);
   const [busy, go] = useTransition();
+  const signIn = useSignInTab({ tool: "google_calendar", onChange: () => router.refresh(), connected: status.status === "connected" });
   const can = isOwner && actions !== undefined && !busy;
   const run = (fn: () => Promise<CalReply>, ok: string | null, after?: (r: Extract<CalReply, { ok: true }>) => void) =>
     go(async () => {
@@ -42,19 +46,28 @@ export function GoogleCalendar({ words, status: initial, result, isOwner, action
     });
   const when = status.lastSyncedAt ? new Intl.DateTimeFormat(`${lang}-IN`, { timeZone: "Asia/Kolkata", day: "numeric", month: "short", hour: "numeric", minute: "2-digit" }).format(new Date(status.lastSyncedAt)) : null;
   const connected = status.status !== "not_connected";
-  // Connect: the API sends the browser to Google (a full-page navigation), only ever to Google's own sign-in address
-  const onConnect = () =>
-    actions &&
-    run(actions.connect, null, (r) => {
-      const url = googleUrl(r.url);
-      if (url) window.location.assign(url);
-      else setError("down");
-    });
+  // Connect: Google's sign-in opens in a NEW TAB (a blank one is opened inside the click; see connect/sign-in-tab.ts), only ever at Google's own sign-in address; this tab waits and turns Connected by itself
+  const onConnect = () => {
+    if (!actions) return;
+    setSaid(null);
+    setError(null);
+    void signIn
+      .begin(async () => {
+        const r = await actions.connect().catch((): CalReply => ({ ok: false, error: "down" }));
+        if (!r.ok) return { ok: false as const, error: r.error };
+        const url = googleUrl(r.url ?? null);
+        return url ? { ok: true as const, url } : { ok: false as const, error: "down" };
+      })
+      .then((r) => {
+        if (!r.ok) setError(r.error as CalError);
+      });
+  };
   return (
     <div className="flex flex-col gap-4">
       {result && result !== "invalid" ? (
         <p role="status" data-part="gcal-result" data-result={result} className={result === "connected" ? okBox : noteBox}>
           {t(`gcal.res.${result}`)}
+          <SignInDone tool="google_calendar" ok={result === "connected"} word={result} words={words} />
         </p>
       ) : null}
       {!status.configured ? (
@@ -88,9 +101,10 @@ export function GoogleCalendar({ words, status: initial, result, isOwner, action
           ) : null}
           <p className={fieldHelp}>{t("gcal.scopes")}</p>
 
+          {isOwner ? <SignInStatus phase={signIn.phase} tool="Google Calendar" words={words} onCancel={signIn.cancel} tabGone={signIn.tabGone} /> : null}
           {isOwner ? (
             <div className="flex flex-wrap gap-3">
-              <button type="button" className={btnMain} disabled={!can} onClick={onConnect}>
+              <button type="button" className={btnMain} disabled={!can || signIn.phase.kind === "waiting"} onClick={onConnect}>
                 {status.status === "needs_reconnect" ? t("gcal.connect.again") : connected ? t("gcal.connect.other") : t("gcal.connect")}
               </button>
               {connected ? (

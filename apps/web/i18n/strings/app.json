@@ -157417,5 +157417,1919 @@
    "hi": "draft",
    "kn": "draft"
   }
+ },
+ "crm.oauth.hint": {
+  "en": "Press the button, sign in to {tool} and say yes. You come back here and it is connected.",
+  "te": "బటన్ నొక్కండి, {tool}లో సైన్ ఇన్ చేసి అవును అనండి. మీరు ఇక్కడికి తిరిగి వస్తారు, కనెక్ట్ అయిపోతుంది.",
+  "hi": "बटन दबाएँ, {tool} में साइन इन करें और हाँ कहें। आप यहीं लौट आएँगे और यह जुड़ जाएगा।",
+  "kn": "ಬಟನ್ ಒತ್ತಿ, {tool} ನಲ್ಲಿ ಸೈನ್ ಇನ್ ಮಾಡಿ ಹೌದು ಎನ್ನಿ. ನೀವು ಇಲ್ಲಿಗೇ ಹಿಂತಿರುಗುತ್ತೀರಿ, ಸಂಪರ್ಕ ಆಗುತ್ತದೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "crm.oauth.connect": {
+  "en": "Connect with {tool}",
+  "te": "{tool}తో కనెక్ట్ చేయండి",
+  "hi": "{tool} से जोड़ें",
+  "kn": "{tool} ಜೊತೆ ಸಂಪರ್ಕಿಸಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "crm.oauth.again": {
+  "en": "Connect with {tool} again",
+  "te": "{tool}తో మళ్లీ కనెక్ట్ చేయండి",
+  "hi": "{tool} से फिर जोड़ें",
+  "kn": "{tool} ಜೊತೆ ಮತ್ತೆ ಸಂಪರ್ಕಿಸಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "crm.oauth.test": {
+  "en": "This is a test account",
+  "te": "ఇది టెస్ట్ అకౌంట్",
+  "hi": "यह एक टेस्ट अकाउंट है",
+  "kn": "ಇದು ಟೆಸ್ಟ್ ಖಾತೆ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "crm.oauth.saving": {
+  "en": "Connecting {tool}…",
+  "te": "{tool} కనెక్ట్ అవుతోంది…",
+  "hi": "{tool} जुड़ रहा है…",
+  "kn": "{tool} ಸಂಪರ್ಕವಾಗುತ್ತಿದೆ…",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "crm.oauth.done": {
+  "en": "{tool} is connected.",
+  "te": "{tool} కనెక్ట్ అయింది.",
+  "hi": "{tool} जुड़ गया।",
+  "kn": "{tool} ಸಂಪರ್ಕವಾಯಿತು.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "crm.oauth.denied": {
+  "en": "You cancelled, so nothing was connected.",
+  "te": "మీరు రద్దు చేశారు, కాబట్టి ఏదీ కనెక్ట్ కాలేదు.",
+  "hi": "आपने रद्द किया, इसलिए कुछ नहीं जुड़ा।",
+  "kn": "ನೀವು ರದ್ದುಮಾಡಿದ್ದೀರಿ, ಆದ್ದರಿಂದ ಏನೂ ಸಂಪರ್ಕವಾಗಿಲ್ಲ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "crm.oauth.expired": {
+  "en": "That took too long. Press Connect with {tool} again.",
+  "te": "ఆ సైన్ ఇన్ చాలా సమయం తీసుకుంది. {tool}తో కనెక్ట్ చేయండి బటన్ మళ్లీ నొక్కండి.",
+  "hi": "इसमें बहुत देर हो गई। {tool} से जोड़ें बटन फिर दबाएँ।",
+  "kn": "ಇದು ತುಂಬಾ ಸಮಯ ತೆಗೆದುಕೊಂಡಿತು. {tool} ಜೊತೆ ಸಂಪರ್ಕಿಸಿ ಬಟನ್ ಮತ್ತೆ ಒತ್ತಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "crm.oauth.error": {
+  "en": "Something went wrong, nothing was connected. Press Connect with {tool} again.",
+  "te": "ఏదో తప్పు జరిగింది, ఏదీ కనెక్ట్ కాలేదు. {tool}తో కనెక్ట్ చేయండి బటన్ మళ్లీ నొక్కండి.",
+  "hi": "कुछ गड़बड़ हुई, कुछ नहीं जुड़ा। {tool} से जोड़ें बटन फिर दबाएँ।",
+  "kn": "ಏನೋ ತಪ್ಪಾಯಿತು, ಏನೂ ಸಂಪರ್ಕವಾಗಿಲ್ಲ. {tool} ಜೊತೆ ಸಂಪರ್ಕಿಸಿ ಬಟನ್ ಮತ್ತೆ ಒತ್ತಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "crm.oauth.invalid": {
+  "en": "Something went wrong, nothing was connected. Press Connect with {tool} again.",
+  "te": "ఏదో తప్పు జరిగింది, ఏదీ కనెక్ట్ కాలేదు. {tool}తో కనెక్ట్ చేయండి బటన్ మళ్లీ నొక్కండి.",
+  "hi": "कुछ गड़बड़ हुई, कुछ नहीं जुड़ा। {tool} से जोड़ें बटन फिर दबाएँ।",
+  "kn": "ಏನೋ ತಪ್ಪಾಯಿತು, ಏನೂ ಸಂಪರ್ಕವಾಗಿಲ್ಲ. {tool} ಜೊತೆ ಸಂಪರ್ಕಿಸಿ ಬಟನ್ ಮತ್ತೆ ಒತ್ತಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "crm.fail.ticket_invalid": {
+  "en": "That sign-in has run out. Press Connect again.",
+  "te": "ఆ సైన్ ఇన్ గడువు ముగిసింది. మళ్లీ కనెక్ట్ చేయండి నొక్కండి.",
+  "hi": "वह साइन इन खत्म हो चुका है। फिर से जोड़ें दबाएँ।",
+  "kn": "ಆ ಸೈನ್ ಇನ್ ಅವಧಿ ಮುಗಿದಿದೆ. ಮತ್ತೆ ಸಂಪರ್ಕಿಸಿ ಒತ್ತಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "crm.fail.rate_limited": {
+  "en": "Too many tries. Wait a minute, then try again.",
+  "te": "చాలా ప్రయత్నాలు. ఒక నిమిషం ఆగి మళ్లీ ప్రయత్నించండి.",
+  "hi": "बहुत कोशिशें हो गईं। एक मिनट रुककर फिर कोशिश करें।",
+  "kn": "ತುಂಬಾ ಪ್ರಯತ್ನಗಳು. ಒಂದು ನಿಮಿಷ ಕಾಯ್ದು ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "cx.title": {
+  "en": "Connect your tools",
+  "te": "మీ టూల్స్ కనెక్ట్ చేయండి",
+  "hi": "अपने टूल जोड़ें",
+  "kn": "ನಿಮ್ಮ ಟೂಲ್‌ಗಳನ್ನು ಸೇರಿಸಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "cx.sub": {
+  "en": "Where your leads come from, where results go, and your calendar.",
+  "te": "లీడ్స్ ఎక్కడినుంచి వస్తాయి, రిజల్ట్స్ ఎక్కడికి వెళ్తాయి, మీ క్యాలెండర్.",
+  "hi": "लीड कहाँ से आती हैं, रिज़ल्ट कहाँ जाते हैं, और आपका कैलेंडर।",
+  "kn": "ಲೀಡ್ ಎಲ್ಲಿಂದ ಬರುತ್ತವೆ, ರಿಸಲ್ಟ್ ಎಲ್ಲಿಗೆ ಹೋಗುತ್ತವೆ, ಮತ್ತು ನಿಮ್ಮ ಕ್ಯಾಲೆಂಡರ್.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "cx.g.in": {
+  "en": "Get leads from",
+  "te": "లీడ్స్ ఎక్కడి నుంచి తీసుకోవాలి",
+  "hi": "लीड कहाँ से लें",
+  "kn": "ಲೀಡ್‌ಗಳನ್ನು ಎಲ್ಲಿಂದ ಪಡೆಯಬೇಕು",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "cx.g.out": {
+  "en": "Send results to",
+  "te": "ఫలితాలు ఎక్కడికి పంపాలి",
+  "hi": "नतीजे कहाँ भेजें",
+  "kn": "ಫಲಿತಾಂಶಗಳನ್ನು ಎಲ್ಲಿಗೆ ಕಳುಹಿಸಬೇಕು",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "cx.g.cal": {
+  "en": "Calendar",
+  "te": "క్యాలెండర్",
+  "hi": "कैलेंडर",
+  "kn": "ಕ್ಯಾಲೆಂಡರ್",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "cx.st.working": {
+  "en": "Connected",
+  "te": "కనెక్ట్ అయింది",
+  "hi": "जुड़ा हुआ",
+  "kn": "ಸಂಪರ್ಕವಾಗಿದೆ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "cx.st.stopped": {
+  "en": "Needs a look",
+  "te": "ఒకసారి చూడండి",
+  "hi": "एक नज़र चाहिए",
+  "kn": "ಒಮ್ಮೆ ನೋಡಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "cx.st.none": {
+  "en": "Not connected",
+  "te": "కనెక్ట్ కాలేదు",
+  "hi": "जुड़ा नहीं",
+  "kn": "ಸಂಪರ್ಕವಾಗಿಲ್ಲ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "cx.act.setup": {
+  "en": "Connect",
+  "te": "కనెక్ట్ చేయండి",
+  "hi": "जोड़ें",
+  "kn": "ಸಂಪರ್ಕಿಸಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "cx.act.change": {
+  "en": "Change",
+  "te": "మార్చండి",
+  "hi": "बदलें",
+  "kn": "ಬದಲಾಯಿಸಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "cx.act.reconnect": {
+  "en": "Fix it",
+  "te": "సరిచేయండి",
+  "hi": "ठीक करें",
+  "kn": "ಸರಿಪಡಿಸಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "cx.act.all": {
+  "en": "See all",
+  "te": "అన్నీ చూడండి",
+  "hi": "सब देखें",
+  "kn": "ಎಲ್ಲವನ್ನೂ ನೋಡಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "cx.t.sheet": {
+  "en": "Google Sheet",
+  "te": "Google Sheet",
+  "hi": "Google Sheet",
+  "kn": "Google Sheet",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "cx.t.form": {
+  "en": "Your website form",
+  "te": "మీ వెబ్‌సైట్ ఫారమ్",
+  "hi": "आपकी वेबसाइट का फ़ॉर्म",
+  "kn": "ನಿಮ್ಮ ವೆಬ್‌ಸೈಟ್ ಫಾರ್ಮ್",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "cx.t.facebook": {
+  "en": "Facebook lead ads",
+  "te": "Facebook లీడ్ యాడ్స్",
+  "hi": "Facebook लीड ऐड",
+  "kn": "Facebook ಲೀಡ್ ಜಾಹೀರಾತುಗಳು",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "cx.t.whatsapp": {
+  "en": "WhatsApp",
+  "te": "WhatsApp",
+  "hi": "WhatsApp",
+  "kn": "WhatsApp",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "cx.t.other": {
+  "en": "Other places",
+  "te": "ఇతర చోట్ల నుంచి",
+  "hi": "दूसरी जगहें",
+  "kn": "ಬೇರೆ ಜಾಗಗಳು",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "cx.t.booking": {
+  "en": "Calendly or Cal.com",
+  "te": "Calendly లేదా Cal.com",
+  "hi": "Calendly या Cal.com",
+  "kn": "Calendly ಅಥವಾ Cal.com",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "cx.t.outlook": {
+  "en": "Outlook calendar",
+  "te": "Outlook క్యాలెండర్",
+  "hi": "Outlook कैलेंडर",
+  "kn": "Outlook ಕ್ಯಾಲೆಂಡರ್",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "cx.f.sheet.none": {
+  "en": "New rows in your sheet become leads.",
+  "te": "మీ షీట్‌లో కొత్తగా వచ్చే లైన్లు లీడ్స్ అవుతాయి.",
+  "hi": "आपकी शीट में नई लाइनें लीड बन जाती हैं।",
+  "kn": "ನಿಮ್ಮ ಶೀಟ್‌ಗೆ ಬರುವ ಹೊಸ ಸಾಲುಗಳು ಲೀಡ್ ಆಗುತ್ತವೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "cx.f.form.none": {
+  "en": "People who fill the form on your website.",
+  "te": "మీ వెబ్‌సైట్‌లో ఫారమ్ నింపిన వాళ్లు.",
+  "hi": "आपकी वेबसाइट पर फ़ॉर्म भरने वाले लोग।",
+  "kn": "ನಿಮ್ಮ ವೆಬ್‌ಸೈಟ್‌ನಲ್ಲಿ ಫಾರ್ಮ್ ತುಂಬಿದವರು.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "cx.f.facebook.none": {
+  "en": "People who fill your ad form.",
+  "te": "మీ యాడ్ ఫారమ్ నింపిన వాళ్లు.",
+  "hi": "आपका ऐड फ़ॉर्म भरने वाले लोग।",
+  "kn": "ನಿಮ್ಮ ಜಾಹೀರಾತು ಫಾರ್ಮ್ ತುಂಬಿದವರು.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "cx.f.whatsapp.none": {
+  "en": "New chats on your WhatsApp number become leads.",
+  "te": "మీ WhatsApp నంబర్‌కి వచ్చే కొత్త చాట్లు లీడ్స్ అవుతాయి.",
+  "hi": "आपके WhatsApp नंबर पर आने वाली नई चैट लीड बन जाती हैं।",
+  "kn": "ನಿಮ್ಮ WhatsApp ನಂಬರ್‌ಗೆ ಬರುವ ಹೊಸ ಚಾಟ್‌ಗಳು ಲೀಡ್ ಆಗುತ್ತವೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "cx.f.other.in": {
+  "en": "{names}",
+  "te": "{names}",
+  "hi": "{names}",
+  "kn": "{names}",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "cx.f.other.out": {
+  "en": "{names}",
+  "te": "{names}",
+  "hi": "{names}",
+  "kn": "{names}",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "cx.f.out.none": {
+  "en": "Calls and leads will appear here.",
+  "te": "కాల్స్, లీడ్స్ ఇక్కడ కనిపిస్తాయి.",
+  "hi": "कॉल और लीड यहाँ दिखेंगी।",
+  "kn": "ಕರೆಗಳು ಮತ್ತು ಲೀಡ್‌ಗಳು ಇಲ್ಲಿ ಕಾಣಿಸುತ್ತವೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "cx.f.out.on": {
+  "en": "Sending your calls and leads.",
+  "te": "మీ కాల్స్, లీడ్స్ పంపిస్తోంది.",
+  "hi": "आपकी कॉल और लीड भेजी जा रही हैं।",
+  "kn": "ನಿಮ್ಮ ಕರೆಗಳು ಮತ್ತು ಲೀಡ್‌ಗಳನ್ನು ಕಳುಹಿಸುತ್ತಿದೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "cx.f.booking.none": {
+  "en": "Bookings become leads and visits.",
+  "te": "బుకింగ్స్ లీడ్స్, విజిట్స్ అవుతాయి.",
+  "hi": "बुकिंग लीड और विज़िट बन जाती हैं।",
+  "kn": "ಬುಕಿಂಗ್‌ಗಳು ಲೀಡ್ ಮತ್ತು ವಿಸಿಟ್ ಆಗುತ್ತವೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "cx.f.outlook.none": {
+  "en": "Your visits show in your Outlook calendar.",
+  "te": "మీ విజిట్స్ మీ Outlook క్యాలెండర్‌లో కనిపిస్తాయి.",
+  "hi": "आपकी विज़िट आपके Outlook कैलेंडर में दिखती हैं।",
+  "kn": "ನಿಮ್ಮ ವಿಸಿಟ್‌ಗಳು ನಿಮ್ಮ Outlook ಕ್ಯಾಲೆಂಡರ್‌ನಲ್ಲಿ ಕಾಣಿಸುತ್ತವೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "cx.f.cal.on": {
+  "en": "Connected.",
+  "te": "కనెక్ట్ అయింది.",
+  "hi": "जुड़ा हुआ है।",
+  "kn": "ಸೇರಿಸಲಾಗಿದೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "cx.f.last": {
+  "en": "Last lead {when} · {n} this week",
+  "te": "చివరి లీడ్ {when} · ఈ వారం {n}",
+  "hi": "आख़िरी लीड {when} · इस हफ़्ते {n}",
+  "kn": "ಕೊನೆಯ ಲೀಡ್ {when} · ಈ ವಾರ {n}",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "cx.f.noleads": {
+  "en": "No leads yet.",
+  "te": "ఇంకా లీడ్స్ రాలేదు.",
+  "hi": "अभी तक कोई लीड नहीं आई।",
+  "kn": "ಇನ್ನೂ ಲೀಡ್ ಬಂದಿಲ್ಲ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "cx.r.signin_again": {
+  "en": "Sign in again to keep it working. Nothing is lost.",
+  "te": "పని కొనసాగాలంటే మళ్లీ సైన్ ఇన్ చేయండి. ఏదీ పోదు.",
+  "hi": "चलते रहने के लिए फिर साइन इन करें। कुछ नहीं खोएगा।",
+  "kn": "ಕೆಲಸ ನಡೆಯಲು ಮತ್ತೆ ಸೈನ್ ಇನ್ ಮಾಡಿ. ಏನೂ ಕಳೆದುಹೋಗುವುದಿಲ್ಲ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "cx.r.not_shared": {
+  "en": "We can't open your sheet. Share it with us again.",
+  "te": "మీ షీట్ మేము తెరవలేకపోతున్నాం. మాతో మళ్లీ షేర్ చేయండి.",
+  "hi": "हम आपकी शीट नहीं खोल पा रहे। हमारे साथ फिर से शेयर करें।",
+  "kn": "ನಿಮ್ಮ ಶೀಟ್ ನಾವು ತೆರೆಯಲಾಗುತ್ತಿಲ್ಲ. ನಮ್ಮೊಂದಿಗೆ ಮತ್ತೆ ಶೇರ್ ಮಾಡಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "cx.r.key_rejected": {
+  "en": "That key was not accepted. Paste it again.",
+  "te": "ఆ కీ అంగీకరించలేదు. మళ్లీ పేస్ట్ చేయండి.",
+  "hi": "वह कुंजी स्वीकार नहीं हुई। फिर से पेस्ट करें।",
+  "kn": "ಆ ಕೀ ಒಪ್ಪಲಿಲ್ಲ. ಮತ್ತೆ ಪೇಸ್ಟ್ ಮಾಡಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "cx.r.address_changed": {
+  "en": "The address changed. Copy it again.",
+  "te": "అడ్రస్ మారింది. మళ్లీ కాపీ చేయండి.",
+  "hi": "एड्रेस बदल गया है। दोबारा कॉपी करें।",
+  "kn": "ವಿಳಾಸ ಬದಲಾಗಿದೆ. ಮತ್ತೆ ಕಾಪಿ ಮಾಡಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "cx.r.no_tick_box": {
+  "en": "Your form has no tick box, so we cannot call these leads.",
+  "te": "మీ ఫారమ్‌లో టిక్ బాక్స్ లేదు, అందుకే ఈ లీడ్స్‌కి కాల్ చేయలేము.",
+  "hi": "आपके फ़ॉर्म में टिक बॉक्स नहीं है, इसलिए हम इन लीड को कॉल नहीं कर सकते।",
+  "kn": "ನಿಮ್ಮ ಫಾರ್ಮ್‌ನಲ್ಲಿ ಟಿಕ್ ಬಾಕ್ಸ್ ಇಲ್ಲ, ಹಾಗಾಗಿ ಈ ಲೀಡ್‌ಗಳಿಗೆ ಕರೆ ಮಾಡಲು ಆಗುವುದಿಲ್ಲ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "cx.r.paused": {
+  "en": "Paused. Reconnect to start again.",
+  "te": "ఆపి ఉంచారు. మళ్లీ మొదలుపెట్టడానికి కనెక్ట్ చేయండి.",
+  "hi": "रोका हुआ है। फिर से शुरू करने के लिए जोड़ें।",
+  "kn": "ನಿಲ್ಲಿಸಲಾಗಿದೆ. ಮತ್ತೆ ಶುರು ಮಾಡಲು ಸೇರಿಸಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "cx.r.slow": {
+  "en": "They are slow right now. We will try again.",
+  "te": "వాళ్ళ వైపు ఇప్పుడు నెమ్మదిగా ఉంది. మేము మళ్లీ ప్రయత్నిస్తాం.",
+  "hi": "उनकी तरफ़ अभी धीमा है। हम फिर कोशिश करेंगे।",
+  "kn": "ಅವರ ಕಡೆ ಈಗ ನಿಧಾನವಾಗಿದೆ. ನಾವು ಮತ್ತೆ ಪ್ರಯತ್ನಿಸುತ್ತೇವೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "cx.r.other": {
+  "en": "Something stopped it. Open it to see what.",
+  "te": "ఏదో ఆగిపోయింది. ఏమిటో చూడడానికి తెరవండి.",
+  "hi": "कुछ रुक गया है। क्या हुआ, यह देखने के लिए खोलें।",
+  "kn": "ಏನೋ ನಿಂತಿದೆ. ಏನೆಂದು ನೋಡಲು ತೆರೆಯಿರಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "cx.load.failed": {
+  "en": "Could not read this part right now. Try again in a minute.",
+  "te": "ఇప్పుడు ఈ భాగాన్ని చదవలేకపోయాం. ఒక నిమిషం తర్వాత మళ్లీ ప్రయత్నించండి.",
+  "hi": "अभी यह हिस्सा पढ़ नहीं पाए। एक मिनट बाद फिर कोशिश करें।",
+  "kn": "ಈಗ ಈ ಭಾಗವನ್ನು ಓದಲು ಆಗಲಿಲ್ಲ. ಒಂದು ನಿಮಿಷದ ನಂತರ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "cx.empty": {
+  "en": "Nothing to connect is switched on for your workspace yet.",
+  "te": "మీ వర్క్‌స్పేస్‌కి కనెక్ట్ చేసేవి ఇంకా ఏవీ ఆన్ చేయలేదు.",
+  "hi": "आपके वर्कस्पेस में जोड़ने लायक कुछ अभी चालू नहीं है।",
+  "kn": "ನಿಮ್ಮ ವರ್ಕ್‌ಸ್ಪೇಸ್‌ಗೆ ಸೇರಿಸುವಂಥದ್ದು ಇನ್ನೂ ಯಾವುದೂ ಆನ್ ಆಗಿಲ್ಲ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "cx.s.next": {
+  "en": "Next",
+  "te": "తర్వాత",
+  "hi": "आगे",
+  "kn": "ಮುಂದೆ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "cx.s.done": {
+  "en": "Done",
+  "te": "అయిపోయింది",
+  "hi": "हो गया",
+  "kn": "ಆಯಿತು",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "cx.s.test": {
+  "en": "Test it",
+  "te": "టెస్ట్ చేయండి",
+  "hi": "टेस्ट करें",
+  "kn": "ಟೆಸ್ಟ್ ಮಾಡಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "cx.s.testing": {
+  "en": "Checking…",
+  "te": "చూస్తున్నాం…",
+  "hi": "देख रहे हैं…",
+  "kn": "ನೋಡುತ್ತಿದ್ದೇವೆ…",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "cx.s.ok": {
+  "en": "Test lead arrived",
+  "te": "టెస్ట్ లీడ్ వచ్చింది",
+  "hi": "टेस्ट लीड आ गई",
+  "kn": "ಟೆಸ್ಟ್ ಲೀಡ್ ಬಂದಿದೆ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "cx.s.none": {
+  "en": "Nothing arrived yet",
+  "te": "ఇంకా ఏదీ రాలేదు",
+  "hi": "अभी कुछ नहीं आया",
+  "kn": "ಇನ್ನೂ ಏನೂ ಬಂದಿಲ್ಲ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "cx.s.why": {
+  "en": "Why:",
+  "te": "ఎందుకంటే:",
+  "hi": "वजह:",
+  "kn": "ಕಾರಣ:",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "cx.s.tech": {
+  "en": "Technical:",
+  "te": "టెక్నికల్:",
+  "hi": "टेक्निकल:",
+  "kn": "ಟೆಕ್ನಿಕಲ್:",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "cx.s.aside": {
+  "en": "Good to know",
+  "te": "తెలుసుకోండి",
+  "hi": "जानने लायक",
+  "kn": "ತಿಳಿದುಕೊಳ್ಳಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "cx.sheet.sub": {
+  "en": "Leads from a sheet you already keep.",
+  "te": "మీరు ఇప్పటికే వాడుతున్న షీట్ నుంచి లీడ్స్.",
+  "hi": "आपकी अपनी शीट से लीड।",
+  "kn": "ನೀವು ಈಗಾಗಲೇ ಬಳಸುತ್ತಿರುವ ಶೀಟ್‌ನಿಂದ ಲೀಡ್.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "cx.sheet.s1": {
+  "en": "Share your sheet",
+  "te": "మీ షీట్ షేర్ చేయండి",
+  "hi": "अपनी शीट शेयर करें",
+  "kn": "ನಿಮ್ಮ ಶೀಟ್ ಹಂಚಿಕೊಳ್ಳಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "cx.sheet.s1p": {
+  "en": "Open your sheet and press Share. Under General access choose “Anyone with the link”, then “Viewer”. Anyone who has the link can read the sheet, so keep in it only what you want to share with us.",
+  "te": "మీ షీట్ తెరిచి Share నొక్కండి. General access లో “Anyone with the link” ఎంచుకుని, తర్వాత “Viewer” ఎంచుకోండి. లింక్ ఉన్నవాళ్లు ఎవరైనా షీట్ చూడగలరు, కాబట్టి మాతో పంచుకోవాలనుకున్నవే అందులో ఉంచండి.",
+  "hi": "अपनी शीट खोलकर Share दबाएँ। General access में “Anyone with the link” चुनें, फिर “Viewer”। लिंक वाला कोई भी शीट देख सकता है, इसलिए उसमें वही रखें जो आप हमारे साथ शेयर करना चाहते हैं।",
+  "kn": "ನಿಮ್ಮ ಶೀಟ್ ತೆರೆದು Share ಒತ್ತಿ. General access ನಲ್ಲಿ “Anyone with the link” ಆಯ್ಕೆ ಮಾಡಿ, ನಂತರ “Viewer”. ಲಿಂಕ್ ಇರುವ ಯಾರಾದರೂ ಶೀಟ್ ನೋಡಬಹುದು, ಹಾಗಾಗಿ ನಮ್ಮೊಂದಿಗೆ ಹಂಚಿಕೊಳ್ಳಬೇಕಾದದ್ದನ್ನು ಮಾತ್ರ ಅದರಲ್ಲಿ ಇಡಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "cx.sheet.s2": {
+  "en": "Add your sheet",
+  "te": "మీ షీట్ ఇక్కడ చేర్చండి",
+  "hi": "अपनी शीट यहाँ जोड़ें",
+  "kn": "ನಿಮ್ಮ ಶೀಟ್ ಇಲ್ಲಿ ಸೇರಿಸಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "cx.sheet.s2p": {
+  "en": "Paste the link of your sheet. We find the columns, and you say you may contact these people.",
+  "te": "మీ షీట్ లింక్ పేస్ట్ చేయండి. కాలమ్స్ మేము కనుక్కుంటాం, ఈ వాళ్లని సంప్రదించవచ్చని మీరు చెప్పండి.",
+  "hi": "अपनी शीट का लिंक पेस्ट करें। कॉलम हम ढूँढ लेंगे, और आप बताएँगे कि इन लोगों से बात कर सकते हैं।",
+  "kn": "ನಿಮ್ಮ ಶೀಟ್ ಲಿಂಕ್ ಪೇಸ್ಟ್ ಮಾಡಿ. ಕಾಲಮ್‌ಗಳನ್ನು ನಾವು ಹುಡುಕುತ್ತೇವೆ, ಈ ಜನರನ್ನು ಸಂಪರ್ಕಿಸಬಹುದು ಎಂದು ನೀವು ಹೇಳಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "cx.sheet.s3": {
+  "en": "Test it",
+  "te": "టెస్ట్ చేయండి",
+  "hi": "टेस्ट करें",
+  "kn": "ಟೆಸ್ಟ್ ಮಾಡಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "cx.sheet.s3p": {
+  "en": "Add a new row to your sheet with a name and a phone number, then press the button to read the sheet now.",
+  "te": "మీ షీట్‌లో ఒక పేరు, ఫోన్ నంబర్‌తో కొత్త రో పెట్టి, ఇప్పుడే షీట్ చదవడానికి బటన్ నొక్కండి.",
+  "hi": "अपनी शीट में एक नाम और फ़ोन नंबर के साथ नई लाइन डालें, फिर शीट अभी पढ़ने के लिए बटन दबाएँ।",
+  "kn": "ನಿಮ್ಮ ಶೀಟ್‌ನಲ್ಲಿ ಒಂದು ಹೆಸರು ಮತ್ತು ಫೋನ್ ನಂಬರ್‌ನೊಂದಿಗೆ ಹೊಸ ಸಾಲು ಹಾಕಿ, ಈಗಲೇ ಶೀಟ್ ಓದಲು ಬಟನ್ ಒತ್ತಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "cx.sheet.adv": {
+  "en": "a Google Sheet shared by link, read only. We read it every few minutes.",
+  "te": "లింక్‌తో షేర్ చేసిన Google Sheet, చదవడానికి మాత్రమే. ప్రతి కొన్ని నిమిషాలకు మేము చదువుతాం.",
+  "hi": "लिंक से शेयर की गई Google Sheet, सिर्फ़ पढ़ने के लिए। हम हर कुछ मिनट में पढ़ते हैं।",
+  "kn": "ಲಿಂಕ್ ಮೂಲಕ ಹಂಚಿಕೊಂಡ Google Sheet, ಓದಲು ಮಾತ್ರ. ನಾವು ಪ್ರತಿ ಕೆಲವು ನಿಮಿಷಕ್ಕೆ ಓದುತ್ತೇವೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "cx.sheet.yours": {
+  "en": "Your sheets",
+  "te": "మీ షీట్లు",
+  "hi": "आपकी शीटें",
+  "kn": "ನಿಮ್ಮ ಶೀಟ್‌ಗಳು",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "cx.sheet.another": {
+  "en": "Add another sheet",
+  "te": "మరో షీట్ చేర్చండి",
+  "hi": "एक और शीट जोड़ें",
+  "kn": "ಇನ್ನೊಂದು ಶೀಟ್ ಸೇರಿಸಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "cx.sheet.unavail": {
+  "en": "We cannot link sheets right now. You can still add leads from a file or a list.",
+  "te": "ఇప్పుడు షీట్లను లింక్ చేయలేం. ఫైల్ లేదా లిస్ట్ నుంచి లీడ్స్ చేర్చవచ్చు.",
+  "hi": "अभी शीट लिंक नहीं कर सकते। फ़ाइल या लिस्ट से लीड फिर भी जोड़ सकते हैं।",
+  "kn": "ಈಗ ಶೀಟ್‌ಗಳನ್ನು ಲಿಂಕ್ ಮಾಡಲು ಆಗುವುದಿಲ್ಲ. ಫೈಲ್ ಅಥವಾ ಲಿಸ್ಟ್‌ನಿಂದ ಲೀಡ್ ಸೇರಿಸಬಹುದು.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "cx.sheet.addleads": {
+  "en": "Add leads from a file or a list",
+  "te": "ఫైల్ లేదా లిస్ట్ నుంచి లీడ్స్ చేర్చండి",
+  "hi": "फ़ाइल या लिस्ट से लीड जोड़ें",
+  "kn": "ಫೈಲ್ ಅಥವಾ ಲಿಸ್ಟ್‌ನಿಂದ ಲೀಡ್ ಸೇರಿಸಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "cx.sheet.aside1": {
+  "en": "We only read new rows. We never change or delete anything in your sheet.",
+  "te": "మేము కొత్త రోలను మాత్రమే చదువుతాం. మీ షీట్‌లో ఏదీ మార్చం, తీసేయం.",
+  "hi": "हम सिर्फ़ नई लाइनें पढ़ते हैं। आपकी शीट में कुछ बदलते या हटाते नहीं।",
+  "kn": "ನಾವು ಹೊಸ ಸಾಲುಗಳನ್ನು ಮಾತ್ರ ಓದುತ್ತೇವೆ. ನಿಮ್ಮ ಶೀಟ್‌ನಲ್ಲಿ ಏನನ್ನೂ ಬದಲಿಸುವುದಿಲ್ಲ, ಅಳಿಸುವುದಿಲ್ಲ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "cx.sheet.aside2": {
+  "en": "To stop, turn off “Anyone with the link” under Share.",
+  "te": "ఆపాలంటే Share లో “Anyone with the link” ఆఫ్ చేయండి.",
+  "hi": "रोकने के लिए Share में “Anyone with the link” बंद करें।",
+  "kn": "ನಿಲ್ಲಿಸಲು Share ನಲ್ಲಿ “Anyone with the link” ಆಫ್ ಮಾಡಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "cx.sheet.aside3": {
+  "en": "We look for these columns: name, phone and a note.",
+  "te": "మేము ఈ కాలమ్స్ కోసం చూస్తాం: పేరు, ఫోన్, నోట్.",
+  "hi": "हम इन कॉलम को ढूँढते हैं: नाम, फ़ोन और नोट।",
+  "kn": "ನಾವು ಈ ಕಾಲಮ್‌ಗಳನ್ನು ಹುಡುಕುತ್ತೇವೆ: ಹೆಸರು, ಫೋನ್ ಮತ್ತು ನೋಟ್.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "cx.form.sub": {
+  "en": "Leads from the form on your website.",
+  "te": "మీ వెబ్‌సైట్‌లోని ఫారమ్ నుంచి లీడ్స్.",
+  "hi": "आपकी वेबसाइट के फ़ॉर्म से लीड।",
+  "kn": "ನಿಮ್ಮ ವೆಬ್‌ಸೈಟ್‌ನ ಫಾರ್ಮ್‌ನಿಂದ ಲೀಡ್.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "cx.form.s1": {
+  "en": "Put the form on your website",
+  "te": "ఫారమ్‌ని మీ వెబ్‌సైట్‌లో పెట్టండి",
+  "hi": "फ़ॉर्म अपनी वेबसाइट पर लगाएँ",
+  "kn": "ಫಾರ್ಮ್ ಅನ್ನು ನಿಮ್ಮ ವೆಬ್‌ಸೈಟ್‌ನಲ್ಲಿ ಹಾಕಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "cx.form.s1p": {
+  "en": "Copy this and paste it where the form should appear. The form needs a tick box, not ticked for them, saying they agree to be called.",
+  "te": "దీన్ని కాపీ చేసి ఫారమ్ కనిపించాల్సిన చోట పేస్ట్ చేయండి. ఫారమ్‌లో ముందే టిక్ చేయని టిక్ బాక్స్ ఉండాలి, “కాల్ చేయడానికి ఒప్పుకుంటున్నాను” అని.",
+  "hi": "इसे कॉपी करके वहाँ पेस्ट करें जहाँ फ़ॉर्म दिखना चाहिए। फ़ॉर्म में एक टिक बॉक्स होना चाहिए, पहले से टिक नहीं किया हुआ, जिसमें लिखा हो कि वे कॉल के लिए राज़ी हैं।",
+  "kn": "ಇದನ್ನು ಕಾಪಿ ಮಾಡಿ ಫಾರ್ಮ್ ಕಾಣಿಸಬೇಕಾದ ಜಾಗದಲ್ಲಿ ಪೇಸ್ಟ್ ಮಾಡಿ. ಫಾರ್ಮ್‌ನಲ್ಲಿ ಮೊದಲೇ ಟಿಕ್ ಮಾಡದ ಟಿಕ್ ಬಾಕ್ಸ್ ಇರಬೇಕು, ಕರೆಗೆ ಒಪ್ಪಿಗೆ ಎಂದು.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "cx.form.snippet": {
+  "en": "Your form snippet",
+  "te": "మీ ఫారమ్ కోడ్",
+  "hi": "आपके फ़ॉर्म का कोड",
+  "kn": "ನಿಮ್ಮ ಫಾರ್ಮ್ ಕೋಡ್",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "cx.form.s2": {
+  "en": "Test it",
+  "te": "టెస్ట్ చేయండి",
+  "hi": "टेस्ट करें",
+  "kn": "ಟೆಸ್ಟ್ ಮಾಡಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "cx.form.s2p": {
+  "en": "We send one marked test lead. It is not a real person.",
+  "te": "మేము ఒక మార్క్ చేసిన టెస్ట్ లీడ్ పంపిస్తాం. అది నిజమైన వ్యక్తి కాదు.",
+  "hi": "हम एक निशान लगी टेस्ट लीड भेजते हैं। वह असली इंसान नहीं है।",
+  "kn": "ನಾವು ಗುರುತು ಹಾಕಿದ ಒಂದು ಟೆಸ್ಟ್ ಲೀಡ್ ಕಳುಹಿಸುತ್ತೇವೆ. ಅದು ನಿಜವಾದ ವ್ಯಕ್ತಿ ಅಲ್ಲ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "cx.form.ok": {
+  "en": "A marked test lead is in your list.",
+  "te": "మార్క్ చేసిన టెస్ట్ లీడ్ మీ లిస్ట్‌లో ఉంది.",
+  "hi": "निशान लगी टेस्ट लीड आपकी लिस्ट में है।",
+  "kn": "ಗುರುತು ಹಾಕಿದ ಟೆಸ್ಟ್ ಲೀಡ್ ನಿಮ್ಮ ಲಿಸ್ಟ್‌ನಲ್ಲಿದೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "cx.form.adv": {
+  "en": "a snippet that posts to a private address of your workspace.",
+  "te": "మీ వర్క్‌స్పేస్ ప్రైవేట్ అడ్రస్‌కి పంపే కోడ్.",
+  "hi": "आपके वर्कस्पेस के निजी एड्रेस पर भेजने वाला कोड।",
+  "kn": "ನಿಮ್ಮ ವರ್ಕ್‌ಸ್ಪೇಸ್‌ನ ಖಾಸಗಿ ವಿಳಾಸಕ್ಕೆ ಕಳುಹಿಸುವ ಕೋಡ್.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "cx.form.aside1": {
+  "en": "We only count people who tick the box that says they agree to be called.",
+  "te": "కాల్ చేయడానికి ఒప్పుకుంటున్నామని టిక్ చేసిన వాళ్లనే మేము లెక్కిస్తాం.",
+  "hi": "हम सिर्फ़ उन लोगों को गिनते हैं जो कॉल के लिए राज़ी होने वाला बॉक्स टिक करते हैं।",
+  "kn": "ಕರೆಗೆ ಒಪ್ಪಿಗೆ ಎಂದು ಟಿಕ್ ಮಾಡಿದವರನ್ನು ಮಾತ್ರ ನಾವು ಲೆಕ್ಕಿಸುತ್ತೇವೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "cx.form.aside2": {
+  "en": "Test leads are marked and are not real people.",
+  "te": "టెస్ట్ లీడ్స్ మార్క్ చేసి ఉంటాయి, అవి నిజమైన వ్యక్తులు కాదు.",
+  "hi": "टेस्ट लीड पर निशान होता है, वे असली लोग नहीं हैं।",
+  "kn": "ಟೆಸ್ಟ್ ಲೀಡ್‌ಗಳಿಗೆ ಗುರುತು ಇರುತ್ತದೆ, ಅವು ನಿಜವಾದ ಜನರಲ್ಲ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "cx.fb.sub": {
+  "en": "Leads from your Facebook and Instagram ad forms.",
+  "te": "మీ Facebook, Instagram యాడ్ ఫారమ్‌ల నుంచి లీడ్స్.",
+  "hi": "आपके Facebook और Instagram ऐड फ़ॉर्म से लीड।",
+  "kn": "ನಿಮ್ಮ Facebook ಮತ್ತು Instagram ಜಾಹೀರಾತು ಫಾರ್ಮ್‌ಗಳಿಂದ ಲೀಡ್.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "cx.fb.s1": {
+  "en": "Connect your Facebook page",
+  "te": "మీ Facebook పేజీని కనెక్ట్ చేయండి",
+  "hi": "अपना Facebook पेज जोड़ें",
+  "kn": "ನಿಮ್ಮ Facebook ಪೇಜ್ ಸೇರಿಸಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "cx.fb.s1p": {
+  "en": "Sign in with Facebook and choose your page. We only read the people who fill your lead forms. We never post anything.",
+  "te": "Facebook తో సైన్ ఇన్ చేసి మీ పేజీని ఎంచుకోండి. మీ లీడ్ ఫారమ్‌లు నింపిన వాళ్లని మాత్రమే మేము చదువుతాం. ఏదీ పోస్ట్ చేయం.",
+  "hi": "Facebook से साइन इन करें और अपना पेज चुनें। हम सिर्फ़ आपके लीड फ़ॉर्म भरने वालों को पढ़ते हैं। कुछ पोस्ट नहीं करते।",
+  "kn": "Facebook ನಿಂದ ಸೈನ್ ಇನ್ ಮಾಡಿ ನಿಮ್ಮ ಪೇಜ್ ಆಯ್ಕೆ ಮಾಡಿ. ನಿಮ್ಮ ಲೀಡ್ ಫಾರ್ಮ್ ತುಂಬಿದವರನ್ನು ಮಾತ್ರ ನಾವು ಓದುತ್ತೇವೆ. ಏನನ್ನೂ ಪೋಸ್ಟ್ ಮಾಡುವುದಿಲ್ಲ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "cx.fb.s2": {
+  "en": "Pick your page",
+  "te": "మీ పేజీని ఎంచుకోండి",
+  "hi": "अपना पेज चुनें",
+  "kn": "ನಿಮ್ಮ ಪೇಜ್ ಆಯ್ಕೆ ಮಾಡಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "cx.fb.s3": {
+  "en": "Test it",
+  "te": "టెస్ట్ చేయండి",
+  "hi": "टेस्ट करें",
+  "kn": "ಟೆಸ್ಟ್ ಮಾಡಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "cx.fb.s3p": {
+  "en": "Send a test lead from Facebook's lead ad tool if you like, then press the button. We read the leads that are waiting for you.",
+  "te": "కావాలంటే Facebook లీడ్ యాడ్ టూల్ నుంచి టెస్ట్ లీడ్ పంపి, తర్వాత బటన్ నొక్కండి. మీ కోసం వేచి ఉన్న లీడ్స్‌ని మేము చదువుతాం.",
+  "hi": "चाहें तो Facebook के लीड ऐड टूल से टेस्ट लीड भेजें, फिर बटन दबाएँ। आपके इंतज़ार में रुकी लीड हम पढ़ लेते हैं।",
+  "kn": "ಬೇಕಾದರೆ Facebook ಲೀಡ್ ಜಾಹೀರಾತು ಟೂಲ್‌ನಿಂದ ಟೆಸ್ಟ್ ಲೀಡ್ ಕಳುಹಿಸಿ, ನಂತರ ಬಟನ್ ಒತ್ತಿ. ನಿಮಗಾಗಿ ಕಾಯುತ್ತಿರುವ ಲೀಡ್‌ಗಳನ್ನು ನಾವು ಓದುತ್ತೇವೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "cx.fb.adv": {
+  "en": "Facebook Login for Meta Lead Ads, read access to your page's lead forms.",
+  "te": "Meta Lead Ads కోసం Facebook Login, మీ పేజీ లీడ్ ఫారమ్‌లను చదవడానికి అనుమతి.",
+  "hi": "Meta Lead Ads के लिए Facebook Login, आपके पेज के लीड फ़ॉर्म पढ़ने की इजाज़त।",
+  "kn": "Meta Lead Ads ಗಾಗಿ Facebook Login, ನಿಮ್ಮ ಪೇಜ್‌ನ ಲೀಡ್ ಫಾರ್ಮ್ ಓದುವ ಅನುಮತಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "cx.fb.aside1": {
+  "en": "We read your lead forms only. We never post or message anyone.",
+  "te": "మేము మీ లీడ్ ఫారమ్‌లను మాత్రమే చదువుతాం. ఎవరికీ పోస్ట్ చేయం, మెసేజ్ చేయం.",
+  "hi": "हम सिर्फ़ आपके लीड फ़ॉर्म पढ़ते हैं। किसी को पोस्ट या मैसेज नहीं करते।",
+  "kn": "ನಾವು ನಿಮ್ಮ ಲೀಡ್ ಫಾರ್ಮ್‌ಗಳನ್ನು ಮಾತ್ರ ಓದುತ್ತೇವೆ. ಯಾರಿಗೂ ಪೋಸ್ಟ್ ಅಥವಾ ಮೆಸೇಜ್ ಮಾಡುವುದಿಲ್ಲ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "cx.fb.aside2": {
+  "en": "Instagram messages are not connected.",
+  "te": "Instagram మెసేజ్‌లు కనెక్ట్ కాలేదు.",
+  "hi": "Instagram के मैसेज जुड़े नहीं हैं।",
+  "kn": "Instagram ಮೆಸೇಜ್‌ಗಳು ಸೇರಿಸಿಲ್ಲ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "cx.fb.recheck": {
+  "en": "Sign in with Facebook again",
+  "te": "మళ్లీ Facebook తో సైన్ ఇన్ చేయండి",
+  "hi": "Facebook से फिर साइन इन करें",
+  "kn": "ಮತ್ತೆ Facebook ನಿಂದ ಸೈನ್ ಇನ್ ಮಾಡಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "cx.wa.sub": {
+  "en": "New chats on your WhatsApp number become leads.",
+  "te": "మీ WhatsApp నంబర్‌కి వచ్చే కొత్త చాట్లు లీడ్స్ అవుతాయి.",
+  "hi": "आपके WhatsApp नंबर पर आने वाली नई चैट लीड बन जाती हैं।",
+  "kn": "ನಿಮ್ಮ WhatsApp ನಂಬರ್‌ಗೆ ಬರುವ ಹೊಸ ಚಾಟ್‌ಗಳು ಲೀಡ್ ಆಗುತ್ತವೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "cx.wa.s1": {
+  "en": "Connect your WhatsApp number",
+  "te": "మీ WhatsApp నంబర్‌ని కనెక్ట్ చేయండి",
+  "hi": "अपना WhatsApp नंबर जोड़ें",
+  "kn": "ನಿಮ್ಮ WhatsApp ನಂಬರ್ ಸೇರಿಸಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "cx.wa.s1p": {
+  "en": "Your WhatsApp number is set up under Integrations. Open it and finish the steps there. New chats then arrive here as leads.",
+  "te": "మీ WhatsApp నంబర్ Integrations లో సెట్ చేస్తారు. అది తెరిచి అక్కడి స్టెప్స్ పూర్తి చేయండి. ఆ తర్వాత కొత్త చాట్లు ఇక్కడ లీడ్స్‌గా వస్తాయి.",
+  "hi": "आपका WhatsApp नंबर Integrations में सेट होता है। उसे खोलकर वहाँ के स्टेप पूरे करें। फिर नई चैट यहाँ लीड बनकर आएँगी।",
+  "kn": "ನಿಮ್ಮ WhatsApp ನಂಬರ್ ಅನ್ನು Integrations ನಲ್ಲಿ ಸೆಟ್ ಮಾಡಲಾಗುತ್ತದೆ. ಅದನ್ನು ತೆರೆದು ಅಲ್ಲಿನ ಹಂತಗಳನ್ನು ಪೂರ್ಣಗೊಳಿಸಿ. ನಂತರ ಹೊಸ ಚಾಟ್‌ಗಳು ಇಲ್ಲಿ ಲೀಡ್ ಆಗಿ ಬರುತ್ತವೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "cx.wa.open": {
+  "en": "Open WhatsApp setup",
+  "te": "WhatsApp సెటప్ తెరవండి",
+  "hi": "WhatsApp सेटअप खोलें",
+  "kn": "WhatsApp ಸೆಟಪ್ ತೆರೆಯಿರಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "cx.wa.aside1": {
+  "en": "Only chats to your own business number are read.",
+  "te": "మీ సొంత బిజినెస్ నంబర్‌కి వచ్చే చాట్లు మాత్రమే చదువుతాం.",
+  "hi": "सिर्फ़ आपके अपने बिज़नेस नंबर पर आने वाली चैट पढ़ी जाती हैं।",
+  "kn": "ನಿಮ್ಮ ಸ್ವಂತ ಬಿಸಿನೆಸ್ ನಂಬರ್‌ಗೆ ಬರುವ ಚಾಟ್‌ಗಳನ್ನು ಮಾತ್ರ ಓದಲಾಗುತ್ತದೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "cx.more": {
+  "en": "More tools",
+  "te": "మరిన్ని టూల్స్",
+  "hi": "और टूल",
+  "kn": "ಇನ್ನಷ್ಟು ಟೂಲ್‌ಗಳು",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "cx.act.connect": {
+  "en": "Connect",
+  "te": "కనెక్ట్ చేయండి",
+  "hi": "जोड़ें",
+  "kn": "ಸಂಪರ್ಕಿಸಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "cx.t.google_calendar": {
+  "en": "Google Calendar",
+  "te": "Google Calendar",
+  "hi": "Google Calendar",
+  "kn": "Google Calendar",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "cx.t.calendly": {
+  "en": "Calendly",
+  "te": "Calendly",
+  "hi": "Calendly",
+  "kn": "Calendly",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "cx.t.calcom": {
+  "en": "Cal.com",
+  "te": "Cal.com",
+  "hi": "Cal.com",
+  "kn": "Cal.com",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "cx.t.indiamart": {
+  "en": "IndiaMART",
+  "te": "IndiaMART",
+  "hi": "IndiaMART",
+  "kn": "IndiaMART",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "cx.t.google_ads": {
+  "en": "Google Ads lead forms",
+  "te": "Google Ads లీడ్ ఫారమ్‌లు",
+  "hi": "Google Ads लीड फ़ॉर्म",
+  "kn": "Google Ads ಲೀಡ್ ಫಾರ್ಮ್‌ಗಳು",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "cx.t.portals": {
+  "en": "JustDial, Sulekha and other portals",
+  "te": "JustDial, Sulekha మరియు ఇతర పోర్టల్స్",
+  "hi": "JustDial, Sulekha और दूसरे पोर्टल",
+  "kn": "JustDial, Sulekha ಮತ್ತು ಇತರ ಪೋರ್ಟಲ್‌ಗಳು",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "cx.t.files": {
+  "en": "Excel or CSV file",
+  "te": "Excel లేదా CSV ఫైల్",
+  "hi": "Excel या CSV फ़ाइल",
+  "kn": "Excel ಅಥವಾ CSV ಫೈಲ್",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "cx.t.missed_calls": {
+  "en": "Missed calls",
+  "te": "మిస్డ్ కాల్స్",
+  "hi": "मिस्ड कॉल",
+  "kn": "ಮಿಸ್ಡ್ ಕಾಲ್‌ಗಳು",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "cx.t.click_whatsapp": {
+  "en": "Click-to-WhatsApp ads",
+  "te": "Click-to-WhatsApp యాడ్స్",
+  "hi": "Click-to-WhatsApp विज्ञापन",
+  "kn": "Click-to-WhatsApp ಜಾಹೀರಾತುಗಳು",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "cx.f.google_ads.none": {
+  "en": "People who fill your Google ad form.",
+  "te": "మీ Google యాడ్ ఫారమ్ నింపే వాళ్ళు.",
+  "hi": "जो आपका Google विज्ञापन फ़ॉर्म भरते हैं।",
+  "kn": "ನಿಮ್ಮ Google ಜಾಹೀರಾತು ಫಾರ್ಮ್ ತುಂಬುವವರು.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "cx.f.indiamart.none": {
+  "en": "Enquiries from IndiaMART.",
+  "te": "IndiaMART నుంచి వచ్చే ఎంక్వైరీలు.",
+  "hi": "IndiaMART से आने वाली पूछताछ।",
+  "kn": "IndiaMART ನಿಂದ ಬರುವ ವಿಚಾರಣೆಗಳು.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "cx.f.portals.none": {
+  "en": "Enquiries from JustDial and other portals.",
+  "te": "JustDial మరియు ఇతర పోర్టల్స్ నుంచి వచ్చే ఎంక్వైరీలు.",
+  "hi": "JustDial और दूसरे पोर्टल से आने वाली पूछताछ।",
+  "kn": "JustDial ಮತ್ತು ಇತರ ಪೋರ್ಟಲ್‌ಗಳಿಂದ ಬರುವ ವಿಚಾರಣೆಗಳು.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "cx.f.files.none": {
+  "en": "A list of people from a file.",
+  "te": "ఫైల్ నుంచి వ్యక్తుల జాబితా.",
+  "hi": "फ़ाइल से लोगों की सूची।",
+  "kn": "ಫೈಲ್‌ನಿಂದ ಜನರ ಪಟ್ಟಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "cx.f.missed_calls.none": {
+  "en": "People who ring and do not get through.",
+  "te": "ఫోన్ చేసి కలవని వాళ్ళు.",
+  "hi": "जो फ़ोन करते हैं और बात नहीं हो पाती।",
+  "kn": "ಫೋನ್ ಮಾಡಿ ಸಂಪರ್ಕವಾಗದವರು.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "cx.f.click_whatsapp.none": {
+  "en": "People who tap your ad and open WhatsApp.",
+  "te": "మీ యాడ్ నొక్కి WhatsApp తెరిచే వాళ్ళు.",
+  "hi": "जो आपका विज्ञापन दबाकर WhatsApp खोलते हैं।",
+  "kn": "ನಿಮ್ಮ ಜಾಹೀರಾತು ಒತ್ತಿ WhatsApp ತೆರೆಯುವವರು.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "cx.f.google_calendar.none": {
+  "en": "Your visits show in your Google Calendar.",
+  "te": "మీ విజిట్స్ మీ Google Calendar లో కనిపిస్తాయి.",
+  "hi": "आपकी विज़िट आपके Google Calendar में दिखती हैं।",
+  "kn": "ನಿಮ್ಮ ಭೇಟಿಗಳು ನಿಮ್ಮ Google Calendar ನಲ್ಲಿ ಕಾಣಿಸುತ್ತವೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "crm.oauth.variant.sandbox": {
+  "en": "This is a test account",
+  "te": "ఇది టెస్ట్ అకౌంట్",
+  "hi": "यह एक टेस्ट अकाउंट है",
+  "kn": "ಇದು ಟೆಸ್ಟ್ ಖಾತೆ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "crm.oauth.variant.eu": {
+  "en": "My HubSpot is in Europe",
+  "te": "నా HubSpot యూరప్‌లో ఉంది",
+  "hi": "मेरा HubSpot यूरोप में है",
+  "kn": "ನನ್ನ HubSpot ಯುರೋಪ್‌ನಲ್ಲಿದೆ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "crm.oauth.key": {
+  "en": "Use a key instead",
+  "te": "బదులుగా కీ వాడండి",
+  "hi": "इसके बजाय कुंजी इस्तेमाल करें",
+  "kn": "ಬದಲಿಗೆ ಕೀ ಬಳಸಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "crm.oauth.look": {
+  "en": "Needs a look: connect {tool} again.",
+  "te": "ఒకసారి చూడండి: {tool} మళ్లీ కనెక్ట్ చేయండి.",
+  "hi": "एक नज़र चाहिए: {tool} फिर से जोड़ें।",
+  "kn": "ಒಮ್ಮೆ ನೋಡಿ: {tool} ಮತ್ತೆ ಸಂಪರ್ಕಿಸಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "crm.setup.help": {
+  "en": "Have us set it up",
+  "te": "మేమే సెట్ చేసి ఇస్తాం",
+  "hi": "हमसे सेट करवाएँ",
+  "kn": "ನಮ್ಮಿಂದ ಸೆಟ್ ಮಾಡಿಸಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "crm.setup.note": {
+  "en": "Opens WhatsApp with a message to us.",
+  "te": "మాకు మెసేజ్ తో WhatsApp తెరుస్తుంది.",
+  "hi": "हमें संदेश के साथ WhatsApp खुलेगा।",
+  "kn": "ನಮಗೆ ಸಂದೇಶದೊಂದಿಗೆ WhatsApp ತೆರೆಯುತ್ತದೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "crm.oauth.waiting": {
+  "en": "Waiting for you to finish in the other tab.",
+  "te": "మీరు ఆ ఇంకో ట్యాబ్‌లో పూర్తి చేయడం కోసం ఎదురుచూస్తున్నాం.",
+  "hi": "हम आपके दूसरे टैब में पूरा करने का इंतज़ार कर रहे हैं।",
+  "kn": "ನೀವು ಆ ಇನ್ನೊಂದು ಟ್ಯಾಬ್‌ನಲ್ಲಿ ಮುಗಿಸುವುದಕ್ಕೆ ಕಾಯುತ್ತಿದ್ದೇವೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "crm.oauth.cancel": {
+  "en": "Cancel",
+  "te": "రద్దు చేయండి",
+  "hi": "रद्द करें",
+  "kn": "ರದ್ದುಮಾಡಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "crm.oauth.tabclosed": {
+  "en": "Closed the other tab by mistake? Press Cancel, then Connect again.",
+  "te": "ఆ ఇంకో ట్యాబ్ పొరపాటున మూసేశారా? రద్దు చేయండి నొక్కి, మళ్లీ కనెక్ట్ చేయండి.",
+  "hi": "दूसरा टैब गलती से बंद कर दिया? रद्द करें दबाएँ, फिर जोड़ें।",
+  "kn": "ಆ ಇನ್ನೊಂದು ಟ್ಯಾಬ್ ತಪ್ಪಿ ಮುಚ್ಚಿದ್ರಾ? ರದ್ದುಮಾಡಿ ಒತ್ತಿ, ಮತ್ತೆ ಸಂಪರ್ಕಿಸಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "crm.oauth.timeout": {
+  "en": "That took too long. Press Connect to try again.",
+  "te": "చాలా సమయం పట్టింది. మళ్లీ ప్రయత్నించడానికి కనెక్ట్ నొక్కండి.",
+  "hi": "इसमें बहुत देर हो गई। फिर कोशिश के लिए जोड़ें दबाएँ।",
+  "kn": "ತುಂಬಾ ಸಮಯ ಆಯಿತು. ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಲು ಸಂಪರ್ಕಿಸಿ ಒತ್ತಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "crm.oauth.closetab": {
+  "en": "You can close this tab.",
+  "te": "మీరు ఈ ట్యాబ్ మూసేయవచ్చు.",
+  "hi": "आप यह टैब बंद कर सकते हैं।",
+  "kn": "ನೀವು ಈ ಟ್ಯಾಬ್ ಮುಚ್ಚಬಹುದು.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "crm.oauth.advanced": {
+  "en": "Advanced",
+  "te": "అడ్వాన్స్‌డ్",
+  "hi": "उन्नत",
+  "kn": "ಅಡ್ವಾನ್ಸ್ಡ್",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "crm.oauth.address.label": {
+  "en": "My Salesforce address is different",
+  "te": "నా Salesforce అడ్రస్ వేరే",
+  "hi": "मेरा Salesforce पता अलग है",
+  "kn": "ನನ್ನ Salesforce ವಿಳಾಸ ಬೇರೆ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "crm.oauth.address.hint": {
+  "en": "Paste the address you see when you are signed in to Salesforce. It ends in .my.salesforce.com.",
+  "te": "Salesforce లో సైన్ ఇన్ అయినప్పుడు కనిపించే అడ్రస్ పేస్ట్ చేయండి. అది .my.salesforce.com తో ముగుస్తుంది.",
+  "hi": "Salesforce में साइन इन होने पर दिखने वाला पता पेस्ट करें। वह .my.salesforce.com पर खत्म होता है।",
+  "kn": "Salesforce ನಲ್ಲಿ ಸೈನ್ ಇನ್ ಆದಾಗ ಕಾಣುವ ವಿಳಾಸವನ್ನು ಪೇಸ್ಟ್ ಮಾಡಿ. ಅದು .my.salesforce.com ನಲ್ಲಿ ಕೊನೆಗೊಳ್ಳುತ್ತದೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "crm.oauth.address.go": {
+  "en": "Connect with this address",
+  "te": "ఈ అడ్రస్ తో కనెక్ట్ చేయండి",
+  "hi": "इस पते से जोड़ें",
+  "kn": "ಈ ವಿಳಾಸದಿಂದ ಸಂಪರ್ಕಿಸಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "crm.fail.host": {
+  "en": "Paste the address of your Salesforce, the one that ends in .my.salesforce.com",
+  "te": "మీ Salesforce అడ్రస్ పేస్ట్ చేయండి, .my.salesforce.com తో ముగిసేది",
+  "hi": "अपने Salesforce का पता पेस्ट करें, जो .my.salesforce.com पर खत्म होता है",
+  "kn": "ನಿಮ್ಮ Salesforce ವಿಳಾಸವನ್ನು ಪೇಸ್ಟ್ ಮಾಡಿ, .my.salesforce.com ನಲ್ಲಿ ಕೊನೆಗೊಳ್ಳುವುದು",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "crm.setup.thanks": {
+  "en": "Thank you. We have your request and our team will contact you.",
+  "te": "ధన్యవాదాలు. మీ రిక్వెస్ట్ మా దగ్గర ఉంది, మా టీమ్ మిమ్మల్ని సంప్రదిస్తుంది.",
+  "hi": "धन्यवाद। आपका अनुरोध हमारे पास है और हमारी टीम आपसे संपर्क करेगी।",
+  "kn": "ಧನ್ಯವಾದಗಳು. ನಿಮ್ಮ ವಿನಂತಿ ನಮ್ಮ ಬಳಿ ಇದೆ, ನಮ್ಮ ತಂಡ ನಿಮ್ಮನ್ನು ಸಂಪರ್ಕಿಸುತ್ತದೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "crm.setup.exists": {
+  "en": "We already have your request.",
+  "te": "మీ రిక్వెస్ట్ ఇప్పటికే మా దగ్గర ఉంది.",
+  "hi": "आपका अनुरोध पहले से हमारे पास है।",
+  "kn": "ನಿಮ್ಮ ವಿನಂತಿ ಈಗಾಗಲೇ ನಮ್ಮ ಬಳಿ ಇದೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "crm.setup.requested": {
+  "en": "Requested. Our team will contact you.",
+  "te": "రిక్వెస్ట్ పంపారు. మా టీమ్ మిమ్మల్ని సంప్రదిస్తుంది.",
+  "hi": "अनुरोध भेजा गया। हमारी टीम आपसे संपर्क करेगी।",
+  "kn": "ವಿನಂತಿ ಕಳುಹಿಸಲಾಗಿದೆ. ನಮ್ಮ ತಂಡ ನಿಮ್ಮನ್ನು ಸಂಪರ್ಕಿಸುತ್ತದೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "crm.setup.done": {
+  "en": "Set up by us.",
+  "te": "మేము సెట్ చేశాం.",
+  "hi": "हमने सेट कर दिया।",
+  "kn": "ನಾವು ಸೆಟ್ ಮಾಡಿದ್ದೇವೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "crm.setup.limit": {
+  "en": "You have asked a few times, we have your requests.",
+  "te": "మీరు కొన్నిసార్లు అడిగారు, మీ రిక్వెస్ట్‌లు మా దగ్గర ఉన్నాయి.",
+  "hi": "आपने कई बार कहा है, आपके अनुरोध हमारे पास हैं।",
+  "kn": "ನೀವು ಹಲವು ಬಾರಿ ಕೇಳಿದ್ದೀರಿ, ನಿಮ್ಮ ವಿನಂತಿಗಳು ನಮ್ಮ ಬಳಿ ಇವೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "crm.setup.sensitive": {
+  "en": "Please leave out ID numbers, card numbers and health details.",
+  "te": "దయచేసి ID నంబర్లు, కార్డ్ నంబర్లు, ఆరోగ్య వివరాలు వదిలేయండి.",
+  "hi": "कृपया पहचान पत्र नंबर, कार्ड नंबर और स्वास्थ्य की जानकारी न लिखें।",
+  "kn": "ದಯವಿಟ್ಟು ID ಸಂಖ್ಯೆಗಳು, ಕಾರ್ಡ್ ಸಂಖ್ಯೆಗಳು ಮತ್ತು ಆರೋಗ್ಯ ವಿವರಗಳನ್ನು ಬಿಟ್ಟುಬಿಡಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "crm.setup.note.label": {
+  "en": "Anything we should know? (optional)",
+  "te": "మేము తెలుసుకోవాల్సింది ఏమైనా ఉందా? (ఐచ్ఛికం)",
+  "hi": "कुछ और जो हमें पता होना चाहिए? (वैकल्पिक)",
+  "kn": "ನಾವು ತಿಳಿದುಕೊಳ್ಳಬೇಕಾದದ್ದು ಏನಾದರೂ ಇದೆಯೇ? (ಐಚ್ಛಿಕ)",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "crm.setup.note.hint": {
+  "en": "Plain words, up to 300 letters. Your name and phone number we already have.",
+  "te": "సాధారణ మాటల్లో, 300 అక్షరాల వరకు. మీ పేరు, ఫోన్ నంబర్ మా దగ్గర ఇప్పటికే ఉన్నాయి.",
+  "hi": "सीधे शब्दों में, 300 अक्षर तक। आपका नाम और फ़ोन नंबर हमारे पास पहले से है।",
+  "kn": "ಸರಳ ಮಾತುಗಳಲ್ಲಿ, 300 ಅಕ್ಷರಗಳವರೆಗೆ. ನಿಮ್ಮ ಹೆಸರು ಮತ್ತು ಫೋನ್ ಸಂಖ್ಯೆ ನಮ್ಮ ಬಳಿ ಈಗಾಗಲೇ ಇದೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "crm.setup.send": {
+  "en": "Send request",
+  "te": "రిక్వెస్ట్ పంపండి",
+  "hi": "अनुरोध भेजें",
+  "kn": "ವಿನಂತಿ ಕಳುಹಿಸಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "crm.setup.cancel": {
+  "en": "Cancel",
+  "te": "రద్దు చేయండి",
+  "hi": "रद्द करें",
+  "kn": "ರದ್ದುಮಾಡಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "crm.oauth.goback": {
+  "en": "Go back to the first tab: it shows Connected.",
+  "te": "మొదటి ట్యాబ్‌కి వెళ్ళండి: అక్కడ కనెక్ట్ అయినట్టు కనిపిస్తుంది.",
+  "hi": "पहले टैब पर वापस जाएँ: वहाँ जुड़ गया दिखता है।",
+  "kn": "ಮೊದಲ ಟ್ಯಾಬ್‌ಗೆ ಹಿಂತಿರುಗಿ: ಅಲ್ಲಿ ಸಂಪರ್ಕವಾಗಿದೆ ಎಂದು ಕಾಣಿಸುತ್ತದೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "crm.pull.title": {
+  "en": "Also bring new leads from {tool}",
+  "te": "{tool} నుంచి కొత్త లీడ్స్ కూడా తీసుకురండి",
+  "hi": "{tool} से नई लीड भी लाएँ",
+  "kn": "{tool} ನಿಂದ ಹೊಸ ಲೀಡ್‌ಗಳನ್ನೂ ತನ್ನಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "crm.pull.on": {
+  "en": "On",
+  "te": "ఆన్",
+  "hi": "चालू",
+  "kn": "ಆನ್",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "crm.pull.off": {
+  "en": "Off",
+  "te": "ఆఫ్",
+  "hi": "बंद",
+  "kn": "ಆಫ್",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "crm.pull.back": {
+  "en": "Also the last 30 days",
+  "te": "గత 30 రోజులవి కూడా",
+  "hi": "पिछले 30 दिन की भी",
+  "kn": "ಕಳೆದ 30 ದಿನಗಳದ್ದೂ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "crm.pull.note": {
+  "en": "They arrive without permission to contact. You decide in Leads.",
+  "te": "వీళ్ళు సంప్రదించే అనుమతి లేకుండా వస్తారు. లీడ్స్ లో మీరే నిర్ణయించండి.",
+  "hi": "वे संपर्क की अनुमति के बिना आते हैं। आप लीड में तय करें।",
+  "kn": "ಅವರು ಸಂಪರ್ಕಿಸುವ ಅನುಮತಿ ಇಲ್ಲದೆ ಬರುತ್ತಾರೆ. ಲೀಡ್ಸ್ ನಲ್ಲಿ ನೀವೇ ನಿರ್ಧರಿಸಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "crm.pull.last": {
+  "en": "Last read {when} · {n} new so far",
+  "te": "చివరిసారి చదివింది {when} · ఇప్పటివరకు {n} కొత్తవి",
+  "hi": "पिछली बार पढ़ा {when} · अब तक {n} नई",
+  "kn": "ಕೊನೆಯ ಬಾರಿ ಓದಿದ್ದು {when} · ಇಲ್ಲಿಯವರೆಗೆ {n} ಹೊಸವು",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "crm.pull.never": {
+  "en": "Not read yet.",
+  "te": "ఇంకా చదవలేదు.",
+  "hi": "अभी पढ़ा नहीं गया।",
+  "kn": "ಇನ್ನೂ ಓದಿಲ್ಲ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "crm.pull.err.auth": {
+  "en": "Needs a look: connect {tool} again.",
+  "te": "ఒకసారి చూడండి: {tool} మళ్లీ కనెక్ట్ చేయండి.",
+  "hi": "एक नज़र चाहिए: {tool} फिर से जोड़ें।",
+  "kn": "ಒಮ್ಮೆ ನೋಡಿ: {tool} ಮತ್ತೆ ಸಂಪರ್ಕಿಸಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "crm.pull.err.rate": {
+  "en": "{tool} asked us to wait; we try again soon.",
+  "te": "{tool} ఆగమని అడిగింది; త్వరలో మళ్లీ ప్రయత్నిస్తాం.",
+  "hi": "{tool} ने रुकने को कहा; हम जल्दी फिर कोशिश करेंगे।",
+  "kn": "{tool} ಕಾಯಲು ಕೇಳಿದೆ; ನಾವು ಶೀಘ್ರದಲ್ಲೇ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸುತ್ತೇವೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "crm.pull.err.other": {
+  "en": "Could not read {tool} just now.",
+  "te": "{tool} ఇప్పుడు చదవలేకపోయాం.",
+  "hi": "अभी {tool} नहीं पढ़ पाए।",
+  "kn": "{tool} ಈಗ ಓದಲಾಗಲಿಲ್ಲ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "cd.open": {
+  "en": "Open {brand}",
+  "te": "{brand} తెరవండి",
+  "hi": "{brand} खोलें",
+  "kn": "{brand} ತೆರೆಯಿರಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "cd.retry": {
+  "en": "Try again",
+  "te": "మళ్లీ ప్రయత్నించండి",
+  "hi": "फिर कोशिश करें",
+  "kn": "ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "cx.t.web_address": {
+  "en": "Send results to a web address",
+  "te": "ఒక వెబ్ అడ్రస్‌కి ఫలితాలు పంపండి",
+  "hi": "एक वेब पते पर नतीजे भेजें",
+  "kn": "ಒಂದು ವೆಬ್ ವಿಳಾಸಕ್ಕೆ ಫಲಿತಾಂಶಗಳನ್ನು ಕಳುಹಿಸಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "cx.f.web_address.none": {
+  "en": "For Zapier, Make, n8n, Pabbly or your own server.",
+  "te": "Zapier, Make, n8n, Pabbly లేదా మీ సొంత సర్వర్ కోసం.",
+  "hi": "Zapier, Make, n8n, Pabbly या आपके अपने सर्वर के लिए।",
+  "kn": "Zapier, Make, n8n, Pabbly ಅಥವಾ ನಿಮ್ಮ ಸ್ವಂತ ಸರ್ವರ್‌ಗಾಗಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "cx.tech.title": {
+  "en": "More options (for technical users)",
+  "te": "మరిన్ని ఆప్షన్లు (టెక్నికల్ వాళ్ళ కోసం)",
+  "hi": "और विकल्प (तकनीकी लोगों के लिए)",
+  "kn": "ಇನ್ನಷ್ಟು ಆಯ್ಕೆಗಳು (ತಾಂತ್ರಿಕ ಬಳಕೆದಾರರಿಗೆ)",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "cx.tech.note": {
+  "en": "These connect other systems by an address. Most shops do not need them.",
+  "te": "ఇవి ఇతర సిస్టమ్‌లను ఒక అడ్రస్ తో కలుపుతాయి. చాలా షాపులకు ఇవి అవసరం లేదు.",
+  "hi": "ये दूसरे सिस्टम को एक पते से जोड़ते हैं। ज़्यादातर दुकानों को इनकी ज़रूरत नहीं होती।",
+  "kn": "ಇವು ಬೇರೆ ಸಿಸ್ಟಮ್‌ಗಳನ್ನು ಒಂದು ವಿಳಾಸದಿಂದ ಜೋಡಿಸುತ್ತವೆ. ಹೆಚ್ಚಿನ ಅಂಗಡಿಗಳಿಗೆ ಇವು ಬೇಕಿಲ್ಲ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "cx.sf.public": {
+  "en": "We can't open your sheet. Share it with this address again:",
+  "te": "మీ షీట్ మేము తెరవలేకపోతున్నాం. ఈ అడ్రస్ తో మళ్లీ షేర్ చేయండి:",
+  "hi": "हम आपकी शीट नहीं खोल पा रहे। इसे इस पते के साथ फिर से शेयर करें:",
+  "kn": "ನಿಮ್ಮ ಶೀಟ್ ನಾವು ತೆರೆಯಲಾಗುತ್ತಿಲ್ಲ. ಈ ವಿಳಾಸದೊಂದಿಗೆ ಮತ್ತೆ ಶೇರ್ ಮಾಡಿ:",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "cx.sf.public.us": {
+  "en": "We can't open your sheet. Share it with us again.",
+  "te": "మీ షీట్ మేము తెరవలేకపోతున్నాం. మాతో మళ్లీ షేర్ చేయండి.",
+  "hi": "हम आपकी शीट नहीं खोल पा रहे। हमारे साथ फिर से शेयर करें।",
+  "kn": "ನಿಮ್ಮ ಶೀಟ್ ನಾವು ತೆರೆಯಲಾಗುತ್ತಿಲ್ಲ. ನಮ್ಮೊಂದಿಗೆ ಮತ್ತೆ ಶೇರ್ ಮಾಡಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "cx.sf.how": {
+  "en": "Choose Viewer, and untick Notify people.",
+  "te": "Viewer ఎంచుకోండి, Notify people టిక్ తీసేయండి.",
+  "hi": "Viewer चुनें और Notify people का टिक हटाएँ।",
+  "kn": "Viewer ಆಯ್ಕೆಮಾಡಿ, Notify people ಟಿಕ್ ತೆಗೆಯಿರಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "cx.sf.columns": {
+  "en": "The columns of your sheet changed. Check it still has the same headings, then press Check again.",
+  "te": "మీ షీట్ కాలమ్స్ మారాయి. అదే హెడింగ్స్ ఉన్నాయో చూసి, మళ్లీ చెక్ చేయండి నొక్కండి.",
+  "hi": "आपकी शीट के कॉलम बदल गए हैं। देखें कि वही हेडिंग हैं, फिर फिर से जाँचें दबाएँ।",
+  "kn": "ನಿಮ್ಮ ಶೀಟ್‌ನ ಕಾಲಂಗಳು ಬದಲಾಗಿವೆ. ಅದೇ ಹೆಡಿಂಗ್‌ಗಳಿವೆಯೇ ನೋಡಿ, ನಂತರ ಮತ್ತೆ ಪರಿಶೀಲಿಸಿ ಒತ್ತಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "cx.sf.toobig": {
+  "en": "Your sheet is too big for now (we read up to 20,000 rows).",
+  "te": "మీ షీట్ ప్రస్తుతానికి చాలా పెద్దది (మేము 20,000 వరుసల వరకు చదువుతాం).",
+  "hi": "आपकी शीट अभी बहुत बड़ी है (हम 20,000 पंक्तियाँ तक पढ़ते हैं)।",
+  "kn": "ನಿಮ್ಮ ಶೀಟ್ ಸದ್ಯಕ್ಕೆ ತುಂಬಾ ದೊಡ್ಡದು (ನಾವು 20,000 ಸಾಲುಗಳವರೆಗೆ ಓದುತ್ತೇವೆ).",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "cx.sf.unreachable": {
+  "en": "We could not reach your sheet just now. We will try again. Or press Check again.",
+  "te": "మీ షీట్ ఇప్పుడు చేరలేకపోయాం. మళ్లీ ప్రయత్నిస్తాం. లేదా మళ్లీ చెక్ చేయండి నొక్కండి.",
+  "hi": "अभी आपकी शीट तक नहीं पहुँच पाए। हम फिर कोशिश करेंगे। या फिर से जाँचें दबाएँ।",
+  "kn": "ಈಗ ನಿಮ್ಮ ಶೀಟ್ ತಲುಪಲಾಗಲಿಲ್ಲ. ನಾವು ಮತ್ತೆ ಪ್ರಯತ್ನಿಸುತ್ತೇವೆ. ಅಥವಾ ಮತ್ತೆ ಪರಿಶೀಲಿಸಿ ಒತ್ತಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "cx.sf.check": {
+  "en": "Check again",
+  "te": "మళ్లీ చెక్ చేయండి",
+  "hi": "फिर से जाँचें",
+  "kn": "ಮತ್ತೆ ಪರಿಶೀಲಿಸಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "cx.sf.checked": {
+  "en": "Checked. If your sheet is shared now, new rows start coming in again.",
+  "te": "చెక్ చేశాం. మీ షీట్ ఇప్పుడు షేర్ అయి ఉంటే, కొత్త వరుసలు మళ్లీ రావడం మొదలవుతుంది.",
+  "hi": "जाँच हो गई। अगर आपकी शीट अब शेयर है तो नई पंक्तियाँ फिर से आने लगेंगी।",
+  "kn": "ಪರಿಶೀಲಿಸಿದ್ದೇವೆ. ನಿಮ್ಮ ಶೀಟ್ ಈಗ ಶೇರ್ ಆಗಿದ್ದರೆ, ಹೊಸ ಸಾಲುಗಳು ಮತ್ತೆ ಬರಲು ಶುರುವಾಗುತ್ತವೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "cx.sf.failed": {
+  "en": "That did not work. Try again in a minute.",
+  "te": "అది పని చేయలేదు. ఒక నిమిషంలో మళ్లీ ప్రయత్నించండి.",
+  "hi": "यह नहीं हुआ। एक मिनट में फिर कोशिश करें।",
+  "kn": "ಅದು ಆಗಲಿಲ್ಲ. ಒಂದು ನಿಮಿಷದಲ್ಲಿ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "crm.adv.title": {
+  "en": "Advanced: when to send and which field goes where",
+  "te": "అడ్వాన్స్‌డ్: ఎప్పుడు పంపాలి, ఏ ఫీల్డ్ ఎక్కడికి వెళ్ళాలి",
+  "hi": "उन्नत: कब भेजना है और कौन सा फ़ील्ड कहाँ जाए",
+  "kn": "ಅಡ್ವಾನ್ಸ್ಡ್: ಯಾವಾಗ ಕಳುಹಿಸಬೇಕು ಮತ್ತು ಯಾವ ಫೀಲ್ಡ್ ಎಲ್ಲಿಗೆ ಹೋಗಬೇಕು",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
  }
 }

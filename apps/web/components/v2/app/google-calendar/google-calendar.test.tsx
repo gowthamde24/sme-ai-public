@@ -53,7 +53,7 @@ describe("the Google Calendar page", () => {
     await act(async () => fireEvent.click(screen.getByRole("button", { name: "Sync now" })));
     expect(await screen.findByRole("alert")).toHaveTextContent("Google no longer accepts the permission. Press Connect again.");
   });
-  it("Connect goes to Google's own address only, as one full-page navigation", async () => {
+  it("(a browser that refuses the new tab) Connect goes to Google's own address only, as one full-page navigation", async () => {
     const assign = vi.fn();
     vi.stubGlobal("location", { ...window.location, assign });
     const a = actions();
@@ -67,6 +67,65 @@ describe("the Google Calendar page", () => {
     await act(async () => fireEvent.click(screen.getByRole("button", { name: "Connect Google Calendar" })));
     expect(assign).not.toHaveBeenCalled();
     expect(await screen.findByRole("alert")).toBeInTheDocument();
+  });
+  it("Connect opens Google in a NEW tab (opened inside the click), only at Google's own address; this page waits calmly and Cancel closes the tab", async () => {
+    const tab = { closed: false, opener: {} as unknown, document: { title: "", body: { textContent: "" } }, location: { href: "" }, close: vi.fn(() => void (tab.closed = true)) };
+    vi.spyOn(window, "open").mockImplementation((() => tab) as never);
+    const assign = vi.fn();
+    vi.stubGlobal("location", { ...window.location, assign });
+    view({ status: { ...SAMPLE_CALENDAR, connected: false, status: "not_connected" }, a: actions() });
+    await act(async () => fireEvent.click(screen.getByRole("button", { name: "Connect Google Calendar" })));
+    expect(tab.location.href).toBe("https://accounts.google.com/o/oauth2/v2/auth?client_id=x");
+    expect(tab.opener).toBeNull();
+    expect(assign).not.toHaveBeenCalled();
+    expect(screen.getByText("Waiting for you to finish in the other tab.")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Connect Google Calendar" })).toBeDisabled();
+    fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+    expect(tab.close).toHaveBeenCalled();
+    expect(screen.queryByText("Waiting for you to finish in the other tab.")).toBeNull();
+    cleanup();
+    tab.closed = false;
+    tab.location.href = "";
+    const bad = actions({ connect: vi.fn(async () => ({ ok: true, status: null, url: "https://evil.test/" }) as CalReply) });
+    view({ status: { ...SAMPLE_CALENDAR, connected: false, status: "not_connected" }, a: bad });
+    await act(async () => fireEvent.click(screen.getByRole("button", { name: "Connect Google Calendar" })));
+    expect(tab.location.href).toBe(""); // never sent anywhere else
+    expect(tab.close).toHaveBeenCalledTimes(2); // the blank tab is closed again
+    expect(await screen.findByRole("alert")).toBeInTheDocument();
+    vi.restoreAllMocks();
+  });
+  it("the tab that gets the person back from Google tells the waiting tab, and only when that tab answers says it can be closed and where the first tab is", async () => {
+    class Channel {
+      static all: Channel[] = [];
+      onmessage: ((e: MessageEvent) => void) | null = null;
+      constructor(readonly name: string) {
+        Channel.all.push(this);
+      }
+      postMessage(m: unknown) {
+        for (const c of Channel.all) if (c !== this) c.onmessage?.({ data: m } as MessageEvent);
+      }
+      close() {
+        Channel.all = Channel.all.filter((c) => c !== this);
+      }
+    }
+    vi.stubGlobal("BroadcastChannel", Channel);
+    const waiter = new Channel("connect-signin");
+    const heard: unknown[] = [];
+    waiter.onmessage = (e) => {
+      heard.push(e.data);
+      const m = e.data as { type: string; tool: string };
+      if (m.type === "connected" || m.type === "failed") waiter.postMessage({ type: "ack", tool: m.tool });
+    };
+    view({ status: SAMPLE_CALENDAR, result: "connected" });
+    expect(await screen.findByText(/You can close this tab\./)).toBeInTheDocument();
+    expect(screen.getByText(/Go back to the first tab/)).toBeInTheDocument();
+    expect(heard[0]).toEqual({ type: "connected", tool: "google_calendar" });
+    cleanup();
+    waiter.close();
+    view({ status: SAMPLE_CALENDAR, result: "connected" }); // nobody waiting: an ordinary tab adds nothing
+    await act(async () => void (await new Promise((r) => setTimeout(r, 1700))));
+    expect(screen.queryByText(/You can close this tab\./)).toBeNull();
+    vi.unstubAllGlobals();
   });
   it("needs_reconnect says Connect again; not configured says nothing can be connected yet; the return says how it went", () => {
     view({ status: { ...SAMPLE_CALENDAR, status: "needs_reconnect" }, result: "missing_scope" });
