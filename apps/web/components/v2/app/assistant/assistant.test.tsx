@@ -72,7 +72,7 @@ describe("Settings > AI assistant", () => {
     await waitFor(() => expect(asked.length).toBeGreaterThan(0));
     expect(asked.every((u) => !u.includes("name="))).toBe(true); // the saved name is the API's own
     fireEvent.change(screen.getByLabelText("Assistant name"), { target: { value: "kallu" } });
-    await waitFor(() => expect(asked.some((u) => u.includes("name=kallu") && u.includes("&text=1"))).toBe(true), { timeout: 3000 });
+    await waitFor(() => expect(asked.some((u) => u.includes("name=kallu") && u.includes("&text=1"))).toBe(true));
     fireEvent.click(screen.getByRole("button", { name: /Hear it/ }));
     expect(asked.some((u) => u.includes("name=kallu") && !u.includes("&text=1"))).toBe(true);
     vi.unstubAllGlobals();

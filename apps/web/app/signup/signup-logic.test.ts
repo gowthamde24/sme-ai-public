@@ -77,16 +77,17 @@ describe("runSignUp", () => {
   });
 
   it("holds the real brake to N per hour per address", async () => {
+    // (minMilliseconds: 0 like every other test here: the 800 ms answer padding is tested on its own; with it this test took 4.8 s)
     const real = createSignupLimiter({ maxPerHour: 5, now: () => 1 });
     const { signUp } = deps();
     const results = [];
     for (let i = 0; i < 7; i += 1) {
-      results.push(await runSignUp({ ...GOOD, email: `p${i}@example.test` }, { auth: { signUp } as SignUpAuth, limiter: real, ip: "198.51.100.9" }));
+      results.push(await runSignUp({ ...GOOD, email: `p${i}@example.test` }, { auth: { signUp } as SignUpAuth, limiter: real, ip: "198.51.100.9", minMilliseconds: 0 }));
     }
     expect(results.filter((r) => r.ok)).toHaveLength(5);
     expect(results.slice(5)).toEqual([{ ok: false, error: "too_many_signups" }, { ok: false, error: "too_many_signups" }]);
     // a different address is not held back
-    expect(await runSignUp(GOOD, { auth: { signUp } as SignUpAuth, limiter: real, ip: "198.51.100.10" })).toEqual({ ok: true, next: "check-email" });
+    expect(await runSignUp(GOOD, { auth: { signUp } as SignUpAuth, limiter: real, ip: "198.51.100.10", minMilliseconds: 0 })).toEqual({ ok: true, next: "check-email" });
   });
 
   it.each([

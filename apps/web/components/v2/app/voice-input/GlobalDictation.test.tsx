@@ -1,9 +1,8 @@
-import { act, cleanup, configure, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import * as React from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-// the mic follows the focus in a frame or two (its box, then its button): waits are for that, never fixed sleeps; a loaded CI machine needs more than the 1 s default (flaky red on main, 5 Dec 2026)
-configure({ asyncUtilTimeout: 5000 });
+// (the wait limit is the one global value in vitest.setup.ts: the mic follows the focus in a frame or two, waits are for that, never fixed sleeps)
 
 import { NO_FRAME_DATA } from "../contract";
 import { FrameDataSlot } from "../frame-store";

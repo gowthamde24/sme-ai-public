@@ -167,7 +167,7 @@ describe("\"Fetch recent leads\" on the connected Facebook card (meta-lead-ads.m
     press();
     await waitFor(() => expect(line()).toHaveTextContent("Found 2 new leads. Getting their details…"));
     reply = (b) => (b.op === "meta_outcome" ? { ok: true, data: OUT({ queued: 2, stored: 2 }) } : { ok: true, data: meta() });
-    await waitFor(() => expect(line()).toHaveTextContent("Added 2 leads."), { timeout: 5000 });
+    await waitFor(() => expect(line()).toHaveTextContent("Added 2 leads."));
     expect(calls.filter((c) => c.op === "meta_outcome").length).toBeGreaterThanOrEqual(1);
   });
   it("a lead dropped for no phone or e-mail is 'Could not add', with the reason and what to fix; a part-stored press says both", async () => {

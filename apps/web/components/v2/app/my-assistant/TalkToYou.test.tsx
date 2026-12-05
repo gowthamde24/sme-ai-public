@@ -1,4 +1,4 @@
-import { act, cleanup, configure, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { appDict } from "@/i18n/app";
@@ -8,8 +8,7 @@ import type { TalkLang, TalkPrefs } from "@/lib/talk-prefs/types";
 
 import { TalkToYou, type TalkToYouActions } from "./TalkToYou";
 
-// a busy CI worker is slow: the default one second is not enough for a lazy server-action round trip
-configure({ asyncUtilTimeout: 5000 });
+// (the wait limit is the one global value in vitest.setup.ts)
 afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
@@ -78,10 +77,10 @@ describe("How it talks to you (made plain, owner 19 Nov 2026)", () => {
     expect(optionsOf(pill("me-style", 1))).toEqual(["by_name", "garu", "sir_madam", "anna_akka"]);
     fireEvent.change(pill("me-lang", 0), { target: { value: "hi" } });
     await waitFor(() => expect(a.load).toHaveBeenCalledWith("hi"));
-    await waitFor(() => expect(optionsOf(pill("me-style", 1))).toEqual(["by_name", "sir_madam", "anna_akka"]), { timeout: 4000 });
-    await waitFor(() => expect(pill("me-lang", 0)).toBeEnabled(), { timeout: 4000 });
+    await waitFor(() => expect(optionsOf(pill("me-style", 1))).toEqual(["by_name", "sir_madam", "anna_akka"]));
+    await waitFor(() => expect(pill("me-lang", 0)).toBeEnabled());
     fireEvent.change(pill("me-lang", 0), { target: { value: "en" } });
-    await waitFor(() => expect(optionsOf(pill("me-style", 1))).toEqual(["by_name", "sir_madam"]), { timeout: 4000 });
+    await waitFor(() => expect(optionsOf(pill("me-style", 1))).toEqual(["by_name", "sir_madam"]));
   });
 
   it("'Pure' says the language's own name", () => {

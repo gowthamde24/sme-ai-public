@@ -42,9 +42,10 @@ describe("What kind of business? (asked once, for a workspace made without a typ
     render(<TypePicker choices={choices} words={words} save={save} />);
     fireEvent.click(screen.getByRole("radio", { name: /Something else/ }));
     fireEvent.click(screen.getByRole("button", { name: "Continue with Something else" }));
-    expect(await screen.findByRole("alert", {}, { timeout: 5_000 })).toHaveTextContent("Confirm with your code first.");
+    expect(await screen.findByRole("alert")).toHaveTextContent("Confirm with your code first.");
     expect(refresh).not.toHaveBeenCalled();
-    expect(screen.getByRole("button", { name: "Continue with Something else" })).toBeEnabled(); // the choice stays, to try again
+    // the alert is set inside the same async action that is still ending, so for a moment the button still reads "Saving…": wait for it, never read it in the same tick (CI failed on this at 5 Dec 2026)
+    expect(await screen.findByRole("button", { name: "Continue with Something else" })).toBeEnabled(); // the choice stays, to try again
   });
   it("a single radio change (a stray tap, an arrow key) saves nothing: only Continue with <type> saves", async () => {
     const save = vi.fn(async () => ({ ok: true as const }));
@@ -60,13 +61,23 @@ describe("What kind of business? (asked once, for a workspace made without a typ
     expect(screen.getByRole("button", { name: "Continue with Cloth and sarees" })).toBeEnabled();
   });
   it("if the picker is still there a moment after saving (a cached page), the page is asked again", async () => {
-    const save = vi.fn(async () => ({ ok: true as const }));
-    render(<TypePicker choices={choices} words={words} save={save} />);
-    fireEvent.click(screen.getByRole("radio", { name: /Clinic/ }));
-    fireEvent.click(screen.getByRole("button", { name: "Continue with Clinic" }));
-    await waitFor(() => expect(refresh).toHaveBeenCalledTimes(1));
-    await waitFor(() => expect(refresh.mock.calls.length).toBeGreaterThanOrEqual(2), { timeout: 5000 }); // the first retry comes after 1.5 s (real time: a busy machine cannot make it flaky)
-  }, 10_000);
+    // fake timers: the retries come after 1.5, 4 and 8 s; the test moves the clock instead of waiting (it waited 1.5 s for real, and the CI slow-test guard allows 3 s per test)
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    try {
+      const save = vi.fn(async () => ({ ok: true as const }));
+      render(<TypePicker choices={choices} words={words} save={save} />);
+      fireEvent.click(screen.getByRole("radio", { name: /Clinic/ }));
+      fireEvent.click(screen.getByRole("button", { name: "Continue with Clinic" }));
+      await act(async () => void (await vi.advanceTimersByTimeAsync(10)));
+      expect(refresh).toHaveBeenCalledTimes(1); // asked once, at once
+      await act(async () => void (await vi.advanceTimersByTimeAsync(1500)));
+      expect(refresh.mock.calls.length).toBeGreaterThanOrEqual(2); // and again 1.5 s later
+      await act(async () => void (await vi.advanceTimersByTimeAsync(8000)));
+      expect(refresh.mock.calls.length).toBeGreaterThanOrEqual(4); // and at 4 s and at 8 s, then no more
+    } finally {
+      vi.useRealTimers();
+    }
+  });
 
   it("Other asks 'What kind of business is it?' inline (3 to 60 letters, an example); Continue waits for it and sends the words with the code (owner, 26 Nov 2026)", async () => {
     const save = vi.fn(async () => ({ ok: true as const }));

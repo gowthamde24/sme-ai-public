@@ -61,7 +61,7 @@ describe("the message card (the assistant sent it on the owner's own words)", ()
   it("after the hold the outbox is asked: sent, then delivered", async () => {
     draw(json({ undo: { until: new Date(Date.now() - 1000).toISOString() } }));
     expect(line()).toBe("On its way to Kalyani");
-    await waitFor(() => expect(line()).toContain("Sent to Kalyani"), { timeout: 4000 });
+    await waitFor(() => expect(line()).toContain("Sent to Kalyani"));
   });
 
   it("a message with no hold that is already sent says so", () => {
