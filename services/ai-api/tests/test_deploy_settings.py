@@ -212,7 +212,10 @@ def test_staging_sh_gives_the_worker_the_sheets_key_only_behind_its_own_switch_a
     for env in ("staging", "production"):
         for name in ("api.env", "worker.env", "api.secrets"):
             text = (DEPLOY / "settings" / env / name).read_text()
-            assert "GOOGLE_SHEETS_SERVICE_ACCOUNT_KEY" not in "\n".join(line for line in text.splitlines() if not line.startswith("#")), f"{env}/{name}: the key is declared only when the owner has made it"
+            declared = [line for line in text.splitlines() if line.startswith("GOOGLE_SHEETS_SERVICE_ACCOUNT_KEY=")]
+            # the owner made the key on STAGING (5 Dec 2026): only the staging API's secret list names it (the secret's NAME, never a value); production waits for its own key
+            expected = ["GOOGLE_SHEETS_SERVICE_ACCOUNT_KEY=sme-google-sheets-sa-key"] if (env, name) == ("staging", "api.secrets") else []
+            assert declared == expected, f"{env}/{name}"
 
 
 def test_production_sh_gives_the_worker_webhooks_only_behind_its_own_switch_and_never_runs_the_iam_grant() -> None:
