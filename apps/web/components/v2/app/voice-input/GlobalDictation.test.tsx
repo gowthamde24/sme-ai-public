@@ -201,9 +201,22 @@ describe("the field never becomes wider than its column (owner bug on staging, 5
     await waitFor(() => expect(input.style.getPropertyValue("width")).not.toBe(""));
   });
   it("when no mic ever comes (the browser cannot record) the room kept for it is given back: no blank gap in the field", async () => {
-    draw(<span />, { supported: false });
-    const { input } = inRow(400, 400);
-    act(() => input.focus());
-    await waitFor(() => expect(input.style.getPropertyValue("padding-right")).toBe("")); // (the component looks for about 3 s; the file waits up to 5 s)
+    // fake timers for the retries (the component looks for its button for about 3 s): the test takes milliseconds, not seconds (the CI slow-test guard allows 3 s per test)
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    try {
+      draw(<span />, { supported: false });
+      const { input } = inRow(400, 400);
+      act(() => input.focus());
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(10);
+      });
+      expect(input.style.getPropertyValue("padding-right")).not.toBe(""); // the room is kept while the button may still come
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(4000);
+      });
+      expect(input.style.getPropertyValue("padding-right")).toBe(""); // and given back when it never does
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });
