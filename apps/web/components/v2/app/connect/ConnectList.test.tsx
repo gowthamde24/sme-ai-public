@@ -1,0 +1,133 @@
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+import { appDict } from "@/i18n/app";
+import type { Sections, Tool } from "@/lib/connectors/unified";
+
+import { ConnectList } from "./ConnectList";
+import type { StartTool } from "./OauthButton";
+
+afterEach(cleanup);
+const words = Object.fromEntries(Object.entries(appDict("en") as Record<string, string>).filter(([k]) => /^(cx|crm\.fail|crm\.oauth|gcal\.err)\./.test(k)));
+const tool = (over: Partial<Tool>): Tool => ({ id: "sheet", group: "in", mark: "sheets", nameKey: "sheet", label: null, state: "not_connected", received7d: null, lastAt: null, reason: null, problemText: null, factKey: "sheet.none", steps: true, action: "setup", href: "/lead-sources/sheet", oauth: null, more: false, ...over });
+const NOW = Date.parse("2026-12-04T12:00:00Z");
+const base = "/app/tenants/t1";
+const view = (sections: Sections, failed: ("in" | "out" | "cal")[] = [], start?: StartTool) => render(<ConnectList words={words} lang="en" base={base} sections={sections} failed={failed} now={NOW} start={start} />);
+const row = (id: string) => document.querySelector(`[data-tool="${id}"]`) as HTMLElement;
+
+describe("ConnectList: one row for each tool, its own mark, its state in one phrase, ONE button", () => {
+  it("draws three boxed lists by what the shop wants, each row with a mark named after the tool, a state phrase and one action", () => {
+    view([
+      { group: "in", tools: [tool({ state: "connected", received7d: 14, lastAt: "2026-12-04T10:00:00Z", action: "change" }), tool({ id: "form", mark: "website", nameKey: "form", factKey: "form.none", href: "/lead-sources/form" })] },
+      { group: "out", tools: [tool({ id: "out-hubspot", group: "out", mark: "hubspot", nameKey: null, label: "HubSpot", factKey: "out.none", steps: false, href: "/connectors?classic=1&open=hubspot" })] },
+      { group: "cal", tools: [tool({ id: "google_calendar", group: "cal", mark: "google_calendar", nameKey: "google_calendar", factKey: "google_calendar.none", steps: false, action: "change", state: "connected" })] },
+    ]);
+    expect(screen.getByRole("heading", { name: "Get leads from" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Send results to" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Calendar" })).toBeInTheDocument();
+    const sheet = row("sheet");
+    expect(within(sheet).getByRole("img", { name: "Google Sheet" })).toHaveAttribute("data-mark", "path");
+    expect(within(sheet).getByText("Connected")).toBeInTheDocument();
+    expect(sheet.textContent).toContain("Last lead 2 hours ago · 14 this week");
+    expect(within(sheet).getByRole("link", { name: "Change: Google Sheet" })).toHaveAttribute("href", `${base}/lead-sources/sheet`);
+    expect(within(sheet).getAllByRole("link")).toHaveLength(1);
+    expect(row("form").textContent).toContain("Not connected · People who fill the form on your website.");
+    expect(within(row("form")).getByRole("link", { name: "Connect: Your website form" })).toHaveAttribute("href", `${base}/lead-sources/form`);
+    expect(within(row("out-hubspot")).getByRole("img", { name: "HubSpot" })).toHaveAttribute("data-mark", "path");
+    expect(within(row("google_calendar")).getByRole("img", { name: "Google Calendar" })).toBeInTheDocument();
+  });
+  it("a tool the set has no mark for gets a lettered tile named after it", () => {
+    view([{ group: "out", tools: [tool({ id: "out-salesforce", group: "out", mark: "salesforce", nameKey: null, label: "Salesforce", factKey: "out.none", steps: false })] }]);
+    const tile = within(row("out-salesforce")).getByRole("img", { name: "Salesforce" });
+    expect(tile).toHaveAttribute("data-mark", "letter");
+    expect(tile).toHaveTextContent("S");
+  });
+  it("a tool that needs a look says so in the owner's phrase, with the API's own sentence or the reason in plain words, and ONE solid Fix it button", () => {
+    view([{ group: "in", tools: [tool({ id: "facebook", mark: "meta", nameKey: "facebook", state: "needs_attention", reason: "signin_again", problemText: "Facebook asked you to sign in again.", action: "reconnect", href: "/lead-sources/facebook" })] }]);
+    expect(row("facebook").textContent).toContain("Needs a look · Facebook asked you to sign in again.");
+    expect(within(row("facebook")).getByRole("link", { name: "Fix it: Facebook lead ads" }).className).toMatch(/bg-brand|btn|primary/);
+    cleanup();
+    view([{ group: "in", tools: [tool({ state: "needs_attention", reason: "key_rejected", action: "reconnect" })] }]);
+    expect(screen.getByText(/That key was not accepted\. Paste it again\./)).toBeInTheDocument();
+    cleanup();
+    view([{ group: "out", tools: [tool({ id: "out-hubspot", group: "out", mark: "hubspot", nameKey: null, label: "HubSpot", state: "needs_attention", reason: "slow", action: "reconnect" })] }]);
+    expect(screen.getByText(/They are slow right now\. We will try again\./)).toBeInTheDocument();
+  });
+  it("the tools most shops start with are shown; every other tool is under More tools in the same box, closed unless one needs a look", () => {
+    view([
+      { group: "out", tools: [tool({ id: "out-hubspot", group: "out", mark: "hubspot", nameKey: null, label: "HubSpot", steps: false }), tool({ id: "out-pipedrive", group: "out", mark: "pipedrive", nameKey: null, label: "Pipedrive", steps: false, more: true }), tool({ id: "out-airtable", group: "out", mark: "airtable", nameKey: null, label: "Airtable", steps: false, more: true })] },
+    ]);
+    const fold = document.querySelector('[data-part="more-tools"]') as HTMLDetailsElement;
+    expect(fold).not.toBeNull();
+    expect(fold.open).toBe(false);
+    expect(within(fold).getByText("More tools")).toBeInTheDocument();
+    expect(within(fold).getByRole("img", { name: "Pipedrive" })).toHaveAttribute("data-mark", "letter");
+    expect(within(fold).getByRole("img", { name: "Airtable" })).toHaveAttribute("data-mark", "path");
+    expect(fold.contains(row("out-hubspot"))).toBe(false);
+    cleanup();
+    view([{ group: "out", tools: [tool({ id: "out-pipedrive", group: "out", mark: "pipedrive", nameKey: null, label: "Pipedrive", steps: false, more: true, state: "needs_attention", reason: "key_rejected" })] }]);
+    expect((document.querySelector('[data-part="more-tools"]') as HTMLDetailsElement).open).toBe(true);
+  });
+  it("a list with no More tools has no fold", () => {
+    view([{ group: "in", tools: [tool({})] }]);
+    expect(document.querySelector('[data-part="more-tools"]')).toBeNull();
+  });
+});
+
+describe("ConnectList: a tool you sign in to has ONE Connect button that starts the sign-in", () => {
+  const assign = vi.fn();
+  beforeEach(() => {
+    assign.mockReset();
+    vi.stubGlobal("location", { ...window.location, assign });
+  });
+  afterEach(() => vi.unstubAllGlobals());
+  const zoho = tool({ id: "out-zoho_crm", group: "out", mark: "zoho_crm", nameKey: null, label: "Zoho CRM", factKey: "out.none", steps: false, action: "connect", oauth: "zoho_crm" });
+  it("is a button, not a link; pressing it asks for the sign-in address and sends the browser there", async () => {
+    const start = vi.fn(async () => ({ ok: true as const, url: "https://accounts.zoho.com/oauth/v2/auth?x=1" }));
+    view([{ group: "out", tools: [zoho] }], [], start);
+    const r = row("out-zoho_crm");
+    expect(within(r).queryByRole("link")).toBeNull();
+    fireEvent.click(within(r).getByRole("button", { name: "Connect: Zoho CRM" }));
+    await waitFor(() => expect(assign).toHaveBeenCalledWith("https://accounts.zoho.com/oauth/v2/auth?x=1"));
+    expect(start).toHaveBeenCalledWith("zoho_crm", undefined);
+  });
+  it("Salesforce has one small tick for a test account that asks for the test login", async () => {
+    const start = vi.fn(async () => ({ ok: true as const, url: "https://test.salesforce.com/services/oauth2/authorize?x=1" }));
+    view([{ group: "out", tools: [tool({ ...zoho, id: "out-salesforce", mark: "salesforce", label: "Salesforce", oauth: "salesforce", more: true })] }], [], start);
+    expect(within(row("out-zoho_crm") ?? document.body).queryByLabelText("This is a test account")).toBeNull();
+    fireEvent.click(screen.getByLabelText("This is a test account"));
+    fireEvent.click(screen.getByRole("button", { name: "Connect: Salesforce" }));
+    await waitFor(() => expect(start).toHaveBeenCalledWith("salesforce", "sandbox"));
+  });
+  it("a refusal is said in one plain sentence under the button: the second step for a CRM, Google's own words for the calendar; the browser stays", async () => {
+    const start = vi.fn(async (t: string) => ({ ok: false as const, error: t === "google_calendar" ? "gcal:needs_reconnect" : "crm:mfa" }));
+    view([{ group: "out", tools: [zoho] }, { group: "cal", tools: [tool({ id: "google_calendar", group: "cal", mark: "google_calendar", nameKey: "google_calendar", factKey: "google_calendar.none", steps: false, action: "connect", oauth: "google_calendar" })] }], [], start);
+    fireEvent.click(within(row("out-zoho_crm")).getByRole("button"));
+    expect(await within(row("out-zoho_crm")).findByRole("alert")).toHaveTextContent("Confirm your sign-in code first, then try again.");
+    fireEvent.click(within(row("google_calendar")).getByRole("button"));
+    expect(await within(row("google_calendar")).findByRole("alert")).toHaveTextContent("Google no longer accepts the permission. Press Connect again.");
+    expect(assign).not.toHaveBeenCalled();
+  });
+  it("a connected sign-in tool is a plain Change link, and without the sign-in action the row falls back to its link", () => {
+    view([{ group: "out", tools: [tool({ ...zoho, state: "connected", action: "change", oauth: null, href: "/connectors?classic=1&open=zoho_crm" })] }]);
+    expect(within(row("out-zoho_crm")).getByRole("link", { name: "Change: Zoho CRM" })).toHaveAttribute("href", `${base}/connectors?classic=1&open=zoho_crm`);
+    cleanup();
+    view([{ group: "out", tools: [zoho] }]);
+    expect(within(row("out-zoho_crm")).getByRole("link", { name: "Connect: Zoho CRM" })).toBeInTheDocument();
+  });
+});
+
+describe("ConnectList: the rest", () => {
+  it("says so once for a part that could not be read", () => {
+    view([{ group: "in", tools: [tool({})] }], ["out"]);
+    expect(screen.getByRole("status")).toHaveTextContent("Could not read this part right now");
+  });
+  it("an empty list says nothing is switched on", () => {
+    view([]);
+    expect(screen.getByText(/Nothing to connect is switched on/)).toBeInTheDocument();
+  });
+  it("uses no technical word on the page", () => {
+    view([{ group: "in", tools: [tool({ state: "needs_attention", reason: "signin_again", action: "reconnect" })] }, { group: "out", tools: [tool({ id: "out-zoho_crm", group: "out", mark: "zoho_crm", nameKey: null, label: "Zoho CRM", steps: false, action: "connect", oauth: "zoho_crm" })] }], [], vi.fn());
+    expect(document.body.textContent).not.toMatch(/OAuth|token|webhook|service account|scope|API/i);
+  });
+});
