@@ -157417,5 +157417,181 @@
    "hi": "draft",
    "kn": "draft"
   }
+ },
+ "crm.oauth.hint": {
+  "en": "Press the button, sign in to {tool} and say yes. You come back here and it is connected.",
+  "te": "బటన్ నొక్కండి, {tool}లో సైన్ ఇన్ చేసి అవును అనండి. మీరు ఇక్కడికి తిరిగి వస్తారు, కనెక్ట్ అయిపోతుంది.",
+  "hi": "बटन दबाएँ, {tool} में साइन इन करें और हाँ कहें। आप यहीं लौट आएँगे और यह जुड़ जाएगा।",
+  "kn": "ಬಟನ್ ಒತ್ತಿ, {tool} ನಲ್ಲಿ ಸೈನ್ ಇನ್ ಮಾಡಿ ಹೌದು ಎನ್ನಿ. ನೀವು ಇಲ್ಲಿಗೇ ಹಿಂತಿರುಗುತ್ತೀರಿ, ಸಂಪರ್ಕ ಆಗುತ್ತದೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "crm.oauth.connect": {
+  "en": "Connect with {tool}",
+  "te": "{tool}తో కనెక్ట్ చేయండి",
+  "hi": "{tool} से जोड़ें",
+  "kn": "{tool} ಜೊತೆ ಸಂಪರ್ಕಿಸಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "crm.oauth.again": {
+  "en": "Connect with {tool} again",
+  "te": "{tool}తో మళ్లీ కనెక్ట్ చేయండి",
+  "hi": "{tool} से फिर जोड़ें",
+  "kn": "{tool} ಜೊತೆ ಮತ್ತೆ ಸಂಪರ್ಕಿಸಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "crm.oauth.test": {
+  "en": "This is a test account",
+  "te": "ఇది టెస్ట్ అకౌంట్",
+  "hi": "यह एक टेस्ट अकाउंट है",
+  "kn": "ಇದು ಟೆಸ್ಟ್ ಖಾತೆ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "crm.oauth.saving": {
+  "en": "Connecting {tool}…",
+  "te": "{tool} కనెక్ట్ అవుతోంది…",
+  "hi": "{tool} जुड़ रहा है…",
+  "kn": "{tool} ಸಂಪರ್ಕವಾಗುತ್ತಿದೆ…",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "crm.oauth.done": {
+  "en": "{tool} is connected.",
+  "te": "{tool} కనెక్ట్ అయింది.",
+  "hi": "{tool} जुड़ गया।",
+  "kn": "{tool} ಸಂಪರ್ಕವಾಯಿತು.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "crm.oauth.denied": {
+  "en": "You cancelled, so nothing was connected.",
+  "te": "మీరు రద్దు చేశారు, కాబట్టి ఏదీ కనెక్ట్ కాలేదు.",
+  "hi": "आपने रद्द किया, इसलिए कुछ नहीं जुड़ा।",
+  "kn": "ನೀವು ರದ್ದುಮಾಡಿದ್ದೀರಿ, ಆದ್ದರಿಂದ ಏನೂ ಸಂಪರ್ಕವಾಗಿಲ್ಲ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "crm.oauth.expired": {
+  "en": "That took too long. Press Connect with {tool} again.",
+  "te": "ఆ సైన్ ఇన్ చాలా సమయం తీసుకుంది. {tool}తో కనెక్ట్ చేయండి బటన్ మళ్లీ నొక్కండి.",
+  "hi": "इसमें बहुत देर हो गई। {tool} से जोड़ें बटन फिर दबाएँ।",
+  "kn": "ಇದು ತುಂಬಾ ಸಮಯ ತೆಗೆದುಕೊಂಡಿತು. {tool} ಜೊತೆ ಸಂಪರ್ಕಿಸಿ ಬಟನ್ ಮತ್ತೆ ಒತ್ತಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "crm.oauth.error": {
+  "en": "Something went wrong, nothing was connected. Press Connect with {tool} again.",
+  "te": "ఏదో తప్పు జరిగింది, ఏదీ కనెక్ట్ కాలేదు. {tool}తో కనెక్ట్ చేయండి బటన్ మళ్లీ నొక్కండి.",
+  "hi": "कुछ गड़बड़ हुई, कुछ नहीं जुड़ा। {tool} से जोड़ें बटन फिर दबाएँ।",
+  "kn": "ಏನೋ ತಪ್ಪಾಯಿತು, ಏನೂ ಸಂಪರ್ಕವಾಗಿಲ್ಲ. {tool} ಜೊತೆ ಸಂಪರ್ಕಿಸಿ ಬಟನ್ ಮತ್ತೆ ಒತ್ತಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "crm.oauth.invalid": {
+  "en": "Something went wrong, nothing was connected. Press Connect with {tool} again.",
+  "te": "ఏదో తప్పు జరిగింది, ఏదీ కనెక్ట్ కాలేదు. {tool}తో కనెక్ట్ చేయండి బటన్ మళ్లీ నొక్కండి.",
+  "hi": "कुछ गड़बड़ हुई, कुछ नहीं जुड़ा। {tool} से जोड़ें बटन फिर दबाएँ।",
+  "kn": "ಏನೋ ತಪ್ಪಾಯಿತು, ಏನೂ ಸಂಪರ್ಕವಾಗಿಲ್ಲ. {tool} ಜೊತೆ ಸಂಪರ್ಕಿಸಿ ಬಟನ್ ಮತ್ತೆ ಒತ್ತಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "crm.fail.ticket_invalid": {
+  "en": "That sign-in has run out. Press Connect again.",
+  "te": "ఆ సైన్ ఇన్ గడువు ముగిసింది. మళ్లీ కనెక్ట్ చేయండి నొక్కండి.",
+  "hi": "वह साइन इन खत्म हो चुका है। फिर से जोड़ें दबाएँ।",
+  "kn": "ಆ ಸೈನ್ ಇನ್ ಅವಧಿ ಮುಗಿದಿದೆ. ಮತ್ತೆ ಸಂಪರ್ಕಿಸಿ ಒತ್ತಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "crm.fail.rate_limited": {
+  "en": "Too many tries. Wait a minute, then try again.",
+  "te": "చాలా ప్రయత్నాలు. ఒక నిమిషం ఆగి మళ్లీ ప్రయత్నించండి.",
+  "hi": "बहुत कोशिशें हो गईं। एक मिनट रुककर फिर कोशिश करें।",
+  "kn": "ತುಂಬಾ ಪ್ರಯತ್ನಗಳು. ಒಂದು ನಿಮಿಷ ಕಾಯ್ದು ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "crm.oauth.variant.sandbox": {
+  "en": "This is a test account",
+  "te": "ఇది టెస్ట్ అకౌంట్",
+  "hi": "यह एक टेस्ट अकाउंट है",
+  "kn": "ಇದು ಟೆಸ್ಟ್ ಖಾತೆ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "crm.oauth.variant.eu": {
+  "en": "My HubSpot is in Europe",
+  "te": "నా HubSpot యూరప్‌లో ఉంది",
+  "hi": "मेरा HubSpot यूरोप में है",
+  "kn": "ನನ್ನ HubSpot ಯುರೋಪ್‌ನಲ್ಲಿದೆ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "crm.oauth.key": {
+  "en": "Use a key instead",
+  "te": "బదులుగా కీ వాడండి",
+  "hi": "इसके बजाय कुंजी इस्तेमाल करें",
+  "kn": "ಬದಲಿಗೆ ಕೀ ಬಳಸಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "crm.oauth.look": {
+  "en": "Needs a look: connect {tool} again.",
+  "te": "ఒకసారి చూడండి: {tool} మళ్లీ కనెక్ట్ చేయండి.",
+  "hi": "एक नज़र चाहिए: {tool} फिर से जोड़ें।",
+  "kn": "ಒಮ್ಮೆ ನೋಡಿ: {tool} ಮತ್ತೆ ಸಂಪರ್ಕಿಸಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
  }
 }

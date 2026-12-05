@@ -1,6 +1,6 @@
 import { ApiAuthError, ApiContractError, ApiRequestError, apiRequest } from "./client";
 import { isCanonicalUuid } from "./crm";
-import { bool, int, iso, optInt, optIso, optStr, readRows, rec, str, uuid } from "./shape";
+import { bool, int, isRec, iso, optInt, optIso, optStr, readRows, rec, str, uuid } from "./shape";
 
 /**
  * Results into the business's own CRM or sheet (C1's docs/contracts/crm-push.md, 25 Nov 2026; API flag CRM_PUSH, 404 while off). SERVER ONLY, with the person's own token. Owner and Admin read; a change needs the second factor.
@@ -39,6 +39,10 @@ export type Card = {
   noteValue: string;
   setupSteps: string[];
   script: string | null;
+  /** the API's `oauth: {start: true}`: the card is connected by ONE button (sign in at the other tool), not by typed keys */
+  oauthStart: boolean;
+  /** the API's `oauth.variants` (a closed few words: HubSpot ["eu"], Salesforce ["sandbox"]): one small tick on the Connect button */
+  oauthVariants: string[];
   connection: Connection | null;
 };
 export type ConnectorsPage = { items: Card[]; events: string[]; available: boolean };
@@ -93,6 +97,8 @@ export function parseCard(json: unknown): Card {
     noteValue: str(x.note_value, "note_value", 20),
     setupSteps: readRows(x.setup_steps, "setup_steps", (s) => str(s, "step", 400), 10),
     script: optStr(x.script, "script", 20_000),
+    oauthStart: isRec(x.oauth) && x.oauth.start === true,
+    oauthVariants: isRec(x.oauth) && Array.isArray(x.oauth.variants) ? x.oauth.variants.filter((v): v is string => typeof v === "string" && /^[a-z_]{1,20}$/.test(v)).slice(0, 4) : [],
     connection: x.connection === null || x.connection === undefined ? null : parseConnection(x.connection),
   };
 }
@@ -122,7 +128,7 @@ export function parseDeliveries(json: unknown): Deliveries {
   };
 }
 
-export type Fail = { ok: false; error: "mfa" | "forbidden" | "unavailable" | "needs_setup" | "credentials" | "settings" | "mapping" | "other"; reason?: ErrorWord };
+export type Fail = { ok: false; error: "mfa" | "forbidden" | "unavailable" | "needs_setup" | "credentials" | "settings" | "mapping" | "ticket_invalid" | "rate_limited" | "other"; reason?: ErrorWord; /** which step failed, in one closed word, for small print (the Connect buttons) */ step?: string };
 export function failOf(error: unknown): Fail {
   if (error instanceof ApiAuthError) throw error;
   if (error instanceof ApiRequestError) {
@@ -132,6 +138,8 @@ export function failOf(error: unknown): Fail {
     if (error.code === "credentials_invalid") return { ok: false, error: "credentials" };
     if (error.code === "settings_invalid") return { ok: false, error: "settings", ...(errorWord(error.reason) ? { reason: errorWord(error.reason) as ErrorWord } : {}) };
     if (error.code === "mapping_invalid") return { ok: false, error: "mapping" };
+    if (error.code === "ticket_invalid") return { ok: false, error: "ticket_invalid" };
+    if (error.status === 429) return { ok: false, error: "rate_limited" };
     if (error.status === 403) return { ok: false, error: "forbidden" };
   }
   return { ok: false, error: "other" };
@@ -139,7 +147,7 @@ export function failOf(error: unknown): Fail {
 
 const send = (path: string, token: string, method: string, body?: unknown): Promise<unknown> => apiRequest(path, token, { method, ...(body === undefined ? {} : { body: JSON.stringify(body) }) });
 export const getPage = async (token: string, t: string): Promise<ConnectorsPage> => parsePage(await apiRequest(base(t), token));
-export type ConnectInput = { credentials: Record<string, string>; settings: Record<string, string>; mapping?: Record<string, string>; events?: string[] };
+export type ConnectInput = { credentials: Record<string, string>; settings?: Record<string, string>; mapping?: Record<string, string>; events?: string[] };
 export const connect = async (token: string, t: string, type: string, i: ConnectInput): Promise<Connection> => parseConnection(rec(await send(typePath(t, type), token, "PUT", i), "connected").connection);
 export type ChangeInput = { mapping?: Record<string, string>; events?: string[]; active?: boolean };
 export const change = async (token: string, t: string, type: string, i: ChangeInput): Promise<Connection> => parseConnection(rec(await send(typePath(t, type), token, "PATCH", i), "changed").connection);

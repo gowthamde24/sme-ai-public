@@ -219,6 +219,8 @@ async function capture(scenario: (typeof SCENARIOS)[number], role: (typeof ROLES
       // done when nothing is waiting for its data any more and the page has not changed for three rounds (a part whose data never comes keeps its placeholder: give up after two seconds)
       if (still >= 3 && (container.querySelector("[data-placeholder]") === null || Date.now() - started > 2000)) break;
     }
+    // a screen whose main part is a lazy chunk names the text it must show: wait for it (the page may stay unchanged while the chunk loads, which the loop above reads as done)
+    for (let waited = 0; scenario.until && !(container.textContent ?? "").includes(scenario.until) && waited < 8000; waited += 20) await act(async () => void (await new Promise((r) => setTimeout(r, 20))));
     return screenText(container);
   } catch (error) {
     if (error instanceof Error && error.message === "NEXT_NOT_FOUND") return "[not found]\n";
