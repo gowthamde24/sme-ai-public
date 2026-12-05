@@ -15,6 +15,7 @@ const GROUP_KEY: Record<Group, string> = { in: "cx.g.in", out: "cx.g.out", cal: 
  * each tool: its own mark, its name, its state in one phrase (Connected, Not connected, Needs a look) with ONE line of facts, and ONE button (a tool you sign in to has a Connect button that starts the sign-in; the others open their
  * steps). The few most shops start with are shown; every other available tool is under "More tools" in the same box. A tool that is not open is not drawn. No technical words. Server-drawn; only the sign-in button is a script.
  */
+// eslint-disable-next-line react-hooks/purity -- a server-drawn list, made once for each request: the default is the moment it is drawn (the tests pass their own)
 export function ConnectList({ words, lang, base, sections, failed, now = Date.now(), start }: { words?: Words; lang: string; base: string; sections: Sections; failed: readonly Group[]; now?: number; start?: StartTool }) {
   const t = makeT(words);
   const nameOf = (tool: Tool): string => (tool.nameKey ? t(`cx.t.${tool.nameKey}`) : (tool.label ?? ""));
@@ -22,7 +23,7 @@ export function ConnectList({ words, lang, base, sections, failed, now = Date.no
     if (tool.state === "needs_attention") return tool.problemText ?? t(`cx.r.${tool.reason ?? "other"}`);
     if (tool.state === "connected") {
       if (tool.received7d !== null) return tool.lastAt ? t("cx.f.last", { when: whenWords(tool.lastAt, lang, now), n: tool.received7d }) : t("cx.f.noleads");
-      return tool.group === "out" ? t("cx.f.out.on") : t("cx.f.cal.on");
+      return tool.group === "out" ? t("cx.f.out.on") : t(`cx.f.${tool.factKey}`); // a calendar says what it does, not "Connected" a second time
     }
     return t(`cx.f.${tool.factKey}`);
   };
@@ -41,7 +42,7 @@ export function ConnectList({ words, lang, base, sections, failed, now = Date.no
           </p>
         </div>
         {tool.oauth && start && words ? (
-          <OauthButton tool={tool.oauth} label={name} again={tool.state === "needs_attention"} words={words} start={start} />
+          <OauthButton tool={tool.oauth} label={name} again={tool.state === "needs_attention"} variant={tool.variants[0]} words={words} start={start} />
         ) : (
           <Link href={`${base}${tool.href}`} aria-label={`${t(`cx.act.${tool.action}`)}: ${name}`} className={`${tool.action === "reconnect" ? btnMain : btnQuiet} !min-h-10 shrink-0 whitespace-nowrap px-3.5 text-sm font-bold`}>
             {t(`cx.act.${tool.action}`)}

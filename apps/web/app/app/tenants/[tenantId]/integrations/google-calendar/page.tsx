@@ -42,7 +42,7 @@ export default async function GoogleCalendarPage({ params, searchParams }: PageP
   }
   if (role === "viewer") notFound();
   const lang = await getLang();
-  const words = wordsFor(lang, ["gcal."]);
+  const words = wordsFor(lang, ["gcal.", "crm.oauth."]);
   const problemWords = wordsFor(lang, ["problem.", "apierr."]);
   const t = makeT(words);
   const raw = (await searchParams).google_calendar;

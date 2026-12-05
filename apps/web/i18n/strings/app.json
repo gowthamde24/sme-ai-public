@@ -158792,5 +158792,82 @@
    "hi": "draft",
    "kn": "draft"
   }
+ },
+ "crm.setup.help": {
+  "en": "Have us set it up",
+  "te": "మేమే సెట్ చేసి ఇస్తాం",
+  "hi": "हमसे सेट करवाएँ",
+  "kn": "ನಮ್ಮಿಂದ ಸೆಟ್ ಮಾಡಿಸಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "crm.setup.note": {
+  "en": "Opens WhatsApp with a message to us.",
+  "te": "మాకు మెసేజ్ తో WhatsApp తెరుస్తుంది.",
+  "hi": "हमें संदेश के साथ WhatsApp खुलेगा।",
+  "kn": "ನಮಗೆ ಸಂದೇಶದೊಂದಿಗೆ WhatsApp ತೆರೆಯುತ್ತದೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "crm.oauth.waiting": {
+  "en": "Waiting for you to finish in the other tab.",
+  "te": "మీరు ఆ ఇంకో ట్యాబ్‌లో పూర్తి చేయడం కోసం ఎదురుచూస్తున్నాం.",
+  "hi": "हम आपके दूसरे टैब में पूरा करने का इंतज़ार कर रहे हैं।",
+  "kn": "ನೀವು ಆ ಇನ್ನೊಂದು ಟ್ಯಾಬ್‌ನಲ್ಲಿ ಮುಗಿಸುವುದಕ್ಕೆ ಕಾಯುತ್ತಿದ್ದೇವೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "crm.oauth.cancel": {
+  "en": "Cancel",
+  "te": "రద్దు చేయండి",
+  "hi": "रद्द करें",
+  "kn": "ರದ್ದುಮಾಡಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "crm.oauth.tabclosed": {
+  "en": "The sign-in tab was closed before it finished. Press Connect to try again.",
+  "te": "సైన్ ఇన్ ట్యాబ్ పూర్తి కాకముందే మూసేశారు. మళ్లీ ప్రయత్నించడానికి కనెక్ట్ నొక్కండి.",
+  "hi": "साइन इन टैब पूरा होने से पहले बंद हो गया। फिर कोशिश के लिए जोड़ें दबाएँ।",
+  "kn": "ಸೈನ್ ಇನ್ ಟ್ಯಾಬ್ ಮುಗಿಯುವ ಮೊದಲೇ ಮುಚ್ಚಲಾಯಿತು. ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಲು ಸಂಪರ್ಕಿಸಿ ಒತ್ತಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "crm.oauth.timeout": {
+  "en": "That took too long. Press Connect to try again.",
+  "te": "చాలా సమయం పట్టింది. మళ్లీ ప్రయత్నించడానికి కనెక్ట్ నొక్కండి.",
+  "hi": "इसमें बहुत देर हो गई। फिर कोशिश के लिए जोड़ें दबाएँ।",
+  "kn": "ತುಂಬಾ ಸಮಯ ಆಯಿತು. ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಲು ಸಂಪರ್ಕಿಸಿ ಒತ್ತಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "crm.oauth.closetab": {
+  "en": "You can close this tab.",
+  "te": "మీరు ఈ ట్యాబ్ మూసేయవచ్చు.",
+  "hi": "आप यह टैब बंद कर सकते हैं।",
+  "kn": "ನೀವು ಈ ಟ್ಯಾಬ್ ಮುಚ್ಚಬಹುದು.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
  }
 }

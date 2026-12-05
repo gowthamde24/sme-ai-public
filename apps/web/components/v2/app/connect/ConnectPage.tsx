@@ -29,7 +29,7 @@ export async function ConnectPage({ tenantId }: { tenantId: string }) {
   }
   if (role !== "owner" && role !== "admin") notFound();
   const lang = await getLang();
-  const words = wordsFor(lang, ["cx.", "crm.fail.", "crm.oauth.", "gcal.err."]);
+  const words = wordsFor(lang, ["cx.", "crm.fail.", "crm.oauth.", "crm.setup.", "gcal.err."]);
   let loaded;
   try {
     loaded = await loadSections(user.accessToken, tenantId);

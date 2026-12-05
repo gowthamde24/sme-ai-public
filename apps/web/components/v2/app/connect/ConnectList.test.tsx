@@ -7,9 +7,14 @@ import type { Sections, Tool } from "@/lib/connectors/unified";
 import { ConnectList } from "./ConnectList";
 import type { StartTool } from "./OauthButton";
 
+vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn(), replace: vi.fn(), push: vi.fn() }) }));
+const fakeTab = () => {
+  const tab = { closed: false, opener: {} as unknown, document: { title: "", body: { textContent: "" } }, location: { href: "" }, close: vi.fn(() => void (tab.closed = true)) };
+  return tab;
+};
 afterEach(cleanup);
 const words = Object.fromEntries(Object.entries(appDict("en") as Record<string, string>).filter(([k]) => /^(cx|crm\.fail|crm\.oauth|gcal\.err)\./.test(k)));
-const tool = (over: Partial<Tool>): Tool => ({ id: "sheet", group: "in", mark: "sheets", nameKey: "sheet", label: null, state: "not_connected", received7d: null, lastAt: null, reason: null, problemText: null, factKey: "sheet.none", steps: true, action: "setup", href: "/lead-sources/sheet", oauth: null, more: false, ...over });
+const tool = (over: Partial<Tool>): Tool => ({ id: "sheet", group: "in", mark: "sheets", nameKey: "sheet", label: null, state: "not_connected", received7d: null, lastAt: null, reason: null, problemText: null, factKey: "sheet.none", steps: true, action: "setup", href: "/lead-sources/sheet", oauth: null, variants: [], more: false, ...over });
 const NOW = Date.parse("2026-12-04T12:00:00Z");
 const base = "/app/tenants/t1";
 const view = (sections: Sections, failed: ("in" | "out" | "cal")[] = [], start?: StartTool) => render(<ConnectList words={words} lang="en" base={base} sections={sections} failed={failed} now={NOW} start={start} />);
@@ -76,11 +81,17 @@ describe("ConnectList: one row for each tool, its own mark, its state in one phr
 
 describe("ConnectList: a tool you sign in to has ONE Connect button that starts the sign-in", () => {
   const assign = vi.fn();
+  let tab = fakeTab();
   beforeEach(() => {
     assign.mockReset();
+    tab = fakeTab();
+    vi.spyOn(window, "open").mockImplementation((() => tab) as never); // the sign-in opens in a NEW tab, opened inside the click
     vi.stubGlobal("location", { ...window.location, assign });
   });
-  afterEach(() => vi.unstubAllGlobals());
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+  });
   const zoho = tool({ id: "out-zoho_crm", group: "out", mark: "zoho_crm", nameKey: null, label: "Zoho CRM", factKey: "out.none", steps: false, action: "connect", oauth: "zoho_crm" });
   it("is a button, not a link; pressing it asks for the sign-in address and sends the browser there", async () => {
     const start = vi.fn(async () => ({ ok: true as const, url: "https://accounts.zoho.com/oauth/v2/auth?x=1" }));
@@ -88,16 +99,25 @@ describe("ConnectList: a tool you sign in to has ONE Connect button that starts 
     const r = row("out-zoho_crm");
     expect(within(r).queryByRole("link")).toBeNull();
     fireEvent.click(within(r).getByRole("button", { name: "Connect: Zoho CRM" }));
-    await waitFor(() => expect(assign).toHaveBeenCalledWith("https://accounts.zoho.com/oauth/v2/auth?x=1"));
+    await waitFor(() => expect(tab.location.href).toBe("https://accounts.zoho.com/oauth/v2/auth?x=1"));
+    expect(await within(r).findByText("Waiting for you to finish in the other tab.")).toBeInTheDocument();
+    expect(assign).not.toHaveBeenCalled();
     expect(start).toHaveBeenCalledWith("zoho_crm", undefined);
   });
-  it("Salesforce has one small tick for a test account that asks for the test login", async () => {
+  it("a tool whose sign-in has a choice (Salesforce: a test account; HubSpot: a European HubSpot) has ONE small tick that sends it; a tool without one has none", async () => {
     const start = vi.fn(async () => ({ ok: true as const, url: "https://test.salesforce.com/services/oauth2/authorize?x=1" }));
-    view([{ group: "out", tools: [tool({ ...zoho, id: "out-salesforce", mark: "salesforce", label: "Salesforce", oauth: "salesforce", more: true })] }], [], start);
-    expect(within(row("out-zoho_crm") ?? document.body).queryByLabelText("This is a test account")).toBeNull();
-    fireEvent.click(screen.getByLabelText("This is a test account"));
-    fireEvent.click(screen.getByRole("button", { name: "Connect: Salesforce" }));
+    view([{ group: "out", tools: [zoho, tool({ ...zoho, id: "out-salesforce", mark: "salesforce", label: "Salesforce", oauth: "salesforce", variants: ["sandbox"], more: true }), tool({ ...zoho, id: "out-hubspot", mark: "hubspot", label: "HubSpot", oauth: "hubspot", variants: ["eu"] })] }], [], start);
+    expect(within(row("out-zoho_crm")).queryByRole("checkbox")).toBeNull();
+    fireEvent.click(within(row("out-salesforce")).getByLabelText("This is a test account"));
+    fireEvent.click(within(row("out-salesforce")).getByRole("button", { name: "Connect: Salesforce" }));
     await waitFor(() => expect(start).toHaveBeenCalledWith("salesforce", "sandbox"));
+    fireEvent.click(within(row("out-hubspot")).getByRole("button", { name: "Connect: HubSpot" }));
+    await waitFor(() => expect(start).toHaveBeenLastCalledWith("hubspot", undefined)); // not ticked: the ordinary sign-in
+    cleanup(); // (after a start the button stays busy while the browser leaves the page: draw the list again for the ticked case)
+    view([{ group: "out", tools: [tool({ ...zoho, id: "out-hubspot", mark: "hubspot", label: "HubSpot", oauth: "hubspot", variants: ["eu"] })] }], [], start);
+    fireEvent.click(within(row("out-hubspot")).getByLabelText("My HubSpot is in Europe"));
+    fireEvent.click(within(row("out-hubspot")).getByRole("button", { name: "Connect: HubSpot" }));
+    await waitFor(() => expect(start).toHaveBeenLastCalledWith("hubspot", "eu"));
   });
   it("a refusal is said in one plain sentence under the button: the second step for a CRM, Google's own words for the calendar; the browser stays", async () => {
     const start = vi.fn(async (t: string) => ({ ok: false as const, error: t === "google_calendar" ? "gcal:needs_reconnect" : "crm:mfa" }));
@@ -107,6 +127,7 @@ describe("ConnectList: a tool you sign in to has ONE Connect button that starts 
     fireEvent.click(within(row("google_calendar")).getByRole("button"));
     expect(await within(row("google_calendar")).findByRole("alert")).toHaveTextContent("Google no longer accepts the permission. Press Connect again.");
     expect(assign).not.toHaveBeenCalled();
+    expect(tab.close).toHaveBeenCalled(); // the blank tab opened for the sign-in is closed when the start is refused
   });
   it("a connected sign-in tool is a plain Change link, and without the sign-in action the row falls back to its link", () => {
     view([{ group: "out", tools: [tool({ ...zoho, state: "connected", action: "change", oauth: null, href: "/connectors?classic=1&open=zoho_crm" })] }]);

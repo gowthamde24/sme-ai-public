@@ -13,7 +13,7 @@ const card = (kind: CardKind, over: Partial<LeadCard> = {}): LeadCard => ({ kind
 const sample = (type: string) => SAMPLE_PAGE.items.find((c) => c.type === type) as ResultCard;
 const result = (type: string, label: string, over: Partial<ResultCard> = {}): ResultCard => ({ ...sample("leadsquared"), type, label, state: "not_connected", credentials: [], settings: [], needsSetup: null, oauthStart: false, connection: null, ...over });
 const page = (...items: ResultCard[]): ConnectorsPage => ({ ...SAMPLE_PAGE, available: true, items });
-const gcal = (over: Partial<CalendarStatus> = {}): CalendarStatus => ({ configured: true, connected: false, status: "not_connected", googleEmail: null, writeEvents: false, blockBusy: false, lastSyncedAt: null, lastError: null, calendarId: "primary", calendarName: null, ...over });
+const gcal = (over: Partial<CalendarStatus> = {}): CalendarStatus => ({ configured: true, connected: false, status: "not_connected", googleEmail: null, writeEvents: false, blockBusy: false, lastSyncedAt: null, lastError: null, ...over });
 
 describe("lead tools: one row for each available place, the first four shown, the rest under More tools", () => {
   it("puts the four first places first in their own order, with step screens, and the others after them behind More tools", () => {
@@ -61,7 +61,8 @@ describe("result tools: one row each, no webhooks, nothing we have not registere
     const [zoho] = resultTools(page(result("zoho_crm", "Zoho CRM", { oauthStart: true })));
     expect(zoho).toMatchObject({ state: "not_connected", action: "connect", oauth: "zoho_crm" });
     const [sf] = resultTools(page(result("salesforce", "Salesforce", { oauthStart: true })));
-    expect(sf).toMatchObject({ action: "connect", oauth: "salesforce", more: true });
+    expect(sf).toMatchObject({ action: "connect", oauth: "salesforce", more: true, variants: [] });
+    expect(resultTools(page(result("hubspot", "HubSpot", { oauthStart: true, oauthVariants: ["eu"] })))[0]).toMatchObject({ oauth: "hubspot", variants: ["eu"], action: "connect", more: false });
     const [done] = resultTools(page(result("zoho_crm", "Zoho CRM", { oauthStart: true, state: "connected", connection: sample("hubspot").connection })));
     expect(done).toMatchObject({ state: "connected", action: "change", oauth: null });
     expect(resultTools(page(result("hubspot", "HubSpot")))[0]).toMatchObject({ action: "setup", oauth: null }); // a key tool opens its steps
