@@ -24,7 +24,9 @@ export const DELIVERY_STATUS = ["pending", "retrying", "delivered", "skipped", "
 
 export type Field = { key: string; label: string; help: string; example: string };
 export type LastTest = { at: string; ok: boolean; reason: ErrorWord | null };
-export type Connection = { id: string; config: Record<string, string>; mapping: Record<string, string>; events: string[]; active: boolean; failing: boolean; deadLetters7d: number; lastDeliveredAt: string | null; lastTest: LastTest | null };
+/** The lead pull of a connection (C1's crm-push.md, 5 Dec 2026). `lastError` is one closed word (auth, rate_limited, or another). */
+export type Pull = { on: boolean; since: string | null; lastAt: string | null; lastError: string | null; received: number; lastReceivedAt: string | null };
+export type Connection = { id: string; config: Record<string, string>; mapping: Record<string, string>; events: string[]; active: boolean; failing: boolean; deadLetters7d: number; lastDeliveredAt: string | null; lastTest: LastTest | null; /** the lead pull ("Also bring new leads from <tool>"; the API's `pull`), null when the answer has none */ pull: Pull | null };
 export type Card = {
   type: string;
   label: string;
@@ -43,6 +45,8 @@ export type Card = {
   oauthStart: boolean;
   /** the API's `oauth.variants` (a closed few words: HubSpot ["eu"], Salesforce ["sandbox"]): one small tick on the Connect button */
   oauthVariants: string[];
+  /** the API's `can_pull`: this tool's new leads can be brought into Leads (the switch on the card) */
+  canPull: boolean;
   connection: Connection | null;
 };
 export type ConnectorsPage = { items: Card[]; events: string[]; available: boolean };
@@ -76,6 +80,19 @@ export function parseConnection(json: unknown): Connection {
     deadLetters7d: optInt(h.dead_letters_7d, "dead_letters_7d", 0, 1_000_000) ?? 0,
     lastDeliveredAt: optIso(h.last_delivered_at, "last_delivered_at"),
     lastTest: t ? { at: iso(t.at, "at"), ok: bool(t.ok, "ok"), reason: errorWord(t.reason) } : null,
+    pull: parsePull(x.pull),
+  };
+}
+function parsePull(v: unknown): Pull | null {
+  if (!isRec(v)) return null;
+  const e = v.last_error;
+  return {
+    on: v.on === true,
+    since: optIso(v.since, "since"),
+    lastAt: optIso(v.last_at, "last_at"),
+    lastError: typeof e === "string" && /^[a-z_]{1,30}$/.test(e) ? e : null,
+    received: optInt(v.received, "received", 0, 10_000_000) ?? 0,
+    lastReceivedAt: optIso(v.last_received_at, "last_received_at"),
   };
 }
 
@@ -98,6 +115,7 @@ export function parseCard(json: unknown): Card {
     setupSteps: readRows(x.setup_steps, "setup_steps", (s) => str(s, "step", 400), 10),
     script: optStr(x.script, "script", 20_000),
     oauthStart: isRec(x.oauth) && x.oauth.start === true,
+    canPull: x.can_pull === true,
     oauthVariants: isRec(x.oauth) && Array.isArray(x.oauth.variants) ? x.oauth.variants.filter((v): v is string => typeof v === "string" && /^[a-z_]{1,20}$/.test(v)).slice(0, 4) : [],
     connection: x.connection === null || x.connection === undefined ? null : parseConnection(x.connection),
   };
@@ -150,6 +168,9 @@ export const getPage = async (token: string, t: string): Promise<ConnectorsPage>
 export type ConnectInput = { credentials: Record<string, string>; settings?: Record<string, string>; mapping?: Record<string, string>; events?: string[] };
 export const connect = async (token: string, t: string, type: string, i: ConnectInput): Promise<Connection> => parseConnection(rec(await send(typePath(t, type), token, "PUT", i), "connected").connection);
 export type ChangeInput = { mapping?: Record<string, string>; events?: string[]; active?: boolean };
+/** The lead pull switch (Owner or Admin, the second factor): `backDays` 0 = only leads made after the switch, up to 30 days before. */
+export const setPull = async (token: string, t: string, type: string, i: { on: boolean; backDays?: number }): Promise<Connection> =>
+  parseConnection(rec(await send(typePath(t, type, "/pull"), token, "PATCH", { on: i.on === true, ...(i.backDays ? { back_days: Math.min(30, Math.max(0, Math.trunc(i.backDays))) } : {}) }), "pulled").connection);
 export const change = async (token: string, t: string, type: string, i: ChangeInput): Promise<Connection> => parseConnection(rec(await send(typePath(t, type), token, "PATCH", i), "changed").connection);
 export const disconnect = async (token: string, t: string, type: string): Promise<void> => {
   await send(typePath(t, type), token, "DELETE");

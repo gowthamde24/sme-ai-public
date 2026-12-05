@@ -124,6 +124,7 @@ export function ConnectorCard({ card, words, events, actions, readOnly, open, on
               )}
               {conn ? (
                 <>
+                  {card.canPull ? <PullSwitch card={card} conn={conn} words={words} busy={busy || readOnly} actions={actions} run={run} setConn={setConn} /> : null}
                   <EventsForm words={words} events={events} conn={conn} busy={busy || readOnly} onSave={(ev) => void run(() => actions.change(card.type, { events: ev }), (r) => { setConn(r.connection); setNote(t("crm.saved")); })} />
                   <MappingTable card={card} conn={conn} words={words} busy={busy || readOnly} onSave={(m) => void run(() => actions.change(card.type, { mapping: m }), (r) => { setConn(r.connection); setNote(t("crm.saved")); })} />
                   <Actions card={card} conn={conn} words={words} busy={busy || readOnly} actions={actions} run={run} setConn={setConn} setNote={setNote} />
@@ -196,6 +197,52 @@ function OauthConnect({ card, conn, words, busy, start, onProblem }: { card: Car
       ) : null}
       <SignInStatus phase={signIn.phase} tool={tool} words={words} onCancel={signIn.cancel} tabGone={signIn.tabGone} />
     </div>
+  );
+}
+
+/**
+ * "Also bring new leads from <tool>" (C1's lead pull; only a connected card whose API says `can_pull`, today Zoho): collapsed by default, ONE switch, one small tick for the last 30 days, the last read in one line, and ALWAYS the sentence
+ * that these people arrive without permission to contact (the shop decides in Leads). The switch changes at the API (the second factor, said in plain words if it is missing); a closed word explains a failed read.
+ */
+function PullSwitch({ card, conn, words, busy, actions, run, setConn }: { card: Card; conn: Connection; words: Words; busy: boolean; actions: ConnectorActions; run: <T>(go: () => Promise<Ok<T>>, done: (r: { ok: true } & T) => void) => Promise<void>; setConn: (c: Connection) => void }) {
+  const t = makeT(words);
+  const tool = SHORT[card.type] ?? card.label;
+  const pull = conn.pull;
+  const on = pull?.on === true;
+  const [back, setBack] = React.useState(false);
+  const problem = pull?.lastError ?? null;
+  const line = problem
+    ? t(problem === "auth" ? "crm.pull.err.auth" : problem === "rate_limited" ? "crm.pull.err.rate" : "crm.pull.err.other", { tool })
+    : pull?.lastAt
+      ? t("crm.pull.last", { when: when(pull.lastAt), n: pull.received })
+      : t("crm.pull.never");
+  return (
+    <details data-part="connector-pull" data-on={on ? "1" : "0"} className="border-t border-line pt-1">
+      <summary className="min-h-11 cursor-pointer py-2.5 text-[15px] font-semibold text-ink">
+        {t("crm.pull.title", { tool })} · <span className="text-muted">{on ? t("crm.pull.on") : t("crm.pull.off")}</span>
+      </summary>
+      <div className="mt-1 flex flex-col gap-2">
+        <label className="flex min-h-11 items-center gap-2 text-[15px] text-ink">
+          <input
+            type="checkbox"
+            role="switch"
+            checked={on}
+            disabled={busy}
+            onChange={(e) => void run(() => actions.pull(card.type, e.target.checked, e.target.checked && back ? 30 : undefined), (r) => setConn(r.connection))}
+            className="size-5"
+          />
+          {t("crm.pull.title", { tool })}
+        </label>
+        {!on ? (
+          <label className="flex min-h-11 items-center gap-2 text-[15px] text-ink">
+            <input type="checkbox" checked={back} disabled={busy} onChange={(e) => setBack(e.target.checked)} className="size-5" />
+            {t("crm.pull.back")}
+          </label>
+        ) : null}
+        <p className="m-0 text-[15px] text-ink">{t("crm.pull.note")}</p>
+        {on ? <p className="m-0 text-sm text-muted" data-part="pull-last">{line}</p> : null}
+      </div>
+    </details>
   );
 }
 

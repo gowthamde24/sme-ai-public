@@ -14,7 +14,7 @@ const OUR = [
   { key: "duration", label: "Call length" },
   { key: "call_id", label: "Call reference" },
 ];
-const base = { script: null, oauthStart: false, oauthVariants: [] as string[], noteValue: "@note", usesNotes: true, ourFields: OUR, needsSetup: null };
+const base = { script: null, oauthStart: false, oauthVariants: [] as string[], canPull: false, noteValue: "@note", usesNotes: true, ourFields: OUR, needsSetup: null };
 const hubspot: Card = {
   ...base,
   type: "hubspot",
@@ -25,7 +25,7 @@ const hubspot: Card = {
   targets: [{ field: "firstname", label: "First name" }, { field: "email", label: "Email" }, { field: "phone", label: "Phone" }],
   defaultMapping: { name: "firstname", phone: "phone", email: "email", source: "", outcome: "@note", summary: "@note", captured: "@note", duration: "@note", call_id: "@note" },
   setupSteps: ["In HubSpot open Settings, Integrations, Private Apps and make a private app."],
-  connection: { id: "00000000-0000-4000-8000-0000000000a1", config: {}, mapping: {}, events: ["call.completed", "lead.created"], active: true, failing: false, deadLetters7d: 0, lastDeliveredAt: "2026-11-25T09:30:00Z", lastTest: { at: "2026-11-25T09:00:00Z", ok: true, reason: null } },
+  connection: { id: "00000000-0000-4000-8000-0000000000a1", config: {}, mapping: {}, events: ["call.completed", "lead.created"], active: true, failing: false, deadLetters7d: 0, lastDeliveredAt: "2026-11-25T09:30:00Z", pull: null, lastTest: { at: "2026-11-25T09:00:00Z", ok: true, reason: null } },
 };
 const leadsquared: Card = {
   ...base,
