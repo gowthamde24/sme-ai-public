@@ -99,7 +99,7 @@ class LiveRepo(FakeDeveloperRepo):
             return {"status": "blocked", "reason": "real_data_gate"}
         enq = lead.get("enquiry_at")
         consent = lead.get("consent") or {}
-        has_consent = consent.get("given") is True and bool(consent.get("at")) and bool(consent.get("text") or consent.get("text_version"))
+        has_consent = consent.get("given") is True and bool(consent.get("at")) and bool(consent.get("text") or consent.get("text_version")) and "phone" in (consent.get("channels") or [])
         reason = None if (enq and has_consent) else ("no_consent" if not has_consent else "no_enquiry_time")
         out = {"id": str(uuid.uuid4()), "mode": "live", "name": lead["name"], "phone": lead.get("phone"), "email": lead.get("email"), "source": "developer_api" if enq else "developer_api_unproven",
                "status": "new", "enquiry_at": enq, "callable": reason is None, "callable_reason": reason, "created_at": "2026-12-05T10:00:00+00:00", "updated_at": "2026-12-05T10:00:00+00:00"}
@@ -251,7 +251,7 @@ def test_suspended_live_access_answers_403_for_every_live_key(monkeypatch: pytes
 # ------------------------------------------------------------------------------------------------ the live lead door
 def live_body(**over: Any) -> dict[str, Any]:
     return {"name": "Ravi Kumar", "phone": "+919800000001", "source": "my-site", "source_ref": "form-77", "language": "te", "notes": "Wants 40 sarees for a wedding", "enquiry_at": "2026-12-05T08:00:00Z",
-            "consent": {"given": True, "text": "I agree that Acme may call me about my enquiry", "text_version": "v3", "at": "2026-12-05T08:00:00Z", "method": "web_form", "language": "en", "notice_url": "https://acme.example.com/privacy"}, **over}
+            "consent": {"given": True, "text": "I agree that Acme may call me about my enquiry", "text_version": "v3", "at": "2026-12-05T08:00:00Z", "method": "web_form", "language": "en", "notice_url": "https://acme.example.com/privacy", "channels": ["phone", "whatsapp"]}, **over}
 
 
 def ready(monkeypatch: pytest.MonkeyPatch | None = None) -> tuple[Any, LiveRepo, str]:
@@ -283,6 +283,14 @@ def test_no_enquiry_time_or_no_consent_is_stored_but_not_callable() -> None:
     assert got.status_code == 201 and got.json()["callable"] is False and got.json()["callable_reason"] == "no_consent"
 
 
+def test_consent_without_channels_grants_nothing_and_the_channels_are_a_closed_list() -> None:
+    client, repo, secret = ready()
+    body = live_body()
+    body["consent"] = {k: v for k, v in body["consent"].items() if k != "channels"}
+    got = post_lead(client, secret, body, idem="nochan")
+    assert got.status_code == 201 and got.json()["callable"] is False and got.json()["callable_reason"] == "no_consent"
+
+
 def test_a_retry_replays_and_another_body_is_a_conflict() -> None:
     client, repo, secret = ready()
     first = post_lead(client, secret, live_body(), idem="same")
@@ -306,7 +314,7 @@ def test_health_id_card_birth_date_and_children_are_refused_by_name_never_by_val
 
 def test_a_bad_body_is_a_plain_422_with_the_field_names() -> None:
     client, repo, secret = ready()
-    for bad in ({"phone": "9800000001"}, {"consent": {"given": True, "method": "carrier pigeon"}}, {"consent": {"given": True, "notice_url": "http://x"}}, {"enquiry_at": "yesterday"}, {"mystery": 1}):
+    for bad in ({"phone": "9800000001"}, {"consent": {"given": True, "method": "carrier pigeon"}}, {"consent": {"given": True, "channels": ["email"]}}, {"consent": {"given": True, "channels": ["phone", "phone"]}}, {"consent": {"given": True, "notice_url": "http://x"}}, {"enquiry_at": "yesterday"}, {"mystery": 1}):
         got = post_lead(client, secret, live_body(**bad), idem=str(bad)[:60])
         assert got.status_code == 422 and got.json()["error"]["code"] == "invalid_lead" and got.headers["Stack19-Mode"] == "live", bad
     no_way = live_body()

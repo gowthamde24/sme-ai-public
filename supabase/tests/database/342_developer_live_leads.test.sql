@@ -27,7 +27,7 @@ create function pg_temp.create_lead(p_key text, p_idem text, p_lead jsonb, p_sha
 $$;
 create function pg_temp.js(p_json text, p_path text) returns text language sql as $$ select (p_json::jsonb) #>> string_to_array(p_path, '.') $$;
 create function pg_temp.cons(p_at text default null, p_extra jsonb default '{}') returns jsonb language sql as $$
-  select jsonb_build_object('given', true, 'text', 'I agree that Acme may call me about my enquiry', 'text_version', 'v3', 'at', coalesce(p_at, (now() - interval '1 hour')::text), 'method', 'web_form', 'language', 'en', 'notice_url', 'https://acme.example.com/privacy') || p_extra
+  select jsonb_build_object('given', true, 'text', 'I agree that Acme may call me about my enquiry', 'text_version', 'v3', 'at', coalesce(p_at, (now() - interval '1 hour')::text), 'method', 'web_form', 'language', 'en', 'notice_url', 'https://acme.example.com/privacy', 'channels', jsonb_build_array('phone', 'whatsapp')) || p_extra
 $$;
 create function pg_temp.lead(p_phone text, p_extra jsonb default '{}') returns jsonb language sql as $$
   select jsonb_build_object('name', 'Dev Person', 'phone', p_phone, 'enquiry_at', (now() - interval '2 hours')::text, 'consent', pg_temp.cons()) || p_extra
@@ -60,7 +60,7 @@ select is((select l.source from public.leads l join public.contacts c on c.id = 
 select is((select c.phone_consent::text || ',' || c.whatsapp_consent::text from public.contacts c where c.tenant_id = tests.tid('a') and c.phone = '+919810000011'), 'granted,granted', 'C3 consent is granted on the business''s record');
 select is((select e.ticked_box_text || '|' || e.consent_version || '|' || e.consent_method || '|' || e.consent_language || '|' || e.notice_url || '|' || (e.consent_given_at is not null)::text from public.lead_consent_evidence e where e.tenant_id = tests.tid('a') and e.source_tag = 'developer_api'),
           'I agree that Acme may call me about my enquiry|v3|web_form|en|https://acme.example.com/privacy|true', 'C4 the words, version, method, language and notice address are kept verbatim');
-select is((select count(*)::int from public.consent_events ev join public.contacts c on c.id = ev.contact_id where c.phone = '+919810000011' and ev.basis = 'explicit_consent' and ev.evidence_type = 'web_form'), 2, 'C5 two consent events (phone, WhatsApp), basis explicit_consent');
+select is((select count(*)::int from public.consent_events ev join public.contacts c on c.id = ev.contact_id where c.tenant_id = tests.tid('a') and c.phone = '+919810000011' and ev.basis = 'explicit_consent' and ev.evidence_type = 'web_form'), 2, 'C5 two consent events (phone, WhatsApp), basis explicit_consent');
 select is((select app.call_back_proof(tests.tid('a'), c.id, 7) ->> 'source' from public.contacts c where c.tenant_id = tests.tid('a') and c.phone = '+919810000011'), 'developer_api', 'C6 the enquiry counts as a written enquiry of the last 7 days');
 select is(pg_temp.js(pg_temp.create_lead('LK1', 'c1', pg_temp.lead('+919810000011')), 'status'), 'replayed', 'C7 the same Idempotency-Key and body replays');
 select is(pg_temp.create_lead('LK1', 'c1', pg_temp.lead('+919810000011'), pg_temp.h('another body')), '{"status": "conflict"}', 'C8 the same Idempotency-Key with another body is a conflict');
@@ -93,6 +93,46 @@ select is(pg_temp.w(format($q$select public.developer_live_lead_get(%L, %L)::tex
 select is(pg_temp.w(format($q$select public.developer_live_lead_get(%L, %L)::text$q$, pg_temp.h('LK1'), (select id::text from public.leads where tenant_id = tests.tid('a') and source is distinct from 'developer_api' and source is distinct from 'developer_api_unproven' limit 1))), null, 'E6 never a lead the workspace made another way');
 select is(pg_temp.w(format($q$select jsonb_array_length(public.developer_live_leads_list(%L, null, null, null, 51))::text$q$, pg_temp.h('LK2'))), '9', 'E7 the list holds only the developer leads of this workspace');
 select is(pg_temp.w(format($q$select public.developer_live_leads_list(%L, null, null, null, 51)::text$q$, pg_temp.h('LK4'))), 'ERR:42501', 'E8 a key without leads:read cannot list');
+
+
+-- G. channels: consent covers only what the person agreed to
+select is(pg_temp.js(pg_temp.create_lead('LK1', 'g1', pg_temp.lead('+919810000041', jsonb_build_object('consent', pg_temp.cons(null, '{"channels": ["whatsapp"]}')))), 'lead.callable_reason'), 'no_consent', 'G1 consent for WhatsApp only: the phone is not granted, so not callable');
+select is((select c.phone_consent::text || ',' || c.whatsapp_consent::text from public.contacts c where c.tenant_id = tests.tid('a') and c.phone = '+919810000041'), 'unknown,granted', 'G2 only WhatsApp was granted');
+select is(pg_temp.js(pg_temp.create_lead('LK1', 'g2', pg_temp.lead('+919810000042', jsonb_build_object('consent', pg_temp.cons(null, '{"channels": []}')))), 'lead.callable_reason'), 'no_consent', 'G3 no channels named: nothing is granted');
+select is((select c.phone_consent::text || ',' || c.whatsapp_consent::text from public.contacts c where c.tenant_id = tests.tid('a') and c.phone = '+919810000042'), 'unknown,unknown', 'G4 neither channel was granted');
+select is((select count(*)::int from public.lead_consent_evidence e join public.contacts c on c.id = e.contact_id where c.tenant_id = tests.tid('a') and c.phone = '+919810000042' and e.source_tag = 'developer_api'), 1, 'G5 but the words were kept as evidence');
+select is(pg_temp.create_lead('LK1', 'g3', pg_temp.lead('+919810000043', jsonb_build_object('consent', pg_temp.cons(null, '{"channels": ["email"]}')))), 'ERR:22023', 'G6 a channel we do not hold (email) is refused');
+
+-- H. never over a withdrawal
+select pg_temp.create_lead('LK1', 'h0', pg_temp.lead('+919810000051') - 'consent');
+update public.contacts set phone_consent = 'withdrawn', whatsapp_consent = 'withdrawn' where tenant_id = tests.tid('a') and phone = '+919810000051';
+insert into public.consent_events (tenant_id, contact_id, event_type, channel, created_at)
+select tenant_id, id, 'withdrawn', ch, now() - interval '1 hour' from public.contacts, unnest(array['phone', 'whatsapp']::public.consent_channel[]) ch where tenant_id = tests.tid('a') and phone = '+919810000051';
+select is(pg_temp.js(pg_temp.create_lead('LK1', 'h1', pg_temp.lead('+919810000051', jsonb_build_object('notes', 'second', 'consent', pg_temp.cons((now() - interval '2 hours')::text)))), 'lead.callable_reason'), 'opted_out', 'H1 a consent older than the withdrawal does not undo it: stored, opted_out');
+select is((select c.phone_consent::text || ',' || c.whatsapp_consent::text from public.contacts c where c.tenant_id = tests.tid('a') and c.phone = '+919810000051'), 'withdrawn,withdrawn', 'H2 both channels stay withdrawn');
+select is((select count(*)::int from public.consent_events ev join public.contacts c on c.id = ev.contact_id where c.tenant_id = tests.tid('a') and c.phone = '+919810000051' and ev.event_type = 'granted'), 0, 'H3 no granted event was written');
+select is((select count(*)::int from public.lead_consent_evidence e join public.contacts c on c.id = e.contact_id where c.tenant_id = tests.tid('a') and c.phone = '+919810000051' and e.source_tag = 'developer_api'), 1, 'H4 the evidence of that post was stored');
+select pg_temp.create_lead('LK1', 'h3', pg_temp.lead('+919810000051', jsonb_build_object('notes', 'third', 'consent', pg_temp.cons((now() - interval '10 minutes')::text))));
+select is((select c.phone_consent::text || ',' || c.whatsapp_consent::text from public.contacts c where c.tenant_id = tests.tid('a') and c.phone = '+919810000051'), 'granted,granted', 'H6 a consent given AFTER the withdrawal grants it again, with the evidence');
+select is((select count(*)::int from public.consent_events ev join public.contacts c on c.id = ev.contact_id where c.tenant_id = tests.tid('a') and c.phone = '+919810000051' and ev.event_type = 'granted' and ev.evidence_ref like 'dev_api:%'), 2, 'H7 two granted events, each pointing at the evidence');
+
+-- I. withdrawn with no withdrawal event on record: nothing is granted
+select pg_temp.create_lead('LK1', 'i0', pg_temp.lead('+919810000061') - 'consent');
+update public.contacts set phone_consent = 'withdrawn' where tenant_id = tests.tid('a') and phone = '+919810000061';
+select pg_temp.create_lead('LK1', 'i1', pg_temp.lead('+919810000061', jsonb_build_object('notes', 'again')));
+select is((select c.phone_consent::text from public.contacts c where c.tenant_id = tests.tid('a') and c.phone = '+919810000061'), 'withdrawn', 'I1 a withdrawn status without an event to compare with is left alone');
+
+-- J. the evidence type tells the truth about the method
+select is((select ev.evidence_type::text from public.consent_events ev join public.contacts c on c.id = ev.contact_id where c.tenant_id = tests.tid('a') and c.phone = '+919810000011' and ev.event_type = 'granted' and ev.channel = 'phone'), 'web_form', 'J1 a web form is recorded as a web form');
+select pg_temp.create_lead('LK1', 'j1', pg_temp.lead('+919810000071', jsonb_build_object('consent', pg_temp.cons(null, '{"method": "phone_call"}'))));
+select pg_temp.create_lead('LK1', 'j2', pg_temp.lead('+919810000072', jsonb_build_object('consent', pg_temp.cons(null, '{"method": "paper"}'))));
+select pg_temp.create_lead('LK1', 'j3', pg_temp.lead('+919810000073', jsonb_build_object('consent', pg_temp.cons(null, '{"method": "app"}'))));
+select is((select string_agg(distinct c.phone || '=' || ev.evidence_type::text, ',' order by c.phone || '=' || ev.evidence_type::text) from public.consent_events ev join public.contacts c on c.id = ev.contact_id where c.tenant_id = tests.tid('a') and c.phone in ('+919810000071', '+919810000072', '+919810000073') and ev.event_type = 'granted' and ev.channel = 'phone'),
+          '+919810000071=verbal,+919810000072=written,+919810000073=other', 'J2 phone call -> verbal, paper -> written, app -> other');
+
+-- K. a double submit (the same words again within ten minutes, another Idempotency-Key) returns the lead that is already there
+select pg_temp.create_lead('LK1', 'k1', pg_temp.lead('+919810000081', jsonb_build_object('notes', 'same words')));
+select is(pg_temp.js(pg_temp.create_lead('LK1', 'k2', pg_temp.lead('+919810000081', jsonb_build_object('notes', 'same words'))), 'status') || '/' || (pg_temp.create_lead('LK1', 'k2', pg_temp.lead('+919810000081', jsonb_build_object('notes', 'same words')))::jsonb #>> '{lead,source}'), 'duplicate/developer_api', 'K1 the double submit is a duplicate and the existing lead comes back');
 
 -- F. the hand-written source guard and the clean-up
 select is(pg_temp.as_user('a_sales', format($q$with x as (insert into public.leads (id, tenant_id, company_id, contact_id, source) values (gen_random_uuid(), %L, %L, %L, 'developer_api') returning id) select count(*)::text from x$q$, tests.tid('a'), tests.rid('a_company'), tests.rid('a_contact'))), 'ERR:22023', 'F1 a Sales member cannot write the word developer_api by hand');

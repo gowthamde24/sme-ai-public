@@ -145,8 +145,16 @@ class Salesforce(Adapter):
             return got
         a = http.request("POST", f"https://{login}/services/oauth2/token", form={"grant_type": "refresh_token", "refresh_token": creds["refresh_token"], "client_id": self._id, "client_secret": self._secret})
         token = dig(a.body, "access_token")
+        if a.status == 400 and dig(a.body, "error") == "invalid_grant":
+            return Outcome(False, "auth", 400)   # the link is dead: idle for 30 days, revoked by the org's admin, or an old (already replaced) refresh token: the business connects again
         if not a.ok or not isinstance(token, str):
             return failed(a) if not a.ok else Outcome(False, "auth", a.status)
+        rotated = dig(a.body, "refresh_token")
+        if isinstance(rotated, str) and rotated and rotated != creds["refresh_token"]:
+            # token rotation (the org's app setting, locked on for external client apps): the answer carries a NEW refresh token and the old one stops working. The caller (the worker, the Test route)
+            # sees the changed credentials and writes them back (service.save_rotated) before anything else uses them
+            creds["refresh_token"] = rotated
+            key = f"sf:{login}:{rotated}"
         _remember(key, token, 1800.0, now)   # the session lifetime is the org's setting: a safe half hour; a 401 below drops it
         return token
 

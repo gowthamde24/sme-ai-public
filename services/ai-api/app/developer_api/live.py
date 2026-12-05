@@ -12,7 +12,14 @@ import unicodedata
 from datetime import datetime
 from typing import Annotated, Literal
 
-from pydantic import BaseModel, ConfigDict, StringConstraints, model_validator
+from pydantic import (
+    BaseModel,
+    ConfigDict,
+    Field,
+    StringConstraints,
+    field_validator,
+    model_validator,
+)
 
 Text = Annotated[str, StringConstraints(strip_whitespace=True)]
 Language = Literal["en", "te", "hi", "kn", "ta", "ml", "mr"]
@@ -30,6 +37,15 @@ class LiveConsentIn(_Strict):
     method: Literal["web_form", "app", "phone_call", "whatsapp", "paper", "other"] | None = None
     language: Language | None = None
     notice_url: Annotated[str, StringConstraints(max_length=300, pattern=r"^https://[A-Za-z0-9.-]+(:[0-9]{1,5})?(/[^\s]*)?$")] | None = None
+    # what the person agreed to be contacted on: consent covers ONLY these channels; none named = the words are kept as evidence and nothing is granted
+    channels: Annotated[list[Literal["phone", "whatsapp"]], Field(max_length=2)] = []
+
+    @field_validator("channels")
+    @classmethod
+    def _once_each(cls, value: list[str]) -> list[str]:
+        if len(set(value)) != len(value):
+            raise ValueError("each channel once")
+        return value
 
 
 class LiveLeadIn(_Strict):

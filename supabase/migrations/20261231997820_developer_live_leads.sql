@@ -95,7 +95,7 @@ begin
   select a.received_at into v_when from public.lead_arrivals a where a.tenant_id = p_tenant and a.lead_id = l.id and a.kind in ('first', 'again') order by a.received_at desc limit 1;
   v_reason := case
     when c.id is null or c.phone is null then 'no_phone'
-    when c.erased_at is not null or c.suppressed_at is not null then 'opted_out'
+    when c.erased_at is not null or c.suppressed_at is not null or c.phone_consent = 'withdrawn' then 'opted_out'
     when c.phone_consent <> 'granted' then 'no_consent'
     when l.source = 'developer_api_unproven' then 'no_enquiry_time'
     when v_proof is null then 'enquiry_too_old'
@@ -139,6 +139,8 @@ declare
   v_ref text;
   v_channel public.consent_channel;
   v_current public.consent_status;
+  v_last_w timestamptz;
+  v_evidence public.evidence_type;
 begin
   if not app.is_scheduler() then
     perform app.scheduler_error('deny');
@@ -180,14 +182,24 @@ begin
   -- the enquiry proof: only the business-supplied time counts; none, one older than 92 days, or an application older than three months is stored without it
   v_tag := case when v_enq is null or v_enq < v_now - interval '92 days' or (v_app is not null and v_app < v_now - interval '3 months') then 'developer_api_unproven' else 'developer_api' end;
   v_given := jsonb_typeof(v_cons) = 'object' and (v_cons -> 'given') = 'true'::jsonb;
+  if jsonb_typeof(v_cons -> 'channels') = 'array' and exists (select 1 from jsonb_array_elements(v_cons -> 'channels') c where jsonb_typeof(c) <> 'string' or (c #>> '{}') not in ('phone', 'whatsapp')) then
+    perform app.scheduler_error('invalid');   -- the consent can name only the channels we hold: phone and WhatsApp
+  end if;
+  v_evidence := case v_cons ->> 'method' when 'web_form' then 'web_form' when 'phone_call' then 'verbal' when 'paper' then 'written' else 'other' end::public.evidence_type;   -- truthful: only a real web form is a web form
   v_text := nullif(btrim(coalesce(v_cons ->> 'text', '')), '');
   v_version := nullif(btrim(coalesce(v_cons ->> 'text_version', '')), '');
   v_ext := 'dev:' || left(md5(k.id::text || ':' || p_idem_key), 32);
   v_res := app.lead_intake_core(k.tenant_id, null, v_tag, null, jsonb_build_array(jsonb_build_object(
              'name', p_lead ->> 'name', 'phone', v_phone_in, 'email', v_email, 'message', p_lead ->> 'notes', 'external_id', v_ext, 'received_at', coalesce(v_enq, v_now))), true);
   v_outcome := v_res -> 'outcomes' ->> 0;
-  if v_outcome in ('blocked', 'invalid', 'duplicate_item') then
-    return jsonb_build_object('status', case v_outcome when 'duplicate_item' then 'duplicate' else v_outcome end, 'reason', coalesce(v_res -> 'problems' -> 0 ->> 'reason', v_outcome));
+  if v_outcome = 'duplicate_item' then   -- a double submit (same words within 10 minutes) or an id seen before: stored once; the program gets the lead that is already there
+    select l.id into v_lead from public.contacts c join public.leads l on l.tenant_id = c.tenant_id and l.contact_id = c.id
+     where c.tenant_id = k.tenant_id and c.erased_at is null and c.archived_at is null and ((v_phone is not null and c.phone is not null and app.phone_norm(c.phone) = app.phone_norm(v_phone)) or (v_email is not null and lower(c.email) = v_email))
+     order by l.created_at desc, l.id limit 1;
+    return jsonb_build_object('status', 'duplicate', 'reason', coalesce(v_res -> 'problems' -> 0 ->> 'reason', v_outcome), 'lead', case when v_lead is null then null else app.developer_live_lead_json(k.tenant_id, v_lead) end);
+  end if;
+  if v_outcome in ('blocked', 'invalid') then
+    return jsonb_build_object('status', v_outcome, 'reason', coalesce(v_res -> 'problems' -> 0 ->> 'reason', v_outcome));
   end if;
   select i.lead_id into v_lead from integrations.lead_items i where i.tenant_id = k.tenant_id and i.source_tag = v_tag and i.external_id = v_ext;
   if v_lead is null then
@@ -205,15 +217,22 @@ begin
     if v_contact.suppressed_at is null and v_contact.erased_at is null then
       v_ref := 'dev_api:' || left(replace(v_lead::text, '-', ''), 12) || '-' || v_leadgen;
       foreach v_channel in array array['phone', 'whatsapp']::public.consent_channel[] loop
+        -- consent covers only the channels the business says the person agreed to; none named = the words are kept as evidence and nothing is granted
+        continue when not (jsonb_typeof(v_cons -> 'channels') = 'array' and (v_cons -> 'channels') ? v_channel::text);
         v_current := case v_channel when 'phone' then v_contact.phone_consent else v_contact.whatsapp_consent end;
         continue when v_current = 'granted';
+        if v_current = 'withdrawn' then
+          -- never over a withdrawal: only a consent given AFTER the last withdrawal counts (no withdrawal on record to compare with = nothing is granted)
+          select max(ev.created_at) into v_last_w from public.consent_events ev where ev.tenant_id = k.tenant_id and ev.contact_id = v_contact.id and ev.channel = v_channel and ev.event_type = 'withdrawn';
+          continue when v_last_w is null or v_cons_at <= v_last_w;
+        end if;
         if v_channel = 'phone' then
           update public.contacts set phone_consent = 'granted' where id = v_contact.id;
         else
           update public.contacts set whatsapp_consent = 'granted' where id = v_contact.id;
         end if;
         insert into public.consent_events (tenant_id, contact_id, event_type, channel, basis, evidence_type, evidence_ref, recorded_by)
-        values (k.tenant_id, v_contact.id, 'granted', v_channel, 'explicit_consent', 'web_form', v_ref, null);
+        values (k.tenant_id, v_contact.id, 'granted', v_channel, 'explicit_consent', v_evidence, v_ref, null);
       end loop;
     end if;
   end if;

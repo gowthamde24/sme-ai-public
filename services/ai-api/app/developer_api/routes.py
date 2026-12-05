@@ -383,7 +383,9 @@ async def _live_lead(response: Response, runtime: Runtime, caller: Caller, body:
     if status == "blocked":
         await _live_log(service, caller, "lead_refused", "workspace_not_ready", lead)
         raise ApiError(409, "workspace_not_ready", "This workspace cannot take real leads yet.", headers=live_mode)
-    if status == "invalid" or "lead" not in got:
+    if status == "duplicate" and not got.get("lead"):   # a double submit whose lead could not be shown: stored once, said plainly
+        return JSONResponse({"duplicate": True, "mode": "live"}, status_code=200, headers={k: v for k, v in response.headers.items() if k.lower().startswith(("x-ratelimit", "stack19"))})
+    if status == "invalid" or not got.get("lead"):
         await _live_log(service, caller, "lead_refused", "invalid", lead)
         raise ApiError(422, "invalid_lead", "This lead could not be stored: check the phone number or e-mail address.", headers=live_mode)
     out = got["lead"]

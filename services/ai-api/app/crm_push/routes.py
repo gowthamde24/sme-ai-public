@@ -29,7 +29,7 @@ from app.auth.deps import Runtime, TenantContext, get_runtime, require_tenant_ro
 from app.connectors_overview.mapping import crm_reason
 from app.crm_push.fields import EVENTS, clean_mapping
 from app.crm_push.registry import EVENT_WORDS, describe
-from app.crm_push.service import CrmPush, read_creds, secret_name
+from app.crm_push.service import CrmPush, read_creds, save_rotated, secret_name
 from app.errors import ApiError, not_found
 from app.tenancy.models import Role
 from app.workspace_secrets import SecretStoreError
@@ -233,7 +233,9 @@ def test_connection(type_: str, ctx: Manager, runtime: RuntimeDep) -> dict[str, 
         if bad:
             outcome_ok, reason = False, bad
         else:
+            before = dict(creds)
             result = adapter.test(service.http, creds, config, mapping)
+            save_rotated(store, ctx.tenant.id, uuid.UUID(str(connection["id"])), before, creds)   # a rotated refresh token is saved before anything else can use the old one
             outcome_ok, reason = result.ok, (None if result.ok else result.word)
     service.repo.connection_tested(ctx.principal.token, ctx.tenant.id, type_, outcome_ok, reason)
     return {"ok": outcome_ok, "reason": reason}
