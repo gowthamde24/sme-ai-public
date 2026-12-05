@@ -5537,6 +5537,7 @@
         "search",
         "signup",
         "signup_bounces",
+        "support_requests",
         "voicesample",
         "whatsapp"
       ],
@@ -6023,9 +6024,10 @@
         422
       ],
       "areas": [
-        "developer_api"
+        "developer_api",
+        "support_requests"
       ],
-      "default_message": "",
+      "default_message": "Please leave out ID numbers, card numbers and health details. Say what you need in plain words.",
       "wait": false,
       "extras": [
         "fields"
@@ -6399,6 +6401,18 @@
       ],
       "default_message": "The suggestion is no longer available.",
       "wait": false,
+      "extras": []
+    },
+    {
+      "code": "support_requests_unavailable",
+      "statuses": [
+        503
+      ],
+      "areas": [
+        "support_requests"
+      ],
+      "default_message": "We could not take your request just now. Please try again in a minute.",
+      "wait": true,
       "extras": []
     },
     {

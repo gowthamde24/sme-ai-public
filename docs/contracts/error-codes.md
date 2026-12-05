@@ -12,7 +12,7 @@ Every refusal has one body: `{"error": {"code", "message", "retry_after", "reque
 - Extras are optional and differ by code. The common ones: `reason` (a closed word), `until` (a time), `fields` (the NAMES of the refused fields). Some codes carry others (the Extras column lists the keys per code). They do not repeat what the person submitted. **A client must treat every extra field as optional and ignore one it does not know.**
 - A code the web does not know yet: show `message` (the server's English sentence) or the generic "Something went wrong", plus `request_id`.
 
-## Codes (587)
+## Codes (588)
 
 | Code | Status | Area | Wait | Extras | Sentence the server sends today |
 |---|---|---|---|---|---|
@@ -459,7 +459,7 @@ Every refusal has one body: `{"error": {"code", "message", "retry_after", "reque
 | `quote_text_refused` | 409 | quotes |  |  | The stored quote cannot be rendered. |
 | `quote_text_unavailable` | 503 | quotes |  |  | Quote text is not available right now. |
 | `quotes_unavailable` | 503 | lead_finder, quotes |  |  | Quotes are not available right now. |
-| `rate_limited` | 429 | calendar_in, conversation, crm_push, developer_api, dpdp, errors, google_calendar, google_contacts, hardening, integrations, lead_sources, pronunciation, search, signup, signup_bounces, voicesample, whatsapp | yes |  | Request failed. |
+| `rate_limited` | 429 | calendar_in, conversation, crm_push, developer_api, dpdp, errors, google_calendar, google_contacts, hardening, integrations, lead_sources, pronunciation, search, signup, signup_bounces, support_requests, voicesample, whatsapp | yes |  | Request failed. |
 | `reader_unavailable` | 503 | knowledge |  |  | Pictures and scanned pages cannot be read yet. Type or paste the text instead. |
 | `real_data_gate_closed` | 409 | main |  |  | This workspace accepts synthetic data only for now: use an e-mail address on a reserved domain (such as example.test) and a phone number that starts with +00. |
 | `real_data_not_open` | 422 | assistant_work |  |  | (the sentence varies: show `message`) |
@@ -499,7 +499,7 @@ Every refusal has one body: `{"error": {"code", "message", "retry_after", "reque
 | `secret_request_used` | 409 | assistant_work |  |  | This card was already used. Ask me again for a new one. |
 | `secrets_unavailable` | 503 | assistant_work |  |  | Keys can't be saved here yet. |
 | `sending_switched_off` | 409 | lead_sources |  |  | Sending is switched off right now. |
-| `sensitive_field_refused` | 422 | developer_api |  | fields | (the sentence varies: show `message`) |
+| `sensitive_field_refused` | 422 | developer_api, support_requests |  | fields | Please leave out ID numbers, card numbers and health details. Say what you need in plain words. |
 | `session_ended` | 401 | admin |  |  | Your session ended after 30 minutes without activity. Sign in again. |
 | `setting_invalid` | 422 | jobs |  | fields | That choice is not one of the options. |
 | `settings_invalid` | 422 | crm_push |  | reason | Fill in every setting with the text the other tool shows. |
@@ -530,6 +530,7 @@ Every refusal has one body: `{"error": {"code", "message", "retry_after", "reque
 | `storage_unavailable` | 503 | privacy |  |  | Files cannot be made on this system. |
 | `student_not_active` | 409 | main |  |  | The student left or was erased, so this cannot be done. |
 | `suggestion_changed` | 422 | quotes |  |  | The suggestion is no longer available. |
+| `support_requests_unavailable` | 503 | support_requests | yes |  | We could not take your request just now. Please try again in a minute. |
 | `suppression_key_not_configured` | 503 | jobs, suppression |  |  | The suppression key is not configured, so numbers cannot be added. |
 | `suppression_unavailable` | 503 | erasure, suppression |  |  | Suppression keys are not available. |
 | `sync_too_soon` | 429 | lead_sources | yes |  | This sheet was just asked to be read. Give it half a minute. |

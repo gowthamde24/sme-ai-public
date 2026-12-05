@@ -256,6 +256,9 @@ class Runtime:
     # results into a business's own CRM or sheet (app/crm_push.CrmPush)
     # None: CRM_PUSH=off, every route answers 404
     crm_push: Any = None
+    # "Have us set it up" (app/support_requests.SupportRequests)
+    # None: SUPPORT_REQUESTS=off, every route answers 404
+    support_requests: Any = None
     # Google Contacts, one read for the Files import (app/google_contacts.GoogleContactsService)
     # None: GOOGLE_CONTACTS_IMPORT=off or something it needs is missing, every route answers 404
     google_contacts: Any = None

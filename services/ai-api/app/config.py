@@ -551,6 +551,10 @@ class Settings(BaseSettings):
     # the worker sends nothing: the kill switch) | on. Needs WORKSPACE_SECRETS (the signing
     # secrets live in Secret Manager). Production stays off until the owner's gate.
     webhooks_out: Literal["off", "on"] = "off"
+    # "Have us set it up" (a shop asks our team to connect a tool for it;
+    # docs/contracts/support-requests.md): off (default; the routes answer 404) | on.
+    # Nothing is sent: it makes a ticket in the admin queue.
+    support_requests: Literal["off", "on"] = "off"
     # The worker pulls IndiaMART leads by itself for every business that saved its OWN key
     # (app/lead_sources/indiamart_pull.py). Off by default: nothing is asked of IndiaMART and
     # nothing is read from Secret Manager.

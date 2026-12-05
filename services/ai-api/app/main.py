@@ -309,6 +309,8 @@ from app.sites.routes import router as sites_router
 from app.speaking.repository import PostgrestSpeakingRepository
 from app.speaking.routes import router as speaking_router
 from app.speaking.service import SpeakingService
+from app.support_requests.routes import router as support_requests_router
+from app.support_requests.wiring import build_support_requests
 from app.suppression.repository import PostgrestSuppressionRepository
 from app.suppression.routes import router as suppression_router
 from app.suppression.wiring import build_key_ring
@@ -734,6 +736,7 @@ def build_runtime(settings: Settings) -> Runtime | None:
         ),
         crm_push=build_crm_push(settings, config.rest_url, config.anon_key, workspace_secrets),
         google_contacts=build_google_contacts(settings, workspace_secrets),
+        support_requests=build_support_requests(settings, config.rest_url, config.anon_key),
         commerce=build_commerce(
             settings,
             config.rest_url,
@@ -1960,6 +1963,7 @@ def create_app(settings: Settings | None = None, *, runtime: Runtime | None = No
     app.include_router(developer_router)
     app.include_router(developer_api_router)
     app.include_router(webhooks_out_router)
+    app.include_router(support_requests_router)
     app.include_router(crm_push_router)
     app.include_router(crm_push_public_router)
     app.include_router(connectors_overview_router)

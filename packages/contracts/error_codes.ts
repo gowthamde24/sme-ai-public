@@ -514,6 +514,7 @@ export const API_ERROR_CODES = [
   "storage_unavailable",
   "student_not_active",
   "suggestion_changed",
+  "support_requests_unavailable",
   "suppression_key_not_configured",
   "suppression_unavailable",
   "sync_too_soon",
