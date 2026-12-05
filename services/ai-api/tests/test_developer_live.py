@@ -161,7 +161,7 @@ def test_a_live_key_has_its_own_prefix_and_looks_like_a_key() -> None:
 # ------------------------------------------------------------------------------------------------ the kill switch
 def test_with_the_setting_off_every_live_door_says_not_available(monkeypatch: pytest.MonkeyPatch) -> None:
     client, repo = world(live_setting=False)
-    assert client.get(f"{SETTINGS}/live", headers=auth("a_owner")).json() == {"status": "off", "available": False}
+    assert client.get(f"{SETTINGS}/live", headers=auth("a_owner")).json() == {"status": "off", "available": False, "current_contract_version": "2026-12-05", "promise_ids": ["authorised", "contract_read", "leads_asked", "operator_told", "no_bad_data", "keys_secret", "hours_and_stop"]}
     for path in ("/live/enable", "/live/disable"):
         got = client.post(SETTINGS + path, json=ENABLE if path.endswith("enable") else None, headers=auth("a_owner"))
         assert got.status_code == 422 and got.json()["error"]["code"] == "live_not_available", path
@@ -363,3 +363,11 @@ def test_when_the_data_layer_is_unreachable_a_live_lead_says_try_again_and_store
     repo.live_lead_create = down  # type: ignore[method-assign]
     got = post_lead(client, secret, live_body())
     assert got.status_code == 503 and got.json()["error"]["code"] == "live_leads_unavailable" and got.headers["Stack19-Mode"] == "live" and got.headers["Retry-After"] == "60" and repo.live_leads == {}
+
+
+def test_the_live_card_always_carries_the_current_contract_version_to_accept() -> None:
+    from app.developer_api.routes import LIVE_CONTRACT_VERSION
+
+    client, _ = world()
+    got = client.get(f"{SETTINGS}/live", headers=auth("a_owner")).json()
+    assert got["current_contract_version"] == LIVE_CONTRACT_VERSION and got.get("contract_version") != LIVE_CONTRACT_VERSION, "the version to accept is separate from the accepted one (null until the Owner accepts)"

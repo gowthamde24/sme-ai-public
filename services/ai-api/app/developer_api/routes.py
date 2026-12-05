@@ -82,6 +82,8 @@ class KeyCreateIn(_Strict):
     mode: Literal["test", "live"] = "test"
 
 
+# The version of the live-access contract an Owner accepts NOW (the text the lawyer settles; bump it when that text changes). GET /live always carries it as `current_contract_version`, so the screen can send it with enable.
+LIVE_CONTRACT_VERSION = "2026-12-05"
 PROMISES = ("authorised", "contract_read", "leads_asked", "operator_told", "no_bad_data", "keys_secret", "hours_and_stop")
 
 
@@ -185,8 +187,8 @@ def _live(runtime: Runtime) -> Any:
 def live_get(ctx: Manager, runtime: RuntimeDep) -> dict[str, Any]:
     service = _service(runtime)
     if not service.live:
-        return {"status": "off", "available": False}
-    return dict(service.repo.live_get(ctx.principal.token, ctx.tenant.id))
+        return {"status": "off", "available": False, "current_contract_version": LIVE_CONTRACT_VERSION, "promise_ids": list(PROMISES)}
+    return {**service.repo.live_get(ctx.principal.token, ctx.tenant.id), "current_contract_version": LIVE_CONTRACT_VERSION, "promise_ids": list(PROMISES)}
 
 
 @router.post("/live/enable")
