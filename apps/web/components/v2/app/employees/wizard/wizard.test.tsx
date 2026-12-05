@@ -46,6 +46,14 @@ const alert = () => screen.getByRole("alert");
 const toStep = async (n: number) => screen.findByText(`Step ${n} of 7`);
 const fillName = (v: string) => fireEvent.change(screen.getByLabelText("Name"), { target: { value: v } });
 
+/**
+ * Back is OFF while a step is being saved (`disabled={busy}`: nobody leaves in the middle of a save), and the page already shows the next step a moment before the save is over. A click on a button that is
+ * off is ignored for good, so waiting for the step AFTER it can never bring it back (CI failed on this, "Step 2 of 7" not found, even with a long wait): wait for the button to be on, then click.
+ */
+async function back() {
+  await waitFor(() => expect(screen.getByRole("button", { name: "Back" })).toBeEnabled());
+  fireEvent.click(screen.getByRole("button", { name: "Back" }));
+}
 async function toVoice(a: WizardActions) {
   draw(a);
   fireEvent.click(screen.getByRole("radio", { name: /Receptionist/ }));
@@ -154,7 +162,7 @@ describe("the new AI employee wizard", () => {
   it("Back keeps what was typed, and a changed name later is a patch of the same draft, not a second employee", async () => {
     const a = acts();
     await toVoice(a);
-    fireEvent.click(screen.getByRole("button", { name: "Back" }));
+    await back();
     expect(await screen.findByText("Step 2 of 7")).toBeInTheDocument();   // (waited for: the step changes after the click settles; a loaded CI machine showed it late)
     expect(((await screen.findByLabelText("Name")) as HTMLInputElement).value).toBe("Priya");
     fillName("Anu");
@@ -384,9 +392,9 @@ describe("the new AI employee wizard", () => {
   it("Back goes one step at a time and the counter follows", async () => {
     const a = acts();
     await toVoice(a);
-    fireEvent.click(screen.getByRole("button", { name: "Back" }));
+    await back();
     expect(await screen.findByText("Step 2 of 7")).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "Back" }));
+    await back();
     expect(await screen.findByText("Step 1 of 7")).toBeInTheDocument();
     expect(screen.getByRole("radio", { name: /Receptionist/ })).toBeChecked();
   });
