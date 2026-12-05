@@ -35,7 +35,11 @@ export function ConnectorCard({ card, words, events, actions, readOnly, open, on
   const [note, setNote] = React.useState<string | null>(null);
   const live: Card = { ...card, connection: conn, state: card.state === "needs_setup" ? "needs_setup" : conn ? "connected" : "not_connected" };
   const st = stateOf(live);
-  const say = (f: Fail): string => t(`crm.fail.${f.error}` as "crm.fail.other");
+  // `step` (the Connect buttons only) names which step failed, in small print, so a screenshot tells us the cause; it is also written to the browser console (no address, no key)
+  const say = (f: Fail): string => {
+    if (f.step) console.warn("connect failed at", f.step);
+    return `${t(`crm.fail.${f.error}` as "crm.fail.other")}${f.step ? ` (${f.step})` : ""}`;
+  };
   const run = async <T,>(go: () => Promise<Ok<T>>, done: (r: { ok: true } & T) => void) => {
     setBusy(true);
     setProblem(null);
@@ -84,7 +88,7 @@ export function ConnectorCard({ card, words, events, actions, readOnly, open, on
               {conn?.failing ? (
                 <p role="status" className="m-0 flex items-start gap-2 text-[15px] font-semibold text-ink">
                   <span aria-hidden="true" className="mt-2 size-2 shrink-0 rounded-full bg-brand" />
-                  <span>{t("crm.failing", { tool: card.label })}</span>
+                  <span>{card.oauthStart ? t("crm.oauth.look", { tool: SHORT[card.type] ?? card.label }) : t("crm.failing", { tool: card.label })}</span>
                 </p>
               ) : null}
               {conn && !conn.active ? <p className="m-0 text-[15px] text-muted">{t("crm.paused")}</p> : null}
@@ -99,7 +103,21 @@ export function ConnectorCard({ card, words, events, actions, readOnly, open, on
                 </div>
               ) : null}
               {card.script ? <ScriptBox script={card.script} words={words} /> : null}
-              <ConnectForm card={card} conn={conn} words={words} busy={busy || readOnly} onSave={(v) => void run(() => actions.connect(card.type, v), (r) => { setConn(r.connection); setNote(t("crm.saved")); })} />
+              {card.oauthStart ? (
+                <>
+                  <OauthConnect card={card} conn={conn} words={words} busy={busy || readOnly} onStart={(variant) => void run(() => actions.start(card.type, variant), (r) => window.location.assign(r.url))} />
+                  {card.credentials.length > 0 || card.settings.length > 0 ? (
+                    <details data-part="connector-key-way">
+                      <summary className="min-h-11 cursor-pointer py-2.5 text-[15px] font-semibold text-muted">{t("crm.oauth.key")}</summary>
+                      <div className="mt-2">
+                        <ConnectForm card={card} conn={conn} words={words} busy={busy || readOnly} onSave={(v) => void run(() => actions.connect(card.type, v), (r) => { setConn(r.connection); setNote(t("crm.saved")); })} />
+                      </div>
+                    </details>
+                  ) : null}
+                </>
+              ) : (
+                <ConnectForm card={card} conn={conn} words={words} busy={busy || readOnly} onSave={(v) => void run(() => actions.connect(card.type, v), (r) => { setConn(r.connection); setNote(t("crm.saved")); })} />
+              )}
               {conn ? (
                 <>
                   <EventsForm words={words} events={events} conn={conn} busy={busy || readOnly} onSave={(ev) => void run(() => actions.change(card.type, { events: ev }), (r) => { setConn(r.connection); setNote(t("crm.saved")); })} />
@@ -112,6 +130,37 @@ export function ConnectorCard({ card, words, events, actions, readOnly, open, on
         </div>
       ) : null}
     </li>
+  );
+}
+
+/** What the person knows the tool as (the card's own label is the long form: "Zoho CRM"). */
+const SHORT: Record<string, string> = { zoho_crm: "Zoho", salesforce: "Salesforce", hubspot: "HubSpot", pipedrive: "Pipedrive" };
+
+/**
+ * A tool you connect by signing in at the other tool (Zoho, Salesforce): ONE button, no keys to type. The button sends the browser to the tool's own sign-in page; the person says yes there and comes back to this page, which
+ * saves the connection (OauthReturn). Salesforce has one small tick for a business with a test account. A connection that needs a fresh sign-in gets the same button, worded "again".
+ */
+function OauthConnect({ card, conn, words, busy, onStart }: { card: Card; conn: Connection | null; words: Words; busy: boolean; onStart: (variant?: string) => void }) {
+  const t = makeT(words);
+  const variant = card.oauthVariants[0]; // the one choice this tool may carry: HubSpot "eu", Salesforce "sandbox"
+  const [ticked, setTicked] = React.useState(false);
+  const tool = SHORT[card.type] ?? card.label;
+  const again = conn !== null;
+  return (
+    <div className="flex flex-col gap-3" data-part="connector-oauth">
+      {again ? null : <p className="m-0 text-[15px] text-muted">{t("crm.oauth.hint", { tool })}</p>}
+      <div>
+        <button type="button" disabled={busy} className={btnMain} onClick={() => onStart(variant && ticked ? variant : undefined)}>
+          {again ? t("crm.oauth.again", { tool }) : t("crm.oauth.connect", { tool })}
+        </button>
+      </div>
+      {variant && !again ? (
+        <label className="flex min-h-11 items-center gap-2 text-[15px] text-ink">
+          <input type="checkbox" checked={ticked} disabled={busy} onChange={(e) => setTicked(e.target.checked)} className="size-5" />
+          {t(`crm.oauth.variant.${variant}` as "crm.oauth.variant.eu")}
+        </label>
+      ) : null}
+    </div>
   );
 }
 

@@ -15,10 +15,11 @@ import { loadCommerceData } from "@/lib/api/commerce-notify";
 import { listEndpoints } from "@/lib/api/webhooks-out";
 import { sampleData } from "@/lib/commerce-notify/sample";
 import { SAMPLE_PAGE } from "@/lib/crm-push/sample";
+import { readCrmReturn } from "@/lib/connectors/crm-return";
 import { crmPushScreens } from "@/lib/screens/flag";
 import { requireUser } from "@/lib/auth/session";
 
-import { changeAction, connectAction, disconnectAction, logAction, retryAction, testAction } from "./connectors-actions";
+import { changeAction, connectAction, disconnectAction, finishOauthAction, logAction, retryAction, startOauthAction, testAction } from "./connectors-actions";
 
 export const metadata = { title: `Connectors · ${BRAND_NAME}` };
 export const dynamic = "force-dynamic";
@@ -29,7 +30,9 @@ export const dynamic = "force-dynamic";
  */
 export default async function ConnectorsPage({ params, searchParams }: PageProps<"/app/tenants/[tenantId]/connectors">) {
   const { tenantId } = await params;
-  const { calendar_outlook: back } = await searchParams;
+  const query = await searchParams;
+  const { calendar_outlook: back } = query;
+  const oauthBack = readCrmReturn(query);
   const outlookResult = typeof back === "string" ? back : null;
   const mode = crmPushScreens();
   if (mode === "off" || !isCanonicalUuid(tenantId)) notFound();
@@ -59,7 +62,7 @@ export default async function ConnectorsPage({ params, searchParams }: PageProps
   if (mode === "mock") {
     const none = async () => ({ ok: false as const, error: "other" as const });
     return (
-      <ConnectorsView words={words} ui={ui} page={SAMPLE_PAGE} readOnly webhooks={{ count: 0 }} developersHref={developersHref} actions={{ connect: none, change: none, disconnect: none, test: none, log: none, retry: none }}>
+      <ConnectorsView words={words} ui={ui} page={SAMPLE_PAGE} readOnly webhooks={{ count: 0 }} developersHref={developersHref} actions={{ connect: none, change: none, disconnect: none, test: none, log: none, retry: none, start: none, finish: none }}>
         <CommerceConnectors words={words} ui={ui} data={sampleData()} actions={bindActions(tenantId, commerceMoves)} readOnly outlookResult={null} />
       </ConnectorsView>
     );
@@ -101,7 +104,11 @@ export default async function ConnectorsPage({ params, searchParams }: PageProps
         test: testAction.bind(null, tenantId),
         log: logAction.bind(null, tenantId),
         retry: retryAction.bind(null, tenantId),
+        start: startOauthAction.bind(null, tenantId),
+        finish: finishOauthAction.bind(null, tenantId),
       }}
+      oauthBack={oauthBack}
+      path={`/app/tenants/${tenantId}/connectors`}
     >
       {await commerce()}
     </ConnectorsView>
