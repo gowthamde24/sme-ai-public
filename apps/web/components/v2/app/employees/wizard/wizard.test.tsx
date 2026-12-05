@@ -89,9 +89,9 @@ afterEach(() => {
 });
 
 describe("the new AI employee wizard", () => {
-  it("opens on step 1 with the seven roles as cards, a step list with the current step marked, and Back to the AI team", () => {
+  it("opens on step 1 with the seven roles as cards, a step list with the current step marked, and Back to the AI team", async () => {
     draw(acts());
-    expect(screen.getByText("Step 1 of 7")).toBeInTheDocument();
+    expect(await screen.findByText("Step 1 of 7")).toBeInTheDocument();
     expect(heading()).toHaveTextContent("What will this AI employee do?");
     expect(screen.getAllByRole("radio")).toHaveLength(7);
     expect(screen.getByText("Handles new enquiries, prices and quotes.")).toBeInTheDocument();
@@ -105,7 +105,7 @@ describe("the new AI employee wizard", () => {
     draw(a);
     await next();
     expect(alert()).toHaveTextContent("Choose a role to go on.");
-    expect(screen.getByText("Step 1 of 7")).toBeInTheDocument();
+    expect(await screen.findByText("Step 1 of 7")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("radio", { name: /Sales helper/ }));
     expect(alert()).toHaveTextContent("");
     await next();
@@ -141,7 +141,7 @@ describe("the new AI employee wizard", () => {
     fillName("Priya");
     await next();
     await waitFor(() => expect(alert()).toHaveTextContent("Another AI employee already has that name. Pick a different name."));
-    expect(screen.getByText("Step 2 of 7")).toBeInTheDocument();
+    expect(await screen.findByText("Step 2 of 7")).toBeInTheDocument();
     fillName("Anu");
     await next();
     await toStep(3);
@@ -385,9 +385,9 @@ describe("the new AI employee wizard", () => {
     const a = acts();
     await toVoice(a);
     fireEvent.click(screen.getByRole("button", { name: "Back" }));
-    expect(screen.getByText("Step 2 of 7")).toBeInTheDocument();
+    expect(await screen.findByText("Step 2 of 7")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Back" }));
-    expect(screen.getByText("Step 1 of 7")).toBeInTheDocument();
+    expect(await screen.findByText("Step 1 of 7")).toBeInTheDocument();
     expect(screen.getByRole("radio", { name: /Receptionist/ })).toBeChecked();
   });
 });
