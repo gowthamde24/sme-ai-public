@@ -73,7 +73,7 @@ def test_hubspot_start_gives_the_consent_address_on_the_right_host() -> None:
     client, _, _, oauth = world("hubspot", FakeHttp())
     for body, host in ((None, "app.hubspot.com"), ({}, "app.hubspot.com"), ({"variant": "eu"}, "app-eu1.hubspot.com")):
         where, q = go(client, "hubspot", body)
-        assert where == f"{host}/oauth/authorize" and q["client_id"] == HS[0] and q["scope"] == "crm.objects.contacts.read crm.objects.contacts.write"
+        assert where == f"{host}/oauth/authorize" and q["client_id"] == HS[0] and q["scope"] == "oauth crm.objects.contacts.read crm.objects.contacts.write"
         assert q["redirect_uri"] == "https://api.example.test/v1/integrations/crm/hubspot/callback" and "code_challenge" not in q and HS[1] not in str(q)
         assert (parsed := oauth.signer.verify(q["state"])) is not None and parsed.kind == ("hubspot:eu" if body == {"variant": "eu"} else "hubspot")
     assert client.post(f"{BASE}/hubspot/connect/start", json={"variant": "us"}, headers=auth("a_owner")).status_code == 422

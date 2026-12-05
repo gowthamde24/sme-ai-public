@@ -357,3 +357,34 @@ def test_a_signed_my_domain_state_with_a_foreign_host_is_refused_at_the_callback
     foreign = oauth.signer.sign(TENANT_A.id, uuid.uuid4(), uuid.uuid4(), "salesforce:my_domain:evil.example.com")
     assert "result=invalid" in client.get(SF_CALLBACK, params={"code": "c", "state": foreign}, follow_redirects=False).headers["location"] or not store.secrets
     assert not store.secrets
+
+
+def test_a_parked_grant_is_made_with_a_lifetime_so_an_untaken_one_removes_itself() -> None:
+    client, _, store, _, _, _ = world()
+    back = client.get("/v1/integrations/crm/zoho_crm/callback", params={"code": "1000.code", "state": state_of(start(client)), "accounts-server": "https://accounts.zoho.in"}, follow_redirects=False)
+    ticket = {k: v[0] for k, v in parse_qs(urlsplit(back.headers["location"]).query).items()}["ticket"]
+    name = OAuthConnect.pending_name(TENANT_A.id, uuid.UUID(ticket))
+    assert store.ttls[name] == 3600 and name in store.secrets
+
+
+def test_the_google_secret_store_asks_secret_manager_for_the_lifetime_only_when_given() -> None:
+    import httpx
+
+    from app.workspace_secrets import GcpSecretStore
+
+    seen: list[dict[str, Any]] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        if "metadata" in str(request.url):
+            return httpx.Response(200, json={"access_token": "t", "expires_in": 3000})
+        if request.method == "POST" and request.url.path.endswith("/secrets"):
+            seen.append(json.loads(request.content))
+            return httpx.Response(200, json={})
+        if request.url.path.endswith(":addVersion"):
+            return httpx.Response(200, json={"name": "projects/p/secrets/x/versions/1"})
+        return httpx.Response(200, json={"versions": []})
+
+    store = GcpSecretStore("project-abc12", client=httpx.Client(transport=httpx.MockTransport(handler)))
+    store.put("one", "v", ttl_s=3600)
+    store.put("two", "v")
+    assert seen[0]["ttl"] == "3600s" and "ttl" not in seen[1]

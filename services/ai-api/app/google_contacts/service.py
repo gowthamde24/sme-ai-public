@@ -90,7 +90,7 @@ class GoogleContactsService:
             return self.back(parsed.tenant_id, "missing_scope")
         record = {"t": str(parsed.tenant_id), "m": str(parsed.member_id), "e": int(self._clock()) + TTL_S, "a": grant.access_token}
         try:
-            self.store.put(name, json.dumps(record, separators=(",", ":")))
+            self.store.put(name, json.dumps(record, separators=(",", ":")), ttl_s=3600)   # a grant nobody takes is removed by Secret Manager itself after an hour
         except SecretStoreError:
             self._revoke(grant.access_token)
             return self.back(parsed.tenant_id, "error")

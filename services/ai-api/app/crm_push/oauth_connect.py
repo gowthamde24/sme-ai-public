@@ -37,6 +37,7 @@ from app.integrations.ratelimit import SlidingWindow
 from app.workspace_secrets import SecretStore, SecretStoreError
 
 logger = logging.getLogger("app.crm_push.oauth")
+PARKED_TTL_S = 3600   # a parked grant that nobody takes is removed by Secret Manager itself after an hour (the sign-in's own window is shorter)
 TTL_S = 600
 RESULTS = ("ready", "denied", "expired", "error", "invalid")   # the closed words the page is sent back with
 
@@ -187,7 +188,7 @@ def my_domain_variant(pasted: str) -> str | None:
 class HubSpotProvider:
     key = "hubspot"
     variants: tuple[str, ...] = ("eu",)
-    SCOPES = "crm.objects.contacts.read crm.objects.contacts.write"   # contacts only; a note on a contact needs no scope of its own
+    SCOPES = "oauth crm.objects.contacts.read crm.objects.contacts.write"   # contacts only (a note needs no scope of its own); `oauth` is the scope HubSpot adds to every app and lists as required, so the request names it too
     HOSTS = {"": "app.hubspot.com", "eu": "app-eu1.hubspot.com"}   # an account in Europe signs in on the EU host
 
     def __init__(self, client_id: str, client_secret: str) -> None:
@@ -293,7 +294,7 @@ class OAuthConnect:
             return self.back(parsed.tenant_id, kind, "error")
         record = {"t": str(parsed.tenant_id), "m": str(parsed.member_id), "k": kind, "e": int(self._clock()) + TTL_S, "c": creds}
         try:
-            self.store.put(name, json.dumps(record, separators=(",", ":")))
+            self.store.put(name, json.dumps(record, separators=(",", ":")), ttl_s=PARKED_TTL_S)
         except SecretStoreError:
             return self.back(parsed.tenant_id, kind, "error")
         logger.info("crm oauth: grant parked (%s)", kind)

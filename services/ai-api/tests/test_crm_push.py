@@ -669,7 +669,7 @@ def test_a_secret_store_that_fails_saves_nothing() -> None:
     from app.workspace_secrets import SecretStoreError
 
     class Broken(FakeSecretStore):
-        def put(self, name: str, value: str) -> None:
+        def put(self, name: str, value: str, *, ttl_s: int | None = None) -> None:
             raise SecretStoreError("write_refused")
 
     repo = FakeRepo()
