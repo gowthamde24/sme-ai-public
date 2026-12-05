@@ -63,6 +63,7 @@ describe("result tools: one row each, no webhooks, nothing we have not registere
     const [sf] = resultTools(page(result("salesforce", "Salesforce", { oauthStart: true })));
     expect(sf).toMatchObject({ action: "connect", oauth: "salesforce", more: true, variants: [] });
     expect(resultTools(page(result("hubspot", "HubSpot", { oauthStart: true, oauthVariants: ["eu"] })))[0]).toMatchObject({ oauth: "hubspot", variants: ["eu"], action: "connect", more: false });
+    expect(resultTools(page(result("salesforce", "Salesforce", { oauthStart: true, oauthVariants: ["my_domain", "sandbox"] })))[0].variants).toEqual(["sandbox"]); // the address choice needs an address typed: only on the card's Advanced line
     const [done] = resultTools(page(result("zoho_crm", "Zoho CRM", { oauthStart: true, state: "connected", connection: sample("hubspot").connection })));
     expect(done).toMatchObject({ state: "connected", action: "change", oauth: null });
     expect(resultTools(page(result("hubspot", "HubSpot")))[0]).toMatchObject({ action: "setup", oauth: null }); // a key tool opens its steps

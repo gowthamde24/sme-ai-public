@@ -5,7 +5,7 @@ import * as React from "react";
 
 import type { CrmReturn } from "@/lib/connectors/crm-return";
 
-import { announce, isSignInTab } from "../connect/sign-in-tab";
+import { announce, isSignInTab, waitForAck } from "../connect/sign-in-tab";
 import { makeT, type Words } from "../words";
 import type { ConnectorActions } from "./actions";
 
@@ -23,8 +23,9 @@ export function OauthReturn({ words, back, finish, path, readOnly = false }: { w
   const tool = SHORT[back.connector] ?? back.connector;
   const [phase, setPhase] = React.useState<Phase>(() => (back.result === "ready" && back.ticket && !readOnly ? { kind: "saving" } : { kind: "say", key: back.result === "ready" ? "crm.oauth.error" : `crm.oauth.${back.result}` }));
   const started = React.useRef(false);
-  // this IS the sign-in tab when the waiting tab opened it (it got a copy of the flag): then it says "You can close this tab", tells the waiting tab, and on success closes itself
-  const tabbed = React.useSyncExternalStore(
+  // another tab is WAITING for this (it answered): then this tab says it can be closed and where the first tab is; the session-storage flag copied into a sign-in tab is only a second sign
+  const [acked, setAcked] = React.useState(false);
+  const flagged = React.useSyncExternalStore(
     () => () => {},
     isSignInTab,
     () => false,
@@ -32,27 +33,33 @@ export function OauthReturn({ words, back, finish, path, readOnly = false }: { w
   React.useEffect(() => {
     if (started.current) return;
     started.current = true;
-    const tab = isSignInTab();
+    const tellOthers = (say: Parameters<typeof announce>[0], ok: boolean) => {
+      const answer = waitForAck(back.connector); // listen BEFORE telling, so the answer cannot be missed
+      announce(say);
+      void answer.then((yes) => {
+        if (yes) setAcked(true);
+        if (ok && (yes || isSignInTab())) window.setTimeout(() => window.close(), 600); // a tab a script opened may be closed by script; if the browser refuses, the sentence below stays
+      });
+    };
     if (back.result !== "ready" || !back.ticket || readOnly) {
-      if (tab) announce({ type: "failed", tool: back.connector, word: back.result === "ready" ? "invalid" : back.result });
+      if (!readOnly) tellOthers({ type: "failed", tool: back.connector, word: back.result === "ready" ? "invalid" : back.result }, false);
       router.replace(path);
       return;
     }
     void finish(back.connector, back.ticket).then((r) => {
       setPhase(r.ok ? { kind: "done" } : { kind: "say", key: r.error === "ticket_invalid" ? "crm.oauth.expired" : `crm.fail.${r.error}` });
-      if (tab) {
-        announce(r.ok ? { type: "connected", tool: back.connector } : { type: "failed", tool: back.connector, word: r.error === "ticket_invalid" ? "expired" : `crm_${r.error}` });
-        if (r.ok) window.setTimeout(() => window.close(), 600); // a tab a script opened may be closed by script; if the browser refuses, the sentence below stays
-      }
+      tellOthers(r.ok ? { type: "connected", tool: back.connector } : { type: "failed", tool: back.connector, word: r.error === "ticket_invalid" ? "expired" : `crm_${r.error}` }, r.ok);
       router.replace(path);
       router.refresh();
     });
   }, [back, finish, path, readOnly, router]);
+  const tabbed = acked || flagged;
   const text = phase.kind === "saving" ? t("crm.oauth.saving", { tool }) : phase.kind === "done" ? t("crm.oauth.done", { tool }) : t(phase.key as "crm.oauth.error", { tool });
   return (
     <p role="status" aria-live="polite" data-part="oauth-return" data-phase={phase.kind} className="m-0 border-y border-line py-3 text-[15px] font-semibold text-ink">
       {text}
       {tabbed && phase.kind !== "saving" ? ` ${t("crm.oauth.closetab")}` : null}
+      {acked && phase.kind === "done" ? ` ${t("crm.oauth.goback")}` : null}
     </p>
   );
 }

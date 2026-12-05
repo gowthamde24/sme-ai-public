@@ -1,7 +1,7 @@
 import { act, cleanup, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { announce, CHANNEL, isSignInTab, MAX_WAIT_MS, openSignInTab, useSignInTab, type StartResult } from "./sign-in-tab";
+import { announce, CHANNEL, isSignInTab, MAX_WAIT_MS, openSignInTab, useSignInTab, waitForAck, type StartResult } from "./sign-in-tab";
 
 /** A stand-in for BroadcastChannel in which every instance hears every other instance of the same name. */
 class FakeChannel {
@@ -24,13 +24,14 @@ const fakeTab = () => {
 type Tab = ReturnType<typeof fakeTab>;
 const URL_OK = "https://accounts.zoho.com/oauth/v2/auth?x=1";
 
-function Harness({ start, onChange }: { start: () => Promise<StartResult>; onChange: () => void }) {
-  const s = useSignInTab({ tool: "zoho_crm", onChange });
+function Harness({ start, onChange, connected = false }: { start: () => Promise<StartResult>; onChange: () => void; connected?: boolean }) {
+  const s = useSignInTab({ tool: "zoho_crm", onChange, connected });
   return (
     <div>
       <button onClick={() => void s.begin(start)}>go</button>
       <button onClick={s.cancel}>cancel</button>
       <span data-testid="phase">{s.phase.kind === "failed" ? `failed:${s.phase.word}` : s.phase.kind}</span>
+      <span data-testid="gone">{String(s.tabGone)}</span>
     </div>
   );
 }
@@ -145,12 +146,36 @@ describe("the waiting tab", () => {
     expect(phase()).toBe("timeout");
     expect(tab.close).toHaveBeenCalled();
   });
-  it("notices that the other tab was closed before it finished, says so, and looks once more in case it had just finished", async () => {
+  it("a window handle that reads CLOSED is only a hint (a provider that cuts the link between tabs makes it read closed while the person is still signing in): it keeps waiting and keeps asking the page's own data", async () => {
     const onChange = await waiting();
     tab.closed = true;
     await act(async () => void vi.advanceTimersByTime(1000));
-    expect(phase()).toBe("closed");
+    expect(screen.getByTestId("gone").textContent).toBe("true");
+    expect(phase()).toBe("waiting"); // NOT "closed": the waiting goes on
+    await act(async () => void vi.advanceTimersByTime(5000));
     expect(onChange).toHaveBeenCalled();
+    expect(phase()).toBe("waiting");
+    const other = new FakeChannel(CHANNEL);
+    await act(async () => other.postMessage({ type: "connected", tool: "zoho_crm" })); // and the result still arrives
+    expect(phase()).toBe("connected");
+    expect(screen.getByTestId("gone").textContent).toBe("false");
+  });
+  it("the card turning connected (a refresh, a reload, a connection the other tab saved) ends the waiting even when no message ever came", async () => {
+    const { rerender } = render(<Harness start={async () => ({ ok: true, url: URL_OK })} onChange={() => {}} />);
+    await act(async () => screen.getByText("go").click());
+    expect(phase()).toBe("waiting");
+    rerender(<Harness start={async () => ({ ok: true, url: URL_OK })} onChange={() => {}} connected />);
+    expect(phase()).toBe("connected");
+    await act(async () => void vi.advanceTimersByTime(MAX_WAIT_MS)); // nothing times out any more
+    expect(phase()).toBe("connected");
+  });
+  it("answers 'I am here' to a result from the other tab, so that tab may say it can be closed", async () => {
+    await waiting();
+    const heard: unknown[] = [];
+    const other = new FakeChannel(CHANNEL);
+    other.onmessage = (e) => heard.push(e.data);
+    await act(async () => other.postMessage({ type: "connected", tool: "zoho_crm" }));
+    expect(heard).toEqual([{ type: "ack", tool: "zoho_crm" }]);
   });
   it("Cancel closes the other tab and goes back to the button", async () => {
     await waiting();
@@ -173,5 +198,24 @@ describe("announce: the other side of the message", () => {
   it("does nothing, and does not fail, in a browser without the channel", () => {
     vi.stubGlobal("BroadcastChannel", undefined);
     expect(() => announce({ type: "connected", tool: "hubspot" })).not.toThrow();
+  });
+});
+
+describe("waitForAck: is another tab waiting for this result?", () => {
+  it("is true when the waiting tab answers within the time, and only for that tool", async () => {
+    vi.stubGlobal("BroadcastChannel", FakeChannel);
+    const asked = waitForAck("hubspot", 1500);
+    const waiter = new FakeChannel(CHANNEL);
+    waiter.postMessage({ type: "ack", tool: "zoho_crm" }); // another tool: not for us
+    waiter.postMessage({ type: "ack", tool: "hubspot" });
+    await expect(asked).resolves.toBe(true);
+  });
+  it("is false when nobody answers (an ordinary visit, or the browser that refused the new tab), and in a browser without the channel", async () => {
+    vi.stubGlobal("BroadcastChannel", FakeChannel);
+    const asked = waitForAck("hubspot", 1500);
+    await act(async () => void vi.advanceTimersByTime(1600));
+    await expect(asked).resolves.toBe(false);
+    vi.stubGlobal("BroadcastChannel", undefined);
+    await expect(waitForAck("hubspot")).resolves.toBe(false);
   });
 });

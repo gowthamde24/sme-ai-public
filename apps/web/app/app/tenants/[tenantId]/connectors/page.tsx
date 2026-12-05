@@ -15,10 +15,12 @@ import { loadCommerceData } from "@/lib/api/commerce-notify";
 import { listEndpoints } from "@/lib/api/webhooks-out";
 import { sampleData } from "@/lib/commerce-notify/sample";
 import { SAMPLE_PAGE } from "@/lib/crm-push/sample";
+import { readSetupState } from "@/lib/api/support-requests";
 import { readCrmReturn } from "@/lib/connectors/crm-return";
 import { connectV2Screens, crmPushScreens } from "@/lib/screens/flag";
 import { requireUser } from "@/lib/auth/session";
 
+import { sendSetupRequestAction } from "../support-request-actions";
 import { changeAction, connectAction, disconnectAction, finishOauthAction, logAction, retryAction, startOauthAction, testAction } from "./connectors-actions";
 
 export const metadata = { title: `Connectors · ${BRAND_NAME}` };
@@ -87,6 +89,9 @@ export default async function ConnectorsPage({ params, searchParams }: PageProps
       </main>
     );
   }
+  // "Have us set it up" can store a request when the API has the route (its own switch); until then it is the plain support chat link
+  const requests = await readSetupState(user.accessToken, tenantId);
+  const setup = requests ? { send: sendSetupRequestAction.bind(null, tenantId), byTool: requests } : null;
   const hooks = await listEndpoints(user.accessToken, tenantId).then((h) => ({ count: h.length })).catch((error) => {
     if (error instanceof ApiAuthError) redirect("/login");
     return null; // WEBHOOKS_OUT off: the card says "not open yet"
@@ -110,6 +115,7 @@ export default async function ConnectorsPage({ params, searchParams }: PageProps
         finish: finishOauthAction.bind(null, tenantId),
       }}
       oauthBack={oauthBack}
+      setup={setup}
       initialOpen={typeof query.open === "string" && /^[a-z0-9_]{2,30}$/.test(query.open) ? query.open : null}
       path={`/app/tenants/${tenantId}/connectors`}
     >

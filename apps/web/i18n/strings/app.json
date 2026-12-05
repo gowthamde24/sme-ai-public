@@ -158838,10 +158838,10 @@
   }
  },
  "crm.oauth.tabclosed": {
-  "en": "The sign-in tab was closed before it finished. Press Connect to try again.",
-  "te": "సైన్ ఇన్ ట్యాబ్ పూర్తి కాకముందే మూసేశారు. మళ్లీ ప్రయత్నించడానికి కనెక్ట్ నొక్కండి.",
-  "hi": "साइन इन टैब पूरा होने से पहले बंद हो गया। फिर कोशिश के लिए जोड़ें दबाएँ।",
-  "kn": "ಸೈನ್ ಇನ್ ಟ್ಯಾಬ್ ಮುಗಿಯುವ ಮೊದಲೇ ಮುಚ್ಚಲಾಯಿತು. ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಲು ಸಂಪರ್ಕಿಸಿ ಒತ್ತಿ.",
+  "en": "Closed the other tab by mistake? Press Cancel, then Connect again.",
+  "te": "ఆ ఇంకో ట్యాబ్ పొరపాటున మూసేశారా? రద్దు చేయండి నొక్కి, మళ్లీ కనెక్ట్ చేయండి.",
+  "hi": "दूसरा टैब गलती से बंद कर दिया? रद्द करें दबाएँ, फिर जोड़ें।",
+  "kn": "ಆ ಇನ್ನೊಂದು ಟ್ಯಾಬ್ ತಪ್ಪಿ ಮುಚ್ಚಿದ್ರಾ? ರದ್ದುಮಾಡಿ ಒತ್ತಿ, ಮತ್ತೆ ಸಂಪರ್ಕಿಸಿ.",
   "status": {
    "te": "draft",
    "hi": "draft",
@@ -158864,6 +158864,182 @@
   "te": "మీరు ఈ ట్యాబ్ మూసేయవచ్చు.",
   "hi": "आप यह टैब बंद कर सकते हैं।",
   "kn": "ನೀವು ಈ ಟ್ಯಾಬ್ ಮುಚ್ಚಬಹುದು.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "crm.oauth.advanced": {
+  "en": "Advanced",
+  "te": "అడ్వాన్స్‌డ్",
+  "hi": "उन्नत",
+  "kn": "ಅಡ್ವಾನ್ಸ್ಡ್",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "crm.oauth.address.label": {
+  "en": "My Salesforce address is different",
+  "te": "నా Salesforce అడ్రస్ వేరే",
+  "hi": "मेरा Salesforce पता अलग है",
+  "kn": "ನನ್ನ Salesforce ವಿಳಾಸ ಬೇರೆ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "crm.oauth.address.hint": {
+  "en": "Paste the address you see when you are signed in to Salesforce. It ends in .my.salesforce.com.",
+  "te": "Salesforce లో సైన్ ఇన్ అయినప్పుడు కనిపించే అడ్రస్ పేస్ట్ చేయండి. అది .my.salesforce.com తో ముగుస్తుంది.",
+  "hi": "Salesforce में साइन इन होने पर दिखने वाला पता पेस्ट करें। वह .my.salesforce.com पर खत्म होता है।",
+  "kn": "Salesforce ನಲ್ಲಿ ಸೈನ್ ಇನ್ ಆದಾಗ ಕಾಣುವ ವಿಳಾಸವನ್ನು ಪೇಸ್ಟ್ ಮಾಡಿ. ಅದು .my.salesforce.com ನಲ್ಲಿ ಕೊನೆಗೊಳ್ಳುತ್ತದೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "crm.oauth.address.go": {
+  "en": "Connect with this address",
+  "te": "ఈ అడ్రస్ తో కనెక్ట్ చేయండి",
+  "hi": "इस पते से जोड़ें",
+  "kn": "ಈ ವಿಳಾಸದಿಂದ ಸಂಪರ್ಕಿಸಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "crm.fail.host": {
+  "en": "Paste the address of your Salesforce, the one that ends in .my.salesforce.com",
+  "te": "మీ Salesforce అడ్రస్ పేస్ట్ చేయండి, .my.salesforce.com తో ముగిసేది",
+  "hi": "अपने Salesforce का पता पेस्ट करें, जो .my.salesforce.com पर खत्म होता है",
+  "kn": "ನಿಮ್ಮ Salesforce ವಿಳಾಸವನ್ನು ಪೇಸ್ಟ್ ಮಾಡಿ, .my.salesforce.com ನಲ್ಲಿ ಕೊನೆಗೊಳ್ಳುವುದು",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "crm.setup.thanks": {
+  "en": "Thank you. We have your request and our team will contact you.",
+  "te": "ధన్యవాదాలు. మీ రిక్వెస్ట్ మా దగ్గర ఉంది, మా టీమ్ మిమ్మల్ని సంప్రదిస్తుంది.",
+  "hi": "धन्यवाद। आपका अनुरोध हमारे पास है और हमारी टीम आपसे संपर्क करेगी।",
+  "kn": "ಧನ್ಯವಾದಗಳು. ನಿಮ್ಮ ವಿನಂತಿ ನಮ್ಮ ಬಳಿ ಇದೆ, ನಮ್ಮ ತಂಡ ನಿಮ್ಮನ್ನು ಸಂಪರ್ಕಿಸುತ್ತದೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "crm.setup.exists": {
+  "en": "We already have your request.",
+  "te": "మీ రిక్వెస్ట్ ఇప్పటికే మా దగ్గర ఉంది.",
+  "hi": "आपका अनुरोध पहले से हमारे पास है।",
+  "kn": "ನಿಮ್ಮ ವಿನಂತಿ ಈಗಾಗಲೇ ನಮ್ಮ ಬಳಿ ಇದೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "crm.setup.requested": {
+  "en": "Requested. Our team will contact you.",
+  "te": "రిక్వెస్ట్ పంపారు. మా టీమ్ మిమ్మల్ని సంప్రదిస్తుంది.",
+  "hi": "अनुरोध भेजा गया। हमारी टीम आपसे संपर्क करेगी।",
+  "kn": "ವಿನಂತಿ ಕಳುಹಿಸಲಾಗಿದೆ. ನಮ್ಮ ತಂಡ ನಿಮ್ಮನ್ನು ಸಂಪರ್ಕಿಸುತ್ತದೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "crm.setup.done": {
+  "en": "Set up by us.",
+  "te": "మేము సెట్ చేశాం.",
+  "hi": "हमने सेट कर दिया।",
+  "kn": "ನಾವು ಸೆಟ್ ಮಾಡಿದ್ದೇವೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "crm.setup.limit": {
+  "en": "You have asked a few times, we have your requests.",
+  "te": "మీరు కొన్నిసార్లు అడిగారు, మీ రిక్వెస్ట్‌లు మా దగ్గర ఉన్నాయి.",
+  "hi": "आपने कई बार कहा है, आपके अनुरोध हमारे पास हैं।",
+  "kn": "ನೀವು ಹಲವು ಬಾರಿ ಕೇಳಿದ್ದೀರಿ, ನಿಮ್ಮ ವಿನಂತಿಗಳು ನಮ್ಮ ಬಳಿ ಇವೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "crm.setup.sensitive": {
+  "en": "Please leave out ID numbers, card numbers and health details.",
+  "te": "దయచేసి ID నంబర్లు, కార్డ్ నంబర్లు, ఆరోగ్య వివరాలు వదిలేయండి.",
+  "hi": "कृपया पहचान पत्र नंबर, कार्ड नंबर और स्वास्थ्य की जानकारी न लिखें।",
+  "kn": "ದಯವಿಟ್ಟು ID ಸಂಖ್ಯೆಗಳು, ಕಾರ್ಡ್ ಸಂಖ್ಯೆಗಳು ಮತ್ತು ಆರೋಗ್ಯ ವಿವರಗಳನ್ನು ಬಿಟ್ಟುಬಿಡಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "crm.setup.note.label": {
+  "en": "Anything we should know? (optional)",
+  "te": "మేము తెలుసుకోవాల్సింది ఏమైనా ఉందా? (ఐచ్ఛికం)",
+  "hi": "कुछ और जो हमें पता होना चाहिए? (वैकल्पिक)",
+  "kn": "ನಾವು ತಿಳಿದುಕೊಳ್ಳಬೇಕಾದದ್ದು ಏನಾದರೂ ಇದೆಯೇ? (ಐಚ್ಛಿಕ)",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "crm.setup.note.hint": {
+  "en": "Plain words, up to 300 letters. Your name and phone number we already have.",
+  "te": "సాధారణ మాటల్లో, 300 అక్షరాల వరకు. మీ పేరు, ఫోన్ నంబర్ మా దగ్గర ఇప్పటికే ఉన్నాయి.",
+  "hi": "सीधे शब्दों में, 300 अक्षर तक। आपका नाम और फ़ोन नंबर हमारे पास पहले से है।",
+  "kn": "ಸರಳ ಮಾತುಗಳಲ್ಲಿ, 300 ಅಕ್ಷರಗಳವರೆಗೆ. ನಿಮ್ಮ ಹೆಸರು ಮತ್ತು ಫೋನ್ ಸಂಖ್ಯೆ ನಮ್ಮ ಬಳಿ ಈಗಾಗಲೇ ಇದೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "crm.setup.send": {
+  "en": "Send request",
+  "te": "రిక్వెస్ట్ పంపండి",
+  "hi": "अनुरोध भेजें",
+  "kn": "ವಿನಂತಿ ಕಳುಹಿಸಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "crm.setup.cancel": {
+  "en": "Cancel",
+  "te": "రద్దు చేయండి",
+  "hi": "रद्द करें",
+  "kn": "ರದ್ದುಮಾಡಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "crm.oauth.goback": {
+  "en": "Go back to the first tab: it shows Connected.",
+  "te": "మొదటి ట్యాబ్‌కి వెళ్ళండి: అక్కడ కనెక్ట్ అయినట్టు కనిపిస్తుంది.",
+  "hi": "पहले टैब पर वापस जाएँ: वहाँ जुड़ गया दिखता है।",
+  "kn": "ಮೊದಲ ಟ್ಯಾಬ್‌ಗೆ ಹಿಂತಿರುಗಿ: ಅಲ್ಲಿ ಸಂಪರ್ಕವಾಗಿದೆ ಎಂದು ಕಾಣಿಸುತ್ತದೆ.",
   "status": {
    "te": "draft",
    "hi": "draft",

@@ -5,7 +5,7 @@ import * as React from "react";
 
 import { ERROR_WORDS, type Card, type Connection, type Deliveries, type Fail } from "@/lib/api/crm-push";
 
-import { SetUpForMe } from "../connect/SetUpForMe";
+import { SetUpForMe, type SetupBox } from "../connect/SetUpForMe";
 import { SignInStatus } from "../connect/SignInStatus";
 import { useSignInTab } from "../connect/sign-in-tab";
 import { copyToClipboard } from "../lead-desk/CopyBox";
@@ -28,7 +28,7 @@ export function stateOf(card: Card): "connected" | "not" | "setup" | "failing" |
  * One connector: a boxed card (it is a thing you connect) with its state, and when opened the steps to do in the other tool, the plain connect form (a labelled field for each key and setting), then, once connected, when to send, the field table,
  * Test connection, Pause, the delivery log and Disconnect. A key lives in this component's state only while it is being typed: it is cleared the moment it is sent, and no answer ever carries one.
  */
-export function ConnectorCard({ card, words, events, actions, readOnly, open, onToggle }: { card: Card; words: Words; events: readonly string[]; actions: ConnectorActions; readOnly: boolean; open: boolean; onToggle: () => void }) {
+export function ConnectorCard({ card, words, events, actions, readOnly, open, onToggle, setup = null }: { card: Card; words: Words; events: readonly string[]; actions: ConnectorActions; readOnly: boolean; open: boolean; onToggle: () => void; /** "Have us set it up" can store a request (the API has it): the action and each tool's state */ setup?: SetupBox | null }) {
   const t = makeT(words);
   const [conn, setConn] = React.useState<Connection | null>(card.connection);
   // the page's list is replaced when the server sends a new one (a refresh after a save)
@@ -129,7 +129,7 @@ export function ConnectorCard({ card, words, events, actions, readOnly, open, on
                   <Actions card={card} conn={conn} words={words} busy={busy || readOnly} actions={actions} run={run} setConn={setConn} setNote={setNote} />
                 </>
               ) : (
-                <SetUpForMe tool={card.type} words={words} />
+                <SetUpForMe tool={card.type} words={words} box={setup} />
               )}
             </>
           )}
@@ -149,23 +149,25 @@ const SHORT: Record<string, string> = { zoho_crm: "Zoho", salesforce: "Salesforc
 function OauthConnect({ card, conn, words, busy, start, onProblem }: { card: Card; conn: Connection | null; words: Words; busy: boolean; start: ConnectorActions["start"]; onProblem: (f: { error: string; step?: string } | null) => void }) {
   const t = makeT(words);
   const router = useRouter();
-  const variant = card.oauthVariants[0]; // the one choice this tool may carry: HubSpot "eu", Salesforce "sandbox"
+  const variant = card.oauthVariants.find((v) => v !== "my_domain"); // the one tick this tool may carry: HubSpot "eu", Salesforce "sandbox"
+  const hasAddress = card.oauthVariants.includes("my_domain"); // Salesforce: "My Salesforce address is different", under Advanced
   const [ticked, setTicked] = React.useState(false);
+  const [address, setAddress] = React.useState("");
   const tool = SHORT[card.type] ?? card.label;
   const again = conn !== null;
-  const signIn = useSignInTab({ tool: card.type, onChange: () => router.refresh() });
+  const signIn = useSignInTab({ tool: card.type, onChange: () => router.refresh(), connected: conn !== null && !conn.failing });
   const waiting = signIn.phase.kind === "waiting";
   // the sign-in opens in a NEW TAB: `begin` opens a blank one inside this click, before anything is awaited; this tab waits and turns Connected by itself
-  const press = async () => {
+  const press = async (choice?: string, host?: string) => {
     onProblem(null);
-    const r = await signIn.begin(() => start(card.type, variant && ticked ? variant : undefined));
+    const r = await signIn.begin(() => (host === undefined ? start(card.type, choice) : start(card.type, choice, host)));
     if (!r.ok) onProblem(r);
   };
   return (
     <div className="flex flex-col gap-3" data-part="connector-oauth">
       {again ? null : <p className="m-0 text-[15px] text-muted">{t("crm.oauth.hint", { tool })}</p>}
       <div>
-        <button type="button" disabled={busy || waiting} className={btnMain} onClick={() => void press()}>
+        <button type="button" disabled={busy || waiting} className={btnMain} onClick={() => void press(variant && ticked ? variant : undefined)}>
           {again ? t("crm.oauth.again", { tool }) : t("crm.oauth.connect", { tool })}
         </button>
       </div>
@@ -175,7 +177,24 @@ function OauthConnect({ card, conn, words, busy, start, onProblem }: { card: Car
           {t(`crm.oauth.variant.${variant}` as "crm.oauth.variant.eu")}
         </label>
       ) : null}
-      <SignInStatus phase={signIn.phase} tool={tool} words={words} onCancel={signIn.cancel} />
+      {hasAddress ? (
+        <details data-part="connector-oauth-advanced">
+          <summary className="min-h-11 cursor-pointer py-2.5 text-[15px] font-semibold text-muted">{t("crm.oauth.advanced")}</summary>
+          <div className="mt-1 flex flex-col gap-2">
+            <label htmlFor={`oauth-address-${card.type}`} className={fieldLabel}>
+              {t("crm.oauth.address.label")}
+            </label>
+            <input id={`oauth-address-${card.type}`} type="text" inputMode="url" autoComplete="off" spellCheck={false} lang="en" value={address} disabled={busy || waiting} onChange={(e) => setAddress(e.target.value)} placeholder="yourcompany.my.salesforce.com" maxLength={300} className={fieldInput} />
+            <p className="m-0 text-sm text-muted">{t("crm.oauth.address.hint")}</p>
+            <div>
+              <button type="button" disabled={busy || waiting || address.trim() === ""} className={btnQuiet} onClick={() => void press("my_domain", address)}>
+                {t("crm.oauth.address.go")}
+              </button>
+            </div>
+          </div>
+        </details>
+      ) : null}
+      <SignInStatus phase={signIn.phase} tool={tool} words={words} onCancel={signIn.cancel} tabGone={signIn.tabGone} />
     </div>
   );
 }

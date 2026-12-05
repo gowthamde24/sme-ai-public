@@ -9,13 +9,15 @@ import { rec } from "./shape";
  */
 export const OAUTH_CRMS = ["zoho_crm", "salesforce", "hubspot", "pipedrive"] as const;
 export type OauthCrm = (typeof OAUTH_CRMS)[number];
-/** The one choice each tool may carry to the start (the API's `oauth.variants`): HubSpot "eu" (a European HubSpot), Salesforce "sandbox" (a test org). Anything else is never sent. */
-export const OAUTH_VARIANTS: Record<OauthCrm, readonly string[]> = { zoho_crm: [], salesforce: ["sandbox"], hubspot: ["eu"], pipedrive: [] };
+/** The one choice each tool may carry to the start (the API's `oauth.variants`): HubSpot "eu" (a European HubSpot), Salesforce "sandbox" (a test org) or "my_domain" (the org's own address, sent with `host`). Anything else is never sent. */
+export const OAUTH_VARIANTS: Record<OauthCrm, readonly string[]> = { zoho_crm: [], salesforce: ["sandbox", "my_domain"], hubspot: ["eu"], pipedrive: [] };
 export const crmOf = (v: unknown): OauthCrm | null => ((OAUTH_CRMS as readonly unknown[]).includes(v) ? (v as OauthCrm) : null);
 
 /** The hosts of each provider's own sign-in page (Zoho has one per data centre; Salesforce a real and a test login). */
 const ZOHO_HOST = /^accounts\.zoho\.(com|eu|in|com\.au|jp|ca|sa|uk|cn|com\.cn)$/;
 const SALESFORCE_HOSTS = ["login.salesforce.com", "test.salesforce.com"];
+/** The org's own address for the "my address is different" choice: <name>.my.salesforce.com, also <name>.develop.my.salesforce.com and <name>.sandbox.my.salesforce.com. */
+const SALESFORCE_MY_DOMAIN = /^[a-z0-9][a-z0-9-]*(\.(develop|sandbox))?\.my\.salesforce\.com$/;
 /** HubSpot signs in on app.hubspot.com, or on its regional host (app-eu1.hubspot.com for Europe); Pipedrive on oauth.pipedrive.com. */
 const HUBSPOT_HOST = /^app(-[a-z0-9]{2,8})?\.hubspot\.com$/;
 const PIPEDRIVE_HOST = "oauth.pipedrive.com";
@@ -36,7 +38,7 @@ export function crmAuthorizeUrl(connector: OauthCrm, v: unknown): string | null 
     connector === "zoho_crm"
       ? ZOHO_HOST.test(u.hostname) && u.pathname === "/oauth/v2/auth"
       : connector === "salesforce"
-        ? SALESFORCE_HOSTS.includes(u.hostname) && u.pathname === "/services/oauth2/authorize"
+        ? (SALESFORCE_HOSTS.includes(u.hostname) || SALESFORCE_MY_DOMAIN.test(u.hostname)) && u.pathname === "/services/oauth2/authorize"
         : connector === "hubspot"
           ? HUBSPOT_HOST.test(u.hostname) && u.pathname === "/oauth/authorize"
           : u.hostname === PIPEDRIVE_HOST && u.pathname === "/oauth/authorize";
@@ -48,10 +50,14 @@ const TICKET = /^[A-Za-z0-9._~-]{6,128}$/;
 export const isTicket = (v: unknown): v is string => typeof v === "string" && TICKET.test(v);
 
 export type OauthStart = { url: string; expiresAt: string };
-/** `variant` is the one choice a tool may carry (OAUTH_VARIANTS: HubSpot "eu", Salesforce "sandbox"); empty, absent or one the tool does not have is the plain sign-in and sends no body. */
-export async function startCrmConnect(token: string, tenantId: string, connector: OauthCrm, variant?: string): Promise<OauthStart> {
+/**
+ * `variant` is the one choice a tool may carry (OAUTH_VARIANTS: HubSpot "eu", Salesforce "sandbox" or "my_domain"); empty, absent or one the tool does not have is the plain sign-in and sends no body. "my_domain" (Salesforce, the org's own
+ * address) is sent WITH `host` (what the shop pasted, as it is: the API reads the org's address out of it and refuses anything that is not a *.my.salesforce.com address); a host is never sent with any other choice or tool.
+ */
+export async function startCrmConnect(token: string, tenantId: string, connector: OauthCrm, variant?: string, host?: string): Promise<OauthStart> {
   if (!isCanonicalUuid(tenantId)) throw new ApiContractError("tenant id");
-  const body = variant !== undefined && OAUTH_VARIANTS[connector].includes(variant) ? JSON.stringify({ variant }) : undefined;
+  const choice = variant !== undefined && OAUTH_VARIANTS[connector].includes(variant) ? variant : undefined;
+  const body = choice === "my_domain" && connector === "salesforce" && typeof host === "string" && host.trim() !== "" ? JSON.stringify({ variant: "my_domain", host: host.trim().slice(0, 300) }) : choice !== undefined && choice !== "my_domain" ? JSON.stringify({ variant: choice }) : undefined;
   const x = rec(await apiRequest(`/v1/tenants/${tenantId}/connectors/crm/${connector}/connect/start`, token, { method: "POST", ...(body ? { body } : {}) }), "connect start");
   const url = crmAuthorizeUrl(connector, x.authorize_url);
   if (!url) throw new ApiContractError(typeof x.authorize_url === "string" ? "authorize_url_not_the_providers" : "authorize_url_missing");
