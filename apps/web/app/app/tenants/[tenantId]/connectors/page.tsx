@@ -16,7 +16,7 @@ import { listEndpoints } from "@/lib/api/webhooks-out";
 import { sampleData } from "@/lib/commerce-notify/sample";
 import { SAMPLE_PAGE } from "@/lib/crm-push/sample";
 import { readCrmReturn } from "@/lib/connectors/crm-return";
-import { crmPushScreens } from "@/lib/screens/flag";
+import { connectV2Screens, crmPushScreens } from "@/lib/screens/flag";
 import { requireUser } from "@/lib/auth/session";
 
 import { changeAction, connectAction, disconnectAction, finishOauthAction, logAction, retryAction, startOauthAction, testAction } from "./connectors-actions";
@@ -31,9 +31,11 @@ export const dynamic = "force-dynamic";
 export default async function ConnectorsPage({ params, searchParams }: PageProps<"/app/tenants/[tenantId]/connectors">) {
   const { tenantId } = await params;
   const query = await searchParams;
-  const { calendar_outlook: back } = query;
+  const { calendar_outlook: back, classic } = query;
   const oauthBack = readCrmReturn(query);
   const outlookResult = typeof back === "string" ? back : null;
+  // CONNECT_V2_SCREENS: "Connect your tools" is the page now (Lead sources shows it); this one stays for `?classic=1`, for the return from Zoho's or Salesforce's sign-in (`?crm=`) and for the return from Outlook's
+  if (connectV2Screens() && classic !== "1" && outlookResult === null && oauthBack === null) redirect(`/app/tenants/${tenantId}/lead-sources`);
   const mode = crmPushScreens();
   if (mode === "off" || !isCanonicalUuid(tenantId)) notFound();
   const user = await requireUser();
@@ -108,6 +110,7 @@ export default async function ConnectorsPage({ params, searchParams }: PageProps
         finish: finishOauthAction.bind(null, tenantId),
       }}
       oauthBack={oauthBack}
+      initialOpen={typeof query.open === "string" && /^[a-z0-9_]{2,30}$/.test(query.open) ? query.open : null}
       path={`/app/tenants/${tenantId}/connectors`}
     >
       {await commerce()}

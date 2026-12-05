@@ -20,9 +20,9 @@ export const CHIPS = ["Google Sheets", "Google Forms", "Zapier", "Make", "n8n", 
  * The Connectors page (docs/contracts/crm-push.md): where the results of calls and leads can be sent, a card for each tool. A card is a boxed thing you connect (the one place boxes are used here); everything else is flat. The web address card is the
  * outbound webhook path (Developers > Webhooks), shown here because it is how Zapier, Make, n8n and Pabbly are reached.
  */
-export function ConnectorsView({ words, ui, page, actions, readOnly, webhooks, developersHref, oauthBack = null, path = "", children }: { words: Words; ui: string; page: ConnectorsPage; actions: ConnectorActions; readOnly: boolean; webhooks: { count: number } | null; developersHref: string; /** the person came back from Zoho or Salesforce (`?crm=...`): said at the top, and the connection is saved */ oauthBack?: CrmReturn | null; /** this page's own address, to clean the return out of it */ path?: string; /** What sits below the CRM cards on the same tab (the commerce, team-chat and calendar cards). */ children?: React.ReactNode }) {
+export function ConnectorsView({ words, ui, page, actions, readOnly, webhooks, developersHref, oauthBack = null, path = "", initialOpen = null, children }: { words: Words; ui: string; page: ConnectorsPage; actions: ConnectorActions; readOnly: boolean; webhooks: { count: number } | null; developersHref: string; /** the person came back from Zoho or Salesforce (`?crm=...`): said at the top, and the connection is saved */ oauthBack?: CrmReturn | null; /** this page's own address, to clean the return out of it */ path?: string; /** the card to open when the page is drawn (`?open=<type>`: the Connect your tools list sends the person to the one card) */ initialOpen?: string | null; /** What sits below the CRM cards on the same tab (the commerce, team-chat and calendar cards). */ children?: React.ReactNode }) {
   const t = makeT(words);
-  const [openType, setOpenType] = React.useState<string | null>(null);
+  const [openType, setOpenType] = React.useState<string | null>(initialOpen);
   return (
     <main className={pageMain} lang={ui}>
       <PageTop title={t("crm.title")} sub={t("crm.sub")} />

@@ -1,0 +1,123 @@
+import { describe, expect, it } from "vitest";
+
+import type { CalendarsPage } from "@/lib/api/commerce-notify";
+import type { Card as ResultCard, ConnectorsPage } from "@/lib/api/crm-push";
+import type { CalendarStatus } from "@/lib/api/google-calendar";
+import { SAMPLE_PAGE } from "@/lib/crm-push/sample";
+import type { Card as LeadCard, CardKind } from "@/lib/sources/types";
+
+import { calendarTools, leadTools, resultTools, sections } from "./unified";
+import { whenWords } from "./when";
+
+const card = (kind: CardKind, over: Partial<LeadCard> = {}): LeadCard => ({ kind, status: "not_connected", headline: "", detail: null, received7d: 0, lastReceivedAt: null, state: "off", receivedTotal: 0, available: true, ...over }) as LeadCard;
+const sample = (type: string) => SAMPLE_PAGE.items.find((c) => c.type === type) as ResultCard;
+const result = (type: string, label: string, over: Partial<ResultCard> = {}): ResultCard => ({ ...sample("leadsquared"), type, label, state: "not_connected", credentials: [], settings: [], needsSetup: null, oauthStart: false, connection: null, ...over });
+const page = (...items: ResultCard[]): ConnectorsPage => ({ ...SAMPLE_PAGE, available: true, items });
+const gcal = (over: Partial<CalendarStatus> = {}): CalendarStatus => ({ configured: true, connected: false, status: "not_connected", googleEmail: null, writeEvents: false, blockBusy: false, lastSyncedAt: null, lastError: null, calendarId: "primary", calendarName: null, ...over });
+
+describe("lead tools: one row for each available place, the first four shown, the rest under More tools", () => {
+  it("puts the four first places first in their own order, with step screens, and the others after them behind More tools", () => {
+    const tools = leadTools([card("indiamart"), card("whatsapp"), card("sheets"), card("google_ads"), card("meta"), card("website"), card("files")]);
+    expect(tools.map((t) => t.id)).toEqual(["sheet", "form", "facebook", "whatsapp", "google_ads", "indiamart", "files"]);
+    expect(tools.filter((t) => !t.more).map((t) => t.id)).toEqual(["sheet", "form", "facebook", "whatsapp"]);
+    expect(tools.filter((t) => !t.more).every((t) => t.steps)).toBe(true);
+    const more = tools.filter((t) => t.more);
+    expect(more.every((t) => !t.steps && t.group === "in" && t.oauth === null)).toBe(true);
+    expect(more.map((t) => t.href)).toEqual(["/lead-sources?classic=1&card=google_ads", "/lead-sources?classic=1&card=indiamart", "/lead-sources?classic=1&card=files"]);
+  });
+  it("every tool names its mark (the sheet, the form, Facebook, WhatsApp, Google Ads, a file ...)", () => {
+    const tools = leadTools([card("sheets"), card("website"), card("meta"), card("whatsapp"), card("google_ads"), card("files"), card("email_forward")]);
+    expect(Object.fromEntries(tools.map((t) => [t.id, t.mark]))).toEqual({ sheet: "sheets", form: "website", facebook: "meta", whatsapp: "whatsapp", google_ads: "google_ads", files: "files", portals: "email_forward" });
+  });
+  it("maps connected, waiting and not connected; a connected one has its count and 'Change'", () => {
+    const [sheet] = leadTools([card("sheets", { status: "connected", state: "connected", received7d: 14, lastReceivedAt: "2026-12-04T10:00:00Z" })]);
+    expect(sheet).toMatchObject({ state: "connected", received7d: 14, action: "change", href: "/lead-sources/sheet" });
+    expect(leadTools([card("meta")])[0]).toMatchObject({ state: "not_connected", action: "setup", reason: null });
+  });
+  it("a stopped one says why in the API's own words and offers the fix; the reason code follows the fix", () => {
+    const [fb] = leadTools([card("meta", { status: "needs_attention", state: "needs_attention", problem: { message: "Facebook asked you to sign in again.", fix: "oauth" } })]);
+    expect(fb).toMatchObject({ state: "needs_attention", action: "reconnect", reason: "signin_again", problemText: "Facebook asked you to sign in again." });
+    expect(leadTools([card("website", { state: "paused", status: "connected" })])[0]).toMatchObject({ state: "needs_attention", reason: "paused" });
+    expect(leadTools([card("sheets", { status: "needs_attention", state: "needs_attention", problem: { message: "x", fix: "paste_key" } })])[0].reason).toBe("key_rejected");
+  });
+  it("a place that is switched off or coming soon is not drawn at all", () => {
+    expect(leadTools([card("meta", { available: false }), card("sheets", { status: "coming_soon" })])).toEqual([]);
+  });
+});
+
+describe("result tools: one row each, no webhooks, nothing we have not registered with", () => {
+  it("shows Google Sheets, HubSpot and Zoho first and every other tool behind More tools", () => {
+    const tools = resultTools(page(result("salesforce", "Salesforce"), result("zoho_crm", "Zoho CRM"), result("pipedrive", "Pipedrive"), sample("hubspot"), result("google_sheets", "Google Sheets")));
+    expect(tools.map((t) => t.id)).toEqual(["out-google_sheets", "out-hubspot", "out-zoho_crm", "out-salesforce", "out-pipedrive"]);
+    expect(tools.map((t) => t.more)).toEqual([false, false, false, true, true]);
+    expect(tools.map((t) => t.mark)).toEqual(["google_sheets", "hubspot", "zoho_crm", "salesforce", "pipedrive"]);
+    expect(tools[1]).toMatchObject({ group: "out", state: "connected", label: "HubSpot", steps: false, action: "change", href: "/connectors?classic=1&open=hubspot" });
+  });
+  it("a tool that needs setup by us, and the web address (webhook), are not drawn", () => {
+    const tools = resultTools(page(result("zoho_crm", "Zoho CRM", { state: "needs_setup", needsSetup: "We still need to register Stack19 with Zoho." }), result("webhook", "Web address"), result("web_address", "Web address"), sample("hubspot")));
+    expect(tools.map((t) => t.id)).toEqual(["out-hubspot"]);
+  });
+  it("a tool you sign in to has ONE Connect button that starts the sign-in; once connected it is Change and the key form is not asked for", () => {
+    const [zoho] = resultTools(page(result("zoho_crm", "Zoho CRM", { oauthStart: true })));
+    expect(zoho).toMatchObject({ state: "not_connected", action: "connect", oauth: "zoho_crm" });
+    const [sf] = resultTools(page(result("salesforce", "Salesforce", { oauthStart: true })));
+    expect(sf).toMatchObject({ action: "connect", oauth: "salesforce", more: true });
+    const [done] = resultTools(page(result("zoho_crm", "Zoho CRM", { oauthStart: true, state: "connected", connection: sample("hubspot").connection })));
+    expect(done).toMatchObject({ state: "connected", action: "change", oauth: null });
+    expect(resultTools(page(result("hubspot", "HubSpot")))[0]).toMatchObject({ action: "setup", oauth: null }); // a key tool opens its steps
+  });
+  it("a connection that needs a fresh sign-in says so and offers the same Connect button; a failing key tool says its key was refused", () => {
+    const failing = { ...(sample("hubspot").connection as NonNullable<ResultCard["connection"]>), failing: true, lastTest: { at: "2026-12-04T10:00:00Z", ok: false, reason: "auth" as const } };
+    const [zoho] = resultTools(page(result("zoho_crm", "Zoho CRM", { oauthStart: true, state: "connected", connection: failing })));
+    expect(zoho).toMatchObject({ state: "needs_attention", reason: "signin_again", action: "connect", oauth: "zoho_crm" });
+    expect(resultTools(page({ ...sample("hubspot"), connection: failing }))[0]).toMatchObject({ state: "needs_attention", reason: "key_rejected", action: "reconnect", oauth: null });
+    const slow = { ...failing, lastTest: { at: "2026-12-04T10:00:00Z", ok: false, reason: "timeout" as const } };
+    expect(resultTools(page({ ...sample("hubspot"), connection: slow }))[0].reason).toBe("slow");
+  });
+  it("draws nothing for a switched-off part (null, not available, or empty)", () => {
+    expect(resultTools(null)).toEqual([]);
+    expect(resultTools({ ...SAMPLE_PAGE, available: false })).toEqual([]);
+    expect(resultTools({ ...SAMPLE_PAGE, items: [] })).toEqual([]);
+  });
+});
+
+describe("calendar tools: Google Calendar first, Calendly and Cal.com behind More tools, never Outlook", () => {
+  const base = { name: "", label: "", last4: "", bookingLink: "", shareLink: false, consentQuestion: "", writeEvents: false, blockBusy: false, health: "ok" as const, lastEventAt: null, lastSyncedAt: null, lastError: null, booked: 0, cancelled: 0, needsPerson: 0 };
+  const cal = (kind: "calendly" | "calcom" | "outlook", over: Partial<CalendarsPage["items"][number]> = {}): CalendarsPage["items"][number] => ({ ...base, kind, state: "not_connected", ...over });
+  it("Google Calendar has ONE Connect button until it is connected; a revoked permission says to sign in again; one that is not switched on is not drawn", () => {
+    expect(calendarTools(null, gcal())[0]).toMatchObject({ id: "google_calendar", mark: "google_calendar", state: "not_connected", action: "connect", oauth: "google_calendar", more: false });
+    expect(calendarTools(null, gcal({ connected: true, status: "connected" }))[0]).toMatchObject({ state: "connected", action: "change", oauth: null });
+    expect(calendarTools(null, gcal({ status: "needs_reconnect" }))[0]).toMatchObject({ state: "needs_attention", reason: "signin_again", action: "connect", oauth: "google_calendar" });
+    expect(calendarTools(null, gcal({ configured: false }))).toEqual([]);
+    expect(calendarTools(null, null)).toEqual([]);
+  });
+  it("Calendly and Cal.com are a row each, behind More tools; Outlook is never offered; one we are not registered with is not drawn", () => {
+    const tools = calendarTools({ needsPerson: [], items: [cal("calendly", { state: "connected" }), cal("calcom"), cal("outlook", { state: "connected", health: "needs_reconnect" })] });
+    expect(tools.map((t) => [t.id, t.state, t.more])).toEqual([["calendly", "connected", true], ["calcom", "not_connected", true]]);
+    expect(calendarTools({ needsPerson: [], items: [cal("calendly", { state: "needs_setup" })] })).toEqual([]);
+    expect(calendarTools({ needsPerson: [], items: [cal("calendly", { state: "connected", health: "needs_reconnect" })] })[0]).toMatchObject({ state: "needs_attention", reason: "signin_again" });
+  });
+  it("draws nothing for a switched-off part", () => {
+    expect(calendarTools(null)).toEqual([]);
+    expect(calendarTools({ items: [], needsPerson: [] })).toEqual([]);
+  });
+});
+
+describe("sections", () => {
+  it("keeps the order in, out, calendar and leaves out an empty one", () => {
+    expect(sections({ leads: [card("sheets")], results: null, calendars: null }).map((x) => x.group)).toEqual(["in"]);
+    expect(sections({ leads: [card("sheets")], results: page(sample("hubspot")), calendars: null, google: gcal() }).map((x) => x.group)).toEqual(["in", "out", "cal"]);
+    expect(sections({ leads: null, results: null, calendars: null })).toEqual([]);
+  });
+});
+
+describe("whenWords", () => {
+  const now = Date.parse("2026-12-04T12:00:00Z");
+  it("says it in the person's language", () => {
+    expect(whenWords("2026-12-04T10:00:00Z", "en", now)).toBe("2 hours ago");
+    expect(whenWords("2026-12-03T12:00:00Z", "en", now)).toBe("yesterday");
+    expect(whenWords("2026-12-04T10:00:00Z", "hi", now)).toMatch(/घंटे/);
+    expect(whenWords("2026-12-04T11:59:40Z", "en", now)).toBe("now");
+    expect(whenWords("not a date", "en", now)).toBe("");
+  });
+});
