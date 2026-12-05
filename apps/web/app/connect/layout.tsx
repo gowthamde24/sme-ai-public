@@ -14,8 +14,9 @@ export const metadata: Metadata = { robots: { index: false, follow: false }, ref
 export default async function ConnectLayout({ children }: { children: ReactNode }) {
   const jar = await cookies();
   return (
-    <V2Root ds theme={readTheme(jar.get(THEME_COOKIE)?.value)} lang={readLang(jar.get(LANG_COOKIE)?.value)} className="min-h-dvh bg-bg text-ink">
-      {children}
+    <V2Root ds jobs theme={readTheme(jar.get(THEME_COOKIE)?.value)} lang={readLang(jar.get(LANG_COOKIE)?.value)} className="min-h-dvh bg-bg text-ink">
+      {/* a flat page: the design's dot grid is only behind the landing; a solid layer covers it here (owner, 5 Dec 2026) */}
+      <div className="min-h-dvh bg-bg">{children}</div>
     </V2Root>
   );
 }

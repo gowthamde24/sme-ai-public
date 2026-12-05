@@ -22,9 +22,6 @@ Google Ads lead forms Not connected · People who fill your Google ad form. [Con
 {role=img label="IndiaMART"} I
 IndiaMART Not connected · Enquiries from IndiaMART. [Connect](/app/tenants/22222222-2222-2222-2222-222222222222/lead-sources?classic=1&card=indiamart label="Connect: IndiaMART")
 -
-{role=img label="JustDial, Sulekha and other portals"}
-JustDial, Sulekha and other portals Not connected · Enquiries from JustDial and other portals. [Connect](/app/tenants/22222222-2222-2222-2222-222222222222/lead-sources?classic=1&card=email_forward label="Connect: JustDial, Sulekha and other portals")
--
 {role=img label="Excel or CSV file"}
 Excel or CSV file Connected · No leads yet. [Change](/app/tenants/22222222-2222-2222-2222-222222222222/lead-sources?classic=1&card=files label="Change: Excel or CSV file")
 -
@@ -51,3 +48,8 @@ Calendly Connected · Bookings become leads and visits. [Change](/app/tenants/22
 -
 {role=img label="Cal.com"} C
 Cal.com Not connected · Bookings become leads and visits. [Connect](/app/tenants/22222222-2222-2222-2222-222222222222/connectors?classic=1 label="Connect: Cal.com")
+summary: More options (for technical users)
+These connect other systems by an address. Most shops do not need them.
+-
+{role=img label="JustDial, Sulekha and other portals"}
+JustDial, Sulekha and other portals Not connected · Enquiries from JustDial and other portals. [Have us set it up ( Opens WhatsApp with a message to us. )](/app/support/whatsapp?page=connectors&tool=portals) [Connect](/app/tenants/22222222-2222-2222-2222-222222222222/lead-sources?classic=1&card=email_forward label="Connect: JustDial, Sulekha and other portals")

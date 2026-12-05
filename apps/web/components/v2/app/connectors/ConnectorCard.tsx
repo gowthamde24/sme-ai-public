@@ -13,6 +13,9 @@ import { btnMain, btnQuiet, fieldInput, fieldLabel } from "../ui";
 import { makeT, type Words } from "../words";
 import type { ConnectorActions, Ok } from "./actions";
 
+/** The lead-pull block is its own chunk: only a connected card that can pull draws it, and it must not weigh on the first load of the Connectors page (route-JS ceiling). */
+const PullSwitch = React.lazy(() => import("./PullSwitch"));
+
 const when = (iso: string) => new Date(iso).toLocaleString("en-IN", { timeZone: "Asia/Kolkata", day: "numeric", month: "short", hour: "numeric", minute: "2-digit", hour12: true });
 const OTHER = "__other";
 
@@ -124,9 +127,15 @@ export function ConnectorCard({ card, words, events, actions, readOnly, open, on
               )}
               {conn ? (
                 <>
-                  {card.canPull ? <PullSwitch card={card} conn={conn} words={words} busy={busy || readOnly} actions={actions} run={run} setConn={setConn} /> : null}
-                  <EventsForm words={words} events={events} conn={conn} busy={busy || readOnly} onSave={(ev) => void run(() => actions.change(card.type, { events: ev }), (r) => { setConn(r.connection); setNote(t("crm.saved")); })} />
-                  <MappingTable card={card} conn={conn} words={words} busy={busy || readOnly} onSave={(m) => void run(() => actions.change(card.type, { mapping: m }), (r) => { setConn(r.connection); setNote(t("crm.saved")); })} />
+                  {card.canPull ? <React.Suspense fallback={null}><PullSwitch card={card} conn={conn} words={words} busy={busy || readOnly} actions={actions} run={run} setConn={setConn} /></React.Suspense> : null}
+                  {/* a long card pushed the pull switch far out of sight on a phone: when to send and which field goes where are folded under Advanced (owner, 5 Dec 2026) */}
+                  <details data-part="connector-advanced">
+                    <summary className="min-h-11 cursor-pointer py-2.5 text-[15px] font-semibold text-ink">{t("crm.adv.title")}</summary>
+                    <div className="mt-1 flex flex-col gap-4">
+                      <EventsForm words={words} events={events} conn={conn} busy={busy || readOnly} onSave={(ev) => void run(() => actions.change(card.type, { events: ev }), (r) => { setConn(r.connection); setNote(t("crm.saved")); })} />
+                      <MappingTable card={card} conn={conn} words={words} busy={busy || readOnly} onSave={(m) => void run(() => actions.change(card.type, { mapping: m }), (r) => { setConn(r.connection); setNote(t("crm.saved")); })} />
+                    </div>
+                  </details>
                   <Actions card={card} conn={conn} words={words} busy={busy || readOnly} actions={actions} run={run} setConn={setConn} setNote={setNote} />
                 </>
               ) : (
@@ -197,52 +206,6 @@ function OauthConnect({ card, conn, words, busy, start, onProblem }: { card: Car
       ) : null}
       <SignInStatus phase={signIn.phase} tool={tool} words={words} onCancel={signIn.cancel} tabGone={signIn.tabGone} />
     </div>
-  );
-}
-
-/**
- * "Also bring new leads from <tool>" (C1's lead pull; only a connected card whose API says `can_pull`, today Zoho): collapsed by default, ONE switch, one small tick for the last 30 days, the last read in one line, and ALWAYS the sentence
- * that these people arrive without permission to contact (the shop decides in Leads). The switch changes at the API (the second factor, said in plain words if it is missing); a closed word explains a failed read.
- */
-function PullSwitch({ card, conn, words, busy, actions, run, setConn }: { card: Card; conn: Connection; words: Words; busy: boolean; actions: ConnectorActions; run: <T>(go: () => Promise<Ok<T>>, done: (r: { ok: true } & T) => void) => Promise<void>; setConn: (c: Connection) => void }) {
-  const t = makeT(words);
-  const tool = SHORT[card.type] ?? card.label;
-  const pull = conn.pull;
-  const on = pull?.on === true;
-  const [back, setBack] = React.useState(false);
-  const problem = pull?.lastError ?? null;
-  const line = problem
-    ? t(problem === "auth" ? "crm.pull.err.auth" : problem === "rate_limited" ? "crm.pull.err.rate" : "crm.pull.err.other", { tool })
-    : pull?.lastAt
-      ? t("crm.pull.last", { when: when(pull.lastAt), n: pull.received })
-      : t("crm.pull.never");
-  return (
-    <details data-part="connector-pull" data-on={on ? "1" : "0"} className="border-t border-line pt-1">
-      <summary className="min-h-11 cursor-pointer py-2.5 text-[15px] font-semibold text-ink">
-        {t("crm.pull.title", { tool })} · <span className="text-muted">{on ? t("crm.pull.on") : t("crm.pull.off")}</span>
-      </summary>
-      <div className="mt-1 flex flex-col gap-2">
-        <label className="flex min-h-11 items-center gap-2 text-[15px] text-ink">
-          <input
-            type="checkbox"
-            role="switch"
-            checked={on}
-            disabled={busy}
-            onChange={(e) => void run(() => actions.pull(card.type, e.target.checked, e.target.checked && back ? 30 : undefined), (r) => setConn(r.connection))}
-            className="size-5"
-          />
-          {t("crm.pull.title", { tool })}
-        </label>
-        {!on ? (
-          <label className="flex min-h-11 items-center gap-2 text-[15px] text-ink">
-            <input type="checkbox" checked={back} disabled={busy} onChange={(e) => setBack(e.target.checked)} className="size-5" />
-            {t("crm.pull.back")}
-          </label>
-        ) : null}
-        <p className="m-0 text-[15px] text-ink">{t("crm.pull.note")}</p>
-        {on ? <p className="m-0 text-sm text-muted" data-part="pull-last">{line}</p> : null}
-      </div>
-    </details>
   );
 }
 
@@ -348,8 +311,8 @@ function MappingTable({ card, conn, words, busy, onSave }: { card: Card; conn: C
     <div data-part="connector-mapping">
       <h3 className="m-0 text-[15px] font-semibold text-ink">{t("crm.map.title")}</h3>
       <div className="mt-2 overflow-x-auto">
-        <table className="w-full border-collapse text-left text-[15px]">
-          <thead>
+        <table className="block w-full border-collapse text-left text-[15px] sm:table">
+          <thead className="sr-only sm:table-header-group">
             <tr>
               <th scope="col" className="border-b border-line px-2 py-2 text-[14px] font-semibold text-muted">
                 {t("crm.map.ours")}
@@ -359,21 +322,21 @@ function MappingTable({ card, conn, words, busy, onSave }: { card: Card; conn: C
               </th>
             </tr>
           </thead>
-          <tbody>
+          <tbody className="block sm:table-row-group">
             {card.ourFields.map((f) => {
               const value = map[f.key] ?? "";
               const other = typing[f.key] === true || selectValue(value) === OTHER;
               const id = `${card.type}-map-${f.key}`;
               return (
-                <tr key={f.key}>
-                  <th scope="row" className="border-b border-line px-2 py-2 align-top text-[15px] font-normal text-ink">
+                <tr key={f.key} className="block border-b border-line py-1 sm:table-row sm:border-0 sm:py-0">
+                  <th scope="row" className="block px-2 pb-0 pt-2 text-left align-top text-[15px] font-normal text-ink sm:table-cell sm:border-b sm:border-line sm:py-2">
                     <label htmlFor={id}>{t(`crm.field.${f.key}` as "crm.field.name")}</label>
                   </th>
-                  <td className="border-b border-line px-2 py-2 align-top">
+                  <td className="block px-2 pb-2 pt-1 align-top sm:table-cell sm:border-b sm:border-line sm:py-2">
                     <select
                       id={id}
                       lang="en"
-                      className={fieldInput}
+                      className={`${fieldInput} w-full`}
                       value={other ? OTHER : selectValue(value)}
                       onChange={(e) => {
                         const v = e.target.value;

@@ -1,8 +1,8 @@
-import { Contact, FileSpreadsheet, Globe, Mail, PhoneMissed, type LucideIcon } from "lucide-react";
+import { Contact, FileSpreadsheet, Globe, Link2, Mail, PhoneMissed, type LucideIcon } from "lucide-react";
 
 import { markOf, type Mark } from "@/lib/connectors/tool-marks";
 
-const ICONS: Record<Extract<Mark, { kind: "icon" }>["name"], LucideIcon> = { globe: Globe, file: FileSpreadsheet, mail: Mail, missed: PhoneMissed, contact: Contact };
+const ICONS: Record<Extract<Mark, { kind: "icon" }>["name"], LucideIcon> = { globe: Globe, file: FileSpreadsheet, mail: Mail, missed: PhoneMissed, contact: Contact, link: Link2 };
 
 /**
  * The picture of one tool: a square tile (40 px, the same corners for all), the tool's mark in the middle in the text colour, so it reads the same in light and dark. The mark comes from the app's own files (lib/connectors/marks.ts);
