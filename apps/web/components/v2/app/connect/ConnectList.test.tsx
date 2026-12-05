@@ -17,7 +17,7 @@ const words = Object.fromEntries(Object.entries(appDict("en") as Record<string, 
 const tool = (over: Partial<Tool>): Tool => ({ id: "sheet", group: "in", mark: "sheets", nameKey: "sheet", label: null, state: "not_connected", received7d: null, lastAt: null, reason: null, problemText: null, factKey: "sheet.none", steps: true, action: "setup", href: "/lead-sources/sheet", oauth: null, variants: [], more: false, technical: false, ...over });
 const NOW = Date.parse("2026-12-04T12:00:00Z");
 const base = "/app/tenants/t1";
-const view = (sections: Sections, failed: ("in" | "out" | "cal")[] = [], start?: StartTool) => render(<ConnectList words={words} lang="en" base={base} sections={sections} failed={failed} now={NOW} start={start} />);
+const view = (sections: Sections, failed: ("in" | "out" | "cal")[] = [], start?: StartTool, startCalendar?: () => ReturnType<StartTool>) => render(<ConnectList words={words} lang="en" base={base} sections={sections} failed={failed} now={NOW} start={start} startCalendar={startCalendar} />);
 const row = (id: string) => document.querySelector(`[data-tool="${id}"]`) as HTMLElement;
 
 describe("ConnectList: one row for each tool, its own mark, its state in one phrase, ONE button", () => {
@@ -120,12 +120,15 @@ describe("ConnectList: a tool you sign in to has ONE Connect button that starts 
     await waitFor(() => expect(start).toHaveBeenLastCalledWith("hubspot", "eu"));
   });
   it("a refusal is said in one plain sentence under the button: the second step for a CRM, Google's own words for the calendar; the browser stays", async () => {
-    const start = vi.fn(async (t: string) => ({ ok: false as const, error: t === "google_calendar" ? "gcal:needs_reconnect" : "crm:mfa" }));
-    view([{ group: "out", tools: [zoho] }, { group: "cal", tools: [tool({ id: "google_calendar", group: "cal", mark: "google_calendar", nameKey: "google_calendar", factKey: "google_calendar.none", steps: false, action: "connect", oauth: "google_calendar" })] }], [], start);
+    const start = vi.fn(async () => ({ ok: false as const, error: "crm:mfa" }));
+    const startCalendar = vi.fn(async () => ({ ok: false as const, error: "gcal:needs_reconnect" }));
+    view([{ group: "out", tools: [zoho] }, { group: "cal", tools: [tool({ id: "google_calendar", group: "cal", mark: "google_calendar", nameKey: "google_calendar", factKey: "google_calendar.none", steps: false, action: "connect", oauth: "google_calendar" })] }], [], start, startCalendar);
     fireEvent.click(within(row("out-zoho_crm")).getByRole("button"));
     expect(await within(row("out-zoho_crm")).findByRole("alert")).toHaveTextContent("Confirm your sign-in code first, then try again.");
     fireEvent.click(within(row("google_calendar")).getByRole("button"));
     expect(await within(row("google_calendar")).findByRole("alert")).toHaveTextContent("Google no longer accepts the permission. Press Connect again.");
+    expect(startCalendar).toHaveBeenCalledTimes(1);
+    expect(start).not.toHaveBeenCalledWith("google_calendar", expect.anything()); // the calendar has its own action: the CRM one is never asked about it
     expect(assign).not.toHaveBeenCalled();
     expect(tab.close).toHaveBeenCalled(); // the blank tab opened for the sign-in is closed when the start is refused
   });

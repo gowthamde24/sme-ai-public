@@ -8,7 +8,7 @@ import { ApiAuthError, fetchTenant } from "@/lib/api/client";
 import { isCanonicalUuid } from "@/lib/api/crm";
 import { escalate } from "@/lib/api/failure";
 import { requireUser } from "@/lib/auth/session";
-import { resumeSheetAction, startToolAction } from "@/app/app/tenants/[tenantId]/connect-oauth-actions";
+import { resumeSheetAction, startCalendarSignInAction, startCrmSignInAction } from "@/app/app/tenants/[tenantId]/connect-oauth-actions";
 import { sendSetupRequestAction } from "@/app/app/tenants/[tenantId]/support-request-actions";
 import { listSheetLinks } from "@/lib/api/lead-imports";
 import { getShareAddress } from "@/lib/api/sheet-share";
@@ -62,7 +62,7 @@ export async function ConnectPage({ tenantId }: { tenantId: string }) {
   return (
     <main className={pageMain} lang={lang}>
       <PageTop title={words["cx.title"] ?? ""} sub={words["cx.sub"]} />
-      <ConnectList words={words} lang={lang} base={`/app/tenants/${tenantId}`} sections={loaded.sections} failed={loaded.failed} start={startToolAction.bind(null, tenantId)} setup={setup} sheetFix={sheetFix} />
+      <ConnectList words={words} lang={lang} base={`/app/tenants/${tenantId}`} sections={loaded.sections} failed={loaded.failed} start={startCrmSignInAction.bind(null, tenantId)} startCalendar={startCalendarSignInAction.bind(null, tenantId)} setup={setup} sheetFix={sheetFix} />
     </main>
   );
 }
