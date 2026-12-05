@@ -6,6 +6,8 @@ from __future__ import annotations
 
 import html
 import re
+import time
+from collections.abc import Callable
 
 from app.crm_push.adapters.base import (
     Adapter,
@@ -19,6 +21,8 @@ from app.crm_push.adapters.base import (
     first_num,
 )
 from app.crm_push.fields import Record, has_note, mapped_fields, note_text
+from app.crm_push.oauth_tokens import pipedrive_access, pipedrive_base
+from app.crm_push.pasted import first_label_under
 from app.crm_push.transport import Http
 
 _DOMAIN = re.compile(r"[a-z0-9][a-z0-9-]{0,60}")
@@ -26,10 +30,11 @@ _PLAIN = frozenset({"name", "phone", "email"})   # the person's own fields; anyt
 
 
 class Pipedrive(Adapter):
+    oauth_variants: tuple[str, ...] = ()
     spec = Spec(
         key="pipedrive", label="Pipedrive", kind="key",
         credentials=(Setting("api_token", "API token", secret=True, help="Pipedrive: your name, Personal preferences, API."),),
-        settings=(Setting("domain", "Company domain", help="The first part of your Pipedrive address.", example="mycompany"),),
+        settings=(Setting("domain", "Company domain", help="Paste the address of your Pipedrive (or just the first word of it).", example="mycompany.pipedrive.com"),),
         targets=(("name", "Name"), ("phone", "Phone"), ("email", "Email")),
         default_mapping=default_note_mapping({"name": "name", "phone": "phone", "email": "email", "source": ""}),
         docs=("https://pipedrive.readme.io/docs/core-api-concepts-authentication", "https://developers.pipedrive.com/docs/api/v1/Persons", "https://developers.pipedrive.com/docs/api/v1/Notes", "https://developers.pipedrive.com/docs/api/v1/Users"),
@@ -37,7 +42,31 @@ class Pipedrive(Adapter):
         setup_steps=("In Pipedrive open your name, Personal preferences, API, and copy your personal API token.", "Your company domain is the first part of your Pipedrive address, before .pipedrive.com."),
     )
 
+    def __init__(self, client_id: str | None = None, client_secret: str | None = None, *, clock: Callable[[], float] = time.monotonic) -> None:
+        self._id, self._secret, self._clock = client_id, client_secret, clock
+
+    @property
+    def oauth_ready(self) -> bool:
+        """The sign-in way exists only once Stack19's own Pipedrive app is registered and its client is configured; the token way stays whatever happens."""
+        return bool(self._id and self._secret)
+
+    def _headers_base(self, http: Http, creds: dict[str, str], config: dict[str, str]) -> tuple[dict[str, str], str] | Outcome:
+        """The token way: the stored token and the company's own address. The sign-in way (a refresh token is stored): an access token asked for when needed and the address Pipedrive named."""
+        if creds.get("refresh_token"):
+            token = pipedrive_access(http, self._id, self._secret, creds, self._clock)
+            base = pipedrive_base(creds)
+            if isinstance(token, Outcome) or base is None:
+                return token if isinstance(token, Outcome) else Outcome(False, "config")
+            return {"Authorization": f"Bearer {token}"}, base
+        return self._h(creds), self._base(config)
+
+    def tidy_settings(self, config: dict[str, str]) -> dict[str, str]:
+        label = first_label_under(config.get("domain", ""), "pipedrive.com")   # a pasted Pipedrive address gives the company name
+        return {**config, "domain": label.lower()} if label else config
+
     def check(self, creds: dict[str, str], config: dict[str, str]) -> str | None:
+        if creds.get("refresh_token"):   # the sign-in way names the company's address itself: no domain setting
+            return None if pipedrive_base(creds) is not None else "config"
         return None if _DOMAIN.fullmatch(config.get("domain", "")) else "config"
 
     @staticmethod
@@ -49,13 +78,19 @@ class Pipedrive(Adapter):
         return f"https://{config['domain']}.pipedrive.com/api"
 
     def test(self, http: Http, creds: dict[str, str], config: dict[str, str], mapping: dict[str, str]) -> Outcome:
-        a = http.request("GET", f"{self._base(config)}/v1/users/me", headers=self._h(creds))
+        hb = self._headers_base(http, creds, config)
+        if isinstance(hb, Outcome):
+            return hb
+        a = http.request("GET", f"{hb[1]}/v1/users/me", headers=hb[0])
         return done("skipped", a.status) if a.ok else failed(a)
 
     def push(self, http: Http, creds: dict[str, str], config: dict[str, str], mapping: dict[str, str], rec: Record) -> Outcome:
         if not rec.phone and not rec.email:
             return done("skipped")
-        base, h = self._base(config), self._h(creds)
+        hb = self._headers_base(http, creds, config)
+        if isinstance(hb, Outcome):
+            return hb
+        h, base = hb
         fields = mapped_fields(rec, mapping)
         body: dict[str, object] = {}
         if "name" in fields:

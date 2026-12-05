@@ -36,6 +36,7 @@ from app.integrations import importer
 from app.integrations import mapping as mapping_mod
 from app.integrations.repository import IntegrationsRepository
 from app.integrations.sheet import MAX_UPLOAD_BYTES, PART_ROWS, Grid, SheetRefused, load_grid
+from app.leads.models import without_live_sources
 from app.leads.routes import commit_import_batch
 from app.suppression import service as suppression
 from app.tenancy.models import Role
@@ -192,7 +193,7 @@ def _customer_preview(runtime: Runtime, ctx: TenantContext, job_id: uuid.UUID, p
     by_row: dict[int, Any] = {}
     # parts of 500 (job CK): the database takes at most 500 rows per call. A row that repeats a row of an EARLIER part is only found when the parts run for real (it then shows as a duplicate)
     for index, start, part in _parts(prepared.rows):
-        report = runtime.leads.import_leads(ctx.principal.token, ctx.tenant.id, _part_id(job_id, index), part, dry_run=True, label=None)
+        report = runtime.leads.import_leads(ctx.principal.token, ctx.tenant.id, _part_id(job_id, index), without_live_sources(part), dry_run=True, label=None)
         by_row.update({start + o.row: o for o in report.rows})
     for n, (row, line, note) in enumerate(zip(prepared.rows, prepared.lines, prepared.notes, strict=True), start=1):
         out = by_row.get(n)
@@ -356,6 +357,18 @@ def _run_customers(runtime: Runtime, ctx: TenantContext, jid: uuid.UUID, prepare
     return totals, result_rows
 
 
+def _guardian_keys(runtime: Runtime, rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """The rows with the guardian's "do not contact" keys added (recorded by the database in the same step that creates the guardian, migration 997800); no key ring: the rows as they are."""
+    ring = runtime.key_ring
+    if ring is None or runtime.suppression is None:
+        return rows
+    out: list[dict[str, Any]] = []
+    for row in rows:
+        keys, also = ring.keys_of(None, row.get("guardian_phone"))
+        out.append({**row, "guardian_keys": keys, "guardian_also": also} if ring.has_keys(keys) else row)
+    return out
+
+
 def _run_students(runtime: Runtime, ctx: TenantContext, jid: uuid.UUID, prepared: importer.Prepared) -> tuple[dict[str, int], list[dict[str, Any]]]:
     """Parts of 500, each its own transaction with its own derived batch id (a retry repeats no part). The guardians a part MADE get their suppression keys (ADR 0020), as for every import; a failure while
     keying never fails the import."""
@@ -363,7 +376,7 @@ def _run_students(runtime: Runtime, ctx: TenantContext, jid: uuid.UUID, prepared
     totals = {"created": 0, "skipped_duplicate": 0, "rejected": 0, "contacts_created": 0}
     result_rows: list[dict[str, Any]] = []
     for index, start, part in _parts(prepared.rows):
-        report = edu.students_import(ctx.principal.token, ctx.tenant.id, _part_id(jid, index), part)
+        report = edu.students_import(ctx.principal.token, ctx.tenant.id, _part_id(jid, index), _guardian_keys(runtime, part))
         for key in ("created", "skipped_duplicate", "rejected"):
             totals[key] += int((report.get("counts") or {}).get(key, 0))
         for out in report.get("rows") or []:
@@ -392,6 +405,22 @@ def _run_stock(runtime: Runtime, ctx: TenantContext, jid: uuid.UUID, prepared: i
 @router.get("/jobs")
 def jobs(ctx: AdminPlus, runtime: RuntimeDep, limit: int = Query(default=20, ge=1, le=100)) -> dict[str, Any]:
     return {"jobs": _repo(runtime).job_list(ctx.principal.token, ctx.tenant.id, limit)}
+
+
+@router.post("/{job_id}/undo")
+def undo_customers_job(job_id: str, ctx: AdminPlus, runtime: RuntimeDep) -> dict[str, Any]:
+    """Undo a finished import of CUSTOMERS: the people it created that nobody has worked on since are archived, the rest stays (counted). Owner or Admin. A second call changes nothing. Stock and student
+    files are not undone here (they change or add other things)."""
+    jid = _job_id(job_id)
+    try:
+        found = _repo(runtime).job_get(ctx.principal.token, ctx.tenant.id, jid)
+    except InvalidReferenceError:
+        raise not_found() from None
+    if found.get("kind") != "customers" or found.get("status") != "completed":
+        raise ApiError(409, "import_not_undoable", "Only a finished import of customers can be undone here.")
+    usable = int((found.get("counts") or {}).get("usable") or 0)
+    parts = max(1, -(-usable // PART_ROWS))
+    return runtime.leads.import_batches_undo(ctx.principal.token, ctx.tenant.id, [_part_id(jid, i) for i in range(parts)])
 
 
 @router.get("/jobs/{job_id}")

@@ -192,3 +192,82 @@ def test_staging_sh_reads_its_api_settings_from_the_files_and_no_script_replaces
     assert 'API_SETTINGS_DIR="deploy/settings/staging"' in text
     for old in ("TELEPHONY_INBOUND", "LIVE_MODE", "(?<![A-Z_])EXTRA_ENV", "can_read"):
         assert not re.search(old, text), f"{old}: the shell composition of API settings is gone"
+
+
+def test_staging_sh_hands_the_connector_flags_to_the_worker_only_when_its_own_switch_is_one() -> None:
+    """The 30 Nov gap: CRM_PUSH and INDIAMART_PULL never reached the worker, so a Test worked and nothing was delivered. Each flag is added only inside its own `[ "${WORKER_<FLAG>:-0}" = 1 ]` line."""
+    lines = [line.strip() for line in (DEPLOY / "staging.sh").read_text().splitlines() if not line.lstrip().startswith("#")]
+    for flag in ("CRM_PUSH", "INDIAMART_PULL", "WEBHOOKS_OUT", "CALENDAR_IN"):
+        mine = [line for line in lines if f",{flag}=on" in line]
+        assert len(mine) == 1, flag
+        assert mine[0].startswith(f'if [ "${{WORKER_{flag}:-0}}" = 1 ]; then'), flag
+
+
+def test_staging_sh_gives_the_worker_the_sheets_key_only_behind_its_own_switch_and_names_the_secret_not_a_value() -> None:
+    """Connectors v2: results into a sheet and the private lead sheet sync both run in the WORKER, which needs the key of our service account. Only inside WORKER_GOOGLE_SHEETS=1, and only the secret's NAME."""
+    lines = [line.strip() for line in (DEPLOY / "staging.sh").read_text().splitlines() if not line.lstrip().startswith("#")]
+    mine = [line for line in lines if "GOOGLE_SHEETS_SERVICE_ACCOUNT_KEY=" in line]
+    assert mine == ['WORKER_AR_SECRETS="$WORKER_AR_SECRETS,GOOGLE_SHEETS_SERVICE_ACCOUNT_KEY=sme-google-sheets-sa-key:latest"']
+    assert lines[lines.index(mine[0]) - 1] == 'if [ "${WORKER_GOOGLE_SHEETS:-0}" = 1 ]; then'
+    for env in ("staging", "production"):
+        for name in ("api.env", "worker.env", "api.secrets"):
+            text = (DEPLOY / "settings" / env / name).read_text()
+            declared = [line for line in text.splitlines() if line.startswith("GOOGLE_SHEETS_SERVICE_ACCOUNT_KEY=")]
+            # the owner made the key on STAGING (5 Dec 2026): only the staging API's secret list names it (the secret's NAME, never a value); production waits for its own key
+            expected = ["GOOGLE_SHEETS_SERVICE_ACCOUNT_KEY=sme-google-sheets-sa-key"] if (env, name) == ("staging", "api.secrets") else []
+            assert declared == expected, f"{env}/{name}"
+
+
+def test_production_sh_gives_the_worker_webhooks_only_behind_its_own_switch_and_never_runs_the_iam_grant() -> None:
+    """Webhooks send real lead and call data off the platform: off unless PROD_WORKER_WEBHOOKS_OUT=1; the switch adds WEBHOOKS_OUT with the workspace secret store, and the IAM grant is only PRINTED."""
+    lines = [line.strip() for line in (DEPLOY / "production.sh").read_text().splitlines() if not line.lstrip().startswith("#")]
+    mine = [line for line in lines if ",WEBHOOKS_OUT=on" in line]
+    assert len(mine) == 1 and mine[0].startswith('W_ENV="$W_ENV,WEBHOOKS_OUT=on,WORKSPACE_SECRETS=gcp,WORKSPACE_SECRETS_PROJECT=$PROJECT_ID"')
+    at = lines.index(mine[0])
+    assert 'PROD_WORKER_WEBHOOKS_OUT:-0}" = 1' in lines[at - 1], "only inside its own switch"
+    assert lines[at + 1].startswith('echo "NEEDS (IAM;'), "the grant is printed for the owner, not run"
+    assert not any("WEBHOOKS_OUT" in line for line in (DEPLOY / "settings" / "production" / "worker.env").read_text().splitlines() if not line.startswith("#")), "production declares no webhooks"
+    assert not any(line.startswith("WEBHOOKS_OUT=") for line in (DEPLOY / "settings" / "production" / "api.env").read_text().splitlines()), "nor does the production API"
+
+
+def test_the_google_oauth_client_is_declared_for_the_staging_api_only_and_only_by_the_secrets_name() -> None:
+    """The owner made the OAuth client on STAGING (5 Dec 2026): the staging API names its two secrets (never a value); production waits for its own client."""
+    staging = [line for line in (DEPLOY / "settings" / "staging" / "api.secrets").read_text().splitlines() if line.startswith("GOOGLE_OAUTH_")]
+    assert staging == ["GOOGLE_OAUTH_CLIENT_ID=sme-google-oauth-client-id", "GOOGLE_OAUTH_CLIENT_SECRET=sme-google-oauth-client-secret"]
+    for name in ("api.env", "worker.env", "api.secrets"):
+        assert not [line for line in (DEPLOY / "settings" / "production" / name).read_text().splitlines() if line.startswith("GOOGLE_OAUTH_")], name
+    assert not [line for line in (DEPLOY / "settings" / "staging" / "api.env").read_text().splitlines() if line.startswith("GOOGLE_OAUTH_")]
+
+
+def test_the_zoho_app_is_declared_for_the_staging_api_by_secret_names_and_the_worker_gets_it_only_behind_its_own_switch() -> None:
+    """The app WE registered with Zoho (5 Dec 2026, staging): the API names its two secrets; the worker receives them only inside WORKER_CRM_OAUTH; production has neither."""
+    staging = [line for line in (DEPLOY / "settings" / "staging" / "api.secrets").read_text().splitlines() if line.startswith("CRM_PUSH_ZOHO_")]
+    assert staging == ["CRM_PUSH_ZOHO_CLIENT_ID=sme-zoho-oauth-client-id", "CRM_PUSH_ZOHO_CLIENT_SECRET=sme-zoho-oauth-client-secret"]
+    for name in ("api.env", "worker.env", "api.secrets"):
+        assert not [line for line in (DEPLOY / "settings" / "production" / name).read_text().splitlines() if line.startswith(("CRM_PUSH_ZOHO_", "CRM_PUSH_SALESFORCE_", "MICROSOFT_OAUTH_"))], name
+    lines = [line.strip() for line in (DEPLOY / "staging.sh").read_text().splitlines() if not line.lstrip().startswith("#")]
+    zoho = [line for line in lines if "CRM_PUSH_ZOHO_CLIENT_ID=" in line]
+    assert len(zoho) == 1 and zoho[0].startswith('case ",${WORKER_CRM_OAUTH:-},"') and "sme-zoho-oauth-client-id:latest" in zoho[0]
+
+
+def test_the_salesforce_app_is_declared_for_the_staging_api_by_secret_names_and_the_worker_gets_it_only_behind_its_own_switch() -> None:
+    lines = [line.strip() for line in (DEPLOY / "staging.sh").read_text().splitlines() if not line.lstrip().startswith("#")]
+    staging = [line for line in (DEPLOY / "settings" / "staging" / "api.secrets").read_text().splitlines() if line.startswith("CRM_PUSH_SALESFORCE_")]
+    assert staging == ["CRM_PUSH_SALESFORCE_CLIENT_ID=sme-salesforce-oauth-client-id", "CRM_PUSH_SALESFORCE_CLIENT_SECRET=sme-salesforce-oauth-client-secret"]
+    for name in ("api.env", "worker.env", "api.secrets"):
+        assert not [line for line in (DEPLOY / "settings" / "production" / name).read_text().splitlines() if line.startswith("CRM_PUSH_SALESFORCE_")], name
+    sf = [line for line in lines if "CRM_PUSH_SALESFORCE_CLIENT_ID=" in line]
+    assert len(sf) == 1 and sf[0].startswith('case ",${WORKER_CRM_OAUTH:-},"') and "*,salesforce,*" in sf[0] and "sme-salesforce-oauth-client-id:latest" in sf[0]
+
+
+def test_the_hubspot_and_pipedrive_apps_are_declared_for_the_staging_api_by_secret_names_and_the_worker_gets_them_only_behind_their_switches() -> None:
+    lines = [line.strip() for line in (DEPLOY / "staging.sh").read_text().splitlines() if not line.lstrip().startswith("#")]
+    declared = [line for line in (DEPLOY / "settings" / "staging" / "api.secrets").read_text().splitlines() if line.startswith(("CRM_PUSH_HUBSPOT_", "CRM_PUSH_PIPEDRIVE_"))]
+    assert declared == ["CRM_PUSH_HUBSPOT_CLIENT_ID=sme-hubspot-oauth-client-id", "CRM_PUSH_HUBSPOT_CLIENT_SECRET=sme-hubspot-oauth-client-secret",
+                        "CRM_PUSH_PIPEDRIVE_CLIENT_ID=sme-pipedrive-oauth-client-id", "CRM_PUSH_PIPEDRIVE_CLIENT_SECRET=sme-pipedrive-oauth-client-secret"]
+    for name in ("api.env", "worker.env", "api.secrets"):
+        assert not [line for line in (DEPLOY / "settings" / "production" / name).read_text().splitlines() if line.startswith(("CRM_PUSH_HUBSPOT_", "CRM_PUSH_PIPEDRIVE_"))], name
+    for word, secret in (("hubspot", "sme-hubspot-oauth-client-id:latest"), ("pipedrive", "sme-pipedrive-oauth-client-id:latest")):
+        mine = [line for line in lines if f"CRM_PUSH_{word.upper()}_CLIENT_ID=" in line]
+        assert len(mine) == 1 and mine[0].startswith('case ",${WORKER_CRM_OAUTH:-},"') and f"*,{word},*" in mine[0] and secret in mine[0], word
+

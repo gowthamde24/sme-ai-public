@@ -17,6 +17,7 @@ from app.crm_push.adapters.base import (
     host_ok,
 )
 from app.crm_push.fields import Record, has_note, mapped_fields, note_text, phone_ten, split_name
+from app.crm_push.pasted import host_of
 from app.crm_push.transport import Http
 from app.webhooks_out import ssrf
 
@@ -27,13 +28,17 @@ class Freshsales(Adapter):
     spec = Spec(
         key="freshsales", label="Freshsales", kind="key",
         credentials=(Setting("api_key", "API key", secret=True, help="Freshsales: your picture, Profile settings, API settings."),),
-        settings=(Setting("host", "Account address", help="The address shown next to your key, for example mycompany.myfreshworks.com.", example="mycompany.myfreshworks.com"),),
+        settings=(Setting("host", "Account address", help="Paste the address of your Freshsales (for example mycompany.myfreshworks.com).", example="mycompany.myfreshworks.com"),),
         targets=(("first_name", "First name"), ("last_name", "Last name"), ("mobile_number", "Mobile number"), ("email", "Email"), ("job_title", "Job title")),
         default_mapping=default_note_mapping({"name": "first_name", "phone": "mobile_number", "email": "email", "source": ""}),
         docs=("https://developers.freshworks.com/crm/api/",),
         verify=("the host form of older accounts (freshsales.io)", "the shape of the emails list on upsert (a plain email is sent)", "the answer's id (contact.id or id)", "matching by phone (upsert by mobile_number)"),
         setup_steps=("In Freshsales open your picture, Profile settings, API settings.", "Copy the API key and the account address shown there."),
     )
+
+    def tidy_settings(self, config: dict[str, str]) -> dict[str, str]:
+        host = host_of(config.get("host", ""))   # a pasted page of the account gives its address
+        return {**config, "host": host} if host else config
 
     def check(self, creds: dict[str, str], config: dict[str, str]) -> str | None:
         host = config.get("host", "").strip().lower().removeprefix("https://").rstrip("/")

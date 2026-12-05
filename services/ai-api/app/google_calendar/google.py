@@ -6,7 +6,7 @@ SCOPES (docs-private/plans/google-oauth-verification.md, checked against Google'
                                                         narrower and is also accepted by these methods: switching is this line plus the consent screen, if Google's review asks for it.)
   * https://www.googleapis.com/auth/calendar.freebusy  freebusy.query: busy/free times only, no titles, no attendees. freebusy.query does NOT accept calendar.events, so it is the one extra scope.
                                                         `calendar.events.freebusy` (availability of every calendar the user can see) and `calendar.readonly` (all event contents) are both wider.
-No calendarlist scope: v1 writes to and reads the PRIMARY calendar only (no calendar picker). No openid/email scope: the account's address is the organizer Google names on the first event we write.
+No calendarlist scope: events and busy times of the PRIMARY calendar by default, or of the calendar the Owner typed the id of (connectors v2: `calendar=`; the two permissions work on any calendar the person can reach, so no extra permission is asked). No openid/email scope: the account's address is the organizer Google names on the first event we write.
 
 Nothing from Google is logged: an error is a closed code word (GoogleError.code), never Google's text, a token or a body."""
 
@@ -63,12 +63,12 @@ class GoogleApi(Protocol):
     def exchange_code(self, code: str, code_verifier: str, redirect_uri: str) -> TokenGrant: ...
     def access_token(self, refresh_token: str) -> str: ...
     def revoke(self, token: str) -> None: ...
-    def get_event(self, access: str, event_id: str) -> dict[str, Any] | None: ...
-    def insert_event(self, access: str, event_id: str, body: dict[str, Any]) -> dict[str, Any]: ...
-    def patch_event(self, access: str, event_id: str, body: dict[str, Any]) -> dict[str, Any]: ...
-    def delete_event(self, access: str, event_id: str) -> None: ...
-    def freebusy(self, access: str, time_min: dt.datetime, time_max: dt.datetime) -> list[tuple[dt.datetime, dt.datetime]]: ...
-    def watch(self, access: str, channel_id: str, token: str, address: str, ttl_s: int) -> Channel: ...
+    def get_event(self, access: str, event_id: str, calendar: str = PRIMARY) -> dict[str, Any] | None: ...
+    def insert_event(self, access: str, event_id: str, body: dict[str, Any], calendar: str = PRIMARY) -> dict[str, Any]: ...
+    def patch_event(self, access: str, event_id: str, body: dict[str, Any], calendar: str = PRIMARY) -> dict[str, Any]: ...
+    def delete_event(self, access: str, event_id: str, calendar: str = PRIMARY) -> None: ...
+    def freebusy(self, access: str, time_min: dt.datetime, time_max: dt.datetime, calendar: str = PRIMARY) -> list[tuple[dt.datetime, dt.datetime]]: ...
+    def watch(self, access: str, channel_id: str, token: str, address: str, ttl_s: int, calendar: str = PRIMARY) -> Channel: ...
     def stop_channel(self, access: str, channel_id: str, resource_id: str) -> None: ...
 
 
@@ -187,39 +187,47 @@ class HttpGoogle:
             if exc.code not in ("bad_response", "revoked"):   # 400 invalid_token: it was revoked already
                 raise
 
-    def _event_url(self, event_id: str) -> str:
-        return f"{API}/calendars/{PRIMARY}/events/{urllib.parse.quote(event_id, safe='')}"
+    @staticmethod
+    def _calendar(calendar: str) -> str:
+        return urllib.parse.quote(calendar, safe="")   # an id looks like an e-mail address: the @ is sent as %40
 
-    def get_event(self, access: str, event_id: str) -> dict[str, Any] | None:
+    def _event_url(self, event_id: str, calendar: str = PRIMARY) -> str:
+        return f"{API}/calendars/{self._calendar(calendar)}/events/{urllib.parse.quote(event_id, safe='')}"
+
+    def get_event(self, access: str, event_id: str, calendar: str = PRIMARY) -> dict[str, Any] | None:
         try:
-            r = self._send("GET", self._event_url(event_id), access=access, params={"fields": OWN_EVENT_FIELDS})
+            r = self._send("GET", self._event_url(event_id, calendar), access=access, params={"fields": OWN_EVENT_FIELDS})
         except GoogleError as exc:
             if exc.code == "not_found":
                 return None
             raise
         return self._json(r)
 
-    def insert_event(self, access: str, event_id: str, body: dict[str, Any]) -> dict[str, Any]:
-        r = self._send("POST", f"{API}/calendars/{PRIMARY}/events", access=access, params={"sendUpdates": "none", "fields": OWN_EVENT_FIELDS}, json={**body, "id": event_id})
+    def insert_event(self, access: str, event_id: str, body: dict[str, Any], calendar: str = PRIMARY) -> dict[str, Any]:
+        r = self._send("POST", f"{API}/calendars/{self._calendar(calendar)}/events", access=access, params={"sendUpdates": "none", "fields": OWN_EVENT_FIELDS}, json={**body, "id": event_id})
         return self._json(r)
 
-    def patch_event(self, access: str, event_id: str, body: dict[str, Any]) -> dict[str, Any]:
-        r = self._send("PATCH", self._event_url(event_id), access=access, params={"sendUpdates": "none", "fields": OWN_EVENT_FIELDS}, json=body)
+    def patch_event(self, access: str, event_id: str, body: dict[str, Any], calendar: str = PRIMARY) -> dict[str, Any]:
+        r = self._send("PATCH", self._event_url(event_id, calendar), access=access, params={"sendUpdates": "none", "fields": OWN_EVENT_FIELDS}, json=body)
         return self._json(r)
 
-    def delete_event(self, access: str, event_id: str) -> None:
+    def delete_event(self, access: str, event_id: str, calendar: str = PRIMARY) -> None:
         try:
-            self._send("DELETE", self._event_url(event_id), access=access, params={"sendUpdates": "none"})
+            self._send("DELETE", self._event_url(event_id, calendar), access=access, params={"sendUpdates": "none"})
         except GoogleError as exc:
             if exc.code != "not_found":   # gone already (410 or 404): the same result
                 raise
 
-    def freebusy(self, access: str, time_min: dt.datetime, time_max: dt.datetime) -> list[tuple[dt.datetime, dt.datetime]]:
-        r = self._send("POST", f"{API}/freeBusy", access=access, json={"timeMin": rfc3339(time_min), "timeMax": rfc3339(time_max), "items": [{"id": PRIMARY}]})
+    def freebusy(self, access: str, time_min: dt.datetime, time_max: dt.datetime, calendar: str = PRIMARY) -> list[tuple[dt.datetime, dt.datetime]]:
+        r = self._send("POST", f"{API}/freeBusy", access=access, json={"timeMin": rfc3339(time_min), "timeMax": rfc3339(time_max), "items": [{"id": calendar}]})
         calendars = self._json(r).get("calendars")
         entry = None
         if isinstance(calendars, dict):
-            entry = calendars.get(PRIMARY) or (next(iter(calendars.values())) if len(calendars) == 1 else None)
+            entry = calendars.get(calendar) or (next(iter(calendars.values())) if len(calendars) == 1 else None)
+        if isinstance(entry, dict) and entry.get("errors"):
+            reasons = {str(e.get("reason")) for e in entry["errors"] if isinstance(e, dict)}
+            if "notFound" in reasons:
+                raise GoogleError("not_found", 404)   # a calendar id this account cannot see: the Owner typed it wrong or it is not shared with this account
         if not isinstance(entry, dict) or entry.get("errors"):
             raise GoogleError("bad_response", r.status_code)
         out: list[tuple[dt.datetime, dt.datetime]] = []
@@ -230,8 +238,8 @@ class HttpGoogle:
                     out.append((start, end))
         return out
 
-    def watch(self, access: str, channel_id: str, token: str, address: str, ttl_s: int) -> Channel:
-        r = self._send("POST", f"{API}/calendars/{PRIMARY}/events/watch", access=access,
+    def watch(self, access: str, channel_id: str, token: str, address: str, ttl_s: int, calendar: str = PRIMARY) -> Channel:
+        r = self._send("POST", f"{API}/calendars/{self._calendar(calendar)}/events/watch", access=access,
                        json={"id": channel_id, "type": "web_hook", "address": address, "token": token, "params": {"ttl": str(ttl_s)}})
         body = self._json(r)
         resource, expiration = body.get("resourceId"), body.get("expiration")

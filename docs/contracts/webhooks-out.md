@@ -13,15 +13,16 @@ Status: **built 25 Nov 2026, off by default (`WEBHOOKS_OUT`, the kill switch).**
 |---|---|
 | `GET /developer/webhooks` | `{items: [Endpoint]}` |
 | `GET /developer/webhooks/events` | `{items: [{event, description}]}`: the five events in plain words, for the checkboxes |
-| `POST /developer/webhooks` `{url, events: [...], send_transcript?: false}` | `201 {webhook: Endpoint, secret: "whsec_<32 characters>"}` |
-| `PATCH /developer/webhooks/{id}` `{url?, events?, active?, send_transcript?}` | `{webhook}`. Switching `active` on again clears "failing". |
+| `POST /developer/webhooks` `{url, events: [...], send_transcript?: false, send_phone?: false}` | `201 {webhook: Endpoint, secret: "whsec_<32 characters>"}` |
+| `PATCH /developer/webhooks/{id}` `{url?, events?, active?, send_transcript?, send_phone?}` | `{webhook}`. Switching `active` on again clears "failing". |
 | `POST /developer/webhooks/{id}/rotate-secret` | `{webhook, secret}`: a new secret; the old one stops at once |
 | `DELETE /developer/webhooks/{id}` | `{deleted: true}`; its log and its secret go too |
+| `POST /developer/webhooks/{id}/deliveries/{delivery_id}/replay` | `202 {id, status: "pending"}`: a **dead** delivery of the last 30 days is queued once more, from the start of its retry schedule (second factor, Owner or Admin). Never a `test.ping`. `404` when it is not there, not dead or too old; `409 webhook_off` when the endpoint is switched off or was **paused** (see below): switch it on first. |
 | `POST /developer/webhooks/{id}/test` | `202 {delivery_id}`: a `test.ping` the worker sends within a minute. Never retried. |
 | `GET /developer/webhooks/{id}/deliveries?before=&limit=` | `{items: [Delivery], next_before}` (30 days, newest first, `limit` 1 to 100) |
 
 ```json
-Endpoint = { "id": "uuid", "url": "https://...", "events": ["call.completed", ...], "send_transcript": false, "active": true,
+Endpoint = { "id": "uuid", "url": "https://...", "events": ["call.completed", ...], "send_transcript": false, "send_phone": false, "active": true,
              "secret_last4": "k3Fq", "secret_version": 1, "created_at": "iso", "created_by": "uuid", "rotated_at": null | "iso",
              "health": { "status": "ok" | "failing", "failing_since": null | "iso", "dead_letters_7d": 0, "last_delivered_at": null | "iso" } }
 Delivery = { "id": "uuid", "endpoint_id": "uuid", "event": "lead.created", "event_id": "uuid", "status": "pending" | "retrying" | "delivered" | "dead",
@@ -70,3 +71,15 @@ Every event is queued only for an **active** endpoint that asked for it. The bod
 - `WEBHOOKS_OUT=off` (unset) by default in production and staging (`deploy/settings/*/api.env`); `on` in the API **and** the worker, with `WORKSPACE_SECRETS=gcp` (the signing secrets are Secret Manager secrets `sme-ws-<workspace>-whsec-<endpoint>`). Without the secret store: routes `503`, worker sends nothing.
 - No secret, address, body or personal data in any log. The delivery log is deleted after 30 days. Every change is in the audit log.
 - Nothing here calls, messages or changes a customer: it only tells the business's own system what already happened.
+
+## Enabling outbound webhooks in PRODUCTION (written 5 Dec 2026; NOT done, NOT run)
+Outbound webhooks send real lead and call data to an address a customer chose. **They are not switched on for any release without the owner's explicit yes.** Production declares neither `WEBHOOKS_OUT` nor the worker's workspace secret store, so all of it is off; enabling later is ONE reviewed change in three parts:
+1. `deploy/settings/production/api.env`: add `WEBHOOKS_OUT=on` (the routes stop answering 404).
+2. The worker: `PROD_WORKER_WEBHOOKS_OUT=1 deploy/production.sh deploy worker` adds `WEBHOOKS_OUT=on`, `WORKSPACE_SECRETS=gcp` and `WORKSPACE_SECRETS_PROJECT=<project>` to the worker job. Without it the worker sends nothing, even with the API on.
+3. The worker's service account needs to read the `sme-ws-*` secrets (the signing secrets live there). The script only PRINTS this IAM step ("NEEDS (IAM; the owner's OK for this exact grant)"); it never runs it.
+**What the dry run shows (expected, not yet run on production):** the drift guard compares the declared files with the serving revisions and stops (exit 3) on any difference not named in `ALLOW_FLAG_CHANGE`; so the API deploy needs `ALLOW_FLAG_CHANGE=WEBHOOKS_OUT` and the worker deploy `ALLOW_FLAG_CHANGE=WEBHOOKS_OUT,WORKSPACE_SECRETS,WORKSPACE_SECRETS_PROJECT`. A dry run (`deploy/production.sh deploy worker`, no `--execute`) prints the commands and changes nothing. Rollback: the previous revision of the API (`deploy/production.sh rollback sme-api <revision> --execute`) and the previous image and settings of the worker job.
+
+## Phone number, pause and cap (migrations 997400 and 997500, 5 Dec 2026)
+- **`send_phone`** (default `false`): when on, the phone number of the lead (or of the caller, on a call event) is added to the event's data as `phone`; when off it is left out everywhere. A change applies to the next event, not to ones already queued.
+- **Pause:** after **ten dead deliveries in a row** (test pings never count) the endpoint is switched off by itself (`active: false`). The Owner sees it off, fixes the receiver, switches it on, and may replay the dead deliveries one by one.
+- **Cap:** a workspace is limited to **600 deliveries an hour**. A delivery over the cap is recorded as `dead` with `last_error: "blocked"` and nothing is sent; the Owner can replay it later (an hour on, the cap is free again).

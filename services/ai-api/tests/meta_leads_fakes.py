@@ -40,7 +40,7 @@ class FlakyStore(FakeSecretStore):
         super().__init__()
         self.broken: set[str] = set()   # "put" | "access" | "delete"
 
-    def put(self, name: str, value: str) -> None:
+    def put(self, name: str, value: str, *, ttl_s: int | None = None) -> None:
         if "put" in self.broken:
             raise SecretStoreError("unreachable")
         super().put(name, value)

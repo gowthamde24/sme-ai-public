@@ -18,7 +18,7 @@ from typing import Annotated, Any
 
 from fastapi import APIRouter, Depends, Request
 from fastapi.responses import RedirectResponse, Response
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, StringConstraints
 
 from app.auth.deps import (
     AnyMember,
@@ -52,6 +52,14 @@ GOOGLE_DOWN = (502, "google_calendar_unavailable", "Google did not answer. Try a
 SECRETS_DOWN = (503, "google_calendar_secret_unavailable", "The connection's key store did not answer. Try again in a moment.")
 STATUS_OFF: dict[str, Any] = {"configured": False, "connected": False, "status": "not_connected", "google_email": None, "calendar_id": None, "calendar_name": None,
                               "write_events": False, "block_busy": False, "last_synced_at": None, "last_error_code": None}
+
+
+class CalendarIn(BaseModel):
+    """calendar_id: "primary" or the ID of another calendar of the connected account (an address-shaped id). calendar_name: what to call it on screen (optional)."""
+
+    model_config = ConfigDict(extra="forbid", strict=True)
+    calendar_id: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=320, pattern=r"^(primary|[A-Za-z0-9._%+-]{1,100}@[A-Za-z0-9.-]{3,200})$")]
+    calendar_name: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=200)] | None = None
 
 
 class SettingsIn(BaseModel):
@@ -109,6 +117,19 @@ def google_calendar_connect(ctx: OwnerStrong, runtime: RuntimeDep) -> dict[str, 
 def google_calendar_settings(body: SettingsIn, ctx: Owner, runtime: RuntimeDep) -> dict[str, Any]:
     """Write appointments to Google Calendar, and block the busy times of that calendar (the Owner)."""
     return _run(_service(runtime).settings, ctx.principal.token, ctx.tenant.id, body.write_events, body.block_busy)  # type: ignore[no-any-return]
+
+
+@member_router.put("/calendar")
+def google_calendar_choose(body: CalendarIn, ctx: Owner, runtime: RuntimeDep) -> dict[str, Any]:
+    """Choose which calendar the visits go to: "primary" (the default) or the ID of another calendar of the connected Google account (Google Calendar, the calendar's settings, "Integrate calendar").
+    422 calendar_not_found when that account cannot see it; nothing changes then. Events already written stay in their calendar (the Owner)."""
+    return _run(_service(runtime).choose, ctx.principal.token, ctx.tenant.id, body.calendar_id, body.calendar_name)  # type: ignore[no-any-return]
+
+
+@member_router.post("/test")
+def google_calendar_test(ctx: OwnerOrAdmin, runtime: RuntimeDep) -> dict[str, Any]:
+    """Test it: a harmless read of the calendar. {ok, reason}; `reason` is signin_again or slow when not ok (the Owner or an Admin)."""
+    return _run(_service(runtime).test, ctx.principal.token, ctx.tenant.id)  # type: ignore[no-any-return]
 
 
 @member_router.post("/sync-now")

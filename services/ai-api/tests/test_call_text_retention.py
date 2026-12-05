@@ -80,3 +80,32 @@ def test_the_worker_purge_is_called_with_the_other_housekeeping_and_a_missing_fu
     finally:
         hk.RpcClient = original  # type: ignore[attr-defined]
     assert "scheduler_purge_call_text" in seen and done is not None and "scheduler_purge_caller_numbers" in done
+
+
+def test_the_developer_sandbox_is_purged_with_the_other_housekeeping_and_its_counts_are_kept_apart() -> None:
+    """The 30-day retention the developer contract promises: scheduler_developer_purge is called once an hour with the other purges; its counts come back under developer_*; a database without it never fails the tick."""
+    import app.telephony.housekeeping as hk
+    from app.telephony.housekeeping import NumberPurge
+
+    seen: list[str] = []
+    broken = {"on": False}
+
+    class Rpc:
+        def call(self, token: str, name: str, args: dict[str, Any]) -> dict[str, int]:
+            seen.append(name)
+            if name == "scheduler_developer_purge":
+                if broken["on"]:
+                    raise RuntimeError("an older database has no such function")
+                return {"leads": 3, "activity_rows": 7}
+            return {name: 1}
+
+    original = hk.RpcClient  # type: ignore[attr-defined]
+    hk.RpcClient = lambda *a, **k: Rpc()   # type: ignore[assignment,attr-defined]
+    try:
+        done = NumberPurge.over_rpc("http://x", "k").run("t")
+        broken["on"] = True
+        still = NumberPurge.over_rpc("http://x", "k").run("t")
+    finally:
+        hk.RpcClient = original  # type: ignore[attr-defined]
+    assert done is not None and done["developer_leads"] == 3 and done["developer_activity_rows"] == 7 and seen.count("scheduler_developer_purge") == 2
+    assert still is not None and "developer_leads" not in still and "scheduler_purge_caller_numbers" in still, "a missing function never fails the tick"

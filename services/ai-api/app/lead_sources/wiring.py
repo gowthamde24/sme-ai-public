@@ -16,6 +16,7 @@ from app.lead_sources.repository import PostgrestLeadSourcesRepository
 from app.lead_sources.resend_inbound import ResendInbound, ResendMailFetcher
 from app.lead_sources.service import LeadSourcesService
 from app.lead_sources.sheets import HttpSheetFetcher
+from app.lead_sources.sheets_private import PublicThenPrivate, ServiceAccountSheets
 from app.scheduler.session import PrincipalSession
 from app.suppression.keys import KeyRing
 
@@ -57,9 +58,10 @@ def build_lead_sources(settings: Settings, rest_url: str, auth_url: str, anon_ke
     if leads_key and signing:
         resend = ResendInbound(signing, ResendMailFetcher(leads_key))
     base = (settings.public_base_url or "").strip().rstrip("/") or None
+    private_sheets = ServiceAccountSheets.from_key(settings.google_sheets_service_account_key.get_secret_value() if settings.google_sheets_service_account_key else None)
     return LeadSourcesService(
         PostgrestLeadSourcesRepository(rest_url, anon_key),
-        sheets=HttpSheetFetcher(),
+        sheets=PublicThenPrivate(HttpSheetFetcher(), private_sheets),
         dnd=dnd,
         key_ring=key_ring,
         receiver=receiver,
@@ -69,7 +71,8 @@ def build_lead_sources(settings: Settings, rest_url: str, auth_url: str, anon_ke
         inbound_domain=settings.lead_inbound_domain,
         inbound_secret=settings.lead_inbound_secret.get_secret_value() if settings.lead_inbound_secret else None,
         public_base_url=base,
-        service_account_email=settings.google_sheets_service_account_email,
+        service_account_email=private_sheets.address if private_sheets is not None else settings.google_sheets_service_account_email,
+        private_sheets=private_sheets is not None,
         indiamart_available=settings.indiamart_provider != "off" or (settings.workspace_secrets or "off") != "off",   # the installation's key, or each workspace's own
         indiamart_push=settings.indiamart_push == "on",
         sheet_sync_every_min=settings.sheet_sync_every_min,

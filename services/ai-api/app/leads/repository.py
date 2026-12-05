@@ -93,6 +93,10 @@ class LeadsRepository(Protocol):
         label: str | None,
     ) -> ImportBatchReport: ...
 
+    def import_batches_undo(
+        self, token: str, tenant_id: uuid.UUID, batch_ids: list[uuid.UUID]
+    ) -> dict[str, Any]: ...
+
     def list_scoring_evidence(
         self, token: str, tenant_id: uuid.UUID, lead_id: uuid.UUID
     ) -> list[dict[str, Any]]: ...
@@ -303,6 +307,19 @@ class PostgrestLeadsRepository:
         if resp.status_code != 200:
             raise self._error(resp)
         return ImportBatchReport.model_validate(resp.json())
+
+    def import_batches_undo(
+        self, token: str, tenant_id: uuid.UUID, batch_ids: list[uuid.UUID]
+    ) -> dict[str, Any]:
+        resp = self._client.post(
+            f"{self._url}/rpc/import_batches_undo",
+            headers=self._headers(token),
+            json={"p_tenant_id": str(tenant_id), "p_batch_ids": [str(b) for b in batch_ids]},
+        )
+        if resp.status_code != 200:
+            raise self._error(resp)
+        body = resp.json()
+        return body if isinstance(body, dict) else {}
 
     # ------------------------------------------------------------------------- scoring
     # evidence

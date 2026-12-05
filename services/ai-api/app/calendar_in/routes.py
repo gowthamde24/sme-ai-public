@@ -155,6 +155,12 @@ def calendars_outlook_start(ctx: Owner, runtime: RuntimeDep) -> dict[str, Any]:
     return _run(_service(runtime).outlook_start, ctx.principal.token, ctx.tenant.id)  # type: ignore[no-any-return]
 
 
+@member_router.post("/outlook/test")
+def calendars_outlook_test(ctx: OwnerOrAdmin, runtime: RuntimeDep) -> dict[str, Any]:
+    """Test it: a harmless read of the Outlook calendar. {ok, reason}; `reason` is signin_again or slow when not ok (the Owner or an Admin)."""
+    return _run(_service(runtime).outlook_test, ctx.principal.token, ctx.tenant.id)  # type: ignore[no-any-return]
+
+
 @public_router.get("/calendars/outlook/callback")
 def calendars_outlook_callback(request: Request, runtime: RuntimeDep) -> Response:
     """Microsoft sends the browser back here. Never answers with data: a redirect to the web's connectors page."""

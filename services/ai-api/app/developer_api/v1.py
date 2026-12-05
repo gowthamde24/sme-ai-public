@@ -118,6 +118,8 @@ async def create_call(request: Request, response: Response, runtime: RuntimeDep,
 @v1_router.get("/calls/{call_id}", operation_id="getCall", summary="Get one call")
 async def get_call(call_id: str, request: Request, response: Response, runtime: RuntimeDep) -> dict[str, Any]:
     caller = await asyncio.to_thread(_authorize, request, response, runtime, "calls:read")
+    if caller.mode == "live":   # real calls are not exposed to the program yet; the sandbox's simulated calls are never shown to a live key
+        raise not_found()
     got = await asyncio.to_thread(_service(runtime).repo.call_get, caller.worker, caller.key_hash, _uuid(call_id))
     if got is None:
         raise not_found()
@@ -128,6 +130,8 @@ async def get_call(call_id: str, request: Request, response: Response, runtime: 
 async def list_calls(request: Request, response: Response, runtime: RuntimeDep, lead_id: uuid.UUID | None = None,
                      limit: Annotated[int, Query(ge=1, le=100)] = 50, after: Annotated[str | None, Query(max_length=200)] = None) -> dict[str, Any]:
     caller = await asyncio.to_thread(_authorize, request, response, runtime, "calls:read")
+    if caller.mode == "live":
+        return {"items": [], "next_after": None}
     after_at, after_id = _cursor(after)
     rows = await asyncio.to_thread(_service(runtime).repo.calls_list, caller.worker, caller.key_hash, lead_id, after_at, after_id, limit + 1)
     return {"items": rows[:limit], "next_after": next_cursor(rows, limit, "created_at")}

@@ -15,7 +15,7 @@ from typing import Any
 from app.crm_push.adapters.base import Adapter, Outcome
 from app.crm_push.fields import clean_mapping, record_from
 from app.crm_push.repository import CrmPushRepository
-from app.crm_push.service import read_creds
+from app.crm_push.service import read_creds, save_rotated
 from app.crm_push.transport import GuardedHttp, Http
 from app.tenancy.repository import TokenRejected
 from app.webhooks_out.retry import retry_delay
@@ -68,7 +68,11 @@ class CrmPushRunner:
         mapping = clean_mapping(row.get("mapping") or {}, adapter.spec.our_fields) or {}
         if adapter.check(keys, config):
             return Outcome(False, "config")
-        return adapter.push(self._http, keys, config, mapping, rec)
+        before = dict(keys)
+        try:
+            return adapter.push(self._http, keys, config, mapping, rec)
+        finally:   # a refresh that rotated the vendor's refresh token changed `keys` in place: the new one is saved even when the push itself failed afterwards
+            save_rotated(self._store, uuid.UUID(str(row["tenant_id"])), uuid.UUID(str(row["connection_id"])), before, keys)
 
     def run(self, token: str) -> int:
         """One pass. Returns how many pushes were tried. A refused token is raised (the worker signs in again); anything else is logged by class name."""

@@ -43,7 +43,7 @@ from app.commerce.wiring import CommerceRunner, build_commerce_runner
 from app.config import ConfigurationError, Settings, build_auth_config
 from app.credits.receipt_email import ReceiptMails
 from app.crm_push.runner import CrmPushRunner
-from app.crm_push.wiring import build_crm_push_runner
+from app.crm_push.wiring import build_crm_pull_runner, build_crm_push_runner
 from app.dpdp.mail import DpdpJobs
 from app.dpdp.wiring import build_dpdp_jobs
 from app.extra_lines.wiring import build_extra_lines_pass
@@ -147,6 +147,7 @@ class Worker:
         webhooks: WebhookRunner | None = None,
         indiamart_pull: IndiaMartPuller | None = None,
         crm_push: CrmPushRunner | None = None,
+        crm_pull: Any = None,
         notify: NotifyRunner | None = None,
         commerce: CommerceRunner | None = None,
         meta_leads: MetaLeadsService | None = None,
@@ -215,6 +216,8 @@ class Worker:
         self._indiamart_pull = indiamart_pull
         # results into a business's own CRM or sheet (None unless CRM_PUSH=on and the secret store exists)
         self._crm_push = crm_push
+        # new leads brought in from a business's CRM (None unless CRM_PUSH=on, CRM_PULL=on and the secret store exists)
+        self._crm_pull = crm_pull
         # commerce-notify section C: Slack, Telegram and Teams messages (None unless NOTIFY_OUT=on and the secret store exists)
         self._notify = notify
         # commerce-notify section B: abandoned-cart call-backs and the old-row clean-up (None unless COMMERCE=on and the secret store exists)
@@ -268,6 +271,7 @@ class Worker:
             self._webhooks_pass(token)
             self._indiamart_pass(token)
             self._crm_push_pass(token)
+            self._crm_pull_pass(token)
             self._commerce_pass(token)
             self._notify_pass(token)
             return result
@@ -455,6 +459,17 @@ class Worker:
             raise
         except Exception as exc:
             logger.error("crm push pass crashed: %s", exc.__class__.__name__)
+
+    def _crm_pull_pass(self, token: str) -> None:
+        """New leads from a business's own CRM ('Also bring new leads from Zoho'; app/crm_push/puller.py): no consent, no proof. A failure here never fails the tick (a refused token does)."""
+        if self._crm_pull is None:
+            return
+        try:
+            self._crm_pull.run(token)
+        except TokenRejected:
+            raise
+        except Exception as exc:
+            logger.error("crm pull pass crashed: %s", exc.__class__.__name__)
 
     def _notify_pass(self, token: str) -> None:
         """Notifications out: the due messages are sent and recorded (app/notify_out/runner.py). A failure here never fails the tick (a refused token does, so we sign in again)."""
@@ -687,6 +702,7 @@ def build_worker(settings: Settings) -> Worker:
         template_sync=build_template_sync(settings, config.rest_url, config.anon_key),
         webhooks=build_webhook_runner(settings, config.rest_url, config.anon_key),
         crm_push=build_crm_push_runner(settings, config.rest_url, config.anon_key),
+        crm_pull=build_crm_pull_runner(settings, config.rest_url, config.anon_key),
         notify=build_notify_runner(settings, config.rest_url, config.anon_key),
         commerce=build_commerce_runner(settings, config.rest_url, f"{config.supabase_url}/auth/v1", config.anon_key, lead_sources),
         kyc_refresh=_kyc_refresh_for(settings, config),

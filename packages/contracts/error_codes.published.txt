@@ -48,6 +48,7 @@ calendar_needs_reconnect
 calendar_needs_setup
 calendar_no_public_address
 calendar_not_connected
+calendar_not_found
 calendar_plan_refused
 calendar_secret_unavailable
 calendar_try_later
@@ -157,11 +158,16 @@ google_calendar_not_connected
 google_calendar_secret_unavailable
 google_calendar_try_later
 google_calendar_unavailable
+google_contacts_refused
+google_contacts_try_later
 held_by_support
 hello_not_approved
 http_error
+idempotency_conflict
+idempotency_key_required
 image_too_large
 import_file_changed
+import_not_undoable
 import_state
 indiamart_key_unreadable
 individuals_not_allowed
@@ -190,13 +196,16 @@ invalid
 invalid_call
 invalid_campaign
 invalid_cursor
+invalid_days
 invalid_decision
 invalid_delivery_state
 invalid_hours
 invalid_id
 invalid_ip
+invalid_key
 invalid_lead
 invalid_line
+invalid_live_access
 invalid_reference
 invalid_target
 invalid_text
@@ -240,7 +249,12 @@ limit_reached
 line_not_found
 lines_unavailable
 list_not_products
+live_leads_unavailable
 live_not_available
+live_not_verified
+live_promise_missing
+live_scope_not_allowed
+live_suspended
 locked_for_business_type
 mail_failed
 mail_unavailable
@@ -282,6 +296,7 @@ no_approved_quote
 no_consent_template
 no_notes
 no_order_policy
+no_own_number
 no_phone
 no_preview
 no_sample
@@ -466,10 +481,12 @@ secret_request_expired
 secret_request_used
 secrets_unavailable
 sending_switched_off
+sensitive_field_refused
 session_ended
 setting_invalid
 settings_invalid
 sheet_link_invalid
+sheet_not_found
 sheet_not_public
 sheet_refused
 sheet_unreachable
@@ -495,6 +512,7 @@ stopped_by_customer
 storage_unavailable
 student_not_active
 suggestion_changed
+support_requests_unavailable
 suppression_key_not_configured
 suppression_unavailable
 sync_too_soon
@@ -507,6 +525,7 @@ team_unavailable
 telephony_off
 terms_required
 ticket_closed
+ticket_invalid
 timeline_unavailable
 today_unavailable
 token_expiring
@@ -549,6 +568,7 @@ voice_too_long
 voice_unavailable
 waiting_for_whatsapp
 wallet_empty
+webhook_off
 webhook_url_invalid
 webhooks_out_unavailable
 webhooks_unavailable
@@ -563,5 +583,6 @@ whatsapp_unavailable
 whisper_not_accepted
 window_open
 workspace_limit_reached
+workspace_not_ready
 workspace_read_only
 workspace_unavailable

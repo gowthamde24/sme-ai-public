@@ -40,7 +40,7 @@ class SecretStoreError(Exception):
 
 
 class SecretStore(Protocol):
-    def put(self, name: str, value: str) -> None: ...
+    def put(self, name: str, value: str, *, ttl_s: int | None = None) -> None: ...
     def access(self, name: str) -> str | None: ...
     def delete(self, name: str) -> None: ...
 
@@ -61,9 +61,12 @@ def last4(value: str) -> str:
 class FakeSecretStore:
     def __init__(self) -> None:
         self.secrets: dict[str, list[str]] = {}
+        self.ttls: dict[str, int] = {}   # the lifetime a secret was made with (a one-time sign-in grant); absent = kept until deleted
 
-    def put(self, name: str, value: str) -> None:
+    def put(self, name: str, value: str, *, ttl_s: int | None = None) -> None:
         self.secrets.setdefault(name, []).append(value)
+        if ttl_s is not None:
+            self.ttls[name] = ttl_s
 
     def access(self, name: str) -> str | None:
         versions = self.secrets.get(name)
@@ -102,9 +105,13 @@ class GcpSecretStore:
         except httpx.HTTPError:
             raise SecretStoreError("unreachable") from None
 
-    def put(self, name: str, value: str) -> None:
+    def put(self, name: str, value: str, *, ttl_s: int | None = None) -> None:
+        """`ttl_s`: a secret that is made with a lifetime removes ITSELF in Secret Manager after it (the one-time grant a sign-in parks for the person to take: if nobody takes it, Google deletes it)."""
         base = f"{_API}/projects/{self._project}/secrets"
-        r = self._call("POST", base, params={"secretId": name}, json={"replication": {"userManaged": {"replicas": [{"location": REGION}]}}, "labels": {"app": "stack19", "kind": "workspace-key"}})
+        made: dict[str, Any] = {"replication": {"userManaged": {"replicas": [{"location": REGION}]}}, "labels": {"app": "stack19", "kind": "workspace-key"}}
+        if ttl_s is not None:
+            made["ttl"] = f"{int(ttl_s)}s"
+        r = self._call("POST", base, params={"secretId": name}, json=made)
         if r.status_code not in (200, 409):   # 409: it is already there
             logger.warning("workspace secret not created: status=%d", r.status_code)
             raise SecretStoreError("create_refused")

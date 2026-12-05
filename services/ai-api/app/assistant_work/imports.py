@@ -21,6 +21,7 @@ from typing import Any
 from app.assistant_work.store import WorkStore
 from app.connectors.phone import normalise
 from app.crm.repository import NotFoundError
+from app.suppression.keys import normalise_phone
 
 logger = logging.getLogger("app.assistant_work.imports")
 
@@ -198,7 +199,7 @@ def revalidate(rows: list[dict[str, Any]], destination: str, known: dict[str, di
                 phone["value"] = normal
             flags["invalid_phone"] = normal is None
             flags["missing_required"] = not str(cells.get("name", {}).get("value") or "").strip() or normal is None
-            tail = (normal or "")[-10:]
+            tail = normalise_phone(normal or raw) or ""   # the database's comparison form (app.phone_norm), not the last ten digits: two foreign numbers that end alike are two people
             dup = known.get(tail)
             if dup is not None:
                 flags["duplicate_of"] = {"lead_id": dup.get("lead_id"), "name": dup.get("name")}
@@ -209,6 +210,9 @@ def revalidate(rows: list[dict[str, Any]], destination: str, known: dict[str, di
             if tail and tail not in seen:
                 seen[tail] = str(cells.get("name", {}).get("value") or "")
             blocked = flags["invalid_phone"] or flags["duplicate_of"] is not None or not str(cells.get("name", {}).get("value") or "").strip()
+            # import audit, 5 Dec 2026: a name or number the reader was NOT sure of (a photo, a scan, handwriting) is only added when the owner ticks the row himself: a misread digit string that still
+            # looks like a number would otherwise give a stranger the consent chosen for the list
+            blocked = blocked or bool(phone.get("unsure") or cells.get("name", {}).get("unsure"))
         else:
             price = str(cells.get("price", {}).get("value") or "")
             flags["invalid_phone"] = False
@@ -266,7 +270,7 @@ class Imports:
         if not phones:
             return {}
         try:
-            return {str(k["phone"])[-10:]: k for k in self.store.phones_known(token, tenant_id, phones)}
+            return {str(k["phone"]): k for k in self.store.phones_known(token, tenant_id, phones)}
         except Exception as exc:   # an unreadable answer is "none known": the lead import itself merges a known number, never doubles it
             logger.warning("import duplicates not read: %s", exc.__class__.__name__)
             return {}

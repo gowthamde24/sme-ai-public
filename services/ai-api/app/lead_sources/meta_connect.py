@@ -363,6 +363,25 @@ class MetaLeadsService:
         return {"id": page.id, "name": page.name, "selected": True}
 
     # ------------------------------------------------------------------------------------------------------------- fetch recent leads
+    def forms(self, token: str, tenant_id: uuid.UUID) -> dict[str, Any]:
+        """The connected Page's lead forms for the "Pick your form" step (connectors v2): `{forms: [{id, name, waiting}]}`. Only ids and the names the person gave the forms; no lead, answer or number is read. `waiting` is null (no per-form count is kept)."""
+        status = self.repo.status(token, tenant_id)   # Owner or Admin of THIS business, before any secret is read
+        page_id = str(status.get("page_id") or "")
+        if status.get("status") != "connected" or not page_id:
+            raise ApiError(*NOT_CONNECTED)
+        try:
+            page_token = self.secrets.page_token(tenant_id, page_id)
+        except SecretStoreError:
+            raise ApiError(*SECRETS_DOWN) from None
+        if page_token is None:
+            raise ApiError(*NOT_CONNECTED)
+        try:
+            found = self.graph.form_list(page_id, page_token, FETCH_FORMS)
+        except MetaError as exc:
+            logger.info("meta forms: refused: reason=%s %s", exc.reason, exc.detail)
+            raise ApiError(*(NOT_CONNECTED if exc.reason == "token" else PERMISSION_MISSING if exc.reason == "permission" else TRY_LATER if exc.reason == "rate" else META_DOWN)) from None
+        return {"forms": [{"id": form_id, "name": name, "waiting": None} for form_id, name in found]}
+
     def fetch_recent(self, token: str, tenant_id: uuid.UUID) -> dict[str, Any]:
         """The leads of the connected Page's forms made since the connection, through the SAME inbox as the webhook, for when Meta has not announced them. `{forms, found, added, already}`.
         No id comes from the caller. Only ids and creation times are read here; each lead is then fetched and stored like a webhook lead, except that the database never lets a fetched one start a

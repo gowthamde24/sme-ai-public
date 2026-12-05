@@ -10,11 +10,14 @@ from __future__ import annotations
 import hashlib
 import re
 import time
+from datetime import datetime
 from typing import Any
 
 from app.crm_push.adapters.base import (
     Adapter,
     Outcome,
+    PullPage,
+    PullRow,
     Spec,
     default_note_mapping,
     dig,
@@ -44,7 +47,23 @@ def _remember(key: str, token: str, ttl: float, now: float) -> None:
     _cache[hashlib.sha256(key.encode()).hexdigest()] = (token, now + max(ttl - 120, 30))
 
 
+def _zoho_row(item: Any) -> PullRow | None:
+    ext, created = dig(item, "id"), dig(item, "Created_Time")
+    if not isinstance(ext, str | int) or not isinstance(created, str):
+        return None
+    try:
+        datetime.fromisoformat(created)
+    except ValueError:
+        return None
+    first, last = dig(item, "First_Name"), dig(item, "Last_Name")
+    name = " ".join(str(x).strip() for x in (first, last) if isinstance(x, str) and x.strip()) or "Lead"
+    phone = next((str(v).strip() for v in (dig(item, "Phone"), dig(item, "Mobile")) if isinstance(v, str) and v.strip()), None)
+    email = dig(item, "Email")
+    return PullRow(str(ext), name[:200], phone, email.strip() if isinstance(email, str) and email.strip() else None, created)
+
+
 class ZohoCrm(Adapter):
+    can_pull = True   # new leads can be brought in FROM Zoho (docs/contracts/crm-push.md, lead pull)
     def __init__(self, client_id: str | None = None, client_secret: str | None = None, *, clock: Any = time.monotonic) -> None:
         self._id, self._secret, self._clock = client_id, client_secret, clock
         self.spec = Spec(
@@ -53,8 +72,10 @@ class ZohoCrm(Adapter):
             default_mapping=default_note_mapping({"name": "Last_Name", "phone": "Phone", "email": "Email", "source": "Lead_Source"}),
             docs=("https://www.zoho.com/crm/developer/docs/api/v6/register-client.html", "https://www.zoho.com/crm/developer/docs/api/v6/auth-request.html", "https://www.zoho.com/crm/developer/docs/api/v6/access-refresh.html",
                   "https://www.zoho.com/crm/developer/docs/api/v6/refresh.html", "https://www.zoho.com/crm/developer/docs/api/v6/upsert-records.html", "https://www.zoho.com/crm/developer/docs/api/v6/create-notes.html", "https://www.zoho.com/crm/developer/docs/api/v6/multi-dc.html"),
-            verify=("whether one client works in every data centre", "the 204 answer of an empty module", "which fields are unique in the customer's org (duplicate_check_fields)", "whether Zoho asks for app verification"),
-            needs_setup="We still need to register Stack19 with Zoho (one time, by us). Until then this cannot be connected.",
+            verify=("(closed 5 Dec: one client works for an EU account; the scope words and the Phone duplicate check were accepted)", "the 204 answer of an empty module", "the note step on a call event", "whether Zoho asks for app verification",
+                    "the scope words (ZohoCRM.modules.leads.READ/CREATE/UPDATE and ZohoCRM.modules.notes.CREATE: Zoho's page gives the pattern ZohoCRM.modules.<module>.<operation>) and the `prompt=consent` parameter", "that `accounts-server` and `location` come back to the callback and the code works at that server"),
+            needs_setup="" if client_id and client_secret else "We still need to register Stack19 with Zoho (one time, by us). Until then this cannot be connected.",
+            setup_steps=("Press Connect with Zoho and sign in to the Zoho account whose CRM should get the results.", "Zoho asks you to allow Stack19 to read and add leads and notes: allow it.", "You come back here: press Test to check it works."),
         )
 
     def _access(self, http: Http, creds: dict[str, str]) -> str | Outcome:
@@ -85,6 +106,36 @@ class ZohoCrm(Adapter):
             return token if isinstance(token, Outcome) else Outcome(False, "config")
         a = http.request("GET", f"{api}/Leads", headers={"Authorization": f"Zoho-oauthtoken {token}"}, query={"fields": "Last_Name", "per_page": "1"})
         return done("skipped", a.status) if a.ok or a.status == 204 else failed(a)
+
+    def pull(self, http: Http, creds: dict[str, str], config: dict[str, str], since: datetime) -> PullPage | Outcome:
+        """The Leads made in Zoho at or after `since` (the boundary second is read again on purpose: the database never imports a remote id twice, and a person already here is skipped). Newest first from Zoho, kept
+        oldest first; at most 200 and at most five pages of 200 are looked at. Needs only the Leads read scope the Test already uses."""
+        token, api = self._access(http, creds), self._api(creds)
+        if isinstance(token, Outcome) or api is None:
+            return token if isinstance(token, Outcome) else Outcome(False, "config")
+        h = {"Authorization": f"Zoho-oauthtoken {token}"}
+        found: list[PullRow] = []
+        for page in range(1, 6):
+            a = http.request("GET", f"{api}/Leads", headers=h, query={"fields": "First_Name,Last_Name,Phone,Mobile,Email,Created_Time", "sort_by": "Created_Time", "sort_order": "desc", "per_page": "200", "page": str(page)})
+            if a.status == 204:
+                break
+            if not a.ok:
+                return failed(a)
+            data = dig(a.body, "data")
+            if not isinstance(data, list) or not data:
+                break
+            newer = 0
+            for item in data:
+                row = _zoho_row(item)
+                if row is None:
+                    continue
+                if datetime.fromisoformat(row.created_at) >= since:
+                    newer += 1
+                    found.append(row)
+            if newer < len(data) or len(data) < 200:
+                break
+        found.sort(key=lambda r: (datetime.fromisoformat(r.created_at), r.ext_id))   # by the moment, not by the text (Zoho writes the shop's own offset)
+        return PullPage(tuple(found[:200]), more=len(found) > 200)
 
     def push(self, http: Http, creds: dict[str, str], config: dict[str, str], mapping: dict[str, str], rec: Record) -> Outcome:
         if not rec.phone and not rec.email:
@@ -119,6 +170,7 @@ class ZohoCrm(Adapter):
 
 
 class Salesforce(Adapter):
+    oauth_variants: tuple[str, ...] = ("sandbox", "my_domain")   # a test org (test.salesforce.com), or the org's own domain pasted by the shop (host)
     def __init__(self, client_id: str | None = None, client_secret: str | None = None, *, clock: Any = time.monotonic) -> None:
         self._id, self._secret, self._clock = client_id, client_secret, clock
         self.spec = Spec(
@@ -128,7 +180,8 @@ class Salesforce(Adapter):
             docs=("https://help.salesforce.com/s/articleView?id=xcloud.remoteaccess_oauth_web_server_flow.htm", "https://help.salesforce.com/s/articleView?id=xcloud.remoteaccess_oauth_refresh_token_flow.htm",
                   "https://developer.salesforce.com/docs/platform/api-rest/guide/resources-list.html", "https://developer.salesforce.com/docs/platform/api-rest/guide/resources-query.html", "https://developer.salesforce.com/docs/platform/api-rest/guide/errorcodes.html"),
             verify=("whether one app registered by us can be used by other companies' orgs without a package or an admin install", "the status of DUPLICATES_DETECTED", "that the Task (not a Note) is what companies want"),
-            needs_setup="We still need to register Stack19 with Salesforce (one time, by us). Until then this cannot be connected.",
+            needs_setup="" if client_id and client_secret else "We still need to register Stack19 with Salesforce (one time, by us). Until then this cannot be connected.",
+            setup_steps=("Press Connect with Salesforce and sign in to the Salesforce org whose leads should get the results (choose Sandbox only to try it in a test org).", "Salesforce asks you to allow Stack19 to use its API and to stay connected: allow it.", "You come back here: press Test to check it works."),
         )
 
     def _access(self, http: Http, creds: dict[str, str]) -> str | Outcome:
@@ -142,8 +195,16 @@ class Salesforce(Adapter):
             return got
         a = http.request("POST", f"https://{login}/services/oauth2/token", form={"grant_type": "refresh_token", "refresh_token": creds["refresh_token"], "client_id": self._id, "client_secret": self._secret})
         token = dig(a.body, "access_token")
+        if a.status == 400 and dig(a.body, "error") == "invalid_grant":
+            return Outcome(False, "auth", 400)   # the link is dead: idle for 30 days, revoked by the org's admin, or an old (already replaced) refresh token: the business connects again
         if not a.ok or not isinstance(token, str):
             return failed(a) if not a.ok else Outcome(False, "auth", a.status)
+        rotated = dig(a.body, "refresh_token")
+        if isinstance(rotated, str) and rotated and rotated != creds["refresh_token"]:
+            # token rotation (the org's app setting, locked on for external client apps): the answer carries a NEW refresh token and the old one stops working. The caller (the worker, the Test route)
+            # sees the changed credentials and writes them back (service.save_rotated) before anything else uses them
+            creds["refresh_token"] = rotated
+            key = f"sf:{login}:{rotated}"
         _remember(key, token, 1800.0, now)   # the session lifetime is the org's setting: a safe half hour; a 401 below drops it
         return token
 
