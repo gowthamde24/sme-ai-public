@@ -45,7 +45,7 @@ class FakeDeveloperRepo:
         self._manager(token)
         return [self._show(k) for k in self.keys.values() if k["tenant"] == tenant_id]
 
-    def key_create(self, token: str, tenant_id: uuid.UUID, name: str, scopes: list[str], ip_allow: list[str], key_hash: str, prefix: str, last4: str) -> dict[str, Any] | None:
+    def key_create(self, token: str, tenant_id: uuid.UUID, name: str, scopes: list[str], ip_allow: list[str], key_hash: str, prefix: str, last4: str, mode: str = "test") -> dict[str, Any] | None:
         self._manager(token)
         if sum(1 for k in self.keys.values() if k["tenant"] == tenant_id and not k["revoked_at"]) >= 10:
             return None
@@ -53,6 +53,28 @@ class FakeDeveloperRepo:
              "created_at": datetime.now(UTC).isoformat(), "revoked_at": None}
         self.keys[key_hash] = k
         return self._show(k)
+
+    # the live side belongs to tests/test_developer_live.py; a sandbox-only fake must never be asked for it
+    def live_get(self, token: str, tenant_id: uuid.UUID) -> dict[str, Any]:
+        raise NotImplementedError
+
+    def live_enable(self, token: str, tenant_id: uuid.UUID, contract_version: str, a2p_declared_on: str, a2p_operator: str, hours_end: str, promises: dict[str, bool]) -> dict[str, Any]:
+        raise NotImplementedError
+
+    def live_disable(self, token: str, tenant_id: uuid.UUID) -> dict[str, Any]:
+        raise NotImplementedError
+
+    def live_lead_create(self, worker: str, key_hash: str, idem_key: str, body_sha: str, lead: dict[str, Any]) -> dict[str, Any]:
+        raise NotImplementedError
+
+    def live_lead_get(self, worker: str, key_hash: str, lead_id: uuid.UUID) -> dict[str, Any] | None:
+        raise NotImplementedError
+
+    def live_leads_list(self, worker: str, key_hash: str, updated_since: datetime | None, after_at: datetime | None, after_id: uuid.UUID | None, limit: int) -> list[dict[str, Any]]:
+        raise NotImplementedError
+
+    def live_log_add(self, worker: str, key_hash: str, action: str, gate_result: str, consent_version: str | None, number_hash: str | None) -> bool:
+        raise NotImplementedError
 
     def _by_id(self, tenant_id: uuid.UUID, key_id: uuid.UUID) -> tuple[str, dict[str, Any]] | None:
         return next(((h, k) for h, k in self.keys.items() if k["id"] == str(key_id) and k["tenant"] == tenant_id), None)
