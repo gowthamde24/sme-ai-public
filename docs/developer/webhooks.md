@@ -30,3 +30,9 @@ Settings, Developers shows the last 30 days of deliveries per endpoint: the even
 
 ## Safety
 Stack19 refuses addresses that point at private networks, checks the address again at every delivery, connects only to the checked address, and never reads your answer's body. Webhooks send real lead and call data to **your** address: keep the secret safe and use `https` only.
+
+## Replay, pause and limits
+- **Replay.** In Settings, Developers, an Owner or Admin can send a **failed** delivery (one marked `dead`, up to 30 days old) again from the log: it starts its retry schedule from the beginning. A test event cannot be replayed.
+- **Paused endpoint.** After **ten failed deliveries in a row** Stack19 switches the endpoint off so it does not keep calling a broken address. Fix your server, switch the endpoint on again, then replay what you missed.
+- **Limit.** At most **600 deliveries an hour** per workspace. Over that, a delivery is recorded as failed with the reason `blocked` and is not sent; replay it later.
+- **Phone number.** By default the person's phone number is **not** in the data. Switch **Send the phone number** on for an endpoint only if your server needs it and you may hold it.

@@ -558,6 +558,7 @@ export const API_ERROR_CODES = [
   "voice_unavailable",
   "waiting_for_whatsapp",
   "wallet_empty",
+  "webhook_off",
   "webhook_url_invalid",
   "webhooks_out_unavailable",
   "webhooks_unavailable",

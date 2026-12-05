@@ -7006,6 +7006,18 @@
       "extras": []
     },
     {
+      "code": "webhook_off",
+      "statuses": [
+        409
+      ],
+      "areas": [
+        "webhooks_out"
+      ],
+      "default_message": "This webhook is switched off. Switch it on, then send the delivery again.",
+      "wait": false,
+      "extras": []
+    },
+    {
       "code": "webhook_url_invalid",
       "statuses": [
         422

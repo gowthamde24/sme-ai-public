@@ -112,7 +112,7 @@ ROUTE_WORDS = frozenset(
         # 5 Nov 2026 (C1): the developer API (ADR 0121): /api/v1/... and Settings -> Developers
         "api", "developer", "keys",
         # 25 Nov 2026 (C1): outbound webhooks (/developer/webhooks/{id}/rotate-secret, /deliveries)
-        "deliveries", "rotate-secret",
+        "deliveries", "rotate-secret", "replay",
         # 5 Nov 2026 (C1): guided setups (POST /assistant/setups/{id}/test)
         "setups",
         # 6 Nov 2026 (C1): My AI team v2 (/ai-team/day, /ai-team/{helper}, /ai-team/standup)
