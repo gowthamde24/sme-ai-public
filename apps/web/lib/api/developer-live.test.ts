@@ -4,7 +4,7 @@ const request = vi.hoisted(() => vi.fn());
 vi.mock("./client", async (orig) => ({ ...(await orig<typeof import("./client")>()), apiRequest: (...a: unknown[]) => request(...a) }));
 
 import { ApiAuthError, ApiRequestError } from "./client";
-import { disableLive, enableLive, getLive, liveFailOf, parseLive } from "./developer-live";
+import { disableLive, enableLive, formReady, getLive, liveFailOf, parseLive, PROMISES } from "./developer-live";
 
 const T = "99999999-9999-4999-8999-999999999999";
 beforeEach(() => request.mockReset());
@@ -37,6 +37,15 @@ describe("live access: C1's answers, checked", () => {
     request.mockResolvedValueOnce({ status: "off", available: true });
     await disableLive("tok", T);
     expect(request.mock.calls[1][0]).toBe(`/v1/tenants/${T}/developer/live/disable`);
+  });
+  it("the current contract version and the promise ids come with the answer even when it is off (the version ACCEPTED stays separate); a bad version is dropped; the form needs the version and every id this screen knows", () => {
+    const off = parseLive({ status: "off", available: false, current_contract_version: "2026-12-05", promise_ids: [...PROMISES] });
+    expect(off).toMatchObject({ contractVersion: null, currentContractVersion: "2026-12-05" });
+    expect(formReady(off)).toBe(true);
+    expect(parseLive({ status: "off", available: true, current_contract_version: "<b>x</b>", promise_ids: [...PROMISES] }).currentContractVersion).toBeNull();
+    expect(formReady(parseLive({ status: "off", available: true, current_contract_version: "v1", promise_ids: ["authorised"] }))).toBe(false);
+    expect(formReady(parseLive({ status: "off", available: true, current_contract_version: "v1", promise_ids: [...PROMISES, "new_one"] }))).toBe(false);
+    expect(formReady(parseLive({ status: "off", available: true, promise_ids: [...PROMISES] }))).toBe(false);
   });
   it("refusals are closed words; a sign-out is passed on", () => {
     const by = (code: string, status = 409) => liveFailOf(new ApiRequestError(status, code, "x"));

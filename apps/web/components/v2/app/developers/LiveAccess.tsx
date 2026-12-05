@@ -3,7 +3,7 @@
 import * as React from "react";
 
 import { BRAND_NAME } from "@/design/brand";
-import { PROMISES, type Live, type LiveFail } from "@/lib/api/developer-live";
+import { formReady, type Live, type LiveFail } from "@/lib/api/developer-live";
 
 import { cardBox } from "../Card";
 import { Tick } from "../ds/Tick";
@@ -12,7 +12,7 @@ import { makeT, type Words } from "../words";
 
 type Ok = { ok: true; live: Live } | LiveFail;
 export type LiveActions = {
-  enable: (input: { contractVersion: string; declaredOn: string; operator: string; hoursEnd: string }) => Promise<Ok>;
+  enable: (input: { contractVersion: string; declaredOn: string; operator: string; hoursEnd: string; promiseIds: string[] }) => Promise<Ok>;
   disable: () => Promise<Ok>;
 };
 const HOURS = ["10:00", "11:00", "12:00", "13:00", "14:00", "15:00", "16:00", "17:00", "18:00", "19:00", "20:00", "21:00"];
@@ -35,8 +35,9 @@ export function LiveAccess({ words, live: first, owner, actions }: { words: Word
   const [hours, setHours] = React.useState("");
   const [ticks, setTicks] = React.useState<Record<string, boolean>>({});
   const say = (f: LiveFail) => t(`dvl.fail.${f.error === "promise" ? "promise" : f.error}` as "dvl.fail.other");
-  const allTicked = PROMISES.every((p) => ticks[p] === true);
-  const ready = live.contractVersion !== null && live.kycVerified && live.hasOwnNumber;
+  const ids = live.promiseIds; // the order the API gave
+  const allTicked = ids.length > 0 && ids.every((p) => ticks[p] === true);
+  const ready = formReady(live) && live.kycVerified && live.hasOwnNumber;
   const valid = ready && allTicked && /^\d{4}-\d{2}-\d{2}$/.test(date) && operator.trim().length >= 2 && HOURS.includes(hours);
   const go = async (what: () => Promise<Ok>) => {
     setBusy(true);
@@ -68,14 +69,14 @@ export function LiveAccess({ words, live: first, owner, actions }: { words: Word
       ) : null}
       {live.status === "off" && !owner ? <p className="m-0 text-[15px] text-muted">{t("dvl.owner")}</p> : null}
       {live.status === "off" && owner ? (
-        live.contractVersion === null ? (
+        !formReady(live) ? (
           <p className="m-0 text-[15px] text-muted">{t("dvl.notready")}</p>
         ) : (
           <form
             className="flex flex-col gap-3 border-t border-line pt-3"
             onSubmit={(e) => {
               e.preventDefault();
-              if (valid && live.contractVersion) void go(() => actions.enable({ contractVersion: live.contractVersion as string, declaredOn: date, operator: operator.trim(), hoursEnd: hours }));
+              if (valid && live.currentContractVersion) void go(() => actions.enable({ contractVersion: live.currentContractVersion as string, declaredOn: date, operator: operator.trim(), hoursEnd: hours, promiseIds: [...ids] }));
             }}
           >
             {!live.kycVerified ? <p className="m-0 text-[15px] text-muted">{t("dvl.fail.verify")}</p> : null}
@@ -109,7 +110,7 @@ export function LiveAccess({ words, live: first, owner, actions }: { words: Word
             </div>
             <fieldset className="m-0 flex flex-col border-0 p-0">
               <legend className={fieldLabel}>{t("dvl.p.title")}</legend>
-              {PROMISES.map((p) => (
+              {ids.map((p) => (
                 <Tick key={p} label={t(`dvl.p.${p}` as "dvl.p.authorised", { brand: BRAND_NAME })} checked={ticks[p] === true} onChange={(e) => setTicks((c) => ({ ...c, [p]: e.target.checked }))} />
               ))}
             </fieldset>

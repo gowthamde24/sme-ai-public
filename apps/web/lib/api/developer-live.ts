@@ -12,13 +12,19 @@ export type Promise7 = (typeof PROMISES)[number];
 export type Live = {
   status: (typeof LIVE_STATUS)[number];
   kycVerified: boolean;
+  /** the version the Owner ACCEPTED (null until then) */
   contractVersion: string | null;
+  /** the CURRENT version to accept: what the enable call sends (C1 sends it also while off) */
+  currentContractVersion: string | null;
+  /** the closed ids of the promises, in the order to show (not versioned: a new promise is a new contract version) */
+  promiseIds: string[];
   a2pDeclaredOn: string | null;
   a2pOperator: string | null;
   hoursEnd: string | null;
   hasOwnNumber: boolean;
   available: boolean;
 };
+const VERSION = /^[A-Za-z0-9._-]{1,40}$/;
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 const HOUR = /^(1[0-9]|20):[0-5][0-9]$|^21:00$/;
 export function parseLive(json: unknown): Live {
@@ -29,6 +35,8 @@ export function parseLive(json: unknown): Live {
     status: oneOf(x.status, LIVE_STATUS, "status"),
     kycVerified: x.kyc_verified === true,
     contractVersion: optStr(x.contract_version, "contract_version", 40),
+    currentContractVersion: ((v) => (v !== null && VERSION.test(v) ? v : null))(optStr(x.current_contract_version, "current_contract_version", 40)),
+    promiseIds: Array.isArray(x.promise_ids) ? x.promise_ids.filter((p): p is string => typeof p === "string" && /^[a-z_]{1,40}$/.test(p)).slice(0, 20) : [],
     a2pDeclaredOn: date && DATE.test(date.slice(0, 10)) ? date.slice(0, 10) : null,
     a2pOperator: optStr(x.a2p_operator, "a2p_operator", 120),
     hoursEnd: hours && HOUR.test(hours.slice(0, 5)) ? hours.slice(0, 5) : null,
@@ -61,8 +69,10 @@ export async function getLive(token: string, tenantId: string): Promise<Live | n
   }
 }
 export type EnableInput = { contractVersion: string; declaredOn: string; operator: string; hoursEnd: string };
-export async function enableLive(token: string, tenantId: string, i: EnableInput): Promise<Live> {
-  const promises = Object.fromEntries(PROMISES.map((p) => [p, true]));
+/** The form can be drawn only when the API gave the current version and exactly the promises this screen has words for (a promise it has no words for is a new contract version: the screen then says it is not ready rather than guess). */
+export const formReady = (l: Live): boolean => l.currentContractVersion !== null && l.promiseIds.length === PROMISES.length && PROMISES.every((p) => l.promiseIds.includes(p));
+export async function enableLive(token: string, tenantId: string, i: EnableInput, promiseIds: readonly string[] = PROMISES): Promise<Live> {
+  const promises = Object.fromEntries(promiseIds.map((p) => [p, true]));
   const body = { contract_version: i.contractVersion, a2p_declared_on: i.declaredOn, a2p_operator: i.operator, hours_end: i.hoursEnd, promises };
   return parseLive(await apiRequest(`${base(tenantId)}/enable`, token, { method: "POST", body: JSON.stringify(body) }));
 }

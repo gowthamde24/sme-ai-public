@@ -9,7 +9,7 @@ import { disableLive, enableLive, liveFailOf, type Live, type LiveFail } from "@
 import { requireUser } from "@/lib/auth/session";
 
 /**
- * The two moves of the Live access card. Enabling is the OWNER's (the seven promises are always sent as true: the person ticked every line to get here, and the API refuses with `live_promise_missing` otherwise); switching off is the Owner's or an Admin's.
+ * The two moves of the Live access card. Enabling is the OWNER's (the promises are always sent as true: the person ticked every line to get here, and the API refuses with `live_promise_missing` otherwise; the ids are the ones the API listed); switching off is the Owner's or an Admin's.
  * The API asks for the second factor and decides again. The values typed (day, name, hour) are checked for shape here only to refuse nonsense early; the API checks them for real.
  */
 async function gate(tenantId: string, owner: boolean): Promise<{ token: string } | LiveFail> {
@@ -35,9 +35,10 @@ export async function enableLiveAction(tenantId: string, input: unknown): Promis
   const declaredOn = typeof i.declaredOn === "string" ? i.declaredOn.trim() : "";
   const operator = typeof i.operator === "string" ? i.operator.replace(/\s+/g, " ").trim() : "";
   const hoursEnd = typeof i.hoursEnd === "string" ? i.hoursEnd.trim() : "";
+  const ids = Array.isArray(i.promiseIds) ? i.promiseIds.filter((p): p is string => typeof p === "string" && /^[a-z_]{1,40}$/.test(p)).slice(0, 20) : undefined;
   if (!/^[A-Za-z0-9._-]{1,40}$/.test(contractVersion) || !/^\d{4}-\d{2}-\d{2}$/.test(declaredOn) || operator.length < 2 || operator.length > 120 || !/^(1[0-9]|20):[0-5][0-9]$|^21:00$/.test(hoursEnd)) return { ok: false, error: "invalid" };
   try {
-    const live = await enableLive(g.token, tenantId, { contractVersion, declaredOn, operator, hoursEnd });
+    const live = await enableLive(g.token, tenantId, { contractVersion, declaredOn, operator, hoursEnd }, ids);
     again(tenantId);
     return { ok: true, live };
   } catch (error) {

@@ -8,7 +8,7 @@ import { LiveAccess, type LiveActions } from "./LiveAccess";
 
 afterEach(cleanup);
 const words = Object.fromEntries(Object.entries(appDict("en") as Record<string, string>).filter(([k]) => k.startsWith("dvl.")));
-const live = (over: Record<string, unknown> = {}): Live => parseLive({ status: "off", kyc_verified: true, contract_version: "2026-12-05", has_own_number: true, available: true, a2p_declared_on: null, a2p_operator: null, hours_end: null, ...over });
+const live = (over: Record<string, unknown> = {}): Live => parseLive({ status: "off", kyc_verified: true, contract_version: null, current_contract_version: "2026-12-05", promise_ids: [...PROMISES], has_own_number: true, available: true, a2p_declared_on: null, a2p_operator: null, hours_end: null, ...over });
 const actions = (over: Partial<LiveActions> = {}): LiveActions => ({ enable: vi.fn(async () => ({ ok: true as const, live: live({ status: "enabled", a2p_declared_on: "2026-12-04", a2p_operator: "Airtel", hours_end: "21:00" }) })), disable: vi.fn(async () => ({ ok: true as const, live: live() })), ...over });
 const fill = () => {
   fireEvent.change(screen.getByLabelText("The day you told your phone company"), { target: { value: "2026-12-04" } });
@@ -42,7 +42,7 @@ describe("Live access card", () => {
     fireEvent.click(screen.getAllByRole("checkbox")[6]);
     expect(button).toBeEnabled();
     fireEvent.click(button);
-    await waitFor(() => expect(a.enable).toHaveBeenCalledWith({ contractVersion: "2026-12-05", declaredOn: "2026-12-04", operator: "Airtel", hoursEnd: "21:00" }));
+    await waitFor(() => expect(a.enable).toHaveBeenCalledWith({ contractVersion: "2026-12-05", declaredOn: "2026-12-04", operator: "Airtel", hoursEnd: "21:00", promiseIds: [...PROMISES] }));
     expect(await screen.findByText("Live access is on.")).toBeInTheDocument();
     expect(screen.getByText("Phone company: Airtel, told on 2026-12-04. Latest calling hour: 21:00.")).toBeInTheDocument();
     expect(screen.queryAllByRole("checkbox")).toHaveLength(0);
@@ -55,7 +55,7 @@ describe("Live access card", () => {
     expect(screen.getByRole("button", { name: "Switch live access on" })).toBeDisabled();
     rerender(<LiveAccess words={words} live={live({ has_own_number: false })} owner actions={actions()} />);
     expect(screen.getByText("Live access needs your own phone number first.")).toBeInTheDocument();
-    rerender(<LiveAccess words={words} live={live({ contract_version: null })} owner actions={actions()} />);
+    rerender(<LiveAccess words={words} live={live({ current_contract_version: null })} owner actions={actions()} />);
     expect(screen.getByText("Live access is not ready yet. We will tell you.")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Switch live access on" })).toBeNull();
     rerender(<LiveAccess words={words} live={live()} owner={false} actions={actions()} />);
@@ -80,6 +80,11 @@ describe("Live access card", () => {
     fireEvent.click(within(box.closest("p") as HTMLElement).getByRole("button", { name: "Yes, switch it off" }));
     await waitFor(() => expect(a.disable).toHaveBeenCalledTimes(1));
     expect(await screen.findByText("Live access is off.")).toBeInTheDocument();
+  });
+  it("a promise this screen has no words for (a new contract version) is never guessed: the card says it is not ready instead of a form", () => {
+    render(<LiveAccess words={words} live={live({ promise_ids: [...PROMISES, "something_new"] })} owner actions={actions()} />);
+    expect(screen.getByText("Live access is not ready yet. We will tell you.")).toBeInTheDocument();
+    expect(screen.queryAllByRole("checkbox")).toHaveLength(0);
   });
   it("a suspended workspace is told in one sentence, with a way to switch it off", () => {
     render(<LiveAccess words={words} live={live({ status: "suspended" })} owner actions={actions()} />);
