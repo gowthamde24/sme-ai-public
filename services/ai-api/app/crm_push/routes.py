@@ -154,8 +154,12 @@ def connect(type_: str, body: ConnectIn, ctx: Manager, runtime: RuntimeDep) -> d
         ways.append({s.key for s in spec.shared_credentials})   # the second way exists only while we hold the key it needs
     if set(body.credentials) not in ways or any(not _SECRET.fullmatch(v.strip()) for v in body.credentials.values()):
         raise ApiError(422, "credentials_invalid", "Fill in every key. A key has no spaces.")
-    if set(body.settings) != {s.key for s in spec.settings} or any(not _PLAIN.fullmatch(v.strip()) for v in body.settings.values()):
+    if set(body.settings) != {s.key for s in spec.settings} or any(not v.strip() or len(v) > 300 or re.search(r"[\x00-\x1f\x7f]", v) for v in body.settings.values()):
         raise ApiError(422, "settings_invalid", "Fill in every setting with the text the other tool shows.")
+    tidy = adapter.tidy_settings({k: v.strip() for k, v in body.settings.items()})   # a pasted address becomes the name, host or id we need
+    if any(not _PLAIN.fullmatch(v) for v in tidy.values()):
+        raise ApiError(422, "settings_invalid", "Fill in every setting with the text the other tool shows.")
+    body = body.model_copy(update={"settings": tidy})
     creds = {k: v.strip() for k, v in body.credentials.items()}
     config = {k: v.strip() for k, v in body.settings.items()}
     bad = adapter.check(creds, config)

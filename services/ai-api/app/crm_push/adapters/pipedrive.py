@@ -19,6 +19,7 @@ from app.crm_push.adapters.base import (
     first_num,
 )
 from app.crm_push.fields import Record, has_note, mapped_fields, note_text
+from app.crm_push.pasted import first_label_under
 from app.crm_push.transport import Http
 
 _DOMAIN = re.compile(r"[a-z0-9][a-z0-9-]{0,60}")
@@ -29,13 +30,17 @@ class Pipedrive(Adapter):
     spec = Spec(
         key="pipedrive", label="Pipedrive", kind="key",
         credentials=(Setting("api_token", "API token", secret=True, help="Pipedrive: your name, Personal preferences, API."),),
-        settings=(Setting("domain", "Company domain", help="The first part of your Pipedrive address.", example="mycompany"),),
+        settings=(Setting("domain", "Company domain", help="Paste the address of your Pipedrive (or just the first word of it).", example="mycompany.pipedrive.com"),),
         targets=(("name", "Name"), ("phone", "Phone"), ("email", "Email")),
         default_mapping=default_note_mapping({"name": "name", "phone": "phone", "email": "email", "source": ""}),
         docs=("https://pipedrive.readme.io/docs/core-api-concepts-authentication", "https://developers.pipedrive.com/docs/api/v1/Persons", "https://developers.pipedrive.com/docs/api/v1/Notes", "https://developers.pipedrive.com/docs/api/v1/Users"),
         verify=("where the person's id is in the v2 search answer (data.items[].item.id)", "how a phone number is matched by search (the stored text)", "the key of a custom field for the lead source"),
         setup_steps=("In Pipedrive open your name, Personal preferences, API, and copy your personal API token.", "Your company domain is the first part of your Pipedrive address, before .pipedrive.com."),
     )
+
+    def tidy_settings(self, config: dict[str, str]) -> dict[str, str]:
+        label = first_label_under(config.get("domain", ""), "pipedrive.com")   # a pasted Pipedrive address gives the company name
+        return {**config, "domain": label.lower()} if label else config
 
     def check(self, creds: dict[str, str], config: dict[str, str]) -> str | None:
         return None if _DOMAIN.fullmatch(config.get("domain", "")) else "config"

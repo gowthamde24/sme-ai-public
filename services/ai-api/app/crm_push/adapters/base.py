@@ -85,6 +85,10 @@ class Spec:
 class Adapter:
     spec: Spec
 
+    def tidy_settings(self, config: dict[str, str]) -> dict[str, str]:
+        """The plain settings as the business typed them, made right before they are checked: a pasted web address becomes the part we need (a company name, a host, an id). Default: as typed."""
+        return config
+
     def shared_address(self) -> str | None:
         """The address the shop shares its file with (the second way), or None when we have no key: that way is then not offered and a save with it is refused."""
         return None

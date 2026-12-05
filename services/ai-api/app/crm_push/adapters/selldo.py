@@ -17,6 +17,7 @@ from app.crm_push.adapters.base import (
     host_ok,
 )
 from app.crm_push.fields import Record, has_note, mapped_fields, note_text
+from app.crm_push.pasted import host_of
 from app.crm_push.transport import Http
 from app.webhooks_out import ssrf
 
@@ -25,13 +26,17 @@ class SellDo(Adapter):
     spec = Spec(
         key="selldo", label="Sell.Do", kind="key",
         credentials=(Setting("api_key", "API key", secret=True),),
-        settings=(Setting("host", "Sell.Do address", help="The address your team signs in at.", example="app.sell.do"),),
+        settings=(Setting("host", "Sell.Do address", help="Paste the address your team signs in at.", example="app.sell.do"),),
         targets=(("name", "Name"), ("phone", "Phone"), ("email", "Email"), ("source", "Source"), ("project", "Project")),
         default_mapping=default_note_mapping({"name": "name", "phone": "phone", "email": "email", "source": "source"}),
         docs=("https://www.sell.do/developers", "https://www.sell.do/real-estate-crm/integrations/api-webhooks"),
         verify=("everything: the API reference is not public (auth scheme, base URL, the create answer, the note call, the required campaign field, errors)",),
         setup_steps=("Ask your Sell.Do admin for an API key and the address your team signs in at.", "Paste both here, then use Test connection."),
     )
+
+    def tidy_settings(self, config: dict[str, str]) -> dict[str, str]:
+        host = host_of(config.get("host", ""))
+        return {**config, "host": host} if host else config
 
     def check(self, creds: dict[str, str], config: dict[str, str]) -> str | None:
         host = config.get("host", "").strip().lower().removeprefix("https://").rstrip("/")
