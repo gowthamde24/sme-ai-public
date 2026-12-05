@@ -543,6 +543,10 @@ class Settings(BaseSettings):
     # The developer API (ADR 0121; docs/contracts/developer-api.md): off (default) |
     # test (test-mode keys and the sandbox; no live keys exist)
     developer_api: Literal["off", "test"] = "off"
+    # Live developer keys (sk_live_; docs/developer/sandbox-and-live.md): off (default; every live
+    # key answers 422 live_not_available and creating one is refused: the kill switch, next to the
+    # database switch `developer_live`) | on. Staging only until the owner's gate; production off.
+    developer_live: Literal["off", "on"] = "off"
     # Outbound webhooks (docs/contracts/webhooks-out.md): off (default; the routes answer 404 and
     # the worker sends nothing: the kill switch) | on. Needs WORKSPACE_SECRETS (the signing
     # secrets live in Secret Manager). Production stays off until the owner's gate.

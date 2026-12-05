@@ -1,4 +1,4 @@
-"""The developer API over HTTP (ADR 0121; docs/contracts/developer-api.md), part D1. TEST MODE only.
+"""The developer API over HTTP (ADR 0121; docs/contracts/developer-api.md), part D1. Test keys always; live keys (sk_live_) only with DEVELOPER_LIVE=on AND the database switch AND the workspace's live access.
 
   Settings -> Developers (a signed-in Owner or Admin; the second factor for changes):
   GET  /v1/tenants/{tenant_id}/developer/keys                    the keys (never the secret or its hash)
@@ -6,6 +6,9 @@
   POST /v1/tenants/{tenant_id}/developer/keys/{key_id}/rotate    -> {key, secret}: the old secret stops at once
   POST /v1/tenants/{tenant_id}/developer/keys/{key_id}/revoke    -> {key}
   GET  /v1/tenants/{tenant_id}/developer/usage                   requests and leads, today and this month
+  GET  /v1/tenants/{tenant_id}/developer/live                    the workspace's live access: status, what is still needed (Owner or Admin)
+  POST /v1/tenants/{tenant_id}/developer/live/enable             Owner, second factor: {contract_version, a2p_declared_on, a2p_operator, hours_end, promises: {the seven: true}}
+  POST /v1/tenants/{tenant_id}/developer/live/disable            Owner or Admin, second factor: every live key is revoked
 
   The program (`Authorization: Bearer sk_test_...`; the workspace comes from the key):
   POST /api/v1/leads            leads:write   Idempotency-Key required; the lead goes to the workspace's SANDBOX
@@ -27,17 +30,31 @@ import ipaddress
 import logging
 import uuid
 from dataclasses import dataclass
-from datetime import UTC, datetime
+from datetime import UTC, date, datetime, time
 from typing import Annotated, Any, Literal
 
 from fastapi import APIRouter, Body, Depends, Header, Query, Request, Response
 from fastapi.responses import JSONResponse
-from pydantic import BaseModel, ConfigDict, Field, StringConstraints, ValidationError
+from pydantic import (
+    BaseModel,
+    ConfigDict,
+    Field,
+    StringConstraints,
+    ValidationError,
+    field_validator,
+)
 
 from app.auth.deps import Runtime, TenantContext, get_runtime, require_tenant_role
 from app.crm.repository import InvalidValueError
 from app.developer_api import keys as K
 from app.developer_api.activity import ActivityRoute
+from app.developer_api.repository import (
+    LiveNoOwnNumber,
+    LiveNotAvailable,
+    LiveNotVerified,
+    LivePromiseMissing,
+    LiveSuspended,
+)
 from app.errors import ApiError, not_found
 from app.tenancy.models import Role
 from app.tenancy.repository import Forbidden
@@ -49,6 +66,8 @@ api_router = APIRouter(prefix="/api/v1", tags=["developer-api"], route_class=Act
 RuntimeDep = Annotated[Runtime, Depends(get_runtime)]
 Manager = Annotated[TenantContext, Depends(require_tenant_role(Role.OWNER, Role.ADMIN))]
 MODE = {"Stack19-Mode": "test"}
+# Live keys can be created only when the live lead intake exists in the database (migration 997820). Until the Python side of it is switched on, creating one is refused, so a live key can never store a lead in the sandbox.
+LIVE_LEADS_READY = False
 LIMIT = 60
 Text = Annotated[str, StringConstraints(strip_whitespace=True)]
 
@@ -62,6 +81,31 @@ class KeyCreateIn(_Strict):
     scopes: Annotated[list[Literal["leads:write", "leads:read", "calls:read", "calls:write", "campaigns:write", "campaigns:read", "webhooks", "usage:read"]], Field(min_length=1, max_length=8)]
     ip_allow: Annotated[list[Annotated[str, StringConstraints(max_length=50)]], Field(max_length=10)] = []
     mode: Literal["test", "live"] = "test"
+
+
+PROMISES = ("authorised", "contract_read", "leads_asked", "operator_told", "no_bad_data", "keys_secret", "hours_and_stop")
+
+
+class LiveEnableIn(_Strict):
+    contract_version: Annotated[str, StringConstraints(pattern=r"^[A-Za-z0-9._-]{1,40}$")]
+    a2p_declared_on: date
+    a2p_operator: Annotated[Text, StringConstraints(min_length=2, max_length=80)]
+    hours_end: time
+    promises: dict[str, bool]
+
+    @field_validator("promises")
+    @classmethod
+    def _known_promises(cls, value: dict[str, bool]) -> dict[str, bool]:
+        if not set(value) <= set(PROMISES):
+            raise ValueError("unknown promise")
+        return value
+
+    @field_validator("hours_end")
+    @classmethod
+    def _hours(cls, value: time) -> time:
+        if not time(10, 0) <= value <= time(21, 0):   # the 10:00 to 21:00 floor is the law's; the business may only shorten the day
+            raise ValueError("between 10:00 and 21:00")
+        return value
 
 
 class ConsentIn(_Strict):
@@ -112,12 +156,65 @@ def list_keys(ctx: Manager, runtime: RuntimeDep) -> dict[str, Any]:
 def create_key(body: KeyCreateIn, ctx: Manager, runtime: RuntimeDep) -> dict[str, Any]:
     service = _service(runtime)
     if body.mode == "live":
-        raise ApiError(422, "live_not_available", "Live keys are not available yet. Test keys work with simulated calls.")
-    new = K.new_key()
-    key = service.repo.key_create(ctx.principal.token, ctx.tenant.id, body.name, sorted(set(body.scopes)), _ips(body.ip_allow), new.hash, new.prefix, new.last4)
+        if not service.live or not LIVE_LEADS_READY:
+            raise _live_off()
+        if not set(body.scopes) <= set(K.LIVE_SCOPES):
+            raise ApiError(422, "live_scope_not_allowed", "A live key can read and add leads, read calls and read usage. It can never place a call or start a campaign.", extra={"allowed": list(K.LIVE_SCOPES)})
+    new = K.new_key(body.mode)
+    try:
+        key = service.repo.key_create(ctx.principal.token, ctx.tenant.id, body.name, sorted(set(body.scopes)), _ips(body.ip_allow), new.hash, new.prefix, new.last4) if body.mode == "test" else service.repo.key_create(ctx.principal.token, ctx.tenant.id, body.name, sorted(set(body.scopes)), _ips(body.ip_allow), new.hash, new.prefix, new.last4, "live")
+    except LiveNotAvailable:
+        raise _live_off() from None
     if key is None:
         raise ApiError(409, "too_many_keys", "This workspace already has 10 active keys. Revoke one first.")
     return {"key": key, "secret": new.secret}
+
+
+# ============================================================================ live access (Owner or Admin)
+def _live_off() -> ApiError:
+    return ApiError(422, "live_not_available", "Live keys are not available. Test keys work with simulated calls.")
+
+
+def _live(runtime: Runtime) -> Any:
+    service = _service(runtime)
+    if not service.live:
+        raise _live_off()
+    return service
+
+
+@router.get("/live")
+def live_get(ctx: Manager, runtime: RuntimeDep) -> dict[str, Any]:
+    service = _service(runtime)
+    if not service.live:
+        return {"status": "off", "available": False}
+    return dict(service.repo.live_get(ctx.principal.token, ctx.tenant.id))
+
+
+@router.post("/live/enable")
+def live_enable(body: LiveEnableIn, ctx: Annotated[TenantContext, Depends(require_tenant_role(Role.OWNER))], runtime: RuntimeDep) -> dict[str, Any]:
+    service = _live(runtime)
+    missing = [k for k in PROMISES if body.promises.get(k) is not True]
+    if missing:
+        raise ApiError(422, "live_promise_missing", "Every promise must be ticked, each one on its own.", extra={"missing": missing})
+    try:
+        return dict(service.repo.live_enable(ctx.principal.token, ctx.tenant.id, body.contract_version, body.a2p_declared_on.isoformat(), body.a2p_operator, body.hours_end.strftime("%H:%M"), {k: True for k in PROMISES}))
+    except LiveNotAvailable:
+        raise _live_off() from None
+    except LivePromiseMissing:
+        raise ApiError(422, "live_promise_missing", "Every promise must be ticked, each one on its own.") from None
+    except LiveNotVerified:
+        raise ApiError(409, "live_not_verified", "We have not finished checking this business yet. We will tell you when live access can be switched on.") from None
+    except LiveSuspended:
+        raise ApiError(409, "live_suspended", "Live access was paused because of unusual traffic. Contact us to switch it on again.") from None
+    except LiveNoOwnNumber:
+        raise ApiError(409, "no_own_number", "Live access needs a calling number of your own. Add one first.") from None
+    except InvalidValueError:
+        raise ApiError(422, "invalid_live_access", "Some details are not valid: the operator's name, the date or the closing time (between 10:00 and 21:00).") from None
+
+
+@router.post("/live/disable")
+def live_disable(ctx: Manager, runtime: RuntimeDep) -> dict[str, Any]:
+    return dict(_live(runtime).repo.live_disable(ctx.principal.token, ctx.tenant.id))
 
 
 def _key_id(raw: str) -> uuid.UUID:
@@ -163,6 +260,7 @@ class Caller:
     tenant_id: uuid.UUID
     key_id: uuid.UUID
     worker: str
+    mode: str = "test"
 
 
 def _refused(status: int, code: str, message: str, extra_headers: dict[str, str] | None = None, retry_after: int | None = None) -> ApiError:
@@ -173,7 +271,11 @@ def _authorize(request: Request, response: Response, runtime: Runtime, scope: st
     service = _service(runtime)
     secret = K.bearer(request.headers.get("authorization"))
     if secret is None:
-        raise _refused(401, "invalid_key", "Send a valid test key: Authorization: Bearer sk_test_...", {"WWW-Authenticate": "Bearer"})
+        raise _refused(401, "invalid_key", "Send a valid key: Authorization: Bearer sk_test_... (or sk_live_...)", {"WWW-Authenticate": "Bearer"})
+    if K.mode_of(secret) == "live":
+        request.state.stack19_mode = "live"
+        if not service.live or not LIVE_LEADS_READY:   # the kill switch: nothing live is looked up, counted or answered
+            raise ApiError(422, "live_not_available", "Live keys are not available.", headers={"Stack19-Mode": "live"})
     try:
         worker = service.worker()
     except Exception:   # noqa: BLE001 - the worker account could not sign in: unavailable, said plainly
@@ -185,13 +287,19 @@ def _authorize(request: Request, response: Response, runtime: Runtime, scope: st
         if code == "rate_limited":
             raise _refused(429, "rate_limited", f"More than {LIMIT} requests a minute with this key. Wait and try again.", {"X-RateLimit-Limit": str(LIMIT), "X-RateLimit-Remaining": "0"},
                            retry_after=int(got.get("retry_after") or 60))
+        if code == "live_not_available":
+            raise ApiError(422, "live_not_available", "Live keys are not available for this workspace.", headers={"Stack19-Mode": "live"})
+        if code == "live_suspended":
+            raise ApiError(403, "live_suspended", "Live access for this workspace is paused. Contact the business that gave you this key.", headers={"Stack19-Mode": "live"})
         if code == "missing_scope":
             raise _refused(403, "missing_scope", f"This key does not have the {scope} scope.")
         if code == "ip_not_allowed":
             raise _refused(403, "ip_not_allowed", "This key may not be used from this address.")
         raise _refused(401, "invalid_key", "This key is not valid (unknown, rotated or revoked).", {"WWW-Authenticate": "Bearer"})
-    response.headers.update({**MODE, "X-RateLimit-Limit": str(LIMIT), "X-RateLimit-Remaining": str(int(got.get("remaining") or 0))})
-    return Caller(key_hash=hashed, tenant_id=uuid.UUID(str(got["tenant_id"])), key_id=uuid.UUID(str(got["key_id"])), worker=worker)
+    mode = "live" if got.get("mode") == "live" else "test"
+    request.state.stack19_mode = mode
+    response.headers.update({"Stack19-Mode": mode, "X-RateLimit-Limit": str(LIMIT), "X-RateLimit-Remaining": str(int(got.get("remaining") or 0))})
+    return Caller(key_hash=hashed, tenant_id=uuid.UUID(str(got["tenant_id"])), key_id=uuid.UUID(str(got["key_id"])), worker=worker, mode=mode)
 
 
 def _lead_out(lead: dict[str, Any], duplicate: bool = False) -> dict[str, Any]:
@@ -202,6 +310,8 @@ def _lead_out(lead: dict[str, Any], duplicate: bool = False) -> dict[str, Any]:
 async def create_lead(request: Request, response: Response, runtime: RuntimeDep, body: Annotated[dict[str, Any], Body()],
                       idempotency_key: Annotated[str | None, Header(alias="Idempotency-Key")] = None) -> Any:
     caller = await asyncio.to_thread(_authorize, request, response, runtime, "leads:write")
+    if caller.mode == "live":   # the live intake is its own function in the database (migration 997820); a live key must never reach the sandbox
+        raise ApiError(503, "live_leads_unavailable", "Adding leads with a live key is not available yet.", headers={"Stack19-Mode": "live"}, retry_after=3600)
     idem = (idempotency_key or "").strip()
     if not 1 <= len(idem) <= 100 or not idem.isprintable():
         raise _refused(400, "idempotency_key_required", "Send an Idempotency-Key header (1 to 100 characters), the same one when you retry.")

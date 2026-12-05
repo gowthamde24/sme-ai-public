@@ -174,6 +174,12 @@ def test_the_owner_makes_a_key_and_sees_the_secret_once() -> None:
     assert len(listed) == 1 and secret not in str(listed) and "key_hash" not in listed[0]
 
 
+def test_a_live_looking_key_answers_live_not_available_while_live_is_off() -> None:
+    client, _ = world()
+    got = client.get("/api/v1/usage", headers={"Authorization": "Bearer sk_live_" + "c" * 40})
+    assert got.status_code == 422 and got.json()["error"]["code"] == "live_not_available" and got.headers["Stack19-Mode"] == "live"
+
+
 def test_only_an_owner_or_admin_and_live_keys_do_not_exist() -> None:
     client, _ = world()
     assert client.post(f"{SETTINGS}/keys", json={"name": "X", "scopes": ["leads:read"]}, headers=auth("a_admin")).status_code == 201
@@ -218,7 +224,7 @@ def test_off_means_not_there() -> None:
 def test_no_key_a_wrong_key_or_a_bad_header_is_401() -> None:
     client, _ = world()
     make_key(client)
-    for headers in ({}, {"Authorization": "Bearer sk_test_" + "b" * 40}, {"Authorization": "Basic abc"}, {"Authorization": "Bearer sk_live_" + "c" * 40}):
+    for headers in ({}, {"Authorization": "Bearer sk_test_" + "b" * 40}, {"Authorization": "Basic abc"}):
         got = client.get("/api/v1/usage", headers=headers)
         assert got.status_code == 401 and got.json()["error"]["code"] == "invalid_key" and got.headers["WWW-Authenticate"] == "Bearer", headers
 

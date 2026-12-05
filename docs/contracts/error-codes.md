@@ -12,7 +12,7 @@ Every refusal has one body: `{"error": {"code", "message", "retry_after", "reque
 - Extras are optional and differ by code. The common ones: `reason` (a closed word), `until` (a time), `fields` (the NAMES of the refused fields). Some codes carry others (the Extras column lists the keys per code). They do not repeat what the person submitted. **A client must treat every extra field as optional and ignore one it does not know.**
 - A code the web does not know yet: show `message` (the server's English sentence) or the generic "Something went wrong", plus `request_id`.
 
-## Codes (575)
+## Codes (582)
 
 | Code | Status | Area | Wait | Extras | Sentence the server sends today |
 |---|---|---|---|---|---|
@@ -220,6 +220,7 @@ Every refusal has one body: `{"error": {"code", "message", "retry_after", "reque
 | `invalid_ip` | 422 | developer_api |  |  | Each allowed address must be an IP address or a range like 203.0.113.0/24. |
 | `invalid_lead` | 422 | developer_api |  | fields | Some fields are not valid. |
 | `invalid_line` | 422 | enquiries |  |  | Line fields need a line (1 to 5); order fields have none. |
+| `invalid_live_access` | 422 | developer_api |  |  | Some details are not valid: the operator's name, the date or the closing time (between 10:00 and 21:00). |
 | `invalid_reference` | 422 | main |  |  | A referenced record does not exist. |
 | `invalid_target` | 422 | agent_runs |  |  | This agent cannot work on that kind of record. |
 | `invalid_text` | 422 | conversation |  | fields | The opening line must be 10 to 300 characters and may use only {customer}, {assistant}, {business} and {agent_role}. |
@@ -263,7 +264,12 @@ Every refusal has one body: `{"error": {"code", "message", "retry_after", "reque
 | `line_not_found` | 422 | knowledge |  |  | That line is not in the call. |
 | `lines_unavailable` | 409 | extra_lines |  | fields, reason | (the sentence varies: show `message`) |
 | `list_not_products` | 409 | commerce |  |  | Pick a list of products to fill from a store. |
-| `live_not_available` | 422 | developer_api |  |  | Live keys are not available yet. Test keys work with simulated calls. |
+| `live_leads_unavailable` | 503 | developer_api | yes |  | Adding leads with a live key is not available yet. |
+| `live_not_available` | 422 | developer_api |  |  | Live keys are not available. |
+| `live_not_verified` | 409 | developer_api |  |  | We have not finished checking this business yet. We will tell you when live access can be switched on. |
+| `live_promise_missing` | 422 | developer_api |  | missing | Every promise must be ticked, each one on its own. |
+| `live_scope_not_allowed` | 422 | developer_api |  | allowed | A live key can read and add leads, read calls and read usage. It can never place a call or start a campaign. |
+| `live_suspended` | 403, 409 | developer_api |  |  | Live access was paused because of unusual traffic. Contact us to switch it on again. |
 | `locked_for_business_type` | 422 | assistant_settings, callsettings |  |  | This business type does not allow that: a school's assistant makes no sales calls and none about dues or fees. |
 | `mail_failed` | 502 | admin |  |  | The e-mail did not go. Try again in a moment. |
 | `mail_unavailable` | 503 | admin, credits |  |  | We cannot send e-mail right now. |
@@ -305,6 +311,7 @@ Every refusal has one body: `{"error": {"code", "message", "retry_after", "reque
 | `no_consent_template` | 409 | outbox |  |  | WhatsApp only allows an approved template after 24 hours of silence from the customer, and the consent_ask template is not approved yet. |
 | `no_notes` | 422 | assistant_context |  |  | Write or add some notes first, then test them. |
 | `no_order_policy` | 409 | main |  |  | No order policy is in force: the owner must publish one. |
+| `no_own_number` | 409 | developer_api |  |  | Live access needs a calling number of your own. Add one first. |
 | `no_phone` | 422 | outgoing |  | reason | That person has no phone number. |
 | `no_preview` | 404 | conversation |  |  | There is no preview on this system. |
 | `no_sample` | 404 | conversation, pronunciation, telephony, voicesample |  |  | There is no sample for this sound. |

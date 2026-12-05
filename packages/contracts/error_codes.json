@@ -2548,6 +2548,18 @@
       "extras": []
     },
     {
+      "code": "invalid_live_access",
+      "statuses": [
+        422
+      ],
+      "areas": [
+        "developer_api"
+      ],
+      "default_message": "Some details are not valid: the operator's name, the date or the closing time (between 10:00 and 21:00).",
+      "wait": false,
+      "extras": []
+    },
+    {
       "code": "invalid_reference",
       "statuses": [
         422
@@ -3078,6 +3090,18 @@
       "extras": []
     },
     {
+      "code": "live_leads_unavailable",
+      "statuses": [
+        503
+      ],
+      "areas": [
+        "developer_api"
+      ],
+      "default_message": "Adding leads with a live key is not available yet.",
+      "wait": true,
+      "extras": []
+    },
+    {
       "code": "live_not_available",
       "statuses": [
         422
@@ -3085,7 +3109,60 @@
       "areas": [
         "developer_api"
       ],
-      "default_message": "Live keys are not available yet. Test keys work with simulated calls.",
+      "default_message": "Live keys are not available.",
+      "wait": false,
+      "extras": []
+    },
+    {
+      "code": "live_not_verified",
+      "statuses": [
+        409
+      ],
+      "areas": [
+        "developer_api"
+      ],
+      "default_message": "We have not finished checking this business yet. We will tell you when live access can be switched on.",
+      "wait": false,
+      "extras": []
+    },
+    {
+      "code": "live_promise_missing",
+      "statuses": [
+        422
+      ],
+      "areas": [
+        "developer_api"
+      ],
+      "default_message": "Every promise must be ticked, each one on its own.",
+      "wait": false,
+      "extras": [
+        "missing"
+      ]
+    },
+    {
+      "code": "live_scope_not_allowed",
+      "statuses": [
+        422
+      ],
+      "areas": [
+        "developer_api"
+      ],
+      "default_message": "A live key can read and add leads, read calls and read usage. It can never place a call or start a campaign.",
+      "wait": false,
+      "extras": [
+        "allowed"
+      ]
+    },
+    {
+      "code": "live_suspended",
+      "statuses": [
+        403,
+        409
+      ],
+      "areas": [
+        "developer_api"
+      ],
+      "default_message": "Live access was paused because of unusual traffic. Contact us to switch it on again.",
       "wait": false,
       "extras": []
     },
@@ -3588,6 +3665,18 @@
         "main"
       ],
       "default_message": "No order policy is in force: the owner must publish one.",
+      "wait": false,
+      "extras": []
+    },
+    {
+      "code": "no_own_number",
+      "statuses": [
+        409
+      ],
+      "areas": [
+        "developer_api"
+      ],
+      "default_message": "Live access needs a calling number of your own. Add one first.",
       "wait": false,
       "extras": []
     },

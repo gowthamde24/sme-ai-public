@@ -202,6 +202,7 @@ invalid_id
 invalid_ip
 invalid_lead
 invalid_line
+invalid_live_access
 invalid_reference
 invalid_target
 invalid_text
@@ -245,7 +246,12 @@ limit_reached
 line_not_found
 lines_unavailable
 list_not_products
+live_leads_unavailable
 live_not_available
+live_not_verified
+live_promise_missing
+live_scope_not_allowed
+live_suspended
 locked_for_business_type
 mail_failed
 mail_unavailable
@@ -287,6 +293,7 @@ no_approved_quote
 no_consent_template
 no_notes
 no_order_policy
+no_own_number
 no_phone
 no_preview
 no_sample
