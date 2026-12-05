@@ -248,3 +248,14 @@ def test_the_zoho_app_is_declared_for_the_staging_api_by_secret_names_and_the_wo
     lines = [line.strip() for line in (DEPLOY / "staging.sh").read_text().splitlines() if not line.lstrip().startswith("#")]
     zoho = [line for line in lines if "CRM_PUSH_ZOHO_CLIENT_ID=" in line]
     assert len(zoho) == 1 and zoho[0].startswith('case ",${WORKER_CRM_OAUTH:-},"') and "sme-zoho-oauth-client-id:latest" in zoho[0]
+
+
+def test_the_salesforce_app_is_declared_for_the_staging_api_by_secret_names_and_the_worker_gets_it_only_behind_its_own_switch() -> None:
+    lines = [line.strip() for line in (DEPLOY / "staging.sh").read_text().splitlines() if not line.lstrip().startswith("#")]
+    staging = [line for line in (DEPLOY / "settings" / "staging" / "api.secrets").read_text().splitlines() if line.startswith("CRM_PUSH_SALESFORCE_")]
+    assert staging == ["CRM_PUSH_SALESFORCE_CLIENT_ID=sme-salesforce-oauth-client-id", "CRM_PUSH_SALESFORCE_CLIENT_SECRET=sme-salesforce-oauth-client-secret"]
+    for name in ("api.env", "worker.env", "api.secrets"):
+        assert not [line for line in (DEPLOY / "settings" / "production" / name).read_text().splitlines() if line.startswith("CRM_PUSH_SALESFORCE_")], name
+    sf = [line for line in lines if "CRM_PUSH_SALESFORCE_CLIENT_ID=" in line]
+    assert len(sf) == 1 and sf[0].startswith('case ",${WORKER_CRM_OAUTH:-},"') and "*,salesforce,*" in sf[0] and "sme-salesforce-oauth-client-id:latest" in sf[0]
+
