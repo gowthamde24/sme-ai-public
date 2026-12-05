@@ -48,6 +48,7 @@ from app.auth.deps import Runtime, TenantContext, get_runtime, require_tenant_ro
 from app.crm.repository import InvalidValueError
 from app.developer_api import keys as K
 from app.developer_api.activity import ActivityRoute
+from app.developer_api.live import LiveLeadIn, number_hash, sensitive_fields
 from app.developer_api.repository import (
     LiveNoOwnNumber,
     LiveNotAvailable,
@@ -66,8 +67,6 @@ api_router = APIRouter(prefix="/api/v1", tags=["developer-api"], route_class=Act
 RuntimeDep = Annotated[Runtime, Depends(get_runtime)]
 Manager = Annotated[TenantContext, Depends(require_tenant_role(Role.OWNER, Role.ADMIN))]
 MODE = {"Stack19-Mode": "test"}
-# Live keys can be created only when the live lead intake exists in the database (migration 997820). Until the Python side of it is switched on, creating one is refused, so a live key can never store a lead in the sandbox.
-LIVE_LEADS_READY = False
 LIMIT = 60
 Text = Annotated[str, StringConstraints(strip_whitespace=True)]
 
@@ -156,7 +155,7 @@ def list_keys(ctx: Manager, runtime: RuntimeDep) -> dict[str, Any]:
 def create_key(body: KeyCreateIn, ctx: Manager, runtime: RuntimeDep) -> dict[str, Any]:
     service = _service(runtime)
     if body.mode == "live":
-        if not service.live or not LIVE_LEADS_READY:
+        if not service.live:
             raise _live_off()
         if not set(body.scopes) <= set(K.LIVE_SCOPES):
             raise ApiError(422, "live_scope_not_allowed", "A live key can read and add leads, read calls and read usage. It can never place a call or start a campaign.", extra={"allowed": list(K.LIVE_SCOPES)})
@@ -274,7 +273,7 @@ def _authorize(request: Request, response: Response, runtime: Runtime, scope: st
         raise _refused(401, "invalid_key", "Send a valid key: Authorization: Bearer sk_test_... (or sk_live_...)", {"WWW-Authenticate": "Bearer"})
     if K.mode_of(secret) == "live":
         request.state.stack19_mode = "live"
-        if not service.live or not LIVE_LEADS_READY:   # the kill switch: nothing live is looked up, counted or answered
+        if not service.live:   # the kill switch: nothing live is looked up, counted or answered
             raise ApiError(422, "live_not_available", "Live keys are not available.", headers={"Stack19-Mode": "live"})
     try:
         worker = service.worker()
@@ -310,8 +309,8 @@ def _lead_out(lead: dict[str, Any], duplicate: bool = False) -> dict[str, Any]:
 async def create_lead(request: Request, response: Response, runtime: RuntimeDep, body: Annotated[dict[str, Any], Body()],
                       idempotency_key: Annotated[str | None, Header(alias="Idempotency-Key")] = None) -> Any:
     caller = await asyncio.to_thread(_authorize, request, response, runtime, "leads:write")
-    if caller.mode == "live":   # the live intake is its own function in the database (migration 997820); a live key must never reach the sandbox
-        raise ApiError(503, "live_leads_unavailable", "Adding leads with a live key is not available yet.", headers={"Stack19-Mode": "live"}, retry_after=3600)
+    if caller.mode == "live":   # the live intake is its own function in the database (migration 997820): a live key never reaches the sandbox
+        return await _live_lead(response, runtime, caller, body, idempotency_key)
     idem = (idempotency_key or "").strip()
     if not 1 <= len(idem) <= 100 or not idem.isprintable():
         raise _refused(400, "idempotency_key_required", "Send an Idempotency-Key header (1 to 100 characters), the same one when you retry.")
@@ -344,6 +343,59 @@ async def create_lead(request: Request, response: Response, runtime: RuntimeDep,
     return JSONResponse(_lead_out(got["lead"]), status_code=201, headers=headers)
 
 
+async def _live_log(service: Any, caller: Caller, action: str, gate: str, lead: LiveLeadIn | None) -> None:
+    """The processing log of live keys: what happened, never the lead's data (a keyed hash of the number, the consent text version). It is a side note: a failure never changes the answer."""
+    try:
+        await asyncio.to_thread(service.repo.live_log_add, caller.worker, caller.key_hash, action, gate, lead.consent.text_version if lead and lead.consent else None, number_hash(service.hash_key, lead.phone if lead else None))
+    except Exception:   # noqa: BLE001
+        logger.warning("live developer log not written")
+
+
+async def _live_lead(response: Response, runtime: Runtime, caller: Caller, body: dict[str, Any], idempotency_key: str | None) -> Any:
+    live_mode = {"Stack19-Mode": "live"}
+    service = _service(runtime)
+    idem = (idempotency_key or "").strip()
+    if not 1 <= len(idem) <= 100 or not idem.isprintable():
+        raise ApiError(400, "idempotency_key_required", "Send an Idempotency-Key header (1 to 100 characters), the same one when you retry.", headers=live_mode)
+    banned = sensitive_fields(body)
+    if banned:
+        await _live_log(service, caller, "lead_refused", "sensitive_field", None)
+        raise ApiError(422, "sensitive_field_refused", "We do not accept health details, ID or card numbers, dates of birth or children's details. Remove: " + ", ".join(banned) + ".", headers=live_mode, extra={"fields": banned})
+    try:
+        lead = LiveLeadIn.model_validate(body)
+    except ValidationError as exc:
+        fields = sorted({".".join(str(p) for p in e["loc"]) for e in exc.errors()})[:10]
+        await _live_log(service, caller, "lead_refused", "invalid", None)
+        raise ApiError(422, "invalid_lead", "Some fields are missing or not valid: " + ", ".join(fields or ["phone", "email"]) + ".", headers=live_mode, extra={"fields": fields or ["phone", "email"]}) from None
+    data = lead.model_dump(mode="json", exclude_none=True)
+    try:
+        got = await asyncio.to_thread(service.repo.live_lead_create, caller.worker, caller.key_hash, idem, K.body_sha(data), data)
+    except Forbidden:
+        raise ApiError(401, "invalid_key", "This key is not valid (unknown, rotated or revoked).", headers={**live_mode, "WWW-Authenticate": "Bearer"}) from None
+    except InvalidValueError:
+        await _live_log(service, caller, "lead_refused", "invalid", lead)
+        raise ApiError(422, "invalid_lead", "Some fields are not valid: check the times (not in the future) and the consent details.", headers=live_mode) from None
+    status = got.get("status")
+    if status == "not_available":
+        raise ApiError(422, "live_not_available", "Live keys are not available for this workspace.", headers=live_mode)
+    if status == "conflict":
+        raise ApiError(409, "idempotency_conflict", "This Idempotency-Key was used with a different body. Use a new key for a new lead.", headers=live_mode)
+    if status == "blocked":
+        await _live_log(service, caller, "lead_refused", "workspace_not_ready", lead)
+        raise ApiError(409, "workspace_not_ready", "This workspace cannot take real leads yet.", headers=live_mode)
+    if status == "invalid" or "lead" not in got:
+        await _live_log(service, caller, "lead_refused", "invalid", lead)
+        raise ApiError(422, "invalid_lead", "This lead could not be stored: check the phone number or e-mail address.", headers=live_mode)
+    out = got["lead"]
+    headers = {k: v for k, v in response.headers.items() if k.lower().startswith(("x-ratelimit", "stack19"))}
+    if status == "replayed":
+        return JSONResponse(_lead_out(out), status_code=200, headers={**headers, "Idempotent-Replayed": "true"})
+    await _live_log(service, caller, "lead_received" if out.get("callable") else "lead_not_callable", str(out.get("callable_reason") or "ok"), lead)
+    if status == "duplicate":
+        return JSONResponse(_lead_out(out, duplicate=True), status_code=200, headers=headers)
+    return JSONResponse(_lead_out(out), status_code=201, headers=headers)
+
+
 @api_router.get("/leads/{lead_id}", operation_id="getLead", summary="Get one lead")
 async def get_lead(lead_id: str, request: Request, response: Response, runtime: RuntimeDep) -> dict[str, Any]:
     caller = await asyncio.to_thread(_authorize, request, response, runtime, "leads:read")
@@ -351,7 +403,8 @@ async def get_lead(lead_id: str, request: Request, response: Response, runtime: 
         parsed = uuid.UUID(lead_id)
     except ValueError:
         raise not_found() from None
-    lead = await asyncio.to_thread(_service(runtime).repo.lead_get, caller.worker, caller.key_hash, parsed)
+    repo = _service(runtime).repo
+    lead = await asyncio.to_thread(repo.live_lead_get if caller.mode == "live" else repo.lead_get, caller.worker, caller.key_hash, parsed)
     if lead is None:
         raise not_found()
     return _lead_out(lead)
@@ -380,7 +433,8 @@ async def list_leads(request: Request, response: Response, runtime: RuntimeDep, 
                      limit: Annotated[int, Query(ge=1, le=100)] = 50, after: Annotated[str | None, Query(max_length=200)] = None) -> dict[str, Any]:
     caller = await asyncio.to_thread(_authorize, request, response, runtime, "leads:read")
     after_at, after_id = _cursor(after)
-    rows = await asyncio.to_thread(_service(runtime).repo.leads_list, caller.worker, caller.key_hash, updated_since, after_at, after_id, limit + 1)
+    repo = _service(runtime).repo
+    rows = await asyncio.to_thread(repo.live_leads_list if caller.mode == "live" else repo.leads_list, caller.worker, caller.key_hash, updated_since, after_at, after_id, limit + 1)
     page = rows[:limit]
     return {"items": [_lead_out(r) for r in page], "next_after": next_cursor(rows, limit, "updated_at")}
 

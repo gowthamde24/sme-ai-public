@@ -27,7 +27,6 @@ from tests.test_da_developer_api import (
     SETTINGS,
     WORKER,
     FakeDeveloperRepo,
-    lead_body,
     make_key,
     post_lead,
 )
@@ -42,6 +41,10 @@ class LiveRepo(FakeDeveloperRepo):
         self.live: dict[str, Any] = {"status": "off"}
         self.verified, self.own_number, self.db_switch = True, True, True
         self.created_modes: list[str] = []
+        self.live_leads: dict[str, dict[str, Any]] = {}
+        self.live_idem: dict[tuple[str, str], tuple[str, str]] = {}
+        self.log: list[dict[str, Any]] = []
+        self.gate_open = True
 
     def live_get(self, token: str, tenant_id: uuid.UUID) -> dict[str, Any]:
         self._manager(token)
@@ -86,6 +89,36 @@ class LiveRepo(FakeDeveloperRepo):
         self.created_modes.append(mode)
         return {**made, "mode": mode}
 
+    def live_lead_create(self, worker: str, key_hash: str, idem_key: str, body_sha: str, lead: dict[str, Any]) -> dict[str, Any]:
+        k = self.keys[key_hash]
+        assert k["mode"] == "live", "a test key never reaches the live intake"
+        prior = self.live_idem.get((k["id"], idem_key))
+        if prior is not None:
+            return {"status": "replayed", "lead": self.live_leads[prior[1]]} if prior[0] == body_sha else {"status": "conflict"}
+        if not self.gate_open:
+            return {"status": "blocked", "reason": "real_data_gate"}
+        enq = lead.get("enquiry_at")
+        consent = lead.get("consent") or {}
+        has_consent = consent.get("given") is True and bool(consent.get("at")) and bool(consent.get("text") or consent.get("text_version"))
+        reason = None if (enq and has_consent) else ("no_consent" if not has_consent else "no_enquiry_time")
+        out = {"id": str(uuid.uuid4()), "mode": "live", "name": lead["name"], "phone": lead.get("phone"), "email": lead.get("email"), "source": "developer_api" if enq else "developer_api_unproven",
+               "status": "new", "enquiry_at": enq, "callable": reason is None, "callable_reason": reason, "created_at": "2026-12-05T10:00:00+00:00", "updated_at": "2026-12-05T10:00:00+00:00"}
+        self.live_leads[out["id"]] = out
+        self.live_idem[(k["id"], idem_key)] = (body_sha, out["id"])
+        return {"status": "created", "lead": out}
+
+    def live_lead_get(self, worker: str, key_hash: str, lead_id: uuid.UUID) -> dict[str, Any] | None:
+        assert self.keys[key_hash]["mode"] == "live"
+        return self.live_leads.get(str(lead_id))
+
+    def live_leads_list(self, worker: str, key_hash: str, updated_since: Any, after_at: Any, after_id: Any, limit: int) -> list[dict[str, Any]]:
+        assert self.keys[key_hash]["mode"] == "live"
+        return list(self.live_leads.values())[:limit]
+
+    def live_log_add(self, worker: str, key_hash: str, action: str, gate_result: str, consent_version: str | None, number_hash: str | None) -> bool:
+        self.log.append({"action": action, "gate": gate_result, "version": consent_version, "hash": number_hash})
+        return True
+
     def auth(self, worker: str, key_hash: str, scope: str | None, ip: str | None) -> dict[str, Any]:
         got = super().auth(worker, key_hash, scope, ip)
         k = self.keys.get(key_hash)
@@ -99,12 +132,10 @@ class LiveRepo(FakeDeveloperRepo):
         return got
 
 
-def world(live_setting: bool = True, ready: bool = True, monkeypatch: pytest.MonkeyPatch | None = None) -> tuple[Any, LiveRepo]:
+def world(live_setting: bool = True, monkeypatch: pytest.MonkeyPatch | None = None) -> tuple[Any, LiveRepo]:
     repo = LiveRepo()
-    api = DeveloperApi(cast(Any, repo), SimpleNamespace(token=lambda: WORKER), live=live_setting)
+    api = DeveloperApi(cast(Any, repo), SimpleNamespace(token=lambda: WORKER), live=live_setting, hash_key=b"k" * 32)
     client, _ = make_client(developer_api=api)
-    if monkeypatch is not None:
-        monkeypatch.setattr(R, "LIVE_LEADS_READY", ready)
     return client, repo
 
 
@@ -129,7 +160,7 @@ def test_a_live_key_has_its_own_prefix_and_looks_like_a_key() -> None:
 
 # ------------------------------------------------------------------------------------------------ the kill switch
 def test_with_the_setting_off_every_live_door_says_not_available(monkeypatch: pytest.MonkeyPatch) -> None:
-    client, repo = world(live_setting=False, monkeypatch=monkeypatch)
+    client, repo = world(live_setting=False)
     assert client.get(f"{SETTINGS}/live", headers=auth("a_owner")).json() == {"status": "off", "available": False}
     for path in ("/live/enable", "/live/disable"):
         got = client.post(SETTINGS + path, json=ENABLE if path.endswith("enable") else None, headers=auth("a_owner"))
@@ -142,16 +173,9 @@ def test_with_the_setting_off_every_live_door_says_not_available(monkeypatch: py
     assert client.get("/api/v1/usage", headers={"Authorization": f"Bearer {key}"}).status_code == 200, "test keys are not touched"
 
 
-def test_creating_a_live_key_stays_off_until_the_lead_intake_exists(monkeypatch: pytest.MonkeyPatch) -> None:
-    client, repo = world(ready=False, monkeypatch=monkeypatch)
-    repo.live = {"status": "enabled"}
-    got = client.post(f"{SETTINGS}/keys", json={"name": "X", "scopes": ["leads:read"], "mode": "live"}, headers=auth("a_owner"))
-    assert got.status_code == 422 and got.json()["error"]["code"] == "live_not_available" and repo.created_modes == []
-
-
 # ------------------------------------------------------------------------------------------------ the live access routes
 def test_the_owner_enables_live_access_with_every_promise(monkeypatch: pytest.MonkeyPatch) -> None:
-    client, repo = world(monkeypatch=monkeypatch)
+    client, repo = world()
     assert client.get(f"{SETTINGS}/live", headers=auth("a_admin")).json()["status"] == "off"
     assert client.get(f"{SETTINGS}/live", headers=auth("a_sales")).status_code == 403
     for who in ("a_admin", "a_sales", "a_viewer"):
@@ -172,7 +196,7 @@ def test_the_owner_enables_live_access_with_every_promise(monkeypatch: pytest.Mo
     ({"db_switch": False}, 422, "live_not_available"),
 ])
 def test_what_stops_enabling_is_said_in_plain_codes(monkeypatch: pytest.MonkeyPatch, setup: dict[str, bool], status: int, code: str) -> None:
-    client, repo = world(monkeypatch=monkeypatch)
+    client, repo = world()
     for k, v in setup.items():
         setattr(repo, k, v)
     got = enable(client)
@@ -180,14 +204,14 @@ def test_what_stops_enabling_is_said_in_plain_codes(monkeypatch: pytest.MonkeyPa
 
 
 def test_a_suspended_workspace_cannot_switch_itself_on(monkeypatch: pytest.MonkeyPatch) -> None:
-    client, repo = world(monkeypatch=monkeypatch)
+    client, repo = world()
     repo.live = {"status": "suspended"}
     got = enable(client)
     assert got.status_code == 409 and got.json()["error"]["code"] == "live_suspended"
 
 
 def test_an_admin_may_switch_it_off_and_every_live_key_stops(monkeypatch: pytest.MonkeyPatch) -> None:
-    client, repo = world(monkeypatch=monkeypatch)
+    client, repo = world()
     enable(client)
     secret = live_key(client)["secret"]
     assert client.get("/api/v1/usage", headers={"Authorization": f"Bearer {secret}"}).status_code in (200, 403), "scope"
@@ -200,7 +224,7 @@ def test_an_admin_may_switch_it_off_and_every_live_key_stops(monkeypatch: pytest
 
 # ------------------------------------------------------------------------------------------------ a live key at the program's door
 def test_a_live_key_is_data_only_and_every_answer_says_live(monkeypatch: pytest.MonkeyPatch) -> None:
-    client, repo = world(monkeypatch=monkeypatch)
+    client, repo = world()
     enable(client)
     for scopes in (["calls:write"], ["campaigns:write"], ["leads:read", "calls:write"], ["webhooks"]):
         got = client.post(f"{SETTINGS}/keys", json={"name": "X", "scopes": scopes, "mode": "live"}, headers=auth("a_owner"))
@@ -215,20 +239,107 @@ def test_a_live_key_is_data_only_and_every_answer_says_live(monkeypatch: pytest.
     assert nope.status_code == 403 and nope.json()["error"]["code"] == "missing_scope" and nope.headers["Stack19-Mode"] == "live"
 
 
-def test_a_live_key_can_never_store_a_lead_in_the_sandbox(monkeypatch: pytest.MonkeyPatch) -> None:
-    client, repo = world(monkeypatch=monkeypatch)
-    enable(client)
-    secret = live_key(client)["secret"]
-    got = post_lead(client, secret, lead_body())
-    assert got.status_code == 503 and got.json()["error"]["code"] == "live_leads_unavailable" and got.headers["Stack19-Mode"] == "live" and repo.leads == [], "nothing reached the sandbox"
-    test_key = make_key(client)["secret"]
-    assert post_lead(client, test_key, lead_body(), idem="t1").status_code == 201 and len(repo.leads) == 1, "test keys still use the sandbox"
-
-
 def test_suspended_live_access_answers_403_for_every_live_key(monkeypatch: pytest.MonkeyPatch) -> None:
-    client, repo = world(monkeypatch=monkeypatch)
+    client, repo = world()
     enable(client)
     secret = live_key(client, ["usage:read"])["secret"]
     repo.live = {"status": "suspended"}
     got = client.get("/api/v1/usage", headers={"Authorization": f"Bearer {secret}"})
     assert got.status_code == 403 and got.json()["error"]["code"] == "live_suspended" and got.headers["Stack19-Mode"] == "live"
+
+
+# ------------------------------------------------------------------------------------------------ the live lead door
+def live_body(**over: Any) -> dict[str, Any]:
+    return {"name": "Ravi Kumar", "phone": "+919800000001", "source": "my-site", "source_ref": "form-77", "language": "te", "notes": "Wants 40 sarees for a wedding", "enquiry_at": "2026-12-05T08:00:00Z",
+            "consent": {"given": True, "text": "I agree that Acme may call me about my enquiry", "text_version": "v3", "at": "2026-12-05T08:00:00Z", "method": "web_form", "language": "en", "notice_url": "https://acme.example.com/privacy"}, **over}
+
+
+def ready(monkeypatch: pytest.MonkeyPatch | None = None) -> tuple[Any, LiveRepo, str]:
+    client, repo = world()
+    enable(client)
+    return client, repo, live_key(client, ["leads:write", "leads:read", "calls:read", "usage:read"])["secret"]
+
+
+def test_a_live_lead_goes_to_the_live_intake_with_its_proof_and_is_logged_without_its_data() -> None:
+    client, repo, secret = ready()
+    got = post_lead(client, secret, live_body())
+    assert got.status_code == 201 and got.headers["Stack19-Mode"] == "live" and got.json()["mode"] == "live" and got.json()["source"] == "developer_api" and got.json()["callable"] is True and got.json()["duplicate"] is False
+    assert repo.leads == [] and len(repo.live_leads) == 1, "nothing reached the sandbox"
+    log = repo.log[-1]
+    assert log["action"] == "lead_received" and log["gate"] == "ok" and log["version"] == "v3" and log["hash"] and len(log["hash"]) == 64 and "9800000001" not in str(log)
+    assert repo.log[-1]["hash"] != K.key_hash("+919800000001"), "keyed, not a bare hash"
+
+
+def test_no_enquiry_time_or_no_consent_is_stored_but_not_callable() -> None:
+    client, repo, secret = ready()
+    body = live_body()
+    del body["enquiry_at"]
+    got = post_lead(client, secret, body, idem="a")
+    assert got.status_code == 201 and got.json()["source"] == "developer_api_unproven" and got.json()["callable"] is False and got.json()["callable_reason"] == "no_enquiry_time"
+    assert repo.log[-1]["action"] == "lead_not_callable" and repo.log[-1]["gate"] == "no_enquiry_time"
+    other = live_body(phone="+919800000002")
+    del other["consent"]
+    got = post_lead(client, secret, other, idem="b")
+    assert got.status_code == 201 and got.json()["callable"] is False and got.json()["callable_reason"] == "no_consent"
+
+
+def test_a_retry_replays_and_another_body_is_a_conflict() -> None:
+    client, repo, secret = ready()
+    first = post_lead(client, secret, live_body(), idem="same")
+    again = post_lead(client, secret, live_body(), idem="same")
+    assert again.status_code == 200 and again.headers["Idempotent-Replayed"] == "true" and again.json()["id"] == first.json()["id"] and len(repo.live_leads) == 1
+    clash = post_lead(client, secret, live_body(name="Someone Else"), idem="same")
+    assert clash.status_code == 409 and clash.json()["error"]["code"] == "idempotency_conflict" and clash.headers["Stack19-Mode"] == "live"
+    assert post_lead(client, secret, live_body(), idem=None).status_code == 400
+
+
+def test_health_id_card_birth_date_and_children_are_refused_by_name_never_by_value() -> None:
+    client, repo, secret = ready()
+    for extra, field in (({"date_of_birth": "2001-01-01"}, "date_of_birth"), ({"custom": {"Aadhaar": "x"}}, "custom.Aadhaar"), ({"notes": "my aadhaar is 2345 6789 0123"}, "notes"), ({"notes": "pan ABCDE1234F"}, "notes"),
+                         ({"notes": "card 4111 1111 1111 1111"}, "notes"), ({"notes": "diagnosis: diabetes"}, "notes"), ({"notes": "she is under 18"}, "notes"), ({"age": 15}, "age"), ({"notes": "my DOB is 1/1/2001"}, "notes")):
+        got = post_lead(client, secret, live_body(**extra), idem=field + str(len(repo.log)))
+        assert got.status_code == 422 and got.json()["error"]["code"] == "sensitive_field_refused" and field in got.json()["error"]["fields"], extra
+        assert "2345" not in got.text and "4111" not in got.text and "ABCDE" not in got.text and "diabetes" not in got.text, "the value is never echoed"
+    assert repo.live_leads == {} and all(e["action"] == "lead_refused" and e["gate"] == "sensitive_field" for e in repo.log)
+    assert post_lead(client, secret, live_body(notes="Call after 5 pm, wedding on 12 Dec, 40 sarees"), idem="fine").status_code == 201, "an ordinary note passes"
+
+
+def test_a_bad_body_is_a_plain_422_with_the_field_names() -> None:
+    client, repo, secret = ready()
+    for bad in ({"phone": "9800000001"}, {"consent": {"given": True, "method": "carrier pigeon"}}, {"consent": {"given": True, "notice_url": "http://x"}}, {"enquiry_at": "yesterday"}, {"mystery": 1}):
+        got = post_lead(client, secret, live_body(**bad), idem=str(bad)[:60])
+        assert got.status_code == 422 and got.json()["error"]["code"] == "invalid_lead" and got.headers["Stack19-Mode"] == "live", bad
+    no_way = live_body()
+    del no_way["phone"]
+    assert post_lead(client, secret, no_way, idem="noway").status_code == 422
+    assert repo.live_leads == {}
+
+
+def test_a_workspace_that_may_not_take_real_data_yet_says_so() -> None:
+    client, repo, secret = ready()
+    repo.gate_open = False
+    got = post_lead(client, secret, live_body())
+    assert got.status_code == 409 and got.json()["error"]["code"] == "workspace_not_ready" and repo.log[-1]["gate"] == "workspace_not_ready"
+
+
+def test_a_live_key_reads_back_only_live_leads_and_never_the_sandbox_calls() -> None:
+    client, repo, secret = ready()
+    made = post_lead(client, secret, live_body()).json()
+    one = client.get(f"/api/v1/leads/{made['id']}", headers={"Authorization": f"Bearer {secret}"})
+    assert one.status_code == 200 and one.json()["id"] == made["id"] and one.headers["Stack19-Mode"] == "live"
+    assert client.get(f"/api/v1/leads/{uuid.uuid4()}", headers={"Authorization": f"Bearer {secret}"}).status_code == 404
+    listed = client.get("/api/v1/leads", headers={"Authorization": f"Bearer {secret}"}).json()
+    assert [x["id"] for x in listed["items"]] == [made["id"]]
+    assert client.get("/api/v1/calls", headers={"Authorization": f"Bearer {secret}"}).json() == {"items": [], "next_after": None}
+    assert client.get(f"/api/v1/calls/{uuid.uuid4()}", headers={"Authorization": f"Bearer {secret}"}).status_code == 404
+    test_key = make_key(client)["secret"]
+    assert client.get("/api/v1/leads", headers={"Authorization": f"Bearer {test_key}"}).json()["items"] == [], "a test key still reads the sandbox"
+
+
+def test_the_closed_list_and_the_keyed_hash_are_stable() -> None:
+    from app.developer_api.live import number_hash, sensitive_fields
+    assert sensitive_fields({"name": "A", "phone": "+919800000001", "notes": "Needs 12 metres of cotton by 15 Dec"}) == []
+    assert sensitive_fields({"consent": {"text": "I agree, my date of birth is 1/1/2000"}}) == [], "the consent record is stored verbatim and is not scanned"
+    assert sensitive_fields({"Date-Of-Birth": "x", "a": {"CVV": "1"}}) == ["Date-Of-Birth", "a.CVV"]
+    assert number_hash(None, "+919800000001") is None and number_hash(b"k", None) is None
+    assert number_hash(b"k" * 32, "+91 98000 00001") == number_hash(b"k" * 32, "+919800000001") and number_hash(b"k" * 32, "+919800000001") != number_hash(b"j" * 32, "+919800000001")

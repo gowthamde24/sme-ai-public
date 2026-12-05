@@ -1,7 +1,7 @@
 # The Stack19 developer API: the contract (C1 -> C2 and developers; job developer-api)
 
 Status: **published 5 Nov 2026, contract first; TEST MODE only.** The routes land in parts (D1 keys and leads, D2 calls, campaigns, usage, /me and the activity log (**built, 25 Nov 2026**), D3 webhooks, D4 the OpenAPI check (**built with D2**)). Job
-`~/Desktop/stack19-jobs/job-developer-api.md`, ADR 0121. Live mode (`sk_live_`) does not exist yet: it waits for the lawyer's review, a verified business, and the owner's approval of live calls.
+`~/Desktop/stack19-jobs/job-developer-api.md`, ADR 0121. Live mode (`sk_live_`) is BUILT but OFF everywhere (section 6): it needs `DEVELOPER_LIVE=on` AND the database switch `developer_live` AND a workspace the Owner enabled after our KYC check; staging only until the lawyer's review, a verified business and the owner's approval. The public developer docs (`docs/developer/`) still say live keys are not available.
 
 ## 0. In one line
 A developer POSTs a lead with a workspace's API key. Stack19 handles it like any lead, and the outcome comes back by a signed webhook. In **test mode**, nothing is real:
@@ -24,7 +24,7 @@ Errors have the one shape `{error:{code,message,retry_after,request_id}}`. JSON 
 - `GET /developer/keys` -> `{items: [{id, name, mode: "test", prefix: "sk_test_ab12", last4, scopes: [...], created_at, created_by, last_used_at | null, revoked_at | null, ip_allow: [] }]}`
 - `POST /developer/keys` `{name, scopes: [...], ip_allow?: ["203.0.113.4", "198.51.100.0/24"]}` -> `201 {key: {...as above}, secret: "sk_test_<40 chars>"}`.
   - **`secret` is shown this once.** The database keeps a hash, the prefix and the last four, never the key.
-  - `mode` is always `test` for now: `{mode: "live"}` -> `422 live_not_available`.
+  - `mode` is `test`, or `live` (only when live is on for the workspace, scopes limited to `leads:write`, `leads:read`, `calls:read`, `usage:read`; `422 live_scope_not_allowed` otherwise; `422 live_not_available` when off).
   - At most 10 active keys per workspace -> `409 too_many_keys`.
 - `POST /developer/keys/{key_id}/rotate` -> `{key, secret}`. A new secret; the old one stops working at once.
 - `POST /developer/keys/{key_id}/revoke` -> `{key}` (`revoked_at` set). It can't be undone; make a new key.
@@ -169,3 +169,19 @@ The same object as `GET /developer/usage`.
   - the workspace's rules apply: consent, Do-Not-Disturb, calling hours, the plan;
   - every write is in the audit log as "by API key <name>".
 - `sk_live_` keys don't exist yet.
+
+## 6. Live keys (migrations 997200, 997300, 997820; staging only; every switch off by default)
+**Switches (all must be on):** API setting `DEVELOPER_LIVE=on`, database `developer_live` (operator), the workspace's live access `enabled`. Any one off: every live key answers `422 live_not_available` (nothing is looked up or counted); suspended: `403 live_suspended`. Every answer to a live key carries `Stack19-Mode: live`.
+
+**Settings -> Developers (Owner or Admin; changes need the second factor):**
+- `GET /developer/live` -> `{status: off|enabled|suspended, kyc_verified, contract_version, contract_accepted_at, a2p_declared_on, a2p_operator, hours_end, suspended_reason, suspended_at, has_own_number, available}`; with the setting off: `{status: "off", available: false}`.
+- `POST /developer/live/enable` (Owner only) `{contract_version, a2p_declared_on, a2p_operator, hours_end ("10:00".."21:00"), promises: {authorised, contract_read, leads_asked, operator_told, no_bad_data, keys_secret, hours_and_stop: true each}}` -> the same object. Refusals: `422 live_promise_missing` (`missing: [..]`), `409 live_not_verified` (our KYC check is not done), `409 no_own_number`, `409 live_suspended`, `422 live_not_available`, `422 invalid_live_access`.
+- `POST /developer/live/disable` (Owner or Admin) -> the object; every live key of the workspace is revoked at once.
+- `POST /developer/keys {mode: "live", scopes: [...]}` -> the secret `sk_live_...` shown once.
+
+**The program (`Authorization: Bearer sk_live_...`):** `POST /api/v1/leads` (Idempotency-Key required) puts a REAL lead through the same intake as the web forms. Body (all else refused): `name`, `phone` (E.164) or `email`, `source?`, `source_ref?` (<=100), `language?`, `notes?` (<=1000), `enquiry_at?`, `application_at?`, `consent?: {given, text? (<=800, kept verbatim), text_version?, at, method (web_form|app|phone_call|whatsapp|paper|other), language, notice_url (https)}`. Answers `201` with `{id, mode: "live", name, phone, email, source, status, enquiry_at, callable, callable_reason, created_at, updated_at, duplicate}`; `200` for a retry (`Idempotent-Replayed: true`) or a person already there (`duplicate: true`).
+- The proof is the BUSINESS-supplied `enquiry_at` (never "now"): with it the lead is stored as source `developer_api` and counts as a written enquiry for its age (7-day rule); with none, one older than 92 days, or an application older than three months it is stored as `developer_api_unproven` (no proof; never called or messaged on its own account). `consent` with `given`, a time and words or a version records an explicit consent (phone and WhatsApp) with the exact words; without a usable record nothing is granted. `callable_reason`: `null | no_consent | no_enquiry_time | enquiry_too_old | no_phone | opted_out`.
+- `422 sensitive_field_refused` (`fields: [names only]`): a field we never take (date of birth, age, children, Aadhaar/PAN/passport/ID, card or bank details, health, religion/caste...) or a notes text that shows one (an ID or card number, a health word, "under 18"). The value is never echoed. `409 workspace_not_ready` (the workspace may not take real data yet), `409 idempotency_conflict`, `422 invalid_lead`.
+- `GET /api/v1/leads/{id}` and `GET /api/v1/leads` read ONLY the leads live keys made (never the workspace's other leads). `GET /api/v1/calls` is empty and `GET /api/v1/calls/{id}` is `404` for a live key (real calls are not exposed yet); a live key can never place a call or start a campaign.
+- Limits: 30 requests a minute per live key, 60 per workspace; a burst (10x the hour's average) or 20 refused requests in a minute suspends live access (`403 live_suspended`). The processing log (`developer_live_log`: time, key, action, gate result, consent version, a keyed hash of the number) is kept 12 months.
+

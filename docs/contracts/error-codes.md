@@ -12,7 +12,7 @@ Every refusal has one body: `{"error": {"code", "message", "retry_after", "reque
 - Extras are optional and differ by code. The common ones: `reason` (a closed word), `until` (a time), `fields` (the NAMES of the refused fields). Some codes carry others (the Extras column lists the keys per code). They do not repeat what the person submitted. **A client must treat every extra field as optional and ignore one it does not know.**
 - A code the web does not know yet: show `message` (the server's English sentence) or the generic "Something went wrong", plus `request_id`.
 
-## Codes (582)
+## Codes (586)
 
 | Code | Status | Area | Wait | Extras | Sentence the server sends today |
 |---|---|---|---|---|---|
@@ -181,6 +181,8 @@ Every refusal has one body: `{"error": {"code", "message", "retry_after", "reque
 | `held_by_support` | 409 | assistant_status, jobs |  |  | Stack19 support paused your assistant. Ask support to resume it. |
 | `hello_not_approved` | 409 | outbox |  |  | The hello message is not approved by WhatsApp yet, so your message cannot wait. Call instead. |
 | `http_error` | 400 | errors |  |  | Request failed. |
+| `idempotency_conflict` | 409 | developer_api |  |  | This Idempotency-Key was used with a different body. Use a new key for a new lead. |
+| `idempotency_key_required` | 400 | developer_api |  |  | Send an Idempotency-Key header (1 to 100 characters), the same one when you retry. |
 | `image_too_large` | 413 | workspace |  |  | That picture is bigger than 5 MB. |
 | `import_file_changed` | 409 | integrations, main |  |  | This is not the file that was checked. Check it again. |
 | `import_not_undoable` | 409 | integrations |  |  | Only a finished import of customers can be undone here. |
@@ -218,6 +220,7 @@ Every refusal has one body: `{"error": {"code", "message", "retry_after", "reque
 | `invalid_hours` | 422 | lead_finder |  |  | The calling hours must start before they end. |
 | `invalid_id` | 422 | marksmessages |  |  | That id is not valid. |
 | `invalid_ip` | 422 | developer_api |  |  | Each allowed address must be an IP address or a range like 203.0.113.0/24. |
+| `invalid_key` | 401 | developer_api |  |  | This key is not valid (unknown, rotated or revoked). |
 | `invalid_lead` | 422 | developer_api |  | fields | Some fields are not valid. |
 | `invalid_line` | 422 | enquiries |  |  | Line fields need a line (1 to 5); order fields have none. |
 | `invalid_live_access` | 422 | developer_api |  |  | Some details are not valid: the operator's name, the date or the closing time (between 10:00 and 21:00). |
@@ -264,7 +267,6 @@ Every refusal has one body: `{"error": {"code", "message", "retry_after", "reque
 | `line_not_found` | 422 | knowledge |  |  | That line is not in the call. |
 | `lines_unavailable` | 409 | extra_lines |  | fields, reason | (the sentence varies: show `message`) |
 | `list_not_products` | 409 | commerce |  |  | Pick a list of products to fill from a store. |
-| `live_leads_unavailable` | 503 | developer_api | yes |  | Adding leads with a live key is not available yet. |
 | `live_not_available` | 422 | developer_api |  |  | Live keys are not available. |
 | `live_not_verified` | 409 | developer_api |  |  | We have not finished checking this business yet. We will tell you when live access can be switched on. |
 | `live_promise_missing` | 422 | developer_api |  | missing | Every promise must be ticked, each one on its own. |
@@ -496,6 +498,7 @@ Every refusal has one body: `{"error": {"code", "message", "retry_after", "reque
 | `secret_request_used` | 409 | assistant_work |  |  | This card was already used. Ask me again for a new one. |
 | `secrets_unavailable` | 503 | assistant_work |  |  | Keys can't be saved here yet. |
 | `sending_switched_off` | 409 | lead_sources |  |  | Sending is switched off right now. |
+| `sensitive_field_refused` | 422 | developer_api |  | fields | (the sentence varies: show `message`) |
 | `session_ended` | 401 | admin |  |  | Your session ended after 30 minutes without activity. Sign in again. |
 | `setting_invalid` | 422 | jobs |  | fields | That choice is not one of the options. |
 | `settings_invalid` | 422 | crm_push |  | reason | Fill in every setting with the text the other tool shows. |
@@ -596,6 +599,7 @@ Every refusal has one body: `{"error": {"code", "message", "retry_after", "reque
 | `whisper_not_accepted` | 422 | telephony |  | fields, reason | That note can't be given to the assistant on a call: it asks for something the assistant must never do. |
 | `window_open` | 409 | outbox |  |  | The customer wrote in the last 24 hours: send your message directly. |
 | `workspace_limit_reached` | 409 | main |  |  | Your plan includes one workspace and you already have it. Ask us if you need another. |
+| `workspace_not_ready` | 409 | developer_api |  |  | This workspace cannot take real leads yet. |
 | `workspace_read_only` | 403 | lead_sources, main |  |  | This workspace is read-only because its plan has ended. You can still sign in, view and export your data. Choose a plan to continue. |
 | `workspace_unavailable` | 503 | conversation, opening, workspace |  |  | This is not available on this system. |
 

@@ -163,6 +163,8 @@ google_contacts_try_later
 held_by_support
 hello_not_approved
 http_error
+idempotency_conflict
+idempotency_key_required
 image_too_large
 import_file_changed
 import_not_undoable
@@ -200,6 +202,7 @@ invalid_delivery_state
 invalid_hours
 invalid_id
 invalid_ip
+invalid_key
 invalid_lead
 invalid_line
 invalid_live_access
@@ -478,6 +481,7 @@ secret_request_expired
 secret_request_used
 secrets_unavailable
 sending_switched_off
+sensitive_field_refused
 session_ended
 setting_invalid
 settings_invalid
@@ -578,5 +582,6 @@ whatsapp_unavailable
 whisper_not_accepted
 window_open
 workspace_limit_reached
+workspace_not_ready
 workspace_read_only
 workspace_unavailable

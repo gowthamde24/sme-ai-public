@@ -13,8 +13,8 @@ from app.hardening.clientip import client_ip
 
 
 class DeveloperApi:
-    def __init__(self, repo: DeveloperRepository, receiver: Any, *, trusted_hops: int = 0, live: bool = False) -> None:
-        self.repo, self._receiver, self._hops, self.live = repo, receiver, trusted_hops, live
+    def __init__(self, repo: DeveloperRepository, receiver: Any, *, trusted_hops: int = 0, live: bool = False, hash_key: bytes | None = None) -> None:
+        self.repo, self._receiver, self._hops, self.live, self.hash_key = repo, receiver, trusted_hops, live, hash_key
 
     def worker(self) -> str:
         if self._receiver is None:

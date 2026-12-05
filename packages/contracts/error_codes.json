@@ -2052,6 +2052,30 @@
       "extras": []
     },
     {
+      "code": "idempotency_conflict",
+      "statuses": [
+        409
+      ],
+      "areas": [
+        "developer_api"
+      ],
+      "default_message": "This Idempotency-Key was used with a different body. Use a new key for a new lead.",
+      "wait": false,
+      "extras": []
+    },
+    {
+      "code": "idempotency_key_required",
+      "statuses": [
+        400
+      ],
+      "areas": [
+        "developer_api"
+      ],
+      "default_message": "Send an Idempotency-Key header (1 to 100 characters), the same one when you retry.",
+      "wait": false,
+      "extras": []
+    },
+    {
       "code": "image_too_large",
       "statuses": [
         413
@@ -2518,6 +2542,18 @@
         "developer_api"
       ],
       "default_message": "Each allowed address must be an IP address or a range like 203.0.113.0/24.",
+      "wait": false,
+      "extras": []
+    },
+    {
+      "code": "invalid_key",
+      "statuses": [
+        401
+      ],
+      "areas": [
+        "developer_api"
+      ],
+      "default_message": "This key is not valid (unknown, rotated or revoked).",
       "wait": false,
       "extras": []
     },
@@ -3087,18 +3123,6 @@
       ],
       "default_message": "Pick a list of products to fill from a store.",
       "wait": false,
-      "extras": []
-    },
-    {
-      "code": "live_leads_unavailable",
-      "statuses": [
-        503
-      ],
-      "areas": [
-        "developer_api"
-      ],
-      "default_message": "Adding leads with a live key is not available yet.",
-      "wait": true,
       "extras": []
     },
     {
@@ -5982,6 +6006,20 @@
       "extras": []
     },
     {
+      "code": "sensitive_field_refused",
+      "statuses": [
+        422
+      ],
+      "areas": [
+        "developer_api"
+      ],
+      "default_message": "",
+      "wait": false,
+      "extras": [
+        "fields"
+      ]
+    },
+    {
       "code": "session_ended",
       "statuses": [
         401
@@ -7280,6 +7318,18 @@
         "main"
       ],
       "default_message": "Your plan includes one workspace and you already have it. Ask us if you need another.",
+      "wait": false,
+      "extras": []
+    },
+    {
+      "code": "workspace_not_ready",
+      "statuses": [
+        409
+      ],
+      "areas": [
+        "developer_api"
+      ],
+      "default_message": "This workspace cannot take real leads yet.",
       "wait": false,
       "extras": []
     },

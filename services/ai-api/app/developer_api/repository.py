@@ -45,6 +45,10 @@ class DeveloperRepository(Protocol):
     def live_enable(self, token: str, tenant_id: uuid.UUID, contract_version: str, a2p_declared_on: str, a2p_operator: str, hours_end: str, promises: dict[str, bool]) -> dict[str, Any]: ...
     def live_disable(self, token: str, tenant_id: uuid.UUID) -> dict[str, Any]: ...
     def key_rotate(self, token: str, tenant_id: uuid.UUID, key_id: uuid.UUID, key_hash: str, prefix: str, last4: str) -> dict[str, Any] | None: ...
+    def live_lead_create(self, worker: str, key_hash: str, idem_key: str, body_sha: str, lead: dict[str, Any]) -> dict[str, Any]: ...
+    def live_lead_get(self, worker: str, key_hash: str, lead_id: uuid.UUID) -> dict[str, Any] | None: ...
+    def live_leads_list(self, worker: str, key_hash: str, updated_since: datetime | None, after_at: datetime | None, after_id: uuid.UUID | None, limit: int) -> list[dict[str, Any]]: ...
+    def live_log_add(self, worker: str, key_hash: str, action: str, gate_result: str, consent_version: str | None, number_hash: str | None) -> bool: ...
     def key_revoke(self, token: str, tenant_id: uuid.UUID, key_id: uuid.UUID) -> dict[str, Any] | None: ...
     def usage(self, token: str, tenant_id: uuid.UUID) -> dict[str, Any]: ...
     def auth(self, worker: str, key_hash: str, scope: str | None, ip: str | None) -> dict[str, Any]: ...
@@ -104,6 +108,22 @@ class PostgrestDeveloperRepository:
 
     def lead_create(self, worker: str, key_hash: str, idem_key: str, body_sha: str, lead: dict[str, Any]) -> dict[str, Any]:
         return self._rpc.object(worker, "developer_sandbox_lead_create", {"p_key_hash": key_hash, "p_idem_key": idem_key, "p_body_sha": body_sha, "p_lead": lead})
+
+    def live_lead_create(self, worker: str, key_hash: str, idem_key: str, body_sha: str, lead: dict[str, Any]) -> dict[str, Any]:
+        return self._rpc.object(worker, "developer_live_lead_create", {"p_key_hash": key_hash, "p_idem_key": idem_key, "p_body_sha": body_sha, "p_lead": lead})
+
+    def live_lead_get(self, worker: str, key_hash: str, lead_id: uuid.UUID) -> dict[str, Any] | None:
+        got = self._rpc.call(worker, "developer_live_lead_get", {"p_key_hash": key_hash, "p_lead_id": str(lead_id)})
+        return got if isinstance(got, dict) else None
+
+    def live_leads_list(self, worker: str, key_hash: str, updated_since: datetime | None, after_at: datetime | None, after_id: uuid.UUID | None, limit: int) -> list[dict[str, Any]]:
+        got = self._rpc.call(worker, "developer_live_leads_list", {"p_key_hash": key_hash, "p_updated_since": updated_since.isoformat() if updated_since else None,
+                                                                    "p_after_at": after_at.isoformat() if after_at else None, "p_after_id": str(after_id) if after_id else None, "p_limit": limit})
+        return [r for r in got if isinstance(r, dict)] if isinstance(got, list) else []
+
+    def live_log_add(self, worker: str, key_hash: str, action: str, gate_result: str, consent_version: str | None, number_hash: str | None) -> bool:
+        return self._rpc.call(worker, "developer_live_log_add", {"p_key_hash": key_hash, "p_action": action, "p_purpose": "enquiry_follow_up", "p_gate_result": gate_result,
+                                                                  "p_consent_version": consent_version, "p_number_hash": number_hash}) is True
 
     def lead_get(self, worker: str, key_hash: str, lead_id: uuid.UUID) -> dict[str, Any] | None:
         got = self._rpc.call(worker, "developer_sandbox_lead_get", {"p_key_hash": key_hash, "p_id": str(lead_id)})
