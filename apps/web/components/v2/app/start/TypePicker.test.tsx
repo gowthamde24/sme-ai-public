@@ -44,7 +44,8 @@ describe("What kind of business? (asked once, for a workspace made without a typ
     fireEvent.click(screen.getByRole("button", { name: "Continue with Something else" }));
     expect(await screen.findByRole("alert", {}, { timeout: 5_000 })).toHaveTextContent("Confirm with your code first.");
     expect(refresh).not.toHaveBeenCalled();
-    expect(screen.getByRole("button", { name: "Continue with Something else" })).toBeEnabled(); // the choice stays, to try again
+    // the alert is set inside the same async action that is still ending, so for a moment the button still reads "Saving…": wait for it, never read it in the same tick (CI failed on this at 5 Dec 2026)
+    expect(await screen.findByRole("button", { name: "Continue with Something else" })).toBeEnabled(); // the choice stays, to try again
   });
   it("a single radio change (a stray tap, an arrow key) saves nothing: only Continue with <type> saves", async () => {
     const save = vi.fn(async () => ({ ok: true as const }));

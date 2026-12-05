@@ -548,7 +548,8 @@ describe("Aadhaar (DigiLocker): stay on the page, read the status while the link
     expect(screen.getByRole("button", { name: "Start the Aadhaar check again" })).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Start the Aadhaar check again" }));
     await waitFor(() => expect(aadhaar).toHaveBeenCalledTimes(2));
-    expect(screen.queryByRole("button", { name: "Start the Aadhaar check again" })).toBeNull(); // the wait starts again with the new link
+    // the new link arrives a tick after the action is called (a resolved promise), so the button goes away then, not in the same tick: wait for it (a plain read here failed at random on CI)
+    await waitFor(() => expect(screen.queryByRole("button", { name: "Start the Aadhaar check again" })).toBeNull()); // the wait starts again with the new link
     vi.useRealTimers();
   });
 });

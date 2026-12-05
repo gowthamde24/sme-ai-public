@@ -157362,5 +157362,60 @@
    "hi": "draft",
    "kn": "draft"
   }
+ },
+ "bk.n.leads": {
+  "en": "Leads",
+  "te": "లీడ్స్",
+  "hi": "लीड",
+  "kn": "ಲೀಡ್‌ಗಳು",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "bk.n.pricelist": {
+  "en": "Price lists",
+  "te": "ధరల జాబితాలు",
+  "hi": "प्राइस लिस्ट",
+  "kn": "ಬೆಲೆ ಪಟ್ಟಿಗಳು",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "lsrc.dev.h": {
+  "en": "For developers",
+  "te": "డెవలపర్స్ కోసం",
+  "hi": "डेवलपर्स के लिए",
+  "kn": "ಡೆವಲಪರ್‌ಗಳಿಗಾಗಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "lsrc.dev.d": {
+  "en": "API keys and webhooks, for people who build their own tools on your account.",
+  "te": "మీ అకౌంట్ మీద సొంత టూల్స్ చేసే వాళ్ళ కోసం API కీలు, వెబ్‌హుక్స్.",
+  "hi": "आपके अकाउंट पर अपने टूल बनाने वालों के लिए API कीज़ और वेबहुक।",
+  "kn": "ನಿಮ್ಮ ಖಾತೆಯ ಮೇಲೆ ಸ್ವಂತ ಟೂಲ್‌ಗಳನ್ನು ಮಾಡುವವರಿಗೆ API ಕೀಗಳು ಮತ್ತು ವೆಬ್‌ಹುಕ್‌ಗಳು.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "lsrc.dev.open": {
+  "en": "Open Developers",
+  "te": "డెవలపర్స్ తెరవండి",
+  "hi": "डेवलपर्स खोलें",
+  "kn": "ಡೆವಲಪರ್ಸ್ ತೆರೆಯಿರಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
  }
 }

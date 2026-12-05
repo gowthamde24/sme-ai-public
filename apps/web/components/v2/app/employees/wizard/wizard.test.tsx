@@ -47,6 +47,14 @@ const alert = () => screen.getByRole("alert");
 const toStep = async (n: number) => screen.findByText(`Step ${n} of 7`);
 const fillName = (v: string) => fireEvent.change(screen.getByLabelText("Name"), { target: { value: v } });
 
+/**
+ * Back is OFF while a step is being saved (`disabled={busy}`: nobody leaves in the middle of a save), and the page already shows the next step a moment before the save is over. A click on a button that is
+ * off is ignored for good, so waiting for the step AFTER it can never bring it back (CI failed on this, "Step 2 of 7" not found, even with a long wait): wait for the button to be on, then click.
+ */
+async function back() {
+  await waitFor(() => expect(screen.getByRole("button", { name: "Back" })).toBeEnabled());
+  fireEvent.click(screen.getByRole("button", { name: "Back" }));
+}
 async function toVoice(a: WizardActions) {
   draw(a);
   fireEvent.click(screen.getByRole("radio", { name: /Receptionist/ }));
@@ -90,9 +98,9 @@ afterEach(() => {
 });
 
 describe("the new AI employee wizard", () => {
-  it("opens on step 1 with the seven roles as cards, a step list with the current step marked, and Back to the AI team", () => {
+  it("opens on step 1 with the seven roles as cards, a step list with the current step marked, and Back to the AI team", async () => {
     draw(acts());
-    expect(screen.getByText("Step 1 of 7")).toBeInTheDocument();
+    expect(await screen.findByText("Step 1 of 7")).toBeInTheDocument();
     expect(heading()).toHaveTextContent("What will this AI employee do?");
     expect(screen.getAllByRole("radio")).toHaveLength(7);
     expect(screen.getByText("Handles new enquiries, prices and quotes.")).toBeInTheDocument();
@@ -106,7 +114,7 @@ describe("the new AI employee wizard", () => {
     draw(a);
     await next();
     expect(alert()).toHaveTextContent("Choose a role to go on.");
-    expect(screen.getByText("Step 1 of 7")).toBeInTheDocument();
+    expect(await screen.findByText("Step 1 of 7")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("radio", { name: /Sales helper/ }));
     expect(alert()).toHaveTextContent("");
     await next();
@@ -142,7 +150,7 @@ describe("the new AI employee wizard", () => {
     fillName("Priya");
     await next();
     await waitFor(() => expect(alert()).toHaveTextContent("Another AI employee already has that name. Pick a different name."));
-    expect(screen.getByText("Step 2 of 7")).toBeInTheDocument();
+    expect(await screen.findByText("Step 2 of 7")).toBeInTheDocument();
     fillName("Anu");
     await next();
     await toStep(3);
@@ -155,7 +163,7 @@ describe("the new AI employee wizard", () => {
   it("Back keeps what was typed, and a changed name later is a patch of the same draft, not a second employee", async () => {
     const a = acts();
     await toVoice(a);
-    fireEvent.click(screen.getByRole("button", { name: "Back" }));
+    await back();
     expect(await screen.findByText("Step 2 of 7")).toBeInTheDocument();   // (waited for: the step changes after the click settles; a loaded CI machine showed it late)
     expect(((await screen.findByLabelText("Name")) as HTMLInputElement).value).toBe("Priya");
     fillName("Anu");
@@ -385,10 +393,10 @@ describe("the new AI employee wizard", () => {
   it("Back goes one step at a time and the counter follows", async () => {
     const a = acts();
     await toVoice(a);
-    fireEvent.click(screen.getByRole("button", { name: "Back" }));
-    expect(screen.getByText("Step 2 of 7")).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "Back" }));
-    expect(screen.getByText("Step 1 of 7")).toBeInTheDocument();
+    await back();
+    expect(await screen.findByText("Step 2 of 7")).toBeInTheDocument();
+    await back();
+    expect(await screen.findByText("Step 1 of 7")).toBeInTheDocument();
     expect(screen.getByRole("radio", { name: /Receptionist/ })).toBeChecked();
   });
 });

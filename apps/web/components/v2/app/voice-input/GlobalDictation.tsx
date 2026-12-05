@@ -97,8 +97,13 @@ export default function GlobalDictation() {
     const undo = [restore("padding-right"), restore("min-height"), restore("outline-offset"), restore("width")];
     const current = parseFloat(getComputedStyle(field).paddingRight) || 0;
     const width0 = field.getBoundingClientRect().width;
-    // an inline box that is only as wide as its text (a field inside a sentence) grows by what the controls take, so its text is not cut; a field that fills its row keeps its width
-    const inline = getComputedStyle(field).display.startsWith("inline");
+    // an inline box that is only as wide as its text (a field inside a sentence) grows by what the controls take, so its text is not cut. A field that FILLS its row (every textarea and input of a form: they are inline-block
+    // too, at the full width of their column) keeps its width: the controls live inside its padding, so it never becomes wider than its card (owner bug on staging, 5 Dec 2026: the test-call box ran past its card)
+    const holder = field.parentElement;
+    const holderStyle = holder ? getComputedStyle(holder) : null;
+    const room = holder && holderStyle ? holder.clientWidth - (parseFloat(holderStyle.paddingLeft) || 0) - (parseFloat(holderStyle.paddingRight) || 0) : 0;
+    const fills = room > 0 && width0 >= room - 2;
+    const inline = getComputedStyle(field).display.startsWith("inline") && !fills;
     const reserve = (pad: number) => {
       field.style.setProperty("padding-right", `${pad}px`, "important");
       if (inline && width0 > 0) field.style.setProperty("width", `${width0 + (pad - current)}px`, "important");
@@ -108,13 +113,21 @@ export default function GlobalDictation() {
     if (field.getBoundingClientRect().height < MIN_FIELD) field.style.setProperty("min-height", `${MIN_FIELD}px`, "important");
     field.style.setProperty("outline-offset", "0px", "important"); // the focus ring touches the border: ONE ring, not a ring and a thin line with a gap between them
     // once the chip is drawn: the text stops 8 px before it, whatever the language's name is (a long value is cut before the chip, not under it)
-    const fit = window.setTimeout(() => {
+    let fit = 0;
+    let tries = 0;
+    const settle = () => {
       const chip = document.querySelector<HTMLElement>("[data-global-mic] [data-part=hear]");
-      if (!chip) return;
+      if (!chip) {
+        // the button draws a frame or two after its box: look again (a few times), never once
+        if (++tries < 30) fit = window.setTimeout(settle, 100);
+        else undo.forEach((u) => u()); // no mic came (the browser cannot record, or the screen is not one that has it): the room kept for it is given back, never left as a blank gap
+        return;
+      }
       const need = Math.ceil(48 + chip.getBoundingClientRect().width + 8); // the chip sits 48 px from the field's right edge (right-12); its own width and 8 px of air (measured by width, not by position: the field may be moving)
       if (need > 0 && Math.abs(need - (parseFloat(getComputedStyle(field).paddingRight) || 0)) > 1) reserve(Math.max(need, current));
       measure(); // the field changed its size by our own hand: the controls follow it at once
-    }, 80);
+    };
+    fit = window.setTimeout(settle, 80);
     window.addEventListener("scroll", measure, true);
     window.addEventListener("resize", measure);
     const watcher = typeof ResizeObserver === "function" ? new ResizeObserver(measure) : null;

@@ -23,7 +23,11 @@
   [data-ui="v2"] .vi-pulse { animation: none; box-shadow: 0 0 0 4px rgba(255, 119, 60, 0.35); }
 }
 
-/* app v4's left menu on a short window (owner, 9 Nov 2026: a 1280x800 or 1366x768 laptop showed only half the rows): the whole menu scrolls as one (the rows' own classes make them a little tighter and let the menu grow), so every row can be reached; a tall window is unchanged */
-@media (max-height: 900px) {
-  [data-ui="v2"] .nv-short { overflow-y: auto; }
-}
+/* (app v4's left menu on a short window: the whole menu used to scroll as one, which clipped the foot (Settings) behind the window's edge once the box clipped its overflow, 5 Dec 2026. Now the list scrolls inside itself and the foot is pinned: SideNav.tsx.) */
+
+/* Short-answer boxes (owner, 5 Dec 2026: "the text box is too large", the test-call box showed about 3 empty rows and a resize grip): a textarea declared with 2 to 4 rows starts at TWO rows and grows with its text up to about five rows, then scrolls
+   (field-sizing: content where the browser has it; elsewhere it keeps its own rows, capped at five). Long boxes (5 rows or more: pasted lists, notes, the knowledge paste) keep their size. No box shows a resize grip: the size is not the person's to drag. */
+[data-ui="v2"] textarea { resize: none; }
+[data-ui="v2"] textarea:is([rows="2"], [rows="3"], [rows="4"]) { field-sizing: content; min-height: calc(2lh + 1.5rem); max-height: calc(5lh + 1.5rem); overflow-y: auto; }
+/* an EMPTY short box stays at its two rows whatever its example text says (a long placeholder must not make it tall); it grows only with what the person types */
+[data-ui="v2"] textarea:is([rows="2"], [rows="3"], [rows="4"]):placeholder-shown { field-sizing: fixed; height: calc(2lh + 1.5rem); }

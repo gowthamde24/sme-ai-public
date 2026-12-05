@@ -176,7 +176,7 @@ export function TestCallForm({ w, base, numbers, languages, place, introduce = n
         <label htmlFor="tc-goal" className={fieldLabel}>
           {w["tc.goal"]}
         </label>
-        <textarea id="tc-goal" rows={4} value={goal} placeholder={w["tc.goal.example"]} aria-invalid={showGoal} aria-describedby="tc-goal-help tc-goal-msg" className={fieldTextarea} onChange={(e) => setGoal(e.target.value)} onBlur={() => setTouched(true)} />
+        <textarea id="tc-goal" rows={2} value={goal} placeholder={w["tc.goal.example"]} aria-invalid={showGoal} aria-describedby="tc-goal-help tc-goal-msg" className={fieldTextarea} onChange={(e) => setGoal(e.target.value)} onBlur={() => setTouched(true)} />
         <p id="tc-goal-help" className={fieldHelp}>
           {w["tc.goal.help"]}
         </p>
