@@ -121,6 +121,7 @@ class ZohoCrm(Adapter):
 
 
 class Salesforce(Adapter):
+    oauth_variants: tuple[str, ...] = ("sandbox",)   # Connect to a Salesforce sandbox (test org): the sign-in starts on test.salesforce.com
     def __init__(self, client_id: str | None = None, client_secret: str | None = None, *, clock: Any = time.monotonic) -> None:
         self._id, self._secret, self._clock = client_id, client_secret, clock
         self.spec = Spec(

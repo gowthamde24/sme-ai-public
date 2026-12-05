@@ -75,7 +75,7 @@ def test_the_card_needs_setup_by_us_until_our_client_is_registered_and_then_offe
     assert describe(plain, None)["state"] == "needs_setup" and "oauth" not in describe(plain, None)
     registered = build_registry(Settings(crm_push_zoho_client_id="1000.CLIENTID", crm_push_zoho_client_secret=SecretStr("client-secret-0123456789")))["zoho_crm"]
     card = describe(registered, None)
-    assert card["state"] == "not_connected" and card["oauth"] == {"start": True} and card["credentials"] == []
+    assert card["state"] == "not_connected" and card["oauth"] == {"start": True, "variants": []} and card["credentials"] == []
     assert "client-secret" not in json.dumps(card) and "CLIENTID" not in json.dumps(card)
     assert describe(build_registry(Settings())["salesforce"], None)["state"] == "needs_setup", "Salesforce is not part of this step"
 
@@ -266,7 +266,7 @@ def sf_start(client: Any, body: Any = None) -> Any:
 def test_the_salesforce_card_is_connectable_once_our_app_is_registered() -> None:
     assert describe(build_registry(Settings())["salesforce"], None)["state"] == "needs_setup"
     card = describe(build_registry(Settings(crm_push_salesforce_client_id="3MVG9.CLIENTID", crm_push_salesforce_client_secret=SecretStr("sf-client-secret-0123456789")))["salesforce"], None)
-    assert card["state"] == "not_connected" and card["oauth"] == {"start": True} and "sf-client-secret" not in json.dumps(card)
+    assert card["state"] == "not_connected" and card["oauth"] == {"start": True, "variants": ["sandbox"]} and "sf-client-secret" not in json.dumps(card)
 
 
 def test_salesforce_start_gives_the_login_address_with_pkce_and_a_sandbox_choice() -> None:

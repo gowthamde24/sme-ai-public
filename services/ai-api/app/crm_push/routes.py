@@ -126,7 +126,7 @@ def connect_start(type_: str, ctx: Manager, runtime: RuntimeDep, body: StartIn |
     """Press "Connect with <tool>": the address of the other tool's consent screen (open it in the browser). {authorize_url, expires_at}. 409 needs_setup_by_us until our client is registered."""
     service = _service(runtime)
     adapter = _adapter(service, type_)
-    if adapter.spec.kind != "oauth":
+    if adapter.spec.kind != "oauth" and not getattr(adapter, "oauth_ready", False):
         raise not_found()
     if adapter.spec.needs_setup or service.oauth is None:
         raise ApiError(409, "needs_setup_by_us", adapter.spec.needs_setup or "We still need to register Stack19 with this tool (one time, by us). Until then it cannot be connected.")
@@ -141,7 +141,8 @@ def connect(type_: str, body: ConnectIn, ctx: Manager, runtime: RuntimeDep) -> d
     spec = adapter.spec
     if spec.needs_setup:
         raise ApiError(409, "needs_setup_by_us", spec.needs_setup)
-    if spec.kind == "oauth":   # the grant was parked by the callback: this signed-in person takes it with the ticket the page was sent back with
+    via_ticket = spec.kind == "oauth" or (set(body.credentials) == {"ticket"} and getattr(adapter, "oauth_ready", False))   # the sign-in way of a tool that also has a key way
+    if via_ticket:   # the grant was parked by the callback: this signed-in person takes it with the ticket the page was sent back with
         ticket = body.credentials.get("ticket", "")
         if set(body.credentials) != {"ticket"} or service.oauth is None:
             raise ApiError(422, "credentials_invalid", "Press Connect and sign in to the other tool first.")
@@ -149,12 +150,12 @@ def connect(type_: str, body: ConnectIn, ctx: Manager, runtime: RuntimeDep) -> d
         if taken is None:
             raise ApiError(422, "ticket_invalid", "This connection attempt has run out of time or is not yours. Press Connect again.")
         body = body.model_copy(update={"credentials": taken})
-    ways = [set(body.credentials)] if spec.kind == "oauth" else [{s.key for s in spec.credentials}]   # an OAuth tool's credentials are the grant the ticket gave: whatever the callback parked
+    ways = [set(body.credentials)] if via_ticket else [{s.key for s in spec.credentials}]   # an OAuth tool's credentials are the grant the ticket gave: whatever the callback parked
     if spec.shared_credentials and adapter.shared_address() is not None:
         ways.append({s.key for s in spec.shared_credentials})   # the second way exists only while we hold the key it needs
     if set(body.credentials) not in ways or any(not _SECRET.fullmatch(v.strip()) for v in body.credentials.values()):
         raise ApiError(422, "credentials_invalid", "Fill in every key. A key has no spaces.")
-    if set(body.settings) != {s.key for s in spec.settings} or any(not v.strip() or len(v) > 300 or re.search(r"[\x00-\x1f\x7f]", v) for v in body.settings.values()):
+    if set(body.settings) != ({s.key for s in spec.settings} if not (via_ticket and spec.kind != "oauth") else set()) or any(not v.strip() or len(v) > 300 or re.search(r"[\x00-\x1f\x7f]", v) for v in body.settings.values()):
         raise ApiError(422, "settings_invalid", "Fill in every setting with the text the other tool shows.")
     tidy = adapter.tidy_settings({k: v.strip() for k, v in body.settings.items()})   # a pasted address becomes the name, host or id we need
     if any(not _PLAIN.fullmatch(v) for v in tidy.values()):

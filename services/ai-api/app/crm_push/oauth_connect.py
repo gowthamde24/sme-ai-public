@@ -29,6 +29,7 @@ from urllib.parse import urlencode, urlsplit
 
 from app.crm_push.adapters.base import dig, host_ok
 from app.crm_push.adapters.oauth import _SF_HOST, ZOHO_ACCOUNTS, ZOHO_API_SUFFIXES
+from app.crm_push.oauth_tokens import HUBSPOT_TOKEN, PIPEDRIVE_TOKEN, pipedrive_base
 from app.crm_push.transport import Http
 from app.errors import ApiError
 from app.integrations.ratelimit import SlidingWindow
@@ -162,6 +163,56 @@ class SalesforceProvider:
         if not a.ok or not isinstance(refresh, str) or not refresh or not _SF_HOST.fullmatch(instance_host):
             return None
         return {"refresh_token": refresh, "login_host": host, "instance_url": "https://" + instance_host}
+
+
+class HubSpotProvider:
+    key = "hubspot"
+    variants: tuple[str, ...] = ("eu",)
+    SCOPES = "crm.objects.contacts.read crm.objects.contacts.write"   # contacts only; a note on a contact needs no scope of its own
+    HOSTS = {"": "app.hubspot.com", "eu": "app-eu1.hubspot.com"}   # an account in Europe signs in on the EU host
+
+    def __init__(self, client_id: str, client_secret: str) -> None:
+        self._id, self._secret = client_id, client_secret
+
+    def __repr__(self) -> str:
+        return "HubSpotProvider(<redacted>)"
+
+    def authorize_url(self, state: str, redirect_uri: str, variant: str = "", code_challenge: str = "") -> str:
+        return f"https://{self.HOSTS[variant]}/oauth/authorize?" + urlencode({"client_id": self._id, "redirect_uri": redirect_uri, "scope": self.SCOPES, "state": state})
+
+    def exchange(self, http: Http, code: str, params: dict[str, str], redirect_uri: str, variant: str = "", code_verifier: str = "") -> dict[str, str] | None:
+        a = http.request("POST", HUBSPOT_TOKEN, form={"grant_type": "authorization_code", "client_id": self._id, "client_secret": self._secret, "redirect_uri": redirect_uri, "code": code})
+        refresh, hub = dig(a.body, "refresh_token"), dig(a.body, "hub_id")
+        granted = dig(a.body, "scopes")
+        if not a.ok or not isinstance(refresh, str) or not refresh or not isinstance(granted, list) or "crm.objects.contacts.write" not in granted or "crm.objects.contacts.read" not in granted:
+            return None   # a grant without both contact permissions cannot be used
+        return {"refresh_token": refresh, **({"hub_id": str(hub)} if isinstance(hub, int | str) and str(hub).isdigit() else {})}
+
+
+class PipedriveProvider:
+    key = "pipedrive"
+    variants: tuple[str, ...] = ()
+    START = "https://oauth.pipedrive.com/oauth/authorize"   # the scopes are set on the app in Developer Hub (Contacts: Full access), not on this address
+
+    def __init__(self, client_id: str, client_secret: str) -> None:
+        self._id, self._secret = client_id, client_secret
+
+    def __repr__(self) -> str:
+        return "PipedriveProvider(<redacted>)"
+
+    def authorize_url(self, state: str, redirect_uri: str, variant: str = "", code_challenge: str = "") -> str:
+        return self.START + "?" + urlencode({"client_id": self._id, "redirect_uri": redirect_uri, "state": state})
+
+    def exchange(self, http: Http, code: str, params: dict[str, str], redirect_uri: str, variant: str = "", code_verifier: str = "") -> dict[str, str] | None:
+        basic = base64.b64encode(f"{self._id}:{self._secret}".encode()).decode()   # Pipedrive wants the client id and secret as HTTP Basic, not in the body
+        a = http.request("POST", PIPEDRIVE_TOKEN, headers={"Authorization": f"Basic {basic}"}, form={"grant_type": "authorization_code", "code": code, "redirect_uri": redirect_uri})
+        refresh, domain = dig(a.body, "refresh_token"), dig(a.body, "api_domain")
+        scope = dig(a.body, "scope")
+        if not a.ok or not isinstance(refresh, str) or not refresh or not isinstance(domain, str) or pipedrive_base({"api_domain": domain}) is None:
+            return None
+        if isinstance(scope, str) and "contacts:full" not in scope.split():
+            return None   # the app was registered without the Contacts permission: it cannot write a person
+        return {"refresh_token": refresh, "api_domain": domain.rstrip("/")}
 
 
 class OAuthConnect:

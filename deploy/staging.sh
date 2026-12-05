@@ -154,10 +154,12 @@ if [ "$what" = "worker" ] || [ "$what" = "all" ]; then
   if [ "${WORKER_GOOGLE_SHEETS:-0}" = 1 ]; then
     WORKER_AR_SECRETS="$WORKER_AR_SECRETS,GOOGLE_SHEETS_SERVICE_ACCOUNT_KEY=sme-google-sheets-sa-key:latest"
   fi
-  # The apps WE registered with Zoho, Salesforce and Microsoft (connectors v2, 5 Dec 2026; WORKER_CRM_OAUTH=zoho,salesforce,microsoft, or 1 for zoho): the worker refreshes a business's token with our client and
+  # The apps WE registered with Zoho, Salesforce and Microsoft (connectors v2, 5 Dec 2026; WORKER_CRM_OAUTH=zoho,salesforce,hubspot,pipedrive,microsoft, or 1 for zoho): the worker refreshes a business's token with our client and
   # needs the client's id and secret, as secret NAMES only (each pair exists only after the owner registered the app and the planner stored it; a name in the list whose secrets do not exist stops the deploy).
   case ",${WORKER_CRM_OAUTH:-}," in *,zoho,* | *,1,*) WORKER_AR_SECRETS="$WORKER_AR_SECRETS,CRM_PUSH_ZOHO_CLIENT_ID=sme-zoho-oauth-client-id:latest,CRM_PUSH_ZOHO_CLIENT_SECRET=sme-zoho-oauth-client-secret:latest" ;; esac
   case ",${WORKER_CRM_OAUTH:-}," in *,salesforce,*) WORKER_AR_SECRETS="$WORKER_AR_SECRETS,CRM_PUSH_SALESFORCE_CLIENT_ID=sme-salesforce-oauth-client-id:latest,CRM_PUSH_SALESFORCE_CLIENT_SECRET=sme-salesforce-oauth-client-secret:latest" ;; esac
+  case ",${WORKER_CRM_OAUTH:-}," in *,hubspot,*) WORKER_AR_SECRETS="$WORKER_AR_SECRETS,CRM_PUSH_HUBSPOT_CLIENT_ID=sme-hubspot-oauth-client-id:latest,CRM_PUSH_HUBSPOT_CLIENT_SECRET=sme-hubspot-oauth-client-secret:latest" ;; esac
+  case ",${WORKER_CRM_OAUTH:-}," in *,pipedrive,*) WORKER_AR_SECRETS="$WORKER_AR_SECRETS,CRM_PUSH_PIPEDRIVE_CLIENT_ID=sme-pipedrive-oauth-client-id:latest,CRM_PUSH_PIPEDRIVE_CLIENT_SECRET=sme-pipedrive-oauth-client-secret:latest" ;; esac
   case ",${WORKER_CRM_OAUTH:-}," in *,microsoft,*) WORKER_AR_SECRETS="$WORKER_AR_SECRETS,MICROSOFT_OAUTH_CLIENT_ID=sme-microsoft-oauth-client-id:latest,MICROSOFT_OAUTH_CLIENT_SECRET=sme-microsoft-oauth-client-secret:latest" ;; esac
   # Connect with Facebook on staging (1 Dec 2026; docs/contracts/meta-lead-ads.md): the SEPARATE development app, for the owner's "Stack19" workspace only (the same values as deploy/settings/staging/api.env).
   # The worker fetches and retries leads, so it reads that app's secret (owner's IAM grant) and each business's Page token; it deletes nothing itself (it asks the API: PUBLIC_BASE_URL).

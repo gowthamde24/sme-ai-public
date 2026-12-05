@@ -10,7 +10,9 @@ from typing import Any
 
 from app.config import Settings
 from app.crm_push.oauth_connect import (
+    HubSpotProvider,
     OAuthConnect,
+    PipedriveProvider,
     Provider,
     SalesforceProvider,
     Signer,
@@ -55,6 +57,14 @@ def _oauth(settings: Settings, store: Any, http: Any) -> OAuthConnect | None:
     sf_secret = settings.crm_push_salesforce_client_secret.get_secret_value().strip() if settings.crm_push_salesforce_client_secret is not None else ""
     if sf_id and sf_secret:
         providers["salesforce"] = SalesforceProvider(sf_id, sf_secret)
+    hs_id = (settings.crm_push_hubspot_client_id or "").strip()
+    hs_secret = settings.crm_push_hubspot_client_secret.get_secret_value().strip() if settings.crm_push_hubspot_client_secret is not None else ""
+    if hs_id and hs_secret:
+        providers["hubspot"] = HubSpotProvider(hs_id, hs_secret)
+    pd_id = (settings.crm_push_pipedrive_client_id or "").strip()
+    pd_secret = settings.crm_push_pipedrive_client_secret.get_secret_value().strip() if settings.crm_push_pipedrive_client_secret is not None else ""
+    if pd_id and pd_secret:
+        providers["pipedrive"] = PipedriveProvider(pd_id, pd_secret)
     return OAuthConnect(store, Signer(key), providers, http or GuardedHttp(), redirect_base=base, web_base=web) if providers else None
 
 

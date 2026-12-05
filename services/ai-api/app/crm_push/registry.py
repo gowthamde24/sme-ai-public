@@ -45,7 +45,11 @@ def build_registry(settings: Settings | None = None) -> dict[str, Adapter]:
     zoho_secret = secret(getattr(settings, "crm_push_zoho_client_secret", None)) if settings else None
     sf_id = getattr(settings, "crm_push_salesforce_client_id", None) if settings else None
     sf_secret = secret(getattr(settings, "crm_push_salesforce_client_secret", None)) if settings else None
-    adapters: list[Adapter] = [HubSpot(), ZohoCrm(zoho_id, zoho_secret), LeadSquared(), SellDo(), Pipedrive(), Freshsales(), Kylas(), Bitrix24(), Salesforce(sf_id, sf_secret), GoogleSheets(SheetWriter.from_key(secret(getattr(settings, "google_sheets_service_account_key", None)) if settings else None)), Airtable(), Notion()]
+    hs_id = getattr(settings, "crm_push_hubspot_client_id", None) if settings else None
+    hs_secret = secret(getattr(settings, "crm_push_hubspot_client_secret", None)) if settings else None
+    pd_id = getattr(settings, "crm_push_pipedrive_client_id", None) if settings else None
+    pd_secret = secret(getattr(settings, "crm_push_pipedrive_client_secret", None)) if settings else None
+    adapters: list[Adapter] = [HubSpot(hs_id, hs_secret), ZohoCrm(zoho_id, zoho_secret), LeadSquared(), SellDo(), Pipedrive(pd_id, pd_secret), Freshsales(), Kylas(), Bitrix24(), Salesforce(sf_id, sf_secret), GoogleSheets(SheetWriter.from_key(secret(getattr(settings, "google_sheets_service_account_key", None)) if settings else None)), Airtable(), Notion()]
     return {a.spec.key: a for a in adapters}
 
 
@@ -65,8 +69,8 @@ def describe(adapter: Adapter, connection: dict[str, Any] | None) -> dict[str, A
     script = getattr(adapter, "script", None)
     if script:
         out["script"] = script
-    if spec.kind == "oauth" and not spec.needs_setup:
-        out["oauth"] = {"start": True}   # the page shows "Connect with <tool>" and calls POST connect/start; the way back carries ?crm=<type>&result=<word>&ticket=<id> and the page saves with {credentials: {ticket}}
+    if (spec.kind == "oauth" and not spec.needs_setup) or getattr(adapter, "oauth_ready", False):   # HubSpot and Pipedrive: the key form stays ("use a key instead") next to the button
+        out["oauth"] = {"start": True, "variants": list(getattr(adapter, "oauth_variants", ()))}   # the page shows "Connect with <tool>" and calls POST connect/start; the way back carries ?crm=<type>&result=<word>&ticket=<id> and the page saves with {credentials: {ticket}}
     address = adapter.shared_address()
     if address is not None and spec.shared_credentials:   # the way that needs OUR key: shown only when we have one
         out["shared"] = {"address": address, "credentials": [{"key": c.key, "label": c.label, "help": c.help, "example": c.example} for c in spec.shared_credentials], "setup_steps": list(spec.shared_steps)}

@@ -568,6 +568,12 @@ class Settings(BaseSettings):
     crm_push_zoho_client_secret: SecretStr | None = None
     crm_push_salesforce_client_id: str | None = None
     crm_push_salesforce_client_secret: SecretStr | None = None
+    # HubSpot and Pipedrive 'sign in and allow' (the apps Stack19 registered): the client id and
+    # secret of each; without them the key way is the only way
+    crm_push_hubspot_client_id: str | None = None
+    crm_push_hubspot_client_secret: SecretStr | None = None
+    crm_push_pipedrive_client_id: str | None = None
+    crm_push_pipedrive_client_secret: SecretStr | None = None
     # Jobs (jobs contract 1.0, 1.1): off (default) | on. Off: every /jobs route is a 404.
     # JOBS_GET_PAID: off (default) hides the "get paid" job templates (Get paid ships in v1.1).
     jobs: Literal["off", "on"] = "off"

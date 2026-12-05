@@ -259,3 +259,15 @@ def test_the_salesforce_app_is_declared_for_the_staging_api_by_secret_names_and_
     sf = [line for line in lines if "CRM_PUSH_SALESFORCE_CLIENT_ID=" in line]
     assert len(sf) == 1 and sf[0].startswith('case ",${WORKER_CRM_OAUTH:-},"') and "*,salesforce,*" in sf[0] and "sme-salesforce-oauth-client-id:latest" in sf[0]
 
+
+def test_the_hubspot_and_pipedrive_apps_are_declared_for_the_staging_api_by_secret_names_and_the_worker_gets_them_only_behind_their_switches() -> None:
+    lines = [line.strip() for line in (DEPLOY / "staging.sh").read_text().splitlines() if not line.lstrip().startswith("#")]
+    declared = [line for line in (DEPLOY / "settings" / "staging" / "api.secrets").read_text().splitlines() if line.startswith(("CRM_PUSH_HUBSPOT_", "CRM_PUSH_PIPEDRIVE_"))]
+    assert declared == ["CRM_PUSH_HUBSPOT_CLIENT_ID=sme-hubspot-oauth-client-id", "CRM_PUSH_HUBSPOT_CLIENT_SECRET=sme-hubspot-oauth-client-secret",
+                        "CRM_PUSH_PIPEDRIVE_CLIENT_ID=sme-pipedrive-oauth-client-id", "CRM_PUSH_PIPEDRIVE_CLIENT_SECRET=sme-pipedrive-oauth-client-secret"]
+    for name in ("api.env", "worker.env", "api.secrets"):
+        assert not [line for line in (DEPLOY / "settings" / "production" / name).read_text().splitlines() if line.startswith(("CRM_PUSH_HUBSPOT_", "CRM_PUSH_PIPEDRIVE_"))], name
+    for word, secret in (("hubspot", "sme-hubspot-oauth-client-id:latest"), ("pipedrive", "sme-pipedrive-oauth-client-id:latest")):
+        mine = [line for line in lines if f"CRM_PUSH_{word.upper()}_CLIENT_ID=" in line]
+        assert len(mine) == 1 and mine[0].startswith('case ",${WORKER_CRM_OAUTH:-},"') and f"*,{word},*" in mine[0] and secret in mine[0], word
+
