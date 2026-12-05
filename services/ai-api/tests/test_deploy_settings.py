@@ -228,3 +228,12 @@ def test_production_sh_gives_the_worker_webhooks_only_behind_its_own_switch_and_
     assert lines[at + 1].startswith('echo "NEEDS (IAM;'), "the grant is printed for the owner, not run"
     assert not any("WEBHOOKS_OUT" in line for line in (DEPLOY / "settings" / "production" / "worker.env").read_text().splitlines() if not line.startswith("#")), "production declares no webhooks"
     assert not any(line.startswith("WEBHOOKS_OUT=") for line in (DEPLOY / "settings" / "production" / "api.env").read_text().splitlines()), "nor does the production API"
+
+
+def test_the_google_oauth_client_is_declared_for_the_staging_api_only_and_only_by_the_secrets_name() -> None:
+    """The owner made the OAuth client on STAGING (5 Dec 2026): the staging API names its two secrets (never a value); production waits for its own client."""
+    staging = [line for line in (DEPLOY / "settings" / "staging" / "api.secrets").read_text().splitlines() if line.startswith("GOOGLE_OAUTH_")]
+    assert staging == ["GOOGLE_OAUTH_CLIENT_ID=sme-google-oauth-client-id", "GOOGLE_OAUTH_CLIENT_SECRET=sme-google-oauth-client-secret"]
+    for name in ("api.env", "worker.env", "api.secrets"):
+        assert not [line for line in (DEPLOY / "settings" / "production" / name).read_text().splitlines() if line.startswith("GOOGLE_OAUTH_")], name
+    assert not [line for line in (DEPLOY / "settings" / "staging" / "api.env").read_text().splitlines() if line.startswith("GOOGLE_OAUTH_")]
