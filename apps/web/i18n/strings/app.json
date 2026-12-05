@@ -159045,5 +159045,115 @@
    "hi": "draft",
    "kn": "draft"
   }
+ },
+ "crm.pull.title": {
+  "en": "Also bring new leads from {tool}",
+  "te": "{tool} నుంచి కొత్త లీడ్స్ కూడా తీసుకురండి",
+  "hi": "{tool} से नई लीड भी लाएँ",
+  "kn": "{tool} ನಿಂದ ಹೊಸ ಲೀಡ್‌ಗಳನ್ನೂ ತನ್ನಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "crm.pull.on": {
+  "en": "On",
+  "te": "ఆన్",
+  "hi": "चालू",
+  "kn": "ಆನ್",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "crm.pull.off": {
+  "en": "Off",
+  "te": "ఆఫ్",
+  "hi": "बंद",
+  "kn": "ಆಫ್",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "crm.pull.back": {
+  "en": "Also the last 30 days",
+  "te": "గత 30 రోజులవి కూడా",
+  "hi": "पिछले 30 दिन की भी",
+  "kn": "ಕಳೆದ 30 ದಿನಗಳದ್ದೂ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "crm.pull.note": {
+  "en": "They arrive without permission to contact. You decide in Leads.",
+  "te": "వీళ్ళు సంప్రదించే అనుమతి లేకుండా వస్తారు. లీడ్స్ లో మీరే నిర్ణయించండి.",
+  "hi": "वे संपर्क की अनुमति के बिना आते हैं। आप लीड में तय करें।",
+  "kn": "ಅವರು ಸಂಪರ್ಕಿಸುವ ಅನುಮತಿ ಇಲ್ಲದೆ ಬರುತ್ತಾರೆ. ಲೀಡ್ಸ್ ನಲ್ಲಿ ನೀವೇ ನಿರ್ಧರಿಸಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "crm.pull.last": {
+  "en": "Last read {when} · {n} new so far",
+  "te": "చివరిసారి చదివింది {when} · ఇప్పటివరకు {n} కొత్తవి",
+  "hi": "पिछली बार पढ़ा {when} · अब तक {n} नई",
+  "kn": "ಕೊನೆಯ ಬಾರಿ ಓದಿದ್ದು {when} · ಇಲ್ಲಿಯವರೆಗೆ {n} ಹೊಸವು",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "crm.pull.never": {
+  "en": "Not read yet.",
+  "te": "ఇంకా చదవలేదు.",
+  "hi": "अभी पढ़ा नहीं गया।",
+  "kn": "ಇನ್ನೂ ಓದಿಲ್ಲ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "crm.pull.err.auth": {
+  "en": "Needs a look: connect {tool} again.",
+  "te": "ఒకసారి చూడండి: {tool} మళ్లీ కనెక్ట్ చేయండి.",
+  "hi": "एक नज़र चाहिए: {tool} फिर से जोड़ें।",
+  "kn": "ಒಮ್ಮೆ ನೋಡಿ: {tool} ಮತ್ತೆ ಸಂಪರ್ಕಿಸಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "crm.pull.err.rate": {
+  "en": "{tool} asked us to wait; we try again soon.",
+  "te": "{tool} ఆగమని అడిగింది; త్వరలో మళ్లీ ప్రయత్నిస్తాం.",
+  "hi": "{tool} ने रुकने को कहा; हम जल्दी फिर कोशिश करेंगे।",
+  "kn": "{tool} ಕಾಯಲು ಕೇಳಿದೆ; ನಾವು ಶೀಘ್ರದಲ್ಲೇ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸುತ್ತೇವೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "crm.pull.err.other": {
+  "en": "Could not read {tool} just now.",
+  "te": "{tool} ఇప్పుడు చదవలేకపోయాం.",
+  "hi": "अभी {tool} नहीं पढ़ पाए।",
+  "kn": "{tool} ಈಗ ಓದಲಾಗಲಿಲ್ಲ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
  }
 }

@@ -9,6 +9,8 @@ export type ConnectorActions = {
   test: (type: string) => Promise<Ok<{ result: TestResult }>>;
   log: (type: string, before: string | null) => Promise<Ok<{ log: Deliveries }>>;
   retry: (type: string) => Promise<Ok<{ requeued: number }>>;
+  /** "Also bring new leads from <tool>": the lead pull switch (`backDays` 0..30 only when switching on) */
+  pull: (type: string, on: boolean, backDays?: number) => Promise<Ok<{ connection: Connection }>>;
   /** "Connect with Zoho / Salesforce": the provider's sign-in address to send the browser to (a variant is the one choice a tool may carry: HubSpot `eu`, Salesforce `sandbox`) */
   start: (type: string, variant?: string, host?: string) => Promise<Ok<{ url: string }>>;
   /** the page came back with a one-time ticket: save the connection */

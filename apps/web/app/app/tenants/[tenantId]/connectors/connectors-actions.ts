@@ -5,7 +5,7 @@ import { redirect } from "next/navigation";
 
 import { ApiAuthError, ApiContractError, ApiRequestError, fetchTenant } from "@/lib/api/client";
 import { crmOf, isTicket, OAUTH_VARIANTS, startCrmConnect } from "@/lib/api/crm-oauth";
-import { change, connect, disconnect, failOf, listDeliveries, retryDead, testConnection, type Connection, type Deliveries, type Fail, type TestResult } from "@/lib/api/crm-push";
+import { change, connect, disconnect, failOf, setPull, listDeliveries, retryDead, testConnection, type Connection, type Deliveries, type Fail, type TestResult } from "@/lib/api/crm-push";
 import { isCanonicalUuid } from "@/lib/api/crm";
 import { crmPushScreens } from "@/lib/screens/flag";
 import { requireUser } from "@/lib/auth/session";
@@ -181,6 +181,24 @@ export async function finishOauthAction(tenantId: string, type: string, ticket: 
     again(tenantId);
     return { ok: true, connection };
   } catch (error) {
+    return failOf(error);
+  }
+}
+
+/**
+ * "Also bring new leads from <tool>" (C1's crm-push.md, lead pull): the switch on a connected card that has `can_pull` (Owner or Admin, and the API asks for the second factor: `mfa`). `backDays` 0 = only leads made after the switch; the
+ * shop's own tick asks for up to 30 days before. A 404 is the API's switch being off, or the tool not readable: `unavailable` (the card does not draw the switch). The people it brings arrive WITHOUT permission to contact; the shop decides in Leads.
+ */
+export async function pullAction(tenantId: string, type: string, on: unknown, backDays?: unknown): Promise<{ ok: true; connection: Connection } | Fail> {
+  const g = await gate(tenantId);
+  if (isFail(g)) return g;
+  if (!TYPE.test(type) || typeof on !== "boolean" || (backDays !== undefined && (typeof backDays !== "number" || !Number.isInteger(backDays) || backDays < 0 || backDays > 30))) return { ok: false, error: "other" };
+  try {
+    const connection = await setPull(g.token, tenantId, type, { on, backDays: on && typeof backDays === "number" ? backDays : 0 });
+    again(tenantId);
+    return { ok: true, connection };
+  } catch (error) {
+    if (error instanceof ApiRequestError && error.status === 404) return { ok: false, error: "unavailable" };
     return failOf(error);
   }
 }

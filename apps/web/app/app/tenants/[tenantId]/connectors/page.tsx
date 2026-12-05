@@ -21,7 +21,7 @@ import { connectV2Screens, crmPushScreens } from "@/lib/screens/flag";
 import { requireUser } from "@/lib/auth/session";
 
 import { sendSetupRequestAction } from "../support-request-actions";
-import { changeAction, connectAction, disconnectAction, finishOauthAction, logAction, retryAction, startOauthAction, testAction } from "./connectors-actions";
+import { changeAction, connectAction, disconnectAction, finishOauthAction, logAction, pullAction, retryAction, startOauthAction, testAction } from "./connectors-actions";
 
 export const metadata = { title: `Connectors · ${BRAND_NAME}` };
 export const dynamic = "force-dynamic";
@@ -66,7 +66,7 @@ export default async function ConnectorsPage({ params, searchParams }: PageProps
   if (mode === "mock") {
     const none = async () => ({ ok: false as const, error: "other" as const });
     return (
-      <ConnectorsView words={words} ui={ui} page={SAMPLE_PAGE} readOnly webhooks={{ count: 0 }} developersHref={developersHref} actions={{ connect: none, change: none, disconnect: none, test: none, log: none, retry: none, start: none, finish: none }}>
+      <ConnectorsView words={words} ui={ui} page={SAMPLE_PAGE} readOnly webhooks={{ count: 0 }} developersHref={developersHref} actions={{ connect: none, change: none, disconnect: none, test: none, log: none, retry: none, pull: none, start: none, finish: none }}>
         <CommerceConnectors words={words} ui={ui} data={sampleData()} actions={bindActions(tenantId, commerceMoves)} readOnly outlookResult={null} />
       </ConnectorsView>
     );
@@ -111,6 +111,7 @@ export default async function ConnectorsPage({ params, searchParams }: PageProps
         test: testAction.bind(null, tenantId),
         log: logAction.bind(null, tenantId),
         retry: retryAction.bind(null, tenantId),
+        pull: pullAction.bind(null, tenantId),
         start: startOauthAction.bind(null, tenantId),
         finish: finishOauthAction.bind(null, tenantId),
       }}

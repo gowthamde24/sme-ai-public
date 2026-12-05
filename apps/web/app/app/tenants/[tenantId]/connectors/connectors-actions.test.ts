@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const h = vi.hoisted(() => ({
+  pull: vi.fn(),
   tenant: vi.fn(),
   revalidate: vi.fn(),
   mode: "on" as string,
@@ -16,11 +17,11 @@ vi.mock("@/lib/auth/session", () => ({ requireUser: async () => ({ id: "u", acce
 vi.mock("@/lib/api/client", async (orig) => ({ ...(await orig<typeof import("@/lib/api/client")>()), fetchTenant: (...a: unknown[]) => h.tenant(...a) }));
 vi.mock("@/lib/screens/flag", async (orig) => ({ ...(await orig<typeof import("@/lib/screens/flag")>()), crmPushScreens: () => h.mode }));
 vi.mock("@/lib/api/crm-oauth", async (orig) => ({ ...(await orig<typeof import("@/lib/api/crm-oauth")>()), startCrmConnect: (...a: unknown[]) => h.start(...a) }));
-vi.mock("@/lib/api/crm-push", async (orig) => ({ ...(await orig<typeof import("@/lib/api/crm-push")>()), connect: (...a: unknown[]) => h.connect(...a) }));
+vi.mock("@/lib/api/crm-push", async (orig) => ({ ...(await orig<typeof import("@/lib/api/crm-push")>()), connect: (...a: unknown[]) => h.connect(...a), setPull: (...a: unknown[]) => h.pull(...a) }));
 
 import { ApiAuthError, ApiContractError, ApiRequestError } from "@/lib/api/client";
 
-import { finishOauthAction, startOauthAction } from "./connectors-actions";
+import { finishOauthAction, pullAction, startOauthAction } from "./connectors-actions";
 
 const T = "22222222-2222-4222-8222-222222222222";
 beforeEach(() => {
@@ -115,5 +116,33 @@ describe("Connect with Zoho / Salesforce: the moves of the card (Owner and Admin
     const refused = new ApiRequestError(422, "validation_error", "x", undefined, undefined, undefined, { fields: ["host"] });
     h.start.mockRejectedValueOnce(refused);
     expect(await startOauthAction(T, "salesforce", "my_domain", "example.com")).toEqual({ ok: false, error: "host" });
+  });
+});
+
+describe("Also bring new leads from <tool>: the switch (Owner or Admin, the API asks for the second factor)", () => {
+  beforeEach(() => h.pull.mockResolvedValue({ id: "c", pull: { on: true } }));
+  it("switches on with only-from-now by default, or with up to 30 days back; switching off sends no days; the card page is refreshed", async () => {
+    expect(await pullAction(T, "zoho_crm", true)).toEqual({ ok: true, connection: { id: "c", pull: { on: true } } });
+    expect(h.pull).toHaveBeenLastCalledWith("tok-1", T, "zoho_crm", { on: true, backDays: 0 });
+    await pullAction(T, "zoho_crm", true, 30);
+    expect(h.pull).toHaveBeenLastCalledWith("tok-1", T, "zoho_crm", { on: true, backDays: 30 });
+    await pullAction(T, "zoho_crm", false, 30);
+    expect(h.pull).toHaveBeenLastCalledWith("tok-1", T, "zoho_crm", { on: false, backDays: 0 });
+    expect(h.revalidate).toHaveBeenCalledWith(`/app/tenants/${T}/connectors`);
+  });
+  it("Sales and Viewer are refused; a value that is not a plain boolean, a day count outside 0 to 30 or not whole, or a made-up tool is refused before the API is asked", async () => {
+    for (const role of ["sales", "viewer"]) {
+      h.tenant.mockResolvedValue({ role });
+      expect(await pullAction(T, "zoho_crm", true)).toEqual({ ok: false, error: "forbidden" });
+    }
+    h.tenant.mockResolvedValue({ role: "admin" });
+    for (const bad of [["zoho_crm", "true"], ["zoho_crm", 1], ["zoho_crm", true, 31], ["zoho_crm", true, -1], ["zoho_crm", true, 2.5], ["zoho_crm", true, "7"], ["Zoho CRM!", true]] as const) expect(await pullAction(T, bad[0], bad[1], bad[2]), JSON.stringify(bad)).toEqual({ ok: false, error: "other" });
+    expect(h.pull).not.toHaveBeenCalled();
+  });
+  it("the second step missing is 'mfa'; a 404 (the API's switch is off or the tool cannot be read) is 'unavailable'", async () => {
+    h.pull.mockRejectedValueOnce(new ApiRequestError(403, "mfa_required", "x"));
+    expect(await pullAction(T, "zoho_crm", true)).toEqual({ ok: false, error: "mfa" });
+    h.pull.mockRejectedValueOnce(new ApiRequestError(404, "not_found", "x"));
+    expect(await pullAction(T, "zoho_crm", true)).toEqual({ ok: false, error: "unavailable" });
   });
 });
