@@ -18,7 +18,7 @@ const GROUP_KEY: Record<Group, string> = { in: "cx.g.in", out: "cx.g.out", cal: 
  * steps). The few most shops start with are shown; every other available tool is under "More tools" in the same box. A tool that is not open is not drawn. No technical words. Server-drawn; only the sign-in button is a script.
  */
 // eslint-disable-next-line react-hooks/purity -- a server-drawn list, made once for each request: the default is the moment it is drawn (the tests pass their own)
-export function ConnectList({ words, lang, base, sections, failed, now = Date.now(), start, setup = null, sheetFix = null }: { words?: Words; lang: string; base: string; sections: Sections; failed: readonly Group[]; now?: number; start?: StartTool; /** "Have us set it up" can store a request (the API has it) */ setup?: SetupBox | null; /** the linked Google Sheet that needs a look: its panel with "Check again" */ sheetFix?: SheetFix | null }) {
+export function ConnectList({ words, lang, base, sections, failed, now = Date.now(), start, startCalendar, setup = null, sheetFix = null }: { words?: Words; lang: string; base: string; sections: Sections; failed: readonly Group[]; now?: number; start?: StartTool; /** Google Calendar's own sign-in (a different action from the CRMs') */ startCalendar?: () => ReturnType<StartTool>; /** "Have us set it up" can store a request (the API has it) */ setup?: SetupBox | null; /** the linked Google Sheet that needs a look: its panel with "Check again" */ sheetFix?: SheetFix | null }) {
   const t = makeT(words);
   const nameOf = (tool: Tool): string => (tool.nameKey ? t(`cx.t.${tool.nameKey}`) : (tool.label ?? ""));
   const fact = (tool: Tool): string => {
@@ -47,8 +47,8 @@ export function ConnectList({ words, lang, base, sections, failed, now = Date.no
             </p>
             {tool.technical ? <SetUpForMe tool={tool.id} words={words} box={setup} /> : null}
           </div>
-          {fixHere ? null : tool.oauth && start && words ? (
-            <OauthButton tool={tool.oauth} label={name} again={tool.state === "needs_attention"} variant={tool.variants[0]} words={words} start={start} />
+          {fixHere ? null : tool.oauth && words && (tool.oauth === "google_calendar" ? startCalendar : start) ? (
+            <OauthButton tool={tool.oauth} label={name} again={tool.state === "needs_attention"} variant={tool.variants[0]} words={words} start={tool.oauth === "google_calendar" ? () => (startCalendar as () => ReturnType<StartTool>)() : (start as StartTool)} />
           ) : (
             <Link href={`${base}${tool.href}`} aria-label={`${t(`cx.act.${tool.action}`)}: ${name}`} className={`${tool.action === "reconnect" ? btnMain : btnQuiet} !min-h-10 shrink-0 whitespace-nowrap px-3.5 text-sm font-bold`}>
               {t(`cx.act.${tool.action}`)}
