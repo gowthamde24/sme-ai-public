@@ -48,6 +48,8 @@ export type Tool = {
   variants: string[];
   /** True = behind "More tools". */
   more: boolean;
+  /** True = in the collapsed "More options (for technical users)" fold at the bottom: a tool that connects other systems by an address (a web address for Zapier, Make or your own server; an address to forward e-mails to). */
+  technical: boolean;
 };
 
 /** The places most shops start with, in this order, and the step screens that exist today. */
@@ -66,6 +68,9 @@ const LEAD_KINDS: { kind: CardKind; id: string; nameKey: string; mark: string }[
   { kind: "missed_calls", id: "missed_calls", nameKey: "missed_calls", mark: "missed_calls" },
   { kind: "click_to_whatsapp", id: "click_whatsapp", nameKey: "click_whatsapp", mark: "click_to_whatsapp" },
 ];
+
+/** Lead sources that are set up by an ADDRESS the shop pastes into another system (JustDial and the portals forward their e-mails to it): in the technical fold. */
+const TECHNICAL_KINDS: readonly CardKind[] = ["email_forward"];
 
 const reasonOfFix = (fix: CardAction | undefined): Reason => (fix === "oauth" ? "signin_again" : fix === "paste_key" ? "key_rejected" : fix === "copy_address" || fix === "copy_snippet" ? "address_changed" : fix === "resume" ? "paused" : "other");
 
@@ -102,7 +107,8 @@ export function leadTools(cards: readonly LeadCard[]): Tool[] {
       href: step ? `/lead-sources/${k.id}` : `/lead-sources?classic=1&card=${k.kind}`,
       oauth: null,
       variants: [],
-      more: !step,
+      more: !step && !TECHNICAL_KINDS.includes(k.kind),
+      technical: TECHNICAL_KINDS.includes(k.kind),
     });
   }
   return out;
@@ -152,6 +158,7 @@ export function resultTools(page: ConnectorsPage | null): Tool[] {
         oauth: oauth && state !== "connected" ? oauth : null,
         variants: oauth && state !== "connected" ? c.oauthVariants.filter((v) => v !== "my_domain") : [], // ("my_domain" needs an address typed: it is only on the card's Advanced line)
         more: !(RESULT_FIRST as readonly string[]).includes(c.type),
+        technical: false,
       };
     });
 }
@@ -179,6 +186,7 @@ export function calendarTools(page: CalendarsPage | null, google: CalendarStatus
       oauth: state === "connected" ? null : "google_calendar",
       variants: [],
       more: false,
+      technical: false,
     });
   }
   for (const kind of ["calendly", "calcom"] as const) {
@@ -204,17 +212,49 @@ export function calendarTools(page: CalendarsPage | null, google: CalendarStatus
       oauth: null,
       variants: [],
       more: true,
+      technical: false,
     });
   }
   return out;
 }
 
+/**
+ * "Send results to a web address" (Zapier, Make, n8n, Pabbly, your own server): one row in the technical fold, only where the Developers pages are on and the API has web addresses (`webhooks`: the number of addresses, or null when it has none).
+ * It opens the Developers page where the address is made; nothing about it is explained here.
+ */
+export function webTools(webhooks: { count: number } | null): Tool[] {
+  if (!webhooks) return [];
+  const on = webhooks.count > 0;
+  return [
+    {
+      id: "out-web_address",
+      group: "out",
+      mark: "web_address",
+      nameKey: "web_address",
+      label: null,
+      state: on ? "connected" : "not_connected",
+      received7d: null,
+      lastAt: null,
+      reason: null,
+      problemText: null,
+      factKey: "web_address.none",
+      steps: false,
+      action: on ? "change" : "setup",
+      href: "/developers?tab=hooks",
+      oauth: null,
+      variants: [],
+      more: false,
+      technical: true,
+    },
+  ];
+}
+
 export type Sections = { group: Group; tools: Tool[] }[];
 /** The page's three sections in this order; a section with no tool is left out. */
-export function sections(parts: { leads: readonly LeadCard[] | null; results: ConnectorsPage | null; calendars: CalendarsPage | null; google?: CalendarStatus | null }): Sections {
+export function sections(parts: { leads: readonly LeadCard[] | null; results: ConnectorsPage | null; calendars: CalendarsPage | null; google?: CalendarStatus | null; webhooks?: { count: number } | null }): Sections {
   const all: Sections = [
     { group: "in", tools: parts.leads ? leadTools(parts.leads) : [] },
-    { group: "out", tools: resultTools(parts.results) },
+    { group: "out", tools: [...resultTools(parts.results), ...webTools(parts.webhooks ?? null)] },
     { group: "cal", tools: calendarTools(parts.calendars, parts.google ?? null) },
   ];
   return all.filter((s) => s.tools.length > 0);

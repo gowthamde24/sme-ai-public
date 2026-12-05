@@ -361,6 +361,7 @@ describe("Also bring new leads from Zoho (the lead pull): collapsed, one switch,
   const pageOf = (...items: Card[]) => ({ ...SAMPLE_PAGE, items });
   const openCard = (type: string) => fireEvent.click(within(card(type)).getByRole("button", { name: "Open" }));
   const pullOf = (over: Record<string, unknown> = {}) => ({ on: true, since: "2026-12-05T10:00:00Z", lastAt: "2026-12-05T11:05:00Z", lastError: null, received: 3, lastReceivedAt: "2026-12-05T11:05:00Z", ...over });
+  const pullReady = () => waitFor(() => expect(document.querySelector('[data-part="connector-pull"]')).not.toBeNull());
   const section = () => card("zoho_crm").querySelector('[data-part="connector-pull"]') as HTMLDetailsElement;
 
   it("reads the pull object of a connection and the can_pull flag of a card", () => {
@@ -372,13 +373,45 @@ describe("Also bring new leads from Zoho (the lead pull): collapsed, one switch,
     expect(parseCard({ ...cardRaw, can_pull: true }).canPull).toBe(true);
     expect(parseCard(cardRaw).canPull).toBe(false);
   });
-  it("is a collapsed line 'Also bring new leads from Zoho · Off' inside a connected card that can pull; the permission sentence is always there", () => {
+  it("is a collapsed line 'Also bring new leads from Zoho · Off' inside a connected card that can pull; the permission sentence is always there", async () => {
     view(actions(), pageOf(zoho()));
     openCard("zoho_crm");
+    await pullReady();
     expect(section().open).toBe(false);
     expect(within(section()).getByText(/Also bring new leads from Zoho/, { selector: "summary" })).toHaveTextContent("Off");
     expect(within(section()).getByRole("switch", { name: "Also bring new leads from Zoho" })).not.toBeChecked();
     expect(within(section()).getByText("They arrive without permission to contact. You decide in Leads.")).toBeInTheDocument();
+  });
+  it("the on/off is the app's own switch (not a tick box), and the 30-day choice is a round tick box that is EMPTY by default and shown only while the switch is off", async () => {
+    view(actions(), pageOf(zoho()));
+    openCard("zoho_crm");
+    await pullReady();
+    const sw = within(section()).getByRole("switch", { name: "Also bring new leads from Zoho" });
+    expect(sw.tagName).toBe("BUTTON");
+    expect(sw).toHaveAttribute("data-part", "status-switch");
+    expect(sw).toHaveAttribute("aria-checked", "false");
+    const back = within(section()).getByLabelText("Also the last 30 days") as HTMLInputElement;
+    expect(back.type).toBe("checkbox");
+    expect(back.checked).toBe(false); // never ticked unless the shop ticks it
+    expect(within(section()).getAllByRole("checkbox")).toHaveLength(1); // the switch is not a second tick box
+    cleanup();
+    view(actions(), pageOf(zoho({}, pullOf())));
+    openCard("zoho_crm");
+    await pullReady();
+    expect(within(section()).getByRole("switch")).toHaveAttribute("aria-checked", "true");
+    expect(within(section()).queryByLabelText("Also the last 30 days")).toBeNull(); // once it is on there is nothing to tick
+  });
+  it("a connected card shows its state, the pull switch and the buttons first: 'when to send' and 'which field goes where' are folded (closed) under Advanced, and each mapping row stacks on a phone", async () => {
+    view(actions(), pageOf(zoho({}, pullOf())));
+    openCard("zoho_crm");
+    await pullReady();
+    const adv = within(card("zoho_crm")).getByText("Advanced: when to send and which field goes where").closest("details") as HTMLDetailsElement;
+    expect(adv.open).toBe(false);
+    expect(adv.querySelector('[data-part="connector-mapping"]')).not.toBeNull();
+    expect(section().compareDocumentPosition(adv) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy(); // the switch comes before the fold
+    const row = adv.querySelector("tbody tr") as HTMLElement;
+    expect(row.className).toContain("block"); // a block (stacked) row below the sm breakpoint
+    expect((row.querySelector("select") as HTMLSelectElement).className).toContain("w-full");
   });
   it("a card that cannot pull, or one that is not connected, has no switch", () => {
     view(actions(), pageOf(zoho({ canPull: false })));
@@ -394,6 +427,7 @@ describe("Also bring new leads from Zoho (the lead pull): collapsed, one switch,
     const pull = vi.fn(async () => ({ ok: true as const, connection }));
     view(actions({ pull }), pageOf(zoho()));
     openCard("zoho_crm");
+    await pullReady();
     fireEvent.click(within(section()).getByRole("switch"));
     await waitFor(() => expect(pull).toHaveBeenCalledWith("zoho_crm", true, undefined));
     expect(await within(section()).findByText("Not read yet.")).toBeInTheDocument();
@@ -404,20 +438,23 @@ describe("Also bring new leads from Zoho (the lead pull): collapsed, one switch,
     const pull = vi.fn(async () => ({ ok: true as const, connection: { ...(connected as object), pull: pullOf() } as never }));
     view(actions({ pull }), pageOf(zoho()));
     openCard("zoho_crm");
+    await pullReady();
     fireEvent.click(within(section()).getByLabelText("Also the last 30 days"));
     fireEvent.click(within(section()).getByRole("switch"));
     await waitFor(() => expect(pull).toHaveBeenCalledWith("zoho_crm", true, 30));
     fireEvent.click(await within(section()).findByRole("switch")); // now on: switching off sends no days
     await waitFor(() => expect(pull).toHaveBeenLastCalledWith("zoho_crm", false, undefined));
   });
-  it("an 'on' switch says the last read and how many came, or the plain sentence for what went wrong", () => {
+  it("an 'on' switch says the last read and how many came, or the plain sentence for what went wrong", async () => {
     view(actions(), pageOf(zoho({}, pullOf())));
     openCard("zoho_crm");
+    await pullReady();
     expect(within(section()).getByText(/Last read .* · 3 new so far/)).toBeInTheDocument();
     cleanup();
     for (const [word, sentence] of [["auth", "Needs a look: connect Zoho again."], ["rate_limited", "Zoho asked us to wait; we try again soon."], ["server", "Could not read Zoho just now."]] as const) {
       view(actions(), pageOf(zoho({}, pullOf({ lastError: word }))));
       openCard("zoho_crm");
+    await pullReady();
       expect(within(section()).getByText(sentence), word).toBeInTheDocument();
       cleanup();
     }
@@ -426,6 +463,7 @@ describe("Also bring new leads from Zoho (the lead pull): collapsed, one switch,
     const pull = vi.fn(async () => ({ ok: false as const, error: "mfa" as const }));
     view(actions({ pull }), pageOf(zoho()));
     openCard("zoho_crm");
+    await pullReady();
     fireEvent.click(within(section()).getByRole("switch"));
     expect(await within(card("zoho_crm")).findByRole("alert")).toHaveTextContent("Confirm your sign-in code first, then try again.");
     expect(within(section()).getByRole("switch")).not.toBeChecked();

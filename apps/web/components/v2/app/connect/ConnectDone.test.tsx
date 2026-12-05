@@ -50,11 +50,12 @@ beforeEach(() => {
 });
 
 describe("the small page a sign-in lands on (no app frame)", () => {
-  it("is ONE centred card: the mark, a spinner and 'Connecting Zoho…' while the ticket is saved; no menu, no header, no other card", async () => {
+  it("is ONE centred card: the mark, the breathing logo (no spinner) and 'Connecting Zoho…' while the ticket is saved; no menu, no header, no other card", async () => {
     let done!: (r: { ok: true; connection: never }) => void;
     draw({ finish: vi.fn(() => new Promise((resolve) => (done = resolve as never))) as never });
     expect(screen.getByRole("status")).toHaveTextContent("Connecting Zoho…");
-    expect(document.querySelector('[data-part="spinner"]')).not.toBeNull();
+    expect(document.querySelector('[data-part="logo-loading"] svg[data-mark]')).not.toBeNull();
+    expect(document.querySelector('[data-part="spinner"]')).toBeNull();
     expect(document.querySelectorAll("main")).toHaveLength(1);
     expect(document.querySelector("nav, aside, header, [data-frame]")).toBeNull();
     expect(screen.getByText("Stack19")).toBeInTheDocument(); // the mark and the name

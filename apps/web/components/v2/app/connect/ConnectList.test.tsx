@@ -13,8 +13,8 @@ const fakeTab = () => {
   return tab;
 };
 afterEach(cleanup);
-const words = Object.fromEntries(Object.entries(appDict("en") as Record<string, string>).filter(([k]) => /^(cx|crm\.fail|crm\.oauth|gcal\.err)\./.test(k)));
-const tool = (over: Partial<Tool>): Tool => ({ id: "sheet", group: "in", mark: "sheets", nameKey: "sheet", label: null, state: "not_connected", received7d: null, lastAt: null, reason: null, problemText: null, factKey: "sheet.none", steps: true, action: "setup", href: "/lead-sources/sheet", oauth: null, variants: [], more: false, ...over });
+const words = Object.fromEntries(Object.entries(appDict("en") as Record<string, string>).filter(([k]) => /^(cx|crm\.fail|crm\.oauth|crm\.setup|lsrc\.cop|gcal\.err)\./.test(k)));
+const tool = (over: Partial<Tool>): Tool => ({ id: "sheet", group: "in", mark: "sheets", nameKey: "sheet", label: null, state: "not_connected", received7d: null, lastAt: null, reason: null, problemText: null, factKey: "sheet.none", steps: true, action: "setup", href: "/lead-sources/sheet", oauth: null, variants: [], more: false, technical: false, ...over });
 const NOW = Date.parse("2026-12-04T12:00:00Z");
 const base = "/app/tenants/t1";
 const view = (sections: Sections, failed: ("in" | "out" | "cal")[] = [], start?: StartTool) => render(<ConnectList words={words} lang="en" base={base} sections={sections} failed={failed} now={NOW} start={start} />);
@@ -150,5 +150,49 @@ describe("ConnectList: the rest", () => {
   it("uses no technical word on the page", () => {
     view([{ group: "in", tools: [tool({ state: "needs_attention", reason: "signin_again", action: "reconnect" })] }, { group: "out", tools: [tool({ id: "out-zoho_crm", group: "out", mark: "zoho_crm", nameKey: null, label: "Zoho CRM", steps: false, action: "connect", oauth: "zoho_crm" })] }], [], vi.fn());
     expect(document.body.textContent).not.toMatch(/OAuth|token|webhook|service account|scope|API/i);
+  });
+});
+
+describe("ConnectList: the technical fold and the sheet panel", () => {
+  const web = (over: Partial<Tool> = {}) => tool({ id: "out-web_address", group: "out", mark: "web_address", nameKey: "web_address", factKey: "web_address.none", steps: false, href: "/developers?tab=hooks", technical: true, ...over });
+  const mail = () => tool({ id: "email_forward", mark: "email_forward", nameKey: "email_forward", factKey: "email_forward.none", technical: true, more: false });
+  it("a collapsed 'More options (for technical users)' fold holds the web-address tool and the address-based lead cards, each with Have us set it up; nothing else is in it", () => {
+    view([{ group: "in", tools: [tool({}), mail()] }, { group: "out", tools: [web()] }]);
+    const fold = document.querySelector('[data-part="technical"]') as HTMLDetailsElement;
+    expect(fold).not.toBeNull();
+    expect(fold.open).toBe(false);
+    expect(within(fold).getByText("More options (for technical users)")).toBeInTheDocument();
+    expect(within(fold).getByText("Send results to a web address")).toBeInTheDocument();
+    expect(within(fold).getAllByText(/Have us set it up/).length).toBe(2);
+    expect(document.querySelector('[data-tool="sheet"]')!.closest('[data-part="technical"]')).toBeNull();
+    expect(within(fold).getByRole("link", { name: /Send results to a web address/ })).toHaveAttribute("href", "/app/tenants/t1/developers?tab=hooks");
+  });
+  it("there is no fold when there is nothing technical (and it opens by itself when something in it needs a look)", () => {
+    view([{ group: "in", tools: [tool({})] }]);
+    expect(document.querySelector('[data-part="technical"]')).toBeNull();
+    cleanup();
+    view([{ group: "out", tools: [web({ state: "needs_attention" })] }]);
+    expect((document.querySelector('[data-part="technical"]') as HTMLDetailsElement).open).toBe(true);
+  });
+  it("a sheet that needs a look has ONE button 'Check again' that reads it now, with the address to share and the two choices when the sheet is not shared", async () => {
+    const resume = vi.fn(async () => ({ ok: true as const }));
+    const sheetFix = { linkId: "l1", lastError: "sheet_not_public" as const, address: "stack19-sheets@p.iam.gserviceaccount.com", resume };
+    render(<ConnectList words={words} lang="en" base={base} sections={[{ group: "in", tools: [tool({ state: "needs_attention", action: "reconnect" })] }]} failed={[]} now={NOW} sheetFix={sheetFix} />);
+    const panel = document.querySelector('[data-part="sheet-needs-look"]') as HTMLElement;
+    expect(within(panel).getByText("We can't open your sheet. Share it with this address again:")).toBeInTheDocument();
+    expect(within(panel).getByText("stack19-sheets@p.iam.gserviceaccount.com")).toBeInTheDocument();
+    expect(within(panel).getByText("Choose Viewer, and untick Notify people.")).toBeInTheDocument();
+    expect(within(document.querySelector('[data-tool="sheet"]') as HTMLElement).getAllByRole("button", { name: "Check again" })).toHaveLength(1);
+    fireEvent.click(within(panel).getByRole("button", { name: "Check again" }));
+    expect(resume).toHaveBeenCalledWith("l1");
+    expect(await within(panel).findByRole("status")).toHaveTextContent("Checked.");
+  });
+  it("a sheet whose columns changed says so in one sentence; a refused check says it did not work", async () => {
+    const resume = vi.fn(async () => ({ ok: false as const, error: "down" }));
+    render(<ConnectList words={words} lang="en" base={base} sections={[{ group: "in", tools: [tool({ state: "needs_attention", action: "reconnect" })] }]} failed={[]} now={NOW} sheetFix={{ linkId: "l1", lastError: "columns_changed", address: null, resume }} />);
+    const panel = document.querySelector('[data-part="sheet-needs-look"]') as HTMLElement;
+    expect(within(panel).getByText(/The columns of your sheet changed/)).toBeInTheDocument();
+    fireEvent.click(within(panel).getByRole("button", { name: "Check again" }));
+    expect(await within(panel).findByRole("status")).toHaveTextContent("That did not work.");
   });
 });

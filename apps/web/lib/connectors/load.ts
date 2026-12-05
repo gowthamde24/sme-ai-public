@@ -6,7 +6,8 @@ import { SAMPLE_CALENDAR } from "@/lib/google-calendar-sample";
 import { ApiRequestError } from "@/lib/api/client";
 import { sampleData } from "@/lib/commerce-notify/sample";
 import { SAMPLE_PAGE } from "@/lib/crm-push/sample";
-import { crmPushScreens, googleCalendarScreens } from "@/lib/screens/flag";
+import { listEndpoints } from "@/lib/api/webhooks-out";
+import { crmPushScreens, developerKeysScreens, googleCalendarScreens } from "@/lib/screens/flag";
 import { cardsMode, sourcesApiFor } from "@/lib/sources/server";
 import type { Card as LeadCard } from "@/lib/sources/types";
 
@@ -65,6 +66,16 @@ export async function loadSections(token: string, tenantId: string): Promise<Loa
       return null;
     }
   };
-  const [l, r, c, g] = await Promise.all([leads(), results(), calendars(), google()]);
-  return { sections: sections({ leads: l, results: r, calendars: c, google: g }), failed };
+  // web addresses (Zapier, Make, your own server): only where the Developers pages are on and the API has them (a 404 = none); a part that cannot be read leaves that one row out
+  const webhooks = async (): Promise<{ count: number } | null> => {
+    if (developerKeysScreens() === "off") return null;
+    try {
+      return { count: (await listEndpoints(token, tenantId)).length };
+    } catch (error) {
+      if (error instanceof ApiAuthError) throw error;
+      return null;
+    }
+  };
+  const [l, r, c, g, w] = await Promise.all([leads(), results(), calendars(), google(), webhooks()]);
+  return { sections: sections({ leads: l, results: r, calendars: c, google: g, webhooks: w }), failed };
 }

@@ -6,7 +6,7 @@ import type { CalendarStatus } from "@/lib/api/google-calendar";
 import { SAMPLE_PAGE } from "@/lib/crm-push/sample";
 import type { Card as LeadCard, CardKind } from "@/lib/sources/types";
 
-import { calendarTools, leadTools, resultTools, sections } from "./unified";
+import { calendarTools, leadTools, resultTools, sections, webTools } from "./unified";
 import { whenWords } from "./when";
 
 const card = (kind: CardKind, over: Partial<LeadCard> = {}): LeadCard => ({ kind, status: "not_connected", headline: "", detail: null, received7d: 0, lastReceivedAt: null, state: "off", receivedTotal: 0, available: true, ...over }) as LeadCard;
@@ -121,5 +121,21 @@ describe("whenWords", () => {
     expect(whenWords("2026-12-04T10:00:00Z", "hi", now)).toMatch(/घंटे/);
     expect(whenWords("2026-12-04T11:59:40Z", "en", now)).toBe("now");
     expect(whenWords("not a date", "en", now)).toBe("");
+  });
+});
+
+describe("the technical fold: the web address and the address-based lead cards", () => {
+  it("'Send results to a web address' is one technical row, only where the API has web addresses; it is Connected once there is one", () => {
+    expect(webTools(null)).toEqual([]);
+    const [none] = webTools({ count: 0 });
+    expect(none).toMatchObject({ id: "out-web_address", group: "out", mark: "web_address", technical: true, more: false, state: "not_connected", action: "setup", href: "/developers?tab=hooks" });
+    expect(webTools({ count: 2 })[0]).toMatchObject({ state: "connected", action: "change" });
+    const s = sections({ leads: null, results: null, calendars: null, webhooks: { count: 0 } });
+    expect(s.find((x) => x.group === "out")?.tools.map((x) => x.id)).toEqual(["out-web_address"]);
+  });
+  it("no other tool is technical, and the forwarding address of the portals is (it sits in the fold, not among the main tools or More tools)", () => {
+    const tools = leadTools([card("email_forward"), card("website")]);
+    expect(tools.find((x) => x.id === "portals")).toMatchObject({ technical: true, more: false });
+    expect(tools.filter((x) => x.technical).map((x) => x.id)).toEqual(["portals"]);
   });
 });

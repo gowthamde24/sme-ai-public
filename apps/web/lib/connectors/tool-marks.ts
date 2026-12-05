@@ -5,12 +5,11 @@ import { MARK_PATHS } from "./marks";
  * A tool the set has no mark for gets a LETTERED tile in the same style (the first letter of its name), never somebody else's mark; a thing that is not a brand (a website form, a file, e-mail, missed calls) gets a plain line
  * icon in the same tile. The key is the API's own word for the tool (a lead source kind, a connector type, a calendar kind).
  */
-export type Mark = { kind: "path"; d: string } | { kind: "icon"; name: "globe" | "file" | "mail" | "missed" | "contact" } | { kind: "letter"; text: string };
+export type Mark = { kind: "path"; d: string } | { kind: "icon"; name: "globe" | "file" | "mail" | "missed" | "contact" | "link" } | { kind: "letter"; text: string };
 
 /** key -> the Simple Icons slug (a brand with a mark), or a plain icon, or nothing (a lettered tile). */
 const BRAND: Record<string, string> = {
   hubspot: "hubspot",
-  zoho_crm: "zoho",
   google_sheets: "googlesheets",
   sheets: "googlesheets",
   airtable: "airtable",
@@ -27,10 +26,10 @@ const BRAND: Record<string, string> = {
   woocommerce: "woocommerce",
   telegram: "telegram",
 };
-const PLAIN: Record<string, "globe" | "file" | "mail" | "missed" | "contact"> = { website: "globe", files: "file", email_forward: "mail", missed_calls: "missed", google_contacts: "contact" };
+const PLAIN: Record<string, "globe" | "file" | "mail" | "missed" | "contact" | "link"> = { website: "globe", files: "file", email_forward: "mail", missed_calls: "missed", google_contacts: "contact", web_address: "link" };
 
-/** The tools with no mark in the set (a lettered tile): kept as a list so the owner can be told which they are. */
-export const LETTERED = ["salesforce", "pipedrive", "freshsales", "leadsquared", "selldo", "kylas", "bitrix24", "calcom", "slack", "indiamart", "justdial"] as const;
+/** The tools with no mark in the set (a lettered tile): kept as a list so the owner can be told which they are. (Zoho: the set only has its WIDE wordmark, which reads small beside the square marks; there is no square symbol, so it is a tile too, owner/planner 5 Dec 2026.) */
+export const LETTERED = ["zoho_crm", "salesforce", "pipedrive", "freshsales", "leadsquared", "selldo", "kylas", "bitrix24", "calcom", "slack", "indiamart", "justdial"] as const;
 
 /** The mark of a tool by its key; `name` gives the letter when there is no mark. */
 export function markOf(key: string, name: string): Mark {

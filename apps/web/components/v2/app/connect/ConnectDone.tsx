@@ -3,6 +3,7 @@
 import { Check, X } from "lucide-react";
 import * as React from "react";
 
+import { Mark } from "@/components/v2/Mark";
 import { Wordmark } from "@/components/v2/Wordmark";
 
 import { btnMain } from "../ui";
@@ -62,7 +63,9 @@ export function ConnectDone({ words, brand, tool, connector, ticket, initial, fi
         </div>
         <div className="mt-8 flex justify-center" aria-hidden="true">
           {step.kind === "saving" ? (
-            <span className="round-ok block size-10 animate-spin rounded-full border-4 border-line border-t-brand motion-reduce:animate-none" data-part="spinner" />
+            <span className="block" data-part="logo-loading">
+              <Mark px={48} />
+            </span>
           ) : step.kind === "done" ? (
             <span className="round-ok grid size-10 place-items-center rounded-full bg-green-bg text-green-text" data-part="tick">
               <Check className="size-6" strokeWidth={2.5} />

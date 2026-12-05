@@ -31,12 +31,16 @@ export const SETUP_TOOLS: Record<string, string> = {
   missed_calls: "missed calls",
   click_whatsapp: "Click-to-WhatsApp ads",
   click_to_whatsapp: "Click-to-WhatsApp ads",
+  web_address: "a web address for my results",
+  webhooks: "a web address for my results",
   google_calendar: "Google Calendar",
   calendly: "Calendly",
   calcom: "Cal.com",
 };
 
 /** The address of the support chat for a tool, or the plain support chat when the tool is not on the list. */
-export const setupHref = (tool: string): string => (Object.hasOwn(SETUP_TOOLS, tool) ? `/app/support/whatsapp?page=connectors&tool=${tool}` : "/app/support/whatsapp?page=connectors");
+/** A row's id may carry its group (`out-hubspot`): the tool is the word after it. */
+const plain = (tool: string): string => tool.replace(/^(in|out|cal)[:-]/, "");
+export const setupHref = (tool: string): string => (Object.hasOwn(SETUP_TOOLS, plain(tool)) ? `/app/support/whatsapp?page=connectors&tool=${plain(tool)}` : "/app/support/whatsapp?page=connectors");
 /** The one fixed sentence for a tool of the list, or null for anything else. */
-export const setupName = (tool: string | null): string | null => (tool !== null && Object.hasOwn(SETUP_TOOLS, tool) ? SETUP_TOOLS[tool] : null);
+export const setupName = (tool: string | null): string | null => (tool !== null && Object.hasOwn(SETUP_TOOLS, plain(tool)) ? SETUP_TOOLS[plain(tool)] : null);

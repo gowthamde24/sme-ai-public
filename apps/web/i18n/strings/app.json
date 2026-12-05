@@ -159177,5 +159177,159 @@
    "hi": "draft",
    "kn": "draft"
   }
+ },
+ "cx.t.web_address": {
+  "en": "Send results to a web address",
+  "te": "ఒక వెబ్ అడ్రస్‌కి ఫలితాలు పంపండి",
+  "hi": "एक वेब पते पर नतीजे भेजें",
+  "kn": "ಒಂದು ವೆಬ್ ವಿಳಾಸಕ್ಕೆ ಫಲಿತಾಂಶಗಳನ್ನು ಕಳುಹಿಸಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "cx.f.web_address.none": {
+  "en": "For Zapier, Make, n8n, Pabbly or your own server.",
+  "te": "Zapier, Make, n8n, Pabbly లేదా మీ సొంత సర్వర్ కోసం.",
+  "hi": "Zapier, Make, n8n, Pabbly या आपके अपने सर्वर के लिए।",
+  "kn": "Zapier, Make, n8n, Pabbly ಅಥವಾ ನಿಮ್ಮ ಸ್ವಂತ ಸರ್ವರ್‌ಗಾಗಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "cx.tech.title": {
+  "en": "More options (for technical users)",
+  "te": "మరిన్ని ఆప్షన్లు (టెక్నికల్ వాళ్ళ కోసం)",
+  "hi": "और विकल्प (तकनीकी लोगों के लिए)",
+  "kn": "ಇನ್ನಷ್ಟು ಆಯ್ಕೆಗಳು (ತಾಂತ್ರಿಕ ಬಳಕೆದಾರರಿಗೆ)",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "cx.tech.note": {
+  "en": "These connect other systems by an address. Most shops do not need them.",
+  "te": "ఇవి ఇతర సిస్టమ్‌లను ఒక అడ్రస్ తో కలుపుతాయి. చాలా షాపులకు ఇవి అవసరం లేదు.",
+  "hi": "ये दूसरे सिस्टम को एक पते से जोड़ते हैं। ज़्यादातर दुकानों को इनकी ज़रूरत नहीं होती।",
+  "kn": "ಇವು ಬೇರೆ ಸಿಸ್ಟಮ್‌ಗಳನ್ನು ಒಂದು ವಿಳಾಸದಿಂದ ಜೋಡಿಸುತ್ತವೆ. ಹೆಚ್ಚಿನ ಅಂಗಡಿಗಳಿಗೆ ಇವು ಬೇಕಿಲ್ಲ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "cx.sf.public": {
+  "en": "We can't open your sheet. Share it with this address again:",
+  "te": "మీ షీట్ మేము తెరవలేకపోతున్నాం. ఈ అడ్రస్ తో మళ్లీ షేర్ చేయండి:",
+  "hi": "हम आपकी शीट नहीं खोल पा रहे। इसे इस पते के साथ फिर से शेयर करें:",
+  "kn": "ನಿಮ್ಮ ಶೀಟ್ ನಾವು ತೆರೆಯಲಾಗುತ್ತಿಲ್ಲ. ಈ ವಿಳಾಸದೊಂದಿಗೆ ಮತ್ತೆ ಶೇರ್ ಮಾಡಿ:",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "cx.sf.public.us": {
+  "en": "We can't open your sheet. Share it with us again.",
+  "te": "మీ షీట్ మేము తెరవలేకపోతున్నాం. మాతో మళ్లీ షేర్ చేయండి.",
+  "hi": "हम आपकी शीट नहीं खोल पा रहे। हमारे साथ फिर से शेयर करें।",
+  "kn": "ನಿಮ್ಮ ಶೀಟ್ ನಾವು ತೆರೆಯಲಾಗುತ್ತಿಲ್ಲ. ನಮ್ಮೊಂದಿಗೆ ಮತ್ತೆ ಶೇರ್ ಮಾಡಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "cx.sf.how": {
+  "en": "Choose Viewer, and untick Notify people.",
+  "te": "Viewer ఎంచుకోండి, Notify people టిక్ తీసేయండి.",
+  "hi": "Viewer चुनें और Notify people का टिक हटाएँ।",
+  "kn": "Viewer ಆಯ್ಕೆಮಾಡಿ, Notify people ಟಿಕ್ ತೆಗೆಯಿರಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "cx.sf.columns": {
+  "en": "The columns of your sheet changed. Check it still has the same headings, then press Check again.",
+  "te": "మీ షీట్ కాలమ్స్ మారాయి. అదే హెడింగ్స్ ఉన్నాయో చూసి, మళ్లీ చెక్ చేయండి నొక్కండి.",
+  "hi": "आपकी शीट के कॉलम बदल गए हैं। देखें कि वही हेडिंग हैं, फिर फिर से जाँचें दबाएँ।",
+  "kn": "ನಿಮ್ಮ ಶೀಟ್‌ನ ಕಾಲಂಗಳು ಬದಲಾಗಿವೆ. ಅದೇ ಹೆಡಿಂಗ್‌ಗಳಿವೆಯೇ ನೋಡಿ, ನಂತರ ಮತ್ತೆ ಪರಿಶೀಲಿಸಿ ಒತ್ತಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "cx.sf.toobig": {
+  "en": "Your sheet is too big for now (we read up to 20,000 rows).",
+  "te": "మీ షీట్ ప్రస్తుతానికి చాలా పెద్దది (మేము 20,000 వరుసల వరకు చదువుతాం).",
+  "hi": "आपकी शीट अभी बहुत बड़ी है (हम 20,000 पंक्तियाँ तक पढ़ते हैं)।",
+  "kn": "ನಿಮ್ಮ ಶೀಟ್ ಸದ್ಯಕ್ಕೆ ತುಂಬಾ ದೊಡ್ಡದು (ನಾವು 20,000 ಸಾಲುಗಳವರೆಗೆ ಓದುತ್ತೇವೆ).",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "cx.sf.unreachable": {
+  "en": "We could not reach your sheet just now. We will try again. Or press Check again.",
+  "te": "మీ షీట్ ఇప్పుడు చేరలేకపోయాం. మళ్లీ ప్రయత్నిస్తాం. లేదా మళ్లీ చెక్ చేయండి నొక్కండి.",
+  "hi": "अभी आपकी शीट तक नहीं पहुँच पाए। हम फिर कोशिश करेंगे। या फिर से जाँचें दबाएँ।",
+  "kn": "ಈಗ ನಿಮ್ಮ ಶೀಟ್ ತಲುಪಲಾಗಲಿಲ್ಲ. ನಾವು ಮತ್ತೆ ಪ್ರಯತ್ನಿಸುತ್ತೇವೆ. ಅಥವಾ ಮತ್ತೆ ಪರಿಶೀಲಿಸಿ ಒತ್ತಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "cx.sf.check": {
+  "en": "Check again",
+  "te": "మళ్లీ చెక్ చేయండి",
+  "hi": "फिर से जाँचें",
+  "kn": "ಮತ್ತೆ ಪರಿಶೀಲಿಸಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "cx.sf.checked": {
+  "en": "Checked. If your sheet is shared now, new rows start coming in again.",
+  "te": "చెక్ చేశాం. మీ షీట్ ఇప్పుడు షేర్ అయి ఉంటే, కొత్త వరుసలు మళ్లీ రావడం మొదలవుతుంది.",
+  "hi": "जाँच हो गई। अगर आपकी शीट अब शेयर है तो नई पंक्तियाँ फिर से आने लगेंगी।",
+  "kn": "ಪರಿಶೀಲಿಸಿದ್ದೇವೆ. ನಿಮ್ಮ ಶೀಟ್ ಈಗ ಶೇರ್ ಆಗಿದ್ದರೆ, ಹೊಸ ಸಾಲುಗಳು ಮತ್ತೆ ಬರಲು ಶುರುವಾಗುತ್ತವೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "cx.sf.failed": {
+  "en": "That did not work. Try again in a minute.",
+  "te": "అది పని చేయలేదు. ఒక నిమిషంలో మళ్లీ ప్రయత్నించండి.",
+  "hi": "यह नहीं हुआ। एक मिनट में फिर कोशिश करें।",
+  "kn": "ಅದು ಆಗಲಿಲ್ಲ. ಒಂದು ನಿಮಿಷದಲ್ಲಿ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "crm.adv.title": {
+  "en": "Advanced: when to send and which field goes where",
+  "te": "అడ్వాన్స్‌డ్: ఎప్పుడు పంపాలి, ఏ ఫీల్డ్ ఎక్కడికి వెళ్ళాలి",
+  "hi": "उन्नत: कब भेजना है और कौन सा फ़ील्ड कहाँ जाए",
+  "kn": "ಅಡ್ವಾನ್ಸ್ಡ್: ಯಾವಾಗ ಕಳುಹಿಸಬೇಕು ಮತ್ತು ಯಾವ ಫೀಲ್ಡ್ ಎಲ್ಲಿಗೆ ಹೋಗಬೇಕು",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
  }
 }

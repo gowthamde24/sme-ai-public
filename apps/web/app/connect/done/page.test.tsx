@@ -11,7 +11,7 @@ const h = vi.hoisted(() => ({
 vi.mock("next/navigation", () => ({ redirect: (to: string) => h.redirect(to), useRouter: () => ({ refresh: vi.fn(), replace: vi.fn() }) }));
 vi.mock("@/lib/auth/session", () => ({ requireUser: () => h.requireUser() }));
 vi.mock("@/i18n/get-lang", () => ({ getLang: async () => "en" }));
-vi.mock("@/app/app/tenants/[tenantId]/connectors/connectors-actions", () => ({ finishOauthAction: (...a: unknown[]) => h.finish(...a) }));
+vi.mock("@/app/app/tenants/[tenantId]/connectors/connectors-actions", () => ({ finishOauthAction: (...a: unknown[]) => (h.finish as unknown as (...x: unknown[]) => unknown)(...a) }));
 
 import ConnectDonePage from "./page";
 

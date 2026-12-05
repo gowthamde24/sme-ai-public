@@ -1,6 +1,7 @@
 "use server";
 
 import { connectCalendarAction } from "./integrations/google-calendar/actions";
+import { sheetLinkAction } from "./import-actions";
 import { startOauthAction } from "./connectors/connectors-actions";
 
 /**
@@ -16,4 +17,10 @@ export async function startToolAction(tenantId: string, tool: string, variant?: 
   }
   const r = await startOauthAction(tenantId, tool, variant);
   return r.ok ? { ok: true, url: r.url } : { ok: false, error: `crm:${r.error}` };
+}
+
+/** "Check again" under a linked Google Sheet that needs a look: the link's own `resume` (reads the sheet now). One closed answer; the role and the flags are the import actions' own. */
+export async function resumeSheetAction(tenantId: string, linkId: string): Promise<{ ok: true } | { ok: false; error: string }> {
+  const r = await sheetLinkAction(tenantId, linkId, "resume");
+  return r.ok ? { ok: true } : { ok: false, error: String(r.error) };
 }
