@@ -18,6 +18,8 @@ from app.crm_push.oauth_connect import (
     Signer,
     ZohoProvider,
 )
+from app.crm_push.pull_repository import PostgrestCrmPullRepository
+from app.crm_push.puller import CrmPullRunner
 from app.crm_push.registry import build_registry
 from app.crm_push.repository import PostgrestCrmPushRepository
 from app.crm_push.runner import CrmPushRunner
@@ -36,6 +38,8 @@ def build_crm_push(settings: Settings, rest_url: str, anon_key: str, workspace_s
         logger.warning("CRM_PUSH is on but there is no secret store (WORKSPACE_SECRETS): the routes answer 503 crm_push_unavailable")
     service = CrmPush(PostgrestCrmPushRepository(rest_url, anon_key), store, build_registry(settings))
     service.oauth = _oauth(settings, store, service.http)
+    if settings.crm_pull == "on":
+        service.pull_repo = PostgrestCrmPullRepository(rest_url, anon_key)
     return service
 
 
@@ -76,3 +80,14 @@ def build_crm_push_runner(settings: Settings, rest_url: str, anon_key: str, work
         logger.warning("CRM_PUSH is on but there is no secret store (WORKSPACE_SECRETS): the worker pushes nothing")
         return None
     return CrmPushRunner(PostgrestCrmPushRepository(rest_url, anon_key), store, build_registry(settings))
+
+
+def build_crm_pull_runner(settings: Settings, rest_url: str, anon_key: str, workspace_secrets: Any = None) -> CrmPullRunner | None:
+    """The worker's lead pull: only with CRM_PUSH=on AND CRM_PULL=on AND the secret store."""
+    if settings.crm_push != "on" or settings.crm_pull != "on":
+        return None
+    store = _store(settings, workspace_secrets)
+    if store is None:
+        logger.warning("CRM_PULL is on but there is no secret store (WORKSPACE_SECRETS): the worker brings nothing in")
+        return None
+    return CrmPullRunner(PostgrestCrmPullRepository(rest_url, anon_key), store, build_registry(settings))

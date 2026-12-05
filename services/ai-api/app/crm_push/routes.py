@@ -23,11 +23,12 @@ from typing import Annotated, Any
 
 from fastapi import APIRouter, Depends, Query, Request
 from fastapi.responses import RedirectResponse
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, StrictBool
 
 from app.auth.deps import Runtime, TenantContext, get_runtime, require_tenant_role
 from app.connectors_overview.mapping import crm_reason
 from app.crm_push.fields import EVENTS, clean_mapping
+from app.crm_push.oauth_connect import my_domain_variant
 from app.crm_push.registry import EVENT_WORDS, describe
 from app.crm_push.service import CrmPush, read_creds, save_rotated, secret_name
 from app.errors import ApiError, not_found
@@ -111,14 +112,15 @@ def list_connectors(ctx: Manager, runtime: RuntimeDep) -> dict[str, Any]:
     by_type = {str(c.get("type")): c for c in service.repo.connections_list(ctx.principal.token, ctx.tenant.id)}
     from app.crm_push.registry import ORDER
 
-    cards = [describe(service.adapters[k], by_type.get(k)) for k in ORDER if k in service.adapters]
+    cards = [describe(service.adapters[k], by_type.get(k), pull=service.pull_repo is not None) for k in ORDER if k in service.adapters]
     for card in cards:   # connectors v2 (docs/contracts/connectors-v2.md): a failing connector says why in the list itself
         card["reason"] = crm_reason(card)
     return {"items": cards, "events": [{"event": e, "description": EVENT_WORDS[e]} for e in EVENTS], "available": service.store is not None}
 
 
 class StartIn(_Strict):
-    variant: str = Field(default="", max_length=20, pattern=r"^[a-z]{0,20}$")   # a closed word the tool offers (Salesforce: "sandbox"); empty = the usual
+    variant: str = Field(default="", max_length=20, pattern=r"^[a-z_]{0,20}$")   # a closed word the tool offers (Salesforce: "sandbox", "my_domain"; HubSpot: "eu"); empty = the usual
+    host: str | None = Field(default=None, max_length=200)   # only with variant "my_domain": the org's own Salesforce address, pasted as the shop sees it
 
 
 @router.post("/{type_}/connect/start")
@@ -130,7 +132,33 @@ def connect_start(type_: str, ctx: Manager, runtime: RuntimeDep, body: StartIn |
         raise not_found()
     if adapter.spec.needs_setup or service.oauth is None:
         raise ApiError(409, "needs_setup_by_us", adapter.spec.needs_setup or "We still need to register Stack19 with this tool (one time, by us). Until then it cannot be connected.")
-    return service.oauth.start(ctx.tenant.id, ctx.principal.user_id, type_, body.variant if body else "")
+    variant = body.variant if body else ""
+    if variant == "my_domain":
+        found = my_domain_variant((body.host or "") if body else "") if type_ == "salesforce" else None
+        if found is None:
+            raise ApiError(422, "validation_error", "Paste the address of your Salesforce, the one that ends in .my.salesforce.com.", extra={"fields": ["host"]})
+        variant = found
+    elif body and body.host:
+        raise ApiError(422, "validation_error", "That choice is not offered for this tool.", extra={"fields": ["host"]})
+    return service.oauth.start(ctx.tenant.id, ctx.principal.user_id, type_, variant)
+
+
+class PullIn(_Strict):
+    on: StrictBool
+    back_days: int = Field(default=0, ge=0, le=30)   # the shop's own tick 'also the last N days'; 0 = from now on
+
+
+@router.patch("/{type_}/pull")
+def set_pull(type_: str, body: PullIn, ctx: Manager, runtime: RuntimeDep) -> dict[str, Any]:
+    """'Also bring new leads from <tool>': Owner or Admin, second factor. The leads arrive with no consent and no proof of enquiry (source crm_import). 404 unless CRM_PULL=on and the tool can be read."""
+    service = _service(runtime)
+    adapter = _adapter(service, type_)
+    if service.pull_repo is None or not adapter.can_pull:
+        raise not_found()
+    got = service.pull_repo.pull_set(ctx.principal.token, ctx.tenant.id, type_, body.on, body.back_days)
+    if got is None:
+        raise not_found()   # no connection of that tool yet
+    return {"connection": got}
 
 
 @router.put("/{type_}")

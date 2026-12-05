@@ -572,6 +572,9 @@ class Settings(BaseSettings):
     crm_push_zoho_client_secret: SecretStr | None = None
     crm_push_salesforce_client_id: str | None = None
     crm_push_salesforce_client_secret: SecretStr | None = None
+    # "Also bring new leads from my CRM" (the lead pull, docs/contracts/crm-push.md): off | on.
+    # Needs CRM_PUSH. Staging first.
+    crm_pull: Literal["off", "on"] = "off"
     # HubSpot and Pipedrive 'sign in and allow' (the apps Stack19 registered): the client id and
     # secret of each; without them the key way is the only way
     crm_push_hubspot_client_id: str | None = None

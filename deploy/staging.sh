@@ -142,6 +142,8 @@ if [ "$what" = "worker" ] || [ "$what" = "all" ]; then
   # bookings (CALENDAR_IN). Before this the API could be switched on and the worker never knew, so a Test worked and nothing was delivered. Each is off unless its own switch is 1 (the API needs the same flag in
   # deploy/settings/staging/api.env, then ALLOW_FLAG_CHANGE=<flag>); the workspace-secrets lines below are added for the worker anyway.
   if [ "${WORKER_CRM_PUSH:-0}" = 1 ]; then WORKER_AR_ENV="$WORKER_AR_ENV,CRM_PUSH=on"; fi
+  # "Also bring new leads from my CRM" (5 Dec 2026): the worker reads the leads that appeared in a shop's CRM; needs CRM_PUSH too; staging only
+  if [ "${WORKER_CRM_PULL:-0}" = 1 ]; then WORKER_AR_ENV="$WORKER_AR_ENV,CRM_PULL=on"; fi
   if [ "${WORKER_INDIAMART_PULL:-0}" = 1 ]; then WORKER_AR_ENV="$WORKER_AR_ENV,INDIAMART_PULL=on"; fi
   if [ "${WORKER_WEBHOOKS_OUT:-0}" = 1 ]; then WORKER_AR_ENV="$WORKER_AR_ENV,WEBHOOKS_OUT=on"; fi
   if [ "${WORKER_CALENDAR_IN:-0}" = 1 ]; then WORKER_AR_ENV="$WORKER_AR_ENV,CALENDAR_IN=on"; fi

@@ -8,7 +8,7 @@ from __future__ import annotations
 import json
 import logging
 import uuid
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
 from app.crm_push.adapters.base import Adapter
 from app.crm_push.repository import CrmPushRepository
@@ -59,6 +59,7 @@ class CrmPush:
         self.store = store
         self.adapters = adapters
         self.http: Http = http or GuardedHttp()
+        self.pull_repo: Any = None   # the lead pull's database calls (app/crm_push/pull_repository.py); None unless CRM_PULL=on
         self.oauth: OAuthConnect | None = None   # the browser flow of the OAuth tools (Zoho); None until our client is registered and the pieces it needs are there
 
     def __repr__(self) -> str:

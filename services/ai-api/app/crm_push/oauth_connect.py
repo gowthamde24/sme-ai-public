@@ -20,6 +20,7 @@ import hashlib
 import hmac
 import json
 import logging
+import re
 import time
 import uuid
 from collections.abc import Callable
@@ -92,6 +93,9 @@ class Signer:
         return _b64(hmac.new(self._key, b"pkce|" + str(nonce).encode(), hashlib.sha256).digest())
 
 
+_MY_DOMAIN = re.compile(r"[a-z0-9][a-z0-9-]*(\.[a-z0-9][a-z0-9-]*)*\.my\.salesforce\.com")
+
+
 class Provider(Protocol):
     """One vendor's side of the flow. `variant` is a closed word the start chose and the state carries back ("" or, for Salesforce, "sandbox")."""
 
@@ -134,7 +138,7 @@ class ZohoProvider:
 
 class SalesforceProvider:
     key = "salesforce"
-    variants: tuple[str, ...] = ("sandbox",)
+    variants: tuple[str, ...] = ("sandbox", "my_domain")
     SCOPES = "api refresh_token"   # api: the REST API (find, create and change a lead, add a task); refresh_token: stay connected without asking again. Nothing else.
     HOSTS = {"": "login.salesforce.com", "sandbox": "test.salesforce.com"}
 
@@ -144,14 +148,22 @@ class SalesforceProvider:
     def __repr__(self) -> str:
         return "SalesforceProvider(<redacted>)"
 
+    @classmethod
+    def host_of(cls, variant: str) -> str | None:
+        """The login host a choice means: the two shared ones, or the org's OWN domain (`my_domain:<host>`, a host that passes our pattern; it comes from the signed state, never from the callback's parameters)."""
+        base, _, host = variant.partition(":")
+        if base == "my_domain":
+            return host if _MY_DOMAIN.fullmatch(host) else None
+        return cls.HOSTS.get(variant)
+
     def authorize_url(self, state: str, redirect_uri: str, variant: str = "", code_challenge: str = "") -> str:
-        query = {"response_type": "code", "client_id": self._id, "redirect_uri": redirect_uri, "scope": self.SCOPES, "state": state, "prompt": "login consent"}
+        query = {"response_type": "code", "client_id": self._id, "redirect_uri": redirect_uri, "scope": self.SCOPES, "state": state, "prompt": "consent"}
         if code_challenge:
             query.update(code_challenge=code_challenge, code_challenge_method="S256")   # PKCE: Salesforce's newer apps ask for it
-        return f"https://{self.HOSTS[variant]}/services/oauth2/authorize?" + urlencode(query)
+        return f"https://{self.host_of(variant)}/services/oauth2/authorize?" + urlencode(query)
 
     def exchange(self, http: Http, code: str, params: dict[str, str], redirect_uri: str, variant: str = "", code_verifier: str = "") -> dict[str, str] | None:
-        host = self.HOSTS.get(variant)   # the login host comes from the signed state, never from the callback's own parameters
+        host = self.host_of(variant)   # the login host comes from the signed state, never from the callback's own parameters
         if host is None:
             return None
         form = {"grant_type": "authorization_code", "code": code, "client_id": self._id, "client_secret": self._secret, "redirect_uri": redirect_uri}
@@ -163,6 +175,13 @@ class SalesforceProvider:
         if not a.ok or not isinstance(refresh, str) or not refresh or not _SF_HOST.fullmatch(instance_host):
             return None
         return {"refresh_token": refresh, "login_host": host, "instance_url": "https://" + instance_host}
+
+
+def my_domain_variant(pasted: str) -> str | None:
+    """`my_domain:<host>` from what the shop pasted (an address or just the host), or None when it is not an org's own Salesforce domain (*.my.salesforce.com)."""
+    text = pasted.strip().lower()
+    host = (urlsplit(text if "//" in text else "//" + text).hostname or "") if text else ""
+    return f"my_domain:{host}" if _MY_DOMAIN.fullmatch(host) else None
 
 
 class HubSpotProvider:
@@ -238,7 +257,7 @@ class OAuthConnect:
             raise ApiError(409, "needs_setup_by_us", "We still need to register Stack19 with this tool (one time, by us). Until then it cannot be connected.")
         if not self._start_window.allow(str(tenant_id)):
             raise ApiError(429, "rate_limited", "Too many connection attempts just now. Please wait a minute and try again.", retry_after=60)
-        if variant and variant not in provider.variants:
+        if variant and variant.partition(":")[0] not in provider.variants:
             raise ApiError(422, "validation_error", "That choice is not offered for this tool.")
         nonce = uuid.uuid4()
         state = self.signer.sign(tenant_id, member_id, nonce, f"{kind}:{variant}" if variant else kind)
@@ -257,7 +276,7 @@ class OAuthConnect:
         """The address the browser is sent to. Never answers with data, never says why beyond a closed word."""
         parsed = self.signer.verify(params.get("state", ""))
         base, _, variant = (parsed.kind if parsed is not None else "").partition(":")
-        if parsed is None or base != kind or kind not in self.providers or (variant and variant not in self.providers[kind].variants):
+        if parsed is None or base != kind or kind not in self.providers or (variant and variant.partition(":")[0] not in self.providers[kind].variants):
             return self.back(None, kind, "invalid")
         name = self.pending_name(parsed.tenant_id, parsed.nonce)
         try:

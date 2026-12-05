@@ -53,7 +53,7 @@ def build_registry(settings: Settings | None = None) -> dict[str, Adapter]:
     return {a.spec.key: a for a in adapters}
 
 
-def describe(adapter: Adapter, connection: dict[str, Any] | None) -> dict[str, Any]:
+def describe(adapter: Adapter, connection: dict[str, Any] | None, *, pull: bool = False) -> dict[str, Any]:
     """One card of the Connectors page. A connection's keys are never part of it."""
     spec = adapter.spec
     state = "needs_setup" if spec.needs_setup else ("connected" if connection is not None else "not_connected")
@@ -66,6 +66,8 @@ def describe(adapter: Adapter, connection: dict[str, Any] | None) -> dict[str, A
         "default_mapping": spec.default_mapping, "uses_notes": spec.notes, "note_value": NOTE, "setup_steps": list(spec.setup_steps),
         "connection": connection,
     }
+    if pull and adapter.can_pull:   # 'Also bring new leads from <tool>' (CRM_PULL=on): the card shows a toggle; the connection's own `pull` object says whether it is on and what came
+        out["can_pull"] = True
     script = getattr(adapter, "script", None)
     if script:
         out["script"] = script

@@ -10,11 +10,14 @@ from __future__ import annotations
 import hashlib
 import re
 import time
+from datetime import datetime
 from typing import Any
 
 from app.crm_push.adapters.base import (
     Adapter,
     Outcome,
+    PullPage,
+    PullRow,
     Spec,
     default_note_mapping,
     dig,
@@ -44,7 +47,23 @@ def _remember(key: str, token: str, ttl: float, now: float) -> None:
     _cache[hashlib.sha256(key.encode()).hexdigest()] = (token, now + max(ttl - 120, 30))
 
 
+def _zoho_row(item: Any) -> PullRow | None:
+    ext, created = dig(item, "id"), dig(item, "Created_Time")
+    if not isinstance(ext, str | int) or not isinstance(created, str):
+        return None
+    try:
+        datetime.fromisoformat(created)
+    except ValueError:
+        return None
+    first, last = dig(item, "First_Name"), dig(item, "Last_Name")
+    name = " ".join(str(x).strip() for x in (first, last) if isinstance(x, str) and x.strip()) or "Lead"
+    phone = next((str(v).strip() for v in (dig(item, "Phone"), dig(item, "Mobile")) if isinstance(v, str) and v.strip()), None)
+    email = dig(item, "Email")
+    return PullRow(str(ext), name[:200], phone, email.strip() if isinstance(email, str) and email.strip() else None, created)
+
+
 class ZohoCrm(Adapter):
+    can_pull = True   # new leads can be brought in FROM Zoho (docs/contracts/crm-push.md, lead pull)
     def __init__(self, client_id: str | None = None, client_secret: str | None = None, *, clock: Any = time.monotonic) -> None:
         self._id, self._secret, self._clock = client_id, client_secret, clock
         self.spec = Spec(
@@ -88,6 +107,36 @@ class ZohoCrm(Adapter):
         a = http.request("GET", f"{api}/Leads", headers={"Authorization": f"Zoho-oauthtoken {token}"}, query={"fields": "Last_Name", "per_page": "1"})
         return done("skipped", a.status) if a.ok or a.status == 204 else failed(a)
 
+    def pull(self, http: Http, creds: dict[str, str], config: dict[str, str], since: datetime) -> PullPage | Outcome:
+        """The Leads made in Zoho at or after `since` (the boundary second is read again on purpose: the database never imports a remote id twice, and a person already here is skipped). Newest first from Zoho, kept
+        oldest first; at most 200 and at most five pages of 200 are looked at. Needs only the Leads read scope the Test already uses."""
+        token, api = self._access(http, creds), self._api(creds)
+        if isinstance(token, Outcome) or api is None:
+            return token if isinstance(token, Outcome) else Outcome(False, "config")
+        h = {"Authorization": f"Zoho-oauthtoken {token}"}
+        found: list[PullRow] = []
+        for page in range(1, 6):
+            a = http.request("GET", f"{api}/Leads", headers=h, query={"fields": "First_Name,Last_Name,Phone,Mobile,Email,Created_Time", "sort_by": "Created_Time", "sort_order": "desc", "per_page": "200", "page": str(page)})
+            if a.status == 204:
+                break
+            if not a.ok:
+                return failed(a)
+            data = dig(a.body, "data")
+            if not isinstance(data, list) or not data:
+                break
+            newer = 0
+            for item in data:
+                row = _zoho_row(item)
+                if row is None:
+                    continue
+                if datetime.fromisoformat(row.created_at) >= since:
+                    newer += 1
+                    found.append(row)
+            if newer < len(data) or len(data) < 200:
+                break
+        found.sort(key=lambda r: (datetime.fromisoformat(r.created_at), r.ext_id))   # by the moment, not by the text (Zoho writes the shop's own offset)
+        return PullPage(tuple(found[:200]), more=len(found) > 200)
+
     def push(self, http: Http, creds: dict[str, str], config: dict[str, str], mapping: dict[str, str], rec: Record) -> Outcome:
         if not rec.phone and not rec.email:
             return done("skipped")
@@ -121,7 +170,7 @@ class ZohoCrm(Adapter):
 
 
 class Salesforce(Adapter):
-    oauth_variants: tuple[str, ...] = ("sandbox",)   # Connect to a Salesforce sandbox (test org): the sign-in starts on test.salesforce.com
+    oauth_variants: tuple[str, ...] = ("sandbox", "my_domain")   # a test org (test.salesforce.com), or the org's own domain pasted by the shop (host)
     def __init__(self, client_id: str | None = None, client_secret: str | None = None, *, clock: Any = time.monotonic) -> None:
         self._id, self._secret, self._clock = client_id, client_secret, clock
         self.spec = Spec(

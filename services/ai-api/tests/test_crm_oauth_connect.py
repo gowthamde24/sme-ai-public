@@ -250,7 +250,7 @@ SF_CALLBACK = "/v1/integrations/crm/salesforce/callback"
 def sf_world(*, grant: Any = None) -> tuple[Any, FakeRepo, FakeSecretStore, FakeHttp, OAuthConnect, Clock]:
     clock = Clock()
     repo, store = FakeRepo(), FakeSecretStore()
-    http = FakeHttp((r"POST https://(login|test)\.salesforce\.com/services/oauth2/token", ok(SF_GRANT if grant is None else grant)))
+    http = FakeHttp((r"POST https://((login|test)\.salesforce\.com|[a-z0-9.-]+\.my\.salesforce\.com)/services/oauth2/token", ok(SF_GRANT if grant is None else grant)))
     settings = Settings(crm_push_salesforce_client_id="3MVG9.CLIENTID", crm_push_salesforce_client_secret=SecretStr("sf-client-secret-0123456789"))
     service = CrmPush(repo, store, build_registry(settings), http=http)
     oauth = OAuthConnect(store, Signer(KEY, clock=clock), {"salesforce": SalesforceProvider("3MVG9.CLIENTID", "sf-client-secret-0123456789")}, http, redirect_base="https://api.example.test", web_base=WEB, clock=clock)
@@ -266,7 +266,7 @@ def sf_start(client: Any, body: Any = None) -> Any:
 def test_the_salesforce_card_is_connectable_once_our_app_is_registered() -> None:
     assert describe(build_registry(Settings())["salesforce"], None)["state"] == "needs_setup"
     card = describe(build_registry(Settings(crm_push_salesforce_client_id="3MVG9.CLIENTID", crm_push_salesforce_client_secret=SecretStr("sf-client-secret-0123456789")))["salesforce"], None)
-    assert card["state"] == "not_connected" and card["oauth"] == {"start": True, "variants": ["sandbox"]} and "sf-client-secret" not in json.dumps(card)
+    assert card["state"] == "not_connected" and card["oauth"] == {"start": True, "variants": ["sandbox", "my_domain"]} and "sf-client-secret" not in json.dumps(card)
 
 
 def test_salesforce_start_gives_the_login_address_with_pkce_and_a_sandbox_choice() -> None:
@@ -276,7 +276,7 @@ def test_salesforce_start_gives_the_login_address_with_pkce_and_a_sandbox_choice
         assert got.status_code == 200, (body, got.text)
         url = urlsplit(got.json()["authorize_url"])
         q = {k: v[0] for k, v in parse_qs(url.query).items()}
-        assert (url.netloc, url.path) == (host, "/services/oauth2/authorize") and q["scope"] == "api refresh_token" and q["response_type"] == "code" and q["client_id"] == "3MVG9.CLIENTID"
+        assert (url.netloc, url.path) == (host, "/services/oauth2/authorize") and q["scope"] == "api refresh_token" and q["prompt"] == "consent" and q["response_type"] == "code" and q["client_id"] == "3MVG9.CLIENTID"
         assert q["code_challenge_method"] == "S256" and len(q["code_challenge"]) == 43 and q["redirect_uri"] == "https://api.example.test/v1/integrations/crm/salesforce/callback" and "sf-client-secret" not in got.text
         assert (parsed := oauth.signer.verify(q["state"])) is not None and parsed.kind == ("salesforce:sandbox" if body == {"variant": "sandbox"} else "salesforce")
     assert sf_start(client, {"variant": "production"}).status_code == 422, "only the offered words"
@@ -325,3 +325,35 @@ def test_the_parked_salesforce_grant_is_what_the_adapter_expects_and_a_push_work
                   (r"POST https://acme\.my\.salesforce\.com/services/data/.*/sobjects/Lead", ok({"id": "00Q1", "success": True})))
     out = Salesforce("3MVG9.CLIENTID", "sf-client-secret-0123456789").push(sf, creds, {}, {"name": "LastName", "phone": "Phone"}, call_record(outcome=""))
     assert out.ok and out.word in ("created", "noted")
+
+
+# ============================================================================ Salesforce: the org's own domain ("My Salesforce address is different")
+def test_salesforce_my_domain_goes_to_the_orgs_own_host_for_the_sign_in_and_the_exchange_and_refuses_anything_else() -> None:
+    mine = "orgfarm-f5a2e0562a-dev-ed.develop.my.salesforce.com"
+    for pasted in (f"https://{mine}", f"https://{mine}/lightning/page/home", mine.upper(), f"  {mine}  "):
+        client, repo, store, http, oauth, _ = sf_world()
+        got = sf_start(client, {"variant": "my_domain", "host": pasted})
+        assert got.status_code == 200, (pasted, got.text)
+        url = urlsplit(got.json()["authorize_url"])
+        q = {k: v[0] for k, v in parse_qs(url.query).items()}
+        assert (url.netloc, url.path) == (mine, "/services/oauth2/authorize") and q["prompt"] == "consent" and q["code_challenge_method"] == "S256"
+        assert oauth.signer.verify(q["state"]).kind == f"salesforce:my_domain:{mine}"   # type: ignore[union-attr]
+        back = client.get(SF_CALLBACK, params={"code": "c", "state": q["state"]}, follow_redirects=False)
+        ticket = {k: v[0] for k, v in parse_qs(urlsplit(back.headers["location"]).query).items()}
+        assert ticket["result"] == "ready" and http.seen("services/oauth2/token")[0]["url"] == f"https://{mine}/services/oauth2/token"
+        client.put(f"{BASE}/salesforce", json={"credentials": {"ticket": ticket["ticket"]}}, headers=auth("a_owner"))
+        assert read_creds(store, TENANT_A.id, uuid.UUID(str(repo.conns["salesforce"]["id"])))["login_host"] == mine  # type: ignore[index]
+    client, *_ = sf_world()
+    for bad in (None, "", "login.salesforce.com", "evil.example.com", "acme.my.salesforce.com.evil.com", "https://evil.com/acme.my.salesforce.com", "acme.salesforce.com", "http://", "x" * 250):
+        got = sf_start(client, {"variant": "my_domain", **({} if bad is None else {"host": bad})})
+        assert got.status_code == 422, bad
+    assert sf_start(client, {"variant": "sandbox", "host": "acme.my.salesforce.com"}).status_code in (200, 422)
+    zoho = client.post(f"{BASE}/zoho_crm/connect/start", json={"host": "acme.my.salesforce.com"}, headers=auth("a_owner"))
+    assert zoho.status_code in (409, 422), "a host is for Salesforce's own domain choice only"
+
+
+def test_a_signed_my_domain_state_with_a_foreign_host_is_refused_at_the_callback() -> None:
+    client, _, store, _, oauth, _ = sf_world()
+    foreign = oauth.signer.sign(TENANT_A.id, uuid.uuid4(), uuid.uuid4(), "salesforce:my_domain:evil.example.com")
+    assert "result=invalid" in client.get(SF_CALLBACK, params={"code": "c", "state": foreign}, follow_redirects=False).headers["location"] or not store.secrets
+    assert not store.secrets
