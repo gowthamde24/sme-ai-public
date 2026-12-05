@@ -237,3 +237,14 @@ def test_the_google_oauth_client_is_declared_for_the_staging_api_only_and_only_b
     for name in ("api.env", "worker.env", "api.secrets"):
         assert not [line for line in (DEPLOY / "settings" / "production" / name).read_text().splitlines() if line.startswith("GOOGLE_OAUTH_")], name
     assert not [line for line in (DEPLOY / "settings" / "staging" / "api.env").read_text().splitlines() if line.startswith("GOOGLE_OAUTH_")]
+
+
+def test_the_zoho_app_is_declared_for_the_staging_api_by_secret_names_and_the_worker_gets_it_only_behind_its_own_switch() -> None:
+    """The app WE registered with Zoho (5 Dec 2026, staging): the API names its two secrets; the worker receives them only inside WORKER_CRM_OAUTH; production has neither."""
+    staging = [line for line in (DEPLOY / "settings" / "staging" / "api.secrets").read_text().splitlines() if line.startswith("CRM_PUSH_ZOHO_")]
+    assert staging == ["CRM_PUSH_ZOHO_CLIENT_ID=sme-zoho-oauth-client-id", "CRM_PUSH_ZOHO_CLIENT_SECRET=sme-zoho-oauth-client-secret"]
+    for name in ("api.env", "worker.env", "api.secrets"):
+        assert not [line for line in (DEPLOY / "settings" / "production" / name).read_text().splitlines() if line.startswith(("CRM_PUSH_ZOHO_", "CRM_PUSH_SALESFORCE_", "MICROSOFT_OAUTH_"))], name
+    lines = [line.strip() for line in (DEPLOY / "staging.sh").read_text().splitlines() if not line.lstrip().startswith("#")]
+    zoho = [line for line in lines if "CRM_PUSH_ZOHO_CLIENT_ID=" in line]
+    assert len(zoho) == 1 and zoho[0].startswith('case ",${WORKER_CRM_OAUTH:-},"') and "sme-zoho-oauth-client-id:latest" in zoho[0]
