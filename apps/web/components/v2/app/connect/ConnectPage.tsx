@@ -14,15 +14,19 @@ import { listSheetLinks } from "@/lib/api/lead-imports";
 import { getShareAddress } from "@/lib/api/sheet-share";
 import { readSetupState } from "@/lib/api/support-requests";
 import { loadSections } from "@/lib/connectors/load";
+import { cardToOpen } from "@/lib/connectors/open-tool";
+
+import { connectorActionsFor } from "@/app/app/tenants/[tenantId]/connectors/connector-bindings";
 
 import { ConnectList } from "./ConnectList";
+import { LazyToolDrawer } from "./LazyToolDrawer";
 import type { SheetFix } from "./SheetNeedsLook";
 
 /**
  * "Connect your tools" (Owner and Admin; CONNECT_V2_SCREENS, docs/contracts/connectors-v2.md): ONE list of the places leads come from, where results go and the calendars, with a status in plain words and one action each. It is what
  * `/lead-sources` shows while the flag is on (the old page stays at `?classic=1`). It reads what the old Sources and Connectors pages read; a part whose own switch is off is not drawn. Anyone else gets "not found".
  */
-export async function ConnectPage({ tenantId }: { tenantId: string }) {
+export async function ConnectPage({ tenantId, tool }: { tenantId: string; /** `?tool=<type>`: that tool's card is open in the side panel over the list */ tool?: string }) {
   if (!isCanonicalUuid(tenantId)) notFound();
   const user = await requireUser();
   let role: string;
@@ -59,10 +63,16 @@ export async function ConnectPage({ tenantId }: { tenantId: string }) {
       if (error instanceof ApiAuthError) redirect("/login");
     }
   }
+  // ONE tool's card in place (`?tool=hubspot`): only a tool whose card the API gave; anything else is simply no panel
+  const open = cardToOpen(tool, loaded.results);
+  const panelWords = open ? wordsFor(lang, ["cx.drawer.", "crm.", "apierr."]) : null;
   return (
     <main className={pageMain} lang={lang}>
       <PageTop title={words["cx.title"] ?? ""} sub={words["cx.sub"]} />
       <ConnectList words={words} lang={lang} base={`/app/tenants/${tenantId}`} sections={loaded.sections} failed={loaded.failed} start={startCrmSignInAction.bind(null, tenantId)} startCalendar={startCalendarSignInAction.bind(null, tenantId)} setup={setup} sheetFix={sheetFix} />
+      {open && panelWords && loaded.results ? (
+        <LazyToolDrawer words={panelWords} card={open} events={loaded.results.events} actions={connectorActionsFor(tenantId)} readOnly={!loaded.results.available} setup={setup} closeHref={`/app/tenants/${tenantId}/lead-sources`} />
+      ) : null}
     </main>
   );
 }

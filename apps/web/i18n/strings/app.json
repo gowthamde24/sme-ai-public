@@ -159782,5 +159782,247 @@
    "hi": "draft",
    "kn": "draft"
   }
+ },
+ "cx.f.pull.none": {
+  "en": "New leads can come in from here too.",
+  "te": "ఇక్కడి నుండి కొత్త లీడ్స్ కూడా రావచ్చు.",
+  "hi": "यहाँ से नई लीड भी आ सकती हैं।",
+  "kn": "ಇಲ್ಲಿಂದಲೂ ಹೊಸ ಲೀಡ್‌ಗಳು ಬರಬಹುದು.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "cx.f.pull.on": {
+  "en": "Bringing new leads: On · Last read {when}",
+  "te": "కొత్త లీడ్స్ తెస్తున్నాం: ఆన్ · చివరి రీడ్ {when}",
+  "hi": "नई लीड ला रहे हैं: चालू · आख़िरी बार पढ़ा {when}",
+  "kn": "ಹೊಸ ಲೀಡ್‌ಗಳನ್ನು ತರುತ್ತಿದ್ದೇವೆ: ಆನ್ · ಕೊನೆಯ ಓದು {when}",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "cx.f.pull.on.never": {
+  "en": "Bringing new leads: On · Not read yet",
+  "te": "కొత్త లీడ్స్ తెస్తున్నాం: ఆన్ · ఇంకా రీడ్ చేయలేదు",
+  "hi": "नई लीड ला रहे हैं: चालू · अभी पढ़ा नहीं",
+  "kn": "ಹೊಸ ಲೀಡ್‌ಗಳನ್ನು ತರುತ್ತಿದ್ದೇವೆ: ಆನ್ · ಇನ್ನೂ ಓದಿಲ್ಲ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "cx.f.pull.off": {
+  "en": "Bringing new leads: Off",
+  "te": "కొత్త లీడ్స్ తేవడం: ఆఫ్",
+  "hi": "नई लीड लाना: बंद",
+  "kn": "ಹೊಸ ಲೀಡ್‌ಗಳನ್ನು ತರುವುದು: ಆಫ್",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "crm.pull.title.hubspot": {
+  "en": "Also bring new contacts from {tool}",
+  "te": "{tool} నుండి కొత్త కాంటాక్ట్స్ కూడా తీసుకురండి",
+  "hi": "{tool} से नए कॉन्टैक्ट भी लाएँ",
+  "kn": "{tool} ನಿಂದ ಹೊಸ ಕಾಂಟ್ಯಾಕ್ಟ್‌ಗಳನ್ನೂ ತನ್ನಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "crm.pull.title.pipedrive": {
+  "en": "Also bring new people from {tool}",
+  "te": "{tool} నుండి కొత్త వ్యక్తులను కూడా తీసుకురండి",
+  "hi": "{tool} से नए लोग भी लाएँ",
+  "kn": "{tool} ನಿಂದ ಹೊಸ ವ್ಯಕ್ತಿಗಳನ್ನೂ ತನ್ನಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "crm.pull.only.hubspot": {
+  "en": "Only contacts created after you switch it on come in.",
+  "te": "ఆన్ చేసిన తర్వాత క్రియేట్ అయిన కాంటాక్ట్స్ మాత్రమే వస్తాయి.",
+  "hi": "चालू करने के बाद बने कॉन्टैक्ट ही आते हैं।",
+  "kn": "ಆನ್ ಮಾಡಿದ ನಂತರ ರಚಿಸಿದ ಕಾಂಟ್ಯಾಕ್ಟ್‌ಗಳು ಮಾತ್ರ ಬರುತ್ತವೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "crm.pull.only.pipedrive": {
+  "en": "Only people created after you switch it on come in.",
+  "te": "ఆన్ చేసిన తర్వాత క్రియేట్ అయిన వ్యక్తులు మాత్రమే వస్తారు.",
+  "hi": "चालू करने के बाद बने लोग ही आते हैं।",
+  "kn": "ಆನ್ ಮಾಡಿದ ನಂತರ ರಚಿಸಿದ ವ್ಯಕ್ತಿಗಳು ಮಾತ್ರ ಬರುತ್ತಾರೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "crm.pull.every": {
+  "en": "How often",
+  "te": "ఎంత తరచుగా",
+  "hi": "कितनी बार",
+  "kn": "ಎಷ್ಟು ಬಾರಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "crm.pull.every.1": {
+  "en": "Every minute",
+  "te": "ప్రతి నిమిషం",
+  "hi": "हर मिनट",
+  "kn": "ಪ್ರತಿ ನಿಮಿಷ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "crm.pull.every.5": {
+  "en": "Every 5 minutes",
+  "te": "ప్రతి 5 నిమిషాలకు",
+  "hi": "हर 5 मिनट",
+  "kn": "ಪ್ರತಿ 5 ನಿಮಿಷಕ್ಕೆ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "crm.pull.every.15": {
+  "en": "Every 15 minutes",
+  "te": "ప్రతి 15 నిమిషాలకు",
+  "hi": "हर 15 मिनट",
+  "kn": "ಪ್ರತಿ 15 ನಿಮಿಷಕ್ಕೆ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "crm.pull.every.60": {
+  "en": "Every hour",
+  "te": "ప్రతి గంటకు",
+  "hi": "हर घंटे",
+  "kn": "ಪ್ರತಿ ಗಂಟೆಗೆ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "crm.pull.readnow": {
+  "en": "Read now",
+  "te": "ఇప్పుడే చదవండి",
+  "hi": "अभी पढ़ें",
+  "kn": "ಈಗಲೇ ಓದಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "crm.pull.readnow.done": {
+  "en": "We will read it within a minute.",
+  "te": "ఒక నిమిషంలో చదువుతాం.",
+  "hi": "हम एक मिनट में पढ़ेंगे।",
+  "kn": "ಒಂದು ನಿಮಿಷದಲ್ಲಿ ಓದುತ್ತೇವೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "crm.fail.fast_not_allowed": {
+  "en": "Reading every minute is not switched on for your workspace. Choose 5, 15 or 60 minutes, or ask us.",
+  "te": "ప్రతి నిమిషం చదవడం మీ వర్క్‌స్పేస్‌కి ఆన్ చేయలేదు. 5, 15 లేదా 60 నిమిషాలు ఎంచుకోండి, లేదా మమ్మల్ని అడగండి.",
+  "hi": "हर मिनट पढ़ना आपके वर्कस्पेस के लिए चालू नहीं है। 5, 15 या 60 मिनट चुनें, या हमसे पूछें।",
+  "kn": "ಪ್ರತಿ ನಿಮಿಷ ಓದುವುದು ನಿಮ್ಮ ವರ್ಕ್‌ಸ್ಪೇಸ್‌ಗೆ ಆನ್ ಆಗಿಲ್ಲ. 5, 15 ಅಥವಾ 60 ನಿಮಿಷ ಆಯ್ಕೆಮಾಡಿ, ಅಥವಾ ನಮ್ಮನ್ನು ಕೇಳಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "crm.fail.pull_off": {
+  "en": "Switch it on first.",
+  "te": "ముందు ఆన్ చేయండి.",
+  "hi": "पहले इसे चालू करें।",
+  "kn": "ಮೊದಲು ಇದನ್ನು ಆನ್ ಮಾಡಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "crm.fail.read_wait": {
+  "en": "Just asked. Try again in a minute.",
+  "te": "ఇప్పుడే అడిగారు. ఒక నిమిషంలో మళ్లీ ప్రయత్నించండి.",
+  "hi": "अभी पूछा है। एक मिनट में फिर कोशिश करें।",
+  "kn": "ಈಗಷ್ಟೇ ಕೇಳಿದ್ದೀರಿ. ಒಂದು ನಿಮಿಷದಲ್ಲಿ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "cx.job.sheet.in": {
+  "en": "bring leads in from a sheet",
+  "te": "షీట్ నుండి లీడ్స్ తీసుకురండి",
+  "hi": "शीट से लीड लाएँ",
+  "kn": "ಶೀಟ್‌ನಿಂದ ಲೀಡ್‌ಗಳನ್ನು ತನ್ನಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "cx.job.sheet.out": {
+  "en": "save calls and leads into a sheet",
+  "te": "కాల్స్, లీడ్స్‌ని షీట్‌లో సేవ్ చేయండి",
+  "hi": "कॉल और लीड शीट में सेव करें",
+  "kn": "ಕಾಲ್‌ಗಳು ಮತ್ತು ಲೀಡ್‌ಗಳನ್ನು ಶೀಟ್‌ನಲ್ಲಿ ಉಳಿಸಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "cx.f.sheet.out": {
+  "en": "Save results into a sheet of yours.",
+  "te": "ఫలితాలను మీ సొంత షీట్‌లో సేవ్ చేయండి.",
+  "hi": "नतीजे अपनी शीट में सेव करें।",
+  "kn": "ಫಲಿತಾಂಶಗಳನ್ನು ನಿಮ್ಮ ಸ್ವಂತ ಶೀಟ್‌ನಲ್ಲಿ ಉಳಿಸಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "cx.drawer.close": {
+  "en": "Close",
+  "te": "మూసివేయండి",
+  "hi": "बंद करें",
+  "kn": "ಮುಚ್ಚಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
  }
 }

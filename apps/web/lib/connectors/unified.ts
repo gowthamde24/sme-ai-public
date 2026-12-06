@@ -48,6 +48,10 @@ export type Tool = {
   variants: string[];
   /** True = behind "More tools". */
   more: boolean;
+  /** The key of a short phrase after the name that says which JOB this row is, where one tool has two (a sheet leads come in from, a sheet results are saved into); absent otherwise. */
+  job?: string;
+  /** A result tool that ALSO brings new leads in (it can pull): drawn under "Get leads from" from the same card; null/absent for every other row. */
+  pull?: { on: boolean; lastAt: string | null } | null;
   /** True = in the collapsed "More options (for technical users)" fold at the bottom: a tool that connects other systems by an address (a web address for Zapier, Make or your own server; an address to forward e-mails to). */
   technical: boolean;
 };
@@ -102,6 +106,7 @@ export function leadTools(cards: readonly LeadCard[]): Tool[] {
       reason: reasonOfLead(c),
       problemText: state === "needs_attention" ? (c.problem?.message ?? null) : null,
       factKey: `${k.id}.none`,
+      ...(k.id === "sheet" ? { job: "sheet.in" } : {}),
       steps: step,
       action: state === "connected" ? "change" : state === "needs_attention" ? "reconnect" : "setup",
       href: step ? `/lead-sources/${k.id}` : `/lead-sources?classic=1&card=${k.kind}`,
@@ -144,17 +149,19 @@ export function resultTools(page: ConnectorsPage | null): Tool[] {
         id: `out-${c.type}`,
         group: "out",
         mark: c.type,
-        nameKey: null,
-        label: c.label,
+        // ONE tool with two jobs (owner, 5 Dec 2026): the sheet results are saved into is the same "Google Sheet" with the same mark as the sheet leads come in from, told apart by a plain phrase
+        nameKey: c.type === "google_sheets" ? "sheet" : null,
+        label: c.type === "google_sheets" ? null : c.label,
+        ...(c.type === "google_sheets" ? { job: "sheet.out" } : {}),
         state,
         received7d: null,
         lastAt: c.connection?.lastDeliveredAt ?? null,
         reason: reasonOfResult(c),
         problemText: null,
-        factKey: "out.none",
+        factKey: c.type === "google_sheets" ? "sheet.out" : "out.none",
         steps: false,
         action: oauth && state !== "connected" ? "connect" : state === "connected" ? "change" : state === "needs_attention" ? "reconnect" : "setup",
-        href: `/connectors?classic=1&open=${c.type}`,
+        href: `/lead-sources?tool=${c.type}`,
         oauth: oauth && state !== "connected" ? oauth : null,
         variants: oauth && state !== "connected" ? c.oauthVariants.filter((v) => v !== "my_domain") : [], // ("my_domain" needs an address typed: it is only on the card's Advanced line)
         more: !(RESULT_FIRST as readonly string[]).includes(c.type),
@@ -249,11 +256,47 @@ export function webTools(webhooks: { count: number } | null): Tool[] {
   ];
 }
 
+/**
+ * A CRM that works in BOTH directions (owner, 5 Dec 2026): a result tool whose card says `can_pull` (Zoho today) is ALSO a place leads come from. This is a second ROW of the SAME card (no second state): connected, it says whether new leads are being brought in and when
+ * they were last read, and its button opens the same card (the pull switch is there); not connected, its button is the same single sign-in as the "Send results to" row. A CRM that cannot pull (HubSpot, Pipedrive: C1's pull is Zoho's only) has no row here.
+ */
+export function pullTools(page: ConnectorsPage | null): Tool[] {
+  if (!page || !page.available) return [];
+  return page.items
+    .filter((c) => c.canPull && c.state !== "needs_setup" && !NOT_A_SHOP_TOOL.includes(c.type))
+    .map((c): Tool => {
+      const state = resultState(c);
+      const oauth = c.oauthStart ? crmOf(c.type) : null;
+      const pull = c.connection?.pull ?? null;
+      return {
+        id: `in-${c.type}`,
+        group: "in",
+        mark: c.type,
+        nameKey: null,
+        label: c.label,
+        state,
+        received7d: null,
+        lastAt: pull?.lastAt ?? null,
+        pull: state === "connected" ? { on: pull?.on === true, lastAt: pull?.lastAt ?? null } : null,
+        reason: reasonOfResult(c),
+        problemText: null,
+        factKey: "pull.none",
+        steps: false,
+        action: oauth && state !== "connected" ? "connect" : state === "connected" ? "change" : state === "needs_attention" ? "reconnect" : "setup",
+        href: `/lead-sources?tool=${c.type}`,
+        oauth: oauth && state !== "connected" ? oauth : null,
+        variants: oauth && state !== "connected" ? c.oauthVariants.filter((v) => v !== "my_domain") : [],
+        more: false,
+        technical: false,
+      };
+    });
+}
+
 export type Sections = { group: Group; tools: Tool[] }[];
 /** The page's three sections in this order; a section with no tool is left out. */
 export function sections(parts: { leads: readonly LeadCard[] | null; results: ConnectorsPage | null; calendars: CalendarsPage | null; google?: CalendarStatus | null; webhooks?: { count: number } | null }): Sections {
   const all: Sections = [
-    { group: "in", tools: parts.leads ? leadTools(parts.leads) : [] },
+    { group: "in", tools: [...(parts.leads ? leadTools(parts.leads) : []), ...pullTools(parts.results)] },
     { group: "out", tools: [...resultTools(parts.results), ...webTools(parts.webhooks ?? null)] },
     { group: "cal", tools: calendarTools(parts.calendars, parts.google ?? null) },
   ];

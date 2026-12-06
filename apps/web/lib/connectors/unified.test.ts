@@ -6,7 +6,7 @@ import type { CalendarStatus } from "@/lib/api/google-calendar";
 import { SAMPLE_PAGE } from "@/lib/crm-push/sample";
 import type { Card as LeadCard, CardKind } from "@/lib/sources/types";
 
-import { calendarTools, leadTools, resultTools, sections, webTools } from "./unified";
+import { calendarTools, leadTools, pullTools, resultTools, sections, webTools } from "./unified";
 import { whenWords } from "./when";
 
 const card = (kind: CardKind, over: Partial<LeadCard> = {}): LeadCard => ({ kind, status: "not_connected", headline: "", detail: null, received7d: 0, lastReceivedAt: null, state: "off", receivedTotal: 0, available: true, ...over }) as LeadCard;
@@ -51,7 +51,7 @@ describe("result tools: one row each, no webhooks, nothing we have not registere
     expect(tools.map((t) => t.id)).toEqual(["out-google_sheets", "out-hubspot", "out-zoho_crm", "out-salesforce", "out-pipedrive"]);
     expect(tools.map((t) => t.more)).toEqual([false, false, false, true, true]);
     expect(tools.map((t) => t.mark)).toEqual(["google_sheets", "hubspot", "zoho_crm", "salesforce", "pipedrive"]);
-    expect(tools[1]).toMatchObject({ group: "out", state: "connected", label: "HubSpot", steps: false, action: "change", href: "/connectors?classic=1&open=hubspot" });
+    expect(tools[1]).toMatchObject({ group: "out", state: "connected", label: "HubSpot", steps: false, action: "change", href: "/lead-sources?tool=hubspot" });
   });
   it("a tool that needs setup by us, and the web address (webhook), are not drawn", () => {
     const tools = resultTools(page(result("zoho_crm", "Zoho CRM", { state: "needs_setup", needsSetup: "We still need to register Stack19 with Zoho." }), result("webhook", "Web address"), result("web_address", "Web address"), sample("hubspot")));
@@ -137,5 +137,38 @@ describe("the technical fold: the web address and the address-based lead cards",
     const tools = leadTools([card("email_forward"), card("website")]);
     expect(tools.find((x) => x.id === "portals")).toMatchObject({ technical: true, more: false });
     expect(tools.filter((x) => x.technical).map((x) => x.id)).toEqual(["portals"]);
+  });
+});
+
+describe("one tool in both directions: the same card is a second row under 'Get leads from' (owner, 5 Dec 2026)", () => {
+  const conn = (pull: object | null) => ({ ...(sample("leadsquared").connection as object), id: "c1", active: true, failing: false, lastDeliveredAt: null, pull }) as never;
+  const crm = (type: string, label: string, over: Partial<ResultCard> = {}) => result(type, label, { oauthStart: true, canPull: true, ...over });
+  it("a CRM whose card says can_pull has a lead row of the SAME card: connected, it carries whether new leads are brought in and when they were last read; its button opens that card", () => {
+    const on = { on: true, since: "2026-12-05T10:00:00Z", lastAt: "2026-12-05T11:05:00Z", lastError: null, received: 2, lastReceivedAt: null, everyMin: 5, fastAllowed: false, readNowAt: null };
+    const [row] = pullTools(page(crm("zoho_crm", "Zoho CRM", { state: "connected", connection: conn(on) })));
+    expect(row).toMatchObject({ id: "in-zoho_crm", group: "in", mark: "zoho_crm", state: "connected", action: "change", href: "/lead-sources?tool=zoho_crm", oauth: null, pull: { on: true, lastAt: "2026-12-05T11:05:00Z" } });
+    expect(pullTools(page(crm("zoho_crm", "Zoho CRM", { state: "connected", connection: conn({ ...on, on: false }) })))[0].pull).toEqual({ on: false, lastAt: "2026-12-05T11:05:00Z" });
+  });
+  it("not connected: the same single sign-in as the 'Send results to' row (Connect in both); a tool that cannot pull has no lead row; a tool we have not registered with has none", () => {
+    const [row] = pullTools(page(crm("zoho_crm", "Zoho CRM")));
+    expect(row).toMatchObject({ state: "not_connected", action: "connect", oauth: "zoho_crm", pull: null });
+    expect(pullTools(page(result("salesforce", "Salesforce", { oauthStart: true, canPull: false })))).toEqual([]);
+    expect(pullTools(page(crm("zoho_crm", "Zoho CRM", { state: "needs_setup" })))).toEqual([]);
+    expect(pullTools(null)).toEqual([]);
+  });
+  it("the sections put it after the lead places and keep the 'Send results to' row as it was (one underlying card, two rows)", () => {
+    const p = page(crm("zoho_crm", "Zoho CRM"));
+    const s = sections({ leads: [card("sheets")], results: p, calendars: null });
+    expect(s.find((x) => x.group === "in")?.tools.map((x) => x.id)).toEqual(["sheet", "in-zoho_crm"]);
+    expect(s.find((x) => x.group === "out")?.tools.map((x) => x.id)).toEqual(["out-zoho_crm"]);
+  });
+});
+
+describe("the Google Sheet is ONE tool with two jobs: one name, one mark, told apart by a plain phrase", () => {
+  it("the sheet leads come in from and the sheet results are saved into share the name key and the mark; each has its own job phrase and its own card", () => {
+    const [inRow] = leadTools([card("sheets")]);
+    const [outRow] = resultTools(page(result("google_sheets", "Google Sheets")));
+    expect(inRow).toMatchObject({ nameKey: "sheet", mark: "sheets", job: "sheet.in", href: "/lead-sources/sheet" });
+    expect(outRow).toMatchObject({ nameKey: "sheet", label: null, mark: "google_sheets", job: "sheet.out", factKey: "sheet.out", href: "/lead-sources?tool=google_sheets" });
   });
 });

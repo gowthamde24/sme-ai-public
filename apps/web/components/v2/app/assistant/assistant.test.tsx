@@ -235,7 +235,11 @@ describe("Settings > AI assistant", () => {
     expect(screen.getByRole("button", { name: "Sun" })).toHaveAttribute("aria-pressed", "false");
   });
   it("every word exists in all four languages", () => {
-    for (const lang of ["te", "hi", "kn"] as const) for (const k of Object.keys(raw("en", null))) expect(raw(lang, null)[k], `${lang}:${k}`).toBeTruthy();
+    const en = raw("en", null); // (built once: it was rebuilt for every key of every language, 3 s on a loaded CI machine)
+    for (const lang of ["te", "hi", "kn"] as const) {
+      const own = raw(lang, null);
+      for (const k of Object.keys(en)) expect(own[k], `${lang}:${k}`).toBeTruthy();
+    }
   });
   describe("the voice picker and the test call (job DQ part 3)", () => {
     const samples = { endpoint: "/app/tenants/t/voice-sample", mock: false };

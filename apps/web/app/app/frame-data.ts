@@ -8,6 +8,7 @@ import { getWorkspaceProfile } from "@/lib/api/workspace";
 import { readAvailability } from "@/lib/api/lead-finder";
 import { audienceModules, audienceOf, finderAccess, type Audience, type Availability, type FinderAccess } from "@/lib/lead-finder/types";
 import { appDict } from "@/i18n/app";
+import { connectTabWord } from "@/lib/connectors/tab-word";
 import { LANGS, type Lang } from "@/i18n/lang";
 import { withModuleWords } from "@/lib/packs/module-words";
 import { readEntitlements } from "@/lib/plan/tier-source";
@@ -16,7 +17,7 @@ import { readPackCached } from "@/lib/packs/read";
 import { packFrame } from "@/lib/packs/resolve";
 import { readAssistantStatus } from "@/lib/assistant-status/source";
 import { readBalance } from "@/lib/balance/source";
-import { activityScreens, appV4, designV6, earlyAccess, settingsOpen } from "@/lib/screens/flag";
+import { activityScreens, appV4, connectV2Screens, designV6, earlyAccess, settingsOpen } from "@/lib/screens/flag";
 
 import { readTodayCached } from "./tenants/[tenantId]/today-read";
 
@@ -73,6 +74,7 @@ export async function readFrameData(accessToken: string, tenantId: string, lang 
     v4: appV4(),
     ...(earlyAccess() ? { earlyAccess: true } : {}),
     ...(settingsOpen() ? { settingsOpen: true } : {}),
+    ...(connectV2Screens() ? { connect: connectTabWord(lang) } : {}),
     ...(designV6() ? { ds: true, balance: balance ? { text: balance.text, low: balance.low, minutes: balance.minutesEstimate } : null, assistant: assistant ? assistant.state : null } : {}),
   };
 }
