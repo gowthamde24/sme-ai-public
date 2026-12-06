@@ -50,6 +50,21 @@ describe("readFrameData", () => {
     expect(getAiUsage).toHaveBeenCalledWith("tok", T);
     expect(readToday).toHaveBeenCalledWith("tok", T);
   });
+  it("CONNECT_V2_SCREENS: the frame says so and carries the name of the first tab of the Connectors row ('Connect your tools', in the person's language); off: nothing", async () => {
+    getPlan.mockResolvedValue(PLAN);
+    getAiUsage.mockResolvedValue(USAGE);
+    readToday.mockResolvedValue(TODAY);
+    vi.stubEnv("CONNECT_V2_SCREENS", "1");
+    try {
+      const on = await readFrameData("tok", T);
+      expect(on.connect).toBe("Connect your tools"); // the name of the tab, plain data in the person's language
+      expect((await readFrameData("tok", T, "hi")).connect).not.toBe("Connect your tools");
+    } finally {
+      vi.unstubAllEnvs();
+    }
+    const off = await readFrameData("tok", T);
+    expect(off.connect).toBeUndefined();
+  });
   it("design system v6: the balance and the assistant's state are asked together with the six reads, not after the slowest of them", async () => {
     vi.stubEnv("DESIGN_V6", "1");
     try {

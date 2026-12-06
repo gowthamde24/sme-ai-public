@@ -23,6 +23,7 @@ export function ConnectList({ words, lang, base, sections, failed, now = Date.no
   const nameOf = (tool: Tool): string => (tool.nameKey ? t(`cx.t.${tool.nameKey}`) : (tool.label ?? ""));
   const fact = (tool: Tool): string => {
     if (tool.state === "needs_attention") return tool.problemText ?? t(`cx.r.${tool.reason ?? "other"}`);
+    if (tool.state === "connected" && tool.pull) return tool.pull.on ? (tool.pull.lastAt ? t("cx.f.pull.on", { when: whenWords(tool.pull.lastAt, lang, now) }) : t("cx.f.pull.on.never")) : t("cx.f.pull.off");
     if (tool.state === "connected") {
       if (tool.received7d !== null) return tool.lastAt ? t("cx.f.last", { when: whenWords(tool.lastAt, lang, now), n: tool.received7d }) : t("cx.f.noleads");
       return tool.group === "out" ? t("cx.f.out.on") : t(`cx.f.${tool.factKey}`); // a calendar says what it does, not "Connected" a second time
@@ -39,7 +40,10 @@ export function ConnectList({ words, lang, base, sections, failed, now = Date.no
         <div className="flex items-center gap-3 px-3.5 py-3">
           <ToolMark id={tool.mark} name={name} />
           <div className="min-w-0 flex-1">
-            <p className="m-0 text-base font-semibold text-ink">{name}</p>
+            <p className="m-0 text-base font-semibold text-ink">
+              {name}
+              {tool.job ? <span className="font-normal text-muted" data-part="tool-job"> · {t(`cx.job.${tool.job}`)}</span> : null}
+            </p>
             <p className="m-0 mt-0.5 text-sm text-muted">
               <span className={`font-bold ${tool.state === "connected" ? "text-green-text" : tool.state === "needs_attention" ? "text-amber-text" : "text-muted"}`}>{word}</span>
               {" · "}
@@ -48,7 +52,7 @@ export function ConnectList({ words, lang, base, sections, failed, now = Date.no
             {tool.technical ? <SetUpForMe tool={tool.id} words={words} box={setup} /> : null}
           </div>
           {fixHere ? null : tool.oauth && words && (tool.oauth === "google_calendar" ? startCalendar : start) ? (
-            <OauthButton tool={tool.oauth} label={name} again={tool.state === "needs_attention"} variant={tool.variants[0]} words={words} start={tool.oauth === "google_calendar" ? () => (startCalendar as () => ReturnType<StartTool>)() : (start as StartTool)} />
+            <OauthButton tool={tool.oauth} label={name} again={tool.state === "needs_attention"} variant={tool.variants[0]} words={words} start={start} startCalendar={startCalendar} />
           ) : (
             <Link href={`${base}${tool.href}`} aria-label={`${t(`cx.act.${tool.action}`)}: ${name}`} className={`${tool.action === "reconnect" ? btnMain : btnQuiet} !min-h-10 shrink-0 whitespace-nowrap px-3.5 text-sm font-bold`}>
               {t(`cx.act.${tool.action}`)}

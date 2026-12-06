@@ -229,3 +229,17 @@ describe("ONE Connectors row (owner 5 Dec 2026): every old address still lights 
     expect(items.find((i) => i.id === "v6-instant")!.icon).toBe("integrations");
   });
 });
+
+describe("CONNECT_V2_SCREENS: the row 'Connectors' and its first tab are ONE page, 'Connect your tools' (owner 5 Dec 2026)", () => {
+  const view = { modules: ["enquiries", "inbox", "reports", "lead_finder", "integrations"], features: ["app_v4", "outreach", "leads", "connectors", "developers", "jobs", "campaigns_all", "instant_leads"] } as unknown as Parameters<typeof menuGroupsV6>[1];
+  const row = (connect: boolean) => menuGroupsV6("owner", view, connect).flatMap((g) => g.items).find((i) => i.id === "v6-connectors")!;
+  it("the sidebar row opens the new page (/lead-sources) first; the old Connectors page stays a member so the row is lit there too", () => {
+    expect(row(true).path).toBe("/lead-sources");
+    expect(row(true).members).toEqual(["lead-sources", "connectors", "integrations", "developers"]);
+    expect(activeV6Id(menuGroupsV6("owner", view, true), `/app/tenants/${T}/connectors`, null)).toBe("v6-connectors");
+  });
+  it("with the flag off nothing changes: the row opens the old Connectors page first", () => {
+    expect(row(false).path).toBe("/connectors");
+    expect(row(false).members).toEqual(["connectors", "lead-sources", "integrations", "developers"]);
+  });
+});

@@ -31,18 +31,18 @@ describe("ConnectList: one row for each tool, its own mark, its state in one phr
     expect(screen.getByRole("heading", { name: "Send results to" })).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "Calendar" })).toBeInTheDocument();
     const sheet = row("sheet");
-    expect(within(sheet).getByRole("img", { name: "Google Sheet" })).toHaveAttribute("data-mark", "path");
+    expect(within(sheet).getByRole("img", { name: "Google Sheet" })).toHaveAttribute("data-mark", "letter"); // Google asks for permission first (docs/connectors-marks.md)
     expect(within(sheet).getByText("Connected")).toBeInTheDocument();
     expect(sheet.textContent).toContain("Last lead 2 hours ago · 14 this week");
     expect(within(sheet).getByRole("link", { name: "Change: Google Sheet" })).toHaveAttribute("href", `${base}/lead-sources/sheet`);
     expect(within(sheet).getAllByRole("link")).toHaveLength(1);
     expect(row("form").textContent).toContain("Not connected · People who fill the form on your website.");
     expect(within(row("form")).getByRole("link", { name: "Connect: Your website form" })).toHaveAttribute("href", `${base}/lead-sources/form`);
-    expect(within(row("out-hubspot")).getByRole("img", { name: "HubSpot" })).toHaveAttribute("data-mark", "path");
+    expect(within(row("out-hubspot")).getByRole("img", { name: "HubSpot" })).toHaveAttribute("data-mark", "image"); // the vendor's own public app icon (docs/connectors-marks.md)
     expect(within(row("google_calendar")).getByRole("img", { name: "Google Calendar" })).toBeInTheDocument();
   });
   it("a tool the set has no mark for gets a lettered tile named after it", () => {
-    view([{ group: "out", tools: [tool({ id: "out-salesforce", group: "out", mark: "salesforce", nameKey: null, label: "Salesforce", factKey: "out.none", steps: false })] }]);
+    view([{ group: "out", tools: [tool({ id: "out-salesforce", group: "out", mark: "zoho_crm", nameKey: null, label: "Salesforce", factKey: "out.none", steps: false })] }]);
     const tile = within(row("out-salesforce")).getByRole("img", { name: "Salesforce" });
     expect(tile).toHaveAttribute("data-mark", "letter");
     expect(tile).toHaveTextContent("S");
@@ -66,7 +66,7 @@ describe("ConnectList: one row for each tool, its own mark, its state in one phr
     expect(fold).not.toBeNull();
     expect(fold.open).toBe(false);
     expect(within(fold).getByText("More tools")).toBeInTheDocument();
-    expect(within(fold).getByRole("img", { name: "Pipedrive" })).toHaveAttribute("data-mark", "letter");
+    expect(within(fold).getByRole("img", { name: "Pipedrive" })).toHaveAttribute("data-mark", "image"); // its own public app icon (docs/connectors-marks.md)
     expect(within(fold).getByRole("img", { name: "Airtable" })).toHaveAttribute("data-mark", "path");
     expect(fold.contains(row("out-hubspot"))).toBe(false);
     cleanup();
@@ -197,5 +197,35 @@ describe("ConnectList: the technical fold and the sheet panel", () => {
     expect(within(panel).getByText(/The columns of your sheet changed/)).toBeInTheDocument();
     fireEvent.click(within(panel).getByRole("button", { name: "Check again" }));
     expect(await within(panel).findByRole("status")).toHaveTextContent("That did not work.");
+  });
+});
+
+describe("ConnectList: one tool in both columns", () => {
+  const pullRow = (over: Partial<Tool> = {}) => tool({ id: "in-zoho_crm", mark: "zoho_crm", nameKey: null, label: "Zoho CRM", factKey: "pull.none", steps: false, state: "connected", action: "change", href: "/connectors?classic=1&open=zoho_crm", pull: { on: true, lastAt: "2026-12-04T11:05:00Z" }, ...over });
+  it("a connected CRM that brings leads in says so under 'Get leads from' (On with the last read, or Off), and its button opens the same card", () => {
+    view([{ group: "in", tools: [pullRow()] }]);
+    expect(row("in-zoho_crm")).toHaveTextContent(/Zoho CRM/);
+    expect(row("in-zoho_crm")).toHaveTextContent(/Bringing new leads: On · Last read/);
+    expect(within(row("in-zoho_crm")).getByRole("link", { name: "Change: Zoho CRM" })).toHaveAttribute("href", `${base}/connectors?classic=1&open=zoho_crm`);
+    cleanup();
+    view([{ group: "in", tools: [pullRow({ pull: { on: false, lastAt: null } })] }]);
+    expect(row("in-zoho_crm")).toHaveTextContent("Bringing new leads: Off");
+    cleanup();
+    view([{ group: "in", tools: [pullRow({ pull: { on: true, lastAt: null } })] }]);
+    expect(row("in-zoho_crm")).toHaveTextContent("Bringing new leads: On · Not read yet");
+  });
+  it("not connected: the same Connect button as the results row, and the plain 'new leads can come in from here too'", () => {
+    view([{ group: "in", tools: [pullRow({ state: "not_connected", pull: null, action: "connect", oauth: "zoho_crm" })] }], [], vi.fn(async () => ({ ok: false as const, error: "crm:mfa" })));
+    expect(within(row("in-zoho_crm")).getByRole("button", { name: "Connect: Zoho CRM" })).toBeInTheDocument();
+    expect(row("in-zoho_crm")).toHaveTextContent("New leads can come in from here too.");
+  });
+  it("the sheet leads come in from and the sheet results go into read as ONE tool with two jobs: the same name, a phrase for each, and the sentence 'Save results into a sheet of yours.'", () => {
+    view([
+      { group: "in", tools: [tool({ job: "sheet.in" })] },
+      { group: "out", tools: [tool({ id: "out-google_sheets", group: "out", mark: "google_sheets", nameKey: "sheet", factKey: "sheet.out", job: "sheet.out", href: "/connectors?classic=1&open=google_sheets" })] },
+    ]);
+    expect(row("sheet")).toHaveTextContent("Google Sheet · bring leads in from a sheet");
+    expect(row("out-google_sheets")).toHaveTextContent("Google Sheet · save calls and leads into a sheet");
+    expect(row("out-google_sheets")).toHaveTextContent("Save results into a sheet of yours.");
   });
 });

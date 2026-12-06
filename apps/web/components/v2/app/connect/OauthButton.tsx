@@ -14,7 +14,7 @@ export type StartTool = (tool: string, variant?: string) => Promise<{ ok: true; 
  * The ONE button of a row that is connected by signing in at the other tool: it asks for that tool's own sign-in address and sends the browser there (a full-page move); the tool sends the person back to this site, which finishes the
  * connection. A refusal is said in one plain sentence under the button (the second step, too many tries, not open yet) and the person may press again. Salesforce has one small tick for a test account.
  */
-export function OauthButton({ tool, label, again, variant, words, start }: { tool: string; label: string; again: boolean; /** the one choice the API names for this sign-in (HubSpot `eu`, Salesforce `sandbox`): one small tick */ variant?: string; words: Words; start: StartTool }) {
+export function OauthButton({ tool, label, again, variant, words, start, startCalendar }: { tool: string; label: string; again: boolean; /** the one choice the API names for this sign-in (HubSpot `eu`, Salesforce `sandbox`): one small tick */ variant?: string; words: Words; start?: StartTool; /** Google Calendar's own sign-in: a different server action from the CRMs' (both arrive as props: nothing but the actions themselves crosses from the server to this button) */ startCalendar?: () => ReturnType<StartTool> }) {
   const t = makeT(words);
   const router = useRouter();
   const [busy, setBusy] = React.useState(false);
@@ -25,7 +25,7 @@ export function OauthButton({ tool, label, again, variant, words, start }: { too
   const go = async () => {
     setBusy(true);
     setProblem(null);
-    const r = await signIn.begin(() => start(tool, variant && test ? variant : undefined));
+    const r = await signIn.begin(() => (tool === "google_calendar" ? startCalendar?.() : start?.(tool, variant && test ? variant : undefined)) ?? Promise.resolve({ ok: false as const, error: "crm:other" }));
     if (r.ok) return; // the tab (or, if the browser refused one, this page) is on its way to the provider
     setBusy(false);
     const [family, word] = r.error.split(":");

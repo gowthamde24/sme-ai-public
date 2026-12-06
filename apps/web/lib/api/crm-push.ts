@@ -25,7 +25,9 @@ export const DELIVERY_STATUS = ["pending", "retrying", "delivered", "skipped", "
 export type Field = { key: string; label: string; help: string; example: string };
 export type LastTest = { at: string; ok: boolean; reason: ErrorWord | null };
 /** The lead pull of a connection (C1's crm-push.md, 5 Dec 2026). `lastError` is one closed word (auth, rate_limited, or another). */
-export type Pull = { on: boolean; since: string | null; lastAt: string | null; lastError: string | null; received: number; lastReceivedAt: string | null };
+export const PULL_EVERY = [1, 5, 15, 60] as const;
+export type PullEvery = (typeof PULL_EVERY)[number];
+export type Pull = { on: boolean; since: string | null; lastAt: string | null; lastError: string | null; received: number; lastReceivedAt: string | null; /** how often it reads, in minutes (5 when the API says nothing) */ everyMin: PullEvery; /** "Every minute" is switched on for this workspace and tool */ fastAllowed: boolean; /** when "Read now" was last asked */ readNowAt: string | null };
 export type Connection = { id: string; config: Record<string, string>; mapping: Record<string, string>; events: string[]; active: boolean; failing: boolean; deadLetters7d: number; lastDeliveredAt: string | null; lastTest: LastTest | null; /** the lead pull ("Also bring new leads from <tool>"; the API's `pull`), null when the answer has none */ pull: Pull | null };
 export type Card = {
   type: string;
@@ -93,6 +95,9 @@ function parsePull(v: unknown): Pull | null {
     lastError: typeof e === "string" && /^[a-z_]{1,30}$/.test(e) ? e : null,
     received: optInt(v.received, "received", 0, 10_000_000) ?? 0,
     lastReceivedAt: optIso(v.last_received_at, "last_received_at"),
+    everyMin: (PULL_EVERY as readonly unknown[]).includes(v.every_min) ? (v.every_min as PullEvery) : 5,
+    fastAllowed: v.fast_allowed === true,
+    readNowAt: optIso(v.read_now_at, "read_now_at"),
   };
 }
 
@@ -146,7 +151,7 @@ export function parseDeliveries(json: unknown): Deliveries {
   };
 }
 
-export type Fail = { ok: false; error: "mfa" | "forbidden" | "unavailable" | "needs_setup" | "credentials" | "settings" | "mapping" | "ticket_invalid" | "rate_limited" | "host" | "other"; reason?: ErrorWord; /** which step failed, in one closed word, for small print (the Connect buttons) */ step?: string };
+export type Fail = { ok: false; error: "mfa" | "forbidden" | "unavailable" | "needs_setup" | "credentials" | "settings" | "mapping" | "ticket_invalid" | "rate_limited" | "host" | "fast_not_allowed" | "pull_off" | "read_wait" | "other"; reason?: ErrorWord; /** which step failed, in one closed word, for small print (the Connect buttons) */ step?: string };
 export function failOf(error: unknown): Fail {
   if (error instanceof ApiAuthError) throw error;
   if (error instanceof ApiRequestError) {
@@ -157,6 +162,9 @@ export function failOf(error: unknown): Fail {
     if (error.code === "settings_invalid") return { ok: false, error: "settings", ...(errorWord(error.reason) ? { reason: errorWord(error.reason) as ErrorWord } : {}) };
     if (error.code === "mapping_invalid") return { ok: false, error: "mapping" };
     if (error.code === "ticket_invalid") return { ok: false, error: "ticket_invalid" };
+    if (error.code === "pull_fast_not_allowed") return { ok: false, error: "fast_not_allowed" };
+    if (error.code === "pull_off") return { ok: false, error: "pull_off" };
+    if (error.code === "pull_read_now_wait") return { ok: false, error: "read_wait" };
     if (error.status === 429) return { ok: false, error: "rate_limited" };
     if (error.status === 403) return { ok: false, error: "forbidden" };
   }
@@ -169,8 +177,19 @@ export type ConnectInput = { credentials: Record<string, string>; settings?: Rec
 export const connect = async (token: string, t: string, type: string, i: ConnectInput): Promise<Connection> => parseConnection(rec(await send(typePath(t, type), token, "PUT", i), "connected").connection);
 export type ChangeInput = { mapping?: Record<string, string>; events?: string[]; active?: boolean };
 /** The lead pull switch (Owner or Admin, the second factor): `backDays` 0 = only leads made after the switch, up to 30 days before. */
-export const setPull = async (token: string, t: string, type: string, i: { on: boolean; backDays?: number }): Promise<Connection> =>
-  parseConnection(rec(await send(typePath(t, type, "/pull"), token, "PATCH", { on: i.on === true, ...(i.backDays ? { back_days: Math.min(30, Math.max(0, Math.trunc(i.backDays))) } : {}) }), "pulled").connection);
+export const setPull = async (token: string, t: string, type: string, i: { on: boolean; backDays?: number; everyMin?: number }): Promise<Connection> =>
+  parseConnection(
+    rec(
+      await send(typePath(t, type, "/pull"), token, "PATCH", {
+        on: i.on === true,
+        ...(i.backDays ? { back_days: Math.min(30, Math.max(0, Math.trunc(i.backDays))) } : {}),
+        ...(i.everyMin !== undefined && (PULL_EVERY as readonly number[]).includes(i.everyMin) ? { every_min: i.everyMin } : {}), // an interval-only change sends NO back_days: it keeps the start and the cursor
+      }),
+      "pulled",
+    ).connection,
+  );
+/** "Read now" (Owner or Admin, NO second factor: it only reads): the next worker tick reads this connection within a minute. */
+export const readNow = async (token: string, t: string, type: string): Promise<Connection> => parseConnection(rec(await send(typePath(t, type, "/pull/read-now"), token, "POST"), "read now").connection);
 export const change = async (token: string, t: string, type: string, i: ChangeInput): Promise<Connection> => parseConnection(rec(await send(typePath(t, type), token, "PATCH", i), "changed").connection);
 export const disconnect = async (token: string, t: string, type: string): Promise<void> => {
   await send(typePath(t, type), token, "DELETE");
