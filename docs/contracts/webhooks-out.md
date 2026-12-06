@@ -83,3 +83,5 @@ Outbound webhooks send real lead and call data to an address a customer chose. *
 - **`send_phone`** (default `false`): when on, the phone number of the lead (or of the caller, on a call event) is added to the event's data as `phone`; when off it is left out everywhere. A change applies to the next event, not to ones already queued.
 - **Pause:** after **ten dead deliveries in a row** (test pings never count) the endpoint is switched off by itself (`active: false`). The Owner sees it off, fixes the receiver, switches it on, and may replay the dead deliveries one by one.
 - **Cap:** a workspace is limited to **600 deliveries an hour**. A delivery over the cap is recorded as `dead` with `last_error: "blocked"` and nothing is sent; the Owner can replay it later (an hour on, the cap is free again).
+
+- **Leads brought in from a CRM** (source `crm_import`, the lead pull) produce NO `lead.created` / `lead.updated` event (migration 997850): they did not come from the business's own sources and the CRM they came from already has them.
