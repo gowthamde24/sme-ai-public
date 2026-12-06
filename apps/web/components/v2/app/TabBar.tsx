@@ -54,7 +54,7 @@ export function TabBar({ memberships, labels: given_labels, frame: given, email,
   const counts = useNavCounts(current?.id ?? null);
   if (!current) return null;
   // design system v6 (owner, 13 Nov 2026): the bar is Today, Calls, Chats, Leads and More (My assistant, Campaigns, Reports, Catalogue, Phone numbers, Billing); never AI team, Sales or Customers
-  const v6 = frame.ds === true ? menuGroupsV6(current.role, frame.pack) : null;
+  const v6 = frame.ds === true ? menuGroupsV6(current.role, frame.pack, !!frame.connect) : null;
   const v6Items = v6?.flatMap((g) => g.items) ?? [];
   const tabs = v6 ? (frame.jobs === true ? V6_BAR_JOBS : V6_BAR).map((id) => v6Items.find((i) => i.id === id)).filter((i): i is NonNullable<typeof i> => i !== undefined) : menuBar(current.role, frame.pack);
   const activeId = v6 ? activeV6Id(v6, pathname, tab) : activeMenu;

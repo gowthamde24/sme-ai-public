@@ -6,8 +6,9 @@ import { AppFrame, MARK_LARGE, MARK_SMALL } from "@/components/v2/app/AppFrame";
 import { Avatar } from "@/components/v2/app/Avatar";
 import { lettersOf } from "@/components/v2/app/letters";
 import { FRAME_LOADING, type FrameData } from "@/components/v2/app/contract";
-import { appV4, designV6, jobsScreens } from "@/lib/screens/flag";
+import { appV4, connectV2Screens, designV6, jobsScreens } from "@/lib/screens/flag";
 import { wordsFor } from "@/i18n/app-words";
+import { connectTabWord } from "@/lib/connectors/tab-word";
 import { previewChoice } from "@/lib/screens/preview";
 import { PreviewBar } from "@/components/v2/app/PreviewBar";
 import { workspaceOf } from "@/components/v2/app/nav";
@@ -55,7 +56,7 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
   }
   // app v4 is an environment switch, so the first paint knows it (without it the phone's header and section tabs were drawn the old way and re-drawn when the workspace's layout handed the data over: a 68 px jump)
   const preview = previewChoice();
-  let frame: FrameData = { ...FRAME_LOADING, v4: appV4(), ds: designV6(), jobs: jobsScreens() !== "off" };
+  let frame: FrameData = { ...FRAME_LOADING, v4: appV4(), ds: designV6(), jobs: jobsScreens() !== "off", ...(connectV2Screens() ? { connect: connectTabWord(lang) } : {}) };
   let me: { url: string | null; letters: string } | null = null;
   try {
     if (frameReads && hereId && memberships?.some((m) => m.id.toLowerCase() === hereId.toLowerCase())) {
