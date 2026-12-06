@@ -96,5 +96,21 @@ update public.crm_connections set pull_every_min = 1 where id = '00000000-0000-4
 select app.operator_crm_pull_fast_set(tests.tid('a'), 'zoho_crm', false);
 select is((select pull_fast_ok::text || ',' || pull_every_min::text from public.crm_connections where id = '00000000-0000-4000-8000-0000000000a1'), 'false,5', 'G1 taking it away puts the interval back to 5');
 select is(pg_temp.q('a_owner', format($q$select app.operator_crm_pull_fast_set(%L, 'zoho_crm', true)::text$q$, tests.tid('a'))) like 'ERR:%', true, 'G2 a signed-in person cannot call the operator function');
+-- H. an interval change on a connection that is already on does not move the start or the cursor (no lead is skipped)
+update public.crm_connections set pull_on = true, pull_since = now() - interval '2 hours', pull_cursor = now() - interval '30 minutes', pull_last_at = now() - interval '3 minutes', pull_last_error = null, pull_every_min = 5 where id = '00000000-0000-4000-8000-0000000000a1';
+select is(pg_temp.js(pg_temp.set('a_owner', true, 15), 'pull.every_min'), '15', 'H1 an interval change on a connection that is on: the interval changes');
+select is((select pull_since = now() - interval '2 hours' and pull_cursor = now() - interval '30 minutes' and pull_last_at = now() - interval '3 minutes' from public.crm_connections where id = '00000000-0000-4000-8000-0000000000a1'), true, 'H2 and the start, the cursor and the last read are untouched');
+update public.crm_connections set pull_last_error = 'timeout' where id = '00000000-0000-4000-8000-0000000000a1';
+select pg_temp.set('a_owner', true);
+select is((select pull_last_error from public.crm_connections where id = '00000000-0000-4000-8000-0000000000a1'), 'timeout', 'H3 pressing the switch again while on keeps the last error and the cursor');
+-- I. off then on starts again, as before
+select pg_temp.set('a_owner', false);
+select is((select pull_on from public.crm_connections where id = '00000000-0000-4000-8000-0000000000a1'), false, 'I1 switched off');
+select pg_temp.set('a_owner', true);
+select is((select pull_cursor is null and pull_last_at is null and pull_last_error is null and pull_since = now() from public.crm_connections where id = '00000000-0000-4000-8000-0000000000a1'), true, 'I2 off then on: the start is now and the cursor is cleared');
+-- J. on again with a back-days window while it is on: starts again from there
+update public.crm_connections set pull_cursor = now() - interval '5 minutes', pull_last_at = now() - interval '2 minutes' where id = '00000000-0000-4000-8000-0000000000a1';
+select is(pg_temp.q('a_owner', format($q$select public.crm_pull_set(%L, 'zoho_crm', true, 30)::text$q$, tests.tid('a'))) like 'ERR:%', false, 'J1 on with 30 days back while on is accepted');
+select is((select pull_cursor is null and pull_last_at is null and pull_since = now() - interval '30 days' from public.crm_connections where id = '00000000-0000-4000-8000-0000000000a1'), true, 'J2 and it starts again from 30 days back');
 select * from finish();
 rollback;

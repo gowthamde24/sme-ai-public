@@ -30,7 +30,7 @@ begin
 end
 $patch$;
 
--- 3. the shop switches it on or off and picks the interval (Owner or Admin, second factor). p_every_min null = keep what it is.
+-- 3. the shop switches it on or off and picks the interval (Owner or Admin, second factor). p_every_min null = keep what it is. Switching ON when it is already on changes only the interval, unless a back-days window (1 to 30) is asked for: then it starts again from there.
 drop function public.crm_pull_set(uuid, text, boolean, integer);
 create function public.crm_pull_set(p_tenant_id uuid, p_type text, p_on boolean, p_back_days integer default 0, p_every_min integer default null) returns jsonb
 language plpgsql
@@ -55,7 +55,10 @@ begin
   if p_every_min = 1 and not c.pull_fast_ok then
     raise exception 'fast reading is not allowed for this connection' using errcode = '55000';
   end if;
-  if p_on then
+  if p_on and c.pull_on and p_back_days = 0 then
+    -- already on and no new back-days window asked for (the shop only changed the interval, or pressed the switch again): the start, the cursor, the last read and its error are NOT touched, so no lead is skipped and nothing is read twice
+    update public.crm_connections set pull_every_min = coalesce(p_every_min, pull_every_min), updated_at = now() where id = c.id returning * into c;
+  elsif p_on then
     update public.crm_connections set pull_on = true, pull_since = now() - make_interval(days => p_back_days), pull_cursor = null, pull_last_at = null, pull_last_error = null,
            pull_every_min = coalesce(p_every_min, pull_every_min), updated_at = now() where id = c.id returning * into c;
   else
