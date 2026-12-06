@@ -90,6 +90,7 @@ from app.connectors.repository import PostgrestConnectorsRepository
 from app.connectors.routes import router as connectors_router
 from app.connectors.webhooks import router as webhooks_router
 from app.connectors.wiring import build_connectors
+from app.connectors_overview.routes import router as connectors_overview_router
 from app.conversation import audio_turn, speaker
 from app.conversation.engines import real_engine_factory
 from app.conversation.fillers import FillerBank
@@ -104,6 +105,7 @@ from app.credits.service import CreditsService, PostgrestCreditsRepository
 from app.crm import repository as crm_repo
 from app.crm.repository import PostgrestCrmRepository
 from app.crm.routes import router as crm_router
+from app.crm_push.routes import public_router as crm_push_public_router
 from app.crm_push.routes import router as crm_push_router
 from app.crm_push.wiring import build_crm_push
 from app.customfields.errors import CustomFieldLimitError, CustomValueInvalidError
@@ -151,6 +153,9 @@ from app.glance.routes import router as glance_router
 from app.google_calendar.routes import member_router as google_calendar_member_router
 from app.google_calendar.routes import public_router as google_calendar_public_router
 from app.google_calendar.wiring import build_google_calendar
+from app.google_contacts.routes import member_router as google_contacts_member_router
+from app.google_contacts.routes import public_router as google_contacts_public_router
+from app.google_contacts.wiring import build_google_contacts
 from app.hardening.admission import PageGuardMiddleware
 from app.hardening.compress import CompressResponses
 from app.hardening.headers import SecurityHeadersMiddleware
@@ -304,6 +309,8 @@ from app.sites.routes import router as sites_router
 from app.speaking.repository import PostgrestSpeakingRepository
 from app.speaking.routes import router as speaking_router
 from app.speaking.service import SpeakingService
+from app.support_requests.routes import router as support_requests_router
+from app.support_requests.wiring import build_support_requests
 from app.suppression.repository import PostgrestSuppressionRepository
 from app.suppression.routes import router as suppression_router
 from app.suppression.wiring import build_key_ring
@@ -342,6 +349,7 @@ from app.timeline.routes import router as timeline_router
 from app.today.repository import PostgrestTodayRepository
 from app.today.routes import router as today_router
 from app.turns.routes import router as turns_router
+from app.usage_overview.routes import router as usage_overview_router
 from app.visits import errors as visit_errors
 from app.visits.repository import PostgrestVisitsRepository
 from app.visits.routes import router as visits_router
@@ -727,6 +735,8 @@ def build_runtime(settings: Settings) -> Runtime | None:
             settings, config.rest_url, config.anon_key, workspace_secrets
         ),
         crm_push=build_crm_push(settings, config.rest_url, config.anon_key, workspace_secrets),
+        google_contacts=build_google_contacts(settings, workspace_secrets),
+        support_requests=build_support_requests(settings, config.rest_url, config.anon_key),
         commerce=build_commerce(
             settings,
             config.rest_url,
@@ -760,6 +770,7 @@ def build_runtime(settings: Settings) -> Runtime | None:
         voice_sample=VoiceSampleService(voice_stack.tts if voice_stack is not None else None),
         call_voice=_call_voice(settings),
         browser_voice=_browser_voice(settings, config),
+        usage_overview=settings.usage_overview == "on",
         phone_inbound=phone_inbound,
         auto_reply=PostgrestAutoReplySwitch(config.rest_url, config.anon_key),
         workspace=PostgrestWorkspaceRepository(config.rest_url, config.anon_key),
@@ -1912,6 +1923,8 @@ def create_app(settings: Settings | None = None, *, runtime: Runtime | None = No
     app.include_router(calendar_public_router)
     app.include_router(google_calendar_member_router)
     app.include_router(google_calendar_public_router)
+    app.include_router(google_contacts_member_router)
+    app.include_router(google_contacts_public_router)
     app.include_router(meta_leads_callback_router)
     app.include_router(instagram_callback_router)
     app.include_router(instagram_member_router)
@@ -1950,7 +1963,11 @@ def create_app(settings: Settings | None = None, *, runtime: Runtime | None = No
     app.include_router(developer_router)
     app.include_router(developer_api_router)
     app.include_router(webhooks_out_router)
+    app.include_router(support_requests_router)
     app.include_router(crm_push_router)
+    app.include_router(crm_push_public_router)
+    app.include_router(connectors_overview_router)
+    app.include_router(usage_overview_router)
     app.include_router(notify_out_router)
     app.include_router(commerce_router)
     app.include_router(commerce_public_router)

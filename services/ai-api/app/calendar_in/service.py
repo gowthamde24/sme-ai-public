@@ -6,6 +6,7 @@ four characters and settings. Nothing here logs a body, a name, a number or an a
 
 from __future__ import annotations
 
+import datetime as dt
 import hashlib
 import logging
 import secrets
@@ -25,6 +26,7 @@ from app.calendar_in.vendors import CalendlyApi, VendorError
 from app.connector_vault import ConnectorVault, tail
 from app.errors import ApiError
 from app.google_calendar.state import StateSigner, code_challenge
+from app.integrations.ratelimit import SlidingWindow
 from app.tenancy.repository import Forbidden
 from app.workspace_secrets import SecretStoreError
 
@@ -91,6 +93,7 @@ class CalendarInService:
                  public_base_url: str, web_base_url: str, leads: LeadBridge | None = None, clock: Callable[[], float] = time.time) -> None:
         self.repo, self.vault, self.scheduler = repo, vault, scheduler
         self.calendly, self.microsoft, self.signer = calendly, microsoft, signer
+        self._test_window = SlidingWindow(6, 60.0)   # Test it: 6 presses a minute for a workspace
         self.base = public_base_url.rstrip("/")
         self._web = web_base_url.rstrip("/")
         self.leads = leads
@@ -215,6 +218,30 @@ class CalendarInService:
         return {"disconnected": bool(done.get("disconnected")), "events_kept": kind == "outlook"}
 
     # ---- Outlook
+    def outlook_test(self, token: str, tenant_id: uuid.UUID) -> dict[str, Any]:
+        """Test it (connectors v2): a fresh access token from the stored grant and one hour of the calendar view, a harmless READ. {ok, reason}: signin_again when Microsoft no longer accepts the grant, slow when it or our key store did not answer. Microsoft hands back a NEW refresh token: it replaces the old one at once, as the sync does."""
+        if self.microsoft is None:
+            raise ApiError(*NEEDS_SETUP)
+        if not self._test_window.allow(str(tenant_id)):
+            raise ApiError(429, "rate_limited", "Too many tests just now. Please wait a minute and try again.", retry_after=60)
+        rows = {str(r.get("kind")): r for r in self.repo.connections(token, tenant_id)}
+        if "outlook" not in rows:
+            raise ApiError(*NOT_CONNECTED)
+        try:
+            secret = self.vault.get(tenant_id, OUTLOOK)
+            if secret is None or not isinstance(secret.get("refresh_token"), str):
+                return {"ok": False, "reason": "signin_again"}
+            grant = self.microsoft.refresh(secret["refresh_token"])
+            if grant.refresh_token != secret["refresh_token"]:
+                self.vault.put(tenant_id, OUTLOOK, {"refresh_token": grant.refresh_token})
+            now = dt.datetime.now(dt.UTC)
+            self.microsoft.calendar_view(grant.access_token, now, now + dt.timedelta(hours=1))
+        except MicrosoftError as exc:
+            return {"ok": False, "reason": "signin_again" if exc.code in ("revoked", "missing_scope", "forbidden") else "slow"}
+        except SecretStoreError:
+            return {"ok": False, "reason": "slow"}
+        return {"ok": True, "reason": None}
+
     def outlook_start(self, token: str, tenant_id: uuid.UUID) -> dict[str, Any]:
         if self.microsoft is None or self.signer is None:
             raise ApiError(*NEEDS_SETUP)

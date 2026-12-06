@@ -10,6 +10,7 @@ from typing import Any
 
 from app.crm_push.adapters.base import Adapter, Outcome, Setting, Spec, dig, done, failed
 from app.crm_push.fields import ROW_FIELDS, Record
+from app.crm_push.pasted import notion_database_id
 from app.crm_push.transport import Answer, Http
 
 BASE = "https://api.notion.com/v1"
@@ -48,7 +49,7 @@ class Notion(Adapter):
     spec = Spec(
         key="notion", label="Notion", kind="key",
         credentials=(Setting("token", "Integration token", secret=True, help="Notion: Settings, Connections, Develop or manage integrations: an internal integration."),),
-        settings=(Setting("database_id", "Database id", help="The long code in the address of your database.", example="0123456789abcdef0123456789abcdef"),),
+        settings=(Setting("database_id", "Your database", help="Paste the address of your Notion database.", example="0123456789abcdef0123456789abcdef"),),
         targets=tuple((v, v) for v in COLUMNS.values()),
         our_fields=ROW_FIELDS,
         default_mapping=dict(COLUMNS),
@@ -58,6 +59,10 @@ class Notion(Adapter):
         verify=("updating an existing page is not done (an event is written once)", "the 3 requests a second limit on small plans (a busy day may slow a push)"),
         setup_steps=("In Notion make an internal integration and copy its token.", "Open your database, the ... menu, Connections, and add the integration.", "Make the properties of the mapping below in the database, then paste the token and the database id here."),
     )
+
+    def tidy_settings(self, config: dict[str, str]) -> dict[str, str]:
+        found = notion_database_id(config.get("database_id", ""))   # a pasted address of the database gives its id
+        return {**config, "database_id": found} if found else config
 
     def check(self, creds: dict[str, str], config: dict[str, str]) -> str | None:
         return None if _DB.fullmatch(config.get("database_id", "").strip().lower()) else "config"

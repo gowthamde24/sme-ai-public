@@ -73,7 +73,7 @@ class FakeCalendarDb:
 
     def ref(self, token: str, tenant_id: uuid.UUID) -> dict[str, Any]:
         link = self._link(tenant_id)
-        return {"status": link["status"], "calendar_id": "primary", "secret_name": f"sme-ws-{tenant_id}-google_calendar", "channel_id": link["channel_id"], "channel_resource_id": link["channel_resource_id"]}
+        return {"status": link["status"], "calendar_id": link.get("calendar_id", "primary"), "secret_name": f"sme-ws-{tenant_id}-google_calendar", "channel_id": link["channel_id"], "channel_resource_id": link["channel_resource_id"]}
 
     def settings_set(self, token: str, tenant_id: uuid.UUID, write_events: bool, block_busy: bool) -> dict[str, Any]:
         self.calls.append("settings_set")
@@ -87,6 +87,20 @@ class FakeCalendarDb:
         if block_busy and not link["block_busy"]:
             link["busy_requested_at"] = now()
         link.update(write_events=write_events, block_busy=block_busy)
+        return {**self._status(tenant_id), "stop_channel": stop}
+
+    def choose(self, token: str, tenant_id: uuid.UUID, calendar_id: str, calendar_name: str | None) -> dict[str, Any]:
+        """public.google_calendar_choose: the Owner picks the calendar; busy blocks and the push channel of the old one go."""
+        self.calls.append("choose")
+        link = self._link(tenant_id)
+        if link.get("calendar_id", "primary") == calendar_id:
+            link["calendar_name"] = calendar_name
+            return {**self._status(tenant_id), "stop_channel": None}
+        self.busy.pop(tenant_id, None)
+        stop = {"channel_id": link["channel_id"], "channel_resource_id": link["channel_resource_id"]} if link["channel_id"] else None
+        link.update(calendar_id=calendar_id, calendar_name=calendar_name, channel_id=None, channel_resource_id=None, channel_expires_at=None, channel_next_at=None, busy_next_at=None)
+        if link["block_busy"]:
+            link["busy_requested_at"] = now()
         return {**self._status(tenant_id), "stop_channel": stop}
 
     def sync_now(self, token: str, tenant_id: uuid.UUID) -> dict[str, Any]:
@@ -135,7 +149,7 @@ class FakeCalendarDb:
                 refreshed is None or refreshed < now() - dt.timedelta(minutes=30) or (link["busy_requested_at"] and link["busy_requested_at"] > refreshed))
             channel_due = connected and link["block_busy"] and (link["channel_next_at"] is None or link["channel_next_at"] <= now()) and (
                 link["channel_id"] is None or link["channel_expires_at"] < now() + dt.timedelta(days=1))
-            out.append({"tenant_id": str(tenant), "status": link["status"], "calendar_id": "primary", "write_events": link["write_events"], "block_busy": link["block_busy"],
+            out.append({"tenant_id": str(tenant), "status": link["status"], "calendar_id": link.get("calendar_id", "primary"), "write_events": link["write_events"], "block_busy": link["block_busy"],
                         "secret_name": f"sme-ws-{tenant}-google_calendar", "channel_id": link["channel_id"], "channel_resource_id": link["channel_resource_id"],
                         "channel_expires_at": link["channel_expires_at"], "email_unknown": link["google_email"] is None, "erase": tenant in self.erased,
                         "busy_due": busy_due, "channel_due": channel_due, "events_due": connected and link["write_events"] and bool(self.visits_due("", tenant, 1))})
@@ -157,18 +171,20 @@ class FakeCalendarDb:
             if due:
                 out.append({"visit_id": str(vid), "starts_at": v["starts_at"].isoformat(), "ends_at": v["ends_at"].isoformat(), "status": v["status"], "party_size": v["party_size"],
                             "purpose": v["purpose"], "person_name": v["person_name"], "visit_updated_at": v["updated_at"].isoformat(),
-                            "event_id": g["event_id"] if g else None, "event_state": g["state"] if g else None, "last_pushed_hash": g["last_pushed_hash"] if g else None,
+                            "event_id": g["event_id"] if g else None, "event_calendar_id": g.get("calendar_id", "primary") if g else None, "event_state": g["state"] if g else None, "last_pushed_hash": g["last_pushed_hash"] if g else None,
                             "attempts": g["attempts"] if g else 0})
         return out[:limit]
 
     def event_done(self, token: str, tenant_id: uuid.UUID, visit_id: uuid.UUID, event_id: str, state: str, hash_hex: str | None, visit_updated_at: str) -> dict[str, Any]:
-        self.events[(tenant_id, visit_id)] = {"event_id": event_id, "state": state, "last_pushed_hash": hash_hex, "visit_updated_at": dt.datetime.fromisoformat(visit_updated_at),
+        known = self.events.get((tenant_id, visit_id))
+        calendar = known["calendar_id"] if known and "calendar_id" in known else self._link(tenant_id).get("calendar_id", "primary")   # the database: a NEW event link takes the chosen calendar, an old one keeps its own
+        self.events[(tenant_id, visit_id)] = {"calendar_id": calendar, "event_id": event_id, "state": state, "last_pushed_hash": hash_hex, "visit_updated_at": dt.datetime.fromisoformat(visit_updated_at),
                                               "attempts": 0, "next_attempt_at": now(), "last_error_code": None}
         self.rows[tenant_id]["last_synced_at"] = now().isoformat()
         return {"state": state}
 
     def event_failed(self, token: str, tenant_id: uuid.UUID, visit_id: uuid.UUID, event_id: str, code: str) -> dict[str, Any]:
-        g = self.events.setdefault((tenant_id, visit_id), {"event_id": event_id, "state": "pending", "last_pushed_hash": None, "visit_updated_at": None, "attempts": 0})
+        g = self.events.setdefault((tenant_id, visit_id), {"calendar_id": self._link(tenant_id).get("calendar_id", "primary"), "event_id": event_id, "state": "pending", "last_pushed_hash": None, "visit_updated_at": None, "attempts": 0})
         g["attempts"] += 1
         g["next_attempt_at"] = now() + dt.timedelta(minutes=2 ** g["attempts"])
         g["last_error_code"] = code
@@ -191,7 +207,7 @@ class FakeCalendarDb:
         for (t, vid), g in self.events.items():
             v = self.visits[vid]
             if t == tenant_id and g["state"] == "written":
-                out.append({"visit_id": str(vid), "event_id": g["event_id"], "starts_at": v["starts_at"].isoformat(), "ends_at": v["ends_at"].isoformat(),
+                out.append({"visit_id": str(vid), "event_id": g["event_id"], "calendar_id": g.get("calendar_id", "primary"), "starts_at": v["starts_at"].isoformat(), "ends_at": v["ends_at"].isoformat(),
                             "current": g["last_error_code"] is None and g["visit_updated_at"] >= v["updated_at"] and v["status"] != "cancelled"})
         return out
 

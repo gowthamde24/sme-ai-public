@@ -21,6 +21,7 @@ from app.crm_push.adapters.pipedrive import Pipedrive
 from app.crm_push.adapters.selldo import SellDo
 from app.crm_push.adapters.sheets import GoogleSheets
 from app.crm_push.fields import EVENTS, NOTE, OUR_FIELDS
+from app.crm_push.sheets_write import SheetWriter
 
 ORDER = ("hubspot", "zoho_crm", "leadsquared", "selldo", "pipedrive", "freshsales", "kylas", "bitrix24", "salesforce", "google_sheets", "airtable", "notion")
 EVENT_WORDS = {
@@ -44,11 +45,15 @@ def build_registry(settings: Settings | None = None) -> dict[str, Adapter]:
     zoho_secret = secret(getattr(settings, "crm_push_zoho_client_secret", None)) if settings else None
     sf_id = getattr(settings, "crm_push_salesforce_client_id", None) if settings else None
     sf_secret = secret(getattr(settings, "crm_push_salesforce_client_secret", None)) if settings else None
-    adapters: list[Adapter] = [HubSpot(), ZohoCrm(zoho_id, zoho_secret), LeadSquared(), SellDo(), Pipedrive(), Freshsales(), Kylas(), Bitrix24(), Salesforce(sf_id, sf_secret), GoogleSheets(), Airtable(), Notion()]
+    hs_id = getattr(settings, "crm_push_hubspot_client_id", None) if settings else None
+    hs_secret = secret(getattr(settings, "crm_push_hubspot_client_secret", None)) if settings else None
+    pd_id = getattr(settings, "crm_push_pipedrive_client_id", None) if settings else None
+    pd_secret = secret(getattr(settings, "crm_push_pipedrive_client_secret", None)) if settings else None
+    adapters: list[Adapter] = [HubSpot(hs_id, hs_secret), ZohoCrm(zoho_id, zoho_secret), LeadSquared(), SellDo(), Pipedrive(pd_id, pd_secret), Freshsales(), Kylas(), Bitrix24(), Salesforce(sf_id, sf_secret), GoogleSheets(SheetWriter.from_key(secret(getattr(settings, "google_sheets_service_account_key", None)) if settings else None)), Airtable(), Notion()]
     return {a.spec.key: a for a in adapters}
 
 
-def describe(adapter: Adapter, connection: dict[str, Any] | None) -> dict[str, Any]:
+def describe(adapter: Adapter, connection: dict[str, Any] | None, *, pull: bool = False) -> dict[str, Any]:
     """One card of the Connectors page. A connection's keys are never part of it."""
     spec = adapter.spec
     state = "needs_setup" if spec.needs_setup else ("connected" if connection is not None else "not_connected")
@@ -61,9 +66,16 @@ def describe(adapter: Adapter, connection: dict[str, Any] | None) -> dict[str, A
         "default_mapping": spec.default_mapping, "uses_notes": spec.notes, "note_value": NOTE, "setup_steps": list(spec.setup_steps),
         "connection": connection,
     }
+    if pull and adapter.can_pull:   # 'Also bring new leads from <tool>' (CRM_PULL=on): the card shows a toggle; the connection's own `pull` object says whether it is on and what came
+        out["can_pull"] = True
     script = getattr(adapter, "script", None)
     if script:
         out["script"] = script
+    if (spec.kind == "oauth" and not spec.needs_setup) or getattr(adapter, "oauth_ready", False):   # HubSpot and Pipedrive: the key form stays ("use a key instead") next to the button
+        out["oauth"] = {"start": True, "variants": list(getattr(adapter, "oauth_variants", ()))}   # the page shows "Connect with <tool>" and calls POST connect/start; the way back carries ?crm=<type>&result=<word>&ticket=<id> and the page saves with {credentials: {ticket}}
+    address = adapter.shared_address()
+    if address is not None and spec.shared_credentials:   # the way that needs OUR key: shown only when we have one
+        out["shared"] = {"address": address, "credentials": [{"key": c.key, "label": c.label, "help": c.help, "example": c.example} for c in spec.shared_credentials], "setup_steps": list(spec.shared_steps)}
     return out
 
 

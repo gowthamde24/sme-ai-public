@@ -49,6 +49,8 @@ class ActivityRoute(APIRoute):
                 return response
             except ApiError as exc:
                 status = exc.status_code
+                if getattr(request.state, "stack19_mode", None) == "live":   # every answer to a live key says so, errors too
+                    exc.headers["Stack19-Mode"] = "live"
                 raise
             except RequestValidationError:
                 status = 422

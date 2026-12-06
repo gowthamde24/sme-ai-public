@@ -3,11 +3,12 @@ route answers 404.
 
   GET    /v1/tenants/{tenant_id}/developer/webhooks                       the endpoints, each with its health (never the secret)
   GET    /v1/tenants/{tenant_id}/developer/webhooks/events                the events one can ask for, in plain words
-  POST   /v1/tenants/{tenant_id}/developer/webhooks                       {url, events, send_transcript?} -> 201 {webhook, secret}: the secret is shown THIS ONCE
-  PATCH  /v1/tenants/{tenant_id}/developer/webhooks/{id}                  {url?, events?, active?, send_transcript?} -> {webhook}
+  POST   /v1/tenants/{tenant_id}/developer/webhooks                       {url, events, send_transcript?, send_phone?} -> 201 {webhook, secret}: the secret is shown THIS ONCE
+  PATCH  /v1/tenants/{tenant_id}/developer/webhooks/{id}                  {url?, events?, active?, send_transcript?, send_phone?} -> {webhook}
   POST   /v1/tenants/{tenant_id}/developer/webhooks/{id}/rotate-secret    -> {webhook, secret}: the old secret stops at once
   DELETE /v1/tenants/{tenant_id}/developer/webhooks/{id}                  -> {deleted: true}
   POST   /v1/tenants/{tenant_id}/developer/webhooks/{id}/test             -> 202 {delivery_id}: a test.ping the worker sends within a minute (never retried)
+  POST   /v1/tenants/{tenant_id}/developer/webhooks/{id}/deliveries/{delivery_id}/replay  -> 202 {id, status: "pending"}: a DEAD delivery of the last 30 days is queued once more (never a test ping; 409 webhook_off when the endpoint is off or paused)
   GET    /v1/tenants/{tenant_id}/developer/webhooks/{id}/deliveries       ?before=&limit= -> {items, next_before}: the last 30 days (status, attempts, response code; never a body)
 
 The secret and the address are never logged, put in an error, or shown again (the address is shown to the Owner and Admin on the list). NOTE: no `from __future__ import annotations` here (FastAPI reads the
@@ -30,6 +31,7 @@ from app.crm.repository import InvalidValueError
 from app.errors import ApiError, not_found
 from app.tenancy.models import Role
 from app.webhooks_out import signing, ssrf
+from app.webhooks_out.repository import EndpointOff
 from app.webhooks_out.service import EVENT_WORDS, EVENTS, WebhooksOut, secret_name
 from app.workspace_secrets import SecretStoreError
 
@@ -59,6 +61,7 @@ class WebhookCreateIn(_Strict):
     url: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=2000)]
     events: Events
     send_transcript: bool = False
+    send_phone: bool = False   # the phone number of the lead or caller is sent in the data (off: left out)
 
 
 class WebhookPatchIn(_Strict):
@@ -66,6 +69,7 @@ class WebhookPatchIn(_Strict):
     events: Events | None = None
     active: bool | None = None
     send_transcript: bool | None = None
+    send_phone: bool | None = None
 
 
 def _service(runtime: Runtime) -> WebhooksOut:
@@ -119,7 +123,7 @@ def create_webhook(body: WebhookCreateIn, ctx: Manager, runtime: RuntimeDep) -> 
     except SecretStoreError:
         raise ApiError(503, "webhooks_out_unavailable", "Webhooks are not available right now. Try again in a minute.", retry_after=30) from None
     try:
-        webhook = service.repo.endpoint_create(ctx.principal.token, ctx.tenant.id, endpoint_id, url, sorted(set(body.events)), body.send_transcript, signing.last4(secret))
+        webhook = service.repo.endpoint_create(ctx.principal.token, ctx.tenant.id, endpoint_id, url, sorted(set(body.events)), body.send_transcript, signing.last4(secret), body.send_phone)
     except Exception:
         _forget(store, name)
         raise
@@ -141,7 +145,7 @@ def update_webhook(webhook_id: str, body: WebhookPatchIn, ctx: Manager, runtime:
     service = _service(runtime)
     url = _checked(service, body.url) if body.url is not None else None
     try:
-        webhook = service.repo.endpoint_update(ctx.principal.token, ctx.tenant.id, _id(webhook_id), url, sorted(set(body.events)) if body.events else None, body.active, body.send_transcript)
+        webhook = service.repo.endpoint_update(ctx.principal.token, ctx.tenant.id, _id(webhook_id), url, sorted(set(body.events)) if body.events else None, body.active, body.send_transcript, body.send_phone)
     except InvalidValueError:
         raise ApiError(422, "webhook_url_invalid", URL_MESSAGES["host"], extra={"reason": "host"}) from None
     if webhook is None:
@@ -182,6 +186,18 @@ def test_webhook(webhook_id: str, ctx: Manager, runtime: RuntimeDep) -> dict[str
     if got is None:
         raise not_found()
     return {"delivery_id": got["delivery_id"]}
+
+
+@router.post("/{webhook_id}/deliveries/{delivery_id}/replay", status_code=202)
+def replay_delivery(webhook_id: str, delivery_id: str, ctx: Manager, runtime: RuntimeDep) -> dict[str, Any]:
+    endpoint_id = _id(webhook_id)
+    try:
+        got = _service(runtime).repo.delivery_replay(ctx.principal.token, ctx.tenant.id, endpoint_id, _id(delivery_id))
+    except EndpointOff:
+        raise ApiError(409, "webhook_off", "This webhook is switched off. Switch it on, then send the delivery again.") from None
+    if got is None:
+        raise not_found()
+    return {"id": got["id"], "status": got["status"]}
 
 
 def _cursor(raw: str | None) -> tuple[datetime | None, uuid.UUID | None]:

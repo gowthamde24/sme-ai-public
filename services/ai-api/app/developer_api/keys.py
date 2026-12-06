@@ -14,8 +14,11 @@ from datetime import UTC, datetime, timedelta
 from zoneinfo import ZoneInfo
 
 PREFIX = "sk_test_"
+LIVE_PREFIX = "sk_live_"
 _ALPHABET = string.ascii_letters + string.digits
-_KEY = re.compile(r"sk_test_[A-Za-z0-9]{40}")
+_KEY = re.compile(r"sk_(?:test|live)_[A-Za-z0-9]{40}")
+# a live key holds data scopes only: it can never place a call or start a campaign (the database says the same in developer_api_keys_live_scopes_check)
+LIVE_SCOPES = ("leads:write", "leads:read", "calls:read", "usage:read")
 SCOPES = ("leads:write", "leads:read", "calls:read", "calls:write", "campaigns:write", "campaigns:read", "webhooks", "usage:read")
 IST = ZoneInfo("Asia/Kolkata")
 # test mode's calling hours: Monday to Saturday, 10:00 to 19:00 India time (the app's default); live mode will use the workspace's own
@@ -35,8 +38,8 @@ def key_hash(secret: str) -> str:
     return hashlib.sha256(secret.encode("utf-8")).hexdigest()
 
 
-def new_key() -> NewKey:
-    secret = PREFIX + "".join(secrets.choice(_ALPHABET) for _ in range(40))
+def new_key(mode: str = "test") -> NewKey:
+    secret = (LIVE_PREFIX if mode == "live" else PREFIX) + "".join(secrets.choice(_ALPHABET) for _ in range(40))
     return NewKey(secret=secret, hash=key_hash(secret), prefix=secret[:12], last4=secret[-4:])
 
 
@@ -45,7 +48,7 @@ def looks_like_key(raw: str | None) -> bool:
 
 
 def bearer(header: str | None) -> str | None:
-    """The key from `Authorization: Bearer sk_test_...`, or None. Nothing else is accepted (no query string, no cookie)."""
+    """The key from `Authorization: Bearer sk_test_...` (or `sk_live_...`), or None. Nothing else is accepted (no query string, no cookie)."""
     if not header:
         return None
     scheme, _, value = header.strip().partition(" ")
@@ -94,3 +97,7 @@ def first_step(phone: str | None, now: datetime) -> dict[str, object]:
 def test_outcome(phone: str) -> str:
     """The simulated call's outcome, by the number's last digit (contract section 3)."""
     return {"1": "interested", "2": "not_interested", "3": "callback", "4": "no_answer", "5": "visit_booked"}.get(phone[-1:], "interested")
+
+
+def mode_of(secret: str) -> str:
+    return "live" if secret.startswith(LIVE_PREFIX) else "test"

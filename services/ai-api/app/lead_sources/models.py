@@ -7,7 +7,13 @@ from __future__ import annotations
 from datetime import datetime
 from typing import Annotated, Any, Literal
 
-from pydantic import BaseModel, ConfigDict, Field, StringConstraints, model_validator
+from pydantic import (
+    BaseModel,
+    ConfigDict,
+    Field,
+    StringConstraints,
+    model_validator,
+)
 
 from app.crm.models import ApiUuid
 
@@ -61,10 +67,17 @@ class ReadIn(_Strict):
         return self
 
 
+# 5 Dec 2026 (import audit): a list import of a REAL workspace may only carry the tags of a LIST. The live tags (a form, an ad, a portal, IndiaMART) are what the call-back proof counts as "the person
+# enquired"; an import that claimed one would give a whole list that proof (gate.py: "a list never counts"). The database decides (lead_intake_apply, migration 997720): a workspace whose real-data gate is
+# closed (a demo or a trial, where nobody real can be called) may tag its invented leads as it likes.
+IMPORT_TAGS = ("excel_upload", "google_sheet", "pasted_list", "vcard")
+
+
 class PreviewIn(ReadIn):
     mapping: dict[str, int] | None = None
     source: SourceTag | None = None
     consent_confirmed: bool = False
+
 
 
 class ImportIn(PreviewIn):
@@ -296,6 +309,23 @@ class SheetModeOut(_Strict):
     mode: Literal["anyone_with_link", "published_csv", "service_account"]
     available: bool
     service_account_email: str | None = None
+
+
+class SheetShareAddressOut(_Strict):
+    address: str | None
+    available: bool
+
+
+class SheetCheckIn(_Strict):
+    url: str = Field(min_length=1, max_length=2000)
+
+
+class SheetCheckOut(_Strict):
+    readable: bool
+    columns: list[str]
+    # not_shared: share it with `share_with` (when we hold our service account's key; else null: the sheet must be "anyone with the link"); published_link: copy the normal address from the browser
+    reason: Literal["not_shared", "not_found", "not_a_sheet", "published_link"] | None
+    share_with: str | None = None
 
 
 class SheetAccessOut(_Strict):

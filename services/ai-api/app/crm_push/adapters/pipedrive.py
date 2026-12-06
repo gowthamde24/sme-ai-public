@@ -6,10 +6,15 @@ from __future__ import annotations
 
 import html
 import re
+import time
+from collections.abc import Callable
+from datetime import datetime
 
 from app.crm_push.adapters.base import (
     Adapter,
     Outcome,
+    PullPage,
+    PullRow,
     Setting,
     Spec,
     default_note_mapping,
@@ -19,17 +24,46 @@ from app.crm_push.adapters.base import (
     first_num,
 )
 from app.crm_push.fields import Record, has_note, mapped_fields, note_text
+from app.crm_push.oauth_tokens import pipedrive_access, pipedrive_base
+from app.crm_push.pasted import first_label_under
 from app.crm_push.transport import Http
 
 _DOMAIN = re.compile(r"[a-z0-9][a-z0-9-]{0,60}")
 _PLAIN = frozenset({"name", "phone", "email"})   # the person's own fields; anything else a business maps is a custom field (its key from Pipedrive)
 
 
+
+PULL_PAGE = 100   # Pipedrive v2 list page; at most five pages (500 newest people) are looked at in one read
+
+
+def _first_value(items: object) -> str | None:
+    """The primary entry of a Pipedrive `phones` / `emails` list, else the first one that has a value."""
+    if not isinstance(items, list):
+        return None
+    entries = [e for e in items if isinstance(e, dict) and isinstance(e.get("value"), str) and e["value"].strip()]
+    chosen = next((e for e in entries if e.get("primary") is True), entries[0] if entries else None)
+    return str(chosen["value"]).strip() if chosen else None
+
+
+def _pipedrive_row(item: object) -> PullRow | None:
+    ext, created = dig(item, "id"), dig(item, "add_time")
+    if not isinstance(ext, str | int) or isinstance(ext, bool) or not isinstance(created, str):
+        return None
+    try:
+        datetime.fromisoformat(created)
+    except ValueError:
+        return None
+    email = _first_value(dig(item, "emails"))
+    name = dig(item, "name")
+    return PullRow(str(ext), (name.strip() if isinstance(name, str) and name.strip() else email or "Person")[:200], _first_value(dig(item, "phones")), email, created)
+
 class Pipedrive(Adapter):
+    can_pull = True   # new people can be brought in FROM Pipedrive (docs/contracts/crm-push.md, lead pull)
+    oauth_variants: tuple[str, ...] = ()
     spec = Spec(
         key="pipedrive", label="Pipedrive", kind="key",
         credentials=(Setting("api_token", "API token", secret=True, help="Pipedrive: your name, Personal preferences, API."),),
-        settings=(Setting("domain", "Company domain", help="The first part of your Pipedrive address.", example="mycompany"),),
+        settings=(Setting("domain", "Company domain", help="Paste the address of your Pipedrive (or just the first word of it).", example="mycompany.pipedrive.com"),),
         targets=(("name", "Name"), ("phone", "Phone"), ("email", "Email")),
         default_mapping=default_note_mapping({"name": "name", "phone": "phone", "email": "email", "source": ""}),
         docs=("https://pipedrive.readme.io/docs/core-api-concepts-authentication", "https://developers.pipedrive.com/docs/api/v1/Persons", "https://developers.pipedrive.com/docs/api/v1/Notes", "https://developers.pipedrive.com/docs/api/v1/Users"),
@@ -37,7 +71,31 @@ class Pipedrive(Adapter):
         setup_steps=("In Pipedrive open your name, Personal preferences, API, and copy your personal API token.", "Your company domain is the first part of your Pipedrive address, before .pipedrive.com."),
     )
 
+    def __init__(self, client_id: str | None = None, client_secret: str | None = None, *, clock: Callable[[], float] = time.monotonic) -> None:
+        self._id, self._secret, self._clock = client_id, client_secret, clock
+
+    @property
+    def oauth_ready(self) -> bool:
+        """The sign-in way exists only once Stack19's own Pipedrive app is registered and its client is configured; the token way stays whatever happens."""
+        return bool(self._id and self._secret)
+
+    def _headers_base(self, http: Http, creds: dict[str, str], config: dict[str, str]) -> tuple[dict[str, str], str] | Outcome:
+        """The token way: the stored token and the company's own address. The sign-in way (a refresh token is stored): an access token asked for when needed and the address Pipedrive named."""
+        if creds.get("refresh_token"):
+            token = pipedrive_access(http, self._id, self._secret, creds, self._clock)
+            base = pipedrive_base(creds)
+            if isinstance(token, Outcome) or base is None:
+                return token if isinstance(token, Outcome) else Outcome(False, "config")
+            return {"Authorization": f"Bearer {token}"}, base
+        return self._h(creds), self._base(config)
+
+    def tidy_settings(self, config: dict[str, str]) -> dict[str, str]:
+        label = first_label_under(config.get("domain", ""), "pipedrive.com")   # a pasted Pipedrive address gives the company name
+        return {**config, "domain": label.lower()} if label else config
+
     def check(self, creds: dict[str, str], config: dict[str, str]) -> str | None:
+        if creds.get("refresh_token"):   # the sign-in way names the company's address itself: no domain setting
+            return None if pipedrive_base(creds) is not None else "config"
         return None if _DOMAIN.fullmatch(config.get("domain", "")) else "config"
 
     @staticmethod
@@ -49,13 +107,51 @@ class Pipedrive(Adapter):
         return f"https://{config['domain']}.pipedrive.com/api"
 
     def test(self, http: Http, creds: dict[str, str], config: dict[str, str], mapping: dict[str, str]) -> Outcome:
-        a = http.request("GET", f"{self._base(config)}/v1/users/me", headers=self._h(creds))
+        hb = self._headers_base(http, creds, config)
+        if isinstance(hb, Outcome):
+            return hb
+        a = http.request("GET", f"{hb[1]}/v1/users/me", headers=hb[0])
         return done("skipped", a.status) if a.ok else failed(a)
+
+    def pull(self, http: Http, creds: dict[str, str], config: dict[str, str], since: datetime) -> PullPage | Outcome:
+        """The people ADDED in Pipedrive at or after `since`, oldest first, at most 200. The v2 list has no "added since" filter, so it is read newest first (by add_time, 100 a page) and stops at the first page that
+        reaches back before `since`, or after five pages. Needs only the persons READ permission the Test already uses; the person's own phone and e-mail only (the primary one, else the first)."""
+        hb = self._headers_base(http, creds, config)
+        if isinstance(hb, Outcome):
+            return hb
+        h, base = hb
+        found: list[PullRow] = []
+        cursor: str | None = None
+        for _ in range(5):
+            query = {"sort_by": "add_time", "sort_direction": "desc", "limit": str(PULL_PAGE)}
+            if cursor:
+                query["cursor"] = cursor
+            a = http.request("GET", f"{base}/v2/persons", headers=h, query=query)
+            if not a.ok:
+                return failed(a)
+            data = dig(a.body, "data")
+            if not isinstance(data, list) or not data:
+                break
+            newer = 0
+            for item in data:
+                row = _pipedrive_row(item)
+                if row is not None and datetime.fromisoformat(row.created_at) >= since:
+                    newer += 1
+                    found.append(row)
+            nxt = dig(a.body, "additional_data", "next_cursor")
+            if newer < len(data) or len(data) < PULL_PAGE or not isinstance(nxt, str) or not nxt:
+                break
+            cursor = nxt
+        found.sort(key=lambda r: (datetime.fromisoformat(r.created_at), r.ext_id))
+        return PullPage(tuple(found[:200]), more=len(found) > 200)
 
     def push(self, http: Http, creds: dict[str, str], config: dict[str, str], mapping: dict[str, str], rec: Record) -> Outcome:
         if not rec.phone and not rec.email:
             return done("skipped")
-        base, h = self._base(config), self._h(creds)
+        hb = self._headers_base(http, creds, config)
+        if isinstance(hb, Outcome):
+            return hb
+        h, base = hb
         fields = mapped_fields(rec, mapping)
         body: dict[str, object] = {}
         if "name" in fields:

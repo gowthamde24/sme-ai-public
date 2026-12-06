@@ -9,6 +9,7 @@ from urllib.parse import quote
 
 from app.crm_push.adapters.base import Adapter, Outcome, Setting, Spec, dig, done, failed
 from app.crm_push.fields import ROW_FIELDS, Record
+from app.crm_push.pasted import airtable_base_id
 from app.crm_push.transport import Http
 
 BASE = "https://api.airtable.com/v0"
@@ -21,7 +22,7 @@ class Airtable(Adapter):
     spec = Spec(
         key="airtable", label="Airtable", kind="key",
         credentials=(Setting("token", "Personal access token", secret=True, help="Airtable: Builder hub, Personal access tokens. Scopes: read and write records, read the base's structure; give it this base."),),
-        settings=(Setting("base_id", "Base id", help="Starts with app. It is in the address of your base.", example="appXXXXXXXXXXXXXX"), Setting("table", "Table name", help="The table the rows go to.", example="Leads")),
+        settings=(Setting("base_id", "Your base", help="Paste the address of your Airtable base (it contains a code that starts with app).", example="appXXXXXXXXXXXXXX"), Setting("table", "Table name", help="The table the rows go to.", example="Leads")),
         targets=tuple((v, v) for v in COLUMNS.values()),
         our_fields=ROW_FIELDS,
         default_mapping=dict(COLUMNS),
@@ -30,6 +31,10 @@ class Airtable(Adapter):
         verify=("records per request (10, from memory; we send one)", "the specific 422 error names"),
         setup_steps=("In Airtable open the Builder hub, Personal access tokens, and make a token.", "Give it: read records, write records, read the base's structure, and add this base.", "Make the columns in your table (the mapping below lists them), then paste the token, the base id and the table name here."),
     )
+
+    def tidy_settings(self, config: dict[str, str]) -> dict[str, str]:
+        base = airtable_base_id(config.get("base_id", ""))   # a pasted address of the base gives its id
+        return {**config, "base_id": base} if base else config
 
     def check(self, creds: dict[str, str], config: dict[str, str]) -> str | None:
         return None if _BASE_ID.fullmatch(config.get("base_id", "")) and _TABLE.fullmatch(config.get("table", "")) else "config"

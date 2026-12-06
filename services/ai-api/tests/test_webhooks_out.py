@@ -17,6 +17,7 @@ import pytest
 
 from app.tenancy.repository import Forbidden
 from app.webhooks_out import signing, ssrf
+from app.webhooks_out.repository import EndpointOff
 from app.webhooks_out.retry import BACKOFF_S, MAX_ATTEMPTS, retry_delay
 from app.webhooks_out.runner import WebhookRunner, body_bytes
 from app.webhooks_out.sender import MAX_BODY, Sender
@@ -208,26 +209,26 @@ class FakeRepo:
             raise Forbidden("42501")
 
     def _show(self, e: dict[str, Any]) -> dict[str, Any]:
-        return {k: e[k] for k in ("id", "url", "events", "send_transcript", "active", "secret_last4", "secret_version", "created_at")} | {"health": {"status": "failing" if e.get("failing") else "ok"}}
+        return {k: e[k] for k in ("id", "url", "events", "send_transcript", "send_phone", "active", "secret_last4", "secret_version", "created_at")} | {"health": {"status": "failing" if e.get("failing") else "ok"}}
 
     def endpoints_list(self, token: str, tenant_id: uuid.UUID) -> list[dict[str, Any]]:
         self._manager(token)
         return [self._show(e) for e in self.endpoints.values() if e["tenant"] == tenant_id]
 
-    def endpoint_create(self, token: str, tenant_id: uuid.UUID, endpoint_id: uuid.UUID, url: str, events: list[str], send_transcript: bool, last4: str) -> dict[str, Any] | None:
+    def endpoint_create(self, token: str, tenant_id: uuid.UUID, endpoint_id: uuid.UUID, url: str, events: list[str], send_transcript: bool, last4: str, send_phone: bool = False) -> dict[str, Any] | None:
         self._manager(token)
         if sum(1 for e in self.endpoints.values() if e["tenant"] == tenant_id) >= 5:
             return None
-        self.endpoints[endpoint_id] = {"id": str(endpoint_id), "tenant": tenant_id, "url": url, "events": events, "send_transcript": send_transcript, "active": True, "secret_last4": last4, "secret_version": 1,
+        self.endpoints[endpoint_id] = {"id": str(endpoint_id), "tenant": tenant_id, "url": url, "events": events, "send_transcript": send_transcript, "send_phone": send_phone, "active": True, "secret_last4": last4, "secret_version": 1,
                                        "created_at": datetime.now(UTC).isoformat()}
         return self._show(self.endpoints[endpoint_id])
 
-    def endpoint_update(self, token: str, tenant_id: uuid.UUID, endpoint_id: uuid.UUID, url: str | None, events: list[str] | None, active: bool | None, send_transcript: bool | None) -> dict[str, Any] | None:
+    def endpoint_update(self, token: str, tenant_id: uuid.UUID, endpoint_id: uuid.UUID, url: str | None, events: list[str] | None, active: bool | None, send_transcript: bool | None, send_phone: bool | None = None) -> dict[str, Any] | None:
         self._manager(token)
         e = self.endpoints.get(endpoint_id)
         if e is None or e["tenant"] != tenant_id:
             return None
-        e.update({k: v for k, v in (("url", url), ("events", events), ("active", active), ("send_transcript", send_transcript)) if v is not None})
+        e.update({k: v for k, v in (("url", url), ("events", events), ("active", active), ("send_transcript", send_transcript), ("send_phone", send_phone)) if v is not None})
         return self._show(e)
 
     def endpoint_rotate(self, token: str, tenant_id: uuid.UUID, endpoint_id: uuid.UUID, last4: str) -> dict[str, Any] | None:
@@ -256,6 +257,17 @@ class FakeRepo:
         self.deliveries.append({"id": did, "tenant_id": str(tenant_id), "endpoint_id": str(endpoint_id), "event": "test.ping", "event_id": str(uuid.uuid4()), "attempts": 0, "created_at": datetime.now(UTC).isoformat(),
                                 "url": e["url"], "secret_version": e["secret_version"], "data": {"message": "This is a test event from Stack19."}, "status": "pending"})
         return {"delivery_id": did}
+
+    def delivery_replay(self, token: str, tenant_id: uuid.UUID, endpoint_id: uuid.UUID, delivery_id: uuid.UUID) -> dict[str, Any] | None:
+        self._manager(token)
+        e = self.endpoints.get(endpoint_id)
+        d = next((x for x in self.deliveries if x["id"] == str(delivery_id) and x["tenant_id"] == str(tenant_id) and x["endpoint_id"] == str(endpoint_id)), None)
+        if e is None or d is None or d["status"] != "dead" or d["event"] == "test.ping":
+            return None
+        if not e["active"]:
+            raise EndpointOff("55000")
+        d["status"], d["attempts"] = "pending", 0
+        return {"id": d["id"], "status": "pending"}
 
     def deliveries_list(self, token: str, tenant_id: uuid.UUID, endpoint_id: uuid.UUID | None, before: datetime | None, before_id: uuid.UUID | None, limit: int) -> list[dict[str, Any]]:
         self._manager(token)
@@ -517,3 +529,59 @@ def test_the_secret_and_the_address_are_never_logged(caplog: pytest.LogCaptureFi
     client.post(f"{BASE}/{made['webhook']['id']}/rotate-secret", headers=auth("a_owner"))
     logged = "\n".join(r.getMessage() for r in caplog.records)
     assert made["secret"] not in logged and "hunter2" not in logged and "whsec_" not in logged
+
+
+# ============================================================================ the phone number and the replay (migrations 997400 and 997500)
+def test_the_phone_number_is_left_out_unless_the_owner_asks_for_it() -> None:
+    client, repo, _ = world()
+    plain = make(client)["webhook"]
+    assert plain["send_phone"] is False
+    asked = make(client, send_phone=True)["webhook"]
+    assert asked["send_phone"] is True
+    changed = client.patch(f"{BASE}/{plain['id']}", json={"send_phone": True}, headers=auth("a_owner"))
+    assert changed.status_code == 200 and changed.json()["webhook"]["send_phone"] is True
+    off = client.patch(f"{BASE}/{plain['id']}", json={"send_phone": False}, headers=auth("a_owner"))
+    assert off.json()["webhook"]["send_phone"] is False
+    assert client.patch(f"{BASE}/{plain['id']}", json={"send_phone": "yes please"}, headers=auth("a_owner")).status_code == 422
+    assert client.patch(f"{BASE}/{plain['id']}", json={"send_phone": True}, headers=auth("a_sales")).status_code == 403
+    assert repo.endpoints[uuid.UUID(plain["id"])]["send_phone"] is False
+
+
+def _dead(repo: FakeRepo, hid: str, event: str = "lead.created") -> str:
+    did = str(uuid.uuid4())
+    repo.deliveries.append({"id": did, "tenant_id": str(TENANT_A.id), "endpoint_id": hid, "event": event, "event_id": str(uuid.uuid4()), "attempts": 6, "created_at": datetime.now(UTC).isoformat(), "status": "dead"})
+    return did
+
+
+def test_an_owner_or_admin_replays_a_dead_delivery_once_more() -> None:
+    client, repo, _ = world()
+    hid = make(client)["webhook"]["id"]
+    did = _dead(repo, hid)
+    for who in ("a_sales", "a_viewer"):
+        assert client.post(f"{BASE}/{hid}/deliveries/{did}/replay", headers=auth(who)).status_code == 403, who
+    got = client.post(f"{BASE}/{hid}/deliveries/{did}/replay", headers=auth("a_admin"))
+    assert got.status_code == 202 and got.json() == {"id": did, "status": "pending"}
+    assert next(d for d in repo.deliveries if d["id"] == did)["status"] == "pending" and repo.deliveries[0]["attempts"] == 0
+    assert client.post(f"{BASE}/{hid}/deliveries/{did}/replay", headers=auth("a_owner")).status_code == 404, "it is no longer dead: nothing to replay"
+
+
+def test_a_replay_of_something_that_is_not_there_or_not_dead_or_a_test_ping_is_404() -> None:
+    client, repo, _ = world()
+    hid = make(client)["webhook"]["id"]
+    ping = _dead(repo, hid, "test.ping")
+    assert client.post(f"{BASE}/{hid}/deliveries/{ping}/replay", headers=auth("a_owner")).status_code == 404
+    assert client.post(f"{BASE}/{hid}/deliveries/{uuid.uuid4()}/replay", headers=auth("a_owner")).status_code == 404
+    assert client.post(f"{BASE}/{hid}/deliveries/not-a-uuid/replay", headers=auth("a_owner")).status_code == 404
+    assert client.post(f"{BASE}/{uuid.uuid4()}/deliveries/{ping}/replay", headers=auth("a_owner")).status_code == 404
+    assert client.post(f"{BASE}/{hid}/deliveries/{ping}/replay").status_code == 401
+
+
+def test_a_switched_off_or_paused_endpoint_says_so_and_replays_after_it_is_switched_on() -> None:
+    client, repo, _ = world()
+    hid = make(client)["webhook"]["id"]
+    did = _dead(repo, hid)
+    client.patch(f"{BASE}/{hid}", json={"active": False}, headers=auth("a_owner"))
+    off = client.post(f"{BASE}/{hid}/deliveries/{did}/replay", headers=auth("a_owner"))
+    assert off.status_code == 409 and off.json()["error"]["code"] == "webhook_off"
+    client.patch(f"{BASE}/{hid}", json={"active": True}, headers=auth("a_owner"))
+    assert client.post(f"{BASE}/{hid}/deliveries/{did}/replay", headers=auth("a_owner")).status_code == 202

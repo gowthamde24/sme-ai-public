@@ -21,6 +21,9 @@ from typing import Any
 ROUTE_WORDS = frozenset(
     {
         "fetch-recent",   # POST /lead-sources/meta/fetch-recent (1 Dec)
+        "forms",   # GET /lead-sources/meta/forms (connectors v2, 5 Dec)
+        "sheets",   # /lead-sources/sheets/share-address and /check (connectors v2, 5 Dec)
+        "share-address",   # GET /lead-sources/sheets/share-address (connectors v2, 5 Dec)
         "text-retention",   # GET|PUT /calls/text-retention (2 Dec)
         "autonomy",   # GET|PUT /assistant/autonomy (3 Dec)
         "check",
@@ -51,6 +54,7 @@ ROUTE_WORDS = frozenset(
         "staff",   # GET /visits/staff, PUT /visits/staff/{id} (14 Nov)
         "practice",   # POST /talk-training/practice (app v4)
         "integrations", "google-calendar", "callback", "sync-now",   # Google Calendar (slice 4)
+        "google-contacts",   # Google Contacts import (connectors v2)
         "calendars", "calendly", "calcom", "outlook",   # calendars in (section D)
         "bookings", "needs-person",   # GET /calendars/bookings/needs-person
         "goodwill-credit", "unmask",   # POST /admin/businesses/{id}/goodwill-credit (14 Nov)
@@ -108,7 +112,7 @@ ROUTE_WORDS = frozenset(
         # 5 Nov 2026 (C1): the developer API (ADR 0121): /api/v1/... and Settings -> Developers
         "api", "developer", "keys",
         # 25 Nov 2026 (C1): outbound webhooks (/developer/webhooks/{id}/rotate-secret, /deliveries)
-        "deliveries", "rotate-secret",
+        "deliveries", "rotate-secret", "replay", "live", "enable", "requests", "read-now",
         # 5 Nov 2026 (C1): guided setups (POST /assistant/setups/{id}/test)
         "setups",
         # 6 Nov 2026 (C1): My AI team v2 (/ai-team/day, /ai-team/{helper}, /ai-team/standup)

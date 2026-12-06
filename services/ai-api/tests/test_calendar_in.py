@@ -779,3 +779,27 @@ def test_the_door_address_is_stored_only_as_a_hash() -> None:
     setup = connect_calcom(w)["setup"]
     path = setup["webhook_url"].rsplit("/", 1)[1]
     assert list(w.repo.hashes) == [hook_hash(path)] and path not in json.dumps(w.repo.rows)
+
+
+def test_outlook_test_it_reads_the_calendar_keeps_the_new_key_and_names_a_closed_reason() -> None:
+    w = World(microsoft=True)
+    assert w.client.post(f"{T}/outlook/test", headers=w.owner()).status_code == 409   # not connected yet
+    cb = w.client.get(outlook_flow(w)[len(BASE):], follow_redirects=False)
+    assert cb.status_code == 303
+    before = w.vault.get(TENANT_A.id, "outlook")
+    r = w.client.post(f"{T}/outlook/test", headers=w.owner())
+    assert r.status_code == 200 and r.json() == {"ok": True, "reason": None}
+    assert "calendar_view" in w.ms.calls  # type: ignore[union-attr]
+    assert w.vault.get(TENANT_A.id, "outlook") is not None and before is not None
+    from app.calendar_in.microsoft import MicrosoftError
+
+    w.ms.fail["calendar_view"] = MicrosoftError("revoked", 400)  # type: ignore[union-attr]
+    assert w.client.post(f"{T}/outlook/test", headers=w.owner()).json() == {"ok": False, "reason": "signin_again"}
+    w.ms.fail["calendar_view"] = MicrosoftError("unavailable", 503)  # type: ignore[union-attr]
+    assert w.client.post(f"{T}/outlook/test", headers=w.owner()).json() == {"ok": False, "reason": "slow"}
+    assert w.client.post(f"{T}/outlook/test", headers=auth("a_viewer")).status_code == 403
+
+
+def test_outlook_test_it_says_needs_setup_without_the_microsoft_app() -> None:
+    w = World(microsoft=False)
+    assert w.client.post(f"{T}/outlook/test", headers=w.owner()).status_code == 409

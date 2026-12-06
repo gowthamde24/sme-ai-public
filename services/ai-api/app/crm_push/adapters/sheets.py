@@ -13,6 +13,7 @@ from urllib.parse import urlsplit
 
 from app.crm_push.adapters.base import Adapter, Outcome, Setting, Spec, dig, done, failed
 from app.crm_push.fields import ROW_FIELDS, Record
+from app.crm_push.sheets_write import SheetWriter
 from app.crm_push.transport import Answer, Http
 from app.webhooks_out import ssrf
 
@@ -62,11 +63,21 @@ class GoogleSheets(Adapter):
         notes=False,
         docs=("https://developers.google.com/apps-script/guides/web", "https://developers.google.com/apps-script/guides/services/quotas", "https://dev.to/googleworkspace/youre-probably-using-curl-wrong-with-your-google-apps-script-web-app-1ed8"),
         verify=("that the script has run when the 302 arrives (add a test row and count)", "the request size limit of a web app (not documented; rows are a few KB)", "the 'Anyone' access label"),
+        shared_credentials=(Setting("sheet_link", "Sheet address", secret=True, help="The address of your Google Sheet, as you see it in the browser.", example="https://docs.google.com/spreadsheets/d/.../edit"),),
+        shared_steps=("Open your Google Sheet and press Share.", "Add the address we show, as an Editor (not Viewer), and untick 'Notify people'.", "Copy the address of the sheet from the browser, paste it here and press Test. No script and no Google sign-in are needed."),
         setup_steps=("Open your Google Sheet, then Extensions, Apps Script.", "Paste the script we show, change the word in the first line, then Deploy, New deployment, Web app: run as Me, access Anyone.", "Copy the web app address and the word here."),
     )
     script = SCRIPT
 
+    def __init__(self, writer: SheetWriter | None = None) -> None:
+        self.writer = writer   # ours: the service account that rows are written with when the shop shares its sheet; None until the owner makes the key
+
+    def shared_address(self) -> str | None:
+        return self.writer.address if self.writer is not None else None
+
     def check(self, creds: dict[str, str], config: dict[str, str]) -> str | None:
+        if "sheet_link" in creds:   # the way without a script: only the address is checked here (no network); the key is looked for when a row is sent
+            return SheetWriter.check_link(creds["sheet_link"].strip())
         url = creds.get("script_url", "").strip()
         try:
             ssrf.check_url(url)
@@ -108,6 +119,8 @@ class GoogleSheets(Adapter):
         return done("appended", first.status) if b.status and 300 <= b.status < 400 else failed(b)
 
     def test(self, http: Http, creds: dict[str, str], config: dict[str, str], mapping: dict[str, str]) -> Outcome:
+        if "sheet_link" in creds:
+            return self.writer.test(http, creds["sheet_link"].strip()) if self.writer is not None else Outcome(False, "no_secret")
         out = self._send(http, creds, {"test": True})
         return done("skipped", out.status) if out.ok else out
 
@@ -115,4 +128,8 @@ class GoogleSheets(Adapter):
         values = {col: rec.value(key) for key in ROW_FIELDS if (col := mapping.get(key)) and rec.value(key)}
         if not values or not any(rec.value(k) for k in ("name", "phone", "email")):
             return done("skipped")
+        if "sheet_link" in creds:
+            if self.writer is None:
+                return Outcome(False, "no_secret")   # the key is not there (yet): tried again, the row is not lost
+            return self.writer.append(http, creds["sheet_link"].strip(), values, mapping.get("ref", ""), rec.event_id)
         return self._send(http, creds, {"values": values, "ref": rec.event_id, "refColumn": mapping.get("ref", ""), "event": rec.event})

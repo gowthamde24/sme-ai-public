@@ -41,6 +41,9 @@ class GoogleCalendarRepository:
     def settings_set(self, token: str, tenant_id: uuid.UUID, write_events: bool, block_busy: bool) -> dict[str, Any]:
         return self._rpc.object(token, "google_calendar_settings_set", {"p_tenant_id": str(tenant_id), "p_write_events": write_events, "p_block_busy": block_busy})
 
+    def choose(self, token: str, tenant_id: uuid.UUID, calendar_id: str, calendar_name: str | None) -> dict[str, Any]:
+        return self._rpc.object(token, "google_calendar_choose", {"p_tenant_id": str(tenant_id), "p_calendar_id": calendar_id, "p_calendar_name": calendar_name})
+
     def sync_now(self, token: str, tenant_id: uuid.UUID) -> dict[str, Any]:
         return self._rpc.object(token, "google_calendar_sync_now", {"p_tenant_id": str(tenant_id)})
 

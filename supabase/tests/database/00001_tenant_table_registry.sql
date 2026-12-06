@@ -621,6 +621,8 @@ insert into tests.tenant_table_registry (table_name, insert_sql, update_set, del
   ('talk_training',
    $$insert into public.talk_training (id, tenant_id, doc, updated_by) values (%2$L, %1$L, '{"address": "plain"}'::jsonb, %5$L) on conflict (tenant_id) do update set id = excluded.id$$,
    'doc = doc', $$delete from public.talk_training where id = %2$L$$, false),
+  -- developer LIVE keys (migrations 20261231997200 and 20261231997300): 'integrations.developer_live_log' (the 12-month processing log: action, purpose, gate result, consent version and a hash of the number, never a name or a number; outside the public schema: RLS forced, no client privileges, no audit trigger because of its volume)
+  -- is classified here by this note; 'integrations.developer_live_leads' (migration 20261231997820: which lead a live key made for which Idempotency-Key, ids only, kept 30 days; same rules) likewise; 'integrations.developer_live_switch' (one row, no tenant) and 'integrations.developer_live_refusals' (counters per key and minute) have no tenant_id of their own; pgTAP 332 and 333 pin all of it
   -- the developer API, D1: 'integrations.developer_api_usage' (a counter per key and minute outside the public schema: no client can reach it, no audit trigger because of its volume, no personal data) is classified here by this note
   -- the developer API, D2 (migration 20261231992100): 'integrations.developer_api_calls', 'integrations.developer_api_campaigns', 'integrations.developer_api_campaign_contacts' and 'integrations.developer_api_activity'
   -- (outside the public schema: RLS forced, no client privileges, no audit trigger because of their volume, no personal data; pgTAP 168 pins this) are classified here by this note
@@ -633,6 +635,9 @@ insert into tests.tenant_table_registry (table_name, insert_sql, update_set, del
      insert into public.developer_sandbox_leads (id, tenant_id, key_id, idem_key, body_sha, name, phone, consent, next_step) select %2$L, %1$L, k.id, 'idem', repeat('a', 64), 'Generic lead', '+919800000001', '{"given": true}'::jsonb, 'none' from k$$,
    'status = status', $$delete from public.developer_sandbox_leads where id = %2$L$$, true),
   -- outbound webhooks (migration 20261231992000): written only by webhook_endpoint_* (Owner or Admin) and, for the log, by the queueing triggers and the worker's webhook_delivery_record
+  ('developer_live_access',
+   $$insert into public.developer_live_access (tenant_id) values (%1$L) on conflict (tenant_id) do nothing$$,
+   'status = status', $$delete from public.developer_live_access where tenant_id = %1$L$$, false),
   ('webhook_endpoints',
    $$insert into public.webhook_endpoints (id, tenant_id, url, events, secret_last4, created_by) values (%2$L, %1$L, 'https://hooks.example.com/generic', array['lead.created'], 'wxyz', %5$L)$$,
    'active = active', $$delete from public.webhook_endpoints where id = %2$L$$, true),
@@ -1108,6 +1113,8 @@ select t, r, s, i, u, d from (values
   ('commerce_checkouts', 'sales', false, false, false, false), ('commerce_checkouts', 'viewer', false, false, false, false),
   ('developer_sandbox_leads', 'owner', true, false, false, false), ('developer_sandbox_leads', 'admin', true, false, false, false),
   ('developer_sandbox_leads', 'sales', false, false, false, false), ('developer_sandbox_leads', 'viewer', false, false, false, false),
+  ('developer_live_access', 'owner', true, false, false, false), ('developer_live_access', 'admin', true, false, false, false),
+  ('developer_live_access', 'sales', false, false, false, false), ('developer_live_access', 'viewer', false, false, false, false),
   ('webhook_endpoints', 'owner', true, false, false, false), ('webhook_endpoints', 'admin', true, false, false, false),
   ('webhook_endpoints', 'sales', false, false, false, false), ('webhook_endpoints', 'viewer', false, false, false, false),
   ('webhook_deliveries', 'owner', true, false, false, false), ('webhook_deliveries', 'admin', true, false, false, false),

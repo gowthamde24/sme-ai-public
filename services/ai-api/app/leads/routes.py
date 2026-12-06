@@ -28,6 +28,7 @@ from app.leads.models import (
     LeadLabelCreate,
     LeadLabelOut,
     ReviewQueueLeadOut,
+    without_live_sources,
 )
 from app.leads.review import score_inputs
 from app.suppression import service as suppression
@@ -123,7 +124,7 @@ def preview_lead_import(
     ctx: SalesPlus,
     runtime: RuntimeDep,
 ) -> ImportBatchReport:
-    rows = [r.model_dump(exclude_none=True) for r in payload.rows]
+    rows = without_live_sources([r.model_dump(exclude_none=True) for r in payload.rows])
     return runtime.leads.import_leads(
         ctx.principal.token,
         ctx.tenant.id,
@@ -132,6 +133,23 @@ def preview_lead_import(
         dry_run=True,
         label=payload.label,
     )
+
+
+def _with_keys(runtime: Runtime, rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Copies of the rows with `contact_keys` (and `contact_also`) added when the key ring exists.
+
+    No ring, or nothing to key: the rows as they are (the person is keyed afterwards, as before)."""
+    ring = runtime.key_ring
+    if ring is None or runtime.suppression is None:
+        return rows
+    out: list[dict[str, Any]] = []
+    for row in rows:
+        keys, also = ring.keys_of(row.get("contact_email"), row.get("contact_phone"))
+        if ring.has_keys(keys):
+            out.append({**row, "contact_keys": keys, "contact_also": also})
+        else:
+            out.append(row)
+    return out
 
 
 def commit_import_batch(
@@ -149,8 +167,13 @@ def commit_import_batch(
     failure while keying never fails the import. Shared by `POST /leads/import` and the
     spreadsheet import (job BI).
     """
+    # a list never counts as a live enquiry (import audit, 5 Dec 2026)
+    rows = without_live_sources(rows)
+    # the person's "do not contact" keys travel WITH the row: the database records them in the same
+    # step that creates the person (migration 997800)
+    sent = _with_keys(runtime, rows)
     report = runtime.leads.import_leads(
-        token, tenant_id, batch_id, rows, dry_run=False, label=label
+        token, tenant_id, batch_id, sent, dry_run=False, label=label
     )
     if not report.replayed:
         for outcome in report.rows:
@@ -169,6 +192,19 @@ def commit_import_batch(
                     row.get("contact_phone"),
                 )
     return report
+
+
+@router.post("/leads/import/{batch_id}/undo")
+def undo_lead_import(batch_id: str, ctx: AdminPlus, runtime: RuntimeDep) -> dict[str, Any]:
+    """Undo an import made with POST /leads/import (Owner or Admin).
+
+    The people it CREATED that nobody has worked on since are archived; the rest stays (counted).
+    A second call changes nothing."""
+    try:
+        batch = uuid.UUID(batch_id)
+    except ValueError:
+        raise not_found() from None
+    return runtime.leads.import_batches_undo(ctx.principal.token, ctx.tenant.id, [batch])
 
 
 @router.post("/leads/import", response_model=ImportBatchReport, status_code=201)
