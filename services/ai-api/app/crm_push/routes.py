@@ -19,7 +19,7 @@ import logging
 import re
 import uuid
 from datetime import datetime
-from typing import Annotated, Any
+from typing import Annotated, Any, Literal
 
 from fastapi import APIRouter, Depends, Query, Request
 from fastapi.responses import RedirectResponse
@@ -29,6 +29,7 @@ from app.auth.deps import Runtime, TenantContext, get_runtime, require_tenant_ro
 from app.connectors_overview.mapping import crm_reason
 from app.crm_push.fields import EVENTS, clean_mapping
 from app.crm_push.oauth_connect import my_domain_variant
+from app.crm_push.pull_repository import PullNotAllowed, PullWait
 from app.crm_push.registry import EVENT_WORDS, describe
 from app.crm_push.service import CrmPush, read_creds, save_rotated, secret_name
 from app.errors import ApiError, not_found
@@ -146,6 +147,7 @@ def connect_start(type_: str, ctx: Manager, runtime: RuntimeDep, body: StartIn |
 class PullIn(_Strict):
     on: StrictBool
     back_days: int = Field(default=0, ge=0, le=30)   # the shop's own tick 'also the last N days'; 0 = from now on
+    every_min: Literal[1, 5, 15, 60] | None = None   # how often to read; none = keep. 1 ('Fast') only where we allowed it; changing it while on keeps the start and the cursor
 
 
 @router.patch("/{type_}/pull")
@@ -155,9 +157,30 @@ def set_pull(type_: str, body: PullIn, ctx: Manager, runtime: RuntimeDep) -> dic
     adapter = _adapter(service, type_)
     if service.pull_repo is None or not adapter.can_pull:
         raise not_found()
-    got = service.pull_repo.pull_set(ctx.principal.token, ctx.tenant.id, type_, body.on, body.back_days)
+    try:
+        got = service.pull_repo.pull_set(ctx.principal.token, ctx.tenant.id, type_, body.on, body.back_days, body.every_min)
+    except PullNotAllowed:
+        raise ApiError(409, "pull_fast_not_allowed", "Reading every minute is not switched on for your workspace. Choose 5, 15 or 60 minutes, or ask us.") from None
     if got is None:
         raise not_found()   # no connection of that tool yet
+    return {"connection": got}
+
+
+@router.post("/{type_}/pull/read-now")
+def pull_read_now(type_: str, ctx: Manager, runtime: RuntimeDep) -> dict[str, Any]:
+    """'Read now': Owner or Admin (no second factor: it only reads). The next worker tick reads this connection. One press a minute. 404 unless CRM_PULL=on and a connection of the tool exists."""
+    service = _service(runtime)
+    adapter = _adapter(service, type_)
+    if service.pull_repo is None or not adapter.can_pull:
+        raise not_found()
+    try:
+        got = service.pull_repo.pull_read_now(ctx.principal.token, ctx.tenant.id, type_)
+    except PullNotAllowed:
+        raise ApiError(409, "pull_off", "Bringing in new leads is switched off for this tool. Switch it on first.") from None
+    except PullWait:
+        raise ApiError(429, "pull_read_now_wait", "A read was just asked for. Try again in a minute.", retry_after=60) from None
+    if got is None:
+        raise not_found()
     return {"connection": got}
 
 

@@ -5292,6 +5292,42 @@
       "extras": []
     },
     {
+      "code": "pull_fast_not_allowed",
+      "statuses": [
+        409
+      ],
+      "areas": [
+        "crm_push"
+      ],
+      "default_message": "Reading every minute is not switched on for your workspace. Choose 5, 15 or 60 minutes, or ask us.",
+      "wait": false,
+      "extras": []
+    },
+    {
+      "code": "pull_off",
+      "statuses": [
+        409
+      ],
+      "areas": [
+        "crm_push"
+      ],
+      "default_message": "Bringing in new leads is switched off for this tool. Switch it on first.",
+      "wait": false,
+      "extras": []
+    },
+    {
+      "code": "pull_read_now_wait",
+      "statuses": [
+        429
+      ],
+      "areas": [
+        "crm_push"
+      ],
+      "default_message": "A read was just asked for. Try again in a minute.",
+      "wait": true,
+      "extras": []
+    },
+    {
       "code": "purchase_id_used",
       "statuses": [
         409

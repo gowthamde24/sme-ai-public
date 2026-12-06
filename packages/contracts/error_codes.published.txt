@@ -423,6 +423,9 @@ proof_incomplete
 prospect_no_ai_call
 prospect_state
 provider_unreachable
+pull_fast_not_allowed
+pull_off
+pull_read_now_wait
 purchase_id_used
 quantity_exceeds_order
 quote_computation_failed

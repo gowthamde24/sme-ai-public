@@ -12,7 +12,7 @@ Every refusal has one body: `{"error": {"code", "message", "retry_after", "reque
 - Extras are optional and differ by code. The common ones: `reason` (a closed word), `until` (a time), `fields` (the NAMES of the refused fields). Some codes carry others (the Extras column lists the keys per code). They do not repeat what the person submitted. **A client must treat every extra field as optional and ignore one it does not know.**
 - A code the web does not know yet: show `message` (the server's English sentence) or the generic "Something went wrong", plus `request_id`.
 
-## Codes (588)
+## Codes (591)
 
 | Code | Status | Area | Wait | Extras | Sentence the server sends today |
 |---|---|---|---|---|---|
@@ -441,6 +441,9 @@ Every refusal has one body: `{"error": {"code", "message", "retry_after", "reque
 | `prospect_no_ai_call` | 409 | lead_finder |  |  | Prospects are not called by the assistant. You can call them yourself from your phone or plan a visit. |
 | `prospect_state` | 409 | lead_finder, main |  |  | That is not possible in the state it is in now. |
 | `provider_unreachable` | 502 | lead_sources |  |  | The test lead did not arrive. Try again in a minute. |
+| `pull_fast_not_allowed` | 409 | crm_push |  |  | Reading every minute is not switched on for your workspace. Choose 5, 15 or 60 minutes, or ask us. |
+| `pull_off` | 409 | crm_push |  |  | Bringing in new leads is switched off for this tool. Switch it on first. |
+| `pull_read_now_wait` | 429 | crm_push | yes |  | A read was just asked for. Try again in a minute. |
 | `purchase_id_used` | 409 | main |  |  | That purchase number was already used for a different pack. |
 | `quantity_exceeds_order` | 409 | main |  |  | That is more than the order holds, counting the other trips. |
 | `quote_computation_failed` | 502 | quotes |  |  | The quote engine answered something unexpected. |

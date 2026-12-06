@@ -12,6 +12,7 @@ from typing import Any
 
 from app.crm_push.adapters.base import Outcome, PullPage
 from app.crm_push.adapters.oauth import ZohoCrm
+from app.crm_push.pull_repository import PullNotAllowed, PullWait
 from app.crm_push.puller import CrmPullRunner
 from app.crm_push.registry import build_registry, describe
 from app.crm_push.service import CrmPush, secret_name
@@ -98,11 +99,30 @@ class PullRepo:
         self.applied: list[tuple[str, list[dict[str, Any]], datetime]] = []
         self.failed: list[tuple[str, str]] = []
         self.status = "ok"
+        self.fast_ok = False
+        self.pulling = True
+        self.pressed = False
+        self.sets: list[tuple[bool, int, int | None]] = []
 
-    def pull_set(self, token: str, tenant_id: uuid.UUID, type_: str, on: bool, back_days: int) -> dict[str, Any] | None:
+    def pull_set(self, token: str, tenant_id: uuid.UUID, type_: str, on: bool, back_days: int, every_min: int | None = None) -> dict[str, Any] | None:
         if _uid(token) not in ("a_owner", "a_admin"):
             raise Forbidden("42501")
-        return None if type_ != "zoho_crm" else {"type": type_, "pull": {"on": on, "back_days": back_days}}
+        if every_min == 1 and not self.fast_ok:
+            raise PullNotAllowed("55000")
+        self.sets.append((on, back_days, every_min))
+        return None if type_ != "zoho_crm" else {"type": type_, "pull": {"on": on, "back_days": back_days, "every_min": every_min or 5}}
+
+    def pull_read_now(self, token: str, tenant_id: uuid.UUID, type_: str) -> dict[str, Any] | None:
+        if _uid(token) not in ("a_owner", "a_admin"):
+            raise Forbidden("42501")
+        if type_ != "zoho_crm":
+            return None
+        if not self.pulling:
+            raise PullNotAllowed("55000")
+        if self.pressed:
+            raise PullWait("54000")
+        self.pressed = True
+        return {"type": type_, "pull": {"on": True, "read_now_at": "2026-12-06T10:00:00Z"}}
 
     def pull_due(self, worker: str, limit: int) -> list[dict[str, Any]]:
         return list(self.due)
@@ -179,7 +199,7 @@ def pull_world(on: bool = True) -> tuple[Any, PullRepo]:
 def test_the_owner_switches_it_on_and_off_and_others_and_unsupported_tools_cannot() -> None:
     client, repo = pull_world()
     got = client.patch(f"{BASE}/zoho_crm/pull", json={"on": True, "back_days": 7}, headers=auth("a_owner"))
-    assert got.status_code == 200 and got.json()["connection"]["pull"] == {"on": True, "back_days": 7}
+    assert got.status_code == 200 and got.json()["connection"]["pull"] == {"on": True, "back_days": 7, "every_min": 5}
     assert client.patch(f"{BASE}/zoho_crm/pull", json={"on": False}, headers=auth("a_admin")).json()["connection"]["pull"]["on"] is False
     for who in ("a_sales", "a_viewer"):
         assert client.patch(f"{BASE}/zoho_crm/pull", json={"on": True}, headers=auth(who)).status_code == 403, who
@@ -197,3 +217,37 @@ def test_off_means_not_there_and_the_card_offers_the_toggle_only_when_it_is_on()
     cards = {c["type"]: c for c in on.get(BASE, headers=auth("a_owner")).json()["items"]}
     assert cards["zoho_crm"]["can_pull"] is True and "can_pull" not in cards["kylas"] and "can_pull" not in cards["hubspot"]
     assert describe(build_registry()["zoho_crm"], None, pull=True)["can_pull"] is True and "can_pull" not in describe(build_registry()["zoho_crm"], None)
+
+
+def test_the_interval_is_a_closed_choice_and_one_minute_needs_our_allowance() -> None:
+    client, repo = pull_world()
+    for minutes in (5, 15, 60):
+        got = client.patch(f"{BASE}/zoho_crm/pull", json={"on": True, "every_min": minutes}, headers=auth("a_owner"))
+        assert got.status_code == 200 and got.json()["connection"]["pull"]["every_min"] == minutes
+    assert repo.sets[-1] == (True, 0, 60)
+    for bad in (0, 2, 7, 120, "5", 5.5):
+        assert client.patch(f"{BASE}/zoho_crm/pull", json={"on": True, "every_min": bad}, headers=auth("a_owner")).status_code == 422, bad
+    refused = client.patch(f"{BASE}/zoho_crm/pull", json={"on": True, "every_min": 1}, headers=auth("a_owner"))
+    assert refused.status_code == 409 and refused.json()["error"]["code"] == "pull_fast_not_allowed"
+    repo.fast_ok = True
+    assert client.patch(f"{BASE}/zoho_crm/pull", json={"on": True, "every_min": 1}, headers=auth("a_owner")).json()["connection"]["pull"]["every_min"] == 1
+
+
+def test_read_now_is_for_owner_and_admin_once_a_minute_and_only_while_pulling_is_on() -> None:
+    client, repo = pull_world()
+    url = f"{BASE}/zoho_crm/pull/read-now"
+    for who in ("a_sales", "a_viewer"):
+        assert client.post(url, headers=auth(who)).status_code == 403, who
+    assert client.post(url).status_code == 401
+    assert client.post(f"{BASE}/kylas/pull/read-now", headers=auth("a_owner")).status_code == 404, "a tool we cannot read"
+    assert client.post(f"{BASE}/hubspot/pull/read-now", headers=auth("a_owner")).status_code == 404, "no connection of that tool"
+    repo.pulling = False
+    off = client.post(url, headers=auth("a_owner"))
+    assert off.status_code == 409 and off.json()["error"]["code"] == "pull_off"
+    repo.pulling = True
+    first = client.post(url, headers=auth("a_admin"))
+    assert first.status_code == 200 and first.json()["connection"]["pull"]["read_now_at"]
+    again = client.post(url, headers=auth("a_owner"))
+    assert again.status_code == 429 and again.json()["error"]["code"] == "pull_read_now_wait" and again.headers.get("Retry-After") == "60"
+    off_tool, _ = pull_world(on=False)
+    assert off_tool.post(url, headers=auth("a_owner")).status_code == 404, "CRM_PULL off: the route does not exist"
