@@ -8,10 +8,13 @@ import html
 import re
 import time
 from collections.abc import Callable
+from datetime import datetime
 
 from app.crm_push.adapters.base import (
     Adapter,
     Outcome,
+    PullPage,
+    PullRow,
     Setting,
     Spec,
     default_note_mapping,
@@ -29,7 +32,33 @@ _DOMAIN = re.compile(r"[a-z0-9][a-z0-9-]{0,60}")
 _PLAIN = frozenset({"name", "phone", "email"})   # the person's own fields; anything else a business maps is a custom field (its key from Pipedrive)
 
 
+
+PULL_PAGE = 100   # Pipedrive v2 list page; at most five pages (500 newest people) are looked at in one read
+
+
+def _first_value(items: object) -> str | None:
+    """The primary entry of a Pipedrive `phones` / `emails` list, else the first one that has a value."""
+    if not isinstance(items, list):
+        return None
+    entries = [e for e in items if isinstance(e, dict) and isinstance(e.get("value"), str) and e["value"].strip()]
+    chosen = next((e for e in entries if e.get("primary") is True), entries[0] if entries else None)
+    return str(chosen["value"]).strip() if chosen else None
+
+
+def _pipedrive_row(item: object) -> PullRow | None:
+    ext, created = dig(item, "id"), dig(item, "add_time")
+    if not isinstance(ext, str | int) or isinstance(ext, bool) or not isinstance(created, str):
+        return None
+    try:
+        datetime.fromisoformat(created)
+    except ValueError:
+        return None
+    email = _first_value(dig(item, "emails"))
+    name = dig(item, "name")
+    return PullRow(str(ext), (name.strip() if isinstance(name, str) and name.strip() else email or "Person")[:200], _first_value(dig(item, "phones")), email, created)
+
 class Pipedrive(Adapter):
+    can_pull = True   # new people can be brought in FROM Pipedrive (docs/contracts/crm-push.md, lead pull)
     oauth_variants: tuple[str, ...] = ()
     spec = Spec(
         key="pipedrive", label="Pipedrive", kind="key",
@@ -83,6 +112,38 @@ class Pipedrive(Adapter):
             return hb
         a = http.request("GET", f"{hb[1]}/v1/users/me", headers=hb[0])
         return done("skipped", a.status) if a.ok else failed(a)
+
+    def pull(self, http: Http, creds: dict[str, str], config: dict[str, str], since: datetime) -> PullPage | Outcome:
+        """The people ADDED in Pipedrive at or after `since`, oldest first, at most 200. The v2 list has no "added since" filter, so it is read newest first (by add_time, 100 a page) and stops at the first page that
+        reaches back before `since`, or after five pages. Needs only the persons READ permission the Test already uses; the person's own phone and e-mail only (the primary one, else the first)."""
+        hb = self._headers_base(http, creds, config)
+        if isinstance(hb, Outcome):
+            return hb
+        h, base = hb
+        found: list[PullRow] = []
+        cursor: str | None = None
+        for _ in range(5):
+            query = {"sort_by": "add_time", "sort_direction": "desc", "limit": str(PULL_PAGE)}
+            if cursor:
+                query["cursor"] = cursor
+            a = http.request("GET", f"{base}/v2/persons", headers=h, query=query)
+            if not a.ok:
+                return failed(a)
+            data = dig(a.body, "data")
+            if not isinstance(data, list) or not data:
+                break
+            newer = 0
+            for item in data:
+                row = _pipedrive_row(item)
+                if row is not None and datetime.fromisoformat(row.created_at) >= since:
+                    newer += 1
+                    found.append(row)
+            nxt = dig(a.body, "additional_data", "next_cursor")
+            if newer < len(data) or len(data) < PULL_PAGE or not isinstance(nxt, str) or not nxt:
+                break
+            cursor = nxt
+        found.sort(key=lambda r: (datetime.fromisoformat(r.created_at), r.ext_id))
+        return PullPage(tuple(found[:200]), more=len(found) > 200)
 
     def push(self, http: Http, creds: dict[str, str], config: dict[str, str], mapping: dict[str, str], rec: Record) -> Outcome:
         if not rec.phone and not rec.email:

@@ -13,6 +13,7 @@ from typing import Any
 from app.crm_push.adapters.base import Outcome, PullPage
 from app.crm_push.adapters.hubspot import HubSpot
 from app.crm_push.adapters.oauth import ZohoCrm
+from app.crm_push.adapters.pipedrive import Pipedrive
 from app.crm_push.pull_repository import PullNotAllowed, PullWait
 from app.crm_push.puller import CrmPullRunner
 from app.crm_push.registry import build_registry, describe
@@ -90,7 +91,7 @@ def test_zoho_read_an_empty_module_a_bad_row_and_failures() -> None:
         out = adapter().pull(zoho_http([Answer(status=status)]), creds(), {}, SINCE)
         assert isinstance(out, Outcome) and out.word == word, status
     assert isinstance(ZohoCrm().pull(FakeHttp(), creds(), {}, SINCE), Outcome), "without our client nothing is asked"
-    assert ZohoCrm.can_pull is True and not any(a.can_pull for k, a in build_registry().items() if k not in ("zoho_crm", "hubspot"))
+    assert ZohoCrm.can_pull is True and not any(a.can_pull for k, a in build_registry().items() if k not in ("zoho_crm", "hubspot", "pipedrive"))
 
 
 # ============================================================================ the worker's pass
@@ -216,7 +217,7 @@ def test_off_means_not_there_and_the_card_offers_the_toggle_only_when_it_is_on()
     assert "can_pull" not in cards["zoho_crm"]
     on, _ = pull_world()
     cards = {c["type"]: c for c in on.get(BASE, headers=auth("a_owner")).json()["items"]}
-    assert cards["zoho_crm"]["can_pull"] is True and cards["hubspot"]["can_pull"] is True and "can_pull" not in cards["kylas"] and "can_pull" not in cards["pipedrive"]
+    assert cards["zoho_crm"]["can_pull"] is True and cards["hubspot"]["can_pull"] is True and cards["pipedrive"]["can_pull"] is True and "can_pull" not in cards["kylas"]
     assert describe(build_registry()["zoho_crm"], None, pull=True)["can_pull"] is True and "can_pull" not in describe(build_registry()["zoho_crm"], None)
 
 
@@ -314,3 +315,72 @@ def test_hubspot_read_empty_failures_and_the_sign_in_way() -> None:
     page = signed.pull(http, {"refresh_token": "rt-" + uuid.uuid4().hex, "hub_id": "1"}, {}, SINCE)
     assert isinstance(page, PullPage) and [r.ext_id for r in page.rows] == ["907"]
     assert http.seen("contacts/search")[0]["headers"]["Authorization"] == "Bearer AT", "the sign-in way refreshes first, then reads"
+
+
+# ============================================================================ Pipedrive: people added since the cursor
+PD_CREDS = {"api_token": "tok-" + uuid.uuid4().hex}
+PD_CONFIG = {"domain": "acme"}
+
+
+def person(i: int, at: str, **over: Any) -> dict[str, Any]:
+    return {"id": 700 + i, "name": f"Person {i}", "add_time": at, "phones": [{"value": f"+91980002{i:04d}", "primary": True, "label": "mobile"}], "emails": [], **over}
+
+
+def pipedrive_http(pages: list[Any]) -> FakeHttp:
+    def listing(call: dict[str, Any]) -> Answer:
+        cur = call["query"].get("cursor")
+        i = int(cur) if cur else 0
+        body = pages[i] if i < len(pages) else []
+        extra = {"next_cursor": str(i + 1)} if i + 1 < len(pages) else {}
+        return body if isinstance(body, Answer) else ok({"data": body, "additional_data": extra})
+
+    return FakeHttp((r"GET https://acme\.pipedrive\.com/api/v2/persons$", listing))
+
+
+def test_pipedrive_read_keeps_people_added_at_or_after_the_cursor_oldest_first() -> None:
+    data = [person(3, "2026-12-05T12:30:00Z"), person(2, "2026-12-05T10:00:00Z"), person(1, "2026-12-05T09:59:59Z")]
+    http = pipedrive_http([data])
+    page = Pipedrive().pull(http, PD_CREDS, PD_CONFIG, SINCE)
+    assert isinstance(page, PullPage) and [r.ext_id for r in page.rows] == ["702", "703"], "the boundary moment is read again on purpose; the older person is not"
+    q = http.calls[0]["query"]
+    assert q["sort_by"] == "add_time" and q["sort_direction"] == "desc" and q["limit"] == "100"
+    assert all(c["method"] == "GET" for c in http.calls), "a read: no write"
+
+
+def test_pipedrive_read_takes_the_primary_phone_and_email_and_names_a_person_without_a_name() -> None:
+    rich = person(4, "2026-12-05T13:00:00Z", name="  ", phones=[{"value": "+919800000001", "primary": False}, {"value": " +919800000002 ", "primary": True}], emails=[{"value": " a@b.in ", "primary": True}])
+    plain = person(5, "2026-12-05T13:01:00Z", phones=[], emails=[{"value": "", "primary": True}, {"value": "c@d.in"}])
+    bad = [{"id": None, "add_time": "2026-12-05T13:02:00Z"}, {"id": 9, "add_time": "later"}, {"id": 10}]
+    page = Pipedrive().pull(pipedrive_http([[rich, plain, *bad]]), PD_CREDS, PD_CONFIG, SINCE)
+    assert isinstance(page, PullPage) and [r.ext_id for r in page.rows] == ["704", "705"]
+    a, b = page.rows
+    assert (a.name, a.phone, a.email) == ("a@b.in", "+919800000002", "a@b.in") and (b.name, b.phone, b.email) == ("Person 5", None, "c@d.in")
+
+
+def test_pipedrive_read_goes_on_only_while_a_full_page_is_all_new_and_stops_at_five_pages() -> None:
+    def full(page: int, old: bool = False) -> list[dict[str, Any]]:
+        base = SINCE - timedelta(hours=1) if old else SINCE + timedelta(hours=10 - page)
+        return [person(page * 1000 + j, (base + timedelta(seconds=200 - j)).isoformat().replace("+00:00", "Z")) for j in range(100)]
+
+    http = pipedrive_http([full(1), full(2), full(3), full(4), full(5), full(6)])
+    page = Pipedrive().pull(http, PD_CREDS, PD_CONFIG, SINCE)
+    assert isinstance(page, PullPage) and len(http.calls) == 5 and len(page.rows) == 200 and page.more is True
+    reaches_back = pipedrive_http([full(1), full(2, old=True), full(3)])
+    two = Pipedrive().pull(reaches_back, PD_CREDS, PD_CONFIG, SINCE)
+    assert isinstance(two, PullPage) and len(reaches_back.calls) == 2, "the second page reaches back before the cursor: no third call"
+    assert all(datetime.fromisoformat(r.created_at) >= SINCE for r in two.rows)
+
+
+def test_pipedrive_read_empty_failures_and_the_sign_in_way() -> None:
+    empty = Pipedrive().pull(pipedrive_http([[]]), PD_CREDS, PD_CONFIG, SINCE)
+    assert isinstance(empty, PullPage) and empty.rows == ()
+    for status, word in ((401, "auth"), (403, "auth"), (429, "rate_limited"), (500, "server")):
+        out = Pipedrive().pull(pipedrive_http([Answer(status=status)]), PD_CREDS, PD_CONFIG, SINCE)
+        assert isinstance(out, Outcome) and out.word == word, status
+    assert Pipedrive.can_pull is True
+    signed = Pipedrive("cid", "csecret", clock=lambda: 5.0)
+    http = FakeHttp((r"POST https://oauth\.pipedrive\.com/oauth/token", ok({"access_token": "AT", "expires_in": 3600, "api_domain": "https://acme.pipedrive.com"})),
+                    (r"GET https://acme\.pipedrive\.com/api/v2/persons", ok({"data": [person(8, "2026-12-05T14:00:00Z")]})))
+    page = signed.pull(http, {"refresh_token": "rt-" + uuid.uuid4().hex, "api_domain": "https://acme.pipedrive.com"}, {}, SINCE)
+    assert isinstance(page, PullPage) and [r.ext_id for r in page.rows] == ["708"]
+    assert http.seen("api/v2/persons")[0]["headers"]["Authorization"] == "Bearer AT", "the sign-in way refreshes first, then reads"
