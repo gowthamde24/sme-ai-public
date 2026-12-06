@@ -33,6 +33,8 @@ export type FrameData = {
   settingsOpen?: boolean;
   /** JOBS is on (the one design system: round ticks, solid status chips, the branded loading; jobs on Today). Absent = off. */
   jobs?: boolean;
+  /** CONNECT_V2_SCREENS is on: the side row "Connectors" and its first tab are ONE page, "Connect your tools". Absent = off. */
+  connect?: boolean;
   /** The rupee balance for the menu's business card ("₹1,550"), or null when it is not known. Only with `ds`. Never "credits". */
   balance?: { text: string; low: boolean; minutes: number | null } | null;
   /** The assistant's state for the menu's "My assistant" badge (Not live / In training / Live), or null when it is not known. Only with `ds`. */

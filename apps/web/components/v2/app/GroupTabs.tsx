@@ -33,17 +33,17 @@ export function GroupTabs({ memberships, labels: given_labels, frame: given }: {
   if (!current || !active) return null;
   // design system v6 (owner, 13 Nov 2026): ONE row of tabs at most, made of the pages of the side-menu row the page belongs to; a single page draws none
   if (frame.ds) {
-    const groups = menuGroupsV6(current.role, frame.pack);
+    const groups = menuGroupsV6(current.role, frame.pack, frame.connect === true);
     const rowId = activeV6Id(groups, path, tab);
     if (frame.settingsOpen && rowId === "v6-settings") return null; // Settings is one page of sections (owner, 25 Nov): no Settings | Team row
     const item = groups.flatMap((g) => g.items).find((i) => i.id === rowId);
-    const pages = item ? v6PagesOf(item).filter((p) => p.id !== "live") : [];
+    const pages = item ? v6PagesOf(item).filter((p) => p.id !== "live" && !(frame.connect === true && p.id === "connectors")) : [];
     // Today draws no tab row (the menu already has My assistant): the band comes first (the final Today design)
     // Reports draws none on its own page (owner, 13 Nov 2026: one tab row at most): it has the period row (the other two report pages are links at its foot). My assistant draws its ONE row everywhere (Overview | Train how it talks | Office; owner, 18 Nov 2026)
     if (pages.length < 2 || rowId === "v6-today" || (rowId === "v6-reports" && active.item.id === "report")) return null;
     const { shown, more } = splitTabs(rowId, pages, active.item.id);
     // My assistant row (owner, 18 Nov): the page and the menu say "My assistant", so its first tab says "Overview" (no two tabs, or a tab and the menu, with one name)
-    const tabWord = (t: { id: string; label: string }): string => (rowId === "v6-myassistant" && t.id === "myassistant" ? word(labels, "nav.tab.overview", "Overview") : word(labels, `nav.item.${t.id}`, t.label));
+    const tabWord = (t: { id: string; label: string }): string => (rowId === "v6-myassistant" && t.id === "myassistant" ? word(labels, "nav.tab.overview", "Overview") : frame.connect === true && t.id === "lead-sources" ? word(labels, "nav.tab.connect", "Connect your tools") : word(labels, `nav.item.${t.id}`, t.label));
     const tabItems = shown.map((t) => ({ key: t.id, label: tabWord(t), href: hrefOf(t, current.id), current: t.id === active.item.id }));
     return (
       <div data-frame="group-tabs" data-tabs="v6" className="mx-auto w-full max-w-[1200px] space-y-1 px-4 md:px-8 print:hidden">

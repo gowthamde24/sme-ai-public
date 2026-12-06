@@ -452,14 +452,19 @@ export const MENU_V6: readonly { id: MenuGroupId; label: string; rows: readonly 
 ];
 export type V6Item = MenuRow & { members: readonly string[]; status?: "assistant" };
 export type V6Group = { id: MenuGroupId; label: string; items: V6Item[] };
-export function menuGroupsV6(role: Role, view?: PackFrame | null): V6Group[] {
+/**
+ * With CONNECT_V2_SCREENS the row "Connectors" opens the ONE new page "Connect your tools" (the address /lead-sources): it comes first, the old Connectors page (which only redirects there, and stays reachable at ?classic=1) is still a member so the row stays lit, but it is no tab
+ * (GroupTabs leaves it out). Without the flag nothing changes.
+ */
+const CONNECT_PAGES = ["lead-sources", "connectors", "integrations", "developers"] as const;
+export function menuGroupsV6(role: Role, view?: PackFrame | null, connect = false): V6Group[] {
   const pages = PAGES();
   return MENU_V6.flatMap((g): V6Group[] => {
     const items = g.rows.flatMap((r): V6Item[] => {
       const features = view?.features ?? [];
       if ((r.onlyWith && !features.includes(r.onlyWith)) || (r.hiddenWith && features.includes(r.hiddenWith))) return [];
       const gone: readonly string[] = r.withoutWhen && features.includes(r.withoutWhen.feature) ? r.withoutWhen.pages : [];
-      const mine = r.pages.filter((id) => !gone.includes(id)).flatMap((id) => pages.filter((p) => p.id === id)).filter((p) => p.roles.includes(role) && offered(p, view)).map((p) => (p.pathIf && view?.modules.includes(p.pathIf.module) ? { ...p, path: p.pathIf.path } : p));
+      const mine = (connect && r.id === "v6-connectors" ? CONNECT_PAGES : r.pages).filter((id) => !gone.includes(id)).flatMap((id) => pages.filter((p) => p.id === id)).filter((p) => p.roles.includes(role) && offered(p, view)).map((p) => (p.pathIf && view?.modules.includes(p.pathIf.module) ? { ...p, path: p.pathIf.path } : p));
       const first = mine[0];
       if (!first) return [];
       return [

@@ -123,3 +123,18 @@ describe("Settings without the Settings | Team row (SETTINGS_OPEN)", () => {
     expect(team.container.querySelector('[data-tabs="v6"]')).toBeNull();
   });
 });
+
+describe("the Connectors row's tabs (CONNECT_V2_SCREENS)", () => {
+  const pack = { modules: ["enquiries", "inbox", "reports", "lead_finder", "integrations"], features: ["app_v4", "outreach", "leads", "connectors", "developers", "jobs", "campaigns_all", "instant_leads"], labels: {} } as unknown as typeof NO_FRAME_DATA.pack;
+  it("flag on: ONE tab for the new page ('Connect your tools'), then Integrations and Developers: no 'Connectors' tab and no 'Where leads come from'", () => {
+    nav.pathname = `/app/tenants/${A}/lead-sources`;
+    render(<GroupTabs memberships={only("owner")} frame={{ ...NO_FRAME_DATA, ds: true, connect: true, pack }} />);
+    expect(tabs().map((a) => a.textContent)).toEqual(["Connect your tools", "Integrations", "Developers"]);
+    expect(tabs()[0]).toHaveAttribute("aria-current", "page");
+  });
+  it("flag off: the four tabs as before", () => {
+    nav.pathname = `/app/tenants/${A}/lead-sources`;
+    render(<GroupTabs memberships={only("owner")} frame={{ ...NO_FRAME_DATA, ds: true, pack }} />);
+    expect(tabs().map((a) => a.textContent)).toEqual(["Connectors", "Sources", "Integrations", "Developers"]); // (the words of the store turn "Sources" into "Where leads come from"; this test draws without them)
+  });
+});
