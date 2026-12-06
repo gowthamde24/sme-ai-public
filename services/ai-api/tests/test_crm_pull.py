@@ -11,6 +11,7 @@ from datetime import UTC, datetime, timedelta
 from typing import Any
 
 from app.crm_push.adapters.base import Outcome, PullPage
+from app.crm_push.adapters.hubspot import HubSpot
 from app.crm_push.adapters.oauth import ZohoCrm
 from app.crm_push.pull_repository import PullNotAllowed, PullWait
 from app.crm_push.puller import CrmPullRunner
@@ -89,7 +90,7 @@ def test_zoho_read_an_empty_module_a_bad_row_and_failures() -> None:
         out = adapter().pull(zoho_http([Answer(status=status)]), creds(), {}, SINCE)
         assert isinstance(out, Outcome) and out.word == word, status
     assert isinstance(ZohoCrm().pull(FakeHttp(), creds(), {}, SINCE), Outcome), "without our client nothing is asked"
-    assert ZohoCrm.can_pull is True and not any(a.can_pull for k, a in build_registry().items() if k != "zoho_crm")
+    assert ZohoCrm.can_pull is True and not any(a.can_pull for k, a in build_registry().items() if k not in ("zoho_crm", "hubspot"))
 
 
 # ============================================================================ the worker's pass
@@ -215,7 +216,7 @@ def test_off_means_not_there_and_the_card_offers_the_toggle_only_when_it_is_on()
     assert "can_pull" not in cards["zoho_crm"]
     on, _ = pull_world()
     cards = {c["type"]: c for c in on.get(BASE, headers=auth("a_owner")).json()["items"]}
-    assert cards["zoho_crm"]["can_pull"] is True and "can_pull" not in cards["kylas"] and "can_pull" not in cards["hubspot"]
+    assert cards["zoho_crm"]["can_pull"] is True and cards["hubspot"]["can_pull"] is True and "can_pull" not in cards["kylas"] and "can_pull" not in cards["pipedrive"]
     assert describe(build_registry()["zoho_crm"], None, pull=True)["can_pull"] is True and "can_pull" not in describe(build_registry()["zoho_crm"], None)
 
 
@@ -251,3 +252,65 @@ def test_read_now_is_for_owner_and_admin_once_a_minute_and_only_while_pulling_is
     assert again.status_code == 429 and again.json()["error"]["code"] == "pull_read_now_wait" and again.headers.get("Retry-After") == "60"
     off_tool, _ = pull_world(on=False)
     assert off_tool.post(url, headers=auth("a_owner")).status_code == 404, "CRM_PULL off: the route does not exist"
+
+
+# ============================================================================ HubSpot: contacts created since the cursor
+def contact(i: int, at: str, **props: Any) -> dict[str, Any]:
+    return {"id": f"90{i}", "properties": {"firstname": "Asha", "lastname": f"Contact{i}", "phone": f"+91980001{i:04d}", "mobilephone": None, "email": None, "createdate": at, **props}}
+
+
+def hubspot_http(pages: list[Any]) -> FakeHttp:
+    def search(call: dict[str, Any]) -> Answer:
+        after = (call["json"] or {}).get("after")
+        i = int(after) if after else 0
+        body = pages[i] if i < len(pages) else []
+        paging = {"next": {"after": str(i + 1)}} if i + 1 < len(pages) else {}
+        return body if isinstance(body, Answer) else ok({"results": body, "paging": paging})
+
+    return FakeHttp((r"POST https://api\.hubapi\.com/crm/v3/objects/contacts/search", search))
+
+
+def test_hubspot_read_asks_for_contacts_created_since_the_cursor_oldest_first_with_only_the_read_scope() -> None:
+    http = hubspot_http([[contact(1, "2026-12-05T10:00:00.000Z"), contact(2, "2026-12-05T11:30:00.250Z")]])
+    page = HubSpot().pull(http, {"token": "pat-x"}, {}, SINCE)
+    assert isinstance(page, PullPage) and [r.ext_id for r in page.rows] == ["901", "902"]
+    sent = http.calls[0]["json"]
+    assert sent["filterGroups"] == [{"filters": [{"propertyName": "createdate", "operator": "GTE", "value": str(int(SINCE.timestamp() * 1000))}]}]
+    assert sent["sorts"] == [{"propertyName": "createdate", "direction": "ASCENDING"}] and sent["limit"] == 100
+    assert set(sent["properties"]) == {"firstname", "lastname", "phone", "mobilephone", "email", "createdate"}, "nothing else is read from the contact"
+    assert all(c["method"] == "POST" for c in http.calls), "a read: no write"
+
+
+def test_hubspot_read_names_phones_and_emails_and_skips_rows_without_an_id_or_a_time() -> None:
+    odd = [contact(3, "2026-12-05T12:00:00Z", firstname=None, lastname=None, phone=None, mobilephone=" +919800011111 ", email=" a@b.in "), {"id": None, "properties": {"createdate": "2026-12-05T12:00:00Z"}}, {"id": "5", "properties": {"createdate": "soon"}}, contact(4, "2026-12-05T12:01:00Z", firstname="  ", lastname="Rao")]
+    page = HubSpot().pull(hubspot_http([odd]), {"token": "pat-x"}, {}, SINCE)
+    assert isinstance(page, PullPage) and [r.ext_id for r in page.rows] == ["903", "904"]
+    first, second = page.rows
+    assert (first.name, first.phone, first.email) == ("a@b.in", "+919800011111", "a@b.in") and second.name == "Rao"
+
+
+def test_hubspot_read_pages_twice_at_most_and_reports_a_full_read() -> None:
+    full = [contact(100 + j, (SINCE + timedelta(minutes=j)).isoformat().replace("+00:00", "Z")) for j in range(100)]
+    second = [contact(300 + j, (SINCE + timedelta(hours=3, minutes=j)).isoformat().replace("+00:00", "Z")) for j in range(100)]
+    third = [contact(500, "2026-12-06T08:00:00Z")]
+    http = hubspot_http([full, second, third])
+    page = HubSpot().pull(http, {"token": "pat-x"}, {}, SINCE)
+    assert isinstance(page, PullPage) and len(page.rows) == 200 and page.more is True and len(http.calls) == 2, "two pages, never a third"
+    short = hubspot_http([[contact(1, "2026-12-05T11:00:00Z")]])
+    one = HubSpot().pull(short, {"token": "pat-x"}, {}, SINCE)
+    assert isinstance(one, PullPage) and len(short.calls) == 1 and one.more is False
+
+
+def test_hubspot_read_empty_failures_and_the_sign_in_way() -> None:
+    empty = HubSpot().pull(hubspot_http([[]]), {"token": "pat-x"}, {}, SINCE)
+    assert isinstance(empty, PullPage) and empty.rows == ()
+    for status, word in ((401, "auth"), (403, "auth"), (429, "rate_limited"), (500, "server")):
+        out = HubSpot().pull(hubspot_http([Answer(status=status)]), {"token": "pat-x"}, {}, SINCE)
+        assert isinstance(out, Outcome) and out.word == word, status
+    assert HubSpot.can_pull is True
+    signed = HubSpot("cid", "csecret", clock=lambda: 5.0)
+    http = FakeHttp((r"POST https://api\.hubspot\.com/oauth/v3/token", ok({"access_token": "AT", "expires_in": 1800})),
+                    (r"POST https://api\.hubapi\.com/crm/v3/objects/contacts/search", ok({"results": [contact(7, "2026-12-05T13:00:00Z")]})))
+    page = signed.pull(http, {"refresh_token": "rt-" + uuid.uuid4().hex, "hub_id": "1"}, {}, SINCE)
+    assert isinstance(page, PullPage) and [r.ext_id for r in page.rows] == ["907"]
+    assert http.seen("contacts/search")[0]["headers"]["Authorization"] == "Bearer AT", "the sign-in way refreshes first, then reads"

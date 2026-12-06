@@ -11,6 +11,8 @@ from datetime import UTC, datetime
 from app.crm_push.adapters.base import (
     Adapter,
     Outcome,
+    PullPage,
+    PullRow,
     Setting,
     Spec,
     default_note_mapping,
@@ -27,7 +29,30 @@ BASE = "https://api.hubapi.com"
 NOTE_TO_CONTACT = 202   # HubSpot-defined association type: note to contact
 
 
+PULL_PAGE = 100   # HubSpot's search page; two pages (200 contacts) are read at most in one go
+_PULL_PROPS = ["firstname", "lastname", "phone", "mobilephone", "email", "createdate"]
+
+
+def _hubspot_row(item: object) -> PullRow | None:
+    ext, props = dig(item, "id"), dig(item, "properties")
+    created = dig(props, "createdate")
+    if not isinstance(ext, str | int) or not isinstance(created, str):
+        return None
+    try:
+        datetime.fromisoformat(created)
+    except ValueError:
+        return None
+    first, last = dig(props, "firstname"), dig(props, "lastname")
+    email = dig(props, "email")
+    email = email.strip() if isinstance(email, str) and email.strip() else None
+    name = " ".join(str(x).strip() for x in (first, last) if isinstance(x, str) and x.strip()) or (email or "Contact")
+    phone = next((str(v).strip() for v in (dig(props, "phone"), dig(props, "mobilephone")) if isinstance(v, str) and v.strip()), None)
+    return PullRow(str(ext), name[:200], phone, email, created)
+
+
 class HubSpot(Adapter):
+    can_pull = True   # new contacts can be brought in FROM HubSpot (docs/contracts/crm-push.md, lead pull). HubSpot has no 'lead' type: the contacts CREATED after the switch-on (or the shop's own back-days)
+
     oauth_variants: tuple[str, ...] = ("eu",)   # 'My HubSpot is in Europe': the sign-in starts on app-eu1.hubspot.com
     spec = Spec(
         key="hubspot", label="HubSpot", kind="key",
@@ -69,6 +94,37 @@ class HubSpot(Adapter):
             return h
         a = http.request("GET", f"{BASE}/crm/v3/objects/contacts", headers=h, query={"limit": "1"})
         return done("skipped", a.status) if a.ok else failed(a)
+
+    def pull(self, http: Http, creds: dict[str, str], config: dict[str, str], since: datetime) -> PullPage | Outcome:
+        """The contacts CREATED in HubSpot at or after `since` (the boundary moment is read again on purpose: the database never imports a remote id twice and a person already here is skipped), oldest first, at
+        most 200 (two pages of 100). Needs only the contacts READ scope the Test already uses. The search is eventually consistent by a few seconds; a contact that shows up late behind a newer one would be missed:
+        accepted and written down in the contract."""
+        h = self._headers(http, creds)
+        if isinstance(h, Outcome):
+            return h
+        found: list[PullRow] = []
+        after: str | None = None
+        for _ in range(2):
+            body: dict[str, object] = {
+                "filterGroups": [{"filters": [{"propertyName": "createdate", "operator": "GTE", "value": str(int(since.timestamp() * 1000))}]}],
+                "sorts": [{"propertyName": "createdate", "direction": "ASCENDING"}],
+                "properties": _PULL_PROPS, "limit": PULL_PAGE,
+            }
+            if after:
+                body["after"] = after
+            a = http.request("POST", f"{BASE}/crm/v3/objects/contacts/search", headers=h, json_body=body)
+            if not a.ok:
+                return failed(a)
+            results = dig(a.body, "results")
+            if not isinstance(results, list) or not results:
+                break
+            found.extend(r for r in (_hubspot_row(item) for item in results) if r is not None)
+            nxt = dig(a.body, "paging", "next", "after")
+            if not isinstance(nxt, str | int) or len(results) < PULL_PAGE:
+                break
+            after = str(nxt)
+        found.sort(key=lambda r: (datetime.fromisoformat(r.created_at), r.ext_id))
+        return PullPage(tuple(found[:200]), more=len(found) >= 200)
 
     def _find(self, http: Http, h: dict[str, str], rec: Record) -> tuple[str | None, Outcome | None]:
         groups = []
