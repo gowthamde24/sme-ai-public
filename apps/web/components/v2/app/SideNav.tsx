@@ -60,7 +60,7 @@ export function SideNav({ memberships, labels: given_labels, frame: given, email
     else if (bottom > 0) nav.scrollTop += bottom;
   }, [activeMenu, frame.ready, frame.pack]);
   // design system v6 (DESIGN_V6): ONE short menu at every width from 768 px up
-  const v6 = current && frame.ds ? menuGroupsV6(current.role, frame.pack, frame.connect === true) : null;
+  const v6 = current && frame.ds ? menuGroupsV6(current.role, frame.pack, !!frame.connect) : null;
   const badge = frame.pack && !frame.pack.validated ? frame.pack : null;
   // v6: Settings leaves its group and sits at the foot, above the money box (the group "Setup" keeps the other rows, in their order)
   // the foot (pinned): Settings (Developers is a card on the Connectors page now, owner 5 Dec 2026)

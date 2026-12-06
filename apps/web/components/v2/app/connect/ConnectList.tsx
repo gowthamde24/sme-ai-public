@@ -52,7 +52,7 @@ export function ConnectList({ words, lang, base, sections, failed, now = Date.no
             {tool.technical ? <SetUpForMe tool={tool.id} words={words} box={setup} /> : null}
           </div>
           {fixHere ? null : tool.oauth && words && (tool.oauth === "google_calendar" ? startCalendar : start) ? (
-            <OauthButton tool={tool.oauth} label={name} again={tool.state === "needs_attention"} variant={tool.variants[0]} words={words} start={tool.oauth === "google_calendar" ? () => (startCalendar as () => ReturnType<StartTool>)() : (start as StartTool)} />
+            <OauthButton tool={tool.oauth} label={name} again={tool.state === "needs_attention"} variant={tool.variants[0]} words={words} start={start} startCalendar={startCalendar} />
           ) : (
             <Link href={`${base}${tool.href}`} aria-label={`${t(`cx.act.${tool.action}`)}: ${name}`} className={`${tool.action === "reconnect" ? btnMain : btnQuiet} !min-h-10 shrink-0 whitespace-nowrap px-3.5 text-sm font-bold`}>
               {t(`cx.act.${tool.action}`)}
