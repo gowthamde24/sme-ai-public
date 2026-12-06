@@ -14,7 +14,7 @@ const OUR = [
   { key: "duration", label: "Call length" },
   { key: "call_id", label: "Call reference" },
 ];
-const base = { script: null, oauthStart: false, oauthVariants: [] as string[], canPull: false, noteValue: "@note", usesNotes: true, ourFields: OUR, needsSetup: null };
+const base = { script: null, oauthStart: false, oauthVariants: [] as string[], canPull: false, shared: null, noteValue: "@note", usesNotes: true, ourFields: OUR, needsSetup: null };
 const hubspot: Card = {
   ...base,
   type: "hubspot",

@@ -160024,5 +160024,71 @@
    "hi": "draft",
    "kn": "draft"
   }
+ },
+ "crm.shared.title": {
+  "en": "Share your sheet with us",
+  "te": "మీ షీట్‌ని మాతో షేర్ చేయండి",
+  "hi": "अपनी शीट हमारे साथ शेयर करें",
+  "kn": "ನಿಮ್ಮ ಶೀಟ್ ಅನ್ನು ನಮ್ಮೊಂದಿಗೆ ಶೇರ್ ಮಾಡಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "crm.shared.t": {
+  "en": "No script needed. In your Google Sheet press Share, paste this address, and choose Editor:",
+  "te": "స్క్రిప్ట్ అవసరం లేదు. మీ Google Sheet లో Share నొక్కి, ఈ అడ్రస్ పేస్ట్ చేసి, Editor ఎంచుకోండి:",
+  "hi": "स्क्रिप्ट की ज़रूरत नहीं। अपनी Google Sheet में Share दबाएँ, यह पता पेस्ट करें और Editor चुनें:",
+  "kn": "ಸ್ಕ್ರಿಪ್ಟ್ ಬೇಕಿಲ್ಲ. ನಿಮ್ಮ Google Sheet ನಲ್ಲಿ Share ಒತ್ತಿ, ಈ ವಿಳಾಸ ಪೇಸ್ಟ್ ಮಾಡಿ, Editor ಆಯ್ಕೆಮಾಡಿ:",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "crm.shared.copy": {
+  "en": "Copy",
+  "te": "కాపీ",
+  "hi": "कॉपी",
+  "kn": "ಕಾಪಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "crm.shared.copied": {
+  "en": "Copied",
+  "te": "కాపీ అయింది",
+  "hi": "कॉपी हो गया",
+  "kn": "ಕಾಪಿ ಆಯಿತು",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "crm.shared.how": {
+  "en": "Untick Notify people. Then paste the address of your sheet below and press Save and connect.",
+  "te": "Notify people టిక్ తీసేయండి. తర్వాత మీ షీట్ అడ్రస్ కింద పేస్ట్ చేసి Save and connect నొక్కండి.",
+  "hi": "Notify people का टिक हटाएँ। फिर अपनी शीट का पता नीचे पेस्ट करें और Save and connect दबाएँ।",
+  "kn": "Notify people ಟಿಕ್ ತೆಗೆಯಿರಿ. ನಂತರ ನಿಮ್ಮ ಶೀಟ್‌ನ ವಿಳಾಸವನ್ನು ಕೆಳಗೆ ಪೇಸ್ಟ್ ಮಾಡಿ, Save and connect ಒತ್ತಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "crm.shared.script": {
+  "en": "Use the script way instead",
+  "te": "బదులుగా స్క్రిప్ట్ పద్ధతి వాడండి",
+  "hi": "इसके बजाय स्क्रिप्ट वाला तरीका अपनाएँ",
+  "kn": "ಬದಲಿಗೆ ಸ್ಕ್ರಿಪ್ಟ್ ವಿಧಾನ ಬಳಸಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
  }
 }
