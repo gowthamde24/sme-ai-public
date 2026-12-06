@@ -31,14 +31,14 @@ describe("ConnectList: one row for each tool, its own mark, its state in one phr
     expect(screen.getByRole("heading", { name: "Send results to" })).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "Calendar" })).toBeInTheDocument();
     const sheet = row("sheet");
-    expect(within(sheet).getByRole("img", { name: "Google Sheet" })).toHaveAttribute("data-mark", "path");
+    expect(within(sheet).getByRole("img", { name: "Google Sheet" })).toHaveAttribute("data-mark", "letter"); // Google asks for permission first (docs/connectors-marks.md)
     expect(within(sheet).getByText("Connected")).toBeInTheDocument();
     expect(sheet.textContent).toContain("Last lead 2 hours ago · 14 this week");
     expect(within(sheet).getByRole("link", { name: "Change: Google Sheet" })).toHaveAttribute("href", `${base}/lead-sources/sheet`);
     expect(within(sheet).getAllByRole("link")).toHaveLength(1);
     expect(row("form").textContent).toContain("Not connected · People who fill the form on your website.");
     expect(within(row("form")).getByRole("link", { name: "Connect: Your website form" })).toHaveAttribute("href", `${base}/lead-sources/form`);
-    expect(within(row("out-hubspot")).getByRole("img", { name: "HubSpot" })).toHaveAttribute("data-mark", "path");
+    expect(within(row("out-hubspot")).getByRole("img", { name: "HubSpot" })).toHaveAttribute("data-mark", "letter"); // HubSpot asks for permission first (docs/connectors-marks.md)
     expect(within(row("google_calendar")).getByRole("img", { name: "Google Calendar" })).toBeInTheDocument();
   });
   it("a tool the set has no mark for gets a lettered tile named after it", () => {
