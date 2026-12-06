@@ -14,7 +14,23 @@ const skip = (f: string) => /\.(test|spec)\.tsx?$/.test(f) || /[\\/](node_module
 const walk = (dir: string): string[] =>
   fs.existsSync(dir) ? fs.readdirSync(dir, { withFileTypes: true }).flatMap((e) => (e.name.startsWith(".") || e.name === "node_modules" ? [] : e.isDirectory() ? walk(path.join(dir, e.name)) : /\.tsx$/.test(e.name) && !skip(path.join(dir, e.name)) ? [path.join(dir, e.name)] : [])) : [];
 
-const isClient = (source: string): boolean => /^\s*(\/\*[\s\S]*?\*\/\s*|\/\/[^\n]*\n\s*)*["']use client["']/.test(source);
+/** The file starts with the "use client" directive (leading blank space and comments allowed): a plain scan, no regular expression over the whole text. */
+const isClient = (source: string): boolean => {
+  let i = 0;
+  for (;;) {
+    while (i < source.length && /\s/.test(source[i])) i++;
+    if (source.startsWith("/*", i)) {
+      const end = source.indexOf("*/", i + 2);
+      if (end < 0) return false;
+      i = end + 2;
+    } else if (source.startsWith("//", i)) {
+      const end = source.indexOf("\n", i);
+      if (end < 0) return false;
+      i = end + 1;
+    } else break;
+  }
+  return source.startsWith('"use client"', i) || source.startsWith("'use client'", i);
+};
 const resolve = (from: string, spec: string): string | null => {
   const base = spec.startsWith("@/") ? path.join(WEB, spec.slice(2)) : spec.startsWith(".") ? path.resolve(path.dirname(from), spec) : null;
   if (!base) return null;
@@ -55,6 +71,13 @@ export function inlineFunctionProps(file: string, source: string): string[] {
 }
 
 describe("a server component passes a client component data and server actions, never a function of its own", () => {
+  it("knows a 'use client' file by its first statement, after comments, and not by the word elsewhere", () => {
+    expect(isClient('"use client";\nexport const a = 1;')).toBe(true);
+    expect(isClient("/* a note */\n// another\n'use client'\nexport const a = 1;")).toBe(true);
+    expect(isClient('export const a = "use client";')).toBe(false);
+    expect(isClient("/* unfinished")).toBe(false);
+    expect(isClient("/*".repeat(5000) + "*/".repeat(10))).toBe(false); // many openers: still instant (the old pattern backtracked)
+  });
   it("the checker sees an inline arrow (the Connect page's calendar closure) and lets a bound server action through", () => {
     const client = path.join(WEB, "components/v2/app/connect/OauthButton.tsx"); // a real client file
     const bad = `import { OauthButton } from "@/components/v2/app/connect/OauthButton";\nexport const A = ({ start }: { start: () => void }) => <OauthButton tool="x" start={() => start()} />;`;
