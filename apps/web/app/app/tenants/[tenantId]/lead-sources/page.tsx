@@ -45,11 +45,11 @@ export default async function LeadSourcesRoute({
   searchParams,
 }: PageProps<"/app/tenants/[tenantId]/lead-sources">) {
   const { tenantId } = await params;
-  const { meta, card: openCard, classic } = await searchParams;
+  const { meta, card: openCard, classic, tool } = await searchParams;
   // CONNECT_V2_SCREENS: "Connect your tools" is this page now (the places leads come from, where results go, the calendars); the old page stays for `?classic=1`, and Facebook's return (`?meta=...`) goes to the Facebook step.
   if (connectV2Screens() && classic !== "1") {
     if (typeof meta === "string") redirect(`/app/tenants/${tenantId}/lead-sources/facebook?meta=${encodeURIComponent(meta)}`);
-    return await ConnectPage({ tenantId });
+    return await ConnectPage({ tenantId, tool: typeof tool === "string" ? tool : undefined });
   }
   const got = await leadDeskContext(tenantId, ["owner", "admin"]);
   if (!got.ok) return got.page;

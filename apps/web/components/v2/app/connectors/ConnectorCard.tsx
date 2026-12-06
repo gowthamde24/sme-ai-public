@@ -32,8 +32,9 @@ export function stateOf(card: Card): "connected" | "not" | "setup" | "failing" |
  * One connector: a boxed card (it is a thing you connect) with its state, and when opened the steps to do in the other tool, the plain connect form (a labelled field for each key and setting), then, once connected, when to send, the field table,
  * Test connection, Pause, the delivery log and Disconnect. A key lives in this component's state only while it is being typed: it is cleared the moment it is sent, and no answer ever carries one.
  */
-export function ConnectorCard({ card, words, events, actions, readOnly, open, onToggle, setup = null }: { card: Card; words: Words; events: readonly string[]; actions: ConnectorActions; readOnly: boolean; open: boolean; onToggle: () => void; /** "Have us set it up" can store a request (the API has it): the action and each tool's state */ setup?: SetupBox | null }) {
+export function ConnectorCard({ card, words, events, actions, readOnly, open: openAsked, onToggle, setup = null, inPanel = false }: { card: Card; words: Words; events: readonly string[]; actions: ConnectorActions; readOnly: boolean; open: boolean; onToggle: () => void; /** drawn alone inside the Connect page's side panel: always open, no Open/Close button (the panel has its own Close) */ inPanel?: boolean; /** "Have us set it up" can store a request (the API has it): the action and each tool's state */ setup?: SetupBox | null }) {
   const t = makeT(words);
+  const open = inPanel || openAsked;
   const [conn, setConn] = React.useState<Connection | null>(card.connection);
   // the page's list is replaced when the server sends a new one (a refresh after a save)
   // eslint-disable-next-line react-hooks/set-state-in-effect
@@ -70,9 +71,11 @@ export function ConnectorCard({ card, words, events, actions, readOnly, open, on
             {t(`crm.state.${st}` as "crm.state.not")}
           </p>
         </div>
-        <button type="button" className={btnQuiet} aria-expanded={open} onClick={onToggle}>
-          {open ? t("crm.close") : t("crm.open")}
-        </button>
+        {inPanel ? null : (
+          <button type="button" className={btnQuiet} aria-expanded={open} onClick={onToggle}>
+            {open ? t("crm.close") : t("crm.open")}
+          </button>
+        )}
       </div>
       {open ? (
         <div className="flex flex-col gap-4 border-t border-line pt-4" data-part="connector-panel">

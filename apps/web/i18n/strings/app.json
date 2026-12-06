@@ -160013,5 +160013,16 @@
    "hi": "draft",
    "kn": "draft"
   }
+ },
+ "cx.drawer.close": {
+  "en": "Close",
+  "te": "మూసివేయండి",
+  "hi": "बंद करें",
+  "kn": "ಮುಚ್ಚಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
  }
 }

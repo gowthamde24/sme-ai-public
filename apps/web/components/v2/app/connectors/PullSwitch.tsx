@@ -37,20 +37,20 @@ export default function PullSwitch({ card, conn, words, busy, actions, run, setC
       ? t("crm.pull.last", { when: when(pull.lastAt), n: pull.received })
       : t("crm.pull.never");
   return (
-    <details data-part="connector-pull" data-on={on ? "1" : "0"} className="border-t border-line pt-1">
-      <summary className="min-h-11 cursor-pointer py-2.5 text-[15px] font-semibold text-ink">
-        {title} · <span className="text-muted">{on ? t("crm.pull.on") : t("crm.pull.off")}</span>
-      </summary>
-      <div className="mt-1 flex flex-col gap-1">
-        {/* the app's own switch (green On, red Off), not a tick box: it is one thing that is on or off */}
-        <StatusSwitch
-          on={on}
-          label={title}
-          onText={t("crm.pull.on")}
-          offText={t("crm.pull.off")}
-          busy={busy}
-          onChange={(next) => void run(() => actions.pull(card.type, next, next && back ? 30 : undefined), (r) => setConn(r.connection))}
-        />
+    <div data-part="connector-pull" data-on={on ? "1" : "0"} className="border-t border-line pt-2">
+      <div className="flex flex-col gap-1">
+        {/* the main action is on the line itself (owner, 6 Dec 2026): the name of what it does and the app's own switch (green On, red Off), no triangle to open first */}
+        <div className="flex flex-wrap items-center justify-between gap-x-4">
+          <p className="m-0 text-[15px] font-semibold text-ink">{title}</p>
+          <StatusSwitch
+            on={on}
+            label={title}
+            onText={t("crm.pull.on")}
+            offText={t("crm.pull.off")}
+            busy={busy}
+            onChange={(next) => void run(() => actions.pull(card.type, next, next && back ? 30 : undefined), (r) => setConn(r.connection))}
+          />
+        </div>
         {/* a choice made WITH the switch (the API reads the days back when it is switched on): a round tick box, empty until the shop ticks it, shown while the switch is off */}
         {!on ? <Tick label={t("crm.pull.back")} checked={back} disabled={busy} onChange={(e) => setBack(e.target.checked)} /> : null}
         <p className="m-0 text-[15px] text-ink">{t("crm.pull.note")}</p>
@@ -103,6 +103,6 @@ export default function PullSwitch({ card, conn, words, busy, actions, run, setC
           </>
         ) : null}
       </div>
-    </details>
+    </div>
   );
 }

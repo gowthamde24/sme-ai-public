@@ -375,13 +375,13 @@ describe("Also bring new leads from Zoho (the lead pull): collapsed, one switch,
     expect(parseCard({ ...cardRaw, can_pull: true }).canPull).toBe(true);
     expect(parseCard(cardRaw).canPull).toBe(false);
   });
-  it("is a collapsed line 'Also bring new leads from Zoho · Off' inside a connected card that can pull; the permission sentence is always there", async () => {
+  it("the switch is ON THE LINE of 'Also bring new leads from Zoho' (no triangle to open first), Off by default, with the permission sentence always there", async () => {
     view(actions(), pageOf(zoho()));
     openCard("zoho_crm");
     await pullReady();
-    expect(section().open).toBe(false);
-    expect(within(section()).getByText(/Also bring new leads from Zoho/, { selector: "summary" })).toHaveTextContent("Off");
-    expect(within(section()).getByRole("switch", { name: "Also bring new leads from Zoho" })).not.toBeChecked();
+    expect(section().tagName).not.toBe("DETAILS"); // nothing collapsed: the main action is visible
+    expect(within(section()).getByText("Also bring new leads from Zoho")).toBeInTheDocument();
+    expect(within(section()).getByRole("switch", { name: "Also bring new leads from Zoho" })).toHaveAttribute("aria-checked", "false");
     expect(within(section()).getByText("They arrive without permission to contact. You decide in Leads.")).toBeInTheDocument();
   });
   it("the on/off is the app's own switch (not a tick box), and the 30-day choice is a round tick box that is EMPTY by default and shown only while the switch is off", async () => {
