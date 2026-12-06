@@ -161,7 +161,7 @@ export function resultTools(page: ConnectorsPage | null): Tool[] {
         factKey: c.type === "google_sheets" ? "sheet.out" : "out.none",
         steps: false,
         action: oauth && state !== "connected" ? "connect" : state === "connected" ? "change" : state === "needs_attention" ? "reconnect" : "setup",
-        href: `/connectors?classic=1&open=${c.type}`,
+        href: `/lead-sources?tool=${c.type}`,
         oauth: oauth && state !== "connected" ? oauth : null,
         variants: oauth && state !== "connected" ? c.oauthVariants.filter((v) => v !== "my_domain") : [], // ("my_domain" needs an address typed: it is only on the card's Advanced line)
         more: !(RESULT_FIRST as readonly string[]).includes(c.type),
@@ -283,7 +283,7 @@ export function pullTools(page: ConnectorsPage | null): Tool[] {
         factKey: "pull.none",
         steps: false,
         action: oauth && state !== "connected" ? "connect" : state === "connected" ? "change" : state === "needs_attention" ? "reconnect" : "setup",
-        href: `/connectors?classic=1&open=${c.type}`,
+        href: `/lead-sources?tool=${c.type}`,
         oauth: oauth && state !== "connected" ? oauth : null,
         variants: oauth && state !== "connected" ? c.oauthVariants.filter((v) => v !== "my_domain") : [],
         more: false,

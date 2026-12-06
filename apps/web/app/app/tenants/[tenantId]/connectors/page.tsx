@@ -20,7 +20,7 @@ import { connectV2Screens, crmPushScreens } from "@/lib/screens/flag";
 import { requireUser } from "@/lib/auth/session";
 
 import { sendSetupRequestAction } from "../support-request-actions";
-import { changeAction, connectAction, disconnectAction, finishOauthAction, logAction, pullAction, readNowAction, retryAction, startOauthAction, testAction } from "./connectors-actions";
+import { connectorActionsFor } from "./connector-bindings";
 
 export const metadata = { title: `Connectors · ${BRAND_NAME}` };
 export const dynamic = "force-dynamic";
@@ -102,18 +102,7 @@ export default async function ConnectorsPage({ params, searchParams }: PageProps
       readOnly={false}
       webhooks={hooks}
       developersHref={developersHref}
-      actions={{
-        connect: connectAction.bind(null, tenantId),
-        change: changeAction.bind(null, tenantId),
-        disconnect: disconnectAction.bind(null, tenantId),
-        test: testAction.bind(null, tenantId),
-        log: logAction.bind(null, tenantId),
-        retry: retryAction.bind(null, tenantId),
-        pull: pullAction.bind(null, tenantId),
-        readNow: readNowAction.bind(null, tenantId),
-        start: startOauthAction.bind(null, tenantId),
-        finish: finishOauthAction.bind(null, tenantId),
-      }}
+      actions={connectorActionsFor(tenantId)}
       setup={setup}
       initialOpen={typeof query.open === "string" && /^[a-z0-9_]{2,30}$/.test(query.open) ? query.open : null}
     >

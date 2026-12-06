@@ -34,11 +34,11 @@ Click-to-WhatsApp ads Not connected · People who tap your ad and open WhatsApp.
 {role=heading} Send results to
 -
 {role=img label="HubSpot"} [image: ]
-HubSpot Connected · Sending your calls and leads. [Change](/app/tenants/22222222-2222-2222-2222-222222222222/connectors?classic=1&open=hubspot label="Change: HubSpot")
+HubSpot Connected · Sending your calls and leads. [Change](/app/tenants/22222222-2222-2222-2222-222222222222/lead-sources?tool=hubspot label="Change: HubSpot")
 summary: More tools
 -
 {role=img label="LeadSquared"} L
-LeadSquared Not connected · Calls and leads will appear here. [Connect](/app/tenants/22222222-2222-2222-2222-222222222222/connectors?classic=1&open=leadsquared label="Connect: LeadSquared")
+LeadSquared Not connected · Calls and leads will appear here. [Connect](/app/tenants/22222222-2222-2222-2222-222222222222/lead-sources?tool=leadsquared label="Connect: LeadSquared")
 {label="Calendar"}
 {role=heading} Calendar
 summary: More tools
