@@ -95,10 +95,12 @@ describe("the quote screen's WhatsApp controls hold no number and open nothing t
   const PROSPECT_PHONE = path.join("components", "v2", "app", "prospects", "ProspectContact.tsx");
   // the second tel: link: the number of a caller who asked to be called back (owner approved the caller-number fix, 1 Dec 2026; C1's caller-number.md). Built in ONE file from a number that passed its own check; the screens import `telHref`.
   const CALL_BACK_PHONE = path.join("lib", "calls", "call-back.ts");
+  // the one window.open( that is not about a number: the new TAB for a tool's own sign-in page (Connect with Zoho, Salesforce, HubSpot, Pipedrive, Google Calendar; owner, 5 Dec 2026: the same-tab move lost his place when the provider asked for a code). It opens a BLANK tab inside the click and sends it to the provider's own https page; no address of ours or of a customer is in it.
+  const SIGN_IN_TAB = path.join("components", "v2", "app", "connect", "sign-in-tab.ts");
   it("no source file but the number rule contains a wa.me address, and none opens a window, prefetches the route or links to a tel: address", () => {
     const offenders: string[] = [];
     for (const f of sources) {
-      if (rel(f) === path.join("lib", "whatsapp", "link.ts") || rel(f) === SHARE || rel(f) === SITE_OWN || rel(f) === PROSPECT_PHONE || rel(f) === CALL_BACK_PHONE) continue;
+      if (rel(f) === path.join("lib", "whatsapp", "link.ts") || rel(f) === SHARE || rel(f) === SITE_OWN || rel(f) === PROSPECT_PHONE || rel(f) === CALL_BACK_PHONE || rel(f) === SIGN_IN_TAB) continue;
       const text = read(f).split("\n").filter((l) => !/^\s*(\/\/|\*|\/\*)/.test(l)).join("\n");
       if (/wa\.me|["'`]tel:|window\.open\(|api\.whatsapp\.com/.test(text)) offenders.push(rel(f));
     }

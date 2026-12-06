@@ -1,13 +1,20 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import * as React from "react";
 
 import { ERROR_WORDS, type Card, type Connection, type Deliveries, type Fail } from "@/lib/api/crm-push";
 
+import { SetUpForMe, type SetupBox } from "../connect/SetUpForMe";
+import { SignInStatus } from "../connect/SignInStatus";
+import { useSignInTab } from "../connect/sign-in-tab";
 import { copyToClipboard } from "../lead-desk/CopyBox";
 import { btnMain, btnQuiet, fieldInput, fieldLabel } from "../ui";
 import { makeT, type Words } from "../words";
 import type { ConnectorActions, Ok } from "./actions";
+
+/** The lead-pull block is its own chunk: only a connected card that can pull draws it, and it must not weigh on the first load of the Connectors page (route-JS ceiling). */
+const PullSwitch = React.lazy(() => import("./PullSwitch"));
 
 const when = (iso: string) => new Date(iso).toLocaleString("en-IN", { timeZone: "Asia/Kolkata", day: "numeric", month: "short", hour: "numeric", minute: "2-digit", hour12: true });
 const OTHER = "__other";
@@ -24,7 +31,7 @@ export function stateOf(card: Card): "connected" | "not" | "setup" | "failing" |
  * One connector: a boxed card (it is a thing you connect) with its state, and when opened the steps to do in the other tool, the plain connect form (a labelled field for each key and setting), then, once connected, when to send, the field table,
  * Test connection, Pause, the delivery log and Disconnect. A key lives in this component's state only while it is being typed: it is cleared the moment it is sent, and no answer ever carries one.
  */
-export function ConnectorCard({ card, words, events, actions, readOnly, open, onToggle }: { card: Card; words: Words; events: readonly string[]; actions: ConnectorActions; readOnly: boolean; open: boolean; onToggle: () => void }) {
+export function ConnectorCard({ card, words, events, actions, readOnly, open, onToggle, setup = null }: { card: Card; words: Words; events: readonly string[]; actions: ConnectorActions; readOnly: boolean; open: boolean; onToggle: () => void; /** "Have us set it up" can store a request (the API has it): the action and each tool's state */ setup?: SetupBox | null }) {
   const t = makeT(words);
   const [conn, setConn] = React.useState<Connection | null>(card.connection);
   // the page's list is replaced when the server sends a new one (a refresh after a save)
@@ -35,7 +42,11 @@ export function ConnectorCard({ card, words, events, actions, readOnly, open, on
   const [note, setNote] = React.useState<string | null>(null);
   const live: Card = { ...card, connection: conn, state: card.state === "needs_setup" ? "needs_setup" : conn ? "connected" : "not_connected" };
   const st = stateOf(live);
-  const say = (f: Fail): string => t(`crm.fail.${f.error}` as "crm.fail.other");
+  // `step` (the Connect buttons only) names which step failed, in small print, so a screenshot tells us the cause; it is also written to the browser console (no address, no key)
+  const say = (f: Fail): string => {
+    if (f.step) console.warn("connect failed at", f.step);
+    return `${t(`crm.fail.${f.error}` as "crm.fail.other")}${f.step ? ` (${f.step})` : ""}`;
+  };
   const run = async <T,>(go: () => Promise<Ok<T>>, done: (r: { ok: true } & T) => void) => {
     setBusy(true);
     setProblem(null);
@@ -84,7 +95,7 @@ export function ConnectorCard({ card, words, events, actions, readOnly, open, on
               {conn?.failing ? (
                 <p role="status" className="m-0 flex items-start gap-2 text-[15px] font-semibold text-ink">
                   <span aria-hidden="true" className="mt-2 size-2 shrink-0 rounded-full bg-brand" />
-                  <span>{t("crm.failing", { tool: card.label })}</span>
+                  <span>{card.oauthStart ? t("crm.oauth.look", { tool: SHORT[card.type] ?? card.label }) : t("crm.failing", { tool: card.label })}</span>
                 </p>
               ) : null}
               {conn && !conn.active ? <p className="m-0 text-[15px] text-muted">{t("crm.paused")}</p> : null}
@@ -99,19 +110,102 @@ export function ConnectorCard({ card, words, events, actions, readOnly, open, on
                 </div>
               ) : null}
               {card.script ? <ScriptBox script={card.script} words={words} /> : null}
-              <ConnectForm card={card} conn={conn} words={words} busy={busy || readOnly} onSave={(v) => void run(() => actions.connect(card.type, v), (r) => { setConn(r.connection); setNote(t("crm.saved")); })} />
+              {card.oauthStart ? (
+                <>
+                  <OauthConnect card={card} conn={conn} words={words} busy={busy || readOnly} start={actions.start} onProblem={(f) => setProblem(f ? say({ ok: false, error: f.error as Fail["error"], step: f.step }) : null)} />
+                  {card.credentials.length > 0 || card.settings.length > 0 ? (
+                    <details data-part="connector-key-way">
+                      <summary className="min-h-11 cursor-pointer py-2.5 text-[15px] font-semibold text-muted">{t("crm.oauth.key")}</summary>
+                      <div className="mt-2">
+                        <ConnectForm card={card} conn={conn} words={words} busy={busy || readOnly} onSave={(v) => void run(() => actions.connect(card.type, v), (r) => { setConn(r.connection); setNote(t("crm.saved")); })} />
+                      </div>
+                    </details>
+                  ) : null}
+                </>
+              ) : (
+                <ConnectForm card={card} conn={conn} words={words} busy={busy || readOnly} onSave={(v) => void run(() => actions.connect(card.type, v), (r) => { setConn(r.connection); setNote(t("crm.saved")); })} />
+              )}
               {conn ? (
                 <>
-                  <EventsForm words={words} events={events} conn={conn} busy={busy || readOnly} onSave={(ev) => void run(() => actions.change(card.type, { events: ev }), (r) => { setConn(r.connection); setNote(t("crm.saved")); })} />
-                  <MappingTable card={card} conn={conn} words={words} busy={busy || readOnly} onSave={(m) => void run(() => actions.change(card.type, { mapping: m }), (r) => { setConn(r.connection); setNote(t("crm.saved")); })} />
+                  {card.canPull ? <React.Suspense fallback={null}><PullSwitch card={card} conn={conn} words={words} busy={busy || readOnly} actions={actions} run={run} setConn={setConn} /></React.Suspense> : null}
+                  {/* a long card pushed the pull switch far out of sight on a phone: when to send and which field goes where are folded under Advanced (owner, 5 Dec 2026) */}
+                  <details data-part="connector-advanced">
+                    <summary className="min-h-11 cursor-pointer py-2.5 text-[15px] font-semibold text-ink">{t("crm.adv.title")}</summary>
+                    <div className="mt-1 flex flex-col gap-4">
+                      <EventsForm words={words} events={events} conn={conn} busy={busy || readOnly} onSave={(ev) => void run(() => actions.change(card.type, { events: ev }), (r) => { setConn(r.connection); setNote(t("crm.saved")); })} />
+                      <MappingTable card={card} conn={conn} words={words} busy={busy || readOnly} onSave={(m) => void run(() => actions.change(card.type, { mapping: m }), (r) => { setConn(r.connection); setNote(t("crm.saved")); })} />
+                    </div>
+                  </details>
                   <Actions card={card} conn={conn} words={words} busy={busy || readOnly} actions={actions} run={run} setConn={setConn} setNote={setNote} />
                 </>
-              ) : null}
+              ) : (
+                <SetUpForMe tool={card.type} words={words} box={setup} />
+              )}
             </>
           )}
         </div>
       ) : null}
     </li>
+  );
+}
+
+/** What the person knows the tool as (the card's own label is the long form: "Zoho CRM"). */
+const SHORT: Record<string, string> = { zoho_crm: "Zoho", salesforce: "Salesforce", hubspot: "HubSpot", pipedrive: "Pipedrive" };
+
+/**
+ * A tool you connect by signing in at the other tool (Zoho, Salesforce): ONE button, no keys to type. The button sends the browser to the tool's own sign-in page; the person says yes there and comes back to this page, which
+ * saves the connection (OauthReturn). Salesforce has one small tick for a business with a test account. A connection that needs a fresh sign-in gets the same button, worded "again".
+ */
+function OauthConnect({ card, conn, words, busy, start, onProblem }: { card: Card; conn: Connection | null; words: Words; busy: boolean; start: ConnectorActions["start"]; onProblem: (f: { error: string; step?: string } | null) => void }) {
+  const t = makeT(words);
+  const router = useRouter();
+  const variant = card.oauthVariants.find((v) => v !== "my_domain"); // the one tick this tool may carry: HubSpot "eu", Salesforce "sandbox"
+  const hasAddress = card.oauthVariants.includes("my_domain"); // Salesforce: "My Salesforce address is different", under Advanced
+  const [ticked, setTicked] = React.useState(false);
+  const [address, setAddress] = React.useState("");
+  const tool = SHORT[card.type] ?? card.label;
+  const again = conn !== null;
+  const signIn = useSignInTab({ tool: card.type, onChange: () => router.refresh(), connected: conn !== null && !conn.failing });
+  const waiting = signIn.phase.kind === "waiting";
+  // the sign-in opens in a NEW TAB: `begin` opens a blank one inside this click, before anything is awaited; this tab waits and turns Connected by itself
+  const press = async (choice?: string, host?: string) => {
+    onProblem(null);
+    const r = await signIn.begin(() => (host === undefined ? start(card.type, choice) : start(card.type, choice, host)));
+    if (!r.ok) onProblem(r);
+  };
+  return (
+    <div className="flex flex-col gap-3" data-part="connector-oauth">
+      {again ? null : <p className="m-0 text-[15px] text-muted">{t("crm.oauth.hint", { tool })}</p>}
+      <div>
+        <button type="button" disabled={busy || waiting} className={btnMain} onClick={() => void press(variant && ticked ? variant : undefined)}>
+          {again ? t("crm.oauth.again", { tool }) : t("crm.oauth.connect", { tool })}
+        </button>
+      </div>
+      {variant && !again ? (
+        <label className="flex min-h-11 items-center gap-2 text-[15px] text-ink">
+          <input type="checkbox" checked={ticked} disabled={busy || waiting} onChange={(e) => setTicked(e.target.checked)} className="size-5" />
+          {t(`crm.oauth.variant.${variant}` as "crm.oauth.variant.eu")}
+        </label>
+      ) : null}
+      {hasAddress ? (
+        <details data-part="connector-oauth-advanced">
+          <summary className="min-h-11 cursor-pointer py-2.5 text-[15px] font-semibold text-muted">{t("crm.oauth.advanced")}</summary>
+          <div className="mt-1 flex flex-col gap-2">
+            <label htmlFor={`oauth-address-${card.type}`} className={fieldLabel}>
+              {t("crm.oauth.address.label")}
+            </label>
+            <input id={`oauth-address-${card.type}`} type="text" inputMode="url" autoComplete="off" spellCheck={false} lang="en" value={address} disabled={busy || waiting} onChange={(e) => setAddress(e.target.value)} placeholder="yourcompany.my.salesforce.com" maxLength={300} className={fieldInput} />
+            <p className="m-0 text-sm text-muted">{t("crm.oauth.address.hint")}</p>
+            <div>
+              <button type="button" disabled={busy || waiting || address.trim() === ""} className={btnQuiet} onClick={() => void press("my_domain", address)}>
+                {t("crm.oauth.address.go")}
+              </button>
+            </div>
+          </div>
+        </details>
+      ) : null}
+      <SignInStatus phase={signIn.phase} tool={tool} words={words} onCancel={signIn.cancel} tabGone={signIn.tabGone} />
+    </div>
   );
 }
 
@@ -217,8 +311,8 @@ function MappingTable({ card, conn, words, busy, onSave }: { card: Card; conn: C
     <div data-part="connector-mapping">
       <h3 className="m-0 text-[15px] font-semibold text-ink">{t("crm.map.title")}</h3>
       <div className="mt-2 overflow-x-auto">
-        <table className="w-full border-collapse text-left text-[15px]">
-          <thead>
+        <table className="block w-full border-collapse text-left text-[15px] sm:table">
+          <thead className="sr-only sm:table-header-group">
             <tr>
               <th scope="col" className="border-b border-line px-2 py-2 text-[14px] font-semibold text-muted">
                 {t("crm.map.ours")}
@@ -228,21 +322,21 @@ function MappingTable({ card, conn, words, busy, onSave }: { card: Card; conn: C
               </th>
             </tr>
           </thead>
-          <tbody>
+          <tbody className="block sm:table-row-group">
             {card.ourFields.map((f) => {
               const value = map[f.key] ?? "";
               const other = typing[f.key] === true || selectValue(value) === OTHER;
               const id = `${card.type}-map-${f.key}`;
               return (
-                <tr key={f.key}>
-                  <th scope="row" className="border-b border-line px-2 py-2 align-top text-[15px] font-normal text-ink">
+                <tr key={f.key} className="block border-b border-line py-1 sm:table-row sm:border-0 sm:py-0">
+                  <th scope="row" className="block px-2 pb-0 pt-2 text-left align-top text-[15px] font-normal text-ink sm:table-cell sm:border-b sm:border-line sm:py-2">
                     <label htmlFor={id}>{t(`crm.field.${f.key}` as "crm.field.name")}</label>
                   </th>
-                  <td className="border-b border-line px-2 py-2 align-top">
+                  <td className="block px-2 pb-2 pt-1 align-top sm:table-cell sm:border-b sm:border-line sm:py-2">
                     <select
                       id={id}
                       lang="en"
-                      className={fieldInput}
+                      className={`${fieldInput} w-full`}
                       value={other ? OTHER : selectValue(value)}
                       onChange={(e) => {
                         const v = e.target.value;

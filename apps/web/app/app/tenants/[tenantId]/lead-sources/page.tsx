@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 
 import { LazyLeadSources } from "@/components/v2/app/lead-desk/LazyLeadSources";
 import { DevelopersCard } from "@/components/v2/app/lead-desk/DevelopersCard";
+import { ConnectPage } from "@/components/v2/app/connect/ConnectPage";
 import { GuideCards } from "@/components/v2/app/lead-desk/GuideCards";
 import { MoreWays } from "@/components/v2/app/lead-desk/MoreWays";
 import { CARD_KINDS, type CardKind } from "@/lib/sources/types";
@@ -17,7 +18,7 @@ import { ApiAuthError } from "@/lib/api/client";
 import { readSources, sourcesMode } from "@/lib/lead-desk/sources/source";
 import { CallingRules } from "@/components/v2/app/calls/panel/CallingRules";
 import { metaConnectHere } from "@/lib/api/meta-connect";
-import { developerKeysScreens, jobsScreens } from "@/lib/screens/flag";
+import { connectV2Screens, developerKeysScreens, jobsScreens } from "@/lib/screens/flag";
 import { cardsMode, sourcesApiFor } from "@/lib/sources/server";
 
 import {
@@ -44,7 +45,12 @@ export default async function LeadSourcesRoute({
   searchParams,
 }: PageProps<"/app/tenants/[tenantId]/lead-sources">) {
   const { tenantId } = await params;
-  const { meta, card: openCard } = await searchParams;
+  const { meta, card: openCard, classic } = await searchParams;
+  // CONNECT_V2_SCREENS: "Connect your tools" is this page now (the places leads come from, where results go, the calendars); the old page stays for `?classic=1`, and Facebook's return (`?meta=...`) goes to the Facebook step.
+  if (connectV2Screens() && classic !== "1") {
+    if (typeof meta === "string") redirect(`/app/tenants/${tenantId}/lead-sources/facebook?meta=${encodeURIComponent(meta)}`);
+    return await ConnectPage({ tenantId });
+  }
   const got = await leadDeskContext(tenantId, ["owner", "admin"]);
   if (!got.ok) return got.page;
   // the cards (job context-and-easy-sources part B), read here once; a card that cannot be read leaves the old list as it was

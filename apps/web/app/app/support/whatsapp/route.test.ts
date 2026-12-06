@@ -6,7 +6,7 @@ vi.mock("@/lib/auth/session", () => ({ requireUser: () => requireUser() }));
 
 import { GET } from "./route";
 
-const call = (page?: string) => GET(new NextRequest(`http://localhost/app/support/whatsapp${page === undefined ? "" : `?page=${encodeURIComponent(page)}`}`));
+const call = (page?: string, tool?: string) => GET(new NextRequest(`http://localhost/app/support/whatsapp${page === undefined ? "" : `?page=${encodeURIComponent(page)}`}${tool === undefined ? "" : `&tool=${encodeURIComponent(tool)}`}`));
 beforeEach(() => {
   vi.clearAllMocks();
   requireUser.mockResolvedValue({ id: "u", email: "e", accessToken: "t" });
@@ -35,5 +35,14 @@ describe("the support chat from a page's '?' (a redirect to OUR number, signed-i
       throw new Error("NEXT_REDIRECT:/login");
     });
     await expect(call("calls")).rejects.toThrow("NEXT_REDIRECT:/login");
+  });
+
+  it("'Have us set it up': a tool of the closed list is named in one fixed sentence; nothing else ever reaches the address", async () => {
+    const text = async (page: string, tool: string) => new URL((await call(page, tool)).headers.get("Location") ?? "").searchParams.get("text");
+    expect(await text("connectors", "hubspot")).toBe("Hi Stack19 support, please set up HubSpot for me.");
+    expect(await text("connectors", "sheet")).toBe("Hi Stack19 support, please set up Google Sheet for me.");
+    expect(await text("connectors", "zoho_crm")).toBe("Hi Stack19 support, please set up Zoho CRM for me.");
+    for (const tool of ["<script>", "hubspot&text=evil", "../../x", "", "constructor", "__proto__", "toString"]) expect(await text("connectors", tool), tool).toBe("Hi Stack19 support, I need help with connectors.");
+    expect(await text("calls", "hubspot")).toBe("Hi Stack19 support, I need help with calls."); // a tool only counts on the Connectors screen
   });
 });

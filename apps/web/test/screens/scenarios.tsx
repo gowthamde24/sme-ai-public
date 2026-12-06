@@ -88,6 +88,8 @@ export type Scenario = {
   aal?: "aal1" | "aal2";
   render: () => Promise<ReactElement>;
   handlers: (role: Role) => Record<string, Handler>;
+  /** A text the screen must show before its text is taken: for a screen whose main part is a lazy chunk (a dynamic import has no placeholder, and a loaded machine can take longer to load it than the page stays unchanged: the form was missing from the text, a random red). The harness waits for it, up to 8 s, and then takes the text as it is, so a screen that never shows it still fails on the snapshot. */
+  until?: string;
   /** Environment flags kept on from the call of `render` until the text has been taken (not only until `render` has returned): a page that draws in parts (Today with DESIGN_V6) reads the rest of its data after `render` returned. */
   env?: Record<string, string>;
 };
@@ -365,6 +367,7 @@ add({
 add({
   id: "phone-call-test",
   roles: ["owner"],
+  until: "Check and continue",
   render: () => withEnv({ APP_V4: "1", TEST_CALL_SCREENS: "1" }, async () => (await import("@/app/app/tenants/[tenantId]/calls/page")).default(props({}, { test: "1" }))),
   handlers: (role) => ({ ...base(role), listTestNumbers: async () => ({ defaultIntroduceAs: null, items: [{ id: "a1b2c3d4e5f60718", masked: "+91 ••••• 90129", label: null }, { id: "fedcba9876543210", masked: "+91 ••••• 22338", label: "Owner's phone" }] }) }),
 });
@@ -1946,3 +1949,6 @@ add({ id: "developers-webhooks", roles: ["owner", "admin"], render: devTab("hook
 add({ id: "developers-webhooks-closed", roles: ["owner"], render: devTab("hooks"), handlers: devClosed });
 add({ id: "developers-activity", roles: ["owner", "admin"], render: devTab("activity"), handlers: devOpen });
 add({ id: "developers-activity-closed", roles: ["owner"], render: devTab("activity"), handlers: devClosed });
+// "Connect your tools" (CONNECT_V2_SCREENS): the start list at /lead-sources, and the Google Sheet step screen; both read the mock sources and the sample results connectors
+add({ id: "connect-list", roles: ["owner", "admin"], env: { CONNECT_V2_SCREENS: "1", SOURCE_CARDS_SCREENS: "mock", CRM_PUSH_SCREENS: "mock", LEADS_SCREENS: "mock" }, render: async () => (await import("@/app/app/tenants/[tenantId]/lead-sources/page")).default(props({})), handlers: base });
+add({ id: "connect-sheet", roles: ["owner", "admin"], until: "Share your sheet", env: { CONNECT_V2_SCREENS: "1", SOURCE_CARDS_SCREENS: "mock", LEADS_SCREENS: "mock" }, render: async () => (await import("@/app/app/tenants/[tenantId]/lead-sources/[tool]/page")).default(props({ tool: "sheet" })), handlers: base });

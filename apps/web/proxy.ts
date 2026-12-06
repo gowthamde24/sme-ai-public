@@ -1,6 +1,7 @@
 import { type NextRequest, NextResponse } from "next/server";
 
 import { buildCsp, newNonce, storageOrigin, voiceSocketOrigin } from "@/lib/security/csp";
+import { connectReturnOf } from "@/lib/connectors/return-path";
 import { isJobsOnlyPath, notFoundPathOf } from "@/lib/jobs/closed";
 import { appV4, browserVoice, jobsScreens, staffConsole } from "@/lib/screens/flag";
 import { PREVIEW_COOKIE, parsePreview, previewAllowed } from "@/lib/screens/preview";
@@ -64,8 +65,10 @@ export async function proxy(request: NextRequest) {
   }
   // the staff console (STAFF_CONSOLE, owner 13 Nov 2026): /staff and below need a signed-in session like /app; with the flag off the area is a plain 404 (no sign-in redirect that would show it exists)
   const staffArea = (pathname === "/staff" || pathname.startsWith("/staff/")) && staffConsole() !== "off";
+  const connectDone = pathname === "/connect/done"; // the small page a sign-in at another tool comes back to (below): the person must be signed in, like in /app
   const needsSession =
     pathname.startsWith("/app") ||
+    connectDone ||
     staffArea ||
     pathname === "/login" ||
     pathname.startsWith("/auth/") ||
@@ -82,7 +85,7 @@ export async function proxy(request: NextRequest) {
   const { response, user, needsSecondFactor } = await refreshSession(request);
   const sessionMs = epochMs() - sessionFrom;
 
-  if (!user && (pathname.startsWith("/app") || staffArea)) {
+  if (!user && (pathname.startsWith("/app") || connectDone || staffArea)) {
     const login = new URL("/login", request.url);
     login.searchParams.set("next", pathname + search);
     return redirectWithCookies(login, response, csp);
@@ -90,12 +93,25 @@ export async function proxy(request: NextRequest) {
   if (user && pathname === "/login") {
     return redirectWithCookies(new URL("/app", request.url), response, csp);
   }
-  if (user && needsSecondFactor && (pathname.startsWith("/app") || staffArea)) {
+  if (user && needsSecondFactor && (pathname.startsWith("/app") || connectDone || staffArea)) {
     const challenge = new URL("/auth/mfa", request.url);
     challenge.searchParams.set("next", pathname + search);
     return redirectWithCookies(challenge, response, csp);
   }
   response.headers.set("Content-Security-Policy", csp);
+  // a sign-in at another tool (Zoho, Salesforce, HubSpot, Pipedrive, Google Calendar) coming back to the Connectors or Calendar page: the SMALL standalone page /connect/done answers instead of the app frame (owner, 5 Dec 2026). A rewrite: the address
+  // in the browser stays the one the provider's callback sent, so the API needs no change; the standalone page is built only from the known words (lib/connectors/return-path.ts). The address holds a one-time ticket: no Referer leaves it.
+  const back = user ? connectReturnOf(pathname, request.nextUrl.searchParams) : null;
+  if (back) {
+    const target = new URL("/connect/done", request.url);
+    target.search = back.query.toString();
+    const small = NextResponse.rewrite(target, { request });
+    for (const cookie of response.cookies.getAll()) small.cookies.set(cookie);
+    small.headers.set("Content-Security-Policy", csp);
+    small.headers.set("Cache-Control", "no-store");
+    small.headers.set("Referrer-Policy", "no-referrer");
+    return small;
+  }
   // JOBS off: the Jobs pages and What you sell answer a TRUE 404 here, before any page renders (they have a loading screen, so a notFound() inside them would already be sent as 200). One browser that is previewing (staging, lib/screens/preview.ts) is let through.
   const previewing = previewAllowed() && parsePreview(request.cookies.get(PREVIEW_COOKIE)?.value) !== null;
   if (user && isJobsOnlyPath(pathname) && jobsScreens() === "off" && !previewing) {

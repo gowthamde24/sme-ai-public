@@ -1,0 +1,261 @@
+/**
+ * "Connect your tools" (docs/contracts/connectors-v2.md): ONE list of tools over the families of connector APIs the app already reads: the lead-source cards (`GET /lead-sources/cards`), the results connectors (`GET /connectors`,
+ * crm-push.md), the calendars (commerce-notify.md section D) and Google Calendar's own status. Owner's rule, 5 Dec 2026: ONE row for each tool (its own mark, its name, its state in one phrase, ONE button); the few most shops
+ * start with are shown, every other available tool is in the "More tools" fold; a tool that is not open (the API says `available: false`, `coming_soon`, `needs_setup` = we have not registered with it yet, or a 404) is not drawn at all,
+ * and webhooks, developer keys, Outlook and Instagram messages are not tools of a shop screen.
+ * Pure: this file only maps what the APIs answered to one plain shape. It asks nothing and shows nothing.
+ */
+import type { CalendarsPage } from "@/lib/api/commerce-notify";
+import { crmOf, type OauthCrm } from "@/lib/api/crm-oauth";
+import type { ConnectorsPage, Card as ResultCard } from "@/lib/api/crm-push";
+import type { CalendarStatus } from "@/lib/api/google-calendar";
+import type { Card as LeadCard, CardAction, CardKind } from "@/lib/sources/types";
+
+export type Group = "in" | "out" | "cal";
+export type ToolState = "not_connected" | "connected" | "needs_attention";
+/** The closed words a stopped tool is explained with; this app's own sentence for each, in the person's language. */
+export const REASONS = ["signin_again", "not_shared", "key_rejected", "address_changed", "no_tick_box", "paused", "slow", "other"] as const;
+export type Reason = (typeof REASONS)[number];
+/** What the ONE button does: `connect` signs in at the other tool (Zoho, Salesforce, Google Calendar), `setup` opens its steps, `change` opens it again, `reconnect` opens it to fix what stopped. */
+export type ToolAction = "setup" | "change" | "reconnect" | "connect";
+export type OauthTool = OauthCrm | "google_calendar";
+
+export type Tool = {
+  id: string;
+  group: Group;
+  /** The key of its mark (lib/connectors/tool-marks.ts). */
+  mark: string;
+  /** The dictionary word for the name (`cx.t.<nameKey>`), or null when `label` (the API's own English label of a results connector) is the name. */
+  nameKey: string | null;
+  label: string | null;
+  state: ToolState;
+  /** Leads in the last 7 days (lead sources only). */
+  received7d: number | null;
+  lastAt: string | null;
+  reason: Reason | null;
+  /** The API's own plain sentence for what is wrong (lead cards), shown as it is. */
+  problemText: string | null;
+  /** The one fact line when there is no count to show: `cx.f.<factKey>`. */
+  factKey: string;
+  /** True = the new step screen `connect/<id>` exists; false = it opens the old page. */
+  steps: boolean;
+  action: ToolAction;
+  /** Where the row goes (relative to the workspace address), unless the button signs in (`oauth`). */
+  href: string;
+  /** Set = the one button starts the sign-in at that tool instead of opening a page. */
+  oauth: OauthTool | null;
+  /** The one choice the sign-in may carry (the API's `oauth.variants`: HubSpot `eu`, Salesforce `sandbox`): one small tick beside the button. */
+  variants: string[];
+  /** True = behind "More tools". */
+  more: boolean;
+  /** True = in the collapsed "More options (for technical users)" fold at the bottom: a tool that connects other systems by an address (a web address for Zapier, Make or your own server; an address to forward e-mails to). */
+  technical: boolean;
+};
+
+/** The places most shops start with, in this order, and the step screens that exist today. */
+export const LEAD_FIRST: Record<string, string> = { sheets: "sheet", website: "form", meta: "facebook", whatsapp: "whatsapp" };
+export const STEP_TOOLS = ["sheet", "form", "facebook", "whatsapp"] as const;
+/** Every lead source the page may show: its card kind, the row's id and name word. The first four are the favourites; the rest are behind "More tools" and open their card on the old page. */
+const LEAD_KINDS: { kind: CardKind; id: string; nameKey: string; mark: string }[] = [
+  { kind: "sheets", id: "sheet", nameKey: "sheet", mark: "sheets" },
+  { kind: "website", id: "form", nameKey: "form", mark: "website" },
+  { kind: "meta", id: "facebook", nameKey: "facebook", mark: "meta" },
+  { kind: "whatsapp", id: "whatsapp", nameKey: "whatsapp", mark: "whatsapp" },
+  { kind: "google_ads", id: "google_ads", nameKey: "google_ads", mark: "google_ads" },
+  { kind: "indiamart", id: "indiamart", nameKey: "indiamart", mark: "indiamart" },
+  { kind: "email_forward", id: "portals", nameKey: "portals", mark: "email_forward" },
+  { kind: "files", id: "files", nameKey: "files", mark: "files" },
+  { kind: "missed_calls", id: "missed_calls", nameKey: "missed_calls", mark: "missed_calls" },
+  { kind: "click_to_whatsapp", id: "click_whatsapp", nameKey: "click_whatsapp", mark: "click_to_whatsapp" },
+];
+
+/** Lead sources that are set up by an ADDRESS the shop pastes into another system (JustDial and the portals forward their e-mails to it): in the technical fold. */
+const TECHNICAL_KINDS: readonly CardKind[] = ["email_forward"];
+
+const reasonOfFix = (fix: CardAction | undefined): Reason => (fix === "oauth" ? "signin_again" : fix === "paste_key" ? "key_rejected" : fix === "copy_address" || fix === "copy_snippet" ? "address_changed" : fix === "resume" ? "paused" : "other");
+
+function leadState(c: LeadCard): ToolState {
+  if (c.state === "needs_attention" || c.status === "needs_attention" || c.state === "paused") return "needs_attention";
+  if (c.status === "connected" || c.state === "connected" || c.state === "waiting") return "connected";
+  return "not_connected";
+}
+const reasonOfLead = (c: LeadCard): Reason | null => (leadState(c) !== "needs_attention" ? null : c.state === "paused" ? "paused" : reasonOfFix(c.problem?.fix));
+const shown = (c: LeadCard): boolean => c.available && c.status !== "coming_soon";
+
+/** The lead sources: one row each for every available place; the four first places are shown, the others are behind "More tools". */
+export function leadTools(cards: readonly LeadCard[]): Tool[] {
+  const out: Tool[] = [];
+  for (const k of LEAD_KINDS) {
+    const c = cards.find((x) => x.kind === k.kind);
+    if (!c || !shown(c)) continue;
+    const state = leadState(c);
+    const step = k.kind in LEAD_FIRST;
+    out.push({
+      id: k.id,
+      group: "in",
+      mark: k.mark,
+      nameKey: k.nameKey,
+      label: null,
+      state,
+      received7d: state === "connected" ? c.received7d : null,
+      lastAt: c.lastReceivedAt,
+      reason: reasonOfLead(c),
+      problemText: state === "needs_attention" ? (c.problem?.message ?? null) : null,
+      factKey: `${k.id}.none`,
+      steps: step,
+      action: state === "connected" ? "change" : state === "needs_attention" ? "reconnect" : "setup",
+      href: step ? `/lead-sources/${k.id}` : `/lead-sources?classic=1&card=${k.kind}`,
+      oauth: null,
+      variants: [],
+      more: !step && !TECHNICAL_KINDS.includes(k.kind),
+      technical: TECHNICAL_KINDS.includes(k.kind),
+    });
+  }
+  return out;
+}
+
+/** The results connectors the first slots are kept for (the API's own `type` words); every other one is behind "More tools". Webhooks are not a tool of a shop screen. */
+export const RESULT_FIRST = ["google_sheets", "hubspot", "zoho_crm"] as const;
+const NOT_A_SHOP_TOOL = ["webhook", "web_address"];
+function resultState(c: ResultCard): ToolState {
+  if (c.state === "connected") return c.connection?.failing ? "needs_attention" : "connected";
+  return "not_connected";
+}
+const reasonOfResult = (c: ResultCard): Reason | null => {
+  if (resultState(c) !== "needs_attention") return null;
+  if (c.oauthStart) return "signin_again";
+  const r = c.connection?.lastTest?.reason;
+  return r === "auth" || r === "rejected" || r === "no_secret" || r === "config" ? "key_rejected" : r === "timeout" || r === "server" || r === "rate_limited" ? "slow" : "other";
+};
+export function resultTools(page: ConnectorsPage | null): Tool[] {
+  if (!page || !page.available || page.items.length === 0) return [];
+  const usable = page.items.filter((c) => c.state !== "needs_setup" && !NOT_A_SHOP_TOOL.includes(c.type)); // `needs_setup` = we have not registered with that tool yet: nothing to press, so nothing is drawn
+  const rank = (type: string): number => {
+    const i = (RESULT_FIRST as readonly string[]).indexOf(type);
+    return i < 0 ? RESULT_FIRST.length : i;
+  };
+  return usable
+    .map((c, order) => ({ c, order }))
+    .sort((a, b) => rank(a.c.type) - rank(b.c.type) || a.order - b.order)
+    .map(({ c }): Tool => {
+      const state = resultState(c);
+      const oauth = c.oauthStart ? crmOf(c.type) : null;
+      return {
+        id: `out-${c.type}`,
+        group: "out",
+        mark: c.type,
+        nameKey: null,
+        label: c.label,
+        state,
+        received7d: null,
+        lastAt: c.connection?.lastDeliveredAt ?? null,
+        reason: reasonOfResult(c),
+        problemText: null,
+        factKey: "out.none",
+        steps: false,
+        action: oauth && state !== "connected" ? "connect" : state === "connected" ? "change" : state === "needs_attention" ? "reconnect" : "setup",
+        href: `/connectors?classic=1&open=${c.type}`,
+        oauth: oauth && state !== "connected" ? oauth : null,
+        variants: oauth && state !== "connected" ? c.oauthVariants.filter((v) => v !== "my_domain") : [], // ("my_domain" needs an address typed: it is only on the card's Advanced line)
+        more: !(RESULT_FIRST as readonly string[]).includes(c.type),
+        technical: false,
+      };
+    });
+}
+
+/** The calendars: Google Calendar (its own status) first, then Calendly and Cal.com one row each (Outlook is not offered). */
+export function calendarTools(page: CalendarsPage | null, google: CalendarStatus | null = null): Tool[] {
+  const out: Tool[] = [];
+  if (google && google.configured) {
+    const state: ToolState = google.status === "connected" ? "connected" : google.status === "needs_reconnect" ? "needs_attention" : "not_connected";
+    out.push({
+      id: "google_calendar",
+      group: "cal",
+      mark: "google_calendar",
+      nameKey: "google_calendar",
+      label: null,
+      state,
+      received7d: null,
+      lastAt: google.lastSyncedAt,
+      reason: state === "needs_attention" ? "signin_again" : null,
+      problemText: null,
+      factKey: "google_calendar.none",
+      steps: false,
+      action: state === "connected" ? "change" : "connect",
+      href: "/integrations/google-calendar",
+      oauth: state === "connected" ? null : "google_calendar",
+      variants: [],
+      more: false,
+      technical: false,
+    });
+  }
+  for (const kind of ["calendly", "calcom"] as const) {
+    const c = page?.items.find((x) => x.kind === kind);
+    if (!c || c.state === "needs_setup") continue;
+    const on = c.state === "connected";
+    const state: ToolState = on && c.health !== "ok" ? "needs_attention" : on ? "connected" : "not_connected";
+    out.push({
+      id: kind,
+      group: "cal",
+      mark: kind,
+      nameKey: kind,
+      label: null,
+      state,
+      received7d: null,
+      lastAt: c.lastEventAt ?? c.lastSyncedAt,
+      reason: state === "needs_attention" ? (c.health === "needs_reconnect" ? "signin_again" : "other") : null,
+      problemText: null,
+      factKey: "booking.none",
+      steps: false,
+      action: state === "connected" ? "change" : state === "needs_attention" ? "reconnect" : "setup",
+      href: "/connectors?classic=1",
+      oauth: null,
+      variants: [],
+      more: true,
+      technical: false,
+    });
+  }
+  return out;
+}
+
+/**
+ * "Send results to a web address" (Zapier, Make, n8n, Pabbly, your own server): one row in the technical fold, only where the Developers pages are on and the API has web addresses (`webhooks`: the number of addresses, or null when it has none).
+ * It opens the Developers page where the address is made; nothing about it is explained here.
+ */
+export function webTools(webhooks: { count: number } | null): Tool[] {
+  if (!webhooks) return [];
+  const on = webhooks.count > 0;
+  return [
+    {
+      id: "out-web_address",
+      group: "out",
+      mark: "web_address",
+      nameKey: "web_address",
+      label: null,
+      state: on ? "connected" : "not_connected",
+      received7d: null,
+      lastAt: null,
+      reason: null,
+      problemText: null,
+      factKey: "web_address.none",
+      steps: false,
+      action: on ? "change" : "setup",
+      href: "/developers?tab=hooks",
+      oauth: null,
+      variants: [],
+      more: false,
+      technical: true,
+    },
+  ];
+}
+
+export type Sections = { group: Group; tools: Tool[] }[];
+/** The page's three sections in this order; a section with no tool is left out. */
+export function sections(parts: { leads: readonly LeadCard[] | null; results: ConnectorsPage | null; calendars: CalendarsPage | null; google?: CalendarStatus | null; webhooks?: { count: number } | null }): Sections {
+  const all: Sections = [
+    { group: "in", tools: parts.leads ? leadTools(parts.leads) : [] },
+    { group: "out", tools: [...resultTools(parts.results), ...webTools(parts.webhooks ?? null)] },
+    { group: "cal", tools: calendarTools(parts.calendars, parts.google ?? null) },
+  ];
+  return all.filter((s) => s.tools.length > 0);
+}

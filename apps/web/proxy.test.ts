@@ -354,4 +354,43 @@ describe("the staff console (/staff, STAFF_CONSOLE)", () => {
       expect((await proxy(withCookie(`${T}/jobs`, "s19_preview=jobs"))).status).toBe(404);
     });
   });
+
+  describe("a sign-in at another tool coming back (Connect with Zoho, Salesforce, HubSpot, Pipedrive, Google Calendar): the SMALL standalone page, not the app frame", () => {
+    const T = "22222222-2222-4222-8222-222222222222";
+    const rewritten = (r: Response) => r.headers.get("x-middleware-rewrite");
+    it("rewrites the Connectors return to /connect/done with only the known words, no Referer, never cached", async () => {
+      refreshSession.mockResolvedValue(signedIn());
+      const response = await proxy(request(`/app/tenants/${T}/connectors?crm=zoho_crm&result=ready&ticket=abc123DEF456&x=1`));
+      const to = new URL(rewritten(response) ?? "");
+      expect(to.pathname).toBe("/connect/done");
+      expect(Object.fromEntries(to.searchParams)).toEqual({ t: T, crm: "zoho_crm", result: "ready", ticket: "abc123DEF456" });
+      expect(response.headers.get("referrer-policy")).toBe("no-referrer");
+      expect(response.headers.get("cache-control")).toBe("no-store");
+      expect(response.headers.get("content-security-policy")).toBeTruthy();
+    });
+    it("rewrites the Google Calendar return too; an ordinary visit of either page is not rewritten", async () => {
+      refreshSession.mockResolvedValue(signedIn());
+      expect(new URL(rewritten(await proxy(request(`/app/tenants/${T}/integrations/google-calendar?google_calendar=connected`))) ?? "").pathname).toBe("/connect/done");
+      expect(rewritten(await proxy(request(`/app/tenants/${T}/connectors`)))).toBeNull();
+      expect(rewritten(await proxy(request(`/app/tenants/${T}/connectors?classic=1&open=hubspot`)))).toBeNull();
+      expect(rewritten(await proxy(request(`/app/tenants/${T}/integrations/google-calendar`)))).toBeNull();
+      expect(rewritten(await proxy(request(`/app/tenants/${T}/lead-sources?crm=zoho_crm`)))).toBeNull();
+    });
+    it("a signed-out visit still goes to the sign-in page (and comes back to the same address); one that needs the second step goes to it", async () => {
+      refreshSession.mockResolvedValue(signedOut());
+      const out = await proxy(request(`/app/tenants/${T}/connectors?crm=zoho_crm&result=ready&ticket=abc123DEF456`));
+      expect(new URL(out.headers.get("location") ?? "").pathname).toBe("/login");
+      expect(rewritten(out)).toBeNull();
+      refreshSession.mockResolvedValue({ response: NextResponse.next(), user: { id: "u" }, needsSecondFactor: true });
+      const mfa = await proxy(request(`/app/tenants/${T}/connectors?crm=zoho_crm&result=ready&ticket=abc123DEF456`));
+      expect(new URL(mfa.headers.get("location") ?? "").pathname).toBe("/auth/mfa");
+    });
+    it("the standalone page itself needs a session like /app: signed out goes to sign-in, the second step to its page, signed in is served", async () => {
+      refreshSession.mockResolvedValue(signedOut());
+      const out = await proxy(request(`/connect/done?t=${T}&crm=zoho_crm`));
+      expect(new URL(out.headers.get("location") ?? "").pathname).toBe("/login");
+      refreshSession.mockResolvedValue(signedIn());
+      expect((await proxy(request(`/connect/done?t=${T}&crm=zoho_crm`))).headers.get("location")).toBeNull();
+    });
+  });
 });
