@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 
 import { HeaderSheet } from "./HeaderSheet";
@@ -38,7 +38,8 @@ describe("the phone menu sheet", () => {
     const button = screen.getByRole("button", { name: "Menu" });
     fireEvent.click(button);
     const dialog = await screen.findByRole("dialog");
-    expect(dialog.contains(document.activeElement)).toBe(true);
+    // the panel is mounted in a timer and takes the focus in its effect: the focus lands a moment after the dialog appears (this assertion lost that race on 1 of 3 runs)
+    await waitFor(() => expect(dialog.contains(document.activeElement)).toBe(true));
     const focusables = [...dialog.querySelectorAll<HTMLElement>("a[href],button")];
     focusables[focusables.length - 1].focus();
     fireEvent.keyDown(document, { key: "Tab" });

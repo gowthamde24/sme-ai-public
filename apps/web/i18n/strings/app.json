@@ -157418,6 +157418,457 @@
    "kn": "draft"
   }
  },
+ "dvh.phone.label": {
+  "en": "Send the phone number",
+  "te": "ఫోన్ నంబర్ పంపండి",
+  "hi": "फ़ोन नंबर भेजें",
+  "kn": "ಫೋನ್ ನಂಬರ್ ಕಳುಹಿಸಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "dvh.phone.t": {
+  "en": "Off: events carry no phone number. On: the lead's phone number is added to each event.",
+  "te": "ఆఫ్: ఈవెంట్స్‌లో ఫోన్ నంబర్ ఉండదు. ఆన్: ప్రతి ఈవెంట్‌కి లీడ్ ఫోన్ నంబర్ కలుస్తుంది.",
+  "hi": "बंद: इवेंट में फ़ोन नंबर नहीं होता। चालू: हर इवेंट में लीड का फ़ोन नंबर जुड़ जाता है।",
+  "kn": "ಆಫ್: ಈವೆಂಟ್‌ನಲ್ಲಿ ಫೋನ್ ನಂಬರ್ ಇರುವುದಿಲ್ಲ. ಆನ್: ಪ್ರತಿ ಈವೆಂಟ್‌ಗೆ ಲೀಡ್‌ನ ಫೋನ್ ನಂಬರ್ ಸೇರುತ್ತದೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "dvh.sw.off": {
+  "en": "Off",
+  "te": "ఆఫ్",
+  "hi": "बंद",
+  "kn": "ಆಫ್",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "dvh.paused": {
+  "en": "Paused after ten failed sends. Fix your server, switch it on again, then replay what you missed.",
+  "te": "పది సార్లు పంపడం విఫలమైన తర్వాత ఆపేశాం. మీ సర్వర్ సరిచేసి, మళ్లీ ఆన్ చేసి, మిస్ అయినవి రీప్లే చేయండి.",
+  "hi": "दस बार भेजना नाकाम होने के बाद रोक दिया गया। अपना सर्वर ठीक करें, फिर से चालू करें, और छूटे हुए को रीप्ले करें।",
+  "kn": "ಹತ್ತು ಬಾರಿ ಕಳುಹಿಸುವುದು ವಿಫಲವಾದ ನಂತರ ನಿಲ್ಲಿಸಲಾಗಿದೆ. ನಿಮ್ಮ ಸರ್ವರ್ ಸರಿಪಡಿಸಿ, ಮತ್ತೆ ಆನ್ ಮಾಡಿ, ತಪ್ಪಿದವನ್ನು ರೀಪ್ಲೇ ಮಾಡಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "dvh.log.replay": {
+  "en": "Replay",
+  "te": "మళ్లీ పంపండి",
+  "hi": "फिर से भेजें",
+  "kn": "ಮತ್ತೆ ಕಳುಹಿಸಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "dvh.replayed": {
+  "en": "Queued again. We will try it within a minute.",
+  "te": "మళ్లీ లైన్‌లో పెట్టాం. ఒక నిమిషంలో ప్రయత్నిస్తాం.",
+  "hi": "फिर से कतार में डाला। हम एक मिनट में कोशिश करेंगे।",
+  "kn": "ಮತ್ತೆ ಸರದಿಯಲ್ಲಿ ಇಟ್ಟಿದ್ದೇವೆ. ಒಂದು ನಿಮಿಷದಲ್ಲಿ ಪ್ರಯತ್ನಿಸುತ್ತೇವೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "dvh.fail.off": {
+  "en": "Switch the address on first, then replay.",
+  "te": "ముందు అడ్రస్ ఆన్ చేయండి, తర్వాత మళ్లీ పంపండి.",
+  "hi": "पहले पता चालू करें, फिर रीप्ले करें।",
+  "kn": "ಮೊದಲು ವಿಳಾಸ ಆನ್ ಮಾಡಿ, ನಂತರ ರೀಪ್ಲೇ ಮಾಡಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "dvh.fail.gone": {
+  "en": "That send is too old or is no longer there.",
+  "te": "ఆ సెండ్ చాలా పాతది లేదా ఇప్పుడు లేదు.",
+  "hi": "वह भेजना बहुत पुराना है या अब मौजूद नहीं है।",
+  "kn": "ಆ ಕಳುಹಿಸುವಿಕೆ ತುಂಬಾ ಹಳೆಯದು ಅಥವಾ ಈಗ ಇಲ್ಲ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "dvl.title": {
+  "en": "Live access",
+  "te": "లైవ్ యాక్సెస్",
+  "hi": "लाइव एक्सेस",
+  "kn": "ಲೈವ್ ಆಕ್ಸೆಸ್",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "dvl.intro": {
+  "en": "A live key sends real leads from your website or app into your real list. It cannot start a call by itself: the app's own rules (permission, do-not-disturb, 7-day enquiry, calling hours, your own number) still decide.",
+  "te": "లైవ్ కీ మీ వెబ్‌సైట్ లేదా యాప్ నుండి నిజమైన లీడ్స్‌ని మీ అసలు లిస్ట్‌లోకి పంపుతుంది. అది తనంతట తానుగా కాల్ మొదలుపెట్టదు: యాప్ నియమాలు (అనుమతి, డోంట్-డిస్టర్బ్, 7 రోజుల ఎంక్వైరీ, కాల్ చేసే సమయాలు, మీ సొంత నంబర్) ఇంకా నిర్ణయిస్తాయి.",
+  "hi": "लाइव की आपकी वेबसाइट या ऐप से असली लीड आपकी असली लिस्ट में भेजती है। यह खुद कोई कॉल शुरू नहीं कर सकती: ऐप के अपने नियम (अनुमति, डू-नॉट-डिस्टर्ब, 7 दिन की पूछताछ, कॉल के घंटे, आपका अपना नंबर) ही तय करते हैं।",
+  "kn": "ಲೈವ್ ಕೀ ನಿಮ್ಮ ವೆಬ್‌ಸೈಟ್ ಅಥವಾ ಆ್ಯಪ್‌ನಿಂದ ನಿಜವಾದ ಲೀಡ್‌ಗಳನ್ನು ನಿಮ್ಮ ನಿಜವಾದ ಲಿಸ್ಟ್‌ಗೆ ಕಳುಹಿಸುತ್ತದೆ. ಅದು ತಾನಾಗಿ ಕಾಲ್ ಶುರು ಮಾಡಲಾರದು: ಆ್ಯಪ್‌ನ ನಿಯಮಗಳು (ಅನುಮತಿ, ಡೋಂಟ್-ಡಿಸ್ಟರ್ಬ್, 7 ದಿನದ ವಿಚಾರಣೆ, ಕಾಲ್ ಸಮಯ, ನಿಮ್ಮ ಸ್ವಂತ ನಂಬರ್) ಇನ್ನೂ ನಿರ್ಧರಿಸುತ್ತವೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "dvl.off.t": {
+  "en": "You can switch live access off at any time; every live key stops at once.",
+  "te": "లైవ్ యాక్సెస్‌ని ఎప్పుడైనా ఆఫ్ చేయవచ్చు; అప్పుడు ప్రతి లైవ్ కీ వెంటనే ఆగిపోతుంది.",
+  "hi": "आप लाइव एक्सेस कभी भी बंद कर सकते हैं; हर लाइव की तुरंत रुक जाती है।",
+  "kn": "ಲೈವ್ ಆಕ್ಸೆಸ್ ಅನ್ನು ಯಾವಾಗ ಬೇಕಾದರೂ ಆಫ್ ಮಾಡಬಹುದು; ಪ್ರತಿ ಲೈವ್ ಕೀ ತಕ್ಷಣ ನಿಲ್ಲುತ್ತದೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "dvl.st.off": {
+  "en": "Live access is off.",
+  "te": "లైవ్ యాక్సెస్ ఆఫ్‌లో ఉంది.",
+  "hi": "लाइव एक्सेस बंद है।",
+  "kn": "ಲೈವ್ ಆಕ್ಸೆಸ್ ಆಫ್ ಆಗಿದೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "dvl.st.enabled": {
+  "en": "Live access is on.",
+  "te": "లైవ్ యాక్సెస్ ఆన్‌లో ఉంది.",
+  "hi": "लाइव एक्सेस चालू है।",
+  "kn": "ಲೈವ್ ಆಕ್ಸೆಸ್ ಆನ್ ಆಗಿದೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "dvl.st.suspended": {
+  "en": "Live access is suspended. Tell our team and we will look at it.",
+  "te": "లైవ్ యాక్సెస్ ఆపేశాం. మా టీమ్‌కి చెప్పండి, మేము చూస్తాం.",
+  "hi": "लाइव एक्सेस रोक दिया गया है। हमारी टीम को बताएँ, हम देखेंगे।",
+  "kn": "ಲೈವ್ ಆಕ್ಸೆಸ್ ನಿಲ್ಲಿಸಲಾಗಿದೆ. ನಮ್ಮ ತಂಡಕ್ಕೆ ತಿಳಿಸಿ, ನಾವು ನೋಡುತ್ತೇವೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "dvl.detail": {
+  "en": "Phone company: {operator}, told on {date}. Latest calling hour: {hour}.",
+  "te": "ఫోన్ కంపెనీ: {operator}, {date} న చెప్పారు. కాల్ చేసే చివరి గంట: {hour}.",
+  "hi": "फ़ोन कंपनी: {operator}, {date} को बताया। कॉल का आख़िरी घंटा: {hour}।",
+  "kn": "ಫೋನ್ ಕಂಪನಿ: {operator}, {date} ರಂದು ತಿಳಿಸಲಾಗಿದೆ. ಕಾಲ್ ಮಾಡುವ ಕೊನೆಯ ಗಂಟೆ: {hour}.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "dvl.f.date": {
+  "en": "The day you told your phone company",
+  "te": "మీ ఫోన్ కంపెనీకి చెప్పిన రోజు",
+  "hi": "जिस दिन आपने फ़ोन कंपनी को बताया",
+  "kn": "ನಿಮ್ಮ ಫೋನ್ ಕಂಪನಿಗೆ ತಿಳಿಸಿದ ದಿನ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "dvl.f.operator": {
+  "en": "Your phone company's name",
+  "te": "మీ ఫోన్ కంపెనీ పేరు",
+  "hi": "आपकी फ़ोन कंपनी का नाम",
+  "kn": "ನಿಮ್ಮ ಫೋನ್ ಕಂಪನಿಯ ಹೆಸರು",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "dvl.f.hours": {
+  "en": "Latest calling hour",
+  "te": "కాల్ చేసే చివరి గంట",
+  "hi": "कॉल का आख़िरी घंटा",
+  "kn": "ಕಾಲ್ ಮಾಡುವ ಕೊನೆಯ ಗಂಟೆ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "dvl.p.title": {
+  "en": "Before we switch it on, please confirm:",
+  "te": "ఆన్ చేసే ముందు, దయచేసి నిర్ధారించండి:",
+  "hi": "चालू करने से पहले, कृपया पुष्टि करें:",
+  "kn": "ಆನ್ ಮಾಡುವ ಮೊದಲು, ದಯವಿಟ್ಟು ದೃಢಪಡಿಸಿ:",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "dvl.p.authorised": {
+  "en": "I may sign for this business.",
+  "te": "ఈ వ్యాపారం తరఫున సంతకం చేసే హక్కు నాకు ఉంది.",
+  "hi": "मैं इस व्यापार की ओर से हस्ताक्षर कर सकता/सकती हूँ।",
+  "kn": "ಈ ವ್ಯಾಪಾರದ ಪರವಾಗಿ ಸಹಿ ಮಾಡುವ ಹಕ್ಕು ನನಗಿದೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "dvl.p.contract_read": {
+  "en": "I have read the {brand} data contract and accept it.",
+  "te": "{brand} డేటా కాంట్రాక్ట్ చదివాను, అంగీకరిస్తున్నాను.",
+  "hi": "मैंने {brand} डेटा कॉन्ट्रैक्ट पढ़ा है और स्वीकार करता/करती हूँ।",
+  "kn": "{brand} ಡೇಟಾ ಕಾಂಟ್ರಾಕ್ಟ್ ಓದಿದ್ದೇನೆ, ಒಪ್ಪುತ್ತೇನೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "dvl.p.leads_asked": {
+  "en": "Every person I send asked to be contacted in the last 7 days (or is an existing customer), and I keep the proof.",
+  "te": "నేను పంపే ప్రతి వ్యక్తి గత 7 రోజుల్లో సంప్రదించమని అడిగారు (లేదా ఇప్పటికే కస్టమర్), దానికి రుజువు నా దగ్గర ఉంటుంది.",
+  "hi": "मैं जिन लोगों को भेजता/भेजती हूँ, उन सबने पिछले 7 दिनों में संपर्क करने को कहा है (या वे मौजूदा कस्टमर हैं), और सबूत मेरे पास रहता है।",
+  "kn": "ನಾನು ಕಳುಹಿಸುವ ಪ್ರತಿಯೊಬ್ಬರೂ ಕಳೆದ 7 ದಿನಗಳಲ್ಲಿ ಸಂಪರ್ಕಿಸಲು ಕೇಳಿದ್ದಾರೆ (ಅಥವಾ ಈಗಾಗಲೇ ಕಸ್ಟಮರ್), ಅದಕ್ಕೆ ಪುರಾವೆ ನನ್ನ ಬಳಿ ಇರುತ್ತದೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "dvl.p.operator_told": {
+  "en": "I have told my phone company that we use automated (AI) calls.",
+  "te": "మేము ఆటోమేటెడ్ (AI) కాల్స్ వాడుతున్నామని నా ఫోన్ కంపెనీకి చెప్పాను.",
+  "hi": "मैंने अपनी फ़ोन कंपनी को बताया है कि हम ऑटोमेटेड (AI) कॉल इस्तेमाल करते हैं।",
+  "kn": "ನಾವು ಆಟೋಮೇಟೆಡ್ (AI) ಕಾಲ್‌ಗಳನ್ನು ಬಳಸುತ್ತೇವೆ ಎಂದು ನನ್ನ ಫೋನ್ ಕಂಪನಿಗೆ ತಿಳಿಸಿದ್ದೇನೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "dvl.p.no_bad_data": {
+  "en": "I send no bought lists, no children's data, and no health or ID details.",
+  "te": "కొన్న లిస్టులు, పిల్లల డేటా, ఆరోగ్యం లేదా ID వివరాలు నేను పంపను.",
+  "hi": "मैं खरीदी हुई लिस्ट, बच्चों का डेटा, या सेहत या ID की जानकारी नहीं भेजता/भेजती।",
+  "kn": "ಖರೀದಿಸಿದ ಲಿಸ್ಟ್‌ಗಳು, ಮಕ್ಕಳ ಡೇಟಾ, ಆರೋಗ್ಯ ಅಥವಾ ID ವಿವರಗಳನ್ನು ನಾನು ಕಳುಹಿಸುವುದಿಲ್ಲ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "dvl.p.keys_secret": {
+  "en": "I keep the keys secret and tell {brand} at once if one leaks.",
+  "te": "కీలను రహస్యంగా ఉంచుతాను, ఒకటి లీక్ అయితే వెంటనే {brand}కి చెప్తాను.",
+  "hi": "मैं कीज़ गुप्त रखता/रखती हूँ और कोई लीक हो तो तुरंत {brand} को बताता/बताती हूँ।",
+  "kn": "ಕೀಗಳನ್ನು ರಹಸ್ಯವಾಗಿ ಇಡುತ್ತೇನೆ, ಒಂದು ಲೀಕ್ ಆದರೆ ತಕ್ಷಣ {brand}ಗೆ ತಿಳಿಸುತ್ತೇನೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "dvl.p.hours_and_stop": {
+  "en": "Calls only between 10:00 and 21:00, and they stop at once when a person asks.",
+  "te": "కాల్స్ 10:00 నుండి 21:00 మధ్యే, ఎవరైనా అడిగితే వెంటనే ఆగుతాయి.",
+  "hi": "कॉल सिर्फ़ 10:00 से 21:00 के बीच, और कोई कहे तो तुरंत रुक जाते हैं।",
+  "kn": "ಕಾಲ್‌ಗಳು 10:00 ರಿಂದ 21:00 ರ ನಡುವೆ ಮಾತ್ರ, ಯಾರಾದರೂ ಕೇಳಿದರೆ ತಕ್ಷಣ ನಿಲ್ಲುತ್ತವೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "dvl.on": {
+  "en": "Switch live access on",
+  "te": "లైవ్ యాక్సెస్ ఆన్ చేయండి",
+  "hi": "लाइव एक्सेस चालू करें",
+  "kn": "ಲೈವ್ ಆಕ್ಸೆಸ್ ಆನ್ ಮಾಡಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "dvl.off": {
+  "en": "Switch live access off",
+  "te": "లైవ్ యాక్సెస్ ఆఫ్ చేయండి",
+  "hi": "लाइव एक्सेस बंद करें",
+  "kn": "ಲೈವ್ ಆಕ್ಸೆಸ್ ಆಫ್ ಮಾಡಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "dvl.off.yes": {
+  "en": "Yes, switch it off",
+  "te": "అవును, ఆఫ్ చేయండి",
+  "hi": "हाँ, बंद करें",
+  "kn": "ಹೌದು, ಆಫ್ ಮಾಡಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "dvl.cancel": {
+  "en": "Cancel",
+  "te": "రద్దు",
+  "hi": "रद्द करें",
+  "kn": "ರದ್ದು",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "dvl.notready": {
+  "en": "Live access is not ready yet. We will tell you.",
+  "te": "లైవ్ యాక్సెస్ ఇంకా సిద్ధంగా లేదు. మేము చెప్తాం.",
+  "hi": "लाइव एक्सेस अभी तैयार नहीं है। हम आपको बताएँगे।",
+  "kn": "ಲೈವ್ ಆಕ್ಸೆಸ್ ಇನ್ನೂ ಸಿದ್ಧವಾಗಿಲ್ಲ. ನಾವು ತಿಳಿಸುತ್ತೇವೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "dvl.owner": {
+  "en": "Only the owner can switch live access on.",
+  "te": "లైవ్ యాక్సెస్ ఆన్ చేయడం ఓనర్ మాత్రమే చేయగలరు.",
+  "hi": "लाइव एक्सेस सिर्फ़ ओनर चालू कर सकते हैं।",
+  "kn": "ಲೈವ್ ಆಕ್ಸೆಸ್ ಆನ್ ಮಾಡಲು ಓನರ್ ಮಾತ್ರ ಸಾಧ್ಯ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "dvl.fail.promise": {
+  "en": "Please tick every line.",
+  "te": "దయచేసి ప్రతి లైన్ టిక్ చేయండి.",
+  "hi": "कृपया हर लाइन पर टिक करें।",
+  "kn": "ದಯವಿಟ್ಟು ಪ್ರತಿ ಸಾಲಿಗೂ ಟಿಕ್ ಮಾಡಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "dvl.fail.verify": {
+  "en": "We check your business first; we will tell you.",
+  "te": "ముందు మేము మీ వ్యాపారాన్ని చెక్ చేస్తాం; మేము చెప్తాం.",
+  "hi": "पहले हम आपके व्यापार की जाँच करते हैं; हम आपको बताएँगे।",
+  "kn": "ಮೊದಲು ನಾವು ನಿಮ್ಮ ವ್ಯಾಪಾರವನ್ನು ಪರಿಶೀಲಿಸುತ್ತೇವೆ; ನಾವು ತಿಳಿಸುತ್ತೇವೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "dvl.fail.number": {
+  "en": "Live access needs your own phone number first.",
+  "te": "లైవ్ యాక్సెస్‌కి ముందు మీ సొంత ఫోన్ నంబర్ కావాలి.",
+  "hi": "लाइव एक्सेस के लिए पहले आपका अपना फ़ोन नंबर चाहिए।",
+  "kn": "ಲೈವ್ ಆಕ್ಸೆಸ್‌ಗೆ ಮೊದಲು ನಿಮ್ಮ ಸ್ವಂತ ಫೋನ್ ನಂಬರ್ ಬೇಕು.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "dvl.fail.suspended": {
+  "en": "Live access is suspended. Tell our team and we will look at it.",
+  "te": "లైవ్ యాక్సెస్ ఆపేశాం. మా టీమ్‌కి చెప్పండి, మేము చూస్తాం.",
+  "hi": "लाइव एक्सेस रोक दिया गया है। हमारी टीम को बताएँ, हम देखेंगे।",
+  "kn": "ಲೈವ್ ಆಕ್ಸೆಸ್ ನಿಲ್ಲಿಸಲಾಗಿದೆ. ನಮ್ಮ ತಂಡಕ್ಕೆ ತಿಳಿಸಿ, ನಾವು ನೋಡುತ್ತೇವೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "dvl.fail.na": {
+  "en": "Live access is not open for your workspace yet.",
+  "te": "మీ వర్క్‌స్పేస్‌కి లైవ్ యాక్సెస్ ఇంకా తెరవలేదు.",
+  "hi": "आपके वर्कस्पेस के लिए लाइव एक्सेस अभी खुला नहीं है।",
+  "kn": "ನಿಮ್ಮ ವರ್ಕ್‌ಸ್ಪೇಸ್‌ಗೆ ಲೈವ್ ಆಕ್ಸೆಸ್ ಇನ್ನೂ ತೆರೆದಿಲ್ಲ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "dvl.fail.invalid": {
+  "en": "Please check the day, the name and the hour.",
+  "te": "దయచేసి రోజు, పేరు, గంట చెక్ చేయండి.",
+  "hi": "कृपया दिन, नाम और घंटा जाँच लें।",
+  "kn": "ದಯವಿಟ್ಟು ದಿನ, ಹೆಸರು, ಗಂಟೆ ಪರಿಶೀಲಿಸಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "dvl.fail.mfa": {
+  "en": "Confirm your second step first.",
+  "te": "ముందు మీ రెండో స్టెప్ నిర్ధారించండి.",
+  "hi": "पहले अपना दूसरा स्टेप पक्का करें।",
+  "kn": "ಮೊದಲು ನಿಮ್ಮ ಎರಡನೇ ಹಂತ ದೃಢಪಡಿಸಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "dvl.fail.forbidden": {
+  "en": "Only the owner can do this.",
+  "te": "ఇది ఓనర్ మాత్రమే చేయగలరు.",
+  "hi": "यह सिर्फ़ ओनर कर सकते हैं।",
+  "kn": "ಇದನ್ನು ಓನರ್ ಮಾತ್ರ ಮಾಡಬಹುದು.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "dvl.fail.other": {
+  "en": "That did not work. Try again in a minute.",
+  "te": "అది పని చేయలేదు. ఒక నిమిషంలో మళ్లీ ప్రయత్నించండి.",
+  "hi": "यह नहीं हुआ। एक मिनट में फिर कोशिश करें।",
+  "kn": "ಅದು ಆಗಲಿಲ್ಲ. ಒಂದು ನಿಮಿಷದಲ್ಲಿ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
  "crm.oauth.hint": {
   "en": "Press the button, sign in to {tool} and say yes. You come back here and it is connected.",
   "te": "బటన్ నొక్కండి, {tool}లో సైన్ ఇన్ చేసి అవును అనండి. మీరు ఇక్కడికి తిరిగి వస్తారు, కనెక్ట్ అయిపోతుంది.",

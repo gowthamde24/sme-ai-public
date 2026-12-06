@@ -2,7 +2,7 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-li
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { appDict } from "@/i18n/app";
-import { parseEndpoint, type Endpoint, type EventKind } from "@/lib/api/webhooks-out";
+import { parseDeliveries, parseEndpoint, type Endpoint, type EventKind } from "@/lib/api/webhooks-out";
 
 import { ActivityTab } from "./ActivityTab";
 import { WebhooksTab, type HookActions } from "./WebhooksTab";
@@ -12,7 +12,7 @@ const words = Object.fromEntries(Object.entries(appDict("en") as Record<string, 
 const EVENTS: EventKind[] = [{ event: "call.completed", description: "A call ended" }, { event: "lead.created", description: "A lead arrived" }, { event: "test.ping", description: "Test" }];
 const raw = (over: Record<string, unknown> = {}) => ({ id: "11111111-1111-4111-8111-111111111111", url: "https://example.com/hook", events: ["call.completed"], send_transcript: false, active: true, secret_last4: "k3Fq", secret_version: 1, created_at: "2026-11-25T10:00:00Z", created_by: "x", rotated_at: null, health: { status: "ok", failing_since: null, dead_letters_7d: 0, last_delivered_at: null }, ...over });
 const HOOK: Endpoint = parseEndpoint(raw());
-const actions = (over: Partial<HookActions> = {}): HookActions => ({ create: vi.fn(), change: vi.fn(), rotate: vi.fn(), remove: vi.fn(), test: vi.fn(async () => ({ ok: true as const })), log: vi.fn(), ...over });
+const actions = (over: Partial<HookActions> = {}): HookActions => ({ create: vi.fn(), change: vi.fn(), rotate: vi.fn(), remove: vi.fn(), test: vi.fn(async () => ({ ok: true as const })), replay: vi.fn(async () => ({ ok: true as const })), log: vi.fn(), ...over });
 
 describe("Webhooks tab", () => {
   it("a failing address is the neutral notice with the address in it", () => {
@@ -28,7 +28,7 @@ describe("Webhooks tab", () => {
     fireEvent.change(screen.getByLabelText("Your address (https)"), { target: { value: "https://new.example.com/x" } });
     expect(screen.queryByText("test.ping")).toBeNull(); // the test event is not a thing to subscribe to
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
-    await waitFor(() => expect(create).toHaveBeenCalledWith({ url: "https://new.example.com/x", events: ["call.completed", "lead.created"], sendTranscript: false }));
+    await waitFor(() => expect(create).toHaveBeenCalledWith({ url: "https://new.example.com/x", events: ["call.completed", "lead.created"], sendTranscript: false, sendPhone: false }));
     expect(await screen.findByText("whsec_abcdefghijklmnopqrstuvwxyz012345")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "I have saved it" }));
     expect(screen.queryByText("whsec_abcdefghijklmnopqrstuvwxyz012345")).toBeNull();
@@ -80,5 +80,61 @@ describe("Activity tab", () => {
     fireEvent.click(screen.getByRole("button", { name: "Show earlier" }));
     await waitFor(() => expect(screen.getAllByText("POST /api/v1/leads")).toHaveLength(3));
     expect(load).toHaveBeenCalledWith("n1");
+  });
+});
+
+describe("Webhooks tab: send the phone number, paused, replay", () => {
+  const D = (over: Record<string, unknown> = {}) => ({ id: "33333333-3333-4333-8333-333333333333", endpoint_id: HOOK.id, event: "lead.created", event_id: "44444444-4444-4444-8444-444444444444", status: "dead", attempts: 6, last_status_code: 503, last_error: "status", next_attempt_at: null, created_at: "2026-12-05T08:00:00Z", delivered_at: null, ...over });
+  const logOf = (...items: Record<string, unknown>[]) => vi.fn(async () => ({ ok: true as const, log: parseDeliveries({ items: items.map((i) => D(i)), next_before: null }) }));
+  it("'Send the phone number' is an On/Off switch that is OFF unless the shop turns it on, in the new address form and on each row; the row switch changes only that", async () => {
+    const create = vi.fn(async () => ({ ok: false as const, error: "other" as const }));
+    const change = vi.fn(async () => ({ ok: true as const, hook: parseEndpoint(raw({ send_phone: true })) }));
+    render(<WebhooksTab words={words} endpoints={[HOOK]} events={EVENTS} owner actions={actions({ create, change })} />);
+    const row = screen.getByRole("switch", { name: "Send the phone number" });
+    expect(row).toHaveAttribute("aria-checked", "false");
+    fireEvent.click(row);
+    await waitFor(() => expect(change).toHaveBeenCalledWith(HOOK.id, { sendPhone: true }));
+    await waitFor(() => expect(screen.getByRole("switch", { name: "Send the phone number" })).toHaveAttribute("aria-checked", "true"));
+    fireEvent.click(screen.getByRole("button", { name: "Add an address" }));
+    const form = screen.getAllByRole("switch", { name: "Send the phone number" }).at(-1) as HTMLElement;
+    expect(form).toHaveAttribute("aria-checked", "false");
+    fireEvent.click(form);
+    fireEvent.change(screen.getByLabelText("Your address (https)"), { target: { value: "https://new.example.com/x" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(create).toHaveBeenCalledWith(expect.objectContaining({ sendPhone: true })));
+  });
+  it("an address that stopped after ten failed sends says so in one sentence (the plain 'failing' notice is only for one that is still on)", () => {
+    const failing = { status: "failing", failing_since: "2026-12-05T09:00:00Z", dead_letters_7d: 10, last_delivered_at: null };
+    const { rerender } = render(<WebhooksTab words={words} endpoints={[parseEndpoint(raw({ active: false, health: failing }))]} events={EVENTS} owner actions={actions()} />);
+    expect(screen.getByText("Paused after ten failed sends. Fix your server, switch it on again, then replay what you missed.")).toBeInTheDocument();
+    expect(screen.queryByText(/after every retry/)).toBeNull();
+    rerender(<WebhooksTab words={words} endpoints={[parseEndpoint(raw({ active: true, health: failing }))]} events={EVENTS} owner actions={actions()} />);
+    expect(screen.queryByText(/Paused after ten/)).toBeNull();
+    expect(screen.getByText(/after every retry/)).toBeInTheDocument();
+  });
+  it("Replay is only on a DEAD send (never a pending, delivered or test one), and asks the API to queue that one again", async () => {
+    const replay = vi.fn(async () => ({ ok: true as const }));
+    const log = logOf({}, { id: "55555555-5555-4555-8555-555555555555", status: "delivered", attempts: 1, last_error: null }, { id: "66666666-6666-4666-8666-666666666666", event: "test.ping" });
+    render(<WebhooksTab words={words} endpoints={[HOOK]} events={EVENTS} owner actions={actions({ log, replay })} />);
+    fireEvent.click(screen.getByRole("button", { name: "Delivery log" }));
+    const buttons = await screen.findAllByRole("button", { name: /^Replay/ });
+    expect(buttons).toHaveLength(1);
+    fireEvent.click(buttons[0]);
+    await waitFor(() => expect(replay).toHaveBeenCalledWith(HOOK.id, "33333333-3333-4333-8333-333333333333"));
+    expect(await screen.findByText("Queued again. We will try it within a minute.")).toBeInTheDocument();
+  });
+  it("a replay the API refuses is said in plain words: switch the address on first / too old", async () => {
+    const log = logOf({});
+    const off = vi.fn(async () => ({ ok: false as const, error: "off" as const }));
+    const { unmount } = render(<WebhooksTab words={words} endpoints={[HOOK]} events={EVENTS} owner actions={actions({ log, replay: off })} />);
+    fireEvent.click(screen.getByRole("button", { name: "Delivery log" }));
+    fireEvent.click(await screen.findByRole("button", { name: /^Replay/ }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("Switch the address on first, then replay.");
+    unmount();
+    const gone = vi.fn(async () => ({ ok: false as const, error: "gone" as const }));
+    render(<WebhooksTab words={words} endpoints={[HOOK]} events={EVENTS} owner actions={actions({ log, replay: gone })} />);
+    fireEvent.click(screen.getByRole("button", { name: "Delivery log" }));
+    fireEvent.click(await screen.findByRole("button", { name: /^Replay/ }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("That send is too old or is no longer there.");
   });
 });
