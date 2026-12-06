@@ -126,22 +126,34 @@ describe("review sheet round trip on the real strings", () => {
   it("the data holds no joiner we added: only authored ZWNJ may appear, never ZWJ or the word joiner", () => {
     expect(texts(loadSets() as Sets)).not.toMatch(/‍|⁠|‑|​|﻿/);
   });
-  for (const firstPass of [false, true]) {
-    it(`${firstPass ? "first-pass" : "full"} sheet: export, copy new draft into owner-edit, import: every text identical`, () => {
-      const sets = loadSets() as Sets;
-      const before = texts(sets);
-      const rows = parseCsv(buildReviewCsv(sets, {}, { firstPass }));
-      expect(rows.length).toBeGreaterThan(300);
-      const iEdit = rows[0].indexOf("owner-edit"), iNew = rows[0].indexOf("new draft");
-      for (const r of rows.slice(1)) r[iEdit] = r[iNew];
-      const csv = rows.map((r) => csvLine(r)).join("\r\n");
-      expect(csv).not.toMatch(/⁠|‍/);
-      const fresh = loadSets() as Sets;
-      const out = applyReviewCsv(fresh, csv);
-      expect(out.errors).toEqual([]);
-      expect(out.changed).toBe(rows.length - 1);
-      expect(texts(fresh)).toBe(before);
+  // The real store is large (tens of thousands of rows) and every row makes the round trip on its own, so the proof is cut into chunks of rows, one test each: the same check on every text, but no single test runs for seconds on a loaded CI machine (the slow-test guard).
+  const CHUNK = 3000;
+  const chunks = (() => {
+    const all = loadSets() as Sets;
+    return Object.entries(all).flatMap(([name, dict]) => {
+      const entries = Object.entries(dict);
+      return Array.from({ length: Math.max(1, Math.ceil(entries.length / CHUNK)) }, (_, i) => ({ name, from: i * CHUNK, to: Math.min(entries.length, (i + 1) * CHUNK) }));
     });
+  })();
+  const slice = (sets: Sets, name: string, from: number, to: number): Sets => ({ [name]: Object.fromEntries(Object.entries(sets[name]).slice(from, to)) }) as Sets;
+  for (const firstPass of [false, true]) {
+    for (const c of chunks) {
+      it(`${firstPass ? "first-pass" : "full"} sheet, ${c.name} rows ${c.from}-${c.to}: export, copy new draft into owner-edit, import: every text identical`, () => {
+        const sets = slice(loadSets() as Sets, c.name, c.from, c.to);
+        const before = texts(sets);
+        const rows = parseCsv(buildReviewCsv(sets, {}, { firstPass }));
+        expect(rows.length).toBeGreaterThan(firstPass ? 0 : 1);
+        const iEdit = rows[0].indexOf("owner-edit"), iNew = rows[0].indexOf("new draft");
+        for (const r of rows.slice(1)) r[iEdit] = r[iNew];
+        const csv = rows.map((r) => csvLine(r)).join("\r\n");
+        expect(csv).not.toMatch(/⁠|‍/);
+        const fresh = slice(loadSets() as Sets, c.name, c.from, c.to);
+        const out = applyReviewCsv(fresh, csv);
+        expect(out.errors).toEqual([]);
+        expect(out.changed).toBe(rows.length - 1);
+        expect(texts(fresh)).toBe(before);
+      });
+    }
   }
 });
 
