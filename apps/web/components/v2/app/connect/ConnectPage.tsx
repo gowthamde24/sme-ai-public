@@ -19,7 +19,7 @@ import { cardToOpen } from "@/lib/connectors/open-tool";
 import { connectorActionsFor } from "@/app/app/tenants/[tenantId]/connectors/connector-bindings";
 
 import { ConnectList } from "./ConnectList";
-import { ToolDrawer } from "./ToolDrawer";
+import { LazyToolDrawer } from "./LazyToolDrawer";
 import type { SheetFix } from "./SheetNeedsLook";
 
 /**
@@ -71,7 +71,7 @@ export async function ConnectPage({ tenantId, tool }: { tenantId: string; /** `?
       <PageTop title={words["cx.title"] ?? ""} sub={words["cx.sub"]} />
       <ConnectList words={words} lang={lang} base={`/app/tenants/${tenantId}`} sections={loaded.sections} failed={loaded.failed} start={startCrmSignInAction.bind(null, tenantId)} startCalendar={startCalendarSignInAction.bind(null, tenantId)} setup={setup} sheetFix={sheetFix} />
       {open && panelWords && loaded.results ? (
-        <ToolDrawer words={panelWords} card={open} events={loaded.results.events} actions={connectorActionsFor(tenantId)} readOnly={!loaded.results.available} setup={setup} closeHref={`/app/tenants/${tenantId}/lead-sources`} />
+        <LazyToolDrawer words={panelWords} card={open} events={loaded.results.events} actions={connectorActionsFor(tenantId)} readOnly={!loaded.results.available} setup={setup} closeHref={`/app/tenants/${tenantId}/lead-sources`} />
       ) : null}
     </main>
   );
