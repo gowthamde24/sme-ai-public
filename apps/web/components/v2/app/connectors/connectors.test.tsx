@@ -409,7 +409,7 @@ describe("Also bring new leads from Zoho (the lead pull): collapsed, one switch,
     await pullReady();
     const adv = within(card("zoho_crm")).getByText("Advanced: when to send and which field goes where").closest("details") as HTMLDetailsElement;
     expect(adv.open).toBe(false);
-    expect(adv.querySelector('[data-part="connector-mapping"]')).not.toBeNull();
+    await waitFor(() => expect(adv.querySelector('[data-part="connector-mapping"]')).not.toBeNull()); // (its own chunk: it arrives a moment after the card)
     expect(section().compareDocumentPosition(adv) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy(); // the switch comes before the fold
     const row = adv.querySelector("tbody tr") as HTMLElement;
     expect(row.className).toContain("block"); // a block (stacked) row below the sm breakpoint

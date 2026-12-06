@@ -131,6 +131,8 @@ describe("Send it again", () => {
     render(<ResendButton words={words} resend={resendFn} />);
     fireEvent.click(screen.getByRole("button", { name: "Send it again" }));
     await waitFor(() => expect(screen.getByRole("status")).toHaveTextContent("Sent again."));
+    // the button stays disabled for a tick after the answer shows (the transition ends a moment later): a click on it meanwhile is lost (flaked under load)
+    await waitFor(() => expect(screen.getByRole("button", { name: "Send it again" })).toBeEnabled());
     fireEvent.click(screen.getByRole("button", { name: "Send it again" }));
     await waitFor(() => expect(screen.getByRole("alert")).toHaveTextContent("Please wait."));
   });
