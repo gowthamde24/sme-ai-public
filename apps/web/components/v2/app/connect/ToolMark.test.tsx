@@ -28,12 +28,12 @@ describe("every tool has its own mark: one tile style, local files only", () => 
     render(<ToolMark id="airtable" name="Airtable" />);
     const html = document.body.innerHTML;
     expect(html).not.toContain("fill-current");
-    expect(document.querySelector("svg")?.getAttribute("style")).toMatch(/fill:\s*(#18BFFF|rgb\(24, 191, 255\))/i);
+    expect(document.querySelector("svg")?.getAttribute("fill")).toBe("#18BFFF");
     expect(document.querySelector("[data-tool-mark]")?.className).toContain("bg-white");
     expect(html).not.toMatch(/https?:|url\(/);
     cleanup();
     render(<ToolMark id="notion" name="Notion" />);
-    expect(document.querySelector("svg")?.getAttribute("style")).toMatch(/#000000|rgb\(0, 0, 0\)/i);
+    expect(document.querySelector("svg")?.getAttribute("fill")).toBe("#000000");
   });
   it("a vendor's OWN artwork (a Meta pack glyph, a brand download, an official app icon) is a small file of ours drawn at a fixed size on a light tile, named by the tile: no other address, no wording like official or partner", () => {
     for (const [id, name, src] of [["whatsapp", "WhatsApp", "/marks/whatsapp.svg"], ["facebook", "Facebook", "/marks/facebook.png"], ["instagram", "Instagram", "/marks/instagram.png"], ["hubspot", "HubSpot", "/marks/hubspot.png"], ["salesforce", "Salesforce", "/marks/salesforce.svg"]] as const) {

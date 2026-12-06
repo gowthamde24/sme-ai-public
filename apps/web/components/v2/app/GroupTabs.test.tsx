@@ -126,9 +126,10 @@ describe("Settings without the Settings | Team row (SETTINGS_OPEN)", () => {
 
 describe("the Connectors row's tabs (CONNECT_V2_SCREENS)", () => {
   const pack = { modules: ["enquiries", "inbox", "reports", "lead_finder", "integrations"], features: ["app_v4", "outreach", "leads", "connectors", "developers", "jobs", "campaigns_all", "instant_leads"], labels: {} } as unknown as typeof NO_FRAME_DATA.pack;
+  const named = { ...pack, labels: { "nav.item.lead-sources": "Connect your tools" } } as unknown as typeof NO_FRAME_DATA.pack; // (the frame data names the tab through the pack's labels when the flag is on)
   it("flag on: ONE tab for the new page ('Connect your tools'), then Integrations and Developers: no 'Connectors' tab and no 'Where leads come from'", () => {
     nav.pathname = `/app/tenants/${A}/lead-sources`;
-    render(<GroupTabs memberships={only("owner")} frame={{ ...NO_FRAME_DATA, ds: true, connect: true, pack }} />);
+    render(<GroupTabs memberships={only("owner")} frame={{ ...NO_FRAME_DATA, ds: true, connect: true, pack: named }} />);
     expect(tabs().map((a) => a.textContent)).toEqual(["Connect your tools", "Integrations", "Developers"]);
     expect(tabs()[0]).toHaveAttribute("aria-current", "page");
   });

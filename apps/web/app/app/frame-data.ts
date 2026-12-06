@@ -58,7 +58,9 @@ export async function readFrameData(accessToken: string, tenantId: string, lang 
   const finderOn = finder.status === "fulfilled" && finder.value.access !== "hidden";
   const packed = pack.status === "fulfilled" && pack.value ? packFrame(pack.value, lang) : null;
   // the API decides where the Lead Finder is (a school gets it on AI Workforce, C1 5 Nov: its pack does not list the module), and an organisations Lead Finder's tab says "Find organisations", never "retailers" or the pack's own word
-  const frame = packed && finderOn && finder.status === "fulfilled" ? withFinderTab(packed, finder.value.audience, lang) : packed;
+  const withFinder = packed && finderOn && finder.status === "fulfilled" ? withFinderTab(packed, finder.value.audience, lang) : packed;
+  // CONNECT_V2_SCREENS: the first tab of the Connectors row is the ONE page "Connect your tools" (the word comes with the pack's labels, not in the frame's own dictionary: that stays small)
+  const frame = withFinder && connectV2Screens() ? withConnectTab(withFinder, lang) : withFinder;
   // design system v6: the rupee balance for the business card (null where it is not known; never "credits")
   const [balance, assistant] = extrasAsked ? await extrasAsked : [null, null];
   return {
@@ -76,6 +78,12 @@ export async function readFrameData(accessToken: string, tenantId: string, lang 
     ...(connectV2Screens() ? { connect: true } : {}),
     ...(designV6() ? { ds: true, balance: balance ? { text: balance.text, low: balance.low, minutes: balance.minutesEstimate } : null, assistant: assistant ? assistant.state : null } : {}),
   };
+}
+
+/** The frame with the first tab of the Connectors row named "Connect your tools" (the new page) instead of "Where leads come from". */
+function withConnectTab<F extends { labels: Readonly<Record<string, string>> }>(frame: F, lang: string): F {
+  const dict = appDict((LANGS as readonly string[]).includes(lang) ? (lang as Lang) : "en") as Record<string, string>;
+  return { ...frame, labels: { ...frame.labels, "nav.item.lead-sources": dict["cx.title"] ?? "Connect your tools" } };
 }
 
 /** The frame with the Lead Finder's tab: its module on (the API said it is here), and the tab's own word whatever the pack calls it: "Find customers", and "Find organisations" for an organisations Lead Finder (`nav.item.retailers@organisations`). */
