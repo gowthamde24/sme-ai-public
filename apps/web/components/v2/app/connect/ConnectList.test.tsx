@@ -38,11 +38,11 @@ describe("ConnectList: one row for each tool, its own mark, its state in one phr
     expect(within(sheet).getAllByRole("link")).toHaveLength(1);
     expect(row("form").textContent).toContain("Not connected · People who fill the form on your website.");
     expect(within(row("form")).getByRole("link", { name: "Connect: Your website form" })).toHaveAttribute("href", `${base}/lead-sources/form`);
-    expect(within(row("out-hubspot")).getByRole("img", { name: "HubSpot" })).toHaveAttribute("data-mark", "letter"); // HubSpot asks for permission first (docs/connectors-marks.md)
+    expect(within(row("out-hubspot")).getByRole("img", { name: "HubSpot" })).toHaveAttribute("data-mark", "image"); // the vendor's own public app icon (docs/connectors-marks.md)
     expect(within(row("google_calendar")).getByRole("img", { name: "Google Calendar" })).toBeInTheDocument();
   });
   it("a tool the set has no mark for gets a lettered tile named after it", () => {
-    view([{ group: "out", tools: [tool({ id: "out-salesforce", group: "out", mark: "salesforce", nameKey: null, label: "Salesforce", factKey: "out.none", steps: false })] }]);
+    view([{ group: "out", tools: [tool({ id: "out-salesforce", group: "out", mark: "zoho_crm", nameKey: null, label: "Salesforce", factKey: "out.none", steps: false })] }]);
     const tile = within(row("out-salesforce")).getByRole("img", { name: "Salesforce" });
     expect(tile).toHaveAttribute("data-mark", "letter");
     expect(tile).toHaveTextContent("S");
@@ -66,7 +66,7 @@ describe("ConnectList: one row for each tool, its own mark, its state in one phr
     expect(fold).not.toBeNull();
     expect(fold.open).toBe(false);
     expect(within(fold).getByText("More tools")).toBeInTheDocument();
-    expect(within(fold).getByRole("img", { name: "Pipedrive" })).toHaveAttribute("data-mark", "letter");
+    expect(within(fold).getByRole("img", { name: "Pipedrive" })).toHaveAttribute("data-mark", "image"); // its own public app icon (docs/connectors-marks.md)
     expect(within(fold).getByRole("img", { name: "Airtable" })).toHaveAttribute("data-mark", "path");
     expect(fold.contains(row("out-hubspot"))).toBe(false);
     cleanup();

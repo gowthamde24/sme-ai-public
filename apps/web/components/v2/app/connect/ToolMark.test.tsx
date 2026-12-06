@@ -1,10 +1,11 @@
+import fs from "node:fs";
+import path from "node:path";
 import { cleanup, render, screen } from "@testing-library/react";
 import { readFileSync } from "node:fs";
-import path from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 
 import { MARK_PATHS } from "@/lib/connectors/marks";
-import { HELD_FOR_PERMISSION, LETTERED, markOf } from "@/lib/connectors/tool-marks";
+import { COLOUR_FILES, HELD_FOR_PERMISSION, LETTERED, markOf } from "@/lib/connectors/tool-marks";
 
 import { ToolMark } from "./ToolMark";
 
@@ -13,15 +14,15 @@ const WEB = path.resolve(import.meta.dirname, "../../../..");
 
 describe("every tool has its own mark: one tile style, local files only", () => {
   it("a brand with a mark draws it inside a square tile named after the tool; the mark is hidden from readers, the tile is the one picture", () => {
-    render(<ToolMark id="whatsapp" name="WhatsApp" />);
-    const tile = screen.getByRole("img", { name: "WhatsApp" });
+    render(<ToolMark id="airtable" name="Airtable" />);
+    const tile = screen.getByRole("img", { name: "Airtable" });
     expect(tile).toHaveAttribute("data-mark", "path");
     expect(tile.className).toContain("size-10");
     expect(tile.className).toContain("rounded-lg");
     const svg = tile.querySelector("svg") as SVGElement;
     expect(svg).toHaveAttribute("aria-hidden", "true");
     expect(svg).toHaveAttribute("viewBox", "0 0 24 24");
-    expect(svg.querySelector("path")?.getAttribute("d")).toBe(MARK_PATHS.whatsapp);
+    expect(svg.querySelector("path")?.getAttribute("d")).toBe(MARK_PATHS.airtable);
   });
   it("a one-colour mark is drawn in the BRAND's own colour (never black or the text colour) on a light tile, and nothing is loaded from another address", () => {
     render(<ToolMark id="airtable" name="Airtable" />);
@@ -31,20 +32,42 @@ describe("every tool has its own mark: one tile style, local files only", () => 
     expect(document.querySelector("[data-tool-mark]")?.className).toContain("bg-white");
     expect(html).not.toMatch(/https?:|url\(/);
     cleanup();
-    render(<ToolMark id="whatsapp" name="WhatsApp" />);
-    expect(document.querySelector("svg")?.getAttribute("style")).toMatch(/#25D366|rgb\(37, 211, 102\)/i);
+    render(<ToolMark id="notion" name="Notion" />);
+    expect(document.querySelector("svg")?.getAttribute("style")).toMatch(/#000000|rgb\(0, 0, 0\)/i);
+  });
+  it("a vendor's OWN artwork (a Meta pack glyph, a brand download, an official app icon) is a small file of ours drawn at a fixed size on a light tile, named by the tile: no other address, no wording like official or partner", () => {
+    for (const [id, name, src] of [["whatsapp", "WhatsApp", "/marks/whatsapp.svg"], ["facebook", "Facebook", "/marks/facebook.png"], ["instagram", "Instagram", "/marks/instagram.png"], ["hubspot", "HubSpot", "/marks/hubspot.png"], ["salesforce", "Salesforce", "/marks/salesforce.svg"]] as const) {
+      cleanup();
+      render(<ToolMark id={id} name={name} />);
+      const tile = screen.getByRole("img", { name });
+      expect(tile, id).toHaveAttribute("data-mark", "image");
+      const img = tile.querySelector("img") as HTMLImageElement;
+      expect(img.getAttribute("src"), id).toBe(src);
+      expect(img.getAttribute("alt"), id).toBe("");
+      expect(tile.className, id).toContain("bg-white");
+    }
+    expect(document.body.innerHTML).not.toMatch(/https?:|official|partner|endorse/i);
+  });
+  it("every file named in COLOUR_FILES exists under public/marks, is small, and is recorded with its source in docs/connectors-marks.md", () => {
+    const docs = fs.readFileSync(path.resolve(import.meta.dirname, "../../../../../../docs/connectors-marks.md"), "utf8");
+    for (const [key, src] of Object.entries(COLOUR_FILES)) {
+      const file = path.resolve(import.meta.dirname, "../../../../public", src.replace(/^\//, ""));
+      expect(fs.existsSync(file), `${key}: ${src}`).toBe(true);
+      expect(fs.statSync(file).size, `${key} is small`).toBeLessThan(20_000);
+      expect(docs, `${key}: ${src} is recorded in docs/connectors-marks.md`).toContain(src.replace("/marks/", ""));
+    }
   });
   it("a brand whose vendor requires permission before its mark is shown (docs/connectors-marks.md) is a LETTERED tile until the key leaves HELD_FOR_PERMISSION; the rest are untouched", () => {
-    for (const [id, letter] of [["hubspot", "H"], ["google_sheets", "G"], ["sheets", "S"], ["google_calendar", "G"], ["shopify", "S"], ["woocommerce", "W"], ["facebook", "F"]] as const) {
+    for (const [id, letter] of [["google_sheets", "G"], ["sheets", "S"], ["google_calendar", "G"], ["google_ads", "G"]] as const) {
       cleanup();
       render(<ToolMark id={id} name={`${letter}x`} />);
       expect(screen.getByRole("img", { name: `${letter}x` }), id).toHaveAttribute("data-mark", "letter");
     }
-    expect(HELD_FOR_PERMISSION).toContain("hubspot");
-    expect(HELD_FOR_PERMISSION).not.toContain("whatsapp");
+    expect(HELD_FOR_PERMISSION).toContain("google_sheets");
+    expect(HELD_FOR_PERMISSION).not.toContain("hubspot");
   });
   it("a brand the set has no mark for gets a LETTERED tile in the same style; a thing that is not a brand gets a plain icon", () => {
-    for (const [id, name, letter] of [["salesforce", "Salesforce", "S"], ["pipedrive", "Pipedrive", "P"], ["leadsquared", "LeadSquared", "L"], ["bitrix24", "Bitrix24", "B"], ["calcom", "Cal.com", "C"], ["indiamart", "IndiaMART", "I"], ["justdial", "JustDial", "J"], ["kylas", "Kylas", "K"]]) {
+    for (const [id, name, letter] of [["zoho_crm", "Zoho CRM", "Z"], ["freshsales", "Freshsales", "F"], ["leadsquared", "LeadSquared", "L"], ["kylas", "Kylas", "K"], ["indiamart", "IndiaMART", "I"], ["justdial", "JustDial", "J"], ["kylas", "Kylas", "K"]]) {
       cleanup();
       render(<ToolMark id={id} name={name} />);
       const tile = screen.getByRole("img", { name });

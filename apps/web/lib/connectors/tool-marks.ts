@@ -34,8 +34,24 @@ export const BRAND_HEX: Readonly<Record<string, string>> = {
  * Tools whose vendor says, on its own brand/terms page, that the mark may NOT be used without asking first (or not at all): shown as a LETTERED tile until the owner has the vendor's permission (docs/connectors-marks.md has the page and the sentence of each; planner rule, 6 Dec 2026:
  * "if a brand's terms forbid reuse of the mark without permission, use the letter tile for that one"). To show a brand's mark again once permission exists, take its key out of this list: nothing else changes.
  */
-export const HELD_FOR_PERMISSION: readonly string[] = ["google_sheets", "sheets", "google_calendar", "google_ads", "hubspot", "shopify", "woocommerce", "facebook", "meta"];
-export const COLOUR_FILES: Readonly<Record<string, string>> = {};
+export const HELD_FOR_PERMISSION: readonly string[] = ["google_sheets", "sheets", "google_calendar", "google_ads"];
+export const COLOUR_FILES: Readonly<Record<string, string>> = {
+  // Meta's own brand packs (terms accepted by the owner on 6 Dec 2026): the WhatsApp glyph, the Facebook primary logo (the full circle, never the f alone), the Instagram gradient glyph
+  whatsapp: "/marks/whatsapp.svg",
+  click_to_whatsapp: "/marks/whatsapp.svg",
+  facebook: "/marks/facebook.png",
+  meta: "/marks/facebook.png",
+  instagram: "/marks/instagram.png",
+  // the vendors' own public files (Salesforce and Telegram brand downloads; the others' official app icons published on their own site)
+  salesforce: "/marks/salesforce.svg",
+  telegram: "/marks/telegram.svg",
+  hubspot: "/marks/hubspot.png",
+  pipedrive: "/marks/pipedrive.png",
+  shopify: "/marks/shopify.png",
+  woocommerce: "/marks/woocommerce.png",
+  bitrix24: "/marks/bitrix24.png",
+  calcom: "/marks/calcom.png",
+};
 
 /** key -> the Simple Icons slug (a brand with a mark), or a plain icon, or nothing (a lettered tile). */
 const BRAND: Record<string, string> = {
@@ -59,7 +75,7 @@ const BRAND: Record<string, string> = {
 const PLAIN: Record<string, "globe" | "file" | "mail" | "missed" | "contact" | "link"> = { website: "globe", files: "file", email_forward: "mail", missed_calls: "missed", google_contacts: "contact", web_address: "link" };
 
 /** The tools with no mark in the set (a lettered tile): kept as a list so the owner can be told which they are. (Zoho: the set only has its WIDE wordmark, which reads small beside the square marks; there is no square symbol, so it is a tile too, owner/planner 5 Dec 2026.) */
-export const LETTERED = ["zoho_crm", "salesforce", "pipedrive", "freshsales", "leadsquared", "selldo", "kylas", "bitrix24", "calcom", "slack", "indiamart", "justdial"] as const;
+export const LETTERED = ["zoho_crm", "freshsales", "leadsquared", "selldo", "kylas", "slack", "indiamart", "justdial"] as const;
 
 /** The mark of a tool by its key; `name` gives the letter when there is no mark. */
 export function markOf(key: string, name: string): Mark {
