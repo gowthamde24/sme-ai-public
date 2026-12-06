@@ -5,7 +5,7 @@ import { redirect } from "next/navigation";
 
 import { ApiAuthError, ApiContractError, ApiRequestError, fetchTenant } from "@/lib/api/client";
 import { crmOf, isTicket, OAUTH_VARIANTS, startCrmConnect } from "@/lib/api/crm-oauth";
-import { change, connect, disconnect, failOf, setPull, listDeliveries, retryDead, testConnection, type Connection, type Deliveries, type Fail, type TestResult } from "@/lib/api/crm-push";
+import { change, connect, disconnect, failOf, readNow, setPull, listDeliveries, retryDead, testConnection, type Connection, type Deliveries, type Fail, type TestResult } from "@/lib/api/crm-push";
 import { isCanonicalUuid } from "@/lib/api/crm";
 import { crmPushScreens } from "@/lib/screens/flag";
 import { requireUser } from "@/lib/auth/session";
@@ -189,12 +189,26 @@ export async function finishOauthAction(tenantId: string, type: string, ticket: 
  * "Also bring new leads from <tool>" (C1's crm-push.md, lead pull): the switch on a connected card that has `can_pull` (Owner or Admin, and the API asks for the second factor: `mfa`). `backDays` 0 = only leads made after the switch; the
  * shop's own tick asks for up to 30 days before. A 404 is the API's switch being off, or the tool not readable: `unavailable` (the card does not draw the switch). The people it brings arrive WITHOUT permission to contact; the shop decides in Leads.
  */
-export async function pullAction(tenantId: string, type: string, on: unknown, backDays?: unknown): Promise<{ ok: true; connection: Connection } | Fail> {
+export async function pullAction(tenantId: string, type: string, on: unknown, backDays?: unknown, everyMin?: unknown): Promise<{ ok: true; connection: Connection } | Fail> {
   const g = await gate(tenantId);
   if (isFail(g)) return g;
-  if (!TYPE.test(type) || typeof on !== "boolean" || (backDays !== undefined && (typeof backDays !== "number" || !Number.isInteger(backDays) || backDays < 0 || backDays > 30))) return { ok: false, error: "other" };
+  if (!TYPE.test(type) || typeof on !== "boolean" || (backDays !== undefined && (typeof backDays !== "number" || !Number.isInteger(backDays) || backDays < 0 || backDays > 30)) || (everyMin !== undefined && (typeof everyMin !== "number" || ![1, 5, 15, 60].includes(everyMin)))) return { ok: false, error: "other" };
   try {
-    const connection = await setPull(g.token, tenantId, type, { on, backDays: on && typeof backDays === "number" ? backDays : 0 });
+    const connection = await setPull(g.token, tenantId, type, { on, backDays: on && typeof backDays === "number" ? backDays : 0, ...(on && typeof everyMin === "number" ? { everyMin } : {}) });
+    again(tenantId);
+    return { ok: true, connection };
+  } catch (error) {
+    if (error instanceof ApiRequestError && error.status === 404) return { ok: false, error: "unavailable" };
+    return failOf(error);
+  }
+}
+/** "Read now" under the lead pull (Owner or Admin; the API needs no second factor for it): the next minute's tick reads the connection. 404 = nothing to say (the screen draws nothing). */
+export async function readNowAction(tenantId: string, type: string): Promise<{ ok: true; connection: Connection } | Fail> {
+  const g = await gate(tenantId);
+  if (isFail(g)) return g;
+  if (!TYPE.test(type)) return { ok: false, error: "other" };
+  try {
+    const connection = await readNow(g.token, tenantId, type);
     again(tenantId);
     return { ok: true, connection };
   } catch (error) {

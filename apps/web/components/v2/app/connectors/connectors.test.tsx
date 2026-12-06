@@ -18,7 +18,7 @@ const fakeTab = () => {
 afterEach(cleanup);
 const words = Object.fromEntries(Object.entries(appDict("en") as Record<string, string>).filter(([k]) => k.startsWith("crm.")));
 const KEY = "sekret-key-0123456789";
-const actions = (over: Partial<ConnectorActions> = {}): ConnectorActions => ({ connect: vi.fn(), change: vi.fn(), disconnect: vi.fn(), test: vi.fn(), log: vi.fn(), retry: vi.fn(), pull: vi.fn(), start: vi.fn(), finish: vi.fn(), ...over });
+const actions = (over: Partial<ConnectorActions> = {}): ConnectorActions => ({ connect: vi.fn(), change: vi.fn(), disconnect: vi.fn(), test: vi.fn(), log: vi.fn(), retry: vi.fn(), pull: vi.fn(), readNow: vi.fn(), start: vi.fn(), finish: vi.fn(), ...over });
 const view = (a: ConnectorActions, page = SAMPLE_PAGE, extra: Partial<{ readOnly: boolean; webhooks: { count: number } | null }> = {}) =>
   render(<ConnectorsView words={words} ui="en" page={page} actions={a} readOnly={extra.readOnly ?? false} webhooks={extra.webhooks === undefined ? { count: 2 } : extra.webhooks} developersHref="/app/tenants/T/developers" />);
 const card = (type: string) => document.querySelector(`[data-part="connector"][data-type="${type}"]`) as HTMLElement;
@@ -360,14 +360,16 @@ describe("Also bring new leads from Zoho (the lead pull): collapsed, one switch,
   const zoho = (over: Partial<Card> = {}, pull: unknown = null): Card => ({ ...ls, type: "zoho_crm", label: "Zoho CRM", state: "connected", credentials: [], settings: [], setupSteps: [], needsSetup: null, oauthStart: true, oauthVariants: [], canPull: true, connection: { ...(connected as object), pull } as never, ...over });
   const pageOf = (...items: Card[]) => ({ ...SAMPLE_PAGE, items });
   const openCard = (type: string) => fireEvent.click(within(card(type)).getByRole("button", { name: "Open" }));
-  const pullOf = (over: Record<string, unknown> = {}) => ({ on: true, since: "2026-12-05T10:00:00Z", lastAt: "2026-12-05T11:05:00Z", lastError: null, received: 3, lastReceivedAt: "2026-12-05T11:05:00Z", ...over });
+  const pullOf = (over: Record<string, unknown> = {}) => ({ on: true, since: "2026-12-05T10:00:00Z", lastAt: "2026-12-05T11:05:00Z", lastError: null, received: 3, lastReceivedAt: "2026-12-05T11:05:00Z", everyMin: 5, fastAllowed: false, readNowAt: null, ...over });
   const pullReady = () => waitFor(() => expect(document.querySelector('[data-part="connector-pull"]')).not.toBeNull());
   const section = () => card("zoho_crm").querySelector('[data-part="connector-pull"]') as HTMLDetailsElement;
 
   it("reads the pull object of a connection and the can_pull flag of a card", () => {
     const raw = { id: "00000000-0000-4000-8000-0000000000a1", config: {}, mapping: {}, events: ["call.completed"], active: true, health: { status: "ok" }, last_test: null };
     expect(parseConnection(raw).pull).toBeNull();
-    expect(parseConnection({ ...raw, pull: { on: true, since: "2026-12-05T10:00:00Z", last_at: "2026-12-05T11:05:00Z", last_error: "auth", received: 4, last_received_at: null } }).pull).toEqual({ on: true, since: "2026-12-05T10:00:00Z", lastAt: "2026-12-05T11:05:00Z", lastError: "auth", received: 4, lastReceivedAt: null });
+    expect(parseConnection({ ...raw, pull: { on: true, since: "2026-12-05T10:00:00Z", last_at: "2026-12-05T11:05:00Z", last_error: "auth", received: 4, last_received_at: null } }).pull).toEqual({ on: true, since: "2026-12-05T10:00:00Z", lastAt: "2026-12-05T11:05:00Z", lastError: "auth", received: 4, lastReceivedAt: null, everyMin: 5, fastAllowed: false, readNowAt: null }); // (no interval said = every 5 minutes)
+    expect(parseConnection({ ...raw, pull: { on: true, every_min: 15, fast_allowed: true, read_now_at: "2026-12-05T11:06:00Z" } }).pull).toMatchObject({ everyMin: 15, fastAllowed: true, readNowAt: "2026-12-05T11:06:00Z" });
+    expect(parseConnection({ ...raw, pull: { on: true, every_min: 7 } }).pull).toMatchObject({ everyMin: 5 }); // only the API's closed values pass
     expect(parseConnection({ ...raw, pull: { on: "yes", last_error: "<b>x</b>" } }).pull).toMatchObject({ on: false, lastError: null });
     const cardRaw = { ...SAMPLE_PAGE.items[2], type: "zoho_crm", label: "Zoho CRM", state: "connected", our_fields: [], default_mapping: {}, uses_notes: true, note_value: "@note", setup_steps: [], targets: [], credentials: [], settings: [], script: null, connection: null };
     expect(parseCard({ ...cardRaw, can_pull: true }).canPull).toBe(true);
@@ -412,6 +414,67 @@ describe("Also bring new leads from Zoho (the lead pull): collapsed, one switch,
     const row = adv.querySelector("tbody tr") as HTMLElement;
     expect(row.className).toContain("block"); // a block (stacked) row below the sm breakpoint
     expect((row.querySelector("select") as HTMLSelectElement).className).toContain("w-full");
+  });
+  it("how often: a select only while the pull is on, preselected from the API, 5 / 15 / 60 minutes (and 'Every minute' only where it is allowed); changing it sends the interval and NO back-days", async () => {
+    const pull = vi.fn(async () => ({ ok: true as const, connection: { ...(zoho({}, pullOf({ everyMin: 15 })).connection as object) } as never }));
+    view(actions({ pull }), pageOf(zoho({}, pullOf({ everyMin: 15 }))));
+    openCard("zoho_crm");
+    await pullReady();
+    const select = within(section()).getByLabelText("How often") as HTMLSelectElement;
+    expect(select.value).toBe("15");
+    expect([...select.options].map((o) => o.textContent)).toEqual(["Every 5 minutes", "Every 15 minutes", "Every hour"]);
+    fireEvent.change(select, { target: { value: "60" } });
+    await waitFor(() => expect(pull).toHaveBeenCalledWith("zoho_crm", true, undefined, 60));
+    cleanup();
+    view(actions(), pageOf(zoho({}, pullOf({ fastAllowed: true }))));
+    openCard("zoho_crm");
+    await pullReady();
+    expect([...(within(section()).getByLabelText("How often") as HTMLSelectElement).options].map((o) => o.textContent)).toEqual(["Every minute", "Every 5 minutes", "Every 15 minutes", "Every hour"]);
+    cleanup();
+    view(actions(), pageOf(zoho({}, pullOf({ on: false }))));
+    openCard("zoho_crm");
+    await pullReady();
+    expect(within(section()).queryByLabelText("How often")).toBeNull(); // nothing to choose while it is off
+  });
+  it("Read now sits next to the last read: it says 'within a minute'; 'switch it on first' and 'just asked' are plain sentences; a 404 from the API draws nothing", async () => {
+    const ok = vi.fn(async () => ({ ok: true as const, connection: { ...(zoho({}, pullOf()).connection as object) } as never }));
+    view(actions({ readNow: ok }), pageOf(zoho({}, pullOf())));
+    openCard("zoho_crm");
+    await pullReady();
+    fireEvent.click(within(section()).getByRole("button", { name: "Read now" }));
+    expect(await within(section()).findByText("We will read it within a minute.")).toBeInTheDocument();
+    expect(ok).toHaveBeenCalledWith("zoho_crm");
+    for (const [error, sentence] of [["pull_off", "Switch it on first."], ["read_wait", "Just asked. Try again in a minute."]] as const) {
+      cleanup();
+      const no = vi.fn(async () => ({ ok: false as const, error }));
+      view(actions({ readNow: no as never }), pageOf(zoho({}, pullOf())));
+      openCard("zoho_crm");
+      await pullReady();
+      fireEvent.click(within(section()).getByRole("button", { name: "Read now" }));
+      expect(await screen.findByText(sentence)).toBeInTheDocument();
+    }
+    cleanup();
+    const gone = vi.fn(async () => ({ ok: false as const, error: "unavailable" as const }));
+    view(actions({ readNow: gone as never }), pageOf(zoho({}, pullOf())));
+    openCard("zoho_crm");
+    await pullReady();
+    fireEvent.click(within(section()).getByRole("button", { name: "Read now" }));
+    await waitFor(() => expect(gone).toHaveBeenCalled());
+    expect(screen.queryByRole("alert")).toBeNull();
+    expect(screen.queryByText("We will read it within a minute.")).toBeNull();
+  });
+  it("HubSpot brings in contacts and Pipedrive people, in their own words, with the plain note that only those created after the switch come in", async () => {
+    view(actions(), pageOf(zoho({ type: "hubspot", label: "HubSpot" }, pullOf({ on: false }))));
+    openCard("hubspot");
+    await waitFor(() => expect(card("hubspot").querySelector('[data-part="connector-pull"]')).not.toBeNull());
+    const block = card("hubspot").querySelector('[data-part="connector-pull"]') as HTMLElement;
+    expect(within(block).getAllByText(/Also bring new contacts from HubSpot/).length).toBeGreaterThan(0);
+    expect(within(block).getByText("Only contacts created after you switch it on come in.")).toBeInTheDocument();
+    cleanup();
+    view(actions(), pageOf(zoho({ type: "pipedrive", label: "Pipedrive" }, pullOf({ on: false }))));
+    openCard("pipedrive");
+    await waitFor(() => expect(card("pipedrive").querySelector('[data-part="connector-pull"]')).not.toBeNull());
+    expect(within(card("pipedrive")).getByText("Only people created after you switch it on come in.")).toBeInTheDocument();
   });
   it("a card that cannot pull, or one that is not connected, has no switch", () => {
     view(actions(), pageOf(zoho({ canPull: false })));

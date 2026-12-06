@@ -4,7 +4,7 @@ Where your leads come from, where results go, and your calendar.
 {role=heading} Get leads from
 -
 {role=img label="Google Sheet"}
-Google Sheet Not connected · New rows in your sheet become leads. [Connect](/app/tenants/22222222-2222-2222-2222-222222222222/lead-sources/sheet label="Connect: Google Sheet")
+Google Sheet · bring leads in from a sheet Not connected · New rows in your sheet become leads. [Connect](/app/tenants/22222222-2222-2222-2222-222222222222/lead-sources/sheet label="Connect: Google Sheet")
 -
 {role=img label="Your website form"}
 Your website form Not connected · People who fill the form on your website. [Connect](/app/tenants/22222222-2222-2222-2222-222222222222/lead-sources/form label="Connect: Your website form")
