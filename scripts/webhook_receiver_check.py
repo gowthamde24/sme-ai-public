@@ -22,6 +22,7 @@ import getpass
 import hashlib
 import hmac
 import json
+import os
 import re
 import sys
 import time
@@ -110,7 +111,8 @@ def main() -> int:
         set_status(args.token, 500 if args.fail else 200)
         print("The receiver now answers", 500 if args.fail else 200)
         return 0
-    secret = getpass.getpass("Paste the endpoint secret (whsec_..., hidden): ").strip()
+    # One run without a terminal (an agent running the check for the owner): WEBHOOK_CHECK_SECRET=whsec_... for that one command only; otherwise a hidden prompt.
+    secret = (os.environ.get("WEBHOOK_CHECK_SECRET") or "").strip() or getpass.getpass("Paste the endpoint secret (whsec_..., hidden): ").strip()
     if not secret.startswith("whsec_"):
         print("That does not look like an endpoint secret (it starts with whsec_).")
         return 2
