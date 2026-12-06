@@ -4,17 +4,20 @@ import * as React from "react";
 
 import type { Deliveries, Endpoint, EventKind, HookFail, NewEndpoint } from "@/lib/api/webhooks-out";
 
+import { StatusSwitch } from "../ds/StatusSwitch";
 import { btnMain, btnQuiet, fieldInput, fieldLabel } from "../ui";
 import { makeT, type Words } from "../words";
 import { cardBox } from "../Card";
 
 type Ok<T> = ({ ok: true } & T) | HookFail;
 export type HookActions = {
-  create: (input: { url: string; events: string[]; sendTranscript: boolean }) => Promise<Ok<{ created: NewEndpoint }>>;
-  change: (id: string, input: { url?: string; events?: string[]; sendTranscript?: boolean; active?: boolean }) => Promise<Ok<{ hook: Endpoint }>>;
+  create: (input: { url: string; events: string[]; sendTranscript: boolean; sendPhone: boolean }) => Promise<Ok<{ created: NewEndpoint }>>;
+  change: (id: string, input: { url?: string; events?: string[]; sendTranscript?: boolean; sendPhone?: boolean; active?: boolean }) => Promise<Ok<{ hook: Endpoint }>>;
   rotate: (id: string) => Promise<Ok<{ created: NewEndpoint }>>;
   remove: (id: string) => Promise<Ok<unknown>>;
   test: (id: string) => Promise<Ok<unknown>>;
+  /** replay ONE dead send (the API asks for the second factor; `off` = switch the address on first, `gone` = too old or not there) */
+  replay: (id: string, deliveryId: string) => Promise<Ok<unknown>>;
   log: (id: string, before: string | null) => Promise<Ok<{ log: Deliveries }>>;
 };
 
@@ -100,18 +103,19 @@ function SecretOnce({ secret, words, onDone }: { secret: string; words: Words; o
   );
 }
 
-function HookForm({ words, events, owner, busy, initial, onSave, onCancel }: { words: Words; events: readonly EventKind[]; owner: boolean; busy: boolean; initial: Endpoint | null; onSave: (v: { url: string; events: string[]; sendTranscript: boolean }) => void; onCancel: () => void }) {
+function HookForm({ words, events, owner, busy, initial, onSave, onCancel }: { words: Words; events: readonly EventKind[]; owner: boolean; busy: boolean; initial: Endpoint | null; onSave: (v: { url: string; events: string[]; sendTranscript: boolean; sendPhone: boolean }) => void; onCancel: () => void }) {
   const t = makeT(words);
   const [url, setUrl] = React.useState(initial?.url ?? "https://");
   const [picked, setPicked] = React.useState<readonly string[]>(initial?.events ?? events.map((e) => e.event).filter((e) => e !== "test.ping"));
   const [transcript, setTranscript] = React.useState(initial?.sendTranscript ?? false);
+  const [phone, setPhone] = React.useState(initial?.sendPhone ?? false); // off unless the shop switches it on
   const valid = url.trim().startsWith("https://") && url.trim().length >= 12 && picked.length > 0;
   return (
     <form
       className="flex flex-col gap-3 border-t border-line pt-4"
       onSubmit={(e) => {
         e.preventDefault();
-        if (valid) onSave({ url: url.trim(), events: [...picked], sendTranscript: owner ? transcript : (initial?.sendTranscript ?? false) });
+        if (valid) onSave({ url: url.trim(), events: [...picked], sendTranscript: owner ? transcript : (initial?.sendTranscript ?? false), sendPhone: phone });
       }}
     >
       <div className="flex flex-col">
@@ -132,6 +136,10 @@ function HookForm({ words, events, owner, busy, initial, onSave, onCancel }: { w
           </label>
         ))}
       </fieldset>
+      <div className="flex flex-col" data-part="send-phone">
+        <StatusSwitch on={phone} label={t("dvh.phone.label")} onText={t("dvh.row.on")} offText={t("dvh.sw.off")} onChange={setPhone} />
+        <span className="text-[15px] text-muted">{t("dvh.phone.t")}</span>
+      </div>
       {owner ? (
         <label className="flex min-h-11 items-start gap-3 py-1 text-[15px] text-ink">
           <input type="checkbox" className="mt-1 size-5" checked={transcript} onChange={(x) => setTranscript(x.target.checked)} />
@@ -178,7 +186,13 @@ function HookRow({ h, words, events, owner, busy, editing, onEdit, onCloseEdit, 
   const more = async (before: string | null) => run(() => actions.log(h.id, before), (r) => setLog((cur) => (before && cur ? { items: [...cur.items, ...r.log.items], nextBefore: r.log.nextBefore } : r.log)));
   return (
     <li className="flex flex-col gap-2 border-b border-line py-4" data-part="webhook">
-      {h.failing ? (
+      {h.failing && !h.active ? (
+        <p role="status" className="m-0 flex items-start gap-2 text-[15px] font-semibold text-ink" data-part="webhook-paused">
+          <span aria-hidden="true" className="mt-2 size-2 shrink-0 rounded-full bg-brand" />
+          <span>{t("dvh.paused")}</span>
+        </p>
+      ) : null}
+      {h.failing && h.active ? (
         <p role="status" className="m-0 flex items-start gap-2 text-[15px] font-semibold text-ink">
           <span aria-hidden="true" className="mt-2 size-2 shrink-0 rounded-full bg-brand" />
           <span>{t("dvh.failing", { url: h.url })}</span>
@@ -190,6 +204,10 @@ function HookRow({ h, words, events, owner, busy, editing, onEdit, onCloseEdit, 
       <p lang="en" className="m-0 text-[14px] text-muted">
         {h.events.join(" · ")}
       </p>
+      <div className="flex flex-col" data-part="send-phone">
+        <StatusSwitch on={h.sendPhone} label={t("dvh.phone.label")} onText={t("dvh.row.on")} offText={t("dvh.sw.off")} busy={busy} onChange={(next) => void run(() => actions.change(h.id, { sendPhone: next }), (r) => swap(r.hook))} />
+        <span className="text-[14px] text-muted">{t("dvh.phone.t")}</span>
+      </div>
       <p className="m-0 text-[14px] text-muted">
         {h.active ? t("dvh.row.on") : t("dvh.row.off")} · {h.lastDeliveredAt ? t("dvh.row.last", { when: when(h.lastDeliveredAt) }) : t("dvh.row.never")} · {t("dvh.row.secret", { last4: h.secretLast4 })}
       </p>
@@ -248,6 +266,11 @@ function HookRow({ h, words, events, owner, busy, editing, onEdit, onCloseEdit, 
                   {d.code ? ` · ${d.code}` : ""}
                   {d.error ? ` · ${t(`dvh.err.${d.error}` as "dvh.err.timeout")}` : ""} · {when(d.createdAt)}
                 </span>
+                {d.status === "dead" && d.event !== "test.ping" ? (
+                  <button type="button" disabled={busy} className={btnQuiet} aria-label={`${t("dvh.log.replay")}: ${d.event}`} onClick={() => void run(() => actions.replay(h.id, d.id), () => { setNote(t("dvh.replayed")); void actions.log(h.id, null).then((r) => { if (r.ok) setLog(r.log); }); })}>
+                    {t("dvh.log.replay")}
+                  </button>
+                ) : null}
               </li>
             ))}
           </ul>
