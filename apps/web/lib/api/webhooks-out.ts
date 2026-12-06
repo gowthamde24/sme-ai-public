@@ -16,7 +16,7 @@ const hookPath = (tenantId: string, id: string, tail = ""): string => {
 };
 
 export const HEALTH = ["ok", "failing"] as const;
-export type Endpoint = { id: string; url: string; events: string[]; sendTranscript: boolean; active: boolean; secretLast4: string; createdAt: string; rotatedAt: string | null; failing: boolean; failingSince: string | null; deadLetters7d: number; lastDeliveredAt: string | null };
+export type Endpoint = { id: string; url: string; events: string[]; sendTranscript: boolean; sendPhone: boolean; active: boolean; secretLast4: string; createdAt: string; rotatedAt: string | null; failing: boolean; failingSince: string | null; deadLetters7d: number; lastDeliveredAt: string | null };
 export function parseEndpoint(json: unknown): Endpoint {
   const x = rec(json, "webhook");
   const h = rec(x.health ?? {}, "health");
@@ -25,6 +25,7 @@ export function parseEndpoint(json: unknown): Endpoint {
     url: str(x.url, "url", 500),
     events: readRows(x.events, "events", (e) => str(e, "event", 40), 20),
     sendTranscript: x.send_transcript === true,
+    sendPhone: x.send_phone === true, // absent (an older API) = off
     active: bool(x.active, "active"),
     secretLast4: str(x.secret_last4 ?? "", "secret_last4", 8),
     createdAt: iso(x.created_at, "created_at"),
@@ -89,7 +90,7 @@ export function parseActivity(json: unknown): Activity {
   };
 }
 
-export type HookFail = { ok: false; error: "url" | "too_many" | "unavailable" | "forbidden" | "mfa" | "other"; reason?: string };
+export type HookFail = { ok: false; error: "url" | "too_many" | "unavailable" | "forbidden" | "mfa" | "off" | "gone" | "other"; reason?: string };
 const URL_REASONS = ["length", "scheme", "userinfo", "host", "port", "private", "dns"];
 export function hookFailOf(error: unknown): HookFail {
   if (error instanceof ApiAuthError) throw error;
@@ -101,6 +102,7 @@ export function hookFailOf(error: unknown): HookFail {
     }
     if (error.code === "too_many_webhooks") return { ok: false, error: "too_many" };
     if (error.code === "webhooks_out_unavailable") return { ok: false, error: "unavailable" };
+    if (error.code === "webhook_off") return { ok: false, error: "off" };
     if (error.status === 403) return { ok: false, error: "forbidden" };
   }
   return { ok: false, error: "other" };
@@ -109,19 +111,26 @@ export function hookFailOf(error: unknown): HookFail {
 const post = (path: string, token: string, body: unknown = {}, method = "POST"): Promise<unknown> => apiRequest(path, token, { method, body: JSON.stringify(body) });
 export const listEndpoints = async (token: string, t: string): Promise<Endpoint[]> => parseEndpoints(await apiRequest(`${base(t)}/webhooks`, token));
 export const listEvents = async (token: string, t: string): Promise<EventKind[]> => parseEvents(await apiRequest(`${base(t)}/webhooks/events`, token));
-export type HookInput = { url: string; events: string[]; sendTranscript: boolean };
-export const createEndpoint = async (token: string, t: string, i: HookInput): Promise<NewEndpoint> => parseNewEndpoint(await post(`${base(t)}/webhooks`, token, { url: i.url, events: i.events, send_transcript: i.sendTranscript }));
+export type HookInput = { url: string; events: string[]; sendTranscript: boolean; sendPhone: boolean };
+export const createEndpoint = async (token: string, t: string, i: HookInput): Promise<NewEndpoint> => parseNewEndpoint(await post(`${base(t)}/webhooks`, token, { url: i.url, events: i.events, send_transcript: i.sendTranscript, send_phone: i.sendPhone }));
 export const changeEndpoint = async (token: string, t: string, id: string, patch: Partial<HookInput> & { active?: boolean }): Promise<Endpoint> => {
   const body: Record<string, unknown> = {};
   if (patch.url !== undefined) body.url = patch.url;
   if (patch.events !== undefined) body.events = patch.events;
   if (patch.active !== undefined) body.active = patch.active;
   if (patch.sendTranscript !== undefined) body.send_transcript = patch.sendTranscript;
+  if (patch.sendPhone !== undefined) body.send_phone = patch.sendPhone;
   return parseEndpoint(rec(await post(hookPath(t, id), token, body, "PATCH"), "changed").webhook);
 };
 export const rotateEndpointSecret = async (token: string, t: string, id: string): Promise<NewEndpoint> => parseNewEndpoint(await post(hookPath(t, id, "/rotate-secret"), token));
 export const deleteEndpoint = async (token: string, t: string, id: string): Promise<void> => void (await apiRequest(hookPath(t, id), token, { method: "DELETE" }));
 export const testEndpoint = async (token: string, t: string, id: string): Promise<void> => void (await post(hookPath(t, id, "/test"), token));
+/** A DEAD delivery of the last 30 days is queued once more (C1's `POST .../deliveries/{id}/replay`, Owner or Admin, second factor): `409 webhook_off` while the address is switched off, `404` when it is not there, not dead or too old (said as "gone"). */
+export async function replayDelivery(token: string, t: string, id: string, deliveryId: string): Promise<void> {
+  if (!isCanonicalUuid(deliveryId)) throw new ApiContractError("delivery id");
+  const x = rec(await post(hookPath(t, id, `/deliveries/${deliveryId}/replay`), token), "replay");
+  if (x.status !== "pending") throw new ApiContractError("replay status");
+}
 export async function listDeliveries(token: string, t: string, id: string, before: string | null): Promise<Deliveries> {
   const q = new URLSearchParams({ limit: "20" });
   if (before) q.set("before", before);

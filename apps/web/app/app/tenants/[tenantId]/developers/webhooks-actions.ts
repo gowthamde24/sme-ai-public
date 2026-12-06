@@ -3,9 +3,9 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 
-import { ApiAuthError, fetchTenant } from "@/lib/api/client";
+import { ApiAuthError, ApiRequestError, fetchTenant } from "@/lib/api/client";
 import { isCanonicalUuid } from "@/lib/api/crm";
-import { changeEndpoint, createEndpoint, deleteEndpoint, hookFailOf, listActivity, listDeliveries, rotateEndpointSecret, testEndpoint, type Activity, type Deliveries, type Endpoint, type HookFail, type NewEndpoint } from "@/lib/api/webhooks-out";
+import { changeEndpoint, createEndpoint, deleteEndpoint, hookFailOf, listActivity, listDeliveries, replayDelivery, rotateEndpointSecret, testEndpoint, type Activity, type Deliveries, type Endpoint, type HookFail, type NewEndpoint } from "@/lib/api/webhooks-out";
 import { requireUser } from "@/lib/auth/session";
 
 /**
@@ -26,13 +26,13 @@ async function gate(tenantId: string, owner = false): Promise<{ token: string } 
 }
 const isFail = (v: { token: string } | HookFail): v is HookFail => "ok" in v;
 const EVENT = /^[a-z_]+\.[a-z_]+$/;
-function clean(input: unknown): { url: string; events: string[]; sendTranscript: boolean } | null {
+function clean(input: unknown): { url: string; events: string[]; sendTranscript: boolean; sendPhone: boolean } | null {
   if (typeof input !== "object" || input === null) return null;
   const i = input as Record<string, unknown>;
   const url = typeof i.url === "string" ? i.url.trim() : "";
   const events = Array.isArray(i.events) ? [...new Set(i.events.filter((e): e is string => typeof e === "string" && EVENT.test(e) && e.length <= 40))] : [];
   if (url.length < 8 || url.length > 500 || !url.startsWith("https://") || events.length < 1 || events.length > 10) return null;
-  return { url, events, sendTranscript: i.sendTranscript === true };
+  return { url, events, sendTranscript: i.sendTranscript === true, sendPhone: i.sendPhone === true };
 }
 const again = (t: string) => revalidatePath(`/app/tenants/${t}/developers`);
 
@@ -52,16 +52,17 @@ export async function createHookAction(tenantId: string, input: unknown): Promis
 export async function changeHookAction(tenantId: string, id: string, input: unknown): Promise<{ ok: true; hook: Endpoint } | HookFail> {
   const g = await gate(tenantId);
   if (isFail(g)) return g;
-  const patch: { url?: string; events?: string[]; sendTranscript?: boolean; active?: boolean } = {};
+  const patch: { url?: string; events?: string[]; sendTranscript?: boolean; sendPhone?: boolean; active?: boolean } = {};
   if (typeof input === "object" && input !== null) {
     const i = input as Record<string, unknown>;
     if ("url" in i || "events" in i) {
-      const c = clean({ url: i.url, events: i.events, sendTranscript: i.sendTranscript });
+      const c = clean({ url: i.url, events: i.events, sendTranscript: i.sendTranscript, sendPhone: i.sendPhone });
       if (!c) return { ok: false, error: "url", reason: "scheme" };
       patch.url = c.url;
       patch.events = c.events;
       patch.sendTranscript = c.sendTranscript;
-    }
+      patch.sendPhone = c.sendPhone;
+    } else if (typeof i.sendPhone === "boolean") patch.sendPhone = i.sendPhone; // the switch on a row changes only this
     if (typeof i.active === "boolean") patch.active = i.active;
   }
   try {
@@ -101,6 +102,19 @@ export async function testHookAction(tenantId: string, id: string): Promise<{ ok
     await testEndpoint(g.token, tenantId, id);
     return { ok: true };
   } catch (error) {
+    return hookFailOf(error);
+  }
+}
+/** Replay one dead send (an Owner or Admin; the API asks for the second factor and decides again). A send that is not there, not dead or too old is said as "gone". */
+export async function replayHookAction(tenantId: string, id: string, deliveryId: unknown): Promise<{ ok: true } | HookFail> {
+  const g = await gate(tenantId);
+  if (isFail(g)) return g;
+  if (typeof deliveryId !== "string" || !isCanonicalUuid(deliveryId)) return { ok: false, error: "gone" };
+  try {
+    await replayDelivery(g.token, tenantId, id, deliveryId);
+    return { ok: true };
+  } catch (error) {
+    if (error instanceof ApiRequestError && error.status === 404) return { ok: false, error: "gone" };
     return hookFailOf(error);
   }
 }
