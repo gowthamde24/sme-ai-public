@@ -27,7 +27,13 @@ export type PlanActions = {
  * "Your plan" on the Billing page (pricing v2, docs/contracts/pricing-v2.md): the plan the business is on, the three plans with their prices and "Choose plan", which makes a plan order and opens the provider's checkout (Cashfree's hosted checkout or Razorpay; the same code as Add credits),
  * then confirms it. A running plan can be cancelled at the end of its period. Every price is C1's own text from `GET /v1/pricing`; the plans are looped, never named.
  */
-export function PlanCard({ pricing, balance, owner, words, actions, detailsHref }: { pricing: Pricing; balance: BillingBalance | null; owner: boolean; words: Words; actions: PlanActions; /** Billing details, offered when the API asks for the state first */ detailsHref?: string }) {
+/** "13 Dec 2026" in the page's language, India time (as the rest of this page writes dates); the stored text was shown as it came ("2026-12-13T15:35:31.415+00:00"). */
+const dayOf = (iso: string | null | undefined, lang: string): string => {
+  const at = iso ? new Date(iso) : null;
+  return at && !Number.isNaN(at.getTime()) ? new Intl.DateTimeFormat(`${lang}-IN`, { timeZone: "Asia/Kolkata", day: "numeric", month: "short", year: "numeric" }).format(at) : "";
+};
+
+export function PlanCard({ pricing, balance, owner, words, actions, detailsHref, lang = "en" }: { /** the page's language, for the date (a string: this is a client component) */ lang?: string; pricing: Pricing; balance: BillingBalance | null; owner: boolean; words: Words; actions: PlanActions; /** Billing details, offered when the API asks for the state first */ detailsHref?: string }) {
   const t = makeT(words);
   const router = useRouter();
   const [busy, setBusy] = React.useState<string | null>(null);
@@ -120,7 +126,7 @@ export function PlanCard({ pricing, balance, owner, words, actions, detailsHref 
     <Card data-part="plan" aria-labelledby="cr-plan" headingId="cr-plan" title={t("cr.plan.title")}>
       <p id="cr-plan-current" className="m-0 text-[15px] text-ink" data-part="plan-current">
         {currentName ? t("cr.plan.current", { plan: currentName }) : noPlan ? t(payRate ? "cr.plan.payg" : "cr.plan.payg.norate", { rate: payRate ?? "" }) : t("cr.plan.none")}
-        {sub ? ` · ${sub.cancelAtPeriodEnd ? t("cr.plan.ends", { date: sub.periodEnd ?? "" }) : t("cr.plan.renews", { date: sub.periodEnd ?? "" })}` : ""}
+        {sub ? ` · ${sub.cancelAtPeriodEnd ? t("cr.plan.ends", { date: dayOf(sub.periodEnd, lang) }) : t("cr.plan.renews", { date: dayOf(sub.periodEnd, lang) })}` : ""}
       </p>
       {noPlan ? (
         <p className="m-0 mt-3 flex flex-wrap items-center gap-2 text-[15px] font-semibold text-ink" data-part="plan-balance-only">

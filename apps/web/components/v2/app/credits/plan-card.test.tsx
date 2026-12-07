@@ -46,7 +46,8 @@ describe("Your plan on the Billing page", () => {
   });
   it("marks the current plan and its renewal, and offers the cancel at the end of the period", async () => {
     const a = draw(balance({ planId: "sales_assistant", planName: "Pro", subscription: { interval: "monthly", status: "active", periodEnd: "2026-12-27", cancelAtPeriodEnd: false } }));
-    expect(screen.getByText(/You are on Pro\./)).toHaveTextContent("Renews on 2026-12-27");
+    expect(screen.getByText(/You are on Pro\./)).toHaveTextContent("Renews on 27 Dec 2026");
+    expect(document.body.textContent).not.toContain("2026-12-27"); // never the stored text
     const mine = document.querySelector('[data-plan="sales_assistant"]') as HTMLElement;
     expect(within(mine).getByText("Current plan")).toBeInTheDocument();
     const manage = within(mine).getByRole("link", { name: "Manage" });

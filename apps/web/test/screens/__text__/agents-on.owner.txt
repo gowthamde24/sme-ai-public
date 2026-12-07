@@ -17,7 +17,7 @@ Company
 [button type=submit: Start selftest run]
 {label="Research a lead"}
 ## Research a lead
-The research agent reads only the lead's company's own website, quotes what it finds, and suggests what it says about the buyer type, order size, size and whether the business is open. Every suggestion stays "agent suggestion, unreviewed" until an owner or admin accepts it. It contacts no one. (Development: it runs on synthetic demo sites only.)
+The research agent reads only the lead's company's own website, quotes what it finds, and suggests what it says about the buyer type, order size, size and whether the business is open. Every suggestion stays "agent suggestion, unreviewed" until an owner or admin accepts it. It contacts no one.
 form:
 <hidden name=run_id value=77777777-7777-4777-8777-777777777777>
 Lead
