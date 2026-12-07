@@ -5,7 +5,7 @@ import { redirect } from "next/navigation";
 
 import { ApiAuthError, ApiContractError, ApiRequestError, fetchTenant } from "@/lib/api/client";
 import { crmOf, isTicket, OAUTH_VARIANTS, startCrmConnect } from "@/lib/api/crm-oauth";
-import { change, connect, disconnect, failOf, readNow, setPull, listDeliveries, retryDead, testConnection, type Connection, type Deliveries, type Fail, type TestResult } from "@/lib/api/crm-push";
+import { change, connect, disconnect, failOf, readNow, setPull, setSend, SEND_SOURCES, SEND_WHICH, listDeliveries, retryDead, testConnection, type Connection, type Deliveries, type Fail, type TestResult } from "@/lib/api/crm-push";
 import { isCanonicalUuid } from "@/lib/api/crm";
 import { crmPushScreens } from "@/lib/screens/flag";
 import { requireUser } from "@/lib/auth/session";
@@ -209,6 +209,22 @@ export async function readNowAction(tenantId: string, type: string): Promise<{ o
   if (!TYPE.test(type)) return { ok: false, error: "other" };
   try {
     const connection = await readNow(g.token, tenantId, type);
+    again(tenantId);
+    return { ok: true, connection };
+  } catch (error) {
+    if (error instanceof ApiRequestError && error.status === 404) return { ok: false, error: "unavailable" };
+    return failOf(error);
+  }
+}
+
+/** "Which leads to send" to one tool (Owner or Admin; the API asks for the second factor and decides again): the closed words are checked here before asking; `sources` only with `which: "sources"`, 1 to 8 of them. */
+export async function sendAction(tenantId: string, type: string, which: unknown, sources?: unknown): Promise<{ ok: true; connection: Connection } | Fail> {
+  const g = await gate(tenantId);
+  if (isFail(g)) return g;
+  const list = Array.isArray(sources) ? [...new Set(sources.filter((s): s is string => typeof s === "string" && (SEND_SOURCES as readonly string[]).includes(s)))] : [];
+  if (!TYPE.test(type) || typeof which !== "string" || !(SEND_WHICH as readonly string[]).includes(which) || (which === "sources" && (list.length < 1 || list.length > 8))) return { ok: false, error: "other" };
+  try {
+    const connection = await setSend(g.token, tenantId, type, { which: which as (typeof SEND_WHICH)[number], sources: list });
     again(tenantId);
     return { ok: true, connection };
   } catch (error) {

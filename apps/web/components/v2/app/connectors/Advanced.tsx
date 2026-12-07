@@ -2,18 +2,20 @@
 
 import * as React from "react";
 
-import type { Card, Connection } from "@/lib/api/crm-push";
+import { SEND_SOURCES, type Card, type Connection } from "@/lib/api/crm-push";
 
-import { btnQuiet, fieldInput, fieldLabel } from "../ui";
+import { Radio, Tick } from "../ds/Tick";
+import { btnMain, btnQuiet, fieldInput, fieldLabel } from "../ui";
 import { makeT, type Words } from "../words";
 
 const OTHER = "__other";
 
 /** The body of the Advanced fold on a connected card: when to send (the events) and which field goes where (the mapping). Its own chunk (ConnectorCard loads it lazily). */
-export default function Advanced({ card, conn, words, events, busy, onEvents, onMapping }: { card: Card; conn: Connection; words: Words; events: readonly string[]; busy: boolean; onEvents: (ev: string[]) => void; onMapping: (m: Record<string, string>) => void }) {
+export default function Advanced({ card, conn, words, events, busy, onEvents, onMapping, onSend }: { card: Card; conn: Connection; words: Words; events: readonly string[]; busy: boolean; onEvents: (ev: string[]) => void; onMapping: (m: Record<string, string>) => void; onSend: (which: string, sources: string[]) => void }) {
   return (
     <>
       <EventsForm words={words} events={events} conn={conn} busy={busy} onSave={onEvents} />
+      {conn.send ? <SendChoice words={words} conn={conn} busy={busy} onSave={onSend} /> : null}
       <MappingTable card={card} conn={conn} words={words} busy={busy} onSave={onMapping} />
     </>
   );
@@ -114,5 +116,39 @@ function MappingTable({ card, conn, words, busy, onSave }: { card: Card; conn: C
         {t("crm.map.save")}
       </button>
     </div>
+  );
+}
+
+/**
+ * "Which leads to send" (C1's PATCH .../send, drawn only when the API's answer carries `send`): every new lead, only the leads from chosen places (1 to 8), or only people who had already agreed when the lead arrived. A lead that is left out shows as Skipped in the delivery log
+ * (a neutral word, not a failure). Pulled leads reach this tool only if "Leads brought in from other tools" is ticked (they never go back to the tool they came from).
+ */
+function SendChoice({ words, conn, busy, onSave }: { words: Words; conn: Connection; busy: boolean; onSave: (which: string, sources: string[]) => void }) {
+  const t = makeT(words);
+  const send = conn.send;
+  const [which, setWhich] = React.useState<string>(send?.which ?? "all");
+  const [picked, setPicked] = React.useState<readonly string[]>(send?.sources ?? []);
+  if (!send) return null;
+  const same = which === send.which && (which !== "sources" || (picked.length === send.sources.length && picked.every((s) => send.sources.includes(s as never))));
+  const valid = which !== "sources" || (picked.length >= 1 && picked.length <= 8);
+  return (
+    <fieldset className="m-0 flex flex-col border-0 p-0" data-part="connector-send">
+      <legend className={fieldLabel}>{t("crm.send.title")}</legend>
+      <Radio name={`send-${conn.id}`} label={t("crm.send.all")} checked={which === "all"} disabled={busy} onChange={() => setWhich("all")} />
+      <Radio name={`send-${conn.id}`} label={t("crm.send.sources")} checked={which === "sources"} disabled={busy} onChange={() => setWhich("sources")} />
+      {which === "sources" ? (
+        <div className="ml-9 flex flex-col" data-part="send-sources">
+          {SEND_SOURCES.map((s) => (
+            <Tick key={s} label={t(`crm.send.src.${s}` as "crm.send.src.manual")} checked={picked.includes(s)} disabled={busy} onChange={(e) => setPicked((c) => (e.target.checked ? [...c, s] : c.filter((x) => x !== s)))} />
+          ))}
+          {!valid ? <p className="m-0 text-sm text-muted">{t("crm.send.pick")}</p> : null}
+        </div>
+      ) : null}
+      <Radio name={`send-${conn.id}`} label={t("crm.send.consented")} sub={t("crm.send.consented.t")} checked={which === "consented"} disabled={busy} onChange={() => setWhich("consented")} />
+      <p className="m-0 mt-1 text-sm text-muted">{t("crm.send.note")}</p>
+      <button type="button" disabled={busy || same || !valid} className={`${btnMain} mt-2 self-start`} onClick={() => onSave(which, which === "sources" ? [...picked] : [])}>
+        {t("crm.send.save")}
+      </button>
+    </fieldset>
   );
 }

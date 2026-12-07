@@ -64,7 +64,7 @@ export default async function ConnectorsPage({ params, searchParams }: PageProps
   if (mode === "mock") {
     const none = async () => ({ ok: false as const, error: "other" as const });
     return (
-      <ConnectorsView words={words} ui={ui} page={SAMPLE_PAGE} readOnly webhooks={{ count: 0 }} developersHref={developersHref} actions={{ connect: none, change: none, disconnect: none, test: none, log: none, retry: none, pull: none, readNow: none, start: none, finish: none }}>
+      <ConnectorsView words={words} ui={ui} page={SAMPLE_PAGE} readOnly webhooks={{ count: 0 }} developersHref={developersHref} actions={{ connect: none, change: none, disconnect: none, test: none, log: none, retry: none, pull: none, readNow: none, send: none, start: none, finish: none }}>
         <CommerceConnectors words={words} ui={ui} data={sampleData()} actions={bindActions(tenantId, commerceMoves)} readOnly outlookResult={null} />
       </ConnectorsView>
     );

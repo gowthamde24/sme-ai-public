@@ -18,7 +18,7 @@ const fakeTab = () => {
 afterEach(cleanup);
 const words = Object.fromEntries(Object.entries(appDict("en") as Record<string, string>).filter(([k]) => k.startsWith("crm.")));
 const KEY = "sekret-key-0123456789";
-const actions = (over: Partial<ConnectorActions> = {}): ConnectorActions => ({ connect: vi.fn(), change: vi.fn(), disconnect: vi.fn(), test: vi.fn(), log: vi.fn(), retry: vi.fn(), pull: vi.fn(), readNow: vi.fn(), start: vi.fn(), finish: vi.fn(), ...over });
+const actions = (over: Partial<ConnectorActions> = {}): ConnectorActions => ({ connect: vi.fn(), change: vi.fn(), disconnect: vi.fn(), test: vi.fn(), log: vi.fn(), retry: vi.fn(), pull: vi.fn(), readNow: vi.fn(), send: vi.fn(), start: vi.fn(), finish: vi.fn(), ...over });
 const view = (a: ConnectorActions, page = SAMPLE_PAGE, extra: Partial<{ readOnly: boolean; webhooks: { count: number } | null }> = {}) =>
   render(<ConnectorsView words={words} ui="en" page={page} actions={a} readOnly={extra.readOnly ?? false} webhooks={extra.webhooks === undefined ? { count: 2 } : extra.webhooks} developersHref="/app/tenants/T/developers" />);
 const card = (type: string) => document.querySelector(`[data-part="connector"][data-type="${type}"]`) as HTMLElement;
@@ -77,7 +77,7 @@ describe("Connectors page", () => {
     view(actions({ test, log, change }));
     fireEvent.click(within(card("hubspot")).getByRole("button", { name: "Open" }));
     const panel = card("hubspot");
-    expect(within(panel).getByText("When to send")).toBeInTheDocument();
+    expect(await within(panel).findByText("When to send")).toBeInTheDocument(); // (the Advanced body is its own chunk: it arrives a moment after the card)
     expect(within(panel).getByText("Which field goes where")).toBeInTheDocument();
     expect(within(panel).getByLabelText("Phone number")).toBeInTheDocument();
     fireEvent.click(within(panel).getByRole("button", { name: "Test connection" }));
@@ -93,7 +93,7 @@ describe("Connectors page", () => {
     view(actions({ change }));
     fireEvent.click(within(card("hubspot")).getByRole("button", { name: "Open" }));
     const panel = card("hubspot");
-    fireEvent.change(within(panel).getByLabelText("Where the lead came from"), { target: { value: "__other" } });
+    fireEvent.change(await within(panel).findByLabelText("Where the lead came from"), { target: { value: "__other" } });
     fireEvent.change(within(panel).getByLabelText("Field name in the other tool"), { target: { value: "lead_source_custom" } });
     fireEvent.click(within(panel).getByRole("button", { name: "Save fields" }));
     await waitFor(() => expect(change).toHaveBeenCalled());
@@ -575,5 +575,62 @@ describe("Google Sheets, the no-script way (only where the API offers it)", () =
     expect(parseCard({ ...raw, shared: { address: "a@b.iam.gserviceaccount.com", credentials: fields, setup_steps: ["x"] } }).shared).toMatchObject({ address: "a@b.iam.gserviceaccount.com", setupSteps: ["x"] });
     for (const bad of [{ address: "<script>", credentials: fields }, { address: "a@b.com", credentials: [] }, { credentials: fields }, "yes", null]) expect(parseCard({ ...raw, shared: bad }).shared, JSON.stringify(bad)).toBeNull();
     expect(parseCard(raw).shared).toBeNull();
+  });
+});
+
+describe("Which leads to send (C1's PATCH .../send, 7 Dec 2026)", () => {
+  const ls = SAMPLE_PAGE.items.find((c) => c.type === "leadsquared") as Card;
+  const withSend = (send: unknown): Card => ({ ...ls, type: "zoho_crm", label: "Zoho CRM", state: "connected", credentials: [], settings: [], setupSteps: [], needsSetup: null, oauthStart: true, oauthVariants: [], canPull: true, connection: { ...(connected as object), pull: null, send } as never });
+  const open = (c: Card, a: ConnectorActions) => {
+    view(a, { ...SAMPLE_PAGE, items: [c] });
+    fireEvent.click(within(card("zoho_crm")).getByRole("button", { name: "Open" }));
+    return waitFor(() => expect(document.querySelector('[data-part="connector-send"]')).not.toBeNull()).then(() => document.querySelector('[data-part="connector-send"]') as HTMLElement);
+  };
+  it("parses the API's answer: a closed word for which, only known source words, and no `send` at all (an older API) means the choice is not drawn", () => {
+    const raw = { id: "00000000-0000-4000-8000-0000000000a1", config: {}, mapping: {}, events: ["call.completed"], active: true, health: { status: "ok" }, last_test: null };
+    expect(parseConnection({ ...raw, send: { which: "sources", sources: ["website_form", "made_up", "crm_import"] } }).send).toEqual({ which: "sources", sources: ["website_form", "crm_import"] });
+    expect(parseConnection({ ...raw, send: { which: "all", sources: [] } }).send).toEqual({ which: "all", sources: [] });
+    expect(parseConnection({ ...raw, send: { which: "everything" } }).send).toBeNull();
+    expect(parseConnection(raw).send).toBeNull();
+  });
+  it("is the default 'Send every new lead', with the sources hidden until 'Only leads from these places' is picked; the note says left-out leads show as Skipped", async () => {
+    const box = await open(withSend({ which: "all", sources: [] }), actions());
+    expect(within(box).getByRole("radio", { name: /Send every new lead/ })).toBeChecked();
+    expect(within(box).queryByRole("checkbox")).toBeNull();
+    expect(within(box).getByText("Leads that are left out show as “Left out on purpose” in the delivery log.")).toBeInTheDocument();
+    expect(within(box).getByRole("button", { name: "Save this choice" })).toBeDisabled(); // nothing changed
+    fireEvent.click(within(box).getByRole("radio", { name: /Only leads from these places/ }));
+    expect(within(box).getAllByRole("checkbox").length).toBe(15);
+    expect(within(box).getByRole("checkbox", { name: "Leads brought in from other tools" })).toBeInTheDocument();
+    expect(within(box).getByRole("button", { name: "Save this choice" })).toBeDisabled(); // none picked yet: 1 to 8 are needed
+    expect(within(box).getByText("Choose between 1 and 8 places.")).toBeInTheDocument();
+  });
+  it("saves the picked places with the second factor the action asks for; the saved choice comes back from the API's answer", async () => {
+    const send = vi.fn(async () => ({ ok: true as const, connection: { ...(connected as object), pull: null, send: { which: "sources", sources: ["website_form", "walk_in"] } } as never }));
+    const box = await open(withSend({ which: "all", sources: [] }), actions({ send }));
+    fireEvent.click(within(box).getByRole("radio", { name: /Only leads from these places/ }));
+    fireEvent.click(within(box).getByRole("checkbox", { name: "Your website form" }));
+    fireEvent.click(within(box).getByRole("checkbox", { name: "Walk-ins" }));
+    fireEvent.click(within(box).getByRole("button", { name: "Save this choice" }));
+    await waitFor(() => expect(send).toHaveBeenCalledWith("zoho_crm", "sources", ["website_form", "walk_in"]));
+  });
+  it("'only people who had already agreed' sends no places, and explains that a later agreement does not change it; more than 8 places cannot be saved", async () => {
+    const send = vi.fn(async () => ({ ok: true as const, connection: { ...(connected as object), pull: null, send: { which: "consented", sources: [] } } as never }));
+    const box = await open(withSend({ which: "all", sources: [] }), actions({ send }));
+    fireEvent.click(within(box).getByRole("radio", { name: /Only people who had already agreed/ }));
+    expect(within(box).getByText(/a later agreement does not change it/)).toBeInTheDocument();
+    fireEvent.click(within(box).getByRole("button", { name: "Save this choice" }));
+    await waitFor(() => expect(send).toHaveBeenCalledWith("zoho_crm", "consented", []));
+    cleanup();
+    const box2 = await open(withSend({ which: "all", sources: [] }), actions());
+    fireEvent.click(within(box2).getByRole("radio", { name: /Only leads from these places/ }));
+    for (const c of within(box2).getAllByRole("checkbox").slice(0, 9)) fireEvent.click(c);
+    expect(within(box2).getByRole("button", { name: "Save this choice" })).toBeDisabled();
+  });
+  it("a card whose answer has no `send` (an older API) draws no such choice", async () => {
+    view(actions(), { ...SAMPLE_PAGE, items: [withSend(null)] });
+    fireEvent.click(within(card("zoho_crm")).getByRole("button", { name: "Open" }));
+    await waitFor(() => expect(document.querySelector('[data-part="connector-mapping"]')).not.toBeNull());
+    expect(document.querySelector('[data-part="connector-send"]')).toBeNull();
   });
 });

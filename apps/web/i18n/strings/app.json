@@ -160343,5 +160343,258 @@
    "hi": "draft",
    "kn": "draft"
   }
+ },
+ "crm.send.title": {
+  "en": "Which leads to send",
+  "te": "ఏ లీడ్స్ పంపాలి",
+  "hi": "कौन सी लीड भेजनी हैं",
+  "kn": "ಯಾವ ಲೀಡ್‌ಗಳನ್ನು ಕಳುಹಿಸಬೇಕು",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "crm.send.all": {
+  "en": "Send every new lead",
+  "te": "ప్రతి కొత్త లీడ్ పంపండి",
+  "hi": "हर नई लीड भेजें",
+  "kn": "ಪ್ರತಿ ಹೊಸ ಲೀಡ್ ಕಳುಹಿಸಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "crm.send.sources": {
+  "en": "Only leads from these places",
+  "te": "ఈ చోట్ల నుండి వచ్చిన లీడ్స్ మాత్రమే",
+  "hi": "सिर्फ़ इन जगहों की लीड",
+  "kn": "ಈ ಸ್ಥಳಗಳ ಲೀಡ್‌ಗಳು ಮಾತ್ರ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "crm.send.consented": {
+  "en": "Only people who had already agreed when the lead arrived",
+  "te": "లీడ్ వచ్చినప్పుడే అనుమతి ఇచ్చిన వారు మాత్రమే",
+  "hi": "सिर्फ़ वे लोग जिन्होंने लीड आते समय पहले ही अनुमति दी थी",
+  "kn": "ಲೀಡ್ ಬಂದಾಗಲೇ ಒಪ್ಪಿಗೆ ನೀಡಿದವರು ಮಾತ್ರ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "crm.send.consented.t": {
+  "en": "This is judged when the lead is sent, and a later agreement does not change it.",
+  "te": "ఇది లీడ్ పంపేటప్పుడే చూస్తాం, తర్వాత ఇచ్చిన అనుమతి దీన్ని మార్చదు.",
+  "hi": "यह लीड भेजते समय ही देखा जाता है, बाद में दी गई अनुमति इसे नहीं बदलती।",
+  "kn": "ಇದನ್ನು ಲೀಡ್ ಕಳುಹಿಸುವಾಗಲೇ ನೋಡುತ್ತೇವೆ, ನಂತರದ ಒಪ್ಪಿಗೆ ಇದನ್ನು ಬದಲಿಸುವುದಿಲ್ಲ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "crm.send.note": {
+  "en": "Leads that are left out show as “Left out on purpose” in the delivery log.",
+  "te": "పంపని లీడ్స్ డెలివరీ లాగ్‌లో “కావాలనే పంపలేదు” అని కనిపిస్తాయి.",
+  "hi": "जो लीड नहीं भेजी जातीं वे डिलीवरी लॉग में “जानबूझकर छोड़ा गया” दिखती हैं।",
+  "kn": "ಕಳುಹಿಸದ ಲೀಡ್‌ಗಳು ಡೆಲಿವರಿ ಲಾಗ್‌ನಲ್ಲಿ “ಉದ್ದೇಶಪೂರ್ವಕವಾಗಿ ಬಿಟ್ಟಿದ್ದು” ಎಂದು ಕಾಣುತ್ತವೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "crm.send.pick": {
+  "en": "Choose between 1 and 8 places.",
+  "te": "1 నుండి 8 చోట్లను ఎంచుకోండి.",
+  "hi": "1 से 8 जगहें चुनें।",
+  "kn": "1 ರಿಂದ 8 ಸ್ಥಳಗಳನ್ನು ಆಯ್ಕೆಮಾಡಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "crm.send.save": {
+  "en": "Save this choice",
+  "te": "ఈ ఎంపికను సేవ్ చేయండి",
+  "hi": "यह चुनाव सेव करें",
+  "kn": "ಈ ಆಯ್ಕೆಯನ್ನು ಉಳಿಸಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "crm.send.src.manual": {
+  "en": "Added by hand",
+  "te": "చేతితో చేర్చినవి",
+  "hi": "हाथ से जोड़ी गई",
+  "kn": "ಕೈಯಿಂದ ಸೇರಿಸಿದ್ದು",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "crm.send.src.website_form": {
+  "en": "Your website form",
+  "te": "మీ వెబ్‌సైట్ ఫారమ్",
+  "hi": "आपका वेबसाइट फ़ॉर्म",
+  "kn": "ನಿಮ್ಮ ವೆಬ್‌ಸೈಟ್ ಫಾರ್ಮ್",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "crm.send.src.meta_lead_ads": {
+  "en": "Facebook and Instagram lead ads",
+  "te": "ఫేస్‌బుక్, ఇన్‌స్టాగ్రామ్ లీడ్ యాడ్స్",
+  "hi": "फ़ेसबुक और इंस्टाग्राम लीड विज्ञापन",
+  "kn": "ಫೇಸ್‌ಬುಕ್ ಮತ್ತು ಇನ್‌ಸ್ಟಾಗ್ರಾಂ ಲೀಡ್ ಜಾಹೀರಾತುಗಳು",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "crm.send.src.indiamart": {
+  "en": "IndiaMART",
+  "te": "IndiaMART",
+  "hi": "IndiaMART",
+  "kn": "IndiaMART",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "crm.send.src.justdial": {
+  "en": "JustDial",
+  "te": "JustDial",
+  "hi": "JustDial",
+  "kn": "JustDial",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "crm.send.src.excel_upload": {
+  "en": "Excel or CSV file",
+  "te": "Excel లేదా CSV ఫైల్",
+  "hi": "Excel या CSV फ़ाइल",
+  "kn": "Excel ಅಥವಾ CSV ಫೈಲ್",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "crm.send.src.google_sheet": {
+  "en": "Google Sheet",
+  "te": "Google Sheet",
+  "hi": "Google Sheet",
+  "kn": "Google Sheet",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "crm.send.src.pasted_list": {
+  "en": "Pasted list",
+  "te": "పేస్ట్ చేసిన లిస్ట్",
+  "hi": "पेस्ट की गई लिस्ट",
+  "kn": "ಪೇಸ್ಟ್ ಮಾಡಿದ ಲಿಸ್ಟ್",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "crm.send.src.vcard": {
+  "en": "Contacts file (vCard)",
+  "te": "కాంటాక్ట్స్ ఫైల్ (vCard)",
+  "hi": "कॉन्टैक्ट फ़ाइल (vCard)",
+  "kn": "ಕಾಂಟ್ಯಾಕ್ಟ್ಸ್ ಫೈಲ್ (vCard)",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "crm.send.src.walk_in": {
+  "en": "Walk-ins",
+  "te": "నేరుగా వచ్చినవారు",
+  "hi": "सीधे आने वाले",
+  "kn": "ನೇರವಾಗಿ ಬಂದವರು",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "crm.send.src.whatsapp": {
+  "en": "WhatsApp chats",
+  "te": "WhatsApp చాట్స్",
+  "hi": "WhatsApp चैट",
+  "kn": "WhatsApp ಚಾಟ್‌ಗಳು",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "crm.send.src.phone_call": {
+  "en": "Phone calls",
+  "te": "ఫోన్ కాల్స్",
+  "hi": "फ़ोन कॉल",
+  "kn": "ಫೋನ್ ಕಾಲ್‌ಗಳು",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "crm.send.src.developer_api": {
+  "en": "Your own software",
+  "te": "మీ సొంత సాఫ్ట్‌వేర్",
+  "hi": "आपका अपना सॉफ़्टवेयर",
+  "kn": "ನಿಮ್ಮ ಸ್ವಂತ ಸಾಫ್ಟ್‌ವೇರ್",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "crm.send.src.developer_api_unproven": {
+  "en": "Your own software, no proof of enquiry",
+  "te": "మీ సొంత సాఫ్ట్‌వేర్, ఎంక్వైరీ రుజువు లేనివి",
+  "hi": "आपका अपना सॉफ़्टवेयर, पूछताछ का सबूत नहीं",
+  "kn": "ನಿಮ್ಮ ಸ್ವಂತ ಸಾಫ್ಟ್‌ವೇರ್, ವಿಚಾರಣೆಯ ಪುರಾವೆ ಇಲ್ಲದ್ದು",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "crm.send.src.crm_import": {
+  "en": "Leads brought in from other tools",
+  "te": "ఇతర టూల్స్ నుండి తెచ్చిన లీడ్స్",
+  "hi": "दूसरे टूल से लाई गई लीड",
+  "kn": "ಬೇರೆ ಟೂಲ್‌ಗಳಿಂದ ತಂದ ಲೀಡ್‌ಗಳು",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
  }
 }
