@@ -1998,8 +1998,8 @@
   "ta": "{brand}: உங்கள் enquiries-க்கான AI assistant",
   "status": {
    "te": "reviewed",
-   "hi": "draft",
-   "kn": "draft",
+   "hi": "reviewed",
+   "kn": "reviewed",
    "ta": "draft"
   },
   "until_read": true
@@ -2012,8 +2012,8 @@
   "ta": "இந்திய shops, businesses-க்கான AI assistant. Phone calls, follow-ups இன்னும் set up ஆகிக்கொண்டிருக்கின்றன. Saree shops, clinics, coaching, real estate இன்னும் பல. தெலுங்கு, ஆங்கிலம், இந்தி, கன்னடம் ஆகிய மொழிகளில்.",
   "status": {
    "te": "reviewed",
-   "hi": "draft",
-   "kn": "draft",
+   "hi": "reviewed",
+   "kn": "reviewed",
    "ta": "draft"
   },
   "until_read": true
@@ -11701,8 +11701,8 @@
   "kn": "ನಿಮ್ಮ ಬಿಸಿನೆಸ್‌ಗಾಗಿ ಫೋನ್ ಅಸಿಸ್ಟೆಂಟ್.",
   "status": {
    "te": "reviewed",
-   "hi": "draft",
-   "kn": "draft",
+   "hi": "reviewed",
+   "kn": "reviewed",
    "ta": "draft"
   },
   "ta": "A phone assistant for your business.",

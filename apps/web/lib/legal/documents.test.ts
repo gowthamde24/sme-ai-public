@@ -36,7 +36,7 @@ describe("the legal documents in four languages (job DB)", () => {
       for (const s of strings(legalDocument(id, lang).doc)) {
         expect(s.match(PLACEHOLDER), `${id}:${lang}: ${s.slice(0, 60)}`).toBeNull();
         expect(s, `${id}:${lang}`).not.toMatch(/\[(CONFIRM|LEGAL REVIEW|[A-Z ]+)\]/);
-        for (const t of tokens(s)) expect(["brand", "trial_days", ...Object.keys(LEGAL_TOKENS)], `${id}:${lang}: {${t}}`).toContain(t);
+        for (const t of tokens(s)) expect(["brand", "trial_days", "deletion_days", ...Object.keys(LEGAL_TOKENS)], `${id}:${lang}: {${t}}`).toContain(t);
       }
     }
   });

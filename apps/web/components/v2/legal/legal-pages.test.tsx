@@ -48,9 +48,10 @@ describe("/privacy and /terms (job BH)", () => {
     expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
     expect(screen.getByRole("heading", { level: 1, name: title })).toHaveAttribute("lang", "en");
     expect(screen.queryByRole("note")).toBeNull();
-    expect(document.body.textContent).toContain(`Version ${LEGAL_VERSION}`);
+    // a page that changed on its own carries its own revision (data-deletion, 7 Dec); the others carry the version accepted at sign-up
     expect(LEGAL_UPDATED).toBe("2026-12-02");
-    expect(document.body.textContent).toContain("Last updated: 2 December 2026");
+    expect(document.body.textContent).toContain(`Version ${_n === "data-deletion" ? "2026-12-07" : LEGAL_VERSION}`);
+    expect(document.body.textContent).toContain(`Last updated: ${_n === "data-deletion" ? "7" : "2"} December 2026`);
     expect(document.body.textContent).not.toMatch(/pending legal review|\[EFFECTIVE DATE\]|\[CONFIRM|\[LEGAL REVIEW/);
   });
   it("the draft banner comes back, in English, when the flag is switched on again, and nothing else changes", async () => {
@@ -183,10 +184,19 @@ describe("in the visitor's language (job DB)", () => {
     render(await PrivacyPage());
     expect(document.querySelector('[data-legal="translated"]')).toBeNull();
   });
-  it("the data-deletion page tells the two ways: in the app (Settings, Privacy, 14 days) and by e-mail to privacy@", async () => {
+  it("the data-deletion page tells the two ways: in the app (Settings, Privacy, 7 days) and by e-mail to privacy@", async () => {
     render(await DataDeletionPage());
     const text = document.body.textContent ?? "";
-    for (const w of ["Settings, then Privacy, then delete my account", "after 14 days", "privacy@stack19.com", "Delete my data", "within 7 days", "within 30 days", "within 48 hours"]) expect(text, w).toContain(w);
+    for (const w of ["Settings, then Privacy, then delete my account", "after 7 days", "privacy@stack19.com", "Delete my data", "within 7 days", "within 30 days", "within 48 hours"]) expect(text, w).toContain(w);
+    expect(text).not.toContain("14 days");
+    expect(text).toContain("Version 2026-12-07"); // this page's own revision; the version accepted at sign-up does not move
+  });
+  it("the deletion delay is the database's own cooling-off, never the trial's length", async () => {
+    const { readFileSync, readdirSync } = await import("node:fs");
+    const dir = "../../supabase/migrations";
+    const defined = readdirSync(dir).sort().flatMap((f) => [...readFileSync(`${dir}/${f}`, "utf8").matchAll(/function app\.deletion_cooling_off\(\)[^$]*\$\$ select interval '(\d+) days' \$\$/g)].map((m) => Number(m[1])));
+    const { DELETION_DAYS } = await import("@/lib/legal/deletion-days");
+    expect(defined.at(-1)).toBe(DELETION_DAYS);
   });
   it("the texts make no claim the product cannot keep (the landing page's own list), and the same words are in the dictionary only once", async () => {
     const { FORBIDDEN_CLAIMS } = await import("@/i18n/strings/forbidden");

@@ -8,6 +8,7 @@ import { DATA_DELETION_HI } from "./data-deletion-text.hi";
 import { DATA_DELETION_KN } from "./data-deletion-text.kn";
 import { DATA_DELETION_TE } from "./data-deletion-text.te";
 import { AUP } from "./aup-text";
+import { DELETION_DAYS } from "./deletion-days";
 import { PRIVACY } from "./privacy-text";
 import { TERMS } from "./terms-text";
 import type { LegalText } from "./types";
@@ -42,6 +43,6 @@ export const languagesOf = (id: DocId): SiteLang[] => (["en", ...(["te", "hi", "
 
 /** A text with {brand} and the other {tokens} of lib/site/business.ts filled in (the facts are written there once). An unknown {word} stays as it is, so a typo shows on the page and a test catches it. */
 export function fillLegal(text: string): string {
-  const all: Record<string, string> = { brand: BRAND_TEXT, trial_days: String(TRIAL_DAYS), ...LEGAL_TOKENS };
+  const all: Record<string, string> = { brand: BRAND_TEXT, trial_days: String(TRIAL_DAYS), deletion_days: String(DELETION_DAYS), ...LEGAL_TOKENS };
   return text.replace(/\{([a-z_]+)\}/g, (whole, key: string) => all[key] ?? whole);
 }
