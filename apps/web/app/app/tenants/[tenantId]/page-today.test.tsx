@@ -223,7 +223,8 @@ describe("the workspace home with no ?tab= is Today", () => {
   it("a message whose words cannot be read is shown without buttons, never approved blind", async () => {
     listOutboxApprovals.mockRejectedValue(new ApiRequestError(500, "api_error", "x"));
     await show();
-    const needs = within(screen.getByRole("heading", { name: "Needs you" }).closest("section")!);
+    // (found by its text: a role query over the whole Today page is what made this test slow in CI)
+    const needs = within(screen.getByText("Needs you", { selector: "h2" }).closest("section")!);
     expect(needs.getByText(/could not be loaded, so it cannot be approved here/)).toBeInTheDocument();
     expect(needs.queryByRole("button", { name: "Approve and send" })).toBeNull();
     expect(needs.getByRole("button", { name: "Approve call" })).toBeInTheDocument();

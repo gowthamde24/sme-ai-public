@@ -104,7 +104,7 @@ export function CreditsPage({ words, lang, base, tab = "overview", balance, debt
               </p>
             ) : null}
 
-            {pricing && planActions ? <PlanCard pricing={pricing} balance={planBalance ?? balance} owner={owner} words={words} actions={planActions} detailsHref={billingTabHref(base, "details")} /> : null}
+            {pricing && planActions ? <PlanCard lang={lang} pricing={pricing} balance={planBalance ?? balance} owner={owner} words={words} actions={planActions} detailsHref={billingTabHref(base, "details")} /> : null}
 
             <SpendByEmployee usage={usage} days={usageDays} base={base} words={words} />
 
