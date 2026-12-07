@@ -10,7 +10,8 @@ import { addDnc, parseDncEntry, parseDncPage, readDnc, removeDnc } from "./do-no
 
 const T = "22222222-2222-4222-8222-222222222222";
 const E = "77777777-7777-4777-8777-777777777701";
-const wire = { id: E, phone_masked: "+91 98480 ••• 21", reason: "stop_whatsapp", at: "2026-11-12T08:10:00Z", state: "active", added_by: null, history: [] };
+// exactly the API's `DoNotCallEntry` (services/ai-api/app/jobs/trust_routes.py): `added_at`, `last4`, `lifted_at`
+const wire = { id: E, phone_masked: "+91 98480 ••• 21", last4: "0021", reason: "stop_whatsapp", added_at: "2026-11-12T08:10:00Z", lifted_at: null, state: "active", added_by: null, history: [] };
 
 beforeEach(() => {
   h.req.mockReset();
@@ -30,18 +31,20 @@ describe("Do-Not-Call: what the API sends", () => {
     // `how` is the closed list; who did it is in the word, so `by` is not read
     expect(e.history).toEqual([{ at: "2026-11-20T09:00:00Z", how: "customer_message" }, { at: "2026-11-21T09:00:00Z", how: "owner_recorded_yes" }, { at: "2026-11-22T09:00:00Z", how: "form_tick" }]);
     expect(parseDncEntry({ ...wire, added_by: "  " }).addedBy).toBeNull();
-    expect(parseDncEntry({ id: E, phone_masked: wire.phone_masked, reason: "other", at: wire.at }).history).toEqual([]);
+    expect(parseDncEntry({ id: E, phone_masked: wire.phone_masked, reason: "other", added_at: wire.added_at }).history).toEqual([]);
     expect(() => parseDncEntry({ ...wire, history: [{ at: "2026-11-20T09:00:00Z", how: "new_message", by: "customer" }] })).toThrow();
     expect(() => parseDncEntry({ ...wire, history: [{ at: "later", how: "form_tick" }] })).toThrow();
     expect(() => parseDncEntry({ ...wire, state: "gone" })).toThrow();
     // an entry with no `state` is on the list
-    expect(parseDncEntry({ id: E, phone_masked: wire.phone_masked, reason: "other", at: wire.at }).state).toBe("active");
+    expect(parseDncEntry({ id: E, phone_masked: wire.phone_masked, reason: "other", added_at: wire.added_at }).state).toBe("active");
   });
   it("refuses a reason it does not know, a number that is not masked-looking and a bad date", () => {
     expect(() => parseDncEntry({ ...wire, reason: "because" })).toThrow();
     expect(() => parseDncEntry({ ...wire, phone_masked: "<script>" })).toThrow();
     expect(() => parseDncEntry({ ...wire, phone_masked: null })).toThrow();
-    expect(() => parseDncEntry({ ...wire, at: "yesterday" })).toThrow();
+    expect(() => parseDncEntry({ ...wire, added_at: "yesterday" })).toThrow();
+    expect(() => parseDncEntry({ ...wire, added_at: undefined, at: wire.added_at })).toThrow(); // `at` is not the API's name
+    expect(parseDncEntry({ ...wire, state: "removed" }).state).toBe("lifted"); // taken off by the owner: not on the list
   });
   it("reads a page with its count and cursor; the count falls back to the rows when the API gives none", () => {
     expect(parseDncPage({ items: [wire], count: 128, next_cursor: "c1" })).toEqual({ items: [parseDncEntry(wire)], count: 128, nextCursor: "c1" });

@@ -14,8 +14,10 @@ export function parseDncEntry(json: unknown): DncEntry {
     id: uuid(x.id, "id"),
     phoneMasked: masked,
     reason: oneOf(x.reason, DNC_REASONS, "reason"),
-    at: iso(x.at, "at"),
-    state: x.state === undefined ? "active" : oneOf(x.state, ["active", "lifted"] as const, "state"),
+    // the API's name for it is `added_at` (reading `at` here failed every list that had a number in it)
+    at: iso(x.added_at, "added_at"),
+    // a number the owner took off comes back as `removed`: for the screen it is the same as lifted (it is not on the list)
+    state: x.state === undefined || x.state === "active" ? "active" : oneOf(x.state, ["lifted", "removed"] as const, "state") && "lifted",
     addedBy: x.added_by === null || x.added_by === undefined ? null : str(x.added_by, "added_by", 60).trim() || null,
     history: list(x.history ?? [], "history", 20).map((row) => {
       const r = rec(row, "history");
