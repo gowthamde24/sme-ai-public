@@ -3,7 +3,7 @@ import { Fragment, type ReactNode } from "react";
 import type { SiteLang } from "@/i18n/lang";
 import { legalT } from "@/i18n/legal";
 import { fillLegal, legalDocument, legalLang, LEGAL_ENGLISH_ONLY_TA, type DocId } from "@/lib/legal/documents";
-import { DRAFT_DOC_IDS, LEGAL_IS_DRAFT, LEGAL_UPDATED, LEGAL_VERSION } from "@/lib/legal/version";
+import { DRAFT_DOC_IDS, LEGAL_IS_DRAFT, LEGAL_UPDATED, LEGAL_VERSION, PAGE_REVISIONS } from "@/lib/legal/version";
 import { PLACEHOLDER, type Block } from "@/lib/legal/types";
 
 /** The day of the last change, written in the visitor's language ("24 October 2026"). UTC, so the day does not move with the server's clock. */
@@ -100,7 +100,7 @@ export function LegalDoc({ id, summaryKeys, lang: asked, extras }: { id: DocId; 
         {doc.title}
       </h1>
       <p lang={lang} className="mt-2 text-sm text-muted">
-        {t("legal.version", { version: LEGAL_VERSION })} · {t("legal.updated", { date: updatedOn(LEGAL_UPDATED, lang) })}
+        {t("legal.version", { version: PAGE_REVISIONS[id] ?? LEGAL_VERSION })} · {t("legal.updated", { date: updatedOn(PAGE_REVISIONS[id] ?? LEGAL_UPDATED, lang) })}
       </p>
       {translated ? (
         <p role="note" data-legal="translated" lang={lang} className="mt-3 rounded-lg border border-line bg-surface-2 px-4 py-3 text-sm text-muted">

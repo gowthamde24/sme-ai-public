@@ -13,6 +13,12 @@ export const LEGAL_VERSION = "2026-12-02";
 export const LEGAL_UPDATED = "2026-12-02";
 
 /**
+ * A page that changed on its own carries its own version and date. The data-deletion page is not part of what is ACCEPTED at sign-up (that is LEGAL_VERSION, which the API's TERMS_VERSION must equal), so correcting it must not move that number.
+ * 2026-12-07: the summary said the account is deleted after 14 days; it is 7 (the database's cooling-off, and the page's own text).
+ */
+export const PAGE_REVISIONS: Partial<Record<string, string>> = { "data-deletion": "2026-12-07" };
+
+/**
  * While true, the legal pages show a "Draft, pending legal review" banner. Job DB: the owner asked for the pages to carry no such line (Meta and Google read them), so it is false; "pending lawyer review" is said in the report
  * of the job, and the DPDP legal review is still the owner's to commission (docs-private/pre-pilot-checklist.md). Setting it back to true brings the banner back everywhere; nothing else needs to change.
  */

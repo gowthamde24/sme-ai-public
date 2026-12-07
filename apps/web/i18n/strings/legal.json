@@ -474,10 +474,10 @@
   }
  },
  "legal.sum.deletion.1": {
-  "en": "You can delete your account yourself in the app: Settings, Privacy. It happens after {trial_days} days, so you can change your mind.",
-  "te": "యాప్‌లో మీరే మీ అకౌంట్‌ను తొలగించవచ్చు: సెట్టింగ్స్, ప్రైవసీ. ఇది {trial_days} రోజుల తర్వాత జరుగుతుంది, కాబట్టి మనసు మార్చుకోవచ్చు.",
-  "hi": "आप ऐप में खुद अपना अकाउंट हटा सकते हैं: सेटिंग्स, प्राइवेसी। यह {trial_days} दिन बाद होता है, इसलिए आप अपना मन बदल सकते हैं।",
-  "kn": "ಆ್ಯಪ್‌ನಲ್ಲಿ ನೀವೇ ನಿಮ್ಮ ಅಕೌಂಟ್ ಅಳಿಸಬಹುದು: ಸೆಟ್ಟಿಂಗ್ಸ್, ಪ್ರೈವಸಿ. ಇದು {trial_days} ದಿನಗಳ ನಂತರ ಆಗುತ್ತದೆ, ಹಾಗಾಗಿ ಮನಸ್ಸು ಬದಲಿಸಬಹುದು.",
+  "en": "You can delete your account yourself in the app: Settings, Privacy. It happens after {deletion_days} days, so you can change your mind.",
+  "te": "యాప్‌లో మీరే మీ అకౌంట్‌ను తొలగించవచ్చు: సెట్టింగ్స్, ప్రైవసీ. ఇది {deletion_days} రోజుల తర్వాత జరుగుతుంది, కాబట్టి మనసు మార్చుకోవచ్చు.",
+  "hi": "आप ऐप में खुद अपना अकाउंट हटा सकते हैं: सेटिंग्स, प्राइवेसी। यह {deletion_days} दिन बाद होता है, इसलिए आप अपना मन बदल सकते हैं।",
+  "kn": "ಆ್ಯಪ್‌ನಲ್ಲಿ ನೀವೇ ನಿಮ್ಮ ಅಕೌಂಟ್ ಅಳಿಸಬಹುದು: ಸೆಟ್ಟಿಂಗ್ಸ್, ಪ್ರೈವಸಿ. ಇದು {deletion_days} ದಿನಗಳ ನಂತರ ಆಗುತ್ತದೆ, ಹಾಗಾಗಿ ಮನಸ್ಸು ಬದಲಿಸಬಹುದು.",
   "status": {
    "te": "reviewed",
    "hi": "draft",
