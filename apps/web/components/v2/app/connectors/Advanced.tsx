@@ -130,12 +130,18 @@ function SendChoice({ words, conn, busy, onSave }: { words: Words; conn: Connect
   const send = conn.send;
   const [which, setWhich] = React.useState<string>(send?.which ?? "all");
   const [picked, setPicked] = React.useState<readonly string[]>(send?.sources ?? []);
+  const [asked, setAsked] = React.useState(false); // "Save" was pressed and nothing has been changed since
   if (!send) return null;
   const same = which === send.which && (which !== "sources" || (picked.length === send.sources.length && picked.every((s) => send.sources.includes(s as never))));
   const valid = which !== "sources" || (picked.length >= 1 && picked.length <= 8);
+  // the rule as it is SAVED (the API's answer), so it reads the same after a reload
+  const rule = send.which === "sources" ? t("crm.send.now.sources", { places: send.sources.map((s) => t(`crm.send.src.${s}` as "crm.send.src.manual")).join(", ") }) : t(send.which === "consented" ? "crm.send.now.consented" : "crm.send.now.all");
   return (
-    <fieldset className="m-0 flex flex-col border-0 p-0" data-part="connector-send">
+    <fieldset className="m-0 flex flex-col border-0 p-0" data-part="connector-send" onChange={() => setAsked(false)}>
       <legend className={fieldLabel}>{t("crm.send.title")}</legend>
+      <p className="m-0 mb-1 text-[15px] font-semibold text-ink" data-part="send-now">
+        {rule}
+      </p>
       <Radio name={`send-${conn.id}`} label={t("crm.send.all")} checked={which === "all"} disabled={busy} onChange={() => setWhich("all")} />
       <Radio name={`send-${conn.id}`} label={t("crm.send.sources")} checked={which === "sources"} disabled={busy} onChange={() => setWhich("sources")} />
       {which === "sources" ? (
@@ -148,9 +154,15 @@ function SendChoice({ words, conn, busy, onSave }: { words: Words; conn: Connect
       ) : null}
       <Radio name={`send-${conn.id}`} label={t("crm.send.consented")} sub={t("crm.send.consented.t")} checked={which === "consented"} disabled={busy} onChange={() => setWhich("consented")} />
       <p className="m-0 mt-1 text-sm text-muted">{t("crm.send.note")}</p>
-      <button type="button" disabled={busy || same || !valid} className={`${btnMain} mt-2 self-start`} onClick={() => onSave(which, which === "sources" ? [...picked] : [])}>
-        {t("crm.send.save")}
-      </button>
+      <div className="mt-2 flex flex-wrap items-center gap-3">
+        <button type="button" disabled={busy || same || !valid} className={btnMain} onClick={() => { setAsked(true); onSave(which, which === "sources" ? [...picked] : []); }}>
+          {t("crm.send.save")}
+        </button>
+        {/* said only when the saved rule is the chosen one: a save that failed leaves the button live and says nothing here */}
+        <span role="status" className="text-[15px] font-semibold text-green-text">
+          {asked && same && !busy ? t("crm.saved") : ""}
+        </span>
+      </div>
     </fieldset>
   );
 }
