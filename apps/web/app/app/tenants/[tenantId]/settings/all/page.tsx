@@ -329,7 +329,7 @@ export default async function SettingsPage({ params, searchParams }: PageProps<"
   if (section === "privacy") {
     try {
       const [exports, mine, space, consent] = await Promise.all([
-        settle(() => listMyExports(user.accessToken)),
+        settle(() => listMyExports(user.accessToken, tenantId)), // (the person's list holds every workspace's copies: only this one's are kept)
         settle(() => listMyDeletions(user.accessToken)),
         tenant.role === "owner" ? settle(() => listWorkspaceDeletions(user.accessToken, tenantId)) : null,
         tenant.role === "viewer" ? null : settle(() => readConsentList(user.accessToken, tenantId)),
