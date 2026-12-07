@@ -125,14 +125,14 @@ describe("Settings > Developer API keys under JOBS", () => {
     expect(screen.queryByLabelText("What this key may do")).toBeNull();
     expect(document.body.textContent).not.toContain(SECRET);
   });
-  it("makes a key with the same payload as the old form: the name inside the sentence, the effect line, scopes and addresses under More choices; the secret is shown once", async () => {
+  it("makes a key with the same payload as the old form: the name in a plain labelled field, the effect line, scopes and addresses under More choices; the secret is shown once", async () => {
     Object.assign(navigator, { clipboard: { writeText: vi.fn(async () => undefined) } });
     const a = actions();
     keys(a, []);
     expect(screen.getByText("No keys yet")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Create a test key" }));
     expect(screen.getByRole("button", { name: "Create key" })).toBeDisabled();
-    fireEvent.change(screen.getByRole("textbox", { name: "Make a test key called …." }), { target: { value: "Website form" } });
+    fireEvent.change(screen.getByRole("textbox", { name: "Key name" }), { target: { value: "Website form" } });
     expect(screen.getByText("What it will do:").parentElement).toHaveTextContent("It will make a test key called “Website form” that may: Add leads. The secret is shown once.");
     const more = document.querySelector('[data-part="more-choices"]') as HTMLElement;
     expect(more).not.toHaveAttribute("open");
@@ -160,7 +160,7 @@ describe("Settings > Developer API keys under JOBS", () => {
     expect(await screen.findByText(SECRET)).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "I have saved it" }));
     fireEvent.click(screen.getByRole("button", { name: "Create a test key" }));
-    fireEvent.change(screen.getByRole("textbox", { name: "Make a test key called …." }), { target: { value: "n" } });
+    fireEvent.change(screen.getByRole("textbox", { name: "Key name" }), { target: { value: "n" } });
     await act(async () => fireEvent.click(screen.getByRole("button", { name: "Create key" })));
     expect(await screen.findByText("You already have 10 active keys. Revoke one first.")).toBeInTheDocument();
   });

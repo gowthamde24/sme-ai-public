@@ -34,7 +34,6 @@ const ALLOWED: Record<string, string> = {
   "components/v2/app/jobs/rules/PolicySentences.tsx": GATED,
   "components/v2/app/jobs/rules/RulesSimple.tsx": GATED,
   "components/v2/app/settings/AssistantNameCard.tsx": GATED,
-  "components/v2/app/settings/DeveloperKeysCard.tsx": GATED,
 };
 
 function sources(dir: string, out: string[] = []): string[] {

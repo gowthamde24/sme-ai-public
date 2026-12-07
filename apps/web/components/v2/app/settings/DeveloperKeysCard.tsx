@@ -4,37 +4,43 @@ import { useRouter } from "next/navigation";
 import { Fragment, useState } from "react";
 
 import type { DevKey, KeyScope, Usage } from "@/lib/api/developer";
-import { KEY_SCOPES } from "@/lib/api/developer";
+import { KEY_SCOPES, LIVE_SCOPES } from "@/lib/api/developer";
 
 import { sentenceOf, type Failed, type Reply } from "../cc/kit";
 import { JobChip } from "../ds/JobChip";
-import { Tick } from "../ds/Tick";
-import { EffectBox, MoreChoices, Sentence } from "../jobs/rules/parts";
+import { Radio, Tick } from "../ds/Tick";
+import { EffectBox, MoreChoices } from "../jobs/rules/parts";
 import { btnMain, btnQuiet, fieldInput, fieldLabel } from "../ui";
 import { primary } from "../visits/styles";
-import { PillField } from "./simple-b";
 import { jbCard, jbHeading, jbHelp } from "./simple-b-styles";
 import { card, sectionTitle } from "../v6/ui";
 import { makeT, type Words } from "../words";
 
 export type KeyResult = { key: DevKey; secret: string | null };
 export type DeveloperActions = {
-  create: (input: { name: string; scopes: string[]; ipAllow: string[] }) => Promise<Reply<KeyResult>>;
+  create: (input: { name: string; scopes: string[]; ipAllow: string[]; mode?: string }) => Promise<Reply<KeyResult>>;
   rotate: (keyId: string) => Promise<Reply<KeyResult>>;
   revoke: (keyId: string) => Promise<Reply<KeyResult>>;
 };
 type Shown = { name: string; secret: string };
 
 /**
- * Settings > Developer API keys, TEST mode only (design system v6): the keys with their prefix and last four (never a secret), what each may do, when it was last used, Rotate and Revoke (each asks once more), the test usage, and "Create a test key". A new or rotated key's SECRET is held in this
+ * Settings > Developer API keys (design system v6; TEST keys, and LIVE keys only where live access is on: `liveKeys`): the keys with their prefix and last four (never a secret), what each may do, when it was last used, Rotate and Revoke (each asks once more), the test usage, and "Create a test key". A new or rotated key's SECRET is held in this
  * component's state ONLY, in a copy box with a warning, until "I have saved it" (or the page is left): it is not put in an address, a cookie, storage or the list. `keys` null = the keys could not be read.
  */
-export function DeveloperKeysCard({ words, lang, keys, usage, mock, actions, simple = false }: { /** JOBS on: plain sentences, one primary button, the technical part (what a key may do, the allowed addresses) under "More choices"; the same actions, the same two-step Rotate and Revoke. */ simple?: boolean; words: Words; lang: string; keys: readonly DevKey[] | null; usage: Usage | null; mock: boolean; actions: DeveloperActions }) {
+export function DeveloperKeysCard({ words, lang, keys, usage, mock, actions, simple = false, liveKeys = false }: { /** live access is ON for this workspace (the API says so): the form offers Test | Live and the header says so; off = test keys only, as before */ liveKeys?: boolean; /** JOBS on: plain sentences, one primary button, the technical part (what a key may do, the allowed addresses) under "More choices"; the same actions, the same two-step Rotate and Revoke. */ simple?: boolean; words: Words; lang: string; keys: readonly DevKey[] | null; usage: Usage | null; mock: boolean; actions: DeveloperActions }) {
   const t = makeT(words);
   const router = useRouter();
   const [form, setForm] = useState(false);
   const [name, setName] = useState("");
   const [scopes, setScopes] = useState<readonly KeyScope[]>(["leads:write"]);
+  const [mode, setMode] = useState<"test" | "live">("test");
+  // a live key may hold only the four scopes a live key can ever hold; the kind of key is chosen only where live access is on
+  const choices: readonly KeyScope[] = mode === "live" ? LIVE_SCOPES : KEY_SCOPES;
+  const pick = (m: "test" | "live") => {
+    setMode(m);
+    setScopes((cur) => (m === "live" ? cur.filter((s) => (LIVE_SCOPES as readonly string[]).includes(s)) : cur));
+  };
   const [ips, setIps] = useState("");
   const [shown, setShown] = useState<Shown | null>(null);
   const [copied, setCopied] = useState(false);
@@ -78,6 +84,8 @@ export function DeveloperKeysCard({ words, lang, keys, usage, mock, actions, sim
   const revoked = list.filter((k) => k.revokedAt !== null);
   if (simple) {
     const named = name.trim();
+    // the effect line says what KIND of key it makes (a live key sends real leads)
+    const fxKey = (liveKeys && mode === "live" ? (named === "" ? "jobs.set.b.dev.fx.live.noname" : "jobs.set.b.dev.fx.live") : named === "" ? "jobs.set.b.dev.fx.noname" : "jobs.set.b.dev.fx") as "jobs.set.b.dev.fx";
     const mayList = scopes.map((x) => t(`sv6.dk.scope.${x.replace(":", "_")}`)).join(", ");
     return (
       <section aria-labelledby="sv6-developer" data-part="settings-developer" data-simple="" className={jbCard}>
@@ -85,9 +93,9 @@ export function DeveloperKeysCard({ words, lang, keys, usage, mock, actions, sim
           <h2 id="sv6-developer" className={jbHeading}>
             {t("sv6.dev.title")}
           </h2>
-          <JobChip tone="info">{t("sv6.dev.test")}</JobChip>
+          <JobChip tone="info">{liveKeys ? t("sv6.dev.live") : t("sv6.dev.test")}</JobChip>
         </div>
-        <p className={jbHelp}>{t("sv6.dk.text")}</p>
+        <p className={jbHelp}>{liveKeys ? t("sv6.dk.text.live") : t("sv6.dk.text")}</p>
         {mock ? (
           <p role="note" className={jbHelp}>
             {t("sv6.dk.mock")}
@@ -121,7 +129,7 @@ export function DeveloperKeysCard({ words, lang, keys, usage, mock, actions, sim
           </p>
         ) : (
           <>
-            <h3 className="m-0 text-sm font-semibold text-muted">{t("sv6.dk.list")}</h3>
+            <h3 className="m-0 text-sm font-semibold text-muted">{liveKeys ? t("sv6.dk.list.any") : t("sv6.dk.list")}</h3>
             {active.length > 0 ? (
 <ul className="m-0 flex list-none flex-col divide-y divide-line p-0">
               {active.map((k) => (
@@ -134,7 +142,7 @@ export function DeveloperKeysCard({ words, lang, keys, usage, mock, actions, sim
                       {k.revokedAt ? <JobChip tone="fail">{t("sv6.dk.revoked")}</JobChip> : null}
                     </div>
                     <p className="m-0 font-mono text-sm text-muted [overflow-wrap:anywhere]">
-                      {k.prefix}…{k.last4}
+                      {k.prefix}…{k.last4}{k.mode === "live" ? <span data-part="live-badge" className="ml-2 rounded-md bg-brand-bg px-1.5 py-0.5 align-middle text-xs font-bold text-brand-text">{t("sv6.dk.badge.live")}</span> : null}
                     </p>
                     <p className="m-0 text-sm text-muted">{k.scopes.map((x) => t(`sv6.dk.scope.${x.replace(":", "_")}`)).join(", ")}</p>
                     <p className="m-0 text-sm text-muted">{k.lastUsedAt ? t("sv6.dk.used", { date: date(k.lastUsedAt) }) : t("sv6.dk.never")}</p>
@@ -190,7 +198,7 @@ export function DeveloperKeysCard({ words, lang, keys, usage, mock, actions, sim
                       {k.revokedAt ? <JobChip tone="fail">{t("sv6.dk.revoked")}</JobChip> : null}
                     </div>
                     <p className="m-0 font-mono text-sm text-muted [overflow-wrap:anywhere]">
-                      {k.prefix}…{k.last4}
+                      {k.prefix}…{k.last4}{k.mode === "live" ? <span data-part="live-badge" className="ml-2 rounded-md bg-brand-bg px-1.5 py-0.5 align-middle text-xs font-bold text-brand-text">{t("sv6.dk.badge.live")}</span> : null}
                     </p>
                     <p className="m-0 text-sm text-muted">{k.scopes.map((x) => t(`sv6.dk.scope.${x.replace(":", "_")}`)).join(", ")}</p>
                     <p className="m-0 text-sm text-muted">{k.lastUsedAt ? t("sv6.dk.used", { date: date(k.lastUsedAt) }) : t("sv6.dk.never")}</p>
@@ -237,7 +245,7 @@ export function DeveloperKeysCard({ words, lang, keys, usage, mock, actions, sim
         )}
         {usage ? (
           <p className={jbHelp} data-part="dev-usage">
-            {t("sv6.dk.usage", { today: usage.today.requests, month: usage.month.requests })}
+            {t(liveKeys ? "sv6.dk.usage.any" : "sv6.dk.usage", { today: usage.today.requests, month: usage.month.requests })}
           </p>
         ) : null}
 
@@ -248,23 +256,37 @@ export function DeveloperKeysCard({ words, lang, keys, usage, mock, actions, sim
             onSubmit={(e) => {
               e.preventDefault();
               void run(
-                () => actions.create({ name, scopes: [...scopes], ipAllow: ips.split("\n") }),
+                () => actions.create({ name, scopes: [...scopes], ipAllow: ips.split("\n"), ...(liveKeys && mode === "live" ? { mode: "live" } : {}) }),
                 (r) => {
                   reveal(r);
                   setForm(false);
                   setName("");
                   setIps("");
                   setScopes(["leads:write"]);
+                  setMode("test");
                 },
               );
             }}
           >
-            <Sentence line="key-name" template={t("jobs.set.b.dev.name.line")} parts={{ name: (aria) => <PillField aria={aria} id="sv6-key-name" required maxLength={60} value={name} onChange={(e) => setName(e.target.value)} disabled={busy} width="w-52" /> }} />
-            <EffectBox label={t("jobs.set.b.effect")} text={scopes.length === 0 ? t("jobs.set.b.dev.fx.none") : t(named === "" ? "jobs.set.b.dev.fx.noname" : "jobs.set.b.dev.fx", { name: named, list: mayList })} />
+            {liveKeys ? (
+              <fieldset className="m-0 border-0 p-0" data-part="key-mode">
+                <legend className={fieldLabel}>{t("sv6.dk.mode")}</legend>
+                <Radio name="key-mode" label={t("sv6.dk.mode.test")} checked={mode === "test"} disabled={busy} onChange={() => pick("test")} />
+                <Radio name="key-mode" label={t("sv6.dk.mode.live")} checked={mode === "live"} disabled={busy} onChange={() => pick("live")} />
+                {mode === "live" ? <p role="note" className="m-0 text-[15px] font-semibold text-brand-text">{t("sv6.dk.live.warn")}</p> : null}
+              </fieldset>
+            ) : null}
+            <div className="flex flex-col">
+              <label htmlFor="sv6-key-name" className={fieldLabel}>
+                {t("sv6.dk.name")}
+              </label>
+              <input id="sv6-key-name" required maxLength={60} autoComplete="off" value={name} onChange={(e) => setName(e.target.value)} disabled={busy} className={fieldInput} />
+            </div>
+            <EffectBox label={t("jobs.set.b.effect")} text={scopes.length === 0 ? t("jobs.set.b.dev.fx.none") : t(fxKey, { name: named, list: mayList })} />
             <MoreChoices title={t("jobs.set.b.more")} sub={t("jobs.set.b.dev.more_sub")}>
               <fieldset className="m-0 border-0 p-0">
                 <legend className={fieldLabel}>{t("sv6.dk.scopes")}</legend>
-                {KEY_SCOPES.map((x) => (
+                {choices.map((x) => (
                   <Tick key={x} label={t(`sv6.dk.scope.${x.replace(":", "_")}`)} checked={scopes.includes(x)} disabled={busy} onChange={(e) => setScopes(e.target.checked ? [...scopes, x] : scopes.filter((y) => y !== x))} />
                 ))}
               </fieldset>
@@ -287,7 +309,7 @@ export function DeveloperKeysCard({ words, lang, keys, usage, mock, actions, sim
         ) : (
           <div>
             <button type="button" onClick={() => { setForm(true); setError(null); }} disabled={busy} className={`${primary} jb-press`} data-part="key-new">
-              {t("sv6.dk.make")}
+              {liveKeys ? t("sv6.dk.make.any") : t("sv6.dk.make")}
             </button>
           </div>
         )}
@@ -305,9 +327,9 @@ export function DeveloperKeysCard({ words, lang, keys, usage, mock, actions, sim
         <h2 id="sv6-developer" className={sectionTitle}>
           {t("sv6.dev.title")}
         </h2>
-        <span className="rounded-md border border-line bg-surface-2 px-3 py-1 text-sm font-semibold text-muted">{t("sv6.dev.test")}</span>
+        <span className="rounded-md border border-line bg-surface-2 px-3 py-1 text-sm font-semibold text-muted">{liveKeys ? t("sv6.dev.live") : t("sv6.dev.test")}</span>
       </div>
-      <p className="mt-2 text-base text-muted">{t("sv6.dk.text")}</p>
+      <p className="mt-2 text-base text-muted">{liveKeys ? t("sv6.dk.text.live") : t("sv6.dk.text")}</p>
       {mock ? (
         <p role="note" className="mt-1 text-sm text-muted">
           {t("sv6.dk.mock")}
@@ -341,7 +363,7 @@ export function DeveloperKeysCard({ words, lang, keys, usage, mock, actions, sim
         </p>
       ) : (
         <>
-          <h3 className="mt-3 text-sm font-semibold text-muted">{t("sv6.dk.list")}</h3>
+          <h3 className="mt-3 text-sm font-semibold text-muted">{liveKeys ? t("sv6.dk.list.any") : t("sv6.dk.list")}</h3>
           {active.length > 0 ? (
 <ul className="divide-y divide-line">
             {active.map((k) => (
@@ -354,7 +376,7 @@ export function DeveloperKeysCard({ words, lang, keys, usage, mock, actions, sim
                   {k.revokedAt ? <span className="text-sm font-semibold text-muted">{t("sv6.dk.revoked")}</span> : null}
                 </div>
                 <p className="font-mono text-sm text-muted [overflow-wrap:anywhere]">
-                  {k.prefix}…{k.last4}
+                  {k.prefix}…{k.last4}{k.mode === "live" ? <span data-part="live-badge" className="ml-2 rounded-md bg-brand-bg px-1.5 py-0.5 align-middle text-xs font-bold text-brand-text">{t("sv6.dk.badge.live")}</span> : null}
                 </p>
                 <p className="text-sm text-muted">{k.scopes.map((s) => t(`sv6.dk.scope.${s.replace(":", "_")}`)).join(", ")}</p>
                 <p className="text-sm text-muted">{k.lastUsedAt ? t("sv6.dk.used", { date: date(k.lastUsedAt) }) : t("sv6.dk.never")}</p>
@@ -410,7 +432,7 @@ export function DeveloperKeysCard({ words, lang, keys, usage, mock, actions, sim
                   {k.revokedAt ? <span className="text-sm font-semibold text-muted">{t("sv6.dk.revoked")}</span> : null}
                 </div>
                 <p className="font-mono text-sm text-muted [overflow-wrap:anywhere]">
-                  {k.prefix}…{k.last4}
+                  {k.prefix}…{k.last4}{k.mode === "live" ? <span data-part="live-badge" className="ml-2 rounded-md bg-brand-bg px-1.5 py-0.5 align-middle text-xs font-bold text-brand-text">{t("sv6.dk.badge.live")}</span> : null}
                 </p>
                 <p className="text-sm text-muted">{k.scopes.map((s) => t(`sv6.dk.scope.${s.replace(":", "_")}`)).join(", ")}</p>
                 <p className="text-sm text-muted">{k.lastUsedAt ? t("sv6.dk.used", { date: date(k.lastUsedAt) }) : t("sv6.dk.never")}</p>
@@ -457,7 +479,7 @@ export function DeveloperKeysCard({ words, lang, keys, usage, mock, actions, sim
       )}
       {usage ? (
         <p className="mt-2 text-sm text-muted" data-part="dev-usage">
-          {t("sv6.dk.usage", { today: usage.today.requests, month: usage.month.requests })}
+          {t(liveKeys ? "sv6.dk.usage.any" : "sv6.dk.usage", { today: usage.today.requests, month: usage.month.requests })}
         </p>
       ) : null}
 
@@ -468,17 +490,26 @@ export function DeveloperKeysCard({ words, lang, keys, usage, mock, actions, sim
           onSubmit={(e) => {
             e.preventDefault();
             void run(
-              () => actions.create({ name, scopes: [...scopes], ipAllow: ips.split("\n") }),
+              () => actions.create({ name, scopes: [...scopes], ipAllow: ips.split("\n"), ...(liveKeys && mode === "live" ? { mode: "live" } : {}) }),
               (r) => {
                 reveal(r);
                 setForm(false);
                 setName("");
                 setIps("");
                 setScopes(["leads:write"]);
+                setMode("test");
               },
             );
           }}
         >
+          {liveKeys ? (
+            <fieldset className="m-0 border-0 p-0" data-part="key-mode">
+              <legend className={fieldLabel}>{t("sv6.dk.mode")}</legend>
+              <Radio name="key-mode" label={t("sv6.dk.mode.test")} checked={mode === "test"} disabled={busy} onChange={() => pick("test")} />
+              <Radio name="key-mode" label={t("sv6.dk.mode.live")} checked={mode === "live"} disabled={busy} onChange={() => pick("live")} />
+              {mode === "live" ? <p role="note" className="m-0 text-[15px] font-semibold text-brand-text">{t("sv6.dk.live.warn")}</p> : null}
+            </fieldset>
+          ) : null}
           <div>
             <label htmlFor="sv6-key-name" className={fieldLabel}>
               {t("sv6.dk.name")}
@@ -488,7 +519,7 @@ export function DeveloperKeysCard({ words, lang, keys, usage, mock, actions, sim
           <fieldset>
             <legend className={fieldLabel}>{t("sv6.dk.scopes")}</legend>
             <div className="flex flex-col gap-1">
-              {KEY_SCOPES.map((s) => (
+              {choices.map((s) => (
                 <label key={s} className="flex min-h-11 items-center gap-3 text-base">
                   <input
                     type="checkbox"
@@ -519,7 +550,7 @@ export function DeveloperKeysCard({ words, lang, keys, usage, mock, actions, sim
         </form>
       ) : (
         <button type="button" onClick={() => { setForm(true); setError(null); }} disabled={busy} className={`${btnQuiet} mt-3`} data-part="key-new">
-          {t("sv6.dk.make")}
+          {liveKeys ? t("sv6.dk.make.any") : t("sv6.dk.make")}
         </button>
       )}
       {error ? (
