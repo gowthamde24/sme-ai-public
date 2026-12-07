@@ -38,8 +38,8 @@ export function SiteHeader({ t, lang, theme, target }: { t: SiteT; lang: SiteLan
   const start = startEntry(t, lang, t("nav.start"), { hasForm: waitlistMode() !== "off" && (target.kind !== "page" || target.page === "contact") });
   // landing v2: four parts of the home page (owner, 6 Nov 2026: fewer links in the bar; the Lead Finder and the business number are in the footer); from another page they lead back to it
   const nav = [
-    { href: `${base}#how-it-works`, label: t("nav.how"), here: false },
-    { href: `${base}#lead-finder`, label: t("h2.nav.finder"), here: false },
+    { href: `${base}#how`, label: t("nav.how"), here: false },
+    { href: `${base}#finder`, label: t("h2.nav.finder"), here: false },
     { href: onHome ? "#pricing" : pricingPage, label: t("nav.pricing"), here: target.kind === "page" && target.page === "pricing" },
     { href: `${base}#faq`, label: t("h4.nav.faq"), here: false },
     { href: sitePath(lang, { kind: "page", page: "help" }), label: t("nav.help"), here: target.kind === "article" || (target.kind === "page" && target.page === "help") },
