@@ -1,28 +1,28 @@
 {
- "pricingLine": "Plans start at ₹499 a month, calls are ₹5 a minute and billed per 30 seconds, and a call nobody answers is free. Free early access until paid plans start. Prices exclude 18% GST.",
+ "pricingLine": "Plans start at ₹499 a month, calls will be ₹5 a minute, billed per 30 seconds, and a call nobody answers will be free. Free early access until paid plans start. Prices exclude 18% GST.",
  "industries": [
   {
    "slug": "textiles",
    "pack": "textiles",
    "label": "For textile and saree shops",
    "headline": "Help with saree enquiries, in your customer's language.",
-   "sub": "Your assistant picks up calls and WhatsApp when you are busy with a customer, tells people what you have and what it costs, and puts who wants to visit on your Today screen.",
+   "sub": "Your assistant will pick up calls and WhatsApp when you are busy with a customer, tell people what you have and what it costs, and put who wants to visit on your Today screen.",
    "sections": [
     {
      "title": "When you are with a customer",
-     "text": "It answers the phone and WhatsApp in Telugu, Hindi, Kannada or English, so the next person asking about a Kanchi or a Banarasi is not left waiting."
+     "text": "It will answer the phone and WhatsApp in Telugu, Hindi, Kannada or English, so the next person asking about a Kanchi or a Banarasi is not left waiting."
     },
     {
      "title": "It uses your catalogue",
-     "text": "What you sell, the colours and the prices come from the list you keep in Stack19, so what customers hear is what you put there."
+     "text": "What you sell, the colours and the prices come from the list you keep in Stack19, so what customers will hear is what you put there."
     },
     {
      "title": "You stay in charge",
-     "text": "Every call becomes a short summary on Today. Offers and quotes wait for your OK before they go to a customer."
+     "text": "Each call will become a short summary on Today. Offers and quotes wait for your OK before they go to a customer."
     }
    ],
-   "metaTitle": "AI phone assistant for textile and saree shops | Stack19",
-   "metaDescription": "Answers saree-shop calls and WhatsApp in Telugu, Hindi, Kannada and English, shares what you sell, and shows you who wants to visit.",
+   "metaTitle": "AI assistant for textile and saree shops (opening soon) | Stack19",
+   "metaDescription": "Being set up: it will answer saree-shop calls and WhatsApp in Telugu, Hindi, Kannada and English, share what you sell, and show you who wants to visit.",
    "call": [
     "Do you have Kanchi pattu sarees under ten thousand?",
     "Yes, we do! A few lovely ones in maroon and green. Want to come and see them?",
@@ -35,23 +35,23 @@
    "pack": "clinic",
    "label": "For clinics",
    "headline": "A calm phone assistant for your clinic.",
-   "sub": "It answers when the front desk is busy, takes the name and what the patient is asking about, and asks when they would like to come in.",
+   "sub": "It will answer when the front desk is busy, take the name and what the patient is asking about, and ask when they would like to come in.",
    "sections": [
     {
      "title": "When the desk is busy",
-     "text": "Calls and WhatsApp messages are answered in Telugu, Hindi, Kannada or English, so patients are not left on hold or sent to voicemail."
+     "text": "Calls and WhatsApp messages will be answered in Telugu, Hindi, Kannada or English, so patients are not left on hold or sent to voicemail."
     },
     {
      "title": "It writes down the details",
-     "text": "Name, number and what the patient says they want to book or ask about are written down after every call, in one place."
+     "text": "The name, number and what the patient says they want to book or ask about will be written down after every call, in one place."
     },
     {
      "title": "Your staff decide",
-     "text": "The summaries land on Today and your staff follow up. You decide what goes out to a patient."
+     "text": "The summaries will land on Today and your staff follow up. You decide what goes out to a patient."
     }
    ],
-   "metaTitle": "AI phone assistant for clinics | Stack19",
-   "metaDescription": "Answers clinic calls and WhatsApp in Telugu, Hindi, Kannada and English, writes down what each patient wants, and leaves the decisions to your staff.",
+   "metaTitle": "AI assistant for clinics (opening soon) | Stack19",
+   "metaDescription": "Being set up: it will answer clinic calls and WhatsApp in Telugu, Hindi, Kannada and English, write down what each patient wants, and leave the decisions to your staff.",
    "call": [
     "Can I get an appointment this evening?",
     "Yes, I have a slot at 5:15 or 6. Which one is better for you?",
@@ -64,23 +64,23 @@
    "pack": "education",
    "label": "For coaching centres",
    "headline": "Help with admission enquiries while you teach.",
-   "sub": "Parents and students call while you are teaching. Your assistant answers, shares what you have told it about batches and fees, and calls new enquiries back.",
+   "sub": "Parents and students call while you are teaching. Your assistant will answer, share what you have told it about batches and fees, and call new enquiries back.",
    "sections": [
     {
      "title": "While you are teaching",
-     "text": "It picks up calls and WhatsApp in four languages and notes who is asking about which course."
+     "text": "It will pick up calls and WhatsApp in four languages and note who is asking about which course."
     },
     {
      "title": "It calls new enquiries back",
-     "text": "A person who left their number gets a call soon after, not the next day, if you switch that job on and they agreed to be contacted."
+     "text": "A person who left their number will get a call soon after, not the next day, if you switch that job on and they agreed to be contacted."
     },
     {
      "title": "You see every one",
-     "text": "Each enquiry is on your Today screen with a short summary, so you know who to talk to first."
+     "text": "Each enquiry will be on your Today screen with a short summary, so you know who to talk to first."
     }
    ],
-   "metaTitle": "AI phone assistant for coaching centres | Stack19",
-   "metaDescription": "Answers admission calls and WhatsApp in Telugu, Hindi, Kannada and English and calls new enquiries back, with a summary of each on your screen.",
+   "metaTitle": "AI assistant for coaching institutes (opening soon) | Stack19",
+   "metaDescription": "Being set up: it will answer admission calls and WhatsApp in Telugu, Hindi, Kannada and English and call new enquiries back, with a summary of each on your screen.",
    "call": [
     "What are the Class 10 batch timings?",
     "We have a morning batch at 7 and an evening batch at 5. Which one is easier for your child?",
@@ -93,23 +93,23 @@
    "pack": "real_estate",
    "label": "For real estate",
    "headline": "Help with property enquiries while you are on site.",
-   "sub": "Buyers ask several agents. Your assistant answers the call you cannot take, asks what they are looking for, and tells you who to ring back.",
+   "sub": "Buyers ask several agents. Your assistant will answer the call you cannot take, ask what they are looking for, and tell you who to ring back.",
    "sections": [
     {
      "title": "When you are on a site visit",
-     "text": "Calls and WhatsApp are answered in Telugu, Hindi, Kannada or English, so a buyer does not move on to the next agent."
+     "text": "Calls and WhatsApp will be answered in Telugu, Hindi, Kannada or English, so a buyer does not move on to the next agent."
     },
     {
      "title": "It writes down the basics",
-     "text": "What the buyer says about the kind of property, the area and the budget is written down after each call, so you can start the conversation where it stopped."
+     "text": "What the buyer says about the kind of property, the area and the budget will be written down after each call, so you can start the conversation where it stopped."
     },
     {
      "title": "You decide who to call",
-     "text": "You see each enquiry on Today with a short summary and decide who to call back first."
+     "text": "You will see each enquiry on Today with a short summary and decide who to call back first."
     }
    ],
-   "metaTitle": "AI phone assistant for real estate | Stack19",
-   "metaDescription": "Answers property enquiries in Telugu, Hindi, Kannada and English while you are on site, and notes what each buyer is looking for.",
+   "metaTitle": "AI assistant for real estate (opening soon) | Stack19",
+   "metaDescription": "Being set up: it will answer property enquiries in Telugu, Hindi, Kannada and English while you are on site, and note what each buyer is looking for.",
    "call": [
     "Can I see the 2BHK flat this Saturday?",
     "Yes, of course! Saturday morning is free. Would 11 o'clock be good?",
@@ -122,23 +122,23 @@
    "pack": "auto_dealer",
    "label": "For car dealers",
    "headline": "Help with car enquiries on a busy Saturday.",
-   "sub": "The showroom phone rings while everyone is with a customer. Your assistant answers, asks which car and when they would like to come, and shows you who is serious.",
+   "sub": "The showroom phone rings while everyone is with a customer. Your assistant will answer, ask which car and when they would like to come, and show you who is serious.",
    "sections": [
     {
      "title": "When the showroom is full",
-     "text": "It answers calls and WhatsApp in Telugu, Hindi, Kannada or English, so no enquiry waits for a free salesperson."
+     "text": "It will answer calls and WhatsApp in Telugu, Hindi, Kannada or English, so no enquiry waits for a free salesperson."
     },
     {
      "title": "It writes down the details",
-     "text": "Which car the person asks about and when they could visit are written down after each call."
+     "text": "Which car the person asks about and when they could visit will be written down after each call."
     },
     {
      "title": "Your team follows up",
-     "text": "Summaries land on Today and your team follows up. Prices and discounts are for your salespeople to talk about."
+     "text": "Summaries will land on Today and your team follows up. Prices and discounts are for your salespeople to talk about."
     }
    ],
-   "metaTitle": "AI phone assistant for car dealers | Stack19",
-   "metaDescription": "Answers showroom calls and WhatsApp in Telugu, Hindi, Kannada and English and writes down which car and when each person can visit.",
+   "metaTitle": "AI assistant for car dealers (opening soon) | Stack19",
+   "metaDescription": "Being set up: it will answer showroom calls and WhatsApp in Telugu, Hindi, Kannada and English and write down which car and when each person can visit.",
    "call": [
     "I'd like to test drive the hatchback this week.",
     "Great choice! I have Thursday or Friday afternoon. Which one is better?",
@@ -151,23 +151,23 @@
    "pack": "construction_materials",
    "label": "For wholesale and trading",
    "headline": "Help with your buyers' calls.",
-   "sub": "Regular buyers phone with quick questions. Your assistant answers, shares the price list you have given it, and tells you who asked for a quote.",
+   "sub": "Regular buyers phone with quick questions. Your assistant will answer, share the price list you have given it, and tell you who asked for a quote.",
    "sections": [
     {
      "title": "When you are loading or away",
-     "text": "Calls and WhatsApp are answered in Telugu, Hindi, Kannada or English, so a repeat buyer is not left without an answer."
+     "text": "Calls and WhatsApp will be answered in Telugu, Hindi, Kannada or English, so a repeat buyer is not left without an answer."
     },
     {
      "title": "It uses your price list",
-     "text": "Items and prices come from the list you keep in Stack19, so what buyers hear is what you put there."
+     "text": "Items and prices come from the list you keep in Stack19, so what buyers will hear is what you put there."
     },
     {
      "title": "You approve the quotes",
-     "text": "A quote waits for your OK. Every call is a short summary on Today, so you know who to ring."
+     "text": "A quote waits for your OK. Each call will be a short summary on Today, so you know who to ring."
     }
    ],
-   "metaTitle": "AI phone assistant for wholesale and trading | Stack19",
-   "metaDescription": "Answers buyer calls and WhatsApp in Telugu, Hindi, Kannada and English, shares your price list and shows you who asked for a quote.",
+   "metaTitle": "AI assistant for wholesale and trading (opening soon) | Stack19",
+   "metaDescription": "Being set up: it will answer buyer calls and WhatsApp in Telugu, Hindi, Kannada and English, share your price list and show you who asked for a quote.",
    "call": [
     "Do you have 80 mm paver blocks in grey?",
     "Yes, we have them in stock. Shall I send the price list on WhatsApp?",
@@ -180,11 +180,11 @@
    "pack": "kirana",
    "label": "For kirana and general stores",
    "headline": "Help with home-delivery enquiries in the counter rush.",
-   "sub": "Your assistant answers calls and WhatsApp while you serve, tells people what you stock and whether you deliver, and puts the orders to follow up on your Today screen.",
+   "sub": "Your assistant will answer calls and WhatsApp while you serve, tell people what you stock and whether you deliver, and put the orders to follow up on your Today screen.",
    "sections": [
     {
      "title": "What your customers ask",
-     "text": "Do you home deliver? Is the price on the list today's price? Do you have this brand? Can I order on WhatsApp and pay on delivery? Your assistant answers from your list, and says it will check with you when it does not know."
+     "text": "Do you home deliver? Is the price on the list today's price? Do you have this brand? Can I order on WhatsApp and pay on delivery? Your assistant will answer from your list, and say it will check with you when it does not know."
     },
     {
      "title": "What you add first",
@@ -195,8 +195,8 @@
      "text": "Weekly deals and order-ready messages are drafts. They wait for your OK before they go to a customer."
     }
    ],
-   "metaTitle": "AI phone assistant for kirana and general stores | Stack19",
-   "metaDescription": "Answers kirana-store calls and WhatsApp in Telugu, Hindi, Kannada and English, shares what you stock, and lists the orders to follow up.",
+   "metaTitle": "AI assistant for kirana and general stores (opening soon) | Stack19",
+   "metaDescription": "Being set up: it will answer kirana-store calls and WhatsApp in Telugu, Hindi, Kannada and English, share what you stock, and list the orders to follow up.",
    "call": [
     "Do you home deliver, and is there a minimum order?",
     "We deliver nearby. I will check the minimum with the shop and tell you. What would you like to order?",
@@ -209,23 +209,23 @@
    "pack": "jewellery",
    "label": "For jewellery shops",
    "headline": "Help for the customer asking about a piece while you serve another.",
-   "sub": "Your assistant picks up calls and WhatsApp when you are with a customer, tells people about your collection and your making charges, and lines up who wants to visit the shop.",
+   "sub": "Your assistant will pick up calls and WhatsApp when you are with a customer, tell people about your collection and your making charges, and line up who wants to visit the shop.",
    "sections": [
     {
      "title": "What your customers ask",
-     "text": "What is today's rate? Do you take old gold in exchange? What is the making charge? Do you give a bill with purity details? Do you have a monthly savings scheme? Your assistant answers from what you write, and asks you when it is not sure."
+     "text": "What is today's rate? Do you take old gold in exchange? What is the making charge? Do you give a bill with purity details? Do you have a monthly savings scheme? Your assistant will answer from what you write, and ask you when it is not sure."
     },
     {
      "title": "What you add first",
-     "text": "Add your first piece: its name, metal, weight, making charge, price and a photo. Rates are yours to set; the assistant never makes up a price."
+     "text": "Add your first piece: its name, metal, weight, making charge, price and a photo. Rates are yours to set; the assistant is built never to make up a price."
     },
     {
      "title": "You stay in charge",
      "text": "Festival offers and scheme reminders are drafts. Nothing goes to a customer until you say OK."
     }
    ],
-   "metaTitle": "AI phone assistant for jewellery shops | Stack19",
-   "metaDescription": "Answers jewellery-shop calls and WhatsApp in Telugu, Hindi, Kannada and English, shares your collection, and lists who wants to visit.",
+   "metaTitle": "AI assistant for jewellery shops (opening soon) | Stack19",
+   "metaDescription": "Being set up: it will answer jewellery-shop calls and WhatsApp in Telugu, Hindi, Kannada and English, share your collection, and list who wants to visit.",
    "call": [
     "Do you take old gold in exchange?",
     "Yes, we look at old gold in exchange. The shop will check the purity when you bring it. Would you like to come this week?",
@@ -238,11 +238,11 @@
    "pack": "electronics",
    "label": "For electronics and mobile shops",
    "headline": "Help with \"is it in stock?\" calls when the counter is busy.",
-   "sub": "Your assistant picks up when the counter is busy, tells callers what models you have and what they cost, and notes who wants to come and see a phone.",
+   "sub": "Your assistant will pick up when the counter is busy, tell callers what models you have and what they cost, and note who wants to come and see a phone.",
    "sections": [
     {
      "title": "What your customers ask",
-     "text": "Is this model in stock? What is the warranty and who services it? Do you give EMI? Do you take my old phone in exchange? Do you give a GST bill? Your assistant answers from your list and passes the rest to you."
+     "text": "Is this model in stock? What is the warranty and who services it? Do you give EMI? Do you take my old phone in exchange? Do you give a GST bill? Your assistant will answer from your list and pass the rest to you."
     },
     {
      "title": "What you add first",
@@ -253,8 +253,8 @@
      "text": "Festival sale messages and repair-ready messages are drafts. They go out only after you approve them."
     }
    ],
-   "metaTitle": "AI phone assistant for electronics and mobile shops | Stack19",
-   "metaDescription": "Answers electronics-shop calls and WhatsApp in Telugu, Hindi, Kannada and English, shares models and prices, and lists who wants to visit.",
+   "metaTitle": "AI assistant for electronics and mobile shops (opening soon) | Stack19",
+   "metaDescription": "Being set up: it will answer electronics-shop calls and WhatsApp in Telugu, Hindi, Kannada and English, share models and prices, and list who wants to visit.",
    "call": [
     "Is this phone in stock in black?",
     "Let me check the list. Yes, it is listed as available in black. Would you like to come and see it today?",
@@ -267,11 +267,11 @@
    "pack": "fashion_tailor",
    "label": "For boutiques and tailors",
    "headline": "Help with fittings and design enquiries while you stitch.",
-   "sub": "Your assistant takes calls and WhatsApp while your hands are busy, tells people what you make and how long it takes, and books fitting slots you can see on Today.",
+   "sub": "Your assistant will take calls and WhatsApp while your hands are busy, tell people what you make and how long it takes, and book fitting slots you can see on Today.",
    "sections": [
     {
      "title": "What your customers ask",
-     "text": "How long does stitching take? Can I book a fitting? Do you do alterations? Can you copy a design from a photo? Do you take rush orders? Your assistant answers from what you write and asks you for the rest."
+     "text": "How long does stitching take? Can I book a fitting? Do you do alterations? Can you copy a design from a photo? Do you take rush orders? Your assistant will answer from what you write and ask you for the rest."
     },
     {
      "title": "What you add first",
@@ -282,8 +282,8 @@
      "text": "Festival and wedding-season offers, and the message that a stitching order is ready, are drafts. You approve each one."
     }
    ],
-   "metaTitle": "AI phone assistant for boutiques and tailors | Stack19",
-   "metaDescription": "Answers boutique and tailoring calls and WhatsApp in Telugu, Hindi, Kannada and English, books fitting slots, and shares what you make.",
+   "metaTitle": "AI assistant for boutiques and tailors (opening soon) | Stack19",
+   "metaDescription": "Being set up: it will answer boutique and tailoring calls and WhatsApp in Telugu, Hindi, Kannada and English, book fitting slots, and share what you make.",
    "call": [
     "Can I book a fitting for this week?",
     "Yes, I can note a fitting for you. Which day and time suit you?",
@@ -296,23 +296,23 @@
    "pack": "restaurant",
    "label": "For restaurants and cafes",
    "headline": "Help with table booking calls while you are in the kitchen.",
-   "sub": "Your assistant answers the phone and WhatsApp during the rush, tells people your menu and timings, and notes table bookings on your Today screen.",
+   "sub": "Your assistant will answer the phone and WhatsApp during the rush, tell people your menu and timings, and note table bookings on your Today screen.",
    "sections": [
     {
      "title": "What your customers ask",
-     "text": "Can I book a table for tonight? Do you have a vegetarian menu? Do you do home delivery or takeaway? Is there parking? Do you take large group bookings? Your assistant answers from your menu and your notes, and asks you when it does not know."
+     "text": "Can I book a table for tonight? Do you have a vegetarian menu? Do you do home delivery or takeaway? Is there parking? Do you take large group bookings? Your assistant will answer from your menu and your notes, and ask you when it does not know."
     },
     {
      "title": "What you add first",
-     "text": "Add your first dish: its name, section, price, veg or non-veg, and a photo. Your menu is what the assistant reads from."
+     "text": "Add your first dish: its name, section, price, veg or non-veg, and a photo. Your menu is what the assistant will read from."
     },
     {
      "title": "You stay in charge",
      "text": "Weekend specials and thank-you messages are drafts. They go out only when you approve them."
     }
    ],
-   "metaTitle": "AI phone assistant for restaurants and cafes | Stack19",
-   "metaDescription": "Answers restaurant calls and WhatsApp in Telugu, Hindi, Kannada and English, shares your menu, and notes table bookings.",
+   "metaTitle": "AI assistant for restaurants and cafes (opening soon) | Stack19",
+   "metaDescription": "Being set up: it will answer restaurant calls and WhatsApp in Telugu, Hindi, Kannada and English, share your menu, and note table bookings.",
    "call": [
     "Can I book a table for four tonight?",
     "I can note a booking for four tonight. What time would you like to come?",
@@ -325,11 +325,11 @@
    "pack": "bakery_sweets",
    "label": "For bakeries and sweet shops",
    "headline": "Help with custom cake enquiries while you bake.",
-   "sub": "Your assistant answers calls and WhatsApp while you work, tells people what you make and how early to order, and lines up the orders to confirm.",
+   "sub": "Your assistant will answer calls and WhatsApp while you work, tell people what you make and how early to order, and line up the orders to confirm.",
    "sections": [
     {
      "title": "What your customers ask",
-     "text": "Can I order a custom cake, and how many days before? Do you make eggless cakes? Can you write a message on the cake? Do you deliver, and how far? Do you take bulk orders for festivals? Your assistant answers from your list and asks you for the rest."
+     "text": "Can I order a custom cake, and how many days before? Do you make eggless cakes? Can you write a message on the cake? Do you deliver, and how far? Do you take bulk orders for festivals? Your assistant will answer from your list and ask you for the rest."
     },
     {
      "title": "What you add first",
@@ -340,8 +340,8 @@
      "text": "Festival box offers and order-ready messages are drafts. Each one waits for your OK."
     }
    ],
-   "metaTitle": "AI phone assistant for bakeries and sweet shops | Stack19",
-   "metaDescription": "Answers bakery calls and WhatsApp in Telugu, Hindi, Kannada and English, shares what you make, and lines up custom cake orders.",
+   "metaTitle": "AI assistant for bakeries and sweet shops (opening soon) | Stack19",
+   "metaDescription": "Being set up: it will answer bakery calls and WhatsApp in Telugu, Hindi, Kannada and English, share what you make, and line up custom cake orders.",
    "call": [
     "I want an eggless chocolate cake for Sunday.",
     "Eggless chocolate is on our list. I will note it for Sunday. What weight would you like, and what should be written on it?",
@@ -354,11 +354,11 @@
    "pack": "salon_beauty",
    "label": "For salons, beauty and spa",
    "headline": "Help with appointment calls while your hands are busy.",
-   "sub": "Your assistant answers calls and WhatsApp while your hands are busy, tells people your services and prices, and notes appointments on your Today screen.",
+   "sub": "Your assistant will answer calls and WhatsApp while your hands are busy, tell people your services and prices, and note appointments on your Today screen.",
    "sections": [
     {
      "title": "What your customers ask",
-     "text": "Can I book for today? What does a haircut or a facial cost? Do you do bridal makeup and trials? Do you have a female or male stylist? Is there a package or membership? Your assistant answers from your list and asks you for the rest."
+     "text": "Can I book for today? What does a haircut or a facial cost? Do you do bridal makeup and trials? Do you have a female or male stylist? Is there a package or membership? Your assistant will answer from your list and ask you for the rest."
     },
     {
      "title": "What you add first",
@@ -369,8 +369,8 @@
      "text": "Festival and bridal offers, and the message that suggests booking again, are drafts. You approve them."
     }
    ],
-   "metaTitle": "AI phone assistant for salons, beauty and spa | Stack19",
-   "metaDescription": "Answers salon calls and WhatsApp in Telugu, Hindi, Kannada and English, shares your services, and notes appointment requests.",
+   "metaTitle": "AI assistant for salons, beauty and spa (opening soon) | Stack19",
+   "metaDescription": "Being set up: it will answer salon calls and WhatsApp in Telugu, Hindi, Kannada and English, share your services, and note appointment requests.",
    "call": [
     "Can I book a haircut for today?",
     "I can note a request for today. What time would you like to come?",
@@ -383,11 +383,11 @@
    "pack": "home_repair",
    "label": "For plumbers, electricians and carpenters",
    "headline": "Help with job enquiries while your hands are in the work.",
-   "sub": "Your assistant takes calls and WhatsApp while you are on a job, tells people which areas you cover and what a visit costs, and notes the jobs to book.",
+   "sub": "Your assistant will take calls and WhatsApp while you are on a job, tell people which areas you cover and what a visit costs, and note the jobs to book.",
    "sections": [
     {
      "title": "What your customers ask",
-     "text": "Can someone come today? What is the visit charge? Do you give a warranty on the work? Which areas do you cover? Do you bring the spare parts? Your assistant answers from what you write and asks you for the rest."
+     "text": "Can someone come today? What is the visit charge? Do you give a warranty on the work? Which areas do you cover? Do you bring the spare parts? Your assistant will answer from what you write and ask you for the rest."
     },
     {
      "title": "What you add first",
@@ -398,8 +398,8 @@
      "text": "Follow-up messages and the message that a job is done are drafts. Nothing goes to a customer until you say OK."
     }
    ],
-   "metaTitle": "AI phone assistant for home repair services | Stack19",
-   "metaDescription": "Answers plumber, electrician and carpenter calls and WhatsApp in Telugu, Hindi, Kannada and English, and notes the jobs to book.",
+   "metaTitle": "AI assistant for home repair services (opening soon) | Stack19",
+   "metaDescription": "Being set up: it will answer plumber, electrician and carpenter calls and WhatsApp in Telugu, Hindi, Kannada and English, and note the jobs to book.",
    "call": [
     "My tap is leaking. Can someone come today?",
     "I am sorry about the leak. Which area are you in? I will check with the plumber about today.",
@@ -412,11 +412,11 @@
    "pack": "gym",
    "label": "For gyms and fitness studios",
    "headline": "Help with the \"what are the fees?\" call while you train.",
-   "sub": "Your assistant answers calls and WhatsApp while you train members, tells people your plans and timings, and books trial sessions you can see on Today.",
+   "sub": "Your assistant will answer calls and WhatsApp while you train members, tell people your plans and timings, and book trial sessions you can see on Today.",
    "sections": [
     {
      "title": "What your customers ask",
-     "text": "Can I try a free session? What are the plans and fees? Do you have a trainer? What are the timings? Is there a joining fee? Your assistant answers from what you write and asks you for the rest."
+     "text": "Can I try a free session? What are the plans and fees? Do you have a trainer? What are the timings? Is there a joining fee? Your assistant will answer from what you write and ask you for the rest."
     },
     {
      "title": "What you add first",
@@ -427,8 +427,8 @@
      "text": "Messages to members who missed workouts, and renewal reminders, are drafts. You approve them first."
     }
    ],
-   "metaTitle": "AI phone assistant for gyms and fitness studios | Stack19",
-   "metaDescription": "Answers gym calls and WhatsApp in Telugu, Hindi, Kannada and English, shares plans and timings, and books trial sessions.",
+   "metaTitle": "AI assistant for gyms and fitness studios (opening soon) | Stack19",
+   "metaDescription": "Being set up: it will answer gym calls and WhatsApp in Telugu, Hindi, Kannada and English, share plans and timings, and book trial sessions.",
    "call": [
     "Can I try a session before I join?",
     "Yes, you can ask for a trial session. Which day would you like to come?",
@@ -441,11 +441,11 @@
    "pack": "general_business",
    "label": "For any other business",
    "headline": "Help with enquiries, whatever you sell.",
-   "sub": "Your assistant picks up calls and WhatsApp when you are busy, tells people what you do, what it costs and when you are open, and notes who to follow up.",
+   "sub": "Your assistant will pick up calls and WhatsApp when you are busy, tell people what you do, what it costs and when you are open, and note who to follow up.",
    "sections": [
     {
      "title": "What your customers ask",
-     "text": "What do you sell or do? What are your timings? Where are you? How do I pay? Do you deliver? Your assistant answers from what you write, and asks you when it does not know."
+     "text": "What do you sell or do? What are your timings? Where are you? How do I pay? Do you deliver? Your assistant will answer from what you write, and ask you when it does not know."
     },
     {
      "title": "What you add first",
@@ -456,8 +456,8 @@
      "text": "Follow-ups and offers are drafts. They wait for your OK before they go to a customer."
     }
    ],
-   "metaTitle": "AI phone assistant for small businesses | Stack19",
-   "metaDescription": "Answers your business calls and WhatsApp in Telugu, Hindi, Kannada and English, shares what you sell, and notes who to follow up.",
+   "metaTitle": "AI assistant for small businesses (opening soon) | Stack19",
+   "metaDescription": "Being set up: it will answer your business calls and WhatsApp in Telugu, Hindi, Kannada and English, share what you sell, and note who to follow up.",
    "call": [
     "What do you sell, and when are you open?",
     "I can tell you what the business offers and its timings. What are you looking for?",
