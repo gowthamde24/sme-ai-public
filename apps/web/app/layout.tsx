@@ -60,7 +60,8 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
       <body>
         {children}
         {websiteOnly() ? null : <ServiceWorker lang={lang} />}
-        <V2Root theme={theme} lang={lang} className="fixed inset-x-0 bottom-0 z-[70]">
+        {/* the public website: STICKY (it takes its own room at the end, so no link or button is left under it; fixed hid the footer's links, 7 Dec 2026). The app keeps release 7's fixed bar. */}
+        <V2Root theme={theme} lang={lang} className={websiteOnly() ? "sticky bottom-0 z-[70]" : "fixed inset-x-0 bottom-0 z-[70]"}>
           <CookieConsent initial={readConsent(jar.get(CONSENT_COOKIE)?.value)} words={Object.fromEntries(COOKIE_WORD_KEYS.map((k) => [k, t(k)]))} />
         </V2Root>
       </body>

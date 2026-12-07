@@ -332,11 +332,24 @@
   }
  },
  "packs.notValidated": {
-  "en": "Not validated by a real owner yet",
-  "te": "నిజమైన యజమాని ఇంకా చూడలేదు",
-  "hi": "किसी असली मालिक ने अभी तक जाँचा नहीं है",
-  "kn": "ನಿಜವಾದ ಮಾಲೀಕರು ಇನ್ನೂ ನೋಡಿಲ್ಲ",
-  "ta": "உண்மையான business உரிமையாளர் இன்னும் சரிபார்க்கவில்லை",
+  "en": "No owner of this kind of business has checked this page yet.",
+  "te": "ఈ రకం బిజినెస్ ఓనర్ ఎవరూ ఈ పేజీని ఇంకా చూడలేదు.",
+  "hi": "इस तरह के बिज़नेस के किसी मालिक ने यह पेज अभी नहीं देखा है।",
+  "kn": "ಈ ರೀತಿಯ ಬಿಸಿನೆಸ್‌ನ ಯಾವ ಮಾಲೀಕರೂ ಈ ಪುಟವನ್ನು ಇನ್ನೂ ನೋಡಿಲ್ಲ.",
+  "ta": "இந்த வகை business-இன் எந்த உரிமையாளரும் இந்தப் பக்கத்தை இன்னும் பார்க்கவில்லை.",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed",
+   "ta": "draft"
+  }
+ },
+ "packs.notValidated.tell": {
+  "en": "Tell us what we got wrong.",
+  "te": "తప్పులుంటే మాకు చెప్పండి.",
+  "hi": "जो ग़लत लगे, हमें बताइए।",
+  "kn": "ತಪ್ಪಿದ್ದರೆ ನಮಗೆ ತಿಳಿಸಿ.",
+  "ta": "தவறு இருந்தால் எங்களுக்குச் சொல்லுங்கள்.",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
@@ -4572,10 +4585,10 @@
   }
  },
  "ld.pack.textiles.1": {
-  "en": "An enquiry arrives from a Meta lead ad or WhatsApp.",
-  "te": "Meta లీడ్ ప్రకటన నుంచి లేదా వాట్సాప్‌లో ఎంక్వయిరీ వస్తుంది.",
-  "hi": "Meta लीड ऐड या WhatsApp से इन्क्वायरी आती है।",
-  "kn": "Meta ಲೀಡ್ ಆ್ಯಡ್ ಅಥವಾ WhatsApp ನಿಂದ ಎನ್‌ಕ್ವೈರಿ ಬರುತ್ತದೆ.",
+  "en": "An enquiry arrives from a Meta lead ad or WhatsApp (soon).",
+  "te": "Meta లీడ్ ప్రకటన నుంచి లేదా వాట్సాప్‌లో ఎంక్వయిరీ వస్తుంది (త్వరలో).",
+  "hi": "Meta लीड ऐड या WhatsApp से इन्क्वायरी आती है (जल्द)।",
+  "kn": "Meta ಲೀಡ್ ಆ್ಯಡ್ ಅಥವಾ WhatsApp ನಿಂದ ಎನ್‌ಕ್ವೈರಿ ಬರುತ್ತದೆ (ಬೇಗ ಬರಲಿದೆ).",
   "ta": "Meta lead ad அல்லது WhatsApp-இல் இருந்து ஒரு enquiry வருகிறது.",
   "status": {
    "te": "reviewed",
@@ -4585,10 +4598,10 @@
   }
  },
  "ld.pack.textiles.2": {
-  "en": "{assistant} calls right away, in the customer's language.",
-  "te": "{assistant} వెంటనే కస్టమర్ భాషలో కాల్ చేస్తుంది.",
-  "hi": "{assistant} तुरंत कस्टमर की भाषा में कॉल करता है।",
-  "kn": "{assistant} ತಕ್ಷಣ ಕಸ್ಟಮರ್ ಭಾಷೆಯಲ್ಲಿ ಕಾಲ್ ಮಾಡುತ್ತದೆ.",
+  "en": "{assistant} calls right away, in the customer's language (soon).",
+  "te": "{assistant} వెంటనే కస్టమర్ భాషలో కాల్ చేస్తుంది (త్వరలో).",
+  "hi": "{assistant} तुरंत कस्टमर की भाषा में कॉल करता है (जल्द)।",
+  "kn": "{assistant} ತಕ್ಷಣ ಕಸ್ಟಮರ್ ಭಾಷೆಯಲ್ಲಿ ಕಾಲ್ ಮಾಡುತ್ತದೆ (ಬೇಗ ಬರಲಿದೆ).",
   "ta": "{assistant} உடனே customer-இன் மொழியில் call செய்யும்.",
   "status": {
    "te": "reviewed",
@@ -4598,10 +4611,10 @@
   }
  },
  "ld.pack.textiles.3": {
-  "en": "Photos of the sarees go on WhatsApp.",
-  "te": "చీరల ఫోటోలు వాట్సాప్‌లో వెళ్తాయి.",
-  "hi": "साड़ियों की फ़ोटो WhatsApp पर जाती हैं।",
-  "kn": "ಸೀರೆಗಳ ಫೋಟೋ WhatsApp ನಲ್ಲಿ ಹೋಗುತ್ತವೆ.",
+  "en": "Photos of the sarees go on WhatsApp (soon).",
+  "te": "చీరల ఫోటోలు వాట్సాప్‌లో వెళ్తాయి (త్వరలో).",
+  "hi": "साड़ियों की फ़ोटो WhatsApp पर जाती हैं (जल्द)।",
+  "kn": "ಸೀರೆಗಳ ಫೋಟೋ WhatsApp ನಲ್ಲಿ ಹೋಗುತ್ತವೆ (ಬೇಗ ಬರಲಿದೆ).",
   "ta": "Sarees-இன் photos WhatsApp-இல் போகும்.",
   "status": {
    "te": "reviewed",
@@ -4611,10 +4624,10 @@
   }
  },
  "ld.pack.textiles.4": {
-  "en": "{assistant} invites the customer for a store visit.",
-  "te": "{assistant} కస్టమర్‌ని షాప్ విజిట్‌కి పిలుస్తుంది.",
-  "hi": "{assistant} कस्टमर को दुकान आने के लिए बुलाता है।",
-  "kn": "{assistant} ಕಸ್ಟಮರ್ ಅನ್ನು ಸ್ಟೋರ್ ವಿಸಿಟ್‌ಗೆ ಕರೆಯುತ್ತದೆ.",
+  "en": "{assistant} invites the customer for a store visit (soon).",
+  "te": "{assistant} కస్టమర్‌ని షాప్ విజిట్‌కి పిలుస్తుంది (త్వరలో).",
+  "hi": "{assistant} कस्टमर को दुकान आने के लिए बुलाता है (जल्द)।",
+  "kn": "{assistant} ಕಸ್ಟಮರ್ ಅನ್ನು ಸ್ಟೋರ್ ವಿಸಿಟ್‌ಗೆ ಕರೆಯುತ್ತದೆ (ಬೇಗ ಬರಲಿದೆ).",
   "ta": "{assistant} customer-ஐக் கடைக்கு visit செய்ய அழைக்கும்.",
   "status": {
    "te": "reviewed",
@@ -4637,10 +4650,10 @@
   }
  },
  "ld.pack.construction_materials.1": {
-  "en": "An enquiry arrives from your website or WhatsApp.",
-  "te": "మీ వెబ్‌సైట్ నుంచి లేదా వాట్సాప్‌లో ఎంక్వయిరీ వస్తుంది.",
-  "hi": "आपकी वेबसाइट या WhatsApp से इन्क्वायरी आती है।",
-  "kn": "ನಿಮ್ಮ ವೆಬ್‌ಸೈಟ್ ಅಥವಾ WhatsApp ನಿಂದ ಎನ್‌ಕ್ವೈರಿ ಬರುತ್ತದೆ.",
+  "en": "An enquiry arrives from your website or WhatsApp (soon).",
+  "te": "మీ వెబ్‌సైట్ నుంచి లేదా వాట్సాప్‌లో ఎంక్వయిరీ వస్తుంది (త్వరలో).",
+  "hi": "आपकी वेबसाइट या WhatsApp से इन्क्वायरी आती है (जल्द)।",
+  "kn": "ನಿಮ್ಮ ವೆಬ್‌ಸೈಟ್ ಅಥವಾ WhatsApp ನಿಂದ ಎನ್‌ಕ್ವೈರಿ ಬರುತ್ತದೆ (ಬೇಗ ಬರಲಿದೆ).",
   "ta": "உங்கள் website அல்லது WhatsApp-இல் இருந்து ஒரு enquiry வருகிறது.",
   "status": {
    "te": "reviewed",
@@ -4650,10 +4663,10 @@
   }
  },
  "ld.pack.construction_materials.2": {
-  "en": "{assistant} calls and notes what the customer needs.",
-  "te": "{assistant} కాల్ చేసి కస్టమర్‌కి ఏం కావాలో రాసుకుంటుంది.",
-  "hi": "{assistant} कॉल करके लिखता है कि कस्टमर को क्या चाहिए।",
-  "kn": "{assistant} ಕಾಲ್ ಮಾಡಿ ಕಸ್ಟಮರ್‌ಗೆ ಏನು ಬೇಕು ಎಂದು ಬರೆದುಕೊಳ್ಳುತ್ತದೆ.",
+  "en": "{assistant} calls and notes what the customer needs (soon).",
+  "te": "{assistant} కాల్ చేసి కస్టమర్‌కి ఏం కావాలో రాసుకుంటుంది (త్వరలో).",
+  "hi": "{assistant} कॉल करके लिखता है कि कस्टमर को क्या चाहिए (जल्द)।",
+  "kn": "{assistant} ಕಾಲ್ ಮಾಡಿ ಕಸ್ಟಮರ್‌ಗೆ ಏನು ಬೇಕು ಎಂದು ಬರೆದುಕೊಳ್ಳುತ್ತದೆ (ಬೇಗ ಬರಲಿದೆ).",
   "ta": "{assistant} call செய்து, customer-க்கு என்ன வேண்டும் என்று குறித்துக்கொள்ளும்.",
   "status": {
    "te": "reviewed",
@@ -4676,10 +4689,10 @@
   }
  },
  "ld.pack.construction_materials.4": {
-  "en": "{assistant} follows up on the delivery.",
-  "te": "డెలివరీ గురించి {assistant} ఫాలో-అప్ చేస్తుంది.",
-  "hi": "डिलीवरी के बारे में {assistant} फॉलो-अप करता है।",
-  "kn": "ಡೆಲಿವರಿ ಬಗ್ಗೆ {assistant} ಫಾಲೋ-ಅಪ್ ಮಾಡುತ್ತದೆ.",
+  "en": "{assistant} follows up on the delivery (soon).",
+  "te": "డెలివరీ గురించి {assistant} ఫాలో-అప్ చేస్తుంది (త్వరలో).",
+  "hi": "डिलीवरी के बारे में {assistant} फॉलो-अप करता है (जल्द)।",
+  "kn": "ಡೆಲಿವರಿ ಬಗ್ಗೆ {assistant} ಫಾಲೋ-ಅಪ್ ಮಾಡುತ್ತದೆ (ಬೇಗ ಬರಲಿದೆ).",
   "ta": "Delivery பற்றி {assistant} follow-up செய்யும்.",
   "status": {
    "te": "reviewed",
@@ -4715,10 +4728,10 @@
   }
  },
  "ld.pack.education.2": {
-  "en": "{assistant} calls the parent right away, in their language.",
-  "te": "{assistant} వెంటనే పేరెంట్‌కి వాళ్ల భాషలో కాల్ చేస్తుంది.",
-  "hi": "{assistant} तुरंत माता-पिता को उनकी भाषा में कॉल करता है।",
-  "kn": "{assistant} ತಕ್ಷಣ ಪೋಷಕರಿಗೆ ಅವರ ಭಾಷೆಯಲ್ಲಿ ಕಾಲ್ ಮಾಡುತ್ತದೆ.",
+  "en": "{assistant} calls the parent right away, in their language (soon).",
+  "te": "{assistant} వెంటనే పేరెంట్‌కి వాళ్ల భాషలో కాల్ చేస్తుంది (త్వరలో).",
+  "hi": "{assistant} तुरंत माता-पिता को उनकी भाषा में कॉल करता है (जल्द)।",
+  "kn": "{assistant} ತಕ್ಷಣ ಪೋಷಕರಿಗೆ ಅವರ ಭಾಷೆಯಲ್ಲಿ ಕಾಲ್ ಮಾಡುತ್ತದೆ (ಬೇಗ ಬರಲಿದೆ).",
   "ta": "{assistant} உடனே பெற்றோருக்கு அவர்கள் மொழியில் call செய்யும்.",
   "status": {
    "te": "reviewed",
@@ -4728,10 +4741,10 @@
   }
  },
  "ld.pack.education.3": {
-  "en": "A campus visit is booked.",
-  "te": "క్యాంపస్ విజిట్ బుక్ అవుతుంది.",
-  "hi": "कैंपस विज़िट बुक हो जाती है।",
-  "kn": "ಕ್ಯಾಂಪಸ್ ವಿಸಿಟ್ ಬುಕ್ ಆಗುತ್ತದೆ.",
+  "en": "A campus visit is booked (soon).",
+  "te": "క్యాంపస్ విజిట్ బుక్ అవుతుంది (త్వరలో).",
+  "hi": "कैंपस विज़िट बुक हो जाती है (जल्द)।",
+  "kn": "ಕ್ಯಾಂಪಸ್ ವಿಸಿಟ್ ಬುಕ್ ಆಗುತ್ತದೆ (ಬೇಗ ಬರಲಿದೆ).",
   "ta": "Campus visit book ஆகிறது.",
   "status": {
    "te": "reviewed",
@@ -6340,10 +6353,10 @@
   }
  },
  "v3.close.t": {
-  "en": "Let {assistant} call your next hundred leads",
-  "te": "మీ తర్వాతి వంద లీడ్స్‌కి {assistant} ని కాల్ చేయనివ్వండి",
-  "hi": "अपनी अगली सौ लीड को {assistant} से कॉल करवाइए",
-  "kn": "ನಿಮ್ಮ ಮುಂದಿನ ನೂರು ಲೀಡ್‌ಗಳಿಗೆ {assistant} ಕಾಲ್ ಮಾಡಲಿ",
+  "en": "Let {assistant} call your next hundred leads (soon)",
+  "te": "మీ తర్వాతి వంద లీడ్స్‌కి {assistant} ని కాల్ చేయనివ్వండి (త్వరలో)",
+  "hi": "अपनी अगली सौ लीड को {assistant} से कॉल करवाइए (जल्द)",
+  "kn": "ನಿಮ್ಮ ಮುಂದಿನ ನೂರು ಲೀಡ್‌ಗಳಿಗೆ {assistant} ಕಾಲ್ ಮಾಡಲಿ (ಬೇಗ ಬರಲಿದೆ)",
   "ta": "உங்கள் அடுத்த நூறு lead-களுக்கு {assistant} call செய்யட்டும்",
   "status": {
    "te": "reviewed",

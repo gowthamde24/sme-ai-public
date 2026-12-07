@@ -38,4 +38,14 @@ describe("the root layout", () => {
     expect(await render()).toContain('<html lang="en"');
     reqHeaders.clear();
   });
+
+  it("the cookie bar is sticky on the public website (it never lies over the footer's links) and fixed in the app", async () => {
+    jar.clear();
+    vi.stubEnv("SITE_MODE", "website");
+    expect(await render()).toContain("sticky bottom-0 z-[70]");
+    expect(await render()).not.toContain("fixed inset-x-0 bottom-0 z-[70]");
+    vi.stubEnv("SITE_MODE", "");
+    expect(await render()).toContain("fixed inset-x-0 bottom-0 z-[70]");
+    vi.unstubAllEnvs();
+  });
 });

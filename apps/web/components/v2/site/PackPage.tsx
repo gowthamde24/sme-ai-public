@@ -53,7 +53,15 @@ export function PackPage({ pack, t, lang, actions }: { pack: SitePack; t: SiteT;
               </Link>
             </div>
             <p className="mt-5 text-[14.5px] text-muted">{websiteOnly() ? t("demo.note") : t("hero.note")}</p>
-            {!pack.validated ? <p className="mt-2 text-sm font-medium text-pack-text" data-accent={pack.accent}>{t("packs.notValidated")}</p> : null}
+            {!pack.validated ? (
+              // the owner's wording, 7 Dec 2026: honest, and the second sentence is a way to reach us (the contact page; the Talk to us form is there once it is open)
+              <p className="mt-2 text-sm font-medium text-pack-text" data-accent={pack.accent} data-part="not-checked">
+                {t("packs.notValidated")}{" "}
+                <Link href={sitePath(lang, { kind: "page", page: "contact" })} className="underline underline-offset-4">
+                  {t("packs.notValidated.tell")}
+                </Link>
+              </p>
+            ) : null}
           </div>
           <div className="relative grid place-items-center max-lg:pt-2">
             <span aria-hidden="true" data-part="hero-orb" className="relative block aspect-square w-[min(360px,78%)] rounded-full bg-[radial-gradient(circle_at_80%_70%,#2b2a31,#1a1920_55%,#0e0d11)] shadow-[0_40px_90px_-20px_rgba(255,106,43,0.55)]">

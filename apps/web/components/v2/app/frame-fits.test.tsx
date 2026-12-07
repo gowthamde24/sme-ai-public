@@ -9,8 +9,9 @@ import { frameBand } from "./frame-style";
 describe("the app frame fits the window", () => {
   it("the cookie notice's wrapper in the root layout is fixed to the window edge, so it never makes the document taller than the frame", () => {
     const src = readFileSync(join(process.cwd(), "app/layout.tsx"), "utf8");
-    expect(src).toMatch(/className="fixed inset-x-0 bottom-0 z-\[70\]"/);
-    expect(src).not.toMatch(/sticky bottom-0/);
+    // in the APP it is fixed; only the public website (no app frame there) keeps it sticky, so it never lies over the footer's links (7 Dec 2026)
+    expect(src).toContain('className={websiteOnly() ? "sticky bottom-0 z-[70]" : "fixed inset-x-0 bottom-0 z-[70]"}');
+    expect(src.match(/sticky bottom-0/g)).toHaveLength(1);
   });
   it("the side menu box is as tall as the window and clips, so nothing can scroll it out of place", () => {
     expect(frameBand).toMatch(/\bh-dvh\b/);

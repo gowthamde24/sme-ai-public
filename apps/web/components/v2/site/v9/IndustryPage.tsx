@@ -58,9 +58,9 @@ export function IndustryPage({ industry, t }: { industry: IndustryPageSpec; t: S
           <div className="wrap">
             <div className="ind-call" data-part="sample-call">
               <h2 id="ind-call-h" className="ind-call-h">
-                An example call
+                An example of a call (calls are not on yet)
               </h2>
-              <p className="ind-call-note">Made up for this page, in English. The assistant speaks the caller&rsquo;s language.</p>
+              <p className="ind-call-note">Made up for this page, in English, to show how it will sound. The assistant will speak the caller&rsquo;s language.</p>
               <ol className="ind-turns">
                 {call.map((line, i) => (
                   <li key={i} data-who={i % 2 === 0 ? "caller" : "assistant"}>

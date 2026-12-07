@@ -48,9 +48,11 @@ describe("What can your assistant do? (job BT)", () => {
       const dict = appDict(lang) as Record<string, string>;
       const school = withModuleWords({ ...dict }, { modules: ["programmes"] });
       // (Telugu, Hindi, Kannada: the app's words are approved with their own unified terms (26 Nov 2026): they are no longer the public page's words, only the English is the same)
+      // (7 Dec 2026: the PUBLIC page marks what is not on yet with "(soon)"; inside a workspace what is on depends on that workspace, so the app's words carry no mark. Apart from the mark they are the same)
+      const unmarked = (s: string) => s.replaceAll(" (soon)", "");
       for (const n of lang !== "en" ? [] : (["1", "2", "3", "4", "5", "6"] as const)) {
-        expect(school[`ask.can.step.${n}.t`].replaceAll("\u2060", ""), `${lang} ${n}`).toBe(textIn(edu.steps![n]!.title, lang));
-        expect(school[`ask.can.step.${n}.d`].replaceAll("\u2060", ""), `${lang} ${n}`).toBe(textIn(edu.steps![n]!.text, lang));
+        expect(school[`ask.can.step.${n}.t`].replaceAll("\u2060", ""), `${lang} ${n}`).toBe(unmarked(textIn(edu.steps![n]!.title, lang)));
+        expect(school[`ask.can.step.${n}.d`].replaceAll("\u2060", ""), `${lang} ${n}`).toBe(unmarked(textIn(edu.steps![n]!.text, lang)));
       }
       expect(school["ask.can.step.6.y"], lang).toBe(dict["ask.can.step.6.y"]);
     }
