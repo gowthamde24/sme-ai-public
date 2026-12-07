@@ -25,6 +25,7 @@ from app.crm_push.repository import PostgrestCrmPushRepository
 from app.crm_push.runner import CrmPushRunner
 from app.crm_push.service import CrmPush
 from app.crm_push.transport import GuardedHttp
+from app.suppression.wiring import build_key_ring
 from app.webhooks_out.wiring import _store
 
 logger = logging.getLogger("app.crm_push.wiring")
@@ -90,4 +91,4 @@ def build_crm_pull_runner(settings: Settings, rest_url: str, anon_key: str, work
     if store is None:
         logger.warning("CRM_PULL is on but there is no secret store (WORKSPACE_SECRETS): the worker brings nothing in")
         return None
-    return CrmPullRunner(PostgrestCrmPullRepository(rest_url, anon_key), store, build_registry(settings))
+    return CrmPullRunner(PostgrestCrmPullRepository(rest_url, anon_key), store, build_registry(settings), ring=build_key_ring(settings))

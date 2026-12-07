@@ -21,6 +21,7 @@ from app.whatsapp.fake_graph import FakeGraph
 from app.whatsapp.graph import GraphClient, GraphResult
 from app.whatsapp.ingest import WhatsAppIngest, clean_text
 from app.whatsapp.tokens import TokenResolver
+from tests.suppression_fakes import CLEAR
 from tests.whatsapp_fakes import FakeWhatsAppRepo
 
 SECRET = "app-secret-for-tests"
@@ -295,7 +296,7 @@ def test_the_dispatch_loop_hands_the_send_context_and_the_attempt_to_the_adapter
     from app.outbox.adapter import SendResult
 
     adapter = Scripted(SendResult(True, "wamid.OK"))
-    out = dispatch_due(OneClaim(item(3)), adapter, "tok", uuid.uuid4())
+    out = dispatch_due(OneClaim(item(3)), adapter, "tok", uuid.uuid4(), do_not_contact=CLEAR)
     (seen,) = adapter.seen
     assert (out.sent, out.failed, out.retry_later) == (1, 0, 0) and seen.attempts == 3
     assert seen.wa == SendContext(PNI, "ref", True, TemplateRef("t", "en", "x {{1}} y"), True)
@@ -305,10 +306,10 @@ def test_a_transient_failure_is_offered_again_until_the_attempts_run_out() -> No
     from app.outbox.adapter import SendResult
 
     port = OneClaim(item(1))
-    out = dispatch_due(port, Scripted(SendResult(False, None, "rate_limited", retry=True)), "tok", uuid.uuid4())
+    out = dispatch_due(port, Scripted(SendResult(False, None, "rate_limited", retry=True)), "tok", uuid.uuid4(), do_not_contact=CLEAR)
     assert (out.sent, out.failed, out.retry_later) == (0, 0, 1) and port.marks == [], "not marked: the claim lapses and it is offered again"
     last = OneClaim(item(MAX_SEND_ATTEMPTS))
-    out = dispatch_due(last, Scripted(SendResult(False, None, "rate_limited", retry=True)), "tok", uuid.uuid4())
+    out = dispatch_due(last, Scripted(SendResult(False, None, "rate_limited", retry=True)), "tok", uuid.uuid4(), do_not_contact=CLEAR)
     assert (out.failed, out.retry_later) == (1, 0) and last.marks[0]["p_outcome"] == "failed" and last.marks[0]["p_failure_code"] == "rate_limited"
 
 
@@ -316,7 +317,7 @@ def test_a_final_failure_is_marked_with_its_closed_code() -> None:
     from app.outbox.adapter import SendResult
 
     port = OneClaim(item())
-    dispatch_due(port, Scripted(SendResult(False, None, "window_closed")), "tok", uuid.uuid4())
+    dispatch_due(port, Scripted(SendResult(False, None, "window_closed")), "tok", uuid.uuid4(), do_not_contact=CLEAR)
     assert port.marks[0]["p_failure_code"] == "window_closed" and port.marks[0]["p_adapter"] == "whatsapp"
 
 

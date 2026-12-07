@@ -16,6 +16,8 @@ from app.ops.usage import TIMEOUT_S as USAGE_TIMEOUT_S
 from app.ops.usage import PostgrestUsageRecorder
 from app.rpc_base import RpcClient
 from app.scheduler.session import PrincipalSession
+from app.suppression.exit_check import exit_check
+from app.suppression.repository import PostgrestSuppressionRepository
 from app.telephony.inbound import ExotelCalls, trial_rule
 from app.telephony.inbound_routes import InboundService
 from app.telephony.inbound_store import InboundStore
@@ -66,18 +68,19 @@ def build_phone_inbound(settings: Settings, rest_url: str, supabase_url: str, an
         with suppress(ValueError):
             tokens = SubaccountTokens(GcpSecretStore(settings.workspace_secrets_project))
     placer = None
+    do_not_contact = exit_check(PostgrestSuppressionRepository(rest_url, anon_key), key_ring)   # asked before every call, by the number's own keys
     if use_voicelink:
         if gs.outbound and vl_login and len(vl_token) >= 32:   # outbound calls: TELEPHONY_OUTBOUND=true AND the VoiceLink login and the bot's address token (the gate still decides every call)
             api = VoicelinkApi(settings.voicelink_username.get_secret_value() if settings.voicelink_username else "", settings.voicelink_password.get_secret_value() if settings.voicelink_password else "", base_url=settings.voicelink_api_base)
             placer = PlivoOutbound(api=VoicelinkCaller(api, public_base=base, ws_token=lambda: vl_token), repo=outbound_repo, gate_settings=gs, public_base=base, max_call_s=max(30, min(int(settings.telephony_max_call_s), 300)),
-                                   id_key=hashlib.sha256(("test-number|" + vl_token).encode()).digest(), provider="voicelink", **per_workspace)
+                                   id_key=hashlib.sha256(("test-number|" + vl_token).encode()).digest(), provider="voicelink", do_not_contact=do_not_contact, **per_workspace)
     elif gs.outbound and len(plivo_token) >= 16 and settings.plivo_auth_id:   # outbound calls: TELEPHONY_OUTBOUND=true AND the Plivo Auth ID and Auth Token (the gate still decides every call)
         def api_for(line: dict[str, Any]) -> PlivoApi | None:
             sub_id, sub_token = line.get("external_ref"), tokens(line) if tokens is not None else None
             return PlivoApi(str(sub_id), sub_token) if sub_id and sub_token else None
 
         placer = PlivoOutbound(api=PlivoApi(settings.plivo_auth_id, plivo_token), repo=outbound_repo, gate_settings=gs, public_base=base, max_call_s=max(30, min(int(settings.telephony_max_call_s), 300)), api_for=api_for,
-                              id_key=hashlib.sha256(("test-number|" + plivo_token).encode()).digest(), **per_workspace)
+                              id_key=hashlib.sha256(("test-number|" + plivo_token).encode()).digest(), do_not_contact=do_not_contact, **per_workspace)
     return InboundService(
         secret=secret.encode("utf-8") if len(secret) >= 32 else b"", public_base=base, gate_settings=gs, store=InboundStore(RpcClient(rest_url, anon_key), principal, wallet_enforced=bool(getattr(settings, "billing_charge_calls", False)), kyc_enforced=bool(getattr(settings, "kyc_per_client", False)), workspace_lines=limits), calls=calls,
         charge=CallCharger(RpcClient(rest_url, anon_key), principal.token) if getattr(settings, "billing_charge_calls", False) else None,

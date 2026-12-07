@@ -24,6 +24,7 @@ from app.telephony.plivo_outbound import OutboundRefused, PlivoOutbound
 from app.telephony.voicelink_api import VoicelinkError
 from app.telephony.voicelink_routes import admit
 from tests.fakes import TENANT_A, auth, make_client
+from tests.suppression_fakes import CLEAR
 from tests.test_ph_inbound import FakeStore
 from tests.test_pl_inbound import BASE, OWNER
 from tests.test_pl_outbound import INDIA_10AM, FakeRepo
@@ -76,7 +77,7 @@ def outbound(*, lines: int | None, active: int, total_calls: int = 0, rpc_down: 
     if lines is not None:
         rpc = SimpleNamespace(call=lambda token, fn, args: (_ for _ in ()).throw(RuntimeError("down")) if rpc_down else lines)
         limits = WorkspaceLines(rpc, lambda: "system")
-    placer = PlivoOutbound(api=api, repo=repo, gate_settings=gs, public_base=BASE, active_calls=lambda: total_calls, clock=lambda: INDIA_10AM, lines=limits, active_for_tenant=(lambda t: active) if limits else None)
+    placer = PlivoOutbound(api=api, repo=repo, gate_settings=gs, public_base=BASE, active_calls=lambda: total_calls, clock=lambda: INDIA_10AM, do_not_contact=CLEAR, lines=limits, active_for_tenant=(lambda t: active) if limits else None)
     return placer, repo, api
 
 

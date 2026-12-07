@@ -25,6 +25,7 @@ from app.whatsapp.fake_graph import FakeGraph
 from app.whatsapp.graph import GraphClient
 from app.whatsapp.tokens import TokenResolver
 from tests.scheduler_fakes import PHONE, FakeScheduler, claim_item
+from tests.suppression_fakes import CLEAR
 
 TOKEN = "worker-token"  # noqa: S105
 T1 = uuid.UUID(int=0x71)
@@ -127,7 +128,7 @@ def test_neither_the_words_nor_the_audio_reach_a_log_or_a_repr(caplog: pytest.Lo
 def test_dispatch_hands_the_clip_to_the_adapter_with_the_text_and_marks_the_message_sent() -> None:
     db, voice, _ = world()
     adapter = LocalFakeAdapter()
-    done = dispatch_due(db, adapter, TOKEN, T1, voice=voice.clip_for)
+    done = dispatch_due(db, adapter, TOKEN, T1, voice=voice.clip_for, do_not_contact=CLEAR)
     assert (done.sent, done.failed) == (1, 0)
     (sent,) = adapter.sent
     assert sent.audio is not None and sent.audio.content_type == "audio/wav" and sent.body == claim_item(1)["body"], "the TEXT goes whatever the audio is"
@@ -138,11 +139,11 @@ def test_dispatch_hands_the_clip_to_the_adapter_with_the_text_and_marks_the_mess
 def test_dispatch_without_a_hook_or_with_a_hook_that_says_no_sends_text_only() -> None:
     db, _, _ = world()
     adapter = LocalFakeAdapter()
-    dispatch_due(db, adapter, TOKEN, T1)
+    dispatch_due(db, adapter, TOKEN, T1, do_not_contact=CLEAR)
     assert adapter.sent[0].audio is None and "scheduler_voice_plan" not in db.names()
     db, voice, _ = world({"voice": False, "reason": "voice_off"})
     adapter = LocalFakeAdapter()
-    done = dispatch_due(db, adapter, TOKEN, T1, voice=voice.clip_for)
+    done = dispatch_due(db, adapter, TOKEN, T1, voice=voice.clip_for, do_not_contact=CLEAR)
     assert done.sent == 1 and adapter.sent[0].audio is None
 
 
@@ -152,7 +153,7 @@ def test_a_hook_that_raises_is_not_trusted_to_be_polite_but_the_tick_does_not_st
     def boom(token: str, tenant: uuid.UUID, message: uuid.UUID) -> AudioClip | None:
         raise RuntimeError("never raised by VoiceNotes; a bad custom hook must not lose the batch")
 
-    result = run_tick(db, LocalFakeAdapter(), TOKEN, interval_seconds=60, voice=boom)
+    result = run_tick(db, LocalFakeAdapter(), TOKEN, interval_seconds=60, voice=boom, do_not_contact=CLEAR)
     assert result.tally.errors >= 1, "the release phase failed and was counted; the other phases still ran"
     assert "scheduler_mark_no_shows" in db.names()
 
@@ -160,7 +161,7 @@ def test_a_hook_that_raises_is_not_trusted_to_be_polite_but_the_tick_does_not_st
 def test_the_tick_passes_the_hook_to_the_release_phase() -> None:
     db, voice, _ = world()
     adapter = LocalFakeAdapter()
-    result = run_tick(db, adapter, TOKEN, interval_seconds=60, voice=voice.clip_for)
+    result = run_tick(db, adapter, TOKEN, interval_seconds=60, voice=voice.clip_for, do_not_contact=CLEAR)
     assert result.tally.sent == 1 and adapter.sent[0].audio is not None
     assert db.names().index("scheduler_voice_plan") > db.names().index("scheduler_claim_due")
     assert db.names().index("scheduler_voice_record") < db.names().index("scheduler_mark")
@@ -171,8 +172,8 @@ def test_a_message_offered_again_is_recorded_by_the_database_once_not_by_this_co
     db, voice, _ = world()
     db.claims[T1] = [[claim_item(1)], [claim_item(1)]]
     adapter = LocalFakeAdapter()
-    dispatch_due(db, adapter, TOKEN, T1, voice=voice.clip_for)
-    dispatch_due(db, adapter, TOKEN, T1, voice=voice.clip_for)
+    dispatch_due(db, adapter, TOKEN, T1, voice=voice.clip_for, do_not_contact=CLEAR)
+    dispatch_due(db, adapter, TOKEN, T1, voice=voice.clip_for, do_not_contact=CLEAR)
     assert db.names().count("scheduler_voice_record") == 2 and all(m.audio is not None for m in adapter.sent)
 
 

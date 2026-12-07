@@ -35,6 +35,7 @@ from app.outbox.models import (
     MediaOut,
     OutboxMessageOut,
 )
+from app.suppression.exit_check import ExitCheck
 from app.tenancy.repository import RepositoryError, UpstreamError
 
 logger = logging.getLogger("app.outbox.service")
@@ -248,6 +249,7 @@ def dispatch_due(
     limit: int = DISPATCH_BATCH,
     sign_media: MediaSigner | None = None,
     voice: VoiceMaker | None = None,
+    do_not_contact: ExitCheck | None = None,
 ) -> DispatchOut:
     """Claim what is due (the database re-checks every block first), deliver each through the adapter, tell the database what happened. A message the database did not hand out (blocked at the
     re-check, held for the morning, held by the kill switch) is not touched here. If the database cannot be told, the claim lapses after two minutes and the message is offered again: a real
@@ -282,6 +284,13 @@ def dispatch_due(
             )
         except (KeyError, ValueError):
             logger.error("outbox claim had an unexpected shape")
+            continue
+        # the do-not-contact list, asked by the number itself, before anything leaves. Not clear (listed, or we could not ask): not sent and not marked: the claim lapses, and the next
+        # claim re-checks the person (the database has marked them when listed, so it blocks the message with its own reason)
+        listed = do_not_contact(token, tenant_id, str(item["phone"])) if do_not_contact is not None else "unknown"
+        if listed != "clear":
+            logger.log(logging.INFO if listed == "listed" else logging.ERROR, "outbox: a message was not sent: do-not-contact answer %s", listed)
+            retry_later += 1
             continue
         if outgoing.media:
             try:

@@ -15,6 +15,7 @@ from app.crm_push.adapters.base import Adapter, Outcome, PullPage
 from app.crm_push.pull_repository import CrmPullRepository
 from app.crm_push.service import read_creds, save_rotated
 from app.crm_push.transport import GuardedHttp, Http
+from app.suppression.keys import KeyRing
 from app.tenancy.repository import TokenRejected
 from app.workspace_secrets import SecretStore
 
@@ -25,8 +26,9 @@ DB_WORDS = frozenset({"auth", "rejected", "not_found", "rate_limited", "server",
 
 
 class CrmPullRunner:
-    def __init__(self, repo: CrmPullRepository, store: SecretStore, adapters: dict[str, Adapter], http: Http | None = None) -> None:
+    def __init__(self, repo: CrmPullRepository, store: SecretStore, adapters: dict[str, Adapter], http: Http | None = None, *, ring: KeyRing | None = None) -> None:
         self._repo, self._store, self._adapters = repo, store, adapters
+        self._ring = ring   # the do-not-contact keys of every person brought in (migration 997875): without them nothing is read
         self._http: Http = http or GuardedHttp()
 
     def __repr__(self) -> str:
@@ -46,10 +48,20 @@ class CrmPullRunner:
                 logger.error("crm pull crashed: %s", exc.__class__.__name__)
         return read
 
+    def _keyed(self, row: dict[str, Any]) -> dict[str, Any]:
+        """The row with the person's keys, so the database stores nothing for a listed number and keys everyone else."""
+        assert self._ring is not None  # noqa: S101 - _one refused otherwise
+        keys, also = self._ring.keys_of(row.get("email"), row.get("phone"))
+        return {**row, "keys": keys, "also": also} if self._ring.has_keys(keys) else row
+
     def _one(self, token: str, row: dict[str, Any]) -> None:
         connection_id = uuid.UUID(str(row["id"]))
         tenant_id = uuid.UUID(str(row["tenant_id"]))
         adapter = self._adapters.get(str(row["type"]))
+        if self._ring is None:   # we could not honour the do-not-contact list: bring nothing in
+            logger.error("crm pull: no suppression key ring, nothing is brought in")
+            self._repo.pull_failed(token, connection_id, "config")
+            return
         if adapter is None or not adapter.can_pull or adapter.spec.needs_setup:
             self._repo.pull_failed(token, connection_id, "config")
             return
@@ -69,7 +81,7 @@ class CrmPullRunner:
             if isinstance(page, Outcome):
                 self._repo.pull_failed(token, connection_id, page.word if page.word in DB_WORDS else "bad_answer")
                 return
-            rows = [{"ext_id": r.ext_id, "name": r.name, "phone": r.phone, "email": r.email, "created_at": r.created_at} for r in page.rows]
+            rows = [self._keyed({"ext_id": r.ext_id, "name": r.name, "phone": r.phone, "email": r.email, "created_at": r.created_at}) for r in page.rows]
             cursor = max((datetime.fromisoformat(r.created_at) for r in page.rows), default=since)
             cursor = min(cursor, datetime.now(UTC))
             got = self._repo.pull_apply(token, connection_id, rows, cursor)

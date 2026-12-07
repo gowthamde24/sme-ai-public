@@ -33,6 +33,7 @@ from app.tenancy.repository import MfaRequired, UpstreamError
 from app.today import service as today_service
 from tests.fakes import TENANT_A, TENANT_B, auth, make_client
 from tests.outbox_fakes import FakeOutbox, call_row, message_row
+from tests.suppression_fakes import CLEAR, RING, FakeSuppression
 
 M1 = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1"
 M2 = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa2"
@@ -58,7 +59,7 @@ class World:
     def __init__(self) -> None:
         self.db = FakeOutbox()
         self.adapter = LocalFakeAdapter()
-        self.client, _ = make_client(outbox=self.db, outbox_adapter=self.adapter)
+        self.client, _ = make_client(outbox=self.db, outbox_adapter=self.adapter, suppression=FakeSuppression(), key_ring=RING)
         self.db.messages[M1] = message_row(
             M1, status="needs_approval", reason="money", flags=["money"], scheduled_for=None
         )
@@ -300,7 +301,7 @@ def test_an_adapter_that_raises_is_a_failed_delivery_not_a_crash(w: World) -> No
             raise RuntimeError(f"boom {message.to_phone}")
 
     w.db.claims = [claim()]
-    out = service.dispatch_due(w.db, Broken(), "tok", TENANT_A.id)
+    out = service.dispatch_due(w.db, Broken(), "tok", TENANT_A.id, do_not_contact=CLEAR)
     assert (out.sent, out.failed) == (0, 1)
     assert [c[2]["p_failure_code"] for c in w.db.calls if c[0] == "outbox_mark"] == [
         "adapter_error"
@@ -319,13 +320,13 @@ def test_if_the_database_cannot_be_told_the_loop_goes_on(w: World) -> None:
         return real_mark(token, args)
 
     w.db.mark = mark  # type: ignore[method-assign]
-    out = service.dispatch_due(w.db, w.adapter, "tok", TENANT_A.id)
+    out = service.dispatch_due(w.db, w.adapter, "tok", TENANT_A.id, do_not_contact=CLEAR)
     assert seen == [M1, M2] and (out.sent, out.failed) == (1, 0)
 
 
 def test_a_malformed_claim_is_skipped(w: World) -> None:
     w.db.claims = [{"id": "not-a-uuid", "phone": PHONE}, claim()]
-    out = service.dispatch_due(w.db, w.adapter, "tok", TENANT_A.id)
+    out = service.dispatch_due(w.db, w.adapter, "tok", TENANT_A.id, do_not_contact=CLEAR)
     assert out.sent == 1 and len(w.adapter.sent) == 1
 
 
@@ -596,7 +597,7 @@ def test_a_message_shows_its_photos_as_short_lived_thumbnails_and_never_a_path()
     from tests.catalogue_fakes import FakeStorage
 
     db, storage = FakeOutbox(), FakeStorage()
-    client, _ = make_client(outbox=db, outbox_adapter=LocalFakeAdapter(), catalogue_storage=storage)
+    client, _ = make_client(outbox=db, outbox_adapter=LocalFakeAdapter(), catalogue_storage=storage, suppression=FakeSuppression(), key_ring=RING)
     db.messages[M1] = message_row(
         M1,
         keep_record=True,
@@ -656,7 +657,7 @@ MEDIA_CLAIM = {
 
 def _media_world(storage: Any) -> tuple[Any, Any, Any]:
     db, adapter = FakeOutbox(), LocalFakeAdapter()
-    client, _ = make_client(outbox=db, outbox_adapter=adapter, catalogue_storage=storage)
+    client, _ = make_client(outbox=db, outbox_adapter=adapter, catalogue_storage=storage, suppression=FakeSuppression(), key_ring=RING)
     db.claims = [dict(MEDIA_CLAIM)]
     db.messages[M2] = message_row(M2, status="queued")
     return client, db, adapter

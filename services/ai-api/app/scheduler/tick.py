@@ -18,6 +18,7 @@ from typing import Any
 from app.outbox.adapter import ChannelAdapter
 from app.outbox.service import DISPATCH_BATCH, MediaSigner, VoiceMaker, dispatch_due
 from app.scheduler.repository import SchedulerRepository
+from app.suppression.exit_check import ExitCheck
 from app.tenancy.repository import TokenRejected
 from app.visits import texts
 
@@ -169,6 +170,7 @@ def _release(
     tally: Tally,
     sign_media: MediaSigner | None = None,
     voice: VoiceMaker | None = None,
+    do_not_contact: ExitCheck | None = None,
 ) -> None:
     for _ in range(MAX_BATCHES):
         done = dispatch_due(
@@ -179,6 +181,7 @@ def _release(
             limit=DISPATCH_BATCH,
             sign_media=sign_media,
             voice=voice,
+            do_not_contact=do_not_contact,
         )
         tally.sent += done.sent
         tally.failed += done.failed
@@ -202,6 +205,7 @@ def run_tenant(
     tenant_id: uuid.UUID,
     sign_media: MediaSigner | None = None,
     voice: VoiceMaker | None = None,
+    do_not_contact: ExitCheck | None = None,
 ) -> Tally:
     """The phases for one business, each on its own: a failure in one is counted and the others still run. A refused token ends the tick (the worker signs in again)."""
     tally = Tally()
@@ -209,7 +213,7 @@ def run_tenant(
         ("confirmations", lambda: _confirm_bookings(repository, token, tenant_id, tally)),
         ("reminders", lambda: _queue_reminders(repository, token, tenant_id, tally)),
         ("campaigns", lambda: _campaigns(repository, token, tenant_id, tally)),
-        ("release", lambda: _release(repository, adapter, token, tenant_id, tally, sign_media, voice)),
+        ("release", lambda: _release(repository, adapter, token, tenant_id, tally, sign_media, voice, do_not_contact)),
         ("no_shows", lambda: _no_shows(repository, token, tenant_id, tally)),
     )
     for name, phase in phases:
@@ -231,6 +235,7 @@ def run_tick(
     interval_seconds: int,
     sign_media: MediaSigner | None = None,
     voice: VoiceMaker | None = None,
+    do_not_contact: ExitCheck | None = None,
 ) -> TickResult:
     """One pass over every business the database lists. Returns what was done (also reported to the database). Raises only TokenRejected."""
     result = TickResult()
@@ -244,7 +249,7 @@ def run_tick(
         logger.error("scheduler could not list the businesses: %s", exc.__class__.__name__)
     result.tenants = len(tenants)
     for tenant_id in tenants:
-        tally = run_tenant(repository, adapter, token, tenant_id, sign_media, voice)
+        tally = run_tenant(repository, adapter, token, tenant_id, sign_media, voice, do_not_contact)
         try:
             repository.record(token, tenant_id, tally.as_dict())
         except TokenRejected:

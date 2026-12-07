@@ -41,6 +41,7 @@ from app.telephony.voicelink_api import (
     indian_mobile_10,
 )
 from app.telephony.voicelink_routes import VoicelinkConfig, handle, router
+from tests.suppression_fakes import CLEAR
 from tests.test_dv_browser_voice import arun, until
 from tests.test_ph_inbound import FakeStore, fake_parts
 
@@ -190,7 +191,7 @@ class OutRepo:
 def test_the_placer_places_a_voicelink_test_call_to_the_owner_through_the_same_gate_and_marks_the_row_ringing() -> None:
     fake, repo = FakeVoicelink(), OutRepo()
     gs = gate.Settings(mode="sandbox", sandbox_numbers=frozenset({OWNER}), max_concurrent=2, outbound=True)
-    placer = PlivoOutbound(api=VoicelinkCaller(api(fake), public_base=BASE, ws_token=lambda: TOKEN), repo=cast(Any, repo), gate_settings=gs, public_base=BASE, provider="voicelink",
+    placer = PlivoOutbound(api=VoicelinkCaller(api(fake), public_base=BASE, ws_token=lambda: TOKEN), repo=cast(Any, repo), gate_settings=gs, public_base=BASE, do_not_contact=CLEAR, provider="voicelink",
                            clock=lambda: __import__("datetime").datetime(2026, 11, 26, 6, 30, tzinfo=__import__("datetime").timezone.utc))   # 12:00 India time
     placed = placer.place("tok", TENANT, OWNER, approval_kind="owner_test")
     assert placed.provider_call_id == "4711" and ("ringing", "4711") in repo.calls
@@ -208,7 +209,7 @@ def test_the_placer_places_a_voicelink_test_call_to_the_owner_through_the_same_g
 def test_a_failed_add_lead_closes_the_row_as_failed_and_says_so() -> None:
     fake, repo = FakeVoicelink(add_status=503), OutRepo()
     gs = gate.Settings(mode="sandbox", sandbox_numbers=frozenset({OWNER}), max_concurrent=2, outbound=True)
-    placer = PlivoOutbound(api=VoicelinkCaller(api(fake), public_base=BASE, ws_token=lambda: TOKEN), repo=cast(Any, repo), gate_settings=gs, public_base=BASE, provider="voicelink",
+    placer = PlivoOutbound(api=VoicelinkCaller(api(fake), public_base=BASE, ws_token=lambda: TOKEN), repo=cast(Any, repo), gate_settings=gs, public_base=BASE, do_not_contact=CLEAR, provider="voicelink",
                            clock=lambda: __import__("datetime").datetime(2026, 11, 26, 6, 30, tzinfo=__import__("datetime").timezone.utc))
     with pytest.raises(VoicelinkError):
         placer.place("tok", TENANT, OWNER, approval_kind="owner_test")

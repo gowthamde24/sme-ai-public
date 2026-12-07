@@ -82,6 +82,8 @@ from app.rpc_base import RpcClient
 from app.scheduler.repository import PostgrestSchedulerRepository, SchedulerRepository
 from app.scheduler.session import PrincipalSession, SignInError
 from app.scheduler.tick import TickResult, run_tick
+from app.suppression.exit_check import ExitCheck, exit_check
+from app.suppression.repository import PostgrestSuppressionRepository
 from app.suppression.wiring import build_key_ring
 from app.telephony.housekeeping import NumberPurge, OrphanCalls
 from app.tenancy.repository import TokenRejected
@@ -151,11 +153,13 @@ class Worker:
         notify: NotifyRunner | None = None,
         commerce: CommerceRunner | None = None,
         meta_leads: MetaLeadsService | None = None,
+        do_not_contact: ExitCheck | None = None,
     ) -> None:
         if not MIN_INTERVAL <= interval_seconds <= MAX_INTERVAL:
             raise ValueError("the interval must be between 5 and 3600 seconds")
         self._repository = repository
         self._adapter = adapter
+        self._do_not_contact = do_not_contact   # asked before every message leaves; None = nothing is sent (fail closed)
         self._session = session
         self.interval_seconds = interval_seconds
         self._monotonic = monotonic
@@ -238,6 +242,7 @@ class Worker:
                 interval_seconds=self.interval_seconds,
                 sign_media=self._sign_media,
                 voice=self._voice.clip_for if self._voice is not None else None,
+                do_not_contact=self._do_not_contact,
             )
             self._privacy_housekeeping(token)
             if self._places_expiry is not None:
@@ -679,6 +684,7 @@ def build_worker(settings: Settings) -> Worker:
         repository,
         adapter,
         session,
+        do_not_contact=exit_check(PostgrestSuppressionRepository(config.rest_url, config.anon_key), build_key_ring(settings)),
         interval_seconds=settings.scheduler_interval_seconds,
         billing_mail=BillingReminders(PostgrestBillingMailRepository(config.rest_url, config.anon_key), _billing_sender(settings, block_check)),
         billing_pending_mail=PendingReminders(PostgrestBillingMailRepository(config.rest_url, config.anon_key), _billing_sender(settings, block_check)),

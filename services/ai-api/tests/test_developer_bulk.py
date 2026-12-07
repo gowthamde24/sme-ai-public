@@ -132,3 +132,19 @@ def test_a_live_key_still_cannot_start_a_call_and_the_route_has_no_call_path() -
     client, repo, secret = live_ready()
     got = post(client, secret, [item("r1", "+919800000001", goal="call now")]).json()
     assert got["results"][0]["status"] == "refused" and got["results"][0]["error"]["code"] == "invalid_lead", "unknown fields are refused, nothing is started"
+
+
+def test_a_listed_number_inside_a_batch_is_refused_by_name_and_the_rest_are_stored() -> None:
+    client, repo, secret = live_ready()
+    real = repo.live_lead_create
+
+    def listed(worker: str, key_hash: str, idem_key: str, body_sha: str, lead: dict[str, Any]) -> dict[str, Any]:
+        assert lead["keys"]["phone"], "every item carries its do-not-contact key"
+        if idem_key == "bulk:r2":
+            return {"status": "blocked", "reason": "opted_out"}
+        out: dict[str, Any] = real(worker, key_hash, idem_key, body_sha, lead)
+        return out
+
+    repo.live_lead_create = listed
+    got = post(client, secret, [item("r1", "+919800000001"), item("r2", "+919800000002"), item("r3", "+919800000003")]).json()
+    assert [r["status"] for r in got["results"]] == ["created", "refused", "created"] and got["results"][1]["error"]["code"] == "do_not_contact" and got["results"][1]["lead"] is None

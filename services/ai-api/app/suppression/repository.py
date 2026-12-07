@@ -31,6 +31,7 @@ class SuppressionRepository(Protocol):
     def check(
         self, token: str, tenant_id: uuid.UUID, keys: dict[str, list[str]]
     ) -> dict[str, Any]: ...
+    def exit_check(self, token: str, tenant_id: uuid.UUID, phone: str, keys: list[str]) -> bool: ...
     def unkeyed_count(self, token: str, tenant_id: uuid.UUID) -> int: ...
     def unkeyed_contacts(
         self, token: str, tenant_id: uuid.UUID, limit: int
@@ -117,6 +118,12 @@ class PostgrestSuppressionRepository:
         return self._object(
             token, "check_suppression", {"p_tenant_id": str(tenant_id), "p_keys": keys}
         )
+
+    def exit_check(self, token: str, tenant_id: uuid.UUID, phone: str, keys: list[str]) -> bool:
+        result = self._rpc(token, "suppression_exit_check", {"p_tenant_id": str(tenant_id), "p_phone": phone, "p_keys": keys})
+        if not isinstance(result, bool):
+            raise UpstreamError("unexpected function result")
+        return result
 
     def unkeyed_count(self, token: str, tenant_id: uuid.UUID) -> int:
         result = self._rpc(token, "unkeyed_contact_count", {"p_tenant_id": str(tenant_id)})

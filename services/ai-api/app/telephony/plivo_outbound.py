@@ -26,6 +26,7 @@ from typing import Any, Protocol
 
 from app.connectors.phone import normalise
 from app.rpc_base import RpcClient
+from app.suppression.exit_check import ExitCheck
 from app.talk_training import introduce as introduce_mod
 from app.telephony import gate, persona
 from app.telephony import tone as tone_mod
@@ -248,7 +249,8 @@ def answer_query(call_id: uuid.UUID, tenant_id: uuid.UUID, language: str, purpos
 class PlivoOutbound:
     def __init__(self, *, api: PlivoCaller, repo: OutboundRepo, gate_settings: gate.Settings, public_base: str, active_calls: Callable[[], int] = lambda: 0,
                  clock: Callable[[], datetime] = lambda: datetime.now(UTC), max_call_s: int = 180, api_for: Callable[[dict[str, Any]], PlivoCaller | None] | None = None, id_key: bytes = b"",
-                 provider: str = PROVIDER, lines: WorkspaceLines | None = None, active_for_tenant: Callable[[uuid.UUID], int] | None = None) -> None:
+                 provider: str = PROVIDER, lines: WorkspaceLines | None = None, active_for_tenant: Callable[[uuid.UUID], int] | None = None, do_not_contact: ExitCheck | None = None) -> None:
+        self._do_not_contact = do_not_contact   # asked before EVERY call (the number's own keys, not the contact): None = we cannot ask, so nothing is dialled
         self._lines, self._active_for = lines, active_for_tenant   # EXTRA_LINES: a call is placed only while the workspace has a free line of its own (both given, or neither)
         self.provider = provider   # "plivo" or "voicelink": the word on the calls' rows and the kind of line this placer needs (the REST client behind `api` is the only other difference)
         self._id_key = id_key or os.urandom(32)   # keys the ids of the test-number list (a plain hash of a phone number could be guessed back)
@@ -322,7 +324,13 @@ class PlivoOutbound:
         # the call's row says truthfully whether its opening mentions the AI (a call placed with the mention off is marked)
         intro = introduce_mod.Introduce(introduce[0], introduce[1]) if owner_test and introduce else None   # (the opening that is really spoken: inbound_routes.call_opening reads the same choice, for the Owner's own test call only)
         disclosed = gate.has_ai_disclosure(self._opening(kind, language, use_tone, business, say_ai, intro)) or (intro is not None and introduce_mod.phrase(language, intro) is not None)
-        reason = self._decide(number, purpose, language, kind, business, have_line=line is not None, workspace=workspace, tone=use_tone, billing_ok=not (line or {}).get("billing_blocked"), proof=proof, prospect=prospect, approval=approval_kind if approved else None, facts=facts, facts_unread=facts_unread, say_ai=say_ai)
+        # the do-not-contact list, asked by the number itself: for every call, the Owner's own sandbox phone included (a listed number is never rung)
+        listed = "clear"
+        if number is not None and line is not None and self._gate.mode != "off":
+            listed = self._do_not_contact(token, tenant_id, number) if self._do_not_contact is not None else "unknown"
+        reason = "suppressed" if listed == "listed" else self._decide(number, purpose, language, kind, business, have_line=line is not None, workspace=workspace, tone=use_tone, billing_ok=not (line or {}).get("billing_blocked"), proof=proof, prospect=prospect, approval=approval_kind if approved else None, facts=facts, facts_unread=facts_unread, say_ai=say_ai)
+        if reason is None and listed != "clear":
+            reason = "dnd_unknown"   # we could not ask the list: no call (the closed word for "could not check do-not-disturb")
         if reason is not None:
             self._repo.begin(token, tenant_id, purpose, language, refuse_reason=reason, ai_disclosed=disclosed)   # the refusal is recorded, with its closed word
             free = (line or {}).get("free_minutes")

@@ -23,6 +23,7 @@ from app.tenancy.repository import Forbidden
 from app.workspace_secrets import FakeSecretStore
 from tests.aw_fakes import _uid
 from tests.fakes import TENANT_A, auth, make_client
+from tests.suppression_fakes import RING
 from tests.test_crm_push import BASE, FakeHttp, FakeRepo, ok
 
 SINCE = datetime(2026, 12, 5, 10, 0, tzinfo=UTC)
@@ -144,7 +145,7 @@ def runner_world(pages: list[Any], *, keys: bool = True) -> tuple[CrmPullRunner,
     if keys:
         store.put(secret_name(TENANT_A.id, cid), json.dumps({**CREDS, "refresh_token": "1000.rt-" + uuid.uuid4().hex}))
     repo.due = [{"id": str(cid), "tenant_id": str(TENANT_A.id), "type": "zoho_crm", "config": {}, "secret_version": 1, "cursor": SINCE.isoformat()}]
-    return CrmPullRunner(repo, store, {"zoho_crm": adapter()}, http), repo, store, http, cid
+    return CrmPullRunner(repo, store, {"zoho_crm": adapter()}, http, ring=RING), repo, store, http, cid
 
 
 def test_a_due_connection_is_read_and_its_leads_and_new_cursor_are_handed_to_the_database() -> None:
@@ -153,7 +154,7 @@ def test_a_due_connection_is_read_and_its_leads_and_new_cursor_are_handed_to_the
     assert repo.failed == [] and len(repo.applied) == 1
     conn, rows, cursor = repo.applied[0]
     assert conn == str(cid) and [r["ext_id"] for r in rows] == ["40001", "40002"] and cursor == datetime(2026, 12, 5, 12, 0, tzinfo=UTC)
-    assert set(rows[0]) == {"ext_id", "name", "phone", "email", "created_at"}, "nothing else leaves: no consent, no source word, no message"
+    assert set(rows[0]) == {"ext_id", "name", "phone", "email", "created_at", "keys", "also"}, "nothing else leaves but the person's do-not-contact keys: no consent, no source word, no message"
     assert len(http.seen("oauth/v2/token")) == 1
 
 
@@ -171,7 +172,7 @@ def test_a_failed_read_is_a_closed_word_and_a_missing_key_or_tool_is_said_too() 
     assert repo2.failed == [(repo2.due[0]["id"], "no_secret")]
     runner3, repo3, *_ = runner_world([])
     repo3.due[0]["type"] = "kylas"
-    CrmPullRunner(repo3, FakeSecretStore(), build_registry()).run("worker-token")
+    CrmPullRunner(repo3, FakeSecretStore(), build_registry(), ring=RING).run("worker-token")
     assert repo3.failed == [(repo3.due[0]["id"], "config")]
 
 
@@ -384,3 +385,14 @@ def test_pipedrive_read_empty_failures_and_the_sign_in_way() -> None:
     page = signed.pull(http, {"refresh_token": "rt-" + uuid.uuid4().hex, "api_domain": "https://acme.pipedrive.com"}, {}, SINCE)
     assert isinstance(page, PullPage) and [r.ext_id for r in page.rows] == ["708"]
     assert http.seen("api/v2/persons")[0]["headers"]["Authorization"] == "Bearer AT", "the sign-in way refreshes first, then reads"
+
+
+def test_every_person_brought_in_carries_their_do_not_contact_keys_and_without_the_keys_nothing_is_read() -> None:
+    run, repo, _, http, cid = runner_world([[lead(1, "2026-12-05T11:00:00+00:00")]])
+    run.run("worker-token")
+    row = repo.applied[0][1][0]
+    assert row["keys"] == {"version": 1, "phone": RING.key_for("phone", row["phone"])} and row["also"] == {}
+    blind, repo2, store, http2, _ = runner_world([[lead(1, "2026-12-05T11:00:00+00:00")]])
+    blind._ring = None
+    blind.run("worker-token")
+    assert repo2.applied == [] and repo2.failed and repo2.failed[0][1] == "config" and http2.calls == [], "nothing is even asked of the other tool"

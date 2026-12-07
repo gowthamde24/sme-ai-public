@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import logging
 import uuid
+from collections.abc import Callable
 from datetime import datetime
 from typing import TYPE_CHECKING, Any
 
@@ -57,7 +58,9 @@ PLAN_KEYS = ("channel", "goal", "window", "follow_up")
 
 
 class TasksService:
-    def __init__(self, repository: TasksRepository, dialer: Dialer | None = None, knowledge: KnowledgeBase | None = None, named_dialer: Dialer | None = None) -> None:
+    def __init__(self, repository: TasksRepository, dialer: Dialer | None = None, knowledge: KnowledgeBase | None = None, named_dialer: Dialer | None = None,
+                 record_keys: Callable[[str, uuid.UUID, str], object] | None = None) -> None:
+        self._record_keys = record_keys   # the new person's do-not-contact keys (a listed number marks the person at once); the call itself asks the list again in any case
         self._repo = repository
         self._dialer: Dialer = dialer or FakeDialer()
         self._named_dialer = named_dialer   # for ONE person the Owner named: a real call on a sandbox-list number (app/telephony/wiring.py NamedCallDialer)
@@ -145,12 +148,18 @@ class TasksService:
         def save(name: str, phone: str) -> str:
             """"" = saved; `gate` = this workspace does not take real numbers yet; `error` = anything else (the planner then says so plainly, it never makes an empty plan)."""
             try:
-                self._repo.person_save(token, tenant_id, name, phone)
+                saved = self._repo.person_save(token, tenant_id, name, phone)
             except RealDataGateError:
                 return "gate"
             except Exception as exc:
                 logger.warning("person could not be saved: %s", exc.__class__.__name__)
                 return "error"
+            contact = saved.get("contact_id") if isinstance(saved, dict) else None
+            if contact and self._record_keys is not None:
+                try:
+                    self._record_keys(token, uuid.UUID(str(contact)), phone)
+                except Exception as exc:  # noqa: BLE001 - never fails the save; a listed number is still refused at the call and the send
+                    logger.warning("a new person's do-not-contact keys were not recorded: %s", exc.__class__.__name__)
             return ""
 
         return save

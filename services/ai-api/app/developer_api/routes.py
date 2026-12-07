@@ -395,8 +395,14 @@ async def _live_item(runtime: Runtime, caller: Caller, body: dict[str, Any], ide
         await _live_log(service, caller, "lead_refused", "invalid", None, bulk)
         raise ApiError(422, "invalid_lead", "Some fields are missing or not valid: " + ", ".join(fields or ["phone", "email"]) + ".", headers=live_mode, extra={"fields": fields or ["phone", "email"]}) from None
     data = lead.model_dump(mode="json", exclude_none=True)
+    # the person's do-not-contact keys travel with the lead (migration 997875): a listed number is stored nowhere. They are computed HERE, after the strict model (a client cannot send its own), and are not part of the
+    # idempotency body. Without the key ring we cannot honour the list, so nothing is taken.
+    ring = runtime.key_ring
+    if ring is None:
+        raise ApiError(503, "live_leads_unavailable", "Adding leads with a live key is not available right now. Try again in a minute.", headers=live_mode, retry_after=60)
+    keys, also = ring.keys_of(lead.email, lead.phone)
     try:
-        got = await asyncio.to_thread(service.repo.live_lead_create, caller.worker, caller.key_hash, idem, K.body_sha(data), data)
+        got = await asyncio.to_thread(service.repo.live_lead_create, caller.worker, caller.key_hash, idem, K.body_sha(data), {**data, "keys": keys, "also": also} if ring.has_keys(keys) else data)
     except Forbidden:
         raise ApiError(401, "invalid_key", "This key is not valid (unknown, rotated or revoked).", headers={**live_mode, "WWW-Authenticate": "Bearer"}) from None
     except UpstreamError:   # the data layer is unreachable: nothing was stored, so a retry with the same Idempotency-Key is safe
@@ -409,6 +415,9 @@ async def _live_item(runtime: Runtime, caller: Caller, body: dict[str, Any], ide
         raise ApiError(422, "live_not_available", "Live keys are not available for this workspace.", headers=live_mode)
     if status == "conflict":
         raise ApiError(409, "idempotency_conflict", "This Idempotency-Key was used with a different body. Use a new key for a new lead.", headers=live_mode)
+    if status == "blocked" and got.get("reason") == "opted_out":
+        await _live_log(service, caller, "lead_not_callable", "do_not_contact", lead)
+        raise ApiError(409, "do_not_contact", "This person asked this business not to contact them. The lead was not stored.", headers=live_mode)
     if status == "blocked":
         await _live_log(service, caller, "lead_refused", "workspace_not_ready", lead, bulk)
         raise ApiError(409, "workspace_not_ready", "This workspace cannot take real leads yet.", headers=live_mode)
