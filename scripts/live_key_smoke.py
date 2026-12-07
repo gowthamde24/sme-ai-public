@@ -6,7 +6,8 @@ What it does (standard library only; prints words, never the key and never a per
   3. checks the answer: 201, mode live, the header Stack19-Mode: live, `callable` and `callable_reason` printed;
   4. repeats the SAME request with the SAME Idempotency-Key: must answer 200 with Idempotent-Replayed: true and the same id;
   5. GET /api/v1/leads/{id} reads it back; GET /api/v1/calls must be empty and POST /api/v1/calls must be refused (a live key cannot place a call);
-  6. a refused body: a lead whose notes say the person is under 18 must answer 422 sensitive_field_refused without echoing the value.
+  6. with --burst: 35 quick reads, the last ones must be refused (429);
+  7. a refused body: a lead whose notes say the person is under 18 must answer 422 sensitive_field_refused without echoing the value.
 Nothing else is touched. The planner reads the lead and the processing log in the database afterwards (names only)."""
 
 from __future__ import annotations
@@ -85,6 +86,10 @@ def main() -> int:
     err = (body6.get("error") or {}) if isinstance(body6, dict) else {}
     results.append(say(code6 == 422 and err.get("code") == "sensitive_field_refused" and "under 18" not in json.dumps(body6).lower(), f"a note about a child is refused without being echoed: status {code6}"))
 
+    if "--burst" in sys.argv:   # 35 quick reads of the key's own leads: the limit is 30 a minute per live key, so some of the last ones must be refused (429 rate_limited)
+        codes = [call(key, "GET", "/api/v1/leads")[0] for _ in range(35)]
+        limited = sum(1 for c in codes if c == 429)
+        results.append(say(limited >= 1 and codes[0] == 200, f"35 quick reads: {codes.count(200)} answered, {limited} refused with 429 (the limit is 30 a minute per live key)"))
     print("\nALL PASS" if all(results) else "\nSOMETHING FAILED: tell the planner the FAIL lines above (no key, no contact details).")
     return 0 if all(results) else 1
 
