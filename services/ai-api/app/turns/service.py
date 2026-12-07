@@ -251,7 +251,10 @@ _NOT_A_NAME = frozenset("him her them it me us back later now today tomorrow ton
 def is_fresh_instruction(text: str) -> bool:
     """A complete new instruction (a send, call, ask or campaign request of at least three words), as opposed to the short reply a question waits for ("Kalyani Gowda", "tomorrow", "yes")."""
     from app.assistant_work.router import touches
+    from app.tasks.planner import LABEL_END
 
+    if LABEL_END.search(text.strip()):   # a tapped button ("Saved number · …123") is the answer to the question that offered it
+        return False
     parts = text.lower().strip(" .!?").split()
     words = len(parts)
     intent = classify(text, None)

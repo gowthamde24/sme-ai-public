@@ -19,7 +19,7 @@ from app.assistant.tools import Item
 from app.tasks.dialer import FakeDialer
 from app.tasks.knowledge import FixedKnowledge
 from app.tasks.models import PlanDraft
-from app.tasks.planner import build_plan, person_labels, which_options
+from app.tasks.planner import Myself, build_plan, destination_number, person_labels, which_options
 from app.tasks.resolver import DbContactSource
 from app.tasks.service import TasksService
 from app.today.models import Target
@@ -49,7 +49,7 @@ def test_a_call_to_a_name_is_a_new_instruction_even_while_a_question_waits(text:
     assert is_fresh_instruction(text), text
 
 
-@pytest.mark.parametrize("text", ["call them", "call tomorrow", "call him", "call now", "Kiran Kumar · …202", "tomorrow", "yes"])
+@pytest.mark.parametrize("text", ["call them", "call tomorrow", "call him", "call now", "Kiran Kumar · …202", "Saved number · …123", "New number · …456", "Meena Shop · …555", "saved", "the new number", "tomorrow", "yes"])
 def test_a_short_answer_stays_an_answer(text: str) -> None:
     assert not is_fresh_instruction(text), text
 
@@ -154,3 +154,83 @@ def test_a_suggested_question_is_never_general_chat_nor_an_outreach_order(key: s
         assert intent.reason == "find_new_customers", (key, language, text, intent)
     else:
         assert intent.kind == "business", (key, language, text, intent)
+
+
+# ------------------------------------------------------------------ a typed number that is not the saved one (a wrong phone would ring)
+RAVI = {"n": 31, "name": "Ravi Teja", "phone": "+91 90000 44123", "status": "new", "age": 1, "wa": "granted"}
+
+
+def _saver(people: list[dict[str, Any]], listed: tuple[str, ...] = ()) -> Any:
+    def save(name: str, phone: str) -> str:
+        digits = re.sub(r"\D", "", phone)[-10:]
+        if not any(re.sub(r"\D", "", p["phone"] or "").endswith(digits) for p in people):
+            people.append({"n": 900 + len(people), "name": name, "phone": "+91" + digits, "status": "new", "age": 0, "wa": "unknown", "suppressed": digits in listed})
+        return ""
+
+    return save
+
+
+def test_a_number_that_differs_from_the_saved_one_is_asked_never_chosen() -> None:
+    people = [dict(RAVI)]
+    asked = _plan(people, "Ravi Teja", "call Ravi Teja on 90000 77456", save=_saver(people))
+    assert asked.question == "Ravi Teja's saved number ends 123, and you typed one ending 456. Which should I call? Saved number · …123, New number · …456"
+    assert asked.plan is None and len(people) == 1, "nothing planned and nobody saved until the owner says which"
+    assert which_options(asked.question) == ("Ravi Teja's saved number ends 123, and you typed one ending 456. Which should I call?", ["Saved number · …123", "New number · …456"])
+
+
+@pytest.mark.parametrize(("answer", "digits"), [("Saved number · …123", "123"), ("saved", "123"), ("123", "123"), ("New number · …456", "456"), ("the new number", "456"), ("456", "456")])
+def test_the_answer_decides_which_phone(answer: str, digits: str) -> None:
+    people = [dict(RAVI)]
+    planned = _plan(people, "Ravi Teja", f"call Ravi Teja on 90000 77456\n(The owner was asked: which? Answer: {answer})", save=_saver(people))
+    assert planned.question is None and [(p.phone or "")[-3:] for p in planned.people] == [digits], (answer, planned.question)
+
+
+def test_do_not_call_is_checked_for_whichever_number_is_chosen() -> None:
+    people = [{**RAVI, "suppressed": True}]
+    new = _plan(people, "Ravi Teja", "call Ravi Teja on 90000 77456\n(The owner was asked: which? Answer: New number · …456)", save=_saver(people))
+    assert new.plan is not None and new.plan["contacts_total"] == 1, "the new number is not listed"
+    people = [dict(RAVI)]
+    listed = _plan(people, "Ravi Teja", "call Ravi Teja on 90000 77456\n(The owner was asked: which? Answer: New number · …456)", save=_saver(people, listed=("9000077456",)))
+    assert listed.plan is not None and listed.plan["contacts_total"] == 0 and listed.plan["consent"]["reason_counts"] == {"suppressed": 1}
+
+
+def test_the_same_number_goes_ahead_and_several_namesakes_are_told_apart_by_it() -> None:
+    assert _plan([dict(RAVI)], "Ravi Teja", "call Ravi Teja on +91 90000 44123").question is None
+    one = _plan(KIRANS, "kiran", "call kiran on 90000 33303")
+    assert one.question is None and [p.contact_id for p in one.people] == [uuid.UUID(int=13)]
+    asked = _plan(KIRANS, "kiran", "call kiran on 90000 77456")
+    assert asked.question is not None and which_options(asked.question) is not None and asked.question.endswith("New number · …456")
+
+
+def test_calling_me_on_another_number_asks_too() -> None:
+    people = [dict(RAVI)]
+    asked = build_plan(PlanDraft.model_validate(_call("me")), source=DbContactSource(FakeDb(people)), language="en", provided=None, school=False,
+                       instruction="call me on 90000 77456", save_person=_saver(people), myself=lambda: Myself("Ravi Teja", "+91 90000 44123"))
+    assert asked.question is not None and "ends 123" in asked.question and "ending 456" in asked.question
+
+
+@pytest.mark.parametrize("text", ["send Ravi: our shop number is 90000 77456", "call Ravi and tell him to call me on 90000 77456", "call Ravi and give him my number 90000 77456"])
+def test_a_number_that_is_part_of_what_to_say_is_not_a_destination(text: str) -> None:
+    assert destination_number(text, None) is None, text
+
+
+def test_a_number_inside_the_message_is_not_a_destination_and_a_plain_one_is() -> None:
+    assert destination_number("tell Ravi on WhatsApp 90000 77456 is the new line", "90000 77456 is the new line") is None
+    assert destination_number("call Ravi on 90000 77456", None) == "9000077456"
+    assert destination_number("Ravi 9000077456 ki call cheyyi", None) == "9000077456"
+
+
+def test_in_the_chat_a_plain_call_with_another_number_asks_with_two_buttons_and_dials_nothing() -> None:
+    client, tasks = _chat([_call("Meena Shop")], [LISTED, OPEN])
+    evs = events(turn(client, "call Meena Shop on 90000 77456"))
+    card = next(d["card"] for n, d in evs if n == "work_card")
+    assert card["kind"] == "choose" and [o["value"] for o in card["options"]] == ["Saved number · …555", "New number · …456"]
+    assert done(evs)["kind"] == "clarify" and not [n for n, _ in evs if n == "confirm_action"] and all(t["status"] == "needs_answer" for t in tasks.tasks.values())
+
+
+def test_tapping_new_number_in_the_chat_answers_the_question_and_uses_it() -> None:
+    client, tasks = _chat([_call("Meena Shop"), _call("Meena Shop")], [dict(LISTED), dict(OPEN)])
+    first = events(turn(client, "call Meena Shop on 90000 12345"))   # the typed number is the one on the Do-Not-Call list
+    conversation = next(d["conversation_id"] for n, d in first if "conversation_id" in d)
+    evs = events(turn(client, "New number · …345", conversation=uuid.UUID(conversation)))
+    assert _said(evs) == words.DNC_REFUSED["call"]["en"], _said(evs)

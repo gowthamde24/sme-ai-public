@@ -351,6 +351,45 @@ PERSON_NUMBER_TAKEN: dict[str, str] = {   # the number given with a new name is 
 }
 LABEL_SEP = " · "
 _ANSWER_MARK = " Answer: "
+# a typed number that is NOT the saved one is never chosen silently (a wrong phone would ring; 7 Dec 2026). The two buttons are in the question, after the "?"
+PERSON_NUMBER_DIFFERS: dict[str, dict[str, str]] = {
+    "en": {"call": "{name}'s saved number ends {saved}, and you typed one ending {typed}. Which should I call?", "message": "{name}'s saved number ends {saved}, and you typed one ending {typed}. Which should I send it to?"},
+    "te": {"call": "{name} సేవ్ చేసిన నంబర్ చివర {saved}, మీరు టైప్ చేసింది {typed}. ఏ నంబర్‌కి కాల్ చేయాలి?", "message": "{name} సేవ్ చేసిన నంబర్ చివర {saved}, మీరు టైప్ చేసింది {typed}. ఏ నంబర్‌కి పంపాలి?"},
+    "hi": {"call": "{name} का saved number {saved} पर खत्म होता है, आपने {typed} वाला लिखा है। किस पर call करूँ?", "message": "{name} का saved number {saved} पर खत्म होता है, आपने {typed} वाला लिखा है। किस पर भेजूँ?"},
+    "kn": {"call": "{name} ಅವರ saved number ಕೊನೆ {saved}, ನೀವು ಟೈಪ್ ಮಾಡಿದ್ದು {typed}. ಯಾವುದಕ್ಕೆ call ಮಾಡಲಿ?", "message": "{name} ಅವರ saved number ಕೊನೆ {saved}, ನೀವು ಟೈಪ್ ಮಾಡಿದ್ದು {typed}. ಯಾವುದಕ್ಕೆ ಕಳಿಸಲಿ?"},
+}
+LABEL_END = re.compile(r" · …\d{3,10}(?: · \d{1,2})?$")
+# the words that make a number part of WHAT to say ("tell Ravi our shop number is ..."), not where to reach the person
+_NUMBER_IS_CONTENT = re.compile(
+    r"(?i)(?:\b(?:my|our|shop|office|store|showroom|company)\b[^\n]{0,25}?\b(?:number|no|phone|mobile|whatsapp)\b|\b(?:call|ring|phone|reach|contact|message|whatsapp)\s+(?:me|us)\b"
+    r"|నా నంబర్|మా నంబర్|మన నంబర్|मेरा नंबर|हमारा नंबर|ನನ್ನ ನಂಬರ್|ನಮ್ಮ ನಂಬರ್)[^\n]{0,20}$"
+)
+
+
+def destination_number(instruction: str, message_text: str | None, *, about_self: bool = False) -> str | None:
+    """The mobile number the owner typed as WHERE to reach the person, or None: not one that is inside the message to be sent, and not one introduced as "our / my number" (unless the person is the owner)."""
+    number = phone_in(instruction)
+    if number is None or (message_text and number in re.sub(r"\D", "", message_text)):
+        return None
+    at = re.search(r"[ \t-]?".join(number), instruction)
+    if not about_self and at is not None and _NUMBER_IS_CONTENT.search(instruction[: at.start()]):
+        return None
+    return number
+
+
+def number_question(language: str, channel: str, name: str, saved: list[Person], typed: str) -> str:
+    """Which number? One button per saved person (or "Saved number" for one) and one for the number just typed; ends in enough digits to tell them apart."""
+    tails = {last10(p.phone) for p in saved}
+    size = next((n for n in range(3, 11) if all(t[-n:] != typed[-n:] for t in tails)), 10)
+    if len(saved) == 1:
+        options = [f"Saved number{LABEL_SEP}…{last10(saved[0].phone)[-size:]}"]
+    else:
+        options = person_labels(saved[:2])
+    options.append(f"New number{LABEL_SEP}…{typed[-size:]}")
+    words = PERSON_NUMBER_DIFFERS.get(language, PERSON_NUMBER_DIFFERS["en"])["message" if channel == "whatsapp" else "call"]
+    clean = " ".join(name.replace("?", " ").replace(",", " ").split())[:60]
+    asked = words.replace("{name}", clean).replace("{saved}", last10(saved[0].phone)[-size:]).replace("{typed}", typed[-size:])
+    return f"{asked} {', '.join(options)}"[:280]
 
 
 def person_labels(people: list[Person]) -> list[str]:
@@ -381,9 +420,9 @@ _WHICH_STARTS = tuple(t.split("{name}")[0] for t in PERSON_WHICH.values())
 def which_options(question: str) -> tuple[str, list[str]] | None:
     """The names in a "which one?" question (person_question, kind "which"), for the `choose` card: (the question without the names, the names), or None when it is any other question."""
     head, mark, tail = (question or "").partition("?")
-    if not mark or not any(head.startswith(s) for s in _WHICH_STARTS):
-        return None
     options = [o.strip() for o in tail.split(",") if o.strip()]
+    if not mark or not (any(head.startswith(s) for s in _WHICH_STARTS) or (options and all(LABEL_END.search(o) for o in options))):
+        return None
     return (head + "?", options) if 2 <= len(options) <= 3 and all(len(o) <= 80 for o in options) else None
 
 
@@ -491,6 +530,32 @@ def build_plan(draft: PlanDraft, *, source: ContactSource, language: str, provid
         tapped = [p for p, label in zip(people, person_labels(people), strict=True) if picked and label.casefold() == picked]
         if len(tapped) == 1:
             people = tapped
+        typed = None if tapped else destination_number(instruction, draft.message_text, about_self=own is not None)
+        if typed and people:
+            holders = [p for p in people if last10(p.phone) == typed]
+            if holders:
+                people = holders[:1]   # the number says which one
+            else:
+                with_number = [p for p in people if last10(p.phone)]
+                said = re.sub(r"\D", "", picked)
+                use_saved = "saved" in picked or any(said and last10(p.phone).endswith(said) and not typed.endswith(said) for p in with_number)
+                use_typed = not with_number or "new number" in picked or (len(said) >= 3 and typed.endswith(said))
+                if use_typed:
+                    saved = save_person((people[0].name or asked) if own is not None else asked, typed) if save_person is not None else None
+                    if saved != "":
+                        return Planned(question=person_question(language, "gate" if saved == "gate" else "unknown", asked, draft.channel))
+                    holders = sorted((p for p in source.by_phone_tails([typed]) if last10(p.phone) == typed), key=lambda p: not p.suppressed)[:1]
+                    if not holders:
+                        return Planned(question=person_question(language, "unknown", asked, draft.channel))
+                    if not holders[0].suppressed and own is None and not names.matches(asked, holders[0].name or ""):
+                        verb = "message" if draft.channel == "whatsapp" else "call"
+                        taken = PERSON_NUMBER_TAKEN.get(language, PERSON_NUMBER_TAKEN["en"]).replace("{name}", asked).replace("{other}", (holders[0].name or "").strip()).replace("{verb}", verb)
+                        return Planned(question=taken[:280])
+                    people = holders
+                    resolved = Resolved(people, [], 0, False)
+                elif not use_saved:
+                    shown = (people[0].name or asked) if len(people) == 1 else asked
+                    return Planned(question=number_question(language, draft.channel, shown, with_number, typed))
         if not people:
             number = phone_in(instruction)   # "Yashwanth Reddy 98765 43210 ki call cheyyi", or the number said as the answer to "I don't have his number"
             saved = save_person(asked, number) if number and save_person is not None else None
