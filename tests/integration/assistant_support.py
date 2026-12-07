@@ -13,6 +13,7 @@ import operator_sql
 import pytest
 from conftest import Stack
 from fastapi.testclient import TestClient
+from pydantic import SecretStr
 
 from app.agents.llm.interface import LlmClient
 from app.agents.llm.routing import ModelRouter
@@ -31,6 +32,7 @@ def assistant_app(
         supabase_anon_key=stack.anon_key,
         agents_enabled=True,
         llm_provider="fake",
+        suppression_hmac_key=SecretStr("synthetic-integration-key-0123456789"),  # not a secret: nothing is sent without it (the do-not-contact check)
     )
     runtime = build_runtime(settings)
     assert runtime is not None and runtime.agents is not None

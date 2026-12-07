@@ -30,6 +30,9 @@ from pydantic import SecretStr
 from app.config import Settings
 from app.hardening import ratelimit
 from app.main import create_app
+from app.suppression.exit_check import ExitCheck, exit_check
+from app.suppression.repository import PostgrestSuppressionRepository
+from app.suppression.wiring import build_key_ring
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "scripts"))
 import stack_env  # noqa: E402
@@ -234,6 +237,20 @@ def aal1_token(stack: Stack, user: User) -> str:
 
 
 TEST_SUPPRESSION_KEY = "synthetic-integration-key-0123456789"  # not a secret
+
+
+def real_exit_check(stack: Stack) -> ExitCheck:
+    """The do-not-contact check a worker is built with: the real database function, asked with this
+    run's synthetic key. Without it a worker sends nothing (fail closed, migration 997875)."""
+    settings = Settings(  # type: ignore[call-arg]
+        _env_file=None,
+        api_env="development",
+        supabase_url=stack.url,
+        supabase_anon_key=stack.anon_key,
+        suppression_hmac_key=SecretStr(TEST_SUPPRESSION_KEY),
+    )
+    repository = PostgrestSuppressionRepository(stack.rest, stack.anon_key)
+    return exit_check(repository, build_key_ring(settings))
 
 
 @pytest.fixture(scope="session")

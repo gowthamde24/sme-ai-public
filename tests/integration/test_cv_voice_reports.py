@@ -23,7 +23,7 @@ from typing import Any
 import jsonschema
 import operator_sql
 import pytest
-from conftest import TEST_SUPPRESSION_KEY, aal1_token, bearer
+from conftest import TEST_SUPPRESSION_KEY, aal1_token, bearer, real_exit_check
 from fastapi.testclient import TestClient
 from pydantic import SecretStr
 from test_outbox_api import restore_clock
@@ -110,7 +110,7 @@ def mine(adapter: Any, tenant: Any) -> list[Any]:
 def make_worker(sched: Any, voice: bool = True) -> tuple[Worker, Any]:
     worker, adapter = sched.worker()
     repo = sched.repo()
-    return Worker(repo, adapter, sched.session(), interval_seconds=60, voice=VoiceNotes(repo, Scene.tts) if voice else None), adapter
+    return Worker(repo, adapter, sched.session(), interval_seconds=60, voice=VoiceNotes(repo, Scene.tts) if voice else None, do_not_contact=real_exit_check(sched.stack)), adapter
 
 
 # ============================================================================================================ gates

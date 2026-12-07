@@ -24,7 +24,7 @@ from typing import Any
 import httpx
 import operator_sql
 import pytest
-from conftest import Stack, User, aal1_token, bearer
+from conftest import Stack, User, aal1_token, bearer, real_exit_check
 from crm_support import World
 from fastapi.testclient import TestClient
 from followup_support import FollowWorld, Lead
@@ -83,7 +83,7 @@ class Sched:
         repo = repository or PostgrestSchedulerRepository(self.stack.rest, self.stack.anon_key)
         # the worker signs the photos of a message it has claimed with its own token (job BB): a real storage client, the same one `python -m app.scheduler.worker` builds
         storage = HttpStorageClient(f"{self.stack.url}/storage/v1", self.stack.anon_key)
-        return Worker(repo, adapter, self.session(), interval_seconds=60, storage=storage), adapter
+        return Worker(repo, adapter, self.session(), interval_seconds=60, storage=storage, do_not_contact=real_exit_check(self.stack)), adapter
 
     def repo(self) -> PostgrestSchedulerRepository:
         return PostgrestSchedulerRepository(self.stack.rest, self.stack.anon_key)
