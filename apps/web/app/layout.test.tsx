@@ -2,7 +2,8 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 
 const jar = new Map<string, string>();
-vi.mock("next/headers", () => ({ cookies: async () => ({ get: (name: string) => (jar.has(name) ? { name, value: jar.get(name) } : undefined) }) }));
+const reqHeaders = new Map<string, string>();
+vi.mock("next/headers", () => ({ headers: async () => ({ get: (name: string) => reqHeaders.get(name) ?? null }), cookies: async () => ({ get: (name: string) => (jar.has(name) ? { name, value: jar.get(name) } : undefined) }) }));
 
 import RootLayout from "./layout";
 
@@ -25,5 +26,16 @@ describe("the root layout", () => {
     const html = await render();
     expect(html).toContain('lang="en"');
     expect(html).toContain("<p>page</p>");
+  });
+
+  it("sets the document language from the public page's address (Telugu, Hindi, Kannada pages were all marked English)", async () => {
+    jar.clear();
+    reqHeaders.set("x-sme-path", "/te/pricing");
+    expect(await render()).toContain('<html lang="te"');
+    reqHeaders.set("x-sme-path", "/hi");
+    expect(await render()).toContain('<html lang="hi"');
+    reqHeaders.set("x-sme-path", "/app/tenants/abc");
+    expect(await render()).toContain('<html lang="en"');
+    reqHeaders.clear();
   });
 });

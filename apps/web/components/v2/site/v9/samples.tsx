@@ -12,10 +12,10 @@ const SAMPLE_LANG_ORDER = SAMPLE_LANGS;
 
 export type SampleWords = {
   /** "Calls your assistant answers" */ groupIn: string;
-  /** "Calling your leads: coming soon" */ groupOut: string;
+  /** "Next on our plan: calling your leads" */ groupOut: string;
   /** says outgoing calls are not available yet */ groupOutNote: string;
   /** "Inbound" */ tagIn: string;
-  /** "Outbound · coming soon" */ tagOut: string;
+  /** "Outbound · planned" */ tagOut: string;
   /** "Language" (the selector's name) */ langAria: string;
   /** "All languages" (the first chip: every sample, the visitor's language first) */ langAll: string;
   /** "Coming soon: not available for live calls yet" (the heading of the languages the product does not serve for real calls yet) */ soonH: string;

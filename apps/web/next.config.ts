@@ -5,6 +5,8 @@ import type { NextConfig } from "next";
 import { securityHeaders } from "./lib/security/headers";
 
 const PUBLIC_FILE_CACHE = "public, max-age=86400, stale-while-revalidate=604800";
+// the sample list (100 KB, the same for everyone) was asked for again on every visit (max-age=0): five minutes is fresh, a day may be served while it is checked (site audit 5 Dec 2026, A7)
+const SAMPLE_LIST_CACHE = "public, max-age=300, stale-while-revalidate=86400";
 
 // job DE: the container image is built with NEXT_OUTPUT=standalone (deploy/Dockerfile.web): Next then traces what the server needs into .next/standalone, so the image holds that instead of the whole repository and every
 // development package (1.3 GB to a fraction), which is most of a Cloud Run cold start. Off by default: `next dev`, `next start` and the demo scripts are unchanged. The tracing root is the repository for the same reason as the turbopack root below.
@@ -38,6 +40,9 @@ const nextConfig: NextConfig = {
       // and the page heads name them by path), so a day is fresh and a week may be served while it is checked in the background; a changed icon reaches people within a day. The hashed files under /_next/static are already "immutable".
       { source: "/icons/:path*", headers: [{ key: "Cache-Control", value: PUBLIC_FILE_CACHE }] },
       { source: "/og/:path*", headers: [{ key: "Cache-Control", value: PUBLIC_FILE_CACHE }] },
+      // the baked sample calls: public files, named with their version (…-v2.mp3), so a day is fresh and a week may be served while it is checked; the list is short-lived so a new release shows soon
+      { source: "/samples/manifest.json", headers: [{ key: "Cache-Control", value: SAMPLE_LIST_CACHE }] },
+      { source: "/samples/:path*.mp3", headers: [{ key: "Cache-Control", value: PUBLIC_FILE_CACHE }] },
     ];
   },
 };

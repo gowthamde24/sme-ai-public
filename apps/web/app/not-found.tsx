@@ -1,7 +1,12 @@
+import { cookies, headers } from "next/headers";
+
 import { ProblemView } from "@/components/v2/app/robust/ProblemView";
 import { notFoundMain, notFoundRoot } from "@/components/v2/app/ui";
 import { V2Root } from "@/components/v2/V2Root";
 import { getLang } from "@/i18n/get-lang";
+import { THEME_COOKIE, readTheme } from "@/i18n/preferences";
+import { htmlLangFor } from "@/lib/site/html-lang";
+import { websiteOnly } from "@/lib/site/mode";
 
 /**
  * The one not-found page. A tenant page the caller may not see, a tenant that does not exist and a
@@ -10,6 +15,19 @@ import { getLang } from "@/i18n/get-lang";
  */
 export default async function NotFound() {
   const lang = await getLang();
+  // the public website (stack19.com, SITE_MODE=website): the site's own 404, on the server, in the visitor's language (the address prefix first, then their saved language); the app's page below says "Back to your workspaces", which means nothing there
+  if (websiteOnly()) {
+    let path: string | null = null;
+    try {
+      path = (await headers()).get("x-sme-path");
+    } catch {
+      /* outside a request */
+    }
+    const fromPath = htmlLangFor(path);
+    const jar = await cookies();
+    const { SiteNotFound } = await import("@/components/v2/site/SiteNotFound"); // loaded only when a public-site 404 is drawn: a static import would put the site header and footer into the server graph of every route
+    return <SiteNotFound lang={fromPath !== "en" ? fromPath : lang} theme={readTheme(jar.get(THEME_COOKIE)?.value)} />;
+  }
   // job DH: loaded only when a 404 is really drawn. A static import here put the whole app dictionary (1.7 MB of server code) into the server graph of EVERY route, because Next includes the not-found page in each one, so a cold
   // render of /login or of a public page read and compiled it for nothing (measured in the job DH report).
   const { appDict } = await import("@/i18n/app");

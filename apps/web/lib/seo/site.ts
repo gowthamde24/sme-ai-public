@@ -14,6 +14,8 @@ export const SITE_LIVE = process.env.NEXT_PUBLIC_SITE_LIVE === "1";
 /** The languages of the public site, in the order of the language switch (Tamil added 20 Nov 2026: the site only; the product speaks te, en, hi and kn). */
 export const LANDING_LANGS = ["en", "te", "hi", "kn", "ta"] as const;
 export type LandingLang = (typeof LANDING_LANGS)[number];
+/** The languages OFFERED to a visitor and listed to search engines (sitemap, language alternates): Tamil is left out until its pages are fully translated and its samples exist (owner, 5 Dec 2026). */
+export const PUBLIC_LANGS = ["en", "te", "hi", "kn"] as const;
 /** The languages that have an address of their own ("/" is English). */
 export const ROUTE_LANGS = ["te", "hi", "kn", "ta"] as const;
 export type RouteLang = (typeof ROUTE_LANGS)[number];

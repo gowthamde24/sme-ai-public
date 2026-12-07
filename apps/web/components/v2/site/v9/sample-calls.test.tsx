@@ -82,7 +82,7 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-const WORDS: SampleWords = { groupIn: "Calls your assistant answers", groupOut: "Calling your leads: coming soon", groupOutNote: "Not available yet.", tagIn: "Inbound", tagOut: "Outbound · coming soon", langAria: "Language", langAll: "All languages", none: "No samples in {language} yet.", soonH: "Coming soon: not available for live calls yet", tagDraft: "Draft", soonNote: "Draft sample. {language} is not available for live calls yet.", prev: "Previous sample", next: "Next sample", dot: "Sample {n} of {total}", voices: "{first} and {second}: voices you can choose in Stack19.", voicesTuned: "{first} and {second}: voices you can choose in Stack19, tuned by Stack19 for delivery, pace, greeting style and background sound.", play: "Play", pause: "Pause", seek: "Position in the recording", time: "{at} of {total}", show: "Read the words", hide: "Hide the words", label: "Sample. Both voices are AI.", failed: "Could not play.", who: { assistant: "Assistant (AI)", customer: "Customer (AI voice, made up)" } };
+const WORDS: SampleWords = { groupIn: "Calls your assistant answers", groupOut: "Calling your leads: coming soon", groupOutNote: "Not available yet.", tagIn: "Inbound", tagOut: "Outbound · planned", langAria: "Language", langAll: "All languages", none: "No samples in {language} yet.", soonH: "Coming soon: not available for live calls yet", tagDraft: "Draft", soonNote: "Draft sample. {language} is not available for live calls yet.", prev: "Previous sample", next: "Next sample", dot: "Sample {n} of {total}", voices: "{first} and {second}: voices you can choose in Stack19.", voicesTuned: "{first} and {second}: voices you can choose in Stack19, tuned by Stack19 for delivery, pace, greeting style and background sound.", play: "Play", pause: "Pause", seek: "Position in the recording", time: "{at} of {total}", show: "Read the words", hide: "Hide the words", label: "Sample. Both voices are AI.", failed: "Could not play.", who: { assistant: "Assistant (AI)", customer: "Customer (AI voice, made up)" } };
 const two = () => parseSampleManifest(manifest(entry("a"), entry("b", { language: "en", title: { en: "An English call" } })), here);
 const played = () => parseSampleManifest(manifest(entry("a"), entry("b", { title: { en: "A second call" } })), here) as unknown as SampleCall[]; // two in one language: the selector shows one language at a time // (what the player gets: every title filled in, as these entries' are)
 
@@ -184,12 +184,12 @@ describe("the manifest's direction, business type and voices (the planner's Hear
     expect(odd).toMatchObject({ type: null, voices: { assistant: null, customer: null, tuned: { assistant: false, customer: false } } });
   });
   const section = (lang: "en" | "te" = "en") => renderToStaticMarkup(<V9SampleCalls t={siteT(lang)} lang={lang} samples={parseSampleManifest(manifest(typed("in-clinic"), typed("in-shop", { business_type: "textiles" }), typed("out-clinic", { direction: "outgoing" })), here)} />);
-  it("incoming samples first under their own heading; outgoing ones apart under 'coming soon' with a line saying so", () => {
+  it("incoming samples first under their own heading; outgoing ones apart under 'next on our plan' with a line saying so", () => {
     const out = section();
     expect(out.indexOf('data-group="incoming"')).toBeGreaterThan(-1);
     expect(out.indexOf('data-group="incoming"')).toBeLessThan(out.indexOf('data-group="outgoing"'));
-    expect(out).toContain("Calling your leads: coming soon");
-    expect(out).toContain("Not available yet. These show what we are building.");
+    expect(out).toContain("Next on our plan: calling your leads");
+    expect(out).toContain("Not on yet. These examples show what we are building next.");
     expect(out.slice(out.indexOf('data-group="outgoing"'))).toContain('data-sample="out-clinic"');
     expect(out.slice(0, out.indexOf('data-group="outgoing"'))).not.toContain('data-sample="out-clinic"');
   });
@@ -258,7 +258,7 @@ describe("the manifest's direction, business type and voices (the planner's Hear
     const a = document.querySelector('[data-sample="a"]') as HTMLElement;
     expect(a).toHaveTextContent("Clinics");
     expect(a.querySelector(".smp-tag")).toHaveTextContent("Inbound");
-    expect((document.querySelector('[data-sample="c"]') as HTMLElement).querySelector(".smp-tag")).toHaveTextContent("Outbound · coming soon");
+    expect((document.querySelector('[data-sample="c"]') as HTMLElement).querySelector(".smp-tag")).toHaveTextContent("Outbound · planned");
     expect(a.querySelectorAll(".smp-wave i").length).toBeGreaterThan(20);
     expect(a.querySelector(".smp-wave")).toHaveAttribute("aria-hidden", "true");
     // two inbound cards: two dots; one outbound card: none

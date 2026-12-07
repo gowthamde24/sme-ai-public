@@ -9,7 +9,7 @@ import { Wordmark } from "@/components/v2/Wordmark";
 import { BRAND_NAME } from "@/design/brand";
 import type { SiteT } from "@/i18n/site";
 import { type SiteLang } from "@/i18n/lang";
-import { SITE_LANGS } from "@/i18n/site-lang";
+import { shownLangs } from "@/i18n/site-lang";
 import type { Theme } from "@/i18n/preferences";
 import { startEntry } from "@/lib/site/entry";
 import { loginHref } from "@/lib/site/login-url";
@@ -28,7 +28,7 @@ const link = "inline-flex min-h-11 items-center whitespace-nowrap rounded-lg px-
  * disclosure (`<details>`, no script); the button stays in the bar, and the language and theme stay there from 640 px (below that they are in the menu).
  */
 export function SiteHeader({ t, lang, theme, target }: { t: SiteT; lang: SiteLang; theme?: Theme; target: SiteTarget }) {
-  const hrefs = Object.fromEntries(SITE_LANGS.map((l) => [l, sitePath(l, target)])) as Record<SiteLang, string>;
+  const hrefs = Object.fromEntries(shownLangs(lang).map((l) => [l, sitePath(l, target)])) as Record<SiteLang, string>;
   const home = sitePath(lang, { kind: "home" });
   const onHome = target.kind === "home";
   const base = onHome ? "" : home;
@@ -69,7 +69,7 @@ export function SiteHeader({ t, lang, theme, target }: { t: SiteT; lang: SiteLan
           </a>
           {/* a phone keeps the one button in the bar (the landing v2 phone design) and finds the language and the theme in the menu */}
           <span className="hidden items-center gap-2 sm:flex">
-            <SiteLangSelect lang={lang} label={t("lang.label")} hrefs={hrefs} langs={SITE_LANGS} />
+            <SiteLangSelect lang={lang} label={t("lang.label")} hrefs={hrefs} langs={shownLangs(lang)} />
             <ThemeButton initial={theme} toDark={t("theme.toDark")} toLight={t("theme.toLight")} />
           </span>
           <Link href={early.href} className="inline-flex min-h-11 items-center whitespace-nowrap rounded-md bg-[#c2410c] px-4 text-[15px] font-bold text-white sm:px-[18px]">
@@ -84,7 +84,7 @@ export function SiteHeader({ t, lang, theme, target }: { t: SiteT; lang: SiteLan
             cta={{ href: early.href, label: t("h3.menu.cta") }}
             icons={{ menu: <Menu className="size-5" aria-hidden="true" />, close: <X className="size-5" aria-hidden="true" />, login: <LogIn size={20} strokeWidth={2.1} aria-hidden="true" /> }}
           >
-            <SiteLangSelect lang={lang} label={t("lang.label")} hrefs={hrefs} langs={SITE_LANGS} />
+            <SiteLangSelect lang={lang} label={t("lang.label")} hrefs={hrefs} langs={shownLangs(lang)} />
             <ThemeButton initial={theme} toDark={t("theme.toDark")} toLight={t("theme.toLight")} />
           </HeaderSheet>
         </div>
