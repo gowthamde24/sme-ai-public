@@ -2,7 +2,8 @@
 
 import * as React from "react";
 
-import { SEND_SOURCES, type Card, type Connection } from "@/lib/api/crm-push";
+import type { Card, Connection } from "@/lib/api/crm-push";
+import { SEND_SOURCES } from "@/lib/connectors/send-sources";
 
 import { Radio, Tick } from "../ds/Tick";
 import { btnMain, btnQuiet, fieldInput, fieldLabel } from "../ui";

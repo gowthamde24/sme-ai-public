@@ -3,7 +3,8 @@
 import { useRouter } from "next/navigation";
 import * as React from "react";
 
-import { ERROR_WORDS, type Card, type Connection, type Deliveries, type Fail } from "@/lib/api/crm-push";
+import type { Card, Connection, Deliveries, Fail } from "@/lib/api/crm-push";
+import { ERROR_WORDS } from "@/lib/connectors/crm-words";
 
 import { SetUpForMe, type SetupBox } from "../connect/SetUpForMe";
 import { SignInStatus } from "../connect/SignInStatus";

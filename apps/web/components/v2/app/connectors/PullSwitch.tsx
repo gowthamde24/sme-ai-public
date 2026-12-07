@@ -2,7 +2,8 @@
 
 import * as React from "react";
 
-import { PULL_EVERY, type Card, type Connection } from "@/lib/api/crm-push";
+import type { Card, Connection } from "@/lib/api/crm-push";
+import { PULL_EVERY } from "@/lib/connectors/crm-words";
 import { SHORT_NAMES } from "@/lib/connectors/tool-names";
 
 import { StatusSwitch } from "../ds/StatusSwitch";

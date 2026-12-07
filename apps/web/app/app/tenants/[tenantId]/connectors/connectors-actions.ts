@@ -5,10 +5,11 @@ import { redirect } from "next/navigation";
 
 import { ApiAuthError, ApiContractError, ApiRequestError, fetchTenant } from "@/lib/api/client";
 import { crmOf, isTicket, OAUTH_VARIANTS, startCrmConnect } from "@/lib/api/crm-oauth";
-import { change, connect, disconnect, failOf, readNow, setPull, setSend, SEND_SOURCES, SEND_WHICH, listDeliveries, retryDead, testConnection, type Connection, type Deliveries, type Fail, type TestResult } from "@/lib/api/crm-push";
+import { change, connect, disconnect, failOf, readNow, setPull, setSend, SEND_WHICH, listDeliveries, retryDead, testConnection, type Connection, type Deliveries, type Fail, type TestResult } from "@/lib/api/crm-push";
 import { isCanonicalUuid } from "@/lib/api/crm";
 import { crmPushScreens } from "@/lib/screens/flag";
 import { requireUser } from "@/lib/auth/session";
+import { SEND_SOURCES } from "@/lib/connectors/send-sources";
 
 /**
  * The moves of the Connectors page (Owner and Admin; the API asks for the second factor for every change and decides again; docs/contracts/crm-push.md). A key is typed into the form, goes to the API in this one call and is never kept here, logged or

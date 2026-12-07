@@ -1,6 +1,8 @@
 import { ApiAuthError, ApiContractError, ApiRequestError, apiRequest } from "./client";
 import { isCanonicalUuid } from "./crm";
 import { bool, int, isRec, iso, optInt, optIso, optStr, readRows, rec, str, uuid } from "./shape";
+import { ERROR_WORDS, PULL_EVERY, type ErrorWord, type PullEvery } from "@/lib/connectors/crm-words";
+import { SEND_SOURCES, type SendSource } from "@/lib/connectors/send-sources";
 
 /**
  * Results into the business's own CRM or sheet (C1's docs/contracts/crm-push.md, 25 Nov 2026; API flag CRM_PUSH, 404 while off). SERVER ONLY, with the person's own token. Owner and Admin read; a change needs the second factor.
@@ -17,22 +19,19 @@ const typePath = (tenantId: string, type: string, tail = ""): string => {
 };
 
 export const STATES = ["connected", "not_connected", "needs_setup"] as const;
-export const ERROR_WORDS = ["auth", "rejected", "not_found", "rate_limited", "server", "bad_answer", "timeout", "refused", "tls", "redirect", "blocked", "dns", "too_large", "no_secret", "config"] as const;
-export type ErrorWord = (typeof ERROR_WORDS)[number];
+export { ERROR_WORDS, PULL_EVERY };
+export type { ErrorWord, PullEvery };
 export const RESULT_WORDS = ["created", "updated", "noted", "appended", "skipped"] as const;
 export const DELIVERY_STATUS = ["pending", "retrying", "delivered", "skipped", "dead"] as const;
 
 export type Field = { key: string; label: string; help: string; example: string };
 export type LastTest = { at: string; ok: boolean; reason: ErrorWord | null };
 /** The lead pull of a connection (C1's crm-push.md, 5 Dec 2026). `lastError` is one closed word (auth, rate_limited, or another). */
-export const PULL_EVERY = [1, 5, 15, 60] as const;
-export type PullEvery = (typeof PULL_EVERY)[number];
 export type Pull = { on: boolean; since: string | null; lastAt: string | null; lastError: string | null; received: number; lastReceivedAt: string | null; /** how often it reads, in minutes (5 when the API says nothing) */ everyMin: PullEvery; /** "Every minute" is switched on for this workspace and tool */ fastAllowed: boolean; /** when "Read now" was last asked */ readNowAt: string | null };
 /**
  * "Which leads to send" to a tool (C1's crm-push.md, 7 Dec 2026): every new lead, only the leads from chosen places, or only people who had already agreed when the lead arrived. `sources` are the API's closed words; a lead that is left out shows as Skipped in the delivery log.
  */
-export const SEND_SOURCES = ["manual", "website_form", "meta_lead_ads", "indiamart", "justdial", "excel_upload", "google_sheet", "pasted_list", "vcard", "walk_in", "whatsapp", "phone_call", "developer_api", "developer_api_unproven", "crm_import"] as const;
-export type SendSource = (typeof SEND_SOURCES)[number];
+export type { SendSource };
 export const SEND_WHICH = ["all", "sources", "consented"] as const;
 export type Send = { which: (typeof SEND_WHICH)[number]; sources: SendSource[] };
 function parseSend(v: unknown): Send | null {
