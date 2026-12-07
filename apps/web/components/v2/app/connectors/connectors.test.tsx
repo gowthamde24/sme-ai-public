@@ -627,6 +627,29 @@ describe("Which leads to send (C1's PATCH .../send, 7 Dec 2026)", () => {
     for (const c of within(box2).getAllByRole("checkbox").slice(0, 9)) fireEvent.click(c);
     expect(within(box2).getByRole("button", { name: "Save this choice" })).toBeDisabled();
   });
+  it("says the saved rule in one line (so it is there after a reload), and 'Saved.' beside the button once the answer is back", async () => {
+    const reload = await open(withSend({ which: "sources", sources: ["website_form", "walk_in"] }), actions());
+    expect(within(reload).getByText("Now: sending only leads from Your website form, Walk-ins.")).toBeInTheDocument();
+    expect(within(reload).queryByText("Saved.")).toBeNull();
+    cleanup();
+    const send = vi.fn(async () => ({ ok: true as const, connection: { ...(connected as object), pull: null, send: { which: "consented", sources: [] } } as never }));
+    const box = await open(withSend({ which: "all", sources: [] }), actions({ send }));
+    expect(within(box).getByText("Now: every new lead is sent.")).toBeInTheDocument();
+    fireEvent.click(within(box).getByRole("radio", { name: /Only people who had already agreed/ }));
+    fireEvent.click(within(box).getByRole("button", { name: "Save this choice" }));
+    expect(await within(box).findByText("Saved.")).toBeInTheDocument();
+    expect(within(box).getByText("Now: only people who had already agreed are sent.")).toBeInTheDocument();
+    fireEvent.click(within(box).getByRole("radio", { name: /Send every new lead/ }));
+    expect(within(box).queryByText("Saved.")).toBeNull(); // a new choice is not saved yet
+  });
+  it("a save that fails says nothing beside the button and leaves it live", async () => {
+    const send = vi.fn(async () => ({ ok: false as const, error: "other" as const }));
+    const box = await open(withSend({ which: "all", sources: [] }), actions({ send }));
+    fireEvent.click(within(box).getByRole("radio", { name: /Only people who had already agreed/ }));
+    fireEvent.click(within(box).getByRole("button", { name: "Save this choice" }));
+    await waitFor(() => expect(within(box).getByRole("button", { name: "Save this choice" })).toBeEnabled());
+    expect(within(box).queryByText("Saved.")).toBeNull();
+  });
   it("a card whose answer has no `send` (an older API) draws no such choice", async () => {
     view(actions(), { ...SAMPLE_PAGE, items: [withSend(null)] });
     fireEvent.click(within(card("zoho_crm")).getByRole("button", { name: "Open" }));

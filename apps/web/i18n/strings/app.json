@@ -160563,5 +160563,38 @@
    "hi": "draft",
    "kn": "draft"
   }
+ },
+ "crm.send.now.all": {
+  "en": "Now: every new lead is sent.",
+  "te": "ఇప్పుడు: ప్రతి కొత్త లీడ్ పంపుతున్నాం.",
+  "hi": "अभी: हर नई लीड भेजी जाती है।",
+  "kn": "ಈಗ: ಪ್ರತಿ ಹೊಸ ಲೀಡ್ ಕಳುಹಿಸುತ್ತೇವೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "crm.send.now.sources": {
+  "en": "Now: sending only leads from {places}.",
+  "te": "ఇప్పుడు: {places} నుండి వచ్చిన లీడ్స్ మాత్రమే పంపుతున్నాం.",
+  "hi": "अभी: सिर्फ़ {places} की लीड भेजी जाती हैं।",
+  "kn": "ಈಗ: {places} ನಿಂದ ಬಂದ ಲೀಡ್‌ಗಳನ್ನು ಮಾತ್ರ ಕಳುಹಿಸುತ್ತೇವೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "crm.send.now.consented": {
+  "en": "Now: only people who had already agreed are sent.",
+  "te": "ఇప్పుడు: ముందే అనుమతి ఇచ్చిన వారిని మాత్రమే పంపుతున్నాం.",
+  "hi": "अभी: सिर्फ़ पहले से अनुमति देने वाले भेजे जाते हैं।",
+  "kn": "ಈಗ: ಮೊದಲೇ ಒಪ್ಪಿಗೆ ನೀಡಿದವರನ್ನು ಮಾತ್ರ ಕಳುಹಿಸುತ್ತೇವೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
  }
 }
