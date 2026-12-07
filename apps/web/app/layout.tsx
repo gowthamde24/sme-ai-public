@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { cookies } from "next/headers";
+import { cookies, headers } from "next/headers";
 
 import { CookieConsent } from "@/components/v2/legal/CookieConsent";
 import { COOKIE_WORD_KEYS } from "@/components/v2/legal/cookie-words";
@@ -10,6 +10,7 @@ import { legalT } from "@/i18n/legal";
 import { LANG_COOKIE, THEME_COOKIE, readLang, readTheme } from "@/i18n/preferences";
 import { CONSENT_COOKIE, readConsent } from "@/lib/consent/consent";
 import { PUBLIC_URL } from "@/lib/seo/site";
+import { htmlLangFor } from "@/lib/site/html-lang";
 import { websiteOnly } from "@/lib/site/mode";
 
 import "./globals.css";
@@ -45,10 +46,17 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
   const jar = await cookies();
   const theme = readTheme(jar.get(THEME_COOKIE)?.value);
   const lang = readLang(jar.get(LANG_COOKIE)?.value);
+  // the document language is the page's own (public pages: from the address prefix); headers() throws outside a request, so a failed read is English
+  let pageLang: ReturnType<typeof htmlLangFor> = "en";
+  try {
+    pageLang = htmlLangFor((await headers()).get("x-sme-path"));
+  } catch {
+    /* outside a request */
+  }
   const t = legalT(lang); // (a Tamil visitor reads the cookie notice in English: no Tamil legal words are shipped)
   // the cookie notice (job BH): shown once on every page until the visitor answers; the server reads the answer from the sme_consent cookie, so it never flickers for someone who has answered
   return (
-    <html lang="en" data-theme={theme}>
+    <html lang={pageLang} data-theme={theme}>
       <body>
         {children}
         {websiteOnly() ? null : <ServiceWorker lang={lang} />}

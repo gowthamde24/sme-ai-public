@@ -12,6 +12,8 @@ import type { SiteLang } from "@/i18n/lang";
 import { earlyAccess } from "@/lib/screens/flag";
 import { startEntry } from "@/lib/site/entry";
 import { planVars } from "@/lib/site/plans";
+import { plansLd } from "@/lib/site/plans-ld";
+import { PUBLIC_URL } from "@/lib/seo/site";
 import { sitePath } from "@/lib/site/paths";
 
 /**
@@ -91,6 +93,7 @@ export function PricingPage({ t, lang }: { t: SiteT; lang: SiteLang }) {
       </Section>
       <CtaBand t={t} lang={lang} />
       <JsonLd data={faqLd(faq.map((f) => ({ q: fillPlain(f.q), a: fillPlain(f.a) })))} />
+      <JsonLd data={plansLd(PUBLIC_URL + sitePath(lang, { kind: "page", page: "pricing" }))} />
     </>
   );
 }

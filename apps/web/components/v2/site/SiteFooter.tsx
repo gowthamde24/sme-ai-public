@@ -9,7 +9,7 @@ import { SupportedBy } from "@/components/v2/site/SupportedBy";
 import { Wordmark } from "@/components/v2/Wordmark";
 import type { SiteT } from "@/i18n/site";
 import type { SiteLang } from "@/i18n/lang";
-import { SITE_LANGS, SITE_LANGUAGE_NAMES } from "@/i18n/site-lang";
+import { SITE_LANGUAGE_NAMES, shownLangs } from "@/i18n/site-lang";
 import { ADDRESSES } from "@/lib/site/business";
 import { loginHref } from "@/lib/site/login-url";
 import { isServed } from "@/lib/site/mode";
@@ -56,7 +56,7 @@ export function SiteFooter({ t, lang, target = { kind: "home" }, early }: { t: S
         <p>{t("foot.copy")}</p>
         <nav aria-label={t("nav.languages")} className="ml-auto">
           <ul className="flex flex-wrap" data-part="foot-langs">
-            {SITE_LANGS.map((l) => (
+            {shownLangs(lang).map((l) => (
               <li key={l}>
                 <Link href={sitePath(l, target)} lang={l} hrefLang={l} aria-current={l === lang ? "true" : undefined} className={`inline-flex min-h-11 min-w-11 items-center justify-center px-2 font-medium text-ink hover:underline ${l === lang ? "font-bold" : ""}`}>
                   {SITE_LANGUAGE_NAMES[l].native}
