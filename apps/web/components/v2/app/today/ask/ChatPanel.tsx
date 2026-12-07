@@ -102,7 +102,7 @@ function ExchangeView({ x, w, c, onEdit, base, onStatus, onSay, onNext, mis, onR
   return (
     <li data-chat="exchange" className="flex flex-col gap-2">
       {x.asked ? (
-        <div data-chat="you" className={`${bubble} self-end border border-line bg-surface`}>
+        <div data-chat="you" className={`${bubble} self-end bg-[color-mix(in_srgb,var(--v2-brand)_12%,var(--v2-surface))]`}>
           <p className="text-base [overflow-wrap:anywhere]">{x.asked}</p>
           {x.heardByVoice ? (
             <button type="button" data-chat="edit" onClick={() => onEdit(x.asked)} className="mt-1 text-xs font-semibold text-brand-text underline underline-offset-2">
@@ -112,7 +112,7 @@ function ExchangeView({ x, w, c, onEdit, base, onStatus, onSay, onNext, mis, onR
         </div>
       ) : null}
       {x.answer && !(x.work ?? []).some((cd) => cd.kind === "choose" && cd.question.trim() === x.answer.trim()) ? (
-        <div data-chat="assistant" className={`${bubble} self-start bg-surface-2`}>
+        <div data-chat="assistant" className={`${bubble} self-start border border-line bg-surface-2`}>
           <MarkdownLite text={x.answer} />
           {x.interrupted ? <p data-chat="interrupted" className="mt-1 text-xs font-semibold text-muted">{c("bv.live.interrupted")}</p> : null}
           <button type="button" data-chat="copy" onClick={copy} aria-label={c("bv.chat.copy")} className="mt-1 inline-flex min-h-8 items-center gap-1 text-xs font-semibold text-muted hover:text-ink">
@@ -125,7 +125,7 @@ function ExchangeView({ x, w, c, onEdit, base, onStatus, onSay, onNext, mis, onR
         </div>
       ) : null}
       {finder && upsell?.on ? (
-        <div data-chat="upsell" className={`${bubble} self-start bg-surface-2`}>
+        <div data-chat="upsell" className={`${bubble} self-start border border-line bg-surface-2`}>
           <PlanUpsell compact words={words} planHref={upsell?.planHref ?? null} />
         </div>
       ) : finder ? (
@@ -139,7 +139,7 @@ function ExchangeView({ x, w, c, onEdit, base, onStatus, onSay, onNext, mis, onR
         </div>
       ) : null}
       {work && x.work && x.work.length > 0 ? (
-        <div data-chat="work" className={`${bubble} w-full self-start bg-surface-2`}>
+        <div data-chat="work" className={`${bubble} w-full self-start border border-line bg-surface-2`}>
           <WorkCards cards={x.work} env={work} />
         </div>
       ) : null}
@@ -493,12 +493,12 @@ export function ChatPanel({ session, chips, voice, onClose, voiceOptions, varian
             {talk.live ? (
               <li data-chat="live" className="flex flex-col gap-2">
                 {talk.live.asked ? (
-                  <div data-chat="you-live" className={`${bubble} self-end border border-dashed border-line bg-surface ${talk.interim ? "opacity-70" : ""}`}>
+                  <div data-chat="you-live" className={`${bubble} self-end border border-dashed border-brand-edge bg-[color-mix(in_srgb,var(--v2-brand)_12%,var(--v2-surface))] ${talk.interim ? "opacity-70" : ""}`}>
                     <p className="text-base [overflow-wrap:anywhere]">{talk.live.asked}</p>
                   </div>
                 ) : null}
                 {talk.live.answer ? (
-                  <div data-chat="assistant-live" className={`${bubble} self-start bg-surface-2`}>
+                  <div data-chat="assistant-live" className={`${bubble} self-start border border-line bg-surface-2`}>
                     <MarkdownLite text={talk.live.answer} />
                     {talk.live.cut ? <p data-chat="interrupted" className="mt-1 text-xs font-semibold text-muted">{c("bv.live.interrupted")}</p> : null}
                     {mis ? <Mispronounced text={talk.live.answer} language={mis.language} endpoint={mis.endpoint} c={c} /> : null}
@@ -610,7 +610,7 @@ export function ChatPanel({ session, chips, voice, onClose, voiceOptions, varian
       </div>
     </div>
   ) : variant === "card" ? (
-    <div ref={box} role="region" aria-label={c("bv.chat.title")} data-chat="card" onKeyDown={onKeyDown} className="flex h-[min(70dvh,34rem)] min-w-0 flex-col overflow-hidden rounded-xl border border-line bg-bg">
+    <div ref={box} role="region" aria-label={c("bv.chat.title")} data-chat="card" onKeyDown={onKeyDown} className="flex h-[min(70dvh,34rem)] min-w-0 flex-col overflow-hidden rounded-xl border border-line bg-surface shadow-[var(--v2-shadow)]">
       {content}
     </div>
   ) : (
@@ -624,7 +624,7 @@ export function ChatPanel({ session, chips, voice, onClose, voiceOptions, varian
         aria-label={c("bv.chat.title")}
         data-chat="panel"
         onKeyDown={onKeyDown}
-        className="pointer-events-auto absolute inset-x-0 bottom-[var(--kb,0px)] flex max-h-[min(560px,calc(var(--vvh,100dvh)-0.5rem))] flex-col rounded-t-xl border border-line bg-bg shadow-[var(--v2-shadow-pop)] motion-safe:animate-[ask-panel-in_160ms_ease-out] md:inset-x-auto md:bottom-28 md:right-4 md:max-h-[min(560px,calc(100dvh-8rem))] md:w-[440px] md:rounded-xl"
+        className="pointer-events-auto absolute inset-x-0 bottom-[var(--kb,0px)] flex max-h-[min(560px,calc(var(--vvh,100dvh)-0.5rem))] flex-col rounded-t-xl border border-line bg-surface shadow-[var(--v2-shadow-pop)] motion-safe:animate-[ask-panel-in_160ms_ease-out] md:inset-x-auto md:bottom-28 md:right-4 md:max-h-[min(560px,calc(100dvh-8rem))] md:w-[440px] md:rounded-xl"
       >
         {content}
       </div>
