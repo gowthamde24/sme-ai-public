@@ -6865,6 +6865,7 @@
       ],
       "areas": [
         "assistant_activity",
+        "auth",
         "pronunciation"
       ],
       "default_message": "This is not available right now.",

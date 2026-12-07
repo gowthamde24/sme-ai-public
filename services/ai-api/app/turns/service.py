@@ -20,7 +20,7 @@ from typing import Any, cast
 from app.agent_runs import pause
 from app.agents.errors import AgentDbError, CostCapReached
 from app.assistant import resolver
-from app.assistant.db import AssistantDb
+from app.assistant.db import AssistantDb, bound
 from app.assistant.language import SCHOOL_REFUSAL, Language, detect_owner_language, reply_matches
 from app.assistant.notes import address_as, owner_notes
 from app.assistant.routes import FAILURES, SORRY_CODES, _factory, _refusal, _sse, sorry_stream
@@ -245,13 +245,19 @@ def _pending_question(runtime: Runtime, ctx: TenantContext, last: dict[str, Any]
     return task
 
 
+_NOT_A_NAME = frozenset("him her them it me us back later now today tomorrow tonight again only please morning afternoon evening instead".split())
+
+
 def is_fresh_instruction(text: str) -> bool:
     """A complete new instruction (a send, call, ask or campaign request of at least three words), as opposed to the short reply a question waits for ("Kalyani Gowda", "tomorrow", "yes")."""
     from app.assistant_work.router import touches
 
-    words = len(text.split())
+    parts = text.lower().strip(" .!?").split()
+    words = len(parts)
     intent = classify(text, None)
     if intent.kind == "action" and intent.reason == "outreach_verb" and words >= 3:
+        return True
+    if words == 2 and parts[0] in ("call", "ring", "phone") and parts[1] not in _NOT_A_NAME:   # "call kiran" (any case) starts again; "call them", "call tomorrow" answer the question
         return True
     if touches(text) and words >= 2:   # "switch to dark mode", "open Leads", "set calling hours 10 to 7": the router's own commands are never the answer to a waiting question (C2, 15 Nov)
         return True
@@ -289,7 +295,7 @@ def start_turn(
     conversation_id = body.conversation_id or uuid.uuid4()
     run_id = uuid.uuid4()
     language = language_of(body)
-    db: AssistantDb = agents.assistant_db(token, run_id)
+    db: AssistantDb = bound(agents.assistant_db(token, run_id), ctx.tenant.id)
     try:
         began = db.begin_message(
             tenant_id=tenant,
@@ -712,6 +718,11 @@ def _run_action(
         return runner.finish_with(Reply(words.CANNOT_PLAN[language], language, "clarify"), reply_id, emit)
     token, tenant = ctx.principal.token, ctx.tenant.id
     emit("step", {"type": "step", "step": "working"})
+    from app.tasks.planner import phone_in
+
+    # who and what are already said (a number, an outreach request, or the answer to our question): a failure is OURS and is said as such, never "tell me who and what"
+    complete = pending is not None or phone_in(body.text) is not None or (classify(body.text, None).reason == "outreach_verb" and len(body.text.split()) >= 2)
+    failed = _spoken(words.PLAN_FAILED, language) if complete else words.CANNOT_PLAN[language]
     try:
         if pending is not None:
             task = tasks.answer(runtime, token, tenant, ctx.tenant.name, pending.id, AnswerIn(answer=body.text), task_refusal(runtime, ctx), history=context)
@@ -724,16 +735,21 @@ def _run_action(
         logger.warning("assistant action could not be planned: %s", exc.code)
         if exc.code == "run_limit_reached":   # the hourly limit: say so, with the time (18 Nov 2026), never "could not make a plan"
             return runner.finish_with(Reply(words.run_limit_sentence(language, pause.runs_reopen_at(runtime.today, token, tenant)), language, "answer"), reply_id, emit)
-        return runner.finish_with(Reply(words.CANNOT_PLAN[language], language, "clarify"), reply_id, emit)
+        return runner.finish_with(Reply(_spoken(words.PLAN_BUSY, language) if exc.code == "model_busy" else failed, language, "clarify"), reply_id, emit)
     except Exception as exc:
         logger.warning("assistant action could not be planned: %s", exc.__class__.__name__)
-        return runner.finish_with(Reply(words.CANNOT_PLAN[language], language, "clarify"), reply_id, emit)
+        return runner.finish_with(Reply(failed, language, "clarify"), reply_id, emit)
     if task.question:
         from app.tasks.planner import which_options
 
         chosen = which_options(task.question)   # "Which Kalyani? A, B, C": the names are buttons (a `choose` card); tapping one sends its words as the next message
         card = ({"kind": "choose", "id": str(uuid.uuid4()), "question": chosen[0], "options": [{"label": o, "value": o} for o in chosen[1]]},) if chosen else ()
         return runner.finish_with(Reply(task.question, language, "clarify", task_id=task.id), reply_id, emit, extra=(("clarify", {"question": task.question, "action_id": str(task.id)}), *(("work_card", {"card": c}) for c in card)))
+    plan = task.plan
+    if task.status == "planned" and plan is not None and plan.contacts_total == 0 and plan.consent is not None and plan.consent.skipped and plan.audience is not None and plan.audience.kind == "one" and plan.consent.reason_counts.get("suppressed") == plan.consent.skipped:
+        _drop_pending(runtime, ctx, task)   # nothing to say yes to
+        listed = words.DNC_REFUSED["message" if plan.channel == "whatsapp" else "call"]
+        return runner.finish_with(Reply(_spoken(listed, language), language, "answer"), reply_id, emit)
     if task.status == "planned" and task.plan is not None and task.plan.contacts_total == 0 and (task.plan.consent is None or task.plan.consent.skipped == 0):
         # nobody to reach and nobody to ask first: never a card to say yes to ("0 people"), always the plain reason and the next step (owner, 14 Nov 2026)
         reason = (words.NOTE.get(language) or {}).get("nobody_found") or (task.plan.notes[0] if task.plan.notes else words.CANNOT_PLAN[language])
@@ -745,7 +761,7 @@ def _run_action(
     if task.status == "planned" and task.plan is not None:
         payload = confirm_payload(task, language, business=ctx.tenant.name, plan_rows=plan_people(runtime, ctx, task), needs_second_factor=_needs_second_factor(runtime, ctx), can_confirm=ctx.role == Role.OWNER, proposed_at=datetime.now(UTC), skipped_sample=skipped_people(runtime, ctx, task), daily_cap=day_cap(runtime, ctx, task))
         return runner.finish_with(Reply(str(payload["summary"]), language, "confirm_action", task_id=task.id), reply_id, emit, extra=(("confirm_action", payload),))
-    return runner.finish_with(Reply(words.CANNOT_PLAN[language], language, "clarify"), reply_id, emit)
+    return runner.finish_with(Reply(failed, language, "clarify"), reply_id, emit)
 
 
 def _replay(
@@ -760,7 +776,7 @@ def _replay(
     reply = next((m for m in messages if str(m["id"]) == str(began.get("reply_message_id"))), None)
     if reply is None:
         raise ApiError(409, "message_unanswered", "That message was not answered. Send it again as a new message.")
-    db2: AssistantDb = agents.assistant_db(ctx.principal.token, uuid.uuid4())
+    db2: AssistantDb = bound(agents.assistant_db(ctx.principal.token, uuid.uuid4()), ctx.tenant.id)
     try:
         sources, drafts = resolver.resolve(db2, reply["sources"], reply["drafts"])
     finally:
@@ -804,7 +820,7 @@ def _proposed_at(runtime: Runtime, ctx: TenantContext, agents: Any, action_id: u
     from app.assistant.routes import _refusal as assistant_refusal
     from app.errors import not_found
 
-    db: AssistantDb = agents.assistant_db(ctx.principal.token, uuid.uuid4())
+    db: AssistantDb = bound(agents.assistant_db(ctx.principal.token, uuid.uuid4()), ctx.tenant.id)
     try:
         rows = db.rest_rows(
             "read_proposal",

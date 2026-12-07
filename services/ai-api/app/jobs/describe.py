@@ -21,6 +21,7 @@ from app.agents.llm.interface import Block, LlmError, LlmRequest, TaskClass, Too
 from app.agents.llm.routing import as_router
 from app.agents.prompts import escape_value
 from app.agents.runtime import NOT_BILLED, input_token_bound
+from app.assistant.db import bound
 from app.jobs.catalogue import CATALOGUE
 
 if TYPE_CHECKING:
@@ -151,7 +152,7 @@ class Describer:
         if not self._cap(token, tenant_id):
             raise DescribeRefused("ai_limit")
         run_id = uuid.uuid4()
-        db = agents.assistant_db(token, run_id)
+        db = bound(agents.assistant_db(token, run_id), tenant_id)
         try:
             delimiter = secrets.token_hex(8)
             sha = hashlib.sha256(f"describe:{len(text)}".encode()).hexdigest()   # the length only: the sentence is never stored

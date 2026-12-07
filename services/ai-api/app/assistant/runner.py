@@ -25,7 +25,7 @@ import uuid
 from collections.abc import Callable
 from dataclasses import dataclass, field, replace
 from datetime import UTC, datetime
-from typing import Any
+from typing import Any, get_args
 
 from pydantic import ValidationError
 
@@ -64,7 +64,7 @@ from app.assistant.language import (
     Language,
     reply_matches,
 )
-from app.assistant.models import NOT_STORED_SOURCES, DraftCardOut, SourceOut
+from app.assistant.models import NOT_STORED_SOURCES, DraftCardOut, OpenType, SourceOut, SourceType
 from app.assistant.notes import NOTES_HANDLE_LABEL, NOTES_ID
 from app.assistant.tools import TOOLS, Ctx, Item, State, friendly_names
 from app.assistant.web_tools import WEB_TOOL_NAMES, question_urls
@@ -142,7 +142,14 @@ def _sha(obj: Any) -> str:
     ).hexdigest()
 
 
+SOURCE_KINDS = frozenset(get_args(SourceType))
+OPEN_KINDS = frozenset(get_args(OpenType))
+
+
 def source_of(item: Item) -> SourceOut:
+    # Today also lists things that have no record page of their own (a connector to fix, calls to look at, fees, billing ...). Such an item is shown with the answer as a "report" line (never stored),
+    # and has no "Open" target: before 7 Dec 2026 it crashed the whole answer ("What needs me today?").
+    known = item.type in SOURCE_KINDS
     link = (
         item.fields.get("map" if item.type == "place" else "address")
         if item.type in ("web", "place")
@@ -150,10 +157,10 @@ def source_of(item: Item) -> SourceOut:
     )
     return SourceOut.model_validate(
         {
-            "kind": item.type,
-            "id": item.id,
+            "kind": item.type if known else "report",
+            "id": item.id if known else uuid.uuid5(item.id, item.type),
             "label": item.label,
-            "target": {"type": item.open[0], "id": item.open[1]} if item.open else None,
+            "target": {"type": item.open[0], "id": item.open[1]} if item.open and item.open[0] in OPEN_KINDS else None,
             "url": str(link) if link else None,
             "place_id": str(item.fields["place_id"])
             if item.type == "place" and item.fields.get("place_id")

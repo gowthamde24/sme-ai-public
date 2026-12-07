@@ -19,6 +19,7 @@ from app.agents.llm.interface import Block, LlmError, LlmRequest, TaskClass, Too
 from app.agents.llm.routing import as_router
 from app.agents.prompts import escape_value
 from app.agents.runtime import NOT_BILLED, input_token_bound
+from app.assistant.db import bound
 from app.errors import ApiError
 from app.knowledge.models import LINK, PRICE_LOOKING
 
@@ -103,7 +104,7 @@ def draft_facts(runtime: Runtime, token: str, tenant_id: uuid.UUID, title: str, 
     if agents is None or agents.assistant_db is None or llm_factory is None:
         raise ApiError(503, "assistant_unavailable", "The assistant is not available right now.")
     run_id = uuid.uuid4()
-    db = agents.assistant_db(token, run_id)
+    db = bound(agents.assistant_db(token, run_id), tenant_id)
     try:
         delimiter = secrets.token_hex(8)
         began = False

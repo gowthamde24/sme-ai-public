@@ -18,7 +18,7 @@ from fastapi import APIRouter, BackgroundTasks, Depends, Query, Request, Respons
 from fastapi.responses import StreamingResponse
 
 from app.agents.errors import AgentDbError
-from app.assistant.db import AssistantDb
+from app.assistant.db import AssistantDb, bound
 from app.assistant.routes import SSE_HEADERS, _factory, _refusal
 from app.auth.deps import Runtime, TenantContext, get_runtime, require_tenant_role
 from app.errors import not_found
@@ -56,7 +56,7 @@ def list_conversations(
 ) -> dict[str, Any]:
     """The caller's own conversations (a person never sees anyone else's). `before` pages: pass the `next_before` of the page before."""
     agents = _factory(runtime)
-    db: AssistantDb = agents.assistant_db(ctx.principal.token, uuid.uuid4())
+    db: AssistantDb = bound(agents.assistant_db(ctx.principal.token, uuid.uuid4()), ctx.tenant.id)
     try:
         try:
             return db.list_conversations(tenant_id=ctx.tenant.id, limit=limit, before=before.isoformat() if before else None)
@@ -73,7 +73,7 @@ def archive_conversation(conversation_id: str, ctx: SalesPlus, runtime: RuntimeD
     except ValueError:
         raise not_found() from None
     agents = _factory(runtime)
-    db: AssistantDb = agents.assistant_db(ctx.principal.token, uuid.uuid4())
+    db: AssistantDb = bound(agents.assistant_db(ctx.principal.token, uuid.uuid4()), ctx.tenant.id)
     try:
         try:
             db.archive_conversation(tenant_id=ctx.tenant.id, conversation_id=parsed)

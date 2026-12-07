@@ -15,6 +15,7 @@ from app.agents.errors import AgentDbError
 from app.agents.llm.interface import Attachment, Block, LlmError, LlmRequest, TaskClass, ToolSpec
 from app.agents.llm.routing import as_router
 from app.agents.runtime import NOT_BILLED, input_token_bound
+from app.assistant.db import bound
 from app.errors import ApiError
 
 if TYPE_CHECKING:
@@ -59,7 +60,7 @@ def run(
     if agents is None or agents.assistant_db is None or factory is None:
         raise ApiError(503, "model_unavailable", "The assistant's AI is not available right now. Try again in a minute.")
     run_id = uuid.uuid4()
-    db = agents.assistant_db(token, run_id)
+    db = bound(agents.assistant_db(token, run_id), tenant_id)
     status, code = "failed", "tool_failed"
     try:
         try:

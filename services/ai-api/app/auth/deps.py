@@ -16,6 +16,7 @@ from app.assistant_context.service import ContextService
 from app.assistant_settings.service import AssistantSettingsService
 from app.auth import lookup_cache
 from app.auth.jwt import AuthError, Principal, TokenVerifier
+from app.auth.workspace_ids import ensure_in_workspace, request_record_ids
 from app.autoreply.repository import AutoReplySwitch
 from app.billing import gate
 from app.billing.mail import EmailSender
@@ -358,6 +359,7 @@ def require_tenant_role(*allowed: Role, strong: bool = False) -> Callable[..., T
         request: Request,
         principal: Annotated[Principal, Depends(get_principal)],
         runtime: RuntimeDep,
+        record_ids: Annotated[list[uuid.UUID], Depends(request_record_ids)],
     ) -> TenantContext:
         try:
             parsed = uuid.UUID(tenant_id)
@@ -383,6 +385,9 @@ def require_tenant_role(*allowed: Role, strong: bool = False) -> Callable[..., T
             raise not_found()
         if allowed and membership.role not in allowed:
             raise forbidden()
+        # a record of ANOTHER workspace of this person is never opened or changed through this
+        # address (app/auth/workspace_ids.py; fails closed)
+        ensure_in_workspace(runtime.repository, principal.token, parsed, record_ids)
         kind = gate.classify(request.method, gate.tail_of(request.url.path, tenant_id))
         if runtime.billing is not None and kind != "read":
             # job DI / DP part 3: a workspace whose trial ended unpaid is read-only (viewing,

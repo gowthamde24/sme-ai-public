@@ -566,7 +566,7 @@ Every refusal has one body: `{"error": {"code", "message", "retry_after", "reque
 | `trip_state` | 409 | main |  |  | That cannot be done in the state the trip is in now. Reload and look again. |
 | `type_change_refused` | 409 | workspace |  | reason | This business type cannot be changed now. |
 | `unauthorized` | 401, 403 | billing, calendar_in, commerce, connectors, errors, lead_sources, main, telephony, whatsapp |  |  | Not allowed. |
-| `unavailable` | 503 | assistant_activity, pronunciation |  |  | This is not available right now. |
+| `unavailable` | 503 | assistant_activity, auth, pronunciation |  |  | This is not available right now. |
 | `unknown_voice` | 422 | conversation, voicesample |  | fields | That voice is not one of the voices on the list for this language. |
 | `unreadable_file` | 422 | knowledge |  |  | That file could not be read. |
 | `unsupported_type` | 415 | knowledge, lead_sources |  |  | That kind of body is not accepted. |

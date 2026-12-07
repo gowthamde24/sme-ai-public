@@ -24,6 +24,7 @@ from app.agents.llm.interface import Block, LlmError, LlmRequest, TaskClass, Too
 from app.agents.llm.routing import as_router
 from app.agents.prompts import escape_value
 from app.agents.runtime import NOT_BILLED, input_token_bound
+from app.assistant.db import bound
 from app.assistant.draft import _PROMISE
 from app.assistant.language import detect_language, reply_matches
 from app.assistant.runner import _sha
@@ -151,7 +152,7 @@ class Planner:
         chosen = language or detect_language(full_text)
         facts = self._knowledge.approved_facts(token, tenant_id)
         run_id = uuid.uuid4()
-        db = agents.assistant_db(token, run_id)
+        db = bound(agents.assistant_db(token, run_id), tenant_id)
         try:
             source: ContactSource = self._source_factory(db)
             delimiter = secrets.token_hex(8)
@@ -342,6 +343,38 @@ def phone_in(text: str) -> str | None:
     return None
 
 
+PERSON_NUMBER_TAKEN: dict[str, str] = {   # the number given with a new name is already saved under another name: say whose it is, never a second contact and never a silent call
+    "en": "That number is saved as {other}, not {name}. To go ahead, say \"{verb} {other}\".",
+    "te": "ఆ నంబర్ {name} పేరుతో కాదు, {other} పేరుతో సేవ్ అయి ఉంది. అలాగే చేయాలంటే \"{verb} {other}\" అని చెప్పండి.",
+    "hi": "वह नंबर {name} के नाम से नहीं, {other} के नाम से save है। आगे बढ़ने के लिए \"{verb} {other}\" कहिए।",
+    "kn": "ಆ ನಂಬರ್ {name} ಹೆಸರಲ್ಲಿ ಅಲ್ಲ, {other} ಹೆಸರಲ್ಲಿ save ಆಗಿದೆ. ಮುಂದುವರಿಯಲು \"{verb} {other}\" ಅಂತ ಹೇಳಿ.",
+}
+LABEL_SEP = " · "
+_ANSWER_MARK = " Answer: "
+
+
+def person_labels(people: list[Person]) -> list[str]:
+    """One label per person for "which one?", never two the same: "Kiran Kumar · …210" (the last three digits of the stored number); a count only when name and digits are both equal.
+    No commas (the question lists the labels with commas), and the count follows the contact id, so the same people get the same labels on the next turn."""
+    bases = []
+    for person in people:
+        name = " ".join((person.name or "").replace(",", " ").replace("·", " ").split())[:60]
+        digits = last10(person.phone)
+        bases.append(name + (f"{LABEL_SEP}…{digits[-3:]}" if len(digits) >= 3 else ""))
+    out = []
+    for person, base in zip(people, bases, strict=True):
+        same = sorted(str(p.contact_id) for p, b in zip(people, bases, strict=True) if b.casefold() == base.casefold())
+        out.append(base if len(same) == 1 else f"{base}{LABEL_SEP}{same.index(str(person.contact_id)) + 1}")
+    return out
+
+
+def answered_with(instruction: str) -> str:
+    """The owner's answer inside the planner's text (`Planner.plan` writes it as "(The owner was asked: ... Answer: ...)"), or ""."""
+    if "(The owner was asked: " not in instruction or _ANSWER_MARK not in instruction:
+        return ""
+    return instruction.rsplit(_ANSWER_MARK, 1)[1].rstrip().removesuffix(")").strip()
+
+
 _WHICH_STARTS = tuple(t.split("{name}")[0] for t in PERSON_WHICH.values())
 
 
@@ -436,7 +469,8 @@ def build_plan(draft: PlanDraft, *, source: ContactSource, language: str, provid
         if info["promotional"] and channel != "whatsapp":
             channel = "whatsapp"
             notes.append("promotional_calls_off")
-    selectors = [Selector(segment="all_leads") if s.name and is_group_word(s.name) else s for s in draft.selectors]   # "All customers" is never a person (15 Nov: "I don't have all customers's number")
+    named = [s.model_copy(update={"name": s.name.split("·")[0].strip() or s.name}) if s.name and "·" in s.name else s for s in draft.selectors]   # a tapped "Name · …210" is looked up by the name
+    selectors = [Selector(segment="all_leads") if s.name and is_group_word(s.name) else s for s in named]   # "All customers" is never a person (15 Nov: "I don't have all customers's number")
     if provided and not any(s.segment == "provided_list" for s in selectors):
         selectors.append(Selector(segment="provided_list"))
     only_asked = [s.name for s in selectors if s.name] if selectors and all(s.name for s in selectors) and not provided else []
@@ -453,12 +487,24 @@ def build_plan(draft: PlanDraft, *, source: ContactSource, language: str, provid
     owner_named = False
     if len(only_names) == 1:   # the Owner named ONE person
         asked = only_names[0]
+        picked = answered_with(instruction).casefold()
+        tapped = [p for p, label in zip(people, person_labels(people), strict=True) if picked and label.casefold() == picked]
+        if len(tapped) == 1:
+            people = tapped
         if not people:
             number = phone_in(instruction)   # "Yashwanth Reddy 98765 43210 ki call cheyyi", or the number said as the answer to "I don't have his number"
             saved = save_person(asked, number) if number and save_person is not None else None
             if saved == "":
                 resolved = resolve(source, selectors, provided)
                 people = resolved.people
+                if not people:   # the number was already somebody's (the save keeps that contact): go by the number, never say "I don't have the number" to a request that carried it
+                    holders = sorted((p for p in source.by_phone_tails([number or ""]) if last10(p.phone) == number), key=lambda p: not p.suppressed)[:1]
+                    if holders and not holders[0].suppressed and not names.matches(asked, holders[0].name or ""):
+                        verb = "message" if draft.channel == "whatsapp" else "call"
+                        said = PERSON_NUMBER_TAKEN.get(language, PERSON_NUMBER_TAKEN["en"]).replace("{name}", asked).replace("{other}", (holders[0].name or "").strip()).replace("{verb}", verb)
+                        return Planned(question=said[:280])
+                    people = holders
+                    resolved = Resolved(people, [], 0, False)
             if not people:
                 return Planned(question=person_question(language, "gate" if saved == "gate" else "unknown", asked, draft.channel))
         if len(people) > 1:
@@ -466,7 +512,7 @@ def build_plan(draft: PlanDraft, *, source: ContactSource, language: str, provid
             if names.score(asked, ranked[0].name or "") > names.score(asked, ranked[1].name or ""):
                 people = ranked[:1]
             else:
-                return Planned(question=person_question(language, "which", asked, draft.channel, [(p.name or "").strip() for p in ranked[:3]]))
+                return Planned(question=person_question(language, "which", asked, draft.channel, person_labels(ranked[:3])))
         owner_named = len(people) == 1
     skips: dict[uuid.UUID, str] = {}
     big = len(people) > BIG_BATCH

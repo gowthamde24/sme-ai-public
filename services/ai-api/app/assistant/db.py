@@ -3,8 +3,9 @@ functions and the reads of a chat. Same rules as AgentDb: the CALLER's token, th
 
 from __future__ import annotations
 
+import logging
 import uuid
-from typing import Any
+from typing import Any, TypeVar
 
 import httpx
 
@@ -15,6 +16,9 @@ CONVERSATION_COLUMNS = "id,created_at,updated_at"
 MESSAGE_COLUMNS = "id,role,body,language,sources,drafts,created_at,seq,kind,task_id"
 
 
+logger = logging.getLogger("app.assistant.db")
+
+
 class MessageConflict(AgentDbError):
     """23505: a message id (or a draft id) already used for different content."""
 
@@ -22,6 +26,14 @@ class MessageConflict(AgentDbError):
 
 
 class AssistantDb(AgentDb):
+    """The assistant's database door, with the person's own sign-in. A person may belong to several workspaces and row security alone shows them all, so EVERY table read here is limited to the workspace the
+    session is bound to (7 Dec 2026); an unbound session reads nothing."""
+
+    _workspace: uuid.UUID | None = None
+
+    def bind_workspace(self, tenant_id: uuid.UUID) -> None:
+        self._workspace = tenant_id
+
     @staticmethod
     def _classify(what: str, response: httpx.Response) -> AgentDbError:
         try:
@@ -47,6 +59,7 @@ class AssistantDb(AgentDb):
         input_sha256: str,
         light: bool = False,
     ) -> dict[str, Any]:
+        self._workspace = tenant_id
         return self._rpc(
             "assistant_begin_message",
             {
@@ -125,7 +138,10 @@ class AssistantDb(AgentDb):
 
     # ---- reads (the caller's own rows, by row-level security)
     def rest_rows(self, what: str, path: str, params: dict[str, str]) -> list[dict[str, Any]]:
-        rows = self._call(what, "GET", path, params=params)
+        if self._workspace is None:   # never an unscoped read
+            logger.error("assistant read refused: no workspace bound (%s)", what)
+            raise DataLayerUnavailable
+        rows = self._call(what, "GET", path, params={**params, "tenant_id": f"eq.{self._workspace}"})
         if not isinstance(rows, list) or any(not isinstance(r, dict) for r in rows):
             raise DataLayerUnavailable
         return rows
@@ -175,3 +191,14 @@ class AssistantDb(AgentDb):
         )
         body = rows[0].get("body") if rows else None
         return body if isinstance(body, str) and body else None
+
+
+DbT = TypeVar("DbT")
+
+
+def bound(db: DbT, tenant_id: uuid.UUID) -> DbT:
+    """Every assistant session is made as `bound(agents.assistant_db(...), tenant)`: a guard test fails on one that is not. (A test's stand-in database has no binding.)"""
+    bind = getattr(db, "bind_workspace", None)
+    if bind is not None:
+        bind(tenant_id)
+    return db

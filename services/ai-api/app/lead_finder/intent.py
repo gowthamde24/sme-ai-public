@@ -124,7 +124,13 @@ def _has_new(t: str) -> bool:
     return bool(_NEW_LATIN.search(t)) or _any(t, _NEW_INDIAN)
 
 
+# "near me" in the owner's language is a place, not a word about their own records (the suggested "find new customers near me" in te, hi, kn never reached the Lead Finder; 7 Dec 2026)
+_NEAR_ME_INDIAN = ("నా దగ్గర", "మా దగ్గర", "मेरे पास", "हमारे पास", "ನನ್ನ ಹತ್ತಿರ", "ನಮ್ಮ ಹತ್ತಿರ")
+
+
 def _has_own(t: str) -> bool:
+    for phrase in _NEAR_ME_INDIAN:
+        t = t.replace(phrase, " ")
     return bool(_OWN_LATIN.search(t)) or _any(f" {t} ", _OWN_INDIAN)
 
 
@@ -206,7 +212,7 @@ def is_find_request(text: str) -> bool:
     t = _clean(text)[:300]
     if not _has_find(t) or _has_own(t):
         return False
-    if (_has_stranger(t) or _has_people(t)) and (_has_new(t) or _NEAR_ME.search(t) or area_of(text) is not None):
+    if (_has_stranger(t) or _has_people(t)) and (_has_new(t) or _NEAR_ME.search(t) or _any(t, _NEAR_ME_INDIAN) or area_of(text) is not None):
         return True   # a request for people goes to the Lead Finder too, which refuses it politely (it is never a task to call strangers)
     return _has_customer(t) and _has_new(t)
 

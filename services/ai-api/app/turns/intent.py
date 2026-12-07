@@ -298,6 +298,9 @@ def _has_indian_script(text: str) -> bool:
     return any(ord(ch) >= 0x0900 and unicodedata.category(ch).startswith(("L", "M")) for ch in text)
 
 
+_WHO_TO_REACH = re.compile(r"^(?:so |and |ok |okay )?(?:who|whom)\b.{0,20}\b(?:call|ring|phone|contact|message|follow up)\b")
+
+
 def classify(text: str, previous: Kind | None = None, *, find: bool = True) -> Intent:
     """The kind of this turn. `previous` is the kind of the turn before it in the same conversation (None for the first). `find=False`: without rule 0 (a business that has no Lead Finder)."""
     norm = normalise(text)
@@ -307,6 +310,8 @@ def classify(text: str, previous: Kind | None = None, *, find: bool = True) -> I
         return Intent("action", "outreach_verb")
     if is_about_assistant(norm):
         return Intent("general", "about_assistant")
+    if _WHO_TO_REACH.match(norm):   # "Who should I call first?" (a suggested question) is about the owner's own people, never general advice
+        return Intent("business", "records_word")
     strong = _has_business(norm)
     if _is_smalltalk(norm) and not strong:
         return Intent("smalltalk", "greeting_or_feeling")

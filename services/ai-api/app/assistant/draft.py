@@ -24,6 +24,7 @@ from app.agents.llm.routing import as_router
 from app.agents.prompts import escape_value
 from app.agents.register import address
 from app.agents.runtime import NOT_BILLED, input_token_bound
+from app.assistant.db import bound
 from app.assistant.language import Language, detect_language, reply_matches
 from app.assistant.runner import _sha, money_amounts
 from app.auth.deps import Runtime
@@ -183,7 +184,7 @@ def draft_for_lead(
     )
 
     run_id = uuid.uuid4()
-    db = agents.assistant_db(token, run_id)
+    db = bound(agents.assistant_db(token, run_id), tenant_id)
     try:
         enquiries = db.rest_rows(
             "draft_enquiries",

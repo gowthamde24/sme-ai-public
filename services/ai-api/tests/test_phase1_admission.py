@@ -185,15 +185,15 @@ def test_a_read_remembers_the_membership_and_the_terms_check_but_a_write_and_a_s
     try:
         dep = require_tenant_role()
         for _ in range(5):
-            dep(tenant_id=T, request=_request("GET"), principal=principal, runtime=runtime)
+            dep(tenant_id=T, request=_request("GET"), principal=principal, runtime=runtime, record_ids=[])
         assert counter == {"membership": 1, "policy": 1}, "five reads, one lookup of each"
-        dep(tenant_id=T, request=_request("POST"), principal=principal, runtime=runtime)
+        dep(tenant_id=T, request=_request("POST"), principal=principal, runtime=runtime, record_ids=[])
         assert counter == {"membership": 2, "policy": 2}, "a write asks the database"
         strong = require_tenant_role(strong=True)
-        strong(tenant_id=T, request=_request("GET"), principal=Principal(user_id=principal.user_id, token="t", aal="aal2"), runtime=runtime)
+        strong(tenant_id=T, request=_request("GET"), principal=Principal(user_id=principal.user_id, token="t", aal="aal2"), runtime=runtime, record_ids=[])
         assert counter["membership"] == 3, "a second-factor action asks the database"
         other = Principal(user_id=uuid.uuid4(), token="t2")
-        dep(tenant_id=T, request=_request("GET"), principal=other, runtime=runtime)
+        dep(tenant_id=T, request=_request("GET"), principal=other, runtime=runtime, record_ids=[])
         assert counter["membership"] == 4, "another person is another lookup"
     finally:
         lookup_cache.configure(membership_s=0, policy_s=0)
@@ -205,16 +205,16 @@ def test_with_the_memory_off_every_request_asks_and_a_missing_membership_is_neve
     principal = Principal(user_id=uuid.uuid4(), token="t")
     dep = require_tenant_role()
     for _ in range(3):
-        dep(tenant_id=T, request=_request("GET"), principal=principal, runtime=runtime)
+        dep(tenant_id=T, request=_request("GET"), principal=principal, runtime=runtime, record_ids=[])
     assert counter == {"membership": 3, "policy": 3}
     lookup_cache.configure(membership_s=15, policy_s=60)
     try:
         runtime.repository.get_membership = lambda *a: None
         for _ in range(2):
             with pytest.raises(ApiError):
-                dep(tenant_id=T, request=_request("GET"), principal=principal, runtime=runtime)
+                dep(tenant_id=T, request=_request("GET"), principal=principal, runtime=runtime, record_ids=[])
         runtime.repository.get_membership = _runtime(counter).repository.get_membership
-        dep(tenant_id=T, request=_request("GET"), principal=principal, runtime=runtime)   # becomes a member: seen at once
+        dep(tenant_id=T, request=_request("GET"), principal=principal, runtime=runtime, record_ids=[])   # becomes a member: seen at once
     finally:
         lookup_cache.configure(membership_s=0, policy_s=0)
 

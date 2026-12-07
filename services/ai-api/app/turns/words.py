@@ -146,6 +146,33 @@ CANNOT_PLAN: dict[Language, str] = {
     "mr": "आत्ता याचा plan करता आला नाही. कोणाला संपर्क करायचा आणि काय सांगायचं ते एका ओळीत सांगा, मी पुन्हा प्रयत्न करतो.",
 }
 
+DNC_REFUSED: dict[str, dict[Language, str]] = {
+    "call": {
+        "en": "I can't call this number, it is on your Do-Not-Call list. Nothing was dialled.",
+        "te": "ఈ నంబర్‌కి కాల్ చేయలేను, ఇది మీ Do-Not-Call లిస్ట్‌లో ఉంది. ఏ కాల్ వెళ్ళలేదు.",
+        "hi": "इस नंबर पर call नहीं कर सकती, यह आपकी Do-Not-Call list में है। कोई call नहीं गई।",
+        "kn": "ಈ ನಂಬರ್‌ಗೆ call ಮಾಡಲು ಆಗಲ್ಲ, ಇದು ನಿಮ್ಮ Do-Not-Call list ನಲ್ಲಿದೆ. ಯಾವ call ಹೋಗಿಲ್ಲ.",
+    },
+    "message": {
+        "en": "I can't message this number, it is on your Do-Not-Call list. Nothing was sent.",
+        "te": "ఈ నంబర్‌కి మెసేజ్ పంపలేను, ఇది మీ Do-Not-Call లిస్ట్‌లో ఉంది. ఏ మెసేజ్ వెళ్ళలేదు.",
+        "hi": "इस नंबर पर message नहीं भेज सकती, यह आपकी Do-Not-Call list में है। कुछ नहीं भेजा गया।",
+        "kn": "ಈ ನಂಬರ್‌ಗೆ message ಕಳಿಸಲು ಆಗಲ್ಲ, ಇದು ನಿಮ್ಮ Do-Not-Call list ನಲ್ಲಿದೆ. ಯಾವ message ಹೋಗಿಲ್ಲ.",
+    },
+}
+PLAN_FAILED: dict[Language, str] = {   # the request was complete and our side failed: say that, never ask for what was already said
+    "en": "Something went wrong on our side while I was planning that. Nothing was called or sent. Please try again in a minute.",
+    "te": "ప్లాన్ చేస్తుంటే మా వైపు ఏదో సమస్య వచ్చింది. ఏ కాల్, మెసేజ్ వెళ్ళలేదు. ఒక నిమిషం తర్వాత మళ్ళీ అడగండి.",
+    "hi": "plan बनाते समय हमारी तरफ़ कुछ गड़बड़ हुई। कोई call या message नहीं गया। एक मिनट बाद फिर कहिए।",
+    "kn": "plan ಮಾಡುವಾಗ ನಮ್ಮ ಕಡೆ ಏನೋ ತೊಂದರೆ ಆಯ್ತು. ಯಾವ call ಅಥವಾ message ಹೋಗಿಲ್ಲ. ಒಂದು ನಿಮಿಷ ಬಿಟ್ಟು ಮತ್ತೆ ಹೇಳಿ.",
+}
+PLAN_BUSY: dict[Language, str] = {
+    "en": "The AI service is busy right now. Nothing was called or sent. Please try again in a minute.",
+    "te": "ఇప్పుడు AI service బిజీగా ఉంది. ఏ కాల్, మెసేజ్ వెళ్ళలేదు. ఒక నిమిషం తర్వాత మళ్ళీ అడగండి.",
+    "hi": "AI service अभी busy है। कोई call या message नहीं गया। एक मिनट बाद फिर कहिए।",
+    "kn": "AI service ಈಗ busy ಇದೆ. ಯಾವ call ಅಥವಾ message ಹೋಗಿಲ್ಲ. ಒಂದು ನಿಮಿಷ ಬಿಟ್ಟು ಮತ್ತೆ ಹೇಳಿ.",
+}
+
 # the hourly limit of assistant runs (30 per business per hour; 18 Nov 2026): a plain sentence with the time it takes requests again, never "could not make a plan". Drafts for a native reader (te, hi, kn).
 RUN_LIMIT: dict[Language, str] = {
     "en": "You have asked a lot this hour, so I cannot take a new request just now. I can take requests again at {time} (India time).",

@@ -17,6 +17,7 @@ from app.agents.llm.interface import Block, LlmError, LlmRequest, TaskClass, Too
 from app.agents.llm.routing import as_router
 from app.agents.prompts import escape_value
 from app.agents.runtime import NOT_BILLED, input_token_bound
+from app.assistant.db import bound
 from app.errors import ApiError
 from app.lead_sources.mapping import FIELDS, ColumnInfo
 
@@ -79,7 +80,7 @@ class RunColumnMatcher:
             return {}   # no model here: the rules' suggestion stands
         assert isinstance(tenant_id, uuid.UUID)  # noqa: S101
         run_id = uuid.uuid4()
-        db = agents.assistant_db(token, run_id)
+        db = bound(agents.assistant_db(token, run_id), tenant_id)
         try:
             delimiter = secrets.token_hex(8)
             try:
