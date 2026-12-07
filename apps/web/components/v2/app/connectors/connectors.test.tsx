@@ -550,7 +550,7 @@ describe("Google Sheets, the no-script way (only where the API offers it)", () =
       expect(within(box).getByLabelText("Your sheet's address")).toBeInTheDocument();
       const way = card("google_sheets").querySelector('[data-part="connector-script-way"]') as HTMLDetailsElement;
       expect(way.open).toBe(false);
-      expect(within(way).getByText("Use the script way instead")).toBeInTheDocument();
+      expect(within(way).getByText("For a sheet that cannot be shared")).toBeInTheDocument();
     });
   });
   it("saving sends ONLY the sheet's address (no script, no word)", async () => {

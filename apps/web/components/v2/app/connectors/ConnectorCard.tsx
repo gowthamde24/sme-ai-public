@@ -174,8 +174,10 @@ export function ConnectorCard({ card, words, events, actions, readOnly, open: op
               )}
               {conn ? (
                 <>
+                  {inPanel && card.canPull ? <h3 className="m-0 mt-1 text-[17px] font-semibold text-ink">{t("cx.sec.in")}</h3> : null}
                   {card.canPull ? <React.Suspense fallback={null}><PullSwitch card={card} conn={conn} words={words} busy={busy || readOnly} actions={actions} run={run} setConn={setConn} /></React.Suspense> : null}
                   {/* a long card pushed the pull switch far out of sight on a phone: when to send and which field goes where are folded under Advanced (owner, 5 Dec 2026) */}
+                  {inPanel && card.canPull ? <h3 className="m-0 mt-2 text-[17px] font-semibold text-ink">{t("cx.sec.out")}</h3> : null}
                   <details data-part="connector-advanced">
                     <summary className="min-h-11 cursor-pointer py-2.5 text-[15px] font-semibold text-ink">{t("crm.adv.title")}</summary>
                     <div className="mt-1 flex flex-col gap-4">

@@ -50,6 +50,10 @@ export type Tool = {
   more: boolean;
   /** The key of a short phrase after the name that says which JOB this row is, where one tool has two (a sheet leads come in from, a sheet results are saved into); absent otherwise. */
   job?: string;
+  /** a LEAD source's card kind (the panel opens that card or its step screen); absent for every other tool */
+  kind?: CardKind;
+  /** a RESULT tool's connector type (the panel opens that card); absent for every other tool */
+  type?: string;
   /** A result tool that ALSO brings new leads in (it can pull): drawn under "Get leads from" from the same card; null/absent for every other row. */
   pull?: { on: boolean; lastAt: string | null } | null;
   /** True = in the collapsed "More options (for technical users)" fold at the bottom: a tool that connects other systems by an address (a web address for Zapier, Make or your own server; an address to forward e-mails to). */
@@ -107,6 +111,7 @@ export function leadTools(cards: readonly LeadCard[]): Tool[] {
       problemText: state === "needs_attention" ? (c.problem?.message ?? null) : null,
       factKey: `${k.id}.none`,
       ...(k.id === "sheet" ? { job: "sheet.in" } : {}),
+      kind: k.kind,
       steps: step,
       action: state === "connected" ? "change" : state === "needs_attention" ? "reconnect" : "setup",
       href: step ? `/lead-sources/${k.id}` : `/lead-sources?classic=1&card=${k.kind}`,
@@ -153,6 +158,7 @@ export function resultTools(page: ConnectorsPage | null): Tool[] {
         nameKey: c.type === "google_sheets" ? "sheet" : null,
         label: c.type === "google_sheets" ? null : c.label,
         ...(c.type === "google_sheets" ? { job: "sheet.out" } : {}),
+        type: c.type,
         state,
         received7d: null,
         lastAt: c.connection?.lastDeliveredAt ?? null,
@@ -278,6 +284,7 @@ export function pullTools(page: ConnectorsPage | null): Tool[] {
         received7d: null,
         lastAt: pull?.lastAt ?? null,
         pull: state === "connected" ? { on: pull?.on === true, lastAt: pull?.lastAt ?? null } : null,
+        type: c.type,
         reason: reasonOfResult(c),
         problemText: null,
         factKey: "pull.none",

@@ -160081,10 +160081,131 @@
   }
  },
  "crm.shared.script": {
-  "en": "Use the script way instead",
-  "te": "బదులుగా స్క్రిప్ట్ పద్ధతి వాడండి",
-  "hi": "इसके बजाय स्क्रिप्ट वाला तरीका अपनाएँ",
-  "kn": "ಬದಲಿಗೆ ಸ್ಕ್ರಿಪ್ಟ್ ವಿಧಾನ ಬಳಸಿ",
+  "en": "For a sheet that cannot be shared",
+  "te": "షేర్ చేయలేని షీట్ కోసం",
+  "hi": "ऐसी शीट के लिए जिसे शेयर नहीं किया जा सकता",
+  "kn": "ಶೇರ್ ಮಾಡಲಾಗದ ಶೀಟ್‌ಗಾಗಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "cx.grp.crm": {
+  "en": "CRMs and apps",
+  "te": "CRMలు, యాప్‌లు",
+  "hi": "CRM और ऐप",
+  "kn": "CRMಗಳು ಮತ್ತು ಆ್ಯಪ್‌ಗಳು",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "cx.grp.sheets": {
+  "en": "Google Sheets",
+  "te": "Google Sheets",
+  "hi": "Google Sheets",
+  "kn": "Google Sheets",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "cx.grp.sources": {
+  "en": "Lead sources",
+  "te": "లీడ్ సోర్సులు",
+  "hi": "लीड के स्रोत",
+  "kn": "ಲೀಡ್ ಮೂಲಗಳು",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "cx.grp.cal": {
+  "en": "Calendar",
+  "te": "క్యాలెండర్",
+  "hi": "कैलेंडर",
+  "kn": "ಕ್ಯಾಲೆಂಡರ್",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "cx.chip.in": {
+  "en": "Leads in",
+  "te": "లీడ్స్ ఇన్",
+  "hi": "लीड अंदर",
+  "kn": "ಲೀಡ್‌ಗಳು ಒಳಗೆ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "cx.chip.out": {
+  "en": "Results out",
+  "te": "ఫలితాలు బయటకు",
+  "hi": "नतीजे बाहर",
+  "kn": "ಫಲಿತಾಂಶಗಳು ಹೊರಗೆ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "cx.f.pull2.on": {
+  "en": "On · Last read {when}",
+  "te": "ఆన్ · చివరి రీడ్ {when}",
+  "hi": "चालू · आख़िरी बार पढ़ा {when}",
+  "kn": "ಆನ್ · ಕೊನೆಯ ಓದು {when}",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "cx.f.pull2.on.never": {
+  "en": "On · Not read yet",
+  "te": "ఆన్ · ఇంకా రీడ్ చేయలేదు",
+  "hi": "चालू · अभी पढ़ा नहीं",
+  "kn": "ಆನ್ · ಇನ್ನೂ ಓದಿಲ್ಲ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "cx.f.pull2.off": {
+  "en": "Off",
+  "te": "ఆఫ్",
+  "hi": "बंद",
+  "kn": "ಆಫ್",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "cx.sec.in": {
+  "en": "Bring leads in",
+  "te": "లీడ్స్ తీసుకురండి",
+  "hi": "लीड लाएँ",
+  "kn": "ಲೀಡ್‌ಗಳನ್ನು ತನ್ನಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "cx.sec.out": {
+  "en": "Send results",
+  "te": "ఫలితాలు పంపండి",
+  "hi": "नतीजे भेजें",
+  "kn": "ಫಲಿತಾಂಶಗಳನ್ನು ಕಳುಹಿಸಿ",
   "status": {
    "te": "draft",
    "hi": "draft",

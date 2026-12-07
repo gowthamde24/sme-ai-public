@@ -13,7 +13,7 @@ import type { Card as LeadCard } from "@/lib/sources/types";
 
 import { sections, type Group, type Sections } from "./unified";
 
-export type Loaded = { sections: Sections; failed: Group[]; /** the connectors page as the API gave it (the cards of the tools you send results to, which the side panel of the Connect page opens one at a time); null when that family is off or could not be read */ results: ConnectorsPage | null };
+export type Loaded = { sections: Sections; failed: Group[]; /** the connectors page as the API gave it (the cards of the tools you send results to, which the side panel of the Connect page opens one at a time); null when that family is off or could not be read */ results: ConnectorsPage | null; /** the lead-source cards as the API gave them (a lead source that has no step screen of its own opens its card in the side panel); null when that family is off or could not be read */ leads: LeadCard[] | null };
 
 /**
  * Reads the three families the old pages read, in parallel, and maps them to the page's sections. A family whose own switch is off (null, a 404) is simply not there; a family that could not be read is named in `failed`
@@ -77,5 +77,5 @@ export async function loadSections(token: string, tenantId: string): Promise<Loa
     }
   };
   const [l, r, c, g, w] = await Promise.all([leads(), results(), calendars(), google(), webhooks()]);
-  return { sections: sections({ leads: l, results: r, calendars: c, google: g, webhooks: w }), failed, results: r };
+  return { sections: sections({ leads: l, results: r, calendars: c, google: g, webhooks: w }), failed, results: r, leads: l };
 }
