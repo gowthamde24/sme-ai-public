@@ -1,6 +1,6 @@
 import { redirect } from "next/navigation";
 
-import { LazyFacebookSteps, LazyFormSteps, LazySheetSteps, LazyWhatsAppSteps } from "@/components/v2/app/connect/LazySteps";
+import { LazyConnectWhatsapp, LazyFacebookSteps, LazyFormSteps, LazySheetSteps } from "@/components/v2/app/connect/LazySteps";
 import { wordsFor } from "@/i18n/app-words";
 import type { Lang } from "@/i18n/lang";
 import { ApiAuthError } from "@/lib/api/client";
@@ -12,6 +12,7 @@ import { jobsScreens } from "@/lib/screens/flag";
 import { cardsMode, sourcesApiFor } from "@/lib/sources/server";
 
 import { createSheetLinkAction, importLeadsAction, previewLeadsAction, readLeadsAction, sheetLinkAction, sheetLinksAction } from "./import-actions";
+import { whatsappContent } from "./whatsapp-content";
 
 export type StepTool = (typeof STEP_TOOLS)[number];
 /**
@@ -67,9 +68,8 @@ export async function stepContent({ tenantId, tool, token, role, lang, meta }: {
     body = <LazyFacebookSteps words={words} endpoint={endpoint} connected={card.status === "connected"} consentTick={consentTick} returned={returned} />;
     aside = ["cx.fb.aside1", "cx.fb.aside2"];
   } else {
-    const card = await cardOf("whatsapp");
-    if (!card || !card.available) return null;
-    body = <LazyWhatsAppSteps words={words} base={base} />;
+    // the number's own setup (it used to be a step that sent the person to Integrations); there for Owner and Admin whether or not WhatsApp is a lead source here
+    body = <div className="flex flex-col gap-5">{await whatsappContent({ tenantId, token, role, lang, Form: LazyConnectWhatsapp })}</div>;
     aside = ["cx.wa.aside1"];
   }
   const sub = words[`cx.${ { sheet: "sheet", form: "form", facebook: "fb", whatsapp: "wa" }[tool as (typeof STEP_TOOLS)[number]] }.sub`] ?? "";

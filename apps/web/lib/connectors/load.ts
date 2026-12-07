@@ -77,5 +77,5 @@ export async function loadSections(token: string, tenantId: string): Promise<Loa
     }
   };
   const [l, r, c, g, w] = await Promise.all([leads(), results(), calendars(), google(), webhooks()]);
-  return { sections: sections({ leads: l, results: r, calendars: c, google: g, webhooks: w }), failed, results: r, leads: l };
+  return { sections: sections({ leads: l, results: r, calendars: c, google: g, webhooks: w, whatsappSetup: true }), failed, results: r, leads: l };
 }
