@@ -84,6 +84,180 @@
         "title": "ActivityPage",
         "type": "object"
       },
+      "BulkCounts": {
+        "properties": {
+          "created": {
+            "title": "Created",
+            "type": "integer"
+          },
+          "duplicate": {
+            "title": "Duplicate",
+            "type": "integer"
+          },
+          "refused": {
+            "title": "Refused",
+            "type": "integer"
+          },
+          "replayed": {
+            "title": "Replayed",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "created",
+          "replayed",
+          "duplicate",
+          "refused"
+        ],
+        "title": "BulkCounts",
+        "type": "object"
+      },
+      "BulkError": {
+        "properties": {
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "fields": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Fields"
+          },
+          "message": {
+            "title": "Message",
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "message"
+        ],
+        "title": "BulkError",
+        "type": "object"
+      },
+      "BulkIn": {
+        "additionalProperties": false,
+        "examples": [
+          {
+            "leads": [
+              {
+                "consent": {
+                  "given": true,
+                  "text": "I agree to be called"
+                },
+                "name": "Ravi Kumar",
+                "phone": "+919800000001",
+                "source_ref": "a-1"
+              }
+            ]
+          }
+        ],
+        "properties": {
+          "leads": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "maxItems": 100,
+            "minItems": 1,
+            "title": "Leads",
+            "type": "array"
+          }
+        },
+        "required": [
+          "leads"
+        ],
+        "title": "BulkIn",
+        "type": "object"
+      },
+      "BulkOut": {
+        "properties": {
+          "counts": {
+            "$ref": "#/components/schemas/BulkCounts"
+          },
+          "results": {
+            "items": {
+              "$ref": "#/components/schemas/BulkResult"
+            },
+            "title": "Results",
+            "type": "array"
+          }
+        },
+        "required": [
+          "results",
+          "counts"
+        ],
+        "title": "BulkOut",
+        "type": "object"
+      },
+      "BulkResult": {
+        "properties": {
+          "error": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/BulkError"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "index": {
+            "title": "Index",
+            "type": "integer"
+          },
+          "lead": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LeadOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "source_ref": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Ref"
+          },
+          "status": {
+            "enum": [
+              "created",
+              "replayed",
+              "duplicate",
+              "refused"
+            ],
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "index",
+          "source_ref",
+          "status",
+          "lead",
+          "error"
+        ],
+        "title": "BulkResult",
+        "type": "object"
+      },
       "CallIn": {
         "additionalProperties": false,
         "examples": [
@@ -2340,6 +2514,116 @@
           }
         ],
         "summary": "Create a lead (idempotent)",
+        "tags": [
+          "developer-api"
+        ]
+      }
+    },
+    "/api/v1/leads/bulk": {
+      "post": {
+        "description": "Needs: leads:write.",
+        "operationId": "createLeadsBulk",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "leads": [
+                  {
+                    "consent": {
+                      "given": true,
+                      "text": "I agree to be called"
+                    },
+                    "name": "Ravi Kumar",
+                    "phone": "+919800000001",
+                    "source_ref": "a-1"
+                  }
+                ]
+              },
+              "schema": {
+                "$ref": "#/components/schemas/BulkIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BulkOut"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "A bad Idempotency-Key, cursor or parameter."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "invalid_key: the key is missing, unknown, rotated or revoked."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "missing_scope or ip_not_allowed."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "not_found: no such object in this workspace."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "The body or a gate refused it (the code says which)."
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "rate_limited or too_many_calls: wait Retry-After seconds."
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Create up to 100 leads in one request (each idempotent by its source_ref)",
         "tags": [
           "developer-api"
         ]

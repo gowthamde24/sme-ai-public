@@ -7,7 +7,7 @@ from typing import Annotated, Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints
 
-from app.developer_api.routes import LeadIn
+from app.developer_api.routes import BulkIn, LeadIn
 
 Text = Annotated[str, StringConstraints(strip_whitespace=True)]
 Language = Literal["en", "te", "hi", "kn", "ta", "ml", "mr"]
@@ -71,6 +71,32 @@ class LeadOut(BaseModel):
     created_at: str
     updated_at: str
     calls: list[str]
+
+
+class BulkError(BaseModel):
+    code: str
+    message: str
+    fields: list[str] | None = None
+
+
+class BulkResult(BaseModel):
+    index: int
+    source_ref: str | None
+    status: Literal["created", "replayed", "duplicate", "refused"]
+    lead: LeadOut | None
+    error: BulkError | None
+
+
+class BulkCounts(BaseModel):
+    created: int
+    replayed: int
+    duplicate: int
+    refused: int
+
+
+class BulkOut(BaseModel):
+    results: list[BulkResult]
+    counts: BulkCounts
 
 
 class LeadPage(BaseModel):
@@ -213,10 +239,11 @@ class ActivityPage(BaseModel):
 
 
 # (method, path) -> the request model; (method, path, status) -> the answer model (the document is generated from these and the routes)
-REQUESTS: dict[tuple[str, str], type[BaseModel]] = {("POST", "/api/v1/leads"): LeadIn, ("POST", "/api/v1/calls"): CallIn, ("POST", "/api/v1/campaigns"): CampaignIn}
+REQUESTS: dict[tuple[str, str], type[BaseModel]] = {("POST", "/api/v1/leads"): LeadIn, ("POST", "/api/v1/leads/bulk"): BulkIn, ("POST", "/api/v1/calls"): CallIn, ("POST", "/api/v1/campaigns"): CampaignIn}
 RESPONSES: dict[tuple[str, str, str], type[BaseModel] | tuple[type[BaseModel], ...]] = {
     ("GET", "/api/v1/me", "200"): MeOut,
     ("POST", "/api/v1/leads", "201"): LeadOut, ("POST", "/api/v1/leads", "200"): LeadOut, ("GET", "/api/v1/leads", "200"): LeadPage, ("GET", "/api/v1/leads/{lead_id}", "200"): LeadOut,
+    ("POST", "/api/v1/leads/bulk", "200"): BulkOut,
     ("POST", "/api/v1/calls", "201"): CallOut, ("POST", "/api/v1/calls", "200"): (DryRunOut, CallOut), ("GET", "/api/v1/calls", "200"): CallPage, ("GET", "/api/v1/calls/{call_id}", "200"): CallOut,
     ("POST", "/api/v1/campaigns", "201"): CampaignCreated, ("POST", "/api/v1/campaigns", "200"): CampaignCreated, ("GET", "/api/v1/campaigns", "200"): CampaignPage,
     ("GET", "/api/v1/campaigns/{campaign_id}", "200"): CampaignOut,

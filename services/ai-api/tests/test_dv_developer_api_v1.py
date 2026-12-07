@@ -418,7 +418,7 @@ def test_the_openapi_document_and_the_postman_collection_are_current_and_complet
     assert out.returncode == 0, out.stdout + out.stderr
     spec = json.loads((ROOT / "docs/contracts/developer-api.openapi.json").read_text())
     ops = {(m.upper(), p) for p, item in spec["paths"].items() for m in item}
-    assert ops == {("GET", "/api/v1/me"), ("POST", "/api/v1/leads"), ("GET", "/api/v1/leads"), ("GET", "/api/v1/leads/{lead_id}"), ("POST", "/api/v1/calls"), ("GET", "/api/v1/calls"),
+    assert ops == {("GET", "/api/v1/me"), ("POST", "/api/v1/leads"), ("POST", "/api/v1/leads/bulk"), ("GET", "/api/v1/leads"), ("GET", "/api/v1/leads/{lead_id}"), ("POST", "/api/v1/calls"), ("GET", "/api/v1/calls"),
                    ("GET", "/api/v1/calls/{call_id}"), ("POST", "/api/v1/campaigns"), ("GET", "/api/v1/campaigns"), ("GET", "/api/v1/campaigns/{campaign_id}"), ("GET", "/api/v1/usage"),
                    ("GET", "/api/v1/activity")}
     assert spec["components"]["securitySchemes"]["bearerAuth"]["scheme"] == "bearer"
@@ -427,7 +427,7 @@ def test_the_openapi_document_and_the_postman_collection_are_current_and_complet
             assert op["operationId"] and "401" in op["responses"] and "429" in op["responses"]
     post = json.loads((ROOT / "docs/contracts/developer-api.postman_collection.json").read_text())
     names = [i["name"] for i in post["item"]]
-    assert len(names) == 12 and post["info"]["schema"].endswith("v2.1.0/collection.json")
+    assert len(names) == 13 and post["info"]["schema"].endswith("v2.1.0/collection.json")
     assert {v["key"] for v in post["variable"]} == {"base_url", "api_key"} and not K.looks_like_key(next((w for w in json.dumps(post).replace('"', " ").split() if w.startswith("sk_test_")), None))
     create = next(i for i in post["item"] if i["request"]["method"] == "POST" and i["request"]["url"]["path"][-1] == "calls")
     assert any(h["key"] == "Idempotency-Key" for h in create["request"]["header"]) and json.loads(create["request"]["body"]["raw"])["dry_run"] is True

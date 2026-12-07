@@ -32,6 +32,8 @@ class FakeDeveloperRepo:
         self.leads: list[dict[str, Any]] = []
         self.minute: dict[str, int] = {}
         self.calls: list[str | None] = []
+        self.bulk_cap = 200
+        self.bulk_used: dict[str, int] = {}
 
     @staticmethod
     def _manager(token: str) -> None:
@@ -66,6 +68,18 @@ class FakeDeveloperRepo:
 
     def live_lead_create(self, worker: str, key_hash: str, idem_key: str, body_sha: str, lead: dict[str, Any]) -> dict[str, Any]:
         raise NotImplementedError
+
+    def bulk_reserve(self, worker: str, key_hash: str, n: int) -> dict[str, Any]:
+        k = self.keys.get(key_hash)
+        if k is None or k["revoked_at"]:
+            return {"ok": False, "code": "invalid_key"}
+        if not 1 <= n <= min(100, self.bulk_cap):
+            return {"ok": False, "code": "bulk_too_large", "limit": min(100, self.bulk_cap)}
+        used = self.bulk_used.get(k["id"], 0)
+        if used + n > self.bulk_cap:
+            return {"ok": False, "code": "rate_limited", "retry_after": 23}
+        self.bulk_used[k["id"]] = used + n
+        return {"ok": True, "items_left": self.bulk_cap - used - n}
 
     def live_lead_get(self, worker: str, key_hash: str, lead_id: uuid.UUID) -> dict[str, Any] | None:
         raise NotImplementedError

@@ -39,6 +39,7 @@ export const API_ERROR_CODES = [
   "being_sent",
   "billing_state_required",
   "billing_unavailable",
+  "bulk_too_large",
   "business_profile_unavailable",
   "business_type_unavailable",
   "busy",

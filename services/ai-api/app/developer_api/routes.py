@@ -316,6 +316,17 @@ async def create_lead(request: Request, response: Response, runtime: RuntimeDep,
     idem = (idempotency_key or "").strip()
     if not 1 <= len(idem) <= 100 or not idem.isprintable():
         raise _refused(400, "idempotency_key_required", "Send an Idempotency-Key header (1 to 100 characters), the same one when you retry.")
+    status, lead = await _test_item(runtime, caller, body, idem)
+    headers = {k: v for k, v in response.headers.items() if k.lower().startswith(("x-ratelimit", "stack19"))}
+    if status == "replayed":
+        return JSONResponse(_lead_out(lead or {}), status_code=200, headers={**headers, "Idempotent-Replayed": "true"})
+    if status == "duplicate":
+        return JSONResponse(_lead_out(lead or {}, duplicate=True), status_code=200, headers=headers)
+    return JSONResponse(_lead_out(lead or {}), status_code=201, headers=headers)
+
+
+async def _test_item(runtime: Runtime, caller: Caller, body: dict[str, Any], idem: str) -> tuple[str, dict[str, Any] | None]:
+    """One lead into the SANDBOX (a test key). (created | replayed | duplicate, the lead) or an ApiError. Shared by POST /leads and POST /leads/bulk."""
     try:
         lead = LeadIn.model_validate(body)
     except ValidationError as exc:
@@ -337,16 +348,16 @@ async def create_lead(request: Request, response: Response, runtime: RuntimeDep,
     status = got.get("status")
     if status == "conflict":
         raise _refused(409, "idempotency_conflict", "This Idempotency-Key was used with a different body. Use a new key for a new lead.")
-    headers = {k: v for k, v in response.headers.items() if k.lower().startswith(("x-ratelimit", "stack19"))}
-    if status == "replayed":
-        return JSONResponse(_lead_out(got["lead"]), status_code=200, headers={**headers, "Idempotent-Replayed": "true"})
-    if status == "duplicate":
-        return JSONResponse(_lead_out(got["lead"], duplicate=True), status_code=200, headers=headers)
-    return JSONResponse(_lead_out(got["lead"]), status_code=201, headers=headers)
+    if status in ("replayed", "duplicate"):
+        return str(status), got["lead"]
+    return "created", got["lead"]
 
 
-async def _live_log(service: Any, caller: Caller, action: str, gate: str, lead: LiveLeadIn | None) -> None:
-    """The processing log of live keys: what happened, never the lead's data (a keyed hash of the number, the consent text version). It is a side note: a failure never changes the answer."""
+async def _live_log(service: Any, caller: Caller, action: str, gate: str, lead: LiveLeadIn | None, bulk: bool = False) -> None:
+    """The processing log of live keys: what happened, never the lead's data (a keyed hash of the number, the consent text version). It is a side note: a failure never changes the answer.
+    A refusal inside a bulk request is logged with a `bulk_` word (the database does not count those towards the 30-a-minute suspension: a bad batch is one mistake)."""
+    if bulk and action == "lead_refused":
+        gate = ("bulk_" + gate)[:40]
     try:
         await asyncio.to_thread(service.repo.live_log_add, caller.worker, caller.key_hash, action, gate, lead.consent.text_version if lead and lead.consent else None, number_hash(service.hash_key, lead.phone if lead else None))
     except Exception:   # noqa: BLE001
@@ -355,19 +366,33 @@ async def _live_log(service: Any, caller: Caller, action: str, gate: str, lead: 
 
 async def _live_lead(response: Response, runtime: Runtime, caller: Caller, body: dict[str, Any], idempotency_key: str | None) -> Any:
     live_mode = {"Stack19-Mode": "live"}
-    service = _service(runtime)
     idem = (idempotency_key or "").strip()
     if not 1 <= len(idem) <= 100 or not idem.isprintable():
         raise ApiError(400, "idempotency_key_required", "Send an Idempotency-Key header (1 to 100 characters), the same one when you retry.", headers=live_mode)
+    status, out = await _live_item(runtime, caller, body, idem)
+    headers = {k: v for k, v in response.headers.items() if k.lower().startswith(("x-ratelimit", "stack19"))}
+    if status == "duplicate" and out is None:   # a double submit whose lead could not be shown: stored once, said plainly
+        return JSONResponse({"duplicate": True, "mode": "live"}, status_code=200, headers=headers)
+    if status == "replayed":
+        return JSONResponse(_lead_out(out or {}), status_code=200, headers={**headers, "Idempotent-Replayed": "true"})
+    if status == "duplicate":
+        return JSONResponse(_lead_out(out or {}, duplicate=True), status_code=200, headers=headers)
+    return JSONResponse(_lead_out(out or {}), status_code=201, headers=headers)
+
+
+async def _live_item(runtime: Runtime, caller: Caller, body: dict[str, Any], idem: str, bulk: bool = False) -> tuple[str, dict[str, Any] | None]:
+    """One REAL lead through the live intake. (created | replayed | duplicate, the lead or None) or an ApiError. Shared by POST /leads and POST /leads/bulk (bulk: refusals are logged with a `bulk_` word)."""
+    live_mode = {"Stack19-Mode": "live"}
+    service = _service(runtime)
     banned = sensitive_fields(body)
     if banned:
-        await _live_log(service, caller, "lead_refused", "sensitive_field", None)
+        await _live_log(service, caller, "lead_refused", "sensitive_field", None, bulk)
         raise ApiError(422, "sensitive_field_refused", "We do not accept health details, ID or card numbers, dates of birth or children's details. Remove: " + ", ".join(banned) + ".", headers=live_mode, extra={"fields": banned})
     try:
         lead = LiveLeadIn.model_validate(body)
     except ValidationError as exc:
         fields = sorted({".".join(str(p) for p in e["loc"]) for e in exc.errors()})[:10]
-        await _live_log(service, caller, "lead_refused", "invalid", None)
+        await _live_log(service, caller, "lead_refused", "invalid", None, bulk)
         raise ApiError(422, "invalid_lead", "Some fields are missing or not valid: " + ", ".join(fields or ["phone", "email"]) + ".", headers=live_mode, extra={"fields": fields or ["phone", "email"]}) from None
     data = lead.model_dump(mode="json", exclude_none=True)
     try:
@@ -377,7 +402,7 @@ async def _live_lead(response: Response, runtime: Runtime, caller: Caller, body:
     except UpstreamError:   # the data layer is unreachable: nothing was stored, so a retry with the same Idempotency-Key is safe
         raise ApiError(503, "live_leads_unavailable", "Adding leads with a live key is not available right now. Try again in a minute.", headers=live_mode, retry_after=60) from None
     except InvalidValueError:
-        await _live_log(service, caller, "lead_refused", "invalid", lead)
+        await _live_log(service, caller, "lead_refused", "invalid", lead, bulk)
         raise ApiError(422, "invalid_lead", "Some fields are not valid: check the times (not in the future) and the consent details.", headers=live_mode) from None
     status = got.get("status")
     if status == "not_available":
@@ -385,21 +410,85 @@ async def _live_lead(response: Response, runtime: Runtime, caller: Caller, body:
     if status == "conflict":
         raise ApiError(409, "idempotency_conflict", "This Idempotency-Key was used with a different body. Use a new key for a new lead.", headers=live_mode)
     if status == "blocked":
-        await _live_log(service, caller, "lead_refused", "workspace_not_ready", lead)
+        await _live_log(service, caller, "lead_refused", "workspace_not_ready", lead, bulk)
         raise ApiError(409, "workspace_not_ready", "This workspace cannot take real leads yet.", headers=live_mode)
-    if status == "duplicate" and not got.get("lead"):   # a double submit whose lead could not be shown: stored once, said plainly
-        return JSONResponse({"duplicate": True, "mode": "live"}, status_code=200, headers={k: v for k, v in response.headers.items() if k.lower().startswith(("x-ratelimit", "stack19"))})
+    if status == "duplicate" and not got.get("lead"):
+        return "duplicate", None
     if status == "invalid" or not got.get("lead"):
-        await _live_log(service, caller, "lead_refused", "invalid", lead)
+        await _live_log(service, caller, "lead_refused", "invalid", lead, bulk)
         raise ApiError(422, "invalid_lead", "This lead could not be stored: check the phone number or e-mail address.", headers=live_mode)
     out = got["lead"]
-    headers = {k: v for k, v in response.headers.items() if k.lower().startswith(("x-ratelimit", "stack19"))}
     if status == "replayed":
-        return JSONResponse(_lead_out(out), status_code=200, headers={**headers, "Idempotent-Replayed": "true"})
+        return "replayed", out
     await _live_log(service, caller, "lead_received" if out.get("callable") else "lead_not_callable", str(out.get("callable_reason") or "ok"), lead)
-    if status == "duplicate":
-        return JSONResponse(_lead_out(out, duplicate=True), status_code=200, headers=headers)
-    return JSONResponse(_lead_out(out), status_code=201, headers=headers)
+    return ("duplicate" if status == "duplicate" else "created"), out
+
+
+# ---------------------------------------------------------------------------------------------------------------- bulk
+BULK_MAX = 100
+BULK_REF_MAX = 90   # "bulk:" + the reference must fit the 100 characters of an idempotency key
+
+
+class BulkIn(BaseModel):
+    model_config = ConfigDict(extra="forbid", json_schema_extra={"examples": [{"leads": [{"source_ref": "a-1", "name": "Ravi Kumar", "phone": "+919800000001", "consent": {"given": True, "text": "I agree to be called"}}]}]})
+    leads: Annotated[list[dict[str, Any]], Field(min_length=1, max_length=BULK_MAX)]
+
+
+def _item_error(exc: ApiError) -> dict[str, Any]:
+    extra = getattr(exc, "extra", None) or {}
+    out: dict[str, Any] = {"code": exc.code, "message": exc.message}
+    if exc.code == "idempotency_conflict":
+        out["message"] = "This source_ref was used before with different lead details. Use a new source_ref for a new lead."
+    if isinstance(extra, dict) and extra.get("fields"):
+        out["fields"] = list(extra["fields"])
+    return out
+
+
+@api_router.post("/leads/bulk", operation_id="createLeadsBulk", summary="Create up to 100 leads in one request (each idempotent by its source_ref)")
+async def create_leads_bulk(request: Request, response: Response, runtime: RuntimeDep, body: BulkIn) -> Any:
+    """Up to 100 leads. Every item is stored (or refused) exactly as `POST /leads` would, with the idempotency key `bulk:<source_ref>`: send the same batch again and what is stored comes back `replayed`.
+    The budget (items a minute, per key) is taken for the WHOLE batch before anything is stored: 429 with Retry-After and nothing stored, or 422 bulk_too_large when the batch can never fit."""
+    caller = await asyncio.to_thread(_authorize, request, response, runtime, "leads:write")
+    service = _service(runtime)
+    mode_header = {"Stack19-Mode": caller.mode}
+    reserved = await asyncio.to_thread(service.repo.bulk_reserve, caller.worker, caller.key_hash, len(body.leads))
+    if not reserved.get("ok"):
+        code = str(reserved.get("code") or "invalid_key")
+        if code == "rate_limited":
+            raise ApiError(429, "rate_limited", "More leads a minute than this key may send in bulk. Wait and send the same batch again.", headers=mode_header, retry_after=int(reserved.get("retry_after") or 60))
+        if code == "bulk_too_large":
+            raise ApiError(422, "bulk_too_large", "A bulk request holds 1 to 100 leads, and no more than this key may send in a minute.", headers=mode_header, extra={"limit": int(reserved.get("limit") or BULK_MAX)})
+        if code == "live_suspended":
+            raise ApiError(403, "live_suspended", "Live access for this workspace is paused. Contact the business that gave you this key.", headers=mode_header)
+        if code in ("live_not_available", "live_not_enabled"):
+            raise ApiError(422, "live_not_available", "Live keys are not available for this workspace.", headers=mode_header)
+        raise ApiError(401, "invalid_key", "This key is not valid (unknown, rotated or revoked).", headers={**mode_header, "WWW-Authenticate": "Bearer"})
+    results: list[dict[str, Any]] = []
+    seen: set[str] = set()
+    for index, item in enumerate(body.leads):
+        ref = item.get("source_ref")
+        row: dict[str, Any] = {"index": index, "source_ref": ref if isinstance(ref, str) else None, "status": "refused", "lead": None, "error": None}
+        if not isinstance(ref, str) or not 1 <= len(ref) <= BULK_REF_MAX or not ref.isprintable():
+            row["error"] = {"code": "invalid_lead", "message": f"Every lead needs a source_ref of 1 to {BULK_REF_MAX} characters: it is the key that makes a resend safe.", "fields": ["source_ref"]}
+        elif ref in seen:
+            row["error"] = {"code": "invalid_lead", "message": "This source_ref is used twice in the batch.", "fields": ["source_ref"]}
+        else:
+            seen.add(ref)
+            idem = "bulk:" + ref
+            try:
+                if caller.mode == "live":
+                    status, lead = await _live_item(runtime, caller, item, idem, bulk=True)
+                else:
+                    status, lead = await _test_item(runtime, caller, {k: v for k, v in item.items() if k != "source_ref"}, idem)   # the sandbox lead has no source_ref of its own: here it is only the batch's key
+                row.update(status=status, lead=_lead_out(lead, duplicate=status == "duplicate") if lead else None)
+            except ApiError as exc:
+                if exc.status_code in (401, 403) or exc.code == "live_not_available":   # the key itself stopped working: the whole request fails
+                    raise
+                row["error"] = _item_error(exc)
+        results.append(row)
+    counts = {w: sum(1 for r in results if r["status"] == w) for w in ("created", "replayed", "duplicate", "refused")}
+    headers = {k: v for k, v in response.headers.items() if k.lower().startswith(("x-ratelimit", "stack19"))}
+    return JSONResponse({"results": results, "counts": counts}, status_code=200, headers=headers)
 
 
 @api_router.get("/leads/{lead_id}", operation_id="getLead", summary="Get one lead")

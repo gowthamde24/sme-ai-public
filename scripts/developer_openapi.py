@@ -27,7 +27,7 @@ from app.developer_api.schemas import REQUESTS, RESPONSES, ErrorOut  # noqa: E40
 OPENAPI = ROOT / "docs/contracts/developer-api.openapi.json"
 POSTMAN = ROOT / "docs/contracts/developer-api.postman_collection.json"
 SCOPE = {
-    ("POST", "/api/v1/leads"): "leads:write", ("GET", "/api/v1/leads"): "leads:read", ("GET", "/api/v1/leads/{lead_id}"): "leads:read",
+    ("POST", "/api/v1/leads"): "leads:write", ("POST", "/api/v1/leads/bulk"): "leads:write", ("GET", "/api/v1/leads"): "leads:read", ("GET", "/api/v1/leads/{lead_id}"): "leads:read",
     ("POST", "/api/v1/calls"): "calls:write", ("GET", "/api/v1/calls"): "calls:read", ("GET", "/api/v1/calls/{call_id}"): "calls:read",
     ("POST", "/api/v1/campaigns"): "campaigns:write", ("GET", "/api/v1/campaigns"): "campaigns:read", ("GET", "/api/v1/campaigns/{campaign_id}"): "campaigns:read",
     ("GET", "/api/v1/usage"): "usage:read", ("GET", "/api/v1/activity"): "usage:read", ("GET", "/api/v1/me"): "any live key",

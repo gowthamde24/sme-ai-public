@@ -21,6 +21,15 @@ Answer `201` with the lead: `id`, `mode`, `status`, `outcome`, `next_step` (`cal
 curl -s "$BASE_URL/api/v1/leads?limit=50" -H "Authorization: Bearer $API_KEY"
 ```
 
+**`POST /leads/bulk`** (`leads:write`): up to **100 leads** in one request: `{"leads": [ ... ]}`. Each lead takes the same fields as `POST /leads` plus a required `source_ref` (1 to 90 characters, your own id for that lead). No `Idempotency-Key` header: `source_ref` is the key, so sending the same batch again is safe and stored leads come back as `replayed`.
+
+The answer is `200` with one result per lead, in your order: `{"results": [{"index": 0, "source_ref": "a-1", "status": "created", "lead": {...}, "error": null}], "counts": {"created": 1, "replayed": 0, "duplicate": 0, "refused": 0}}`. `status` is `created`, `replayed`, `duplicate` or `refused`; a refused lead has the same `error.code` as `POST /leads` would answer and does not stop the others. See [rate limits](rate-limits.md) for how many leads a minute a key may send.
+
+```bash
+curl -s -X POST $BASE_URL/api/v1/leads/bulk -H "Authorization: Bearer $API_KEY" -H "Content-Type: application/json" \
+  -d '{"leads":[{"source_ref":"a-1","name":"Ravi Kumar","phone":"+919800000001","consent":{"given":true,"text":"I agree to be called"}}]}'
+```
+
 ## Calls
 **`POST /calls`** (`calls:write`, `Idempotency-Key` required): `{"lead_id": "<id>", "dry_run": false}`. In test mode the call is **simulated**: nobody is dialled. The workspace's own gates apply in this order: the lead is yours, it has a number, consent is on file, not on the do-not-disturb list, the wallet covers a call, capacity (at most 10 open calls and 10 calls a minute). Calling hours (Monday to Saturday, 10:00 to 19:00 India time) never refuse: outside them the call is queued for the next opening.
 ```

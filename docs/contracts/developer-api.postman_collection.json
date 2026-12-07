@@ -95,6 +95,48 @@
       }
     },
     {
+      "name": "Create up to 100 leads in one request (each idempotent by its source_ref)",
+      "request": {
+        "body": {
+          "mode": "raw",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          },
+          "raw": "{\n  \"leads\": [\n    {\n      \"consent\": {\n        \"given\": true,\n        \"text\": \"I agree to be called\"\n      },\n      \"name\": \"Ravi Kumar\",\n      \"phone\": \"+919800000001\",\n      \"source_ref\": \"a-1\"\n    }\n  ]\n}"
+        },
+        "description": "Needs: leads:write.",
+        "header": [
+          {
+            "key": "Authorization",
+            "type": "text",
+            "value": "Bearer {{api_key}}"
+          },
+          {
+            "key": "Content-Type",
+            "type": "text",
+            "value": "application/json"
+          }
+        ],
+        "method": "POST",
+        "url": {
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "api",
+            "v1",
+            "leads",
+            "bulk"
+          ],
+          "query": [],
+          "raw": "{{base_url}}/api/v1/leads/bulk",
+          "variable": []
+        }
+      }
+    },
+    {
       "name": "Get one lead",
       "request": {
         "description": "Needs: leads:read.",

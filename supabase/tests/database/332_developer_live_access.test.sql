@@ -3,6 +3,8 @@ begin;
 select no_plan();
 select tests.seed_two_tenants();
 select app.operator_register_scheduler('x5@test.local');
+-- a shared database (staging) may have the live switch ON for real use: this test starts from the factory state (rolled back with the rest)
+select app.operator_developer_live_set(false);
 
 create function pg_temp.q(p_user text, p_sql text, p_aal text default 'aal2') returns text language plpgsql as $$
 begin

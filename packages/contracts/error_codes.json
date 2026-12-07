@@ -492,6 +492,20 @@
       "extras": []
     },
     {
+      "code": "bulk_too_large",
+      "statuses": [
+        422
+      ],
+      "areas": [
+        "developer_api"
+      ],
+      "default_message": "A bulk request holds 1 to 100 leads, and no more than this key may send in a minute.",
+      "wait": false,
+      "extras": [
+        "limit"
+      ]
+    },
+    {
       "code": "business_profile_unavailable",
       "statuses": [
         503

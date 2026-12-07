@@ -12,7 +12,7 @@ Every refusal has one body: `{"error": {"code", "message", "retry_after", "reque
 - Extras are optional and differ by code. The common ones: `reason` (a closed word), `until` (a time), `fields` (the NAMES of the refused fields). Some codes carry others (the Extras column lists the keys per code). They do not repeat what the person submitted. **A client must treat every extra field as optional and ignore one it does not know.**
 - A code the web does not know yet: show `message` (the server's English sentence) or the generic "Something went wrong", plus `request_id`.
 
-## Codes (591)
+## Codes (592)
 
 | Code | Status | Area | Wait | Extras | Sentence the server sends today |
 |---|---|---|---|---|---|
@@ -55,6 +55,7 @@ Every refusal has one body: `{"error": {"code", "message", "retry_after", "reque
 | `being_sent` | 409 | outbox |  |  | This message is being handed over right now. Look again in a minute. |
 | `billing_state_required` | 409 | businessprofile |  |  | Before you pay, choose your state in Business billing details (or add your GSTIN). It decides the GST on your invoice. |
 | `billing_unavailable` | 503 | admin, billing, credits, main, pricing |  |  | Payments are not set up here. |
+| `bulk_too_large` | 422 | developer_api |  | limit | A bulk request holds 1 to 100 leads, and no more than this key may send in a minute. |
 | `business_profile_unavailable` | 503 | businessprofile |  |  | The business profile is not available right now. |
 | `business_type_unavailable` | 422 | main |  |  | That kind of business is not available yet. Choose one of the kinds on the sign-up page. |
 | `busy` | 503 | dpdp, errors, hardening |  |  | The service is busy. Try again in a moment. |

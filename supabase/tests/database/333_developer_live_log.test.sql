@@ -39,7 +39,7 @@ insert into integrations.developer_live_log (tenant_id, key_id, at, action, purp
 insert into integrations.developer_live_refusals (key_id, minute, n) select id, now() - interval '41 days', 3 from public.developer_api_keys where key_hash = pg_temp.h('live1');
 insert into integrations.developer_live_refusals (key_id, minute, n) select id, now() - interval '1 day', 3 from public.developer_api_keys where key_hash = pg_temp.h('live1');
 select is(pg_temp.q('x5', $q$select public.scheduler_developer_live_purge()::text$q$)::jsonb, '{"live_log": 1, "refusals": 1}'::jsonb, 'C1 the purge removes what is past 12 months and past 40 days');
-select is((select count(*) from integrations.developer_live_log), 3::bigint, 'C2 the 11-month entry and today''s stay');
+select is((select count(*) from integrations.developer_live_log where tenant_id in (tests.tid('a'), tests.tid('b'))), 3::bigint, 'C2 the 11-month entry and today''s stay');
 select ok(pg_temp.q('a_owner', $q$select public.scheduler_developer_live_purge()::text$q$) like 'ERR:%', 'C3 a person cannot run the purge');
 select * from finish();
 rollback;
