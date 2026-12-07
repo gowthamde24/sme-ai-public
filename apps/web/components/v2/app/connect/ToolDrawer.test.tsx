@@ -16,7 +16,7 @@ afterEach(() => {
   document.body.style.overflow = "";
 });
 const words = Object.fromEntries(Object.entries(appDict("en") as Record<string, string>).filter(([k]) => /^(crm|cx\.drawer|apierr)\./.test(k)));
-const actions = (over: Partial<ConnectorActions> = {}): ConnectorActions => ({ connect: vi.fn(), change: vi.fn(), disconnect: vi.fn(), test: vi.fn(), log: vi.fn(), retry: vi.fn(), pull: vi.fn(), readNow: vi.fn(), start: vi.fn(), finish: vi.fn(), ...over });
+const actions = (over: Partial<ConnectorActions> = {}): ConnectorActions => ({ connect: vi.fn(), change: vi.fn(), disconnect: vi.fn(), test: vi.fn(), log: vi.fn(), retry: vi.fn(), pull: vi.fn(), readNow: vi.fn(), send: vi.fn(), start: vi.fn(), finish: vi.fn(), ...over });
 const hubspot = SAMPLE_PAGE.items.find((c) => c.type === "hubspot") as Card;
 const CLOSE = "/app/tenants/T/lead-sources";
 const draw = (card = hubspot, a = actions()) => render(<ToolDrawer words={words} title={card.label} card={card} events={SAMPLE_PAGE.events} actions={a} readOnly={false} setup={null} closeHref={CLOSE} />);

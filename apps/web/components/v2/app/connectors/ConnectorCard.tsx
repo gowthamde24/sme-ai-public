@@ -3,7 +3,8 @@
 import { useRouter } from "next/navigation";
 import * as React from "react";
 
-import { ERROR_WORDS, type Card, type Connection, type Deliveries, type Fail } from "@/lib/api/crm-push";
+import type { Card, Connection, Deliveries, Fail } from "@/lib/api/crm-push";
+import { ERROR_WORDS } from "@/lib/connectors/crm-words";
 
 import { SetUpForMe, type SetupBox } from "../connect/SetUpForMe";
 import { SignInStatus } from "../connect/SignInStatus";
@@ -182,7 +183,7 @@ export function ConnectorCard({ card, words, events, actions, readOnly, open: op
                     <summary className="min-h-11 cursor-pointer py-2.5 text-[15px] font-semibold text-ink">{t("crm.adv.title")}</summary>
                     <div className="mt-1 flex flex-col gap-4">
                       <React.Suspense fallback={null}>
-                        <Advanced card={card} conn={conn} words={words} events={events} busy={busy || readOnly} onEvents={(ev) => void run(() => actions.change(card.type, { events: ev }), (r) => { setConn(r.connection); setNote(t("crm.saved")); })} onMapping={(m) => void run(() => actions.change(card.type, { mapping: m }), (r) => { setConn(r.connection); setNote(t("crm.saved")); })} />
+                        <Advanced card={card} conn={conn} words={words} events={events} busy={busy || readOnly} actions={actions} save={(call) => void run(call, (r) => { setConn(r.connection); setNote(t("crm.saved")); })} />
                       </React.Suspense>
                     </div>
                   </details>
@@ -387,7 +388,7 @@ function Actions({ card, conn, words, busy, actions, run, setConn, setNote }: { 
                 </span>
                 <span className="text-muted">
                   {t(`crm.st.${d.status}` as "crm.st.pending")}
-                  {d.result && d.status === "delivered" ? ` · ${t(`crm.res.${d.result}` as "crm.res.created")}` : ""} · {t("crm.log.tries", { n: d.attempts })}
+                  {d.result && d.status === "delivered" ? ` · ${t(`crm.res.${d.result}` as "crm.res.created")}` : ""}{d.status === "skipped" ? "" : ` · ${t("crm.log.tries", { n: d.attempts })}`}
                   {d.code ? ` · ${d.code}` : ""}
                   {d.error ? ` · ${t(`crm.err.${d.error}` as "crm.err.auth")}` : ""} · {when(d.createdAt)}
                 </span>
