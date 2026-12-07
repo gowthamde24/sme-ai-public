@@ -67,6 +67,15 @@ describe("the business type pages come from the pack data", () => {
     expect(htmlText(textiles)).toContain("Help with saree enquiries, in your customer");
     expect(textiles).toMatch(/[\u0C00-\u0C7F]/);
   });
+  it("a page no owner of that trade has checked says so in the owner's words, with a way to tell us (the contact page) in the same language", () => {
+    for (const [lang, contact] of [["en", "/contact"], ["te", "/te/contact"]] as const) {
+      const html = render(lang, { kind: "pack", slug: "education" });
+      const line = /<p[^>]*data-part="not-checked"[\s\S]*?<\/p>/.exec(html)?.[0] ?? "";
+      expect(line, lang).toContain(`href="${contact}"`);
+      expect(htmlText(line), lang).toContain(lang === "en" ? "No owner of this kind of business has checked this page yet." : "ఈ పేజీని ఇంకా చూడలేదు");
+    }
+    expect(htmlText(render("en", { kind: "pack", slug: "education" }))).not.toContain("Not validated by a real owner yet");
+  });
   it("each says near the top that phone calls and automatic WhatsApp are being set up", () => {
     for (const p of ["textiles", "construction", "education"]) {
       const html = render("en", { kind: "pack", slug: p });
