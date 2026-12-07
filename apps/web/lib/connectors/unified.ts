@@ -50,6 +50,10 @@ export type Tool = {
   more: boolean;
   /** The key of a short phrase after the name that says which JOB this row is, where one tool has two (a sheet leads come in from, a sheet results are saved into); absent otherwise. */
   job?: string;
+  /** a LEAD source's card kind (the panel opens that card or its step screen); absent for every other tool */
+  kind?: CardKind;
+  /** a RESULT tool's connector type (the panel opens that card); absent for every other tool */
+  type?: string;
   /** A result tool that ALSO brings new leads in (it can pull): drawn under "Get leads from" from the same card; null/absent for every other row. */
   pull?: { on: boolean; lastAt: string | null } | null;
   /** True = in the collapsed "More options (for technical users)" fold at the bottom: a tool that connects other systems by an address (a web address for Zapier, Make or your own server; an address to forward e-mails to). */
@@ -107,9 +111,10 @@ export function leadTools(cards: readonly LeadCard[]): Tool[] {
       problemText: state === "needs_attention" ? (c.problem?.message ?? null) : null,
       factKey: `${k.id}.none`,
       ...(k.id === "sheet" ? { job: "sheet.in" } : {}),
+      kind: k.kind,
       steps: step,
       action: state === "connected" ? "change" : state === "needs_attention" ? "reconnect" : "setup",
-      href: step ? `/lead-sources/${k.id}` : `/lead-sources?classic=1&card=${k.kind}`,
+      href: `/lead-sources?tool=${k.mark === "sheets" ? "google_sheets" : k.mark}`,
       oauth: null,
       variants: [],
       more: !step && !TECHNICAL_KINDS.includes(k.kind),
@@ -153,6 +158,7 @@ export function resultTools(page: ConnectorsPage | null): Tool[] {
         nameKey: c.type === "google_sheets" ? "sheet" : null,
         label: c.type === "google_sheets" ? null : c.label,
         ...(c.type === "google_sheets" ? { job: "sheet.out" } : {}),
+        type: c.type,
         state,
         received7d: null,
         lastAt: c.connection?.lastDeliveredAt ?? null,
@@ -189,7 +195,7 @@ export function calendarTools(page: CalendarsPage | null, google: CalendarStatus
       factKey: "google_calendar.none",
       steps: false,
       action: state === "connected" ? "change" : "connect",
-      href: "/integrations/google-calendar",
+      href: "/lead-sources?tool=google_calendar",
       oauth: state === "connected" ? null : "google_calendar",
       variants: [],
       more: false,
@@ -215,7 +221,7 @@ export function calendarTools(page: CalendarsPage | null, google: CalendarStatus
       factKey: "booking.none",
       steps: false,
       action: state === "connected" ? "change" : state === "needs_attention" ? "reconnect" : "setup",
-      href: "/connectors?classic=1",
+      href: "/connectors?classic=1", // (Calendly and Cal.com keep their key on the classic page's commerce cards until those are in the panel too)
       oauth: null,
       variants: [],
       more: true,
@@ -278,6 +284,7 @@ export function pullTools(page: ConnectorsPage | null): Tool[] {
         received7d: null,
         lastAt: pull?.lastAt ?? null,
         pull: state === "connected" ? { on: pull?.on === true, lastAt: pull?.lastAt ?? null } : null,
+        type: c.type,
         reason: reasonOfResult(c),
         problemText: null,
         factKey: "pull.none",
@@ -301,4 +308,42 @@ export function sections(parts: { leads: readonly LeadCard[] | null; results: Co
     { group: "cal", tools: calendarTools(parts.calendars, parts.google ?? null) },
   ];
   return all.filter((s) => s.tools.length > 0);
+}
+
+// ---- ONE ROW FOR EACH TOOL (owner, 7 Dec 2026: "why are there 2?") -------------------------------------------------------------------------------------------------------------------------------------------
+/** The four headings of the list: what the tool IS (not which way it works). */
+export type RowGroup = "crm" | "sheets" | "sources" | "cal";
+export const ROW_GROUPS: readonly RowGroup[] = ["crm", "sheets", "sources", "cal"];
+/** One job of a tool: bring leads IN, or send results OUT (a calendar has one job, drawn as an `out` chip). */
+export type Chip = { kind: "in" | "out"; tool: Tool };
+/**
+ * A tool as the shop sees it: ONE row with its mark and name and one small chip for each job it does ("Leads in: Connected", "Results out: Not connected"), and ONE button. The chips are the tools above (nothing is read twice): a tool that works both ways (Google Sheets, a CRM
+ * that can pull) is the merge of its lead tool and its result tool.
+ */
+export type Row = { id: string; group: RowGroup; mark: string; nameKey: string | null; label: string | null; chips: Chip[]; more: boolean; technical: boolean };
+/** The key two jobs of one tool share: the lead sheet ("sheets") and the results sheet ("google_sheets") are one Google Sheet. */
+const SAME_TOOL: Record<string, string> = { sheets: "google_sheets", google_sheets: "google_sheets" };
+const keyOf = (tool: Tool): string => SAME_TOOL[tool.mark] ?? tool.mark;
+export function rowsOf(all: Sections): Row[] {
+  const rows = new Map<string, Row>();
+  for (const s of all) {
+    for (const tool of s.tools) {
+      const kind: Chip["kind"] = s.group === "in" ? "in" : "out";
+      const key = s.group === "cal" ? tool.id : keyOf(tool);
+      const have = rows.get(key);
+      if (have) {
+        have.chips.push({ kind, tool });
+        have.more = have.more && tool.more;
+        continue;
+      }
+      rows.set(key, { id: key, group: "sources", mark: tool.mark, nameKey: tool.nameKey, label: tool.label, chips: [{ kind, tool }], more: tool.more, technical: tool.technical });
+    }
+  }
+  for (const r of rows.values()) {
+    // the name and the mark of the tool come from its first chip with a name of its own; a tool with a results card is a CRM or app, the Google Sheet is its own heading, a calendar is a calendar, the rest bring leads in
+    const cal = r.chips.some((c) => c.tool.group === "cal");
+    r.group = cal ? "cal" : keyOf({ mark: r.mark } as Tool) === "google_sheets" ? "sheets" : r.chips.some((c) => c.kind === "out") ? "crm" : "sources";
+    r.chips.sort((a, b) => (a.kind === b.kind ? 0 : a.kind === "in" ? -1 : 1)); // Leads in, then Results out
+  }
+  return [...rows.values()].sort((a, b) => ROW_GROUPS.indexOf(a.group) - ROW_GROUPS.indexOf(b.group));
 }

@@ -49,8 +49,11 @@ export type Card = {
   oauthVariants: string[];
   /** the API's `can_pull`: this tool's new leads can be brought into Leads (the switch on the card) */
   canPull: boolean;
+  /** Google Sheets only, and only where our service-account key exists: the NO-SCRIPT way (the shop shares its sheet with `address` as Editor and pastes the sheet's address); null = the script way only */
+  shared: SharedWay | null;
   connection: Connection | null;
 };
+export type SharedWay = { address: string; credentials: Field[]; setupSteps: string[] };
 export type ConnectorsPage = { items: Card[]; events: string[]; available: boolean };
 
 const strMap = (v: unknown, what: string, max = 40): Record<string, string> => {
@@ -101,6 +104,14 @@ function parsePull(v: unknown): Pull | null {
   };
 }
 
+const ACCOUNT_ADDRESS = /^[^\s@<>"']{1,64}@[A-Za-z0-9.-]{1,190}\.[A-Za-z]{2,}$/;
+/** The shared way of the Google Sheets card (C1's crm-push.md "the second way"): an address of our service account (shown as text and copied, never followed), the field to paste the sheet's address into, and the steps. Anything off = no shared way drawn. */
+function parseShared(v: unknown): SharedWay | null {
+  if (!isRec(v) || typeof v.address !== "string" || v.address.length > 254 || !ACCOUNT_ADDRESS.test(v.address)) return null;
+  const credentials = readRows(v.credentials, "shared credentials", field, 3);
+  return credentials.length === 0 ? null : { address: v.address, credentials, setupSteps: readRows(v.setup_steps ?? [], "shared setup_steps", (s) => str(s, "step", 400), 10) };
+}
+
 export function parseCard(json: unknown): Card {
   const x = rec(json, "card");
   const state = (STATES as readonly string[]).includes(x.state as string) ? (x.state as Card["state"]) : null;
@@ -121,6 +132,7 @@ export function parseCard(json: unknown): Card {
     script: optStr(x.script, "script", 20_000),
     oauthStart: isRec(x.oauth) && x.oauth.start === true,
     canPull: x.can_pull === true,
+    shared: parseShared(x.shared),
     oauthVariants: isRec(x.oauth) && Array.isArray(x.oauth.variants) ? x.oauth.variants.filter((v): v is string => typeof v === "string" && /^[a-z_]{1,20}$/.test(v)).slice(0, 4) : [],
     connection: x.connection === null || x.connection === undefined ? null : parseConnection(x.connection),
   };

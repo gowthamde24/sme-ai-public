@@ -41,8 +41,8 @@ export default async function ConnectDonePage({ searchParams }: PageProps<"/conn
         ticket={crm.ticket}
         initial={initial}
         finish={finishOauthAction.bind(null, tenantId)}
-        appHref={`${base}/connectors?classic=1&open=${crm.connector}`}
-        retryHref={`${base}/connectors?classic=1&open=${crm.connector}`}
+        appHref={`${base}/lead-sources?tool=${crm.connector}`}
+        retryHref={`${base}/lead-sources?tool=${crm.connector}`}
         failWord={crm.result === "ready" ? "invalid" : crm.result}
       />
     );
@@ -50,7 +50,7 @@ export default async function ConnectDonePage({ searchParams }: PageProps<"/conn
   if (calendar !== undefined) {
     const word = (CAL_RESULTS as readonly string[]).includes(calendar) ? calendar : "error";
     const initial: Initial = word === "connected" ? { kind: "done" } : { kind: "say", key: `gcal.res.${word}` };
-    return <ConnectDone words={words} brand={BRAND_NAME} tool={SHORT_NAMES.google_calendar} connector="google_calendar" ticket={null} initial={initial} finish={null} appHref={`${base}/integrations/google-calendar`} retryHref={`${base}/integrations/google-calendar`} failWord={word} />;
+    return <ConnectDone words={words} brand={BRAND_NAME} tool={SHORT_NAMES.google_calendar} connector="google_calendar" ticket={null} initial={initial} finish={null} appHref={`${base}/lead-sources?tool=google_calendar`} retryHref={`${base}/lead-sources?tool=google_calendar`} failWord={word} />;
   }
-  redirect(`${base}/connectors`);
+  redirect(`${base}/lead-sources`);
 }

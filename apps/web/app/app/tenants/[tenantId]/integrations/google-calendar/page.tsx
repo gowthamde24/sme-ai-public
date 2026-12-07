@@ -1,23 +1,18 @@
 import { notFound, redirect } from "next/navigation";
 
-import { PartProblem } from "@/components/v2/app/cc/PartProblem";
-import { GoogleCalendar } from "@/components/v2/app/google-calendar/GoogleCalendar";
 import { ApiDownV2, BackLink, PageTop } from "@/components/v2/app/parts";
-import { pageMain, warnBox } from "@/components/v2/app/ui";
-import { makeT } from "@/components/v2/app/words";
+import { pageMain } from "@/components/v2/app/ui";
 import { BRAND_NAME } from "@/design/brand";
-import { partsWords, wordsFor } from "@/i18n/app-words";
+import { partsWords } from "@/i18n/app-words";
 import { getLang } from "@/i18n/get-lang";
 import { ApiAuthError, ApiRequestError, fetchTenant } from "@/lib/api/client";
 import { isCanonicalUuid } from "@/lib/api/crm";
 import { escalate } from "@/lib/api/failure";
-import { settle } from "@/lib/api/part";
-import { CAL_RESULTS, getCalendarStatus, type CalendarStatus, type CalResult } from "@/lib/api/google-calendar";
+import { CAL_RESULTS, type CalResult } from "@/lib/api/google-calendar";
 import { requireUser } from "@/lib/auth/session";
-import { googleCalendarScreens } from "@/lib/screens/flag";
-import { SAMPLE_CALENDAR } from "@/lib/google-calendar-sample";
+import { connectV2Screens, googleCalendarScreens } from "@/lib/screens/flag";
 
-import { connectCalendarAction, disconnectCalendarAction, saveCalendarSettingsAction, syncCalendarAction } from "./actions";
+import { calendarContent } from "../../calendar-content";
 
 export const metadata = { title: `Google Calendar · ${BRAND_NAME}` };
 export const dynamic = "force-dynamic";
@@ -42,29 +37,24 @@ export default async function GoogleCalendarPage({ params, searchParams }: PageP
   }
   if (role === "viewer") notFound();
   const lang = await getLang();
-  const words = wordsFor(lang, ["gcal.", "crm.oauth."]);
-  const problemWords = wordsFor(lang, ["problem.", "apierr."]);
-  const t = makeT(words);
+  // CONNECT_V2_SCREENS: the calendar's settings are in the side panel of "Connect your tools" now: this old address opens them there (the way back from Google reaches the small /connect/done page first)
+  if (connectV2Screens()) redirect(`/app/tenants/${tenantId}/lead-sources?tool=google_calendar`);
   const raw = (await searchParams).google_calendar;
   const result: CalResult | null = typeof raw === "string" && (CAL_RESULTS as readonly string[]).includes(raw) ? (raw as CalResult) : null;
-  let status: Awaited<ReturnType<typeof settle<CalendarStatus>>>;
+  let content;
   try {
-    status = await settle(async () => (mode === "mock" ? SAMPLE_CALENDAR : getCalendarStatus(user.accessToken, tenantId)));
+    content = await calendarContent({ tenantId, token: user.accessToken, role, lang, result });
   } catch (error) {
     if (error instanceof ApiAuthError) redirect("/login");
     escalate(error);
     throw error;
   }
-  const actions =
-    mode === "on" && (role === "owner" || role === "admin")
-      ? { connect: connectCalendarAction.bind(null, tenantId), save: saveCalendarSettingsAction.bind(null, tenantId), sync: syncCalendarAction.bind(null, tenantId), disconnect: disconnectCalendarAction.bind(null, tenantId) }
-      : undefined;
+  if (!content) notFound();
   return (
     <main className={pageMain} lang={lang}>
-      <BackLink href={`/app/tenants/${tenantId}/integrations`} label={t("gcal.back")} />
-      <PageTop title={t("gcal.title")} sub={t("gcal.sub")} />
-      {mode === "mock" ? <p data-part="gcal-simulated" className={warnBox}>{t("gcal.simulated")}</p> : null}
-      {!status.ok ? <PartProblem kind={status.kind} retryAfter={status.retryAfter} words={problemWords} title={t("gcal.title")} /> : <GoogleCalendar words={words} status={status.data} result={result} isOwner={role === "owner"} actions={actions} lang={lang} />}
+      <BackLink href={`/app/tenants/${tenantId}/integrations`} label={content.back} />
+      <PageTop title={content.title} sub={content.sub} />
+      {content.body}
     </main>
   );
 }

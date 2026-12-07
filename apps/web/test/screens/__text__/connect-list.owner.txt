@@ -1,55 +1,57 @@
 # Connect your tools
 Where your leads come from, where results go, and your calendar.
-{label="Get leads from"}
-{role=heading} Get leads from
--
-{role=img label="Google Sheet"} G
-Google Sheet · bring leads in from a sheet Not connected · New rows in your sheet become leads. [Connect](/app/tenants/22222222-2222-2222-2222-222222222222/lead-sources/sheet label="Connect: Google Sheet")
--
-{role=img label="Your website form"}
-Your website form Not connected · People who fill the form on your website. [Connect](/app/tenants/22222222-2222-2222-2222-222222222222/lead-sources/form label="Connect: Your website form")
--
-{role=img label="Facebook lead ads"} [image: ]
-Facebook lead ads Not connected · People who fill your ad form. [Connect](/app/tenants/22222222-2222-2222-2222-222222222222/lead-sources/facebook label="Connect: Facebook lead ads")
--
-{role=img label="WhatsApp"} [image: ]
-WhatsApp Connected · No leads yet. [Change](/app/tenants/22222222-2222-2222-2222-222222222222/lead-sources/whatsapp label="Change: WhatsApp")
-summary: More tools
--
-{role=img label="Google Ads lead forms"} G
-Google Ads lead forms Not connected · People who fill your Google ad form. [Connect](/app/tenants/22222222-2222-2222-2222-222222222222/lead-sources?classic=1&card=google_ads label="Connect: Google Ads lead forms")
--
-{role=img label="IndiaMART"} I
-IndiaMART Not connected · Enquiries from IndiaMART. [Connect](/app/tenants/22222222-2222-2222-2222-222222222222/lead-sources?classic=1&card=indiamart label="Connect: IndiaMART")
--
-{role=img label="Excel or CSV file"}
-Excel or CSV file Connected · No leads yet. [Change](/app/tenants/22222222-2222-2222-2222-222222222222/lead-sources?classic=1&card=files label="Change: Excel or CSV file")
--
-{role=img label="Missed calls"}
-Missed calls Not connected · People who ring and do not get through. [Connect](/app/tenants/22222222-2222-2222-2222-222222222222/lead-sources?classic=1&card=missed_calls label="Connect: Missed calls")
--
-{role=img label="Click-to-WhatsApp ads"} [image: ]
-Click-to-WhatsApp ads Not connected · People who tap your ad and open WhatsApp. [Connect](/app/tenants/22222222-2222-2222-2222-222222222222/lead-sources?classic=1&card=click_to_whatsapp label="Connect: Click-to-WhatsApp ads")
-{label="Send results to"}
-{role=heading} Send results to
+{label="CRMs and apps"}
+{role=heading} CRMs and apps
 -
 {role=img label="HubSpot"} [image: ]
-HubSpot Connected · Sending your calls and leads. [Change](/app/tenants/22222222-2222-2222-2222-222222222222/lead-sources?tool=hubspot label="Change: HubSpot")
+HubSpot Results out : Connected · Sending your calls and leads. [Change](/app/tenants/22222222-2222-2222-2222-222222222222/lead-sources?tool=hubspot label="Change: HubSpot")
 summary: More tools
 -
 {role=img label="LeadSquared"} L
-LeadSquared Not connected · Calls and leads will appear here. [Connect](/app/tenants/22222222-2222-2222-2222-222222222222/lead-sources?tool=leadsquared label="Connect: LeadSquared")
+LeadSquared Results out : Not connected Calls and leads will appear here. [Connect](/app/tenants/22222222-2222-2222-2222-222222222222/lead-sources?tool=leadsquared label="Connect: LeadSquared")
+{label="Google Sheets"}
+{role=heading} Google Sheets
+-
+{role=img label="Google Sheet"} G
+Google Sheet Leads in : Not connected New rows in your sheet become leads. [Connect](/app/tenants/22222222-2222-2222-2222-222222222222/lead-sources?tool=google_sheets label="Connect: Google Sheet")
+{label="Lead sources"}
+{role=heading} Lead sources
+-
+{role=img label="Your website form"}
+Your website form Leads in : Not connected People who fill the form on your website. [Connect](/app/tenants/22222222-2222-2222-2222-222222222222/lead-sources?tool=website label="Connect: Your website form")
+-
+{role=img label="Facebook lead ads"} [image: ]
+Facebook lead ads Leads in : Not connected People who fill your ad form. [Connect](/app/tenants/22222222-2222-2222-2222-222222222222/lead-sources?tool=meta label="Connect: Facebook lead ads")
+-
+{role=img label="WhatsApp"} [image: ]
+WhatsApp Leads in : Connected · No leads yet. [Change](/app/tenants/22222222-2222-2222-2222-222222222222/lead-sources?tool=whatsapp label="Change: WhatsApp")
+summary: More tools
+-
+{role=img label="Google Ads lead forms"} G
+Google Ads lead forms Leads in : Not connected People who fill your Google ad form. [Connect](/app/tenants/22222222-2222-2222-2222-222222222222/lead-sources?tool=google_ads label="Connect: Google Ads lead forms")
+-
+{role=img label="IndiaMART"} I
+IndiaMART Leads in : Not connected Enquiries from IndiaMART. [Connect](/app/tenants/22222222-2222-2222-2222-222222222222/lead-sources?tool=indiamart label="Connect: IndiaMART")
+-
+{role=img label="Excel or CSV file"}
+Excel or CSV file Leads in : Connected · No leads yet. [Change](/app/tenants/22222222-2222-2222-2222-222222222222/lead-sources?tool=files label="Change: Excel or CSV file")
+-
+{role=img label="Missed calls"}
+Missed calls Leads in : Not connected People who ring and do not get through. [Connect](/app/tenants/22222222-2222-2222-2222-222222222222/lead-sources?tool=missed_calls label="Connect: Missed calls")
+-
+{role=img label="Click-to-WhatsApp ads"} [image: ]
+Click-to-WhatsApp ads Leads in : Not connected People who tap your ad and open WhatsApp. [Connect](/app/tenants/22222222-2222-2222-2222-222222222222/lead-sources?tool=click_to_whatsapp label="Connect: Click-to-WhatsApp ads")
 {label="Calendar"}
 {role=heading} Calendar
 summary: More tools
 -
 {role=img label="Calendly"}
-Calendly Connected · Bookings become leads and visits. [Change](/app/tenants/22222222-2222-2222-2222-222222222222/connectors?classic=1 label="Change: Calendly")
+Calendly Results out : Connected · Bookings become leads and visits. [Change](/app/tenants/22222222-2222-2222-2222-222222222222/connectors?classic=1 label="Change: Calendly")
 -
 {role=img label="Cal.com"} [image: ]
-Cal.com Not connected · Bookings become leads and visits. [Connect](/app/tenants/22222222-2222-2222-2222-222222222222/connectors?classic=1 label="Connect: Cal.com")
+Cal.com Results out : Not connected Bookings become leads and visits. [Connect](/app/tenants/22222222-2222-2222-2222-222222222222/connectors?classic=1 label="Connect: Cal.com")
 summary: More options (for technical users)
 These connect other systems by an address. Most shops do not need them.
 -
 {role=img label="JustDial, Sulekha and other portals"}
-JustDial, Sulekha and other portals Not connected · Enquiries from JustDial and other portals. [Have us set it up ( Opens WhatsApp with a message to us. )](/app/support/whatsapp?page=connectors&tool=portals) [Connect](/app/tenants/22222222-2222-2222-2222-222222222222/lead-sources?classic=1&card=email_forward label="Connect: JustDial, Sulekha and other portals")
+JustDial, Sulekha and other portals Leads in : Not connected Enquiries from JustDial and other portals. [Have us set it up ( Opens WhatsApp with a message to us. )](/app/support/whatsapp?page=connectors&tool=portals) [Connect](/app/tenants/22222222-2222-2222-2222-222222222222/lead-sources?tool=email_forward label="Connect: JustDial, Sulekha and other portals")
