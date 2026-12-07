@@ -15,10 +15,10 @@ import { RequiredField, describedBy } from "./kyc-field";
 import { emailProblem, nameProblem } from "@/lib/phone-kyc/rules";
 import { NumberChoice } from "./NumberChoice";
 import { Notice, Seg, Step } from "./steps";
-import { PREFILL_KEY, refusalSentence } from "./kyc-shared";
+import { prefillKey, refusalSentence } from "./kyc-shared";
 import { cardBox } from "../Card";
 
-export { PREFILL_KEY, refusalSentence };
+export { prefillKey, refusalSentence };
 
 /**
  * "Get a phone number" (KYC_PER_CLIENT with PHONE_PICKER; owner 29 Nov 2026; mock "Get a phone number"): four short steps in ONE page, open layout, one step in hand at a time. 1 Choose a number (Mobile | Landline, the first digits, the numbers: never a price);
@@ -70,7 +70,7 @@ export function PhoneBuy({ words, actions, canEdit, email, mock = false, verifyH
       return;
     }
     try {
-      window.sessionStorage.setItem(PREFILL_KEY, JSON.stringify({ accountType: account, fullName: name.trim() }));
+      window.sessionStorage.setItem(prefillKey(), JSON.stringify({ accountType: account, fullName: name.trim() }));
     } catch {
       // a browser that keeps nothing: the verification page simply starts empty
     }

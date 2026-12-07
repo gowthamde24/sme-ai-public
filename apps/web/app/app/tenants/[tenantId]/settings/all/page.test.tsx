@@ -272,7 +272,7 @@ describe("Settings > Privacy (job CC)", () => {
   it("an owner gets every part, each read on its own with the person's token", async () => {
     render(await SettingsPage(props({ section: "privacy" })));
     for (const name of ["Download my data", "Delete my account", "Delete this workspace", "Consent and opt-out list"]) expect(screen.getByRole("heading", { name })).toBeInTheDocument();
-    expect(listMyExports).toHaveBeenCalledWith("tok");
+    expect(listMyExports).toHaveBeenCalledWith("tok", TENANT); // asked for THIS workspace: the person's list holds every workspace's copies
     expect(listMyDeletions).toHaveBeenCalledWith("tok");
     expect(listWorkspaceDeletions).toHaveBeenCalledWith("tok", TENANT);
     expect(readConsentList).toHaveBeenCalledWith("tok", TENANT);

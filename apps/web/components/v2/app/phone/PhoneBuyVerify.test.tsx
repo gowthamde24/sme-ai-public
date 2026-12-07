@@ -9,7 +9,7 @@ import type { KycStatus } from "@/lib/api/business-kyc";
 import type { OwnNumber, SearchResult } from "@/lib/phone-picker/types";
 import { expectNoSentenceForm } from "../../../../test/helpers/no-sentence-form";
 
-import { PREFILL_KEY, PhoneBuy, type BuyActions, type BuyAnswer } from "./PhoneBuy";
+import { prefillKey, PhoneBuy, type BuyActions, type BuyAnswer } from "./PhoneBuy";
 import { VerifyBusiness, type VerifyActions } from "./VerifyBusiness";
 
 const WORDS = Object.fromEntries(Object.entries(appDict("en") as Record<string, string>).filter(([k]) => k.startsWith("pick.")));
@@ -124,7 +124,7 @@ describe("Get a phone number: four steps in one page", () => {
     fireEvent.click(confirm);
     await waitFor(() => expect(a.buy).toHaveBeenCalledWith({ number: "+919429492466", type: "mobile", accountType: "business", agree: true }));
     await waitFor(() => expect(nav.refresh).toHaveBeenCalled());
-    expect(JSON.parse(window.sessionStorage.getItem(PREFILL_KEY) ?? "{}")).toEqual({ accountType: "business", fullName: "Asha Rao" });
+    expect(JSON.parse(window.sessionStorage.getItem(prefillKey()) ?? "{}")).toEqual({ accountType: "business", fullName: "Asha Rao" });
   });
 
   it("the API wants the verification first: one plain sentence and a way to the Verify page, never a raw code", async () => {
@@ -224,7 +224,7 @@ describe("Verify your business: where it stands", () => {
     await waitFor(() => expect(a.start).toHaveBeenCalledWith("business"));
   });
   it("Start verification opens the details (the name from step 2 of the buy page is already there); a business is asked its name and, later, the GST", () => {
-    window.sessionStorage.setItem(PREFILL_KEY, JSON.stringify({ accountType: "individual", fullName: "Asha Rao" }));
+    window.sessionStorage.setItem(prefillKey(), JSON.stringify({ accountType: "individual", fullName: "Asha Rao" }));
     drawVerify(STATUS({ state: "created" }));
     expect(screen.getByLabelText("Full name")).toHaveValue("Asha Rao");
     expect(screen.queryByLabelText("Business name")).toBeNull();
@@ -580,5 +580,14 @@ describe("the money step: the first month of the number is held from the credits
     fireEvent.click(screen.getByRole("button", { name: "Yes, stop and give it back" }));
     await waitFor(() => expect(cancel).toHaveBeenCalledTimes(1));
     await waitFor(() => expect(document.querySelector('[data-part="verify"]')).toHaveAttribute("data-state", "not_started"));
+  });
+});
+
+describe("the verification prefill stays in its workspace", () => {
+  it("one person in two workspaces: what was typed in one is not offered in the other", () => {
+    const A = "/app/tenants/11111111-1111-4111-8111-111111111111/phone-number";
+    const B = "/app/tenants/22222222-2222-4222-8222-222222222222/phone-number";
+    expect(prefillKey(A)).not.toBe(prefillKey(B));
+    expect(prefillKey(A)).toBe(prefillKey(`${A.replace("/phone-number", "")}/phone-number/verify`));
   });
 });

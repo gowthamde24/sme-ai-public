@@ -160596,5 +160596,27 @@
    "hi": "draft",
    "kn": "draft"
   }
+ },
+ "crm.shared.on": {
+  "en": "Results are written into the sheet you shared with us.",
+  "te": "రిజల్ట్స్ మీరు మాతో షేర్ చేసిన షీట్‌లో రాస్తాం.",
+  "hi": "नतीजे उसी शीट में लिखे जाते हैं जो आपने हमारे साथ शेयर की है।",
+  "kn": "ಫಲಿತಾಂಶಗಳನ್ನು ನೀವು ನಮ್ಮ ಜೊತೆ ಶೇರ್ ಮಾಡಿದ ಶೀಟ್‌ನಲ್ಲಿ ಬರೆಯುತ್ತೇವೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "crm.shared.change": {
+  "en": "Use a different sheet",
+  "te": "వేరే షీట్ వాడండి",
+  "hi": "दूसरी शीट इस्तेमाल करें",
+  "kn": "ಬೇರೆ ಶೀಟ್ ಬಳಸಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
  }
 }

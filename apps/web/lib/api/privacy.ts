@@ -53,6 +53,16 @@ export function parseExport(json: unknown): DataExport {
     error_code: x.error_code === null || x.error_code === undefined ? null : word(x.error_code, "error_code"),
   };
 }
+/**
+ * `/v1/me/data-exports` is the PERSON's list: it holds the whole-workspace copies they made of EVERY workspace they own. A workspace's Privacy page gets the person's own account copies and the copies of THIS workspace only, so one
+ * business's data file is never offered inside another's pages. Works on the raw answer: the workspace id is used here and does not travel on to the screen.
+ */
+export function exportsOfWorkspace(answer: unknown, workspaceId: string): unknown {
+  const rows = rec(answer, "exports").exports;
+  if (!Array.isArray(rows)) return answer; // not the contract's shape: the parser says so
+  const here = workspaceId.toLowerCase();
+  return { exports: rows.filter((r) => typeof r === "object" && r !== null && ((r as Record<string, unknown>).scope === "person" || String((r as Record<string, unknown>).tenant_id).toLowerCase() === here)) };
+}
 export const parseExports = (json: unknown): DataExport[] => list(rec(json, "exports").exports, "exports", 100).map(parseExport);
 export const parseOneExport = (json: unknown): DataExport => parseExport(rec(json, "export").export);
 
@@ -87,8 +97,9 @@ const ids = (tenantId: string | null, ...more: string[]): void => {
 const post = (path: string, token: string, body?: unknown) => apiRequest(path, token, { method: "POST", ...(body !== undefined ? { body: JSON.stringify(body) } : {}) });
 
 // ----- my data
-export async function listMyExports(token: string): Promise<DataExport[]> {
-  return parseExports(await apiRequest("/v1/me/data-exports", token));
+export async function listMyExports(token: string, workspaceId: string): Promise<DataExport[]> {
+  ids(workspaceId);
+  return parseExports(exportsOfWorkspace(await apiRequest("/v1/me/data-exports", token), workspaceId));
 }
 export async function getMyExport(token: string, exportId: string): Promise<DataExport> {
   ids(null, exportId);

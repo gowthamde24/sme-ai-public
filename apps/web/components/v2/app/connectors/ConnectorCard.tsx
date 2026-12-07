@@ -20,6 +20,7 @@ const PullSwitch = React.lazy(() => import("./PullSwitch"));
 const Advanced = React.lazy(() => import("./Advanced"));
 /** The no-script way of Google Sheets (share the sheet with our address): a chunk of its own, loaded only where the API offers it. */
 const SharedWay = React.lazy(() => import("./SharedWay"));
+const SharedConnected = React.lazy(() => import("./SharedWay").then((m) => ({ default: m.SharedConnected })));
 
 const when = (iso: string) => new Date(iso).toLocaleString("en-IN", { timeZone: "Asia/Kolkata", day: "numeric", month: "short", hour: "numeric", minute: "2-digit", hour12: true });
 
@@ -39,6 +40,7 @@ export function ConnectorCard({ card, words, events, actions, readOnly, open: op
   const t = makeT(words);
   const open = inPanel || openAsked;
   const [conn, setConn] = React.useState<Connection | null>(card.connection);
+  const [sharedNow, setSharedNow] = React.useState(false); // this visit saved the no-script way (until the API says which way a connection writes)
   // the page's list is replaced when the server sends a new one (a refresh after a save)
   // eslint-disable-next-line react-hooks/set-state-in-effect
   React.useEffect(() => setConn(card.connection), [card.connection]);
@@ -62,6 +64,40 @@ export function ConnectorCard({ card, words, events, actions, readOnly, open: op
     else setProblem(say(r));
   };
   const dot = st === "failing" || st === "paused" ? "bg-brand" : st === "connected" ? "bg-green-text" : "bg-muted";
+  const saveKey = (v: { credentials: Record<string, string>; settings: Record<string, string>; mapping?: Record<string, string> }) => void run(() => actions.connect(card.type, v), (r) => { setConn(r.connection); setSharedNow(false); setNote(t("crm.saved")); });
+  // the no-script way: a different sheet keeps the fields and the "when to send" the shop had chosen (a save without them would put the usual ones back)
+  const saveShared = (v: { credentials: Record<string, string>; settings: Record<string, string> }) => void run(() => actions.connect(card.type, { ...v, ...(conn ? { mapping: conn.mapping, events: conn.events } : {}) }), (r) => { setConn(r.connection); setSharedNow(true); setNote(t("crm.saved")); });
+  /** The way with keys (for Sheets: the script way): the steps before connecting, the script to paste, a sign-in button or the key form. */
+  const keyWay = (
+    <>
+      {card.setupSteps.length > 0 && !conn ? (
+        <div lang="en">
+          <h3 className="m-0 text-[15px] font-semibold text-ink">{t("crm.before")}</h3>
+          <ol className="m-0 mt-1 list-decimal pl-5 text-[15px] text-muted">
+            {card.setupSteps.map((s) => (
+              <li key={s}>{s}</li>
+            ))}
+          </ol>
+        </div>
+      ) : null}
+      {card.script ? <ScriptBox script={card.script} words={words} /> : null}
+      {card.oauthStart ? (
+        <>
+          <OauthConnect card={card} conn={conn} words={words} busy={busy || readOnly} start={actions.start} onProblem={(f) => setProblem(f ? say({ ok: false, error: f.error as Fail["error"], step: f.step }) : null)} />
+          {card.credentials.length > 0 || card.settings.length > 0 ? (
+            <details data-part="connector-key-way">
+              <summary className="min-h-11 cursor-pointer py-2.5 text-[15px] font-semibold text-muted">{t("crm.oauth.key")}</summary>
+              <div className="mt-2">
+                <ConnectForm card={card} conn={conn} words={words} busy={busy || readOnly} onSave={saveKey} />
+              </div>
+            </details>
+          ) : null}
+        </>
+      ) : (
+        <ConnectForm card={card} conn={conn} words={words} busy={busy || readOnly} onSave={saveKey} />
+      )}
+    </>
+  );
   return (
     <li className="flex flex-col gap-3 rounded-xl border border-line bg-surface p-4" data-part="connector" data-type={card.type}>
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -109,69 +145,20 @@ export function ConnectorCard({ card, words, events, actions, readOnly, open: op
               {card.shared && !conn ? (
                 <>
                   <React.Suspense fallback={null}>
-                    <SharedWay card={card} words={words} busy={busy || readOnly} onSave={(v) => void run(() => actions.connect(card.type, v), (r) => { setConn(r.connection); setNote(t("crm.saved")); })} />
+                    <SharedWay card={card} words={words} busy={busy || readOnly} onSave={saveShared} />
                   </React.Suspense>
                   <details data-part="connector-script-way">
                     <summary className="min-h-11 cursor-pointer py-2.5 text-[15px] font-semibold text-muted">{t("crm.shared.script")}</summary>
-                    <div className="mt-2 flex flex-col gap-4">
-              {card.setupSteps.length > 0 && !conn ? (
-                        <div lang="en">
-                          <h3 className="m-0 text-[15px] font-semibold text-ink">{t("crm.before")}</h3>
-                          <ol className="m-0 mt-1 list-decimal pl-5 text-[15px] text-muted">
-                            {card.setupSteps.map((s) => (
-                              <li key={s}>{s}</li>
-                            ))}
-                          </ol>
-                        </div>
-                      ) : null}
-                      {card.script ? <ScriptBox script={card.script} words={words} /> : null}
-                      {card.oauthStart ? (
-                        <>
-                          <OauthConnect card={card} conn={conn} words={words} busy={busy || readOnly} start={actions.start} onProblem={(f) => setProblem(f ? say({ ok: false, error: f.error as Fail["error"], step: f.step }) : null)} />
-                          {card.credentials.length > 0 || card.settings.length > 0 ? (
-                            <details data-part="connector-key-way">
-                              <summary className="min-h-11 cursor-pointer py-2.5 text-[15px] font-semibold text-muted">{t("crm.oauth.key")}</summary>
-                              <div className="mt-2">
-                                <ConnectForm card={card} conn={conn} words={words} busy={busy || readOnly} onSave={(v) => void run(() => actions.connect(card.type, v), (r) => { setConn(r.connection); setNote(t("crm.saved")); })} />
-                              </div>
-                            </details>
-                          ) : null}
-                        </>
-                      ) : (
-                        <ConnectForm card={card} conn={conn} words={words} busy={busy || readOnly} onSave={(v) => void run(() => actions.connect(card.type, v), (r) => { setConn(r.connection); setNote(t("crm.saved")); })} />
-                      )}
-                    </div>
+                    <div className="mt-2 flex flex-col gap-4">{keyWay}</div>
                   </details>
                 </>
+              ) : card.shared && conn ? (
+                // a CONNECTED Sheet (owner, 7 Dec 2026): no script, no web app address, no word. Changing the sheet, and the script way, are each behind a closed fold
+                <React.Suspense fallback={null}>
+                  <SharedConnected card={card} way={sharedNow ? "shared" : conn.way} words={words} busy={busy || readOnly} onSave={saveShared} scriptWay={keyWay} />
+                </React.Suspense>
               ) : (
-                <>
-              {card.setupSteps.length > 0 && !conn ? (
-                    <div lang="en">
-                      <h3 className="m-0 text-[15px] font-semibold text-ink">{t("crm.before")}</h3>
-                      <ol className="m-0 mt-1 list-decimal pl-5 text-[15px] text-muted">
-                        {card.setupSteps.map((s) => (
-                          <li key={s}>{s}</li>
-                        ))}
-                      </ol>
-                    </div>
-                  ) : null}
-                  {card.script ? <ScriptBox script={card.script} words={words} /> : null}
-                  {card.oauthStart ? (
-                    <>
-                      <OauthConnect card={card} conn={conn} words={words} busy={busy || readOnly} start={actions.start} onProblem={(f) => setProblem(f ? say({ ok: false, error: f.error as Fail["error"], step: f.step }) : null)} />
-                      {card.credentials.length > 0 || card.settings.length > 0 ? (
-                        <details data-part="connector-key-way">
-                          <summary className="min-h-11 cursor-pointer py-2.5 text-[15px] font-semibold text-muted">{t("crm.oauth.key")}</summary>
-                          <div className="mt-2">
-                            <ConnectForm card={card} conn={conn} words={words} busy={busy || readOnly} onSave={(v) => void run(() => actions.connect(card.type, v), (r) => { setConn(r.connection); setNote(t("crm.saved")); })} />
-                          </div>
-                        </details>
-                      ) : null}
-                    </>
-                  ) : (
-                    <ConnectForm card={card} conn={conn} words={words} busy={busy || readOnly} onSave={(v) => void run(() => actions.connect(card.type, v), (r) => { setConn(r.connection); setNote(t("crm.saved")); })} />
-                  )}
-                </>
+                keyWay
               )}
               {conn ? (
                 <>

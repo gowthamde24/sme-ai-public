@@ -569,6 +569,62 @@ describe("Google Sheets, the no-script way (only where the API offers it)", () =
     expect(card("google_sheets").querySelector('[data-part="connector-script-way"]')).toBeNull();
     expect(within(card("google_sheets")).getByText("Web app address")).toBeInTheDocument();
   });
+  const conn = (config: Record<string, string> = {}) => parseConnection({ id: "00000000-0000-4000-8000-0000000000a1", config, mapping: { name: "Name" }, events: ["lead.created"], active: true, health: { status: "ok" }, last_test: null });
+  const connected = (way?: "shared" | "script"): Card => ({ ...sheets(SHARED), state: "connected", connection: conn(way ? { way } : {}) });
+  /** what is on show: everything outside a CLOSED fold */
+  const onShow = (el: HTMLElement) => {
+    const copy = el.cloneNode(true) as HTMLElement;
+    for (const d of [...copy.querySelectorAll("details:not([open])")]) for (const child of [...d.children]) if (child.tagName !== "SUMMARY") child.remove();
+    return copy.textContent ?? "";
+  };
+  const noScriptBoxes = (el: HTMLElement) => {
+    for (const word of ["Script to paste in your sheet", "Web app address", "Shared word", "A key is saved"]) expect(onShow(el), word).not.toContain(word);
+  };
+  it("the owner's case (7 Dec): saved by sharing, the connected card shows NO script, web app address or word, and says the sheet is the shared one", async () => {
+    const connect = vi.fn(async () => ({ ok: true as const, connection: conn() }));
+    view(actions({ connect }), pageOf(sheets(SHARED)));
+    openCard("google_sheets");
+    fireEvent.change(await screen.findByLabelText("Your sheet's address"), { target: { value: "https://docs.google.com/spreadsheets/d/abc123/edit" } });
+    fireEvent.click(within(card("google_sheets").querySelector('[data-part="connector-shared"]') as HTMLElement).getByRole("button", { name: "Save and connect" }));
+    expect(await screen.findByText("Results are written into the sheet you shared with us.")).toBeInTheDocument();
+    noScriptBoxes(card("google_sheets"));
+    expect(card("google_sheets").querySelector('[data-part="connector-script-way"]')).toBeNull();
+    expect(card("google_sheets").querySelector('[data-part="connector-change-sheet"]')).not.toBeNull();
+    expect(within(card("google_sheets")).getByRole("button", { name: "Test connection" })).toBeInTheDocument();
+    expect(card("google_sheets").querySelector('[data-part="connector-advanced"]')).not.toBeNull();
+  });
+  it("opened again later, while the API does not say which way: still no script boxes on show; the script way and 'Use a different sheet' are closed folds", async () => {
+    view(actions(), pageOf(connected()));
+    openCard("google_sheets");
+    const change = await waitFor(() => {
+      const d = card("google_sheets").querySelector('[data-part="connector-change-sheet"]') as HTMLDetailsElement;
+      expect(d).not.toBeNull();
+      return d;
+    });
+    expect(change.open).toBe(false);
+    expect((card("google_sheets").querySelector('[data-part="connector-script-way"]') as HTMLDetailsElement).open).toBe(false);
+    noScriptBoxes(card("google_sheets"));
+    expect(screen.queryByText("Results are written into the sheet you shared with us.")).toBeNull(); // not claimed when not known
+  });
+  it("with the API's config.way: 'shared' says so and has no script fold at all; 'script' keeps the fold", async () => {
+    view(actions(), pageOf(connected("shared")));
+    openCard("google_sheets");
+    expect(await screen.findByText("Results are written into the sheet you shared with us.")).toBeInTheDocument();
+    expect(card("google_sheets").querySelector('[data-part="connector-script-way"]')).toBeNull();
+    cleanup();
+    view(actions(), pageOf(connected("script")));
+    openCard("google_sheets");
+    await waitFor(() => expect(card("google_sheets").querySelector('[data-part="connector-script-way"]')).not.toBeNull());
+    expect(screen.queryByText("Results are written into the sheet you shared with us.")).toBeNull();
+  });
+  it("a different sheet keeps the fields and 'when to send' the shop had chosen", async () => {
+    const connect = vi.fn(async () => ({ ok: true as const, connection: conn() }));
+    view(actions({ connect }), pageOf(connected("shared")));
+    openCard("google_sheets");
+    fireEvent.change(await screen.findByLabelText("Your sheet's address"), { target: { value: "https://docs.google.com/spreadsheets/d/other/edit" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save and connect" }));
+    await waitFor(() => expect(connect).toHaveBeenCalledWith("google_sheets", { credentials: { sheet_link: "https://docs.google.com/spreadsheets/d/other/edit" }, settings: {}, mapping: { name: "Name" }, events: ["lead.created"] }));
+  });
   it("reads the shared block strictly: a real address and a field, or nothing", () => {
     const raw = { ...SAMPLE_PAGE.items[2], type: "google_sheets", label: "Google Sheets", state: "not_connected", our_fields: [], default_mapping: {}, uses_notes: true, note_value: "@note", setup_steps: [], targets: [], credentials: [], settings: [], script: null, connection: null };
     const fields = [{ key: "sheet_link", label: "Your sheet's address" }];
