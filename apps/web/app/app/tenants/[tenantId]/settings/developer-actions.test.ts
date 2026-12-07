@@ -28,7 +28,18 @@ describe("developer key actions (test mode)", () => {
   it("makes a key with a clean name, known scopes and trimmed addresses, and returns the secret in the result only", async () => {
     const r = await createKeyAction(T, { name: "  Website form ", scopes: ["leads:write", "leads:write", "bogus", "usage:read"], ipAllow: [" 203.0.113.4 ", ""] });
     expect(r).toEqual({ ok: true, data: { key: KEY, secret: SECRET } });
-    expect(h.make).toHaveBeenCalledWith("tok", T, { name: "Website form", scopes: ["leads:write", "usage:read"], ipAllow: ["203.0.113.4"] });
+    expect(h.make).toHaveBeenCalledWith("tok", T, { name: "Website form", scopes: ["leads:write", "usage:read"], ipAllow: ["203.0.113.4"], mode: "test" });
+  });
+  it("a LIVE key is sent only when asked for, and only with the four scopes a live key may hold (never calls:write, campaigns or webhooks); anything but 'live' is a test key", async () => {
+    await createKeyAction(T, { name: "Order system", scopes: ["leads:write", "leads:read"], ipAllow: [], mode: "live" });
+    expect(h.make).toHaveBeenLastCalledWith("tok", T, { name: "Order system", scopes: ["leads:write", "leads:read"], ipAllow: [], mode: "live" });
+    h.make.mockClear();
+    for (const scopes of [["calls:write"], ["campaigns:write"], ["webhooks"], ["leads:write", "calls:write"]]) {
+      expect(await createKeyAction(T, { name: "n", scopes, ipAllow: [], mode: "live" }), scopes.join()).toMatchObject({ ok: false, kind: "invalid" });
+    }
+    expect(h.make).not.toHaveBeenCalled();
+    await createKeyAction(T, { name: "n", scopes: ["calls:write"], ipAllow: [], mode: "sandbox" });
+    expect(h.make).toHaveBeenLastCalledWith("tok", T, expect.objectContaining({ mode: "test" }));
   });
   it("refuses before asking: no name, a long name, no scope, too many addresses", async () => {
     for (const bad of [{ name: " ", scopes: ["leads:write"], ipAllow: [] }, { name: "x".repeat(61), scopes: ["leads:write"], ipAllow: [] }, { name: "n", scopes: ["bogus"], ipAllow: [] }, { name: "n", scopes: ["leads:write"], ipAllow: Array.from({ length: 11 }, () => "1.1.1.1") }]) {

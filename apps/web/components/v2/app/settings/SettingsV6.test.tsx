@@ -221,10 +221,10 @@ describe("Settings (design system v6)", () => {
   it("with the test keys on, the Developer card is the real one (its keys, no 'coming soon'); a person who is not an Owner or Admin gets no card", async () => {
     const key = { id: "22222222-2222-4222-8222-222222222222", name: "Website form", mode: "test" as const, prefix: "sk_test_ab12", last4: "wxyz", scopes: ["leads:write" as const], createdAt: "2026-11-12T05:00:00Z", lastUsedAt: null, rotatedAt: null, revokedAt: null, ipAllow: [] };
     const actions = { create: vi.fn(), rotate: vi.fn(), revoke: vi.fn() };
-    const { rerender } = render(<SettingsV6 {...props({ data: { ...DATA, developer: { keys: [key], usage: null, mock: false } }, developerActions: actions })} />);
+    const { rerender } = render(<SettingsV6 {...props({ data: { ...DATA, developer: { keys: [key], usage: null, mock: false, live: false } }, developerActions: actions })} />);
     expect(await screen.findByText("Website form")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Create a test key (coming soon)" })).toBeNull();
-    rerender(<SettingsV6 {...props({ admin: false, data: { ...DATA, developer: { keys: [key], usage: null, mock: false } }, developerActions: actions })} />);
+    rerender(<SettingsV6 {...props({ admin: false, data: { ...DATA, developer: { keys: [key], usage: null, mock: false, live: false } }, developerActions: actions })} />);
     expect(card("settings-developer")).toBeNull();
   });
 

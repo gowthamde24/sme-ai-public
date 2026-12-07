@@ -111,3 +111,44 @@ describe("Developer API keys card (test mode)", () => {
     expect(screen.getByText("Not set yet")).toBeInTheDocument();
   });
 });
+
+describe("Developer API keys card: live keys (only where live access is on)", () => {
+  const LIVEKEY: DevKey = { ...K1, id: "44444444-4444-4444-8444-444444444444", name: "Order system", mode: "live", prefix: "sk_live_cd34" };
+  const showLive = (a = actions(), liveKeys = true) => render(<DeveloperKeysCard words={appDict("en") as Record<string, string>} lang="en" keys={[K1, LIVEKEY]} usage={{ today: { requests: 0, leads: 0, callsSimulated: 0 }, month: { requests: 0, leads: 0, callsSimulated: 0 } }} mock={false} actions={a} liveKeys={liveKeys} />);
+  it("without live access: no choice of kind, and the header says test mode, as before", () => {
+    showLive(actions(), false);
+    fireEvent.click(screen.getByRole("button", { name: "Create a test key" }));
+    expect(screen.queryByRole("radio")).toBeNull();
+    expect(document.querySelector('[data-part="key-mode"]')).toBeNull();
+    expect(screen.queryByText("Live access is on")).toBeNull();
+  });
+  it("with live access: the form offers Test | Live (Test first), Live says it sends REAL leads and cannot start calls, and a live key may hold only the four scopes", () => {
+    showLive();
+    expect(screen.getByText("Live access is on")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Create a key" })); // (not "a test key": a live key can be made too)
+    const kind = document.querySelector('[data-part="key-mode"]') as HTMLElement;
+    const [test, live] = within(kind).getAllByRole("radio") as HTMLInputElement[];
+    expect(test.checked).toBe(true);
+    expect(within(kind).queryByText(/REAL leads/)).toBeNull();
+    fireEvent.click(live);
+    expect(within(kind).getByText("This key sends REAL leads into your workspace. Keep it secret. It cannot start calls.")).toBeInTheDocument();
+    const form = document.querySelector('[data-part="key-form"]') as HTMLElement;
+    expect(within(form).queryByLabelText(/Place calls|Start campaigns|Campaigns/i)).toBeNull(); // calls:write and campaigns:* are never offered to a live key
+    expect(within(form).getAllByRole("checkbox").length).toBeLessThanOrEqual(4);
+  });
+  it("creating a live key sends mode live; a test key sends none (the API's default)", async () => {
+    const create = vi.fn(async () => ({ ok: true as const, data: { key: LIVEKEY, secret: "sk_live_fake_aaaa_bbbb_cccc" } }));
+    showLive(actions({ create }));
+    fireEvent.click(screen.getByRole("button", { name: "Create a key" })); // (not "a test key": a live key can be made too)
+    fireEvent.change(document.querySelector("#sv6-key-name") as HTMLInputElement, { target: { value: "Order system" } });
+    fireEvent.click(within(document.querySelector('[data-part="key-mode"]') as HTMLElement).getAllByRole("radio")[1]);
+    fireEvent.click(screen.getAllByRole("button", { name: /^Create/i }).at(-1) as HTMLElement);
+    await waitFor(() => expect(create).toHaveBeenCalledWith(expect.objectContaining({ name: "Order system", mode: "live" })));
+    expect(await screen.findByText("sk_live_fake_aaaa_bbbb_cccc")).toBeInTheDocument(); // shown once
+  });
+  it("a live key in the list says Live next to its prefix; a test key does not", () => {
+    showLive();
+    expect(within(document.querySelector(`[data-key="${LIVEKEY.id}"]`) as HTMLElement).getByText("Live")).toBeInTheDocument();
+    expect(within(document.querySelector(`[data-key="${K1.id}"]`) as HTMLElement).queryByText("Live")).toBeNull();
+  });
+});

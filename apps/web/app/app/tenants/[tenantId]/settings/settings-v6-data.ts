@@ -6,6 +6,7 @@ import { getTeam, type MemberRole } from "@/lib/api/team";
 import { getWorkspaceProfile } from "@/lib/api/workspace";
 import { getVisitSettings, type StoreSettings } from "@/lib/api/visits";
 import type { DevKey, Usage } from "@/lib/api/developer";
+import { getLive } from "@/lib/api/developer-live";
 import { readDeveloper } from "@/lib/developer/source";
 import { readPhone } from "@/lib/phone-number/source";
 import type { PhoneState } from "@/lib/phone-number/types";
@@ -26,7 +27,7 @@ export type SettingsV6Data = {
   /** The week of opening hours (the visits settings; Owner and Admin read them); null = not read. */
   hours: StoreSettings | null;
   /** The test keys card: null = DEVELOPER_KEYS_SCREENS is off (or not an Owner or Admin); `keys` null = the keys could not be read. */
-  developer: { keys: DevKey[] | null; usage: Usage | null; mock: boolean } | null;
+  developer: { keys: DevKey[] | null; usage: Usage | null; mock: boolean; /** live access is ON for the workspace (the keys card then offers Live keys) */ live: boolean } | null;
 };
 
 export async function readSettingsV6(token: string, tenantId: string, admin: boolean): Promise<SettingsV6Data> {
@@ -41,6 +42,8 @@ export async function readSettingsV6(token: string, tenantId: string, admin: boo
     admin ? readDeveloper(token, tenantId) : null,
     admin ? settle(() => listTemplates(token, tenantId)) : null,
   ]);
+  // live keys are offered only where live access is on (the API says; any failure = not offered, as before)
+  const live = developer?.mode === "ok" && !developer.mock ? ((await getLive(token, tenantId).catch(() => null))?.status === "enabled") : false;
   return {
     business: profile.ok ? { name: profile.data.name, city: profile.data.city, phone: profile.data.phone, addressLine: profile.data.addressLine, area: profile.data.area, pincode: profile.data.pincode, languages: profile.data.languages, logoUrl: profile.data.logoUrl } : null,
     gstin: gst.ok ? gst.data.gstin : undefined,
@@ -50,6 +53,6 @@ export async function readSettingsV6(token: string, tenantId: string, admin: boo
     sources: sources?.ok ? { active: sources.data.filter((s) => s.status === "active").length } : null,
     phone: phone?.mode === "ok" ? { state: phone.data.state, number: phone.data.number } : null,
     hours: hours?.ok ? hours.data : null,
-    developer: developer?.mode === "ok" ? { keys: developer.keys, usage: developer.usage, mock: developer.mock } : null,
+    developer: developer?.mode === "ok" ? { keys: developer.keys, usage: developer.usage, mock: developer.mock, live } : null,
   };
 }
