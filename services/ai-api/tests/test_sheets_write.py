@@ -271,3 +271,24 @@ def test_the_script_way_still_works_beside_the_new_one() -> None:
     client, _, _, _ = world(settings_with(KEY_JSON))
     script = {"credentials": {"script_url": "https://script.google.com/macros/s/" + "A" * 40 + "/exec", "word": "w0rd"}}
     assert client.put(f"{BASE}/google_sheets", json=script, headers=auth("a_owner")).status_code == 200
+
+
+def test_the_connection_says_which_way_it_uses_and_nothing_of_the_keys() -> None:
+    client, repo, store, _ = world(settings_with(KEY_JSON))
+    saved = client.put(f"{BASE}/google_sheets", json={"credentials": {"sheet_link": LINK}}, headers=auth("a_owner"))
+    assert saved.json()["connection"]["config"] == {"way": "shared"} and LINK not in saved.text
+
+    def card() -> dict[str, Any]:
+        got = client.get(BASE, headers=auth("a_owner"))
+        assert LINK not in got.text and "A" * 40 not in got.text
+        found: dict[str, Any] = next(c for c in got.json()["items"] if c["type"] == "google_sheets")["connection"]
+        return found
+
+    assert card()["config"]["way"] == "shared"
+    repo.conns["google_sheets"]["config"] = {}   # a row saved before the word was stored: worked out from the names of the stored keys, without a re-save
+    assert card()["config"]["way"] == "shared" and repo.conns["google_sheets"]["config"] == {}, "told, not written"
+    store.secrets.clear()   # unreadable keys: no word is made up
+    assert "way" not in card()["config"]
+    script = client.put(f"{BASE}/google_sheets", json={"credentials": {"script_url": "https://script.google.com/macros/s/" + "A" * 40 + "/exec", "word": "w0rd"}}, headers=auth("a_owner"))
+    assert script.status_code == 200, script.text
+    assert script.json()["connection"]["config"] == {"way": "script"} and card()["config"]["way"] == "script"

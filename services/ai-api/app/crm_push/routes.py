@@ -108,13 +108,32 @@ def _mapping(adapter: Any, raw: dict[str, str] | None) -> dict[str, str]:
     return cleaned
 
 
+def _way(adapter: Any, creds: dict[str, str]) -> str:
+    """Which of a tool's two ways these keys are: `shared` (the tool's data is shared with OUR address) or `script`. Only the NAMES of the keys are looked at."""
+    return "shared" if set(creds) == {s.key for s in adapter.spec.shared_credentials} else "script"
+
+
+def _shown(service: CrmPush, adapter: Any, tenant_id: uuid.UUID, connection: dict[str, Any] | None) -> dict[str, Any] | None:
+    """The connection as the page gets it. For a tool with two ways, `config.way` says which one is in use. A row saved before the word was stored is worked out from the names of its stored keys (nothing of them is
+    returned or logged); when they cannot be read the word is simply absent."""
+    if connection is None or not adapter.spec.shared_credentials or service.store is None:
+        return connection
+    config = dict(connection.get("config") or {})
+    if config.get("way") in ("shared", "script"):
+        return connection
+    creds = read_creds(service.store, tenant_id, uuid.UUID(str(connection["id"])))
+    if not creds:
+        return connection
+    return {**connection, "config": {**config, "way": _way(adapter, creds)}}
+
+
 @router.get("")
 def list_connectors(ctx: Manager, runtime: RuntimeDep) -> dict[str, Any]:
     service = _service(runtime)
     by_type = {str(c.get("type")): c for c in service.repo.connections_list(ctx.principal.token, ctx.tenant.id)}
     from app.crm_push.registry import ORDER
 
-    cards = [describe(service.adapters[k], by_type.get(k), pull=service.pull_repo is not None) for k in ORDER if k in service.adapters]
+    cards = [describe(service.adapters[k], _shown(service, service.adapters[k], ctx.tenant.id, by_type.get(k)), pull=service.pull_repo is not None) for k in ORDER if k in service.adapters]
     for card in cards:   # connectors v2 (docs/contracts/connectors-v2.md): a failing connector says why in the list itself
         card["reason"] = crm_reason(card)
     return {"items": cards, "events": [{"event": e, "description": EVENT_WORDS[e]} for e in EVENTS], "available": service.store is not None}
@@ -200,11 +219,11 @@ class SendIn(_Strict):
 def set_send(type_: str, body: SendIn, ctx: Manager, runtime: RuntimeDep) -> dict[str, Any]:
     """'Which leads to send to <tool>': Owner or Admin, second factor. all (default) | sources (only leads from the listed source words; `crm_import` listed lets leads pulled from ANOTHER tool come here, never back to the tool they came from) | consented (only people who had already agreed when the lead arrived: judged when the delivery is claimed and final). What the choice leaves out is recorded as `skipped` in the deliveries log. Calls and outcomes follow their lead. 404 when there is no connection of that tool."""
     service = _service(runtime)
-    _adapter(service, type_)
+    adapter = _adapter(service, type_)
     got = service.repo.send_set(ctx.principal.token, ctx.tenant.id, type_, body.which, sorted(set(body.sources)))
     if got is None:
         raise not_found()
-    return {"connection": got}
+    return {"connection": _shown(service, adapter, ctx.tenant.id, got)}
 
 
 @router.put("/{type_}")
@@ -240,6 +259,8 @@ def connect(type_: str, body: ConnectIn, ctx: Manager, runtime: RuntimeDep) -> d
     bad = adapter.check(creds, config)
     if bad:
         raise ApiError(422, "settings_invalid", CHECK_WORDS["config"], extra={"reason": bad})
+    if spec.shared_credentials:
+        config["way"] = _way(adapter, creds)   # which way this connection uses, for the page (never anything of the keys themselves)
     mapping, events = _mapping(adapter, body.mapping), _events(body.events)
     existing = next((c for c in service.repo.connections_list(ctx.principal.token, ctx.tenant.id) if c.get("type") == type_), None)
     connection_id = uuid.UUID(str(existing["id"])) if existing else uuid.uuid4()
@@ -273,7 +294,7 @@ def change(type_: str, body: ChangeIn, ctx: Manager, runtime: RuntimeDep) -> dic
     connection = service.repo.connection_update(ctx.principal.token, ctx.tenant.id, type_, mapping, events, body.active)
     if connection is None:
         raise not_found()
-    return {"connection": connection}
+    return {"connection": _shown(service, adapter, ctx.tenant.id, connection)}
 
 
 @router.delete("/{type_}")
