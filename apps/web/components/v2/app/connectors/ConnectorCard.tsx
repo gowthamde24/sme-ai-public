@@ -182,7 +182,7 @@ export function ConnectorCard({ card, words, events, actions, readOnly, open: op
                     <summary className="min-h-11 cursor-pointer py-2.5 text-[15px] font-semibold text-ink">{t("crm.adv.title")}</summary>
                     <div className="mt-1 flex flex-col gap-4">
                       <React.Suspense fallback={null}>
-                        <Advanced card={card} conn={conn} words={words} events={events} busy={busy || readOnly} onEvents={(ev) => void run(() => actions.change(card.type, { events: ev }), (r) => { setConn(r.connection); setNote(t("crm.saved")); })} onMapping={(m) => void run(() => actions.change(card.type, { mapping: m }), (r) => { setConn(r.connection); setNote(t("crm.saved")); })} onSend={(which, sources) => void run(() => actions.send(card.type, which, sources), (r) => { setConn(r.connection); setNote(t("crm.saved")); })} />
+                        <Advanced card={card} conn={conn} words={words} events={events} busy={busy || readOnly} actions={actions} save={(call) => void run(call, (r) => { setConn(r.connection); setNote(t("crm.saved")); })} />
                       </React.Suspense>
                     </div>
                   </details>

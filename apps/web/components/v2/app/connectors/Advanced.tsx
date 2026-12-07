@@ -6,17 +6,18 @@ import { SEND_SOURCES, type Card, type Connection } from "@/lib/api/crm-push";
 
 import { Radio, Tick } from "../ds/Tick";
 import { btnMain, btnQuiet, fieldInput, fieldLabel } from "../ui";
+import type { ConnectorActions, Ok } from "./actions";
 import { makeT, type Words } from "../words";
 
 const OTHER = "__other";
 
 /** The body of the Advanced fold on a connected card: when to send (the events) and which field goes where (the mapping). Its own chunk (ConnectorCard loads it lazily). */
-export default function Advanced({ card, conn, words, events, busy, onEvents, onMapping, onSend }: { card: Card; conn: Connection; words: Words; events: readonly string[]; busy: boolean; onEvents: (ev: string[]) => void; onMapping: (m: Record<string, string>) => void; onSend: (which: string, sources: string[]) => void }) {
+export default function Advanced({ card, conn, words, events, busy, actions, save }: { card: Card; conn: Connection; words: Words; events: readonly string[]; busy: boolean; actions: ConnectorActions; /** runs one change and shows the saved connection (the card's own handler) */ save: (call: () => Promise<Ok<{ connection: Connection }>>) => void }) {
   return (
     <>
-      <EventsForm words={words} events={events} conn={conn} busy={busy} onSave={onEvents} />
-      {conn.send ? <SendChoice words={words} conn={conn} busy={busy} onSave={onSend} /> : null}
-      <MappingTable card={card} conn={conn} words={words} busy={busy} onSave={onMapping} />
+      <EventsForm words={words} events={events} conn={conn} busy={busy} onSave={(ev) => save(() => actions.change(card.type, { events: ev }))} />
+      {conn.send ? <SendChoice words={words} conn={conn} busy={busy} onSave={(which, sources) => save(() => actions.send(card.type, which, sources))} /> : null}
+      <MappingTable card={card} conn={conn} words={words} busy={busy} onSave={(mapping) => save(() => actions.change(card.type, { mapping }))} />
     </>
   );
 }
