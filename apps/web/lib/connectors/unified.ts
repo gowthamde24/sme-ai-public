@@ -302,3 +302,41 @@ export function sections(parts: { leads: readonly LeadCard[] | null; results: Co
   ];
   return all.filter((s) => s.tools.length > 0);
 }
+
+// ---- ONE ROW FOR EACH TOOL (owner, 7 Dec 2026: "why are there 2?") -------------------------------------------------------------------------------------------------------------------------------------------
+/** The four headings of the list: what the tool IS (not which way it works). */
+export type RowGroup = "crm" | "sheets" | "sources" | "cal";
+export const ROW_GROUPS: readonly RowGroup[] = ["crm", "sheets", "sources", "cal"];
+/** One job of a tool: bring leads IN, or send results OUT (a calendar has one job, drawn as an `out` chip). */
+export type Chip = { kind: "in" | "out"; tool: Tool };
+/**
+ * A tool as the shop sees it: ONE row with its mark and name and one small chip for each job it does ("Leads in: Connected", "Results out: Not connected"), and ONE button. The chips are the tools above (nothing is read twice): a tool that works both ways (Google Sheets, a CRM
+ * that can pull) is the merge of its lead tool and its result tool.
+ */
+export type Row = { id: string; group: RowGroup; mark: string; nameKey: string | null; label: string | null; chips: Chip[]; more: boolean; technical: boolean };
+/** The key two jobs of one tool share: the lead sheet ("sheets") and the results sheet ("google_sheets") are one Google Sheet. */
+const SAME_TOOL: Record<string, string> = { sheets: "google_sheets", google_sheets: "google_sheets" };
+const keyOf = (tool: Tool): string => SAME_TOOL[tool.mark] ?? tool.mark;
+export function rowsOf(all: Sections): Row[] {
+  const rows = new Map<string, Row>();
+  for (const s of all) {
+    for (const tool of s.tools) {
+      const kind: Chip["kind"] = s.group === "in" ? "in" : "out";
+      const key = s.group === "cal" ? `cal-${tool.id}` : keyOf(tool);
+      const have = rows.get(key);
+      if (have) {
+        have.chips.push({ kind, tool });
+        have.more = have.more && tool.more;
+        continue;
+      }
+      rows.set(key, { id: key, group: "sources", mark: tool.mark, nameKey: tool.nameKey, label: tool.label, chips: [{ kind, tool }], more: tool.more, technical: tool.technical });
+    }
+  }
+  for (const r of rows.values()) {
+    // the name and the mark of the tool come from its first chip with a name of its own; a tool with a results card is a CRM or app, the Google Sheet is its own heading, a calendar is a calendar, the rest bring leads in
+    const cal = r.chips.some((c) => c.tool.group === "cal");
+    r.group = cal ? "cal" : keyOf({ mark: r.mark } as Tool) === "google_sheets" ? "sheets" : r.chips.some((c) => c.kind === "out") ? "crm" : "sources";
+    r.chips.sort((a, b) => (a.kind === b.kind ? 0 : a.kind === "in" ? -1 : 1)); // Leads in, then Results out
+  }
+  return [...rows.values()].sort((a, b) => ROW_GROUPS.indexOf(a.group) - ROW_GROUPS.indexOf(b.group));
+}
