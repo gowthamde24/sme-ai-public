@@ -92,9 +92,13 @@ select is(pg_temp.q('x5', pg_temp.auth('lvk1abcdefghij'))::jsonb ->> 'code', 'ra
 select app.operator_developer_live_limits_set(tests.tid('a'), 30, 60);
 delete from integrations.developer_api_usage;
 
--- ---- F: a burst suspends live access
+-- ---- F: enormous pressure suspends live access (7 Dec 2026: a first burst after a quiet hour no longer does; it is answered 429 first, see pgTAP 348)
 select pg_temp.fill('lvk1abcdefghij', 23);
-select is(pg_temp.q('x5', pg_temp.auth('lvk1abcdefghij'))::jsonb ->> 'code', 'live_suspended', 'F1 a jump to 80% of the cap from a quiet hour suspends live access');
+select is(pg_temp.q('x5', pg_temp.auth('lvk1abcdefghij'))::jsonb ->> 'ok', 'true', 'F0 a jump to 80% of the cap from a quiet hour is answered, not punished');
+delete from integrations.developer_api_usage;
+select pg_temp.history('lvk1abcdefghij', 25);
+select pg_temp.fill('lvk1abcdefghij', 149);
+select is(pg_temp.q('x5', pg_temp.auth('lvk1abcdefghij'))::jsonb ->> 'code', 'live_suspended', 'F1 five times the cap in one minute suspends live access');
 select is((select status from public.developer_live_access where tenant_id = tests.tid('a')), 'suspended', 'F2 the workspace is suspended, with its reason');
 select is((select suspended_reason from public.developer_live_access where tenant_id = tests.tid('a')), 'anomaly_rate', 'F3 ... the reason is stored');
 select is(pg_temp.q('x5', pg_temp.auth('lvk4abcdefghij', 'usage:read'))::jsonb ->> 'code', 'live_suspended', 'F4 every live key of the workspace is refused');
