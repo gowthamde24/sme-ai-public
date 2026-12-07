@@ -50,6 +50,7 @@ from app.outbox.models import (
     SubmitResultOut,
     TemplateSendIn,
 )
+from app.suppression.exit_check import exit_check
 from app.tenancy.models import Role
 
 router = APIRouter(prefix="/v1/tenants/{tenant_id}", tags=["outbox"])
@@ -128,6 +129,7 @@ def _dispatch(runtime: Runtime, ctx: TenantContext) -> DispatchOut | None:
         adapter,
         ctx.principal.token,
         ctx.tenant.id,
+        do_not_contact=exit_check(runtime.suppression, runtime.key_ring),
         sign_media=service.media_signer(runtime.catalogue_storage),
     )
 

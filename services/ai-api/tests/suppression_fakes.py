@@ -5,6 +5,7 @@ from __future__ import annotations
 import uuid
 from typing import Any
 
+from app.suppression.exit_check import State
 from app.suppression.keys import KeyRing, KeyVersion
 
 # a synthetic key, not a secret
@@ -12,6 +13,11 @@ RING = KeyRing(KeyVersion(1, b"synthetic-test-key-0123456789"))
 ROTATED = KeyRing(
     KeyVersion(2, b"synthetic-test-key-9876543210"), KeyVersion(1, b"synthetic-test-key-0123456789")
 )
+
+
+def CLEAR(token: str, tenant_id: uuid.UUID, phone: str) -> State:
+    """The exit check of a test that is not about the do-not-contact list: nobody is listed."""
+    return "clear"
 
 
 class FakeSuppression:
@@ -24,6 +30,8 @@ class FakeSuppression:
         self.error: Exception | None = None
         self.flagged = False
         self.count = 0
+        self.listed: Any = False   # what the exit check answers (an exception instance is raised)
+        self.asked: list[tuple[str, uuid.UUID, list[str]]] = []
         self.unkeyed: list[dict[str, Any]] = []
         self.backfill_answer: dict[str, Any] = {
             "recorded": 0,
@@ -55,6 +63,12 @@ class FakeSuppression:
     def check(self, token: str, tenant_id: uuid.UUID, keys: dict[str, list[str]]) -> dict[str, Any]:
         self.tokens.append(token)
         return {"email": False, "phone": False, "suppressed": False}
+
+    def exit_check(self, token: str, tenant_id: uuid.UUID, phone: str, keys: list[str]) -> bool:
+        self.asked.append((token, tenant_id, keys))
+        if isinstance(self.listed, Exception):
+            raise self.listed
+        return self.listed  # type: ignore[no-any-return]
 
     def unkeyed_count(self, token: str, tenant_id: uuid.UUID) -> int:
         self.tokens.append(token)

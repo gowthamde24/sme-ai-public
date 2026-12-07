@@ -23,6 +23,7 @@ from app.developer_api.repository import (
 )
 from app.developer_api.service import DeveloperApi
 from tests.fakes import auth, make_client
+from tests.suppression_fakes import RING
 from tests.test_da_developer_api import (
     SETTINGS,
     WORKER,
@@ -135,7 +136,7 @@ class LiveRepo(FakeDeveloperRepo):
 def world(live_setting: bool = True, monkeypatch: pytest.MonkeyPatch | None = None) -> tuple[Any, LiveRepo]:
     repo = LiveRepo()
     api = DeveloperApi(cast(Any, repo), SimpleNamespace(token=lambda: WORKER), live=live_setting, hash_key=b"k" * 32)
-    client, _ = make_client(developer_api=api)
+    client, _ = make_client(developer_api=api, key_ring=RING)
     return client, repo
 
 

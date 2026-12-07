@@ -113,6 +113,7 @@ export const API_ERROR_CODES = [
   "details_unavailable",
   "discard_draft_to_rerun",
   "disclosure_not_reviewed",
+  "do_not_contact",
   "draft_busy",
   "draft_failed",
   "dues_unavailable",

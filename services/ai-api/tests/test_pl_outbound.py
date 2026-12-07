@@ -111,10 +111,10 @@ class FakeRepo:
 
 
 def placer(*, mode: str = "sandbox", numbers: frozenset[str] = frozenset({OWNER}), now: datetime = INDIA_10AM, repo: FakeRepo | None = None, api: FakePlivoApi | None = None,
-           confirmed: bool = False, active: int = 0) -> tuple[PlivoOutbound, FakeRepo, FakePlivoApi]:
+           confirmed: bool = False, active: int = 0, do_not_contact: Any = lambda token, tenant, number: "clear") -> tuple[PlivoOutbound, FakeRepo, FakePlivoApi]:
     repo, api = repo or FakeRepo(), api or FakePlivoApi()
     settings = gate.Settings(mode=mode, live_confirmed=confirmed, sandbox_numbers=numbers, max_concurrent=2, outbound=True, outbound_real=mode == "live")   # type: ignore[arg-type]
-    return PlivoOutbound(api=api, repo=repo, gate_settings=settings, public_base=BASE, active_calls=lambda: active, clock=lambda: now), repo, api
+    return PlivoOutbound(api=api, repo=repo, gate_settings=settings, public_base=BASE, active_calls=lambda: active, clock=lambda: now, do_not_contact=do_not_contact), repo, api
 
 
 # ---------------------------------------------------------------------------------------------------------------------------------- the gate decides first

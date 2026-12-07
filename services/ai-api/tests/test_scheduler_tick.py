@@ -37,6 +37,7 @@ from tests.scheduler_fakes import (
     claim_item,
     due_item,
 )
+from tests.suppression_fakes import CLEAR
 
 TOKEN = "worker-token"  # noqa: S105 - a fixture, not a secret
 
@@ -61,7 +62,7 @@ class FakeSession:
 
 
 def tick_once(db: FakeScheduler, adapter: LocalFakeAdapter | None = None) -> tick.TickResult:
-    return run_tick(db, adapter or LocalFakeAdapter(), TOKEN, interval_seconds=60)
+    return run_tick(db, adapter or LocalFakeAdapter(), TOKEN, interval_seconds=60, do_not_contact=CLEAR)
 
 
 # ---------------------------------------------------------------------------------------------- safe by default
@@ -345,7 +346,7 @@ def make_worker(
     session = session or FakeSession()
     ticks = clock if clock is not None else [0.0]
     worker = Worker(
-        db, LocalFakeAdapter(), session, interval_seconds=60, monotonic=lambda: ticks[0]
+        db, LocalFakeAdapter(), session, interval_seconds=60, monotonic=lambda: ticks[0], do_not_contact=CLEAR
     )
     return worker, session
 
@@ -603,7 +604,7 @@ def test_the_worker_hands_the_channel_signed_photo_addresses_made_with_its_own_t
     db.listed = [TENANT_1]
     db.claims[TENANT_1] = [[_claim_with_photos(1), claim_item(2)]]
     adapter = LocalFakeAdapter()
-    result = run_tick(db, adapter, TOKEN, interval_seconds=60, sign_media=media_signer(storage))
+    result = run_tick(db, adapter, TOKEN, interval_seconds=60, sign_media=media_signer(storage), do_not_contact=CLEAR)
     assert result.tally.sent == 2 and result.tally.errors == 0
     with_photos = next(m for m in adapter.sent if m.media)
     assert with_photos.media[0].url == "http://storage.local/object/sign/cat-x/i/1.jpg?token=abc"
@@ -624,7 +625,7 @@ def test_a_message_whose_photos_cannot_be_signed_is_left_claimed_and_counted_as_
     db.listed = [TENANT_1]
     db.claims[TENANT_1] = [[_claim_with_photos(1), claim_item(2)]]
     adapter = LocalFakeAdapter()
-    result = run_tick(db, adapter, TOKEN, interval_seconds=60, sign_media=media_signer(storage))
+    result = run_tick(db, adapter, TOKEN, interval_seconds=60, sign_media=media_signer(storage), do_not_contact=CLEAR)
     assert [m.message_id for m in adapter.sent] == [uuid.UUID(int=2)], (
         "the text-only message still goes"
     )

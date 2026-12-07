@@ -1402,6 +1402,18 @@
       "extras": []
     },
     {
+      "code": "do_not_contact",
+      "statuses": [
+        409
+      ],
+      "areas": [
+        "developer_api"
+      ],
+      "default_message": "This person asked this business not to contact them. The lead was not stored.",
+      "wait": false,
+      "extras": []
+    },
+    {
       "code": "draft_busy",
       "statuses": [
         429

@@ -52,7 +52,7 @@ select app.operator_developer_live_set(true);
 update public.developer_live_access set status = 'off' where tenant_id = tests.tid('a');
 select is(pg_temp.js(pg_temp.create_lead('LK1', 'i0', pg_temp.lead('+919810000001')), 'code'), 'live_not_enabled', 'B5 a workspace without live access: nothing is stored');
 update public.developer_live_access set status = 'enabled' where tenant_id = tests.tid('a');
-select is((select count(*)::int from integrations.developer_live_leads), 0, 'B6 nothing was stored by the refused calls');
+select is((select count(*)::int from integrations.developer_live_leads where tenant_id in (tests.tid('a'), tests.tid('b'))), 0, 'B6 nothing was stored by the refused calls');
 
 -- C. a proven, consented lead
 select is(pg_temp.js(pg_temp.create_lead('LK1', 'c1', pg_temp.lead('+919810000011')), 'status'), 'created', 'C1 a lead with a fresh enquiry time and consent is created');

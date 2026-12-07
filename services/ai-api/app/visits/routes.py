@@ -20,6 +20,7 @@ from app.crm.models import parse_uuid
 from app.errors import ApiError, not_found
 from app.outbox import service as outbox_service
 from app.outbox.models import CallRequestOut, DispatchOut, OutboxMessageOut
+from app.suppression.exit_check import exit_check
 from app.tenancy.models import Role
 from app.visits import service, texts
 from app.visits.models import (
@@ -90,7 +91,7 @@ def _dispatch(runtime: Runtime, ctx: TenantContext) -> DispatchOut | None:
     if runtime.outbox is None or runtime.outbox_adapter is None:
         raise ApiError(503, "outbox_unavailable", "Messages are not available right now.")
     return outbox_service.dispatch_due(
-        runtime.outbox, runtime.outbox_adapter, ctx.principal.token, ctx.tenant.id
+        runtime.outbox, runtime.outbox_adapter, ctx.principal.token, ctx.tenant.id, do_not_contact=exit_check(runtime.suppression, runtime.key_ring)
     )
 
 

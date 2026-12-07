@@ -40,6 +40,7 @@ from app.tenancy.repository import TokenRejected
 from app.whatsapp.metered import MeteredAdapter, category_of_template, message_unit, metered
 from tests.lf_fakes import NOW as LF_NOW
 from tests.lf_fakes import FakeLeadFinderRepo
+from tests.suppression_fakes import CLEAR
 from tests.test_assistant_router import NOW, FakeDb, Model
 from tests.test_dv_browser_voice import arun
 from tests.test_ph_call import CALL, TENANT, Call, parts_for
@@ -366,7 +367,7 @@ def test_the_outbox_dispatch_hands_the_adapter_the_workspace_and_the_category_so
     rec = FakeUsageRecorder()
     wa = {"phone_number_id": PNI, "token_ref": "ref", "window_open": False, "template": {"name": "followup_nudge", "language": "en", "body": "b", "category": "marketing"}}
     repo = OneMessageRepo(wa)
-    result = dispatch_due(repo, MeteredAdapter(Inner(SendResult(True, "wamid.DISPATCH1")), rec), "t", TENANT_ID)  # type: ignore[arg-type]
+    result = dispatch_due(repo, MeteredAdapter(Inner(SendResult(True, "wamid.DISPATCH1")), rec), "t", TENANT_ID, do_not_contact=CLEAR)  # type: ignore[arg-type]
     assert result.sent == 1 and repo.marked[0]["p_outcome"] == "sent"
     assert rec.calls[0][0] == TENANT_ID and rec.lines == [UsageLine("meta", "message_marketing", 1, "message", "wamid.DISPATCH1")]
 

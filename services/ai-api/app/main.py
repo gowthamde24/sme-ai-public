@@ -2,6 +2,7 @@ import asyncio
 import hashlib
 import logging
 import secrets
+import uuid
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from pathlib import Path
@@ -311,6 +312,7 @@ from app.speaking.routes import router as speaking_router
 from app.speaking.service import SpeakingService
 from app.support_requests.routes import router as support_requests_router
 from app.support_requests.wiring import build_support_requests
+from app.suppression import service as suppression_service
 from app.suppression.repository import PostgrestSuppressionRepository
 from app.suppression.routes import router as suppression_router
 from app.suppression.wiring import build_key_ring
@@ -704,7 +706,7 @@ def build_runtime(settings: Settings) -> Runtime | None:
             PostgrestLeadProfileRepository(config.rest_url, config.anon_key)
         ),
         outreach=build_outreach(config.rest_url, config.anon_key),
-        tasks=_tasks_service(settings, config, phone_inbound),
+        tasks=_tasks_service(settings, config, phone_inbound, key_ring),
         assistant_work=PostgrestWorkStore(config.rest_url, config.anon_key),
         assistant_file_reader=FileReader(LocalTools()),
         assistant_import_v2=True,
@@ -1572,7 +1574,9 @@ def _notice_sender(settings: Settings, blocked: Any = None) -> EmailSender | Non
         return None
 
 
-def _tasks_service(settings: Settings, config: AuthConfig, phone_inbound: Any) -> TasksService:
+def _tasks_service(
+    settings: Settings, config: AuthConfig, phone_inbound: Any, key_ring: Any = None
+) -> TasksService:
     """The Lead Desk tasks: the ordinary dialer (simulated while TASKS_DIALER is empty) and, for ONE
     person the Owner named, the real Plivo dialer on a sandbox-list number."""
     tone_for = call_tone_lookup(config.rest_url, config.anon_key, settings.packs_dir)
@@ -1593,7 +1597,14 @@ def _tasks_service(settings: Settings, config: AuthConfig, phone_inbound: Any) -
         employee_for=employee_for,
     )
     repository = PostgrestTasksRepository(config.rest_url, config.anon_key)
-    return TasksService(repository, dialer, named_dialer=named)
+    suppression_repo = PostgrestSuppressionRepository(config.rest_url, config.anon_key)
+
+    def record_keys(token: str, contact_id: uuid.UUID, phone: str) -> None:
+        suppression_service.record_for_contact(
+            suppression_repo, key_ring, token, contact_id, None, phone
+        )
+
+    return TasksService(repository, dialer, named_dialer=named, record_keys=record_keys)
 
 
 def create_app(settings: Settings | None = None, *, runtime: Runtime | None = None) -> FastAPI:

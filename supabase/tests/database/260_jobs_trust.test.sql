@@ -190,7 +190,8 @@ select is(pg_temp.sc('a_sales', format($q$select public.check_suppression(%L, %L
 -- a number that IS a contact: the contact is suppressed through the existing function, as the owner's entry
 select is(pg_temp.add('a_owner', '+00 90000 10001', 'k1')::jsonb ->> 'id', tests.rid('ck1')::text, 'D16 a number that is a contact: the entry is the contact''s');
 select is((select suppression_reason::text from public.contacts where id = tests.rid('ck1')), 'manual', 'D17 the contact is suppressed, reason manual');
-select is((select count(*)::int from suppression.key_events where tenant_id = tests.tid('a') and key_hmac = pg_temp.h('k1')), 0, 'D18 no key-only event for a contact''s number');
+-- (7 Dec 2026, migration 997875) the contact's number is keyed with it, so the entry also stands for the next person with that number; there is still no key-only event
+select is((select count(*)::int from suppression.key_events where tenant_id = tests.tid('a') and key_hmac = pg_temp.h('k1') and source_contact_id is null), 0, 'D18 no key-only event for a contact''s number');
 select is((select count(*)::int from public.consent_events where contact_id = tests.rid('ck1') and event_type = 'suppressed' and evidence_ref = 'dnc:owner_added'), 1, 'D19 the ledger records it');
 -- the customer's own stops
 select app.wa_suppress_contact(tests.tid('a'), tests.rid('ck2'), 'opted_out', 'whatsapp:in#abc123', null);
