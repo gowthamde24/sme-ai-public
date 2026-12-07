@@ -420,7 +420,8 @@ export const WIRE_SUGGESTIONS_NOT_READY: Wire = { items: [sug("speed_to_lead", {
 const dncId = (n: number) => `77777777-7777-4777-8777-7777777777${String(n).padStart(2, "0")}`;
 type DncIn = { n: number; masked: string; reason: string; at: string; by?: string | null; lifted?: { at: string; how: string }[] };
 /** An entry on the list is `state: "active"` with no history; one that came off the list (`lifted`) is only sent for `?include=lifted`, with its history. */
-const dnc = (e: DncIn): Wire => ({ id: dncId(e.n), phone_masked: e.masked, reason: e.reason, at: e.at, state: e.lifted ? "lifted" : "active", added_by: e.by ?? null, history: e.lifted ?? [] });
+// the real API's shape (`DoNotCallEntry`): the date is `added_at`, and it also sends `last4` and `lifted_at`
+const dnc = (e: DncIn): Wire => ({ id: dncId(e.n), phone_masked: e.masked, last4: e.masked.slice(-2), reason: e.reason, added_at: e.at, lifted_at: e.lifted?.[0]?.at ?? null, state: e.lifted ? "lifted" : "active", added_by: e.by ?? null, history: e.lifted ?? [] });
 export const WIRE_DNC: readonly Wire[] = [
   dnc({ n: 1, masked: "+91 98480 ••• 21", reason: "stop_whatsapp", at: "2026-11-12T08:10:00Z" }),
   dnc({ n: 2, masked: "+91 99890 ••• 07", reason: "asked_on_call", at: "2026-11-09T11:40:00Z" }),
