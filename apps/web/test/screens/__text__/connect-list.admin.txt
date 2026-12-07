@@ -46,10 +46,10 @@ Click-to-WhatsApp ads Leads in : Not connected People who tap your ad and open W
 summary: More tools
 -
 {role=img label="Calendly"}
-Calendly Results out : Connected · Bookings become leads and visits. [Change](/app/tenants/22222222-2222-2222-2222-222222222222/connectors?classic=1 label="Change: Calendly")
+Calendly Results out : Connected · Bookings become leads and visits. [Change](/app/tenants/22222222-2222-2222-2222-222222222222/lead-sources?tool=calendly label="Change: Calendly")
 -
 {role=img label="Cal.com"} [image: ]
-Cal.com Results out : Not connected Bookings become leads and visits. [Connect](/app/tenants/22222222-2222-2222-2222-222222222222/connectors?classic=1 label="Connect: Cal.com")
+Cal.com Results out : Not connected Bookings become leads and visits. [Connect](/app/tenants/22222222-2222-2222-2222-222222222222/lead-sources?tool=calcom label="Connect: Cal.com")
 summary: More options (for technical users)
 These connect other systems by an address. Most shops do not need them.
 -
