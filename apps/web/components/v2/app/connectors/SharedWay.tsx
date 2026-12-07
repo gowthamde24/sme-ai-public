@@ -2,7 +2,7 @@
 
 import * as React from "react";
 
-import type { Card } from "@/lib/api/crm-push";
+import type { Card, Connection } from "@/lib/api/crm-push";
 
 import { copyToClipboard } from "../lead-desk/CopyBox";
 import { btnMain, btnQuiet, fieldInput, fieldLabel } from "../ui";
@@ -50,5 +50,35 @@ export default function SharedWay({ card, words, busy, onSave }: { card: Card; w
         </button>
       </form>
     </div>
+  );
+}
+
+/**
+ * A CONNECTED Sheet where the no-script way exists (owner, 7 Dec 2026: "simplest possible"): nothing about a script, a web app address or a word is on show. Changing the sheet is a closed fold, and so is the script way (for a connection that
+ * was made with it, to put in a new key). `way` is how this connection writes, when it is known ("shared": we say so and the script fold is not drawn at all); null while the API does not say.
+ */
+export function SharedConnected({ card, way, words, busy, onSave, scriptWay }: { card: Card; way: Connection["way"]; words: Words; busy: boolean; onSave: (v: { credentials: Record<string, string>; settings: Record<string, string> }) => void; scriptWay: React.ReactNode }) {
+  const t = makeT(words);
+  const fold = "min-h-11 cursor-pointer py-2.5 text-[15px] font-semibold text-muted";
+  return (
+    <>
+      {way === "shared" ? (
+        <p className="m-0 text-[15px] text-ink" data-part="shared-line">
+          {t("crm.shared.on")}
+        </p>
+      ) : null}
+      <details data-part="connector-change-sheet">
+        <summary className={fold}>{t("crm.shared.change")}</summary>
+        <div className="mt-2">
+          <SharedWay card={card} words={words} busy={busy} onSave={onSave} />
+        </div>
+      </details>
+      {way === "shared" ? null : (
+        <details data-part="connector-script-way">
+          <summary className={fold}>{t("crm.shared.script")}</summary>
+          <div className="mt-2 flex flex-col gap-4">{scriptWay}</div>
+        </details>
+      )}
+    </>
   );
 }
