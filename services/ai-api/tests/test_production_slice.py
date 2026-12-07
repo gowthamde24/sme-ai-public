@@ -27,8 +27,8 @@ PROD_SCHEDULER_EMAIL=scheduler@example.test
 def tools(tmp: Path) -> dict[str, str]:
     bin_dir = tmp / "bin"
     bin_dir.mkdir(exist_ok=True)
-    # gcloud: the API service does not exist yet (the very first revision); every other call succeeds quietly. supabase: the public key list.
-    (bin_dir / "gcloud").write_text('#!/bin/sh\nif [ "$1 $2 $3" = "run services describe" ]; then exit 1; fi\nexit 0\n')
+    # gcloud: neither the API service nor the worker job exists yet (the very first deploy); every other call succeeds quietly. supabase: the public key list.
+    (bin_dir / "gcloud").write_text('#!/bin/sh\ncase "$1 $2 $3" in "run services describe") exit 1 ;; "run jobs describe") echo "ERROR: Cannot find job" >&2; exit 1 ;; esac\nexit 0\n')
     (bin_dir / "supabase").write_text('#!/bin/sh\necho \'[{"type":"publishable","api_key":"sb_publishable_testkey"}]\'\n')
     for f in bin_dir.iterdir():
         f.chmod(f.stat().st_mode | stat.S_IEXEC)
@@ -150,3 +150,45 @@ def test_the_production_worker_never_gets_the_test_dialer(tmp_path: Path, slice_
     assert "OUTREACH_DIALER=\n" in (ROOT / "deploy" / "settings" / "production" / "worker.env").read_text()
     assert "OUTREACH_DIALER=fake" not in (ROOT / "deploy" / "production.sh").read_text()
 
+
+
+# ------------------------------------------------------------------------------------------------ the connector switches of the worker (S0, 7 Dec 2026)
+NEW_WORKER_WORDS = ("CRM_PUSH", "CRM_PULL", "GOOGLE_CALENDAR", "GOOGLE_OAUTH", "GOOGLE_SHEETS", "WORKSPACE_SECRETS", "PUBLIC_BASE_URL", "oauth-client", "add-iam-policy-binding sme-")
+
+
+def worker_line(done: subprocess.CompletedProcess[str]) -> str:
+    assert done.returncode == 0, done.stderr + done.stdout
+    return next(line for line in done.stdout.splitlines() if "gcloud run jobs deploy sme-worker" in line).replace("\\", "")
+
+
+def test_without_a_switch_the_production_worker_gets_no_connector_setting_at_all(tmp_path: Path) -> None:
+    done = run(tmp_path, "deploy", "worker")
+    line = worker_line(done)
+    for word in NEW_WORKER_WORDS:
+        assert word not in line, word
+    assert "NEEDS (IAM" not in done.stdout or "sme-ws-" not in done.stdout
+
+
+def test_each_connector_switch_adds_exactly_its_own_settings_and_prints_the_grants_without_running_them(tmp_path: Path) -> None:
+    done = run(tmp_path, "deploy", "worker", PROD_WORKER_CRM_PUSH="1", PROD_WORKER_CRM_PULL="1", PROD_WORKER_CRM_OAUTH="zoho,hubspot", PROD_WORKER_GOOGLE_CALENDAR="1", PROD_WORKER_GOOGLE_SHEETS="1")
+    line = worker_line(done)
+    for must in ("CRM_PUSH=on", "CRM_PULL=on", "GOOGLE_CALENDAR=on", "WORKSPACE_SECRETS=gcp", "WORKSPACE_SECRETS_PROJECT=prod-project-test", "PUBLIC_BASE_URL=https://sme-api-111222333.asia-south1.run.app",
+                 "CRM_PUSH_ZOHO_CLIENT_ID=sme-zoho-oauth-client-id:latest", "CRM_PUSH_HUBSPOT_CLIENT_SECRET=sme-hubspot-oauth-client-secret:latest",
+                 "GOOGLE_OAUTH_CLIENT_ID=sme-google-oauth-client-id:latest", "GOOGLE_SHEETS_SERVICE_ACCOUNT_KEY=sme-google-sheets-sa-key:latest"):
+        assert must in line, must
+    assert "PIPEDRIVE" not in line and "SALESFORCE" not in line and line.count("WORKSPACE_SECRETS=gcp") == 1
+    assert "add-iam-policy-binding sme-zoho-oauth-client-id" in done.stdout and "sme-ws-*" in done.stdout
+    assert "gcloud secrets add-iam-policy-binding" not in "".join(x for x in done.stdout.splitlines() if not x.startswith("NEEDS")), "a grant is only ever printed"
+
+
+def test_one_switch_alone_and_webhooks_with_crm_keep_one_store_line(tmp_path: Path) -> None:
+    only = worker_line(run(tmp_path, "deploy", "worker", PROD_WORKER_GOOGLE_SHEETS="1"))
+    assert "GOOGLE_SHEETS_SERVICE_ACCOUNT_KEY" in only and "CRM_PUSH=on" not in only and "WORKSPACE_SECRETS" not in only
+    both = worker_line(run(tmp_path, "deploy", "worker", PROD_WORKER_CRM_PUSH="1", PROD_WORKER_WEBHOOKS_OUT="1"))
+    assert "WEBHOOKS_OUT=on" in both and "CRM_PUSH=on" in both and both.count("WORKSPACE_SECRETS=gcp") == 1
+
+
+@pytest.mark.parametrize("extra", [{"PROD_WORKER_CRM_PULL": "1"}, {"PROD_WORKER_CRM_OAUTH": "zoho"}, {"PROD_WORKER_CRM_PUSH": "1", "PROD_WORKER_CRM_OAUTH": "salesforce"}, {"PROD_WORKER_CRM_PUSH": "1", "PROD_WORKER_CRM_OAUTH": "zoho,typo"}])
+def test_a_wrong_switch_is_refused_before_anything_is_built(tmp_path: Path, extra: dict[str, str]) -> None:
+    done = run(tmp_path, "deploy", "all", **extra)
+    assert done.returncode == 2 and "REFUSED" in done.stderr and "gcloud run deploy" not in done.stdout and "gcloud run jobs deploy" not in done.stdout

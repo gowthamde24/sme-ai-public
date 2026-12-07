@@ -470,12 +470,12 @@ def test_the_wiring_stays_off_without_the_client_and_needs_every_part() -> None:
 
     assert build_google_calendar(Settings(_env_file=None), "http://rest", "http://sb", "anon") is None  # type: ignore[call-arg]
     assert build_google_calendar_sync(Settings(_env_file=None), "http://rest", "anon") is None  # type: ignore[call-arg]
-    full = {"google_oauth_client_id": "fake-client-id", "google_oauth_client_secret": "fake-client-secret", "workspace_secrets": "fake", "scheduler_email": "s@example.test",
+    full = {"google_calendar": "on", "google_oauth_client_id": "fake-client-id", "google_oauth_client_secret": "fake-client-secret", "workspace_secrets": "fake", "scheduler_email": "s@example.test",
             "scheduler_password": "fake-password", "public_base_url": "https://api.example.test", "api_cors_origins": "https://web.example.test"}
     svc = build_google_calendar(Settings(_env_file=None, **full), "http://rest", "http://sb", "anon")  # type: ignore[call-arg, arg-type]
     assert svc is not None and svc.redirect_uri == "https://api.example.test/v1/integrations/google-calendar/callback"
     assert svc.back(TENANT, "connected").startswith("https://web.example.test/app/tenants/")
-    for drop in ("google_oauth_client_secret", "workspace_secrets", "scheduler_password", "public_base_url"):
+    for drop in ("google_calendar", "google_oauth_client_secret", "workspace_secrets", "scheduler_password", "public_base_url"):
         assert build_google_calendar(Settings(_env_file=None, **{k: v for k, v in full.items() if k != drop}), "http://rest", "http://sb", "anon") is None, drop  # type: ignore[call-arg, arg-type]
     assert build_google_calendar_sync(Settings(_env_file=None, **full), "http://rest", "anon") is not None  # type: ignore[call-arg, arg-type]
     no_client = {k: v for k, v in full.items() if not k.startswith("google")}

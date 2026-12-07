@@ -148,7 +148,7 @@ if [ "$what" = "worker" ] || [ "$what" = "all" ]; then
   if [ "${WORKER_WEBHOOKS_OUT:-0}" = 1 ]; then WORKER_AR_ENV="$WORKER_AR_ENV,WEBHOOKS_OUT=on"; fi
   if [ "${WORKER_CALENDAR_IN:-0}" = 1 ]; then WORKER_AR_ENV="$WORKER_AR_ENV,CALENDAR_IN=on"; fi
   if [ "${WORKER_GOOGLE_CALENDAR:-0}" = 1 ]; then
-    WORKER_AR_ENV="$WORKER_AR_ENV,WORKSPACE_SECRETS=gcp,WORKSPACE_SECRETS_PROJECT=$PROJECT_ID,PUBLIC_BASE_URL=$API_URL"
+    WORKER_AR_ENV="$WORKER_AR_ENV,GOOGLE_CALENDAR=on,WORKSPACE_SECRETS=gcp,WORKSPACE_SECRETS_PROJECT=$PROJECT_ID,PUBLIC_BASE_URL=$API_URL"
     WORKER_AR_SECRETS="$WORKER_AR_SECRETS,GOOGLE_OAUTH_CLIENT_ID=sme-google-oauth-client-id:latest,GOOGLE_OAUTH_CLIENT_SECRET=sme-google-oauth-client-secret:latest"
   fi
   # Google Sheets with OUR service account (connectors v2, 5 Dec 2026; WORKER_GOOGLE_SHEETS=1): the worker writes results into a sheet shared with that account (CRM_PUSH, the "no script" way) and reads a private lead sheet
