@@ -1,5 +1,6 @@
 import Link from "next/link";
 
+import { BusinessLinks } from "@/components/v2/site/BusinessLinks";
 import { EmailAddress } from "@/components/v2/site/EmailAddress";
 import { emailWords } from "@/components/v2/site/email-words";
 import { LegalLinks } from "@/components/v2/legal/LegalLinks";
@@ -51,6 +52,9 @@ export function SiteFooter({ t, lang, target = { kind: "home" }, early }: { t: S
         <div>
           <LegalLinks lang={lang} direction="column" contact={false} />
         </div>
+      </div>
+      <div className={`${container} border-t border-line py-4 text-muted`}>
+        <BusinessLinks t={t} lang={lang} />
       </div>
       <div className={`${container} flex flex-wrap items-center gap-x-6 gap-y-1 border-t border-line py-4 text-sm text-muted`}>
         <p>{t("foot.copy")}</p>

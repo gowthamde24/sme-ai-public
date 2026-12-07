@@ -48,11 +48,11 @@ describe("every page of the public site, in every language", () => {
     expect(html).not.toMatch(/machine-written|machine written|not yet (read|checked|reviewed)|యంత్రం రాసిన|मशीन से लिखा|ಯಂತ್ರ ಬರೆದ/i);
   });
 
-  it("the header and footer link to every page in the same language, and to the other languages of this page, and to no business page", () => {
+  it("the header and footer link to every page in the same language, and to the other languages of this page, and the footer lists the business pages", () => {
     const html = render("te", { kind: "page", page: "pricing" });
     for (const href of ["/te", "/te/pricing", "/te/how-it-works", "/te/security", "/te/contact", "/te/help"]) expect(html, href).toContain(`href="${href}"`);
-    // no business list anywhere (owner, 20 Nov 2026): no footer, header or page except the business pages themselves links to a business page
-    for (const p of SITE_PACKS) expect(html, p.slug).not.toContain(`href="/te/${p.slug}"`);
+    // 20 Nov 2026 the owner wanted no business list anywhere; 7 Dec 2026 he asked for the business pages to be linked from the site (after their claims were corrected): the footer lists them, nothing else changes
+    for (const p of SITE_PACKS) expect(html, p.slug).toContain(`href="/te/${p.slug}"`);
     expect(sitePath("en", { kind: "page", page: "pricing" })).toBe("/pricing");
   });
 });

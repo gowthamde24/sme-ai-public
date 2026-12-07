@@ -4264,8 +4264,10 @@
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
-   "kn": "reviewed"
-  }
+   "kn": "reviewed",
+   "ta": "draft"
+  },
+  "ta": "உங்கள் business-க்காக உருவாக்கப்பட்டது."
  },
  "ld.biz.sub": {
   "en": "Your assistant works for any business that gets enquiries. Three kinds also have an industry pack, with their own words, screens and rules.",

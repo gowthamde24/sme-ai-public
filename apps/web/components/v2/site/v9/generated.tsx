@@ -2,6 +2,7 @@
 import Link from "next/link";
 
 import { CookieSettingsLink } from "@/components/v2/legal/CookieSettingsLink";
+import { BusinessLinks } from "@/components/v2/site/BusinessLinks";
 import type { SiteLang } from "@/i18n/lang";
 import { legalT } from "@/i18n/legal";
 import type { SiteT } from "@/i18n/site";
@@ -1376,6 +1377,7 @@ export function V9Ftr({ t, lang, home = "" }: { t: SiteT; lang: SiteLang; /** "/
             </svg>
           </span>
         </div>
+        <BusinessLinks t={t} lang={lang} className="mt-8" />
         <p className="ftr-tm">
           {t("v9.ftr.tm")}
         </p>
