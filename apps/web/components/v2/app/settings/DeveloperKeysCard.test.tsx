@@ -152,3 +152,41 @@ describe("Developer API keys card: live keys (only where live access is on)", ()
     expect(within(document.querySelector(`[data-key="${K1.id}"]`) as HTMLElement).queryByText("Live")).toBeNull();
   });
 });
+
+describe("Developer API keys card, the plain layout (JOBS on): a visible name field and words that follow the kind", () => {
+  const showSimple = (liveKeys: boolean, a = actions()) => render(<DeveloperKeysCard words={appDict("en") as Record<string, string>} lang="en" keys={[K1]} usage={{ today: { requests: 2, leads: 1, callsSimulated: 0 }, month: { requests: 9, leads: 4, callsSimulated: 0 } }} mock={false} actions={a} liveKeys={liveKeys} simple />);
+  const open = (live: boolean) => fireEvent.click(screen.getByRole("button", { name: live ? "Create a key" : "Create a test key" }));
+  it("the key's name is a plain labelled field (the fill-in-the-blank sentence is gone: its pill was invisible), and typing it enables Create key", () => {
+    showSimple(true);
+    open(true);
+    expect(screen.queryByText(/Make a test key called/)).toBeNull();
+    const name = screen.getByLabelText("Key name") as HTMLInputElement;
+    expect(name.tagName).toBe("INPUT");
+    expect(name.className).toMatch(/border/); // a normal visible field like the others
+    const create = screen.getByRole("button", { name: "Create key" });
+    expect(create).toBeDisabled();
+    fireEvent.change(name, { target: { value: "Order system" } });
+    expect(create).toBeEnabled();
+  });
+  it("the sentences follow the chosen kind: test says test key, Live says LIVE key and real leads; the intro and the usage line say the same when live access is on", () => {
+    showSimple(true);
+    expect(screen.getByText(/Test keys use made-up data\. Live keys send real leads into your workspace and cannot start calls\./)).toBeInTheDocument();
+    expect(screen.queryByText(/Only test keys exist for now/)).toBeNull();
+    expect(screen.getByText("Use: 2 requests today, 9 this month")).toBeInTheDocument();
+    expect(screen.queryByText(/Test use:/)).toBeNull();
+    open(true);
+    fireEvent.change(screen.getByLabelText("Key name"), { target: { value: "Order system" } });
+    expect(screen.getByText(/It will make a test key called “Order system”/)).toBeInTheDocument();
+    fireEvent.click(within(document.querySelector('[data-part="key-mode"]') as HTMLElement).getAllByRole("radio")[1]);
+    expect(screen.getByText(/It will make a LIVE key called “Order system” that may: .*It sends real leads into your workspace\./)).toBeInTheDocument();
+    expect(screen.queryByText(/It will make a test key/)).toBeNull();
+  });
+  it("without live access the old words stay (test keys only)", () => {
+    showSimple(false);
+    expect(screen.getByText(/Only test keys exist for now/)).toBeInTheDocument();
+    expect(screen.getByText("Test use: 2 requests today, 9 this month")).toBeInTheDocument();
+    open(false);
+    expect(screen.queryByText(/Make a test key called/)).toBeNull(); // the plain field in this layout too
+    expect(screen.getByLabelText("Key name")).toBeInTheDocument();
+  });
+});

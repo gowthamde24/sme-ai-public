@@ -9,10 +9,9 @@ import { KEY_SCOPES, LIVE_SCOPES } from "@/lib/api/developer";
 import { sentenceOf, type Failed, type Reply } from "../cc/kit";
 import { JobChip } from "../ds/JobChip";
 import { Radio, Tick } from "../ds/Tick";
-import { EffectBox, MoreChoices, Sentence } from "../jobs/rules/parts";
+import { EffectBox, MoreChoices } from "../jobs/rules/parts";
 import { btnMain, btnQuiet, fieldInput, fieldLabel } from "../ui";
 import { primary } from "../visits/styles";
-import { PillField } from "./simple-b";
 import { jbCard, jbHeading, jbHelp } from "./simple-b-styles";
 import { card, sectionTitle } from "../v6/ui";
 import { makeT, type Words } from "../words";
@@ -85,6 +84,8 @@ export function DeveloperKeysCard({ words, lang, keys, usage, mock, actions, sim
   const revoked = list.filter((k) => k.revokedAt !== null);
   if (simple) {
     const named = name.trim();
+    // the effect line says what KIND of key it makes (a live key sends real leads)
+    const fxKey = (liveKeys && mode === "live" ? (named === "" ? "jobs.set.b.dev.fx.live.noname" : "jobs.set.b.dev.fx.live") : named === "" ? "jobs.set.b.dev.fx.noname" : "jobs.set.b.dev.fx") as "jobs.set.b.dev.fx";
     const mayList = scopes.map((x) => t(`sv6.dk.scope.${x.replace(":", "_")}`)).join(", ");
     return (
       <section aria-labelledby="sv6-developer" data-part="settings-developer" data-simple="" className={jbCard}>
@@ -94,7 +95,7 @@ export function DeveloperKeysCard({ words, lang, keys, usage, mock, actions, sim
           </h2>
           <JobChip tone="info">{liveKeys ? t("sv6.dev.live") : t("sv6.dev.test")}</JobChip>
         </div>
-        <p className={jbHelp}>{t("sv6.dk.text")}</p>
+        <p className={jbHelp}>{liveKeys ? t("sv6.dk.text.live") : t("sv6.dk.text")}</p>
         {mock ? (
           <p role="note" className={jbHelp}>
             {t("sv6.dk.mock")}
@@ -128,7 +129,7 @@ export function DeveloperKeysCard({ words, lang, keys, usage, mock, actions, sim
           </p>
         ) : (
           <>
-            <h3 className="m-0 text-sm font-semibold text-muted">{t("sv6.dk.list")}</h3>
+            <h3 className="m-0 text-sm font-semibold text-muted">{liveKeys ? t("sv6.dk.list.any") : t("sv6.dk.list")}</h3>
             {active.length > 0 ? (
 <ul className="m-0 flex list-none flex-col divide-y divide-line p-0">
               {active.map((k) => (
@@ -244,7 +245,7 @@ export function DeveloperKeysCard({ words, lang, keys, usage, mock, actions, sim
         )}
         {usage ? (
           <p className={jbHelp} data-part="dev-usage">
-            {t("sv6.dk.usage", { today: usage.today.requests, month: usage.month.requests })}
+            {t(liveKeys ? "sv6.dk.usage.any" : "sv6.dk.usage", { today: usage.today.requests, month: usage.month.requests })}
           </p>
         ) : null}
 
@@ -275,8 +276,13 @@ export function DeveloperKeysCard({ words, lang, keys, usage, mock, actions, sim
                 {mode === "live" ? <p role="note" className="m-0 text-[15px] font-semibold text-brand-text">{t("sv6.dk.live.warn")}</p> : null}
               </fieldset>
             ) : null}
-            <Sentence line="key-name" template={t("jobs.set.b.dev.name.line")} parts={{ name: (aria) => <PillField aria={aria} id="sv6-key-name" required maxLength={60} value={name} onChange={(e) => setName(e.target.value)} disabled={busy} width="w-52" /> }} />
-            <EffectBox label={t("jobs.set.b.effect")} text={scopes.length === 0 ? t("jobs.set.b.dev.fx.none") : t(named === "" ? "jobs.set.b.dev.fx.noname" : "jobs.set.b.dev.fx", { name: named, list: mayList })} />
+            <div className="flex flex-col">
+              <label htmlFor="sv6-key-name" className={fieldLabel}>
+                {t("sv6.dk.name")}
+              </label>
+              <input id="sv6-key-name" required maxLength={60} autoComplete="off" value={name} onChange={(e) => setName(e.target.value)} disabled={busy} className={fieldInput} />
+            </div>
+            <EffectBox label={t("jobs.set.b.effect")} text={scopes.length === 0 ? t("jobs.set.b.dev.fx.none") : t(fxKey, { name: named, list: mayList })} />
             <MoreChoices title={t("jobs.set.b.more")} sub={t("jobs.set.b.dev.more_sub")}>
               <fieldset className="m-0 border-0 p-0">
                 <legend className={fieldLabel}>{t("sv6.dk.scopes")}</legend>
@@ -323,7 +329,7 @@ export function DeveloperKeysCard({ words, lang, keys, usage, mock, actions, sim
         </h2>
         <span className="rounded-md border border-line bg-surface-2 px-3 py-1 text-sm font-semibold text-muted">{liveKeys ? t("sv6.dev.live") : t("sv6.dev.test")}</span>
       </div>
-      <p className="mt-2 text-base text-muted">{t("sv6.dk.text")}</p>
+      <p className="mt-2 text-base text-muted">{liveKeys ? t("sv6.dk.text.live") : t("sv6.dk.text")}</p>
       {mock ? (
         <p role="note" className="mt-1 text-sm text-muted">
           {t("sv6.dk.mock")}
@@ -357,7 +363,7 @@ export function DeveloperKeysCard({ words, lang, keys, usage, mock, actions, sim
         </p>
       ) : (
         <>
-          <h3 className="mt-3 text-sm font-semibold text-muted">{t("sv6.dk.list")}</h3>
+          <h3 className="mt-3 text-sm font-semibold text-muted">{liveKeys ? t("sv6.dk.list.any") : t("sv6.dk.list")}</h3>
           {active.length > 0 ? (
 <ul className="divide-y divide-line">
             {active.map((k) => (
@@ -473,7 +479,7 @@ export function DeveloperKeysCard({ words, lang, keys, usage, mock, actions, sim
       )}
       {usage ? (
         <p className="mt-2 text-sm text-muted" data-part="dev-usage">
-          {t("sv6.dk.usage", { today: usage.today.requests, month: usage.month.requests })}
+          {t(liveKeys ? "sv6.dk.usage.any" : "sv6.dk.usage", { today: usage.today.requests, month: usage.month.requests })}
         </p>
       ) : null}
 
