@@ -22,6 +22,7 @@ describe("the public website's own 404 (site audit 5 Dec 2026)", () => {
     expect(container.textContent).not.toMatch(/workspace/i);
     expect(container.querySelector('[data-part="site-not-found"] a[href="/"]')).not.toBeNull();
     expect(container.querySelector('[data-part="site-not-found"] a[href="/contact"]')).not.toBeNull();
+    expect(container.querySelector("main#main")).not.toBeNull(); // the skip link has somewhere to go
   });
   it("reads the language from the address: /te/anything is Telugu, with the Telugu home and contact addresses", async () => {
     vi.stubEnv("SITE_MODE", "website");
@@ -34,5 +35,13 @@ describe("the public website's own 404 (site audit 5 Dec 2026)", () => {
   it("without website mode the app's page is unchanged", async () => {
     render(await NotFound());
     expect(screen.getByRole("heading", { name: "Not found" })).toBeInTheDocument();
+  });
+});
+
+describe("the 404 is part of every route: it must not carry the site shell", () => {
+  it("SiteNotFound imports neither SiteShell nor the header or footer (their client parts would be in every app page's first load)", async () => {
+    const { readFileSync } = await import("node:fs");
+    const source = readFileSync("components/v2/site/SiteNotFound.tsx", "utf8");
+    expect(source).not.toMatch(/from "@\/components\/v2\/site\/(SiteShell|SiteHeader|SiteFooter)"/);
   });
 });
