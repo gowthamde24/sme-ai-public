@@ -59,6 +59,7 @@ export async function makeKey(token: string, tenantId: string, input: KeyInput):
   if (developerKeysScreens() === "mock") {
     const keys = await jar();
     if (active(keys) >= MAX_ACTIVE_KEYS) throw refusal(409, "too_many_keys");
+    if (input.mode === "live") throw refusal(422, "live_not_available"); // the sample source makes test keys only
     const m = madeUp();
     const key: DevKey = { id: randomUUID(), name: input.name, mode: "test", prefix: m.prefix, last4: m.last4, scopes: input.scopes, createdAt: new Date().toISOString(), lastUsedAt: null, rotatedAt: null, revokedAt: null, ipAllow: input.ipAllow };
     if (!(await keep([key, ...keys]))) throw refusal(422, "invalid");

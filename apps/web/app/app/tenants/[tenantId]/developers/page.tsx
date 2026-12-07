@@ -51,7 +51,7 @@ export default async function DevelopersPage({ params, searchParams }: PageProps
     dev && dev.mode === "ok" ? (
       <>
         <p className="m-0 text-[15px] text-muted">{words["dvp.test"]}</p>
-        <DeveloperKeysCard words={words} lang={ui} keys={dev.keys} usage={dev.usage} mock={dev.mock} actions={{ create: createKeyAction.bind(null, tenantId), rotate: rotateKeyAction.bind(null, tenantId), revoke: revokeKeyAction.bind(null, tenantId) }} simple />
+        <DeveloperKeysCard words={words} lang={ui} keys={dev.keys} usage={dev.usage} mock={dev.mock} liveKeys={live?.status === "enabled"} actions={{ create: createKeyAction.bind(null, tenantId), rotate: rotateKeyAction.bind(null, tenantId), revoke: revokeKeyAction.bind(null, tenantId) }} simple />
         {live ? <LiveAccess words={words} live={live} owner={role === "owner"} actions={{ enable: enableLiveAction.bind(null, tenantId), disable: disableLiveAction.bind(null, tenantId) }} /> : null}
       </>
     ) : (
