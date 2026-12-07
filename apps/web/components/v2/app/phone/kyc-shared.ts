@@ -3,7 +3,8 @@ import type { UnavailableReason } from "@/lib/phone-picker/types";
 import type { Say } from "../words";
 
 /** What the verification starts from (kept in this browser tab only; nothing is sent): the account type and the name typed in step 2 of "Get a phone number". */
-export const PREFILL_KEY = "s19.verify.prefill";
+/** What was typed on "buy a number" is offered on "verify your business" of the SAME workspace only (the key carries the workspace of the address). */
+export const prefillKey = (path: string = typeof window === "undefined" ? "" : window.location.pathname): string => `s19.verify.prefill:${/\/tenants\/([0-9a-f-]{36})/i.exec(path)?.[1]?.toLowerCase() ?? ""}`;
 
 const isKyc = (r: string | undefined): r is KycReason => r !== undefined && (KYC_REASONS as readonly string[]).includes(r);
 const PICKER_WHY: readonly UnavailableReason[] = ["not_on_plan", "already_has_number", "paused", "kyc_required"];

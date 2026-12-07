@@ -42,7 +42,7 @@ describe("reading a data export and a deletion", () => {
 describe("asking the API", () => {
   it("lists and reads my exports", async () => {
     apiRequest.mockResolvedValueOnce({ exports: [EXPORT] });
-    expect((await listMyExports("tok"))[0].id).toBe(E);
+    expect((await listMyExports("tok", T))[0].id).toBe(E);
     expect(apiRequest).toHaveBeenLastCalledWith("/v1/me/data-exports", "tok");
     apiRequest.mockResolvedValueOnce({ export: EXPORT });
     expect((await getMyExport("tok", E)).status).toBe("ready");

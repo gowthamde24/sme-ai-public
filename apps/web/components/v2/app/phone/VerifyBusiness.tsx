@@ -14,7 +14,7 @@ import { EXTRA_NUMBER_PAISE } from "@/lib/plan/plans-v2";
 import { btnMain, fieldHelp } from "../ui";
 import { makeT, type Words } from "../words";
 import { CreditsNeeded, Flow, ReserveNote, type Fail, type VerifyActions } from "./KycFlow";
-import { PREFILL_KEY } from "./kyc-shared";
+import { prefillKey } from "./kyc-shared";
 import { Notice, Seg, Step } from "./steps";
 import { cardBox } from "../Card";
 
@@ -35,7 +35,7 @@ export function VerifyBusiness({ words, status: first, own, canEdit, actions, bu
   const [type, setType] = React.useState<AccountType>(first.accountType ?? "individual");
   const [prefill] = React.useState<{ accountType?: AccountType; fullName?: string } | null>(() => {
     try {
-      const raw = typeof window === "undefined" ? null : window.sessionStorage.getItem(PREFILL_KEY);
+      const raw = typeof window === "undefined" ? null : window.sessionStorage.getItem(prefillKey());
       return raw ? (JSON.parse(raw) as { accountType?: AccountType; fullName?: string }) : null;
     } catch {
       return null;
