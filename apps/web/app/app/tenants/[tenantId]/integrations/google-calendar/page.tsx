@@ -46,6 +46,7 @@ export default async function GoogleCalendarPage({ params, searchParams }: PageP
     content = await calendarContent({ tenantId, token: user.accessToken, role, lang, result });
   } catch (error) {
     if (error instanceof ApiAuthError) redirect("/login");
+    escalate(error);
     throw error;
   }
   if (!content) notFound();
