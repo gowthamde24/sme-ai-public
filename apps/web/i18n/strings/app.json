@@ -160467,9 +160467,9 @@
  },
  "crm.send.src.indiamart": {
   "en": "IndiaMART",
-  "te": "IndiaMART",
-  "hi": "IndiaMART",
-  "kn": "IndiaMART",
+  "te": "ఇండియామార్ట్",
+  "hi": "इंडियामार्ट",
+  "kn": "ಇಂಡಿಯಾಮಾರ್ಟ್",
   "status": {
    "te": "draft",
    "hi": "draft",
@@ -160478,9 +160478,9 @@
  },
  "crm.send.src.justdial": {
   "en": "JustDial",
-  "te": "JustDial",
-  "hi": "JustDial",
-  "kn": "JustDial",
+  "te": "జస్ట్‌డయల్",
+  "hi": "जस्टडायल",
+  "kn": "ಜಸ್ಟ್‌ಡಯಲ್",
   "status": {
    "te": "draft",
    "hi": "draft",
@@ -160500,9 +160500,9 @@
  },
  "crm.send.src.google_sheet": {
   "en": "Google Sheet",
-  "te": "Google Sheet",
-  "hi": "Google Sheet",
-  "kn": "Google Sheet",
+  "te": "గూగుల్ షీట్",
+  "hi": "गूगल शीट",
+  "kn": "ಗೂಗಲ್ ಶೀಟ್",
   "status": {
    "te": "draft",
    "hi": "draft",
