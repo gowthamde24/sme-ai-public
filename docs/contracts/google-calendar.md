@@ -2,6 +2,8 @@
 
 Appointment booking slice 4 (`docs-private/plans/appointment-booking.md`). Built by C1 behind a **fake Google**: until the owner creates the OAuth client, staging answers `configured: false` and every other route `409 not_configured`. The code: `services/ai-api/app/google_calendar/`, migration `20261231800000_google_calendar.sql`, pgTAP 206, `tests/test_google_calendar.py`.
 
+**Switch (7 Dec 2026):** the feature needs `GOOGLE_CALENDAR=on` (API and worker) AND our Google OAuth client. The client alone switches nothing on; off, the status answers not configured.
+
 ## What it does
 
 - **Connect** (the Owner, with the second factor when they turned it on): the browser goes to Google's consent screen and comes back to the settings page. Two permissions only: `calendar.events` (write our appointments) and `calendar.freebusy` (see busy times; no titles). v1 uses the Owner's **primary** calendar (no calendar picker).

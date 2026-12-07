@@ -525,6 +525,8 @@ class Settings(BaseSettings):
     # browser back (default: the first API_CORS_ORIGINS entry).
     google_oauth_client_id: SecretStr | None = None
     google_oauth_client_secret: SecretStr | None = None
+    # GOOGLE_CALENDAR: the Google client alone never switches the calendar on (S0, 7 Dec 2026)
+    google_calendar: Literal["off", "on"] = "off"
     google_calendar_fake: bool = False
     # Google Contacts import (connectors v2, app/google_contacts): ONE read of the person's own
     # contacts (contacts.readonly, no refresh token, revoked at once), handed to the Files import.
