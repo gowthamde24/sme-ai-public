@@ -7,6 +7,8 @@ from __future__ import annotations
 
 import json
 import logging
+import re
+import unicodedata
 import uuid
 from functools import lru_cache
 from pathlib import Path
@@ -82,10 +84,42 @@ def compose_lapse_warning(business: str, erase_on: str, to: str, language: str =
     return _compose("lapse_warning", to, mail_language(language), f"lapse-warning-{tenant_id}-{erase_on}-{to}", business=business, date=erase_on)
 
 
+_TAG = re.compile(r"<[^<>]{0,300}>")
+_LINK = re.compile(r"(?i)(?:\b[a-z][a-z0-9+.-]{1,20}://|\bwww\.|\b(?:mailto|tel|javascript|data):)\S*")
+_DOT_IN_ADDRESS = re.compile(r"(?<=[A-Za-z0-9])\.(?=[A-Za-z]{2,}(?![A-Za-z]))")
+_REPLY_ADDRESS = re.compile(r"[A-Za-z0-9._%+-]{1,64}@[A-Za-z0-9](?:[A-Za-z0-9-]{0,62}[A-Za-z0-9])?(?:\.[A-Za-z0-9](?:[A-Za-z0-9-]{0,62}[A-Za-z0-9])?)+")
+_DIRECTION_MARKS = {chr(c) for c in (*range(0x202A, 0x202F), *range(0x2066, 0x206A))}
+
+
+def _typed(value: object, limit: int) -> str:
+    """What a stranger typed, made safe for ONE line of a plain-text e-mail: no control or line characters (the joiners Indian scripts need stay), no tags, no clickable link or web address, capped."""
+    text = "".join(" " if unicodedata.category(ch) in ("Cc", "Zl", "Zp") or ch in _DIRECTION_MARKS else ch for ch in str(value or "")[: limit * 4])
+    text = _LINK.sub("[link removed]", _TAG.sub(" ", text)).replace("<", " ").replace(">", " ")
+    text = _DOT_IN_ADDRESS.sub("[.]", text)
+    return " ".join(text.split())[:limit] or "-"
+
+
 def compose_contact_inbox(item: dict[str, Any], to: str) -> Email:
-    """The hello inbox is told THAT a "Talk to us" message arrived, with the reference and the two non-personal answers; never the name, phone or e-mail (staff read the message in the admin console)."""
-    lines = [f"A new \"Talk to us\" message has arrived: {item['reference']}.", f"Kind of business: {item.get('business_kind') or '-'}", f"Good time: {item.get('good_time') or '-'}", "The details are in the admin console."]
-    return Email(to=to, subject=f"New message {item['reference']}", body="\n".join(lines) + "\n", html=to_html(lines, "Stack19 contact"), idempotency_key=f"contact-{item['id']}")
+    """A "Talk to us" message to our own hello inbox, with who wrote (owner decision 7 Dec 2026: so the call back can be made from a phone). Plain text only; the subject holds the reference and nothing
+    typed by the person; a reply goes to them only when their address is a plain valid one. The stored record is not changed."""
+    reference = str(item["reference"])
+    address = str(item.get("email") or "").strip()
+    valid = len(address) <= 200 and _REPLY_ADDRESS.fullmatch(address) is not None
+    phone = re.sub(r"[^0-9+() -]", "", str(item.get("phone") or ""))[:30].strip()
+    lines = [
+        f"A new \"Talk to us\" message has arrived: {reference}.",
+        "",
+        f"Name: {_typed(item.get('name'), 120)}",
+        f"Phone: {phone or '-'}",
+        f"E-mail: {address if valid else _typed(address, 200)}",
+        f"Kind of business: {_typed(item.get('business_kind'), 80)}",
+        f"Their question: {_typed(item.get('sells'), 300)}",
+        f"Good time: {_typed(item.get('good_time'), 80)}",
+        f"Ticked \"Yes, call me about this\": {'yes' if item.get('call_ok') is True else 'no'}",
+        "",
+        "The lines above were typed by the person on the website. Delete this e-mail within 12 months.",
+    ]
+    return Email(to=to, subject=f"New message {reference}", body="\n".join(lines) + "\n", reply_to=address if valid else None, idempotency_key=f"contact-{item['id']}")
 
 
 class IntakeMail:
@@ -178,4 +212,4 @@ class DpdpJobs:
         if self._purge_window.allow("purge"):
             counts = self._repo.purge_logs(token)
             if any(int(v) for v in counts.values()):
-                logger.info("dpdp purge: audit_events=%s public_grievances=%s waitlist=%s", counts.get("audit_events"), counts.get("public_grievances"), counts.get("waitlist"))
+                logger.info("dpdp purge: audit_events=%s public_grievances=%s waitlist=%s contact_requests=%s", counts.get("audit_events"), counts.get("public_grievances"), counts.get("waitlist"), counts.get("contact_requests"))

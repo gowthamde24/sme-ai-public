@@ -44,8 +44,9 @@ class ResendEmailSender:
         if message.idempotency_key:
             headers["Idempotency-Key"] = message.idempotency_key[:256]
         payload: dict[str, object] = {"from": self._from, "to": [message.to], "subject": message.subject, "text": message.body}
-        if self._reply_to:
-            payload["reply_to"] = self._reply_to
+        reply_to = message.reply_to or self._reply_to
+        if reply_to:
+            payload["reply_to"] = reply_to
         if message.html:
             payload["html"] = message.html
         if message.attachments:

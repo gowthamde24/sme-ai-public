@@ -7,6 +7,8 @@ from __future__ import annotations
 import uuid
 from typing import Any
 
+import pytest
+
 from app.billing.mail import FakeEmailSender
 from app.dpdp.mail import IntakeMail, compose_contact_inbox
 from app.dpdp.runtime import DpdpRuntime
@@ -67,14 +69,41 @@ def test_per_address_limits_and_the_captcha_are_the_waitlists() -> None:
     assert 429 in codes and codes[0] == 201
 
 
-def test_the_hello_inbox_is_told_that_a_message_arrived_and_never_who() -> None:
+def _due(**changes: Any) -> dict[str, Any]:
+    item = {"id": str(uuid.uuid4()), "reference": "TQ-0000ABCD", "business_kind": "Saree shop", "good_time": "after 6 pm", "created_at": "2026-11-25T10:00:00+00:00",
+            "name": "Ravi Kumar", "phone": "+91 98000 00001", "email": "ravi@example.test", "sells": "Do you speak Telugu?", "call_ok": True}
+    return {**item, **changes}
+
+
+def test_the_hello_inbox_gets_who_wrote_in_plain_text_and_the_subject_holds_only_the_reference(caplog: pytest.LogCaptureFixture) -> None:
     repo, sender = FakeDpdpRepository(), FakeEmailSender()
-    cid = uuid.uuid4()
-    repo.due_contacts = [{"id": str(cid), "reference": "TQ-0000ABCD", "business_kind": "Saree shop", "good_time": "after 6 pm", "created_at": "2026-11-25T10:00:00+00:00"}]
-    sent = IntakeMail(repo, sender, "privacy@example.test", "hello@example.test").run("tok")
-    assert sent >= 1 and repo.contact_marks == [str(cid)]
+    repo.due_contacts = [_due()]
+    with caplog.at_level("DEBUG"):
+        sent = IntakeMail(repo, sender, "privacy@example.test", "hello@example.test").run("tok")
+    assert sent >= 1 and repo.contact_marks == [repo.due_contacts[0]["id"]]
     mail = sender.sent[-1]
-    assert mail.to == "hello@example.test" and "TQ-0000ABCD" in mail.subject and "Saree shop" in mail.body
-    assert "Ravi" not in mail.body and "@" not in mail.body.replace("hello@example.test", "")
-    again = compose_contact_inbox(repo.due_contacts[0], "hello@example.test")
-    assert again.idempotency_key == f"contact-{cid}"
+    assert mail.to == "hello@example.test" and mail.subject == "New message TQ-0000ABCD" and mail.html is None and mail.reply_to == "ravi@example.test"
+    for line in ("Name: Ravi Kumar", "Phone: +91 98000 00001", "E-mail: ravi@example.test", "Kind of business: Saree shop", "Their question: Do you speak Telugu?", "Good time: after 6 pm", 'Ticked "Yes, call me about this": yes'):
+        assert line in mail.body.splitlines(), line
+    for personal in ("Ravi", "98000", "ravi@", "Telugu"):
+        assert personal not in caplog.text and personal not in repr(mail), personal
+    assert compose_contact_inbox(repo.due_contacts[0], "hello@example.test").idempotency_key == f"contact-{repo.due_contacts[0]['id']}"
+
+
+def test_what_a_stranger_types_cannot_add_lines_headers_html_or_links() -> None:
+    mail = compose_contact_inbox(_due(
+        name="Eve\r\nBcc: other@example.test Subject: hi", business_kind="<a href='http://bad.example'>shop</a>", good_time="now\x00\x1b[2J‮evil",
+        sells="see https://bad.example/x or www.bad.example or bad.com today " + "z" * 600, phone="+91 98000\r\nX-Injected: 1", email="eve@example.test\r\nBcc: x@example.test"), "hello@example.test")
+    assert mail.reply_to is None and mail.subject == "New message TQ-0000ABCD"
+    lines = mail.body.rstrip("\n").split("\n")
+    assert len(lines) == 11 and not any(line.startswith(("Bcc:", "Subject:", "X-Injected")) for line in lines)
+    for bad in ("\r", "\x00", "\x1b", "‮", " ", "<", ">", "http://", "https://", "www.", "bad.com", "bad.example"):
+        assert bad not in mail.body, repr(bad)
+    question = next(line for line in lines if line.startswith("Their question: "))
+    assert len(question) <= len("Their question: ") + 300 and "[link removed]" in question and "bad[.]com" in question
+
+
+def test_indian_scripts_keep_their_joiners_and_an_empty_answer_is_a_dash() -> None:
+    mail = compose_contact_inbox(_due(name="క్‌ష రవి", sells=None, phone=None, call_ok=False, email=None), "hello@example.test")
+    assert "Name: క్‌ష రవి" in mail.body and "Their question: -" in mail.body and "Phone: -" in mail.body and "E-mail: -" in mail.body and mail.reply_to is None
+    assert 'Ticked "Yes, call me about this": no' in mail.body
