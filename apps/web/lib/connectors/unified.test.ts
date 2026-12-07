@@ -6,7 +6,7 @@ import type { CalendarStatus } from "@/lib/api/google-calendar";
 import { SAMPLE_PAGE } from "@/lib/crm-push/sample";
 import type { Card as LeadCard, CardKind } from "@/lib/sources/types";
 
-import { calendarTools, leadTools, pullTools, resultTools, sections, webTools } from "./unified";
+import { calendarTools, leadTools, pullTools, resultTools, rowsOf, sections, webTools, type Sections } from "./unified";
 import { whenWords } from "./when";
 
 const card = (kind: CardKind, over: Partial<LeadCard> = {}): LeadCard => ({ kind, status: "not_connected", headline: "", detail: null, received7d: 0, lastReceivedAt: null, state: "off", receivedTotal: 0, available: true, ...over }) as LeadCard;
@@ -170,5 +170,17 @@ describe("the Google Sheet is ONE tool with two jobs: one name, one mark, told a
     const [outRow] = resultTools(page(result("google_sheets", "Google Sheets")));
     expect(inRow).toMatchObject({ nameKey: "sheet", mark: "sheets", job: "sheet.in", href: "/lead-sources?tool=google_sheets" });
     expect(outRow).toMatchObject({ nameKey: "sheet", label: null, mark: "google_sheets", job: "sheet.out", factKey: "sheet.out", href: "/lead-sources?tool=google_sheets" });
+  });
+});
+
+describe("the WhatsApp row on Owner and Admin's page (its number setup moved there from Integrations)", () => {
+  const ids = (s: Sections) => s.flatMap((x) => x.tools.map((t) => t.id));
+  it("is there even when WhatsApp is not a lead source for the workspace, so the setup can always be reached", () => {
+    expect(ids(sections({ leads: [], results: null, calendars: null, whatsappSetup: true }))).toEqual(["whatsapp"]);
+    expect(ids(sections({ leads: null, results: null, calendars: null, whatsappSetup: true }))).toEqual(["whatsapp"]);
+    expect(rowsOf(sections({ leads: [], results: null, calendars: null, whatsappSetup: true })).map((r) => r.id)).toEqual(["whatsapp"]);
+  });
+  it("is not added without that, or twice", () => {
+    expect(ids(sections({ leads: [], results: null, calendars: null }))).toEqual([]);
   });
 });

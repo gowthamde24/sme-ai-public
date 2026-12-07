@@ -18,7 +18,7 @@ import { readWhatYouSell } from "@/lib/api/what-you-sell";
 import { requireUser } from "@/lib/auth/session";
 import { personaOf } from "@/lib/jobs/sample-fixtures";
 import { readPackCached } from "@/lib/packs/read";
-import { jobsScreens, whatYouSellLists } from "@/lib/screens/flag";
+import { connectV2Screens, jobsScreens, whatYouSellLists } from "@/lib/screens/flag";
 import { previewSample } from "@/lib/screens/preview";
 import { ENTRY_PATH, oldPagesOf, styleOfPack } from "@/lib/sell/style";
 import { SELL_STYLES } from "@/lib/sell/types";
@@ -48,7 +48,7 @@ export default async function WhatYouSellRoute({ params, searchParams }: PagePro
     notFound();
   }
   const lang = await getLang();
-  const words = wordsFor(lang, ["jobs.sell.", "catalogue.colour.", ...(whatYouSellLists() ? ["wls."] : [])], ["jobs.tb.s5.security", "jobs.sample", "jobs.sample.note"]);
+  const words = wordsFor(lang, ["jobs.sell.", "catalogue.colour.", ...(whatYouSellLists() ? ["wls."] : [])], ["jobs.tb.s5.security", "jobs.sample", "jobs.sample.note", ...(connectV2Screens() ? ["integrations.pricelist.cta"] : [])]);
   const pack = await readPackCached(user.accessToken, tenantId).catch((error) => (error instanceof ApiAuthError ? redirect("/login") : null));
   const pick = typeof asked === "string" && jobsScreens() === "mock" ? SELL_STYLES.find((s) => s === asked) : undefined;
   // a SAMPLE business of the staging preview (lib/screens/preview.ts) sells in its own style; "my business" and everyone else follow the pack
@@ -64,6 +64,14 @@ export default async function WhatYouSellRoute({ params, searchParams }: PagePro
   return (
     <main className={pageMain} lang={lang}>
       <PageTop title={words["jobs.sell.page.title"] ?? "What you sell"} sub={words["jobs.sell.page.sub"]} />
+      {/* the price list upload moved here from the Integrations page (which "Connect your tools" replaces): Owner and Admin, as there */}
+      {owns && connectV2Screens() ? (
+        <p className="m-0 mt-3">
+          <Link href={`${base}/price-list`} className="inline-flex min-h-11 items-center font-semibold text-brand-text underline underline-offset-4">
+            {words["integrations.pricelist.cta"]}
+          </Link>
+        </p>
+      ) : null}
       {lists ? (
         <div className="mt-5">
           {owns && (pack?.modules ?? []).includes("catalogue") && lists.every((l) => l.builtin) ? <div className="mb-4"><StarterLists words={words} make={createStartersAction.bind(null, tenantId)} /></div> : null}

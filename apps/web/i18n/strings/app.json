@@ -158958,39 +158958,6 @@
    "kn": "draft"
   }
  },
- "cx.wa.s1": {
-  "en": "Connect your WhatsApp number",
-  "te": "మీ WhatsApp నంబర్‌ని కనెక్ట్ చేయండి",
-  "hi": "अपना WhatsApp नंबर जोड़ें",
-  "kn": "ನಿಮ್ಮ WhatsApp ನಂಬರ್ ಸೇರಿಸಿ",
-  "status": {
-   "te": "draft",
-   "hi": "draft",
-   "kn": "draft"
-  }
- },
- "cx.wa.s1p": {
-  "en": "Your WhatsApp number is set up under Integrations. Open it and finish the steps there. New chats then arrive here as leads.",
-  "te": "మీ WhatsApp నంబర్ Integrations లో సెట్ చేస్తారు. అది తెరిచి అక్కడి స్టెప్స్ పూర్తి చేయండి. ఆ తర్వాత కొత్త చాట్లు ఇక్కడ లీడ్స్‌గా వస్తాయి.",
-  "hi": "आपका WhatsApp नंबर Integrations में सेट होता है। उसे खोलकर वहाँ के स्टेप पूरे करें। फिर नई चैट यहाँ लीड बनकर आएँगी।",
-  "kn": "ನಿಮ್ಮ WhatsApp ನಂಬರ್ ಅನ್ನು Integrations ನಲ್ಲಿ ಸೆಟ್ ಮಾಡಲಾಗುತ್ತದೆ. ಅದನ್ನು ತೆರೆದು ಅಲ್ಲಿನ ಹಂತಗಳನ್ನು ಪೂರ್ಣಗೊಳಿಸಿ. ನಂತರ ಹೊಸ ಚಾಟ್‌ಗಳು ಇಲ್ಲಿ ಲೀಡ್ ಆಗಿ ಬರುತ್ತವೆ.",
-  "status": {
-   "te": "draft",
-   "hi": "draft",
-   "kn": "draft"
-  }
- },
- "cx.wa.open": {
-  "en": "Open WhatsApp setup",
-  "te": "WhatsApp సెటప్ తెరవండి",
-  "hi": "WhatsApp सेटअप खोलें",
-  "kn": "WhatsApp ಸೆಟಪ್ ತೆರೆಯಿರಿ",
-  "status": {
-   "te": "draft",
-   "hi": "draft",
-   "kn": "draft"
-  }
- },
  "cx.wa.aside1": {
   "en": "Only chats to your own business number are read.",
   "te": "మీ సొంత బిజినెస్ నంబర్‌కి వచ్చే చాట్లు మాత్రమే చదువుతాం.",

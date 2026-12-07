@@ -300,10 +300,13 @@ export function pullTools(page: ConnectorsPage | null): Tool[] {
 }
 
 export type Sections = { group: Group; tools: Tool[] }[];
+const whatsappSetupTool = (): Tool => ({ id: "whatsapp", group: "in", mark: "whatsapp", nameKey: "whatsapp", label: null, state: "not_connected", received7d: null, lastAt: null, reason: null, problemText: null, factKey: "whatsapp.none", kind: "whatsapp", steps: true, action: "setup", href: "/lead-sources?tool=whatsapp", oauth: null, variants: [], more: false, technical: false });
 /** The page's three sections in this order; a section with no tool is left out. */
-export function sections(parts: { leads: readonly LeadCard[] | null; results: ConnectorsPage | null; calendars: CalendarsPage | null; google?: CalendarStatus | null; webhooks?: { count: number } | null }): Sections {
+export function sections(parts: { leads: readonly LeadCard[] | null; results: ConnectorsPage | null; calendars: CalendarsPage | null; google?: CalendarStatus | null; webhooks?: { count: number } | null; /** Owner and Admin's page: the WhatsApp number's setup lives in the WhatsApp row's panel, so that row is there even when WhatsApp is not a lead source here */ whatsappSetup?: boolean }): Sections {
+  const lead = parts.leads ? leadTools(parts.leads) : [];
+  if (parts.whatsappSetup && !lead.some((x) => x.id === "whatsapp")) lead.push(whatsappSetupTool());
   const all: Sections = [
-    { group: "in", tools: [...(parts.leads ? leadTools(parts.leads) : []), ...pullTools(parts.results)] },
+    { group: "in", tools: [...lead, ...pullTools(parts.results)] },
     { group: "out", tools: [...resultTools(parts.results), ...webTools(parts.webhooks ?? null)] },
     { group: "cal", tools: calendarTools(parts.calendars, parts.google ?? null) },
   ];

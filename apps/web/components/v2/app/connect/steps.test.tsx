@@ -8,7 +8,6 @@ import { makeT } from "../words";
 import { FacebookSteps, outcomeResult } from "./FacebookSteps";
 import { FormSteps } from "./FormSteps";
 import { Step, Steps, StepScreen } from "./steps";
-import { WhatsAppSteps } from "./WhatsAppSteps";
 
 afterEach(cleanup);
 const sent = (reply: (b: CardsBody) => unknown) => {
@@ -124,12 +123,5 @@ describe("FacebookSteps", () => {
     expect(outcomeResult(t, o({ summary: "all_stored", stored: 2, skipped: { no_contact: 0, invalid: 0, other: 0 }, reason: null }), null)).toMatchObject({ ok: true, title: "Test lead arrived" });
     expect(outcomeResult(t, o({}), null)).toMatchObject({ ok: false, title: "Nothing arrived yet" });
     expect(outcomeResult(t, null, null)).toBeNull();
-  });
-});
-
-describe("WhatsAppSteps", () => {
-  it("one step that leads to Integrations", () => {
-    render(<WhatsAppSteps base="/app/tenants/T" />);
-    expect(screen.getByRole("link", { name: "Open WhatsApp setup" })).toHaveAttribute("href", "/app/tenants/T/integrations");
   });
 });

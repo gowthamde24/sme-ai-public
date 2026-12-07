@@ -1,4 +1,4 @@
-import { googleCalendarScreens } from "@/lib/screens/flag";
+import { connectV2Screens, googleCalendarScreens } from "@/lib/screens/flag";
 import { Calculator, CalendarDays, FileSpreadsheet, Mail, MessageCircle, Upload, Wallet, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
@@ -61,6 +61,8 @@ export default async function IntegrationsPage({ params, searchParams }: PagePro
   // Instagram messages (META_CONNECT_SCREENS, off by default: no card). `mock` is a sample nothing can be changed in; a read that fails leaves the card saying so and the rest of the page as it is
   // and only where the API says this workspace may (every other one has no card, as with the switch off)
   const connect = (await metaConnectHere(user.accessToken, tenantId).catch(() => redirect("/login"))).instagram;
+  // with "Connect your tools" on, everything this page links to lives elsewhere: old links and bookmarks go there. Kept only where Instagram messages are open (paused at launch: it has no row there yet), so its sign-in can still return here.
+  if (connectV2Screens() && connect !== "on" && connect !== "mock") redirect(`/app/tenants/${tenantId}/lead-sources`);
   let instagram: InstagramState | "down" | null = null;
   if (connect === "mock") instagram = { ...INSTAGRAM_OFF, state: "not_connected" };
   else if (connect === "on") {

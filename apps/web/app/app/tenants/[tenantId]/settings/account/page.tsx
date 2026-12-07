@@ -6,6 +6,7 @@ import { pageMain } from "@/components/v2/app/ui";
 import { BRAND_NAME } from "@/design/brand";
 import { CALL_LANG_NAMES, type CallLang } from "@/lib/assistant/types";
 import { requireUser } from "@/lib/auth/session";
+import { connectV2Screens } from "@/lib/screens/flag";
 
 import { groupContext, rowOf } from "../group";
 
@@ -28,7 +29,8 @@ export default async function AccountGroup({ params }: PageProps<"/app/tenants/[
     { id: "data", label: t("sg.row.data"), action: { label: t("sg.v.open"), href: `${all}?section=data` } },
     { id: "language", label: t("sg.row.language"), value: CALL_LANG_NAMES[lang as CallLang] ?? lang, action: { label: t("sg.v.change"), href: `${all}?section=language` } },
   ];
-  const more = admin ? [rowOf(words, "developers", `${base}/developers`), rowOf(words, "integrations", `${base}/integrations`)] : [];
+  // no "Integrations" row while "Connect your tools" is on (it replaces that page)
+  const more = admin ? [rowOf(words, "developers", `${base}/developers`), ...(connectV2Screens() ? [] : [rowOf(words, "integrations", `${base}/integrations`)])] : [];
   return (
     <main className={pageMain} lang={lang}>
       <PageTop title={words["sg.g.account"] ?? "Account and safety"} />
