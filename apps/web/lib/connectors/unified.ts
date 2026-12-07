@@ -114,7 +114,7 @@ export function leadTools(cards: readonly LeadCard[]): Tool[] {
       kind: k.kind,
       steps: step,
       action: state === "connected" ? "change" : state === "needs_attention" ? "reconnect" : "setup",
-      href: step ? `/lead-sources/${k.id}` : `/lead-sources?classic=1&card=${k.kind}`,
+      href: `/lead-sources?tool=${k.mark === "sheets" ? "google_sheets" : k.mark}`,
       oauth: null,
       variants: [],
       more: !step && !TECHNICAL_KINDS.includes(k.kind),
@@ -195,7 +195,7 @@ export function calendarTools(page: CalendarsPage | null, google: CalendarStatus
       factKey: "google_calendar.none",
       steps: false,
       action: state === "connected" ? "change" : "connect",
-      href: "/integrations/google-calendar",
+      href: "/lead-sources?tool=google_calendar",
       oauth: state === "connected" ? null : "google_calendar",
       variants: [],
       more: false,
@@ -221,7 +221,7 @@ export function calendarTools(page: CalendarsPage | null, google: CalendarStatus
       factKey: "booking.none",
       steps: false,
       action: state === "connected" ? "change" : state === "needs_attention" ? "reconnect" : "setup",
-      href: "/connectors?classic=1",
+      href: "/connectors?classic=1", // (Calendly and Cal.com keep their key on the classic page's commerce cards until those are in the panel too)
       oauth: null,
       variants: [],
       more: true,
@@ -329,7 +329,7 @@ export function rowsOf(all: Sections): Row[] {
   for (const s of all) {
     for (const tool of s.tools) {
       const kind: Chip["kind"] = s.group === "in" ? "in" : "out";
-      const key = s.group === "cal" ? `cal-${tool.id}` : keyOf(tool);
+      const key = s.group === "cal" ? tool.id : keyOf(tool);
       const have = rows.get(key);
       if (have) {
         have.chips.push({ kind, tool });

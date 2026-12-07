@@ -14,7 +14,7 @@ afterEach(() => {
 });
 const words = Object.fromEntries(Object.entries(appDict("en") as Record<string, string>).filter(([k]) => /^(crm\.oauth|crm\.fail|gcal\.res|cd)\./.test(k)));
 const T = "abc123DEF456";
-const APP = "/app/tenants/T/connectors?classic=1&open=zoho_crm";
+const APP = "/app/tenants/T/lead-sources?tool=zoho_crm";
 
 /** A stand-in for BroadcastChannel in which every instance hears every other instance of the same name. */
 class Channel {
@@ -112,14 +112,14 @@ describe("the small page a sign-in lands on (no app frame)", () => {
   it("a visit that is already a failure (cancelled, too long) saves nothing, says the sentence, and tells the waiting tab the word", async () => {
     const finish = vi.fn();
     draw({ ticket: null, initial: { kind: "say", key: "crm.oauth.denied" }, finish, failWord: "denied" });
-    expect(screen.getByRole("status")).toHaveTextContent("You cancelled, so nothing was connected.");
+    expect(screen.getByRole("status")).toHaveTextContent("Zoho did not allow the connection. Try again, or press Have us set it up.");
     expect(screen.getByRole("link", { name: "Try again" })).toBeInTheDocument();
     await waitFor(() => expect(Channel.said[0]).toEqual({ type: "failed", tool: "zoho_crm", word: "denied" }));
     expect(finish).not.toHaveBeenCalled();
   });
   it("Google Calendar: nothing to save, it is connected already; the tab says so and tells the waiting tab", async () => {
     waitingTab();
-    draw({ tool: "Google Calendar", connector: "google_calendar", ticket: null, initial: { kind: "done" }, finish: null, appHref: "/app/tenants/T/integrations/google-calendar" });
+    draw({ tool: "Google Calendar", connector: "google_calendar", ticket: null, initial: { kind: "done" }, finish: null, appHref: "/app/tenants/T/lead-sources?tool=google_calendar" });
     expect(screen.getByRole("status")).toHaveTextContent("Google Calendar is connected.");
     await waitFor(() => expect(screen.getByText("You can close this tab.")).toBeInTheDocument());
     expect(Channel.said[0]).toEqual({ type: "connected", tool: "google_calendar" });

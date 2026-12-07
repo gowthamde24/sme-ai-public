@@ -18,12 +18,13 @@ import { loadSections } from "@/lib/connectors/load";
 import { cardToOpen } from "@/lib/connectors/open-tool";
 import { rowsOf, STEP_TOOLS } from "@/lib/connectors/unified";
 import { jobsScreens } from "@/lib/screens/flag";
+import { calendarContent } from "@/app/app/tenants/[tenantId]/calendar-content";
 import { stepContent, type StepTool } from "@/app/app/tenants/[tenantId]/step-content";
-import { SourceCards } from "@/components/v2/app/lead-desk/SourceCards";
 
 import { connectorActionsFor } from "@/app/app/tenants/[tenantId]/connectors/connector-bindings";
 
 import { ConnectList } from "./ConnectList";
+import { LazySourceCards } from "./LazySteps";
 import { LazyToolDrawer } from "./LazyToolDrawer";
 import { SetUpForMe } from "./SetUpForMe";
 import type { SheetFix } from "./SheetNeedsLook";
@@ -75,31 +76,46 @@ export async function ConnectPage({ tenantId, tool }: { tenantId: string; /** `?
   }
   // ONE TOOL in place (`?tool=<row>`): its whole job in the side panel: bringing leads in (a step screen or the lead source's own card) and sending results (the connector card). Only a tool the page draws; anything else is simply no panel.
   const rows = rowsOf(loaded.sections);
-  const openRow = tool && /^[a-z0-9_]{2,30}$/.test(tool) ? (rows.find((r) => r.id === tool && r.group !== "cal") ?? null) : null;
+  const openRow = tool && /^[a-z0-9_]{2,30}$/.test(tool) ? (rows.find((r) => r.id === tool) ?? null) : null;
   const outType = openRow?.chips.find((c) => c.kind === "out" && c.tool.type !== undefined)?.tool.type;
   const outCard = outType ? cardToOpen(outType, loaded.results) : null;
   const inTool = openRow?.chips.find((c) => c.kind === "in" && c.tool.kind !== undefined)?.tool;
   let inSlot: ReactNode = null;
   if (openRow && inTool) {
     const panelBase = `/app/tenants/${tenantId}`;
-    if ((STEP_TOOLS as readonly string[]).includes(inTool.id)) {
-      const step = await stepContent({ tenantId, tool: inTool.id as StepTool, token: user.accessToken, role, lang, meta: undefined });
-      if (step) {
-        inSlot = (
-          <>
-            {step.aside.length > 0 ? <div className="mb-3 flex flex-col gap-1">{step.aside.map((line) => <p key={line} className="m-0 text-[15px] text-muted">{step.words[line] ?? line}</p>)}</div> : null}
-            {step.body}
-            <div className="mt-4 border-t border-line pt-3">
-              <SetUpForMe tool={inTool.id} words={step.words} box={setup} />
+    // a tool with a step screen shows that screen's body; when the step screen is not open for this workspace (Facebook here), or the lead source has none, its own card is shown
+    const step = (STEP_TOOLS as readonly string[]).includes(inTool.id) ? await stepContent({ tenantId, tool: inTool.id as StepTool, token: user.accessToken, role, lang, meta: undefined }) : null;
+    const leadCard = loaded.leads?.find((c) => c.kind === inTool.kind);
+    if (step) {
+      inSlot = (
+        <>
+          {step.aside.length > 0 ? (
+            <div className="mb-3 flex flex-col gap-1">
+              {step.aside.map((line) => (
+                <p key={line} className="m-0 text-[15px] text-muted">
+                  {step.words[line] ?? line}
+                </p>
+              ))}
             </div>
-          </>
-        );
-      }
-    } else {
-      const leadCard = loaded.leads?.find((c) => c.kind === inTool.kind);
-      if (leadCard) {
-        inSlot = <SourceCards words={wordsFor(lang, PANEL_CARD_WORDS)} initial={[leadCard]} endpoint={`${panelBase}/lead-sources/cards`} base={panelBase} metaReturn={false} openCard={inTool.kind} consentTick={jobsScreens() !== "off"} metaConnect="off" />;
-      }
+          ) : null}
+          {step.body}
+          <div className="mt-4 border-t border-line pt-3">
+            <SetUpForMe tool={inTool.id} words={step.words} box={setup} />
+          </div>
+        </>
+      );
+    } else if (leadCard) {
+      inSlot = <LazySourceCards words={wordsFor(lang, PANEL_CARD_WORDS)} initial={[leadCard]} endpoint={`${panelBase}/lead-sources/cards`} base={panelBase} metaReturn={false} openCard={inTool.kind} consentTick={jobsScreens() !== "off"} metaConnect="off" />;
+    }
+  }
+  // a calendar's settings (status, Connect, the two switches, Sync now, Disconnect) are its whole job: the same content the calendar's own page shows
+  if (openRow && openRow.group === "cal") {
+    try {
+      const cal = await calendarContent({ tenantId, token: user.accessToken, role, lang, result: null });
+      if (cal) inSlot = cal.body;
+    } catch (error) {
+      if (error instanceof ApiAuthError) redirect("/login");
+      throw error;
     }
   }
   const showPanel = openRow !== null && (outCard !== null || inSlot !== null);

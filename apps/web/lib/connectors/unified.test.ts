@@ -23,7 +23,7 @@ describe("lead tools: one row for each available place, the first four shown, th
     expect(tools.filter((t) => !t.more).every((t) => t.steps)).toBe(true);
     const more = tools.filter((t) => t.more);
     expect(more.every((t) => !t.steps && t.group === "in" && t.oauth === null)).toBe(true);
-    expect(more.map((t) => t.href)).toEqual(["/lead-sources?classic=1&card=google_ads", "/lead-sources?classic=1&card=indiamart", "/lead-sources?classic=1&card=files"]);
+    expect(more.map((t) => t.href)).toEqual(["/lead-sources?tool=google_ads", "/lead-sources?tool=indiamart", "/lead-sources?tool=files"]);
   });
   it("every tool names its mark (the sheet, the form, Facebook, WhatsApp, Google Ads, a file ...)", () => {
     const tools = leadTools([card("sheets"), card("website"), card("meta"), card("whatsapp"), card("google_ads"), card("files"), card("email_forward")]);
@@ -31,7 +31,7 @@ describe("lead tools: one row for each available place, the first four shown, th
   });
   it("maps connected, waiting and not connected; a connected one has its count and 'Change'", () => {
     const [sheet] = leadTools([card("sheets", { status: "connected", state: "connected", received7d: 14, lastReceivedAt: "2026-12-04T10:00:00Z" })]);
-    expect(sheet).toMatchObject({ state: "connected", received7d: 14, action: "change", href: "/lead-sources/sheet" });
+    expect(sheet).toMatchObject({ state: "connected", received7d: 14, action: "change", href: "/lead-sources?tool=google_sheets" });
     expect(leadTools([card("meta")])[0]).toMatchObject({ state: "not_connected", action: "setup", reason: null });
   });
   it("a stopped one says why in the API's own words and offers the fix; the reason code follows the fix", () => {
@@ -168,7 +168,7 @@ describe("the Google Sheet is ONE tool with two jobs: one name, one mark, told a
   it("the sheet leads come in from and the sheet results are saved into share the name key and the mark; each has its own job phrase and its own card", () => {
     const [inRow] = leadTools([card("sheets")]);
     const [outRow] = resultTools(page(result("google_sheets", "Google Sheets")));
-    expect(inRow).toMatchObject({ nameKey: "sheet", mark: "sheets", job: "sheet.in", href: "/lead-sources/sheet" });
+    expect(inRow).toMatchObject({ nameKey: "sheet", mark: "sheets", job: "sheet.in", href: "/lead-sources?tool=google_sheets" });
     expect(outRow).toMatchObject({ nameKey: "sheet", label: null, mark: "google_sheets", job: "sheet.out", factKey: "sheet.out", href: "/lead-sources?tool=google_sheets" });
   });
 });

@@ -41,8 +41,8 @@ describe("ConnectList: one row for each tool, its own mark, its state in one phr
     expect(within(row("website")).getByRole("link", { name: "Connect: Your website form" })).toHaveAttribute("href", `${base}/lead-sources?tool=website`);
     expect(row("hubspot").textContent).toContain("Results out: Not connected");
     expect(within(row("hubspot")).getByRole("img", { name: "HubSpot" })).toHaveAttribute("data-mark", "image"); // the vendor's own public app icon (docs/connectors-marks.md)
-    expect(within(row("cal-google_calendar")).getByRole("img", { name: "Google Calendar" })).toBeInTheDocument();
-    expect(within(row("cal-google_calendar")).getByRole("link", { name: /Change: Google Calendar/ })).not.toHaveAttribute("href", `${base}/lead-sources?tool=cal-google_calendar`); // a calendar keeps its own page
+    expect(within(row("google_calendar")).getByRole("img", { name: "Google Calendar" })).toBeInTheDocument();
+    expect(within(row("google_calendar")).getByRole("link", { name: /Change: Google Calendar/ })).toHaveAttribute("href", `${base}/lead-sources?tool=google_calendar`); // its settings are in the panel too
   });
   it("a tool that works both ways is ONE row, with both chips (Leads in first): Google Sheets, and a CRM that can also bring leads in", () => {
     view([
@@ -147,8 +147,8 @@ describe("ConnectList: a tool you sign in to has ONE Connect button that starts 
     view([{ group: "out", tools: [zoho] }, { group: "cal", tools: [tool({ id: "google_calendar", group: "cal", mark: "google_calendar", nameKey: "google_calendar", factKey: "google_calendar.none", steps: false, action: "connect", oauth: "google_calendar" })] }], [], start, startCalendar);
     fireEvent.click(within(row("zoho_crm")).getByRole("button"));
     expect(await within(row("zoho_crm")).findByRole("alert")).toHaveTextContent("Confirm your sign-in code first, then try again.");
-    fireEvent.click(within(row("cal-google_calendar")).getByRole("button"));
-    expect(await within(row("cal-google_calendar")).findByRole("alert")).toHaveTextContent("Google no longer accepts the permission. Press Connect again.");
+    fireEvent.click(within(row("google_calendar")).getByRole("button"));
+    expect(await within(row("google_calendar")).findByRole("alert")).toHaveTextContent("Google no longer accepts the permission. Press Connect again.");
     expect(startCalendar).toHaveBeenCalledTimes(1);
     expect(start).not.toHaveBeenCalledWith("google_calendar", expect.anything()); // the calendar has its own action: the CRM one is never asked about it
     expect(assign).not.toHaveBeenCalled();

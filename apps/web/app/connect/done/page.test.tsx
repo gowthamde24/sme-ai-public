@@ -32,11 +32,11 @@ describe("/connect/done: the small page a sign-in lands on", () => {
     expect(document.querySelector("nav, aside, header")).toBeNull();
   });
   it("a cancelled, expired or failed return says its plain sentence with 'Try again' to the card, and saves nothing", async () => {
-    for (const [result, sentence] of [["denied", "You cancelled, so nothing was connected."], ["expired", "That took too long. Press Connect with Salesforce again."], ["error", "Something went wrong, nothing was connected."]] as const) {
+    for (const [result, sentence] of [["denied", "Salesforce did not allow the connection. Try again, or press Have us set it up."], ["expired", "That took too long. Press Connect with Salesforce again."], ["error", "Something went wrong, nothing was connected."]] as const) {
       cleanup();
       await draw({ t: T, crm: "salesforce", result });
       expect(screen.getByRole("status"), result).toHaveTextContent(sentence);
-      expect(screen.getByRole("link", { name: "Try again" })).toHaveAttribute("href", `/app/tenants/${T}/connectors?classic=1&open=salesforce`);
+      expect(screen.getByRole("link", { name: "Try again" })).toHaveAttribute("href", `/app/tenants/${T}/lead-sources?tool=salesforce`);
     }
     expect(h.finish).not.toHaveBeenCalled();
   });
@@ -51,7 +51,7 @@ describe("/connect/done: the small page a sign-in lands on", () => {
     cleanup();
     await draw({ t: T, google_calendar: "missing_scope" });
     expect(screen.getByRole("status").textContent).not.toMatch(/connected\.$/);
-    expect(screen.getByRole("link", { name: "Try again" })).toHaveAttribute("href", `/app/tenants/${T}/integrations/google-calendar`);
+    expect(screen.getByRole("link", { name: "Try again" })).toHaveAttribute("href", `/app/tenants/${T}/lead-sources?tool=google_calendar`);
     cleanup();
     await draw({ t: T, google_calendar: "whatever" });
     expect(screen.getByRole("link", { name: "Try again" })).toBeInTheDocument();
@@ -60,8 +60,8 @@ describe("/connect/done: the small page a sign-in lands on", () => {
   it("a visit with no workspace, a workspace that is not one, or nothing to say goes where it belongs; a connector that is not ours is nothing to say", async () => {
     await expect(draw({ crm: "zoho_crm", result: "ready" })).rejects.toThrow("redirect:/app");
     await expect(draw({ t: "not-a-uuid", crm: "zoho_crm" })).rejects.toThrow("redirect:/app");
-    await expect(draw({ t: T })).rejects.toThrow(`redirect:/app/tenants/${T}/connectors`);
-    await expect(draw({ t: T, crm: "freshsales", result: "ready", ticket: "abc123DEF456" })).rejects.toThrow(`redirect:/app/tenants/${T}/connectors`);
+    await expect(draw({ t: T })).rejects.toThrow(`redirect:/app/tenants/${T}/lead-sources`);
+    await expect(draw({ t: T, crm: "freshsales", result: "ready", ticket: "abc123DEF456" })).rejects.toThrow(`redirect:/app/tenants/${T}/lead-sources`);
     expect(h.finish).not.toHaveBeenCalled();
   });
 });

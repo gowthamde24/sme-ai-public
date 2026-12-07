@@ -157936,10 +157936,10 @@
   }
  },
  "crm.oauth.denied": {
-  "en": "You cancelled, so nothing was connected.",
-  "te": "మీరు రద్దు చేశారు, కాబట్టి ఏదీ కనెక్ట్ కాలేదు.",
-  "hi": "आपने रद्द किया, इसलिए कुछ नहीं जुड़ा।",
-  "kn": "ನೀವು ರದ್ದುಮಾಡಿದ್ದೀರಿ, ಆದ್ದರಿಂದ ಏನೂ ಸಂಪರ್ಕವಾಗಿಲ್ಲ.",
+  "en": "{tool} did not allow the connection. Try again, or press Have us set it up.",
+  "te": "{tool} కనెక్షన్‌ని అనుమతించలేదు. మళ్లీ ప్రయత్నించండి, లేదా మాతో సెటప్ చేయించుకోండి నొక్కండి.",
+  "hi": "{tool} ने कनेक्शन की अनुमति नहीं दी। फिर कोशिश करें, या हमसे सेट अप करवाएँ दबाएँ।",
+  "kn": "{tool} ಸಂಪರ್ಕಕ್ಕೆ ಅನುಮತಿ ನೀಡಲಿಲ್ಲ. ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ, ಅಥವಾ ನಮ್ಮಿಂದ ಸೆಟಪ್ ಮಾಡಿಸಿ ಒತ್ತಿ.",
   "status": {
    "te": "draft",
    "hi": "draft",
@@ -160104,9 +160104,9 @@
  },
  "cx.grp.sheets": {
   "en": "Google Sheets",
-  "te": "Google Sheets",
-  "hi": "Google Sheets",
-  "kn": "Google Sheets",
+  "te": "గూగుల్ షీట్స్",
+  "hi": "गूगल शीट्स",
+  "kn": "ಗೂಗಲ್ ಶೀಟ್ಸ್",
   "status": {
    "te": "draft",
    "hi": "draft",

@@ -1,7 +1,6 @@
 import { redirect } from "next/navigation";
 
-import { LazyFacebookSteps, LazyFormSteps, LazySheetSteps } from "@/components/v2/app/connect/LazySteps";
-import { WhatsAppSteps } from "@/components/v2/app/connect/WhatsAppSteps";
+import { LazyFacebookSteps, LazyFormSteps, LazySheetSteps, LazyWhatsAppSteps } from "@/components/v2/app/connect/LazySteps";
 import { wordsFor } from "@/i18n/app-words";
 import type { Lang } from "@/i18n/lang";
 import { ApiAuthError } from "@/lib/api/client";
@@ -70,7 +69,7 @@ export async function stepContent({ tenantId, tool, token, role, lang, meta }: {
   } else {
     const card = await cardOf("whatsapp");
     if (!card || !card.available) return null;
-    body = <WhatsAppSteps words={words} base={base} />;
+    body = <LazyWhatsAppSteps words={words} base={base} />;
     aside = ["cx.wa.aside1"];
   }
   const sub = words[`cx.${ { sheet: "sheet", form: "form", facebook: "fb", whatsapp: "wa" }[tool as (typeof STEP_TOOLS)[number]] }.sub`] ?? "";

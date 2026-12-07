@@ -26,7 +26,7 @@ export function ConnectList({ words, lang, base, sections, failed, now = Date.no
   const hrefOf = (r: Row): string => {
     const out = r.chips.find((c) => c.kind === "out" && c.tool.type !== undefined);
     const lead = r.chips.find((c) => c.kind === "in" && c.tool.kind !== undefined);
-    if (r.group !== "cal" && (out || lead)) return `${base}/lead-sources?tool=${r.id}`;
+    if ((r.group !== "cal" && (out || lead)) || r.id === "google_calendar") return `${base}/lead-sources?tool=${r.id}`;
     return `${base}${r.chips[0].tool.href}`;
   };
   const row = (r: Row) => {
