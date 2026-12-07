@@ -94,7 +94,8 @@ def _said(evs: list[tuple[str, dict[str, Any]]]) -> str:
 def test_a_complete_request_for_a_listed_number_says_do_not_call_in_the_chats_language(language: str, text: str) -> None:
     client, tasks = _chat([_call("Ramesh Rao")], [LISTED, OPEN])
     evs = events(turn(client, text, language=language))
-    assert _said(evs) == words.DNC_REFUSED["call"][language]
+    expected = {str(key): sentence for key, sentence in words.DNC_REFUSED["call"].items()}[language]
+    assert _said(evs) == expected
     assert done(evs)["kind"] == "answer" and not [n for n, _ in evs if n in ("confirm_action", "work_card", "clarify")], "no card, no question, nothing to say yes to"
     assert all(t["status"] == "cancelled" for t in tasks.tasks.values())
 

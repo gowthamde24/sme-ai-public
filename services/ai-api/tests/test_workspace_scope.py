@@ -30,8 +30,13 @@ A_RECORD = uuid.UUID("aaaaaaaa-0000-4000-8000-00000000000a")
 # ------------------------------------------------------------------ 1. the assistant's database door
 def _rows() -> dict[str, list[dict[str, Any]]]:
     a, b = str(TENANT_A.id), str(TENANT_B.id)
-    contact = lambda n, t, name, phone: {"id": str(uuid.UUID(int=n)), "tenant_id": t, "full_name": name, "phone": phone, "whatsapp_consent": "granted", "phone_consent": "granted", "suppressed_at": None, "erased_at": None, "archived_at": None}  # noqa: E731
-    lead = lambda n, t: {"id": str(uuid.UUID(int=1000 + n)), "tenant_id": t, "contact_id": str(uuid.UUID(int=n)), "status": "new", "created_at": "2026-12-01T00:00:00+00:00"}  # noqa: E731
+
+    def contact(n: int, t: str, name: str, phone: str) -> dict[str, Any]:
+        return {"id": str(uuid.UUID(int=n)), "tenant_id": t, "full_name": name, "phone": phone, "whatsapp_consent": "granted", "phone_consent": "granted", "suppressed_at": None, "erased_at": None, "archived_at": None}
+
+    def lead(n: int, t: str) -> dict[str, Any]:
+        return {"id": str(uuid.UUID(int=1000 + n)), "tenant_id": t, "contact_id": str(uuid.UUID(int=n)), "status": "new", "created_at": "2026-12-01T00:00:00+00:00"}
+
     return {
         "/contacts": [contact(1, a, "Kiran Kumar", "+91 98765 11111"), contact(2, a, "Zubin Mehta", "+91 98765 22222"), contact(3, b, "Swathi Kiran", "+91 98765 33333")],
         "/leads": [lead(1, a), lead(2, a), lead(3, b)],
@@ -111,14 +116,15 @@ def _calls(dependant: Any) -> Any:
 
 
 def _routes() -> list[Any]:
-    return [r for r in _walk(create_app(Settings(_env_file=None, api_env="development")).routes) if "{tenant_id}" in getattr(r, "path", "")]
+    settings = Settings(_env_file=None, api_env="development")  # type: ignore[call-arg]
+    return [r for r in _walk(create_app(settings).routes) if "{tenant_id}" in getattr(r, "path", "")]
 
 
 def _by_id() -> list[tuple[str, str]]:
-    out = []
+    out: list[tuple[str, str]] = []
     for route in _routes():
         if isinstance(route, APIRoute) and route.path.startswith("/v1/tenants/") and len(re.findall(r"\{", route.path)) > 1:
-            out.extend((method, route.path) for method in sorted(route.methods))
+            out.extend((method, route.path) for method in sorted(route.methods or ()))
     return out
 
 
