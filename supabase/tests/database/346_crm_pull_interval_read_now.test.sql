@@ -21,7 +21,8 @@ create function pg_temp.now_(p_user text, p_type text default 'zoho_crm', p_tena
   select pg_temp.q(p_user, format($q$select public.crm_pull_read_now(%L, %L)::text$q$, tests.tid(p_tenant), p_type), 'aal1')
 $$;
 create function pg_temp.js(p_json text, p_path text) returns text language sql as $$ select (p_json::jsonb) #>> string_to_array(p_path, '.') $$;
-create function pg_temp.due() returns text language sql as $$ select pg_temp.w($q$select jsonb_array_length(public.scheduler_crm_pull_due(10))::text$q$) $$;
+-- counts only THIS test's workspace: a staging database also holds real connections that are due (the first version counted them all)
+create function pg_temp.due() returns text language sql as $$ select pg_temp.w(format($q$select count(*)::text from jsonb_array_elements(public.scheduler_crm_pull_due(50)) e where e ->> 'tenant_id' = %L$q$, tests.tid('a'))) $$;
 
 -- A. the catalog
 select is((select count(*) from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.proname in ('crm_pull_set', 'crm_pull_read_now') and p.prosecdef

@@ -425,6 +425,16 @@ class FakeRepo:
         c.update({k: v for k, v in (("mapping", mapping), ("events", events), ("active", active)) if v is not None})
         return {k: v for k, v in c.items() if k != "tenant"}
 
+    def send_set(self, token: str, tenant_id: uuid.UUID, type_: str, which: str, sources: list[str]) -> dict[str, Any] | None:
+        self._manager(token)
+        self.sends = getattr(self, "sends", [])
+        c = self.conns.get(type_)
+        if c is None or c["tenant"] != tenant_id:
+            return None
+        self.sends.append((type_, which, sources))
+        c["send"] = {"which": which, "sources": sources}
+        return {k: v for k, v in c.items() if k != "tenant"}
+
     def connection_delete(self, token: str, tenant_id: uuid.UUID, type_: str) -> uuid.UUID | None:
         self._manager(token)
         c = self.conns.pop(type_, None)
@@ -689,3 +699,24 @@ def test_the_hubspot_card_tells_the_truth_about_private_apps_and_service_keys_an
     assert "beta" in spec.credentials[0].help and "not yet tried" in spec.credentials[0].help
     assert any("SERVICE KEY works" in v for v in spec.verify), "the owner-side proof is listed as open"
     assert not re.search(r"\b(works|supported|verified)\b", spec.credentials[0].help.replace("not yet tried", "")), "no word that rounds it up"
+
+
+def test_which_leads_to_send_is_a_closed_choice_for_owner_and_admin() -> None:
+    client, repo, _, _ = world()
+    assert connect(client).status_code == 200
+    url = f"{BASE}/hubspot/send"
+    for who in ("a_sales", "a_viewer"):
+        assert client.patch(url, json={"which": "all"}, headers=auth(who)).status_code == 403, who
+    assert client.patch(url, json={"which": "all"}).status_code == 401
+    got = client.patch(url, json={"which": "sources", "sources": ["website_form", "crm_import", "website_form"]}, headers=auth("a_admin"))
+    assert got.status_code == 200 and got.json()["connection"]["send"] == {"which": "sources", "sources": ["crm_import", "website_form"]}, "sorted, once each"
+    assert client.patch(url, json={"which": "consented"}, headers=auth("a_owner")).json()["connection"]["send"] == {"which": "consented", "sources": []}
+    assert client.patch(url, json={"which": "all"}, headers=auth("a_owner")).json()["connection"]["send"]["which"] == "all"
+    for bad in ({}, {"which": "everything"}, {"which": "sources"}, {"which": "sources", "sources": []}, {"which": "all", "sources": ["manual"]}, {"which": "consented", "sources": ["manual"]},
+                {"which": "sources", "sources": ["not_a_source"]}, {"which": "sources", "sources": ["manual"] * 9}, {"which": "all", "extra": 1}, {"which": True}):
+        assert client.patch(url, json=bad, headers=auth("a_owner")).status_code == 422, bad
+    assert client.patch(f"{BASE}/zoho_crm/send", json={"which": "all"}, headers=auth("a_owner")).status_code == 404, "no connection of that tool"
+    assert client.patch(f"{BASE}/nosuchtool/send", json={"which": "all"}, headers=auth("a_owner")).status_code == 404
+    off, _, _, _ = world(on=False)
+    assert off.patch(url, json={"which": "all"}, headers=auth("a_owner")).status_code == 404, "CRM_PUSH off: the route does not exist"
+    assert repo.sends[0] == ("hubspot", "sources", ["crm_import", "website_form"])

@@ -3,6 +3,7 @@
   GET    /v1/tenants/{tenant_id}/connectors/crm                          the cards (state Connected / Not connected / Needs setup by us), the events, the connection of each (never its keys)
   PUT    /v1/tenants/{tenant_id}/connectors/crm/{type}                   {credentials, settings?, mapping?, events?} -> {connection}: the keys go to Secret Manager and are never shown again
   PATCH  /v1/tenants/{tenant_id}/connectors/crm/{type}                   {mapping?, events?, active?} -> {connection}
+  PATCH  /v1/tenants/{tenant_id}/connectors/crm/{type}/send              {which: all|sources|consented, sources?: [source words]} -> {connection}: WHICH leads this tool receives (second factor)
   DELETE /v1/tenants/{tenant_id}/connectors/crm/{type}                   -> {deleted: true}: the connection, its log and its keys go
   POST   /v1/tenants/{tenant_id}/connectors/crm/{type}/test              -> {ok, reason}: a harmless read of the other tool (nothing is written there)
   GET    /v1/tenants/{tenant_id}/connectors/crm/{type}/deliveries        ?before=&limit= -> {items, next_before}: the last 30 days (status, tries, a closed word; never a body)
@@ -19,11 +20,11 @@ import logging
 import re
 import uuid
 from datetime import datetime
-from typing import Annotated, Any, Literal
+from typing import Annotated, Any, Literal, Self
 
 from fastapi import APIRouter, Depends, Query, Request
 from fastapi.responses import RedirectResponse
-from pydantic import BaseModel, ConfigDict, Field, StrictBool
+from pydantic import BaseModel, ConfigDict, Field, StrictBool, model_validator
 
 from app.auth.deps import Runtime, TenantContext, get_runtime, require_tenant_role
 from app.connectors_overview.mapping import crm_reason
@@ -179,6 +180,28 @@ def pull_read_now(type_: str, ctx: Manager, runtime: RuntimeDep) -> dict[str, An
         raise ApiError(409, "pull_off", "Bringing in new leads is switched off for this tool. Switch it on first.") from None
     except PullWait:
         raise ApiError(429, "pull_read_now_wait", "A read was just asked for. Try again in a minute.", retry_after=60) from None
+    if got is None:
+        raise not_found()
+    return {"connection": got}
+
+
+class SendIn(_Strict):
+    which: Literal["all", "sources", "consented"]
+    sources: list[Literal["manual", "website_form", "meta_lead_ads", "indiamart", "justdial", "excel_upload", "google_sheet", "pasted_list", "vcard", "walk_in", "whatsapp", "phone_call", "developer_api", "developer_api_unproven", "crm_import"]] = Field(default_factory=list, max_length=8)
+
+    @model_validator(mode="after")
+    def _which_and_sources_agree(self) -> Self:
+        if (self.which == "sources") != bool(self.sources):
+            raise ValueError("sources are given if and only if which is 'sources'")
+        return self
+
+
+@router.patch("/{type_}/send")
+def set_send(type_: str, body: SendIn, ctx: Manager, runtime: RuntimeDep) -> dict[str, Any]:
+    """'Which leads to send to <tool>': Owner or Admin, second factor. all (default) | sources (only leads from the listed source words; `crm_import` listed lets leads pulled from ANOTHER tool come here, never back to the tool they came from) | consented (only people who had already agreed when the lead arrived: judged when the delivery is claimed and final). What the choice leaves out is recorded as `skipped` in the deliveries log. Calls and outcomes follow their lead. 404 when there is no connection of that tool."""
+    service = _service(runtime)
+    _adapter(service, type_)
+    got = service.repo.send_set(ctx.principal.token, ctx.tenant.id, type_, body.which, sorted(set(body.sources)))
     if got is None:
         raise not_found()
     return {"connection": got}
