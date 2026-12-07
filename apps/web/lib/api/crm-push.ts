@@ -39,7 +39,7 @@ function parseSend(v: unknown): Send | null {
   const sources = Array.isArray(v.sources) ? v.sources.filter((s): s is SendSource => (SEND_SOURCES as readonly unknown[]).includes(s)).slice(0, 15) : [];
   return { which: v.which as Send["which"], sources };
 }
-export type Connection = { id: string; config: Record<string, string>; mapping: Record<string, string>; events: string[]; active: boolean; failing: boolean; deadLetters7d: number; lastDeliveredAt: string | null; lastTest: LastTest | null; /** the lead pull ("Also bring new leads from <tool>"; the API's `pull`), null when the answer has none */ pull: Pull | null; /** which leads are sent to this tool (the API's `send`); null when the answer has none (an older API: the choice is not drawn) */ send: Send | null };
+export type Connection = { id: string; config: Record<string, string>; mapping: Record<string, string>; events: string[]; active: boolean; failing: boolean; deadLetters7d: number; lastDeliveredAt: string | null; lastTest: LastTest | null; /** the lead pull ("Also bring new leads from <tool>"; the API's `pull`), null when the answer has none */ pull: Pull | null; /** which leads are sent to this tool (the API's `send`); null when the answer has none (an older API: the choice is not drawn) */ send: Send | null; /** Google Sheets: which way this connection writes (the shared sheet, or the script), when the API says; null otherwise */ way: "shared" | "script" | null };
 export type Card = {
   type: string;
   label: string;
@@ -98,6 +98,8 @@ export function parseConnection(json: unknown): Connection {
     lastTest: t ? { at: iso(t.at, "at"), ok: bool(t.ok, "ok"), reason: errorWord(t.reason) } : null,
     pull: parsePull(x.pull),
     send: parseSend(x.send),
+    // C1's proposed `config.way` (saved at connect time; a connection made before it has none)
+    way: isRec(x.config) && (x.config.way === "shared" || x.config.way === "script") ? x.config.way : null,
   };
 }
 function parsePull(v: unknown): Pull | null {

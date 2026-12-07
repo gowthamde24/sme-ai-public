@@ -62,8 +62,10 @@ export async function connectAction(tenantId: string, type: string, input: unkno
   if (!credentials || !settings) return { ok: false, error: "credentials" };
   const mapping = i.mapping === undefined ? undefined : names(i.mapping);
   if (mapping === null) return { ok: false, error: "mapping" };
+  // "when to send", when given (a re-save keeps what was chosen): short plain event words only; the API decides which exist
+  const events = Array.isArray(i.events) ? i.events.filter((e): e is string => typeof e === "string" && /^[a-z]+\.[a-z_]+$/.test(e)).slice(0, 10) : [];
   try {
-    const connection = await connect(g.token, tenantId, type, { credentials, settings, ...(mapping ? { mapping } : {}) });
+    const connection = await connect(g.token, tenantId, type, { credentials, settings, ...(mapping ? { mapping } : {}), ...(events.length > 0 ? { events } : {}) });
     again(tenantId);
     return { ok: true, connection };
   } catch (error) {
