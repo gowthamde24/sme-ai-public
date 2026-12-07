@@ -1997,7 +1997,7 @@
   "kn": "{brand}: ನಿಮ್ಮ ಎನ್‌ಕ್ವೈರಿಗಳಿಗೆ AI ಅಸಿಸ್ಟೆಂಟ್",
   "ta": "{brand}: உங்கள் enquiries-க்கான AI assistant",
   "status": {
-   "te": "draft",
+   "te": "reviewed",
    "hi": "draft",
    "kn": "draft",
    "ta": "draft"
@@ -2011,7 +2011,7 @@
   "kn": "ಭಾರತದ ಅಂಗಡಿಗಳು ಮತ್ತು ಬಿಸಿನೆಸ್‌ಗಳಿಗೆ AI ಅಸಿಸ್ಟೆಂಟ್. ಫೋನ್ ಕಾಲ್ ಮತ್ತು ಫಾಲೋ-ಅಪ್ ಇನ್ನೂ ಸೆಟಪ್ ಆಗುತ್ತಿವೆ. ಸೀರೆ ಅಂಗಡಿಗಳು, ಕ್ಲಿನಿಕ್‌ಗಳು, ಕೋಚಿಂಗ್, ರಿಯಲ್ ಎಸ್ಟೇಟ್ ಮತ್ತು ಇನ್ನಷ್ಟು. ತೆಲುಗು, ಇಂಗ್ಲಿಷ್, ಹಿಂದಿ ಮತ್ತು ಕನ್ನಡದಲ್ಲಿ.",
   "ta": "இந்திய shops, businesses-க்கான AI assistant. Phone calls, follow-ups இன்னும் set up ஆகிக்கொண்டிருக்கின்றன. Saree shops, clinics, coaching, real estate இன்னும் பல. தெலுங்கு, ஆங்கிலம், இந்தி, கன்னடம் ஆகிய மொழிகளில்.",
   "status": {
-   "te": "draft",
+   "te": "reviewed",
    "hi": "draft",
    "kn": "draft",
    "ta": "draft"
@@ -11700,7 +11700,7 @@
   "hi": "आपके बिज़नेस के लिए फ़ोन असिस्टेंट।",
   "kn": "ನಿಮ್ಮ ಬಿಸಿನೆಸ್‌ಗಾಗಿ ಫೋನ್ ಅಸಿಸ್ಟೆಂಟ್.",
   "status": {
-   "te": "draft",
+   "te": "reviewed",
    "hi": "draft",
    "kn": "draft",
    "ta": "draft"

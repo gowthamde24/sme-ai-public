@@ -30,8 +30,8 @@ export function HomeFooter({ t, lang }: { t: SiteT; lang: SiteLang; early?: { hr
         </div>
         <nav aria-label={t("h2.foot.product")} className="h3-foot-wide h3-foot-links">
           <span className={head}>{t("h2.foot.product")}</span>
-          <a className={link} href="#how-it-works">{t("nav.how")}</a>
-          <a className={link} href="#lead-finder">{t("h2.nav.finder")}</a>
+          <a className={link} href="#how">{t("nav.how")}</a>
+          <a className={link} href="#finder">{t("h2.nav.finder")}</a>
           <a className={link} href="#pricing">{t("nav.pricing")}</a>
           <a className={link} href="#faq">{t("h4.nav.faq")}</a>
         </nav>

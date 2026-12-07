@@ -20,3 +20,13 @@ describe("/.well-known/security.txt", () => {
     ]);
   });
 });
+
+describe("security.txt on the public website", () => {
+  it("names no Policy page there: /security is not served in website mode", async () => {
+    vi.stubEnv("SITE_MODE", "website");
+    const body = await GET().text();
+    expect(body).toContain("Contact: mailto:security@stack19.com");
+    expect(body).not.toContain("Policy:");
+    vi.unstubAllEnvs();
+  });
+});
