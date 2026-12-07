@@ -12,6 +12,8 @@ vi.mock("next/navigation", () => ({
 // the lazy chunks of the menu (the More sheet, the foot's meters) are the real ones in a test
 vi.mock("./LazyMoreSheet", async () => ({ MoreSheet: (await import("./MoreSheet")).MoreSheet }));
 vi.mock("./LazyNavMeters", async () => ({ NavMeters: (await import("./NavMeters")).NavMeters }));
+// the install hint is a lazy chunk this file never looks at: left to load by itself it could finish after the test environment had closed (EnvironmentTeardownError, an unhandled rejection that failed the whole run on 6 Dec 2026)
+vi.mock("../pwa/LazyInstallHint", () => ({ InstallHint: () => null }));
 
 import { defaultWorkspacePack, otherPackIds, workspacePack } from "@/lib/packs/pack-test-kit";
 import { packFrame } from "@/lib/packs/resolve";

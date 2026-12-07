@@ -532,3 +532,48 @@ describe("Also bring new leads from Zoho (the lead pull): collapsed, one switch,
     expect(within(section()).getByRole("switch")).not.toBeChecked();
   });
 });
+
+describe("Google Sheets, the no-script way (only where the API offers it)", () => {
+  const ls = SAMPLE_PAGE.items.find((c) => c.type === "leadsquared") as Card;
+  const pageOf = (...items: Card[]) => ({ ...SAMPLE_PAGE, items });
+  const openCard = (type: string) => fireEvent.click(within(card(type)).getByRole("button", { name: "Open" }));
+  const sheets = (shared: Card["shared"]): Card => ({ ...ls, type: "google_sheets", label: "Google Sheets", state: "not_connected", connection: null, oauthStart: false, canPull: false, script: "// the script", setupSteps: ["Open your Google Sheet, then Extensions, Apps Script."], credentials: [{ key: "script_url", label: "Web app address", help: "", example: "https://script.google.com/macros/s/.../exec" }, { key: "word", label: "Shared word", help: "", example: "" }], settings: [], shared });
+  const SHARED = { address: "stack19-sheets@p.iam.gserviceaccount.com", credentials: [{ key: "sheet_link", label: "Your sheet's address", help: "The address in your browser while the sheet is open.", example: "https://docs.google.com/spreadsheets/d/..." }], setupSteps: [] };
+  it("with the API's shared way: our address with Copy, one field for the sheet's address, and the script way folded underneath", () => {
+    view(actions(), pageOf(sheets(SHARED)));
+    openCard("google_sheets");
+    return waitFor(() => {
+      const box = card("google_sheets").querySelector('[data-part="connector-shared"]') as HTMLElement; // (its own chunk: it arrives a moment after the card)
+      expect(box).not.toBeNull();
+      expect(within(box).getByText("stack19-sheets@p.iam.gserviceaccount.com")).toBeInTheDocument();
+      expect(within(box).getByRole("button", { name: "Copy" })).toBeInTheDocument();
+      expect(within(box).getByLabelText("Your sheet's address")).toBeInTheDocument();
+      const way = card("google_sheets").querySelector('[data-part="connector-script-way"]') as HTMLDetailsElement;
+      expect(way.open).toBe(false);
+      expect(within(way).getByText("Use the script way instead")).toBeInTheDocument();
+    });
+  });
+  it("saving sends ONLY the sheet's address (no script, no word)", async () => {
+    const connect = vi.fn(async () => ({ ok: false as const, error: "other" as const }));
+    view(actions({ connect }), pageOf(sheets(SHARED)));
+    openCard("google_sheets");
+    const input = await screen.findByLabelText("Your sheet's address");
+    fireEvent.change(input, { target: { value: "https://docs.google.com/spreadsheets/d/abc123/edit#gid=0" } });
+    fireEvent.click(within(card("google_sheets").querySelector('[data-part="connector-shared"]') as HTMLElement).getByRole("button", { name: "Save and connect" }));
+    await waitFor(() => expect(connect).toHaveBeenCalledWith("google_sheets", { credentials: { sheet_link: "https://docs.google.com/spreadsheets/d/abc123/edit#gid=0" }, settings: {} }));
+  });
+  it("without the shared way (our key does not exist yet) nothing of it is drawn: the script way as before", () => {
+    view(actions(), pageOf(sheets(null)));
+    openCard("google_sheets");
+    expect(card("google_sheets").querySelector('[data-part="connector-shared"]')).toBeNull();
+    expect(card("google_sheets").querySelector('[data-part="connector-script-way"]')).toBeNull();
+    expect(within(card("google_sheets")).getByText("Web app address")).toBeInTheDocument();
+  });
+  it("reads the shared block strictly: a real address and a field, or nothing", () => {
+    const raw = { ...SAMPLE_PAGE.items[2], type: "google_sheets", label: "Google Sheets", state: "not_connected", our_fields: [], default_mapping: {}, uses_notes: true, note_value: "@note", setup_steps: [], targets: [], credentials: [], settings: [], script: null, connection: null };
+    const fields = [{ key: "sheet_link", label: "Your sheet's address" }];
+    expect(parseCard({ ...raw, shared: { address: "a@b.iam.gserviceaccount.com", credentials: fields, setup_steps: ["x"] } }).shared).toMatchObject({ address: "a@b.iam.gserviceaccount.com", setupSteps: ["x"] });
+    for (const bad of [{ address: "<script>", credentials: fields }, { address: "a@b.com", credentials: [] }, { credentials: fields }, "yes", null]) expect(parseCard({ ...raw, shared: bad }).shared, JSON.stringify(bad)).toBeNull();
+    expect(parseCard(raw).shared).toBeNull();
+  });
+});
