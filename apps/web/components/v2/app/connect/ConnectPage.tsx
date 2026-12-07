@@ -23,6 +23,10 @@ import { stepContent, type StepTool } from "@/app/app/tenants/[tenantId]/step-co
 
 import { connectorActionsFor } from "@/app/app/tenants/[tenantId]/connectors/connector-bindings";
 
+import * as commerceMoves from "@/components/v2/app/connectors-commerce/commerce-actions";
+import { bindActions } from "@/components/v2/app/connectors-commerce/actions";
+
+import { CalendarPanelCard } from "./CalendarPanelCard";
 import { ConnectList } from "./ConnectList";
 import { LazySourceCards } from "./LazySteps";
 import { LazyToolDrawer } from "./LazyToolDrawer";
@@ -109,7 +113,9 @@ export async function ConnectPage({ tenantId, tool }: { tenantId: string; /** `?
     }
   }
   // a calendar's settings (status, Connect, the two switches, Sync now, Disconnect) are its whole job: the same content the calendar's own page shows
-  if (openRow && openRow.group === "cal") {
+  const booking = openRow && openRow.group === "cal" ? loaded.calendars?.items.find((c) => c.kind === openRow.id) : undefined;
+  if (booking) inSlot = <CalendarPanelCard calendar={booking} words={wordsFor(lang, ["crm.", "apierr.", "cn."])} actions={bindActions(tenantId, commerceMoves)} />;
+  else if (openRow && openRow.group === "cal") {
     try {
       const cal = await calendarContent({ tenantId, token: user.accessToken, role, lang, result: null });
       if (cal) inSlot = cal.body;

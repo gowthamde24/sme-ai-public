@@ -96,6 +96,7 @@ describe("calendar tools: Google Calendar first, Calendly and Cal.com behind Mor
   it("Calendly and Cal.com are a row each, behind More tools; Outlook is never offered; one we are not registered with is not drawn", () => {
     const tools = calendarTools({ needsPerson: [], items: [cal("calendly", { state: "connected" }), cal("calcom"), cal("outlook", { state: "connected", health: "needs_reconnect" })] });
     expect(tools.map((t) => [t.id, t.state, t.more])).toEqual([["calendly", "connected", true], ["calcom", "not_connected", true]]);
+    expect(tools.map((t) => t.href)).toEqual(["/lead-sources?tool=calendly", "/lead-sources?tool=calcom"]); // their own card opens in the side panel, not on the old page
     expect(calendarTools({ needsPerson: [], items: [cal("calendly", { state: "needs_setup" })] })).toEqual([]);
     expect(calendarTools({ needsPerson: [], items: [cal("calendly", { state: "connected", health: "needs_reconnect" })] })[0]).toMatchObject({ state: "needs_attention", reason: "signin_again" });
   });

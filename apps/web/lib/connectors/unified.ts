@@ -221,7 +221,7 @@ export function calendarTools(page: CalendarsPage | null, google: CalendarStatus
       factKey: "booking.none",
       steps: false,
       action: state === "connected" ? "change" : state === "needs_attention" ? "reconnect" : "setup",
-      href: "/connectors?classic=1", // (Calendly and Cal.com keep their key on the classic page's commerce cards until those are in the panel too)
+      href: `/lead-sources?tool=${kind}`, // (their own card opens in the side panel)
       oauth: null,
       variants: [],
       more: true,
