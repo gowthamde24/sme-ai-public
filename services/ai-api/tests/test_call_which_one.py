@@ -89,6 +89,25 @@ def test_the_answer_with_the_full_name_settles_it() -> None:
     assert who(plan_for("test", *TESTS, instruction=asked)) == ["Test Customer Two"]
 
 
+@pytest.mark.parametrize("answer", ["yes", "అవును", "हाँ", "Anuradha", "Anuradha Reddy"])
+def test_a_short_name_is_confirmed_once_not_asked_forever(answer: str) -> None:
+    first = plan_for("Anu", "Anuradha Reddy")
+    assert first.question == "Which Anu? Anuradha Reddy · …001"
+    again = plan_for("Anu", "Anuradha Reddy", instruction=f"call Anu\n(The owner was asked: {first.question} Answer: {answer})")
+    assert who(again) == ["Anuradha Reddy"]
+
+
+@pytest.mark.parametrize("answer", ["no", "No!", "not him", "వద్దు", "later"])
+def test_anything_but_a_yes_or_the_name_dials_nobody(answer: str) -> None:
+    asked = f"call Anu\n(The owner was asked: Which Anu? Anuradha Reddy · …001 Answer: {answer})"
+    assert plan_for("Anu", "Anuradha Reddy", instruction=asked).plan is None
+
+
+def test_a_yes_to_some_other_question_does_not_pick_a_person() -> None:
+    asked = "call Anu\n(The owner was asked: What should the call be about? Answer: yes)"
+    assert plan_for("Anu", "Anuradha Reddy", instruction=asked).plan is None
+
+
 def test_a_number_still_says_which_one() -> None:
     assert who(plan_for("Ravi", "Ravi Kumar", "Ravi Teja", instruction="call Ravi 9000000002")) == ["Ravi Teja"]
 

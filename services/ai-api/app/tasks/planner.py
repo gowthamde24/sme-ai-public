@@ -422,6 +422,19 @@ def answered_with(instruction: str) -> str:
 
 
 _WHICH_STARTS = tuple(t.split("{name}")[0] for t in PERSON_WHICH.values())
+_SAID_YES = re.compile(r"(?:yes|yeah|ok|okay|haan|avunu|అవును|ఔను|हाँ|हां|ಹೌದು)[\W_]*")
+
+
+def _answered_person(picked: str, instruction: str, people: list[Person]) -> list[Person]:
+    """The person a TYPED answer to "which one?" means, or none. Written words only, never how they sound: a "no" must not find "Anu". A bare yes counts only when the question named exactly this one person."""
+    if len(people) == 1 and _SAID_YES.fullmatch(picked) and person_labels(people)[0].casefold() in instruction.casefold():
+        return people
+    said = set(picked.split())
+    if not said or any(len(word) < 3 for word in said):
+        return []
+    hits = [p for p in people if said <= set((p.name or "").casefold().split())]
+    full = [p for p in hits if len((p.name or "").split()) == len(said)]
+    return full if len(full) == 1 else hits if len(hits) == 1 else []
 
 
 def which_options(question: str) -> tuple[str, list[str]] | None:
@@ -537,8 +550,8 @@ def build_plan(draft: PlanDraft, *, source: ContactSource, language: str, provid
         asked = only_names[0]
         picked = answered_with(instruction).casefold()
         tapped = [p for p, label in zip(people, person_labels(people), strict=True) if picked and label.casefold() == picked]
-        if not tapped and picked and len(people) > 1:   # the answer to "which one?" typed as a full name
-            tapped = [p for p in people if names.score(picked, p.name or "") == 1.0]
+        if not tapped and picked:
+            tapped = _answered_person(picked, instruction, people)
         sure = own is not None or len(tapped) == 1   # the person is settled by the owner themself, a tapped or typed answer, or a number
         if len(tapped) == 1:
             people = tapped
