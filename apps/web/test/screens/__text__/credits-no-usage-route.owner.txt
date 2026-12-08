@@ -3,7 +3,7 @@ Your balance, what you used, and how to add more.
 {label="Billing sections"} [Overview](/app/tenants/22222222-2222-2222-2222-222222222222/billing current=page) [Statement](/app/tenants/22222222-2222-2222-2222-222222222222/billing?tab=statement) [Billing details](/app/tenants/22222222-2222-2222-2222-222222222222/billing?tab=details)
 Balance ₹4,825 about 96 minutes of calls
 [button type=button: Add credits]
-Credits never run out. ₹1 of credit is ₹1. Calls use it as they happen. Last credits added ₹1,000 24 Nov 2026
+Credits you add don't expire. ₹1 of credit is ₹1. Calls use it as they happen. Last credits added ₹1,000 24 Nov 2026
 {role=status} Spending numbers are not available yet.
 {label="Spending by employee"}
 ## Spending by employee
