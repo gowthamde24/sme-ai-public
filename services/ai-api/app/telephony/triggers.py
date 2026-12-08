@@ -132,10 +132,10 @@ _CALLING_RE, _LATER_RE = re.compile(_CALLING), re.compile(_LATER)
 # the assistant's own words that promise no more calls: what it said must be what is recorded
 _WONT_CALL = re.compile(
     r"\b(?:we|i)(?:\s+will\s+not|\s+won't|\s+shall\s+not|'ll\s+not|\s+will\s+never)\s+(?:call|phone|ring|disturb|contact)\s+(?:you\b)?"
-    r"|(?:call|phone|కాల్|ఫోన్)\s*(?:చేయం|చేయము|చెయ్యం|చెయ్యము|చేయను|చెయ్యను|చేయమండీ|చేయమండి)(?![\u0C00-\u0C7F])"
+    r"|(?:call|phone|కాల్|ఫోన్|ఫోను)\s*(?:చేయం|చేయము|చెయ్యం|చెయ్యము|చేయను|చెయ్యను|చేయమండీ|చేయమండి)(?![\u0C00-\u0C7F])"
     r"|(?:call|phone|कॉल|फोन)\s*(?:नहीं\s*(?:करेंगे|करूँगी|करूंगी|करूँगा|करूंगा))|(?:नहीं)\s*(?:call|कॉल|फोन)\s*(?:करेंगे|करूँगी|करूंगी|करूँगा|करूंगा)"
-    r"|(?:call|ಕಾಲ್|ಫೋನ್)\s*(?:ಮಾಡಲ್ಲ|ಮಾಡುವುದಿಲ್ಲ|ಮಾಡೋದಿಲ್ಲ)|(?:call|கால்|போன்)\s*(?:பண்ண\s*மாட்டோம்|பண்ண\s*மாட்டேன்)|அழைக்க\s*மாட்டோம்"
-    r"|(?:call\s*ചെയ്യില്ല|വിളിക്കില്ല)|(?:call|कॉल|फोन)\s*(?:करणार\s*नाही|करत\s*नाही)",
+    r"|(?:call|ಕಾಲ್|ಫೋನ್|(?<![ಀ-೿])ಕರೆ)\s*(?:ಮಾಡಲ್ಲ|ಮಾಡುವುದಿಲ್ಲ|ಮಾಡೋದಿಲ್ಲ)|(?:call|கால்|போன்)\s*(?:பண்ண|செய்ய)\s*(?:மாட்டோம்|மாட்டேன்)|அழைக்க\s*மாட்டோம்"
+    r"|(?:(?:call|കോൾ|ഫോൺ)\s*ചെയ്യില്ല|വിളിക്കില്ല)|(?:call|कॉल|फोन)\s*(?:करणार\s*नाही|करत\s*नाही)",
     re.IGNORECASE,
 )
 # the answer to "shall we not call you again?"
