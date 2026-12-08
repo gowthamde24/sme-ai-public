@@ -317,6 +317,13 @@ PERSON_NO_OWN_PHONE: dict[str, str] = {   # the owner said "me" and their profil
 PERSON_WHICH: dict[str, str] = {
     "en": "Which {name}? {options}", "te": "ఏ {name}? {options}", "hi": "कौन से {name}? {options}", "kn": "ಯಾವ {name}? {options}",
 }
+# more than three match: never list three as if they were all (8 Dec 2026). No commas after the "?" (which_options must not read buttons into it)
+PERSON_WHICH_MANY: dict[str, str] = {
+    "en": "More than 3 contacts match {name}. Which one? Tell me the full name or the phone number.",
+    "te": "{name} పేరుతో 3 కంటే ఎక్కువ contacts ఉన్నాయి. ఎవరు? పూర్తి పేరు లేదా phone number చెప్పండి.",
+    "hi": "{name} नाम के 3 से ज़्यादा contacts हैं। कौन से? पूरा नाम या phone number बताइए।",
+    "kn": "{name} ಹೆಸರಿನ 3 ಕ್ಕಿಂತ ಹೆಚ್ಚು contacts ಇವೆ. ಯಾರು? ಪೂರ್ತಿ ಹೆಸರು ಅಥವಾ phone number ಹೇಳಿ.",
+}
 
 
 def phone_in(text: str) -> str | None:
@@ -415,6 +422,19 @@ def answered_with(instruction: str) -> str:
 
 
 _WHICH_STARTS = tuple(t.split("{name}")[0] for t in PERSON_WHICH.values())
+_SAID_YES = re.compile(r"(?:yes|yeah|ok|okay|haan|avunu|అవును|ఔను|हाँ|हां|ಹೌದು)[\W_]*")
+
+
+def _answered_person(picked: str, instruction: str, people: list[Person]) -> list[Person]:
+    """The person a TYPED answer to "which one?" means, or none. Written words only, never how they sound: a "no" must not find "Anu". A bare yes counts only when the question named exactly this one person."""
+    if len(people) == 1 and _SAID_YES.fullmatch(picked) and person_labels(people)[0].casefold() in instruction.casefold():
+        return people
+    said = set(picked.split())
+    if not said or any(len(word) < 3 for word in said):
+        return []
+    hits = [p for p in people if said <= set((p.name or "").casefold().split())]
+    full = [p for p in hits if len((p.name or "").split()) == len(said)]
+    return full if len(full) == 1 else hits if len(hits) == 1 else []
 
 
 def which_options(question: str) -> tuple[str, list[str]] | None:
@@ -428,6 +448,8 @@ def which_options(question: str) -> tuple[str, list[str]] | None:
 
 def person_question(language: str, kind: str, name: str, channel: str, options: list[str] | None = None) -> str:
     """The ONE question when the named person is not found (ask for the number, offer to save) or several are (which one): closed words in the conversation's language."""
+    if kind == "which_many":
+        return PERSON_WHICH_MANY.get(language, PERSON_WHICH_MANY["en"]).replace("{name}", name)[:280]
     if kind == "which":
         return PERSON_WHICH.get(language, PERSON_WHICH["en"]).replace("{name}", name).replace("{options}", ", ".join(options or []))[:280]
     if kind == "no_own_phone":
@@ -467,7 +489,7 @@ def _own_person(source: ContactSource, selectors: list[Selector], only_asked: li
     asked = only_asked[0]
     me = myself()
     by_word = is_self_word(asked)
-    by_name = bool(me and me.name and names.matches(asked, me.name))
+    by_name = bool(me and me.name and names.matches(asked, me.name) and names.written_alike(asked, me.name))
     if not (by_word or by_name):
         return None
     tail = last10(me.phone) if me and me.phone else ""
@@ -528,13 +550,16 @@ def build_plan(draft: PlanDraft, *, source: ContactSource, language: str, provid
         asked = only_names[0]
         picked = answered_with(instruction).casefold()
         tapped = [p for p, label in zip(people, person_labels(people), strict=True) if picked and label.casefold() == picked]
+        if not tapped and picked:
+            tapped = _answered_person(picked, instruction, people)
+        sure = own is not None or len(tapped) == 1   # the person is settled by the owner themself, a tapped or typed answer, or a number
         if len(tapped) == 1:
             people = tapped
         typed = None if tapped else destination_number(instruction, draft.message_text, about_self=own is not None)
         if typed and people:
             holders = [p for p in people if last10(p.phone) == typed]
             if holders:
-                people = holders[:1]   # the number says which one
+                people, sure = holders[:1], True   # the number says which one
             else:
                 with_number = [p for p in people if last10(p.phone)]
                 said = re.sub(r"\D", "", picked)
@@ -551,33 +576,40 @@ def build_plan(draft: PlanDraft, *, source: ContactSource, language: str, provid
                         verb = "message" if draft.channel == "whatsapp" else "call"
                         taken = PERSON_NUMBER_TAKEN.get(language, PERSON_NUMBER_TAKEN["en"]).replace("{name}", asked).replace("{other}", (holders[0].name or "").strip()).replace("{verb}", verb)
                         return Planned(question=taken[:280])
-                    people = holders
+                    people, sure = holders, True
                     resolved = Resolved(people, [], 0, False)
                 elif not use_saved:
                     shown = (people[0].name or asked) if len(people) == 1 else asked
                     return Planned(question=number_question(language, draft.channel, shown, with_number, typed))
+                else:
+                    sure = sure or len(people) == 1   # "Saved number" for the one person the question named
         if not people:
             number = phone_in(instruction)   # "Yashwanth Reddy 98765 43210 ki call cheyyi", or the number said as the answer to "I don't have his number"
             saved = save_person(asked, number) if number and save_person is not None else None
             if saved == "":
                 resolved = resolve(source, selectors, provided)
                 people = resolved.people
+                holding = [p for p in people if last10(p.phone) == number]
+                if holding:
+                    people, sure = holding[:1], True
                 if not people:   # the number was already somebody's (the save keeps that contact): go by the number, never say "I don't have the number" to a request that carried it
                     holders = sorted((p for p in source.by_phone_tails([number or ""]) if last10(p.phone) == number), key=lambda p: not p.suppressed)[:1]
                     if holders and not holders[0].suppressed and not names.matches(asked, holders[0].name or ""):
                         verb = "message" if draft.channel == "whatsapp" else "call"
                         said = PERSON_NUMBER_TAKEN.get(language, PERSON_NUMBER_TAKEN["en"]).replace("{name}", asked).replace("{other}", (holders[0].name or "").strip()).replace("{verb}", verb)
                         return Planned(question=said[:280])
-                    people = holders
+                    people, sure = holders, True
                     resolved = Resolved(people, [], 0, False)
             if not people:
                 return Planned(question=person_question(language, "gate" if saved == "gate" else "unknown", asked, draft.channel))
-        if len(people) > 1:
-            ranked = sorted(people, key=lambda p: names.score(asked, p.name or ""), reverse=True)
-            if names.score(asked, ranked[0].name or "") > names.score(asked, ranked[1].name or ""):
-                people = ranked[:1]
-            else:
-                return Planned(question=person_question(language, "which", asked, draft.channel, person_labels(ranked[:3])))
+        if not sure:
+            one = None if resolved.more_names else names.the_one(asked, [p.name or "" for p in people])
+            if one is None:
+                hits = [p for p in people if names.score(asked, p.name or "") > 0] or people
+                ranked = sorted(hits, key=lambda p: names.score(asked, p.name or ""), reverse=True)
+                kind = "which_many" if len(ranked) > 3 else "which"
+                return Planned(question=person_question(language, kind, asked, draft.channel, person_labels(ranked[:3])))
+            people = [people[one]]
         owner_named = len(people) == 1
     skips: dict[uuid.UUID, str] = {}
     big = len(people) > BIG_BATCH

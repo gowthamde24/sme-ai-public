@@ -19,6 +19,7 @@ from app.integrations.accounting import build
 from app.integrations.sheet import load_grid
 from app.integrations.tally import voucher_guid, vouchers_xml
 from app.suppression.keys import normalise_phone
+from app.tasks.resolver import SCAN_ROWS
 from app.tenancy.repository import UpstreamError
 from tests.fakes import TENANT_A, auth, make_client
 from tests.integrations_fakes import FakeIntegrations
@@ -187,7 +188,7 @@ class PeopleDb:
             return []
         if path == "/contacts" and params.get("full_name", "").startswith("ilike.") and "demo" not in params["full_name"].lower() and "Naveen" in params["full_name"]:
             return [{"id": self.CONTACT}]
-        if path == "/contacts" and params.get("limit") == "2000":   # the sounds of the name
+        if path == "/contacts" and params.get("limit") == str(SCAN_ROWS):   # the sounds of the name
             return [{"id": self.CONTACT, "full_name": "Naveen E (demo)"}]
         if path == "/contacts" and "id" in params:
             return [{"id": self.CONTACT, "full_name": "Naveen E (demo)", "phone": "+00 000 000 9422", "whatsapp_consent": "granted", "phone_consent": "granted", "suppressed_at": None, "erased_at": None, "archived_at": None}]

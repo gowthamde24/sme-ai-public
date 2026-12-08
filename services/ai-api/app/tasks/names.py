@@ -74,7 +74,7 @@ def skeleton(word: str) -> str:
 
 
 # a trailing "ki/ku/gaaru/garu" glued to a name in Latin Telugu ("Ravi ki call cheyyi") is not part of it; and the polite words are not names
-_NOISE = {"ki", "ku", "ni", "garu", "gaaru", "gari", "mr", "mrs", "ms", "shri", "sri", "smt", "అన్న", "గారు", "గారికి"}
+_NOISE = {"ki", "ku", "ni", "garu", "gaaru", "gari", "mr", "mrs", "ms", "shri", "sri", "smt", "అన్న", "గారు", "గారికి", "ji", "jee", "जी", "జీ", "జి", "ಜೀ", "ಜಿ"}
 _SUFFIXES = ("కి", "కు", "ని", "గారికి", "గారు", "ಗೆ", "ಅವರಿಗೆ", "को")
 
 
@@ -95,6 +95,11 @@ def keys_of(name: str) -> list[str]:
         if key:
             keys.append(key)
     return keys
+
+
+def without_courtesy(name: str) -> str:
+    """The name without "garu", "ji", "Mr" and the like, for a database search: "Ravi ji" searched as written finds "Ravi Jindal" and misses "Ravi"."""
+    return " ".join(w for w in (name or "").split() if w.strip(".").lower() not in _NOISE) or (name or "")
 
 
 def _near(a: str, b: str) -> bool:
@@ -120,3 +125,41 @@ def score(asked: str, name: str) -> float:
     if not wanted or not have or not matches(asked, name):
         return 0.0
     return len(wanted) / max(len(have), len(wanted))
+
+
+def _written_words(name: str) -> list[str]:
+    """The name's words as they are written: case, the Hindi dot, joiners and brackets aside; a Latin name with a Telugu ending keeps its Latin part."""
+    out = []
+    for word in words_of(name):
+        word = _strip_suffix(word)
+        latin = "".join(ch for ch in word if ch.isascii() and ch.isalpha())
+        if _has_indic(word) and len(latin) >= 2:
+            word = latin
+        word = unicodedata.normalize("NFD", word).replace("\u093c", "").replace("\u200c", "").replace("\u200d", "")
+        word = unicodedata.normalize("NFC", word).strip("()[]\"").casefold()
+        if word and word not in _NOISE:
+            out.append(word)
+    return out
+
+
+def _block(word: str) -> int:
+    """0 for Latin, else the 128-letter block of the Indian script."""
+    return next((ord(ch) >> 7 for ch in word if 0x0900 <= ord(ch) <= 0x0DFF), 0)
+
+
+def written_alike(asked: str, name: str) -> bool:
+    """Is every word asked for written the same in the contact's name? Sound alone is trusted only ACROSS scripts: "Kiran" and "Karan", "Anil" and "Neela" sound alike here and are different people."""
+    wanted, have = _written_words(asked), _written_words(name)
+    return bool(wanted) and all(any(w == h if _block(w) == _block(h) else _near(skeleton(w), skeleton(h)) for h in have) for w in wanted)
+
+
+def the_one(asked: str, contacts: list[str]) -> int | None:
+    """Which of these contacts is clearly the one asked for (its index), or None: ASK. Exactly one carries the full name, or else only one matches at all; and in either case it is written as it was asked for.
+    Never "the shortest of several" (8 Dec 2026: "call test" matched fifteen people and rang the one with the fewest words). A contact the database found only because the letters occur inside its name
+    ("Ravi" in "Aravind") does not match."""
+    scores = [score(asked, name) for name in contacts]
+    full = [i for i, s in enumerate(scores) if s == 1.0 and written_alike(asked, contacts[i])]
+    if len(full) == 1:
+        return full[0]
+    hits = [i for i, s in enumerate(scores) if s > 0]
+    return hits[0] if not full and len(hits) == 1 and written_alike(asked, contacts[hits[0]]) else None
