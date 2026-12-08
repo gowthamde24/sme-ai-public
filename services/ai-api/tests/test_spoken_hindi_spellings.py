@@ -105,3 +105,44 @@ def test_the_apps_own_example_orders_are_orders(key: str, language: str) -> None
     if key.endswith(".fill"):
         text = f"{text.rstrip(':')}: silk sarees"   # what the person types after the button
     assert classify(text).kind == "action", (key, language, text)
+
+
+# drafts in four more languages: no native reader, so each is asked about once, never final
+@pytest.mark.parametrize("said", [
+    "కాల్ చేయొద్దండి", "కాల్ చెయ్యద్దు", "ఫోను చేయకండి", "నాకు ఫోన్ చేయకు",
+    "ಕರೆ ಮಾಡಬೇಡಿ", "ದಯವಿಟ್ಟು ಕರೆ ಮಾಡಬೇಡಿ", "ಫೋನು ಮಾಡಬೇಡಿ",
+    "கால் பண்ணாதீர்கள்", "கால் செய்யாதீங்க", "கூப்பிடாதீங்க", "போன் பண்ணாதிங்க",
+    "கூப்பிட வேண்டாம்",
+    "మీరు ఫోన్ చేయకూడదు", "ಕಾಲ್ ಮಾಡಬಾರದು", "கால் பண்ணக்கூடாது", "വിളിക്കാൻ പാടില്ല",
+    "ഇനി വിളിക്കണ്ട", "വിളിക്കേണ്ട", "കോൾ ചെയ്യരുത്", "ഫോൺ ചെയ്യണ്ട", "വിളിക്കരുതേ",
+])
+def test_more_ways_of_saying_do_not_call_are_asked_about(said: str) -> None:
+    assert triggers.refusal_kind(said) == "unsure", said
+    assert triggers.confirm_answer(said) != "call_ok"
+
+
+def test_the_older_malayalam_spelling_is_the_same_word() -> None:
+    assert triggers.refusal_kind("ഫോണ്‍ ചെയ്യരുത്") == "stop"
+    assert triggers.refusal_kind("കോള്‍ ചെയ്യരുത്") == "unsure"
+
+
+@pytest.mark.parametrize("said", [
+    "కాల్ చేయండి", "కాల్ చేయకుండా రాకండి", "కాల్ చేయకపోతే ఎలా",
+    "ಕರೆ ಮಾಡಿ", "ಕರೆ ಮಾಡಬೇಕು", "ಸಕ್ಕರೆ ಬೇಡ",
+    "கால் பண்ணுங்க", "கால் பண்ணாத ஆள்", "கூப்பிடுங்க",
+    "വിളിക്കൂ", "വിളിക്കണം", "വിളിക്കണ്ടേ", "എപ്പോൾ വിളിക്കേണ്ടത്",
+])
+def test_ordinary_talk_in_those_languages_is_not_a_refusal(said: str) -> None:
+    assert triggers.refusal_kind(said) is None, said
+
+
+def test_a_telugu_order_with_the_longer_word_for_phone_is_an_order() -> None:
+    assert classify("రవికి ఫోను చేయండి").kind == "action"
+
+
+@pytest.mark.parametrize("said", [
+    "ఇప్పుడు కాల్ చేయొద్దండి, తర్వాత చేయండి", "ಈಗ ಕರೆ ಮಾಡಬೇಡಿ, ನಾಳೆ ಮಾಡಿ",
+    "இப்போ கூப்பிடாதீங்க, அப்புறம் கூப்பிடுங்க", "ഇപ്പോൾ വിളിക്കണ്ട, പിന്നെ വിളിക്കൂ",
+])
+def test_not_now_in_those_languages_is_not_never(said: str) -> None:
+    assert triggers.refusal_kind(said) is None, said
