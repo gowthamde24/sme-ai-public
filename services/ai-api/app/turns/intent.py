@@ -26,6 +26,7 @@ from dataclasses import dataclass
 from typing import Literal
 
 from app.lead_finder.intent import is_find_request
+from app.text_rules import hindi_spellings
 
 Kind = Literal["smalltalk", "general", "business", "action"]
 KINDS: tuple[Kind, ...] = ("smalltalk", "general", "business", "action")
@@ -73,6 +74,13 @@ _ACTION_DO = {
     "hi": ("कर", "भेज", "दिला", "करो", "कीजिए"),
     "kn": ("ಮಾಡಿ", "ಮಾಡು", "ಕಳುಹಿಸಿ", "ಕಳುಹಿಸು"),
 }
+# "WhatsApp" is usually typed in English letters inside the sentence ("रवि को WhatsApp करें", the app's own button text): an order only when the "do / send" verb follows it directly, so
+# "WhatsApp कनेक्ट करें" (a setting) is not one (8 Dec 2026)
+_ACTION_WHATSAPP = re.compile(
+    r"whatsapp\s*(?:(?:पर|पे)\s+)?(?:करें|करो|करिए|करिये|कीजिए|कीजिये|कर\s+(?:दो|दें|दीजिए)|भेज)"
+    r"|whatsapp\s*(?:లో\s+)?(?:చేయండి|చేయి|చెయ్|చెయ్యండి|చేసెయ్|పంపు|పంపండి|పంపించ)"
+    r"|whatsapp\s*(?:ನಲ್ಲಿ\s+)?(?:ಮಾಡಿ|ಮಾಡು|ಕಳುಹಿಸ|ಕಳಿಸ)"
+)
 # a question about a call or a message is not an instruction ("how many calls today?"). Owner bug 31 Oct 2026: "ఈ రోజు ఎన్ని విచారణలు వచ్చాయి, నేను ఎవరికి ముందు కాల్ చేయాలి" (how many enquiries came today, who should I call
 # first) was read as "call" + "do" and became a plan to approve: only an explicit request to reach people is an action, a question never is.
 _ACTION_NOT = re.compile(
@@ -245,10 +253,11 @@ def _is_action(norm: str) -> bool:
     asked = norm.replace("ఎవరికైనా", " ")   # "to anyone" (an instruction: "ఎవరికైనా కాల్ చెయ్యి") is not the question word "ఎవరికి" (to whom)
     if ":" in asked and asked.split(":", 1)[1].strip():
         asked = asked.split(":", 1)[0]   # "అనిత హెగ్డేకి మెసేజ్ పంపు: ఎలా ఉన్నారు?": the words to SEND are not the owner's question (15 Nov eval 26)
-    for lang in ("te", "hi", "kn"):
-        if _indian(_ACTION_CHANNEL[lang], norm) and _indian(_ACTION_DO[lang], norm) and not _ACTION_NOT.search(asked) and not _indian(_QUESTION_INDIAN, asked):
-            return True
-    return False
+    if _ACTION_NOT.search(asked) or _indian(_QUESTION_INDIAN, asked):
+        return False
+    if _ACTION_WHATSAPP.search(norm):
+        return True
+    return any(_indian(_ACTION_CHANNEL[lang], spelled) and _indian(_ACTION_DO[lang], spelled) for spelled in hindi_spellings(norm) for lang in ("te", "hi", "kn"))
 
 
 # Indian-language words match anywhere inside a word (those languages put endings on it), so a place or a common word that merely CONTAINS a business word is blanked first:

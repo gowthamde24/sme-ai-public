@@ -7,13 +7,15 @@ from __future__ import annotations
 import re
 import unicodedata
 
+from app.text_rules import hindi_spellings
+
 _STOP_LATIN = re.compile(
     r"\b(?:(?:do not|don't|dont|never|stop)\s+(?:call|phone|ring|disturb|contact)(?:ing)?(?:\s+me)?(?:\s+again)?|stop\s+calling|remove\s+(?:my|this)\s+(?:number|name)|take\s+me\s+off|"
     r"(?:call|phone)\s+(?:me\s+)?(?:again|back)\s+(?:never|no)|no\s+more\s+calls|(?:call|phone)\s+cheyakandi|call\s+cheyoddu|phone\s+mat\s+karo|call\s+mat\s+karo|disturb\s+mat\s+karo)\b"
 )
 _STOP_INDIAN = (
     "కాల్ చేయకండి", "కాల్ చేయొద్దు", "కాల్ చెయ్యొద్దు", "ఫోన్ చేయకండి", "ఫోన్ చేయొద్దు", "మళ్ళీ కాల్ చేయకండి", "మళ్లీ కాల్ చేయకండి", "నంబర్ తీసేయండి", "డిస్టర్బ్ చేయకండి",
-    "कॉल मत करो", "कॉल मत करना", "फोन मत करो", "फोन मत करना", "दोबारा कॉल मत", "दुबारा फोन मत", "नंबर हटा", "परेशान मत करो", "कॉल नहीं करना",
+    "कॉल मत करो", "कॉल मत करना", "फोन मत करो", "फोन मत करना", "दोबारा कॉल मत", "दुबारा फोन मत", "दोबारा फोन मत", "दुबारा कॉल मत", "नंबर हटा", "परेशान मत करो", "कॉल नहीं करना",
     "ಕಾಲ್ ಮಾಡಬೇಡಿ", "ಫೋನ್ ಮಾಡಬೇಡಿ", "ಮತ್ತೆ ಕಾಲ್ ಮಾಡಬೇಡಿ", "ನಂಬರ್ ತೆಗೆದುಹಾಕಿ", "ತೊಂದರೆ ಕೊಡಬೇಡಿ",
     "அழைக்காதீர்கள்", "போன் பண்ணாதீங்க", "கால் பண்ணாதீங்க", "மீண்டும் அழைக்காதீர்கள்", "நம்பரை நீக்குங்க",
     "വിളിക്കരുത്", "വിളിക്കല്ലേ", "ഫോൺ ചെയ്യരുത്", "നമ്പർ ഒഴിവാക്കൂ",
@@ -21,6 +23,8 @@ _STOP_INDIAN = (
 )
 # the way it is said and written on calls, "call" in English letters inside Telugu (30 Nov 2026) ...
 _STOP_MIXED = re.compile(r"(?:call|phone|కాల్|ఫోన్)\s*(?:చేయొద్దు|చెయ్యొద్దు|చేయద్దు|చేయవద్దు|చేయకండి|చెయ్యకండి)")
+# the polite forms of the same request (8 Dec 2026: "मत कीजिए" and "मत करें" were not heard). With a word for "later" beside them they are asked about once, never taken as "never again"
+_STOP_POLITE = re.compile(r"(?:कॉल|फोन|\bcall|\bphone)\s*(?:मत\s*(?:कीजिए|कीजिये|करिए|करिये|करें)|mat\s+(?:karna|kijiye|kariye|karein|karen)\b)")
 _NOT_NOW = ("ఇప్పుడు", "ఇప్పుడే", "తర్వాత", "తరువాత", "తరవాత", "later")   # ... but "not now, call later" is not "never again"
 _VOICEMAIL_LATIN = re.compile(
     r"\b(?:leave\s+(?:a|your)\s+message|after\s+the\s+(?:tone|beep)|at\s+the\s+(?:tone|beep)|voice\s?mail|mail\s?box|(?:is|are)\s+(?:not\s+available|unavailable|switched\s+off|out\s+of\s+(?:coverage|reach))|"
@@ -124,9 +128,15 @@ _DO_CALL = re.compile(r"(?:call|phone)\s*(?:me\b|చేయండి|చెయ్
 def refusal_kind(text: str) -> str | None:
     """"stop": do not call again (the stated forms, or a total refusal in the same breath as any word for calling); "unsure": a refusal and calling are mixed in a way that is not clear, so ask once;
     None: neither (a "not now, call later" without a refusal, an ordinary "no")."""
-    t = _norm(text)
+    heard = {_refusal_of(t) for t in hindi_spellings(_norm(text))}
+    return "stop" if "stop" in heard else "unsure" if "unsure" in heard else None
+
+
+def _refusal_of(t: str) -> str | None:
     if _STOP_LATIN.search(t) or any(w in t for w in _STOP_INDIAN) or (_STOP_MIXED.search(t) and not any(_norm(w) in t for w in _NOT_NOW)):
         return "stop"
+    if _STOP_POLITE.search(t):
+        return "unsure" if _LATER_RE.search(t) else "stop"
     if not _CALLING_RE.search(t):
         return None
     if _TOTAL_RE.search(t):
@@ -148,7 +158,7 @@ def confirm_answer(text: str) -> str:
 
 def says_wont_call(reply: str) -> bool:
     """The assistant's reply tells the caller that we will not call them again."""
-    return bool(_WONT_CALL.search(_norm(reply)))
+    return any(_WONT_CALL.search(t) for t in hindi_spellings(_norm(reply)))
 
 
 def voicemail_greeting(text: str) -> bool:

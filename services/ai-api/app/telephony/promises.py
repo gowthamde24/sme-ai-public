@@ -15,6 +15,7 @@ import re
 import unicodedata
 
 from app.telephony import tone as tone_mod
+from app.text_rules import hindi_spellings
 
 SAFE_EN = "I can't arrange that on this call."
 SAFE = {
@@ -109,10 +110,9 @@ _NEGATED_JUST_BEFORE = re.compile(r"(?:can't|cannot|can\s+not|won't|will\s+not|n
 def follow_up_promised(lines: list[str], name: str | None = None) -> bool:
     """Did any of these SPOKEN lines say that somebody will find out, call or get back? (The words are never kept or logged.)"""
     patterns = (*(rx for word, rx in _PATTERNS if word in ("callback", "pass_on")), *_ASK_AND_TELL)
-    for text in lines:
-        line = _norm(text)
+    for line in (spelled for text in lines for spelled in hindi_spellings(_norm(text))):
         if name:   # the typed name of who follows up counts as that person
-            line = re.sub(re.escape(_norm(name)), " § ", line, flags=re.IGNORECASE)
+            line = re.sub("|".join(re.escape(n) for n in hindi_spellings(_norm(name))), " § ", line, flags=re.IGNORECASE)
         for rx in patterns:
             for found in rx.finditer(line):
                 if not _NEGATED.search(found.group(0)) and not _NEGATED_JUST_BEFORE.search(line[:found.start()]):
@@ -122,9 +122,9 @@ def follow_up_promised(lines: list[str], name: str | None = None) -> bool:
 
 def find(text: str) -> str | None:
     """The closed word of the first promise in `text`, or None."""
-    line = _norm(text)
+    spelled = hindi_spellings(_norm(text))
     for word, rx in _PATTERNS:
-        if rx.search(line):
+        if any(rx.search(line) for line in spelled):
             return word
     return None
 
