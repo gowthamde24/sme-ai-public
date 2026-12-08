@@ -32,6 +32,7 @@ import { helpTipFor } from "@/components/v2/app/help/help-tip";
 import { wordsFor } from "@/i18n/app-words";
 import { cardFromReminder } from "@/lib/campaigns-v6/cards";
 
+import { hasForm } from "./has-form";
 import { addFromLedgerAction, announceAudienceAction, approveCampaignAction, callOutcomeAction, campaignStateAction, clearRecipientsAction, connectCallAction, importRecipientsAction, removeRecipientAction, saveCampaignAction, addConsentedAction, saveOfferAction } from "./actions";
 import { campaignWords } from "./campaign-words";
 import type { CampaignContext } from "./prelude";
@@ -157,7 +158,7 @@ async function offerTemplatesFor(ctx: CampaignContext) {
 
 /** The form to make (campaignId = null) or change an OFFER campaign (campaigns S4, behind OFFER_SCREENS). Same rules as the reminder form: the page makes the id of a new one, so pressing Save twice is a retry. */
 export async function OfferFormPage(ctx: CampaignContext & { campaignId: string | null }) {
-  if (offerScreens() === "off") notFound();
+  if (!hasForm("offer", offerScreens())) notFound();
   const { accessToken, tenantId, tenant } = ctx;
   const lang = await getLang();
   const base = `/app/tenants/${tenantId}`;
@@ -233,7 +234,7 @@ export async function CampaignPage({ accessToken, tenantId, tenant, pack, campai
     data === null ? (
       <p role="alert" className="rounded-xl border border-line p-4 text-base">{words["camp.loaderr"]}</p>
     ) : data.tab === "overview" ? (
-      <CampaignOverview base={base} campaign={campaign} words={words} canEdit={canEdit} calls={calls} business={tenant.name ?? null} />
+      <CampaignOverview base={base} campaign={campaign} words={words} canEdit={canEdit && hasForm(campaign.kind, offerScreens())} calls={calls} business={tenant.name ?? null} />
     ) : data.tab === "audience" ? (
       <>
       {campaign.kind === "offer" && offerScreens() !== "off" ? <OfferAudience words={words} base={base} canEdit={canEdit} today={todayInIndia(clock())} action={addConsentedAction.bind(null, tenantId, campaignId)} /> : null}
