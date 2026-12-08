@@ -121,6 +121,14 @@ describe("the conversation", () => {
     expect(bubbles[1]).not.toHaveTextContent("sent by assistant");
     expect(screen.getByRole("heading", { level: 2, name: "Ravi Kumar" })).toBeInTheDocument();
   });
+  it("a message of the assistant that did not go is 'written by assistant', with no tick, never 'sent'", () => {
+    const thread = parseThread({ lead_id: L1, name: "Ravi Kumar", display_name: "Ravi Kumar", stopped: false, whatsapp_consent: "granted", window_open: true, window_expires_at: null, next_before: null, items: [{ direction: "out", id: M(4), at: "2026-11-13T03:30:00Z", text: "Here is your quote.", status: "blocked", reason: "money" }] });
+    render(convo({ thread, waiting: null }));
+    const bubble = document.querySelector('li[data-direction="out"]');
+    expect(bubble).toHaveTextContent("written by assistant");
+    expect(bubble).not.toHaveTextContent("sent by assistant");
+    expect(bubble).not.toHaveTextContent("✓");
+  });
   it("Teach this is under every ASSISTANT bubble only (source chat), and saves that line", async () => {
     const t = teach();
     render(convo({ teach: t }));

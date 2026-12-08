@@ -562,7 +562,8 @@ function Bubble({ m, index, t, words, teach, next }: { m: ThreadItem; index: num
   const ownText = code ? words[`chats6.ns.${code}`] : undefined; // who or what stopped it, in the person's language
   const ownNext = code ? words[`chats6.ns.${code}.next`] : undefined;
   const bad = mine ? (ownText ?? m.notSent?.text ?? failureWord(m, t) ?? (isBad ? (m.reason ? (words[`outbox.reason.${m.reason}`] ?? t("wa.derr.other_error")) : t("wa.derr.other_error")) : null)) : null;
-  const ticks = state === "delivered" || state === "read" ? "✓✓" : state === "sent" ? "✓" : null;
+  // a message that did not go carries no tick and is never called "sent" (staging, 8 Dec 2026: "sent by assistant" stood over a red "Not sent")
+  const ticks = bad ? null : state === "delivered" || state === "read" ? "✓✓" : state === "sent" ? "✓" : null;
   return (
     <li className={`flex flex-col gap-1 ${mine ? "items-end" : "items-start"}`} data-direction={m.direction} data-by={mine ? (assistant ? "assistant" : "owner") : "customer"}>
       <div className={`max-w-[68%] px-[13px] py-2.5 text-ink shadow-[0_1px_0_rgba(0,0,0,0.04)] ${mine ? "rounded-[8px_8px_4px_8px] bg-surface-2" : "rounded-[8px_8px_8px_4px] border border-line bg-surface"}`}>
@@ -573,7 +574,7 @@ function Bubble({ m, index, t, words, teach, next }: { m: ThreadItem; index: num
           {assistant ? (
             <>
               {" · "}
-              <span data-part="sent-by-assistant">{t("chats6.by_assistant")}</span>
+              <span data-part="sent-by-assistant">{t(ticks ? "chats6.by_assistant" : "chats6.written_by_assistant")}</span>
             </>
           ) : null}
           {ticks ? ` ${ticks}` : null}

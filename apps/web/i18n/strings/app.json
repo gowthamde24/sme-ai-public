@@ -95500,6 +95500,17 @@
    "kn": "reviewed"
   }
  },
+ "chats6.written_by_assistant": {
+  "en": "written by assistant",
+  "te": "అసిస్టెంట్ రాసింది",
+  "hi": "असिस्टेंट ने लिखा",
+  "kn": "ಅಸಿಸ್ಟೆಂಟ್ ಬರೆದದ್ದು",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
  "chats6.ready.label": {
   "en": "REPLY READY · WAITING FOR YOUR OK",
   "te": "రిప్లై రెడీ · మీ ఓకే కోసం ఎదురుచూస్తోంది",

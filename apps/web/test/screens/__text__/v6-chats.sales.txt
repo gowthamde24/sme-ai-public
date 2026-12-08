@@ -16,7 +16,7 @@ WhatsApp · came from WhatsApp [Customer](/app/tenants/22222222-2222-2222-2222-2
 - Today
 - Do you have red sarees? 9:00
 - Welcome! Photos: 1 9:05 · sent by assistant ✓✓
-- Yes, we have red sarees. The price is 4,500 each. 9:10 · sent by assistant Waiting for OK
+- Yes, we have red sarees. The price is 4,500 each. 9:10 · written by assistant Waiting for OK
 form:
 [button type=button: Message to RaviHide]
 [button type=button: Ask your assistant instead]
