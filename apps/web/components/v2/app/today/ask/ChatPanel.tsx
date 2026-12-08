@@ -24,6 +24,7 @@ import { archiveHistory, confirmPlan, listHistory, openHistory, type Conversatio
 import { usePanelVoice, type PanelVoiceOptions } from "./use-panel-voice";
 import { useDictation } from "./use-dictation";
 import { useKeyboardInset } from "./use-keyboard-inset";
+import { useThreadRoom } from "./use-thread-room";
 import type { ConfirmAction } from "@/lib/api/turns";
 import { useChatWork, WorkCards, type WorkEnv } from "./work";
 import type { LeadFinderCard, Search } from "@/lib/lead-finder/types";
@@ -170,7 +171,7 @@ function ExchangeView({ x, w, c, onEdit, base, onStatus, onSay, onNext, mis, onR
  * (no Ask or Do it buttons: the assistant decides what a message is), the microphone beside it, and one thread for the typed and the spoken turns, each message with its copy button and light formatting. While the person speaks their words show LIVE, word by word, and
  * can be edited if misheard; the reply streams in as text below while it is spoken; a tap while it talks stops it. "New conversation" empties the thread. The floating circle shows what it is doing (listening, thinking, speaking).
  */
-export function ChatPanel({ session, chips, voice, onClose, voiceOptions, variant = "panel" }: { session: AskSession; chips: readonly string[]; voice: BrowserVoice; onClose: () => void; voiceOptions?: PanelVoiceOptions; /** `thread`: ONLY the conversation, as chat bubbles (the Today composer writes into the same conversation: owner, 14 Nov, "show it as a normal chat thread"); nothing when it is empty. */ /** `card`: the same chat drawn inside Today's assistant card, in its place (no close button, no focus trap). */ /** `bar`: Today's command bar on a desktop: the orb, one line to write in with the buttons, and the chips in ONE row; the conversation opens below it (about half the screen at most, scrolling inside) with a Minimise button. */ variant?: "panel" | "card" | "bar" | "thread" }) {
+export function ChatPanel({ session, chips, voice, onClose, voiceOptions, variant = "panel", fill }: { /** `thread` on a phone: the box fills the place it is given, with this (the way back) at the start of its head. */ fill?: React.ReactNode; session: AskSession; chips: readonly string[]; voice: BrowserVoice; onClose: () => void; voiceOptions?: PanelVoiceOptions; /** `thread`: ONLY the conversation, as chat bubbles (the Today composer writes into the same conversation: owner, 14 Nov, "show it as a normal chat thread"); nothing when it is empty. */ /** `card`: the same chat drawn inside Today's assistant card, in its place (no close button, no focus trap). */ /** `bar`: Today's command bar on a desktop: the orb, one line to write in with the buttons, and the chips in ONE row; the conversation opens below it (about half the screen at most, scrolling inside) with a Minimise button. */ variant?: "panel" | "card" | "bar" | "thread" }) {
   const s = session;
   // a panel or card that is drawn was opened (or is Today's card itself): the machinery starts; Today's empty thread (`thread`) is only drawn after the first use, which has woken it already
   React.useEffect(() => {
@@ -247,6 +248,7 @@ export function ChatPanel({ session, chips, voice, onClose, voiceOptions, varian
   }, [s.text]);
   // on a phone the keyboard covers the bottom of the page: the panel sits above it, and the thread keeps its last message in view
   useKeyboardInset(box, variant === "panel", bodyToBottom);
+  useThreadRoom(box, variant === "thread" && !fill && (!empty || view === "history"));
   /** The state of a plan changed (the owner said yes or no, or it expired): the plan on screen and any earlier message that carries it. */
   const setActionStatus = (actionId: string, status: ConfirmAction["status"]) => {
     s.setPlan((p) => (p && p.actionId === actionId ? { ...p, status } : p));
@@ -396,6 +398,7 @@ export function ChatPanel({ session, chips, voice, onClose, voiceOptions, varian
       </label>
       <textarea
         id="chat-input"
+        name="message"
         onPaste={work.onPaste}
         ref={input}
         rows={1}
@@ -571,7 +574,8 @@ export function ChatPanel({ session, chips, voice, onClose, voiceOptions, varian
   if (variant === "thread") {
     // under Today's command bar: the conversation as bubbles, with "New conversation" and "Earlier conversations" (the one thread kept on the server, owner 14 Nov)
     const header = (
-      <div data-chat="thread-head" className="flex shrink-0 items-center justify-end gap-1 border-b border-line px-2 py-1">
+      <div data-chat="thread-head" className={`flex shrink-0 items-center justify-end gap-1 border-b border-line px-2 py-1 ${fill ? "flex-wrap [&_button]:whitespace-nowrap" : ""}`}>
+        {fill ? <div className="mr-auto">{fill}</div> : null}
         <button type="button" data-chat="history" onClick={() => void showHistory()} className="inline-flex min-h-9 items-center rounded-md px-3 text-xs font-semibold text-brand-text hover:bg-surface-2">
           {c("bv.chat.history")}
         </button>
@@ -580,7 +584,7 @@ export function ChatPanel({ session, chips, voice, onClose, voiceOptions, varian
         </button>
       </div>
     );
-    if (empty && view !== "history") {
+    if (empty && view !== "history" && !fill) {
       // a fresh conversation: nothing to show, only the way back to the earlier ones
       return fresh ? (
         <div data-chat="thread-only" className="mt-3 flex justify-end">
@@ -591,7 +595,7 @@ export function ChatPanel({ session, chips, voice, onClose, voiceOptions, varian
       ) : null;
     }
     return (
-      <div ref={box} role="region" aria-label={c("bv.chat.title")} data-chat="thread-only" className="mt-3 flex max-h-[min(60dvh,30rem)] min-h-40 min-w-0 flex-col overflow-hidden rounded-xl border border-line bg-surface">
+      <div ref={box} role="region" aria-label={c("bv.chat.title")} data-chat="thread-only" className={fill ? "flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden bg-surface" : "mt-3 flex max-h-[var(--thread-max,60dvh)] min-h-40 min-w-0 flex-col overflow-hidden rounded-xl border border-line bg-surface"}>
         {header}
         {view === "history" ? historyEl : bodyEl}
       </div>

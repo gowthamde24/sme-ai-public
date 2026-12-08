@@ -147,7 +147,7 @@ export function CommandBar6({ lang, base, availability, words, askWords, chips, 
   const inTalk = talking && desktop;
 
   // the thread (a chunk of its own, with the voice sign-in it asks for) is drawn from the first use on; before that it would only be empty, and a conversation that has something in it is drawn at once
-  const thread = session && (awake || session.phase !== "idle" || session.earlier.length > 0) ? (
+  const thread = desktop && session && (awake || session.phase !== "idle" || session.earlier.length > 0) ? ( // (a phone has its own box: PhoneConversation)
     <div className={inTalk ? "px-[22px] pb-4 empty:hidden" : "mb-3 empty:hidden"}>
       {voice && session.mode !== "do" ? <ChatThread variant="thread" session={session} chips={[]} voice={voice} /> : <LazyAskAnswer session={session} chips={[]} earlierWord={session.w("ask.earlier")} conversational />}
     </div>
@@ -194,6 +194,7 @@ export function CommandBar6({ lang, base, availability, words, askWords, chips, 
               <textarea
                 ref={inputRef}
                 id="ask-input"
+                name="message"
                 rows={1}
                 value={text}
                 maxLength={2000}

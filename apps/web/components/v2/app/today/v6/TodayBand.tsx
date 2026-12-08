@@ -8,11 +8,11 @@ import * as React from "react";
 import { Orb } from "@/components/v2/Orb";
 
 import { makeT, type Words } from "../../words";
-import { LazyAskAnswer } from "../ask/LazyAskAnswer";
-import { useAskAwake, wakeAsk } from "../ask/ask-wake";
+import { wakeAsk } from "../ask/ask-wake";
 import type { Availability } from "../ask/ask-types";
 import type { AskWords } from "../ask/ask-words";
 import { CHAT_LANGS } from "../ask/chat-language";
+import { PhoneConversation } from "./PhoneConversation";
 import type { BandFacts, TopDecision } from "./band-data";
 import { Briefing } from "./Briefing";
 import { sendsOnEnter } from "../composer-keys";
@@ -251,6 +251,7 @@ function PhoneBar({ words, language, businessLang }: { words: Words; language: s
           </label>
           <textarea
             id="phone-ask"
+            name="message" // the double-press guard compares named fields: without it a second, different message looks like the same press (robust/guards.ts)
             ref={box}
             rows={1}
             value={text}
@@ -311,14 +312,10 @@ function PhoneBar({ words, language, businessLang }: { words: Words; language: s
 /** What comes after the sections on a phone: the plan card of a job just started, and the fixed bottom bar. Nothing on a desktop. */
 export function TodayBandAfter({ words, language = "", businessLang = null }: { words: Words; /** The UI language's own name (for "Hold to speak in …" when the business language is not known). */ language?: string; businessLang?: string | null }) {
   const { session } = usePlanSubmit();
-  const awake = useAskAwake();
+  const desktop = useIsDesktop();
   return (
     <div data-part="phone-after" className="flex flex-col gap-4 md:hidden">
-      {session && (awake || session.phase !== "idle" || session.earlier.length > 0) ? (
-        <div className="empty:hidden">
-          <LazyAskAnswer session={session} chips={[]} earlierWord={session.w("ask.earlier")} conversational />
-        </div>
-      ) : null}
+      {session && !desktop ? <PhoneConversation session={session} words={words} /> : null}
       <PhoneBar words={words} language={language} businessLang={businessLang} />
     </div>
   );
