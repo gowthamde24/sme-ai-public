@@ -3,7 +3,7 @@
 import * as React from "react";
 
 /**
- * Fields that hold something of ANOTHER company (an API key, a host, a web address) must never receive the person's own Stack19 sign-in (owner, 8 Dec 2026: Chrome put the saved e-mail into "API host" and the
+ * Fields that hold something of ANOTHER company (an API key, a host, a web address) must never receive the person's own sign-in to this app (owner, 8 Dec 2026: Chrome put the saved e-mail into "API host" and the
  * saved password into "Access key"; Save would have sent them to that company). A browser reads any form with a password field as a sign-in form and ignores autocomplete="off" there. So a key is NOT a password
  * field: it is a text field drawn as dots. Where a browser cannot draw the dots it stays a password field marked "new-password", which is never filled from a saved sign-in.
  */
