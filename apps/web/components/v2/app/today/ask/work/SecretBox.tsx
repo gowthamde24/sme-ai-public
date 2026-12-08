@@ -4,6 +4,7 @@ import { Check, LockKeyhole } from "lucide-react";
 import * as React from "react";
 
 import type { SecretCard } from "@/lib/assistant-work/types";
+import { SecretInput } from "@/components/v2/app/ds/secret-input";
 
 import { btnDo, cardBox, type WorkEnv } from "./work-env";
 import { useCardState } from "./work-store";
@@ -58,16 +59,9 @@ export function SecretBox({ card, env, inline = false }: { card: SecretCard; env
       <label htmlFor={inputId} className="text-sm font-semibold">
         {label}
       </label>
-      <input
+      <SecretInput
         ref={field}
         id={inputId}
-        type="password"
-        autoComplete="off"
-        autoCorrect="off"
-        autoCapitalize="off"
-        spellCheck={false}
-        data-1p-ignore
-        data-lpignore="true"
         aria-describedby={`${inputId}-note`}
         disabled={busy}
         className="min-h-12 w-full min-w-0 rounded-lg border border-edge bg-surface px-3 text-base text-ink focus:border-brand-edge"

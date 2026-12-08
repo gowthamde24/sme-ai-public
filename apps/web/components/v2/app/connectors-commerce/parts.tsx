@@ -3,6 +3,7 @@
 import * as React from "react";
 
 import type { Fail, Ok } from "@/lib/api/commerce-notify";
+import { NOT_A_LOGIN, SecretInput } from "@/components/v2/app/ds/secret-input";
 
 import { copyToClipboard } from "../lead-desk/CopyBox";
 import { btnQuiet, fieldInput, fieldLabel, fieldMono } from "../ui";
@@ -82,14 +83,18 @@ export function CardBox({ id, group, title, state, stateText, open, onToggle, op
   );
 }
 
-/** A plain labelled field: the label above, the input, one grey hint line. A secret is a password field and is emptied by its owner the moment it is sent. */
+/** A plain labelled field: the label above, the input, one grey hint line. A secret is drawn as dots (SecretInput) and is emptied by its owner the moment it is sent. */
 export function TextField({ id, label, hint, value, onChange, secret = false, lang, placeholder, max = 300 }: { id: string; label: string; hint?: string; value: string; onChange: (v: string) => void; secret?: boolean; lang?: string; placeholder?: string; max?: number }) {
   return (
     <div className="flex flex-col">
       <label htmlFor={id} lang={lang} className={fieldLabel}>
         {label}
       </label>
-      <input id={id} type={secret ? "password" : "text"} lang={lang} autoComplete="off" spellCheck={false} maxLength={max} placeholder={placeholder} value={value} onChange={(e) => onChange(e.target.value)} className={fieldInput} />
+      {secret ? (
+        <SecretInput id={id} lang={lang} maxLength={max} placeholder={placeholder} value={value} onChange={(e) => onChange(e.target.value)} className={fieldInput} />
+      ) : (
+        <input id={id} type="text" lang={lang} {...NOT_A_LOGIN} maxLength={max} placeholder={placeholder} value={value} onChange={(e) => onChange(e.target.value)} className={fieldInput} />
+      )}
       {hint ? (
         <span lang={lang} className="mt-1 text-[14px] text-muted">
           {hint}

@@ -3,6 +3,7 @@
 import * as React from "react";
 
 import type { Card, Connection } from "@/lib/api/crm-push";
+import { NOT_A_LOGIN } from "@/components/v2/app/ds/secret-input";
 
 import { copyToClipboard } from "../lead-desk/CopyBox";
 import { btnMain, btnQuiet, fieldInput, fieldLabel } from "../ui";
@@ -43,7 +44,7 @@ export default function SharedWay({ card, words, busy, onSave }: { card: Card; w
         <label htmlFor={id} className={fieldLabel}>
           {f.label}
         </label>
-        <input id={id} lang="en" inputMode="url" autoComplete="off" spellCheck={false} maxLength={400} placeholder={f.example} value={link} onChange={(e) => setLink(e.target.value)} className={fieldInput} />
+        <input id={id} lang="en" inputMode="url" {...NOT_A_LOGIN} maxLength={400} placeholder={f.example} value={link} onChange={(e) => setLink(e.target.value)} className={fieldInput} />
         {f.help ? <span className="text-sm text-muted">{f.help}</span> : null}
         <button type="submit" disabled={busy || link.trim() === ""} className={`${btnMain} self-start`}>
           {t("crm.save.connect")}

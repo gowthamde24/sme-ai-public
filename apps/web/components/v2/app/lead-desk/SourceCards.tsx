@@ -7,6 +7,7 @@ import { Globe, Mail, Megaphone, MessageCircle, MessageSquare, PhoneMissed, Sear
 
 import type { PullResult } from "@/lib/lead-desk/sources/types";
 import type { Card, CardAction, CardKind, ConnectInfo, Done, EmailAddress, MetaFetched, MetaOutcome, MetaPage, SourceError, TestResult, WebsiteSnippet } from "@/lib/sources/types";
+import { SecretInput } from "@/components/v2/app/ds/secret-input";
 
 import { alertBox, btnMain, btnQuiet, fieldHelp, fieldInput, fieldLabel, okBox, warnBox } from "../ui";
 import { makeT, type Words } from "../words";
@@ -463,7 +464,7 @@ function Panel({ card, action, t, words, post, onChanged, consentTick }: { conse
           </ol>
           <div>
             <label htmlFor="sc-key" className={fieldLabel}>{t("sc.im.key")}</label>
-            <input id="sc-key" type="password" autoComplete="off" value={key} onChange={(e) => setKey(e.target.value)} className={fieldInput} />
+            <SecretInput id="sc-key" value={key} onChange={(e) => setKey(e.target.value)} className={fieldInput} />
             <p className={fieldHelp}>{t("sc.im.hint")}</p>
           </div>
           <div className="flex flex-wrap gap-2">

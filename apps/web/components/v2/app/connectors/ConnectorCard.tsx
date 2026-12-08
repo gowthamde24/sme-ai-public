@@ -5,6 +5,7 @@ import * as React from "react";
 
 import type { Card, Connection, Deliveries, Fail } from "@/lib/api/crm-push";
 import { ERROR_WORDS } from "@/lib/connectors/crm-words";
+import { NOT_A_LOGIN, SecretInput } from "@/components/v2/app/ds/secret-input";
 
 import { SetUpForMe, type SetupBox } from "../connect/SetUpForMe";
 import { SignInStatus } from "../connect/SignInStatus";
@@ -232,7 +233,7 @@ function OauthConnect({ card, conn, words, busy, start, onProblem }: { card: Car
             <label htmlFor={`oauth-address-${card.type}`} className={fieldLabel}>
               {t("crm.oauth.address.label")}
             </label>
-            <input id={`oauth-address-${card.type}`} type="text" inputMode="url" autoComplete="off" spellCheck={false} lang="en" value={address} disabled={busy || waiting} onChange={(e) => setAddress(e.target.value)} placeholder="yourcompany.my.salesforce.com" maxLength={300} className={fieldInput} />
+            <input id={`oauth-address-${card.type}`} type="text" inputMode="url" {...NOT_A_LOGIN} lang="en" value={address} disabled={busy || waiting} onChange={(e) => setAddress(e.target.value)} placeholder="yourcompany.my.salesforce.com" maxLength={300} className={fieldInput} />
             <p className="m-0 text-sm text-muted">{t("crm.oauth.address.hint")}</p>
             <div>
               <button type="button" disabled={busy || waiting || address.trim() === ""} className={btnQuiet} onClick={() => void press("my_domain", address)}>
@@ -285,7 +286,7 @@ function ConnectForm({ card, conn, words, busy, onSave }: { card: Card; conn: Co
           <label htmlFor={`${card.type}-${s.key}`} lang="en" className={fieldLabel}>
             {s.label}
           </label>
-          <input id={`${card.type}-${s.key}`} lang="en" autoComplete="off" spellCheck={false} maxLength={200} placeholder={s.example} value={sets[s.key] ?? ""} onChange={(e) => setSets((c) => ({ ...c, [s.key]: e.target.value }))} className={fieldInput} />
+          <input id={`${card.type}-${s.key}`} lang="en" {...NOT_A_LOGIN} maxLength={200} placeholder={s.example} value={sets[s.key] ?? ""} onChange={(e) => setSets((c) => ({ ...c, [s.key]: e.target.value }))} className={fieldInput} />
           {s.help ? (
             <span lang="en" className="mt-1 text-[14px] text-muted">
               {s.help}
@@ -298,7 +299,7 @@ function ConnectForm({ card, conn, words, busy, onSave }: { card: Card; conn: Co
           <label htmlFor={`${card.type}-${c.key}`} lang="en" className={fieldLabel}>
             {c.label}
           </label>
-          <input id={`${card.type}-${c.key}`} type="password" lang="en" autoComplete="off" spellCheck={false} maxLength={600} placeholder={conn ? "••••••••" : c.example} value={creds[c.key] ?? ""} onChange={(e) => setCreds((v) => ({ ...v, [c.key]: e.target.value }))} className={fieldInput} />
+          <SecretInput id={`${card.type}-${c.key}`} lang="en" maxLength={600} placeholder={conn ? "••••••••" : c.example} value={creds[c.key] ?? ""} onChange={(e) => setCreds((v) => ({ ...v, [c.key]: e.target.value }))} className={fieldInput} />
           {c.help ? (
             <span lang="en" className="mt-1 text-[14px] text-muted">
               {c.help}
