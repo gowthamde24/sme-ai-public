@@ -24,7 +24,7 @@ from pydantic import (
     model_validator,
 )
 
-from app.crm.models import ApiUuid, RecordOrigin
+from app.crm.models import ApiUuid, RecordOrigin, is_live_source
 from app.crm.phone import canonical_phone
 from app.evidence.models import text_is_clean
 from app.leads.scoring import validate_icp_config
@@ -268,3 +268,20 @@ class ExportRecordOut(BaseModel):
     created_by: ApiUuid | None
     created_via: RecordOrigin
     created_at: datetime
+
+
+# the live-source words are defined once, in app.crm.models (import audit, 5 Dec 2026)
+NEUTRAL_IMPORT_SOURCE = "excel_upload"
+
+
+def without_live_sources(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """The rows of a list import with any live-source word in `source` made neutral.
+
+    Other words (a free "Facebook ad", "walk-in") are kept as typed. A copy: the caller's rows are
+    not changed."""
+    out: list[dict[str, Any]] = []
+    for row in rows:
+        if is_live_source(row.get("source")):
+            row = {**row, "source": NEUTRAL_IMPORT_SOURCE}
+        out.append(row)
+    return out

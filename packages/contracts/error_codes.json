@@ -626,6 +626,18 @@
       "extras": []
     },
     {
+      "code": "calendar_not_found",
+      "statuses": [
+        422
+      ],
+      "areas": [
+        "google_calendar"
+      ],
+      "default_message": "We cannot see that calendar. Check the calendar ID, and that this Google account can add events to it.",
+      "wait": false,
+      "extras": []
+    },
+    {
       "code": "calendar_plan_refused",
       "statuses": [
         422
@@ -807,6 +819,18 @@
         "campaigns"
       ],
       "default_message": "Campaigns are not available right now.",
+      "wait": false,
+      "extras": []
+    },
+    {
+      "code": "cannot_ring",
+      "statuses": [
+        409
+      ],
+      "areas": [
+        "tasks"
+      ],
+      "default_message": "",
       "wait": false,
       "extras": []
     },
@@ -1390,6 +1414,18 @@
       "extras": []
     },
     {
+      "code": "do_not_contact",
+      "statuses": [
+        409
+      ],
+      "areas": [
+        "developer_api"
+      ],
+      "default_message": "This person asked this business not to contact them. The lead was not stored.",
+      "wait": false,
+      "extras": []
+    },
+    {
       "code": "draft_busy",
       "statuses": [
         429
@@ -1950,18 +1986,19 @@
         "google_calendar"
       ],
       "default_message": "The connection's key store did not answer. Try again in a moment.",
-      "wait": false,
+      "wait": true,
       "extras": []
     },
     {
       "code": "google_calendar_try_later",
       "statuses": [
-        429
+        429,
+        503
       ],
       "areas": [
         "google_calendar"
       ],
-      "default_message": "Too many connection attempts. Try again in a few minutes.",
+      "default_message": "Google did not answer. Try again in a moment.",
       "wait": true,
       "extras": []
     },
@@ -1975,6 +2012,30 @@
       ],
       "default_message": "Google did not answer. Try again in a moment.",
       "wait": false,
+      "extras": []
+    },
+    {
+      "code": "google_contacts_refused",
+      "statuses": [
+        409
+      ],
+      "areas": [
+        "google_contacts"
+      ],
+      "default_message": "Google did not let us read your contacts. Check that you allowed it, and try again.",
+      "wait": false,
+      "extras": []
+    },
+    {
+      "code": "google_contacts_try_later",
+      "statuses": [
+        503
+      ],
+      "areas": [
+        "google_contacts"
+      ],
+      "default_message": "Google did not answer. Try again in a moment.",
+      "wait": true,
       "extras": []
     },
     {
@@ -2015,6 +2076,30 @@
       "extras": []
     },
     {
+      "code": "idempotency_conflict",
+      "statuses": [
+        409
+      ],
+      "areas": [
+        "developer_api"
+      ],
+      "default_message": "This Idempotency-Key was used with a different body. Use a new key for a new lead.",
+      "wait": false,
+      "extras": []
+    },
+    {
+      "code": "idempotency_key_required",
+      "statuses": [
+        400
+      ],
+      "areas": [
+        "developer_api"
+      ],
+      "default_message": "Send an Idempotency-Key header (1 to 100 characters), the same one when you retry.",
+      "wait": false,
+      "extras": []
+    },
+    {
       "code": "image_too_large",
       "statuses": [
         413
@@ -2036,6 +2121,18 @@
         "main"
       ],
       "default_message": "This is not the file that was checked. Check it again.",
+      "wait": false,
+      "extras": []
+    },
+    {
+      "code": "import_not_undoable",
+      "statuses": [
+        409
+      ],
+      "areas": [
+        "integrations"
+      ],
+      "default_message": "Only a finished import of customers can be undone here.",
       "wait": false,
       "extras": []
     },
@@ -2399,6 +2496,20 @@
       "extras": []
     },
     {
+      "code": "invalid_days",
+      "statuses": [
+        422
+      ],
+      "areas": [
+        "usage_overview"
+      ],
+      "default_message": "Choose 7, 30 or 90 days.",
+      "wait": false,
+      "extras": [
+        "fields"
+      ]
+    },
+    {
       "code": "invalid_decision",
       "statuses": [
         422
@@ -2459,6 +2570,18 @@
       "extras": []
     },
     {
+      "code": "invalid_key",
+      "statuses": [
+        401
+      ],
+      "areas": [
+        "developer_api"
+      ],
+      "default_message": "This key is not valid (unknown, rotated or revoked).",
+      "wait": false,
+      "extras": []
+    },
+    {
       "code": "invalid_lead",
       "statuses": [
         422
@@ -2481,6 +2604,18 @@
         "enquiries"
       ],
       "default_message": "Line fields need a line (1 to 5); order fields have none.",
+      "wait": false,
+      "extras": []
+    },
+    {
+      "code": "invalid_live_access",
+      "statuses": [
+        422
+      ],
+      "areas": [
+        "developer_api"
+      ],
+      "default_message": "Some details are not valid: the operator's name, the date or the closing time (between 10:00 and 21:00).",
       "wait": false,
       "extras": []
     },
@@ -3015,6 +3150,18 @@
       "extras": []
     },
     {
+      "code": "live_leads_unavailable",
+      "statuses": [
+        503
+      ],
+      "areas": [
+        "developer_api"
+      ],
+      "default_message": "Adding leads with a live key is not available right now. Try again in a minute.",
+      "wait": true,
+      "extras": []
+    },
+    {
       "code": "live_not_available",
       "statuses": [
         422
@@ -3022,7 +3169,60 @@
       "areas": [
         "developer_api"
       ],
-      "default_message": "Live keys are not available yet. Test keys work with simulated calls.",
+      "default_message": "Live keys are not available.",
+      "wait": false,
+      "extras": []
+    },
+    {
+      "code": "live_not_verified",
+      "statuses": [
+        409
+      ],
+      "areas": [
+        "developer_api"
+      ],
+      "default_message": "We have not finished checking this business yet. We will tell you when live access can be switched on.",
+      "wait": false,
+      "extras": []
+    },
+    {
+      "code": "live_promise_missing",
+      "statuses": [
+        422
+      ],
+      "areas": [
+        "developer_api"
+      ],
+      "default_message": "Every promise must be ticked, each one on its own.",
+      "wait": false,
+      "extras": [
+        "missing"
+      ]
+    },
+    {
+      "code": "live_scope_not_allowed",
+      "statuses": [
+        422
+      ],
+      "areas": [
+        "developer_api"
+      ],
+      "default_message": "A live key can read and add leads, read calls and read usage. It can never place a call or start a campaign.",
+      "wait": false,
+      "extras": [
+        "allowed"
+      ]
+    },
+    {
+      "code": "live_suspended",
+      "statuses": [
+        403,
+        409
+      ],
+      "areas": [
+        "developer_api"
+      ],
+      "default_message": "Live access was paused because of unusual traffic. Contact us to switch it on again.",
       "wait": false,
       "extras": []
     },
@@ -3476,7 +3676,7 @@
       "areas": [
         "crm_push"
       ],
-      "default_message": "",
+      "default_message": "We still need to register Stack19 with this tool (one time, by us). Until then it cannot be connected.",
       "wait": false,
       "extras": []
     },
@@ -3525,6 +3725,18 @@
         "main"
       ],
       "default_message": "No order policy is in force: the owner must publish one.",
+      "wait": false,
+      "extras": []
+    },
+    {
+      "code": "no_own_number",
+      "statuses": [
+        409
+      ],
+      "areas": [
+        "developer_api"
+      ],
+      "default_message": "Live access needs a calling number of your own. Add one first.",
       "wait": false,
       "extras": []
     },
@@ -5104,6 +5316,42 @@
       "extras": []
     },
     {
+      "code": "pull_fast_not_allowed",
+      "statuses": [
+        409
+      ],
+      "areas": [
+        "crm_push"
+      ],
+      "default_message": "Reading every minute is not switched on for your workspace. Choose 5, 15 or 60 minutes, or ask us.",
+      "wait": false,
+      "extras": []
+    },
+    {
+      "code": "pull_off",
+      "statuses": [
+        409
+      ],
+      "areas": [
+        "crm_push"
+      ],
+      "default_message": "Bringing in new leads is switched off for this tool. Switch it on first.",
+      "wait": false,
+      "extras": []
+    },
+    {
+      "code": "pull_read_now_wait",
+      "statuses": [
+        429
+      ],
+      "areas": [
+        "crm_push"
+      ],
+      "default_message": "A read was just asked for. Try again in a minute.",
+      "wait": true,
+      "extras": []
+    },
+    {
       "code": "purchase_id_used",
       "statuses": [
         409
@@ -5334,10 +5582,14 @@
         429
       ],
       "areas": [
+        "calendar_in",
         "conversation",
+        "crm_push",
         "developer_api",
         "dpdp",
         "errors",
+        "google_calendar",
+        "google_contacts",
         "hardening",
         "integrations",
         "lead_sources",
@@ -5345,6 +5597,7 @@
         "search",
         "signup",
         "signup_bounces",
+        "support_requests",
         "voicesample",
         "whatsapp"
       ],
@@ -5826,6 +6079,21 @@
       "extras": []
     },
     {
+      "code": "sensitive_field_refused",
+      "statuses": [
+        422
+      ],
+      "areas": [
+        "developer_api",
+        "support_requests"
+      ],
+      "default_message": "Please leave out ID numbers, card numbers and health details. Say what you need in plain words.",
+      "wait": false,
+      "extras": [
+        "fields"
+      ]
+    },
+    {
       "code": "session_ended",
       "statuses": [
         401
@@ -5874,6 +6142,18 @@
         "lead_sources"
       ],
       "default_message": "That is not a Google Sheets link.",
+      "wait": false,
+      "extras": []
+    },
+    {
+      "code": "sheet_not_found",
+      "statuses": [
+        422
+      ],
+      "areas": [
+        "lead_sources"
+      ],
+      "default_message": "We could not find that sheet. Check the link.",
       "wait": false,
       "extras": []
     },
@@ -6184,6 +6464,18 @@
       "extras": []
     },
     {
+      "code": "support_requests_unavailable",
+      "statuses": [
+        503
+      ],
+      "areas": [
+        "support_requests"
+      ],
+      "default_message": "We could not take your request just now. Please try again in a minute.",
+      "wait": true,
+      "extras": []
+    },
+    {
       "code": "suppression_key_not_configured",
       "statuses": [
         503
@@ -6331,6 +6623,19 @@
         "admin"
       ],
       "default_message": "This ticket is closed. Reopen it to reply.",
+      "wait": false,
+      "extras": []
+    },
+    {
+      "code": "ticket_invalid",
+      "statuses": [
+        422
+      ],
+      "areas": [
+        "crm_push",
+        "google_contacts"
+      ],
+      "default_message": "This connection attempt has run out of time or is not yours. Press Connect again.",
       "wait": false,
       "extras": []
     },
@@ -6572,6 +6877,7 @@
       ],
       "areas": [
         "assistant_activity",
+        "auth",
         "pronunciation"
       ],
       "default_message": "This is not available right now.",
@@ -6914,6 +7220,18 @@
       "extras": []
     },
     {
+      "code": "webhook_off",
+      "statuses": [
+        409
+      ],
+      "areas": [
+        "webhooks_out"
+      ],
+      "default_message": "This webhook is switched off. Switch it on, then send the delivery again.",
+      "wait": false,
+      "extras": []
+    },
+    {
       "code": "webhook_url_invalid",
       "statuses": [
         422
@@ -7087,6 +7405,18 @@
         "main"
       ],
       "default_message": "Your plan includes one workspace and you already have it. Ask us if you need another.",
+      "wait": false,
+      "extras": []
+    },
+    {
+      "code": "workspace_not_ready",
+      "statuses": [
+        409
+      ],
+      "areas": [
+        "developer_api"
+      ],
+      "default_message": "This workspace cannot take real leads yet.",
       "wait": false,
       "extras": []
     },

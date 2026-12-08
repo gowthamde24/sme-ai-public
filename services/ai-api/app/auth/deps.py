@@ -16,6 +16,7 @@ from app.assistant_context.service import ContextService
 from app.assistant_settings.service import AssistantSettingsService
 from app.auth import lookup_cache
 from app.auth.jwt import AuthError, Principal, TokenVerifier
+from app.auth.workspace_ids import ensure_in_workspace, request_record_ids
 from app.autoreply.repository import AutoReplySwitch
 from app.billing import gate
 from app.billing.mail import EmailSender
@@ -256,6 +257,12 @@ class Runtime:
     # results into a business's own CRM or sheet (app/crm_push.CrmPush)
     # None: CRM_PUSH=off, every route answers 404
     crm_push: Any = None
+    # "Have us set it up" (app/support_requests.SupportRequests)
+    # None: SUPPORT_REQUESTS=off, every route answers 404
+    support_requests: Any = None
+    # Google Contacts, one read for the Files import (app/google_contacts.GoogleContactsService)
+    # None: GOOGLE_CONTACTS_IMPORT=off or something it needs is missing, every route answers 404
+    google_contacts: Any = None
     # commerce (Shopify, WooCommerce), notifications out (Slack, Telegram, Teams), calendars in
     # (Calendly, Cal.com, Outlook): each is None unless its switch is on
     commerce: Any = None
@@ -273,6 +280,7 @@ class Runtime:
     call_voice: CallVoicePreview | None = None
     # job DV: talk to the assistant in the browser (a WebSocket); None = off
     browser_voice: BrowserVoice | None = None
+    usage_overview: bool = False   # USAGE_OVERVIEW=on: GET usage/overview
     # inbound calls on the Exotel sandbox (app.telephony.inbound_routes.InboundService); None = off
     phone_inbound: Any = None
     # job DY: the Owner's switch for automatic WhatsApp replies; None = not available here
@@ -351,6 +359,7 @@ def require_tenant_role(*allowed: Role, strong: bool = False) -> Callable[..., T
         request: Request,
         principal: Annotated[Principal, Depends(get_principal)],
         runtime: RuntimeDep,
+        record_ids: Annotated[list[uuid.UUID], Depends(request_record_ids)],
     ) -> TenantContext:
         try:
             parsed = uuid.UUID(tenant_id)
@@ -376,6 +385,9 @@ def require_tenant_role(*allowed: Role, strong: bool = False) -> Callable[..., T
             raise not_found()
         if allowed and membership.role not in allowed:
             raise forbidden()
+        # a record of ANOTHER workspace of this person is never opened or changed through this
+        # address (app/auth/workspace_ids.py; fails closed)
+        ensure_in_workspace(runtime.repository, principal.token, parsed, record_ids)
         kind = gate.classify(request.method, gate.tail_of(request.url.path, tenant_id))
         if runtime.billing is not None and kind != "read":
             # job DI / DP part 3: a workspace whose trial ended unpaid is read-only (viewing,

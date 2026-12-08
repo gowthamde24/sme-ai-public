@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import logging
 import uuid
+from collections.abc import Callable
 from datetime import datetime
 from typing import TYPE_CHECKING, Any
 
@@ -12,7 +13,7 @@ from app.errors import ApiError
 from app.opening import greeting
 from app.tasks import report as report_module
 from app.tasks import templates
-from app.tasks.dialer import Dialer, FakeDialer
+from app.tasks.dialer import Dialer, FakeDialer, NoDialer, may_ring
 from app.tasks.knowledge import KnowledgeBase, NoKnowledge
 from app.tasks.models import (
     AnswerIn,
@@ -57,7 +58,9 @@ PLAN_KEYS = ("channel", "goal", "window", "follow_up")
 
 
 class TasksService:
-    def __init__(self, repository: TasksRepository, dialer: Dialer | None = None, knowledge: KnowledgeBase | None = None, named_dialer: Dialer | None = None) -> None:
+    def __init__(self, repository: TasksRepository, dialer: Dialer | None = None, knowledge: KnowledgeBase | None = None, named_dialer: Dialer | None = None,
+                 record_keys: Callable[[str, uuid.UUID, str], object] | None = None) -> None:
+        self._record_keys = record_keys   # the new person's do-not-contact keys (a listed number marks the person at once); the call itself asks the list again in any case
         self._repo = repository
         self._dialer: Dialer = dialer or FakeDialer()
         self._named_dialer = named_dialer   # for ONE person the Owner named: a real call on a sandbox-list number (app/telephony/wiring.py NamedCallDialer)
@@ -97,7 +100,7 @@ class TasksService:
         """Job EA: does the database say this workspace is a school? (The conversational assistant keeps fees, marks and dues out of a chat with a model.)"""
         return self._school(runtime, token, tenant_id)
 
-    def plan(self, runtime: Runtime, token: str, tenant_id: uuid.UUID, tenant_name: str, body: PlanIn, refusal: Any, history: list[str] | None = None) -> TaskOut:
+    def plan(self, runtime: Runtime, token: str, tenant_id: uuid.UUID, tenant_name: str, body: PlanIn, refusal: Any, history: list[str] | None = None, said: str | None = None) -> TaskOut:
         task_id = uuid.UUID(str(body.task_id)) if body.task_id else uuid.uuid4()
         if body.task_id:
             try:
@@ -110,7 +113,7 @@ class TasksService:
         from app.tasks.planner import Planner
 
         planned = Planner(runtime, self._knowledge).plan(
-            token=token, tenant_id=tenant_id, tenant_name=tenant_name, instruction=body.instruction, language=body.language, provided=body.contacts, answer=None, question=None, school=school, refusal=refusal, save_person=self._saver(token, tenant_id), history=history, myself=self._myself(token, tenant_id),
+            token=token, tenant_id=tenant_id, tenant_name=tenant_name, instruction=body.instruction, language=body.language, provided=body.contacts, answer=None, question=None, school=school, refusal=refusal, save_person=self._saver(token, tenant_id), history=history, myself=self._myself(token, tenant_id), said=said, can_ring=self.can_ring,
         )
         return self._save(token, tenant_id, task_id, body.instruction, body.language, planned, answer=None)
 
@@ -123,7 +126,7 @@ class TasksService:
 
         planned = Planner(runtime, self._knowledge).plan(
             token=token, tenant_id=tenant_id, tenant_name=tenant_name, instruction=current["instruction"], language=current["language"], provided=None, answer=body.answer,
-            question=current.get("question"), school=school, refusal=refusal, save_person=self._saver(token, tenant_id), history=history, myself=self._myself(token, tenant_id),
+            question=current.get("question"), school=school, refusal=refusal, save_person=self._saver(token, tenant_id), history=history, myself=self._myself(token, tenant_id), can_ring=self.can_ring,
         )
         return self._save(token, tenant_id, task_id, current["instruction"], current["language"], planned, answer=body.answer)
 
@@ -141,16 +144,33 @@ class TasksService:
 
         return mine
 
+    def _dialer_for(self, owner_named: bool) -> Any:
+        return self._named_dialer if owner_named and self._named_dialer is not None else self._dialer
+
+    def can_ring(self, phone: str, owner_named: bool) -> bool:
+        return may_ring(self._dialer_for(owner_named), phone)
+
+    def pretend_call(self, task: TaskOut) -> bool:
+        """Is this task's call a pretend one (a setup with no real calling)? The chat says so."""
+        named = task.plan is not None and task.plan.consent is not None and task.plan.consent.owner_named
+        return bool(getattr(self._dialer_for(named), "pretend", False))
+
     def _saver(self, token: str, tenant_id: uuid.UUID) -> Any:
         def save(name: str, phone: str) -> str:
             """"" = saved; `gate` = this workspace does not take real numbers yet; `error` = anything else (the planner then says so plainly, it never makes an empty plan)."""
             try:
-                self._repo.person_save(token, tenant_id, name, phone)
+                saved = self._repo.person_save(token, tenant_id, name, phone)
             except RealDataGateError:
                 return "gate"
             except Exception as exc:
                 logger.warning("person could not be saved: %s", exc.__class__.__name__)
                 return "error"
+            contact = saved.get("contact_id") if isinstance(saved, dict) else None
+            if contact and self._record_keys is not None:
+                try:
+                    self._record_keys(token, uuid.UUID(str(contact)), phone)
+                except Exception as exc:  # noqa: BLE001 - never fails the save; a listed number is still refused at the call and the send
+                    logger.warning("a new person's do-not-contact keys were not recorded: %s", exc.__class__.__name__)
             return ""
 
         return save
@@ -168,6 +188,8 @@ class TasksService:
             "p_plan": planned.plan, "p_estimate": planned.estimate, "p_estimated_paise": int((planned.estimate or {}).get("cost_paise") or 0), "p_contacts": contacts,
         }
         self._repo.save(token, args)
+        if planned.closed:   # nothing waits for a reply: the next message is a new one
+            self._repo.set_state(token, tenant_id, task_id, "cancel")
         return self._out(self._repo.get(token, tenant_id, task_id))
 
     # ------------------------------------------------------------------------------------------------ read and review
@@ -190,6 +212,12 @@ class TasksService:
 
     def approve(self, token: str, tenant_id: uuid.UUID, task_id: uuid.UUID, plan_sha256: str, cap_paise: int | None) -> TaskOut:
         before = self.get(token, tenant_id, task_id)
+        if before.plan is not None and before.plan.channel in ("call", "both"):
+            named = before.plan.consent is not None and before.plan.consent.owner_named
+            if isinstance(self._dialer_for(named), NoDialer):   # a plan made before, or copied: refused before anything is recorded
+                from app.tasks.planner import cannot_ring
+
+                raise ApiError(409, "cannot_ring", cannot_ring(before.language, False))
         self._repo.approve(token, tenant_id, task_id, plan_sha256, cap_paise)
         if before.plan is not None and before.plan.consent is not None and before.plan.consent.owner_named:
             self._record_named_consent(token, tenant_id, before)

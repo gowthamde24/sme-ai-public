@@ -20,7 +20,7 @@ from typing import Any, cast
 from app.agent_runs import pause
 from app.agents.errors import AgentDbError, CostCapReached
 from app.assistant import resolver
-from app.assistant.db import AssistantDb
+from app.assistant.db import AssistantDb, bound
 from app.assistant.language import SCHOOL_REFUSAL, Language, detect_owner_language, reply_matches
 from app.assistant.notes import address_as, owner_notes
 from app.assistant.routes import FAILURES, SORRY_CODES, _factory, _refusal, _sse, sorry_stream
@@ -245,13 +245,22 @@ def _pending_question(runtime: Runtime, ctx: TenantContext, last: dict[str, Any]
     return task
 
 
+_NOT_A_NAME = frozenset("him her them it me us back later now today tomorrow tonight again only please morning afternoon evening instead".split())
+
+
 def is_fresh_instruction(text: str) -> bool:
     """A complete new instruction (a send, call, ask or campaign request of at least three words), as opposed to the short reply a question waits for ("Kalyani Gowda", "tomorrow", "yes")."""
     from app.assistant_work.router import touches
+    from app.tasks.planner import LABEL_END
 
-    words = len(text.split())
+    if LABEL_END.search(text.strip()):   # a tapped button ("Saved number · …123") is the answer to the question that offered it
+        return False
+    parts = text.lower().strip(" .!?").split()
+    words = len(parts)
     intent = classify(text, None)
     if intent.kind == "action" and intent.reason == "outreach_verb" and words >= 3:
+        return True
+    if words == 2 and parts[0] in ("call", "ring", "phone") and parts[1] not in _NOT_A_NAME:   # "call kiran" (any case) starts again; "call them", "call tomorrow" answer the question
         return True
     if touches(text) and words >= 2:   # "switch to dark mode", "open Leads", "set calling hours 10 to 7": the router's own commands are never the answer to a waiting question (C2, 15 Nov)
         return True
@@ -289,7 +298,7 @@ def start_turn(
     conversation_id = body.conversation_id or uuid.uuid4()
     run_id = uuid.uuid4()
     language = language_of(body)
-    db: AssistantDb = agents.assistant_db(token, run_id)
+    db: AssistantDb = bound(agents.assistant_db(token, run_id), ctx.tenant.id)
     try:
         began = db.begin_message(
             tenant_id=tenant,
@@ -390,6 +399,7 @@ def _dispatch(
     app: Any = None,
     conversation_id: uuid.UUID | None = None,
     chained: bool = False,
+    said: str | None = None,
 ) -> Outcome:
     """Decide the kind, tell the client first, then run the path."""
     # job assistant-does-the-work A2: files dropped with the message: what each is and what to propose, decided by code (no model call); nothing is written before the plan's OK
@@ -418,6 +428,16 @@ def _dispatch(
     if pending is not None and is_fresh_instruction(body.text):   # "call Yashwanth Reddy" or "send Kalyani: hi" is a NEW instruction, never the answer to a question left waiting (owner thread, 14 Nov 2026)
         _drop_pending(runtime, ctx, pending)
         pending = None
+    # a pick of a record "which one?": the original request is read again and applied to the one picked
+    if work_on and not chained and pending is None and app is not None and getattr(runtime, "assistant_work", None) is not None and not (last or {}).get("task_id"):
+        from app.assistant_work.choices import tapped
+
+        again = tapped(history, body.text)
+        if again is not None:
+            request, chosen, at = again
+            outcome = _route_turn(runtime, ctx, body.model_copy(update={"text": request}), language, runner, emit, reply_id, app, conversation_id, owner_lines(history[:at]), chosen=chosen)
+            if outcome is not None:
+                return outcome
     if work_on and not chained and pending is None and app is not None and getattr(runtime, "assistant_work", None) is not None:   # several steps in one request, or "next" to a chain's line (owner, 14 Nov 2026)
         chain_outcome = _chain_turn(runtime, ctx, db, body, language, history, last, runner, emit, reply_id, app, conversation_id)
         if chain_outcome is not None:
@@ -429,7 +449,7 @@ def _dispatch(
         from app.assistant_work.router import touches
 
         if touches(body.text):
-            outcome = _route_turn(runtime, ctx, body, language, runner, emit, reply_id, app, conversation_id, owner_lines(history))
+            outcome = _route_turn(runtime, ctx, body, language, runner, emit, reply_id, app, conversation_id, owner_lines(history), said=said)
             if outcome is not None:
                 return outcome
     if intent.reason == "find_new_customers":
@@ -462,7 +482,7 @@ def _dispatch(
         db.mark_heavy()   # opened light on its words alone; the full decision (the turn before it, a pending question) says it reads or changes the business
     if intent.kind == "business":
         return runner.run(question=body.text, language=language, history=history[-BUSINESS_HISTORY:], emit=emit, message_id=reply_id)
-    return _run_action(runtime, ctx, body, language, pending, runner, emit, reply_id, conversation_lines(history))
+    return _run_action(runtime, ctx, body, language, pending, runner, emit, reply_id, conversation_lines(history), said=said)
 
 
 class _ThenRunner:
@@ -502,7 +522,7 @@ def _chain_turn(runtime: Runtime, ctx: TenantContext, db: AssistantDb, body: Tur
     emit("chain", {"type": "chain", "step": first, "remaining": rest})
     logger.info("assistant turn: chain step, remaining=%d language=%s", len(rest), language)
     step_body = body.model_copy(update={"text": first})
-    return _dispatch(runtime, ctx, db, step_body, language, history, last, cast(AssistantRunner, _ThenRunner(runner, chain.marker(rest, language) if rest else "")), emit, reply_id, app=app, conversation_id=conversation_id, chained=True)
+    return _dispatch(runtime, ctx, db, step_body, language, history, last, cast(AssistantRunner, _ThenRunner(runner, chain.marker(rest, language) if rest else "")), emit, reply_id, app=app, conversation_id=conversation_id, chained=True, said=body.text)
 
 
 def _file_turn(runtime: Runtime, ctx: TenantContext, body: TurnIn, language: Language, runner: AssistantRunner, emit: Callable[[str, dict[str, Any]], None], reply_id: uuid.UUID,
@@ -543,7 +563,7 @@ def _file_turn(runtime: Runtime, ctx: TenantContext, body: TurnIn, language: Lan
 
 
 def _route_turn(runtime: Runtime, ctx: TenantContext, body: TurnIn, language: Language, runner: AssistantRunner, emit: Callable[[str, dict[str, Any]], None], reply_id: uuid.UUID,
-                app: Any, conversation_id: uuid.UUID | None, history: list[str] | None = None) -> Outcome | None:
+                app: Any, conversation_id: uuid.UUID | None, history: list[str] | None = None, said: str | None = None, chosen: str | None = None) -> Outcome | None:
     """The router's answer, or None when the request is not one of the common actions (or the router cannot be asked): the turn then goes on as before."""
     from app.assistant_work.routed import RouteTurn
     from app.assistant_work.router import route
@@ -557,6 +577,12 @@ def _route_turn(runtime: Runtime, ctx: TenantContext, body: TurnIn, language: La
         return None
     if routed.decision == "not_mine":
         return None
+    if chosen is None:
+        _mark_guessed(routed, said if said is not None else body.text)
+    elif routed.action == "record":   # the owner has now picked who: the tap, not the model, says which
+        routed.args["target"] = chosen
+    elif routed.action == "client" and "target" in routed.args.get("client_args", {}):
+        routed.args["client_args"] = {**routed.args["client_args"], "target": chosen}
     emit("intent", {"type": "intent", "kind": "action"})
     logger.info("assistant turn: kind=action reason=routed decision=%s action=%s language=%s", routed.decision, routed.action or "-", language)
     emit("step", {"type": "step", "step": "working"})
@@ -570,6 +596,17 @@ def _route_turn(runtime: Runtime, ctx: TenantContext, body: TurnIn, language: La
         sentence, card = w("unavailable", language), None
     kind = "clarify" if routed.decision == "clarify" else "answer"
     return runner.finish_with(Reply(sentence, language, kind), reply_id, emit, extra=(("work_card", {"card": card}),) if card is not None else ())
+
+
+def _mark_guessed(routed: Any, said: str) -> None:
+    """A record action about a PERSON whose name this message does not give (the router fills it from earlier lines): it is asked about, never carried out."""
+    from app.assistant_work import record_actions as ra
+    from app.tasks import names
+
+    if routed.action == "record" and routed.args.get("record_action") in ra.NEEDS_PERSON:
+        target = ra.split_target(str(routed.args.get("target") or ""))[0]
+        if not names.all_given(target, said):
+            routed.args["guessed"] = True
 
 
 def conversation_lines(history: list[dict[str, Any]], limit: int = 12, chars: int = 300) -> list[str]:
@@ -666,7 +703,11 @@ def _say_ok(runtime: Runtime, ctx: TenantContext, last: dict[str, Any], language
     from app.browser_voice.session import SAID
 
     said = SAID["yes"]
-    return runner.finish_with(Reply(said.get(language, said["en"]), language, "answer"), reply_id, emit)
+    sentence = said.get(language, said["en"])
+    pretend = getattr(tasks, "pretend_call", None)
+    if task.plan.channel in ("call", "both") and pretend is not None and pretend(task):
+        sentence = f"{sentence} {act.PRETEND_PLAN.get(language, act.PRETEND_PLAN['en'])}"
+    return runner.finish_with(Reply(sentence, language, "answer"), reply_id, emit)
 
 
 def _school_or_unknown(tasks: Any, runtime: Runtime, token: str, tenant: uuid.UUID) -> bool:
@@ -687,6 +728,8 @@ def _assistant_name(runtime: Runtime, ctx: TenantContext) -> str:
 def _keep_in_conversation(tasks: Any, token: str, tenant: uuid.UUID, task: TaskOut) -> None:
     """A plan (or a question) made in a conversation belongs to that conversation: it is marked so that it is never a Needs-you item or in the badge (owner, 14 Nov 2026: a raw Talk live sentence showed up there).
     Best effort: a failure here only leaves the plan listed, it never fails the turn."""
+    if task.status == "cancelled":   # a call that could not be made: closed already, nothing to keep out of Needs you
+        return
     try:
         tasks.mark_conversation(token, tenant, task.id)
     except Exception as exc:
@@ -703,6 +746,7 @@ def _run_action(
     emit: Callable[[str, dict[str, Any]], None],
     reply_id: uuid.UUID,
     context: list[str] | None = None,
+    said: str | None = None,
 ) -> Outcome:
     # the planner turns a database refusal into the same ApiError the tasks routes raise
     from app.tasks.routes import _refusal as task_refusal
@@ -712,11 +756,16 @@ def _run_action(
         return runner.finish_with(Reply(words.CANNOT_PLAN[language], language, "clarify"), reply_id, emit)
     token, tenant = ctx.principal.token, ctx.tenant.id
     emit("step", {"type": "step", "step": "working"})
+    from app.tasks.planner import phone_in
+
+    # who and what are already said (a number, an outreach request, or the answer to our question): a failure is OURS and is said as such, never "tell me who and what"
+    complete = pending is not None or phone_in(body.text) is not None or (classify(body.text, None).reason == "outreach_verb" and len(body.text.split()) >= 2)
+    failed = _spoken(words.PLAN_FAILED, language) if complete else words.CANNOT_PLAN[language]
     try:
         if pending is not None:
             task = tasks.answer(runtime, token, tenant, ctx.tenant.name, pending.id, AnswerIn(answer=body.text), task_refusal(runtime, ctx), history=context)
         else:
-            task = tasks.plan(runtime, token, tenant, ctx.tenant.name, PlanIn(instruction=body.text, language=language), task_refusal(runtime, ctx), history=context)
+            task = tasks.plan(runtime, token, tenant, ctx.tenant.name, PlanIn(instruction=body.text, language=language), task_refusal(runtime, ctx), history=context, **({"said": said} if said and said != body.text else {}))
         _keep_in_conversation(tasks, token, tenant, task)
     except ApiError as exc:
         if exc.code == pause.CODE:
@@ -724,16 +773,23 @@ def _run_action(
         logger.warning("assistant action could not be planned: %s", exc.code)
         if exc.code == "run_limit_reached":   # the hourly limit: say so, with the time (18 Nov 2026), never "could not make a plan"
             return runner.finish_with(Reply(words.run_limit_sentence(language, pause.runs_reopen_at(runtime.today, token, tenant)), language, "answer"), reply_id, emit)
-        return runner.finish_with(Reply(words.CANNOT_PLAN[language], language, "clarify"), reply_id, emit)
+        return runner.finish_with(Reply(_spoken(words.PLAN_BUSY, language) if exc.code == "model_busy" else failed, language, "clarify"), reply_id, emit)
     except Exception as exc:
         logger.warning("assistant action could not be planned: %s", exc.__class__.__name__)
-        return runner.finish_with(Reply(words.CANNOT_PLAN[language], language, "clarify"), reply_id, emit)
+        return runner.finish_with(Reply(failed, language, "clarify"), reply_id, emit)
+    if task.question and task.status == "cancelled":   # the whole answer (the number cannot be rung): nothing waits for a reply
+        return runner.finish_with(Reply(task.question, language, "answer"), reply_id, emit)
     if task.question:
         from app.tasks.planner import which_options
 
         chosen = which_options(task.question)   # "Which Kalyani? A, B, C": the names are buttons (a `choose` card); tapping one sends its words as the next message
         card = ({"kind": "choose", "id": str(uuid.uuid4()), "question": chosen[0], "options": [{"label": o, "value": o} for o in chosen[1]]},) if chosen else ()
         return runner.finish_with(Reply(task.question, language, "clarify", task_id=task.id), reply_id, emit, extra=(("clarify", {"question": task.question, "action_id": str(task.id)}), *(("work_card", {"card": c}) for c in card)))
+    plan = task.plan
+    if task.status == "planned" and plan is not None and plan.contacts_total == 0 and plan.consent is not None and plan.consent.skipped and plan.audience is not None and plan.audience.kind == "one" and plan.consent.reason_counts.get("suppressed") == plan.consent.skipped:
+        _drop_pending(runtime, ctx, task)   # nothing to say yes to
+        listed = words.DNC_REFUSED["message" if plan.channel == "whatsapp" else "call"]
+        return runner.finish_with(Reply(_spoken(listed, language), language, "answer"), reply_id, emit)
     if task.status == "planned" and task.plan is not None and task.plan.contacts_total == 0 and (task.plan.consent is None or task.plan.consent.skipped == 0):
         # nobody to reach and nobody to ask first: never a card to say yes to ("0 people"), always the plain reason and the next step (owner, 14 Nov 2026)
         reason = (words.NOTE.get(language) or {}).get("nobody_found") or (task.plan.notes[0] if task.plan.notes else words.CANNOT_PLAN[language])
@@ -745,7 +801,7 @@ def _run_action(
     if task.status == "planned" and task.plan is not None:
         payload = confirm_payload(task, language, business=ctx.tenant.name, plan_rows=plan_people(runtime, ctx, task), needs_second_factor=_needs_second_factor(runtime, ctx), can_confirm=ctx.role == Role.OWNER, proposed_at=datetime.now(UTC), skipped_sample=skipped_people(runtime, ctx, task), daily_cap=day_cap(runtime, ctx, task))
         return runner.finish_with(Reply(str(payload["summary"]), language, "confirm_action", task_id=task.id), reply_id, emit, extra=(("confirm_action", payload),))
-    return runner.finish_with(Reply(words.CANNOT_PLAN[language], language, "clarify"), reply_id, emit)
+    return runner.finish_with(Reply(failed, language, "clarify"), reply_id, emit)
 
 
 def _replay(
@@ -760,7 +816,7 @@ def _replay(
     reply = next((m for m in messages if str(m["id"]) == str(began.get("reply_message_id"))), None)
     if reply is None:
         raise ApiError(409, "message_unanswered", "That message was not answered. Send it again as a new message.")
-    db2: AssistantDb = agents.assistant_db(ctx.principal.token, uuid.uuid4())
+    db2: AssistantDb = bound(agents.assistant_db(ctx.principal.token, uuid.uuid4()), ctx.tenant.id)
     try:
         sources, drafts = resolver.resolve(db2, reply["sources"], reply["drafts"])
     finally:
@@ -804,7 +860,7 @@ def _proposed_at(runtime: Runtime, ctx: TenantContext, agents: Any, action_id: u
     from app.assistant.routes import _refusal as assistant_refusal
     from app.errors import not_found
 
-    db: AssistantDb = agents.assistant_db(ctx.principal.token, uuid.uuid4())
+    db: AssistantDb = bound(agents.assistant_db(ctx.principal.token, uuid.uuid4()), ctx.tenant.id)
     try:
         rows = db.rest_rows(
             "read_proposal",

@@ -23,10 +23,12 @@ from starlette.websockets import WebSocketDisconnect
 from app.agents.errors import AgentDbError
 from app.agents.register import register_block
 from app.agents.register.address import address_clause
+from app.assistant.db import bound
 from app.assistant.notes import address_as, owner_notes
 from app.assistant.routes import _refusal
 from app.auth.deps import Runtime, TenantContext
 from app.auth.jwt import AuthError
+from app.auth.workspace_ids import ensure_in_workspace
 from app.browser_voice.fast_thread import FastThread
 from app.browser_voice.limits import Usage
 from app.browser_voice.llm import AskLlm, AskTurns, CaptionLlm, TieredLlm
@@ -174,7 +176,7 @@ def build_parts(bv: BrowserVoice, runtime: Runtime, ctx: TenantContext, emit: Ca
 
         fast = FastThread(
             fast=fast,
-            open_db=lambda: agents.assistant_db(token, uuid.uuid4()),
+            open_db=lambda: bound(agents.assistant_db(token, uuid.uuid4()), tenant),
             tenant_id=tenant,
             conversation_id=lambda: turns.conversation_id,
             language=lambda: spoken_language["now"],
@@ -452,6 +454,10 @@ async def voice_chat(ws: WebSocket, tenant_id: str) -> None:
             thread = uuid.UUID(str(first.get("conversation_id")))
         except ValueError:
             return await _refuse(ws, 4400, "validation_error", "That conversation id is not valid.")
+        try:   # the chat to continue must be this workspace's own (a person of two workspaces); refused too when it cannot be checked
+            await run_in_threadpool(ensure_in_workspace, runtime.repository, ctx.principal.token, ctx.tenant.id, [thread])
+        except Exception:   # noqa: BLE001
+            return await _refuse(ws, 4404, "not_found", "That chat is not in this workspace.")
     refused = await run_in_threadpool(bv.ledger.admit, ctx.tenant.id, ctx.principal.token)
     for _ in range(BUSY_GRACE_TRIES if refused == "busy" else 0):   # the person's own last session is still closing (a tab that reconnects at once: owner's Talk test, 15 Nov, "Couldn't connect" until Try again)
         await asyncio.sleep(BUSY_GRACE_STEP_S)

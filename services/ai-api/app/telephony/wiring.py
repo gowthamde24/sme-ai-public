@@ -16,6 +16,8 @@ from app.ops.usage import TIMEOUT_S as USAGE_TIMEOUT_S
 from app.ops.usage import PostgrestUsageRecorder
 from app.rpc_base import RpcClient
 from app.scheduler.session import PrincipalSession
+from app.suppression.exit_check import exit_check
+from app.suppression.repository import PostgrestSuppressionRepository
 from app.telephony.inbound import ExotelCalls, trial_rule
 from app.telephony.inbound_routes import InboundService
 from app.telephony.inbound_store import InboundStore
@@ -66,18 +68,19 @@ def build_phone_inbound(settings: Settings, rest_url: str, supabase_url: str, an
         with suppress(ValueError):
             tokens = SubaccountTokens(GcpSecretStore(settings.workspace_secrets_project))
     placer = None
+    do_not_contact = exit_check(PostgrestSuppressionRepository(rest_url, anon_key), key_ring)   # asked before every call, by the number's own keys
     if use_voicelink:
         if gs.outbound and vl_login and len(vl_token) >= 32:   # outbound calls: TELEPHONY_OUTBOUND=true AND the VoiceLink login and the bot's address token (the gate still decides every call)
             api = VoicelinkApi(settings.voicelink_username.get_secret_value() if settings.voicelink_username else "", settings.voicelink_password.get_secret_value() if settings.voicelink_password else "", base_url=settings.voicelink_api_base)
             placer = PlivoOutbound(api=VoicelinkCaller(api, public_base=base, ws_token=lambda: vl_token), repo=outbound_repo, gate_settings=gs, public_base=base, max_call_s=max(30, min(int(settings.telephony_max_call_s), 300)),
-                                   id_key=hashlib.sha256(("test-number|" + vl_token).encode()).digest(), provider="voicelink", **per_workspace)
+                                   id_key=hashlib.sha256(("test-number|" + vl_token).encode()).digest(), provider="voicelink", do_not_contact=do_not_contact, **per_workspace)
     elif gs.outbound and len(plivo_token) >= 16 and settings.plivo_auth_id:   # outbound calls: TELEPHONY_OUTBOUND=true AND the Plivo Auth ID and Auth Token (the gate still decides every call)
         def api_for(line: dict[str, Any]) -> PlivoApi | None:
             sub_id, sub_token = line.get("external_ref"), tokens(line) if tokens is not None else None
             return PlivoApi(str(sub_id), sub_token) if sub_id and sub_token else None
 
         placer = PlivoOutbound(api=PlivoApi(settings.plivo_auth_id, plivo_token), repo=outbound_repo, gate_settings=gs, public_base=base, max_call_s=max(30, min(int(settings.telephony_max_call_s), 300)), api_for=api_for,
-                              id_key=hashlib.sha256(("test-number|" + plivo_token).encode()).digest(), **per_workspace)
+                              id_key=hashlib.sha256(("test-number|" + plivo_token).encode()).digest(), do_not_contact=do_not_contact, **per_workspace)
     return InboundService(
         secret=secret.encode("utf-8") if len(secret) >= 32 else b"", public_base=base, gate_settings=gs, store=InboundStore(RpcClient(rest_url, anon_key), principal, wallet_enforced=bool(getattr(settings, "billing_charge_calls", False)), kyc_enforced=bool(getattr(settings, "kyc_per_client", False)), workspace_lines=limits), calls=calls,
         charge=CallCharger(RpcClient(rest_url, anon_key), principal.token) if getattr(settings, "billing_charge_calls", False) else None,
@@ -100,18 +103,21 @@ def build_phone_inbound(settings: Settings, rest_url: str, supabase_url: str, an
 
 def build_tasks_dialer(settings: Any, phone: Any, tone_for: Any = None, say_ai_for: Any = None, employee_for: Any = None) -> Any:
     """The dialer of approved Lead Desk tasks. `plivo` only when the phone service can place outbound calls (TELEPHONY_OUTBOUND, Plivo Auth ID and Token); otherwise the fake, loudly. Anything else is a mistake."""
-    from app.tasks.dialer import FakeDialer
+    from app.tasks.dialer import FakeDialer, NoDialer
 
+    # a pretend call only where the whole setup is pretend: no real calling switched on, and not a deployed environment
+    pretend = not getattr(settings, "telephony_outbound", False) and getattr(settings, "api_env", "development") != "production"
+    unused = FakeDialer if pretend else NoDialer
     choice = (getattr(settings, "tasks_dialer", "") or "").strip().lower()
     if choice in ("", "fake"):
-        return FakeDialer()
+        return unused()
     if choice not in ("plivo", "voicelink"):   # both name the same dialer: the phone service's placer (whichever provider it was built for)
         raise ConfigurationError("TASKS_DIALER must be empty, 'fake', 'plivo' or 'voicelink'")
     placer = getattr(phone, "outbound", None)
     repo = getattr(phone, "outbound_repo", None)
     if placer is None or repo is None:
-        logging.getLogger("app.telephony.plivo_tasks").warning("TASKS_DIALER=plivo but outbound calls are not available here (TELEPHONY_OUTBOUND, Plivo Auth ID and Token): the fake dialer stays")
-        return FakeDialer()
+        logging.getLogger("app.telephony.plivo_tasks").warning("TASKS_DIALER=plivo but outbound calls are not available here (TELEPHONY_OUTBOUND, Plivo Auth ID and Token): nothing is dialled")
+        return unused()
     from app.telephony.plivo_tasks import PlivoTaskDialer
 
     return PlivoTaskDialer(placer, repo, max_wait_s=float(max(30, min(int(settings.telephony_max_call_s), 300)) + 50), tone_for=tone_for, say_ai_for=say_ai_for, employee_for=employee_for)
@@ -127,6 +133,15 @@ class NamedCallDialer:
     def __init__(self, real: Any, fallback: Any, on_list: Any) -> None:
         self._real, self._fallback, self._on_list = real, fallback, on_list
 
+    def may_ring(self, phone: str) -> bool:
+        from app.tasks.dialer import may_ring
+
+        return bool(phone and self._on_list(phone)) or may_ring(self._fallback, phone)
+
+    @property
+    def pretend(self) -> bool:
+        return bool(getattr(self._fallback, "pretend", False))
+
     def call(self, **kwargs: Any) -> Any:
         phone = str(kwargs.get("phone") or "")
         return (self._real if phone and self._on_list(phone) else self._fallback).call(**kwargs)
@@ -141,7 +156,7 @@ def build_named_dialer(settings: Any, phone: Any, fallback: Any, tone_for: Any =
     from app.telephony.plivo_tasks import PlivoTaskDialer
 
     real = PlivoTaskDialer(placer, repo, max_wait_s=float(max(30, min(int(settings.telephony_max_call_s), 300)) + 50), tone_for=tone_for, say_ai_for=say_ai_for, employee_for=employee_for)
-    return NamedCallDialer(real, fallback, placer.on_sandbox)
+    return NamedCallDialer(real, fallback, getattr(placer, "may_ring", placer.on_sandbox))
 
 
 def call_tone_lookup(rest_url: str, anon_key: str, packs_dir: str | None) -> Any:

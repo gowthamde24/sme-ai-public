@@ -43,6 +43,8 @@ class Email:
     body: str = field(repr=False)
     # a simple HTML version of the same words (optional; the plain text is always there)
     html: str | None = field(default=None, repr=False)
+    # where a reply goes when it is not the app's own address (a "Talk to us" message). Personal: never in a repr or a log
+    reply_to: str | None = field(default=None, repr=False)
     # makes a retry of the same reminder harmless at the provider (optional)
     idempotency_key: str | None = None
     # files to send along: (name, bytes). Never logged.

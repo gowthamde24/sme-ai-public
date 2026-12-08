@@ -107,7 +107,7 @@ def test_a_workspace_that_takes_no_real_numbers_yet_says_so_plainly() -> None:
 def test_two_people_with_the_same_name_are_asked_which_one() -> None:
     both = _Source([_person(1, "Ravi Kumar"), _person(2, "Ravi Teja")])
     planned = build_plan(draft(selectors=[{"name": "Ravi"}]), source=both, language="en", provided=None, school=False)
-    assert planned.question == "Which Ravi? Ravi Kumar, Ravi Teja"
+    assert planned.question == "Which Ravi? Ravi Kumar · …001, Ravi Teja · …002"
     exact = _Source([_person(1, "Ravi"), _person(2, "Ravi Teja")])
     assert (build_plan(draft(selectors=[{"name": "Ravi"}]), source=exact, language="en", provided=None, school=False).plan or {})["contacts_total"] == 1
 

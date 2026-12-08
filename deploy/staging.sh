@@ -138,10 +138,31 @@ if [ "$what" = "worker" ] || [ "$what" = "all" ]; then
   if [ "${WORKER_TEMPLATE_SYNC:-0}" = 1 ]; then WORKER_AR_ENV="$WORKER_AR_ENV,TEMPLATE_SYNC=true"; fi
   # the worker's voice notes (WhatsApp voice replies) and its other Sarvam REST speech use Bulbul v4 Flash (owner, 20 Nov 2026: "we move to Bulbul v4"; Malayalam and any speaker v4 cannot place stay on v3 inside SarvamTts): off unless WORKER_SARVAM_V4=1
   if [ "${WORKER_SARVAM_V4:-0}" = 1 ]; then WORKER_AR_ENV="$WORKER_AR_ENV,SARVAM_TTS_MODEL=bulbul:v4-flash"; fi
+  # Connectors (connectors v2, 5 Dec 2026): the worker is the one that DELIVERS results (CRM_PUSH), PULLS from IndiaMART (INDIAMART_PULL), sends outbound webhooks (WEBHOOKS_OUT) and reads Calendly, Cal.com and Outlook
+  # bookings (CALENDAR_IN). Before this the API could be switched on and the worker never knew, so a Test worked and nothing was delivered. Each is off unless its own switch is 1 (the API needs the same flag in
+  # deploy/settings/staging/api.env, then ALLOW_FLAG_CHANGE=<flag>); the workspace-secrets lines below are added for the worker anyway.
+  if [ "${WORKER_CRM_PUSH:-0}" = 1 ]; then WORKER_AR_ENV="$WORKER_AR_ENV,CRM_PUSH=on"; fi
+  # "Also bring new leads from my CRM" (5 Dec 2026): the worker reads the leads that appeared in a shop's CRM; needs CRM_PUSH too; staging only
+  if [ "${WORKER_CRM_PULL:-0}" = 1 ]; then WORKER_AR_ENV="$WORKER_AR_ENV,CRM_PULL=on"; fi
+  if [ "${WORKER_INDIAMART_PULL:-0}" = 1 ]; then WORKER_AR_ENV="$WORKER_AR_ENV,INDIAMART_PULL=on"; fi
+  if [ "${WORKER_WEBHOOKS_OUT:-0}" = 1 ]; then WORKER_AR_ENV="$WORKER_AR_ENV,WEBHOOKS_OUT=on"; fi
+  if [ "${WORKER_CALENDAR_IN:-0}" = 1 ]; then WORKER_AR_ENV="$WORKER_AR_ENV,CALENDAR_IN=on"; fi
   if [ "${WORKER_GOOGLE_CALENDAR:-0}" = 1 ]; then
-    WORKER_AR_ENV="$WORKER_AR_ENV,WORKSPACE_SECRETS=gcp,WORKSPACE_SECRETS_PROJECT=$PROJECT_ID,PUBLIC_BASE_URL=$API_URL"
+    WORKER_AR_ENV="$WORKER_AR_ENV,GOOGLE_CALENDAR=on,WORKSPACE_SECRETS=gcp,WORKSPACE_SECRETS_PROJECT=$PROJECT_ID,PUBLIC_BASE_URL=$API_URL"
     WORKER_AR_SECRETS="$WORKER_AR_SECRETS,GOOGLE_OAUTH_CLIENT_ID=sme-google-oauth-client-id:latest,GOOGLE_OAUTH_CLIENT_SECRET=sme-google-oauth-client-secret:latest"
   fi
+  # Google Sheets with OUR service account (connectors v2, 5 Dec 2026; WORKER_GOOGLE_SHEETS=1): the worker writes results into a sheet shared with that account (CRM_PUSH, the "no script" way) and reads a private lead sheet
+  # for the sync. The key is the secret sme-google-sheets-sa-key (the owner makes it: reports/google-setup-steps-for-owner.md; sme-worker-run needs secretAccessor on it: an IAM step, printed, never run). Off until it exists.
+  if [ "${WORKER_GOOGLE_SHEETS:-0}" = 1 ]; then
+    WORKER_AR_SECRETS="$WORKER_AR_SECRETS,GOOGLE_SHEETS_SERVICE_ACCOUNT_KEY=sme-google-sheets-sa-key:latest"
+  fi
+  # The apps WE registered with Zoho, Salesforce and Microsoft (connectors v2, 5 Dec 2026; WORKER_CRM_OAUTH=zoho,salesforce,hubspot,pipedrive,microsoft, or 1 for zoho): the worker refreshes a business's token with our client and
+  # needs the client's id and secret, as secret NAMES only (each pair exists only after the owner registered the app and the planner stored it; a name in the list whose secrets do not exist stops the deploy).
+  case ",${WORKER_CRM_OAUTH:-}," in *,zoho,* | *,1,*) WORKER_AR_SECRETS="$WORKER_AR_SECRETS,CRM_PUSH_ZOHO_CLIENT_ID=sme-zoho-oauth-client-id:latest,CRM_PUSH_ZOHO_CLIENT_SECRET=sme-zoho-oauth-client-secret:latest" ;; esac
+  case ",${WORKER_CRM_OAUTH:-}," in *,salesforce,*) WORKER_AR_SECRETS="$WORKER_AR_SECRETS,CRM_PUSH_SALESFORCE_CLIENT_ID=sme-salesforce-oauth-client-id:latest,CRM_PUSH_SALESFORCE_CLIENT_SECRET=sme-salesforce-oauth-client-secret:latest" ;; esac
+  case ",${WORKER_CRM_OAUTH:-}," in *,hubspot,*) WORKER_AR_SECRETS="$WORKER_AR_SECRETS,CRM_PUSH_HUBSPOT_CLIENT_ID=sme-hubspot-oauth-client-id:latest,CRM_PUSH_HUBSPOT_CLIENT_SECRET=sme-hubspot-oauth-client-secret:latest" ;; esac
+  case ",${WORKER_CRM_OAUTH:-}," in *,pipedrive,*) WORKER_AR_SECRETS="$WORKER_AR_SECRETS,CRM_PUSH_PIPEDRIVE_CLIENT_ID=sme-pipedrive-oauth-client-id:latest,CRM_PUSH_PIPEDRIVE_CLIENT_SECRET=sme-pipedrive-oauth-client-secret:latest" ;; esac
+  case ",${WORKER_CRM_OAUTH:-}," in *,microsoft,*) WORKER_AR_SECRETS="$WORKER_AR_SECRETS,MICROSOFT_OAUTH_CLIENT_ID=sme-microsoft-oauth-client-id:latest,MICROSOFT_OAUTH_CLIENT_SECRET=sme-microsoft-oauth-client-secret:latest" ;; esac
   # Connect with Facebook on staging (1 Dec 2026; docs/contracts/meta-lead-ads.md): the SEPARATE development app, for the owner's "Stack19" workspace only (the same values as deploy/settings/staging/api.env).
   # The worker fetches and retries leads, so it reads that app's secret (owner's IAM grant) and each business's Page token; it deletes nothing itself (it asks the API: PUBLIC_BASE_URL).
   WORKER_AR_ENV="$WORKER_AR_ENV,META_LEADS_CONNECT=on,META_LEAD_PROVIDER=graph,META_LEADS_APP_ID=1157315907186399,META_CONNECT_TENANTS=63e9ce7f-1343-45c3-b3d4-2c1f59253aae"
@@ -150,7 +171,7 @@ if [ "$what" = "worker" ] || [ "$what" = "all" ]; then
   # the worker has its own image (the API's code plus ffmpeg, job DJ), built here with the same TAG. TELEPHONY_MAX_CALL_S: the worker closes a call that said nothing for the call cap + 60 s (the live bar never lies), so it must know the cap
   RUN_SA="sme-worker-run@$PROJECT_ID.iam.gserviceaccount.com" SCHEDULER_SA="sme-tick@$PROJECT_ID.iam.gserviceaccount.com" SCHEDULER_EMAIL="scheduler@demo.example.test" \
     WORKER_EVERY_MINUTES=1 WORKER_OUTBOX_ADAPTER=whatsapp \
-    WORKER_EXTRA_ENV="RECEIPT_EMAIL=true,PUBLIC_WEB_BASE_URL=${WEB_ORIGIN},BILLING_EMAIL_SENDER=resend,MAIL_FROM=noreply@${MAIL_DOMAIN},MAIL_REPLY_TO=support@${MAIL_DOMAIN},SPEECH_PROVIDER=sarvam,OUTREACH_DIALER=fake,TELEPHONY_MAX_CALL_S=${TELEPHONY_MAX_CALL_S:-300},WHATSAPP_GRAPH_VERSION=v25.0,WHATSAPP_ALLOWED_RECIPIENTS=${WHATSAPP_ALLOWED_RECIPIENTS}${WORKER_AR_ENV}" \
+    WORKER_EXTRA_ENV="RECEIPT_EMAIL=true,PUBLIC_WEB_BASE_URL=${WEB_ORIGIN},BILLING_EMAIL_SENDER=resend,MAIL_FROM=noreply@${MAIL_DOMAIN},MAIL_REPLY_TO=support@${MAIL_DOMAIN},SPEECH_PROVIDER=sarvam,OUTREACH_DIALER=,TELEPHONY_MAX_CALL_S=${TELEPHONY_MAX_CALL_S:-300},WHATSAPP_GRAPH_VERSION=v25.0,WHATSAPP_ALLOWED_RECIPIENTS=${WHATSAPP_ALLOWED_RECIPIENTS}${WORKER_AR_ENV}" \
     WORKER_EXTRA_SECRETS="RESEND_API_KEY=sme-resend-api-key:latest,SARVAM_API_KEY=sme-sarvam-api-key:latest,WHATSAPP_ACCESS_TOKEN=sme-whatsapp-token:latest${WORKER_AR_SECRETS}" \
     ./deploy/cloudrun.sh worker $execute
 fi

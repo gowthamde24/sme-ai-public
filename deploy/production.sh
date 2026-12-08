@@ -118,6 +118,14 @@ export MAIL_FROM="noreply@${PROD_MAIL_DOMAIN}" MAIL_REPLY_TO="support@${PROD_MAI
 export BUILD_SA="sme-build@$PROJECT_ID.iam.gserviceaccount.com"
 export TAG="${TAG:-$short}"
 
+# The connector switches of the WORKER (S0, 7 Dec 2026) are checked HERE, before anything is built or deployed, so a wrong one never leaves half a release. All are OFF unless set (see the worker part below).
+for tool in $(echo "${PROD_WORKER_CRM_OAUTH:-}" | tr ',' ' '); do
+  case "$tool" in zoho | hubspot | pipedrive) ;; *) echo "REFUSED: PROD_WORKER_CRM_OAUTH knows zoho, hubspot and pipedrive (not '$tool')" >&2; exit 2 ;; esac
+done
+if [ "${PROD_WORKER_CRM_PUSH:-0}" != 1 ] && { [ "${PROD_WORKER_CRM_PULL:-0}" = 1 ] || [ -n "${PROD_WORKER_CRM_OAUTH:-}" ]; }; then
+  echo "REFUSED: PROD_WORKER_CRM_PULL and PROD_WORKER_CRM_OAUTH need PROD_WORKER_CRM_PUSH=1" >&2; exit 2
+fi
+
 # THE DECLARED SETTINGS of the API: deploy/settings/production-waitlist/ for the slice, deploy/settings/production/ for the full stack (api.env, api.secrets, api.scale). Nothing else is added to the service.
 if [ "$slice" = waitlist ]; then API_SETTINGS_DIR="deploy/settings/production-waitlist"; else API_SETTINGS_DIR="deploy/settings/production"; fi
 export API_SETTINGS_DIR
@@ -172,6 +180,44 @@ if $do_worker; then
   if [ "$slice" != waitlist ] && [ "${PROD_VOICELINK:-0}" = 1 ]; then
     W_ENV="$W_ENV,TELEPHONY_PROVIDER=voicelink,PLIVO_BALANCE_CHECK=true,PLIVO_BALANCE_CURRENCY=INR,PLIVO_BALANCE_MIN_INR=${PROD_VOICELINK_MIN_INR:-500}"
     W_SECRETS="$W_SECRETS,VOICELINK_USERNAME=sme-voicelink-username:latest,VOICELINK_PASSWORD=sme-voicelink-password:latest"
+  fi
+  # Outbound webhooks (connectors v2, 5 Dec 2026; docs/contracts/webhooks-out.md): OFF unless PROD_WORKER_WEBHOOKS_OUT=1. They send real lead and call data to an address the customer chose, so this is NOT switched on for any release without the owner's explicit yes.
+  # The switch gives the worker WEBHOOKS_OUT plus its workspace secret store (the signing secrets live there): WORKSPACE_SECRETS=gcp and the project. Enabling later is ONE reviewed change: the API's WEBHOOKS_OUT=on in deploy/settings/production/api.env, and this switch on the worker deploy
+  # with ALLOW_FLAG_CHANGE=WEBHOOKS_OUT,WORKSPACE_SECRETS,WORKSPACE_SECRETS_PROJECT (the drift guard stops on any other difference). The worker's service account must also read the sme-ws-* secrets: an IAM step, PRINTED below for the owner's exact OK, never run here.
+  if [ "$slice" != waitlist ] && [ "${PROD_WORKER_WEBHOOKS_OUT:-0}" = 1 ]; then
+    W_ENV="$W_ENV,WEBHOOKS_OUT=on,WORKSPACE_SECRETS=gcp,WORKSPACE_SECRETS_PROJECT=$PROJECT_ID"
+    echo "NEEDS (IAM; the owner's OK for this exact grant): the worker's service account sme-worker-run@$PROJECT_ID.iam.gserviceaccount.com reads and uses only the secrets named sme-ws-* (the same conditional binding as the API's, docs/runbooks/hosting-env-and-secrets.md, WORKSPACE_SECRETS_PROJECT)"
+  fi
+  # Connectors (S0, 7 Dec 2026): sending results (PROD_WORKER_CRM_PUSH=1), bringing leads in (PROD_WORKER_CRM_PULL=1), OUR sign-in apps (PROD_WORKER_CRM_OAUTH=zoho,hubspot,pipedrive), Google Calendar
+  # (PROD_WORKER_GOOGLE_CALENDAR=1) and Google Sheets with our service account (PROD_WORKER_GOOGLE_SHEETS=1). Every one is OFF unless set, one reviewed change per feature (the API's lines go into deploy/settings/production/
+  # in the same change), deployed with PROD_CONFIRM and ALLOW_FLAG_CHANGE naming exactly the new names. A later worker deploy must repeat every switch already on (declare them in worker.env so the drift guard says so).
+  # Only secret NAMES appear here; each secret is made by the owner, and every IAM grant is PRINTED for the owner's exact OK, never run.
+  if [ "$slice" != waitlist ]; then
+    w_store=""; w_read=""
+    if [ "${PROD_WORKER_CRM_PUSH:-0}" = 1 ]; then W_ENV="$W_ENV,CRM_PUSH=on"; w_store=1; fi
+    if [ "${PROD_WORKER_CRM_PULL:-0}" = 1 ]; then W_ENV="$W_ENV,CRM_PULL=on"; fi
+    for tool in $(echo "${PROD_WORKER_CRM_OAUTH:-}" | tr ',' ' '); do
+      upper="$(echo "$tool" | tr '[:lower:]' '[:upper:]')"
+      W_SECRETS="$W_SECRETS,CRM_PUSH_${upper}_CLIENT_ID=sme-$tool-oauth-client-id:latest,CRM_PUSH_${upper}_CLIENT_SECRET=sme-$tool-oauth-client-secret:latest"
+      w_read="$w_read sme-$tool-oauth-client-id sme-$tool-oauth-client-secret"
+    done
+    if [ "${PROD_WORKER_GOOGLE_CALENDAR:-0}" = 1 ]; then
+      W_ENV="$W_ENV,GOOGLE_CALENDAR=on"; w_store=1
+      W_SECRETS="$W_SECRETS,GOOGLE_OAUTH_CLIENT_ID=sme-google-oauth-client-id:latest,GOOGLE_OAUTH_CLIENT_SECRET=sme-google-oauth-client-secret:latest"
+      w_read="$w_read sme-google-oauth-client-id sme-google-oauth-client-secret"
+    fi
+    if [ "${PROD_WORKER_GOOGLE_SHEETS:-0}" = 1 ]; then
+      W_SECRETS="$W_SECRETS,GOOGLE_SHEETS_SERVICE_ACCOUNT_KEY=sme-google-sheets-sa-key:latest"
+      w_read="$w_read sme-google-sheets-sa-key"
+    fi
+    if [ -n "$w_store" ]; then
+      case ",$W_ENV," in *,WORKSPACE_SECRETS=*) ;; *) W_ENV="$W_ENV,WORKSPACE_SECRETS=gcp,WORKSPACE_SECRETS_PROJECT=$PROJECT_ID" ;; esac
+      W_ENV="$W_ENV,PUBLIC_BASE_URL=$API_URL"
+      echo "NEEDS (IAM; the owner's OK for this exact grant): the worker's service account sme-worker-run@$PROJECT_ID.iam.gserviceaccount.com reads and uses only the secrets named sme-ws-* (the same conditional binding as the API's)"
+    fi
+    for s in $w_read; do
+      echo "NEEDS (IAM; the owner's OK for this exact command): gcloud secrets add-iam-policy-binding $s --project $PROJECT_ID --member serviceAccount:sme-worker-run@$PROJECT_ID.iam.gserviceaccount.com --role roles/secretmanager.secretAccessor"
+    done
   fi
   RUN_SA="sme-worker-run@$PROJECT_ID.iam.gserviceaccount.com" SCHEDULER_SA="sme-tick@$PROJECT_ID.iam.gserviceaccount.com" SCHEDULER_EMAIL="${PROD_SCHEDULER_EMAIL:?set PROD_SCHEDULER_EMAIL}" \
     WORKER_EVERY_MINUTES=1 WORKER_OUTBOX_ADAPTER="$OUTBOX_FOR_WORKER" \

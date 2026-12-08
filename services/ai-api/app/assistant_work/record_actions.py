@@ -150,14 +150,14 @@ def check(action: str, args: dict[str, Any], text: str, today: date) -> dict[str
 
 
 def rank(asked: str, rows: list[dict[str, Any]], name_key: str) -> tuple[list[dict[str, Any]], bool]:
-    """The best matches for a name among rows: (the rows that match best, whether one of them is clearly the best). Uses the same sound-based match as calls (Telugu and English spellings)."""
+    """The rows that match a name: (the one meant, True), or (every match, best first, False): ask. The same rule as for a call (app/tasks/names.the_one); consent and archive act at once on this answer."""
     scored = [(name_match.score(asked, str(r.get(name_key) or "")), r) for r in rows]
     scored = [x for x in scored if x[0] > 0]
     if not scored:
         return [], False
-    best = max(s for s, _ in scored)
-    top = [r for s, r in scored if s == best]
-    return top, len(top) == 1
+    rows_ = [r for _, r in sorted(scored, key=lambda x: x[0], reverse=True)]
+    one = name_match.the_one(asked, [str(r.get(name_key) or "") for r in rows_])
+    return ([rows_[one]], True) if one is not None else (rows_, False)
 
 
 DETAIL_SEP = " · "

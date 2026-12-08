@@ -12,7 +12,14 @@ import secrets
 import urllib.parse
 from typing import Any
 
-from app.google_calendar.google import SCOPES, Channel, GoogleError, TokenGrant, event_times
+from app.google_calendar.google import (
+    PRIMARY,
+    SCOPES,
+    Channel,
+    GoogleError,
+    TokenGrant,
+    event_times,
+)
 
 
 class FakeGoogle:
@@ -20,6 +27,11 @@ class FakeGoogle:
         self.email = email
         self.events: dict[str, dict[str, Any]] = {}
         self.foreign_busy: list[tuple[dt.datetime, dt.datetime]] = []   # busy times of events we did NOT write
+        # other calendars the account can reach (connectors v2: the Owner chooses one by its id): their events and foreign busy times; a calendar not in `known_calendars` is not found
+        self.known_calendars: set[str] = set()
+        self.other_events: dict[str, dict[str, dict[str, Any]]] = {}
+        self.other_foreign_busy: dict[str, list[tuple[dt.datetime, dt.datetime]]] = {}
+        self.calendar_calls: list[tuple[str, str]] = []   # (method, calendar) of every calendar-specific call
         self.refresh_tokens: set[str] = set()
         self.revoked: list[str] = []
         self.channels: dict[str, dict[str, Any]] = {}
@@ -63,36 +75,48 @@ class FakeGoogle:
         self.revoked.append(token)
         self.refresh_tokens.discard(token)
 
-    # ---- events of the primary calendar
-    def get_event(self, access: str, event_id: str) -> dict[str, Any] | None:
+    # ---- events of a calendar (the primary one unless a calendar id is given)
+    def _on(self, method: str, calendar: str) -> dict[str, dict[str, Any]]:
+        self.calendar_calls.append((method, calendar))
+        if calendar == PRIMARY:
+            return self.events
+        if calendar not in self.known_calendars:
+            raise GoogleError("not_found", 404)
+        return self.other_events.setdefault(calendar, {})
+
+    def get_event(self, access: str, event_id: str, calendar: str = PRIMARY) -> dict[str, Any] | None:
         self._call("get_event")
-        found = self.events.get(event_id)
+        found = self._on("get_event", calendar).get(event_id)
         return copy.deepcopy(found) if found else None
 
-    def insert_event(self, access: str, event_id: str, body: dict[str, Any]) -> dict[str, Any]:
+    def insert_event(self, access: str, event_id: str, body: dict[str, Any], calendar: str = PRIMARY) -> dict[str, Any]:
         self._call("insert_event")
-        if event_id in self.events:
+        events = self._on("insert_event", calendar)
+        if event_id in events:
             raise GoogleError("conflict", 409)
-        self.events[event_id] = {**copy.deepcopy(body), "id": event_id, "status": body.get("status", "confirmed"), "organizer": {"email": self.email}}
-        return copy.deepcopy(self.events[event_id])
+        events[event_id] = {**copy.deepcopy(body), "id": event_id, "status": body.get("status", "confirmed"), "organizer": {"email": self.email}}
+        return copy.deepcopy(events[event_id])
 
-    def patch_event(self, access: str, event_id: str, body: dict[str, Any]) -> dict[str, Any]:
+    def patch_event(self, access: str, event_id: str, body: dict[str, Any], calendar: str = PRIMARY) -> dict[str, Any]:
         self._call("patch_event")
-        if event_id not in self.events:
+        events = self._on("patch_event", calendar)
+        if event_id not in events:
             raise GoogleError("not_found", 404)
-        self.events[event_id].update(copy.deepcopy(body))
-        return copy.deepcopy(self.events[event_id])
+        events[event_id].update(copy.deepcopy(body))
+        return copy.deepcopy(events[event_id])
 
-    def delete_event(self, access: str, event_id: str) -> None:
+    def delete_event(self, access: str, event_id: str, calendar: str = PRIMARY) -> None:
         self._call("delete_event")
-        if event_id in self.events:
-            self.events[event_id]["status"] = "cancelled"   # Google keeps a deleted event as cancelled
+        events = self._on("delete_event", calendar)
+        if event_id in events:
+            events[event_id]["status"] = "cancelled"   # Google keeps a deleted event as cancelled
 
     # ---- busy times: our own (not cancelled) events plus the foreign ones, merged like Google does
-    def freebusy(self, access: str, time_min: dt.datetime, time_max: dt.datetime) -> list[tuple[dt.datetime, dt.datetime]]:
+    def freebusy(self, access: str, time_min: dt.datetime, time_max: dt.datetime, calendar: str = PRIMARY) -> list[tuple[dt.datetime, dt.datetime]]:
         self._call("freebusy")
-        spans = list(self.foreign_busy)
-        for ev in self.events.values():
+        events = self._on("freebusy", calendar)
+        spans = list(self.foreign_busy if calendar == PRIMARY else self.other_foreign_busy.get(calendar, []))
+        for ev in events.values():
             times = event_times(ev)
             if ev.get("status") != "cancelled" and times:
                 spans.append(times)
@@ -106,8 +130,9 @@ class FakeGoogle:
         return merged
 
     # ---- push channels
-    def watch(self, access: str, channel_id: str, token: str, address: str, ttl_s: int) -> Channel:
+    def watch(self, access: str, channel_id: str, token: str, address: str, ttl_s: int, calendar: str = PRIMARY) -> Channel:
         self._call("watch")
+        self._on("watch", calendar)
         self.watch_ttl_s = ttl_s
         resource = "fake-resource-" + channel_id[:8]
         self.channels[channel_id] = {"token": token, "address": address, "resource_id": resource}

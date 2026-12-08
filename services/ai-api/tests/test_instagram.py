@@ -312,10 +312,10 @@ def test_a_token_that_cannot_be_stored_leaves_the_card_asking_to_connect_again()
     assert world.signed_in() == "connected"
     real = world.store.put
 
-    def refuse(name: str, value: str) -> None:
+    def refuse(name: str, value: str, *, ttl_s: int | None = None) -> None:
         if name.endswith("-conn-instagram"):
             raise SecretStoreError("no")
-        real(name, value)
+        real(name, value, ttl_s=ttl_s)
 
     world.store.put = refuse  # type: ignore[method-assign]
     with pytest.raises(ApiError) as failed:

@@ -22,7 +22,9 @@ select is((select reference ~ '^TQ-[0-9A-F]{8}$' from privacy.contact_requests l
 select is(pg_temp.at('a_owner', 'select public.scheduler_contact_due(10)::text'), 'ERR:42501', 'B1: a member cannot read the worker queue');
 select is(pg_temp.at('anon', 'select public.scheduler_contact_due(10)::text'), 'ERR:42501', 'B2: nor a stranger');
 select is((select jsonb_array_length(pg_temp.at('outsider', 'select public.scheduler_contact_due(10)::text')::jsonb)), 3, 'B3: the worker sees three waiting');
-select is(pg_temp.at('outsider', 'select (public.scheduler_contact_due(10) -> 0) ? ''name''') , 'false', 'B4: the worker queue holds no personal detail');
+-- owner decision 7 Dec 2026: the e-mail to our own inbox carries the person, so the worker's queue does too (still only the worker)
+select is(pg_temp.at('outsider', 'select (select string_agg(k, '','' order by k) from jsonb_object_keys(public.scheduler_contact_due(10) -> 0) k)'),
+  'business_kind,call_ok,created_at,email,good_time,id,name,phone,reference,sells', 'B4: the worker queue holds exactly what the e-mail says, nothing more (no versions, no marks)');
 select is(pg_temp.at('a_owner', format($q$select public.scheduler_contact_mark(%L)::text$q$, (select id from privacy.contact_requests limit 1))), 'ERR:42501', 'B5: a member cannot mark');
 select pg_temp.at('outsider', format($q$select public.scheduler_contact_mark(%L)::text$q$, (select id from privacy.contact_requests order by created_at limit 1)));
 select is((select count(*) from privacy.contact_requests where notified_at is not null), 1::bigint, 'B6: one marked');
@@ -42,5 +44,13 @@ select is(pg_temp.at('anon', $q$select (public.contact_submit('Yes Please', '+91
 select is((select call_ok from privacy.contact_requests where phone = '+919800000004'), true, 'T3: and kept with the message');
 select pg_temp.at('anon', $q$select (public.contact_submit('Mail Only', null, 'only@example.com', null, null, null, '2026-11', '2026-11', true))::text$q$);
 select is((select call_ok from privacy.contact_requests where email = 'only@example.com'), false, 'T4: with no phone number there is nothing to agree to');
+-- the daily purge removes a message after 12 months even when nobody new writes; a younger one stays (7 Dec 2026)
+update privacy.contact_requests set created_at = now() - interval '12 months 1 day' where reference = (select reference from privacy.contact_requests order by created_at limit 1);
+create temp table pg_temp_before as select count(*)::int n from privacy.contact_requests;
+select ok((pg_temp.at('outsider', 'select (public.privacy_worker_purge_logs() ->> ''contact_requests'')'))::int >= 1, 'C1: the daily purge says what it removed');
+select is((select count(*)::int from privacy.contact_requests where created_at < now() - interval '12 months'), 0, 'C2: nothing older than 12 months is left');
+select ok((select count(*) from privacy.contact_requests) >= 1, 'C3: the younger ones stay');
+select is(pg_temp.at('a_owner', 'select public.privacy_worker_purge_logs()::text'), 'ERR:42501', 'C4: still the worker only');
+
 select * from finish();
 rollback;

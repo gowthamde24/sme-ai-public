@@ -40,7 +40,7 @@ from app.agents.errors import (
     ValueRefused,
 )
 from app.assistant import resolver
-from app.assistant.db import AssistantDb, MessageConflict
+from app.assistant.db import AssistantDb, MessageConflict, bound
 from app.assistant.language import COULD_NOT_ANSWER, Language, detect_owner_language
 from app.assistant.models import ActionRefOut, ConversationOut, MessageIn, MessageOut
 from app.assistant.notes import address_as, owner_notes
@@ -190,7 +190,7 @@ def start_message(
     conversation_id = body.conversation_id or uuid.uuid4()
     run_id = uuid.uuid4()
     language = detect_owner_language(body.text)
-    db: AssistantDb = agents.assistant_db(token, run_id)
+    db: AssistantDb = bound(agents.assistant_db(token, run_id), ctx.tenant.id)
     try:
         began = db.begin_message(
             tenant_id=tenant,
@@ -226,7 +226,7 @@ def start_message(
                 "message_unanswered",
                 "That message was not answered. Send it again as a new message.",
             )
-        db2: AssistantDb = agents.assistant_db(token, uuid.uuid4())
+        db2: AssistantDb = bound(agents.assistant_db(token, uuid.uuid4()), ctx.tenant.id)
         try:
             sources, drafts = resolver.resolve(db2, reply["sources"], reply["drafts"])
         finally:
@@ -372,7 +372,7 @@ def get_conversation(conversation_id: str, ctx: SalesPlus, runtime: RuntimeDep) 
         parsed = uuid.UUID(conversation_id)
     except ValueError:
         raise not_found() from None
-    db: AssistantDb = agents.assistant_db(ctx.principal.token, uuid.uuid4())
+    db: AssistantDb = bound(agents.assistant_db(ctx.principal.token, uuid.uuid4()), ctx.tenant.id)
     try:
         try:
             row = db.conversation(parsed)

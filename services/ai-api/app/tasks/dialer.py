@@ -75,11 +75,31 @@ def _answer(question: dict[str, Any], language: str, h: int, positive: bool) -> 
     return "details given on the call (simulated)", "…"
 
 
+def may_ring(dialer: object, phone: str) -> bool:
+    """Can this dialer reach this number at all? A dialer that does not say can."""
+    check = getattr(dialer, "may_ring", None)
+    return True if check is None else bool(check(phone))
+
+
+class NoDialer:
+    """Where real calling is set up (or in production) and this call has no real dialer: nothing is dialled and nothing is made up (8 Dec 2026: the pretend dialer answered for a number that could not be rung)."""
+
+    name: str = "none"
+    pretend = False
+
+    def may_ring(self, phone: str) -> bool:
+        return False
+
+    def call(self, **_kwargs: Any) -> CallResult:
+        return CallResult("failed", None, {}, [], 0, simulated=False)
+
+
 @dataclass
 class FakeDialer:
     """Deterministic: the same seed (task and contact) gives the same call. No network, no sound."""
 
     name: str = "fake"
+    pretend = True   # a whole setup with no real calling (a developer's machine, tests): said so wherever a result is shown
     calls: list[str] = field(default_factory=list)
 
     def call(self, *, business: str, language: str, questions: list[dict[str, Any]], template: str, seed: str, phone: str = "", token: str = "", tenant_id: uuid.UUID | None = None, goal: str = "", person_name: str = "", task_id: uuid.UUID | None = None) -> CallResult:

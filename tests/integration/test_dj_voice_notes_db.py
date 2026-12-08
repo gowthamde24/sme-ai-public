@@ -13,7 +13,7 @@ from typing import Any
 
 import operator_sql
 import pytest
-from conftest import TEST_SUPPRESSION_KEY, bearer
+from conftest import TEST_SUPPRESSION_KEY, bearer, real_exit_check
 from fastapi.testclient import TestClient
 from pydantic import SecretStr
 from test_cv_voice_reports import BASE, pin
@@ -74,7 +74,7 @@ def scene(stack: Any, eval_world: Any, signup: Any) -> Iterator[Any]:
 def make_worker(sched: Any) -> tuple[Worker, Any]:
     worker, adapter = sched.worker()
     repo = sched.repo()
-    return Worker(repo, adapter, sched.session(), interval_seconds=60, voice=VoiceNotes(repo, Scene.tts)), adapter
+    return Worker(repo, adapter, sched.session(), interval_seconds=60, voice=VoiceNotes(repo, Scene.tts), do_not_contact=real_exit_check(sched.stack)), adapter
 
 
 def forget_voices() -> None:

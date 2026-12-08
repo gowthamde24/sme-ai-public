@@ -87,6 +87,10 @@ class PlivoTaskDialer:
             log.warning("plivo_task tone lookup failed %s", exc.__class__.__name__)
             return "friendly"
 
+    def may_ring(self, phone: str) -> bool:
+        check = getattr(self._outbound, "may_ring", None)
+        return True if check is None else bool(check(phone))
+
     def call(self, *, business: str, language: str, questions: list[dict[str, Any]], template: str, seed: str, phone: str = "", token: str = "", tenant_id: uuid.UUID | None = None, goal: str = "", person_name: str = "", task_id: uuid.UUID | None = None) -> CallResult:
         if not phone or not token or tenant_id is None:
             return _failed()

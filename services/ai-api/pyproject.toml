@@ -83,6 +83,9 @@ select = ["E", "F", "I", "B", "UP", "S"]
 "app/connectors/*" = ["E501"]
 "app/browser_voice/*" = ["E501"]
 "app/autoreply/*" = ["E501"]
+# 7 Dec: the workspace-scope check and its tests carry the reasons on one line each
+"app/auth/workspace_ids.py" = ["E501"]
+"tests/test_workspace_*.py" = ["E501"]
 "tests/test_bz_*.py" = ["E501"]
 # job EA: the conversational assistant (word lists in four languages are long lines)
 "app/turns/*" = ["E501"]

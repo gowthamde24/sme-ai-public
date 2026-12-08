@@ -1,6 +1,6 @@
 """Builds the Google Calendar service (API) and sync pass (worker) from settings. Anything missing: None, and the feature answers not_configured; the rest of the app is unaffected.
 
-Needs: the OAuth client (GOOGLE_OAUTH_CLIENT_ID, GOOGLE_OAUTH_CLIENT_SECRET) or, in development only, GOOGLE_CALENDAR_FAKE=true; WORKSPACE_SECRETS=gcp (or fake) for the token; the scheduler account
+Needs: GOOGLE_CALENDAR=on AND the OAuth client (GOOGLE_OAUTH_CLIENT_ID, GOOGLE_OAUTH_CLIENT_SECRET) or, in development only, GOOGLE_CALENDAR_FAKE=true; WORKSPACE_SECRETS=gcp (or fake) for the token; the scheduler account
 (SCHEDULER_EMAIL / SCHEDULER_PASSWORD) for the public doors and the worker; PUBLIC_BASE_URL (the callback and the push address); the web's address (PUBLIC_WEB_BASE_URL, else the first API_CORS_ORIGINS)."""
 
 # ruff: noqa: E501
@@ -29,7 +29,7 @@ FAKE_CLIENT_SECRET = b"fake-google-client-secret-for-local-development"   # the 
 def _google(settings: Settings) -> tuple[GoogleApi, bytes] | None:
     cid = settings.google_oauth_client_id.get_secret_value().strip() if settings.google_oauth_client_id else ""
     secret = settings.google_oauth_client_secret.get_secret_value().strip() if settings.google_oauth_client_secret else ""
-    if cid and secret:
+    if cid and secret and settings.google_calendar == "on":   # the client's presence alone switches nothing on
         return HttpGoogle(cid, secret), secret.encode("utf-8")
     if settings.google_calendar_fake and settings.is_development:
         return FakeGoogle(), FAKE_CLIENT_SECRET

@@ -6,6 +6,7 @@ puts the other side's words in its answer."""
 from __future__ import annotations
 
 from dataclasses import dataclass, field
+from datetime import datetime
 from typing import Any, Literal
 
 from app.crm_push.fields import NOTE, OUR_FIELDS, Record
@@ -78,10 +79,38 @@ class Spec:
     verify: tuple[str, ...] = ()                       # what needs a real account (shown to the owner as plain words in the contract, not in the app)
     needs_setup: str = ""                              # non-empty: the connect screen says "Needs setup by us" (OAuth client not registered yet); the words say why
     setup_steps: tuple[str, ...] = ()                  # what the business does in the other tool before pasting (plain words)
+    shared_credentials: tuple[Setting, ...] = ()       # a SECOND way to connect that needs a key of OURS (a service account the shop shares its sheet with); drawn only when shared_address() is not None
+    shared_steps: tuple[str, ...] = ()
+
+
+@dataclass(frozen=True)
+class PullRow:
+    """One lead as the other tool holds it: its id there, who it is, and when it was made there. No consent, no proof of enquiry: nothing here says the person asked us for anything."""
+
+    ext_id: str
+    name: str
+    phone: str | None
+    email: str | None
+    created_at: str   # ISO 8601
+
+
+@dataclass(frozen=True)
+class PullPage:
+    rows: tuple[PullRow, ...]   # oldest first
+    more: bool = False          # a full page: read again from the newest created time
 
 
 class Adapter:
     spec: Spec
+    can_pull: bool = False   # bringing new leads in FROM the tool (the other direction): only the adapters that implement `pull` say yes
+
+    def tidy_settings(self, config: dict[str, str]) -> dict[str, str]:
+        """The plain settings as the business typed them, made right before they are checked: a pasted web address becomes the part we need (a company name, a host, an id). Default: as typed."""
+        return config
+
+    def shared_address(self) -> str | None:
+        """The address the shop shares its file with (the second way), or None when we have no key: that way is then not offered and a save with it is refused."""
+        return None
 
     def check(self, creds: dict[str, str], config: dict[str, str]) -> str | None:
         """None when the settings are well formed, else a closed word ('config'). Cheap, no network."""
@@ -92,6 +121,10 @@ class Adapter:
 
     def push(self, http: Http, creds: dict[str, str], config: dict[str, str], mapping: dict[str, str], rec: Record) -> Outcome:
         raise NotImplementedError
+
+    def pull(self, http: Http, creds: dict[str, str], config: dict[str, str], since: datetime) -> PullPage | Outcome:
+        """The leads made in the tool AFTER `since` (strictly later), oldest first, at most 200 a page. An Outcome (a closed failure word) when it could not be read."""
+        return Outcome(False, "config")
 
 
 def default_note_mapping(contact: dict[str, str]) -> dict[str, str]:

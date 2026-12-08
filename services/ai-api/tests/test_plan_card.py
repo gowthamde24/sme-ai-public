@@ -6,6 +6,7 @@ and a big plan (more than 50 people) that reaches only people with consent, list
 from __future__ import annotations
 
 import uuid
+from dataclasses import replace
 from typing import Any
 
 from app.agents import register
@@ -75,7 +76,7 @@ class _Source:
         return self._people[:limit]
 
     def by_name(self, name: str, limit: int) -> list[Person]:
-        return self._people[:1]
+        return [replace(p, name=name) for p in self._people[:1]]   # a contact really called that (a name acts only on a match, 8 Dec 2026)
 
     def by_phone_tails(self, tails: list[str]) -> list[Person]:
         return []

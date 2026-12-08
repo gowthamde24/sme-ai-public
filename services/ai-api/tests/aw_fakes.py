@@ -62,8 +62,11 @@ class FakeWorkStore:
         return {"file_id": str(file_id), "size_bytes": len(data), "expires_at": f["expires_at"]}
 
     def phones_known(self, token: str, tenant_id: uuid.UUID, phones: list[str]) -> list[dict[str, Any]]:
-        known = getattr(self, "known_phones", {})
-        return [{"phone": p[-10:], "lead_id": known[p[-10:]]["lead_id"], "name": known[p[-10:]]["name"]} for p in phones if p[-10:] in known]
+        from app.suppression.keys import normalise_phone
+
+        known = getattr(self, "known_phones", {})   # keyed by the comparison form, as the database answers (app.phone_norm)
+        keys = [(normalise_phone(p) or "") for p in phones]
+        return [{"phone": k, "lead_id": known[k]["lead_id"], "name": known[k]["name"]} for k in keys if k in known]
 
     def file_drop(self, token: str, tenant_id: uuid.UUID, file_id: uuid.UUID) -> bool:
         self.calls.append("file_drop")

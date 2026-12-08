@@ -33,3 +33,5 @@ GOOGLE_OAUTH_CLIENT_SECRET=sme-google-oauth-client-secret
 ```
 
 then `ALLOW_FLAG_CHANGE=GOOGLE_OAUTH_CLIENT_ID,GOOGLE_OAUTH_CLIENT_SECRET ./deploy/staging.sh deploy api`, and the worker with `WORKER_GOOGLE_CALENDAR=1 ./deploy/staging.sh deploy worker`. `WORKSPACE_SECRETS=gcp`, `SCHEDULER_EMAIL`, `SCHEDULER_PASSWORD`, `PUBLIC_BASE_URL` and `API_CORS_ORIGINS` (the web address the callback returns to) are already declared.
+
+**Connector flags on the worker (5 Dec 2026).** The worker delivers results and pulls leads, so a connector switched on in `api.env` also needs its flag on the worker: `WORKER_CRM_PUSH=1` (CRM_PUSH), `WORKER_INDIAMART_PULL=1` (INDIAMART_PULL), `WORKER_WEBHOOKS_OUT=1` (WEBHOOKS_OUT), `WORKER_CALENDAR_IN=1` (CALENDAR_IN), e.g. `WORKER_CRM_PUSH=1 ALLOW_FLAG_CHANGE=CRM_PUSH ./deploy/staging.sh deploy worker`. Each is off unless its switch is 1; the workspace-secrets lines are added for the worker already.

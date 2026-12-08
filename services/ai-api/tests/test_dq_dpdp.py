@@ -541,3 +541,14 @@ def test_with_turnstile_the_forms_and_the_verify_route_each_check_their_own_toke
     plain = build_dpdp(Settings(captcha_provider="fake"), "http://rest.invalid", "anon")
     assert isinstance(plain.captcha, FakeCaptcha) and plain.checker is plain.captcha
 
+
+@pytest.mark.parametrize("counts", [
+    {"audit_events": 0, "public_grievances": 0, "waitlist": 0, "contact_requests": 2},   # the database after 20261231997879
+    {"audit_events": 1, "public_grievances": 0, "waitlist": 0},   # before it
+])
+def test_the_purge_takes_the_contact_count_and_the_older_answer_without_it(counts: dict[str, int], caplog: pytest.LogCaptureFixture) -> None:
+    repo = FakeDpdpRepository()
+    repo.purge_logs = lambda token: dict(counts)   # type: ignore[method-assign]
+    with caplog.at_level(logging.INFO):
+        DpdpJobs(None, None, repo).run("tok")
+    assert f"contact_requests={counts.get('contact_requests')}" in caplog.text and "dpdp jobs crashed" not in caplog.text

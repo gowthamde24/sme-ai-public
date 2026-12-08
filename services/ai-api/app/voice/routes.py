@@ -29,6 +29,7 @@ from fastapi.responses import StreamingResponse
 
 from app.agent_runs import pause
 from app.agents.errors import AgentDbError
+from app.assistant.db import bound
 from app.assistant.models import MessageIn
 from app.assistant.routes import SSE_HEADERS, start_message
 from app.auth.deps import Runtime, TenantContext, get_runtime, require_tenant_role
@@ -89,7 +90,7 @@ def _stored_transcript(
     agents = runtime.agents
     if agents is None or agents.assistant_db is None:
         return None
-    db = agents.assistant_db(token, uuid.uuid4())
+    db = bound(agents.assistant_db(token, uuid.uuid4()), tenant)
     try:
         return db.user_message_text(message_id, tenant)
     except AgentDbError:

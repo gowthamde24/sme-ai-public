@@ -144,3 +144,41 @@ def test_the_category_role_is_taken_and_the_flag_off_hides_the_starters() -> Non
     assert client.put(f"{URL}/{LIST}/columns", json=body, headers=auth("a_owner")).status_code == 200
     off, _ = make_client()
     assert off.post(f"{URL}/starters", headers=auth("a_owner")).status_code == 404
+
+
+class _Business:
+    def __init__(self, modules: list[str] | None) -> None:
+        self.modules, self.asked = modules, 0
+
+    def workspace_pack(self, token: str, tenant_id: uuid.UUID) -> dict[str, Any]:
+        self.asked += 1
+        if self.modules is None:
+            raise RuntimeError("not readable")
+        return {"pack_id": "x", "modules": self.modules}
+
+
+def _with_catalogue(builtin: bool = True) -> FakeLists:
+    repo = FakeLists()
+    mine = {"id": LIST, "name": "My own list", "columns": []}
+    shown = {"id": ROW, "name": "Sarees (catalogue)", "builtin": "catalogue", "columns": []}
+    repo.lists = lambda token, tenant_id: {"lists": [mine, shown] if builtin else [mine]}  # type: ignore[method-assign]
+    return repo
+
+
+@pytest.mark.parametrize(("modules", "name"), [
+    (["catalogue", "materials"], "Materials (catalogue)"),
+    (["catalogue"], "Sarees (catalogue)"),
+    ([], "Sarees (catalogue)"),
+    (None, "Sarees (catalogue)"),   # the business type cannot be read: unchanged, and the lists still come
+])
+def test_the_built_in_catalogue_is_named_for_what_the_business_sells(modules: list[str] | None, name: str) -> None:
+    client, _ = make_client(sell_lists=_with_catalogue(), packs=_Business(modules))
+    got = client.get(URL, headers=auth("a_viewer"))
+    assert got.status_code == 200, got.text
+    assert [x["name"] for x in got.json()["lists"]] == ["My own list", name]
+
+
+def test_without_a_built_in_catalogue_the_business_type_is_not_asked() -> None:
+    business = _Business(["materials"])
+    client, _ = make_client(sell_lists=_with_catalogue(builtin=False), packs=business)
+    assert client.get(URL, headers=auth("a_owner")).status_code == 200 and business.asked == 0

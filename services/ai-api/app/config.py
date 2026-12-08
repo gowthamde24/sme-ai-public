@@ -273,6 +273,7 @@ class Settings(BaseSettings):
     meta_leads_config_id: str | None = None
     meta_leads_verify_token: SecretStr | None = None
     google_sheets_service_account_email: str | None = None  # shown to share a private sheet with
+    google_sheets_service_account_key: SecretStr | None = None   # key file (JSON), a secret
     calls_provider: str = "off"  # off | fake | exotel
     exotel_sid: str | None = None
     exotel_api_key: str | None = None
@@ -453,6 +454,7 @@ class Settings(BaseSettings):
     browser_voice_verify_barge_in: bool = True
     # options beside each voice and the sample-of-a-call preview (voice-options-preview.md)
     voice_options: bool = False
+    usage_overview: Literal["off", "on"] = "off"   # GET usage/overview
     # minutes between reads of a linked Google Sheet (owner, 2 Dec 2026: 15 was too late);
     # a link whose last read failed waits four times as long
     sheet_sync_every_min: int = Field(default=5, ge=2, le=60)
@@ -523,7 +525,14 @@ class Settings(BaseSettings):
     # browser back (default: the first API_CORS_ORIGINS entry).
     google_oauth_client_id: SecretStr | None = None
     google_oauth_client_secret: SecretStr | None = None
+    # GOOGLE_CALENDAR: the Google client alone never switches the calendar on (S0, 7 Dec 2026)
+    google_calendar: Literal["off", "on"] = "off"
     google_calendar_fake: bool = False
+    # Google Contacts import (connectors v2, app/google_contacts): ONE read of the person's own
+    # contacts (contacts.readonly, no refresh token, revoked at once), handed to the Files import.
+    # Off by default; needs the same OAuth client as Google Calendar, WORKSPACE_SECRETS,
+    # PUBLIC_BASE_URL (https) and the web address.
+    google_contacts_import: Literal["off", "on"] = "off"
     public_web_base_url: str | None = None
     telephony_max_concurrent: int = 2
     # the longest an inbound call may run, in seconds (never above 300);
@@ -536,10 +545,18 @@ class Settings(BaseSettings):
     # The developer API (ADR 0121; docs/contracts/developer-api.md): off (default) |
     # test (test-mode keys and the sandbox; no live keys exist)
     developer_api: Literal["off", "test"] = "off"
+    # Live developer keys (sk_live_; docs/developer/sandbox-and-live.md): off (default; every live
+    # key answers 422 live_not_available and creating one is refused: the kill switch, next to the
+    # database switch `developer_live`) | on. Staging only until the owner's gate; production off.
+    developer_live: Literal["off", "on"] = "off"
     # Outbound webhooks (docs/contracts/webhooks-out.md): off (default; the routes answer 404 and
     # the worker sends nothing: the kill switch) | on. Needs WORKSPACE_SECRETS (the signing
     # secrets live in Secret Manager). Production stays off until the owner's gate.
     webhooks_out: Literal["off", "on"] = "off"
+    # "Have us set it up" (a shop asks our team to connect a tool for it;
+    # docs/contracts/support-requests.md): off (default; the routes answer 404) | on.
+    # Nothing is sent: it makes a ticket in the admin queue.
+    support_requests: Literal["off", "on"] = "off"
     # The worker pulls IndiaMART leads by itself for every business that saved its OWN key
     # (app/lead_sources/indiamart_pull.py). Off by default: nothing is asked of IndiaMART and
     # nothing is read from Secret Manager.
@@ -557,6 +574,15 @@ class Settings(BaseSettings):
     crm_push_zoho_client_secret: SecretStr | None = None
     crm_push_salesforce_client_id: str | None = None
     crm_push_salesforce_client_secret: SecretStr | None = None
+    # "Also bring new leads from my CRM" (the lead pull, docs/contracts/crm-push.md): off | on.
+    # Needs CRM_PUSH. Staging first.
+    crm_pull: Literal["off", "on"] = "off"
+    # HubSpot and Pipedrive 'sign in and allow' (the apps Stack19 registered): the client id and
+    # secret of each; without them the key way is the only way
+    crm_push_hubspot_client_id: str | None = None
+    crm_push_hubspot_client_secret: SecretStr | None = None
+    crm_push_pipedrive_client_id: str | None = None
+    crm_push_pipedrive_client_secret: SecretStr | None = None
     # Jobs (jobs contract 1.0, 1.1): off (default) | on. Off: every /jobs route is a 404.
     # JOBS_GET_PAID: off (default) hides the "get paid" job templates (Get paid ships in v1.1).
     jobs: Literal["off", "on"] = "off"

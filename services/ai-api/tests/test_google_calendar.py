@@ -470,12 +470,12 @@ def test_the_wiring_stays_off_without_the_client_and_needs_every_part() -> None:
 
     assert build_google_calendar(Settings(_env_file=None), "http://rest", "http://sb", "anon") is None  # type: ignore[call-arg]
     assert build_google_calendar_sync(Settings(_env_file=None), "http://rest", "anon") is None  # type: ignore[call-arg]
-    full = {"google_oauth_client_id": "fake-client-id", "google_oauth_client_secret": "fake-client-secret", "workspace_secrets": "fake", "scheduler_email": "s@example.test",
+    full = {"google_calendar": "on", "google_oauth_client_id": "fake-client-id", "google_oauth_client_secret": "fake-client-secret", "workspace_secrets": "fake", "scheduler_email": "s@example.test",
             "scheduler_password": "fake-password", "public_base_url": "https://api.example.test", "api_cors_origins": "https://web.example.test"}
     svc = build_google_calendar(Settings(_env_file=None, **full), "http://rest", "http://sb", "anon")  # type: ignore[call-arg, arg-type]
     assert svc is not None and svc.redirect_uri == "https://api.example.test/v1/integrations/google-calendar/callback"
     assert svc.back(TENANT, "connected").startswith("https://web.example.test/app/tenants/")
-    for drop in ("google_oauth_client_secret", "workspace_secrets", "scheduler_password", "public_base_url"):
+    for drop in ("google_calendar", "google_oauth_client_secret", "workspace_secrets", "scheduler_password", "public_base_url"):
         assert build_google_calendar(Settings(_env_file=None, **{k: v for k, v in full.items() if k != drop}), "http://rest", "http://sb", "anon") is None, drop  # type: ignore[call-arg, arg-type]
     assert build_google_calendar_sync(Settings(_env_file=None, **full), "http://rest", "anon") is not None  # type: ignore[call-arg, arg-type]
     no_client = {k: v for k, v in full.items() if not k.startswith("google")}
@@ -533,3 +533,31 @@ def test_the_owner_script_refuses_without_the_flag_and_never_prints_a_value(monk
     assert [a[2] for a, _ in created] == ["sme-google-oauth-client-id", "sme-google-oauth-client-secret"]
     assert all("fake-SECRET" not in " ".join(a) for a, _ in calls), "a value never goes on the command line"
     assert created[1][1] == "fake-SECRET_value-0123456789", "it goes on stdin"
+
+
+def test_test_it_reads_one_hour_of_busy_times_and_says_ok(w: World) -> None:
+    w.connect()
+    r = w.call("POST", T + "/test", "a_owner")
+    assert r.status_code == 200 and r.json() == {"ok": True, "reason": None}
+    assert w.google.calls.count("freebusy") >= 1
+    assert w.call("POST", T + "/test", "a_admin").status_code == 200
+    assert w.call("POST", T + "/test", "a_viewer").status_code == 403
+
+
+def test_test_it_says_a_closed_reason_when_google_refuses_or_is_slow(w: World) -> None:
+    from app.google_calendar.google import GoogleError
+
+    w.connect()
+    w.google.fail["freebusy"] = GoogleError("revoked", 400)
+    assert w.call("POST", T + "/test", "a_owner").json() == {"ok": False, "reason": "signin_again"}
+    w.google.fail["freebusy"] = GoogleError("unavailable", 503)
+    assert w.call("POST", T + "/test", "a_owner").json() == {"ok": False, "reason": "slow"}
+    w.google.fail["access_token"] = GoogleError("revoked", 400)
+    assert w.call("POST", T + "/test", "a_owner").json() == {"ok": False, "reason": "signin_again"}
+
+
+def test_test_it_is_not_connected_before_connecting_and_limited_to_six_a_minute(w: World) -> None:
+    assert w.call("POST", T + "/test", "a_owner").status_code == 409
+    w.connect()
+    codes = [w.call("POST", T + "/test", "a_owner").status_code for _ in range(8)]
+    assert codes[:5].count(200) >= 4 and 429 in codes[5:]

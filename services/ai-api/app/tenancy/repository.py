@@ -81,6 +81,10 @@ class TenantRepository(Protocol):
         self, token: str, user_id: uuid.UUID, tenant_id: uuid.UUID
     ) -> MembershipOut | None: ...
 
+    def ids_outside_workspace(
+        self, token: str, tenant_id: uuid.UUID, ids: list[uuid.UUID]
+    ) -> bool: ...
+
     def create_tenant(self, token: str, name: str, slug: str) -> TenantOut: ...
 
     def get_plan(self, token: str, tenant_id: uuid.UUID) -> TenantPlanOut: ...
@@ -194,6 +198,17 @@ class PostgrestTenantRepository:
                 MembershipOut(tenant=TenantOut(**row["tenants"]), role=row["role"]) for row in rows
             ],
         )
+
+    def ids_outside_workspace(
+        self, token: str, tenant_id: uuid.UUID, ids: list[uuid.UUID]
+    ) -> bool:
+        """TRUE when one of these ids is a record of another workspace of the caller (migration
+        20261231997877). Anything but a clear boolean is an error: the request is refused."""
+        body = {"p_tenant_id": str(tenant_id), "p_ids": [str(i) for i in ids]}
+        answer = self._request("POST", "/rpc/ids_outside_workspace", token, json=body)
+        if not isinstance(answer, bool):
+            raise UpstreamError("workspace check: unexpected answer")
+        return answer
 
     def get_membership(
         self, token: str, user_id: uuid.UUID, tenant_id: uuid.UUID

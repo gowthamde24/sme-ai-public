@@ -66,6 +66,8 @@ class FakeRepository:
     tenants: dict[uuid.UUID, TenantOut] = field(default_factory=dict)
     tokens_seen: list[str] = field(default_factory=list)
     membership_lookups: list[tuple[uuid.UUID, uuid.UUID]] = field(default_factory=list)
+    record_owner: dict[uuid.UUID, uuid.UUID] = field(default_factory=dict)
+    workspace_checks: list[tuple[uuid.UUID, list[uuid.UUID]]] = field(default_factory=list)
     raise_on_next: RepositoryError | None = None
     created: dict[str, tuple[uuid.UUID, TenantOut]] = field(default_factory=dict)
     plans: dict[uuid.UUID, TenantPlanOut] = field(default_factory=dict)
@@ -99,6 +101,16 @@ class FakeRepository:
         self._maybe_raise()
         role = self.memberships.get((user_id, tenant_id))
         return MembershipOut(tenant=self.tenants[tenant_id], role=role) if role else None
+
+    def ids_outside_workspace(
+        self, token: str, tenant_id: uuid.UUID, ids: list[uuid.UUID]
+    ) -> bool:
+        """The database function, as far as the fake knows records (`record_owner`)."""
+        self.workspace_checks.append((tenant_id, list(ids)))
+        self._maybe_raise()
+        user = self._sub(token)
+        mine = {t for (u, t) in self.memberships if u == user}
+        return any(self.record_owner.get(i) in mine - {tenant_id} for i in ids)
 
     def create_tenant(self, token: str, name: str, slug: str) -> TenantOut:
         self.tokens_seen.append(token)
@@ -301,6 +313,7 @@ def make_client(
     developer_api: Any = None,
     webhooks_out: Any = None,
     crm_push: Any = None,
+    support_requests: Any = None,
     jobs: Any = None,
     phone_inbound: Any = None,
     rate_limit: bool = False,
@@ -387,6 +400,7 @@ def make_client(
             developer_api=developer_api,
             webhooks_out=webhooks_out,
             crm_push=crm_push,
+            support_requests=support_requests,
             jobs=jobs,
             phone_inbound=phone_inbound,
             tasks=tasks,
@@ -817,6 +831,9 @@ class FakeLeadsRepository:
     queue_calls: list[dict[str, Any]] = field(default_factory=list)
     label_list_viewers: list[uuid.UUID] = field(default_factory=list)
     scoring_evidence: dict[uuid.UUID, list[dict[str, Any]]] = field(default_factory=dict)
+    # the people each real import created (for the undo)
+    created_by_batch: dict[uuid.UUID, int] = field(default_factory=dict)
+    undone_batches: set[uuid.UUID] = field(default_factory=set)
     raise_on_next: Exception | None = None
 
     def _maybe_raise(self) -> None:
@@ -932,6 +949,8 @@ class FakeLeadsRepository:
             contacts_created=contacts_num,
             claims_created=0,
         )
+        if not dry_run:
+            self.created_by_batch[batch_id] = contacts_num
         return ImportBatchReport(
             batch_id=batch_id if not dry_run else None,
             replayed=False,
@@ -939,6 +958,19 @@ class FakeLeadsRepository:
             counts=counts,
             rows=outcomes,
         )
+
+    def import_batches_undo(
+        self, token: str, tenant_id: uuid.UUID, batch_ids: list[uuid.UUID]
+    ) -> dict[str, Any]:
+        """public.import_batches_undo: a batch's people are archived once; then 'already undone'."""
+        self.tokens_seen.append(token)
+        self.calls.append("import_batches_undo")
+        self._maybe_raise()
+        made = self.created_by_batch
+        fresh = sum(made.get(b, 0) for b in batch_ids if b not in self.undone_batches)
+        again = sum(made.get(b, 0) for b in batch_ids if b in self.undone_batches)
+        self.undone_batches.update(batch_ids)
+        return {"archived": fresh, "kept": 0, "already_undone": again}
 
     def make_label(
         self,

@@ -82,10 +82,10 @@ def test_a_task_is_planned_reviewed_approved_once_run_and_reported(client: Any, 
     assert approved.status_code == 200, approved.text
     conforms(approved.json(), "TaskOut")
 
-    # the run followed the approval: two people done, one excluded, messages in the outbox as the assistant's followups
+    # the run followed the approval: two people done, one excluded; the calls were pretend, so nothing was written to anybody
     state = client.get(f"{base}/{task_id}", headers=bearer(a.users["viewer"])).json()
     assert state["status"] == "done" and state["progress"]["done"] == 2 and state["progress"]["excluded"] == 1 and state["spent_paise"] > 0
-    assert operator_sql.sql(f"select count(*) from public.outbox_messages where tenant_id = '{a.id}' and source = 'assistant' and category = 'followup' and lead_id in ('{who[0]['lead_id']}', '{who[1]['lead_id']}')") == "2"
+    assert operator_sql.sql(f"select count(*) from public.outbox_messages where tenant_id = '{a.id}' and source = 'assistant' and category = 'followup' and lead_id in ('{who[0]['lead_id']}', '{who[1]['lead_id']}')") == "0", "a pretend call leads to no message (8 Dec 2026)"
     assert operator_sql.sql(f"select count(*) from public.outbox_messages where tenant_id = '{a.id}' and lead_id = '{who[2]['lead_id']}' and source = 'assistant'") == "0", "an excluded person is never written to"
 
     report = client.get(f"{base}/{task_id}/report", headers=bearer(a.users["viewer"]))

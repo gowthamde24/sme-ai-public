@@ -2,6 +2,8 @@
 
 Appointment booking slice 4 (`docs-private/plans/appointment-booking.md`). Built by C1 behind a **fake Google**: until the owner creates the OAuth client, staging answers `configured: false` and every other route `409 not_configured`. The code: `services/ai-api/app/google_calendar/`, migration `20261231800000_google_calendar.sql`, pgTAP 206, `tests/test_google_calendar.py`.
 
+**Switch (7 Dec 2026):** the feature needs `GOOGLE_CALENDAR=on` (API and worker) AND our Google OAuth client. The client alone switches nothing on; off, the status answers not configured.
+
 ## What it does
 
 - **Connect** (the Owner, with the second factor when they turned it on): the browser goes to Google's consent screen and comes back to the settings page. Two permissions only: `calendar.events` (write our appointments) and `calendar.freebusy` (see busy times; no titles). v1 uses the Owner's **primary** calendar (no calendar picker).
@@ -85,3 +87,15 @@ The page `/app/tenants/{tenant_id}/integrations/google-calendar` is C2's to buil
 ## Tokens
 
 The refresh token and the channel token are only in Secret Manager (`sme-ws-<workspace>-google_calendar`, the workspace-secrets mechanism, kind `google_calendar`). The database holds where the secret is and a fingerprint; no table, log line or answer ever holds a token.
+
+## Choosing the calendar (connectors v2, 5 Dec 2026; needs migration 20261231997600)
+- `PUT /v1/tenants/{t}/integrations/google-calendar/calendar` (the Owner) `{calendar_id, calendar_name?}`: `calendar_id` is `"primary"` (the default, and the way back) or the id of another calendar the connected Google account can reach (address-shaped, e.g. `abc123@group.calendar.google.com`; the Owner copies it from Google Calendar, the calendar's settings, "Integrate calendar"). Answers the status. **No new Google permission is asked**: `calendar.events` and `calendar.freebusy` already work on any calendar the person can reach; listing the person's calendars would need `calendar.calendarlist.readonly` (another sensitive scope), so the page offers a text field, not a list.
+- `422 calendar_not_found` ("We cannot see that calendar...") when a read of that calendar fails: nothing changes. `409 google_calendar_needs_reconnect` when Google no longer accepts the permission; `409 google_calendar_not_connected` when not connected.
+- What changes for the workspace: NEW visits are written to the chosen calendar; events already written stay in the calendar they were written to and are still moved or cancelled there; busy times (when "block busy" is on) are read from the chosen calendar only (the old calendar's blocks and push channel are dropped at once); Test it reads the chosen calendar and now may answer `{ok: false, reason: "calendar_not_found"}` (a calendar that was unshared later). The overview maps an unknown reason to `other`; the page may show "that calendar can no longer be seen" for `calendar_not_found`.
+- Status `calendar_id` / `calendar_name` show the choice to every member.
+
+## Proven on staging with a real Google account (7 Dec 2026, owner's workspace, invented data only)
+- Connected 11:29 UTC (Testing status, test user, both scopes); both switches on 11:35: write visits and "don't offer busy times".
+- A visit booked in Stack19 (status booked, not confirmed: the sync writes booked, confirmed and arrived) was written to Google within the minute (11:41:22); a change of its time was pushed again 3 seconds after the visit changed (11:43:19); cancelling it deleted the event (push 11:45:24, state `deleted`, no retry, no error).
+- An event the owner created in Google (Tue 8 Dec 16:00-17:00 IST) reached us as ONE busy block, times only (no title, no person), 45 seconds after Google's push notice (fetched 11:51:21 UTC); the database's busy check then said busy for 16:00-16:30 and 16:30-17:00 IST and free for 15:30 and 17:00. The push channel is valid until 14 Dec.
+- Not seen yet: removing the busy event again, the refresh token after a day (Testing status expires it at 7 days), disconnecting. After ANY change to the calendar code, re-run one book / move / cancel and one busy block.
