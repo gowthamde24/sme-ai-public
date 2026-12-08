@@ -12,7 +12,7 @@ Every refusal has one body: `{"error": {"code", "message", "retry_after", "reque
 - Extras are optional and differ by code. The common ones: `reason` (a closed word), `until` (a time), `fields` (the NAMES of the refused fields). Some codes carry others (the Extras column lists the keys per code). They do not repeat what the person submitted. **A client must treat every extra field as optional and ignore one it does not know.**
 - A code the web does not know yet: show `message` (the server's English sentence) or the generic "Something went wrong", plus `request_id`.
 
-## Codes (592)
+## Codes (593)
 
 | Code | Status | Area | Wait | Extras | Sentence the server sends today |
 |---|---|---|---|---|---|
@@ -82,6 +82,7 @@ Every refusal has one body: `{"error": {"code", "message", "retry_after", "reque
 | `campaign_not_ready` | 409 | main |  |  | The campaign is not ready to approve. |
 | `campaign_state` | 409 | main |  |  | The campaign is not in a state that allows this. |
 | `campaigns_unavailable` | 503 | campaigns |  |  | Campaigns are not available right now. |
+| `cannot_ring` | 409 | tasks |  |  | (the sentence varies: show `message`) |
 | `cap_required` | 422 | main |  |  | Set a monthly limit above zero for this. |
 | `captcha_failed` | 400 | dpdp |  |  | We could not check that you are a person. Please try again. |
 | `catalogue_unavailable` | 503 | catalogue, materials |  |  | The catalogue is not available right now. |

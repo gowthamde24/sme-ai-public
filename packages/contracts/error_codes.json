@@ -823,6 +823,18 @@
       "extras": []
     },
     {
+      "code": "cannot_ring",
+      "statuses": [
+        409
+      ],
+      "areas": [
+        "tasks"
+      ],
+      "default_message": "",
+      "wait": false,
+      "extras": []
+    },
+    {
       "code": "cap_required",
       "statuses": [
         422
