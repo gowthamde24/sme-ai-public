@@ -233,19 +233,16 @@ def build_cards(sources: list[dict[str, Any]], stats: dict[str, Any], available:
     cards["email_forward"] = _source_card("email_forward", sources, ("email_forward",), EMAIL_TAGS, stats, now, on=available.email_forward, off_label="Your portal leads arrive here by e-mail. Ask us to switch this on.", connect=_action("copy_address", "Copy your address"), resume_label="Turn back on")
     cards["website"] = _source_card("website", sources, ("website_form", "webhook"), WEBSITE_TAGS, stats, now, on=available.website, off_label="A form for your website. Ask us to switch this on.", connect=_action("copy_snippet", "Copy the form"), resume_label="Turn back on")
 
-    received, last = _count(stats, FILE_TAGS)
+    received, last = _count(stats, FILE_TAGS)   # leads that ARRIVED with a file's source word. The count of rows read by any import (a provider's pull among them) is not a number of leads (8 Dec 2026)
     sheets = stats.get("sheets") or {}
-    imports = stats.get("imports") or {}
-    last_import = _when(imports.get("last_at"))
-    if last_import is not None and (last is None or last_import > last):
-        last = last_import
-    received = max(received, int(imports.get("received_7d") or 0))
+    imported = (stats.get("imports") or {}).get("last_at") is not None   # something was read in once, perhaps a file under another source word: enough to say "Ready", not to count or date it
     ever = last is not None or int(sheets.get("total") or 0) > 0
+    detail = _detail(received, last, now) if ever else None
     if int(sheets.get("needs_attention") or 0) > 0:
         problem = {"code": "sheet_needs_attention", "message": "A Google Sheet you linked cannot be read now. Open it and check that it is still shared and has the same columns.", "fix": _action("open", "Open my sheets")}
-        cards["files"] = _card("files", "needs_attention", "Needs a look", _detail(received, last, now), received, last, _action("upload", "Add a file or a list"), problem=problem)
-    elif ever:
-        cards["files"] = _card("files", "connected", "Ready", _detail(received, last, now), received, last, _action("upload", "Add a file or a list"))
+        cards["files"] = _card("files", "needs_attention", "Needs a look", detail, received, last, _action("upload", "Add a file or a list"), problem=problem)
+    elif ever or imported:
+        cards["files"] = _card("files", "connected", "Ready", detail, received, last, _action("upload", "Add a file or a list"))
     else:
         cards["files"] = _card("files", "not_connected", "Nothing added yet", None, 0, None, _action("upload", "Add a file or a list"))
 
