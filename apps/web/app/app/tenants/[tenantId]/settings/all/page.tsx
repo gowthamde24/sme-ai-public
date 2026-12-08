@@ -119,7 +119,7 @@ import { getMyProfile, getPeople, type MyProfile as MyProfileData, type Person }
 import { signOutEverywhereAction } from "../../../../actions";
 import { AssistantActivity } from "@/components/v2/app/settings/LazyAssistantActivity";
 import { readActivity } from "@/lib/assistant-work/source";
-import { appV4, assistantWorkScreens, designV6, jobsScreens, moreLanguages, sentenceForms } from "@/lib/screens/flag";
+import { appV4, assistantWorkScreens, designV6, earlyAccess, jobsScreens, moreLanguages, sentenceForms } from "@/lib/screens/flag";
 import { signOut } from "@/app/app/actions";
 import { setPackAction } from "../../start/actions";
 import { listPacks } from "@/lib/api/pack";
@@ -588,7 +588,7 @@ export default async function SettingsPage({ params, searchParams }: PageProps<"
                 )}
                 <div>
                   <dt className="text-sm text-muted">{t("settings.business.plan")}</dt>
-                  <dd className="font-display text-xl font-semibold">{planText(plan, labels) ?? t("frame.notyet")}</dd>
+                  <dd data-part="business-plan" className="font-display text-xl font-semibold">{earlyAccess() ? t("frame.early") : (planText(plan, labels) ?? t("frame.notyet"))}</dd>
                 </div>
                 <div>
                   <dt className="text-sm text-muted">{t("settings.business.url")}</dt>

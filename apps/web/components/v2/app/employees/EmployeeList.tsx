@@ -79,7 +79,7 @@ function Card({ e, base, words, actions }: { e: Employee; base: string; words: W
 }
 
 /** The AI Team page (EMPLOYEES): the cards, the plan's limit and "New AI employee" (not offered at the cap: the plan's own sentence says why). */
-export function EmployeeList({ employees, limit, words, base, actions, canAdd }: { employees: readonly Employee[]; limit: number; words: Words; base: string; actions: EmployeeListActions | null; canAdd: boolean }) {
+export function EmployeeList({ employees, limit, words, base, actions, canAdd, early = false }: { employees: readonly Employee[]; limit: number; words: Words; base: string; actions: EmployeeListActions | null; canAdd: boolean; /** free early access: nothing can be bought, so no trial and no paid plan are spoken of */ early?: boolean }) {
   const t = makeT(words);
   const full = employees.length >= limit;
   return (
@@ -96,7 +96,7 @@ export function EmployeeList({ employees, limit, words, base, actions, canAdd }:
       </div>
       {canAdd && full ? (
         <p data-part="emp-limit" className="m-0 rounded-xl border border-line bg-surface-2 p-3 text-[15px] text-ink">
-          {limit <= 1 ? t("emp.limit.trial") : t("emp.limit.full", { limit })}
+          {limit <= 1 ? t(early ? "emp.limit.early" : "emp.limit.trial") : t("emp.limit.full", { limit })}
         </p>
       ) : null}
       {!canAdd ? <p className="m-0 text-sm text-muted">{t("emp.only_owner")}</p> : null}

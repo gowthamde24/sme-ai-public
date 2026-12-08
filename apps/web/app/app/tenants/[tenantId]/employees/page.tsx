@@ -11,7 +11,7 @@ import { ApiAuthError, fetchTenant } from "@/lib/api/client";
 import { isCanonicalUuid } from "@/lib/api/crm";
 import { getEmployees } from "@/lib/api/employees";
 import { requireUser } from "@/lib/auth/session";
-import { employeeScreens, jobsScreens } from "@/lib/screens/flag";
+import { earlyAccess, employeeScreens, jobsScreens } from "@/lib/screens/flag";
 
 import { setEmployeeStatusAction } from "./actions";
 
@@ -44,7 +44,7 @@ export default async function EmployeesRoute({ params }: PageProps<"/app/tenants
       <PageTop title={words["emp.title"] ?? "Your AI team"} sub={words["emp.sub"]} />
       <div className="mt-5">
         {data ? (
-          <EmployeeList employees={data.employees} limit={data.limit} words={words} base={base} canAdd={owns} actions={owns ? { setStatus: setEmployeeStatusAction.bind(null, tenantId) } : null} />
+          <EmployeeList employees={data.employees} limit={data.limit} words={words} base={base} canAdd={owns} early={earlyAccess()} actions={owns ? { setStatus: setEmployeeStatusAction.bind(null, tenantId) } : null} />
         ) : (
           <section data-part="emp-na" className="flex flex-col gap-3 rounded-xl border border-line bg-surface p-4 md:p-6">
             <p className="m-0 text-ink">{words["emp.na"]}</p>
