@@ -48,7 +48,7 @@ export function ProductsView({ title = null, base, words, role, items, more, inS
             {say(words, "mat.products.instock")}
           </Link>
           {admin ? (
-            <Link href={`${base}/data/import`} className={secondary}>
+            <Link href={`${base}/settings/all?section=data`} className={secondary}>
               {say(words, "mat.products.import")}
             </Link>
           ) : null}

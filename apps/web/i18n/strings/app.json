@@ -39905,14 +39905,14 @@
   }
  },
  "mat.products.import": {
-  "en": "Import a price list",
-  "te": "ధరల లిస్ట్ ఇంపోర్ట్ చేయండి",
-  "hi": "दाम की लिस्ट इंपोर्ट करें",
-  "kn": "ಬೆಲೆ ಪಟ್ಟಿ ಇಂಪೋರ್ಟ್ ಮಾಡಿ",
+  "en": "Import a product list",
+  "te": "ప్రొడక్ట్స్ లిస్ట్ ఇంపోర్ట్ చేయండి",
+  "hi": "प्रोडक्ट की लिस्ट इंपोर्ट करें",
+  "kn": "ಪ್ರಾಡಕ್ಟ್ ಪಟ್ಟಿ ಇಂಪೋರ್ಟ್ ಮಾಡಿ",
   "status": {
-   "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed"
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
   }
  },
  "mat.products.error": {
