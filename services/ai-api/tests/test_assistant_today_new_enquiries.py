@@ -12,7 +12,7 @@ import pytest
 
 from app.assistant import prompts
 from app.assistant.language import PLAIN_WORDS
-from app.assistant.runner import AssistantRunner, Reply, source_of
+from app.assistant.runner import AssistantRunner, Reply
 from app.assistant.tools import NoArgs, State, get_today
 
 
@@ -42,8 +42,6 @@ def test_the_new_enquiries_are_part_of_what_needs_you() -> None:
     assert out.items[0].label == "New enquiries to look at: 14"
     assert dict(out.facts)["new_enquiries_to_look_at"] == "14" and dict(out.facts)["waiting_for_you"] == "1"
     assert len(state.waiting) == 2 and out.items[0].handle in state.waiting
-    shown = source_of(out.items[0])
-    assert shown.kind == "report" and shown.target is None
 
 
 def test_an_answer_that_leaves_them_out_is_asked_again() -> None:
@@ -53,6 +51,14 @@ def test_an_answer_that_leaves_them_out_is_asked_again() -> None:
     assert runner._judge(only_the_quote, "en", set(), 2) == prompts.NOTE_REPAIR_COMPLETE
     again = runner._judge(only_the_quote, "en", {"complete"}, 2)
     assert isinstance(again, Reply) and "New enquiries to look at: 14" in again.text
+
+
+def test_the_count_is_not_shown_as_a_source_because_it_is_not_a_record() -> None:
+    out, state = run(Repo(14, waiting=1))
+    runner = AssistantRunner(db=None, llm=None, ctx=SimpleNamespace(run_id=uuid.uuid4(), state=state))  # type: ignore[arg-type]
+    both = {"kind": "answer", "answer": PLAIN_WORDS["en"], "language": "en", "sources": [i.handle for i in out.items]}
+    reply = runner._judge(both, "en", set(), 2)
+    assert isinstance(reply, Reply) and [s.id for s in reply.sources] == [out.items[1].id]
 
 
 def test_with_nothing_else_waiting_they_are_still_there() -> None:

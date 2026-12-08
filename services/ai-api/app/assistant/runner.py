@@ -704,7 +704,8 @@ class AssistantRunner:
             text,
             language,
             final.kind,
-            [source_of(i) for i in known] if final.kind == "answer" else [],
+            # the count of new enquiries is a line of the list, not a record: a source is always one of this business's own records
+            [source_of(i) for i in known if i.type != "new_enquiries"] if final.kind == "answer" else [],
             list(self._state.drafts),
         )
 
