@@ -66,7 +66,7 @@ from app.assistant.language import (
 )
 from app.assistant.models import NOT_STORED_SOURCES, DraftCardOut, OpenType, SourceOut, SourceType
 from app.assistant.notes import NOTES_HANDLE_LABEL, NOTES_ID
-from app.assistant.tools import TOOLS, Ctx, Item, State, friendly_names
+from app.assistant.tools import NEW_ENQUIRIES, TOOLS, Ctx, Item, State, friendly_names
 from app.assistant.web_tools import WEB_TOOL_NAMES, question_urls
 from app.assistant.wording import is_money_held_question
 from app.errors import ApiError
@@ -704,7 +704,8 @@ class AssistantRunner:
             text,
             language,
             final.kind,
-            [source_of(i) for i in known] if final.kind == "answer" else [],
+            # the count of new enquiries is a line of the list, not a record: a source is always one of this business's own records
+            [source_of(i) for i in known if i.fields.get("waiting_for_you") != NEW_ENQUIRIES] if final.kind == "answer" else [],
             list(self._state.drafts),
         )
 

@@ -8,6 +8,7 @@ those words and never adds, multiplies or converts them (the code checks every r
 
 from __future__ import annotations
 
+import logging
 import re
 import uuid
 from collections.abc import Callable
@@ -169,6 +170,19 @@ class NoArgs(_Args):
     pass
 
 
+NEW_ENQUIRIES = "new enquiries"   # marks the count line of today's list (a "report" item, not a record)
+
+
+def _new_enquiries(ctx: Ctx) -> int | None:
+    """The "new enquiries to look at" of the Today screen's briefing (nav_counts.new_leads, per person). None when this person may not see it, or it could not be read: the rest of today's list is still answered."""
+    try:
+        count = ctx.runtime.today.nav_counts(ctx.token, ctx.tenant).get("new_leads")  # type: ignore[union-attr]
+    except Exception as exc:  # noqa: BLE001 (a missing number must not lose the whole answer)
+        logging.getLogger("app.assistant.tools").warning("assistant run %s: new enquiries not counted: %s", ctx.run_id, exc.__class__.__name__)
+        return None
+    return count if isinstance(count, int) else None
+
+
 def get_today(ctx: Ctx, _: NoArgs) -> Output:
     """EVERY item that waits for the owner (the same list as GET /today), then the last order steps. The handles of the waiting ones are kept so the runner can see whether an answer left one out."""
     raw = ctx.runtime.today.today_summary(ctx.token, ctx.tenant) if ctx.runtime.today else None
@@ -178,6 +192,11 @@ def get_today(ctx: Ctx, _: NoArgs) -> Output:
     items: list[Item] = []
     ctx.state.waiting.clear()
     ctx.state.today_recent.clear()
+    new_enquiries = _new_enquiries(ctx)
+    if new_enquiries:   # on the Today screen, but not in its "needs you" list: without this the answer left them out (8 Dec 2026)
+        item = ctx.state.add("report", uuid.uuid5(ctx.tenant, NEW_ENQUIRIES), f"New enquiries to look at: {new_enquiries}", {"waiting_for_you": NEW_ENQUIRIES})
+        items.append(item)
+        ctx.state.waiting.append(item.handle)
     for entry in today.needs_you:
         paise = (entry.amount_paise,) if entry.amount_paise is not None else ()
         kind = entry.target.type
@@ -208,11 +227,13 @@ def get_today(ctx: Ctx, _: NoArgs) -> Output:
         ctx.state.today_recent.append(item.handle)
     ctx.state.allowed_paise.add(today.cards.money_held_paise)
     ctx.state.money_held_none = today.cards.money_held_paise == 0
-    facts = (
+    facts: tuple[tuple[str, str], ...] = (
         ("waiting_for_you", _count(today.cards.waiting)),
         ("money_held_on_closed_orders", _amount(today.cards.money_held_paise)),
         ("open_orders", _count(today.cards.orders_open)),
     )
+    if new_enquiries is not None:
+        facts += (("new_enquiries_to_look_at", _count(new_enquiries)),)
     return Output(items=tuple(items), facts=facts)
 
 
