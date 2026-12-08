@@ -279,7 +279,9 @@ describe("no price of ours anywhere on the public site except the three paid pla
     expect(text).not.toMatch(/\bRs\.?\s?\d|\bINR\b|रुपये\s?\d|\d\s?रुपये|రూపాయలు\s?\d/);
     // the launch pages (pricing, help articles) say "No card" on purpose (planner decision, 25 Nov 2026: Rs 100 free to start, no card); the rest of the site does not claim it
     if (target.kind !== "article" && !(target.kind === "page" && ["pricing", "help"].includes(target.page))) expect(text).not.toMatch(/\bno card\b|without a card|no credit card/i);
-    expect(html).not.toMatch(/"price"|priceCurrency/);
+    // one exception, the pricing page's own plan data for search engines (5 and 8 Dec 2026): the numbers are the ones the page shows (site-leftovers.test.tsx holds them to lib/site/plans.ts)
+    const rest = target.kind === "page" && target.page === "pricing" ? html.replace(/<script type="application\/ld\+json">(?:(?!<\/script>)[\s\S])*?"SoftwareApplication"[\s\S]*?<\/script>/, "") : html;
+    expect(rest).not.toMatch(/"price"|priceCurrency/);
   });
 });
 

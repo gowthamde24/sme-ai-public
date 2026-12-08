@@ -10,9 +10,8 @@ import { V2Root } from "@/components/v2/V2Root";
 import { Wordmark } from "@/components/v2/Wordmark";
 import { BRAND_NAME } from "@/design/brand";
 import { legalT } from "@/i18n/legal";
-import { SITE_LANGS } from "@/i18n/site-lang";
 import { LANG_COOKIE, THEME_COOKIE, readTheme } from "@/i18n/preferences";
-import { readSiteLangCookie } from "@/i18n/site-lang";
+import { readSiteLangCookie, shownLangs } from "@/i18n/site-lang";
 
 import { LegalLinks } from "./LegalLinks";
 
@@ -38,7 +37,7 @@ export async function LegalFrame({ children }: { children: ReactNode }) {
               <Wordmark />
             </Link>
             <div className="ml-auto flex items-center gap-1 sm:gap-2">
-              <SiteLangSelect lang={lang} label={t("legal.lang.label")} langs={SITE_LANGS} />
+              <SiteLangSelect lang={lang} label={t("legal.lang.label")} langs={shownLangs(lang)} />
               <ThemeButton initial={theme} toDark={t("legal.theme.toDark")} toLight={t("legal.theme.toLight")} />
             </div>
           </div>

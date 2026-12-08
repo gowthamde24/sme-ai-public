@@ -2,6 +2,7 @@ import Link from "next/link";
 
 import { MinutesBilled, PlanCompare } from "@/components/v2/site/PlanDetails";
 import { EmailAddress } from "@/components/v2/site/EmailAddress";
+import { JsonLd, faqLd } from "@/components/v2/site/JsonLd";
 import { emailWords } from "@/components/v2/site/email-words";
 import { HelpSearch, type HelpItem } from "@/components/v2/site/public/HelpSearch";
 import { Dot, PubBody, PubHead, Steps, subHead } from "@/components/v2/site/public/parts";
@@ -9,6 +10,7 @@ import { TalkForm } from "@/components/v2/site/public/LazyTalkForm";
 import type { TalkWords } from "@/components/v2/site/public/TalkForm";
 import { btnPrimary, btnSecondary } from "@/components/v2/site/ui";
 import type { PubKey, PubT } from "@/i18n/public";
+import { fillPlain } from "@/i18n/fill";
 import type { SiteLang } from "@/i18n/lang";
 import type { SiteT } from "@/i18n/site";
 import { turnstileSiteKey } from "@/lib/security/turnstile";
@@ -21,6 +23,8 @@ import { siteWhatsappHref } from "@/lib/site/whatsapp";
 import { talkMode } from "@/lib/public/talk-mode";
 import { sitePath } from "@/lib/site/paths";
 import { PUBLIC_PLANS, rupees, type PublicPlan } from "@/lib/site/plans";
+import { plansLd } from "@/lib/site/plans-ld";
+import { PUBLIC_URL } from "@/lib/seo/site";
 
 type Props = { t: SiteT; p: PubT; lang: SiteLang };
 
@@ -90,6 +94,8 @@ export function PricingPublic({ t, p, lang }: Props) {
           </ul>
         </div>
       </PubBody>
+      <JsonLd data={faqLd(([1, 2, 3] as const).map((n) => ({ q: fillPlain(p(`pub.price.faq.${n}.q` as PubKey)), a: fillPlain(p(`pub.price.faq.${n}.a` as PubKey)) })))} />
+      <JsonLd data={plansLd(PUBLIC_URL + sitePath(lang, { kind: "page", page: "pricing" }))} />
     </>
   );
 }

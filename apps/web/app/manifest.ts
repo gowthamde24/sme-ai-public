@@ -19,7 +19,7 @@ export default function manifest(): MetadataRoute.Manifest {
     id: home ? "/" : "/app",
     name: APP_NAME,
     short_name: APP_NAME,
-    description: "Your AI team for the shop: your AI assistant helps with enquiries, quotes, visits and follow-ups. You stay in control.",
+    description: "An AI assistant for Indian shops and businesses.",
     start_url: home ? "/" : "/app",
     scope: "/",
     display: "standalone",

@@ -7,6 +7,7 @@ import { appV4, browserVoice, jobsScreens, staffConsole } from "@/lib/screens/fl
 import { PREVIEW_COOKIE, parsePreview, previewAllowed } from "@/lib/screens/preview";
 import { cashfreeCheckout, razorpayCheckout } from "@/lib/plan/flag";
 import { turnstileSiteKey } from "@/lib/security/turnstile";
+import { isMissingPage, NOWHERE } from "@/lib/site/missing";
 import { isClosedPath, websiteOnly } from "@/lib/site/mode";
 import { epochMs, headerValue, inTimingScope, serverTimingOn } from "@/lib/observe/timing-format";
 import { refreshSession } from "@/lib/supabase/proxy-session";
@@ -61,6 +62,12 @@ export async function proxy(request: NextRequest) {
     if (closed) {
       closed.headers.set("Content-Security-Policy", csp);
       return closed;
+    }
+    // a wrong address gets the site's 404 drawn on the server (lib/site/missing.ts), not an empty page for the script to fill
+    if (isMissingPage(pathname)) {
+      const gone = NextResponse.rewrite(new URL(NOWHERE, request.url), { request, status: 404 });
+      gone.headers.set("Content-Security-Policy", csp);
+      return gone;
     }
   }
   // the staff console (STAFF_CONSOLE, owner 13 Nov 2026): /staff and below need a signed-in session like /app; with the flag off the area is a plain 404 (no sign-in redirect that would show it exists)
