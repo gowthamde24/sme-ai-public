@@ -20,7 +20,19 @@ export const addFileSource = async (token: string, tenantId: string, input: { so
   parseSource(await post(tenantId, "/sources", token, { source_id: input.sourceId, kind: "file", title: input.title, filename: input.filename, content_type: input.contentType, content_base64: input.contentBase64 }));
 export const draftFacts = async (token: string, tenantId: string, sourceId: string): Promise<Fact[]> => parseDraft(await post(tenantId, `/sources/${seg(sourceId)}/draft-facts`, token, {}));
 export const discardSource = async (token: string, tenantId: string, sourceId: string): Promise<KnowledgeSource> => parseSource(await post(tenantId, `/sources/${seg(sourceId)}/discard`, token, {}));
-export const listFacts = async (token: string, tenantId: string, status?: string): Promise<Fact[]> => parseFacts(await apiRequest(`${base(tenantId)}/facts?limit=200${status ? `&status=${encodeURIComponent(status)}` : ""}`, token)).facts;
+/** The API's largest page (knowledge/routes.py: `limit` 1 to 100; asking for more is refused, so nothing at all was read). Two pages: the 200 facts the screens were written for. */
+export const FACT_PAGE = 100;
+export const listFacts = async (token: string, tenantId: string, status?: string): Promise<Fact[]> => {
+  const facts: Fact[] = [];
+  let cursor: string | null = null;
+  for (let page = 0; page < 2; page++) {
+    const got: { facts: Fact[]; nextCursor: string | null } = parseFacts(await apiRequest(`${base(tenantId)}/facts?limit=${FACT_PAGE}${status ? `&status=${encodeURIComponent(status)}` : ""}${cursor ? `&cursor=${encodeURIComponent(cursor)}` : ""}`, token));
+    facts.push(...got.facts);
+    cursor = got.nextCursor;
+    if (!cursor) break;
+  }
+  return facts;
+};
 export const addFact = async (token: string, tenantId: string, input: { factId: string; kind: FactKind; text: string }): Promise<Fact> => parseFact(await post(tenantId, "/facts", token, { fact_id: input.factId, kind: input.kind, text: input.text }));
 export const editFact = async (token: string, tenantId: string, factId: string, input: { text: string; kind?: FactKind }): Promise<Fact> => parseFact(await post(tenantId, `/facts/${seg(factId)}/edit`, token, input.kind ? { text: input.text, kind: input.kind } : { text: input.text }));
 export const decideFact = async (token: string, tenantId: string, factId: string, decision: "approve" | "reject"): Promise<Fact> => parseFact(await post(tenantId, `/facts/${seg(factId)}/decide`, token, { decision }));
