@@ -269,11 +269,12 @@ def build_cards(sources: list[dict[str, Any]], stats: dict[str, Any], available:
     cards["google_ads"] = _source_card("google_ads", sources, ("google_ads",), ("google_ads",), stats, now, on=available.google_ads, off_label="Leads from your Google Ads lead forms. Ask us to switch this on.",
                                        connect=_action("copy_address", "Copy the address for Google Ads"), resume_label="Resume Google Ads leads")
     sheets_total = int(sheets.get("total") or 0)
+    sheet_received, sheet_last = _count(stats, ("google_sheet",))   # leads that ARRIVED from a sheet; the time the sheet was last looked at is not a lead (8 Dec 2026)
     if int(sheets.get("needs_attention") or 0) > 0:
         sheet_problem = {"code": "sheet_needs_attention", "message": "A Google Sheet you linked cannot be read now. Open it and check that it is still shared and has the same columns.", "fix": _action("open", "Open Google Sheets")}
-        cards["sheets"] = _card("sheets", "needs_attention", "Needs a look", None, 0, None, _action("upload", "Link a sheet"), problem=sheet_problem)
+        cards["sheets"] = _card("sheets", "needs_attention", "Needs a look", None, sheet_received, sheet_last, _action("upload", "Link a sheet"), problem=sheet_problem)
     elif sheets_total > 0:
-        cards["sheets"] = _card("sheets", "connected", "Linked", f"{sheets_total} sheet{'s' if sheets_total != 1 else ''} linked", 0, _when(sheets.get("last_synced_at")), _action("upload", "Link a sheet"))
+        cards["sheets"] = _card("sheets", "connected", "Linked", f"{sheets_total} sheet{'s' if sheets_total != 1 else ''} linked", sheet_received, sheet_last, _action("upload", "Link a sheet"))
     else:
         cards["sheets"] = _card("sheets", "not_connected", "Not linked", "Paste the link of a Google Sheet: every new row becomes a lead", 0, None, _action("upload", "Link a sheet"))
     return [cards[k] for k in ORDER]

@@ -400,3 +400,15 @@ def test_the_indiamart_card_checks_the_key_with_indiamart_first_saves_it_never_s
     gone = client.post(f"{T}/lead-sources/cards/indiamart/disconnect", headers=head)
     assert gone.status_code == 200 and gone.json()["state"] == "off" and not rpc.rows
     assert client.post(f"{T}/lead-sources/cards/indiamart/test", headers=head).json()["error"]["code"] == "not_connected"
+
+
+def test_the_google_sheet_card_tells_when_a_lead_arrived_not_when_the_sheet_was_looked_at() -> None:
+    checked = {"total": 1, "needs_attention": 0, "last_synced_at": NOW.isoformat()}
+    quiet = by_kind(cards.build_cards([], {"sheets": checked}, ALL_ON, now=NOW))["sheets"]
+    assert quiet["last_lead_at"] is None and quiet["last_received_at"] is None and quiet["received_7d"] == 0 and quiet["state"] == "waiting" and quiet["detail"] == "1 sheet linked"
+    arrived = NOW - timedelta(days=2)
+    stats = {"sheets": checked, "by_tag": {"google_sheet": {"received_7d": 4, "last_at": arrived.isoformat()}, "excel_upload": {"received_7d": 9, "last_at": NOW.isoformat()}}}
+    got = by_kind(cards.build_cards([], stats, ALL_ON, now=NOW))["sheets"]
+    assert got["received_7d"] == 4 and got["received_count"] == 4 and got["last_lead_at"] == arrived and got["state"] == "connected"
+    broken = by_kind(cards.build_cards([], {**stats, "sheets": {**checked, "needs_attention": 1}}, ALL_ON, now=NOW))["sheets"]
+    assert broken["state"] == "needs_attention" and broken["last_lead_at"] == arrived and broken["received_7d"] == 4
