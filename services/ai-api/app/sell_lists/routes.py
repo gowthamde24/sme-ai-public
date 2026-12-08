@@ -14,6 +14,7 @@
   POST /v1/tenants/{t}/lists/{id}/import/commit       Owner/Admin: {rows, save_label?, mapping?} -> {created, updated} (all or nothing; a known name updates that item)
 NOTE: no `from __future__ import annotations` (request models are attached to the endpoint signatures at registration time)."""
 
+import logging
 import uuid
 from typing import Annotated, Any, Literal
 
@@ -27,6 +28,7 @@ from app.sell_lists import importer
 from app.sell_lists.repository import ListRefused
 from app.tenancy.models import Role
 
+logger = logging.getLogger("app.sell_lists")
 router = APIRouter(prefix="/v1/tenants/{tenant_id}/lists", tags=["lists"])
 RuntimeDep = Annotated[Runtime, Depends(get_runtime)]
 OwnerAdminStrong = Annotated[TenantContext, Depends(require_tenant_role(Role.OWNER, Role.ADMIN, strong=True))]
@@ -109,15 +111,33 @@ def _json(body: Any, status: int = 200) -> JSONResponse:
     return JSONResponse(body, status_code=status, headers={"Cache-Control": "no-store"})
 
 
+def _named_for_the_business(out: Any, ctx: TenantContext, runtime: Runtime) -> Any:
+    """The database calls the built-in catalogue list "Sarees (catalogue)" for everybody (migration 990200). A business that sells materials keeps its materials in that catalogue, so for the `materials` module
+    it is "Materials (catalogue)" (8 Dec 2026). If the business type cannot be read, the name stays as it is: the lists are never held back for a title."""
+    items = out.get("lists") if isinstance(out, dict) else None
+    catalogue = [item for item in items or [] if isinstance(item, dict) and item.get("builtin") == "catalogue"]
+    if not catalogue or runtime.packs is None:
+        return out
+    try:
+        modules = runtime.packs.workspace_pack(ctx.principal.token, ctx.tenant.id).get("modules")
+    except Exception as exc:  # noqa: BLE001 - only the class is logged
+        logger.warning("lists: the business type was not read (%s)", exc.__class__.__name__)
+        return out
+    if isinstance(modules, list) and "materials" in modules:
+        for item in catalogue:
+            item["name"] = "Materials (catalogue)"
+    return out
+
+
 @router.get("")
 def my_lists(ctx: AnyMember, runtime: RuntimeDep) -> JSONResponse:
-    return _json(_run(_repo(runtime).lists, ctx.principal.token, ctx.tenant.id))
+    return _json(_named_for_the_business(_run(_repo(runtime).lists, ctx.principal.token, ctx.tenant.id), ctx, runtime))
 
 
 @router.post("/starters")
 def make_starters(ctx: OwnerAdminStrong, runtime: RuntimeDep) -> JSONResponse:
     """The starter lists of the workspace's industry (textiles: Sarees, Dress materials, Blouses, Dupattas, Fabric by the metre, Stitching and alterations): only the missing ones, by name, as many as the list cap allows. A retry makes nothing twice."""
-    return _json(_run(_repo(runtime).starters, ctx.principal.token, ctx.tenant.id))
+    return _json(_named_for_the_business(_run(_repo(runtime).starters, ctx.principal.token, ctx.tenant.id), ctx, runtime))
 
 
 @router.post("")
