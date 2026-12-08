@@ -129,6 +129,7 @@ WORDS: dict[str, dict[str, str]] = {
                    "hi": "{name} नाम के 3 से ज़्यादा हैं। कौन सा? पूरे नाम के साथ फिर कहिए।", "kn": "{name} ಹೆಸರಿನಲ್ಲಿ 3 ಕ್ಕಿಂತ ಹೆಚ್ಚು ಇವೆ. ಯಾವುದು? ಪೂರ್ತಿ ಹೆಸರಿನೊಂದಿಗೆ ಮತ್ತೆ ಹೇಳಿ."},
     "did_you_mean": {"en": "I don't have exactly {name}. Did you mean {options}? Say it again with that name.", "te": "{name} అని సరిగ్గా లేదు. {options} అనా? ఆ పేరుతో మళ్ళీ చెప్పండి.",
                      "hi": "{name} ठीक उसी नाम से नहीं है। क्या आप {options} कह रहे हैं? उस नाम के साथ फिर कहिए।", "kn": "{name} ಅದೇ ಹೆಸರಿನಲ್ಲಿ ಇಲ್ಲ. {options} ಅಂತಾನಾ? ಆ ಹೆಸರಿನೊಂದಿಗೆ ಮತ್ತೆ ಹೇಳಿ."},
+    "confirm_name": {"en": "Do you mean {options}? Say it again with the name.", "te": "{options} అనా? పేరుతో మళ్ళీ చెప్పండి.", "hi": "क्या आप {options} कह रहे हैं? नाम के साथ फिर कहिए।", "kn": "{options} ಅಂತಾನಾ? ಹೆಸರಿನೊಂದಿಗೆ ಮತ್ತೆ ಹೇಳಿ."},
     "done_it": {"en": "Done: {summary}. Tap Undo to put it back.", "te": "అయింది: {summary}. వెనక్కి తీసుకోవాలంటే Undo నొక్కండి.", "hi": "हो गया: {summary}। वापस करना हो तो Undo दबाइए।", "kn": "ಆಯಿತು: {summary}. ಹಿಂದಕ್ಕೆ ತೆಗೆದುಕೊಳ್ಳಲು Undo ಒತ್ತಿ."},
     "not_done": {"en": "It did not go through ({summary}). {why}", "te": "అది జరగలేదు ({summary}). {why}", "hi": "यह नहीं हो पाया ({summary})। {why}", "kn": "ಅದು ಆಗಲಿಲ್ಲ ({summary}). {why}"},
     "client_done": {"en": "Done.", "te": "సరే, చేశాను.", "hi": "हो गया।", "kn": "ಆಯಿತು."},
@@ -335,8 +336,20 @@ class RouteTurn:
             top, clear = ra.rank(asked, items, name_key)
             if top:
                 full = tool.startswith("leads") and (len(items) >= int(q["limit"]) or bool((listed or {}).get("next_cursor")))   # more people may exist: none is certainly the one
+                if clear and not full and tool.startswith("leads"):
+                    top, clear = self._others_with_a_word(tenant_id, token, message_id, tool, asked, name_key, query, top)
                 return top, clear and not full
         return [], False
+
+    def _others_with_a_word(self, tenant_id: uuid.UUID, token: str, message_id: uuid.UUID, tool: str, asked: str, name_key: str, query: dict[str, str] | None, top: list[dict[str, Any]]) -> tuple[list[dict[str, Any]], bool]:
+        """The list's search is "these letters in a row": a name of several words that matched only PART of one contact is looked up again by one word, so "Test Two" also sees "Test Customer Two"."""
+        words = name_match.without_courtesy(asked).split()
+        if len(words) < 2 or name_match.score(asked, str(top[0].get(name_key) or "")) == 1.0:
+            return top, True
+        listed = self._read_q(tenant_id, token, tool, message_id, {**(query or {}), "q": max(words, key=len), "limit": "100"})
+        items = [i for i in (listed or {}).get("items") or [] if isinstance(i, dict)] if isinstance(listed, dict) else []
+        others = [i for i in items if i.get("id") != top[0].get("id") and name_match.score(asked, str(i.get(name_key) or "")) > 0]
+        return [*top, *others], not others and len(items) < 100 and not bool((listed or {}).get("next_cursor"))
 
     def _open_record(self, token: str, tenant_id: uuid.UUID, args: dict[str, Any], message_id: uuid.UUID, language: Language) -> tuple[str, dict[str, Any] | None]:
         """"Show Kalyani's chat": the person is FOUND through the screen's own read route (any script or spelling), then the browser is asked to open that record (`open_record {type, id}`; a chat is keyed by the lead id)."""
@@ -376,14 +389,17 @@ class RouteTurn:
         top, clear = self._find(tenant_id, token, message_id, tool, asked, key)
         if not top:
             return w("no_record", language, name=asked), None
-        if not clear and details:
+        guessed = bool(args.get("guessed"))   # the name came from earlier chat, not from this message
+        if guessed:
+            clear = False
+        elif not clear and details:
             narrowed = ra.narrow(top, details, key)
             if len(narrowed) == 1:
                 top, clear = narrowed, True
         if not clear and len(top) > 3:
             return w("which_many", language, name=asked), None
         if not clear and len(top) == 1:
-            return w("did_you_mean", language, name=asked, options=ra.choice_labels(top, key)[0]), None
+            return w("confirm_name" if guessed else "did_you_mean", language, name=asked, options=ra.choice_labels(top, key)[0]), None
         if not clear:
             options = ra.choice_labels(top[:3], key)   # never three identical names: each carries its city, source or day
             return w("which", language, name=asked, options="; ".join(options)), {"kind": "choose", "id": str(uuid.uuid4()), "question": w("which", language, name=asked, options="").strip(),

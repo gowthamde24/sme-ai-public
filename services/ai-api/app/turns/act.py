@@ -52,6 +52,17 @@ CALLING = {
     "hi": "{name} को अभी कॉल कर रही हूँ। कैसा रहा, बताऊँगी।",
     "kn": "{name} ಗೆ ಈಗಲೇ ಕಾಲ್ ಮಾಡುತ್ತಿದ್ದೇನೆ. ಹೇಗಾಯಿತು ಹೇಳುತ್ತೇನೆ.",
 }
+# a setup with no real calling: said in the chat itself, never "calling now"
+PRETEND = {
+    "en": "Test mode: a pretend call to {name}. Nobody is rung.",
+    "te": "టెస్ట్ మోడ్: {name} కి నకిలీ కాల్. ఎవరికీ నిజంగా కాల్ వెళ్ళదు.",
+    "hi": "टेस्ट मोड: {name} को नकली कॉल। किसी को सच में कॉल नहीं जाता।",
+    "kn": "ಟೆಸ್ಟ್ ಮೋಡ್: {name} ಅವರಿಗೆ ನಕಲಿ ಕಾಲ್. ಯಾರಿಗೂ ನಿಜವಾಗಿ ಕಾಲ್ ಹೋಗುವುದಿಲ್ಲ.",
+}
+PRETEND_PLAN = {
+    "en": "Test mode: the calls are pretend. Nobody is rung.", "te": "టెస్ట్ మోడ్: ఈ కాల్స్ నకిలీవి. ఎవరికీ నిజంగా కాల్ వెళ్ళదు.",
+    "hi": "टेस्ट मोड: ये कॉल नकली हैं। किसी को सच में कॉल नहीं जाता।", "kn": "ಟೆಸ್ಟ್ ಮೋಡ್: ಈ ಕಾಲ್‌ಗಳು ನಕಲಿ. ಯಾರಿಗೂ ನಿಜವಾಗಿ ಕಾಲ್ ಹೋಗುವುದಿಲ್ಲ.",
+}
 
 
 UNDO_SECONDS = 30
@@ -107,7 +118,8 @@ def carry_out(runtime: Any, ctx: Any, task: TaskOut, language: str, approve: Any
     token, tenant = ctx.principal.token, ctx.tenant.id
     if plan.channel == "call":
         approve(task.id, lambda fn, *a: threading.Thread(target=fn, args=a, daemon=True).start())
-        return Acted(_line(CALLING, language, name=name), "calling")
+        pretend = getattr(runtime.tasks, "pretend_call", None)
+        return Acted(_line(PRETEND if pretend is not None and pretend(task) else CALLING, language, name=name), "calling")
     text = (plan.message_text or "")[:300]
     people = runtime.tasks.contacts(token, tenant, task.id, None, 5, None).contacts
     contact = people[0] if people else None

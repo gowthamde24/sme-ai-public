@@ -57,6 +57,9 @@ def _database(seen: list[httpx.Request]) -> AssistantDb:
                 rows = [r for r in rows if str(r.get(column)) in value[4:-1].split(",")]
             elif value.startswith("ilike."):
                 rows = [r for r in rows if value[6:].strip("*").lower() in str(r.get(column)).lower()]
+            elif column == "and":   # every word of a longer name
+                wanted = re.findall(r"full_name\.ilike\.\*([^*]*)\*", value)
+                rows = [r for r in rows if all(w.lower() in str(r.get("full_name")).lower() for w in wanted)]
             elif column == "or":
                 tails = re.findall(r"phone\.ilike\.\*(\d+)\*", value)
                 rows = [r for r in rows if any(re.sub(r"\D", "", r["phone"]).endswith(t) for t in tails)]

@@ -399,6 +399,7 @@ def _dispatch(
     app: Any = None,
     conversation_id: uuid.UUID | None = None,
     chained: bool = False,
+    said: str | None = None,
 ) -> Outcome:
     """Decide the kind, tell the client first, then run the path."""
     # job assistant-does-the-work A2: files dropped with the message: what each is and what to propose, decided by code (no model call); nothing is written before the plan's OK
@@ -438,7 +439,7 @@ def _dispatch(
         from app.assistant_work.router import touches
 
         if touches(body.text):
-            outcome = _route_turn(runtime, ctx, body, language, runner, emit, reply_id, app, conversation_id, owner_lines(history))
+            outcome = _route_turn(runtime, ctx, body, language, runner, emit, reply_id, app, conversation_id, owner_lines(history), said=said)
             if outcome is not None:
                 return outcome
     if intent.reason == "find_new_customers":
@@ -471,7 +472,7 @@ def _dispatch(
         db.mark_heavy()   # opened light on its words alone; the full decision (the turn before it, a pending question) says it reads or changes the business
     if intent.kind == "business":
         return runner.run(question=body.text, language=language, history=history[-BUSINESS_HISTORY:], emit=emit, message_id=reply_id)
-    return _run_action(runtime, ctx, body, language, pending, runner, emit, reply_id, conversation_lines(history))
+    return _run_action(runtime, ctx, body, language, pending, runner, emit, reply_id, conversation_lines(history), said=said)
 
 
 class _ThenRunner:
@@ -511,7 +512,7 @@ def _chain_turn(runtime: Runtime, ctx: TenantContext, db: AssistantDb, body: Tur
     emit("chain", {"type": "chain", "step": first, "remaining": rest})
     logger.info("assistant turn: chain step, remaining=%d language=%s", len(rest), language)
     step_body = body.model_copy(update={"text": first})
-    return _dispatch(runtime, ctx, db, step_body, language, history, last, cast(AssistantRunner, _ThenRunner(runner, chain.marker(rest, language) if rest else "")), emit, reply_id, app=app, conversation_id=conversation_id, chained=True)
+    return _dispatch(runtime, ctx, db, step_body, language, history, last, cast(AssistantRunner, _ThenRunner(runner, chain.marker(rest, language) if rest else "")), emit, reply_id, app=app, conversation_id=conversation_id, chained=True, said=body.text)
 
 
 def _file_turn(runtime: Runtime, ctx: TenantContext, body: TurnIn, language: Language, runner: AssistantRunner, emit: Callable[[str, dict[str, Any]], None], reply_id: uuid.UUID,
@@ -552,7 +553,7 @@ def _file_turn(runtime: Runtime, ctx: TenantContext, body: TurnIn, language: Lan
 
 
 def _route_turn(runtime: Runtime, ctx: TenantContext, body: TurnIn, language: Language, runner: AssistantRunner, emit: Callable[[str, dict[str, Any]], None], reply_id: uuid.UUID,
-                app: Any, conversation_id: uuid.UUID | None, history: list[str] | None = None) -> Outcome | None:
+                app: Any, conversation_id: uuid.UUID | None, history: list[str] | None = None, said: str | None = None) -> Outcome | None:
     """The router's answer, or None when the request is not one of the common actions (or the router cannot be asked): the turn then goes on as before."""
     from app.assistant_work.routed import RouteTurn
     from app.assistant_work.router import route
@@ -566,6 +567,7 @@ def _route_turn(runtime: Runtime, ctx: TenantContext, body: TurnIn, language: La
         return None
     if routed.decision == "not_mine":
         return None
+    _mark_guessed(routed, said if said is not None else body.text)
     emit("intent", {"type": "intent", "kind": "action"})
     logger.info("assistant turn: kind=action reason=routed decision=%s action=%s language=%s", routed.decision, routed.action or "-", language)
     emit("step", {"type": "step", "step": "working"})
@@ -579,6 +581,17 @@ def _route_turn(runtime: Runtime, ctx: TenantContext, body: TurnIn, language: La
         sentence, card = w("unavailable", language), None
     kind = "clarify" if routed.decision == "clarify" else "answer"
     return runner.finish_with(Reply(sentence, language, kind), reply_id, emit, extra=(("work_card", {"card": card}),) if card is not None else ())
+
+
+def _mark_guessed(routed: Any, said: str) -> None:
+    """A record action about a PERSON whose name this message does not give (the router fills it from earlier lines): it is asked about, never carried out."""
+    from app.assistant_work import record_actions as ra
+    from app.tasks import names
+
+    if routed.action == "record" and routed.args.get("record_action") in ra.NEEDS_PERSON:
+        target = ra.split_target(str(routed.args.get("target") or ""))[0]
+        if not names.all_given(target, said):
+            routed.args["guessed"] = True
 
 
 def conversation_lines(history: list[dict[str, Any]], limit: int = 12, chars: int = 300) -> list[str]:
@@ -675,7 +688,11 @@ def _say_ok(runtime: Runtime, ctx: TenantContext, last: dict[str, Any], language
     from app.browser_voice.session import SAID
 
     said = SAID["yes"]
-    return runner.finish_with(Reply(said.get(language, said["en"]), language, "answer"), reply_id, emit)
+    sentence = said.get(language, said["en"])
+    pretend = getattr(tasks, "pretend_call", None)
+    if task.plan.channel in ("call", "both") and pretend is not None and pretend(task):
+        sentence = f"{sentence} {act.PRETEND_PLAN.get(language, act.PRETEND_PLAN['en'])}"
+    return runner.finish_with(Reply(sentence, language, "answer"), reply_id, emit)
 
 
 def _school_or_unknown(tasks: Any, runtime: Runtime, token: str, tenant: uuid.UUID) -> bool:
@@ -712,6 +729,7 @@ def _run_action(
     emit: Callable[[str, dict[str, Any]], None],
     reply_id: uuid.UUID,
     context: list[str] | None = None,
+    said: str | None = None,
 ) -> Outcome:
     # the planner turns a database refusal into the same ApiError the tasks routes raise
     from app.tasks.routes import _refusal as task_refusal
@@ -730,7 +748,7 @@ def _run_action(
         if pending is not None:
             task = tasks.answer(runtime, token, tenant, ctx.tenant.name, pending.id, AnswerIn(answer=body.text), task_refusal(runtime, ctx), history=context)
         else:
-            task = tasks.plan(runtime, token, tenant, ctx.tenant.name, PlanIn(instruction=body.text, language=language), task_refusal(runtime, ctx), history=context)
+            task = tasks.plan(runtime, token, tenant, ctx.tenant.name, PlanIn(instruction=body.text, language=language), task_refusal(runtime, ctx), history=context, **({"said": said} if said and said != body.text else {}))
         _keep_in_conversation(tasks, token, tenant, task)
     except ApiError as exc:
         if exc.code == pause.CODE:
@@ -742,6 +760,8 @@ def _run_action(
     except Exception as exc:
         logger.warning("assistant action could not be planned: %s", exc.__class__.__name__)
         return runner.finish_with(Reply(failed, language, "clarify"), reply_id, emit)
+    if task.question and task.status == "cancelled":   # the whole answer (the number cannot be rung): nothing waits for a reply
+        return runner.finish_with(Reply(task.question, language, "answer"), reply_id, emit)
     if task.question:
         from app.tasks.planner import which_options
 

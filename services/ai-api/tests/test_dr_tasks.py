@@ -448,14 +448,13 @@ def test_without_a_message_text_the_fixed_sentence_is_used_and_it_holds_no_figur
     assert "Demo Silks" in body and "AI assistant" not in body and "Vijaya" not in body and not any(ch.isdigit() for ch in body)
 
 
-def test_a_call_with_a_whatsapp_summary_sends_it_only_after_a_conversation() -> None:
+def test_a_pretend_call_with_a_whatsapp_summary_sends_nothing() -> None:
     plan = {**CALL_PLAN, "follow_up": {"kind": "whatsapp_summary", "after_hours": 1}}
     # the fake dialer's outcomes come from the task id: a RANDOM id left this test failing about 2 times in 100 runs (all four calls unanswered or refused). This id gives no answer, a refusal, a yes and a "call back later".
     repo, runner, tid, outbox = run_world(plan, task_id=uuid.UUID("00000000-0000-0000-0000-00007a5c0003"))
     runner.run("tok", TENANT_A.id, "Demo Silks", tid)
     assert [r["outcome"] for r in repo.rows[tid]] == ["no_answer", "negative", "positive", "unclear"]
-    talked = [r for r in repo.rows[tid] if r["outcome"] in ("positive", "unclear")]
-    assert len(outbox.sent) == len(talked) == 2
+    assert outbox.sent == [], "8 Dec 2026: nothing goes to a person after a call that never happened (the summary said 'Thank you for speaking with us')"
 
 
 def test_stopped_erased_and_phoneless_people_are_skipped_and_never_dialled() -> None:

@@ -266,6 +266,12 @@ class PlivoOutbound:
             items.append({"id": key, "masked": f"{number[:3]} ••••• {number[-5:]}"})
         return items
 
+    def may_ring(self, number: str) -> bool:
+        """May a real call reach this number at all? The other rules (hours, consent, Do-Not-Call, limits) are checked at the moment of the call."""
+        if self._gate.mode == "sandbox":
+            return self.on_sandbox(number)
+        return self._gate.mode == "live" and self._gate.live_confirmed and self._gate.outbound_real and normalise(number) is not None
+
     def on_sandbox(self, number: str) -> bool:
         """Is this phone on the deployment's sandbox list (the only numbers a real call may ring while the line is in sandbox mode)?"""
         normal = normalise(number)

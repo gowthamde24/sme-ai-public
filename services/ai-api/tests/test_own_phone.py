@@ -50,7 +50,7 @@ def saver(source: Source, calls: list[tuple[str, str]], result: str = "") -> Any
 
 
 def plan(asked: str, source: Source, me: Myself | None, calls: list[tuple[str, str]] | None = None, *, channel: str = "whatsapp", language: str = "en", result: str = "") -> Any:
-    return build_plan(draft(selectors=[{"name": asked}], channel=channel), source=source, language=language, provided=None, school=False, instruction="send me: test",
+    return build_plan(draft(selectors=[{"name": asked}], channel=channel), source=source, language=language, provided=None, school=False, instruction=f"send {asked}: test",
                       save_person=saver(source, calls if calls is not None else [], result), myself=lambda: me)
 
 

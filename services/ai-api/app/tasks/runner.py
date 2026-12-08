@@ -88,7 +88,8 @@ class TaskRunner:
             if called.outcome == "failed":   # not placed (the gate or the phone service said no) or lost: the person is not marked done
                 return {"status": "failed", "simulated": called.simulated, "cost_paise": spent, "outcome": "failed"}
             result.update({"outcome": called.outcome, "category": called.category, "captured": called.captured, "transcript": called.transcript or None, "recording_ref": called.recording_ref, "summary": called.summary})
-        wants_message = channel in ("whatsapp", "both") or (called is not None and plan.get("follow_up", {}).get("kind") == "whatsapp_summary" and called.outcome in ("positive", "unclear") and called.simulated)   # a REAL call writes no summary message: nothing is known of what was said, so none is promised
+        # a pretend call never leads to a message of any kind (8 Dec 2026: "Thank you for speaking with us" could go out after one); a real call writes no summary: nothing is known of what was said
+        wants_message = channel == "whatsapp" or (channel == "both" and not (called is not None and called.simulated))
         if wants_message:
             status = self._message(token, tenant_id, tenant_name, task, row, language, summary=called is not None)
             spent += cost.MESSAGE_PAISE if status != "failed" else 0
