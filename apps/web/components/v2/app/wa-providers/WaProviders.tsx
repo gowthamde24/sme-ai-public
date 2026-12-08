@@ -6,6 +6,7 @@ import { useState, useTransition } from "react";
 import type { ProviderError, ProviderReply } from "@/app/app/tenants/[tenantId]/integrations/whatsapp/providers/actions";
 import { CONNECTABLE, type Provider, type ProviderRow } from "@/lib/api/wa-providers";
 import { ADDRESSES } from "@/lib/site/business";
+import { NOT_A_LOGIN, SecretInput } from "@/components/v2/app/ds/secret-input";
 
 import { copyToClipboard } from "../lead-desk/CopyBox";
 import { alertBox, btnMain, btnQuiet, fieldHelp, noteBox, okBox } from "../ui";
@@ -148,14 +149,14 @@ function Connectable({ words, row, isOwner, actions }: { words: Words; row: Prov
             <label htmlFor={`wp-key-${p}`} className="text-sm font-semibold">
               {t("wp.key.label")}
             </label>
-            <input id={`wp-key-${p}`} type="password" autoComplete="off" spellCheck={false} value={key} onChange={(e) => setKey(e.target.value)} className="min-h-11 w-full rounded-lg border border-edge bg-surface px-3 text-base" disabled={!can} />
+            <SecretInput id={`wp-key-${p}`} value={key} onChange={(e) => setKey(e.target.value)} className="min-h-11 w-full rounded-lg border border-edge bg-surface px-3 text-base" disabled={!can} />
             <p className={fieldHelp}>{t(`wp.key.help.${p}`)}</p>
             {p === "interakt" ? (
               <>
                 <label htmlFor="wp-secret" className="text-sm font-semibold">
                   {t("wp.secret.label")}
                 </label>
-                <input id="wp-secret" type="password" autoComplete="off" spellCheck={false} value={secret} onChange={(e) => setSecret(e.target.value)} className="min-h-11 w-full rounded-lg border border-edge bg-surface px-3 text-base" disabled={!can} />
+                <SecretInput id="wp-secret" value={secret} onChange={(e) => setSecret(e.target.value)} className="min-h-11 w-full rounded-lg border border-edge bg-surface px-3 text-base" disabled={!can} />
                 <p className={fieldHelp}>{t("wp.secret.help")}</p>
               </>
             ) : (
@@ -164,8 +165,8 @@ function Connectable({ words, row, isOwner, actions }: { words: Words; row: Prov
                 <p className={fieldHelp}>{t("wp.campaigns.help")}</p>
                 {campaigns.map((c, i) => (
                   <div key={i} className="flex flex-wrap gap-2">
-                    <input aria-label={t("wp.campaigns.template", { n: i + 1 })} value={c.template} placeholder={t("wp.campaigns.template", { n: i + 1 })} onChange={(e) => setCampaigns((all) => all.map((x, j) => (j === i ? { ...x, template: e.target.value } : x)))} className="min-h-11 min-w-0 flex-1 basis-40 rounded-lg border border-edge bg-surface px-3 text-base" disabled={!can} />
-                    <input aria-label={t("wp.campaigns.name", { n: i + 1 })} value={c.campaignName} placeholder={t("wp.campaigns.name", { n: i + 1 })} onChange={(e) => setCampaigns((all) => all.map((x, j) => (j === i ? { ...x, campaignName: e.target.value } : x)))} className="min-h-11 min-w-0 flex-1 basis-40 rounded-lg border border-edge bg-surface px-3 text-base" disabled={!can} />
+                    <input {...NOT_A_LOGIN} aria-label={t("wp.campaigns.template", { n: i + 1 })} value={c.template} placeholder={t("wp.campaigns.template", { n: i + 1 })} onChange={(e) => setCampaigns((all) => all.map((x, j) => (j === i ? { ...x, template: e.target.value } : x)))} className="min-h-11 min-w-0 flex-1 basis-40 rounded-lg border border-edge bg-surface px-3 text-base" disabled={!can} />
+                    <input {...NOT_A_LOGIN} aria-label={t("wp.campaigns.name", { n: i + 1 })} value={c.campaignName} placeholder={t("wp.campaigns.name", { n: i + 1 })} onChange={(e) => setCampaigns((all) => all.map((x, j) => (j === i ? { ...x, campaignName: e.target.value } : x)))} className="min-h-11 min-w-0 flex-1 basis-40 rounded-lg border border-edge bg-surface px-3 text-base" disabled={!can} />
                   </div>
                 ))}
                 {campaigns.length < 20 ? (

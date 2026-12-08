@@ -5,6 +5,7 @@ import { Fragment, useState } from "react";
 
 import type { DevKey, KeyScope, Usage } from "@/lib/api/developer";
 import { KEY_SCOPES, LIVE_SCOPES } from "@/lib/api/developer";
+import { NOT_A_LOGIN } from "@/components/v2/app/ds/secret-input";
 
 import { sentenceOf, type Failed, type Reply } from "../cc/kit";
 import { JobChip } from "../ds/JobChip";
@@ -280,7 +281,7 @@ export function DeveloperKeysCard({ words, lang, keys, usage, mock, actions, sim
               <label htmlFor="sv6-key-name" className={fieldLabel}>
                 {t("sv6.dk.name")}
               </label>
-              <input id="sv6-key-name" required maxLength={60} autoComplete="off" value={name} onChange={(e) => setName(e.target.value)} disabled={busy} className={fieldInput} />
+              <input id="sv6-key-name" required maxLength={60} {...NOT_A_LOGIN} value={name} onChange={(e) => setName(e.target.value)} disabled={busy} className={fieldInput} />
             </div>
             <EffectBox label={t("jobs.set.b.effect")} text={scopes.length === 0 ? t("jobs.set.b.dev.fx.none") : t(fxKey, { name: named, list: mayList })} />
             <MoreChoices title={t("jobs.set.b.more")} sub={t("jobs.set.b.dev.more_sub")}>
@@ -514,7 +515,7 @@ export function DeveloperKeysCard({ words, lang, keys, usage, mock, actions, sim
             <label htmlFor="sv6-key-name" className={fieldLabel}>
               {t("sv6.dk.name")}
             </label>
-            <input id="sv6-key-name" required maxLength={60} value={name} onChange={(e) => setName(e.target.value)} disabled={busy} className={fieldInput} />
+            <input id="sv6-key-name" required maxLength={60} {...NOT_A_LOGIN} value={name} onChange={(e) => setName(e.target.value)} disabled={busy} className={fieldInput} />
           </div>
           <fieldset>
             <legend className={fieldLabel}>{t("sv6.dk.scopes")}</legend>

@@ -147,8 +147,8 @@ describe("the secure key box", () => {
     const save = vi.spyOn(transport, "saveSecret");
     const { container } = draw([card(SECRET_JSON)], { transport });
     const input = screen.getByLabelText("IndiaMART CRM key") as HTMLInputElement;
-    expect(input.type).toBe("password");
-    expect(input.autocomplete).toBe("off");
+    expect(input.hasAttribute("data-secret")).toBe(true); // drawn as dots and never a sign-in field (ds/secret-input.test.tsx says what that means in each browser)
+    expect(input.autocomplete).not.toBe("current-password");
     expect(input.getAttribute("name")).toBeNull();
     fireEvent.change(input, { target: { value: KEY } });
     await click("Save securely");

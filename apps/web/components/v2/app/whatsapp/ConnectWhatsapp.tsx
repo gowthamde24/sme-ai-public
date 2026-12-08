@@ -5,6 +5,7 @@ import { useId, useState } from "react";
 
 import { LocalTime } from "@/app/app/local-time";
 import { connectionState, type Connected, type ConnectConfig, type ConnectInput, type WhatsappAccount } from "@/lib/api/whatsapp";
+import { NOT_A_LOGIN } from "@/components/v2/app/ds/secret-input";
 
 import { FailureNote } from "../cc/FailureNote";
 import { card, field, h2, h3, help, label as labelClass, okLine, pillClass, primary, secondary, type Failed } from "../cc/kit";
@@ -168,13 +169,13 @@ export function ConnectWhatsapp({ words, account: initial, canEdit, actions, sig
                 <label htmlFor={`${id}-waba`} className={labelClass}>
                   {t("wa.form.waba")}
                 </label>
-                <input id={`${id}-waba`} value={form.wabaId} onChange={set("wabaId")} inputMode="numeric" autoComplete="off" className={field} />
+                <input id={`${id}-waba`} value={form.wabaId} onChange={set("wabaId")} inputMode="numeric" {...NOT_A_LOGIN} className={field} />
               </div>
               <div>
                 <label htmlFor={`${id}-pn`} className={labelClass}>
                   {t("wa.form.phone_id")}
                 </label>
-                <input id={`${id}-pn`} value={form.phoneNumberId} onChange={set("phoneNumberId")} inputMode="numeric" autoComplete="off" className={field} />
+                <input id={`${id}-pn`} value={form.phoneNumberId} onChange={set("phoneNumberId")} inputMode="numeric" {...NOT_A_LOGIN} className={field} />
               </div>
               <div>
                 <label htmlFor={`${id}-shown`} className={labelClass}>
@@ -186,7 +187,7 @@ export function ConnectWhatsapp({ words, account: initial, canEdit, actions, sig
                 <label htmlFor={`${id}-ref`} className={labelClass}>
                   {t("wa.form.key_name")}
                 </label>
-                <input id={`${id}-ref`} value={form.tokenRef} onChange={set("tokenRef")} autoComplete="off" spellCheck={false} className={`${field} font-mono`} />
+                <input id={`${id}-ref`} value={form.tokenRef} onChange={set("tokenRef")} {...NOT_A_LOGIN} className={`${field} font-mono`} />
                 <p className={help}>{t("wa.form.key_help")}</p>
               </div>
             </div>

@@ -3,6 +3,7 @@
 import * as React from "react";
 
 import type { Deliveries, Endpoint, EventKind, HookFail, NewEndpoint } from "@/lib/api/webhooks-out";
+import { NOT_A_LOGIN } from "@/components/v2/app/ds/secret-input";
 
 import { StatusSwitch } from "../ds/StatusSwitch";
 import { btnMain, btnQuiet, fieldInput, fieldLabel } from "../ui";
@@ -122,7 +123,7 @@ function HookForm({ words, events, owner, busy, initial, onSave, onCancel }: { w
         <label htmlFor="wh-url" className={fieldLabel}>
           {t("dvh.add.url")}
         </label>
-        <input id="wh-url" lang="en" inputMode="url" autoComplete="off" spellCheck={false} maxLength={500} value={url} onChange={(e) => setUrl(e.target.value)} className={fieldInput} />
+        <input id="wh-url" lang="en" inputMode="url" {...NOT_A_LOGIN} maxLength={500} value={url} onChange={(e) => setUrl(e.target.value)} className={fieldInput} />
       </div>
       <fieldset className="m-0 flex flex-col gap-1 border-0 p-0">
         <legend className={fieldLabel}>{t("dvh.add.events")}</legend>
