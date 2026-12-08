@@ -96,6 +96,16 @@ describe("Settings, one part at a time", () => {
     expect(screen.queryByText("Not available yet")).toBeNull();
     expect(fetchMembers).not.toHaveBeenCalled();
   });
+  it("in free early access the plan row says so, not a plan's name", async () => {
+    vi.stubEnv("EARLY_ACCESS", "1");
+    try {
+      render(await SettingsPage(props({})));
+      expect(document.querySelector('[data-part="business-plan"]')).toHaveTextContent("Free early access");
+      expect(screen.queryByText("Getting started plan")).toBeNull();
+    } finally {
+      vi.unstubAllEnvs();
+    }
+  });
   it("says 'Not available yet' for the plan and the usage when they cannot be read (never a guess)", async () => {
     getPlan.mockRejectedValue(new ApiRequestError(503, "api_unreachable", "x"));
     getAiUsage.mockRejectedValue(new ApiRequestError(503, "api_unreachable", "x"));

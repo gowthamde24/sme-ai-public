@@ -13,7 +13,7 @@ import { ApiAuthError, fetchTenant } from "@/lib/api/client";
 import { isCanonicalUuid } from "@/lib/api/crm";
 import { getEmployees } from "@/lib/api/employees";
 import { requireUser } from "@/lib/auth/session";
-import { employeeScreens, jobsScreens } from "@/lib/screens/flag";
+import { earlyAccess, employeeScreens, jobsScreens } from "@/lib/screens/flag";
 import { readVoicePicker } from "@/lib/voice-picker/source";
 
 import { createEmployeeAction, patchEmployeeAction, previewEmployeeAction, setEmployeeStatusAction, setEmployeeVoiceAction } from "../actions";
@@ -83,7 +83,7 @@ export default async function NewEmployeeRoute({ params }: PageProps<"/app/tenan
         {top}
         <section data-part="emp-limit" className={box}>
           <h2 className="m-0 mb-2 text-lg font-semibold">{words["emp.wiz.limit.h"]}</h2>
-          <p className="m-0">{list.limit <= 1 ? t("emp.limit.trial") : t("emp.limit.full", { limit: list.limit })}</p>
+          <p className="m-0">{list.limit <= 1 ? t(earlyAccess() ? "emp.limit.early" : "emp.limit.trial") : t("emp.limit.full", { limit: list.limit })}</p>
         </section>
         {back}
       </main>

@@ -140806,6 +140806,17 @@
    "kn": "reviewed"
   }
  },
+ "emp.limit.early": {
+  "en": "In free early access you have 1 AI employee.",
+  "te": "ఉచిత ఎర్లీ యాక్సెస్‌లో మీకు 1 AI ఎంప్లాయీ ఉంటారు.",
+  "hi": "मुफ़्त अर्ली एक्सेस में आपके पास 1 AI एम्प्लॉयी है।",
+  "kn": "ಉಚಿತ ಅರ್ಲಿ ಆಕ್ಸೆಸ್‌ನಲ್ಲಿ ನಿಮಗೆ 1 AI ಎಂಪ್ಲಾಯಿ ಇರುತ್ತಾರೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
  "emp.limit.full": {
   "en": "You have all {limit} AI employees your plan allows. Archive one to add another.",
   "te": "మీ ప్లాన్‌లో ఉండగలిగే {limit} AI ఎంప్లాయీలూ ఉన్నారు. ఇంకొకరిని చేర్చాలంటే ఒకరిని ఆర్కైవ్ చేయండి.",
