@@ -489,7 +489,7 @@ def _own_person(source: ContactSource, selectors: list[Selector], only_asked: li
     asked = only_asked[0]
     me = myself()
     by_word = is_self_word(asked)
-    by_name = bool(me and me.name and names.matches(asked, me.name))
+    by_name = bool(me and me.name and names.matches(asked, me.name) and names.written_alike(asked, me.name))
     if not (by_word or by_name):
         return None
     tail = last10(me.phone) if me and me.phone else ""
@@ -603,7 +603,7 @@ def build_plan(draft: PlanDraft, *, source: ContactSource, language: str, provid
             if not people:
                 return Planned(question=person_question(language, "gate" if saved == "gate" else "unknown", asked, draft.channel))
         if not sure:
-            one = names.the_one(asked, [p.name or "" for p in people])
+            one = None if resolved.more_names else names.the_one(asked, [p.name or "" for p in people])
             if one is None:
                 hits = [p for p in people if names.score(asked, p.name or "") > 0] or people
                 ranked = sorted(hits, key=lambda p: names.score(asked, p.name or ""), reverse=True)

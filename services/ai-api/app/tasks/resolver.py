@@ -62,6 +62,15 @@ def clean_query(text: str) -> str:
     return _UNSAFE.sub("", text).strip()[:80]
 
 
+SCAN_ROWS = 1000   # the database answers with at most this many rows (supabase `max_rows`)
+
+
+class Named(list[Person]):
+    """The people a name search found; `more` when a search came back full, so others may exist that were not looked at."""
+
+    more: bool = False
+
+
 class DbContactSource:
     """The real source: the assistant's database door (the caller's own rows)."""
 
@@ -104,23 +113,27 @@ class DbContactSource:
             params["created_at"] = "lt." + (now - timedelta(days=days or OLD_DAYS)).isoformat()
         return self._people(self._db.rest_rows("task_leads", "/leads", params))
 
-    def by_name(self, name: str, limit: int) -> list[Person]:
+    def by_name(self, name: str, limit: int) -> Named:
         query = clean_query(names.without_courtesy(name))
+        found = Named()
         if len(query) < 2:
-            return []
+            return found
         rows = self._db.rest_rows("task_find", "/contacts", {"select": "id", "full_name": f"ilike.*{query}*", "archived_at": "is.null", "limit": str(limit)})
         ids = [str(r["id"]) for r in rows]
+        found.more = len(ids) >= limit
         if not ids:   # another spelling or another script ("యశ్వంత్ రెడ్డి" for "Yashwanth Reddy"): the sounds of the name decide (app/tasks/names.py)
-            ids = self._similar_ids(name, limit)
+            ids, found.more = self._similar_ids(name, limit)
         if not ids:
-            return []
+            return found
         leads = self._db.rest_rows("task_leads", "/leads", {"select": "id,contact_id,status,created_at", "contact_id": "in.(" + ",".join(ids) + ")", "archived_at": "is.null", "order": "created_at.desc"})
-        return self._people(leads)
+        found.extend(self._people(leads))
+        return found
 
-    def _similar_ids(self, asked: str, limit: int) -> list[str]:
-        rows = self._db.rest_rows("task_find", "/contacts", {"select": "id,full_name", "archived_at": "is.null", "erased_at": "is.null", "order": "created_at.desc", "limit": "2000"})
+    def _similar_ids(self, asked: str, limit: int) -> tuple[list[str], bool]:
+        rows = self._db.rest_rows("task_find", "/contacts", {"select": "id,full_name", "archived_at": "is.null", "erased_at": "is.null", "order": "created_at.desc", "limit": str(SCAN_ROWS)})
         scored = sorted(((names.score(asked, str(r.get("full_name") or "")), str(r["id"])) for r in rows), reverse=True)
-        return [cid for sc, cid in scored if sc > 0][:limit]
+        ids = [cid for sc, cid in scored if sc > 0]
+        return ids[:limit], len(rows) >= SCAN_ROWS or len(ids) > limit
 
     def notes_of(self, lead_id: uuid.UUID) -> str | None:
         """The owner's free-text note about a lead (lead_profiles.notes), or None."""
@@ -152,15 +165,18 @@ class Resolved:
     unmatched: list[tuple[str | None, str]]      # (name, last 4 digits) of provided numbers that match no contact
     left_out_no_lead: int
     capped: bool
+    more_names: bool = False   # a name search came back full: nobody found by name is certainly the only one
 
 
 def resolve(source: ContactSource, selectors: list[Selector], provided: list[ProvidedContact] | None) -> Resolved:
     people: dict[uuid.UUID, Person] = {}
+    more_names = False
     for selector in selectors:
         if len(people) >= MAX_PEOPLE:
             break
         if selector.name:
             found = source.by_name(selector.name, 20)
+            more_names = more_names or bool(getattr(found, "more", False))
         elif selector.segment == "provided_list":
             found = []   # handled below, from the list itself
         else:
@@ -182,4 +198,4 @@ def resolve(source: ContactSource, selectors: list[Selector], provided: list[Pro
                 unmatched.append((item.name, tail[-4:]))
     ordered = list(people.values())
     capped = len(ordered) > MAX_PEOPLE
-    return Resolved(ordered[:MAX_PEOPLE], unmatched, 0, capped)
+    return Resolved(ordered[:MAX_PEOPLE], unmatched, 0, capped, more_names)

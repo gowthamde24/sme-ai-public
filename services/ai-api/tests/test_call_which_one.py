@@ -18,6 +18,7 @@ from tests.dr_tasks_fakes import plan_answer
 from tests.test_call_limit_and_consent import assistant
 from tests.test_dr_tasks import draft
 from tests.test_ea_turns import done, events, turn
+from tests.test_record_actions import acted
 
 
 class Db:
@@ -141,3 +142,59 @@ def test_a_consent_or_an_archive_said_with_a_name_follows_the_same_rule() -> Non
     top, clear = ra.rank("Ravi", rows, "display_name")
     assert clear and top == [{"display_name": "Ravi"}]
     assert names.the_one("Ravi", ["Ravi Kumar", "Ravi Teja Reddy"]) is None and names.the_one("Ravi", []) is None
+
+
+# ============================================================================ sounds alike, spelled differently
+@pytest.mark.parametrize("channel", ["call", "whatsapp"])
+@pytest.mark.parametrize(("said", "saved"), [("Kiran", "Karan Singh"), ("Anil", "Neela"), ("Kiran", "Karan"), ("Yashwant Reddi", "Yashwanth Reddy")])
+def test_a_differently_spelled_name_is_asked_about(said: str, saved: str, channel: str) -> None:
+    planned = plan_for(said, saved, "Suresh", channel=channel)
+    assert planned.plan is None and planned.question == f"Which {said}? {saved} · …001"
+    answered = plan_for(said, saved, "Suresh", channel=channel, instruction=f"call {said}\n(The owner was asked: {planned.question} Answer: yes)")
+    assert who(answered) == [saved]
+
+
+def test_across_scripts_the_sound_is_still_enough() -> None:
+    assert who(plan_for("యశ్వంత్ రెడ్డి", "Yashwanth Reddy", language="te")) == ["Yashwanth Reddy"]
+    assert who(plan_for("Yashwanth Reddyకి", "Yashwanth Reddy")) == ["Yashwanth Reddy"]
+    assert names.written_alike("फ़िरोज़", "फिरोज") and names.written_alike("ravi garu", "Ravi")
+    assert not names.written_alike("రవి", "రావు")
+
+
+def test_the_owners_own_name_must_be_written_the_same() -> None:
+    assert names.matches("Kiran", "Karan") and not names.written_alike("Kiran", "Karan")
+
+
+@pytest.mark.parametrize("action", ["consent_record", "lead_archive"])
+def test_a_record_action_on_a_sound_alike_asks_and_writes_nothing(action: str, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr("tests.test_record_actions.LEADS", [{"id": str(uuid.uuid4()), "contact_id": str(uuid.uuid4()), "display_name": "Karan Singh", "status": "new"}])
+    extra = {"channel": "whatsapp"} if action == "consent_record" else {}
+    sentence, choose, writes = acted(action, target="Kiran", **extra)
+    assert writes == [] and choose is None and sentence.startswith("I don't have exactly Kiran. Did you mean Karan Singh")
+
+
+# ============================================================================ a search that came back full
+def test_a_full_search_page_makes_nobody_certain() -> None:
+    crowd = ["Ravi"] + [f"Ravinder {n}" for n in range(25)]
+
+    class Capped(Db):
+        def rest_rows(self, name: str, path: str, params: dict[str, str]) -> list[dict[str, Any]]:
+            return super().rest_rows(name, path, params)[: int(params.get("limit", "1000"))]
+
+    planned = build_plan(draft(selectors=[{"name": "Ravi"}]), source=DbContactSource(Capped(*crowd)), language="en", provided=None, school=False, instruction="call Ravi")
+    assert planned.plan is None and planned.question
+    assert DbContactSource(Capped(*crowd)).by_name("Ravi", 20).more and not DbContactSource(Capped("Ravi")).by_name("Ravi", 20).more
+
+
+def test_a_full_scan_of_the_contacts_makes_a_sound_match_uncertain(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr("app.tasks.resolver.SCAN_ROWS", 2)
+    assert DbContactSource(Db("Yashwanth Reddy", "Suresh")).by_name("యశ్వంత్ రెడ్డి", 20).more
+
+
+def test_a_full_page_of_people_stops_a_record_action_and_a_tapped_choice_still_works(monkeypatch: pytest.MonkeyPatch) -> None:
+    many = [{"id": str(uuid.uuid4()), "contact_id": str(uuid.uuid4()), "display_name": name, "status": "new", "profile": {"city": f"City{n}"}} for n, name in enumerate(["Ravi"] + [f"Ravinder {n}" for n in range(24)])]
+    monkeypatch.setattr("tests.test_record_actions.LEADS", many)
+    _, card, writes = acted("lead_archive", target="Ravi")
+    assert writes == []
+    _, card, writes = acted("lead_archive", target="Ravi · City0")
+    assert [c.tool for c in writes] == ["leads.archive_leads"]

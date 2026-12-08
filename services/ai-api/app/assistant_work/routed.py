@@ -127,6 +127,8 @@ WORDS: dict[str, dict[str, str]] = {
     "which": {"en": "Which {name}? {options}", "te": "ఏ {name}? {options}", "hi": "कौन से {name}? {options}", "kn": "ಯಾವ {name}? {options}"},
     "which_many": {"en": "More than 3 match {name}. Which one? Say it again with the full name.", "te": "{name} పేరుతో 3 కంటే ఎక్కువ ఉన్నాయి. ఏది? పూర్తి పేరుతో మళ్ళీ చెప్పండి.",
                    "hi": "{name} नाम के 3 से ज़्यादा हैं। कौन सा? पूरे नाम के साथ फिर कहिए।", "kn": "{name} ಹೆಸರಿನಲ್ಲಿ 3 ಕ್ಕಿಂತ ಹೆಚ್ಚು ಇವೆ. ಯಾವುದು? ಪೂರ್ತಿ ಹೆಸರಿನೊಂದಿಗೆ ಮತ್ತೆ ಹೇಳಿ."},
+    "did_you_mean": {"en": "I don't have exactly {name}. Did you mean {options}? Say it again with that name.", "te": "{name} అని సరిగ్గా లేదు. {options} అనా? ఆ పేరుతో మళ్ళీ చెప్పండి.",
+                     "hi": "{name} ठीक उसी नाम से नहीं है। क्या आप {options} कह रहे हैं? उस नाम के साथ फिर कहिए।", "kn": "{name} ಅದೇ ಹೆಸರಿನಲ್ಲಿ ಇಲ್ಲ. {options} ಅಂತಾನಾ? ಆ ಹೆಸರಿನೊಂದಿಗೆ ಮತ್ತೆ ಹೇಳಿ."},
     "done_it": {"en": "Done: {summary}. Tap Undo to put it back.", "te": "అయింది: {summary}. వెనక్కి తీసుకోవాలంటే Undo నొక్కండి.", "hi": "हो गया: {summary}। वापस करना हो तो Undo दबाइए।", "kn": "ಆಯಿತು: {summary}. ಹಿಂದಕ್ಕೆ ತೆಗೆದುಕೊಳ್ಳಲು Undo ಒತ್ತಿ."},
     "not_done": {"en": "It did not go through ({summary}). {why}", "te": "అది జరగలేదు ({summary}). {why}", "hi": "यह नहीं हो पाया ({summary})। {why}", "kn": "ಅದು ಆಗಲಿಲ್ಲ ({summary}). {why}"},
     "client_done": {"en": "Done.", "te": "సరే, చేశాను.", "hi": "हो गया।", "kn": "ಆಯಿತು."},
@@ -332,7 +334,8 @@ class RouteTurn:
             items = [i for i in (listed or {}).get("items") or [] if isinstance(i, dict)] if isinstance(listed, dict) else []
             top, clear = ra.rank(asked, items, name_key)
             if top:
-                return top, clear
+                full = tool.startswith("leads") and (len(items) >= int(q["limit"]) or bool((listed or {}).get("next_cursor")))   # more people may exist: none is certainly the one
+                return top, clear and not full
         return [], False
 
     def _open_record(self, token: str, tenant_id: uuid.UUID, args: dict[str, Any], message_id: uuid.UUID, language: Language) -> tuple[str, dict[str, Any] | None]:
@@ -346,12 +349,14 @@ class RouteTurn:
         top, clear = self._find(tenant_id, token, message_id, tool, asked, key)
         if not top:
             return w("no_record", language, name=asked), None
-        if not clear:
+        if not clear and details:
             narrowed = ra.narrow(top, details, key)
             if len(narrowed) == 1:
                 top, clear = narrowed, True
         if not clear and len(top) > 3:
             return w("which_many", language, name=asked), None
+        if not clear and len(top) == 1:
+            return w("did_you_mean", language, name=asked, options=ra.choice_labels(top, key)[0]), None
         if not clear:
             options = ra.choice_labels(top[:3], key)
             return w("which", language, name=asked, options="; ".join(options)), {"kind": "choose", "id": str(uuid.uuid4()), "question": w("which", language, name=asked, options="").strip(),
@@ -371,12 +376,14 @@ class RouteTurn:
         top, clear = self._find(tenant_id, token, message_id, tool, asked, key)
         if not top:
             return w("no_record", language, name=asked), None
-        if not clear:
+        if not clear and details:
             narrowed = ra.narrow(top, details, key)
             if len(narrowed) == 1:
                 top, clear = narrowed, True
         if not clear and len(top) > 3:
             return w("which_many", language, name=asked), None
+        if not clear and len(top) == 1:
+            return w("did_you_mean", language, name=asked, options=ra.choice_labels(top, key)[0]), None
         if not clear:
             options = ra.choice_labels(top[:3], key)   # never three identical names: each carries its city, source or day
             return w("which", language, name=asked, options="; ".join(options)), {"kind": "choose", "id": str(uuid.uuid4()), "question": w("which", language, name=asked, options="").strip(),
