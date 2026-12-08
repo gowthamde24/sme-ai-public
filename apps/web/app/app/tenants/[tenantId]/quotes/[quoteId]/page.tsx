@@ -15,6 +15,7 @@ import { requireUser } from "@/lib/auth/session";
 import { hasModule } from "@/lib/packs/has";
 import { readPackCached } from "@/lib/packs/read";
 
+import { targetPaths } from "../../target-path";
 import { readLeadLabel } from "../../visits/visits-data";
 import { approveMaterialQuoteAction, materialQuoteTextAction, orderFromMaterialQuoteAction, rejectMaterialQuoteAction } from "../material-actions";
 import { quoteWords } from "../material-words";
@@ -27,7 +28,7 @@ export const dynamic = "force-dynamic";
 const pick = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v);
 
 /**
- * /app/tenants/[tenantId]/quotes/[quoteId]: one building-materials quote (job CO; module `materials`, which the module guard of the workspace checks through the Quotes entry). Owner, Admin and Sales read it and
+ * /app/tenants/[tenantId]/quotes/[quoteId]: one building-materials quote (job CO; module `materials`; any other business is sent on to the quote's enquiry). Owner, Admin and Sales read it and
  * turn it down; Owner and Admin approve it (second factor; a flagged quote the Owner alone) and make the order. A Viewer reads no money. Nothing here sends a message to anyone.
  */
 export default async function MaterialQuotePage({ params, searchParams }: PageProps<"/app/tenants/[tenantId]/quotes/[quoteId]">) {
@@ -44,8 +45,12 @@ export default async function MaterialQuotePage({ params, searchParams }: PagePr
     escalate(error);
     return <ApiDownV2 words={await partsWords()} />;
   }
-  // this page is the building-materials quote (module `materials`); a business of another kind has no such address
-  if (!hasModule(await readPackCached(user.accessToken, tenantId).catch(() => null), "materials")) notFound();
+  // this page is the building-materials quote (module `materials`). Another kind of business has no page of one quote: its quote is decided on its enquiry, so this address leads there (the customer page, search and calls name a quote by its id)
+  if (!hasModule(await readPackCached(user.accessToken, tenantId).catch(() => null), "materials")) {
+    const target = { type: "quote", id: quoteId } as const;
+    const path = await targetPaths(user.accessToken, tenantId, [target]).catch((e) => (e instanceof ApiAuthError ? redirect("/login") : Promise.reject(e)));
+    redirect(path(target));
+  }
   const lang = await getLang();
   const words = quoteWords(lang);
   if (tenant.role === "viewer") return <NotShownV2 tenantId={tenantId} tenantName={tenant.name} title={words["nav.item.quotes"] ?? "Quotes"} message={words["mat.q.viewer"] ?? ""} />;
