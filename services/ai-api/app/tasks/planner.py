@@ -371,7 +371,7 @@ def destination_number(instruction: str, message_text: str | None, *, about_self
     number = phone_in(instruction)
     if number is None or (message_text and number in re.sub(r"\D", "", message_text)):
         return None
-    at = re.search(r"[ \t-]?".join(number), instruction)
+    at = re.search(r"[ \t-]?".join(re.escape(digit) for digit in number), instruction)   # (only digits reach here; escaped so a scanner can see it too)
     if not about_self and at is not None and _NUMBER_IS_CONTENT.search(instruction[: at.start()]):
         return None
     return number
