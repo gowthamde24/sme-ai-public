@@ -80,12 +80,20 @@ def test_files_and_sheets_and_whatsapp_read_from_the_stats() -> None:
     stats = {"by_tag": {"excel_upload": {"received_7d": 5, "last_at": NOW.isoformat()}, "whatsapp": {"received_7d": 3, "last_at": NOW.isoformat()}},
              "sheets": {"total": 1, "needs_attention": 0}, "imports": {"received_7d": 20, "last_at": NOW.isoformat()}, "whatsapp": {"status": "active"}}
     got = by_kind(cards.build_cards([], stats, ALL_ON, now=NOW))
-    assert got["files"]["status"] == "connected" and got["files"]["received_7d"] == 20
+    assert got["files"]["status"] == "connected" and got["files"]["received_7d"] == 5, "the leads that arrived, not the 20 rows read"
     assert got["whatsapp"]["status"] == "connected" and got["whatsapp"]["detail"] == "3 new chats this week"
     sheet = by_kind(cards.build_cards([], {"sheets": {"total": 2, "needs_attention": 1}}, ALL_ON, now=NOW))["files"]
     assert sheet["status"] == "needs_attention" and sheet["problem"]["code"] == "sheet_needs_attention" and sheet["problem"]["fix"]["label"] == "Open my sheets"
     pending = by_kind(cards.build_cards([], {"whatsapp": {"status": "pending"}}, ALL_ON, now=NOW))["whatsapp"]
     assert pending["status"] == "not_connected" and pending["headline"] == "Connecting"
+
+
+def test_the_files_card_never_counts_rows_read_by_another_import_as_leads() -> None:
+    pulled = {"by_tag": {"indiamart": {"received_7d": 7, "last_at": NOW.isoformat()}}, "imports": {"received_7d": 40, "last_at": NOW.isoformat()}}
+    card = by_kind(cards.build_cards([], pulled, ALL_ON, now=NOW))["files"]
+    assert card["status"] == "connected" and card["headline"] == "Ready" and card["detail"] is None and card["received_7d"] == 0 and card["last_lead_at"] is None
+    nothing = by_kind(cards.build_cards([], {}, ALL_ON, now=NOW))["files"]
+    assert nothing["status"] == "not_connected" and nothing["headline"] == "Nothing added yet"
 
 
 def test_card_words_are_plain() -> None:
