@@ -65,7 +65,7 @@ _ACTION_CAMPAIGN = re.compile(rf"^{_POLITE}(?:start|launch|run|create|make|begin
 _ASK_INDIAN = ("అడగండి", "అడుగు", "అడిగి", "पूछो", "पूछिए", "पूछें", "ಕೇಳಿ", "ಕೇಳು")
 # the channel words and the "do it" verbs of the other languages: a message with BOTH is an instruction to reach people
 _ACTION_CHANNEL = {
-    "te": ("కాల్", "ఫోన్", "మెసేజ్", "వాట్సాప్", "గుర్తు చేయ", "గుర్తుచేయ"),
+    "te": ("కాల్", "ఫోన్", "ఫోను", "మెసేజ్", "వాట్సాప్", "గుర్తు చేయ", "గుర్తుచేయ"),
     "hi": ("कॉल", "फोन", "मैसेज", "व्हाट्सऐप", "व्हाट्सएप", "याद दिला"),
     "kn": ("ಕಾಲ್", "ಕರೆ", "ಫೋನ್", "ಮೆಸೇಜ್", "ವಾಟ್ಸಾಪ್", "ನೆನಪಿಸ"),
 }
