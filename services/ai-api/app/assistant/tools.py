@@ -170,6 +170,9 @@ class NoArgs(_Args):
     pass
 
 
+NEW_ENQUIRIES = "new enquiries"   # marks the count line of today's list (a "report" item, not a record)
+
+
 def _new_enquiries(ctx: Ctx) -> int | None:
     """The "new enquiries to look at" of the Today screen's briefing (nav_counts.new_leads, per person). None when this person may not see it, or it could not be read: the rest of today's list is still answered."""
     try:
@@ -191,7 +194,7 @@ def get_today(ctx: Ctx, _: NoArgs) -> Output:
     ctx.state.today_recent.clear()
     new_enquiries = _new_enquiries(ctx)
     if new_enquiries:   # on the Today screen, but not in its "needs you" list: without this the answer left them out (8 Dec 2026)
-        item = ctx.state.add("new_enquiries", uuid.uuid5(ctx.tenant, "new_enquiries"), f"New enquiries to look at: {new_enquiries}", {"waiting_for_you": "new_enquiries"})
+        item = ctx.state.add("report", uuid.uuid5(ctx.tenant, NEW_ENQUIRIES), f"New enquiries to look at: {new_enquiries}", {"waiting_for_you": NEW_ENQUIRIES})
         items.append(item)
         ctx.state.waiting.append(item.handle)
     for entry in today.needs_you:
