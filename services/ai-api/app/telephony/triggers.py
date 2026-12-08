@@ -25,6 +25,17 @@ _STOP_INDIAN = (
 _STOP_MIXED = re.compile(r"(?:call|phone|కాల్|ఫోన్)\s*(?:చేయొద్దు|చెయ్యొద్దు|చేయద్దు|చేయవద్దు|చేయకండి|చెయ్యకండి)")
 # the polite forms of the same request (8 Dec 2026: "मत कीजिए" and "मत करें" were not heard). With a word for "later" beside them they are asked about once, never taken as "never again"
 _STOP_POLITE = re.compile(r"(?:कॉल|फोन|\bcall|\bphone)\s*(?:मत\s*(?:कीजिए|कीजिये|करिए|करिये|करें)|mat\s+(?:karna|kijiye|kariye|karein|karen)\b)")
+# Other ways of saying "don't call" in Telugu, Kannada, Tamil and Malayalam (8 Dec 2026). DRAFTS: no native speaker has read them, so a match is only ever ASKED about once ("shall we not call you again?"),
+# never taken as final. With a word for "now" or "later" they are not matched at all. Deliberately not matched: "without calling" (కాల్ చేయకుండా), "who did not call" (பண்ணாத), "shouldn't you call?" (വിളിക്കണ്ടേ).
+_STOP_DRAFT = re.compile(
+    r"(?:కాల్|ఫోన్|ఫోను|call|phone)\s*(?:చేయ|చెయ్య|చెయ్)(?:ొద్ద|ద్ద|వద్ద|వలద|కండి|కూడద|కు(?!ం))"
+    r"|(?:ಕಾಲ್|ಫೋನ್|ಫೋನು|(?<![\u0c80-\u0cff])ಕರೆ|call|phone)\s*(?:ಮಾಡಬೇಡ|ಮಾಡ್ಬೇಡ|ಮಾಡಬಾರದ|ಮಾಡ್ಬಾರದ|ಮಾಡಬಾರ್ದ)"
+    r"|(?:(?:கால்|போன்|call|phone)\s*(?:பண்ணா|செய்யா)|கூப்பிடா|அழைக்கா)(?:தீங்க|தீர்|திங்க|தே)"
+    r"|(?:கால்|போன்)\s*(?:பண்ண|செய்ய)க்\s*கூடாது"
+    r"|(?:கூப்பிட|அழைக்க)\s*வேண்டாம்"
+    r"|(?:വിളിക്ക|(?:കോൾ|ഫോൺ|call|phone)\s*ചെയ്യ)(?:രുത|ല്ലേ|(?:േ)?ണ്ട(?![േതിാ]))"
+    r"|വിളിക്കാൻ\s*പാടില്ല"
+)
 _NOT_NOW = ("ఇప్పుడు", "ఇప్పుడే", "తర్వాత", "తరువాత", "తరవాత", "later")   # ... but "not now, call later" is not "never again"
 _VOICEMAIL_LATIN = re.compile(
     r"\b(?:leave\s+(?:a|your)\s+message|after\s+the\s+(?:tone|beep)|at\s+the\s+(?:tone|beep)|voice\s?mail|mail\s?box|(?:is|are)\s+(?:not\s+available|unavailable|switched\s+off|out\s+of\s+(?:coverage|reach))|"
@@ -83,8 +94,15 @@ _REAL_PERSON = re.compile(r"\b(?:real|actual)\s+(?:person|human)\b")   # "a real
 _ZERO_WIDTH = dict.fromkeys(map(ord, "​‌‍⁠﻿"))
 
 
+# Malayalam final letters typed the older way (letter + virama + joiner) are the same as the single letter: ഫോണ്‍ is ഫോൺ
+_CHILLU = tuple((letter + "\u0d4d\u200d", single) for letter, single in (("\u0d23", "\u0d7a"), ("\u0d28", "\u0d7b"), ("\u0d30", "\u0d7c"), ("\u0d32", "\u0d7d"), ("\u0d33", "\u0d7e"), ("\u0d15", "\u0d7f")))
+
+
 def _norm(text: str) -> str:
-    return unicodedata.normalize("NFC", text).translate(_ZERO_WIDTH).lower()
+    t = unicodedata.normalize("NFC", text)
+    for older, single in _CHILLU:
+        t = t.replace(older, single)
+    return t.translate(_ZERO_WIDTH).lower()
 
 
 def stop_requested(text: str) -> bool:
@@ -137,6 +155,8 @@ def _refusal_of(t: str) -> str | None:
         return "stop"
     if _STOP_POLITE.search(t):
         return "unsure" if _LATER_RE.search(t) else "stop"
+    if _STOP_DRAFT.search(t) and not _LATER_RE.search(t) and not any(_norm(w) in t for w in _NOT_NOW):   # "don't call NOW" is not "never"
+        return "stop" if _TOTAL_RE.search(t) else "unsure"
     if not _CALLING_RE.search(t):
         return None
     if _TOTAL_RE.search(t):
