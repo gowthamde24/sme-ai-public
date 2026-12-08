@@ -194,6 +194,7 @@ export function CommandBar6({ lang, base, availability, words, askWords, chips, 
               <textarea
                 ref={inputRef}
                 id="ask-input"
+                name="message"
                 rows={1}
                 value={text}
                 maxLength={2000}

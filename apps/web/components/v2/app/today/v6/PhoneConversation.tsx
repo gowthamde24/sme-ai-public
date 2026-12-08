@@ -13,14 +13,14 @@ import { useTalking } from "./v6-state";
 const ChatThread = dynamic(() => import("../ask/ChatCardHost"), { ssr: false });
 const back = "inline-flex min-h-11 items-center gap-1 rounded-md pl-1 pr-3 text-sm font-semibold text-ink hover:bg-surface-2";
 
-/** The box sits between the app's top bar and the typing bar, whatever their height (the typing line grows, a keyboard opens). */
-function useBetweenBars(box: React.RefObject<HTMLDivElement | null>, open: boolean): void {
+/** The box sits between the app's top bar and the typing bar, whatever their height (the typing line grows, a keyboard opens); the closed box's button (`full` false) sits just above the typing bar. */
+function useBetweenBars(box: React.RefObject<HTMLElement | null>, on: boolean, full: boolean): void {
   React.useLayoutEffect(() => {
     const el = box.current;
-    if (!open || !el) return;
+    if (!on || !el) return;
     const bar = () => document.querySelector<HTMLElement>('[data-part="phone-bar"]');
     const place = () => {
-      el.style.setProperty("top", `${Math.max(0, Math.round(document.querySelector("header.sticky")?.getBoundingClientRect().bottom ?? 0))}px`);
+      if (full) el.style.setProperty("top", `${Math.max(0, Math.round(document.querySelector("header.sticky")?.getBoundingClientRect().bottom ?? 0))}px`);
       const lower = bar()?.getBoundingClientRect().top;
       el.style.setProperty("bottom", `${lower === undefined ? 0 : Math.max(0, Math.round(window.innerHeight - lower))}px`);
     };
@@ -35,7 +35,7 @@ function useBetweenBars(box: React.RefObject<HTMLDivElement | null>, open: boole
       window.removeEventListener("resize", place);
       window.visualViewport?.removeEventListener("resize", place);
     };
-  }, [box, open]);
+  }, [box, on, full]);
 }
 
 /**
@@ -54,10 +54,13 @@ export function PhoneConversation({ session, words }: { session: AskSession; wor
   }
   const box = React.useRef<HTMLDivElement>(null);
   const shown = open && !talking;
-  useBetweenBars(box, shown);
+  const again = !shown && !talking && (session.earlier.length > 0 || session.phase !== "idle");
+  const chip = React.useRef<HTMLButtonElement>(null);
+  useBetweenBars(box, shown, true);
+  useBetweenBars(chip, again, false);
   if (!shown) {
-    return !talking && (session.earlier.length > 0 || session.phase !== "idle") ? (
-      <button type="button" data-part="phone-conversation-show" onClick={() => setOpen(true)} className="inline-flex min-h-11 items-center gap-2 self-center rounded-md border border-edge bg-surface px-4 text-sm font-semibold text-brand-text">
+    return again ? (
+      <button ref={chip} type="button" data-part="phone-conversation-show" onClick={() => setOpen(true)} className="fixed left-1/2 z-20 mb-1 inline-flex min-h-11 -translate-x-1/2 items-center gap-2 whitespace-nowrap rounded-md border border-brand-edge bg-surface px-4 text-sm font-semibold text-brand-text shadow-[var(--v2-shadow-pop)]">
         <MessageSquareText className="size-4" aria-hidden="true" />
         {t("tv6.conv.show")}
       </button>

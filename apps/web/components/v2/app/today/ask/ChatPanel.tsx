@@ -398,6 +398,7 @@ export function ChatPanel({ session, chips, voice, onClose, voiceOptions, varian
       </label>
       <textarea
         id="chat-input"
+        name="message"
         onPaste={work.onPaste}
         ref={input}
         rows={1}
@@ -573,7 +574,7 @@ export function ChatPanel({ session, chips, voice, onClose, voiceOptions, varian
   if (variant === "thread") {
     // under Today's command bar: the conversation as bubbles, with "New conversation" and "Earlier conversations" (the one thread kept on the server, owner 14 Nov)
     const header = (
-      <div data-chat="thread-head" className="flex shrink-0 items-center justify-end gap-1 border-b border-line px-2 py-1">
+      <div data-chat="thread-head" className={`flex shrink-0 items-center justify-end gap-1 border-b border-line px-2 py-1 ${fill ? "flex-wrap [&_button]:whitespace-nowrap" : ""}`}>
         {fill ? <div className="mr-auto">{fill}</div> : null}
         <button type="button" data-chat="history" onClick={() => void showHistory()} className="inline-flex min-h-9 items-center rounded-md px-3 text-xs font-semibold text-brand-text hover:bg-surface-2">
           {c("bv.chat.history")}

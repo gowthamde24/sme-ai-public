@@ -251,6 +251,7 @@ function PhoneBar({ words, language, businessLang }: { words: Words; language: s
           </label>
           <textarea
             id="phone-ask"
+            name="message" // the double-press guard compares named fields: without it a second, different message looks like the same press (robust/guards.ts)
             ref={box}
             rows={1}
             value={text}
