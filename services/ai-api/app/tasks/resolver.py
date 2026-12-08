@@ -105,7 +105,7 @@ class DbContactSource:
         return self._people(self._db.rest_rows("task_leads", "/leads", params))
 
     def by_name(self, name: str, limit: int) -> list[Person]:
-        query = clean_query(name)
+        query = clean_query(names.without_courtesy(name))
         if len(query) < 2:
             return []
         rows = self._db.rest_rows("task_find", "/contacts", {"select": "id", "full_name": f"ilike.*{query}*", "archived_at": "is.null", "limit": str(limit)})

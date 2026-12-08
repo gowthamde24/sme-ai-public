@@ -1,0 +1,124 @@
+"""8 Dec 2026 (owner, staging): "call test" rang "test oipepull" at once. Fifteen contacts matched and the one with the FEWEST words was taken as "the person the owner named", which also skips the card and the
+consent check. A name now acts at once only when exactly one contact carries the full name, or else only one matches at all; otherwise the owner is asked which one."""
+
+# ruff: noqa: E501
+
+from __future__ import annotations
+
+import uuid
+from typing import Any
+
+import pytest
+
+from app.assistant_work import record_actions as ra
+from app.tasks import names
+from app.tasks.planner import build_plan, person_question, which_options
+from app.tasks.resolver import DbContactSource
+from tests.dr_tasks_fakes import plan_answer
+from tests.test_call_limit_and_consent import assistant
+from tests.test_dr_tasks import draft
+from tests.test_ea_turns import done, events, turn
+
+
+class Db:
+    """The real lookup's two ways in: "the letters occur in the name" first, and only when that finds nothing, how the name sounds."""
+
+    def __init__(self, *contacts: str) -> None:
+        self.contacts: list[dict[str, Any]] = [{"id": str(uuid.UUID(int=1000 + n)), "full_name": name, "phone": f"+91900000{n:04d}", "whatsapp_consent": "unknown", "phone_consent": "unknown",
+                          "suppressed_at": None, "erased_at": None, "archived_at": None} for n, name in enumerate(contacts, 1)]
+
+    def rest_rows(self, name: str, path: str, params: dict[str, str]) -> list[dict[str, Any]]:
+        if path == "/leads":
+            return [{"id": str(uuid.UUID(int=uuid.UUID(c["id"]).int - 1000)), "contact_id": c["id"], "status": "new", "created_at": "2026-12-01T00:00:00Z"} for c in self.contacts if c["id"] in params.get("contact_id", "")]
+        if "full_name" in params:
+            wanted = params["full_name"].removeprefix("ilike.*").removesuffix("*").casefold()
+            return [c for c in self.contacts if wanted in c["full_name"].casefold()]
+        if "id" in params:
+            return [c for c in self.contacts if c["id"] in params["id"]]
+        return self.contacts
+
+
+def plan_for(said: str, *contacts: str, channel: str = "call", language: str = "en", instruction: str = "") -> Any:
+    changes: dict[str, Any] = {"selectors": [{"name": said}]}
+    if channel == "whatsapp":
+        changes |= {"channel": "whatsapp", "message_text": "hello"}
+    return build_plan(draft(**changes), source=DbContactSource(Db(*contacts)), language=language, provided=None, school=False, instruction=instruction or f"call {said}")
+
+
+def who(planned: Any) -> list[str]:
+    assert planned.question is None, planned.question
+    assert planned.plan["consent"]["owner_named"] is True
+    return [str(p.name) for p in planned.people]
+
+
+TESTS = ("test oipepull", "Test Buyer One", "Test Customer One", "Test Customer Two", "Test Hook One", "Test HubSpot One", "Send Test Two")
+
+
+@pytest.mark.parametrize("channel", ["call", "whatsapp"])
+def test_call_test_asks_and_never_picks_the_shortest_name(channel: str) -> None:
+    planned = plan_for("test", *TESTS, channel=channel)
+    assert planned.plan is None
+    assert planned.question == "More than 3 contacts match test. Which one? Tell me the full name or the phone number."
+
+
+@pytest.mark.parametrize("language", ["en", "te", "hi", "kn"])
+def test_the_many_question_offers_no_buttons_as_if_three_were_all(language: str) -> None:
+    question = person_question(language, "which_many", "test", "call")
+    assert "test" in question and which_options(question) is None
+
+
+@pytest.mark.parametrize("channel", ["call", "whatsapp"])
+def test_two_ravis_are_asked_about_even_when_one_has_fewer_words(channel: str) -> None:
+    planned = plan_for("Ravi", "Ravi Kumar", "Ravi Teja Reddy", channel=channel)
+    assert planned.plan is None and planned.question == "Which Ravi? Ravi Kumar · …001, Ravi Teja Reddy · …002"
+
+
+def test_the_full_name_or_the_only_match_still_acts() -> None:
+    assert who(plan_for("Ravi", "Ravi", "Ravi Kumar")) == ["Ravi"]
+    assert who(plan_for("Ravi", "Ravi Kumar", "Suresh")) == ["Ravi Kumar"]
+    assert who(plan_for("Test Customer Two", *TESTS)) == ["Test Customer Two"]
+
+
+def test_letters_inside_another_name_are_not_that_person() -> None:
+    planned = plan_for("Ravi", "Aravind")
+    assert planned.plan is None and planned.question == "Which Ravi? Aravind · …001"
+
+
+def test_the_answer_with_the_full_name_settles_it() -> None:
+    asked = "call test\n(The owner was asked: More than 3 contacts match test. Which one? Answer: Test Customer Two)"
+    assert who(plan_for("test", *TESTS, instruction=asked)) == ["Test Customer Two"]
+
+
+def test_a_number_still_says_which_one() -> None:
+    assert who(plan_for("Ravi", "Ravi Kumar", "Ravi Teja", instruction="call Ravi 9000000002")) == ["Ravi Teja"]
+
+
+@pytest.mark.parametrize(("said", "language"), [("రవి", "te"), ("रवि", "hi")])
+def test_a_name_in_telugu_or_hindi_letters(said: str, language: str) -> None:
+    assert who(plan_for(said, "Ravi Kumar", "Suresh", language=language)) == ["Ravi Kumar"]
+    two = plan_for(said, "Ravi Kumar", "Ravi Teja Reddy", language=language)
+    assert two.plan is None and two.question and "Ravi Kumar" in two.question and "Ravi Teja Reddy" in two.question
+
+
+@pytest.mark.parametrize("said", ["Ravi garu", "Ravi ji", "Ravi Ji", "రవి గారు", "रवि जी", "Mr. Ravi"])
+def test_garu_and_ji_are_not_part_of_the_name(said: str) -> None:
+    assert who(plan_for(said, "Ravi", "Ravi Jindal")) == ["Ravi"], said
+    two = plan_for(said, "Ravi Kumar", "Ravi Jindal")
+    assert two.plan is None and two.question and "Ravi Kumar" in two.question, said
+
+
+def test_in_the_chat_two_matches_dial_nobody_and_record_no_consent() -> None:
+    two = [{"n": n, "name": name, "phone": f"+91 98765 0000{n}", "status": "new", "age": 2, "wa": "unknown"} for n, name in ((1, "Ravi Kumar"), (2, "Ravi Teja Reddy"))]
+    client, repo, _ = assistant(plan_answer(selectors=[{"name": "Ravi"}], goal="Say hello", questions=[], template="custom"), who=two)
+    seen = events(turn(client, "call Ravi"))
+    assert repo.consents == [] and not [n for n, _ in seen if n == "confirm_action"] and done(seen)["kind"] == "clarify"
+    assert "Ravi Kumar" in str(seen) and "Ravi Teja Reddy" in str(seen)
+
+
+def test_a_consent_or_an_archive_said_with_a_name_follows_the_same_rule() -> None:
+    rows = [{"display_name": n} for n in ("test oipepull", "Test Buyer One", "Test Hook One", "Ravi", "Ravi Kumar")]
+    top, clear = ra.rank("test", rows, "display_name")
+    assert not clear and len(top) == 3
+    top, clear = ra.rank("Ravi", rows, "display_name")
+    assert clear and top == [{"display_name": "Ravi"}]
+    assert names.the_one("Ravi", ["Ravi Kumar", "Ravi Teja Reddy"]) is None and names.the_one("Ravi", []) is None
