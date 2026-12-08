@@ -141,7 +141,7 @@ class Planner:
     def plan(
         self, *, token: str, tenant_id: uuid.UUID, tenant_name: str, instruction: str, language: str | None, provided: list[ProvidedContact] | None,
         answer: str | None, question: str | None, school: bool, refusal: Any, now: datetime | None = None, save_person: SavePerson | None = None,
-        history: list[str] | None = None, myself: SelfSource | None = None,
+        history: list[str] | None = None, myself: SelfSource | None = None, said: str | None = None,
     ) -> Planned:
         runtime = self._runtime
         agents = runtime.agents
@@ -186,6 +186,7 @@ class Planner:
             router = as_router(llm_factory())
             status, code = "failed", "invalid_output"
             result: Planned | None = None
+            searched: list[str] = []
             try:
                 counted = 0
                 for round_no in range(1, MAX_ROUNDS + 1):
@@ -208,7 +209,7 @@ class Planner:
                     db.record_usage(key, response.usage)
                     counted += 1
                     if response.structured is not None:
-                        result = self._finish(response.structured, source=source, instruction=full_text, language=chosen, provided=provided, facts=facts, school=school, answered=bool(answer), now=now, save_person=save_person, myself=myself)
+                        result = self._finish(response.structured, source=source, instruction=full_text, language=chosen, provided=provided, facts=facts, school=school, answered=bool(answer), now=now, save_person=save_person, myself=myself, said=said, searched=searched)
                         if result is not None:
                             break
                         blocks.append(Block(Trust.TRUSTED, "Your plan was not acceptable (a figure or promise in the wording, the wrong language, a hidden AI, or something not allowed for this business). Make it again without those."))
@@ -216,6 +217,8 @@ class Planner:
                     if not response.tool_calls:
                         break
                     for call in response.tool_calls[:2]:
+                        if call.name == "find_contact":
+                            searched.append(str(call.arguments.get("name") or ""))
                         blocks.append(Block(Trust.UNTRUSTED, "<<<DATA tool result: " + self._run_tool(source, call.name, call.arguments) + " DATA>>>"))
                 if result is None:
                     raise ApiError(502, "plan_failed", "The assistant could not make an acceptable plan. Say it a little differently, or try again.")
@@ -255,7 +258,7 @@ class Planner:
 
     def _finish(
         self, structured: dict[str, Any], *, source: ContactSource, instruction: str, language: str, provided: list[ProvidedContact] | None, facts: list[str],
-        school: bool, answered: bool, now: datetime | None, save_person: SavePerson | None = None, myself: SelfSource | None = None,
+        school: bool, answered: bool, now: datetime | None, save_person: SavePerson | None = None, myself: SelfSource | None = None, said: str | None = None, searched: list[str] | None = None,
     ) -> Planned | None:
         try:
             draft = PlanDraft.model_validate(structured)
@@ -265,12 +268,13 @@ class Planner:
         if school and draft.template == "payment_reminder":
             raise ApiError(422, "not_for_schools", "A school's task cannot talk about fees, marks or dues, and there is no payment reminder for schools.")
         if draft.clarifying_question and not answered:
-            return Planned(question=draft.clarifying_question)
+            ours = _which_instead(draft, searched or [], source, language, said if said is not None else owners_words(instruction))
+            return Planned(question=ours or draft.clarifying_question)
         problems = check_draft(draft, instruction=instruction, facts=facts, language=language, school=school)
         if problems:
             logger.info("task plan draft refused: %s", ",".join(problems))   # closed labels only, nothing of the model's text
             return None
-        return build_plan(draft, source=source, language=language, provided=provided, school=school, now=now, instruction=instruction, save_person=save_person, myself=myself)
+        return build_plan(draft, source=source, language=language, provided=provided, school=school, now=now, instruction=instruction, save_person=save_person, myself=myself, said=said)
 
 
 @dataclass(frozen=True)
@@ -323,6 +327,13 @@ PERSON_WHICH_MANY: dict[str, str] = {
     "te": "{name} పేరుతో 3 కంటే ఎక్కువ contacts ఉన్నాయి. ఎవరు? పూర్తి పేరు లేదా phone number చెప్పండి.",
     "hi": "{name} नाम के 3 से ज़्यादा contacts हैं। कौन से? पूरा नाम या phone number बताइए।",
     "kn": "{name} ಹೆಸರಿನ 3 ಕ್ಕಿಂತ ಹೆಚ್ಚು contacts ಇವೆ. ಯಾರು? ಪೂರ್ತಿ ಹೆಸರು ಅಥವಾ phone number ಹೇಳಿ.",
+}
+
+
+# the name did not come from the owner's message (the model took it from earlier chat): confirmed, never acted on
+PERSON_CONFIRM: dict[str, str] = {
+    "en": "Do you mean {options}? Say yes or the full name.", "te": "{options} అనా? yes లేదా పూర్తి పేరు చెప్పండి.",
+    "hi": "क्या आप {options} कह रहे हैं? yes या पूरा नाम बताइए।", "kn": "{options} ಅಂತಾನಾ? yes ಅಥವಾ ಪೂರ್ತಿ ಹೆಸರು ಹೇಳಿ.",
 }
 
 
@@ -414,6 +425,29 @@ def person_labels(people: list[Person]) -> list[str]:
     return out
 
 
+def owners_words(instruction: str) -> str:
+    """What the owner themself wrote in the planner's text: the instruction and the answer, never the question we asked (it lists names)."""
+    return f"{instruction.split(chr(10) + '(The owner was asked: ')[0]} {answered_with(instruction)}".strip()
+
+
+def _which_instead(draft: PlanDraft, searched: list[str], source: ContactSource, language: str, said: str) -> str | None:
+    """The model's own question about WHO is replaced by ours when a name the owner gave fits several people (8 Dec 2026: "I found five contacts named Test. Should I call all of them?", in English, of a search that
+    returns five at most). None: the model's question is about something else and stands."""
+    asked = {n for n in (s.name for s in draft.selectors) if n} or {n for n in searched if n.strip()}
+    if len(asked) != 1:
+        return None
+    name = " ".join(names.words_given(next(iter(asked)), said))
+    if not name:
+        return None
+    found = source.by_name(name, 20)
+    more = bool(getattr(found, "more", False))
+    hits = [p for p in found if names.score(name, p.name or "") > 0] or list(found)
+    if not hits or (not more and (len(hits) < 2 or names.the_one(name, [p.name or "" for p in found]) is not None)):
+        return None
+    ranked = sorted(hits, key=lambda p: names.score(name, p.name or ""), reverse=True)
+    return person_question(language, "which_many" if len(ranked) > 3 else "which", name, draft.channel, person_labels(ranked[:3]))
+
+
 def answered_with(instruction: str) -> str:
     """The owner's answer inside the planner's text (`Planner.plan` writes it as "(The owner was asked: ... Answer: ...)"), or ""."""
     if "(The owner was asked: " not in instruction or _ANSWER_MARK not in instruction:
@@ -427,8 +461,9 @@ _SAID_YES = re.compile(r"(?:yes|yeah|ok|okay|haan|avunu|అవును|ఔన�
 
 def _answered_person(picked: str, instruction: str, people: list[Person]) -> list[Person]:
     """The person a TYPED answer to "which one?" means, or none. Written words only, never how they sound: a "no" must not find "Anu". A bare yes counts only when the question named exactly this one person."""
-    if len(people) == 1 and _SAID_YES.fullmatch(picked) and person_labels(people)[0].casefold() in instruction.casefold():
-        return people
+    shown = [p for p, label in zip(people, person_labels(people), strict=True) if label.casefold() in instruction.casefold()]   # who our question named
+    if len(shown) == 1 and _SAID_YES.fullmatch(picked):
+        return shown
     said = set(picked.split())
     if not said or any(len(word) < 3 for word in said):
         return []
@@ -448,6 +483,8 @@ def which_options(question: str) -> tuple[str, list[str]] | None:
 
 def person_question(language: str, kind: str, name: str, channel: str, options: list[str] | None = None) -> str:
     """The ONE question when the named person is not found (ask for the number, offer to save) or several are (which one): closed words in the conversation's language."""
+    if kind == "confirm":
+        return PERSON_CONFIRM.get(language, PERSON_CONFIRM["en"]).replace("{options}", ", ".join(options or []))[:280]
     if kind == "which_many":
         return PERSON_WHICH_MANY.get(language, PERSON_WHICH_MANY["en"]).replace("{name}", name)[:280]
     if kind == "which":
@@ -515,7 +552,7 @@ def _person_notes(source: Any, people: list[Person]) -> str | None:
     return str(getter(people[0].lead_id))[:600] if getter is not None and len(people) == 1 and getter(people[0].lead_id) else None
 
 
-def build_plan(draft: PlanDraft, *, source: ContactSource, language: str, provided: list[ProvidedContact] | None, school: bool, now: datetime | None = None, instruction: str = "", save_person: SavePerson | None = None, myself: SelfSource | None = None) -> Planned:
+def build_plan(draft: PlanDraft, *, source: ContactSource, language: str, provided: list[ProvidedContact] | None, school: bool, now: datetime | None = None, instruction: str = "", save_person: SavePerson | None = None, myself: SelfSource | None = None, said: str | None = None) -> Planned:
     """From the (accepted) draft to the stored plan: defaults from the template, the channel rules, the people, the estimate. Pure apart from the contact source."""
     notes: list[str] = []
     template = draft.template
@@ -535,6 +572,14 @@ def build_plan(draft: PlanDraft, *, source: ContactSource, language: str, provid
     if provided and not any(s.segment == "provided_list" for s in selectors):
         selectors.append(Selector(segment="provided_list"))
     only_asked = [s.name for s in selectors if s.name] if selectors and all(s.name for s in selectors) and not provided else []
+    mine = said if said is not None else owners_words(instruction)
+    guessed = False   # one name that this message does not give
+    if len(only_asked) == 1 and mine and not is_self_word(only_asked[0]) and not names.all_given(only_asked[0], mine):
+        given = " ".join(names.words_given(only_asked[0], mine))
+        if given:   # look for what the owner DID say ("test"), not what was added to it
+            selectors, only_asked = [Selector(name=given)], [given]
+        else:
+            guessed = True
     own = _own_person(source, selectors, only_asked, myself, save_person, language, draft.channel)
     if isinstance(own, Planned):
         return own
@@ -603,11 +648,11 @@ def build_plan(draft: PlanDraft, *, source: ContactSource, language: str, provid
             if not people:
                 return Planned(question=person_question(language, "gate" if saved == "gate" else "unknown", asked, draft.channel))
         if not sure:
-            one = None if resolved.more_names else names.the_one(asked, [p.name or "" for p in people])
+            one = None if guessed or resolved.more_names else names.the_one(asked, [p.name or "" for p in people])
             if one is None:
                 hits = [p for p in people if names.score(asked, p.name or "") > 0] or people
                 ranked = sorted(hits, key=lambda p: names.score(asked, p.name or ""), reverse=True)
-                kind = "which_many" if len(ranked) > 3 else "which"
+                kind = "which_many" if len(ranked) > 3 else "confirm" if guessed and len(ranked) == 1 else "which"
                 return Planned(question=person_question(language, kind, asked, draft.channel, person_labels(ranked[:3])))
             people = [people[one]]
         owner_named = len(people) == 1

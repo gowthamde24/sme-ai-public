@@ -127,16 +127,19 @@ def score(asked: str, name: str) -> float:
     return len(wanted) / max(len(have), len(wanted))
 
 
+_PUNCTUATION = re.compile(r"[:;!?…।॥\"“”«»()\[\]{}<>|=+*#&~`^\\]+")
+
+
 def _written_words(name: str) -> list[str]:
     """The name's words as they are written: case, the Hindi dot, joiners and brackets aside; a Latin name with a Telugu ending keeps its Latin part."""
     out = []
-    for word in words_of(name):
+    for word in words_of(_PUNCTUATION.sub(" ", name or "")):   # "send Kalyani: hi" names Kalyani
         word = _strip_suffix(word)
         latin = "".join(ch for ch in word if ch.isascii() and ch.isalpha())
         if _has_indic(word) and len(latin) >= 2:
             word = latin
         word = unicodedata.normalize("NFD", word).replace("\u093c", "").replace("\u200c", "").replace("\u200d", "")
-        word = unicodedata.normalize("NFC", word).strip("()[]\"").casefold()
+        word = unicodedata.normalize("NFC", word).casefold()
         if word and word not in _NOISE:
             out.append(word)
     return out
@@ -151,6 +154,29 @@ def written_alike(asked: str, name: str) -> bool:
     """Is every word asked for written the same in the contact's name? Sound alone is trusted only ACROSS scripts: "Kiran" and "Karan", "Anil" and "Neela" sound alike here and are different people."""
     wanted, have = _written_words(asked), _written_words(name)
     return bool(wanted) and all(any(w == h if _block(w) == _block(h) else _near(skeleton(w), skeleton(h)) for h in have) for w in wanted)
+
+
+_LATIN_ENDINGS = ("ki", "ku", "ni", "ko", "ge", "s")
+
+
+def _holds(heard: str, word: str) -> bool:
+    """Is the word of a name this word of the owner's message? The same written word, with an ending allowed; across scripts, the same sound."""
+    if _block(heard) != _block(word):
+        return bool(skeleton(word)) and _near(skeleton(heard), skeleton(word))
+    if _block(word):
+        return heard.startswith(word)
+    return heard == word or any(heard == word + ending for ending in _LATIN_ENDINGS)
+
+
+def words_given(asked: str, said: str) -> list[str]:
+    """The words of `asked` that the owner's own message holds. A model can fill a name from earlier chat (8 Dec 2026: "call test" became "Test Two"): only what is in this message counts as the owner naming."""
+    heard = _written_words(said)
+    return [word for word in words_of(asked) if (keys := _written_words(word)) and any(_holds(h, keys[0]) for h in heard)]
+
+
+def all_given(asked: str, said: str) -> bool:
+    wanted = [word for word in words_of(asked) if _written_words(word)]
+    return bool(wanted) and len(words_given(asked, said)) == len(wanted)
 
 
 def the_one(asked: str, contacts: list[str]) -> int | None:

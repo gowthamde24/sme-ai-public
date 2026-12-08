@@ -71,6 +71,9 @@ class FakeDb:
             if params.get("full_name", "").startswith("ilike."):
                 needle = params["full_name"][6:].strip("*").lower()
                 rows = [p for p in rows if needle in p["name"].lower()]
+            if "and" in params:   # every word of a longer name, anywhere in it
+                wanted = re.findall(r"full_name\.ilike\.\*([^*]*)\*", params["and"])
+                rows = [p for p in rows if all(w.lower() in p["name"].lower() for w in wanted)]
             if "or" in params:
                 tails = re.findall(r"phone\.ilike\.\*(\d+)\*", params["or"])
                 rows = [p for p in rows if p["phone"] and any(re.sub(r"\D", "", p["phone"]).endswith(t) for t in tails)]

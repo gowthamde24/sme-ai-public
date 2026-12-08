@@ -118,7 +118,10 @@ class DbContactSource:
         found = Named()
         if len(query) < 2:
             return found
-        rows = self._db.rest_rows("task_find", "/contacts", {"select": "id", "full_name": f"ilike.*{query}*", "archived_at": "is.null", "limit": str(limit)})
+        words = [w for w in re.split(r"[ .'\-]+", query) if w][:5]
+        # several words: every one somewhere in the name, not these letters in a row ("Test Two" must also look at "Test Customer Two")
+        match = {"and": "(" + ",".join(f"full_name.ilike.*{w}*" for w in words) + ")"} if len(words) > 1 else {"full_name": f"ilike.*{query}*"}
+        rows = self._db.rest_rows("task_find", "/contacts", {"select": "id", **match, "archived_at": "is.null", "limit": str(limit)})
         ids = [str(r["id"]) for r in rows]
         found.more = len(ids) >= limit
         if not ids:   # another spelling or another script ("యశ్వంత్ రెడ్డి" for "Yashwanth Reddy"): the sounds of the name decide (app/tasks/names.py)
