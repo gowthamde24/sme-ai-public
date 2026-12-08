@@ -3,6 +3,7 @@
  * words (the card titles and lines, the buttons) come from the string store (`lsg.*`). `YOUR_ADDRESS` stands for the lead address of a job, which is shown on the page where the feature is on; nothing here holds a secret.
  */
 import { BRAND_NAME } from "@/design/brand";
+import { developerApiBase } from "@/lib/developer/base";
 
 export const GUIDE_IDS = ["fb", "sheet", "web", "crm", "mart", "auto", "dev"] as const;
 export type GuideId = (typeof GUIDE_IDS)[number];
@@ -18,7 +19,7 @@ const RAW: Readonly<Record<GuideId, Guide>> = {
   crm: { steps: ["In your CRM add a web request (webhook) that runs when a lead is created.", "Use YOUR_ADDRESS as the web address, the POST method and JSON.", "Send the fields name, phone, email and note. Create a test lead in your CRM: it shows in the Activity list of this page."], works: true },
   mart: { steps: ["IndiaMART: open the connection card of this page and paste your CRM key. Leads are pulled for you.", "JustDial, Sulekha, TradeIndia and other portals that send lead emails: in your portal account, set the lead e-mail address of the card as the e-mail that receives your leads. Nothing to send on by hand.", "The first lead can take a few hours to arrive. Each lead is named by its portal so you can tell them apart."] },
   auto: { steps: ["In Zapier, Make, n8n or Pabbly add a step that sends a web request (POST).", "Use YOUR_ADDRESS as the address and send the person's name and phone as JSON.", "Run the step once. The test lead shows in the Activity list of this page."], works: true },
-  dev: { steps: ["Make an API key on the Developers page. Start with a test key: it never calls anyone.", "Send leads with a web request. Add \"dry_run\": true first: everything is checked and nothing is created.", "Add an Idempotency-Key header so a retry never makes a second lead."], works: true },
+  dev: { steps: ["Make an API key on the Developers page. Start with a test key: it never calls anyone.", "Send each person's name, phone number and their agreement to be contacted (consent). With a test key nothing real is called or sent.", "Add an Idempotency-Key header so a retry never makes a second lead."], works: true },
 };
 export const WORKS_WITH = ["Google Forms", "Zapier", "Make", "n8n", "Pabbly", "WordPress", "Wix", "Zoho CRM", "LeadSquared", "Sell.Do", "HubSpot", "IndiaMART", "JustDial", "Your own server"] as const;
 
@@ -30,4 +31,4 @@ export function mailFor(title: string, id: GuideId): { subject: string; body: st
 }
 
 /** The guides with their snippets (kept in a JSON file: the code lines hold words a source scan must not mistake for code of the app). */
-export const GUIDES: Readonly<Record<GuideId, Guide>> = Object.fromEntries(GUIDE_IDS.map((g) => [g, { ...RAW[g], ...((snippets as Record<string, string>)[g] ? { code: (snippets as Record<string, string>)[g] } : {}) }])) as Record<GuideId, Guide>;
+export const GUIDES: Readonly<Record<GuideId, Guide>> = Object.fromEntries(GUIDE_IDS.map((g) => [g, { ...RAW[g], ...((snippets as Record<string, string>)[g] ? { code: (snippets as Record<string, string>)[g].replaceAll("{BASE}", developerApiBase()) } : {}) }])) as Record<GuideId, Guide>;
