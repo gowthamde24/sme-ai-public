@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 
-import { SiteRoute, siteMetadataFor } from "../../site-route";
+import { SiteRoute, siteMetadataFor } from "../site-route";
 
 export async function generateMetadata(): Promise<Metadata> {
   return siteMetadataFor(["acceptable-use"]);

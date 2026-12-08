@@ -1,7 +1,7 @@
 // npm run og:images (job BS, extended by job CM): draws the share pictures (1200 x 630, Open Graph and Twitter) with a real browser: the logo, the headline and the product name.
 //   public/og/og-<lang>.png            (5)  the home page and the fixed pages (en / te / hi / kn: the orb layout, with scripts/og-home-art.png on the right; ta: as the others)
 //   public/og/og-<slug>-<lang>.png     (15) one business type's page, in that type's colour
-// The words are the pages' own (i18n/strings/site.json hero.h1 / hero.eyebrow, and each business type's landing hero in lib/site/site-packs.generated.json, which `make site-packs` builds), so a picture never says what the page
+// The words are the pages' own (i18n/strings/site.json v9.hero.3 (the home page's headline) / hero.eyebrow, and each business type's landing hero in lib/site/site-packs.generated.json, which `make site-packs` builds), so a picture never says what the page
 // does not. The generated files are committed; run this when a headline, the circle or a colour changes. A test (lib/seo/seo.test.ts) checks every file exists at 1200 x 630.
 import { mkdirSync, readFileSync } from "node:fs";
 import { createRequire } from "node:module";
@@ -36,7 +36,7 @@ const jobs = [];
 // `npm run og:images -- ta` draws only the languages named after it (the other files stay byte for byte as they are)
 const only = process.argv.slice(2);
 for (const lang of ["en", "te", "hi", "kn", "ta"].filter((l) => only.length === 0 || only.includes(l))) {
-  jobs.push({ file: `og-${lang}.png`, lang, eyebrow: site["hero.eyebrow"][lang] ?? site["hero.eyebrow"].en, h1: words(site["hero.h1"], lang), english: site["hero.h1"].en, colour: HOME, orb: lang !== "ta" });
+  jobs.push({ file: `og-${lang}.png`, lang, eyebrow: site["hero.eyebrow"][lang] ?? site["hero.eyebrow"].en, h1: words(site["v9.hero.3"], lang), english: site["v9.hero.3"].en, colour: HOME, orb: lang !== "ta" });
   for (const p of packs) jobs.push({ file: `og-${p.slug}-${lang}.png`, lang, eyebrow: p.hero.eyebrow[lang] ?? p.hero.eyebrow.en, h1: words(p.hero.h1, lang), english: p.hero.h1.en, colour: ACCENT[p.accent] ?? HOME });
 }
 

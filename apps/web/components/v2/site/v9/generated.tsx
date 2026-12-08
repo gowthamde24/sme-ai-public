@@ -126,9 +126,9 @@ export function V9Hero({ t }: { t: SiteT }) {
               </div>
               <div className="cd-body">
                 <div className="cd-main">
-                  <h3>
+                  <h2>
                     {t("v9.hero.15")}
-                  </h3>
+                  </h2>
                   <p>
                     {t("v9.hero.16")}
                   </p>
@@ -511,9 +511,9 @@ export function V9Finder({ t }: { t: SiteT }) {
             <small>
               {t("v9.finder.9")}
             </small>
-            <h4>
+            <h3>
               {t("v9.finder.10")}
-            </h4>
+            </h3>
             <p>
               {t("v9.finder.11")}
             </p>

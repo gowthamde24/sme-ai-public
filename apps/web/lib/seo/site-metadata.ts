@@ -17,7 +17,7 @@ const HREFLANG: Record<SiteLang, string> = { en: "en-IN", te: "te-IN", hi: "hi-I
 /** The title and the description of a page in one language. */
 export function pageText(lang: SiteLang, target: SiteTarget): { title: string; description: string; image: string; imageAlt: string } {
   const d = siteDict(lang);
-  const home = { title: d["meta.title"], description: d["meta.description"], image: ogImagePath(lang), imageAlt: d["hero.h1"] };
+  const home = { title: d["meta.title"], description: d["meta.description"], image: ogImagePath(lang), imageAlt: d["v9.hero.3"] };
   if (target.kind === "home") return { ...home, title: fillPlain(home.title), description: fillPlain(home.description), imageAlt: fillPlain(home.imageAlt) };
   if (target.kind === "pack") {
     const pack = SITE_PACKS.find((p) => p.slug === target.slug);

@@ -248,10 +248,18 @@ describe("proxy in website mode (job DQ)", () => {
     expect(refreshSession).not.toHaveBeenCalled();
   });
 
-  it.each(["/", "/te", "/pricing", "/hi/construction", "/contact", "/privacy", "/terms", "/data-deletion", "/opening-soon", "/loginx"])("%s is served as before", async (path) => {
+  it.each(["/", "/te", "/pricing", "/hi/construction", "/contact", "/privacy", "/terms", "/data-deletion", "/opening-soon", "/robots.txt"])("%s is served as before", async (path) => {
     const response = await proxy(request(path));
     expect(response.headers.get("x-middleware-rewrite")).toBeNull();
     expect(response.headers.get("location")).toBeNull();
+  });
+
+  it.each(["/loginx", "/nothing-here", "/te/nothing-here", "/how-it-works"])("%s: the site's own 404, drawn on the server (never \"Opening soon\")", async (path) => {
+    const response = await proxy(request(path));
+    expect(response.headers.get("x-middleware-rewrite")).toBe("http://localhost:3000/no-such-page/at/this/address");
+    expect(response.status).toBe(404);
+    expect(response.headers.get("Content-Security-Policy")).toContain("nonce-");
+    expect(refreshSession).not.toHaveBeenCalled();
   });
 
   it("/landing is the home page (a permanent redirect)", async () => {

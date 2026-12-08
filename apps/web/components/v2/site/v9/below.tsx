@@ -17,7 +17,7 @@ export function VoicesClient({ w }: { w: VoiceWords }) {
     <div className="vpill" key={`${v.who}-${copy}`}>
       <span className={`av${i % 2 ? " g2" : ""}`}>{v.who[0]}</span>
       <div className="txt">
-        <h4>{L(v.ind)}</h4>
+        <h3>{L(v.ind)}</h3>
         <p className="ln" lang={lang}>{v.lines[lang]}</p>
         <div className="tags"><span className="tag">{L(v.group)}</span><span className="who">{v.who} · {L(v.dir)}</span><span className="soon">{w.soon}</span></div>
         <div className="wave" aria-hidden="true">{WAVE_HEIGHTS.map((h, n) => <span key={n} style={{ "--h": `${h}px` } as React.CSSProperties} />)}</div>
