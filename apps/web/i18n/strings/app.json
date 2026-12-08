@@ -160662,5 +160662,27 @@
    "hi": "draft",
    "kn": "draft"
   }
+ },
+ "tv6.conv.back": {
+  "en": "Back to Today",
+  "te": "Today కి తిరిగి వెళ్లండి",
+  "hi": "Today पर वापस जाएँ",
+  "kn": "Today ಗೆ ಹಿಂತಿರುಗಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "tv6.conv.show": {
+  "en": "Show the conversation",
+  "te": "సంభాషణ చూపించండి",
+  "hi": "बातचीत दिखाएँ",
+  "kn": "ಸಂಭಾಷಣೆ ತೋರಿಸಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
  }
 }
