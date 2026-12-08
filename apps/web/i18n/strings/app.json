@@ -154888,6 +154888,17 @@
    "kn": "draft"
   }
  },
+ "sg.v.langs.none": {
+  "en": "Not chosen yet",
+  "te": "ఇంకా ఎంచుకోలేదు",
+  "hi": "अभी नहीं चुनी",
+  "kn": "ಇನ್ನೂ ಆಯ್ಕೆ ಮಾಡಿಲ್ಲ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
  "sg.v.voice": {
   "en": "Voice",
   "te": "వాయిస్",

@@ -68,7 +68,7 @@ export default async function AssistantGroup({ params }: PageProps<"/app/tenants
   const visits = limits?.kinds?.find((k) => k.kind === "call_visits")?.mode ?? null;
   const choiceKey = autonomyChoice(auto && auto.mode === "ok" ? auto.data.enabled : null, visits);
   const rows: ValueRow[] = [
-    { id: "langs", label: t("sg.v.langs"), value: langs && langs.length > 0 ? langs.map((l) => CALL_LANG_NAMES[l]).join(", ") : null, action: { label: t("sg.v.change"), href: `${base}/settings/all?section=business` } },
+    { id: "langs", label: t("sg.v.langs"), value: langs === null ? null : langs.length > 0 ? langs.map((l) => CALL_LANG_NAMES[l]).join(", ") : t("sg.v.langs.none"), action: { label: t("sg.v.change"), href: `${base}/settings/all?section=business` } },
     { id: "voice", label: t("sg.v.voice"), value: voice ? t(voice.gender === "male" ? "sg.v.voice.man" : "sg.v.voice.woman", { name: voice.name }) : null, action: { label: t("sg.v.change"), href: `${training}?section=voice` } },
     ...(speaksPanelScreens() !== "off" ? [{ id: "tone", label: t("sg.v.tone"), value: tone ? `${tone.id === "warm" ? toneName("friendly") : toneName(tone.id)}. ${tw[`vo.style.d.${tone.id === "warm" ? "friendly" : tone.id}`] ?? ""}${tone.source === "pack_default" ? ` ${t("sg.v.tone.usual")}` : ""}`.trim() : null, action: { label: t("sg.v.change"), href: `${training}?section=voice` } } as ValueRow] : []),
     ...(autonomy ? [] : [
