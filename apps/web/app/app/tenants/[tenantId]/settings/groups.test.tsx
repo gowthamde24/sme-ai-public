@@ -150,6 +150,15 @@ describe("the group pages: a promise, at most four rows, ONE More", () => {
     h.role = "viewer";
     await expect(draw(AssistantGroup as never)).rejects.toThrow("notFound");
   });
+  it("no language saved is 'Not chosen yet'; only a failed read says it could not be read", async () => {
+    const row = (html: string) => /<li data-row="langs"[\s\S]*?<\/li>/.exec(html)?.[0] ?? "";
+    h.profile.mockResolvedValue({ languages: [] });
+    expect(row(await draw(AssistantGroup as never))).toContain("Not chosen yet");
+    h.profile.mockRejectedValue(new Error("down"));
+    const failed = row(await draw(AssistantGroup as never));
+    expect(failed).toContain("Could not be read just now.");
+    expect(failed).not.toContain("Not chosen yet");
+  });
   it("what it may do on its own is one of THREE plain choices read from today's two stored settings: replies on + visits wait = routine (Recommended); replies off + visits wait = ask; replies on + visits alone = book visits; replies off + visits alone = a mix, said as it is", async () => {
     const put = async (enabled: boolean, mode: string) => {
       h.auto.mockResolvedValue({ mode: "ok", data: { enabled } });
