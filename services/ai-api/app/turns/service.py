@@ -428,6 +428,16 @@ def _dispatch(
     if pending is not None and is_fresh_instruction(body.text):   # "call Yashwanth Reddy" or "send Kalyani: hi" is a NEW instruction, never the answer to a question left waiting (owner thread, 14 Nov 2026)
         _drop_pending(runtime, ctx, pending)
         pending = None
+    # a pick of a record "which one?": the original request is read again and applied to the one picked
+    if work_on and not chained and pending is None and app is not None and getattr(runtime, "assistant_work", None) is not None and not (last or {}).get("task_id"):
+        from app.assistant_work.choices import tapped
+
+        again = tapped(history, body.text)
+        if again is not None:
+            request, chosen, at = again
+            outcome = _route_turn(runtime, ctx, body.model_copy(update={"text": request}), language, runner, emit, reply_id, app, conversation_id, owner_lines(history[:at]), chosen=chosen)
+            if outcome is not None:
+                return outcome
     if work_on and not chained and pending is None and app is not None and getattr(runtime, "assistant_work", None) is not None:   # several steps in one request, or "next" to a chain's line (owner, 14 Nov 2026)
         chain_outcome = _chain_turn(runtime, ctx, db, body, language, history, last, runner, emit, reply_id, app, conversation_id)
         if chain_outcome is not None:
@@ -553,7 +563,7 @@ def _file_turn(runtime: Runtime, ctx: TenantContext, body: TurnIn, language: Lan
 
 
 def _route_turn(runtime: Runtime, ctx: TenantContext, body: TurnIn, language: Language, runner: AssistantRunner, emit: Callable[[str, dict[str, Any]], None], reply_id: uuid.UUID,
-                app: Any, conversation_id: uuid.UUID | None, history: list[str] | None = None, said: str | None = None) -> Outcome | None:
+                app: Any, conversation_id: uuid.UUID | None, history: list[str] | None = None, said: str | None = None, chosen: str | None = None) -> Outcome | None:
     """The router's answer, or None when the request is not one of the common actions (or the router cannot be asked): the turn then goes on as before."""
     from app.assistant_work.routed import RouteTurn
     from app.assistant_work.router import route
@@ -567,7 +577,12 @@ def _route_turn(runtime: Runtime, ctx: TenantContext, body: TurnIn, language: La
         return None
     if routed.decision == "not_mine":
         return None
-    _mark_guessed(routed, said if said is not None else body.text)
+    if chosen is None:
+        _mark_guessed(routed, said if said is not None else body.text)
+    elif routed.action == "record":   # the owner has now picked who: the tap, not the model, says which
+        routed.args["target"] = chosen
+    elif routed.action == "client" and "target" in routed.args.get("client_args", {}):
+        routed.args["client_args"] = {**routed.args["client_args"], "target": chosen}
     emit("intent", {"type": "intent", "kind": "action"})
     logger.info("assistant turn: kind=action reason=routed decision=%s action=%s language=%s", routed.decision, routed.action or "-", language)
     emit("step", {"type": "step", "step": "working"})
@@ -713,6 +728,8 @@ def _assistant_name(runtime: Runtime, ctx: TenantContext) -> str:
 def _keep_in_conversation(tasks: Any, token: str, tenant: uuid.UUID, task: TaskOut) -> None:
     """A plan (or a question) made in a conversation belongs to that conversation: it is marked so that it is never a Needs-you item or in the badge (owner, 14 Nov 2026: a raw Talk live sentence showed up there).
     Best effort: a failure here only leaves the plan listed, it never fails the turn."""
+    if task.status == "cancelled":   # a call that could not be made: closed already, nothing to keep out of Needs you
+        return
     try:
         tasks.mark_conversation(token, tenant, task.id)
     except Exception as exc:
