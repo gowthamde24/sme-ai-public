@@ -62791,6 +62791,17 @@
    "kn": "reviewed"
   }
  },
+ "ol.when.hours": {
+  "en": "In your calling hours",
+  "te": "మీ కాలింగ్ టైమ్‌లో",
+  "hi": "आपके कॉलिंग टाइम में",
+  "kn": "ನಿಮ್ಮ ಕಾಲಿಂಗ್ ಟೈಮ್‌ನಲ್ಲಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
  "ol.progress": {
   "en": "Progress",
   "te": "ప్రోగ్రెస్",

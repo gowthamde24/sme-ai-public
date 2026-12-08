@@ -88,6 +88,14 @@ describe("one batch of leads (the plan card, then progress)", () => {
     expect(screen.getByRole("button", { name: "Continue" })).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Cancel this plan" })).toBeNull();
   });
+  it("a finished plan counts the people it had, not the none that are left", () => {
+    const done = answerOf({ ...batch, approvedAt: t0.toISOString() }, new Date(t0.getTime() + 3_600_000));
+    view({ initial: { ...done, plan: { ...done.plan, ready: 0, sample: [] }, batch: { ...done.batch, status: "done" } } });
+    const total = done.progress?.total ?? 0;
+    expect(total).toBeGreaterThan(0);
+    expect(screen.getByText(new RegExp(`^${total} people$`))).toBeInTheDocument();
+    expect(screen.queryByText("0 people")).toBeNull();
+  });
   it("refreshes itself every few seconds while it runs, and not otherwise", () => {
     vi.useFakeTimers();
     try {
