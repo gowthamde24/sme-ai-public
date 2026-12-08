@@ -1,7 +1,7 @@
 "use client";
 
 import { IntentLink as Link } from "./NavGroups";
-import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import { useCallback, useRef, useState, type ReactNode } from "react";
 
 import type { FrameData } from "./contract";
 import { useFrameData } from "./frame-store";
@@ -52,22 +52,6 @@ export function TabBar({ memberships, labels: given_labels, frame: given, email,
     moreRef.current?.focus();
   }, []);
   const counts = useNavCounts(current?.id ?? null);
-  // how tall the fixed block at the bottom really is (a word that takes two lines, the install hint above the bar): what sits "above the tab bar" reads it as --tabbar-h (Today's typing bar)
-  const nav = useRef<HTMLElement>(null);
-  const shown = current !== null && current !== undefined;
-  useEffect(() => {
-    const block = nav.current?.parentElement;
-    if (!block || typeof ResizeObserver !== "function") return;
-    const root = document.documentElement;
-    const tell = () => (block.offsetHeight > 0 ? root.style.setProperty("--tabbar-h", `${block.offsetHeight}px`) : root.style.removeProperty("--tabbar-h"));
-    const watch = new ResizeObserver(tell);
-    watch.observe(block);
-    tell();
-    return () => {
-      watch.disconnect();
-      root.style.removeProperty("--tabbar-h");
-    };
-  }, [shown]);
   if (!current) return null;
   // design system v6 (owner, 13 Nov 2026): the bar is Today, Calls, Chats, Leads and More (My assistant, Campaigns, Reports, Catalogue, Phone numbers, Billing); never AI team, Sales or Customers
   const v6 = frame.ds === true ? menuGroupsV6(current.role, frame.pack, !!frame.connect) : null;
@@ -83,7 +67,7 @@ export function TabBar({ memberships, labels: given_labels, frame: given, email,
   const own = ownWords(frame.pack, given_labels);
   return (
     <>
-      <nav ref={nav} aria-label={word(labels, "frame.menu.quick", "Quick menu")} className={`v2-glass grid border-t border-line pb-[env(safe-area-inset-bottom)] ${COLS[tabs.length + 1] ?? "grid-cols-6"}`}>
+      <nav aria-label={word(labels, "frame.menu.quick", "Quick menu")} className={`v2-glass grid border-t border-line pb-[env(safe-area-inset-bottom)] ${COLS[tabs.length + 1] ?? "grid-cols-6"}`}>
         {tabs.map((i) => {
           const on = activeId === i.id;
           const n = barNumber(i.count, counts, frame.waiting);

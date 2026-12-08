@@ -208,6 +208,21 @@ export function TodayBand(p: BandProps) {
   );
 }
 
+/** The typing bar stands on the tab bar's REAL height (65 to 76 px by language, more with the install hint above it); the 4rem in its class is only until that is measured (a variable, because the utility classes are !important and beat an inline `bottom`). Here, not in the tab bar, so other pages carry none of it. */
+function useOnTabBar() {
+  const bar = React.useRef<HTMLDivElement>(null);
+  React.useEffect(() => {
+    const block = document.querySelector("[data-bar-tab]")?.closest("nav")?.parentElement;
+    if (!block || typeof ResizeObserver !== "function") return;
+    const place = () => (block.offsetHeight > 0 ? bar.current?.style.setProperty("--tabbar-h", `${block.offsetHeight}px`) : undefined);
+    const watch = new ResizeObserver(place);
+    watch.observe(block);
+    place();
+    return () => watch.disconnect();
+  }, []);
+  return bar;
+}
+
 /**
  * The phone's bottom bar (the final design): a "Hold to speak" bar with the orb in its button. Pressing and holding the orb is the mock talk (voice is mocked on staging): the live conversation opens in place in the band; a pill beside it takes written instructions into the plan flow.
  * Under it: "Hold to speak in <language>".
@@ -228,12 +243,13 @@ function PhoneBar({ words, language, businessLang }: { words: Words; language: s
     el.style.height = `${Math.min(el.scrollHeight, 112)}px`; // up to four lines, then it scrolls
   }, [text]);
   const release = () => setHeld(false);
+  const onTabBar = useOnTabBar();
   const spoken = CHAT_LANGS.find((l) => l.code === businessLang)?.native ?? language;
   const lightUntil = useLightUntil();
   return (
     <>
       <div aria-hidden="true" className={`${lightUntil ? "h-32" : "h-24"} md:hidden`} />
-      <div data-part="phone-bar" data-lang={businessLang ?? ""} className="fixed inset-x-0 bottom-[var(--tabbar-h,calc(4rem+env(safe-area-inset-bottom)))] z-20 bg-bg/95 px-3 pb-2 pt-3 backdrop-blur md:hidden print:hidden">
+      <div ref={onTabBar} data-part="phone-bar" data-lang={businessLang ?? ""} className="fixed inset-x-0 bottom-[var(--tabbar-h,calc(4rem+env(safe-area-inset-bottom)))] z-20 bg-bg/95 px-3 pb-2 pt-3 backdrop-blur md:hidden print:hidden">
         <LightNote words={words} until={lightUntil} className="mb-2 ml-2" />
         <form
           data-write

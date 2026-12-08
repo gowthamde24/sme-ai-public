@@ -21,8 +21,11 @@ describe("a second chat message is not taken for a second press", () => {
 });
 
 describe("Today's typing bar sits on the tab bar's real height", () => {
-  it("the tab bar says how tall it is, and the typing bar stands on that (4rem only until it is known)", () => {
-    expect(readFileSync("components/v2/app/TabBar.tsx", "utf8")).toContain('setProperty("--tabbar-h"');
-    expect(readFileSync("components/v2/app/today/v6/TodayBand.tsx", "utf8")).toContain("bottom-[var(--tabbar-h,calc(4rem+env(safe-area-inset-bottom)))]");
+  it("measures the tab bar itself, from Today's own code (the tab bar is on every page and carries none of it)", () => {
+    const band = readFileSync("components/v2/app/today/v6/TodayBand.tsx", "utf8");
+    expect(band).toContain('document.querySelector("[data-bar-tab]")?.closest("nav")?.parentElement');
+    expect(band).toContain("ref={onTabBar}");
+    expect(band).toContain("bottom-[var(--tabbar-h,calc(4rem+env(safe-area-inset-bottom)))]");
+    expect(readFileSync("components/v2/app/TabBar.tsx", "utf8")).not.toContain("ResizeObserver");
   });
 });
