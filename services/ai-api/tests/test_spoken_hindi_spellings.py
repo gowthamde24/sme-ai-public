@@ -146,3 +146,18 @@ def test_a_telugu_order_with_the_longer_word_for_phone_is_an_order() -> None:
 ])
 def test_not_now_in_those_languages_is_not_never(said: str) -> None:
     assert triggers.refusal_kind(said) is None, said
+
+
+@pytest.mark.parametrize("reply", [
+    "ನಾವು ನಿಮಗೆ ಕರೆ ಮಾಡುವುದಿಲ್ಲ", "మేము మీకు ఫోను చేయము", "நாங்க இனி கால் செய்ய மாட்டோம்",
+    "ഇനി ഫോൺ ചെയ്യില്ല", "ഇനി കോൾ ചെയ്യില്ല",
+])
+def test_our_promise_of_no_more_calls_is_recorded_in_these_languages(reply: str) -> None:
+    assert triggers.says_wont_call(reply), reply
+
+
+@pytest.mark.parametrize("reply", [
+    "ನಾಳೆ ಕರೆ ಮಾಡುತ್ತೇವೆ", "ಸಕ್ಕರೆ ಮಾಡಲ್ಲ", "நாளைக்கு கால் செய்வோம்", "നാളെ കോൾ ചെയ്യും",
+])
+def test_a_promise_to_call_is_not_a_promise_not_to(reply: str) -> None:
+    assert not triggers.says_wont_call(reply), reply
