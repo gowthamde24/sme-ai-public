@@ -1,5 +1,4 @@
-import { SOURCE_TAGS } from "@/lib/lead-desk/imports/types";
-import { SOURCE_KINDS, type LiveSource, type PullResult, type Secret, type SourceCreateBody, type SourceWithSecret, type Unparsed } from "@/lib/lead-desk/sources/types";
+import { LISTED_KINDS, LISTED_TAGS, type LiveSource, type PullResult, type Secret, type SourceCreateBody, type SourceWithSecret, type Unparsed } from "@/lib/lead-desk/sources/types";
 
 import { ApiAuthError, ApiContractError, apiRequest } from "./client";
 import { isCanonicalUuid } from "./crm";
@@ -24,8 +23,8 @@ export function parseSource(json: unknown): LiveSource {
   const r = rec(json, "lead source");
   return {
     id: uuid(r.id, "source id"),
-    kind: oneOf(r.kind, SOURCE_KINDS, "source kind"),
-    tag: oneOf(r.tag, SOURCE_TAGS, "source tag"),
+    kind: oneOf(r.kind, LISTED_KINDS, "source kind"),
+    tag: oneOf(r.tag, LISTED_TAGS, "source tag"),
     label: str(r.label, "source label", 200),
     status: oneOf(r.status, ["active", "paused"] as const, "source status"),
     created_at: iso(r.created_at, "created_at"),
@@ -37,8 +36,14 @@ export function parseSource(json: unknown): LiveSource {
     available: bool(r.available, "available"),
   };
 }
+/** A kind or tag newer than this web is left out of the list, never the reason the whole list cannot be read (8 Dec 2026: one missed-calls source blanked Settings and the setup step). */
+const newer = (v: unknown): boolean => {
+  const r = (typeof v === "object" && v !== null ? v : {}) as { kind?: unknown; tag?: unknown };
+  const strange = (x: unknown, known: readonly string[]) => typeof x === "string" && !known.includes(x);
+  return strange(r.kind, LISTED_KINDS) || strange(r.tag, LISTED_TAGS);
+};
 export function parseSources(json: unknown): LiveSource[] {
-  return list(rec(json, "lead sources").items, "lead sources", 200).map(parseSource);
+  return list(rec(json, "lead sources").items, "lead sources", 200).filter((v) => !newer(v)).map(parseSource);
 }
 
 export function parseSecret(json: unknown): Secret | null {
