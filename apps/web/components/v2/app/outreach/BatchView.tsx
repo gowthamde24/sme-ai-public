@@ -83,7 +83,7 @@ export function BatchView({ words, initial, items, canApprove, canDecide, canCan
       <PlanCard
         words={words}
         title={ans.batch.name}
-        who={{ count: plan.ready + excluded.size, sample: plan.sample.map((s) => ({ id: s.contactId, name: s.city ? `${s.nameMasked}, ${s.city}` : s.nameMasked })), excluded, skipped }}
+        who={{ count: state !== "planned" && pr ? pr.total : plan.ready + excluded.size, sample: plan.sample.map((s) => ({ id: s.contactId, name: s.city ? `${s.nameMasked}, ${s.city}` : s.nameMasked })), excluded, skipped }}
         goal={goal}
         questions={ans.batch.questions}
         channel={channelWords[ans.batch.channel] ?? ans.batch.channel}

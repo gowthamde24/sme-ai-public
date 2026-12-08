@@ -36,7 +36,8 @@ export default async function BatchPage({ params }: PageProps<"/app/tenants/[ten
   const words = withPackGoalWords(wordsFor(lang, ["ol.", "pc.", "ld.goal.", "ld.source."]), got.ctx.pack?.packId);
   const base = `/app/tenants/${tenantId}`;
   const { batch, plan } = answer;
-  const when = (words["ol.when"] ?? "{from} to {to}").replace("{from}", plan.windowFrom ?? "").replace("{to}", plan.windowTo ?? "");
+  // a plan that has run has no days left to name: say the hours, never "to , in your calling hours"
+  const when = plan.windowFrom && plan.windowTo ? (words["ol.when"] ?? "{from} to {to}").replace("{from}", plan.windowFrom).replace("{to}", plan.windowTo) : (words["ol.when.hours"] ?? "In your calling hours");
   return (
     <main className={pageMain} lang={lang}>
       <PageTop title={batch.name} sub={words["ol.batch.sub"] ?? ""} />
