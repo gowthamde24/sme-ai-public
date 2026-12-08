@@ -13,7 +13,7 @@ export type Tab = (typeof TABS)[number];
 /**
  * The Developers page (mock "Developers"): Overview (three steps, the base address, a first request in cURL, Node or Python), the tabs, and plain "not open yet" notices for what C1's developer API has not opened. Developer-facing text is English (`lang="en"`); the page's own words arrive as props.
  */
-export function DevelopersView({ words, ui, base, tab, lang, keys, hooks, activity }: { words: Readonly<Record<string, string>>; ui: string; base: string; tab: Tab; lang: Lang; keys: ReactNode; hooks?: ReactNode; activity?: ReactNode }) {
+export function DevelopersView({ words, ui, base, tab, lang, keys, hooks, activity, open = false }: { words: Readonly<Record<string, string>>; ui: string; base: string; tab: Tab; lang: Lang; keys: ReactNode; hooks?: ReactNode; activity?: ReactNode; /** the developer API answered this workspace: the samples work now */ open?: boolean }) {
   const address = developerApiBase();
   return (
     <main className={pageMain} lang={ui}>
@@ -69,9 +69,11 @@ export function DevelopersView({ words, ui, base, tab, lang, keys, hooks, activi
             <pre data-part="dev-sample" lang="en" className="m-0 max-w-full overflow-x-auto rounded-xl border border-line px-3.5 py-3 font-mono text-[14px] leading-[1.55] text-ink">
               <code>{sampleFor(lang, address)}</code>
             </pre>
-            <p role="note" className="m-0 border-t border-line pt-3 text-[15px] text-muted">
-              {words["dvp.soon"]}
-            </p>
+            {open ? null : (
+              <p role="note" className="m-0 border-t border-line pt-3 text-[15px] text-muted">
+                {words["dvp.soon"]}
+              </p>
+            )}
           </div>
         ) : null}
         {tab === "keys" ? keys : null}

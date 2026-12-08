@@ -44,7 +44,7 @@ export default async function DevelopersPage({ params, searchParams }: PageProps
   const tab: Tab = isTab(sp.tab) ? sp.tab : "overview";
   const ui = await getLang();
   const words = wordsFor(ui, [...DEVELOPER_PAGE_WORDS]);
-  const dev = tab === "keys" ? await readDeveloper(user.accessToken, tenantId) : null;
+  const dev = tab === "keys" || tab === "overview" ? await readDeveloper(user.accessToken, tenantId) : null;
   // Live access (C1's developer-api.md section 6): drawn only where the API has it on; a part that cannot be read leaves the card out
   const live = tab === "keys" && dev && dev.mode === "ok" ? await getLive(user.accessToken, tenantId).catch((e) => { if (e instanceof ApiAuthError) redirect("/login"); return null; }) : null;
   const keys =
@@ -95,5 +95,5 @@ export default async function DevelopersPage({ params, searchParams }: PageProps
         </p>
       );
   }
-  return <DevelopersView words={words} ui={ui} base={`/app/tenants/${tenantId}/developers`} tab={tab} lang={isLang(sp.lang) ? sp.lang : "curl"} keys={keys} hooks={hooks} activity={activity} />;
+  return <DevelopersView words={words} ui={ui} base={`/app/tenants/${tenantId}/developers`} tab={tab} lang={isLang(sp.lang) ? sp.lang : "curl"} keys={keys} hooks={hooks} activity={activity} open={dev?.mode === "ok" && !dev.mock && dev.keys !== null} />;
 }
