@@ -13,7 +13,7 @@ from app.errors import ApiError
 from app.opening import greeting
 from app.tasks import report as report_module
 from app.tasks import templates
-from app.tasks.dialer import Dialer, FakeDialer
+from app.tasks.dialer import Dialer, FakeDialer, NoDialer, may_ring
 from app.tasks.knowledge import KnowledgeBase, NoKnowledge
 from app.tasks.models import (
     AnswerIn,
@@ -113,7 +113,7 @@ class TasksService:
         from app.tasks.planner import Planner
 
         planned = Planner(runtime, self._knowledge).plan(
-            token=token, tenant_id=tenant_id, tenant_name=tenant_name, instruction=body.instruction, language=body.language, provided=body.contacts, answer=None, question=None, school=school, refusal=refusal, save_person=self._saver(token, tenant_id), history=history, myself=self._myself(token, tenant_id), said=said,
+            token=token, tenant_id=tenant_id, tenant_name=tenant_name, instruction=body.instruction, language=body.language, provided=body.contacts, answer=None, question=None, school=school, refusal=refusal, save_person=self._saver(token, tenant_id), history=history, myself=self._myself(token, tenant_id), said=said, can_ring=self.can_ring,
         )
         return self._save(token, tenant_id, task_id, body.instruction, body.language, planned, answer=None)
 
@@ -126,7 +126,7 @@ class TasksService:
 
         planned = Planner(runtime, self._knowledge).plan(
             token=token, tenant_id=tenant_id, tenant_name=tenant_name, instruction=current["instruction"], language=current["language"], provided=None, answer=body.answer,
-            question=current.get("question"), school=school, refusal=refusal, save_person=self._saver(token, tenant_id), history=history, myself=self._myself(token, tenant_id),
+            question=current.get("question"), school=school, refusal=refusal, save_person=self._saver(token, tenant_id), history=history, myself=self._myself(token, tenant_id), can_ring=self.can_ring,
         )
         return self._save(token, tenant_id, task_id, current["instruction"], current["language"], planned, answer=body.answer)
 
@@ -143,6 +143,17 @@ class TasksService:
             return Myself(str(name) if name else None, str(phone) if phone else None)
 
         return mine
+
+    def _dialer_for(self, owner_named: bool) -> Any:
+        return self._named_dialer if owner_named and self._named_dialer is not None else self._dialer
+
+    def can_ring(self, phone: str, owner_named: bool) -> bool:
+        return may_ring(self._dialer_for(owner_named), phone)
+
+    def pretend_call(self, task: TaskOut) -> bool:
+        """Is this task's call a pretend one (a setup with no real calling)? The chat says so."""
+        named = task.plan is not None and task.plan.consent is not None and task.plan.consent.owner_named
+        return bool(getattr(self._dialer_for(named), "pretend", False))
 
     def _saver(self, token: str, tenant_id: uuid.UUID) -> Any:
         def save(name: str, phone: str) -> str:
@@ -177,6 +188,8 @@ class TasksService:
             "p_plan": planned.plan, "p_estimate": planned.estimate, "p_estimated_paise": int((planned.estimate or {}).get("cost_paise") or 0), "p_contacts": contacts,
         }
         self._repo.save(token, args)
+        if planned.closed:   # nothing waits for a reply: the next message is a new one
+            self._repo.set_state(token, tenant_id, task_id, "cancel")
         return self._out(self._repo.get(token, tenant_id, task_id))
 
     # ------------------------------------------------------------------------------------------------ read and review
@@ -199,6 +212,12 @@ class TasksService:
 
     def approve(self, token: str, tenant_id: uuid.UUID, task_id: uuid.UUID, plan_sha256: str, cap_paise: int | None) -> TaskOut:
         before = self.get(token, tenant_id, task_id)
+        if before.plan is not None and before.plan.channel in ("call", "both"):
+            named = before.plan.consent is not None and before.plan.consent.owner_named
+            if isinstance(self._dialer_for(named), NoDialer):   # a plan made before, or copied: refused before anything is recorded
+                from app.tasks.planner import cannot_ring
+
+                raise ApiError(409, "cannot_ring", cannot_ring(before.language, False))
         self._repo.approve(token, tenant_id, task_id, plan_sha256, cap_paise)
         if before.plan is not None and before.plan.consent is not None and before.plan.consent.owner_named:
             self._record_named_consent(token, tenant_id, before)

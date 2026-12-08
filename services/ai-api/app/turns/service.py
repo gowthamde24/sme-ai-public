@@ -688,7 +688,11 @@ def _say_ok(runtime: Runtime, ctx: TenantContext, last: dict[str, Any], language
     from app.browser_voice.session import SAID
 
     said = SAID["yes"]
-    return runner.finish_with(Reply(said.get(language, said["en"]), language, "answer"), reply_id, emit)
+    sentence = said.get(language, said["en"])
+    pretend = getattr(tasks, "pretend_call", None)
+    if task.plan.channel in ("call", "both") and pretend is not None and pretend(task):
+        sentence = f"{sentence} {act.PRETEND_PLAN.get(language, act.PRETEND_PLAN['en'])}"
+    return runner.finish_with(Reply(sentence, language, "answer"), reply_id, emit)
 
 
 def _school_or_unknown(tasks: Any, runtime: Runtime, token: str, tenant: uuid.UUID) -> bool:
@@ -756,6 +760,8 @@ def _run_action(
     except Exception as exc:
         logger.warning("assistant action could not be planned: %s", exc.__class__.__name__)
         return runner.finish_with(Reply(failed, language, "clarify"), reply_id, emit)
+    if task.question and task.status == "cancelled":   # the whole answer (the number cannot be rung): nothing waits for a reply
+        return runner.finish_with(Reply(task.question, language, "answer"), reply_id, emit)
     if task.question:
         from app.tasks.planner import which_options
 

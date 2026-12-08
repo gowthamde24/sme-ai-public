@@ -99,6 +99,7 @@ class Planned:
     unmatched: list[tuple[str | None, str]] = field(default_factory=list)
     notes: list[str] = field(default_factory=list)
     skips: dict[uuid.UUID, str] = field(default_factory=dict)
+    closed: bool = False   # the question is the whole answer (the call cannot be made): nothing waits for a reply
 
 
 def _today(now: datetime | None = None) -> date:
@@ -141,7 +142,7 @@ class Planner:
     def plan(
         self, *, token: str, tenant_id: uuid.UUID, tenant_name: str, instruction: str, language: str | None, provided: list[ProvidedContact] | None,
         answer: str | None, question: str | None, school: bool, refusal: Any, now: datetime | None = None, save_person: SavePerson | None = None,
-        history: list[str] | None = None, myself: SelfSource | None = None, said: str | None = None,
+        history: list[str] | None = None, myself: SelfSource | None = None, said: str | None = None, can_ring: CanRing | None = None,
     ) -> Planned:
         runtime = self._runtime
         agents = runtime.agents
@@ -209,7 +210,7 @@ class Planner:
                     db.record_usage(key, response.usage)
                     counted += 1
                     if response.structured is not None:
-                        result = self._finish(response.structured, source=source, instruction=full_text, language=chosen, provided=provided, facts=facts, school=school, answered=bool(answer), now=now, save_person=save_person, myself=myself, said=said, searched=searched)
+                        result = self._finish(response.structured, source=source, instruction=full_text, language=chosen, provided=provided, facts=facts, school=school, answered=bool(answer), now=now, save_person=save_person, myself=myself, said=said, searched=searched, can_ring=can_ring)
                         if result is not None:
                             break
                         blocks.append(Block(Trust.TRUSTED, "Your plan was not acceptable (a figure or promise in the wording, the wrong language, a hidden AI, or something not allowed for this business). Make it again without those."))
@@ -258,7 +259,7 @@ class Planner:
 
     def _finish(
         self, structured: dict[str, Any], *, source: ContactSource, instruction: str, language: str, provided: list[ProvidedContact] | None, facts: list[str],
-        school: bool, answered: bool, now: datetime | None, save_person: SavePerson | None = None, myself: SelfSource | None = None, said: str | None = None, searched: list[str] | None = None,
+        school: bool, answered: bool, now: datetime | None, save_person: SavePerson | None = None, myself: SelfSource | None = None, said: str | None = None, searched: list[str] | None = None, can_ring: CanRing | None = None,
     ) -> Planned | None:
         try:
             draft = PlanDraft.model_validate(structured)
@@ -274,7 +275,7 @@ class Planner:
         if problems:
             logger.info("task plan draft refused: %s", ",".join(problems))   # closed labels only, nothing of the model's text
             return None
-        return build_plan(draft, source=source, language=language, provided=provided, school=school, now=now, instruction=instruction, save_person=save_person, myself=myself, said=said)
+        return build_plan(draft, source=source, language=language, provided=provided, school=school, now=now, instruction=instruction, save_person=save_person, myself=myself, said=said, can_ring=can_ring)
 
 
 @dataclass(frozen=True)
@@ -335,6 +336,22 @@ PERSON_CONFIRM: dict[str, str] = {
     "en": "Do you mean {options}? Say yes or the full name.", "te": "{options} అనా? yes లేదా పూర్తి పేరు చెప్పండి.",
     "hi": "क्या आप {options} कह रहे हैं? yes या पूरा नाम बताइए।", "kn": "{options} ಅಂತಾನಾ? yes ಅಥವಾ ಪೂರ್ತಿ ಹೆಸರು ಹೇಳಿ.",
 }
+
+
+CANNOT_RING: dict[str, dict[str, str]] = {
+    "one": {"en": "I can't ring {name}'s number yet. Nothing was dialled or sent.", "te": "{name} నంబర్‌కి ఇంకా కాల్ చేయలేను. ఏ కాల్ వెళ్ళలేదు, ఏమీ పంపలేదు.",
+            "hi": "{name} के नंबर पर अभी कॉल नहीं हो सकता। न कोई कॉल गया, न कुछ भेजा।", "kn": "{name} ಅವರ ನಂಬರ್‌ಗೆ ಇನ್ನೂ ಕಾಲ್ ಮಾಡಲು ಆಗುವುದಿಲ್ಲ. ಯಾವ ಕಾಲ್ ಹೋಗಿಲ್ಲ, ಏನೂ ಕಳುಹಿಸಿಲ್ಲ."},
+    "group": {"en": "I can't ring a group yet. Nothing was dialled or sent.", "te": "ఒకేసారి చాలా మందికి ఇంకా కాల్ చేయలేను. ఏ కాల్ వెళ్ళలేదు, ఏమీ పంపలేదు.",
+              "hi": "अभी कई लोगों को कॉल नहीं हो सकता। न कोई कॉल गया, न कुछ भेजा।", "kn": "ಹಲವರಿಗೆ ಒಟ್ಟಿಗೆ ಇನ್ನೂ ಕಾಲ್ ಮಾಡಲು ಆಗುವುದಿಲ್ಲ. ಯಾವ ಕಾಲ್ ಹೋಗಿಲ್ಲ, ಏನೂ ಕಳುಹಿಸಿಲ್ಲ."},
+}
+
+
+def cannot_ring(language: str, one: bool, name: str = "") -> str:
+    table = CANNOT_RING["one" if one and name else "group"]
+    return table.get(language, table["en"]).replace("{name}", " ".join(name.split())[:60])
+
+
+CanRing = Callable[[str, bool], bool]   # (number, one person the Owner named) -> can this deployment ring it
 
 
 def phone_in(text: str) -> str | None:
@@ -552,7 +569,7 @@ def _person_notes(source: Any, people: list[Person]) -> str | None:
     return str(getter(people[0].lead_id))[:600] if getter is not None and len(people) == 1 and getter(people[0].lead_id) else None
 
 
-def build_plan(draft: PlanDraft, *, source: ContactSource, language: str, provided: list[ProvidedContact] | None, school: bool, now: datetime | None = None, instruction: str = "", save_person: SavePerson | None = None, myself: SelfSource | None = None, said: str | None = None) -> Planned:
+def build_plan(draft: PlanDraft, *, source: ContactSource, language: str, provided: list[ProvidedContact] | None, school: bool, now: datetime | None = None, instruction: str = "", save_person: SavePerson | None = None, myself: SelfSource | None = None, said: str | None = None, can_ring: CanRing | None = None) -> Planned:
     """From the (accepted) draft to the stored plan: defaults from the template, the channel rules, the people, the estimate. Pure apart from the contact source."""
     notes: list[str] = []
     template = draft.template
@@ -679,6 +696,8 @@ def build_plan(draft: PlanDraft, *, source: ContactSource, language: str, provid
         notes.append("big_batch")
     if not runnable:
         notes.append("nobody_found")
+    if channel in ("call", "both") and can_ring is not None and runnable and not any(can_ring(p.phone or "", owner_named) for p in runnable):
+        return Planned(question=cannot_ring(language, owner_named, (runnable[0].name or "") if owner_named else ""), closed=True)
     est = cost.estimate(len(runnable), channel, follow_up.kind)
     window = draft.window.model_copy()
     if window.date == "today":
