@@ -25,8 +25,8 @@ _STOP_INDIAN = (
 _STOP_MIXED = re.compile(r"(?:call|phone|కాల్|ఫోన్)\s*(?:చేయొద్దు|చెయ్యొద్దు|చేయద్దు|చేయవద్దు|చేయకండి|చెయ్యకండి)")
 # the polite forms of the same request (8 Dec 2026: "मत कीजिए" and "मत करें" were not heard). With a word for "later" beside them they are asked about once, never taken as "never again"
 _STOP_POLITE = re.compile(r"(?:कॉल|फोन|\bcall|\bphone)\s*(?:मत\s*(?:कीजिए|कीजिये|करिए|करिये|करें)|mat\s+(?:karna|kijiye|kariye|karein|karen)\b)")
-# Other ways of saying "don't call" in Telugu, Kannada, Tamil and Malayalam (8 Dec 2026). DRAFTS: no native speaker has read them, so a match is only ever ASKED about once ("shall we not call you again?"),
-# never taken as final. With a word for "now" or "later" they are not matched at all. Deliberately not matched: "without calling" (కాల్ చేయకుండా), "who did not call" (பண்ணாத), "shouldn't you call?" (വിളിക്കണ്ടേ).
+# Other ways of saying "don't call" in Telugu, Kannada, Tamil and Malayalam (8 Dec 2026). DRAFTS: no native speaker has read them, so a match alone is only ASKED about once ("shall we not call you again?");
+# with a total refusal in the same breath ("I don't want anything") it is "stop". With a word for "now" or "later" they are not matched at all. Deliberately not matched: "without calling" (కాల్ చేయకుండా), "who did not call" (பண்ணாத), "shouldn't you call?" (വിളിക്കണ്ടേ).
 _STOP_DRAFT = re.compile(
     r"(?:కాల్|ఫోన్|ఫోను|call|phone)\s*(?:చేయ|చెయ్య|చెయ్)(?:ొద్ద|ద్ద|వద్ద|వలద|కండి|కూడద|కు(?!ం))"
     r"|(?:ಕಾಲ್|ಫೋನ್|ಫೋನು|(?<![\u0c80-\u0cff])ಕರೆ|call|phone)\s*(?:ಮಾಡಬೇಡ|ಮಾಡ್ಬೇಡ|ಮಾಡಬಾರದ|ಮಾಡ್ಬಾರದ|ಮಾಡಬಾರ್ದ)"
