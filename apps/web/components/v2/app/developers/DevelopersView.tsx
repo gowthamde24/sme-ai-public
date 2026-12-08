@@ -3,7 +3,8 @@ import type { ReactNode } from "react";
 
 import { PageTop } from "@/components/v2/app/parts";
 import { pageMain } from "@/components/v2/app/ui";
-import { BASE_URL, LABEL, LANGS, SAMPLE, STEPS, type Lang } from "@/lib/developer/overview";
+import { developerApiBase } from "@/lib/developer/base";
+import { LABEL, LANGS, STEPS, sampleFor, type Lang } from "@/lib/developer/overview";
 import { cardBox } from "../Card";
 
 export const TABS = ["overview", "keys", "hooks", "activity", "docs"] as const;
@@ -13,6 +14,7 @@ export type Tab = (typeof TABS)[number];
  * The Developers page (mock "Developers"): Overview (three steps, the base address, a first request in cURL, Node or Python), the tabs, and plain "not open yet" notices for what C1's developer API has not opened. Developer-facing text is English (`lang="en"`); the page's own words arrive as props.
  */
 export function DevelopersView({ words, ui, base, tab, lang, keys, hooks, activity }: { words: Readonly<Record<string, string>>; ui: string; base: string; tab: Tab; lang: Lang; keys: ReactNode; hooks?: ReactNode; activity?: ReactNode }) {
+  const address = developerApiBase();
   return (
     <main className={pageMain} lang={ui}>
       <PageTop title={words["dvp.title"] ?? "Developers"} sub={words["dvp.sub"]} />
@@ -47,7 +49,7 @@ export function DevelopersView({ words, ui, base, tab, lang, keys, hooks, activi
             <dl lang="en" className="m-0 grid gap-3 sm:grid-cols-2">
               <div>
                 <dt className="text-sm font-bold text-ink">Base address</dt>
-                <dd className="m-0 break-all font-mono text-[15px] text-ink">{BASE_URL}</dd>
+                <dd className="m-0 break-all font-mono text-[15px] text-ink">{address}</dd>
               </div>
               <div>
                 <dt className="text-sm font-bold text-ink">Sign in with</dt>
@@ -65,7 +67,7 @@ export function DevelopersView({ words, ui, base, tab, lang, keys, hooks, activi
               ))}
             </div>
             <pre data-part="dev-sample" lang="en" className="m-0 max-w-full overflow-x-auto rounded-xl border border-line px-3.5 py-3 font-mono text-[14px] leading-[1.55] text-ink">
-              <code>{SAMPLE[lang]}</code>
+              <code>{sampleFor(lang, address)}</code>
             </pre>
             <p role="note" className="m-0 border-t border-line pt-3 text-[15px] text-muted">
               {words["dvp.soon"]}
