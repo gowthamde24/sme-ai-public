@@ -211,7 +211,8 @@ def test_the_state_is_ours_only_and_a_google_calendar_state_cannot_stand_in_for_
     t, m, n = uuid.uuid4(), uuid.uuid4(), uuid.uuid4()
     state = a.sign(t, m, n, "zoho_crm")
     assert (p := a.verify(state)) is not None and (p.tenant_id, p.member_id, p.nonce, p.kind) == (t, m, n, "zoho_crm")
-    assert b.verify(state) is None and a.verify(state[:-2] + "AA") is None and a.verify("") is None and a.verify("a.b.c") is None
+    altered = state[:-2] + ("AB" if state.endswith("AA") else "AA")   # never the real one (about 1 run in 1000 it ended in AA)
+    assert b.verify(state) is None and a.verify(altered) is None and a.verify("") is None and a.verify("a.b.c") is None
     assert a.verify(StateSigner(KEY).sign(t, m, n)) is None and StateSigner(KEY).verify(state) is None
     with pytest.raises(ValueError):
         Signer(b"short")

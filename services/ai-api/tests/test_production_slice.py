@@ -137,7 +137,11 @@ def test_every_setting_the_workers_declared_file_turns_on_is_passed_by_a_deploy_
     """1 Dec 2026: the declared file said EMPLOYEES=true and no deploy passed it, so the live job ran without it (since release 4)."""
     scripts = (ROOT / "deploy" / "production.sh").read_text() + (ROOT / "deploy" / "cloudrun.sh").read_text()
     names = [line.split("=", 1)[0] for line in (ROOT / "deploy" / "settings" / "production" / "worker.env").read_text().splitlines() if "=" in line and not line.startswith("#")]
-    assert "EMPLOYEES" in names and [n for n in names if n not in scripts] == []
+    # the sign-in apps' two names are put together from the tool's word (PROD_WORKER_CRM_OAUTH=zoho,hubspot)
+    for part in ("CLIENT_ID", "CLIENT_SECRET"):
+        assert "CRM_PUSH_${upper}_" + part + "=sme-$tool-oauth-client-" in scripts
+    composed = [n for n in names if n.startswith("CRM_PUSH_") and n.endswith(("_CLIENT_ID", "_CLIENT_SECRET"))]
+    assert "EMPLOYEES" in names and [n for n in names if n not in scripts and n not in composed] == []
     assert "TELEPHONY_MAX_CALL_S=${TELEPHONY_MAX_CALL_S:-300},EMPLOYEES=true" in scripts
 
 
@@ -192,3 +196,20 @@ def test_one_switch_alone_and_webhooks_with_crm_keep_one_store_line(tmp_path: Pa
 def test_a_wrong_switch_is_refused_before_anything_is_built(tmp_path: Path, extra: dict[str, str]) -> None:
     done = run(tmp_path, "deploy", "all", **extra)
     assert done.returncode == 2 and "REFUSED" in done.stderr and "gcloud run deploy" not in done.stdout and "gcloud run jobs deploy" not in done.stdout
+
+
+def test_the_declared_worker_is_what_a_deploy_with_the_switches_on_passes(tmp_path: Path) -> None:
+    """8 Dec 2026, switch-on of sending results, bringing leads in and the Zoho and HubSpot sign-ins: the command of
+    a worker deploy with those three switches carries every connector line the declared file names."""
+    line = worker_line(run(tmp_path, "deploy", "worker", PROD_SCHEDULER_EMAIL="scheduler@example.test", PROD_VOICELINK="1", PROD_WORKER_CRM_PUSH="1", PROD_WORKER_CRM_PULL="1",  # noqa: E501
+                           PROD_WORKER_CRM_OAUTH="zoho,hubspot"))
+    declared = dict(row.split("=", 1) for row in (ROOT / "deploy" / "settings" / "production" / "worker.env").read_text().splitlines() if "=" in row and not row.startswith("#"))  # noqa: E501
+    connectors = [n for n in declared if n.startswith(("CRM_", "WORKSPACE_SECRETS")) or n == "PUBLIC_BASE_URL"]
+    assert len(connectors) == 9
+    for name in connectors:
+        value = declared[name].removeprefix("secret:")
+        if name in ("PUBLIC_BASE_URL", "WORKSPACE_SECRETS_PROJECT"):   # the harness has its own project
+            assert f"{name}=" in line, name
+        else:
+            assert f"{name}={value}" in line, name
+    assert "GOOGLE_" not in line and "WEBHOOKS_OUT" not in line and "pipedrive" not in line.lower() and "salesforce" not in line.lower()

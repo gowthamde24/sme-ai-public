@@ -462,7 +462,8 @@ def test_a_wrong_or_missing_signature_a_foreign_secret_and_an_unknown_address_do
     assert w.deliver("shopify", "orders/create", shopify_order(), secret_key="not-the-secret").status_code == 401
     assert w.deliver("shopify", "orders/create", shopify_order(), sign=False).status_code == 401
     token, _ = w.hook("shopify")
-    assert w.client.post(f"/v1/webhooks/commerce/shopify/{token[:-1]}x", content=b"{}").status_code == 404
+    other = token[:-1] + ("y" if token.endswith("x") else "x")   # never the real address (about 1 run in 64 it ended in x)
+    assert w.client.post(f"/v1/webhooks/commerce/shopify/{other}", content=b"{}").status_code == 404
     assert w.client.post(f"/v1/webhooks/commerce/woocommerce/{token}", content=b"{}").status_code == 404, "an address belongs to its own kind"
     assert w.client.post("/v1/webhooks/commerce/magento/" + "a" * 30, content=b"{}").status_code == 404
     assert w.leads_repo.sent == [] and w.repo.orders == {}

@@ -239,12 +239,26 @@ def test_the_google_oauth_client_is_declared_for_the_staging_api_only_and_only_b
     assert not [line for line in (DEPLOY / "settings" / "staging" / "api.env").read_text().splitlines() if line.startswith("GOOGLE_OAUTH_")]
 
 
+def _production_declares(tool: str) -> None:
+    """Names only, the same two secrets for the API and the worker, and never in the plain settings file."""
+    production = DEPLOY / "settings" / "production"
+
+    def ours(name: str) -> list[str]:
+        return [line for line in (production / name).read_text().splitlines() if line.startswith(f"CRM_PUSH_{tool}_")]
+
+    secret = f"sme-{tool.lower()}-oauth-client"
+    assert ours("api.secrets") == [f"CRM_PUSH_{tool}_CLIENT_ID={secret}-id", f"CRM_PUSH_{tool}_CLIENT_SECRET={secret}-secret"]
+    assert ours("worker.env") == [f"CRM_PUSH_{tool}_CLIENT_ID=secret:{secret}-id:latest", f"CRM_PUSH_{tool}_CLIENT_SECRET=secret:{secret}-secret:latest"]
+    assert ours("api.env") == []
+
+
 def test_the_zoho_app_is_declared_for_the_staging_api_by_secret_names_and_the_worker_gets_it_only_behind_its_own_switch() -> None:
-    """The app WE registered with Zoho (5 Dec 2026, staging): the API names its two secrets; the worker receives them only inside WORKER_CRM_OAUTH; production has neither."""
+    """The app WE registered with Zoho (5 Dec 2026, staging): the API names its two secrets; the worker receives them only inside WORKER_CRM_OAUTH. Production declares its own app's two secrets since 8 Dec 2026."""
     staging = [line for line in (DEPLOY / "settings" / "staging" / "api.secrets").read_text().splitlines() if line.startswith("CRM_PUSH_ZOHO_")]
     assert staging == ["CRM_PUSH_ZOHO_CLIENT_ID=sme-zoho-oauth-client-id", "CRM_PUSH_ZOHO_CLIENT_SECRET=sme-zoho-oauth-client-secret"]
     for name in ("api.env", "worker.env", "api.secrets"):
-        assert not [line for line in (DEPLOY / "settings" / "production" / name).read_text().splitlines() if line.startswith(("CRM_PUSH_ZOHO_", "CRM_PUSH_SALESFORCE_", "MICROSOFT_OAUTH_"))], name
+        assert not [line for line in (DEPLOY / "settings" / "production" / name).read_text().splitlines() if line.startswith(("CRM_PUSH_SALESFORCE_", "MICROSOFT_OAUTH_"))], name
+    _production_declares("ZOHO")
     lines = [line.strip() for line in (DEPLOY / "staging.sh").read_text().splitlines() if not line.lstrip().startswith("#")]
     zoho = [line for line in lines if "CRM_PUSH_ZOHO_CLIENT_ID=" in line]
     assert len(zoho) == 1 and zoho[0].startswith('case ",${WORKER_CRM_OAUTH:-},"') and "sme-zoho-oauth-client-id:latest" in zoho[0]
@@ -266,7 +280,8 @@ def test_the_hubspot_and_pipedrive_apps_are_declared_for_the_staging_api_by_secr
     assert declared == ["CRM_PUSH_HUBSPOT_CLIENT_ID=sme-hubspot-oauth-client-id", "CRM_PUSH_HUBSPOT_CLIENT_SECRET=sme-hubspot-oauth-client-secret",
                         "CRM_PUSH_PIPEDRIVE_CLIENT_ID=sme-pipedrive-oauth-client-id", "CRM_PUSH_PIPEDRIVE_CLIENT_SECRET=sme-pipedrive-oauth-client-secret"]
     for name in ("api.env", "worker.env", "api.secrets"):
-        assert not [line for line in (DEPLOY / "settings" / "production" / name).read_text().splitlines() if line.startswith(("CRM_PUSH_HUBSPOT_", "CRM_PUSH_PIPEDRIVE_"))], name
+        assert not [line for line in (DEPLOY / "settings" / "production" / name).read_text().splitlines() if line.startswith("CRM_PUSH_PIPEDRIVE_")], name
+    _production_declares("HUBSPOT")
     for word, secret in (("hubspot", "sme-hubspot-oauth-client-id:latest"), ("pipedrive", "sme-pipedrive-oauth-client-id:latest")):
         mine = [line for line in lines if f"CRM_PUSH_{word.upper()}_CLIENT_ID=" in line]
         assert len(mine) == 1 and mine[0].startswith('case ",${WORKER_CRM_OAUTH:-},"') and f"*,{word},*" in mine[0] and secret in mine[0], word

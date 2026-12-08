@@ -29,19 +29,23 @@ describe("the production web flags (owner, 25 Nov 2026: Customer Zero sees the r
     for (const [k, v] of Object.entries(prod)) if (k === "TURNSTILE_SITE_KEY") expect(v, k).toMatch(/^0x4[A-Za-z0-9_-]{15,40}$/); else expect(v, k).toBe("1");
     expect(JSON.stringify(prod)).not.toMatch(/mock|[0-9a-f]{8}-[0-9a-f]{4}-/);
   });
-  it("never has a staging-only, demo, test-call, staff, developer, offer or draft-legal flag", () => {
-    for (const k of ["PREVIEW_JOBS", "DEMO_CALL", "GUIDED_DEMO", "TEST_CALL_TONE", "STAFF_CONSOLE", "DEVELOPER_KEYS_SCREENS", "OFFER_SCREENS", "LEGAL_DRAFT_PAGES", "ASSISTANT_WORK_TENANTS", "WAITLIST", "SAMPLE_CALLS", "VOICE_GALLERY", "INSTAGRAM_DM_SCREENS", "TALK_FORM", "RAZORPAY_CHECKOUT", "BILLING_V2", "AUTO_REPLY_SCREENS", "SWEEP_SCREENS", "OWNER_TALK_PREFS", "SETUP_FLOW_SCREENS", "WA_PROVIDER_SCREENS", "SIGNUP_BOUNCES_SCREENS", "GOOGLE_CALENDAR_SCREENS", "ASSISTANT_STYLE_SCREENS"]) expect(Object.keys(prod), k).not.toContain(k);
+  it("never has a staging-only, demo, test-call, staff, offer or draft-legal flag", () => {
+    for (const k of ["PREVIEW_JOBS", "DEMO_CALL", "GUIDED_DEMO", "TEST_CALL_TONE", "STAFF_CONSOLE", "OFFER_SCREENS", "LEGAL_DRAFT_PAGES", "ASSISTANT_WORK_TENANTS", "WAITLIST", "SAMPLE_CALLS", "VOICE_GALLERY", "INSTAGRAM_DM_SCREENS", "TALK_FORM", "RAZORPAY_CHECKOUT", "BILLING_V2", "AUTO_REPLY_SCREENS", "SWEEP_SCREENS", "OWNER_TALK_PREFS", "SETUP_FLOW_SCREENS", "WA_PROVIDER_SCREENS", "SIGNUP_BOUNCES_SCREENS", "GOOGLE_CALENDAR_SCREENS", "ASSISTANT_STYLE_SCREENS"]) expect(Object.keys(prod), k).not.toContain(k);
   });
   it("may have the 'Do it' bar for every workspace (ASSISTANT_WORK_SCREENS=1, owner, 29 Nov 2026) but never a list of workspaces for it, and the Tell and industry-page flags, when set, are the real thing (`1`, never `mock`) and exist on staging too", () => {
     expect(prod.ASSISTANT_WORK_TENANTS, "no list of workspace ids in production: unset means every workspace").toBeUndefined();
     for (const k of ["ASSISTANT_WORK_SCREENS", "TELL_SCREENS", "INDUSTRY_PAGES"]) if (k in prod) { expect(prod[k], k).toBe("1"); expect(staging, k).toHaveProperty(k); }
   });
-  it("release 7 (5 Dec 2026, owner): the Usage page and the one-microphone-everywhere dictation are on in production with the real API (`1`), both are on staging; the Developers keys, the Connectors v2 page and the call search stay OFF (not set)", () => {
+  it("release 7 (5 Dec 2026, owner): the Usage page and the one-microphone-everywhere dictation are on in production with the real API (`1`), both are on staging; the call search stay OFF (not set)", () => {
     expect(prod.USAGE_SCREENS, "Usage: owner and admin; no money under free early access").toBe("1");
     expect(prod.DICTATION_EVERYWHERE, "dictation follows the focus; it needs BROWSER_VOICE (already set) and the API's speech route, like every mic that is live").toBe("1");
     expect(prod.BROWSER_VOICE, "dictation is part of browser voice: without it the mic would not be drawn").toBe("1");
     for (const k of ["USAGE_SCREENS", "DICTATION_EVERYWHERE"]) expect(staging, `${k} must be on staging first`).toHaveProperty(k);
-    for (const k of ["DEVELOPER_KEYS_SCREENS", "CONNECT_V2_SCREENS", "CALL_SEARCH_SCREENS"]) expect(prod, `${k} stays off in production at release 7`).not.toHaveProperty(k);
+    expect(prod, "CALL_SEARCH_SCREENS stays off in production").not.toHaveProperty("CALL_SEARCH_SCREENS");
+  });
+  it("release 8 switch-on (8 Dec 2026, owner: the live app like staging): developer TEST keys, the Connectors page and sending results are on with the real API; Google Calendar stays off", () => {
+    for (const k of ["DEVELOPER_KEYS_SCREENS", "CONNECT_V2_SCREENS", "CRM_PUSH_SCREENS"]) { expect(prod[k], k).toBe("1"); expect(staging, `${k} must be on staging first`).toHaveProperty(k); }
+    expect(prod, "its own step").not.toHaveProperty("GOOGLE_CALENDAR_SCREENS");
   });
   it("has TEST_CALL_SCREENS (29 Nov 2026): outbound calling is on in production in sandbox mode, so the owner's \"Place a test call\" is the way to ring the sandbox list; the web sends only an id from the API's list and the API's gate refuses any number off that list", () => {
     expect(prod.TEST_CALL_SCREENS).toBe("1");
