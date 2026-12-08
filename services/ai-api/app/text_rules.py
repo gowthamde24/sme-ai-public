@@ -14,6 +14,16 @@ _REFUSED = frozenset({"Cc", "Cf", "Cs", "Co", "Cn", "Zl", "Zp"})
 _ALLOWED = frozenset({ZWNJ, ZWJ, "\n"})
 
 
+_NUKTA = "\u093c"   # the dot under a Devanagari letter
+
+
+def hindi_spellings(text: str) -> tuple[str, ...]:
+    """Hindi is typed and transcribed with or without the dot under a letter (फ़ोन and फोन are the same word). The text as it is and, when it differs, without the dots, so a word list
+    matches either spelling. Only ever widens a match."""
+    plain = unicodedata.normalize("NFC", text).replace(_NUKTA, "")
+    return (text,) if plain == text else (text, plain)
+
+
 def has_hidden_characters(text: str, *, allow_newline: bool = True) -> bool:
     """True when `text` holds a refused character. `allow_newline=False` also refuses the line feed (a name or a city is one line)."""
     allowed = _ALLOWED if allow_newline else _ALLOWED - {"\n"}
