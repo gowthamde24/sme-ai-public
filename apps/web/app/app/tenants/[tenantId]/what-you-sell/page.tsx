@@ -74,7 +74,8 @@ export default async function WhatYouSellRoute({ params, searchParams }: PagePro
       ) : null}
       {lists ? (
         <div className="mt-5">
-          {owns && (pack?.modules ?? []).includes("catalogue") && lists.every((l) => l.builtin) ? <div className="mb-4"><StarterLists words={words} make={createStartersAction.bind(null, tenantId)} /></div> : null}
+          {/* the starter lists and their words are a saree catalogue's: not a building-materials yard's, which has a catalogue too (8 Dec 2026; a test holds which business types see them) */}
+          {owns && (pack?.modules ?? []).includes("catalogue") && !(pack?.modules ?? []).includes("materials") && lists.every((l) => l.builtin) ? <div className="mb-4"><StarterLists words={words} make={createStartersAction.bind(null, tenantId)} /></div> : null}
           <ListCards lists={lists} words={words} base={base + "/what-you-sell"} canAdd={owns} />
         </div>
       ) : null}

@@ -45,6 +45,19 @@ afterEach(() => {
 });
 
 describe("the What you sell page", () => {
+  it("the starter lists are offered to a textile shop only, not to another business with a catalogue", async () => {
+    vi.stubEnv("JOBS", "1");
+    vi.stubEnv("WHAT_YOU_SELL_LISTS", "1");
+    request.mockImplementation(async (path: string) => (path.includes("/catalogue/items") ? pageJson() : path.includes("lists") ? { lists: [], max_lists: 10 } : summaryJson()));
+    await draw();
+    expect(screen.getByRole("button", { name: "Add the six lists" })).toBeInTheDocument();
+    cleanup();
+    readPack.mockResolvedValue(workspacePack("construction_materials"));
+    await draw();
+    expect(document.body).toHaveTextContent("Add a list"); // the lists are drawn: it is the offer alone that is gone
+    expect(screen.queryByRole("button", { name: "Add the six lists" })).toBeNull();
+    expect(document.body).not.toHaveTextContent("textile shop");
+  });
   it("JOBS off: the page is not there (404) and nothing is read", async () => {
     await expect(Page(props())).rejects.toBeInstanceOf(NotFoundSignal);
     expect(requireUser).not.toHaveBeenCalled();
