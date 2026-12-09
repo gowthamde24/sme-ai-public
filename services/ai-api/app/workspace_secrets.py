@@ -112,14 +112,16 @@ class GcpSecretStore:
         if ttl_s is not None:
             made["ttl"] = f"{int(ttl_s)}s"
         r = self._call("POST", base, params={"secretId": name}, json=made)
-        if r.status_code not in (200, 409):   # 409: it is already there
+        # 409: it is already there. 403: this service may not create (the worker, replacing a key that exists): the version is tried, and only a failure of both is a refusal.
+        created = r.status_code in (200, 409)
+        if not created and r.status_code != 403:
             logger.warning("workspace secret not created: status=%d", r.status_code)
             raise SecretStoreError("create_refused")
         data = value.encode("utf-8")
         r = self._call("POST", f"{base}/{name}:addVersion", json={"payload": {"data": base64.b64encode(data).decode("ascii")}})
         if r.status_code != 200:
             logger.warning("workspace secret version not added: status=%d", r.status_code)
-            raise SecretStoreError("write_refused")
+            raise SecretStoreError("write_refused" if created else "create_refused")
         newest = str(r.json().get("name") or "")
         listed = self._call("GET", f"{base}/{name}/versions", params={"filter": "state:ENABLED"})
         if listed.status_code == 200:

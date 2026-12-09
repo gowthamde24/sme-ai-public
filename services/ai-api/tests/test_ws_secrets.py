@@ -272,3 +272,21 @@ def test_the_wiring() -> None:
         build_workspace_secrets(Settings(workspace_secrets="gcp", workspace_secrets_project="Bad Project", suppression_hmac_key="test-only-" + "k" * 22), "http://rest", "anon")  # type: ignore[arg-type]
     with pytest.raises(ConfigurationError, match="off, fake or gcp"):
         build_workspace_secrets(Settings(workspace_secrets="vault"), "http://rest", "anon")
+
+
+def test_a_service_that_may_write_versions_but_not_create_can_still_replace_a_key() -> None:
+    """The worker replaces a connection's key when a vendor hands it a new one; the secret already exists."""
+    added: list[str] = []
+
+    def handler(req: httpx.Request) -> httpx.Response:
+        if "metadata.google.internal" in str(req.url):
+            return httpx.Response(200, json={"access_token": "tok", "expires_in": 3600})
+        if req.method == "POST" and req.url.path.endswith("/secrets"):
+            return httpx.Response(403)
+        if req.url.path.endswith(":addVersion"):
+            added.append(req.url.path)
+            return httpx.Response(200, json={"name": "projects/p/secrets/sme-ws-x-crm/versions/2"})
+        return httpx.Response(200, json={"versions": []})
+
+    GcpSecretStore("project-2757c07e", client=httpx.Client(transport=httpx.MockTransport(handler))).put("sme-ws-x-crm", KEY)
+    assert added
