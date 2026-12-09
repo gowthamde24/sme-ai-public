@@ -109,7 +109,7 @@ def _summary(kind: str, ref: str, amount: int | None) -> str:
     if kind == "credits_low":
         return "Your call balance is almost used up: under 4 minutes of calls are left. Top up so calls do not stop."
     if kind == "line_renewal":
-        return "An extra line could not be renewed: there are not enough credits. Add credits so it keeps working."
+        return "A monthly charge for your phone number or an extra line cannot be paid: there are not enough credits. Add credits so it keeps working."
     if kind == "message_needs_change":
         return f"WhatsApp sent the message \"{ref}\" back. Open Chats, Templates to see why and change it."
     if kind == "material_quote_approval":
