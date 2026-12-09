@@ -178,7 +178,8 @@ function Row({ m, ctx, open, onToggle }: { m: OutboxMessage; ctx: Ctx; open: boo
               </p>
             </div>
           ) : null}
-          <p className="text-sm text-muted">{say(words, "outbox.why", { reason: m.reason_text })}</p>
+          {/* English reads the API's own, fuller sentence; another language our words for its closed reason */}
+          <p className="text-sm text-muted">{say(words, "outbox.why", { reason: (ctx.lang !== "en" && words[`outbox.reason.${m.reason}`]) || m.reason_text })}</p>
           {m.flags.length > 0 ? (
             <ul className="flex flex-wrap gap-2">
               {m.flags.map((f) => (

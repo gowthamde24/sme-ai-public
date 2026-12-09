@@ -488,7 +488,7 @@ function OutboxCard({ c, ctx }: { c: Extract<NeedsCard, { type: "outbox" }>; ctx
             ) : null}
             <p className="mt-2 text-sm text-muted">{say(words, "today.goes", { language: say(words, `today.lang.${m.language}`) })}</p>
           </div>
-          <p className="text-sm text-muted">{say(words, "today.why", { reason: m.reasonText })}</p>
+          <p className="text-sm text-muted">{say(words, "today.why", { reason: (ctx.lang !== "en" && words[`outbox.reason.${m.reason}`]) || m.reasonText })}</p>
         </>
       )}
       <Note id={c.key} words={words} />

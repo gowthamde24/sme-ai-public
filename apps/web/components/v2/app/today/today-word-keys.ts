@@ -36,6 +36,8 @@ export const TODAY_WORD_KEYS = [
   "frame.aipausednow", "today.badge.visit", "today.title.visit.proposed", "today.visit.when", "today.visit.party", "today.visit.purpose", "today.visit.hint", "today.act.vconfirm", "today.act.vchange",
   "today.act.vcancel", "visits.party.one", "visits.party.other", "visits.act.move", "visits.slot.day", "visits.slot.time", "visits.slot.pickday", "visits.slot.loading", "visits.slot.error",
   "visits.slot.free", "visits.slot.full", "visits.closed.date", "visits.closed.past", "visits.closed.weekday", "visits.closed.other", "outbox.stopped.title", "outbox.stopped.demo", "outbox.stopped.body", "outbox.gloss", "catalogue.thumb.alt", "catalogue.photo.none", "catalogue.photo.error",
+  // why a held message waits, in our words (the API sends the closed word; 9 Dec 2026)
+  "outbox.reason.auto_allowed", "outbox.reason.quiet_hours", "outbox.reason.owner_approved", "outbox.reason.money", "outbox.reason.commitment", "outbox.reason.complaint", "outbox.reason.model_flagged", "outbox.reason.uncertain", "outbox.reason.category_other", "outbox.reason.no_inbound_window", "outbox.reason.auto_off", "outbox.reason.switch_off", "outbox.reason.no_contact", "outbox.reason.no_phone", "outbox.reason.stopped", "outbox.reason.erased", "outbox.reason.no_opt_in", "outbox.reason.no_key", "outbox.reason.daily_limit", "outbox.reason.owner_rejected", "outbox.reason.send_failed",
 ] as const;
 
 /** The words of the client parts, from the server's `t`. */

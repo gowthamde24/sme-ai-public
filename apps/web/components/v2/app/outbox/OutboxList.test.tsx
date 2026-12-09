@@ -12,8 +12,8 @@ import { OutboxList, historyOf } from "./OutboxList";
 import { BASE, FAILED, HELD, NOW, SENT, STOPPED, WAITING, WORDS, fakeOutboxActions, msg } from "./outbox-test-kit";
 import type { OutboxTab } from "./reasons";
 
-const show = (items: OutboxMessage[], { tab = "waiting" as OutboxTab, role = "owner" as Role, actions = fakeOutboxActions(), counts = null as OutboxSummary | null, quiet = null as { start: number; end: number } | null, filtered = false } = {}) => {
-  render(<OutboxList items={items} tab={tab} role={role} words={WORDS} lang="en" now={NOW} actions={actions} leadBase={`${BASE}/leads`} counts={counts} quiet={quiet} filtered={filtered} />);
+const show = (items: OutboxMessage[], { tab = "waiting" as OutboxTab, role = "owner" as Role, actions = fakeOutboxActions(), counts = null as OutboxSummary | null, quiet = null as { start: number; end: number } | null, filtered = false, lang = "en" } = {}) => {
+  render(<OutboxList items={items} tab={tab} role={role} words={WORDS} lang={lang} now={NOW} actions={actions} leadBase={`${BASE}/leads`} counts={counts} quiet={quiet} filtered={filtered} />);
   return actions;
 };
 const open = async (name: RegExp | string) => act(async () => fireEvent.click(screen.getByRole("button", { name })));
@@ -201,6 +201,12 @@ describe("a row of the Outbox", () => {
     await open(/Customer said STOP/);
     expect(screen.queryByText(/AI సహాయకుడి/)).toBeNull();
     expect(screen.getByText(/Hello, would you like/, { selector: "p" })).toBeInTheDocument();
+  });
+  it("why it waits is in the person's language: our words for the API's closed reason, not its English sentence", async () => {
+    show([WAITING()], { lang: "te" });
+    await open(/Mentions a price/);
+    expect(screen.getByText("Why: Mentions a price")).toBeInTheDocument(); // (the words given to this test are English; the point is which sentence is used)
+    expect(screen.queryByText(/It mentions money/)).toBeNull();
   });
   it("a failed message says why in words", async () => {
     show([FAILED()], { tab: "blocked" });

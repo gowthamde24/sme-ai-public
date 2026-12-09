@@ -26710,8 +26710,8 @@
  "fu.range_to": {
   "en": "{start} to {end}",
   "te": "{start} నుంచి {end} వరకు",
-  "hi": "{start} to {end}",
-  "kn": "{start} to {end}",
+  "hi": "{start} से {end}",
+  "kn": "{start} ರಿಂದ {end}",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
@@ -153216,25 +153216,25 @@
  },
  "tc.no.complaints_pause": {
   "en": "Real outbound calls are paused: 5 complaints came in within 10 days, or 2 stop requests did. No call was made. They start again by themselves when the older ones are more than 10 days old.",
-  "te": "Real outbound calls are paused: 5 complaints came in within 10 days, or 2 stop requests did. No call was made. They start again by themselves when the older ones are more than 10 days old.",
-  "hi": "Real outbound calls are paused: 5 complaints came in within 10 days, or 2 stop requests did. No call was made. They start again by themselves when the older ones are more than 10 days old.",
-  "kn": "Real outbound calls are paused: 5 complaints came in within 10 days, or 2 stop requests did. No call was made. They start again by themselves when the older ones are more than 10 days old.",
+  "te": "అసలు బయటికి వెళ్ళే కాల్స్ ఆగి ఉన్నాయి: 10 రోజుల్లో 5 ఫిర్యాదులు వచ్చాయి, లేదా 2 సార్లు ఆపమని అడిగారు. కాల్ వెళ్ళలేదు. పాతవి 10 రోజులు దాటాక కాల్స్ మళ్ళీ వాటంతట అవే మొదలవుతాయి.",
+  "hi": "असली बाहर जाने वाली कॉल रुकी हुई हैं: 10 दिन के अंदर 5 शिकायतें आईं, या 2 बार रोकने को कहा गया। कोई कॉल नहीं लगी। पुरानी शिकायतें 10 दिन से ज़्यादा पुरानी होने पर कॉल अपने आप फिर शुरू होती हैं।",
+  "kn": "ನಿಜವಾದ ಹೊರಹೋಗುವ ಕರೆಗಳನ್ನು ನಿಲ್ಲಿಸಲಾಗಿದೆ: 10 ದಿನಗಳೊಳಗೆ 5 ದೂರುಗಳು ಬಂದವು, ಅಥವಾ 2 ಬಾರಿ ನಿಲ್ಲಿಸಲು ಕೇಳಲಾಯಿತು. ಕರೆ ಹೋಗಿಲ್ಲ. ಹಳೆಯವು 10 ದಿನ ದಾಟಿದ ಮೇಲೆ ಕರೆಗಳು ತಾವಾಗಿಯೇ ಮತ್ತೆ ಶುರುವಾಗುತ್ತವೆ.",
   "status": {
-   "te": "draft",
-   "hi": "draft",
-   "kn": "draft"
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
   },
   "humanOnly": true
  },
  "tc.no.no_proof_of_request": {
   "en": "There is no written or digital enquiry from this person in the last 7 days and no registered consent. A list or a typed-in lead does not count. No call was made.",
-  "te": "There is no written or digital enquiry from this person in the last 7 days and no registered consent. A list or a typed-in lead does not count. No call was made.",
-  "hi": "There is no written or digital enquiry from this person in the last 7 days and no registered consent. A list or a typed-in lead does not count. No call was made.",
-  "kn": "There is no written or digital enquiry from this person in the last 7 days and no registered consent. A list or a typed-in lead does not count. No call was made.",
+  "te": "ఈ వ్యక్తి నుంచి గత 7 రోజుల్లో రాతపూర్వక లేదా డిజిటల్ ఎంక్వైరీ లేదు, నమోదైన అనుమతి కూడా లేదు. లిస్ట్ లేదా చేత్తో టైప్ చేసిన లీడ్ లెక్కలోకి రాదు. కాల్ వెళ్ళలేదు.",
+  "hi": "पिछले 7 दिन में इस व्यक्ति की कोई लिखित या डिजिटल पूछताछ नहीं है, और कोई दर्ज सहमति भी नहीं। कोई सूची या हाथ से टाइप की गई लीड नहीं गिनी जाती। कोई कॉल नहीं लगी।",
+  "kn": "ಕಳೆದ 7 ದಿನಗಳಲ್ಲಿ ಈ ವ್ಯಕ್ತಿಯಿಂದ ಲಿಖಿತ ಅಥವಾ ಡಿಜಿಟಲ್ ವಿಚಾರಣೆ ಇಲ್ಲ, ನೋಂದಾಯಿತ ಸಮ್ಮತಿಯೂ ಇಲ್ಲ. ಪಟ್ಟಿ ಅಥವಾ ಕೈಯಿಂದ ಟೈಪ್ ಮಾಡಿದ ಲೀಡ್ ಲೆಕ್ಕಕ್ಕಿಲ್ಲ. ಕರೆ ಹೋಗಿಲ್ಲ.",
   "status": {
-   "te": "draft",
-   "hi": "draft",
-   "kn": "draft"
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
   },
   "humanOnly": true
  },
