@@ -160695,5 +160695,379 @@
    "hi": "reviewed",
    "kn": "reviewed"
   }
+ },
+ "today.ns.quote": {
+  "en": "Quote {ref} for {amount} is ready for your approval.",
+  "te": "{amount} కోట్ {ref} మీ అప్రూవల్ కోసం సిద్ధంగా ఉంది.",
+  "hi": "{amount} का कोटेशन {ref} आपकी मंज़ूरी के लिए तैयार है।",
+  "kn": "{amount} ಕೊಟೇಶನ್ {ref} ನಿಮ್ಮ ಒಪ್ಪಿಗೆಗೆ ಸಿದ್ಧವಾಗಿದೆ.",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "today.ns.amount.none": {
+  "en": "an amount to check",
+  "te": "చూడాల్సిన మొత్తం",
+  "hi": "जाँचने लायक रकम",
+  "kn": "ಪರಿಶೀಲಿಸಬೇಕಾದ ಮೊತ್ತ",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "today.ns.followup": {
+  "en": "A follow-up message (number {ref}) is drafted and waiting for your approval.",
+  "te": "ఫాలో-అప్ మెసేజ్ (నంబర్ {ref}) డ్రాఫ్ట్ అయి, మీ అప్రూవల్ కోసం ఆగి ఉంది.",
+  "hi": "फ़ॉलो-अप मैसेज (नंबर {ref}) ड्राफ़्ट हो गया है और आपकी मंज़ूरी का इंतज़ार कर रहा है।",
+  "kn": "ಫಾಲೋ-ಅಪ್ ಮೆಸೇಜ್ (ನಂಬರ್ {ref}) ಡ್ರಾಫ್ಟ್ ಆಗಿದೆ, ನಿಮ್ಮ ಒಪ್ಪಿಗೆಗೆ ಕಾಯುತ್ತಿದೆ.",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "today.ns.outbox": {
+  "en": "A WhatsApp message to a customer is waiting for your approval.",
+  "te": "కస్టమర్‌కి వెళ్ళే WhatsApp మెసేజ్ మీ అప్రూవల్ కోసం ఆగి ఉంది.",
+  "hi": "ग्राहक को जाने वाला WhatsApp मैसेज आपकी मंज़ूरी का इंतज़ार कर रहा है।",
+  "kn": "ಗ್ರಾಹಕರಿಗೆ ಹೋಗುವ WhatsApp ಮೆಸೇಜ್ ನಿಮ್ಮ ಒಪ್ಪಿಗೆಗೆ ಕಾಯುತ್ತಿದೆ.",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "today.ns.call": {
+  "en": "A request to phone a customer is waiting for your approval.",
+  "te": "కస్టమర్‌కి ఫోన్ చేయమనే రిక్వెస్ట్ మీ అప్రూవల్ కోసం ఆగి ఉంది.",
+  "hi": "ग्राहक को फ़ोन करने का अनुरोध आपकी मंज़ूरी का इंतज़ार कर रहा है।",
+  "kn": "ಗ್ರಾಹಕರಿಗೆ ಫೋನ್ ಮಾಡುವ ಕೋರಿಕೆ ನಿಮ್ಮ ಒಪ್ಪಿಗೆಗೆ ಕಾಯುತ್ತಿದೆ.",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "today.ns.paused.complaints": {
+  "en": "Calling is paused: 2 people asked us to stop in the last 10 days. Check your do-not-call list and your messages before calling again. It restarts by itself when the 10 days pass.",
+  "te": "కాలింగ్ ఆగి ఉంది: గత 10 రోజుల్లో 2 మంది ఆపమని అడిగారు. మళ్ళీ కాల్ చేసే ముందు మీ do-not-call లిస్ట్, మెసేజ్‌లు చూడండి. 10 రోజులు దాటాక అదే మళ్ళీ మొదలవుతుంది.",
+  "hi": "कॉलिंग रुकी हुई है: पिछले 10 दिन में 2 लोगों ने हमसे रुकने को कहा। दोबारा कॉल करने से पहले अपनी do-not-call सूची और मैसेज देखें। 10 दिन बीतने पर यह अपने आप फिर शुरू हो जाती है।",
+  "kn": "ಕಾಲಿಂಗ್ ನಿಲ್ಲಿಸಲಾಗಿದೆ: ಕಳೆದ 10 ದಿನಗಳಲ್ಲಿ 2 ಜನ ನಿಲ್ಲಿಸಲು ಕೇಳಿದರು. ಮತ್ತೆ ಕರೆ ಮಾಡುವ ಮೊದಲು ನಿಮ್ಮ do-not-call ಪಟ್ಟಿ ಮತ್ತು ಮೆಸೇಜ್‌ಗಳನ್ನು ನೋಡಿ. 10 ದಿನ ಕಳೆದ ಮೇಲೆ ಅದು ತಾನಾಗಿಯೇ ಮತ್ತೆ ಶುರುವಾಗುತ್ತದೆ.",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "today.ns.hot": {
+  "en": "An interested customer is waiting: nobody has called back yet.",
+  "te": "ఆసక్తి చూపిన కస్టమర్ ఎదురు చూస్తున్నారు: ఇంకా ఎవరూ తిరిగి కాల్ చేయలేదు.",
+  "hi": "एक इच्छुक ग्राहक इंतज़ार कर रहा है: अभी तक किसी ने वापस कॉल नहीं की।",
+  "kn": "ಆಸಕ್ತಿ ತೋರಿದ ಗ್ರಾಹಕರು ಕಾಯುತ್ತಿದ್ದಾರೆ: ಇನ್ನೂ ಯಾರೂ ಮರುಕರೆ ಮಾಡಿಲ್ಲ.",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "today.ns.indiamart": {
+  "en": "IndiaMART no longer accepts your key, so no new IndiaMART leads are coming in. A key lasts 7 days: paste a new one on the Lead sources page.",
+  "te": "IndiaMART మీ కీని ఇక అంగీకరించడం లేదు, కాబట్టి కొత్త IndiaMART లీడ్స్ రావడం లేదు. కీ 7 రోజులు పనిచేస్తుంది: లీడ్ సోర్సెస్ పేజీలో కొత్తది పేస్ట్ చేయండి.",
+  "hi": "IndiaMART अब आपकी कुंजी नहीं मान रहा, इसलिए नई IndiaMART लीड नहीं आ रहीं। कुंजी 7 दिन चलती है: लीड सोर्स पेज पर नई चिपकाएँ।",
+  "kn": "IndiaMART ಇನ್ನು ನಿಮ್ಮ ಕೀ ಒಪ್ಪುತ್ತಿಲ್ಲ, ಹಾಗಾಗಿ ಹೊಸ IndiaMART ಲೀಡ್‌ಗಳು ಬರುತ್ತಿಲ್ಲ. ಕೀ 7 ದಿನ ಇರುತ್ತದೆ: ಲೀಡ್ ಸೋರ್ಸ್ ಪುಟದಲ್ಲಿ ಹೊಸದನ್ನು ಪೇಸ್ಟ್ ಮಾಡಿ.",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "today.ns.crm": {
+  "en": "{tool} is not receiving your results: some could not be sent after several tries. Open Connectors to see why.",
+  "te": "{tool}కి మీ ఫలితాలు చేరడం లేదు: కొన్ని చాలాసార్లు ప్రయత్నించినా పంపలేకపోయాం. కారణం చూడటానికి Connectors తెరవండి.",
+  "hi": "{tool} को आपके नतीजे नहीं मिल रहे: कई कोशिशों के बाद भी कुछ भेजे नहीं जा सके। वजह देखने के लिए Connectors खोलें।",
+  "kn": "{tool} ಗೆ ನಿಮ್ಮ ಫಲಿತಾಂಶಗಳು ತಲುಪುತ್ತಿಲ್ಲ: ಹಲವು ಬಾರಿ ಪ್ರಯತ್ನಿಸಿದರೂ ಕೆಲವನ್ನು ಕಳುಹಿಸಲಾಗಲಿಲ್ಲ. ಕಾರಣ ನೋಡಲು Connectors ತೆರೆಯಿರಿ.",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "today.ns.crm.unknown": {
+  "en": "a connected tool",
+  "te": "కనెక్ట్ చేసిన ఒక టూల్",
+  "hi": "जुड़ा हुआ एक टूल",
+  "kn": "ಸಂಪರ್ಕಿಸಿದ ಒಂದು ಟೂಲ್",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "today.ns.line": {
+  "en": "An extra line could not be renewed: there are not enough credits. Add credits so it keeps working.",
+  "te": "ఎక్స్‌ట్రా లైన్‌ని రెన్యూ చేయలేకపోయాం: క్రెడిట్స్ సరిపోవడం లేదు. అది పనిచేస్తూ ఉండాలంటే క్రెడిట్స్ యాడ్ చేయండి.",
+  "hi": "एक्स्ट्रा लाइन रिन्यू नहीं हो सकी: क्रेडिट पूरे नहीं हैं। चालू रखने के लिए क्रेडिट जोड़ें।",
+  "kn": "ಹೆಚ್ಚುವರಿ ಲೈನ್ ನವೀಕರಿಸಲಾಗಲಿಲ್ಲ: ಕ್ರೆಡಿಟ್ ಸಾಲುತ್ತಿಲ್ಲ. ಅದು ಕೆಲಸ ಮಾಡುತ್ತಿರಲು ಕ್ರೆಡಿಟ್ ಸೇರಿಸಿ.",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "today.ns.matquote": {
+  "en": "Materials quote {ref} for {amount} is ready for your approval.",
+  "te": "{amount} మెటీరియల్స్ కోట్ {ref} మీ అప్రూవల్ కోసం సిద్ధంగా ఉంది.",
+  "hi": "{amount} का मटेरियल कोटेशन {ref} आपकी मंज़ूरी के लिए तैयार है।",
+  "kn": "{amount} ಮೆಟೀರಿಯಲ್ಸ್ ಕೊಟೇಶನ್ {ref} ನಿಮ್ಮ ಒಪ್ಪಿಗೆಗೆ ಸಿದ್ಧವಾಗಿದೆ.",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "today.ns.campaign": {
+  "en": "A {campaign} is drafted and waiting for your approval. Nothing is sent before you approve it.",
+  "te": "{campaign} డ్రాఫ్ట్ అయి, మీ అప్రూవల్ కోసం ఆగి ఉంది. మీరు అప్రూవ్ చేసే వరకు ఏదీ పంపం.",
+  "hi": "{campaign} ड्राफ़्ट हो गया है और आपकी मंज़ूरी का इंतज़ार कर रहा है। आपके मंज़ूर करने से पहले कुछ नहीं भेजा जाता।",
+  "kn": "{campaign} ಡ್ರಾಫ್ಟ್ ಆಗಿದೆ, ನಿಮ್ಮ ಒಪ್ಪಿಗೆಗೆ ಕಾಯುತ್ತಿದೆ. ನೀವು ಒಪ್ಪುವವರೆಗೆ ಏನೂ ಕಳುಹಿಸುವುದಿಲ್ಲ.",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "today.ns.campaign.payment_due": {
+  "en": "payment reminder",
+  "te": "పేమెంట్ రిమైండర్",
+  "hi": "पेमेंट रिमाइंडर",
+  "kn": "ಪೇಮೆಂಟ್ ನೆನಪು",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "today.ns.campaign.fee_due": {
+  "en": "fee reminder",
+  "te": "ఫీజు రిమైండర్",
+  "hi": "फ़ीस रिमाइंडर",
+  "kn": "ಫೀಸ್ ನೆನಪು",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "today.ns.campaign.delivery_update": {
+  "en": "delivery update",
+  "te": "డెలివరీ అప్‌డేట్",
+  "hi": "डिलीवरी अपडेट",
+  "kn": "ಡೆಲಿವರಿ ಅಪ್‌ಡೇಟ್",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "today.ns.campaign.event": {
+  "en": "event message",
+  "te": "ఈవెంట్ మెసేజ్",
+  "hi": "इवेंट मैसेज",
+  "kn": "ಈವೆಂಟ್ ಮೆಸೇಜ್",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "today.ns.campaign.exam": {
+  "en": "exam message",
+  "te": "పరీక్ష మెసేజ్",
+  "hi": "परीक्षा का मैसेज",
+  "kn": "ಪರೀಕ್ಷೆ ಮೆಸೇಜ್",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "today.ns.campaign.holiday": {
+  "en": "holiday message",
+  "te": "సెలవు మెసేజ్",
+  "hi": "छुट्टी का मैसेज",
+  "kn": "ರಜೆ ಮೆಸೇಜ್",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "today.ns.campaign.other": {
+  "en": "message campaign",
+  "te": "మెసేజ్ క్యాంపెయిన్",
+  "hi": "मैसेज कैंपेन",
+  "kn": "ಮೆಸೇಜ್ ಕ್ಯಾಂಪೇನ್",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "today.ns.visit": {
+  "en": "A caller wants to visit on {when}. Book it in Visits, then mark it done.",
+  "te": "కాల్ చేసినవారు {when}కి రావాలనుకుంటున్నారు. Visitsలో బుక్ చేసి, తర్వాత అయిపోయినట్టు మార్క్ చేయండి.",
+  "hi": "कॉल करने वाला {when} को आना चाहता है। Visits में बुक करें, फिर पूरा मार्क करें।",
+  "kn": "ಕರೆ ಮಾಡಿದವರು {when} ಕ್ಕೆ ಬರಲು ಬಯಸುತ್ತಾರೆ. Visits ನಲ್ಲಿ ಬುಕ್ ಮಾಡಿ, ನಂತರ ಮುಗಿದಿದೆ ಎಂದು ಗುರುತಿಸಿ.",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "today.ns.visit.unclear": {
+  "en": "a time to confirm",
+  "te": "నిర్ధారించాల్సిన ఒక టైమ్",
+  "hi": "तय करने लायक एक समय",
+  "kn": "ದೃಢಪಡಿಸಬೇಕಾದ ಒಂದು ಸಮಯ",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "today.ns.owed.find": {
+  "en": "Your assistant told a caller that somebody would find out and get back to them. Find the answer, tell them, then mark it done.",
+  "te": "ఎవరో కనుక్కుని తిరిగి చెప్తారని మీ అసిస్టెంట్ కాల్ చేసినవారికి చెప్పింది. జవాబు కనుక్కుని, వారికి చెప్పి, తర్వాత అయిపోయినట్టు మార్క్ చేయండి.",
+  "hi": "आपके असिस्टेंट ने कॉल करने वाले से कहा कि कोई पता करके वापस बताएगा। जवाब पता करें, उन्हें बताएँ, फिर पूरा मार्क करें।",
+  "kn": "ಯಾರಾದರೂ ತಿಳಿದುಕೊಂಡು ಮರಳಿ ಹೇಳುತ್ತಾರೆ ಎಂದು ನಿಮ್ಮ ಅಸಿಸ್ಟೆಂಟ್ ಕರೆ ಮಾಡಿದವರಿಗೆ ಹೇಳಿದೆ. ಉತ್ತರ ಕಂಡುಹಿಡಿದು, ಅವರಿಗೆ ಹೇಳಿ, ನಂತರ ಮುಗಿದಿದೆ ಎಂದು ಗುರುತಿಸಿ.",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "today.ns.person": {
+  "en": "A caller asked to talk to a person. Call them back, then mark it done.",
+  "te": "కాల్ చేసినవారు ఒక మనిషితో మాట్లాడాలన్నారు. వారికి తిరిగి కాల్ చేసి, తర్వాత అయిపోయినట్టు మార్క్ చేయండి.",
+  "hi": "कॉल करने वाले ने किसी इंसान से बात करने को कहा है। उन्हें वापस कॉल करें, फिर पूरा मार्क करें।",
+  "kn": "ಕರೆ ಮಾಡಿದವರು ಒಬ್ಬ ವ್ಯಕ್ತಿಯೊಂದಿಗೆ ಮಾತಾಡಲು ಕೇಳಿದ್ದಾರೆ. ಅವರಿಗೆ ಮರುಕರೆ ಮಾಡಿ, ನಂತರ ಮುಗಿದಿದೆ ಎಂದು ಗುರುತಿಸಿ.",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "today.ns.fees": {
+  "en": "Fees are overdue on {accounts}: {total} in all. The fee list shows whose.",
+  "te": "{accounts}లో ఫీజులు బాకీ ఉన్నాయి: మొత్తం {total}. ఎవరివో ఫీజు లిస్ట్‌లో కనిపిస్తుంది.",
+  "hi": "{accounts} में फ़ीस बकाया है: कुल {total}। किसकी, यह फ़ीस सूची में दिखता है।",
+  "kn": "{accounts} ನಲ್ಲಿ ಫೀಸ್ ಬಾಕಿ ಇದೆ: ಒಟ್ಟು {total}. ಯಾರದ್ದು ಎಂದು ಫೀಸ್ ಪಟ್ಟಿಯಲ್ಲಿ ಕಾಣುತ್ತದೆ.",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "today.ns.fees.one": {
+  "en": "1 fee account",
+  "te": "1 ఫీజు అకౌంట్",
+  "hi": "1 फ़ीस खाता",
+  "kn": "1 ಫೀಸ್ ಖಾತೆ",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "today.ns.fees.other": {
+  "en": "{n} fee accounts",
+  "te": "{n} ఫీజు అకౌంట్లు",
+  "hi": "{n} फ़ीस खाते",
+  "kn": "{n} ಫೀಸ್ ಖಾತೆಗಳು",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "today.ns.fees.total.none": {
+  "en": "fees",
+  "te": "ఫీజులు",
+  "hi": "फ़ीस",
+  "kn": "ಫೀಸ್",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "today.ns.held": {
+  "en": "Order {ref} is closed but still holds {held}. A refund may be owed.",
+  "te": "ఆర్డర్ {ref} ముగిసింది కానీ ఇంకా {held} ఉంచుకుంది. రీఫండ్ ఇవ్వాల్సి ఉండవచ్చు.",
+  "hi": "ऑर्डर {ref} बंद है लेकिन उसमें अब भी {held} रुका है। रिफ़ंड देना बन सकता है।",
+  "kn": "ಆರ್ಡರ್ {ref} ಮುಗಿದಿದೆ ಆದರೆ ಇನ್ನೂ {held} ಇದೆ. ರಿಫಂಡ್ ಕೊಡಬೇಕಾಗಬಹುದು.",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "today.ns.held.none": {
+  "en": "money",
+  "te": "డబ్బు",
+  "hi": "पैसा",
+  "kn": "ಹಣ",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "today.ns.balance.low": {
+  "en": "₹ balance is low · Top up",
+  "te": "₹ బ్యాలెన్స్ తక్కువగా ఉంది · టాప్ అప్ చేయండి",
+  "hi": "₹ बैलेंस कम है · टॉप अप करें",
+  "kn": "₹ ಬ್ಯಾಲೆನ್ಸ್ ಕಡಿಮೆ ಇದೆ · ಟಾಪ್ ಅಪ್ ಮಾಡಿ",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "today.ns.credits.low": {
+  "en": "Your balance is low · Add credits",
+  "te": "మీ బ్యాలెన్స్ తక్కువగా ఉంది · క్రెడిట్స్ యాడ్ చేయండి",
+  "hi": "आपका बैलेंस कम है · क्रेडिट जोड़ें",
+  "kn": "ನಿಮ್ಮ ಬ್ಯಾಲೆನ್ಸ್ ಕಡಿಮೆ ಇದೆ · ಕ್ರೆಡಿಟ್ ಸೇರಿಸಿ",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "today.ns.owed.call": {
+  "en": "A caller asked to be called back. Call them, then mark it done.",
+  "te": "కాల్ చేసినవారు తిరిగి కాల్ చేయమన్నారు. వారికి కాల్ చేసి, తర్వాత అయిపోయినట్టు మార్క్ చేయండి.",
+  "hi": "कॉल करने वाले ने वापस कॉल करने को कहा है। उन्हें कॉल करें, फिर पूरा मार्क करें।",
+  "kn": "ಕರೆ ಮಾಡಿದವರು ಮರುಕರೆ ಮಾಡಲು ಕೇಳಿದ್ದಾರೆ. ಅವರಿಗೆ ಕರೆ ಮಾಡಿ, ನಂತರ ಮುಗಿದಿದೆ ಎಂದು ಗುರುತಿಸಿ.",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "today.ns.owed.call.time": {
+  "en": "A caller asked to be called back (they said {when}). Call them, then mark it done.",
+  "te": "కాల్ చేసినవారు తిరిగి కాల్ చేయమన్నారు ({when} అన్నారు). వారికి కాల్ చేసి, తర్వాత అయిపోయినట్టు మార్క్ చేయండి.",
+  "hi": "कॉल करने वाले ने वापस कॉल करने को कहा है (उन्होंने {when} कहा)। उन्हें कॉल करें, फिर पूरा मार्क करें।",
+  "kn": "ಕರೆ ಮಾಡಿದವರು ಮರುಕರೆ ಮಾಡಲು ಕೇಳಿದ್ದಾರೆ (ಅವರು {when} ಎಂದರು). ಅವರಿಗೆ ಕರೆ ಮಾಡಿ, ನಂತರ ಮುಗಿದಿದೆ ಎಂದು ಗುರುತಿಸಿ.",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
  }
 }
