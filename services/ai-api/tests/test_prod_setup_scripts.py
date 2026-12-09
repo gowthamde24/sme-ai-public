@@ -141,3 +141,25 @@ def test_a_voicelink_username_with_spaces_and_capitals_and_a_password_with_edge_
     assert (saved / "sme-voicelink-username").read_text() == username, "the username is stored exactly as typed (spaces and capitals kept)"
     assert (saved / "sme-voicelink-password").read_text() == password, "leading and trailing spaces of a password are kept"
     assert username not in r.stdout + r.stderr + log.read_text() and "pa ss word" not in r.stdout + r.stderr + log.read_text()
+
+
+def test_the_alerts_dry_run_watches_the_worker_and_the_voice_line_and_changes_nothing(tmp_path: Path) -> None:
+    env, log = fake_gcloud(tmp_path)
+    settings = tmp_path / "prod.env"
+    settings.write_text("PROD_PROJECT_ID=stack19-production\n")
+    r = run("production-alerts.sh", {**env, "PROD_ENV_FILE": str(settings), "ALERT_EMAIL": "alerts@example.test"})
+    assert r.returncode == 0, r.stderr
+    for needle in ("sme_worker_errors", "voicelink_outbound", "worker_stopped", "policy_worker_errors.json", "DRY RUN"):
+        assert needle in r.stdout, needle
+    assert not log.exists() or log.read_text() == "", "a dry run asks Google nothing"
+
+
+def test_the_alerts_run_again_updates_and_does_not_make_a_second_copy(tmp_path: Path) -> None:
+    env, log = fake_gcloud(tmp_path)
+    (tmp_path / "bin" / "gcloud").write_text(f'#!/bin/sh\necho "$*" >> "{log}"\ncase "$*" in *describe*|*" list "*) echo there;; esac\nexit 0\n')
+    settings = tmp_path / "prod.env"
+    settings.write_text("PROD_PROJECT_ID=stack19-production\n")
+    r = run("production-alerts.sh", {**env, "PROD_ENV_FILE": str(settings), "ALERT_EMAIL": "alerts@example.test"}, "--execute")
+    assert r.returncode == 0, r.stderr
+    ran = log.read_text()
+    assert "metrics update sme_worker_errors" in ran and "metrics create" not in ran and "policies create" not in ran and "channels create" not in ran
