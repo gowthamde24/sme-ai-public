@@ -92,7 +92,10 @@ select is((select notice_version from privacy.waitlist_entries limit 1), '2026-1
 select is((select phone from privacy.waitlist_entries limit 1), '+919876543210', 'D4 the phone is stored as digits');
 select is(pg_temp.val('anon', $q$select public.waitlist_join('Sita Devi', 'textiles', 'Guntur', '+91-98765-43210', null, 'te', true, '2026-10-25') ->> 'status'$q$), 'already_joined', 'D5 the same person again');
 select is((select count(*)::int from privacy.waitlist_entries), 1, 'D6 ... is not a second row');
-select is((select marketing_opt_in from privacy.waitlist_entries limit 1), true, 'D7 ... but their latest word on marketing is kept');
+select is((select marketing_opt_in from privacy.waitlist_entries limit 1), false, 'D7 ... and a repeat cannot switch marketing ON (only the first form gives that consent)');
+update privacy.waitlist_entries set marketing_opt_in = true where email is null;
+select is(pg_temp.val('anon', $q$select public.waitlist_join('Sita Devi', 'textiles', 'Guntur', '+91-98765-43210', null, 'te', false, '2026-10-25') ->> 'marketing_opt_in'$q$), 'false', 'D7b a repeat can withdraw it');
+select is((select marketing_opt_in from privacy.waitlist_entries where email is null limit 1), false, 'D7c and the withdrawal is kept');
 select is(pg_temp.val('anon', $q$select public.waitlist_join('A', 'other', 'Pune', null, 'A@Example.TEST', 'ml', true, '2026-10-25') ->> 'status'$q$), 'joined', 'D8 an e-mail alone is enough (and Malayalam is a language)');
 select is((select email from privacy.waitlist_entries where name = 'A'), 'a@example.test', 'D9 the address is stored in lower case');
 select is(pg_temp.val('anon', $q$select public.waitlist_join('B', 'other', 'Pune', null, null, 'en', true, '2026-10-25')::text$q$), 'ERR:22023', 'D10 neither phone nor e-mail is invalid');
