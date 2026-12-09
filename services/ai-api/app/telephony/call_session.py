@@ -27,6 +27,8 @@ from app.conversation.parts import StreamingLlm, TurnTimings
 from app.conversation.turntaking import is_goodbye
 from app.opening.honesty import clean_whisper, whisper_refusal
 from app.ops.usage import UsageRecorder, record_best_effort
+from app.qualification import calls as qualification_calls
+from app.qualification import evaluate
 from app.talk_training import follow_up as follow_up_mod
 from app.telephony import apology as apology_mod
 from app.telephony import (
@@ -71,6 +73,7 @@ class CallPlan:
     goal: str | None = None            # an outbound GOAL call: the goal's words, so the record is judged against its points (done / partly / not done, what the person agreed to)
     caller_number: str | None = field(default=None, repr=False)   # the caller's whole number, only while the call is on and only for an incoming call whose number was shown: kept (call_back_number.py) only if a to-do is raised; never printed
     caller_hidden: bool = False        # the call showed the shop's own number or ours (a forward that hid the real caller): the record says so and no lead is made from it
+    qualify: Any = None                # the job's own questions and rule (app/qualification/models.Config) when QUALIFICATION is on and the call's job has questions; None: the call asks nothing extra and stores no result
     carrier: str = ""                  # the phone provider that carried the call (exotel | plivo | vobiz): the usage ledger records Plivo's seconds only for a Plivo call
 
 
@@ -533,10 +536,13 @@ async def run_call(
     result.cost_paise = outcome_mod.cost_paise(duration, plan.cost_paise_per_minute, plan.cost_pulse_s)
     if outcome_llm is not None:
         try:
-            result = await asyncio.wait_for(outcome_mod.from_model(outcome_llm, model, result, plan.language, today(), offered_slots=plan.visit_slots, questions=plan.task_questions, goal=plan.goal), SUMMARY_TIMEOUT_S)
+            result = await asyncio.wait_for(outcome_mod.from_model(outcome_llm, model, result, plan.language, today(), offered_slots=plan.visit_slots, questions=plan.task_questions or (tuple(evaluate.question_dicts(plan.qualify)) if plan.qualify is not None else ()), goal=plan.goal), SUMMARY_TIMEOUT_S)
         except TimeoutError:
             log.warning("phone_call_summary_timeout")   # the record is written without a summary rather than not at all
     result = outcome_mod.mark_follow_up(result, plan.direction, parts.follow_up.name if parts.follow_up else None)
+    if plan.qualify is not None:   # the rule's result, decided here by code from the checked answers (never by the model)
+        with suppress(Exception):
+            qualification_calls.apply_to_outcome(plan.qualify, result)
     if plan.caller_hidden:
         result.captured = {**result.captured, "caller_number": caller_guard.HIDDEN}
     elif plan.caller_ending:
@@ -550,6 +556,11 @@ async def run_call(
         row_id = call_id
         if plan.task_questions:   # a Lead Desk task call: hand what it learned to the dialer that waits for it, BEFORE the row ends (the dialer looks when the row ends)
             FINISHED.put(call_id, result)
+        keep = getattr(store, "set_qualification", None)
+        if plan.qualify is not None and keep is not None and (result.answers or result.qualification):   # the answers and the result are written while the call is still on, so the finished row (and its webhook) already has them
+            with suppress(Exception):
+                answers, qualification = qualification_calls.to_store(result)
+                await asyncio.to_thread(keep, call_id, answers, qualification)
         await asyncio.to_thread(store.finish, call_id, result, duration)
     except Exception:   # noqa: BLE001 - the call is over either way; the worker's sweep closes a row that stayed open
         log.warning("phone_call_finish_failed")

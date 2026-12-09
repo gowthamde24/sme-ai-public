@@ -28,6 +28,7 @@ export interface CustomerOutcomeOut {
   corrected: boolean;
   callback_at?: string | null;
   captured?: Record<string, boolean | number | string>;
+  qualification?: "qualified" | "rejected" | "unclear" | null;
 }
 
 export interface OutcomeCorrectionIn {
@@ -79,6 +80,7 @@ export interface OutcomeOut {
   recorded_at: string;
   callback_at?: string | null;
   captured?: Record<string, boolean | number | string>;
+  qualification?: "qualified" | "rejected" | "unclear" | null;
 }
 
 export interface OutcomeRecordedOut {
@@ -99,6 +101,7 @@ export interface OutcomeRecordedOut {
   recorded_at: string;
   callback_at?: string | null;
   captured?: Record<string, boolean | number | string>;
+  qualification?: "qualified" | "rejected" | "unclear" | null;
   replayed: boolean;
 }
 

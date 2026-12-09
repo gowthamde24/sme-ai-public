@@ -374,7 +374,7 @@ def test_a_researcher_that_a_business_never_has_is_404() -> None:
 
 
 # ------------------------------------------------------------------------------------------------------------------ the detail of every kind
-DETAIL_KEYS = {"id", "kind", "custom_name", "employee_id", "assign_id", "enabled", "status", "result", "needs_you", "last_run_at", "fix", "plan_gate", "business_name", "what_it_does", "says", "when", "settings", "effect", "finds_out", "faqs", "results", "failure", "test_channel", "cost"}
+DETAIL_KEYS = {"id", "kind", "custom_name", "employee_id", "assign_id", "enabled", "status", "result", "needs_you", "last_run_at", "fix", "plan_gate", "business_name", "what_it_does", "says", "when", "settings", "effect", "finds_out", "qualification", "faqs", "results", "failure", "test_channel", "cost"}
 
 
 @pytest.mark.parametrize("kind", KINDS)
@@ -835,7 +835,7 @@ def test_a_paused_job_is_not_made_waiting_by_what_waits() -> None:
 
 # ------------------------------------------------------------------------------------------------ the docs' nullability (docs/contracts/jobs-detail.md), asserted on every answer
 NULLABLE_JOB = {"custom_name", "last_run_at", "fix", "plan_gate", "employee_id", "assign_id"}
-NULLABLE_DETAIL = NULLABLE_JOB | {"failure"}
+NULLABLE_DETAIL = NULLABLE_JOB | {"failure", "qualification"}   # qualification: null while QUALIFICATION is off and for a job that never asks
 
 
 def _nulls(body: dict[str, Any], allowed_top: set[str]) -> set[str]:

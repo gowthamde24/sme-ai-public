@@ -591,6 +591,11 @@ class Settings(BaseSettings):
     # JOBS_GET_PAID: off (default) hides the "get paid" job templates (Get paid ships in v1.1).
     jobs: Literal["off", "on"] = "off"
     jobs_get_paid: Literal["off", "on"] = "off"
+    # Qualification (docs/contracts/qualification.md): a job's own questions (at most 8) and a
+    # rule that decides qualified, rejected or unclear BY CODE. False (default): the job page
+    # shows no questions and refuses them, a call asks nothing extra and stores no result.
+    # Needs JOBS. Production stays off until the planner turns it on.
+    qualification: bool = False
     # Commerce and notifications (docs/contracts/commerce-notify.md). Each switch is off by
     # default; production stays off until the owner's gate.
     #   COMMERCE      Shopify and WooCommerce orders, abandoned carts, catalogue (app/commerce)

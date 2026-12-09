@@ -71,6 +71,7 @@ class CallOut(BaseModel):
     recorded: bool                       # always false: no audio is kept
     cost_paise: int
     callback_at: datetime | None = None
+    qualification: Literal["qualified", "rejected", "unclear"] | None = None   # the job's own rule applied by code to the call's answers (docs/contracts/qualification.md); null: the job has no rule or the call was not a conversation
     # for the Calls page (13 Nov 2026): a closed status and one plain sentence made only from closed words (never a name, a number or what was said)
     status: Literal["completed", "cut_short", "asked_person", "transferred", "no_answer", "rejected", "spam", "live"] = "completed"
     outcome_sentence: str = ""   # the English fallback; the web words it per language from `outcome_code`
@@ -109,6 +110,7 @@ class CallDetailOut(CallOut):
     correction: CorrectionOut | None = None
     summary: str | None = None
     captured: dict[str, str] | None = None
+    answers: dict[str, str | int | float | bool] | None = None   # the checked answers to the job's own questions, by question key (a word of the owner's list, a number, yes/no or a short phrase); null when the job asked none
     transcript: list[TurnOut] | None = None   # Owner and Admin only; Sales get null
     call_back: CallBackOut | None = None   # Owner, Admin, Sales; null when no number was kept (a call that raised no to-do, a hidden number, done, or older than 14 days)
     end_reason: str | None = None
