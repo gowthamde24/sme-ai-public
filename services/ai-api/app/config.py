@@ -648,6 +648,9 @@ class Settings(BaseSettings):
     # the deployment's. OFF until the planner turns it on (the database switch is off too).
     # TELEPHONY_MAX_CONCURRENT stays as the hard cap above every workspace.
     extra_lines: bool = False
+    # NUMBER_RENT (9 Dec 2026): the worker's monthly pass that takes the rent of a phone number
+    # from the credits (the database has its own platform switch too). Off by default.
+    number_rent: bool = False
     # Buying the channel at VoiceLink for an extra line. OFF = the fake provider (nothing is
     # bought, nothing is called); ON needs the VoiceLink login, never without the planner.
     voicelink_channel_buy: bool = False
