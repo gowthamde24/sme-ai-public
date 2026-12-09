@@ -43,4 +43,4 @@ All prices are plus 18 percent GST. [Change plan](/app/tenants/22222222-2222-222
 - Nothing is charged for the assistant's actions or answers.
 - Money you add can be used for 90 days.
 - If a payment is missed at the end, your account becomes read-only and your data is kept for 90 days.
-- New businesses get 50 credits free to start.
+- New businesses get 100 credits free to start, about 20 minutes of calls.
