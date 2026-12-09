@@ -161223,5 +161223,38 @@
    "hi": "reviewed",
    "kn": "reviewed"
   }
+ },
+ "tv6.gs.title": {
+  "en": "Get started",
+  "te": "మొదలుపెడదాం",
+  "hi": "शुरू करें",
+  "kn": "ಶುರು ಮಾಡೋಣ",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "tv6.gs.progress": {
+  "en": "{done} of {total} done",
+  "te": "{total} లో {done} అయ్యాయి",
+  "hi": "{total} में से {done} हो गए",
+  "kn": "{total} ರಲ್ಲಿ {done} ಆಗಿದೆ",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "tv6.gs.open": {
+  "en": "Open",
+  "te": "తెరవండి",
+  "hi": "खोलें",
+  "kn": "ತೆರೆಯಿರಿ",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
  }
 }
