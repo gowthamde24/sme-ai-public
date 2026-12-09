@@ -92,14 +92,15 @@ export default async function SetupPage() {
   return (
     <main id="main" className={authMain} lang={lang}>
       <h1 className={authH1}>{t("setup.title")}</h1>
-      <p className={authLead}>{t("setup.sub")}</p>
+      {/* "Two questions" is true only when the kind of business is asked here; when sign-up knows it, one question is left */}
+      <p className={authLead}>{t(chosen !== null && groups.some((g) => g.options.some((o) => o.id === chosen)) ? "setup.sub.one" : "setup.sub")}</p>
       <SetupForm
         action={completeSetup}
         lang={lang}
         groups={groups}
         remembered={chosen}
         otherId={packs.some((p) => p.packId === OTHER_TYPE) ? OTHER_TYPE : null}
-        words={{ type: typeWords(t), name: t("setup.name.label"), nameHelp: t("setup.name.help"), language: t("setup.language"), submit: t("setup.submit"), error: t("setup.err.unknown") }}
+        words={{ type: typeWords(t), known: t("setup.type.known"), change: t("setup.type.change"), name: t("setup.name.label"), nameHelp: t("setup.name.help"), language: t("setup.language"), submit: t("setup.submit"), error: t("setup.err.unknown") }}
       />
     </main>
   );
