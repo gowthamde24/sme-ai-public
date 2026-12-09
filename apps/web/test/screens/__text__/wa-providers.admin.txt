@@ -1,6 +1,27 @@
 [Back to WhatsApp](/app/tenants/22222222-2222-2222-2222-222222222222/integrations/whatsapp)
 # WhatsApp providers
-Already run WhatsApp on Interakt or AiSensy? Connect that account here. Sample providers. Nothing here is real and nothing can be changed. We send only approved templates through your provider, and your provider bills you. Everything else is the same as our own sending: permission, STOP, do-not-call, limits, and your OK for anything about money.
+Already run WhatsApp on Interakt or AiSensy? Connect that account here. Sample providers. Nothing here is real and nothing can be changed.
+{label="How is your WhatsApp set up?"}
+## How is your WhatsApp set up?
+Pick the one that is closest. WhatsApp messaging is not switched on yet: this tells us how to set it up with you.
+legend: How is your WhatsApp set up?
+<radio name=wa-setup label="I do not use WhatsApp for my business yet" value=none>
+I do not use WhatsApp for my business yet
+<radio name=wa-setup label="I use the WhatsApp Business app on my phone" value=app>
+I use the WhatsApp Business app on my phone
+<radio name=wa-setup label="I have my own WhatsApp Business account with Meta" value=meta>
+I have my own WhatsApp Business account with Meta
+<radio name=wa-setup label="I use Interakt" value=interakt>
+I use Interakt
+<radio name=wa-setup label="I use AiSensy" value=aisensy>
+I use AiSensy
+<radio name=wa-setup label="I use Wati" value=wati>
+I use Wati
+<radio name=wa-setup label="I use Gupshup" value=gupshup>
+I use Gupshup
+<radio name=wa-setup label="Another company, or I do not know" value=other>
+Another company, or I do not know
+We send only approved templates through your provider, and your provider bills you. Everything else is the same as our own sending: permission, STOP, do-not-call, limits, and your OK for anything about money.
 -
 {label="InteraktConnectedKey ending a1b2"}
 ## Interakt Connected Key ending a1b2

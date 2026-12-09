@@ -149826,6 +149826,325 @@
    "kn": "draft"
   }
  },
+ "wa.ch.title": {
+  "en": "How is your WhatsApp set up?",
+  "te": "మీ WhatsApp ఎలా సెటప్ అయి ఉంది?",
+  "hi": "आपका WhatsApp कैसे सेट है?",
+  "kn": "ನಿಮ್ಮ WhatsApp ಹೇಗೆ ಸೆಟ್ ಆಗಿದೆ?",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "wa.ch.sub": {
+  "en": "Pick the one that is closest. WhatsApp messaging is not switched on yet: this tells us how to set it up with you.",
+  "te": "ఎక్కువ దగ్గరగా ఉన్నది ఎంచుకోండి. WhatsApp మెసేజింగ్ ఇంకా ఆన్ కాలేదు: మీతో కలిసి ఎలా సెటప్ చేయాలో ఇది మాకు చెప్తుంది.",
+  "hi": "जो सबसे पास का हो वह चुनें। WhatsApp मैसेजिंग अभी चालू नहीं है: इससे हमें पता चलता है कि आपके साथ इसे कैसे सेट करना है।",
+  "kn": "ಹತ್ತಿರವಾದದ್ದನ್ನು ಆರಿಸಿ. WhatsApp ಮೆಸೇಜಿಂಗ್ ಇನ್ನೂ ಆನ್ ಆಗಿಲ್ಲ: ನಿಮ್ಮ ಜೊತೆ ಹೇಗೆ ಸೆಟಪ್ ಮಾಡಬೇಕು ಎಂದು ಇದು ನಮಗೆ ಹೇಳುತ್ತದೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "wa.ch.need": {
+  "en": "You will need:",
+  "te": "మీకు కావాల్సింది:",
+  "hi": "आपको चाहिए:",
+  "kn": "ನಿಮಗೆ ಬೇಕಾದದ್ದು:",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "wa.ch.setup": {
+  "en": "We set this up with you.",
+  "te": "ఇది మేము మీతో కలిసి సెటప్ చేస్తాం.",
+  "hi": "इसे हम आपके साथ मिलकर सेट करते हैं।",
+  "kn": "ಇದನ್ನು ನಾವು ನಿಮ್ಮ ಜೊತೆ ಸೇರಿ ಸೆಟಪ್ ಮಾಡುತ್ತೇವೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "wa.ch.connect": {
+  "en": "Connect {name} below",
+  "te": "{name}ని కింద కనెక్ట్ చేయండి",
+  "hi": "{name} नीचे जोड़ें",
+  "kn": "{name} ಅನ್ನು ಕೆಳಗೆ ಸಂಪರ್ಕಿಸಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "wa.ch.none": {
+  "en": "I do not use WhatsApp for my business yet",
+  "te": "నా బిజినెస్‌కి నేను ఇంకా WhatsApp వాడట్లేదు",
+  "hi": "मैं अपने बिज़नेस के लिए अभी WhatsApp इस्तेमाल नहीं करता",
+  "kn": "ನನ್ನ ಬಿಸಿನೆಸ್‌ಗೆ ನಾನು ಇನ್ನೂ WhatsApp ಬಳಸುತ್ತಿಲ್ಲ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "wa.ch.none.d": {
+  "en": "We open a WhatsApp Business account for your shop's number together with you.",
+  "te": "మీ షాప్ నంబర్‌కి WhatsApp బిజినెస్ అకౌంట్‌ని మీతో కలిసి తెరుస్తాం.",
+  "hi": "आपकी दुकान के नंबर पर WhatsApp बिज़नेस अकाउंट हम आपके साथ मिलकर खोलते हैं।",
+  "kn": "ನಿಮ್ಮ ಅಂಗಡಿಯ ನಂಬರ್‌ಗೆ WhatsApp ಬಿಸಿನೆಸ್ ಅಕೌಂಟ್ ಅನ್ನು ನಿಮ್ಮ ಜೊತೆ ಸೇರಿ ತೆರೆಯುತ್ತೇವೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "wa.ch.none.need": {
+  "en": "A phone number for the shop and your business name.",
+  "te": "షాప్‌కి ఒక ఫోన్ నంబర్, మీ బిజినెస్ పేరు.",
+  "hi": "दुकान के लिए एक फ़ोन नंबर और आपके बिज़नेस का नाम।",
+  "kn": "ಅಂಗಡಿಗೆ ಒಂದು ಫೋನ್ ನಂಬರ್ ಮತ್ತು ನಿಮ್ಮ ಬಿಸಿನೆಸ್ ಹೆಸರು.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "wa.ch.app": {
+  "en": "I use the WhatsApp Business app on my phone",
+  "te": "నా ఫోన్‌లో WhatsApp బిజినెస్ యాప్ వాడుతున్నాను",
+  "hi": "मैं फ़ोन पर WhatsApp बिज़नेस ऐप इस्तेमाल करता हूँ",
+  "kn": "ನನ್ನ ಫೋನ್‌ನಲ್ಲಿ WhatsApp ಬಿಸಿನೆಸ್ ಆ್ಯಪ್ ಬಳಸುತ್ತೇನೆ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "wa.ch.app.d": {
+  "en": "Whether you can keep the app on the same number depends on the way we connect. We check it with you before anything changes.",
+  "te": "అదే నంబర్‌లో యాప్‌ని కొనసాగించగలరా అనేది మనం కనెక్ట్ చేసే పద్ధతిపై ఆధారపడి ఉంటుంది. ఏదైనా మారే ముందు మీతో కలిసి చూస్తాం.",
+  "hi": "उसी नंबर पर ऐप चलता रहेगा या नहीं, यह इस पर निर्भर है कि हम कैसे जोड़ते हैं। कुछ बदलने से पहले हम आपके साथ जाँचते हैं।",
+  "kn": "ಅದೇ ನಂಬರ್‌ನಲ್ಲಿ ಆ್ಯಪ್ ಮುಂದುವರಿಯುತ್ತದೆಯೇ ಎನ್ನುವುದು ನಾವು ಹೇಗೆ ಸಂಪರ್ಕಿಸುತ್ತೇವೆ ಎನ್ನುವುದರ ಮೇಲೆ ಅವಲಂಬಿತ. ಏನಾದರೂ ಬದಲಾಗುವ ಮೊದಲು ನಿಮ್ಮ ಜೊತೆ ಪರಿಶೀಲಿಸುತ್ತೇವೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "wa.ch.app.need": {
+  "en": "The phone with the app, and your business name.",
+  "te": "యాప్ ఉన్న ఫోన్, మీ బిజినెస్ పేరు.",
+  "hi": "ऐप वाला फ़ोन और आपके बिज़नेस का नाम।",
+  "kn": "ಆ್ಯಪ್ ಇರುವ ಫೋನ್ ಮತ್ತು ನಿಮ್ಮ ಬಿಸಿನೆಸ್ ಹೆಸರು.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "wa.ch.meta": {
+  "en": "I have my own WhatsApp Business account with Meta",
+  "te": "నాకు Meta దగ్గర సొంత WhatsApp బిజినెస్ అకౌంట్ ఉంది",
+  "hi": "मेरा Meta में अपना WhatsApp बिज़नेस अकाउंट है",
+  "kn": "ನನಗೆ Meta ನಲ್ಲಿ ನನ್ನದೇ WhatsApp ಬಿಸಿನೆಸ್ ಅಕೌಂಟ್ ಇದೆ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "wa.ch.meta.d": {
+  "en": "We connect your account through Meta, together with you.",
+  "te": "మీ అకౌంట్‌ని Meta ద్వారా మీతో కలిసి కనెక్ట్ చేస్తాం.",
+  "hi": "आपका अकाउंट हम Meta के ज़रिए आपके साथ मिलकर जोड़ते हैं।",
+  "kn": "ನಿಮ್ಮ ಅಕೌಂಟ್ ಅನ್ನು Meta ಮೂಲಕ ನಿಮ್ಮ ಜೊತೆ ಸೇರಿ ಸಂಪರ್ಕಿಸುತ್ತೇವೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "wa.ch.meta.need": {
+  "en": "Your Meta business account and the person who manages it.",
+  "te": "మీ Meta బిజినెస్ అకౌంట్, దాన్ని చూసుకునే వ్యక్తి.",
+  "hi": "आपका Meta बिज़नेस अकाउंट और उसे संभालने वाला व्यक्ति।",
+  "kn": "ನಿಮ್ಮ Meta ಬಿಸಿನೆಸ್ ಅಕೌಂಟ್ ಮತ್ತು ಅದನ್ನು ನೋಡಿಕೊಳ್ಳುವ ವ್ಯಕ್ತಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "wa.ch.interakt": {
+  "en": "I use Interakt",
+  "te": "నేను Interakt వాడుతున్నాను",
+  "hi": "मैं Interakt इस्तेमाल करता हूँ",
+  "kn": "ನಾನು Interakt ಬಳಸುತ್ತೇನೆ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "wa.ch.interakt.d": {
+  "en": "Paste your Interakt key and we send approved messages through it. Interakt bills you; we add nothing.",
+  "te": "మీ Interakt కీ పేస్ట్ చేయండి, ఆమోదం పొందిన మెసేజ్‌లను దాని ద్వారా పంపుతాం. Interakt మీకు బిల్ చేస్తుంది; మేము ఏమీ కలపం.",
+  "hi": "अपनी Interakt key पेस्ट करें, हम मंज़ूर हुए संदेश उसी से भेजेंगे। Interakt आपको बिल करता है; हम कुछ नहीं जोड़ते।",
+  "kn": "ನಿಮ್ಮ Interakt ಕೀ ಪೇಸ್ಟ್ ಮಾಡಿ, ಅನುಮೋದನೆ ಪಡೆದ ಸಂದೇಶಗಳನ್ನು ಅದರ ಮೂಲಕ ಕಳುಹಿಸುತ್ತೇವೆ. Interakt ನಿಮಗೆ ಬಿಲ್ ಮಾಡುತ್ತದೆ; ನಾವು ಏನನ್ನೂ ಸೇರಿಸುವುದಿಲ್ಲ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "wa.ch.interakt.need": {
+  "en": "Your Interakt key (in its Developer Settings).",
+  "te": "మీ Interakt కీ (దాని డెవలపర్ సెట్టింగ్స్‌లో).",
+  "hi": "आपकी Interakt key (उसकी डेवलपर सेटिंग्स में)।",
+  "kn": "ನಿಮ್ಮ Interakt ಕೀ (ಅದರ ಡೆವಲಪರ್ ಸೆಟ್ಟಿಂಗ್ಸ್‌ನಲ್ಲಿ).",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "wa.ch.aisensy": {
+  "en": "I use AiSensy",
+  "te": "నేను AiSensy వాడుతున్నాను",
+  "hi": "मैं AiSensy इस्तेमाल करता हूँ",
+  "kn": "ನಾನು AiSensy ಬಳಸುತ್ತೇನೆ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "wa.ch.aisensy.d": {
+  "en": "Paste your AiSensy key and we send approved messages through it. On some AiSensy plans we can send but not receive customers' replies. AiSensy bills you.",
+  "te": "మీ AiSensy కీ పేస్ట్ చేయండి, ఆమోదం పొందిన మెసేజ్‌లను దాని ద్వారా పంపుతాం. కొన్ని AiSensy ప్లాన్‌లలో మేము పంపగలం కానీ కస్టమర్ల రిప్లైలు అందుకోలేం. AiSensy మీకు బిల్ చేస్తుంది.",
+  "hi": "अपनी AiSensy key पेस्ट करें, हम मंज़ूर हुए संदेश उसी से भेजेंगे। AiSensy के कुछ प्लान में हम भेज सकते हैं पर ग्राहकों के जवाब नहीं ले सकते। AiSensy आपको बिल करता है।",
+  "kn": "ನಿಮ್ಮ AiSensy ಕೀ ಪೇಸ್ಟ್ ಮಾಡಿ, ಅನುಮೋದನೆ ಪಡೆದ ಸಂದೇಶಗಳನ್ನು ಅದರ ಮೂಲಕ ಕಳುಹಿಸುತ್ತೇವೆ. ಕೆಲವು AiSensy ಪ್ಲಾನ್‌ಗಳಲ್ಲಿ ನಾವು ಕಳುಹಿಸಬಹುದು ಆದರೆ ಗ್ರಾಹಕರ ಉತ್ತರಗಳನ್ನು ಪಡೆಯಲಾಗದು. AiSensy ನಿಮಗೆ ಬಿಲ್ ಮಾಡುತ್ತದೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "wa.ch.aisensy.need": {
+  "en": "Your AiSensy key (its API Campaign key).",
+  "te": "మీ AiSensy కీ (దాని API క్యాంపెయిన్ కీ).",
+  "hi": "आपकी AiSensy key (उसकी API कैंपेन key)।",
+  "kn": "ನಿಮ್ಮ AiSensy ಕೀ (ಅದರ API ಕ್ಯಾಂಪೇನ್ ಕೀ).",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "wa.ch.wati": {
+  "en": "I use Wati",
+  "te": "నేను Wati వాడుతున్నాను",
+  "hi": "मैं Wati इस्तेमाल करता हूँ",
+  "kn": "ನಾನು Wati ಬಳಸುತ್ತೇನೆ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "wa.ch.wati.d": {
+  "en": "We do not connect Wati on our own yet. We set it up with you.",
+  "te": "Wati‌ని మేము ఇంకా సొంతంగా కనెక్ట్ చేయట్లేదు. మీతో కలిసి సెటప్ చేస్తాం.",
+  "hi": "Wati को हम अभी अपने आप नहीं जोड़ते। हम इसे आपके साथ मिलकर सेट करते हैं।",
+  "kn": "Wati ಅನ್ನು ನಾವು ಇನ್ನೂ ಸ್ವಂತವಾಗಿ ಸಂಪರ್ಕಿಸುವುದಿಲ್ಲ. ನಿಮ್ಮ ಜೊತೆ ಸೇರಿ ಸೆಟಪ್ ಮಾಡುತ್ತೇವೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "wa.ch.wati.need": {
+  "en": "Your Wati account and someone who can sign in to it.",
+  "te": "మీ Wati అకౌంట్, దానిలో సైన్ ఇన్ చేయగల వ్యక్తి.",
+  "hi": "आपका Wati अकाउंट और उसमें साइन इन कर सकने वाला कोई व्यक्ति।",
+  "kn": "ನಿಮ್ಮ Wati ಅಕೌಂಟ್ ಮತ್ತು ಅದಕ್ಕೆ ಸೈನ್ ಇನ್ ಮಾಡಬಲ್ಲ ವ್ಯಕ್ತಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "wa.ch.gupshup": {
+  "en": "I use Gupshup",
+  "te": "నేను Gupshup వాడుతున్నాను",
+  "hi": "मैं Gupshup इस्तेमाल करता हूँ",
+  "kn": "ನಾನು Gupshup ಬಳಸುತ್ತೇನೆ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "wa.ch.gupshup.d": {
+  "en": "We do not connect Gupshup on our own yet. We set it up with you.",
+  "te": "Gupshup‌ని మేము ఇంకా సొంతంగా కనెక్ట్ చేయట్లేదు. మీతో కలిసి సెటప్ చేస్తాం.",
+  "hi": "Gupshup को हम अभी अपने आप नहीं जोड़ते। हम इसे आपके साथ मिलकर सेट करते हैं।",
+  "kn": "Gupshup ಅನ್ನು ನಾವು ಇನ್ನೂ ಸ್ವಂತವಾಗಿ ಸಂಪರ್ಕಿಸುವುದಿಲ್ಲ. ನಿಮ್ಮ ಜೊತೆ ಸೇರಿ ಸೆಟಪ್ ಮಾಡುತ್ತೇವೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "wa.ch.gupshup.need": {
+  "en": "Your Gupshup account and someone who can sign in to it.",
+  "te": "మీ Gupshup అకౌంట్, దానిలో సైన్ ఇన్ చేయగల వ్యక్తి.",
+  "hi": "आपका Gupshup अकाउंट और उसमें साइन इन कर सकने वाला कोई व्यक्ति।",
+  "kn": "ನಿಮ್ಮ Gupshup ಅಕೌಂಟ್ ಮತ್ತು ಅದಕ್ಕೆ ಸೈನ್ ಇನ್ ಮಾಡಬಲ್ಲ ವ್ಯಕ್ತಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "wa.ch.other": {
+  "en": "Another company, or I do not know",
+  "te": "వేరే కంపెనీ, లేదా నాకు తెలియదు",
+  "hi": "कोई और कंपनी, या मुझे पता नहीं",
+  "kn": "ಬೇರೆ ಕಂಪನಿ, ಅಥವಾ ನನಗೆ ಗೊತ್ತಿಲ್ಲ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "wa.ch.other.d": {
+  "en": "Tell us who runs your WhatsApp today: a company, or the person who set it up. We tell you if we can connect it and how.",
+  "te": "ఇప్పుడు మీ WhatsApp ఎవరు నడుపుతున్నారో చెప్పండి: ఒక కంపెనీ, లేదా సెటప్ చేసిన వ్యక్తి. దాన్ని కనెక్ట్ చేయగలమా, ఎలా అనేది మేము చెప్తాం.",
+  "hi": "बताइए कि अभी आपका WhatsApp कौन चलाता है: कोई कंपनी या सेट करने वाला व्यक्ति। हम बताएँगे कि जोड़ सकते हैं या नहीं और कैसे।",
+  "kn": "ಈಗ ನಿಮ್ಮ WhatsApp ಅನ್ನು ಯಾರು ನಡೆಸುತ್ತಿದ್ದಾರೆ ಎಂದು ಹೇಳಿ: ಒಂದು ಕಂಪನಿ, ಅಥವಾ ಸೆಟಪ್ ಮಾಡಿದ ವ್ಯಕ್ತಿ. ಸಂಪರ್ಕಿಸಬಹುದೇ, ಹೇಗೆ ಎಂದು ನಾವು ಹೇಳುತ್ತೇವೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "wa.ch.other.need": {
+  "en": "The name of the company or the person who set it up.",
+  "te": "ఆ కంపెనీ పేరు లేదా సెటప్ చేసిన వ్యక్తి పేరు.",
+  "hi": "उस कंपनी का नाम या सेट करने वाले व्यक्ति का नाम।",
+  "kn": "ಆ ಕಂಪನಿಯ ಹೆಸರು ಅಥವಾ ಸೆಟಪ್ ಮಾಡಿದವರ ಹೆಸರು.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
  "wp.status.not_connected": {
   "en": "Not connected",
   "te": "కనెక్ట్ కాలేదు",
