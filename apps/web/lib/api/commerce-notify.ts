@@ -1,5 +1,6 @@
 import { ApiAuthError, ApiContractError, ApiRequestError, apiRequest } from "./client";
 import { isCanonicalUuid } from "./crm";
+import { languageParam } from "./language-param";
 import { bool, int, optInt, optIso, optStr, readRows, rec, str, uuid } from "./shape";
 
 /**
@@ -170,10 +171,10 @@ export function parseNotify(json: unknown): NotifyPage {
     defaults: readRows(x.fields, "fields", (f) => rec(f, "field"), 8).filter((f) => f.default === true).map((f) => str(f.id, "id", 30)),
   };
 }
-export const getNotify = async (token: string, t: string): Promise<NotifyPage | null> => optional(async () => parseNotify(await apiRequest(`${T(t)}/notify/channels`, token)));
+export const getNotify = async (token: string, t: string, lang?: string): Promise<NotifyPage | null> => optional(async () => parseNotify(await apiRequest(`${T(t)}/notify/channels${languageParam(lang)}`, token)));
 export type ChannelInput = { label?: string; secrets?: Record<string, string>; events?: string[]; fields?: string[]; language?: string };
-export const putChannel = async (token: string, t: string, kind: string, i: ChannelInput): Promise<Channel> =>
-  parseChannel(rec(await send(`${T(t)}/notify/channels/${kindOf(kind)}`, token, "PUT", { ...(i.label !== undefined ? { label: i.label } : {}), ...(i.secrets ?? {}), ...(i.events ? { events: i.events } : {}), ...(i.fields ? { fields: i.fields } : {}), ...(i.language ? { language: i.language } : {}) }), "saved").channel);
+export const putChannel = async (token: string, t: string, kind: string, i: ChannelInput, lang?: string): Promise<Channel> =>
+  parseChannel(rec(await send(`${T(t)}/notify/channels/${kindOf(kind)}${languageParam(lang)}`, token, "PUT", { ...(i.label !== undefined ? { label: i.label } : {}), ...(i.secrets ?? {}), ...(i.events ? { events: i.events } : {}), ...(i.fields ? { fields: i.fields } : {}), ...(i.language ? { language: i.language } : {}) }), "saved").channel);
 export type ChannelTest = { ok: boolean; reason: Reason | null; channel: Channel };
 export async function testChannel(token: string, t: string, kind: string): Promise<ChannelTest> {
   const x = rec(await send(`${T(t)}/notify/channels/${kindOf(kind)}/test`, token, "POST", {}), "test");
@@ -256,8 +257,8 @@ export async function getFormTemplate(token: string, t: string, id: string): Pro
 // ------------------------------------------------------------------------------------------------------------------------------------------ the page's whole read
 export type CommerceData = { shops: ShopConnection[] | null; lists: ProductsList[] | null; notify: NotifyPage | null; calendars: CalendarsPage | null; forms: FormTemplateListing[] | null };
 /** Everything the cards need in one read (the page calls it once). A group whose API switch is off is `null` and not drawn. */
-export async function loadCommerceData(token: string, tenantId: string): Promise<CommerceData> {
-  const [shops, notify, calendars, forms] = await Promise.all([optional(() => getShops(token, tenantId)), getNotify(token, tenantId), getCalendars(token, tenantId), getFormTemplates(token, tenantId)]);
+export async function loadCommerceData(token: string, tenantId: string, lang?: string): Promise<CommerceData> {
+  const [shops, notify, calendars, forms] = await Promise.all([optional(() => getShops(token, tenantId)), getNotify(token, tenantId, lang), getCalendars(token, tenantId), getFormTemplates(token, tenantId)]);
   const lists = shops ? await getProductLists(token, tenantId) : null;
   return { shops, lists, notify, calendars, forms };
 }

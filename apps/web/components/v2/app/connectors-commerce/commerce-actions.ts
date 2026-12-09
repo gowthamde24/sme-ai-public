@@ -6,6 +6,7 @@ import {
   changeCalendar, changeShop, connectCalcom, connectCalendly, connectShopify, connectWoo, disconnectCalendar, disconnectChannel, disconnectShop, failOf, getFormTemplate, previewCatalogue, putChannel, saveCatalogue, startOutlook, testChannel, testShop,
   type CalendarChange, type ChannelInput, type Fail, type ShopChange,
 } from "@/lib/api/commerce-notify";
+import { authLang } from "@/i18n/auth";
 import { ApiAuthError, fetchTenant } from "@/lib/api/client";
 import { isCanonicalUuid } from "@/lib/api/crm";
 import { requireUser } from "@/lib/auth/session";
@@ -118,7 +119,7 @@ export async function putChannelAction(tenantId: string, kind: string, input: Ch
   const okSecrets = typeof secrets === "object" && secrets !== null && Object.entries(secrets).every(([k, v]) => ["url", "token", "chat_id"].includes(k) && text(v, 600));
   if (!KIND.test(kind) || !okSecrets || !opt(input?.label, 60) || !(input.events === undefined || Array.isArray(input.events)) || !(input.fields === undefined || Array.isArray(input.fields)) || !opt(input?.language, 2)) return bad;
   try {
-    return { ok: true as const, channel: await putChannel(g.token, tenantId, kind, input) };
+    return { ok: true as const, channel: await putChannel(g.token, tenantId, kind, input, await authLang()) };
   } catch (error) {
     return failOf(error);
   }

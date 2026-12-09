@@ -1,3 +1,4 @@
+import { authLang } from "@/i18n/auth";
 import { ApiAuthError } from "@/lib/api/client";
 import { getCalendars, type CalendarsPage } from "@/lib/api/commerce-notify";
 import { getPage, type ConnectorsPage } from "@/lib/api/crm-push";
@@ -35,7 +36,7 @@ export async function loadSections(token: string, tenantId: string): Promise<Loa
     if (mode === "off") return null;
     if (mode === "mock") return SAMPLE_PAGE;
     try {
-      return await getPage(token, tenantId);
+      return await getPage(token, tenantId, await authLang());
     } catch (error) {
       if (error instanceof ApiAuthError) throw error;
       if (!(error instanceof ApiRequestError && error.status === 404)) failed.push("out");
