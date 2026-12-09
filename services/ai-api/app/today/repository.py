@@ -23,6 +23,8 @@ logger = logging.getLogger("app.today.repository")
 class TodayRepository(Protocol):
     def today_summary(self, token: str, tenant_id: uuid.UUID) -> Any: ...
 
+    def morning(self, token: str, tenant_id: uuid.UUID) -> Any: ...
+
     def agents_status(self, token: str, tenant_id: uuid.UUID) -> Any: ...
 
     def agent_switches(self, token: str, tenant_id: uuid.UUID) -> Any: ...
@@ -79,6 +81,10 @@ class PostgrestTodayRepository:
 
     def today_summary(self, token: str, tenant_id: uuid.UUID) -> Any:
         return self._rpc("today_summary", token, tenant_id)
+
+    def morning(self, token: str, tenant_id: uuid.UUID) -> Any:
+        """The numbers, the timeline and the set-up facts of the owner's morning page (migration 20261231997899)."""
+        return self._rpc("today_morning", token, tenant_id)
 
     def agents_status(self, token: str, tenant_id: uuid.UUID) -> Any:
         return self._rpc("agents_status", token, tenant_id)

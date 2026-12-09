@@ -55,6 +55,11 @@ School workspaces get `lead_catcher`, `caller`, `followups`, `admissions`, `fee_
   "needs_owner_total": 4
 }
 ```
+- **Per lane, since 9 Dec 2026 (additive; nothing above changed):**
+  - `did_today`: `{count, numbers}`: `count` is `count_today`; `numbers` are the same keys and values as the helper panel's `today.numbers` (so a card can show "7 calls, 71 percent connected" without opening the panel).
+  - `last_outcomes`: the helper's last three things that were DONE (a mark that waits for a person is not an outcome), newest first: `{at, kind, who, detail, seconds, ref}`. `kind` is a closed word (the mark kinds below), `who` is the contact's name as stored, `detail` is the row's own closed word (a call's category or outcome such as `interested` or `no_answer`, a lead's source, a message's category), `seconds` a call's length or `null`, `ref` as for a mark. The screen words `kind` and `detail` in its own language.
+  - `next_run_at`: when the helper has things due (`status_now.kind = due`): the next due time; otherwise `null` (a helper that is busy or has something waiting for a person claims no next run). Only for today.
+  - Not here: a helper's limits (calls per customer, hours, quiet hours). They are read from the assistant settings and call settings routes, which already carry them.
 - **`marks[].kind`:** `lead_in`, `search`, `found`, `call`, `message`, `followup_due`, `quote`, `quote_approved`, `order`, `visit`, `admission`, `fee_reminder`, `payment`, `notice`. The next `label` text is the item's own (a name and a short outcome word), never a model's.
 - **`needs_owner: true` is the ⚑ orange mark** (today only; a past day has none).
   - A ⚑ mark's `t` can be **before the day**: it is something still waiting since then, such as a quote made yesterday. Pin it at the start of the axis with "since …".
