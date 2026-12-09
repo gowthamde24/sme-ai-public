@@ -1,3 +1,7 @@
+import { cache } from "react";
+
+import { parseMorning, type Morning } from "@/lib/today-morning/types";
+
 import { ApiAuthError, apiRequest } from "./client";
 import { isCanonicalUuid } from "./crm";
 
@@ -20,12 +24,20 @@ export function parseMorningSteps(json: unknown): MorningSteps | null {
   }
   return out;
 }
-export async function readMorningSteps(token: string, tenantId: string): Promise<MorningSteps | null> {
+/** The morning page, read once for a request (the Get-started card and the morning section ask for the same page): null when it is not there (an older API answers 404) or cannot be read. Only an expired sign-in is passed on. */
+const readMorningJson = cache(async (token: string, tenantId: string): Promise<unknown> => {
   if (!isCanonicalUuid(tenantId)) return null;
   try {
-    return parseMorningSteps(await apiRequest(`/v1/tenants/${tenantId}/today/morning`, token));
+    return await apiRequest(`/v1/tenants/${tenantId}/today/morning`, token);
   } catch (error) {
     if (error instanceof ApiAuthError) throw error;
     return null;
   }
+});
+export async function readMorningSteps(token: string, tenantId: string): Promise<MorningSteps | null> {
+  return parseMorningSteps(await readMorningJson(token, tenantId));
+}
+/** The morning page for the section of Today (numbers with yesterday's, coming up, blockers, heads-up, credits); null = not drawn. */
+export async function readMorning(token: string, tenantId: string): Promise<Morning | null> {
+  return parseMorning(await readMorningJson(token, tenantId));
 }
