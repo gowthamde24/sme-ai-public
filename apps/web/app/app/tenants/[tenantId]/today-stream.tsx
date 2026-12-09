@@ -181,6 +181,7 @@ export function streamedToday(i: StreamIn): ReactElement {
           briefing={<Part of={briefNode} fallback={<BriefingPlaceholder lines={(campusMay ? 0 : (fastEarly?.quotesWaiting ?? 1)) > 0 ? 4 : 2} />} />}
         />
         {b.started}
+        {b.morning}
         </>
       );
     }),
