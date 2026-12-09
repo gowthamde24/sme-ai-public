@@ -249,7 +249,11 @@ def test_the_worker_runs_the_pass_before_the_tick_and_a_crash_never_fails_the_ti
             order.append("recurring")
             raise RuntimeError("boom Asha 9876543210")
 
-    monkeypatch.setattr("app.scheduler.worker.run_tick", lambda *a, **k: order.append("tick") or "ticked")
+    def fake_tick(*a: Any, **k: Any) -> str:
+        order.append("tick")
+        return "ticked"
+
+    monkeypatch.setattr("app.scheduler.worker.run_tick", fake_tick)
     caplog.set_level(logging.ERROR)
     assert Worker(object(), object(), Session(), recurring=Pass()).tick_once() == "ticked"  # type: ignore[arg-type, comparison-overlap]
     assert order == ["recurring", "tick"] and "RuntimeError" in caplog.text and "Asha" not in caplog.text and "9876543210" not in caplog.text
