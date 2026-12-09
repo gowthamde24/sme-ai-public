@@ -86,7 +86,7 @@ export async function CallsV6Page(o: { token: string; tenantId: string; role: st
   const top = panel ? (
     <div className="flex min-w-0 flex-col gap-4">
       {hear ? <HearItYourself employees={practising} words={words} language={new Intl.DisplayNames([lang], { type: "language" }).of(lang) ?? lang} base={base} /> : null}
-      <CallingRules words={words} open />
+      <CallingRules words={words} open={false} />
     </div>
   ) : null;
   const takeOverUrl: string | null = null; // listening in and taking over is not offered at launch (owner, 18 Nov): the API answers 409 takeover_unavailable

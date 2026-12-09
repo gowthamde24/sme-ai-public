@@ -126,9 +126,11 @@ export function TaskComposer({ words, base, actions, templates, canPlan, initial
         <p className={mutedText}>{t("tk.composer.list.help")}</p>
         {parsed.people.length > 0 || parsed.skipped > 0 ? <p className={mutedText}>{t("tk.composer.list.count", { n: parsed.people.length, skipped: parsed.skipped })}</p> : null}
       </details>
-      <button type="submit" className={btnMain} disabled={busy || text.trim().length < INSTRUCTION_MIN}>
+      <button type="submit" className={btnMain} disabled={busy || text.trim().length < INSTRUCTION_MIN} aria-describedby={text.trim().length < INSTRUCTION_MIN ? "tk-needs" : undefined}>
         {busy ? t("tk.composer.working") : t("tk.composer.submit")}
       </button>
+      {/* the button is off until something is written: say why, next to it (owner's audit, 9 Dec) */}
+      {text.trim().length < INSTRUCTION_MIN ? <p id="tk-needs" data-part="task-needs" className={`${mutedText} !mt-0`}>{t("tk.composer.needs", { n: INSTRUCTION_MIN })}</p> : null}
       <p className={`${mutedText} !mt-0`}>{t("tk.composer.note")}</p>
       {error ? (
         <p role="alert" className={`${alertBox} !mt-0`}>

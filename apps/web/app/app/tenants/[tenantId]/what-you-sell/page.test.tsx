@@ -89,7 +89,7 @@ describe("the What you sell page", () => {
     expect(screen.getByRole("heading", { name: /Products/ })).toBeInTheDocument();
     expect(request).toHaveBeenCalledWith(expect.stringContaining("/catalogue/items"), "tok");
     expect(screen.queryByText(/Test mode/)).toBeNull();
-    expect(screen.getByRole("link", { name: "Open the old page" })).toHaveAttribute("href", `/app/tenants/${T}/catalogue`);
+    expect(screen.getByRole("link", { name: "Open the full list" })).toHaveAttribute("href", `/app/tenants/${T}/catalogue`);
     expect(screen.getByRole("link", { name: "Open the price list for quotes" })).toHaveAttribute("href", `/app/tenants/${T}/price-list`);
   });
   it("Sales and Viewer do not ask for the switched-off items; a list cut at 200 says how many are shown", async () => {
@@ -106,7 +106,7 @@ describe("the What you sell page", () => {
     for (let p = 0; p < 4; p++) request.mockResolvedValueOnce(pageJson(Array.from({ length: 50 }, (_, i) => row(p * 50 + i)), `c${p}`));
     await draw();
     expect(request.mock.calls[0][0]).toContain("include_inactive=true");
-    expect(document.querySelector('[data-part="cut"]')).toHaveTextContent("Showing the first 200 items. The rest are on the old page.");
+    expect(document.querySelector('[data-part="cut"]')).toHaveTextContent("Showing the first 200 items. See all of them on the full list.");
   });
   it("a business whose route answers 404 (not there yet) is told so in one sentence (never an empty guess); any other refusal is 'could not read'", async () => {
     vi.stubEnv("JOBS", "1");
