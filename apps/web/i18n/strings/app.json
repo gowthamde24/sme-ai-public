@@ -161113,5 +161113,115 @@
    "hi": "reviewed",
    "kn": "reviewed"
   }
+ },
+ "wls.paste.open": {
+  "en": "Paste a list of names",
+  "te": "పేర్ల లిస్ట్‌ని పేస్ట్ చేయండి",
+  "hi": "नामों की सूची पेस्ट करें",
+  "kn": "ಹೆಸರುಗಳ ಪಟ್ಟಿಯನ್ನು ಪೇಸ್ಟ್ ಮಾಡಿ",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "wls.paste.title": {
+  "en": "Paste a list of names",
+  "te": "పేర్ల లిస్ట్‌ని పేస్ట్ చేయండి",
+  "hi": "नामों की सूची पेस्ट करें",
+  "kn": "ಹೆಸರುಗಳ ಪಟ್ಟಿಯನ್ನು ಪೇಸ್ಟ್ ಮಾಡಿ",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "wls.paste.help": {
+  "en": "One name on each line. You can add a note after a dash, like “Pure silk sarees - 100”. You add prices and photos after.",
+  "te": "ప్రతి లైన్‌లో ఒక పేరు. డ్యాష్ తర్వాత నోట్ రాయవచ్చు, ఉదా: “ప్యూర్ సిల్క్ చీరలు - 100”. ధరలు, ఫోటోలు తర్వాత చేర్చవచ్చు.",
+  "hi": "हर लाइन में एक नाम। डैश के बाद नोट लिख सकते हैं, जैसे “प्योर सिल्क साड़ियाँ - 100”। दाम और फ़ोटो बाद में जोड़ें।",
+  "kn": "ಪ್ರತಿ ಸಾಲಿನಲ್ಲಿ ಒಂದು ಹೆಸರು. ಡ್ಯಾಶ್ ನಂತರ ಟಿಪ್ಪಣಿ ಬರೆಯಬಹುದು, ಉದಾ: “ಪ್ಯೂರ್ ಸಿಲ್ಕ್ ಸೀರೆಗಳು - 100”. ಬೆಲೆ, ಫೋಟೋ ನಂತರ ಸೇರಿಸಿ.",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "wls.paste.placeholder": {
+  "en": "Name 1\nName 2 - note\nName 3",
+  "te": "పేరు 1\nపేరు 2 - నోట్\nపేరు 3",
+  "hi": "नाम 1\nनाम 2 - नोट\nनाम 3",
+  "kn": "ಹೆಸರು 1\nಹೆಸರು 2 - ಟಿಪ್ಪಣಿ\nಹೆಸರು 3",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "wls.paste.count": {
+  "en": "{n} names found",
+  "te": "{n} పేర్లు దొరికాయి",
+  "hi": "{n} नाम मिले",
+  "kn": "{n} ಹೆಸರುಗಳು ಸಿಕ್ಕಿವೆ",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "wls.paste.none": {
+  "en": "Nothing to add yet.",
+  "te": "ఇంకా ఏమీ చేర్చడానికి లేదు.",
+  "hi": "अभी जोड़ने को कुछ नहीं।",
+  "kn": "ಇನ್ನೂ ಸೇರಿಸಲು ಏನೂ ಇಲ್ಲ.",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "wls.paste.add": {
+  "en": "Add {n}",
+  "te": "{n} చేర్చండి",
+  "hi": "{n} जोड़ें",
+  "kn": "{n} ಸೇರಿಸಿ",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "wls.paste.busy": {
+  "en": "Adding…",
+  "te": "చేరుస్తున్నాను…",
+  "hi": "जोड़ रहे हैं…",
+  "kn": "ಸೇರಿಸುತ್ತಿದೆ…",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "wls.paste.close": {
+  "en": "Close",
+  "te": "మూసివేయండి",
+  "hi": "बंद करें",
+  "kn": "ಮುಚ್ಚಿ",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "wls.paste.done": {
+  "en": "{n} added.",
+  "te": "{n} చేరాయి.",
+  "hi": "{n} जुड़ गए।",
+  "kn": "{n} ಸೇರಿದವು.",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
  }
 }

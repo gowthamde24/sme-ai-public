@@ -8,6 +8,7 @@ import { parseRupees, priceColumns, rupees, type Cell, type Column, type Done, t
 import { btnMain, btnQuiet, fieldInput, fieldLabel } from "../ui";
 import { makeT, type Words } from "../words";
 import { cardBox } from "../Card";
+import { PasteNames, type PasteReply } from "./PasteNames";
 
 export type ListActions = {
   load: (q: string, cursor: string | null) => Promise<Done<RowPage>>;
@@ -36,7 +37,7 @@ export function cellText(col: Column, v: Cell | undefined, t: Say): string {
  * One list as a table (owner's idea, 29 Nov 2026; mock "What you sell" lists): search, a dropdown filter for each choice column, a Sort, hairline rows (on a phone each row stacks as "column: value"), Add an item and tap a row to change it. Prices are the Owner's
  * alone to change (an Admin sees them read-only); every refusal is a closed word drawn as a plain sentence.
  */
-export function ListView({ list, initial, owner, canEdit, words, base, actions }: { list: SellList; initial: RowPage; owner: boolean; canEdit: boolean; words: Words; base: string; actions: ListActions }) {
+export function ListView({ list, initial, owner, canEdit, words, base, actions, paste }: { list: SellList; initial: RowPage; owner: boolean; canEdit: boolean; words: Words; base: string; actions: ListActions; /** paste a list of names, one per line, into this list (Owner and Admin) */ paste?: (rows: { name: string; cells: Record<string, string> }[]) => Promise<PasteReply> }) {
   const t = makeT(words);
   const [rows, setRows] = React.useState<readonly Row[]>(initial.items);
   const [cursor, setCursor] = React.useState<string | null>(initial.nextCursor);
@@ -113,6 +114,7 @@ export function ListView({ list, initial, owner, canEdit, words, base, actions }
             {t("wls.edit_columns")}
           </Link>
         ) : null}
+        {canEdit && paste ? <PasteNames words={words} columns={list.columns} commit={paste} /> : null}
       </div>
       <form
         role="search"
