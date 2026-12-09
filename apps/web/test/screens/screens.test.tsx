@@ -30,6 +30,11 @@ vi.mock("@/components/v2/app/catalogue/LazyItemFieldsSimple", async () => ({ Ite
 vi.mock("@/components/v2/app/jobs/rules/LazyPolicySentences", async () => ({ PolicySentences: (await import("@/components/v2/app/jobs/rules/PolicySentences")).PolicySentences }));
 // JOBS (What you sell): the list and its sheet are lazy chunks on a real page; the snapshot draws the list at once
 vi.mock("@/components/v2/app/sell/LazySection", async () => ({ SellSection: (await import("@/components/v2/app/sell/SellSection")).SellSection }));
+// the AI employee page's tabs are lazy chunks: with them mocked to the real parts the screen text does not depend on which other test file loaded a chunk first in the same worker (the "employees-page as sales" snapshot used to differ then)
+vi.mock("@/components/v2/app/employees/page/LazyTabs", async () => {
+  const [o, v, r, re, a, p, c] = await Promise.all([import("@/components/v2/app/employees/page/OverviewTab"), import("@/components/v2/app/employees/page/VoiceTab"), import("@/components/v2/app/employees/page/RulesTab"), import("@/components/v2/app/employees/page/ResponsibilitiesTab"), import("@/components/v2/app/employees/page/ActivityTab"), import("@/components/v2/app/employees/page/PhoneTab"), import("@/components/v2/app/employees/page/CallsTab")]);
+  return { OverviewTab: o.OverviewTab, VoiceTab: v.VoiceTab, RulesTab: r.RulesTab, ResponsibilitiesTab: re.ResponsibilitiesTab, ActivityTab: a.ActivityTab, PhoneTab: p.PhoneTab, CallsTab: c.CallsTab };
+});
 vi.mock("@/components/v2/app/jobs/LazyJobRow", async () => ({ JobRow: (await import("@/components/v2/app/jobs/JobRow")).JobRow }));
 vi.mock("@/components/v2/app/jobs/detail/LazyJobLists", async () => ({
   ...(await import("@/components/v2/app/jobs/detail/JobLists")),

@@ -132,6 +132,25 @@ describe("the table", () => {
   });
 });
 
+describe("the job's good-lead result (qualification.md)", () => {
+  it("a call that has a result shows a second pill beside its status, in words; one without shows none; an odd word is dropped", () => {
+    const items = [row(2, { qualification: "qualified" }), row(3, { who: "Sita", state: "no_answer", outcome: null, category: null, elapsed_s: 0, qualification: "unclear" }), row(4, { qualification: "rejected" }), row(5, { qualification: "maybe" }), row(6)];
+    expect(items.map((c) => c.qualification ?? null)).toEqual(["qualified", "unclear", "rejected", null, null]);
+    render(<CallsTable words={W} base={BASE} query={parseCallsQuery({})} items={items} selectedId={null} when={when} />);
+    const of = (n: number) => [...document.querySelectorAll(`[data-call="${id(n)}"] [data-qualification]`)].map((e) => `${e.getAttribute("data-qualification")}:${e.textContent}`);
+    expect(of(2)).toEqual(["qualified:Good lead"]);
+    expect(of(3)).toEqual(["unclear:Not sure"]);
+    expect(of(4)).toEqual(["rejected:Not a fit"]);
+    expect(of(5)).toEqual([]);
+    expect(of(6)).toEqual([]);
+  });
+  it("the call panel says it next to the status", () => {
+    const withResult = parseCallDetail({ ...base, id: id(2), summary: "x", qualification: "qualified", duration_s: 126, transcript: [] }, id(2));
+    render(panel({ call: withResult }));
+    expect(document.querySelector('[data-part="call-panel"] [data-qualification="qualified"]')).toHaveTextContent("Good lead");
+  });
+});
+
 describe("the live strip", () => {
   it("the real circle, 'N live now', each caller as 'name · outbound · 0:42' with a timer that counts on, and 'Open <first name>'; no Listen", () => {
     vi.useFakeTimers();

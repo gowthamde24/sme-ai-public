@@ -89,3 +89,6 @@ export function sentenceText(s: Sentence, w: W, why: (reason: string | null) => 
       return w[`ph.state.${s.state}`] ?? "";
   }
 }
+
+/** The pill of a job's good-lead result (C1's qualification.md) uses the existing tones: Good lead green, Not sure amber, Not a fit grey. The word is always there; the colour is never the only sign. */
+export const resultTone = (r: "qualified" | "rejected" | "unclear"): "completed" | "asked_person" | "no_answer" => (r === "qualified" ? "completed" : r === "unclear" ? "asked_person" : "no_answer");

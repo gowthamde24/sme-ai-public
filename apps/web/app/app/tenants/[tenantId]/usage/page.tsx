@@ -58,7 +58,7 @@ export default async function UsageRoute({ params }: PageProps<"/app/tenants/[te
   return (
     <main className={pageMain} lang={lang}>
       <PageTop title={words["us.title"] ?? "Usage"} sub={words["us.sub"]} />
-      <UsageView words={words} ai={ai} people={people} />
+      <UsageView words={words} ai={ai} people={people} lang={lang} />
     </main>
   );
 }
