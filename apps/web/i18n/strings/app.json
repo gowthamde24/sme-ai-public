@@ -161971,5 +161971,49 @@
    "hi": "reviewed",
    "kn": "reviewed"
   }
+ },
+ "sv6.hours.days": {
+  "en": "days a week",
+  "te": "రోజులు వారానికి",
+  "hi": "दिन हफ़्ते में",
+  "kn": "ದಿನಗಳು ವಾರಕ್ಕೆ",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "sv6.hours.standard": {
+  "en": "standard hours",
+  "te": "సాధారణ సమయాలు",
+  "hi": "सामान्य समय",
+  "kn": "ಸಾಮಾನ್ಯ ಸಮಯ",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "sg.row.shop": {
+  "en": "Shop timings, address, GST and logo",
+  "te": "షాప్ టైమింగ్స్, అడ్రస్, GST, లోగో",
+  "hi": "दुकान के समय, पता, GST और लोगो",
+  "kn": "ಅಂಗಡಿ ಸಮಯ, ವಿಳಾಸ, GST ಮತ್ತು ಲೋಗೊ",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "sg.row.shop.d": {
+  "en": "Opening hours for each day (they decide when visits can be booked), your address, GST number and logo",
+  "te": "ప్రతి రోజు ఓపెనింగ్ టైమ్స్ (వీటిని బట్టే విజిట్ బుక్ అవుతాయి), మీ అడ్రస్, GST నంబర్, లోగో",
+  "hi": "हर दिन के खुलने के समय (इन्हीं से विज़िट बुक होती हैं), आपका पता, GST नंबर और लोगो",
+  "kn": "ಪ್ರತಿ ದಿನದ ತೆರೆಯುವ ಸಮಯ (ಇವುಗಳ ಮೇಲೆ ಭೇಟಿ ಬುಕ್ ಆಗುತ್ತದೆ), ನಿಮ್ಮ ವಿಳಾಸ, GST ಸಂಖ್ಯೆ ಮತ್ತು ಲೋಗೊ",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
  }
 }

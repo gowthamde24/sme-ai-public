@@ -115,7 +115,7 @@ describe("the group pages: a promise, at most four rows, ONE More", () => {
     expect(html).toContain(`href="${B}/settings/all?section=business"`);
     expect(html).toContain(`href="${B}/settings/all?section=members"`);
     expect(html).toContain(`href="${B}/settings/all?section=profile"`);
-    expect(Object.keys(rowHrefs(html))).toEqual(["fields"]);
+    expect(Object.keys(rowHrefs(html))).toEqual(["shop", "fields"]);
     h.role = "sales";
     html = await draw(BusinessGroup as never);
     expect([...html.matchAll(/<li data-row="([a-z]+)"/g)].map((m) => m[1])).toEqual(["team", "me"]);
