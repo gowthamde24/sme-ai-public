@@ -113683,6 +113683,578 @@
    "kn": "reviewed"
   }
  },
+ "jobs.q.title": {
+  "en": "Questions to ask",
+  "te": "అడగాల్సిన ప్రశ్నలు",
+  "hi": "पूछने के सवाल",
+  "kn": "ಕೇಳಬೇಕಾದ ಪ್ರಶ್ನೆಗಳು",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "jobs.q.sub": {
+  "en": "The assistant asks these during the call, one at a time, in the customer's language. A customer can skip any of them.",
+  "te": "అసిస్టెంట్ కాల్‌లో వీటిని ఒక్కొక్కటిగా, కస్టమర్ భాషలో అడుగుతుంది. కస్టమర్ ఏదైనా వదిలేయవచ్చు.",
+  "hi": "असिस्टेंट कॉल में इन्हें एक-एक करके, ग्राहक की भाषा में पूछती है। ग्राहक कोई भी सवाल छोड़ सकता है।",
+  "kn": "ಅಸಿಸ್ಟೆಂಟ್ ಕಾಲ್‌ನಲ್ಲಿ ಇವನ್ನು ಒಂದೊಂದಾಗಿ, ಗ್ರಾಹಕರ ಭಾಷೆಯಲ್ಲಿ ಕೇಳುತ್ತದೆ. ಗ್ರಾಹಕರು ಯಾವುದನ್ನಾದರೂ ಬಿಡಬಹುದು.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "jobs.q.empty": {
+  "en": "No questions yet. Add what you want to know about every customer, for example the size they want or their budget.",
+  "te": "ఇంకా ప్రశ్నలు లేవు. ప్రతి కస్టమర్ గురించి మీరు తెలుసుకోవాలనుకునేది యాడ్ చేయండి, ఉదాహరణకు వాళ్ళకు కావాల్సిన సైజ్ లేదా బడ్జెట్.",
+  "hi": "अभी कोई सवाल नहीं है। हर ग्राहक के बारे में जो जानना है वह जोड़ें, जैसे उन्हें कौन सा साइज़ चाहिए या उनका बजट।",
+  "kn": "ಇನ್ನೂ ಪ್ರಶ್ನೆಗಳಿಲ್ಲ. ಪ್ರತಿ ಗ್ರಾಹಕರ ಬಗ್ಗೆ ನೀವು ತಿಳಿಯಬೇಕಾದದ್ದನ್ನು ಸೇರಿಸಿ, ಉದಾಹರಣೆಗೆ ಅವರಿಗೆ ಬೇಕಾದ ಸೈಜ್ ಅಥವಾ ಬಜೆಟ್.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "jobs.q.n": {
+  "en": "Question {n}",
+  "te": "ప్రశ్న {n}",
+  "hi": "सवाल {n}",
+  "kn": "ಪ್ರಶ್ನೆ {n}",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "jobs.q.text": {
+  "en": "What the assistant asks",
+  "te": "అసిస్టెంట్ ఏం అడుగుతుంది",
+  "hi": "असिस्टेंट क्या पूछती है",
+  "kn": "ಅಸಿಸ್ಟೆಂಟ್ ಏನು ಕೇಳುತ್ತದೆ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "jobs.q.type": {
+  "en": "The answer is",
+  "te": "సమాధానం",
+  "hi": "जवाब होगा",
+  "kn": "ಉತ್ತರ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "jobs.q.type.choice": {
+  "en": "One of your own answers",
+  "te": "మీరు ఇచ్చిన సమాధానాల్లో ఒకటి",
+  "hi": "आपके दिए जवाबों में से एक",
+  "kn": "ನೀವು ಕೊಟ್ಟ ಉತ್ತರಗಳಲ್ಲಿ ಒಂದು",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "jobs.q.type.number": {
+  "en": "A number",
+  "te": "ఒక సంఖ్య",
+  "hi": "एक संख्या",
+  "kn": "ಒಂದು ಸಂಖ್ಯೆ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "jobs.q.type.yesno": {
+  "en": "Yes or no",
+  "te": "అవును లేదా కాదు",
+  "hi": "हाँ या नहीं",
+  "kn": "ಹೌದು ಅಥವಾ ಇಲ್ಲ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "jobs.q.type.text": {
+  "en": "A few words",
+  "te": "కొన్ని మాటలు",
+  "hi": "कुछ शब्द",
+  "kn": "ಕೆಲವು ಮಾತುಗಳು",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "jobs.q.options": {
+  "en": "Answers the customer can give: one on each line (2 to 8)",
+  "te": "కస్టమర్ ఇవ్వగల సమాధానాలు: ప్రతి లైన్‌కి ఒకటి (2 నుంచి 8)",
+  "hi": "ग्राहक जो जवाब दे सकता है: हर लाइन में एक (2 से 8)",
+  "kn": "ಗ್ರಾಹಕರು ಕೊಡಬಹುದಾದ ಉತ್ತರಗಳು: ಪ್ರತಿ ಸಾಲಿಗೆ ಒಂದು (2 ರಿಂದ 8)",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "jobs.q.unit": {
+  "en": "Unit (for example lakh)",
+  "te": "యూనిట్ (ఉదాహరణకు లక్ష)",
+  "hi": "इकाई (जैसे लाख)",
+  "kn": "ಘಟಕ (ಉದಾಹರಣೆಗೆ ಲಕ್ಷ)",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "jobs.q.min": {
+  "en": "Lowest allowed",
+  "te": "కనిష్టం",
+  "hi": "सबसे कम",
+  "kn": "ಕನಿಷ್ಠ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "jobs.q.max": {
+  "en": "Highest allowed",
+  "te": "గరిష్టం",
+  "hi": "सबसे ज़्यादा",
+  "kn": "ಗರಿಷ್ಠ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "jobs.q.add": {
+  "en": "Add a question",
+  "te": "ప్రశ్న యాడ్ చేయండి",
+  "hi": "सवाल जोड़ें",
+  "kn": "ಪ್ರಶ್ನೆ ಸೇರಿಸಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "jobs.q.remove": {
+  "en": "Remove",
+  "te": "తీసేయండి",
+  "hi": "हटाएँ",
+  "kn": "ತೆಗೆಯಿರಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "jobs.q.rule": {
+  "en": "Tell me if it is a good lead",
+  "te": "ఇది మంచి లీడ్ అవునా కాదా చెప్పండి",
+  "hi": "बताइए कि यह अच्छा लीड है या नहीं",
+  "kn": "ಇದು ಒಳ್ಳೆಯ ಲೀಡ್ ಹೌದೋ ಅಲ್ಲವೋ ಹೇಳಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "jobs.q.rule.help": {
+  "en": "It is worked out from the answers by your rule, never guessed by the assistant. Each call is marked Good lead, Not a fit or Not sure.",
+  "te": "ఇది మీ రూల్ ప్రకారం సమాధానాల నుంచి లెక్కిస్తారు, అసిస్టెంట్ ఊహించదు. ప్రతి కాల్‌కి మంచి లీడ్, సరిపోదు లేదా తెలియదు అని మార్క్ అవుతుంది.",
+  "hi": "यह आपके नियम से जवाबों के आधार पर तय होता है, असिस्टेंट अंदाज़ा नहीं लगाती। हर कॉल पर अच्छा लीड, सही नहीं या पक्का नहीं का निशान लगता है।",
+  "kn": "ಇದನ್ನು ನಿಮ್ಮ ನಿಯಮದಂತೆ ಉತ್ತರಗಳಿಂದ ಲೆಕ್ಕ ಹಾಕಲಾಗುತ್ತದೆ, ಅಸಿಸ್ಟೆಂಟ್ ಊಹಿಸುವುದಿಲ್ಲ. ಪ್ರತಿ ಕಾಲ್‌ಗೆ ಒಳ್ಳೆಯ ಲೀಡ್, ಸರಿಹೊಂದುವುದಿಲ್ಲ ಅಥವಾ ಖಚಿತವಿಲ್ಲ ಎಂದು ಗುರುತು ಬೀಳುತ್ತದೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "jobs.q.match": {
+  "en": "Which conditions count",
+  "te": "ఏ కండిషన్లు లెక్కలోకి",
+  "hi": "कौन सी शर्तें गिनी जाएँ",
+  "kn": "ಯಾವ ಷರತ್ತುಗಳು ಲೆಕ್ಕಕ್ಕೆ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "jobs.q.match.all": {
+  "en": "Good lead when all of these are true",
+  "te": "ఇవన్నీ నిజమైతే మంచి లీడ్",
+  "hi": "ये सब सही हों तो अच्छा लीड",
+  "kn": "ಇವೆಲ್ಲ ನಿಜವಾದರೆ ಒಳ್ಳೆಯ ಲೀಡ್",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "jobs.q.match.any": {
+  "en": "Good lead when any one of these is true",
+  "te": "ఇందులో ఏ ఒక్కటి నిజమైనా మంచి లీడ్",
+  "hi": "इनमें से कोई एक भी सही हो तो अच्छा लीड",
+  "kn": "ಇವುಗಳಲ್ಲಿ ಯಾವುದಾದರೂ ಒಂದು ನಿಜವಾದರೆ ಒಳ್ಳೆಯ ಲೀಡ್",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "jobs.q.cond.about": {
+  "en": "About",
+  "te": "దేని గురించి",
+  "hi": "किस बारे में",
+  "kn": "ಯಾವುದರ ಬಗ್ಗೆ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "jobs.q.cond.op": {
+  "en": "Is",
+  "te": "ఇది",
+  "hi": "है",
+  "kn": "ಇದು",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "jobs.q.cond.value": {
+  "en": "Number",
+  "te": "సంఖ్య",
+  "hi": "संख्या",
+  "kn": "ಸಂಖ್ಯೆ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "jobs.q.cond.add": {
+  "en": "Add a condition",
+  "te": "కండిషన్ యాడ్ చేయండి",
+  "hi": "शर्त जोड़ें",
+  "kn": "ಷರತ್ತು ಸೇರಿಸಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "jobs.q.cond.remove": {
+  "en": "Remove this condition",
+  "te": "ఈ కండిషన్ తీసేయండి",
+  "hi": "यह शर्त हटाएँ",
+  "kn": "ಈ ಷರತ್ತು ತೆಗೆಯಿರಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "jobs.q.op.in": {
+  "en": "The answer is one of",
+  "te": "సమాధానం వీటిలో ఒకటి",
+  "hi": "जवाब इनमें से एक है",
+  "kn": "ಉತ್ತರ ಇವುಗಳಲ್ಲಿ ಒಂದು",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "jobs.q.op.at_least": {
+  "en": "at least",
+  "te": "కనీసం",
+  "hi": "कम से कम",
+  "kn": "ಕನಿಷ್ಠ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "jobs.q.op.at_most": {
+  "en": "at most",
+  "te": "గరిష్టంగా",
+  "hi": "ज़्यादा से ज़्यादा",
+  "kn": "ಗರಿಷ್ಠ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "jobs.q.op.yes": {
+  "en": "yes",
+  "te": "అవును",
+  "hi": "हाँ",
+  "kn": "ಹೌದು",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "jobs.q.op.no": {
+  "en": "no",
+  "te": "కాదు",
+  "hi": "नहीं",
+  "kn": "ಇಲ್ಲ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "jobs.q.save": {
+  "en": "Save questions",
+  "te": "ప్రశ్నలు సేవ్ చేయండి",
+  "hi": "सवाल सेव करें",
+  "kn": "ಪ್ರಶ್ನೆಗಳನ್ನು ಉಳಿಸಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "jobs.q.saving": {
+  "en": "Saving…",
+  "te": "సేవ్ అవుతోంది…",
+  "hi": "सेव हो रहा है…",
+  "kn": "ಉಳಿಸಲಾಗುತ್ತಿದೆ…",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "jobs.q.saved": {
+  "en": "Saved. The next calls will ask these.",
+  "te": "సేవ్ అయింది. తర్వాతి కాల్స్ వీటిని అడుగుతాయి.",
+  "hi": "सेव हो गया। अगले कॉल ये पूछेंगे।",
+  "kn": "ಉಳಿಸಲಾಗಿದೆ. ಮುಂದಿನ ಕಾಲ್‌ಗಳು ಇವನ್ನು ಕೇಳುತ್ತವೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "jobs.q.owneronly": {
+  "en": "Only the Owner or an Admin can change the questions.",
+  "te": "ప్రశ్నలను ఓనర్ లేదా అడ్మిన్ మాత్రమే మార్చగలరు.",
+  "hi": "सवाल सिर्फ़ ओनर या एडमिन बदल सकते हैं।",
+  "kn": "ಪ್ರಶ್ನೆಗಳನ್ನು ಓನರ್ ಅಥವಾ ಅಡ್ಮಿನ್ ಮಾತ್ರ ಬದಲಾಯಿಸಬಹುದು.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "jobs.q.result.qualified": {
+  "en": "Good lead",
+  "te": "మంచి లీడ్",
+  "hi": "अच्छा लीड",
+  "kn": "ಒಳ್ಳೆಯ ಲೀಡ್",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "jobs.q.result.rejected": {
+  "en": "Not a fit",
+  "te": "సరిపోదు",
+  "hi": "सही नहीं",
+  "kn": "ಸರಿಹೊಂದುವುದಿಲ್ಲ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "jobs.q.result.unclear": {
+  "en": "Not sure",
+  "te": "తెలియదు",
+  "hi": "पक्का नहीं",
+  "kn": "ಖಚಿತವಿಲ್ಲ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "jobs.q.err.too_many_questions": {
+  "en": "At most 8 questions.",
+  "te": "గరిష్టంగా 8 ప్రశ్నలు.",
+  "hi": "ज़्यादा से ज़्यादा 8 सवाल।",
+  "kn": "ಗರಿಷ್ಠ 8 ಪ್ರಶ್ನೆಗಳು.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "jobs.q.err.too_many_conditions": {
+  "en": "At most 8 conditions.",
+  "te": "గరిష్టంగా 8 కండిషన్లు.",
+  "hi": "ज़्यादा से ज़्यादा 8 शर्तें।",
+  "kn": "ಗರಿಷ್ಠ 8 ಷರತ್ತುಗಳು.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "jobs.q.err.text_short": {
+  "en": "Write what the assistant should ask (at least 2 letters).",
+  "te": "అసిస్టెంట్ ఏం అడగాలో రాయండి (కనీసం 2 అక్షరాలు).",
+  "hi": "लिखें कि असिस्टेंट क्या पूछे (कम से कम 2 अक्षर)।",
+  "kn": "ಅಸಿಸ್ಟೆಂಟ್ ಏನು ಕೇಳಬೇಕು ಎಂದು ಬರೆಯಿರಿ (ಕನಿಷ್ಠ 2 ಅಕ್ಷರ).",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "jobs.q.err.text_long": {
+  "en": "The question is too long (at most 160 characters).",
+  "te": "ప్రశ్న చాలా పెద్దది (గరిష్టంగా 160 అక్షరాలు).",
+  "hi": "सवाल बहुत लंबा है (ज़्यादा से ज़्यादा 160 अक्षर)।",
+  "kn": "ಪ್ರಶ್ನೆ ತುಂಬಾ ಉದ್ದ (ಗರಿಷ್ಠ 160 ಅಕ್ಷರ).",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "jobs.q.err.options_few": {
+  "en": "Give at least 2 answers, one on each line.",
+  "te": "కనీసం 2 సమాధానాలు ఇవ్వండి, ప్రతి లైన్‌కి ఒకటి.",
+  "hi": "कम से कम 2 जवाब दें, हर लाइन में एक।",
+  "kn": "ಕನಿಷ್ಠ 2 ಉತ್ತರಗಳನ್ನು ಕೊಡಿ, ಪ್ರತಿ ಸಾಲಿಗೆ ಒಂದು.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "jobs.q.err.options_many": {
+  "en": "At most 8 answers.",
+  "te": "గరిష్టంగా 8 సమాధానాలు.",
+  "hi": "ज़्यादा से ज़्यादा 8 जवाब।",
+  "kn": "ಗರಿಷ್ಠ 8 ಉತ್ತರಗಳು.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "jobs.q.err.option_long": {
+  "en": "An answer is too long (at most 40 characters).",
+  "te": "ఒక సమాధానం చాలా పెద్దది (గరిష్టంగా 40 అక్షరాలు).",
+  "hi": "एक जवाब बहुत लंबा है (ज़्यादा से ज़्यादा 40 अक्षर)।",
+  "kn": "ಒಂದು ಉತ್ತರ ತುಂಬಾ ಉದ್ದ (ಗರಿಷ್ಠ 40 ಅಕ್ಷರ).",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "jobs.q.err.options_same": {
+  "en": "Two answers are the same.",
+  "te": "రెండు సమాధానాలు ఒకటే.",
+  "hi": "दो जवाब एक जैसे हैं।",
+  "kn": "ಎರಡು ಉತ್ತರಗಳು ಒಂದೇ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "jobs.q.err.unit_long": {
+  "en": "The unit is too long (at most 12 characters).",
+  "te": "యూనిట్ చాలా పెద్దది (గరిష్టంగా 12 అక్షరాలు).",
+  "hi": "इकाई बहुत लंबी है (ज़्यादा से ज़्यादा 12 अक्षर)।",
+  "kn": "ಘಟಕ ತುಂಬಾ ಉದ್ದ (ಗರಿಷ್ಠ 12 ಅಕ್ಷರ).",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "jobs.q.err.range": {
+  "en": "The lowest number must not be above the highest.",
+  "te": "కనిష్ట సంఖ్య గరిష్ట సంఖ్య కంటే ఎక్కువ ఉండకూడదు.",
+  "hi": "सबसे कम संख्या सबसे ज़्यादा से बड़ी नहीं होनी चाहिए।",
+  "kn": "ಕನಿಷ್ಠ ಸಂಖ್ಯೆ ಗರಿಷ್ಠಕ್ಕಿಂತ ಹೆಚ್ಚಿರಬಾರದು.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "jobs.q.err.condition_question": {
+  "en": "A condition is about a question that is not there.",
+  "te": "ఒక కండిషన్ లేని ప్రశ్న గురించి ఉంది.",
+  "hi": "एक शर्त ऐसे सवाल के बारे में है जो नहीं है।",
+  "kn": "ಒಂದು ಷರತ್ತು ಇಲ್ಲದ ಪ್ರಶ್ನೆಯ ಬಗ್ಗೆ ಇದೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "jobs.q.err.condition_value": {
+  "en": "Finish each condition: pick an answer or type a number.",
+  "te": "ప్రతి కండిషన్ పూర్తి చేయండి: సమాధానం ఎంచుకోండి లేదా సంఖ్య రాయండి.",
+  "hi": "हर शर्त पूरी करें: जवाब चुनें या संख्या लिखें।",
+  "kn": "ಪ್ರತಿ ಷರತ್ತನ್ನು ಪೂರ್ಣಗೊಳಿಸಿ: ಉತ್ತರ ಆರಿಸಿ ಅಥವಾ ಸಂಖ್ಯೆ ಬರೆಯಿರಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "jobs.q.err.condition_op": {
+  "en": "That condition does not fit its question.",
+  "te": "ఆ కండిషన్ ఆ ప్రశ్నకు సరిపోదు.",
+  "hi": "वह शर्त उस सवाल से मेल नहीं खाती।",
+  "kn": "ಆ ಷರತ್ತು ಆ ಪ್ರಶ್ನೆಗೆ ಹೊಂದುವುದಿಲ್ಲ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "jobs.q.err.key": {
+  "en": "The questions could not be read. Reload the page and try again.",
+  "te": "ప్రశ్నలను చదవలేకపోయాం. పేజీ రీలోడ్ చేసి మళ్ళీ ప్రయత్నించండి.",
+  "hi": "सवाल पढ़े नहीं जा सके। पेज दोबारा खोलकर फिर कोशिश करें।",
+  "kn": "ಪ್ರಶ್ನೆಗಳನ್ನು ಓದಲಾಗಲಿಲ್ಲ. ಪುಟ ರೀಲೋಡ್ ಮಾಡಿ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
  "jobs.job.faq.q": {
   "en": "Question",
   "te": "ప్రశ్న",

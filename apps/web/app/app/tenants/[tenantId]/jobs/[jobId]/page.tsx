@@ -25,7 +25,7 @@ import { jobsScreens, voicePickerScreens } from "@/lib/screens/flag";
 
 import { assignEmployeeAction } from "../../assign-actions";
 import { setJobEnabledAction } from "../actions";
-import { addJobFaqAction, removeJobFaqAction, renameJobAction, setJobFindsOutAction, setJobFollowUpNameAction, setJobSettingAction, setJobSpeaksAction, testJobAction } from "./actions";
+import { addJobFaqAction, removeJobFaqAction, renameJobAction, setJobFindsOutAction, setJobFollowUpNameAction, setJobQualificationAction, setJobSettingAction, setJobSpeaksAction, testJobAction } from "./actions";
 
 export const dynamic = "force-dynamic";
 const clock = (): number => Date.now();
@@ -76,6 +76,7 @@ export default async function JobRoute({ params }: PageProps<"/app/tenants/[tena
         removeFaq: removeJobFaqAction.bind(null, tenantId, jobId),
         test: testJobAction.bind(null, tenantId, jobId),
         setSpeaks: setJobSpeaksAction.bind(null, tenantId, jobId),
+        setQualification: setJobQualificationAction.bind(null, tenantId, jobId),
       }
     : null;
   // Who talks: the play buttons use the voice-pick route (the recorded sample of one catalogue voice) when it is on; the command offers the visits job (a read of the jobs list)
