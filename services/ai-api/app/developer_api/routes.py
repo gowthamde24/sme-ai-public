@@ -50,11 +50,13 @@ from app.developer_api import keys as K
 from app.developer_api.activity import ActivityRoute
 from app.developer_api.live import LiveLeadIn, number_hash, sensitive_fields
 from app.developer_api.repository import (
+    TEST_LEADS_FULL,
     LiveNoOwnNumber,
     LiveNotAvailable,
     LiveNotVerified,
     LivePromiseMissing,
     LiveSuspended,
+    TestLeadsFull,
 )
 from app.errors import ApiError, not_found
 from app.tenancy.models import Role
@@ -334,6 +336,8 @@ async def create_lead(request: Request, response: Response, runtime: RuntimeDep,
         raise _refused(401, "invalid_key", "This key is not valid (unknown, rotated or revoked).", {"WWW-Authenticate": "Bearer"}) from None
     except InvalidValueError:
         raise ApiError(422, "invalid_lead", "Some fields are not valid.", headers=MODE) from None
+    except TestLeadsFull:
+        raise ApiError(409, "sandbox_full", TEST_LEADS_FULL, headers=MODE) from None
     status = got.get("status")
     if status == "conflict":
         raise _refused(409, "idempotency_conflict", "This Idempotency-Key was used with a different body. Use a new key for a new lead.")

@@ -19,6 +19,13 @@ class LiveNotAvailable(RepositoryError):
     """DL001: the database switch is off, or the workspace's live access is not enabled."""
 
 
+class TestLeadsFull(RepositoryError):
+    """DL006: the workspace holds the most test leads it may (app.developer_sandbox_lead_limit)."""
+
+
+TEST_LEADS_FULL = "This workspace holds 5,000 test leads, the most it may. They are removed after 30 days."
+
+
 class LivePromiseMissing(RepositoryError):
     """DL002: one of the seven promises was not ticked."""
 
@@ -35,7 +42,7 @@ class LiveNoOwnNumber(RepositoryError):
     """DL005: the workspace has no calling number of its own."""
 
 
-LIVE_ERRORS = {"DL001": LiveNotAvailable, "DL002": LivePromiseMissing, "DL003": LiveNotVerified, "DL004": LiveSuspended, "DL005": LiveNoOwnNumber}
+LIVE_ERRORS = {"DL001": LiveNotAvailable, "DL002": LivePromiseMissing, "DL003": LiveNotVerified, "DL004": LiveSuspended, "DL005": LiveNoOwnNumber, "DL006": TestLeadsFull}
 
 
 class DeveloperRepository(Protocol):

@@ -26,6 +26,7 @@ from pydantic import ValidationError
 from app.developer_api import gates as G
 from app.developer_api import keys as K
 from app.developer_api.activity import ActivityRoute
+from app.developer_api.repository import TEST_LEADS_FULL, TestLeadsFull
 from app.developer_api.routes import (
     MODE,
     LeadIn,
@@ -167,7 +168,10 @@ async def create_campaign(request: Request, response: Response, runtime: Runtime
         raise ApiError(422, "no_usable_contacts", "None of the contacts could be used: each needs a valid phone number and consent. See `refused` for the reason of each.", headers=MODE,
                        extra={"refused": refused[:100]})
     campaign = {"name": data.name, "language": data.language, "job_name": data.job.name, "job_goal": data.job.goal, "contacts": usable}
-    got = await asyncio.to_thread(_service(runtime).repo.campaign_create, caller.worker, caller.key_hash, idem, K.body_sha(body), campaign)
+    try:
+        got = await asyncio.to_thread(_service(runtime).repo.campaign_create, caller.worker, caller.key_hash, idem, K.body_sha(body), campaign)
+    except TestLeadsFull:
+        raise ApiError(409, "sandbox_full", TEST_LEADS_FULL, headers=MODE) from None
     status = got.get("status")
     if status == "conflict":
         raise _refused(409, "idempotency_conflict", "This Idempotency-Key was used with a different body. Use a new key for a new campaign.")

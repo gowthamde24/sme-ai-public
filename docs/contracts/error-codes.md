@@ -12,7 +12,7 @@ Every refusal has one body: `{"error": {"code", "message", "retry_after", "reque
 - Extras are optional and differ by code. The common ones: `reason` (a closed word), `until` (a time), `fields` (the NAMES of the refused fields). Some codes carry others (the Extras column lists the keys per code). They do not repeat what the person submitted. **A client must treat every extra field as optional and ignore one it does not know.**
 - A code the web does not know yet: show `message` (the server's English sentence) or the generic "Something went wrong", plus `request_id`.
 
-## Codes (593)
+## Codes (594)
 
 | Code | Status | Area | Wait | Extras | Sentence the server sends today |
 |---|---|---|---|---|---|
@@ -489,6 +489,7 @@ Every refusal has one body: `{"error": {"code", "message", "retry_after", "reque
 | `run_limit_reached` | 429 | assistant, main | yes |  | Too many agent runs. Try again later. |
 | `run_not_running` | 409 | main |  |  | That run is not running. |
 | `samples_changed` | 409 | main |  |  | The campaign changed since you looked at the samples. Look at them again before approving. |
+| `sandbox_full` | 409 | developer_api |  |  | (the sentence varies: show `message`) |
 | `scheduler_unavailable` | 503 | scheduler |  |  | The scheduler is not available right now. |
 | `score_band_requires_unblinded_view` | 422 | leads |  |  | A score band can only be requested with blind=false. |
 | `search_cap_reached` | 429 | main | yes |  | Today's searches are used up. Try again tomorrow. |
