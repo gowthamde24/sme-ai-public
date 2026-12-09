@@ -747,6 +747,9 @@ class Settings(BaseSettings):
     spend_limit_exempt_tenants: str = ""
     # PUT /whatsapp/account (ids typed by hand): off; connecting asks Meta whose number it is
     whatsapp_manual_account: bool = False
+    # AUTO_REPLY_LISTS (9 Dec 2026): the automatic WhatsApp reply may state what the catalogue and
+    # the owner's lists hold (names, categories, availability; never a price). Off by default.
+    auto_reply_lists: bool = False
     spend_limit_plans: str = ""   # the plan ids the shorter talking day applies to; empty: all
     browser_voice_sessions_per_minute: int = 6
     # who answers the short turns: claude (the approved model, LLM_MODEL) or sarvam (105b:

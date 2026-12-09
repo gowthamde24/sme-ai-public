@@ -10,6 +10,7 @@ from dataclasses import dataclass, replace
 from datetime import UTC, date, datetime, timedelta
 from typing import Any
 
+from app.autoreply import list_facts
 from app.autoreply.booking import BookingFlow
 from app.autoreply.drafter import Drafter
 from app.autoreply.repository import AutoReplyRepository
@@ -38,8 +39,9 @@ class Result:
 
 
 class AutoReplyRunner:
-    def __init__(self, repository: AutoReplyRepository, drafter: Drafter, booking: BookingFlow | None = None, today: Callable[[], date] | None = None, employees_on: bool = False, send_on_request: SendOnRequestFlow | None = None) -> None:
+    def __init__(self, repository: AutoReplyRepository, drafter: Drafter, booking: BookingFlow | None = None, today: Callable[[], date] | None = None, employees_on: bool = False, send_on_request: SendOnRequestFlow | None = None, lists_on: bool = False) -> None:
         self._repository, self._drafter, self._employees_on = repository, drafter, employees_on
+        self._lists_on = lists_on   # AUTO_REPLY_LISTS: the catalogue and the owner's lists are facts the reply may state (names, categories, availability; never a price)
         self._send_on_request = send_on_request   # SEND_ON_REQUEST: None = never looks (the flag is off)
         self._today = today or (lambda: (datetime.now(UTC) + timedelta(hours=5, minutes=30)).date())   # India time
         # the Postgrest repository also speaks the booking calls (appointment booking); a repository without them (a test's) has no booking flow
@@ -71,6 +73,17 @@ class AutoReplyRunner:
         if not lines:
             return item
         return {**item, "facts": [*(item.get("facts") or []), *({"kind": "notes", "text": line} for line in lines)]}
+
+    def _with_lists(self, token: str, item: dict[str, Any]) -> dict[str, Any]:
+        """The catalogue and the owner's lists as facts (AUTO_REPLY_LISTS). A read that fails leaves the facts as they were; the model still never sees a price."""
+        read = getattr(self._repository, "fact_pack", None) if self._lists_on else None   # (a repository without the call, a test's, has no lists to read)
+        if read is None:
+            return item
+        try:
+            lines = list_facts.facts_from(read(token, uuid.UUID(str(item["tenant_id"]))))
+        except (KeyError, ValueError, RepositoryError):
+            return item
+        return {**item, "facts": [*(item.get("facts") or []), *lines]} if lines else item
 
     def _with_employee(self, token: str, item: dict[str, Any]) -> tuple[dict[str, Any], bool]:
         """EMPLOYEES (26 Nov 2026): (the item with the employee's words, whether somebody answers WhatsApp). WhatsApp is OPTIONAL: it is a responsibility an employee has when the owner ticks it. When no employee that is on has it, nothing is answered
@@ -106,7 +119,7 @@ class AutoReplyRunner:
             else:
                 result.answered += 1
             return
-        item = self._with_notes(token, item)
+        item = self._with_lists(token, self._with_notes(token, item))
         flow = self._send_on_request.handle(token, item, employee_may_send_media=bool((item.get("autonomy") or {}).get("may_send_media", True))) if self._send_on_request is not None else None
         if flow is not None and flow.sent:   # the photos went to the outbox as the reply (send-on-request): nothing more is drafted
             result.answered += 1
