@@ -1,3 +1,4 @@
+import sampleTitles from "@/lib/site/sample-titles.json";
 import { execFileSync } from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";
@@ -166,9 +167,11 @@ describe("the section", () => {
     }
     expect(renderToStaticMarkup(<V9SampleCalls t={siteT("en")} lang="en" samples={two()} />)).toContain("Business names and details in the samples are invented.");
   });
-  it("every line of the section is held in English in Telugu, Hindi and Kannada until a person has read it", () => {
-    const t = siteT("te");
-    for (const key of ["v9.smp.h", "v9.smp.fun", "v9.smp.label", "v9.smp.voices", "v9.smp.voices.tuned", "v9.smp.g.out", "v9.smp.type.clinic"] as const) expect(t(key), key).toBe(siteT("en")(key));
+  it("every line of the section speaks Telugu, Hindi and Kannada (released 9 Dec 2026: the owner asked for the whole site in the four languages)", () => {
+    for (const lang of ["te", "hi", "kn"] as const) {
+      const t = siteT(lang);
+      for (const key of ["v9.smp.h", "v9.smp.fun", "v9.smp.label", "v9.smp.voices", "v9.smp.voices.tuned", "v9.smp.g.out", "v9.smp.type.clinic"] as const) expect(t(key), `${lang} ${key}`).not.toBe(siteT("en")(key));
+    }
   });
 });
 
@@ -214,24 +217,43 @@ describe("the manifest's direction, business type and voices (the planner's Hear
     expect(renderToStaticMarkup(<V9SampleCalls t={siteT("en")} lang="en" samples={two()} />)).not.toContain("No samples in");
     expect(renderToStaticMarkup(<V9SampleCalls t={siteT("en")} lang="te" samples={two()} />)).not.toContain("No samples in");
   });
+  it("a card's title is in the page's language where the website has a translation of its English title; the manifest's own wins; an unknown title stays English", () => {
+    const html = (lang: "en" | "te" | "hi" | "kn", title: Record<string, string>) => renderToStaticMarkup(<V9SampleCalls t={siteT(lang)} lang={lang} samples={parseSampleManifest(manifest(entry("a", { title })), here)} />);
+    const en = "Mobile shop: phone screen replacement";
+    expect(html("en", { en })).toContain(en);
+    expect(html("te", { en })).toContain("మొబైల్ షాప్: ఫోన్ స్క్రీన్ మార్పు");
+    expect(html("hi", { en })).toContain("मोबाइल की दुकान: फ़ोन की स्क्रीन बदलना");
+    expect(html("kn", { en })).toContain("ಮೊಬೈಲ್ ಅಂಗಡಿ: ಫೋನ್ ಸ್ಕ್ರೀನ್ ಬದಲಾವಣೆ");
+    expect(html("te", { en, te: "మానిఫెస్ట్ టైటిల్" })).toContain("మానిఫెస్ట్ టైటిల్");
+    expect(html("te", { en: "A title nobody translated" })).toContain("A title nobody translated");
+  });
+  it("every translated sample title has Telugu, Hindi and Kannada in its own script", () => {
+    for (const [en, to] of Object.entries(sampleTitles as Record<string, Record<string, string>>)) {
+      expect(to.te, en).toMatch(/[\u0C00-\u0C7F]/);
+      expect(to.hi, en).toMatch(/[\u0900-\u097F]/);
+      expect(to.kn, en).toMatch(/[\u0C80-\u0CFF]/);
+    }
+  });
   it("a card whose manifest names no voices says nothing about them", () => {
     const out = renderToStaticMarkup(<V9SampleCalls t={siteT("en")} lang="en" samples={two()} />);
     expect(out).not.toContain("tuned by Stack19");
   });
-  it("the language selector: 'All languages' first with the total, then a chip for each language with its count; to start with EVERY sample is shown, the visitor's language first; a chip narrows to one language, All brings the rest back", () => {
+  it("the language selector opens on the page's own language (owner, 9 Dec 2026); 'All languages' is first with the total and shows every sample, the page's language first; a page whose language has no sample opens on All", () => {
     const samples = parseSampleManifest(manifest(typed("te-1"), typed("te-2", { direction: "outgoing" }), typed("en-1", { language: "en", title: { en: "An English call" } })), here) as unknown as SampleCall[];
+    const shown = () => [...document.querySelectorAll("[data-sample]")].map((e) => e.getAttribute("data-sample"));
     render(<SampleCallsClient samples={samples} words={WORDS} titleLang="en" pageLang="en" types={[{ id: "clinic", label: "Clinics" }]} />);
     const group = screen.getByRole("group", { name: "Language" });
     expect(within(group).getAllByRole("button").map((b) => b.textContent)).toEqual(["All languages 3", "తెలుగు 2", "English 1"]);
-    expect(within(group).getByRole("button", { name: /All languages/ })).toHaveAttribute("aria-pressed", "true");
-    // the English one first (the visitor's language), then the others; incoming before outgoing as always
-    expect([...document.querySelectorAll("[data-sample]")].map((e) => e.getAttribute("data-sample"))).toEqual(["en-1", "te-1", "te-2"]);
-    fireEvent.click(within(group).getByRole("button", { name: /తెలుగు/ }));
-    expect([...document.querySelectorAll("[data-sample]")].map((e) => e.getAttribute("data-sample"))).toEqual(["te-1", "te-2"]);
-    fireEvent.click(within(group).getByRole("button", { name: /English/ }));
-    expect([...document.querySelectorAll("[data-sample]")].map((e) => e.getAttribute("data-sample"))).toEqual(["en-1"]);
+    expect(within(group).getByRole("button", { name: /English/ })).toHaveAttribute("aria-pressed", "true");
+    expect(shown()).toEqual(["en-1"]);
     fireEvent.click(within(group).getByRole("button", { name: /All languages/ }));
-    expect(document.querySelectorAll("[data-sample]")).toHaveLength(3);
+    expect(shown()).toEqual(["en-1", "te-1", "te-2"]); // the page's language first, then the others; incoming before outgoing as always
+    fireEvent.click(within(group).getByRole("button", { name: /తెలుగు/ }));
+    expect(shown()).toEqual(["te-1", "te-2"]);
+    cleanup();
+    render(<SampleCallsClient samples={samples} words={WORDS} titleLang="en" pageLang="kn" />);
+    expect(screen.getByRole("button", { name: /All languages/ })).toHaveAttribute("aria-pressed", "true");
+    expect(shown()).toHaveLength(3);
     cleanup();
     render(<SampleCallsClient samples={samples.filter((x) => x.language === "te")} words={WORDS} titleLang="en" />);
     expect(screen.queryByRole("group", { name: "Language" })).toBeNull();

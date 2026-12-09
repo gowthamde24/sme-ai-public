@@ -58,9 +58,9 @@ describe("the cookies the code writes are the cookies the policy lists (job BH)"
       "app/setup/setup-form.tsx", // sme_lang
       "components/v2/app/setup/SetupWizard.tsx", // sme_lang (the language choice of the setup wizard, the same cookie as the language button)
       "components/v2/controls/LangSelect.tsx", // sme_lang
-      "components/v2/controls/SiteLangSelect.tsx", // sme_lang (the public site's switch, with Tamil: the same cookie, the same listing in the cookie policy)
       "components/v2/controls/ThemeButton.tsx", // sme_theme
       "components/v2/controls/ThemeChoice.tsx", // sme_theme
+      "components/v2/controls/open-in-language.ts", // sme_lang (the public site's two language pickers, with Tamil: the same cookie, the same listing in the cookie policy)
       "i18n/preferences.ts", // the serializer of the two above
       "lib/client-actions/run.ts", // sme_lang and sme_theme, when the owner asks the assistant to switch the theme or the language (the same two cookies the policy lists)
       "lib/consent/consent.ts", // the serializer of sme_consent

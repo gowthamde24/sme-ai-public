@@ -3,6 +3,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const refresh = vi.fn();
 const push = vi.fn();
+const assign = vi.fn();
+const reload = vi.fn();
+/** jsdom cannot move to another page, so the address bar is a stand-in. */
+const stubLocation = (pathname: string) => vi.stubGlobal("location", { pathname, search: "", protocol: "http:", href: `http://localhost${pathname}`, assign, reload });
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh, push }) }));
 
 import { LangSelect } from "@/components/v2/controls/LangSelect";
@@ -19,10 +23,16 @@ const system = (dark: boolean) => {
 beforeEach(() => {
   refresh.mockClear();
   push.mockClear();
+  assign.mockClear();
+  reload.mockClear();
   clearCookies();
   system(false);
+  stubLocation("/");
 });
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+});
 
 describe("LangSelect", () => {
   it("lists the four languages by their own names and starts on the server's language", () => {
@@ -51,8 +61,21 @@ describe("LangSelect", () => {
     const select = screen.getByLabelText("Language") as HTMLSelectElement;
     expect([...select.options].map((o) => o.textContent)).toEqual(["English", "తెలుగు", "हिन्दी", "ಕನ್ನಡ", "தமிழ்"]);
     fireEvent.change(select, { target: { value: "ta" } });
-    await vi.waitFor(() => expect(push).toHaveBeenCalledWith("/ta/pricing"));
+    expect(assign).toHaveBeenCalledWith("/ta/pricing");
     expect(document.cookie).toContain("sme_lang=ta");
+  });
+  it("the public site's switch loads the page again in full (the document's language and the cookie notice come from the server): the same address reloads, another one is opened", () => {
+    const hrefs = { en: "/pricing", te: "/te/pricing", hi: "/hi/pricing", kn: "/kn/pricing", ta: "/ta/pricing" } as const;
+    stubLocation("/pricing");
+    render(<SiteLangSelect lang="te" label="Language" hrefs={hrefs} />);
+    fireEvent.change(screen.getByLabelText("Language"), { target: { value: "en" } });
+    expect(reload).toHaveBeenCalledTimes(1);
+    expect(assign).not.toHaveBeenCalled();
+    cleanup();
+    render(<SiteLangSelect lang="en" label="Language" />); // the legal pages: the cookie decides
+    fireEvent.change(screen.getByLabelText("Language"), { target: { value: "hi" } });
+    expect(reload).toHaveBeenCalledTimes(2);
+    expect(push).not.toHaveBeenCalled();
   });
   it("the app's switch refuses Tamil: it is not in its list", () => {
     render(<LangSelect lang="en" label="Language" />);

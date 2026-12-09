@@ -8,9 +8,10 @@ import { ServiceWorker } from "@/components/v2/pwa/ServiceWorker";
 import { V2Root } from "@/components/v2/V2Root";
 import { legalT } from "@/i18n/legal";
 import { LANG_COOKIE, THEME_COOKIE, readLang, readTheme } from "@/i18n/preferences";
+import { readSiteLangCookie } from "@/i18n/site-lang";
 import { CONSENT_COOKIE, readConsent } from "@/lib/consent/consent";
 import { PUBLIC_URL } from "@/lib/seo/site";
-import { htmlLangFor } from "@/lib/site/html-lang";
+import { frameLangFor, htmlLangFor } from "@/lib/site/html-lang";
 import { websiteOnly } from "@/lib/site/mode";
 
 import "./globals.css";
@@ -46,14 +47,17 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
   const jar = await cookies();
   const theme = readTheme(jar.get(THEME_COOKIE)?.value);
   const lang = readLang(jar.get(LANG_COOKIE)?.value);
-  // the document language is the page's own (public pages: from the address prefix); headers() throws outside a request, so a failed read is English
-  let pageLang: ReturnType<typeof htmlLangFor> = "en";
+  const chosen = readSiteLangCookie(jar.get(LANG_COOKIE)?.value);
+  // the document language is the page's own (public pages: from the address prefix, or the cookie where the words follow it); headers() throws outside a request, so a failed read is English
+  let path: string | null = null;
   try {
-    pageLang = htmlLangFor((await headers()).get("x-sme-path"));
+    path = (await headers()).get("x-sme-path");
   } catch {
     /* outside a request */
   }
-  const t = legalT(lang); // (a Tamil visitor reads the cookie notice in English: no Tamil legal words are shipped)
+  const pageLang = htmlLangFor(path, chosen);
+  const frame = readLang(frameLangFor(path, chosen)); // the cookie notice speaks the page's language (a Tamil page: English, no Tamil legal words are shipped)
+  const t = legalT(frame);
   // the cookie notice (job BH): shown once on every page until the visitor answers; the server reads the answer from the sme_consent cookie, so it never flickers for someone who has answered
   return (
     <html lang={pageLang} data-theme={theme}>
@@ -61,7 +65,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
         {children}
         {websiteOnly() ? null : <ServiceWorker lang={lang} />}
         {/* the public website: STICKY (it takes its own room at the end, so no link or button is left under it; fixed hid the footer's links, 7 Dec 2026). The app keeps release 7's fixed bar. */}
-        <V2Root theme={theme} lang={lang} className={websiteOnly() ? "sticky bottom-0 z-[70]" : "fixed inset-x-0 bottom-0 z-[70]"}>
+        <V2Root theme={theme} lang={frame} className={websiteOnly() ? "sticky bottom-0 z-[70]" : "fixed inset-x-0 bottom-0 z-[70]"}>
           <CookieConsent initial={readConsent(jar.get(CONSENT_COOKIE)?.value)} words={Object.fromEntries(COOKIE_WORD_KEYS.map((k) => [k, t(k)]))} />
         </V2Root>
       </body>
