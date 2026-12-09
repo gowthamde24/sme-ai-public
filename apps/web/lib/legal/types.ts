@@ -1,5 +1,5 @@
 /**
- * A legal document as data: sections of paragraphs, lists and tables. English is the text that counts; the Privacy Policy and the data-deletion page also exist in Telugu, Hindi and Kannada, as machine-written drafts awaiting a native reader
+ * A legal document as data: sections of paragraphs, lists and tables. English is the text that counts; every document also exists in Telugu, Hindi and Kannada
  * (lib/legal/documents.ts). `{brand}` is replaced by the product name and the other {tokens} by the facts of lib/site/business.ts, when a document is drawn.
  */
 export type Block = { p: string } | { ul: readonly string[] } | { table: { head: readonly string[]; rows: readonly (readonly string[])[] } };
