@@ -131401,14 +131401,14 @@
   }
  },
  "dvh.act.test": {
-  "en": "Send a test",
-  "te": "టెస్ట్ పంపండి",
-  "hi": "टेस्ट भेजें",
-  "kn": "ಟೆಸ್ಟ್ ಕಳಿಸಿ",
+  "en": "Send a test event",
+  "te": "టెస్ట్ ఈవెంట్ పంపండి",
+  "hi": "टेस्ट इवेंट भेजें",
+  "kn": "ಟೆಸ್ಟ್ ಈವೆಂಟ್ ಕಳುಹಿಸಿ",
   "status": {
-   "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed"
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
   }
  },
  "dvh.act.tested": {
@@ -161068,6 +161068,721 @@
    "te": "reviewed",
    "hi": "reviewed",
    "kn": "reviewed"
+  }
+ },
+ "dvd.sub": {
+  "en": "Everything you need to use the API. The code and the technical lists are in English, the way developers read them.",
+  "te": "API వాడడానికి కావాల్సినవన్నీ ఇక్కడ ఉన్నాయి. కోడ్, టెక్నికల్ లిస్టులు ఇంగ్లీష్‌లోనే ఉంటాయి, డెవలపర్లు చదివేలా.",
+  "hi": "API इस्तेमाल करने के लिए जो कुछ चाहिए, सब यहाँ है। कोड और तकनीकी सूचियाँ अंग्रेज़ी में हैं, जैसे डेवलपर पढ़ते हैं।",
+  "kn": "API ಬಳಸಲು ಬೇಕಾದದ್ದೆಲ್ಲ ಇಲ್ಲಿದೆ. ಕೋಡ್ ಮತ್ತು ತಾಂತ್ರಿಕ ಪಟ್ಟಿಗಳು ಇಂಗ್ಲಿಷ್‌ನಲ್ಲಿವೆ, ಡೆವಲಪರ್‌ಗಳು ಓದುವಂತೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "dvd.nav": {
+  "en": "On this page",
+  "te": "ఈ పేజీలో",
+  "hi": "इस पेज पर",
+  "kn": "ಈ ಪುಟದಲ್ಲಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "dvd.dl.title": {
+  "en": "Downloads",
+  "te": "డౌన్‌లోడ్లు",
+  "hi": "डाउनलोड",
+  "kn": "ಡೌನ್‌ಲೋಡ್",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "dvd.dl.t": {
+  "en": "Two files list every route. Open them in Postman, or in any tool that reads OpenAPI.",
+  "te": "ఈ రెండు ఫైళ్లలో ప్రతి రూట్ ఉంటుంది. Postman లో లేదా OpenAPI చదివే ఏ టూల్‌లో అయినా తెరవండి.",
+  "hi": "इन दो फ़ाइलों में हर रूट की सूची है। इन्हें Postman में या OpenAPI पढ़ने वाले किसी भी टूल में खोलें।",
+  "kn": "ಈ ಎರಡು ಫೈಲ್‌ಗಳಲ್ಲಿ ಪ್ರತಿ ರೂಟ್ ಇದೆ. Postman ನಲ್ಲಿ ಅಥವಾ OpenAPI ಓದುವ ಯಾವುದೇ ಟೂಲ್‌ನಲ್ಲಿ ತೆರೆಯಿರಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "dvd.dl.openapi": {
+  "en": "OpenAPI file (JSON)",
+  "te": "OpenAPI ఫైల్ (JSON)",
+  "hi": "OpenAPI फ़ाइल (JSON)",
+  "kn": "OpenAPI ಫೈಲ್ (JSON)",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "dvd.dl.postman": {
+  "en": "Postman collection",
+  "te": "Postman కలెక్షన్",
+  "hi": "Postman कलेक्शन",
+  "kn": "Postman ಕಲೆಕ್ಷನ್",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "dvd.dl.base": {
+  "en": "In the file, set base_url to {address} and api_key to your test key. Do not share a collection that holds your key.",
+  "te": "ఫైల్‌లో base_url ని {address} కి, api_key ని మీ టెస్ట్ కీకి సెట్ చేయండి. మీ కీ ఉన్న కలెక్షన్‌ని ఎవరికీ షేర్ చేయకండి.",
+  "hi": "फ़ाइल में base_url को {address} पर और api_key को अपनी टेस्ट कुंजी पर सेट करें। जिस कलेक्शन में आपकी कुंजी हो, उसे किसी से शेयर न करें।",
+  "kn": "ಫೈಲ್‌ನಲ್ಲಿ base_url ಅನ್ನು {address} ಗೆ ಮತ್ತು api_key ಅನ್ನು ನಿಮ್ಮ ಟೆಸ್ಟ್ ಕೀಗೆ ಹೊಂದಿಸಿ. ನಿಮ್ಮ ಕೀ ಇರುವ ಕಲೆಕ್ಷನ್ ಅನ್ನು ಯಾರಿಗೂ ಶೇರ್ ಮಾಡಬೇಡಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "dvd.qs.title": {
+  "en": "Quick start",
+  "te": "త్వరిత ప్రారంభం",
+  "hi": "जल्दी शुरू करें",
+  "kn": "ಬೇಗ ಆರಂಭಿಸಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "dvd.qs.1": {
+  "en": "Make a test key on the API keys tab. It is shown once, so copy it.",
+  "te": "API కీలు ట్యాబ్‌లో టెస్ట్ కీ చేయండి. అది ఒక్కసారే కనిపిస్తుంది, కాపీ చేసుకోండి.",
+  "hi": "API कुंजियाँ टैब में टेस्ट कुंजी बनाएँ। यह एक ही बार दिखती है, इसलिए कॉपी कर लें।",
+  "kn": "API ಕೀಗಳು ಟ್ಯಾಬ್‌ನಲ್ಲಿ ಟೆಸ್ಟ್ ಕೀ ಮಾಡಿ. ಅದು ಒಮ್ಮೆ ಮಾತ್ರ ಕಾಣುತ್ತದೆ, ಕಾಪಿ ಮಾಡಿಕೊಳ್ಳಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "dvd.qs.2": {
+  "en": "Ask who you are (GET /me). If your workspace name comes back, the key works.",
+  "te": "మీరు ఎవరో అడగండి (GET /me). మీ వర్క్‌స్పేస్ పేరు తిరిగి వస్తే కీ పనిచేస్తోంది.",
+  "hi": "पूछें कि आप कौन हैं (GET /me)। आपके वर्कस्पेस का नाम लौट आए, तो कुंजी काम कर रही है।",
+  "kn": "ನೀವು ಯಾರು ಎಂದು ಕೇಳಿ (GET /me). ನಿಮ್ಮ ವರ್ಕ್‌ಸ್ಪೇಸ್ ಹೆಸರು ಹಿಂತಿರುಗಿದರೆ ಕೀ ಕೆಲಸ ಮಾಡುತ್ತಿದೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "dvd.qs.3": {
+  "en": "Add a test lead (POST /leads), then check a call to it with dry_run on. Nobody is dialled.",
+  "te": "ఒక టెస్ట్ లీడ్ జోడించండి (POST /leads), తర్వాత dry_run ఆన్ చేసి దానికి కాల్ చెక్ చేయండి. ఎవరికీ కాల్ వెళ్ళదు.",
+  "hi": "एक टेस्ट लीड जोड़ें (POST /leads), फिर dry_run चालू करके उसे कॉल की जाँच करें। किसी को डायल नहीं किया जाता।",
+  "kn": "ಒಂದು ಟೆಸ್ಟ್ ಲೀಡ್ ಸೇರಿಸಿ (POST /leads), ನಂತರ dry_run ಆನ್ ಮಾಡಿ ಅದಕ್ಕೆ ಕಾಲ್ ಪರಿಶೀಲಿಸಿ. ಯಾರಿಗೂ ಕರೆ ಹೋಗುವುದಿಲ್ಲ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "dvd.auth.title": {
+  "en": "Signing in with your key",
+  "te": "మీ కీతో సైన్ ఇన్",
+  "hi": "अपनी कुंजी से साइन इन",
+  "kn": "ನಿಮ್ಮ ಕೀಯಿಂದ ಸೈನ್ ಇನ್",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "dvd.auth.t": {
+  "en": "Send your key in the Authorization header of every request. Keep it private: never put it in a web page or an app.",
+  "te": "ప్రతి రిక్వెస్ట్‌లో Authorization హెడర్‌లో మీ కీని పంపండి. దాన్ని రహస్యంగా ఉంచండి: వెబ్ పేజీలో లేదా యాప్‌లో ఎప్పుడూ పెట్టకండి.",
+  "hi": "हर अनुरोध के Authorization हेडर में अपनी कुंजी भेजें। इसे निजी रखें: इसे कभी किसी वेब पेज या ऐप में न डालें।",
+  "kn": "ಪ್ರತಿ ರಿಕ್ವೆಸ್ಟ್‌ನ Authorization ಹೆಡರ್‌ನಲ್ಲಿ ನಿಮ್ಮ ಕೀ ಕಳುಹಿಸಿ. ಅದನ್ನು ಖಾಸಗಿಯಾಗಿ ಇರಿಸಿ: ವೆಬ್ ಪುಟದಲ್ಲಿ ಅಥವಾ ಆ್ಯಪ್‌ನಲ್ಲಿ ಎಂದಿಗೂ ಹಾಕಬೇಡಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "dvd.auth.idem": {
+  "en": "Add an Idempotency-Key header (1 to 100 characters, your own) to every request that writes. Send the same key with the same body again within 24 hours and you get the first answer back: nothing is made twice. The same key with a different body is refused.",
+  "te": "రాసే ప్రతి రిక్వెస్ట్‌కీ Idempotency-Key హెడర్ (1 నుంచి 100 అక్షరాలు, మీ సొంతంగా) జోడించండి. 24 గంటల్లో అదే కీని అదే బాడీతో మళ్ళీ పంపితే మొదటి జవాబే వస్తుంది, ఏదీ రెండుసార్లు తయారవదు. అదే కీని వేరే బాడీతో పంపితే తిరస్కరిస్తాం.",
+  "hi": "जो भी अनुरोध कुछ बनाता या लिखता है, उसमें Idempotency-Key हेडर (1 से 100 अक्षर, आपका अपना) जोड़ें। 24 घंटे में वही कुंजी वही बॉडी के साथ फिर भेजने पर पहला जवाब ही मिलता है: कुछ दो बार नहीं बनता। वही कुंजी अलग बॉडी के साथ भेजने पर मना कर दिया जाता है।",
+  "kn": "ಬರೆಯುವ ಪ್ರತಿ ರಿಕ್ವೆಸ್ಟ್‌ಗೂ Idempotency-Key ಹೆಡರ್ (1 ರಿಂದ 100 ಅಕ್ಷರ, ನಿಮ್ಮದೇ) ಸೇರಿಸಿ. 24 ಗಂಟೆಗಳಲ್ಲಿ ಅದೇ ಕೀಯನ್ನು ಅದೇ ಬಾಡಿಯೊಂದಿಗೆ ಮತ್ತೆ ಕಳುಹಿಸಿದರೆ ಮೊದಲ ಉತ್ತರವೇ ಬರುತ್ತದೆ: ಯಾವುದೂ ಎರಡು ಬಾರಿ ಆಗುವುದಿಲ್ಲ. ಅದೇ ಕೀಯನ್ನು ಬೇರೆ ಬಾಡಿಯೊಂದಿಗೆ ಕಳುಹಿಸಿದರೆ ನಿರಾಕರಿಸಲಾಗುತ್ತದೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "dvd.calls.title": {
+  "en": "The main requests",
+  "te": "ముఖ్యమైన రిక్వెస్ట్‌లు",
+  "hi": "मुख्य अनुरोध",
+  "kn": "ಮುಖ್ಯ ರಿಕ್ವೆಸ್ಟ್‌ಗಳು",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "dvd.calls.t": {
+  "en": "Choose a language. Each request shows what you send and what comes back. The values are examples: yours will differ.",
+  "te": "ఒక భాష ఎంచుకోండి. ప్రతి రిక్వెస్ట్‌లో మీరు ఏం పంపాలో, ఏం తిరిగి వస్తుందో కనిపిస్తుంది. విలువలు ఉదాహరణలు మాత్రమే: మీకు వేరుగా ఉంటాయి.",
+  "hi": "एक भाषा चुनें। हर अनुरोध में दिखता है कि आप क्या भेजते हैं और क्या वापस आता है। मान उदाहरण हैं: आपके अलग होंगे।",
+  "kn": "ಒಂದು ಭಾಷೆ ಆರಿಸಿ. ಪ್ರತಿ ರಿಕ್ವೆಸ್ಟ್‌ನಲ್ಲಿ ನೀವು ಏನು ಕಳುಹಿಸುತ್ತೀರಿ, ಏನು ಹಿಂತಿರುಗುತ್ತದೆ ಎಂದು ಕಾಣುತ್ತದೆ. ಮೌಲ್ಯಗಳು ಉದಾಹರಣೆಗಳು: ನಿಮ್ಮದು ಬೇರೆ ಇರುತ್ತದೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "dvd.lang": {
+  "en": "Language",
+  "te": "భాష",
+  "hi": "भाषा",
+  "kn": "ಭಾಷೆ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "dvd.send": {
+  "en": "You send",
+  "te": "మీరు పంపేది",
+  "hi": "आप भेजते हैं",
+  "kn": "ನೀವು ಕಳುಹಿಸುವುದು",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "dvd.get": {
+  "en": "You get back",
+  "te": "తిరిగి వచ్చేది",
+  "hi": "वापस आता है",
+  "kn": "ಹಿಂತಿರುಗುವುದು",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "dvd.routes.title": {
+  "en": "Every route",
+  "te": "అన్ని రూట్లు",
+  "hi": "सभी रूट",
+  "kn": "ಎಲ್ಲಾ ರೂಟ್‌ಗಳು",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "dvd.routes.t": {
+  "en": "All routes start with {address}. A key can use only the routes its scopes allow.",
+  "te": "అన్ని రూట్లు {address} తో మొదలవుతాయి. ప్రతి కీ తన అనుమతులు ఇచ్చిన రూట్లనే వాడగలదు.",
+  "hi": "सभी रूट {address} से शुरू होते हैं। हर कुंजी सिर्फ़ वही रूट इस्तेमाल कर सकती है जिनकी उसे अनुमति है।",
+  "kn": "ಎಲ್ಲಾ ರೂಟ್‌ಗಳು {address} ನಿಂದ ಆರಂಭವಾಗುತ್ತವೆ. ಪ್ರತಿ ಕೀ ತನಗೆ ಅನುಮತಿ ಇರುವ ರೂಟ್‌ಗಳನ್ನೇ ಬಳಸಬಹುದು.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "dvd.col.route": {
+  "en": "Route",
+  "te": "రూట్",
+  "hi": "रूट",
+  "kn": "ರೂಟ್",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "dvd.col.scope": {
+  "en": "Needs",
+  "te": "కావాల్సిన అనుమతి",
+  "hi": "ज़रूरी अनुमति",
+  "kn": "ಬೇಕಾದ ಅನುಮತಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "dvd.col.what": {
+  "en": "What it does",
+  "te": "ఏం చేస్తుంది",
+  "hi": "क्या करता है",
+  "kn": "ಏನು ಮಾಡುತ್ತದೆ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "dvd.hooks.title": {
+  "en": "Webhook events and signatures",
+  "te": "వెబ్‌హుక్ ఈవెంట్లు, సిగ్నేచర్",
+  "hi": "वेबहुक इवेंट और सिग्नेचर",
+  "kn": "ವೆಬ್‌ಹುಕ್ ಈವೆಂಟ್‌ಗಳು, ಸಿಗ್ನೇಚರ್",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "dvd.hooks.t": {
+  "en": "Add an address on the Webhooks tab. We send each event to it as signed JSON. Check the signature before you trust an event, and skip an event id you have already handled: the same id can arrive twice.",
+  "te": "వెబ్‌హుక్స్ ట్యాబ్‌లో ఒక అడ్రస్ జోడించండి. ప్రతి ఈవెంట్‌ని సంతకం చేసిన JSON గా అక్కడికి పంపుతాం. ఈవెంట్‌ని నమ్మే ముందు సిగ్నేచర్ చెక్ చేయండి. ఇప్పటికే చూసిన ఈవెంట్ id వస్తే వదిలేయండి: ఒకే id రెండుసార్లు రావచ్చు.",
+  "hi": "वेबहुक टैब में एक पता जोड़ें। हम हर इवेंट को साइन किए हुए JSON के रूप में वहाँ भेजते हैं। किसी इवेंट पर भरोसा करने से पहले सिग्नेचर जाँचें, और जो इवेंट id आप पहले संभाल चुके हैं उसे छोड़ दें: एक ही id दो बार आ सकती है।",
+  "kn": "ವೆಬ್‌ಹುಕ್ಸ್ ಟ್ಯಾಬ್‌ನಲ್ಲಿ ಒಂದು ವಿಳಾಸ ಸೇರಿಸಿ. ಪ್ರತಿ ಈವೆಂಟ್ ಅನ್ನು ಸಹಿ ಮಾಡಿದ JSON ಆಗಿ ಅಲ್ಲಿಗೆ ಕಳುಹಿಸುತ್ತೇವೆ. ಈವೆಂಟ್ ಅನ್ನು ನಂಬುವ ಮೊದಲು ಸಿಗ್ನೇಚರ್ ಪರಿಶೀಲಿಸಿ, ಈಗಾಗಲೇ ನಿಭಾಯಿಸಿದ ಈವೆಂಟ್ id ಬಂದರೆ ಬಿಟ್ಟುಬಿಡಿ: ಒಂದೇ id ಎರಡು ಬಾರಿ ಬರಬಹುದು.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "dvd.hooks.events": {
+  "en": "Events",
+  "te": "ఈవెంట్లు",
+  "hi": "इवेंट",
+  "kn": "ಈವೆಂಟ್‌ಗಳು",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "dvd.hooks.req": {
+  "en": "What your address receives (a POST)",
+  "te": "మీ అడ్రస్‌కి వచ్చేది (ఒక POST)",
+  "hi": "आपके पते पर क्या आता है (एक POST)",
+  "kn": "ನಿಮ್ಮ ವಿಳಾಸಕ್ಕೆ ಬರುವುದು (ಒಂದು POST)",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "dvd.hooks.sample": {
+  "en": "Example events",
+  "te": "ఉదాహరణ ఈవెంట్లు",
+  "hi": "उदाहरण इवेंट",
+  "kn": "ಉದಾಹರಣೆ ಈವೆಂಟ್‌ಗಳು",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "dvd.hooks.phone": {
+  "en": "The phone number is left out unless you switch on \"Send the phone number\" for that address. The call transcript is sent only if the Owner turns it on.",
+  "te": "ఆ అడ్రస్‌కి \"ఫోన్ నంబర్ పంపండి\" ఆన్ చేస్తేనే ఫోన్ నంబర్ వస్తుంది. కాల్ ట్రాన్స్‌క్రిప్ట్ ఓనర్ ఆన్ చేస్తేనే వెళ్తుంది.",
+  "hi": "उस पते के लिए \"फ़ोन नंबर भेजें\" चालू करने पर ही फ़ोन नंबर आता है। कॉल का ट्रांसक्रिप्ट तभी जाता है जब ओनर उसे चालू करे।",
+  "kn": "ಆ ವಿಳಾಸಕ್ಕೆ \"ಫೋನ್ ನಂಬರ್ ಕಳುಹಿಸಿ\" ಆನ್ ಮಾಡಿದರೆ ಮಾತ್ರ ಫೋನ್ ನಂಬರ್ ಬರುತ್ತದೆ. ಕಾಲ್ ಟ್ರಾನ್ಸ್‌ಕ್ರಿಪ್ಟ್ ಓನರ್ ಆನ್ ಮಾಡಿದರೆ ಮಾತ್ರ ಹೋಗುತ್ತದೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "dvd.hooks.verify": {
+  "en": "Check the signature",
+  "te": "సిగ్నేచర్ చెక్ చేయండి",
+  "hi": "सिग्नेचर जाँचें",
+  "kn": "ಸಿಗ್ನೇಚರ್ ಪರಿಶೀಲಿಸಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "dvd.hooks.verify.t": {
+  "en": "The signature is an HMAC-SHA256 of the time, a dot and the exact body, using your whsec_ secret as the key. Compare it in constant time, and refuse a time more than 5 minutes off. Use the body exactly as it arrived.",
+  "te": "సిగ్నేచర్ అంటే HMAC-SHA256: సమయం, ఒక చుక్క, వచ్చిన బాడీ ఉన్నది ఉన్నట్టు, వీటిపై మీ whsec_ సీక్రెట్‌ని కీగా వాడి తీస్తారు. పోల్చడం ఎప్పుడూ ఒకే సమయం పట్టేలా చేయండి (constant time), సమయం 5 నిమిషాలకంటే ఎక్కువ తేడా ఉంటే తిరస్కరించండి. బాడీని వచ్చినట్టే వాడండి.",
+  "hi": "सिग्नेचर एक HMAC-SHA256 है: समय, एक बिंदु और बॉडी जैसी आई वैसी ही, इन पर आपके whsec_ सीक्रेट को कुंजी बनाकर निकाला जाता है। तुलना हर बार बराबर समय लेने वाले तरीके से करें (constant time), और 5 मिनट से ज़्यादा पुराने समय को मना कर दें। बॉडी को ठीक वैसे ही लें जैसी आई।",
+  "kn": "ಸಿಗ್ನೇಚರ್ ಒಂದು HMAC-SHA256: ಸಮಯ, ಒಂದು ಚುಕ್ಕೆ ಮತ್ತು ಬಂದ ಬಾಡಿ ಇದ್ದಂತೆಯೇ, ಇವುಗಳ ಮೇಲೆ ನಿಮ್ಮ whsec_ ಸೀಕ್ರೆಟ್ ಅನ್ನು ಕೀಯಾಗಿ ಬಳಸಿ ತೆಗೆಯಲಾಗುತ್ತದೆ. ಹೋಲಿಕೆ ಯಾವಾಗಲೂ ಒಂದೇ ಸಮಯ ತೆಗೆದುಕೊಳ್ಳುವಂತೆ ಮಾಡಿ (constant time), 5 ನಿಮಿಷಕ್ಕಿಂತ ಹೆಚ್ಚು ವ್ಯತ್ಯಾಸವಿರುವ ಸಮಯವನ್ನು ನಿರಾಕರಿಸಿ. ಬಾಡಿಯನ್ನು ಬಂದಂತೆಯೇ ಬಳಸಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "dvd.hooks.retry": {
+  "en": "A send counts as delivered when your address answers with any 2xx. Anything else, or no answer in 10 seconds, is tried again after 1 minute, 5 minutes, 30 minutes, 2 hours and 6 hours. After the sixth failure it is marked as gave up, and you can replay it from the delivery log. A test event is tried once.",
+  "te": "మీ అడ్రస్ ఏదైనా 2xx తో జవాబిస్తే డెలివరీ అయినట్టే. వేరే ఏదైనా వస్తే, లేదా 10 సెకన్లలో జవాబు రాకపోతే, 1 నిమిషం, 5 నిమిషాలు, 30 నిమిషాలు, 2 గంటలు, 6 గంటల తర్వాత మళ్ళీ ప్రయత్నిస్తాం. ఆరో వైఫల్యం తర్వాత \"ఆపేశాం\" అని గుర్తు పడుతుంది; డెలివరీ లాగ్ నుంచి మళ్ళీ పంపవచ్చు. టెస్ట్ ఈవెంట్‌ని ఒక్కసారే ప్రయత్నిస్తాం.",
+  "hi": "आपका पता किसी भी 2xx से जवाब दे, तो भेजना सफल माना जाता है। कुछ और आए, या 10 सेकंड में जवाब न मिले, तो 1 मिनट, 5 मिनट, 30 मिनट, 2 घंटे और 6 घंटे बाद फिर कोशिश होती है। छठी बार भी न हो पाए तो उसे \"छोड़ दिया\" दिखाया जाता है, और आप उसे डिलीवरी लॉग से दोबारा भेज सकते हैं। टेस्ट इवेंट सिर्फ़ एक बार भेजा जाता है।",
+  "kn": "ನಿಮ್ಮ ವಿಳಾಸ ಯಾವುದೇ 2xx ನೊಂದಿಗೆ ಉತ್ತರಿಸಿದರೆ ಕಳುಹಿಸುವಿಕೆ ಯಶಸ್ವಿ. ಬೇರೇನಾದರೂ ಬಂದರೆ ಅಥವಾ 10 ಸೆಕೆಂಡಿನಲ್ಲಿ ಉತ್ತರ ಬರದಿದ್ದರೆ, 1 ನಿಮಿಷ, 5 ನಿಮಿಷ, 30 ನಿಮಿಷ, 2 ಗಂಟೆ ಮತ್ತು 6 ಗಂಟೆಯ ನಂತರ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸುತ್ತೇವೆ. ಆರನೇ ವಿಫಲತೆಯ ನಂತರ \"ನಿಲ್ಲಿಸಿದೆವು\" ಎಂದು ಗುರುತಾಗುತ್ತದೆ, ಡೆಲಿವರಿ ಲಾಗ್‌ನಿಂದ ಮತ್ತೆ ಕಳುಹಿಸಬಹುದು. ಟೆಸ್ಟ್ ಈವೆಂಟ್ ಅನ್ನು ಒಮ್ಮೆ ಮಾತ್ರ ಪ್ರಯತ್ನಿಸುತ್ತೇವೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "dvd.err.title": {
+  "en": "Errors",
+  "te": "ఎర్రర్లు",
+  "hi": "एरर",
+  "kn": "ದೋಷಗಳು",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "dvd.err.t": {
+  "en": "Every refusal has the same shape. Act on the code: the message words can change.",
+  "te": "ప్రతి తిరస్కరణకీ ఒకే రూపం ఉంటుంది. కోడ్‌ని బట్టి నడుచుకోండి: మెసేజ్ మాటలు మారవచ్చు.",
+  "hi": "हर इनकार का रूप एक ही होता है। कोड के हिसाब से चलें: मैसेज के शब्द बदल सकते हैं।",
+  "kn": "ಪ್ರತಿ ನಿರಾಕರಣೆಗೂ ಒಂದೇ ರೂಪ. ಕೋಡ್ ಪ್ರಕಾರ ನಡೆಯಿರಿ: ಮೆಸೇಜ್ ಪದಗಳು ಬದಲಾಗಬಹುದು.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "dvd.col.code": {
+  "en": "Code",
+  "te": "కోడ్",
+  "hi": "कोड",
+  "kn": "ಕೋಡ್",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "dvd.col.status": {
+  "en": "Status",
+  "te": "స్టేటస్",
+  "hi": "स्टेटस",
+  "kn": "ಸ್ಟೇಟಸ್",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "dvd.col.means": {
+  "en": "What to do",
+  "te": "ఏం చేయాలి",
+  "hi": "क्या करें",
+  "kn": "ಏನು ಮಾಡಬೇಕು",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "dvd.lim.title": {
+  "en": "Limits",
+  "te": "పరిమితులు",
+  "hi": "सीमाएँ",
+  "kn": "ಮಿತಿಗಳು",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "dvd.lim.t": {
+  "en": "Limits for each key: 60 requests a minute, 10 calls a minute, 5 campaigns a minute. Your workspace can have 10 calls open at once. The API activity tab shows your use.",
+  "te": "ప్రతి కీకి పరిమితులు: నిమిషానికి 60 రిక్వెస్ట్‌లు, నిమిషానికి 10 కాల్స్, నిమిషానికి 5 క్యాంపెయిన్లు. మీ వర్క్‌స్పేస్‌లో ఒకేసారి 10 కాల్స్ తెరిచి ఉండవచ్చు. మీరు ఎంత వాడారో API యాక్టివిటీ ట్యాబ్‌లో కనిపిస్తుంది.",
+  "hi": "हर कुंजी की सीमाएँ: एक मिनट में 60 अनुरोध, 10 कॉल और 5 कैंपेन। आपके वर्कस्पेस में एक साथ 10 कॉल खुली रह सकती हैं। आपका इस्तेमाल API गतिविधि टैब में दिखता है।",
+  "kn": "ಪ್ರತಿ ಕೀಯ ಮಿತಿ: ನಿಮಿಷಕ್ಕೆ 60 ರಿಕ್ವೆಸ್ಟ್, 10 ಕಾಲ್, 5 ಕ್ಯಾಂಪೇನ್. ನಿಮ್ಮ ವರ್ಕ್‌ಸ್ಪೇಸ್‌ನಲ್ಲಿ ಒಂದೇ ಸಮಯಕ್ಕೆ 10 ಕಾಲ್ ತೆರೆದಿರಬಹುದು. ನಿಮ್ಮ ಬಳಕೆ API ಚಟುವಟಿಕೆ ಟ್ಯಾಬ್‌ನಲ್ಲಿ ಕಾಣುತ್ತದೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "dvd.lim.429": {
+  "en": "Over a limit you get 429 with a Retry-After header (in seconds). Wait that long, then try again. Every answer carries X-RateLimit-Limit and X-RateLimit-Remaining.",
+  "te": "పరిమితి దాటితే 429 వస్తుంది, Retry-After హెడర్‌తో (సెకన్లలో). అంత సేపు ఆగి, మళ్ళీ ప్రయత్నించండి. ప్రతి జవాబులో X-RateLimit-Limit, X-RateLimit-Remaining ఉంటాయి.",
+  "hi": "सीमा पार करने पर 429 मिलता है, Retry-After हेडर के साथ (सेकंड में)। उतनी देर रुकें, फिर कोशिश करें। हर जवाब में X-RateLimit-Limit और X-RateLimit-Remaining होते हैं।",
+  "kn": "ಮಿತಿ ಮೀರಿದರೆ 429 ಬರುತ್ತದೆ, Retry-After ಹೆಡರ್‌ನೊಂದಿಗೆ (ಸೆಕೆಂಡ್‌ಗಳಲ್ಲಿ). ಅಷ್ಟು ಹೊತ್ತು ಕಾದು ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ. ಪ್ರತಿ ಉತ್ತರದಲ್ಲಿ X-RateLimit-Limit ಮತ್ತು X-RateLimit-Remaining ಇರುತ್ತವೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "dvd.mode.title": {
+  "en": "Test keys and live keys",
+  "te": "టెస్ట్ కీలు, లైవ్ కీలు",
+  "hi": "टेस्ट कुंजी और लाइव कुंजी",
+  "kn": "ಟೆಸ್ಟ್ ಕೀಗಳು, ಲೈವ್ ಕೀಗಳು",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "dvd.mode.test": {
+  "en": "A test key starts with sk_test_. Use it to try everything. Leads go to a separate test list, calls are made up, nobody is called or messaged, and nothing costs money. Every answer says Stack19-Mode: test.",
+  "te": "టెస్ట్ కీ sk_test_ తో మొదలవుతుంది. ప్రతిదీ ప్రయత్నించడానికి వాడండి. లీడ్స్ ప్రత్యేక టెస్ట్ లిస్ట్‌కి వెళ్తాయి, కాల్స్ నకిలీవి, ఎవరికీ కాల్ లేదా మెసేజ్ వెళ్ళదు, ఏదీ డబ్బు ఖర్చు కాదు. ప్రతి జవాబులో Stack19-Mode: test అని ఉంటుంది.",
+  "hi": "टेस्ट कुंजी sk_test_ से शुरू होती है। हर चीज़ आज़माने के लिए इसे इस्तेमाल करें। लीड्स एक अलग टेस्ट लिस्ट में जाती हैं, कॉल नकली होती हैं, किसी को कॉल या मैसेज नहीं जाता, और कुछ भी पैसे नहीं लेता। हर जवाब में Stack19-Mode: test लिखा होता है।",
+  "kn": "ಟೆಸ್ಟ್ ಕೀ sk_test_ ನಿಂದ ಆರಂಭವಾಗುತ್ತದೆ. ಎಲ್ಲವನ್ನೂ ಪ್ರಯತ್ನಿಸಲು ಬಳಸಿ. ಲೀಡ್‌ಗಳು ಪ್ರತ್ಯೇಕ ಟೆಸ್ಟ್ ಪಟ್ಟಿಗೆ ಹೋಗುತ್ತವೆ, ಕಾಲ್‌ಗಳು ಸುಳ್ಳು, ಯಾರಿಗೂ ಕರೆ ಅಥವಾ ಮೆಸೇಜ್ ಹೋಗುವುದಿಲ್ಲ, ಯಾವುದಕ್ಕೂ ಹಣ ಖರ್ಚಾಗುವುದಿಲ್ಲ. ಪ್ರತಿ ಉತ್ತರದಲ್ಲಿ Stack19-Mode: test ಎಂದು ಇರುತ್ತದೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "dvd.mode.live": {
+  "en": "A live key starts with sk_live_ and sends real leads into your workspace. It exists only when Live access is switched on for you (API keys tab), after we check your business. A live key can add and read the leads it made. It cannot start a call, and the app's own rules (permission, do-not-disturb, calling hours) still decide who is contacted.",
+  "te": "లైవ్ కీ sk_live_ తో మొదలవుతుంది, నిజమైన లీడ్స్‌ని మీ వర్క్‌స్పేస్‌లోకి పంపుతుంది. మేం మీ బిజినెస్‌ని చెక్ చేశాక, మీకు లైవ్ యాక్సెస్ ఆన్ అయినప్పుడే (API కీలు ట్యాబ్) ఇది ఉంటుంది. లైవ్ కీ తాను చేసిన లీడ్స్‌ని జోడించగలదు, చదవగలదు. కాల్ మొదలుపెట్టలేదు; ఎవరిని సంప్రదించాలో యాప్ సొంత నియమాలే (అనుమతి, డు-నాట్-డిస్టర్బ్, కాలింగ్ గంటలు) నిర్ణయిస్తాయి.",
+  "hi": "लाइव कुंजी sk_live_ से शुरू होती है और असली लीड्स आपके वर्कस्पेस में भेजती है। यह तभी होती है जब हमारी जाँच के बाद आपके लिए लाइव एक्सेस चालू हो (API कुंजियाँ टैब)। लाइव कुंजी अपनी बनाई लीड्स जोड़ और पढ़ सकती है। वह कॉल शुरू नहीं कर सकती, और किसे संपर्क करना है यह ऐप के अपने नियम (अनुमति, डू-नॉट-डिस्टर्ब, कॉलिंग के घंटे) ही तय करते हैं।",
+  "kn": "ಲೈವ್ ಕೀ sk_live_ ನಿಂದ ಆರಂಭವಾಗಿ ನಿಜವಾದ ಲೀಡ್‌ಗಳನ್ನು ನಿಮ್ಮ ವರ್ಕ್‌ಸ್ಪೇಸ್‌ಗೆ ಕಳುಹಿಸುತ್ತದೆ. ನಾವು ನಿಮ್ಮ ವ್ಯಾಪಾರವನ್ನು ಪರಿಶೀಲಿಸಿದ ನಂತರ ನಿಮಗೆ ಲೈವ್ ಆಕ್ಸೆಸ್ ಆನ್ ಆದಾಗ ಮಾತ್ರ (API ಕೀಗಳು ಟ್ಯಾಬ್) ಇದು ಇರುತ್ತದೆ. ಲೈವ್ ಕೀ ತಾನು ಮಾಡಿದ ಲೀಡ್‌ಗಳನ್ನು ಸೇರಿಸಬಹುದು, ಓದಬಹುದು. ಕಾಲ್ ಆರಂಭಿಸಲಾಗದು, ಯಾರನ್ನು ಸಂಪರ್ಕಿಸಬೇಕು ಎಂಬುದನ್ನು ಆ್ಯಪ್‌ನ ಸ್ವಂತ ನಿಯಮಗಳೇ (ಅನುಮತಿ, ಡೋಂಟ್-ಡಿಸ್ಟರ್ಬ್, ಕಾಲಿಂಗ್ ಗಂಟೆಗಳು) ನಿರ್ಧರಿಸುತ್ತವೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "dvh.first.title": {
+  "en": "Your first request",
+  "te": "మీ మొదటి రిక్వెస్ట్",
+  "hi": "आपका पहला अनुरोध",
+  "kn": "ನಿಮ್ಮ ಮೊದಲ ರಿಕ್ವೆಸ್ಟ್",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "dvh.first.t": {
+  "en": "Run this in a terminal, with your test key in place of YOUR_KEY. Test keys never call anyone: everything is made up, and nothing is sent.",
+  "te": "YOUR_KEY స్థానంలో మీ టెస్ట్ కీ పెట్టి, దీన్ని టెర్మినల్‌లో నడపండి. టెస్ట్ కీలు ఎవరికీ కాల్ చేయవు: అంతా నకిలీ, ఏదీ పంపరు.",
+  "hi": "YOUR_KEY की जगह अपनी टेस्ट कुंजी रखकर इसे टर्मिनल में चलाएँ। टेस्ट कुंजी किसी को कॉल नहीं करती: सब नकली है, कुछ भेजा नहीं जाता।",
+  "kn": "YOUR_KEY ಬದಲು ನಿಮ್ಮ ಟೆಸ್ಟ್ ಕೀ ಹಾಕಿ ಇದನ್ನು ಟರ್ಮಿನಲ್‌ನಲ್ಲಿ ಓಡಿಸಿ. ಟೆಸ್ಟ್ ಕೀಗಳು ಯಾರಿಗೂ ಕರೆ ಮಾಡುವುದಿಲ್ಲ: ಎಲ್ಲವೂ ಸುಳ್ಳು, ಏನೂ ಕಳುಹಿಸುವುದಿಲ್ಲ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "dvh.first.keys": {
+  "en": "You have no key yet. Make a test key on the API keys tab first.",
+  "te": "మీకు ఇంకా కీ లేదు. ముందు API కీలు ట్యాబ్‌లో టెస్ట్ కీ చేయండి.",
+  "hi": "आपके पास अभी कोई कुंजी नहीं है। पहले API कुंजियाँ टैब में टेस्ट कुंजी बनाएँ।",
+  "kn": "ನಿಮ್ಮ ಬಳಿ ಇನ್ನೂ ಕೀ ಇಲ್ಲ. ಮೊದಲು API ಕೀಗಳು ಟ್ಯಾಬ್‌ನಲ್ಲಿ ಟೆಸ್ಟ್ ಕೀ ಮಾಡಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "dvh.first.after": {
+  "en": "Then look at the API activity tab: this request will be listed there.",
+  "te": "తర్వాత API యాక్టివిటీ ట్యాబ్ చూడండి: ఈ రిక్వెస్ట్ అక్కడ కనిపిస్తుంది.",
+  "hi": "फिर API गतिविधि टैब देखें: यह अनुरोध वहाँ दिखेगा।",
+  "kn": "ನಂತರ API ಚಟುವಟಿಕೆ ಟ್ಯಾಬ್ ನೋಡಿ: ಈ ರಿಕ್ವೆಸ್ಟ್ ಅಲ್ಲಿ ಕಾಣುತ್ತದೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "dvh.first.act": {
+  "en": "As soon as your program sends a request, it is listed here with its status and time. Try the one below to see the first row appear.",
+  "te": "మీ ప్రోగ్రామ్ ఒక రిక్వెస్ట్ పంపగానే, దాని స్టేటస్, సమయంతో ఇక్కడ కనిపిస్తుంది. మొదటి వరుస రావడం చూడటానికి కింది దాన్ని ప్రయత్నించండి.",
+  "hi": "आपका प्रोग्राम जैसे ही कोई अनुरोध भेजेगा, वह उसके स्टेटस और समय के साथ यहाँ दिखेगा। पहली पंक्ति आते देखने के लिए नीचे वाला आज़माएँ।",
+  "kn": "ನಿಮ್ಮ ಪ್ರೋಗ್ರಾಂ ಒಂದು ರಿಕ್ವೆಸ್ಟ್ ಕಳುಹಿಸಿದ ಕೂಡಲೇ ಅದರ ಸ್ಟೇಟಸ್ ಮತ್ತು ಸಮಯದೊಂದಿಗೆ ಇಲ್ಲಿ ಕಾಣುತ್ತದೆ. ಮೊದಲ ಸಾಲು ಬರುವುದನ್ನು ನೋಡಲು ಕೆಳಗಿನದನ್ನು ಪ್ರಯತ್ನಿಸಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "dvh.first.docs": {
+  "en": "More requests and examples: Docs and downloads",
+  "te": "మరిన్ని రిక్వెస్ట్‌లు, ఉదాహరణలు: డాక్స్, డౌన్‌లోడ్లు",
+  "hi": "और अनुरोध और उदाहरण: डॉक्स और डाउनलोड",
+  "kn": "ಇನ್ನಷ್ಟು ರಿಕ್ವೆಸ್ಟ್‌ಗಳು, ಉದಾಹರಣೆಗಳು: ಡಾಕ್ಸ್ ಮತ್ತು ಡೌನ್‌ಲೋಡ್",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "dvh.prime.title": {
+  "en": "What webhooks do",
+  "te": "వెబ్‌హుక్స్ ఏం చేస్తాయి",
+  "hi": "वेबहुक क्या करते हैं",
+  "kn": "ವೆಬ್‌ಹುಕ್ಸ್ ಏನು ಮಾಡುತ್ತವೆ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "dvh.prime.t": {
+  "en": "A webhook tells your own system the moment something happens, so it never has to keep asking. We send a small signed message to an address you choose.",
+  "te": "ఏదైనా జరిగిన వెంటనే వెబ్‌హుక్ మీ సొంత సిస్టమ్‌కి చెబుతుంది, అది మళ్ళీ మళ్ళీ అడగాల్సిన పని ఉండదు. మీరు ఎంచుకున్న అడ్రస్‌కి సంతకం చేసిన చిన్న మెసేజ్ పంపుతాం.",
+  "hi": "कुछ होते ही वेबहुक आपके अपने सिस्टम को बता देता है, उसे बार-बार पूछना नहीं पड़ता। आपके चुने पते पर हम एक छोटा साइन किया हुआ मैसेज भेजते हैं।",
+  "kn": "ಏನಾದರೂ ಆದ ಕೂಡಲೇ ವೆಬ್‌ಹುಕ್ ನಿಮ್ಮ ಸ್ವಂತ ಸಿಸ್ಟಮ್‌ಗೆ ಹೇಳುತ್ತದೆ, ಅದು ಮತ್ತೆ ಮತ್ತೆ ಕೇಳಬೇಕಾಗಿಲ್ಲ. ನೀವು ಆರಿಸಿದ ವಿಳಾಸಕ್ಕೆ ಸಹಿ ಮಾಡಿದ ಒಂದು ಚಿಕ್ಕ ಮೆಸೇಜ್ ಕಳುಹಿಸುತ್ತೇವೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "dvh.off.t": {
+  "en": "Nothing is sent to anyone until webhooks are switched on for your workspace. Here is what you will get.",
+  "te": "మీ వర్క్‌స్పేస్‌కి వెబ్‌హుక్స్ ఆన్ అయ్యే వరకు ఎవరికీ ఏదీ వెళ్ళదు. ఆన్ అయ్యాక మీకు ఏం వస్తుందో ఇది.",
+  "hi": "आपके वर्कस्पेस के लिए वेबहुक चालू होने तक किसी को कुछ नहीं भेजा जाता। चालू होने पर आपको यह मिलेगा।",
+  "kn": "ನಿಮ್ಮ ವರ್ಕ್‌ಸ್ಪೇಸ್‌ಗೆ ವೆಬ್‌ಹುಕ್ಸ್ ಆನ್ ಆಗುವವರೆಗೆ ಯಾರಿಗೂ ಏನೂ ಹೋಗುವುದಿಲ್ಲ. ಆನ್ ಆದ ಮೇಲೆ ನಿಮಗೆ ಏನು ಸಿಗುತ್ತದೆ ಎಂಬುದು ಇದು.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "dvh.prime.events": {
+  "en": "Events you can get",
+  "te": "మీకు వచ్చే ఈవెంట్లు",
+  "hi": "आपको मिलने वाले इवेंट",
+  "kn": "ನಿಮಗೆ ಬರುವ ಈವೆಂಟ್‌ಗಳು",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "dvh.prime.ev.call_completed": {
+  "en": "A call ended. You get its result and summary.",
+  "te": "ఒక కాల్ ముగిసింది. దాని ఫలితం, సారాంశం వస్తాయి.",
+  "hi": "एक कॉल खत्म हुई। उसका नतीजा और सारांश मिलता है।",
+  "kn": "ಒಂದು ಕಾಲ್ ಮುಗಿಯಿತು. ಅದರ ಫಲಿತಾಂಶ ಮತ್ತು ಸಾರಾಂಶ ಸಿಗುತ್ತದೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "dvh.prime.ev.call_missed": {
+  "en": "A call nobody answered, or an incoming call that was missed.",
+  "te": "ఎవరూ ఎత్తని కాల్, లేదా మిస్ అయిన ఇన్‌కమింగ్ కాల్.",
+  "hi": "ऐसी कॉल जिसे किसी ने नहीं उठाया, या छूटी हुई आने वाली कॉल।",
+  "kn": "ಯಾರೂ ಎತ್ತದ ಕಾಲ್, ಅಥವಾ ತಪ್ಪಿದ ಇನ್‌ಕಮಿಂಗ್ ಕಾಲ್.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "dvh.prime.ev.lead_created": {
+  "en": "A new lead arrived.",
+  "te": "కొత్త లీడ్ వచ్చింది.",
+  "hi": "एक नई लीड आई।",
+  "kn": "ಹೊಸ ಲೀಡ್ ಬಂದಿದೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "dvh.prime.ev.lead_updated": {
+  "en": "A lead's status, owner or contact changed.",
+  "te": "లీడ్ స్టేటస్, ఓనర్ లేదా కాంటాక్ట్ మారింది.",
+  "hi": "किसी लीड का स्टेटस, ओनर या कॉन्टैक्ट बदला।",
+  "kn": "ಲೀಡ್‌ನ ಸ್ಟೇಟಸ್, ಓನರ್ ಅಥವಾ ಕಾಂಟ್ಯಾಕ್ಟ್ ಬದಲಾಯಿತು.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "dvh.prime.ev.job_outcome": {
+  "en": "The result of a call or follow-up was written down or corrected.",
+  "te": "ఒక కాల్ లేదా ఫాలో-అప్ ఫలితం రాశారు లేదా సరిచేశారు.",
+  "hi": "किसी कॉल या फ़ॉलो-अप का नतीजा लिखा गया या सुधारा गया।",
+  "kn": "ಒಂದು ಕಾಲ್ ಅಥವಾ ಫಾಲೋ-ಅಪ್‌ನ ಫಲಿತಾಂಶ ಬರೆಯಲಾಯಿತು ಅಥವಾ ಸರಿಪಡಿಸಲಾಯಿತು.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "dvh.prime.ev.test_ping": {
+  "en": "A test message you send yourself, to see that your address works.",
+  "te": "మీ అడ్రస్ పనిచేస్తోందో చూడటానికి మీరే పంపే టెస్ట్ మెసేజ్.",
+  "hi": "यह देखने के लिए कि आपका पता चलता है या नहीं, आप खुद भेजा गया टेस्ट मैसेज।",
+  "kn": "ನಿಮ್ಮ ವಿಳಾಸ ಕೆಲಸ ಮಾಡುತ್ತದೆಯೇ ಎಂದು ನೋಡಲು ನೀವೇ ಕಳುಹಿಸುವ ಟೆಸ್ಟ್ ಮೆಸೇಜ್.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "dvh.prime.sample": {
+  "en": "What an event looks like",
+  "te": "ఈవెంట్ ఎలా ఉంటుంది",
+  "hi": "इवेंट कैसा दिखता है",
+  "kn": "ಈವೆಂಟ್ ಹೇಗಿರುತ್ತದೆ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "dvh.prime.sample.t": {
+  "en": "Your address receives JSON like this (a made-up lead). The phone number is left out unless you switch on \"Send the phone number\".",
+  "te": "మీ అడ్రస్‌కి ఇలాంటి JSON వస్తుంది (నకిలీ లీడ్). \"ఫోన్ నంబర్ పంపండి\" ఆన్ చేస్తేనే ఫోన్ నంబర్ వస్తుంది.",
+  "hi": "आपके पते पर ऐसा JSON आता है (एक नकली लीड)। \"फ़ोन नंबर भेजें\" चालू करने पर ही फ़ोन नंबर आता है।",
+  "kn": "ನಿಮ್ಮ ವಿಳಾಸಕ್ಕೆ ಹೀಗೆ JSON ಬರುತ್ತದೆ (ಒಂದು ಸುಳ್ಳು ಲೀಡ್). \"ಫೋನ್ ನಂಬರ್ ಕಳುಹಿಸಿ\" ಆನ್ ಮಾಡಿದರೆ ಮಾತ್ರ ಫೋನ್ ನಂಬರ್ ಬರುತ್ತದೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "dvh.prime.next": {
+  "en": "Add an address, then send a test event to it. The result shows in its delivery log.",
+  "te": "ఒక అడ్రస్ జోడించండి, తర్వాత దానికి టెస్ట్ ఈవెంట్ పంపండి. ఫలితం దాని డెలివరీ లాగ్‌లో కనిపిస్తుంది.",
+  "hi": "एक पता जोड़ें, फिर उसे टेस्ट इवेंट भेजें। नतीजा उसके डिलीवरी लॉग में दिखता है।",
+  "kn": "ಒಂದು ವಿಳಾಸ ಸೇರಿಸಿ, ನಂತರ ಅದಕ್ಕೆ ಟೆಸ್ಟ್ ಈವೆಂಟ್ ಕಳುಹಿಸಿ. ಫಲಿತಾಂಶ ಅದರ ಡೆಲಿವರಿ ಲಾಗ್‌ನಲ್ಲಿ ಕಾಣುತ್ತದೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "dvh.prime.docs": {
+  "en": "How to check the signature: Docs and downloads",
+  "te": "సిగ్నేచర్ ఎలా చెక్ చేయాలి: డాక్స్, డౌన్‌లోడ్లు",
+  "hi": "सिग्नेचर कैसे जाँचें: डॉक्स और डाउनलोड",
+  "kn": "ಸಿಗ್ನೇಚರ್ ಹೇಗೆ ಪರಿಶೀಲಿಸುವುದು: ಡಾಕ್ಸ್ ಮತ್ತು ಡೌನ್‌ಲೋಡ್",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "dvh.log.refresh": {
+  "en": "Refresh",
+  "te": "రిఫ్రెష్",
+  "hi": "रिफ्रेश",
+  "kn": "ರಿಫ್ರೆಶ್",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
   }
  }
 }
