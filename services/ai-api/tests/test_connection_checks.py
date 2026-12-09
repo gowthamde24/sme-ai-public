@@ -105,3 +105,47 @@ def test_the_contacts_ticket_is_new_too() -> None:
     assert w.call("POST", T + "/pull", "a_owner", {"ticket": str(parsed.nonce)}).status_code == 422
     assert w.call("POST", T + "/pull", "a_owner", {"ticket": ticket}).status_code == 200
     assert w.where(w.client.get(CALLBACK, params={"code": "fake-code-1", "state": state}, follow_redirects=False))["google_contacts"] == "expired"
+
+
+@pytest.mark.parametrize("host", ["other.example/@.freshsales.io", "other.example/a.freshsales.io", "other.example?x=.freshsales.io", "other.example#.freshsales.io", "other.example\\.freshsales.io", "other.example%2F.freshsales.io", "a b.freshsales.io",
+                                  "https://other.example/x.freshsales.io", "acme.freshsales.io:8443"])
+def test_an_account_address_is_a_plain_host_name_of_the_vendor(host: str) -> None:
+    from app.crm_push.adapters.freshsales import Freshsales
+    from app.crm_push.adapters.selldo import SellDo
+
+    assert Freshsales().check({}, {"host": host}) == "config"
+    assert SellDo().check({}, {"host": host.replace("freshsales.io", "sell.do")}) == "config"
+
+
+def test_a_real_account_address_still_passes() -> None:
+    from app.crm_push.adapters.freshsales import Freshsales
+    from app.crm_push.adapters.selldo import SellDo
+
+    for host in ("acme.freshsales.io", "acme.myfreshworks.com", "https://Acme.freshsales.io/"):
+        assert Freshsales().check({}, {"host": host}) is None, host
+    assert SellDo().check({}, {"host": "app.sell.do"}) is None
+
+
+def test_an_answer_that_never_ends_is_given_up(monkeypatch: pytest.MonkeyPatch) -> None:
+    import time
+
+    import httpx
+
+    from app.crm_push import transport
+
+    class Slowly(httpx.SyncByteStream):
+        def __iter__(self) -> Any:
+            for _ in range(200):
+                time.sleep(0.02)
+                yield b"x"
+
+    def late_headers(request: httpx.Request) -> httpx.Response:
+        time.sleep(1.5)
+        return httpx.Response(200, json={})
+
+    monkeypatch.setattr(transport, "TOTAL_S", 0.3, raising=False)
+    for handler in (lambda request: httpx.Response(200, stream=Slowly()), late_headers):
+        http = transport.GuardedHttp(resolver=lambda host, port: ["93.184.216.34"], transport=httpx.MockTransport(handler))
+        began = time.monotonic()
+        answer = http.request("GET", "https://acme.freshsales.io/x")
+        assert answer.error == "timeout" and not answer.ok and time.monotonic() - began < 1.2

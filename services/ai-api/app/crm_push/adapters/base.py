@@ -5,6 +5,7 @@ puts the other side's words in its answer."""
 
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass, field
 from datetime import datetime
 from typing import Any, Literal
@@ -132,9 +133,13 @@ def default_note_mapping(contact: dict[str, str]) -> dict[str, str]:
     return {**contact, "outcome": NOTE, "summary": NOTE, "captured": NOTE, "duration": NOTE, "call_id": NOTE}
 
 
+_HOST_NAME = re.compile(r"(?=.{1,253}\Z)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}")
+
+
 def host_ok(host: str, suffixes: tuple[str, ...]) -> bool:
+    """A plain host name (no path, port or other part) under one of the vendor's domains."""
     h = host.lower().rstrip(".")
-    return any(h == s.lstrip(".") or h.endswith(s if s.startswith(".") else "." + s) for s in suffixes)
+    return _HOST_NAME.fullmatch(h) is not None and any(h == s.lstrip(".") or h.endswith(s if s.startswith(".") else "." + s) for s in suffixes)
 
 
 def dig(value: Any, *path: str | int) -> Any:
