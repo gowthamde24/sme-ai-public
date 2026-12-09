@@ -52,6 +52,8 @@ export type JobDetail = {
   who: JobWho | null;
   /** The shop's OWN WhatsApp message this job sends instead of its default approved one (`JobDetail.message {id, title {en, te?}}`, contract 1.1 part 1, A8); null = the job uses its default. */
   message: JobMessage | null;
+  /** The job's own questions and rule (C1's qualification.md); absent or null = the job has none, the API is without it, or the flag is off: no card. */
+  qualification?: import("@/lib/qualification/types").Qualification | null;
   /** The parts of the page the web could not read from the API's answer (left out, each said in plain words on the page): `says`, `settings`, `results`, `faqs`, `cost`, `findsOut`, `failure`, ... Empty = everything was read. */
   unavailable: readonly string[];
 };
