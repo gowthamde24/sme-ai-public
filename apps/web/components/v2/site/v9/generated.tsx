@@ -67,7 +67,7 @@ export function V9Hdr({ t, lang, hrefs, home = "" }: { t: SiteT; lang: SiteLang;
   );
 }
 
-export function V9Hero({ t, lang }: { t: SiteT; lang: SiteLang }) {
+export function V9Hero({ t, lang, hear = null }: { t: SiteT; lang: SiteLang; /** where "Hear a call" goes (the sample calls section) when there is something to play; null = no such button */ hear?: string | null }) {
   return (
     <section className="hero" id="hero">
       <div className="wrap">
@@ -84,7 +84,12 @@ export function V9Hero({ t, lang }: { t: SiteT; lang: SiteLang }) {
             {t("v9.hero.4")}
           </p>
           <div className="hero-acts">
-            <a href="#early-access" className="btn-primary">
+            {hear ? (
+              <a href={hear} className="btn-primary" data-part="hear-a-call">
+                {t("v9.v2.hear")}
+              </a>
+            ) : null}
+            <a href="#early-access" className={hear ? "v2-btn-quiet" : "btn-primary"}>
               {t("v9.hero.5")}
             </a>
           </div>
