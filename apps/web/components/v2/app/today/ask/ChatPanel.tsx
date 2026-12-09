@@ -290,7 +290,7 @@ export function ChatPanel({ session, chips, voice, onClose, voiceOptions, varian
             <ul data-chat="chips" className={`flex flex-wrap gap-2 ${bar ? "min-w-0" : ""}`}>
               {chips.map((chip) => (
                 <li key={chip}>
-                  <button type="button" data-write onClick={() => void s.ask(chip, chat.pill)} className={`inline-flex ${bar ? "min-h-9 px-3" : "min-h-10 px-3.5"} items-center rounded-md border border-edge bg-surface text-sm font-semibold text-ink hover:bg-surface-2`}>
+                  <button type="button" data-write onClick={() => void s.ask(chip, chat.pill)} className={`inline-flex ${bar ? "min-h-9 px-3" : "min-h-11 px-3.5"} items-center rounded-md border border-edge bg-surface text-sm font-semibold text-ink hover:bg-surface-2`}>
                     {chip}
                   </button>
                 </li>
@@ -364,11 +364,11 @@ export function ChatPanel({ session, chips, voice, onClose, voiceOptions, varian
           {/* "Add a file" first when the assistant does the work (owner, 5 Nov), then New conversation and Earlier conversations */}
           {work.menuItem(() => setPlusOpen(false))}
           {work.cameraItem(() => setPlusOpen(false))}
-          <button type="button" role="menuitem" data-chat="new" onClick={() => { setPlusOpen(false); talk.stop(); s.newChat(); setView("chat"); }} className="flex min-h-10 items-center gap-2 rounded-lg px-3 text-left text-sm font-semibold hover:bg-surface-2">
+          <button type="button" role="menuitem" data-chat="new" onClick={() => { setPlusOpen(false); talk.stop(); s.newChat(); setView("chat"); }} className="flex min-h-11 items-center gap-2 rounded-lg px-3 text-left text-sm font-semibold hover:bg-surface-2">
             <Plus className="size-4" aria-hidden="true" />
             {c("bv.chat.new")}
           </button>
-          <button type="button" role="menuitem" data-chat="history" onClick={() => { setPlusOpen(false); void showHistory(); }} className="flex min-h-10 items-center gap-2 rounded-lg px-3 text-left text-sm font-semibold hover:bg-surface-2">
+          <button type="button" role="menuitem" data-chat="history" onClick={() => { setPlusOpen(false); void showHistory(); }} className="flex min-h-11 items-center gap-2 rounded-lg px-3 text-left text-sm font-semibold hover:bg-surface-2">
             <History className="size-4" aria-hidden="true" />
             {c("bv.chat.history")}
           </button>
@@ -445,7 +445,7 @@ export function ChatPanel({ session, chips, voice, onClose, voiceOptions, varian
   );
   const historyEl = (
           <div className={`overflow-y-auto px-3 py-3 ${bar ? `order-3 max-h-[50vh] rounded-b-xl border border-t-0 border-line bg-surface ${minimised ? "hidden" : ""}` : "min-h-0 flex-1"}`} data-chat="history-list">
-            <button type="button" data-chat="history-back" onClick={() => setView("chat")} className="mb-3 inline-flex min-h-10 items-center text-sm font-semibold text-brand-text underline underline-offset-2">
+            <button type="button" data-chat="history-back" onClick={() => setView("chat")} className="mb-3 inline-flex min-h-11 items-center text-sm font-semibold text-brand-text underline underline-offset-2">
               {c("bv.chat.history.back")}
             </button>
             {items === null ? <p role="status" className="text-sm text-muted">{c("bv.chat.working")}</p> : null}
@@ -477,7 +477,7 @@ export function ChatPanel({ session, chips, voice, onClose, voiceOptions, varian
             </div>
           ) : null}
           {s.resumable && s.earlier.length === 0 && s.phase === "idle" ? (
-            <button type="button" data-chat="continue" onClick={() => { talk.stop(); s.newChat(s.resumable!.id, s.resumable!.thread); }} className="mb-3 inline-flex min-h-10 max-w-full items-center truncate rounded-md border border-line bg-surface px-3 text-sm font-semibold text-brand-text">
+            <button type="button" data-chat="continue" onClick={() => { talk.stop(); s.newChat(s.resumable!.id, s.resumable!.thread); }} className="mb-3 inline-flex min-h-11 max-w-full items-center truncate rounded-md border border-line bg-surface px-3 text-sm font-semibold text-brand-text">
               {makeT(voice.words)("bv.chat.state.continue" as "bv.chat.new", { title: s.resumable.title })}
             </button>
           ) : null}
@@ -526,13 +526,13 @@ export function ChatPanel({ session, chips, voice, onClose, voiceOptions, varian
           {talk.voice?.name ? ` · ${talk.voice.name}` : ""}
         </span>
       </h2>
-      <button type="button" data-chat="history" onClick={() => void showHistory()} aria-label={c("bv.chat.history")} title={c("bv.chat.history")} className="inline-flex min-h-10 min-w-10 items-center justify-center rounded-md hover:bg-surface-2">
+      <button type="button" data-chat="history" onClick={() => void showHistory()} aria-label={c("bv.chat.history")} title={c("bv.chat.history")} className="inline-flex min-h-11 min-w-10 items-center justify-center rounded-md hover:bg-surface-2">
         <History className="size-5" aria-hidden="true" />
       </button>
-      <button type="button" data-chat="new" onClick={() => { talk.stop(); s.newChat(); setView("chat"); }} aria-label={c("bv.chat.new")} title={c("bv.chat.new")} className="inline-flex min-h-10 min-w-10 items-center justify-center rounded-md hover:bg-surface-2">
+      <button type="button" data-chat="new" onClick={() => { talk.stop(); s.newChat(); setView("chat"); }} aria-label={c("bv.chat.new")} title={c("bv.chat.new")} className="inline-flex min-h-11 min-w-10 items-center justify-center rounded-md hover:bg-surface-2">
         <Plus className="size-5" aria-hidden="true" />
       </button>
-      <button type="button" data-chat="minimise" aria-expanded={!minimised} onClick={() => setMinAt(minimised ? null : version)} className="inline-flex min-h-10 items-center gap-1 rounded-md px-3 text-sm font-semibold text-muted hover:bg-surface-2 hover:text-ink">
+      <button type="button" data-chat="minimise" aria-expanded={!minimised} onClick={() => setMinAt(minimised ? null : version)} className="inline-flex min-h-11 items-center gap-1 rounded-md px-3 text-sm font-semibold text-muted hover:bg-surface-2 hover:text-ink">
         {minimised ? <ChevronDown className="size-4" aria-hidden="true" /> : <ChevronUp className="size-4" aria-hidden="true" />}
         {minimised ? c("bv.bar.show") : c("bv.bar.minimise")}
       </button>

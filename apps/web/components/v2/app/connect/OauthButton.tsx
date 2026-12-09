@@ -38,7 +38,7 @@ export function OauthButton({ tool, label, again, variant: offered, words, start
   const free = !busy || (signIn.phase.kind !== "waiting" && signIn.phase.kind !== "idle");
   return (
     <div className="flex shrink-0 flex-col items-end gap-1.5" data-part="oauth-button">
-      <button type="button" disabled={(busy && !free) || waiting} onClick={() => void go()} className={`${again ? btnMain : btnQuiet} !min-h-10 whitespace-nowrap px-3.5 text-sm font-bold`} aria-label={`${t("cx.act.connect")}: ${label}`}>
+      <button type="button" disabled={(busy && !free) || waiting} onClick={() => void go()} className={`${again ? btnMain : btnQuiet} !min-h-11 whitespace-nowrap px-3.5 text-sm font-bold`} aria-label={`${t("cx.act.connect")}: ${label}`}>
         {t("cx.act.connect")}
       </button>
       {variant && !again ? (
