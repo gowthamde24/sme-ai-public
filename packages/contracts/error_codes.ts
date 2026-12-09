@@ -34,6 +34,7 @@ export const API_ERROR_CODES = [
   "audio_unsupported",
   "auth_not_configured",
   "auto_reply_unavailable",
+  "away_reply_unavailable",
   "bad_cursor",
   "bad_request",
   "being_sent",

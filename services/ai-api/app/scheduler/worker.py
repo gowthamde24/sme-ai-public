@@ -23,6 +23,8 @@ from app.ai_team.repository import PostgrestAiTeamRepository
 from app.ai_team.standup_runner import StandupRunner
 from app.autoreply.runner import AutoReplyRunner
 from app.autoreply.wiring import build_auto_reply
+from app.awayreply.repository import PostgrestAwayReplyRepository
+from app.awayreply.runner import AwayReplyRunner
 from app.billing.alerts import FakeOwnerWhatsApp, UsageAlerts
 from app.billing.call_charge import CallCharger
 from app.billing.mail import (
@@ -135,6 +137,7 @@ class Worker:
         kyc_refresh: Callable[[str], int] | None = None,
         google_alerts: GoogleCapAlerts | None = None,
         auto_reply: AutoReplyRunner | None = None,
+        away_reply: AwayReplyRunner | None = None,
         lead_reader: LeadReadRunner | None = None,
         places_expiry: PlacesExpiry | None = None,
         plan_expiry: PlacesExpiry | None = None,
@@ -194,6 +197,8 @@ class Worker:
         self._google_alerts = google_alerts
         # job DY: the assistant's automatic answers to customers' WhatsApp messages (workspaces whose Owner switched it on); runs BEFORE the dispatch so an answer goes in the same tick
         self._auto_reply = auto_reply
+        # the "assistant is away" reply (migration 20261231997901): for a workspace whose Owner switched it on, a saved text to a customer nothing will answer by itself; after the automatic reply, before the dispatch
+        self._away_reply = away_reply
         # owner decision 31 Oct 2026: the AI lead reader fills the profile of a new WhatsApp lead (and of one whose key fields are still empty), low confidence; the database decides who may be read
         self._lead_reader = lead_reader
         # Lead Finder (ADR 0119): Google Maps fields other than place_id are kept at most 30 days
@@ -234,6 +239,7 @@ class Worker:
         try:
             token = self._session.token()
             self._auto_reply_pass(token)
+            self._away_reply_pass(token)
             self._lead_reader_pass(token)
             result = run_tick(
                 self._repository,
@@ -410,6 +416,16 @@ class Worker:
             raise
         except Exception as exc:   # a failed pass never fails the tick: the dispatch of what is already queued must still happen
             logger.error("auto-reply pass crashed: %s", exc.__class__.__name__)
+
+    def _away_reply_pass(self, token: str) -> None:
+        if self._away_reply is None:
+            return
+        try:
+            self._away_reply.run(token)
+        except TokenRejected:
+            raise
+        except Exception as exc:   # a failed pass never fails the tick
+            logger.error("away-reply pass crashed: %s", exc.__class__.__name__)
 
     def _lead_reader_pass(self, token: str) -> None:
         if self._lead_reader is None:
@@ -695,6 +711,7 @@ def build_worker(settings: Settings) -> Worker:
         outreach=build_outreach_runner(settings, config.rest_url, config.anon_key),
         phone_numbers=build_phone_numbers(settings, config.rest_url, config.anon_key, build_workspace_secrets(settings, config.rest_url, config.anon_key)),
         auto_reply=build_auto_reply(settings, config.rest_url, config.anon_key),
+        away_reply=AwayReplyRunner(PostgrestAwayReplyRepository(config.rest_url, config.anon_key)),
         lead_reader=build_lead_reader(settings, config.rest_url, config.anon_key),
         places_expiry=PlacesExpiry.over_rpc(config.rest_url, config.anon_key),
         plan_expiry=ConversationPlanExpiry.over_rpc(config.rest_url, config.anon_key),

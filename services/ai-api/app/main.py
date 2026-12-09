@@ -47,6 +47,8 @@ from app.auth.deps import Runtime
 from app.auth.jwt import TokenVerifier
 from app.autoreply.repository import PostgrestAutoReplySwitch
 from app.autoreply.routes import router as auto_reply_router
+from app.awayreply.repository import PostgrestAwayReplyRepository
+from app.awayreply.routes import router as away_reply_router
 from app.billing import errors as billing_errors
 from app.billing.mail import EmailSender, build_sender
 from app.billing.provider import BillingProvider, ClosedBilling, build_provider
@@ -781,6 +783,7 @@ def build_runtime(settings: Settings) -> Runtime | None:
         usage_overview=settings.usage_overview == "on",
         phone_inbound=phone_inbound,
         auto_reply=PostgrestAutoReplySwitch(config.rest_url, config.anon_key),
+        away_reply=PostgrestAwayReplyRepository(config.rest_url, config.anon_key),
         workspace=PostgrestWorkspaceRepository(config.rest_url, config.anon_key),
         mail_sender=_notice_sender(settings, block_check),
         receipt_email=settings.receipt_email,
@@ -2048,6 +2051,7 @@ def create_app(settings: Settings | None = None, *, runtime: Runtime | None = No
     app.include_router(voice_picker_router)
     app.include_router(browser_voice_router)
     app.include_router(auto_reply_router)
+    app.include_router(away_reply_router)
     app.include_router(voice_samples_router)
     app.include_router(voice_style_samples_router)
     app.include_router(background_samples_router)
