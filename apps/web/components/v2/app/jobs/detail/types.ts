@@ -17,6 +17,8 @@ export type JobPageActions = {
   test: (channel: TestChannel) => Promise<Reply<JobDetailTested>>;
   /** Who talks (language, tone, voice, number): only what changed. Absent = the card is not drawn as changeable. */
   setSpeaks?: (patch: SpeaksPatch) => Promise<Reply<JobPatched>>;
+  /** The job's own questions and rule (qualification.md): the whole document, null = clear it. Absent = the card is not drawn as changeable. */
+  setQualification?: (doc: import("@/lib/qualification/types").Qualification | null) => Promise<Reply<JobPatched>>;
 };
 
 /** What the page adds for the Who talks card: the workspace's `voice-pick` route, which plays the recorded sample of one voice (null = no play buttons), the other job the command offers to change, and the change of ANY job of the workspace (the same patch). */

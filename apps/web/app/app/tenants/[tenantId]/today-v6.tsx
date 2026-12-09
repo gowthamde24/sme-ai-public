@@ -2,7 +2,7 @@ import { type ReactNode } from "react";
 
 import { JobsToday } from "@/components/v2/app/jobs/JobsToday";
 import { GetStartedCard } from "@/components/v2/app/today/v6/day-one/GetStartedCard";
-import { doneCount, showChecklist, showChip, stepViews } from "@/components/v2/app/today/v6/day-one/steps";
+import { doneCount, extraStepViews, showChecklist, showChip, stepViews } from "@/components/v2/app/today/v6/day-one/steps";
 import { TALK_WORDS } from "@/lib/browser-voice/talk-words";
 import { callStatus } from "@/lib/calls/status";
 import { todayOpen } from "@/lib/screens/flag";
@@ -15,6 +15,7 @@ import { readFestivals } from "@/lib/api/job-templates";
 import { SampleChip } from "@/components/v2/app/jobs/SampleChip";
 import { readJobsToday } from "@/lib/api/jobs";
 import { festivalHint } from "@/lib/jobs/festival";
+import { readMorningSteps } from "@/lib/api/morning-steps";
 import { getProfile } from "@/lib/api/profile";
 import { businessLanguage } from "@/lib/assistant/business-language";
 import { endDemoCallAction, startDemoCallAction } from "./demo-call-actions";
@@ -123,7 +124,9 @@ export function startV6({ token, tenantId, userId = "", role, lang, shop, userNa
               ...(firstDayOpen() ? { open: true } : {}),
             }
           : null;
-      const started: ReactNode = steps && showChip({ done: count, choice, checklistShown: checklist, manages }) ? <GetStartedCard steps={steps} words={words} dismiss={dismissChipAction.bind(null, tenantId)} /> : null;
+      const showStarted = steps !== null && showChip({ done: count, choice, checklistShown: checklist, manages });
+      const extra = showStarted ? extraStepViews(await readMorningSteps(token, tenantId), base) : [];
+      const started: ReactNode = steps && showStarted ? <GetStartedCard steps={[...steps, ...extra]} words={words} dismiss={dismissChipAction.bind(null, tenantId)} /> : null;
       const mockOn = callMode === "mock";
       const calls = await callsAsked;
       return {

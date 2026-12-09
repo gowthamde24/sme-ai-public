@@ -41,7 +41,20 @@ export function stepViews(done: Readonly<Partial<Record<StepId, boolean>>>, base
   const first = STEP_IDS.find((id) => !done[id]) ?? null;
   return STEP_IDS.map((id) => ({ id, minutes: STEP_MINUTES[id], optional: OPTIONAL_STEPS.has(id), done: done[id] === true, current: id === first, href: stepHref(id, base, hasCatalogue) }));
 }
-export const doneCount = (steps: readonly StepView[]): number => steps.filter((s) => s.done).length;
+export const doneCount = (steps: readonly { done: boolean }[]): number => steps.filter((s) => s.done).length;
+
+/**
+ * Two more steps the Get started card may show (9 Dec 2026), read from the morning page's `get_started` (C1's today-morning.md): `opening_hours` is done when the shop's hours were saved (not the defaults),
+ * `handover_rules` when at least one person is set to take over. Both are optional and live only on the card: they are not among the seven of the day-one screen. A step the API does not send is not drawn.
+ */
+export const EXTRA_STEP_IDS = ["opening_hours", "handover_rules"] as const;
+export type ExtraStepId = (typeof EXTRA_STEP_IDS)[number];
+export type StartedStep = Omit<StepView, "id"> & { id: StepId | ExtraStepId };
+const EXTRA_MINUTES: Readonly<Record<ExtraStepId, number>> = { opening_hours: 1, handover_rules: 2 };
+export function extraStepViews(done: Readonly<Partial<Record<ExtraStepId, boolean>>> | null, base: string): StartedStep[] {
+  if (!done) return [];
+  return EXTRA_STEP_IDS.filter((id) => typeof done[id] === "boolean").map((id) => ({ id, minutes: EXTRA_MINUTES[id], optional: true, done: done[id] === true, current: false, href: id === "opening_hours" ? `${base}/settings?section=business` : `${base}/my-assistant?tab=rules` }));
+}
 
 /** What the person chose about the checklist, kept per workspace in a cookie: `skipped` = "Skip for now" (Today shows the "Finish setup" chip), `dismissed` = the chip was put away. Anything else is "open". */
 export type SetupChoice = "open" | "skipped" | "dismissed";

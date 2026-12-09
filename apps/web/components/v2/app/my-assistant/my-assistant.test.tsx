@@ -77,20 +77,18 @@ describe("Go live and Pause", () => {
     await waitFor(() => expect(screen.getByRole("status")).toHaveTextContent("Your assistant is paused."));
     expect(act).toHaveBeenCalledWith("pause");
   });
-  it("with something missing the button asks nothing: it explains what is missing, with the link that fixes each", () => {
+  it("with something missing the button is OFF and the reason is beside it, always in view, with the link that fixes each (owner's audit, 9 Dec: one Go live, disabled with the reason)", () => {
     const act = draw({ canGoLive: false, missing: ["phone_number"] });
     const button = screen.getByRole("button", { name: "Go live" });
-    expect(button).toHaveAttribute("aria-expanded", "false");
+    expect(button).toBeDisabled();
     fireEvent.click(button);
     expect(act).not.toHaveBeenCalled();
     const box = document.querySelector('[data-part="mya-missing"]') as HTMLElement;
-    expect(box).toHaveTextContent("Needed before it can go live");
+    expect(box).toHaveTextContent("To go live we still need a phone number.");
+    expect(button).toHaveAttribute("aria-describedby", box.id);
     expect(within(box).getByRole("link", { name: "Open Phone numbers" })).toHaveAttribute("href", `${BASE}/phone-number`);
     expect(within(box).queryByRole("link", { name: "Add your business name" })).toBeNull();
     expect(box).toHaveTextContent("Only these two are needed");
-    expect(button).toHaveAttribute("aria-expanded", "true");
-    fireEvent.click(button);
-    expect(document.querySelector('[data-part="mya-missing"]')).toBeNull();
   });
   it("when the API still says not ready, the list opens with what it says is missing", async () => {
     draw({}, vi.fn(async () => ({ ok: false as const, error: "missing" as const, missing: ["business_name" as const] })));
@@ -143,7 +141,7 @@ describe("the Go live tab", () => {
     expect(defaults.map((l) => [l.textContent, l.getAttribute("href")])).toEqual([["Voice & tone", `${BASE}/ai-team/training?section=voice`], ["Rules", `${BASE}/ai-team/training?section=rules`]]);
     expect(screen.getByText(/You can change them any time/)).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Go live" })).toBeInTheDocument();
-    expect(document.querySelector('[data-status="no_answer"]')).toHaveTextContent("Not live");
+    expect(document.querySelector('[data-status="no_answer"]')).toBeNull(); // the state is said once, by the page header's chip
     expect(screen.getByText(/going live here only changes the status shown/)).toBeInTheDocument();
   });
   it("says the honest line about real customers; the test-mode line only in the test mode", () => {
