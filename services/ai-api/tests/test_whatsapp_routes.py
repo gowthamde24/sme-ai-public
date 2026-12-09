@@ -339,7 +339,7 @@ def test_typed_ids_need_a_token_that_exists() -> None:
 
 
 # ------------------------------------------------------------------------------------------------------------------------ a business's own app signs its own webhooks
-THEIR_SECRET = "the-business-own-app-secret"
+THEIR_SECRET = "own-app-test-value"
 
 
 def test_a_business_own_app_secret_vouches_for_its_own_account_only() -> None:
