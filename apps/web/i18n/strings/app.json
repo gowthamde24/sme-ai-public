@@ -94678,6 +94678,39 @@
    "kn": "reviewed"
   }
  },
+ "calls6.q.qualified": {
+  "en": "Good lead",
+  "te": "మంచి లీడ్",
+  "hi": "अच्छा लीड",
+  "kn": "ಒಳ್ಳೆಯ ಲೀಡ್",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "calls6.q.rejected": {
+  "en": "Not a fit",
+  "te": "సరిపోదు",
+  "hi": "सही नहीं",
+  "kn": "ಸರಿಹೊಂದುವುದಿಲ್ಲ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "calls6.q.unclear": {
+  "en": "Not sure",
+  "te": "తెలియదు",
+  "hi": "पक्का नहीं",
+  "kn": "ಖಚಿತವಿಲ್ಲ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
  "calls6.st.live": {
   "en": "Live",
   "te": "లైవ్",

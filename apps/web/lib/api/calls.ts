@@ -1,3 +1,4 @@
+import { RESULTS, type Result } from "@/lib/qualification/types";
 import { ApiContractError, apiRequest } from "./client";
 import type { TestTone } from "@/lib/calls/test-call";
 import { introduceToApi, parseIntroduceAs, type IntroduceAs } from "@/lib/talk-training/introduce";
@@ -75,6 +76,8 @@ export type CallRow = {
   endReason: string | null;
   /** Which of the business's numbers the call came in on, as the API labels it (masked, never a full number); the number dropdown of the Calls page is built from these. Absent until C1 sends it. */
   line: { id: string; label: string } | null;
+  /** The job's own rule decided by code (C1's qualification.md): `qualified`, `rejected` or `unclear`, beside the outcome and never instead of it. Absent/null = no rule, or no conversation. */
+  qualification?: Result | null;
 };
 /** `asked_person` and `cut_short` are C1's of 1 Dec 2026. `transferred` is only read, from an API of before: nothing hands a call to a person. */
 export const CALL_STATUS_WORDS = ["completed", "asked_person", "cut_short", "transferred", "no_answer", "rejected", "spam", "live"] as const;
@@ -140,6 +143,7 @@ export function parseCallRow(r: unknown): CallRow | null {
     costPaise: typeof r.cost_paise === "number" && Number.isInteger(r.cost_paise) && r.cost_paise >= 0 && r.cost_paise <= 100_000_000 ? r.cost_paise : null,
     durationS: typeof r.duration_s === "number" && r.duration_s >= 0 ? Math.min(Math.trunc(r.duration_s), 86_400) : null,
     endReason: word(r.end_reason),
+    qualification: oneOf(r.qualification, RESULTS),
     line: isRecord(r.line) && typeof r.line.id === "string" && /^[\w-]{1,64}$/.test(r.line.id) && shortText(r.line.label, 40) ? { id: r.line.id, label: shortText(r.line.label, 40) as string } : null,
   };
 }
