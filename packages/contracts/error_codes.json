@@ -5897,6 +5897,18 @@
       "extras": []
     },
     {
+      "code": "sandbox_full",
+      "statuses": [
+        409
+      ],
+      "areas": [
+        "developer_api"
+      ],
+      "default_message": "",
+      "wait": false,
+      "extras": []
+    },
+    {
       "code": "scheduler_unavailable",
       "statuses": [
         503

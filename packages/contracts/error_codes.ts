@@ -473,6 +473,7 @@ export const API_ERROR_CODES = [
   "run_limit_reached",
   "run_not_running",
   "samples_changed",
+  "sandbox_full",
   "scheduler_unavailable",
   "score_band_requires_unblinded_view",
   "search_cap_reached",
