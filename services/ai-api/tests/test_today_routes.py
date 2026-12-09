@@ -248,6 +248,7 @@ def test_today_matches_the_contract() -> None:
         "city",
         "agent",
         "summary",
+        "ref",   # 9 Dec 2026: what the sentence was made from, for a screen that words it itself
         "at",
         "amount_paise",
         "target",
@@ -255,7 +256,7 @@ def test_today_matches_the_contract() -> None:
     }
     assert item["call_back"] is None
     assert item["target"] == {"type": "quote", "id": ID}
-    assert item["summary"] == "Quote 3 for ₹5,000.00 is ready for your approval."
+    assert item["summary"] == "Quote 3 for ₹5,000.00 is ready for your approval." and item["ref"] == "3"
 
 
 def test_another_businesss_rows_never_appear() -> None:

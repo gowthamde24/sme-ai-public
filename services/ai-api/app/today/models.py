@@ -95,6 +95,8 @@ class NeedsYouItem(_Out):
     city: str | None
     agent: Literal["quote_writer", "followup_desk", "order_desk"]
     summary: str
+    # 9 Dec 2026: what the sentence was made from, so a screen can word it in its own language (a number, a closed word, a time or a template's name; never a person's data). With `kind` and `amount_paise`.
+    ref: str = ""
     at: datetime
     amount_paise: int | None
     target: Target
