@@ -12,6 +12,7 @@ import { waSentence } from "./wa-model";
 import type { TemplateActions } from "./wa-types";
 import { cardBox } from "../Card";
 import { NewTemplate } from "./NewTemplate";
+import { StarterTemplates } from "./StarterTemplates";
 
 const btn = "inline-flex min-h-11 items-center justify-center rounded-xl border border-line bg-surface px-3.5 text-sm font-semibold text-ink hover:bg-surface-2 disabled:opacity-60";
 const btnPrimary = "inline-flex min-h-11 items-center justify-center rounded-xl bg-brand px-3.5 text-sm font-bold text-on-brand disabled:opacity-60";
@@ -42,7 +43,12 @@ export function TemplatesList({ words, items: initial, actions = null, plain = f
     setNotAccepted([]);
     setSaid(t("wa.tpl.new.saved"));
   };
-  const form = actions?.create ? <NewTemplate words={words} taken={items} create={actions.create} onSaved={added} /> : null;
+  const form = actions?.create ? (
+    <div className="flex flex-col gap-3">
+      <NewTemplate words={words} taken={items} create={actions.create} onSaved={added} />
+      <StarterTemplates words={words} taken={items} create={actions.create} onSaved={added} />
+    </div>
+  ) : null;
   // every language of one message that is still a draft, one after the other; the first refusal is said and the rest stay drafts
   const submitRows = async (key: string, ids: readonly string[]) => {
     if (!actions) return;
@@ -97,7 +103,7 @@ export function TemplatesList({ words, items: initial, actions = null, plain = f
       <section data-whatsapp="templates" data-plain="" aria-label={t("wa.tpl.title")} className={bare ? "flex flex-col gap-3" : `${cardBox} flex flex-col gap-3`}>
         <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
           <p className="m-0 min-w-0 flex-1 text-[15px] text-muted">{t("wa.tpl.plain.note")}</p>
-          {actions ? (
+          {actions && items.length > 0 ? (
             <button type="button" className={btnPrimary} disabled={busy !== null || drafts.length === 0} onClick={() => setAsking(true)} data-part="send-drafts">
               {t("wa.tpl.plain.send_all")}
             </button>
@@ -200,9 +206,11 @@ export function TemplatesList({ words, items: initial, actions = null, plain = f
       {form ? <div className="mb-3">{form}</div> : null}
       {actions ? (
         <div className="mb-3 flex flex-wrap items-center gap-2" data-part="template-tools">
-          <button type="button" className={btn} disabled={busy !== null || drafts.length === 0} onClick={() => setAsking(true)} data-part="send-drafts">
-            {t("wa.tpl.send_all")}
-          </button>
+          {items.length > 0 ? (
+            <button type="button" className={btn} disabled={busy !== null || drafts.length === 0} onClick={() => setAsking(true)} data-part="send-drafts">
+              {t("wa.tpl.send_all")}
+            </button>
+          ) : null}
           <button type="button" className={btn} disabled={busy !== null} onClick={() => void go("sync", actions.sync, (r) => ((r.changed ?? 0) > 0 ? t("wa.tpl.done.sync", { n: r.changed ?? 0 }) : t("wa.tpl.done.nochange")), true)} data-part="sync-templates">
             {busy === "sync" ? t("dta.btn.working") : t("wa.tpl.sync")}
           </button>
