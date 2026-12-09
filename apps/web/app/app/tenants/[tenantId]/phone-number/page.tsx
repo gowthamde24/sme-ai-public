@@ -70,7 +70,7 @@ export default async function PhoneNumberPage({ params, searchParams }: PageProp
       : null;
   const shown = read.mode === "ok" ? (read.mock && lines.mode === "ok" && lines.mock ? tiles(lines.data.total, Math.min(1, lines.data.total)) : read.lines) : null;
   // BEFORE YOU START CALLING (owner, 27 Nov 2026): our six rules, one component and one set of words for every screen that starts calling
-  const rules = <CallingRules words={wordsFor(lang, ["calling.rules."])} />;
+  const rules = <CallingRules words={wordsFor(lang, ["calling.rules."])} open={false} />;
   const once =
     read.mode === "off" ? null : (
       <CallsAtOnce words={wordsFor(lang, ["cpn.once.", "ln."])} lines={shown} owner={tenant.role === "owner"} test={read.mode === "ok" && read.mock} extra={extra} />

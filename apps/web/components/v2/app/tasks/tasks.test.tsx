@@ -362,6 +362,12 @@ describe("the Tasks page parts", () => {
   it("cannot make a plan with fewer than three letters, and a reader gets a sentence instead of the box", () => {
     render(<TaskComposer words={words} base={BASE} actions={actions()} templates={templates} canPlan initial="ab" />);
     expect(screen.getByRole("button", { name: "Make a plan" })).toBeDisabled();
+    // and says why, next to the button (owner's audit, 9 Dec 2026)
+    expect(document.querySelector("[data-part=task-needs]")).toHaveTextContent("Write what you want done first (at least 3 letters)");
+    expect(screen.getByRole("button", { name: "Make a plan" })).toHaveAttribute("aria-describedby", "tk-needs");
+    cleanup();
+    render(<TaskComposer words={words} base={BASE} actions={actions()} templates={templates} canPlan initial="Call my suppliers" />);
+    expect(document.querySelector("[data-part=task-needs]")).toBeNull();
     cleanup();
     render(<TaskComposer words={words} base={BASE} actions={actions()} templates={templates} canPlan={false} />);
     expect(screen.queryByRole("textbox")).toBeNull();

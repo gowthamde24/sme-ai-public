@@ -105,7 +105,7 @@ export default async function WhatYouSellRoute({ params, searchParams }: PagePro
           />
           {read.data.cut ? (
             <p data-part="cut" className="m-0 mt-3 text-[14px] text-muted">
-              {(words["jobs.sell.cut"] ?? "Showing the first {n} items. The rest are on the old page.").replace("{n}", String(read.data.entries.length))}
+              {(words["jobs.sell.cut"] ?? "Showing the first {n} items. See all of them on the full list.").replace("{n}", String(read.data.entries.length))}
             </p>
           ) : null}
         </>

@@ -24,4 +24,4 @@ For a saree shop, jewellery, kirana or a dealer
 [button type=button: Pochampally ikat cotton4 colours · Red, Blue, Green, Yellow₹1,4502 left]
 -
 [button type=button: Brocade blouse piece1 colour · Gold₹650Sold out]
-[Open the old page](/app/tenants/22222222-2222-2222-2222-222222222222/catalogue)
+[Open the full list](/app/tenants/22222222-2222-2222-2222-222222222222/catalogue)

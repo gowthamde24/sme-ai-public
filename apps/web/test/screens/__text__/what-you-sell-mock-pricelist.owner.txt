@@ -16,4 +16,4 @@ For wholesale and dealers
 [button type=button: Silk blend dupattaMinimum order 24 pieces24+ ₹320100+ ₹295]
 -
 [button type=button: Handloom towelMinimum order 12 pieces12+ ₹9660+ ₹88240+ ₹80]
-[Open the old page](/app/tenants/22222222-2222-2222-2222-222222222222/price-list)
+[Open the full list](/app/tenants/22222222-2222-2222-2222-222222222222/price-list)
