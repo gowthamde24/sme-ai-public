@@ -31,7 +31,7 @@ describe("call settings of one campaign (job DQ part 3)", () => {
     const part = document.querySelector("details[data-settings='campaign-call-settings']")!;
     expect(part).toHaveAttribute("open");
     expect(screen.getByText(words["calls.c.title"])).toBeInTheDocument();
-    expect(screen.queryByText("Hand-over by topic")).toBeNull();
+    expect(screen.queryByText("Who takes over a call")).toBeNull();
     expect(screen.queryByText(words["calls.holidays"])).toBeNull();
     expect(screen.getByText(words["calls.c.same"])).toBeInTheDocument();
     expect(document.querySelector("[data-different]")).toBeNull();
