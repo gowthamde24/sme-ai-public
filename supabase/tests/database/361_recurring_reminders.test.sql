@@ -189,8 +189,8 @@ select is(pg_temp.rule('r1', 'next_k'), '1', 'E17 ... and the rule has moved on 
 select pg_temp.pin('2026-11-02T10:30:00+05:30');
 select is(pg_temp.crun(), '2/0/2/0/0', 'E18 2 Nov 10:30: Ravi and Sita queued; Anil (said STOP) and Latha (never agreed to WhatsApp) are blocked by the outbox''s own rules');
 select is((select count(*) from public.outbox_messages where category = 'campaign_reminder' and tenant_id = tests.tid('a')), 4::bigint, 'E19 four ordinary outbox messages, category campaign_reminder');
-select is((select status || '/' || reason from public.outbox_messages m join public.campaign_steps s on s.outbox_message_id = m.id join public.campaign_recipients r on r.id = s.recipient_id where r.contact_id = tests.rid('p3') and s.campaign_id = pg_temp.camp('r1', '2026-11-05') and s.step_no = 1), 'blocked/stopped', 'E20 a person who said STOP is blocked (stopped)');
-select is((select status || '/' || reason from public.outbox_messages m join public.campaign_steps s on s.outbox_message_id = m.id join public.campaign_recipients r on r.id = s.recipient_id where r.contact_id = tests.rid('p4') and s.campaign_id = pg_temp.camp('r1', '2026-11-05') and s.step_no = 1), 'blocked/no_opt_in', 'E21 a person who never agreed is blocked (no_opt_in)');
+select is((select m.status || '/' || m.reason from public.outbox_messages m join public.campaign_steps s on s.outbox_message_id = m.id join public.campaign_recipients r on r.id = s.recipient_id where r.contact_id = tests.rid('p3') and s.campaign_id = pg_temp.camp('r1', '2026-11-05') and s.step_no = 1), 'blocked/stopped', 'E20 a person who said STOP is blocked (stopped)');
+select is((select m.status || '/' || m.reason from public.outbox_messages m join public.campaign_steps s on s.outbox_message_id = m.id join public.campaign_recipients r on r.id = s.recipient_id where r.contact_id = tests.rid('p4') and s.campaign_id = pg_temp.camp('r1', '2026-11-05') and s.step_no = 1), 'blocked/no_opt_in', 'E21 a person who never agreed is blocked (no_opt_in)');
 select is(pg_temp.crun(), '0/0/0/0/0', 'E22 asking the runner again sends nothing more');
 -- the next month
 select pg_temp.pin('2026-12-02T08:00:00+05:30');
