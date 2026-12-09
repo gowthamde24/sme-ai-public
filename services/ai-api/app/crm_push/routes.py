@@ -43,6 +43,8 @@ router = APIRouter(prefix="/v1/tenants/{tenant_id}/connectors/crm", tags=["conne
 public_router = APIRouter(prefix="/v1/integrations/crm", tags=["connectors"])   # the vendors' browser callbacks (no sign-in: the signed state is the credential)
 RuntimeDep = Annotated[Runtime, Depends(get_runtime)]
 Manager = Annotated[TenantContext, Depends(require_tenant_role(Role.OWNER, Role.ADMIN))]
+# connecting a tool stores its key: a person who turned the second step on has entered it
+ConnectManager = Annotated[TenantContext, Depends(require_tenant_role(Role.OWNER, Role.ADMIN, strong=True))]
 DEFAULT_EVENTS = ["call.completed", "call.missed", "lead.created", "job.outcome"]
 _KEY = re.compile(r"[a-z_]{1,30}")
 _SECRET = re.compile(r"[\x21-\x7e]{1,600}")
@@ -145,7 +147,7 @@ class StartIn(_Strict):
 
 
 @router.post("/{type_}/connect/start")
-def connect_start(type_: str, ctx: Manager, runtime: RuntimeDep, body: StartIn | None = None) -> dict[str, Any]:
+def connect_start(type_: str, ctx: ConnectManager, runtime: RuntimeDep, body: StartIn | None = None) -> dict[str, Any]:
     """Press "Connect with <tool>": the address of the other tool's consent screen (open it in the browser). {authorize_url, expires_at}. 409 needs_setup_by_us until our client is registered."""
     service = _service(runtime)
     adapter = _adapter(service, type_)
@@ -227,13 +229,15 @@ def set_send(type_: str, body: SendIn, ctx: Manager, runtime: RuntimeDep) -> dic
 
 
 @router.put("/{type_}")
-def connect(type_: str, body: ConnectIn, ctx: Manager, runtime: RuntimeDep) -> dict[str, Any]:
+def connect(type_: str, body: ConnectIn, ctx: ConnectManager, runtime: RuntimeDep) -> dict[str, Any]:
     service = _service(runtime)
     store = _store(service)
     adapter = _adapter(service, type_)
     spec = adapter.spec
     if spec.needs_setup:
         raise ApiError(409, "needs_setup_by_us", spec.needs_setup)
+    # The database decides first (role, second step, recent sign-in): a change of nothing, so nothing is taken or stored for a request it would refuse.
+    service.repo.connection_update(ctx.principal.token, ctx.tenant.id, type_, None, None, None)
     via_ticket = spec.kind == "oauth" or (set(body.credentials) == {"ticket"} and getattr(adapter, "oauth_ready", False))   # the sign-in way of a tool that also has a key way
     if via_ticket:   # the grant was parked by the callback: this signed-in person takes it with the ticket the page was sent back with
         ticket = body.credentials.get("ticket", "")

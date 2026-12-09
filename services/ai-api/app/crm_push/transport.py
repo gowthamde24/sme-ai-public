@@ -3,7 +3,7 @@
   - the address is checked (webhooks_out.ssrf.check_url: https only, a real host name, no IP literal, port 443 or 1024+), its name resolved ONCE and every answer must be public; the connection goes to that checked
     address (the Host header and the TLS name stay the host's, so the certificate is still checked)
   - NO redirect is followed (a 3xx is returned as it is; the Apps Script adapter knows its one documented 302)
-  - time: 5 s to connect, 10 s to write and to read; size: the request body at most 256 KB, the answer's body at most 256 KB (more is cut: the answer is then not JSON and reads as bad_answer)
+  - time: 5 s to connect, 10 s to write and to read, TOTAL_S for the whole call; size: the request body at most 256 KB, the answer's body at most 256 KB (more is cut: the answer is then not JSON and reads as bad_answer)
   - the result is a status and, when the answer is JSON, the parsed value; an error is a closed word. Nothing here logs an address, a header, a body or a key."""
 
 # ruff: noqa: E501
@@ -12,6 +12,8 @@ from __future__ import annotations
 
 import json
 import logging
+import threading
+import time
 from dataclasses import dataclass
 from typing import Any, Protocol
 from urllib.parse import urlencode
@@ -23,6 +25,7 @@ from app.webhooks_out.sender import CONNECT_S, IO_S, MAX_BODY, MAX_TRIES, _close
 
 logger = logging.getLogger("app.crm_push.transport")
 MAX_ANSWER = 256 * 1024
+TOTAL_S = 30.0   # one call, whatever the other side does
 
 
 @dataclass(frozen=True)
@@ -50,6 +53,28 @@ class GuardedHttp:
         return "GuardedHttp()"
 
     def request(self, method: str, url: str, *, headers: dict[str, str] | None = None, json_body: Any = None, form: dict[str, str] | None = None, query: dict[str, str] | None = None) -> Answer:
+        """The call, in its own thread so that it can be left behind when the time is up (the caller goes on; the thread ends when the other side stops)."""
+        done: list[Answer] = []
+        failed: list[Exception] = []
+        stop_at = time.monotonic() + TOTAL_S
+
+        def work() -> None:
+            try:
+                done.append(self._request(method, url, stop_at, headers=headers, json_body=json_body, form=form, query=query))
+            except Exception as exc:  # noqa: BLE001 - raised again in the caller's thread
+                failed.append(exc)
+
+        thread = threading.Thread(target=work, daemon=True, name="connector-call")
+        thread.start()
+        thread.join(TOTAL_S)
+        if failed:
+            raise failed[0]
+        if not done:
+            logger.info("crm push request failed: %s", "timeout")
+            return Answer(error="timeout")
+        return done[0]
+
+    def _request(self, method: str, url: str, stop_at: float, *, headers: dict[str, str] | None, json_body: Any, form: dict[str, str] | None, query: dict[str, str] | None) -> Answer:
         full = url + (("&" if "?" in url else "?") + urlencode(query)) if query else url
         content: bytes | None = None
         send = dict(headers or {})
@@ -80,6 +105,8 @@ class GuardedHttp:
                     try:
                         raw = b""
                         for chunk in response.iter_bytes():
+                            if time.monotonic() > stop_at:
+                                return Answer(error="timeout")
                             raw += chunk
                             if len(raw) > MAX_ANSWER:
                                 raw = b""

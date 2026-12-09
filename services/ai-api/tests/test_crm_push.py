@@ -564,10 +564,17 @@ def test_the_purge_runs_at_most_once_an_hour() -> None:
 
 
 # ============================================================================ the routes
+class NoSecondStep:
+    """The people of these tests have not turned the authenticator on."""
+
+    def account_security(self, token: str) -> dict[str, Any]:
+        return {"second_factor_on": False}
+
+
 def world(on: bool = True, store: bool = True, http: FakeHttp | None = None) -> tuple[Any, FakeRepo, FakeSecretStore, FakeHttp]:
     repo, secrets_store, http = FakeRepo(), FakeSecretStore(), http or FakeHttp((r"GET .*/contacts", ok({"results": []})))
     service = CrmPush(repo, secrets_store if store else None, build_registry(), http=http) if on else None
-    client, _ = make_client(crm_push=service)
+    client, _ = make_client(crm_push=service, workspace=NoSecondStep())
     return client, repo, secrets_store, http
 
 

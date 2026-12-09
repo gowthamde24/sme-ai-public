@@ -294,7 +294,7 @@ def test_salesforce_callback_exchanges_with_the_verifier_at_the_right_login_host
         assert ticket["crm"] == "salesforce" and ticket["result"] == "ready"
         call = http.seen("services/oauth2/token")[0]
         assert call["url"] == f"https://{host}/services/oauth2/token" and call["form"]["grant_type"] == "authorization_code" and call["form"]["code"] == "aPrx.code"
-        assert call["form"]["code_verifier"] == oauth.signer.code_verifier(uuid.UUID(ticket["ticket"])), "the PKCE verifier is made again from the state, never stored"
+        assert (signed := oauth.signer.verify(q["state"])) is not None and call["form"]["code_verifier"] == oauth.signer.code_verifier(signed.nonce), "the PKCE verifier is made again from the state, never stored"
         saved = client.put(f"{BASE}/salesforce", json={"credentials": {"ticket": ticket["ticket"]}}, headers=auth("a_owner"))
         assert saved.status_code == 200 and SF_REFRESH not in saved.text
         assert read_creds(store, TENANT_A.id, uuid.UUID(str(repo.conns["salesforce"]["id"]))) == {"refresh_token": SF_REFRESH, "login_host": host, "instance_url": "https://acme.my.salesforce.com"}
