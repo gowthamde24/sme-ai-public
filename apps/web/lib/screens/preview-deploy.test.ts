@@ -24,9 +24,9 @@ describe("PREVIEW_JOBS in the deploy files", () => {
 describe("the production web flags (owner, 25 Nov 2026: Customer Zero sees the real app, never a test version)", () => {
   const prod = flags("production-web-flags.env");
   const staging = flags("staging-web-flags.env");
-  it("every value is the real API (`1`): no `mock`, no list of workspace ids, no `0`", () => {
+  it("every value is the real API (`1`): no `mock`, no list of workspace ids, no `0` (but the translations switch, which is 0)", () => {
     // the one value that is not `1`: the PUBLIC Cloudflare Turnstile site key of the check box (release 2; the API's matching secret is in Secret Manager, never here)
-    for (const [k, v] of Object.entries(prod)) if (k === "TURNSTILE_SITE_KEY") expect(v, k).toMatch(/^0x4[A-Za-z0-9_-]{15,40}$/); else expect(v, k).toBe("1");
+    for (const [k, v] of Object.entries(prod)) if (k === "TURNSTILE_SITE_KEY") expect(v, k).toMatch(/^0x4[A-Za-z0-9_-]{15,40}$/); else if (k === "REVIEWED_TRANSLATIONS_ONLY") expect(v, "owner, 9 Dec 2026: every translated line is shown; 0 (not removed: a deploy only updates settings)").toBe("0"); else expect(v, k).toBe("1");
     expect(JSON.stringify(prod)).not.toMatch(/mock|[0-9a-f]{8}-[0-9a-f]{4}-/);
   });
   it("never has a staging-only, demo, test-call, staff, offer or draft-legal flag", () => {
