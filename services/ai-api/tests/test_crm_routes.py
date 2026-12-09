@@ -503,7 +503,7 @@ DELETE_ALLOWED = {
     "/v1/tenants/{tenant_id}/connectors/crm/{type_}",
     "/v1/tenants/{tenant_id}/wa-providers/{provider}",   # a provider connection's own stored key
     "/v1/tenants/{tenant_id}/employees/{employee_id}/call-list/people/{person_id}",
-    "/v1/tenants/{tenant_id}/recurring-reminders/{reminder_id}",   # a reminder rule is a setting: deleting only marks the rule deleted and empties its list; no customer data is removed
+    "/v1/tenants/{tenant_id}/recurring-reminders/{reminder_id}",   # a rule is a setting: delete only marks it deleted
 }
 
 
