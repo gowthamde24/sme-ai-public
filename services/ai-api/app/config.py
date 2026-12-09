@@ -632,6 +632,10 @@ class Settings(BaseSettings):
     outbound_real: bool = False
     # The named lists of "What you sell" (28 Nov 2026): off until the planner turns it on.
     what_you_sell_lists: bool = False
+    # Recurring reminders (9 Dec 2026): a reminder that repeats (rent or a fee on a day, a
+    # yearly renewal, a check-up every six months) for a list of customers, by WhatsApp or as
+    # a call task. Off: the routes answer 404 and the worker makes nothing.
+    recurring_reminders: bool = False
     employees: bool = False   # EMPLOYEES: AI employees
     send_on_request: bool = False   # SEND_ON_REQUEST (1 Dec 2026): send on request; 404 while off
     wa_providers: bool = False   # WA_PROVIDERS (2 Dec 2026): provider connections; off = 404

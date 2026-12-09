@@ -24,7 +24,8 @@ Base `/v1/tenants/{tenant_id}`. Errors have the one shape `{error:{code,message,
   "speed_to_first_call_median_s": 100,
   "avg_attempts_to_reach": 1.0,
   "funnel": { "received": 4, "dialed": 3, "answered": 2, "qualified": 1, "visit_booked": 1 },
-  "by_day": [ { "day": "2026-11-27", "calls": 3, "answered": 2, "qualified": 1 } ] }
+  "by_day": [ { "day": "2026-11-27", "calls": 3, "answered": 2, "qualified": 1 } ],
+  "by_hour": [ { "hour": 0, "calls": 0, "answered": 0 }, "... 24 rows ...", { "hour": 10, "calls": 2, "answered": 1 }, { "hour": 23, "calls": 0, "answered": 0 } ] }
 ```
 * **Qualified call** = an answered call whose category is `interested`, `visit_booked` or `order_likely`. **`qualified_rate`** = qualified / answered calls (null with none answered). **`answer_rate`** = answered outgoing calls / outgoing calls (null with none).
 * **`callbacks`** = answered calls with category `call_back_later`.
@@ -32,6 +33,7 @@ Base `/v1/tenants/{tenant_id}`. Errors have the one shape `{error:{code,message,
 * **`speed_to_first_call_median_s`** = median seconds from a lead arriving (leads that arrived in the period) to our first outgoing call; null when none was dialed. **`avg_attempts_to_reach`** = outgoing attempts up to and including the first answered one, averaged over leads that were reached; null when none was.
 * **Funnel** (leads that arrived in the period): `received` > `dialed` (at least one outgoing call) > `answered` > `qualified` > `visit_booked` (a call with category `visit_booked`). Each step is a count of leads, so each is at most the one before it except `visit_booked` (a booked visit need not follow a qualified call by category).
 * **`by_day`**: one row per day of the period in India time (always `days` rows, zeros included), oldest first.
+* **`by_hour`** (busiest hours, 9 Dec 2026; additive: a client that does not know it ignores it): always **24 rows**, `hour` 0 to 23 in India time (a call at 04:30 UTC is hour 10), oldest hour first, zeros included. `calls` = the calls of the period (the same calls as `calls.total`, so the same test-call rule) that were created in that hour of the day, summed over every day of the period; `answered` = how many of those were answered. The 24 `calls` add up to `calls.total`. The busiest hours are the rows with the largest `calls`; the best hours to reach people are the rows with the largest `answered`. No name, number or text is in it. While the database predates the field the list is empty (`[]`), never invented.
 
 ## 3. Usage by AI employee: `GET /billing/usage-by-employee?days=7|30|90` (Owner, Admin)
 ```json

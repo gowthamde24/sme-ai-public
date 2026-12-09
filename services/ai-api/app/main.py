@@ -288,6 +288,8 @@ from app.pronunciation.routes import router as pronunciation_router
 from app.quotes import errors as quote_errors
 from app.quotes.repository import PostgrestQuotesRepository
 from app.quotes.routes import router as quotes_router
+from app.recurring.repository import PostgrestRecurringRepository
+from app.recurring.routes import router as recurring_router
 from app.reports.repository import PostgrestReportsRepository
 from app.reports.routes import router as reports_router
 from app.rpc_base import RpcClient
@@ -807,6 +809,11 @@ def build_runtime(settings: Settings) -> Runtime | None:
         materials=PostgrestMaterialsRepository(config.rest_url, config.anon_key),
         deliveries=PostgrestDeliveriesRepository(config.rest_url, config.anon_key),
         campaigns=PostgrestCampaignsRepository(config.rest_url, config.anon_key),
+        recurring=(
+            PostgrestRecurringRepository(config.rest_url, config.anon_key)
+            if settings.recurring_reminders
+            else None
+        ),
         education=PostgrestEducationRepository(config.rest_url, config.anon_key),
         reports=PostgrestReportsRepository(config.rest_url, config.anon_key),
         voice_notes=PostgrestVoiceNotesRepository(config.rest_url, config.anon_key),
@@ -1927,6 +1934,7 @@ def create_app(settings: Settings | None = None, *, runtime: Runtime | None = No
     app.include_router(dues_router)
     app.include_router(ledger_router)
     app.include_router(campaigns_router)
+    app.include_router(recurring_router)
     app.include_router(education_router)
     app.include_router(reports_router)
     app.include_router(voice_notes_router)

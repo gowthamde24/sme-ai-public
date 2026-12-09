@@ -43,7 +43,7 @@ WORKSPACE_TABLES: tuple[str, ...] = (
     "catalogue_items", "catalogue_photos", "sell_entries", "ai_employees", "ai_employee_voices", "sell_lists", "sell_list_columns", "sell_list_rows", "sell_list_imports", "custom_field_defs", "custom_field_values",
     "lead_source_activity",
     "customer_sites", "ledger_accounts", "ledger_entries", "customer_credit_limits",
-    "campaigns", "campaign_recipients", "campaign_steps", "call_list_items",
+    "campaigns", "campaign_recipients", "campaign_steps", "call_list_items", "recurring_reminders",
     "marks_send_log",
     "material_quote_policies", "material_quotes", "material_quote_lines",
     "delivery_trips", "delivery_trip_lines", "delivery_trip_events", "delivery_proofs",

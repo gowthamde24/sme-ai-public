@@ -1,6 +1,6 @@
 """Two read routes under /v1/tenants/{tenant_id} (docs/contracts/insights.md):
 
-  GET /performance?days=7|30|90&include_test=false     Owner, Admin, Sales   qualified rate, never reached, callbacks, speed to first call, attempts to reach, the funnel, by day
+  GET /performance?days=7|30|90&include_test=false     Owner, Admin, Sales   qualified rate, never reached, callbacks, speed to first call, attempts to reach, the funnel, by day, by hour (busiest hours)
   GET /billing/usage-by-employee?days=7|30|90           Owner, Admin         spend, calls, averages and share per AI employee, searches, the runway, the Billing overview totals
 
 Each is ONE database function that answers only what the caller's role may read; a number with nothing under it is null, never 0 and never made up. Money is paise with a `_text` beside it.
@@ -12,7 +12,7 @@ from datetime import datetime
 from typing import Annotated, Any
 
 from fastapi import APIRouter, Depends, Query
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, Field
 
 from app.auth.deps import Runtime, TenantContext, get_runtime, require_tenant_role
 from app.errors import ApiError
@@ -71,6 +71,12 @@ class DayOut(_Out):
     qualified: int
 
 
+class HourOut(_Out):
+    hour: int   # 0 to 23, India time
+    calls: int   # calls that rang or were answered in that hour of the day, over the whole period
+    answered: int
+
+
 class PerformanceOut(_Out):
     days: int
     include_test: bool
@@ -81,6 +87,7 @@ class PerformanceOut(_Out):
     avg_attempts_to_reach: float | None   # outgoing attempts up to and including the first answered one, averaged; null when no lead was reached
     funnel: FunnelOut
     by_day: list[DayOut]
+    by_hour: list[HourOut] = Field(default_factory=list)   # busiest hours (9 Dec): 24 rows, hour 0 to 23 India time, zeros included; empty only while the database predates the field
 
 
 class EmployeeUsageOut(_Out):

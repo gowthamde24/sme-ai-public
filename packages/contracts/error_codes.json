@@ -5809,6 +5809,32 @@
       "extras": []
     },
     {
+      "code": "reminder_not_ready",
+      "statuses": [
+        422
+      ],
+      "areas": [
+        "recurring"
+      ],
+      "default_message": "The reminder is not ready to be made.",
+      "wait": false,
+      "extras": [
+        "reason"
+      ]
+    },
+    {
+      "code": "reminder_state",
+      "statuses": [
+        409
+      ],
+      "areas": [
+        "recurring"
+      ],
+      "default_message": "The reminder is not in a state that allows this.",
+      "wait": false,
+      "extras": []
+    },
+    {
       "code": "replay",
       "statuses": [
         409

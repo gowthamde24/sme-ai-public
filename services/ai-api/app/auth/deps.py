@@ -67,6 +67,7 @@ from app.pricelists.repository import PriceListRepository
 from app.privacy.policy_gate import PolicyGate
 from app.privacy.repository import PrivacyRepository
 from app.quotes.repository import QuotesRepository
+from app.recurring.repository import RecurringRepository
 from app.reports.repository import ReportsRepository
 from app.scheduler.repository import SchedulerRepository
 from app.sites.repository import SitesRepository
@@ -154,6 +155,8 @@ class Runtime:
     deliveries: DeliveriesRepository | None = None
     # job CP: reminder campaigns and the call list (modules campaigns, call_list)
     campaigns: CampaignsRepository | None = None
+    # recurring reminders (RECURRING_REMINDERS; None = the routes answer 404)
+    recurring: RecurringRepository | None = None
     # job CR: the education pack; no agent or assistant path reads it (children's data)
     education: EducationRepository | None = None
     # job CV: the reports of every pack, in one shape
