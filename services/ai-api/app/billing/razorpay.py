@@ -236,20 +236,22 @@ class RazorpayBilling:
                 return self._payment_failed(headers, raw_body, payload)
             sub = payload["subscription"]["entity"]
             tenant = sub["notes"]["tenant_id"]
+            sub_ref = _safe_id(sub.get("id"))
         except (ValueError, KeyError, TypeError):
             return []   # signed, and not about one of our subscriptions
         kinds: dict[str, EventKind] = {"subscription.charged": "charge_succeeded", "subscription.pending": "charge_failed", "subscription.halted": "halted", "subscription.cancelled": "cancelled"}
         kind = kinds.get(event)
         if kind is None or not isinstance(tenant, str) or not _safe_id(tenant.replace("-", "_")):
             return []
-        event_id = headers.get("x-razorpay-event-id") or hashlib.sha256(raw_body).hexdigest()[:40]
+        event_id = hashlib.sha256(raw_body).hexdigest()[:40]   # from the signed body, never from a header the signature does not cover
         amount: int | None = None
         occurred = datetime.now(UTC)
         pay = payload.get("payment", {}).get("entity") if isinstance(payload.get("payment"), dict) else None
+        pay_ref = _safe_id(pay.get("id")) if kind == "charge_succeeded" and isinstance(pay, dict) else None
         if kind == "charge_succeeded" and isinstance(pay, dict):
             paid = pay.get("amount")
             amount = paid if isinstance(paid, int) and not isinstance(paid, bool) and paid >= 0 else None
             at = pay.get("created_at")
             if isinstance(at, int) and at > 0:
                 occurred = datetime.fromtimestamp(at, UTC)
-        return [ProviderEvent(f"razorpay:{event_id}"[:120], tenant, kind, amount, occurred)]
+        return [ProviderEvent(f"razorpay:{event_id}"[:120], tenant, kind, amount, occurred, payment_id=pay_ref, subscription_id=sub_ref if kind == "charge_succeeded" else None)]

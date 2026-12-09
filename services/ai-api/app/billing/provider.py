@@ -57,6 +57,8 @@ class ProviderEvent:
     reason: str | None = None
     # a refund_seen event: the provider's id of a refund that went through (it needs a credit note)
     refund_id: str | None = None
+    # a subscription charge (kind charge_succeeded): the provider's subscription the money was taken for (the payment is `payment_id`)
+    subscription_id: str | None = None
 
 
 @dataclass(frozen=True)

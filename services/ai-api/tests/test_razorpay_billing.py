@@ -122,11 +122,20 @@ def hook(event: str, *, payment: dict[str, Any] | None = None, tenant: str | Non
     return raw, {"x-razorpay-signature": hmac.new(HOOK.encode(), raw, hashlib.sha256).hexdigest(), "x-razorpay-event-id": "evt_001"}
 
 
+def test_a_charge_carries_its_subscription_and_payment_and_its_id_ignores_the_unsigned_header() -> None:
+    p = provider()
+    raw, headers = hook("subscription.charged", payment={"id": "pay_R1", "amount": 99900, "created_at": 1789000000})
+    [first] = p.verify_webhook(headers, raw)
+    assert (first.subscription_id, first.payment_id) == ("sub_XYZ789", "pay_R1")
+    [again] = p.verify_webhook({**headers, "x-razorpay-event-id": "evt_other"}, raw)
+    assert again.event_id == first.event_id, "the same signed body is the same event, whatever the header says"
+
+
 def test_webhook_events_map_to_the_billing_events() -> None:
     p = provider()
     raw, headers = hook("subscription.charged", payment={"amount": 99900, "created_at": 1789000000})
     [e] = p.verify_webhook(headers, raw)
-    assert (e.kind, e.tenant_id, e.amount_paise, e.event_id) == ("charge_succeeded", TENANT, 99900, "razorpay:evt_001") and e.occurred_at == datetime.fromtimestamp(1789000000, UTC)
+    assert (e.kind, e.tenant_id, e.amount_paise, e.event_id) == ("charge_succeeded", TENANT, 99900, "razorpay:" + hashlib.sha256(raw).hexdigest()[:40]) and e.occurred_at == datetime.fromtimestamp(1789000000, UTC)
     for event, kind in (("subscription.pending", "charge_failed"), ("subscription.halted", "halted"), ("subscription.cancelled", "cancelled")):
         raw, headers = hook(event)
         assert [x.kind for x in p.verify_webhook(headers, raw)] == [kind]
