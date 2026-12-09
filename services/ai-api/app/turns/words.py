@@ -98,7 +98,7 @@ GOAL: dict[Language, dict[str, str]] = {
 # the plan's closed notes (codes), said in the conversation's language on the card; a language not listed keeps the English sentence
 NOTE: dict[Language, dict[str, str]] = {
     "te": {
-        "consent_to_confirm": "ఈ వ్యక్తి consent రికార్డ్‌లో లేదు. మీరు yes అంటే, ఇలా సంప్రదించడానికి వాళ్ళు ఒప్పుకున్నారని రికార్డ్ అవుతుంది.",   # DRAFT, not read by a native speaker
+        "consent_to_confirm": "ఈ వ్యక్తి consent రికార్డ్‌లో లేదు. మీరు yes అంటే, వాళ్ళకి ఇలా కాల్ లేదా మెసేజ్ చేయొచ్చని ఒప్పుకున్నారని రికార్డ్ అవుతుంది.",   # DRAFT, not read by a native speaker
         "promotional_calls_off": "ప్రమోషన్ కాల్స్ ఆఫ్, WhatsApp మెసేజ్ మాత్రమే.",
         "unmatched_numbers": "మీరిచ్చిన కొన్ని నంబర్లు మీ contacts లో లేవు, వాళ్ళకి చేయను.",
         "capped_at_500": "ఒక టాస్క్ లో 500 మంది వరకే, మొదటి 500 మందే ఉన్నారు.",
