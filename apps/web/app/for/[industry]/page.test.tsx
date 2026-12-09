@@ -6,7 +6,8 @@ vi.mock("next/headers", () => ({ cookies: async () => ({ get: () => undefined })
 
 import { IndustryPage } from "@/components/v2/site/v9/IndustryPage";
 import { siteT } from "@/i18n/site";
-import { industryBySlug } from "@/lib/site/industries";
+import { industryBySlug, INDUSTRY_PAGES } from "@/lib/site/industries";
+import { industryIn } from "@/lib/site/industry-words";
 
 import IndustryRoute from "./page";
 
@@ -36,5 +37,26 @@ describe("/for/<industry>", () => {
     expect(container.querySelector("[data-part='pricing-line']")?.textContent).toContain("₹499");
     expect(container.querySelectorAll("[data-part='hero-cta']")).toHaveLength(1);
     expect(container.querySelector("a[href='/#how']")).not.toBeNull(); // the header's in-page links go to the home page
+  });
+  it("speaks Telugu, Hindi and Kannada: headline, sections, the example call, the price line and the picker to the same page in each language", () => {
+    for (const [lang, script] of [["te", /[\u0C00-\u0C7F]/], ["hi", /[\u0900-\u097F]/], ["kn", /[\u0C80-\u0CFF]/]] as const) {
+      for (const spec of INDUSTRY_PAGES) {
+        const { industry, ui } = industryIn(spec.slug, lang)!;
+        for (const text of [industry.label, industry.headline, industry.sub, industry.metaTitle, industry.metaDescription, ...industry.call, ...industry.sections.flatMap((x) => [x.title, x.text]), ...Object.values(ui)]) expect(text, `${lang} ${spec.slug}`).toMatch(script);
+        expect(industry.sections, `${lang} ${spec.slug}`).toHaveLength(3);
+        expect(industry.call, `${lang} ${spec.slug}`).toHaveLength(4);
+        // the same honest words as the English: "opening soon" in the title, "being set up" in the description, and no price or number that is not the plans'
+        expect(industry.metaDescription, `${lang} ${spec.slug}`).toMatch(/సెటప్|सेटअप|ಸೆಟಪ್/);
+        expect(`${industry.sub} ${industry.metaDescription} ${industry.headline}`.replace(/Stack19/g, ""), `${lang} ${spec.slug}`).not.toMatch(/₹|\d/);
+      }
+      const { industry, ui } = industryIn("clinics", lang)!;
+      const { container } = render(<IndustryPage industry={industry} ui={ui} lang={lang} t={siteT(lang)} />);
+      expect(container.querySelector("h1")?.textContent).toBe(industry.headline);
+      expect(container.querySelector("[data-part='pricing-line']")?.textContent).toContain("₹499");
+      expect(container.querySelector(`a[href='/${lang}#how']`)).not.toBeNull();
+      const options = [...container.querySelectorAll("select option")].map((o) => o.getAttribute("value"));
+      expect(options).toEqual(["en", "te", "hi", "kn"]);
+      cleanup();
+    }
   });
 });

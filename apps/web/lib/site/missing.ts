@@ -1,6 +1,6 @@
 import { industryPages } from "@/lib/screens/flag";
 
-import { industryBySlug } from "./industries";
+import { industryBySlug, isTranslatedIndustryLang } from "./industries";
 import { isServed } from "./mode";
 import { resolveSite } from "./routes";
 
@@ -18,6 +18,7 @@ export function isMissingPage(pathname: string): boolean {
   if (segments.length === 0 || segments.some((s) => s.includes("."))) return false; // the home page, and files (robots.txt, the manifest, pictures)
   const [first, second] = segments;
   if (first === "for") return !(segments.length === 2 && industryPages() && industryBySlug(second));
+  if (second === "for" && isTranslatedIndustryLang(first)) return !(segments.length === 3 && industryPages() && industryBySlug(segments[2]));
   if (OWN_FIRST.includes(first)) return false;
   const hit = resolveSite(segments);
   return !hit || !isServed(hit.target, "website");
