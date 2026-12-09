@@ -60,8 +60,8 @@ export function CallPlanLines({ plan, t: given, onSay, locked = false }: { plan:
             }}
             className="mt-1.5 flex gap-2"
           >
-            <input type="text" value={extra} maxLength={200} onChange={(e) => setExtra(e.target.value)} aria-label={t("bv.chat.plan.call.add")} placeholder={t("bv.chat.plan.call.add")} autoComplete="off" className="min-h-10 min-w-0 flex-1 rounded-lg border border-line bg-surface px-2.5 text-sm" />
-            <button type="submit" disabled={extra.trim() === ""} className="inline-flex min-h-10 items-center rounded-md border border-edge bg-surface px-3 text-sm font-semibold disabled:opacity-60">
+            <input type="text" value={extra} maxLength={200} onChange={(e) => setExtra(e.target.value)} aria-label={t("bv.chat.plan.call.add")} placeholder={t("bv.chat.plan.call.add")} autoComplete="off" className="min-h-11 min-w-0 flex-1 rounded-lg border border-line bg-surface px-2.5 text-sm" />
+            <button type="submit" disabled={extra.trim() === ""} className="inline-flex min-h-11 items-center rounded-md border border-edge bg-surface px-3 text-sm font-semibold disabled:opacity-60">
               {t("bv.chat.plan.call.addbtn")}
             </button>
           </form>
