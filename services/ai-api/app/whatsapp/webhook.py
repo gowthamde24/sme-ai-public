@@ -13,7 +13,9 @@ from __future__ import annotations
 
 import hashlib
 import hmac
+import json
 import re
+from collections.abc import Mapping
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from typing import Any
@@ -34,6 +36,41 @@ def signature_ok(body: bytes, header: str | None, secret: str | None) -> bool:
     if not secret or not header:
         return False
     return hmac.compare_digest(sign(body, secret), header.strip())
+
+
+def waba_ids(body: bytes) -> list[str] | None:
+    """The WhatsApp Business Account ids a notification names (`entry[].id`), read BEFORE the signature is trusted, only to choose which secret to check it with. None when the body is not the expected shape."""
+    try:
+        payload = json.loads(body)
+    except ValueError:
+        return None
+    entries = payload.get("entry") if isinstance(payload, dict) else None
+    if not isinstance(entries, list) or not entries:
+        return None
+    ids = [e.get("id") for e in entries if isinstance(e, dict)]
+    return [str(i) for i in ids] if len(ids) == len(entries) and all(isinstance(i, str) and i.isdigit() for i in ids) else None
+
+
+def signature_ok_for_accounts(body: bytes, header: str | None, secrets: Mapping[str, str]) -> bool:
+    """A business's OWN app signed this: every account the body names must have its own secret listed and the signature must match THAT secret for each. A body that also names an account we have no secret for (ours, or another business's) is refused,
+    so a business's secret can never vouch for anyone else's account."""
+    if not secrets:
+        return False
+    ids = waba_ids(body)
+    return bool(ids) and all(signature_ok(body, header, secrets.get(i)) for i in ids or [])
+
+
+def parse_app_secrets(raw: str | None) -> dict[str, str]:
+    """WHATSAPP_APP_SECRETS: a JSON object of account id (digits) to app secret. A malformed value stops the start (never a silent fallback to nothing)."""
+    if not raw:
+        return {}
+    try:
+        parsed = json.loads(raw)
+    except ValueError:
+        raise ValueError("WHATSAPP_APP_SECRETS must be a JSON object of account id to app secret") from None
+    if not isinstance(parsed, dict) or not all(isinstance(k, str) and k.isdigit() and isinstance(v, str) and v for k, v in parsed.items()):
+        raise ValueError("WHATSAPP_APP_SECRETS must be a JSON object of account id to app secret")
+    return dict(parsed)
 
 
 def verify_challenge(mode: str | None, token: str | None, challenge: str | None, expected: str | None) -> str | None:

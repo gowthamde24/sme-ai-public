@@ -27,7 +27,8 @@ T = f"/v1/tenants/{TENANT_A.id}"
 VERIFY = "verify-token-for-tests"
 TPL = "55555555-5555-4555-8555-555555555555"
 LEAD = "66666666-6666-4666-8666-666666666666"
-ACCOUNT = {"waba_id": "100000000000009", "phone_number_id": PNI, "display_phone": "+91 98765 43210", "coexistence": True, "token_ref": "shop_a"}
+REF = f"ws_{TENANT_A.id.hex}_shop"   # a token name is a workspace's own: `ws_<workspace id>` and a suffix
+ACCOUNT = {"waba_id": "100000000000009", "phone_number_id": PNI, "display_phone": "+91 98765 43210", "coexistence": True, "token_ref": REF}
 
 
 @pytest.fixture(autouse=True)
@@ -37,17 +38,21 @@ def _fresh_limits(monkeypatch: pytest.MonkeyPatch) -> None:
 
 
 class World:
-    def __init__(self, *, configured: bool = True, graph: FakeGraph | None = None) -> None:
+    def __init__(self, *, configured: bool = True, graph: FakeGraph | None = None, app_secrets: dict[str, str] | None = None) -> None:
         self.repo = FakeWhatsAppRepo()
         self.graph = graph or FakeGraph()
+        # Meta knows ACCOUNT's number and says it sits on ACCOUNT's account (the typed ids are checked with Meta before they are saved)
+        self.graph.phones.setdefault(PNI, {"display_phone_number": "+91 98765 43210", "verified_name": "Shop A"})
+        self.graph.waba_phones.setdefault(str(ACCOUNT["waba_id"]), set()).add(PNI)
         ring = KeyRing(KeyVersion(1, b"k" * 32))
         self.runtime = WhatsAppRuntime(
             repository=self.repo,
             ingest=WhatsAppIngest(self.repo, Session(), ring) if configured else None,
             app_secret=SECRET if configured else None,
             verify_token=VERIFY if configured else None,
+            app_secrets=app_secrets or {},
             graph=GraphClient("https://graph.example.test", "v25.0", client=httpx.Client(transport=self.graph.transport())),
-            tokens=TokenResolver(None, {"shop_a": "fake-token"}),
+            tokens=TokenResolver("platform-default-token", {REF: "fake-token"}),   # a shared platform token exists too: a typed name must never reach it
         )
         self.client, _ = make_client(whatsapp=self.runtime)
 
@@ -154,7 +159,7 @@ def test_the_account_roles_and_what_is_sent(w: World) -> None:
     assert w.call("PUT", T + "/whatsapp/account", "a_owner", ACCOUNT, aal="aal1").status_code == 403
     assert w.call("PUT", T + "/whatsapp/account", "outsider", ACCOUNT).status_code == 404
     saved = w.call("PUT", T + "/whatsapp/account", "a_owner", ACCOUNT)
-    assert saved.status_code == 200 and saved.json()["status"] == "pending" and saved.json()["token_available"] is True and saved.json()["token_ref"] == "shop_a"
+    assert saved.status_code == 200 and saved.json()["status"] == "pending" and saved.json()["token_available"] is True and saved.json()["token_ref"] == REF
     assert "token" not in {k for k in saved.json() if k != "token_ref" and k != "token_available"}
     assert w.repo.calls[-1][1]["p_coexistence"] is True
     assert w.call("POST", T + "/whatsapp/account/activate", "a_admin").status_code == 403
@@ -309,3 +314,70 @@ def test_submit_drafts_has_the_same_step_and_refuses_an_unknown_field() -> None:
     assert w.call("POST", T + "/whatsapp/templates/submit-drafts", "a_admin", aal="aal1").status_code == 422
     assert w.call("POST", T + "/whatsapp/templates/submit-drafts", "a_admin", {"confirm": True, "x": 1}, aal="aal1").status_code == 422
     assert w.call("POST", T + "/whatsapp/templates/submit-drafts", "a_admin", {"confirm": True}, aal="aal1").status_code == 200
+
+
+# ------------------------------------------------------------------------------------------------------------------------ typed ids are checked with Meta
+def test_typed_ids_are_saved_only_when_meta_says_the_number_is_on_that_account() -> None:
+    w = World()
+    other = {**ACCOUNT, "waba_id": "100000000000777"}   # a real number, but on ANOTHER account
+    refused = w.call("PUT", T + "/whatsapp/account", "a_owner", other)
+    assert refused.status_code == 409 and refused.json()["error"]["code"] == "whatsapp_no_access"
+    unknown = w.call("PUT", T + "/whatsapp/account", "a_owner", {**ACCOUNT, "phone_number_id": "100000000000555"})   # Meta does not know this number
+    assert unknown.status_code == 409 and unknown.json()["error"]["code"] == "whatsapp_no_access"
+    assert w.repo.calls == []   # nothing was saved on a guess
+    saved = w.call("PUT", T + "/whatsapp/account", "a_owner", {**ACCOUNT, "display_phone": "+00 11111 11111"})
+    assert saved.status_code == 200
+    assert w.repo.calls[-1][1]["p_display_phone"] == "+91 98765 43210"   # Meta's own form of the number, not the typed one
+
+
+def test_typed_ids_need_a_token_that_exists() -> None:
+    w = World()
+    no_token = w.call("PUT", T + "/whatsapp/account", "a_owner", {**ACCOUNT, "token_ref": f"ws_{TENANT_A.id.hex}_not_listed"})
+    assert no_token.status_code == 409 and no_token.json()["error"]["code"] == "whatsapp_not_configured" and w.repo.calls == []
+    wrong = World(graph=FakeGraph({"another-token"}))   # Meta refuses the token the name holds
+    assert wrong.call("PUT", T + "/whatsapp/account", "a_owner", ACCOUNT).status_code == 409 and wrong.repo.calls == []
+
+
+# ------------------------------------------------------------------------------------------------------------------------ a business's own app signs its own webhooks
+THEIR_SECRET = "own-app-test-value"
+
+
+def test_a_business_own_app_secret_vouches_for_its_own_account_only() -> None:
+    w = World(app_secrets={"100000000000001": THEIR_SECRET})
+    body = payloads.inbound(PNI, "919876543210", "wamid.own1", text="Hello")   # names account 100000000000001
+    assert w.post_webhook(body, THEIR_SECRET).status_code == 200   # signed with the business's own app secret
+    assert w.post_webhook(body, SECRET).status_code == 200   # ours still works
+    assert w.post_webhook(body, "someone-elses-secret").status_code == 401
+    # the business's secret cannot vouch for an account that is not listed for it
+    stranger = {**body, "entry": [{**body["entry"][0], "id": "100000000000002"}]}
+    assert w.post_webhook(stranger, THEIR_SECRET).status_code == 401
+    # nor for a body that names its own account AND another one
+    mixed = {**body, "entry": [body["entry"][0], {**body["entry"][0], "id": "100000000000002"}]}
+    assert w.post_webhook(mixed, THEIR_SECRET).status_code == 401
+
+
+def test_without_a_listed_secret_a_business_app_signature_is_refused() -> None:
+    w = World()
+    assert w.post_webhook(payloads.inbound(PNI, "919876543210", "wamid.own2"), THEIR_SECRET).status_code == 401
+
+
+def test_the_per_account_secrets_setting_is_strict() -> None:
+    assert webhook.parse_app_secrets(None) == {} and webhook.parse_app_secrets("") == {}
+    assert webhook.parse_app_secrets('{"100000000000001": "s"}') == {"100000000000001": "s"}
+    for bad in ("not json", "[]", '{"abc": "s"}', '{"1": ""}', '{"1": 5}'):
+        with pytest.raises(ValueError):
+            webhook.parse_app_secrets(bad)
+    assert webhook.waba_ids(b"{}") is None and webhook.waba_ids(b"not json") is None and webhook.waba_ids(b'{"entry": [{"id": "x"}]}') is None
+
+
+def test_a_typed_token_name_must_be_this_workspaces_own_and_never_the_shared_token() -> None:
+    w = World()
+    other_workspace = {**ACCOUNT, "token_ref": f"ws_{uuid.uuid4().hex}_shop"}   # another workspace's name
+    refused = w.call("PUT", T + "/whatsapp/account", "a_owner", other_workspace)
+    assert refused.status_code == 409 and refused.json()["error"]["code"] == "whatsapp_no_access" and w.repo.calls == []
+    for borrowed in ("default", "platform", "shop_a", "ws_"):   # names that would only work through the platform token
+        r = w.call("PUT", T + "/whatsapp/account", "a_owner", {**ACCOUNT, "token_ref": borrowed})
+        assert r.status_code == 409 and r.json()["error"]["code"] == "whatsapp_no_access", borrowed
+    unlisted = {**ACCOUNT, "token_ref": f"ws_{TENANT_A.id.hex}_unlisted"}   # this workspace's prefix, but no such entry: the platform token must not answer for it
+    r = w.call("PUT", T + "/whatsapp/account", "a_owner", unlisted)
+    assert r.status_code == 409 and r.json()["error"]["code"] == "whatsapp_not_configured" and w.repo.calls == []
