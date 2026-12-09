@@ -21,6 +21,7 @@ from fastapi import APIRouter, Depends, Query, Response
 
 from app.auth.deps import Runtime, TenantContext, get_runtime, require_tenant_role
 from app.crm.models import CursorError, Page, decode_cursor, parse_uuid
+from app.crm_push.service import secret_name
 from app.erasure.models import (
     DataPolicyOut,
     ErasureRequestIn,
@@ -151,7 +152,33 @@ def execute_request(
             logger.warning(
                 "erasure: the recordings item could not be raised (%s)", exc.__class__.__name__
             )
-    return _repo(runtime).execute(ctx.principal.token, found.id, dry_run=body.dry_run)
+    result = _repo(runtime).execute(ctx.principal.token, found.id, dry_run=body.dry_run)
+    if found.scope == "tenant" and not body.dry_run:
+        _disconnect_tools(runtime, ctx)
+    return result
+
+
+def _disconnect_tools(runtime: Runtime, ctx: TenantContext) -> None:
+    """A workspace that was erased keeps no connected tool and no stored key.
+
+    Best effort, one by one: the erasure is done, and the database gives the worker nothing for an
+    erased workspace. A repeat of the request tries again."""
+    service = runtime.crm_push
+    if service is None:
+        return
+    token, tenant = ctx.principal.token, ctx.tenant.id
+    try:
+        connections = service.repo.connections_list(token, tenant)
+    except Exception as exc:  # noqa: BLE001 - only the class is logged
+        logger.warning("erasure: connected tools could not be read (%s)", exc.__class__.__name__)
+        return
+    for connection in connections:
+        try:
+            removed = service.repo.connection_delete(token, tenant, str(connection.get("type")))
+            if removed is not None and service.store is not None:
+                service.store.delete(secret_name(tenant, removed))
+        except Exception as exc:  # noqa: BLE001
+            logger.warning("erasure: a connected tool was not removed (%s)", exc.__class__.__name__)
 
 
 @router.post("/erasure-requests/{request_id}/allow-without-key", response_model=WithoutKeyOut)
