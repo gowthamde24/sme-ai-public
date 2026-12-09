@@ -53,7 +53,7 @@ export default async function ConnectorsPage({ params, searchParams }: PageProps
   // below the CRM cards, on the same tab: online stores, messages to the team chat, calendars and lead-form guides (docs/contracts/commerce-notify.md section E). A group whose API switch is off is not drawn.
   const commerce = async () => {
     try {
-      const data = await loadCommerceData(user.accessToken, tenantId);
+      const data = await loadCommerceData(user.accessToken, tenantId, ui);
       return <CommerceConnectors words={words} ui={ui} data={data} actions={bindActions(tenantId, commerceMoves)} outlookResult={outlookResult} />;
     } catch (error) {
       if (error instanceof ApiAuthError) redirect("/login");
@@ -71,7 +71,7 @@ export default async function ConnectorsPage({ params, searchParams }: PageProps
   }
   let page: ConnectorsPage | null = null;
   try {
-    page = await getPage(user.accessToken, tenantId);
+    page = await getPage(user.accessToken, tenantId, ui);
   } catch (error) {
     if (error instanceof ApiAuthError) redirect("/login");
     if (!(error instanceof ApiRequestError && error.status === 404)) escalate(error);

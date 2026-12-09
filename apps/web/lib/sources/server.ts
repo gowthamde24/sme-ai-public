@@ -1,3 +1,4 @@
+import { authLang } from "@/i18n/auth";
 import { ApiAuthError } from "@/lib/api/client";
 import { pullIndiaMart } from "@/lib/api/lead-sources";
 import type { PullResult } from "@/lib/lead-desk/sources/types";
@@ -61,7 +62,7 @@ export const liveApi = (token: string, tenantId: string): SourcesApi => ({
   pull: () => wrap(() => pullIndiaMart(token, tenantId)),
   email: (rotate) => wrap(() => (rotate ? rotateEmailAddress(token, tenantId) : getEmailAddress(token, tenantId))),
   website: () => wrap(() => getWebsite(token, tenantId)),
-  portals: () => wrap(() => getPortals(token, tenantId)),
+  portals: () => wrap(async () => getPortals(token, tenantId, await authLang())),
   resume: (card) => wrap(async () => (await resumeCard(token, tenantId, card), null)),
   test: (card) => wrap(() => testCard(token, tenantId, card)),
   disconnect: (card) => wrap(async () => (await disconnectCard(token, tenantId, card), null)),
