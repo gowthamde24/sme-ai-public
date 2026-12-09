@@ -225,6 +225,7 @@ function RowEditor({ rowId, row, list, owner, t, actions, onDone, onCancel, onRe
     return init;
   });
   const [busy, setBusy] = React.useState(false);
+  const [sure, setSure] = React.useState(false);
   const [problem, setProblem] = React.useState<string | null>(null);
   const [fieldsBad, setFieldsBad] = React.useState<readonly string[]>([]);
   const submit = async (e: React.FormEvent) => {
@@ -315,18 +316,32 @@ function RowEditor({ rowId, row, list, owner, t, actions, onDone, onCancel, onRe
         <button type="button" onClick={onCancel} className={btnQuiet}>
           {t("wls.cancel")}
         </button>
-        {row ? (
-          <button
-            type="button"
-            onClick={async () => {
-              setBusy(true);
-              const r = await actions.remove(row.id);
-              setBusy(false);
-              if (r.ok) onRemoved(row.id);
-              else setProblem(t(`wls.err.${r.error}` as "wls.err.unavailable"));
-            }}
-            className="ml-auto min-h-11 text-sm text-muted underline underline-offset-4"
-          >
+        {row && sure ? (
+          <span role="alert" className="ml-auto flex flex-wrap items-center gap-3" data-part="row-remove-sure">
+            <span className="text-[15px] font-semibold text-ink">{t("wls.row.remove.sure", { name: row.name })}</span>
+            <button
+              type="button"
+              disabled={busy}
+              onClick={async () => {
+                setBusy(true);
+                const r = await actions.remove(row.id);
+                setBusy(false);
+                if (r.ok) onRemoved(row.id);
+                else {
+                  setSure(false);
+                  setProblem(t(`wls.err.${r.error}` as "wls.err.unavailable"));
+                }
+              }}
+              className={btnMain}
+            >
+              {t("wls.row.remove.yes")}
+            </button>
+            <button type="button" onClick={() => setSure(false)} className={btnQuiet}>
+              {t("wls.row.remove.no")}
+            </button>
+          </span>
+        ) : row ? (
+          <button type="button" onClick={() => setSure(true)} className="ml-auto min-h-11 text-sm text-muted underline underline-offset-4">
             {t("wls.row.remove")}
           </button>
         ) : null}
