@@ -99,9 +99,11 @@ export function AssistantSettings({ words, initial, profile, shop, langs, canEdi
       setSampleErr(true);
     });
   };
+  const [needName, setNeedName] = React.useState(false); // Save was pressed with no name yet: the name field is asked for, in words, next to the button
   const [mfa, setMfa] = React.useState(false); // the save needs the authenticator app (the API asks the owner for the second factor)
   const set = (p: Partial<Settings>) => {
     setNote(null);
+    setNeedName(false);
     setS((x) => ({ ...x, ...p }));
   };
   const nameBlank = s.name.trim() === "";
@@ -120,6 +122,12 @@ export function AssistantSettings({ words, initial, profile, shop, langs, canEdi
   const save = async (part: Part) => {
     const out = payload(part);
     setNotePart(part);
+    // the first save of a new workspace has no name yet: the button is NOT pale and silent, it says what is missing and takes the person to the name
+    if (canEdit && part === "basics" && out.name.trim() === "") {
+      setNeedName(true);
+      document.getElementById("asst-name")?.focus();
+      return;
+    }
     if (!canEdit || parseSettings(out) === null) return setNote("error");
     setBusy(true);
     let done = false;
@@ -141,10 +149,11 @@ export function AssistantSettings({ words, initial, profile, shop, langs, canEdi
   };
   const saveRow = (part: Part, ok: boolean) => (
     <div className="flex flex-wrap items-center gap-3">
-      <button type="submit" disabled={!canEdit || busy || !ok} className={simple ? `${primary} jb-press` : btnMain}>
+      <button type="submit" disabled={!canEdit || busy || !(ok || (part === "basics" && nameBlank))} className={simple ? `${primary} jb-press` : btnMain}>
         {t("asst.save")}
       </button>
       {part === "behaviour" && !validName(lastSaved.name) ? <p className="text-sm text-muted" data-part="needname">{t("asst.behaviour.needname")}</p> : null}
+      {part === "basics" && needName && nameBlank ? <p role="alert" className="text-base font-medium text-red-text" data-part="name-needed">{t("asst.name.need")}</p> : null}
       {notePart === part && note === "saved" ? <p role="status" className="text-base font-medium text-green-text">{t("asst.saved")}</p> : null}
       {notePart === part && note === "error" ? <p role="alert" className="text-base font-medium text-red-text">{t(mfa ? "asst.save.mfa" : "asst.save.err")}</p> : null}
     </div>
