@@ -159266,6 +159266,17 @@
    "kn": "draft"
   }
  },
+ "crm.needs.setup": {
+  "en": "{tool} is not switched on yet. We set it up together with you: press the button below and we will do it for you.",
+  "te": "{tool} ఇంకా ఆన్ కాలేదు. మేము మీతో కలిసి సెట్ చేస్తాం. కింద ఉన్న బటన్ నొక్కండి, మేమే చేసి ఇస్తాం.",
+  "hi": "{tool} अभी चालू नहीं है। हम इसे आपके साथ मिलकर सेट करते हैं। नीचे का बटन दबाएँ, बाक़ी हम कर देंगे।",
+  "kn": "{tool} ಇನ್ನೂ ಆನ್ ಆಗಿಲ್ಲ. ನಾವು ನಿಮ್ಮ ಜೊತೆ ಸೇರಿ ಸೆಟ್ ಮಾಡುತ್ತೇವೆ. ಕೆಳಗಿನ ಬಟನ್ ಒತ್ತಿ, ನಾವೇ ಮಾಡಿ ಕೊಡುತ್ತೇವೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
  "crm.setup.note": {
   "en": "Opens WhatsApp with a message to us.",
   "te": "మాకు మెసేజ్ తో WhatsApp తెరుస్తుంది.",

@@ -132,8 +132,11 @@ export function ConnectorCard({ card, words, events, actions, readOnly, open: op
           {card.state === "needs_setup" ? (
             <p role="note" className="m-0 flex items-start gap-2 text-[15px] text-ink">
               <span aria-hidden="true" className="mt-2 size-2 shrink-0 rounded-full bg-muted" />
-              <span lang="en">{card.needsSetup}</span>
+              <span>{t("crm.needs.setup", { tool: SHORT[card.type] ?? card.label })}</span>
             </p>
+          ) : null}
+          {card.state === "needs_setup" ? (
+            <SetUpForMe tool={card.type} words={words} box={setup} />
           ) : (
             <>
               {conn?.failing ? (
