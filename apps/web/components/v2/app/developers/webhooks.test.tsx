@@ -7,6 +7,8 @@ import { parseDeliveries, parseEndpoint, type Endpoint, type EventKind } from "@
 import { ActivityTab } from "./ActivityTab";
 import { WebhooksTab, type HookActions } from "./WebhooksTab";
 
+vi.mock("next/link", () => ({ default: ({ href, children }: { href: string; children: React.ReactNode }) => <a href={href}>{children}</a> }));
+
 afterEach(cleanup);
 const words = Object.fromEntries(Object.entries(appDict("en") as Record<string, string>).filter(([k]) => k.startsWith("dvh.") || k.startsWith("apierr.")));
 const EVENTS: EventKind[] = [{ event: "call.completed", description: "A call ended" }, { event: "lead.created", description: "A lead arrived" }, { event: "test.ping", description: "Test" }];
@@ -54,16 +56,38 @@ describe("Webhooks tab", () => {
     const log = vi.fn(async () => ({ ok: true as const, log: { items: [{ id: "33333333-3333-4333-8333-333333333333", event: "lead.created", status: "dead" as const, attempts: 6, code: 503, error: "status" as const, nextAt: null, createdAt: "2026-11-25T10:00:00Z", deliveredAt: null }], nextBefore: null } }));
     const remove = vi.fn(async () => ({ ok: true as const }));
     render(<WebhooksTab words={words} endpoints={[HOOK]} events={EVENTS} owner actions={actions({ test, log, remove })} />);
-    fireEvent.click(screen.getByRole("button", { name: "Send a test" }));
+    fireEvent.click(screen.getByRole("button", { name: "Send a test event" }));
     expect(await screen.findByText("A test event will be sent within a minute.")).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "Delivery log" }));
+    // the log opens by itself, so the person sees the result of the test
     const part = await screen.findByText("lead.created");
+    expect(log).toHaveBeenCalledWith(HOOK.id, null);
     expect(part.closest("li")).toHaveTextContent("Gave up · 6 tries · 503 · Your server answered with an error");
     fireEvent.click(screen.getByRole("button", { name: "Delete" }));
     expect(remove).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole("button", { name: "Yes, delete" }));
     await waitFor(() => expect(remove).toHaveBeenCalledWith(HOOK.id));
     await waitFor(() => expect(screen.queryByText("https://example.com/hook")).toBeNull());
+  });
+});
+
+describe("Webhooks tab: what webhooks are, and the test result", () => {
+  it("with no address yet it explains what webhooks do, lists the events and shows an example; with an address it does not", () => {
+    const primer = { sample: '{"type": "lead.created"}', docsHref: "/d?tab=docs" };
+    const { rerender } = render(<WebhooksTab words={words} endpoints={[]} events={EVENTS} owner actions={actions()} primer={primer} />);
+    expect(screen.getByText("What webhooks do")).toBeInTheDocument();
+    expect(screen.getByText("A new lead arrived.")).toBeInTheDocument();
+    expect(screen.getByText('{"type": "lead.created"}')).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /How to check the signature/ })).toHaveAttribute("href", "/d?tab=docs");
+    rerender(<WebhooksTab words={words} endpoints={[HOOK]} events={EVENTS} owner actions={actions()} primer={primer} />);
+    expect(screen.queryByText("What webhooks do")).toBeNull();
+  });
+  it("Refresh in the delivery log reads the log again", async () => {
+    const log = vi.fn(async () => ({ ok: true as const, log: parseDeliveries({ items: [], next_before: null }) }));
+    render(<WebhooksTab words={words} endpoints={[HOOK]} events={EVENTS} owner actions={actions({ log })} />);
+    fireEvent.click(screen.getByRole("button", { name: "Delivery log" }));
+    await waitFor(() => expect(log).toHaveBeenCalledTimes(1));
+    fireEvent.click(await screen.findByRole("button", { name: "Refresh" }));
+    await waitFor(() => expect(log).toHaveBeenCalledTimes(2));
   });
 });
 

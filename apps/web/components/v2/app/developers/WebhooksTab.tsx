@@ -9,6 +9,7 @@ import { StatusSwitch } from "../ds/StatusSwitch";
 import { btnMain, btnQuiet, fieldInput, fieldLabel } from "../ui";
 import { makeT, type Words } from "../words";
 import { cardBox } from "../Card";
+import { WebhookPrimer } from "./WebhookPrimer";
 
 type Ok<T> = ({ ok: true } & T) | HookFail;
 export type HookActions = {
@@ -26,9 +27,9 @@ const when = (iso: string) => new Date(iso).toLocaleString("en-IN", { timeZone: 
 
 /**
  * Settings > Developers > Webhooks (C1's docs/contracts/webhooks-out.md): the addresses (up to 5) as open rows with their health, Add an address (the events as checkboxes in the API's own words, the transcript opt-in for the Owner only), Send a test, the delivery log (status, tries,
- * the response code and a closed word, never a body), Switch off or on, New secret and Delete. A secret is held in this component's state ONLY, shown once with Copy until "I have saved it". A failing address is the neutral notice (a dot and one sentence), not an alarm.
+ * the response code and a closed word, never a body), Switch off or on, New secret and Delete. "Send a test event" opens the delivery log at once, so the person sees the result. With no address yet, `primer` (what webhooks are, the events, an example) is drawn under the empty line. A secret is held in this component's state ONLY, shown once with Copy until "I have saved it". A failing address is the neutral notice (a dot and one sentence), not an alarm.
  */
-export function WebhooksTab({ words, endpoints, events, owner, actions }: { words: Words; endpoints: readonly Endpoint[]; events: readonly EventKind[]; owner: boolean; actions: HookActions }) {
+export function WebhooksTab({ words, endpoints, events, owner, actions, primer }: { words: Words; endpoints: readonly Endpoint[]; events: readonly EventKind[]; owner: boolean; actions: HookActions; /** the example event and the Docs tab address: when given, an empty list also says what webhooks are */ primer?: { sample: string; docsHref: string } }) {
   const t = makeT(words);
   const [rows, setRows] = React.useState<readonly Endpoint[]>(endpoints);
   const [form, setForm] = React.useState<{ id: string | null } | null>(null);
@@ -65,6 +66,7 @@ export function WebhooksTab({ words, endpoints, events, owner, actions }: { word
         </p>
       ) : null}
       {rows.length === 0 && !form ? <p className="m-0 text-[15px] text-muted">{t("dvh.none")}</p> : null}
+      {rows.length === 0 && !form && primer ? <WebhookPrimer words={words} sample={primer.sample} docsHref={primer.docsHref} /> : null}
       <ul className="m-0 flex list-none flex-col border-t border-line p-0">
         {rows.map((h) => (
           <HookRow key={h.id} h={h} words={words} events={events} owner={owner} busy={busy} editing={form?.id === h.id} onEdit={() => setForm({ id: h.id })} onCloseEdit={() => setForm(null)} actions={actions} run={run} swap={swap} setSecret={setSecret} setNote={setNote} onRemoved={(id) => setRows((c) => c.filter((x) => x.id !== id))} />
@@ -184,6 +186,10 @@ function HookRow({ h, words, events, owner, busy, editing, onEdit, onCloseEdit, 
   const [log, setLog] = React.useState<Deliveries | null>(null);
   const [confirm, setConfirm] = React.useState(false);
   const [rot, setRot] = React.useState(false);
+  const reload = async () => {
+    const r = await actions.log(h.id, null);
+    if (r?.ok) setLog(r.log);
+  };
   const more = async (before: string | null) => run(() => actions.log(h.id, before), (r) => setLog((cur) => (before && cur ? { items: [...cur.items, ...r.log.items], nextBefore: r.log.nextBefore } : r.log)));
   return (
     <li className="flex flex-col gap-2 border-b border-line py-4" data-part="webhook">
@@ -213,7 +219,7 @@ function HookRow({ h, words, events, owner, busy, editing, onEdit, onCloseEdit, 
         {h.active ? t("dvh.row.on") : t("dvh.row.off")} · {h.lastDeliveredAt ? t("dvh.row.last", { when: when(h.lastDeliveredAt) }) : t("dvh.row.never")} · {t("dvh.row.secret", { last4: h.secretLast4 })}
       </p>
       <div className="flex flex-wrap gap-x-1 gap-y-1">
-        <button type="button" disabled={busy || !h.active} className={btnQuiet} onClick={() => void run(() => actions.test(h.id), () => setNote(t("dvh.act.tested")))}>
+        <button type="button" disabled={busy || !h.active} className={btnQuiet} onClick={() => void run(() => actions.test(h.id), () => { setNote(t("dvh.act.tested")); setLogOpen(true); void reload(); })}>
           {t("dvh.act.test")}
         </button>
         <button type="button" className={btnQuiet} onClick={() => { const next = !logOpen; setLogOpen(next); if (next && !log) void more(null); }}>
@@ -257,6 +263,9 @@ function HookRow({ h, words, events, owner, busy, editing, onEdit, onCloseEdit, 
       {editing ? <HookForm words={words} events={events} owner={owner} busy={busy} initial={h} onCancel={onCloseEdit} onSave={(v) => void run(() => actions.change(h.id, v), (r) => { swap(r.hook); onCloseEdit(); })} /> : null}
       {logOpen ? (
         <div data-part="webhook-log">
+          <button type="button" disabled={busy} className={btnQuiet} onClick={() => void reload()}>
+            {t("dvh.log.refresh")}
+          </button>
           {log && log.items.length === 0 ? <p className="m-0 text-[15px] text-muted">{t("dvh.log.none")}</p> : null}
           <ul className="m-0 flex list-none flex-col p-0">
             {(log?.items ?? []).map((d) => (

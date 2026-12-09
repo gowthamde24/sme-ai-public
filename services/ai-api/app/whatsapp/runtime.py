@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from dataclasses import dataclass, field
 
 from app.whatsapp.graph import GraphClient
@@ -17,6 +18,8 @@ class WhatsAppRuntime:
     ingest: WhatsAppIngest | None = None
     app_secret: str | None = field(default=None, repr=False)
     verify_token: str | None = field(default=None, repr=False)
+    # WhatsApp Business Account id -> the app secret of the business's OWN Meta app that signs ITS webhooks (WHATSAPP_APP_SECRETS); empty by default
+    app_secrets: Mapping[str, str] = field(default_factory=dict, repr=False)
     # None until a token is set: asking Meta to review a template then answers "not configured"
     graph: GraphClient | None = None
     tokens: TokenResolver = field(default_factory=TokenResolver, repr=False)

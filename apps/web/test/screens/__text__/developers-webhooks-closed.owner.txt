@@ -2,3 +2,17 @@
 Use your assistant from your own tools: send leads, place calls, and get every result back.
 {label="Developers"} [Overview](/app/tenants/22222222-2222-2222-2222-222222222222/developers?tab=overview) [API keys](/app/tenants/22222222-2222-2222-2222-222222222222/developers?tab=keys) [Webhooks](/app/tenants/22222222-2222-2222-2222-222222222222/developers?tab=hooks current=page) [API activity](/app/tenants/22222222-2222-2222-2222-222222222222/developers?tab=activity) [Docs and downloads](/app/tenants/22222222-2222-2222-2222-222222222222/developers?tab=docs)
 {role=note} Webhooks are not open for your workspace yet.
+{label="What webhooks do"}
+### What webhooks do
+Nothing is sent to anyone until webhooks are switched on for your workspace. Here is what you will get. A webhook tells your own system the moment something happens, so it never has to keep asking. We send a small signed message to an address you choose.
+#### Events you can get
+- call.completed A call ended. You get its result and summary.
+- call.missed A call nobody answered, or an incoming call that was missed.
+- lead.created A new lead arrived.
+- lead.updated A lead's status, owner or contact changed.
+- job.outcome The result of a call or follow-up was written down or corrected.
+- test.ping A test message you send yourself, to see that your address works.
+#### What an event looks like
+Your address receives JSON like this (a made-up lead). The phone number is left out unless you switch on "Send the phone number". { "id": "evt_0f3a9c2b7d1e4a6c8b5d2e9f1a3c7b40", "type": "lead.created", "created_at": "2026-12-01T10:15:02Z", "data": { "lead": { "id": "3f2b8c1e-5a4d-4c6e-9b1a-7d2e4f6a8b01", "status": "new", "source": "website", "created_at": "2026-12-01T10:15:00Z", "updated_at": "2026-12-01T10:15:00Z", "archived": false, "is_test": false, "contact": { "lead_id": "3f2b8c1e-5a4d-4c6e-9b1a-7d2e4f6a8b01", "contact_id": "7d3e9a50-1b2c-4e6f-8a94-c0d5b7e2f163", "name": "Ravi Kumar", "email": null } } } }
+[button type=button: Copy]
+[How to check the signature: Docs and downloads](/app/tenants/22222222-2222-2222-2222-222222222222/developers?tab=docs#hooks)
