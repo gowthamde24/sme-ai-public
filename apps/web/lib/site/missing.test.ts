@@ -23,7 +23,7 @@ describe("which addresses the public website has no page for", () => {
     for (const name of [...top, ...dirs("public")].filter((n) => !n.startsWith("[") && !n.startsWith(".") && n !== "for")) expect(OWN_FIRST, name).toContain(name);
     for (const file of ["/", "/robots.txt", "/sitemap.xml", "/manifest.webmanifest", "/sw.js", "/widget.js", "/.well-known/security.txt", "/privacy", "/acceptable-use/policy", "/opening-soon"]) expect(isMissingPage(file), file).toBe(false);
   });
-  it.each(["/nothing-here", "/te/nothing-here", "/pricing/x", "/how-it-works", "/security", "/help/no-such-article", "/for/nothing", "/en/pricing"])("%s has no page", (address) => {
+  it.each(["/nothing-here", "/te/nothing-here", "/pricing/x", "/how-it-works", "/security", "/help/no-such-article", "/for/nothing", "/te/for/nothing", "/ta/for/clinics", "/en/for/clinics", "/en/pricing"])("%s has no page", (address) => {
     expect(isMissingPage(address)).toBe(true);
   });
   it("industry pages follow their switch", () => {

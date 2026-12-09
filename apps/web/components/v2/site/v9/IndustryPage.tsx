@@ -4,21 +4,23 @@ import { JsonLd } from "@/components/v2/site/JsonLd";
 import type { SiteT } from "@/i18n/site";
 import { BRAND_NAME } from "@/design/brand";
 import { PUBLIC_URL } from "@/lib/seo/site";
-import { INDUSTRY_PRICING_LINE, type IndustryPageSpec } from "@/lib/site/industries";
+import { industryPath, INDUSTRY_LANGS, type IndustryLang, type IndustryPageSpec } from "@/lib/site/industries";
+import { INDUSTRY_UI_EN, type IndustryUi } from "@/lib/site/industry-words";
 
 import { V9Cta, V9Ftr, V9Hdr } from "./generated";
 
 /**
- * An industry page (`/for/<industry>`, flag INDUSTRY_PAGES; English only): in the look of the home page (design/v9.css, every rule under `.v9`): the home page's header and footer, ONE honest headline and sentence with the
+ * An industry page (`/for/<industry>`, and `/te|hi|kn/for/<industry>`; flag INDUSTRY_PAGES): in the look of the home page (design/v9.css, every rule under `.v9`): the home page's header and footer, ONE honest headline and sentence with the
  * ONE call to action, three plain sections, a made-up example call (said so), the pricing line and the home page's closing card (the same action). No customer claims, no numbers that are not the plans'.
  * The in-page links of the header and footer go to the home page's sections.
  */
-export function IndustryPage({ industry, t }: { industry: IndustryPageSpec; t: SiteT }) {
+export function IndustryPage({ industry, t, lang = "en", ui = INDUSTRY_UI_EN }: { industry: IndustryPageSpec; t: SiteT; lang?: IndustryLang; ui?: IndustryUi }) {
   const call = industry.call;
+  const home = lang === "en" ? "/" : `/${lang}`;
+  const hrefs = Object.fromEntries(INDUSTRY_LANGS.map((l) => [l, industryPath(l, industry.slug)]));
   return (
     <div className="v9 ind" data-part="industry-page" data-industry={industry.slug}>
-      {/* these pages are English only: another language opens its home page */}
-      <V9Hdr t={t} lang="en" hrefs={{ en: `/for/${industry.slug}`, te: "/te", hi: "/hi", kn: "/kn" }} home="/" />
+      <V9Hdr t={t} lang={lang} hrefs={hrefs} home={home} />
       <main id="main">
         <section className="hero ind-hero" id="hero">
           <div className="wrap">
@@ -59,27 +61,27 @@ export function IndustryPage({ industry, t }: { industry: IndustryPageSpec; t: S
           <div className="wrap">
             <div className="ind-call" data-part="sample-call">
               <h2 id="ind-call-h" className="ind-call-h">
-                An example of a call (calls are not on yet)
+                {ui.callTitle}
               </h2>
-              <p className="ind-call-note">Made up for this page, in English, to show how it will sound. The assistant will speak the caller&rsquo;s language.</p>
+              <p className="ind-call-note">{ui.callNote}</p>
               <ol className="ind-turns">
                 {call.map((line, i) => (
                   <li key={i} data-who={i % 2 === 0 ? "caller" : "assistant"}>
-                    <b>{i % 2 === 0 ? "Caller" : "Assistant"}</b>
+                    <b>{i % 2 === 0 ? ui.caller : ui.assistant}</b>
                     <span>{line}</span>
                   </li>
                 ))}
               </ol>
             </div>
             <p className="ind-price" data-part="pricing-line">
-              {INDUSTRY_PRICING_LINE}
+              {ui.pricingLine}
             </p>
           </div>
         </section>
 
         <V9Cta t={t} />
       </main>
-      <V9Ftr t={t} lang="en" home="/" />
+      <V9Ftr t={t} lang={lang} home={home} />
       <JsonLd
         data={{
           "@context": "https://schema.org",
@@ -87,7 +89,7 @@ export function IndustryPage({ industry, t }: { industry: IndustryPageSpec; t: S
           name: `${BRAND_NAME}: ${industry.label}`,
           applicationCategory: "BusinessApplication",
           operatingSystem: "Web",
-          url: `${PUBLIC_URL}/for/${industry.slug}`,
+          url: `${PUBLIC_URL}${industryPath(lang, industry.slug)}`,
           description: industry.metaDescription,
           inLanguage: ["en-IN", "te-IN", "hi-IN", "kn-IN"],
         }}
