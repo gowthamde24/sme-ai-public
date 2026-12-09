@@ -416,7 +416,7 @@ export const MENU_V6: readonly { id: MenuGroupId; label: string; rows: readonly 
     rows: [
       { id: "v6-leads", label: "Leads", icon: "leads", pages: ["leaddesk", "leads", "followups", "visits", "map", "import", "sites"], count: "leads" },
       { id: "v6-chats", label: "Conversations", icon: "chats", pages: ["chats", "outbox", "templates"], count: "chats" },
-      { id: "v6-reports", label: "Performance", icon: "report", pages: ["performance", "report", "everything"] },
+      { id: "v6-reports", label: "Performance", icon: "report", pages: ["performance", "report", "leadreport", "everything"] },
     ],
   },
   {
@@ -429,7 +429,7 @@ export const MENU_V6: readonly { id: MenuGroupId; label: string; rows: readonly 
       // (Payment reminders is not a tab while JOBS is on: its address opens the AI Team, where it is a job)
       { id: "v6-campaigns", label: "Campaigns", icon: "campaigns", pages: ["outreachall", "outreach", "outreachrules", "campaigns"], withoutWhen: { feature: "jobs", pages: ["campaigns"] } },
       // Instant leads keeps only its own pages; the sources, the connector cards, the WhatsApp setup and Developers are ONE row, "Connectors", in Setup (owner 5 Dec 2026)
-      { id: "v6-instant", label: "Instant leads", icon: "integrations", pages: ["instant-activity", "instant-queue", "leadreport"] },
+      { id: "v6-instant", label: "Instant leads", icon: "integrations", pages: ["instant-activity", "instant-queue"] },
       { id: "v6-find", label: "Find customers", icon: "retailers", pages: ["retailers"] },
     ],
   },

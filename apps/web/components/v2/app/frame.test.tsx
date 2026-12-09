@@ -66,7 +66,7 @@ describe("SideNav", () => {
     expect(within(menu).getByRole("link", { name: "Orders" })).toHaveAttribute("aria-current", "page");
     expect(within(menu).getByRole("link", { name: "Orders" })).toHaveAttribute("href", `/app/tenants/${A}/orders`);
     expect(within(menu).getAllByRole("group").map((g) => g.getAttribute("aria-label"))).toEqual(["Overview", "Sell", "Business", "AI team", "Setup"]);
-    expect(within(menu).getAllByRole("link").map((a) => a.textContent)).toEqual(["Today", "Reports", "Talk to assistant", "Leads", "Find customers", "Calls", "Chats", "Follow-ups", "Store visits", "Catalogue", "Quotes", "Orders", "My AI team", "Train how it talks", "Phone number", "Settings"]);
+    expect(within(menu).getAllByRole("link").map((a) => a.textContent)).toEqual(["Today", "Performance", "Talk to assistant", "Leads", "Find customers", "Calls", "Chats", "Follow-ups", "Store visits", "Catalogue", "Quotes", "Orders", "My AI team", "Train how it talks", "Phone number", "Settings"]);
   });
   it("the foot holds Add credits · Plan & usage · Help, the user card and Collapse menu; no meter until the numbers are known; Today shows the frame's count meanwhile", () => {
     side(owner, loaded);
@@ -152,7 +152,7 @@ describe("SideNav", () => {
   });
   it("a viewer is not offered what the plan hides from them, and a workspace not in the list gets no menu", () => {
     side(only("viewer"));
-    for (const hidden of ["Chats", "Reports", "Calls", "Quotes"]) expect(screen.queryByRole("link", { name: hidden })).toBeNull();
+    for (const hidden of ["Chats", "Performance", "Calls", "Quotes"]) expect(screen.queryByRole("link", { name: hidden })).toBeNull();
     expect(screen.getByRole("link", { name: "Leads" })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Settings" })).toBeInTheDocument();
     cleanup();
@@ -334,13 +334,13 @@ describe("the menu of a business type (job CL)", () => {
   it("shows the pack's words, leaves out the modules it does not have, and offers what only a pack brings", () => {
     side(only("owner"), view());
     // Business follows the business type: a builder's merchant's rows, and none of a school's
-    expect(names()).toEqual(expect.arrayContaining(["Quotes", "Trips", "Dues", "Reports"]));
+    expect(names()).toEqual(expect.arrayContaining(["Quotes", "Trips", "Dues", "Performance"]));
     expect(names()).not.toContain("Fees");
     expect(names()).not.toContain("Admissions");
   });
   it("leaves out a part whose module is off", () => {
     side(only("owner"), view({ modules: real.modules.filter((m) => m !== "reports") }));
-    expect(names()).not.toContain("Reports"); // its only page needs the module
+    expect(names()).not.toContain("Performance"); // its only page needs the module
   });
   it("marks a business type no real owner has reviewed under the name (a small badge in its accent), but not a reviewed one", () => {
     const { container, unmount } = side(only("owner"), view());
@@ -358,7 +358,7 @@ describe("the menu of a business type (job CL)", () => {
     fireEvent.click(tabs.getByRole("button", { name: "More" }));
     const sheet = within(screen.getByRole("dialog"));
     expect(sheet.getByRole("link", { name: "Trips" })).toBeInTheDocument();
-    expect(sheet.getByRole("link", { name: "Reports" })).toBeInTheDocument();
+    expect(sheet.getByRole("link", { name: "Performance" })).toBeInTheDocument();
     expect(sheet.queryByRole("link", { name: "Calls" })).toBeNull(); // it is a tab of the bar, not in the sheet
   });
   it("the default pack's frame is the menu the product always had, with the same four tabs", () => {
@@ -375,11 +375,11 @@ describe("the menu of a business type (job CL)", () => {
   it("is what the workspace's slot brought in that wins over what the first paint had (no flash of the wrong menu after the client takes over)", async () => {
     const { act } = await import("@testing-library/react");
     render(<SideNav memberships={only("owner")} frame={view()} email="o@example.test" signOut={noSignOut} mark={MARK} />);
-    expect(names()).toContain("Reports");
+    expect(names()).toContain("Performance");
     await act(async () => {
       render(<FrameDataSlot data={view({ modules: real.modules.filter((m) => m !== "reports") })} />);
     });
-    expect(names()).not.toContain("Reports");
+    expect(names()).not.toContain("Performance");
   });
 });
 
