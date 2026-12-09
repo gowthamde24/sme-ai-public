@@ -3,6 +3,7 @@ import { FAQ_A_MAX, FAQ_Q_MAX, OWN_SETTING, RESULT_STATUSES, minutesOf, type Job
 import type { ExcludedCode, JobPlan, PlanBasisCode, PlanCost, PlanSearch, Suggestion } from "@/lib/jobs/plan";
 import { DAY_CODES, EXCLUDED_CODES, PLAN_BASES, WHEN_STARTS } from "@/lib/jobs/plan";
 import { SEARCH_AREA_MAX } from "@/lib/jobs/plan-const";
+import { parseQualification } from "@/lib/qualification/types";
 import { WHO_LANGUAGES, WHO_NUMBERS, WHO_TONES, isWhoVoice, type JobWho, type WhoNumberInfo } from "@/lib/jobs/who";
 import { JOB_KINDS, JOB_STATUSES, NEEDS_TARGETS, PLAN_GATES, type Job, type JobParams, type JobSpeaks, type NeedsYouItem, type TodayJobs } from "@/lib/jobs/types";
 
@@ -195,6 +196,7 @@ export function parseJobDetail(json: unknown): JobDetail {
     cost: part("cost", { minutesUsed: 0, minutesIncluded: null, rupees: null } as JobDetail["cost"], () => parseJobCost(x.cost)),
     who: part("who", null as JobDetail["who"], () => parseWho(x.speaks, x.numbers)),
     message: part("message", null as JobDetail["message"], () => parseJobMessage(x.message)),
+    qualification: parseQualification(x.qualification),
     unavailable,
   };
   return result;

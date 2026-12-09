@@ -3,13 +3,13 @@ import Link from "next/link";
 import { cardBox } from "../../../Card";
 import { btnMainLink, btnQuiet } from "../../../ui";
 import { makeT, type Words } from "../../../words";
-import { doneCount, type StepView } from "./steps";
+import { doneCount, type StartedStep } from "./steps";
 
 /**
  * "Get started" (9 Dec 2026, owner: the checklist was a tiny chip inside the dark band, nobody saw it): a real card under the band while steps are left. A progress line, the steps in order, each with what it is for,
  * how long it takes and ONE button that opens the right screen; a finished step says Done; the next one is marked. "Hide" puts it away for good (the same server action the chip used). A server component: no script.
  */
-export function GetStartedCard({ steps, words, dismiss }: { steps: readonly StepView[]; words: Words; dismiss: () => Promise<void> }) {
+export function GetStartedCard({ steps, words, dismiss }: { steps: readonly StartedStep[]; words: Words; dismiss: () => Promise<void> }) {
   const t = makeT(words);
   const done = doneCount(steps);
   const next = steps.find((s) => !s.done);

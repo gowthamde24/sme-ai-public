@@ -84,7 +84,7 @@ export async function renderMyAssistant(tenantId: string, which: "overview" | Se
     ) : tab === "practice" ? (
       practiceTab({ t })
     ) : (
-      <GoLivePanel words={wordsFor(lang, ["mya.g.", "mya.missing.", "mya.tab.", "mya.knows.", "nav.assistant."])} base={base} status={status} button={goLive} mock={assistantStatusScreens() === "mock"} knows={knows} />
+      <GoLivePanel words={wordsFor(lang, ["mya.g.", "mya.missing.", "mya.tab.", "mya.knows.", "nav.assistant."])} base={base} status={status} button={null} mock={assistantStatusScreens() === "mock"} knows={knows} />
     );
   return (
     <main className={pageMain} lang={lang} {...(myAssistantOpen() ? { "data-mya-over": "" } : {})}>
