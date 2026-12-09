@@ -67,9 +67,9 @@ legend: Safety
 <checkbox label="Never pause by itself">
 Never pause by itself Pause by itself when the phone company refuses this many calls in an hour (3 to 100)
 <number label="Pause by itself when the phone company refuses this many calls in an hour (3 to 100)" min=3 max=100 inputmode=numeric step=1 value=10>
-legend: Hand-over by topic
-Only the Owner and Admin see these names and numbers. A topic goes to one person.
-[button type=button: Add]
+legend: Who takes over a call
+When a customer asks for a person, the call goes to the phone you give for that topic. Up to 8 people, one for each topic. Only the Owner and Admin see these names and numbers.
+[button type=button: Add a person]
 legend: Memory and what it may call about
 <checkbox label="Remember earlier conversations with this customer" checked>
 Remember earlier conversations with this customer What it may call about
