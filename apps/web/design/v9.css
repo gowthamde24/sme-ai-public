@@ -2053,3 +2053,32 @@
 .v9 .vg-item { display: flex; gap: 12px; align-items: center; min-width: 0; padding: 10px 0; border-bottom: 1px solid var(--line); }
 .v9 .vg-text { display: flex; flex-direction: column; min-width: 0; overflow-wrap: anywhere; }
 .v9 .vg-text small { color: var(--muted); font-size: 12px; }
+
+/* Landing v2 (9 Dec 2026): the picker, the three blocks, the proof, the tools, the developers strip, the bar on a phone. Corners 8 px at most. */
+.v9 .v2-btn-quiet { min-height: 50px; padding: 0 22px; border-radius: 6px; border: 1px solid var(--line, #d8dce6); background: #ffffff; color: var(--ink); font-size: 16px; font-weight: 700; display: inline-flex; align-items: center; justify-content: center; }
+.v9 .v2-btn-quiet:hover { border-color: var(--ink); }
+.v9 .v2-chips { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
+.v9 .v2-chip { display: inline-flex; align-items: center; min-height: 44px; padding: 0 18px; border-radius: 8px; border: 1px solid var(--line, #d8dce6); background: #ffffff; color: var(--ink); font-size: 16px; font-weight: 600; }
+.v9 .v2-chip:hover { border-color: var(--orange); color: var(--orange); }
+.v9 .v2-why-grid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; }
+.v9 .v2-why-card { border: 1px solid var(--line, #d8dce6); border-radius: 8px; padding: 20px; background: #ffffff; }
+.v9 .v2-why-card h3 { margin: 0 0 6px; font-size: 18px; color: var(--ink); }
+.v9 .v2-why-card p { margin: 0; color: var(--muted); font-size: 16px; line-height: 1.55; }
+.v9 .v2-proof { list-style: none; margin: 22px 0 0; padding: 0; display: flex; flex-wrap: wrap; justify-content: center; gap: 8px 22px; color: var(--muted); font-size: 15px; font-weight: 600; }
+.v9 .v2-tools { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
+.v9 .v2-tools li { display: inline-flex; align-items: center; gap: 10px; min-height: 44px; padding: 0 14px; border: 1px solid var(--line, #d8dce6); border-radius: 8px; background: #ffffff; font-size: 15px; font-weight: 600; color: var(--ink); }
+.v9 .v2-tools small { color: var(--muted); font-size: 13px; font-weight: 500; }
+.v9 .v2-works-foot { text-align: center; margin-top: 16px; }
+.v9 .v2-dev-strip { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px 24px; border: 1px solid var(--line, #d8dce6); border-radius: 8px; padding: 18px 22px; background: #ffffff; }
+.v9 .v2-dev-strip h2 { margin: 0 0 4px; font-size: 18px; color: var(--ink); }
+.v9 .v2-dev-strip p { margin: 0; color: var(--muted); font-size: 15px; max-width: 62ch; }
+.v9 .v2-dev-link { font-weight: 700; color: var(--orange); text-decoration: underline; text-underline-offset: 4px; }
+.v9 .v2-sticky { position: fixed; left: 0; right: 0; bottom: 0; z-index: 40; display: none; gap: 10px; padding: 10px 14px calc(10px + env(safe-area-inset-bottom)); background: #ffffff; border-top: 1px solid var(--line, #d8dce6); box-shadow: 0 -6px 20px rgba(11, 16, 32, 0.08); transform: translateY(110%); transition: transform 0.2s ease; }
+.v9 .v2-sticky.is-on { transform: translateY(0); }
+.v9 .v2-sticky a { flex: 1; min-height: 46px; display: inline-flex; align-items: center; justify-content: center; border-radius: 6px; font-size: 15px; font-weight: 700; }
+.v9 .v2-sticky-hear { border: 1px solid var(--ink); color: var(--ink); background: #ffffff; }
+@media (max-width: 767px) {
+  .v9 .v2-why-grid { grid-template-columns: minmax(0, 1fr); }
+  .v9 .v2-sticky { display: flex; }
+}
+@media (prefers-reduced-motion: reduce) { .v9 .v2-sticky { transition: none; } }

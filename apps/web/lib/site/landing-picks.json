@@ -1,0 +1,4 @@
+{
+ "note": "The business types the home page's picker offers, in this order (data, not code): each is a page of lib/site/industry-pages.json. The last one is the page for any other kind of business.",
+ "slugs": ["textiles", "clinics", "coaching", "real-estate", "gyms", "small-business"]
+}
