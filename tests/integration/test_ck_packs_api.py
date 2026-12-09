@@ -199,7 +199,9 @@ def test_the_second_factor_is_not_asked_at_sign_up_but_before_a_whatsapp_connect
     tail = f"{uuid.uuid4().int % 10**14:014d}"  # a number is held by ONE business: a fresh one per run
     account = {"waba_id": f"2{tail}", "phone_number_id": f"1{tail}", "display_phone": "+91 98765 43210", "coexistence": True, "token_ref": f"shop_ck_{tail[:8]}"}
     assert client.put(f"/v1/tenants/{tenant}/whatsapp/account", json=account, headers=weak).json()["error"]["code"] == "mfa_required"
-    assert client.put(f"/v1/tenants/{tenant}/whatsapp/account", json=account, headers=bearer(person)).status_code == 200
+    # a strong session gets past the second-factor rule; this test app has no WhatsApp access token, so the typed ids cannot be checked with Meta and nothing is saved (the check itself: tests/test_whatsapp_routes.py)
+    strong = client.put(f"/v1/tenants/{tenant}/whatsapp/account", json=account, headers=bearer(person))
+    assert strong.status_code == 409 and strong.json()["error"]["code"] == "whatsapp_not_configured", strong.text
     # an approval (the outbox) at aal1: refused for want of the second factor, with the same words
     weak_approval = client.post(f"/v1/tenants/{tenant}/outbox/messages/{uuid.uuid4()}/approve", headers=weak)
     assert weak_approval.status_code == 403 and weak_approval.json()["error"]["code"] == "mfa_required"

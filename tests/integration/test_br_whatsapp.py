@@ -115,6 +115,10 @@ def wa(stack: Stack, signup: Any, graph: GraphServer, world: World, pni: str) ->
     operator_sql.sql("update public.platform_flags set enabled = true where key = 'outbox_enabled'")
     try:
         with TestClient(create_app(settings)) as client:
+            # Meta (the fake) knows this number and says it sits on both accounts typed below: the typed ids are checked with Meta before they are saved, and business B's attempt must still be stopped by the database (one number, one business)
+            graph.graph.phones[pni] = {"display_phone_number": "+00 90000 00001", "verified_name": "Shop A"}
+            graph.graph.waba_phones["200000000000001"] = {pni}
+            graph.graph.waba_phones["200000000000002"] = {pni}
             owner = world.a.users["owner"]
             put = client.put(f"/v1/tenants/{world.a.id}/whatsapp/account", json={"waba_id": "200000000000001", "phone_number_id": pni, "display_phone": "+00 90000 00001", "coexistence": False, "token_ref": "shop_a"}, headers=bearer(owner))
             assert put.status_code == 200, put.text

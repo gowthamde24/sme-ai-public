@@ -100,7 +100,7 @@ def verify(
 @public_router.post("/whatsapp")
 async def receive(request: Request, runtime: RuntimeDep) -> JSONResponse:
     wa = runtime.whatsapp
-    if wa is None or not wa.app_secret or wa.ingest is None:
+    if wa is None or not (wa.app_secret or wa.app_secrets) or wa.ingest is None:
         raise ApiError(503, "whatsapp_unavailable", "WhatsApp is not available on this system.")
     address = request_address(request)
     if not PER_ADDRESS.allow(address):
@@ -111,7 +111,9 @@ async def receive(request: Request, runtime: RuntimeDep) -> JSONResponse:
     body = await request.body()
     if len(body) > webhook.MAX_BODY_BYTES:
         raise ApiError(413, "payload_too_large", "Too large.")
-    if not webhook.signature_ok(body, request.headers.get("x-hub-signature-256"), wa.app_secret):
+    signed = request.headers.get("x-hub-signature-256")
+    # ours first; a business's OWN app (its secret listed for its account in WHATSAPP_APP_SECRETS) only when every account the body names is listed
+    if not (webhook.signature_ok(body, signed, wa.app_secret) or webhook.signature_ok_for_accounts(body, signed, wa.app_secrets)):
         if not BAD_PER_ADDRESS.allow("post:" + address):
             raise ApiError(429, "rate_limited", "Too many requests.")
         logger.warning("whatsapp webhook: bad signature")
@@ -144,13 +146,23 @@ def save_account(body: AccountIn, ctx: OwnerStrong, runtime: RuntimeDep) -> dict
     wa = _wa(runtime)
     if not getattr(runtime, "whatsapp_manual_account", False):
         raise not_found()   # the ids are never taken on the person's word: Connect WhatsApp asks Meta whose number it is
+    # typed ids are checked with Meta once, with the very token named: the token must reach this number AND the number must sit on this account. Nothing is saved on a guess.
+    token = wa.tokens.get(body.token_ref)
+    if wa.graph is None or token is None:
+        raise ApiError(409, "whatsapp_not_configured", "Connecting WhatsApp is not available right now.")
+    phone = wa.graph.phone_details(body.phone_number_id, token)
+    held = wa.graph.waba_phone_numbers(body.waba_id, token) if phone.ok else None
+    if not phone.ok or held is None or body.phone_number_id not in held:
+        raise ApiError(409, "whatsapp_no_access", "That number is not on that WhatsApp account, or the access given cannot reach it.")
+    shown = phone.body.get("display_phone_number")
+    display = shown[:24] if isinstance(shown, str) and len(shown) >= 5 else body.display_phone   # Meta's own form of the number wins over the typed one
     saved = wa.repository.account_save(
         ctx.principal.token,
         ctx.tenant.id,
         {
             "p_waba_id": body.waba_id,
             "p_phone_number_id": body.phone_number_id,
-            "p_display_phone": body.display_phone,
+            "p_display_phone": display,
             "p_coexistence": body.coexistence,
             "p_token_ref": body.token_ref,
         },
