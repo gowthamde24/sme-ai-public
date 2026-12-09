@@ -2,6 +2,8 @@ import { Contact, FileSpreadsheet, Globe, Link2, Mail, PhoneMissed, type LucideI
 
 import { markOf, type Mark } from "@/lib/connectors/tool-marks";
 
+import { OwnMarkSvg } from "./own-marks";
+
 const ICONS: Record<Extract<Mark, { kind: "icon" }>["name"], LucideIcon> = { globe: Globe, file: FileSpreadsheet, mail: Mail, missed: PhoneMissed, contact: Contact, link: Link2 };
 
 /**
@@ -12,8 +14,10 @@ export function ToolMark({ id, name }: { id: string; name: string }) {
   const mark = markOf(id, name);
   const Icon = mark.kind === "icon" ? ICONS[mark.name] : null;
   return (
-    <span role="img" aria-label={name} data-mark={mark.kind} data-tool-mark={id} className={`grid size-10 shrink-0 place-items-center rounded-lg border border-line ${mark.kind === "path" || mark.kind === "image" ? "bg-white" : "bg-surface-2"} text-ink`}>
-      {mark.kind === "path" ? (
+    <span role="img" aria-label={name} data-mark={mark.kind} data-tool-mark={id} className={`grid size-10 shrink-0 place-items-center rounded-lg border border-line ${mark.kind === "path" || mark.kind === "image" || mark.kind === "own" ? "bg-white" : "bg-surface-2"} text-ink`}>
+      {mark.kind === "own" ? (
+        <OwnMarkSvg name={mark.name} />
+      ) : mark.kind === "path" ? (
         <svg aria-hidden="true" viewBox="0 0 24 24" className="size-[22px]" fill={mark.hex} focusable="false">
           <path d={mark.d} />
         </svg>

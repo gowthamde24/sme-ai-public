@@ -18,6 +18,10 @@ class TokenResolver:
     def get(self, token_ref: str) -> str | None:
         return self._by_ref.get(token_ref) or self._default
 
+    def named(self, token_ref: str) -> str | None:
+        """The token a business's OWN name holds, and nothing else: unlike `get`, an unknown name does NOT fall back to the platform's default token (a typed name must never borrow a shared token)."""
+        return self._by_ref.get(token_ref)
+
     def any(self) -> bool:
         return bool(self._default or self._by_ref)
 

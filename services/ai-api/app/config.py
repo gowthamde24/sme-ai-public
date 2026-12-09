@@ -411,6 +411,10 @@ class Settings(BaseSettings):
     whatsapp_graph_version: str = "v25.0"
     whatsapp_app_secret: SecretStr | None = None
     whatsapp_verify_token: SecretStr | None = None
+    # a JSON object {"<WhatsApp account id>": "<app secret>"}: a business with its OWN Meta app
+    # has its webhooks signed with THAT app's secret, not ours. Empty: only WHATSAPP_APP_SECRET
+    # counts. A payload is accepted by one of these only when EVERY account it names is listed.
+    whatsapp_app_secrets: SecretStr | None = None
     # the access token used for every business unless WHATSAPP_ACCESS_TOKENS names its own
     whatsapp_access_token: SecretStr | None = None
     # a JSON object {"token_ref": "token", ...}; a business's token_ref names its entry
@@ -743,6 +747,9 @@ class Settings(BaseSettings):
     spend_limit_exempt_tenants: str = ""
     # PUT /whatsapp/account (ids typed by hand): off; connecting asks Meta whose number it is
     whatsapp_manual_account: bool = False
+    # PERCENT_GUARD (9 Dec 2026): a percent figure the owner never wrote (notes, FAQ answers,
+    # approved facts) is never spoken on a call and holds a WhatsApp reply for the Owner. Off.
+    percent_guard: bool = False
     spend_limit_plans: str = ""   # the plan ids the shorter talking day applies to; empty: all
     browser_voice_sessions_per_minute: int = 6
     # who answers the short turns: claude (the approved model, LLM_MODEL) or sarvam (105b:

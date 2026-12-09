@@ -35,7 +35,7 @@ describe("the industry pages' data", () => {
       expect(text.replace(/Stack19/g, ""), p.slug).not.toMatch(/\d/);
     }
     expect(INDUSTRY_PRICING_LINE).toContain("₹499");
-    expect(INDUSTRY_PRICING_LINE).toContain("₹5 a minute");
+    expect(INDUSTRY_PRICING_LINE).toContain("5 credits a minute");
   });
   it("finds a page by its address part and nothing else", () => {
     expect(industryBySlug("clinics")?.label).toBe("For clinics");

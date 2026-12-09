@@ -7,7 +7,7 @@ We send each event to your address as it happens, signed so you can check it cam
 https://hooks.example.com/stack19 call.completed · lead.created
 [button type=button: Send the phone number]
 Off: events carry no phone number. On: the lead's phone number is added to each event. On · Nothing delivered yet · Secret ends k3Fq
-[button type=button: Send a test]
+[button type=button: Send a test event]
 [button type=button: Delivery log]
 [button type=button: Change]
 [button type=button: Switch off]
@@ -16,7 +16,7 @@ Off: events carry no phone number. On: the lead's phone number is added to each 
 - https://crm.example.com/in call.completed · lead.created
 [button type=button: Send the phone number]
 Off: events carry no phone number. On: the lead's phone number is added to each event. On · Last delivered 25 Nov, 1:30 pm · Secret ends k3Fq
-[button type=button: Send a test]
+[button type=button: Send a test event]
 [button type=button: Delivery log]
 [button type=button: Change]
 [button type=button: Switch off]

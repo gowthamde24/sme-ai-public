@@ -192,7 +192,7 @@ describe("the manifest's direction, business type and voices (the planner's Hear
     expect(out.indexOf('data-group="incoming"')).toBeGreaterThan(-1);
     expect(out.indexOf('data-group="incoming"')).toBeLessThan(out.indexOf('data-group="outgoing"'));
     expect(out).toContain("Next on our plan: calling your leads");
-    expect(out).toContain("Not on yet. These examples show what we are building next.");
+    expect(out).toContain("We switch outgoing calls on with you in early access. These examples show how they sound.");
     expect(out.slice(out.indexOf('data-group="outgoing"'))).toContain('data-sample="out-clinic"');
     expect(out.slice(0, out.indexOf('data-group="outgoing"'))).not.toContain('data-sample="out-clinic"');
   });
@@ -212,8 +212,9 @@ describe("the manifest's direction, business type and voices (the planner's Hear
   it("a visitor whose language has no sample is told once ('No samples in Kannada yet.'); every sample of the other languages is still shown; a language that has samples gets no such line", () => {
     const kn = renderToStaticMarkup(<V9SampleCalls t={siteT("en")} lang="kn" samples={two()} />);
     expect(kn).toContain("No samples in Kannada yet.");
-    expect(kn).toContain('data-sample="a"');
-    expect(kn).toContain('data-sample="b"');
+    expect(kn).toContain('data-sample="a"'); // the cards stand still, one language at a time: the first language that has samples
+    expect(kn).toMatch(/aria-pressed="false"[^>]*lang="[a-z]{2}"|lang="[a-z]{2}"[^>]*aria-pressed="false"/); // and the other language is one press away
+    expect(kn).not.toContain("smp-arrow");
     expect(renderToStaticMarkup(<V9SampleCalls t={siteT("en")} lang="en" samples={two()} />)).not.toContain("No samples in");
     expect(renderToStaticMarkup(<V9SampleCalls t={siteT("en")} lang="te" samples={two()} />)).not.toContain("No samples in");
   });

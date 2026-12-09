@@ -12,7 +12,7 @@ Every refusal has one body: `{"error": {"code", "message", "retry_after", "reque
 - Extras are optional and differ by code. The common ones: `reason` (a closed word), `until` (a time), `fields` (the NAMES of the refused fields). Some codes carry others (the Extras column lists the keys per code). They do not repeat what the person submitted. **A client must treat every extra field as optional and ignore one it does not know.**
 - A code the web does not know yet: show `message` (the server's English sentence) or the generic "Something went wrong", plus `request_id`.
 
-## Codes (594)
+## Codes (595)
 
 | Code | Status | Area | Wait | Extras | Sentence the server sends today |
 |---|---|---|---|---|---|
@@ -51,6 +51,7 @@ Every refusal has one body: `{"error": {"code", "message", "retry_after", "reque
 | `auth_not_configured` | 503 | auth |  |  | Authentication is not configured. |
 | `auto_reply_unavailable` | 503 | autoreply |  |  | This is not available on this system. |
 | `bad_cursor` | 422 | admin, knowledge, lead_finder |  |  | That page marker is not valid. |
+| `bad_gateway` | 502 | today |  |  | Today answer could not be read. |
 | `bad_request` | 400 | connectors, errors, whatsapp |  |  | Bad request. |
 | `being_sent` | 409 | outbox |  |  | This message is being handed over right now. Look again in a minute. |
 | `billing_state_required` | 409 | businessprofile |  |  | Before you pay, choose your state in Business billing details (or add your GSTIN). It decides the GST on your invoice. |
@@ -597,7 +598,7 @@ Every refusal has one body: `{"error": {"code", "message", "retry_after", "reque
 | `webhooks_out_unavailable` | 503 | webhooks_out | yes |  | Webhooks are not available right now. Try again in a minute. |
 | `webhooks_unavailable` | 503 | billing, commerce, connectors, signup_bounces | yes |  | Not available right now. |
 | `whatsapp_connect_refused` | 502 | whatsapp |  |  | WhatsApp did not accept the connection. Try again in a minute. |
-| `whatsapp_no_access` | 409 | whatsapp |  |  | We cannot reach that number yet. Finish the sign-up in Meta's window and try again. |
+| `whatsapp_no_access` | 409 | whatsapp |  |  | That access name does not belong to this workspace. |
 | `whatsapp_not_configured` | 409 | whatsapp |  |  | Connecting WhatsApp is not available right now. |
 | `whatsapp_refused` | 502 | whatsapp |  |  | (the sentence varies: show `message`) |
 | `whatsapp_signup_invalid` | 409 | whatsapp |  |  | That sign-up could not be checked. Connect again. |

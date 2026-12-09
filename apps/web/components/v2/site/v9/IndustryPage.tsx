@@ -79,7 +79,7 @@ export function IndustryPage({ industry, t, lang = "en", ui = INDUSTRY_UI_EN }: 
           </div>
         </section>
 
-        <V9Cta t={t} />
+        <V9Cta t={t} lang={lang} />
       </main>
       <V9Ftr t={t} lang={lang} home={home} />
       <JsonLd

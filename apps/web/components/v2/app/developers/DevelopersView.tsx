@@ -6,12 +6,13 @@ import { pageMain } from "@/components/v2/app/ui";
 import { developerApiBase } from "@/lib/developer/base";
 import { LABEL, LANGS, STEPS, sampleFor, type Lang } from "@/lib/developer/overview";
 import { cardBox } from "../Card";
+import { DocsTab } from "./DocsTab";
 
 export const TABS = ["overview", "keys", "hooks", "activity", "docs"] as const;
 export type Tab = (typeof TABS)[number];
 
 /**
- * The Developers page (mock "Developers"): Overview (three steps, the base address, a first request in cURL, Node or Python), the tabs, and plain "not open yet" notices for what C1's developer API has not opened. Developer-facing text is English (`lang="en"`); the page's own words arrive as props.
+ * The Developers page (mock "Developers"): Overview (three steps, the base address, a first request in cURL, Node or Python), the tabs, and the Docs and downloads tab (DocsTab: quick start, the main requests, webhooks and their signature, errors, limits, test and live keys, the OpenAPI and Postman files). Developer-facing text is English (`lang="en"`); the page's own words arrive as props.
  */
 export function DevelopersView({ words, ui, base, tab, lang, keys, hooks, activity, open = false }: { words: Readonly<Record<string, string>>; ui: string; base: string; tab: Tab; lang: Lang; keys: ReactNode; hooks?: ReactNode; activity?: ReactNode; /** the developer API answered this workspace: the samples work now */ open?: boolean }) {
   const address = developerApiBase();
@@ -79,11 +80,7 @@ export function DevelopersView({ words, ui, base, tab, lang, keys, hooks, activi
         {tab === "keys" ? keys : null}
         {tab === "hooks" ? hooks : null}
         {tab === "activity" ? activity : null}
-        {tab === "docs" ? (
-          <p role="note" className={`${cardBox} m-0 text-[15px] text-muted`}>
-            {words["dvp.soon"]}
-          </p>
-        ) : null}
+        {tab === "docs" ? <DocsTab words={words} base={base} address={address} lang={lang} /> : null}
       </div>
     </main>
  

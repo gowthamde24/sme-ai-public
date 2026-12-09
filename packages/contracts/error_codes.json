@@ -438,6 +438,18 @@
       "extras": []
     },
     {
+      "code": "bad_gateway",
+      "statuses": [
+        502
+      ],
+      "areas": [
+        "today"
+      ],
+      "default_message": "Today answer could not be read.",
+      "wait": false,
+      "extras": []
+    },
+    {
       "code": "bad_request",
       "statuses": [
         400
@@ -7303,7 +7315,7 @@
       "areas": [
         "whatsapp"
       ],
-      "default_message": "We cannot reach that number yet. Finish the sign-up in Meta's window and try again.",
+      "default_message": "That access name does not belong to this workspace.",
       "wait": false,
       "extras": []
     },

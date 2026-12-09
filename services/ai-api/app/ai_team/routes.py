@@ -79,6 +79,12 @@ def get_day(ctx: Reader, runtime: RuntimeDep, date_: Annotated[str | None, Query
     return service.day_out(ctx.tenant.id, _raw_day(runtime, ctx, _date(date_)))
 
 
+@router.get("/ai-team/members")
+def get_members(ctx: Reader, runtime: RuntimeDep) -> dict[str, Any]:
+    """What each AI team member did today (docs/contracts/ai-team.md, section 1b): one entry per member that is not archived, in the order the team page shows them. Owner, Admin, Sales. Reads only."""
+    return service.members_out(_repo(runtime).members_day(ctx.principal.token, ctx.tenant.id))
+
+
 class StandupIn(BaseModel):
     model_config = ConfigDict(extra="forbid")
     language: str | None = Field(default=None, max_length=5)

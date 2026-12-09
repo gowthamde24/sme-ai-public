@@ -7,12 +7,12 @@ Where your leads come from, where results go, and your calendar.
 HubSpot Calls and leads go out : Connected · Sending your calls and leads. [Change](/app/tenants/22222222-2222-2222-2222-222222222222/lead-sources?tool=hubspot label="Change: HubSpot")
 summary: More tools
 -
-{role=img label="LeadSquared"} L
+{role=img label="LeadSquared"}
 LeadSquared Calls and leads go out : Not connected Calls and leads will appear here. [Connect](/app/tenants/22222222-2222-2222-2222-222222222222/lead-sources?tool=leadsquared label="Connect: LeadSquared")
 {label="Google Sheets"}
 {role=heading} Google Sheets
 -
-{role=img label="Google Sheet"} G
+{role=img label="Google Sheet"}
 Google Sheet Customers come in : Not connected New rows in your sheet become leads. [Connect](/app/tenants/22222222-2222-2222-2222-222222222222/lead-sources?tool=google_sheets label="Connect: Google Sheet")
 {label="Lead sources"}
 {role=heading} Lead sources
@@ -27,10 +27,10 @@ Facebook lead ads Customers come in : Not connected People who fill your ad form
 WhatsApp Customers come in : Connected · No leads yet. [Change](/app/tenants/22222222-2222-2222-2222-222222222222/lead-sources?tool=whatsapp label="Change: WhatsApp")
 summary: More tools
 -
-{role=img label="Google Ads lead forms"} G
+{role=img label="Google Ads lead forms"}
 Google Ads lead forms Customers come in : Not connected People who fill your Google ad form. [Connect](/app/tenants/22222222-2222-2222-2222-222222222222/lead-sources?tool=google_ads label="Connect: Google Ads lead forms")
 -
-{role=img label="IndiaMART"} I
+{role=img label="IndiaMART"}
 IndiaMART Customers come in : Not connected Enquiries from IndiaMART. [Connect](/app/tenants/22222222-2222-2222-2222-222222222222/lead-sources?tool=indiamart label="Connect: IndiaMART")
 -
 {role=img label="Excel or CSV file"}

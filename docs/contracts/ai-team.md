@@ -55,6 +55,11 @@ School workspaces get `lead_catcher`, `caller`, `followups`, `admissions`, `fee_
   "needs_owner_total": 4
 }
 ```
+- **Per lane, since 9 Dec 2026 (additive; nothing above changed):**
+  - `did_today`: `{count, numbers}`: `count` is `count_today`; `numbers` are the same keys and values as the helper panel's `today.numbers` (so a card can show "7 calls, 71 percent connected" without opening the panel).
+  - `last_outcomes`: the helper's last three things that were DONE (a mark that waits for a person is not an outcome), newest first: `{at, kind, who, detail, seconds, ref}`. `kind` is a closed word (the mark kinds below), `who` is the contact's name as stored, `detail` is the row's own closed word (a call's category or outcome such as `interested` or `no_answer`, a lead's source, a message's category), `seconds` a call's length or `null`, `ref` as for a mark. The screen words `kind` and `detail` in its own language.
+  - `next_run_at`: when the helper has things due (`status_now.kind = due`): the next due time; otherwise `null` (a helper that is busy or has something waiting for a person claims no next run). Only for today.
+  - Not here: a helper's limits (calls per customer, hours, quiet hours). They are read from the assistant settings and call settings routes, which already carry them.
 - **`marks[].kind`:** `lead_in`, `search`, `found`, `call`, `message`, `followup_due`, `quote`, `quote_approved`, `order`, `visit`, `admission`, `fee_reminder`, `payment`, `notice`. The next `label` text is the item's own (a name and a short outcome word), never a model's.
 - **`needs_owner: true` is the ⚑ orange mark** (today only; a past day has none).
   - A ⚑ mark's `t` can be **before the day**: it is something still waiting since then, such as a quote made yesterday. Pin it at the start of the axis with "since …".
@@ -74,6 +79,19 @@ School workspaces get `lead_catcher`, `caller`, `followups`, `admissions`, `fee_
   - Counts are for `date`.
 - **`cost_today`:** what the day cost. Call minutes and messages are counted; `paise` uses the plan's prices (`null` when the plan has no price for it); `ai_percent` is the share of the day's AI allowance. It is null for a past date beyond the usage kept. Owner and Admin only (`null` for Sales and Viewer).
 - **`day`:** the business's opening hours for that weekday when set (Settings → Business hours), else 9:00–20:00. Marks outside the hours still come, so the web widens the axis.
+
+## 1b. GET /ai-team/members (9 Dec 2026, migration 20261231997900, pgTAP 358)
+What each AI team MEMBER (the employees with a name and a role, `public.ai_employees`) did today: Owner, Admin, Sales. Registered before `/ai-team/{helper}`.
+```json
+{ "members": [ { "id": "uuid", "name": "Vani", "role_code": "receptionist" | "sales" | "follow_up" | "collections" | "support" | "appointments" | "custom",
+                 "status": "draft" | "on" | "paused", "is_default": true, "languages": ["te", "en"],
+                 "did_today": { "calls": 7, "answered": 5, "interested": 2, "minutes": 11 },
+                 "last_outcomes": [ { "at": "ISO", "direction": "inbound" | "outbound", "state": "completed" | "no_answer" | "busy" | "voicemail" | "failed", "category": "interested" | … | null, "outcome": "positive" | … | null, "seconds": 61 | null, "call_id": "uuid" } ],
+                 "next_run_at": null } ] }
+```
+- Archived members are not listed. A call that names no member belongs to the workspace's DEFAULT member. `did_today` counts the India day's calls (`answered` = the assistant answered; `interested` = category interested, visit_booked or order_likely; `minutes` = rounded up). `last_outcomes`: the member's last three finished calls, newest first. Closed words only: the screen words them in its own language. No phone number, e-mail, transcript or summary is returned.
+- `next_run_at` is always `null`: no per-member schedule exists to read (the team-wide due time is `next_run_at` of a lane in `/ai-team/day`).
+- A member's limits and settings are not here: read the assistant and call settings routes.
 
 ## 2. GET /ai-team/{helper}
 The side panel. Owner, Admin, Sales; `404` for a helper that is not active here.
