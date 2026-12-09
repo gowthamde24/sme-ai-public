@@ -279,9 +279,9 @@ class OAuthConnect:
         base, _, variant = (parsed.kind if parsed is not None else "").partition(":")
         if parsed is None or base != kind or kind not in self.providers or (variant and variant.partition(":")[0] not in self.providers[kind].variants):
             return self.back(None, kind, "invalid")
-        name = self.pending_name(parsed.tenant_id, parsed.nonce)
+        used = f"{self.pending_name(parsed.tenant_id, parsed.nonce)}-used"
         try:
-            if self.store.access(name) is not None:
+            if self.store.access(used) is not None:
                 return self.back(parsed.tenant_id, kind, "expired")   # this state was used already
         except SecretStoreError:
             return self.back(parsed.tenant_id, kind, "error")
@@ -293,20 +293,22 @@ class OAuthConnect:
             logger.info("crm oauth: the code was not exchanged (%s)", kind)
             return self.back(parsed.tenant_id, kind, "error")
         record = {"t": str(parsed.tenant_id), "m": str(parsed.member_id), "k": kind, "e": int(self._clock()) + TTL_S, "c": creds}
+        ticket = uuid.uuid4()   # made now, known only to the browser that comes back from the consent screen
         try:
-            self.store.put(name, json.dumps(record, separators=(",", ":")), ttl_s=PARKED_TTL_S)
+            self.store.put(used, "used", ttl_s=PARKED_TTL_S)
+            self.store.put(self.pending_name(parsed.tenant_id, ticket), json.dumps(record, separators=(",", ":")), ttl_s=PARKED_TTL_S)
         except SecretStoreError:
             return self.back(parsed.tenant_id, kind, "error")
         logger.info("crm oauth: grant parked (%s)", kind)
-        return self.back(parsed.tenant_id, kind, "ready", parsed.nonce)
+        return self.back(parsed.tenant_id, kind, "ready", ticket)
 
     def take_ticket(self, tenant_id: uuid.UUID, member_id: uuid.UUID, kind: str, ticket: str) -> dict[str, str] | None:
         """The credentials of a parked grant, once: it is read and deleted. None for anything that is not exactly this workspace's, this member's and this connector's, unexpired grant."""
         try:
-            nonce = uuid.UUID(ticket)
+            parked = uuid.UUID(ticket)
         except ValueError:
             return None
-        name = self.pending_name(tenant_id, nonce)
+        name = self.pending_name(tenant_id, parked)
         try:
             raw = self.store.access(name)
         except SecretStoreError:

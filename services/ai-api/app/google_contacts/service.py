@@ -69,9 +69,9 @@ class GoogleContactsService:
         parsed = self.signer.verify(params.get("state", ""))
         if parsed is None or parsed.kind != KIND:
             return self.back(None, "invalid")
-        name = self.pending_name(parsed.tenant_id, parsed.nonce)
+        used = f"{self.pending_name(parsed.tenant_id, parsed.nonce)}-used"
         try:
-            if self.store.access(name) is not None:
+            if self.store.access(used) is not None:
                 return self.back(parsed.tenant_id, "expired")   # this state was used already
         except SecretStoreError:
             return self.back(parsed.tenant_id, "error")
@@ -89,12 +89,14 @@ class GoogleContactsService:
             self._revoke(grant.access_token)
             return self.back(parsed.tenant_id, "missing_scope")
         record = {"t": str(parsed.tenant_id), "m": str(parsed.member_id), "e": int(self._clock()) + TTL_S, "a": grant.access_token}
+        ticket = uuid.uuid4()   # made now, known only to the browser that comes back from Google
         try:
-            self.store.put(name, json.dumps(record, separators=(",", ":")), ttl_s=3600)   # a grant nobody takes is removed by Secret Manager itself after an hour
+            self.store.put(used, "used", ttl_s=3600)
+            self.store.put(self.pending_name(parsed.tenant_id, ticket), json.dumps(record, separators=(",", ":")), ttl_s=3600)   # a grant nobody takes is removed by Secret Manager itself after an hour
         except SecretStoreError:
             self._revoke(grant.access_token)
             return self.back(parsed.tenant_id, "error")
-        return self.back(parsed.tenant_id, "ready", parsed.nonce)
+        return self.back(parsed.tenant_id, "ready", ticket)
 
     def _revoke(self, token: str) -> None:
         try:
@@ -104,10 +106,10 @@ class GoogleContactsService:
 
     def _take(self, tenant_id: uuid.UUID, member_id: uuid.UUID, ticket: str) -> str | None:
         try:
-            nonce = uuid.UUID(ticket)
+            parked = uuid.UUID(ticket)
         except ValueError:
             return None
-        name = self.pending_name(tenant_id, nonce)
+        name = self.pending_name(tenant_id, parked)
         try:
             raw = self.store.access(name)
         except SecretStoreError:

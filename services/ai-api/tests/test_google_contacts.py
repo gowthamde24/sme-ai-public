@@ -71,6 +71,11 @@ class World:
         return {k: v[0] for k, v in urllib.parse.parse_qs(urllib.parse.urlsplit(r.headers["location"]).query).items()}
 
 
+def parked(w: World) -> dict[str, list[str]]:
+    """What the store holds apart from the "this sign-in was used" markers (they hold no token and remove themselves)."""
+    return {name: values for name, values in w.store.secrets.items() if not name.endswith("-used")}
+
+
 @pytest.fixture
 def w() -> World:
     return World()
@@ -115,7 +120,7 @@ def test_pull_reads_three_fields_once_hands_back_a_vcard_and_revokes_the_permiss
     body = got.json()
     assert body["kind"] == "vcard" and body["contacts_read"] == 5 and body["contacts_kept"] == 4 and body["truncated"] is False
     assert w.google.revoked == w.google.issued, "the permission is revoked at Google as the last step"
-    assert w.store.secrets == {}, "the parked token is gone"
+    assert parked(w) == {}, "the parked token is gone"
     assert w.google.calls.count("list_contacts") == 1
     again = w.call("POST", T + "/pull", "a_owner", {"ticket": ticket})
     assert again.status_code == 422 and again.json()["error"]["code"] == "ticket_invalid"
@@ -136,7 +141,7 @@ def test_the_vcard_is_what_the_files_import_reads_and_special_characters_cannot_
 def test_a_ticket_is_no_use_to_another_person_a_later_time_or_a_made_up_id(w: World) -> None:
     ticket = w.where(w.back())["ticket"]
     assert w.call("POST", T + "/pull", "a_admin", {"ticket": ticket}).json()["error"]["code"] == "ticket_invalid"
-    assert w.store.secrets == {}, "a wrong person burns it"
+    assert parked(w) == {}, "a wrong person burns it"
     ticket = w.where(w.back())["ticket"]
     w.clock.now += 601
     assert w.call("POST", T + "/pull", "a_owner", {"ticket": ticket}).json()["error"]["code"] == "ticket_invalid"
