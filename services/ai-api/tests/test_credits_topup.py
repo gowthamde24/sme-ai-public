@@ -217,7 +217,7 @@ def test_the_options_are_the_four_amounts_a_custom_range_and_the_mode() -> None:
     assert [p["added_paise"] for p in o["presets"]] == [50000, 100000, 200000, 500000] and [p["total_text"] for p in o["presets"]] == ["₹590", "₹1,180", "₹2,360", "₹5,900"]
     assert o["presets"][0]["gst_text"] == "₹90" and o["custom_min_rupees"] == 100 and o["custom_max_rupees"] == 100000 and o["gst_percent"] == 18.0
     assert o["mode"] == "test" and o["checkout_ready"] is True
-    assert "credit" not in r.text.lower()
+    assert [p["credits_text"] for p in o["presets"]] == ["500 credits", "1,000 credits", "2,000 credits", "5,000 credits"]   # what is PAID is in rupees; what is GOT is in credits
     assert world(FakeBillingProvider())[0].get(f"{CR}/topup-options", headers=auth("a_admin")).json()["mode"] == "fake"
     assert client.get(f"{CR}/topup-options", headers=auth("a_sales")).status_code == 403
 
@@ -228,7 +228,7 @@ def test_the_order_is_checkout_ready_and_holds_nothing_secret() -> None:
     client, ledger, _ = world(razorpay(None, seen))
     o = make_order(client, 1000)
     assert o == {"provider": "razorpay", "mode": "test", "order_id": "order_RZP000001", "key_id": KEY, "payment_session_id": None, "currency": "INR", "amount_paise": 118000, "added_paise": 100000, "gst_paise": 18000, "added_text": "₹1,000",
-                 "gst_text": "₹180", "total_text": "₹1,180", "name": "Stack19", "description": "Call balance ₹1,000 + GST"}
+                 "gst_text": "₹180", "total_text": "₹1,180", "credits_text": "1,000 credits", "name": "Stack19", "description": "1,000 credits + GST"}
     sent = json.loads(next(r for r in seen if r.url.path == "/v1/orders").content)
     assert sent["amount"] == 118000 and sent["currency"] == "INR" and sent["notes"] == {"tenant_id": str(TENANT_A.id), "purpose": "topup"}
     assert SECRET not in json.dumps(o) and HOOK not in json.dumps(o)
@@ -264,7 +264,7 @@ def test_a_good_signature_adds_the_balance_once_and_writes_the_invoice() -> None
     r = client.post(f"{CR}/topups/{o['order_id']}/confirm", json={"payment_id": "pay_ABC123", "signature": sign(o["order_id"], "pay_ABC123")}, headers=auth("a_owner"))
     assert r.status_code == 200, r.text
     b = r.json()
-    assert b["state"] == "paid" and b["replayed"] is False and b["added_text"] == "₹1,000" and b["invoice_number"] == f"S19-{FY}-000001" and b["balance"]["balance_paise"] == 100000
+    assert b["state"] == "paid" and b["replayed"] is False and b["added_text"] == "1,000 credits" and b["invoice_number"] == f"S19-{FY}-000001" and b["balance"]["balance_paise"] == 100000
     assert ledger.credited == [("pay_ABC123", 100000)], "the BASE amount, not the total with GST"
 
 
@@ -425,7 +425,7 @@ def test_the_statement_and_one_invoice_in_full() -> None:
     o = make_order(client, 1000)
     client.post(f"{CR}/topups/{o['order_id']}/confirm", json={"payment_id": "pay_ABC123", "signature": sign(o["order_id"], "pay_ABC123")}, headers=auth("a_owner"))
     s = client.get(f"{CR}/statement?limit=5", headers=auth("a_admin")).json()
-    assert s["balance_text"] == "₹1,000" and s["items"][0]["amount_text"] == "₹1,000" and s["items"][0]["kind"] == "credit" and s["closing_text"] == "₹1,000"
+    assert s["balance_text"] == "1,000 credits" and s["items"][0]["amount_text"] == "+1,000 credits" and s["items"][0]["kind"] == "credit" and s["closing_text"] == "1,000 credits" and s["items"][0]["balance_after_text"] == "1,000 credits"
     assert client.get(f"{CR}/statement", headers=auth("a_sales")).status_code == 403
     assert client.get(f"{CR}/statement?from=2026-11-10&to=2026-11-01", headers=auth("a_owner")).json()["error"]["code"] == "statement_dates_invalid"
     inv = client.get(f"{URL}/gst-invoices/{ledger.invoices[0]}", headers=auth("a_owner"))
@@ -597,16 +597,28 @@ def test_a_live_provider_is_labelled_live_so_a_test_payment_is_never_mistaken_fo
     assert make_order(client, 500)["mode"] == "live"
 
 
-def test_nothing_in_the_credits_answers_says_the_word_credits() -> None:
+def test_fees_and_invoices_say_rupees_and_usage_and_the_wallet_say_credits() -> None:
     client, ledger, _ = world()
     o = make_order(client)
     client.post(f"{CR}/topups/{o['order_id']}/confirm", json={"payment_id": "pay_ABC123", "signature": sign(o["order_id"], "pay_ABC123")}, headers=auth("a_owner"))
-    texts = [client.get(f"{CR}/topup-options", headers=auth("a_owner")).text, client.get(f"{CR}/topups", headers=auth("a_owner")).text, client.get(f"{CR}/statement", headers=auth("a_owner")).text,
-             client.get(f"{URL}/gst-invoices/{ledger.invoices[0]}", headers=auth("a_owner")).text, json.dumps(o)]
     import re
 
-    # the only "credit" is the closed word of a statement line's kind (and the credit note's kind): never a word a person reads
-    assert all("credit" not in re.sub(r'"kind":\s*"credit(_note)?"', "", t).lower() for t in texts), [t[:80] for t in texts]
+    # an invoice (and a credit note) is a tax document: rupees only, and the only "credit" is the closed word of its kind
+    invoice = client.get(f"{URL}/gst-invoices/{ledger.invoices[0]}", headers=auth("a_owner")).text
+    assert "credit" not in re.sub(r'"kind":\s*"credit(_note)?"', "", invoice).lower() and "₹" in invoice
+    # the amounts a person PAYS are rupees; the wallet and the statement are credits
+    options = client.get(f"{CR}/topup-options", headers=auth("a_owner")).json()["presets"][0]
+    assert options["total_text"].startswith("₹") and options["credits_text"] == "500 credits"
+    statement = client.get(f"{CR}/statement", headers=auth("a_owner")).json()
+    assert "₹" not in json.dumps([statement["balance_text"], statement["opening_text"], statement["closing_text"]]) and statement["balance_text"].endswith("credits")
+    assert all("₹" not in row["amount_text"] and "₹" not in row["balance_after_text"] for row in statement["items"])
+
+
+def test_credits_are_read_as_whole_rupees_rounded_down_for_a_balance() -> None:
+    from app.pricing.inr import credits
+
+    assert credits(12345, whole=True) == "123 credits" and credits(99, whole=True) == "0 credits" and credits(100, whole=True) == "1 credit" and credits(10000000, whole=True) == "1,00,000 credits"
+    assert credits(450) == "4.5 credits" and credits(-450) == "-4.5 credits" and credits(50000, signed=True) == "+500 credits" and credits(100) == "1 credit" and credits(1) == "0.01 credits"
 
 
 def test_the_catalogue_constant_matches_the_database_gst() -> None:

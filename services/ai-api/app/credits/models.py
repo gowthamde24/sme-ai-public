@@ -1,5 +1,5 @@
 # ruff: noqa: E501
-"""The answers of the credits top-up (docs/contracts/credits-topup.md). Everything is in rupees and paise; a person never reads the word "credits" (the balance is a balance in rupees, 1 credit = ₹1 inside)."""
+"""The answers of the credits top-up (docs/contracts/credits-topup.md). What a person pays is in rupees and paise; the wallet and the statement are read in credits (1 credit = ₹1; `*_paise` stay the exact numbers)."""
 
 from __future__ import annotations
 
@@ -28,6 +28,7 @@ class AmountOut(_Out):
     added_text: str
     gst_text: str
     total_text: str
+    credits_text: str            # what the customer GETS for it, in credits ("500 credits"): the amounts paid stay in rupees
 
 
 class TopupOptionsOut(_Out):
@@ -58,6 +59,7 @@ class TopupOrderOut(_Out):
     added_text: str
     gst_text: str
     total_text: str
+    credits_text: str            # "500 credits": what the payment adds to the wallet
     name: str
     description: str
 

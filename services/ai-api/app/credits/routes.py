@@ -1,5 +1,5 @@
 # ruff: noqa: E501
-"""The credits top-up routes (docs/contracts/credits-topup.md). On with PRICING_V2 (a 404 otherwise); money is in rupees and paise, never the word "credits".
+"""The credits top-up routes (docs/contracts/credits-topup.md). On with PRICING_V2 (a 404 otherwise); what a person pays is in rupees and paise; the wallet and the statement are read in credits (1 credit = Rs 1).
 
   GET  /v1/tenants/{t}/billing/credits/topup-options              the four amounts (₹500 / ₹1,000 / ₹2,000 / ₹5,000), the custom range, GST, test or live mode (Owner, Admin)
   POST /v1/tenants/{t}/billing/credits/topups                     `{amount_rupees}` -> the checkout-ready order: order id, public key id, the total to charge (Owner)
