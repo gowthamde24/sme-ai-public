@@ -48,6 +48,14 @@ def test_a_template_carries_no_personal_data() -> None:
         assert used == {"SiteURL", "TokenHash"}, f"{name} uses {sorted(used)}: only the address and the token belong in a mail (no e-mail address, no data from sign-up)"
 
 
+def test_each_mail_also_says_it_in_telugu_hindi_and_kannada() -> None:
+    for name in LINK_TYPE:
+        html = (ROOT / "supabase" / "templates" / f"{name}.html").read_text(encoding="utf-8")
+        for lang, low, high in (("te", 0x0C00, 0x0C7F), ("hi", 0x0900, 0x097F), ("kn", 0x0C80, 0x0CFF)):
+            block = re.search(rf'<td lang="{lang}"[^>]*>(.*?)</td>', html, re.S)
+            assert block and any(low <= ord(ch) <= high for ch in block.group(1)), (name, lang)
+
+
 def test_the_link_types_are_ones_the_confirm_page_accepts() -> None:
     otp = (ROOT / "apps" / "web" / "lib" / "auth" / "otp.ts").read_text(encoding="utf-8")
     accepted = set(re.findall(r'"(\w+)"', re.search(r"CONFIRM_TYPES = \[(.*?)\]", otp, re.S).group(1)))  # type: ignore[union-attr]
