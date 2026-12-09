@@ -66,7 +66,11 @@ export default async function ListPage({ params, searchParams }: PageProps<"/app
           words={words}
           base={`${base}/lists/${listId}`}
           actions={{ load: loadRowsAction.bind(null, tenantId, listId), save: saveRowAction.bind(null, tenantId, listId) as never, remove: removeRowAction.bind(null, tenantId, listId) }}
-          paste={(role === "owner" || role === "admin") ? ((rows) => commitListImportAction(tenantId, listId, rows).then((r) => (r.ok ? { ok: true as const, created: r.created, updated: r.updated } : { ok: false as const, error: r.error }))) as never : undefined}
+          paste={role === "owner" || role === "admin" ? async (rows: { name: string; cells: Record<string, string> }[]) => {
+            "use server";
+            const r = await commitListImportAction(tenantId, listId, rows);
+            return r.ok ? { ok: true as const, created: r.data.created, updated: r.data.updated } : { ok: false as const, error: r.error };
+          } : undefined}
         />
       </div>
       {role === "owner" || role === "admin" ? <ListSettings list={list} words={words} base={base} rename={renameListAction.bind(null, tenantId, listId)} remove={removeListAction.bind(null, tenantId, listId)} /> : null}
