@@ -117,7 +117,7 @@ describe("the order page", () => {
     expect(screen.getByRole("heading", { name: "I sent the quote" })).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "Cancel this order" })).toBeInTheDocument();
     expect(screen.queryByRole("heading", { name: "A payment was received" })).toBeNull(); // the rules did not offer it
-    expect(screen.getByText(/guidance: the database decides again/)).toBeInTheDocument();
+    expect(screen.getByText(/guidance: we check again/)).toBeInTheDocument();
   });
 
   it("sales is not offered the cancellation the owner is; the guidance is narrowed to the role", async () => {

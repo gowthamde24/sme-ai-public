@@ -303,6 +303,7 @@ select is(
         'app.worker_may_read_object',
         'app.export_bucket_owner',  -- job BN: evaluated by the storage rules as the signed-in caller (the person's own export bucket) and the worker's rule for an EXPIRED export file
         'app.worker_may_delete_export',
+        'app.export_upload_allowed',   -- the storage rule for putting a file in the person's export bucket: only while an export is being made
         'app.agent_switch_on',
         'app.search_key',  -- the ⌘K search: lower-case, no spaces, NFC (pure)
         'app.search_is_school',  -- the ⌘K search: the school pack, for a member of the workspace only

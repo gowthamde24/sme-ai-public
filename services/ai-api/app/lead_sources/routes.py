@@ -27,6 +27,7 @@ from fastapi.responses import HTMLResponse, JSONResponse, PlainTextResponse
 
 from app.assistant.routes import _refusal
 from app.auth.deps import Runtime, TenantContext, get_runtime, require_tenant_role
+from app.connector_words import localize
 from app.crm.models import parse_uuid
 from app.errors import ApiError, not_found
 from app.hardening.replay import ReplayGuard
@@ -340,25 +341,25 @@ def pull_indiamart(ctx: Manager, runtime: RuntimeDep) -> dict[str, Any]:
 
 
 @router.get("/lead-sources/portals")
-def source_portals(ctx: Manager, runtime: RuntimeDep) -> dict[str, Any]:
+def source_portals(ctx: Manager, runtime: RuntimeDep, language: Annotated[str, Query(pattern="^(en|te|hi|kn)$")] = "en") -> dict[str, Any]:
     """Each portal's honest state (`automatic` or `account_manager`: "Available through your portal account manager"), the ways to get its leads here, and the message to send its team."""
     from app.lead_sources.service import GMAIL_GUIDE, MAIL_STEPS
 
-    return {**portal_connections.listing(), "mail": {"steps": list(MAIL_STEPS), "gmail_rule": list(GMAIL_GUIDE)}}
+    return localize({**portal_connections.listing(), "mail": {"steps": list(MAIL_STEPS), "gmail_rule": list(GMAIL_GUIDE)}}, language)
 
 
 @router.get("/lead-sources/guides")
-def source_guides(ctx: Manager, runtime: RuntimeDep) -> dict[str, Any]:
-    return {"guides": guides.listing(), "note": guides.consent_note()}
+def source_guides(ctx: Manager, runtime: RuntimeDep, language: Annotated[str, Query(pattern="^(en|te|hi|kn)$")] = "en") -> dict[str, Any]:
+    return localize({"guides": guides.listing(), "note": guides.consent_note()}, language)
 
 
 @router.get("/lead-sources/guides/{guide_id}")
-def source_guide(guide_id: str, ctx: Manager, runtime: RuntimeDep) -> dict[str, Any]:
+def source_guide(guide_id: str, ctx: Manager, runtime: RuntimeDep, language: Annotated[str, Query(pattern="^(en|te|hi|kn)$")] = "en") -> dict[str, Any]:
     base = (_service(runtime).base or "").rstrip("/")
     found = guides.guide(guide_id, f"{base}/v1/lead-intake/YOUR-ADDRESS" if base else "/v1/lead-intake/YOUR-ADDRESS")
     if found is None:
         raise not_found()
-    return found
+    return localize(found, language)
 
 
 @router.post("/lead-sources/{source_id}/rotate", response_model=SourceWithSecretOut)

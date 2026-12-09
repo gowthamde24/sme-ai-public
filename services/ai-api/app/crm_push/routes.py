@@ -27,6 +27,7 @@ from fastapi.responses import RedirectResponse
 from pydantic import BaseModel, ConfigDict, Field, StrictBool, model_validator
 
 from app.auth.deps import Runtime, TenantContext, get_runtime, require_tenant_role
+from app.connector_words import localize
 from app.connectors_overview.mapping import crm_reason
 from app.crm_push.fields import EVENTS, clean_mapping
 from app.crm_push.oauth_connect import my_domain_variant
@@ -130,7 +131,7 @@ def _shown(service: CrmPush, adapter: Any, tenant_id: uuid.UUID, connection: dic
 
 
 @router.get("")
-def list_connectors(ctx: Manager, runtime: RuntimeDep) -> dict[str, Any]:
+def list_connectors(ctx: Manager, runtime: RuntimeDep, language: Annotated[str, Query(pattern="^(en|te|hi|kn)$")] = "en") -> dict[str, Any]:
     service = _service(runtime)
     by_type = {str(c.get("type")): c for c in service.repo.connections_list(ctx.principal.token, ctx.tenant.id)}
     from app.crm_push.registry import ORDER
@@ -138,7 +139,7 @@ def list_connectors(ctx: Manager, runtime: RuntimeDep) -> dict[str, Any]:
     cards = [describe(service.adapters[k], _shown(service, service.adapters[k], ctx.tenant.id, by_type.get(k)), pull=service.pull_repo is not None) for k in ORDER if k in service.adapters]
     for card in cards:   # connectors v2 (docs/contracts/connectors-v2.md): a failing connector says why in the list itself
         card["reason"] = crm_reason(card)
-    return {"items": cards, "events": [{"event": e, "description": EVENT_WORDS[e]} for e in EVENTS], "available": service.store is not None}
+    return localize({"items": cards, "events": [{"event": e, "description": EVENT_WORDS[e]} for e in EVENTS], "available": service.store is not None}, language)   # the sentences in the language asked for (app/connector_words.py)
 
 
 class StartIn(_Strict):

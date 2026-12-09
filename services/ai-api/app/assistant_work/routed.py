@@ -20,6 +20,7 @@ from app.assistant_work import card_words as cw
 from app.assistant_work import setups
 from app.assistant_work.router import Routed
 from app.assistant_work.service import FileTurn, PlanRunner, Tools, cant_do, card_of_plan
+from app.assistant_work.setup_words import localize_card
 from app.assistant_work.store import WorkStore
 from app.tasks import names as name_match
 
@@ -193,6 +194,11 @@ class RouteTurn:
 
     def answer(self, token: str, tenant_id: uuid.UUID, routed: Routed, *, message_id: uuid.UUID, conversation_id: uuid.UUID | None, language: Language,
                manager: bool = True) -> tuple[str, dict[str, Any] | None]:
+        sentence, card = self._answer(token, tenant_id, routed, message_id=message_id, conversation_id=conversation_id, language=language, manager=manager)
+        return sentence, localize_card(card, language)
+
+    def _answer(self, token: str, tenant_id: uuid.UUID, routed: Routed, *, message_id: uuid.UUID, conversation_id: uuid.UUID | None, language: Language,
+                manager: bool = True) -> tuple[str, dict[str, Any] | None]:
         if routed.decision == "clarify":
             return routed.question or w("clarify", language), None
         if routed.decision == "cant_do":

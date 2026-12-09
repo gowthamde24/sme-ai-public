@@ -1,6 +1,8 @@
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeAll, describe, expect, it } from "vitest";
 
+import { forgetUndoneMessages } from "./MessageCard";
+
 import { appDict } from "@/i18n/app";
 import { fixtureTransport, type WorkTransport } from "@/lib/assistant-work/client";
 import { parseWorkCard } from "@/lib/assistant-work/types";
@@ -11,7 +13,10 @@ import type { WorkEnv } from "./work-env";
 import { createWorkStore } from "./work-store";
 
 beforeAll(async () => void (await import("@/lib/assistant-work/fixture-transport")));
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  forgetUndoneMessages();
+});
 
 const WORDS = Object.fromEntries(Object.entries(appDict("en") as Record<string, string>).filter(([k]) => k.startsWith("bv.")));
 const BASE = "/app/tenants/c029cba3-d2f8-4923-8c5a-630852797fd3";
@@ -49,6 +54,19 @@ describe("the message card (the assistant sent it on the owner's own words)", ()
     await act(async () => void fireEvent.click(screen.getByRole("button", { name: "Undo" })));
     await waitFor(() => expect(line()).toBe("Cancelled. Nothing was sent to Kalyani."));
     expect(screen.queryByRole("button", { name: "Undo" })).toBeNull();
+  });
+
+  it("the same message drawn in two places (the floating assistant and Today): undone in one, the other stops offering Undo at once", async () => {
+    const card = parseWorkCard(json(), BASE);
+    if (!card) throw new Error("does not parse");
+    const env = (): WorkEnv => ({ t: makeT(WORDS), role: "owner", transport: fixtureTransport({ delay: 0 }), store: createWorkStore(), onChange: () => undefined, base: BASE });
+    const first = render(<WorkCards cards={[card]} env={env()} />);
+    const second = render(<WorkCards cards={[card]} env={env()} />);
+    expect(second.container.querySelector('[data-work="message-undo"]')).not.toBeNull();
+    await act(async () => void fireEvent.click(first.container.querySelector('[data-work="message-undo"]')!));
+    await waitFor(() => expect(first.container.querySelector('[data-work="message-line"]')?.textContent).toBe("Cancelled. Nothing was sent to Kalyani."));
+    expect(second.container.querySelector('[data-work="message-line"]')?.textContent).toBe("Cancelled. Nothing was sent to Kalyani.");
+    expect(second.container.querySelector('[data-work="message-undo"]')).toBeNull();
   });
 
   it("Undo too late says it is already on its way", async () => {

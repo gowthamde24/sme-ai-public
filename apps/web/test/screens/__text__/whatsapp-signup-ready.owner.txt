@@ -3,7 +3,7 @@
 Link the business's WhatsApp number, so messages to customers can go out and their replies come in. Nothing is sent until you approve it.
 {label="Your WhatsApp number"}
 ## Your WhatsApp number
-Not connected No WhatsApp number is connected yet, so messages to customers cannot go out from here. On a test or demo system, messages go to a stand-in on that machine, never to customers. Ask the person who runs the system which kind this is.
+Not connected No WhatsApp number is connected yet, so messages to customers cannot go out from here. This is a test or demo account: messages stay inside the system and never reach customers. If you are not sure it is a test, write to us.
 {label="Connect your WhatsApp number"}
 ## Connect your WhatsApp number
 Press the button. A Meta window opens: choose your WhatsApp Business account and your number, and follow the steps. It takes about two minutes.

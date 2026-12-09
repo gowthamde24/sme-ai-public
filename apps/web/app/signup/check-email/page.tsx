@@ -1,3 +1,5 @@
+import type { Metadata } from "next";
+import { authLang } from "@/i18n/auth";
 import { cookies } from "next/headers";
 import Link from "next/link";
 
@@ -12,7 +14,10 @@ import { signupBouncesScreens } from "@/lib/screens/flag";
 import { resendConfirmationAction } from "./actions";
 import { ResendButton } from "./resend";
 
-export const metadata = { title: `Check your email · ${BRAND_NAME}` };
+export async function generateMetadata(): Promise<Metadata> {
+  const lang = await authLang();
+  return { title: `${lang === "en" ? "Check your email" : signupT(lang)("checkemail.title")} · ${BRAND_NAME}` }; // (the tab says what the page's own heading says, in the person's language)
+}
 
 /**
  * Shown after a sign-up: the link was sent to the address given. Without SIGNUP_BOUNCES_SCREENS it names no address (it is not in the URL) and promises nothing but what the link does. With it (C1's signup-bounces.md) and this browser's own

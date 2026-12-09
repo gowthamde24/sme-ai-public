@@ -5,7 +5,7 @@ An agent only suggests. Everything it writes is marked "agent suggestion, unrevi
 Agents are on for this workspace. Only an owner or admin can change this.
 {label="Start a run"}
 ## Start a run
-The selftest agent reads a company's name, city, region and website host, and writes one note and a few observations. It does no research and contacts no one.
+This test helper reads a company's name, city, region and website, and writes one note and a few observations. It does no research and contacts no one.
 form:
 <hidden name=run_id value=77777777-7777-4777-8777-777777777777>
 Company

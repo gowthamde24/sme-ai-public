@@ -1,5 +1,5 @@
 # Your business
-These are about your shop. You can leave them as they are.
+These are about your business. You can leave them as they are.
 {label="Where things stand"}
 - Business name Could not be read just now. [Change](/app/tenants/22222222-2222-2222-2222-222222222222/settings/all?section=business)
 - Kind of business Could not be read just now. [Change](/app/tenants/22222222-2222-2222-2222-222222222222/settings/all)

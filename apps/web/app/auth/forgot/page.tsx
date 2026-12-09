@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 
 import { authH1, authLead, authLink, authMain, authParagraph } from "@/components/v2/auth/ui";
@@ -6,7 +7,10 @@ import { ForgotForm } from "./forgot-form";
 import { BRAND_NAME } from "@/design/brand";
 import { authLang, formWords } from "@/i18n/auth";
 
-export const metadata = { title: `Reset your password · ${BRAND_NAME}` };
+export async function generateMetadata(): Promise<Metadata> {
+  const lang = await authLang();
+  return { title: `${lang === "en" ? "Reset your password" : formWords(lang)["form.forgot.title"]} · ${BRAND_NAME}` }; // (the tab says what the page's own heading says, in the person's language)
+}
 
 export default async function ForgotPage() {
   const w = formWords(await authLang());

@@ -13,10 +13,11 @@ import logging
 import uuid
 from typing import Annotated, Any, Literal
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Query
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints
 
 from app.auth.deps import Runtime, TenantContext, get_runtime, require_tenant_role
+from app.connector_words import localize
 from app.crm.repository import InvalidValueError
 from app.errors import ApiError, not_found
 from app.logging_safety import one_line
@@ -84,19 +85,19 @@ def _items(service: NotifyOut, token: str, tenant_id: uuid.UUID) -> list[dict[st
 
 
 @router.get("")
-def list_channels(ctx: Member, runtime: RuntimeDep) -> dict[str, Any]:
+def list_channels(ctx: Member, runtime: RuntimeDep, language: Annotated[str, Query(pattern="^(en|te|hi|kn)$")] = "en") -> dict[str, Any]:
     service = _service(runtime)
-    return {
+    return localize({
         "items": _items(service, ctx.principal.token, ctx.tenant.id),
         "kinds": [{"id": k, "name": vendors.KIND_NAMES[k], "fields": vendors.CARD_FIELDS[k]} for k in vendors.KINDS],
         "events": [{"id": e, "words": messages.EVENT_WORDS[e]} for e in messages.EVENTS],
         "fields": [{"id": f, "words": messages.FIELD_WORDS[f], "default": f in messages.DEFAULT_FIELDS} for f in messages.FIELDS],
         "limits": {"per_minute": 20, "per_hour": 300, "lead_messages_per_minute": 5},
-    }
+    }, language)
 
 
 @router.put("/{kind}")
-def put_channel(kind: str, body: ChannelIn, ctx: Manager, runtime: RuntimeDep) -> dict[str, Any]:
+def put_channel(kind: str, body: ChannelIn, ctx: Manager, runtime: RuntimeDep, language: Annotated[str, Query(pattern="^(en|te|hi|kn)$")] = "en") -> dict[str, Any]:
     service = _service(runtime)
     vault = _vault(service)
     kind = _kind(kind)
@@ -106,9 +107,9 @@ def put_channel(kind: str, body: ChannelIn, ctx: Manager, runtime: RuntimeDep) -
     try:
         secret = vendors.check_secret(kind, {"url": body.url, "token": body.token, "chat_id": body.chat_id}, current)
     except vendors.ChannelInvalid as exc:
-        raise ApiError(422, "channel_invalid", vendors.REFUSALS[exc.reason], extra={"reason": exc.reason}) from None
+        raise ApiError(422, "channel_invalid", localize(vendors.REFUSALS[exc.reason], language), extra={"reason": exc.reason}) from None
     if secret is None and existing is None:
-        raise ApiError(422, "channel_invalid", vendors.REFUSALS["secret_required"], extra={"reason": "secret_required"})
+        raise ApiError(422, "channel_invalid", localize(vendors.REFUSALS["secret_required"], language), extra={"reason": "secret_required"})
     if secret is not None:
         try:
             vault.put(tenant, kind, secret)

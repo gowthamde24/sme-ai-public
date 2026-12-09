@@ -70,6 +70,38 @@ describe("SetupForm: only the kind of business and its name are asked", () => {
     submit();
     await waitFor(() => expect(action).toHaveBeenCalledWith({ businessType: "textiles", language: "en", businessName: "Asha Silks" }));
   });
+  it("does not ask the kind again when sign-up knows it: it says it, with a way to change it, and only the name is asked", async () => {
+    const action = vi.fn(async (): Promise<CompleteSetupResult> => ({ ok: true }));
+    render(<SetupForm words={{ ...words, known: "Kind of business: {name}", change: "Change" }} lang="en" action={action} groups={groups} remembered="textiles" />);
+    expect(screen.queryByRole("radio", { name: /Textiles/ })).toBeNull();
+    expect(document.querySelector('[data-part="type-known"]')).toHaveTextContent("Kind of business: Textiles");
+    name("Asha Silks");
+    submit();
+    await waitFor(() => expect(action).toHaveBeenCalledWith({ businessType: "textiles", language: "en", businessName: "Asha Silks" }));
+  });
+  it("'Change' brings the list back, with the known kind ticked, and a new choice is what is sent", async () => {
+    const action = vi.fn(async (): Promise<CompleteSetupResult> => ({ ok: true }));
+    render(<SetupForm words={{ ...words, known: "Kind of business: {name}", change: "Change" }} lang="en" action={action} groups={groups} remembered="textiles" />);
+    fireEvent.click(screen.getByRole("button", { name: "Change" }));
+    expect(document.querySelector('[data-part="type-known"]')).toBeNull();
+    expect(screen.getByRole("radio", { name: /Textiles/ })).toHaveAttribute("aria-checked", "true");
+    pick("Gym");
+    name("Iron Gym");
+    submit();
+    await waitFor(() => expect(action).toHaveBeenCalledWith({ businessType: "gym", language: "en", businessName: "Iron Gym" }));
+  });
+  it("a kind the list does not offer is asked again (nothing is skipped on a guess)", () => {
+    render(<SetupForm words={{ ...words, known: "Kind of business: {name}", change: "Change" }} lang="en" action={vi.fn()} groups={groups} remembered="no_such_kind" />);
+    expect(document.querySelector('[data-part="type-known"]')).toBeNull();
+    expect(screen.getByRole("radio", { name: /Gym/ })).toBeInTheDocument();
+  });
+  it("(old: the list with the kind ticked, when the words for skipping are not given)", async () => {
+    const action = vi.fn(async (): Promise<CompleteSetupResult> => ({ ok: true }));
+    render(<SetupForm words={words} lang="en" action={action} groups={groups} remembered="textiles" />);
+    name("Asha Silks");
+    submit();
+    await waitFor(() => expect(action).toHaveBeenCalledWith({ businessType: "textiles", language: "en", businessName: "Asha Silks" }));
+  });
   it("'Other' asks what the business is (2 to 60 letters) and sends it with the choice", async () => {
     const action = vi.fn(async (): Promise<CompleteSetupResult> => ({ ok: true }));
     render(<SetupForm words={words} lang="en" action={action} groups={groups} otherId="other" />);
@@ -183,6 +215,18 @@ describe("/setup and the opening sign-up checks (review C3, 1 Dec 2026)", () => 
     expect(screen.getByRole("link", { name: "Try again" })).toHaveAttribute("href", "/setup");
     expect(screen.queryByRole("button", { name: "Continue" })).toBeNull();
     expect(screen.queryByLabelText("Your business name")).toBeNull();
+  });
+  it("says 'Two questions' only when it asks two: with a kind known from sign-up it says one and does not list the kinds", async () => {
+    requireUser.mockResolvedValue({ id: "u", accessToken: "t", signupPack: IDS[0] });
+    render(await SetupPage());
+    expect(screen.getByText("One question, then your Today screen.")).toBeInTheDocument();
+    expect(screen.queryByText("Two questions, then your Today screen.")).toBeNull();
+    expect(document.querySelector('[data-part="type-known"]')).not.toBeNull();
+    cleanup();
+    requireUser.mockResolvedValue({ id: "u", accessToken: "t" });
+    render(await SetupPage());
+    expect(screen.getByText("Two questions, then your Today screen.")).toBeInTheDocument();
+    expect(document.querySelector('[data-part="type-known"]')).toBeNull();
   });
   it("open and not agreed: the consent step, not the form", async () => {
     signupState.mockResolvedValue({ kind: "status", status: STATUS });

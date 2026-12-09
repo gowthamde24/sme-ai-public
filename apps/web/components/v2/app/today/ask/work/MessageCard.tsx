@@ -19,10 +19,29 @@ const secondsLeft = (until: string | null, now: number): number => (until === nu
  * (then the receipts: delivered, read), failed, taken back, or "manual": WhatsApp can only reach the test numbers until App Review, nothing was submitted, with "Open in your WhatsApp" when the message has an approved copy to open.
  * It never says "sent" before the outbox does: while held the line is "Sending to Kalyani in 24 s".
  */
+/**
+ * The messages taken back in this browser, by message id. The same card is drawn in two places (the floating assistant and Today): an Undo pressed in one must stop the other from offering it (it stayed for up to 30 seconds, 9 Dec 2026).
+ * Module-wide on purpose, like the client-action card's register.
+ */
+const UNDONE = new Set<string>();
+const undoneSubs = new Set<() => void>();
+const markUndone = (id: string) => {
+  UNDONE.add(id);
+  undoneSubs.forEach((f) => f());
+};
+const watchUndone = (f: () => void) => {
+  undoneSubs.add(f);
+  return () => void undoneSubs.delete(f);
+};
+/** For tests: the register is module-wide, so a test starts from nothing. */
+export function forgetUndoneMessages(): void {
+  UNDONE.clear();
+}
+
 export function MessageCard({ card, env }: { card: Card; env: WorkEnv }) {
   const { t, transport } = env;
   const [now, setNow] = React.useState(() => Date.now());
-  const [undone, setUndone] = React.useState(false);
+  const undone = React.useSyncExternalStore(watchUndone, () => card.messageId !== null && UNDONE.has(card.messageId), () => false);
   const [problem, setProblem] = React.useState<string | null>(null);
   const [busy, setBusy] = React.useState(false);
   const [seen, setSeen] = React.useState<{ status: "queued" | "sent" | "blocked" | "failed" | "waiting"; delivery: "sent" | "delivered" | "read" | null } | null>(null);
@@ -68,7 +87,7 @@ export function MessageCard({ card, env }: { card: Card; env: WorkEnv }) {
     setProblem(null);
     const out = await transport.messageUndo(card.messageId);
     setBusy(false);
-    if (out.ok) return setUndone(true);
+    if (out.ok) return markUndone(card.messageId);
     setProblem(t(out.error === "late" ? "bv.work.msg.err.late" : out.error === "forbidden" ? "bv.chat.err.forbidden" : "bv.work.msg.err.down"));
   };
 
