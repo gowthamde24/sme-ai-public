@@ -3,6 +3,7 @@ import { notFound, redirect } from "next/navigation";
 import { PartProblem } from "@/components/v2/app/cc/PartProblem";
 import { ApiDownV2, BackLink, PageTop } from "@/components/v2/app/parts";
 import { pageMain, warnBox } from "@/components/v2/app/ui";
+import { WaChooser } from "@/components/v2/app/wa-providers/WaChooser";
 import { WaProviders } from "@/components/v2/app/wa-providers/WaProviders";
 import { makeT } from "@/components/v2/app/words";
 import { BRAND_NAME } from "@/design/brand";
@@ -42,7 +43,7 @@ export default async function WaProvidersPage({ params }: PageProps<"/app/tenant
   }
   if (role !== "owner" && role !== "admin") notFound();
   const lang = await getLang();
-  const words = wordsFor(lang, ["wp."]);
+  const words = wordsFor(lang, ["wp.", "wa.ch.", "crm.setup."]);
   const problemWords = wordsFor(lang, ["problem.", "apierr."]);
   const t = makeT(words);
   let rows: Awaited<ReturnType<typeof settle<ProviderRow[]>>>;
@@ -62,6 +63,9 @@ export default async function WaProvidersPage({ params }: PageProps<"/app/tenant
       <BackLink href={`/app/tenants/${tenantId}/integrations/whatsapp`} label={t("wp.back")} />
       <PageTop title={t("wp.title")} sub={t("wp.sub")} />
       {mode === "mock" ? <p data-part="wp-simulated" className={warnBox}>{t("wp.simulated")}</p> : null}
+      <div className="mt-5 flex flex-col gap-5">
+        <WaChooser words={words} />
+      </div>
       {!rows.ok ? <PartProblem kind={rows.kind} retryAfter={rows.retryAfter} words={problemWords} title={t("wp.title")} /> : <WaProviders words={words} rows={rows.data} isOwner={role === "owner"} actions={actions} />}
     </main>
   );
