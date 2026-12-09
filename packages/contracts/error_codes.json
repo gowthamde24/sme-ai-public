@@ -450,6 +450,18 @@
       "extras": []
     },
     {
+      "code": "bad_gateway",
+      "statuses": [
+        502
+      ],
+      "areas": [
+        "today"
+      ],
+      "default_message": "Today answer could not be read.",
+      "wait": false,
+      "extras": []
+    },
+    {
       "code": "bad_request",
       "statuses": [
         400

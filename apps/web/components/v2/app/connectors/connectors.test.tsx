@@ -250,8 +250,8 @@ describe("Connect with Zoho / Salesforce: a card connected by signing in has ONE
     expect(within(card("leadsquared")).queryByRole("button", { name: /^Connect with/ })).toBeNull();
   });
 
-  it("HubSpot: ONE button 'Connect with HubSpot' and a small tick 'My HubSpot is in Europe' that asks for the European sign-in; the key way is kept under 'Use a key instead'", async () => {
-    const start = vi.fn(async () => ({ ok: true as const, url: "https://app-eu1.hubspot.com/oauth/authorize?x=1" }));
+  it("HubSpot: ONE button 'Connect with HubSpot' and NO 'My HubSpot is in Europe' tick (owner, 9 Dec 2026: the product is for India; the API still names the choice, so only the control is gone); the key way is kept under 'Use a key instead'", async () => {
+    const start = vi.fn(async () => ({ ok: true as const, url: "https://app.hubspot.com/oauth/authorize?x=1" }));
     const hubspot = oauth("hubspot", "HubSpot", { oauthVariants: ["eu"], credentials: [{ key: "token", label: "Private app access token", help: "", example: "" }], setupSteps: ["In HubSpot open Settings."] });
     view(actions({ start }), page(hubspot));
     open("hubspot");
@@ -262,10 +262,11 @@ describe("Connect with Zoho / Salesforce: a card connected by signing in has ONE
     expect(within(fold).getByText("Use a key instead")).toBeInTheDocument();
     expect(within(fold).getByLabelText("Private app access token")).toBeInTheDocument(); // the key form is kept exactly as it was
     expect(panel.querySelectorAll('[data-part="connector-oauth"] button')).toHaveLength(1);
-    fireEvent.click(within(panel).getByLabelText("My HubSpot is in Europe"));
+    expect(within(panel).queryByLabelText("My HubSpot is in Europe")).toBeNull();
+    expect(panel.querySelector('[data-part="connector-oauth"] input[type="checkbox"]')).toBeNull();
     fireEvent.click(within(panel).getByRole("button", { name: "Connect with HubSpot" }));
-    await waitFor(() => expect(start).toHaveBeenCalledWith("hubspot", "eu"));
-    await waitFor(() => expect(tab.location.href).toBe("https://app-eu1.hubspot.com/oauth/authorize?x=1"));
+    await waitFor(() => expect(start).toHaveBeenCalledWith("hubspot", undefined));
+    await waitFor(() => expect(tab.location.href).toBe("https://app.hubspot.com/oauth/authorize?x=1"));
   });
   it("HubSpot without the tick asks for the ordinary sign-in; Pipedrive has no tick and no body", async () => {
     const start = vi.fn(async () => ({ ok: true as const, url: "https://oauth.pipedrive.com/oauth/authorize?x=1" }));

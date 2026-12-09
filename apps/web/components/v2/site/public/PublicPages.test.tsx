@@ -42,7 +42,7 @@ describe("pricing (the approved mock)", () => {
   });
   it("lists what you pay for, has no draft tags (call charging is wired) and says GST is extra", () => {
     const t = text(h);
-    for (const s of ["From ₹5 a minute", "₹499 a month", "Nothing to pay", "Free", "At Meta's price"]) expect(t, s).toContain(s);
+    for (const s of ["From 5 credits a minute", "499 credits a month", "Nothing to pay", "Free", "At Meta's price"]) expect(t, s).toContain(s);
     expect(h).not.toContain('data-part="draft-tag"');
     expect(t).not.toContain("Draft: to be confirmed");
     expect(t).toContain("18% GST is added on your invoice");
@@ -54,7 +54,7 @@ describe("pricing (the approved mock)", () => {
     const t = text(h);
     expect(h).toContain('data-part="plan-compare"');
     expect(h).toContain('data-part="minutes-billed"');
-    for (const x of ["What each plan includes", "Extra minutes", "₹5 each", "Extra phone number", "₹499 a month each, with 1 call line", "Extra call line", "₹149 a month each", "How minutes are billed", "every 30 seconds", "Testing is free"]) expect(t, x).toContain(x);
+    for (const x of ["What each plan includes", "Extra minutes", "5 credits each", "Extra phone number", "499 credits a month each, with 1 call line", "Extra call line", "149 credits a month each", "How minutes are billed", "every 30 seconds", "Testing is free"]) expect(t, x).toContain(x);
   });
   it("shows both detailed parts in every site language", () => {
     for (const lang of SITE_LANGS) {
@@ -92,7 +92,7 @@ describe("help center", () => {
     expect(t("billing-and-credits")).toContain("Payments are not open yet.");
     expect(t("billing-and-credits")).not.toMatch(/₹100|never run out/i);
     for (const slug of ["billing-and-credits", "contact-us"]) expect(t(slug), slug).not.toMatch(/within a day/i);
-    expect(t("get-a-phone-number")).toContain("Being set up: choosing a number in the app is not open yet.");
+    expect(t("get-a-phone-number")).toContain("choosing a number inside the app comes later.");
     expect(t("connect-lead-sources")).toContain("Facebook and Instagram lead ads are not open yet.");
     expect(t("billing-and-credits")).toContain("18% GST");
     expect(t("delete-your-data")).toMatch(/after 7 days/);

@@ -15,6 +15,7 @@ from app.rpc_base import RpcClient
 
 class AiTeamRepository(Protocol):
     def day(self, token: str, tenant_id: uuid.UUID, on: date) -> dict[str, Any]: ...
+    def members_day(self, token: str, tenant_id: uuid.UUID) -> list[dict[str, Any]]: ...
     def standup_get(self, token: str, tenant_id: uuid.UUID, on: date, language: str) -> dict[str, Any] | None: ...
     def standup_save(self, token: str, tenant_id: uuid.UUID, on: date, built: dict[str, Any]) -> dict[str, Any]: ...
 
@@ -28,6 +29,10 @@ class PostgrestAiTeamRepository:
 
     def day(self, token: str, tenant_id: uuid.UUID, on: date) -> dict[str, Any]:
         return self._rpc.object(token, "ai_team_day", {"p_tenant_id": str(tenant_id), "p_date": on.isoformat()})
+
+    def members_day(self, token: str, tenant_id: uuid.UUID) -> list[dict[str, Any]]:
+        """What each AI team member did today (migration 20261231997900)."""
+        return self._rpc.array(token, "ai_team_members_day", {"p_tenant_id": str(tenant_id)})
 
     def standup_get(self, token: str, tenant_id: uuid.UUID, on: date, language: str) -> dict[str, Any] | None:
         got = self._rpc.call(token, "ai_team_standup_get", {"p_tenant_id": str(tenant_id), "p_date": on.isoformat(), "p_language": language})

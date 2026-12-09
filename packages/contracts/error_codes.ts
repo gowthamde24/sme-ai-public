@@ -36,6 +36,7 @@ export const API_ERROR_CODES = [
   "auto_reply_unavailable",
   "away_reply_unavailable",
   "bad_cursor",
+  "bad_gateway",
   "bad_request",
   "being_sent",
   "billing_state_required",

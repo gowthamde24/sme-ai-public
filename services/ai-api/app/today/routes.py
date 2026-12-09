@@ -26,7 +26,7 @@ from app.auth.deps import (
 from app.errors import ApiError
 from app.hardening import admission
 from app.tenancy.models import Role
-from app.today import service
+from app.today import morning, service
 from app.today.models import (
     AgentStatusOut,
     AgentSwitchIn,
@@ -89,6 +89,49 @@ def get_today(ctx: AnyMember, runtime: RuntimeDep) -> TodayOut:
     _attach_numbers(runtime, ctx, out)
     _attach_sent_on_request(runtime, ctx, out)
     return out
+
+
+@router.get("/today/morning", response_model=morning.MorningOut)
+def get_today_morning(ctx: AnyMember, runtime: RuntimeDep) -> morning.MorningOut:
+    """The owner's morning page in one read (docs/contracts/today-morning.md): the day's numbers with yesterday's, what waits, what is coming up, each helper's line, the heads-up strip, the set-up steps.
+    Any member; the timeline and the team lines are for Owner, Admin and Sales (empty for a Viewer). Reads only."""
+    repo = _repo(runtime)
+    raw = repo.morning(ctx.principal.token, ctx.tenant.id)
+    today = service.shape_today(repo.today_summary(ctx.principal.token, ctx.tenant.id))
+    lanes = _team_lanes(runtime, ctx)
+    try:
+        return morning.shape_morning(raw, today, lanes, ctx.tenant.name, _credits(runtime, ctx))
+    except (KeyError, TypeError, ValueError, AttributeError):
+        raise ApiError(502, "bad_gateway", "Today answer could not be read.") from None
+
+
+def _credits(runtime: Runtime, ctx: TenantContext) -> int | None:
+    """The wallet's balance in whole credits (1 credit = Rs 1, the owner's decision of 9 Dec 2026): the wallet's paise divided by 100, rounded DOWN. None when billing v2 is off or the read fails: the page never fails for it."""
+    pricing = getattr(runtime, "pricing", None)
+    if pricing is None:
+        return None
+    try:
+        paise = pricing.balance(ctx.principal.token, ctx.tenant.id).get("balance_paise")
+        return max(0, int(paise) // 100) if isinstance(paise, int) and not isinstance(paise, bool) else None
+    except Exception:  # noqa: BLE001 - a wallet read never fails the morning page
+        return None
+
+
+def _team_lanes(runtime: Runtime, ctx: TenantContext) -> list[dict[str, Any]] | None:
+    """The helpers' lines from the AI team's day (the same cached read the AI team screen uses); a failing read leaves the page without the lines, never without the page."""
+    if ctx.role not in (Role.OWNER, Role.ADMIN, Role.SALES) or getattr(runtime, "ai_team", None) is None:
+        return None
+    try:
+        from datetime import datetime
+        from zoneinfo import ZoneInfo
+
+        from app.ai_team import routes as ai_team_routes
+        from app.ai_team import service as ai_team_service
+
+        on = datetime.now(ZoneInfo("Asia/Kolkata")).date()
+        return ai_team_service.day_out(ctx.tenant.id, ai_team_routes._raw_day(runtime, ctx, on))["lanes"]  # type: ignore[no-any-return]
+    except Exception:  # noqa: BLE001 - the team's lines never fail the morning page
+        return None
 
 
 @router.get("/ai-usage/today", response_model=AiUsageOut)
