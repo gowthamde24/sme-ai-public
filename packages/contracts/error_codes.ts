@@ -35,6 +35,7 @@ export const API_ERROR_CODES = [
   "auth_not_configured",
   "auto_reply_unavailable",
   "bad_cursor",
+  "bad_gateway",
   "bad_request",
   "being_sent",
   "billing_state_required",

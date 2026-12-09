@@ -80,6 +80,7 @@ A wave-2 section whose condition is false is simply absent, and so is one whose 
 | `ledger_summary` | `GET /ledger/summary?limit=100&party=company` | 3 s |
 | `example_data` | `GET /example-data` | **30 s** |
 | `outcomes_totals` | `GET /outcomes/totals` | 3 s |
+| `morning` | `GET /today/morning` (docs/contracts/today-morning.md; any member) | 3 s |
 | `setup_progress` | **derived**, see below (needs `checks=`) | **60 s** (per set of checks) |
 
 `skip` wins over `include` for the same name (the section is not run). Opt-in sections are dropped from memory by the caller's own writes like every other section (so Remove/Load/Reset example data is followed by a fresh `example_data`). A check that is valid but not used by the workspace's pack is still answered from its data (false when never set up); the page asks only for its own.
