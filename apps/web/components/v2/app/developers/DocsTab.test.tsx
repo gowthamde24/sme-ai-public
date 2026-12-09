@@ -27,6 +27,7 @@ describe("Docs and downloads", () => {
     expect(container).toHaveTextContent("60 requests a minute, 10 calls a minute");
     expect(container).toHaveTextContent("Idempotency-Key");
     expect(container).toHaveTextContent("sk_test_");
+    expect(container).toHaveTextContent("Every answer says Stack19-Mode: test.");
   });
   it("shows the requests in the chosen language, with this environment's address, and the signature check in Node and Python", () => {
     const { container, rerender } = render(<DocsTab words={words("en")} base="/d" address={ADDRESS} lang="curl" />);
@@ -50,7 +51,7 @@ describe("Docs and downloads", () => {
   it.each(["en", "te", "hi", "kn"] as const)("draws no raw word key (%s)", (lang) => {
     const { container } = render(<DocsTab words={words(lang)} base="/d" address={ADDRESS} lang="node" />);
     expect(container.textContent).not.toMatch(RAW);
-    expect(container.textContent).not.toMatch(/\{address\}/);
+    expect(container.textContent).not.toMatch(/\{(address|header)\}/);
   });
   it("the tab on the page is this, not a 'not open yet' note", () => {
     render(<DevelopersView words={words("en")} ui="en" base="/d" tab="docs" lang="curl" keys={null} />);

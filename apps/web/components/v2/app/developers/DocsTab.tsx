@@ -2,18 +2,12 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 
 import { fill } from "@/i18n/fill";
-import { answerSample, ERRORS, errorSample, EVENTS, hookSample, REQUESTS, requestSample, rootAddress, ROUTES, TEST_DIGITS } from "@/lib/developer/docs";
+import { answerSample, DOWNLOADS, ERRORS, errorSample, EVENTS, hookSample, MODE_HEADER, REQUESTS, requestSample, rootAddress, ROUTES, TEST_DIGITS } from "@/lib/developer/docs";
 import { LABEL, LANGS, type Lang } from "@/lib/developer/overview";
 
 import { cardBox } from "../Card";
 import type { Words } from "../words";
 import { CodeBlock } from "./CodeBlock";
-
-/** The static downloads (public/developer-api/*, copies of docs/contracts/developer-api.openapi.json and developer-api.postman_collection.json: a test holds them equal). */
-export const DOWNLOADS = [
-  { href: "/developer-api/openapi.json", file: "stack19-developer-api.openapi.json", label: "dvd.dl.openapi" },
-  { href: "/developer-api/postman_collection.json", file: "stack19-developer-api.postman_collection.json", label: "dvd.dl.postman" },
-] as const;
 
 const SECTIONS = [
   ["dl", "dvd.dl.title"],
@@ -216,7 +210,7 @@ export function DocsTab({ words, base, address, lang }: { words: Words; base: st
       </Section>
 
       <Section id="modes" title={words["dvd.mode.title"]}>
-        <p className={p}>{words["dvd.mode.test"]}</p>
+        <p className={p}>{fill(words["dvd.mode.test"] ?? "", { header: MODE_HEADER })}</p>
         <p lang="en" className={p}>
           {TEST_DIGITS}
         </p>

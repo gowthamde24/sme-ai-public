@@ -71,6 +71,14 @@ export const ERRORS: readonly { code: string; status: number; text: string }[] =
 /** What the last digit of a test phone number does (docs/contracts/developer-api.md, POST /leads). */
 export const TEST_DIGITS = "Test mode: the last digit of the phone number picks the made-up result: 1 interested, 2 not interested, 3 call back, 4 no answer, 5 visit booked, any other digit interested. A number ending 0000 is on the do-not-disturb list, and one ending 9999 has an empty wallet.";
 
+/** The static downloads (public/developer-api/*, copies of docs/contracts/developer-api.openapi.json and developer-api.postman_collection.json: a test holds them equal). The names live here, not in a component: the product name is a literal only in design/brand.ts. */
+export const DOWNLOADS = [
+  { href: "/developer-api/openapi.json", file: "stack19-developer-api.openapi.json", label: "dvd.dl.openapi" },
+  { href: "/developer-api/postman_collection.json", file: "stack19-developer-api.postman_collection.json", label: "dvd.dl.postman" },
+] as const;
+/** The header every test-mode answer carries (shown in the words of "Test keys and live keys"). */
+export const MODE_HEADER = "Stack19-Mode: test";
+
 const bare = (address: string): string => address.replace(/\/api\/v1$/, "");
 /** The address to give Postman or a code generator as `base_url`: this environment's API without the `/api/v1` (the file's routes include it). */
 export const rootAddress = (address: string = developerApiBase()): string => bare(address);
