@@ -96217,6 +96217,50 @@
    "kn": "reviewed"
   }
  },
+ "mya.missing.line": {
+  "en": "To go live we still need {what}.",
+  "te": "లైవ్‌లోకి రావడానికి మనకు ఇంకా {what} కావాలి.",
+  "hi": "लाइव होने के लिए हमें अभी {what} चाहिए।",
+  "kn": "ಲೈವ್ ಆಗಲು ನಮಗೆ ಇನ್ನೂ {what} ಬೇಕು.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "mya.missing.line.both": {
+  "en": "To go live we still need a business name and a phone number.",
+  "te": "లైవ్‌లోకి రావడానికి మనకు ఇంకా బిజినెస్ పేరు, ఫోన్ నంబర్ కావాలి.",
+  "hi": "लाइव होने के लिए हमें अभी बिज़नेस का नाम और फ़ोन नंबर चाहिए।",
+  "kn": "ಲೈವ್ ಆಗಲು ನಮಗೆ ಇನ್ನೂ ಬಿಸಿನೆಸ್ ಹೆಸರು ಮತ್ತು ಫೋನ್ ನಂಬರ್ ಬೇಕು.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "mya.missing.what.business_name": {
+  "en": "a business name",
+  "te": "బిజినెస్ పేరు",
+  "hi": "बिज़नेस का नाम",
+  "kn": "ಬಿಸಿನೆಸ್ ಹೆಸರು",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "mya.missing.what.phone_number": {
+  "en": "a phone number",
+  "te": "ఫోన్ నంబర్",
+  "hi": "फ़ोन नंबर",
+  "kn": "ಫೋನ್ ನಂಬರ್",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
  "mya.missing.business_name": {
   "en": "Your business name",
   "te": "మీ బిజినెస్ పేరు",
