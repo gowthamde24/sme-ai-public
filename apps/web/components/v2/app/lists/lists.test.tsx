@@ -113,6 +113,19 @@ describe("lists: one list", () => {
     expect(rupeeKeys).toEqual(["retail", "fee"]);
     await waitFor(() => expect(screen.getByText("New one")).toBeInTheDocument());
   });
+  it("removing an item asks first: 'No, keep it' removes nothing, 'Yes, remove it' removes it", async () => {
+    const a = acts();
+    render(<ListView list={LIST} initial={ROWS} owner canEdit words={words} base="/b" actions={a} />);
+    fireEvent.click(within(document.querySelector('[data-row="r1"]') as HTMLElement).getByRole("button"));
+    fireEvent.click(screen.getByRole("button", { name: "Remove this item" }));
+    expect(screen.getByRole("alert")).toHaveTextContent("from the list? This cannot be undone.");
+    expect(a.remove).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "No, keep it" }));
+    expect(a.remove).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "Remove this item" }));
+    fireEvent.click(screen.getByRole("button", { name: "Yes, remove it" }));
+    await waitFor(() => expect(a.remove).toHaveBeenCalledTimes(1));
+  });
   it("a price that is not an amount is refused on the spot with the plain sentence; nothing is sent", () => {
     const a = acts();
     render(<ListView list={LIST} initial={{ items: [], nextCursor: null }} owner canEdit words={words} base="/b" actions={a} />);

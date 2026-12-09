@@ -129805,6 +129805,39 @@
    "kn": "reviewed"
   }
  },
+ "wls.row.remove.sure": {
+  "en": "Remove \"{name}\" from the list? This cannot be undone.",
+  "te": "\"{name}\"ని లిస్ట్ నుంచి తీసేయాలా? ఇది వెనక్కి తీసుకోలేం.",
+  "hi": "\"{name}\" को लिस्ट से हटाएँ? इसे वापस नहीं किया जा सकता।",
+  "kn": "\"{name}\" ಅನ್ನು ಪಟ್ಟಿಯಿಂದ ತೆಗೆಯಬೇಕೇ? ಇದನ್ನು ಹಿಂತೆಗೆದುಕೊಳ್ಳಲಾಗುವುದಿಲ್ಲ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "wls.row.remove.yes": {
+  "en": "Yes, remove it",
+  "te": "అవును, తీసేయండి",
+  "hi": "हाँ, हटाएँ",
+  "kn": "ಹೌದು, ತೆಗೆಯಿರಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "wls.row.remove.no": {
+  "en": "No, keep it",
+  "te": "వద్దు, ఉంచండి",
+  "hi": "नहीं, रहने दें",
+  "kn": "ಬೇಡ, ಇರಲಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
  "wls.row.yes": {
   "en": "Yes",
   "te": "అవును",
