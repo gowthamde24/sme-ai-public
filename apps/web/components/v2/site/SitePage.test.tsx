@@ -187,7 +187,8 @@ describe("the home page (landing v9, approved by the owner on 23 Nov 2026: mocks
     const html = home();
     const row = html.slice(html.indexOf('class="flowline"'), html.indexOf('id="finder"'));
     expect(row).toContain('fill="#25D366"');
-    expect(row).toContain('fill="#34A853"');
+    expect(row).toContain('fill="#2E9E5B"'); // Google Sheets is our own drawn green spreadsheet, no vendor logo (owner, 9 Dec 2026)
+    expect(row).toContain('fill="#E0443E"'); // and the CRM our own drawn contact card
     expect(row).toContain('fill="#0467DF"');
     expect(row.match(/chip-item lg chip-soon/g)).toHaveLength(5); // WhatsApp (twice: the chip is dashed because it says soon), Meta ads, Google Sheets (result side), Your CRM
     expect(text(html)).toContain("WhatsApp, Google Sheets and Meta are trademarks of their owners");
