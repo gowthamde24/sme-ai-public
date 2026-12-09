@@ -179,8 +179,11 @@ class ObserveMiddleware:
 
 
 # ---------------------------------------------------------------------------------------------------------------- the log format
-_EMAIL = re.compile(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}")
-_LONG_NUMBER = re.compile(r"(?<![A-Za-z0-9])\+?\d[\d\s().-]{7,}\d(?![A-Za-z0-9])")
+# both patterns take time in step with the length of the text: an address is tried only at the start of its word, a number is at most 62 characters
+_EMAIL = re.compile(r"(?<![A-Za-z0-9._%+-])[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}")
+_LONG_NUMBER = re.compile(r"(?<![A-Za-z0-9])\+?\d[\d\s().-]{7,60}\d(?![A-Za-z0-9])")
+MAX_LOG_CHARS = 8_000   # a longer message is cut
+_CUT_MARGIN = 200       # and this much more is dropped, so no half of an address or a number is left at the cut
 
 
 def _mask_number(match: re.Match[str]) -> str:
@@ -190,7 +193,9 @@ def _mask_number(match: re.Match[str]) -> str:
 
 def scrub(text: str) -> str:
     """Mask anything in a log message that looks like an e-mail address or a phone-sized number."""
-    return _LONG_NUMBER.sub(_mask_number, _EMAIL.sub("[email]", text))
+    long = len(text) > MAX_LOG_CHARS
+    masked = _LONG_NUMBER.sub(_mask_number, _EMAIL.sub("[email]", text[:MAX_LOG_CHARS] if long else text))
+    return masked[:-_CUT_MARGIN] + " [cut]" if long else masked
 
 
 class JsonFormatter(logging.Formatter):

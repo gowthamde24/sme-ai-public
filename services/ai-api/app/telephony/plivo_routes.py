@@ -36,6 +36,7 @@ from fastapi.responses import PlainTextResponse, Response
 
 from app.connectors.phone import normalise, normalise_line
 from app.errors import ApiError, not_found
+from app.logging_safety import one_line
 from app.telephony import gate, inbound, plivo, plivo_signature
 from app.telephony.inbound_routes import (
     InboundService,
@@ -173,7 +174,7 @@ def _signed(request: Request, params: dict[str, str], config: PlivoConfig, token
             return True
     # names and counts only, never a value: what the request carried
     log.warning("plivo_signature_failed path=%s query_keys=%s fields=%d has_v3=%s has_ma=%s has_nonce=%s token_set=%s line_token_is_main=%s ctype=%s v3_values=%d", request.url.path.rsplit("/", 1)[-1],
-                ",".join(request.query_params.keys()), len(form or {}), "x-plivo-signature-v3" in request.headers, "x-plivo-signature-ma-v3" in request.headers, nonce is not None, bool(token),
+                one_line(",".join(request.query_params.keys()), 200), len(form or {}), "x-plivo-signature-v3" in request.headers, "x-plivo-signature-ma-v3" in request.headers, nonce is not None, bool(token),
                 token == config.auth_token, _ctype(request), len((request.headers.get("x-plivo-signature-v3") or "").split(",")))
     return False
 

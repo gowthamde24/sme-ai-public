@@ -396,7 +396,7 @@ Every refusal has one body: `{"error": {"code", "message", "retry_after", "reque
 | `packs_unavailable` | 503 | jobs, packs, tenancy |  |  | Business types are not available on this system. |
 | `parser_failed` | 502 | lead_sources |  |  | The sample e-mail could not be read. Tell us, this should not happen. |
 | `payload_invalid` | 400 | signup_bounces |  |  | Not understood. |
-| `payload_too_large` | 413 | errors, hardening, whatsapp |  |  | Too large. |
+| `payload_too_large` | 413 | errors, whatsapp |  |  | Too large. |
 | `payment_check_unavailable` | 503 | main |  |  | We could not check your payment just now. Nothing was changed. If you paid, it will be added shortly: check again in a minute. |
 | `payment_method_declined` | 402 | main |  |  | The payment method was not accepted. Nothing was charged. |
 | `payment_not_verified` | 402 | pricing |  |  | The payment could not be verified. Nothing was added. |
