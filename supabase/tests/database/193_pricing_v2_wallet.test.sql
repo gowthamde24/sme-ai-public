@@ -22,12 +22,12 @@ begin
 end $$;
 
 -- A. the catalogue: the owner's numbers
-select is((select monthly_paise::text || '/' || rate_paise_per_minute || '/' || included_minutes || '/' || numbers_included from pricing.plans where id = 'payg'), '49900/500/0/1', 'A1: pay as you go: Rs 499 a month, Rs 5 a minute');
+select is((select monthly_paise::text || '/' || rate_paise_per_minute || '/' || included_minutes || '/' || numbers_included from pricing.plans where id = 'payg'), '0/500/0/1', 'A1: pay per use: no monthly fee, Rs 5 a minute');
 select is((select monthly_paise::text || '/' || rate_paise_per_minute || '/' || included_minutes || '/' || numbers_included from pricing.plans where id = 'sales_assistant'), '199900/500/500/1', 'A2: Pro: Rs 1,999, 500 minutes, then Rs 5, one number included');
 select is((select monthly_paise::text || '/' || rate_paise_per_minute || '/' || included_minutes || '/' || numbers_included || '/' || lead_finder from pricing.plans where id = 'sales_lead_finder'), '599900/500/1500/1/false', 'A3: Business: Rs 5,999, 1,500 minutes, then Rs 5, one number included');
 select is((select count(*) from pricing.plans where yearly_paise = monthly_paise * 10), 3::bigint, 'A4: yearly is ten months'' price (two months free) on every plan');
 select is(pg_temp.j(public.pricing_catalogue()::text, 'gst_percent'), '18.00', 'A5: GST is 18 percent');
-select is((select string_agg(name || '/' || free_searches_month || '/' || extra_search_paise, ' ' order by sort) from pricing.plans), 'Pay as you go/2/4900 Pro/10/3900 Business/100/2900', 'A5b: the owner''s names and Lead Finder allowances on every plan (2 / 10 / 100, then Rs 49 / 39 / 29)');
+select is((select string_agg(name || '/' || free_searches_month || '/' || extra_search_paise, ' ' order by sort) from pricing.plans), 'Pay per use/2/4900 Pro/10/3900 Business/100/2900', 'A5b: the owner''s names and Lead Finder allowances on every plan (2 / 10 / 100, then Rs 49 / 39 / 29)');
 select is(pg_temp.j(public.pricing_catalogue()::text, 'extra_number_paise'), '49900', 'A5c: every extra number is Rs 499 a month');
 select is((public.pricing_catalogue() -> 'plans' -> 0) ? 'yearly_paise', false, 'A5d: the catalogue shows no yearly price (monthly plans only)');
 select is((select free_start_paise from pricing.settings), 10000::bigint, 'A6: the free start is Rs 100 (owner, 25 Nov 2026)');

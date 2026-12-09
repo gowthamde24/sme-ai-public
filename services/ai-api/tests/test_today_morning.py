@@ -197,3 +197,49 @@ def test_credits_are_null_when_billing_is_off_or_the_wallet_cannot_be_read() -> 
     assert get(_with_wallet(RuntimeError("down"))).json()["credits"] is None
     for odd in ({}, {"balance_paise": None}, {"balance_paise": "12"}, {"balance_paise": True}):
         assert get(_with_wallet(odd)).json()["credits"] is None
+
+
+class FakeVisits:
+    def __init__(self, answer: Any) -> None:
+        self.answer = answer
+
+    def settings_get(self, token: str, tenant_id: uuid.UUID) -> Any:
+        if isinstance(self.answer, Exception):
+            raise self.answer
+        return self.answer
+
+
+class FakeCallSettings:
+    def __init__(self, handover: list[Any] | Exception) -> None:
+        self.handover = handover
+
+    def get(self, token: str, tenant_id: uuid.UUID) -> Any:
+        if isinstance(self.handover, Exception):
+            raise self.handover
+        from types import SimpleNamespace
+
+        return SimpleNamespace(settings=SimpleNamespace(handover=self.handover))
+
+
+def _steps(visits: Any, call_settings: Any, **over: Any) -> list[dict[str, Any]]:
+    ai_routes._cache.clear()  # noqa: SLF001
+    today = FakeTodayRepository()
+    today.today = {TENANT_A.id: empty_today()}
+    today.morning_raw = {TENANT_A.id: raw(facts=facts(has_products=False, **over))}
+    client, _ = make_client(today=today, ai_team=FakeDay(raw_day()), visits=visits, call_settings=call_settings)
+    steps: list[dict[str, Any]] = get(client).json()["get_started"]["steps"]
+    return steps
+
+
+def test_the_hours_and_the_handover_person_are_two_more_steps_read_from_their_own_settings() -> None:
+    steps = _steps(FakeVisits({"is_default": True}), FakeCallSettings([]))
+    assert {s["key"]: s["done"] for s in steps}["opening_hours"] is False and {s["key"]: s["done"] for s in steps}["handover_rules"] is False
+    done = _steps(FakeVisits({"is_default": False}), FakeCallSettings([object()]))
+    assert {s["key"]: s["done"] for s in done}["opening_hours"] is True and {s["key"]: s["done"] for s in done}["handover_rules"] is True
+
+
+def test_a_step_that_cannot_be_read_is_left_out_never_guessed() -> None:
+    steps = _steps(FakeVisits(RuntimeError("down")), FakeCallSettings(RuntimeError("down")))
+    assert [s["key"] for s in steps] == ["connect_tools", "add_member", "add_products", "test_call"]
+    no_settings = _steps(None, None)
+    assert [s["key"] for s in no_settings] == ["connect_tools", "add_member", "add_products", "test_call"]
