@@ -4,8 +4,8 @@ import { EXTRA_NUMBER_PAISE, MINUTE_PAISE, NUMBERS_INCLUDED, PLAN_TERMS } from "
 /**
  * "You'd save ₹600 on Pro this month" (owner's final pricing, 19 Nov 2026): the cost of this month under each plan, worked out from the usage lines alone, and the cheapest plan when it is cheaper than the one in use by a few rupees or more.
  * Pure: no request, no clock. Money is integer paise. WhatsApp costs what Meta charges on every plan, so it is not part of the comparison.
- *   Pay as you go = ₹499 + ₹5 a minute; Pro = ₹1,999 with 500 minutes; Business = ₹5,999 with 1,500; a minute beyond the included ones is ₹5; each Find-customers search beyond the free ones is ₹49 / ₹39 / ₹29; each number beyond the first is ₹299.
- *   Pay as you go costs the same as Pro at 300 minutes (₹499 + 300 x ₹5 = ₹1,999): above that Pro is cheaper.
+ *   Pay per use = ₹5 a minute, no monthly fee; Pro = ₹1,999 with 500 minutes; Business = ₹5,999 with 1,500; a minute beyond the included ones is ₹5; each Find-customers search beyond the free ones is ₹49 / ₹39 / ₹29; each number beyond the first is ₹299.
+ *   Pay per use costs the same as Pro at 400 minutes (400 x ₹5 = ₹2,000 against ₹1,999): above that Pro is cheaper.
  */
 export type MonthUsage = {
   /** Call minutes used this month (halves count: calls are billed every 30 seconds). */
@@ -50,5 +50,5 @@ export function upgradeHint(current: PlanKey, usage: MonthUsage): UpgradeHint | 
   return best;
 }
 
-/** The minutes at which Pay as you go costs as much as Pro (300). */
+/** The minutes at which Pay per use costs as much as Pro (400). */
 export const PAYG_PRO_BREAK_EVEN_MINUTES = (PLAN_TERMS.pro.monthlyPaise - PLAN_TERMS.payg.monthlyPaise) / MINUTE_PAISE;

@@ -136,11 +136,11 @@ describe("Billing v2: spending limits", () => {
 });
 
 describe("Billing v2: the upgrade hint", () => {
-  it("Pay as you go with 420 minutes: 'You'd save ₹600 on Pro this month', with the way it is worked out", () => {
+  it("Pay per use with 420 minutes: 'You'd save ₹101 on Pro this month', with the way it is worked out", () => {
     render(<BillingV2 {...props("upgrade")} />);
     const hint = document.querySelector('[data-part="upgrade-hint"]') as HTMLElement;
     expect(hint).toHaveAttribute("data-plan", "pro");
-    expect(hint).toHaveTextContent("You'd save ₹600 on Pro this month.");
+    expect(hint).toHaveTextContent("You'd save ₹101 on Pro this month.");
     expect(hint).toHaveTextContent("Worked out from what you used so far this month.");
     expect(within(hint).getByRole("link", { name: "See Pro" })).toHaveAttribute("href", "/app/tenants/t1/plans");
   });
@@ -163,12 +163,12 @@ describe("Billing v2: numbers on demand", () => {
 });
 
 describe("Billing v2: the plans and the rules, under one 'More choices'", () => {
-  it("shows Pay as you go, Pro (most popular) and Business with the owner's numbers + GST", () => {
+  it("shows Pay per use, Pro (most popular) and Business with the owner's numbers + GST", () => {
     render(<BillingV2 {...props()} />);
     const plans = [...document.querySelectorAll("[data-plan]")].filter((e) => e.closest('[data-part="plans"]'));
     expect(plans.map((p) => p.getAttribute("data-plan"))).toEqual(["payg", "pro", "business"]);
     const [payg, pro, business] = plans;
-    expect(payg).toHaveTextContent("₹499 a month + GST");
+    expect(payg).toHaveTextContent("No monthly fee");
     expect(payg).toHaveTextContent("Calls ₹5 a minute");
     expect(payg).toHaveTextContent("2 free searches, then ₹49 each");
     expect(pro).toHaveTextContent("Most popular");

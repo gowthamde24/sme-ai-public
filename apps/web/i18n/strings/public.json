@@ -55,10 +55,10 @@
   }
  },
  "pub.price.meta.d": {
-  "en": "Early access is free. Paid plans from {payg} a month, calls from {minute} credits a minute. 1 credit = ₹1. Prices are without GST.",
-  "te": "ఎర్లీ యాక్సెస్ ఫ్రీ. పెయిడ్ ప్లాన్లు నెలకు {payg} నుంచి, కాల్స్ నిమిషానికి {minute} క్రెడిట్స్ నుంచి. 1 క్రెడిట్ = ₹1. ధరలు GST లేకుండా.",
-  "hi": "अर्ली एक्सेस फ्री है। पेड प्लान {payg} महीने से, कॉल {minute} क्रेडिट प्रति मिनट से। 1 क्रेडिट = ₹1। कीमतें GST के बिना हैं।",
-  "kn": "ಅರ್ಲಿ ಆಕ್ಸೆಸ್ ಉಚಿತ. ಪೇಡ್ ಪ್ಲಾನ್‌ಗಳು ತಿಂಗಳಿಗೆ {payg} ರಿಂದ, ಕಾಲ್‌ಗಳು ನಿಮಿಷಕ್ಕೆ {minute} ಕ್ರೆಡಿಟ್ ರಿಂದ. 1 ಕ್ರೆಡಿಟ್ = ₹1. ಬೆಲೆಗಳು GST ಇಲ್ಲದೆ.",
+  "en": "Early access is free. Pay per use has no monthly fee: calls are {minute} credits a minute. Pro is {pro} a month. 1 credit = ₹1. Prices are without GST.",
+  "te": "ఎర్లీ యాక్సెస్ ఫ్రీ. పే పర్ యూజ్‌కి నెలవారీ ఫీజు లేదు: కాల్స్ నిమిషానికి {minute} క్రెడిట్స్. ప్రో నెలకు {pro}. 1 క్రెడిట్ = ₹1. ధరలు GST లేకుండా.",
+  "hi": "अर्ली एक्सेस फ्री है। पे पर यूज़ में कोई मंथली फ़ीस नहीं: कॉल {minute} क्रेडिट प्रति मिनट। प्रो {pro} महीना। 1 क्रेडिट = ₹1। कीमतें GST के बिना हैं।",
+  "kn": "ಅರ್ಲಿ ಆಕ್ಸೆಸ್ ಉಚಿತ. ಪೇ ಪರ್ ಯೂಸ್‌ಗೆ ತಿಂಗಳ ಶುಲ್ಕ ಇಲ್ಲ: ಕಾಲ್‌ಗಳು ನಿಮಿಷಕ್ಕೆ {minute} ಕ್ರೆಡಿಟ್. ಪ್ರೋ ತಿಂಗಳಿಗೆ {pro}. 1 ಕ್ರೆಡಿಟ್ = ₹1. ಬೆಲೆಗಳು GST ಇಲ್ಲದೆ.",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
@@ -118,6 +118,17 @@
    "te": "reviewed",
    "hi": "reviewed",
    "kn": "reviewed"
+  }
+ },
+ "pub.price.nofee": {
+  "en": "No monthly fee",
+  "te": "నెలవారీ ఫీజు లేదు",
+  "hi": "कोई मंथली फ़ीस नहीं",
+  "kn": "ತಿಂಗಳ ಶುಲ್ಕ ಇಲ್ಲ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
   }
  },
  "pub.price.l.permin": {

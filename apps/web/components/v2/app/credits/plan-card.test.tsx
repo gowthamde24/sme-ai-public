@@ -31,13 +31,13 @@ afterEach(() => {
 describe("Your plan on the Billing page", () => {
   it("shows the three plans with their prices and the GST note, and says there is no plan yet", () => {
     draw(balance());
-    expect(screen.getByText("Right now you pay as you go: ₹5 a minute from your balance. Choose a plan to add a business number and included minutes.")).toBeInTheDocument();
+    expect(screen.getByText("Right now you pay per use: ₹5 a minute from your balance, no monthly fee. Choose a plan to add included minutes.")).toBeInTheDocument();
     // the current state is marked on its own line above the cards: balance only, "You are here"
     const here = document.querySelector("[data-part=plan-balance-only]") as HTMLElement;
-    expect(here).toHaveTextContent("Pay as you go (balance only)");
+    expect(here).toHaveTextContent("Pay per use (balance only)");
     expect(within(here).getByText("You are here")).toBeInTheDocument();
     expect(document.querySelector("[data-part=plan-current-tag]")).toBeNull();
-    for (const [id, price] of [["payg", "₹499 a month"], ["sales_assistant", "₹1,999 a month"], ["sales_lead_finder", "₹5,999 a month"]]) {
+    for (const [id, price] of [["payg", "No monthly fee"], ["sales_assistant", "₹1,999 a month"], ["sales_lead_finder", "₹5,999 a month"]]) {
       const li = document.querySelector(`[data-plan="${id}"]`) as HTMLElement;
       expect(within(li).getByText(price)).toBeInTheDocument();
       expect(within(li).getByText("+18% GST on invoices")).toBeInTheDocument();
@@ -109,10 +109,10 @@ describe("Your plan on the Billing page", () => {
       ["a cancelled one", balance({ planId: "payg", subscription: { interval: "monthly", status: "cancelled", periodEnd: "2026-11-01", cancelAtPeriodEnd: true } })],
     ])("with %s every plan can be chosen, none is 'yours', and there is nothing to cancel", (_n, b) => {
       draw(b);
-      expect(screen.getByText("Right now you pay as you go: ₹5 a minute from your balance. Choose a plan to add a business number and included minutes.")).toBeInTheDocument();
+      expect(screen.getByText("Right now you pay per use: ₹5 a minute from your balance, no monthly fee. Choose a plan to add included minutes.")).toBeInTheDocument();
     // the current state is marked on its own line above the cards: balance only, "You are here"
     const here = document.querySelector("[data-part=plan-balance-only]") as HTMLElement;
-    expect(here).toHaveTextContent("Pay as you go (balance only)");
+    expect(here).toHaveTextContent("Pay per use (balance only)");
     expect(within(here).getByText("You are here")).toBeInTheDocument();
     expect(document.querySelector("[data-part=plan-current-tag]")).toBeNull();
       expect(screen.getAllByRole("button", { name: "Choose plan" })).toHaveLength(3);

@@ -253,7 +253,7 @@ export function BillingV2({ words, lang, base, help, wallet, owner, topupAmounts
                       {PLAN_KEY_NAMES[k]}
                       {p.popular ? <Chip tone="info">{t("bill.plan.popular")}</Chip> : null}
                     </p>
-                    <p className="m-0 text-base font-semibold">{t("bill.plan.price", { price: formatRupeesShort(p.monthlyPaise) })}</p>
+                    <p className="m-0 text-base font-semibold">{p.monthlyPaise === 0 ? t("bill.plan.nofee") : t("bill.plan.price", { price: formatRupeesShort(p.monthlyPaise) })}</p>
                     <p className="m-0 text-sm text-muted">{p.includedMinutes > 0 ? t("bill.plan.minutes", { n: p.includedMinutes.toLocaleString(lang), rate: formatRupeesShort(MINUTE_PAISE) }) : t("bill.plan.minutes.payg", { rate: formatRupeesShort(MINUTE_PAISE) })}</p>
                     <p className="m-0 text-sm text-muted">{t("bill.plan.searches", { free: p.freeSearches, price: formatRupeesShort(p.searchPaise) })}</p>
                     <p className="m-0 text-sm text-muted">{t("bill.plan.numbers", { price: formatRupeesShort(EXTRA_NUMBER_PAISE) })}</p>
