@@ -1181,7 +1181,7 @@
       line-height: 1.1;
       letter-spacing: -0.015em;
     }
-    .v9 .cta-form { width: 100%; max-width: 560px; margin: 0 auto; text-align: left; color: var(--ink); background: #fff; border-radius: 12px; padding: 22px 20px; }
+    .v9 .cta-form { width: 100%; max-width: 560px; margin: 0 auto; text-align: left; color: var(--ink); background: #fff; border-radius: 8px; padding: 22px 20px; }
     .v9 .cta-acts { margin-top: 26px; display: flex; flex-direction: column; align-items: center; gap: 12px; }
     .v9 .cta-wa { margin: 0; font-size: 16px; color: var(--navy-body); font-weight: 600; }
     .v9 .cta-honest { margin: 0; font-size: 14px; color: var(--navy-muted); }
