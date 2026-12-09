@@ -76,3 +76,25 @@ def test_the_server_identity_exists_only_where_the_scheduler_account_is_set() ->
 
 def test_typing_a_whatsapp_accounts_ids_by_hand_is_off_unless_the_setting_says_so() -> None:
     assert Settings(api_env="development").whatsapp_manual_account is False
+
+
+class _SecondStepOn:
+    def account_security(self, token: str) -> dict[str, Any]:
+        return {"second_factor_on": True}
+
+
+def test_each_route_that_reaches_a_server_save_asks_for_the_second_step_first() -> None:
+    from tests.fakes import TENANT_A, auth, make_client
+
+    client, _ = make_client(workspace=_SecondStepOn(), whatsapp=object(), phone_kyc=object(), phone_numbers=object())
+    base = f"/v1/tenants/{TENANT_A.id}"
+    weak = auth("a_owner", aal="aal1")
+    calls = [
+        ("post", f"{base}/whatsapp/connect", {"code": "x" * 12, "waba_id": "1", "phone_number_id": "2"}),
+        ("put", f"{base}/whatsapp/account", {"waba_id": "1", "phone_number_id": "2", "display_phone": "+91 98765 43210", "coexistence": True, "token_ref": "default"}),
+        ("post", f"{base}/phone-kyc", {"kyc_id": str(uuid.uuid4()), "doc_kind": "gst"}),
+        ("post", f"{base}/phone-line", {"number": "+919800000001"}),
+    ]
+    for method, path, body in calls:
+        got = getattr(client, method)(path, json=body, headers=weak)
+        assert got.status_code == 403 and got.json()["error"]["code"] == "mfa_required", (path, got.status_code, got.text[:200])
