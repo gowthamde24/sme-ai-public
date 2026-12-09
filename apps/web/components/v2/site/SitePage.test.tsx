@@ -58,16 +58,18 @@ describe("every page of the public site, in every language", () => {
 });
 
 describe("the business type pages come from the pack data", () => {
-  it("the lines changed on 1 Dec stay English until read; the home headline has been read in Telugu, Hindi and Kannada (7 Dec) and shows in each", () => {
+  it("the home and business pages' headlines speak Telugu, Hindi and Kannada (home: 7 Dec; business pages: 9 Dec, the owner asked for the whole site in the four languages)", () => {
     const home = render("te", { kind: "home" });
     expect(htmlText(home)).toContain("మీ బిజినెస్ కోసం ఫోన్ అసిస్టెంట్.");
     expect(htmlText(home)).not.toContain("A phone assistant for your business.");
     expect(htmlText(render("hi", { kind: "home" }))).toContain("आपके बिज़नेस के लिए फ़ोन असिस्टेंट।"); // the owner's yes, 7 Dec 2026
     expect(htmlText(render("kn", { kind: "home" }))).toContain("ಬಿಸಿನೆಸ್");
     for (const lang of ["hi", "kn"] as const) expect(htmlText(render(lang, { kind: "home" })), lang).not.toContain("A phone assistant for your business.");
-    const textiles = render("te", { kind: "pack", slug: "textiles" });
-    expect(htmlText(textiles)).toContain("Help with saree enquiries, in your customer");
-    expect(textiles).toMatch(/[\u0C00-\u0C7F]/);
+    for (const [lang, line] of [["te", "చీరల ఎంక్వైరీలలో"], ["hi", "साड़ी की इन्क्वायरी"], ["kn", "ಸೀರೆ ಎನ್‌ಕ್ವೈರಿಗಳಲ್ಲಿ"]] as const) {
+      const textiles = htmlText(render(lang, { kind: "pack", slug: "textiles" })).replaceAll("\u2060", "");
+      expect(textiles, lang).toContain(line);
+      expect(textiles, lang).not.toContain("Help with saree enquiries, in your customer");
+    }
   });
   it("a page no owner of that trade has checked says so in the owner's words, with a way to tell us (the contact page) in the same language", () => {
     for (const [lang, contact] of [["en", "/contact"], ["te", "/te/contact"]] as const) {
