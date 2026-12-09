@@ -124,10 +124,10 @@ def test_a_name_in_telugu_or_english_finds_the_same_person_and_a_tie_is_not_a_gu
 CALLS: list[FakeTools] = []
 
 
-def acted(action: str, **args: Any) -> tuple[str, dict[str, Any] | None, list[executor.Call]]:
+def acted(action: str, language: str = "en", **args: Any) -> tuple[str, dict[str, Any] | None, list[executor.Call]]:
     rt, tools = turn()
     STORES.append(rt.store)   # type: ignore[arg-type]
-    sentence, card = rt.answer(TOKEN, uuid.uuid4(), SimpleRouted(action, args), message_id=uuid.uuid4(), conversation_id=None, language="en")   # type: ignore[arg-type]
+    sentence, card = rt.answer(TOKEN, uuid.uuid4(), SimpleRouted(action, args), message_id=uuid.uuid4(), conversation_id=None, language=language)   # type: ignore[arg-type]
     return sentence, card, [c for c in tools.calls if c.tool not in ("leads.list_leads", "visits.list_visits", "campaigns.list_campaigns", "catalogue.list_items", "catalogue.get_item")]
 
 
@@ -138,7 +138,7 @@ def done_steps(card: dict[str, Any] | None) -> list[dict[str, Any]]:
 
 def test_a_clear_instruction_is_done_at_once_with_its_undo() -> None:
     sentence, card, writes = acted("lead_status", target="Anita", status="qualified")
-    assert sentence.startswith("Done: Anita Devi: status new -> qualified") and [c.tool for c in writes] == ["leads.update_leads"] and writes[0].body == {"status": "qualified"} and writes[0].path == {"row_id": LEADS[3]["id"]}
+    assert sentence.startswith("Done: Anita Devi: status New -> Good fit") and [c.tool for c in writes] == ["leads.update_leads"] and writes[0].body == {"status": "qualified"} and writes[0].path == {"row_id": LEADS[3]["id"]}
     assert done_steps(card)[0]["undoable"] is True and raw(card)["call"]["undo"] == {"tool": "leads.update_leads", "path": {"row_id": LEADS[3]["id"]}, "body": {"status": "new"}}
     _, consent, writes = acted("consent_record", target="Anita", channel="whatsapp")
     assert writes[0].tool == "contacts.record_consent" and writes[0].path == {"row_id": LEADS[3]["contact_id"]} and (writes[0].body or {})["evidence_type"] == "verbal" and done_steps(consent)[0]["undoable"] is True
@@ -158,7 +158,7 @@ def test_a_leads_name_and_fields_are_edited_in_one_step_each_with_the_old_value_
 
 def test_the_telugu_name_is_found_and_two_matches_become_buttons() -> None:
     _, card, writes = acted("lead_status", target="Yashwanth Reddy", status="new")
-    assert done_steps(card)[0]["summary"] == "యశ్వంత్ రెడ్డి: status qualified -> new" and writes[0].path == {"row_id": LEADS[2]["id"]}
+    assert done_steps(card)[0]["summary"] == "యశ్వంత్ రెడ్డి: status Good fit -> New" and writes[0].path == {"row_id": LEADS[2]["id"]}
     sentence, choose, writes = acted("lead_status", target="Kalyani", status="qualified")
     assert choose is not None and choose["kind"] == "choose" and [o["value"] for o in choose["options"]] == ["Kalyani Gowda", "Kalyani Shetty"] and sentence.startswith("Which Kalyani?") and writes == []
     sentence, none, writes = acted("lead_status", target="Zzz", status="new")
@@ -337,3 +337,27 @@ def test_a_booking_in_any_business_or_language_is_a_record_action_the_router_may
     from app.assistant_work.router import _RECORDY
 
     assert _RECORDY.search(text), text
+
+
+@pytest.mark.parametrize("language,script", [("te", (0x0C00, 0x0C7F)), ("hi", (0x0900, 0x097F)), ("kn", (0x0C80, 0x0CFF))])
+@pytest.mark.parametrize("action,args", [("lead_status", {"status": "qualified"}), ("lead_edit", {"fields": {"city": "Guntur", "urgency": "high"}}), ("lead_archive", {}), ("visit_book", {"date": "2026-11-21", "time": "11:00"}),
+                                        ("consent_record", {"channel": "whatsapp"}), ("consent_record", {"channel": "phone"}), ("stop_messaging", {})])
+def test_a_card_line_is_in_the_chats_language_with_no_internal_word(language: str, script: tuple[int, int], action: str, args: dict[str, Any]) -> None:
+    _, card, _ = acted(action, language=language, target="Anita", **args)
+    summary = done_steps(card)[0]["summary"]
+    assert any(script[0] <= ord(ch) <= script[1] for ch in summary), summary
+    assert not any(word in summary for word in ("status", "qualified", "in_review", "urgency", "high", "phone messages", "Archive", "Visit", "Stop messaging", "agreed to")), summary
+
+
+def test_every_card_line_has_all_four_languages_and_the_same_blanks() -> None:
+    import string
+
+    from app.assistant_work import card_words as cw
+
+    tables = [cw.LINES, cw.LEAD_STATUS, cw.CAMPAIGN_STATUS, cw.FIELDS, cw.URGENCY, cw.ON_OFF, cw.SOURCE_STATE, cw.VOICE_LANGUAGES, {"own_hours": cw.OWN_HOURS}]
+    for table in tables:
+        for key, row in table.items():
+            assert set(row) == {"en", "te", "hi", "kn"} and all(row.values()), key
+            blanks = {lang: {f for _, f, _, _ in string.Formatter().parse(text) if f} for lang, text in row.items()}
+            assert len({frozenset(v) for v in blanks.values()}) == 1, (key, blanks)
+    assert all(len(names) == 7 for names in cw.DAYS.values())

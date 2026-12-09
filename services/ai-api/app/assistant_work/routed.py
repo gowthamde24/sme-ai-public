@@ -16,6 +16,7 @@ from typing import Any
 
 from app.assistant.language import Language
 from app.assistant_tools import executor
+from app.assistant_work import card_words as cw
 from app.assistant_work import setups
 from app.assistant_work.router import Routed
 from app.assistant_work.service import FileTurn, PlanRunner, Tools, cant_do, card_of_plan
@@ -142,7 +143,6 @@ WORDS: dict[str, dict[str, str]] = {
         "kn": "ಅದನ್ನು ಈಗ ಚಾಟ್‌ನಿಂದ ಬದಲಿಸಲಾರೆ. ಸ್ಕ್ರೀನ್‌ನಲ್ಲಿ ಬದಲಿಸಬಹುದು.",
     },
 }
-DAY_NAMES = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]
 
 
 WHY: dict[str, dict[str, str]] = {   # why a routed step failed, by the error word the route gave
@@ -163,11 +163,12 @@ def hhmm(minute: int) -> str:
     return f"{minute // 60:02d}:{minute % 60:02d}"
 
 
-def hours_words(hours: dict[str, Any] | None) -> str:
+def hours_words(hours: dict[str, Any] | None, language: str = "en") -> str:
     if not hours:
-        return "the assistant's own hours"
+        return cw.OWN_HOURS.get(language, cw.OWN_HOURS["en"])
     days = sorted(int(d) for d in hours.get("days") or [])
-    span = f"{DAY_NAMES[days[0] - 1]}-{DAY_NAMES[days[-1] - 1]}" if days and days == list(range(days[0], days[-1] + 1)) else ", ".join(DAY_NAMES[d - 1] for d in days)
+    names = cw.DAYS.get(language, cw.DAYS["en"])
+    span = f"{names[days[0] - 1]}-{names[days[-1] - 1]}" if days and days == list(range(days[0], days[-1] + 1)) else ", ".join(names[d - 1] for d in days)
     return f"{span} {hhmm(int(hours['from_minute']))}-{hhmm(int(hours['to_minute']))}"
 
 
@@ -260,7 +261,7 @@ class RouteTurn:
         catalogue = default_config().catalogue
         found = [c for c in catalogue.values() if c.language == lang and wanted and (c.name.casefold() == wanted or c.id.casefold() == wanted)]
         if not found:
-            return w("no_voice", language, name=str(changes.get("voice") or ""), language_name=lang), None
+            return w("no_voice", language, name=str(changes.get("voice") or ""), language_name=cw.word(cw.VOICE_LANGUAGES, lang, language)), None
         current = sa.current_of(spec, self._read(tenant_id, token, spec.get, message_id))
         if current is None:
             return w("unavailable", language), None
@@ -269,9 +270,9 @@ class RouteTurn:
         old_code = str((entry or {}).get("chosen_id") or "")
         new = found[0]
         if old_code == new.id:
-            return w("same", language, summary=f"your {lang} voice is already {new.name}"), None
-        old_name = catalogue[old_code].name if old_code in catalogue else "the standard voice"
-        text = f"The assistant's voice ({lang}): {old_name} -> {new.name}"
+            return w("same", language, summary=cw.say("voice_same", language, language_name=cw.word(cw.VOICE_LANGUAGES, lang, language), name=new.name)), None
+        old_name = catalogue[old_code].name if old_code in catalogue else cw.say("standard_voice", language)
+        text = cw.say("voice", language, language_name=cw.word(cw.VOICE_LANGUAGES, lang, language), old=old_name, new=new.name)
         plan = self._plan(token, tenant_id, message_id, conversation_id, text, {"tool": spec.put, "summary": text, "undoable": True, "call": {"path": {}, "body": {"language": lang, "voice_id": new.id}}},
                           sensitive=spec.sensitive, owner_only=True, second_factor=spec.second_factor)
         return w("offer", language, summary=text), card_of_plan(plan)
@@ -284,7 +285,7 @@ class RouteTurn:
 
         minutes = changes.get("within_minutes")
         if not isinstance(minutes, int):
-            return w("same", language, summary="the first call has no minutes yet"), None
+            return w("same", language, summary=cw.say("no_minutes", language)), None
         listed = self._read(tenant_id, token, "outreach.list_rules", message_id)
         raw = listed.get("items") if isinstance(listed, dict) else listed
         rules = [r for r in raw if isinstance(r, dict)] if isinstance(raw, list) else None
@@ -310,12 +311,12 @@ class RouteTurn:
             body["within_minutes"] = minutes
             body["questions"] = r.get("questions") or []
             label = {v: k for k, v in reversed(sa.SOURCE_WORDS)}.get(str(r.get("source")), str(r.get("source"))).title()
-            part = f"{label}: first call within {old} -> {minutes} minutes"
+            part = cw.say("first_call_part", language, source=label, old=old, new=minutes)
             parts.append(part)
             steps.append({"tool": "outreach.save_rule", "summary": part, "undoable": False, "call": {"path": {}, "body": body}})
         if not steps:
-            return w("same", language, summary=f"the first call is already within {minutes} minutes"), None
-        text = "First call to new leads: " + "; ".join(parts)
+            return w("same", language, summary=cw.say("first_call_same", language, minutes=minutes)), None
+        text = cw.say("first_call", language, parts="; ".join(parts))
         plan = self._plan(token, tenant_id, message_id, conversation_id, text, steps, sensitive="sending", owner_only=True, second_factor=True)
         return w("offer", language, summary=text), card_of_plan(plan)
 
@@ -426,8 +427,8 @@ class RouteTurn:
         if action == "lead_status":
             was = str(row.get("status") or "?")
             if was == args["status"]:
-                return w("same", language, summary=f"{name} is already {was}"), None
-            return plan(f"{name}: status {was} -> {args['status']}", call("leads.update_leads", {"row_id": str(row["id"])}, {"status": args["status"]},
+                return w("same", language, summary=cw.say("lead_status_same", language, name=name, status=cw.word(cw.LEAD_STATUS, was, language))), None
+            return plan(cw.say("lead_status", language, name=name, old=cw.word(cw.LEAD_STATUS, was, language), new=cw.word(cw.LEAD_STATUS, args["status"], language)), call("leads.update_leads", {"row_id": str(row["id"])}, {"status": args["status"]},
                                                                            {"tool": "leads.update_leads", "path": {"row_id": str(row["id"])}, "body": {"status": was}}), now=True)
         if action == "lead_edit":
             fields = dict(args["fields"])
@@ -443,14 +444,14 @@ class RouteTurn:
             if mapped:
                 steps.append(call("leads.fix_profile", {"lead_id": str(row["id"])}, mapped,
                                   {"tool": "leads.fix_profile", "path": {"lead_id": str(row["id"])}, "body": {k: profile.get(k) for k in mapped}}))
-            summary = f"{name}: " + "; ".join(f"{k} -> {v}" for k, v in fields.items())
+            summary = f"{name}: {cw.changes(fields, language)}"
             return plan(summary, steps, now=True)
         if action == "lead_archive":
-            return plan(f"Archive the lead {name}", {"tool": "leads.archive_leads", "undoable": True, "call": {"path": {"row_id": str(row["id"])}}}, now=True)
+            return plan(cw.say("lead_archive", language, name=name), {"tool": "leads.archive_leads", "undoable": True, "call": {"path": {"row_id": str(row["id"])}}}, now=True)
         if action == "visit_book":
             vid = str(uuid.uuid4())
             body = {"visit_id": vid, "lead_id": str(row["id"]), "date": args["date"], "slot_start": args["time"], "party_size": 1}
-            return plan(f"Visit: {name} on {args['date']} at {args['time']} (they get the usual confirmation)", call("visits.book_visit", {}, body, {"tool": "visits.cancel_visit", "path": {"visit_id": vid}, "body": {}}), now=True)
+            return plan(cw.say("visit_book", language, name=name, date=args["date"], time=args["time"]), call("visits.book_visit", {}, body, {"tool": "visits.cancel_visit", "path": {"visit_id": vid}, "body": {}}), now=True)
         if action in ("visit_move", "visit_cancel"):
             listed = self._read_q(tenant_id, token, "visits.list_visits", message_id, {"lead_id": str(row["id"]), "open_only": "true", "from": ra.kolkata_today().isoformat(), "to": (ra.kolkata_today() + timedelta(days=60)).isoformat()})   # the list is TODAY only unless a range is asked
             visits = [v for v in (listed or {}).get("items") or [] if isinstance(v, dict)] if isinstance(listed, dict) else []
@@ -463,20 +464,20 @@ class RouteTurn:
                     visits = [v for v in visits if ra.local_hhmm(v.get("starts_at")) == str(args["time"])] or visits
             if len(visits) > 1:
                 options = [f"{v.get('date')} {ra.local_hhmm(v.get('starts_at'))}".strip() for v in visits[:3]]
-                return w("which", language, name=f"visit of {name}", options=", ".join(options)), None
+                return w("which", language, name=cw.say("visit_of", language, name=name), options=", ".join(options)), None
             visit = visits[0]
             old_time = ra.local_hhmm(visit.get("starts_at"))
             if action == "visit_cancel":
                 again = {"visit_id": str(uuid.uuid4()), "lead_id": str(row["id"]), "date": str(visit.get("date")), "slot_start": old_time, "party_size": int(visit.get("party_size") or 1)}
-                return plan(f"Cancel the visit of {name} on {visit.get('date')}", call("visits.cancel_visit", {"visit_id": str(visit["id"])}, {}, {"tool": "visits.book_visit", "path": {}, "body": again}), now=True)
-            return plan(f"Move the visit of {name}: {visit.get('date')} {old_time} -> {args['date']} {args['time']}",
+                return plan(cw.say("visit_cancel", language, name=name, date=visit.get("date")), call("visits.cancel_visit", {"visit_id": str(visit["id"])}, {}, {"tool": "visits.book_visit", "path": {}, "body": again}), now=True)
+            return plan(cw.say("visit_move", language, name=name, old=f"{visit.get('date')} {old_time}", new=f"{args['date']} {args['time']}"),
                         call("visits.change_visit", {"visit_id": str(visit["id"])}, {"date": args["date"], "slot_start": args["time"]},
                              {"tool": "visits.change_visit", "path": {"visit_id": str(visit["id"])}, "body": {"date": str(visit.get("date")), "slot_start": old_time}}), now=True)
         if action in ("campaign_pause", "campaign_resume", "campaign_cancel", "campaign_approve"):
             verb = action.split("_", 1)[1]
             tool_name = {"pause": "campaigns.pause", "resume": "campaigns.resume", "cancel": "campaigns.cancel", "approve": "campaigns.approve"}[verb]
             big = int(row.get("recipients") or row.get("approved_recipients") or 0) > ra.BIG_CAMPAIGN
-            sentence_summary = f"Campaign {name}: {row.get('status')} -> {verb}"
+            sentence_summary = cw.say("campaign", language, name=name, old=cw.word(cw.CAMPAIGN_STATUS, row.get("status"), language), new=cw.word(cw.CAMPAIGN_STATUS, cw.CAMPAIGN_AFTER[verb], language))
             step = {"tool": tool_name, "undoable": verb in ("pause", "resume"), "call": {"path": {"campaign_id": str(row["id"])}, "body": {}}}
             if verb in ("pause", "cancel"):
                 return plan(sentence_summary, step, now=True)
@@ -487,15 +488,15 @@ class RouteTurn:
             new = int(args["price"]) * 100
             before = item.get("price_paise")
             if before == new:
-                return w("same", language, summary=f"{name} is already {pr.rupees(new)}"), None
-            return plan(f"{name}: {pr.rupees(before) if before else 'no price'} -> {pr.rupees(new)}", {"tool": "catalogue.put_item", "undoable": True, "call": {"path": {"item_id": str(row["id"])}, "body": pr.put_body(item, new)}},
+                return w("same", language, summary=cw.say("price_same", language, name=name, price=pr.rupees(new))), None
+            return plan(f"{name}: {pr.rupees(before) if before else cw.say('no_price', language)} -> {pr.rupees(new)}", {"tool": "catalogue.put_item", "undoable": True, "call": {"path": {"item_id": str(row["id"])}, "body": pr.put_body(item, new)}},
                         owner_only=True)   # one card, ONE tap (owner, 14 Nov 2026): no second factor, no second confirm
         if action == "consent_record":
             body = {"channel": args["channel"], "status": "granted", "basis": "explicit_consent", "evidence_type": "verbal", "evidence_ref": "owner:said-in-chat"}
             undo = {"tool": "contacts.record_consent", "path": {"row_id": str(row["contact_id"])}, "body": {"channel": args["channel"], "status": "withdrawn", "evidence_type": "verbal", "evidence_ref": "owner:undid-in-chat"}}
-            return plan(f"{name} agreed to {args['channel']} messages (your word, recorded)", call("contacts.record_consent", {"row_id": str(row["contact_id"])}, body, undo), now=True)
+            return plan(cw.say("consent_phone" if args["channel"] == "phone" else "consent_whatsapp", language, name=name), call("contacts.record_consent", {"row_id": str(row["contact_id"])}, body, undo), now=True)
         undo_stop = {"tool": "contacts.lift_suppression", "path": {"row_id": str(row["contact_id"])}, "body": {"evidence_type": "verbal", "evidence_ref": "owner:undid-in-chat"}}
-        return plan(f"Stop messaging {name}", call("contacts.suppress", {"row_id": str(row["contact_id"])}, {"reason": "opted_out", "evidence_type": "verbal", "evidence_ref": "owner:said-in-chat"}, undo_stop), now=True)
+        return plan(cw.say("stop", language, name=name), call("contacts.suppress", {"row_id": str(row["contact_id"])}, {"reason": "opted_out", "evidence_type": "verbal", "evidence_ref": "owner:said-in-chat"}, undo_stop), now=True)
 
     def _source_key(self, token: str, tenant_id: uuid.UUID, message_id: uuid.UUID, language: Language) -> tuple[str, dict[str, Any] | None]:
         """The secure card (contract section 2, `secret`): a request the Owner's card sends the key to, good for 15 minutes and once. The key never comes back here."""
@@ -559,9 +560,9 @@ class RouteTurn:
         before = current.get("hours")
         days = args.get("days") or (before or {}).get("days") or [1, 2, 3, 4, 5, 6]
         after = {"days": sorted(int(d) for d in days), "from_minute": int(args["from_minute"]), "to_minute": int(args["to_minute"])}
-        summary = f"Calling hours: {hours_words(before)} -> {hours_words(after)}"
+        summary = cw.say("calling_hours", language, old=hours_words(before, language), new=hours_words(after, language))
         if before == after:
-            return w("same", language, summary=hours_words(after)), None
+            return w("same", language, summary=hours_words(after, language)), None
         body = {**current, "hours": after}
         plan = self._plan(token, tenant_id, message_id, conversation_id, summary, {"tool": "call-settings.put_settings", "summary": summary, "undoable": True, "call": {"path": {}, "body": body}},
                           owner_only=True, second_factor=True)
@@ -570,9 +571,10 @@ class RouteTurn:
     def _auto_reply(self, token: str, tenant_id: uuid.UUID, on: bool, message_id: uuid.UUID, conversation_id: uuid.UUID | None, language: Language) -> tuple[str, dict[str, Any] | None]:
         current = self._read(tenant_id, token, "ai-assistant.get_auto_reply", message_id)
         was = bool(current.get("enabled")) if isinstance(current, dict) else None
-        summary = f"Automatic replies: {'on' if was else 'off' if was is not None else '?'} -> {'on' if on else 'off'}"
+        before_word = "?" if was is None else cw.word(cw.ON_OFF, "on" if was else "off", language)
+        summary = cw.say("auto_reply", language, old=before_word, new=cw.word(cw.ON_OFF, "on" if on else "off", language))
         if was is on:
-            return w("same", language, summary=f"automatic replies {'on' if on else 'off'}"), None
+            return w("same", language, summary=cw.say("auto_reply_same", language, state=cw.word(cw.ON_OFF, "on" if on else "off", language))), None
         plan = self._plan(token, tenant_id, message_id, conversation_id, summary, {"tool": "ai-assistant.put_auto_reply", "summary": summary, "undoable": True, "call": {"path": {}, "body": {"enabled": on}}},
                           sensitive="sending" if on else None, owner_only=True, second_factor=True)
         return w("offer", language, summary=summary), card_of_plan(plan)
@@ -586,9 +588,9 @@ class RouteTurn:
             return w("no_source", language, source=source, names=", ".join(str(i.get("label") or "") for i in items) or "-"), None
         item = found[0]
         pause = action == "pause_source"
-        summary = f"{item.get('label')}: {item.get('status')} -> {'paused' if pause else 'active'}"
+        summary = f"{item.get('label')}: {cw.word(cw.SOURCE_STATE, item.get('status'), language)} -> {cw.word(cw.SOURCE_STATE, 'paused' if pause else 'active', language)}"
         if item.get("status") == ("paused" if pause else "active"):
-            return w("same", language, summary=f"{item.get('label')} is {item.get('status')}"), None
+            return w("same", language, summary=cw.say("source_same", language, label=item.get("label"), state=cw.word(cw.SOURCE_STATE, item.get("status"), language))), None
         plan = self._plan(token, tenant_id, message_id, conversation_id, summary,
                           {"tool": "lead-sources.pause_source" if pause else "lead-sources.resume_source", "summary": summary, "undoable": True, "call": {"path": {"source_id": str(item["id"])}}})
         return w("offer", language, summary=summary), card_of_plan(plan)
