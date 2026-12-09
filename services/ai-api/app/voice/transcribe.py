@@ -34,6 +34,7 @@ from fastapi import APIRouter, Depends, Request
 from fastapi.concurrency import run_in_threadpool
 from pydantic import BaseModel, ConfigDict
 
+from app import spend_limits
 from app.auth.deps import Runtime, TenantContext, get_runtime, require_tenant_role
 from app.errors import ApiError
 from app.pronunciation.brand import write_brand
@@ -197,6 +198,7 @@ def _transcribe(runtime: Runtime, ctx: TenantContext, data: bytes, info: AudioIn
     token, tenant, user = ctx.principal.token, ctx.tenant.id, ctx.principal.user_id
     ledger = bv.ledger
     began = time.perf_counter()
+    spend_limits.apply_talk_day(runtime, ctx)
     ledger.sync(tenant, token)   # the day's numbers, read from the database (blocking)
     if ledger.seconds_left(tenant) < seconds:
         raise refusal("cap_reached", retry_after=seconds_to_midnight())

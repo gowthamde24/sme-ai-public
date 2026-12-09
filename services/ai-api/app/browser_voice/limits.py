@@ -73,6 +73,7 @@ class Ledger:
         self._pending: dict[tuple[uuid.UUID, str], list[float]] = defaultdict(lambda: [0.0, 0.0, 0.0])  # seconds, chars, sessions not yet written
         self._opened: dict[uuid.UUID, deque[float]] = defaultdict(deque)
         self._live: set[uuid.UUID] = set()
+        self._own_day: dict[uuid.UUID, int] = {}   # workspaces with a shorter talking day than limits.day_seconds (app/spend_limits.py)
 
     # ---- the database ---------------------------------------------------------------------------------------------------------------------------
 
@@ -134,12 +135,27 @@ class Ledger:
             if len(opened) >= self.limits.sessions_per_minute:
                 return "rate_limited"
             key = (tenant_id, self._today())
-            if self._seconds[key] >= self.limits.day_seconds or self._chars[key] >= self.limits.day_tts_chars:
+            if self._seconds[key] >= self._day_limit(tenant_id) or self._chars[key] >= self.limits.day_tts_chars:
                 return "daily_limit"
             opened.append(now)
             self._live.add(tenant_id)
             self._pending[key][2] += 1
         return None
+
+    def set_day_seconds(self, tenant_id: uuid.UUID, seconds: int | None) -> None:
+        """This workspace's own talking day, never longer than everyone's; None: everyone's."""
+        with self._lock:
+            if seconds is None:
+                self._own_day.pop(tenant_id, None)
+            else:
+                self._own_day[tenant_id] = min(seconds, self.limits.day_seconds)
+
+    def day_limit(self, tenant_id: uuid.UUID) -> int:
+        with self._lock:
+            return self._day_limit(tenant_id)
+
+    def _day_limit(self, tenant_id: uuid.UUID) -> int:
+        return self._own_day.get(tenant_id, self.limits.day_seconds)
 
     def release(self, tenant_id: uuid.UUID) -> None:
         with self._lock:
@@ -159,7 +175,7 @@ class Ledger:
 
     def seconds_left(self, tenant_id: uuid.UUID) -> int:
         with self._lock:
-            return max(0, int(self.limits.day_seconds - self._seconds[(tenant_id, self._today())]))
+            return max(0, int(self._day_limit(tenant_id) - self._seconds[(tenant_id, self._today())]))
 
     def chars_left(self, tenant_id: uuid.UUID) -> int:
         with self._lock:

@@ -14,6 +14,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel
 
+from app import spend_limits
 from app.activity.repository import PostgrestActivityRepository
 from app.activity.routes import router as activity_log_router
 from app.admin.routes import router as admin_router
@@ -1485,7 +1486,13 @@ def _call_voice(settings: Settings) -> CallVoicePreview | None:
         from app.conversation.voice_options import VoiceOptionsPreview
 
         credits = settings.voice_credits_total
-        service.options = VoiceOptionsPreview(voice_catalogue(), factory, credits_total=credits)
+        service.options = VoiceOptionsPreview(
+            voice_catalogue(),
+            factory,
+            credits_total=credits,
+            day_renders=settings.voice_preview_day_renders,
+            exempt_tenants=spend_limits.exempt(settings.spend_limit_exempt_tenants),
+        )
     return service
 
 
@@ -1545,6 +1552,9 @@ def _browser_voice(settings: Settings, config: AuthConfig) -> BrowserVoice | Non
         turn_model=model,
         stt_modes=parse_stt_modes(settings.browser_voice_stt_modes),
         stt_model=settings.stt_realtime_model,
+        free_day_seconds=settings.browser_voice_free_day_seconds,
+        limited_plans=spend_limits.plans(settings.spend_limit_plans),
+        exempt_tenants=spend_limits.exempt(settings.spend_limit_exempt_tenants),
         limits=limits,
         ledger=Ledger(limits, PostgrestUsageStore(config.rest_url, config.anon_key)),
         fillers=FillerBank.from_disk(),

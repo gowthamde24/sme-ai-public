@@ -88,6 +88,9 @@ class Notes:
 class Ledger:
     limits = SimpleNamespace(day_seconds=3600)
 
+    def day_limit(self, tenant_id: object) -> int:
+        return int(self.limits.day_seconds)
+
     def __init__(self, store: Any = None) -> None:
         self._store = store if store is not None else object()
 
@@ -112,7 +115,7 @@ def world(*, on: bool = True, insights: Any = None, ledger: bool = True, store: 
     client, _ = make_client()
     rt = client.app.state.runtime  # type: ignore[attr-defined]
     client.app.state.runtime = dataclasses.replace(  # type: ignore[attr-defined]
-        rt, usage_overview=on, today=Today(), insights=insights if insights is not None else Insights(), voice_notes=Notes(), browser_voice=SimpleNamespace(ledger=Ledger(store)) if ledger else None)
+        rt, usage_overview=on, today=Today(), insights=insights if insights is not None else Insights(), voice_notes=Notes(), browser_voice=SimpleNamespace(ledger=Ledger(store), free_day_seconds=0) if ledger else None)
     return client
 
 

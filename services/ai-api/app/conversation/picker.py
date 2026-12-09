@@ -311,6 +311,8 @@ async def voice_options_preview(body: OptionsPreviewIn, ctx: OwnerAdmin, runtime
     try:
         done = await service.render(ctx.tenant.id, voice, options, style, opening, workspace_speed=sound.pace, gender=voice.gender, never_say=never_say)
     except VoiceError as err:
+        if err.code == "daily_limit":
+            raise ApiError(429, "rate_limited", "Too many previews today. Please try again tomorrow.", retry_after=3600) from None
         if err.code == "rate_limited":
             raise ApiError(429, "rate_limited", "Too many previews just now. Please wait a minute and try again.", retry_after=60) from None
         raise ApiError(503, "preview_unavailable", "Voice preview is not available right now.") from None
