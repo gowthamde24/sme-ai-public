@@ -102,3 +102,13 @@ def test_who_are_you_and_what_is_stack19_go_to_the_chat_path_in_every_language(t
     """Owner, 19 Nov 2026: "స్టాక్19" holds the business word "stock", and "who are you" in Telugu fell to the records ("nothing to show")."""
     got = classify(text)
     assert got.kind == "general" and got.reason == "about_assistant", (text, got)
+
+
+@pytest.mark.parametrize("text", ["WhatsApp chats दिखाइए", "WhatsApp messages చూపించండి", "whatsapp templates ತೋರಿಸಿ", "WhatsApp chats", "please whatsapp settings", "WhatsApp connection status"])
+def test_words_about_whatsapp_itself_are_not_an_order_to_message(text: str) -> None:
+    assert classify(text).kind != "action", text
+
+
+@pytest.mark.parametrize("text", ["WhatsApp Ravi: the order is ready", "whatsapp kalyani", "WhatsApp customers: Diwali offer", "रवि को WhatsApp करें"])
+def test_an_order_to_whatsapp_a_person_is_still_one(text: str) -> None:
+    assert classify(text).kind == "action", text

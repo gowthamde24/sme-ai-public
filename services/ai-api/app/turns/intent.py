@@ -43,6 +43,8 @@ _ACTION_TENGLISH = re.compile(r"\b(?:call|phone|message|whatsapp|msg)\s+(?:cheyy
 _ACTION_START = re.compile(
     rf"^{_POLITE}(?:call|phone|ring|whatsapp|message|text|ping|remind|follow[ -]?up(?: with| on)?|reach out(?: to)?|send (?:a |the )?(?:message|whatsapp|reminder)s?)\b{_NOT_NOUN}"
 )
+# "WhatsApp chats दिखाइए", "whatsapp settings": words about WhatsApp itself, not "send a WhatsApp to somebody" (9 Dec 2026)
+_ABOUT_WHATSAPP = re.compile(rf"^{_POLITE}whatsapp\s+(?:chats?|messages|templates?|settings?|connection|account|status)\b(?!\s*[:,])")
 # "send Kalyani: how are you?", "text Ravi, call me back" (owner, 14 Nov 2026): a send verb, one to four words for the person, then a colon or a comma and the words to send. The words after it may sound like
 # anything (a greeting is exactly what is being sent), so this rule comes before small talk.
 _ACTION_SEND = re.compile(rf"^{_POLITE}(?:send|text|whatsapp|message|msg)\s+(?!(?:me|us|a|an|the|my|our)\b)[^\s:,]+(?:\s+[^\s:,]+){{0,3}}\s*[:,]\s*\S")
@@ -244,6 +246,8 @@ def is_yes_no(text: str) -> bool:
 
 
 def _is_action(norm: str) -> bool:
+    if _ABOUT_WHATSAPP.match(norm):
+        return False
     if _ACTION_SELF.match(norm) or (_indian(_SELF_INDIAN, norm) and _indian(_SEND_INDIAN, norm) and not _indian(_QUESTION_INDIAN, norm) and not _ACTION_NOT.search(norm)):
         return True
     if _ACTION_START.match(norm) or _ACTION_SEND.match(norm) or _ACTION_SEND_TO.match(norm) or _ACTION_ASK.match(norm) or _ACTION_CAMPAIGN.match(norm) or (_ACTION_TENGLISH.search(norm) and not _ACTION_NOT.search(norm)):
