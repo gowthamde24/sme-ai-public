@@ -175,18 +175,18 @@ describe("What you sell for a textile owner (26 Nov 2026)", () => {
   it("'Add starter lists': one plain sentence of what it makes, nothing made until the button, then the page reads the lists again", async () => {
     const make = vi.fn(async () => ({ ok: true as const, data: true as const }));
     render(<StarterLists words={words} make={make} />);
-    expect(screen.getByText(/Sarees, Dress materials, Blouses, Dupattas, Fabric by the metre, and Stitching and alterations/)).toBeInTheDocument();
+    expect(screen.getByText(/the lists businesses like yours usually start with/)).toBeInTheDocument();
     expect(screen.getByText(/Nothing is made until you press the button/)).toBeInTheDocument();
     expect(make).not.toHaveBeenCalled();
-    fireEvent.click(screen.getByRole("button", { name: "Add the six lists" }));
+    fireEvent.click(screen.getByRole("button", { name: "Add my starter lists" }));
     await waitFor(() => expect(make).toHaveBeenCalledTimes(1));
     await waitFor(() => expect(refresh).toHaveBeenCalled());
   });
   it("a refusal of the starters is one plain sentence and the button comes back", async () => {
     render(<StarterLists words={words} make={vi.fn(async () => ({ ok: false as const, error: "list_limit" as const }))} />);
-    fireEvent.click(screen.getByRole("button", { name: "Add the six lists" }));
+    fireEvent.click(screen.getByRole("button", { name: "Add my starter lists" }));
     expect(await screen.findByRole("alert")).toHaveTextContent(words["wls.err.list_limit"]);
-    expect(screen.getByRole("button", { name: "Add the six lists" })).toBeEnabled();
+    expect(screen.getByRole("button", { name: "Add my starter lists" })).toBeEnabled();
   });
   it("List settings: rename saves the new name; delete asks first (what goes with it) and only the second press deletes", async () => {
     const rename = vi.fn(async (name: string) => ({ ok: true as const, data: { ...LIST, name } }));
