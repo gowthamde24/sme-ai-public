@@ -29,6 +29,10 @@ class PostgrestAutoReplyRepository:
     def skip(self, token: str, enquiry_id: uuid.UUID, note: str) -> dict[str, Any]:
         return self._rpc.object(token, "scheduler_auto_reply_skip", {"p_enquiry_id": str(enquiry_id), "p_note": note})
 
+    def fact_pack(self, token: str, tenant_id: uuid.UUID) -> dict[str, Any]:
+        """What a phone call may state about the business (hours, the owner's FAQs, the catalogue and the owner's lists), read for ONE workspace by the registered scheduler account (migration 20261231988600 and later)."""
+        return self._rpc.object(token, "phone_fact_pack", {"p_tenant_id": str(tenant_id)})
+
     def notes(self, token: str, tenant_id: uuid.UUID) -> str:
         """The owner's notes about the business (job EB), for the workspace this message belongs to; empty when there are none."""
         result = self._rpc.call(token, "scheduler_assistant_context", {"p_tenant_id": str(tenant_id)})

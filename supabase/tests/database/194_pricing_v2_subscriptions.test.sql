@@ -2,6 +2,7 @@
 begin;
 select no_plan();
 select tests.seed_two_tenants();
+update pricing.plans set monthly_paise = 49900, yearly_paise = 499000 where id = 'payg';   -- this file tests the fee path: pay per use (migration 997903) sets the fee to 0, the tests put it back inside their own transaction
 select app.operator_register_scheduler('outsider@test.local');
 
 -- the billing server account: money functions answer only it (migration 20261231992798); a workspace's own Owner acting through the API is, in the database, this account

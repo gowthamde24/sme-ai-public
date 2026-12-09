@@ -157,9 +157,10 @@ class PostgrestPricingRepository:
 
 
 def _plan_lines(p: dict[str, Any], extra_number_paise: int = 49900) -> list[str]:
-    lines = [f"{inr(p['monthly_paise'])} a month" + (" for your business number and the app" if p["included_minutes"] == 0 else "")]
+    free = int(p["monthly_paise"]) == 0   # pay per use: no monthly fee, talk time only
+    lines = ["No monthly fee: pay only for talk time" if free else f"{inr(p['monthly_paise'])} a month" + (" for your business number and the app" if p["included_minutes"] == 0 else "")]
     lines.append(f"{p['included_minutes']:,} call minutes included, then {inr(p['rate_paise_per_minute'])} a minute" if p["included_minutes"] else f"{inr(p['rate_paise_per_minute'])} a minute for calls")
-    lines.append(f"{p['numbers_included']} business number included, {inr(extra_number_paise)} a month for each extra one")
+    lines.append(f"A business number is {inr(extra_number_paise)} a month, taken from your credits" if free else f"{p['numbers_included']} business number included, {inr(extra_number_paise)} a month for each extra one")
     lines.append("Lead Finder: unlimited searches (fair use)" if p["lead_finder"] else f"Lead Finder: {p['free_searches_month']} free searches a month, then {inr(p['extra_search_paise'])} each")
     lines.append("Billed per 30 seconds. Calls nobody answers are free.")
     return lines
@@ -167,7 +168,7 @@ def _plan_lines(p: dict[str, Any], extra_number_paise: int = 49900) -> list[str]
 
 def plan_out(p: dict[str, Any], extra_number_paise: int = 49900) -> PlanOut:
     return PlanOut(
-        id=p["id"], name=p["name"], monthly_paise=p["monthly_paise"], monthly_text=f"{inr(p['monthly_paise'])} a month", included_minutes=p["included_minutes"], rate_paise_per_minute=p["rate_paise_per_minute"], rate_text=f"{inr(p['rate_paise_per_minute'])} a minute",
+        id=p["id"], name=p["name"], monthly_paise=p["monthly_paise"], monthly_text="No monthly fee" if int(p["monthly_paise"]) == 0 else f"{inr(p['monthly_paise'])} a month", included_minutes=p["included_minutes"], rate_paise_per_minute=p["rate_paise_per_minute"], rate_text=f"{inr(p['rate_paise_per_minute'])} a minute",
         numbers_included=p["numbers_included"], lead_finder=bool(p["lead_finder"]), free_searches_month=p["free_searches_month"], extra_search_paise=p["extra_search_paise"], lines=_plan_lines(p, extra_number_paise),
     )
 
@@ -350,6 +351,8 @@ class PricingService:
             base = int(body.amount_paise)
         elif body.purpose == "payg_fee":
             base = int(self._plan(token, "payg")["monthly_paise"])
+            if base <= 0:   # pay per use: there is no monthly fee to order (a provider cannot take a Rs 0 order)
+                raise OrderRefusedError("22023")
         else:
             if body.plan_id is None or body.interval is None:
                 raise OrderRefusedError("22023")

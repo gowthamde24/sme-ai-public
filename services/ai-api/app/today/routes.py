@@ -8,6 +8,7 @@ NOTE: no `from __future__ import annotations` here, for the same reason as
 app/orders/routes.py (models are attached to the endpoint signatures at registration time).
 """
 
+import logging
 import threading
 import time
 import uuid
@@ -40,6 +41,7 @@ from app.today.models import (
     TodayOut,
 )
 
+logger = logging.getLogger("app.today.routes")
 router = APIRouter(prefix="/v1/tenants/{tenant_id}", tags=["today"])
 
 RuntimeDep = Annotated[Runtime, Depends(get_runtime)]
@@ -100,7 +102,7 @@ def get_today_morning(ctx: AnyMember, runtime: RuntimeDep) -> morning.MorningOut
     today = service.shape_today(repo.today_summary(ctx.principal.token, ctx.tenant.id))
     lanes = _team_lanes(runtime, ctx)
     try:
-        return morning.shape_morning(raw, today, lanes, ctx.tenant.name, _credits(runtime, ctx))
+        return morning.shape_morning(raw, today, lanes, ctx.tenant.name, _credits(runtime, ctx), _setup_extras(runtime, ctx))
     except (KeyError, TypeError, ValueError, AttributeError):
         raise ApiError(502, "bad_gateway", "Today answer could not be read.") from None
 
@@ -115,6 +117,24 @@ def _credits(runtime: Runtime, ctx: TenantContext) -> int | None:
         return max(0, int(paise) // 100) if isinstance(paise, int) and not isinstance(paise, bool) else None
     except Exception:  # noqa: BLE001 - a wallet read never fails the morning page
         return None
+
+
+def _setup_extras(runtime: Runtime, ctx: TenantContext) -> dict[str, bool | None]:
+    """Two set-up steps read from the settings that own them: the shop's opening hours were saved (not the defaults) and at least one hand-over person is set. A read that fails is None: the step is left out of the list, never guessed."""
+    out: dict[str, bool | None] = {"opening_hours": None, "handover_rules": None}
+    visits = getattr(runtime, "visits", None)
+    if visits is not None:
+        try:
+            out["opening_hours"] = not bool(visits.settings_get(ctx.principal.token, ctx.tenant.id).get("is_default"))
+        except Exception as exc:  # noqa: BLE001 - a set-up step never fails the morning page
+            logger.info("today morning: the hours step could not be read (%s)", exc.__class__.__name__)
+    call_settings = getattr(runtime, "call_settings", None)
+    if call_settings is not None and ctx.role in (Role.OWNER, Role.ADMIN):
+        try:
+            out["handover_rules"] = bool(call_settings.get(ctx.principal.token, ctx.tenant.id).settings.handover)
+        except Exception as exc:  # noqa: BLE001
+            logger.info("today morning: the hand-over step could not be read (%s)", exc.__class__.__name__)
+    return out
 
 
 def _team_lanes(runtime: Runtime, ctx: TenantContext) -> list[dict[str, Any]] | None:

@@ -751,6 +751,9 @@ class Settings(BaseSettings):
     spend_limit_exempt_tenants: str = ""
     # PUT /whatsapp/account (ids typed by hand): off; connecting asks Meta whose number it is
     whatsapp_manual_account: bool = False
+    # AUTO_REPLY_LISTS (9 Dec 2026): the automatic WhatsApp reply may state what the catalogue and
+    # the owner's lists hold (names, categories, availability; never a price). Off by default.
+    auto_reply_lists: bool = False
     # PERCENT_GUARD (9 Dec 2026): a percent figure the owner never wrote (notes, FAQ answers,
     # approved facts) is never spoken on a call and holds a WhatsApp reply for the Owner. Off.
     percent_guard: bool = False
