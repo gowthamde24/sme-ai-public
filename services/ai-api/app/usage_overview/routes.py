@@ -11,6 +11,7 @@ from typing import Annotated, Any
 from fastapi import APIRouter, Depends, Query
 from pydantic import BaseModel, ConfigDict
 
+from app import spend_limits
 from app.auth.deps import Runtime, TenantContext, get_runtime, require_tenant_role
 from app.errors import ApiError, not_found
 from app.tenancy.models import Role
@@ -86,8 +87,9 @@ def _ledger(runtime: Runtime, ctx: TenantContext) -> tuple[int | None, int | Non
     bv = runtime.browser_voice
     if bv is None or bv.ledger._store is None:
         return None, None
+    spend_limits.apply_talk_day(runtime, ctx)
     bv.ledger.sync(ctx.tenant.id, ctx.principal.token)
-    limit = int(bv.ledger.limits.day_seconds)
+    limit = bv.ledger.day_limit(ctx.tenant.id)
     return max(0, limit - int(bv.ledger.seconds_left(ctx.tenant.id))), limit
 
 

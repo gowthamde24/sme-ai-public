@@ -20,6 +20,7 @@ from fastapi import APIRouter, WebSocket
 from fastapi.concurrency import run_in_threadpool
 from starlette.websockets import WebSocketDisconnect
 
+from app import spend_limits
 from app.agents.errors import AgentDbError
 from app.agents.register import register_block
 from app.agents.register.address import address_clause
@@ -458,6 +459,7 @@ async def voice_chat(ws: WebSocket, tenant_id: str) -> None:
             await run_in_threadpool(ensure_in_workspace, runtime.repository, ctx.principal.token, ctx.tenant.id, [thread])
         except Exception:   # noqa: BLE001
             return await _refuse(ws, 4404, "not_found", "That chat is not in this workspace.")
+    await run_in_threadpool(spend_limits.apply_talk_day, runtime, ctx)
     refused = await run_in_threadpool(bv.ledger.admit, ctx.tenant.id, ctx.principal.token)
     for _ in range(BUSY_GRACE_TRIES if refused == "busy" else 0):   # the person's own last session is still closing (a tab that reconnects at once: owner's Talk test, 15 Nov, "Couldn't connect" until Try again)
         await asyncio.sleep(BUSY_GRACE_STEP_S)

@@ -295,8 +295,10 @@ class VoiceOptionsPreview:
     """One render through the product's own engine path (`FallbackTts`, strict: only the chosen voice's engine speaks) with every option set, a cache by `preview_id`, a runaway guard, the credit ledger
     and the record of what each workspace has heard (so "Use this voice" can only save what was heard)."""
 
-    def __init__(self, config: VoiceConfig, factory: EngineFactory, *, clock: Callable[[], float] = time.monotonic, today: Callable[[], str] | None = None, credits_total: int = 0) -> None:
+    def __init__(self, config: VoiceConfig, factory: EngineFactory, *, clock: Callable[[], float] = time.monotonic, today: Callable[[], str] | None = None, credits_total: int = 0, day_renders: int = 0, exempt_tenants: frozenset[uuid.UUID] = frozenset()) -> None:
         self._config, self._factory, self._clock = config, factory, clock
+        self._day_renders, self._exempt = day_renders, exempt_tenants   # a daily limit per workspace (app/spend_limits.py); 0: none
+        self._renders: dict[tuple[uuid.UUID, str], int] = {}   # (tenant, day) -> new renders; one API instance, back to 0 after a restart: a cap on a paid voice, not an audit
         self._today = today or (lambda: time.strftime("%Y-%m-%d"))
         self._cache: OrderedDict[str, Rendered] = OrderedDict()
         self._minute = SlidingWindow(RUNAWAY_PER_MINUTE, 60.0, clock=clock)
@@ -317,6 +319,19 @@ class VoiceOptionsPreview:
         now = self._clock()
         self._heard = {k: v for k, v in self._heard.items() if now - v[0] < HEARD_HOURS * 3600}
         self._heard[(str(tenant_id), pid)] = (now, voice_id, json.dumps(options.canonical(), sort_keys=True))
+
+    def _take_a_render(self, tenant_id: uuid.UUID) -> None:
+        """Counts one new render against the workspace's day, BEFORE the voice engine is asked (requests side by side cannot pass the limit). Raises VoiceError('daily_limit')."""
+        if not self._day_renders or tenant_id in self._exempt:
+            return
+        with self._lock:
+            day = self._today()
+            used = self._renders.get((tenant_id, day), 0)
+            if used >= self._day_renders:
+                raise VoiceError("daily_limit")
+            if (tenant_id, day) not in self._renders:
+                self._renders = {k: v for k, v in self._renders.items() if k[1] == day}
+            self._renders[(tenant_id, day)] = used + 1
 
     # ---- the ledger
     def ledger(self) -> dict[str, Any]:
@@ -359,6 +374,7 @@ class VoiceOptionsPreview:
             return Rendered(**{**hit.__dict__, "cached": True})
         if not self._minute.allow(str(tenant_id)):
             raise VoiceError("rate_limited")
+        self._take_a_render(tenant_id)
         base = FallbackTts(self._config, self._factory, chosen={voice.language: voice.id}, gender=gender, clock=self._clock, strict=True)
         base.pace = workspace_speed
         base.style = style if style != "auto" else None

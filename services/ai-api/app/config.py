@@ -737,6 +737,10 @@ class Settings(BaseSettings):
     # Sarvam's docs call v3-realtime legacy and name v4 (2 Dec 2026): flip on staging only
     stt_realtime_model: Literal["saaras:v3-realtime", "saaras:v4"] = "saaras:v3-realtime"
     browser_voice_day_tts_chars: int = 12000
+    # spend limits for free workspaces (app/spend_limits.py): 0 = none; opening sign-up needs both
+    browser_voice_free_day_seconds: int = Field(default=0, ge=0)
+    voice_preview_day_renders: int = Field(default=0, ge=0)
+    spend_limit_exempt_tenants: str = ""
     browser_voice_sessions_per_minute: int = 6
     # who answers the short turns: claude (the approved model, LLM_MODEL) or sarvam (105b:
     # needs its price row and LLM_SPEND_CAP_CONFIRMED, ADR 0102)
