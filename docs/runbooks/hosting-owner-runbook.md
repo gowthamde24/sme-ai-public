@@ -135,6 +135,7 @@ Cloud Scheduler gives 3 free jobs per billing account. Change the frequency with
   BACKUP_DB_HOST=<host> BACKUP_DB_USER=postgres.<ref> ./deploy/backup-db.sh --execute  # asks the password hidden
   ```
   It writes a file in `~/sme-backups/` readable by you only. The file holds the whole database: synthetic now, personal later. Keep it on an encrypted disk, never in the repository (the script refuses a folder inside it).
+* **What a database dump does NOT hold** (keep or be able to remake each one): uploaded files in Supabase Storage (pictures, documents, recordings of a voice); every secret in Google Secret Manager, above all `SUPPRESSION_HMAC_KEY` (without it the restored Do-Not-Call list matches nobody) and the keys of the tools each business connected; Supabase's own settings (sign-in providers, mail, the robot check); Cloud Run settings and the schedule; DNS.
 * **Stage 1:** upgrade to **Pro** (Part J) *before* opening the gate: daily backups for 7 days, no pausing. Then run **`backup-restore-drill.md`** into `sme-restore-drill` and keep the record: it is the gate's fourth prerequisite. Point-in-time recovery (about USD 100 a month) is not bought.
 * Both: put a reminder in your calendar monthly to confirm a backup exists and the drill still works.
 

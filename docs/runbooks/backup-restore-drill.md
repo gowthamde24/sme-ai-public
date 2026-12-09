@@ -9,6 +9,8 @@ M3 runs it with the owner's accounts; this is the procedure.
 What the platform gives (Supabase Pro): daily backups kept 7 days, so the worst case is **up to 24 hours** of lost writes (point-in-time
 recovery would shrink that and costs $100/month; not bought). An erasure leaves a backup only when the backup ages out: **at most 7 days**.
 
+A database backup holds no uploaded file, no secret and no service setting: see "What a database dump does NOT hold" in `hosting-owner-runbook.md`, Part H.
+
 ## 1. Prepare
 - A second Supabase project (the free tier is enough for the drill), same region. Note its reference.
 - Write down the **backup time** you restore from.

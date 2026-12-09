@@ -203,7 +203,8 @@ def test_the_backup_dumps_every_schema_the_migrations_make(box: dict[str, object
     result = run(BACKUP, [], box, BACKUP_ENV)
     assert result.returncode == 0, result.stderr
     asked = set(re.findall(r"--schema=([a-z_0-9]+)", result.stdout))
-    assert made | {"public", "auth"} <= asked, f"not in the backup: {sorted((made | {'public', 'auth'}) - asked)}"
+    wanted = made | {"public", "auth", "supabase_migrations"}
+    assert wanted <= asked, f"not in the backup: {sorted(wanted - asked)}"
 
 
 # ---------------------------------------------------------------------------------------------------------------------------- the files

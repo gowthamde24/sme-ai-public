@@ -21,12 +21,12 @@ DIR="${BACKUP_DIR:-$HOME/sme-backups}"
 case "$BACKUP_DB_HOST$BACKUP_DB_USER" in *[!A-Za-z0-9._-]*) echo "BACKUP_DB_HOST and BACKUP_DB_USER may only contain letters, digits, dot, dash, underscore" >&2; exit 2 ;; esac
 case "$PORT" in *[!0-9]* | "") echo "BACKUP_DB_PORT must be a number" >&2; exit 2 ;; esac
 case "$DIR" in "$(cd "$(dirname "$0")/.." && pwd)"/*) echo "BACKUP_DIR must be outside the repository (a backup holds personal data)" >&2; exit 2 ;; esac
-# Every schema of the application: the ones the migrations make (read from them, so a new one is never forgotten), public, and auth (the accounts).
+# Every schema of the application: the ones the migrations make (read from them, so a new one is never forgotten), public, auth (the accounts) and supabase_migrations (which changes are applied).
 migrations="$(cd "$(dirname "$0")/.." && pwd)/supabase/migrations"
 made="$(grep -ihE '^[[:space:]]*create[[:space:]]+schema[[:space:]]' "$migrations"/*.sql | tr '[:upper:]' '[:lower:]' | sed -E 's/^[[:space:]]*create[[:space:]]+schema[[:space:]]+(if[[:space:]]+not[[:space:]]+exists[[:space:]]+)?"?([a-z_0-9]+).*/\2/' | sort -u)"
 case "$made" in *app*) ;; *) echo "could not read the schemas from $migrations: run this from the repository" >&2; exit 2 ;; esac
 schemas=()
-for name in public auth $made; do schemas+=("--schema=$name"); done
+for name in public auth supabase_migrations $made; do schemas+=("--schema=$name"); done
 stamp="$(date -u +%Y%m%dT%H%M%SZ)"
 file="$DIR/sme-$stamp.dump"
 
