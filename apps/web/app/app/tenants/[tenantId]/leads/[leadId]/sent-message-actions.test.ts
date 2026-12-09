@@ -108,7 +108,7 @@ describe("recordSentMessageAction: each refusal of the database has its own plai
     [E(409, "contact_blocked", "something_new"), /^This person cannot be contacted/, undefined],
     [E(409, "contact_blocked"), /^This person cannot be contacted/, undefined],
     [E(409, "no_suppression_key"), /^This person's number or e-mail has no suppression key yet.*Suppression keys page\./, undefined],
-    [E(409, "no_followup_policy"), /^No follow-up policy is in force\. The owner must publish one/, undefined],
+    [E(409, "no_followup_policy"), /^Follow-ups are not switched on yet\. We set how often/, undefined],
     [E(409, "followup_limit"), /^This lead has reached the limit of recorded touches\./, undefined],
     [E(409, "token_expiring"), /^Your session is about to expire\. Sign in again/, undefined],
     [E(409, "conflict"), /^This was already recorded with a different channel or time\./, undefined],

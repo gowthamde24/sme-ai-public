@@ -43,8 +43,8 @@
   "labels": {
     "en": {
       "nav.item.today": "Today",
-      "nav.item.chats": "Customer chats",
-      "nav.item.report": "This week",
+      "nav.item.chats": "Conversations",
+      "nav.item.report": "Performance",
       "nav.item.team": "Team",
       "nav.item.office": "Office",
       "nav.item.integrations": "Integrations",
@@ -85,8 +85,8 @@
     },
     "te": {
       "nav.item.today": "ఈరోజు",
-      "nav.item.chats": "కస్టమర్ చాట్‌లు",
-      "nav.item.report": "ఈ వారం",
+      "nav.item.chats": "సంభాషణలు",
+      "nav.item.report": "పనితీరు",
       "nav.item.team": "టీమ్",
       "nav.item.office": "ఆఫీస్",
       "nav.item.integrations": "ఇంటిగ్రేషన్లు",
@@ -125,8 +125,8 @@
     },
     "hi": {
       "nav.item.today": "आज",
-      "nav.item.chats": "कस्टमर चैट",
-      "nav.item.report": "इस हफ़्ते",
+      "nav.item.chats": "बातचीत",
+      "nav.item.report": "परफ़ॉर्मेंस",
       "nav.item.team": "टीम",
       "nav.item.office": "ऑफ़िस",
       "nav.item.integrations": "इंटीग्रेशन",
@@ -165,8 +165,8 @@
     },
     "kn": {
       "nav.item.today": "ಇಂದು",
-      "nav.item.chats": "ಕಸ್ಟಮರ್ ಚಾಟ್‌ಗಳು",
-      "nav.item.report": "ಈ ವಾರ",
+      "nav.item.chats": "ಸಂಭಾಷಣೆಗಳು",
+      "nav.item.report": "ಪರ್ಫಾರ್ಮೆನ್ಸ್",
       "nav.item.team": "ಟೀಮ್",
       "nav.item.office": "ಆಫೀಸ್",
       "nav.item.integrations": "ಇಂಟಿಗ್ರೇಷನ್‌ಗಳು",
