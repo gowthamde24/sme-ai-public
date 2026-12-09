@@ -74,7 +74,7 @@ create function pg_temp.camp(p_rule text, p_due text) returns uuid language sql 
 insert into integrations.wa_templates (id, tenant_id, name, language, category, purpose, body, status) values
   (tests.rid('tpl'), tests.tid('a'), 'rent_reminder', 'en', 'utility', 'reminder', 'Hello, a reminder from the shop: {{1}} Thank you.', 'approved'),
   (tests.rid('tpl_f'), tests.tid('a'), 'follow', 'en', 'utility', 'followup', 'Hello, {{1}} Thank you.', 'approved'),
-  (tests.rid('tpl_p'), tests.tid('a'), 'pending', 'en', 'utility', 'reminder', 'Hello, a reminder: {{1}} Thank you.', 'pending'),
+  (tests.rid('tpl_p'), tests.tid('a'), 'pending', 'en', 'utility', 'reminder', 'Hello, a reminder: {{1}} Thank you.', 'submitted'),
   (tests.rid('tpl_h'), tests.tid('a'), 'hindi', 'hi', 'utility', 'reminder', 'Hello, a reminder: {{1}} Thank you.', 'approved');
 select pg_temp.mk('p1', 'Ravi', '+00 90002 00001');
 select pg_temp.mk('p2', 'Sita Devi', '+00 90002 00002');

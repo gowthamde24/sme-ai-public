@@ -15,7 +15,7 @@ Base `/v1/tenants/{tenant_id}`. Errors have the one shape `{error:{code,message,
 
 ## 2. The reminder
 ```json
-{ "id": "uuid", "name": "Monthly rent", "channel": "whatsapp|call", "language": "en|te|hi|kn|ta|ml",
+{ "id": "uuid", "name": "Monthly rent", "channel": "whatsapp|call", "language": "en|te|hi|kn|ta|ml|mr",
   "wa_template_id": "uuid|null", "message_text": "Hello {{name}}, your rent is due on {{due_date}}.",
   "repeat": { "unit": "week|month|year", "every": 1, "anchor_date": "2027-01-05" },
   "steps": [ { "offset_days": -3, "time": "10:00" }, { "offset_days": 0, "time": "10:00" } ],
