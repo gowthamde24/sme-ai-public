@@ -1,5 +1,6 @@
 import { ApiAuthError, ApiContractError, ApiRequestError, apiRequest } from "./client";
 import { isCanonicalUuid } from "./crm";
+import { languageQuery } from "./language-query";
 import { bool, int, isRec, iso, optInt, optIso, optStr, readRows, rec, str, uuid } from "./shape";
 import { ERROR_WORDS, PULL_EVERY, type ErrorWord, type PullEvery } from "@/lib/connectors/crm-words";
 import { SEND_SOURCES, type SendSource } from "@/lib/connectors/send-sources";
@@ -198,7 +199,7 @@ export function failOf(error: unknown): Fail {
 }
 
 const send = (path: string, token: string, method: string, body?: unknown): Promise<unknown> => apiRequest(path, token, { method, ...(body === undefined ? {} : { body: JSON.stringify(body) }) });
-export const getPage = async (token: string, t: string): Promise<ConnectorsPage> => parsePage(await apiRequest(base(t), token));
+export const getPage = async (token: string, t: string): Promise<ConnectorsPage> => parsePage(await apiRequest(`${base(t)}${await languageQuery()}`, token));
 export type ConnectInput = { credentials: Record<string, string>; settings?: Record<string, string>; mapping?: Record<string, string>; events?: string[] };
 export const connect = async (token: string, t: string, type: string, i: ConnectInput): Promise<Connection> => parseConnection(rec(await send(typePath(t, type), token, "PUT", i), "connected").connection);
 export type ChangeInput = { mapping?: Record<string, string>; events?: string[]; active?: boolean };

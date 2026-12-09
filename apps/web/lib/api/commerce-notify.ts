@@ -1,5 +1,6 @@
 import { ApiAuthError, ApiContractError, ApiRequestError, apiRequest } from "./client";
 import { isCanonicalUuid } from "./crm";
+import { languageQuery } from "./language-query";
 import { bool, int, optInt, optIso, optStr, readRows, rec, str, uuid } from "./shape";
 
 /**
@@ -170,10 +171,10 @@ export function parseNotify(json: unknown): NotifyPage {
     defaults: readRows(x.fields, "fields", (f) => rec(f, "field"), 8).filter((f) => f.default === true).map((f) => str(f.id, "id", 30)),
   };
 }
-export const getNotify = async (token: string, t: string): Promise<NotifyPage | null> => optional(async () => parseNotify(await apiRequest(`${T(t)}/notify/channels`, token)));
+export const getNotify = async (token: string, t: string): Promise<NotifyPage | null> => optional(async () => parseNotify(await apiRequest(`${T(t)}/notify/channels${await languageQuery()}`, token)));
 export type ChannelInput = { label?: string; secrets?: Record<string, string>; events?: string[]; fields?: string[]; language?: string };
 export const putChannel = async (token: string, t: string, kind: string, i: ChannelInput): Promise<Channel> =>
-  parseChannel(rec(await send(`${T(t)}/notify/channels/${kindOf(kind)}`, token, "PUT", { ...(i.label !== undefined ? { label: i.label } : {}), ...(i.secrets ?? {}), ...(i.events ? { events: i.events } : {}), ...(i.fields ? { fields: i.fields } : {}), ...(i.language ? { language: i.language } : {}) }), "saved").channel);
+  parseChannel(rec(await send(`${T(t)}/notify/channels/${kindOf(kind)}${await languageQuery()}`, token, "PUT", { ...(i.label !== undefined ? { label: i.label } : {}), ...(i.secrets ?? {}), ...(i.events ? { events: i.events } : {}), ...(i.fields ? { fields: i.fields } : {}), ...(i.language ? { language: i.language } : {}) }), "saved").channel);
 export type ChannelTest = { ok: boolean; reason: Reason | null; channel: Channel };
 export async function testChannel(token: string, t: string, kind: string): Promise<ChannelTest> {
   const x = rec(await send(`${T(t)}/notify/channels/${kindOf(kind)}/test`, token, "POST", {}), "test");
