@@ -263,6 +263,7 @@ def client(stack: Stack) -> Iterator[TestClient]:
         supabase_anon_key=stack.anon_key,
         # T010 (ADR 0020): a synthetic key (not a secret): contacts made through this app are keyed
         suppression_hmac_key=SecretStr(TEST_SUPPRESSION_KEY),
+        whatsapp_manual_account=True,   # the suites set a WhatsApp account up by typing its ids
     )
     # a fixed request id on every request: an error body carries it, and the tests that prove a
     # foreign and an unknown workspace look identical compare whole bodies (job CD)
