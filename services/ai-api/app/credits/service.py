@@ -30,7 +30,7 @@ from app.credits.models import (
     TopupRowOut,
     TopupsOut,
 )
-from app.pricing.inr import inr
+from app.pricing.inr import credits, inr
 from app.pricing.models import OrderIn
 from app.pricing.service import OrderRefusedError, PaymentNotVerifiedError, PricingService
 from app.rpc_base import RpcClient
@@ -116,7 +116,7 @@ def gst_of(paise: int, gst_bps: int = 1800) -> int:
 def amount_out(rupees: int, gst_bps: int = 1800) -> AmountOut:
     added = rupees * 100
     gst = gst_of(added, gst_bps)
-    return AmountOut(added_paise=added, gst_paise=gst, total_paise=added + gst, added_text=inr(added), gst_text=inr(gst), total_text=inr(added + gst))
+    return AmountOut(added_paise=added, gst_paise=gst, total_paise=added + gst, added_text=inr(added), gst_text=inr(gst), total_text=inr(added + gst), credits_text=credits(added))
 
 
 def _kind_text(kind: str) -> str:
@@ -171,7 +171,7 @@ class CreditsService:
         gst = order.total_paise - added
         return TopupOrderOut(
             provider=order.provider, mode=_mode(provider), order_id=order.order_id, key_id=order.key_id, payment_session_id=order.payment_session_id, currency="INR", amount_paise=order.total_paise, added_paise=added, gst_paise=gst,
-            added_text=inr(added), gst_text=inr(gst), total_text=inr(order.total_paise), name="Stack19", description=f"Call balance {inr(added)} + GST",
+            added_text=inr(added), gst_text=inr(gst), total_text=inr(order.total_paise), credits_text=credits(added), name="Stack19", description=f"{credits(added)} + GST",
         )
 
     # ------------------------------------------------------------------------------------------------ step 2: the checkout's answer
@@ -200,7 +200,7 @@ class CreditsService:
         except (PaymentNotVerifiedError, OrderRefusedError):   # a wrong signature, or a payment that already settled a different order
             raise TopupNotVerifiedError(order_id) from None
         after = self._find(token, tenant_id, order_id) or known
-        return TopupConfirmOut(state="paid", replayed=bool(done.get("replayed")), added_text=inr(int(after["credits_paise"])), balance=self._pricing.balance(token, tenant_id), invoice_number=after.get("invoice_number"))
+        return TopupConfirmOut(state="paid", replayed=bool(done.get("replayed")), added_text=credits(int(after["credits_paise"])), balance=self._pricing.balance(token, tenant_id), invoice_number=after.get("invoice_number"))
 
     def failed(self, token: str, order_id: str, reason: str) -> TopupFailedOut:
         """The checkout reported a failure or was closed. Recorded on the order so the customer (and support) can see it; a later successful payment of the same order still settles."""
@@ -211,13 +211,13 @@ class CreditsService:
     def statement(self, token: str, tenant_id: uuid.UUID, date_from: str | None, date_to: str | None, limit: int, before: str | None) -> StatementOut:
         d = self._repo.statement(token, tenant_id, date_from, date_to, limit, before)
         rows = [
-            StatementRowOut(at=i["at"], kind=i["kind"], label=i["label"], amount_paise=int(i["amount_paise"]), amount_text=inr(int(i["amount_paise"])), balance_after_paise=int(i["balance_after_paise"]),
-                            balance_after_text=inr(int(i["balance_after_paise"])), ref=str(i["ref"]), invoice_number=i.get("invoice_number"))
+            StatementRowOut(at=i["at"], kind=i["kind"], label=i["label"], amount_paise=int(i["amount_paise"]), amount_text=credits(int(i["amount_paise"]), signed=True), balance_after_paise=int(i["balance_after_paise"]),
+                            balance_after_text=credits(int(i["balance_after_paise"]), whole=True), ref=str(i["ref"]), invoice_number=i.get("invoice_number"))
             for i in d["items"]
         ]
         return StatementOut(
-            items=rows, has_more=bool(d["has_more"]), next_before=d.get("next_before"), opening_paise=int(d["opening_paise"]), closing_paise=int(d["closing_paise"]), opening_text=inr(int(d["opening_paise"])),
-            closing_text=inr(int(d["closing_paise"])), balance_paise=int(d["balance_paise"]), balance_text=inr(int(d["balance_paise"])),
+            items=rows, has_more=bool(d["has_more"]), next_before=d.get("next_before"), opening_paise=int(d["opening_paise"]), closing_paise=int(d["closing_paise"]), opening_text=credits(int(d["opening_paise"]), whole=True),
+            closing_text=credits(int(d["closing_paise"]), whole=True), balance_paise=int(d["balance_paise"]), balance_text=credits(int(d["balance_paise"]), whole=True),
         )
 
     def invoice(self, token: str, tenant_id: uuid.UUID, number: str) -> InvoiceDetailOut:
