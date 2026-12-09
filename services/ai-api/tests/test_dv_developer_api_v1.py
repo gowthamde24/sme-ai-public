@@ -446,8 +446,8 @@ def test_a_workspace_with_the_most_test_leads_is_told_so_by_both_doors() -> None
     def full(*args: Any) -> Any:
         raise TestLeadsFull("DL006")
 
-    repo.lead_create = full  # type: ignore[method-assign]
-    repo.campaign_create = full  # type: ignore[method-assign]
+    repo.lead_create = full  # type: ignore[method-assign, assignment]
+    repo.campaign_create = full  # type: ignore[method-assign, assignment]
     for path, body in (("/api/v1/leads", lead_body()), ("/api/v1/campaigns", campaign_body())):
         got = client.post(path, json=body, headers=hdr(secret, "full-1"))
         assert got.status_code == 409 and got.json()["error"]["code"] == "sandbox_full" and "30 days" in got.json()["error"]["message"], (path, got.text)
