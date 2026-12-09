@@ -11,7 +11,7 @@ from typing import Annotated, Literal
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints
 
 Channel = Literal["whatsapp", "call"]
-Language = Literal["en", "te", "hi", "kn", "ta"]
+Language = Literal["en", "te", "hi", "kn", "ta", "ml"]
 Unit = Literal["week", "month", "year"]
 Status = Literal["active", "paused", "deleted"]
 Action = Literal["pause", "resume", "delete"]

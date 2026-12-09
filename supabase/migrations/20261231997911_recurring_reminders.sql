@@ -79,7 +79,7 @@ create table public.recurring_reminders (
   tenant_id      uuid not null references public.tenants (id) on delete restrict,
   name           text not null check (char_length(btrim(name)) between 1 and 100 and app.text_is_clean(name)),
   channel        text not null check (channel in ('whatsapp', 'call')),
-  language       text not null check (language in ('en', 'te', 'hi', 'kn', 'ta')),
+  language       text not null check (language in ('en', 'te', 'hi', 'kn', 'ta', 'ml')),
   wa_template_id uuid,
   message_text   text not null check (char_length(message_text) between 8 and 600 and app.text_is_clean(message_text)),
   repeat_unit    text not null check (repeat_unit in ('week', 'month', 'year')),
@@ -207,7 +207,7 @@ begin
   end if;
   perform app.require_module(p_tenant_id, 'campaigns');
   perform app.require_aal2();   -- a standing approval needs the Owner's second factor, as public.campaign_approve does
-  if p_channel is null or p_channel not in ('whatsapp', 'call') or p_language is null or p_language not in ('en', 'te', 'hi', 'kn', 'ta')
+  if p_channel is null or p_channel not in ('whatsapp', 'call') or p_language is null or p_language not in ('en', 'te', 'hi', 'kn', 'ta', 'ml')
      or p_repeat_unit is null or p_repeat_unit not in ('week', 'month', 'year') or p_repeat_every is null or p_repeat_every not between 1 and 24
      or p_anchor_date is null or p_anchor_date not between date '2020-01-01' and date '2100-12-31'
      or p_steps is null or p_contacts is null or jsonb_typeof(p_contacts) <> 'array' or jsonb_array_length(p_contacts) not between 1 and 500
