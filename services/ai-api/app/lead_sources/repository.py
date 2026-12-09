@@ -57,9 +57,12 @@ class LeadSourcesRepository(Protocol):
 class PostgrestLeadSourcesRepository:
     def __init__(self, rest_url: str, anon_key: str, *, client: httpx.Client | None = None) -> None:
         self._rpc = RpcClient(rest_url, anon_key, {"53400": KnowledgeLimitError}, client=client)
+        # a part of a large import may take the database 60 s (migration 20261231997893): we wait longer
+        self._bulk = RpcClient(rest_url, anon_key, {"53400": KnowledgeLimitError}, client=client, timeout=75.0)
 
     def close(self) -> None:
         self._rpc.close()
+        self._bulk.close()
 
     def consent_confirm(self, token: str, tenant_id: uuid.UUID, consent_id: uuid.UUID, consent: dict[str, Any]) -> dict[str, Any]:
         return self._rpc.object(token, "lead_consent_confirm", {"p_tenant_id": str(tenant_id), "p_id": str(consent_id), "p_list_name": consent["list_name"], "p_purpose": consent["purpose"], "p_basis": consent["basis"], "p_how_collected": consent["how_collected"]})
@@ -69,7 +72,7 @@ class PostgrestLeadSourcesRepository:
         return self._rpc.object(token, "lead_consent_confirm_v2", {"p_tenant_id": str(tenant_id), "p_id": str(consent_id), "p_list_name": consent["list_name"], "p_purpose": consent["purpose"], "p_basis": consent["basis"], "p_how_collected": consent["how_collected"], "p_statement_version": consent["statement_version"], "p_statement_text": consent["statement_text"]})
 
     def intake_apply(self, token: str, tenant_id: uuid.UUID, args: dict[str, Any]) -> dict[str, Any]:
-        return self._rpc.object(token, "lead_intake_apply", {"p_tenant_id": str(tenant_id), **args})
+        return self._bulk.object(token, "lead_intake_apply", {"p_tenant_id": str(tenant_id), **args})
 
     def intakes(self, token: str, tenant_id: uuid.UUID, limit: int, before: datetime | None) -> list[dict[str, Any]]:
         return self._rpc.array(token, "lead_intakes_list", {"p_tenant_id": str(tenant_id), "p_limit": limit, "p_before": before.isoformat() if before else None})
