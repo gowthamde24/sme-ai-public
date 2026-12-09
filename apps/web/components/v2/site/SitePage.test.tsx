@@ -12,7 +12,7 @@ vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn(), push: 
 // next/dynamic loads a chunk on the client; a test renders the real components at once
 vi.mock("./LazyIslands", async () => ({ PaverCalculator: (await import("./PaverCalculator")).PaverCalculator, ContactForm: (await import("./ContactForm")).ContactForm, WaitlistForm: (await import("./WaitlistForm")).WaitlistForm, RadarFinder: (await import("./home2/RadarFinder")).RadarFinder, LeakCalc: (await import("./home2/LeakCalc")).LeakCalc }));
 // the home page's below-the-fold islands are chunks on the client; a test renders them at once
-vi.mock("./v9/lazy", async () => { const m = await import("./v9/below"); return { VoicesClient: m.VoicesClient, JobsClient: m.JobsClient, FaqClient: m.FaqClient, HowDemoClient: m.HowDemoClient, TryItClient: m.TryItClient, Reveal: m.Reveal, OrbRingLazy: () => null }; });
+vi.mock("./v9/lazy", async () => { const m = await import("./v9/below"); return { JobsClient: m.JobsClient, FaqClient: m.FaqClient, HowDemoClient: m.HowDemoClient, TryItClient: m.TryItClient, Reveal: m.Reveal, OrbRingLazy: () => null }; });
 
 import { renderToStaticMarkup } from "react-dom/server";
 
@@ -166,11 +166,12 @@ describe("the home page (landing v9, approved by the owner on 23 Nov 2026: mocks
       expect(siteT(lang)("v9.how.12"), lang).toMatch(/\(.+\)$/); // Your CRM stays soon
     }
   });
-  it("every voice pill says 'Sample soon' (there are no recordings yet), in every language tab's markup, and no voice provider other than the one credited is named", () => {
+  it("the voices stand still: each of the 8 voices once (no second copy for a loop, no moving row), 'No sample yet' where there is none, and no voice provider other than the one credited is named", () => {
     const html = home();
-    const pills = html.match(/class="vpill"/g)?.length ?? 0;
-    expect(pills).toBeGreaterThanOrEqual(16);
-    expect(html.match(/class="soon"/g)?.length).toBe(pills);
+    expect(html.match(/class="vpill"/g)?.length).toBe(8);
+    expect(html).not.toMatch(/vmq|vtrack|aria-hidden="true" style="display:contents"/);
+    expect(html.match(/data-sample="none"/g)?.length).toBe(8); // the manifest is off in this test: no voice has a sample
+    expect(html).not.toContain("Sample soon");
     expect(html).toContain('aria-label="Cartesia"');
     expect(text(html)).not.toMatch(/sarvam|bulbul/i);
   });
@@ -204,7 +205,7 @@ describe("the home page (landing v9, approved by the owner on 23 Nov 2026: mocks
   });
   it("the interactive parts are real controls: tabs with a tablist, the questions as buttons that say whether they are open, the job draft's chips as pressed-state buttons", () => {
     const html = home();
-    expect(html.match(/role="tablist"/g)?.length).toBeGreaterThanOrEqual(3);
+    expect(html.match(/role="tablist"/g)?.length).toBeGreaterThanOrEqual(2); // the voices are a still list now, so two sets of tabs are left (how it works, the two jobs)
     expect(html).toMatch(/class="faq-q" aria-expanded="true"/);
     expect(html).toMatch(/aria-pressed="true"[^>]*>Call website enquiries/);
   });

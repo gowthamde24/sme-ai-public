@@ -12717,17 +12717,17 @@
   "ta": "Voices matched to each business."
  },
  "v9.voices.3": {
-  "en": "Sample recordings are added as each language clears review. Both sides of these calls are AI voices.",
-  "te": "ఒక్కో భాష రివ్యూ పూర్తయ్యాక, ఆ భాష శాంపిల్ రికార్డింగ్‌లు యాడ్ చేస్తాం. ఈ కాల్స్‌లో రెండు వైపులా AI వాయిస్‌లే.",
-  "hi": "हर भाषा का रिव्यू पूरा होने पर सैंपल रिकॉर्डिंग जुड़ती हैं। इन कॉल में दोनों तरफ़ की आवाज़ें AI की हैं।",
-  "kn": "ಪ್ರತಿ ಭಾಷೆಯ ರಿವ್ಯೂ ಮುಗಿದಂತೆ ಸ್ಯಾಂಪಲ್ ರೆಕಾರ್ಡಿಂಗ್‌ಗಳನ್ನು ಸೇರಿಸುತ್ತೇವೆ. ಈ ಕಾಲ್‌ಗಳಲ್ಲಿ ಎರಡೂ ಕಡೆ AI ವಾಯ್ಸ್‌ಗಳೇ.",
+  "en": "A voice that has a sample can be heard in the sample calls above. Both sides of these calls are AI voices.",
+  "te": "ఏ వాయిస్‌కి శాంపిల్ ఉందో, పైన శాంపిల్ కాల్స్‌లో వినవచ్చు. ఈ కాల్స్‌లో రెండు వైపులా AI వాయిస్‌లే.",
+  "hi": "जिस आवाज़ का सैंपल है, उसे ऊपर सैंपल कॉल में सुन सकते हैं। इन कॉल में दोनों तरफ़ AI आवाज़ें हैं।",
+  "kn": "ಯಾವ ವಾಯ್ಸ್‌ಗೆ ಸ್ಯಾಂಪಲ್ ಇದೆಯೋ, ಅದನ್ನು ಮೇಲಿನ ಸ್ಯಾಂಪಲ್ ಕಾಲ್‌ಗಳಲ್ಲಿ ಕೇಳಬಹುದು. ಈ ಕಾಲ್‌ಗಳಲ್ಲಿ ಎರಡೂ ಕಡೆ AI ವಾಯ್ಸ್‌ಗಳೇ.",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
    "kn": "reviewed",
    "ta": "draft"
   },
-  "ta": "Sample recordings are added as each language clears review. Both sides of these calls are AI voices."
+  "ta": "A voice that has a sample can be heard in the sample calls above. Both sides of these calls are AI voices."
  },
  "v9.jobs.1": {
   "en": "Two team members, one assistant (soon)",
@@ -14834,32 +14834,6 @@
    "ta": "draft"
   },
   "ta": "Free early access (limited monthly searches)"
- },
- "v9.voices.w.tabs": {
-  "en": "Voice sample language",
-  "te": "వాయిస్ శాంపిల్ భాష",
-  "hi": "आवाज़ के सैंपल की भाषा",
-  "kn": "ವಾಯ್ಸ್ ಸ್ಯಾಂಪಲ್ ಭಾಷೆ",
-  "status": {
-   "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed",
-   "ta": "draft"
-  },
-  "ta": "Voice sample language"
- },
- "v9.voices.w.soon": {
-  "en": "Sample soon",
-  "te": "శాంపిల్ త్వరలో",
-  "hi": "सैंपल जल्द",
-  "kn": "ಸ್ಯಾಂಪಲ್ ಬೇಗ ಬರಲಿದೆ",
-  "status": {
-   "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed",
-   "ta": "draft"
-  },
-  "ta": "Sample soon"
  },
  "v9.voices.l.real_estate": {
   "en": "Real estate",
@@ -17382,5 +17356,31 @@
    "kn": "reviewed",
    "ta": "draft"
   }
+ },
+ "v9.voices.w.has": {
+  "en": "Sample: {languages}",
+  "te": "శాంపిల్: {languages}",
+  "hi": "सैंपल: {languages}",
+  "kn": "ಸ್ಯಾಂಪಲ್: {languages}",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed",
+   "ta": "draft"
+  },
+  "ta": "Sample: {languages}"
+ },
+ "v9.voices.w.none": {
+  "en": "No sample yet",
+  "te": "శాంపిల్ ఇంకా లేదు",
+  "hi": "सैंपल अभी नहीं है",
+  "kn": "ಸ್ಯಾಂಪಲ್ ಇನ್ನೂ ಇಲ್ಲ",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed",
+   "ta": "draft"
+  },
+  "ta": "No sample yet"
  }
 }
