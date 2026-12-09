@@ -1,6 +1,6 @@
 -- Qualification, part 2 (9 Dec 2026): what a call learned for the job's own questions, and the result the rule gave (docs/contracts/qualification.md).
 -- phone_calls gets two new columns: `answers` (the checked values by question key: a choice's word, a number, yes/no or a short phrase; PII, erased like `captured`) and `qualification` (qualified, rejected or unclear;
--- null when the job has no rule). They are written ONCE, while the call is still on, by public.phone_call_qualify (the call's server, or a person who may write calls); the finished call never changes. The result is
+-- null when the job has no rule). They are written ONCE, while the call is still on, by public.phone_call_qualify (the phone server's scheduler account only: a person cannot set it); the finished call never changes. The result is
 -- decided by the API's code from the rule, never by a model. The call's own JSON (and so the Calls list, the call page and the call.completed webhook) carries both. Additive.
 
 alter table public.phone_calls add column answers jsonb check (answers is null or (jsonb_typeof(answers) = 'object' and (select count(*) from jsonb_object_keys(answers)) <= 8));
@@ -106,7 +106,7 @@ as $$
     || case when p_with_transcript then jsonb_build_object('transcript', c.transcript) else '{}'::jsonb end
 $$;
 
--- what the call's server writes while the call is on: the checked answers and the rule's result. Once: a call that already has them keeps them; a finished call is refused.
+-- what the call's server (scheduler account only) writes while the call is on: the checked answers and the rule's result. Once: a call that already has them keeps them; a finished call is refused.
 create function public.phone_call_qualify(p_tenant_id uuid, p_call_id uuid, p_answers jsonb, p_qualification text) returns jsonb
 language plpgsql
 security definer
@@ -115,7 +115,8 @@ as $$
 declare
   c public.phone_calls;
 begin
-  if not app.phone_may_write(p_tenant_id) then
+  -- the result is the code's, never a person's: only the phone server (the scheduler account) writes it, like the questions it reads
+  if not app.is_scheduler() then
     perform app.phone_error('deny');
   end if;
   if p_qualification is not null and p_qualification not in ('qualified', 'rejected', 'unclear') then

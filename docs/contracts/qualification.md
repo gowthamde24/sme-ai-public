@@ -37,7 +37,7 @@ Words are compared without case or extra spaces; a number equals a number by val
 ## 3. On the call
 * `QUALIFICATION` on and the job has questions: the questions are added to the assistant's instructions as questions to ask, one at a time and in a natural way, never as a script to read out, never to promise or refuse anything because of an answer, dropped if the customer does not want to answer. A goal call and a Lead Desk task call keep their own questions; a call of any other job is unchanged. **No new way to call, no new consent or outbound path.**
 * After the call the same summary step that reads every call also reads the answers. Every answer is **checked by code** and dropped when it does not hold: the type fits (a choice is one of the owner's own words, a number is inside its limits), and the customer's quoted words really are in a customer line of the transcript (the line is found by code). Nothing is repaired or guessed.
-* The call row keeps `answers` (`{key: value}`, plain values) and `qualification`. They are written while the call is still on, so the finished row and its webhook already have them; a finished call never changes.
+* The call row keeps `answers` (`{key: value}`, plain values) and `qualification`. They are written, by the phone server's own account only (a member cannot set them through the database door), while the call is still on, so the finished row and its webhook already have them; a finished call never changes.
 
 ## 4. The result (qualified, rejected or unclear)
 Decided by `app/qualification/evaluate.py`, three-valued: each condition is true, false or UNKNOWN (the answer is missing).

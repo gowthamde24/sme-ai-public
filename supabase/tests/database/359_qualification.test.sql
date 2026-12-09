@@ -79,23 +79,28 @@ select is(pg_temp.j(pg_temp.sc('x6', format($q$select public.phone_qualification
 select is(pg_temp.sc('x6', format($q$select public.phone_qualification_for_call(%L, 'followups')::text$q$, tests.tid('a'))), null, 'C19 a job that never asks gives nothing');
 select is(pg_temp.sc('x6', format($q$select public.phone_qualification_for_call(%L, 'answer_calls')::text$q$, tests.tid('a'))), null, 'C20 a job with no questions gives nothing');
 
--- ============================================================================ D. a call: the answers and the result are written while it is on
+-- ============================================================================ D. a call: the answers and the result are written (by the phone server only) while it is on
 create temp table t_call as select pg_temp.j(pg_temp.sc('a_owner', format($q$select public.phone_call_begin(%L, 'outbound', 'sandbox', true, %L, 'sales_followup', 'te', null, true)::text$q$, tests.tid('a'), tests.rid('a_contact'))), 'id') as id;
 select pg_temp.sc('a_owner', format($q$select public.phone_call_update(%L, %L, 'ringing', 'CA123456')::text$q$, tests.tid('a'), (select id from t_call)));
 select pg_temp.sc('a_owner', format($q$select public.phone_call_update(%L, %L, 'in_progress')::text$q$, tests.tid('a'), (select id from t_call)));
-select is(pg_temp.sc('a_sales', format($q$select public.phone_call_qualify(%L, %L, '{"bhk": "3 BHK"}'::jsonb, 'qualified')::text$q$, tests.tid('a'), (select id from t_call)))::text like 'ERR:%', false, 'D1 a person who may write calls may qualify one that is on (Sales)');
-select is((select qualification from public.phone_calls where id = (select id::uuid from t_call)), 'qualified', 'D2 the result is on the call');
-select is((select answers from public.phone_calls where id = (select id::uuid from t_call)), '{"bhk": "3 BHK"}'::jsonb, 'D3 and the answers');
-select is(pg_temp.sc('x6', format($q$select public.phone_call_qualify(%L, %L, '{"bhk": "2 BHK", "budget": 60}'::jsonb, 'rejected')::text$q$, tests.tid('a'), (select id from t_call)))::text like 'ERR:%', false, 'D4 the phone server may too');
+select is(pg_temp.sc('a_sales', format($q$select public.phone_call_qualify(%L, %L, '{"bhk": "3 BHK"}'::jsonb, 'qualified')::text$q$, tests.tid('a'), (select id from t_call))), 'ERR:42501', 'D1 Sales cannot set a result: it is the code''s, never a person''s');
+select is(pg_temp.sc('a_owner', format($q$select public.phone_call_qualify(%L, %L, '{"bhk": "3 BHK"}'::jsonb, 'qualified')::text$q$, tests.tid('a'), (select id from t_call))), 'ERR:42501', 'D1b nor can the Owner');
+select is(pg_temp.sc('a_admin', format($q$select public.phone_call_qualify(%L, %L, null, 'qualified')::text$q$, tests.tid('a'), (select id from t_call))), 'ERR:42501', 'D1c nor an Admin');
+select is((select qualification from public.phone_calls where id = (select id::uuid from t_call)), null, 'D1d and nothing was written');
+select is(pg_temp.sc('x6', format($q$select public.phone_call_qualify(%L, %L, '{"bhk": "3 BHK"}'::jsonb, 'qualified')::text$q$, tests.tid('a'), (select id from t_call)))::text like 'ERR:%', false, 'D2 the phone server writes the answers and the result while the call is on');
+select is((select qualification from public.phone_calls where id = (select id::uuid from t_call)), 'qualified', 'D3 the result is on the call');
+select is((select answers from public.phone_calls where id = (select id::uuid from t_call)), '{"bhk": "3 BHK"}'::jsonb, 'D4 and the answers');
+select pg_temp.sc('x6', format($q$select public.phone_call_qualify(%L, %L, '{"bhk": "2 BHK", "budget": 60}'::jsonb, 'rejected')::text$q$, tests.tid('a'), (select id from t_call)));
 select is((select qualification from public.phone_calls where id = (select id::uuid from t_call)), 'qualified', 'D5 written once: a second write keeps the first result');
 select is(pg_temp.sc('a_viewer', format($q$select public.phone_call_qualify(%L, %L, null, 'qualified')::text$q$, tests.tid('a'), (select id from t_call))), 'ERR:42501', 'D6 a Viewer cannot');
-select is(pg_temp.sc('b_owner', format($q$select public.phone_call_qualify(%L, %L, null, 'qualified')::text$q$, tests.tid('b'), (select id from t_call))), 'ERR:23503', 'D7 another business cannot reach it');
-select is(pg_temp.sc('a_owner', format($q$select public.phone_call_qualify(%L, %L, null, 'maybe')::text$q$, tests.tid('a'), (select id from t_call))), 'ERR:22023', 'D8 a word outside the three is refused');
-select is(pg_temp.sc('a_owner', format($q$select public.phone_call_qualify(%L, %L, '{"Bad Key": 1}'::jsonb, null)::text$q$, tests.tid('a'), (select id from t_call))), 'ERR:22023', 'D9 an answer under a key that is not plain is refused');
-select is(pg_temp.sc('a_owner', format($q$select public.phone_call_qualify(%L, %L, '{"bhk": {"x": 1}}'::jsonb, null)::text$q$, tests.tid('a'), (select id from t_call))), 'ERR:22023', 'D10 an answer is a word, a number or yes/no');
-select is(pg_temp.sc('a_owner', format($q$select public.phone_call_qualify(%L, %L, '[1]'::jsonb, null)::text$q$, tests.tid('a'), (select id from t_call))), 'ERR:22023', 'D11 answers are an object');
+select is(pg_temp.sc('b_owner', format($q$select public.phone_call_qualify(%L, %L, null, 'qualified')::text$q$, tests.tid('b'), (select id from t_call))), 'ERR:42501', 'D7 another business''s Owner cannot either');
+select is(pg_temp.sc('x6', format($q$select public.phone_call_qualify(%L, %L, null, 'qualified')::text$q$, tests.tid('b'), (select id from t_call))), 'ERR:23503', 'D7b the phone server cannot reach a call through another workspace');
+select is(pg_temp.sc('x6', format($q$select public.phone_call_qualify(%L, %L, null, 'maybe')::text$q$, tests.tid('a'), (select id from t_call))), 'ERR:22023', 'D8 a word outside the three is refused');
+select is(pg_temp.sc('x6', format($q$select public.phone_call_qualify(%L, %L, '{"Bad Key": 1}'::jsonb, null)::text$q$, tests.tid('a'), (select id from t_call))), 'ERR:22023', 'D9 an answer under a key that is not plain is refused');
+select is(pg_temp.sc('x6', format($q$select public.phone_call_qualify(%L, %L, '{"bhk": {"x": 1}}'::jsonb, null)::text$q$, tests.tid('a'), (select id from t_call))), 'ERR:22023', 'D10 an answer is a word, a number or yes/no');
+select is(pg_temp.sc('x6', format($q$select public.phone_call_qualify(%L, %L, '[1]'::jsonb, null)::text$q$, tests.tid('a'), (select id from t_call))), 'ERR:22023', 'D11 answers are an object');
 select pg_temp.sc('a_owner', format($q$select public.phone_call_finish(%L, %L, 'completed', 'goodbye', 'positive', 'interested', null, '{"area": "Gachibowli"}'::jsonb, 'Wants a 3 BHK.', '[{"who":"assistant","text":"Hello"},{"who":"caller","text":"Yes"}]'::jsonb, 100)::text$q$, tests.tid('a'), (select id from t_call)));
-select is(pg_temp.sc('a_owner', format($q$select public.phone_call_qualify(%L, %L, null, 'unclear')::text$q$, tests.tid('a'), (select id from t_call))), 'ERR:SM961', 'D12 a finished call is not qualified or changed again');
+select is(pg_temp.sc('x6', format($q$select public.phone_call_qualify(%L, %L, null, 'unclear')::text$q$, tests.tid('a'), (select id from t_call))), 'ERR:SM961', 'D12 a finished call is not qualified or changed again (even by the phone server)');
 select is((select qualification from public.phone_calls where id = (select id::uuid from t_call)), 'qualified', 'D13 the finished call kept what was written while it was on');
 select throws_ok(format($q$update public.phone_calls set qualification = 'rejected' where id = %L$q$, (select id from t_call)), 'SM961', null, 'D14 and it never moves');
 
@@ -111,7 +116,7 @@ select is((app.webhook_data('call.completed', 'phone_call', (select id::uuid fro
 create temp table t_calls as select g as n, pg_temp.j(pg_temp.sc('a_owner', format($q$select public.phone_call_begin(%L, 'outbound', 'sandbox', true, %L, 'sales_followup', 'te', null, true)::text$q$, tests.tid('a'), tests.rid('a_contact'))), 'id') as id from generate_series(1, 3) g;
 select pg_temp.sc('a_owner', format($q$select public.phone_call_update(%L, %L, 'in_progress')::text$q$, tests.tid('a'), id)) from t_calls;
 -- call 1: interested, no rule (today's definition: qualified); call 2: interested but the rule said rejected; call 3: not interested but the rule said qualified
-select pg_temp.sc('a_owner', format($q$select public.phone_call_qualify(%L, %L, '{"bhk": "2 BHK"}'::jsonb, %s)::text$q$, tests.tid('a'), id, case n when 2 then '''rejected''' when 3 then '''qualified''' else 'null' end)) from t_calls where n in (2, 3);
+select pg_temp.sc('x6', format($q$select public.phone_call_qualify(%L, %L, '{"bhk": "2 BHK"}'::jsonb, %s)::text$q$, tests.tid('a'), id, case n when 2 then '''rejected''' when 3 then '''qualified''' else 'null' end)) from t_calls where n in (2, 3);
 select pg_temp.sc('a_owner', format($q$select public.phone_call_finish(%L, %L, 'completed', 'goodbye', %L, %L, null, null, 'x', null, 10)::text$q$, tests.tid('a'), id, case n when 3 then 'negative' else 'positive' end, case n when 3 then 'not_interested' else 'interested' end)) from t_calls;
 select is(pg_temp.sc('a_owner', format($q$select (public.performance_summary(%L, 30, true) -> 'calls' ->> 'qualified')$q$, tests.tid('a'))), '3', 'E9 qualified: the first call by the category, the second NOT (the rule said rejected), the third by the rule, and the first call of the file by its rule');
 select is(pg_temp.sc('a_owner', format($q$select (public.performance_summary(%L, 30, true) -> 'calls' -> 'qualification')::text$q$, tests.tid('a'))), '{"unclear": 0, "rejected": 1, "qualified": 2}', 'E10 the answered calls by the rule (additive)');

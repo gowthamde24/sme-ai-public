@@ -558,9 +558,11 @@ async def run_call(
             FINISHED.put(call_id, result)
         keep = getattr(store, "set_qualification", None)
         if plan.qualify is not None and keep is not None and (result.answers or result.qualification):   # the answers and the result are written while the call is still on, so the finished row (and its webhook) already has them
-            with suppress(Exception):
+            try:
                 answers, qualification = qualification_calls.to_store(result)
                 await asyncio.to_thread(keep, call_id, answers, qualification)
+            except Exception as exc:  # noqa: BLE001 - the call still finishes; only the class is logged (never the words)
+                log.warning("phone_call_qualification_not_stored %s", exc.__class__.__name__)
         await asyncio.to_thread(store.finish, call_id, result, duration)
     except Exception:   # noqa: BLE001 - the call is over either way; the worker's sweep closes a row that stayed open
         log.warning("phone_call_finish_failed")
