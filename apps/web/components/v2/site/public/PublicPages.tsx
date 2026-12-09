@@ -22,7 +22,7 @@ import { ADDRESSES } from "@/lib/site/business";
 import { siteWhatsappHref } from "@/lib/site/whatsapp";
 import { talkMode } from "@/lib/public/talk-mode";
 import { sitePath } from "@/lib/site/paths";
-import { PUBLIC_PLANS, rupees, type PublicPlan } from "@/lib/site/plans";
+import { PUBLIC_PLANS, hasNoFee, rupees, type PublicPlan } from "@/lib/site/plans";
 import { plansLd } from "@/lib/site/plans-ld";
 import { PUBLIC_URL } from "@/lib/seo/site";
 
@@ -57,7 +57,7 @@ export function PricingPublic({ t, p, lang }: Props) {
             <li key={plan.id} data-plan={plan.id} {...(plan.recommended ? { "data-chosen": "" } : {})} className={`flex flex-col gap-1.5 rounded-xl border bg-bg p-5 ${plan.recommended ? "border-ink ring-1 ring-ink" : "border-line"}`}>
               <h3 className="text-lg font-bold">{plan.name}</h3>
               <p className="font-display text-3xl font-extrabold tracking-tight">
-                {rupees(plan.monthly)} <small className="text-base font-semibold text-muted">{p("pub.price.mo")}</small>
+                {hasNoFee(plan) ? p("pub.price.nofee") : rupees(plan.monthly)} {hasNoFee(plan) ? null : <small className="text-base font-semibold text-muted">{p("pub.price.mo")}</small>}
               </p>
               <ul className="mt-2">
                 {planLines(plan, p).map((line) => (

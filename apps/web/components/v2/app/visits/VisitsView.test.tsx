@@ -134,7 +134,7 @@ describe("the Visits page: the store hours tab", () => {
   it("shows the hours for the Owner to change", async () => {
     await show({ view: "hours" });
     expect(screen.getByRole("link", { name: "Store hours" })).toHaveAttribute("aria-current", "page");
-    expect(screen.getByRole("heading", { name: "Opening hours" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Shop opening hours" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Save the hours" })).toBeInTheDocument();
     expect(screen.queryByRole("heading", { name: "Book a visit" })).toBeNull();
   });

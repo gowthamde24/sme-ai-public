@@ -9,7 +9,7 @@ import { AutonomyChoice, type SaveAutonomy } from "./AutonomyChoice";
 const W = Object.fromEntries(Object.entries(appDict("en") as Record<string, string>).filter(([k]) => k.startsWith("sg.")));
 const A = (level: Autonomy["level"], over: Partial<Autonomy> = {}): Autonomy => ({ level, autoReply: level !== "ask_all" && level !== "custom", bookVisits: level === "routine_and_visits" || level === "custom", saved: true, ...over });
 afterEach(cleanup);
-const draw = (initial: Autonomy, save: SaveAutonomy = vi.fn(), canEdit = true) => render(<AutonomyChoice words={W} initial={initial} canEdit={canEdit} save={save} rulesHref="/rules" />);
+const draw = (initial: Autonomy, save: SaveAutonomy = vi.fn(), canEdit = true) => render(<AutonomyChoice words={W} initial={initial} canEdit={canEdit} save={save} rulesHref="/rules" setupHref="/setup" />);
 const press = () => act(async () => void fireEvent.click(screen.getByRole("button", { name: "Save" })));
 const radios = () => screen.getAllByRole("radio");
 
@@ -51,6 +51,7 @@ describe("What it may do on its own: three choices and ONE Save", () => {
     save.mockResolvedValueOnce({ ok: false, error: "not_saved" });
     await press();
     expect(screen.getByRole("alert")).toHaveTextContent("have not been saved yet, so nothing was changed");
+    expect(screen.getByRole("link", { name: "Set up my assistant" })).toHaveAttribute("href", "/setup"); // the dead end has a way out (9 Dec 2026)
     save.mockResolvedValueOnce({ ok: false, error: "unconfirmed" });
     await press();
     expect(screen.getByRole("alert")).toHaveTextContent("We could not confirm it was saved. Pressing Save again is safe");

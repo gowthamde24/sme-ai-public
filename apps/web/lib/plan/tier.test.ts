@@ -43,7 +43,7 @@ describe("the plan tier (owner decision 4 Nov: `ai_workforce` = every feature, `
     expect(parseEntitlements(C1_LEAD_DESK)).toEqual({ ...LEAD_DESK, name: "Pro" });
     expect(parseEntitlements(C1_AI_WORKFORCE)).toEqual(ALL_IN);
     expect(parseEntitlements({ ...C1_LEAD_DESK, product_name: { en: "Lead Desk Plus" } })?.name).toBe("Pro");
-    expect(parseEntitlements({ ...C1_LEAD_DESK, plan: "calls_payg" })?.name).toBe("Pay as you go");
+    expect(parseEntitlements({ ...C1_LEAD_DESK, plan: "calls_payg" })?.name).toBe("Pay per use");
     expect(parseEntitlements({ ...C1_LEAD_DESK, plan: "something_new" })?.name).toBeNull();
     expect(parseEntitlements({ ...C1_LEAD_DESK, plan: null })?.name).toBeNull();
     expect(parseEntitlements({ tier: "lead_desk", features: { lead_finder: false }, upgrade_to: "ai_workforce" })).toEqual(LEAD_DESK);

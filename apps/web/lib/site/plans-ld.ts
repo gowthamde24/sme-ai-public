@@ -1,6 +1,6 @@
 import { BRAND_NAME } from "@/design/brand";
 
-import { PUBLIC_PLANS, PLAN_FACTS } from "./plans";
+import { PUBLIC_PLANS, PLAN_FACTS, hasNoFee } from "./plans";
 
 /**
  * schema.org data for the pricing page (site audit 5 Dec 2026, A13): the application and its three plans as offers. Honest by construction: paid plans are not open yet (early access is free),
@@ -20,7 +20,9 @@ export function plansLd(url: string): Record<string, unknown> {
       price: p.monthly,
       priceCurrency: "INR",
       availability: "https://schema.org/PreOrder",
-      priceSpecification: { "@type": "UnitPriceSpecification", price: p.monthly, priceCurrency: "INR", billingDuration: "P1M", valueAddedTaxIncluded: false, description: `Plus ${PLAN_FACTS.gstPercent}% GST` },
+      priceSpecification: hasNoFee(p)
+        ? { "@type": "UnitPriceSpecification", price: 0, priceCurrency: "INR", valueAddedTaxIncluded: false, description: `No monthly fee. Calls are paid by the minute, plus ${PLAN_FACTS.gstPercent}% GST` }
+        : { "@type": "UnitPriceSpecification", price: p.monthly, priceCurrency: "INR", billingDuration: "P1M", valueAddedTaxIncluded: false, description: `Plus ${PLAN_FACTS.gstPercent}% GST` },
     })),
   };
 }

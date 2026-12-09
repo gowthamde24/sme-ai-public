@@ -13,7 +13,7 @@ describe("the plan comparison", () => {
   const t = siteT("en");
   it("has one row for each thing and one value for each plan, with the numbers of PUBLIC_PLANS and PLAN_FACTS", () => {
     const rows = Object.fromEntries(compareRows(t).map((r) => [r.id, r.values]));
-    expect(rows.monthly).toEqual(PUBLIC_PLANS.map((p) => `${rupees(p.monthly)} + 18% GST`));
+    expect(rows.monthly).toEqual(PUBLIC_PLANS.map((p) => (p.monthly === 0 ? "No monthly fee" : `${rupees(p.monthly)} + 18% GST`)));
     expect(rows.minutes[1]).toBe("500 minutes");
     expect(rows.minutes[2]).toBe("1,500 minutes");
     expect(rows.minutes[0]).toContain(`${PLAN_FACTS.extraMinute} credits a minute`);
@@ -26,7 +26,7 @@ describe("the plan comparison", () => {
   it("is a table on a laptop and a card for each plan on a phone (the same rows), no sideways scroll", () => {
     const { container } = render(<PlanCompare t={t} />);
     const table = container.querySelector('[data-part="compare-table"]') as HTMLElement;
-    expect(within(table).getAllByRole("columnheader").map((c) => c.textContent)).toEqual(["What you get", "Pay as you go", "Pro", "Business"]);
+    expect(within(table).getAllByRole("columnheader").map((c) => c.textContent)).toEqual(["What you get", "Pay per use", "Pro", "Business"]);
     expect(table.closest("div")?.className).toMatch(/\bhidden\b.*md:block/);
     const cards = container.querySelectorAll('[data-part="compare-cards"] article');
     expect(cards).toHaveLength(3);

@@ -5,7 +5,7 @@ import { card } from "@/components/v2/site/ui";
 import type { SiteLang } from "@/i18n/lang";
 import type { SiteT } from "@/i18n/site";
 import { sitePath } from "@/lib/site/paths";
-import { PUBLIC_PLANS, planVars, rupees, type PublicPlan } from "@/lib/site/plans";
+import { PUBLIC_PLANS, hasNoFee, planVars, rupees, type PublicPlan } from "@/lib/site/plans";
 
 const inr = (n: number): string => new Intl.NumberFormat("en-IN").format(n);
 
@@ -20,7 +20,7 @@ export function compareRows(t: SiteT): CompareRow[] {
   const each = (f: (p: PublicPlan) => string) => PUBLIC_PLANS.map(f) as unknown as [string, string, string];
   const same = (text: string) => each(() => text);
   return [
-    { id: "monthly", label: t("pp.d.row.price"), values: each((p) => `${rupees(p.monthly)} ${t("pp.gst")}`) },
+    { id: "monthly", label: t("pp.d.row.price"), values: each((p) => (hasNoFee(p) ? t("pp.nofee") : `${rupees(p.monthly)} ${t("pp.gst")}`)) },
     { id: "minutes", label: t("pp.d.row.minutes"), values: each((p) => (p.minutes === null ? t("pp.d.val.minutes.none", v) : t("pp.d.val.minutes.n", { n: inr(p.minutes) }))) },
     { id: "extra", label: t("pp.d.row.extra"), values: same(t("pp.d.val.extra", v)) },
     { id: "find", label: t("pp.d.row.find"), values: each((p) => (p.minutes === null ? t("pp.d.val.find.payg", { n: p.find.included, p: p.find.then }) : t("pp.d.val.find.n", { n: p.find.included, p: p.find.then }))) },
