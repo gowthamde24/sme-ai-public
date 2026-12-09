@@ -426,6 +426,11 @@ privacy_unavailable
 proof_incomplete
 prospect_no_ai_call
 prospect_state
+provider_credentials_rejected
+provider_not_available
+provider_not_connected
+provider_rate_limited
+provider_unavailable
 provider_unreachable
 pull_fast_not_allowed
 pull_off
@@ -576,6 +581,7 @@ voice_provider_unreachable
 voice_timeout
 voice_too_long
 voice_unavailable
+wa_connection_exists
 waiting_for_whatsapp
 wallet_empty
 webhook_off

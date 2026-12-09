@@ -375,6 +375,7 @@ from app.webhooks_out.wiring import build_webhooks_out
 from app.websearch.repository import PostgrestResearchUsageRepository
 from app.websearch.routes import router as research_router
 from app.websearch.wiring import build_research_web
+from app.whatsapp.connection_routes import router as wa_connections_router
 from app.whatsapp.graph import GraphClient
 from app.whatsapp.metered import metered
 from app.whatsapp.repository import WhatsAppStateError
@@ -701,7 +702,7 @@ def build_runtime(settings: Settings) -> Runtime | None:
         policies=policies,
         privacy=PostgrestPrivacyRepository(config.rest_url, config.anon_key),
         policy_gate=PolicyGate(policies, enforce=settings.policy_enforce),
-        whatsapp=build_whatsapp(settings, config, key_ring, server_token),
+        whatsapp=build_whatsapp(settings, config, key_ring, server_token, workspace_secrets),
         team=PostgrestTeamRepository(config.rest_url, config.anon_key),
         dpdp=build_dpdp(settings, config.rest_url, config.anon_key),
         speaking=SpeakingService(PostgrestSpeakingRepository(config.rest_url, config.anon_key)),
@@ -2065,6 +2066,7 @@ def create_app(settings: Settings | None = None, *, runtime: Runtime | None = No
     app.include_router(background_samples_router)
     app.include_router(whatsapp_public_router)
     app.include_router(whatsapp_router)
+    app.include_router(wa_connections_router)
     app.include_router(team_router)
     app.include_router(team_public_router)
     app.include_router(workspace_router)

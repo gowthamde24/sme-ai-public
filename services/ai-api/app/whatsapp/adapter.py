@@ -113,6 +113,8 @@ class WhatsAppCloudAdapter:
         ctx = message.wa
         if ctx is None:
             return SendResult(False, None, "not_configured")
+        if ctx.token_ref.startswith("conn:"):   # a provider connection (360dialog), not Meta's: its sending path is not wired to the outbox yet, so nothing may leave through Meta's door with a borrowed token
+            return SendResult(False, None, "not_configured")
         token = self._tokens.get(ctx.token_ref)
         if token is None:
             logger.error("whatsapp: no token for a business's token reference")
