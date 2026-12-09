@@ -77014,6 +77014,116 @@
    "kn": "reviewed"
   }
  },
+ "aw.title": {
+  "en": "When the assistant is away",
+  "te": "అసిస్టెంట్ అందుబాటులో లేనప్పుడు",
+  "hi": "जब असिस्टेंट उपलब्ध न हो",
+  "kn": "ಅಸಿಸ್ಟೆಂಟ್ ಲಭ್ಯವಿಲ್ಲದಿದ್ದಾಗ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "aw.what": {
+  "en": "If a customer writes on WhatsApp and nobody answers, the assistant sends one short message so they are not left waiting. It is sent once per customer in 12 hours and never contains a price.",
+  "te": "కస్టమర్ వాట్సాప్‌లో మెసేజ్ చేసి ఎవరూ రిప్లై ఇవ్వకపోతే, వాళ్ళు ఎదురుచూస్తూ ఉండకుండా అసిస్టెంట్ ఒక చిన్న మెసేజ్ పంపుతుంది. ఇది ఒక్కో కస్టమర్‌కు 12 గంటలకు ఒకసారే వెళ్తుంది, అందులో ఎప్పుడూ ధర ఉండదు.",
+  "hi": "अगर कोई कस्टमर WhatsApp पर लिखे और कोई जवाब न दे, तो असिस्टेंट एक छोटा संदेश भेजता है ताकि उन्हें इंतज़ार न करना पड़े। यह हर कस्टमर को 12 घंटे में एक ही बार जाता है और इसमें कभी कीमत नहीं होती।",
+  "kn": "ಗ್ರಾಹಕರು WhatsApp ನಲ್ಲಿ ಬರೆದು ಯಾರೂ ಉತ್ತರಿಸದಿದ್ದರೆ, ಅವರು ಕಾಯುತ್ತಾ ಇರಬಾರದೆಂದು ಅಸಿಸ್ಟೆಂಟ್ ಒಂದು ಚಿಕ್ಕ ಸಂದೇಶ ಕಳುಹಿಸುತ್ತದೆ. ಇದು ಪ್ರತಿ ಗ್ರಾಹಕರಿಗೆ 12 ಗಂಟೆಗೆ ಒಮ್ಮೆ ಮಾತ್ರ ಹೋಗುತ್ತದೆ, ಇದರಲ್ಲಿ ಎಂದಿಗೂ ಬೆಲೆ ಇರುವುದಿಲ್ಲ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "aw.switch": {
+  "en": "Send this message when nobody can answer",
+  "te": "ఎవరూ రిప్లై ఇవ్వలేనప్పుడు ఈ మెసేజ్ పంపండి",
+  "hi": "जब कोई जवाब न दे सके तब यह संदेश भेजें",
+  "kn": "ಯಾರೂ ಉತ್ತರಿಸಲಾಗದಿದ್ದಾಗ ಈ ಸಂದೇಶ ಕಳುಹಿಸಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "aw.box": {
+  "en": "Message in {lang}",
+  "te": "{lang}లో మెసేజ్",
+  "hi": "{lang} में संदेश",
+  "kn": "{lang} ನಲ್ಲಿ ಸಂದೇಶ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "aw.empty": {
+  "en": "Leave a box empty to use our own words (shown in grey).",
+  "te": "ఏదైనా బాక్స్ ఖాళీగా ఉంచితే మా సొంత మాటలు వాడతాం (గ్రే రంగులో కనిపిస్తాయి).",
+  "hi": "कोई बॉक्स खाली छोड़ें तो हमारे अपने शब्द इस्तेमाल होंगे (ग्रे रंग में दिखते हैं)।",
+  "kn": "ಯಾವುದಾದರೂ ಬಾಕ್ಸ್ ಖಾಲಿ ಬಿಟ್ಟರೆ ನಮ್ಮದೇ ಮಾತುಗಳನ್ನು ಬಳಸುತ್ತೇವೆ (ಬೂದು ಬಣ್ಣದಲ್ಲಿ ಕಾಣುತ್ತವೆ).",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "aw.draft": {
+  "en": "Our own words in this language are still being checked.",
+  "te": "ఈ భాషలో మా సొంత మాటలను ఇంకా చెక్ చేస్తున్నాం.",
+  "hi": "इस भाषा में हमारे अपने शब्द अभी जाँचे जा रहे हैं।",
+  "kn": "ಈ ಭಾಷೆಯಲ್ಲಿ ನಮ್ಮ ಮಾತುಗಳನ್ನು ಇನ್ನೂ ಪರಿಶೀಲಿಸುತ್ತಿದ್ದೇವೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "aw.count": {
+  "en": "{n} of {max} characters",
+  "te": "{max} అక్షరాలలో {n}",
+  "hi": "{max} अक्षरों में से {n}",
+  "kn": "{max} ಅಕ್ಷರಗಳಲ್ಲಿ {n}",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "aw.today": {
+  "en": "Sent today: {n} of {limit}.",
+  "te": "ఈ రోజు పంపినవి: {limit}లో {n}.",
+  "hi": "आज भेजे गए: {limit} में से {n}।",
+  "kn": "ಇಂದು ಕಳುಹಿಸಿದ್ದು: {limit} ರಲ್ಲಿ {n}.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "aw.done": {
+  "en": "Saved.",
+  "te": "సేవ్ అయింది.",
+  "hi": "सेव हो गया।",
+  "kn": "ಉಳಿಸಲಾಗಿದೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "aw.err.invalid": {
+  "en": "Each message must be 1 to 500 characters.",
+  "te": "ప్రతి మెసేజ్ 1 నుంచి 500 అక్షరాల మధ్య ఉండాలి.",
+  "hi": "हर संदेश 1 से 500 अक्षरों के बीच होना चाहिए।",
+  "kn": "ಪ್ರತಿ ಸಂದೇಶ 1 ರಿಂದ 500 ಅಕ್ಷರಗಳ ನಡುವೆ ಇರಬೇಕು.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
  "ope.hear.said": {
   "en": "What was said:",
   "te": "చెప్పినది:",
