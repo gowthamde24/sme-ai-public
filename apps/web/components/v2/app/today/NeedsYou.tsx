@@ -10,6 +10,7 @@ import { useRouter } from "next/navigation";
 import * as React from "react";
 
 import { formatRupeesShort } from "@/lib/money";
+import { needsSentence } from "@/lib/today-needs-sentence";
 import { looksLikeId } from "@/lib/lead-desk/leads";
 
 import { dayMonth, dayShort, todayInIndia } from "../visits/dates";
@@ -327,7 +328,7 @@ function ClassicCard({ c, item, ctx }: { c: NeedsCard; item: NeedsYouItem; ctx: 
       <p className="text-base text-muted [overflow-wrap:anywhere]">
         {say(words, `agent.${item.agent}`)} · {ago(item.at, ctx.now)}
       </p>
-      <p className="whitespace-pre-wrap [overflow-wrap:anywhere]">{item.kind === "enquired_again" ? say(words, "today.sum.enquired") : item.summary}</p>
+      <p className="whitespace-pre-wrap [overflow-wrap:anywhere]">{item.kind === "enquired_again" ? say(words, "today.sum.enquired") : (ctx.lang !== "en" && needsSentence(item, words, (iso) => `${dayShort(indiaDayOf(iso), ctx.lang)}, ${indiaClock(iso)}`)) || item.summary}</p>
       {item.kind === "plan_upsell" ? null : (
       <dl className="flex flex-wrap gap-x-6 gap-y-2 rounded-xl bg-surface-2 p-3">
         {facts.map(([label, value]) => (

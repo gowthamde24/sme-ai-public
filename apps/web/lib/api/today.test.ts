@@ -34,6 +34,12 @@ describe("agent state: switched off is not the same as not available", () => {
 });
 
 describe("Today", () => {
+  it("keeps what the item's sentence was made from (`ref`), and nothing when the API sends none", () => {
+    expect(parseNeedsYouItem({ ...ITEM, ref: "3" }).ref).toBe("3");
+    expect("ref" in parseNeedsYouItem(ITEM)).toBe(false);
+    expect("ref" in parseNeedsYouItem({ ...ITEM, ref: 5 })).toBe(false);
+    expect("ref" in parseNeedsYouItem({ ...ITEM, ref: "x".repeat(301) })).toBe(false);
+  });
   it("parses the contract's shape exactly", () => {
     expect(parseToday(TODAY)).toEqual({ ...TODAY, skipped: 0 });
     expect(parseToday({ cards: { waiting: 0, money_held_paise: 0, orders_open: 0 }, needs_you: [], recent: [] }).needs_you).toEqual([]);

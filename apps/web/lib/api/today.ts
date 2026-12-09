@@ -40,6 +40,8 @@ export interface NeedsYouItem {
   target: Target;
   /** C1's `call_back` (1 Dec 2026), on person_requested, visit_requested and follow_up_owed only: the number of a caller who asked to be called back. Absent = the API did not send the field; null = no number kept. Never logged. */
   callBack?: CallBackField;
+  /** What the API's sentence was made from (C1 #1273): a number, a closed word, a time or a template name, by kind. The sentence is worded again from it in the person's language; absent = an API from before. */
+  ref?: string;
   /** Only on `unknown_item`: the API sent no target this screen can read, so the row has nothing to open (its `target` is a placeholder, never followed). */
   noTarget?: boolean;
 }
@@ -132,6 +134,7 @@ export function parseNeedsYouItem(json: unknown): NeedsYouItem {
     at: when(at, "at"),
     amount_paise: amount === null ? null : paise(amount, "amount_paise"),
     target: parseTarget(json.target),
+    ...(typeof json.ref === "string" && json.ref.length <= 300 ? { ref: json.ref } : {}),
     ...((kind === "person_requested" || kind === "visit_requested" || kind === "follow_up_owed") && "call_back" in json ? { callBack: parseCallBack(json.call_back) } : {}),
   };
 }
