@@ -2,7 +2,8 @@ import { type ReactNode } from "react";
 
 import { JobsToday } from "@/components/v2/app/jobs/JobsToday";
 import { GetStartedCard } from "@/components/v2/app/today/v6/day-one/GetStartedCard";
-import { doneCount, showChecklist, showChip, stepViews } from "@/components/v2/app/today/v6/day-one/steps";
+import { MorningSection } from "@/components/v2/app/today/v6/MorningSection";
+import { doneCount, extraStepViews, showChecklist, showChip, stepViews } from "@/components/v2/app/today/v6/day-one/steps";
 import { TALK_WORDS } from "@/lib/browser-voice/talk-words";
 import { callStatus } from "@/lib/calls/status";
 import { todayOpen } from "@/lib/screens/flag";
@@ -15,6 +16,7 @@ import { readFestivals } from "@/lib/api/job-templates";
 import { SampleChip } from "@/components/v2/app/jobs/SampleChip";
 import { readJobsToday } from "@/lib/api/jobs";
 import { festivalHint } from "@/lib/jobs/festival";
+import { readMorning, readMorningSteps } from "@/lib/api/morning-steps";
 import { getProfile } from "@/lib/api/profile";
 import { businessLanguage } from "@/lib/assistant/business-language";
 import { endDemoCallAction, startDemoCallAction } from "./demo-call-actions";
@@ -66,7 +68,7 @@ async function readCalls(token: string, tenantId: string): Promise<{ times: stri
 }
 
 /** What the dark band (or the day-one checklist) needs besides Today's own data: the words, the language, the business, the checklist or the chip, the demo button and the calls that are live now. */
-export type V6Band = Pick<V6In, "words" | "language" | "businessLang" | "shop" | "mockLive" | "demoCall" | "dayOne" | "chip" | "started" | "liveCalls">;
+export type V6Band = Pick<V6In, "words" | "language" | "businessLang" | "shop" | "mockLive" | "demoCall" | "dayOne" | "chip" | "started" | "morning" | "liveCalls">;
 /** What the sections under the band need: the approved job, this week's results and today's calls (for "Your day"). */
 export type V6Lower = Pick<V6In, "working" | "results" | "dayCalls" | "dayTransferred">;
 
@@ -83,7 +85,7 @@ type V6Args = { token: string; tenantId: string; userId?: string; role: "owner" 
 export function startV6({ token, tenantId, userId = "", role, lang, shop, userName, modules, setup, live, base }: V6Args): { band: Promise<V6Band>; lower: Promise<V6Lower>; jobs: Promise<ReactNode> } | null {
   if (!designV6()) return null;
   const manages = role === "owner" || role === "admin";
-  const words = wordsFor(lang, ["tv6.", ...TALK_WORDS], ["frame.ailight"]);
+  const words = wordsFor(lang, ["tv6.", "tm.", ...TALK_WORDS], ["frame.ailight"]);
   const callMode = callScreens();
   const callsAsked = early<{ times: string[]; live: LiveCallSeed[]; transferred: number | null } | null>(callMode === "mock" ? Promise.resolve({ times: mockCallTimes(Date.now()), live: [], transferred: null }) : callMode === "on" && (manages || role === "sales") ? readCalls(token, tenantId) : Promise.resolve(null));
   // the business's own language (its profile's first one) is where the command bar's language dropdown starts; a profile that cannot be read leaves it to the app's language
@@ -98,6 +100,12 @@ export function startV6({ token, tenantId, userId = "", role, lang, shop, userNa
           return resultsView(r.counts, r.sources, (tag) => sourceNameOf((k, v) => tr(k as "frame.notyet", v), tag));
         })().catch((): ResultsView => ({ stages: [], costs: [] }))
       : Promise.resolve<ResultsView>({ stages: [], costs: [] }),
+  );
+  // the morning part of Today (C1's today-morning.md): read with the rest, drawn only when the API has it (an older API answers nothing: the page is as it was)
+  const morningNode = early(
+    readMorning(token, tenantId)
+      .then((m): ReactNode => (m ? <MorningSection morning={m} words={words} base={base} lang={lang} /> : null))
+      .catch((e) => (e instanceof ApiAuthError ? Promise.reject(e) : null)),
   );
   const band = early(
     (async (): Promise<V6Band> => {
@@ -123,7 +131,9 @@ export function startV6({ token, tenantId, userId = "", role, lang, shop, userNa
               ...(firstDayOpen() ? { open: true } : {}),
             }
           : null;
-      const started: ReactNode = steps && showChip({ done: count, choice, checklistShown: checklist, manages }) ? <GetStartedCard steps={steps} words={words} dismiss={dismissChipAction.bind(null, tenantId)} /> : null;
+      const showStarted = steps !== null && showChip({ done: count, choice, checklistShown: checklist, manages });
+      const extra = showStarted ? extraStepViews(await readMorningSteps(token, tenantId), base) : [];
+      const started: ReactNode = steps && showStarted ? <GetStartedCard steps={[...steps, ...extra]} words={words} dismiss={dismissChipAction.bind(null, tenantId)} /> : null;
       const mockOn = callMode === "mock";
       const calls = await callsAsked;
       return {
@@ -137,6 +147,7 @@ export function startV6({ token, tenantId, userId = "", role, lang, shop, userNa
         dayOne,
         chip: null,
         started,
+        morning: await morningNode,
         ...(todayOpen() ? { open: true } : {}),
       };
     })(),

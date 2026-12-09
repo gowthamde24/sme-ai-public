@@ -105,6 +105,9 @@ RENAMED_ON_15_NOV = {
     "nav.item.catalogue": {"en": "Prices and products", "te": "ధరలు, ప్రొడక్ట్స్"},
     # 19 Nov: the owner's unified Telugu word for a quote is కొటేషన్ (the web dictionary, reviewed); the synced pack file keeps కోట్ రైటర్ until the pack is re-versioned (the web ignores it: resolve.ts RENAMED_BEFORE). `en` is empty on purpose: only the Telugu differs.
     "agent.quote_writer": {"en": "", "te": "కోట్ రైటర్"},
+    # 9 Dec: the owner's one name for these two pages is Conversations and Performance (the web dictionary); the synced pack file keeps its old words until the pack is re-versioned (a synced version is never edited; the web ignores the old words: resolve.ts RENAMED_BEFORE)
+    "nav.item.chats": {"en": "Customer chats", "te": "కస్టమర్ చాట్‌లు", "hi": "कस्टमर चैट", "kn": "ಕಸ್ಟಮರ್ ಚಾಟ್‌ಗಳು"},
+    "nav.item.report": {"en": "This week", "te": "ఈ వారం", "hi": "इस हफ़्ते", "kn": "ಈ ವಾರ"},
 }
 
 

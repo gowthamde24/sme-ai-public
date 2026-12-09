@@ -94678,6 +94678,39 @@
    "kn": "reviewed"
   }
  },
+ "calls6.q.qualified": {
+  "en": "Good lead",
+  "te": "మంచి లీడ్",
+  "hi": "अच्छा लीड",
+  "kn": "ಒಳ್ಳೆಯ ಲೀಡ್",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "calls6.q.rejected": {
+  "en": "Not a fit",
+  "te": "సరిపోదు",
+  "hi": "सही नहीं",
+  "kn": "ಸರಿಹೊಂದುವುದಿಲ್ಲ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "calls6.q.unclear": {
+  "en": "Not sure",
+  "te": "తెలియదు",
+  "hi": "पक्का नहीं",
+  "kn": "ಖಚಿತವಿಲ್ಲ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
  "calls6.st.live": {
   "en": "Live",
   "te": "లైవ్",
@@ -96215,6 +96248,50 @@
    "te": "reviewed",
    "hi": "reviewed",
    "kn": "reviewed"
+  }
+ },
+ "mya.missing.line": {
+  "en": "To go live we still need {what}.",
+  "te": "లైవ్‌లోకి రావడానికి మనకు ఇంకా {what} కావాలి.",
+  "hi": "लाइव होने के लिए हमें अभी {what} चाहिए।",
+  "kn": "ಲೈವ್ ಆಗಲು ನಮಗೆ ಇನ್ನೂ {what} ಬೇಕು.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "mya.missing.line.both": {
+  "en": "To go live we still need a business name and a phone number.",
+  "te": "లైవ్‌లోకి రావడానికి మనకు ఇంకా బిజినెస్ పేరు, ఫోన్ నంబర్ కావాలి.",
+  "hi": "लाइव होने के लिए हमें अभी बिज़नेस का नाम और फ़ोन नंबर चाहिए।",
+  "kn": "ಲೈವ್ ಆಗಲು ನಮಗೆ ಇನ್ನೂ ಬಿಸಿನೆಸ್ ಹೆಸರು ಮತ್ತು ಫೋನ್ ನಂಬರ್ ಬೇಕು.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "mya.missing.what.business_name": {
+  "en": "a business name",
+  "te": "బిజినెస్ పేరు",
+  "hi": "बिज़नेस का नाम",
+  "kn": "ಬಿಸಿನೆಸ್ ಹೆಸರು",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "mya.missing.what.phone_number": {
+  "en": "a phone number",
+  "te": "ఫోన్ నంబర్",
+  "hi": "फ़ोन नंबर",
+  "kn": "ಫೋನ್ ನಂಬರ್",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
   }
  },
  "mya.missing.business_name": {
@@ -99272,6 +99349,50 @@
    "te": "reviewed",
    "hi": "reviewed",
    "kn": "reviewed"
+  }
+ },
+ "tv6.d1.step.opening_hours": {
+  "en": "Set your shop opening hours",
+  "te": "షాప్ తెరిచే టైమింగ్స్ సెట్ చేయండి",
+  "hi": "दुकान के खुलने का समय सेट करें",
+  "kn": "ಅಂಗಡಿ ತೆರೆಯುವ ಸಮಯ ಹೊಂದಿಸಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "tv6.d1.desc.opening_hours": {
+  "en": "The days and times customers can visit",
+  "te": "కస్టమర్లు వచ్చే రోజులు, టైమింగ్స్",
+  "hi": "जिन दिनों और समय पर ग्राहक आ सकते हैं",
+  "kn": "ಗ್ರಾಹಕರು ಬರಬಹುದಾದ ದಿನಗಳು ಮತ್ತು ಸಮಯ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "tv6.d1.step.handover_rules": {
+  "en": "Choose who takes over",
+  "te": "ఎవరు తీసుకుంటారో ఎంచుకోండి",
+  "hi": "चुनें कि कौन संभालेगा",
+  "kn": "ಯಾರು ವಹಿಸಿಕೊಳ್ಳುತ್ತಾರೆ ಎಂದು ಆರಿಸಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "tv6.d1.desc.handover_rules": {
+  "en": "Who gets the call when a customer asks for a person",
+  "te": "కస్టమర్ ఒక మనిషితో మాట్లాడాలంటే కాల్ ఎవరికి వెళ్తుంది",
+  "hi": "जब ग्राहक किसी इंसान से बात करना चाहे तो कॉल किसे जाए",
+  "kn": "ಗ್ರಾಹಕರು ಒಬ್ಬ ವ್ಯಕ್ತಿಯೊಂದಿಗೆ ಮಾತನಾಡಲು ಕೇಳಿದಾಗ ಕರೆ ಯಾರಿಗೆ ಹೋಗುತ್ತದೆ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
   }
  },
  "tv6.d1.about.more": {
@@ -128450,6 +128571,17 @@
    "te": "reviewed",
    "hi": "reviewed",
    "kn": "reviewed"
+  }
+ },
+ "jobs.today.ready": {
+  "en": "Ready to switch on ({n})",
+  "te": "ఆన్ చేయడానికి సిద్ధం ({n})",
+  "hi": "चालू करने के लिए तैयार ({n})",
+  "kn": "ಆನ್ ಮಾಡಲು ಸಿದ್ಧ ({n})",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
   }
  },
  "jobs.f.when": {
@@ -157958,10 +158090,10 @@
   }
  },
  "us.ai": {
-  "en": "AI use",
-  "te": "AI వాడకం",
-  "hi": "AI का इस्तेमाल",
-  "kn": "AI ಬಳಕೆ",
+  "en": "What the assistant used (calls and chat)",
+  "te": "అసిస్టెంట్ వాడినది (కాల్స్, చాట్)",
+  "hi": "असिस्टेंट ने कितना इस्तेमाल किया (कॉल और चैट)",
+  "kn": "ಅಸಿಸ್ಟೆಂಟ್ ಬಳಸಿದ್ದು (ಕಾಲ್ ಮತ್ತು ಚಾಟ್)",
   "status": {
    "te": "draft",
    "hi": "draft",
@@ -157991,10 +158123,10 @@
   }
  },
  "us.pct": {
-  "en": "{n}% used",
-  "te": "{n}% వాడారు",
-  "hi": "{n}% इस्तेमाल हुआ",
-  "kn": "{n}% ಬಳಸಲಾಗಿದೆ",
+  "en": "{n}% of the limit used",
+  "te": "లిమిట్‌లో {n}% వాడారు",
+  "hi": "लिमिट का {n}% इस्तेमाल हुआ",
+  "kn": "ಮಿತಿಯ {n}% ಬಳಸಲಾಗಿದೆ",
   "status": {
    "te": "draft",
    "hi": "draft",
@@ -162773,6 +162905,325 @@
    "te": "reviewed",
    "hi": "reviewed",
    "kn": "reviewed"
+  }
+ },
+ "tm.title": {
+  "en": "Today so far",
+  "te": "ఈ రోజు ఇప్పటివరకు",
+  "hi": "आज अब तक",
+  "kn": "ಇಂದು ಇಲ್ಲಿಯವರೆಗೆ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "tm.numbers": {
+  "en": "Today in numbers",
+  "te": "ఈ రోజు అంకెల్లో",
+  "hi": "आज के आँकड़े",
+  "kn": "ಇಂದು ಸಂಖ್ಯೆಗಳಲ್ಲಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "tm.yesterday": {
+  "en": "Yesterday {n}",
+  "te": "నిన్న {n}",
+  "hi": "कल {n}",
+  "kn": "ನಿನ್ನೆ {n}",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "tm.n.calls_answered": {
+  "en": "Calls answered",
+  "te": "ఎత్తిన కాల్స్",
+  "hi": "उठाए गए कॉल",
+  "kn": "ಉತ್ತರಿಸಿದ ಕಾಲ್‌ಗಳು",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "tm.n.calls_missed": {
+  "en": "Calls missed",
+  "te": "మిస్ అయిన కాల్స్",
+  "hi": "छूटे हुए कॉल",
+  "kn": "ತಪ್ಪಿದ ಕಾಲ್‌ಗಳು",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "tm.n.new_enquiries": {
+  "en": "New enquiries",
+  "te": "కొత్త ఎంక్వయిరీలు",
+  "hi": "नई पूछताछ",
+  "kn": "ಹೊಸ ವಿಚಾರಣೆಗಳು",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "tm.n.visits_booked": {
+  "en": "Visits booked",
+  "te": "బుక్ అయిన విజిట్లు",
+  "hi": "बुक हुई विज़िट",
+  "kn": "ಬುಕ್ ಆದ ಭೇಟಿಗಳು",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "tm.n.whatsapp_sent": {
+  "en": "WhatsApp sent",
+  "te": "పంపిన WhatsApp",
+  "hi": "भेजे गए WhatsApp",
+  "kn": "ಕಳುಹಿಸಿದ WhatsApp",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "tm.waiting": {
+  "en": "{n} WhatsApp messages are waiting for your OK.",
+  "te": "{n} WhatsApp మెసేజ్‌లు మీ OK కోసం ఎదురుచూస్తున్నాయి.",
+  "hi": "{n} WhatsApp संदेश आपके OK का इंतज़ार कर रहे हैं।",
+  "kn": "{n} WhatsApp ಸಂದೇಶಗಳು ನಿಮ್ಮ OK ಗಾಗಿ ಕಾಯುತ್ತಿವೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "tm.credits": {
+  "en": "{n} credits left",
+  "te": "{n} క్రెడిట్స్ మిగిలి ఉన్నాయి",
+  "hi": "{n} क्रेडिट बचे हैं",
+  "kn": "{n} ಕ್ರೆಡಿಟ್ ಉಳಿದಿದೆ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "tm.coming": {
+  "en": "Coming up today",
+  "te": "ఈ రోజు రాబోయేవి",
+  "hi": "आज आगे क्या है",
+  "kn": "ಇಂದು ಮುಂದೆ ಏನಿದೆ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "tm.coming.none": {
+  "en": "Nothing is booked for the rest of today. Visits and call-backs will show up here as they are booked.",
+  "te": "ఈ రోజుకి ఇంకేమీ బుక్ కాలేదు. విజిట్లు, కాల్‌బ్యాక్‌లు బుక్ అయ్యేకొద్దీ ఇక్కడ కనిపిస్తాయి.",
+  "hi": "आज के बाक़ी समय के लिए कुछ बुक नहीं है। विज़िट और कॉल-बैक बुक होते ही यहाँ दिखेंगे।",
+  "kn": "ಇಂದಿನ ಉಳಿದ ಸಮಯಕ್ಕೆ ಏನೂ ಬುಕ್ ಆಗಿಲ್ಲ. ಭೇಟಿ, ಕಾಲ್‌ಬ್ಯಾಕ್ ಬುಕ್ ಆದಂತೆ ಇಲ್ಲಿ ಕಾಣುತ್ತವೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "tm.k.visit": {
+  "en": "Visit",
+  "te": "విజిట్",
+  "hi": "विज़िट",
+  "kn": "ಭೇಟಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "tm.k.callback": {
+  "en": "Call back",
+  "te": "కాల్‌బ్యాక్",
+  "hi": "कॉल-बैक",
+  "kn": "ಕಾಲ್‌ಬ್ಯಾಕ್",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "tm.k.followup": {
+  "en": "Follow-up",
+  "te": "ఫాలో-అప్",
+  "hi": "फ़ॉलो-अप",
+  "kn": "ಫಾಲೋ-ಅಪ್",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "tm.h.credits_low": {
+  "en": "Your credits are running low.",
+  "te": "మీ క్రెడిట్స్ తక్కువగా ఉన్నాయి.",
+  "hi": "आपके क्रेडिट कम हो रहे हैं।",
+  "kn": "ನಿಮ್ಮ ಕ್ರೆಡಿಟ್ ಕಡಿಮೆಯಾಗುತ್ತಿದೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "tm.h.tool_disconnected": {
+  "en": "A connected tool needs a look.",
+  "te": "కనెక్ట్ చేసిన ఒక టూల్‌ని చూడాలి.",
+  "hi": "जुड़े हुए एक टूल को देखना है।",
+  "kn": "ಸಂಪರ್ಕಿಸಿದ ಒಂದು ಟೂಲ್ ಅನ್ನು ನೋಡಬೇಕು.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "tm.h.template_needs_change": {
+  "en": "WhatsApp sent a message back: it needs a change.",
+  "te": "WhatsApp ఒక మెసేజ్‌ని వెనక్కి పంపింది: మార్పు కావాలి.",
+  "hi": "WhatsApp ने एक संदेश लौटा दिया: उसमें बदलाव चाहिए।",
+  "kn": "WhatsApp ಒಂದು ಸಂದೇಶವನ್ನು ಹಿಂದಕ್ಕೆ ಕಳುಹಿಸಿದೆ: ಬದಲಾವಣೆ ಬೇಕು.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "tm.h.quiet_hours": {
+  "en": "It is quiet hours: messages are held until morning.",
+  "te": "ఇప్పుడు క్వైట్ అవర్స్: మెసేజ్‌లు ఉదయం వరకు ఆగుతాయి.",
+  "hi": "अभी शांत समय है: संदेश सुबह तक रोके जाते हैं।",
+  "kn": "ಈಗ ಶಾಂತ ಸಮಯ: ಸಂದೇಶಗಳು ಬೆಳಿಗ್ಗೆಯವರೆಗೆ ನಿಲ್ಲುತ್ತವೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "tm.b.no_team_member": {
+  "en": "You have no AI team member yet.",
+  "te": "మీకు ఇంకా AI టీమ్ సభ్యులు లేరు.",
+  "hi": "आपके पास अभी कोई AI टीम सदस्य नहीं है।",
+  "kn": "ನಿಮಗೆ ಇನ್ನೂ AI ತಂಡದ ಸದಸ್ಯರಿಲ್ಲ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "tm.b.team_paused": {
+  "en": "Your AI team is paused.",
+  "te": "మీ AI టీమ్ ఆగి ఉంది.",
+  "hi": "आपकी AI टीम रुकी हुई है।",
+  "kn": "ನಿಮ್ಮ AI ತಂಡ ನಿಂತಿದೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "tm.b.needs_phone_number": {
+  "en": "You do not have a phone number yet.",
+  "te": "మీకు ఇంకా ఫోన్ నంబర్ లేదు.",
+  "hi": "आपके पास अभी फ़ोन नंबर नहीं है।",
+  "kn": "ನಿಮಗೆ ಇನ್ನೂ ಫೋನ್ ನಂಬರ್ ಇಲ್ಲ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "tm.b.whatsapp_not_connected": {
+  "en": "WhatsApp is not connected yet.",
+  "te": "WhatsApp ఇంకా కనెక్ట్ కాలేదు.",
+  "hi": "WhatsApp अभी जुड़ा नहीं है।",
+  "kn": "WhatsApp ಇನ್ನೂ ಸಂಪರ್ಕವಾಗಿಲ್ಲ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "tm.b.sending_stopped": {
+  "en": "Sending messages is switched off for everyone for now.",
+  "te": "మెసేజ్‌లు పంపడం ప్రస్తుతానికి అందరికీ ఆపి ఉంది.",
+  "hi": "संदेश भेजना फ़िलहाल सबके लिए बंद है।",
+  "kn": "ಸಂದೇಶ ಕಳುಹಿಸುವುದು ಸದ್ಯಕ್ಕೆ ಎಲ್ಲರಿಗೂ ನಿಲ್ಲಿಸಲಾಗಿದೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "tm.go.ai_team": {
+  "en": "Open AI Team",
+  "te": "AI టీమ్ తెరవండి",
+  "hi": "AI टीम खोलें",
+  "kn": "AI ತಂಡ ತೆರೆಯಿರಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "tm.go.phone_numbers": {
+  "en": "Open Phone numbers",
+  "te": "ఫోన్ నంబర్లు తెరవండి",
+  "hi": "फ़ोन नंबर खोलें",
+  "kn": "ಫೋನ್ ನಂಬರ್‌ಗಳನ್ನು ತೆರೆಯಿರಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "tm.go.whatsapp": {
+  "en": "Open WhatsApp",
+  "te": "WhatsApp తెరవండి",
+  "hi": "WhatsApp खोलें",
+  "kn": "WhatsApp ತೆರೆಯಿರಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "tm.go.credits": {
+  "en": "Add credits",
+  "te": "క్రెడిట్స్ యాడ్ చేయండి",
+  "hi": "क्रेडिट जोड़ें",
+  "kn": "ಕ್ರೆಡಿಟ್ ಸೇರಿಸಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "tm.go.look": {
+  "en": "Take a look",
+  "te": "చూడండి",
+  "hi": "देखें",
+  "kn": "ನೋಡಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
   }
  },
  "tv6.gs.progress": {

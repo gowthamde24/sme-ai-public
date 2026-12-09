@@ -4,7 +4,7 @@ import { StatusPill } from "@/components/v2/app/ds/StatusPill";
 import type { CallRow } from "@/lib/api/calls";
 import { callsHref, type CallsQuery } from "@/lib/calls/filter";
 import { clockShort, rupeeCost } from "@/lib/calls/format";
-import { callSentence, callStatus, pillTone, sentenceText } from "@/lib/calls/status";
+import { callSentence, callStatus, pillTone, resultTone, sentenceText } from "@/lib/calls/status";
 import { refuseWhy } from "@/lib/calls/view";
 
 import { callsOpen } from "@/lib/screens/flag";
@@ -95,6 +95,12 @@ export function CallsTable({ words, base, query, items, selectedId, when, pageSi
               {t(`calls6.st.${status}`)}
             </StatusPill>
           )}
+          {/* the job's own rule decided by code (qualification.md): a small second pill, only on a call that has a result */}
+          {c.qualification ? (
+            <StatusPill status={resultTone(c.qualification)} className={status === "completed" ? "" : "ml-1.5"}>
+              <span data-qualification={c.qualification}>{t(`calls6.q.${c.qualification}`)}</span>
+            </StatusPill>
+          ) : null}
         </td>
         <td className={`col-start-2 row-start-3 text-right text-sm text-muted md:whitespace-nowrap md:text-left md:text-[13.5px] md:text-ink ${cell}`}>
           {c.live ? <span className="font-semibold text-brand-text">{clockShort(secs)}</span> : clockShort(secs)}

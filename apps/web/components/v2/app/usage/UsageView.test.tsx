@@ -17,10 +17,10 @@ describe("UsageView", () => {
     const meters = document.querySelectorAll("[data-part=usage-meter]");
     expect(meters).toHaveLength(2);
     expect(meters[0]).toHaveTextContent("Today");
-    expect(meters[0]).toHaveTextContent("42% used");
+    expect(meters[0]).toHaveTextContent("42% of the limit used");
     expect(meters[1]).toHaveTextContent("This month");
-    expect(meters[1]).toHaveTextContent("18% used");
-    expect(meters[0]).toHaveTextContent("Starts again");
+    expect(meters[1]).toHaveTextContent("18% of the limit used");
+    expect(meters[0]).toHaveTextContent("Starts again 6 Dec, 12 am");
     expect(document.querySelector("[data-part=usage-state]")).toHaveTextContent("Plenty left.");
   });
   it("a warning, the light mode and a pause each have their own plain sentence", () => {
@@ -48,5 +48,15 @@ describe("UsageView", () => {
     cleanup();
     render(<UsageView ai={ai()} people={null} />);
     expect(screen.getAllByText("Could not be read just now.")).toHaveLength(1);
+  });
+});
+
+import { plainWhen } from "./UsageView";
+describe("dates in plain words (owner's audit, 9 Dec 2026)", () => {
+  it("India time, day and month, the hour in am/pm; the minutes only when not zero; never the computer's 2026-12-10 0:00", () => {
+    expect(plainWhen("2026-12-09T18:30:00Z")).toBe("10 Dec, 12 am");
+    expect(plainWhen("2026-12-09T19:00:00Z")).toBe("10 Dec, 12:30 am");
+    expect(plainWhen("2026-12-09T19:00:00Z", "te")).not.toMatch(/2026|-/);
+    expect(plainWhen("not a date")).toBe("");
   });
 });

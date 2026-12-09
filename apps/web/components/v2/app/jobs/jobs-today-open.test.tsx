@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { appDict } from "@/i18n/app";
 import { MOCK_JOBS } from "@/lib/jobs/mock";
+import { jobState } from "@/lib/jobs/types";
 
 import { JobsToday } from "./JobsToday";
 
@@ -34,5 +35,19 @@ describe("Today's 'Running now' in the open look (TODAY_OPEN)", () => {
   it("without the flag it is the old card of rows", () => {
     const { container } = render(<JobsToday jobs={MOCK_JOBS} words={words} base="/app/tenants/t" actions={null} />);
     expect(container.querySelector('[data-part="jobs-open"]')).toBeNull();
+  });
+  it("a switched-off job is folded under \"Ready to switch on\"; a job that needs the owner stays in view (owner's audit, 9 Dec)", () => {
+    const off = { ...MOCK_JOBS.find((j) => jobState(j) === "running")!, id: "77777777-7777-4777-8777-777777777777", enabled: false, status: "paused" as const };
+    for (const open of [true, false]) {
+      cleanup();
+      const { container } = render(<JobsToday jobs={[...MOCK_JOBS, off]} words={words} base="/app/tenants/t" actions={null} open={open} />);
+      const folded = container.querySelector('[data-part="jobs-ready"]') as HTMLElement;
+      expect(folded.tagName).toBe("DETAILS");
+      expect(folded.querySelector("summary")?.textContent).toBe("Ready to switch on (1)");
+      expect(folded.querySelectorAll("[data-job]")).toHaveLength(1);
+      const needing = MOCK_JOBS.filter((j) => jobState(j) === "needs");
+      expect(needing.length).toBeGreaterThan(0);
+      for (const j of needing) expect(folded.querySelector(`[data-job="${j.id}"]`)).toBeNull();
+    }
   });
 });

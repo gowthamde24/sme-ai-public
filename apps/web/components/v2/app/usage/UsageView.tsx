@@ -1,22 +1,29 @@
 import type { AiUsage } from "@/lib/api/ai-usage";
 import type { UsageByEmployee } from "@/lib/api/usage-by-employee";
 
-import { indiaClock, indiaDay } from "../today/time";
 import { makeT, type Words } from "../words";
 
-const whenOf = (iso: string) => `${indiaDay(iso)} ${indiaClock(iso)}`;
+const LOCALE: Record<string, string> = { en: "en-IN", te: "te-IN", hi: "hi-IN", kn: "kn-IN" };
+/** A date in plain words in India time, in the person's language: "10 Dec, 12 am" (never "2026-12-10 0:00"). The minutes only when they are not zero. */
+export function plainWhen(iso: string, lang: string = "en"): string {
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return "";
+  const zone = "Asia/Kolkata";
+  const minute = Number(new Intl.DateTimeFormat("en-GB", { timeZone: zone, minute: "numeric" }).format(d));
+  return new Intl.DateTimeFormat(LOCALE[lang] ?? "en-IN", { timeZone: zone, day: "numeric", month: "short", hour: "numeric", ...(minute === 0 ? {} : { minute: "2-digit" }), hour12: true }).format(d);
+}
 
 /**
  * "Usage" (owner, 5 Dec 2026): what the AI has used today and this month, in plain words, and the calls and minutes of each team member in the last 30 days. No money anywhere (it must work under free early access, where nothing is
  * charged). A read that failed is `null` and says so in its own place. Server markup, no script.
  */
-export function UsageView({ words, ai, people }: { words?: Words; ai: AiUsage | null; people: UsageByEmployee | null }) {
+export function UsageView({ words, ai, people, lang = "en" }: { words?: Words; ai: AiUsage | null; people: UsageByEmployee | null; lang?: string }) {
   const t = makeT(words);
   const meter = (label: string, percent: number, resets: string) => (
     <li key={label} className="flex items-baseline justify-between gap-3 border-t border-line px-4 py-3.5 first:border-t-0" data-part="usage-meter">
       <span className="min-w-0">
         <span className="block text-base font-semibold text-ink">{label}</span>
-        <span className="block text-sm text-muted">{t("us.resets", { when: whenOf(resets) })}</span>
+        <span className="block text-sm text-muted">{t("us.resets", { when: plainWhen(resets, lang) })}</span>
       </span>
       <span className="shrink-0 text-base font-bold text-ink">{t("us.pct", { n: percent })}</span>
     </li>
