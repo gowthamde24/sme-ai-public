@@ -12,6 +12,7 @@ from app.outcomes.recorder import OutcomeRecorder
 from app.outcomes.repository import PostgrestOutcomesRepository
 from app.scheduler.session import PrincipalSession
 from app.suppression.keys import KeyRing
+from app.whatsapp import webhook
 from app.whatsapp.factory import token_resolver
 from app.whatsapp.graph import GraphClient
 from app.whatsapp.ingest import WhatsAppIngest
@@ -37,6 +38,7 @@ def build_whatsapp(settings: Settings, config: Any, key_ring: KeyRing | None = N
         ingest=ingest,
         app_secret=settings.whatsapp_app_secret.get_secret_value() if settings.whatsapp_app_secret else None,
         verify_token=settings.whatsapp_verify_token.get_secret_value() if settings.whatsapp_verify_token else None,
+        app_secrets=webhook.parse_app_secrets(settings.whatsapp_app_secrets.get_secret_value() if settings.whatsapp_app_secrets else None),
         graph=GraphClient(settings.whatsapp_api_base, settings.whatsapp_graph_version) if tokens.any() else None,
         tokens=tokens,
         app_id=settings.whatsapp_app_id,

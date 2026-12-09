@@ -411,6 +411,10 @@ class Settings(BaseSettings):
     whatsapp_graph_version: str = "v25.0"
     whatsapp_app_secret: SecretStr | None = None
     whatsapp_verify_token: SecretStr | None = None
+    # a JSON object {"<WhatsApp account id>": "<app secret>"}: a business with its OWN Meta app
+    # has its webhooks signed with THAT app's secret, not ours. Empty: only WHATSAPP_APP_SECRET
+    # counts. A payload is accepted by one of these only when EVERY account it names is listed.
+    whatsapp_app_secrets: SecretStr | None = None
     # the access token used for every business unless WHATSAPP_ACCESS_TOKENS names its own
     whatsapp_access_token: SecretStr | None = None
     # a JSON object {"token_ref": "token", ...}; a business's token_ref names its entry

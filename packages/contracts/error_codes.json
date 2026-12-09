@@ -7315,7 +7315,7 @@
       "areas": [
         "whatsapp"
       ],
-      "default_message": "We cannot reach that number yet. Finish the sign-up in Meta's window and try again.",
+      "default_message": "That access name does not belong to this workspace.",
       "wait": false,
       "extras": []
     },

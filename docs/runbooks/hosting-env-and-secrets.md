@@ -158,6 +158,7 @@ None is part of the rehearsal. The webhook addresses these providers call are `h
 | `WHATSAPP_API_BASE` | plain | api | Default `https://graph.facebook.com`. |
 | `WHATSAPP_GRAPH_VERSION` | plain | api | Default `v25.0` (from Meta's documentation of 2026-10-12; check before use). |
 | `WHATSAPP_APP_SECRET` | secret | api | Meta's app secret: signs every webhook. Without it the webhook answers 401. |
+| `WHATSAPP_APP_SECRETS` | secret | api | A JSON object `{"<WhatsApp Business Account id>": "<app secret>"}`: a business that uses its OWN Meta app has its webhooks signed with THAT app's secret. A notification is accepted by one of these only when every account it names is listed. Unset: only `WHATSAPP_APP_SECRET` counts. A malformed value stops the start. |
 | `WHATSAPP_VERIFY_TOKEN` | secret | api | The phrase you type into Meta's webhook page. |
 | `WHATSAPP_ACCESS_TOKEN` | secret | api | A PERMANENT system-user token for production (the test number's token lasts a day). |
 | `WHATSAPP_ACCESS_TOKENS` | secret | api | A JSON object `{token_ref: token}` when workspaces have their own numbers. |
@@ -174,7 +175,7 @@ None is part of the rehearsal. The webhook addresses these providers call are `h
 | `BROWSER_VOICE_FREE_DAY_SECONDS` | plain | api | A shorter live-talk day (seconds) for a workspace on a free plan; never longer than `BROWSER_VOICE_DAY_SECONDS`. Default `0` (no shorter day). Set before sign-up opens (`app/spend_limits.py`). |
 | `VOICE_PREVIEW_DAY_RENDERS` | plain | api | New "Hear it" voice samples a day per workspace (a replay is free). Default `0` (no daily limit). Set before sign-up opens. |
 | `SPEND_LIMIT_PLANS` | plain | api | The plan ids the shorter talking day applies to, comma separated (the free ones). Default empty: every plan. |
-| `WHATSAPP_MANUAL_ACCOUNT` | plain | api | On: `PUT /whatsapp/account` takes a WhatsApp account's ids typed by an Owner (a setup for a business's own account). Default `false`: connecting goes through Connect WhatsApp, which asks Meta whose number it is. |
+| `WHATSAPP_MANUAL_ACCOUNT` | plain | api | On: `PUT /whatsapp/account` takes a WhatsApp account's ids typed by an Owner (a setup for a business's own account). The ids are checked with Meta once, with the token named (the token must reach the number and the number must sit on that account), else 409 `whatsapp_no_access`; nothing is saved on a guess. Default `false`: connecting goes through Connect WhatsApp, which asks Meta whose number it is. |
 | `SPEND_LIMIT_EXEMPT_TENANTS` | plain | api | Workspace ids, comma separated, that neither of the two limits above applies to. Default empty. |
 | `BROWSER_VOICE_SEMANTIC_TURNS` | plain | api | Live conversation standard A1/A2 (31 Oct 2026): an unfinished thought ("2000 sq ft ki...") is not answered, the line is listened to for up to ~2.8 s more, and the speaker's own pause sets the quiet that ends their turn. Default `true`. |
 | `BROWSER_VOICE_BARGE_IN_MS` | plain | api | Speech this long over the assistant's voice is an interruption (two real words or a stop word always are). Default `450`, the phone's number (`telephony/line.py` STOP_SPEECH_MS). |

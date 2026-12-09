@@ -598,7 +598,7 @@ Every refusal has one body: `{"error": {"code", "message", "retry_after", "reque
 | `webhooks_out_unavailable` | 503 | webhooks_out | yes |  | Webhooks are not available right now. Try again in a minute. |
 | `webhooks_unavailable` | 503 | billing, commerce, connectors, signup_bounces | yes |  | Not available right now. |
 | `whatsapp_connect_refused` | 502 | whatsapp |  |  | WhatsApp did not accept the connection. Try again in a minute. |
-| `whatsapp_no_access` | 409 | whatsapp |  |  | We cannot reach that number yet. Finish the sign-up in Meta's window and try again. |
+| `whatsapp_no_access` | 409 | whatsapp |  |  | That access name does not belong to this workspace. |
 | `whatsapp_not_configured` | 409 | whatsapp |  |  | Connecting WhatsApp is not available right now. |
 | `whatsapp_refused` | 502 | whatsapp |  |  | (the sentence varies: show `message`) |
 | `whatsapp_signup_invalid` | 409 | whatsapp |  |  | That sign-up could not be checked. Connect again. |
