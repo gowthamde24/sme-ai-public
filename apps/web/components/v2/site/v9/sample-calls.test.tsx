@@ -192,7 +192,7 @@ describe("the manifest's direction, business type and voices (the planner's Hear
     expect(out.indexOf('data-group="incoming"')).toBeGreaterThan(-1);
     expect(out.indexOf('data-group="incoming"')).toBeLessThan(out.indexOf('data-group="outgoing"'));
     expect(out).toContain("Next on our plan: calling your leads");
-    expect(out).toContain("Not on yet. These examples show what we are building next.");
+    expect(out).toContain("We switch outgoing calls on with you in early access. These examples show how they sound.");
     expect(out.slice(out.indexOf('data-group="outgoing"'))).toContain('data-sample="out-clinic"');
     expect(out.slice(0, out.indexOf('data-group="outgoing"'))).not.toContain('data-sample="out-clinic"');
   });

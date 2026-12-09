@@ -80,11 +80,11 @@ describe("the business type pages come from the pack data", () => {
     }
     expect(htmlText(render("en", { kind: "pack", slug: "education" }))).not.toContain("Not validated by a real owner yet");
   });
-  it("each says near the top that phone calls and automatic WhatsApp are being set up", () => {
+  it("each says near the top that phone calls and automatic WhatsApp are switched on with you in early access", () => {
     for (const p of ["textiles", "construction", "education"]) {
       const html = render("en", { kind: "pack", slug: p });
       expect(html, p).toContain('data-part="setup-notice"');
-      expect(html, p).toContain("Being set up: phone calls and automatic WhatsApp are not on yet.");
+      expect(html, p).toContain("Phone calls and automatic WhatsApp are not on by themselves yet: we switch them on with you in early access.");
       expect(html, p).not.toMatch(/any time of day/i);
     }
   });
@@ -198,11 +198,11 @@ describe("the home page (landing v9, approved by the owner on 23 Nov 2026: mocks
     for (const s of ["Pay as you go", "₹499", "Pro", "₹1,999", "Business", "₹5,999", "Calls 5 credits a minute", "Extra minutes 5 credits", "500 minutes included", "1,500 minutes included", "1 business number included · more later, 499 credits a month each", "All prices exclude 18% GST"]) expect(t, s).toContain(s);
     expect(t).not.toMatch(/yearly|annual|2 months free|price lock/i);
   });
-  it("says what is not on yet (1 Dec 2026): calls and automatic WhatsApp are being set up, unfinished things are labelled, nothing offers a call to hear, and no go-live month is named", () => {
+  it("says what is not on yet (1 Dec 2026, reworded 9 Dec): calls and automatic WhatsApp are set up with you in early access, still-unbuilt things are labelled, nothing offers a call to hear, and no go-live month is named", () => {
     const t = text(home());
-    for (const s of ["Phone calls and automatic WhatsApp are being set up", "Answers calls (soon)", "Follows up on WhatsApp (soon)", "Finds new customers (soon)", "Lead Finder (soon)", "WhatsApp (soon)", "WhatsApp follow-up (soon)", "Calls, WhatsApp follow-up and Lead Finder are being set up.", "Example of what we are building. Made-up business.", "with monthly limits we tell you when we set you up"]) expect(t, s).toContain(s);
+    for (const s of ["Phone calls and automatic WhatsApp: set up with you in early access", "Answers calls", "Follows up on WhatsApp", "Finds new customers", "Lead Finder", "WhatsApp (soon)", "WhatsApp follow-up", "Calls, WhatsApp follow-up and Lead Finder are set up with you in early access.", "Example of what we are building. Made-up business.", "with monthly limits we tell you when we set you up"]) expect(t, s).toContain(s);
     expect(t).not.toMatch(/Answer every call|Answers every call|Every enquiry answered|Follow up every enquiry|automatically\./i); // no headline promises what is still in testing
-    expect(t).not.toMatch(/Hear a call|December|first business goes live|starting with 9|real kind of screen you work in\.? Pick[^.]*\.(?! Calls, WhatsApp)/i);
+    expect(t).not.toMatch(/Hear a call|December|first business goes live|starting with 9|real kind of screen you work in/i);
   });
   it("the interactive parts are real controls: tabs with a tablist, the questions as buttons that say whether they are open, the job draft's chips as pressed-state buttons", () => {
     const html = home();

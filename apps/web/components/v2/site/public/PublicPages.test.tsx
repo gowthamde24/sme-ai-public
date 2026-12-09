@@ -92,7 +92,7 @@ describe("help center", () => {
     expect(t("billing-and-credits")).toContain("Payments are not open yet.");
     expect(t("billing-and-credits")).not.toMatch(/₹100|never run out/i);
     for (const slug of ["billing-and-credits", "contact-us"]) expect(t(slug), slug).not.toMatch(/within a day/i);
-    expect(t("get-a-phone-number")).toContain("Being set up: choosing a number in the app is not open yet.");
+    expect(t("get-a-phone-number")).toContain("choosing a number inside the app comes later.");
     expect(t("connect-lead-sources")).toContain("Facebook and Instagram lead ads are not open yet.");
     expect(t("billing-and-credits")).toContain("18% GST");
     expect(t("delete-your-data")).toMatch(/after 7 days/);
