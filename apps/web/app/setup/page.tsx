@@ -1,3 +1,5 @@
+import type { Metadata } from "next";
+import { authLang } from "@/i18n/auth";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 
@@ -31,7 +33,10 @@ async function packCookie(): Promise<string | undefined> {
   }
 }
 
-export const metadata = { title: `Set up your business · ${BRAND_NAME}` };
+export async function generateMetadata(): Promise<Metadata> {
+  const lang = await authLang();
+  return { title: `${lang === "en" ? "Set up your business" : signupT(lang)("setup.title")} · ${BRAND_NAME}` }; // (the tab says what the page's own heading says, in the person's language)
+}
 // A person's own screen: never statically rendered or cached.
 export const dynamic = "force-dynamic";
 
