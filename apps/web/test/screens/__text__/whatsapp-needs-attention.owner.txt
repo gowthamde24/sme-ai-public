@@ -3,7 +3,7 @@
 Link the business's WhatsApp number, so messages to customers can go out and their replies come in. Nothing is sent until you approve it.
 {label="Your WhatsApp number"}
 ## Your WhatsApp number
-Needs attention The system does not have the access key named SHOP_TOKEN. The person who runs the system must add it. Until then nothing can be sent. Last changed: Oct 6, 2026, 8:30 AM (1 hour ago) On a test or demo system, messages go to a stand-in on that machine, never to customers. Ask the person who runs the system which kind this is.
+Needs attention The system does not have the access key named SHOP_TOKEN. The person who runs the system must add it. Until then nothing can be sent. Last changed: Oct 6, 2026, 8:30 AM (1 hour ago) This is a test or demo account: messages stay inside the system and never reach customers. If you are not sure it is a test, write to us.
 [button type=button disabled: Switch on]
 [button type=button: Disconnect]
 ## Connect your WhatsApp number

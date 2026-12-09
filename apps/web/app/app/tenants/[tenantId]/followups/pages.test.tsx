@@ -111,7 +111,7 @@ describe("the lead's follow-up page", () => {
   it("shows the gate in closed words, the engine's answer as guidance only, the drafts and the touches", async () => {
     render(await LeadFollowupPage(leadProps()));
     expect(screen.getByText("Nothing blocks a follow-up for this lead.")).toBeInTheDocument();
-    expect(screen.getByText(/Guidance only: the database decides again/)).toBeInTheDocument();
+    expect(screen.getByText(/Guidance only: we check again/)).toBeInTheDocument();
     expect(screen.getByText("A follow-up draft can be made now. (This would be touch 2.)")).toBeInTheDocument();
     const drafts = within(screen.getByRole("list", { name: "Drafts, newest first" }));
     expect(drafts.getByLabelText("Draft text")).toHaveTextContent("following up on my earlier message");
