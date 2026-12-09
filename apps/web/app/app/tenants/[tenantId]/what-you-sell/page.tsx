@@ -20,6 +20,7 @@ import { personaOf } from "@/lib/jobs/sample-fixtures";
 import { readPackCached } from "@/lib/packs/read";
 import { connectV2Screens, jobsScreens, whatYouSellLists } from "@/lib/screens/flag";
 import { previewSample } from "@/lib/screens/preview";
+import { hasStarterLists } from "@/lib/lists/starter-packs";
 import { ENTRY_PATH, oldPagesOf, styleOfPack } from "@/lib/sell/style";
 import { SELL_STYLES } from "@/lib/sell/types";
 
@@ -74,8 +75,8 @@ export default async function WhatYouSellRoute({ params, searchParams }: PagePro
       ) : null}
       {lists ? (
         <div className="mt-5">
-          {/* the starter lists and their words are a saree catalogue's: not a building-materials yard's, which has a catalogue too (8 Dec 2026; a test holds which business types see them) */}
-          {owns && (pack?.modules ?? []).includes("catalogue") && !(pack?.modules ?? []).includes("materials") && lists.every((l) => l.builtin) ? <div className="mb-4"><StarterLists words={words} make={createStartersAction.bind(null, tenantId)} /></div> : null}
+          {/* the starter lists exist for the business types in lib/lists/starter-packs.ts (the database seeds them; a test holds the two together); the words are generic */}
+          {owns && hasStarterLists(pack?.packId) && lists.every((l) => l.builtin) ? <div className="mb-4"><StarterLists words={words} make={createStartersAction.bind(null, tenantId)} /></div> : null}
           <ListCards lists={lists} words={words} base={base + "/what-you-sell"} canAdd={owns} />
         </div>
       ) : null}

@@ -57,8 +57,8 @@ describe("readFrameData", () => {
     vi.stubEnv("CONNECT_V2_SCREENS", "1");
     try {
       const on = await readFrameData("tok", T);
-      expect(on.connect).toBe("Connect your tools"); // the name of the tab, plain data in the person's language
-      expect((await readFrameData("tok", T, "hi")).connect).not.toBe("Connect your tools");
+      expect(on.connect).toBe("Connectors"); // the name of the tab, plain data in the person's language
+      expect((await readFrameData("tok", T, "hi")).connect).not.toBe("Connectors");
     } finally {
       vi.unstubAllEnvs();
     }

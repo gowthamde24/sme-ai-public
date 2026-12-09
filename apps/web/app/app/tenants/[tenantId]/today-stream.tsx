@@ -160,6 +160,7 @@ export function streamedToday(i: StreamIn): ReactElement {
     Promise.all([v6.band, nameAsked, agentsAsked.catch(orNull)]).then(([b, name, agents]): ReactNode => {
       if (b.dayOne) return <LazyDayOne {...b.dayOne} words={b.words} language={b.language} />;
       return (
+        <>
         <LazyTodayBand
           lang={lang}
           base={base}
@@ -179,6 +180,8 @@ export function streamedToday(i: StreamIn): ReactElement {
           businessLang={b.businessLang}
           briefing={<Part of={briefNode} fallback={<BriefingPlaceholder lines={(campusMay ? 0 : (fastEarly?.quotesWaiting ?? 1)) > 0 ? 4 : 2} />} />}
         />
+        {b.started}
+        </>
       );
     }),
   );

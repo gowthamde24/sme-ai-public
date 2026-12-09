@@ -39,7 +39,9 @@ describe("Connectors page", () => {
   it("a tool that needs setup by us says so and has no connect form", () => {
     view(actions());
     fireEvent.click(within(card("zoho_crm")).getByRole("button", { name: "Open" }));
-    expect(within(card("zoho_crm")).getByText(/We still need to register Stack19 with Zoho/)).toBeInTheDocument();
+    expect(within(card("zoho_crm")).getByText(/Zoho is not switched on yet\. We set it up together with you/)).toBeInTheDocument();
+    expect(within(card("zoho_crm")).getByText("Have us set it up")).toBeInTheDocument();
+    expect(within(card("zoho_crm")).queryByRole("button", { name: /Connect with/ })).toBeNull();
     expect(within(card("zoho_crm")).queryByRole("button", { name: "Save and connect" })).toBeNull();
   });
   it("the connect form has a labelled field for each key and setting, hides the key, sends it once and clears it", async () => {

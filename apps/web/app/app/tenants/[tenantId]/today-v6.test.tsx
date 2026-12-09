@@ -53,7 +53,7 @@ describe("what the page gives Today for the design system v6", () => {
     expect(v?.dayOne?.missing).toEqual(["phone_number"]);
     expect(v?.dayOne?.helpHref).toBe("/app/support/whatsapp?page=today");
     expect(v?.dayOne?.actions.testNumber).not.toBeNull(); // staging (mock) only
-    expect(v?.chip).toBeNull();
+    expect(v?.started).toBeNull();
   });
 
   it("with a connected phone number and a business name the assistant can go live with defaults; the number is masked", async () => {
@@ -80,18 +80,18 @@ describe("what the page gives Today for the design system v6", () => {
     jar.set(CHOICE_COOKIE, JSON.stringify({ [T]: "skipped" }));
     const skipped = await readV6(args());
     expect(skipped?.dayOne).toBeNull();
-    expect(skipped?.chip).not.toBeNull();
+    expect(skipped?.started).not.toBeNull();
     jar.set(CHOICE_COOKIE, JSON.stringify({ [T]: "dismissed" }));
     const gone = await readV6(args());
     expect(gone?.dayOne).toBeNull();
-    expect(gone?.chip).toBeNull();
+    expect(gone?.started).toBeNull();
   });
 
   it("live: the normal Today (the chip stays while steps are left); the chip's link (?setup=1) reopens the checklist", async () => {
     jar.set(COOKIE, "live");
     const live = await readV6(args());
     expect(live?.dayOne).toBeNull();
-    expect(live?.chip).not.toBeNull();
+    expect(live?.started).not.toBeNull();
     const again = await readV6(args({ setup: "1" }));
     expect(again?.dayOne).not.toBeNull();
   });
@@ -100,14 +100,14 @@ describe("what the page gives Today for the design system v6", () => {
     jar.set(COOKIE, "live");
     jar.set(PHONE_COOKIE, MOCK_NUMBER);
     readFacts.mockResolvedValue({ catalogue_has_items: true, lead_source_added: true });
-    expect((await readV6(args()))?.chip).not.toBeNull();
+    expect((await readV6(args()))?.started).not.toBeNull();
   });
 
   it("an Admin sets up too; Sales and the rest see no checklist and no chip", async () => {
     expect((await readV6(args({ role: "admin" })))?.dayOne).not.toBeNull();
     const sales = await readV6(args({ role: "sales" }));
     expect(sales?.dayOne).toBeNull();
-    expect(sales?.chip).toBeNull();
+    expect(sales?.started).toBeNull();
     expect(readFacts).toHaveBeenCalledTimes(1); // only the Admin's page read the facts
   });
 
@@ -115,7 +115,7 @@ describe("what the page gives Today for the design system v6", () => {
     vi.stubEnv("ASSISTANT_STATUS", "");
     const v = await readV6(args());
     expect(v?.dayOne).toBeNull();
-    expect(v?.chip).toBeNull();
+    expect(v?.started).toBeNull();
     expect(readFacts).not.toHaveBeenCalled();
   });
 

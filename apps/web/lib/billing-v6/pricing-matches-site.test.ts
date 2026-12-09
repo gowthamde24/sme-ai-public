@@ -15,7 +15,7 @@ describe("the app's plan numbers equal the public site's", () => {
     it(`${site.name}: monthly price, included minutes, ₹${PLAN_FACTS.extraMinute} extra minute, 1 number`, () => {
       const app = MOCK_PRICING.plans.find((p) => p.id === APP_ID[site.id]);
       expect(app, site.id).toBeDefined();
-      expect(app!.monthlyText).toBe(`${rupees(site.monthly)} a month`);
+      expect(app!.monthlyText).toBe(site.monthly === 0 ? "No monthly fee" : `${rupees(site.monthly)} a month`);
       expect(app!.includedMinutes).toBe(site.minutes ?? 0);
       expect(app!.rateText).toBe(`${rupees(PLAN_FACTS.extraMinute)} a minute`);
       expect(app!.numbersIncluded).toBe(1);

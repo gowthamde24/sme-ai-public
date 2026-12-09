@@ -91,7 +91,7 @@ export default async function AssistantGroup({ params }: PageProps<"/app/tenants
       <ValueRows rows={rows} label={t("sg.v.values")} unread={t("sg.v.unread")} />
       {autonomy ? (
         <section data-part="autonomy-section" className={surface}>
-          <AutonomyChoice words={words} initial={autonomy} canEdit={role === "owner"} save={saveAutonomyAction.bind(null, tenantId)} rulesHref={`${training}?section=rules`} />
+          <AutonomyChoice words={words} initial={autonomy} canEdit={role === "owner"} save={saveAutonomyAction.bind(null, tenantId)} rulesHref={`${training}?section=rules`} setupHref={`${base}/settings/all?section=assistant`} />
         </section>
       ) : null}
     </>

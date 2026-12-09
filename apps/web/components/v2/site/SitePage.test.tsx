@@ -194,7 +194,7 @@ describe("the home page (landing v9, approved by the owner on 23 Nov 2026: mocks
   });
   it("the plans are the plan data's: three cards with their monthly prices, extra minutes, searches and the 18% GST line", () => {
     const t = text(home());
-    for (const s of ["Pay as you go", "₹499", "Pro", "₹1,999", "Business", "₹5,999", "Calls 5 credits a minute", "Extra minutes 5 credits", "500 minutes included", "1,500 minutes included", "1 business number included · more later, 499 credits a month each", "All prices exclude 18% GST"]) expect(t, s).toContain(s);
+    for (const s of ["Pay per use", "No monthly fee", "Pro", "₹1,999", "Business", "₹5,999", "Calls 5 credits a minute", "Extra minutes 5 credits", "500 minutes included", "1,500 minutes included", "1 business number included · more later, 499 credits a month each", "All prices exclude 18% GST"]) expect(t, s).toContain(s);
     expect(t).not.toMatch(/yearly|annual|2 months free|price lock/i);
   });
   it("says what is not on yet (1 Dec 2026, reworded 9 Dec): calls and automatic WhatsApp are set up with you in early access, still-unbuilt things are labelled, nothing offers a call to hear, and no go-live month is named", () => {
@@ -258,10 +258,10 @@ describe("The assistant's flow on the business pages and the other pages (night 
       expect([...block.matchAll(/href="([^"]+)"/g)].map((m) => m[1])).toEqual(["/pricing"]);
     }
   });
-  it("the pricing page has the three plans (Pay as you go, Pro, Business) with their prices (launch pricing page, 29 Nov 2026: the approved mock; its tests are in public/PublicPages.test.tsx), and no old plan name", () => {
+  it("the pricing page has the three plans (Pay per use, Pro, Business) with their prices (launch pricing page, 29 Nov 2026: the approved mock; its tests are in public/PublicPages.test.tsx), and no old plan name", () => {
     const html = render("en", { kind: "page", page: "pricing" });
     expect([...html.matchAll(/data-plan="(\w+)"/g)].map((m) => m[1])).toEqual(["payg", "pro", "business"]);
-    expect(text(html)).toMatch(/\u20b9499[\s\S]*\u20b91,999[\s\S]*\u20b95,999/);
+    expect(text(html)).toMatch(/No monthly fee[\s\S]*\u20b91,999[\s\S]*\u20b95,999/);
     expect(text(html)).not.toMatch(/Lead Desk|Workforce plans|Starter|Growth|unlimited/);
   });
   it("how it works starts with the six steps, then the six AI workers of the full team", () => {

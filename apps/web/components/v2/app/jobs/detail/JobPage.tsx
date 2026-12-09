@@ -1,5 +1,6 @@
 "use client";
 
+import { JobQuestions } from "./LazyJobQuestions";
 import { ChevronDown } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 
@@ -248,6 +249,8 @@ export function JobPage({ detail, words, base, lang, ago, actions, allSettingsHr
         ) : null}
 
         <FaqCard faqs={faqs} t={t} disabled={!canChange} error={errors.faqs ?? null} onAdd={addFaq} onRemove={(id) => void removeFaq(id)} />
+
+        {detail.qualification ? <JobQuestions initial={detail.qualification} t={t} canChange={!!actions?.setQualification} save={actions?.setQualification ?? null} /> : null}
 
         {more.length > 0 ? (
           <details data-part="job-more" className={`${jobCard} group`}>

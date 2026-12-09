@@ -11,7 +11,7 @@ vi.mock("@/lib/api/client", async (orig) => ({ ...(await orig<typeof import("@/l
 const api = { patchJob: vi.fn(), addJobFaq: vi.fn(), removeJobFaq: vi.fn(), testJob: vi.fn() };
 vi.mock("@/lib/api/jobs", () => ({ patchJob: (...a: unknown[]) => api.patchJob(...a), addJobFaq: (...a: unknown[]) => api.addJobFaq(...a), removeJobFaq: (...a: unknown[]) => api.removeJobFaq(...a), testJob: (...a: unknown[]) => api.testJob(...a) }));
 
-import { addJobFaqAction, removeJobFaqAction, renameJobAction, setJobFindsOutAction, setJobSettingAction, testJobAction } from "./actions";
+import { addJobFaqAction, removeJobFaqAction, renameJobAction, setJobFindsOutAction, setJobQualificationAction, setJobSettingAction, testJobAction } from "./actions";
 
 const T = "22222222-2222-4222-8222-222222222222";
 const J = "66666666-6666-4666-8666-666666666601";
@@ -53,6 +53,19 @@ describe("the changes of one job's page (Owner and Admin only)", () => {
     expect(await setJobSettingAction(T, J, "bad key", "x")).toMatchObject({ ok: false, kind: "invalid" });
     expect(await setJobSettingAction(T, J, "response", "x".repeat(41))).toMatchObject({ ok: false, kind: "invalid" });
     expect(await setJobFindsOutAction(T, J, "budget", "yes" as unknown as boolean)).toMatchObject({ ok: false, kind: "invalid" });
+    expect(api.patchJob).not.toHaveBeenCalled();
+  });
+  it("the job's own questions: the whole document is checked first, the API gets it clean; none clears it; a bad one or a member never reaches the API", async () => {
+    const doc = { questions: [{ key: "bhk", text: "  Which size?  ", type: "choice", options: [" 2 BHK ", "3 BHK", ""] }], rule: { match: "any", conditions: [{ question: "bhk", op: "in", value: ["2 BHK"] }] } };
+    expect(await setJobQualificationAction(T, J, doc)).toEqual({ ok: true, data: patched });
+    expect(api.patchJob).toHaveBeenLastCalledWith("tok", T, J, { qualification: { questions: [{ key: "bhk", text: "Which size?", type: "choice", options: ["2 BHK", "3 BHK"] }], rule: { match: "any", conditions: [{ question: "bhk", op: "in", value: ["2 BHK"] }] } } });
+    await setJobQualificationAction(T, J, { questions: [], rule: null });
+    expect(api.patchJob).toHaveBeenLastCalledWith("tok", T, J, { qualification: null });
+    api.patchJob.mockClear();
+    expect(await setJobQualificationAction(T, J, { questions: [{ key: "a", text: "x", type: "text" }] })).toMatchObject({ ok: false, kind: "invalid" });
+    expect(await setJobQualificationAction(T, J, "nope")).toMatchObject({ ok: false, kind: "invalid" });
+    fetchTenant.mockResolvedValue({ role: "sales" });
+    expect(await setJobQualificationAction(T, J, doc)).toMatchObject({ ok: false });
     expect(api.patchJob).not.toHaveBeenCalled();
   });
   it("a FAQ is cleaned before it is added; a short or empty one is refused; removing needs a plain id", async () => {

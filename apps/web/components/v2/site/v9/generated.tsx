@@ -911,9 +911,6 @@ export function V9Pricing({ t }: { t: SiteT }) {
             </div>
             <p className="pr">
               {t("v9.pricing.5")}
-              <span>
-                {t("v9.pricing.6")}
-              </span>
             </p>
             <p className="for">
               {t("v9.pricing.7")}

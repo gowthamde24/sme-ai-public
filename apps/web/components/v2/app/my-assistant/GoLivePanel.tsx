@@ -30,7 +30,7 @@ export function GoLivePanel({ words, base, status, button, mock, knows = null }:
         <h2 id="mya-g-h" className="font-display text-xl font-semibold">
           {status.state === "live" ? t("mya.g.title.live") : t("mya.g.title")}
         </h2>
-        {status.state === "live" ? null : <StatusPill status={STATE_PILL[status.state]}>{status.state === "not_live" ? t("mya.g.state.not_live") : t(`nav.assistant.${status.state}` as "nav.assistant.live")}</StatusPill>}
+        {/* the state is said ONCE, in the page's own header chip (a second "Not live" here was a duplicate) */}
       </div>
       <p className="m-0 text-base">{t(status.heldBySupport ? ("mya.g.sub.held" as "mya.g.sub.live") : (`mya.g.sub.${status.state}` as "mya.g.sub.live"))}</p>
       {status.state === "live" && status.missing.length === 0 ? null : (
@@ -74,7 +74,7 @@ export function GoLivePanel({ words, base, status, button, mock, knows = null }:
         </div>
       ) : null}
       {knows ? <KnowsLine knows={knows} base={base} t={t} /> : null}
-      <div className="flex flex-wrap items-start gap-3">{button}</div>
+      {button ? <div className="flex flex-wrap items-start gap-3">{button}</div> : null}
       <p className="m-0 text-sm text-muted">{t("mya.g.note")}</p>
       {mock ? (
         <p role="note" className="m-0 rounded-lg bg-surface-2 px-3 py-2 text-sm text-muted" data-part="mya-mock">

@@ -122,6 +122,6 @@ describe("TOPUP_SCREENS=mock", () => {
     expect(screen.getByRole("heading", { name: "12 leads waiting for calls · Add credits" })).toBeInTheDocument();
     expect(screen.getByRole("heading", { level: 2, name: "Calls plans" })).toBeInTheDocument();
     expect(screen.getByRole("heading", { level: 2, name: "Team plans" })).toBeInTheDocument();
-    expect(screen.getAllByRole("heading", { level: 3 }).map((x) => x.textContent)).toEqual(["Starter", "Growth", "Business", "Pay as you go", "Pro", "Business"]);
+    expect(screen.getAllByRole("heading", { level: 3 }).map((x) => x.textContent)).toEqual(["Starter", "Growth", "Business", "Pay per use", "Pro", "Business"]);
   });
 });

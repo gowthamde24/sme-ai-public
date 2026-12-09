@@ -33,7 +33,7 @@ export const MOCK_PRICING: Pricing = {
   gstText: "+18% GST on invoices",
   freeStartText: "₹50 free to start, no card",
   plans: [
-    { id: "payg", name: "Pay as you go", monthlyText: "₹499 a month", includedMinutes: 0, rateText: "₹5 a minute", numbersIncluded: 1, leadFinder: true },
+    { id: "payg", name: "Pay per use", monthlyText: "No monthly fee", includedMinutes: 0, rateText: "₹5 a minute", numbersIncluded: 1, leadFinder: true },
     { id: "sales_assistant", name: "Pro", monthlyText: "₹1,999 a month", includedMinutes: 500, rateText: "₹5 a minute", numbersIncluded: 1, leadFinder: true },
     { id: "sales_lead_finder", name: "Business", monthlyText: "₹5,999 a month", includedMinutes: 1500, rateText: "₹5 a minute", numbersIncluded: 1, leadFinder: true },
   ],

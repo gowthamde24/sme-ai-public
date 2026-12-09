@@ -180,7 +180,8 @@ describe("the app structure, step 1 (owner, 27 Nov 2026)", () => {
   const view = { modules: ["enquiries", "inbox", "reports", "lead_finder", "integrations"], features: ["app_v4", "outreach", "leads", "connectors", "developers", "jobs", "campaigns_all"] } as unknown as Parameters<typeof menuGroupsV6>[1];
   const rows = menuGroupsV6("owner", view).flatMap((g) => g.items);
   it("Instant leads keeps only its own pages (the lead report here); the sources and the connector cards moved to the ONE Connectors row; Find customers is its own entry; Campaigns is a row with JOBS on too", () => {
-    expect(rows.find((r) => r.id === "v6-instant")?.members).toEqual(["leadreport"]);
+    expect(rows.find((r) => r.id === "v6-instant")).toBeUndefined(); // no Instant leads page offered here: the row is not drawn (it used to open Performance), and the lead report is a page of Performance
+    expect(rows.find((r) => r.id === "v6-reports")?.members).toContain("leadreport");
     expect(rows.find((r) => r.id === "v6-find")?.members).toEqual(["retailers"]);
     // Campaigns: with JOBS on the row opens the Campaigns page itself (?all=1, past the redirect to the AI Team); with JOBS off it opens /outreach
     expect(rows.find((r) => r.id === "v6-campaigns")?.path).toBe("/outreach?all=1");

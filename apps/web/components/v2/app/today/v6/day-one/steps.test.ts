@@ -68,3 +68,17 @@ describe("where 'Add your catalogue & prices' opens (owner, 25 Nov 2026)", () =>
     expect(without.filter((x) => x.id !== "catalogue").map((x) => x.href)).toEqual(withCat.filter((x) => x.id !== "catalogue").map((x) => x.href));
   });
 });
+
+describe("the extra Get-started steps (9 Dec 2026)", () => {
+  it("are drawn only for what the API sent, optional, after the seven, each opening the screen that owns it", async () => {
+    const { extraStepViews } = await import("./steps");
+    expect(extraStepViews(null, "/b")).toEqual([]);
+    expect(extraStepViews({}, "/b")).toEqual([]);
+    const v = extraStepViews({ opening_hours: false, handover_rules: true }, "/b");
+    expect(v.map((s) => [s.id, s.done, s.optional, s.href])).toEqual([
+      ["opening_hours", false, true, "/b/settings?section=business"],
+      ["handover_rules", true, true, "/b/my-assistant?tab=rules"],
+    ]);
+    expect(extraStepViews({ handover_rules: false }, "/b").map((s) => s.id)).toEqual(["handover_rules"]);
+  });
+});

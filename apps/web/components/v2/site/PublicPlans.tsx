@@ -4,7 +4,7 @@ import Link from "next/link";
 import { btnPrimary, btnSecondary, card } from "@/components/v2/site/ui";
 import type { SiteKey, SiteT } from "@/i18n/site";
 import { extraLines } from "@/lib/screens/flag";
-import { PUBLIC_PLANS, planVars, rupees, type PublicPlan } from "@/lib/site/plans";
+import { PUBLIC_PLANS, hasNoFee, planVars, rupees, type PublicPlan } from "@/lib/site/plans";
 
 const TAG: Record<PublicPlan["id"], SiteKey> = { payg: "pp.payg.t", pro: "pp.pro.t", business: "pp.biz.t" };
 const SHARED = [1, 2, 3, 4, 5, 6, 9] as const;
@@ -24,7 +24,7 @@ export function publicPlanLines(plan: PublicPlan, t: SiteT): string[] {
 }
 
 /**
- * The three paid plans for the pricing page: Pay as you go, Pro (recommended) and Business, each with its monthly price and "+ 18% GST", what it includes and one button; then what every plan includes and where the plans
+ * The three paid plans for the pricing page: Pay per use, Pro (recommended) and Business, each with its monthly price and "+ 18% GST", what it includes and one button; then what every plan includes and where the plans
  * cross. Everything here is for the paid plans (from February 2027): early access is free and the button says so. Server markup only (no script).
  */
 export function PublicPlanCards({ t, start }: { t: SiteT; start: { href: string; label: string } }) {
@@ -44,10 +44,10 @@ export function PublicPlanCards({ t, start }: { t: SiteT; start: { href: string;
             </div>
             <p className="mt-2 text-base text-muted md:min-h-[3.5rem]">{t(TAG[p.id])}</p>
             <p className="mt-4 flex items-baseline gap-2 font-display" data-part="plan-price">
-              <span className="text-4xl font-extrabold tracking-tight">{rupees(p.monthly)}</span>
-              <span className="text-base text-muted">{t("pp.mo")}</span>
+              <span className="text-4xl font-extrabold tracking-tight">{hasNoFee(p) ? t("pp.nofee") : rupees(p.monthly)}</span>
+              {hasNoFee(p) ? null : <span className="text-base text-muted">{t("pp.mo")}</span>}
             </p>
-            <p className="text-sm text-muted">{t("pp.gst")}</p>
+            {hasNoFee(p) ? null : <p className="text-sm text-muted">{t("pp.gst")}</p>}
             <ul className="mt-4 flex flex-1 flex-col gap-2 text-base">
               {publicPlanLines(p, t).map((line) => (
                 <li key={line} className="flex items-start gap-2">
@@ -97,9 +97,9 @@ export function PublicPlanColumn({ plan, t, start }: { plan: PublicPlan; t: Site
           {plan.recommended ? <span className="inline-flex items-center rounded-md bg-[#c2410c] px-2.5 py-0.5 text-sm font-bold text-white">{t("pp.pop")}</span> : null}
         </div>
         <p className="m-0 mt-2 font-display text-[34px] font-extrabold leading-none tracking-[-0.03em]" data-part="plan-cost">
-          {rupees(plan.monthly)} <span className="text-base font-medium tracking-normal text-muted">{t("pp.mo")}</span>
+          {hasNoFee(plan) ? t("pp.nofee") : rupees(plan.monthly)} {hasNoFee(plan) ? null : <span className="text-base font-medium tracking-normal text-muted">{t("pp.mo")}</span>}
         </p>
-        <p className="m-0 mt-1 text-sm text-muted">{t("pp.gst")}</p>
+        {hasNoFee(plan) ? null : <p className="m-0 mt-1 text-sm text-muted">{t("pp.gst")}</p>}
       </div>
       <ul className="m-0 flex list-none flex-col gap-2.5 p-0 text-base">
         {publicPlanLines(plan, t).map((line) => (

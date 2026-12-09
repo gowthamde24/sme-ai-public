@@ -575,7 +575,7 @@ describe("the Chats page", () => {
   });
   it("three columns: the chats, a place to pick one, and (with a chat) the customer", () => {
     render(<ChatsV6 {...props()} />);
-    expect(screen.getByRole("heading", { level: 1, name: "Chats" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 1, name: "Conversations" })).toBeInTheDocument();
     expect(document.querySelector('[data-chats="list"]')).not.toBeNull();
     expect(document.querySelector('[data-part="chat-pick"]')).toHaveTextContent("Pick a chat to read it here.");
     expect(document.querySelector("[data-help]")).not.toBeNull();

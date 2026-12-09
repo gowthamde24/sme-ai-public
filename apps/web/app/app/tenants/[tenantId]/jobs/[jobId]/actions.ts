@@ -9,6 +9,7 @@ import { isCanonicalUuid } from "@/lib/api/crm";
 import { addJobFaq, patchJob, removeJobFaq, testJob, type JobDetailTested, type JobPatched } from "@/lib/api/jobs";
 import { checkFaq, checkJobName, isCode, type JobFaq, type TestChannel } from "@/lib/jobs/detail";
 import { readSpeaksPatch } from "@/lib/jobs/who";
+import { checkQualification } from "@/lib/qualification/types";
 
 import { DECIDERS, invalid } from "../../retailers/finder-guard";
 import { jobsWho } from "../guard";
@@ -49,6 +50,15 @@ export async function renameJobAction(tenantId: string, jobId: string, name: str
   const checked = checkJobName(name);
   if (!checked.ok) return invalid(ctx.t);
   return change(tenantId, jobId, ctx, { name: checked.name });
+}
+
+/** The job's own questions and the rule for a good lead (C1's qualification.md): the whole document, checked here against the contract's closed form first; no questions = cleared. Owner and Admin only. */
+export async function setJobQualificationAction(tenantId: string, jobId: string, input: unknown): Promise<Reply<JobPatched>> {
+  const ctx = await allowed(tenantId, jobId);
+  if ("ok" in ctx) return ctx;
+  const checked = checkQualification(input);
+  if (!checked.ok) return invalid(ctx.t);
+  return change(tenantId, jobId, ctx, { qualification: checked.doc });
 }
 
 /** One choice of the job ("right away", "3 times": its word) or one tick under More choices (true or false: a toggle is a boolean on the wire). */

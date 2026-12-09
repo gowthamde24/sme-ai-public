@@ -1,5 +1,6 @@
 import { AboutBusiness } from "@/components/v2/app/assistant/LazyAboutBusiness";
 import { AutoReply } from "@/components/v2/app/assistant/LazyAutoReply";
+import { AwayReply } from "@/components/v2/app/assistant/LazyAwayReply";
 import { CallSettingsAdvanced } from "@/components/v2/app/assistant/LazyCallSettingsAdvanced";
 import { EmptyNext } from "@/components/v2/app/ds/EmptyNext";
 import { sentenceForms, settingsOpen } from "@/lib/screens/flag";
@@ -13,10 +14,11 @@ import type { Lang } from "@/i18n/lang";
 import { CALL_LANG_NAMES } from "@/lib/assistant/types";
 import { offeredLangs } from "@/lib/languages";
 import { currentAssistantName } from "@/lib/assistant/name";
-import { appV4, moreLanguages, autoReplyScreens, callSettingsScreens, jobsScreens, openingLineScreens, voicePickerScreens, myAssistantOpen } from "@/lib/screens/flag";
+import { appV4, moreLanguages, autoReplyScreens, awayReplyScreens, callSettingsScreens, jobsScreens, openingLineScreens, voicePickerScreens, myAssistantOpen } from "@/lib/screens/flag";
 import { OpenTabs } from "@/components/v2/app/my-assistant/OpenTabs";
 
 import { setAutoReplyAction } from "../auto-reply-actions";
+import { setAwayReplyAction } from "../away-reply-actions";
 import { saveCallSettingsAction } from "../call-settings-actions";
 import { previewOpeningLineAction } from "../opening-line-actions";
 import { saveTalkTrainingAction, resetTalkTrainingAction } from "../talk-training-actions";
@@ -193,13 +195,14 @@ export function voiceTab({ lang, t, tenantId, base, owner, data, business, owner
 
 /** Rules: automatic replies (the auto-send policy), calling hours and put-through-to-you rules (the call settings), and listening in / taking over: the working parts of Settings > AI assistant, reused as they are. */
 export function rulesTab({ lang, t, tenantId, base, owner, data }: Common & { data: Awaited<ReturnType<typeof readRulesTab>> }) {
-  const { autoReply, callSettings, callLimit, speed } = data;
-  const any = autoReply?.mode === "ok" || callSettings?.mode === "ok" || callLimit?.mode === "ok" || !!speed;
+  const { autoReply, awayReply, callSettings, callLimit, speed } = data;
+  const any = autoReply?.mode === "ok" || awayReply?.mode === "ok" || callSettings?.mode === "ok" || callLimit?.mode === "ok" || !!speed;
   return (
     <div className="flex flex-col gap-4" data-part="mya-rules">
       <p className="m-0 text-base text-muted">{t("mya.r.sub")}</p>
       {!any ? <EmptyNext title={t("mya.r.empty.t")} text={t("mya.r.empty.d")} action={{ href: `${base}/settings?section=assistant`, label: t("mya.r.empty.go") }} /> : null}
       {autoReply?.mode === "ok" && autoReplyScreens() !== "off" ? <AutoReply words={wordsFor(lang, ["ar."], ["today.err.mfa.link"])} initial={autoReply.data} canEdit={owner} change={setAutoReplyAction.bind(null, tenantId)} securityHref="/app/security" /> : null}
+      {awayReply?.mode === "ok" && awayReplyScreens() !== "off" ? <AwayReply words={wordsFor(lang, ["aw.", "ar.err."], ["ar.on", "ar.off", "ar.owneronly", "wls.save", "wls.saving", "today.err.mfa.link"])} initial={awayReply.data} canEdit={owner} save={setAwayReplyAction.bind(null, tenantId)} securityHref="/app/security" /> : null}
       {callSettings?.mode === "ok" && callSettingsScreens() !== "off" ? (
         <CallSettingsAdvanced
           words={wordsFor(lang, ["calls.", ...(jobsScreens() !== "off" ? ["jobs.rules."] : [])], ["asst.hours.from", "asst.hours.to", "asst.hours.t", ...["mon", "tue", "wed", "thu", "fri", "sat", "sun"].map((d) => `asst.day.${d}`), "today.err.mfa", "today.err.mfa.link"])}
