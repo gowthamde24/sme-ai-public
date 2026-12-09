@@ -2,6 +2,8 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
+import { appDict } from "@/i18n/app";
+
 import { frameBand } from "./frame-style";
 
 // Owner bug, 5 Dec: the Performance page scrolled with nothing in it (a white band under the frame) and the side menu was pushed up.
@@ -23,3 +25,18 @@ describe("the app frame fits the window", () => {
     expect(src).not.toMatch(/scrollIntoView/);
   });
 });
+
+// 9 Dec 2026: "Conversations" broke in the middle of the word in the phone's bar (five cells of about 70 px). A cell's word has to be short enough to stand on one line.
+describe("the words of the phone's bottom bar are short enough for one line", () => {
+  const IDS = ["v6-today", "v6-calls", "v6-chats", "v6-leads", "v6-jobs"];
+  it.each(["en", "te", "hi", "kn"] as const)("%s: no word of the bar is longer than 9 letters (English) or 11 (the other scripts)", (lang) => {
+    const dict = appDict(lang) as Record<string, string>;
+    const longest = lang === "en" ? 9 : 11;
+    for (const id of IDS) {
+      const word = dict[`nav.tab.${id}`] ?? dict[`nav.item.${id}`];
+      expect(word, `${lang} ${id}`).toBeTruthy();
+      expect([...word].length, `${lang} ${id}: ${word}`).toBeLessThanOrEqual(longest);
+    }
+  });
+});
+

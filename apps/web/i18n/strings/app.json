@@ -160684,5 +160684,16 @@
    "hi": "draft",
    "kn": "draft"
   }
+ },
+ "nav.tab.v6-chats": {
+  "en": "Chats",
+  "te": "చాట్స్",
+  "hi": "चैट",
+  "kn": "ಚಾಟ್‌ಗಳು",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
  }
 }
