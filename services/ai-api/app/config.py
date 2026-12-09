@@ -747,6 +747,9 @@ class Settings(BaseSettings):
     spend_limit_exempt_tenants: str = ""
     # PUT /whatsapp/account (ids typed by hand): off; connecting asks Meta whose number it is
     whatsapp_manual_account: bool = False
+    # PERCENT_GUARD (9 Dec 2026): a percent figure the owner never wrote (notes, FAQ answers,
+    # approved facts) is never spoken on a call and holds a WhatsApp reply for the Owner. Off.
+    percent_guard: bool = False
     spend_limit_plans: str = ""   # the plan ids the shorter talking day applies to; empty: all
     browser_voice_sessions_per_minute: int = 6
     # who answers the short turns: claude (the approved model, LLM_MODEL) or sarvam (105b:
