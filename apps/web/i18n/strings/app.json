@@ -160927,28 +160927,6 @@
    "kn": "reviewed"
   }
  },
- "today.ns.owed.call": {
-  "en": "A caller asked to be called back{at}. Call them, then mark it done.",
-  "te": "కాల్ చేసినవారు తిరిగి కాల్ చేయమన్నారు{at}. వారికి కాల్ చేసి, తర్వాత అయిపోయినట్టు మార్క్ చేయండి.",
-  "hi": "कॉल करने वाले ने वापस कॉल करने को कहा है{at}। उन्हें कॉल करें, फिर पूरा मार्क करें।",
-  "kn": "ಕರೆ ಮಾಡಿದವರು ಮರುಕರೆ ಮಾಡಲು ಕೇಳಿದ್ದಾರೆ{at}. ಅವರಿಗೆ ಕರೆ ಮಾಡಿ, ನಂತರ ಮುಗಿದಿದೆ ಎಂದು ಗುರುತಿಸಿ.",
-  "status": {
-   "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed"
-  }
- },
- "today.ns.owed.call.at": {
-  "en": " (they said {when})",
-  "te": " (వారు {when} అన్నారు)",
-  "hi": " (उन्होंने {when} कहा)",
-  "kn": " (ಅವರು {when} ಎಂದರು)",
-  "status": {
-   "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed"
-  }
- },
  "today.ns.owed.find": {
   "en": "Your assistant told a caller that somebody would find out and get back to them. Find the answer, tell them, then mark it done.",
   "te": "ఎవరో కనుక్కుని తిరిగి చెప్తారని మీ అసిస్టెంట్ కాల్ చేసినవారికి చెప్పింది. జవాబు కనుక్కుని, వారికి చెప్పి, తర్వాత అయిపోయినట్టు మార్క్ చేయండి.",
@@ -161053,6 +161031,28 @@
   "te": "మీ బ్యాలెన్స్ తక్కువగా ఉంది · క్రెడిట్స్ యాడ్ చేయండి",
   "hi": "आपका बैलेंस कम है · क्रेडिट जोड़ें",
   "kn": "ನಿಮ್ಮ ಬ್ಯಾಲೆನ್ಸ್ ಕಡಿಮೆ ಇದೆ · ಕ್ರೆಡಿಟ್ ಸೇರಿಸಿ",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "today.ns.owed.call": {
+  "en": "A caller asked to be called back. Call them, then mark it done.",
+  "te": "కాల్ చేసినవారు తిరిగి కాల్ చేయమన్నారు. వారికి కాల్ చేసి, తర్వాత అయిపోయినట్టు మార్క్ చేయండి.",
+  "hi": "कॉल करने वाले ने वापस कॉल करने को कहा है। उन्हें कॉल करें, फिर पूरा मार्क करें।",
+  "kn": "ಕರೆ ಮಾಡಿದವರು ಮರುಕರೆ ಮಾಡಲು ಕೇಳಿದ್ದಾರೆ. ಅವರಿಗೆ ಕರೆ ಮಾಡಿ, ನಂತರ ಮುಗಿದಿದೆ ಎಂದು ಗುರುತಿಸಿ.",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "today.ns.owed.call.time": {
+  "en": "A caller asked to be called back (they said {when}). Call them, then mark it done.",
+  "te": "కాల్ చేసినవారు తిరిగి కాల్ చేయమన్నారు ({when} అన్నారు). వారికి కాల్ చేసి, తర్వాత అయిపోయినట్టు మార్క్ చేయండి.",
+  "hi": "कॉल करने वाले ने वापस कॉल करने को कहा है (उन्होंने {when} कहा)। उन्हें कॉल करें, फिर पूरा मार्क करें।",
+  "kn": "ಕರೆ ಮಾಡಿದವರು ಮರುಕರೆ ಮಾಡಲು ಕೇಳಿದ್ದಾರೆ (ಅವರು {when} ಎಂದರು). ಅವರಿಗೆ ಕರೆ ಮಾಡಿ, ನಂತರ ಮುಗಿದಿದೆ ಎಂದು ಗುರುತಿಸಿ.",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",

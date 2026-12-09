@@ -53,7 +53,10 @@ export function needsSentence(item: NeedsSentenceItem, w: Words, when: (iso: str
       const bar = ref.indexOf("|");
       const why = bar < 0 ? ref : ref.slice(0, bar);
       const at = bar < 0 ? "" : ref.slice(bar + 1);
-      if (why === "asked_to_be_called") return !has("owed.call", "owed.call.at") ? null : fill(word("owed.call"), { at: at && !Number.isNaN(Date.parse(at)) ? fill(word("owed.call.at"), { when: when(at) }) : "" });
+      if (why === "asked_to_be_called") {
+        if (at && !Number.isNaN(Date.parse(at))) return has("owed.call.time") ? fill(word("owed.call.time"), { when: when(at) }) : null;
+        return has("owed.call") ? word("owed.call") : null;
+      }
       return has("owed.find") ? word("owed.find") : null;
     }
     case "person_requested":
