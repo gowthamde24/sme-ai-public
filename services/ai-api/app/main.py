@@ -297,6 +297,7 @@ from app.sell_lists.repository import ListRepository
 from app.sell_lists.routes import router as sell_lists_router
 from app.send_on_request.repository import PostgrestSendOnRequestRepository
 from app.send_on_request.routes import router as send_on_request_router
+from app.server_calls import server_token_of
 from app.setup_flow.routes import router as setup_flow_router
 from app.signup.routes import claim_router as signup_claim_router
 from app.signup.routes import router as signup_router
@@ -631,6 +632,7 @@ def build_runtime(settings: Settings) -> Runtime | None:
         settings.privacy_effective_from,
     )
     key_ring = build_key_ring(settings)
+    server_token = server_token_of(settings, config)   # app/server_calls.py
     voice_stack = build_voice(settings)
     live_calls = LiveCalls()
     business_kyc = build_business_kyc(settings, config.rest_url, config.anon_key)
@@ -694,7 +696,7 @@ def build_runtime(settings: Settings) -> Runtime | None:
         policies=policies,
         privacy=PostgrestPrivacyRepository(config.rest_url, config.anon_key),
         policy_gate=PolicyGate(policies, enforce=settings.policy_enforce),
-        whatsapp=build_whatsapp(settings, config, key_ring),
+        whatsapp=build_whatsapp(settings, config, key_ring, server_token),
         team=PostgrestTeamRepository(config.rest_url, config.anon_key),
         dpdp=build_dpdp(settings, config.rest_url, config.anon_key),
         speaking=SpeakingService(PostgrestSpeakingRepository(config.rest_url, config.anon_key)),
@@ -719,9 +721,11 @@ def build_runtime(settings: Settings) -> Runtime | None:
         google_calendar=build_google_calendar(
             settings, config.rest_url, config.supabase_url, config.anon_key, workspace_secrets
         ),
-        phone_kyc=build_phone_kyc(settings, config.rest_url, config.anon_key, workspace_secrets),
+        phone_kyc=build_phone_kyc(
+            settings, config.rest_url, config.anon_key, workspace_secrets, server_token
+        ),
         phone_numbers=build_phone_numbers(
-            settings, config.rest_url, config.anon_key, workspace_secrets
+            settings, config.rest_url, config.anon_key, workspace_secrets, server_token
         ),
         talk_training=PostgrestTalkTraining(config.rest_url, config.anon_key),
         ai_team=PostgrestAiTeamRepository(config.rest_url, config.anon_key),
@@ -853,6 +857,7 @@ def build_runtime(settings: Settings) -> Runtime | None:
         ),
         business_kyc=business_kyc,
         contact_form=settings.contact_form,
+        whatsapp_manual_account=settings.whatsapp_manual_account,
         daily_cap=_daily_cap(config),
         sell_lists=(
             ListRepository(config.rest_url, config.anon_key)

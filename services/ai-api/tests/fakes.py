@@ -358,6 +358,7 @@ def make_client(
             privacy=privacy,
             policy_gate=policy_gate,
             whatsapp=whatsapp,
+            whatsapp_manual_account=True,   # tests set accounts up by hand
             team=team,
             workspace=workspace,
             mail_sender=mail_sender,

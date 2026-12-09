@@ -310,6 +310,17 @@ def crm_world(client: TestClient, stack: Stack, signup: Any) -> Any:
     return World(client, stack, signup)
 
 
+@pytest.fixture(scope="session", autouse=True)
+def _client_account_saves(stack: Stack) -> None:
+    """The suites save a WhatsApp account or a phone number as an Owner through an API with no
+    server identity: the database switch for that (migration 20261231997895) is on for the run."""
+    import operator_sql
+
+    operator_sql.sql(
+        "update public.platform_flags set enabled = true where key = 'client_account_saves'"
+    )
+
+
 @pytest.fixture(autouse=True)
 def _file_for_the_timing_report(request: pytest.FixtureRequest, record_property: Any) -> None:
     """The junit report names each test's FILE.

@@ -232,6 +232,7 @@ class Runtime:
     business_kyc: Any = None
     # the public "Talk to us" form is open (CONTACT_FORM); False = the route answers 404
     contact_form: bool = False
+    whatsapp_manual_account: bool = False   # WHATSAPP_MANUAL_ACCOUNT (off: 404)
     # the daily allowance of model-backed helpers (migration 991300); None = no limit (tests)
     daily_cap: Any = None
     # a business's own phone number (app/phone_numbers); None unless the provider is on
