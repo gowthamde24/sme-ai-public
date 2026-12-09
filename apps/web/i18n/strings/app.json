@@ -99164,6 +99164,50 @@
    "kn": "reviewed"
   }
  },
+ "tv6.d1.step.opening_hours": {
+  "en": "Set your shop opening hours",
+  "te": "షాప్ తెరిచే టైమింగ్స్ సెట్ చేయండి",
+  "hi": "दुकान के खुलने का समय सेट करें",
+  "kn": "ಅಂಗಡಿ ತೆರೆಯುವ ಸಮಯ ಹೊಂದಿಸಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "tv6.d1.desc.opening_hours": {
+  "en": "The days and times customers can visit",
+  "te": "కస్టమర్లు వచ్చే రోజులు, టైమింగ్స్",
+  "hi": "जिन दिनों और समय पर ग्राहक आ सकते हैं",
+  "kn": "ಗ್ರಾಹಕರು ಬರಬಹುದಾದ ದಿನಗಳು ಮತ್ತು ಸಮಯ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "tv6.d1.step.handover_rules": {
+  "en": "Choose who takes over",
+  "te": "ఎవరు తీసుకుంటారో ఎంచుకోండి",
+  "hi": "चुनें कि कौन संभालेगा",
+  "kn": "ಯಾರು ವಹಿಸಿಕೊಳ್ಳುತ್ತಾರೆ ಎಂದು ಆರಿಸಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "tv6.d1.desc.handover_rules": {
+  "en": "Who gets the call when a customer asks for a person",
+  "te": "కస్టమర్ ఒక మనిషితో మాట్లాడాలంటే కాల్ ఎవరికి వెళ్తుంది",
+  "hi": "जब ग्राहक किसी इंसान से बात करना चाहे तो कॉल किसे जाए",
+  "kn": "ಗ್ರಾಹಕರು ಒಬ್ಬ ವ್ಯಕ್ತಿಯೊಂದಿಗೆ ಮಾತನಾಡಲು ಕೇಳಿದಾಗ ಕರೆ ಯಾರಿಗೆ ಹೋಗುತ್ತದೆ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
  "tv6.d1.about.more": {
   "en": "Your assistant starts answering calls when you switch it on in the last step.",
   "te": "చివరి స్టెప్‌లో మీరు ఆన్ చేశాక, మీ అసిస్టెంట్ కాల్స్ ఎత్తి మాట్లాడటం మొదలుపెడుతుంది.",
