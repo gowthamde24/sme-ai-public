@@ -87,6 +87,21 @@ def last_outcomes(tenant_id: uuid.UUID, mine: list[dict[str, Any]], limit: int =
     return out
 
 
+def members_out(rows: list[dict[str, Any]]) -> dict[str, Any]:
+    """The members of the AI team with what each did today, as the database counted it: closed words and numbers (a screen words them). `next_run_at` is `null`: no per-member schedule exists to read."""
+    out = []
+    for r in rows:
+        did = r.get("did_today") or {}
+        out.append({
+            "id": r["id"], "name": r["name"], "role_code": r["role_code"], "status": r["status"], "is_default": bool(r.get("is_default")), "languages": list(r.get("languages") or []),
+            "did_today": {"calls": int(did.get("calls") or 0), "answered": int(did.get("answered") or 0), "interested": int(did.get("interested") or 0), "minutes": int(did.get("minutes") or 0)},
+            "last_outcomes": [{"at": o["at"], "direction": o.get("direction"), "state": o.get("state"), "category": o.get("category"), "outcome": o.get("outcome"), "seconds": o.get("seconds"), "call_id": o.get("call_id")}
+                              for o in (r.get("last_outcomes") or [])][:3],
+            "next_run_at": None,
+        })
+    return {"members": out}
+
+
 def day_out(tenant_id: uuid.UUID, raw: dict[str, Any]) -> dict[str, Any]:
     marks = [m for m in raw.get("marks") or [] if m.get("helper") in HELPERS]
     lanes = []

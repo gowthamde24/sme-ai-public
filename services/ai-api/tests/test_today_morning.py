@@ -165,3 +165,35 @@ def test_shape_morning_never_invents_a_missing_number() -> None:
     out = morning.shape_morning({"date": "2026-12-09"}, shape_today(empty_today()), None, "Shop")
     assert out.numbers.calls_answered.today == 0 and out.coming_up == [] and out.team == [] and out.status.state == "setup"
     assert isinstance(NeedsYouItem, type)
+
+
+class FakeWallet:
+    def __init__(self, answer: Any) -> None:
+        self.answer = answer
+
+    def balance(self, token: str, tenant_id: uuid.UUID) -> Any:
+        if isinstance(self.answer, Exception):
+            raise self.answer
+        return self.answer
+
+
+def _with_wallet(answer: Any) -> Any:
+    ai_routes._cache.clear()  # noqa: SLF001
+    today = FakeTodayRepository()
+    today.today = {TENANT_A.id: empty_today()}
+    today.morning_raw = {TENANT_A.id: raw()}
+    client, _ = make_client(today=today, ai_team=FakeDay(raw_day()), pricing=FakeWallet(answer))
+    return client
+
+
+def test_credits_are_the_wallets_whole_rupees_rounded_down() -> None:
+    assert get(_with_wallet({"balance_paise": 12_345})).json()["credits"] == {"balance": 123}   # Rs 123.45 -> 123 credits
+    assert get(_with_wallet({"balance_paise": 99})).json()["credits"] == {"balance": 0}
+    assert get(_with_wallet({"balance_paise": 0})).json()["credits"] == {"balance": 0}
+
+
+def test_credits_are_null_when_billing_is_off_or_the_wallet_cannot_be_read() -> None:
+    assert get(world()[0]).json()["credits"] is None   # no billing v2 in this world
+    assert get(_with_wallet(RuntimeError("down"))).json()["credits"] is None
+    for odd in ({}, {"balance_paise": None}, {"balance_paise": "12"}, {"balance_paise": True}):
+        assert get(_with_wallet(odd)).json()["credits"] is None

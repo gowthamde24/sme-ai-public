@@ -51,6 +51,11 @@ class FakeRepo:
         self.calls += 1
         return dict(self.raw, date=on.isoformat())
 
+    members: list[dict[str, Any]] = []
+
+    def members_day(self, token: str, tenant_id: uuid.UUID) -> list[dict[str, Any]]:
+        return self.members
+
 
 @pytest.fixture(autouse=True)
 def _no_cache() -> None:
@@ -217,3 +222,23 @@ def test_every_lane_carries_what_it_did_its_last_outcomes_and_its_next_run() -> 
 def test_a_past_day_has_no_next_run() -> None:
     day = S.day_out(TENANT_A.id, raw_day(today=False, status=None))
     assert all(lane["next_run_at"] is None for lane in day["lanes"])
+
+
+def test_each_member_says_what_it_did_today() -> None:
+    client, repo = world()
+    repo.members = [
+        {"id": str(uuid.uuid4()), "name": "Vani", "role_code": "receptionist", "status": "on", "is_default": True, "languages": ["te", "en"],
+         "did_today": {"calls": 7, "answered": 5, "interested": 2, "minutes": 11},
+         "last_outcomes": [{"at": f"2026-12-09T1{i}:00:00+05:30", "direction": "inbound", "state": "completed", "category": "interested", "outcome": "positive", "seconds": 60 + i, "call_id": str(uuid.uuid4())} for i in range(5)]},
+        {"id": str(uuid.uuid4()), "name": "Ravi", "role_code": "follow_up", "status": "paused", "is_default": False, "languages": None, "did_today": None, "last_outcomes": None},
+    ]
+    r = client.get(BASE + "/members", headers=auth("a_owner"))
+    assert r.status_code == 200, r.text
+    members = r.json()["members"]
+    assert [m["name"] for m in members] == ["Vani", "Ravi"]
+    assert members[0]["did_today"] == {"calls": 7, "answered": 5, "interested": 2, "minutes": 11} and len(members[0]["last_outcomes"]) == 3 and members[0]["next_run_at"] is None
+    assert set(members[0]["last_outcomes"][0]) == {"at", "direction", "state", "category", "outcome", "seconds", "call_id"}
+    assert members[1]["did_today"] == {"calls": 0, "answered": 0, "interested": 0, "minutes": 0} and members[1]["last_outcomes"] == [] and members[1]["languages"] == []
+    assert client.get(BASE + "/members", headers=auth("a_sales")).status_code == 200
+    assert client.get(BASE + "/members", headers=auth("a_viewer")).status_code == 403
+    assert client.get(BASE + "/members").status_code == 401

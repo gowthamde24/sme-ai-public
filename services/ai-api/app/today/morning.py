@@ -158,7 +158,7 @@ def team_of(lanes: list[dict[str, Any]] | None) -> list[TeamLine]:
     return out
 
 
-def shape_morning(raw: Any, today: TodayOut, lanes: list[dict[str, Any]] | None, business_name: str) -> MorningOut:
+def shape_morning(raw: Any, today: TodayOut, lanes: list[dict[str, Any]] | None, business_name: str, credits: int | None = None) -> MorningOut:
     if not isinstance(raw, dict):
         raise ValueError("morning")
     facts: dict[str, Any] = raw["facts"] if isinstance(raw.get("facts"), dict) else {}
@@ -176,5 +176,5 @@ def shape_morning(raw: Any, today: TodayOut, lanes: list[dict[str, Any]] | None,
         team=team_of(lanes),
         heads_up=heads_up_of(today.needs_you, facts),
         get_started=get_started_of(facts),
-        credits=None,
+        credits=Credits(balance=credits) if credits is not None else None,
     )

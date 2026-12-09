@@ -80,6 +80,19 @@ School workspaces get `lead_catcher`, `caller`, `followups`, `admissions`, `fee_
 - **`cost_today`:** what the day cost. Call minutes and messages are counted; `paise` uses the plan's prices (`null` when the plan has no price for it); `ai_percent` is the share of the day's AI allowance. It is null for a past date beyond the usage kept. Owner and Admin only (`null` for Sales and Viewer).
 - **`day`:** the business's opening hours for that weekday when set (Settings → Business hours), else 9:00–20:00. Marks outside the hours still come, so the web widens the axis.
 
+## 1b. GET /ai-team/members (9 Dec 2026, migration 20261231997900, pgTAP 358)
+What each AI team MEMBER (the employees with a name and a role, `public.ai_employees`) did today: Owner, Admin, Sales. Registered before `/ai-team/{helper}`.
+```json
+{ "members": [ { "id": "uuid", "name": "Vani", "role_code": "receptionist" | "sales" | "follow_up" | "collections" | "support" | "appointments" | "custom",
+                 "status": "draft" | "on" | "paused", "is_default": true, "languages": ["te", "en"],
+                 "did_today": { "calls": 7, "answered": 5, "interested": 2, "minutes": 11 },
+                 "last_outcomes": [ { "at": "ISO", "direction": "inbound" | "outbound", "state": "completed" | "no_answer" | "busy" | "voicemail" | "failed", "category": "interested" | … | null, "outcome": "positive" | … | null, "seconds": 61 | null, "call_id": "uuid" } ],
+                 "next_run_at": null } ] }
+```
+- Archived members are not listed. A call that names no member belongs to the workspace's DEFAULT member. `did_today` counts the India day's calls (`answered` = the assistant answered; `interested` = category interested, visit_booked or order_likely; `minutes` = rounded up). `last_outcomes`: the member's last three finished calls, newest first. Closed words only: the screen words them in its own language. No phone number, e-mail, transcript or summary is returned.
+- `next_run_at` is always `null`: no per-member schedule exists to read (the team-wide due time is `next_run_at` of a lane in `/ai-team/day`).
+- A member's limits and settings are not here: read the assistant and call settings routes.
+
 ## 2. GET /ai-team/{helper}
 The side panel. Owner, Admin, Sales; `404` for a helper that is not active here.
 ```json

@@ -100,9 +100,21 @@ def get_today_morning(ctx: AnyMember, runtime: RuntimeDep) -> morning.MorningOut
     today = service.shape_today(repo.today_summary(ctx.principal.token, ctx.tenant.id))
     lanes = _team_lanes(runtime, ctx)
     try:
-        return morning.shape_morning(raw, today, lanes, ctx.tenant.name)
+        return morning.shape_morning(raw, today, lanes, ctx.tenant.name, _credits(runtime, ctx))
     except (KeyError, TypeError, ValueError, AttributeError):
         raise ApiError(502, "bad_gateway", "Today answer could not be read.") from None
+
+
+def _credits(runtime: Runtime, ctx: TenantContext) -> int | None:
+    """The wallet's balance in whole credits (1 credit = Rs 1, the owner's decision of 9 Dec 2026): the wallet's paise divided by 100, rounded DOWN. None when billing v2 is off or the read fails: the page never fails for it."""
+    pricing = getattr(runtime, "pricing", None)
+    if pricing is None:
+        return None
+    try:
+        paise = pricing.balance(ctx.principal.token, ctx.tenant.id).get("balance_paise")
+        return max(0, int(paise) // 100) if isinstance(paise, int) and not isinstance(paise, bool) else None
+    except Exception:  # noqa: BLE001 - a wallet read never fails the morning page
+        return None
 
 
 def _team_lanes(runtime: Runtime, ctx: TenantContext) -> list[dict[str, Any]] | None:
