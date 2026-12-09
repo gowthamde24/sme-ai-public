@@ -56,6 +56,9 @@ PORTALS: list[dict[str, Any]] = [
 ]
 
 
+PORTAL_NAMES_AS_IS = {"JustDial", "99acres", "MagicBricks", "Sulekha", "TradeIndia"}   # a portal's own name is not translated (tests/test_setup_words.py)
+
+
 def setup_id(tenant_id: uuid.UUID, kind: str) -> uuid.UUID:
     return uuid.uuid5(_NS, f"{tenant_id}:{kind}")
 
