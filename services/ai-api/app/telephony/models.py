@@ -106,11 +106,22 @@ class CorrectionIn(BaseModel):
     note: Annotated[str, StringConstraints(strip_whitespace=True, max_length=300)] | None = None
 
 
+class AnswerLabelledOut(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    key: str
+    text: str
+    type: Literal["choice", "number", "yesno", "text"]
+    value: str | int | float | bool
+    unit: str | None = None
+
+
 class CallDetailOut(CallOut):
     correction: CorrectionOut | None = None
     summary: str | None = None
     captured: dict[str, str] | None = None
     answers: dict[str, str | int | float | bool] | None = None   # the checked answers to the job's own questions, by question key (a word of the owner's list, a number, yes/no or a short phrase); null when the job asked none
+    answers_labelled: list[AnswerLabelledOut] | None = None   # the same answers with the question words, type and unit as they were when the call ran (the owner may edit the questions later); null when the job asked none
     transcript: list[TurnOut] | None = None   # Owner and Admin only; Sales get null
     call_back: CallBackOut | None = None   # Owner, Admin, Sales; null when no number was kept (a call that raised no to-do, a hidden number, done, or older than 14 days)
     end_reason: str | None = None

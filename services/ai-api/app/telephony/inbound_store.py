@@ -210,9 +210,9 @@ class CallRow:
     def record_follow_up(self, call_id: uuid.UUID, why: str) -> bool:
         return self._store.record_follow_up(self._tenant, call_id, why)
 
-    def set_qualification(self, call_id: uuid.UUID, answers: dict[str, Any], qualification: str | None) -> None:
-        """The checked answers to the job's questions and the rule's result, written while the call is still on (migration 20261231997921)."""
-        self._store._call("phone_call_qualify", {"p_tenant_id": str(self._tenant), "p_call_id": str(call_id), "p_answers": answers or None, "p_qualification": qualification})
+    def set_qualification(self, call_id: uuid.UUID, answers: dict[str, Any], qualification: str | None, labelled: list[dict[str, Any]] | None = None) -> None:
+        """The checked answers to the job's questions, the rule's result and the snapshot of the question words as they were on this call, written while the call is still on (migration 20261231997921)."""
+        self._store._call("phone_call_qualify", {"p_tenant_id": str(self._tenant), "p_call_id": str(call_id), "p_answers": answers or None, "p_qualification": qualification, "p_labelled": labelled or None})
 
     def finish(self, call_id: uuid.UUID, outcome: CallOutcome, duration_s: float) -> None:
         self._store._call("phone_call_finish", {

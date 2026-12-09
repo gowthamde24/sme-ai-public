@@ -37,7 +37,7 @@ Words are compared without case or extra spaces; a number equals a number by val
 ## 3. On the call
 * `QUALIFICATION` on and the job has questions: the questions are added to the assistant's instructions as questions to ask, one at a time and in a natural way, never as a script to read out, never to promise or refuse anything because of an answer, dropped if the customer does not want to answer. A goal call and a Lead Desk task call keep their own questions; a call of any other job is unchanged. **No new way to call, no new consent or outbound path.**
 * After the call the same summary step that reads every call also reads the answers. Every answer is **checked by code** and dropped when it does not hold: the type fits (a choice is one of the owner's own words, a number is inside its limits), and the customer's quoted words really are in a customer line of the transcript (the line is found by code). Nothing is repaired or guessed.
-* The call row keeps `answers` (`{key: value}`, plain values) and `qualification`. They are written, by the phone server's own account only (a member cannot set them through the database door), while the call is still on, so the finished row and its webhook already have them; a finished call never changes.
+* The call row keeps `answers` (`{key: value}`, plain values), `answers_labelled` and `qualification`. `answers_labelled` is a **snapshot made when the call ran**: `[{key, text, type, value, unit?}]` in the owner's question order, the question's words, type and unit joined with each checked answer. The owner may edit the job's questions later; a call page must read the question words from this snapshot, never from the job's current questions. Only answered questions appear; null when the job asked none. They are written, by the phone server's own account only (a member cannot set them through the database door), while the call is still on, so the finished row and its webhook already have them; a finished call never changes.
 
 ## 4. The result (qualified, rejected or unclear)
 Decided by `app/qualification/evaluate.py`, three-valued: each condition is true, false or UNKNOWN (the answer is missing).
@@ -48,7 +48,7 @@ Words on the wire are lowercase: `qualified`, `rejected`, `unclear`. The result 
 ## 5. Where it shows (all additive; every field may be null)
 | Where | Field |
 |---|---|
-| `GET /calls`, `GET /calls/{id}` | `qualification` on each call; `answers` on the call page (Owner, Admin, Sales) |
+| `GET /calls`, `GET /calls/{id}` | `qualification` on each call; `answers` and `answers_labelled` on the call page (Owner, Admin, Sales) |
 | customer timeline (`customer_timeline`) | the call line's `detail.qualification`; the outcome line's `detail.qualification` |
 | `GET /outcomes`, `GET /customers/{lead}/outcomes` | `qualification` (set on an outcome that came from a call the assistant placed) |
 | webhook `call.completed` | `call.answers`, `call.qualification` (with `captured`; the transcript stays opt-in) |
@@ -59,7 +59,7 @@ Words on the wire are lowercase: `qualified`, `rejected`, `unclear`. The result 
 
 ## 6. Limits worth knowing
 * An answer is only as good as the words the customer said: the code checks the type and that the quote is in the customer's own lines, but it cannot check that the model read the quote correctly. The owner can read the transcript (Owner, Admin) and correct an outcome as before.
-* `answers` are personal data like `captured`: erased with the workspace and with the person; kept out of the audit log; the call-text retention (transcript only) leaves them.
+* `answers` and `answers_labelled` are personal data like `captured`: erased with the workspace and with the person; kept out of the audit log; the call-text retention (transcript only) leaves them.
 * No model, no price, no consent is involved in the result. The owner's own words in a question are not instructions for anything but the question.
 
 ## 7. Speed to lead: the choices

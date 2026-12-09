@@ -20,6 +20,7 @@ from app.telephony import outcome as oc
 from app.telephony.call_session import CallPlan
 from tests import test_jobs_s2_detail as jd
 from tests import test_ph_call as tph
+from tests.fakes import TENANT_A, auth
 from tests.test_dv_browser_voice import arun, until
 
 TODAY = "2026-12-09"
@@ -163,7 +164,10 @@ def test_a_conversation_gets_its_answers_and_the_rules_result() -> None:
     result = run_model({"summary": "Wants a 3 BHK.", "outcome": "positive", "category": "interested", "answers": GOOD})
     assert result.answers == {"bhk": "3 BHK", "budget": 55, "area": "Gachibowli", "soon": True}
     assert result.qualification == "qualified" and result.category == "interested", "the result is beside the category, never instead of it"
-    assert calls.to_store(result) == ({"bhk": "3 BHK", "budget": 55, "area": "Gachibowli", "soon": True}, "qualified")
+    answers, qualification, snapshot = calls.to_store(q.parse(DOC), result)
+    assert (answers, qualification) == ({"bhk": "3 BHK", "budget": 55, "area": "Gachibowli", "soon": True}, "qualified")
+    assert snapshot == [{"key": "bhk", "text": BHK["text"], "type": "choice", "value": "3 BHK"}, {"key": "budget", "text": BUDGET["text"], "type": "number", "value": 55, "unit": "lakh"},
+                        {"key": "area", "text": AREA["text"], "type": "text", "value": "Gachibowli"}, {"key": "soon", "text": SOON["text"], "type": "yesno", "value": True}], "the words of each question as they were on this call"
 
 
 def test_the_model_cannot_decide_the_result() -> None:
@@ -282,12 +286,12 @@ def test_speed_to_lead_offers_0_1_5_and_10_minutes_and_older_values_keep_working
 class _Store(tph.FakeCallStore):
     def __init__(self) -> None:
         super().__init__()
-        self.qualified: list[tuple[Any, dict[str, Any], str | None]] = []
+        self.qualified: list[tuple[Any, dict[str, Any], str | None, list[dict[str, Any]]]] = []
         self.order: list[str] = []
 
-    def set_qualification(self, call_id: Any, answers: dict[str, Any], qualification: str | None) -> None:
+    def set_qualification(self, call_id: Any, answers: dict[str, Any], qualification: str | None, labelled: list[dict[str, Any]] | None = None) -> None:
         self.order.append("qualify")
-        self.qualified.append((call_id, answers, qualification))
+        self.qualified.append((call_id, answers, qualification, labelled or []))
 
     def finish(self, call_id: Any, outcome: Any, duration_s: float) -> None:
         self.order.append("finish")
@@ -310,7 +314,7 @@ async def test_a_call_writes_its_answers_and_result_before_it_finishes_and_the_c
     out = await call.result()
     assert out.category == "interested" and out.outcome == "positive"
     assert out.answers == {"bhk": "3 BHK", "budget": 55} and out.qualification == "qualified", "the rule needs the size and the budget only: the area and the visit are asked but not part of it"
-    assert store.qualified == [(tph.CALL, {"bhk": "3 BHK", "budget": 55}, "qualified")] and store.order == ["qualify", "finish"], "written while the call is still on, so the finished row has them"
+    assert store.qualified == [(tph.CALL, {"bhk": "3 BHK", "budget": 55}, "qualified", [{"key": "bhk", "text": BHK["text"], "type": "choice", "value": "3 BHK"}, {"key": "budget", "text": BUDGET["text"], "type": "number", "value": 55, "unit": "lakh"}])] and store.order == ["qualify", "finish"], "written while the call is still on, so the finished row has them"
 
 
 @arun
@@ -323,3 +327,26 @@ async def test_a_job_without_questions_changes_nothing_in_a_call() -> None:
     await call.sim.hang_up()
     out = await call.result()
     assert out.answers == {} and out.qualification is None and store.qualified == [] and store.order == ["finish"]
+
+
+def test_the_snapshot_keeps_the_words_of_the_call_whatever_the_owner_edits_later() -> None:
+    result = run_model({"summary": "x", "answers": GOOD})
+    _, _, snapshot = calls.to_store(q.parse(DOC), result)
+    edited = q.parse({"questions": [{**BHK, "text": "How many bedrooms?"}, {**BUDGET, "unit": "crore"}]})   # the owner rewrites the questions after the call
+    assert snapshot[0]["text"] == BHK["text"] and snapshot[1]["unit"] == "lakh", "the snapshot is a copy: nothing re-reads the job"
+    assert [r["text"] for r in calls.labelled(edited, result.answers)] == ["How many bedrooms?", BUDGET["text"]], "a new call would carry the new words"
+    assert calls.labelled(q.parse({"questions": [AREA]}), {"bhk": "3 BHK"}) == [], "an answer to a question the job does not hold is left out"
+
+
+def test_the_call_page_carries_the_snapshot_beside_the_answers() -> None:
+    from tests import test_ph_calls_api as ca
+
+    snapshot: list[dict[str, Any]] = [{"key": "bhk", "text": BHK["text"], "type": "choice", "value": "3 BHK"}, {"key": "budget", "text": BUDGET["text"], "type": "number", "value": 55, "unit": "lakh"}]
+    repo = ca.FakeCallsRepo()
+    repo.rows[ca.DONE_ID] = {**repo.rows[ca.DONE_ID], "answers": {"bhk": "3 BHK", "budget": 55}, "answers_labelled": snapshot, "qualification": "qualified"}
+    client = ca.client(repo)
+    body = client.get(f"/v1/tenants/{TENANT_A.id}/calls/{ca.DONE_ID}", headers=auth("a_owner")).json()
+    assert body["answers"] == {"bhk": "3 BHK", "budget": 55} and body["qualification"] == "qualified"
+    assert body["answers_labelled"] == [{**snapshot[0], "unit": None}, snapshot[1]]
+    plain = client.get(f"/v1/tenants/{TENANT_A.id}/calls/{ca.LIVE_ID}", headers=auth("a_owner")).json()
+    assert plain["answers_labelled"] is None and plain["answers"] is None

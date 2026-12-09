@@ -87,9 +87,15 @@ select is(pg_temp.sc('a_sales', format($q$select public.phone_call_qualify(%L, %
 select is(pg_temp.sc('a_owner', format($q$select public.phone_call_qualify(%L, %L, '{"bhk": "3 BHK"}'::jsonb, 'qualified')::text$q$, tests.tid('a'), (select id from t_call))), 'ERR:42501', 'D1b nor can the Owner');
 select is(pg_temp.sc('a_admin', format($q$select public.phone_call_qualify(%L, %L, null, 'qualified')::text$q$, tests.tid('a'), (select id from t_call))), 'ERR:42501', 'D1c nor an Admin');
 select is((select qualification from public.phone_calls where id = (select id::uuid from t_call)), null, 'D1d and nothing was written');
-select is(pg_temp.sc('x6', format($q$select public.phone_call_qualify(%L, %L, '{"bhk": "3 BHK"}'::jsonb, 'qualified')::text$q$, tests.tid('a'), (select id from t_call)))::text like 'ERR:%', false, 'D2 the phone server writes the answers and the result while the call is on');
+select is(pg_temp.sc('x6', format($q$select public.phone_call_qualify(%L, %L, '{"bhk": "3 BHK"}'::jsonb, 'qualified', %L::jsonb)::text$q$, tests.tid('a'), (select id from t_call),
+          '[{"key": "bhk", "text": "Which size of home?", "type": "choice", "value": "3 BHK"}]'))::text like 'ERR:%', false, 'D2 the phone server writes the answers, the result and the snapshot of the questions while the call is on');
 select is((select qualification from public.phone_calls where id = (select id::uuid from t_call)), 'qualified', 'D3 the result is on the call');
 select is((select answers from public.phone_calls where id = (select id::uuid from t_call)), '{"bhk": "3 BHK"}'::jsonb, 'D4 and the answers');
+select is((select answers_labelled -> 0 ->> 'text' from public.phone_calls where id = (select id::uuid from t_call)), 'Which size of home?', 'D4b and the question words as they were on this call');
+select pg_temp.sc('a_owner', format($q$select public.job_meta_set_qualification(%L, %L, '{"questions": [{"key": "bhk", "text": "How many bedrooms do you want?", "type": "text"}]}'::jsonb)::text$q$, tests.tid('a'), (select id from t_job)));
+select is((select answers_labelled -> 0 ->> 'text' from public.phone_calls where id = (select id::uuid from t_call)), 'Which size of home?', 'D4c the owner edits the job''s questions: the snapshot of the call does not move');
+select is(pg_temp.j(pg_temp.sc('a_owner', format($q$select public.phone_call_get(%L, %L)::text$q$, tests.tid('a'), (select id from t_call))), 'answers_labelled')::jsonb -> 0 ->> 'text', 'Which size of home?', 'D4d the call carries it');
+select is(pg_temp.sc('a_owner', format($q$select public.phone_call_qualify(%L, %L, null, null, '[]'::jsonb)::text$q$, tests.tid('a'), (select id from t_call))), 'ERR:42501', 'D4e only the phone server writes the snapshot');
 select pg_temp.sc('x6', format($q$select public.phone_call_qualify(%L, %L, '{"bhk": "2 BHK", "budget": 60}'::jsonb, 'rejected')::text$q$, tests.tid('a'), (select id from t_call)));
 select is((select qualification from public.phone_calls where id = (select id::uuid from t_call)), 'qualified', 'D5 written once: a second write keeps the first result');
 select is(pg_temp.sc('a_viewer', format($q$select public.phone_call_qualify(%L, %L, null, 'qualified')::text$q$, tests.tid('a'), (select id from t_call))), 'ERR:42501', 'D6 a Viewer cannot');
@@ -99,6 +105,10 @@ select is(pg_temp.sc('x6', format($q$select public.phone_call_qualify(%L, %L, nu
 select is(pg_temp.sc('x6', format($q$select public.phone_call_qualify(%L, %L, '{"Bad Key": 1}'::jsonb, null)::text$q$, tests.tid('a'), (select id from t_call))), 'ERR:22023', 'D9 an answer under a key that is not plain is refused');
 select is(pg_temp.sc('x6', format($q$select public.phone_call_qualify(%L, %L, '{"bhk": {"x": 1}}'::jsonb, null)::text$q$, tests.tid('a'), (select id from t_call))), 'ERR:22023', 'D10 an answer is a word, a number or yes/no');
 select is(pg_temp.sc('x6', format($q$select public.phone_call_qualify(%L, %L, '[1]'::jsonb, null)::text$q$, tests.tid('a'), (select id from t_call))), 'ERR:22023', 'D11 answers are an object');
+select is(pg_temp.sc('x6', format($q$select public.phone_call_qualify(%L, %L, null, null, '[{"key": "Bad", "text": "Which area?", "type": "text", "value": "x"}]'::jsonb)::text$q$, tests.tid('a'), (select id from t_call))), 'ERR:22023', 'D11b a snapshot with a key that is not plain is refused');
+select is(pg_temp.sc('x6', format($q$select public.phone_call_qualify(%L, %L, null, null, '[{"key": "area", "text": "Which area?", "type": "date", "value": "x"}]'::jsonb)::text$q$, tests.tid('a'), (select id from t_call))), 'ERR:22023', 'D11c ... nor a type outside the four');
+select is(pg_temp.sc('x6', format($q$select public.phone_call_qualify(%L, %L, null, null, '[{"key": "area", "text": "Which area?", "type": "text"}]'::jsonb)::text$q$, tests.tid('a'), (select id from t_call))), 'ERR:22023', 'D11d ... nor an entry with no value');
+select is(pg_temp.sc('x6', format($q$select public.phone_call_qualify(%L, %L, null, null, '{"a": 1}'::jsonb)::text$q$, tests.tid('a'), (select id from t_call))), 'ERR:22023', 'D11e ... nor an object instead of a list');
 select pg_temp.sc('a_owner', format($q$select public.phone_call_finish(%L, %L, 'completed', 'goodbye', 'positive', 'interested', null, '{"area": "Gachibowli"}'::jsonb, 'Wants a 3 BHK.', '[{"who":"assistant","text":"Hello"},{"who":"caller","text":"Yes"}]'::jsonb, 100)::text$q$, tests.tid('a'), (select id from t_call)));
 select is(pg_temp.sc('x6', format($q$select public.phone_call_qualify(%L, %L, null, 'unclear')::text$q$, tests.tid('a'), (select id from t_call))), 'ERR:SM961', 'D12 a finished call is not qualified or changed again (even by the phone server)');
 select is((select qualification from public.phone_calls where id = (select id::uuid from t_call)), 'qualified', 'D13 the finished call kept what was written while it was on');
@@ -126,7 +136,7 @@ select is((select (e -> 'detail' ->> 'qualification') from jsonb_array_elements(
             where e ->> 'kind' = 'call' and e -> 'target' ->> 'id' = (select id from t_call)), 'qualified', 'E13 the customer timeline''s call line carries the result');
 
 -- ============================================================================ F. erasure and the audit log
-select is((select count(*)::int from erasure.registry where table_name = 'phone_calls' and column_name = 'answers'), 2, 'F1 the answers are in the erasure registry (workspace and person)');
+select is((select count(*)::int from erasure.registry where table_name = 'phone_calls' and column_name in ('answers', 'answers_labelled')), 4, 'F1 the answers and their snapshot are in the erasure registry (workspace and person)');
 select is((select count(*)::int from public.audit_events where tenant_id = tests.tid('a') and entity_type = 'phone_call' and (coalesce(old_values, '{}'::jsonb) || coalesce(new_values, '{}'::jsonb))::text like '%3 BHK%'), 0, 'F2 the audit log holds no answer');
 select * from finish();
 rollback;

@@ -56,6 +56,21 @@ def apply_to_outcome(config: Config, result: Any) -> None:
     result.qualification = evaluate.result_for(config, result.answers)
 
 
-def to_store(result: Any) -> tuple[dict[str, Any], str | None]:
-    """What the call row keeps: the checked answers (plain values) and the result."""
-    return {k: v for k, v in (result.answers or {}).items() if not str(k).startswith("_")}, result.qualification
+def labelled(config: Config, answers: dict[str, Any]) -> list[dict[str, Any]]:
+    """A snapshot of the questions as they were when the call ran, joined with each validated answer: [{key, text, type, value, unit?}] in the owner's question order. The call page reads this, so it stays right after
+    the owner edits the job's questions. Only answered questions appear; a key that is no question of the job is left out."""
+    out: list[dict[str, Any]] = []
+    for question in config.questions:
+        if question.key not in answers:
+            continue
+        row: dict[str, Any] = {"key": question.key, "text": " ".join(question.text.split()), "type": question.type, "value": answers[question.key]}
+        if question.unit:
+            row["unit"] = question.unit
+        out.append(row)
+    return out
+
+
+def to_store(config: Config, result: Any) -> tuple[dict[str, Any], str | None, list[dict[str, Any]]]:
+    """What the call row keeps: the checked answers (plain values), the rule's result and the labelled snapshot of the questions."""
+    answers = {k: v for k, v in (result.answers or {}).items() if not str(k).startswith("_")}
+    return answers, result.qualification, labelled(config, answers)
