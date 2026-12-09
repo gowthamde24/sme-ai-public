@@ -729,11 +729,11 @@
   }
  },
  "price.faq.2.a": {
-  "en": "Early access is free, so there is nothing to run out of. With paid plans (from February 2027): extra minutes are ₹{minute} each, taken from your wallet. We warn you at 80% and again at 100% of your included minutes, and you can set a spending limit for each feature.",
-  "te": "ఎర్లీ యాక్సెస్ ఫ్రీ, కాబట్టి అయిపోయేది ఏమీ లేదు. పెయిడ్ ప్లాన్లతో (ఫిబ్రవరి 2027 నుంచి): ఎక్స్‌ట్రా నిమిషాలు ఒక్కోటి ₹{minute}, మీ వాలెట్ నుంచి. ప్లాన్‌లో ఉన్న నిమిషాల్లో 80% దగ్గర, మళ్ళీ 100% దగ్గర మేము మీకు చెప్తాం, ప్రతి ఫీచర్‌కి స్పెండింగ్ లిమిట్ కూడా పెట్టుకోవచ్చు.",
-  "hi": "अर्ली एक्सेस फ्री है, इसलिए खत्म होने जैसा कुछ नहीं। पेड प्लान में (फरवरी 2027 से) एक्स्ट्रा मिनट ₹{minute} का एक, वॉलेट से कटता है। शामिल मिनट के 80% और 100% पर हम बता देते हैं; हर फीचर पर खर्च की लिमिट भी लगाएँ।",
-  "kn": "ಅರ್ಲಿ ಆಕ್ಸೆಸ್ ಫ್ರೀ, ಹಾಗಾಗಿ ಮುಗಿಯುವ ಮಾತೇ ಇಲ್ಲ. ಪೇಡ್ ಪ್ಲಾನ್‌ಗಳೊಂದಿಗೆ (2027 ಫೆಬ್ರವರಿಯಿಂದ): ಎಕ್ಸ್‌ಟ್ರಾ ನಿಮಿಷಕ್ಕೆ ₹{minute}, ನಿಮ್ಮ ವಾಲೆಟ್‌ನಿಂದ ಕಟ್ ಆಗುತ್ತದೆ. ಸೇರಿರುವ ನಿಮಿಷಗಳ 80% ಮತ್ತು 100% ತಲುಪಿದಾಗ ನಾವು ಎಚ್ಚರಿಕೆ ಕೊಡುತ್ತೇವೆ, ಪ್ರತಿ ಫೀಚರ್‌ಗೂ ಖರ್ಚಿನ ಲಿಮಿಟ್ ಇಡಬಹುದು.",
-  "ta": "Early access இலவசம், அதனால் தீர்ந்துபோக எதுவும் இல்லை. Paid plans-இல் (2027 பிப்ரவரி முதல்): கூடுதல் minutes ஒவ்வொன்றும் ₹{minute}, உங்கள் wallet-இல் இருந்து எடுக்கப்படும். சேர்க்கப்பட்ட minutes-இல் 80%, 100% ஆகும்போது நாங்கள் எச்சரிப்போம், ஒவ்வொரு feature-க்கும் spending limit வைக்கலாம்.",
+  "en": "Early access is free, so there is nothing to run out of. With paid plans (from February 2027): extra minutes are {minute} credits each, taken from your wallet. We warn you at 80% and again at 100% of your included minutes, and you can set a spending limit for each feature.",
+  "te": "ఎర్లీ యాక్సెస్ ఫ్రీ, కాబట్టి అయిపోయేది ఏమీ లేదు. పెయిడ్ ప్లాన్లతో (ఫిబ్రవరి 2027 నుంచి): ఎక్స్‌ట్రా నిమిషాలు ఒక్కోటి {minute} క్రెడిట్స్, మీ వాలెట్ నుంచి. ప్లాన్‌లో ఉన్న నిమిషాల్లో 80% దగ్గర, మళ్ళీ 100% దగ్గర మేము మీకు చెప్తాం, ప్రతి ఫీచర్‌కి స్పెండింగ్ లిమిట్ కూడా పెట్టుకోవచ్చు.",
+  "hi": "अर्ली एक्सेस फ्री है, इसलिए खत्म होने जैसा कुछ नहीं। पेड प्लान में (फरवरी 2027 से) एक्स्ट्रा मिनट {minute} क्रेडिट का एक, वॉलेट से कटता है। शामिल मिनट के 80% और 100% पर हम बता देते हैं; हर फीचर पर खर्च की लिमिट भी लगाएँ।",
+  "kn": "ಅರ್ಲಿ ಆಕ್ಸೆಸ್ ಫ್ರೀ, ಹಾಗಾಗಿ ಮುಗಿಯುವ ಮಾತೇ ಇಲ್ಲ. ಪೇಡ್ ಪ್ಲಾನ್‌ಗಳೊಂದಿಗೆ (2027 ಫೆಬ್ರವರಿಯಿಂದ): ಎಕ್ಸ್‌ಟ್ರಾ ನಿಮಿಷಕ್ಕೆ {minute} ಕ್ರೆಡಿಟ್, ನಿಮ್ಮ ವಾಲೆಟ್‌ನಿಂದ ಕಟ್ ಆಗುತ್ತದೆ. ಸೇರಿರುವ ನಿಮಿಷಗಳ 80% ಮತ್ತು 100% ತಲುಪಿದಾಗ ನಾವು ಎಚ್ಚರಿಕೆ ಕೊಡುತ್ತೇವೆ, ಪ್ರತಿ ಫೀಚರ್‌ಗೂ ಖರ್ಚಿನ ಲಿಮಿಟ್ ಇಡಬಹುದು.",
+  "ta": "Early access இலவசம், அதனால் தீர்ந்துபோக எதுவும் இல்லை. Paid plans-இல் (2027 பிப்ரவரி முதல்): கூடுதல் minutes ஒவ்வொன்றும் {minute} credits, உங்கள் wallet-இல் இருந்து எடுக்கப்படும். சேர்க்கப்பட்ட minutes-இல் 80%, 100% ஆகும்போது நாங்கள் எச்சரிப்போம், ஒவ்வொரு feature-க்கும் spending limit வைக்கலாம்.",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
@@ -9443,11 +9443,11 @@
   }
  },
  "pp.perminute": {
-  "en": "Calls: ₹{minute} a minute",
-  "te": "కాల్స్: నిమిషానికి ₹{minute}",
-  "hi": "कॉल: हर मिनट ₹{minute}",
-  "kn": "ಕಾಲ್‌ಗಳು: ನಿಮಿಷಕ್ಕೆ ₹{minute}",
-  "ta": "Calls: நிமிடத்துக்கு ₹{minute}",
+  "en": "Calls: {minute} credits a minute",
+  "te": "కాల్స్: నిమిషానికి {minute} క్రెడిట్స్",
+  "hi": "कॉल: हर मिनट {minute} क्रेडिट",
+  "kn": "ಕಾಲ್‌ಗಳು: ನಿಮಿಷಕ್ಕೆ {minute} ಕ್ರೆಡಿಟ್",
+  "ta": "Calls: நிமிடத்துக்கு {minute} credits",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
@@ -9469,11 +9469,11 @@
   }
  },
  "pp.extra": {
-  "en": "Extra minutes: ₹{minute} each",
-  "te": "ఎక్స్‌ట్రా నిమిషాలు: ఒక్కోటి ₹{minute}",
-  "hi": "एक्स्ट्रा मिनट: हर मिनट ₹{minute}",
-  "kn": "ಎಕ್ಸ್‌ಟ್ರಾ ನಿಮಿಷಗಳು: ನಿಮಿಷಕ್ಕೆ ₹{minute}",
-  "ta": "கூடுதல் minutes: ஒவ்வொன்றும் ₹{minute}",
+  "en": "Extra minutes: {minute} credits each",
+  "te": "ఎక్స్‌ట్రా నిమిషాలు: ఒక్కోటి {minute} క్రెడిట్స్",
+  "hi": "एक्स्ट्रा मिनट: हर मिनट {minute} क्रेडिट",
+  "kn": "ಎಕ್ಸ್‌ಟ್ರಾ ನಿಮಿಷಗಳು: ನಿಮಿಷಕ್ಕೆ {minute} ಕ್ರೆಡಿಟ್",
+  "ta": "கூடுதல் minutes: ஒவ்வொன்றும் {minute} credits",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
@@ -9482,11 +9482,11 @@
   }
  },
  "pp.find.payg": {
-  "en": "Find customers: {free} searches free a month, then ₹{p} each",
-  "te": "కస్టమర్లని వెతకడం: నెలకి {free} సెర్చ్‌లు ఫ్రీ, తర్వాత ఒక్కోటి ₹{p}",
-  "hi": "कस्टमर ढूँढें: महीने में {free} सर्च फ्री, उसके बाद हर सर्च ₹{p}",
-  "kn": "ಕಸ್ಟಮರ್‌ಗಳನ್ನು ಹುಡುಕಿ: ತಿಂಗಳಿಗೆ {free} ಸರ್ಚ್ ಫ್ರೀ, ನಂತರ ಒಂದಕ್ಕೆ ₹{p}",
-  "ta": "Find customers: மாதம் {free} searches இலவசம், பிறகு ஒவ்வொன்றும் ₹{p}",
+  "en": "Find customers: {free} searches free a month, then {p} credits each",
+  "te": "కస్టమర్లని వెతకడం: నెలకి {free} సెర్చ్‌లు ఫ్రీ, తర్వాత ఒక్కోటి {p} క్రెడిట్స్",
+  "hi": "कस्टमर ढूँढें: महीने में {free} सर्च फ्री, उसके बाद हर सर्च {p} क्रेडिट",
+  "kn": "ಕಸ್ಟಮರ್‌ಗಳನ್ನು ಹುಡುಕಿ: ತಿಂಗಳಿಗೆ {free} ಸರ್ಚ್ ಫ್ರೀ, ನಂತರ ಒಂದಕ್ಕೆ {p} ಕ್ರೆಡಿಟ್",
+  "ta": "Find customers: மாதம் {free} searches இலவசம், பிறகு ஒவ்வொன்றும் {p} credits",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
@@ -9495,11 +9495,11 @@
   }
  },
  "pp.find.n": {
-  "en": "Find customers: {n} searches a month, then ₹{p} each",
-  "te": "కస్టమర్లని వెతకడం: నెలకి {n} సెర్చ్‌లు, తర్వాత ఒక్కోటి ₹{p}",
-  "hi": "कस्टमर ढूँढें: महीने में {n} सर्च, उसके बाद हर सर्च ₹{p}",
-  "kn": "ಕಸ್ಟಮರ್‌ಗಳನ್ನು ಹುಡುಕಿ: ತಿಂಗಳಿಗೆ {n} ಸರ್ಚ್, ನಂತರ ಒಂದಕ್ಕೆ ₹{p}",
-  "ta": "Find customers: மாதம் {n} searches, பிறகு ஒவ்வொன்றும் ₹{p}",
+  "en": "Find customers: {n} searches a month, then {p} credits each",
+  "te": "కస్టమర్లని వెతకడం: నెలకి {n} సెర్చ్‌లు, తర్వాత ఒక్కోటి {p} క్రెడిట్స్",
+  "hi": "कस्टमर ढूँढें: महीने में {n} सर्च, उसके बाद हर सर्च {p} क्रेडिट",
+  "kn": "ಕಸ್ಟಮರ್‌ಗಳನ್ನು ಹುಡುಕಿ: ತಿಂಗಳಿಗೆ {n} ಸರ್ಚ್, ನಂತರ ಒಂದಕ್ಕೆ {p} ಕ್ರೆಡಿಟ್",
+  "ta": "Find customers: மாதம் {n} searches, பிறகு ஒவ்வொன்றும் {p} credits",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
@@ -9560,11 +9560,11 @@
   }
  },
  "pp.sh.2": {
-  "en": "1 phone number included. More numbers: ₹{number} a month each",
-  "te": "1 ఫోన్ నంబర్ ఉంటుంది. ఇంకా నంబర్లు కావాలంటే: ఒక్కోటి నెలకి ₹{number}",
-  "hi": "1 फ़ोन नंबर शामिल। और नंबर: हर नंबर ₹{number} महीना",
-  "kn": "1 ಫೋನ್ ನಂಬರ್ ಸೇರಿದೆ. ಹೆಚ್ಚುವರಿ ನಂಬರ್‌ಗಳು: ತಿಂಗಳಿಗೆ ಒಂದಕ್ಕೆ ₹{number}",
-  "ta": "1 phone number சேர்க்கப்பட்டுள்ளது. கூடுதல் numbers: ஒவ்வொன்றும் மாதம் ₹{number}",
+  "en": "1 phone number included. More numbers: {number} credits a month each",
+  "te": "1 ఫోన్ నంబర్ ఉంటుంది. ఇంకా నంబర్లు కావాలంటే: ఒక్కోటి నెలకి {number} క్రెడిట్స్",
+  "hi": "1 फ़ोन नंबर शामिल। और नंबर: हर नंबर {number} क्रेडिट महीना",
+  "kn": "1 ಫೋನ್ ನಂಬರ್ ಸೇರಿದೆ. ಹೆಚ್ಚುವರಿ ನಂಬರ್‌ಗಳು: ತಿಂಗಳಿಗೆ ಒಂದಕ್ಕೆ {number} ಕ್ರೆಡಿಟ್",
+  "ta": "1 phone number சேர்க்கப்பட்டுள்ளது. கூடுதல் numbers: ஒவ்வொன்றும் மாதம் {number} credits",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
@@ -9625,11 +9625,11 @@
   }
  },
  "pp.sh.9": {
-  "en": "Start with a free credit: ₹{trial_email} with your e-mail, ₹{trial_phone} once you verify your phone",
-  "te": "ఫ్రీ క్రెడిట్‌తో మొదలుపెట్టండి: ఈమెయిల్‌తో ₹{trial_email}, ఫోన్ వెరిఫై చేస్తే ₹{trial_phone}",
-  "hi": "फ्री क्रेडिट के साथ शुरू कीजिए: ई-मेल से ₹{trial_email}, फ़ोन वेरिफ़ाई करने पर ₹{trial_phone}",
-  "kn": "ಫ್ರೀ ಕ್ರೆಡಿಟ್ ಜೊತೆ ಶುರು ಮಾಡಿ: ಇ-ಮೇಲ್‌ನಿಂದ ₹{trial_email}, ಫೋನ್ ವೆರಿಫೈ ಮಾಡಿದರೆ ₹{trial_phone}",
-  "ta": "இலவச credit-உடன் ஆரம்பிக்கலாம்: e-mail-க்கு ₹{trial_email}, phone verify செய்தால் ₹{trial_phone}",
+  "en": "Start with a free credit: {trial_email} credits with your e-mail, {trial_phone} credits once you verify your phone",
+  "te": "ఫ్రీ క్రెడిట్‌తో మొదలుపెట్టండి: ఈమెయిల్‌తో {trial_email} క్రెడిట్స్, ఫోన్ వెరిఫై చేస్తే {trial_phone} క్రెడిట్స్",
+  "hi": "फ्री क्रेडिट के साथ शुरू कीजिए: ई-मेल से {trial_email} क्रेडिट, फ़ोन वेरिफ़ाई करने पर {trial_phone} क्रेडिट",
+  "kn": "ಫ್ರೀ ಕ್ರೆಡಿಟ್ ಜೊತೆ ಶುರು ಮಾಡಿ: ಇ-ಮೇಲ್‌ನಿಂದ {trial_email} ಕ್ರೆಡಿಟ್, ಫೋನ್ ವೆರಿಫೈ ಮಾಡಿದರೆ {trial_phone} ಕ್ರೆಡಿಟ್",
+  "ta": "இலவச credit-உடன் ஆரம்பிக்கலாம்: e-mail-க்கு {trial_email} credits, phone verify செய்தால் {trial_phone} credits",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
@@ -9703,11 +9703,11 @@
   }
  },
  "price.faq.5.a": {
-  "en": "Early access is free. With paid plans (from February 2027), a free credit is added to your wallet when you join: ₹{trial_email} with your e-mail, ₹{trial_phone} once you verify your phone. You can try your assistant before you pay anything.",
-  "te": "ఎర్లీ యాక్సెస్ ఫ్రీ. పెయిడ్ ప్లాన్లతో (ఫిబ్రవరి 2027 నుంచి), మీరు జాయిన్ అయినప్పుడు వాలెట్‌లో ఫ్రీ క్రెడిట్ వేస్తాం: ఈమెయిల్‌తో ₹{trial_email}, ఫోన్ వెరిఫై చేస్తే ₹{trial_phone}. ఏమీ పే చేయకముందే మీ అసిస్టెంట్‌ని ట్రై చేయవచ్చు.",
-  "hi": "अर्ली एक्सेस फ्री है। पेड प्लान के साथ (फरवरी 2027 से), जुड़ते ही आपके वॉलेट में फ्री क्रेडिट जुड़ता है: ई-मेल से ₹{trial_email}, फ़ोन वेरिफ़ाई करने पर ₹{trial_phone}। कुछ भी पेमेंट करने से पहले आप अपना असिस्टेंट आज़मा सकते हैं।",
-  "kn": "ಅರ್ಲಿ ಆಕ್ಸೆಸ್ ಫ್ರೀ. ಪೇಡ್ ಪ್ಲಾನ್‌ಗಳೊಂದಿಗೆ (2027 ಫೆಬ್ರವರಿಯಿಂದ), ನೀವು ಸೇರಿದಾಗ ನಿಮ್ಮ ವಾಲೆಟ್‌ಗೆ ಫ್ರೀ ಕ್ರೆಡಿಟ್ ಹಾಕುತ್ತೇವೆ: ಇ-ಮೇಲ್‌ನಿಂದ ₹{trial_email}, ಫೋನ್ ವೆರಿಫೈ ಮಾಡಿದರೆ ₹{trial_phone}. ಏನೂ ಹಣ ಕೊಡುವ ಮೊದಲೇ ನಿಮ್ಮ ಅಸಿಸ್ಟೆಂಟ್ ಅನ್ನು ಟ್ರೈ ಮಾಡಬಹುದು.",
-  "ta": "Early access இலவசம். Paid plans-இல் (2027 பிப்ரவரி முதல்), நீங்கள் சேரும்போது உங்கள் wallet-இல் இலவச credit சேர்க்கப்படும்: e-mail-க்கு ₹{trial_email}, phone verify செய்தால் ₹{trial_phone}. எதுவும் கட்டுவதற்கு முன்பே உங்கள் assistant-ஐ முயன்று பார்க்கலாம்.",
+  "en": "Early access is free. With paid plans (from February 2027), a free credit is added to your wallet when you join: {trial_email} credits with your e-mail, {trial_phone} credits once you verify your phone. You can try your assistant before you pay anything.",
+  "te": "ఎర్లీ యాక్సెస్ ఫ్రీ. పెయిడ్ ప్లాన్లతో (ఫిబ్రవరి 2027 నుంచి), మీరు జాయిన్ అయినప్పుడు వాలెట్‌లో ఫ్రీ క్రెడిట్ వేస్తాం: ఈమెయిల్‌తో {trial_email} క్రెడిట్స్, ఫోన్ వెరిఫై చేస్తే {trial_phone} క్రెడిట్స్. ఏమీ పే చేయకముందే మీ అసిస్టెంట్‌ని ట్రై చేయవచ్చు.",
+  "hi": "अर्ली एक्सेस फ्री है। पेड प्लान के साथ (फरवरी 2027 से), जुड़ते ही आपके वॉलेट में फ्री क्रेडिट जुड़ता है: ई-मेल से {trial_email} क्रेडिट, फ़ोन वेरिफ़ाई करने पर {trial_phone} क्रेडिट। कुछ भी पेमेंट करने से पहले आप अपना असिस्टेंट आज़मा सकते हैं।",
+  "kn": "ಅರ್ಲಿ ಆಕ್ಸೆಸ್ ಫ್ರೀ. ಪೇಡ್ ಪ್ಲಾನ್‌ಗಳೊಂದಿಗೆ (2027 ಫೆಬ್ರವರಿಯಿಂದ), ನೀವು ಸೇರಿದಾಗ ನಿಮ್ಮ ವಾಲೆಟ್‌ಗೆ ಫ್ರೀ ಕ್ರೆಡಿಟ್ ಹಾಕುತ್ತೇವೆ: ಇ-ಮೇಲ್‌ನಿಂದ {trial_email} ಕ್ರೆಡಿಟ್, ಫೋನ್ ವೆರಿಫೈ ಮಾಡಿದರೆ {trial_phone} ಕ್ರೆಡಿಟ್. ಏನೂ ಹಣ ಕೊಡುವ ಮೊದಲೇ ನಿಮ್ಮ ಅಸಿಸ್ಟೆಂಟ್ ಅನ್ನು ಟ್ರೈ ಮಾಡಬಹುದು.",
+  "ta": "Early access இலவசம். Paid plans-இல் (2027 பிப்ரவரி முதல்), நீங்கள் சேரும்போது உங்கள் wallet-இல் இலவச credit சேர்க்கப்படும்: e-mail-க்கு {trial_email} credits, phone verify செய்தால் {trial_phone} credits. எதுவும் கட்டுவதற்கு முன்பே உங்கள் assistant-ஐ முயன்று பார்க்கலாம்.",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
@@ -9729,11 +9729,11 @@
   }
  },
  "price.faq.6.a": {
-  "en": "With paid plans (from February 2027), every plan includes 1 phone number. Extra numbers are ₹{number} a month each, and you can add as many as you want. If you release a number, we hold it for 30 days.",
-  "te": "పెయిడ్ ప్లాన్లతో (ఫిబ్రవరి 2027 నుంచి), ప్రతి ప్లాన్‌లో 1 ఫోన్ నంబర్ ఉంటుంది. ఎక్స్‌ట్రా నంబర్లు ఒక్కోటి నెలకి ₹{number}, ఎన్ని కావాలంటే అన్ని తీసుకోవచ్చు. ఒక నంబర్ వదిలేస్తే, 30 రోజులు మీ కోసం ఉంచుతాం.",
-  "hi": "पेड प्लान के साथ (फरवरी 2027 से), हर प्लान में 1 फ़ोन नंबर शामिल है। एक्स्ट्रा नंबर हर नंबर ₹{number} महीना हैं, और जितने चाहें जोड़ सकते हैं। कोई नंबर छोड़ें तो हम उसे 30 दिन रोककर रखते हैं।",
-  "kn": "ಪೇಡ್ ಪ್ಲಾನ್‌ಗಳೊಂದಿಗೆ (2027 ಫೆಬ್ರವರಿಯಿಂದ), ಪ್ರತಿ ಪ್ಲಾನ್‌ನಲ್ಲಿ 1 ಫೋನ್ ನಂಬರ್ ಸೇರಿದೆ. ಹೆಚ್ಚುವರಿ ನಂಬರ್‌ಗಳು ತಿಂಗಳಿಗೆ ಒಂದಕ್ಕೆ ₹{number}, ಎಷ್ಟು ಬೇಕಾದರೂ ಸೇರಿಸಬಹುದು. ಒಂದು ನಂಬರ್ ಬಿಟ್ಟುಬಿಟ್ಟರೆ, 30 ದಿನ ಇಟ್ಟುಕೊಳ್ಳುತ್ತೇವೆ.",
-  "ta": "Paid plans-இல் (2027 பிப்ரவரி முதல்), ஒவ்வொரு plan-இலும் 1 phone number உண்டு. கூடுதல் numbers ஒவ்வொன்றும் மாதம் ₹{number}, எத்தனை வேண்டுமானாலும் சேர்க்கலாம். ஒரு number-ஐ விட்டுவிட்டால், 30 நாட்களுக்கு அதை வைத்திருப்போம்.",
+  "en": "With paid plans (from February 2027), every plan includes 1 phone number. Extra numbers are {number} credits a month each, and you can add as many as you want. If you release a number, we hold it for 30 days.",
+  "te": "పెయిడ్ ప్లాన్లతో (ఫిబ్రవరి 2027 నుంచి), ప్రతి ప్లాన్‌లో 1 ఫోన్ నంబర్ ఉంటుంది. ఎక్స్‌ట్రా నంబర్లు ఒక్కోటి నెలకి {number} క్రెడిట్స్, ఎన్ని కావాలంటే అన్ని తీసుకోవచ్చు. ఒక నంబర్ వదిలేస్తే, 30 రోజులు మీ కోసం ఉంచుతాం.",
+  "hi": "पेड प्लान के साथ (फरवरी 2027 से), हर प्लान में 1 फ़ोन नंबर शामिल है। एक्स्ट्रा नंबर हर नंबर {number} क्रेडिट महीना हैं, और जितने चाहें जोड़ सकते हैं। कोई नंबर छोड़ें तो हम उसे 30 दिन रोककर रखते हैं।",
+  "kn": "ಪೇಡ್ ಪ್ಲಾನ್‌ಗಳೊಂದಿಗೆ (2027 ಫೆಬ್ರವರಿಯಿಂದ), ಪ್ರತಿ ಪ್ಲಾನ್‌ನಲ್ಲಿ 1 ಫೋನ್ ನಂಬರ್ ಸೇರಿದೆ. ಹೆಚ್ಚುವರಿ ನಂಬರ್‌ಗಳು ತಿಂಗಳಿಗೆ ಒಂದಕ್ಕೆ {number} ಕ್ರೆಡಿಟ್, ಎಷ್ಟು ಬೇಕಾದರೂ ಸೇರಿಸಬಹುದು. ಒಂದು ನಂಬರ್ ಬಿಟ್ಟುಬಿಟ್ಟರೆ, 30 ದಿನ ಇಟ್ಟುಕೊಳ್ಳುತ್ತೇವೆ.",
+  "ta": "Paid plans-இல் (2027 பிப்ரவரி முதல்), ஒவ்வொரு plan-இலும் 1 phone number உண்டு. கூடுதல் numbers ஒவ்வொன்றும் மாதம் {number} credits, எத்தனை வேண்டுமானாலும் சேர்க்கலாம். ஒரு number-ஐ விட்டுவிட்டால், 30 நாட்களுக்கு அதை வைத்திருப்போம்.",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
@@ -11105,11 +11105,11 @@
   }
  },
  "h4.pl.title": {
-  "en": "Simple plans in rupees",
-  "te": "రూపాయల్లో సింపుల్ ప్లాన్లు",
-  "hi": "रुपये में आसान प्लान",
-  "kn": "ರೂಪಾಯಿಗಳಲ್ಲಿ ಸರಳ ಪ್ಲಾನ್‌ಗಳು",
-  "ta": "ரூபாயில் எளிய plans",
+  "en": "Simple plans, usage in credits",
+  "te": "సింపుల్ ప్లాన్లు, వాడకం క్రెడిట్స్‌లో",
+  "hi": "आसान प्लान, इस्तेमाल क्रेडिट में",
+  "kn": "ಸರಳ ಪ್ಲಾನ್‌ಗಳು, ಬಳಕೆ ಕ್ರೆಡಿಟ್‌ಗಳಲ್ಲಿ",
+  "ta": "எளிய plans, பயன்பாடு credits-ல்",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
@@ -12613,17 +12613,17 @@
   "ta": "Sample result. Real results come from your own search."
  },
  "v9.finder.16": {
-  "en": "₹49",
-  "te": "₹49",
-  "hi": "₹49",
-  "kn": "₹49",
+  "en": "49 credits",
+  "te": "49 క్రెడిట్స్",
+  "hi": "49 क्रेडिट",
+  "kn": "49 ಕ್ರೆಡಿಟ್",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
    "kn": "reviewed",
    "ta": "draft"
   },
-  "ta": "₹49"
+  "ta": "49 credits"
  },
  "v9.finder.17": {
   "en": "Pay as you go",
@@ -12639,17 +12639,17 @@
   "ta": "Pay as you go"
  },
  "v9.finder.18": {
-  "en": "₹39",
-  "te": "₹39",
-  "hi": "₹39",
-  "kn": "₹39",
+  "en": "39 credits",
+  "te": "39 క్రెడిట్స్",
+  "hi": "39 क्रेडिट",
+  "kn": "39 ಕ್ರೆಡಿಟ್",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
    "kn": "reviewed",
    "ta": "draft"
   },
-  "ta": "₹39"
+  "ta": "39 credits"
  },
  "v9.finder.19": {
   "en": "Pro",
@@ -12665,17 +12665,17 @@
   "ta": "Pro"
  },
  "v9.finder.20": {
-  "en": "₹29",
-  "te": "₹29",
-  "hi": "₹29",
-  "kn": "₹29",
+  "en": "29 credits",
+  "te": "29 క్రెడిట్స్",
+  "hi": "29 क्रेडिट",
+  "kn": "29 ಕ್ರೆಡಿಟ್",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
    "kn": "reviewed",
    "ta": "draft"
   },
-  "ta": "₹29"
+  "ta": "29 credits"
  },
  "v9.finder.21": {
   "en": "Business",
@@ -13302,17 +13302,17 @@
   "ta": "Pricing"
  },
  "v9.pricing.2": {
-  "en": "Simple plans in rupees.",
-  "te": "రూపాయల్లో సింపుల్ ప్లాన్‌లు.",
-  "hi": "रुपये में सीधे-सादे प्लान।",
-  "kn": "ಸರಳ ಪ್ಲಾನ್‌ಗಳು, ರೂಪಾಯಿಯಲ್ಲಿ.",
+  "en": "Simple plans. Usage in credits.",
+  "te": "సింపుల్ ప్లాన్‌లు. వాడకం క్రెడిట్స్‌లో.",
+  "hi": "सीधे-सादे प्लान। इस्तेमाल क्रेडिट में।",
+  "kn": "ಸರಳ ಪ್ಲಾನ್‌ಗಳು. ಬಳಕೆ ಕ್ರೆಡಿಟ್‌ಗಳಲ್ಲಿ.",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
    "kn": "reviewed",
    "ta": "draft"
   },
-  "ta": "Simple plans in rupees."
+  "ta": "எளிய plans. பயன்பாடு credits-ல்."
  },
  "v9.pricing.3": {
   "en": "Monthly plans. Every plan has every feature. You pay for minutes and searches.",
@@ -13380,43 +13380,43 @@
   "ta": "Start small."
  },
  "v9.pricing.8": {
-  "en": "Calls ₹5 a minute",
-  "te": "కాల్స్ నిమిషానికి ₹5",
-  "hi": "कॉल ₹5 प्रति मिनट",
-  "kn": "ಕಾಲ್ ನಿಮಿಷಕ್ಕೆ ₹5",
+  "en": "Calls 5 credits a minute",
+  "te": "కాల్స్ నిమిషానికి 5 క్రెడిట్స్",
+  "hi": "कॉल 5 क्रेडिट प्रति मिनट",
+  "kn": "ಕಾಲ್ ನಿಮಿಷಕ್ಕೆ 5 ಕ್ರೆಡಿಟ್",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
    "kn": "reviewed",
    "ta": "draft"
   },
-  "ta": "Calls ₹5 a minute"
+  "ta": "Calls 5 credits a minute"
  },
  "v9.pricing.9": {
-  "en": "2 Lead Finder searches, then ₹49 each",
-  "te": "2 లీడ్ ఫైండర్ సెర్చ్‌లు, తర్వాత ఒక్కోటి ₹49",
-  "hi": "2 लीड फाइंडर सर्च, फिर हर सर्च ₹49",
-  "kn": "2 ಲೀಡ್ ಫೈಂಡರ್ ಸರ್ಚ್‌ಗಳು, ನಂತರ ಒಂದಕ್ಕೆ ₹49",
+  "en": "2 Lead Finder searches, then 49 credits each",
+  "te": "2 లీడ్ ఫైండర్ సెర్చ్‌లు, తర్వాత ఒక్కోటి 49 క్రెడిట్స్",
+  "hi": "2 लीड फाइंडर सर्च, फिर हर सर्च 49 क्रेडिट",
+  "kn": "2 ಲೀಡ್ ಫೈಂಡರ್ ಸರ್ಚ್‌ಗಳು, ನಂತರ ಒಂದಕ್ಕೆ 49 ಕ್ರೆಡಿಟ್",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
    "kn": "reviewed",
    "ta": "draft"
   },
-  "ta": "2 Lead Finder searches, then ₹49 each"
+  "ta": "2 Lead Finder searches, then 49 credits each"
  },
  "v9.pricing.10": {
-  "en": "1 business number included · more later, ₹499 a month each",
-  "te": "1 బిజినెస్ నంబర్ ప్లాన్‌లోనే · తర్వాత ఎక్స్‌ట్రా నంబర్ నెలకి ₹499",
-  "hi": "1 बिज़नेस नंबर शामिल · बाद में हर एक्स्ट्रा नंबर ₹499 महीना",
-  "kn": "1 ಬಿಸಿನೆಸ್ ನಂಬರ್ ಸೇರಿದೆ · ನಂತರ ಪ್ರತಿ ಹೆಚ್ಚುವರಿ ನಂಬರ್ ತಿಂಗಳಿಗೆ ₹499",
+  "en": "1 business number included · more later, 499 credits a month each",
+  "te": "1 బిజినెస్ నంబర్ ప్లాన్‌లోనే · తర్వాత ఎక్స్‌ట్రా నంబర్ నెలకి 499 క్రెడిట్స్",
+  "hi": "1 बिज़नेस नंबर शामिल · बाद में हर एक्स्ट्रा नंबर 499 क्रेडिट महीना",
+  "kn": "1 ಬಿಸಿನೆಸ್ ನಂಬರ್ ಸೇರಿದೆ · ನಂತರ ಪ್ರತಿ ಹೆಚ್ಚುವರಿ ನಂಬರ್ ತಿಂಗಳಿಗೆ 499 ಕ್ರೆಡಿಟ್",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
    "kn": "reviewed",
    "ta": "draft"
   },
-  "ta": "1 business number included · more later, ₹499 a month each"
+  "ta": "1 business number included · more later, 499 credits a month each"
  },
  "v9.pricing.11": {
   "en": "Set up with us during early access",
@@ -13510,30 +13510,30 @@
   "ta": "500 minutes included"
  },
  "v9.pricing.18": {
-  "en": "Extra minutes ₹5",
-  "te": "ఎక్స్‌ట్రా నిమిషాలు ₹5",
-  "hi": "एक्स्ट्रा मिनट ₹5",
-  "kn": "ಹೆಚ್ಚುವರಿ ನಿಮಿಷ ₹5",
+  "en": "Extra minutes 5 credits",
+  "te": "ఎక్స్‌ట్రా నిమిషాలు 5 క్రెడిట్స్",
+  "hi": "एक्स्ट्रा मिनट 5 क्रेडिट",
+  "kn": "ಹೆಚ್ಚುವರಿ ನಿಮಿಷ 5 ಕ್ರೆಡಿಟ್",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
    "kn": "reviewed",
    "ta": "draft"
   },
-  "ta": "Extra minutes ₹5"
+  "ta": "Extra minutes 5 credits"
  },
  "v9.pricing.19": {
-  "en": "10 Lead Finder searches, then ₹39 each",
-  "te": "10 లీడ్ ఫైండర్ సెర్చ్‌లు, తర్వాత ఒక్కోదానికి ₹39",
-  "hi": "10 लीड फाइंडर सर्च, फिर हर सर्च ₹39",
-  "kn": "10 ಲೀಡ್ ಫೈಂಡರ್ ಸರ್ಚ್‌ಗಳು, ನಂತರ ಒಂದಕ್ಕೆ ₹39",
+  "en": "10 Lead Finder searches, then 39 credits each",
+  "te": "10 లీడ్ ఫైండర్ సెర్చ్‌లు, తర్వాత ఒక్కోదానికి 39 క్రెడిట్స్",
+  "hi": "10 लीड फाइंडर सर्च, फिर हर सर्च 39 क्रेडिट",
+  "kn": "10 ಲೀಡ್ ಫೈಂಡರ್ ಸರ್ಚ್‌ಗಳು, ನಂತರ ಒಂದಕ್ಕೆ 39 ಕ್ರೆಡಿಟ್",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
    "kn": "reviewed",
    "ta": "draft"
   },
-  "ta": "10 Lead Finder searches, then ₹39 each"
+  "ta": "10 Lead Finder searches, then 39 credits each"
  },
  "v9.pricing.20": {
   "en": "Business",
@@ -13588,17 +13588,17 @@
   "ta": "1,500 minutes included"
  },
  "v9.pricing.24": {
-  "en": "100 Lead Finder searches, then ₹29 each",
-  "te": "100 లీడ్ ఫైండర్ సెర్చ్‌లు, తర్వాత ఒక్కోదానికి ₹29",
-  "hi": "100 लीड फाइंडर सर्च, फिर हर सर्च ₹29",
-  "kn": "100 ಲೀಡ್ ಫೈಂಡರ್ ಸರ್ಚ್‌ಗಳು, ನಂತರ ಒಂದಕ್ಕೆ ₹29",
+  "en": "100 Lead Finder searches, then 29 credits each",
+  "te": "100 లీడ్ ఫైండర్ సెర్చ్‌లు, తర్వాత ఒక్కోదానికి 29 క్రెడిట్స్",
+  "hi": "100 लीड फाइंडर सर्च, फिर हर सर्च 29 क्रेडिट",
+  "kn": "100 ಲೀಡ್ ಫೈಂಡರ್ ಸರ್ಚ್‌ಗಳು, ನಂತರ ಒಂದಕ್ಕೆ 29 ಕ್ರೆಡಿಟ್",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
    "kn": "reviewed",
    "ta": "draft"
   },
-  "ta": "100 Lead Finder searches, then ₹29 each"
+  "ta": "100 Lead Finder searches, then 29 credits each"
  },
  "v9.pricing.25": {
   "en": "Priority setup",
@@ -13718,17 +13718,17 @@
   "ta": "When WhatsApp is on: WhatsApp messages are charged at Meta’s own price, with no markup from us."
  },
  "v9.pricing.34": {
-  "en": "All prices exclude 18% GST · Free early access until paid plans start. Calls, WhatsApp follow-up and Lead Finder are being set up.",
-  "te": "అన్ని ధరలకి 18% GST అదనం · పెయిడ్ ప్లాన్‌లు మొదలయ్యే వరకు ఎర్లీ యాక్సెస్ ఫ్రీ. కాల్స్, WhatsApp ఫాలో-అప్, లీడ్ ఫైండర్ ఇంకా సెటప్ అవుతున్నాయి.",
-  "hi": "सभी कीमतों पर 18% GST अलग से लगेगा · पेड प्लान शुरू होने तक मुफ़्त अर्ली एक्सेस। कॉल, WhatsApp फ़ॉलो-अप और लीड फाइंडर अभी सेटअप हो रहे हैं।",
-  "kn": "ಎಲ್ಲ ಬೆಲೆಗಳಿಗೆ 18% GST ಬೇರೆ · ಪೇಯ್ಡ್ ಪ್ಲಾನ್‌ಗಳು ಶುರುವಾಗುವವರೆಗೆ ಅರ್ಲಿ ಅಕ್ಸೆಸ್ ಉಚಿತ. ಕಾಲ್, WhatsApp ಫಾಲೋ-ಅಪ್ ಮತ್ತು ಲೀಡ್ ಫೈಂಡರ್ ಇನ್ನೂ ಸೆಟಪ್ ಆಗುತ್ತಿವೆ.",
+  "en": "All prices exclude 18% GST · 1 credit = ₹1 · Free early access until paid plans start. Calls, WhatsApp follow-up and Lead Finder are being set up.",
+  "te": "అన్ని ధరలకి 18% GST అదనం · 1 క్రెడిట్ = ₹1 · పెయిడ్ ప్లాన్‌లు మొదలయ్యే వరకు ఎర్లీ యాక్సెస్ ఫ్రీ. కాల్స్, WhatsApp ఫాలో-అప్, లీడ్ ఫైండర్ ఇంకా సెటప్ అవుతున్నాయి.",
+  "hi": "सभी कीमतों पर 18% GST अलग से लगेगा · 1 क्रेडिट = ₹1 · पेड प्लान शुरू होने तक मुफ़्त अर्ली एक्सेस। कॉल, WhatsApp फ़ॉलो-अप और लीड फाइंडर अभी सेटअप हो रहे हैं।",
+  "kn": "ಎಲ್ಲ ಬೆಲೆಗಳಿಗೆ 18% GST ಬೇರೆ · 1 ಕ್ರೆಡಿಟ್ = ₹1 · ಪೇಯ್ಡ್ ಪ್ಲಾನ್‌ಗಳು ಶುರುವಾಗುವವರೆಗೆ ಅರ್ಲಿ ಅಕ್ಸೆಸ್ ಉಚಿತ. ಕಾಲ್, WhatsApp ಫಾಲೋ-ಅಪ್ ಮತ್ತು ಲೀಡ್ ಫೈಂಡರ್ ಇನ್ನೂ ಸೆಟಪ್ ಆಗುತ್ತಿವೆ.",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
    "kn": "reviewed",
    "ta": "draft"
   },
-  "ta": "All prices exclude 18% GST · Free early access until paid plans start. Calls, WhatsApp follow-up and Lead Finder are being set up."
+  "ta": "All prices exclude 18% GST · 1 credit = ₹1 · Free early access until paid plans start. Calls, WhatsApp follow-up and Lead Finder are being set up."
  },
  "v9.faq.1": {
   "en": "Questions",
@@ -15369,17 +15369,17 @@
   "ta": "Which number does it call from?"
  },
  "v9.faq.a1": {
-  "en": "We help you get your own business number. The phone company has to approve your business first. Extra numbers are ₹499 a month once paid plans start.",
-  "te": "మీ సొంత బిజినెస్ నంబర్ తీసుకోవడంలో మేం హెల్ప్ చేస్తాం. ముందు ఫోన్ కంపెనీ మీ బిజినెస్‌ని అప్రూవ్ చేయాలి. పెయిడ్ ప్లాన్‌లు మొదలయ్యాక ఎక్స్‌ట్రా నంబర్లు నెలకి ₹499.",
-  "hi": "आपका अपना बिज़नेस नंबर लेने में हम मदद करते हैं। पहले फ़ोन कंपनी को आपका बिज़नेस अप्रूव करना होता है। पेड प्लान शुरू होने के बाद एक्स्ट्रा नंबर ₹499 महीना हैं।",
-  "kn": "ನಿಮ್ಮದೇ ಬಿಸಿನೆಸ್ ನಂಬರ್ ಪಡೆಯಲು ನಾವು ಸಹಾಯ ಮಾಡುತ್ತೇವೆ. ಮೊದಲು ಫೋನ್ ಕಂಪನಿ ನಿಮ್ಮ ಬಿಸಿನೆಸ್ ಅನ್ನು ಅಪ್ರೂವ್ ಮಾಡಬೇಕು. ಪೇಡ್ ಪ್ಲಾನ್‌ಗಳು ಶುರುವಾದ ಮೇಲೆ ಹೆಚ್ಚುವರಿ ನಂಬರ್‌ಗಳು ತಿಂಗಳಿಗೆ ₹499.",
+  "en": "We help you get your own business number. The phone company has to approve your business first. Extra numbers are 499 credits a month once paid plans start.",
+  "te": "మీ సొంత బిజినెస్ నంబర్ తీసుకోవడంలో మేం హెల్ప్ చేస్తాం. ముందు ఫోన్ కంపెనీ మీ బిజినెస్‌ని అప్రూవ్ చేయాలి. పెయిడ్ ప్లాన్‌లు మొదలయ్యాక ఎక్స్‌ట్రా నంబర్లు నెలకి 499 క్రెడిట్స్.",
+  "hi": "आपका अपना बिज़नेस नंबर लेने में हम मदद करते हैं। पहले फ़ोन कंपनी को आपका बिज़नेस अप्रूव करना होता है। पेड प्लान शुरू होने के बाद एक्स्ट्रा नंबर 499 क्रेडिट महीना हैं।",
+  "kn": "ನಿಮ್ಮದೇ ಬಿಸಿನೆಸ್ ನಂಬರ್ ಪಡೆಯಲು ನಾವು ಸಹಾಯ ಮಾಡುತ್ತೇವೆ. ಮೊದಲು ಫೋನ್ ಕಂಪನಿ ನಿಮ್ಮ ಬಿಸಿನೆಸ್ ಅನ್ನು ಅಪ್ರೂವ್ ಮಾಡಬೇಕು. ಪೇಡ್ ಪ್ಲಾನ್‌ಗಳು ಶುರುವಾದ ಮೇಲೆ ಹೆಚ್ಚುವರಿ ನಂಬರ್‌ಗಳು ತಿಂಗಳಿಗೆ 499 ಕ್ರೆಡಿಟ್.",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
    "kn": "reviewed",
    "ta": "draft"
   },
-  "ta": "We help you get your own business number. The phone company has to approve your business first. Extra numbers are ₹499 a month once paid plans start."
+  "ta": "We help you get your own business number. The phone company has to approve your business first. Extra numbers are 499 credits a month once paid plans start."
  },
  "v9.faq.q2": {
   "en": "How does it handle new enquiries?",
@@ -15772,11 +15772,11 @@
   "ta": "எங்களுடன் பேசுங்கள்"
  },
  "pp.sh.lines": {
-  "en": "Extra calls at once: ₹{line} per line per month",
-  "te": "ఒకేసారి ఎక్స్‌ట్రా కాల్స్: ఒక్కో లైన్‌కి నెలకి ₹{line}",
-  "hi": "एक साथ एक्स्ट्रा कॉल: हर लाइन के लिए महीने के ₹{line}",
-  "kn": "ಒಂದೇ ಸಮಯದ ಎಕ್ಸ್‌ಟ್ರಾ ಕಾಲ್‌ಗಳು: ಪ್ರತಿ ಲೈನ್‌ಗೆ ತಿಂಗಳಿಗೆ ₹{line}",
-  "ta": "ஒரே நேரத்தில் கூடுதல் calls: ஒவ்வொரு line-க்கும் மாதம் ₹{line}",
+  "en": "Extra calls at once: {line} credits per line per month",
+  "te": "ఒకేసారి ఎక్స్‌ట్రా కాల్స్: ఒక్కో లైన్‌కి నెలకి {line} క్రెడిట్స్",
+  "hi": "एक साथ एक्स्ट्रा कॉल: हर लाइन के लिए महीने के {line} क्रेडिट",
+  "kn": "ಒಂದೇ ಸಮಯದ ಎಕ್ಸ್‌ಟ್ರಾ ಕಾಲ್‌ಗಳು: ಪ್ರತಿ ಲೈನ್‌ಗೆ ತಿಂಗಳಿಗೆ {line} ಕ್ರೆಡಿಟ್",
+  "ta": "ஒரே நேரத்தில் கூடுதல் calls: ஒவ்வொரு line-க்கும் மாதம் {line} credits",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
@@ -15850,17 +15850,17 @@
   "ta": "plan-இல் உள்ள call minutes"
  },
  "pp.d.val.minutes.none": {
-  "en": "None. You pay ₹{minute} a minute.",
-  "te": "ఏవీ లేవు. నిమిషానికి ₹{minute} చెల్లిస్తారు.",
-  "hi": "कोई नहीं। आप ₹{minute} प्रति मिनट देते हैं।",
-  "kn": "ಯಾವುದೂ ಇಲ್ಲ. ನಿಮಿಷಕ್ಕೆ ₹{minute} ಕೊಡುತ್ತೀರಿ.",
+  "en": "None. You pay {minute} credits a minute.",
+  "te": "ఏవీ లేవు. నిమిషానికి {minute} క్రెడిట్స్ చెల్లిస్తారు.",
+  "hi": "कोई नहीं। आप {minute} क्रेडिट प्रति मिनट देते हैं।",
+  "kn": "ಯಾವುದೂ ಇಲ್ಲ. ನಿಮಿಷಕ್ಕೆ {minute} ಕ್ರೆಡಿಟ್ ಕೊಡುತ್ತೀರಿ.",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
    "kn": "reviewed",
    "ta": "draft"
   },
-  "ta": "எதுவும் இல்லை. ஒரு நிமிடத்துக்கு ₹{minute} செலுத்துவீர்கள்."
+  "ta": "எதுவும் இல்லை. ஒரு நிமிடத்துக்கு {minute} credits செலுத்துவீர்கள்."
  },
  "pp.d.val.minutes.n": {
   "en": "{n} minutes",
@@ -15889,17 +15889,17 @@
   "ta": "கூடுதல் நிமிடங்கள்"
  },
  "pp.d.val.extra": {
-  "en": "₹{minute} each",
-  "te": "ఒక్కోదానికి ₹{minute}",
-  "hi": "₹{minute} प्रति मिनट",
-  "kn": "ಒಂದಕ್ಕೆ ₹{minute}",
+  "en": "{minute} credits each",
+  "te": "ఒక్కోదానికి {minute} క్రెడిట్స్",
+  "hi": "{minute} क्रेडिट प्रति मिनट",
+  "kn": "ಒಂದಕ್ಕೆ {minute} ಕ್ರೆಡಿಟ್",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
    "kn": "reviewed",
    "ta": "draft"
   },
-  "ta": "ஒவ்வொன்றுக்கும் ₹{minute}"
+  "ta": "ஒவ்வொன்றுக்கும் {minute} credits"
  },
  "pp.d.row.find": {
   "en": "Find customers searches (soon)",
@@ -15915,30 +15915,30 @@
   "ta": "Find customers தேடல்கள் (விரைவில்)"
  },
  "pp.d.val.find.payg": {
-  "en": "{n} free a month, then ₹{p} each",
-  "te": "నెలకు {n} ఉచితం, తర్వాత ఒక్కోదానికి ₹{p}",
-  "hi": "महीने में {n} मुफ़्त, फिर ₹{p} प्रति सर्च",
-  "kn": "ತಿಂಗಳಿಗೆ {n} ಉಚಿತ, ನಂತರ ಒಂದಕ್ಕೆ ₹{p}",
+  "en": "{n} free a month, then {p} credits each",
+  "te": "నెలకు {n} ఉచితం, తర్వాత ఒక్కోదానికి {p} క్రెడిట్స్",
+  "hi": "महीने में {n} मुफ़्त, फिर {p} क्रेडिट प्रति सर्च",
+  "kn": "ತಿಂಗಳಿಗೆ {n} ಉಚಿತ, ನಂತರ ಒಂದಕ್ಕೆ {p} ಕ್ರೆಡಿಟ್",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
    "kn": "reviewed",
    "ta": "draft"
   },
-  "ta": "மாதம் {n} இலவசம், பிறகு ஒவ்வொன்றுக்கும் ₹{p}"
+  "ta": "மாதம் {n} இலவசம், பிறகு ஒவ்வொன்றுக்கும் {p} credits"
  },
  "pp.d.val.find.n": {
-  "en": "{n} a month, then ₹{p} each",
-  "te": "నెలకు {n}, తర్వాత ఒక్కోదానికి ₹{p}",
-  "hi": "महीने में {n}, फिर ₹{p} प्रति सर्च",
-  "kn": "ತಿಂಗಳಿಗೆ {n}, ನಂತರ ಒಂದಕ್ಕೆ ₹{p}",
+  "en": "{n} a month, then {p} credits each",
+  "te": "నెలకు {n}, తర్వాత ఒక్కోదానికి {p} క్రెడిట్స్",
+  "hi": "महीने में {n}, फिर {p} क्रेडिट प्रति सर्च",
+  "kn": "ತಿಂಗಳಿಗೆ {n}, ನಂತರ ಒಂದಕ್ಕೆ {p} ಕ್ರೆಡಿಟ್",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
    "kn": "reviewed",
    "ta": "draft"
   },
-  "ta": "மாதம் {n}, பிறகு ஒவ்வொன்றுக்கும் ₹{p}"
+  "ta": "மாதம் {n}, பிறகு ஒவ்வொன்றுக்கும் {p} credits"
  },
  "pp.d.row.setup": {
   "en": "Set-up",
@@ -16019,17 +16019,17 @@
   "ta": "கூடுதல் phone number"
  },
  "pp.d.val.xnumber": {
-  "en": "₹{number} a month each, with 1 call line",
-  "te": "ఒక్కోదానికి నెలకు ₹{number}, 1 కాల్ లైన్‌తో",
-  "hi": "₹{number} महीना प्रति नंबर, 1 कॉल लाइन के साथ",
-  "kn": "ಒಂದಕ್ಕೆ ತಿಂಗಳಿಗೆ ₹{number}, 1 ಕಾಲ್ ಲೈನ್‌ನೊಂದಿಗೆ",
+  "en": "{number} credits a month each, with 1 call line",
+  "te": "ఒక్కోదానికి నెలకు {number} క్రెడిట్స్, 1 కాల్ లైన్‌తో",
+  "hi": "{number} क्रेडिट महीना प्रति नंबर, 1 कॉल लाइन के साथ",
+  "kn": "ಒಂದಕ್ಕೆ ತಿಂಗಳಿಗೆ {number} ಕ್ರೆಡಿಟ್, 1 ಕಾಲ್ ಲೈನ್‌ನೊಂದಿಗೆ",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
    "kn": "reviewed",
    "ta": "draft"
   },
-  "ta": "ஒவ்வொன்றுக்கும் மாதம் ₹{number}, 1 call line உடன்"
+  "ta": "ஒவ்வொன்றுக்கும் மாதம் {number} credits, 1 call line உடன்"
  },
  "pp.d.row.xline": {
   "en": "Extra call line",
@@ -16045,17 +16045,17 @@
   "ta": "கூடுதல் call line"
  },
  "pp.d.val.xline": {
-  "en": "₹{line} a month each",
-  "te": "ఒక్కోదానికి నెలకు ₹{line}",
-  "hi": "₹{line} महीना प्रति लाइन",
-  "kn": "ಒಂದಕ್ಕೆ ತಿಂಗಳಿಗೆ ₹{line}",
+  "en": "{line} credits a month each",
+  "te": "ఒక్కోదానికి నెలకు {line} క్రెడిట్స్",
+  "hi": "{line} क्रेडिट महीना प्रति लाइन",
+  "kn": "ಒಂದಕ್ಕೆ ತಿಂಗಳಿಗೆ {line} ಕ್ರೆಡಿಟ್",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
    "kn": "reviewed",
    "ta": "draft"
   },
-  "ta": "ஒவ்வொன்றுக்கும் மாதம் ₹{line}"
+  "ta": "ஒவ்வொன்றுக்கும் மாதம் {line} credits"
  },
  "pp.d.row.whatsapp": {
   "en": "WhatsApp",
@@ -16162,17 +16162,17 @@
   }
  },
  "pp.d.note": {
-  "en": "All prices are before 18% GST. Paid plans start in February 2027. Early access is free. Calls, WhatsApp and Lead Finder are being set up.",
-  "te": "అన్ని ధరలూ 18% GST కాకుండా. పెయిడ్ ప్లాన్లు 2027 ఫిబ్రవరిలో మొదలవుతాయి. ఎర్లీ యాక్సెస్ ఉచితం. కాల్స్, WhatsApp, లీడ్ ఫైండర్ ఇంకా సెటప్ అవుతున్నాయి.",
-  "hi": "सभी दाम 18% GST से पहले के हैं। पेड प्लान फ़रवरी 2027 में शुरू होते हैं। अर्ली एक्सेस मुफ़्त है। कॉल, WhatsApp और लीड फाइंडर अभी सेटअप हो रहे हैं।",
-  "kn": "ಎಲ್ಲಾ ಬೆಲೆಗಳು 18% GST ಇಲ್ಲದೆ. ಪೇಡ್ ಪ್ಲಾನ್‌ಗಳು 2027 ಫೆಬ್ರವರಿಯಲ್ಲಿ ಶುರುವಾಗುತ್ತವೆ. ಅರ್ಲಿ ಆಕ್ಸೆಸ್ ಉಚಿತ. ಕಾಲ್, WhatsApp ಮತ್ತು ಲೀಡ್ ಫೈಂಡರ್ ಇನ್ನೂ ಸೆಟಪ್ ಆಗುತ್ತಿವೆ.",
+  "en": "All prices are before 18% GST. 1 credit = ₹1. Paid plans start in February 2027. Early access is free. Calls, WhatsApp and Lead Finder are being set up.",
+  "te": "అన్ని ధరలూ 18% GST కాకుండా. 1 క్రెడిట్ = ₹1. పెయిడ్ ప్లాన్లు 2027 ఫిబ్రవరిలో మొదలవుతాయి. ఎర్లీ యాక్సెస్ ఉచితం. కాల్స్, WhatsApp, లీడ్ ఫైండర్ ఇంకా సెటప్ అవుతున్నాయి.",
+  "hi": "सभी दाम 18% GST से पहले के हैं। 1 क्रेडिट = ₹1। पेड प्लान फ़रवरी 2027 में शुरू होते हैं। अर्ली एक्सेस मुफ़्त है। कॉल, WhatsApp और लीड फाइंडर अभी सेटअप हो रहे हैं।",
+  "kn": "ಎಲ್ಲಾ ಬೆಲೆಗಳು 18% GST ಇಲ್ಲದೆ. 1 ಕ್ರೆಡಿಟ್ = ₹1. ಪೇಡ್ ಪ್ಲಾನ್‌ಗಳು 2027 ಫೆಬ್ರವರಿಯಲ್ಲಿ ಶುರುವಾಗುತ್ತವೆ. ಅರ್ಲಿ ಆಕ್ಸೆಸ್ ಉಚಿತ. ಕಾಲ್, WhatsApp ಮತ್ತು ಲೀಡ್ ಫೈಂಡರ್ ಇನ್ನೂ ಸೆಟಪ್ ಆಗುತ್ತಿವೆ.",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
    "kn": "reviewed",
    "ta": "draft"
   },
-  "ta": "எல்லா விலைகளும் 18% GST இல்லாமல். Paid plans 2027 பிப்ரவரியில் தொடங்கும். Early access இலவசம். Calls, WhatsApp, Lead Finder இன்னும் set up ஆகிக்கொண்டிருக்கின்றன."
+  "ta": "All prices are before 18% GST. 1 கிரெடிட் = ₹1. Paid plans start in February 2027. Early access is free. Calls, WhatsApp and Lead Finder are being set up."
  },
  "pp.min.t": {
   "en": "How minutes are billed",
@@ -16318,17 +16318,17 @@
   "ta": "Call line என்றால் என்ன?"
  },
  "price.faq.8.a": {
-  "en": "A call line is one call at a time. Every plan has 1. If many customers call together, extra call lines (₹{line} a month each) let more calls happen at once.",
-  "te": "కాల్ లైన్ అంటే ఒకేసారి ఒక కాల్. ప్రతి ప్లాన్‌లో 1 ఉంటుంది. చాలామంది కస్టమర్లు ఒకేసారి చేస్తే, ఎక్స్‌ట్రా కాల్ లైన్లతో (ఒక్కోదానికి నెలకు ₹{line}) ఎక్కువ కాల్స్ ఒకేసారి నడుస్తాయి.",
-  "hi": "कॉल लाइन यानी एक बार में एक कॉल। हर प्लान में 1 है। बहुत से ग्राहक एक साथ कॉल करें तो एक्स्ट्रा कॉल लाइन (₹{line} महीना प्रति लाइन) से ज़्यादा कॉल एक साथ चल सकती हैं।",
-  "kn": "ಕಾಲ್ ಲೈನ್ ಎಂದರೆ ಒಮ್ಮೆಗೆ ಒಂದು ಕಾಲ್. ಪ್ರತಿ ಪ್ಲಾನ್‌ನಲ್ಲಿ 1 ಇದೆ. ಹಲವು ಗ್ರಾಹಕರು ಒಟ್ಟಿಗೆ ಕರೆ ಮಾಡಿದರೆ, ಎಕ್ಸ್‌ಟ್ರಾ ಕಾಲ್ ಲೈನ್‌ಗಳಿಂದ (ಒಂದಕ್ಕೆ ತಿಂಗಳಿಗೆ ₹{line}) ಹೆಚ್ಚು ಕಾಲ್‌ಗಳು ಒಟ್ಟಿಗೆ ನಡೆಯುತ್ತವೆ.",
+  "en": "A call line is one call at a time. Every plan has 1. If many customers call together, extra call lines ({line} credits a month each) let more calls happen at once.",
+  "te": "కాల్ లైన్ అంటే ఒకేసారి ఒక కాల్. ప్రతి ప్లాన్‌లో 1 ఉంటుంది. చాలామంది కస్టమర్లు ఒకేసారి చేస్తే, ఎక్స్‌ట్రా కాల్ లైన్లతో (ఒక్కోదానికి నెలకు {line} క్రెడిట్స్) ఎక్కువ కాల్స్ ఒకేసారి నడుస్తాయి.",
+  "hi": "कॉल लाइन यानी एक बार में एक कॉल। हर प्लान में 1 है। बहुत से ग्राहक एक साथ कॉल करें तो एक्स्ट्रा कॉल लाइन ({line} क्रेडिट महीना प्रति लाइन) से ज़्यादा कॉल एक साथ चल सकती हैं।",
+  "kn": "ಕಾಲ್ ಲೈನ್ ಎಂದರೆ ಒಮ್ಮೆಗೆ ಒಂದು ಕಾಲ್. ಪ್ರತಿ ಪ್ಲಾನ್‌ನಲ್ಲಿ 1 ಇದೆ. ಹಲವು ಗ್ರಾಹಕರು ಒಟ್ಟಿಗೆ ಕರೆ ಮಾಡಿದರೆ, ಎಕ್ಸ್‌ಟ್ರಾ ಕಾಲ್ ಲೈನ್‌ಗಳಿಂದ (ಒಂದಕ್ಕೆ ತಿಂಗಳಿಗೆ {line} ಕ್ರೆಡಿಟ್) ಹೆಚ್ಚು ಕಾಲ್‌ಗಳು ಒಟ್ಟಿಗೆ ನಡೆಯುತ್ತವೆ.",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
    "kn": "reviewed",
    "ta": "draft"
   },
-  "ta": "Call line என்பது ஒரே நேரத்தில் ஒரு call. ஒவ்வொரு plan-இலும் 1 உண்டு. பல customers ஒரே நேரத்தில் அழைத்தால், கூடுதல் call lines (ஒவ்வொன்றுக்கும் மாதம் ₹{line}) மூலம் அதிக calls ஒரே நேரத்தில் நடக்கும்."
+  "ta": "Call line என்பது ஒரே நேரத்தில் ஒரு call. ஒவ்வொரு plan-இலும் 1 உண்டு. பல customers ஒரே நேரத்தில் அழைத்தால், கூடுதல் call lines (ஒவ்வொன்றுக்கும் மாதம் {line} credits) மூலம் அதிக calls ஒரே நேரத்தில் நடக்கும்."
  },
  "v9.smp.eye": {
   "en": "Hear it",

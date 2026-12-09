@@ -195,7 +195,7 @@ describe("the home page (landing v9, approved by the owner on 23 Nov 2026: mocks
   });
   it("the plans are the plan data's: three cards with their monthly prices, extra minutes, searches and the 18% GST line", () => {
     const t = text(home());
-    for (const s of ["Pay as you go", "₹499", "Pro", "₹1,999", "Business", "₹5,999", "Calls ₹5 a minute", "Extra minutes ₹5", "500 minutes included", "1,500 minutes included", "1 business number included · more later, ₹499 a month each", "All prices exclude 18% GST"]) expect(t, s).toContain(s);
+    for (const s of ["Pay as you go", "₹499", "Pro", "₹1,999", "Business", "₹5,999", "Calls 5 credits a minute", "Extra minutes 5 credits", "500 minutes included", "1,500 minutes included", "1 business number included · more later, 499 credits a month each", "All prices exclude 18% GST"]) expect(t, s).toContain(s);
     expect(t).not.toMatch(/yearly|annual|2 months free|price lock/i);
   });
   it("says what is not on yet (1 Dec 2026): calls and automatic WhatsApp are being set up, unfinished things are labelled, nothing offers a call to hear, and no go-live month is named", () => {
@@ -274,7 +274,7 @@ describe("The assistant's flow on the business pages and the other pages (night 
 });
 
 describe("no price of ours anywhere on the public site except the three paid plans (owner's final numbers, 19 Nov 2026) and no 'no card' claim", () => {
-  const OWN = new Set(["\u20b9499", "\u20b91,999", "\u20b95,999", "\u20b95", "\u20b9499", "\u20b950", "\u20b949", "\u20b939", "\u20b929", "\u20b9100", "\u20b9149", "\u20b930"]); // (\u20b9100 and \u20b930: the free start of the launch pricing page and help; \u20b9149: the extra call line of the plan comparison)
+  const OWN = new Set(["\u20b91", /* 1 credit = \u20b91 (owner, 9 Dec 2026) */ "\u20b9499", "\u20b91,999", "\u20b95,999", "\u20b95", "\u20b9499", "\u20b950", "\u20b949", "\u20b939", "\u20b929", "\u20b9100", "\u20b9149", "\u20b930"]); // (\u20b9100 and \u20b930: the free start of the launch pricing page and help; \u20b9149: the extra call line of the plan comparison)
   it.each(cases)("%s: no amount except the plans' own, no card claim", (_n, lang, target) => {
     // landing v2's labelled examples show a customer's own budget and the visitor's own estimate in rupees (never a price of ours): the hero stage, the sample call and the leak; the plans' own numbers are lib/site/plans.ts
     const html = render(lang, target).replace(/data-part="leak"[\s\S]*?<\/section>/, ""); // the counter's own estimate in rupees (the visitor's sliders) is not a price of ours

@@ -55,10 +55,10 @@
   }
  },
  "pub.price.meta.d": {
-  "en": "Early access is free. Paid plans from {payg} a month, calls from {minute} a minute. Prices are without GST.",
-  "te": "ఎర్లీ యాక్సెస్ ఫ్రీ. పెయిడ్ ప్లాన్లు నెలకు {payg} నుంచి, కాల్స్ నిమిషానికి {minute} నుంచి. ధరలు GST లేకుండా.",
-  "hi": "अर्ली एक्सेस फ्री है। पेड प्लान {payg} महीने से, कॉल {minute} प्रति मिनट से। कीमतें GST के बिना हैं।",
-  "kn": "ಅರ್ಲಿ ಆಕ್ಸೆಸ್ ಉಚಿತ. ಪೇಡ್ ಪ್ಲಾನ್‌ಗಳು ತಿಂಗಳಿಗೆ {payg} ರಿಂದ, ಕಾಲ್‌ಗಳು ನಿಮಿಷಕ್ಕೆ {minute} ರಿಂದ. ಬೆಲೆಗಳು GST ಇಲ್ಲದೆ.",
+  "en": "Early access is free. Paid plans from {payg} a month, calls from {minute} credits a minute. 1 credit = ₹1. Prices are without GST.",
+  "te": "ఎర్లీ యాక్సెస్ ఫ్రీ. పెయిడ్ ప్లాన్లు నెలకు {payg} నుంచి, కాల్స్ నిమిషానికి {minute} క్రెడిట్స్ నుంచి. 1 క్రెడిట్ = ₹1. ధరలు GST లేకుండా.",
+  "hi": "अर्ली एक्सेस फ्री है। पेड प्लान {payg} महीने से, कॉल {minute} क्रेडिट प्रति मिनट से। 1 क्रेडिट = ₹1। कीमतें GST के बिना हैं।",
+  "kn": "ಅರ್ಲಿ ಆಕ್ಸೆಸ್ ಉಚಿತ. ಪೇಡ್ ಪ್ಲಾನ್‌ಗಳು ತಿಂಗಳಿಗೆ {payg} ರಿಂದ, ಕಾಲ್‌ಗಳು ನಿಮಿಷಕ್ಕೆ {minute} ಕ್ರೆಡಿಟ್ ರಿಂದ. 1 ಕ್ರೆಡಿಟ್ = ₹1. ಬೆಲೆಗಳು GST ಇಲ್ಲದೆ.",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
@@ -66,10 +66,10 @@
   }
  },
  "pub.price.title": {
-  "en": "Simple pricing, in rupees",
-  "te": "సింపుల్ ధరలు, రూపాయల్లో",
-  "hi": "सीधी कीमतें, रुपयों में",
-  "kn": "ಸರಳ ಬೆಲೆಗಳು, ರೂಪಾಯಿಗಳಲ್ಲಿ",
+  "en": "Simple pricing: plans in rupees, usage in credits",
+  "te": "సింపుల్ ధరలు: ప్లాన్లు రూపాయల్లో, వాడకం క్రెడిట్స్‌లో",
+  "hi": "सीधी कीमतें: प्लान रुपयों में, इस्तेमाल क्रेडिट में",
+  "kn": "ಸರಳ ಬೆಲೆಗಳು: ಪ್ಲಾನ್‌ಗಳು ರೂಪಾಯಿಯಲ್ಲಿ, ಬಳಕೆ ಕ್ರೆಡಿಟ್‌ಗಳಲ್ಲಿ",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
@@ -121,10 +121,10 @@
   }
  },
  "pub.price.l.permin": {
-  "en": "Calls from {minute} a minute",
-  "te": "నిమిషానికి {minute} నుంచి కాల్స్",
-  "hi": "{minute} प्रति मिनट से कॉल",
-  "kn": "ನಿಮಿಷಕ್ಕೆ {minute} ರಿಂದ ಕಾಲ್‌ಗಳು",
+  "en": "Calls from {minute} credits a minute",
+  "te": "నిమిషానికి {minute} క్రెడిట్స్ నుంచి కాల్స్",
+  "hi": "{minute} क्रेडिट प्रति मिनट से कॉल",
+  "kn": "ನಿಮಿಷಕ್ಕೆ {minute} ಕ್ರೆಡಿಟ್ ರಿಂದ ಕಾಲ್‌ಗಳು",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
@@ -165,10 +165,10 @@
   }
  },
  "pub.price.l.extra": {
-  "en": "Extra minutes {minute}",
-  "te": "అదనపు నిమిషాలు {minute}",
-  "hi": "एक्स्ट्रा मिनट {minute}",
-  "kn": "ಹೆಚ್ಚುವರಿ ನಿಮಿಷಗಳು {minute}",
+  "en": "Extra minutes {minute} credits",
+  "te": "అదనపు నిమిషాలు {minute} క్రెడిట్స్",
+  "hi": "एक्स्ट्रा मिनट {minute} क्रेडिट",
+  "kn": "ಹೆಚ್ಚುವರಿ ನಿಮಿಷಗಳು {minute} ಕ್ರೆಡಿಟ್",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
@@ -209,10 +209,10 @@
   }
  },
  "pub.price.use.call.v": {
-  "en": "From {minute} a minute",
-  "te": "నిమిషానికి {minute} నుంచి",
-  "hi": "{minute} प्रति मिनट से",
-  "kn": "ನಿಮಿಷಕ್ಕೆ {minute} ರಿಂದ",
+  "en": "From {minute} credits a minute",
+  "te": "నిమిషానికి {minute} క్రెడిట్స్ నుంచి",
+  "hi": "{minute} क्रेडिट प्रति मिनट से",
+  "kn": "ನಿಮಿಷಕ್ಕೆ {minute} ಕ್ರೆಡಿಟ್ ರಿಂದ",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
@@ -231,10 +231,10 @@
   }
  },
  "pub.price.use.number.v": {
-  "en": "{number} a month",
-  "te": "నెలకు {number}",
-  "hi": "{number} महीना",
-  "kn": "ತಿಂಗಳಿಗೆ {number}",
+  "en": "{number} credits a month",
+  "te": "నెలకు {number} క్రెడిట్స్",
+  "hi": "{number} क्रेडिट महीना",
+  "kn": "ತಿಂಗಳಿಗೆ {number} ಕ್ರೆಡಿಟ್",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
