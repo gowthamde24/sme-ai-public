@@ -893,6 +893,17 @@ CANARY_NAME = "Canary Zq91"
 CANARY_PHONE = "+00 98765 00091"
 
 
+def holds_canary(text: str) -> bool:
+    """True when the canary e-mail, name or phone number is in the text.
+
+    The phone is looked for as a whole (spaced or run together), never as the bare digits
+    "98765": a timestamp's microseconds (15:44:19.098765) or an id can contain them by accident,
+    which made this test fail once in a while.
+    """
+    low = text.lower()
+    return "canary" in low or "zq91" in low or "98765 00091" in low or "9876500091" in low
+
+
 def test_personal_data_never_appears_in_an_error_body_or_a_log_line(
     world: World, caplog: pytest.LogCaptureFixture
 ) -> None:
@@ -1011,7 +1022,7 @@ def test_personal_data_never_appears_in_an_error_body_or_a_log_line(
     erroring = [r for r in responses if r.status_code >= 400]
     bodies = "\n".join(r.text + str(dict(r.headers)) for r in erroring)
     assert CANARY_EMAIL not in bodies and CANARY_NAME not in bodies and CANARY_PHONE not in bodies
-    assert "canary" not in bodies.lower() and "zq91" not in bodies.lower() and "98765" not in bodies
+    assert not holds_canary(bodies)
     for r in erroring:
         body = r.json()
         allowed = {"code", "message", "retry_after", "request_id", "fields"}
@@ -1019,7 +1030,7 @@ def test_personal_data_never_appears_in_an_error_body_or_a_log_line(
 
     logs = "\n".join(rec.getMessage() + str(rec.exc_text or "") for rec in caplog.records)
     assert logs, "logging was captured"
-    assert "canary" not in logs.lower() and "zq91" not in logs.lower() and "98765" not in logs
+    assert not holds_canary(logs)
 
 
 def test_the_audit_trail_holds_no_canary_either(world: World) -> None:
@@ -1033,7 +1044,7 @@ def test_the_audit_trail_holds_no_canary_either(world: World) -> None:
     )
     assert audit.status_code == 200
     text = audit.text.lower()
-    assert "canary" not in text and "zq91" not in text and "98765" not in text
+    assert not holds_canary(text)
     created = [e for e in audit.json()["events"] if e["action"] == "contact.create"]
     assert created and all("email" not in (e["new_values"] or {}) for e in created)
 
