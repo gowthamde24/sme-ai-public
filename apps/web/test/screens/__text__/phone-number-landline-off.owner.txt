@@ -1,4 +1,4 @@
-# Phone number
+# Phone numbers
 The number your customers call. Your assistant answers it.
 Your number
 +91 40123 45678

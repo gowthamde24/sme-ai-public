@@ -34,6 +34,8 @@ export type V6In = {
   demoCall: { start: () => Promise<{ ok: boolean }>; end: () => Promise<{ ok: boolean }> } | null;
   dayOne: DayOneIn | null;
   chip: ReactNode;
+  /** the "Get started" card under the band (steps left, not hidden), or null */
+  started?: ReactNode;
   /** JOBS: the "Running now" section (jobs as compact rows), drawn under Needs you; null = JOBS is off. */
   jobs?: ReactNode;
   /** TODAY_OPEN: the open look of Today (bare category icons, one orange action per row, no boxes for empty notes) */

@@ -85,7 +85,7 @@ describe("Go live and Pause", () => {
     expect(act).not.toHaveBeenCalled();
     const box = document.querySelector('[data-part="mya-missing"]') as HTMLElement;
     expect(box).toHaveTextContent("Needed before it can go live");
-    expect(within(box).getByRole("link", { name: "Connect a phone number" })).toHaveAttribute("href", `${BASE}/phone-number`);
+    expect(within(box).getByRole("link", { name: "Open Phone numbers" })).toHaveAttribute("href", `${BASE}/phone-number`);
     expect(within(box).queryByRole("link", { name: "Add your business name" })).toBeNull();
     expect(box).toHaveTextContent("Only these two are needed");
     expect(button).toHaveAttribute("aria-expanded", "true");
@@ -138,7 +138,7 @@ describe("the Go live tab", () => {
     const rows = [...document.querySelectorAll('[data-part="mya-requirements"] li')];
     expect(rows.map((r) => r.getAttribute("data-done"))).toEqual(["true", "false"]);
     expect(rows[0]).toHaveTextContent("✓Your business nameDone");
-    expect(within(rows[1] as HTMLElement).getByRole("link", { name: "Connect a phone number" })).toHaveAttribute("href", `${BASE}/phone-number`);
+    expect(within(rows[1] as HTMLElement).getByRole("link", { name: "Open Phone numbers" })).toHaveAttribute("href", `${BASE}/phone-number`);
     const defaults = within(document.querySelector('[data-part="mya-defaults-list"]') as HTMLElement).getAllByRole("link");
     expect(defaults.map((l) => [l.textContent, l.getAttribute("href")])).toEqual([["Voice & tone", `${BASE}/ai-team/training?section=voice`], ["Rules", `${BASE}/ai-team/training?section=rules`]]);
     expect(screen.getByText(/You can change them any time/)).toBeInTheDocument();

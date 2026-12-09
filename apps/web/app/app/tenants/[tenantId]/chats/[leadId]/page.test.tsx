@@ -37,7 +37,7 @@ describe("/chats/[leadId]", () => {
     expect(screen.getByRole("heading", { level: 1, name: "Ravi Kumar" })).toBeInTheDocument();
     expect(screen.getByText("Hello there")).toBeInTheDocument();
     expect(screen.getByText("Messages made between 9 pm and 9 am (India time) wait until the morning.")).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: /Customer chats/ })).toHaveAttribute("href", `/app/tenants/${TENANT}/chats`);
+    expect(screen.getByRole("link", { name: /Conversations/ })).toHaveAttribute("href", `/app/tenants/${TENANT}/chats`);
     expect(getThread).toHaveBeenCalledWith("tok", TENANT, LEAD);
   });
   it("leaves out the quiet-hours note when the settings cannot be read, and the chat is still there", async () => {

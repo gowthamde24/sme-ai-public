@@ -1,5 +1,5 @@
 [The follow-up policy](/app/tenants/22222222-2222-2222-2222-222222222222/followups/policy)
-{role=note} Follow-ups are drafts for a person to send outside this system. This system sends nothing: it keeps records of what you did and shows the closed text you copy yourself.
+{role=note} Follow-ups are drafts for you to send yourself. Nothing is sent from here: it keeps a record of what you did and shows the text to copy.
 {label="Follow-ups"}
 # Follow-ups
 {label="Parts of Leads"} [To look at](/app/tenants/22222222-2222-2222-2222-222222222222/review) [All leads](/app/tenants/22222222-2222-2222-2222-222222222222?tab=leads) [Follow-ups due](/app/tenants/22222222-2222-2222-2222-222222222222/followups current=page) [Suggestions](/app/tenants/22222222-2222-2222-2222-222222222222/suggestions)

@@ -1,4 +1,4 @@
-[Customer chats](/app/tenants/22222222-2222-2222-2222-222222222222/chats)
+[Conversations](/app/tenants/22222222-2222-2222-2222-222222222222/chats)
 # Ravi Kumar
 {role=note} Messages made between 9 pm and 9 am (India time) wait until the morning.
 {label="Messages"}

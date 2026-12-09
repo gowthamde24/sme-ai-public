@@ -938,10 +938,10 @@
   }
  },
  "settings.members.note": {
-  "en": "The people who can open this business, and their role. To add someone, use the Team tab.",
-  "te": "ఈ బిజినెస్‌ని ఓపెన్ చేయగలిగే వాళ్ళు, వాళ్ళ రోల్. ఎవరినైనా యాడ్ చేయాలంటే టీమ్ ట్యాబ్ వాడండి.",
-  "hi": "इस व्यापार को खोल सकने वाले लोग और उनकी भूमिका। किसी को जोड़ने के लिए टीम टैब इस्तेमाल करें।",
-  "kn": "ಈ ವ್ಯಾಪಾರವನ್ನು ತೆರೆಯಬಹುದಾದ ಜನರು ಮತ್ತು ಅವರ ಪಾತ್ರ. ಒಬ್ಬರನ್ನು ಸೇರಿಸಲು ಟೀಮ್ ಟ್ಯಾಬ್ ಬಳಸಿ.",
+  "en": "The people who can open this business, and their role. To add someone, press Invite a person.",
+  "te": "ఈ బిజినెస్‌ని ఓపెన్ చేయగలిగే వాళ్ళు, వాళ్ళ రోల్. ఎవరినైనా యాడ్ చేయాలంటే 'ఒకరిని ఆహ్వానించండి' నొక్కండి.",
+  "hi": "इस व्यापार को खोल सकने वाले लोग और उनकी भूमिका। किसी को जोड़ने के लिए “किसी को आमंत्रित करें” दबाएँ।",
+  "kn": "ಈ ವ್ಯಾಪಾರವನ್ನು ತೆರೆಯಬಹುದಾದ ಜನರು ಮತ್ತು ಅವರ ಪಾತ್ರ. ಒಬ್ಬರನ್ನು ಸೇರಿಸಲು “ಒಬ್ಬರನ್ನು ಆಹ್ವಾನಿಸಿ” ಒತ್ತಿ.",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
@@ -24339,10 +24339,10 @@
   }
  },
  "fu.no_guidance_no_follow_up_policy": {
-  "en": "No guidance: no follow-up policy is in force.",
-  "te": "గైడెన్స్ లేదు: అమల్లో ఉన్న ఫాలో-అప్ పాలసీ లేదు.",
-  "hi": "कोई सुझाव नहीं: कोई फ़ॉलो-अप पॉलिसी लागू नहीं है।",
-  "kn": "ಸಲಹೆ ಇಲ್ಲ: ಜಾರಿಯಲ್ಲಿರುವ ಫಾಲೋ-ಅಪ್ ಪಾಲಿಸಿ ಇಲ್ಲ.",
+  "en": "No guidance yet: follow-ups are not switched on.",
+  "te": "సలహా ఇంకా లేదు: ఫాలో-అప్‌లు ఆన్ కాలేదు.",
+  "hi": "अभी सलाह नहीं है: फ़ॉलो-अप चालू नहीं हैं।",
+  "kn": "ಇನ್ನೂ ಸಲಹೆ ಇಲ್ಲ: ಫಾಲೋ-ಅಪ್‌ಗಳು ಆನ್ ಆಗಿಲ್ಲ.",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
@@ -24423,10 +24423,10 @@
   "humanOnly": true
  },
  "fu.no_follow_up_policy_is_in": {
-  "en": "No follow-up policy is in force. The owner must publish one before follow-ups can start.",
-  "te": "అమల్లో ఉన్న ఫాలో-అప్ పాలసీ లేదు. ఫాలో-అప్‌లు మొదలవ్వాలంటే ముందు ఓనర్ ఒకటి పబ్లిష్ చేయాలి.",
-  "hi": "कोई फ़ॉलो-अप पॉलिसी लागू नहीं है। फ़ॉलो-अप शुरू होने से पहले ओनर को एक पब्लिश करनी होगी।",
-  "kn": "ಜಾರಿಯಲ್ಲಿರುವ ಫಾಲೋ-ಅಪ್ ಪಾಲಿಸಿ ಇಲ್ಲ. ಫಾಲೋ-ಅಪ್‌ಗಳು ಶುರುವಾಗುವ ಮೊದಲು ಓನರ್ ಒಂದನ್ನು ಪಬ್ಲಿಷ್ ಮಾಡಬೇಕು.",
+  "en": "Follow-ups are not switched on yet. We set how often to follow up together with you in early access.",
+  "te": "ఫాలో-అప్‌లు ఇంకా ఆన్ కాలేదు. ఎంత తరచుగా ఫాలో-అప్ చేయాలో ఎర్లీ యాక్సెస్‌లో మీతో కలిసి సెట్ చేస్తాం.",
+  "hi": "फ़ॉलो-अप अभी चालू नहीं हैं। कितनी बार फ़ॉलो-अप करना है, यह हम अर्ली एक्सेस में आपके साथ तय करते हैं।",
+  "kn": "ಫಾಲೋ-ಅಪ್‌ಗಳು ಇನ್ನೂ ಆನ್ ಆಗಿಲ್ಲ. ಎಷ್ಟು ಬಾರಿ ಫಾಲೋ-ಅಪ್ ಮಾಡಬೇಕು ಎಂದು ಅರ್ಲಿ ಆಕ್ಸೆಸ್‌ನಲ್ಲಿ ನಿಮ್ಮ ಜೊತೆ ಹೊಂದಿಸುತ್ತೇವೆ.",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
@@ -28450,10 +28450,10 @@
   }
  },
  "fu.no_policy_line": {
-  "en": "No follow-up policy is in force: the owner must publish one.",
-  "te": "ఏ ఫాలో-అప్ పాలసీ అమల్లో లేదు: ఓనర్ ఒకటి పబ్లిష్ చేయాలి.",
-  "hi": "कोई फ़ॉलो-अप पॉलिसी लागू नहीं है: ओनर को एक पब्लिश करनी होगी।",
-  "kn": "ಜಾರಿಯಲ್ಲಿರುವ ಫಾಲೋ-ಅಪ್ ಪಾಲಿಸಿ ಇಲ್ಲ: ಓನರ್ ಒಂದನ್ನು ಪಬ್ಲಿಷ್ ಮಾಡಬೇಕು.",
+  "en": "Follow-ups are not switched on yet. We set how often to follow up together with you in early access.",
+  "te": "ఫాలో-అప్‌లు ఇంకా ఆన్ కాలేదు. ఎంత తరచుగా ఫాలో-అప్ చేయాలో ఎర్లీ యాక్సెస్‌లో మీతో కలిసి సెట్ చేస్తాం.",
+  "hi": "फ़ॉलो-अप अभी चालू नहीं हैं। कितनी बार फ़ॉलो-अप करना है, यह हम अर्ली एक्सेस में आपके साथ तय करते हैं।",
+  "kn": "ಫಾಲೋ-ಅಪ್‌ಗಳು ಇನ್ನೂ ಆನ್ ಆಗಿಲ್ಲ. ಎಷ್ಟು ಬಾರಿ ಫಾಲೋ-ಅಪ್ ಮಾಡಬೇಕು ಎಂದು ಅರ್ಲಿ ಆಕ್ಸೆಸ್‌ನಲ್ಲಿ ನಿಮ್ಮ ಜೊತೆ ಹೊಂದಿಸುತ್ತೇವೆ.",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
@@ -28507,10 +28507,10 @@
   }
  },
  "fu.nothing_sent": {
-  "en": "Follow-ups are drafts for a person to send outside this system. This system sends nothing: it keeps records of what you did and shows the closed text you copy yourself.",
-  "te": "ఫాలో-అప్‌లు డ్రాఫ్ట్‌లు మాత్రమే, ఒక వ్యక్తి వాటిని ఈ సిస్టమ్ బయట పంపాలి. ఈ సిస్టమ్ ఏమీ పంపదు: మీరు చేసినవాటిని రికార్డ్ చేసి, మీరే కాపీ చేసుకునే ఫిక్స్ అయిన టెక్స్ట్ చూపిస్తుంది.",
-  "hi": "फ़ॉलो-अप ड्राफ्ट हैं, जिन्हें कोई इंसान इस सिस्टम के बाहर से भेजता है। यह सिस्टम कुछ नहीं भेजता: यह आपके किए का रिकॉर्ड रखता है और बना-बनाया टेक्स्ट दिखाता है, जिसे आप खुद कॉपी करते हैं।",
-  "kn": "ಫಾಲೋ-ಅಪ್‌ಗಳು ಈ ಸಿಸ್ಟಮ್‌ನ ಹೊರಗೆ ಒಬ್ಬ ವ್ಯಕ್ತಿ ಕಳುಹಿಸಲು ಇರುವ ಡ್ರಾಫ್ಟ್‌ಗಳು. ಈ ಸಿಸ್ಟಮ್ ಏನನ್ನೂ ಕಳುಹಿಸುವುದಿಲ್ಲ: ನೀವು ಮಾಡಿದ್ದನ್ನು ಬರೆದುಕೊಳ್ಳುತ್ತದೆ, ಮತ್ತು ನೀವೇ ಕಾಪಿ ಮಾಡುವ ಬದಲಿಸಲಾಗದ ಟೆಕ್ಸ್ಟ್ ತೋರಿಸುತ್ತದೆ.",
+  "en": "Follow-ups are drafts for you to send yourself. Nothing is sent from here: it keeps a record of what you did and shows the text to copy.",
+  "te": "ఫాలో-అప్‌లు మీరే పంపుకునే డ్రాఫ్ట్‌లు. ఇక్కడినుంచి ఏదీ వెళ్లదు: మీరు చేసినదాని రికార్డ్ ఉంచి, కాపీ చేసుకునే టెక్స్ట్ చూపిస్తుంది.",
+  "hi": "फ़ॉलो-अप ऐसे ड्राफ़्ट हैं जिन्हें आप खुद भेजते हैं। यहाँ से कुछ नहीं जाता: यह आपके किए का रिकॉर्ड रखता है और कॉपी करने का टेक्स्ट दिखाता है।",
+  "kn": "ಫಾಲೋ-ಅಪ್‌ಗಳು ನೀವೇ ಕಳುಹಿಸುವ ಡ್ರಾಫ್ಟ್‌ಗಳು. ಇಲ್ಲಿಂದ ಏನೂ ಹೋಗುವುದಿಲ್ಲ: ನೀವು ಮಾಡಿದ್ದರ ದಾಖಲೆ ಇಡುತ್ತದೆ ಮತ್ತು ನಕಲಿಸುವ ಪಠ್ಯ ತೋರಿಸುತ್ತದೆ.",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
@@ -28635,10 +28635,10 @@
   "humanOnly": true
  },
  "fu.x.a9949643": {
-  "en": "No follow-up policy is in force: the owner must publish one.",
-  "te": "ఏ ఫాలో-అప్ పాలసీ అమల్లో లేదు: ఓనర్ ఒకటి పబ్లిష్ చేయాలి.",
-  "hi": "कोई फॉलो-अप पॉलिसी लागू नहीं है: ओनर को एक पब्लिश करनी होगी।",
-  "kn": "ಯಾವ ಫಾಲೋ-ಅಪ್ ಪಾಲಿಸಿಯೂ ಜಾರಿಯಲ್ಲಿ ಇಲ್ಲ: ಓನರ್ ಒಂದನ್ನು ಪಬ್ಲಿಶ್ ಮಾಡಬೇಕು.",
+  "en": "Follow-ups are not switched on yet. We set how often to follow up together with you in early access.",
+  "te": "ఫాలో-అప్‌లు ఇంకా ఆన్ కాలేదు. ఎంత తరచుగా ఫాలో-అప్ చేయాలో ఎర్లీ యాక్సెస్‌లో మీతో కలిసి సెట్ చేస్తాం.",
+  "hi": "फ़ॉलो-अप अभी चालू नहीं हैं। कितनी बार फ़ॉलो-अप करना है, यह हम अर्ली एक्सेस में आपके साथ तय करते हैं।",
+  "kn": "ಫಾಲೋ-ಅಪ್‌ಗಳು ಇನ್ನೂ ಆನ್ ಆಗಿಲ್ಲ. ಎಷ್ಟು ಬಾರಿ ಫಾಲೋ-ಅಪ್ ಮಾಡಬೇಕು ಎಂದು ಅರ್ಲಿ ಆಕ್ಸೆಸ್‌ನಲ್ಲಿ ನಿಮ್ಮ ಜೊತೆ ಹೊಂದಿಸುತ್ತೇವೆ.",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
@@ -31568,10 +31568,10 @@
   }
  },
  "nav.item.report": {
-  "en": "This week",
-  "te": "ఈ వారం",
-  "hi": "इस हफ़्ते",
-  "kn": "ಈ ವಾರ",
+  "en": "Performance",
+  "te": "పనితీరు",
+  "hi": "परफ़ॉर्मेंस",
+  "kn": "ಪರ್ಫಾರ್ಮೆನ್ಸ್",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
@@ -36637,10 +36637,10 @@
   }
  },
  "nav.item.chats": {
-  "en": "Customer chats",
-  "te": "కస్టమర్ చాట్‌లు",
-  "hi": "कस्टमर चैट",
-  "kn": "ಕಸ್ಟಮರ್ ಚಾಟ್‌ಗಳು",
+  "en": "Conversations",
+  "te": "సంభాషణలు",
+  "hi": "बातचीत",
+  "kn": "ಸಂಭಾಷಣೆಗಳು",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
@@ -37275,10 +37275,10 @@
   }
  },
  "wa.chats.title": {
-  "en": "Customer chats",
-  "te": "కస్టమర్ చాట్‌లు",
-  "hi": "कस्टमर चैट",
-  "kn": "ಕಸ್ಟಮರ್ ಚಾಟ್‌ಗಳು",
+  "en": "Conversations",
+  "te": "సంభాషణలు",
+  "hi": "बातचीत",
+  "kn": "ಸಂಭಾಷಣೆಗಳು",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
@@ -59961,10 +59961,10 @@
   }
  },
  "nav.item.m-reports": {
-  "en": "Reports",
-  "te": "రిపోర్టులు",
-  "hi": "रिपोर्ट",
-  "kn": "ವರದಿಗಳು",
+  "en": "Performance",
+  "te": "పనితీరు",
+  "hi": "परफ़ॉर्मेंस",
+  "kn": "ಪರ್ಫಾರ್ಮೆನ್ಸ್",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
@@ -60181,10 +60181,10 @@
   }
  },
  "nav.item.m-phone": {
-  "en": "Phone number",
-  "te": "ఫోన్ నంబర్",
+  "en": "Phone numbers",
+  "te": "ఫోన్ నంబర్లు",
   "hi": "फ़ोन नंबर",
-  "kn": "ಫೋನ್ ನಂಬರ್",
+  "kn": "ಫೋನ್ ನಂಬರ್‌ಗಳು",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
@@ -60192,10 +60192,10 @@
   }
  },
  "nav.item.m-sources": {
-  "en": "Lead sources",
-  "te": "లీడ్ సోర్సులు",
-  "hi": "लीड के स्रोत",
-  "kn": "ಲೀಡ್ ಮೂಲಗಳು",
+  "en": "Connectors",
+  "te": "కనెక్టర్లు",
+  "hi": "कनेक्टर",
+  "kn": "ಕನೆಕ್ಟರ್‌ಗಳು",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
@@ -60247,10 +60247,10 @@
   }
  },
  "nav.item.phone": {
-  "en": "Phone number",
-  "te": "ఫోన్ నంబర్",
+  "en": "Phone numbers",
+  "te": "ఫోన్ నంబర్లు",
   "hi": "फ़ोन नंबर",
-  "kn": "ಫೋನ್ ನಂಬರ್",
+  "kn": "ಫೋನ್ ನಂಬರ್‌ಗಳು",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
@@ -60357,10 +60357,10 @@
   }
  },
  "phone.title": {
-  "en": "Your business number",
-  "te": "మీ వ్యాపార నంబర్",
-  "hi": "आपका कारोबार नंबर",
-  "kn": "ನಿಮ್ಮ ವ್ಯಾಪಾರ ನಂಬರ್",
+  "en": "Phone numbers",
+  "te": "ఫోన్ నంబర్లు",
+  "hi": "फ़ोन नंबर",
+  "kn": "ಫೋನ್ ನಂಬರ್‌ಗಳು",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
@@ -67379,10 +67379,10 @@
   }
  },
  "lsrc.title": {
-  "en": "Lead sources",
-  "te": "లీడ్ సోర్స్‌లు",
-  "hi": "लीड सोर्स",
-  "kn": "ಲೀಡ್ ಸೋರ್ಸ್‌ಗಳು",
+  "en": "Connectors",
+  "te": "కనెక్టర్లు",
+  "hi": "कनेक्टर",
+  "kn": "ಕನೆಕ್ಟರ್‌ಗಳು",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
@@ -68237,10 +68237,10 @@
   }
  },
  "tk.composer.note": {
-  "en": "You can write in Telugu, Hindi, Kannada, Tamil, Malayalam or English. You approve the plan before anything happens.",
-  "te": "తెలుగు, హిందీ, కన్నడ, తమిళం, మలయాళం లేదా ఇంగ్లీష్‌లో రాయవచ్చు. ప్లాన్‌ని మీరు ఓకే చేసిన తర్వాతే ఏదైనా జరుగుతుంది.",
-  "hi": "आप तेलुगु, हिंदी, कन्नड़, तमिल, मलयालम या अंग्रेजी में लिख सकते हैं। प्लान आपके ओके करने के बाद ही आगे बढ़ता है।",
-  "kn": "ನೀವು ತೆಲುಗು, ಹಿಂದಿ, ಕನ್ನಡ, ತಮಿಳು, ಮಲಯಾಳಂ ಅಥವಾ ಇಂಗ್ಲಿಷ್‌ನಲ್ಲಿ ಬರೆಯಬಹುದು. ನೀವು ಪ್ಲಾನ್ ಓಕೆ ಮಾಡಿದ ಮೇಲೆಯೇ ಏನಾದರೂ ನಡೆಯುತ್ತದೆ.",
+  "en": "You can write in Telugu, Hindi, Kannada or English. You approve the plan before anything happens.",
+  "te": "తెలుగు, హిందీ, కన్నడ లేదా ఇంగ్లీష్‌లో రాయవచ్చు. ఏదైనా మొదలయ్యే ముందు ప్లాన్‌ని మీరు ఓకే చేస్తారు.",
+  "hi": "तेलुगु, हिन्दी, कन्नड़ या अंग्रेज़ी में लिख सकते हैं। कुछ भी शुरू होने से पहले आप प्लान को मंज़ूर करते हैं।",
+  "kn": "ತೆಲುಗು, ಹಿಂದಿ, ಕನ್ನಡ ಅಥವಾ ಇಂಗ್ಲಿಷ್‌ನಲ್ಲಿ ಬರೆಯಬಹುದು. ಏನಾದರೂ ಶುರುವಾಗುವ ಮೊದಲು ನೀವು ಪ್ಲಾನ್ ಅನ್ನು ಒಪ್ಪುತ್ತೀರಿ.",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
@@ -95226,10 +95226,10 @@
   }
  },
  "chats6.title": {
-  "en": "Chats",
-  "te": "చాట్స్",
-  "hi": "चैट",
-  "kn": "ಚಾಟ್‌ಗಳು",
+  "en": "Conversations",
+  "te": "సంభాషణలు",
+  "hi": "बातचीत",
+  "kn": "ಸಂಭಾಷಣೆಗಳು",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
@@ -96141,10 +96141,10 @@
   }
  },
  "mya.missing.fix.phone_number": {
-  "en": "Connect a phone number",
-  "te": "ఫోన్ నంబర్ కనెక్ట్ చేయండి",
-  "hi": "फ़ोन नंबर जोड़ें",
-  "kn": "ಫೋನ್ ನಂಬರ್ ಸಂಪರ್ಕಿಸಿ",
+  "en": "Open Phone numbers",
+  "te": "ఫోన్ నంబర్లు తెరవండి",
+  "hi": "फ़ोन नंबर खोलें",
+  "kn": "ಫೋನ್ ನಂಬರ್‌ಗಳನ್ನು ತೆರೆಯಿರಿ",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
@@ -97312,10 +97312,10 @@
   }
  },
  "rv6.title": {
-  "en": "Reports",
-  "te": "రిపోర్టులు",
-  "hi": "रिपोर्ट",
-  "kn": "ವರದಿಗಳು",
+  "en": "Performance",
+  "te": "పనితీరు",
+  "hi": "परफ़ॉर्मेंस",
+  "kn": "ಪರ್ಫಾರ್ಮೆನ್ಸ್",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
@@ -116974,7 +116974,7 @@
  },
  "nav.item.v6-reports": {
   "en": "Performance",
-  "te": "పెర్ఫార్మెన్స్",
+  "te": "పనితీరు",
   "hi": "परफ़ॉर्मेंस",
   "kn": "ಪರ್ಫಾರ್ಮೆನ್ಸ್",
   "status": {
@@ -118238,10 +118238,10 @@
   }
  },
  "jobs.set.b.con.sources.none": {
-  "en": "No lead source is connected yet.",
-  "te": "ఇంకా ఏ లీడ్ సోర్స్ కనెక్ట్ కాలేదు.",
-  "hi": "अभी कोई लीड सोर्स कनेक्ट नहीं है।",
-  "kn": "ಇನ್ನೂ ಯಾವ ಲೀಡ್ ಸೋರ್ಸ್ ಕನೆಕ್ಟ್ ಆಗಿಲ್ಲ.",
+  "en": "No lead source is connected yet. A lead source brings customers in; where your results go is a different thing.",
+  "te": "ఇంకా లీడ్ సోర్స్ కనెక్ట్ కాలేదు. లీడ్ సోర్స్ కస్టమర్లను తెస్తుంది; మీ రిజల్ట్స్ ఎక్కడికి వెళ్తాయన్నది వేరే విషయం.",
+  "hi": "अभी कोई लीड सोर्स जुड़ा नहीं है। लीड सोर्स ग्राहकों को लाता है; आपके नतीजे कहाँ जाते हैं, यह अलग बात है।",
+  "kn": "ಇನ್ನೂ ಲೀಡ್ ಸೋರ್ಸ್ ಕನೆಕ್ಟ್ ಆಗಿಲ್ಲ. ಲೀಡ್ ಸೋರ್ಸ್ ಗ್ರಾಹಕರನ್ನು ತರುತ್ತದೆ; ನಿಮ್ಮ ಫಲಿತಾಂಶ ಎಲ್ಲಿಗೆ ಹೋಗುತ್ತದೆ ಎಂಬುದು ಬೇರೆ ವಿಷಯ.",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
@@ -118271,10 +118271,10 @@
   }
  },
  "jobs.set.b.con.number.none": {
-  "en": "You have no business number for calls yet.",
-  "te": "కాల్స్ కోసం మీకు ఇంకా బిజినెస్ నంబర్ లేదు.",
-  "hi": "कॉल के लिए आपके पास अभी बिज़नेस नंबर नहीं है।",
-  "kn": "ಕಾಲ್‌ಗಳಿಗೆ ನಿಮಗೆ ಇನ್ನೂ ಬಿಸಿನೆಸ್ ನಂಬರ್ ಇಲ್ಲ.",
+  "en": "No business number for calls yet. We set it up with you.",
+  "te": "కాల్స్ కోసం ఇంకా బిజినెస్ నంబర్ లేదు. మీతో కలిసి సెటప్ చేస్తాం.",
+  "hi": "कॉल के लिए अभी बिज़नेस नंबर नहीं है। हम आपके साथ सेटअप करते हैं।",
+  "kn": "ಕಾಲ್‌ಗಳಿಗೆ ಇನ್ನೂ ಬಿಸಿನೆಸ್ ನಂಬರ್ ಇಲ್ಲ. ನಿಮ್ಮ ಜೊತೆ ಸೆಟಪ್ ಮಾಡುತ್ತೇವೆ.",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
@@ -118282,10 +118282,10 @@
   }
  },
  "jobs.set.b.con.number.unknown": {
-  "en": "The business number could not be read just now.",
-  "te": "బిజినెస్ నంబర్ ఇప్పుడు చూడలేకపోయాం.",
-  "hi": "बिज़नेस नंबर अभी पढ़ा नहीं जा सका।",
-  "kn": "ಬಿಸಿನೆಸ್ ನಂಬರ್ ಈಗ ಓದಲು ಆಗಲಿಲ್ಲ.",
+  "en": "No business number for calls yet. We set it up with you.",
+  "te": "కాల్స్ కోసం ఇంకా బిజినెస్ నంబర్ లేదు. మీతో కలిసి సెటప్ చేస్తాం.",
+  "hi": "कॉल के लिए अभी बिज़नेस नंबर नहीं है। हम आपके साथ सेटअप करते हैं।",
+  "kn": "ಕಾಲ್‌ಗಳಿಗೆ ಇನ್ನೂ ಬಿಸಿನೆಸ್ ನಂಬರ್ ಇಲ್ಲ. ನಿಮ್ಮ ಜೊತೆ ಸೆಟಪ್ ಮಾಡುತ್ತೇವೆ.",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
@@ -127595,10 +127595,10 @@
   }
  },
  "phn.setup": {
-  "en": "We set up your number for you.",
-  "te": "మీ నంబర్‌ని మేమే సెటప్ చేస్తాం.",
-  "hi": "आपका नंबर हम आपके लिए सेट कर देते हैं।",
-  "kn": "ನಿಮ್ಮ ನಂಬರ್ ಅನ್ನು ನಾವೇ ಸೆಟ್ ಮಾಡುತ್ತೇವೆ.",
+  "en": "During early access we get your number with you. Once it is on, your assistant starts answering it.",
+  "te": "ఎర్లీ యాక్సెస్‌లో మీ నంబర్‌ని మీతో కలిసి తీసుకుంటాం. అది ఆన్ అయ్యాక మీ అసిస్టెంట్ దానికి జవాబు ఇవ్వడం మొదలుపెడుతుంది.",
+  "hi": "अर्ली एक्सेस में आपका नंबर हम आपके साथ लेते हैं। चालू होते ही आपका असिस्टेंट उसका जवाब देना शुरू करता है।",
+  "kn": "ಅರ್ಲಿ ಆಕ್ಸೆಸ್‌ನಲ್ಲಿ ನಿಮ್ಮ ನಂಬರ್ ಅನ್ನು ನಿಮ್ಮ ಜೊತೆ ಪಡೆಯುತ್ತೇವೆ. ಅದು ಆನ್ ಆದ ಮೇಲೆ ನಿಮ್ಮ ಅಸಿಸ್ಟೆಂಟ್ ಅದಕ್ಕೆ ಉತ್ತರ ಕೊಡಲು ಶುರು ಮಾಡುತ್ತದೆ.",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
@@ -143932,7 +143932,7 @@
  },
  "perf.title": {
   "en": "Performance",
-  "te": "పర్ఫార్మెన్స్",
+  "te": "పనితీరు",
   "hi": "परफॉर्मेंस",
   "kn": "ಪರ್ಫಾರ್ಮೆನ್ಸ್",
   "status": {
@@ -145021,7 +145021,7 @@
  },
  "nav.item.performance": {
   "en": "Performance",
-  "te": "పర్ఫార్మెన్స్",
+  "te": "పనితీరు",
   "hi": "परफॉर्मेंस",
   "kn": "ಪರ್ಫಾರ್ಮೆನ್ಸ್",
   "status": {
@@ -158046,10 +158046,10 @@
   }
  },
  "cx.title": {
-  "en": "Connect your tools",
-  "te": "మీ టూల్స్ కనెక్ట్ చేయండి",
-  "hi": "अपने टूल जोड़ें",
-  "kn": "ನಿಮ್ಮ ಟೂಲ್‌ಗಳನ್ನು ಸೇರಿಸಿ",
+  "en": "Connectors",
+  "te": "కనెక్టర్లు",
+  "hi": "कनेक्टर",
+  "kn": "ಕನೆಕ್ಟರ್‌ಗಳು",
   "status": {
    "te": "draft",
    "hi": "draft",
@@ -160147,10 +160147,10 @@
   }
  },
  "cx.chip.in": {
-  "en": "Leads in",
-  "te": "లీడ్స్ ఇన్",
-  "hi": "लीड अंदर",
-  "kn": "ಲೀಡ್‌ಗಳು ಒಳಗೆ",
+  "en": "Customers come in",
+  "te": "కస్టమర్లు వస్తారు",
+  "hi": "ग्राहक आते हैं",
+  "kn": "ಗ್ರಾಹಕರು ಬರುತ್ತಾರೆ",
   "status": {
    "te": "draft",
    "hi": "draft",
@@ -160158,10 +160158,10 @@
   }
  },
  "cx.chip.out": {
-  "en": "Results out",
-  "te": "ఫలితాలు బయటకు",
-  "hi": "नतीजे बाहर",
-  "kn": "ಫಲಿತಾಂಶಗಳು ಹೊರಗೆ",
+  "en": "Calls and leads go out",
+  "te": "కాల్స్, లీడ్స్ బయటకు వెళ్తాయి",
+  "hi": "कॉल और लीड बाहर जाते हैं",
+  "kn": "ಕಾಲ್, ಲೀಡ್‌ಗಳು ಹೊರಗೆ ಹೋಗುತ್ತವೆ",
   "status": {
    "te": "draft",
    "hi": "draft",
@@ -161783,6 +161783,237 @@
    "te": "draft",
    "hi": "draft",
    "kn": "draft"
+  }
+ },
+ "phn.none.title": {
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  },
+  "en": "No phone number yet",
+  "te": "ఇంకా ఫోన్ నంబర్ లేదు",
+  "hi": "अभी फ़ोन नंबर नहीं है",
+  "kn": "ಇನ್ನೂ ಫೋನ್ ನಂಬರ್ ಇಲ್ಲ"
+ },
+ "phn.ask": {
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  },
+  "en": "Ask us to set it up",
+  "te": "సెటప్ చేయమని మమ్మల్ని అడగండి",
+  "hi": "हमसे सेटअप करने को कहें",
+  "kn": "ಸೆಟಪ್ ಮಾಡಲು ನಮ್ಮನ್ನು ಕೇಳಿ"
+ },
+ "phn.ask.subject": {
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  },
+  "en": "Phone number set-up",
+  "te": "ఫోన్ నంబర్ సెటప్",
+  "hi": "फ़ोन नंबर सेटअप",
+  "kn": "ಫೋನ್ ನಂಬರ್ ಸೆಟಪ್"
+ },
+ "settings.members.invite": {
+  "en": "Invite a person",
+  "te": "ఒకరిని ఆహ్వానించండి",
+  "hi": "किसी को आमंत्रित करें",
+  "kn": "ಒಬ್ಬರನ್ನು ಆಹ್ವಾನಿಸಿ",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "wls.paste.open": {
+  "en": "Paste a list of names",
+  "te": "పేర్ల లిస్ట్‌ని పేస్ట్ చేయండి",
+  "hi": "नामों की सूची पेस्ट करें",
+  "kn": "ಹೆಸರುಗಳ ಪಟ್ಟಿಯನ್ನು ಪೇಸ್ಟ್ ಮಾಡಿ",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "wls.paste.title": {
+  "en": "Paste a list of names",
+  "te": "పేర్ల లిస్ట్‌ని పేస్ట్ చేయండి",
+  "hi": "नामों की सूची पेस्ट करें",
+  "kn": "ಹೆಸರುಗಳ ಪಟ್ಟಿಯನ್ನು ಪೇಸ್ಟ್ ಮಾಡಿ",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "wls.paste.help": {
+  "en": "One name on each line. You can add a note after a dash, like “Pure silk sarees - 100”. You add prices and photos after.",
+  "te": "ప్రతి లైన్‌లో ఒక పేరు. డ్యాష్ తర్వాత నోట్ రాయవచ్చు, ఉదా: “ప్యూర్ సిల్క్ చీరలు - 100”. ధరలు, ఫోటోలు తర్వాత చేర్చవచ్చు.",
+  "hi": "हर लाइन में एक नाम। डैश के बाद नोट लिख सकते हैं, जैसे “प्योर सिल्क साड़ियाँ - 100”। दाम और फ़ोटो बाद में जोड़ें।",
+  "kn": "ಪ್ರತಿ ಸಾಲಿನಲ್ಲಿ ಒಂದು ಹೆಸರು. ಡ್ಯಾಶ್ ನಂತರ ಟಿಪ್ಪಣಿ ಬರೆಯಬಹುದು, ಉದಾ: “ಪ್ಯೂರ್ ಸಿಲ್ಕ್ ಸೀರೆಗಳು - 100”. ಬೆಲೆ, ಫೋಟೋ ನಂತರ ಸೇರಿಸಿ.",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "wls.paste.placeholder": {
+  "en": "Name 1\nName 2 - note\nName 3",
+  "te": "పేరు 1\nపేరు 2 - నోట్\nపేరు 3",
+  "hi": "नाम 1\nनाम 2 - नोट\nनाम 3",
+  "kn": "ಹೆಸರು 1\nಹೆಸರು 2 - ಟಿಪ್ಪಣಿ\nಹೆಸರು 3",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "wls.paste.count": {
+  "en": "{n} names found",
+  "te": "{n} పేర్లు దొరికాయి",
+  "hi": "{n} नाम मिले",
+  "kn": "{n} ಹೆಸರುಗಳು ಸಿಕ್ಕಿವೆ",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "wls.paste.none": {
+  "en": "Nothing to add yet.",
+  "te": "ఇంకా ఏమీ చేర్చడానికి లేదు.",
+  "hi": "अभी जोड़ने को कुछ नहीं।",
+  "kn": "ಇನ್ನೂ ಸೇರಿಸಲು ಏನೂ ಇಲ್ಲ.",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "wls.paste.add": {
+  "en": "Add {n}",
+  "te": "{n} చేర్చండి",
+  "hi": "{n} जोड़ें",
+  "kn": "{n} ಸೇರಿಸಿ",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "wls.paste.busy": {
+  "en": "Adding…",
+  "te": "చేరుస్తున్నాను…",
+  "hi": "जोड़ रहे हैं…",
+  "kn": "ಸೇರಿಸುತ್ತಿದೆ…",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "wls.paste.close": {
+  "en": "Close",
+  "te": "మూసివేయండి",
+  "hi": "बंद करें",
+  "kn": "ಮುಚ್ಚಿ",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "wls.paste.done": {
+  "en": "{n} added.",
+  "te": "{n} చేరాయి.",
+  "hi": "{n} जुड़ गए।",
+  "kn": "{n} ಸೇರಿದವು.",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "tv6.gs.title": {
+  "en": "Get started",
+  "te": "మొదలుపెడదాం",
+  "hi": "शुरू करें",
+  "kn": "ಶುರು ಮಾಡೋಣ",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "tv6.gs.progress": {
+  "en": "{done} of {total} done",
+  "te": "{total} లో {done} అయ్యాయి",
+  "hi": "{total} में से {done} हो गए",
+  "kn": "{total} ರಲ್ಲಿ {done} ಆಗಿದೆ",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "tv6.gs.open": {
+  "en": "Open",
+  "te": "తెరవండి",
+  "hi": "खोलें",
+  "kn": "ತೆರೆಯಿರಿ",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "sv6.hours.days": {
+  "en": "days a week",
+  "te": "రోజులు వారానికి",
+  "hi": "दिन हफ़्ते में",
+  "kn": "ದಿನಗಳು ವಾರಕ್ಕೆ",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "sv6.hours.standard": {
+  "en": "standard hours",
+  "te": "సాధారణ సమయాలు",
+  "hi": "सामान्य समय",
+  "kn": "ಸಾಮಾನ್ಯ ಸಮಯ",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "sg.row.shop": {
+  "en": "Shop timings, address, GST and logo",
+  "te": "షాప్ టైమింగ్స్, అడ్రస్, GST, లోగో",
+  "hi": "दुकान के समय, पता, GST और लोगो",
+  "kn": "ಅಂಗಡಿ ಸಮಯ, ವಿಳಾಸ, GST ಮತ್ತು ಲೋಗೊ",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "sg.row.shop.d": {
+  "en": "Opening hours for each day (they decide when visits can be booked), your address, GST number and logo",
+  "te": "ప్రతి రోజు ఓపెనింగ్ టైమ్స్ (వీటిని బట్టే విజిట్ బుక్ అవుతాయి), మీ అడ్రస్, GST నంబర్, లోగో",
+  "hi": "हर दिन के खुलने के समय (इन्हीं से विज़िट बुक होती हैं), आपका पता, GST नंबर और लोगो",
+  "kn": "ಪ್ರತಿ ದಿನದ ತೆರೆಯುವ ಸಮಯ (ಇವುಗಳ ಮೇಲೆ ಭೇಟಿ ಬುಕ್ ಆಗುತ್ತದೆ), ನಿಮ್ಮ ವಿಳಾಸ, GST ಸಂಖ್ಯೆ ಮತ್ತು ಲೋಗೊ",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
   }
  }
 }

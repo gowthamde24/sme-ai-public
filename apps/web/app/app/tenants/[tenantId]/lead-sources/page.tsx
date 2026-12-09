@@ -32,7 +32,7 @@ import { leadDeskContext } from "../lead-desk-prelude";
 import { menuTitle } from "../menu-title";
 import { syncAllSheetsAction } from "../import-actions";
 
-export const metadata = { title: `Lead sources · ${BRAND_NAME}` };
+export const metadata = { title: `Connectors · ${BRAND_NAME}` };
 export const dynamic = "force-dynamic";
 
 /**

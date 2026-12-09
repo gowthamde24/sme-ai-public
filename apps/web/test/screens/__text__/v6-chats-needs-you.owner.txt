@@ -1,4 +1,4 @@
-# Chats
+# Conversations
 WhatsApp and website messages · your assistant answers, you approve what matters
 {role=search}
 <hidden name=filter value=needs_you>

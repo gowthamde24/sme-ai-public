@@ -33,18 +33,18 @@ describe("ConnectList: one row for each tool, its own mark, its state in one phr
     const sheet = row("google_sheets");
     expect(within(sheet).getByRole("img", { name: "Google Sheet" })).toHaveAttribute("data-mark", "own"); // Google asks for permission first (docs/connectors-marks.md): a spreadsheet picture we drew, not a letter box
     expect(within(sheet).getByText("Connected · Last lead 2 hours ago · 14 this week")).toBeInTheDocument();
-    expect(sheet.textContent).toContain("Leads in:");
+    expect(sheet.textContent).toContain("Customers come in:");
     expect(within(sheet).getByRole("link", { name: "Change: Google Sheet" })).toHaveAttribute("href", `${base}/lead-sources?tool=google_sheets`); // opens in the panel on this page
     expect(within(sheet).getAllByRole("link")).toHaveLength(1);
-    expect(row("website").textContent).toContain("Leads in: Not connected");
+    expect(row("website").textContent).toContain("Customers come in: Not connected");
     expect(row("website").textContent).toContain("People who fill the form on your website.");
     expect(within(row("website")).getByRole("link", { name: "Connect: Your website form" })).toHaveAttribute("href", `${base}/lead-sources?tool=website`);
-    expect(row("hubspot").textContent).toContain("Results out: Not connected");
+    expect(row("hubspot").textContent).toContain("Calls and leads go out: Not connected");
     expect(within(row("hubspot")).getByRole("img", { name: "HubSpot" })).toHaveAttribute("data-mark", "image"); // the vendor's own public app icon (docs/connectors-marks.md)
     expect(within(row("google_calendar")).getByRole("img", { name: "Google Calendar" })).toBeInTheDocument();
     expect(within(row("google_calendar")).getByRole("link", { name: /Change: Google Calendar/ })).toHaveAttribute("href", `${base}/lead-sources?tool=google_calendar`); // its settings are in the panel too
   });
-  it("a tool that works both ways is ONE row, with both chips (Leads in first): Google Sheets, and a CRM that can also bring leads in", () => {
+  it("a tool that works both ways is ONE row, with both chips (Customers come in first): Google Sheets, and a CRM that can also bring leads in", () => {
     view([
       { group: "in", tools: [tool({ job: "sheet.in", kind: "sheets" }), tool({ id: "in-zoho_crm", mark: "zoho_crm", nameKey: null, label: "Zoho CRM", factKey: "pull.none", steps: false, state: "connected", pull: { on: true, lastAt: "2026-12-04T11:05:00Z" }, type: "zoho_crm" })] },
       { group: "out", tools: [tool({ id: "out-google_sheets", group: "out", mark: "google_sheets", nameKey: "sheet", factKey: "sheet.out", job: "sheet.out", type: "google_sheets", href: "/lead-sources?tool=google_sheets" }), tool({ id: "out-zoho_crm", group: "out", mark: "zoho_crm", nameKey: null, label: "Zoho CRM", factKey: "out.none", steps: false, state: "connected", action: "change", type: "zoho_crm", href: "/lead-sources?tool=zoho_crm" })] },
@@ -54,13 +54,13 @@ describe("ConnectList: one row for each tool, its own mark, its state in one phr
     expect(screen.getAllByText("Google Sheet")).toHaveLength(1);
     expect(screen.getAllByText("Zoho CRM")).toHaveLength(1);
     const sheet = row("google_sheets");
-    expect(within(sheet).getByText(/Leads in:/)).toBeInTheDocument();
-    expect(within(sheet).getByText(/Results out:/)).toBeInTheDocument();
-    expect(sheet.textContent!.indexOf("Leads in:")).toBeLessThan(sheet.textContent!.indexOf("Results out:"));
+    expect(within(sheet).getByText(/Customers come in:/)).toBeInTheDocument();
+    expect(within(sheet).getByText(/Calls and leads go out:/)).toBeInTheDocument();
+    expect(sheet.textContent!.indexOf("Customers come in:")).toBeLessThan(sheet.textContent!.indexOf("Calls and leads go out:"));
     expect(within(sheet).getAllByRole("link")).toHaveLength(1); // ONE button for the tool
     const zoho = row("zoho_crm");
-    expect(zoho.textContent).toContain("Leads in: On · Last read");
-    expect(zoho.textContent).toContain("Results out: Connected");
+    expect(zoho.textContent).toContain("Customers come in: On · Last read");
+    expect(zoho.textContent).toContain("Calls and leads go out: Connected");
     expect(within(zoho).getByRole("link", { name: "Change: Zoho CRM" })).toHaveAttribute("href", `${base}/lead-sources?tool=zoho_crm`);
   });
   it("a tool the set has no mark for gets a picture we drew, named after it (no letter box)", () => {
@@ -227,13 +227,13 @@ describe("ConnectList: one tool in both columns", () => {
   it("a CRM that can bring leads in: its pull chip says On with the last read, Off, or Not read yet; not connected it is the same single Connect as the results", () => {
     const pull = (over: Partial<Tool> = {}) => tool({ id: "in-zoho_crm", mark: "zoho_crm", nameKey: null, label: "Zoho CRM", factKey: "pull.none", steps: false, state: "connected", action: "change", pull: { on: true, lastAt: "2026-12-04T11:05:00Z" }, type: "zoho_crm", ...over });
     view([{ group: "in", tools: [pull()] }]);
-    expect(row("zoho_crm")).toHaveTextContent("Leads in: On · Last read");
+    expect(row("zoho_crm")).toHaveTextContent("Customers come in: On · Last read");
     cleanup();
     view([{ group: "in", tools: [pull({ pull: { on: false, lastAt: null } })] }]);
-    expect(row("zoho_crm")).toHaveTextContent("Leads in: Off");
+    expect(row("zoho_crm")).toHaveTextContent("Customers come in: Off");
     cleanup();
     view([{ group: "in", tools: [pull({ pull: { on: true, lastAt: null } })] }]);
-    expect(row("zoho_crm")).toHaveTextContent("Leads in: On · Not read yet");
+    expect(row("zoho_crm")).toHaveTextContent("Customers come in: On · Not read yet");
     cleanup();
     view([{ group: "in", tools: [pull({ state: "not_connected", pull: null, action: "connect", oauth: "zoho_crm" })] }], [], vi.fn(async () => ({ ok: false as const, error: "crm:mfa" })));
     expect(within(row("zoho_crm")).getByRole("button", { name: "Connect: Zoho CRM" })).toBeInTheDocument();
