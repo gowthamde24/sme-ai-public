@@ -4,7 +4,7 @@ Link the business's WhatsApp number, so messages to customers can go out and the
 {role=note} Connecting WhatsApp needs your second step first (an authenticator code). Set it up in Security, then come back here. [Open Security](/app/security)
 {label="Your WhatsApp number"}
 ## Your WhatsApp number
-Not connected No WhatsApp number is connected yet, so messages to customers cannot go out from here. On a test or demo system, messages go to a stand-in on that machine, never to customers. Ask the person who runs the system which kind this is.
+Not connected No WhatsApp number is connected yet, so messages to customers cannot go out from here. This is a test or demo account: messages stay inside the system and never reach customers. If you are not sure it is a test, write to us.
 ## Connect your WhatsApp number
 WhatsApp connect is being set up. The button will be here soon.
 summary: More choices (for support only)

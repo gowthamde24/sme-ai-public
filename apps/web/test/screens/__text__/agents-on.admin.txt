@@ -8,7 +8,7 @@ form:
 [button type=submit: Turn agents off]
 {label="Start a run"}
 ## Start a run
-The selftest agent reads a company's name, city, region and website host, and writes one note and a few observations. It does no research and contacts no one.
+This test helper reads a company's name, city, region and website, and writes one note and a few observations. It does no research and contacts no one.
 form:
 <hidden name=run_id value=77777777-7777-4777-8777-777777777777>
 Company
@@ -26,7 +26,7 @@ Lead
 [button type=submit: Start research run]
 {label="Today's agent spending (India time)"}
 ## Today's agent spending (India time)
-Settled 0.0004 + open 0.0009 of a daily cap of 2 (2026-10-04). Amounts are in the billing currency. Open means a model call that was reserved and never settled (its run was cancelled, expired, switched off or interrupted, or the provider's answer was lost). It is counted at its worst case until midnight India time, because nobody can tell whether it was billed.
+Used: 0.0004 counted + 0.0009 still being counted, of a daily limit of 2 (2026-10-04). Open means a model call that was reserved and never settled (its run was cancelled, expired, switched off or interrupted, or the provider's answer was lost). It is counted at its worst case until midnight India time, because nobody can tell whether it was billed.
 - Open 0.0009 · run running · s1 · Oct 4, 2026, 5:30 PM (2 days ago)
 {label="Runs"}
 ## Runs

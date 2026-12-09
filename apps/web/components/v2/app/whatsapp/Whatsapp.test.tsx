@@ -55,7 +55,7 @@ describe("Connect WhatsApp: the four states", () => {
   it("says the number is connected, and that a test system never reaches customers", () => {
     render(<ConnectWhatsapp words={WORDS} account={parseAccount(ACCOUNT)} canEdit actions={acts()} />);
     expect(screen.getByText(/Your number \+91 98765 43210 is connected/)).toBeInTheDocument();
-    expect(screen.getByText(/On a test or demo system, messages go to a stand-in/)).toBeInTheDocument();
+    expect(screen.getByText(/This is a test or demo account: messages stay inside the system/)).toBeInTheDocument();
   });
   it("saves the typed details (and only the NAME of the key), then shows the state the server reports", async () => {
     const a = acts();
