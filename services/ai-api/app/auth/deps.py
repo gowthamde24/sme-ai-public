@@ -67,6 +67,7 @@ from app.pricelists.repository import PriceListRepository
 from app.privacy.policy_gate import PolicyGate
 from app.privacy.repository import PrivacyRepository
 from app.quotes.repository import QuotesRepository
+from app.recurring.repository import RecurringRepository
 from app.reports.repository import ReportsRepository
 from app.scheduler.repository import SchedulerRepository
 from app.sites.repository import SitesRepository
@@ -154,6 +155,8 @@ class Runtime:
     deliveries: DeliveriesRepository | None = None
     # job CP: reminder campaigns and the call list (modules campaigns, call_list)
     campaigns: CampaignsRepository | None = None
+    # recurring reminders (RECURRING_REMINDERS; None = the routes answer 404)
+    recurring: RecurringRepository | None = None
     # job CR: the education pack; no agent or assistant path reads it (children's data)
     education: EducationRepository | None = None
     # job CV: the reports of every pack, in one shape
@@ -286,6 +289,7 @@ class Runtime:
     phone_inbound: Any = None
     # job DY: the Owner's switch for automatic WhatsApp replies; None = not available here
     auto_reply: AutoReplySwitch | None = None
+    away_reply: Any = None   # the "assistant is away" reply (app/awayreply)
     # Google Calendar 2-way sync (app/google_calendar); None = not configured
     google_calendar: Any = None
     # extra lines: more "calls at once" for a workspace (app/extra_lines)

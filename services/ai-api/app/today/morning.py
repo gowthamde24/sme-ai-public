@@ -78,7 +78,7 @@ class HeadsUp(_Out):
 
 
 class Step(_Out):
-    key: Literal["connect_tools", "add_member", "add_products", "test_call"]
+    key: Literal["connect_tools", "add_member", "add_products", "test_call", "opening_hours", "handover_rules"]
     done: bool
 
 
@@ -140,12 +140,14 @@ def heads_up_of(needs: list[NeedsYouItem], facts: dict[str, Any]) -> list[HeadsU
     return out
 
 
-def get_started_of(facts: dict[str, Any]) -> GetStarted | None:
+def get_started_of(facts: dict[str, Any], extras: dict[str, bool | None] | None = None) -> GetStarted | None:
+    """The first steps. `extras` are two steps read from other settings (`opening_hours`: the shop's hours were saved; `handover_rules`: at least one hand-over person is set); a step whose answer is None (unreadable) is left out, never guessed."""
     steps = [
         Step(key="connect_tools", done=bool(facts.get("has_connections") or facts.get("whatsapp_connected"))),
         Step(key="add_member", done=_int(facts.get("members_total")) > 0),
         Step(key="add_products", done=bool(facts.get("has_products"))),
         Step(key="test_call", done=bool(facts.get("has_test_call"))),
+        *(Step(key=key, done=value) for key, value in (extras or {}).items() if value is not None and key in ("opening_hours", "handover_rules")),  # type: ignore[arg-type]
     ]
     return None if all(s.done for s in steps) else GetStarted(steps=steps)
 
@@ -158,7 +160,7 @@ def team_of(lanes: list[dict[str, Any]] | None) -> list[TeamLine]:
     return out
 
 
-def shape_morning(raw: Any, today: TodayOut, lanes: list[dict[str, Any]] | None, business_name: str, credits: int | None = None) -> MorningOut:
+def shape_morning(raw: Any, today: TodayOut, lanes: list[dict[str, Any]] | None, business_name: str, credits: int | None = None, extras: dict[str, bool | None] | None = None) -> MorningOut:
     if not isinstance(raw, dict):
         raise ValueError("morning")
     facts: dict[str, Any] = raw["facts"] if isinstance(raw.get("facts"), dict) else {}
@@ -175,6 +177,6 @@ def shape_morning(raw: Any, today: TodayOut, lanes: list[dict[str, Any]] | None,
         coming_up=coming,
         team=team_of(lanes),
         heads_up=heads_up_of(today.needs_you, facts),
-        get_started=get_started_of(facts),
+        get_started=get_started_of(facts, extras),
         credits=Credits(balance=credits) if credits is not None else None,
     )

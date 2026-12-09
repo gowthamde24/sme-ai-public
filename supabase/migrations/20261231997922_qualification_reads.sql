@@ -327,6 +327,8 @@ begin
        and not exists (select 1 from real_calls q where q.lead_id = r.lead_id and q.answered_at is not null)
   ), days as (
     select d::date as day from generate_series((now() at time zone 'Asia/Kolkata')::date - (p_days - 1), (now() at time zone 'Asia/Kolkata')::date, interval '1 day') d
+  ), hours as (
+    select h from generate_series(0, 23) h
   )
   select jsonb_build_object(
     'days', p_days, 'include_test', p_include_test, 'attempt_limit', v_limit,
@@ -348,7 +350,10 @@ begin
     'by_day', (select coalesce(jsonb_agg(jsonb_build_object(
         'day', d.day, 'calls', (select count(*) from period x where (x.created_at at time zone 'Asia/Kolkata')::date = d.day),
         'answered', (select count(*) from period x where (x.created_at at time zone 'Asia/Kolkata')::date = d.day and x.answered_at is not null),
-        'qualified', (select count(*) from period x where (x.created_at at time zone 'Asia/Kolkata')::date = d.day and x.answered_at is not null and (case when x.qualification is not null then x.qualification = 'qualified' else coalesce(x.category in ('interested', 'visit_booked', 'order_likely'), false) end))) order by d.day), '[]'::jsonb) from days d)
+        'qualified', (select count(*) from period x where (x.created_at at time zone 'Asia/Kolkata')::date = d.day and x.answered_at is not null and (case when x.qualification is not null then x.qualification = 'qualified' else coalesce(x.category in ('interested', 'visit_booked', 'order_likely'), false) end))) order by d.day), '[]'::jsonb) from days d),
+    'by_hour', (select jsonb_agg(jsonb_build_object(
+        'hour', k.h, 'calls', (select count(*) from period x where extract(hour from x.created_at at time zone 'Asia/Kolkata')::integer = k.h),
+        'answered', (select count(*) from period x where extract(hour from x.created_at at time zone 'Asia/Kolkata')::integer = k.h and x.answered_at is not null)) order by k.h) from hours k)
   ) into v_out;
   return v_out;
 end;

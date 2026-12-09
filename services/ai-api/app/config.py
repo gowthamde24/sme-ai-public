@@ -637,6 +637,10 @@ class Settings(BaseSettings):
     outbound_real: bool = False
     # The named lists of "What you sell" (28 Nov 2026): off until the planner turns it on.
     what_you_sell_lists: bool = False
+    # Recurring reminders (9 Dec 2026): a reminder that repeats (rent or a fee on a day, a
+    # yearly renewal, a check-up every six months) for a list of customers, by WhatsApp or as
+    # a call task. Off: the routes answer 404 and the worker makes nothing.
+    recurring_reminders: bool = False
     employees: bool = False   # EMPLOYEES: AI employees
     send_on_request: bool = False   # SEND_ON_REQUEST (1 Dec 2026): send on request; 404 while off
     wa_providers: bool = False   # WA_PROVIDERS (2 Dec 2026): provider connections; off = 404
@@ -653,6 +657,9 @@ class Settings(BaseSettings):
     # the deployment's. OFF until the planner turns it on (the database switch is off too).
     # TELEPHONY_MAX_CONCURRENT stays as the hard cap above every workspace.
     extra_lines: bool = False
+    # NUMBER_RENT (9 Dec 2026): the worker's monthly pass that takes the rent of a phone number
+    # from the credits (the database has its own platform switch too). Off by default.
+    number_rent: bool = False
     # Buying the channel at VoiceLink for an extra line. OFF = the fake provider (nothing is
     # bought, nothing is called); ON needs the VoiceLink login, never without the planner.
     voicelink_channel_buy: bool = False
@@ -752,6 +759,9 @@ class Settings(BaseSettings):
     spend_limit_exempt_tenants: str = ""
     # PUT /whatsapp/account (ids typed by hand): off; connecting asks Meta whose number it is
     whatsapp_manual_account: bool = False
+    # AUTO_REPLY_LISTS (9 Dec 2026): the automatic WhatsApp reply may state what the catalogue and
+    # the owner's lists hold (names, categories, availability; never a price). Off by default.
+    auto_reply_lists: bool = False
     # PERCENT_GUARD (9 Dec 2026): a percent figure the owner never wrote (notes, FAQ answers,
     # approved facts) is never spoken on a call and holds a WhatsApp reply for the Owner. Off.
     percent_guard: bool = False

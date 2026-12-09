@@ -32,6 +32,7 @@ audio_unreadable
 audio_unsupported
 auth_not_configured
 auto_reply_unavailable
+away_reply_unavailable
 bad_cursor
 bad_gateway
 bad_request
@@ -464,6 +465,8 @@ refund_in_progress
 refund_not_a_topup
 refund_nothing_unused
 refund_unconfirmed
+reminder_not_ready
+reminder_state
 replay
 reports_unavailable
 requirement_confirmed
