@@ -4,12 +4,13 @@ import { ApiAuthError } from "@/lib/api/client";
 import { getTalkTraining } from "@/lib/api/talk-training";
 import { getWorkspaceProfile } from "@/lib/api/workspace";
 import { readAutoReply } from "@/lib/auto-reply/source";
+import { readAwayReply } from "@/lib/away-reply/source";
 import { readCallSettings } from "@/lib/call-settings/source";
 import { apiFor } from "@/lib/context/server";
 import { readKnowledge } from "@/lib/lead-desk/knowledge-source";
 import { readOpeningLine } from "@/lib/opening-line/source";
 import { readSpeedRules } from "@/lib/outreach/source";
-import { aboutBusinessScreens, autoReplyScreens, callScreens, callLimitScreens, callSettingsScreens, leadsScreens, openingLineScreens, outreachScreens, ownerTalkPrefs, talkTrainingScreens, voicePickerScreens } from "@/lib/screens/flag";
+import { aboutBusinessScreens, autoReplyScreens, awayReplyScreens, callScreens, callLimitScreens, callSettingsScreens, leadsScreens, openingLineScreens, outreachScreens, ownerTalkPrefs, talkTrainingScreens, voicePickerScreens } from "@/lib/screens/flag";
 import { readTakeOver } from "@/lib/take-over/source";
 import { readLimit } from "@/lib/call-limit/source";
 import { readTalkPrefs } from "@/lib/talk-prefs/source";
@@ -39,14 +40,15 @@ export async function readKnowledgeTab(c: Ctx) {
 
 export async function readRulesTab(c: Ctx) {
   const ctx = { token: c.token, tenantId: c.tenantId };
-  const [autoReply, takeOver, callSettings, callLimit] = await Promise.all([
+  const [autoReply, awayReply, takeOver, callSettings, callLimit] = await Promise.all([
     autoReplyScreens() === "off" ? null : readAutoReply(ctx).catch((e) => soft<never>(e)),
+    awayReplyScreens() === "off" ? null : readAwayReply(ctx).catch((e) => soft<never>(e)),
     callScreens() === "off" ? null : readTakeOver(ctx).catch((e) => soft<never>(e)),
     callSettingsScreens() === "off" ? null : readCallSettings(ctx, c.modules).catch((e) => soft<never>(e)),
     callLimitScreens() === "off" ? null : readLimit(c.token, c.tenantId).catch((e) => soft<never>(e)),
   ]);
   const speed = outreachScreens() === "off" ? null : await readSpeedRules({ token: c.token, tenantId: c.tenantId, userId: c.userId }).catch((e) => soft<never>(e));
-  return { autoReply, takeOver, callSettings, callLimit, speed };
+  return { autoReply, awayReply, takeOver, callSettings, callLimit, speed };
 }
 
 export async function readVoiceTab(c: Ctx) {
