@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 
 import { authH1, authHint, authLead, authMain } from "@/components/v2/auth/ui";
@@ -8,7 +9,10 @@ import { MfaForm } from "./mfa-form";
 import { BRAND_NAME } from "@/design/brand";
 import { authLang, formWords } from "@/i18n/auth";
 
-export const metadata = { title: `Verify · ${BRAND_NAME}` };
+export async function generateMetadata(): Promise<Metadata> {
+  const lang = await authLang();
+  return { title: `${lang === "en" ? "Verify" : formWords(lang)["form.mfa.title"]} · ${BRAND_NAME}` }; // (the tab says what the page's own heading says, in the person's language)
+}
 export const dynamic = "force-dynamic";
 
 export default async function MfaPage({ searchParams }: PageProps<"/auth/mfa">) {

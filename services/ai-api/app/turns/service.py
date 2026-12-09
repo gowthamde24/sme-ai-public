@@ -27,6 +27,7 @@ from app.assistant.routes import FAILURES, SORRY_CODES, _factory, _refusal, _sse
 from app.assistant.runner import AssistantRunner, Outcome, Reply, _sha
 from app.assistant.tools import Ctx, State
 from app.assistant.voice import region_for
+from app.assistant_work.setup_words import localize_card
 from app.auth.deps import Runtime, TenantContext, _second_factor_on
 from app.errors import ApiError
 from app.tasks.models import AnswerIn, PlanIn, TaskOut
@@ -556,6 +557,7 @@ def _file_turn(runtime: Runtime, ctx: TenantContext, body: TurnIn, language: Lan
         except Exception as exc:   # one file that could not be handled does not lose the others
             logger.warning("assistant file turn failed: %s", exc.__class__.__name__)
             sentence, card = words("unreadable", language, name="file"), None
+        card = localize_card(card, language)   # the name of the screen a "can't do" card links to
         sentences.append(sentence)
         if card is not None:
             cards.append(("work_card", {"card": card}))

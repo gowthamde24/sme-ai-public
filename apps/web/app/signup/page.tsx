@@ -1,3 +1,5 @@
+import type { Metadata } from "next";
+import { authLang } from "@/i18n/auth";
 import Link from "next/link";
 
 import { EmailDisclosure } from "@/components/v2/auth/EmailDisclosure";
@@ -27,7 +29,10 @@ import { continueWithProvider } from "./oauth-actions";
 import { SignUpForm } from "./sign-up-form";
 import { SignupTypePicker } from "./type-picker";
 
-export const metadata = { title: `Create your account · ${BRAND_NAME}` };
+export async function generateMetadata(): Promise<Metadata> {
+  const lang = await authLang();
+  return { title: `${lang === "en" ? "Create your account" : signupT(lang)("signup.title")} · ${BRAND_NAME}` }; // (the tab says what the page's own heading says, in the person's language)
+}
 
 /** A link inside a sentence (the terms line): inline text, underlined. */
 const inlineLink = "font-semibold text-brand-text underline underline-offset-2";

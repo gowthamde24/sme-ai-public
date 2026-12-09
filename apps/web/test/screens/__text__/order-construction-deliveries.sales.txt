@@ -28,7 +28,7 @@ Not given
 Our GSTIN
 Not given
 ## What to record next
-These are the entries the rules allow now. They are guidance: the database decides again when you save.
+These are the entries the rules allow now. They are guidance: we check again when you save.
 {label="I sent the quote"}
 #### I sent the quote
 <hidden name=event_id value=77777777-7777-4777-8777-777777777777>

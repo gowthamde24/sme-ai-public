@@ -3,6 +3,10 @@
 begin;
 select no_plan();
 select tests.seed_two_tenants();
+-- the billing server account: a held first month goes back through it only (migration 20261231997897)
+insert into auth.users (id, instance_id, aud, role, email, email_confirmed_at, raw_user_meta_data, created_at, updated_at)
+values (tests.uid('hook'), '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', 'hook@test.local', now(), '{}'::jsonb, now(), now());
+select app.operator_register_billing_webhook('hook@test.local');
 create function pg_temp.sc(p_user text, p_aal text, p_sql text) returns text language plpgsql as $$
 begin perform tests.as_aal(p_aal); return tests.scalar_as(case when p_user = 'anon' then null else tests.uid(p_user) end, p_sql);
 exception when others then return 'ERR:' || sqlstate;
@@ -105,15 +109,16 @@ select is((select count(*) from pricing.usage where tenant_id = tests.tid('a') a
 select is((select string_agg(x ->> 'label', ',') from jsonb_array_elements(pricing.statement_internal(tests.tid('a'), null, null, 100, null) -> 'items') x where x ->> 'label' like 'Held%'), 'Held for your phone number', 'K11: the statement says it in plain words');
 select is(pg_temp.sc('a_admin', 'aal2', format($q$select public.line_reserve_close(%L, 'refunded')::text$q$, tests.tid('a'))), 'ERR:42501', 'K12: an Admin cannot cancel it');
 select is(pg_temp.sc('b_owner', 'aal2', format($q$select public.line_reserve_close(%L, 'refunded')::text$q$, tests.tid('a'))), 'ERR:42501', 'K13: nor another workspace');
-select is(pg_temp.sc('a_owner', 'aal2', format($q$select (public.line_reserve_close(%L, 'refunded') ->> 'closed')$q$, tests.tid('a'))), 'true', 'K14: the Owner cancels: refunded');
+select is(pg_temp.sc('a_owner', 'aal2', format($q$select (public.line_reserve_close(%L, 'refunded') ->> 'closed')$q$, tests.tid('a'))), 'ERR:42501', 'K13b: the Owner''s own call cannot give it back: the server does');
+select is(pg_temp.sc('hook', 'aal1', format($q$select (public.line_reserve_close(%L, 'refunded') ->> 'closed')$q$, tests.tid('a'))), 'true', 'K14: the Owner cancels through the server: refunded');
 select is(pricing.balance_of(tests.tid('a')), 100000::bigint, 'K15: the whole amount is back');
-select is(pg_temp.sc('a_owner', 'aal2', format($q$select (public.line_reserve_close(%L, 'refunded') ->> 'closed')$q$, tests.tid('a'))), 'false', 'K16: a second cancel refunds nothing');
+select is(pg_temp.sc('hook', 'aal1', format($q$select (public.line_reserve_close(%L, 'refunded') ->> 'closed')$q$, tests.tid('a'))), 'false', 'K16: a second cancel refunds nothing');
 select is(pricing.balance_of(tests.tid('a')), 100000::bigint, 'K17: the balance did not move again');
 select is((select string_agg(x ->> 'label', ',') from jsonb_array_elements(pricing.statement_internal(tests.tid('a'), null, null, 100, null) -> 'items') x where x ->> 'label' like 'Refund%'), 'Refund to your balance', 'K18: the refund shows on the statement');
 select is(pg_temp.sc('a_owner', 'aal2', format($q$select (public.line_reserve_place(%L) ->> 'replayed')$q$, tests.tid('a'))), 'false', 'K19: after a refund it can be placed again');
 select is(pg_temp.sc('a_owner', 'aal2', format($q$select (public.line_reserve_close(%L, 'applied') ->> 'closed')$q$, tests.tid('a'))), 'true', 'K20: a bought number applies it: no money moves');
 select is(pricing.balance_of(tests.tid('a')), 100000::bigint - 49900, 'K21: the number fee stays paid');
-select is(pg_temp.sc('a_owner', 'aal2', format($q$select (public.line_reserve_close(%L, 'refunded') ->> 'closed')$q$, tests.tid('a'))), 'false', 'K22: an applied one cannot be refunded');
+select is(pg_temp.sc('hook', 'aal1', format($q$select (public.line_reserve_close(%L, 'refunded') ->> 'closed')$q$, tests.tid('a'))), 'false', 'K22: an applied one cannot be refunded');
 select is(pg_temp.sc('a_owner', 'aal2', format($q$select public.line_reserve_close(%L, 'gift')::text$q$, tests.tid('a'))), 'ERR:22023', 'K23: closed outcomes only');
 select is(pg_temp.sc('a_owner', 'aal2', format($q$select (public.line_reserve_get(%L) ->> 'state')$q$, tests.tid('a'))), 'applied', 'K24: the state can be read');
 select is(has_table_privilege('authenticated', 'telephony.line_reserves', 'select'), false, 'K25: the table is closed to every client role');

@@ -11,7 +11,7 @@ import { LANG_COOKIE, readLang, serializePreference } from "@/i18n/preferences";
 import type { CompleteSetupInput, CompleteSetupResult } from "@/lib/api/signup";
 
 export type CompleteSetupAction = (input: CompleteSetupInput) => Promise<CompleteSetupResult>;
-export type SetupWords = { type: TypeWords; name: string; nameHelp: string; language: string; submit: string; error: string };
+export type SetupWords = { type: TypeWords; name: string; nameHelp: string; language: string; submit: string; error: string; /** "Kind of business: {name}" and "Change": shown instead of the list when sign-up already knows the kind */ known?: string; change?: string };
 
 /** The chosen language becomes the one the app speaks (the same functional cookie the language control writes). */
 function rememberLanguage(lang: Lang) {
@@ -27,6 +27,9 @@ export function SetupForm({ action, words, lang, groups, remembered = null, othe
   const router = useRouter();
   const [error, setError] = useState<{ text: string; english: boolean } | null>(null);
   const [pending, start] = useTransition();
+  // sign-up already asked the kind of business: it is not asked again, only shown, with a way to change it
+  const [changing, setChanging] = useState(false);
+  const known = remembered !== null ? groups.flatMap((g) => g.options).find((o) => o.id === remembered) : undefined;
   return (
     <form
       className={authForm}
@@ -55,7 +58,19 @@ export function SetupForm({ action, words, lang, groups, remembered = null, othe
         });
       }}
     >
-      {groups.length > 0 ? <TypeTiles groups={groups} words={words.type} otherId={otherId} initial={remembered} /> : <input type="hidden" name="type" value={remembered ?? ""} />}
+      {known && !changing && words.known && words.change ? (
+        <div data-part="type-known" className={authRow}>
+          <input type="hidden" name="type" value={known.id} />
+          <p className={authHint}>{words.known.replace("{name}", known.name)}</p>
+          <button type="button" className={authChoice} onClick={() => setChanging(true)}>
+            {words.change}
+          </button>
+        </div>
+      ) : groups.length > 0 ? (
+        <TypeTiles groups={groups} words={words.type} otherId={otherId} initial={remembered} />
+      ) : (
+        <input type="hidden" name="type" value={remembered ?? ""} />
+      )}
       <label htmlFor="setup-business-name" className={authLabel}>
         {words.name}
       </label>

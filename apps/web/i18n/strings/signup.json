@@ -1290,5 +1290,38 @@
    "hi": "draft",
    "kn": "draft"
   }
+ },
+ "setup.sub.one": {
+  "en": "One question, then your Today screen.",
+  "te": "ఒక ప్రశ్న, తర్వాత మీ ఈరోజు స్క్రీన్.",
+  "hi": "एक सवाल, फिर आपकी आज की स्क्रीन।",
+  "kn": "ಒಂದು ಪ್ರಶ್ನೆ, ನಂತರ ನಿಮ್ಮ ಇಂದಿನ ಸ್ಕ್ರೀನ್.",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "setup.type.known": {
+  "en": "Kind of business: {name}",
+  "te": "వ్యాపార రకం: {name}",
+  "hi": "व्यवसाय का प्रकार: {name}",
+  "kn": "ವ್ಯಾಪಾರದ ಪ್ರಕಾರ: {name}",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "setup.type.change": {
+  "en": "Change",
+  "te": "మార్చండి",
+  "hi": "बदलें",
+  "kn": "ಬದಲಿಸಿ",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
  }
 }

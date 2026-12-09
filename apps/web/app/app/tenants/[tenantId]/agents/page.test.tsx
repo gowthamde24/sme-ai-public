@@ -258,7 +258,7 @@ describe("/app/tenants/[tenantId]/agents", () => {
       for (const role of ["owner", "admin"]) {
         fetchTenant.mockResolvedValue(tenant(role));
         const { unmount } = render(await AgentsPage(props()));
-        expect(screen.getByRole("region", { name: /Today's agent spending/ })).toHaveTextContent(/Settled 0\.0004 \+ open 0\.0009/);
+        expect(screen.getByRole("region", { name: /Today's agent spending/ })).toHaveTextContent(/Used: 0\.0004 counted \+ 0\.0009 still being counted/);
         unmount();
       }
     });

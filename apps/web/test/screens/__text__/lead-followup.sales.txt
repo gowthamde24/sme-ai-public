@@ -8,7 +8,7 @@
 ## Is anything blocking a follow-up?
 Nothing blocks a follow-up for this lead.
 ## What the rules say now
-{role=note} Guidance only: the database decides again when you ask for a draft.
+{role=note} Guidance only: we check again when you ask for a draft.
 A follow-up draft can be made now. (This would be touch 2.)
 ## Drafts
 {label="Drafts, newest first"}
