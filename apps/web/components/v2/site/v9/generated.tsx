@@ -434,11 +434,11 @@ export function V9How({ t, lang }: { t: SiteT; lang: SiteLang }) {
               <MarkToday />
               {t("v9.how.11")}
             </span>
-            <span className="chip-item lg chip-soon">
+            <span className="chip-item lg">
               <MarkSheets />
               {t("v9.how.13")}
             </span>
-            <span className="chip-item lg chip-soon">
+            <span className="chip-item lg">
               <MarkCrm />
               {t("v9.how.12")}
             </span>

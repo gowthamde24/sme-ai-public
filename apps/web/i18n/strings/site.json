@@ -12405,30 +12405,30 @@
   "ta": "Today screen"
  },
  "v9.how.12": {
-  "en": "Your CRM (soon)",
-  "te": "మీ CRM (త్వరలో)",
-  "hi": "आपका CRM (जल्द)",
-  "kn": "ನಿಮ್ಮ CRM (ಬೇಗ ಬರಲಿದೆ)",
+  "en": "Zoho or HubSpot",
+  "te": "Zoho లేదా HubSpot",
+  "hi": "Zoho या HubSpot",
+  "kn": "Zoho ಅಥವಾ HubSpot",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
    "kn": "reviewed",
    "ta": "draft"
   },
-  "ta": "Your CRM (விரைவில்)"
+  "ta": "Zoho அல்லது HubSpot"
  },
  "v9.how.13": {
-  "en": "Google Sheets (soon)",
-  "te": "Google Sheets (త్వరలో)",
-  "hi": "Google Sheets (जल्द)",
-  "kn": "Google Sheets (ಬೇಗ ಬರಲಿದೆ)",
+  "en": "Google Sheets",
+  "te": "Google Sheets",
+  "hi": "Google Sheets",
+  "kn": "Google Sheets",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
    "kn": "reviewed",
    "ta": "draft"
   },
-  "ta": "Google Sheets (விரைவில்)"
+  "ta": "Google Sheets"
  },
  "v9.finder.1": {
   "en": "Lead Finder",
@@ -12925,17 +12925,17 @@
   "ta": "New visit booked for Saturday"
  },
  "v9.wit.14": {
-  "en": "Google Sheets & CRM (soon)",
-  "te": "Google Sheets & CRM (త్వరలో)",
-  "hi": "Google Sheets और CRM (जल्द)",
-  "kn": "Google Sheets ಮತ್ತು CRM (ಬೇಗ ಬರಲಿದೆ)",
+  "en": "Google Sheets, Zoho or HubSpot",
+  "te": "Google Sheets, Zoho లేదా HubSpot",
+  "hi": "Google Sheets, Zoho या HubSpot",
+  "kn": "Google Sheets, Zoho ಅಥವಾ HubSpot",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
    "kn": "reviewed",
    "ta": "draft"
   },
-  "ta": "Google Sheets & CRM (soon)"
+  "ta": "Google Sheets, Zoho அல்லது HubSpot"
  },
  "v9.wit.15": {
   "en": "Rows added for you",

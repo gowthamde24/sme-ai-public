@@ -131,21 +131,20 @@ describe("the home page (landing v9, approved by the owner on 23 Nov 2026: mocks
     expect(html).toContain('href="mailto:hello@stack19.com');
     expect(html).not.toMatch(/wa\.me|tel:|95023/); // (the sample numbers in the pictures are masked samples)
   });
-  it("what is not built yet is labelled soon: Meta ads and, on the result side, Google Sheets and Your CRM; the Google Sheets SOURCE is live (owner, 3 Dec 2026: a Sheet link and Sync now work)", () => {
+  it("what is not live yet is labelled soon (WhatsApp, Meta ads); results into a Google Sheet and into Zoho or HubSpot work today with setup, so those chips are plain (planner and C1, 9 Dec 2026)", () => {
     const html = home();
     const t = text(html);
-    expect(t).toContain("Google Sheets (soon)"); // the result side
-    expect(t).toContain("Your CRM (soon)");
     expect(t).toContain("Meta ads (soon)");
-    expect(t).toContain("Google Sheets & CRM (soon)");
-    // exactly ONE plain "Google Sheets" in the diagram: the live source on the left (the footer's trademark line and the import features say it in a sentence)
-    const row = text(html.slice(html.indexOf('class="flowline"'), html.indexOf('id="finder"')));
-    expect((row.match(/Google Sheets(?! \(soon\))/g) ?? []).length).toBe(1);
+    expect(t).toContain("WhatsApp (soon)");
+    expect(t).toContain("Zoho or HubSpot");
+    expect(t).not.toContain("Your CRM (soon)");
+    expect(t).toContain("Google Sheets, Zoho or HubSpot"); // the while-it-talks card
+    expect(t).not.toContain("Google Sheets (soon)");
     const left = html.slice(html.indexOf('class="flowline"'), html.indexOf("flow-orb"));
-    expect(left).toMatch(/<span class="chip-item lg"><svg[^]*?<\/svg>Google Sheets<\/span>/); // not dashed, not "soon"
-    expect(left).not.toMatch(/Google Sheets \(soon\)/);
+    expect(left).toMatch(/<span class="chip-item lg"><svg[^]*?<\/svg>Google Sheets<\/span>/); // the source: not dashed, not "soon"
     const right = html.slice(html.indexOf("flow-orb"), html.indexOf('id="finder"'));
-    expect(right).toMatch(/chip-item lg chip-soon[^>]*>(<svg[^]*?<\/svg>)Google Sheets \(soon\)/);
+    expect(right).toMatch(/<span class="chip-item lg"><svg[^]*?<\/svg>Google Sheets<\/span>/); // the result side is plain now
+    expect(right).toMatch(/<span class="chip-item lg"><svg[^]*?<\/svg>Zoho or HubSpot<\/span>/);
   });
   it("a chip that says (soon) is drawn dashed: both WhatsApp chips, and the word is translated (te, hi, kn reviewed; Tamil a draft)", () => {
     const html = home();
@@ -156,14 +155,14 @@ describe("the home page (landing v9, approved by the owner on 23 Nov 2026: mocks
     const want = { en: "WhatsApp (soon)", te: "WhatsApp (త్వరలో)", hi: "WhatsApp (जल्द)", kn: "WhatsApp (ಬೇಗ ಬರಲಿದೆ)", ta: "WhatsApp (விரைவில்)" } as const;
     for (const lang of ["en", "te", "hi", "kn", "ta"] as const) expect(siteT(lang)("v9.how.5"), lang).toBe(want[lang]);
     expect(siteT("ta")("v9.how.8")).toBe("Meta ads (விரைவில்)");
-    expect(siteT("ta")("v9.how.13")).toBe("Google Sheets (விரைவில்)");
+    expect(siteT("ta")("v9.how.13")).toBe("Google Sheets"); // results into a Sheet work today (C1, 9 Dec 2026)
   });
-  it("in every language the Google Sheets source is the plain name (live) and the result-side one still says soon in that language's word", () => {
+  it("in every language Google Sheets is the plain name on both sides, the CRM chip names Zoho or HubSpot, and Meta ads still says soon", () => {
     for (const lang of ["en", "te", "hi", "kn", "ta"] as const) {
       expect(siteT(lang)("v9.how.7"), lang).toBe("Google Sheets");
-      expect(siteT(lang)("v9.how.13"), lang).toMatch(/^Google Sheets \(.+\)$/);
+      expect(siteT(lang)("v9.how.13"), lang).toBe("Google Sheets");
       expect(siteT(lang)("v9.how.8"), lang).toMatch(/\(.+\)$/); // Meta ads stays soon
-      expect(siteT(lang)("v9.how.12"), lang).toMatch(/\(.+\)$/); // Your CRM stays soon
+      expect(siteT(lang)("v9.how.12"), lang).toMatch(/Zoho/);
     }
   });
   it("the voices stand still: each of the 8 voices once (no second copy for a loop, no moving row), 'No sample yet' where there is none, and no voice provider other than the one credited is named", () => {
@@ -190,7 +189,7 @@ describe("the home page (landing v9, approved by the owner on 23 Nov 2026: mocks
     expect(row).toContain('fill="#2E9E5B"'); // Google Sheets is our own drawn green spreadsheet, no vendor logo (owner, 9 Dec 2026)
     expect(row).toContain('fill="#E0443E"'); // and the CRM our own drawn contact card
     expect(row).toContain('fill="#0467DF"');
-    expect(row.match(/chip-item lg chip-soon/g)).toHaveLength(5); // WhatsApp (twice: the chip is dashed because it says soon), Meta ads, Google Sheets (result side), Your CRM
+    expect(row.match(/chip-item lg chip-soon/g)).toHaveLength(3); // WhatsApp (twice: the chip is dashed because it says soon) and Meta ads; Google Sheets and Zoho or HubSpot work today
     expect(text(html)).toContain("WhatsApp, Google Sheets and Meta are trademarks of their owners");
   });
   it("the plans are the plan data's: three cards with their monthly prices, extra minutes, searches and the 18% GST line", () => {
