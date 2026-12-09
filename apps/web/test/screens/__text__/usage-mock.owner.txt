@@ -1,9 +1,9 @@
 # Usage
 What your assistant has used. In free early access nothing is charged.
-{label="AI use"}
-{role=heading} AI use
-- Today Starts again 2026-12-06 0:00 42% used
-- This month Starts again 2027-01-02 0:00 18% used
+{label="What the assistant used (calls and chat)"}
+{role=heading} What the assistant used (calls and chat)
+- Today Starts again 6 Dec, 12 am 42% of the limit used
+- This month Starts again 2 Jan, 12 am 18% of the limit used
 Plenty left.
 {label="Team members, last 30 days"}
 {role=heading} Team members, last 30 days
