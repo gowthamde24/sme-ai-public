@@ -121,7 +121,7 @@ describe("words", () => {
   it("the gate and the stop, one sentence each; nothing blocks is an empty list", () => {
     expect(gateLines({ blocked: null, stopped: null, policy_in_force: true })).toEqual([]);
     expect(gateLines({ blocked: "key", stopped: "order_accepted", policy_in_force: false })).toEqual([
-      "No follow-up policy is in force: the owner must publish one.",
+      "Follow-ups are not switched on yet. We set how often to follow up together with you in early access.",
       "This e-mail address or phone number is on the do-not-contact list.",
       "An order for this lead was accepted: follow-ups stop.",
     ]);
@@ -135,7 +135,7 @@ describe("words", () => {
     expect(decisionLine({ action: null, reason_code: "FUTURE_HISTORY", terminal: null, touch_number: null, next_eligible_at: null, engine_version: "1.0.0" }, true)).toBe("A touch is recorded after now: wait until it has passed.");
     expect(decisionLine({ action: "stop", reason_code: "brand_new_code", terminal: true, touch_number: 2, next_eligible_at: null, engine_version: "1.0.0" }, true)).toBe("The follow-up rules could not give an answer for this lead.");
     expect(decisionLine(null, true)).toMatch(/No guidance could be given right now/);
-    expect(decisionLine(null, false)).toBe("No guidance: no follow-up policy is in force.");
+    expect(decisionLine(null, false)).toBe("No guidance yet: follow-ups are not switched on.");
   });
 
   it("a stop reason the API gives for a stopped lead reads as the stop, never as 'a draft can be made'", () => {

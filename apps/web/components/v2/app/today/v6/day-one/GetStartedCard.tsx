@@ -24,9 +24,7 @@ export function GetStartedCard({ steps, words, dismiss }: { steps: readonly Step
           <button type="submit" className="min-h-11 rounded-md px-2 text-[14px] font-semibold text-muted hover:text-ink">{t("tv6.chip.hide")}</button>
         </form>
       </div>
-      <div className="h-2 w-full overflow-hidden rounded-full bg-surface-2" role="progressbar" aria-valuemin={0} aria-valuemax={steps.length} aria-valuenow={done} aria-label={t("tv6.gs.title")}>
-        <div className="h-full bg-brand-text" style={{ width: `${Math.round((done / Math.max(1, steps.length)) * 100)}%` }} />
-      </div>
+      <progress className="h-2 w-full appearance-none overflow-hidden rounded-full [&::-webkit-progress-bar]:bg-surface-2 [&::-webkit-progress-value]:bg-brand-text [&::-moz-progress-bar]:bg-brand-text" max={steps.length} value={done} aria-label={t("tv6.gs.title")} />
       <ol className="m-0 flex list-none flex-col divide-y divide-line p-0">
         {steps.map((s, i) => (
           <li key={s.id} data-step={s.id} data-done={s.done ? "" : undefined} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 py-3">
