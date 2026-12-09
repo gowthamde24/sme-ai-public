@@ -56,6 +56,15 @@ class GraphServer:
                 self.end_headers()
                 self.wfile.write(data)
 
+            def do_GET(self) -> None:  # noqa: N802 - reads (the typed ids are checked with the fake Meta before they are saved)
+                status, answer = graph.handle("GET", self.path.split("?")[0], {k.lower(): v for k, v in self.headers.items()}, b"")
+                data = json.dumps(answer).encode()
+                self.send_response(status)
+                self.send_header("Content-Type", "application/json")
+                self.send_header("Content-Length", str(len(data)))
+                self.end_headers()
+                self.wfile.write(data)
+
             def log_message(self, *_: object) -> None:
                 return
 
