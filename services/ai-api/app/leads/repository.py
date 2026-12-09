@@ -36,6 +36,9 @@ from app.tenancy.repository import UpstreamError
 
 logger = logging.getLogger("app.leads.repository")
 
+# a part of a large import may take the database 60 s (migration 20261231997893): we wait longer
+IMPORT_CALL_S = 75.0
+
 # What the evidence-quality factor of the score reads, for the review queue AND the label
 # snapshot (ONE definition, like CLAIMS_FOR_SCORING): the evidence_for_scoring VIEW. Evidence
 # written by an agent counts only once a human accepted a claim that cites it as support.
@@ -303,6 +306,7 @@ class PostgrestLeadsRepository:
             f"{self._url}/rpc/import_lead_rows",
             headers=self._headers(token),
             json=body,
+            timeout=IMPORT_CALL_S,
         )
         if resp.status_code != 200:
             raise self._error(resp)
