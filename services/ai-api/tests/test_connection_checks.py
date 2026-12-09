@@ -10,11 +10,12 @@ from typing import Any
 
 import pytest
 
-from app.crm_push.routes import secret_name
-from app.crm_push.service import CrmPush
-from app.rpc_base import MfaRequired
+from app.crm_push.registry import build_registry
+from app.crm_push.service import CrmPush, secret_name
+from app.tenancy.repository import MfaRequired
+from app.workspace_secrets import FakeSecretStore
 from tests.fakes import TENANT_A, auth, make_client
-from tests.test_crm_push import BASE, KEY, FakeRepo, FakeSecretStore, build_registry, connect
+from tests.test_crm_push import BASE, KEY, FakeRepo, connect
 
 
 class Security:
@@ -48,7 +49,7 @@ def world(*, second_factor: bool = False) -> tuple[Any, CheckedRepo, FakeSecretS
 
 
 def stored(store: FakeSecretStore, repo: CheckedRepo) -> dict[str, str]:
-    return json.loads(store.access(secret_name(TENANT_A.id, uuid.UUID(repo.conns["hubspot"]["id"]))) or "{}")
+    return dict(json.loads(store.access(secret_name(TENANT_A.id, uuid.UUID(repo.conns["hubspot"]["id"]))) or "{}"))
 
 
 def test_a_refused_change_leaves_the_stored_key_as_it_was() -> None:
@@ -87,9 +88,9 @@ def test_the_zoho_ticket_is_new_and_not_a_part_of_what_the_starting_page_holds()
     assert parsed is not None
     ticket = zoho.where(zoho.callback(client, code="c", state=state, **{"accounts-server": "https://accounts.zoho.in"}))[1]["ticket"]
     assert ticket != str(parsed.nonce)
-    early = client.put(f"{zoho.BASE}/zoho_crm", json={"credentials": {"ticket": str(parsed.nonce)}}, headers=auth("a_owner"))
+    early = client.put(f"{BASE}/zoho_crm", json={"credentials": {"ticket": str(parsed.nonce)}}, headers=auth("a_owner"))
     assert early.status_code == 422 and early.json()["error"]["code"] == "ticket_invalid"
-    assert client.put(f"{zoho.BASE}/zoho_crm", json={"credentials": {"ticket": ticket}}, headers=auth("a_owner")).status_code == 200
+    assert client.put(f"{BASE}/zoho_crm", json={"credentials": {"ticket": ticket}}, headers=auth("a_owner")).status_code == 200
     assert zoho.where(zoho.callback(client, code="c", state=state, **{"accounts-server": "https://accounts.zoho.in"}))[1]["result"] == "expired"
 
 
