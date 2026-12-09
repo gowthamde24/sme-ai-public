@@ -31,12 +31,12 @@ describe("Today, the morning part", () => {
     expect(screen.getByText(/Nothing is booked for the rest of today/)).toBeInTheDocument();
     expect(clockOf("2026-12-09T04:30:00Z", "en")).toBe("10:00 am");
   });
-  it("what is in the way, each with the button that fixes it; a blocker only Stack19 can end has no button; credits with Add credits", () => {
+  it("what is in the way, each with the button that fixes it; a blocker only we can end has no button; credits with Add credits", () => {
     draw(morning({ status: { blockers: [{ key: "needs_phone_number", ref: "phone_numbers" }, { key: "sending_stopped", ref: null }, { key: "no_team_member", ref: "ai_team" }] }, heads_up: [{ kind: "credits_low" }, { kind: "quiet_hours" }] }));
     const notes = within(document.querySelector('[data-part="morning-notes"]') as HTMLElement);
     expect(notes.getByRole("link", { name: "Open Phone numbers" })).toHaveAttribute("href", `${BASE}/phone-number`);
     expect(notes.getByRole("link", { name: "Open AI Team" })).toHaveAttribute("href", `${BASE}/ai-team`);
-    expect(notes.getByText("Sending messages is switched off by Stack19 for now.").closest("li")?.querySelector("a")).toBeNull();
+    expect(notes.getByText("Sending messages is switched off for everyone for now.").closest("li")?.querySelector("a")).toBeNull();
     expect(notes.getByRole("link", { name: "Add credits" })).toHaveAttribute("href", `${BASE}/billing`);
     expect(notes.getByText(/quiet hours/).closest("li")?.querySelector("a")).toBeNull();
     expect(document.querySelector('[data-part="morning-credits"]')).toHaveTextContent("120 credits left");

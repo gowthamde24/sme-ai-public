@@ -162501,10 +162501,10 @@
   }
  },
  "tm.b.sending_stopped": {
-  "en": "Sending messages is switched off by Stack19 for now.",
-  "te": "మెసేజ్‌లు పంపడాన్ని Stack19 ప్రస్తుతానికి ఆపింది.",
-  "hi": "संदेश भेजना फ़िलहाल Stack19 ने बंद रखा है।",
-  "kn": "ಸಂದೇಶ ಕಳುಹಿಸುವುದನ್ನು Stack19 ಸದ್ಯಕ್ಕೆ ನಿಲ್ಲಿಸಿದೆ.",
+  "en": "Sending messages is switched off for everyone for now.",
+  "te": "మెసేజ్‌లు పంపడం ప్రస్తుతానికి అందరికీ ఆపి ఉంది.",
+  "hi": "संदेश भेजना फ़िलहाल सबके लिए बंद है।",
+  "kn": "ಸಂದೇಶ ಕಳುಹಿಸುವುದು ಸದ್ಯಕ್ಕೆ ಎಲ್ಲರಿಗೂ ನಿಲ್ಲಿಸಲಾಗಿದೆ.",
   "status": {
    "te": "draft",
    "hi": "draft",
