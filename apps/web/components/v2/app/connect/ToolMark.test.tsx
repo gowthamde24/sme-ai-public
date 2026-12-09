@@ -57,23 +57,28 @@ describe("every tool has its own mark: one tile style, local files only", () => 
       expect(docs, `${key}: ${src} is recorded in docs/connectors-marks.md`).toContain(src.replace("/marks/", ""));
     }
   });
-  it("a brand whose vendor requires permission before its mark is shown (docs/connectors-marks.md) is a LETTERED tile until the key leaves HELD_FOR_PERMISSION; the rest are untouched", () => {
-    for (const [id, letter] of [["google_sheets", "G"], ["sheets", "S"], ["google_calendar", "G"], ["google_ads", "G"]] as const) {
+  it("a brand whose vendor requires permission before its mark is shown (docs/connectors-marks.md) stays out of the brand-mark rules (HELD_FOR_PERMISSION); its tile is a picture WE drew of what the tool is, never a letter in a grey box and never the vendor's logo", () => {
+    for (const [id, name, own] of [["google_sheets", "Google Sheets", "sheet"], ["sheets", "Sheets", "sheet"], ["google_calendar", "Google Calendar", "calendar"], ["google_ads", "Google Ads", "megaphone"]] as const) {
       cleanup();
-      render(<ToolMark id={id} name={`${letter}x`} />);
-      expect(screen.getByRole("img", { name: `${letter}x` }), id).toHaveAttribute("data-mark", "letter");
+      render(<ToolMark id={id} name={name} />);
+      const tile = screen.getByRole("img", { name });
+      expect(tile, id).toHaveAttribute("data-mark", "own");
+      expect(tile.querySelector("svg"), id).not.toBeNull();
+      expect(tile.textContent, id).toBe("");
+      expect(markOf(id, name), id).toEqual({ kind: "own", name: own });
     }
     expect(HELD_FOR_PERMISSION).toContain("google_sheets");
     expect(HELD_FOR_PERMISSION).not.toContain("hubspot");
   });
-  it("a brand the set has no mark for gets a LETTERED tile in the same style; a thing that is not a brand gets a plain icon", () => {
-    for (const [id, name, letter] of [["zoho_crm", "Zoho CRM", "Z"], ["freshsales", "Freshsales", "F"], ["leadsquared", "LeadSquared", "L"], ["kylas", "Kylas", "K"], ["indiamart", "IndiaMART", "I"], ["justdial", "JustDial", "J"], ["kylas", "Kylas", "K"]]) {
+  it("a tool with no brand mark in the set gets a picture we drew, in the same tile style (no letter box); a thing that is not a brand gets a plain icon", () => {
+    for (const [id, name] of [["zoho_crm", "Zoho CRM"], ["freshsales", "Freshsales"], ["leadsquared", "LeadSquared"], ["kylas", "Kylas"], ["selldo", "Sell.do"], ["indiamart", "IndiaMART"], ["justdial", "JustDial"], ["slack", "Slack"]]) {
       cleanup();
       render(<ToolMark id={id} name={name} />);
       const tile = screen.getByRole("img", { name });
-      expect(tile).toHaveAttribute("data-mark", "letter");
-      expect(tile).toHaveTextContent(letter);
-      expect(tile.className).toContain("size-10");
+      expect(tile, id).toHaveAttribute("data-mark", "own");
+      expect(tile.querySelector("svg"), id).not.toBeNull();
+      expect(tile.className, id).toContain("size-10");
+      expect(tile.className, id).toContain("bg-white");
     }
     for (const id of ["website", "files", "email_forward", "missed_calls", "google_contacts"]) {
       cleanup();
@@ -87,7 +92,9 @@ describe("every tool has its own mark: one tile style, local files only", () => 
       const m = markOf(k, k);
       expect(m.kind === "path" ? m.d.length : m.kind === "letter" ? m.text.length : 1, k).toBeGreaterThan(0);
     }
-    for (const k of LETTERED) expect(markOf(k, k).kind, k).toBe("letter");
+    // every tool of the old lettered list has a drawn picture now; an unknown tool still gets its letter
+    for (const k of LETTERED) expect(markOf(k, k).kind, k).toBe("own");
+    expect(markOf("some_new_tool", "Newtool")).toEqual({ kind: "letter", text: "N" });
   });
   it("the marks file holds only paths, from one source, small, with no address in any path", () => {
     const text = readFileSync(path.join(WEB, "lib/connectors/marks.ts"), "utf8");

@@ -124,6 +124,7 @@ def opt_in(today: dt.date) -> list[Wave1]:
         Wave1("ledger_summary", ALL, "/ledger/summary?limit=100&party=company"),
         Wave1("example_data", ALL, "/example-data", ttl=30.0),
         Wave1("outcomes_totals", ALL, "/outcomes/totals"),
+        Wave1("morning", ALL, "/today/morning"),   # 9 Dec 2026: the owner's morning page in one section (docs/contracts/today-morning.md)
     ]
 
 

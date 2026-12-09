@@ -1,10 +1,12 @@
 import type { SiteLang } from "@/i18n/lang";
 import type { SiteKey, SiteT } from "@/i18n/site";
+import { sampleCalls } from "@/lib/site/sample-calls";
+import type { SampleEntry } from "@/lib/site/sample-calls-types";
 import { DEMO_LANGS, VOICES, WA, type DemoLang } from "@/lib/site/v9-data";
 
 import { Phone as PhoneClient } from "./clients";
 import type { TryPlan } from "./below";
-import { FaqClient, HowDemoClient, JobsClient, TryItClient, VoicesClient } from "./lazy";
+import { FaqClient, HowDemoClient, JobsClient, TryItClient } from "./lazy";
 
 /**
  * The server side of the home page's islands (landing v9): each reads its words from the string store and hands them to the client component as plain props, so no dictionary reaches the browser.
@@ -40,10 +42,36 @@ export function TryIt({ t }: { t: SiteT }) {
 }
 
 const slug = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_+|_+$/g, "");
-export function Voices({ t, lang }: { t: SiteT; lang: SiteLang }) {
-  const labels: Record<string, string> = {};
-  for (const v of VOICES) for (const s of [v.ind, v.group, v.dir]) labels[s] = t(k(`v9.voices.l.${slug(s)}`));
-  return <VoicesClient first={demoLang(lang)} w={{ tabs: t(k("v9.voices.w.tabs")), soon: t(k("v9.voices.w.soon")), labels, voices: VOICES }} />;
+const LANG_NAME: Record<string, string> = { te: "తెలుగు", hi: "हिन्दी", kn: "ಕನ್ನಡ", en: "English" };
+/**
+ * The voices, as a still list (no tabs, no moving row, each card once; owner, 9 Dec 2026). The players are in the sample-calls section above it; a voice's card says in which languages it has a sample there
+ * (the assistant voice of an approved sample call), or says plainly that it has none yet. `samples` is for tests (default: the manifest this site was built with).
+ */
+export function Voices({ t, lang, samples = sampleCalls() }: { t: SiteT; lang: SiteLang; samples?: readonly SampleEntry[] }) {
+  const l = demoLang(lang);
+  return (
+    <ul className="vgrid" aria-label={t(k("v9.voices.2"))}>
+      {VOICES.map((v, i) => {
+        const has = DEMO_LANGS.filter((x) => samples.some((s) => s.language === x && s.voices.assistant === v.who));
+        return (
+          <li className="vpill" key={v.who}>
+            <span className={`av${i % 2 ? " g2" : ""}`} aria-hidden="true">{v.who[0]}</span>
+            <div className="txt">
+              <h3>{t(k(`v9.voices.l.${slug(v.ind)}`))}</h3>
+              <p className="ln" lang={l}>{v.lines[l]}</p>
+              <div className="tags">
+                <span className="tag">{t(k(`v9.voices.l.${slug(v.group)}`))}</span>
+                <span className="who">{v.who} · {t(k(`v9.voices.l.${slug(v.dir)}`))}</span>
+                {has.length > 0
+                  ? <span className="soon has" data-sample="yes">{t(k("v9.voices.w.has")).replace("{languages}", has.map((x) => LANG_NAME[x]).join(" · "))}</span>
+                  : <span className="soon" data-sample="none">{t(k("v9.voices.w.none"))}</span>}
+              </div>
+            </div>
+          </li>
+        );
+      })}
+    </ul>
+  );
 }
 
 const ICONS = { answer: ["phone", "chat", "list"], followup: ["at", "chat", "clock"] } as const;

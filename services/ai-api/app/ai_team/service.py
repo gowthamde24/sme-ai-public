@@ -76,13 +76,43 @@ def cost(raw: dict[str, Any]) -> dict[str, Any] | None:
             "ai_percent": (min(100, round(int(ai) * 100 / int(cap))) if ai is not None and cap else None)}
 
 
+def last_outcomes(tenant_id: uuid.UUID, mine: list[dict[str, Any]], limit: int = 3) -> list[dict[str, Any]]:
+    """The helper's last three things that were DONE (not the ones waiting for a person), newest first, as keys and values a screen can word in its own language: `kind` (a closed word), `who` (a name as stored)
+    and `detail` (the row's closed word: a call's category or outcome, a lead's source, a message's category). They come from the same real rows as the marks; nothing is made up."""
+    done = [m for m in mine if not m.get("needs")]
+    out: list[dict[str, Any]] = []
+    for m in sorted(done, key=lambda m: str(m["t"]), reverse=True)[:limit]:
+        who, _, detail = str(m.get("label") or "").partition(" · ")
+        out.append({"at": m["t"], "kind": m["kind"], "who": who or None, "detail": detail or None, "seconds": m.get("seconds"), "ref": mark_out(tenant_id, m)["ref"]})
+    return out
+
+
+def members_out(rows: list[dict[str, Any]]) -> dict[str, Any]:
+    """The members of the AI team with what each did today, as the database counted it: closed words and numbers (a screen words them). `next_run_at` is `null`: no per-member schedule exists to read."""
+    out = []
+    for r in rows:
+        did = r.get("did_today") or {}
+        out.append({
+            "id": r["id"], "name": r["name"], "role_code": r["role_code"], "status": r["status"], "is_default": bool(r.get("is_default")), "languages": list(r.get("languages") or []),
+            "did_today": {"calls": int(did.get("calls") or 0), "answered": int(did.get("answered") or 0), "interested": int(did.get("interested") or 0), "minutes": int(did.get("minutes") or 0)},
+            "last_outcomes": [{"at": o["at"], "direction": o.get("direction"), "state": o.get("state"), "category": o.get("category"), "outcome": o.get("outcome"), "seconds": o.get("seconds"), "call_id": o.get("call_id")}
+                              for o in (r.get("last_outcomes") or [])][:3],
+            "next_run_at": None,
+        })
+    return {"members": out}
+
+
 def day_out(tenant_id: uuid.UUID, raw: dict[str, Any]) -> dict[str, Any]:
     marks = [m for m in raw.get("marks") or [] if m.get("helper") in HELPERS]
     lanes = []
     for helper in helpers_for(raw):
         mine = sorted((m for m in marks if m["helper"] == helper), key=lambda m: str(m["t"]))
         waiting = sum(1 for m in mine if m.get("needs"))
-        lanes.append({"helper": helper, "status_now": _status(helper, raw, waiting), "count_today": sum(1 for m in mine if m.get("in_day")),
+        status_now = _status(helper, raw, waiting)
+        lanes.append({"helper": helper, "status_now": status_now, "count_today": sum(1 for m in mine if m.get("in_day")),
+                      "did_today": {"count": sum(1 for m in mine if m.get("in_day")), "numbers": _numbers(helper, raw, mine)},
+                      "last_outcomes": last_outcomes(tenant_id, mine),
+                      "next_run_at": status_now.get("at") if status_now and status_now.get("kind") == "due" else None,
                       "marks": [mark_out(tenant_id, m) for m in mine[-MAX_MARKS:]]})
     active = {lane["helper"] for lane in lanes}
     return {"date": raw["date"], "now": raw["now"], "day": hours(raw), "lanes": lanes, "flow": raw.get("flow") or {"steps": [], "extra": []}, "cost_today": cost(raw),

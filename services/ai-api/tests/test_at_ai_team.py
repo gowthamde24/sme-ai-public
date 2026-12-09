@@ -51,6 +51,11 @@ class FakeRepo:
         self.calls += 1
         return dict(self.raw, date=on.isoformat())
 
+    members: list[dict[str, Any]] = []
+
+    def members_day(self, token: str, tenant_id: uuid.UUID) -> list[dict[str, Any]]:
+        return self.members
+
 
 @pytest.fixture(autouse=True)
 def _no_cache() -> None:
@@ -192,3 +197,48 @@ def test_the_standup_in_each_language_a_quiet_day_a_school_and_an_unknown_langua
     assert standup.build(school, school, "en", NOW_)["text"].count("1 thing is waiting for you.") == 1
     assert standup.build(quiet, quiet, "ta", NOW_)["language"] == "en", "a language without words gets English"
     assert not standup.build(quiet, quiet, "en", NOW_)["draft"] and all(standup.build(quiet, quiet, x, NOW_)["draft"] for x in ("te", "kn", "hi"))
+
+
+def test_every_lane_carries_what_it_did_its_last_outcomes_and_its_next_run() -> None:
+    raw = raw_day(marks=[mark("caller", "call", 5, seconds=84), mark("caller", "call", 10, seconds=30), mark("caller", "call", 20, seconds=60), mark("caller", "call", 30, seconds=10),
+                         mark("caller", "call", 50, needs=True, in_day=False), mark("lead_catcher", "lead_in", 1)])
+    raw["marks"][0]["label"] = "Ramesh K · interested"
+    day = S.day_out(TENANT_A.id, raw)
+    caller = next(lane for lane in day["lanes"] if lane["helper"] == "caller")
+    assert caller["did_today"]["count"] == caller["count_today"] == 4
+    assert {n["key"] for n in caller["did_today"]["numbers"]} == {"connected_percent", "interested", "minutes"}
+    last = caller["last_outcomes"]
+    assert len(last) == 3 and [o["seconds"] for o in last] == [10, 60, 30]   # newest first; the one waiting for a person is not an outcome
+    assert all(set(o) == {"at", "kind", "who", "detail", "seconds", "ref"} and o["kind"] == "call" for o in last)
+    assert caller["status_now"]["kind"] == "waiting" and caller["next_run_at"] is None   # something waits for a person: that is the status; no "next run" is claimed
+    nothing_waiting = S.day_out(TENANT_A.id, raw_day(marks=[mark("caller", "call", 5, seconds=84)]))
+    assert next(lane for lane in nothing_waiting["lanes"] if lane["helper"] == "caller")["next_run_at"] == "2026-11-06T16:00:00+05:30"   # five due: the next one
+    old = next(o for o in S.day_out(TENANT_A.id, raw_day(marks=[dict(mark("caller", "call", 5), label="Ramesh K · interested")]))["lanes"][2]["last_outcomes"])
+    assert old["who"] == "Ramesh K" and old["detail"] == "interested"
+    quiet = next(lane for lane in day["lanes"] if lane["helper"] == "order_desk")
+    assert quiet["last_outcomes"] == [] and quiet["next_run_at"] is None and quiet["did_today"]["count"] == 0
+
+
+def test_a_past_day_has_no_next_run() -> None:
+    day = S.day_out(TENANT_A.id, raw_day(today=False, status=None))
+    assert all(lane["next_run_at"] is None for lane in day["lanes"])
+
+
+def test_each_member_says_what_it_did_today() -> None:
+    client, repo = world()
+    repo.members = [
+        {"id": str(uuid.uuid4()), "name": "Vani", "role_code": "receptionist", "status": "on", "is_default": True, "languages": ["te", "en"],
+         "did_today": {"calls": 7, "answered": 5, "interested": 2, "minutes": 11},
+         "last_outcomes": [{"at": f"2026-12-09T1{i}:00:00+05:30", "direction": "inbound", "state": "completed", "category": "interested", "outcome": "positive", "seconds": 60 + i, "call_id": str(uuid.uuid4())} for i in range(5)]},
+        {"id": str(uuid.uuid4()), "name": "Ravi", "role_code": "follow_up", "status": "paused", "is_default": False, "languages": None, "did_today": None, "last_outcomes": None},
+    ]
+    r = client.get(BASE + "/members", headers=auth("a_owner"))
+    assert r.status_code == 200, r.text
+    members = r.json()["members"]
+    assert [m["name"] for m in members] == ["Vani", "Ravi"]
+    assert members[0]["did_today"] == {"calls": 7, "answered": 5, "interested": 2, "minutes": 11} and len(members[0]["last_outcomes"]) == 3 and members[0]["next_run_at"] is None
+    assert set(members[0]["last_outcomes"][0]) == {"at", "direction", "state", "category", "outcome", "seconds", "call_id"}
+    assert members[1]["did_today"] == {"calls": 0, "answered": 0, "interested": 0, "minutes": 0} and members[1]["last_outcomes"] == [] and members[1]["languages"] == []
+    assert client.get(BASE + "/members", headers=auth("a_sales")).status_code == 200
+    assert client.get(BASE + "/members", headers=auth("a_viewer")).status_code == 403
+    assert client.get(BASE + "/members").status_code == 401

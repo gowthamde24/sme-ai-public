@@ -13,6 +13,7 @@ from app.tenancy.repository import RepositoryError
 class FakeTodayRepository:
     def __init__(self) -> None:
         self.today: dict[uuid.UUID, Any] = {}
+        self.morning_raw: dict[uuid.UUID, Any] = {}
         self.agents: dict[uuid.UUID, Any] = {}
         self.cost: dict[uuid.UUID, Any] = {}
         self.percent: dict[uuid.UUID, Any] = {}
@@ -32,6 +33,9 @@ class FakeTodayRepository:
 
     def today_summary(self, token: str, tenant_id: uuid.UUID) -> Any:
         return self._go("today_summary", token, tenant_id, self.today)
+
+    def morning(self, token: str, tenant_id: uuid.UUID) -> Any:
+        return self._go("morning", token, tenant_id, self.morning_raw)
 
     def agents_status(self, token: str, tenant_id: uuid.UUID) -> Any:
         return self._go("agents_status", token, tenant_id, self.agents)

@@ -48,7 +48,7 @@ function bars(id: string): number[] {
 }
 
 /** One row of cards you can swipe (or scroll with the keys), with a dot for each card. */
-function Row({ label, count, dot, prev, next, children }: { label: string; count: number; dot: string; prev: string; next: string; children: React.ReactNode }) {
+function Row({ label, count, dot, prev, next, grid, children }: { label: string; count: number; dot: string; prev: string; next: string; /** still grid: every card in view, nothing to scroll (owner, 9 Dec 2026) */ grid?: boolean; children: React.ReactNode }) {
   const track = useRef<HTMLUListElement | null>(null);
   const [on, setOn] = useState(0);
   const go = (i: number) => {
@@ -57,6 +57,7 @@ function Row({ label, count, dot, prev, next, children }: { label: string; count
     kid?.scrollIntoView?.({ behavior: "smooth", inline: "start", block: "nearest" });
     setOn(to);
   };
+  if (grid) return <ul className="smp-list smp-grid" aria-label={label}>{children}</ul>;
   return (
     <div className="smp-row">
       <ul className="smp-list" ref={track} aria-label={label} onScroll={(e) => {
@@ -83,10 +84,11 @@ function Row({ label, count, dot, prev, next, children }: { label: string; count
   );
 }
 
-export function SampleCallsClient({ samples, words, titleLang, types = [], pageLang }: { samples: readonly SampleCall[]; words: SampleWords; titleLang: string; /** the business types the cards name: id -> the word */ types?: readonly { id: string; label: string }[]; /** the page's language: the selector starts on it when it has samples, else on every language */ pageLang?: string }) {
+export function SampleCallsClient({ samples, words, titleLang, types = [], pageLang, layout = "row" }: { samples: readonly SampleCall[]; words: SampleWords; titleLang: string; /** the business types the cards name: id -> the word */ types?: readonly { id: string; label: string }[]; /** the page's language: the selector starts on it when it has samples, else on every language */ pageLang?: string; /** "grid": the cards stand still in a grid, one language at a time (no arrows, no swiping, no "All languages"); "row" (default): the swipeable row */ layout?: "row" | "grid" }) {
+  const still = layout === "grid";
   const langs = SAMPLE_LANG_ORDER.filter((l) => samples.some((x) => x.language === l));
   // the selector opens on the page's own language when it has samples (owner, 9 Dec 2026), else on every sample; "All languages" is one press away
-  const [picked, setPicked] = useState<SampleCallLang | null>(() => langs.find((l) => l === pageLang) ?? null);
+  const [picked, setPicked] = useState<SampleCallLang | null>(() => langs.find((l) => l === pageLang) ?? (still ? (langs.find((l) => samples.some((x) => x.language === l && x.support === "live")) ?? langs[0] ?? null) : null));
   const only: SampleCallLang | null = picked;
   const [current, setCurrent] = useState<string | null>(null);
   const [playing, setPlaying] = useState(false);
@@ -204,9 +206,11 @@ export function SampleCallsClient({ samples, words, titleLang, types = [], pageL
       ) : null}
       {langs.length > 1 || soonLangs.length > 0 ? (
         <div className="smp-filter" role="group" aria-label={words.langAria}>
-          <button type="button" className="smp-chip" aria-pressed={only === null} onClick={() => setPicked(null)}>
-            {words.langAll} <span className="smp-count">{samples.length}</span>
-          </button>
+          {still ? null : (
+            <button type="button" className="smp-chip" aria-pressed={only === null} onClick={() => setPicked(null)}>
+              {words.langAll} <span className="smp-count">{samples.length}</span>
+            </button>
+          )}
           {liveLangs.map((l) => (
             <button key={l} type="button" className="smp-chip" lang={l} aria-pressed={only === l} onClick={() => setPicked(l)}>
               {SAMPLE_LANG_NAMES[l]} <span className="smp-count">{samples.filter((x) => x.language === l).length}</span>
@@ -227,20 +231,20 @@ export function SampleCallsClient({ samples, words, titleLang, types = [], pageL
       {incoming.length > 0 ? (
         <section aria-label={words.groupIn} data-group="incoming">
           <h3 className="smp-group">{words.groupIn}</h3>
-          <Row label={words.groupIn} count={incoming.length} dot={words.dot} prev={words.prev} next={words.next}>{incoming.map(card)}</Row>
+          <Row label={words.groupIn} count={incoming.length} dot={words.dot} prev={words.prev} next={words.next} grid={still}>{incoming.map(card)}</Row>
         </section>
       ) : null}
       {outgoing.length > 0 ? (
         <section aria-label={words.groupOut} data-group="outgoing">
           <h3 className="smp-group">{words.groupOut}</h3>
           <p className="smp-group-note">{words.groupOutNote}</p>
-          <Row label={words.groupOut} count={outgoing.length} dot={words.dot} prev={words.prev} next={words.next}>{outgoing.map(card)}</Row>
+          <Row label={words.groupOut} count={outgoing.length} dot={words.dot} prev={words.prev} next={words.next} grid={still}>{outgoing.map(card)}</Row>
         </section>
       ) : null}
       {soonShown.length > 0 ? (
         <section aria-label={words.soonH} data-group="soon">
           <h3 className="smp-group">{words.soonH}</h3>
-          <Row label={words.soonH} count={soonShown.length} dot={words.dot} prev={words.prev} next={words.next}>{soonShown.map(card)}</Row>
+          <Row label={words.soonH} count={soonShown.length} dot={words.dot} prev={words.prev} next={words.next} grid={still}>{soonShown.map(card)}</Row>
         </section>
       ) : null}
     </div>

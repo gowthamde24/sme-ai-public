@@ -44,8 +44,8 @@ export function pubVars(): Record<string, string | number> {
     mail: ADDRESSES.hello,
     privacy: ADDRESSES.privacy,
     gst: PLAN_FACTS.gstPercent,
-    minute: rupees(PLAN_FACTS.extraMinute),
-    number: rupees(PLAN_FACTS.extraNumber),
+    minute: PLAN_FACTS.extraMinute, // credits (1 credit = ₹1): the strings carry the word
+    number: PLAN_FACTS.extraNumber, // credits a month
     payg: rupees(PUBLIC_PLANS[0].monthly),
     cancel: RETENTION.deletionCancelDays,
     days: RESPONSE_DAYS.requests,

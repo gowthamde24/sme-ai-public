@@ -16,11 +16,11 @@ describe("the plan comparison", () => {
     expect(rows.monthly).toEqual(PUBLIC_PLANS.map((p) => `${rupees(p.monthly)} + 18% GST`));
     expect(rows.minutes[1]).toBe("500 minutes");
     expect(rows.minutes[2]).toBe("1,500 minutes");
-    expect(rows.minutes[0]).toContain(`₹${PLAN_FACTS.extraMinute} a minute`);
-    expect(rows.extra).toEqual(Array(3).fill(`₹${PLAN_FACTS.extraMinute} each`));
-    expect(rows.xnumber[0]).toContain(`₹${PLAN_FACTS.extraNumber} a month each`);
-    expect(rows.xline[0]).toBe(`₹${PLAN_FACTS.extraLine} a month each`);
-    expect(rows.find[1]).toBe("10 a month, then ₹39 each");
+    expect(rows.minutes[0]).toContain(`${PLAN_FACTS.extraMinute} credits a minute`);
+    expect(rows.extra).toEqual(Array(3).fill(`${PLAN_FACTS.extraMinute} credits each`));
+    expect(rows.xnumber[0]).toContain(`${PLAN_FACTS.extraNumber} credits a month each`);
+    expect(rows.xline[0]).toBe(`${PLAN_FACTS.extraLine} credits a month each`);
+    expect(rows.find[1]).toBe("10 a month, then 39 credits each");
     expect(rows.setup[2]).toBe("Priority set-up");
   });
   it("is a table on a laptop and a card for each plan on a phone (the same rows), no sideways scroll", () => {
@@ -36,7 +36,7 @@ describe("the plan comparison", () => {
   it("is worded in Telugu with the same numbers", () => {
     const rows = Object.fromEntries(compareRows(siteT("te")).map((r) => [r.id, r.values]));
     expect(rows.minutes[1]).toBe("500 మినిట్లు");
-    expect(rows.xline[0]).toContain(`₹${PLAN_FACTS.extraLine}`);
+    expect(rows.xline[0]).toContain(`${PLAN_FACTS.extraLine}`);
   });
 });
 
