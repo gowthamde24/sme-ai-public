@@ -87,6 +87,32 @@ describe("safeRedirectPath", () => {
     }
   });
 
+  // dot segments are removed when the address is read, so a path can only start with "//" AFTER that step
+  it.each([
+    "/..//evil.example",
+    "/.//evil.example",
+    "/%2e%2e//evil.example",
+    "/%2E//evil.example",
+    "/a/..//evil.example",
+    "/a/%2e%2e//evil.example/path?x=1",
+    "/..//%2fevil.example",
+    "/../%2f%2fevil.example",
+  ])("rejects %j, which becomes another site once its dots are removed", (input) => {
+    expect(safeRedirectPath(input)).toBe(DEFAULT_REDIRECT);
+  });
+
+  it("whatever it is given, what it returns stays on our own site when read again", () => {
+    const pieces = ["/", "/", ".", "..", "%2e", "%2e%2e", "%2f", "a", "evil.example", "?x=1", "#y"];
+    const built: string[] = [];
+    for (const a of pieces) for (const b of pieces) for (const c of pieces) built.push(`/${a}${b}${c}`, `/${a}/${b}/${c}`, `/${a}//${b}${c}`);
+    for (const input of built) {
+      const result = safeRedirectPath(input);
+      expect(result.startsWith("/"), input).toBe(true);
+      expect(result.startsWith("//"), input).toBe(false);
+      expect(new URL(result, "https://app.example").origin, input).toBe("https://app.example");
+    }
+  });
+
   it("honours a custom fallback", () => {
     expect(safeRedirectPath("//evil.example", "/home")).toBe("/home");
   });

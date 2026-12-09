@@ -56,5 +56,8 @@ export function safeRedirectPath(
   if (url.pathname === "/login" || url.pathname.startsWith("/login/"))
     return fallback;
 
-  return url.pathname + url.search;
+  // What goes back is the NORMALISED path (dot segments removed), which can start with "//" although the input did not: that reads as another site. Judge it as written and as decoded.
+  const result = url.pathname + url.search;
+  if (result.startsWith("//") || /^\/(?:%2f|%5c)/i.test(result)) return fallback;
+  return result;
 }
