@@ -110,6 +110,8 @@ def razorpay(handler: Any = None) -> RazorpayBilling:
             return httpx.Response(200, json={"id": "order_ABC123"})
         if r.url.path == "/v1/plans":
             return httpx.Response(200, json={"id": "plan_ABC123"})
+        if r.method == "GET" and r.url.path == "/v1/subscriptions/sub_XYZ789":   # what step 1 left in Razorpay's notes
+            return httpx.Response(200, json={"id": "sub_XYZ789", "notes": {"tenant_id": str(TENANT_A.id), "plan": "sales_assistant", "interval": "monthly"}})
         if r.method == "GET":
             return httpx.Response(200, json={"items": []})
         return httpx.Response(200, json={"id": "sub_XYZ789"})
