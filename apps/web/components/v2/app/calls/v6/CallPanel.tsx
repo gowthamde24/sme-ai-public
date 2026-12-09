@@ -10,7 +10,7 @@ import type { TimelineItem } from "@/lib/api/customer-timeline";
 import { callsHref, type CallsQuery } from "@/lib/calls/filter";
 import { clockShort } from "@/lib/calls/format";
 import { outcomeCard } from "@/lib/calls/outcome-card";
-import { callSentence, callStatus, pillTone, sentenceText } from "@/lib/calls/status";
+import { callSentence, callStatus, pillTone, resultTone, sentenceText } from "@/lib/calls/status";
 import { callerNamed, refuseWhy } from "@/lib/calls/view";
 
 import { makeT, type Words } from "../../words";
@@ -66,7 +66,14 @@ export function CallPanel({ lang = "en", words, base, query, call, timeline, whe
           <h2 className="m-0 text-[17px] font-bold leading-tight [overflow-wrap:anywhere]">{name}</h2>
           <p className="m-0 mt-0.5 text-[12.5px] text-muted">{meta}</p>
         </div>
-        <StatusPill status={pillTone(status, call.outcomeCode)}>{t(`calls6.st.${status}`)}</StatusPill>
+        <span className="flex flex-wrap items-center justify-end gap-1.5">
+          <StatusPill status={pillTone(status, call.outcomeCode)}>{t(`calls6.st.${status}`)}</StatusPill>
+          {call.qualification ? (
+            <StatusPill status={resultTone(call.qualification)}>
+              <span data-qualification={call.qualification}>{t(`calls6.q.${call.qualification}`)}</span>
+            </StatusPill>
+          ) : null}
+        </span>
       </header>
       {call.live ? (
         <p className="m-0 border-b border-line px-[18px] py-3 font-display text-3xl font-bold tabular-nums text-ink" data-part="call-clock">
