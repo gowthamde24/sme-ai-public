@@ -110,6 +110,7 @@ def wa(stack: Stack, signup: Any, graph: GraphServer, world: World, pni: str) ->
         whatsapp_access_tokens=SecretStr('{"shop_a": "fake-token"}'),
         channel_agent_email=channel.email,
         channel_agent_password=SecretStr(channel.password),
+        whatsapp_manual_account=True,   # this test types the account's ids by hand
     )
     operator_sql.sql("update public.platform_flags set enabled = true where key = 'outbox_enabled'")
     try:
