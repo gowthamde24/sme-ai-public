@@ -23,6 +23,7 @@ for _script in _SCRIPTS:
     for _ch, _sound in zip(_script, _ORDER, strict=True):
         _INDIC[_ch] = _sound
 _INDIC.update({"ళ": "l", "ಳ": "l", "ळ": "l", "ఱ": "r", "ಱ": "r"})
+_INDIC.update({"ృ": "r", "ೃ": "r", "ृ": "r"})   # the vowel in "కృష్ణ" is written "ri" in Latin letters: it carries the "r"
 _INDIC_NASAL = {"ం", "ಂ", "ं", "ँ"}
 
 
@@ -150,10 +151,52 @@ def _block(word: str) -> int:
     return next((ord(ch) >> 7 for ch in word if 0x0900 <= ord(ch) <= 0x0DFF), 0)
 
 
+# the first vowel of a word, in five classes. The three scripts above share one layout of vowels inside their blocks (independent letters and vowel signs).
+_INDIC_VOWEL = {0x05: "a", 0x06: "a", 0x07: "i", 0x08: "i", 0x09: "u", 0x0A: "u", 0x0B: "i", 0x0D: "e", 0x0E: "e", 0x0F: "e", 0x10: "a", 0x11: "o", 0x12: "o", 0x13: "o", 0x14: "o"}
+_INDIC_SIGN = {0x3E: "a", 0x3F: "i", 0x40: "i", 0x41: "u", 0x42: "u", 0x43: "i", 0x45: "e", 0x46: "e", 0x47: "e", 0x48: "a", 0x49: "o", 0x4A: "o", 0x4B: "o", 0x4C: "o"}
+_LATIN_FIRST = (("ee", "i"), ("oo", "u"), ("ai", "a"), ("au", "o"), ("ou", "o"))
+_VIRAMA, _NUKTA = 0x4D, 0x3C
+
+
+def first_sound(word: str) -> tuple[bool, str]:
+    """(does the word start with a vowel, its first vowel as a, i, u, e or o; "" when it shows none). "కిరణ్" and "Kiran" are (False, "i"); "Karan" is (False, "a")."""
+    if _block(word):
+        letters = [ord(ch) & 0x7F for ch in word if 0x0900 <= ord(ch) <= 0x0DFF]
+        if not letters:
+            return False, ""
+        if letters[0] in _INDIC_VOWEL:
+            return True, _INDIC_VOWEL[letters[0]]
+        joined = False   # the consonant before was joined to this one (a cluster): the vowel comes after the cluster
+        for n, code in enumerate(letters[1:], start=1):
+            if code in _INDIC_SIGN:
+                return False, _INDIC_SIGN[code]
+            if code == _VIRAMA:
+                joined = True
+            elif code != _NUKTA:
+                if not joined:
+                    return False, "a"   # a consonant with no sign carries its own "a"
+                joined = False
+                if n == len(letters) - 1:
+                    return False, "a"
+        return False, "a"
+    text = "".join(ch for ch in word.casefold() if ch.isascii() and ch.isalpha())
+    for i, ch in enumerate(text):
+        if ch in "aeiou":
+            pair = next((sound for letters_, sound in _LATIN_FIRST if text.startswith(letters_, i)), ch)
+            return i == 0, pair
+    return False, ""
+
+
+def _same_start(a: str, b: str) -> bool:
+    """Across scripts the consonants alone are too little ("Kiran", "Karan"): both words start the same way too. A word that shows no vowel ("Md") does not decide."""
+    one, two = first_sound(a), first_sound(b)
+    return not one[1] or not two[1] or one == two
+
+
 def written_alike(asked: str, name: str) -> bool:
     """Is every word asked for written the same in the contact's name? Sound alone is trusted only ACROSS scripts: "Kiran" and "Karan", "Anil" and "Neela" sound alike here and are different people."""
     wanted, have = _written_words(asked), _written_words(name)
-    return bool(wanted) and all(any(w == h if _block(w) == _block(h) else _near(skeleton(w), skeleton(h)) for h in have) for w in wanted)
+    return bool(wanted) and all(any(w == h if _block(w) == _block(h) else _near(skeleton(w), skeleton(h)) and _same_start(w, h) for h in have) for w in wanted)
 
 
 _LATIN_ENDINGS = ("ki", "ku", "ni", "ko", "ge", "s")
@@ -162,7 +205,7 @@ _LATIN_ENDINGS = ("ki", "ku", "ni", "ko", "ge", "s")
 def _holds(heard: str, word: str) -> bool:
     """Is the word of a name this word of the owner's message? The same written word, with an ending allowed; across scripts, the same sound."""
     if _block(heard) != _block(word):
-        return bool(skeleton(word)) and _near(skeleton(heard), skeleton(word))
+        return bool(skeleton(word)) and _near(skeleton(heard), skeleton(word)) and _same_start(heard, word)
     if _block(word):
         return heard.startswith(word)
     return heard == word or any(heard == word + ending for ending in _LATIN_ENDINGS)
