@@ -106,6 +106,7 @@ class InboundService:
     voicelink: Any = None   # app/telephony/voicelink_routes.VoicelinkConfig when VoiceLink calls are switched on here (VOICELINK_WS_TOKEN); None: the VoiceLink address answers nothing
     plivo: Any = None   # app/telephony/plivo_routes.PlivoConfig when Plivo calls are switched on here; None: the Plivo addresses answer "off"
     charge: Any = None   # app/billing/call_charge.CallCharger: the wallet's charge at the end of a call (BILLING_CHARGE_CALLS); None: no charge
+    percent_guard: bool = False   # PERCENT_GUARD (9 Dec 2026): a percent figure the owner never wrote (notes, FAQ answers) is never spoken (app/percent_guard.py); off: as before
     employees_on: bool = False   # EMPLOYEES (26 Nov 2026): a call reads the AI employee that answers it (app/employees/apply.py); off: the single business assistant, as before
     key_ring: Any = None   # app/suppression/keys.KeyRing: the keyed hash a do-not-call number without a saved contact is listed by
     usage: Any = None   # app/ops/usage.UsageRecorder: what each provider was used for at the end of a call (the usage ledger); None: nothing is recorded
@@ -226,7 +227,7 @@ def visit_label(slot: dict[str, Any]) -> str:
 
 
 def phone_parts(bv: BrowserVoice, business: str, language: str, llm_choice: str, training: dict[str, Any] | None = None, visit_labels: tuple[str, ...] = (), assistant: str | None = None,
-                corrections: tuple[str, ...] = (), outbound: OutboundCall | None = None, mention_ai: bool | None = None, stored: Stored | None = None, first_token_s: float = 1.2, pack: FactPack | None = None, recording_notice: bool = False, monitor_notice: bool = False, employee: str = "") -> tuple[Parts, str]:
+                corrections: tuple[str, ...] = (), outbound: OutboundCall | None = None, mention_ai: bool | None = None, stored: Stored | None = None, first_token_s: float = 1.2, pack: FactPack | None = None, percent_guard: bool = False, recording_notice: bool = False, monitor_notice: bool = False, employee: str = "") -> tuple[Parts, str]:
     """The Live-talk parts for a phone caller: the recogniser in the CALL's language (te-IN on a Telugu line; owner, 6 Nov 2026: "auto" let a caller's "hello" turn a Telugu call English),
     following the call when it switches (app/telephony/language_rule.py), the workspace's default voices, the phone model (Haiku unless TELEPHONY_LLM=sarvam),
     the phone persona's system prompt (approved facts only: none yet for an inbound sandbox call, so it answers what it can and offers to pass on the rest) and the inbound opening line, which says it is an AI."""
@@ -281,7 +282,7 @@ def phone_parts(bv: BrowserVoice, business: str, language: str, llm_choice: str,
     tts: Any = GuardedTts(base_tts, (training or {}).get("never_say") or [],
                           goal_tone=outbound.tone if outbound is not None and outbound.goal else None,
                           addressed_name=outbound.person_name if outbound is not None else None, titles_gender=outbound.person_gender if outbound is not None and not outbound.person_name else None,
-                          allowed_paise=pack.allowed_paise if pack is not None else None, call_titles=titles, respectful_reactions=respectful, fixed_title=address_mod.fixed_title(address_choice))   # with a fact pack, an amount that is not a price-list amount is never spoken
+                          allowed_paise=pack.allowed_paise if pack is not None else None, allowed_percents=pack.allowed_percents if pack is not None and percent_guard else None, call_titles=titles, respectful_reactions=respectful, fixed_title=address_mod.fixed_title(address_choice))   # with a fact pack, an amount that is not a price-list amount is never spoken
     tts.follow_up = follow_up
     parts = Parts(
         follow_up=follow_up,
@@ -351,7 +352,7 @@ def build_call_parts(service: InboundService, bv: Any, business: str, language: 
     """The call's recogniser, voice, model, instructions and opening line from its inputs (the same for a real call and a rehearsal)."""
     labels = tuple(visit_label(sl) for sl in inputs.slots)
     pack = fact_pack.build(inputs.pack_raw) if outbound is None and inputs.pack_raw is not None else None
-    return phone_parts(bv, business, language, service.llm_choice, inputs.training, labels, first_token_s=service.first_token_s, recording_notice=service.recording_notice, monitor_notice=inputs.monitored, pack=pack, assistant=inputs.assistant, employee=employees_apply.block(inputs.employee), corrections=tuple(inputs.corrections), stored=inputs.stored, **cast(Any, {"outbound": outbound} if outbound is not None else {}))
+    return phone_parts(bv, business, language, service.llm_choice, inputs.training, labels, first_token_s=service.first_token_s, recording_notice=service.recording_notice, monitor_notice=inputs.monitored, percent_guard=bool(getattr(service, "percent_guard", False)), pack=pack, assistant=inputs.assistant, employee=employees_apply.block(inputs.employee), corrections=tuple(inputs.corrections), stored=inputs.stored, **cast(Any, {"outbound": outbound} if outbound is not None else {}))
 
 
 @dataclass
