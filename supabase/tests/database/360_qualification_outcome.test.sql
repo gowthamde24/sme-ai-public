@@ -10,11 +10,11 @@ begin
   execute format('create or replace function app.outbox_now() returns timestamptz language sql stable security definer set search_path = '''' as $b$ select timestamptz %L $b$', p_instant::text);
 end $fn$;
 select pg_temp.pin('2026-11-02T11:00:00+05:30'::timestamptz);
-select app.operator_register_scheduler('x7@test.local');
+select app.operator_register_scheduler('x5@test.local');
 create function pg_temp.val(p_user text, p_sql text, p_aal text default 'aal2') returns text language plpgsql as $$
 begin perform tests.as_aal(p_aal); return tests.scalar_as(case when p_user = 'anon' then null else tests.uid(p_user) end, p_sql);
 exception when others then return 'ERR:' || sqlstate; end $$;
-create function pg_temp.sch(p_sql text) returns text language sql as $$ select pg_temp.val('x7', p_sql) $$;
+create function pg_temp.sch(p_sql text) returns text language sql as $$ select pg_temp.val('x5', p_sql) $$;
 
 select tests.cn_guards_off();
 select tests.open_gate('a');
