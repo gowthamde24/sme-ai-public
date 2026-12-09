@@ -70,7 +70,7 @@ describe("Reports: a source with visits and no cost", () => {
 describe("Reports (the approved mock)", () => {
   it("the heading says what the assistant brought in for the business; one period row: Today, Last 14 days, This month, Custom; Download PDF", () => {
     render(<ReportsV6 {...props()} />);
-    expect(screen.getByRole("heading", { level: 1, name: "Reports" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 1, name: "Performance" })).toBeInTheDocument();
     expect(screen.getByText("What your assistant brought in for Sri Lakshmi Silks")).toBeInTheDocument();
     const nav = screen.getByRole("navigation", { name: "Time" });
     expect([...nav.querySelectorAll("a")].map((a) => a.textContent)).toEqual(["Today", "Last 14 days", "This month"]);

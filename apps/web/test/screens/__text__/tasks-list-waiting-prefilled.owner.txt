@@ -25,7 +25,7 @@ summary: Or give a list (optional)
 <textarea label="Or give a list (optional)">
 One person per line: name, phone number. Only people already in your contacts are used.
 [button type=submit: Make a plan]
-You can write in Telugu, Hindi, Kannada, Tamil, Malayalam or English. You approve the plan before anything happens.
+You can write in Telugu, Hindi, Kannada or English. You approve the plan before anything happens.
 ## Your tasks
 {label="Your tasks"} [Running (1)](/app/tenants/22222222-2222-2222-2222-222222222222/tasks?tab=running) [Waiting for your approval (1)](/app/tenants/22222222-2222-2222-2222-222222222222/tasks?tab=waiting current=page) [Finished (1)](/app/tenants/22222222-2222-2222-2222-222222222222/tasks?tab=finished)
 - Call my cement suppliers, ask the price per bag and the delivery day, and tell me the cheapest. Waiting for your approval People: 12 6 Oct [Look at the plan](/app/tenants/22222222-2222-2222-2222-222222222222/tasks/33333333-3333-4333-8333-333333333332)

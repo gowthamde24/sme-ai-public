@@ -1,4 +1,4 @@
-# Chats
+# Conversations
 WhatsApp and website messages · your assistant answers, you approve what matters
 {role=search} Search chats
 <search name=q label="Search chats" placeholder="Search chats" maxlength=80>

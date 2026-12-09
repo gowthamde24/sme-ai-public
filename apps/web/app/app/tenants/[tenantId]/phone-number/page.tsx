@@ -29,7 +29,7 @@ import { addLineAction, cancelLineAction, keepLineAction } from "./lines-actions
 import { claimNumberAction, ownNumberAction, searchNumbersAction } from "./picker-actions";
 import { buyNumberAction, kycAadhaarAction, kycDetailsAction, kycGstAction, kycPanAction, kycCancelAction, kycPinAction, kycStartAction, kycStatusAction, kycSubmitAction, searchAvailableAction } from "./kyc-actions";
 
-export const metadata = { title: `Your business number · ${BRAND_NAME}` };
+export const metadata = { title: `Phone numbers · ${BRAND_NAME}` };
 // Per-user data from the API: never statically rendered or cached.
 export const dynamic = "force-dynamic";
 const LOCALE: Record<string, string> = { en: "en-IN", te: "te-IN", hi: "hi-IN", kn: "kn-IN" };

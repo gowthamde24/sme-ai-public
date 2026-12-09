@@ -8,6 +8,7 @@ import { parseRupees, priceColumns, rupees, type Cell, type Column, type Done, t
 import { btnMain, btnQuiet, fieldInput, fieldLabel } from "../ui";
 import { makeT, type Words } from "../words";
 import { cardBox } from "../Card";
+import { PasteNames, type PasteReply } from "./PasteNames";
 
 export type ListActions = {
   load: (q: string, cursor: string | null) => Promise<Done<RowPage>>;
@@ -36,7 +37,7 @@ export function cellText(col: Column, v: Cell | undefined, t: Say): string {
  * One list as a table (owner's idea, 29 Nov 2026; mock "What you sell" lists): search, a dropdown filter for each choice column, a Sort, hairline rows (on a phone each row stacks as "column: value"), Add an item and tap a row to change it. Prices are the Owner's
  * alone to change (an Admin sees them read-only); every refusal is a closed word drawn as a plain sentence.
  */
-export function ListView({ list, initial, owner, canEdit, words, base, actions }: { list: SellList; initial: RowPage; owner: boolean; canEdit: boolean; words: Words; base: string; actions: ListActions }) {
+export function ListView({ list, initial, owner, canEdit, words, base, actions, paste }: { list: SellList; initial: RowPage; owner: boolean; canEdit: boolean; words: Words; base: string; actions: ListActions; /** paste a list of names, one per line, into this list (Owner and Admin) */ paste?: (rows: { name: string; cells: Record<string, string> }[]) => Promise<PasteReply> }) {
   const t = makeT(words);
   const [rows, setRows] = React.useState<readonly Row[]>(initial.items);
   const [cursor, setCursor] = React.useState<string | null>(initial.nextCursor);
@@ -113,6 +114,7 @@ export function ListView({ list, initial, owner, canEdit, words, base, actions }
             {t("wls.edit_columns")}
           </Link>
         ) : null}
+        {canEdit && paste ? <PasteNames words={words} columns={list.columns} commit={paste} /> : null}
       </div>
       <form
         role="search"
@@ -225,6 +227,7 @@ function RowEditor({ rowId, row, list, owner, t, actions, onDone, onCancel, onRe
     return init;
   });
   const [busy, setBusy] = React.useState(false);
+  const [sure, setSure] = React.useState(false);
   const [problem, setProblem] = React.useState<string | null>(null);
   const [fieldsBad, setFieldsBad] = React.useState<readonly string[]>([]);
   const submit = async (e: React.FormEvent) => {
@@ -315,18 +318,32 @@ function RowEditor({ rowId, row, list, owner, t, actions, onDone, onCancel, onRe
         <button type="button" onClick={onCancel} className={btnQuiet}>
           {t("wls.cancel")}
         </button>
-        {row ? (
-          <button
-            type="button"
-            onClick={async () => {
-              setBusy(true);
-              const r = await actions.remove(row.id);
-              setBusy(false);
-              if (r.ok) onRemoved(row.id);
-              else setProblem(t(`wls.err.${r.error}` as "wls.err.unavailable"));
-            }}
-            className="ml-auto min-h-11 text-sm text-muted underline underline-offset-4"
-          >
+        {row && sure ? (
+          <span role="alert" className="ml-auto flex flex-wrap items-center gap-3" data-part="row-remove-sure">
+            <span className="text-[15px] font-semibold text-ink">{t("wls.row.remove.sure", { name: row.name })}</span>
+            <button
+              type="button"
+              disabled={busy}
+              onClick={async () => {
+                setBusy(true);
+                const r = await actions.remove(row.id);
+                setBusy(false);
+                if (r.ok) onRemoved(row.id);
+                else {
+                  setSure(false);
+                  setProblem(t(`wls.err.${r.error}` as "wls.err.unavailable"));
+                }
+              }}
+              className={btnMain}
+            >
+              {t("wls.row.remove.yes")}
+            </button>
+            <button type="button" onClick={() => setSure(false)} className={btnQuiet}>
+              {t("wls.row.remove.no")}
+            </button>
+          </span>
+        ) : row ? (
+          <button type="button" onClick={() => setSure(true)} className="ml-auto min-h-11 text-sm text-muted underline underline-offset-4">
             {t("wls.row.remove")}
           </button>
         ) : null}

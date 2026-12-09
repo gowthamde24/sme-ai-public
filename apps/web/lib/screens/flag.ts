@@ -96,6 +96,8 @@ export const sendOnRequestScreens = (value: string | undefined = process.env.SEN
 /** An employee's "Calls to people" tab (C1's outgoing-employee.md): `1` = the API (the tab shows only for an employee the API says can do it), `mock` = made-up people, labelled, nothing can be changed. Off: no tab. It switches no calling on. */
 export const outgoingCallScreens = (value: string | undefined = process.env.OUTGOING_CALL_SCREENS): ScreenMode => screenMode(value);
 export const autoReplyScreens = (value: string | undefined = process.env.AUTO_REPLY_SCREENS): ScreenMode => screenMode(value);
+/** "When the assistant is away" (C1's away-reply.md, `GET/PUT /ai-assistant/away-reply`): `1` = the API, `mock` = made-up state (the switch in a cookie, the words are not kept), unset = the part is not there. It switches no sending on by itself: the Owner's switch does. */
+export const awayReplyScreens = (value: string | undefined = process.env.AWAY_REPLY_SCREENS): ScreenMode => screenMode(value);
 
 /** Settings > AI assistant > "Pronunciation" (job pronunciation-quality, owner 30 Oct): the words the assistant must say a certain way (word + "sounds like" + Hear it in the chosen voice), and the "Mispronounced?" action on spoken chat messages. C1's API (`/ai-assistant/pronunciation`, lib/api/pronunciation.ts has the assumed contract): `mock` = the list kept in a cookie of the browser (the sounds are tones), `1` = the API, unset = the part is not there. */
 export const pronunciationScreens = (value: string | undefined = process.env.PRONUNCIATION_SCREENS): ScreenMode => screenMode(value);

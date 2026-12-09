@@ -34,7 +34,7 @@ Owners and Admins, with a second factor Quotes follow your quote rules, which th
 - Customers can reach you on WhatsApp at +91 98765 43210. Connected [Manage](/app/tenants/22222222-2222-2222-2222-222222222222/integrations/whatsapp label="Manage: WhatsApp number")
 - Message templates: 1 approved, 0 under review. [Open](/app/tenants/22222222-2222-2222-2222-222222222222/chats/templates label="Open: Message templates")
 - Lead sources could not be read just now. [Connect](/app/tenants/22222222-2222-2222-2222-222222222222/lead-sources label="Connect: Lead sources")
-- You have no business number for calls yet. Not set up yet [Set up](/app/tenants/22222222-2222-2222-2222-222222222222/phone-number label="Set up: Business number for calls")
+- No business number for calls yet. We set it up with you. Not set up yet [Set up](/app/tenants/22222222-2222-2222-2222-222222222222/phone-number label="Set up: Business number for calls")
 summary: More choices Your business phone and calls put through to you
 - No business phone is set yet. [Edit](/app/tenants/22222222-2222-2222-2222-222222222222/settings?section=business label="Edit: Business phone")
 - Decide in My assistant, under Rules, when a call is passed to you. [Open](/app/tenants/22222222-2222-2222-2222-222222222222/ai-team/training?section=rules label="Open: Calls put through to you")

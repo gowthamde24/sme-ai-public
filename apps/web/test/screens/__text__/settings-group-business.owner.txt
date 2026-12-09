@@ -5,6 +5,7 @@ These are about your business. You can leave them as they are.
 - Kind of business Could not be read just now. [Change](/app/tenants/22222222-2222-2222-2222-222222222222/settings/all)
 - Team Could not be read just now. [Open](/app/tenants/22222222-2222-2222-2222-222222222222/settings/all?section=members)
 - My profile owner@example.test [Change](/app/tenants/22222222-2222-2222-2222-222222222222/settings/all?section=profile)
-summary: More (1)
+summary: More (2)
 {label="More settings"}
+- [Shop timings, address, GST and logo Opening hours for each day (they decide when visits can be booked), your address, GST number and logo](/app/tenants/22222222-2222-2222-2222-222222222222/settings/all?section=business)
 - [Fields for customers and products Extra details you keep about people and items](/app/tenants/22222222-2222-2222-2222-222222222222/settings/all?section=fields)

@@ -149,7 +149,7 @@ describe("recordQuoteSentAction: each refusal of the database has its own plain 
     [E(409, "contact_blocked", "key"), /^This phone number or e-mail is on the do-not-contact list/, undefined],
     [E(409, "contact_blocked", "erased"), /^This person's details were erased/, undefined],
     [E(409, "no_suppression_key"), /^This person's number or e-mail has no suppression key yet/, undefined],
-    [E(409, "no_followup_policy"), /^No follow-up policy is in force\./, undefined],
+    [E(409, "no_followup_policy"), /^Follow-ups are not switched on yet\./, undefined],
     [E(409, "followup_limit"), /^This lead has reached the limit of recorded touches\./, undefined],
     [E(409, "conflict"), /^This was already recorded with a different channel or time\./, undefined],
     [E(403, "forbidden"), /^Your role cannot record that a message was sent\./, undefined],

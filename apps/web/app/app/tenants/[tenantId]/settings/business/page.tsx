@@ -48,7 +48,7 @@ export default async function BusinessGroup({ params }: PageProps<"/app/tenants/
     { id: "team", label: t("sg.v.team"), value: members ? t(members.length === 1 ? "sg.v.team.one" : "sg.v.team.many", { n: String(members.length) }) : null, action: { label: t("sg.v.open"), href: `${all}?section=members` } },
     { id: "me", label: t("sg.v.me"), value: user.email ?? null, action: { label: t("sg.v.change"), href: `${all}?section=profile` } },
   ];
-  const more = admin ? [rowOf(words, "fields", `${all}?section=fields`)] : [];
+  const more = admin ? [rowOf(words, "shop", `${all}?section=business`), rowOf(words, "fields", `${all}?section=fields`)] : [];
   return (
     <main className={pageMain} lang={lang}>
       <PageTop title={words["sg.g.business"] ?? "Your business"} />

@@ -16,6 +16,9 @@ export const RENAMED_BEFORE: Readonly<Record<string, Readonly<Record<string, str
   "nav.item.catalogue": { en: "Prices and products", te: "ధరలు, ప్రొడక్ట్స్" },
   // the owner's unified Telugu word for a quote is కొటేషన్ (19 Nov); a synced pack file is never edited, so its old Telugu word yields to the dictionary's (en is empty on purpose: the English never matches)
   "agent.quote_writer": { en: "", te: "కోట్ రైటర్" },
+  // the owner's one name for each of these two pages (9 Dec 2026: Conversations, Performance). A synced pack file is never edited, so its old words yield to the dictionary's
+  "nav.item.chats": { en: "Customer chats", te: "కస్టమర్ చాట్‌లు", hi: "कस्टमर चैट", kn: "ಕಸ್ಟಮರ್ ಚಾಟ್‌ಗಳು" },
+  "nav.item.report": { en: "This week", te: "ఈ వారం", hi: "इस हफ़्ते", kn: "ಈ ವಾರ" },
 };
 
 /** The words a pack changes, as a flat key -> text record in one language (the pack's own keys; English fills any key the language lacks). */
