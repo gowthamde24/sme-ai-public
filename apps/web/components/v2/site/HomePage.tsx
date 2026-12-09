@@ -14,7 +14,7 @@ import { sitePath } from "@/lib/site/paths";
 export function HomePage({ t, lang, waitlist }: { t: SiteT; lang: SiteLang; waitlist?: WaitlistAction }) {
   return (
     <>
-      <V9Home t={t} lang={lang} />
+      <V9Home t={t} lang={lang} waitlist={waitlist} />
       <JsonLd
         data={{
           "@context": "https://schema.org",

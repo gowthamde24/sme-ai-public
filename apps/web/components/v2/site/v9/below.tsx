@@ -2,44 +2,11 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 
-import { DEMO_LANGS, DEMO_LANG_NAMES, WA, WAVE_HEIGHTS, type DemoLang, type Voice } from "@/lib/site/v9-data";
+import { DEMO_LANGS, DEMO_LANG_NAMES, WA, type DemoLang } from "@/lib/site/v9-data";
 
 import { ICON, Phone, TICK, Tabs, reducedMotion } from "./clients";
 
-/** The islands below the first screen (voices, the two jobs, the late call-back picture, the questions): a chunk of their own, loaded with the page's other lazy chunks (./lazy.tsx), so the first visit's JavaScript stays inside the route budget. */
-// ---------------------------------------------------------------------------------------------- voices
-
-export type VoiceWords = { tabs: string; soon: string; labels: Record<string, string>; voices: Voice[] };
-export function VoicesClient({ w, first }: { w: VoiceWords; /** the page's language: the tabs open on it */ first: DemoLang }) {
-  const [lang, setLang] = useState<DemoLang>(first);
-  const L = (s: string) => w.labels[s] ?? s;
-  const pill = (v: Voice, i: number, copy: string) => (
-    <div className="vpill" key={`${v.who}-${copy}`}>
-      <span className={`av${i % 2 ? " g2" : ""}`}>{v.who[0]}</span>
-      <div className="txt">
-        <h3>{L(v.ind)}</h3>
-        <p className="ln" lang={lang}>{v.lines[lang]}</p>
-        <div className="tags"><span className="tag">{L(v.group)}</span><span className="who">{v.who} · {L(v.dir)}</span><span className="soon">{w.soon}</span></div>
-        <div className="wave" aria-hidden="true">{WAVE_HEIGHTS.map((h, n) => <span key={n} style={{ "--h": `${h}px` } as React.CSSProperties} />)}</div>
-      </div>
-    </div>
-  );
-  const rows = [w.voices.slice(0, 4), w.voices.slice(4)];
-  return (
-    <>
-      <Tabs label={w.tabs} items={DEMO_LANGS.map((k) => ({ key: k, text: DEMO_LANG_NAMES[k] }))} value={lang} onChange={setLang} />
-      {rows.map((row, r) => (
-        <div className={`vmq${r ? " rev" : ""}`} key={r}>
-          <div className="vtrack">
-            {row.map((v, i) => pill(v, i + r, "a"))}
-            <span aria-hidden="true" style={{ display: "contents" }}>{row.map((v, i) => pill(v, i + r, "b"))}</span>
-          </div>
-        </div>
-      ))}
-    </>
-  );
-}
-
+/** The islands below the first screen (the two jobs, the late call-back picture, the questions): a chunk of their own, loaded with the page's other lazy chunks (./lazy.tsx), so the first visit's JavaScript stays inside the route budget. */
 // ---------------------------------------------------------------------------------------------- two jobs
 
 export type JobsWords = { tabs: string; jobs: { key: string; tab: string; title: string; checks: string[]; vis: { icon: "phone" | "chat" | "list" | "at" | "clock"; small: string; strong: string }[] }[] };

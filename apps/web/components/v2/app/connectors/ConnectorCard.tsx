@@ -198,7 +198,8 @@ const SHORT: Record<string, string> = { zoho_crm: "Zoho", salesforce: "Salesforc
 function OauthConnect({ card, conn, words, busy, start, onProblem }: { card: Card; conn: Connection | null; words: Words; busy: boolean; start: ConnectorActions["start"]; onProblem: (f: { error: string; step?: string } | null) => void }) {
   const t = makeT(words);
   const router = useRouter();
-  const variant = card.oauthVariants.find((v) => v !== "my_domain"); // the one tick this tool may carry: HubSpot "eu", Salesforce "sandbox"
+  // the one tick this tool may carry: Salesforce "sandbox". HubSpot's "eu" is not offered (owner, 9 Dec 2026: the product is for India); the API still understands it, so only the control is gone
+  const variant = card.oauthVariants.find((v) => v !== "my_domain" && v !== "eu");
   const hasAddress = card.oauthVariants.includes("my_domain"); // Salesforce: "My Salesforce address is different", under Advanced
   const [ticked, setTicked] = React.useState(false);
   const [address, setAddress] = React.useState("");

@@ -31,7 +31,7 @@ describe("ConnectList: one row for each tool, its own mark, its state in one phr
     expect(screen.queryByRole("heading", { name: "Get leads from" })).toBeNull(); // the two columns are gone
     expect(screen.queryByRole("heading", { name: "Send results to" })).toBeNull();
     const sheet = row("google_sheets");
-    expect(within(sheet).getByRole("img", { name: "Google Sheet" })).toHaveAttribute("data-mark", "letter"); // Google asks for permission first (docs/connectors-marks.md)
+    expect(within(sheet).getByRole("img", { name: "Google Sheet" })).toHaveAttribute("data-mark", "own"); // Google asks for permission first (docs/connectors-marks.md): a spreadsheet picture we drew, not a letter box
     expect(within(sheet).getByText("Connected · Last lead 2 hours ago · 14 this week")).toBeInTheDocument();
     expect(sheet.textContent).toContain("Leads in:");
     expect(within(sheet).getByRole("link", { name: "Change: Google Sheet" })).toHaveAttribute("href", `${base}/lead-sources?tool=google_sheets`); // opens in the panel on this page
@@ -63,11 +63,11 @@ describe("ConnectList: one row for each tool, its own mark, its state in one phr
     expect(zoho.textContent).toContain("Results out: Connected");
     expect(within(zoho).getByRole("link", { name: "Change: Zoho CRM" })).toHaveAttribute("href", `${base}/lead-sources?tool=zoho_crm`);
   });
-  it("a tool the set has no mark for gets a lettered tile named after it", () => {
+  it("a tool the set has no mark for gets a picture we drew, named after it (no letter box)", () => {
     view([{ group: "out", tools: [tool({ id: "out-zoho_crm", group: "out", mark: "zoho_crm", nameKey: null, label: "Zoho CRM", factKey: "out.none", steps: false })] }]);
     const tile = within(row("zoho_crm")).getByRole("img", { name: "Zoho CRM" });
-    expect(tile).toHaveAttribute("data-mark", "letter");
-    expect(tile).toHaveTextContent("Z");
+    expect(tile).toHaveAttribute("data-mark", "own");
+    expect(tile.querySelector("svg")).not.toBeNull();
   });
   it("a tool that needs a look says so in the owner's phrase, with the API's own sentence or the reason in plain words, and ONE solid Fix it button", () => {
     view([{ group: "in", tools: [tool({ id: "facebook", mark: "meta", nameKey: "facebook", state: "needs_attention", reason: "signin_again", problemText: "Facebook asked you to sign in again.", action: "reconnect", href: "/lead-sources/facebook" })] }]);
@@ -137,9 +137,9 @@ describe("ConnectList: a tool you sign in to has ONE Connect button that starts 
     await waitFor(() => expect(start).toHaveBeenLastCalledWith("hubspot", undefined)); // not ticked: the ordinary sign-in
     cleanup(); // (after a start the button stays busy while the browser leaves the page: draw the list again for the ticked case)
     view([{ group: "out", tools: [tool({ ...zoho, id: "out-hubspot", mark: "hubspot", label: "HubSpot", oauth: "hubspot", variants: ["eu"] })] }], [], start);
-    fireEvent.click(within(row("hubspot")).getByLabelText("My HubSpot is in Europe"));
+    expect(within(row("hubspot")).queryByLabelText("My HubSpot is in Europe")).toBeNull(); // not offered any more (owner, 9 Dec 2026)
     fireEvent.click(within(row("hubspot")).getByRole("button", { name: "Connect: HubSpot" }));
-    await waitFor(() => expect(start).toHaveBeenLastCalledWith("hubspot", "eu"));
+    await waitFor(() => expect(start).toHaveBeenLastCalledWith("hubspot", undefined));
   });
   it("a refusal is said in one plain sentence under the button: the second step for a CRM, Google's own words for the calendar; the browser stays", async () => {
     const start = vi.fn(async () => ({ ok: false as const, error: "crm:mfa" }));

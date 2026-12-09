@@ -4,6 +4,7 @@ import { V9Calc, V9Cta, V9Faq, V9Finder, V9Ftr, V9Greet, V9Guard, V9Hdr, V9Hero,
 import { Reveal } from "./lazy";
 import { V9SampleCalls } from "./SampleCalls";
 import { V9VoiceGallery } from "./VoiceGallery";
+import type { WaitlistAction } from "@/components/v2/site/WaitlistSection";
 import type { SiteLang } from "@/i18n/lang";
 import type { SiteT } from "@/i18n/site";
 import { shownLangs } from "@/i18n/site-lang";
@@ -13,7 +14,7 @@ import { sitePath } from "@/lib/site/paths";
  * The home page of the public site (landing v9, approved by the owner on 23 Nov 2026; the picture is mocks/landing-v9/index.html). Its own header and footer (the other pages keep the site shell's), twelve
  * sections, and the few islands in ./clients. Light only, like the mock; its CSS is design/v9.css, every rule under `.v9`.
  */
-export function V9Home({ t, lang }: { t: SiteT; lang: SiteLang }) {
+export function V9Home({ t, lang, waitlist }: { t: SiteT; lang: SiteLang; /** the early-access action: when the waitlist is on, the section at the foot is the real form (the e-mail line stays as the fallback) */ waitlist?: WaitlistAction }) {
   const hrefs = Object.fromEntries(shownLangs(lang).map((l) => [l, sitePath(l, { kind: "home" })]));
   return (
     <div className="v9">
@@ -33,7 +34,7 @@ export function V9Home({ t, lang }: { t: SiteT; lang: SiteLang }) {
         <V9Calc t={t} />
         <V9Pricing t={t} />
         <V9Faq t={t} />
-        <V9Cta t={t} />
+        <V9Cta t={t} lang={lang} waitlist={waitlist} />
       </main>
       <V9Ftr t={t} lang={lang} />
       <Reveal />

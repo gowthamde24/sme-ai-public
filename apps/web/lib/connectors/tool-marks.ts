@@ -5,7 +5,7 @@ import { MARK_PATHS } from "./marks";
  * A tool the set has no mark for gets a LETTERED tile in the same style (the first letter of its name), never somebody else's mark; a thing that is not a brand (a website form, a file, e-mail, missed calls) gets a plain line
  * icon in the same tile. The key is the API's own word for the tool (a lead source kind, a connector type, a calendar kind).
  */
-export type Mark = { kind: "path"; d: string; /** the brand's own colour */ hex: string } | { kind: "image"; /** a file of ours under /public/marks (the vendor's own artwork, in its own colours) */ src: string } | { kind: "icon"; name: "globe" | "file" | "mail" | "missed" | "contact" | "link" } | { kind: "letter"; text: string };
+export type Mark = { kind: "path"; d: string; /** the brand's own colour */ hex: string } | { kind: "image"; /** a file of ours under /public/marks (the vendor's own artwork, in its own colours) */ src: string } | { kind: "icon"; name: "globe" | "file" | "mail" | "missed" | "contact" | "link" } | { kind: "own"; /** a picture we drew ourselves (components/v2/app/connect/own-marks.tsx): what the tool is, no logo copied */ name: "sheet" | "crm-red" | "crm" | "calendar" | "megaphone" | "chat" | "shop" | "book" } | { kind: "letter"; text: string };
 
 /**
  * The brand's OWN colour for each one-colour mark (the colour the Simple Icons set records for the brand: HubSpot orange, WhatsApp green, Facebook blue ...). A mark is drawn in it, never in black, on a light tile.
@@ -78,7 +78,17 @@ const PLAIN: Record<string, "globe" | "file" | "mail" | "missed" | "contact" | "
 export const LETTERED = ["zoho_crm", "freshsales", "leadsquared", "selldo", "kylas", "slack", "indiamart", "justdial"] as const;
 
 /** The mark of a tool by its key; `name` gives the letter when there is no mark. */
+/**
+ * Tools whose brand mark we do not show (held for permission, or only a wordmark exists) get a picture we DREW ourselves, of what the tool is, instead of a letter in a grey box (owner, 9 Dec 2026). Nothing is copied from the
+ * vendor. The brand tools keep their entries in HELD_FOR_PERMISSION / LETTERED: to show a vendor's real mark one day, take the key out of OWN and the old rules apply again.
+ */
+export const OWN: Readonly<Record<string, Extract<Mark, { kind: "own" }>["name"]>> = {
+  google_sheets: "sheet", sheets: "sheet", zoho_crm: "crm-red", freshsales: "crm", leadsquared: "crm", selldo: "crm", kylas: "crm",
+  google_calendar: "calendar", google_ads: "megaphone", slack: "chat", indiamart: "shop", justdial: "book",
+};
 export function markOf(key: string, name: string): Mark {
+  const own = OWN[key];
+  if (own) return { kind: "own", name: own };
   if (HELD_FOR_PERMISSION.includes(key)) {
     const held = (name.trim().match(/[A-Za-z0-9]/)?.[0] ?? "?").toUpperCase();
     return { kind: "letter", text: held };
