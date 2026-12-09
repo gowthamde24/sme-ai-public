@@ -175,6 +175,7 @@ def needs_item(row: dict[str, Any]) -> NeedsYouItem:
             city=row.get("city"),
             agent=row["agent"],
             summary=_summary(row["kind"], str(row["ref"]), amount),
+            ref=str(row["ref"]),
             at=row["at"],
             amount_paise=amount,
             target=Target(type=row["target"]["type"], id=row["target"]["id"]),

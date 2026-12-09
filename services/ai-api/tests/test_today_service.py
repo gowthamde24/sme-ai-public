@@ -134,6 +134,7 @@ def test_today_is_shaped_to_the_contract() -> None:
         "city",
         "agent",
         "summary",
+        "ref",
         "at",
         "amount_paise",
         "target",
