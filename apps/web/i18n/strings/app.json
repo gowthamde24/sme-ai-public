@@ -141906,6 +141906,105 @@
    "kn": "reviewed"
   }
  },
+ "emp.m.today": {
+  "en": "Today: {calls} calls · {answered} answered · {interested} interested · {minutes} min",
+  "te": "ఈ రోజు: {calls} కాల్స్ · {answered} ఎత్తారు · {interested} ఆసక్తి · {minutes} నిమిషాలు",
+  "hi": "आज: {calls} कॉल · {answered} उठाए · {interested} रुचि वाले · {minutes} मिनट",
+  "kn": "ಇಂದು: {calls} ಕಾಲ್ · {answered} ಉತ್ತರಿಸಿದ್ದು · {interested} ಆಸಕ್ತಿ · {minutes} ನಿಮಿಷ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "emp.m.last": {
+  "en": "Last calls",
+  "te": "చివరి కాల్స్",
+  "hi": "पिछले कॉल",
+  "kn": "ಕೊನೆಯ ಕಾಲ್‌ಗಳು",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "emp.m.in": {
+  "en": "Incoming",
+  "te": "వచ్చిన కాల్",
+  "hi": "आया कॉल",
+  "kn": "ಬಂದ ಕಾಲ್",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "emp.m.out": {
+  "en": "Outgoing",
+  "te": "చేసిన కాల్",
+  "hi": "किया कॉल",
+  "kn": "ಮಾಡಿದ ಕಾಲ್",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "emp.m.state.completed": {
+  "en": "Spoke",
+  "te": "మాట్లాడారు",
+  "hi": "बात हुई",
+  "kn": "ಮಾತನಾಡಿದರು",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "emp.m.state.no_answer": {
+  "en": "No answer",
+  "te": "ఎత్తలేదు",
+  "hi": "जवाब नहीं",
+  "kn": "ಎತ್ತಲಿಲ್ಲ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "emp.m.state.busy": {
+  "en": "Busy",
+  "te": "బిజీ",
+  "hi": "व्यस्त",
+  "kn": "ಬ್ಯುಸಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "emp.m.state.voicemail": {
+  "en": "Voicemail",
+  "te": "వాయిస్‌మెయిల్",
+  "hi": "वॉइसमेल",
+  "kn": "ವಾಯ್ಸ್‌ಮೇಲ್",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "emp.m.state.failed": {
+  "en": "Did not connect",
+  "te": "కనెక్ట్ కాలేదు",
+  "hi": "जुड़ नहीं पाया",
+  "kn": "ಸಂಪರ್ಕವಾಗಲಿಲ್ಲ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
  "emp.only_owner": {
   "en": "Only the owner or an admin can add or change AI employees.",
   "te": "AI ఎంప్లాయీలను చేర్చడం, మార్చడం ఓనర్ లేదా అడ్మిన్ మాత్రమే చేయగలరు.",
