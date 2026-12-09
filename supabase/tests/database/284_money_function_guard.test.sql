@@ -23,7 +23,7 @@ insert into allowed (fn, guard) values
   ('billing_topup_buy', 'operator switch legacy_billing_selfserve'), ('billing_topup_settings_set', 'operator switch legacy_billing_selfserve'),
   -- a member's own call that can only spend, reduce or record, never give itself anything unpaid
   ('billing_cancel', 'Owner: ends or schedules the end of a plan'), ('pricing_cancel', 'Owner: cancel at period end'), ('pricing_order_failed', 'Owner or billing account: marks an unpaid order failed'),
-  ('pricing_invoice_resend_take', 'Owner or Admin: counts an invoice e-mail, at most 3'), ('extra_line_buy', 'Owner: paid from the wallet at the database price'), ('extra_line_cancel', 'Owner: cancels or keeps a paid line'),
+  ('pricing_invoice_resend_take', 'Owner or Admin: counts an invoice e-mail, at most 3'), ('extra_line_buy', 'Owner: paid from the wallet at the database price'), ('number_rent_renew', 'worker: the scheduler account only; takes a number''s monthly rent from the credits, once a period'), ('extra_line_cancel', 'Owner: cancels or keeps a paid line'),
   ('line_reserve_place', 'Owner with second factor: paid from the wallet at the database price'), ('outreach_item_result', 'member or worker: records a call result; can only add usage'),
   -- numbers: a pending request, or a purchase a server already reported
   ('number_claim_begin', 'Owner with second factor: a pending request, nothing granted'), ('number_claim_attach', 'Owner: only a purchase a server marked routed'),

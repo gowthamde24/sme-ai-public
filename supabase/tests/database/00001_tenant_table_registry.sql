@@ -410,6 +410,10 @@ insert into tests.tenant_table_registry (table_name, insert_sql, update_set, del
      insert into public.call_list_items (id, tenant_id, campaign_id, recipient_id, call_request_id, lead_id, contact_id, step_no)
        select %2$L, %1$L, cmp.id, rcp.id, cr.id, ld.lead_id, %4$L, 1 from cmp, rcp, cr, ld$$,
    'attempts = attempts', $$delete from public.call_list_items where id = %2$L$$, true),
+  -- recurring reminders (9 Dec 2026): the standing rule that makes one reminder campaign per due date; written only by its definer functions (no module guard on the table: the functions check the modules)
+  ('recurring_reminders',
+   $$insert into public.recurring_reminders (id, tenant_id, name, channel, language, message_text, repeat_unit, repeat_every, anchor_date, steps, contacts, request_sha256, created_by) values (%2$L, %1$L, 'Generic reminder', 'call', 'en', 'Hello {{name}}, a reminder for {{due_date}}', 'month', 1, date '2027-01-05', '[{"offset_days": 0, "time": "10:00"}]'::jsonb, '[]'::jsonb, repeat('c', 64), %5$L)$$,
+   'name = name', $$delete from public.recurring_reminders where id = %2$L$$, true),
   -- job DP part 4: call settings (one workspace row, optional campaign overrides) and the hand-over rules; written only by the Owner's functions, no module guard (every business type has calls)
   ('call_settings',
    $$insert into public.call_settings (id, tenant_id, campaign_id, settings, updated_by) values (%2$L, %1$L, null, '{}'::jsonb, %5$L) on conflict (tenant_id) where campaign_id is null do nothing$$,
@@ -744,7 +748,7 @@ insert into tests.tenant_table_registry (table_name, insert_sql, update_set, del
   -- calls charged to the wallet (25 Nov 2026): 'pricing.debts' (a tenant table outside the public schema: no client role has any privilege on it, only the public.pricing_* functions touch it).
   -- credits top-up (24 Nov 2026): 'pricing.refunds' (a tenant table outside the public schema: no client role has any privilege on it, only the public.pricing_* functions touch it).
   -- daily allowance (24 Nov 2026): 'daily_caps.use' (a tenant table outside the public schema: no client role has any privilege on it, only public.daily_cap_take touches it).
-  -- extra lines, calling compliance and waiting for a line (26 Nov 2026): 'ops.line_caps', 'pricing.extra_lines', 'telephony.number_usage_acks', 'telephony.line_waits', 'telephony.line_reserves' (tenant tables outside the public schema: no client role has any privilege on them, only their public.* functions touch them).
+  -- extra lines, calling compliance and waiting for a line (26 Nov 2026): 'ops.line_caps', 'pricing.extra_lines', 'pricing.number_rent', 'telephony.number_usage_acks', 'telephony.line_waits', 'telephony.line_reserves' (tenant tables outside the public schema: no client role has any privilege on them, only their public.* functions touch them).
   -- business KYC per client (24 Nov 2026): 'telephony.business_clients' (a tenant table outside the public schema: no client role has any privilege on it, only the public.business_client_* functions touch it).
   -- more than one API instance (24 Nov 2026): 'telephony.call_commands' (a tenant table outside the public schema: no client role has any privilege on it, only the public.call_command_* functions touch it).
   -- sign-up opening (24 Nov 2026): 'signup.trial_identities' (a tenant table outside the public schema: no client role has any privilege on it, only the public.signup_* functions touch it).
@@ -1143,6 +1147,8 @@ select t, r, s, i, u, d from (values
   ('campaign_steps', 'sales', true, false, false, false), ('campaign_steps', 'viewer', false, false, false, false),
   ('call_list_items', 'owner', true, false, false, false), ('call_list_items', 'admin', true, false, false, false),
   ('call_list_items', 'sales', true, false, false, false), ('call_list_items', 'viewer', false, false, false, false),
+  ('recurring_reminders', 'owner', true, false, false, false), ('recurring_reminders', 'admin', true, false, false, false),
+  ('recurring_reminders', 'sales', true, false, false, false), ('recurring_reminders', 'viewer', false, false, false, false),
   ('lead_playbooks', 'owner', true, false, false, false), ('lead_playbooks', 'admin', true, false, false, false), ('lead_playbooks', 'sales', false, false, false, false), ('lead_playbooks', 'viewer', false, false, false, false),
   ('knowledge_sources', 'owner', true, false, false, false), ('knowledge_sources', 'admin', true, false, false, false), ('knowledge_sources', 'sales', false, false, false, false), ('knowledge_sources', 'viewer', false, false, false, false),
   ('knowledge_facts', 'owner', true, false, false, false), ('knowledge_facts', 'admin', true, false, false, false), ('knowledge_facts', 'sales', false, false, false, false), ('knowledge_facts', 'viewer', false, false, false, false),

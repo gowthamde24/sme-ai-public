@@ -424,6 +424,18 @@
       "extras": []
     },
     {
+      "code": "away_reply_unavailable",
+      "statuses": [
+        503
+      ],
+      "areas": [
+        "awayreply"
+      ],
+      "default_message": "This is not available on this system.",
+      "wait": false,
+      "extras": []
+    },
+    {
       "code": "bad_cursor",
       "statuses": [
         422
@@ -5793,6 +5805,32 @@
         "credits"
       ],
       "default_message": "The refund was asked for but not confirmed. Do not repeat it: check the payment at Razorpay first. The unused balance stays taken out until you do.",
+      "wait": false,
+      "extras": []
+    },
+    {
+      "code": "reminder_not_ready",
+      "statuses": [
+        422
+      ],
+      "areas": [
+        "recurring"
+      ],
+      "default_message": "The reminder is not ready to be made.",
+      "wait": false,
+      "extras": [
+        "reason"
+      ]
+    },
+    {
+      "code": "reminder_state",
+      "statuses": [
+        409
+      ],
+      "areas": [
+        "recurring"
+      ],
+      "default_message": "The reminder is not in a state that allows this.",
       "wait": false,
       "extras": []
     },

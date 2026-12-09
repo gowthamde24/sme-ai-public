@@ -25,7 +25,8 @@ class FakeInsights:
                     "never_reached": 0, "speed_to_first_call_median_s": None, "avg_attempts_to_reach": None, "funnel": {"received": 0, "dialed": 0, "answered": 0, "qualified": 0, "visit_booked": 0}, "by_day": []}
         return {"days": days, "include_test": include_test, "attempt_limit": 3, "calls": {"total": 7, "answered": 3, "qualified": 2, "callbacks": 1, "answer_rate": 0.5, "qualified_rate": 0.6667},
                 "never_reached": 1, "speed_to_first_call_median_s": 100, "avg_attempts_to_reach": 1.0, "funnel": {"received": 4, "dialed": 3, "answered": 2, "qualified": 1, "visit_booked": 1},
-                "by_day": [{"day": "2026-11-27", "calls": 3, "answered": 2, "qualified": 1}]}
+                "by_day": [{"day": "2026-11-27", "calls": 3, "answered": 2, "qualified": 1}],
+                "by_hour": [{"hour": h, "calls": 2 if h == 10 else 0, "answered": 1 if h == 10 else 0} for h in range(24)]}
 
     def usage_by_employee(self, token: str, tenant_id: uuid.UUID, days: int) -> dict[str, Any]:
         self.calls.append(("usage", days, None))
@@ -60,6 +61,19 @@ def test_performance_has_the_closed_shape_and_honest_nulls_when_there_is_no_data
     empty = client.get(f"{BASE}/performance", headers=auth("a_owner")).json()
     assert empty["calls"]["qualified_rate"] is None and empty["calls"]["answer_rate"] is None and empty["speed_to_first_call_median_s"] is None and empty["avg_attempts_to_reach"] is None
     assert empty["calls"]["total"] == 0 and empty["never_reached"] == 0 and empty["by_day"] == []
+
+
+def test_performance_carries_the_busiest_hours_as_an_additive_field() -> None:
+    fake = FakeInsights()
+    client, _ = make_client(insights=fake)
+    got = client.get(f"{BASE}/performance", headers=auth("a_owner")).json()
+    assert [h["hour"] for h in got["by_hour"]] == list(range(24)), "24 rows, India time, zeros included"
+    assert got["by_hour"][10] == {"hour": 10, "calls": 2, "answered": 1} and got["by_hour"][3] == {"hour": 3, "calls": 0, "answered": 0}
+    assert sum(h["calls"] for h in got["by_hour"]) == 2
+    assert set(got) >= {"calls", "funnel", "by_day", "by_hour"}, "the old keys are all still there"
+    fake.empty = True   # an older database that does not know the field yet: the answer is still valid, the list is empty
+    old = client.get(f"{BASE}/performance", headers=auth("a_owner")).json()
+    assert old["by_hour"] == [] and old["by_day"] == []
 
 
 def test_usage_by_employee_is_for_owner_and_admin_only_with_texts_a_runway_and_totals() -> None:
