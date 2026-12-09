@@ -1255,12 +1255,11 @@
   "kn": "ಪ್ರಶ್ನೆ ಕೇಳಿ ಅಥವಾ ಡೆಮೊ ಕೇಳಿ. ನಾವು WhatsApp ನಲ್ಲಿ, ನಿಮ್ಮ ಭಾಷೆಯಲ್ಲಿ ಉತ್ತರಿಸುತ್ತೇವೆ.",
   "ta": "கேள்வி கேளுங்கள் அல்லது demo கேளுங்கள். உங்கள் மொழியில் WhatsApp-இல் பதில் சொல்வோம்.",
   "status": {
-   "te": "draft",
-   "hi": "draft",
-   "kn": "draft",
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed",
    "ta": "draft"
-  },
-  "until_read": true
+  }
  },
  "contact.chat": {
   "en": "Open WhatsApp",
@@ -1475,12 +1474,11 @@
   "kn": "ಸಾಧ್ಯವಾದಷ್ಟು ಬೇಗ WhatsApp ನಲ್ಲಿ ಉತ್ತರ ಕೊಡುತ್ತೇವೆ.",
   "ta": "முடிந்தவரை சீக்கிரம் WhatsApp-இல் பதில் சொல்வோம்.",
   "status": {
-   "te": "draft",
-   "hi": "draft",
-   "kn": "draft",
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed",
    "ta": "draft"
-  },
-  "until_read": true
+  }
  },
  "help.title": {
   "en": "Help",
@@ -15935,13 +15933,12 @@
   "hi": "कस्टमर ढूँढने वाले सर्च (जल्द)",
   "kn": "ಗ್ರಾಹಕರನ್ನು ಹುಡುಕುವ ಸರ್ಚ್‌ಗಳು (ಬೇಗ ಬರಲಿದೆ)",
   "status": {
-   "te": "draft",
-   "hi": "draft",
-   "kn": "draft",
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed",
    "ta": "draft"
   },
-  "ta": "Find customers தேடல்கள் (விரைவில்)",
-  "until_read": true
+  "ta": "Find customers தேடல்கள் (விரைவில்)"
  },
  "pp.d.val.find.payg": {
   "en": "{n} free a month, then ₹{p} each",
@@ -16105,13 +16102,12 @@
   "hi": "जल्द · Meta के अपने दाम पर, हमारी तरफ़ से कोई मार्कअप नहीं",
   "kn": "ಬೇಗ ಬರಲಿದೆ · Meta ಯ ಸ್ವಂತ ಬೆಲೆಗೇ, ನಮ್ಮ ಕಡೆಯಿಂದ ಮಾರ್ಕಪ್ ಇಲ್ಲ",
   "status": {
-   "te": "draft",
-   "hi": "draft",
-   "kn": "draft",
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed",
    "ta": "draft"
   },
-  "ta": "விரைவில் · Meta-வின் சொந்த விலையிலேயே, எங்கள் பக்கம் markup இல்லை",
-  "until_read": true
+  "ta": "விரைவில் · Meta-வின் சொந்த விலையிலேயே, எங்கள் பக்கம் markup இல்லை"
  },
  "pp.d.row.langs": {
   "en": "Languages",
@@ -16185,12 +16181,11 @@
   "kn": "ನಿಮ್ಮ ಜೊತೆ ಸೆಟಪ್ · ಕೆಲವು ಬೇಗ ಬರಲಿವೆ",
   "ta": "உங்களோடு சேர்ந்து set up · சில விரைவில்",
   "status": {
-   "te": "draft",
-   "hi": "draft",
-   "kn": "draft",
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed",
    "ta": "draft"
-  },
-  "until_read": true
+  }
  },
  "pp.d.note": {
   "en": "All prices are before 18% GST. Paid plans start in February 2027. Early access is free. Calls, WhatsApp and Lead Finder are being set up.",
@@ -16198,13 +16193,12 @@
   "hi": "सभी दाम 18% GST से पहले के हैं। पेड प्लान फ़रवरी 2027 में शुरू होते हैं। अर्ली एक्सेस मुफ़्त है। कॉल, WhatsApp और लीड फाइंडर अभी सेटअप हो रहे हैं।",
   "kn": "ಎಲ್ಲಾ ಬೆಲೆಗಳು 18% GST ಇಲ್ಲದೆ. ಪೇಡ್ ಪ್ಲಾನ್‌ಗಳು 2027 ಫೆಬ್ರವರಿಯಲ್ಲಿ ಶುರುವಾಗುತ್ತವೆ. ಅರ್ಲಿ ಆಕ್ಸೆಸ್ ಉಚಿತ. ಕಾಲ್, WhatsApp ಮತ್ತು ಲೀಡ್ ಫೈಂಡರ್ ಇನ್ನೂ ಸೆಟಪ್ ಆಗುತ್ತಿವೆ.",
   "status": {
-   "te": "draft",
-   "hi": "draft",
-   "kn": "draft",
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed",
    "ta": "draft"
   },
-  "ta": "எல்லா விலைகளும் 18% GST இல்லாமல். Paid plans 2027 பிப்ரவரியில் தொடங்கும். Early access இலவசம். Calls, WhatsApp, Lead Finder இன்னும் set up ஆகிக்கொண்டிருக்கின்றன.",
-  "until_read": true
+  "ta": "எல்லா விலைகளும் 18% GST இல்லாமல். Paid plans 2027 பிப்ரவரியில் தொடங்கும். Early access இலவசம். Calls, WhatsApp, Lead Finder இன்னும் set up ஆகிக்கொண்டிருக்கின்றன."
  },
  "pp.min.t": {
   "en": "How minutes are billed",

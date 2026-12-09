@@ -60,11 +60,10 @@
   "hi": "अर्ली एक्सेस फ्री है। पेड प्लान {payg} महीने से, कॉल {minute} प्रति मिनट से। कीमतें GST के बिना हैं।",
   "kn": "ಅರ್ಲಿ ಆಕ್ಸೆಸ್ ಉಚಿತ. ಪೇಡ್ ಪ್ಲಾನ್‌ಗಳು ತಿಂಗಳಿಗೆ {payg} ರಿಂದ, ಕಾಲ್‌ಗಳು ನಿಮಿಷಕ್ಕೆ {minute} ರಿಂದ. ಬೆಲೆಗಳು GST ಇಲ್ಲದೆ.",
   "status": {
-   "te": "draft",
-   "hi": "draft",
-   "kn": "draft"
-  },
-  "until_read": true
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
  },
  "pub.price.title": {
   "en": "Simple pricing, in rupees",
@@ -83,11 +82,10 @@
   "hi": "प्लान देखें। पेड प्लान अभी चालू नहीं हैं।",
   "kn": "ಪ್ಲಾನ್‌ಗಳನ್ನು ನೋಡಿ. ಪೇಡ್ ಪ್ಲಾನ್‌ಗಳು ಇನ್ನೂ ಶುರುವಾಗಿಲ್ಲ.",
   "status": {
-   "te": "draft",
-   "hi": "draft",
-   "kn": "draft"
-  },
-  "until_read": true
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
  },
  "pub.price.early": {
   "en": "Early access is free, with monthly limits we tell you when we set you up.",
@@ -95,11 +93,10 @@
   "hi": "अर्ली एक्सेस फ्री है। हर महीने की लिमिट होती है, जो हम सेटअप के समय बताते हैं।",
   "kn": "ಅರ್ಲಿ ಆಕ್ಸೆಸ್ ಫ್ರೀ. ತಿಂಗಳ ಮಿತಿಗಳಿವೆ, ಸೆಟಪ್ ಮಾಡುವಾಗ ತಿಳಿಸುತ್ತೇವೆ.",
   "status": {
-   "te": "draft",
-   "hi": "draft",
-   "kn": "draft"
-  },
-  "until_read": true
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
  },
  "pub.price.plans.h": {
   "en": "Plans",
@@ -151,11 +148,10 @@
   "hi": "कॉल और WhatsApp (जल्द)",
   "kn": "ಕಾಲ್‌ಗಳು ಮತ್ತು WhatsApp (ಬೇಗ ಬರಲಿದೆ)",
   "status": {
-   "te": "draft",
-   "hi": "draft",
-   "kn": "draft"
-  },
-  "until_read": true
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
  },
  "pub.price.l.mins": {
   "en": "{n} call minutes",
@@ -317,11 +313,10 @@
   "hi": "कीमतें GST के बिना हैं। आपके इनवॉइस में {gst}% GST जुड़ता है। आपके जोड़े हुए क्रेडिट एक्सपायर नहीं होते।",
   "kn": "ಬೆಲೆಗಳು GST ಇಲ್ಲದೆ. ನಿಮ್ಮ ಇನ್‌ವಾಯ್ಸ್‌ನಲ್ಲಿ {gst}% GST ಸೇರುತ್ತದೆ. ನೀವು ಸೇರಿಸುವ ಕ್ರೆಡಿಟ್‌ಗಳಿಗೆ ಎಕ್ಸ್‌ಪೈರಿ ಇಲ್ಲ.",
   "status": {
-   "te": "draft",
-   "hi": "draft",
-   "kn": "draft"
-  },
-  "until_read": true
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
  },
  "pub.price.faq.h": {
   "en": "Questions people ask",
@@ -347,15 +342,14 @@
  },
  "pub.price.faq.1.a": {
   "en": "When paid plans open: Add credits any time, or choose a plan. Nothing is charged by itself.",
-  "te": "పెయిడ్ ప్లాన్లు మొదలయ్యాక: ఎప్పుడైనా క్రెడిట్స్ యాడ్ చేయండి, లేదా ఒక ప్లాన్ ఎంచుకోండి. మీరు చెప్పకుండా ఏదీ చార్జ్ చేయరు.",
+  "te": "పెయిడ్ ప్లాన్లు మొదలయ్యాక: ఎప్పుడైనా క్రెడిట్స్ యాడ్ చేయండి, లేదా ఒక ప్లాన్ ఎంచుకోండి. మీరు చెప్పకుండా ఏదీ చార్జ్ చేయం.",
   "hi": "पेड प्लान चालू होने पर: कभी भी क्रेडिट जोड़ें, या कोई प्लान चुनें। अपने आप कुछ चार्ज नहीं होता।",
   "kn": "ಪೇಡ್ ಪ್ಲಾನ್‌ಗಳು ಶುರುವಾದಾಗ: ಯಾವಾಗ ಬೇಕಾದರೂ ಕ್ರೆಡಿಟ್ ಸೇರಿಸಿ, ಅಥವಾ ಪ್ಲಾನ್ ಆಯ್ಕೆ ಮಾಡಿ. ತಾನಾಗಿ ಏನೂ ಚಾರ್ಜ್ ಆಗುವುದಿಲ್ಲ.",
   "status": {
-   "te": "draft",
-   "hi": "draft",
-   "kn": "draft"
-  },
-  "until_read": true
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
  },
  "pub.price.faq.2.q": {
   "en": "Can I stop any time?",
@@ -495,11 +489,10 @@
   "hi": "हमें लिखें। हम जितनी जल्दी हो सके जवाब देते हैं।",
   "kn": "ನಮಗೆ ಬರೆಯಿರಿ. ಸಾಧ್ಯವಾದಷ್ಟು ಬೇಗ ಉತ್ತರಿಸುತ್ತೇವೆ.",
   "status": {
-   "te": "draft",
-   "hi": "draft",
-   "kn": "draft"
-  },
-  "until_read": true
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
  },
  "pub.help.back": {
   "en": "All help articles",
@@ -562,11 +555,10 @@
   "hi": "एक छोटी सैंपल कॉल सुनें, फिर “गो लाइव” दबाएँ। जब चाहें, उसी जगह से असिस्टेंट को पॉज़ कर सकते हैं। फ़ोन कॉल तभी शुरू होती हैं जब हम आपके नंबर के लिए उन्हें चालू करते हैं।",
   "kn": "ಒಂದು ಚಿಕ್ಕ ಸ್ಯಾಂಪಲ್ ಕಾಲ್ ಕೇಳಿ, ನಂತರ “ಗೋ ಲೈವ್” ಒತ್ತಿ. ಬೇಕಾದಾಗ ಅದೇ ಜಾಗದಿಂದ ಅಸಿಸ್ಟೆಂಟ್ ಅನ್ನು ನಿಲ್ಲಿಸಿಡಬಹುದು. ನಿಮ್ಮ ನಂಬರ್‌ಗೆ ನಾವು ಆನ್ ಮಾಡಿದ ಮೇಲೆಯೇ ಫೋನ್ ಕಾಲ್‌ಗಳು ಶುರುವಾಗುತ್ತವೆ.",
   "status": {
-   "te": "draft",
-   "hi": "draft",
-   "kn": "draft"
-  },
-  "until_read": true
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
  },
  "pub.help.sell.t": {
   "en": "Add what you sell",
@@ -651,11 +643,10 @@
   "hi": "अभी सेटअप हो रहा है: ऐप में नंबर चुनना अभी चालू नहीं है। अर्ली एक्सेस में नंबर लेने में हम मदद करते हैं।",
   "kn": "ಇನ್ನೂ ಸೆಟಪ್ ಆಗುತ್ತಿದೆ: ಆ್ಯಪ್‌ನಲ್ಲಿ ನಂಬರ್ ಆರಿಸುವುದು ಇನ್ನೂ ಶುರುವಾಗಿಲ್ಲ. ಅರ್ಲಿ ಆಕ್ಸೆಸ್‌ನಲ್ಲಿ ನಂಬರ್ ಪಡೆಯಲು ನಾವು ಸಹಾಯ ಮಾಡುತ್ತೇವೆ.",
   "status": {
-   "te": "draft",
-   "hi": "draft",
-   "kn": "draft"
-  },
-  "until_read": true
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
  },
  "pub.help.number.2": {
   "en": "We connect it to your assistant. Some numbers need a short business check before they go live; the page tells you what is needed and where it stands.",
@@ -696,11 +687,10 @@
   "hi": "वेबसाइट फ़ॉर्म और फ़ाइलें। Facebook और Instagram के लीड ऐड अभी चालू नहीं हैं।",
   "kn": "ವೆಬ್‌ಸೈಟ್ ಫಾರ್ಮ್‌ಗಳು ಮತ್ತು ಫೈಲ್‌ಗಳು. Facebook ಮತ್ತು Instagram ಲೀಡ್ ಆ್ಯಡ್‌ಗಳು ಇನ್ನೂ ಶುರುವಾಗಿಲ್ಲ.",
   "status": {
-   "te": "draft",
-   "hi": "draft",
-   "kn": "draft"
-  },
-  "until_read": true
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
  },
  "pub.help.sources.1": {
   "en": "Open Lead sources. Each source is a card with its state and one button: connected, or waiting for you.",
@@ -763,11 +753,10 @@
   "hi": "पेमेंट अभी चालू नहीं हैं। अर्ली एक्सेस फ्री है। हर महीने की लिमिट होती है, जो हम सेटअप के समय बताते हैं।",
   "kn": "ಪೇಮೆಂಟ್‌ಗಳು ಇನ್ನೂ ಶುರುವಾಗಿಲ್ಲ. ಅರ್ಲಿ ಆಕ್ಸೆಸ್ ಫ್ರೀ. ತಿಂಗಳ ಮಿತಿಗಳಿವೆ, ಸೆಟಪ್ ಮಾಡುವಾಗ ತಿಳಿಸುತ್ತೇವೆ.",
   "status": {
-   "te": "draft",
-   "hi": "draft",
-   "kn": "draft"
-  },
-  "until_read": true
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
  },
  "pub.help.billing.2": {
   "en": "When payments open, you add credits in Billing. Calls use credits by the minute, and Billing shows what each one cost.",
@@ -775,11 +764,10 @@
   "hi": "पेमेंट चालू होने पर आप बिलिंग में क्रेडिट जोड़ेंगे। कॉल मिनट के हिसाब से क्रेडिट लेती है, और बिलिंग में दिखता है कि हर कॉल पर कितना लगा।",
   "kn": "ಪೇಮೆಂಟ್‌ಗಳು ಶುರುವಾದಾಗ ಬಿಲ್ಲಿಂಗ್‌ನಲ್ಲಿ ಕ್ರೆಡಿಟ್ ಸೇರಿಸುತ್ತೀರಿ. ಕಾಲ್‌ಗಳು ನಿಮಿಷದ ಲೆಕ್ಕದಲ್ಲಿ ಕ್ರೆಡಿಟ್ ಬಳಸುತ್ತವೆ, ಪ್ರತಿ ಕಾಲ್‌ಗೆ ಎಷ್ಟಾಯಿತು ಎಂದು ಬಿಲ್ಲಿಂಗ್‌ನಲ್ಲಿ ಕಾಣುತ್ತದೆ.",
   "status": {
-   "te": "draft",
-   "hi": "draft",
-   "kn": "draft"
-  },
-  "until_read": true
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
  },
  "pub.help.billing.3": {
   "en": "When payments open: Invoices are in Billing. Prices are without GST; {gst}% GST is added on your invoice.",
@@ -787,11 +775,10 @@
   "hi": "पेमेंट चालू होने पर: इनवॉइस बिलिंग में हैं। कीमतें GST के बिना हैं; आपके इनवॉइस में {gst}% GST जुड़ता है।",
   "kn": "ಪೇಮೆಂಟ್‌ಗಳು ಶುರುವಾದಾಗ: ಇನ್‌ವಾಯ್ಸ್‌ಗಳು ಬಿಲ್ಲಿಂಗ್‌ನಲ್ಲಿವೆ. ಬೆಲೆಗಳು GST ಇಲ್ಲದೆ; ನಿಮ್ಮ ಇನ್‌ವಾಯ್ಸ್‌ನಲ್ಲಿ {gst}% GST ಸೇರುತ್ತದೆ.",
   "status": {
-   "te": "draft",
-   "hi": "draft",
-   "kn": "draft"
-  },
-  "until_read": true
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
  },
  "pub.help.rules.t": {
   "en": "Calling rules",
@@ -997,11 +984,10 @@
   "hi": "आप चुनते हैं कि आपका असिस्टेंट कौन सी भाषाएँ बोले। आपकी चुनी भाषाओं में से, कॉल करने वाला जिस भाषा में बोले, उसी में जवाब देता है। लाइव करने से पहले हम आपकी भाषाएँ आपके साथ टेस्ट करते हैं।",
   "kn": "ನಿಮ್ಮ ಅಸಿಸ್ಟೆಂಟ್ ಮಾತಾಡುವ ಭಾಷೆಗಳನ್ನು ನೀವೇ ಆರಿಸುತ್ತೀರಿ. ನೀವು ಆರಿಸಿದವುಗಳಲ್ಲಿ, ಕಾಲರ್ ಬಳಸುವ ಭಾಷೆಯಲ್ಲೇ ಅದು ಉತ್ತರಿಸುತ್ತದೆ. ಲೈವ್ ಮಾಡುವ ಮೊದಲು ನಿಮ್ಮ ಭಾಷೆಗಳನ್ನು ನಿಮ್ಮ ಜೊತೆ ಟೆಸ್ಟ್ ಮಾಡುತ್ತೇವೆ.",
   "status": {
-   "te": "draft",
-   "hi": "draft",
-   "kn": "draft"
-  },
-  "until_read": true
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
  },
  "pub.help.languages.3": {
   "en": "If a word reads wrong to you, tell us through Talk to us. We fix it.",
@@ -1031,11 +1017,10 @@
   "hi": "हम जितनी जल्दी हो सके जवाब देते हैं",
   "kn": "ಸಾಧ್ಯವಾದಷ್ಟು ಬೇಗ ಉತ್ತರಿಸುತ್ತೇವೆ",
   "status": {
-   "te": "draft",
-   "hi": "draft",
-   "kn": "draft"
-  },
-  "until_read": true
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
  },
  "pub.help.contact.1": {
   "en": "Write to {mail}. We reply as soon as we can.",
@@ -1043,11 +1028,10 @@
   "hi": "{mail} पर लिखें। हम जितनी जल्दी हो सके जवाब देते हैं।",
   "kn": "{mail} ಗೆ ಬರೆಯಿರಿ. ಸಾಧ್ಯವಾದಷ್ಟು ಬೇಗ ಉತ್ತರಿಸುತ್ತೇವೆ.",
   "status": {
-   "te": "draft",
-   "hi": "draft",
-   "kn": "draft"
-  },
-  "until_read": true
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
  },
  "pub.help.contact.2": {
   "en": "Or use Talk to us: tell us your name, your number and your kind of business, and we reach out at a time that suits you.",
@@ -1121,11 +1105,10 @@
   "hi": "वेबसाइट और ऐप सर्वर चल रहे हैं",
   "kn": "ವೆಬ್‌ಸೈಟ್ ಮತ್ತು ಆ್ಯಪ್ ಸರ್ವರ್ ಕೆಲಸ ಮಾಡುತ್ತಿವೆ",
   "status": {
-   "te": "draft",
-   "hi": "draft",
-   "kn": "draft"
-  },
-  "until_read": true
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
  },
  "pub.status.down": {
   "en": "We have a problem and are looking at it",
@@ -1166,11 +1149,10 @@
   "hi": "ऐप सर्वर",
   "kn": "ಆ್ಯಪ್ ಸರ್ವರ್",
   "status": {
-   "te": "draft",
-   "hi": "draft",
-   "kn": "draft"
-  },
-  "until_read": true
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
  },
  "pub.status.working": {
   "en": "Working",
@@ -1244,11 +1226,10 @@
   "hi": "आप जब भी यह पेज खोलते हैं, यह सर्विस को चेक करता है। कुछ गड़बड़ हो तो हम यहाँ लिखते हैं, शुरू होने के समय के साथ। इस पेज पर कॉल और WhatsApp चेक नहीं होते।",
   "kn": "ನೀವು ಪೇಜ್ ತೆರೆದಾಗಲೆಲ್ಲ ಇದು ಸರ್ವಿಸ್ ಚೆಕ್ ಮಾಡುತ್ತದೆ. ಏನಾದರೂ ತೊಂದರೆ ಇದ್ದರೆ ಇಲ್ಲಿ ಬರೆಯುತ್ತೇವೆ, ಶುರುವಾದ ಸಮಯದೊಂದಿಗೆ. ಕಾಲ್ ಮತ್ತು WhatsApp ಅನ್ನು ಈ ಪೇಜ್ ಚೆಕ್ ಮಾಡುವುದಿಲ್ಲ.",
   "status": {
-   "te": "draft",
-   "hi": "draft",
-   "kn": "draft"
-  },
-  "until_read": true
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
  },
  "pub.status.fixed": {
   "en": "Fixed",
@@ -1949,11 +1930,10 @@
   "hi": "हम जितनी जल्दी हो सके जवाब देते हैं।",
   "kn": "ಸಾಧ್ಯವಾದಷ್ಟು ಬೇಗ ಉತ್ತರಿಸುತ್ತೇವೆ.",
   "status": {
-   "te": "draft",
-   "hi": "draft",
-   "kn": "draft"
-  },
-  "until_read": true
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
  },
  "pub.talk.ok.t": {
   "en": "Thank you. We will be in touch.",
@@ -1972,11 +1952,10 @@
   "hi": "हम जितनी जल्दी हो सके WhatsApp या ईमेल से जवाब देंगे। हमसे कुछ न मिले तो {mail} पर लिखें।",
   "kn": "ಸಾಧ್ಯವಾದಷ್ಟು ಬೇಗ WhatsApp ಅಥವಾ ಇಮೇಲ್ ಮೂಲಕ ಉತ್ತರಿಸುತ್ತೇವೆ. ನಮ್ಮಿಂದ ಏನೂ ಬರದಿದ್ದರೆ {mail} ಗೆ ಬರೆಯಿರಿ.",
   "status": {
-   "te": "draft",
-   "hi": "draft",
-   "kn": "draft"
-  },
-  "until_read": true
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
  },
  "pub.talk.err.name": {
   "en": "Add your name.",

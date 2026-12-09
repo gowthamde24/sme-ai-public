@@ -1,9 +1,4 @@
 {
  "_note": "Business-type page lines whose Telugu, Hindi and Kannada nobody has read (1 Dec 2026): the page shows their English. Each is named by its English. Remove an entry once a person has read all three translations in packages/packs/<id>/landing.json.",
- "english": [
-  "Help with saree enquiries, in your customer's language.",
-  "Help with quotes, from the area to the price.",
-  "Help with fee reminders and admission enquiries.",
-  "Answered in the parent's language."
- ]
+ "english": []
 }

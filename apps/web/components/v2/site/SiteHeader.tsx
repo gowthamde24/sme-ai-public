@@ -25,7 +25,7 @@ const link = "inline-flex min-h-11 items-center whitespace-nowrap rounded-lg px-
 /**
  * The header of every public page (jobs CM, CX, DM; the three-bar logo and five links in night 5): the logo and the name, five links (How it works, Lead Desk, Industries, Pricing, Questions: the sections of the home page, so from another page they lead back to it; Pricing leads
  * to the plans page there), Sign in, the language (this page in the other languages), the theme, and the one button of the site, "Start trial". From 900 px (the width of a phone with "Desktop site" switched on is about 980) the links sit in the bar; below that they are a native
- * disclosure (`<details>`, no script); the button stays in the bar, and the language and theme stay there from 640 px (below that they are in the menu).
+ * disclosure (`<details>`, no script); the button stays in the bar, the language stays there at every width and the theme from 640 px (below that it is in the menu).
  */
 export function SiteHeader({ t, lang, theme, target }: { t: SiteT; lang: SiteLang; theme?: Theme; target: SiteTarget }) {
   const hrefs = Object.fromEntries(shownLangs(lang).map((l) => [l, sitePath(l, target)])) as Record<SiteLang, string>;
@@ -47,6 +47,7 @@ export function SiteHeader({ t, lang, theme, target }: { t: SiteT; lang: SiteLan
   // "Get early access": the home page's closing form; on a page without the form, where "start" leads today
   // (website mode and the app-open home page both say "Join early access": one call to action, owner 11 Nov 2026)
   const early = !web && onHome && waitlistMode() !== "off" ? { href: "#demo", label: t("h2.nav.early"), short: t("h2.nav.early.short") } : { href: start.href, label: start.label, short: web && lang !== "en" ? t("h2.nav.early.short") : start.label }; // (website mode: the one button reads "Early access" below 1280 px in te, hi, kn and ta: the full words push the menu button off a 360 to 430 px screen)
+  const joining = web || early.href === "#demo"; // the button asks to join early access (else it starts the trial)
   return (
     <header className="[position:sticky] top-0 z-30 border-b border-line bg-bg/[0.86] backdrop-blur-lg backdrop-saturate-150">
       {/* the scroll's progress, a thin line under the bar (drawn by the scroll where the browser can; none where it cannot) */}
@@ -67,13 +68,15 @@ export function SiteHeader({ t, lang, theme, target }: { t: SiteT; lang: SiteLan
           <a href={loginHref()} className="hidden min-h-11 min-w-11 shrink-0 items-center justify-center whitespace-nowrap rounded-md border border-line px-4 text-[15px] font-bold text-ink hover:bg-surface-2 md:inline-flex">
             {t("h2.nav.login")}
           </a>
-          {/* a phone keeps the one button in the bar (the landing v2 phone design) and finds the language and the theme in the menu */}
+          {/* the language is in the bar at every width (owner, 9 Dec 2026; a globe alone on a phone); a phone finds the theme in the menu */}
+          <SiteLangSelect lang={lang} label={t("lang.label")} hrefs={hrefs} langs={shownLangs(lang)} compact />
           <span className="hidden items-center gap-2 sm:flex">
-            <SiteLangSelect lang={lang} label={t("lang.label")} hrefs={hrefs} langs={shownLangs(lang)} />
             <ThemeButton initial={theme} toDark={t("theme.toDark")} toLight={t("theme.toLight")} />
           </span>
-          <Link href={early.href} className="inline-flex min-h-11 items-center whitespace-nowrap rounded-md bg-[#c2410c] px-4 text-[15px] font-bold text-white sm:px-[18px]">
-            <span className="xl:hidden">{early.short}</span>
+          <Link href={early.href} className="inline-flex min-h-11 items-center whitespace-nowrap rounded-md bg-[#c2410c] px-3 text-[15px] font-bold text-white sm:px-[18px]">
+            {/* a phone has room for one word beside the picker and the menu */}
+            <span className="sm:hidden">{joining ? t("v9.hdr.9.short") : early.short}</span>
+            <span className="hidden sm:inline xl:hidden">{early.short}</span>
             <span className="max-xl:hidden">{early.label}</span>
           </Link>
           <HeaderSheet
