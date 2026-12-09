@@ -195,6 +195,17 @@ def test_an_empty_backup_password_does_nothing(box: dict[str, object]) -> None:
     assert result.returncode == 2 and calls(box) == []
 
 
+def test_the_backup_dumps_every_schema_the_migrations_make(box: dict[str, object]) -> None:
+    made = set()
+    for path in (ROOT / "supabase" / "migrations").glob("*.sql"):
+        made |= {m.group(1).lower() for m in re.finditer(r'^\s*create\s+schema\s+(?:if\s+not\s+exists\s+)?"?([A-Za-z_][A-Za-z_0-9]*)', path.read_text(), re.M | re.I)}
+    assert {"app", "billing", "integrations", "suppression"} <= made, "the reading of the migrations has stopped working"
+    result = run(BACKUP, [], box, BACKUP_ENV)
+    assert result.returncode == 0, result.stderr
+    asked = set(re.findall(r"--schema=([a-z_0-9]+)", result.stdout))
+    assert made | {"public", "auth"} <= asked, f"not in the backup: {sorted((made | {'public', 'auth'}) - asked)}"
+
+
 # ---------------------------------------------------------------------------------------------------------------------------- the files
 def test_the_env_example_holds_names_only() -> None:
     text = (ROOT / "deploy" / "hosting.env.example").read_text()
