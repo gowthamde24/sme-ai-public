@@ -8,3 +8,8 @@ Test mode only Keys let your own software send enquiries to your assistant. Only
 {role=note} Test data kept in this browser. These keys open nothing.
 No keys yet Test use: 0 requests today, 0 this month
 [button type=button: Create a test key]
+{label="Your first request"}
+## Your first request
+You have no key yet. Make a test key on the API keys tab first. Run this in a terminal, with your test key in place of YOUR_KEY. Test keys never call anyone: everything is made up, and nothing is sent. curl https://api.example/api/v1/me \ -H "Authorization: Bearer YOUR_KEY"
+[button type=button: Copy]
+Then look at the API activity tab: this request will be listed there. [More requests and examples: Docs and downloads](/app/tenants/22222222-2222-2222-2222-222222222222/developers?tab=docs)
