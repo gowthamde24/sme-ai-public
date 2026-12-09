@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import type { ReactNode } from "react";
 
 import type { Activity, ActivityUsage, HookFail } from "@/lib/api/webhooks-out";
 
@@ -11,7 +12,7 @@ import { cardBox } from "../Card";
 /**
  * Settings > Developers > Activity (C1's docs/contracts/developer-api.md): today's and this month's counts, the limits of each key in one sentence, and the requests of the last 30 days (method, the route template, the status, how long it took, which key). No request contents exist to show.
  */
-export function ActivityTab({ words, usage, first, load }: { words: Words; usage: ActivityUsage | null; first: Activity | null; load: (before: string) => Promise<({ ok: true; activity: Activity }) | HookFail> }) {
+export function ActivityTab({ words, usage, first, load, empty }: { /** drawn under "No requests yet.": the exact first request to run and the way to the docs (FirstRequest) */ empty?: ReactNode; words: Words; usage: ActivityUsage | null; first: Activity | null; load: (before: string) => Promise<({ ok: true; activity: Activity }) | HookFail> }) {
   const t = makeT(words);
   const [items, setItems] = React.useState(first?.items ?? []);
   const [next, setNext] = React.useState(first?.nextBefore ?? null);
@@ -61,7 +62,10 @@ export function ActivityTab({ words, usage, first, load }: { words: Words; usage
         </>
       ) : null}
       {items.length === 0 ? (
-        <p className="m-0 text-[15px] text-muted">{t("dvh.act.none")}</p>
+        <>
+          <p className="m-0 text-[15px] font-semibold text-ink">{t("dvh.act.none")}</p>
+          {empty}
+        </>
       ) : (
         <ul className="m-0 flex list-none flex-col border-t border-line p-0">
           {items.map((r) => (
