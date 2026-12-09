@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useState } from "react";
 
 import { TypeCombobox, type TypeGroup, type TypeWords } from "@/components/v2/auth/TypeCombobox";
 import { CALL_LANG_NAMES, type CallLang } from "@/lib/assistant/types";
@@ -20,6 +20,8 @@ const USED: Readonly<Record<string, string>> = { menu_header: "1", call_opening:
  */
 export function BusinessForm({ action, words, name, town, languages, choices, owner = null, usedIn = [] }: { action: (prev: State, formData: FormData) => Promise<State>; words: BusinessWords; name: string; town: string; languages: readonly string[]; choices: readonly CallLang[]; owner?: OwnerFields | null; usedIn?: readonly string[] }) {
   const [state, formAction, pending] = useActionState(action, undefined);
+  // the ticks are the form's own state: after a save React resets an untouched form to its default values, which are the OLD ones until the page is read again (found 9 Dec: "Saved." with the Telugu tick gone)
+  const [picked, setPicked] = useState<string[]>(languages);
   const w = (key: string) => words[key] ?? key;
   const lines = usedIn.length > 0 ? [...new Set(usedIn.map((u) => USED[u]).filter((n): n is string => n !== undefined))].sort() : ["1", "2", "3"];
   return (
@@ -58,7 +60,7 @@ export function BusinessForm({ action, words, name, town, languages, choices, ow
         <div className="flex flex-wrap gap-2">
           {choices.map((code) => (
             <label key={code} className="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-md border border-edge bg-surface px-4 text-base has-[:checked]:border-brand-edge has-[:checked]:bg-brand-bg">
-              <input type="checkbox" name="languages" value={code} defaultChecked={languages.includes(code)} disabled={pending} className="size-5 accent-brand-text" />
+              <input type="checkbox" name="languages" value={code} checked={picked.includes(code)} onChange={(e) => setPicked((p) => (e.target.checked ? [...p, code] : p.filter((c) => c !== code)))} disabled={pending} className="size-5 accent-brand-text" />
               {CALL_LANG_NAMES[code]}
             </label>
           ))}
