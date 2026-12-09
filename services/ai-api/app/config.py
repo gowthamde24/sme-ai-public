@@ -741,6 +741,7 @@ class Settings(BaseSettings):
     browser_voice_free_day_seconds: int = Field(default=0, ge=0)
     voice_preview_day_renders: int = Field(default=0, ge=0)
     spend_limit_exempt_tenants: str = ""
+    spend_limit_plans: str = ""   # the plan ids the shorter talking day applies to; empty: all
     browser_voice_sessions_per_minute: int = 6
     # who answers the short turns: claude (the approved model, LLM_MODEL) or sarvam (105b:
     # needs its price row and LLM_SPEND_CAP_CONFIRMED, ADR 0102)

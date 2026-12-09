@@ -42,6 +42,7 @@ class BrowserVoice:
     talk_primary: bool = False
     free_day_seconds: int = 0   # a shorter talking day for a free workspace (app/spend_limits.py); 0: none
     exempt_tenants: frozenset[uuid.UUID] = frozenset()
+    limited_plans: frozenset[str] = frozenset()   # SPEND_LIMIT_PLANS; empty: every plan
 
     def fast_llm(self) -> StreamingLlm:
         if self.turn_model == "sarvam":

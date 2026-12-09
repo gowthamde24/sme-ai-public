@@ -26,10 +26,10 @@ from tests.test_voice_options import CFG, PREVIEW, Engine
 SETTINGS = Path(__file__).resolve().parents[3] / "deploy" / "settings" / "production"
 
 
-def talk(free: int, plan: str = "early_access", exempt: str = "", day: int = 7200) -> tuple[Any, Any, Any]:
+def talk(free: int, plan: str = "early_access", exempt: str = "", day: int = 7200, limited: str = "early_access,free_trial") -> tuple[Any, Any, Any]:
     bv = bv_of()
     bv.ledger = Ledger(Limits(day_seconds=day))
-    bv.free_day_seconds, bv.exempt_tenants = free, spend_limits.exempt(exempt)
+    bv.free_day_seconds, bv.exempt_tenants, bv.limited_plans = free, spend_limits.exempt(exempt), spend_limits.plans(limited)
     client, repo = make_client(browser_voice=bv)
     repo.plans[TENANT_A.id] = TenantPlanOut(plan=plan, workspace_limit=1, trial_started_at=datetime(2026, 12, 1, tzinfo=UTC))
     return client, bv, repo
@@ -40,6 +40,11 @@ def test_a_free_workspace_gets_the_shorter_talking_day(fresh: FakeStt) -> None:
     assert post(client, audio=wav(2.0)).status_code == 200
     over = post(client, audio=wav(2.0))
     assert over.status_code == 429 and bv.ledger.day_limit(TENANT_A.id) == 3
+
+
+def test_with_no_list_of_plans_the_shorter_day_is_for_every_plan(fresh: FakeStt) -> None:
+    client, bv, _ = talk(free=3, plan="growth", limited="")
+    assert post(client, audio=wav(2.0)).status_code == 200 and post(client, audio=wav(2.0)).status_code == 429
 
 
 @pytest.mark.parametrize("free,plan,exempt", [(0, "early_access", ""), (3, "growth", ""), (3, "early_access", str(TENANT_A.id))])

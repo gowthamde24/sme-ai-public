@@ -1,6 +1,7 @@
 """What one free workspace may spend on paid speech in a day (9 Dec 2026, for the opening of sign-up). Claude has its own allowance in the database; speech has these two daily limits:
 
   BROWSER_VOICE_FREE_DAY_SECONDS   Live talk and voice typing: a shorter talking day for a workspace on a free plan (0: the same day as everyone, BROWSER_VOICE_DAY_SECONDS)
+  SPEND_LIMIT_PLANS                the plan ids that count as free (comma separated; empty: every plan). Plan names are data, never in the code (scripts/plans_check.py)
   VOICE_PREVIEW_DAY_RENDERS        "Hear it" beside each voice: new renders a day per workspace (0: no daily limit)
   SPEND_LIMIT_EXEMPT_TENANTS       workspace ids (comma separated) neither limit applies to: the owner's own
 
@@ -15,7 +16,10 @@ import uuid
 from typing import Any
 
 log = logging.getLogger("app.spend_limits")
-FREE_PLANS = frozenset({"early_access", "free_trial"})
+
+
+def plans(text: str) -> frozenset[str]:
+    return frozenset(part.strip() for part in text.split(",") if part.strip())
 
 
 def exempt(text: str) -> frozenset[uuid.UUID]:
@@ -28,9 +32,10 @@ def apply_talk_day(runtime: Any, ctx: Any) -> None:
     bv = runtime.browser_voice
     if bv is None or not bv.free_day_seconds or ctx.tenant.id in bv.exempt_tenants:
         return
-    try:
-        plan = runtime.repository.get_plan(ctx.principal.token, ctx.tenant.id).plan
-    except Exception as err:  # noqa: BLE001
-        log.warning("talk_day_plan_unread tenant=%s error=%s", ctx.tenant.id, err.__class__.__name__)
-        plan = "free_trial"
-    bv.ledger.set_day_seconds(ctx.tenant.id, bv.free_day_seconds if plan in FREE_PLANS else None)
+    free = True
+    if bv.limited_plans:
+        try:
+            free = runtime.repository.get_plan(ctx.principal.token, ctx.tenant.id).plan in bv.limited_plans
+        except Exception as err:  # noqa: BLE001
+            log.warning("talk_day_plan_unread tenant=%s error=%s", ctx.tenant.id, err.__class__.__name__)
+    bv.ledger.set_day_seconds(ctx.tenant.id, bv.free_day_seconds if free else None)

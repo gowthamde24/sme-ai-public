@@ -1553,6 +1553,7 @@ def _browser_voice(settings: Settings, config: AuthConfig) -> BrowserVoice | Non
         stt_modes=parse_stt_modes(settings.browser_voice_stt_modes),
         stt_model=settings.stt_realtime_model,
         free_day_seconds=settings.browser_voice_free_day_seconds,
+        limited_plans=spend_limits.plans(settings.spend_limit_plans),
         exempt_tenants=spend_limits.exempt(settings.spend_limit_exempt_tenants),
         limits=limits,
         ledger=Ledger(limits, PostgrestUsageStore(config.rest_url, config.anon_key)),
