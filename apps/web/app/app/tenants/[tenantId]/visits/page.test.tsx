@@ -66,7 +66,7 @@ describe("the Visits page", () => {
   it("?view=hours reads the hours and draws them", async () => {
     render(await VisitsPage(props({ view: "hours" })));
     expect(getVisitSettings).toHaveBeenCalledWith("tok", TENANT);
-    expect(screen.getByRole("heading", { name: "Opening hours" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Shop opening hours" })).toBeInTheDocument();
     expect(listVisits).not.toHaveBeenCalled();
   });
   it("?visit= opens the day of that visit and points at it", async () => {
