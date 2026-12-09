@@ -12,7 +12,7 @@ from typing import Any
 import httpx
 import pytest
 
-from app.business_kyc.service import BusinessKycService
+from app.business_kyc.service import BusinessKycService, RpcRepo
 from app.numbers.buyer import BuyerSettings
 from app.numbers.service import NumberService, PickerBlocked
 from app.telephony.voicelink_api import VoicelinkApi
@@ -548,3 +548,18 @@ def test_verified_is_voicelinks_kyc_status_one_and_complete_never_is_complete_al
     assert client.get(T, headers=auth("a_owner")).json()["state"] != "verified" and repo.row is not None and repo.row["state"] != "verified"
     vl.status_doc = {"documents": {}, "kyc_status": 1, "is_complete": True, "current_step": "complete"}
     assert client.get(T, headers=auth("a_owner")).json()["state"] == "verified"
+
+
+def test_a_held_first_month_goes_back_through_the_server_identity_only() -> None:
+    """The Owner is proved at the route; the database gives the money back to the billing server identity only (migration 20261231997897)."""
+    seen: list[tuple[str, str, dict[str, Any]]] = []
+
+    class Rpc:
+        def call(self, token: str, function: str, args: dict[str, Any]) -> Any:
+            seen.append((token, function, args))
+            return {"closed": True}
+
+    repo = RpcRepo("http://x", "k", rpc=Rpc(), server_token=lambda: "server")  # type: ignore[arg-type]
+    assert repo.reserve_close("owner", uuid.UUID(int=1), "refunded") is True
+    assert repo.reserve_close("owner", uuid.UUID(int=1), "applied") is True
+    assert [(t, a["p_outcome"]) for t, _, a in seen] == [("server", "refunded"), ("owner", "applied")]

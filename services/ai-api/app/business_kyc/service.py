@@ -49,8 +49,9 @@ class Repo(Protocol):
 
 
 class RpcRepo:
-    def __init__(self, rest_url: str, anon_key: str, *, rpc: RpcClient | None = None) -> None:
+    def __init__(self, rest_url: str, anon_key: str, *, rpc: RpcClient | None = None, server_token: Callable[[], str] | None = None) -> None:
         self._rpc = rpc or RpcClient(rest_url, anon_key, {})
+        self._server_token = server_token   # the billing server identity: the database gives a reserve back to it only
 
     def get(self, token: str, tenant_id: uuid.UUID) -> dict[str, Any] | None:
         out = self._rpc.call(token, "business_client_get", {"p_tenant_id": str(tenant_id)})
@@ -78,7 +79,8 @@ class RpcRepo:
         return out if isinstance(out, dict) else {}
 
     def reserve_close(self, token: str, tenant_id: uuid.UUID, outcome: str) -> bool:
-        out = self._rpc.call(token, "line_reserve_close", {"p_tenant_id": str(tenant_id), "p_outcome": outcome})
+        who = self._server_token() if outcome == "refunded" and self._server_token is not None else token   # the route has proved this is the Owner; the money goes back through the server
+        out = self._rpc.call(who, "line_reserve_close", {"p_tenant_id": str(tenant_id), "p_outcome": outcome})
         return isinstance(out, dict) and out.get("closed") is True
 
     def client_remove(self, token: str, tenant_id: uuid.UUID) -> None:
