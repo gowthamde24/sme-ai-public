@@ -21,7 +21,7 @@ const USED: Readonly<Record<string, string>> = { menu_header: "1", call_opening:
 export function BusinessForm({ action, words, name, town, languages, choices, owner = null, usedIn = [] }: { action: (prev: State, formData: FormData) => Promise<State>; words: BusinessWords; name: string; town: string; languages: readonly string[]; choices: readonly CallLang[]; owner?: OwnerFields | null; usedIn?: readonly string[] }) {
   const [state, formAction, pending] = useActionState(action, undefined);
   // the ticks are the form's own state: after a save React resets an untouched form to its default values, which are the OLD ones until the page is read again (found 9 Dec: "Saved." with the Telugu tick gone)
-  const [picked, setPicked] = useState<string[]>(languages);
+  const [picked, setPicked] = useState<string[]>([...languages]);
   const w = (key: string) => words[key] ?? key;
   const lines = usedIn.length > 0 ? [...new Set(usedIn.map((u) => USED[u]).filter((n): n is string => n !== undefined))].sort() : ["1", "2", "3"];
   return (
