@@ -130773,6 +130773,204 @@
    "kn": "draft"
   }
  },
+ "wls.px.link": {
+  "en": "Prices: from and up to",
+  "te": "ధరలు: ఎంత నుంచి ఎంత వరకు",
+  "hi": "कीमतें: कितने से कितने तक",
+  "kn": "ಬೆಲೆಗಳು: ಎಷ್ಟರಿಂದ ಎಷ್ಟರವರೆಗೆ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "wls.px.title": {
+  "en": "Prices",
+  "te": "ధరలు",
+  "hi": "कीमतें",
+  "kn": "ಬೆಲೆಗಳು",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "wls.px.sub": {
+  "en": "For each one, type the lowest and the highest price in rupees. Leave a box empty if you do not want to say.",
+  "te": "ప్రతిదానికి తక్కువ ధర, ఎక్కువ ధర రూపాయల్లో రాయండి. చెప్పకూడదనుకుంటే బాక్స్ ఖాళీగా ఉంచండి.",
+  "hi": "हर एक के लिए सबसे कम और सबसे ज़्यादा कीमत रुपये में लिखिए। न बताना हो तो बॉक्स खाली छोड़िए।",
+  "kn": "ಪ್ರತಿಯೊಂದಕ್ಕೂ ಕಡಿಮೆ ಮತ್ತು ಹೆಚ್ಚಿನ ಬೆಲೆಯನ್ನು ರೂಪಾಯಿಯಲ್ಲಿ ಬರೆಯಿರಿ. ಹೇಳಲು ಇಷ್ಟವಿಲ್ಲದಿದ್ದರೆ ಬಾಕ್ಸ್ ಖಾಲಿ ಬಿಡಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "wls.px.from": {
+  "en": "From ₹",
+  "te": "₹ నుంచి",
+  "hi": "₹ से",
+  "kn": "₹ ರಿಂದ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "wls.px.up": {
+  "en": "up to ₹",
+  "te": "₹ వరకు",
+  "hi": "₹ तक",
+  "kn": "₹ ವರೆಗೆ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "wls.px.save": {
+  "en": "Save prices",
+  "te": "ధరలు సేవ్ చేయండి",
+  "hi": "कीमतें सेव करें",
+  "kn": "ಬೆಲೆಗಳನ್ನು ಉಳಿಸಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "wls.px.saved": {
+  "en": "Saved {n}.",
+  "te": "{n} సేవ్ అయ్యాయి.",
+  "hi": "{n} सेव हुए।",
+  "kn": "{n} ಉಳಿಸಲಾಗಿದೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "wls.px.nothing": {
+  "en": "Nothing changed.",
+  "te": "ఏదీ మారలేదు.",
+  "hi": "कुछ नहीं बदला।",
+  "kn": "ಏನೂ ಬದಲಾಗಿಲ್ಲ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "wls.px.err": {
+  "en": "Check the boxes marked: a price must be a number, and the top price must not be lower than the lowest.",
+  "te": "మార్క్ చేసిన బాక్స్‌లు చూడండి: ధర సంఖ్య అయి ఉండాలి, ఎక్కువ ధర తక్కువ ధర కంటే తక్కువ ఉండకూడదు.",
+  "hi": "निशान वाले बॉक्स देखिए: कीमत संख्या होनी चाहिए, और सबसे ज़्यादा कीमत सबसे कम से कम नहीं हो सकती।",
+  "kn": "ಗುರುತು ಮಾಡಿದ ಬಾಕ್ಸ್‌ಗಳನ್ನು ನೋಡಿ: ಬೆಲೆ ಸಂಖ್ಯೆಯಾಗಿರಬೇಕು, ಹೆಚ್ಚಿನ ಬೆಲೆ ಕಡಿಮೆ ಬೆಲೆಗಿಂತ ಕಡಿಮೆ ಇರಬಾರದು.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "wls.px.err.number": {
+  "en": "Type a number.",
+  "te": "సంఖ్య రాయండి.",
+  "hi": "संख्या लिखिए।",
+  "kn": "ಸಂಖ್ಯೆ ಬರೆಯಿರಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "wls.px.err.order": {
+  "en": "The top price is lower than the lowest.",
+  "te": "ఎక్కువ ధర తక్కువ ధర కంటే తక్కువగా ఉంది.",
+  "hi": "सबसे ज़्यादा कीमत सबसे कम से कम है।",
+  "kn": "ಹೆಚ್ಚಿನ ಬೆಲೆ ಕಡಿಮೆ ಬೆಲೆಗಿಂತ ಕಡಿಮೆ ಇದೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "wls.px.empty": {
+  "en": "Nothing here yet. Add the items first, then come back to set their prices.",
+  "te": "ఇక్కడ ఇంకా ఏమీ లేవు. ముందు ఐటమ్స్ యాడ్ చేసి, తర్వాత ధరలు పెట్టండి.",
+  "hi": "यहाँ अभी कुछ नहीं है। पहले आइटम जोड़िए, फिर कीमतें रखिए।",
+  "kn": "ಇಲ್ಲಿ ಇನ್ನೂ ಏನೂ ಇಲ್ಲ. ಮೊದಲು ಐಟಂಗಳನ್ನು ಸೇರಿಸಿ, ನಂತರ ಬೆಲೆಗಳನ್ನು ಹಾಕಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "wls.px.nocol": {
+  "en": "This list has no price yet.",
+  "te": "ఈ లిస్ట్‌లో ఇంకా ధర లేదు.",
+  "hi": "इस लिस्ट में अभी कीमत नहीं है।",
+  "kn": "ಈ ಪಟ್ಟಿಯಲ್ಲಿ ಇನ್ನೂ ಬೆಲೆ ಇಲ್ಲ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "wls.px.addup": {
+  "en": "Add the \"up to\" price",
+  "te": "\"వరకు\" ధర యాడ్ చేయండి",
+  "hi": "\"तक\" की कीमत जोड़ें",
+  "kn": "\"ವರೆಗೆ\" ಬೆಲೆ ಸೇರಿಸಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "wls.px.addup.d": {
+  "en": "This list has one price. Add a second box so you can say \"from ₹ up to ₹\".",
+  "te": "ఈ లిస్ట్‌లో ఒకే ధర ఉంది. \"₹ నుంచి ₹ వరకు\" అని చెప్పడానికి రెండో బాక్స్ యాడ్ చేయండి.",
+  "hi": "इस लिस्ट में एक ही कीमत है। \"₹ से ₹ तक\" कहने के लिए दूसरा बॉक्स जोड़ें।",
+  "kn": "ಈ ಪಟ್ಟಿಯಲ್ಲಿ ಒಂದೇ ಬೆಲೆ ಇದೆ. \"₹ ರಿಂದ ₹ ವರೆಗೆ\" ಎನ್ನಲು ಎರಡನೇ ಬಾಕ್ಸ್ ಸೇರಿಸಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "wls.px.col": {
+  "en": "Up to (₹)",
+  "te": "వరకు (₹)",
+  "hi": "तक (₹)",
+  "kn": "ವರೆಗೆ (₹)",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "wls.px.more": {
+  "en": "Show more",
+  "te": "ఇంకా చూపించండి",
+  "hi": "और दिखाएँ",
+  "kn": "ಇನ್ನಷ್ಟು ತೋರಿಸಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "wls.px.owneronly": {
+  "en": "Only the Owner can change prices.",
+  "te": "ధరలను ఓనర్ మాత్రమే మార్చగలరు.",
+  "hi": "कीमतें सिर्फ़ ओनर बदल सकते हैं।",
+  "kn": "ಬೆಲೆಗಳನ್ನು ಓನರ್ ಮಾತ್ರ ಬದಲಾಯಿಸಬಹುದು.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
  "wls.row.yes": {
   "en": "Yes",
   "te": "అవును",
