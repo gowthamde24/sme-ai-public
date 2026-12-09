@@ -156340,6 +156340,17 @@
    "kn": "draft"
   }
  },
+ "sg.a.setup": {
+  "en": "Set up my assistant",
+  "te": "నా అసిస్టెంట్‌ని సెటప్ చేయండి",
+  "hi": "मेरी असिस्टेंट सेटअप करें",
+  "kn": "ನನ್ನ ಅಸಿಸ್ಟೆಂಟ್ ಸೆಟಪ್ ಮಾಡಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
  "sg.a.err.forbidden": {
   "en": "Only the Owner can change this.",
   "te": "దీన్ని ఓనర్ మాత్రమే మార్చగలరు.",

@@ -19,7 +19,7 @@ const LEVELS: readonly { id: AutonomyLevel; key: string }[] = [
  * The state `custom` (replies off but visits booked on calls) is said as it is and has no choice ticked: never "nothing goes out without your OK". Only the Owner can save (the others read it). A failure says whether it may have been saved;
  * pressing Save again is safe. Its own chunk.
  */
-export function AutonomyChoice({ words, initial, canEdit, save, rulesHref }: { words: Words; initial: Autonomy; canEdit: boolean; save: SaveAutonomy; rulesHref: string }) {
+export function AutonomyChoice({ words, initial, canEdit, save, rulesHref, setupHref }: { words: Words; initial: Autonomy; canEdit: boolean; save: SaveAutonomy; rulesHref: string; /** where the first full save of the assistant is made: offered when the API says the settings were never saved */ setupHref?: string }) {
   const t = makeT(words);
   const [current, setCurrent] = React.useState<Autonomy>(initial);
   const [pick, setPick] = React.useState<AutonomyLevel | null>(current.level === "custom" ? null : current.level);
@@ -81,6 +81,14 @@ export function AutonomyChoice({ words, initial, canEdit, save, rulesHref }: { w
       {said && !said.ok ? (
         <p role="alert" data-part="autonomy-error" className={`${alertBox} m-0`}>
           {t(words[`sg.a.err.${said.error}`] ? `sg.a.err.${said.error}` : "sg.a.err.unconfirmed")}
+          {said.error === "not_saved" && setupHref ? (
+            <>
+              {" "}
+              <a href={setupHref} data-part="setup-link" className="font-semibold underline">
+                {t("sg.a.setup")}
+              </a>
+            </>
+          ) : null}
         </p>
       ) : null}
     </fieldset>

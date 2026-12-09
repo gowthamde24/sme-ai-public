@@ -34,7 +34,7 @@ export default async function TextRetentionRoute({ params }: PageProps<"/app/ten
         </Link>
       </p>
       <section className={`${surface} mt-4 max-w-3xl`}>
-        {retention ? <TextRetentionChoice words={words} initial={retention} canEdit={role === "owner"} save={saveTextRetentionAction.bind(null, tenantId)} /> : <p className={`${mutedText} m-0`}>{words["sg.v.unread"]}</p>}
+        {retention ? <TextRetentionChoice words={words} initial={retention} canEdit={role === "owner"} save={saveTextRetentionAction.bind(null, tenantId)} setupHref={`${base}/settings/all?section=assistant`} /> : <p className={`${mutedText} m-0`}>{words["sg.v.unread"]}</p>}
       </section>
     </main>
   );
