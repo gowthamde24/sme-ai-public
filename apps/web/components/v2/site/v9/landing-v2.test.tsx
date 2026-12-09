@@ -37,7 +37,7 @@ describe("landing v2 (planner and owner's yes, 9 Dec 2026)", () => {
       expect(text, lang).not.toMatch(/stays in India|Mumbai|are answered by the assistant today/i);
       expect(text, lang).not.toMatch(/\b\d[\d,]* (shops|businesses|customers)\b/i);
     }
-    const why = html(<V9Why t={siteT("en")} lang="en" />);
+    const why = html(<V9Why t={siteT("en")} />);
     expect(why).toContain("set up with you in early access");
     expect(why).toContain("GST shown on every bill");
     expect(why).not.toContain("GST on every bill");
