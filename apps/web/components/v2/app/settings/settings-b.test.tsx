@@ -86,7 +86,7 @@ describe("Settings > Connections under JOBS", () => {
     expect(card).toHaveTextContent("WhatsApp is not connected yet.");
     expect(within(card).getByRole("link", { name: "Connect: WhatsApp number" })).toBeInTheDocument();
     expect(card).toHaveTextContent("No lead source is connected yet.");
-    expect(card).toHaveTextContent("You have no business number for calls yet.");
+    expect(card).toHaveTextContent("No business number for calls yet. We set it up with you.");
     expect(card).toHaveTextContent("Message templates could not be read just now.");
     cleanup();
     render(<SettingsV6 {...props({ admin: false })} />);

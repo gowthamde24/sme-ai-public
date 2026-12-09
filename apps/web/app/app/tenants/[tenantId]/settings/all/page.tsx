@@ -709,6 +709,9 @@ export default async function SettingsPage({ params, searchParams }: PageProps<"
         {section === "members" ? (
           <section className={surface} aria-label={t("settings.tab.members")}>
             <p className={mutedText}>{t("settings.members.note")}</p>
+            <p className="mt-3">
+              <a className={link} href={`/app/tenants/${tenantId}/team`} data-part="invite-link">{t("settings.members.invite")}</a>
+            </p>
             {members === null ? (
               <p className="mt-4 text-sm text-muted">{t("frame.notyet")}</p>
             ) : (

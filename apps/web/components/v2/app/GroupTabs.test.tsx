@@ -42,7 +42,7 @@ describe("the tabs of a menu row (sidebar v2)", () => {
     cleanup();
     nav.pathname = `/app/tenants/${A}/integrations`;
     draw("owner");
-    expect(tabs().map((a) => a.textContent)).toEqual(["Phone number", "Integrations"]);
+    expect(tabs().map((a) => a.textContent)).toEqual(["Phone numbers", "Integrations"]);
     expect(screen.getByRole("link", { name: "Integrations" })).toHaveAttribute("aria-current", "page");
     cleanup();
     nav.pathname = `/app/tenants/${A}/team`;

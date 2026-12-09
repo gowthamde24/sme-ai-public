@@ -220,7 +220,7 @@ describe("ONE Connectors row (owner 5 Dec 2026): every old address still lights 
   it("Connectors sits in Setup after What you sell; Instant leads keeps only its own pages; there is no Developers row", () => {
     const setup = groups.find((g) => g.id === "d-setup")!.items.map((i) => i.id);
     expect(setup.indexOf("v6-connectors")).toBe(setup.indexOf("v6-sell") + 1);
-    expect(groups.flatMap((g) => g.items).find((i) => i.id === "v6-instant")!.members).toEqual(["instant-activity", "instant-queue", "leadreport"]);
+    expect(groups.flatMap((g) => g.items).find((i) => i.id === "v6-instant")!.members).toEqual(["instant-activity", "instant-queue"]);
     expect(groups.flatMap((g) => g.items).map((i) => i.id)).not.toContain("v6-developers");
   });
   it("Connectors has its own icon (the link), not the plug that Instant leads keeps", () => {

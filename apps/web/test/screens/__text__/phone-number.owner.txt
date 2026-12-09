@@ -1,4 +1,4 @@
-# Phone number
+# Phone numbers
 The number your customers call. Your assistant answers it. No phone number yet During early access we get your number with you. Once it is on, your assistant starts answering it. [Ask us to set it up](mailto:hello@stack19.com?subject=Phone%20number%20set-up)
 details (open):
 summary:

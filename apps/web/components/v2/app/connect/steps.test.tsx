@@ -39,7 +39,7 @@ describe("the step pieces", () => {
   });
   it("the screen has the way back, the title and the side notes", () => {
     render(<StepScreen base="/app/tenants/T" title="Google Sheet" sub="Leads" aside={["One note", "Two note"]}>body</StepScreen>);
-    expect(screen.getByRole("link", { name: /Connect your tools/ })).toHaveAttribute("href", "/app/tenants/T/lead-sources");
+    expect(screen.getByRole("link", { name: /Connectors/ })).toHaveAttribute("href", "/app/tenants/T/lead-sources");
     expect(screen.getByRole("heading", { name: "Google Sheet" })).toBeInTheDocument();
     expect(screen.getByText("Two note")).toBeInTheDocument();
   });
