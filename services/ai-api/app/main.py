@@ -47,6 +47,8 @@ from app.auth.deps import Runtime
 from app.auth.jwt import TokenVerifier
 from app.autoreply.repository import PostgrestAutoReplySwitch
 from app.autoreply.routes import router as auto_reply_router
+from app.awayreply.repository import PostgrestAwayReplyRepository
+from app.awayreply.routes import router as away_reply_router
 from app.billing import errors as billing_errors
 from app.billing.mail import EmailSender, build_sender
 from app.billing.provider import BillingProvider, ClosedBilling, build_provider
@@ -286,6 +288,8 @@ from app.pronunciation.routes import router as pronunciation_router
 from app.quotes import errors as quote_errors
 from app.quotes.repository import PostgrestQuotesRepository
 from app.quotes.routes import router as quotes_router
+from app.recurring.repository import PostgrestRecurringRepository
+from app.recurring.routes import router as recurring_router
 from app.reports.repository import PostgrestReportsRepository
 from app.reports.routes import router as reports_router
 from app.rpc_base import RpcClient
@@ -781,6 +785,7 @@ def build_runtime(settings: Settings) -> Runtime | None:
         usage_overview=settings.usage_overview == "on",
         phone_inbound=phone_inbound,
         auto_reply=PostgrestAutoReplySwitch(config.rest_url, config.anon_key),
+        away_reply=PostgrestAwayReplyRepository(config.rest_url, config.anon_key),
         workspace=PostgrestWorkspaceRepository(config.rest_url, config.anon_key),
         mail_sender=_notice_sender(settings, block_check),
         receipt_email=settings.receipt_email,
@@ -804,6 +809,11 @@ def build_runtime(settings: Settings) -> Runtime | None:
         materials=PostgrestMaterialsRepository(config.rest_url, config.anon_key),
         deliveries=PostgrestDeliveriesRepository(config.rest_url, config.anon_key),
         campaigns=PostgrestCampaignsRepository(config.rest_url, config.anon_key),
+        recurring=(
+            PostgrestRecurringRepository(config.rest_url, config.anon_key)
+            if settings.recurring_reminders
+            else None
+        ),
         education=PostgrestEducationRepository(config.rest_url, config.anon_key),
         reports=PostgrestReportsRepository(config.rest_url, config.anon_key),
         voice_notes=PostgrestVoiceNotesRepository(config.rest_url, config.anon_key),
@@ -1924,6 +1934,7 @@ def create_app(settings: Settings | None = None, *, runtime: Runtime | None = No
     app.include_router(dues_router)
     app.include_router(ledger_router)
     app.include_router(campaigns_router)
+    app.include_router(recurring_router)
     app.include_router(education_router)
     app.include_router(reports_router)
     app.include_router(voice_notes_router)
@@ -2048,6 +2059,7 @@ def create_app(settings: Settings | None = None, *, runtime: Runtime | None = No
     app.include_router(voice_picker_router)
     app.include_router(browser_voice_router)
     app.include_router(auto_reply_router)
+    app.include_router(away_reply_router)
     app.include_router(voice_samples_router)
     app.include_router(voice_style_samples_router)
     app.include_router(background_samples_router)
