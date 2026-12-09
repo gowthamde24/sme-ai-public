@@ -19,7 +19,7 @@ import { BRAND_NAME } from "@/design/brand";
 import { menuTitle } from "../menu-title";
 import { ChatsV6Page } from "./chats-v6-data";
 
-export const metadata = { title: `Customer chats · ${BRAND_NAME}` };
+export const metadata = { title: `Conversations · ${BRAND_NAME}` };
 // Per-user data from the API: never statically rendered or cached.
 export const dynamic = "force-dynamic";
 

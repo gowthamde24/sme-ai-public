@@ -100,10 +100,10 @@ export const NAV: readonly NavGroup[] = [
       { id: "calllist", label: "Call list", icon: "calls", path: "/call-list", module: "campaigns", packOnly: true, roles: WRITERS },
       { id: "outbox", label: "Outbox", icon: "outbox", path: "/outbox", roles: WRITERS },
       // job CC: the customer chat inbox (WhatsApp)
-      { id: "chats", label: "Customer chats", short: "Inbox", icon: "chats", path: "/chats", module: "inbox", roles: WRITERS },
+      { id: "chats", label: "Conversations", short: "Inbox", icon: "chats", path: "/chats", module: "inbox", roles: WRITERS },
       // the WhatsApp message templates, a tab of Chats (owner, 16 Nov: moved out of the WhatsApp connection page)
       { id: "templates", label: "Templates", icon: "chats", path: "/chats/templates", module: "inbox", roles: ADMINS },
-      { id: "report", label: "This week", icon: "report", path: "/report", module: "reports", roles: ADMINS },
+      { id: "report", label: "Performance", icon: "report", path: "/report", module: "reports", roles: ADMINS },
       { id: "customers", label: "Customers", short: "Contacts", icon: "customers", path: "", tab: "companies", tabs: ["companies", "contacts"], also: ["/companies", "/contacts", "/customers"], module: "contacts", roles: ALL_ROLES },
       // job CO: a customer's delivery sites, and what customers owe (the shared ledger, ADR 0086); only a pack with the module offers them
       // app v4 part 5: Customers > Map, where the customers are (a list of real places); only while APP_V4 is on
@@ -156,7 +156,7 @@ export const NAV: readonly NavGroup[] = [
       { id: "office", label: "Office", icon: "office", path: "/ai-team", also: ["/office", "/agents"], bar: true, module: "office", unlessFeature: "jobs", roles: ALL_ROLES },
       // sidebar v2: how the assistant talks (Settings > AI assistant, the Owner's) and the number it calls from (its own page; "not set up yet" until telephony exists; the WhatsApp number is Integrations > WhatsApp)
       { id: "train", label: "Train how it talks", icon: "train", path: "/ai-team/training", roles: ["owner"] },
-      { id: "phone", label: "Phone number", icon: "phone", path: "/phone-number", roles: ADMINS },
+      { id: "phone", label: "Phone numbers", icon: "phone", path: "/phone-number", roles: ADMINS },
     ],
   },
   {
@@ -206,13 +206,13 @@ export const MENU_GROUPS: readonly { id: MenuGroupId; label: string }[] = [
 export const MENU: readonly MenuEntry[] = [
   { id: "today", group: "overview", label: "Today", icon: "today", members: ["today", "jobs", "employees"], bar: true, count: "today" },
   // Reports sits under Today (owner's review, 5 Nov)
-  { id: "reports", group: "overview", label: "Reports", icon: "report", members: ["report", "leadreport"] },
+  { id: "reports", group: "overview", label: "Performance", icon: "report", members: ["report", "leadreport"] },
   { id: "everything", group: "overview", label: "Everything it did", icon: "report", members: ["everything"] },
   { id: "assistant", group: "overview", label: "Talk to assistant", icon: "assistant", members: ["assistant"] },
   { id: "leads", group: "sell", label: "Leads", icon: "leads", members: ["leaddesk", "leads", "customers", "import", "sites"], bar: true, count: "leads" },
   { id: "find", group: "sell", label: "Find customers", icon: "find", members: ["retailers"] },
   { id: "calls", group: "sell", label: "Calls", icon: "calls", members: ["phonecalls", "outreach", "outreachall", "outreachrules", "offerconsent", "calllist", "campaigns", "tasks", "live"], bar: true, count: "calls" },
-  { id: "chats", group: "sell", label: "Chats", icon: "chats", members: ["chats", "outbox", "templates"], bar: true, count: "chats" },
+  { id: "chats", group: "sell", label: "Conversations", icon: "chats", members: ["chats", "outbox", "templates"], bar: true, count: "chats" },
   { id: "followups", group: "sell", label: "Follow-ups", icon: "followups", members: ["followups"], count: "followups" },
   { id: "visits", group: "sell", label: "Store visits", icon: "visits", members: ["visits"], count: "visits", labelOf: "visits" },
   { id: "map", group: "sell", label: "Map", icon: "customers", members: ["map"] },
@@ -228,8 +228,8 @@ export const MENU: readonly MenuEntry[] = [
   { id: "notices", group: "business", label: "Notices", icon: "announcements", members: ["announcements"] },
   { id: "aiteam", group: "aiteam", label: "My AI team", icon: "aiteam", members: ["office"], count: "aiteam" },
   { id: "train", group: "aiteam", label: "Train how it talks", icon: "train", members: ["train"] },
-  { id: "phone", group: "aiteam", label: "Phone number", icon: "phone", members: ["phone", "integrations"] },
-  { id: "sources", group: "setup", label: "Lead sources", icon: "sources", members: ["instant-activity", "instant-queue", "lead-sources", "connectors", "developers"] },
+  { id: "phone", group: "aiteam", label: "Phone numbers", icon: "phone", members: ["phone", "integrations"] },
+  { id: "sources", group: "setup", label: "Connectors", icon: "sources", members: ["instant-activity", "instant-queue", "lead-sources", "connectors", "developers"] },
   // Settings: the business and plan, members, language and look, security and privacy, My profile (always there for everyone); Team is its tab
   { id: "settings", group: "setup", label: "Settings", icon: "settings", members: ["settings", "team"] },
 ];

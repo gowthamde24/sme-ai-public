@@ -23,7 +23,7 @@ import { reportWords } from "./report-words";
 import { BRAND_NAME } from "@/design/brand";
 import { menuTitle } from "../menu-title";
 
-export const metadata = { title: `This week · ${BRAND_NAME}` };
+export const metadata = { title: `Performance · ${BRAND_NAME}` };
 // Per-user data from the API: never statically rendered or cached.
 export const dynamic = "force-dynamic";
 

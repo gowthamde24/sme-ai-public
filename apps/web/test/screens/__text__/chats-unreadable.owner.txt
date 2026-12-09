@@ -1,6 +1,6 @@
 # Chats
 The people who wrote to your WhatsApp number or were written to, newest first. Open a chat to read it and reply.
-## Customer chats
+## Conversations
 Too many tries. Wait 30 seconds, then try again. Nothing you typed is lost.
 [button type=button: Try again]
 {role=status}

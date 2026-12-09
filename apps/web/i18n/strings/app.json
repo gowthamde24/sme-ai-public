@@ -31568,10 +31568,10 @@
   }
  },
  "nav.item.report": {
-  "en": "This week",
-  "te": "ఈ వారం",
-  "hi": "इस हफ़्ते",
-  "kn": "ಈ ವಾರ",
+  "en": "Performance",
+  "te": "పెర్ఫార్మెన్స్",
+  "hi": "परफ़ॉर्मेंस",
+  "kn": "ಪರ್ಫಾರ್ಮೆನ್ಸ್",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
@@ -36637,10 +36637,10 @@
   }
  },
  "nav.item.chats": {
-  "en": "Customer chats",
-  "te": "కస్టమర్ చాట్‌లు",
-  "hi": "कस्टमर चैट",
-  "kn": "ಕಸ್ಟಮರ್ ಚಾಟ್‌ಗಳು",
+  "en": "Conversations",
+  "te": "సంభాషణలు",
+  "hi": "बातचीत",
+  "kn": "ಸಂಭಾಷಣೆಗಳು",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
@@ -37275,10 +37275,10 @@
   }
  },
  "wa.chats.title": {
-  "en": "Customer chats",
-  "te": "కస్టమర్ చాట్‌లు",
-  "hi": "कस्टमर चैट",
-  "kn": "ಕಸ್ಟಮರ್ ಚಾಟ್‌ಗಳು",
+  "en": "Conversations",
+  "te": "సంభాషణలు",
+  "hi": "बातचीत",
+  "kn": "ಸಂಭಾಷಣೆಗಳು",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
@@ -60247,10 +60247,10 @@
   }
  },
  "nav.item.phone": {
-  "en": "Phone number",
-  "te": "ఫోన్ నంబర్",
+  "en": "Phone numbers",
+  "te": "ఫోన్ నంబర్లు",
   "hi": "फ़ोन नंबर",
-  "kn": "ಫೋನ್ ನಂಬರ್",
+  "kn": "ಫೋನ್ ನಂಬರ್‌ಗಳು",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
@@ -60357,10 +60357,10 @@
   }
  },
  "phone.title": {
-  "en": "Your business number",
-  "te": "మీ వ్యాపార నంబర్",
-  "hi": "आपका कारोबार नंबर",
-  "kn": "ನಿಮ್ಮ ವ್ಯಾಪಾರ ನಂಬರ್",
+  "en": "Phone numbers",
+  "te": "ఫోన్ నంబర్లు",
+  "hi": "फ़ोन नंबर",
+  "kn": "ಫೋನ್ ನಂಬರ್‌ಗಳು",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
@@ -67379,10 +67379,10 @@
   }
  },
  "lsrc.title": {
-  "en": "Lead sources",
-  "te": "లీడ్ సోర్స్‌లు",
-  "hi": "लीड सोर्स",
-  "kn": "ಲೀಡ್ ಸೋರ್ಸ್‌ಗಳು",
+  "en": "Connectors",
+  "te": "కనెక్టర్లు",
+  "hi": "कनेक्टर",
+  "kn": "ಕನೆಕ್ಟರ್‌ಗಳು",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
@@ -95226,10 +95226,10 @@
   }
  },
  "chats6.title": {
-  "en": "Chats",
-  "te": "చాట్స్",
-  "hi": "चैट",
-  "kn": "ಚಾಟ್‌ಗಳು",
+  "en": "Conversations",
+  "te": "సంభాషణలు",
+  "hi": "बातचीत",
+  "kn": "ಸಂಭಾಷಣೆಗಳು",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
@@ -97312,10 +97312,10 @@
   }
  },
  "rv6.title": {
-  "en": "Reports",
-  "te": "రిపోర్టులు",
-  "hi": "रिपोर्ट",
-  "kn": "ವರದಿಗಳು",
+  "en": "Performance",
+  "te": "పెర్ఫార్మెన్స్",
+  "hi": "परफ़ॉर्मेंस",
+  "kn": "ಪರ್ಫಾರ್ಮೆನ್ಸ್",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
@@ -158046,10 +158046,10 @@
   }
  },
  "cx.title": {
-  "en": "Connect your tools",
-  "te": "మీ టూల్స్ కనెక్ట్ చేయండి",
-  "hi": "अपने टूल जोड़ें",
-  "kn": "ನಿಮ್ಮ ಟೂಲ್‌ಗಳನ್ನು ಸೇರಿಸಿ",
+  "en": "Connectors",
+  "te": "కనెక్టర్లు",
+  "hi": "कनेक्टर",
+  "kn": "ಕನೆಕ್ಟರ್‌ಗಳು",
   "status": {
    "te": "draft",
    "hi": "draft",

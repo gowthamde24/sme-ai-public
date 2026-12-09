@@ -1,4 +1,4 @@
-# Connect your tools
+# Connectors
 Where your leads come from, where results go, and your calendar.
 {label="CRMs and apps"}
 {role=heading} CRMs and apps

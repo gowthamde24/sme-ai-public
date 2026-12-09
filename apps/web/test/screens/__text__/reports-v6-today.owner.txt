@@ -1,4 +1,4 @@
-# Reports
+# Performance
 What your assistant brought in for Demo Silks (synthetic)
 {label="Time"}
 - [Today](/app/tenants/22222222-2222-2222-2222-222222222222/report?range=today current=page)

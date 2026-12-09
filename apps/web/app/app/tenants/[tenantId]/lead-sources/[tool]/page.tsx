@@ -12,7 +12,7 @@ import { connectV2Screens } from "@/lib/screens/flag";
 import { leadDeskContext } from "../../lead-desk-prelude";
 import { stepContent, type StepTool } from "../../step-content";
 
-export const metadata = { title: `Connect your tools · ${BRAND_NAME}` };
+export const metadata = { title: `Connectors · ${BRAND_NAME}` };
 export const dynamic = "force-dynamic";
 
 /**

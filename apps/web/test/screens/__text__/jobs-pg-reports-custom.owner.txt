@@ -1,4 +1,4 @@
-# Reports
+# Performance
 What your assistant brought in for Demo Silks (synthetic) Show
 <select label="Time">
   options: today | the last 14 days=14 | this month=month | Wed, 30 Sept to Mon, 5 Oct=custom*
