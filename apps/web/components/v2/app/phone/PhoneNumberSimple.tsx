@@ -3,6 +3,8 @@ import type { OwnNumber } from "@/lib/phone-picker/types";
 import { makeT, type Words } from "../words";
 import { KycPendingNotice } from "./KycPendingNotice";
 import { cardBox } from "../Card";
+import { ADDRESSES } from "@/lib/site/business";
+import { btnMainLink } from "../ui";
 
 /**
  * The Phone numbers page where there is no picker (owner, 29 Nov 2026: the numbers come from VoiceLink only; no registration, no city to pick, no number to give back): the number the assistant answers, what type it is and
@@ -12,9 +14,15 @@ export function PhoneNumberSimple({ words, own, verifyHref }: { words: Words; ow
   const t = makeT(words);
   if (!own) {
     return (
-      <p data-part="phone-setup" className={`${cardBox} m-0 mt-5 max-w-2xl text-[17px] text-ink`}>
-        {t("phn.setup")}
-      </p>
+      <div data-part="phone-setup" className={`${cardBox} m-0 mt-5 flex max-w-2xl flex-col gap-3`}>
+        <p className="m-0 text-[20px] font-semibold text-ink">{t("phn.none.title")}</p>
+        <p className="m-0 text-[17px] text-ink">{t("phn.setup")}</p>
+        <div>
+          <a className={btnMainLink} href={`mailto:${ADDRESSES.hello}?subject=${encodeURIComponent(t("phn.ask.subject"))}`}>
+            {t("phn.ask")}
+          </a>
+        </div>
+      </div>
     );
   }
   const calls = own.state === "getting_ready" ? "getting" : own.state === "kyc_pending" ? "pending" : own.state === "calls_on" ? "on" : "off";
