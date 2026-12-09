@@ -86,15 +86,23 @@ describe("Settings > AI assistant", () => {
     expect(document.querySelector('[data-part="preview-line"]')).toHaveTextContent("Meera here from Acme Silks, hello రవి.");
   });
   it("a workspace that has never saved has NO name: the box is empty with \"your assistant\" as its hint, the card says \"your assistant\", and saving asks for a name", () => {
-    draw({ initialName: "", defaultName: "your assistant", saved: false });
+    const sent = vi.fn(async () => ({ ok: true as const }));
+    draw({ initialName: "", defaultName: "your assistant", saved: false, save: sent });
     const box = screen.getByLabelText("Assistant name") as HTMLInputElement;
     expect(box.value).toBe("");
     expect(box.placeholder).toBe("your assistant");
     expect(screen.getByText(/Give your assistant a name to save/)).toBeInTheDocument();
     expect(box).not.toHaveAttribute("aria-invalid", "true"); // nothing is wrong yet, it is just not named
-    expect(screen.getByRole("button", { name: /^Save/ })).toBeDisabled();
+    // the first Save is NOT pale and silent (9 Dec 2026, the owner could not set up): pressing it says what is missing, next to the button, and takes the person to the name box; nothing is sent
+    const save = screen.getByRole("button", { name: /^Save/ });
+    expect(save).not.toBeDisabled();
+    fireEvent.click(save);
+    expect(document.querySelector('[data-part="name-needed"]')).toHaveTextContent("Give your assistant a name to save");
+    expect(document.activeElement).toBe(box);
+    expect(sent).not.toHaveBeenCalled();
     fireEvent.change(box, { target: { value: "Meera" } });
     expect(screen.queryByText(/Give your assistant a name to save/)).toBeNull();
+    expect(document.querySelector('[data-part="name-needed"]')).toBeNull();
     expect(screen.getByRole("button", { name: /^Save/ })).not.toBeDisabled();
   });
   it("starts from the defaults of the business type, says so, and says that the greeting mentions 'AI assistant' by default and can be changed", () => {

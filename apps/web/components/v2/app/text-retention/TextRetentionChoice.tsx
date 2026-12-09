@@ -15,7 +15,7 @@ const FOREVER = "forever";
  * captured, the result, the length and the cost stay. Choosing a shorter time than now deletes older call text within the hour and it cannot be brought back, so the page says that before the press and the button names it. Only the Owner
  * can save (the others read it). A failure says whether it may have been saved; pressing Save again is safe. Its own chunk.
  */
-export function TextRetentionChoice({ words, initial, canEdit, save }: { words: Words; initial: TextRetention; canEdit: boolean; save: SaveRetention }) {
+export function TextRetentionChoice({ words, initial, canEdit, save, setupHref }: { words: Words; initial: TextRetention; canEdit: boolean; save: SaveRetention; /** where the first full save of the assistant is made: offered when the API says the settings were never saved */ setupHref?: string }) {
   const t = makeT(words);
   const [current, setCurrent] = React.useState<TextRetention>(initial);
   const [pick, setPick] = React.useState<string>(initial.days === null ? FOREVER : String(initial.days));
@@ -79,6 +79,14 @@ export function TextRetentionChoice({ words, initial, canEdit, save }: { words: 
       {said && !said.ok ? (
         <p role="alert" data-part="retention-error" className={`${alertBox} m-0`}>
           {t(words[`sg.a.err.${said.error}`] ? `sg.a.err.${said.error}` : "sg.a.err.unconfirmed")}
+          {said.error === "not_saved" && setupHref ? (
+            <>
+              {" "}
+              <a href={setupHref} data-part="setup-link" className="font-semibold underline">
+                {t("sg.a.setup")}
+              </a>
+            </>
+          ) : null}
         </p>
       ) : null}
     </fieldset>
