@@ -134,9 +134,10 @@ def check_draft(draft: PlanDraft, *, instruction: str, facts: list[str], languag
 
 
 class Planner:
-    def __init__(self, runtime: Runtime, knowledge: KnowledgeBase | None = None, *, source_factory: Any = None) -> None:
+    def __init__(self, runtime: Runtime, knowledge: KnowledgeBase | None = None, *, source_factory: Any = None, confirm_new_consent: bool = False) -> None:
         self._runtime = runtime
         self._knowledge = knowledge or NoKnowledge()
+        self.confirm_new_consent = confirm_new_consent
         self._source_factory = source_factory or DbContactSource
 
     def plan(
@@ -275,7 +276,7 @@ class Planner:
         if problems:
             logger.info("task plan draft refused: %s", ",".join(problems))   # closed labels only, nothing of the model's text
             return None
-        return build_plan(draft, source=source, language=language, provided=provided, school=school, now=now, instruction=instruction, save_person=save_person, myself=myself, said=said, can_ring=can_ring)
+        return build_plan(draft, source=source, language=language, provided=provided, school=school, now=now, instruction=instruction, save_person=save_person, myself=myself, said=said, can_ring=can_ring, confirm_new_consent=self.confirm_new_consent)
 
 
 @dataclass(frozen=True)
@@ -569,7 +570,7 @@ def _person_notes(source: Any, people: list[Person]) -> str | None:
     return str(getter(people[0].lead_id))[:600] if getter is not None and len(people) == 1 and getter(people[0].lead_id) else None
 
 
-def build_plan(draft: PlanDraft, *, source: ContactSource, language: str, provided: list[ProvidedContact] | None, school: bool, now: datetime | None = None, instruction: str = "", save_person: SavePerson | None = None, myself: SelfSource | None = None, said: str | None = None, can_ring: CanRing | None = None) -> Planned:
+def build_plan(draft: PlanDraft, *, source: ContactSource, language: str, provided: list[ProvidedContact] | None, school: bool, now: datetime | None = None, instruction: str = "", save_person: SavePerson | None = None, myself: SelfSource | None = None, said: str | None = None, can_ring: CanRing | None = None, confirm_new_consent: bool = False) -> Planned:
     """From the (accepted) draft to the stored plan: defaults from the template, the channel rules, the people, the estimate. Pure apart from the contact source."""
     notes: list[str] = []
     template = draft.template
@@ -694,6 +695,10 @@ def build_plan(draft: PlanDraft, *, source: ContactSource, language: str, provid
         notes.append("some_skipped")
     if big:
         notes.append("big_batch")
+    if confirm_new_consent and owner_named and runnable:   # NAMED_CONSENT_NEEDS_CARD: nothing on record for this person, so the Owner sees the card and its words before anything is recorded
+        given = runnable[0].phone_consent if channel in ("call", "both") else runnable[0].whatsapp_consent
+        if given != "granted" or (channel == "both" and runnable[0].whatsapp_consent != "granted"):
+            notes.insert(0, "consent_to_confirm")
     if not runnable:
         notes.append("nobody_found")
     if channel in ("call", "both") and can_ring is not None and runnable and not any(can_ring(p.phone or "", owner_named) for p in runnable):

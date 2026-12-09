@@ -1614,7 +1614,13 @@ def _tasks_service(
             suppression_repo, key_ring, token, contact_id, None, phone
         )
 
-    return TasksService(repository, dialer, named_dialer=named, record_keys=record_keys)
+    return TasksService(
+        repository,
+        dialer,
+        named_dialer=named,
+        record_keys=record_keys,
+        confirm_new_consent=settings.named_consent_needs_card,
+    )
 
 
 def _signed_in(app: FastAPI) -> Callable[[str], bool]:
