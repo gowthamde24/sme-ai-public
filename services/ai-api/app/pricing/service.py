@@ -65,7 +65,7 @@ class PricingRepository(Protocol):
     def plan_order_record(self, token: str, tenant_id: uuid.UUID, order_id: str, plan_id: str, interval: str, total_paise: int) -> dict[str, Any]: ...
     def orders_open(self, token: str, tenant_id: uuid.UUID | None, limit: int) -> list[dict[str, Any]]: ...
     def paid_unmatched(self, token: str, tenant_id: uuid.UUID, payment_ref: str) -> dict[str, Any]: ...
-    def provider_event(self, token: str, tenant_id: uuid.UUID, event_id: str, kind: str, amount_paise: int | None) -> dict[str, Any]: ...
+    def provider_event(self, token: str, tenant_id: uuid.UUID, event_id: str, kind: str, amount_paise: int | None, subscription_ref: str | None = None, payment_ref: str | None = None) -> dict[str, Any]: ...
     def invoices(self, token: str, tenant_id: uuid.UUID) -> list[dict[str, Any]]: ...
 
 
@@ -144,8 +144,13 @@ class PostgrestPricingRepository:
     def order_failed(self, token: str, order_id: str, code: str) -> dict[str, Any]:
         return self._rpc.object(token, "pricing_order_failed", {"p_order_id": order_id, "p_code": code})
 
-    def provider_event(self, token: str, tenant_id: uuid.UUID, event_id: str, kind: str, amount_paise: int | None) -> dict[str, Any]:
-        return self._rpc.object(token, "pricing_provider_event", {"p_tenant_id": str(tenant_id), "p_event_id": event_id, "p_kind": kind, "p_amount_paise": amount_paise})
+    def provider_event(self, token: str, tenant_id: uuid.UUID, event_id: str, kind: str, amount_paise: int | None, subscription_ref: str | None = None, payment_ref: str | None = None) -> dict[str, Any]:
+        args: dict[str, Any] = {"p_tenant_id": str(tenant_id), "p_event_id": event_id, "p_kind": kind, "p_amount_paise": amount_paise}
+        if subscription_ref is not None:   # a charge is compared with the subscription this workspace holds, and counted once per payment
+            args["p_subscription_ref"] = subscription_ref
+        if payment_ref is not None:
+            args["p_payment_ref"] = payment_ref
+        return self._rpc.object(token, "pricing_provider_event", args)
 
     def invoices(self, token: str, tenant_id: uuid.UUID) -> list[dict[str, Any]]:
         return list(self._rpc.array(token, "pricing_invoices", {"p_tenant_id": str(tenant_id)}))
@@ -418,7 +423,7 @@ class PricingService:
                         logger.error("a payment matched no order")
                         self._repo.paid_unmatched(worker_token, tenant, e.payment_id)
             else:
-                self._repo.provider_event(worker_token, tenant, e.event_id, e.kind, e.amount_paise)
+                self._repo.provider_event(worker_token, tenant, e.event_id, e.kind, e.amount_paise, e.subscription_id, e.payment_id if e.kind == "charge_succeeded" else None)
             done += 1
         return done
 

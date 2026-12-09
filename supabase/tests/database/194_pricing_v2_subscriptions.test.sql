@@ -15,7 +15,7 @@ exception when others then return 'ERR:' || sqlstate;
 end $$;
 create function pg_temp.j(p_json text, p_key text) returns text language sql as $$ select case when p_json like 'ERR:%' then p_json else (p_json::jsonb) ->> p_key end $$;
 create function pg_temp.sub(p_user text, p_tenant text, p_plan text, p_interval text, p_pay text) returns text language plpgsql as $$
-declare v text := format('select public.pricing_subscribe(%L, %L, %L, %L, %L, %L)::text', tests.tid(p_tenant), p_plan, p_interval, 'razorpay', 'sub_TEST0001', p_pay);
+declare v text := format('select public.pricing_subscribe(%L, %L, %L, %L, %L, %L)::text', tests.tid(p_tenant), p_plan, p_interval, 'razorpay', 'sub_TEST0001' || case when p_tenant = 'a' then '' else p_tenant end, p_pay);   -- a subscription reference belongs to one workspace (migration 20261231997896)
 begin return pg_temp.sc(case when p_user = p_tenant || '_owner' then 'hook' else p_user end, v); end $$;
 
 -- A. subscribe

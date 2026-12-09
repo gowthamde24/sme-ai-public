@@ -89,9 +89,9 @@ class PayRepo(FakeRepo):
         self.calls.append(("order_failed", (order_id, code)))
         return {"recorded": True, "reason": None}
 
-    def provider_event(self, token: str, tenant_id: uuid.UUID, event_id: str, kind: str, amount_paise: int | None) -> dict[str, Any]:
+    def provider_event(self, token: str, tenant_id: uuid.UUID, event_id: str, kind: str, amount_paise: int | None, subscription_ref: str | None = None, payment_ref: str | None = None) -> dict[str, Any]:
         self.tokens.append(token)
-        self.calls.append(("provider_event", (event_id, kind, amount_paise)))
+        self.calls.append(("provider_event", (event_id, kind, amount_paise, subscription_ref, payment_ref)))
         return {"applied": True}
 
     def invoices(self, token: str, tenant_id: uuid.UUID) -> list[dict[str, Any]]:
@@ -253,10 +253,10 @@ def test_an_order_paid_event_is_signed_mapped_and_settles_once_for_the_pricing_m
     assert client.post("/v1/webhooks/razorpay-billing", content=raw, headers=headers).status_code == 200
     assert client.post("/v1/webhooks/razorpay-billing", content=raw, headers=headers).status_code == 200
     assert repo.b["balance_paise"] == 155000 + 100000, "settled once although delivered twice"
-    renewal = json.dumps({"event": "subscription.charged", "payload": {"subscription": {"entity": {"id": "sub_X", "notes": {"tenant_id": str(TENANT_A.id)}}}, "payment": {"entity": {"amount": 199900, "created_at": 1789000000}}}}).encode()
+    renewal = json.dumps({"event": "subscription.charged", "payload": {"subscription": {"entity": {"id": "sub_X", "notes": {"tenant_id": str(TENANT_A.id)}}}, "payment": {"entity": {"id": "pay_R1", "amount": 199900, "created_at": 1789000000}}}}).encode()
     h2 = {"x-razorpay-signature": hmac.new(HOOK.encode(), renewal, hashlib.sha256).hexdigest(), "x-razorpay-event-id": "evt_2"}
     assert client.post("/v1/webhooks/razorpay-billing", content=renewal, headers=h2).status_code == 200
-    assert ("provider_event", ("razorpay:evt_2", "charge_succeeded", 199900)) in repo.calls
+    assert ("provider_event", ("razorpay:" + hashlib.sha256(renewal).hexdigest()[:40], "charge_succeeded", 199900, "sub_X", "pay_R1")) in repo.calls, "the id comes from the signed body; the subscription and the payment are passed on"
     assert CATALOGUE["gst_percent"] == 18.0
     assert set(repo.tokens) == {"hook-token"}, "every system call used the billing webhook's own account, never the scheduler's"
 
