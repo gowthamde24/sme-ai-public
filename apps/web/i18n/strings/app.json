@@ -127924,6 +127924,17 @@
    "kn": "reviewed"
   }
  },
+ "jobs.today.ready": {
+  "en": "Ready to switch on ({n})",
+  "te": "ఆన్ చేయడానికి సిద్ధం ({n})",
+  "hi": "चालू करने के लिए तैयार ({n})",
+  "kn": "ಆನ್ ಮಾಡಲು ಸಿದ್ಧ ({n})",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
  "jobs.f.when": {
   "en": "When it calls a new enquiry",
   "te": "కొత్త ఎంక్వైరీకి ఎప్పుడు కాల్ చేయాలి",
