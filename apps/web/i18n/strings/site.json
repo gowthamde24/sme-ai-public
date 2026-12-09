@@ -12210,30 +12210,30 @@
   "ta": "Settings"
  },
  "v9.try.13": {
-  "en": "S",
-  "te": "శ్రీ",
-  "hi": "श्री",
-  "kn": "ಶ್ರೀ",
+  "en": "E",
+  "te": "ఎ",
+  "hi": "ए",
+  "kn": "ಎ",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
    "kn": "reviewed",
    "ta": "draft"
   },
-  "ta": "S"
+  "ta": "E"
  },
  "v9.try.14": {
-  "en": "Sri Varnika Silks",
-  "te": "శ్రీ వర్ణిక సిల్క్స్",
-  "hi": "श्री वर्णिका सिल्क्स",
-  "kn": "ಶ್ರೀ ವರ್ಣಿಕಾ ಸಿಲ್ಕ್ಸ್",
+  "en": "Example Silks",
+  "te": "ఎగ్జాంపుల్ సిల్క్స్",
+  "hi": "एग्ज़ाम्पल सिल्क्स",
+  "kn": "ಎಗ್ಸಾಂಪಲ್ ಸಿಲ್ಕ್ಸ್",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
    "kn": "reviewed",
    "ta": "draft"
   },
-  "ta": "Sri Varnika Silks"
+  "ta": "Example Silks"
  },
  "v9.try.15": {
   "en": "Add a team member",
