@@ -147,7 +147,10 @@ def save_account(body: AccountIn, ctx: OwnerStrong, runtime: RuntimeDep) -> dict
     if not getattr(runtime, "whatsapp_manual_account", False):
         raise not_found()   # the ids are never taken on the person's word: Connect WhatsApp asks Meta whose number it is
     # typed ids are checked with Meta once, with the very token named: the token must reach this number AND the number must sit on this account. Nothing is saved on a guess.
-    token = wa.tokens.get(body.token_ref)
+    # the name must be THIS workspace's own (`ws_<workspace id without dashes>` and anything after it) and must be listed by name: a shared platform token is never reachable from a typed name
+    if not body.token_ref.startswith(f"ws_{ctx.tenant.id.hex}"):
+        raise ApiError(409, "whatsapp_no_access", "That access name does not belong to this workspace.")
+    token = wa.tokens.named(body.token_ref)
     if wa.graph is None or token is None:
         raise ApiError(409, "whatsapp_not_configured", "Connecting WhatsApp is not available right now.")
     phone = wa.graph.phone_details(body.phone_number_id, token)

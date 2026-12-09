@@ -32,6 +32,11 @@ VERIFY = "integration-verify-token"
 IST = timedelta(hours=5, minutes=30)
 
 
+def ws_ref(tenant_id: str) -> str:
+    """A workspace's own token name (`ws_<workspace id without dashes>` and a suffix): the manual save refuses any other name."""
+    return f"ws_{uuid.UUID(str(tenant_id)).hex}_shop"
+
+
 class GraphServer:
     """FakeGraph on a local port (the API's adapter speaks real HTTP to it)."""
 
@@ -107,7 +112,7 @@ def wa(stack: Stack, signup: Any, graph: GraphServer, world: World, pni: str) ->
         whatsapp_api_base=graph.url,
         whatsapp_app_secret=SecretStr(APP_SECRET),
         whatsapp_verify_token=SecretStr(VERIFY),
-        whatsapp_access_tokens=SecretStr('{"shop_a": "fake-token"}'),
+        whatsapp_access_tokens=SecretStr(json.dumps({ws_ref(world.a.id): "fake-token", ws_ref(world.b.id): "fake-token"})),   # a token name is a workspace's own
         channel_agent_email=channel.email,
         channel_agent_password=SecretStr(channel.password),
         whatsapp_manual_account=True,   # this test types the account's ids by hand
@@ -120,7 +125,7 @@ def wa(stack: Stack, signup: Any, graph: GraphServer, world: World, pni: str) ->
             graph.graph.waba_phones["200000000000001"] = {pni}
             graph.graph.waba_phones["200000000000002"] = {pni}
             owner = world.a.users["owner"]
-            put = client.put(f"/v1/tenants/{world.a.id}/whatsapp/account", json={"waba_id": "200000000000001", "phone_number_id": pni, "display_phone": "+00 90000 00001", "coexistence": False, "token_ref": "shop_a"}, headers=bearer(owner))
+            put = client.put(f"/v1/tenants/{world.a.id}/whatsapp/account", json={"waba_id": "200000000000001", "phone_number_id": pni, "display_phone": "+00 90000 00001", "coexistence": False, "token_ref": ws_ref(world.a.id)}, headers=bearer(owner))
             assert put.status_code == 200, put.text
             assert client.post(f"/v1/tenants/{world.a.id}/whatsapp/account/activate", headers=bearer(owner)).json()["status"] == "active"
             assert client.put(f"/v1/tenants/{world.a.id}/outbox/settings", json={"auto_send_enabled": True, "per_customer_daily_limit": 10}, headers=bearer(owner)).status_code == 200
@@ -286,7 +291,7 @@ def test_the_inbox_and_the_account_are_for_the_right_roles(wa: TestClient, stack
     got = wa.get(url(a, "/whatsapp/account"), headers=bearer(a.users["owner"])).json()
     assert got["status"] == "active" and got["token_available"] is True and "fake-token" not in json.dumps(got)
     # business B cannot take A's number, and sees none of A's conversations
-    taken = wa.put(url(b, "/whatsapp/account"), json={"waba_id": "200000000000002", "phone_number_id": pni, "coexistence": False, "token_ref": "shop_a"}, headers=bearer(b.users["owner"]))
+    taken = wa.put(url(b, "/whatsapp/account"), json={"waba_id": "200000000000002", "phone_number_id": pni, "coexistence": False, "token_ref": ws_ref(b.id)}, headers=bearer(b.users["owner"]))
     assert taken.status_code == 409, taken.text
     assert wa.get(url(b, "/conversations"), headers=bearer(b.users["owner"])).json()["conversations"] == []
 
