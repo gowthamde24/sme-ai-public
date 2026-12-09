@@ -2,6 +2,7 @@
 begin;
 select no_plan();
 select tests.seed_two_tenants();
+update pricing.plans set monthly_paise = 49900, yearly_paise = 499000 where id = 'payg';   -- this file tests the fee path: pay per use (migration 997903) sets the fee to 0, the tests put it back inside their own transaction
 
 insert into auth.users (id, instance_id, aud, role, email, email_confirmed_at, raw_user_meta_data, created_at, updated_at)
 select tests.uid(n), '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', n || '@staff.test', now(), jsonb_build_object('display_name', n), now(), now()

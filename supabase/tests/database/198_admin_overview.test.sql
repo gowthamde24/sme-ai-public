@@ -105,7 +105,7 @@ select is(pg_temp.ov('s_owner') #>> '{businesses,0,name}', 'Tenant A', 'G1: the 
 select is(pg_temp.ov('s_owner') #>> '{businesses,0,plan_name}', 'Pro', 'G2: its plan');
 select is(pg_temp.ov('s_owner') #>> '{businesses,0,town}', 'Dharmavaram', 'G3: its town');
 select is(pg_temp.ov('s_owner') #>> '{businesses,0,status}', 'not_live', 'G4: its status');
-select is(pg_temp.ov('s_owner') #>> '{businesses,1,plan_name}', 'No plan', 'G5: a business without a plan');
+select is(pg_temp.ov('s_owner') #>> '{businesses,1,plan_name}', 'Pay per use', 'G5: a business without a subscription is on pay per use');
 select is(pg_temp.ov('s_owner') #>> '{badges,businesses}', '2', 'G6: the sidebar count of businesses');
 select is(pg_temp.ov('s_owner') #>> '{badges,compliance_open}', '0', 'G7: and of open compliance items');
 select is(pg_temp.st('s_support', 'aal2', 'sess-s_support-0001', 'select (public.admin_businesses_list(null, 5, null, null, ''last_activity'') -> ''items'' -> 0 ->> ''name'')'), 'Tenant A', 'G8: the list can be sorted by last activity');
