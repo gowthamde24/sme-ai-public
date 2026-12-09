@@ -149,3 +149,22 @@ def test_an_answer_that_never_ends_is_given_up(monkeypatch: pytest.MonkeyPatch) 
         began = time.monotonic()
         answer = http.request("GET", "https://acme.freshsales.io/x")
         assert answer.error == "timeout" and not answer.ok and time.monotonic() - began < 1.2
+
+
+def test_a_cell_sent_through_the_sheet_script_is_always_plain_text() -> None:
+    from app.crm_push.adapters.sheets import COLUMNS, GoogleSheets
+    from app.crm_push.fields import record_from
+    from app.crm_push.transport import Answer
+
+    sent: list[dict[str, Any]] = []
+
+    class Http:
+        def request(self, method: str, url: str, **kw: Any) -> Answer:
+            sent.append(kw.get("json_body") or {})
+            return Answer(status=200, body={"ok": True})
+
+    rec = record_from("call.completed", "evt_1", {"lead": {"name": "=1+2", "phone": "+919848012345", "email": "@x"}, "source": "-5", "call": {"summary": "+SUM(A1)"}})
+    assert GoogleSheets().push(Http(), {"script_url": "https://script.google.com/macros/s/aaaaaaaaaaaaaaaaaaaaaaaa/exec", "word": "w"}, {}, dict(COLUMNS), rec).ok
+    values = sent[0]["values"]
+    assert values["Name"] == "'=1+2" and values["Phone"] == "'+919848012345" and values["Stack19 ref"] == "evt_1"
+    assert values and all(v[:1] not in "=+-@\t\r" for v in values.values())

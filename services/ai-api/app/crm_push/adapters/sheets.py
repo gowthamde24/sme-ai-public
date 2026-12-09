@@ -52,6 +52,11 @@ function out(o) { return ContentService.createTextOutput(JSON.stringify(o)).setM
 COLUMNS = {"name": "Name", "phone": "Phone", "email": "Email", "source": "Source", "outcome": "Result", "summary": "Summary", "captured": "Details", "duration": "Duration (seconds)", "call_id": "Call", "event": "Event", "ref": "Stack19 ref"}
 
 
+def _as_text(value: str) -> str:
+    """The shop's script adds the row with appendRow, which reads a cell as the sheet would: a leading apostrophe keeps such a value the text it is (the sheet does not show it)."""
+    return "'" + value if value[:1] in ("=", "+", "-", "@", "\t", "\r") else value
+
+
 class GoogleSheets(Adapter):
     spec = Spec(
         key="google_sheets", label="Google Sheets", kind="key",
@@ -132,4 +137,4 @@ class GoogleSheets(Adapter):
             if self.writer is None:
                 return Outcome(False, "no_secret")   # the key is not there (yet): tried again, the row is not lost
             return self.writer.append(http, creds["sheet_link"].strip(), values, mapping.get("ref", ""), rec.event_id)
-        return self._send(http, creds, {"values": values, "ref": rec.event_id, "refColumn": mapping.get("ref", ""), "event": rec.event})
+        return self._send(http, creds, {"values": {col: _as_text(v) for col, v in values.items()}, "ref": rec.event_id, "refColumn": mapping.get("ref", ""), "event": rec.event})
