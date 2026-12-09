@@ -3,7 +3,7 @@
 import { useRouter } from "next/navigation";
 import * as React from "react";
 
-import { formatRupeesShort } from "@/lib/money";
+import { creditsText } from "@/lib/money";
 
 import { Choose, Sentence } from "../../jobs/rules/parts";
 import { makeT, type Words } from "../../words";
@@ -21,7 +21,7 @@ export function LimitLine({ words, sentence, feature, valuePaise, choices, setLi
   const [note, setNote] = React.useState<{ ok: boolean; text: string } | null>(null);
   const [busy, start] = React.useTransition();
   const options = ["none", ...choices.map(String)];
-  const text = (v: string) => (v === "none" ? t("bill.limit.none") : formatRupeesShort(Number(v)));
+  const text = (v: string) => (v === "none" ? t("bill.limit.none") : t("bill.balance.credits", { n: creditsText(Number(v)) }));
   const change = (next: string) => {
     const before = value;
     setValue(next);
