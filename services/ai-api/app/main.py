@@ -3,7 +3,7 @@ import hashlib
 import logging
 import secrets
 import uuid
-from collections.abc import AsyncIterator
+from collections.abc import AsyncIterator, Callable
 from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import Any
@@ -1607,6 +1607,22 @@ def _tasks_service(
     return TasksService(repository, dialer, named_dialer=named, record_keys=record_keys)
 
 
+def _signed_in(app: FastAPI) -> Callable[[str], bool]:
+    """Is this a valid sign-in token? Asked by the size limit before a large body is read."""
+
+    def check(token: str) -> bool:
+        runtime = getattr(app.state, "runtime", None)
+        if runtime is None or runtime.verifier is None:
+            return False
+        try:
+            runtime.verifier.verify(token)
+        except Exception:  # noqa: BLE001
+            return False
+        return True
+
+    return check
+
+
 def create_app(settings: Settings | None = None, *, runtime: Runtime | None = None) -> FastAPI:
     settings = settings or get_settings()
     runtime = runtime if runtime is not None else build_runtime(settings)
@@ -1828,7 +1844,11 @@ def create_app(settings: Settings | None = None, *, runtime: Runtime | None = No
             settings.origin_lock_secret.get_secret_value() if settings.origin_lock_secret else None
         ),
     )
-    app.add_middleware(SecurityHeadersMiddleware, production=not settings.is_development)
+    app.add_middleware(
+        SecurityHeadersMiddleware,
+        production=not settings.is_development,
+        signed_in=_signed_in(app),
+    )
     app.add_middleware(
         ObserveMiddleware,
         metrics=metrics,

@@ -113,7 +113,8 @@ def test_only_the_owner_with_a_second_factor_makes_or_deletes_and_an_admin_may_l
     assert client.post(B, json=body(), headers=auth("a_owner", aal="aal1")).status_code == 403
     assert client.post(f"{B}/delete", headers=auth("a_owner", aal="aal1")).status_code == 403
     assert client.post(B, json=body(), headers=auth("b_owner")).status_code == 404
-    assert client.post(B, json=body()).status_code == 401
+    assert client.post(B, json=body()).status_code == 413, "a recording from nobody is not even read"
+    assert client.post(B, json={}).status_code == 401
     assert storage.files == {} and cloner.voices == {} and repo.row is None, "a refused caller touches nothing"
     assert client.get(B, headers=auth("a_admin")).status_code == 200
     assert client.get(B, headers=auth("a_sales")).status_code == 403

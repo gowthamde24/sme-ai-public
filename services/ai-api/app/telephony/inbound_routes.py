@@ -185,7 +185,7 @@ async def stream_url(request: Request) -> Response:
     service = _service(request.app)
     params = await _params(request)
     # what Exotel sends, NAMES only (never a value: a caller's number is in there): to learn the request's shape on the first real calls
-    log.info("exotel_stream_url request method=%s headers=%s params=%s", request.method, ",".join(sorted(k.lower() for k in request.headers.keys())), ",".join(sorted(params)) or "-")
+    log.info("exotel_stream_url request method=%s headers=%s params=%s", request.method, one_line(",".join(sorted(k.lower() for k in request.headers.keys())), 400), one_line(",".join(sorted(params)), 400) or "-")
     flow_ms = inbound.exotel_flow_ms(params.get("Created"), params.get("CurrentTime"))
     log.info("exotel_flow_timing flow_ms=%s", "unknown" if flow_ms is None else flow_ms)   # Exotel's own time from the call's start to asking us (its connect and its flow)
     if service is None or service.gate_settings.mode == "off" or not service.secret:   # (no Exotel secret: this deployment answers Plivo only)
