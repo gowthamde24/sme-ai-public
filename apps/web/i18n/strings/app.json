@@ -94711,6 +94711,39 @@
    "kn": "draft"
   }
  },
+ "calls6.panel.answers": {
+  "en": "What the customer answered",
+  "te": "కస్టమర్ ఇచ్చిన సమాధానాలు",
+  "hi": "ग्राहक के जवाब",
+  "kn": "ಗ್ರಾಹಕರ ಉತ್ತರಗಳು",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "calls6.answer.yes": {
+  "en": "Yes",
+  "te": "అవును",
+  "hi": "हाँ",
+  "kn": "ಹೌದು",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "calls6.answer.no": {
+  "en": "No",
+  "te": "కాదు",
+  "hi": "नहीं",
+  "kn": "ಇಲ್ಲ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
  "calls6.st.live": {
   "en": "Live",
   "te": "లైవ్",
