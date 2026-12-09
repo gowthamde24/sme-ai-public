@@ -68,7 +68,7 @@ async function readCalls(token: string, tenantId: string): Promise<{ times: stri
 }
 
 /** What the dark band (or the day-one checklist) needs besides Today's own data: the words, the language, the business, the checklist or the chip, the demo button and the calls that are live now. */
-export type V6Band = Pick<V6In, "words" | "language" | "businessLang" | "shop" | "mockLive" | "demoCall" | "dayOne" | "chip" | "started" | "liveCalls">;
+export type V6Band = Pick<V6In, "words" | "language" | "businessLang" | "shop" | "mockLive" | "demoCall" | "dayOne" | "chip" | "started" | "morning" | "liveCalls">;
 /** What the sections under the band need: the approved job, this week's results and today's calls (for "Your day"). */
 export type V6Lower = Pick<V6In, "working" | "results" | "dayCalls" | "dayTransferred">;
 
