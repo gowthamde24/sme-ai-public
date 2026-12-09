@@ -22,7 +22,9 @@ export function JobsToday({ jobs, words, base, actions, sheet = null, messagesTo
   if (jobs.length === 0) return null;
   // the count is the number of jobs that really run now (not the number of job types): the others (waiting for the owner, paused) are listed under their own grey line
   const running = jobs.filter((j) => jobState(j) === "running");
-  const others = jobs.filter((j) => jobState(j) !== "running");
+  // a job that waits for the owner or failed stays in view (it needs a person); only a job that is OFF (switched off or paused with nothing missing) is folded under "Ready to switch on"
+  const needs = jobs.filter((j) => jobState(j) === "needs");
+  const off = jobs.filter((j) => jobState(j) === "off");
   return (
     <section data-part="jobs-today" aria-labelledby="jobs-today-heading" className="flex min-w-0 flex-col gap-3">
       <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
@@ -57,21 +59,49 @@ export function JobsToday({ jobs, words, base, actions, sheet = null, messagesTo
           {running.map((j) => (
             <JobLine key={j.id} job={j} words={words} base={base} actions={actions} />
           ))}
-          {others.length > 0 ? (
+          {needs.length > 0 ? (
             <p data-part="jobs-others" className="m-0 pt-1 text-[15px] text-muted">
               {t("jobs.today.others")}
             </p>
           ) : null}
-          {others.map((j) => (
+          {needs.map((j) => (
             <JobLine key={j.id} job={j} words={words} base={base} actions={actions} />
           ))}
+          {off.length > 0 ? (
+            <details data-part="jobs-ready" className="group">
+              <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 text-[15px] font-semibold text-muted [&::-webkit-details-marker]:hidden">
+                {t("jobs.today.ready", { n: off.length })}
+              </summary>
+              <div className="mt-2 grid grid-cols-1 gap-3">
+                {off.map((j) => (
+                  <JobLine key={j.id} job={j} words={words} base={base} actions={actions} />
+                ))}
+              </div>
+            </details>
+          ) : null}
         </div>
       ) : (
-        <div className="flex flex-col divide-y divide-line overflow-hidden rounded-xl border border-line bg-surface">
-          {jobs.map((j) => (
-            <JobRow key={j.id} job={j} words={words} base={base} actions={actions} />
-          ))}
-        </div>
+        <>
+          {running.length + needs.length > 0 ? (
+            <div className="flex flex-col divide-y divide-line overflow-hidden rounded-xl border border-line bg-surface">
+              {jobs.filter((j) => jobState(j) !== "off").map((j) => (
+                <JobRow key={j.id} job={j} words={words} base={base} actions={actions} />
+              ))}
+            </div>
+          ) : null}
+          {off.length > 0 ? (
+            <details data-part="jobs-ready" className="group">
+              <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 text-[15px] font-semibold text-muted [&::-webkit-details-marker]:hidden">
+                {t("jobs.today.ready", { n: off.length })}
+              </summary>
+              <div className="mt-2 flex flex-col divide-y divide-line overflow-hidden rounded-xl border border-line bg-surface">
+                {off.map((j) => (
+                  <JobRow key={j.id} job={j} words={words} base={base} actions={actions} />
+                ))}
+              </div>
+            </details>
+          ) : null}
+        </>
       )}
     </section>
   );

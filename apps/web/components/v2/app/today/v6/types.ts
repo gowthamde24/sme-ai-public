@@ -36,6 +36,8 @@ export type V6In = {
   chip: ReactNode;
   /** the "Get started" card under the band (steps left, not hidden), or null */
   started?: ReactNode;
+  /** the morning part (C1's today-morning.md: the blockers, the numbers with yesterday's, what is coming up today, the credits), or null where the API has no morning page */
+  morning?: ReactNode;
   /** JOBS: the "Running now" section (jobs as compact rows), drawn under Needs you; null = JOBS is off. */
   jobs?: ReactNode;
   /** TODAY_OPEN: the open look of Today (bare category icons, one orange action per row, no boxes for empty notes) */
