@@ -17,6 +17,7 @@ from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from typing import Any
 
+from app.assistant_work import card_words as cw
 from app.tasks import compose
 from app.tasks.models import TaskOut
 
@@ -124,7 +125,7 @@ def carry_out(runtime: Any, ctx: Any, task: TaskOut, language: str, approve: Any
     people = runtime.tasks.contacts(token, tenant, task.id, None, 5, None).contacts
     contact = people[0] if people else None
     if contact is None:
-        return Acted(_line(HELD, language, name=name, why="nobody to send to"), "held", _card(None, name, text, "failed"))
+        return Acted(_line(HELD, language, name=name, why=cw.say("nobody", language)), "held", _card(None, name, text, "failed"))
     adapter = getattr(runtime, "outbox_adapter", None)
     reach = getattr(adapter, "may_reach_last4", None)
     fenced = reach is not None and bool(contact.phone_last4) and not reach(contact.phone_last4)   # the test fence: nothing would leave
@@ -141,7 +142,7 @@ def carry_out(runtime: Any, ctx: Any, task: TaskOut, language: str, approve: Any
         return Acted(sentence, "queued", _card(message_id, name, text, "queued", undo_until=until), message_id)
     if status in ("failed", "rejected"):
         return Acted(_line(NOT_SENT, language, name=name), "not_sent", _card(message_id, name, text, "manual", manual_reason="test_recipient_only"), message_id)
-    return Acted(_line(HELD, language, name=name, why=status or "not accepted"), "held", _card(message_id, name, text, "failed"), message_id)
+    return Acted(_line(HELD, language, name=name, why=cw.say("not_accepted", language)), "held", _card(message_id, name, text, "failed"), message_id)
 
 
 def _settle(runtime: Any, token: str, tenant: uuid.UUID, message_id: uuid.UUID, hold: int = UNDO_SECONDS) -> tuple[str, datetime | None]:
