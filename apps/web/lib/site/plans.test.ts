@@ -22,7 +22,7 @@ describe("the three paid plans of the public site (owner's final numbers, 19 Nov
   });
   it("formats rupees with the Indian grouping", () => {
     expect(rupees(1999)).toBe("₹1,999");
-    expect(planVars()).toMatchObject({ minute: "5", number: "499", start: "50", pro: "1,999", payg_pro: "400", pro_biz: "1,300", pro: "1,999" });
+    expect(planVars()).toMatchObject({ minute: "5", number: "499", start: "50", pro: "1,999", payg_pro: "400", pro_biz: "1,300" });
   });
   it("the amounts written inside the pricing description are the plans' own, in every language", () => {
     for (const lang of LANDING_LANGS) {
