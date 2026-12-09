@@ -16,7 +16,7 @@ export type PublicPlan = {
   readonly id: PublicPlanId;
   readonly name: string;
   readonly monthly: number;
-  /** Call minutes included each month; null = none included (Pay as you go pays for each minute). */
+  /** Call minutes included each month; null = none included (Pay per use pays for each minute); monthly 0 = no monthly fee. */
   readonly minutes: number | null;
   /** Find customers (Lead Finder) searches: `included` free each month, then `then` rupees for each further one. */
   readonly find: { readonly included: number; readonly then: number };
@@ -24,14 +24,14 @@ export type PublicPlan = {
   readonly recommended: boolean;
 };
 export const PUBLIC_PLANS: readonly PublicPlan[] = [
-  { id: "payg", name: "Pay as you go", monthly: 499, minutes: null, find: { included: 2, then: 49 }, setup: "self", recommended: false },
+  { id: "payg", name: "Pay per use", monthly: 0, minutes: null, find: { included: 2, then: 49 }, setup: "self", recommended: false },
   { id: "pro", name: "Pro", monthly: 1999, minutes: 500, find: { included: 10, then: 39 }, setup: "self", recommended: true },
   { id: "business", name: "Business", monthly: 5999, minutes: 1500, find: { included: 100, then: 29 }, setup: "priority", recommended: false },
 ];
 /** The facts every paid plan shares (rupees, minutes, percent). */
 export const PLAN_FACTS = { gstPercent: 18, extraMinute: 5, extraNumber: 499, extraLine: 149, freeStart: 50, trialEmail: 30, trialPhone: 100, billingSeconds: 30, numberHoldDays: 30 } as const;
 
-/** The monthly call minutes at which a dearer plan costs the same as the cheaper one on calls alone (extra minutes at the extra-minute price): Pay as you go -> Pro and Pro -> Business. Above it the dearer plan is cheaper. */
+/** The monthly call minutes at which a dearer plan costs the same as the cheaper one on calls alone (extra minutes at the extra-minute price): Pay per use -> Pro and Pro -> Business. Above it the dearer plan is cheaper. */
 export function planCrossovers(): { paygPro: number; proBusiness: number } {
   const [payg, pro, biz] = PUBLIC_PLANS;
   return {
@@ -41,6 +41,8 @@ export function planCrossovers(): { paygPro: number; proBusiness: number } {
 }
 
 const inr = (n: number): string => new Intl.NumberFormat("en-IN").format(n);
+/** A plan with no monthly fee (Pay per use, 9 Dec 2026): its price is the words "No monthly fee", never "₹0". */
+export const hasNoFee = (p: { monthly: number }): boolean => p.monthly === 0;
 export const rupees = (n: number): string => `₹${inr(n)}`;
 /** The variables the plan sentences (pp.*, price.faq.*) take, as text. */
 export function planVars(): Record<string, string> {

@@ -36,7 +36,7 @@ describe("pricing (the approved mock)", () => {
     expect(t).toContain("Early access is free, with monthly limits we tell you when we set you up.");
     expect(t).toContain("Paid plans are not open yet.");
     expect(t).not.toMatch(/₹100|₹30\b|free to start|no card|never run out|just pay for the calls/i);
-    for (const s of ["Pay as you go", "₹499", "Pro", "₹1,999", "Business", "₹5,999", "500 call minutes", "1,500 call minutes", "Priority setup"]) expect(t, s).toContain(s);
+    for (const s of ["Pay per use", "No monthly fee", "Pro", "₹1,999", "Business", "₹5,999", "500 call minutes", "1,500 call minutes", "Priority setup"]) expect(t, s).toContain(s);
     expect(h.match(/data-chosen/g)).toHaveLength(1);
     expect(h).toMatch(/data-plan="pro"[^>]*class="[^"]*border-ink/);
   });

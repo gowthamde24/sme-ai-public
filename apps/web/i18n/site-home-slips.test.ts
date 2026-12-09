@@ -13,11 +13,11 @@ describe("the public site words that slipped on 9 Dec 2026", () => {
     expect(S["v9.hero.1"].hi).not.toMatch(/[ఀ-౿]/);
     expect(S["v9.hero.1"].kn).not.toMatch(/[ఀ-౿]/);
   });
-  it("Telugu names the plans Pay as you go and Business in Telugu letters, like Hindi and Kannada do (not English words)", () => {
+  it("Telugu names the plans Pay per use and Business in Telugu letters, like Hindi and Kannada do (not English words)", () => {
     for (const key of ["v9.finder.17", "v9.finder.21", "v9.pricing.4", "h2.plans.ld", "meta.pricing.description", "pp.hint"]) {
-      expect(S[key].te, key).not.toMatch(/Pay as you go|Business/);
+      expect(S[key].te, key).not.toMatch(/Pay per use|Business/);
     }
-    expect(S["v9.finder.17"].te).toBe("పే యాజ్ యు గో");
+    expect(S["v9.finder.17"].te).toBe("పే పర్ యూజ్");
     expect(S["v9.finder.21"].te).toBe("బిజినెస్");
   });
 });

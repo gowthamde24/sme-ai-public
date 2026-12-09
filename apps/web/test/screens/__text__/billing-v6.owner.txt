@@ -13,7 +13,7 @@ Your plan, your balance in rupees, money you add and your invoices.
 342 of 500 minutes left this month Renews on December 13, 2026
 {label="Plans"}
 ## Plans
-- Pay as you go ₹499 a month
+- Pay per use No monthly fee
 - After that: ₹5 a minute
 - Phone numbers included: 1
 - Includes Lead Finder

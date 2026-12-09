@@ -214,7 +214,7 @@ describe("the plan picker", () => {
   it("compares the six plans from the data, every price 'Price coming soon'", () => {
     pick();
     const names = screen.getAllByRole("heading", { level: 3 }).map((h) => h.textContent);
-    expect(names).toEqual(["Starter", "Growth", "Business", "Pay as you go", "Pro", "Business"]);
+    expect(names).toEqual(["Starter", "Growth", "Business", "Pay per use", "Pro", "Business"]);
     expect(screen.getAllByText("Price coming soon")).toHaveLength(6);
     const growth = within(document.querySelector('[data-plan="growth"]') as HTMLElement);
     expect(growth.getByText("100")).toBeInTheDocument();

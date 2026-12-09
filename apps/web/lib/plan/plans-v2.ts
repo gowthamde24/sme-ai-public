@@ -8,7 +8,7 @@ import type { PlanKey } from "./names";
 export type PlanTerms = {
   /** The monthly fee. */
   monthlyPaise: number;
-  /** Call minutes inside the monthly fee (0 on Pay as you go: every minute is paid from the wallet). */
+  /** Call minutes inside the monthly fee (0 on Pay per use: no monthly fee, every minute is paid from the wallet). */
   includedMinutes: number;
   /** Find-customers searches free each month, then `searchPaise` each. */
   freeSearches: number;
@@ -18,7 +18,7 @@ export type PlanTerms = {
 };
 
 export const PLAN_TERMS: Readonly<Record<PlanKey, PlanTerms>> = {
-  payg: { monthlyPaise: 499_00, includedMinutes: 0, freeSearches: 2, searchPaise: 49_00, priorityOnboarding: false, popular: false },
+  payg: { monthlyPaise: 0, includedMinutes: 0, freeSearches: 2, searchPaise: 49_00, priorityOnboarding: false, popular: false },
   pro: { monthlyPaise: 1_999_00, includedMinutes: 500, freeSearches: 10, searchPaise: 39_00, priorityOnboarding: false, popular: true },
   business: { monthlyPaise: 5_999_00, includedMinutes: 1500, freeSearches: 100, searchPaise: 29_00, priorityOnboarding: true, popular: false },
 };
