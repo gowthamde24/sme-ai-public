@@ -98,6 +98,7 @@ GOAL: dict[Language, dict[str, str]] = {
 # the plan's closed notes (codes), said in the conversation's language on the card; a language not listed keeps the English sentence
 NOTE: dict[Language, dict[str, str]] = {
     "te": {
+        "consent_to_confirm": "ఈ వ్యక్తి consent రికార్డ్‌లో లేదు. మీరు yes అంటే, ఇలా సంప్రదించడానికి వాళ్ళు ఒప్పుకున్నారని రికార్డ్ అవుతుంది.",   # DRAFT, not read by a native speaker
         "promotional_calls_off": "ప్రమోషన్ కాల్స్ ఆఫ్, WhatsApp మెసేజ్ మాత్రమే.",
         "unmatched_numbers": "మీరిచ్చిన కొన్ని నంబర్లు మీ contacts లో లేవు, వాళ్ళకి చేయను.",
         "capped_at_500": "ఒక టాస్క్ లో 500 మంది వరకే, మొదటి 500 మందే ఉన్నారు.",
@@ -106,6 +107,7 @@ NOTE: dict[Language, dict[str, str]] = {
         "big_batch": "చాలా మంది కాబట్టి ఇంకోసారి అడుగుతాను.",
     },
     "hi": {
+        "consent_to_confirm": "इस व्यक्ति की consent दर्ज नहीं है। आपकी हाँ से दर्ज होगा कि वे इस तरह संपर्क के लिए राज़ी हैं।",   # DRAFT, not read by a native speaker
         "promotional_calls_off": "प्रमोशन कॉल बंद हैं, सिर्फ़ WhatsApp।",
         "unmatched_numbers": "आपके दिए कुछ नंबर आपके contacts में नहीं हैं, उन्हें नहीं करूँगा।",
         "capped_at_500": "एक task में ज़्यादा से ज़्यादा 500 लोग, पहले 500 ही हैं।",
@@ -114,6 +116,7 @@ NOTE: dict[Language, dict[str, str]] = {
         "big_batch": "लोग बहुत हैं, इसलिए एक बार और पूछूँगा।",
     },
     "kn": {
+        "consent_to_confirm": "ಈ ವ್ಯಕ್ತಿಯ consent ದಾಖಲೆಯಲ್ಲಿಲ್ಲ. ನೀವು yes ಅಂದರೆ, ಈ ರೀತಿ ಸಂಪರ್ಕಕ್ಕೆ ಅವರು ಒಪ್ಪಿದ್ದಾರೆ ಎಂದು ದಾಖಲಾಗುತ್ತದೆ.",   # DRAFT, not read by a native speaker
         "promotional_calls_off": "ಪ್ರಮೋಷನ್ ಕಾಲ್ಸ್ ಆಫ್, WhatsApp ಮಾತ್ರ.",
         "unmatched_numbers": "ನೀವು ಕೊಟ್ಟ ಕೆಲವು ನಂಬರ್ ನಿಮ್ಮ contacts ನಲ್ಲಿ ಇಲ್ಲ, ಅವರಿಗೆ ಮಾಡಲ್ಲ.",
         "capped_at_500": "ಒಂದು ಟಾಸ್ಕ್ ಗೆ ಗರಿಷ್ಠ 500 ಜನ, ಮೊದಲ 500 ಮಾತ್ರ ಇದ್ದಾರೆ.",

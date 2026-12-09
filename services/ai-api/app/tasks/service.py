@@ -40,6 +40,7 @@ if TYPE_CHECKING:   # the runtime holds this service: the import is for types on
     from app.tasks.planner import Planned
 
 NOTES_TEXT = {
+    "consent_to_confirm": "No consent is on record for this person. Your yes records that they agreed to be contacted this way.",
     "promotional_calls_off": "Promotional calls are off: WhatsApp only.",
     "unmatched_numbers": "Some numbers you gave are not among your contacts and will not be contacted.",
     "capped_at_500": "A task has at most 500 people; the first 500 are in.",
@@ -59,7 +60,8 @@ PLAN_KEYS = ("channel", "goal", "window", "follow_up")
 
 class TasksService:
     def __init__(self, repository: TasksRepository, dialer: Dialer | None = None, knowledge: KnowledgeBase | None = None, named_dialer: Dialer | None = None,
-                 record_keys: Callable[[str, uuid.UUID, str], object] | None = None) -> None:
+                 record_keys: Callable[[str, uuid.UUID, str], object] | None = None, confirm_new_consent: bool = False) -> None:
+        self._confirm_new_consent = confirm_new_consent   # NAMED_CONSENT_NEEDS_CARD (off: naming a person is their consent, as before)
         self._record_keys = record_keys   # the new person's do-not-contact keys (a listed number marks the person at once); the call itself asks the list again in any case
         self._repo = repository
         self._dialer: Dialer = dialer or FakeDialer()
@@ -112,7 +114,7 @@ class TasksService:
         school = self._school(runtime, token, tenant_id)
         from app.tasks.planner import Planner
 
-        planned = Planner(runtime, self._knowledge).plan(
+        planned = Planner(runtime, self._knowledge, confirm_new_consent=self._confirm_new_consent).plan(
             token=token, tenant_id=tenant_id, tenant_name=tenant_name, instruction=body.instruction, language=body.language, provided=body.contacts, answer=None, question=None, school=school, refusal=refusal, save_person=self._saver(token, tenant_id), history=history, myself=self._myself(token, tenant_id), said=said, can_ring=self.can_ring,
         )
         return self._save(token, tenant_id, task_id, body.instruction, body.language, planned, answer=None)
@@ -124,7 +126,7 @@ class TasksService:
         school = self._school(runtime, token, tenant_id)
         from app.tasks.planner import Planner
 
-        planned = Planner(runtime, self._knowledge).plan(
+        planned = Planner(runtime, self._knowledge, confirm_new_consent=self._confirm_new_consent).plan(
             token=token, tenant_id=tenant_id, tenant_name=tenant_name, instruction=current["instruction"], language=current["language"], provided=None, answer=body.answer,
             question=current.get("question"), school=school, refusal=refusal, save_person=self._saver(token, tenant_id), history=history, myself=self._myself(token, tenant_id), can_ring=self.can_ring,
         )
