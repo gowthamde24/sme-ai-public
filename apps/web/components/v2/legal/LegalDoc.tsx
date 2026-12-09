@@ -80,8 +80,7 @@ type SummaryKey = "legal.sum.privacy.1" | "legal.sum.privacy.2" | "legal.sum.pri
 
 /**
  * A legal page: the title, the version and the day it was last updated, the "Draft, pending legal review" banner (only while LEGAL_IS_DRAFT), a short plain-language summary in the visitor's language and the full text.
- * The full text is in the visitor's language where one exists (the Privacy Policy and the data-deletion page; a machine-written draft, said so in a note, the English text counts) and in English otherwise (the Terms; then the
- * summary note says the English text is the one that counts). Every block of text carries the `lang` of the text it holds.
+ * The full text is in the visitor's language (a translation says so first: the English text counts), English where there is none (Tamil). Every block of text carries the `lang` of the text it holds.
  */
 export function LegalDoc({ id, summaryKeys, lang: asked, extras }: { id: DocId; summaryKeys?: readonly SummaryKey[]; lang: SiteLang; /** Something drawn from live data, inserted after the FIRST block of a section by its id (the Privacy notice's list of processors comes from the API). */ extras?: Readonly<Record<string, ReactNode>> }) {
   const tamil = asked === "ta"; // no Tamil legal words are shipped: English everywhere, plus one Tamil line

@@ -7,18 +7,18 @@ import { ADDRESSES, LEGAL_TOKENS } from "@/lib/site/business";
 import { fillLegal, languagesOf, legalDocument, type DocId } from "./documents";
 import { PLACEHOLDER, type Block, type LegalText } from "./types";
 
-const IDS: DocId[] = ["privacy", "terms", "data-deletion"];
+const IDS: DocId[] = ["privacy", "terms", "data-deletion", "aup"];
 const strings = (doc: LegalText): string[] => [doc.title, ...doc.intro, ...doc.sections.flatMap((s) => [s.title, ...s.blocks.flatMap((b: Block) => ("p" in b ? [b.p] : "ul" in b ? [...b.ul] : [...b.table.head, ...b.table.rows.flat()]))])];
 const tokens = (s: string) => [...s.matchAll(/\{([a-z_]+)\}/g)].map((m) => m[1]).sort();
 const shape = (doc: LegalText) => doc.sections.map((s) => ({ id: s.id, blocks: s.blocks.map((b) => ("p" in b ? "p" : "ul" in b ? `ul${b.ul.length}` : `table${b.table.head.length}x${b.table.rows.length}`)) }));
 
 describe("the legal documents in four languages (job DB)", () => {
-  it("the data-deletion page exists in all four languages; the Privacy notice and the Terms are English only (owner, 18 Nov)", () => {
-    expect(languagesOf("privacy")).toEqual(["en"]); // English only until the owner approves a translation (18 Nov)
-    expect(languagesOf("data-deletion")).toEqual(LANGS);
-    expect(languagesOf("terms")).toEqual(["en"]);
-    expect(legalDocument("terms", "te").lang).toBe("en"); // falls back, and says which language it really is in
-    expect(legalDocument("privacy", "te").lang).toBe("en"); // English only until the owner approves a translation (18 Nov)
+  it("every document exists in all four languages (owner, 9 Dec 2026); a Tamil visitor still gets English and the page says which language it is", () => {
+    for (const id of IDS) {
+      expect(languagesOf(id), id).toEqual(LANGS);
+      expect(legalDocument(id, "te").lang, id).toBe("te");
+      expect(legalDocument(id, "ta").lang, id).toBe("en");
+    }
   });
   it.each(IDS)("%s: every language has the same sections, blocks, list lengths and table sizes as English, and the same {tokens} in each string", (id) => {
     const en = legalDocument(id, "en").doc;
@@ -40,10 +40,21 @@ describe("the legal documents in four languages (job DB)", () => {
       }
     }
   });
-  it.each(["te", "hi", "kn"] as const)("%s: the data-deletion text is written in that language's script", (lang) => {
-    const script = { te: /[ఀ-౿]/, hi: /[ऀ-ॿ]/, kn: /[ಀ-೿]/ }[lang];
-    const all = strings(legalDocument("data-deletion", lang).doc).join("\n");
-    expect((all.match(new RegExp(script.source, "g")) ?? []).length, `data-deletion:${lang}`).toBeGreaterThan(all.length / 4);
+  it.each(["te", "hi", "kn"] as const)("%s: every document is written in that language's script, section by section", (lang) => {
+    const script = { te: /[\u0C00-\u0C7F]/, hi: /[\u0900-\u097F]/, kn: /[\u0C80-\u0CFF]/ }[lang];
+    for (const id of IDS) {
+      const { doc } = legalDocument(id, lang);
+      const all = strings(doc).join("\n");
+      expect((all.match(new RegExp(script.source, "g")) ?? []).length, `${id}:${lang}`).toBeGreaterThan(all.length / 4);
+      for (const s of strings(doc)) expect(s, `${id}:${lang}: ${s.slice(0, 40)}`).toMatch(script);
+    }
+  });
+  it("a translation carries every number of its English line (days, hours, months, prices and limits are not lost or changed)", () => {
+    const numbers = (text: string) => (text.replace(/\{[a-z_]+\}/g, "").match(/\d+/g) ?? []).sort();
+    for (const id of IDS) {
+      const en = strings(legalDocument(id, "en").doc);
+      for (const lang of ["te", "hi", "kn"] as const) strings(legalDocument(id, lang).doc).forEach((s, i) => expect(numbers(s), `${id}:${lang}:${en[i].slice(0, 50)}`).toEqual(numbers(en[i])));
+    }
   });
   it.each(IDS)("%s: names no assistant: it says 'our AI assistant', in every language (job DO)", (id) => {
     for (const lang of LANGS) expect(JSON.stringify(legalDocument(id, lang).doc), `${id}:${lang}`).not.toMatch(/\{assistant\}|your assistant|Agent OWL/);

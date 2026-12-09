@@ -2,8 +2,7 @@ import type { LegalText } from "./types";
 
 /**
  * The Privacy notice, plain and short (owner decision 18 Nov 2026: no lawyer before the first pilots; a notice the owner can read in a few minutes: what we collect, why, who handles it, where it is stored, how long we keep it, how to delete it, how to stop messages).
- * Facts from C1 (~/Desktop/stack19-jobs/drafts/privacy-page-facts-for-c2.md). Where a fact is not settled (marked OPEN there) the text says "we are checking" and states nothing. DRAFT: the owner reads and approves it; the Telugu, Hindi and Kannada files carry the
- * same English text (no translation of legal text until the owner approves one). The {tokens} are the facts of lib/site/business.ts.
+ * Facts from C1 (~/Desktop/stack19-jobs/drafts/privacy-page-facts-for-c2.md). Where a fact is not settled (marked OPEN there) the text says "we are checking" and states nothing. This English text counts; its translations are privacy-text.{te,hi,kn}.ts (9 Dec 2026), and a change here must reach them. The {tokens} are the facts of lib/site/business.ts.
  */
 export const PRIVACY: LegalText = {
   title: "Privacy notice",

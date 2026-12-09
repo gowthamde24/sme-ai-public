@@ -1908,6 +1908,10 @@
 .v9:lang(en) .sec-eye { letter-spacing: 0.08em !important; }
 .v9:lang(en) .sec-h2 { letter-spacing: -0.015em !important; }
 .v9:lang(en) .hero h1 { letter-spacing: -0.01em !important; }
+/* Telugu and Kannada write signs under a letter, Hindi above and below: the headline's English line spacing let the last line's signs touch the sentence under it (9 Dec 2026) */
+.v9:lang(te) .hero h1, .v9:lang(kn) .hero h1 { line-height: 1.25; padding-bottom: 0.08em; }
+.v9:lang(hi) .hero h1 { line-height: 1.2; }
+.v9:lang(te) .sec-h2, .v9:lang(kn) .sec-h2 { line-height: 1.3; }
 .v9:lang(en) .nf-title { letter-spacing: 0.06em !important; }
 .v9:lang(en) .plan-preview-head { letter-spacing: 0.06em !important; }
 .v9:lang(en) .found-head { letter-spacing: 0.06em !important; }

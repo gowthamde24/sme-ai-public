@@ -2,8 +2,8 @@ import type { LegalText } from "./types";
 
 /**
  * The Terms of Use for FREE EARLY ACCESS, plain and about one page (owner decision 18 Nov 2026: no lawyer before the first pilots; a lawyer's short review is planned before paid plans). Written from C1's plain draft
- * (~/Desktop/stack19-jobs/drafts/free-early-access-terms-DRAFT.md). DRAFT: the owner reads and approves it. Names and e-mail addresses are {tokens} filled from lib/site/business.ts. English only: legal text is not machine-translated;
- * the page opens with a short summary in the visitor's language.
+ * (~/Desktop/stack19-jobs/drafts/free-early-access-terms-DRAFT.md). DRAFT: the owner reads and approves it. Names and e-mail addresses are {tokens} filled from lib/site/business.ts. This English text counts; its translations are terms-text.{te,hi,kn}.ts (9 Dec 2026);
+ * the page opens with a short summary.
  */
 export const TERMS: LegalText = {
   title: "Terms of Use",

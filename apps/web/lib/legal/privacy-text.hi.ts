@@ -1,104 +1,105 @@
 import type { LegalText } from "./types";
 
 /**
- * The same English text as privacy-text.ts (owner decision 18 Nov 2026: no translation of legal text until the owner approves one). This file keeps the page's structure the same in every language; when a hi reading is approved it replaces the text below.
+ * The Privacy notice in Hindi (9 Dec 2026): a translation of privacy-text.ts, version 2026-12-02. The English text counts where they differ (the page says so). Wording approval delegated by the owner; not read by a lawyer or a native proofreader.
+ * Names of screens in the app are given as the English page names them.
  */
 export const PRIVACY_HI: LegalText = {
-  title: "Privacy notice",
+  title: "गोपनीयता नोटिस",
   intro: [
-    "This notice says in plain words what {brand} keeps about people, why, who helps us handle it, where it is stored, how long we keep it, and how you can have it deleted or stop messages.",
-    "{brand} is provided by Stack19, {business_description} (\"we\", \"us\"). Write to {privacy_email} for anything in this notice, and to {security_email} to report a security problem.",
+    "यह नोटिस सीधे शब्दों में बताता है कि {brand} लोगों के बारे में क्या रखता है, क्यों, उसे संभालने में कौन हमारी मदद करता है, वह कहाँ रखा जाता है, हम उसे कितने समय रखते हैं, और आप उसे कैसे डिलीट करवा सकते हैं या मैसेज कैसे रुकवा सकते हैं।",
+    "{brand} Stack19, {business_description} (\"हम\") देता है। इस नोटिस की किसी भी बात के लिए {privacy_email} पर लिखें, और सुरक्षा की समस्या बताने के लिए {security_email} पर।",
   ],
   sections: [
     {
       id: "collect",
-      title: "1. What we collect, and why",
+      title: "1. हम क्या इकट्ठा करते हैं, और क्यों",
       blocks: [
         {
           table: {
-            head: ["What", "Examples", "Why"],
+            head: ["क्या", "उदाहरण", "क्यों"],
             rows: [
-              ["Your account", "Your name, e-mail address, password (kept only as a one-way hash), your role in a business, language and light or dark choice.", "To let you sign in and use the service."],
-              ["Your business", "The business name, team members, type of business, opening times, quiet hours and sending settings.", "To run the service for the business."],
-              ["Your customers", "Names, phone numbers, e-mail addresses, what they asked for; whether each person agreed to be contacted, and who said STOP.", "So the business can answer and follow up people who asked to hear from it. We handle this only for the business."],
-              ["Messages and chats", "Messages drafted for or sent to customers, their status and history, who approved them; your chats with our AI assistant.", "To prepare, send and track messages; to answer you."],
-              ["Calls", "When someone calls your business number and the assistant answers, we keep the words of the call as text, with its time, length and outcome, and the last three digits of the caller's number. If the caller asks for a person, a call back or a visit, we also keep their full number, only so that your business can call them: it is removed when you mark the request done, and in any case after 14 days. If a caller asks not to be called again, we add them to the do-not-contact list, which keeps a scrambled, one-way form of their number (never the number itself) and, when your business has no contact with that number, its last four digits, so that nobody contacts them again; that entry stays until the person asks to be removed. If the business uses our AI assistant to call people who enquired, we keep the words of the call as text, with its time, length, language and outcome. We do not store the sound of calls.", "So the business can read what was said."],
-              ["Phone number documents", "Documents needed to register your business phone number are given by you to our telephony provider (VoiceLink); Stack19 does not keep them. We keep only the application status.", "To register a business phone number for you."],
-              ["Website visitors", "If you join the waitlist: your name, kind of business, city, phone number or e-mail, language, and whether you ticked the box for news. If you write to us: what you send.", "To reply and to keep the list you asked to join."],
-              ["Records of use", "A security log of who did what in a workspace and when; counts of AI use; short-lived records of sign-in attempts.", "To keep the service safe and working."],
+              ["आपका अकाउंट", "आपका नाम, ईमेल पता, पासवर्ड (सिर्फ़ एकतरफ़ा हैश के रूप में रखा जाता है), किसी बिज़नेस में आपकी भूमिका, भाषा और लाइट या डार्क पसंद।", "ताकि आप साइन इन करके सेवा इस्तेमाल कर सकें।"],
+              ["आपका बिज़नेस", "बिज़नेस का नाम, टीम के सदस्य, बिज़नेस का प्रकार, खुलने का समय, शांत घंटे और भेजने की सेटिंग।", "बिज़नेस के लिए सेवा चलाने के लिए।"],
+              ["आपके ग्राहक", "नाम, फ़ोन नंबर, ईमेल पते, उन्होंने क्या पूछा; हर व्यक्ति संपर्क के लिए राज़ी हुआ या नहीं, और किसने STOP कहा।", "ताकि बिज़नेस उन लोगों को जवाब दे और फ़ॉलो-अप करे जिन्होंने उससे सुनना चाहा। यह हम सिर्फ़ उस बिज़नेस के लिए संभालते हैं।"],
+              ["मैसेज और चैट", "ग्राहकों के लिए ड्राफ़्ट किए या भेजे गए मैसेज, उनकी स्थिति और इतिहास, किसने मंज़ूर किया; हमारे AI असिस्टेंट के साथ आपकी चैट।", "मैसेज तैयार करने, भेजने और ट्रैक करने के लिए; आपको जवाब देने के लिए।"],
+              ["कॉल", "जब कोई आपके बिज़नेस नंबर पर कॉल करता है और असिस्टेंट जवाब देता है, तब हम कॉल के शब्द टेक्स्ट के रूप में रखते हैं, उसके समय, लंबाई और नतीजे के साथ, और कॉल करने वाले के नंबर के आख़िरी तीन अंक। अगर कॉल करने वाला किसी इंसान से बात, कॉल-बैक या विज़िट माँगता है, तो हम उसका पूरा नंबर भी रखते हैं, सिर्फ़ इसलिए कि आपका बिज़नेस उसे कॉल कर सके: जब आप उस अनुरोध को पूरा मार्क करते हैं तब वह हटा दिया जाता है, और हर हाल में 14 दिन बाद। अगर कॉल करने वाला कहे कि उसे दोबारा कॉल न की जाए, तो हम उसे do-not-contact सूची में जोड़ते हैं। उसमें उसके नंबर का एक बदला हुआ, एकतरफ़ा रूप रहता है (नंबर ख़ुद कभी नहीं) और, जब आपके बिज़नेस का उस नंबर वाला कोई कॉन्टैक्ट न हो, तो उसके आख़िरी चार अंक, ताकि कोई उससे दोबारा संपर्क न करे; वह एंट्री तब तक रहती है जब तक वह व्यक्ति हटाने को न कहे। अगर बिज़नेस पूछताछ करने वालों को कॉल करने के लिए हमारा AI असिस्टेंट इस्तेमाल करता है, तो हम कॉल के शब्द टेक्स्ट के रूप में रखते हैं, उसके समय, लंबाई, भाषा और नतीजे के साथ। हम कॉल की आवाज़ नहीं रखते।", "ताकि बिज़नेस पढ़ सके कि क्या कहा गया।"],
+              ["फ़ोन नंबर के काग़ज़", "आपका बिज़नेस फ़ोन नंबर रजिस्टर करने के लिए ज़रूरी काग़ज़ आप हमारे टेलीफ़ोनी प्रोवाइडर (VoiceLink) को देते हैं; Stack19 उन्हें नहीं रखता। हम सिर्फ़ आवेदन की स्थिति रखते हैं।", "आपके लिए बिज़नेस फ़ोन नंबर रजिस्टर करने के लिए।"],
+              ["वेबसाइट पर आने वाले", "अगर आप वेटलिस्ट में जुड़ते हैं: आपका नाम, बिज़नेस का प्रकार, शहर, फ़ोन नंबर या ईमेल, भाषा, और क्या आपने ख़बरों वाले बॉक्स पर टिक किया। अगर आप हमें लिखते हैं: जो आप भेजते हैं।", "जवाब देने के लिए और वह सूची रखने के लिए जिसमें आपने जुड़ना चाहा।"],
+              ["इस्तेमाल के रिकॉर्ड", "एक सुरक्षा लॉग कि किसी वर्कस्पेस में किसने क्या और कब किया; AI इस्तेमाल की गिनती; साइन-इन की कोशिशों के थोड़े समय के रिकॉर्ड।", "सेवा को सुरक्षित और चालू रखने के लिए।"],
             ],
           },
         },
-        { p: "We do not collect your contacts or address book, your precise location, or advertising or tracking data. We use no advertising and no analytics. Our cookies only keep you signed in and remember your language and theme." },
-        { p: "When you press Connect with Facebook, Meta's sign-up window opens and Meta handles that step under its own terms; we load nothing from Meta before that." },
+        { p: "हम आपके कॉन्टैक्ट या एड्रेस बुक, आपकी सटीक लोकेशन, या विज्ञापन या ट्रैकिंग का डेटा इकट्ठा नहीं करते। हम कोई विज्ञापन और कोई एनालिटिक्स इस्तेमाल नहीं करते। हमारी कुकी सिर्फ़ आपको साइन इन रखती हैं और आपकी भाषा और थीम याद रखती हैं।" },
+        { p: "जब आप Connect with Facebook दबाते हैं, Meta की साइन-अप विंडो खुलती है और वह क़दम Meta अपनी शर्तों के तहत संभालता है; उससे पहले हम Meta से कुछ भी लोड नहीं करते।" },
       ],
     },
     {
       id: "ai",
-      title: "2. Our assistant is an AI",
+      title: "2. हमारा असिस्टेंट एक AI है",
       blocks: [
-        { p: "The assistant in {brand} is an AI. By default, every call it makes starts by saying so. It never claims to be a person, and says it is an AI when asked. The first chat message it writes to a customer says it comes from the business's AI assistant; later messages in that chat do not repeat it, and messages the business writes itself, and WhatsApp templates (the business's own approved words), do not carry it. It follows the business's own rules: it does not contact anyone who did not ask to hear from the business, and someone who says STOP is added to the do-not-contact list." },
+        { p: "{brand} का असिस्टेंट एक AI है। डिफ़ॉल्ट रूप से, उसकी हर कॉल यही बताकर शुरू होती है। वह कभी इंसान होने का दावा नहीं करता, और पूछने पर बताता है कि वह AI है। ग्राहक को लिखा उसका पहला चैट मैसेज बताता है कि वह बिज़नेस के AI असिस्टेंट से है; उसी चैट के बाद के मैसेज यह नहीं दोहराते, और बिज़नेस के ख़ुद लिखे मैसेज और WhatsApp टेम्पलेट (बिज़नेस के अपने मंज़ूर शब्द) में यह नहीं होता। वह बिज़नेस के अपने नियम मानता है: वह ऐसे किसी से संपर्क नहीं करता जिसने बिज़नेस से सुनना न चाहा हो, और जो STOP कहता है उसे do-not-contact सूची में जोड़ दिया जाता है।" },
       ],
     },
     {
       id: "share",
-      title: "3. Who helps us handle it",
+      title: "3. इसे संभालने में कौन हमारी मदद करता है",
       blocks: [
-        { p: "These companies handle personal data for us, only to run the service. We do not sell personal data. The list below is read from our service when you open this page, so it is always the list in use:" },
-        { p: "Some of them (AI and speech) may handle a request outside India while it is being answered; the list says where each one is." },
+        { p: "ये कंपनियाँ हमारे लिए निजी डेटा सिर्फ़ सेवा चलाने के लिए संभालती हैं। हम निजी डेटा नहीं बेचते। नीचे की सूची आपके यह पेज खोलने पर हमारी सेवा से पढ़ी जाती है, इसलिए वह हमेशा वही सूची है जो इस्तेमाल में है:" },
+        { p: "इनमें से कुछ (AI और स्पीच) किसी अनुरोध का जवाब देते समय उसे भारत के बाहर संभाल सकती हैं; सूची बताती है कि कौन कहाँ है।" },
       ],
     },
     {
       id: "where",
-      title: "4. Where it is stored",
+      title: "4. यह कहाँ रखा जाता है",
       blocks: [
-        { p: "Your data is stored in India: the database, sign-in and files at Supabase in Mumbai, and the app servers at Google Cloud in Mumbai. Some of the companies in section 3 (AI and speech) may handle a request outside India while it is being answered; the list says which." },
+        { p: "आपका डेटा भारत में रखा जाता है: डेटाबेस, साइन-इन और फ़ाइलें मुंबई में Supabase पर, और ऐप सर्वर मुंबई में Google Cloud पर। सेक्शन 3 की कुछ कंपनियाँ (AI और स्पीच) किसी अनुरोध का जवाब देते समय उसे भारत के बाहर संभाल सकती हैं; सूची बताती है कि कौन सी।" },
       ],
     },
     {
       id: "keep",
-      title: "5. How long we keep it",
+      title: "5. हम इसे कितने समय रखते हैं",
       blocks: [
         {
           ul: [
-            "Your business's records, chats and call text: while the business uses {brand}. When the workspace is deleted, they are deleted with it.",
-            "Invoices and credit notes we have issued: kept, because tax law requires them. Deleting your data never changes an issued invoice: it keeps the billing name, address and GSTIN printed on it.",
-            "We do not store the sound of calls, so we have no recording to keep.",
-            "A caller's number kept for a call back: until you mark the request done, at most 14 days.",
-            "The security log: {log_days} days. Waitlist sign-ups and complaints: 12 months.",
-            "Phone number documents: not stored by us (section 1). We keep only the registration number, its status and the type of document.",
-            "Business details from Google Maps in the Lead Finder: not more than a month.",
+            "आपके बिज़नेस के रिकॉर्ड, चैट और कॉल का टेक्स्ट: जब तक बिज़नेस {brand} इस्तेमाल करता है। वर्कस्पेस डिलीट होने पर ये भी उसके साथ डिलीट हो जाते हैं।",
+            "हमारे जारी किए इनवॉइस और क्रेडिट नोट: रखे जाते हैं, क्योंकि टैक्स क़ानून यह माँगता है। आपका डेटा डिलीट करने से जारी हो चुका इनवॉइस कभी नहीं बदलता: उस पर छपा बिलिंग नाम, पता और GSTIN बना रहता है।",
+            "हम कॉल की आवाज़ नहीं रखते, इसलिए हमारे पास रखने को कोई रिकॉर्डिंग नहीं है।",
+            "कॉल-बैक के लिए रखा गया कॉल करने वाले का नंबर: जब तक आप अनुरोध को पूरा मार्क न करें, ज़्यादा से ज़्यादा 14 दिन।",
+            "सुरक्षा लॉग: {log_days} दिन। वेटलिस्ट साइन-अप और शिकायतें: 12 महीने।",
+            "फ़ोन नंबर के काग़ज़: हम नहीं रखते (सेक्शन 1)। हम सिर्फ़ रजिस्ट्रेशन नंबर, उसकी स्थिति और काग़ज़ का प्रकार रखते हैं।",
+            "Lead Finder में Google Maps से आई बिज़नेस की जानकारी: एक महीने से ज़्यादा नहीं।",
           ],
         },
       ],
     },
     {
       id: "rights",
-      title: "6. Seeing, correcting and deleting data, and stopping messages",
+      title: "6. डेटा देखना, सुधारना और डिलीट करना, और मैसेज रोकना",
       blocks: [
         {
           ul: [
-            "To see, correct or delete data: a business can export and erase its own records in the app (Settings, then Privacy and data). To delete your account, see the page {domain}/data-deletion. A person whose details a business holds can ask the business, or write to us at {privacy_email}. We answer within {request_days} days.",
-            "Say STOP in a message, or ask on a call not to be called again, and we add you to the do-not-contact list. If you are still contacted after that, write to {privacy_email}. If you ask by e-mail to {privacy_email}, we act on it within {withdrawal_hours} hours. A business can also mark a person as do-not-contact in the app.",
-            "Consent is only what the person gave: the tick box on a form, or a yes the business recorded and how it was given. Nothing is assumed from a list. A person can withdraw it at any time, as in the line above.",
-            "Complaints: write to {proprietor} at {privacy_email}. We answer within {grievance_days} days.",
+            "डेटा देखने, सुधारने या डिलीट करने के लिए: बिज़नेस अपने रिकॉर्ड ऐप में एक्सपोर्ट और मिटा सकता है (Settings, फिर Privacy and data)। अपना अकाउंट डिलीट करने के लिए {domain}/data-deletion पेज देखें। जिसकी जानकारी किसी बिज़नेस के पास है, वह व्यक्ति उस बिज़नेस से कह सकता है, या हमें {privacy_email} पर लिख सकता है। हम {request_days} दिन के अंदर जवाब देते हैं।",
+            "किसी मैसेज में STOP लिखें, या कॉल पर कहें कि दोबारा कॉल न करें, हम आपको do-not-contact सूची में जोड़ देते हैं। अगर उसके बाद भी आपसे संपर्क हो, तो {privacy_email} पर लिखें। अगर आप {privacy_email} पर ईमेल से कहते हैं, तो हम {withdrawal_hours} घंटे के अंदर कार्रवाई करते हैं। बिज़नेस भी ऐप में किसी व्यक्ति को do-not-contact मार्क कर सकता है।",
+            "सहमति सिर्फ़ वही है जो व्यक्ति ने दी: फ़ॉर्म का टिक बॉक्स, या बिज़नेस का दर्ज किया \"हाँ\" और वह कैसे दी गई। किसी सूची से कुछ भी मान नहीं लिया जाता। व्यक्ति ऊपर की लाइन की तरह इसे कभी भी वापस ले सकता है।",
+            "शिकायतें: {proprietor} को {privacy_email} पर लिखें। हम {grievance_days} दिन के अंदर जवाब देते हैं।",
           ],
         },
       ],
     },
     {
       id: "never",
-      title: "7. What we never do",
+      title: "7. हम क्या कभी नहीं करते",
       blocks: [
-        { ul: ["Sell personal data.", "Call or message people who did not ask to be contacted.", "Call businesses found by the Lead Finder: you contact them yourself.", "Record calls."] },
-        { p: "No service can promise perfect security. We keep data encrypted, limit who can see it, and tell the people affected if something goes wrong." },
+        { ul: ["निजी डेटा बेचना।", "जिन लोगों ने संपर्क के लिए नहीं कहा, उन्हें कॉल या मैसेज करना।", "Lead Finder से मिले बिज़नेस को कॉल करना: उनसे आप ख़ुद संपर्क करते हैं।", "कॉल रिकॉर्ड करना।"] },
+        { p: "कोई भी सेवा पूरी सुरक्षा का वादा नहीं कर सकती। हम डेटा को एन्क्रिप्ट करके रखते हैं, उसे देख सकने वालों को सीमित रखते हैं, और कुछ गड़बड़ हो तो प्रभावित लोगों को बताते हैं।" },
       ],
     },
     {
       id: "contact",
-      title: "8. Changes and contact",
+      title: "8. बदलाव और संपर्क",
       blocks: [
-        { p: "If this notice changes in a way that matters, we tell signed-in users before it applies. Questions: {privacy_email}." },
+        { p: "अगर यह नोटिस किसी मायने रखने वाले तरीके से बदलता है, तो लागू होने से पहले हम साइन इन किए हुए यूज़र को बताते हैं। सवाल: {privacy_email}।" },
       ],
     },
   ],

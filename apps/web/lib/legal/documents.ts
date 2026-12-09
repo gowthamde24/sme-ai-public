@@ -8,21 +8,30 @@ import { DATA_DELETION_HI } from "./data-deletion-text.hi";
 import { DATA_DELETION_KN } from "./data-deletion-text.kn";
 import { DATA_DELETION_TE } from "./data-deletion-text.te";
 import { AUP } from "./aup-text";
+import { AUP_HI } from "./aup-text.hi";
+import { AUP_KN } from "./aup-text.kn";
+import { AUP_TE } from "./aup-text.te";
 import { DELETION_DAYS } from "./deletion-days";
 import { PRIVACY } from "./privacy-text";
+import { PRIVACY_HI } from "./privacy-text.hi";
+import { PRIVACY_KN } from "./privacy-text.kn";
+import { PRIVACY_TE } from "./privacy-text.te";
 import { TERMS } from "./terms-text";
+import { TERMS_HI } from "./terms-text.hi";
+import { TERMS_KN } from "./terms-text.kn";
+import { TERMS_TE } from "./terms-text.te";
 import type { LegalText } from "./types";
 
 /**
- * The legal documents by name and language (job DB). The data-deletion page exists in all four languages; the Privacy notice and the Terms of Use are English only (owner, 18 Nov: no translation of legal text until the owner approves one) (its page opens with a short summary in the visitor's language).
- * The Telugu, Hindi and Kannada texts are machine-written drafts awaiting a native reader: the page says so (legal.translated.note) and the English text is the one that counts. SERVER ONLY: all four texts are large.
+ * The legal documents by name and language (job DB). All four exist in English, Telugu, Hindi and Kannada (owner, 9 Dec 2026: the whole site in the four languages; before that the Privacy notice and the Terms were English only).
+ * The English text is the one that counts, and a translated page says so first (legal.translated.note). No native proofreader or lawyer has read the translations. A change to an English text must reach its three translations. SERVER ONLY: the texts are large.
  */
 export type DocId = "privacy" | "terms" | "data-deletion" | "aup";
 
 const DOCS: Record<DocId, { en: LegalText } & Partial<Record<Exclude<SiteLang, "en">, LegalText>>> = {
-  privacy: { en: PRIVACY }, // English only until the owner approves a translation (18 Nov 2026); privacy-text.te/.hi/.kn.ts keep the same English for the review kit
-  terms: { en: TERMS },
-  aup: { en: AUP },
+  privacy: { en: PRIVACY, te: PRIVACY_TE, hi: PRIVACY_HI, kn: PRIVACY_KN },
+  terms: { en: TERMS, te: TERMS_TE, hi: TERMS_HI, kn: TERMS_KN },
+  aup: { en: AUP, te: AUP_TE, hi: AUP_HI, kn: AUP_KN },
   "data-deletion": { en: DATA_DELETION, te: DATA_DELETION_TE, hi: DATA_DELETION_HI, kn: DATA_DELETION_KN },
 };
 

@@ -133,16 +133,19 @@ describe("/privacy and /terms (job BH)", () => {
 });
 
 describe("in the visitor's language (job DB)", () => {
-  it.each(["te", "hi", "kn"] as const)("%s: the Privacy notice is the English text with a short summary in that language (no translation of legal text until the owner approves one, 18 Nov)", async (lang) => {
+  it.each(["te", "hi", "kn"] as const)("%s: the Privacy notice is in that language, with a first line saying the English text counts, and the summary (owner, 9 Dec 2026)", async (lang) => {
     jarValues.sme_lang = lang;
     render(await PrivacyPage());
     const d = legalDict(lang);
+    const note = document.querySelector('[data-legal="translated"]')!;
+    expect(note).toHaveAttribute("lang", lang);
+    expect(note.textContent).toBe(d["legal.translated.note"]);
     const box = screen.getByRole("heading", { name: d["legal.summary.title"] }).closest("section")!;
-    expect(box).toHaveAttribute("lang", lang);
     for (const n of [1, 2, 3, 4] as const) expect(box.textContent).toContain(d[`legal.sum.privacy.${n}` as "legal.sum.privacy.1"]);
-    expect(box.textContent).toContain(d["legal.summary.note"]); // "the full text below is in English, and that is the text that counts"
-    expect(document.querySelector('[data-legal="translated"]')).toBeNull();
-    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Privacy notice");
+    expect(box.textContent).not.toContain(d["legal.summary.note"]); // "the full text below is in English" is no longer true
+    expect(screen.getByRole("heading", { level: 1 })).toHaveAttribute("lang", lang);
+    expect(screen.getByRole("heading", { level: 1 }).textContent).not.toBe("Privacy notice");
+    expect(document.getElementById("collect")!.closest("div")).toHaveAttribute("lang", lang);
     expect(document.body.textContent).toContain("privacy@stack19.com");
     expect(document.body.textContent).not.toMatch(/\{[a-z_]+\}/);
   });
@@ -152,17 +155,16 @@ describe("in the visitor's language (job DB)", () => {
     expect(document.getElementById("app")!.closest("div")).toHaveAttribute("lang", lang);
     expect(document.body.textContent).toContain("privacy@stack19.com");
   });
-  it.each(["te", "hi", "kn"] as const)("%s: the Terms stay English with the summary in that language, and the note says the English text counts", async (lang) => {
+  it.each(["te", "hi", "kn"] as const)("%s: the Terms are in that language too, and say first that the English text counts", async (lang) => {
     jarValues.sme_lang = lang;
     render(await TermsPage());
     const d = legalDict(lang);
+    expect(document.querySelector('[data-legal="translated"]')!.textContent).toBe(d["legal.translated.note"]);
     const box = screen.getByRole("heading", { name: d["legal.summary.title"] }).closest("section")!;
-    expect(box).toHaveAttribute("lang", lang);
     for (const n of [1, 4] as const) expect(box.textContent).toContain(d[`legal.sum.terms.${n}` as "legal.sum.terms.1"]);
-    expect(box.textContent).toContain(d["legal.summary.note"]);
-    expect(document.querySelector('[data-legal="translated"]')).toBeNull();
-    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Terms of Use");
-    expect(document.getElementById("what")!.closest("div")).toHaveAttribute("lang", "en");
+    expect(document.getElementById("what")!.closest("div")).toHaveAttribute("lang", lang);
+    expect(document.body.textContent).toContain("hello@stack19.com");
+    expect(document.body.textContent).not.toMatch(/\{[a-z_]+\}/);
   });
   it.each(["privacy", "terms", "data-deletion"] as const)("ta: no Tamil legal text is shipped (owner-gated): the %s page is English with ONE plain Tamil line, \"this page is in English\", and no Tamil summary or note", async (which) => {
     jarValues.sme_lang = "ta";
