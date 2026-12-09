@@ -61,6 +61,7 @@ class Access:
     ok: bool
     reason: str | None = None   # credentials_rejected | rate_limited | unavailable | not_configured
     account_ref: str | None = None   # the account the credential belongs to, when the provider says it
+    numbers: tuple[str, ...] | None = None   # the number ids the account holds, when the provider says them (None: not said)
 
 
 @dataclass(frozen=True)

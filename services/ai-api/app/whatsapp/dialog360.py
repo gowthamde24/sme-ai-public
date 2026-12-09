@@ -204,7 +204,9 @@ class Dialog360Adapter:
             return Access(False, "not_configured")
         if result.ok and isinstance(result.data, dict):
             waba = result.data.get("waba_id")
-            return Access(True, None, str(waba) if isinstance(waba, (int, str)) and not isinstance(waba, bool) else None)
+            held = result.data.get("numbers_on_this_waba")   # [unverified: whether these are phone number ids or display numbers; the connect step refuses unless the typed id is in the list]
+            numbers = tuple(str(n) for n in held if isinstance(n, (str, int)) and not isinstance(n, bool)) if isinstance(held, list) else None
+            return Access(True, None, str(waba) if isinstance(waba, (int, str)) and not isinstance(waba, bool) else None, numbers)
         if result.status in (401, 403):
             return Access(False, "credentials_rejected")
         return Access(False, "rate_limited" if result.status == 429 else "unavailable")

@@ -1,6 +1,6 @@
--- Migration 20261231997940: a provider connection (360dialog) has its own inbound address. The webhook receiver (the channel account) finds the workspace ONLY by the connection id; the server binds a connection for an
+-- Migration 20261231997940 (file 364): a provider connection (360dialog) has its own inbound address. The webhook receiver (the channel account) finds the workspace ONLY by the connection id; the server binds a connection for an
 -- Owner; a Meta account is never switched silently; a row taken over by a Meta save stops answering.
---   A catalog   B who may call what   C bind and find   D the refusals   E a Meta save over the row
+--   A catalog   B who may call what   C bind and find   D the refusals   E a Meta save over the row   F connect, disconnect, Meta save, connect again
 begin;
 select no_plan();
 select tests.seed_two_tenants();
@@ -67,8 +67,24 @@ select is((select provider from integrations.whatsapp_accounts where tenant_id =
 select is(pg_temp.j(pg_temp.sc('a_owner', format($q$select public.whatsapp_account_set_status(%L, 'active')$q$, tests.tid('a'))), 'status'), 'active', 'E: (the first workspace is live again)');
 update integrations.whatsapp_accounts set token_ref = 'default' where tenant_id = tests.tid('a');
 select is(pg_temp.sc('x6', format($q$select public.wa_connection_for(%L)$q$, (select connection_id from integrations.whatsapp_accounts where tenant_id = tests.tid('a')))), null, 'E: a row a Meta save took over no longer answers to the connection id');
-select is(pg_temp.bind('x5', 'a_owner', 'a'), 'ERR:SM621', 'E: and cannot be re-bound over a Meta token reference');
-select throws_ok($$update integrations.whatsapp_accounts set connection_id = null where tenant_id = tests.tid('a')$$, '23514', null, 'E: a provider row cannot lose its connection id');
+select is((select provider from integrations.whatsapp_accounts where tenant_id = tests.tid('a')), 'meta', 'E: the row is a plain Meta account again (the trigger cleared provider, id and hash)');
+select is((select connection_id is null and webhook_secret_hash is null from integrations.whatsapp_accounts where tenant_id = tests.tid('a')), true, 'E: with no connection id and no secret hash');
+select is(pg_temp.j(pg_temp.sc('a_admin', format('select public.wa_connection_get(%L)', tests.tid('a'))), 'configured'), 'false', 'E: and it no longer shows a provider connection');
+select is(pg_temp.bind('x5', 'a_owner', 'a'), 'ERR:SM621', 'E: a LIVE Meta account is not switched silently');
+-- F. connect, disconnect, a Meta save, connect again: the owner is never locked out of the provider
+update integrations.whatsapp_accounts set status = 'disabled' where tenant_id = tests.tid('a');
+create temp table f1 as select pg_temp.bind('x5', 'a_owner', 'a', '100000000000006') as j;
+select is(pg_temp.j((select j from f1), 'status'), 'pending', 'F: a switched-off Meta account may be replaced by a provider connection (pending)');
+create temp table f_id as select connection_id as id from integrations.whatsapp_accounts where tenant_id = tests.tid('a');
+select is(pg_temp.j(pg_temp.sc('a_owner', format($q$select public.whatsapp_account_set_status(%L, 'active')$q$, tests.tid('a'))), 'status'), 'active', 'F: switched on');
+select is(pg_temp.j(pg_temp.sc('x6', format($q$select public.wa_connection_for(%L)$q$, (select id from f_id))), 'tenant_id'), tests.tid('a')::text, 'F: found by its id');
+select is(pg_temp.j(pg_temp.sc('a_owner', format($q$select public.whatsapp_account_set_status(%L, 'disabled')$q$, tests.tid('a'))), 'status'), 'disabled', 'F: disconnected (the row stays, switched off)');
+select is(pg_temp.j(pg_temp.sc('x5', format($q$select public.whatsapp_account_save_for(%L, %L, '200000000000007', '100000000000007', '+91 98765 43210', false, 'default')$q$, tests.uid('a_owner'), tests.tid('a'))), 'configured'), 'true', 'F: a Meta account is saved over it');
+select is((select provider from integrations.whatsapp_accounts where tenant_id = tests.tid('a')), 'meta', 'F: the row is Meta again');
+select is(pg_temp.j(pg_temp.sc('a_admin', format('select public.wa_connection_get(%L)', tests.tid('a'))), 'configured'), 'false', 'F: no provider connection is shown');
+select is(pg_temp.sc('x6', format($q$select public.wa_connection_for(%L)$q$, (select id from f_id))), null, 'F: the old connection id answers nothing');
+select is(pg_temp.j(pg_temp.bind('x5', 'a_owner', 'a', '100000000000008'), 'status'), 'pending', 'F: connecting through the provider again works (that Meta account was not live)');
+select is((select connection_id is not null and provider = '360dialog' and token_ref = 'conn:' || connection_id::text from integrations.whatsapp_accounts where tenant_id = tests.tid('a')), true, 'F: with a connection id and a token reference of its own');
 
 select * from finish();
 rollback;

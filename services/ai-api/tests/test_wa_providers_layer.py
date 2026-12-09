@@ -132,7 +132,7 @@ def d360_handler(seen: list[httpx.Request] | None = None, *, status: int = 200) 
         if request.method == "GET" and path == "/message_templates":
             return httpx.Response(200, json={"data": [{"name": "visit", "language": "en", "status": "APPROVED"}, {"name": "x", "language": "en"}], "paging": {}})
         if request.method == "GET" and path == "/waba_webhook":
-            return httpx.Response(200, json={"waba_id": int(WABA), "numbers_on_this_waba": [], "url": "", "headers": {}})
+            return httpx.Response(200, json={"waba_id": int(WABA), "numbers_on_this_waba": [NUM], "url": "", "headers": {}})
         if request.method == "POST" and path == "/v1/configs/webhook":
             return httpx.Response(201, json={"message": "Webhook update has been started"})
         return httpx.Response(404, json={})
@@ -269,7 +269,7 @@ def test_the_network_failing_is_retryable() -> None:
 
 
 def test_360dialog_access_reads_the_account_the_key_belongs_to() -> None:
-    assert d360().check_access() == Access(True, None, WABA)
+    assert d360().check_access() == Access(True, None, WABA, (NUM,))
     assert d360(key="k-wrong-123456").check_access() == Access(False, "credentials_rejected")
     assert d360(lambda r: httpx.Response(429, json={})).check_access().reason == "rate_limited"
     assert d360(lambda r: httpx.Response(500, json={})).check_access().reason == "unavailable"
@@ -565,6 +565,23 @@ def test_a_provider_that_will_not_answer_is_a_closed_word(provider_status: int, 
     w = World(handler=lambda r: httpx.Response(provider_status, json={}))
     r = w.client.put(f"{T}/360dialog", json=CONNECT, headers=auth("a_owner"))
     assert (r.status_code, r.json()["error"]["code"]) == (http_status, code) and w.repo.bound is None
+
+
+def test_a_number_id_the_keys_account_does_not_hold_is_refused() -> None:
+    w = World()
+    r = w.client.put(f"{T}/360dialog", json={**CONNECT, "phone_number_id": OTHER_NUM}, headers=auth("a_owner"))
+    assert r.status_code == 422 and r.json()["error"]["code"] == "provider_credentials_rejected"
+    silent = World(handler=lambda q: httpx.Response(200, json={"waba_id": int(WABA)}) if q.url.path == "/waba_webhook" else d360_handler()(q))
+    assert silent.client.put(f"{T}/360dialog", json=CONNECT, headers=auth("a_owner")).status_code == 422, "360dialog did not list the numbers: fail closed"
+    assert w.repo.bound is None and silent.repo.bound is None and not w.store.secrets and not silent.store.secrets
+
+
+def test_junk_at_a_connections_address_cannot_use_up_its_allowance(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(routes, "PER_CONNECTION", SlidingWindow(3, 60))
+    w = World()
+    for _ in range(10):
+        assert w.post(CID, inbound_body(), good(secret="sec-wrong")).status_code == 401
+    assert [w.post(CID, inbound_body(wamid=f"wamid.{i}"), good()).status_code for i in range(4)] == [200, 200, 200, 429], "only genuine posts count"
 
 
 def test_bad_input_is_a_422() -> None:

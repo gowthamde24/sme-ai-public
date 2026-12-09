@@ -119,6 +119,8 @@ class ConnectionService:
             raise Refused("provider_rate_limited" if access.reason == "rate_limited" else "provider_unavailable", 429 if access.reason == "rate_limited" else 503)
         if access.account_ref != waba_id:
             raise Refused("provider_credentials_rejected", 422)   # the key belongs to another account (or 360dialog did not say whose: fail closed)
+        if access.numbers is None or phone_number_id not in access.numbers:
+            raise Refused("provider_credentials_rejected", 422)   # the typed number id must be one the key's account holds, so nobody can claim an id that is not theirs (fail closed; [unverified] that the list holds ids)
         secret = new_secret()
         try:
             bound = self._repository.connection_bind(

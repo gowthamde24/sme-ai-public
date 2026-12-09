@@ -153,8 +153,6 @@ async def receive_connection(connection_id: str, request: Request, runtime: Runt
     body = await request.body()
     if len(body) > webhook.MAX_BODY_BYTES:
         raise ApiError(413, "payload_too_large", "Too large.")
-    if parsed is not None and not PER_CONNECTION.allow(str(parsed)):
-        raise ApiError(429, "rate_limited", "Too many requests.")
 
     def refuse(status: int, code: str, message: str, why: str) -> ApiError:
         if not BAD_PER_ADDRESS.allow("conn:" + address):
@@ -176,6 +174,8 @@ async def receive_connection(connection_id: str, request: Request, runtime: Runt
         if refused.reason == "too_large":
             raise ApiError(413, "payload_too_large", "Too large.") from None
         raise refuse(400, "bad_request", "Not valid JSON.", refused.reason) from None
+    if not PER_CONNECTION.allow(str(parsed)):   # counted only AFTER the secret passed: someone who knows an id cannot use up that connection's allowance
+        raise ApiError(429, "rate_limited", "Too many requests.")
     result = await run_in_threadpool(wa.ingest.handle, events)
     logger.info("whatsapp connection webhook handled: provider=%s", connection.provider)
     return JSONResponse(
