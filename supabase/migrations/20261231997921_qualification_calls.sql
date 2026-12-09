@@ -3,7 +3,17 @@
 -- null when the job has no rule). They are written ONCE, while the call is still on, by public.phone_call_qualify (the phone server's scheduler account only: a person cannot set it); the finished call never changes. The result is
 -- decided by the API's code from the rule, never by a model. The call's own JSON (and so the Calls list, the call page and the call.completed webhook) carries both. Additive.
 
-alter table public.phone_calls add column answers jsonb check (answers is null or (jsonb_typeof(answers) = 'object' and (select count(*) from jsonb_object_keys(answers)) <= 8));
+-- a CHECK cannot hold a subquery: the key count is an immutable helper
+create function app.jsonb_object_few_keys(p jsonb, p_max integer) returns boolean
+language sql
+immutable
+set search_path = ''
+as $$
+  select p is null or (jsonb_typeof(p) = 'object' and (select count(*) from jsonb_object_keys(p)) <= p_max)
+$$;
+revoke all on function app.jsonb_object_few_keys(jsonb, integer) from public, anon, authenticated, service_role;
+
+alter table public.phone_calls add column answers jsonb check (app.jsonb_object_few_keys(answers, 8));
 alter table public.phone_calls add column qualification text check (qualification in ('qualified', 'rejected', 'unclear'));
 comment on column public.phone_calls.answers is 'PII: what the customer answered to the job''s own questions (a word of the owner''s list, a number, yes/no or a short phrase), checked by code against the question. Erased with the workspace and with the person. CLEAN-EXEMPT: a validated document, never read by a model';
 comment on column public.phone_calls.qualification is 'SAFE: a closed word, the owner''s rule applied by code. CLEAN-EXEMPT: closed CHECK list';
