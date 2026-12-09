@@ -7,10 +7,11 @@ Base `/v1/tenants/{tenant_id}`. Errors have the one shape `{error:{code,message,
 ## 1. Who may do what
 | Call | Owner | Admin | Sales | Viewer |
 |---|---|---|---|---|
-| `POST /recurring-reminders` (create), `POST .../{id}/pause`, `POST .../{id}/resume`, `DELETE /recurring-reminders/{id}` | yes | yes | no (403) | no (403) |
+| `POST /recurring-reminders` (create) | **yes, with a second factor** | no (403) | no (403) | no (403) |
+| `POST .../{id}/pause`, `POST .../{id}/resume`, `DELETE /recurring-reminders/{id}` | yes | yes | no (403) | no (403) |
 | `GET /recurring-reminders`, `GET /recurring-reminders/{id}` | yes | yes | yes | no (403) |
 
-Another workspace's id is a 404 like every other route. Each route is one database function that proves the role first. The assistant gets these as tools like every other route (`docs/assistant-tools-coverage.md`): **creating one is a sensitive (sending) tool**, so the assistant asks the person before it makes a reminder that will message customers; deleting is a sensitive (deleting) tool.
+**Creating is Owner only, with a second factor** (`403 mfa_required` without it), because a recurring reminder is a standing approval: every due date's campaign is made already approved, which only the Owner may do for a campaign (`campaigns.md`). Pausing, resuming and deleting match the campaign's own pause, resume and cancel (Owner or Admin). Another workspace's id is a 404 like every other route. Each route is one database function that proves the role first. The assistant gets these as tools like every other route (`docs/assistant-tools-coverage.md`): **creating one is a sensitive (sending) tool**, so the assistant asks the person before it makes a reminder that will message customers; deleting is a sensitive (deleting) tool.
 
 ## 2. The reminder
 ```json
@@ -27,7 +28,7 @@ Another workspace's id is a 404 like every other route. Each route is one databa
 * **`next_due`** is the next due date not yet made into a campaign; it is `null` once deleted. `occurrences` counts the due dates made into campaigns; `last_campaign_id` is the campaign of the last one (read it with the Campaigns routes).
 * No phone number, no customer's message and no amount is in any answer.
 
-## 3. Create: `POST /recurring-reminders` (Owner, Admin)
+## 3. Create: `POST /recurring-reminders` (Owner, with a second factor)
 ```json
 { "id": "uuid (optional)", "name": "Monthly rent", "channel": "whatsapp", "language": "en", "wa_template_id": "uuid",
   "message_text": "Hello {{name}}, your rent for {{reference}} is due on {{due_date}}.",
@@ -39,7 +40,7 @@ Another workspace's id is a 404 like every other route. Each route is one databa
 * `contacts`: 1 to 500 customers of this business (each a contact that is not erased, listed once); `reference` (optional, letters, digits and `/ . _ -`, up to 40 characters) fills `{{reference}}` for that customer (a flat, a class, a plan).
 * `message_text`: 8 to 600 characters, one line, merge fields `{{name}}`, `{{due_date}}`, `{{reference}}`, `{{business}}` only. **A repeating reminder carries no amount and no money, promise or complaint word, and no link** (the same text check as every campaign that is not about money): a reminder that names an amount is a payment-due or fee-due campaign with its own approval by the Owner with a second factor. If the text uses `{{reference}}`, every customer needs one.
 * `wa_template_id` (WhatsApp): an **approved** template of purpose `reminder` in the same language (`GET /whatsapp/templates`); ignored for a call task.
-* The author (Owner or Admin) is the approver of the campaigns the reminder makes (`campaigns.approved_by`).
+* The author (an Owner) is the approver of the campaigns the reminder makes (`campaigns.approved_by`). **If the author is no longer an Owner of the workspace** (left, or no longer an Owner), the worker pauses the reminder the next time it is due and makes nothing; an Owner resumes it (`POST .../{id}/resume`) and becomes its approver from then on; an Admin's resume is refused (403) while the approver is gone.
 
 **Refusals.** `422 validation_error` for a shape the request model refuses. `422 reminder_not_ready` with a closed `reason` when the content is not allowed, each with its fixed sentence:
 

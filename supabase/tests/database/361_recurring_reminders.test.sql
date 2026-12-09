@@ -97,7 +97,17 @@ select is(app.recurring_campaign_id(tests.rid('x'), date '2026-11-05'), app.recu
 
 -- ============================================================================ B. the doors and their roles
 select is(pg_temp.save('a_owner', 'r1'), 'ok', 'B1 the Owner makes a reminder that repeats');
-select is(pg_temp.save('a_admin', 'r2', p_unit => 'year', p_anchor => '2027-03-10'), 'ok', 'B2 an Admin does too');
+select is(pg_temp.save('a_owner', 'r2', p_unit => 'year', p_anchor => '2027-03-10'), 'ok', 'B2 the Owner makes a yearly one');
+select is(pg_temp.save('a_admin', 'r7'), '42501:', 'B2b an Admin may NOT make one: it is a standing approval, which only the Owner gives (as for a campaign)');
+create function pg_temp.save_aal1() returns text language plpgsql as $$
+declare r text;
+begin
+  perform tests.as_aal('aal1');
+  r := tests.sqlstate_as(tests.uid('a_owner'), format($q$select public.recurring_reminder_save(%L, %L, 'Monthly rent', 'whatsapp', 'en', %L, 'Hello {{name}}, your rent is due on {{due_date}}.', 'month', 1, date '2026-11-05', '[{"offset_days": 0, "time": "10:00"}]'::jsonb, %L::jsonb)$q$, tests.tid('a'), tests.rid('r8'), tests.rid('tpl'), pg_temp.people()::text));
+  perform tests.as_aal('aal2');
+  return r;
+end $$;
+select is(pg_temp.save_aal1(), 'SM306', 'B2c the Owner without a second factor may not either');
 select is(pg_temp.save('a_sales', 'r3'), '42501:', 'B3 Sales may not make one');
 select is(pg_temp.save('a_viewer', 'r4'), '42501:', 'B4 a Viewer may not');
 select is(pg_temp.save('b_owner', 'r5', p_tenant => 'a'), '42501:', 'B5 another workspace''s Owner may not');
@@ -224,6 +234,19 @@ select is((select call_after from public.call_list_items where campaign_id = pg_
 select is((select r.status from public.call_requests r join public.call_list_items i on i.call_request_id = r.id where i.campaign_id = pg_temp.camp('g1', '2026-12-20') and i.contact_id = tests.rid('p1')), 'approved', 'G7 its call request is approved (with the rule, by its author)');
 select is(pg_temp.val('a_sales', format($q$select (select count(*) from jsonb_array_elements(public.call_list(%L)) e where e ->> 'campaign_name' like 'Monthly rent%%')::text$q$, tests.tid('a'))) >= '1', true, 'G8 staff see it on the call list');
 select is(pg_temp.rrun(), '0/0/0/0', 'G9 asking again makes nothing more');
+
+-- ============================================================================ I. the author must still be an Owner
+select pg_temp.pin('2027-01-20T08:00:00+05:30');
+update public.recurring_reminders set created_by = tests.uid('a_admin') where id = tests.rid('g1');   -- (as if its Owner had left or been made an Admin)
+select is(pg_temp.rrun(), '0/0/1/0', 'I1 20 Jan: the rule is due, but its author is no longer an Owner: counted as off, nothing made');
+select is(pg_temp.rule('g1', 'status'), 'paused', 'I2 the rule was paused ...');
+select ok(pg_temp.rule('g1', 'paused_at') is not null, 'I3 ... with the time kept');
+select is((select count(*) from public.campaigns where id = pg_temp.camp('g1', '2027-01-20')), 0::bigint, 'I4 no campaign was made for the date');
+select is(pg_temp.state('a_admin', 'g1', 'resume'), 'ERR:42501', 'I5 an Admin cannot resume it: its approver is gone, and only an Owner approves');
+select is((pg_temp.state('a_owner', 'g1', 'resume'))::jsonb -> 'reminder' ->> 'status', 'active', 'I6 an Owner resumes it ...');
+select is(pg_temp.rule('g1', 'created_by'), tests.uid('a_owner')::text, 'I7 ... and becomes its approver');
+select is(pg_temp.rrun(), '1/0/0/0', 'I8 and the date is made');
+select is((select approved_by from public.campaigns where id = pg_temp.camp('g1', '2027-01-20')), tests.uid('a_owner'), 'I9 approved by that Owner');
 
 -- ============================================================================ H. privileges and the table
 select ok(not has_function_privilege('anon', 'public.recurring_reminder_save(uuid, uuid, text, text, text, uuid, text, text, integer, date, jsonb, jsonb)', 'execute'), 'H1 signed out cannot make one');

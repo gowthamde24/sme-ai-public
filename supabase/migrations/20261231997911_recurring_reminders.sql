@@ -12,10 +12,11 @@
 --   public.recurring_reminder_save / _get / recurring_reminders_list / _set_state   the Owner's and Admin's doors (create, read, pause, resume, delete)
 --
 -- THE MONEY RULE STAYS WITH THE OWNER'S APPROVAL OF A MONEY CAMPAIGN: a recurring reminder carries NO amount and NO money, promise or complaint word (the same text check as every non-money campaign kind); a reminder that
--- names an amount is a payment-due or fee-due campaign with its own approval. The rule's author (Owner or Admin) is the approver of the campaigns it makes (campaigns.approved_by).
+-- names an amount is a payment-due or fee-due campaign with its own approval. The rule's author (an Owner) is the approver of the campaigns it makes (campaigns.approved_by).
 -- Occurrences are campaigns of the existing kind `event` (a dated occasion): the Campaigns screens and contracts keep their closed list of kinds; the rule's own screens read the rule.
 --
--- Who: Owner and Admin create, pause, resume and delete; Owner, Admin and Sales read. Nobody writes the table: every write is a SECURITY DEFINER function that proves the role first. Module `campaigns` (and `call_list`
+-- Who: ONLY THE OWNER, with a second factor, creates a rule (it is a standing approval: every due date's campaign is made already approved, as public.campaign_approve does for one campaign); Owner and Admin pause, resume and
+-- delete (as public.campaign_set_state); Owner, Admin and Sales read. The worker pauses a rule whose author is no longer an Owner of the workspace (a new Owner resumes it and becomes the approver). Nobody writes the table: every write is a SECURITY DEFINER function that proves the role first. Module `campaigns` (and `call_list`
 -- for the call channel), which every business type has. SQLSTATEs as for campaigns: 22023 invalid, 42501 not allowed, 23503 not found, 23505 id reused for another rule, SM701 module off, SM801 not in a state that
 -- allows this, SM803 not ready (DETAIL names the first problem as a closed word).
 
@@ -170,7 +171,7 @@ $$;
 revoke all on function app.recurring_json(public.recurring_reminders) from public, anon, authenticated, service_role;
 
 -- ---------------------------------------------------------------------------------------------------------------------------------
--- create (the caller's id makes a retry safe: the same id and the same words give the same rule back)
+-- create, OWNER ONLY with a second factor (the caller's id makes a retry safe: the same id and the same words give the same rule back)
 -- ---------------------------------------------------------------------------------------------------------------------------------
 -- p_contacts: [{contact_id, reference?}], 1 to 500, each a contact of this business that is not erased, listed once.
 create function public.recurring_reminder_save(
@@ -201,10 +202,11 @@ declare
   v_nsteps  integer;
   v_last    integer;
 begin
-  if v_uid is null or p_tenant_id is null or p_reminder_id is null or not app.has_tenant_role(p_tenant_id, array['owner', 'admin']::public.app_role[]) then
+  if v_uid is null or p_tenant_id is null or p_reminder_id is null or not app.has_tenant_role(p_tenant_id, array['owner']::public.app_role[]) then
     perform app.recurring_error('deny');
   end if;
   perform app.require_module(p_tenant_id, 'campaigns');
+  perform app.require_aal2();   -- a standing approval needs the Owner's second factor, as public.campaign_approve does
   if p_channel is null or p_channel not in ('whatsapp', 'call') or p_language is null or p_language not in ('en', 'te', 'hi', 'kn', 'ta')
      or p_repeat_unit is null or p_repeat_unit not in ('week', 'month', 'year') or p_repeat_every is null or p_repeat_every not between 1 and 24
      or p_anchor_date is null or p_anchor_date not between date '2020-01-01' and date '2100-12-31'
@@ -440,6 +442,13 @@ begin
     end if;
     -- the dates that went by while it was paused are not made up: the next one is the first that still has a step to send
     v_last := (r.steps -> (jsonb_array_length(r.steps) - 1) ->> 'offset_days')::integer;
+    -- if the author is no longer an Owner of this workspace, only an Owner may resume it, and then becomes the approver (a standing approval is an Owner's)
+    if not exists (select 1 from public.memberships m where m.tenant_id = r.tenant_id and m.user_id = r.created_by and m.role = 'owner') then
+      if not app.has_tenant_role(p_tenant_id, array['owner']::public.app_role[]) then
+        perform app.recurring_error('deny');
+      end if;
+      update public.recurring_reminders set created_by = auth.uid() where id = r.id returning * into r;
+    end if;
     update public.recurring_reminders set status = 'active', paused_at = null,
            next_k = greatest(next_k, app.recurring_first_k(anchor_date, repeat_unit, repeat_every, v_today - v_last))
      where id = r.id returning * into r;
@@ -456,7 +465,7 @@ grant execute on function public.recurring_reminder_set_state(uuid, uuid, text) 
 -- ---------------------------------------------------------------------------------------------------------------------------------
 -- the scheduler step: ONE occurrence of ONE rule
 -- ---------------------------------------------------------------------------------------------------------------------------------
--- When the first step of the next due date is today or earlier: make that occurrence's campaign, already approved (by the rule's author), with its steps planned (a WhatsApp reminder) or its call tasks on the call list
+-- When the first step of the next due date is today or earlier: make that occurrence's campaign, already approved (by the rule's author, an Owner), with its steps planned (a WhatsApp reminder) or its call tasks on the call list
 -- (a call task), exactly as public.campaign_approve and app.campaign_calls_run do, and move the rule to the next due date. Returns:
 --   wait     the next due date's first step is not due yet (nothing changes)
 --   created  the campaign was made
@@ -572,7 +581,7 @@ revoke all on function app.recurring_materialise(uuid, public.recurring_reminder
 -- the worker's entry
 -- ---------------------------------------------------------------------------------------------------------------------------------
 -- One pass over the active rules whose next due date has its first step today or earlier (at most p_limit rules, the oldest due date first, each in its own sub-transaction so one odd rule cannot hold back the others).
--- A rule is touched only while BOTH switches are on for its business (the global outbox switch and the business's automatic sending) and its modules are on. A rule that fell behind catches up at most three due dates a pass;
+-- A rule whose author is no longer an Owner of the workspace is paused (counted in off). A rule is touched only while BOTH switches are on for its business (the global outbox switch and the business's automatic sending) and its modules are on. A rule that fell behind catches up at most three due dates a pass;
 -- a due date that is already over is skipped, never sent late. Counts only; no words, no names.
 create function public.scheduler_recurring_run(p_limit integer default 100) returns jsonb
 language plpgsql
@@ -604,6 +613,12 @@ begin
      limit p_limit
        for update of x skip locked
   loop
+    -- the author stamped as approver on every campaign must still be an Owner of this workspace; if not, the rule is paused (a new Owner resumes it)
+    if not exists (select 1 from public.memberships m where m.tenant_id = r.tenant_id and m.user_id = r.created_by and m.role = 'owner') then
+      update public.recurring_reminders set status = 'paused', paused_at = now() where id = r.id;
+      v_off := v_off + 1;
+      continue;
+    end if;
     if not app.scheduler_tenant_on(r.tenant_id) or not app.module_enabled(r.tenant_id, 'campaigns') or (r.channel = 'call' and not app.module_enabled(r.tenant_id, 'call_list')) then
       v_off := v_off + 1;
       continue;

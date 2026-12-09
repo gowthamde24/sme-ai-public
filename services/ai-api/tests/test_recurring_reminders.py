@@ -89,10 +89,10 @@ def test_the_flag_is_off_by_default() -> None:
 
 
 # ------------------------------------------------------------------------------------------------------------------------------------ the roles
-def test_owner_and_admin_write_and_owner_admin_and_sales_read() -> None:
+def test_only_the_owner_creates_owner_and_admin_move_and_owner_admin_and_sales_read() -> None:
     c, fake = client()
+    assert c.post(BASE, json=body(), headers=auth("a_owner")).status_code == 201
     for user in ("a_owner", "a_admin"):
-        assert c.post(BASE, json=body(), headers=auth(user)).status_code == 201, user
         for action in ("pause", "resume"):
             assert c.post(f"{BASE}/{RID}/{action}", headers=auth(user)).status_code == 200, (user, action)
         assert c.delete(f"{BASE}/{RID}", headers=auth(user)).status_code == 200, user
@@ -101,13 +101,18 @@ def test_owner_and_admin_write_and_owner_admin_and_sales_read() -> None:
         assert c.get(f"{BASE}/{RID}", headers=auth(user)).status_code == 200, user
     fake.calls.clear()
     # nobody else writes: a Sales person, a Viewer, a stranger and a signed-out caller reach no data
-    for user, code in (("a_sales", 403), ("a_viewer", 403), ("outsider", 404)):
+    for user, code in (("a_admin", 403), ("a_sales", 403), ("a_viewer", 403), ("outsider", 404)):
         assert c.post(BASE, json=body(), headers=auth(user)).status_code == code, user
+    for user, code in (("a_sales", 403), ("a_viewer", 403), ("outsider", 404)):
         assert c.post(f"{BASE}/{RID}/pause", headers=auth(user)).status_code == code, user
         assert c.post(f"{BASE}/{RID}/resume", headers=auth(user)).status_code == code, user
         assert c.delete(f"{BASE}/{RID}", headers=auth(user)).status_code == code, user
     assert c.get(BASE, headers=auth("a_viewer")).status_code == 403
     assert c.get(BASE, headers=auth("outsider")).status_code == 404
+    weak = c.post(BASE, json=body(), headers=auth("a_owner", aal="aal1"))
+    assert weak.status_code == 403 and weak.json()["error"]["code"] == "mfa_required", "creating needs the Owner's second factor"
+    assert c.post(f"{BASE}/{RID}/pause", headers=auth("a_admin", aal="aal1")).status_code == 200, "pausing does not"
+    fake.calls.clear()
     assert c.post(BASE, json=body()).status_code == 401 and c.get(BASE).status_code == 401 and c.delete(f"{BASE}/{RID}").status_code == 401
     assert fake.calls == [], "a refused caller reached the data layer"
 
@@ -130,7 +135,7 @@ def test_create_without_an_id_makes_one_and_a_call_task_needs_no_template() -> N
     c, fake = client()
     b = body(channel="call", wa_template_id=None, steps=[{"offset_days": 0, "time": "10:00"}])
     del b["id"]
-    assert c.post(BASE, json=b, headers=auth("a_admin")).status_code == 201
+    assert c.post(BASE, json=b, headers=auth("a_owner")).status_code == 201
     args = fake.calls[-1][1]
     assert uuid.UUID(args["p_reminder_id"]) and args["p_wa_template_id"] is None and args["p_channel"] == "call"
 

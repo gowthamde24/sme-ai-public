@@ -1,6 +1,6 @@
 """Recurring reminders under /v1/tenants/{tenant_id} (docs/contracts/recurring-reminders.md; modules `campaigns`, and `call_list` for call tasks). Behind RECURRING_REMINDERS (404 while off).
 
-  POST   /recurring-reminders                 Owner, Admin: make a reminder that repeats (the caller's `id` makes a retry safe). 201 when made, 200 for a retry.
+  POST   /recurring-reminders                 Owner only, with a second factor (a standing approval, as for a campaign): make a reminder that repeats (the caller's `id` makes a retry safe). 201 when made, 200 for a retry.
   GET    /recurring-reminders?status=&after=&limit   Owner, Admin, Sales: the reminders, newest first (deleted ones only with status=deleted).
   GET    /recurring-reminders/{id}            Owner, Admin, Sales: one reminder with its customers (by name) and its next three due dates.
   POST   /recurring-reminders/{id}/pause      Owner, Admin.     POST /recurring-reminders/{id}/resume   Owner, Admin.     DELETE /recurring-reminders/{id}   Owner, Admin.
@@ -35,6 +35,7 @@ router = APIRouter(prefix="/v1/tenants/{tenant_id}", tags=["recurring-reminders"
 RuntimeDep = Annotated[Runtime, Depends(get_runtime)]
 Reader = Annotated[TenantContext, Depends(require_tenant_role(Role.OWNER, Role.ADMIN, Role.SALES))]
 OwnerAdmin = Annotated[TenantContext, Depends(require_tenant_role(Role.OWNER, Role.ADMIN))]
+OwnerStrong = Annotated[TenantContext, Depends(require_tenant_role(Role.OWNER, strong=True))]   # a standing approval: only the Owner, with a second factor (as for approving a campaign)
 Limit = Annotated[int, Query(ge=1, le=100)]
 
 
@@ -62,7 +63,7 @@ def _refuse(exc: ReminderStateError | ReminderNotReadyError) -> ApiError:
 
 
 @router.post("/recurring-reminders", response_model=ReminderSavedOut)
-def create_reminder(body: ReminderIn, ctx: OwnerAdmin, runtime: RuntimeDep, response: Response) -> ReminderSavedOut:
+def create_reminder(body: ReminderIn, ctx: OwnerStrong, runtime: RuntimeDep, response: Response) -> ReminderSavedOut:
     repo = _repo(runtime)
     try:
         row = repo.save(
