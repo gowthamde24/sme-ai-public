@@ -23,6 +23,8 @@ from app.ai_team.repository import PostgrestAiTeamRepository
 from app.ai_team.standup_runner import StandupRunner
 from app.autoreply.runner import AutoReplyRunner
 from app.autoreply.wiring import build_auto_reply
+from app.awayreply.repository import PostgrestAwayReplyRepository
+from app.awayreply.runner import AwayReplyRunner
 from app.billing.alerts import FakeOwnerWhatsApp, UsageAlerts
 from app.billing.call_charge import CallCharger
 from app.billing.mail import (
@@ -63,6 +65,7 @@ from app.notifications.webpush import WebPushSender
 from app.notifications.wiring import build_vapid
 from app.notify_out.runner import NotifyRunner
 from app.notify_out.wiring import build_notify_runner
+from app.number_rent import build_number_rent_pass
 from app.observability.sentry import capture as sentry_capture
 from app.observability.sentry import init_sentry
 from app.ops.alerts import GoogleCapAlerts
@@ -133,9 +136,11 @@ class Worker:
         usage_alerts: UsageAlerts | None = None,
         call_reconcile: Callable[[str], int] | None = None,
         extra_lines: Callable[[str], int] | None = None,
+        number_rent: Callable[[str], int] | None = None,
         kyc_refresh: Callable[[str], int] | None = None,
         google_alerts: GoogleCapAlerts | None = None,
         auto_reply: AutoReplyRunner | None = None,
+        away_reply: AwayReplyRunner | None = None,
         lead_reader: LeadReadRunner | None = None,
         places_expiry: PlacesExpiry | None = None,
         plan_expiry: PlacesExpiry | None = None,
@@ -190,12 +195,15 @@ class Worker:
         # job DS part E2: the 80 and 100 percent alerts (e-mail and a FAKE WhatsApp message to the owner) and the close of a period (one overage invoice); only while the platform's billing switch is on
         self._usage_alerts = usage_alerts
         self._kyc_refresh = kyc_refresh   # KYC_PER_CLIENT: businesses VoiceLink has approved since the last tick are marked verified (their number goes live)
+        self._number_rent = number_rent   # NUMBER_RENT: the monthly rent of a phone number (app/number_rent)
         self._extra_lines = extra_lines   # EXTRA_LINES: the monthly pass of the extra lines (app/extra_lines): renew, grace, pause, end
         self._call_reconcile = call_reconcile   # BILLING_CHARGE_CALLS: charges answered calls that ended without a charge row (app/billing/call_charge.py)
         # admin console (14 Nov 2026): the e-mail to the owner at 80 percent of a Google Maps free monthly cap
         self._google_alerts = google_alerts
         # job DY: the assistant's automatic answers to customers' WhatsApp messages (workspaces whose Owner switched it on); runs BEFORE the dispatch so an answer goes in the same tick
         self._auto_reply = auto_reply
+        # the "assistant is away" reply (migration 20261231997901): for a workspace whose Owner switched it on, a saved text to a customer nothing will answer by itself; after the automatic reply, before the dispatch
+        self._away_reply = away_reply
         # owner decision 31 Oct 2026: the AI lead reader fills the profile of a new WhatsApp lead (and of one whose key fields are still empty), low confidence; the database decides who may be read
         self._lead_reader = lead_reader
         # Lead Finder (ADR 0119): Google Maps fields other than place_id are kept at most 30 days
@@ -238,6 +246,7 @@ class Worker:
         try:
             token = self._session.token()
             self._auto_reply_pass(token)
+            self._away_reply_pass(token)
             self._lead_reader_pass(token)
             self._recurring_pass(token)
             result = run_tick(
@@ -271,6 +280,7 @@ class Worker:
             self._usage_alerts_pass(token)
             self._call_reconcile_pass(token)
             self._extra_lines_pass(token)
+            self._number_rent_pass(token)
             self._kyc_refresh_pass(token)
             self._google_alerts_pass(token)
             self._plivo_balance_pass(token)
@@ -425,6 +435,16 @@ class Worker:
             raise
         except Exception as exc:   # a failed pass never fails the tick: what is already planned must still go out
             logger.error("recurring reminders pass crashed: %s", exc.__class__.__name__)
+
+    def _away_reply_pass(self, token: str) -> None:
+        if self._away_reply is None:
+            return
+        try:
+            self._away_reply.run(token)
+        except TokenRejected:
+            raise
+        except Exception as exc:   # a failed pass never fails the tick
+            logger.error("away-reply pass crashed: %s", exc.__class__.__name__)
 
     def _lead_reader_pass(self, token: str) -> None:
         if self._lead_reader is None:
@@ -587,6 +607,16 @@ class Worker:
         except Exception as exc:
             logger.error("extra lines pass crashed: %s", exc.__class__.__name__)
 
+    def _number_rent_pass(self, token: str) -> None:
+        if self._number_rent is None:
+            return
+        try:
+            self._number_rent(token)
+        except TokenRejected:
+            raise
+        except Exception as exc:
+            logger.error("number rent pass crashed: %s", exc.__class__.__name__)
+
     def _kyc_refresh_pass(self, token: str) -> None:
         if self._kyc_refresh is None:
             return
@@ -710,6 +740,7 @@ def build_worker(settings: Settings) -> Worker:
         outreach=build_outreach_runner(settings, config.rest_url, config.anon_key),
         phone_numbers=build_phone_numbers(settings, config.rest_url, config.anon_key, build_workspace_secrets(settings, config.rest_url, config.anon_key)),
         auto_reply=build_auto_reply(settings, config.rest_url, config.anon_key),
+        away_reply=AwayReplyRunner(PostgrestAwayReplyRepository(config.rest_url, config.anon_key)),
         lead_reader=build_lead_reader(settings, config.rest_url, config.anon_key),
         places_expiry=PlacesExpiry.over_rpc(config.rest_url, config.anon_key),
         plan_expiry=ConversationPlanExpiry.over_rpc(config.rest_url, config.anon_key),
@@ -730,6 +761,7 @@ def build_worker(settings: Settings) -> Worker:
         usage_alerts=UsageAlerts(PostgrestBillingRepository(config.rest_url, config.anon_key), _billing_sender(settings, block_check), FakeOwnerWhatsApp()),
         call_reconcile=(lambda tok: CallCharger(RpcClient(config.rest_url, config.anon_key), lambda: tok).reconcile()) if settings.billing_charge_calls else None,
         extra_lines=build_extra_lines_pass(settings, config.rest_url, config.anon_key),
+        number_rent=build_number_rent_pass(settings, config.rest_url, config.anon_key),
         google_alerts=GoogleCapAlerts(RpcClient(config.rest_url, config.anon_key), _billing_sender(settings, block_check)),
         storage=storage,
         housekeeping=Housekeeping(PostgrestPrivacyRepository(config.rest_url, config.anon_key), storage),

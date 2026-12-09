@@ -289,6 +289,7 @@ class Runtime:
     phone_inbound: Any = None
     # job DY: the Owner's switch for automatic WhatsApp replies; None = not available here
     auto_reply: AutoReplySwitch | None = None
+    away_reply: Any = None   # the "assistant is away" reply (app/awayreply)
     # Google Calendar 2-way sync (app/google_calendar); None = not configured
     google_calendar: Any = None
     # extra lines: more "calls at once" for a workspace (app/extra_lines)

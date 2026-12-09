@@ -424,6 +424,18 @@
       "extras": []
     },
     {
+      "code": "away_reply_unavailable",
+      "statuses": [
+        503
+      ],
+      "areas": [
+        "awayreply"
+      ],
+      "default_message": "This is not available on this system.",
+      "wait": false,
+      "extras": []
+    },
+    {
       "code": "bad_cursor",
       "statuses": [
         422

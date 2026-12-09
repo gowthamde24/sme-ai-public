@@ -12,7 +12,7 @@ Every refusal has one body: `{"error": {"code", "message", "retry_after", "reque
 - Extras are optional and differ by code. The common ones: `reason` (a closed word), `until` (a time), `fields` (the NAMES of the refused fields). Some codes carry others (the Extras column lists the keys per code). They do not repeat what the person submitted. **A client must treat every extra field as optional and ignore one it does not know.**
 - A code the web does not know yet: show `message` (the server's English sentence) or the generic "Something went wrong", plus `request_id`.
 
-## Codes (597)
+## Codes (598)
 
 | Code | Status | Area | Wait | Extras | Sentence the server sends today |
 |---|---|---|---|---|---|
@@ -50,6 +50,7 @@ Every refusal has one body: `{"error": {"code", "message", "retry_after", "reque
 | `audio_unsupported` | 415 | voice |  |  | The speech service cannot read that kind of recording. |
 | `auth_not_configured` | 503 | auth |  |  | Authentication is not configured. |
 | `auto_reply_unavailable` | 503 | autoreply |  |  | This is not available on this system. |
+| `away_reply_unavailable` | 503 | awayreply |  |  | This is not available on this system. |
 | `bad_cursor` | 422 | admin, knowledge, lead_finder |  |  | That page marker is not valid. |
 | `bad_gateway` | 502 | today |  |  | Today answer could not be read. |
 | `bad_request` | 400 | connectors, errors, whatsapp |  |  | Bad request. |
