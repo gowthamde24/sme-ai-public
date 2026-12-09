@@ -17,7 +17,8 @@ export function IndustryPage({ industry, t }: { industry: IndustryPageSpec; t: S
   const call = industry.call;
   return (
     <div className="v9 ind" data-part="industry-page" data-industry={industry.slug}>
-      <V9Hdr t={t} home="/" />
+      {/* these pages are English only: another language opens its home page */}
+      <V9Hdr t={t} lang="en" hrefs={{ en: `/for/${industry.slug}`, te: "/te", hi: "/hi", kn: "/kn" }} home="/" />
       <main id="main">
         <section className="hero ind-hero" id="hero">
           <div className="wrap">

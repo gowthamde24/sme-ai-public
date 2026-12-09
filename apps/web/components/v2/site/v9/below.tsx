@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 
 import { DEMO_LANGS, DEMO_LANG_NAMES, WA, WAVE_HEIGHTS, type DemoLang, type Voice } from "@/lib/site/v9-data";
 
@@ -10,8 +10,8 @@ import { ICON, Phone, TICK, Tabs, reducedMotion } from "./clients";
 // ---------------------------------------------------------------------------------------------- voices
 
 export type VoiceWords = { tabs: string; soon: string; labels: Record<string, string>; voices: Voice[] };
-export function VoicesClient({ w }: { w: VoiceWords }) {
-  const [lang, setLang] = useState<DemoLang>("te");
+export function VoicesClient({ w, first }: { w: VoiceWords; /** the page's language: the tabs open on it */ first: DemoLang }) {
+  const [lang, setLang] = useState<DemoLang>(first);
   const L = (s: string) => w.labels[s] ?? s;
   const pill = (v: Voice, i: number, copy: string) => (
     <div className="vpill" key={`${v.who}-${copy}`}>
@@ -88,10 +88,13 @@ export function FaqClient({ items }: { items: { q: string; a: string }[] }) {
 
 // ---------------------------------------------------------------------------------------------- how it works
 
-export type HowWords = { tabs: string; phone: { online: string; message: string; today: string; live: string; ended: string; ai: string }; asked: string; language: string; followUp: string; status: string; added: string };
-export function HowDemoClient({ w }: { w: HowWords }) {
-  const [lang, setLang] = useState<DemoLang>("te");
-  const d = WA[lang];
+/** The words around a demo conversation, in the page's language (what is said inside it stays as said). */
+export type DemoCard = { label: string; asked: string; lang: string; next: string };
+export type HowWords = { tabs: string; phone: { online: string; message: string; today: string; live: string; ended: string; ai: string }; asked: string; language: string; followUp: string; status: string; added: string; cards: Record<DemoLang, DemoCard> };
+export function HowDemoClient({ w, first }: { w: HowWords; first: DemoLang }) {
+  const [lang, setLang] = useState<DemoLang>(first);
+  // one object per language: the phone restarts its play when this changes, so it must stay the same between two draws
+  const d = useMemo(() => ({ ...WA[lang], ...w.cards[lang] }), [lang, w.cards]);
   return (
     <>
       <Tabs label={w.tabs} items={DEMO_LANGS.map((k) => ({ key: k, text: DEMO_LANG_NAMES[k] }))} value={lang} onChange={setLang} />

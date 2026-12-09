@@ -17,7 +17,7 @@ export type SampleWords = {
   /** "Inbound" */ tagIn: string;
   /** "Outbound · planned" */ tagOut: string;
   /** "Language" (the selector's name) */ langAria: string;
-  /** "All languages" (the first chip: every sample, the visitor's language first) */ langAll: string;
+  /** "All languages" (the first chip: every sample, the page's language first) */ langAll: string;
   /** "Coming soon: not available for live calls yet" (the heading of the languages the product does not serve for real calls yet) */ soonH: string;
   /** "Draft" (the tag of a sample in such a language) */ tagDraft: string;
   /** "Draft sample. {language} is not available for live calls yet." */ soonNote: string;
@@ -83,10 +83,10 @@ function Row({ label, count, dot, prev, next, children }: { label: string; count
   );
 }
 
-export function SampleCallsClient({ samples, words, titleLang, types = [], pageLang }: { samples: readonly SampleCall[]; words: SampleWords; titleLang: string; /** the business types the cards name: id -> the word */ types?: readonly { id: string; label: string }[]; /** the page's language: the selector starts on it when it has samples, else on the language with most */ pageLang?: string }) {
+export function SampleCallsClient({ samples, words, titleLang, types = [], pageLang }: { samples: readonly SampleCall[]; words: SampleWords; titleLang: string; /** the business types the cards name: id -> the word */ types?: readonly { id: string; label: string }[]; /** the page's language: the selector starts on it when it has samples, else on every language */ pageLang?: string }) {
   const langs = SAMPLE_LANG_ORDER.filter((l) => samples.some((x) => x.language === l));
-  // every sample is shown to start with, the visitor's language first (never a view of one sample for a visitor whose language has few); a chip narrows it to one language
-  const [picked, setPicked] = useState<SampleCallLang | null>(null);
+  // the selector opens on the page's own language when it has samples (owner, 9 Dec 2026), else on every sample; "All languages" is one press away
+  const [picked, setPicked] = useState<SampleCallLang | null>(() => langs.find((l) => l === pageLang) ?? null);
   const only: SampleCallLang | null = picked;
   const [current, setCurrent] = useState<string | null>(null);
   const [playing, setPlaying] = useState(false);

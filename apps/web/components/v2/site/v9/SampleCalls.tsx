@@ -1,14 +1,23 @@
 import type { SiteLang } from "@/i18n/lang";
 import type { SiteT } from "@/i18n/site";
 import { sampleCalls } from "@/lib/site/sample-calls";
+import sampleTitles from "@/lib/site/sample-titles.json";
 import { SAMPLE_CARD_TITLES, SAMPLE_TYPE_WORDS, type SampleCall, type SampleEntry, type SampleType } from "@/lib/site/sample-calls-types";
 
 import { SampleCallsLazy } from "./lazy";
 
-/** The manifest's own title where it has one; else the website's title for the sample's kind, in the page's language (an entry with neither was already left out). */
+const TITLES: Readonly<Record<string, Readonly<Record<string, string>>>> = sampleTitles;
+
+/**
+ * The card's title in the page's language: the manifest's own where it has one, else the website's translation of its English title (lib/site/sample-titles.json; a title we have not translated stays
+ * English). Without a manifest title, the website's title for the sample's kind (an entry with neither was already left out). What is SPOKEN in a sample is never translated: it matches the sound.
+ */
 function titled(e: SampleEntry, t: SiteT, lang: SiteLang): SampleCall {
   const { card, title, ...rest } = e;
-  if (title.en || !card) return { ...rest, title: title as SampleCall["title"] };
+  if (title.en || !card) {
+    const ours = title.en ? TITLES[title.en]?.[lang] : undefined;
+    return { ...rest, title: (ours && !title[lang] ? { ...title, [lang]: ours } : title) as SampleCall["title"] };
+  }
   const ours = t(SAMPLE_CARD_TITLES[card] as Parameters<SiteT>[0]);
   return { ...rest, title: { ...title, en: ours, [lang]: title[lang] ?? ours } };
 }

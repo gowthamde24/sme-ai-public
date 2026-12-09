@@ -11,10 +11,11 @@ import { loginHref } from "@/lib/site/login-url";
 import { sitePath } from "@/lib/site/paths";
 
 import { Faq, HowDemo, JobsDemo, Phone, Pipe, TryIt, Voices } from "./islands";
+import { LangPicker } from "./LangPicker";
 import { MarkCrm, MarkForms, MarkMeta, MarkSheets, MarkToday, MarkUpload, MarkWhatsApp } from "./brands";
 import { OrbRingLazy } from "./lazy";
 
-export function V9Hdr({ t, home = "" }: { t: SiteT; /** "/" on a page that is not the home page: the in-page links then go to the home page's sections */ home?: string }) {
+export function V9Hdr({ t, lang, hrefs, home = "" }: { t: SiteT; lang: SiteLang; /** this page in each language: where the picker goes */ hrefs: Readonly<Partial<Record<SiteLang, string>>>; /** "/" on a page that is not the home page: the in-page links then go to the home page's sections */ home?: string }) {
   return (
     <header className="hdr">
       <div className="hdr-in">
@@ -46,14 +47,14 @@ export function V9Hdr({ t, home = "" }: { t: SiteT; /** "/" on a page that is no
           </a>
         </nav>
         <div className="hdr-acts">
-          <span className="lang-chip">
-            {t("v9.hdr.8")}
-          </span>
+          <LangPicker lang={lang} label={t("lang.label")} hrefs={hrefs} />
           <a href={loginHref()} className="hdr-login">
             {t("h2.nav.login")}
           </a>
           <a href={`${home}#early-access`} className="hdr-cta">
-            {t("v9.hdr.9")}
+            {/* a phone has room for one word beside the picker and "Log in" */}
+            <span className="cta-long">{t("v9.hdr.9")}</span>
+            <span className="cta-short">{t("v9.hdr.9.short")}</span>
           </a>
         </div>
       </div>
@@ -61,7 +62,7 @@ export function V9Hdr({ t, home = "" }: { t: SiteT; /** "/" on a page that is no
   );
 }
 
-export function V9Hero({ t }: { t: SiteT }) {
+export function V9Hero({ t, lang }: { t: SiteT; lang: SiteLang }) {
   return (
     <section className="hero" id="hero">
       <div className="wrap">
@@ -190,7 +191,7 @@ export function V9Hero({ t }: { t: SiteT }) {
             </div>
           </div>
           <div className="hero-phone">
-            <Phone t={t} id="ph-hero" still={false} />
+            <Phone t={t} lang={lang} id="ph-hero" still={false} />
           </div>
         </div>
         <div className="hero-cells">
@@ -368,7 +369,7 @@ export function V9Greet({ t }: { t: SiteT }) {
   );
 }
 
-export function V9How({ t }: { t: SiteT }) {
+export function V9How({ t, lang }: { t: SiteT; lang: SiteLang }) {
   return (
     <section className="sec sec-soft" id="how" data-reveal="">
       <div className="wrap">
@@ -380,7 +381,7 @@ export function V9How({ t }: { t: SiteT }) {
             {t("v9.how.2")}
           </h2>
         </header>
-        <HowDemo t={t} />
+        <HowDemo t={t} lang={lang} />
         <div className="flowline">
           <div className="flow-grp">
             <span className="flow-lbl">
@@ -553,7 +554,7 @@ export function V9Finder({ t }: { t: SiteT }) {
   );
 }
 
-export function V9Voices({ t }: { t: SiteT }) {
+export function V9Voices({ t, lang }: { t: SiteT; lang: SiteLang }) {
   return (
     <section className="sec sec-soft" id="voices" data-reveal="">
       <div className="wrap">
@@ -565,7 +566,7 @@ export function V9Voices({ t }: { t: SiteT }) {
             {t("v9.voices.2")}
           </h2>
         </header>
-        <Voices t={t} />
+        <Voices t={t} lang={lang} />
         <p className="vnote">
           {t("v9.voices.3")}
         </p>
@@ -592,7 +593,7 @@ export function V9Jobs({ t }: { t: SiteT }) {
   );
 }
 
-export function V9Wit({ t }: { t: SiteT }) {
+export function V9Wit({ t, lang }: { t: SiteT; lang: SiteLang }) {
   return (
     <section className="sec sec-soft" data-reveal="">
       <div className="wrap">
@@ -634,7 +635,7 @@ export function V9Wit({ t }: { t: SiteT }) {
             <circle r="5.5" fill="#f97316" />
             <animateMotion dur="3.2s" begin="2.8s" repeatCount="indefinite" path="M768 527 C 695 527 715 405 648 375"></animateMotion>
           </svg>
-          <Phone t={t} id="ph-wit" still={true} />
+          <Phone t={t} lang={lang} id="ph-wit" still={true} />
           <div className="wc c1">
             <span className="ic g">
               <svg className="ico" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">

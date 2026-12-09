@@ -1,5 +1,6 @@
+import type { SiteLang } from "@/i18n/lang";
 import type { SiteKey, SiteT } from "@/i18n/site";
-import { VOICES, WA } from "@/lib/site/v9-data";
+import { DEMO_LANGS, VOICES, WA, type DemoLang } from "@/lib/site/v9-data";
 
 import { Phone as PhoneClient } from "./clients";
 import type { TryPlan } from "./below";
@@ -12,13 +13,20 @@ import { FaqClient, HowDemoClient, JobsClient, TryItClient, VoicesClient } from 
 const k = (s: string) => s as SiteKey;
 const words = (t: SiteT) => ({ online: t(k("v9.phone.online")), message: t(k("v9.phone.message")), today: t(k("v9.phone.today")), live: t(k("v9.phone.live")), ended: t(k("v9.phone.ended")), ai: t(k("v9.phone.ai")) });
 
-export function Phone({ t, id, still }: { t: SiteT; id: string; still: boolean }) {
-  return <PhoneClient id={id} still={still} lang="te" demo={WA.te} words={words(t)} />;
+/** The demo a page opens on: its own language; a language with no demo (Tamil) opens on Telugu. */
+const demoLang = (lang: SiteLang): DemoLang => DEMO_LANGS.find((l) => l === lang) ?? "te";
+const card = (t: SiteT, l: DemoLang) => ({ label: t(k(`v9.phone.label.${l}`)), asked: t(k(`v9.how.card.${l}.asked`)), lang: t(k(`v9.how.card.${l}.lang`)), next: t(k(`v9.how.card.${l}.next`)) });
+
+/** The hero's and "While it talks" phone: the demo in the page's own language; the English page shows the Telugu call, as approved (23 Nov). */
+export function Phone({ t, lang, id, still }: { t: SiteT; lang: SiteLang; id: string; still: boolean }) {
+  const l = lang === "en" ? "te" : demoLang(lang);
+  return <PhoneClient id={id} still={still} lang={l} demo={{ ...WA[l], label: card(t, l).label }} words={words(t)} />;
 }
 
-export function HowDemo({ t }: { t: SiteT }) {
+export function HowDemo({ t, lang }: { t: SiteT; lang: SiteLang }) {
   const w = (n: string) => t(k(`v9.how.w.${n}`));
-  return <HowDemoClient w={{ tabs: w("tabs"), phone: words(t), asked: w("asked"), language: w("language"), followUp: w("followup"), status: w("status"), added: w("added") }} />;
+  const cards = Object.fromEntries(DEMO_LANGS.map((l) => [l, card(t, l)])) as Record<DemoLang, ReturnType<typeof card>>;
+  return <HowDemoClient first={demoLang(lang)} w={{ tabs: w("tabs"), phone: words(t), asked: w("asked"), language: w("language"), followUp: w("followup"), status: w("status"), added: w("added"), cards }} />;
 }
 
 const PLAN_KEYS = ["enquiry", "visits", "demo", "testdrive", "finder"] as const;
@@ -32,10 +40,10 @@ export function TryIt({ t }: { t: SiteT }) {
 }
 
 const slug = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_+|_+$/g, "");
-export function Voices({ t }: { t: SiteT }) {
+export function Voices({ t, lang }: { t: SiteT; lang: SiteLang }) {
   const labels: Record<string, string> = {};
   for (const v of VOICES) for (const s of [v.ind, v.group, v.dir]) labels[s] = t(k(`v9.voices.l.${slug(s)}`));
-  return <VoicesClient w={{ tabs: t(k("v9.voices.w.tabs")), soon: t(k("v9.voices.w.soon")), labels, voices: VOICES }} />;
+  return <VoicesClient first={demoLang(lang)} w={{ tabs: t(k("v9.voices.w.tabs")), soon: t(k("v9.voices.w.soon")), labels, voices: VOICES }} />;
 }
 
 const ICONS = { answer: ["phone", "chat", "list"], followup: ["at", "chat", "clock"] } as const;

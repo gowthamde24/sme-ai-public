@@ -265,12 +265,11 @@
   "kn": "ನಿಮ್ಮ ಎನ್‌ಕ್ವೈರಿ ಮತ್ತು ಫಾಲೋ-ಅಪ್‌ಗಳಲ್ಲಿ ಸಹಾಯ.",
   "ta": "உங்கள் enquiries, follow-ups-க்கு உதவி.",
   "status": {
-   "te": "draft",
-   "hi": "draft",
-   "kn": "draft",
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed",
    "ta": "draft"
-  },
-  "until_read": true
+  }
  },
  "hero.sub": {
   "en": "{assistant} calls and WhatsApps every enquiry, writes down the outcome and the reason, and shows you who to call yourself.",
@@ -2014,8 +2013,7 @@
    "hi": "reviewed",
    "kn": "reviewed",
    "ta": "draft"
-  },
-  "until_read": true
+  }
  },
  "meta.description": {
   "en": "An AI assistant for Indian shops and businesses. Phone calls and follow-ups are being set up. For saree shops, clinics, coaching, real estate and more. Telugu, English, Hindi and Kannada.",
@@ -2028,8 +2026,7 @@
    "hi": "reviewed",
    "kn": "reviewed",
    "ta": "draft"
-  },
-  "until_read": true
+  }
  },
  "meta.pricing.title": {
   "en": "Pricing: {brand}",
@@ -11655,19 +11652,6 @@
   },
   "ta": "Contact"
  },
- "v9.hdr.8": {
-  "en": "English",
-  "te": "English",
-  "hi": "अंग्रेज़ी",
-  "kn": "ಇಂಗ್ಲಿಷ್",
-  "status": {
-   "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed",
-   "ta": "draft"
-  },
-  "ta": "English"
- },
  "v9.hdr.9": {
   "en": "Join early access",
   "te": "ఎర్లీ యాక్సెస్‌లో చేరండి",
@@ -11718,8 +11702,7 @@
    "kn": "reviewed",
    "ta": "draft"
   },
-  "ta": "A phone assistant for your business.",
-  "until_read": true
+  "ta": "A phone assistant for your business."
  },
  "v9.hero.4": {
   "en": "Being built for small businesses: calls, WhatsApp and new customers, in your language.",
@@ -11727,13 +11710,12 @@
   "hi": "छोटे बिज़नेस के लिए बना रहे हैं: कॉल, WhatsApp और नए कस्टमर, आपकी भाषा में।",
   "kn": "ಸಣ್ಣ ಬಿಸಿನೆಸ್‌ಗಳಿಗಾಗಿ ತಯಾರಿಸುತ್ತಿದ್ದೇವೆ: ಕಾಲ್, WhatsApp ಮತ್ತು ಹೊಸ ಗ್ರಾಹಕರು, ನಿಮ್ಮ ಭಾಷೆಯಲ್ಲಿ.",
   "status": {
-   "te": "draft",
-   "hi": "draft",
-   "kn": "draft",
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed",
    "ta": "draft"
   },
-  "ta": "Being built for small businesses: calls, WhatsApp and new customers, in your language.",
-  "until_read": true
+  "ta": "Being built for small businesses: calls, WhatsApp and new customers, in your language."
  },
  "v9.hero.5": {
   "en": "Get free early access",
@@ -11767,13 +11749,12 @@
   "hi": "तेलुगु · हिंदी · कन्नड़ · अंग्रेज़ी · फ़ोन कॉल और ऑटोमैटिक WhatsApp अभी सेटअप हो रहे हैं",
   "kn": "ತೆಲುಗು · ಹಿಂದಿ · ಕನ್ನಡ · ಇಂಗ್ಲಿಷ್ · ಫೋನ್ ಕಾಲ್ ಮತ್ತು ಆಟೋಮ್ಯಾಟಿಕ್ WhatsApp ಇನ್ನೂ ಸೆಟಪ್ ಆಗುತ್ತಿವೆ",
   "status": {
-   "te": "draft",
-   "hi": "draft",
-   "kn": "draft",
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed",
    "ta": "draft"
   },
-  "ta": "Telugu · Hindi · Kannada · English · Phone calls and automatic WhatsApp are being set up",
-  "until_read": true
+  "ta": "Telugu · Hindi · Kannada · English · Phone calls and automatic WhatsApp are being set up"
  },
  "v9.hero.8": {
   "en": "Calls",
@@ -12041,13 +12022,12 @@
   "hi": "हम जो बना रहे हैं उसका एक उदाहरण। यह असली बिज़नेस नहीं है।",
   "kn": "ನಾವು ತಯಾರಿಸುತ್ತಿರುವುದರ ಒಂದು ಉದಾಹರಣೆ. ಇದು ನಿಜವಾದ ಬಿಸಿನೆಸ್ ಅಲ್ಲ.",
   "status": {
-   "te": "draft",
-   "hi": "draft",
-   "kn": "draft",
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed",
    "ta": "draft"
   },
-  "ta": "Example of what we are building. Made-up business.",
-  "until_read": true
+  "ta": "Example of what we are building. Made-up business."
  },
  "v9.hero.29": {
   "en": "Answers calls (soon)",
@@ -12055,13 +12035,12 @@
   "hi": "कॉल का जवाब देता है (जल्द)",
   "kn": "ಕಾಲ್‌ಗಳಿಗೆ ಉತ್ತರ ಕೊಡುತ್ತದೆ (ಬೇಗ ಬರಲಿದೆ)",
   "status": {
-   "te": "draft",
-   "hi": "draft",
-   "kn": "draft",
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed",
    "ta": "draft"
   },
-  "ta": "Answers calls (soon)",
-  "until_read": true
+  "ta": "Answers calls (soon)"
  },
  "v9.hero.30": {
   "en": "Follows up on WhatsApp (soon)",
@@ -12069,13 +12048,12 @@
   "hi": "WhatsApp पर फ़ॉलो-अप करता है (जल्द)",
   "kn": "WhatsApp‌ನಲ್ಲಿ ಫಾಲೋ-ಅಪ್ ಮಾಡುತ್ತದೆ (ಬೇಗ ಬರಲಿದೆ)",
   "status": {
-   "te": "draft",
-   "hi": "draft",
-   "kn": "draft",
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed",
    "ta": "draft"
   },
-  "ta": "Follows up on WhatsApp (soon)",
-  "until_read": true
+  "ta": "Follows up on WhatsApp (soon)"
  },
  "v9.hero.31": {
   "en": "Finds new customers (soon)",
@@ -12083,13 +12061,12 @@
   "hi": "नए कस्टमर ढूँढता है (जल्द)",
   "kn": "ಹೊಸ ಕಸ್ಟಮರ್‌ಗಳನ್ನು ಹುಡುಕುತ್ತದೆ (ಬೇಗ ಬರಲಿದೆ)",
   "status": {
-   "te": "draft",
-   "hi": "draft",
-   "kn": "draft",
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed",
    "ta": "draft"
   },
-  "ta": "Finds new customers (soon)",
-  "until_read": true
+  "ta": "Finds new customers (soon)"
  },
  "v9.try.1": {
   "en": "Inside {brand}",
@@ -12123,13 +12100,12 @@
   "hi": "असली काम की स्क्रीन ऐसी ही दिखती है। कोई आइडिया चुनें या अपना खुद लिखें। कॉल, WhatsApp और कस्टमर ढूँढना अभी सेटअप हो रहे हैं।",
   "kn": "ನೀವು ಕೆಲಸ ಮಾಡುವ ಸ್ಕ್ರೀನ್ ಹೀಗೇ ಇರುತ್ತದೆ. ಒಂದು ಐಡಿಯಾ ಆರಿಸಿ ಅಥವಾ ನಿಮ್ಮದೇ ಟೈಪ್ ಮಾಡಿ. ಕಾಲ್, WhatsApp ಮತ್ತು ಗ್ರಾಹಕರನ್ನು ಹುಡುಕುವುದು ಇನ್ನೂ ಸೆಟಪ್ ಆಗುತ್ತಿವೆ.",
   "status": {
-   "te": "draft",
-   "hi": "draft",
-   "kn": "draft",
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed",
    "ta": "draft"
   },
-  "ta": "This is the real kind of screen you work in. Pick an idea or type your own. Calls, WhatsApp and finding customers are still being set up.",
-  "until_read": true
+  "ta": "This is the real kind of screen you work in. Pick an idea or type your own. Calls, WhatsApp and finding customers are still being set up."
  },
  "v9.try.5": {
   "en": "{brand}",
@@ -12293,13 +12269,12 @@
   "hi": "ग्राहक जिस भाषा में बोले उसी में जवाब देने के लिए बना है, लोगों की असली मिली-जुली बोली में भी।",
   "kn": "ಗ್ರಾಹಕ ಮಾತಾಡುವ ಭಾಷೆಯಲ್ಲೇ ಉತ್ತರಿಸುವಂತೆ ಮಾಡಿದ್ದು, ಜನ ನಿಜವಾಗಿ ಮಾತಾಡುವ ಮಿಶ್ರ ರೀತಿಯಲ್ಲೂ.",
   "status": {
-   "te": "draft",
-   "hi": "draft",
-   "kn": "draft",
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed",
    "ta": "draft"
   },
-  "ta": "Made to answer in the language the customer speaks, including the mixed way people really talk.",
-  "until_read": true
+  "ta": "Made to answer in the language the customer speaks, including the mixed way people really talk."
  },
  "v9.how.1": {
   "en": "How it works",
@@ -12364,8 +12339,7 @@
    "kn": "reviewed",
    "ta": "draft"
   },
-  "ta": "WhatsApp (விரைவில்)",
-  "until_read": true
+  "ta": "WhatsApp (விரைவில்)"
  },
  "v9.how.6": {
   "en": "Uploaded lists",
@@ -12464,13 +12438,12 @@
   "hi": "लीड फाइंडर (जल्द)",
   "kn": "ಲೀಡ್ ಫೈಂಡರ್ (ಬೇಗ ಬರಲಿದೆ)",
   "status": {
-   "te": "draft",
-   "hi": "draft",
-   "kn": "draft",
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed",
    "ta": "draft"
   },
-  "ta": "Lead Finder (soon)",
-  "until_read": true
+  "ta": "Lead Finder (soon)"
  },
  "v9.finder.2": {
   "en": "Finding new customers near you.",
@@ -12478,13 +12451,12 @@
   "hi": "आपके पास नए कस्टमर ढूँढना।",
   "kn": "ನಿಮ್ಮ ಹತ್ತಿರ ಹೊಸ ಗ್ರಾಹಕರನ್ನು ಹುಡುಕುವುದು.",
   "status": {
-   "te": "draft",
-   "hi": "draft",
-   "kn": "draft",
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed",
    "ta": "draft"
   },
-  "ta": "Finding new customers near you.",
-  "until_read": true
+  "ta": "Finding new customers near you."
  },
  "v9.finder.3": {
   "en": "It finds businesses that could buy from you. You review the list and call them.",
@@ -12765,13 +12737,12 @@
   "hi": "दो टीम मेंबर, एक असिस्टेंट (जल्द)",
   "kn": "ಇಬ್ಬರು ಟೀಮ್ ಮೆಂಬರ್‌ಗಳು, ಒಬ್ಬ ಅಸಿಸ್ಟೆಂಟ್ (ಬೇಗ ಬರಲಿದೆ)",
   "status": {
-   "te": "draft",
-   "hi": "draft",
-   "kn": "draft",
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed",
    "ta": "draft"
   },
-  "ta": "Two jobs, one assistant (soon)",
-  "until_read": true
+  "ta": "Two jobs, one assistant (soon)"
  },
  "v9.jobs.2": {
   "en": "Help with your calls and follow-ups.",
@@ -12779,13 +12750,12 @@
   "hi": "आपकी कॉल और फ़ॉलो-अप में मदद।",
   "kn": "ನಿಮ್ಮ ಕಾಲ್ ಮತ್ತು ಫಾಲೋ-ಅಪ್‌ಗಳಲ್ಲಿ ಸಹಾಯ.",
   "status": {
-   "te": "draft",
-   "hi": "draft",
-   "kn": "draft",
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed",
    "ta": "draft"
   },
-  "ta": "Help with your calls and follow-ups.",
-  "until_read": true
+  "ta": "Help with your calls and follow-ups."
  },
  "v9.wit.1": {
   "en": "While it talks (soon)",
@@ -12793,13 +12763,12 @@
   "hi": "बात करते समय (जल्द)",
   "kn": "ಅದು ಮಾತಾಡುತ್ತಿರುವಾಗ (ಬೇಗ ಬರಲಿದೆ)",
   "status": {
-   "te": "draft",
-   "hi": "draft",
-   "kn": "draft",
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed",
    "ta": "draft"
   },
-  "ta": "While it talks (soon)",
-  "until_read": true
+  "ta": "While it talks (soon)"
  },
  "v9.wit.2": {
   "en": "It does the work around the call.",
@@ -13106,13 +13075,12 @@
   "hi": "आपका अपना बिज़नेस नंबर लेने में हम मदद करते हैं। पहले फ़ोन कंपनी को आपका बिज़नेस अप्रूव करना होता है।",
   "kn": "ನಿಮ್ಮದೇ ಬಿಸಿನೆಸ್ ನಂಬರ್ ಪಡೆಯಲು ನಾವು ಸಹಾಯ ಮಾಡುತ್ತೇವೆ. ಮೊದಲು ಫೋನ್ ಕಂಪನಿ ನಿಮ್ಮ ಬಿಸಿನೆಸ್ ಅನ್ನು ಅಪ್ರೂವ್ ಮಾಡಬೇಕು.",
   "status": {
-   "te": "draft",
-   "hi": "draft",
-   "kn": "draft",
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed",
    "ta": "draft"
   },
-  "ta": "We help you get your own business number. The phone company has to approve your business first.",
-  "until_read": true
+  "ta": "We help you get your own business number. The phone company has to approve your business first."
  },
  "v9.guard.13": {
   "en": "Your business number",
@@ -13445,13 +13413,12 @@
   "hi": "1 बिज़नेस नंबर शामिल · बाद में हर एक्स्ट्रा नंबर ₹499 महीना",
   "kn": "1 ಬಿಸಿನೆಸ್ ನಂಬರ್ ಸೇರಿದೆ · ನಂತರ ಪ್ರತಿ ಹೆಚ್ಚುವರಿ ನಂಬರ್ ತಿಂಗಳಿಗೆ ₹499",
   "status": {
-   "te": "draft",
-   "hi": "draft",
-   "kn": "draft",
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed",
    "ta": "draft"
   },
-  "ta": "1 business number included · more later, ₹499 a month each",
-  "until_read": true
+  "ta": "1 business number included · more later, ₹499 a month each"
  },
  "v9.pricing.11": {
   "en": "Set up with us during early access",
@@ -13459,13 +13426,12 @@
   "hi": "अर्ली एक्सेस में हमारे साथ सेटअप",
   "kn": "ಅರ್ಲಿ ಆಕ್ಸೆಸ್‌ನಲ್ಲಿ ನಮ್ಮ ಜೊತೆ ಸೆಟಪ್",
   "status": {
-   "te": "draft",
-   "hi": "draft",
-   "kn": "draft",
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed",
    "ta": "draft"
   },
-  "ta": "Set up with us during early access",
-  "until_read": true
+  "ta": "Set up with us during early access"
  },
  "v9.pricing.12": {
   "en": "Get free early access",
@@ -13694,13 +13660,12 @@
   "hi": "WhatsApp फ़ॉलो-अप (जल्द)",
   "kn": "WhatsApp ಫಾಲೋ-ಅಪ್ (ಬೇಗ ಬರಲಿದೆ)",
   "status": {
-   "te": "draft",
-   "hi": "draft",
-   "kn": "draft",
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed",
    "ta": "draft"
   },
-  "ta": "WhatsApp follow-up (soon)",
-  "until_read": true
+  "ta": "WhatsApp follow-up (soon)"
  },
  "v9.pricing.30": {
   "en": "Today screen & call summaries",
@@ -13747,13 +13712,12 @@
   "hi": "WhatsApp चालू होने पर: WhatsApp मैसेज का चार्ज Meta के अपने रेट पर लगता है, हमारी तरफ़ से कोई मार्कअप नहीं।",
   "kn": "WhatsApp ಶುರುವಾದಾಗ: WhatsApp ಮೆಸೇಜ್‌ಗಳಿಗೆ Meta ಹಾಕುವ ಬೆಲೆಯೇ ಇರುತ್ತದೆ. ನಾವು ಮಾರ್ಕ್‌ಅಪ್ ಸೇರಿಸುವುದಿಲ್ಲ.",
   "status": {
-   "te": "draft",
-   "hi": "draft",
-   "kn": "draft",
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed",
    "ta": "draft"
   },
-  "ta": "When WhatsApp is on: WhatsApp messages are charged at Meta’s own price, with no markup from us.",
-  "until_read": true
+  "ta": "When WhatsApp is on: WhatsApp messages are charged at Meta’s own price, with no markup from us."
  },
  "v9.pricing.34": {
   "en": "All prices exclude 18% GST · Free early access until paid plans start. Calls, WhatsApp follow-up and Lead Finder are being set up.",
@@ -13761,13 +13725,12 @@
   "hi": "सभी कीमतों पर 18% GST अलग से लगेगा · पेड प्लान शुरू होने तक मुफ़्त अर्ली एक्सेस। कॉल, WhatsApp फ़ॉलो-अप और लीड फाइंडर अभी सेटअप हो रहे हैं।",
   "kn": "ಎಲ್ಲ ಬೆಲೆಗಳಿಗೆ 18% GST ಬೇರೆ · ಪೇಯ್ಡ್ ಪ್ಲಾನ್‌ಗಳು ಶುರುವಾಗುವವರೆಗೆ ಅರ್ಲಿ ಅಕ್ಸೆಸ್ ಉಚಿತ. ಕಾಲ್, WhatsApp ಫಾಲೋ-ಅಪ್ ಮತ್ತು ಲೀಡ್ ಫೈಂಡರ್ ಇನ್ನೂ ಸೆಟಪ್ ಆಗುತ್ತಿವೆ.",
   "status": {
-   "te": "draft",
-   "hi": "draft",
-   "kn": "draft",
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed",
    "ta": "draft"
   },
-  "ta": "All prices exclude 18% GST · Free early access until paid plans start. Calls, WhatsApp follow-up and Lead Finder are being set up.",
-  "until_read": true
+  "ta": "All prices exclude 18% GST · Free early access until paid plans start. Calls, WhatsApp follow-up and Lead Finder are being set up."
  },
  "v9.faq.1": {
   "en": "Questions",
@@ -13853,13 +13816,12 @@
   "hi": "अर्ली एक्सेस फ्री · आपके साथ सेट अप",
   "kn": "ಅರ್ಲಿ ಆಕ್ಸೆಸ್ ಉಚಿತ · ನಿಮ್ಮೊಂದಿಗೆ ಸೇರಿ ಸೆಟಪ್",
   "status": {
-   "te": "draft",
-   "hi": "draft",
-   "kn": "draft",
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed",
    "ta": "draft"
   },
-  "ta": "Early access is free · we set it up with you",
-  "until_read": true
+  "ta": "Early access is free · we set it up with you"
  },
  "v9.setup.notice": {
   "en": "Being set up: phone calls and automatic WhatsApp are not on yet. This page shows what we are building.",
@@ -13868,12 +13830,11 @@
   "kn": "ಇನ್ನೂ ಸೆಟಪ್ ಆಗುತ್ತಿದೆ: ಫೋನ್ ಕಾಲ್ ಮತ್ತು ಆಟೋಮ್ಯಾಟಿಕ್ WhatsApp ಇನ್ನೂ ಶುರುವಾಗಿಲ್ಲ. ನಾವು ಏನು ತಯಾರಿಸುತ್ತಿದ್ದೇವೆ ಎಂದು ಈ ಪೇಜ್ ತೋರಿಸುತ್ತದೆ.",
   "ta": "இன்னும் set up ஆகிறது: phone calls, automatic WhatsApp இன்னும் தொடங்கவில்லை. நாங்கள் உருவாக்குவதை இந்தப் பக்கம் காட்டுகிறது.",
   "status": {
-   "te": "draft",
-   "hi": "draft",
-   "kn": "draft",
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed",
    "ta": "draft"
-  },
-  "until_read": true
+  }
  },
  "v9.ftr.1": {
   "en": "Product",
@@ -15116,13 +15077,12 @@
   "hi": "कॉल का जवाब",
   "kn": "ಕಾಲ್‌ಗಳಿಗೆ ಉತ್ತರ",
   "status": {
-   "te": "draft",
-   "hi": "draft",
-   "kn": "draft",
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed",
    "ta": "draft"
   },
-  "ta": "Answering calls",
-  "until_read": true
+  "ta": "Answering calls"
  },
  "v9.jobs.answer.title": {
   "en": "Answering calls during your hours.",
@@ -15130,13 +15090,12 @@
   "hi": "आपके समय में कॉल का जवाब।",
   "kn": "ನಿಮ್ಮ ಸಮಯದಲ್ಲಿ ಕಾಲ್‌ಗಳಿಗೆ ಉತ್ತರ.",
   "status": {
-   "te": "draft",
-   "hi": "draft",
-   "kn": "draft",
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed",
    "ta": "draft"
   },
-  "ta": "Answering calls during your hours.",
-  "until_read": true
+  "ta": "Answering calls during your hours."
  },
  "v9.jobs.answer.c0": {
   "en": "Speaks Telugu, Hindi, Kannada and English",
@@ -15261,13 +15220,12 @@
   "hi": "इन्क्वायरी का फ़ॉलो-अप",
   "kn": "ಎನ್‌ಕ್ವೈರಿಗಳ ಫಾಲೋ-ಅಪ್",
   "status": {
-   "te": "draft",
-   "hi": "draft",
-   "kn": "draft",
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed",
    "ta": "draft"
   },
-  "ta": "Following up enquiries",
-  "until_read": true
+  "ta": "Following up enquiries"
  },
  "v9.jobs.followup.title": {
   "en": "Following up new enquiries.",
@@ -15275,13 +15233,12 @@
   "hi": "नई इन्क्वायरी का फ़ॉलो-अप।",
   "kn": "ಹೊಸ ಎನ್‌ಕ್ವೈರಿಗಳ ಫಾಲೋ-ಅಪ್.",
   "status": {
-   "te": "draft",
-   "hi": "draft",
-   "kn": "draft",
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed",
    "ta": "draft"
   },
-  "ta": "Following up new enquiries.",
-  "until_read": true
+  "ta": "Following up new enquiries."
  },
  "v9.jobs.followup.c0": {
   "en": "Connects website forms, WhatsApp and uploaded lists",
@@ -15419,13 +15376,12 @@
   "hi": "तेलुगु, हिंदी, कन्नड़ और अंग्रेज़ी के लिए बना है, रोज़ की मिली-जुली बोली भी। कॉल और WhatsApp अभी सेटअप हो रहे हैं। लाइव करने से पहले हम आपकी भाषाएँ आपके साथ टेस्ट करते हैं।",
   "kn": "ತೆಲುಗು, ಹಿಂದಿ, ಕನ್ನಡ ಮತ್ತು ಇಂಗ್ಲಿಷ್‌ಗಾಗಿ ಮಾಡಿದ್ದು, ದಿನನಿತ್ಯದ ಮಿಶ್ರ ವಾಕ್ಯಗಳೂ ಸೇರಿ. ಕಾಲ್ ಮತ್ತು WhatsApp ಇನ್ನೂ ಸೆಟಪ್ ಆಗುತ್ತಿವೆ. ಲೈವ್ ಮಾಡುವ ಮೊದಲು ನಿಮ್ಮ ಭಾಷೆಗಳನ್ನು ನಿಮ್ಮ ಜೊತೆ ಟೆಸ್ಟ್ ಮಾಡುತ್ತೇವೆ.",
   "status": {
-   "te": "draft",
-   "hi": "draft",
-   "kn": "draft",
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed",
    "ta": "draft"
   },
-  "ta": "Made for Telugu, Hindi, Kannada and English, including everyday mixed sentences. Calls and WhatsApp are being set up. We test your languages with you before going live.",
-  "until_read": true
+  "ta": "Made for Telugu, Hindi, Kannada and English, including everyday mixed sentences. Calls and WhatsApp are being set up. We test your languages with you before going live."
  },
  "v9.faq.q1": {
   "en": "Which number does it call from?",
@@ -15446,13 +15402,12 @@
   "hi": "आपका अपना बिज़नेस नंबर लेने में हम मदद करते हैं। पहले फ़ोन कंपनी को आपका बिज़नेस अप्रूव करना होता है। पेड प्लान शुरू होने के बाद एक्स्ट्रा नंबर ₹499 महीना हैं।",
   "kn": "ನಿಮ್ಮದೇ ಬಿಸಿನೆಸ್ ನಂಬರ್ ಪಡೆಯಲು ನಾವು ಸಹಾಯ ಮಾಡುತ್ತೇವೆ. ಮೊದಲು ಫೋನ್ ಕಂಪನಿ ನಿಮ್ಮ ಬಿಸಿನೆಸ್ ಅನ್ನು ಅಪ್ರೂವ್ ಮಾಡಬೇಕು. ಪೇಡ್ ಪ್ಲಾನ್‌ಗಳು ಶುರುವಾದ ಮೇಲೆ ಹೆಚ್ಚುವರಿ ನಂಬರ್‌ಗಳು ತಿಂಗಳಿಗೆ ₹499.",
   "status": {
-   "te": "draft",
-   "hi": "draft",
-   "kn": "draft",
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed",
    "ta": "draft"
   },
-  "ta": "We help you get your own business number. The phone company has to approve your business first. Extra numbers are ₹499 a month once paid plans start.",
-  "until_read": true
+  "ta": "We help you get your own business number. The phone company has to approve your business first. Extra numbers are ₹499 a month once paid plans start."
  },
  "v9.faq.q2": {
   "en": "How does it handle new enquiries?",
@@ -15473,13 +15428,12 @@
   "hi": "अभी सेटअप हो रहा है: अनुमति वाली वेबसाइट और WhatsApp इन्क्वायरी आपकी टुडे स्क्रीन में लिखी जाती हैं, WhatsApp पर उनका जवाब दिया जाता है, और कॉलिंग आवर्स के अंदर कॉल-बैक की कतार में लगाई जाती हैं। ऑटोमैटिक जवाब और कॉल-बैक अभी चालू नहीं हैं।",
   "kn": "ಇನ್ನೂ ಸೆಟಪ್ ಆಗುತ್ತಿದೆ: ಒಪ್ಪಿಗೆ ಇರುವ ವೆಬ್‌ಸೈಟ್ ಮತ್ತು WhatsApp ಎನ್‌ಕ್ವೈರಿಗಳನ್ನು ನಿಮ್ಮ ಟುಡೇ ಸ್ಕ್ರೀನ್‌ನಲ್ಲಿ ಬರೆದುಕೊಳ್ಳುತ್ತದೆ, WhatsApp ನಲ್ಲಿ ಉತ್ತರ ಕೊಡುತ್ತದೆ, ಮತ್ತು ನಿಮ್ಮ ಕಾಲಿಂಗ್ ಅವರ್ಸ್‌ನೊಳಗೆ ಕಾಲ್-ಬ್ಯಾಕ್‌ಗೆ ಸರದಿಯಲ್ಲಿ ಇಡುತ್ತದೆ. ಆಟೋಮ್ಯಾಟಿಕ್ ಉತ್ತರ ಮತ್ತು ಕಾಲ್-ಬ್ಯಾಕ್ ಇನ್ನೂ ಶುರುವಾಗಿಲ್ಲ.",
   "status": {
-   "te": "draft",
-   "hi": "draft",
-   "kn": "draft",
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed",
    "ta": "draft"
   },
-  "ta": "Being set up: Website and WhatsApp enquiries with consent are logged to your Today screen, answered on WhatsApp, and queued for a call-back inside your calling hours. Automatic replies and call-backs are not on yet.",
-  "until_read": true
+  "ta": "Being set up: Website and WhatsApp enquiries with consent are logged to your Today screen, answered on WhatsApp, and queued for a call-back inside your calling hours. Automatic replies and call-backs are not on yet."
  },
  "v9.faq.q3": {
   "en": "What if a customer asks not to be called?",
@@ -15526,13 +15480,12 @@
   "hi": "हाँ। अर्ली एक्सेस फ्री है। हर महीने की लिमिट होती है, जो हम सेटअप के समय बताते हैं। हम सब कुछ आपके साथ सेट करते हैं।",
   "kn": "ಹೌದು. ಅರ್ಲಿ ಆಕ್ಸೆಸ್ ಫ್ರೀ. ತಿಂಗಳ ಮಿತಿಗಳಿವೆ, ಸೆಟಪ್ ಮಾಡುವಾಗ ತಿಳಿಸುತ್ತೇವೆ. ಎಲ್ಲವನ್ನೂ ನಿಮ್ಮೊಂದಿಗೆ ಸೇರಿ ಸೆಟಪ್ ಮಾಡುತ್ತೇವೆ.",
   "status": {
-   "te": "draft",
-   "hi": "draft",
-   "kn": "draft",
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed",
    "ta": "draft"
   },
-  "ta": "Yes. Early access is free, with monthly limits we tell you when we set you up. We set everything up with you.",
-  "until_read": true
+  "ta": "Yes. Early access is free, with monthly limits we tell you when we set you up. We set everything up with you."
  },
  "v9.phone.live": {
   "en": "Live",
@@ -15580,12 +15533,11 @@
   "kn": "ಯಾವ ರೀತಿಯ ನಂಬರ್ ಸಿಗುತ್ತದೆ ಎಂಬುದು ಫೋನ್ ಕಂಪನಿಯ ಮೇಲಿದೆ.",
   "ta": "எந்த வகை number கிடைக்கும் என்பது phone company-யைப் பொறுத்தது.",
   "status": {
-   "te": "draft",
-   "hi": "draft",
-   "kn": "draft",
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed",
    "ta": "draft"
-  },
-  "until_read": true
+  }
  },
  "v9.ftr.tm": {
   "en": "WhatsApp, Google Sheets and Meta are trademarks of their owners; shown only to name the connection.",
@@ -15620,12 +15572,11 @@
   "kn": "ಲೀಡ್ ಫೈಂಡರ್ ಶುರುವಾದಾಗ ಎಕ್ಸ್‌ಟ್ರಾ ಸರ್ಚ್‌ಗೆ ಯೋಜಿಸಿರುವ ಬೆಲೆಗಳು.",
   "ta": "Planned prices for extra searches, for when Lead Finder opens.",
   "status": {
-   "te": "draft",
-   "hi": "draft",
-   "kn": "draft",
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed",
    "ta": "draft"
-  },
-  "until_read": true
+  }
  },
  "v9.guard.t1.time": {
   "en": "10:00 am",
@@ -15790,12 +15741,11 @@
   "kn": "ನಾವು ತಯಾರಿಸುತ್ತಿರುವುದರ ಉದಾಹರಣೆ. ಭರವಸೆ ಅಲ್ಲ.",
   "ta": "Example of what we are building. Not a promise.",
   "status": {
-   "te": "draft",
-   "hi": "draft",
-   "kn": "draft",
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed",
    "ta": "draft"
-  },
-  "until_read": true
+  }
  },
  "nav.status": {
   "en": "Status",
@@ -16418,13 +16368,12 @@
   "hi": "सुनिए",
   "kn": "ಕೇಳಿ",
   "status": {
-   "te": "draft",
-   "hi": "draft",
-   "kn": "draft",
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed",
    "ta": "draft"
   },
-  "ta": "Hear it",
-  "until_read": true
+  "ta": "Hear it"
  },
  "v9.smp.h": {
   "en": "Hear the voices you can choose in {brand}",
@@ -16432,13 +16381,12 @@
   "hi": "{brand} में चुनी जा सकने वाली आवाज़ें सुनिए",
   "kn": "{brand}ನಲ್ಲಿ ನೀವು ಆರಿಸಬಹುದಾದ ವಾಯ್ಸ್‌ಗಳನ್ನು ಕೇಳಿ",
   "status": {
-   "te": "draft",
-   "hi": "draft",
-   "kn": "draft",
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed",
    "ta": "draft"
   },
-  "ta": "Hear the voices you can choose in {brand}",
-  "until_read": true
+  "ta": "Hear the voices you can choose in {brand}"
  },
  "v9.smp.sub": {
   "en": "Scripted conversations, spoken by two synthetic voices.",
@@ -16446,13 +16394,12 @@
   "hi": "लिखी हुई बातचीत, दो सिंथेटिक आवाज़ों में।",
   "kn": "ಬರೆದಿಟ್ಟ ಸಂಭಾಷಣೆಗಳು, ಎರಡು ಸಿಂಥೆಟಿಕ್ ವಾಯ್ಸ್‌ಗಳು ಮಾತನಾಡಿವೆ.",
   "status": {
-   "te": "draft",
-   "hi": "draft",
-   "kn": "draft",
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed",
    "ta": "draft"
   },
-  "ta": "Scripted conversations, spoken by two synthetic voices.",
-  "until_read": true
+  "ta": "Scripted conversations, spoken by two synthetic voices."
  },
  "v9.smp.label": {
   "en": "A scripted conversation spoken by synthetic voices, not a recording of a real customer.",
@@ -16460,13 +16407,12 @@
   "hi": "यह लिखी हुई बातचीत है, जिसे सिंथेटिक आवाज़ों ने बोला है। यह किसी असली ग्राहक की रिकॉर्डिंग नहीं है।",
   "kn": "ಇದು ಬರೆದಿಟ್ಟ ಸಂಭಾಷಣೆ, ಸಿಂಥೆಟಿಕ್ ವಾಯ್ಸ್‌ಗಳು ಮಾತನಾಡಿವೆ. ನಿಜವಾದ ಗ್ರಾಹಕರ ರೆಕಾರ್ಡಿಂಗ್ ಅಲ್ಲ.",
   "status": {
-   "te": "draft",
-   "hi": "draft",
-   "kn": "draft",
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed",
    "ta": "draft"
   },
-  "ta": "A scripted conversation spoken by synthetic voices, not a recording of a real customer.",
-  "until_read": true
+  "ta": "A scripted conversation spoken by synthetic voices, not a recording of a real customer."
  },
  "v9.smp.play": {
   "en": "Play",
@@ -16592,12 +16538,11 @@
   "kn": "ಸೀರೆ ಅಂಗಡಿಗೆ ಬಂದ ಕಾಲ್",
   "ta": "A saree shop answers a call",
   "status": {
-   "te": "draft",
-   "hi": "draft",
-   "kn": "draft",
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed",
    "ta": "draft"
-  },
-  "until_read": true
+  }
  },
  "v9.smp.card.insurance": {
   "en": "An insurance follow-up call",
@@ -16606,12 +16551,11 @@
   "kn": "ವಿಮೆ ಫಾಲೋ-ಅಪ್ ಕಾಲ್",
   "ta": "An insurance follow-up call",
   "status": {
-   "te": "draft",
-   "hi": "draft",
-   "kn": "draft",
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed",
    "ta": "draft"
-  },
-  "until_read": true
+  }
  },
  "v9.smp.card.clinic": {
   "en": "A clinic answers a call",
@@ -16620,12 +16564,11 @@
   "kn": "ಕ್ಲಿನಿಕ್‌ಗೆ ಬಂದ ಕಾಲ್",
   "ta": "A clinic answers a call",
   "status": {
-   "te": "draft",
-   "hi": "draft",
-   "kn": "draft",
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed",
    "ta": "draft"
-  },
-  "until_read": true
+  }
  },
  "v9.smp.card.admission": {
   "en": "An admissions follow-up call",
@@ -16634,12 +16577,11 @@
   "kn": "ಅಡ್ಮಿಷನ್ ಫಾಲೋ-ಅಪ್ ಕಾಲ್",
   "ta": "An admissions follow-up call",
   "status": {
-   "te": "draft",
-   "hi": "draft",
-   "kn": "draft",
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed",
    "ta": "draft"
-  },
-  "until_read": true
+  }
  },
  "v9.vg.eye": {
   "en": "Our voices",
@@ -16648,12 +16590,11 @@
   "kn": "ನಮ್ಮ ವಾಯ್ಸ್‌ಗಳು",
   "ta": "Our voices",
   "status": {
-   "te": "draft",
-   "hi": "draft",
-   "kn": "draft",
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed",
    "ta": "draft"
-  },
-  "until_read": true
+  }
  },
  "v9.vg.h": {
   "en": "Hear all the voices",
@@ -16662,12 +16603,11 @@
   "kn": "ಎಲ್ಲಾ ವಾಯ್ಸ್‌ಗಳನ್ನು ಕೇಳಿ",
   "ta": "Hear all the voices",
   "status": {
-   "te": "draft",
-   "hi": "draft",
-   "kn": "draft",
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed",
    "ta": "draft"
-  },
-  "until_read": true
+  }
  },
  "v9.vg.sub": {
   "en": "Short samples of the AI voices you can choose from.",
@@ -16676,12 +16616,11 @@
   "kn": "ನೀವು ಆರಿಸಬಹುದಾದ AI ವಾಯ್ಸ್‌ಗಳ ಚಿಕ್ಕ ಸ್ಯಾಂಪಲ್‌ಗಳು.",
   "ta": "Short samples of the AI voices you can choose from.",
   "status": {
-   "te": "draft",
-   "hi": "draft",
-   "kn": "draft",
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed",
    "ta": "draft"
-  },
-  "until_read": true
+  }
  },
  "v9.vg.open": {
   "en": "Show the voices",
@@ -16690,12 +16629,11 @@
   "kn": "ವಾಯ್ಸ್‌ಗಳನ್ನು ತೋರಿಸಿ",
   "ta": "Show the voices",
   "status": {
-   "te": "draft",
-   "hi": "draft",
-   "kn": "draft",
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed",
    "ta": "draft"
-  },
-  "until_read": true
+  }
  },
  "v9.vg.close": {
   "en": "Hide the voices",
@@ -16704,12 +16642,11 @@
   "kn": "ವಾಯ್ಸ್‌ಗಳನ್ನು ಮರೆಮಾಡಿ",
   "ta": "Hide the voices",
   "status": {
-   "te": "draft",
-   "hi": "draft",
-   "kn": "draft",
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed",
    "ta": "draft"
-  },
-  "until_read": true
+  }
  },
  "v9.vg.label": {
   "en": "AI-generated scripted demo. A computer voice reads a line written for this sample.",
@@ -16718,12 +16655,11 @@
   "kn": "AI ತಯಾರಿಸಿದ ಸ್ಕ್ರಿಪ್ಟ್ ಡೆಮೊ. ಈ ಸ್ಯಾಂಪಲ್‌ಗಾಗಿ ಬರೆದ ಸಾಲನ್ನು ಕಂಪ್ಯೂಟರ್ ಧ್ವನಿ ಓದುತ್ತದೆ.",
   "ta": "AI-generated scripted demo. A computer voice reads a line written for this sample.",
   "status": {
-   "te": "draft",
-   "hi": "draft",
-   "kn": "draft",
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed",
    "ta": "draft"
-  },
-  "until_read": true
+  }
  },
  "v9.vg.tag": {
   "en": "AI-generated scripted demo",
@@ -16732,12 +16668,11 @@
   "kn": "AI ತಯಾರಿಸಿದ ಸ್ಕ್ರಿಪ್ಟ್ ಡೆಮೊ",
   "ta": "AI-generated scripted demo",
   "status": {
-   "te": "draft",
-   "hi": "draft",
-   "kn": "draft",
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed",
    "ta": "draft"
-  },
-  "until_read": true
+  }
  },
  "v9.vg.play": {
   "en": "Play",
@@ -16746,12 +16681,11 @@
   "kn": "ಪ್ಲೇ",
   "ta": "Play",
   "status": {
-   "te": "draft",
-   "hi": "draft",
-   "kn": "draft",
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed",
    "ta": "draft"
-  },
-  "until_read": true
+  }
  },
  "v9.vg.stop": {
   "en": "Stop",
@@ -16760,12 +16694,11 @@
   "kn": "ನಿಲ್ಲಿಸಿ",
   "ta": "Stop",
   "status": {
-   "te": "draft",
-   "hi": "draft",
-   "kn": "draft",
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed",
    "ta": "draft"
-  },
-  "until_read": true
+  }
  },
  "v9.vg.lang": {
   "en": "Language",
@@ -16774,12 +16707,11 @@
   "kn": "ಭಾಷೆ",
   "ta": "Language",
   "status": {
-   "te": "draft",
-   "hi": "draft",
-   "kn": "draft",
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed",
    "ta": "draft"
-  },
-  "until_read": true
+  }
  },
  "v9.vg.female": {
   "en": "Female voice",
@@ -16788,12 +16720,11 @@
   "kn": "ಮಹಿಳಾ ಧ್ವನಿ",
   "ta": "Female voice",
   "status": {
-   "te": "draft",
-   "hi": "draft",
-   "kn": "draft",
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed",
    "ta": "draft"
-  },
-  "until_read": true
+  }
  },
  "v9.vg.male": {
   "en": "Male voice",
@@ -16802,12 +16733,11 @@
   "kn": "ಪುರುಷ ಧ್ವನಿ",
   "ta": "Male voice",
   "status": {
-   "te": "draft",
-   "hi": "draft",
-   "kn": "draft",
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed",
    "ta": "draft"
-  },
-  "until_read": true
+  }
  },
  "v9.vg.loading": {
   "en": "Loading the voices…",
@@ -16816,12 +16746,11 @@
   "kn": "ವಾಯ್ಸ್‌ಗಳು ಲೋಡ್ ಆಗುತ್ತಿವೆ…",
   "ta": "Loading the voices…",
   "status": {
-   "te": "draft",
-   "hi": "draft",
-   "kn": "draft",
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed",
    "ta": "draft"
-  },
-  "until_read": true
+  }
  },
  "v9.vg.failed": {
   "en": "The voices could not be loaded here.",
@@ -16830,12 +16759,11 @@
   "kn": "ವಾಯ್ಸ್‌ಗಳು ಇಲ್ಲಿ ಲೋಡ್ ಆಗಲಿಲ್ಲ.",
   "ta": "The voices could not be loaded here.",
   "status": {
-   "te": "draft",
-   "hi": "draft",
-   "kn": "draft",
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed",
    "ta": "draft"
-  },
-  "until_read": true
+  }
  },
  "v9.vg.failedone": {
   "en": "This sample could not be played here.",
@@ -16844,12 +16772,11 @@
   "kn": "ಈ ಸ್ಯಾಂಪಲ್ ಇಲ್ಲಿ ಪ್ಲೇ ಆಗಲಿಲ್ಲ.",
   "ta": "This sample could not be played here.",
   "status": {
-   "te": "draft",
-   "hi": "draft",
-   "kn": "draft",
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed",
    "ta": "draft"
-  },
-  "until_read": true
+  }
  },
  "v9.smp.fun": {
   "en": "Fun fact: nobody picked up a phone for these. We wrote the conversations, and both sides are voices you can choose in {brand}.",
@@ -16857,13 +16784,12 @@
   "hi": "मज़ेदार बात: इन कॉल्स के लिए किसी ने फ़ोन नहीं उठाया। बातचीत हमने लिखी है, और दोनों तरफ़ की आवाज़ें {brand} में चुनी जा सकने वाली आवाज़ें हैं।",
   "kn": "ಮೋಜಿನ ವಿಷಯ: ಈ ಕಾಲ್‌ಗಳಿಗಾಗಿ ಯಾರೂ ಫೋನ್ ಎತ್ತಲಿಲ್ಲ. ಸಂಭಾಷಣೆಗಳನ್ನು ನಾವೇ ಬರೆದಿದ್ದೇವೆ, ಎರಡೂ ಕಡೆಯ ವಾಯ್ಸ್‌ಗಳು {brand}ನಲ್ಲಿ ನೀವು ಆರಿಸಬಹುದಾದವೇ.",
   "status": {
-   "te": "draft",
-   "hi": "draft",
-   "kn": "draft",
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed",
    "ta": "draft"
   },
-  "ta": "Fun fact: nobody picked up a phone for these. We wrote the conversations, and both sides are voices you can choose in {brand}.",
-  "until_read": true
+  "ta": "Fun fact: nobody picked up a phone for these. We wrote the conversations, and both sides are voices you can choose in {brand}."
  },
  "v9.smp.foot": {
   "en": "Business names and details in the samples are invented.",
@@ -16871,13 +16797,12 @@
   "hi": "सैंपल में दिए बिज़नेस के नाम और ब्योरे काल्पनिक हैं।",
   "kn": "ಸ್ಯಾಂಪಲ್‌ಗಳಲ್ಲಿನ ಬಿಸಿನೆಸ್ ಹೆಸರುಗಳು, ವಿವರಗಳು ಕಾಲ್ಪನಿಕ.",
   "status": {
-   "te": "draft",
-   "hi": "draft",
-   "kn": "draft",
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed",
    "ta": "draft"
   },
-  "ta": "Business names and details in the samples are invented.",
-  "until_read": true
+  "ta": "Business names and details in the samples are invented."
  },
  "v9.smp.voices": {
   "en": "{first} and {second}: voices you can choose in {brand}.",
@@ -16886,26 +16811,24 @@
   "kn": "{first} ಮತ್ತು {second}: {brand}ನಲ್ಲಿ ನೀವು ಆರಿಸಬಹುದಾದ ವಾಯ್ಸ್‌ಗಳು.",
   "ta": "{first} and {second}: voices you can choose in {brand}.",
   "status": {
-   "te": "draft",
-   "hi": "draft",
-   "kn": "draft",
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed",
    "ta": "draft"
-  },
-  "until_read": true
+  }
  },
  "v9.smp.g.in": {
   "en": "Calls your assistant answers",
-  "te": "మీ assistant ఎత్తే కాల్స్",
+  "te": "మీ అసిస్టెంట్ ఎత్తే కాల్స్",
   "hi": "कॉल जो आपका असिस्टेंट उठाता है",
   "kn": "ನಿಮ್ಮ ಅಸಿಸ್ಟೆಂಟ್ ಎತ್ತುವ ಕಾಲ್‌ಗಳು",
   "status": {
-   "te": "draft",
-   "hi": "draft",
-   "kn": "draft",
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed",
    "ta": "draft"
   },
-  "ta": "Calls your assistant answers",
-  "until_read": true
+  "ta": "Calls your assistant answers"
  },
  "v9.smp.g.out": {
   "en": "Next on our plan: calling your leads",
@@ -16913,13 +16836,12 @@
   "hi": "हमारे प्लान में आगे: आपके लीड्स को कॉल",
   "kn": "ನಮ್ಮ ಪ್ಲಾನ್‌ನಲ್ಲಿ ಮುಂದೆ: ನಿಮ್ಮ ಲೀಡ್‌ಗಳಿಗೆ ಕಾಲ್",
   "status": {
-   "te": "draft",
-   "hi": "draft",
-   "kn": "draft",
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed",
    "ta": "draft"
   },
-  "ta": "Calling your leads: coming soon",
-  "until_read": true
+  "ta": "Calling your leads: coming soon"
  },
  "v9.smp.g.out.note": {
   "en": "Not on yet. These examples show what we are building next.",
@@ -16927,13 +16849,12 @@
   "hi": "अभी चालू नहीं है। आगे हम जो बना रहे हैं, ये उदाहरण उसे दिखाते हैं।",
   "kn": "ಇನ್ನೂ ಆನ್ ಆಗಿಲ್ಲ. ಮುಂದೆ ನಾವು ಮಾಡುತ್ತಿರುವುದನ್ನು ಈ ಉದಾಹರಣೆಗಳು ತೋರಿಸುತ್ತವೆ.",
   "status": {
-   "te": "draft",
-   "hi": "draft",
-   "kn": "draft",
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed",
    "ta": "draft"
   },
-  "ta": "Not available yet. These show what we are building.",
-  "until_read": true
+  "ta": "Not available yet. These show what we are building."
  },
  "v9.smp.type.textiles": {
   "en": "Sarees and textiles",
@@ -16941,13 +16862,12 @@
   "hi": "साड़ी और टेक्सटाइल",
   "kn": "ಸೀರೆ ಮತ್ತು ಟೆಕ್ಸ್‌ಟೈಲ್",
   "status": {
-   "te": "draft",
-   "hi": "draft",
-   "kn": "draft",
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed",
    "ta": "draft"
   },
-  "ta": "Sarees and textiles",
-  "until_read": true
+  "ta": "Sarees and textiles"
  },
  "v9.smp.type.real_estate": {
   "en": "Real estate",
@@ -16955,13 +16875,12 @@
   "hi": "रियल एस्टेट",
   "kn": "ರಿಯಲ್ ಎಸ್ಟೇಟ್",
   "status": {
-   "te": "draft",
-   "hi": "draft",
-   "kn": "draft",
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed",
    "ta": "draft"
   },
-  "ta": "Real estate",
-  "until_read": true
+  "ta": "Real estate"
  },
  "v9.smp.type.clinic": {
   "en": "Clinics",
@@ -16969,13 +16888,12 @@
   "hi": "क्लिनिक",
   "kn": "ಕ್ಲಿನಿಕ್‌ಗಳು",
   "status": {
-   "te": "draft",
-   "hi": "draft",
-   "kn": "draft",
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed",
    "ta": "draft"
   },
-  "ta": "Clinics",
-  "until_read": true
+  "ta": "Clinics"
  },
  "v9.smp.type.education": {
   "en": "Schools and colleges",
@@ -16983,13 +16901,12 @@
   "hi": "स्कूल और कॉलेज",
   "kn": "ಶಾಲೆ ಮತ್ತು ಕಾಲೇಜುಗಳು",
   "status": {
-   "te": "draft",
-   "hi": "draft",
-   "kn": "draft",
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed",
    "ta": "draft"
   },
-  "ta": "Schools and colleges",
-  "until_read": true
+  "ta": "Schools and colleges"
  },
  "v9.smp.type.wholesale_b2b": {
   "en": "Wholesale",
@@ -16997,13 +16914,12 @@
   "hi": "होलसेल",
   "kn": "ಹೋಲ್‌ಸೇಲ್",
   "status": {
-   "te": "draft",
-   "hi": "draft",
-   "kn": "draft",
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed",
    "ta": "draft"
   },
-  "ta": "Wholesale",
-  "until_read": true
+  "ta": "Wholesale"
  },
  "v9.smp.type.general_business": {
   "en": "Shops and restaurants",
@@ -17011,13 +16927,12 @@
   "hi": "दुकानें और रेस्टोरेंट",
   "kn": "ಅಂಗಡಿಗಳು ಮತ್ತು ರೆಸ್ಟೋರೆಂಟ್‌ಗಳು",
   "status": {
-   "te": "draft",
-   "hi": "draft",
-   "kn": "draft",
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed",
    "ta": "draft"
   },
-  "ta": "Shops and restaurants",
-  "until_read": true
+  "ta": "Shops and restaurants"
  },
  "v9.smp.type.insurance_loans": {
   "en": "Insurance and loans",
@@ -17025,13 +16940,12 @@
   "hi": "बीमा और लोन",
   "kn": "ವಿಮೆ ಮತ್ತು ಸಾಲ",
   "status": {
-   "te": "draft",
-   "hi": "draft",
-   "kn": "draft",
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed",
    "ta": "draft"
   },
-  "ta": "Insurance and loans",
-  "until_read": true
+  "ta": "Insurance and loans"
  },
  "v9.smp.tag.in": {
   "en": "Inbound",
@@ -17039,13 +16953,12 @@
   "hi": "इनकमिंग",
   "kn": "ಇನ್‌ಕಮಿಂಗ್",
   "status": {
-   "te": "draft",
-   "hi": "draft",
-   "kn": "draft",
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed",
    "ta": "draft"
   },
-  "ta": "Inbound",
-  "until_read": true
+  "ta": "Inbound"
  },
  "v9.smp.tag.out": {
   "en": "Outbound · planned",
@@ -17053,13 +16966,12 @@
   "hi": "आउटगोइंग · प्लान में",
   "kn": "ಔಟ್‌ಗೋಯಿಂಗ್ · ಪ್ಲಾನ್‌ನಲ್ಲಿದೆ",
   "status": {
-   "te": "draft",
-   "hi": "draft",
-   "kn": "draft",
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed",
    "ta": "draft"
   },
-  "ta": "Outbound · coming soon",
-  "until_read": true
+  "ta": "Outbound · coming soon"
  },
  "v9.smp.lang.aria": {
   "en": "Language",
@@ -17067,13 +16979,12 @@
   "hi": "भाषा",
   "kn": "ಭಾಷೆ",
   "status": {
-   "te": "draft",
-   "hi": "draft",
-   "kn": "draft",
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed",
    "ta": "draft"
   },
-  "ta": "Language",
-  "until_read": true
+  "ta": "Language"
  },
  "v9.smp.dot": {
   "en": "Sample {n} of {total}",
@@ -17081,13 +16992,12 @@
   "hi": "सैंपल {n} / {total}",
   "kn": "ಸ್ಯಾಂಪಲ್ {n} / {total}",
   "status": {
-   "te": "draft",
-   "hi": "draft",
-   "kn": "draft",
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed",
    "ta": "draft"
   },
-  "ta": "Sample {n} of {total}",
-  "until_read": true
+  "ta": "Sample {n} of {total}"
  },
  "v9.smp.type.auto_dealer": {
   "en": "Car showrooms",
@@ -17095,13 +17005,12 @@
   "hi": "कार शोरूम",
   "kn": "ಕಾರ್ ಶೋರೂಮ್‌ಗಳು",
   "status": {
-   "te": "draft",
-   "hi": "draft",
-   "kn": "draft",
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed",
    "ta": "draft"
   },
-  "ta": "Car showrooms",
-  "until_read": true
+  "ta": "Car showrooms"
  },
  "v9.smp.lang.all": {
   "en": "All languages",
@@ -17109,13 +17018,12 @@
   "hi": "सभी भाषाएँ",
   "kn": "ಎಲ್ಲಾ ಭಾಷೆಗಳು",
   "status": {
-   "te": "draft",
-   "hi": "draft",
-   "kn": "draft",
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed",
    "ta": "draft"
   },
-  "ta": "All languages",
-  "until_read": true
+  "ta": "All languages"
  },
  "v9.smp.prev": {
   "en": "Previous sample",
@@ -17123,13 +17031,12 @@
   "hi": "पिछला सैंपल",
   "kn": "ಹಿಂದಿನ ಸ್ಯಾಂಪಲ್",
   "status": {
-   "te": "draft",
-   "hi": "draft",
-   "kn": "draft",
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed",
    "ta": "draft"
   },
-  "ta": "Previous sample",
-  "until_read": true
+  "ta": "Previous sample"
  },
  "v9.smp.next": {
   "en": "Next sample",
@@ -17137,13 +17044,12 @@
   "hi": "अगला सैंपल",
   "kn": "ಮುಂದಿನ ಸ್ಯಾಂಪಲ್",
   "status": {
-   "te": "draft",
-   "hi": "draft",
-   "kn": "draft",
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed",
    "ta": "draft"
   },
-  "ta": "Next sample",
-  "until_read": true
+  "ta": "Next sample"
  },
  "v9.smp.voices.tuned": {
   "en": "{first} and {second}: voices you can choose in {brand}, tuned by {brand} for delivery, pace, greeting style and background sound.",
@@ -17151,13 +17057,12 @@
   "hi": "{first} और {second}: {brand} में चुनी जा सकने वाली आवाज़ें। डिलीवरी, रफ़्तार, ग्रीटिंग का तरीका और बैकग्राउंड साउंड {brand} ने ट्यून किए हैं।",
   "kn": "{first} ಮತ್ತು {second}: {brand}ನಲ್ಲಿ ನೀವು ಆರಿಸಬಹುದಾದ ವಾಯ್ಸ್‌ಗಳು. ಡೆಲಿವರಿ, ವೇಗ, ಗ್ರೀಟಿಂಗ್ ಶೈಲಿ ಮತ್ತು ಬ್ಯಾಕ್‌ಗ್ರೌಂಡ್ ಸೌಂಡ್ ಅನ್ನು {brand} ಟ್ಯೂನ್ ಮಾಡಿದೆ.",
   "status": {
-   "te": "draft",
-   "hi": "draft",
-   "kn": "draft",
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed",
    "ta": "draft"
   },
-  "ta": "{first} and {second}: voices you can choose in {brand}, tuned by {brand} for delivery, pace, greeting style and background sound.",
-  "until_read": true
+  "ta": "{first} and {second}: voices you can choose in {brand}, tuned by {brand} for delivery, pace, greeting style and background sound."
  },
  "v9.smp.none": {
   "en": "No samples in {language} yet.",
@@ -17166,12 +17071,11 @@
   "kn": "{language}ದಲ್ಲಿ ಇನ್ನೂ ಸ್ಯಾಂಪಲ್‌ಗಳಿಲ್ಲ.",
   "ta": "No samples in {language} yet.",
   "status": {
-   "te": "draft",
-   "hi": "draft",
-   "kn": "draft",
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed",
    "ta": "draft"
-  },
-  "until_read": true
+  }
  },
  "v9.smp.soon.h": {
   "en": "Coming soon: not available for live calls yet",
@@ -17180,12 +17084,11 @@
   "kn": "ಶೀಘ್ರದಲ್ಲಿ: ಇನ್ನೂ ಲೈವ್ ಕಾಲ್‌ಗಳಿಗೆ ಲಭ್ಯವಿಲ್ಲ",
   "ta": "Coming soon: not available for live calls yet",
   "status": {
-   "te": "draft",
-   "hi": "draft",
-   "kn": "draft",
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed",
    "ta": "draft"
-  },
-  "until_read": true
+  }
  },
  "v9.smp.tag.draft": {
   "en": "Draft",
@@ -17194,12 +17097,11 @@
   "kn": "ಡ್ರಾಫ್ಟ್",
   "ta": "Draft",
   "status": {
-   "te": "draft",
-   "hi": "draft",
-   "kn": "draft",
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed",
    "ta": "draft"
-  },
-  "until_read": true
+  }
  },
  "v9.smp.soon.note": {
   "en": "Draft sample. {language} is not available for live calls yet.",
@@ -17208,12 +17110,11 @@
   "kn": "ಡ್ರಾಫ್ಟ್ ಸ್ಯಾಂಪಲ್. {language} ಇನ್ನೂ ಲೈವ್ ಕಾಲ್‌ಗಳಿಗೆ ಲಭ್ಯವಿಲ್ಲ.",
   "ta": "Draft sample. {language} is not available for live calls yet.",
   "status": {
-   "te": "draft",
-   "hi": "draft",
-   "kn": "draft",
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed",
    "ta": "draft"
-  },
-  "until_read": true
+  }
  },
  "nf.title": {
   "en": "We could not find that page",
@@ -17264,6 +17165,227 @@
    "te": "reviewed",
    "hi": "draft",
    "kn": "draft",
+   "ta": "draft"
+  }
+ },
+ "v9.phone.label.te": {
+  "en": "00:19 · Telugu live call",
+  "te": "00:19 · తెలుగు లైవ్ కాల్",
+  "hi": "00:19 · तेलुगु लाइव कॉल",
+  "kn": "00:19 · ತೆಲುಗು ಲೈವ್ ಕಾಲ್",
+  "ta": "00:19 · தெலுங்கு லைவ் கால்",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed",
+   "ta": "draft"
+  }
+ },
+ "v9.phone.label.hi": {
+  "en": "00:19 · Hindi live call",
+  "te": "00:19 · హిందీ లైవ్ కాల్",
+  "hi": "00:19 · हिंदी लाइव कॉल",
+  "kn": "00:19 · ಹಿಂದಿ ಲೈವ್ ಕಾಲ್",
+  "ta": "00:19 · இந்தி லைவ் கால்",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed",
+   "ta": "draft"
+  }
+ },
+ "v9.phone.label.kn": {
+  "en": "00:19 · Kannada live call",
+  "te": "00:19 · కన్నడ లైవ్ కాల్",
+  "hi": "00:19 · कन्नड़ लाइव कॉल",
+  "kn": "00:19 · ಕನ್ನಡ ಲೈವ್ ಕಾಲ್",
+  "ta": "00:19 · கன்னட லைவ் கால்",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed",
+   "ta": "draft"
+  }
+ },
+ "v9.phone.label.en": {
+  "en": "00:19 · English live call",
+  "te": "00:19 · ఇంగ్లీష్ లైవ్ కాల్",
+  "hi": "00:19 · अंग्रेज़ी लाइव कॉल",
+  "kn": "00:19 · ಇಂಗ್ಲಿಷ್ ಲೈವ್ ಕಾಲ್",
+  "ta": "00:19 · ஆங்கில லைவ் கால்",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed",
+   "ta": "draft"
+  }
+ },
+ "v9.how.card.te.asked": {
+  "en": "MPC batch & timings",
+  "te": "MPC బ్యాచ్, టైమింగ్స్",
+  "hi": "MPC बैच और टाइमिंग",
+  "kn": "MPC ಬ್ಯಾಚ್ ಮತ್ತು ಟೈಮಿಂಗ್ಸ್",
+  "ta": "MPC பேட்ச், நேரங்கள்",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed",
+   "ta": "draft"
+  }
+ },
+ "v9.how.card.te.lang": {
+  "en": "Telugu + English",
+  "te": "తెలుగు + ఇంగ్లీష్",
+  "hi": "तेलुगु + अंग्रेज़ी",
+  "kn": "ತೆಲುಗು + ಇಂಗ್ಲಿಷ್",
+  "ta": "தெலுங்கு + ஆங்கிலம்",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed",
+   "ta": "draft"
+  }
+ },
+ "v9.how.card.te.next": {
+  "en": "Details sent on WhatsApp",
+  "te": "WhatsAppలో వివరాలు పంపాం",
+  "hi": "WhatsApp पर जानकारी भेजी",
+  "kn": "WhatsApp ನಲ್ಲಿ ವಿವರ ಕಳುಹಿಸಲಾಗಿದೆ",
+  "ta": "WhatsApp-ல் விவரங்கள் அனுப்பப்பட்டன",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed",
+   "ta": "draft"
+  }
+ },
+ "v9.how.card.hi.asked": {
+  "en": "2BHK site visit",
+  "te": "2BHK సైట్ విజిట్",
+  "hi": "2BHK साइट विज़िट",
+  "kn": "2BHK ಸೈಟ್ ವಿಸಿಟ್",
+  "ta": "2BHK சைட் விசிட்",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed",
+   "ta": "draft"
+  }
+ },
+ "v9.how.card.hi.lang": {
+  "en": "Hindi + English",
+  "te": "హిందీ + ఇంగ్లీష్",
+  "hi": "हिंदी + अंग्रेज़ी",
+  "kn": "ಹಿಂದಿ + ಇಂಗ್ಲಿಷ್",
+  "ta": "இந்தி + ஆங்கிலம்",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed",
+   "ta": "draft"
+  }
+ },
+ "v9.how.card.hi.next": {
+  "en": "Location sent on WhatsApp",
+  "te": "WhatsAppలో లొకేషన్ పంపాం",
+  "hi": "WhatsApp पर लोकेशन भेजी",
+  "kn": "WhatsApp ನಲ್ಲಿ ಲೊಕೇಶನ್ ಕಳುಹಿಸಲಾಗಿದೆ",
+  "ta": "WhatsApp-ல் லொகேஷன் அனுப்பப்பட்டது",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed",
+   "ta": "draft"
+  }
+ },
+ "v9.how.card.kn.asked": {
+  "en": "Evening appointment",
+  "te": "సాయంత్రం అపాయింట్‌మెంట్",
+  "hi": "शाम की अपॉइंटमेंट",
+  "kn": "ಸಂಜೆಯ ಅಪಾಯಿಂಟ್‌ಮೆಂಟ್",
+  "ta": "மாலை அப்பாயின்ட்மெண்ட்",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed",
+   "ta": "draft"
+  }
+ },
+ "v9.how.card.kn.lang": {
+  "en": "Kannada + English",
+  "te": "కన్నడ + ఇంగ్లీష్",
+  "hi": "कन्नड़ + अंग्रेज़ी",
+  "kn": "ಕನ್ನಡ + ಇಂಗ್ಲಿಷ್",
+  "ta": "கன்னடம் + ஆங்கிலம்",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed",
+   "ta": "draft"
+  }
+ },
+ "v9.how.card.kn.next": {
+  "en": "Slot confirmed on WhatsApp",
+  "te": "WhatsAppలో స్లాట్ కన్ఫర్మ్ చేశాం",
+  "hi": "WhatsApp पर स्लॉट कन्फ़र्म किया",
+  "kn": "WhatsApp ನಲ್ಲಿ ಸ್ಲಾಟ್ ಕನ್ಫರ್ಮ್ ಆಗಿದೆ",
+  "ta": "WhatsApp-ல் ஸ்லாட் உறுதியானது",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed",
+   "ta": "draft"
+  }
+ },
+ "v9.how.card.en.asked": {
+  "en": "Wholesale delivery",
+  "te": "హోల్‌సేల్ డెలివరీ",
+  "hi": "होलसेल डिलीवरी",
+  "kn": "ಹೋಲ್‌ಸೇಲ್ ಡೆಲಿವರಿ",
+  "ta": "ஹோல்சேல் டெலிவரி",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed",
+   "ta": "draft"
+  }
+ },
+ "v9.how.card.en.lang": {
+  "en": "English",
+  "te": "ఇంగ్లీష్",
+  "hi": "अंग्रेज़ी",
+  "kn": "ಇಂಗ್ಲಿಷ್",
+  "ta": "ஆங்கிலம்",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed",
+   "ta": "draft"
+  }
+ },
+ "v9.how.card.en.next": {
+  "en": "Price list sent on WhatsApp",
+  "te": "WhatsAppలో ధరల లిస్ట్ పంపాం",
+  "hi": "WhatsApp पर प्राइस लिस्ट भेजी",
+  "kn": "WhatsApp ನಲ್ಲಿ ಬೆಲೆ ಪಟ್ಟಿ ಕಳುಹಿಸಲಾಗಿದೆ",
+  "ta": "WhatsApp-ல் விலைப் பட்டியல் அனுப்பப்பட்டது",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed",
+   "ta": "draft"
+  }
+ },
+ "v9.hdr.9.short": {
+  "en": "Join",
+  "te": "చేరండి",
+  "hi": "जुड़ें",
+  "kn": "ಸೇರಿ",
+  "ta": "சேருங்கள்",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed",
    "ta": "draft"
   }
  }

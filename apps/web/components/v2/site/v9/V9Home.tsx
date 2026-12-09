@@ -6,26 +6,29 @@ import { V9SampleCalls } from "./SampleCalls";
 import { V9VoiceGallery } from "./VoiceGallery";
 import type { SiteLang } from "@/i18n/lang";
 import type { SiteT } from "@/i18n/site";
+import { shownLangs } from "@/i18n/site-lang";
+import { sitePath } from "@/lib/site/paths";
 
 /**
  * The home page of the public site (landing v9, approved by the owner on 23 Nov 2026; the picture is mocks/landing-v9/index.html). Its own header and footer (the other pages keep the site shell's), twelve
  * sections, and the few islands in ./clients. Light only, like the mock; its CSS is design/v9.css, every rule under `.v9`.
  */
 export function V9Home({ t, lang }: { t: SiteT; lang: SiteLang }) {
+  const hrefs = Object.fromEntries(shownLangs(lang).map((l) => [l, sitePath(l, { kind: "home" })]));
   return (
     <div className="v9">
-      <V9Hdr t={t} />
+      <V9Hdr t={t} lang={lang} hrefs={hrefs} />
       <main id="main">
-        <V9Hero t={t} />
+        <V9Hero t={t} lang={lang} />
         <V9Try t={t} />
         <V9Greet t={t} />
-        <V9How t={t} />
+        <V9How t={t} lang={lang} />
         <V9Finder t={t} />
         <V9SampleCalls t={t} lang={lang} />
-        <V9Voices t={t} />
+        <V9Voices t={t} lang={lang} />
         <V9VoiceGallery t={t} lang={lang} />
         <V9Jobs t={t} />
-        <V9Wit t={t} />
+        <V9Wit t={t} lang={lang} />
         <V9Guard t={t} />
         <V9Calc t={t} />
         <V9Pricing t={t} />
