@@ -663,3 +663,12 @@ def test_a_word_run_with_a_digit_is_shortened_when_long_and_a_long_run_of_word_s
     _end_value("a" * 199 + "!")
     _end_value("1" * 200)
     assert time.perf_counter() - started < 0.5
+
+
+@pytest.mark.parametrize("provider,answers", [("voicelink", False), ("", True), ("plivo", True)])
+def test_the_exotel_address_is_closed_where_voicelink_is_the_named_provider(provider: str, answers: bool) -> None:
+    from app.telephony.wiring import build_phone_inbound
+
+    got = build_phone_inbound(settings(telephony_mode="sandbox", telephony_provider=provider, exotel_stream_secret="e" * 40, voicelink_ws_token="v" * 40, plivo_auth_token="p" * 20, public_base_url="https://api.example.test",
+                                       scheduler_email="s@example.test", scheduler_password="x" * 20, telephony_sandbox_numbers="+919800000001"), "https://db.example.test/rest/v1", "https://db.example.test", "anon")
+    assert got is not None and bool(got.secret) is answers
