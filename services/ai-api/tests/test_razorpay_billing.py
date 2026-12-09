@@ -89,8 +89,26 @@ def sign(sub: str, pay: str, secret: str = SECRET) -> str:
     return hmac.new(secret.encode(), f"{pay}|{sub}".encode(), hashlib.sha256).hexdigest()
 
 
+def held(notes: dict[str, str]) -> Any:
+    """Razorpay's own record of the subscription made at step 1."""
+    return lambda r: httpx.Response(200, json={"id": "sub_XYZ789", "notes": notes})
+
+
+MINE = {"tenant_id": TENANT, "plan": "starter", "interval": "monthly"}
+
+
+def test_a_paid_checkout_belongs_to_the_workspace_and_plan_it_was_made_for() -> None:
+    good = f"sub_XYZ789.pay_ABC123.{sign('sub_XYZ789', 'pay_ABC123')}"
+    assert provider(held(MINE)).create_subscription(request(good)).reference == "sub_XYZ789"
+    for notes in ({**MINE, "tenant_id": "22222222-2222-4222-8222-222222222222"}, {**MINE, "plan": "growth"}, {**MINE, "interval": "yearly"}, {}):
+        with pytest.raises(PaymentMethodDeclinedError):
+            provider(held(notes)).create_subscription(request(good))
+    with pytest.raises(NotSupportedError):   # Razorpay cannot be asked: nothing is started
+        provider().create_subscription(request(good))
+
+
 def test_the_checkout_signature_is_checked() -> None:
-    p = provider()
+    p = provider(held(MINE))
     good = f"sub_XYZ789.pay_ABC123.{sign('sub_XYZ789', 'pay_ABC123')}"
     got = p.create_subscription(request(good))
     assert (got.provider, got.reference, got.trial_ends_at) == ("razorpay", "sub_XYZ789", None)

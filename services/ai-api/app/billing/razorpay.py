@@ -167,6 +167,12 @@ class RazorpayBilling:
         expected = hmac.new(self._secret, f"{payment_id}|{subscription_id}".encode(), hashlib.sha256).hexdigest()
         if not hmac.compare_digest(signature.encode(), expected.encode()):
             raise PaymentMethodDeclinedError("signature")
+        # the signature proves a payment was made for THIS subscription; whose subscription it is, and for which plan, is what Razorpay holds in its notes from step 1
+        found = self._call("GET", f"/v1/subscriptions/{subscription_id}")
+        held = found.get("notes")
+        notes: dict[str, Any] = held if isinstance(held, dict) else {}
+        if notes.get("tenant_id") != request.tenant_id or notes.get("plan") != request.plan_id or notes.get("interval") != request.interval:
+            raise PaymentMethodDeclinedError("subscription")
         return ProviderSubscription(self.name, subscription_id, None)
 
     def set_trial_end(self, reference: str, trial_ends_at: datetime) -> None:
