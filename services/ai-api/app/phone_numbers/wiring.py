@@ -17,7 +17,7 @@ from app.telephony.plivo_admin import PlivoAdmin
 logger = logging.getLogger("app.phone_numbers")
 
 
-def build_phone_numbers(settings: Settings, rest_url: str, anon_key: str, secrets: Any) -> PhoneNumbersService | None:
+def build_phone_numbers(settings: Settings, rest_url: str, anon_key: str, secrets: Any, server_token: Any = None) -> PhoneNumbersService | None:
     mode = (settings.phone_numbers_provider or "off").strip().lower()
     base = (settings.public_base_url or "").strip()
     if mode == "off" or not base:
@@ -35,4 +35,4 @@ def build_phone_numbers(settings: Settings, rest_url: str, anon_key: str, secret
     else:
         logger.warning("phone numbers are off: PHONE_NUMBERS_PROVIDER must be off, fake or plivo")
         return None
-    return PhoneNumbersService(PostgrestNumbersRepository(rest_url, anon_key), provider, base)
+    return PhoneNumbersService(PostgrestNumbersRepository(rest_url, anon_key, server_token=server_token), provider, base)

@@ -9,12 +9,14 @@ from __future__ import annotations
 
 import logging
 import uuid
+from collections.abc import Callable
 from datetime import datetime
 from typing import Any, Protocol
 
 import httpx
 
 from app.crm.repository import NotFoundError, classify_error
+from app.server_calls import user_of
 from app.tenancy.repository import MfaRequired, RepositoryError, UpstreamError
 
 logger = logging.getLogger("app.whatsapp.repository")
@@ -45,8 +47,9 @@ class WhatsAppRepository(Protocol):
 
 
 class PostgrestWhatsAppRepository:
-    def __init__(self, rest_url: str, anon_key: str, *, client: httpx.Client | None = None) -> None:
+    def __init__(self, rest_url: str, anon_key: str, *, client: httpx.Client | None = None, server_token: Callable[[], str] | None = None) -> None:
         self._anon_key = anon_key
+        self._server_token = server_token   # app/server_calls.py
         self._client = client or httpx.Client(base_url=rest_url, timeout=httpx.Timeout(20.0, connect=5.0))
 
     def close(self) -> None:
@@ -115,6 +118,8 @@ class PostgrestWhatsAppRepository:
         return self._object(token, "whatsapp_account_get", {"p_tenant_id": str(tenant_id)})
 
     def account_save(self, token: str, tenant_id: uuid.UUID, args: dict[str, Any]) -> dict[str, Any]:
+        if self._server_token is not None and (user := user_of(token)) is not None:   # bound by the server, for this person
+            return self._object(self._server_token(), "whatsapp_account_save_for", {"p_user": user, "p_tenant_id": str(tenant_id), **args})
         return self._object(token, "whatsapp_account_save", {"p_tenant_id": str(tenant_id), **args})
 
     def account_set_status(self, token: str, tenant_id: uuid.UUID, status: str) -> dict[str, Any]:

@@ -27,7 +27,7 @@ insert into allowed (fn, guard) values
   ('line_reserve_place', 'Owner with second factor: paid from the wallet at the database price'), ('outreach_item_result', 'member or worker: records a call result; can only add usage'),
   -- numbers: a pending request, or a purchase a server already reported
   ('number_claim_begin', 'Owner with second factor: a pending request, nothing granted'), ('number_claim_attach', 'Owner: only a purchase a server marked routed'),
-  ('phone_number_attach', 'Owner with second factor after accepted KYC (the number itself is checked by the API: follow-up)'), ('phone_number_detach', 'Owner with second factor: removes a line'),
+  ('phone_number_attach_for', 'the server account, for an Owner of the workspace (the API has checked the Owner and the number)'), ('phone_number_attach', 'Owner with second factor after accepted KYC (the number itself is checked by the API: follow-up)'), ('phone_number_detach', 'Owner with second factor: removes a line'),
   ('employee_phone_set', 'Owner or Admin: assigns the workspace''s own number'), ('employee_status_set', 'Owner or Admin: turns an employee on or off'),
   -- sign-up and the workspace's own records (no plan, balance or limit is set from the caller's input)
   ('signup_trial_claim', 'Owner: the sign-up rules (switch, once per person and identity, daily caps)'), ('signup_consent_record', 'the person: current policy versions'),

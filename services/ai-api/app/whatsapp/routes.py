@@ -142,6 +142,8 @@ def get_account(ctx: OwnerAdmin, runtime: RuntimeDep) -> dict[str, Any]:
 @router.put("/whatsapp/account")
 def save_account(body: AccountIn, ctx: OwnerStrong, runtime: RuntimeDep) -> dict[str, Any]:
     wa = _wa(runtime)
+    if not getattr(runtime, "whatsapp_manual_account", False):
+        raise not_found()   # the ids are never taken on the person's word: Connect WhatsApp asks Meta whose number it is
     saved = wa.repository.account_save(
         ctx.principal.token,
         ctx.tenant.id,

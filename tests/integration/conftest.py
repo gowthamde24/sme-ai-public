@@ -263,6 +263,7 @@ def client(stack: Stack) -> Iterator[TestClient]:
         supabase_anon_key=stack.anon_key,
         # T010 (ADR 0020): a synthetic key (not a secret): contacts made through this app are keyed
         suppression_hmac_key=SecretStr(TEST_SUPPRESSION_KEY),
+        whatsapp_manual_account=True,   # the suites set a WhatsApp account up by typing its ids
     )
     # a fixed request id on every request: an error body carries it, and the tests that prove a
     # foreign and an unknown workspace look identical compare whole bodies (job CD)
@@ -308,6 +309,17 @@ def crm_world(client: TestClient, stack: Stack, signup: Any) -> Any:
     from crm_support import World
 
     return World(client, stack, signup)
+
+
+@pytest.fixture(scope="session", autouse=True)
+def _client_account_saves(stack: Stack) -> None:
+    """The suites save a WhatsApp account or a phone number as an Owner through an API with no
+    server identity: the database switch for that (migration 20261231997895) is on for the run."""
+    import operator_sql
+
+    operator_sql.sql(
+        "update public.platform_flags set enabled = true where key = 'client_account_saves'"
+    )
 
 
 @pytest.fixture(autouse=True)

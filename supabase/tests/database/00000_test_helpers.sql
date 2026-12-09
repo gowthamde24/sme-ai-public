@@ -459,6 +459,9 @@ begin
     (tests.tid('b'), tests.uid('b_sales'),  'sales'),
     (tests.tid('b'), tests.uid('b_viewer'), 'viewer'),
     (tests.tid('b'), tests.uid('dual'),     'viewer');
+
+  -- the tests call the WhatsApp and phone-number saves as an Owner: the server-only switch (migration 20261231997895) is on for them
+  update public.platform_flags set enabled = true where key = 'client_account_saves';
 end $$;
 
 -- `supabase test db` expects every file to emit TAP output.

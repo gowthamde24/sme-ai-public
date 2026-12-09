@@ -19,8 +19,8 @@ from app.whatsapp.repository import PostgrestWhatsAppRepository
 from app.whatsapp.runtime import WhatsAppRuntime
 
 
-def build_whatsapp(settings: Settings, config: Any, key_ring: KeyRing | None = None) -> WhatsAppRuntime:
-    repository = PostgrestWhatsAppRepository(config.rest_url, config.anon_key)
+def build_whatsapp(settings: Settings, config: Any, key_ring: KeyRing | None = None, server_token: Any = None) -> WhatsAppRuntime:
+    repository = PostgrestWhatsAppRepository(config.rest_url, config.anon_key, server_token=server_token)
     tokens = token_resolver(settings)
     ingest = None
     if settings.channel_agent_email and settings.channel_agent_password and key_ring is not None:

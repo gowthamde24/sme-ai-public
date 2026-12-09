@@ -15,7 +15,7 @@ from app.telephony.plivo_admin import PlivoCompliance
 logger = logging.getLogger("app.phone_kyc")
 
 
-def build_phone_kyc(settings: Settings, rest_url: str, anon_key: str, secrets: Any) -> PhoneKycService | None:
+def build_phone_kyc(settings: Settings, rest_url: str, anon_key: str, secrets: Any, server_token: Any = None) -> PhoneKycService | None:
     if not settings.plivo_auth_id or settings.plivo_auth_token is None:
         return None
     try:
@@ -23,4 +23,4 @@ def build_phone_kyc(settings: Settings, rest_url: str, anon_key: str, secrets: A
     except ValueError:
         logger.warning("phone kyc is off: the Plivo Auth ID is not valid")
         return None
-    return PhoneKycService(PostgrestKycRepository(rest_url, anon_key), plivo, getattr(secrets, "store", None), live=settings.plivo_kyc_live)
+    return PhoneKycService(PostgrestKycRepository(rest_url, anon_key, server_token=server_token), plivo, getattr(secrets, "store", None), live=settings.plivo_kyc_live)
