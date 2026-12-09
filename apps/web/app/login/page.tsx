@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 
 import { GoogleG } from "@/components/v2/auth/ProviderIcons";
@@ -11,7 +12,10 @@ import { turnstileSiteKey } from "@/lib/security/turnstile";
 import { signInWithGoogle } from "./google-action";
 import { LoginForm } from "./login-form";
 
-export const metadata = { title: `Sign in · ${BRAND_NAME}` };
+export async function generateMetadata(): Promise<Metadata> {
+  const lang = await authLang();
+  return { title: `${lang === "en" ? "Sign in" : formWords(lang)["form.signin.title"]} · ${BRAND_NAME}` }; // (the tab says what the page's own heading says, in the person's language)
+}
 
 const NOTICE_KEYS: Record<string, keyof FormWords> = { link: "form.notice.link", reset: "form.notice.reset", provider: "form.notice.provider", everywhere: "form.notice.everywhere", nosignup: "form.notice.nosignup" };
 
