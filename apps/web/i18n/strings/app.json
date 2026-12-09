@@ -93049,10 +93049,10 @@
   }
  },
  "help.tip.campaigns.2": {
-  "en": "Each plan shows the time, the cost in ₹ and the calling hours before you approve it.",
-  "te": "ప్రతి ప్లాన్ మీరు ఓకే చెప్పే ముందు సమయం, ₹ ఖర్చు, కాలింగ్ గంటలు చూపిస్తుంది.",
-  "hi": "हर प्लान ओके से पहले समय, ₹ में खर्च और कॉल करने के घंटे दिखाता है।",
-  "kn": "ಪ್ರತಿ ಯೋಜನೆ ನೀವು ಓಕೆ ಹೇಳುವ ಮೊದಲು ಸಮಯ, ₹ ವೆಚ್ಚ ಮತ್ತು ಕರೆ ಮಾಡುವ ಸಮಯವನ್ನು ತೋರಿಸುತ್ತದೆ.",
+  "en": "Each plan shows the time, the cost in credits and the calling hours before you approve it.",
+  "te": "ప్రతి ప్లాన్ మీరు ఓకే చేసే ముందు టైమ్, క్రెడిట్స్‌లో ఖర్చు, కాలింగ్ టైమ్ చూపిస్తుంది.",
+  "hi": "हर प्लान आपके ओके से पहले समय, क्रेडिट में खर्च और कॉलिंग का समय दिखाता है।",
+  "kn": "ಪ್ರತಿ ಪ್ಲಾನ್ ನೀವು ಓಕೆ ಮಾಡುವ ಮೊದಲು ಸಮಯ, ಕ್ರೆಡಿಟ್‌ನಲ್ಲಿ ವೆಚ್ಚ ಮತ್ತು ಕಾಲಿಂಗ್ ಸಮಯ ತೋರಿಸುತ್ತದೆ.",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
@@ -93104,10 +93104,10 @@
   }
  },
  "help.tip.billing.1": {
-  "en": "Your plan, your ₹ balance and your invoices are here.",
-  "te": "మీ ప్లాన్, ₹ బ్యాలెన్స్, ఇన్వాయిస్‌లు ఇక్కడ ఉన్నాయి.",
-  "hi": "आपका प्लान, ₹ बैलेंस और इनवॉइस यहाँ हैं।",
-  "kn": "ನಿಮ್ಮ ಯೋಜನೆ, ₹ ಬ್ಯಾಲೆನ್ಸ್ ಮತ್ತು ಇನ್‌ವಾಯ್ಸ್‌ಗಳು ಇಲ್ಲಿವೆ.",
+  "en": "Your plan, your credits balance and your invoices are here.",
+  "te": "మీ ప్లాన్, మీ క్రెడిట్స్ బ్యాలెన్స్, మీ ఇన్వాయిస్‌లు ఇక్కడ ఉంటాయి.",
+  "hi": "आपका प्लान, आपके क्रेडिट का बैलेंस और आपके इनवॉइस यहाँ हैं।",
+  "kn": "ನಿಮ್ಮ ಪ್ಲಾನ್, ಕ್ರೆಡಿಟ್ ಬ್ಯಾಲೆನ್ಸ್ ಮತ್ತು ಇನ್‌ವಾಯ್ಸ್‌ಗಳು ಇಲ್ಲಿವೆ.",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
@@ -111594,10 +111594,10 @@
   }
  },
  "jobs.new.cost.rupees": {
-  "en": "Costs about ₹{rupees}.",
-  "te": "సుమారు ₹{rupees} ఖర్చవుతుంది.",
-  "hi": "लगभग ₹{rupees} खर्च होगा।",
-  "kn": "ಸುಮಾರು ₹{rupees} ಖರ್ಚಾಗುತ್ತದೆ.",
+  "en": "Costs about {rupees} credits.",
+  "te": "సుమారు {rupees} క్రెడిట్స్ ఖర్చవుతుంది.",
+  "hi": "लगभग {rupees} क्रेडिट लगेंगे।",
+  "kn": "ಸುಮಾರು {rupees} ಕ್ರೆಡಿಟ್ ಖರ್ಚಾಗುತ್ತದೆ.",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
@@ -117017,10 +117017,10 @@
   }
  },
  "jobs.job.cost.rupees": {
-  "en": "This month so far: ₹{rupees}",
-  "te": "ఈ నెల ఇప్పటివరకు: ₹{rupees}",
-  "hi": "इस महीने अब तक: ₹{rupees}",
-  "kn": "ಈ ತಿಂಗಳು ಇಲ್ಲಿಯವರೆಗೆ: ₹{rupees}",
+  "en": "This month so far: {rupees} credits",
+  "te": "ఈ నెలలో ఇప్పటివరకు: {rupees} క్రెడిట్స్",
+  "hi": "इस महीने अब तक: {rupees} क्रेडिट",
+  "kn": "ಈ ತಿಂಗಳು ಇಲ್ಲಿಯವರೆಗೆ: {rupees} ಕ್ರೆಡಿಟ್",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
@@ -121307,10 +121307,10 @@
   "humanOnly": true
  },
  "bill.calls.payg": {
-  "en": "{used} minutes used, {rate} a minute",
-  "te": "{used} నిమిషాలు వాడారు, నిమిషానికి {rate}",
-  "hi": "{used} मिनट इस्तेमाल हुए, {rate} प्रति मिनट",
-  "kn": "{used} ನಿಮಿಷ ಬಳಸಿದ್ದೀರಿ, ನಿಮಿಷಕ್ಕೆ {rate}",
+  "en": "{used} minutes used, {rate} credits a minute",
+  "te": "{used} నిమిషాలు వాడారు, నిమిషానికి {rate} క్రెడిట్స్",
+  "hi": "{used} मिनट इस्तेमाल हुए, {rate} क्रेडिट प्रति मिनट",
+  "kn": "{used} ನಿಮಿಷ ಬಳಸಿದ್ದೀರಿ, ನಿಮಿಷಕ್ಕೆ {rate} ಕ್ರೆಡಿಟ್",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
@@ -121319,10 +121319,10 @@
   "humanOnly": true
  },
  "bill.calls.extra": {
-  "en": "{n} extra minutes: {amount} from your wallet",
-  "te": "{n} ఎక్స్‌ట్రా నిమిషాలు: మీ వాలెట్ నుంచి {amount}",
-  "hi": "{n} एक्स्ट्रा मिनट: आपके वॉलेट से {amount}",
-  "kn": "{n} ಹೆಚ್ಚುವರಿ ನಿಮಿಷಗಳು: ನಿಮ್ಮ ವಾಲೆಟ್‌ನಿಂದ {amount}",
+  "en": "{n} extra minutes: {amount} credits from your wallet",
+  "te": "{n} ఎక్స్‌ట్రా నిమిషాలు: మీ వాలెట్ నుంచి {amount} క్రెడిట్స్",
+  "hi": "{n} एक्स्ट्रा मिनट: आपके वॉलेट से {amount} क्रेडिट",
+  "kn": "{n} ಹೆಚ್ಚುವರಿ ನಿಮಿಷಗಳು: ನಿಮ್ಮ ವಾಲೆಟ್‌ನಿಂದ {amount} ಕ್ರೆಡಿಟ್",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
@@ -121331,10 +121331,10 @@
   "humanOnly": true
  },
  "bill.numbers.rule": {
-  "en": "1 number is included. Each extra number is {price} a month.",
-  "te": "1 నంబర్ ప్లాన్‌లో కలిపి ఉంటుంది. ఒక్కో ఎక్స్‌ట్రా నంబర్‌కి నెలకి {price}.",
-  "hi": "1 नंबर शामिल है। हर एक्स्ट्रा नंबर {price} महीना है।",
-  "kn": "1 ನಂಬರ್ ಸೇರಿದೆ. ಪ್ರತಿ ಹೆಚ್ಚುವರಿ ನಂಬರ್‌ಗೆ ತಿಂಗಳಿಗೆ {price}.",
+  "en": "1 number is included. Each extra number is {price} credits a month.",
+  "te": "1 నంబర్ ప్లాన్‌లో కలిపి ఉంటుంది. ఒక్కో ఎక్స్‌ట్రా నంబర్‌కి నెలకి {price} క్రెడిట్స్.",
+  "hi": "1 नंबर शामिल है। हर एक्स्ट्रा नंबर {price} क्रेडिट महीना है।",
+  "kn": "1 ನಂಬರ್ ಸೇರಿದೆ. ಪ್ರತಿ ಹೆಚ್ಚುವರಿ ನಂಬರ್‌ಗೆ ತಿಂಗಳಿಗೆ {price} ಕ್ರೆಡಿಟ್.",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
@@ -121343,10 +121343,10 @@
   "humanOnly": true
  },
  "bill.numbers.extra": {
-  "en": "Extra numbers this month: {amount}",
-  "te": "ఈ నెల ఎక్స్‌ట్రా నంబర్లు: {amount}",
-  "hi": "इस महीने के एक्स्ट्रा नंबर: {amount}",
-  "kn": "ಈ ತಿಂಗಳ ಹೆಚ್ಚುವರಿ ನಂಬರ್‌ಗಳು: {amount}",
+  "en": "Extra numbers this month: {amount} credits",
+  "te": "ఈ నెల ఎక్స్‌ట్రా నంబర్లు: {amount} క్రెడిట్స్",
+  "hi": "इस महीने के एक्स्ट्रा नंबर: {amount} क्रेडिट",
+  "kn": "ಈ ತಿಂಗಳ ಹೆಚ್ಚುವರಿ ನಂಬರ್‌ಗಳು: {amount} ಕ್ರೆಡಿಟ್",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
@@ -121355,10 +121355,10 @@
   "humanOnly": true
  },
  "bill.find.then": {
-  "en": "After that, each search is {price}.",
-  "te": "ఆ తర్వాత, ఒక్కో సెర్చ్‌కి {price}.",
-  "hi": "इसके बाद हर सर्च {price} की है।",
-  "kn": "ಅದರ ನಂತರ ಪ್ರತಿ ಸರ್ಚ್‌ಗೆ {price}.",
+  "en": "After that, each search is {price} credits.",
+  "te": "ఆ తర్వాత, ఒక్కో సెర్చ్‌కి {price} క్రెడిట్స్.",
+  "hi": "इसके बाद हर सर्च {price} क्रेडिट की है।",
+  "kn": "ಅದರ ನಂತರ ಪ್ರತಿ ಸರ್ಚ್‌ಗೆ {price} ಕ್ರೆಡಿಟ್.",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
@@ -121367,10 +121367,10 @@
   "humanOnly": true
  },
  "bill.find.paid": {
-  "en": "{n} paid searches: {amount} from your wallet",
-  "te": "{n} పెయిడ్ సెర్చ్‌లు: మీ వాలెట్ నుంచి {amount}",
-  "hi": "{n} पेड सर्च: आपके वॉलेट से {amount}",
-  "kn": "ಹಣ ಕೊಟ್ಟು ಮಾಡಿದ {n} ಸರ್ಚ್‌ಗಳು: ನಿಮ್ಮ ವಾಲೆಟ್‌ನಿಂದ {amount}",
+  "en": "{n} paid searches: {amount} credits from your wallet",
+  "te": "{n} పెయిడ్ సెర్చ్‌లు: మీ వాలెట్ నుంచి {amount} క్రెడిట్స్",
+  "hi": "{n} पेड सर्च: आपके वॉलेट से {amount} क्रेडिट",
+  "kn": "ಹಣ ಕೊಟ್ಟು ಮಾಡಿದ {n} ಸರ್ಚ್‌ಗಳು: ನಿಮ್ಮ ವಾಲೆಟ್‌ನಿಂದ {amount} ಕ್ರೆಡಿಟ್",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
@@ -121391,10 +121391,10 @@
   "humanOnly": true
  },
  "bill.wa.spent": {
-  "en": "{amount} this month",
-  "te": "ఈ నెల {amount}",
-  "hi": "इस महीने {amount}",
-  "kn": "ಈ ತಿಂಗಳು {amount}",
+  "en": "{amount} credits this month",
+  "te": "ఈ నెల {amount} క్రెడిట్స్",
+  "hi": "इस महीने {amount} क्रेडिट",
+  "kn": "ಈ ತಿಂಗಳು {amount} ಕ್ರೆಡಿಟ್",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
@@ -121451,10 +121451,10 @@
   "humanOnly": true
  },
  "bill.warn.calls.at100": {
-  "en": "All included minutes are used. Extra minutes cost {rate} each from your wallet.",
-  "te": "ప్లాన్‌లోని నిమిషాలన్నీ అయిపోయాయి. ఎక్స్‌ట్రా నిమిషానికి ఒక్కోదానికి {rate} మీ వాలెట్ నుంచి కట్ అవుతుంది.",
-  "hi": "शामिल सारे मिनट इस्तेमाल हो गए। हर एक्स्ट्रा मिनट के {rate} आपके वॉलेट से लगते हैं।",
-  "kn": "ಸೇರಿದ್ದ ಎಲ್ಲ ನಿಮಿಷಗಳು ಮುಗಿದಿವೆ. ಹೆಚ್ಚುವರಿ ನಿಮಿಷಕ್ಕೆ ನಿಮ್ಮ ವಾಲೆಟ್‌ನಿಂದ {rate} ಹೋಗುತ್ತದೆ.",
+  "en": "All included minutes are used. Extra minutes cost {rate} credits each from your wallet.",
+  "te": "ప్లాన్‌లోని నిమిషాలన్నీ అయిపోయాయి. ఎక్స్‌ట్రా నిమిషానికి ఒక్కోదానికి {rate} క్రెడిట్స్ మీ వాలెట్ నుంచి కట్ అవుతుంది.",
+  "hi": "शामिल सारे मिनट इस्तेमाल हो गए। हर एक्स्ट्रा मिनट के {rate} क्रेडिट आपके वॉलेट से लगते हैं।",
+  "kn": "ಸೇರಿದ್ದ ಎಲ್ಲ ನಿಮಿಷಗಳು ಮುಗಿದಿವೆ. ಹೆಚ್ಚುವರಿ ನಿಮಿಷಕ್ಕೆ ನಿಮ್ಮ ವಾಲೆಟ್‌ನಿಂದ {rate} ಕ್ರೆಡಿಟ್ ಹೋಗುತ್ತದೆ.",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
@@ -121463,10 +121463,10 @@
   "humanOnly": true
  },
  "bill.warn.find.at100": {
-  "en": "All free searches are used. Each search now costs {price} from your wallet.",
-  "te": "ఫ్రీ సెర్చ్‌లన్నీ అయిపోయాయి. ఇప్పుడు ఒక్కో సెర్చ్‌కి {price} మీ వాలెట్ నుంచి కట్ అవుతుంది.",
-  "hi": "सारी फ़्री सर्च इस्तेमाल हो गईं। अब हर सर्च के {price} आपके वॉलेट से लगते हैं।",
-  "kn": "ಎಲ್ಲ ಫ್ರೀ ಸರ್ಚ್‌ಗಳು ಮುಗಿದಿವೆ. ಇನ್ನು ಪ್ರತಿ ಸರ್ಚ್‌ಗೆ ನಿಮ್ಮ ವಾಲೆಟ್‌ನಿಂದ {price} ಹೋಗುತ್ತದೆ.",
+  "en": "All free searches are used. Each search now costs {price} credits from your wallet.",
+  "te": "ఫ్రీ సెర్చ్‌లన్నీ అయిపోయాయి. ఇప్పుడు ఒక్కో సెర్చ్‌కి {price} క్రెడిట్స్ మీ వాలెట్ నుంచి కట్ అవుతుంది.",
+  "hi": "सारी फ़्री सर्च इस्तेमाल हो गईं। अब हर सर्च के {price} क्रेडिट आपके वॉलेट से लगते हैं।",
+  "kn": "ಎಲ್ಲ ಫ್ರೀ ಸರ್ಚ್‌ಗಳು ಮುಗಿದಿವೆ. ಇನ್ನು ಪ್ರತಿ ಸರ್ಚ್‌ಗೆ ನಿಮ್ಮ ವಾಲೆಟ್‌ನಿಂದ {price} ಕ್ರೆಡಿಟ್ ಹೋಗುತ್ತದೆ.",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
@@ -121475,10 +121475,10 @@
   "humanOnly": true
  },
  "bill.warn.limit.at80": {
-  "en": "You have used 80 percent of the limit you set ({limit}).",
-  "te": "మీరు పెట్టిన లిమిట్‌లో ({limit}) 80 శాతం వాడేశారు.",
-  "hi": "आपकी तय की हुई लिमिट ({limit}) का 80 प्रतिशत इस्तेमाल हो चुका है।",
-  "kn": "ನೀವು ಇಟ್ಟ ಮಿತಿಯ ({limit}) 80 ಪರ್ಸೆಂಟ್ ಬಳಸಿದ್ದೀರಿ.",
+  "en": "You have used 80 percent of the limit you set ({limit} credits).",
+  "te": "మీరు పెట్టిన లిమిట్‌లో ({limit} క్రెడిట్స్) 80 శాతం వాడేశారు.",
+  "hi": "आपकी तय की हुई लिमिट ({limit} क्रेडिट) का 80 प्रतिशत इस्तेमाल हो चुका है।",
+  "kn": "ನೀವು ಇಟ್ಟ ಮಿತಿಯ ({limit} ಕ್ರೆಡಿಟ್) 80 ಪರ್ಸೆಂಟ್ ಬಳಸಿದ್ದೀರಿ.",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
@@ -121487,10 +121487,10 @@
   "humanOnly": true
  },
  "bill.warn.limit.at100": {
-  "en": "Stopped for this month: you reached your limit of {limit}. Choose a higher limit to carry on.",
-  "te": "ఈ నెలకి ఆపేశాం: మీ లిమిట్ {limit}కి చేరారు. కొనసాగించడానికి ఎక్కువ లిమిట్ ఎంచుకోండి.",
-  "hi": "इस महीने के लिए बंद: आप अपनी {limit} की लिमिट तक पहुँच गए हैं। जारी रखने के लिए ऊँची लिमिट चुनें।",
-  "kn": "ಈ ತಿಂಗಳಿಗೆ ನಿಲ್ಲಿಸಿದೆ: ನೀವು ಇಟ್ಟ {limit} ಮಿತಿ ತಲುಪಿದೆ. ಮುಂದುವರಿಯಲು ಹೆಚ್ಚಿನ ಮಿತಿ ಆರಿಸಿ.",
+  "en": "Stopped for this month: you reached your limit of {limit} credits. Choose a higher limit to carry on.",
+  "te": "ఈ నెలకి ఆపేశాం: మీ లిమిట్ {limit} క్రెడిట్స్‌కి చేరారు. కొనసాగించడానికి ఎక్కువ లిమిట్ ఎంచుకోండి.",
+  "hi": "इस महीने के लिए बंद: आप अपनी {limit} क्रेडिट की लिमिट तक पहुँच गए हैं। जारी रखने के लिए ऊँची लिमिट चुनें।",
+  "kn": "ಈ ತಿಂಗಳಿಗೆ ನಿಲ್ಲಿಸಿದೆ: ನೀವು ಇಟ್ಟ {limit} ಕ್ರೆಡಿಟ್ ಮಿತಿ ತಲುಪಿದೆ. ಮುಂದುವರಿಯಲು ಹೆಚ್ಚಿನ ಮಿತಿ ಆರಿಸಿ.",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
@@ -121534,10 +121534,10 @@
   }
  },
  "bill.plan.minutes.payg": {
-  "en": "Calls {rate} a minute",
-  "te": "కాల్స్ నిమిషానికి {rate}",
-  "hi": "कॉल {rate} प्रति मिनट",
-  "kn": "ಕರೆಗಳು ನಿಮಿಷಕ್ಕೆ {rate}",
+  "en": "Calls {rate} credits a minute",
+  "te": "కాల్స్ నిమిషానికి {rate} క్రెడిట్స్",
+  "hi": "कॉल {rate} क्रेडिट प्रति मिनट",
+  "kn": "ಕರೆಗಳು ನಿಮಿಷಕ್ಕೆ {rate} ಕ್ರೆಡಿಟ್",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
@@ -121546,10 +121546,10 @@
   "humanOnly": true
  },
  "bill.plan.minutes": {
-  "en": "{n} minutes included, extra minutes {rate} each",
-  "te": "{n} నిమిషాలు కలిపి, ఎక్స్‌ట్రా నిమిషాలు ఒక్కోటి {rate}",
-  "hi": "{n} मिनट शामिल, हर एक्स्ट्रा मिनट {rate}",
-  "kn": "{n} ನಿಮಿಷಗಳು ಸೇರಿವೆ, ಹೆಚ್ಚುವರಿ ನಿಮಿಷಕ್ಕೆ {rate}",
+  "en": "{n} minutes included, extra minutes {rate} credits each",
+  "te": "{n} నిమిషాలు కలిపి, ఎక్స్‌ట్రా నిమిషాలు ఒక్కోటి {rate} క్రెడిట్స్",
+  "hi": "{n} मिनट शामिल, हर एक्स्ट्रा मिनट {rate} क्रेडिट",
+  "kn": "{n} ನಿಮಿಷಗಳು ಸೇರಿವೆ, ಹೆಚ್ಚುವರಿ ನಿಮಿಷಕ್ಕೆ {rate} ಕ್ರೆಡಿಟ್",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
@@ -121558,10 +121558,10 @@
   "humanOnly": true
  },
  "bill.plan.searches": {
-  "en": "{free} free searches, then {price} each",
-  "te": "{free} ఫ్రీ సెర్చ్‌లు, ఆ తర్వాత ఒక్కోటి {price}",
-  "hi": "{free} फ़्री सर्च, फिर हर सर्च {price}",
-  "kn": "{free} ಫ್ರೀ ಸರ್ಚ್‌ಗಳು, ನಂತರ ಪ್ರತಿಯೊಂದಕ್ಕೆ {price}",
+  "en": "{free} free searches, then {price} credits each",
+  "te": "{free} ఫ్రీ సెర్చ్‌లు, ఆ తర్వాత ఒక్కోటి {price} క్రెడిట్స్",
+  "hi": "{free} फ़्री सर्च, फिर हर सर्च {price} क्रेडिट",
+  "kn": "{free} ಫ್ರೀ ಸರ್ಚ್‌ಗಳು, ನಂತರ ಪ್ರತಿಯೊಂದಕ್ಕೆ {price} ಕ್ರೆಡಿಟ್",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
@@ -121570,10 +121570,10 @@
   "humanOnly": true
  },
  "bill.plan.numbers": {
-  "en": "1 number included, each extra number {price} a month",
-  "te": "1 నంబర్ కలిపి, ఒక్కో ఎక్స్‌ట్రా నంబర్ నెలకి {price}",
-  "hi": "1 नंबर शामिल, हर एक्स्ट्रा नंबर {price} महीना",
-  "kn": "1 ನಂಬರ್ ಸೇರಿದೆ, ಪ್ರತಿ ಹೆಚ್ಚುವರಿ ನಂಬರ್‌ಗೆ ತಿಂಗಳಿಗೆ {price}",
+  "en": "1 number included, each extra number {price} credits a month",
+  "te": "1 నంబర్ కలిపి, ఒక్కో ఎక్స్‌ట్రా నంబర్ నెలకి {price} క్రెడిట్స్",
+  "hi": "1 नंबर शामिल, हर एक्स्ट्रा नंबर {price} क्रेडिट महीना",
+  "kn": "1 ನಂಬರ್ ಸೇರಿದೆ, ಪ್ರತಿ ಹೆಚ್ಚುವರಿ ನಂಬರ್‌ಗೆ ತಿಂಗಳಿಗೆ {price} ಕ್ರೆಡಿಟ್",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
@@ -121642,10 +121642,10 @@
   "humanOnly": true
  },
  "bill.how.start": {
-  "en": "New businesses get ₹50 free to start.",
-  "te": "కొత్త బిజినెస్‌లకి మొదలుపెట్టడానికి ₹50 ఫ్రీ.",
-  "hi": "नए बिज़नेस को शुरू करने के लिए ₹50 फ़्री मिलते हैं।",
-  "kn": "ಹೊಸ ಬಿಸಿನೆಸ್‌ಗಳಿಗೆ ಶುರುವಿಗೆ ₹50 ಫ್ರೀ.",
+  "en": "New businesses get 50 credits free to start.",
+  "te": "కొత్త బిజినెస్‌లకి మొదలుపెట్టడానికి 50 క్రెడిట్స్ ఫ్రీ.",
+  "hi": "नए बिज़नेस को शुरू करने के लिए 50 क्रेडिट मुफ़्त मिलते हैं।",
+  "kn": "ಹೊಸ ಬಿಸಿನೆಸ್‌ಗಳಿಗೆ ಶುರುಮಾಡಲು 50 ಕ್ರೆಡಿಟ್ ಉಚಿತ.",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
@@ -125714,10 +125714,10 @@
   }
  },
  "jobs.new.cost.msg_rupees": {
-  "en": "Messages: about ₹{rupees} (GST extra).",
-  "te": "మెసేజ్‌లు: సుమారు ₹{rupees} (GST అదనం).",
-  "hi": "मैसेज: लगभग ₹{rupees} (GST अलग से)।",
-  "kn": "ಮೆಸೇಜ್‌ಗಳು: ಸುಮಾರು ₹{rupees} (GST ಹೆಚ್ಚುವರಿ).",
+  "en": "Messages: about {rupees} credits.",
+  "te": "మెసేజ్‌లు: సుమారు {rupees} క్రెడిట్స్.",
+  "hi": "संदेश: लगभग {rupees} क्रेडिट।",
+  "kn": "ಸಂದೇಶಗಳು: ಸುಮಾರು {rupees} ಕ್ರೆಡಿಟ್.",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
@@ -131379,10 +131379,10 @@
   }
  },
  "cr.note": {
-  "en": "Credits you add don't expire. ₹1 of credit is ₹1. Calls use it as they happen.",
-  "te": "మీరు యాడ్ చేసే క్రెడిట్స్‌కి ఎక్స్‌పైరీ లేదు. ₹1 క్రెడిట్ అంటే ₹1. కాల్స్ జరిగేకొద్దీ వాడతాయి.",
-  "hi": "आपके जोड़े हुए क्रेडिट एक्सपायर नहीं होते। ₹1 का क्रेडिट यानी ₹1। कॉल होते हुए इन्हें इस्तेमाल करते हैं।",
-  "kn": "ನೀವು ಸೇರಿಸುವ ಕ್ರೆಡಿಟ್‌ಗಳಿಗೆ ಎಕ್ಸ್‌ಪೈರಿ ಇಲ್ಲ. ₹1 ಕ್ರೆಡಿಟ್ ಎಂದರೆ ₹1. ಕರೆಗಳು ಆಗುವಂತೆ ಬಳಕೆಯಾಗುತ್ತದೆ.",
+  "en": "Credits you add don't expire. 1 credit is ₹1. Calls use it as they happen.",
+  "te": "మీరు యాడ్ చేసిన క్రెడిట్స్ గడువు తీరవు. 1 క్రెడిట్ అంటే ₹1. కాల్స్ జరిగేకొద్దీ వాడుకుంటాయి.",
+  "hi": "आपके जोड़े गए क्रेडिट की समय-सीमा नहीं होती। 1 क्रेडिट यानी ₹1। कॉल होते ही इसमें से कटता है।",
+  "kn": "ನೀವು ಸೇರಿಸಿದ ಕ್ರೆಡಿಟ್‌ಗೆ ಅವಧಿ ಮುಗಿಯುವುದಿಲ್ಲ. 1 ಕ್ರೆಡಿಟ್ ಅಂದರೆ ₹1. ಕಾಲ್‌ಗಳು ನಡೆದಂತೆ ಇದು ಬಳಕೆಯಾಗುತ್ತದೆ.",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
@@ -145603,10 +145603,10 @@
   }
  },
  "cr.cost.1": {
-  "en": "₹5 a minute",
-  "te": "నిమిషానికి ₹5",
-  "hi": "₹5 प्रति मिनट",
-  "kn": "ನಿಮಿಷಕ್ಕೆ ₹5",
+  "en": "5 credits a minute",
+  "te": "నిమిషానికి 5 క్రెడిట్స్",
+  "hi": "5 क्रेडिट प्रति मिनट",
+  "kn": "ನಿಮಿಷಕ್ಕೆ 5 ಕ್ರೆಡಿಟ್",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
@@ -161940,10 +161940,10 @@
   }
  },
  "today.ns.balance.low": {
-  "en": "₹ balance is low · Top up",
-  "te": "₹ బ్యాలెన్స్ తక్కువగా ఉంది · టాప్ అప్ చేయండి",
-  "hi": "₹ बैलेंस कम है · टॉप अप करें",
-  "kn": "₹ ಬ್ಯಾಲೆನ್ಸ್ ಕಡಿಮೆ ಇದೆ · ಟಾಪ್ ಅಪ್ ಮಾಡಿ",
+  "en": "Credits are low · Add credits",
+  "te": "క్రెడిట్స్ తక్కువగా ఉన్నాయి · యాడ్ చేయండి",
+  "hi": "क्रेडिट कम हैं · जोड़ें",
+  "kn": "ಕ್ರೆಡಿಟ್ ಕಡಿಮೆ ಇದೆ · ಸೇರಿಸಿ",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
@@ -162927,6 +162927,17 @@
    "te": "reviewed",
    "hi": "reviewed",
    "kn": "reviewed"
+  }
+ },
+ "bill.balance.credits": {
+  "en": "{n} credits",
+  "te": "{n} క్రెడిట్స్",
+  "hi": "{n} क्रेडिट",
+  "kn": "{n} ಕ್ರೆಡಿಟ್",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
   }
  }
 }

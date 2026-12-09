@@ -153,13 +153,13 @@ describe("the command box and the plan card", () => {
     expect(a.test).toHaveBeenCalledWith("plan-silk-call", "call");
     expect(a.start).not.toHaveBeenCalled();
   });
-  it("a real test says it is on its way; a paid plan shows rupees; a plan that says send_whatsapp makes that the main button", async () => {
+  it("a real test says it is on its way; a paid plan shows credits; a plan that says send_whatsapp makes that the main button", async () => {
     const paid: JobPlan = { ...mockPlan({ text: SILK }), cost: { minutes: 0, minutesIncluded: 0, minutesUsed: 0, rupees: 1890 }, primary: "send_whatsapp" };
     const a = acts({ plan: vi.fn(async () => ({ ok: true as const, data: paid })), test: vi.fn(async (_id, channel) => ({ ok: true as const, data: { channel, mock: false, minutesUsed: 1 } })) });
     draw(a);
     say(SILK);
     const c = await card();
-    expect(c.getByText("Costs about ₹1,890.")).toBeInTheDocument();
+    expect(c.getByText("Costs about 1,890 credits.")).toBeInTheDocument();
     expect(c.queryByText(/free minutes/)).toBeNull();
     expect(c.getByRole("button", { name: "Send those 3 a WhatsApp" })).toBeInTheDocument();
     expect(c.queryByRole("button", { name: "Send those 3 a WhatsApp instead" })).toBeNull();

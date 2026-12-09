@@ -81,7 +81,7 @@ describe("Billing as tabs", () => {
   });
   it("What calls cost says our five rules in plain words", () => {
     page("overview");
-    expect([...part("call-costs").querySelectorAll("li")].map((li) => li.textContent)).toEqual(["₹5 a minute", "Nobody picks up: it costs nothing", "Calls are billed in 30-second blocks", "Calls you receive cost the same as calls we make", "Testing is free"]);
+    expect([...part("call-costs").querySelectorAll("li")].map((li) => li.textContent)).toEqual(["5 credits a minute", "Nobody picks up: it costs nothing", "Calls are billed in 30-second blocks", "Calls you receive cost the same as calls we make", "Testing is free"]);
   });
   it("the debt and low-balance lines stay on Overview", () => {
     page("overview", { debtPaise: 3500, balance: { ...BAL, low: true } });

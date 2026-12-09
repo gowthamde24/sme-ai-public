@@ -17,6 +17,12 @@ export function formatRupeesShort(paise: number): string {
   return full.endsWith(".00") ? full.slice(0, -3) : full;
 }
 
+const group = (n: number): string => new Intl.NumberFormat("en-IN", { maximumFractionDigits: 2 }).format(n);
+/** What was USED, as the number of credits (1 credit = ₹1; owner, 9 Dec 2026): the number only, because the dictionary's sentence carries the word in the person's language. Two decimals only when there are some ("4.5"). Fees, GST and invoices stay in rupees (formatRupees). */
+export const creditsText = (paise: number): string => group(paise / 100);
+/** What is HAVE in the wallet: whole credits, rounded down like the API's own text ("123" for ₹123.45). */
+export const creditsWhole = (paise: number): string => group(Math.floor(paise / 100));
+
 const ONES = ["", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine", "Ten", "Eleven", "Twelve", "Thirteen", "Fourteen", "Fifteen", "Sixteen", "Seventeen", "Eighteen", "Nineteen"];
 const TENS = ["", "", "Twenty", "Thirty", "Forty", "Fifty", "Sixty", "Seventy", "Eighty", "Ninety"];
 
