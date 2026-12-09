@@ -750,6 +750,9 @@ class Settings(BaseSettings):
     # AUTO_REPLY_LISTS (9 Dec 2026): the automatic WhatsApp reply may state what the catalogue and
     # the owner's lists hold (names, categories, availability; never a price). Off by default.
     auto_reply_lists: bool = False
+    # PERCENT_GUARD (9 Dec 2026): a percent figure the owner never wrote (notes, FAQ answers,
+    # approved facts) is never spoken on a call and holds a WhatsApp reply for the Owner. Off.
+    percent_guard: bool = False
     spend_limit_plans: str = ""   # the plan ids the shorter talking day applies to; empty: all
     browser_voice_sessions_per_minute: int = 6
     # who answers the short turns: claude (the approved model, LLM_MODEL) or sarvam (105b:

@@ -66,6 +66,7 @@ class FactPack:
     facts: tuple[dict[str, str], ...]     # {"kind": ..., "text": ...} for app.knowledge.prompt.facts_block
     allowed_paise: frozenset[int]         # the only amounts the assistant may say (the price-list rows in the pack)
     tokens: int                           # the estimated size of the pack
+    allowed_percents: frozenset[str] = frozenset()   # the percent figures the owner wrote in the notes and the FAQ answers (app/percent_guard.py): the only ones a call may say when PERCENT_GUARD is on
 
     @property
     def has_prices(self) -> bool:
@@ -179,7 +180,10 @@ def build(raw: dict[str, Any] | None, *, now: datetime | None = None) -> FactPac
         left = MAX_TOKENS - used_tokens
         lines = [" ".join(line.split()) for line in notes.splitlines() if line.strip()]
         facts += [{"kind": "notes", "text": t} for t in _take(lines, left)]
-    return FactPack(tuple(facts), frozenset(allowed), sum(tokens(f["text"]) for f in facts))
+    from app.percent_guard import allowed_from
+
+    owner_words = [str(raw.get("notes") or ""), *(str(r.get(k) or "") for r in raw.get("faqs") or [] if isinstance(r, dict) for k in ("q", "a"))]
+    return FactPack(tuple(facts), frozenset(allowed), sum(tokens(f["text"]) for f in facts), allowed_from(owner_words))
 
 
 # ---- an amount SAID IN WORDS (28 Nov 2026): the digits check cannot see "రెండు వేల ఐదు వందల రూపాయలు" or "two thousand rupees"; this reads Telugu and English number words next to a rupee word

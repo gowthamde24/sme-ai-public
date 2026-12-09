@@ -39,8 +39,9 @@ class Result:
 
 
 class AutoReplyRunner:
-    def __init__(self, repository: AutoReplyRepository, drafter: Drafter, booking: BookingFlow | None = None, today: Callable[[], date] | None = None, employees_on: bool = False, send_on_request: SendOnRequestFlow | None = None, lists_on: bool = False) -> None:
+    def __init__(self, repository: AutoReplyRepository, drafter: Drafter, booking: BookingFlow | None = None, today: Callable[[], date] | None = None, employees_on: bool = False, send_on_request: SendOnRequestFlow | None = None, percent_guard: bool = False, lists_on: bool = False) -> None:
         self._repository, self._drafter, self._employees_on = repository, drafter, employees_on
+        self._percent_guard = percent_guard   # PERCENT_GUARD: a reply with a percent figure the owner never wrote is held for the Owner
         self._lists_on = lists_on   # AUTO_REPLY_LISTS: the catalogue and the owner's lists are facts the reply may state (names, categories, availability; never a price)
         self._send_on_request = send_on_request   # SEND_ON_REQUEST: None = never looks (the flag is off)
         self._today = today or (lambda: (datetime.now(UTC) + timedelta(hours=5, minutes=30)).date())   # India time
@@ -141,6 +142,11 @@ class AutoReplyRunner:
 
             if violates(draft.text, list(item["never_say"])):
                 reason = "never_say"
+        if reason is None and self._percent_guard:   # a discount nobody promised: only a figure the owner wrote (notes, approved facts) may be said
+            from app import percent_guard
+
+            if percent_guard.violations(draft.text, percent_guard.allowed_from(str(f.get("text") or "") for f in item.get("facts") or [])):
+                reason = "percent_guard"
         answer = self._repository.submit(token, enquiry, draft.text, draft.language, draft.gloss_en, reason is not None)
         message = answer.get("message") or {}
         if answer.get("outcome") != "submitted":
