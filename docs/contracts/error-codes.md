@@ -12,7 +12,7 @@ Every refusal has one body: `{"error": {"code", "message", "retry_after", "reque
 - Extras are optional and differ by code. The common ones: `reason` (a closed word), `until` (a time), `fields` (the NAMES of the refused fields). Some codes carry others (the Extras column lists the keys per code). They do not repeat what the person submitted. **A client must treat every extra field as optional and ignore one it does not know.**
 - A code the web does not know yet: show `message` (the server's English sentence) or the generic "Something went wrong", plus `request_id`.
 
-## Codes (595)
+## Codes (597)
 
 | Code | Status | Area | Wait | Extras | Sentence the server sends today |
 |---|---|---|---|---|---|
@@ -481,6 +481,8 @@ Every refusal has one body: `{"error": {"code", "message", "retry_after", "reque
 | `refund_not_a_topup` | 404 | credits |  |  | That is not a paid top-up of this business. |
 | `refund_nothing_unused` | 409 | credits |  |  | Nothing is left to refund: the balance from that top-up was used. |
 | `refund_unconfirmed` | 502 | credits |  |  | The refund was asked for but not confirmed. Do not repeat it: check the payment at Razorpay first. The unused balance stays taken out until you do. |
+| `reminder_not_ready` | 422 | recurring |  | reason | The reminder is not ready to be made. |
+| `reminder_state` | 409 | recurring |  |  | The reminder is not in a state that allows this. |
 | `replay` | 409 | lead_sources |  | reason | This call was already received or is too old. |
 | `reports_unavailable` | 503 | reports |  |  | Reports are not available right now. |
 | `requirement_confirmed` | 409 | main |  |  | This enquiry already has a confirmed requirement. Discard it first. |

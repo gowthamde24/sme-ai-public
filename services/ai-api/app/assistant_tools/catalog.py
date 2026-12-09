@@ -56,6 +56,7 @@ SENSITIVE_RULES: tuple[tuple[re.Pattern[str], Sensitive], ...] = (
     (re.compile(r"(/remove$|/delete$|/archive$|/erase$|/purge$|/example-data/(remove|reset)$)"), "deleting"),
     (re.compile(r"^/phone-line$"), "money"),   # taking a number rents it at the provider (a monthly rent), giving it back ends it
     (re.compile(r"^/visits/[^/]+/confirm$"), "sending"),
+    (re.compile(r"^/recurring-reminders$"), "sending"),   # making a reminder that repeats starts messages to the customers on its list, every period (each still goes through the outbox rules); the assistant asks the person first
     (re.compile(r"^/leads/[^/]+/consent-ask$"), "sending"),   # the consent ask goes to the customer's WhatsApp (the GET of the same path is the preview and stays a read)   # confirming a visit sends the customer its confirmation (through the outbox policy)
 )
 

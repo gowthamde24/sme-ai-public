@@ -78,6 +78,7 @@ from app.outreach.wiring import build_outreach_runner
 from app.phone_numbers.wiring import build_phone_numbers
 from app.privacy.housekeeping import Housekeeping
 from app.privacy.repository import PostgrestPrivacyRepository
+from app.recurring.runner import RecurringRunner
 from app.rpc_base import RpcClient
 from app.scheduler.repository import PostgrestSchedulerRepository, SchedulerRepository
 from app.scheduler.session import PrincipalSession, SignInError
@@ -153,6 +154,7 @@ class Worker:
         notify: NotifyRunner | None = None,
         commerce: CommerceRunner | None = None,
         meta_leads: MetaLeadsService | None = None,
+        recurring: RecurringRunner | None = None,
         do_not_contact: ExitCheck | None = None,
     ) -> None:
         if not MIN_INTERVAL <= interval_seconds <= MAX_INTERVAL:
@@ -228,6 +230,8 @@ class Worker:
         self._commerce = commerce
         # Connect with Facebook (None unless META_LEADS_CONNECT is on): announced leads still to be fetched, tokens still to be deleted
         self._meta_leads = meta_leads
+        # recurring reminders (None unless RECURRING_REMINDERS is on): the campaign of each due date that has come up is made BEFORE the campaign steps of the tick run
+        self._recurring = recurring
 
     def tick_once(self) -> TickResult | None:
         """One tick. Never raises: a failed tick is logged (by class name only) and answered with None."""
@@ -235,6 +239,7 @@ class Worker:
             token = self._session.token()
             self._auto_reply_pass(token)
             self._lead_reader_pass(token)
+            self._recurring_pass(token)
             result = run_tick(
                 self._repository,
                 self._adapter,
@@ -410,6 +415,16 @@ class Worker:
             raise
         except Exception as exc:   # a failed pass never fails the tick: the dispatch of what is already queued must still happen
             logger.error("auto-reply pass crashed: %s", exc.__class__.__name__)
+
+    def _recurring_pass(self, token: str) -> None:
+        if self._recurring is None:
+            return
+        try:
+            self._recurring.run(token)
+        except TokenRejected:
+            raise
+        except Exception as exc:   # a failed pass never fails the tick: what is already planned must still go out
+            logger.error("recurring reminders pass crashed: %s", exc.__class__.__name__)
 
     def _lead_reader_pass(self, token: str) -> None:
         if self._lead_reader is None:
@@ -723,6 +738,7 @@ def build_worker(settings: Settings) -> Worker:
         indiamart_pull=build_indiamart_puller(settings, config.rest_url, config.anon_key, lead_sources),
         voice=VoiceNotes(repository, *build_note_voice(settings)),
         meta_leads=lead_sources.meta_leads,
+        recurring=RecurringRunner(RpcClient(config.rest_url, config.anon_key)) if settings.recurring_reminders else None,
     )
 
 

@@ -465,6 +465,8 @@ export const API_ERROR_CODES = [
   "refund_not_a_topup",
   "refund_nothing_unused",
   "refund_unconfirmed",
+  "reminder_not_ready",
+  "reminder_state",
   "replay",
   "reports_unavailable",
   "requirement_confirmed",

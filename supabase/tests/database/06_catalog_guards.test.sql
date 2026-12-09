@@ -532,6 +532,8 @@ select is(
         'app.today_phone_needs_prices',   -- Needs you (migration 20261231989000): a phone line with no price list, Owner and Admin only
         'app.today_crm_push_failing',   -- Needs you (migration 20261231992330): a connected CRM or sheet gave up on a result, Owner and Admin only
         'app.today_calls_paused',   -- Needs you: outbound calls paused after 2 stops in 10 days (migration 20261231987300); answers the caller's own workspace, Owner and Admin only
+        -- recurring reminders (migration 20261231997911): the Owner's or Admin's create, pause, resume and delete and every member's read prove the role first; the worker's pass starts with the scheduler check
+        'public.recurring_reminder_save', 'public.recurring_reminder_get', 'public.recurring_reminders_list', 'public.recurring_reminder_set_state', 'public.scheduler_recurring_run',
         -- the own-voice bucket's storage rules are evaluated as the caller, who must be able to run this one (job DP part 5)
         'app.ovc_bucket_tenant')),
   '', 'authenticated can execute only the allow-listed functions');
@@ -678,6 +680,8 @@ select is(
                      -- job DP part 3: paying again after a lapse
                      'public.billing_resume',
                      -- job DI: plans and billing
+                     -- recurring reminders (migration 20261231997911)
+                     'public.recurring_reminder_save', 'public.recurring_reminder_get', 'public.recurring_reminders_list', 'public.recurring_reminder_set_state', 'public.scheduler_recurring_run',
                      'public.billing_plans', 'public.billing_get', 'public.billing_usage_get', 'public.billing_check_usage', 'public.billing_start_trial', 'public.billing_subscription_ref', 'public.billing_cancel', 'public.billing_record_usage', 'public.billing_apply_event', 'public.billing_access', 'public.scheduler_billing_reminders_due', 'public.scheduler_billing_reminder_mark', 'public.outcome_record', 'public.outcome_correct', 'public.outcomes_list', 'public.outcomes_totals', 'public.outcomes_for_lead', 'public.assistant_settings_get', 'public.assistant_settings_save', 'public.assistant_voices', 'public.scheduler_billing_trial_clocks_due', 'public.scheduler_billing_trial_clock_mark', 'public.scheduler_billing_pending_due', 'public.scheduler_billing_pending_mark')),
   '', 'the only SECURITY DEFINER functions in the API schema are create_tenant, the three consent functions, import_lead_rows, the thirteen agent functions (ADR 0013, T007), the five requirement functions (T008), the three quote reference-data functions and the four quote functions (T009) the three erasure functions (ADR 0014) and the two open sign-up functions (job AD / D2) and the fourteen integration functions (job BI)');
 -- Nothing in the private schema that is operator-only may be callable by a client.

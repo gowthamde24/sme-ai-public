@@ -587,6 +587,9 @@ begin
   -- job CP: a campaign's name and text are the owner's own words, not tied to one person (a campaign has many people): they carry a business canary, erased with the workspace and swept
   insert into public.campaigns (id, tenant_id, name, kind, language, message_text, steps, created_by) values
     (tests.rid(p || '_er_cmp'), t, 'Cmpq7 reminder', 'payment_due', 'en', 'Dear {{name}}, Cmpq7 shop reminds you of {{amount}} due on {{due_date}}', '[{"offset_days": 0, "time": "10:00"}]'::jsonb, tests.uid(p || '_owner'));
+  -- recurring reminders (9 Dec 2026): the rule's name and text are the owner's own words: they carry a business canary, erased with the workspace and swept
+  insert into public.recurring_reminders (id, tenant_id, name, channel, language, message_text, repeat_unit, repeat_every, anchor_date, steps, contacts, request_sha256, created_by) values
+    (tests.rid(p || '_er_rr'), t, 'Rrmq7 monthly', 'call', 'en', 'Hello {{name}}, Rrmq7 shop reminds you about {{due_date}}', 'month', 1, date '2027-01-05', '[{"offset_days": 0, "time": "10:00"}]'::jsonb, '[]'::jsonb, repeat('d', 64), tests.uid(p || '_owner'));
   -- job DP part 4: the hand-over person's name and number (a team member) carry canaries, erased with the workspace
   insert into public.call_handover_rules (tenant_id, topic, person_name, phone, updated_by) values (t, 'pricing', 'Hndq7 Person', '+917000011122', tests.uid(p || '_owner'));
   -- the billing details printed on invoices (personal data): canaries, erased with the workspace and swept
