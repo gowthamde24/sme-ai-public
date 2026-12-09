@@ -60,6 +60,16 @@ describe("no fill-in-the-blank sentence forms", () => {
   });
 });
 
+describe("a page that draws the call settings form follows the setting, not JOBS alone (9 Dec 2026: the campaign page showed the sentences in production)", () => {
+  const files = ["app/app/tenants/[tenantId]/settings/all/page.tsx", "app/app/tenants/[tenantId]/campaigns/[campaignId]/call-settings/page.tsx", "app/app/tenants/[tenantId]/my-assistant/tab-bodies.tsx"];
+  it.each(files)("%s: `simple` of <CallSettingsAdvanced> is sentenceForms()", (file) => {
+    const source = fs.readFileSync(path.join(ROOT, file), "utf8");
+    const tags = [...source.matchAll(/<CallSettingsAdvanced[\s\S]*?\/>/g)].map((m) => m[0]);
+    expect(tags.length).toBeGreaterThan(0);
+    for (const tag of tags) expect(tag).toMatch(/simple=\{sentenceForms\(\)\}/);
+  });
+});
+
 describe("the rendered-form rule itself", () => {
   const page = (html: string) => {
     const d = document.createElement("div");

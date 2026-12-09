@@ -11,7 +11,7 @@ import { ApiRequestError } from "@/lib/api/client";
 import { getCampaign } from "@/lib/api/campaigns";
 import { isCanonicalUuid } from "@/lib/api/crm";
 import { readCampaignCalls } from "@/lib/call-settings/campaign-source";
-import { callSettingsScreens, jobsScreens, openingLineScreens } from "@/lib/screens/flag";
+import { callSettingsScreens, jobsScreens, openingLineScreens, sentenceForms } from "@/lib/screens/flag";
 import { OpeningLine } from "@/components/v2/app/assistant/LazyOpeningLine";
 import { CALL_LANG_NAMES } from "@/lib/assistant/types";
 import { currentAssistantName } from "@/lib/assistant/name";
@@ -63,7 +63,7 @@ export default async function CampaignCallSettingsRoute({ params }: PageProps<"/
             locked={read.lockedPurposes as never}
             canEdit={tenant.role === "owner"}
             mock={callSettingsScreens() === "mock"}
-            simple={jobsScreens() !== "off"}
+            simple={sentenceForms()} // the fill-in-the-blank sentences only while SETTINGS_OPEN is off (owner, 25 and 29 Nov: plain fields); production has it on
             saved={read.overridden.length > 0}
             actions={{ save: saveCampaignCallsAction.bind(null, tenantId, campaignId) }}
             campaign={{ base: read.base, clear: clearCampaignCallsAction.bind(null, tenantId, campaignId), settingsHref: `${base}/settings?section=assistant`, backHref: `${base}/campaigns/${campaignId}` }}
