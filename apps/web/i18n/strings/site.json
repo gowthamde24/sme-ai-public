@@ -12158,17 +12158,17 @@
   "ta": "Leads"
  },
  "v9.try.9": {
-  "en": "Chats",
-  "te": "చాట్స్",
-  "hi": "चैट",
-  "kn": "ಚಾಟ್‌ಗಳು",
+  "en": "Conversations",
+  "te": "సంభాషణలు",
+  "hi": "बातचीत",
+  "kn": "ಸಂಭಾಷಣೆಗಳು",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
    "kn": "reviewed",
    "ta": "draft"
   },
-  "ta": "Chats"
+  "ta": "Conversations"
  },
  "v9.try.10": {
   "en": "AI Team",
@@ -12181,20 +12181,20 @@
    "kn": "reviewed",
    "ta": "draft"
   },
-  "ta": "Jobs"
+  "ta": "AI Team"
  },
  "v9.try.11": {
-  "en": "Reports",
-  "te": "రిపోర్ట్స్",
-  "hi": "रिपोर्ट",
-  "kn": "ರಿಪೋರ್ಟ್‌ಗಳು",
+  "en": "Performance",
+  "te": "పెర్ఫార్మెన్స్",
+  "hi": "परफ़ॉर्मेंस",
+  "kn": "ಪರ್ಫಾರ್ಮೆನ್ಸ್",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
    "kn": "reviewed",
    "ta": "draft"
   },
-  "ta": "Reports"
+  "ta": "Performance"
  },
  "v9.try.12": {
   "en": "Settings",
@@ -12210,30 +12210,30 @@
   "ta": "Settings"
  },
  "v9.try.13": {
-  "en": "B",
-  "te": "B",
-  "hi": "B",
-  "kn": "B",
+  "en": "S",
+  "te": "శ్రీ",
+  "hi": "श्री",
+  "kn": "ಶ್ರೀ",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
    "kn": "reviewed",
    "ta": "draft"
   },
-  "ta": "B"
+  "ta": "S"
  },
  "v9.try.14": {
-  "en": "Bright Path Academy",
-  "te": "Bright Path Academy",
-  "hi": "Bright Path Academy",
-  "kn": "Bright Path Academy",
+  "en": "Sri Varnika Silks",
+  "te": "శ్రీ వర్ణిక సిల్క్స్",
+  "hi": "श्री वर्णिका सिल्क्स",
+  "kn": "ಶ್ರೀ ವರ್ಣಿಕಾ ಸಿಲ್ಕ್ಸ್",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
    "kn": "reviewed",
    "ta": "draft"
   },
-  "ta": "Bright Path Academy"
+  "ta": "Sri Varnika Silks"
  },
  "v9.try.15": {
   "en": "Add a team member",
@@ -12246,20 +12246,20 @@
    "kn": "reviewed",
    "ta": "draft"
   },
-  "ta": "Start a job"
+  "ta": "Add a team member"
  },
  "v9.try.16": {
-  "en": "● Assistant online",
-  "te": "● అసిస్టెంట్ ఆన్‌లైన్‌లో ఉంది",
-  "hi": "● असिस्टेंट ऑनलाइन",
-  "kn": "● ಅಸಿಸ್ಟೆಂಟ್ ಆನ್‌ಲೈನ್",
+  "en": "● Preview",
+  "te": "● ప్రివ్యూ",
+  "hi": "● प्रीव्यू",
+  "kn": "● ಪ್ರಿವ್ಯೂ",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
    "kn": "reviewed",
    "ta": "draft"
   },
-  "ta": "● Assistant online"
+  "ta": "● Preview"
  },
  "v9.greet.1": {
   "en": "Made to answer in the language the customer speaks, including the mixed way people really talk.",
@@ -14342,43 +14342,43 @@
   "ta": "Added to Today"
  },
  "v9.try.w.ask": {
-  "en": "What should your assistant do?",
-  "te": "మీ అసిస్టెంట్ ఏం చేయాలి?",
-  "hi": "आपका असिस्टेंट क्या करे?",
-  "kn": "ನಿಮ್ಮ ಅಸಿಸ್ಟೆಂಟ್ ಏನು ಮಾಡಬೇಕು?",
+  "en": "Say it, or type it",
+  "te": "చెప్పండి, లేదా టైప్ చేయండి",
+  "hi": "बोलिए, या टाइप कीजिए",
+  "kn": "ಹೇಳಿ, ಅಥವಾ ಟೈಪ್ ಮಾಡಿ",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
    "kn": "reviewed",
    "ta": "draft"
   },
-  "ta": "What should your assistant do?"
+  "ta": "Say it, or type it"
  },
  "v9.try.w.draft": {
-  "en": "Your team member's draft",
-  "te": "మీ టీమ్ మెంబర్ డ్రాఫ్ట్",
-  "hi": "आपके टीम मेंबर का ड्राफ़्ट",
-  "kn": "ನಿಮ್ಮ ಟೀಮ್ ಮೆಂಬರ್ ಡ್ರಾಫ್ಟ್",
+  "en": "The plan · nothing has started",
+  "te": "ప్లాన్ · ఇంకా ఏమీ మొదలవ్వలేదు",
+  "hi": "प्लान · अभी कुछ शुरू नहीं हुआ",
+  "kn": "ಪ್ಲಾನ್ · ಇನ್ನೂ ಏನೂ ಶುರುವಾಗಿಲ್ಲ",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
    "kn": "reviewed",
    "ta": "draft"
   },
-  "ta": "Your job draft"
+  "ta": "The plan · nothing has started"
  },
  "v9.try.w.preview": {
-  "en": "Preview",
-  "te": "ప్రివ్యూ",
-  "hi": "प्रीव्यू",
-  "kn": "ಪ್ರಿವ್ಯೂ",
+  "en": "Draft",
+  "te": "డ్రాఫ్ట్",
+  "hi": "ड्राफ़्ट",
+  "kn": "ಡ್ರಾಫ್ಟ್",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
    "kn": "reviewed",
    "ta": "draft"
   },
-  "ta": "Preview"
+  "ta": "Draft"
  },
  "v9.try.w.who": {
   "en": "Who",
@@ -14433,407 +14433,407 @@
   "ta": "Cost"
  },
  "v9.try.w.cta": {
-  "en": "Check the plan",
-  "te": "ప్లాన్ చెక్ చేయండి",
-  "hi": "प्लान देखें",
-  "kn": "ಪ್ಲಾನ್ ನೋಡಿ",
+  "en": "Join early access to try this",
+  "te": "ఇది ట్రై చేయడానికి ఎర్లీ యాక్సెస్‌లో చేరండి",
+  "hi": "इसे आज़माने के लिए अर्ली एक्सेस से जुड़ें",
+  "kn": "ಇದನ್ನು ಟ್ರೈ ಮಾಡಲು ಅರ್ಲಿ ಆಕ್ಸೆಸ್‌ಗೆ ಸೇರಿ",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
    "kn": "reviewed",
    "ta": "draft"
   },
-  "ta": "Check the plan"
+  "ta": "Join early access to try this"
  },
  "v9.try.enquiry.chip": {
-  "en": "Call website enquiries",
-  "te": "వెబ్‌సైట్ ఎంక్వైరీలకి కాల్ చేయండి",
-  "hi": "वेबसाइट इंक्वायरी वालों को कॉल करें",
-  "kn": "ವೆಬ್‌ಸೈಟ್ ಎನ್‌ಕ್ವೈರಿಗಳಿಗೆ ಕಾಲ್ ಮಾಡಿ",
+  "en": "Ask last month’s silk buyers how they liked it",
+  "te": "గత నెల సిల్క్ కొన్నవాళ్లకి ఎలా నచ్చిందో అడగండి",
+  "hi": "पिछले महीने सिल्क खरीदने वालों से पूछिए कि कैसा लगा",
+  "kn": "ಕಳೆದ ತಿಂಗಳು ಸಿಲ್ಕ್ ಕೊಂಡವರಿಗೆ ಹೇಗೆ ಇಷ್ಟವಾಯಿತು ಎಂದು ಕೇಳಿ",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
    "kn": "reviewed",
    "ta": "draft"
   },
-  "ta": "Call website enquiries"
+  "ta": "Ask last month’s silk buyers how they liked it"
  },
  "v9.try.enquiry.prompt": {
-  "en": "Call new website enquiries in Telugu with consent and send shop location on WhatsApp.",
-  "te": "అనుమతి ఉన్న కొత్త వెబ్‌సైట్ ఎంక్వైరీలకి తెలుగులో కాల్ చేసి, WhatsAppలో షాప్ లొకేషన్ పంపండి.",
-  "hi": "नई वेबसाइट इंक्वायरी वालों को अनुमति लेकर तेलुगु में कॉल करें और WhatsApp पर दुकान की लोकेशन भेजें।",
-  "kn": "ಹೊಸ ವೆಬ್‌ಸೈಟ್ ಎನ್‌ಕ್ವೈರಿಗಳಿಗೆ ಒಪ್ಪಿಗೆ ತೆಗೆದುಕೊಂಡು ತೆಲುಗಿನಲ್ಲಿ ಕಾಲ್ ಮಾಡಿ ಮತ್ತು WhatsApp‌ನಲ್ಲಿ ಅಂಗಡಿ ಲೊಕೇಶನ್ ಕಳುಹಿಸಿ.",
+  "en": "Ask last month’s silk buyers how they liked it",
+  "te": "గత నెల సిల్క్ కొన్నవాళ్లకి ఎలా నచ్చిందో అడగండి",
+  "hi": "पिछले महीने सिल्क खरीदने वालों से पूछिए कि कैसा लगा",
+  "kn": "ಕಳೆದ ತಿಂಗಳು ಸಿಲ್ಕ್ ಕೊಂಡವರಿಗೆ ಹೇಗೆ ಇಷ್ಟವಾಯಿತು ಎಂದು ಕೇಳಿ",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
    "kn": "reviewed",
    "ta": "draft"
   },
-  "ta": "Call new website enquiries in Telugu with consent and send shop location on WhatsApp."
+  "ta": "Ask last month’s silk buyers how they liked it"
  },
  "v9.try.enquiry.who": {
-  "en": "Website enquiries with consent",
-  "te": "అనుమతి ఉన్న వెబ్‌సైట్ ఎంక్వైరీలు",
-  "hi": "अनुमति वाली वेबसाइट इंक्वायरी",
-  "kn": "ಒಪ್ಪಿಗೆ ಇರುವ ವೆಬ್‌ಸೈಟ್ ಎನ್‌ಕ್ವೈರಿಗಳು",
+  "en": "Customers who bought recently and agreed to calls.",
+  "te": "ఇటీవల కొని, కాల్స్‌కి ఓకే అన్న కస్టమర్లు.",
+  "hi": "हाल में खरीदने वाले और कॉल के लिए हाँ कहने वाले कस्टमर।",
+  "kn": "ಇತ್ತೀಚೆಗೆ ಖರೀದಿಸಿ, ಕಾಲ್‌ಗಳಿಗೆ ಒಪ್ಪಿದ ಗ್ರಾಹಕರು.",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
    "kn": "reviewed",
    "ta": "draft"
   },
-  "ta": "Website enquiries with consent"
+  "ta": "Customers who bought recently and agreed to calls."
  },
  "v9.try.enquiry.say": {
-  "en": "Speaks Telugu, confirms interest, texts brochure",
-  "te": "తెలుగులో మాట్లాడుతుంది, ఆసక్తి ఉందో కన్ఫర్మ్ చేస్తుంది, బ్రోచర్ మెసేజ్ చేస్తుంది",
-  "hi": "तेलुगु बोलता है, दिलचस्पी पक्की करता है, ब्रोशर मैसेज करता है",
-  "kn": "ತೆಲುಗಿನಲ್ಲಿ ಮಾತನಾಡುತ್ತದೆ, ಆಸಕ್ತಿ ಕನ್ಫರ್ಮ್ ಮಾಡುತ್ತದೆ, ಬ್ರೋಷರ್ ಮೆಸೇಜ್ ಮಾಡುತ್ತದೆ",
+  "en": "Did they like it and Would they like to see new arrivals",
+  "te": "వాళ్లకి నచ్చిందా మరియు కొత్త స్టాక్ చూడాలనుకుంటారా",
+  "hi": "क्या उन्हें पसंद आया और क्या नया स्टॉक देखना चाहेंगे",
+  "kn": "ಅವರಿಗೆ ಇಷ್ಟವಾಯಿತೇ ಮತ್ತು ಹೊಸ ಸ್ಟಾಕ್ ನೋಡಲು ಬಯಸುವರೇ",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
    "kn": "reviewed",
    "ta": "draft"
   },
-  "ta": "Speaks Telugu, confirms interest, texts brochure"
+  "ta": "Did they like it and Would they like to see new arrivals"
  },
  "v9.try.enquiry.when": {
-  "en": "Open hours · pauses at 9 pm quiet hours",
-  "te": "పని వేళల్లో · రాత్రి 9కి క్వైట్ అవర్స్‌లో ఆగుతుంది",
-  "hi": "खुले घंटे · रात 9 बजे क्वाइट आवर्स में रुक जाता है",
-  "kn": "ಓಪನ್ ಹವರ್ಸ್ · ರಾತ್ರಿ 9ಕ್ಕೆ ಕ್ವೈಟ್ ಹವರ್ಸ್‌ನಲ್ಲಿ ನಿಲ್ಲುತ್ತದೆ",
+  "en": "Today · 10 am to 7 pm",
+  "te": "ఈరోజు · ఉదయం 10 నుంచి సాయంత్రం 7 వరకు",
+  "hi": "आज · सुबह 10 बजे से शाम 7 बजे तक",
+  "kn": "ಇವತ್ತು · ಬೆಳಿಗ್ಗೆ 10 ರಿಂದ ಸಂಜೆ 7 ವರೆಗೆ",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
    "kn": "reviewed",
    "ta": "draft"
   },
-  "ta": "Open hours · pauses at 9 pm quiet hours"
+  "ta": "Today · 10 am to 7 pm"
  },
  "v9.try.enquiry.cost": {
-  "en": "Free early access now (you approve first)",
-  "te": "ఇప్పుడు ఎర్లీ యాక్సెస్ ఫ్రీ (ముందు మీరు ఓకే చేయాలి)",
-  "hi": "अर्ली एक्सेस में अभी मुफ़्त (पहले आप ओके करते हैं)",
-  "kn": "ಈಗ ಉಚಿತ ಅರ್ಲಿ ಅಕ್ಸೆಸ್ (ಮೊದಲು ನೀವು ಒಪ್ಪಿಗೆ ಕೊಡುತ್ತೀರಿ)",
+  "en": "Uses about 25 of your 60 free minutes this month.",
+  "te": "ఈ నెల మీ 60 ఉచిత నిమిషాల్లో సుమారు 25 వాడుతుంది.",
+  "hi": "इस महीने आपके 60 मुफ़्त मिनट में से लगभग 25 लगेंगे।",
+  "kn": "ಈ ತಿಂಗಳು ನಿಮ್ಮ 60 ಉಚಿತ ನಿಮಿಷಗಳಲ್ಲಿ ಸುಮಾರು 25 ಬಳಕೆಯಾಗುತ್ತದೆ.",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
    "kn": "reviewed",
    "ta": "draft"
   },
-  "ta": "Free early access now (you approve first)"
+  "ta": "Uses about 25 of your 60 free minutes this month."
  },
  "v9.try.visits.chip": {
-  "en": "Book site visits",
-  "te": "సైట్ విజిట్‌లు బుక్ చేయండి",
-  "hi": "साइट विज़िट बुक करें",
-  "kn": "ಸೈಟ್ ವಿಸಿಟ್ ಬುಕ್ ಮಾಡಿ",
+  "en": "Call yesterday’s missed calls",
+  "te": "నిన్నటి మిస్డ్ కాల్స్‌కి కాల్ చేయండి",
+  "hi": "कल की मिस्ड कॉल्स को कॉल कीजिए",
+  "kn": "ನಿನ್ನೆಯ ಮಿಸ್ಡ್ ಕಾಲ್‌ಗಳಿಗೆ ಕಾಲ್ ಮಾಡಿ",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
    "kn": "reviewed",
    "ta": "draft"
   },
-  "ta": "Book site visits"
+  "ta": "Call yesterday’s missed calls"
  },
  "v9.try.visits.prompt": {
-  "en": "Confirm Saturday site visit timings and share Google Maps location on WhatsApp.",
-  "te": "శనివారం సైట్ విజిట్ టైమింగ్స్ కన్ఫర్మ్ చేసి, WhatsAppలో Google Maps లొకేషన్ షేర్ చేయండి.",
-  "hi": "शनिवार की साइट विज़िट का टाइम कन्फ़र्म करें और WhatsApp पर Google Maps की लोकेशन भेजें।",
-  "kn": "ಶನಿವಾರದ ಸೈಟ್ ವಿಸಿಟ್ ಟೈಮಿಂಗ್ ಕನ್ಫರ್ಮ್ ಮಾಡಿ ಮತ್ತು WhatsApp‌ನಲ್ಲಿ Google Maps ಲೊಕೇಶನ್ ಕಳುಹಿಸಿ.",
+  "en": "Call yesterday’s missed calls",
+  "te": "నిన్నటి మిస్డ్ కాల్స్‌కి కాల్ చేయండి",
+  "hi": "कल की मिस्ड कॉल्स को कॉल कीजिए",
+  "kn": "ನಿನ್ನೆಯ ಮಿಸ್ಡ್ ಕಾಲ್‌ಗಳಿಗೆ ಕಾಲ್ ಮಾಡಿ",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
    "kn": "reviewed",
    "ta": "draft"
   },
-  "ta": "Confirm Saturday site visit timings and share Google Maps location on WhatsApp."
+  "ta": "Call yesterday’s missed calls"
  },
  "v9.try.visits.who": {
-  "en": "Enquired property buyers",
-  "te": "ఎంక్వైరీ చేసిన ప్రాపర్టీ కొనేవాళ్లు",
-  "hi": "इंक्वायरी करने वाले प्रॉपर्टी खरीदार",
-  "kn": "ಎನ್‌ಕ್ವೈರಿ ಮಾಡಿದ ಪ್ರಾಪರ್ಟಿ ಖರೀದಿದಾರರು",
+  "en": "People whose calls were missed yesterday.",
+  "te": "నిన్న కాల్ మిస్ అయిన వాళ్లు.",
+  "hi": "कल जिनकी कॉल मिस हुई, वे लोग।",
+  "kn": "ನಿನ್ನೆ ಕಾಲ್ ಮಿಸ್ ಆದವರು.",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
    "kn": "reviewed",
    "ta": "draft"
   },
-  "ta": "Enquired property buyers"
+  "ta": "People whose calls were missed yesterday."
  },
  "v9.try.visits.say": {
-  "en": "Confirms visit slot and sends location pin",
-  "te": "విజిట్ స్లాట్ కన్ఫర్మ్ చేసి, లొకేషన్ పిన్ పంపుతుంది",
-  "hi": "विज़िट का स्लॉट कन्फ़र्म करता है और लोकेशन पिन भेजता है",
-  "kn": "ವಿಸಿಟ್ ಸ್ಲಾಟ್ ಕನ್ಫರ್ಮ್ ಮಾಡುತ್ತದೆ, ಲೊಕೇಶನ್ ಪಿನ್ ಕಳುಹಿಸುತ್ತದೆ",
+  "en": "What they wanted and Would they like to visit the store",
+  "te": "ఏం కావాలన్నారు మరియు షాప్‌కి రావాలనుకుంటారా",
+  "hi": "उन्हें क्या चाहिए था और क्या दुकान आना चाहेंगे",
+  "kn": "ಅವರಿಗೆ ಏನು ಬೇಕಿತ್ತು ಮತ್ತು ಅಂಗಡಿಗೆ ಬರಲು ಬಯಸುವರೇ",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
    "kn": "reviewed",
    "ta": "draft"
   },
-  "ta": "Confirms visit slot and sends location pin"
+  "ta": "What they wanted and Would they like to visit the store"
  },
  "v9.try.visits.when": {
-  "en": "10:00 am – 9:00 pm calling hours",
-  "te": "ఉదయం 10:00 – రాత్రి 9:00 కాలింగ్ సమయం",
-  "hi": "सुबह 10:00 – रात 9:00 कॉलिंग आवर्स",
-  "kn": "ಬೆಳಿಗ್ಗೆ 10:00 – ರಾತ್ರಿ 9:00 ಕಾಲಿಂಗ್ ಹವರ್ಸ್",
+  "en": "Today · 10 am to 7 pm",
+  "te": "ఈరోజు · ఉదయం 10 నుంచి సాయంత్రం 7 వరకు",
+  "hi": "आज · सुबह 10 बजे से शाम 7 बजे तक",
+  "kn": "ಇವತ್ತು · ಬೆಳಿಗ್ಗೆ 10 ರಿಂದ ಸಂಜೆ 7 ವರೆಗೆ",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
    "kn": "reviewed",
    "ta": "draft"
   },
-  "ta": "10:00 am – 9:00 pm calling hours"
+  "ta": "Today · 10 am to 7 pm"
  },
  "v9.try.visits.cost": {
-  "en": "Free early access (you approve first)",
-  "te": "ఎర్లీ యాక్సెస్ ఫ్రీ (ముందు మీరు ఓకే చేయాలి)",
-  "hi": "अर्ली एक्सेस में मुफ़्त (पहले आप ओके करते हैं)",
-  "kn": "ಉಚಿತ ಅರ್ಲಿ ಅಕ್ಸೆಸ್ (ಮೊದಲು ನೀವು ಒಪ್ಪಿಗೆ ಕೊಡುತ್ತೀರಿ)",
+  "en": "Uses about 8 of your 60 free minutes this month.",
+  "te": "ఈ నెల మీ 60 ఉచిత నిమిషాల్లో సుమారు 8 వాడుతుంది.",
+  "hi": "इस महीने आपके 60 मुफ़्त मिनट में से लगभग 8 लगेंगे।",
+  "kn": "ಈ ತಿಂಗಳು ನಿಮ್ಮ 60 ಉಚಿತ ನಿಮಿಷಗಳಲ್ಲಿ ಸುಮಾರು 8 ಬಳಕೆಯಾಗುತ್ತದೆ.",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
    "kn": "reviewed",
    "ta": "draft"
   },
-  "ta": "Free early access (you approve first)"
+  "ta": "Uses about 8 of your 60 free minutes this month."
  },
  "v9.try.demo.chip": {
-  "en": "Remind about the demo class",
-  "te": "డెమో క్లాస్ గురించి గుర్తు చేయండి",
-  "hi": "डेमो क्लास की याद दिलाएँ",
-  "kn": "ಡೆಮೊ ಕ್ಲಾಸ್ ಬಗ್ಗೆ ರಿಮೈಂಡ್ ಮಾಡಿ",
+  "en": "Send the wedding-season offer to customers who said yes",
+  "te": "ఓకే అన్న కస్టమర్లకి పెళ్లిళ్ల సీజన్ ఆఫర్ పంపండి",
+  "hi": "हाँ कहने वाले कस्टमर को शादी के सीज़न का ऑफ़र भेजिए",
+  "kn": "ಒಪ್ಪಿದ ಗ್ರಾಹಕರಿಗೆ ಮದುವೆ ಸೀಸನ್ ಆಫರ್ ಕಳುಹಿಸಿ",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
    "kn": "reviewed",
    "ta": "draft"
   },
-  "ta": "Remind about the demo class"
+  "ta": "Send the wedding-season offer to customers who said yes"
  },
  "v9.try.demo.prompt": {
-  "en": "Remind students who enquired about the Sunday demo batch timings.",
-  "te": "ఎంక్వైరీ చేసిన స్టూడెంట్స్‌కి ఆదివారం డెమో బ్యాచ్ టైమింగ్స్ గుర్తు చేయండి.",
-  "hi": "संडे के डेमो बैच के टाइमिंग की इंक्वायरी करने वाले स्टूडेंट्स को याद दिलाएँ।",
-  "kn": "ಭಾನುವಾರದ ಡೆಮೊ ಬ್ಯಾಚ್ ಟೈಮಿಂಗ್ ಬಗ್ಗೆ ವಿಚಾರಿಸಿದ ವಿದ್ಯಾರ್ಥಿಗಳಿಗೆ ರಿಮೈಂಡ್ ಮಾಡಿ.",
+  "en": "Send the wedding-season offer to customers who said yes",
+  "te": "ఓకే అన్న కస్టమర్లకి పెళ్లిళ్ల సీజన్ ఆఫర్ పంపండి",
+  "hi": "हाँ कहने वाले कस्टमर को शादी के सीज़न का ऑफ़र भेजिए",
+  "kn": "ಒಪ್ಪಿದ ಗ್ರಾಹಕರಿಗೆ ಮದುವೆ ಸೀಸನ್ ಆಫರ್ ಕಳುಹಿಸಿ",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
    "kn": "reviewed",
    "ta": "draft"
   },
-  "ta": "Remind students who enquired about the Sunday demo batch timings."
+  "ta": "Send the wedding-season offer to customers who said yes"
  },
  "v9.try.demo.who": {
-  "en": "Coaching enquiry contacts",
-  "te": "కోచింగ్ ఎంక్వైరీ కాంటాక్ట్స్",
-  "hi": "कोचिंग इंक्वायरी वाले कॉन्टैक्ट",
-  "kn": "ಕೋಚಿಂಗ್ ಎನ್‌ಕ್ವೈರಿ ಕಾಂಟ್ಯಾಕ್ಟ್‌ಗಳು",
+  "en": "Customers who said yes to offers.",
+  "te": "ఆఫర్లకి ఓకే అన్న కస్టమర్లు.",
+  "hi": "ऑफ़र के लिए हाँ कहने वाले कस्टमर।",
+  "kn": "ಆಫರ್‌ಗಳಿಗೆ ಒಪ್ಪಿದ ಗ್ರಾಹಕರು.",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
    "kn": "reviewed",
    "ta": "draft"
   },
-  "ta": "Coaching enquiry contacts"
+  "ta": "Customers who said yes to offers."
  },
  "v9.try.demo.say": {
-  "en": "Reminds class time and checks attendance",
-  "te": "క్లాస్ టైమ్ గుర్తు చేసి, వస్తున్నారో లేదో చెక్ చేస్తుంది",
-  "hi": "क्लास का टाइम याद दिलाता है और अटेंडेंस पूछता है",
-  "kn": "ಕ್ಲಾಸ್ ಟೈಮ್ ನೆನಪಿಸುತ್ತದೆ ಮತ್ತು ಅಟೆಂಡೆನ್ಸ್ ಚೆಕ್ ಮಾಡುತ್ತದೆ",
+  "en": "Would they like to see new arrivals",
+  "te": "కొత్త స్టాక్ చూడాలనుకుంటారా",
+  "hi": "क्या नया स्टॉक देखना चाहेंगे",
+  "kn": "ಹೊಸ ಸ್ಟಾಕ್ ನೋಡಲು ಬಯಸುವರೇ",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
    "kn": "reviewed",
    "ta": "draft"
   },
-  "ta": "Reminds class time and checks attendance"
+  "ta": "Would they like to see new arrivals"
  },
  "v9.try.demo.when": {
-  "en": "Scheduled before batch inside open hours",
-  "te": "బ్యాచ్‌కి ముందు, పని వేళల్లోనే షెడ్యూల్ చేస్తుంది",
-  "hi": "बैच से पहले, खुले घंटों के अंदर शेड्यूल",
-  "kn": "ಬ್ಯಾಚ್ ಮೊದಲು, ಓಪನ್ ಹವರ್ಸ್ ಒಳಗೇ ಶೆಡ್ಯೂಲ್ ಮಾಡುತ್ತದೆ",
+  "en": "After your OK",
+  "te": "మీ OK తర్వాత",
+  "hi": "आपके OK के बाद",
+  "kn": "ನಿಮ್ಮ OK ನಂತರ",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
    "kn": "reviewed",
    "ta": "draft"
   },
-  "ta": "Scheduled before batch inside open hours"
+  "ta": "After your OK"
  },
  "v9.try.demo.cost": {
-  "en": "Free early access now (you approve first)",
-  "te": "ఇప్పుడు ఎర్లీ యాక్సెస్ ఫ్రీ (ముందు మీరు ఓకే చేయాలి)",
-  "hi": "अर्ली एक्सेस में अभी मुफ़्त (पहले आप ओके करते हैं)",
-  "kn": "ಈಗ ಉಚಿತ ಅರ್ಲಿ ಅಕ್ಸೆಸ್ (ಮೊದಲು ನೀವು ಒಪ್ಪಿಗೆ ಕೊಡುತ್ತೀರಿ)",
+  "en": "Messages: included in your plan.",
+  "te": "మెసేజ్‌లు: మీ ప్లాన్‌లో కలిసే ఉన్నాయి.",
+  "hi": "मैसेज: आपके प्लान में शामिल।",
+  "kn": "ಮೆಸೇಜ್‌ಗಳು: ನಿಮ್ಮ ಪ್ಲಾನ್‌ನಲ್ಲಿ ಸೇರಿವೆ.",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
    "kn": "reviewed",
    "ta": "draft"
   },
-  "ta": "Free early access now (you approve first)"
+  "ta": "Messages: included in your plan."
  },
  "v9.try.testdrive.chip": {
-  "en": "Book test drives",
-  "te": "టెస్ట్ డ్రైవ్‌లు బుక్ చేయండి",
-  "hi": "टेस्ट ड्राइव बुक करें",
-  "kn": "ಟೆಸ್ಟ್ ಡ್ರೈವ್ ಬುಕ್ ಮಾಡಿ",
+  "en": "Remind customers who said they would visit",
+  "te": "వస్తామన్న కస్టమర్లకి రిమైండర్ పంపండి",
+  "hi": "जिन ग्राहकों ने आने को कहा, उन्हें रिमाइंडर भेजें",
+  "kn": "ಬರುತ್ತೇವೆ ಎಂದ ಗ್ರಾಹಕರಿಗೆ ರಿಮೈಂಡರ್ ಕಳುಹಿಸಿ",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
    "kn": "reviewed",
    "ta": "draft"
   },
-  "ta": "Book test drives"
+  "ta": "Remind customers who said they would visit"
  },
  "v9.try.testdrive.prompt": {
-  "en": "Call car enquiries with consent and schedule weekday test drive slots.",
-  "te": "అనుమతి ఉన్న కార్ ఎంక్వైరీలకి కాల్ చేసి, వీక్‌డేస్‌లో టెస్ట్ డ్రైవ్ స్లాట్‌లు షెడ్యూల్ చేయండి.",
-  "hi": "कार इंक्वायरी वालों को अनुमति लेकर कॉल करें और हफ़्ते के दिनों में टेस्ट ड्राइव के स्लॉट तय करें।",
-  "kn": "ಕಾರ್ ಎನ್‌ಕ್ವೈರಿಗಳಿಗೆ ಒಪ್ಪಿಗೆ ತೆಗೆದುಕೊಂಡು ಕಾಲ್ ಮಾಡಿ, ವಾರದ ದಿನಗಳಲ್ಲಿ ಟೆಸ್ಟ್ ಡ್ರೈವ್ ಸ್ಲಾಟ್‌ಗಳನ್ನು ಶೆಡ್ಯೂಲ್ ಮಾಡಿ.",
+  "en": "Remind customers who said they would visit",
+  "te": "వస్తామన్న కస్టమర్లకి రిమైండర్ పంపండి",
+  "hi": "जिन ग्राहकों ने आने को कहा, उन्हें रिमाइंडर भेजें",
+  "kn": "ಬರುತ್ತೇವೆ ಎಂದ ಗ್ರಾಹಕರಿಗೆ ರಿಮೈಂಡರ್ ಕಳುಹಿಸಿ",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
    "kn": "reviewed",
    "ta": "draft"
   },
-  "ta": "Call car enquiries with consent and schedule weekday test drive slots."
+  "ta": "Remind customers who said they would visit"
  },
  "v9.try.testdrive.who": {
-  "en": "Showroom website enquiries",
-  "te": "షోరూమ్ వెబ్‌సైట్ ఎంక్వైరీలు",
-  "hi": "शोरूम की वेबसाइट इंक्वायरी",
-  "kn": "ಶೋರೂಮ್ ವೆಬ್‌ಸೈಟ್ ಎನ್‌ಕ್ವೈರಿಗಳು",
+  "en": "Customers who said they would visit.",
+  "te": "వస్తామన్న కస్టమర్లు.",
+  "hi": "जिन कस्टमर ने आने को कहा।",
+  "kn": "ಬರುತ್ತೇವೆ ಎಂದ ಗ್ರಾಹಕರು.",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
    "kn": "reviewed",
    "ta": "draft"
   },
-  "ta": "Showroom website enquiries"
+  "ta": "Customers who said they would visit."
  },
  "v9.try.testdrive.say": {
-  "en": "Checks preferred model and schedules visit",
-  "te": "ఏ మోడల్ కావాలో అడిగి, విజిట్ షెడ్యూల్ చేస్తుంది",
-  "hi": "पसंद का मॉडल पूछता है और विज़िट तय करता है",
-  "kn": "ಇಷ್ಟದ ಮಾಡೆಲ್ ಕೇಳುತ್ತದೆ, ವಿಸಿಟ್ ಶೆಡ್ಯೂಲ್ ಮಾಡುತ್ತದೆ",
+  "en": "Are they coming",
+  "te": "వస్తున్నారా",
+  "hi": "क्या आ रहे हैं",
+  "kn": "ಬರುತ್ತಿದ್ದಾರೆಯೇ",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
    "kn": "reviewed",
    "ta": "draft"
   },
-  "ta": "Checks preferred model and schedules visit"
+  "ta": "Are they coming"
  },
  "v9.try.testdrive.when": {
-  "en": "Queued during open hours",
-  "te": "పని వేళల్లో క్యూలో పెడుతుంది",
-  "hi": "खुले घंटों में कतार में लगता है",
-  "kn": "ಓಪನ್ ಹವರ್ಸ್ ಒಳಗೆ ಕ್ಯೂ ಮಾಡುತ್ತದೆ",
+  "en": "The day before the visit",
+  "te": "విజిట్‌కి ముందు రోజు",
+  "hi": "आने से एक दिन पहले",
+  "kn": "ಭೇಟಿಯ ಹಿಂದಿನ ದಿನ",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
    "kn": "reviewed",
    "ta": "draft"
   },
-  "ta": "Queued during open hours"
+  "ta": "The day before the visit"
  },
  "v9.try.testdrive.cost": {
-  "en": "Free early access · 1 business number included",
-  "te": "ఎర్లీ యాక్సెస్ ఫ్రీ · 1 బిజినెస్ నంబర్ ఇందులోనే",
-  "hi": "अर्ली एक्सेस में मुफ़्त · 1 बिज़नेस नंबर शामिल",
-  "kn": "ಉಚಿತ ಅರ್ಲಿ ಅಕ್ಸೆಸ್ · 1 ಬಿಸಿನೆಸ್ ನಂಬರ್ ಸೇರಿದೆ",
+  "en": "Messages: included in your plan.",
+  "te": "మెసేజ్‌లు: మీ ప్లాన్‌లో కలిసే ఉన్నాయి.",
+  "hi": "मैसेज: आपके प्लान में शामिल।",
+  "kn": "ಮೆಸೇಜ್‌ಗಳು: ನಿಮ್ಮ ಪ್ಲಾನ್‌ನಲ್ಲಿ ಸೇರಿವೆ.",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
    "kn": "reviewed",
    "ta": "draft"
   },
-  "ta": "Free early access · 1 business number included"
+  "ta": "Messages: included in your plan."
  },
  "v9.try.finder.chip": {
-  "en": "Find new customers near me",
-  "te": "నా దగ్గర్లో కొత్త కస్టమర్లను వెతకండి",
-  "hi": "मेरे पास के नए कस्टमर ढूँढें",
-  "kn": "ನನ್ನ ಹತ್ತಿರದ ಹೊಸ ಕಸ್ಟಮರ್‌ಗಳನ್ನು ಹುಡುಕಿ",
+  "en": "Find customers",
+  "te": "కస్టమర్లను వెతకండి",
+  "hi": "ग्राहक खोजें",
+  "kn": "ಗ್ರಾಹಕರನ್ನು ಹುಡುಕಿ",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
    "kn": "reviewed",
    "ta": "draft"
   },
-  "ta": "Find new customers near me"
+  "ta": "Find customers"
  },
  "v9.try.finder.prompt": {
-  "en": "Preview textile retailers nearby and review numbers before choosing whom to call.",
-  "te": "దగ్గర్లో ఉన్న టెక్స్‌టైల్ రిటైలర్లను ప్రివ్యూ చేసి, ఎవరికి కాల్ చేయాలో ఎంచుకునే ముందు నంబర్లు చెక్ చేయండి.",
-  "hi": "आस-पास के टेक्सटाइल रिटेलर का प्रीव्यू देखें और किसे कॉल करना है, यह चुनने से पहले नंबर देख लें।",
-  "kn": "ಹತ್ತಿರದ ಟೆಕ್ಸ್‌ಟೈಲ್ ರಿಟೇಲರ್‌ಗಳ ಪ್ರಿವ್ಯೂ ತೋರಿಸಿ. ಯಾರಿಗೆ ಕಾಲ್ ಮಾಡಬೇಕು ಎಂದು ಆರಿಸುವ ಮೊದಲು ನಾನು ನಂಬರ್‌ಗಳನ್ನು ನೋಡುತ್ತೇನೆ.",
+  "en": "Look for businesses near Vijayawada.",
+  "te": "Vijayawada దగ్గర ఉన్న బిజినెస్‌లను వెతుకు.",
+  "hi": "Vijayawada के पास के बिज़नेस ढूँढो।",
+  "kn": "Vijayawada ಹತ್ತಿರದ ಬಿಸಿನೆಸ್‌ಗಳನ್ನು ಹುಡುಕು.",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
    "kn": "reviewed",
    "ta": "draft"
   },
-  "ta": "Preview textile retailers nearby and review numbers before choosing whom to call."
+  "ta": "Look for businesses near Vijayawada."
  },
  "v9.try.finder.who": {
-  "en": "Nearby retail categories",
-  "te": "దగ్గర్లోని రిటైల్ కేటగిరీలు",
-  "hi": "आस-पास की रिटेल कैटेगरी",
-  "kn": "ಹತ್ತಿರದ ರಿಟೇಲ್ ವರ್ಗಗಳು",
+  "en": "Businesses near the town you type.",
+  "te": "మీరు రాసిన ఊరి దగ్గర ఉన్న బిజినెస్‌లు.",
+  "hi": "आपके लिखे शहर के पास के बिज़नेस।",
+  "kn": "ನೀವು ಬರೆದ ಊರಿನ ಹತ್ತಿರದ ಬಿಸಿನೆಸ್‌ಗಳು.",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
    "kn": "reviewed",
    "ta": "draft"
   },
-  "ta": "Nearby retail categories"
+  "ta": "Businesses near the town you type."
  },
  "v9.try.finder.say": {
-  "en": "Builds reviewable call list for approval",
-  "te": "మీరు చెక్ చేసి ఓకే చేయడానికి కాల్ లిస్ట్ తయారు చేస్తుంది",
-  "hi": "आपके ओके के लिए कॉल लिस्ट बनाता है, जिसे आप देख सकते हैं",
-  "kn": "ನೀವು ನೋಡಿ ಒಪ್ಪಿಗೆ ಕೊಡುವ ಕಾಲ್ ಲಿಸ್ಟ್ ಮಾಡುತ್ತದೆ",
+  "en": "Nothing is sent to these businesses. You contact them yourself.",
+  "te": "ఈ బిజినెస్‌లకు ఏదీ పంపరు. మీరే వాళ్లను కాంటాక్ట్ చేస్తారు.",
+  "hi": "इन बिज़नेस को कुछ नहीं भेजा जाता। आप खुद उनसे संपर्क करते हैं।",
+  "kn": "ಈ ಬಿಸಿನೆಸ್‌ಗಳಿಗೆ ಏನೂ ಕಳುಹಿಸುವುದಿಲ್ಲ. ನೀವೇ ಅವರನ್ನು ಸಂಪರ್ಕಿಸುತ್ತೀರಿ.",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
    "kn": "reviewed",
    "ta": "draft"
   },
-  "ta": "Builds reviewable call list for approval"
+  "ta": "Nothing is sent to these businesses. You contact them yourself."
  },
  "v9.try.finder.when": {
-  "en": "Early access preview · runs on approval",
-  "te": "ఎర్లీ యాక్సెస్ ప్రివ్యూ · మీరు ఓకే చేశాకే నడుస్తుంది",
-  "hi": "अर्ली एक्सेस प्रीव्यू · आपके ओके करने पर चलता है",
-  "kn": "ಅರ್ಲಿ ಅಕ್ಸೆಸ್ ಪ್ರಿವ್ಯೂ · ನೀವು ಒಪ್ಪಿಗೆ ಕೊಟ್ಟ ಮೇಲೆ ಮಾತ್ರ ನಡೆಯುತ್ತದೆ",
+  "en": "After your OK",
+  "te": "మీ OK తర్వాత",
+  "hi": "आपके OK के बाद",
+  "kn": "ನಿಮ್ಮ OK ನಂತರ",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
    "kn": "reviewed",
    "ta": "draft"
   },
-  "ta": "Early access preview · runs on approval"
+  "ta": "After your OK"
  },
  "v9.try.finder.cost": {
-  "en": "Free early access (limited monthly searches)",
-  "te": "ఎర్లీ యాక్సెస్ ఫ్రీ (నెలకి కొన్ని సెర్చ్‌లు మాత్రమే)",
-  "hi": "अर्ली एक्सेस में मुफ़्त (हर महीने सीमित सर्च)",
-  "kn": "ಉಚಿತ ಅರ್ಲಿ ಅಕ್ಸೆಸ್ (ತಿಂಗಳಿಗೆ ಸೀಮಿತ ಸರ್ಚ್‌ಗಳು)",
+  "en": "Free searches left this month: 2 of 2.",
+  "te": "ఈ నెల మిగిలిన ఉచిత సెర్చ్‌లు: 2 లో 2.",
+  "hi": "इस महीने बची मुफ़्त सर्च: 2 में से 2।",
+  "kn": "ಈ ತಿಂಗಳು ಉಳಿದ ಉಚಿತ ಸರ್ಚ್‌ಗಳು: 2 ರಲ್ಲಿ 2.",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
    "kn": "reviewed",
    "ta": "draft"
   },
-  "ta": "Free early access (limited monthly searches)"
+  "ta": "Free searches left this month: 2 of 2."
  },
  "v9.voices.l.real_estate": {
   "en": "Real estate",

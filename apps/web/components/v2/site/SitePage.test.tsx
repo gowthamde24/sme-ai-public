@@ -208,7 +208,7 @@ describe("the home page (landing v9, approved by the owner on 23 Nov 2026: mocks
     const html = home();
     expect(html.match(/role="tablist"/g)?.length).toBeGreaterThanOrEqual(2); // the voices are a still list now, so two sets of tabs are left (how it works, the two jobs)
     expect(html).toMatch(/class="faq-q" aria-expanded="true"/);
-    expect(html).toMatch(/aria-pressed="true"[^>]*>Call website enquiries/);
+    expect(html).toMatch(/aria-pressed="true"[^>]*>Ask last month’s silk buyers how they liked it/);
   });
   it("the page is light-only and its stylesheet is scoped: every rule starts with .v9 (nothing leaks into the other pages), no yellow-purple gradients on text", () => {
     const css = fs.readFileSync(path.join(__dirname, "../../../design/v9.css"), "utf8");

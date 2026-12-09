@@ -1,4 +1,9 @@
 // GENERATED ONCE from mocks/landing-v9/index.html by tools/c2-v9-convert.py (23 Nov 2026), then edited by hand. Server components: the words come from the string store (v9.*), the interactive parts are the islands in ./islands.
+import { WaitlistForm as LazyWaitlistForm } from "@/components/v2/site/LazyIslands";
+import { hasWaitlist, waitlistWords, type WaitlistAction } from "@/components/v2/site/WaitlistSection";
+import { turnstileSiteKey } from "@/lib/security/turnstile";
+import { SITE_PACKS, textIn } from "@/lib/site/packs";
+import { WAITLIST_LANGS, WAITLIST_LANG_NAMES } from "@/lib/waitlist/types";
 import Link from "next/link";
 
 import { CookieSettingsLink } from "@/components/v2/legal/CookieSettingsLink";
@@ -234,7 +239,7 @@ export function V9Try({ t }: { t: SiteT }) {
             <i></i>
             <i></i>
             <span className="aw-url">
-              {`app.${DOMAIN}/jobs`}
+              {`app.${DOMAIN}`}
             </span>
           </div>
           <div className="aw-body">
@@ -253,11 +258,12 @@ export function V9Try({ t }: { t: SiteT }) {
                 </svg>
                 {t("v9.try.6")}
               </span>
-              <span className="aw-i">
+              <span className="aw-i on">
                 <svg className="ico" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                  <path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z" />
+                  <rect x="3" y="7" width="18" height="13" rx="2" />
+                  <path d="M9 7V5h6v2" />
                 </svg>
-                {t("v9.try.7")}
+                {t("v9.try.10")}
               </span>
               <span className="aw-i">
                 <svg className="ico" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -272,18 +278,17 @@ export function V9Try({ t }: { t: SiteT }) {
                 </svg>
                 {t("v9.try.9")}
               </span>
-              <span className="aw-i on">
-                <svg className="ico" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                  <rect x="3" y="7" width="18" height="13" rx="2" />
-                  <path d="M9 7V5h6v2" />
-                </svg>
-                {t("v9.try.10")}
-              </span>
               <span className="aw-i">
                 <svg className="ico" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                   <path d="M5 20V11M11 20V4M17 20v-7M3 20h18" />
                 </svg>
                 {t("v9.try.11")}
+              </span>
+              <span className="aw-i">
+                <svg className="ico" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                  <path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z" />
+                </svg>
+                {t("v9.try.7")}
               </span>
               <span className="aw-i">
                 <svg className="ico" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -1138,7 +1143,8 @@ export function V9Faq({ t }: { t: SiteT }) {
   );
 }
 
-export function V9Cta({ t }: { t: SiteT }) {
+export function V9Cta({ t, lang, waitlist }: { t: SiteT; lang: SiteLang; waitlist?: WaitlistAction }) {
+  const form = hasWaitlist(waitlist);
   return (
     <section className="sec sec-white" id="early-access" data-reveal="">
       <div className="wrap">
@@ -1149,9 +1155,15 @@ export function V9Cta({ t }: { t: SiteT }) {
             {t("v9.cta.2")}
           </h2>
           <div className="cta-acts">
-            <a href={`mailto:${ADDRESSES.hello}?subject=Early%20access`} className="btn-primary">
-              {t("v9.cta.3")}
-            </a>
+            {form ? (
+              <div className="cta-form" data-part="early-access-form">
+                <LazyWaitlistForm lang={lang} types={SITE_PACKS.map((p) => ({ slug: p.slug, name: textIn(p.names, lang) })).concat([{ slug: "other", name: t("contact.type.other") }])} langs={WAITLIST_LANGS.map((code) => ({ code, name: WAITLIST_LANG_NAMES[code] }))} words={waitlistWords(t)} turnstile={turnstileSiteKey()} action={waitlist} privacyHref="/privacy" />
+              </div>
+            ) : (
+              <a href={`mailto:${ADDRESSES.hello}?subject=Early%20access`} className="btn-primary">
+                {t("v9.cta.3")}
+              </a>
+            )}
             <p className="cta-wa">
               {t("v9.cta.4")}
               {" "}
