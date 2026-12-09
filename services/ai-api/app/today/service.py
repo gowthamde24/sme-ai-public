@@ -107,7 +107,7 @@ def _summary(kind: str, ref: str, amount: int | None) -> str:
     if kind == "crm_push_failing":
         return f"{_TOOLS.get(ref, 'A connected tool')} is not receiving your results: some could not be sent after several tries. Open Connectors to see why."
     if kind == "credits_low":
-        return "Your call balance is almost used up: under 4 minutes of calls are left. Top up so calls do not stop."
+        return "Your credits are almost used up: about 4 minutes of calls are left. Add credits so calls do not stop."
     if kind == "line_renewal":
         return "A monthly charge for your phone number or an extra line cannot be paid: there are not enough credits. Add credits so it keeps working."
     if kind == "message_needs_change":
