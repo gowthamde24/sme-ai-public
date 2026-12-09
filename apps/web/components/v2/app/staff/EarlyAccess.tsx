@@ -23,7 +23,7 @@ export function earlyHref(keepRole: string, lang: EarlyLang, cursor?: string): s
 export function EarlyAccessList({ page, lang, keepRole, first }: { page: EarlyAccessPage; lang: EarlyLang; keepRole: string; first: boolean }) {
   const w = EARLY_WORDS[lang];
   return (
-    <section aria-label={w.title} lang={lang} className={v2FontClassName(lang)} style={{ display: "grid", gap: 12 }} data-part="early-access">
+    <section aria-label={w.title} lang={lang} className={`${v2FontClassName(lang)} sc-early`} data-part="early-access">
       <nav className="sc-chips" aria-label={w.langLabel}>
         {PAGE_LANGUAGES.map((l) => (
           <Link key={l} className="sc-chip" href={earlyHref(keepRole, l)} lang={l} aria-current={l === lang ? "true" : undefined} prefetch={false}>
