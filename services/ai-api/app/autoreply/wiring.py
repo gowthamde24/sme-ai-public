@@ -24,4 +24,4 @@ def build_auto_reply(settings: Settings, rest_url: str, anon_key: str) -> AutoRe
         logger.warning("automatic replies are off: %s", ", ".join(missing))
         return None
     flow = SendOnRequestFlow(PostgrestSendOnRequestRepository(rest_url, anon_key)) if bool(getattr(settings, "send_on_request", False)) else None   # SEND_ON_REQUEST
-    return AutoReplyRunner(PostgrestAutoReplyRepository(rest_url, anon_key), AnthropicDrafter(key, model), employees_on=bool(getattr(settings, "employees", False)), send_on_request=flow)
+    return AutoReplyRunner(PostgrestAutoReplyRepository(rest_url, anon_key), AnthropicDrafter(key, model), employees_on=bool(getattr(settings, "employees", False)), send_on_request=flow, percent_guard=bool(getattr(settings, "percent_guard", False)))

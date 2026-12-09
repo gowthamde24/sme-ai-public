@@ -11,6 +11,7 @@ import unicodedata
 from collections.abc import AsyncIterator, Sequence
 from typing import Any
 
+from app import percent_guard
 from app.talk_training import follow_up as follow_up_mod
 from app.telephony import reactions as reactions_mod
 
@@ -66,10 +67,12 @@ def _words(sentence: str) -> frozenset[str]:
 class GuardedTts:
     """The voice, with the never-say check in front of it: each sentence sent to be spoken is checked first."""
 
-    def __init__(self, inner: Any, never_say: Sequence[str], *, goal_tone: str | None = None, addressed_name: str | None = None, titles_gender: str | None = None, allowed_paise: frozenset[int] | None = None, call_titles: tuple[str, ...] = (), respectful_reactions: bool = True, fixed_title: str | None = None) -> None:
+    def __init__(self, inner: Any, never_say: Sequence[str], *, goal_tone: str | None = None, addressed_name: str | None = None, titles_gender: str | None = None, allowed_paise: frozenset[int] | None = None, allowed_percents: frozenset[str] | None = None, call_titles: tuple[str, ...] = (), respectful_reactions: bool = True, fixed_title: str | None = None) -> None:
         self._inner, self._never = inner, list(never_say)
         # the fact pack's rule about money (28 Nov 2026): when set, a sentence that holds a rupee amount which is not one of these (a price-list amount) is never spoken; a short deflection is said instead
         self._allowed_paise = allowed_paise
+        self._allowed_percents = allowed_percents   # PERCENT_GUARD: the percent figures the owner wrote; a sentence with another one is never spoken (None: the guard is off)
+        self.percents_blocked = 0
         self._price_asked = False   # the caller's last turn asked about a price: a bare "five hundred" in the next answer is an amount
         self.amounts_blocked = 0
         self._goal_tone = goal_tone   # set on an OUTBOUND goal call: no promise is spoken, and the tone's particles are taken out (app/telephony/promises.py, tone.py)
@@ -235,7 +238,11 @@ class GuardedTts:
 
     def stream(self, text: str, language: str, *args: Any, **kwargs: Any) -> AsyncIterator[bytes]:
         said = safe_line(text, self._never, language)
-        if said == text and self._allowed_paise is not None and self._goal_tone is None:
+        if said == text and self._allowed_percents is not None and self._goal_tone is None and percent_guard.violations(text, self._allowed_percents):
+            self.percents_blocked += 1
+            logger.info("percent blocked: language=%s", language)   # a closed line, never the figure or the sentence
+            said = self._deflect(SAFE.get(language, SAFE["en"]), language)
+        elif said == text and self._allowed_paise is not None and self._goal_tone is None:
             from app.telephony.fact_pack import all_amounts_paise
 
             if any(a not in self._allowed_paise for a in all_amounts_paise(text, price_context=self._price_asked)):
