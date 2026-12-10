@@ -106,6 +106,8 @@ def _summary(kind: str, ref: str, amount: int | None) -> str:
         return "IndiaMART no longer accepts your key, so no new IndiaMART leads are coming in. A key lasts 7 days: paste a new one on the Lead sources page."
     if kind == "crm_push_failing":
         return f"{_TOOLS.get(ref, 'A connected tool')} is not receiving your results: some could not be sent after several tries. Open Connectors to see why."
+    if kind == "two_step_off":
+        return "Protect your account: turn on two-step sign-in. Right now only your password protects it."
     if kind == "credits_low":
         return "Your credits are almost used up: about 4 minutes of calls are left. Add credits so calls do not stop."
     if kind == "line_renewal":
@@ -139,7 +141,7 @@ _CAMPAIGN_WORDS = {"payment_due": "payment reminder", "fee_due": "fee reminder",
 # the "customer" of a row that is not about one customer
 _TOOLS = {"hubspot": "HubSpot", "zoho_crm": "Zoho CRM", "leadsquared": "LeadSquared", "selldo": "Sell.Do", "pipedrive": "Pipedrive", "freshsales": "Freshsales", "kylas": "Kylas", "bitrix24": "Bitrix24",
           "salesforce": "Salesforce", "google_sheets": "Your Google Sheet", "airtable": "Airtable", "notion": "Notion"}
-_NOT_A_CUSTOMER = {"crm_push_failing": "Connected tool", "fees_overdue": "Fees due", "voice_credits": "Voice credits", "message_needs_change": "WhatsApp message", "phone_needs_prices": "Phone assistant", "credits_low": "Balance", "line_renewal": "Balance", "indiamart_key_expired": "IndiaMART"}
+_NOT_A_CUSTOMER = {"crm_push_failing": "Connected tool", "fees_overdue": "Fees due", "voice_credits": "Voice credits", "message_needs_change": "WhatsApp message", "phone_needs_prices": "Phone assistant", "credits_low": "Balance", "two_step_off": "Your account", "line_renewal": "Balance", "indiamart_key_expired": "IndiaMART"}
 
 
 _STEP_TEXT = {
@@ -184,11 +186,18 @@ def needs_item(row: dict[str, Any]) -> NeedsYouItem:
         raise _bad("notification") from None
 
 
+# kinds the database may send but this deployment shows only when its own switch is on (TODAY_TWO_STEP_HEADS_UP); set once at start (app/main.py), off in every test unless it turns one on
+_OPTIONAL_KINDS = frozenset({"two_step_off"})
+OPTIONAL_KINDS_ON: set[str] = set()
+
+
 def needs_items(rows: Any) -> list[NeedsYouItem]:
     """The waiting items the screens can show. A row of a kind this API does not know yet (the database is ahead of a deploy) is LEFT OUT with a warning, never a failed Today: 4 Nov 2026, a
     model that knew only one plan turned a whole workspace's page into a 500."""
     out: list[NeedsYouItem] = []
     for row in rows or []:
+        if isinstance(row, dict) and row.get("kind") in _OPTIONAL_KINDS and row.get("kind") not in OPTIONAL_KINDS_ON:
+            continue   # the kind exists, its switch is off: not shown, no warning
         try:
             out.append(needs_item(row))
         except ApiError:
