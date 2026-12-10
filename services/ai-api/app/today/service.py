@@ -186,18 +186,11 @@ def needs_item(row: dict[str, Any]) -> NeedsYouItem:
         raise _bad("notification") from None
 
 
-# kinds the database may send but this deployment shows only when its own switch is on (TODAY_TWO_STEP_HEADS_UP); set once at start (app/main.py), off in every test unless it turns one on
-_OPTIONAL_KINDS = frozenset({"two_step_off"})
-OPTIONAL_KINDS_ON: set[str] = set()
-
-
 def needs_items(rows: Any) -> list[NeedsYouItem]:
     """The waiting items the screens can show. A row of a kind this API does not know yet (the database is ahead of a deploy) is LEFT OUT with a warning, never a failed Today: 4 Nov 2026, a
     model that knew only one plan turned a whole workspace's page into a 500."""
     out: list[NeedsYouItem] = []
     for row in rows or []:
-        if isinstance(row, dict) and row.get("kind") in _OPTIONAL_KINDS and row.get("kind") not in OPTIONAL_KINDS_ON:
-            continue   # the kind exists, its switch is off: not shown, no warning
         try:
             out.append(needs_item(row))
         except ApiError:

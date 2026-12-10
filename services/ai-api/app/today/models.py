@@ -89,7 +89,7 @@ class NeedsYouItem(_Out):
         "line_renewal",
         # 1 Dec 2026 (migration 20261231994000): an incoming call after which a person owes the caller a call or an answer; cleared by marking the call handled
         "follow_up_owed",
-        # 10 Dec 2026 (migration 20261231997951): an Owner who has not turned on an authenticator; opens Settings > Security (target security); shown only with TODAY_TWO_STEP_HEADS_UP
+        # 10 Dec 2026 (migration 20261231997951): an Owner who has not turned on an authenticator; opens Settings > Security (target security); the database sends it only while the platform switch today_two_step_heads_up is on
         "two_step_off",
     ]
     id: uuid.UUID

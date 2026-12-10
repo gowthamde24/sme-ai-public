@@ -10,6 +10,11 @@ end $$;
 
 delete from auth.mfa_factors where user_id in (tests.uid('a_owner'), tests.uid('a_admin'), tests.uid('b_owner'));
 
+-- the switch is OFF by default: with it off nobody sees the item
+select is(pg_temp.val('a_owner', format($q$select count(*)::text from app.today_two_step_off(%L)$q$, tests.tid('a'))), '0', 'Z1: switched off (the default), no heads-up');
+select is((select enabled from public.platform_flags where key = 'today_two_step_heads_up'), false, 'Z2: the switch is off by default');
+select app.operator_set_today_two_step_heads_up(true);
+
 select is(pg_temp.val('a_owner', format($q$select count(*)::text from app.today_two_step_off(%L)$q$, tests.tid('a'))), '1', 'A1: an Owner with no authenticator gets the heads-up');
 select is(pg_temp.val('a_admin', format($q$select count(*)::text from app.today_two_step_off(%L)$q$, tests.tid('a'))), '0', 'A2: an Admin does not (only the Owner can protect the account this way)');
 select is(pg_temp.val('b_owner', format($q$select count(*)::text from app.today_two_step_off(%L)$q$, tests.tid('a'))), '0', 'A3: another workspace''s Owner gets nothing for this one');

@@ -622,11 +622,6 @@ def build_runtime(settings: Settings) -> Runtime | None:
     refuses to start. In development it logs and returns None, and every tenant endpoint then
     answers 503 (never "allow").
     """
-    from app.today import service as today_service
-
-    today_service.OPTIONAL_KINDS_ON.clear()   # kinds shown only with their switch
-    if settings.today_two_step_heads_up:
-        today_service.OPTIONAL_KINDS_ON.add("two_step_off")
     try:
         config = build_auth_config(settings)
     except ConfigurationError as exc:

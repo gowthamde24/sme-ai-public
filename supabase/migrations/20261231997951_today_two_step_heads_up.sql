@@ -7,7 +7,16 @@
 --   * app.today_two_step_off(tenant): one row for the signed-in caller when the caller is an Owner of the tenant, has no verified authenticator (app.second_factor_on) and has not dismissed it; the row's id is stable per
 --     person and workspace (a state, not an event: it disappears the moment the factor is verified). It tells a person nothing but their own setting.
 --   * public.today_summary gets the item by the same guarded patch as `credits_low` (992210): it stops with an error, changing nothing, when the function is not the text this migration expects.
--- The API shows the kind only with TODAY_TWO_STEP_HEADS_UP on (off by default); do not turn it on before the web offers "Not now"; the database always answers.
+-- The platform switch `today_two_step_heads_up` (public.platform_flags, OFF) decides whether the helper answers at all: with it off Today is exactly as before. Do not turn it on before the web offers "Not now";
+-- the exemption below is set first for an account that has chosen not to use the feature. Switch: app.operator_set_today_two_step_heads_up(true).
+alter table public.platform_flags drop constraint platform_flags_key_check;
+alter table public.platform_flags add constraint platform_flags_key_check check (key in ('agents_enabled', 'selftest_enabled', 'research_enabled', 'requirement_enabled', 'assistant_enabled', 'outbox_enabled',
+  'billing_enforced', 'lapse_erasure', 'testing_open_hours', 'legacy_billing_selfserve', 'terms_required_for_workspace', 'client_account_saves', 'today_two_step_heads_up'));
+insert into public.platform_flags (key, enabled) values ('today_two_step_heads_up', false) on conflict (key) do nothing;
+create function app.operator_set_today_two_step_heads_up(p_enabled boolean) returns void language sql security definer set search_path = ''
+as $$ update public.platform_flags set enabled = coalesce(p_enabled, false) where key = 'today_two_step_heads_up' $$;
+revoke all on function app.operator_set_today_two_step_heads_up(boolean) from public, anon, authenticated, service_role;
+
 create table public.person_heads_up (
   user_id    uuid not null references auth.users (id) on delete cascade,
   kind       text not null check (kind in ('two_step_off')),
@@ -71,7 +80,8 @@ security definer
 set search_path = ''
 as $$
   select md5('two_step_off:' || p_tenant::text || ':' || auth.uid()::text)::uuid, app.outbox_now()
-   where auth.uid() is not null and app.has_tenant_role(p_tenant, array['owner']::public.app_role[])
+   where coalesce((select f.enabled from public.platform_flags f where f.key = 'today_two_step_heads_up'), false)
+     and auth.uid() is not null and app.has_tenant_role(p_tenant, array['owner']::public.app_role[])
      and not app.second_factor_on(auth.uid())
      and not exists (select 1 from public.person_heads_up h where h.user_id = auth.uid() and h.kind = 'two_step_off' and h.until > now())
 $$;

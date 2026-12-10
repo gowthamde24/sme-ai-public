@@ -159,9 +159,6 @@ class Settings(BaseSettings):
     # calls are charged to the wallet at their end and the wallet decides whether a call may
     # start (migration 991700). OFF at deploy; on only after a staging proof (test-mode wallet).
     billing_charge_calls: bool = False
-    # TODAY_TWO_STEP_HEADS_UP: Today's Needs you shows an Owner with no authenticator the item
-    # `two_step_off` (opens Settings > Security). OFF by default (migration 997951 supplies it).
-    today_two_step_heads_up: bool = False
     # more than one API instance (24 Nov 2026): the live-call count and whisper / hang-up
     # go through the database; leave off while the API has one instance (max-instances 1)
     call_coordination: bool = False
