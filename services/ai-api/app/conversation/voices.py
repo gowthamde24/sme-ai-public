@@ -149,11 +149,16 @@ class VoiceConfig:
     tuned: Mapping[str, Mapping[str, Any]] = field(default_factory=dict)   # voices.json `house.tuned`: {voice id: {engine: {setting: value}, "trim_db": number}} for the Flat style
 
     house_defaults: tuple[str, ...] = ()   # voices.json `house.defaults`: the voice a (language, gender) starts with while VOICE_STYLES is on (`with_house_defaults`)
+    styles_on: bool = False   # True only in the list `catalogue_for(True)` gives: VOICE_STYLES is on
+
+    def is_sample_voice(self, voice_id: str) -> bool:
+        """With VOICE_STYLES on: is this one of the voices of the website samples (it has tuned numbers)? Always False with the switch off."""
+        return self.styles_on and voice_id in self.tuned
 
     def with_house_defaults(self) -> VoiceConfig:
         """The same list with `house.defaults` as the defaults of their language and gender. A saved choice is not touched: only what speaks when nothing is chosen changes."""
         chosen = {(v.language, v.gender): v.id for v in (self.catalogue[i] for i in self.house_defaults)}
-        return replace(self, catalogue={i: replace(v, default=chosen[(v.language, v.gender)] == i) if (v.language, v.gender) in chosen else v for i, v in self.catalogue.items()})
+        return replace(self, styles_on=True, catalogue={i: replace(v, default=chosen[(v.language, v.gender)] == i) if (v.language, v.gender) in chosen else v for i, v in self.catalogue.items()})
 
     def get(self, voice_id: str) -> CatalogueVoice | None:
         """A voice by its id: the catalogue's, else one of the house voices."""

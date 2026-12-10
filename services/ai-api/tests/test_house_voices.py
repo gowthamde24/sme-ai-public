@@ -136,6 +136,40 @@ def test_the_quieter_voice_is_levelled_a_little_lower_in_flat_only() -> None:
     assert db("flat") == pytest.approx(4.0 - 2.3) and db("calm") == pytest.approx(4.0)
 
 
+def heard(voice: str, options: vo.Options | None, *, on: bool = True) -> tuple[dict[str, Any], float]:
+    """(what the engine is told, the level gain) for a workspace that picked `voice` on the list, with or without saved settings."""
+    log: list[dict[str, Any]] = []
+    config = catalogue_for(on)
+    picked = config.get(voice)
+    assert picked is not None
+    tts = FallbackTts(config, lambda choice, language: Engine(log, choice.voice), chosen={picked.language: voice}, gender=picked.gender, strict=True)
+    if options is not None:
+        tts.options = {picked.language: (voice, options)}
+
+    async def go() -> None:
+        async for _ in tts.stream("hello there", picked.language):
+            pass
+
+    asyncio.run(go())
+    return dict(log[-1]["style"]), tts._loudness_db(picked.language)  # noqa: SLF001
+
+
+def test_a_sample_voice_with_no_saved_style_speaks_as_its_sample() -> None:
+    for voice in ("te-divya", "te-ramya", "kn-chetan", "kn-prakash_steady"):
+        assert heard(voice, None) == heard(voice, vo.Options(voice_style="flat")), voice
+    assert heard("te-ramya", None)[0]["speed"] == 0.97 and "emotion" not in heard("te-ramya", None)[0]
+    assert heard("kn-chetan", None)[1] == pytest.approx(-2.3) and heard("kn-chetan", vo.Options(loudness="loud"))[1] == pytest.approx(4.0 - 2.3), "settings saved without a style still get Flat"
+    assert heard("te-ramya", vo.Options(speed=1.1))[0] == {k: v for k, v in heard("te-ramya", None)[0].items() if k != "speed"}, "a number the person set still wins"
+
+
+def test_a_saved_style_wins_and_nothing_changes_for_other_voices_or_with_the_switch_off() -> None:
+    assert heard("te-divya", vo.Options(voice_style="energetic"))[0]["speed"] == 1.15
+    assert not CFG.is_sample_voice("te-divya") and catalogue_for(True).is_sample_voice("te-divya")
+    other = next(v.id for v in CFG.catalogue.values() if v.listed and v.id not in CFG.tuned and v.language == "te")
+    assert heard(other, None) == heard(other, None, on=False)
+    assert heard("kn-chetan", None, on=False)[1] == 0.0 and heard("te-ramya", None, on=False)[0] != heard("te-ramya", None)[0]
+
+
 SCRIPTS = {"te": (0x0C00, 0x0C7F), "hi": (0x0900, 0x097F), "kn": (0x0C80, 0x0CFF), "ta": (0x0B80, 0x0BFF), "ml": (0x0D00, 0x0D7F), "en": (0x0041, 0x007A)}
 
 
