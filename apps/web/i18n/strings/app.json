@@ -6096,14 +6096,14 @@
   }
  },
  "visits.book.purpose.placeholder": {
-  "en": "For example: bridal sarees",
-  "te": "ఉదా: పెళ్లి చీరలు",
-  "hi": "जैसे: दुल्हन की साड़ियाँ",
-  "kn": "ಉದಾ: ಮದುವೆ ಸೀರೆಗಳು",
+  "en": "For example: first consultation",
+  "te": "ఉదా: మొదటి కన్సల్టేషన్",
+  "hi": "जैसे: पहली कंसल्टेशन",
+  "kn": "ಉದಾ: ಮೊದಲ ಕನ್ಸಲ್ಟೇಶನ್",
   "status": {
-   "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed"
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
   }
  },
  "visits.book.note.label": {
@@ -21696,14 +21696,14 @@
   }
  },
  "rev.e_g_bangalore_silk_fair_october": {
-  "en": "e.g. Bangalore Silk Fair October",
-  "te": "ఉదా. బెంగళూరు సిల్క్ ఫెయిర్ అక్టోబర్",
-  "hi": "जैसे बेंगलुरु सिल्क फेयर अक्टूबर",
-  "kn": "ಉದಾ. ಬೆಂಗಳೂರು ಸಿಲ್ಕ್ ಫೇರ್ ಅಕ್ಟೋಬರ್",
+  "en": "e.g. Bangalore Trade Fair October",
+  "te": "ఉదా. బెంగళూరు ట్రేడ్ ఫెయిర్ అక్టోబర్",
+  "hi": "जैसे बेंगलुरु ट्रेड फेयर अक्टूबर",
+  "kn": "ಉದಾ. ಬೆಂಗಳೂರು ಟ್ರೇಡ್ ಫೇರ್ ಅಕ್ಟೋಬರ್",
   "status": {
-   "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed"
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
   }
  },
  "rev.candidate_leads_json_array": {
@@ -59411,14 +59411,14 @@
   }
  },
  "calls.pron": {
-  "en": "How to say names (shop and product names)",
-  "te": "పేర్లు ఎలా పలకాలి (షాప్, ప్రొడక్ట్ పేర్లు)",
-  "hi": "नाम कैसे बोलने हैं (दुकान और प्रोडक्ट के नाम)",
-  "kn": "ಹೆಸರುಗಳನ್ನು ಹೇಗೆ ಹೇಳಬೇಕು (ಅಂಗಡಿ, ಪ್ರೊಡಕ್ಟ್ ಹೆಸರುಗಳು)",
+  "en": "How to say names (business and product names)",
+  "te": "పేర్లు ఎలా పలకాలి (బిజినెస్, ప్రొడక్ట్ పేర్లు)",
+  "hi": "नाम कैसे बोलने हैं (कारोबार और प्रोडक्ट के नाम)",
+  "kn": "ಹೆಸರುಗಳನ್ನು ಹೇಗೆ ಹೇಳಬೇಕು (ವ್ಯಾಪಾರ, ಪ್ರೊಡಕ್ಟ್ ಹೆಸರುಗಳು)",
   "status": {
-   "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed"
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
   }
  },
  "calls.pron.written": {
@@ -84803,14 +84803,14 @@
   }
  },
  "ph.c.note.help": {
-  "en": "For example: \"Kanchi pattu means Kanchipuram silk\". Your last five notes are used on the next calls. No phone numbers or e-mail addresses.",
-  "te": "ఉదాహరణ: \"కంచి పట్టు అంటే కాంచీపురం సిల్క్\". మీ చివరి ఐదు నోట్స్ తర్వాతి కాల్స్‌లో వాడతాం. ఫోన్ నంబర్లు, ఈమెయిల్ రాయకండి.",
-  "hi": "जैसे: \"कांची पट्टू मतलब कांचीपुरम सिल्क\"। आपके आख़िरी पाँच नोट अगली कॉल में इस्तेमाल होते हैं। फ़ोन नंबर या ई-मेल नहीं।",
-  "kn": "ಉದಾಹರಣೆ: \"ಕಂಚಿ ಪಟ್ಟು ಎಂದರೆ ಕಾಂಚೀಪುರಂ ಸಿಲ್ಕ್\". ನಿಮ್ಮ ಕೊನೆಯ ಐದು ಟಿಪ್ಪಣಿಗಳನ್ನು ಮುಂದಿನ ಕರೆಗಳಲ್ಲಿ ಬಳಸುತ್ತದೆ. ಫೋನ್ ನಂಬರ್ ಅಥವಾ ಇ-ಮೇಲ್ ಬೇಡ.",
+  "en": "For example: \"Say Rao & Sons as Rao and Sons\". Your last five notes are used on the next calls. No phone numbers or e-mail addresses.",
+  "te": "ఉదాహరణ: \"Rao & Sons ని రావ్ అండ్ సన్స్ అని పలకండి\". మీ చివరి ఐదు నోట్స్ తర్వాతి కాల్స్‌లో వాడతాం. ఫోన్ నంబర్లు, ఈమెయిల్ రాయకండి.",
+  "hi": "जैसे: \"Rao & Sons को राव एंड संस बोलें\"। आपके आख़िरी पाँच नोट अगली कॉल में इस्तेमाल होते हैं। फ़ोन नंबर या ई-मेल नहीं।",
+  "kn": "ಉದಾಹರಣೆ: \"Rao & Sons ಅನ್ನು ರಾವ್ ಅಂಡ್ ಸನ್ಸ್ ಎಂದು ಹೇಳಿ\". ನಿಮ್ಮ ಕೊನೆಯ ಐದು ಟಿಪ್ಪಣಿಗಳನ್ನು ಮುಂದಿನ ಕರೆಗಳಲ್ಲಿ ಬಳಸುತ್ತದೆ. ಫೋನ್ ನಂಬರ್ ಅಥವಾ ಇ-ಮೇಲ್ ಬೇಡ.",
   "status": {
-   "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed"
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
   }
  },
  "ph.c.save": {
@@ -88712,14 +88712,14 @@
   }
  },
  "li.one.note.hint": {
-  "en": "One line, for example: asked about wedding sarees.",
-  "te": "ఒక లైన్, ఉదాహరణ: పెళ్లి చీరల గురించి అడిగారు.",
-  "hi": "एक पंक्ति, जैसे: शादी की साड़ियों के बारे में पूछा।",
-  "kn": "ಒಂದು ಸಾಲು, ಉದಾಹರಣೆ: ಮದುವೆ ಸೀರೆಗಳ ಬಗ್ಗೆ ಕೇಳಿದರು.",
+  "en": "One line, for example: asked about a price.",
+  "te": "ఒక లైన్, ఉదాహరణ: ధర గురించి అడిగారు.",
+  "hi": "एक पंक्ति, जैसे: दाम के बारे में पूछा।",
+  "kn": "ಒಂದು ಸಾಲು, ಉದಾಹರಣೆ: ಬೆಲೆ ಬಗ್ಗೆ ಕೇಳಿದರು.",
   "status": {
-   "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed"
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
   }
  },
  "li.one.check": {
@@ -89142,14 +89142,14 @@
   }
  },
  "tc.goal.example": {
-  "en": "For example: ask if they would like to visit the shop on Saturday to see the new silk sarees.",
-  "te": "ఉదాహరణ: కొత్త పట్టు చీరలు చూడటానికి శనివారం షాప్‌కి రావాలనుందా అని అడగండి.",
-  "hi": "उदाहरण: पूछें कि क्या वे शनिवार को नई रेशमी साड़ियाँ देखने दुकान आना चाहेंगे।",
-  "kn": "ಉದಾಹರಣೆ: ಹೊಸ ರೇಷ್ಮೆ ಸೀರೆಗಳನ್ನು ನೋಡಲು ಶನಿವಾರ ಅಂಗಡಿಗೆ ಬರುತ್ತೀರಾ ಎಂದು ಕೇಳಿ.",
+  "en": "For example: ask if they would like to visit on Saturday to see what is new.",
+  "te": "ఉదాహరణ: కొత్తవి చూడటానికి శనివారం రావాలనుందా అని అడగండి.",
+  "hi": "उदाहरण: पूछें कि क्या वे शनिवार को नया देखने आना चाहेंगे।",
+  "kn": "ಉದಾಹರಣೆ: ಹೊಸದನ್ನು ನೋಡಲು ಶನಿವಾರ ಬರುತ್ತೀರಾ ಎಂದು ಕೇಳಿ.",
   "status": {
-   "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed"
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
   }
  },
  "tc.goal.count": {
@@ -91954,14 +91954,14 @@
   }
  },
  "sp.words.everyday_mixed.help": {
-  "en": "How people really talk: saree, stock, offer, price, WhatsApp. The usual.",
-  "te": "ప్రజలు నిజంగా మాట్లాడేలా: చీర, స్టాక్, ఆఫర్, ధర, వాట్సాప్. మామూలు.",
-  "hi": "लोग असल में जैसे बोलते हैं: साड़ी, स्टॉक, ऑफ़र, कीमत, व्हाट्सऐप। आम तौर पर यही।",
-  "kn": "ಜನ ನಿಜವಾಗಿ ಮಾತನಾಡುವಂತೆ: ಸೀರೆ, ಸ್ಟಾಕ್, ಆಫರ್, ಬೆಲೆ, ವಾಟ್ಸಾಪ್. ಸಾಮಾನ್ಯ.",
+  "en": "How people really talk: product, order, offer, price, WhatsApp. The usual.",
+  "te": "ప్రజలు నిజంగా మాట్లాడేలా: ప్రొడక్ట్, ఆర్డర్, ఆఫర్, ధర, వాట్సాప్. మామూలు.",
+  "hi": "लोग असल में जैसे बोलते हैं: प्रोडक्ट, ऑर्डर, ऑफ़र, कीमत, व्हाट्सऐप। आम तौर पर यही।",
+  "kn": "ಜನ ನಿಜವಾಗಿ ಮಾತನಾಡುವಂತೆ: ಪ್ರೊಡಕ್ಟ್, ಆರ್ಡರ್, ಆಫರ್, ಬೆಲೆ, ವಾಟ್ಸಾಪ್. ಸಾಮಾನ್ಯ.",
   "status": {
-   "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed"
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
   }
  },
  "sp.words.everyday_pure": {
@@ -108247,10 +108247,10 @@
   "humanOnly": true
  },
  "mc.note.label": {
-  "en": "How did they say yes? For example: said yes in shop",
-  "te": "ఎలా ఓకే అన్నారు? ఉదాహరణ: షాప్‌లో ఓకే అన్నారు",
-  "hi": "उन्होंने हाँ कैसे कहा? जैसे: दुकान पर हाँ कहा",
-  "kn": "ಹೌದು ಎಂದು ಹೇಗೆ ಹೇಳಿದರು? ಉದಾಹರಣೆಗೆ: ಶಾಪ್‌ನಲ್ಲಿ ಹೌದು ಎಂದರು",
+  "en": "How did they say yes? For example: said yes in person",
+  "te": "ఎలా ఓకే అన్నారు? ఉదాహరణ: ఎదురుగా ఓకే అన్నారు",
+  "hi": "उन्होंने हाँ कैसे कहा? जैसे: रूबरू हाँ कहा",
+  "kn": "ಹೌದು ಎಂದು ಹೇಗೆ ಹೇಳಿದರು? ಉದಾಹರಣೆಗೆ: ನೇರವಾಗಿ ಹೌದು ಎಂದರು",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
@@ -108562,14 +108562,14 @@
   }
  },
  "of.name.help": {
-  "en": "Only you see this name. For example: Diwali silk sarees.",
-  "te": "మీకు మాత్రమే కనిపిస్తుంది. ఉదాహరణ: దీపావళి సిల్క్ చీరలు.",
-  "hi": "सिर्फ़ आपको दिखता है। जैसे: दीवाली सिल्क साड़ियाँ।",
-  "kn": "ನಿಮಗೆ ಮಾತ್ರ ಕಾಣುತ್ತದೆ. ಉದಾಹರಣೆ: ದೀಪಾವಳಿ ಸಿಲ್ಕ್ ಸೀರೆಗಳು.",
+  "en": "Only you see this name. For example: Diwali offer.",
+  "te": "మీకు మాత్రమే కనిపిస్తుంది. ఉదాహరణ: దీపావళి ఆఫర్.",
+  "hi": "सिर्फ़ आपको दिखता है। जैसे: दीवाली ऑफ़र।",
+  "kn": "ನಿಮಗೆ ಮಾತ್ರ ಕಾಣುತ್ತದೆ. ಉದಾಹರಣೆ: ದೀಪಾವಳಿ ಆಫರ್.",
   "status": {
-   "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed"
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
   }
  },
  "of.template": {
@@ -108628,14 +108628,14 @@
   }
  },
  "of.label.help": {
-  "en": "A few words that fill the message, like Silk sarees or Diwali. 2 to 30 characters. No prices, links, or words like off or discount.",
-  "te": "మెసేజ్‌లో వచ్చే కొన్ని మాటలు, ఉదాహరణకు సిల్క్ చీరలు లేదా దీపావళి. 2 నుండి 30 అక్షరాలు. ధరలు, లింకులు, ఆఫ్ లేదా డిస్కౌంట్ లాంటి మాటలు వద్దు.",
-  "hi": "मैसेज में आने वाले कुछ शब्द, जैसे सिल्क साड़ियाँ या दीवाली। 2 से 30 अक्षर। कीमत, लिंक, या ऑफ़ और डिस्काउंट जैसे शब्द नहीं।",
-  "kn": "ಮೆಸೇಜ್‌ನಲ್ಲಿ ಬರುವ ಕೆಲವು ಪದಗಳು, ಉದಾಹರಣೆಗೆ ಸಿಲ್ಕ್ ಸೀರೆಗಳು ಅಥವಾ ದೀಪಾವಳಿ. 2 ರಿಂದ 30 ಅಕ್ಷರ. ಬೆಲೆ, ಲಿಂಕ್, ಆಫ್ ಅಥವಾ ಡಿಸ್ಕೌಂಟ್ ಪದಗಳು ಬೇಡ.",
+  "en": "A few words that fill the message, like New items or Diwali. 2 to 30 characters. No prices, links, or words like off or discount.",
+  "te": "మెసేజ్‌లో వచ్చే కొన్ని మాటలు, ఉదాహరణకు కొత్త ఐటమ్స్ లేదా దీపావళి. 2 నుండి 30 అక్షరాలు. ధరలు, లింకులు, ఆఫ్ లేదా డిస్కౌంట్ లాంటి మాటలు వద్దు.",
+  "hi": "मैसेज में आने वाले कुछ शब्द, जैसे नए आइटम या दीवाली। 2 से 30 अक्षर। कीमत, लिंक, या ऑफ़ और डिस्काउंट जैसे शब्द नहीं।",
+  "kn": "ಮೆಸೇಜ್‌ನಲ್ಲಿ ಬರುವ ಕೆಲವು ಪದಗಳು, ಉದಾಹರಣೆಗೆ ಹೊಸ ಐಟಂಗಳು ಅಥವಾ ದೀಪಾವಳಿ. 2 ರಿಂದ 30 ಅಕ್ಷರ. ಬೆಲೆ, ಲಿಂಕ್, ಆಫ್ ಅಥವಾ ಡಿಸ್ಕೌಂಟ್ ಪದಗಳು ಬೇಡ.",
   "status": {
-   "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed"
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
   }
  },
  "of.time": {
@@ -133579,14 +133579,14 @@
   }
  },
  "jobs.tell.ph.1": {
-  "en": "Call everyone who asks about a saree and book a visit",
-  "te": "చీర గురించి అడిగిన ప్రతి ఒక్కరికి కాల్ చేసి, షాప్‌కి రమ్మని చెప్పండి",
-  "hi": "साड़ी के बारे में पूछने वाले हर व्यक्ति को कॉल करें और दुकान आने का समय तय करें",
-  "kn": "ಸೀರೆ ಬಗ್ಗೆ ಕೇಳಿದ ಎಲ್ಲರಿಗೂ ಕಾಲ್ ಮಾಡಿ, ಅಂಗಡಿಗೆ ಬರುವ ಸಮಯ ಹೇಳಿ",
+  "en": "Call everyone who asks about a price and book a visit",
+  "te": "ధర గురించి అడిగిన ప్రతి ఒక్కరికి కాల్ చేసి, విజిట్ బుక్ చేయండి",
+  "hi": "दाम के बारे में पूछने वाले हर व्यक्ति को कॉल करें और विज़िट तय करें",
+  "kn": "ಬೆಲೆ ಬಗ್ಗೆ ಕೇಳಿದ ಎಲ್ಲರಿಗೂ ಕಾಲ್ ಮಾಡಿ, ಭೇಟಿಯ ಸಮಯ ಹೇಳಿ",
   "status": {
-   "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed"
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
   }
  },
  "jobs.tell.ph.2": {
@@ -157672,10 +157672,10 @@
   }
  },
  "cs.q.hint": {
-  "en": "For example: silk saree",
-  "te": "ఉదాహరణకు: silk saree",
-  "hi": "जैसे: silk saree",
-  "kn": "ಉದಾಹರಣೆಗೆ: silk saree",
+  "en": "For example: price",
+  "te": "ఉదాహరణకు: ధర",
+  "hi": "जैसे: कीमत",
+  "kn": "ಉದಾಹರಣೆಗೆ: ಬೆಲೆ",
   "status": {
    "te": "draft",
    "hi": "draft",

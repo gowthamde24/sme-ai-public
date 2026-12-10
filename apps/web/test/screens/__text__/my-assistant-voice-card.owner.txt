@@ -91,8 +91,8 @@ Greeting
 What the customer hears, with made-up names నమస్కారం రవి గారూ, నేను your assistant, Demo Silks AI అసిస్టెంట్. ఒక్క నిమిషం మాట్లాడొచ్చా? Customers hear this first. Keep our suggestion or change it.
 summary: More choices Words, what never to say, questions and answers
 legend: Words
-<radio name=sp-words-all label="Everyday, with English wordsHow people really talk: saree, stock, offer, price, WhatsApp. The usual." value=everyday_mixed checked>
-Everyday, with English words How people really talk: saree, stock, offer, price, WhatsApp. The usual.
+<radio name=sp-words-all label="Everyday, with English wordsHow people really talk: product, order, offer, price, WhatsApp. The usual." value=everyday_mixed checked>
+Everyday, with English words How people really talk: product, order, offer, price, WhatsApp. The usual.
 <radio name=sp-words-all label="Everyday, with fewer English wordsStill spoken, not bookish, but with your own language's words where there are good ones." value=everyday_pure>
 Everyday, with fewer English words Still spoken, not bookish, but with your own language's words where there are good ones.
 [button type=button: Set per language]
