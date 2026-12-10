@@ -88,7 +88,7 @@ legend: Time
 How many people
 <number label="How many people" min=1 max=50 inputmode=numeric value=1 aria-invalid=false>
 What for
-<text label="What for" placeholder="For example: bridal sarees" maxlength=200>
+<text label="What for" placeholder="For example: first consultation" maxlength=200>
 Note (optional)
 <textarea label="Note (optional)" maxlength=1000>
 <checkbox label="Ask for an advance">

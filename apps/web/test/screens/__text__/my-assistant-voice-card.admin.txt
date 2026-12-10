@@ -41,10 +41,10 @@ Respectful Polite, a little more formal.
 <radio name=vc-tone label="Short and quickThe answer first, in a few words." value=quick>
 Short and quick The answer first, in a few words.
 A sample call
-- Customer హాయ్, రేపు తెరిచి ఉంటారా?
-- Your assistant ఉంటాం అండీ, రేపు పది నుంచి ఏడు వరకు. మీరు వస్తారా?
-- Customer ఏ టైమ్ బాగుంటుంది?
-- Your assistant పదకొండు తర్వాత ఎప్పుడైనా ప్రశాంతంగా ఉంటుంది. మీ పేరు రాసుకుంటాను, మీ కోసం సిద్ధంగా ఉంటాం.
+- Customer హాయ్, మీ సర్వీసుల గురించి అడగొచ్చా?
+- Your assistant అడగండి అండీ! ఏం తెలుసుకోవాలి?
+- Customer రేట్లు ఎంత?
+- Your assistant వివరాలు ఇప్పుడే WhatsApp లో పంపుతాను. ఇంకేమైనా కావాలా?
 This example wording is a draft.
 legend: Background sound
 {role=radiogroup label="Background sound"}
@@ -85,8 +85,8 @@ Greeting
 What the customer hears, with made-up names నమస్కారం రవి గారూ, నేను your assistant, Demo Silks AI అసిస్టెంట్. ఒక్క నిమిషం మాట్లాడొచ్చా? Customers hear this first. Keep our suggestion or change it.
 summary: More choices Words, what never to say, questions and answers
 legend: Words
-<radio name=sp-words-all label="Everyday, with English wordsHow people really talk: saree, stock, offer, price, WhatsApp. The usual." disabled value=everyday_mixed checked>
-Everyday, with English words How people really talk: saree, stock, offer, price, WhatsApp. The usual.
+<radio name=sp-words-all label="Everyday, with English wordsHow people really talk: product, order, offer, price, WhatsApp. The usual." disabled value=everyday_mixed checked>
+Everyday, with English words How people really talk: product, order, offer, price, WhatsApp. The usual.
 <radio name=sp-words-all label="Everyday, with fewer English wordsStill spoken, not bookish, but with your own language's words where there are good ones." disabled value=everyday_pure>
 Everyday, with fewer English words Still spoken, not bookish, but with your own language's words where there are good ones.
 [button type=button: Set per language]
