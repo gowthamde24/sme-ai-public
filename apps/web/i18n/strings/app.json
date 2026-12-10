@@ -148869,6 +148869,83 @@
    "kn": "reviewed"
   }
  },
+ "vc.st.title": {
+  "en": "How {name} speaks",
+  "te": "{name} మాట్లాడే తీరు",
+  "hi": "{name} के बोलने का तरीका",
+  "kn": "{name} ಮಾತಾಡೋ ರೀತಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "vc.st.style": {
+  "en": "Style",
+  "te": "స్టైల్",
+  "hi": "स्टाइल",
+  "kn": "ಸ್ಟೈಲ್",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "vc.st.loud": {
+  "en": "Loudness",
+  "te": "సౌండ్ ఎంత గట్టిగా",
+  "hi": "आवाज़ कितनी तेज़",
+  "kn": "ಧ್ವನಿ ಎಷ್ಟು ಜೋರು",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "vc.st.phone": {
+  "en": "This is how callers hear it on the phone.",
+  "te": "ఫోన్‌లో కాలర్‌కి ఇలాగే వినిపిస్తుంది.",
+  "hi": "फ़ोन पर कॉल करने वाले को ऐसा ही सुनाई देगा।",
+  "kn": "ಫೋನ್‌ನಲ್ಲಿ ಕರೆ ಮಾಡುವವರಿಗೆ ಹೀಗೆಯೇ ಕೇಳಿಸುತ್ತದೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "vc.bgv.quiet": {
+  "en": "Quiet",
+  "te": "తక్కువ",
+  "hi": "धीमा",
+  "kn": "ಕಡಿಮೆ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "vc.bgv.medium": {
+  "en": "Medium",
+  "te": "మీడియం",
+  "hi": "मीडियम",
+  "kn": "ಮೀಡಿಯಂ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "vc.bgv.clear": {
+  "en": "Clear",
+  "te": "బాగా వినిపించేలా",
+  "hi": "साफ़ सुनाई दे",
+  "kn": "ಚೆನ್ನಾಗಿ ಕೇಳಿಸುವಂತೆ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
  "vc.bgv.d": {
   "en": "Play gives you only the background, at the level it has behind the voice on a call.",
   "te": "Play నొక్కితే బ్యాక్‌గ్రౌండ్ సౌండ్ మాత్రమే వినిపిస్తుంది, కాల్‌లో వాయిస్ వెనక ఉండే స్థాయిలోనే.",

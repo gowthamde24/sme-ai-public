@@ -1,4 +1,4 @@
-import { ADDRESSES, STYLES, parseControls, parseNoControls, parseSavedOptions, type Address, type OptionPreset, type OptionsPicker, type OptionStyle, type Options } from "./options";
+import { ADDRESSES, STYLES, parseControls, parseNoControls, parseSavedOptions, type Address, type NamedChoice, type OptionPreset, type OptionsPicker, type OptionStyle, type Options } from "./options";
 import { parsePicker, VOICE_ID } from "./types";
 
 /**
@@ -37,6 +37,15 @@ function presetsOf(v: unknown): OptionPreset[] {
     .slice(0, 6);
 }
 
+const WORD = /^[a-z_]{2,20}$/;
+const words = (v: unknown, max: number): Partial<Record<string, string>> => {
+  const out: Partial<Record<string, string>> = {};
+  if (isRecord(v)) for (const [lang, text] of Object.entries(v).slice(0, 12)) if (/^[a-z]{2}$/.test(lang) && typeof text === "string" && text.trim() !== "" && text.length <= max) out[lang] = text.trim();
+  return out;
+};
+const choicesOf = (v: unknown): NamedChoice[] =>
+  Array.isArray(v) ? v.flatMap((x): NamedChoice[] => (isRecord(x) && typeof x.id === "string" && WORD.test(x.id) && words(x.label, 40).en ? [{ id: x.id, label: words(x.label, 40), blurb: words(x.blurb, 120), isDefault: x.default === true }] : [])).slice(0, 8) : [];
+
 export function parseWithOptions(json: unknown): OptionsPicker | null {
   const picker = parsePicker(json);
   if (!picker || !isRecord(json) || !Array.isArray(json.languages)) return picker;
@@ -48,7 +57,15 @@ export function parseWithOptions(json: unknown): OptionsPicker | null {
   const voices = picker.voices.map((v) => {
     const r = raw.get(`${v.language}/${v.id}`);
     const controls = r ? parseControls(r.controls) : null;
-    return controls && r ? { ...v, controls, noControls: parseNoControls(r.no_controls), savedOptions: parseSavedOptions(r.saved_options, controls) } : v;
+    const saved = r && isRecord(r.saved_options) ? r.saved_options : null;
+    const chosen = {
+      ...(r?.sample_voice === true ? { sampleVoice: true } : {}),
+      ...(typeof saved?.voice_style === "string" && WORD.test(saved.voice_style) ? { savedStyle: saved.voice_style } : {}),
+      ...(typeof saved?.loudness === "string" && WORD.test(saved.loudness) ? { savedLoudness: saved.loudness } : {}),
+    };
+    return controls && r ? { ...v, ...chosen, controls, noControls: parseNoControls(r.no_controls), savedOptions: parseSavedOptions(r.saved_options, controls) } : { ...v, ...chosen };
   });
-  return { ...picker, voices, optionPresets: presetsOf(json.option_presets) };
+  const styles = choicesOf(json.voice_styles);
+  const loudness = choicesOf(json.loudness);
+  return { ...picker, voices, optionPresets: presetsOf(json.option_presets), ...(styles.length > 1 ? { voiceStyles: { styles, loudness } } : {}) };
 }

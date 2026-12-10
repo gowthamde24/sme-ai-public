@@ -20,6 +20,8 @@ export const assistantScreens = (value: string | undefined = process.env.ASSISTA
 /** Job DP: the three screens of the night run of 26 Oct, each behind its own flag because C1's APIs ship separately. `mock` = fake data kept in a cookie (nothing is sent), `1` = the API. */
 export const callSettingsScreens = (value: string | undefined = process.env.CALL_SETTINGS_SCREENS): ScreenMode => screenMode(value);
 export const ownVoiceScreens = (value: string | undefined = process.env.OWN_VOICE_SCREENS): ScreenMode => screenMode(value);
+/** Ready-made voice styles, loudness and the phone-line preview on Voice and tone (C1's voice-styles-ui.md, 10 Dec). `1` = draw them when the voice list carries `voice_styles` (the API's own switch is VOICE_STYLES); unset = the "Adjust" panel as before. */
+export const voiceStyleScreens = (value: string | undefined = process.env.VOICE_STYLES_SCREENS): ScreenMode => screenMode(value);
 export const marksScreens = (value: string | undefined = process.env.MARKS_SCREENS): ScreenMode => screenMode(value);
 
 /** Job DQ part 2 (DPDP): the settings that need C1's consent and grievance API (the marketing switch, "Raise a grievance", the marketing box of sign-up). `mock` = fake data kept in a cookie (nothing is sent), `1` = the API (contract-dpdp.md). The Privacy notice and its processor list do not depend on it: they are always there. */
