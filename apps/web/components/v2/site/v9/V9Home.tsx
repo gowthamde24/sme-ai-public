@@ -2,6 +2,8 @@ import "@/design/v9.css";
 
 import { V9Calc, V9Cta, V9Faq, V9Finder, V9Ftr, V9Greet, V9Guard, V9Hdr, V9Hero, V9How, V9Jobs, V9Pricing, V9Try, V9Wit } from "./generated";
 import { Reveal, StickyBarLazy } from "./lazy";
+import { V9LandingSamples } from "./LandingSamples";
+import { landingSamples } from "@/lib/site/landing-samples";
 import { V9Dev, V9Picker, V9Why, V9Works } from "./v2";
 import type { WaitlistAction } from "@/components/v2/site/WaitlistSection";
 import type { SiteLang } from "@/i18n/lang";
@@ -14,8 +16,8 @@ import { sitePath } from "@/lib/site/paths";
  * sections, and the few islands in ./clients. Light only, like the mock; its CSS is design/v9.css, every rule under `.v9`.
  */
 export function V9Home({ t, lang, waitlist }: { t: SiteT; lang: SiteLang; /** the early-access action: when the waitlist is on, the section at the foot is the real form (the e-mail line stays as the fallback) */ waitlist?: WaitlistAction }) {
-  // Voice samples are taken off the home page (owner, 10 Dec 2026: to be reviewed and corrected, then put back), so there is nothing to play and no "Hear a call" link.
-  const hear = null;
+  // The compact "Hear it" section is drawn only when an approved sample is there to play (lib/site/landing-samples.ts: SAMPLE_CALLS=1, public/samples/manifest.json); "Hear a call" scrolls to it, and is not offered without it.
+  const hear = landingSamples().length > 0 ? "#sample-calls" : null;
   const hrefs = Object.fromEntries(shownLangs(lang).map((l) => [l, sitePath(l, { kind: "home" })]));
   return (
     <div className="v9">
@@ -28,6 +30,7 @@ export function V9Home({ t, lang, waitlist }: { t: SiteT; lang: SiteLang; /** th
         <V9Greet t={t} />
         <V9How t={t} lang={lang} />
         <V9Finder t={t} />
+        <V9LandingSamples t={t} lang={lang} />
         <V9Jobs t={t} />
         <V9Wit t={t} lang={lang} />
         <V9Guard t={t} />

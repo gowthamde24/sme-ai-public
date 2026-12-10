@@ -17655,5 +17655,70 @@
    "ta": "draft"
   },
   "ta": "No sample yet"
+ },
+ "v9.lsp.tag.out": {
+  "en": "Outbound",
+  "te": "అవుట్‌గోయింగ్",
+  "hi": "आउटगोइंग",
+  "kn": "ಔಟ್‌ಗೋಯಿಂಗ್",
+  "ta": "Outbound",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft",
+   "ta": "draft"
+  }
+ },
+ "v9.lsp.foot": {
+  "en": "Scripted AI demos with made-up businesses. Both voices are AI.",
+  "te": "రాసిపెట్టిన AI డెమోలు, బిజినెస్‌లు కల్పితం. రెండు వాయిస్‌లూ AI.",
+  "hi": "लिखे हुए AI डेमो, बिज़नेस काल्पनिक हैं। दोनों आवाज़ें AI हैं।",
+  "kn": "ಬರೆದಿಟ್ಟ AI ಡೆಮೋಗಳು, ಬಿಸಿನೆಸ್‌ಗಳು ಕಾಲ್ಪನಿಕ. ಎರಡೂ ವಾಯ್ಸ್ AI.",
+  "ta": "Scripted AI demos with made-up businesses. Both voices are AI.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft",
+   "ta": "draft"
+  }
+ },
+ "v9.lsp.play": {
+  "en": "Play: {what}",
+  "te": "ప్లే: {what}",
+  "hi": "प्ले: {what}",
+  "kn": "ಪ್ಲೇ: {what}",
+  "ta": "Play: {what}",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft",
+   "ta": "draft"
+  }
+ },
+ "v9.lsp.pause": {
+  "en": "Pause: {what}",
+  "te": "పాజ్: {what}",
+  "hi": "पॉज़: {what}",
+  "kn": "ಪಾಸ್: {what}",
+  "ta": "Pause: {what}",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft",
+   "ta": "draft"
+  }
+ },
+ "v9.lsp.voice": {
+  "en": "Voice: {name}",
+  "te": "వాయిస్: {name}",
+  "hi": "आवाज़: {name}",
+  "kn": "ವಾಯ್ಸ್: {name}",
+  "ta": "Voice: {name}",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft",
+   "ta": "draft"
+  }
  }
 }
