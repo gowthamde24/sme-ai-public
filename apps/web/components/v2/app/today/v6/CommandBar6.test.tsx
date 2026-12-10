@@ -182,7 +182,7 @@ describe("Today's composer (the final design)", () => {
     render(bar());
     await ready();
     fireEvent.change(input(), { target: { value: "Call everyone who" } });
-    expect(ghost()).toBe(" asked about wedding sarees this week");
+    expect(ghost()).toBe(" asked about prices this week");
     fireEvent.keyDown(input(), { key: "Tab" });
     expect(input().value).toBe(dict[PLACEHOLDER_KEYS[0]]);
     expect(ghost()).toBe("");

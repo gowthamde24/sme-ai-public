@@ -82,10 +82,10 @@ Simulated: these choices are kept in this browser only. Nothing is sent to your 
 [button type=button: हिन्दी]
 [button type=button: ಕನ್ನಡ]
 Greeting
-{role=textbox label="Greeting"} నమస్కారం the customer's name గారూ, నేను your assistant's name , your shop name AI assistant . ఒక్క నిమిషం మాట్లాడొచ్చా?
+{role=textbox label="Greeting"} నమస్కారం the customer's name గారూ, నేను your assistant's name , your business name AI assistant . ఒక్క నిమిషం మాట్లాడొచ్చా?
 <textarea maxlength=200>
 [button type=button: Add the customer's name]
-[button type=button: Add your shop name]
+[button type=button: Add your business name]
 [button type=button: Add your assistant's name]
 [button type=button: Hear it]
 What the customer hears, with made-up names నమస్కారం రవి గారూ, నేను your assistant, Demo Silks AI అసిస్టెంట్. ఒక్క నిమిషం మాట్లాడొచ్చా? Customers hear this first. Keep our suggestion or change it.

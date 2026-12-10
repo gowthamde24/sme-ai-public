@@ -11,6 +11,7 @@ import { isCanonicalUuid } from "@/lib/api/crm";
 import { actOnProspects } from "@/lib/api/lead-finder";
 import { OUTBOX_LANGUAGES, approveCallRequest, approveOutboxMessage, editOutboxMessage, rejectOutboxMessage, type OutboxLanguage } from "@/lib/api/outbox";
 import { markEnquiryDone } from "@/lib/api/enquiry";
+import { dismissTwoStepHeadsUp } from "@/lib/api/today";
 import { markPriceAskAnswered } from "@/lib/api/price-asks";
 import { markCallHandled } from "@/lib/api/calls";
 import { offerStoreVisit } from "@/lib/api/visits";
@@ -164,6 +165,18 @@ export async function enquiryDoneAction(tenantId: string, id: string): Promise<D
     await markEnquiryDone(user.accessToken, tenantId, id);
     refresh(tenantId);
     return { ok: true, message: t("today.toast.handled") };
+  } catch (error) {
+    return failure(error, t);
+  }
+}
+
+/** "Not now" on the two-step sign-in heads-up (C1 #1357; Owner, the API checks): the item is hidden for 30 days for this person, then it may come back. Safe to repeat. */
+export async function twoStepLaterAction(tenantId: string): Promise<DecisionResult> {
+  const { user, t } = await context(tenantId, tenantId);
+  try {
+    await dismissTwoStepHeadsUp(user.accessToken, tenantId);
+    refresh(tenantId);
+    return { ok: true, message: t("today.toast.twostep") };
   } catch (error) {
     return failure(error, t);
   }

@@ -172,7 +172,7 @@ describe("Today: the side sections", () => {
     const lines: Digest = { state: "ready", sent: 8, held: 0, lines: [{ kind: "reply_to_inbound", n: 6 }, { kind: "info", n: 1 }, { kind: "visit", n: 2 }, { kind: "quiet", n: 1, time: "9:00" }] };
     await view(data({ digest: Promise.resolve(lines) }));
     const s = screen.getByRole("heading", { name: "Done while you slept" }).closest("section")!;
-    expect(s.querySelector('[data-line="done"]')).toHaveTextContent("Replied to 6 customers on WhatsApp · Sent shop information to 1 customer · Sent visit messages to 2 customers · Held 1 message until 9:00 (quiet hours)");
+    expect(s.querySelector('[data-line="done"]')).toHaveTextContent("Replied to 6 customers on WhatsApp · Sent our details to 1 customer · Sent visit messages to 2 customers · Held 1 message until 9:00 (quiet hours)");
     expect(within(s).queryByRole("link")).toBeNull();
     cleanup();
     await view(data({ digest: Promise.resolve(lines) }), { outboxHref: "/app/tenants/T/outbox" });
