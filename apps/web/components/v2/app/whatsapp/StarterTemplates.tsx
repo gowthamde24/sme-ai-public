@@ -3,7 +3,7 @@
 import * as React from "react";
 
 import type { Template } from "@/lib/api/whatsapp";
-import { isAdded, STARTER_LANGUAGES, STARTERS, starterName, type Starter } from "@/lib/templates/starters";
+import { isAdded, SAVED_LANGUAGES, STARTER_LANGUAGES, STARTERS, starterName, type Starter } from "@/lib/templates/starters";
 
 import { FailureNote } from "../cc/FailureNote";
 import { type Failed } from "../cc/kit";
@@ -15,7 +15,7 @@ import type { TemplateActions } from "./wa-types";
 const btn = "inline-flex min-h-11 items-center justify-center rounded-lg border border-line bg-surface px-3.5 text-sm font-semibold text-ink hover:bg-surface-2 disabled:opacity-60";
 
 /**
- * "Ready-made messages" on the Templates page: four common messages (festival offer, new stock, visit reminder, payment reminder), each in Telugu, English, Hindi and Kannada. "Add" saves them as drafts, one for each language, with the
+ * "Ready-made messages" on the Templates page: four common messages (festival offer, new stock, visit reminder, payment reminder), each in Telugu, English, Hindi and Kannada. "Add" saves a Telugu and an English draft (marketing is English and Telugu only; the Hindi and Kannada text is shown, not saved), with the
  * same action as "New template"; nothing goes to WhatsApp until the owner sends them for approval. A message already added is not offered again. Drawn only where the person may create templates.
  */
 export function StarterTemplates({ words, taken, create, onSaved }: { words: Words; taken: readonly { name: string; language: string }[]; create: NonNullable<TemplateActions["create"]>; onSaved: (saved: Template) => void }) {
@@ -27,7 +27,7 @@ export function StarterTemplates({ words, taken, create, onSaved }: { words: Wor
   const add = async (s: Starter) => {
     setBusy(s.id);
     setFailure(null);
-    for (const language of STARTER_LANGUAGES) {
+    for (const language of SAVED_LANGUAGES) {
       // the id is made here, once for each message: pressing twice never makes two (the same id is the same template)
       const r = await create({ id: crypto.randomUUID(), name: starterName(s.id), language, category: s.category, body: s[language] }).catch((): Failed => ({ ok: false, kind: "unavailable", error: t("today.err.generic") }));
       if (!r.ok) {

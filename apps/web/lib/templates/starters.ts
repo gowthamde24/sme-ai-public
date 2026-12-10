@@ -3,10 +3,12 @@ import type { NewTemplateCategory } from "./new-template";
 
 /**
  * Four ready-made messages any business can use (9 Dec 2026, owner's audit: "there are no ready-made ones"; made neutral and given Hindi and Kannada 10 Dec): a festival offer, something new, a visit reminder and a payment
- * reminder, each in Telugu, English, Hindi and Kannada. They are saved as DRAFTS with the same action as "New template"; nothing goes to WhatsApp until the owner sends them for approval. `{{1}}` is the customer's name.
+ * reminder, each written in Telugu, English, Hindi and Kannada. Telugu and English are saved as DRAFTS with the same action as "New template"; nothing goes to WhatsApp until the owner sends them for approval. `{{1}}` is the customer's name.
  * The wording names no kind of business (no "shop", no "stock"): a pack's own words may replace these later. The messages are data, not screen words: the screen's words (the names, the buttons) are in the four languages in the dictionary.
  */
 export const STARTER_LANGUAGES = ["te", "en", "hi", "kn"] as const;
+/** The languages "Add" saves as drafts: English and Telugu only (the owner's rule for marketing messages, 10 Dec 2026). The Hindi and Kannada text stays in the starter, for later. */
+export const SAVED_LANGUAGES = ["te", "en"] as const;
 export type Starter = { id: string; category: NewTemplateCategory; en: string; te: string; hi: string; kn: string };
 export const STARTERS: readonly Starter[] = [
   {

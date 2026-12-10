@@ -6,7 +6,7 @@ A template is a message that WhatsApp has approved in advance. It is the only ki
 [button type=button: New template]
 {label="Ready-made messages"}
 ## Ready-made messages
-Add one and we save it as a draft in Telugu, English, Hindi and Kannada. Nothing goes to WhatsApp until you send it for approval.
+Add one and we save it as a draft in Telugu and English. Nothing goes to WhatsApp until you send it for approval.
 - Festival offer నమస్కారం {{1}} గారు, మీకు పండుగ శుభాకాంక్షలు! ఈ వారం మా దగ్గర ప్రత్యేక ఆఫర్లు ఉన్నాయి. మా దగ్గరకు రండి, లేదా వివరాల కోసం ఈ మెసేజ్‌కి రిప్లై ఇవ్వండి. Hello {{1}}, we wish you a happy festival! We have special offers this week. Visit us, or reply to this message to know more. नमस्ते {{1}} जी, आपको त्योहार की शुभकामनाएँ! इस हफ़्ते हमारे यहाँ ख़ास ऑफ़र हैं। हमारे पास आइए, या ज़्यादा जानने के लिए इस मैसेज का रिप्लाई कीजिए। ನಮಸ್ಕಾರ {{1}} ಅವರೇ, ನಿಮಗೆ ಹಬ್ಬದ ಶುಭಾಶಯಗಳು! ಈ ವಾರ ನಮ್ಮ ಬಳಿ ವಿಶೇಷ ಆಫರ್‌ಗಳಿವೆ. ನಮ್ಮ ಬಳಿ ಬನ್ನಿ, ಅಥವಾ ವಿವರಗಳಿಗಾಗಿ ಈ ಮೆಸೇಜ್‌ಗೆ ರಿಪ್ಲೈ ಮಾಡಿ.
 [button type=button: Add: Festival offer]
 - Something new నమస్కారం {{1}} గారు, మా దగ్గర మీ కోసం కొత్తవి వచ్చాయి. ఈ మెసేజ్‌కి రిప్లై ఇవ్వండి, వివరాలు పంపుతాం. Hello {{1}}, we have something new for you. Reply to this message and we will send you the details. नमस्ते {{1}} जी, हमारे यहाँ आपके लिए कुछ नया आया है। इस मैसेज का रिप्लाई कीजिए, हम आपको पूरी जानकारी भेज देंगे। ನಮಸ್ಕಾರ {{1}} ಅವರೇ, ನಿಮಗಾಗಿ ನಮ್ಮ ಬಳಿ ಹೊಸದು ಬಂದಿದೆ. ಈ ಮೆಸೇಜ್‌ಗೆ ರಿಪ್ಲೈ ಮಾಡಿ, ವಿವರಗಳನ್ನು ಕಳುಹಿಸುತ್ತೇವೆ.

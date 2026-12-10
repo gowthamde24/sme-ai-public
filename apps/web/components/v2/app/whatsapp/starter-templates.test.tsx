@@ -28,13 +28,13 @@ describe("ready-made messages", () => {
     expect(document.querySelectorAll("[data-starter]")).toHaveLength(4);
     expect(screen.queryByRole("button", { name: "Send all for approval" })).toBeNull();
   });
-  it("Add saves a draft in each of the four languages (the same name, one id each) and the message is not offered again", async () => {
+  it("Add saves a Telugu and an English draft only (the same name, one id each); Hindi and Kannada stay as text and the message is not offered again", async () => {
     const create = vi.fn(async (i: { id: string; name: string; language: string; category: string; body: string }) => made(i));
     render(<TemplatesList plain words={words} items={[]} actions={actions(create)} />);
     fireEvent.click(screen.getByRole("button", { name: "Add: Festival offer" }));
-    await waitFor(() => expect(create).toHaveBeenCalledTimes(4));
+    await waitFor(() => expect(create).toHaveBeenCalledTimes(2));
     const [a, b] = create.mock.calls.map((c) => c[0]);
-    expect(create.mock.calls.map((c) => c[0].language)).toEqual(["te", "en", "hi", "kn"]);
+    expect(create.mock.calls.map((c) => c[0].language)).toEqual(["te", "en"]);
     expect(a.name).toBe(starterName("festival_offer"));
     expect(a.category).toBe("marketing");
     expect(a.id).not.toBe(b.id);
