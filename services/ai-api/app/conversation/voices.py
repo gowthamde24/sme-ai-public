@@ -148,6 +148,13 @@ class VoiceConfig:
     house: dict[str, CatalogueVoice] = field(default_factory=dict)   # voices.json `house.voices` (kept apart from the catalogue: not offered unless VOICE_STYLES is on)
     tuned: Mapping[str, Mapping[str, Any]] = field(default_factory=dict)   # voices.json `house.tuned`: {voice id: {engine: {setting: value}, "trim_db": number}} for the Flat style
 
+    house_defaults: tuple[str, ...] = ()   # voices.json `house.defaults`: the voice a (language, gender) starts with while VOICE_STYLES is on (`with_house_defaults`)
+
+    def with_house_defaults(self) -> VoiceConfig:
+        """The same list with `house.defaults` as the defaults of their language and gender. A saved choice is not touched: only what speaks when nothing is chosen changes."""
+        chosen = {(v.language, v.gender): v.id for v in (self.catalogue[i] for i in self.house_defaults)}
+        return replace(self, catalogue={i: replace(v, default=chosen[(v.language, v.gender)] == i) if (v.language, v.gender) in chosen else v for i, v in self.catalogue.items()})
+
     def get(self, voice_id: str) -> CatalogueVoice | None:
         """A voice by its id: the catalogue's, else one of the house voices."""
         return self.catalogue.get(voice_id) or self.house.get(voice_id)
@@ -292,7 +299,11 @@ def parse_config(data: object) -> VoiceConfig:
             if not defaults[0].listed:
                 raise ValueError(f"voices: the {gender} default of {lang} must be on the short list")
     house, tuned = _house(data.get("house"), catalogue)
-    return VoiceConfig(catalogue, timeout, float(data.get("cooldown_s", 30.0)), best_for_words, house, tuned)
+    starts = tuple(str(i) for i in (data.get("house") or {}).get("defaults", []))
+    picked = [catalogue.get(i) for i in starts]
+    if any(v is None or not v.listed or v.is_preset for v in picked) or len({(v.language, v.gender) for v in picked if v is not None}) != len(starts):
+        raise ValueError("voices.house.defaults: listed plain voices, at most one for a language and gender")
+    return VoiceConfig(catalogue, timeout, float(data.get("cooldown_s", 30.0)), best_for_words, house, tuned, starts)
 
 
 def _house(raw: object, catalogue: dict[str, CatalogueVoice]) -> tuple[dict[str, CatalogueVoice], dict[str, dict[str, Any]]]:
@@ -337,3 +348,13 @@ def load_config(path: str | Path | None = None) -> VoiceConfig:
 @lru_cache(maxsize=1)
 def default_config() -> VoiceConfig:
     return load_config()
+
+
+@lru_cache(maxsize=1)
+def _house_default_config() -> VoiceConfig:
+    return default_config().with_house_defaults()
+
+
+def catalogue_for(styles_on: bool) -> VoiceConfig:
+    """The list a call, a preview and the picker use: with VOICE_STYLES on, `house.defaults` are the defaults."""
+    return _house_default_config() if styles_on else default_config()

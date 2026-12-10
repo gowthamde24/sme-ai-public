@@ -7265,7 +7265,8 @@
   {"id": "hi-meera_call1", "approved": false, "preset": {"of": "hi-meera", "version": 1, "delivery": {"cartesia": {"speed": 1.0}}}}
  ],
   "house": {
-    "$comment": "The voices and the delivery of the website samples the owner approved by ear (10 Dec 2026; docs/contracts/voice-styles-ui.md). Listed only while VOICE_STYLES is on. `voices`: a catalogue voice offered in another language (the id says which), or a variant of one with its own delivery; the fallback is that of the language's default of the same gender. `tuned`: the numbers the Flat style uses for that voice (trim_db: a level change after the one level every voice has).",
+    "$comment": "The voices and the delivery of the website samples the owner approved by ear (10 Dec 2026; docs/contracts/voice-styles-ui.md). Listed only while VOICE_STYLES is on. `voices`: a catalogue voice offered in another language (the id says which), or a variant of one with its own delivery; the fallback is that of the language's default of the same gender. `defaults`: the voice a language and gender start with while the switch is on (a saved choice is never changed). `tuned`: the numbers the Flat style uses for that voice (trim_db: a level change after the one level every voice has).",
+    "defaults": ["te-pavan"],
     "voices": [
       {"id": "te-esha", "of": "hi-esha"},
       {"id": "te-anuj", "of": "hi-anuj"},

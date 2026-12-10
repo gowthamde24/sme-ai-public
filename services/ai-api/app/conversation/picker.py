@@ -40,6 +40,7 @@ from app.conversation.voices import (
     SAMPLES,
     CatalogueVoice,
     VoiceConfig,
+    catalogue_for,
     default_config,
     sample_text_of,
 )
@@ -214,7 +215,7 @@ def get_voices(
 ) -> VoicesOut:
     """`?gender=female|male&provider=cartesia|sarvam&q=text&sounds_like=warm_friendly&best_for=clinic` filter the voices of every language (a long list: 200+ voices); no filter returns them all. `gender` here is the voice filter, not the workspace's voice type. Every voice carries `sounds_like` (one of five) and `best_for` (the businesses it suits); `recommended` is exactly two women and two men in Telugu, Hindi, Kannada and English."""
     choices, gender = voice_state(runtime, ctx)
-    listed = out(default_config(), choices, gender, only_gender=voice_gender, provider=provider, q=q, sounds_like=sounds_like, best_for=best_for, tuned=tuned, house=_styles_on(runtime))
+    listed = out(_config(runtime), choices, gender, only_gender=voice_gender, provider=provider, q=q, sounds_like=sounds_like, best_for=best_for, tuned=tuned, house=_styles_on(runtime))
     if _options_service(runtime) is not None:
         listed = _with_controls(runtime, ctx, listed)
     return listed
@@ -230,6 +231,11 @@ def _options_service(runtime: Runtime) -> Any:
 
 def _styles_on(runtime: Runtime) -> bool:
     return bool(getattr(_options_service(runtime), "styles", False))
+
+
+def _config(runtime: Runtime) -> VoiceConfig:
+    """The list the picker shows: with VOICE_STYLES on, its own defaults (voices.json `house.defaults`), as the calls have."""
+    return catalogue_for(True) if _styles_on(runtime) else default_config()
 
 
 def _training(runtime: Runtime, ctx: TenantContext) -> dict[str, Any]:
@@ -417,7 +423,7 @@ def _save_options(runtime: Runtime, ctx: TenantContext, body: VoiceIn, voice: Ca
 
 @router.put("/voices", response_model=VoicesOut)
 def put_voices(body: VoiceIn, ctx: OwnerAdmin, runtime: RuntimeDep) -> VoicesOut:
-    config = default_config()
+    config = _config(runtime)
     if body.gender is not None:
         row = _repo(runtime).set_voice_gender(ctx.principal.token, ctx.tenant.id, body.gender)
     else:

@@ -14,7 +14,7 @@ import pytest
 
 from app.conversation import voice_options as vo
 from app.conversation.fallback import FallbackTts
-from app.conversation.voices import DEFAULT_FILE, default_config, parse_config
+from app.conversation.voices import DEFAULT_FILE, catalogue_for, default_config, parse_config
 from tests.fakes import auth
 from tests.test_voice_options import BASE, Engine, post, world
 from tests.test_voice_style_presets import styled_world
@@ -160,3 +160,31 @@ def test_without_the_switch_the_sample_lines_of_tamil_and_malayalam_are_as_befor
     assert vo.script_for("ta", "friendly", "auto", "x")[2].text == vo.script_for("en", "friendly", "auto", "x")[2].text
     assert vo.script_for("ta", "friendly", "auto", "x", more=True)[2].text != vo.script_for("en", "friendly", "auto", "x", more=True)[2].text
     assert vo.script_for("te", "friendly", "auto", "x", more=True) == vo.script_for("te", "friendly", "auto", "x")
+
+
+def test_with_the_switch_on_the_telugu_mans_default_is_pavan_and_a_saved_choice_is_untouched() -> None:
+    on_list, off_list = catalogue_for(True), catalogue_for(False)
+    assert off_list.default_for("te", "male").id == "te-tarun" and on_list.default_for("te", "male").id == "te-pavan"
+    assert on_list.resolve("te", None, "male").id == "te-pavan" and on_list.resolve("te", "te-tarun", "male").id == "te-tarun", "a business that saved Tarun keeps Tarun"
+    assert on_list.default_for("te", "female") == off_list.default_for("te", "female"), "no other default moves"
+    assert {(c.language, c.gender): c.id for c in on_list.catalogue.values() if c.default and (c.language, c.gender) != ("te", "male")} == {(c.language, c.gender): c.id for c in off_list.catalogue.values() if c.default and (c.language, c.gender) != ("te", "male")}
+    assert on_list.house == off_list.house and set(on_list.catalogue) == set(off_list.catalogue)
+
+    def male_te(client: Any) -> dict[str, Any]:
+        r = client.put(f"{BASE}/voices", json={"gender": "male"}, headers=auth("a_owner"))
+        assert r.status_code == 200, r.text
+        return next(x for x in r.json()["languages"] if x["language"] == "te")
+
+    on, *_ = styled_world()
+    row = male_te(on)
+    assert row["default_id"] == "te-pavan" and row["active_id"] == "te-pavan" and row["chosen_id"] is None
+    off, *_ = world()
+    assert male_te(off)["active_id"] == "te-tarun"
+
+
+@pytest.mark.parametrize("bad", [["te-nobody"], ["te-pavan", "te-vikram"], ["te-pavan_call1"]])
+def test_a_wrong_default_is_refused_when_the_file_is_loaded(bad: list[str]) -> None:
+    data = json.loads(DEFAULT_FILE.read_text(encoding="utf-8"))
+    data["house"]["defaults"] = bad
+    with pytest.raises(ValueError, match="voices"):
+        parse_config(data)
