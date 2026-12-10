@@ -134,10 +134,10 @@ select is(pg_temp.sc('a_sales', format($q$select public.pricing_invoice_detail(%
 select is(pg_temp.sc('b_owner', format($q$select public.pricing_invoice_detail(%L, 'S19-%s-000001')::text$q$, tests.tid('b'), pricing.fy_of(now()))), 'ERR:23503', 'E20: another business''s invoice is not found');
 select is(pg_temp.sc('a_owner', format($q$select public.pricing_invoice_detail(%L, 'x')::text$q$, tests.tid('a'))), 'ERR:22023', 'E21: a malformed number is refused');
 
--- F. top-up balance never expires; the free start still carries its days
+-- F. top-up balance never expires; since 997931 (10 Dec 2026) the free start never expires either
 select is((select min(expires_at) > now() + interval '30000 days' from pricing.wallet_lots where tenant_id = tests.tid('a') and source = 'topup'), true, 'F1: a top-up never expires');
 select pricing.credit(tests.tid('b'), 'free_start', 'free_start', 5000);
-select is((select expires_at < now() + interval '100 days' from pricing.wallet_lots where tenant_id = tests.tid('b') and source = 'free_start'), true, 'F2: the free start still expires');
+select is((select expires_at > now() + interval '30000 days' from pricing.wallet_lots where tenant_id = tests.tid('b') and source = 'free_start'), true, 'F2: the free start never expires either (997931)');
 
 -- G. the statement adds up
 update pricing.wallet_lots set expires_at = now() + interval '36000 days' where tenant_id = tests.tid('a') and ref = 'pay_RZP0000001';   -- drawn first
