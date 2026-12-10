@@ -4,7 +4,7 @@ Your assistant answers customers from this list. Add to it in whichever way is e
 {label="Fill it your way"}
 ## Fill it your way
 [button type=button: Say it“2 BHK flat in Kukatpally, 1,150 sq ft, 68 lakh, available.” Talk like you would to a helper.]
-[button type=button: Take photosPhotograph the shelf or your bill book. I read the names and prices.]
+[button type=button: Take photosPhotograph your price list or bill book. I read the names and prices.]
 [button type=button: Import a sheetExcel, CSV or Google Sheet. I match the columns for you.]
 {label="Properties3"}
 ## Properties 3
