@@ -216,7 +216,8 @@ def _save_rules(env: Env, **changes: Any) -> None:
     env.memo.pop("rules", None)
 
 
-WHEN_MINUTES = {"right_away": 0, "after_10_min": 10}
+# 0, 1, 5 and 10 minutes are offered (9 Dec 2026); a rule saved with any other number (0 to 120 are all allowed by the rule) reads as null here, draws nothing selected, and keeps working
+WHEN_MINUTES = {"right_away": 0, "after_1_min": 1, "after_5_min": 5, "after_10_min": 10}
 LANGUAGES = ("auto", "en", "te", "hi", "kn", "ta", "ml", "mr")
 
 

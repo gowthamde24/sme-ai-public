@@ -31,7 +31,7 @@ MAX_CAPTURED_KEYS = 6
 MAX_CAPTURED_VALUE = 80
 MAX_ANSWER_TEXT = 120
 MAX_RUPEES = 10_000_000        # an amount above one crore rupees is not a price a person says on a call: dropped
-QUESTION_TYPES = ("text", "amount", "date", "yesno")
+QUESTION_TYPES = ("text", "amount", "date", "yesno", "choice", "number")   # choice and number: a job's own qualification questions (docs/contracts/qualification.md)
 WHATSAPP_WORDS = ("asked", "agreed")   # captured.whatsapp: the customer asked for something on WhatsApp, or agreed to WhatsApp when they could not talk (call first)
 
 
@@ -51,6 +51,7 @@ class CallOutcome:
     handover: bool = False                # the caller pressed 1 / asked for a person: the team is told
     answers: dict[str, Any] = field(default_factory=dict)       # a Lead Desk task call: the checked answers to the plan's questions, by question key (amounts in paise)
     answers_how: dict[str, dict[str, Any]] = field(default_factory=dict)   # for each answer: how it was known (said | implied) and the transcript line it came from
+    qualification: str | None = None      # the job's rule applied to the answers by code: qualified | rejected | unclear; None when the job has no rule or the call was not a conversation (docs/contracts/qualification.md)
 
 
 def cost_paise(duration_s: float, per_minute_paise: int, pulse_s: int = 60) -> int:
@@ -105,13 +106,23 @@ def _same_instant(a: str, b: object) -> bool:
         return False
 
 
+def _choices_of(q: dict[str, Any]) -> str:
+    """For a choice question the allowed words (the answer must be one of them); for a number its unit."""
+    opts = q.get("options")
+    if q.get("type") == "choice" and isinstance(opts, list) and opts:
+        return " - exactly one of: " + " | ".join(str(o) for o in opts)
+    if q.get("type") == "number" and q.get("unit"):
+        return f" in {q['unit']}"
+    return ""
+
+
 def questions_rule(questions: Sequence[dict[str, Any]]) -> str:
     """The extra instruction for a Lead Desk task call: one entry per question of the approved plan (the keys are the plan's own, never the model's)."""
-    asks = "; ".join(f"{q['key']} ({q.get('type', 'text')}): {' '.join(str(q.get('text', '')).split())[:160]}" for q in questions)
+    asks = "; ".join(f"{q['key']} ({q.get('type', 'text')}{_choices_of(q)}): {' '.join(str(q.get('text', '')).split())[:160]}" for q in questions)
     return (
         f"Also add \"answers\": an object with exactly these keys: {asks}. Each value is null when the customer did not answer that question, else "
         "{\"value\": the answer, \"quote\": the customer's own words that gave it, copied EXACTLY from the conversation, \"how\": \"said\" if the customer stated it, \"implied\" if you worked it out}. "
-        "An amount is a number of rupees, a date is YYYY-MM-DD (resolve words like 'Thursday' from today's date), a yes/no is true or false, a text is a short phrase. "
+        "An amount is a number of rupees, a number is a plain number in the unit named (no unit word), a choice is exactly one of its listed words (null when the customer's answer is none of them), a date is YYYY-MM-DD (resolve words like 'Thursday' from today's date), a yes/no is true or false, a text is a short phrase. "
         "Never guess: if the customer did not say it, the value is null."
     )
 
@@ -147,6 +158,22 @@ def _rupees(value: Any) -> int | None:
     if not amount.is_finite() or amount <= 0 or amount > MAX_RUPEES:
         return None
     return int((amount * 100).to_integral_value())
+
+
+def _plain_number(value: Any, q: dict[str, Any]) -> int | float | None:
+    """A said number as a plain number inside the question's own limits (default 0 to 1,000,000,000); a bool, a word, NaN or a number outside the limits is no answer."""
+    if isinstance(value, bool):
+        return None
+    if isinstance(value, str):
+        value = re.sub(r"[,\s]", "", value)
+    try:
+        number = Decimal(str(value))
+    except InvalidOperation:
+        return None
+    low, high = q.get("min"), q.get("max")
+    if not number.is_finite() or number < Decimal(str(low if low is not None else 0)) or number > Decimal(str(high if high is not None else 1_000_000_000)):
+        return None
+    return int(number) if number == number.to_integral_value() else float(number)
 
 
 def clean_answers(questions: Sequence[dict[str, Any]], raw: object, transcript: Sequence[dict[str, Any]], today_iso: str) -> tuple[dict[str, Any], dict[str, dict[str, Any]]]:
@@ -185,6 +212,11 @@ def clean_answers(questions: Sequence[dict[str, Any]], raw: object, transcript: 
             stored = when.isoformat() if when is not None and today <= when <= today + timedelta(days=400) else None
         elif kind == "yesno":
             stored = value if isinstance(value, bool) else None
+        elif kind == "choice":
+            allowed = {" ".join(str(o).split()).casefold(): str(o) for o in q.get("options") or []}
+            stored = allowed.get(" ".join(value.split()).casefold()) if isinstance(value, str) else None   # only one of the owner's own words, kept exactly as the owner wrote it
+        elif kind == "number":
+            stored = _plain_number(value, q)
         elif isinstance(value, str | int | float) and not isinstance(value, bool) and str(value).strip():
             stored = " ".join(str(value).split())[:MAX_ANSWER_TEXT]
         if stored is None:

@@ -47,13 +47,20 @@ class _Out(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
 
+class QualificationCountsOut(_Out):
+    qualified: int
+    rejected: int
+    unclear: int
+
+
 class CallTotalsOut(_Out):
     total: int
     answered: int
-    qualified: int   # answered, and the category is interested, visit_booked or order_likely
+    qualified: int   # answered, and: the job's rule said qualified when the call has a stored result, else the category is interested, visit_booked or order_likely
     callbacks: int   # answered, and the person asked for a call back later
     answer_rate: float | None   # outgoing calls that were answered / outgoing calls; null with no outgoing calls
     qualified_rate: float | None   # qualified / answered; null with no answered calls
+    qualification: QualificationCountsOut | None = None   # answered calls by the job's rule (docs/contracts/qualification.md); all zero while no job has a rule
 
 
 class FunnelOut(_Out):
