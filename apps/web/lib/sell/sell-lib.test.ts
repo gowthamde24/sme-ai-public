@@ -40,7 +40,7 @@ describe("every entry has its words (the list, the I-understood card and the pic
     expect(x[3].chip?.text).toBe("Sold out");
   });
   it("services, courses, properties: the mock's lines; Booked is amber and Sold is green, the rest neutral", () => {
-    expect(entryText(t, entries("services")[3])).toMatchObject({ line: "3 hours · At the shop or at home", price: "from ₹6,000", chip: { text: "Book ahead" } });
+    expect(entryText(t, entries("services")[3])).toMatchObject({ line: "3 hours · At our place or at your home", price: "from ₹6,000", chip: { text: "Book ahead" } });
     expect(entryText(t, entries("courses")[0])).toMatchObject({ line: "Mon to Fri, 6 pm · starts 2 Dec", price: "₹24,000", chip: { text: "6 seats left" } });
     expect(entryText(t, entries("courses")[2]).chip?.text).toBe("Full");
     const tones = entries("properties").map((e) => entryText(t, e).chip?.tone);

@@ -17,7 +17,7 @@ import { CHAT_LANGS, useChatLanguage, type ChatLang } from "../ask/chat-language
 import { CommandBar } from "../CommandBar";
 import type { Availability } from "../ask/ask-types";
 import type { AskWords } from "../ask/ask-words";
-import { CHIPS, PLACEHOLDER_KEYS, ghostOf } from "./band-data";
+import { chipsFor, ghostOf, placeholderKeys, type BandCan } from "./band-data";
 import { LazyLiveBar } from "./LazyLiveBar";
 import { LightNote, useLightUntil } from "./LightNote";
 
@@ -64,7 +64,7 @@ function LangDrop({ value, onChange, label, auto }: { value: ChatLang; onChange:
  * shared conversation: the plan appears under the box (what, how long, how much, calling hours), the owner approves it, it runs, it can be undone: nothing starts by itself. Tapping the orb (in the band) turns this SAME box into the live voice conversation in place; End returns, Type returns to the input.
  * Where the assistant is not on (or not there), the card's own old states are drawn instead.
  */
-export function CommandBar6({ lang, base, availability, words, askWords, chips, businessLang = null }: { /** The business's own language (its profile): the language dropdown starts on it, never on Auto. */ businessLang?: string | null; lang: string; base: string; availability: Availability; /** The v6 words (`tv6.`) and the talk words (`dst.`). */ words: Words; /** The conversation's own words (`ask.`), for the fallback bar. */ askWords: AskWords; chips: readonly string[] }) {
+export function CommandBar6({ lang, base, availability, words, askWords, chips, businessLang = null, can = {} }: { /** What the business type can do (quotes, Lead Finder): the examples and chips follow it. */ can?: BandCan;  /** The business's own language (its profile): the language dropdown starts on it, never on Auto. */ businessLang?: string | null; lang: string; base: string; availability: Availability; /** The v6 words (`tv6.`) and the talk words (`dst.`). */ words: Words; /** The conversation's own words (`ask.`), for the fallback bar. */ askWords: AskWords; chips: readonly string[] }) {
   const t = makeT(words);
   const lightUntil = useLightUntil();
   const provided = React.useContext(AskProvidedContext);
@@ -83,16 +83,17 @@ export function CommandBar6({ lang, base, availability, words, askWords, chips, 
   // files beside the instruction (paperclip, drag-and-drop, a pasted screenshot): uploaded at once, sent with the words; the cards come back in the conversation
   const voice = React.useContext(AskVoiceContext);
   const work = useChatWork(voice?.work, base, voice?.words ?? words, setText);
-  const examples = PLACEHOLDER_KEYS.map((k) => t(k));
+  const keys = placeholderKeys(can);
+  const examples = keys.map((k) => t(k));
   // the ghost: the rest of an example that starts with what is typed; with nothing typed, the cycling example in full
   const ghost = text === "" ? examples[ph] : ghostOf(text, examples);
 
   // the examples cycle while the person is not typing; with reduced motion the first one stays
   React.useEffect(() => {
     if (focused || text !== "" || talking || reducedMotion()) return;
-    const id = setInterval(() => setPh((i) => (i + 1) % PLACEHOLDER_KEYS.length), CYCLE_MS);
+    const id = setInterval(() => setPh((i) => (i + 1) % keys.length), CYCLE_MS);
     return () => clearInterval(id);
-  }, [focused, text, talking]);
+  }, [focused, text, talking, keys.length]);
 
   // the field grows with what is typed, up to about six lines, then it scrolls inside (owner, 14 Nov)
   React.useLayoutEffect(() => {
@@ -230,7 +231,7 @@ export function CommandBar6({ lang, base, availability, words, askWords, chips, 
             {work.chips ? <div className="mt-3">{work.chips}</div> : null}
             <div data-part="band-row2" className="mt-3 flex items-center justify-between gap-3 border-t border-line pt-3">
               <ul className="flex min-w-0 gap-1.5 overflow-hidden" aria-label={t("tv6.chips.label")}>
-                {CHIPS.map((c) => {
+                {chipsFor(can).map((c) => {
                   const Icon = CHIP_ICON[c.id];
                   return (
                     <li key={c.id}>

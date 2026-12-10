@@ -3,7 +3,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { apiBinaryRequest, ApiAuthError, ApiRequestError, fetchTenant } from "@/lib/api/client";
 import { isCanonicalUuid } from "@/lib/api/crm";
 import { requireUser } from "@/lib/auth/session";
-import { browserVoice } from "@/lib/screens/flag";
+import { browserVoice, voiceStyleScreens } from "@/lib/screens/flag";
 
 export const dynamic = "force-dynamic";
 const NAME = /^[a-z0-9_]{1,40}$/;
@@ -12,7 +12,7 @@ const NAME = /^[a-z0-9_]{1,40}$/;
 export async function GET(request: NextRequest, { params }: { params: Promise<{ tenantId: string }> }) {
   const { tenantId } = await params;
   const name = request.nextUrl.searchParams.get("name") ?? "";
-  if (!browserVoice() || !isCanonicalUuid(tenantId) || !NAME.test(name)) return new NextResponse(null, { status: 404 });
+  if ((!browserVoice() && voiceStyleScreens() !== "on") || !isCanonicalUuid(tenantId) || !NAME.test(name)) return new NextResponse(null, { status: 404 });
   let user;
   try {
     user = await requireUser();

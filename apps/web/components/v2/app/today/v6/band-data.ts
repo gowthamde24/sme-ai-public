@@ -37,6 +37,16 @@ export function quoteCandidates(needs: readonly NeedsCard[] | null): number {
 
 /** The example instructions the composer cycles through as its ghost text (real things the assistant does). */
 export const PLACEHOLDER_KEYS = ["tv6.ph.1", "tv6.ph.2", "tv6.ph.3", "tv6.ph.4"] as const;
+/** What the workspace's business type can do, for the composer's examples and chips: a clinic, a school or a real estate agent has no quotes or Lead Finder, so the box never suggests them (10 Dec 2026). Absent = everything, as before. */
+export type BandCan = { quotes?: boolean; finder?: boolean };
+/** The ghost examples this workspace can really do: the quote example only with the quotes module, the find-businesses example only with the Lead Finder. */
+export function placeholderKeys(can: BandCan = {}): readonly (typeof PLACEHOLDER_KEYS)[number][] {
+  return PLACEHOLDER_KEYS.filter((k) => (k === "tv6.ph.3" ? can.quotes !== false : k === "tv6.ph.4" ? can.finder !== false : true));
+}
+/** The chips this workspace can really do (the Quote chip only with the quotes module). */
+export function chipsFor(can: BandCan = {}): readonly (typeof CHIPS)[number][] {
+  return CHIPS.filter((c) => (c.id === "quote" ? can.quotes !== false : true));
+}
 /** The three chips: each prefills the input with the start of an instruction. */
 export const CHIPS = [
   { id: "call", label: "tv6.chip.call", fill: "tv6.chip.call.fill" },
