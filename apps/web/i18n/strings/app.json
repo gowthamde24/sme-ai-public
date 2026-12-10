@@ -163435,6 +163435,28 @@
   "hi": "हमसे सेटअप करने को कहें",
   "kn": "ಸೆಟಪ್ ಮಾಡಲು ನಮ್ಮನ್ನು ಕೇಳಿ"
  },
+ "phn.unread.title": {
+  "en": "We could not read your number just now",
+  "te": "మీ నంబర్‌ని ఇప్పుడు చూడలేకపోయాం",
+  "hi": "अभी आपका नंबर देख नहीं पाए",
+  "kn": "ಈಗ ನಿಮ್ಮ ನಂಬರ್ ನೋಡಲು ಆಗಲಿಲ್ಲ",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "phn.unread": {
+  "en": "This is on our side, your number is not lost. Open the page again in a minute.",
+  "te": "ఇది మా వైపు సమస్య, మీ నంబర్ ఎక్కడికీ పోలేదు. ఒక నిమిషం తర్వాత పేజీ మళ్లీ తెరవండి.",
+  "hi": "यह हमारी तरफ़ की दिक्कत है, आपका नंबर कहीं नहीं गया। एक मिनट बाद पेज फिर खोलें।",
+  "kn": "ಇದು ನಮ್ಮ ಕಡೆಯ ತೊಂದರೆ, ನಿಮ್ಮ ನಂಬರ್ ಎಲ್ಲೂ ಹೋಗಿಲ್ಲ. ಒಂದು ನಿಮಿಷ ಬಿಟ್ಟು ಪೇಜ್ ಮತ್ತೆ ತೆರೆಯಿರಿ.",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
  "phn.ask.subject": {
   "status": {
    "te": "reviewed",

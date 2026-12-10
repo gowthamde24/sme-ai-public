@@ -177,11 +177,11 @@ export default async function PhoneNumberPage({ params, searchParams }: PageProp
     );
   }
   // VoiceLink only (owner, 29 Nov 2026): no registration, no city to pick, no number to give back. The number the workspace has, or one line that we set it up.
-  const own = await readNumber(user.accessToken, tenantId);
+  const numberRead = await readNumber(user.accessToken, tenantId);
   return (
     <main className={pageMain} lang={lang}>
       <PageTop title={await menuTitle("phone", lang, user.accessToken, tenantId)} sub={t("phn.sub")} />
-      <PhoneNumberSimple words={wordsFor(lang, ["phn.", "pick.type.short."])} own={own} />
+      <PhoneNumberSimple words={wordsFor(lang, ["phn.", "pick.type.short."])} own={numberRead.mode === "ok" ? numberRead.own : null} unread={numberRead.mode === "unread"} />
       {once}
       <div className="mt-4">{rules}</div>
     </main>
