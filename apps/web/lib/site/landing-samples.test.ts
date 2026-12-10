@@ -4,7 +4,6 @@ import os from "node:os";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 
-// @ts-expect-error a plain script, no types
 import { convert, KINDS, siteEntry } from "../../scripts/landing-samples-build.mjs";
 import { landingSamples, parseLandingManifest } from "./landing-samples";
 import landingData from "./landing-samples-data.json";
