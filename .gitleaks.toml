@@ -32,6 +32,13 @@ paths = [
 ]
 
 [[allowlists]]
+description = "the developer guide's curl example (an idempotency header value that looked like a key in one early commit, 46f1c37b, 10 Dec 2026; the file now uses a placeholder; checked: no secret in the file)"
+targetRules = ["generic-api-key"]
+paths = [
+  '''apps/web/lib/site/dev-guide\.ts''',
+]
+
+[[allowlists]]
 description = "made-up Slack webhook URLs in the notification tests (letters a-z in order, not real hooks; checked 25 Nov 2026)"
 targetRules = ["slack-webhook-url"]
 paths = [

@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const request = vi.fn();
 vi.mock("@/lib/api/client", async (orig) => ({ ...(await orig<typeof import("@/lib/api/client")>()), apiRequest: (...a: unknown[]) => request(...a) }));
 
-import { USAGE_VERSION, acceptUsage } from "./numbers";
+import { USAGE_VERSION, acceptUsage, listOwn, parseOwnList } from "./numbers";
 
 const T = "55555555-5555-4555-8555-555555555555";
 beforeEach(() => request.mockReset());
@@ -14,5 +14,26 @@ describe("How you will use this number: the acceptance is stored before the purc
     await acceptUsage("tok", T);
     expect(request).toHaveBeenCalledWith(`/v1/tenants/${T}/numbers/usage-ack`, "tok", { method: "POST", body: JSON.stringify({ version: "2026-11-30" }) });
     expect(USAGE_VERSION).toBe("2026-11-30");
+  });
+});
+
+describe("The workspace's own lines: a line the API lists is a line the page shows (10 Dec: a shop had a line and the page said none)", () => {
+  const row = (number: string) => ({ id: "66666666-6666-4666-8666-666666666666", number, display: number, type: "mobile", state: "calls_on", label: "Lakshmi Narasimha Silks" });
+
+  it("shows a +91 line as +91 XXXXX XXXXX", () => {
+    expect(parseOwnList({ numbers: [row("+919876543210")] })[0]).toMatchObject({ display: "+91 98765 43210", state: "calls_on", label: "Lakshmi Narasimha Silks" });
+  });
+
+  it("keeps a line whose number is not +91 and ten digits (a test line or an eight-digit local number): shown as the API sent it, never dropped", () => {
+    expect(parseOwnList({ numbers: [row("+15550001234"), row("+9122334455")] }).map((n) => n.display)).toEqual(["+15550001234", "+9122334455"]);
+  });
+
+  it("leaves out a value that is not a telephone number at all", () => {
+    expect(parseOwnList({ numbers: [row("not a number"), row("+12"), row("+919876543210")] }).map((n) => n.display)).toEqual(["+91 98765 43210"]);
+  });
+
+  it("listOwn returns the line for the page", async () => {
+    request.mockResolvedValue({ numbers: [row("+15550001234")] });
+    expect((await listOwn("tok", T)).map((n) => n.number)).toEqual(["+15550001234"]);
   });
 });
