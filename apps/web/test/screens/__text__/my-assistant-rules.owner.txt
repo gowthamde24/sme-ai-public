@@ -55,7 +55,7 @@ How easily the customer can interrupt
 <checkbox label="Say "hmm" and "okay" while listening" checked>
 Say "hmm" and "okay" while listening
 legend: Names and words
-How to say names (shop and product names)
+How to say names (business and product names)
 [button type=button: Add]
 Words to listen for (one on each line, up to 100)
 <textarea label="Words to listen for (one on each line, up to 100)">
