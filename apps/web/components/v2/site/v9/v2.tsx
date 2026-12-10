@@ -2,10 +2,9 @@ import Link from "next/link";
 
 import type { SiteLang } from "@/i18n/lang";
 import type { SiteT } from "@/i18n/site";
-import { industryPath } from "@/lib/site/industries";
+import { DEV_GUIDE_SLUG, industryPath } from "@/lib/site/industries";
 import { industryIn } from "@/lib/site/industry-words";
 import picks from "@/lib/site/landing-picks.json";
-import { sitePath } from "@/lib/site/paths";
 
 import { MarkCrm, MarkForms, MarkMeta, MarkSheets, MarkWhatsApp } from "./brands";
 
@@ -105,7 +104,7 @@ export function V9Dev({ t, lang }: { t: SiteT; lang: SiteLang }) {
             <h2 id="v2-dev-h">{t("v9.v2.dev.h")}</h2>
             <p>{t("v9.v2.dev.d")}</p>
           </div>
-          <Link href={sitePath(lang, { kind: "page", page: "talk-to-us" })} className="v2-dev-link">{t("v9.v2.dev.go")}</Link>
+          <Link href={industryPath(lang === "ta" ? "en" : lang, DEV_GUIDE_SLUG)} className="v2-dev-link" data-part="dev-guide-link">{t("v9.v2.dev.go")}</Link>
         </div>
       </div>
     </section>
