@@ -21,7 +21,15 @@ describe("landing v2 (planner and owner's yes, 9 Dec 2026)", () => {
       expect(withHear, lang).toContain(t("v9.v2.hear"));
       expect(html(<V9Hero t={t} lang={lang} />), lang).not.toContain("hear-a-call");
     }
-    expect(html(<V9Hero t={siteT("en")} lang="en" />)).toContain("Your shop never misses a call or a message again.");
+    expect(html(<V9Hero t={siteT("en")} lang="en" />)).toContain("Your business never misses a call or a message again.");
+  });
+  it("the hero speaks to any business, not only a shop; the proof line keeps the real silk saree shop (10 Dec 2026)", () => {
+    for (const lang of LANGS) {
+      const t = siteT(lang);
+      expect(t("v9.hero.3"), lang).not.toMatch(/\bshop\b|दुकान|అంగడి|షాప్|ಅಂಗಡಿ|கடை/);
+      expect(t("v9.hero.4"), lang).not.toMatch(/\bshops\b|दुकानों|షాప్‌లతో|ಅಂಗಡಿಗಳ|கடைகளுடன்/);
+    }
+    expect(siteT("en")("v9.v2.proof.1")).toBe("Built with a real silk saree shop.");
   });
   it("the picker is data: each chip opens that business's page (its example call), in the visitor's language; Tamil gets the English pages", () => {
     const en = html(<V9Picker t={siteT("en")} lang="en" />);
