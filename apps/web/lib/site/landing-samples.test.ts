@@ -62,7 +62,7 @@ describe("the build script that prepares the cards' files", () => {
     expect(JSON.stringify(r.manifest)).not.toMatch(/transcript|combination|voices|stack19/i);
   });
   it("keeps the others with --all (a preview), still marked not approved", () => {
-    expect(siteEntry(review({ approved: false }), { all: true }).entry.approved).toBe(false);
+    expect(siteEntry(review({ approved: false }), { all: true }).entry?.approved).toBe(false);
     expect(siteEntry(review({ approved: false }), {}).skip).toBe("not approved");
   });
   it("leaves out an entry with no slot, language or length", () => {
