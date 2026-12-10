@@ -47,9 +47,19 @@ Closed words only: nothing from a provider's own text, no number, message text, 
 * The provider key: only the workspace secrets store, workspace-prefixed. No environment setting per customer. The connection secret: only in the provider's webhook settings and as a SHA-256.
 * Three database functions (role first, `search_path = ''`, revoked from public and anon): `wa_connection_for` (the channel account only), `wa_connection_bind_for` (the server's identity for an Owner), `wa_connection_get` (Owner, Admin).
 
-## 5. What is NOT done in this change
-* **Sending through a provider connection is not wired to the outbox.** `send_text` and `send_template` exist and are tested, but the outbox's `WhatsAppCloudAdapter` still sends only through Meta; a connection's number has the token reference `conn:<id>` and Meta's adapter refuses it (`not_configured`) rather than borrow a platform token. The next step is for the send context to name the provider and the outbox to choose the adapter through the registry.
-* No screens, no template submission through 360dialog, no Interakt, Wati, Gupshup or AiSensy adapter.
+## 5. Sending through a provider connection (the outbox)
+The outbox's channel adapter named `whatsapp` is a router (`provider_send.py`), built by `build_whatsapp_adapter` ONLY when `WA_PROVIDERS` is on; with it off the adapter is exactly the `WhatsAppCloudAdapter` that was always there.
+* **Which sender:** the send context carries `provider` (`SendContext.provider`, default `meta`). The database's note may name it; otherwise a token reference `conn:<connection id>` means a provider connection (360dialog is the only one today) and anything else is Meta's own. Meta's own messages go to the unchanged Meta adapter and never touch the registry.
+* **Before any adapter call, unchanged and where they were:** consent, opt-out and the do-not-contact list (checked by the number before the send), quiet hours, the sending kill switch, the owner's approval and the 24-hour window (the database claims the message and says `window_open` and which approved template to use). The router only chooses HOW.
+* **Same rules as Meta's adapter:** the test allow-list first (`WHATSAPP_ALLOWED_RECIPIENTS`, for every provider); window open -> a text; window closed -> the approved template the database named with its values (never the message text, except an older single-variable template), none -> `template_required`; photos with a closed window -> `window_closed`.
+* **Registry only:** the adapter comes from the registry by the provider word. A provider that is unknown or whose switch is off is `not_configured` (no retry); it is never replaced by another provider and never by Meta's door.
+* **The key:** read by the adapter from the secret store of the message's OWN workspace (`sme-ws-<workspace>-conn-wa-360dialog`), by the workspace id the outbox claimed the message for, never from the context. A workspace without a stored key sends nothing. No key is ever an environment setting. The worker and the API are given the workspace secret store (`WORKSPACE_SECRETS`); without it a provider message is `not_configured`.
+* **Failures are the outbox's closed words** (`not_configured`, `rate_limited` and `adapter_error`/`timeout` with `retry`, `rejected`, `window_closed`, `template_required`); the retry path is the outbox's own (offered again until `MAX_SEND_ATTEMPTS`). Nothing logs a number, a text, a key or an id.
+* **Not carried through a provider connection yet:** photos inside the window (the message is `rejected`, never sent without its photos) and voice notes (left out, the text goes). The provider usage ledger records no `meta` line for a provider message (the shop pays its provider; a count line for connectors is a later step).
+* Interface only, not wired to anything else: `list_templates`, `check_access` (used by connect) and template submission through a provider.
+
+## 5b. What is NOT done
+No screens, no template submission through 360dialog, no Interakt, Wati, Gupshup or AiSensy adapter.
 
 ## 6. Facts and what is not verified (360dialog's public documentation, read 9 Dec 2026)
 Verified: the send address and key header; Meta's message format on send and in webhooks; custom webhook `headers` (their example: `Authorization`) and the Basic-auth form; `POST /v1/configs/webhook`; `GET /waba_webhook` answers `waba_id`; `GET /message_templates` with `fields`, `limit` and cursors; a webhook must answer 200 within 5 seconds; recipients are digits without a plus.

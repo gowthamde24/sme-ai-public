@@ -402,10 +402,10 @@ class HealthResponse(BaseModel):
     environment: str
 
 
-def _outbox_adapter(settings: Settings) -> ChannelAdapter:
+def _outbox_adapter(settings: Settings, secrets: Any = None) -> ChannelAdapter:
     """The outbox's channel adapter: only the local fake exists; any other name stops us."""
     try:
-        return build_adapter(settings.outbox_adapter, settings)
+        return build_adapter(settings.outbox_adapter, settings, getattr(secrets, "store", None))
     except ValueError as exc:
         raise ConfigurationError(str(exc)) from None
 
@@ -689,7 +689,7 @@ def build_runtime(settings: Settings) -> Runtime | None:
         today=PostgrestTodayRepository(config.rest_url, config.anon_key),
         instant_leads=build_instant_leads(settings, config.rest_url, config.anon_key),
         outbox=PostgrestOutboxRepository(config.rest_url, config.anon_key),
-        outbox_adapter=metered(_outbox_adapter(settings), usage),
+        outbox_adapter=metered(_outbox_adapter(settings, workspace_secrets), usage),
         usage=usage,
         outbox_whatsapp=settings.outbox_whatsapp,
         visits=PostgrestVisitsRepository(config.rest_url, config.anon_key),

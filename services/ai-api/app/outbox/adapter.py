@@ -51,6 +51,7 @@ class SendContext:
     window_open: bool
     template: TemplateRef | None = None
     coexistence: bool = False
+    provider: str = "meta"   # who carries the message: `meta` (Meta's own Cloud API) or a provider connection (`360dialog`): app/whatsapp/provider_send.py chooses the sender by it
 
 
 @dataclass(frozen=True)
@@ -141,8 +142,8 @@ class RefusingAdapter:
         return SendResult(False, None, "not_configured")
 
 
-def build_adapter(name: str, settings: Any = None) -> ChannelAdapter:
-    """The adapter named by OUTBOX_ADAPTER: `fake` (the default) or `whatsapp` (job BR; needs the WHATSAPP_* settings and the owner's written approval, ADR 0017). Anything else stops the process
+def build_adapter(name: str, settings: Any = None, secrets: Any = None) -> ChannelAdapter:
+    """The adapter named by OUTBOX_ADAPTER: `fake` (the default) or `whatsapp` (job BR; needs the WHATSAPP_* settings and the owner's written approval, ADR 0017; `secrets` is the workspace secret store a provider connection's key is read from, WA_PROVIDERS). Anything else stops the process
     at start rather than silently sending nowhere or somewhere."""
     if name == "fake":
         if getattr(settings, "api_env", None) == "production":
@@ -151,5 +152,5 @@ def build_adapter(name: str, settings: Any = None) -> ChannelAdapter:
     if name == "whatsapp":
         from app.whatsapp.factory import build_whatsapp_adapter
 
-        return build_whatsapp_adapter(settings)
+        return build_whatsapp_adapter(settings, secrets)
     raise ValueError("OUTBOX_ADAPTER must be 'fake' or 'whatsapp'")
