@@ -21,7 +21,7 @@ const tiles = () => [...document.querySelectorAll("[data-type]")].map((e) => e.g
 describe("the business-type tiles with a search box", () => {
   it("a search field above the tiles with the example words; no search shows every tile", () => {
     render(<TypeSearch choices={base} words={WORDS} />);
-    expect(box()).toHaveAttribute("placeholder", "For example saree, bakery, clinic");
+    expect(box()).toHaveAttribute("placeholder", "For example clinic, school, bakery");
     expect(tiles()).toEqual(["textiles", "kirana", "clinic", "other"]);
   });
   it("typing filters by name, line and synonyms, matches first; a short list keeps the rest after the matches", () => {
