@@ -1,0 +1,19 @@
+-- SELLER DETAILS READY (10 Dec 2026). An invoice copies the seller's details from pricing.settings when it is issued and is then frozen (992797), so a payment taken while the legal name, the address or the SAC code
+-- is empty leaves a permanently empty invoice that has also used an invoice number. The API refuses a new payment order while those three are empty, behind its own switch BILLING_NEEDS_SELLER_DETAILS (off by default;
+-- the payments go-live checklist in docs/contracts/credits-topup.md turns it on). This function is the API's question: it answers whether the details are there and NAMES the missing ones; it never returns a value.
+-- Owner of the workspace only. Nothing is written.
+create function public.pricing_seller_ready(p_tenant_id uuid) returns jsonb language plpgsql stable security definer set search_path = '' as
+$$
+declare
+  v_s       pricing.settings;
+  v_missing text[] := '{}';
+begin
+  perform pricing.owner_only(p_tenant_id);
+  select * into v_s from pricing.settings;
+  if nullif(btrim(v_s.seller_name), '') is null then v_missing := v_missing || 'legal_name'; end if;
+  if nullif(btrim(v_s.seller_address), '') is null then v_missing := v_missing || 'address'; end if;
+  if nullif(btrim(v_s.seller_sac), '') is null then v_missing := v_missing || 'sac'; end if;
+  return jsonb_build_object('ready', cardinality(v_missing) = 0, 'missing', to_jsonb(v_missing));
+end $$;
+revoke all on function public.pricing_seller_ready(uuid) from public, anon;
+grant execute on function public.pricing_seller_ready(uuid) to authenticated;

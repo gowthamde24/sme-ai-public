@@ -29,7 +29,12 @@ from app.pricing.models import (
     SubscriptionCheckoutIn,
     SubscriptionCheckoutOut,
 )
-from app.pricing.service import OrderRefusedError, PaymentNotVerifiedError, PricingService
+from app.pricing.service import (
+    OrderRefusedError,
+    PaymentNotVerifiedError,
+    PricingService,
+    SellerDetailsMissingError,
+)
 from app.tenancy.models import Role
 
 public_router = APIRouter(prefix="/v1/pricing", tags=["pricing"])
@@ -83,6 +88,8 @@ def subscription_checkout(body: SubscriptionCheckoutIn, ctx: Owner, runtime: Run
         return _service(runtime).subscription_checkout(ctx.principal.token, ctx.tenant.id, body.plan_id, body.interval)
     except OrderRefusedError:
         raise ApiError(422, "plan_unknown", "That plan does not exist.") from None
+    except SellerDetailsMissingError:
+        raise ApiError(409, "seller_details_missing", "Payments are not open yet. Nothing was charged.") from None
     except NotSupportedError:
         raise _unavailable() from None
 
@@ -146,6 +153,8 @@ def create_order(body: OrderIn, ctx: Owner, runtime: RuntimeDep) -> OrderOut:
         return _service(runtime).create_order(ctx.principal.token, ctx.tenant.id, body)
     except OrderRefusedError:
         raise ApiError(422, "order_refused", "That amount or plan cannot be paid for.") from None
+    except SellerDetailsMissingError:
+        raise ApiError(409, "seller_details_missing", "Payments are not open yet. Nothing was charged.") from None
     except NotSupportedError:
         raise _unavailable() from None
 

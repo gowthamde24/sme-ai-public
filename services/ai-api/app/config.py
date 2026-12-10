@@ -159,6 +159,10 @@ class Settings(BaseSettings):
     # calls are charged to the wallet at their end and the wallet decides whether a call may
     # start (migration 991700). OFF at deploy; on only after a staging proof (test-mode wallet).
     billing_charge_calls: bool = False
+    # BILLING_NEEDS_SELLER_DETAILS: a payment order is refused (409 seller_details_missing)
+    # while the invoice seller's legal name, address or SAC is empty (invoices are frozen
+    # at issue). OFF by default; on with the payments go-live (credits-topup.md, 997950).
+    billing_needs_seller_details: bool = False
     # more than one API instance (24 Nov 2026): the live-call count and whisper / hang-up
     # go through the database; leave off while the API has one instance (max-instances 1)
     call_coordination: bool = False
