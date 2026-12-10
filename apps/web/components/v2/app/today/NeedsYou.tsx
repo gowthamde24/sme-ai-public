@@ -56,6 +56,8 @@ const KIND: Record<NeedsYouItem["kind"], { kind: string; step: string; tone: str
   line_renewal: { kind: "today.kind.voice", step: "today.step.voice", tone: "bg-amber-bg text-amber-text", who: "today.fact.what" },
   // the scheduled IndiaMART pull found the key refused (keys last 7 days; migration 20261231992420, target {type: "lead_sources"}): opens Lead sources
   indiamart_key_expired: { kind: "today.kind.key", step: "today.step.key", tone: "bg-amber-bg text-amber-text", who: "today.fact.what" },
+  // the owner has not turned on two-step sign-in (C1 #1357, target {type: "security"}): "Turn on" opens Settings > Security, "Not now" hides it for 30 days
+  two_step_off: { kind: "today.kind.twostep", step: "today.step.twostep", tone: "bg-amber-bg text-amber-text", who: "today.fact.what" },
   // a customer we already know enquired again (C1 #799): "Open chat", the hot-lead tone; the reason is OUR words in every language
   enquired_again: { kind: "today.kind.enquired", step: "today.step.enquired", tone: "bg-red-bg text-red-text", who: "today.fact.customer" },
   // a kind this screen does not know (a newer API): a plain "New item" row with the customer and Open, never a guess
@@ -288,14 +290,18 @@ function ClassicCard({ c, item, ctx }: { c: NeedsCard; item: NeedsYouItem; ctx: 
     ) : null;
   // "Enquired again": a person handled it (C1 #810): Done takes it off Today; the lead's id is the item's target (Owner, Admin and Sales; the API checks)
   const leadId = item.kind === "enquired_again" && ctx.role !== "viewer" && ctx.actions?.enquiryDone && item.target?.id ? item.target.id : null;
+  // "Not now" on the two-step heads-up (C1 #1357; the Owner): it is hidden for 30 days, then it may come back
+  const later = item.kind === "two_step_off" && ctx.role === "owner" && ctx.actions?.twoStepLater ? () => void decide(() => ctx.actions!.twoStepLater!(), { safe: true }) : null;
   const enquiryDone = leadId ? () => void decide(() => ctx.actions!.enquiryDone!(leadId), { safe: true }) : null;
+  // the heads-up's "customer" is the account itself: said in the person's language (the API sends English)
+  const nm = item.kind === "two_step_off" ? say(words, "today.cust.account") : customerName(item.customer, words);
   const k = item.kind === "outreach_paused" && item.target?.type === "calls" ? CALLS_PAUSED : KIND[item.kind];
-  const facts: [string, string][] = [[say(words, k.who), customerName(item.customer, words)]];
+  const facts: [string, string][] = [[say(words, k.who), nm]];
   if (item.city) facts.push([say(words, "today.fact.city"), item.city]);
   if (item.amount_paise !== null) facts.push([say(words, "today.fact.amount"), formatRupeesShort(item.amount_paise)]);
   facts.push([say(words, "today.fact.when"), ago(item.at, ctx.now)]);
   const [open, setOpen] = React.useState(false);
-  const name = customerName(item.customer, words);
+  const name = nm;
   // the row is SHORT (owner, 4 Nov: "Quote | Lakshmi · ₹40,000"): the amount when there is one, the hot lead's own gist (English only, as before), else just the name; the API's full sentence is in the opened card
   // a kind whose summary is OUR words (OWN_WORDS: the Lead Finder's "fit 64 · low stock") is short already and shown in every language
   const reason = item.rowLine !== undefined ? item.rowLine : item.kind === "enquired_again" ? say(words, "today.sum.enquired.row") : OWN_WORDS.includes(item.kind) ? item.summary : item.amount_paise !== null ? formatRupeesShort(item.amount_paise) : item.kind === "hot_lead_waiting" && ctx.lang === "en" ? item.summary : item.kind === "voice_credits" ? item.summary : "";
@@ -315,6 +321,11 @@ function ClassicCard({ c, item, ctx }: { c: NeedsCard; item: NeedsYouItem; ctx: 
             {say(words, "today.act.handled.row")}
           </button>
         ) : null}
+        {later ? (
+          <button type="button" data-needs="later" onClick={later} className={rowQuiet}>
+            {say(words, "today.act.twostep.later")}
+          </button>
+        ) : null}
       </CompactRow>
     );
   }
@@ -322,7 +333,7 @@ function ClassicCard({ c, item, ctx }: { c: NeedsCard; item: NeedsYouItem; ctx: 
     <article id={`needs-full-${c.key}`} aria-labelledby={`needs-${c.key}`} data-write className={card}>
       <Head tone={k.tone} label={say(words, k.kind)} at={item.at} ctx={ctx} onCollapse={ctx.compact ? () => setOpen(false) : undefined} />
       <h3 id={`needs-${c.key}`} className="text-lg font-semibold leading-snug">
-        {customerName(item.customer, words)}
+        {nm}
         {item.city ? `, ${item.city}` : ""}
       </h3>
       <p className="text-base text-muted [overflow-wrap:anywhere]">
@@ -351,6 +362,11 @@ function ClassicCard({ c, item, ctx }: { c: NeedsCard; item: NeedsYouItem; ctx: 
         {enquiryDone ? (
           <button type="button" data-needs="done" onClick={enquiryDone} className={quiet}>
             {say(words, "today.act.enquired.done")}
+          </button>
+        ) : null}
+        {later ? (
+          <button type="button" data-needs="later" onClick={later} className={quiet}>
+            {say(words, "today.act.twostep.later")}
           </button>
         ) : null}
         {item.href === "" ? null : (
