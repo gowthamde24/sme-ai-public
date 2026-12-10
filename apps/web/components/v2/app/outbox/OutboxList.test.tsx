@@ -59,7 +59,7 @@ describe("the real history of a message (job BE on BB's events)", () => {
     const events = [EV("approved", "2026-10-14T03:00:00Z", { kind: "person", user_id: null, name: null }), EV("rejected", "2026-10-14T03:01:00Z", { kind: "person", user_id: "11111111-1111-4111-8111-111111111111", name: "Ravi" }), EV("edited", "2026-10-14T03:02:00Z", { kind: "person", user_id: null, name: null }), EV("made", "2026-10-14T02:00:00Z", { kind: "system", user_id: null, name: null }), EV("blocked", "2026-10-14T03:03:00Z", undefined, "stopped", "x"), EV("failed", "2026-10-14T03:04:00Z")];
     show([SENT()], { tab: "sent", actions: fakeOutboxActions({ detail: vi.fn(async () => ({ ok: true as const, events })) }) });
     await open(/DEMO Lakshmi Textiles/);
-    expect(Array.from(document.querySelectorAll("[data-history] li")).map((li) => li.textContent!.split(" · ")[1])).toEqual(["Made from the shop's own template", "Approved by a team member", "Ravi said not now", "Words edited by a team member", "Not sent: Customer said STOP", "WhatsApp did not take it"]);
+    expect(Array.from(document.querySelectorAll("[data-history] li")).map((li) => li.textContent!.split(" · ")[1])).toEqual(["Made from your own template", "Approved by a team member", "Ravi said not now", "Words edited by a team member", "Not sent: Customer said STOP", "WhatsApp did not take it"]);
   });
 
   it("while it is being read the row has the history made from its own times; if it cannot be read it keeps it", async () => {
@@ -188,7 +188,7 @@ describe("a row of the Outbox", () => {
     expect(screen.getByText(/AI సహాయకుడి/)).toBeInTheDocument();
     expect(screen.getByText("Mentions money")).toBeInTheDocument();
     expect(screen.getByText(/Why: It mentions money/)).toBeInTheDocument();
-    expect(screen.getByText("The first message to a customer says it comes from the shop's AI assistant.")).toBeInTheDocument();
+    expect(screen.getByText("The first message to a customer says it comes from your business's AI assistant.")).toBeInTheDocument();
     const history = screen.getByRole("list", { name: "History" });
     expect(within(history).getAllByRole("listitem").map((li) => li.textContent)).toEqual(["8:42 · Written by your assistant", "8:42 · Waiting for a person: Mentions a price"]);
     expect(screen.getByRole("link", { name: "Open the lead" })).toHaveAttribute("href", `${BASE}/leads/${WAITING().lead_id}`);
@@ -240,7 +240,7 @@ describe("the history of a message, from the times the API gives", () => {
     expect(h(msg(STOPPED() as never, { reason: "owner_rejected", decided_at: "2026-10-14T01:00:00Z" })).at(-1)).toBe("6:30 · A person said not now");
   });
   it("a message made by the shop's own template says so", () => {
-    expect(h(msg(SENT() as never, { source: "system" }))[0]).toContain("Made by the shop's own template");
+    expect(h(msg(SENT() as never, { source: "system" }))[0]).toContain("Made from your own template");
   });
   it("blocked and failed end with 'Not sent' and 'Not delivered', each with the reason", () => {
     expect(h(STOPPED()).at(-1)).toBe("13 Oct, 21:30 · Not sent: Customer said STOP");

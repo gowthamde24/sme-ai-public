@@ -35,7 +35,7 @@ Price reply · ₹500 ₹500
 ### Call : Synthetic Buyer asked for a call
 Call · order
 [button type=button: Approve call]
-[button type=button: Offer a store visit]
+[button type=button: Offer a visit]
 [button type=button: Details]
 -
 ### Hot lead : Anitha R.

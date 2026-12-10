@@ -3,7 +3,7 @@
 0 of 3 done
 [button type=button: Hide the setup list]
 -
-[button type=button: Set the shop hoursTo do]
+[button type=button: Set your opening hoursTo do]
 -
 [button type=button: Add your first sareeTo do]
 -
@@ -27,7 +27,7 @@
 ### Synthetic Buyer asked for a call
 · order
 [button type=button: Approve call]
-[button type=button: Offer a store visit]
+[button type=button: Offer a visit]
 [button type=button: Details]
 - Follow-up
 ### Synthetic Buyer
@@ -47,8 +47,8 @@
 [button type=button: Confirm the visit]
 [button type=button: Details]
 {role=status}
-{label="At the store today"}
-## At the store today
+{label="Coming today"}
+## Coming today
 3 visits · 10:30 Anita R. [Open the visit calendar](/app/tenants/22222222-2222-2222-2222-222222222222/visits)
 {label="Done while you slept"}
 ## Done while you slept

@@ -143,10 +143,10 @@ describe("Business as sentences (JOBS)", () => {
     expect(said(line("address"))).toBe("My shop is at 12-4-56, Gandhi Road in Brodipet, PIN code 522002.");
   });
   it("the rows given to the card are under More choices", () => {
-    draw({ variant: "card", choices: BUSINESS_LANGUAGES, owner: null, children: <p>Shop timings row</p> });
+    draw({ variant: "card", choices: BUSINESS_LANGUAGES, owner: null, children: <p>Opening hours row</p> });
     const more = document.querySelector("[data-part=more-choices]") as HTMLElement;
     expect(more).toHaveTextContent("More choices");
-    expect(more).toHaveTextContent("Shop timings row");
+    expect(more).toHaveTextContent("Opening hours row");
   });
 });
 

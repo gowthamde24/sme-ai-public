@@ -8,8 +8,8 @@ City or town
 Not set yet
 Address
 Not set yet
-Shop timings
-Not set yet [Edit](/app/tenants/22222222-2222-2222-2222-222222222222/visits?view=hours label="Edit Shop timings")
+Opening hours
+Not set yet [Edit](/app/tenants/22222222-2222-2222-2222-222222222222/visits?view=hours label="Edit Opening hours")
 GST number
 Not set yet [Edit](/app/tenants/22222222-2222-2222-2222-222222222222/settings?section=business label="Edit GST number")
 Logo
