@@ -11,7 +11,7 @@ Sections
   options: Knowledge=knowledge* | Voice & tone=voice | Rules=rules | Practice=practice
 Using defaults What your assistant knows about your business. It only states what you have approved.
 ## Tell your assistant about your business
-Start with your products and prices. Your assistant uses them to answer customers. [Open the catalogue](/app/tenants/22222222-2222-2222-2222-222222222222/catalogue)
+Start with what you offer and what it costs. Your assistant uses it to answer customers. [Open the catalogue](/app/tenants/22222222-2222-2222-2222-222222222222/catalogue)
 {label="Business details"}
 ## Business details
 Your business name, town and languages. Your assistant uses these when it talks. [Edit business details](/app/tenants/22222222-2222-2222-2222-222222222222/settings?section=business)

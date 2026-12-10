@@ -74,7 +74,7 @@ describe("Voice & tone, the second card: the greeting and More choices (owner, 1
 
   it("the greeting is ONE box with our suggestion in it, names as plain-word pills, a Hear it button and no curly braces anywhere", () => {
     setup();
-    expect(box()).toHaveTextContent("Hello the customer's name, this is your assistant's name, the AI assistant of your shop name. Do you have a minute?");
+    expect(box()).toHaveTextContent("Hello the customer's name, this is your assistant's name, the AI assistant of your business name. Do you have a minute?");
     expect(box().querySelectorAll("[data-ph]")).toHaveLength(4);
     expect(root().textContent).not.toMatch(/[{}]/);
     expect(root()).not.toHaveTextContent("Put in:");
@@ -89,16 +89,16 @@ describe("Voice & tone, the second card: the greeting and More choices (owner, 1
     const OFF = { en: "Hello {customer}, this is {assistant} from {business}. Do you have a minute?" };
     const ON = { en: "Hello {customer}, this is {assistant}, the {agent_role} of {business}. Do you have a minute?" };
     const { view, props } = setup({ suggested: OFF, sayAi: false });
-    expect(box()).toHaveTextContent("this is your assistant's name from your shop name.");
+    expect(box()).toHaveTextContent("this is your assistant's name from your business name.");
     expect(box()).not.toHaveTextContent("AI assistant");
     view.rerender(<VoiceTone {...props} suggested={ON} sayAi />);
-    expect(box()).toHaveTextContent("this is your assistant's name, the AI assistant of your shop name.");
+    expect(box()).toHaveTextContent("this is your assistant's name, the AI assistant of your business name.");
     expect(root().textContent).not.toMatch(/[{}]/);
     expect(screen.getByRole("button", { name: "Save" })).toBeDisabled(); // a new suggestion is not a change of the owner's
     // the owner's own words stay
     cleanup();
     setup({ training: { ...STATE, training: { ...DOC, greeting: { en: "My own words for {customer}, from {business}." } } }, suggested: OFF, sayAi: false });
-    expect(box()).toHaveTextContent("My own words for the customer's name, from your shop name.");
+    expect(box()).toHaveTextContent("My own words for the customer's name, from your business name.");
   });
 
   it("Hear it sends the business's switch as the AI flag", async () => {

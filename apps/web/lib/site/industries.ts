@@ -31,3 +31,7 @@ export const INDUSTRY_PRICING_LINE: string = DATA.pricingLine;
 export function industryBySlug(slug: string): IndustryPageSpec | null {
   return INDUSTRY_PAGES.find((p) => p.slug === slug) ?? null;
 }
+
+/** The developer guide ("Send us a lead, get the call") is served at `/for/developers` beside the trade pages (its words: dev-guide.ts, large: the proxy and the home page read only this slug). */
+export const DEV_GUIDE_SLUG = "developers";
+export const isDevGuideSlug = (slug: string): boolean => slug === DEV_GUIDE_SLUG;
