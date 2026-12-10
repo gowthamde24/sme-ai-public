@@ -12,8 +12,8 @@ Customers see this name in messages and calls. Change it any time. My business i
 <hidden name=languages value=te>
 My shop is at 12-4-56, Gandhi Road in Brodipet , PIN code 522002 . What it will do: Customers will see Pavers Corner (synthetic) in your messages and calls.
 summary: More choices Shop timings, GST number and logo
-Shop timings
-Not set yet [Edit](/app/tenants/22222222-2222-2222-2222-222222222222/visits?view=hours label="Edit Shop timings")
+Opening hours
+Not set yet [Edit](/app/tenants/22222222-2222-2222-2222-222222222222/visits?view=hours label="Edit Opening hours")
 GST number
 27AAPFU0939F1ZV [Edit](/app/tenants/22222222-2222-2222-2222-222222222222/settings?section=business label="Edit GST number")
 Logo
