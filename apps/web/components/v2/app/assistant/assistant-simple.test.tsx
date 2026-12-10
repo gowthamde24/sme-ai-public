@@ -74,11 +74,11 @@ describe("Settings > Your assistant under JOBS: sentences with the choice inside
     expect(within(may).getByText("What it will do:").parentElement).toHaveTextContent("It can answer price questions, book visits, send photos, samples and quotes on WhatsApp when asked. It will not offer a discount.");
     fireEvent.change(screen.getByRole("spinbutton", { name: "It may offer a discount of up to … %." }), { target: { value: "12" } });
     expect(may).toHaveTextContent("It will not offer more than 12% off; a bigger discount waits for you.");
-    fireEvent.click(within(may).getByRole("checkbox", { name: "Book shop visits" }));
+    fireEvent.click(within(may).getByRole("checkbox", { name: "Book visits and appointments" }));
     expect(may).not.toHaveTextContent("book visits");
     const hand = document.querySelector('[data-part="asst-simple-hand"]') as HTMLElement;
     expect(hand).toHaveTextContent("It passes the call to your phone if the customer asks for you. It passes the call to your phone if the customer sounds upset.");
-    fireEvent.click(within(hand).getByRole("checkbox", { name: "Customer sounds upset" }));
+    fireEvent.click(within(hand).getByRole("checkbox", { name: "The caller sounds upset" }));
     fireEvent.change(screen.getByRole("spinbutton", { name: "Pass an order to you when it is above ₹ …." }), { target: { value: "5000" } });
     expect(hand).toHaveTextContent("if an order is above ₹5000");
     fireEvent.change(screen.getByRole("combobox", { name: "It takes calls from … to …. (1)" }), { target: { value: "10:00" } });

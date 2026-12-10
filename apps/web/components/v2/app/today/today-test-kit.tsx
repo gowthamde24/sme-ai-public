@@ -78,6 +78,7 @@ export function fakeActions(over: Partial<Record<Exclude<keyof TodayActions, "vi
     callHandled: over.callHandled ?? ok("Marked as done. It's off your list."),
     priceAskAnswered: over.priceAskAnswered ?? ok("Marked as done. It's off your list."),
     enquiryDone: over.enquiryDone ?? ok("Marked as done. It's off your list."),
+    twoStepLater: over.twoStepLater ?? ok("Okay, we will remind you again in a month."),
     visit: over.visit === undefined ? fakeVisitActions() : over.visit,
     prospect: { skip: ok("Skipped. It will not be called.") },
   };

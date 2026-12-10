@@ -10,12 +10,12 @@ Your assistant answers customers from this list. Add to it in whichever way is e
 {label="Fill it your way"}
 ## Fill it your way
 [button type=button: Say it“Kanjivaram silk saree, 8,500 rupees, red and green, 4 in stock.” Talk like you would to a helper.]
-[button type=button: Take photosPhotograph the shelf or your bill book. I read the names and prices.]
+[button type=button: Take photosPhotograph your price list or bill book. I read the names and prices.]
 [button type=button: Import a sheetExcel, CSV or Google Sheet. I match the columns for you.]
 {label="Products4"}
 ## Products 4
 [button type=button: Add a product]
-For a saree shop, jewellery, kirana or a dealer
+For things you sell by the piece
 -
 [button type=button: Kanjivaram silk saree3 colours · Red, Green, Gold₹8,5004 in stock]
 -

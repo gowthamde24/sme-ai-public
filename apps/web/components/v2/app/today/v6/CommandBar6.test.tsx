@@ -58,9 +58,9 @@ const transport: AskTransport = async function* (req) {
   for (const e of events) yield e;
 };
 const doIt = (a: TaskActions): DoItOptions => ({ actions: a, powers: { plan: true, approve: true, move: true }, words: DO_WORDS });
-const bar = (opts: { doIt?: DoItOptions | null; availability?: "live" | "not_available" | "switched_off"; businessLang?: string | null } = {}) => (
+const bar = (opts: { doIt?: DoItOptions | null; availability?: "live" | "not_available" | "switched_off"; businessLang?: string | null; can?: { quotes?: boolean; finder?: boolean } } = {}) => (
   <AskProvider lang="en" base={BASE} words={ASK} chipWords={ASK} availability={opts.availability ?? "live"} transport={transport} voiceStatus={null} doIt={opts.doIt ?? null}>
-    <CommandBar6 lang="en" base={BASE} availability={opts.availability ?? "live"} words={WORDS} askWords={ASK} chips={["What needs me today?"]} businessLang={opts.businessLang ?? null} />
+    <CommandBar6 lang="en" base={BASE} availability={opts.availability ?? "live"} words={WORDS} askWords={ASK} chips={["What needs me today?"]} businessLang={opts.businessLang ?? null} can={opts.can} />
   </AskProvider>
 );
 
@@ -143,6 +143,14 @@ describe("Today's composer (the final design)", () => {
     expect(thread.compareDocumentPosition(form) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy(); // the form comes AFTER the thread
   });
 
+  it("a business type without quotes has two chips (no Quote), and its box never suggests a quote", async () => {
+    render(bar({ can: { quotes: false, finder: false } }));
+    await ready();
+    const row2 = document.querySelector('[data-part="band-row2"]') as HTMLElement;
+    expect([...row2.querySelectorAll("[data-chip]")].map((b) => b.textContent)).toEqual(["Call people", "WhatsApp"]);
+    expect(ghost()).not.toMatch(/quote|Anantapur/i);
+  });
+
   it("row 2 has THREE chips (Call people, WhatsApp, Quote), the language dropdown, the mic and 'Do it ↵'", async () => {
     render(bar());
     await ready();
@@ -174,7 +182,7 @@ describe("Today's composer (the final design)", () => {
     render(bar());
     await ready();
     fireEvent.change(input(), { target: { value: "Call everyone who" } });
-    expect(ghost()).toBe(" asked about wedding sarees this week");
+    expect(ghost()).toBe(" asked about prices this week");
     fireEvent.keyDown(input(), { key: "Tab" });
     expect(input().value).toBe(dict[PLACEHOLDER_KEYS[0]]);
     expect(ghost()).toBe("");

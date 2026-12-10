@@ -141,7 +141,7 @@ describe("a live preview template card", () => {
     expect(rows[6]).toHaveTextContent("A Wholesaler: the kind of business that sells what you buy from.");
     expect(document.body.textContent).not.toMatch(/[{}]/);
     expect(screen.getByText(/The best matches we found for you/)).toBeInTheDocument();
-    expect(screen.queryByText(/Made-up shops/)).toBeNull();
+    expect(screen.queryByText(/Made-up businesses/)).toBeNull();
   });
   it("the invented examples (not real) stay labelled Example with the note, and have no fit unless the mock gives one", () => {
     const lf = tpl("find_saree_shops");
@@ -149,7 +149,7 @@ describe("a live preview template card", () => {
     render(<TemplateCard template={{ ...lf, examples: lf.examples.map((e) => ({ ...e, fit: null })) }} ctx={CTX} words={words} onUse={vi.fn()} />);
     expect(screen.getAllByText("Example")).toHaveLength(3);
     expect(document.querySelectorAll("[data-fit]")).toHaveLength(0);
-    expect(screen.getByText(/Made-up shops/)).toBeInTheDocument();
+    expect(screen.getByText(/Made-up businesses/)).toBeInTheDocument();
   });
   it("{item} reads the template's own sample item first, then the shop's, else 'your item'", () => {
     const base = tpl("new_collection_arrived");
