@@ -84,9 +84,9 @@ Words to listen for (one on each line, up to 100)
 <textarea label="Words to listen for (one on each line, up to 100)">
 ### Days it never calls
 [button type=button: Add]
-### Hand-over by topic
-Only the Owner and Admin see these names and numbers. A topic goes to one person.
-[button type=button: Add]
+### Who takes over a call
+When a customer asks for a person, the call goes to the phone you give for that topic. Up to 8 people, one for each topic. Only the Owner and Admin see these names and numbers.
+[button type=button: Add a person]
 ### Memory and what it may call about
 <checkbox label="Remember earlier conversations with this customer" checked>
 Remember earlier conversations with this customer What it may call about

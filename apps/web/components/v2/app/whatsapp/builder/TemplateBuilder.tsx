@@ -225,7 +225,7 @@ export function TemplateBuilder({ words, actions, secondFactor, mock, securityHr
           <Step n={3} part="step-preview" title={t("jobs.tb.s3.title")} sub={t("jobs.tb.s3.sub")}>
             <div role="group" aria-label={t("jobs.tb.s3.title")} className="mx-auto mb-3 flex w-fit rounded-md bg-surface-2 p-1">
               {DRAFT_LANGS.map((l) => (
-                <button key={l} type="button" data-lang-switch={l} aria-pressed={previewLang === l} onClick={() => setPreviewLang(l)} className={`jb-press min-h-10 rounded-md px-5 text-[15px] font-semibold ${previewLang === l ? "bg-brand text-on-brand" : "text-ink"}`}>
+                <button key={l} type="button" data-lang-switch={l} aria-pressed={previewLang === l} onClick={() => setPreviewLang(l)} className={`jb-press min-h-11 rounded-md px-5 text-[15px] font-semibold ${previewLang === l ? "bg-brand text-on-brand" : "text-ink"}`}>
                   {t(`jobs.tb.lang.${l}`)}
                 </button>
               ))}

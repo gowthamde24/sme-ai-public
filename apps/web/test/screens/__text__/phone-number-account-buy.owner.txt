@@ -9,7 +9,6 @@ Shared by all your numbers.
 - Line 1 In use
 - Line 2 Open
 When all lines are busy, a new caller hears a busy tone. Simulated: no line is read. [Add a line](mailto:support@stack19.com?subject=Add%20a%20line)
-details (open):
 summary:
 ## Before you start calling
 Read the six rules Hide the six rules

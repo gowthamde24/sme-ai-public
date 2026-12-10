@@ -114,6 +114,11 @@ export function ListView({ list, initial, owner, canEdit, words, base, actions, 
             {t("wls.edit_columns")}
           </Link>
         ) : null}
+        {owner && priceColumns(list).length > 0 ? (
+          <Link href={`${base}?step=prices`} className={btnQuiet} data-part="prices-link">
+            {t("wls.px.link")}
+          </Link>
+        ) : null}
         {canEdit && paste ? <PasteNames words={words} columns={list.columns} commit={paste} /> : null}
       </div>
       <form

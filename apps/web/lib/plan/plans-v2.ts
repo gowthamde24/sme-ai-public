@@ -30,7 +30,7 @@ export const NUMBERS_INCLUDED = 1;
 export const EXTRA_NUMBER_PAISE = 499_00;
 export const GST_PERCENT = 18;
 /** The free start for a new business. */
-export const FREE_START_PAISE = 50_00;
+export const FREE_START_PAISE = 100_00;
 /** Money added to the wallet stays usable for this many days. */
 export const TOPUP_CARRY_DAYS = 90;
 /** Billing steps of a call, in seconds; a call nobody answers is free. */

@@ -2,7 +2,7 @@
 # Dress materials
 Products · 3 items
 [button type=button: + Add an item]
-[Edit columns](/app/tenants/22222222-2222-2222-2222-222222222222/what-you-sell/lists/33333333-3333-4333-8333-333333333333/columns)
+[Edit columns](/app/tenants/22222222-2222-2222-2222-222222222222/what-you-sell/lists/33333333-3333-4333-8333-333333333333/columns) [Prices: from and up to](/app/tenants/22222222-2222-2222-2222-222222222222/what-you-sell/lists/33333333-3333-4333-8333-333333333333?step=prices)
 [button type=button: Paste a list of names]
 {role=search}
 <search label="Search" placeholder="Search" maxlength=80>

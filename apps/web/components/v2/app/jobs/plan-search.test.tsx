@@ -154,9 +154,9 @@ describe("Cost.messages on the plan card", () => {
     expect(messagesCostText(t, withMessages(null))).toBeNull();
     expect(messagesCostText(t, withMessages(undefined))).toBeNull();
   });
-  it("a rupee amount shows with the rupee formatter and (GST extra); count 0 shows nothing at all", () => {
-    expect(messagesCostText(t, withMessages({ count: 1200, rupees: 12500, included: false }))).toBe("Messages: about ₹12,500 (GST extra).");
-    expect(messagesCostText(t, withMessages({ count: 3, rupees: 8, included: false }))).toBe("Messages: about ₹8 (GST extra).");
+  it("an amount shows in credits (usage is read in credits; GST is on adding credits); count 0 shows nothing at all", () => {
+    expect(messagesCostText(t, withMessages({ count: 1200, rupees: 12500, included: false }))).toBe("Messages: about 12,500 credits.");
+    expect(messagesCostText(t, withMessages({ count: 3, rupees: 8, included: false }))).toBe("Messages: about 8 credits.");
     expect(messagesCostText(t, withMessages({ count: 0, rupees: 500, included: false }))).toBeNull();
   });
   it("it is drawn inside the Cost part of the card", () => {

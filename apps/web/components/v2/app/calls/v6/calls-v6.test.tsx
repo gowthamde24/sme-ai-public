@@ -151,6 +151,24 @@ describe("the job's good-lead result (qualification.md)", () => {
   });
 });
 
+describe("what the customer answered (answers_labelled, qualification.md)", () => {
+  const labelled = [{ key: "bhk", text: "Which size?", type: "choice", value: "2 BHK" }, { key: "budget", text: "Budget?", type: "number", value: 60, unit: "lakh" }, { key: "soon", text: "Can you visit this week?", type: "yesno", value: true }, { key: "bad", text: "", type: "text", value: "x" }, { key: "weird", text: "?", type: "other", value: 1 }];
+  it("each checked answer under its question words as they were at the call: a number with its unit, yes or no in words; an odd one is dropped", () => {
+    const d = parseCallDetail({ ...base, id: id(2), summary: "x", duration_s: 126, transcript: [], answers_labelled: labelled }, id(2));
+    expect(d.answersLabelled?.map((a) => a.key)).toEqual(["bhk", "budget", "soon"]);
+    render(panel({ call: d }));
+    const rows = [...document.querySelectorAll('[data-part="call-answers"] > div')].map((e) => e.textContent);
+    expect(rows).toEqual(["Which size?2 BHK", "Budget?60 lakh", "Can you visit this week?Yes"]);
+  });
+  it("without them (the API is without them, null, or none were answered) the panel is as it was", () => {
+    for (const extra of [{}, { answers_labelled: null }, { answers_labelled: [] }]) {
+      cleanup();
+      render(panel({ call: parseCallDetail({ ...base, id: id(2), summary: "x", duration_s: 126, transcript: [], ...extra }, id(2)) }));
+      expect(document.querySelector('[data-part="call-answers"]')).toBeNull();
+    }
+  });
+});
+
 describe("the live strip", () => {
   it("the real circle, 'N live now', each caller as 'name · outbound · 0:42' with a timer that counts on, and 'Open <first name>'; no Listen", () => {
     vi.useFakeTimers();

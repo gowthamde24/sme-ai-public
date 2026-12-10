@@ -86,7 +86,9 @@ export type Captured = Readonly<Record<string, string>>;
 export type Correction = { summary: string | null; captured: Captured; note: string | null; correctedAt: string };
 /** A line of what was said; `textEn` = the same line in English (the API's `text_en`; null when the line is English or not translated yet). */
 export type TranscriptLine = { who: "assistant" | "caller"; text: string; t: number; textEn: string | null };
-export type CallDetail = CallRow & { summary: string | null; endReason: string | null; captured: Captured; transcript: TranscriptLine[] | null; correction: Correction | null; /** C1's `call_back` (1 Dec 2026): the number of a caller who asked to be called back; undefined = the API did not send the field, null = no number kept. */ callBack?: CallBackField };
+export type CallDetail = CallRow & { /** The checked answers with their question words (Owner, Admin, Sales; absent or null = none, or the API is without it). */ answersLabelled?: LabelledAnswer[] | null; summary: string | null; endReason: string | null; captured: Captured; transcript: TranscriptLine[] | null; correction: Correction | null; /** C1's `call_back` (1 Dec 2026): the number of a caller who asked to be called back; undefined = the API did not send the field, null = no number kept. */ callBack?: CallBackField };
+/** One checked answer of a call to the job's own question (C1's `answers_labelled`, qualification.md): the owner's question words as they were AT THE CALL, the kind, the answer and (a number) its unit. Only the questions that got an answer. */
+export type LabelledAnswer = { key: string; text: string; type: "choice" | "number" | "yesno" | "text"; value: string | number | boolean; unit: string | null };
 export type CallsPage = { items: CallRow[]; nextCursor: string | null; pollAfterS: number };
 
 const iso = (v: unknown): string | null => (typeof v === "string" && v.length <= 40 && !Number.isNaN(Date.parse(v)) ? v : null);
@@ -152,6 +154,18 @@ export function parseCallsPage(json: unknown): CallsPage {
   const poll = typeof json.poll_after_s === "number" && json.poll_after_s >= 2 ? Math.min(json.poll_after_s, 60) : 5;
   return { items: json.items.map(parseCallRow).filter((r): r is CallRow => r !== null).slice(0, 100), nextCursor: iso(json.next_cursor), pollAfterS: poll };
 }
+function parseLabelled(v: unknown): LabelledAnswer[] | null {
+  if (!Array.isArray(v)) return null;
+  const out = v.flatMap((x): LabelledAnswer[] => {
+    if (!isRecord(x) || typeof x.key !== "string" || !/^[a-z][a-z0-9_]{0,23}$/.test(x.key)) return [];
+    const text = shortText(x.text, 160);
+    const type = oneOf(x.type, ["choice", "number", "yesno", "text"] as const);
+    const value = typeof x.value === "string" ? x.value.trim().slice(0, 120) : typeof x.value === "number" && Number.isFinite(x.value) ? x.value : typeof x.value === "boolean" ? x.value : null;
+    if (!text || !type || value === null || value === "") return [];
+    return [{ key: x.key, text, type, value, unit: type === "number" && typeof x.unit === "string" && x.unit.trim() !== "" ? x.unit.trim().slice(0, 12) : null }];
+  });
+  return out.length > 0 ? out.slice(0, 8) : null;
+}
 export function parseCallDetail(json: unknown, callId: string): CallDetail {
   const row = parseCallRow(json);
   if (!row || row.id !== callId || !isRecord(json)) throw new ApiContractError("Unexpected call body.");
@@ -168,6 +182,7 @@ export function parseCallDetail(json: unknown, callId: string): CallDetail {
     transcript,
     correction: c && correctedAt ? { summary: shortText(c.summary, 600), captured: captured(c.captured), note: shortText(c.note, 300), correctedAt } : null,
     ...("call_back" in json ? { callBack: parseCallBack(json.call_back) } : {}),
+    answersLabelled: parseLabelled(json.answers_labelled),
   };
 }
 

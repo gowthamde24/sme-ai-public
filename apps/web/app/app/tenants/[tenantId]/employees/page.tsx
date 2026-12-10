@@ -10,6 +10,7 @@ import { getLang } from "@/i18n/get-lang";
 import { ApiAuthError, fetchTenant } from "@/lib/api/client";
 import { isCanonicalUuid } from "@/lib/api/crm";
 import { getEmployees } from "@/lib/api/employees";
+import { getMembers } from "@/lib/ai-team/members";
 import { requireUser } from "@/lib/auth/session";
 import { earlyAccess, employeeScreens, jobsScreens } from "@/lib/screens/flag";
 
@@ -32,19 +33,26 @@ export default async function EmployeesRoute({ params }: PageProps<"/app/tenants
     notFound();
   }
   const lang = await getLang();
-  const words = wordsFor(lang, ["emp."]);
+  const words = wordsFor(lang, ["emp.", "outcome.cat."]);
   const owns = role === "owner" || role === "admin";
   const base = `/app/tenants/${tenantId}`;
-  const data = await getEmployees(user.accessToken, tenantId).catch((error) => {
-    if (error instanceof ApiAuthError) redirect("/login");
-    return null;
-  });
+  const [data, days] = await Promise.all([
+    getEmployees(user.accessToken, tenantId).catch((error) => {
+      if (error instanceof ApiAuthError) redirect("/login");
+      return null;
+    }),
+    // what each member did today (C1's /ai-team/members): optional, a read that fails draws no numbers
+    getMembers(user.accessToken, tenantId).catch((error) => {
+      if (error instanceof ApiAuthError) redirect("/login");
+      return null;
+    }),
+  ]);
   return (
     <main className={pageMain} lang={lang}>
       <PageTop title={words["emp.title"] ?? "Your AI team"} sub={words["emp.sub"]} />
       <div className="mt-5">
         {data ? (
-          <EmployeeList employees={data.employees} limit={data.limit} words={words} base={base} canAdd={owns} early={earlyAccess()} actions={owns ? { setStatus: setEmployeeStatusAction.bind(null, tenantId) } : null} />
+          <EmployeeList employees={data.employees} limit={data.limit} words={words} base={base} canAdd={owns} early={earlyAccess()} days={days} lang={lang} actions={owns ? { setStatus: setEmployeeStatusAction.bind(null, tenantId) } : null} />
         ) : (
           <section data-part="emp-na" className="flex flex-col gap-3 rounded-xl border border-line bg-surface p-4 md:p-6">
             <p className="m-0 text-ink">{words["emp.na"]}</p>

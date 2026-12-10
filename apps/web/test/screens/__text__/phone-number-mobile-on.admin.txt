@@ -6,7 +6,6 @@ Type
 Mobile
 Calls
 On. Your assistant answers.
-details (open):
 summary:
 ## Before you start calling
 Read the six rules Hide the six rules

@@ -89,6 +89,16 @@ export function CallPanel({ lang = "en", words, base, query, call, timeline, whe
             <p className="m-0 text-muted">{t("ph.summary.none")}</p>
           )}
           {summary && sentence && summary !== sentence ? <p className="m-0 font-semibold text-ink">{sentence}</p> : null}
+          {call.answersLabelled && call.answersLabelled.length > 0 ? (
+            <dl data-part="call-answers" aria-label={t("calls6.panel.answers")} className="m-0 mt-1 grid grid-cols-[auto_1fr] gap-x-3 gap-y-1">
+              {call.answersLabelled.map((a) => (
+                <div key={a.key} className="contents">
+                  <dt className="m-0 text-muted">{a.text}</dt>
+                  <dd className="m-0 font-semibold text-ink [overflow-wrap:anywhere]">{typeof a.value === "boolean" ? t(a.value ? "calls6.answer.yes" : "calls6.answer.no") : `${a.value}${a.unit ? ` ${a.unit}` : ""}`}</dd>
+                </div>
+              ))}
+            </dl>
+          ) : null}
           {call.correction?.summary ? <p className="m-0 text-xs font-bold text-brand-text">{t("ph.yours")}</p> : null}
         </section>
       )}

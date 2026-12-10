@@ -11,6 +11,75 @@ Follow-up helper On
 [hidden element <div>]
 [hidden element <div>]
 {role=tabpanel label="Rules"}
+{label="What it may do alone"}
+## What it may do alone
+Everything you tick as ask-first waits for your OK.
+legend: Ask me first
+Tick what it must ask you about first.
+<checkbox label="Sending a message" checked>
+Sending a message
+<checkbox label="Making a call" checked>
+Making a call
+<checkbox label="Giving a discount" checked>
+Giving a discount
+<checkbox label="Promising a date" checked>
+Promising a date
+<checkbox label="Booking a visit">
+Booking a visit
+<checkbox label="Sharing a price">
+Sharing a price
+<checkbox label="Sending photos or files">
+Sending photos or files
+legend: It may do on its own
+<checkbox label="Answer questions about prices" checked>
+Answer questions about prices
+<checkbox label="Book visits" checked>
+Book visits
+<checkbox label="Send photos and files">
+Send photos and files
+<checkbox label="Talk about money owed">
+Talk about money owed
+Biggest discount it may give (%)
+<text label="Biggest discount it may give (%)" maxlength=3 inputmode=numeric value=0 described-by="A number from 0 to 100. 0 means no discount on its own.">
+A number from 0 to 100. 0 means no discount on its own.
+[button type=button disabled: Save]
+{role=status}
+{label="Hand over to you"}
+## Hand over to you
+When to pass the call to you or your team.
+<checkbox label="When you ask for it" checked>
+When you ask for it
+<checkbox label="When the customer is upset" checked>
+When the customer is upset Order above this amount (₹)
+<text label="Order above this amount (₹)" maxlength=9 inputmode=numeric described-by="Leave empty to never hand over because of the amount.">
+Leave empty to never hand over because of the amount.
+[button type=button disabled: Save]
+{role=status}
+{label="Working hours"}
+## Working hours
+Only inside 10:00 to 21:00. Outside its hours the main assistant answers.
+legend: Working hours
+<radio name=emp-hours label="Same as the business" checked>
+Same as the business
+<radio name=emp-hours label="Only these hours">
+Only these hours
+[button type=button disabled: Save]
+{role=status}
+{label="Words it must never say"}
+## Words it must never say
+Up to 30 words or short phrases. They are added to the words your business never says. No words added. Add a word or phrase
+<text label="Add a word or phrase" maxlength=60>
+[button type=button disabled: Add]
+0 of 30 words. Each up to 60 letters.
+[button type=button disabled: Save]
+{role=status}
+{label="Extra instructions"}
+## Extra instructions
+Anything else it should know or follow, in your own words. They never go above the platform rules. Extra instructions
+<textarea label="Extra instructions" described-by="0 of 1500">
+0 of 1500
+[button type=button disabled: Save]
+{role=status}
 [hidden element <div>]
 [hidden element <div>]
 [hidden element <div>]

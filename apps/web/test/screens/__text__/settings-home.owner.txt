@@ -6,4 +6,4 @@ Everything here already has a safe setting. You can leave it as it is.
 - [Calls and messages Phone number, night hours, alerts, limits](/app/tenants/22222222-2222-2222-2222-222222222222/settings/calls)
 - [Money Balance, credits, plan and invoices](/app/tenants/22222222-2222-2222-2222-222222222222/settings/money)
 - [Account and safety Sign-in, privacy, your data, developers](/app/tenants/22222222-2222-2222-2222-222222222222/settings/account)
-[All the old settings](/app/tenants/22222222-2222-2222-2222-222222222222/settings/all) Every setting in the old list, while the new pages are finished
+[All settings](/app/tenants/22222222-2222-2222-2222-222222222222/settings/all) The full list of settings, in one place
