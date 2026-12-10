@@ -3,7 +3,7 @@
 import * as React from "react";
 
 import type { Template } from "@/lib/api/whatsapp";
-import { isAdded, STARTERS, starterName, type Starter } from "@/lib/templates/starters";
+import { isAdded, STARTER_LANGUAGES, STARTERS, starterName, type Starter } from "@/lib/templates/starters";
 
 import { FailureNote } from "../cc/FailureNote";
 import { type Failed } from "../cc/kit";
@@ -15,7 +15,7 @@ import type { TemplateActions } from "./wa-types";
 const btn = "inline-flex min-h-11 items-center justify-center rounded-lg border border-line bg-surface px-3.5 text-sm font-semibold text-ink hover:bg-surface-2 disabled:opacity-60";
 
 /**
- * "Ready-made messages" on the Templates page: four common messages (festival offer, new stock, visit reminder, payment reminder), each in Telugu and English. "Add" saves them as drafts, one for each language, with the
+ * "Ready-made messages" on the Templates page: four common messages (festival offer, new stock, visit reminder, payment reminder), each in Telugu, English, Hindi and Kannada. "Add" saves them as drafts, one for each language, with the
  * same action as "New template"; nothing goes to WhatsApp until the owner sends them for approval. A message already added is not offered again. Drawn only where the person may create templates.
  */
 export function StarterTemplates({ words, taken, create, onSaved }: { words: Words; taken: readonly { name: string; language: string }[]; create: NonNullable<TemplateActions["create"]>; onSaved: (saved: Template) => void }) {
@@ -27,7 +27,7 @@ export function StarterTemplates({ words, taken, create, onSaved }: { words: Wor
   const add = async (s: Starter) => {
     setBusy(s.id);
     setFailure(null);
-    for (const language of ["te", "en"] as const) {
+    for (const language of STARTER_LANGUAGES) {
       // the id is made here, once for each message: pressing twice never makes two (the same id is the same template)
       const r = await create({ id: crypto.randomUUID(), name: starterName(s.id), language, category: s.category, body: s[language] }).catch((): Failed => ({ ok: false, kind: "unavailable", error: t("today.err.generic") }));
       if (!r.ok) {
@@ -50,8 +50,9 @@ export function StarterTemplates({ words, taken, create, onSaved }: { words: Wor
           <li key={s.id} data-starter={s.id} className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2 py-3">
             <div className="min-w-0 flex-1">
               <p className="m-0 text-[16px] font-semibold text-ink">{t(`wa.tpl.st.${s.id}`)}</p>
-              <p className="m-0 mt-1 text-[14px] text-muted" lang="en">{s.en}</p>
-              <p className="m-0 mt-1 text-[14px] text-muted" lang="te">{s.te}</p>
+              {STARTER_LANGUAGES.map((l) => (
+                <p key={l} className="m-0 mt-1 text-[14px] text-muted" lang={l}>{s[l]}</p>
+              ))}
             </div>
             <button type="button" className={btn} disabled={busy !== null} onClick={() => void add(s)} aria-label={`${t("wa.tpl.st.add")}: ${t(`wa.tpl.st.${s.id}`)}`}>
               {busy === s.id ? t("dta.btn.working") : t("wa.tpl.st.add")}
