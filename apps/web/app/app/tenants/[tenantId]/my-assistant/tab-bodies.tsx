@@ -1,3 +1,4 @@
+import { sampleKeyOf } from "@/lib/assistant/sample-call";
 import { AboutBusiness } from "@/components/v2/app/assistant/LazyAboutBusiness";
 import { AutoReply } from "@/components/v2/app/assistant/LazyAutoReply";
 import { AwayReply } from "@/components/v2/app/assistant/LazyAwayReply";
@@ -77,7 +78,7 @@ const TONE_WORDS = ["friendly", "respectful", "quick"] as const;
 /** The real two-sided sample calls of this business type (customer line, assistant line, ...), per language and tone, from the words file; a type with none gets the default ones. */
 function toneConversations(pack: string | null): Record<string, Record<(typeof TONE_WORDS)[number], string[]>> {
   // the samples are words (vc.cv.<business type>.<tone>); a type that has none gets vc.cv.default.<tone>
-  const p = pack && `vc.cv.${pack}.friendly` in (appDict("en") as Record<string, string>) ? pack : "default";
+  const p = sampleKeyOf(pack, (x) => `vc.cv.${x}.friendly` in (appDict("en") as Record<string, string>));
   return Object.fromEntries(EXAMPLE_LANGS.map((l) => [l, Object.fromEntries(TONE_WORDS.map((x) => [x, String((appDict(l) as Record<string, string>)[`vc.cv.${p}.${x}`] ?? "").split("\n").filter(Boolean)]))])) as Record<string, Record<(typeof TONE_WORDS)[number], string[]>>;
 }
 function toneExamples(): Record<string, Record<(typeof TONE_WORDS)[number], string>> {
