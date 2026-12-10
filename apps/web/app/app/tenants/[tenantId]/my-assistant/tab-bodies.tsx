@@ -116,7 +116,7 @@ export function voiceTab({ lang, t, tenantId, base, owner, data, business, owner
       <VoiceCard
         words={cardWords}
         uiLang={lang}
-        picker={pickerOn ? { optionPresets: pickerOn.optionPresets, voices: pickerOn.voices, choices: pickerOn.choices, active: pickerOn.active, gender: pickerOn.gender, fake: pickerOn.fake } : null}
+        picker={pickerOn ? { voiceStyles: pickerOn.voiceStyles, optionPresets: pickerOn.optionPresets, voices: pickerOn.voices, choices: pickerOn.choices, active: pickerOn.active, gender: pickerOn.gender, fake: pickerOn.fake } : null}
         languages={inOneOrder(data.languages)}
         first={first}
         langNames={CALL_LANG_NAMES}
