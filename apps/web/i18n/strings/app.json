@@ -109361,6 +109361,94 @@
    "kn": "reviewed"
   }
  },
+ "today.kind.twostep": {
+  "en": "Account safety",
+  "te": "అకౌంట్ సేఫ్టీ",
+  "hi": "अकाउंट की सुरक्षा",
+  "kn": "ಅಕೌಂಟ್ ಸುರಕ್ಷತೆ",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "today.kind.twostep.row": {
+  "en": "Account safety",
+  "te": "అకౌంట్ సేఫ్టీ",
+  "hi": "अकाउंट की सुरक्षा",
+  "kn": "ಅಕೌಂಟ್ ಸುರಕ್ಷತೆ",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "today.step.twostep": {
+  "en": "Turn on",
+  "te": "ఆన్ చేయండి",
+  "hi": "चालू करें",
+  "kn": "ಆನ್ ಮಾಡಿ",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "today.step.twostep.row": {
+  "en": "Turn on",
+  "te": "ఆన్ చేయండి",
+  "hi": "चालू करें",
+  "kn": "ಆನ್ ಮಾಡಿ",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "today.act.twostep.later": {
+  "en": "Not now",
+  "te": "ఇప్పుడు వద్దు",
+  "hi": "अभी नहीं",
+  "kn": "ಈಗ ಬೇಡ",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "today.cust.account": {
+  "en": "Your account",
+  "te": "మీ అకౌంట్",
+  "hi": "आपका अकाउंट",
+  "kn": "ನಿಮ್ಮ ಅಕೌಂಟ್",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "today.ns.two_step": {
+  "en": "Protect your account: turn on two-step sign-in. Right now only your password protects it.",
+  "te": "మీ అకౌంట్‌ని కాపాడుకోండి: టూ-స్టెప్ సైన్-ఇన్ ఆన్ చేయండి. ఇప్పుడు మీ పాస్‌వర్డ్ ఒక్కటే దాన్ని కాపాడుతోంది.",
+  "hi": "अपने अकाउंट को सुरक्षित रखिए: टू-स्टेप साइन-इन चालू करें। अभी सिर्फ़ आपका पासवर्ड इसे बचाता है।",
+  "kn": "ನಿಮ್ಮ ಅಕೌಂಟ್ ಅನ್ನು ಕಾಪಾಡಿ: ಟು-ಸ್ಟೆಪ್ ಸೈನ್-ಇನ್ ಆನ್ ಮಾಡಿ. ಈಗ ನಿಮ್ಮ ಪಾಸ್‌ವರ್ಡ್ ಮಾತ್ರ ಅದನ್ನು ಕಾಪಾಡುತ್ತಿದೆ.",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "today.toast.twostep": {
+  "en": "Okay, we will remind you again in a month.",
+  "te": "సరే, ఒక నెల తర్వాత మళ్లీ గుర్తు చేస్తాం.",
+  "hi": "ठीक है, एक महीने बाद फिर याद दिलाएँगे।",
+  "kn": "ಸರಿ, ಒಂದು ತಿಂಗಳ ನಂತರ ಮತ್ತೆ ನೆನಪಿಸುತ್ತೇವೆ.",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
  "consent.ask.button": {
   "en": "Ask for consent",
   "te": "అనుమతి అడగండి",
