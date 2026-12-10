@@ -12,7 +12,7 @@ import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 /** The ten slots, in order: the kind of business of each (the page's words for it are in lib/site/landing-samples-data.json). */
-export const KINDS = ["saree", "clinic", "dental", "coaching", "restaurant", "salon", "realestate", "car", "jewellery", "solar"];
+export const KINDS = ["saree", "clinic", "dental", "coaching", "restaurant", "salon", "realestate", "car", "course", "insurance"];
 const LANGS = ["te", "hi", "en", "kn"];
 
 /** One review-manifest entry -> the site's entry, or the reason it is left out. Pure. */
