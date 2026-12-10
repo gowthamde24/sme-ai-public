@@ -26,7 +26,7 @@ Add WhatsApp messages
 [button type=button: +300 messagestest price ₹212.40 with GST]
 -
 [button type=button: +1,000 messagestest price ₹649 with GST]
-Unused added credits carry over for 90 days. Your plan's own allowance starts again each month. Your plan's allowance is used first, then the oldest added credits.
+Unused added credits stay until you use them. Your plan's own allowance starts again each month. Your plan's allowance is used first, then the oldest added credits.
 {label="Add credits automatically"}
 ### Add credits automatically
 Off until you turn it on. When minutes or messages are used up, it buys the pack you choose, and never goes past your monthly limit.

@@ -27,7 +27,7 @@ export function TopupHistory({ words, history, invoices }: { words: Words; histo
                 <p className="text-sm text-muted">
                   {dayLabelLong(dayOfIso(p.purchasedAt))} · {formatRupeesShort(p.totalPaise)} · {t(`tu.hist.src.${p.source}`)}
                 </p>
-                <p className="text-sm text-muted">{t("tu.hist.left", { n: count(p.unitsLeft), date: dayLabelLong(dayOfIso(p.expiresAt)) })}</p>
+                <p className="text-sm text-muted">{p.expiresAt ? t("tu.hist.left", { n: count(p.unitsLeft), date: dayLabelLong(dayOfIso(p.expiresAt)) }) : t("tu.hist.left.noexp", { n: count(p.unitsLeft) })}</p>
               </li>
             ))}
           </ul>

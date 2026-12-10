@@ -73,6 +73,14 @@ describe("packs, balance, settings, purchases", () => {
     expect(() => parsePurchase({ ...PURCHASE, source: "stolen" })).toThrow(ApiContractError);
     expect(() => parsePurchase({ ...PURCHASE, id: "x" })).toThrow(ApiContractError);
   });
+  it("a purchase or a lot with no expiry (credits that never expire) is read, not refused", () => {
+    expect(parsePurchase({ ...PURCHASE, expires_at: null })).toMatchObject({ id: PID, expiresAt: null });
+    const { expires_at: _gone, ...open } = PURCHASE;
+    expect(parsePurchase(open)).toMatchObject({ expiresAt: null });
+    const lots = { ...TOPUPS.balance, call_minutes: { units: 200, lots: [{ purchase_id: PID, units_left: 200, purchased_at: "2026-10-13T05:00:00Z", expires_at: null }] } };
+    expect(parseTopups({ ...TOPUPS, balance: lots }, parseUsageView(USAGE)).balance.call_minutes.lots[0].expiresAt).toBeNull();
+    expect(() => parsePurchase({ ...PURCHASE, expires_at: "not a date" })).toThrow(ApiContractError);
+  });
   it("the whole TopupsOut joins the usage it is read with", () => {
     const view = parseTopups(TOPUPS, parseUsageView(USAGE));
     expect(view.mode).toBe("on");
