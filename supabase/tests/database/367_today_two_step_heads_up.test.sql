@@ -8,6 +8,8 @@ begin perform tests.as_aal('aal1'); return tests.scalar_as(tests.uid(p_user), p_
 exception when others then return 'ERR:' || sqlstate;
 end $$;
 
+-- the helper enrols a verified factor for a person who signs in at aal1 unless this is on: these cases are about people WITHOUT one
+select set_config('tests.no_factor', 'on', true);
 delete from auth.mfa_factors where user_id in (tests.uid('a_owner'), tests.uid('a_admin'), tests.uid('b_owner'));
 
 -- the switch is OFF by default: with it off nobody sees the item
