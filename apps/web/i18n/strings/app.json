@@ -3736,10 +3736,10 @@
   }
  },
  "today.title.info": {
-  "en": "Shop information for {customer}",
-  "te": "{customer} కి షాప్ వివరాలు",
-  "hi": "{customer} के लिए दुकान की जानकारी",
-  "kn": "{customer} ಗೆ ಅಂಗಡಿಯ ಮಾಹಿತಿ",
+  "en": "Details for {customer}",
+  "te": "{customer} కి వివరాలు",
+  "hi": "{customer} के लिए जानकारी",
+  "kn": "{customer} ಗೆ ಮಾಹಿತಿ",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
@@ -3835,10 +3835,10 @@
   }
  },
  "today.sum.info": {
-  "en": "Shop information",
-  "te": "షాప్ వివరాలు",
-  "hi": "दुकान की जानकारी",
-  "kn": "ಅಂಗಡಿ ಮಾಹಿತಿ",
+  "en": "Business details",
+  "te": "బిజినెస్ వివరాలు",
+  "hi": "बिज़नेस की जानकारी",
+  "kn": "ಬಿಸಿನೆಸ್ ಮಾಹಿತಿ",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
@@ -4068,14 +4068,14 @@
   }
  },
  "today.act.visit": {
-  "en": "Offer a store visit",
-  "te": "షాప్ విజిట్ ఆఫర్ చేయండి",
-  "hi": "दुकान की विज़िट ऑफ़र करें",
-  "kn": "ಅಂಗಡಿ ಭೇಟಿ ಆಫರ್ ಮಾಡಿ",
+  "en": "Offer a visit",
+  "te": "విజిట్ ఆఫర్ చేయండి",
+  "hi": "विज़िट ऑफ़र करें",
+  "kn": "ಭೇಟಿ ಆಫರ್ ಮಾಡಿ",
   "status": {
-   "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed"
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
   }
  },
  "today.act.working": {
@@ -4436,14 +4436,14 @@
   "humanOnly": true
  },
  "today.visits.title": {
-  "en": "At the store today",
-  "te": "ఈరోజు షాప్‌లో",
-  "hi": "आज दुकान में",
-  "kn": "ಇಂದು ಅಂಗಡಿಯಲ್ಲಿ",
+  "en": "Coming today",
+  "te": "ఈరోజు వచ్చేవారు",
+  "hi": "आज आने वाले",
+  "kn": "ಇಂದು ಬರುವವರು",
   "status": {
-   "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed"
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
   }
  },
  "today.visits.one": {
@@ -4546,10 +4546,10 @@
   }
  },
  "today.done.info.one": {
-  "en": "Sent shop information to 1 customer",
-  "te": "1 కస్టమర్‌కి షాప్ వివరాలు పంపాం",
-  "hi": "1 ग्राहक को दुकान की जानकारी भेजी",
-  "kn": "1 ಗ್ರಾಹಕರಿಗೆ ಅಂಗಡಿಯ ಮಾಹಿತಿ ಕಳುಹಿಸಿದೆ",
+  "en": "Sent our details to 1 customer",
+  "te": "1 కస్టమర్‌కి మా వివరాలు పంపాం",
+  "hi": "1 ग्राहक को हमारी जानकारी भेजी",
+  "kn": "1 ಗ್ರಾಹಕರಿಗೆ ನಮ್ಮ ಮಾಹಿತಿ ಕಳುಹಿಸಿದೆ",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
@@ -4557,10 +4557,10 @@
   }
  },
  "today.done.info.other": {
-  "en": "Sent shop information to {n} customers",
-  "te": "{n} కస్టమర్లకు షాప్ వివరాలు పంపాం",
-  "hi": "{n} ग्राहकों को दुकान की जानकारी भेजी",
-  "kn": "{n} ಗ್ರಾಹಕರಿಗೆ ಅಂಗಡಿಯ ಮಾಹಿತಿ ಕಳುಹಿಸಿದೆ",
+  "en": "Sent our details to {n} customers",
+  "te": "{n} కస్టమర్లకు మా వివరాలు పంపాం",
+  "hi": "{n} ग्राहकों को हमारी जानकारी भेजी",
+  "kn": "{n} ಗ್ರಾಹಕರಿಗೆ ನಮ್ಮ ಮಾಹಿತಿ ಕಳುಹಿಸಿದೆ",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
@@ -4799,14 +4799,14 @@
   }
  },
  "nav.item.visits": {
-  "en": "Store visits",
-  "te": "షాప్ విజిట్లు",
-  "hi": "दुकान की विज़िट",
-  "kn": "ಅಂಗಡಿ ಭೇಟಿಗಳು",
+  "en": "Visits",
+  "te": "విజిట్లు",
+  "hi": "विज़िट",
+  "kn": "ಭೇಟಿಗಳು",
   "status": {
-   "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed"
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
   }
  },
  "nav.tab.visits": {
@@ -4821,14 +4821,14 @@
   }
  },
  "ask.kind.visit": {
-  "en": "Store visit",
-  "te": "షాప్ విజిట్",
-  "hi": "दुकान की विज़िट",
-  "kn": "ಅಂಗಡಿ ಭೇಟಿ",
+  "en": "Visit",
+  "te": "విజిట్",
+  "hi": "विज़िट",
+  "kn": "ಭೇಟಿ",
   "status": {
-   "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed"
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
   }
  },
  "today.toast.visit.sent": {
@@ -4900,10 +4900,10 @@
   }
  },
  "today.visits.closed": {
-  "en": "The shop is closed today.",
-  "te": "ఈ రోజు షాప్ మూసి ఉంది.",
-  "hi": "आज दुकान बंद है।",
-  "kn": "ಇಂದು ಅಂಗಡಿ ಮುಚ್ಚಿದೆ.",
+  "en": "Closed today.",
+  "te": "ఈ రోజు మూసి ఉంది.",
+  "hi": "आज बंद है।",
+  "kn": "ಇಂದು ಮುಚ್ಚಿದೆ.",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
@@ -5034,14 +5034,14 @@
   }
  },
  "visits.sub": {
-  "en": "Who is coming to the shop, and when.",
-  "te": "షాప్‌కి ఎవరు ఎప్పుడు వస్తున్నారో ఇక్కడ చూడండి.",
-  "hi": "दुकान पर कौन कब आ रहा है, यहाँ देखें।",
-  "kn": "ಅಂಗಡಿಗೆ ಯಾರು ಯಾವಾಗ ಬರುತ್ತಿದ್ದಾರೆ ಎಂದು ಇಲ್ಲಿ ನೋಡಿ.",
+  "en": "Who is coming, and when.",
+  "te": "ఎవరు ఎప్పుడు వస్తున్నారో ఇక్కడ చూడండి.",
+  "hi": "कौन कब आ रहा है, यहाँ देखें।",
+  "kn": "ಯಾರು ಯಾವಾಗ ಬರುತ್ತಿದ್ದಾರೆ ಎಂದು ಇಲ್ಲಿ ನೋಡಿ.",
   "status": {
-   "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed"
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
   }
  },
  "visits.tab.day": {
@@ -5056,14 +5056,14 @@
   }
  },
  "visits.tab.hours": {
-  "en": "Store hours",
-  "te": "షాప్ టైమింగ్స్",
-  "hi": "दुकान का समय",
-  "kn": "ಅಂಗಡಿ ಸಮಯ",
+  "en": "Opening hours",
+  "te": "తెరిచే టైమ్",
+  "hi": "खुलने का समय",
+  "kn": "ತೆರೆಯುವ ಸಮಯ",
   "status": {
-   "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed"
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
   }
  },
  "visits.day.nav": {
@@ -5298,14 +5298,14 @@
   }
  },
  "visits.closed.date": {
-  "en": "The shop is closed on this date.",
-  "te": "ఈ తేదీన షాప్ మూసి ఉంటుంది.",
-  "hi": "इस तारीख़ को दुकान बंद है।",
-  "kn": "ಈ ದಿನಾಂಕದಂದು ಅಂಗಡಿ ಮುಚ್ಚಿರುತ್ತದೆ.",
+  "en": "Closed on this date.",
+  "te": "ఈ తేదీన మూసి ఉంటుంది.",
+  "hi": "इस तारीख़ को बंद है।",
+  "kn": "ಈ ದಿನಾಂಕದಂದು ಮುಚ್ಚಿರುತ್ತದೆ.",
   "status": {
-   "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed"
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
   }
  },
  "visits.closed.past": {
@@ -5320,14 +5320,14 @@
   }
  },
  "visits.closed.weekday": {
-  "en": "The shop is closed on this day of the week.",
-  "te": "వారంలో ఈ రోజు షాప్ మూసి ఉంటుంది.",
-  "hi": "हफ़्ते के इस दिन दुकान बंद रहती है।",
-  "kn": "ವಾರದ ಈ ದಿನ ಅಂಗಡಿ ಮುಚ್ಚಿರುತ್ತದೆ.",
+  "en": "Closed on this day of the week.",
+  "te": "వారంలో ఈ రోజు మూసి ఉంటుంది.",
+  "hi": "हफ़्ते के इस दिन बंद रहता है।",
+  "kn": "ವಾರದ ಈ ದಿನ ಮುಚ್ಚಿರುತ್ತದೆ.",
   "status": {
-   "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed"
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
   }
  },
  "visits.closed.other": {
@@ -5743,14 +5743,14 @@
   }
  },
  "visits.err.shop_closed": {
-  "en": "The shop is closed that day. Choose another day.",
-  "te": "ఆ రోజు షాప్ మూసి ఉంది. వేరే రోజు ఎంచుకోండి.",
-  "hi": "उस दिन दुकान बंद है। दूसरा दिन चुनें।",
-  "kn": "ಆ ದಿನ ಅಂಗಡಿ ಮುಚ್ಚಿದೆ. ಬೇರೆ ದಿನ ಆಯ್ಕೆಮಾಡಿ.",
+  "en": "Closed that day. Choose another day.",
+  "te": "ఆ రోజు మూసి ఉంది. వేరే రోజు ఎంచుకోండి.",
+  "hi": "उस दिन बंद है। दूसरा दिन चुनें।",
+  "kn": "ಆ ದಿನ ಮುಚ್ಚಿದೆ. ಬೇರೆ ದಿನ ಆಯ್ಕೆಮಾಡಿ.",
   "status": {
-   "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed"
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
   }
  },
  "visits.err.slot_invalid": {
@@ -6041,14 +6041,14 @@
   }
  },
  "visits.book.search.hint": {
-  "en": "Searches the newest customers by name. For an older lead, use “Book a store visit” on the lead's page.",
-  "te": "కొత్త కస్టమర్లను పేరుతో వెతుకుతుంది. పాత లీడ్ కోసం లీడ్ పేజీలో “షాప్ విజిట్ బుక్ చేయండి” వాడండి.",
-  "hi": "नए ग्राहकों को नाम से खोजता है। पुराने लीड के लिए लीड के पेज पर “दुकान की विज़िट बुक करें” इस्तेमाल करें।",
-  "kn": "ಹೊಸ ಗ್ರಾಹಕರನ್ನು ಹೆಸರಿನಿಂದ ಹುಡುಕುತ್ತದೆ. ಹಳೆಯ ಲೀಡ್‌ಗೆ ಲೀಡ್ ಪುಟದಲ್ಲಿ “ಅಂಗಡಿ ಭೇಟಿ ಬುಕ್ ಮಾಡಿ” ಬಳಸಿ.",
+  "en": "Searches the newest customers by name. For an older lead, use “Book a visit” on the lead's page.",
+  "te": "కొత్త కస్టమర్లను పేరుతో వెతుకుతుంది. పాత లీడ్ కోసం లీడ్ పేజీలో “విజిట్ బుక్ చేయండి” వాడండి.",
+  "hi": "नए ग्राहकों को नाम से खोजता है। पुराने लीड के लिए लीड के पेज पर “विज़िट बुक करें” इस्तेमाल करें।",
+  "kn": "ಹೊಸ ಗ್ರಾಹಕರನ್ನು ಹೆಸರಿನಿಂದ ಹುಡುಕುತ್ತದೆ. ಹಳೆಯ ಲೀಡ್‌ಗೆ ಲೀಡ್ ಪುಟದಲ್ಲಿ “ಭೇಟಿ ಬುಕ್ ಮಾಡಿ” ಬಳಸಿ.",
   "status": {
-   "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed"
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
   }
  },
  "visits.book.none": {
@@ -6096,14 +6096,14 @@
   }
  },
  "visits.book.purpose.placeholder": {
-  "en": "For example: bridal sarees",
-  "te": "ఉదా: పెళ్లి చీరలు",
-  "hi": "जैसे: दुल्हन की साड़ियाँ",
-  "kn": "ಉದಾ: ಮದುವೆ ಸೀರೆಗಳು",
+  "en": "For example: first consultation",
+  "te": "ఉదా: మొదటి కన్సల్టేషన్",
+  "hi": "जैसे: पहली कंसल्टेशन",
+  "kn": "ಉದಾ: ಮೊದಲ ಕನ್ಸಲ್ಟೇಶನ್",
   "status": {
-   "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed"
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
   }
  },
  "visits.book.note.label": {
@@ -6187,14 +6187,14 @@
   }
  },
  "visits.hours.title": {
-  "en": "Shop opening hours",
-  "te": "షాప్ తెరిచే టైమ్",
-  "hi": "दुकान खुलने का समय",
-  "kn": "ಅಂಗಡಿ ತೆರೆಯುವ ಸಮಯ",
+  "en": "Opening hours",
+  "te": "తెరిచే టైమ్",
+  "hi": "खुलने का समय",
+  "kn": "ತೆರೆಯುವ ಸಮಯ",
   "status": {
-   "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed"
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
   }
  },
  "visits.hours.default": {
@@ -6352,25 +6352,25 @@
   }
  },
  "visits.slots.parallel.hint": {
-  "en": "How many visits the shop can have at once.",
-  "te": "షాప్‌లో ఒకేసారి ఎన్ని విజిట్లు ఉండగలవు.",
-  "hi": "दुकान में एक साथ कितनी विज़िट हो सकती हैं।",
-  "kn": "ಅಂಗಡಿಯಲ್ಲಿ ಒಂದೇ ಬಾರಿಗೆ ಎಷ್ಟು ಭೇಟಿಗಳು ಇರಬಹುದು.",
+  "en": "How many visits you can have at once.",
+  "te": "ఒకేసారి ఎన్ని విజిట్లు ఉండగలవు.",
+  "hi": "एक साथ कितनी विज़िट हो सकती हैं।",
+  "kn": "ಒಂದೇ ಬಾರಿಗೆ ಎಷ್ಟು ಭೇಟಿಗಳು ಇರಬಹುದು.",
   "status": {
-   "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed"
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
   }
  },
  "visits.closed.title": {
-  "en": "Days the shop is closed",
-  "te": "షాప్ మూసి ఉండే రోజులు",
-  "hi": "दुकान बंद रहने के दिन",
-  "kn": "ಅಂಗಡಿ ಮುಚ್ಚಿರುವ ದಿನಗಳು",
+  "en": "Days you are closed",
+  "te": "మూసి ఉండే రోజులు",
+  "hi": "बंद रहने के दिन",
+  "kn": "ಮುಚ್ಚಿರುವ ದಿನಗಳು",
   "status": {
-   "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed"
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
   }
  },
  "visits.closed.none": {
@@ -6429,10 +6429,10 @@
   }
  },
  "contact.intro": {
-  "en": "Messages go through the outbox: the shop's send rules decide if a message goes now or waits for the owner. You never see the customer's number here.",
-  "te": "మెసేజ్‌లు అవుట్‌బాక్స్ ద్వారా వెళ్తాయి: మెసేజ్ ఇప్పుడే వెళ్ళాలా, ఓనర్ కోసం ఆగాలా అనేది షాప్ సెండ్ రూల్స్ తేలుస్తాయి. కస్టమర్ నంబర్ మీకు ఇక్కడ ఎప్పుడూ కనిపించదు.",
-  "hi": "मैसेज आउटबॉक्स से जाते हैं: दुकान के भेजने के नियम तय करते हैं कि मैसेज अभी जाएगा या ओनर का इंतज़ार करेगा। यहाँ आपको ग्राहक का नंबर कभी नहीं दिखता।",
-  "kn": "ಮೆಸೇಜ್‌ಗಳು ಔಟ್‌ಬಾಕ್ಸ್ ಮೂಲಕ ಹೋಗುತ್ತವೆ: ಮೆಸೇಜ್ ಈಗ ಹೋಗಬೇಕೋ ಓನರ್‌ಗಾಗಿ ಕಾಯಬೇಕೋ ಎಂದು ಶಾಪ್‌ನ ಕಳುಹಿಸುವ ರೂಲ್ಸ್ ತೀರ್ಮಾನಿಸುತ್ತವೆ. ಕಸ್ಟಮರ್‌ನ ನಂಬರ್ ನಿಮಗೆ ಇಲ್ಲಿ ಕಾಣುವುದಿಲ್ಲ.",
+  "en": "Messages go through the outbox: your send rules decide if a message goes now or waits for the owner. You never see the customer's number here.",
+  "te": "మెసేజ్‌లు అవుట్‌బాక్స్ ద్వారా వెళ్తాయి: మెసేజ్ ఇప్పుడే వెళ్ళాలా, ఓనర్ కోసం ఆగాలా అనేది మీ సెండ్ రూల్స్ తేలుస్తాయి. కస్టమర్ నంబర్ మీకు ఇక్కడ ఎప్పుడూ కనిపించదు.",
+  "hi": "मैसेज आउटबॉक्स से जाते हैं: आपके भेजने के नियम तय करते हैं कि मैसेज अभी जाएगा या ओनर का इंतज़ार करेगा। यहाँ आपको ग्राहक का नंबर कभी नहीं दिखता।",
+  "kn": "ಮೆಸೇಜ್‌ಗಳು ಔಟ್‌ಬಾಕ್ಸ್ ಮೂಲಕ ಹೋಗುತ್ತವೆ: ಮೆಸೇಜ್ ಈಗ ಹೋಗಬೇಕೋ ಓನರ್‌ಗಾಗಿ ಕಾಯಬೇಕೋ ಎಂದು ನಿಮ್ಮ ಕಳುಹಿಸುವ ರೂಲ್ಸ್ ತೀರ್ಮಾನಿಸುತ್ತವೆ. ಕಸ್ಟಮರ್‌ನ ನಂಬರ್ ನಿಮಗೆ ಇಲ್ಲಿ ಕಾಣುವುದಿಲ್ಲ.",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
@@ -6474,14 +6474,14 @@
   }
  },
  "contact.visit": {
-  "en": "Book a store visit",
-  "te": "షాప్ విజిట్ బుక్ చేయండి",
-  "hi": "दुकान की विज़िट बुक करें",
-  "kn": "ಅಂಗಡಿ ಭೇಟಿ ಬುಕ್ ಮಾಡಿ",
+  "en": "Book a visit",
+  "te": "విజిట్ బుక్ చేయండి",
+  "hi": "विज़िट बुक करें",
+  "kn": "ಭೇಟಿ ಬುಕ್ ಮಾಡಿ",
   "status": {
-   "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed"
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
   }
  },
  "contact.keep": {
@@ -6553,10 +6553,10 @@
   }
  },
  "contact.kind.info": {
-  "en": "Shop information",
-  "te": "షాప్ వివరాలు",
-  "hi": "दुकान की जानकारी",
-  "kn": "ಅಂಗಡಿಯ ಮಾಹಿತಿ",
+  "en": "Business information",
+  "te": "బిజినెస్ వివరాలు",
+  "hi": "बिज़नेस की जानकारी",
+  "kn": "ಬಿಸಿನೆಸ್ ಮಾಹಿತಿ",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
@@ -6575,10 +6575,10 @@
   }
  },
  "contact.kind.visit": {
-  "en": "A visit to the shop",
-  "te": "షాప్ విజిట్ గురించి",
-  "hi": "दुकान की विज़िट के बारे में",
-  "kn": "ಅಂಗಡಿ ಭೇಟಿಯ ಬಗ್ಗೆ",
+  "en": "A visit",
+  "te": "విజిట్ గురించి",
+  "hi": "विज़िट के बारे में",
+  "kn": "ವಿಸಿಟ್‌ನ ಬಗ್ಗೆ",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
@@ -6908,14 +6908,14 @@
   "humanOnly": true
  },
  "outbox.sub": {
-  "en": "Every WhatsApp message the shop makes, and what happened to it.",
-  "te": "షాప్ చేసే ప్రతి WhatsApp మెసేజ్, దానికి ఏమైందో ఇక్కడ చూడండి.",
-  "hi": "दुकान का हर WhatsApp मैसेज और उसके साथ क्या हुआ, यहाँ देखें।",
-  "kn": "ಅಂಗಡಿ ಮಾಡುವ ಪ್ರತಿ WhatsApp ಮೆಸೇಜ್ ಮತ್ತು ಅದಕ್ಕೆ ಏನಾಯಿತು ಎಂದು ಇಲ್ಲಿ ನೋಡಿ.",
+  "en": "Every WhatsApp message sent for you, and what happened to it.",
+  "te": "మీ తరఫున వెళ్ళే ప్రతి WhatsApp మెసేజ్, దానికి ఏమైందో ఇక్కడ చూడండి.",
+  "hi": "आपकी तरफ़ से जाने वाला हर WhatsApp मैसेज और उसके साथ क्या हुआ, यहाँ देखें।",
+  "kn": "ನಿಮ್ಮ ಪರವಾಗಿ ಹೋಗುವ ಪ್ರತಿ WhatsApp ಮೆಸೇಜ್ ಮತ್ತು ಅದಕ್ಕೆ ಏನಾಯಿತು ಎಂದು ಇಲ್ಲಿ ನೋಡಿ.",
   "status": {
-   "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed"
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
   }
  },
  "outbox.viewer": {
@@ -7121,10 +7121,10 @@
   "humanOnly": true
  },
  "outbox.hist.made.system": {
-  "en": "Made by the shop's own template",
-  "te": "షాప్ సొంత టెంప్లేట్‌తో తయారైంది",
-  "hi": "दुकान के अपने टेम्पलेट से बना",
-  "kn": "ಅಂಗಡಿಯ ಸ್ವಂತ ಟೆಂಪ್ಲೇಟ್‌ನಿಂದ ತಯಾರಾಗಿದ್ದು",
+  "en": "Made from your own template",
+  "te": "మీ సొంత టెంప్లేట్‌తో తయారైంది",
+  "hi": "आपके अपने टेम्पलेट से बना",
+  "kn": "ನಿಮ್ಮ ಸ್ವಂತ ಟೆಂಪ್ಲೇಟ್‌ನಿಂದ ತಯಾರಾಗಿದ್ದು",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
@@ -7229,10 +7229,10 @@
   "humanOnly": true
  },
  "outbox.disclosure": {
-  "en": "The first message to a customer says it comes from the shop's AI assistant.",
-  "te": "కస్టమర్‌కి వెళ్ళే మొదటి మెసేజ్, అది షాప్ AI అసిస్టెంట్ నుంచి వచ్చిందని చెబుతుంది.",
-  "hi": "ग्राहक को जाने वाले पहले मैसेज में लिखा होता है कि वह दुकान के AI असिस्टेंट की तरफ़ से है।",
-  "kn": "ಗ್ರಾಹಕರಿಗೆ ಹೋಗುವ ಮೊದಲ ಮೆಸೇಜ್‌ನಲ್ಲಿ, ಅದು ಅಂಗಡಿಯ AI ಅಸಿಸ್ಟೆಂಟ್‌ನಿಂದ ಬಂದಿದೆ ಎಂದು ಇರುತ್ತದೆ.",
+  "en": "The first message to a customer says it comes from your business's AI assistant.",
+  "te": "కస్టమర్‌కి వెళ్ళే మొదటి మెసేజ్, అది మీ బిజినెస్ AI అసిస్టెంట్ నుంచి వచ్చిందని చెబుతుంది.",
+  "hi": "ग्राहक को जाने वाले पहले मैसेज में लिखा होता है कि वह आपके कारोबार के AI असिस्टेंट की तरफ़ से है।",
+  "kn": "ಗ್ರಾಹಕರಿಗೆ ಹೋಗುವ ಮೊದಲ ಮೆಸೇಜ್‌ನಲ್ಲಿ, ಅದು ನಿಮ್ಮ ವ್ಯಾಪಾರದ AI ಅಸಿಸ್ಟೆಂಟ್‌ನಿಂದ ಬಂದಿದೆ ಎಂದು ಇರುತ್ತದೆ.",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
@@ -7824,10 +7824,10 @@
   "humanOnly": true
  },
  "agentset.sending.on": {
-  "en": "On: routine replies go out by themselves, inside the shop's rules and outside quiet hours.",
-  "te": "ఆన్: రొటీన్ జవాబులు షాప్ రూల్స్ ప్రకారం, నిశ్శబ్ద సమయంలో కాకుండా, ఆటోమేటిక్‌గా వెళ్తాయి.",
-  "hi": "चालू: आम जवाब शॉप के नियमों के अंदर और क्वाइट आवर्स के बाहर अपने आप चले जाते हैं।",
-  "kn": "ಆನ್: ರೂಟೀನ್ ಉತ್ತರಗಳು ಅಂಗಡಿಯ ನಿಯಮಗಳ ಒಳಗೆ, ಕ್ವೈಟ್ ಅವರ್ಸ್ ಹೊರಗೆ ತಾನಾಗಿ ಹೋಗುತ್ತವೆ.",
+  "en": "On: routine replies go out by themselves, inside your rules and outside quiet hours.",
+  "te": "ఆన్: రొటీన్ జవాబులు మీ రూల్స్ ప్రకారం, నిశ్శబ్ద సమయంలో కాకుండా, ఆటోమేటిక్‌గా వెళ్తాయి.",
+  "hi": "चालू: आम जवाब आपके नियमों के अंदर और क्वाइट आवर्स के बाहर अपने आप चले जाते हैं।",
+  "kn": "ಆನ್: ರೂಟೀನ್ ಉತ್ತರಗಳು ನಿಮ್ಮ ನಿಯಮಗಳ ಒಳಗೆ, ಕ್ವೈಟ್ ಅವರ್ಸ್ ಹೊರಗೆ ತಾನಾಗಿ ಹೋಗುತ್ತವೆ.",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
@@ -7859,14 +7859,14 @@
   }
  },
  "agentset.limit.hint": {
-  "en": "Between 1 and 20. Most shops keep it at 3.",
-  "te": "1 నుండి 20 మధ్య. చాలా షాపులు 3 ఉంచుతాయి.",
-  "hi": "1 से 20 के बीच। ज़्यादातर दुकानें 3 रखती हैं।",
-  "kn": "1 ರಿಂದ 20 ರ ನಡುವೆ. ಹೆಚ್ಚಿನ ಅಂಗಡಿಗಳು 3 ಇಡುತ್ತವೆ.",
+  "en": "Between 1 and 20. Most businesses keep it at 3.",
+  "te": "1 నుండి 20 మధ్య. చాలా బిజినెస్‌లు 3 ఉంచుతాయి.",
+  "hi": "1 से 20 के बीच। ज़्यादातर कारोबार 3 रखते हैं।",
+  "kn": "1 ರಿಂದ 20 ರ ನಡುವೆ. ಹೆಚ್ಚಿನ ವ್ಯಾಪಾರಗಳು 3 ಇಡುತ್ತವೆ.",
   "status": {
-   "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed"
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
   }
  },
  "agentset.save": {
@@ -10955,10 +10955,10 @@
   "humanOnly": true
  },
  "outbox.ev.made.system": {
-  "en": "Made from the shop's own template",
-  "te": "షాప్ సొంత టెంప్లేట్ నుంచి తయారైంది",
-  "hi": "दुकान के अपने टेम्पलेट से बना",
-  "kn": "ಅಂಗಡಿಯ ಸ್ವಂತ ಟೆಂಪ್ಲೇಟ್‌ನಿಂದ ತಯಾರಾಗಿದ್ದು",
+  "en": "Made from your own template",
+  "te": "మీ సొంత టెంప్లేట్ నుంచి తయారైంది",
+  "hi": "आपके अपने टेम्पलेट से बना",
+  "kn": "ನಿಮ್ಮ ಸ್ವಂತ ಟೆಂಪ್ಲೇಟ್‌ನಿಂದ ತಯಾರಾಗಿದ್ದು",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
@@ -11571,25 +11571,25 @@
   }
  },
  "setup.s2.title": {
-  "en": "When is the shop open?",
-  "te": "షాప్ ఎప్పుడు తెరిచి ఉంటుంది?",
-  "hi": "दुकान कब खुली रहती है?",
-  "kn": "ಅಂಗಡಿ ಯಾವಾಗ ತೆರೆದಿರುತ್ತದೆ?",
+  "en": "When are you open?",
+  "te": "మీరు ఎప్పుడు తెరిచి ఉంటారు?",
+  "hi": "आप कब खुले रहते हैं?",
+  "kn": "ನೀವು ಯಾವಾಗ ತೆರೆದಿರುತ್ತೀರಿ?",
   "status": {
-   "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed"
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
   }
  },
  "setup.s2.text": {
-  "en": "Customers can book a visit only in open hours. These are usual saree-shop hours; change anything you like.",
-  "te": "ఓపెన్ టైమ్‌లో మాత్రమే కస్టమర్లు విజిట్ బుక్ చేయగలరు. ఇవి సాధారణ చీరల షాప్ టైమింగ్స్; ఏదైనా మార్చవచ్చు.",
-  "hi": "ग्राहक सिर्फ़ खुले समय में विज़िट बुक कर सकते हैं। ये साड़ी की दुकान के आम समय हैं; जो चाहें बदलें।",
-  "kn": "ತೆರೆದ ಸಮಯದಲ್ಲಿ ಮಾತ್ರ ಗ್ರಾಹಕರು ಭೇಟಿ ಬುಕ್ ಮಾಡಬಹುದು. ಇವು ಸೀರೆ ಅಂಗಡಿಯ ಸಾಮಾನ್ಯ ಸಮಯ; ಬೇಕಾದದ್ದನ್ನು ಬದಲಿಸಿ.",
+  "en": "Customers can book a visit only in open hours. These are usual opening hours; change anything you like.",
+  "te": "ఓపెన్ టైమ్‌లో మాత్రమే కస్టమర్లు విజిట్ బుక్ చేయగలరు. ఇవి సాధారణ టైమింగ్స్; ఏదైనా మార్చవచ్చు.",
+  "hi": "ग्राहक सिर्फ़ खुले समय में विज़िट बुक कर सकते हैं। ये आम समय हैं; जो चाहें बदलें।",
+  "kn": "ತೆರೆದ ಸಮಯದಲ್ಲಿ ಮಾತ್ರ ಗ್ರಾಹಕರು ಭೇಟಿ ಬುಕ್ ಮಾಡಬಹುದು. ಇವು ಸಾಮಾನ್ಯ ಸಮಯ; ಬೇಕಾದದ್ದನ್ನು ಬದಲಿಸಿ.",
   "status": {
-   "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed"
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
   }
  },
  "setup.s2.days": {
@@ -11791,14 +11791,14 @@
   }
  },
  "setup.s4.does": {
-  "en": "{assistant} reads your records, answers your questions and prepares drafts: replies, follow-ups, quotes and store visits.",
-  "te": "{assistant} మీ రికార్డులు చదివి, ప్రశ్నలకు జవాబు ఇస్తుంది, డ్రాఫ్ట్‌లు సిద్ధం చేస్తుంది: రిప్లైలు, ఫాలో-అప్‌లు, కొటేషన్లు, స్టోర్ విజిట్‌లు.",
-  "hi": "{assistant} आपके रिकॉर्ड पढ़ता है, सवालों के जवाब देता है और ड्राफ़्ट बनाता है: रिप्लाई, फ़ॉलो-अप, कोटेशन और स्टोर विज़िट।",
-  "kn": "{assistant} ನಿಮ್ಮ ದಾಖಲೆಗಳನ್ನು ಓದಿ, ಪ್ರಶ್ನೆಗಳಿಗೆ ಉತ್ತರಿಸಿ, ಡ್ರಾಫ್ಟ್‌ಗಳನ್ನು ಸಿದ್ಧಪಡಿಸುತ್ತದೆ: ರಿಪ್ಲೈ, ಫಾಲೋ-ಅಪ್, ಕೊಟೇಶನ್, ಸ್ಟೋರ್ ಭೇಟಿ.",
+  "en": "{assistant} reads your records, answers your questions and prepares drafts: replies, follow-ups, quotes and visits.",
+  "te": "{assistant} మీ రికార్డులు చదివి, ప్రశ్నలకు జవాబు ఇస్తుంది, డ్రాఫ్ట్‌లు సిద్ధం చేస్తుంది: రిప్లైలు, ఫాలో-అప్‌లు, కొటేషన్లు, విజిట్‌లు.",
+  "hi": "{assistant} आपके रिकॉर्ड पढ़ता है, सवालों के जवाब देता है और ड्राफ़्ट बनाता है: रिप्लाई, फ़ॉलो-अप, कोटेशन और विज़िट।",
+  "kn": "{assistant} ನಿಮ್ಮ ದಾಖಲೆಗಳನ್ನು ಓದಿ, ಪ್ರಶ್ನೆಗಳಿಗೆ ಉತ್ತರಿಸಿ, ಡ್ರಾಫ್ಟ್‌ಗಳನ್ನು ಸಿದ್ಧಪಡಿಸುತ್ತದೆ: ರಿಪ್ಲೈ, ಫಾಲೋ-ಅಪ್, ಕೊಟೇಶನ್, ಭೇಟಿ.",
   "status": {
-   "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed"
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
   }
  },
  "setup.s4.waits.title": {
@@ -11973,14 +11973,14 @@
   }
  },
  "setup.check.hours": {
-  "en": "Set the shop hours",
-  "te": "షాప్ టైమింగ్స్ పెట్టండి",
-  "hi": "दुकान का समय तय करें",
-  "kn": "ಅಂಗಡಿ ಸಮಯ ಹೊಂದಿಸಿ",
+  "en": "Set your opening hours",
+  "te": "మీ టైమింగ్స్ పెట్టండి",
+  "hi": "अपने खुलने का समय तय करें",
+  "kn": "ನಿಮ್ಮ ಸಮಯ ಹೊಂದಿಸಿ",
   "status": {
-   "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed"
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
   }
  },
  "setup.check.saree": {
@@ -19421,14 +19421,14 @@
   }
  },
  "cust.shop_or_business_name_optional": {
-  "en": "Shop or business name (optional)",
-  "te": "షాప్ లేదా బిజినెస్ పేరు (ఆప్షనల్)",
-  "hi": "दुकान या कारोबार का नाम (वैकल्पिक)",
-  "kn": "ಅಂಗಡಿ ಅಥವಾ ವ್ಯಾಪಾರದ ಹೆಸರು (ಐಚ್ಛಿಕ)",
+  "en": "Business name (optional)",
+  "te": "బిజినెస్ పేరు (ఆప్షనల్)",
+  "hi": "कारोबार का नाम (वैकल्पिक)",
+  "kn": "ವ್ಯಾಪಾರದ ಹೆಸರು (ಐಚ್ಛಿಕ)",
   "status": {
-   "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed"
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
   }
  },
  "cust.how_did_the_enquiry_come": {
@@ -19443,14 +19443,14 @@
   }
  },
  "cust.if_you_leave_the_shop_name": {
-  "en": "If you leave the shop name empty, the customer's name is used. Look in the Contacts list first: this form does not check whether you already added this person.",
-  "te": "షాప్ పేరు ఖాళీగా వదిలితే కస్టమర్ పేరు వాడతాం. ముందు కాంటాక్ట్‌ల జాబితా చూడండి: ఈ వ్యక్తిని ఇప్పటికే చేర్చారో లేదో ఈ ఫారం చెక్ చేయదు.",
-  "hi": "दुकान का नाम खाली छोड़ेंगे तो ग्राहक का नाम इस्तेमाल होगा। पहले कॉन्टैक्ट की सूची देखें: यह फ़ॉर्म नहीं जाँचता कि यह व्यक्ति पहले से जुड़ा है या नहीं।",
-  "kn": "ಅಂಗಡಿ ಹೆಸರು ಖಾಲಿ ಬಿಟ್ಟರೆ ಗ್ರಾಹಕರ ಹೆಸರು ಬಳಸುತ್ತೇವೆ. ಮೊದಲು ಸಂಪರ್ಕಗಳ ಪಟ್ಟಿ ನೋಡಿ: ಈ ವ್ಯಕ್ತಿಯನ್ನು ಈಗಾಗಲೇ ಸೇರಿಸಿದ್ದೀರೋ ಇಲ್ಲವೋ ಎಂದು ಈ ಫಾರ್ಮ್ ಪರಿಶೀಲಿಸುವುದಿಲ್ಲ.",
+  "en": "If you leave the business name empty, the customer's name is used. Look in the Contacts list first: this form does not check whether you already added this person.",
+  "te": "బిజినెస్ పేరు ఖాళీగా వదిలితే కస్టమర్ పేరు వాడతాం. ముందు కాంటాక్ట్‌ల జాబితా చూడండి: ఈ వ్యక్తిని ఇప్పటికే చేర్చారో లేదో ఈ ఫారం చెక్ చేయదు.",
+  "hi": "कारोबार का नाम खाली छोड़ेंगे तो ग्राहक का नाम इस्तेमाल होगा। पहले कॉन्टैक्ट की सूची देखें: यह फ़ॉर्म नहीं जाँचता कि यह व्यक्ति पहले से जुड़ा है या नहीं।",
+  "kn": "ವ್ಯಾಪಾರದ ಹೆಸರು ಖಾಲಿ ಬಿಟ್ಟರೆ ಗ್ರಾಹಕರ ಹೆಸರು ಬಳಸುತ್ತೇವೆ. ಮೊದಲು ಸಂಪರ್ಕಗಳ ಪಟ್ಟಿ ನೋಡಿ: ಈ ವ್ಯಕ್ತಿಯನ್ನು ಈಗಾಗಲೇ ಸೇರಿಸಿದ್ದೀರೋ ಇಲ್ಲವೋ ಎಂದು ಈ ಫಾರ್ಮ್ ಪರಿಶೀಲಿಸುವುದಿಲ್ಲ.",
   "status": {
-   "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed"
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
   }
  },
  "cust.add_this_customer": {
@@ -21696,14 +21696,14 @@
   }
  },
  "rev.e_g_bangalore_silk_fair_october": {
-  "en": "e.g. Bangalore Silk Fair October",
-  "te": "ఉదా. బెంగళూరు సిల్క్ ఫెయిర్ అక్టోబర్",
-  "hi": "जैसे बेंगलुरु सिल्क फेयर अक्टूबर",
-  "kn": "ಉದಾ. ಬೆಂಗಳೂರು ಸಿಲ್ಕ್ ಫೇರ್ ಅಕ್ಟೋಬರ್",
+  "en": "e.g. Bangalore Trade Fair October",
+  "te": "ఉదా. బెంగళూరు ట్రేడ్ ఫెయిర్ అక్టోబర్",
+  "hi": "जैसे बेंगलुरु ट्रेड फेयर अक्टूबर",
+  "kn": "ಉದಾ. ಬೆಂಗಳೂರು ಟ್ರೇಡ್ ಫೇರ್ ಅಕ್ಟೋಬರ್",
   "status": {
-   "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed"
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
   }
  },
  "rev.candidate_leads_json_array": {
@@ -23935,14 +23935,14 @@
   }
  },
  "cust.the_shop_name_is_too_long": {
-  "en": "The shop name is too long (up to 200 characters).",
-  "te": "షాప్ పేరు మరీ పొడవుగా ఉంది (200 అక్షరాల వరకు).",
-  "hi": "दुकान का नाम बहुत लंबा है (200 अक्षर तक)।",
-  "kn": "ಅಂಗಡಿ ಹೆಸರು ತುಂಬಾ ಉದ್ದವಾಗಿದೆ (200 ಅಕ್ಷರಗಳವರೆಗೆ).",
+  "en": "The business name is too long (up to 200 characters).",
+  "te": "బిజినెస్ పేరు మరీ పొడవుగా ఉంది (200 అక్షరాల వరకు).",
+  "hi": "कारोबार का नाम बहुत लंबा है (200 अक्षर तक)।",
+  "kn": "ವ್ಯಾಪಾರದ ಹೆಸರು ತುಂಬಾ ಉದ್ದವಾಗಿದೆ (200 ಅಕ್ಷರಗಳವರೆಗೆ).",
   "status": {
-   "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed"
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
   }
  },
  "cust.enter_the_whatsapp_or_phone_number": {
@@ -30393,14 +30393,14 @@
   }
  },
  "help.guide.visits.t": {
-  "en": "Store visits",
-  "te": "షాప్ విజిట్లు",
-  "hi": "दुकान की विज़िट",
-  "kn": "ಅಂಗಡಿ ವಿಸಿಟ್‌ಗಳು",
+  "en": "Visits",
+  "te": "విజిట్లు",
+  "hi": "विज़िट",
+  "kn": "ವಿಸಿಟ್‌ಗಳು",
   "status": {
-   "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed"
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
   }
  },
  "help.guide.visits.s": {
@@ -30415,14 +30415,14 @@
   }
  },
  "help.guide.visits.1": {
-  "en": "Open Store visits, pick a day and a free time, and book the customer. Booking does not message the customer.",
-  "te": "షాప్ విజిట్లు తెరిచి, రోజు, ఖాళీ సమయం ఎంచుకుని కస్టమర్‌ని బుక్ చేయండి. బుక్ చేస్తే కస్టమర్‌కి మెసేజ్ వెళ్ళదు.",
-  "hi": "दुकान की विज़िट खोलें, दिन और खाली समय चुनें और ग्राहक को बुक करें। बुक करने से ग्राहक को मैसेज नहीं जाता।",
-  "kn": "ಅಂಗಡಿ ವಿಸಿಟ್ ತೆರೆದು, ದಿನ ಮತ್ತು ಖಾಲಿ ಸಮಯ ಆರಿಸಿ ಗ್ರಾಹಕರನ್ನು ಬುಕ್ ಮಾಡಿ. ಬುಕ್ ಮಾಡಿದರೆ ಗ್ರಾಹಕರಿಗೆ ಮೆಸೇಜ್ ಹೋಗುವುದಿಲ್ಲ.",
+  "en": "Open Visits, pick a day and a free time, and book the customer. Booking does not message the customer.",
+  "te": "విజిట్లు తెరిచి, రోజు, ఖాళీ సమయం ఎంచుకుని కస్టమర్‌ని బుక్ చేయండి. బుక్ చేస్తే కస్టమర్‌కి మెసేజ్ వెళ్ళదు.",
+  "hi": "विज़िट खोलें, दिन और खाली समय चुनें और ग्राहक को बुक करें। बुक करने से ग्राहक को मैसेज नहीं जाता।",
+  "kn": "ವಿಸಿಟ್ ತೆರೆದು, ದಿನ ಮತ್ತು ಖಾಲಿ ಸಮಯ ಆರಿಸಿ ಗ್ರಾಹಕರನ್ನು ಬುಕ್ ಮಾಡಿ. ಬುಕ್ ಮಾಡಿದರೆ ಗ್ರಾಹಕರಿಗೆ ಮೆಸೇಜ್ ಹೋಗುವುದಿಲ್ಲ.",
   "status": {
-   "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed"
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
   }
  },
  "help.guide.visits.2": {
@@ -30459,14 +30459,14 @@
   }
  },
  "help.guide.visits.go": {
-  "en": "Open Store visits",
-  "te": "షాప్ విజిట్లు తెరవండి",
-  "hi": "दुकान की विज़िट खोलें",
-  "kn": "ಅಂಗಡಿ ವಿಸಿಟ್ ತೆರೆಯಿರಿ",
+  "en": "Open Visits",
+  "te": "విజిట్లు తెరవండి",
+  "hi": "विज़िट खोलें",
+  "kn": "ವಿಸಿಟ್ ತೆರೆಯಿರಿ",
   "status": {
-   "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed"
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
   }
  },
  "help.guide.catalogue.t": {
@@ -30891,14 +30891,14 @@
   }
  },
  "help.tip.today.3": {
-  "en": "Ask {assistant} anything about your shop in the Ask box.",
-  "te": "అడిగే బాక్స్‌లో మీ షాప్ గురించి ఏదైనా {assistant}ని అడగండి.",
-  "hi": "पूछने वाले बॉक्स में अपनी दुकान के बारे में {assistant} से कुछ भी पूछें।",
-  "kn": "ಕೇಳುವ ಬಾಕ್ಸ್‌ನಲ್ಲಿ ನಿಮ್ಮ ಅಂಗಡಿ ಬಗ್ಗೆ {assistant} ಅನ್ನು ಏನು ಬೇಕಾದರೂ ಕೇಳಿ.",
+  "en": "Ask {assistant} anything about your business in the Ask box.",
+  "te": "అడిగే బాక్స్‌లో మీ బిజినెస్ గురించి ఏదైనా {assistant}ని అడగండి.",
+  "hi": "पूछने वाले बॉक्स में अपने कारोबार के बारे में {assistant} से कुछ भी पूछें।",
+  "kn": "ಕೇಳುವ ಬಾಕ್ಸ್‌ನಲ್ಲಿ ನಿಮ್ಮ ವ್ಯಾಪಾರದ ಬಗ್ಗೆ {assistant} ಅನ್ನು ಏನು ಬೇಕಾದರೂ ಕೇಳಿ.",
   "status": {
-   "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed"
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
   }
  },
  "help.tip.outbox.1": {
@@ -31103,10 +31103,10 @@
   }
  },
  "ask.can.y3": {
-  "en": "Find sarees in your catalogue by fabric, colour or occasion.",
-  "te": "మీ క్యాటలాగ్‌లో ఫ్యాబ్రిక్, రంగు లేదా సందర్భం బట్టి చీరలు వెతకగలదు.",
-  "hi": "आपके कैटलॉग में कपड़े, रंग या मौके से साड़ियाँ ढूँढ सकता है।",
-  "kn": "ನಿಮ್ಮ ಕ್ಯಾಟಲಾಗ್‌ನಲ್ಲಿ ಬಟ್ಟೆ, ಬಣ್ಣ ಅಥವಾ ಸಂದರ್ಭದ ಪ್ರಕಾರ ಸೀರೆ ಹುಡುಕಬಲ್ಲದು.",
+  "en": "Find an item in your lists by name or price.",
+  "te": "మీ లిస్ట్‌లలో ఐటమ్‌ని పేరు లేదా ధర బట్టి వెతకగలదు.",
+  "hi": "आपकी लिस्ट में आइटम को नाम या दाम से ढूँढ सकता है।",
+  "kn": "ನಿಮ್ಮ ಲಿಸ್ಟ್‌ಗಳಲ್ಲಿ ಐಟಂ ಅನ್ನು ಹೆಸರು ಅಥವಾ ಬೆಲೆಯ ಪ್ರಕಾರ ಹುಡುಕಬಲ್ಲದು.",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
@@ -31445,14 +31445,14 @@
   }
  },
  "notify.code.visit_here": {
-  "en": "A customer is at the shop",
-  "te": "ఒక కస్టమర్ షాప్‌లో ఉన్నారు",
-  "hi": "एक ग्राहक दुकान में है",
-  "kn": "ಒಬ್ಬ ಗ್ರಾಹಕರು ಅಂಗಡಿಯಲ್ಲಿ ಇದ್ದಾರೆ",
+  "en": "A customer has arrived",
+  "te": "ఒక కస్టమర్ వచ్చారు",
+  "hi": "एक ग्राहक पहुँचा है",
+  "kn": "ಒಬ್ಬ ಗ್ರಾಹಕರು ಬಂದಿದ್ದಾರೆ",
   "status": {
-   "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed"
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
   }
  },
  "notify.code.message_blocked": {
@@ -31601,25 +31601,25 @@
   }
  },
  "report.intro": {
-  "en": "What happened in your shop this week, Monday to Sunday, from the records you and {assistant} keep.",
-  "te": "ఈ వారం, సోమవారం నుంచి ఆదివారం వరకు, మీ షాపులో ఏం జరిగిందో మీరు, {assistant} రాసిన రికార్డుల నుంచి.",
-  "hi": "इस हफ़्ते, सोमवार से रविवार तक, आपकी दुकान में क्या हुआ, आपके और {assistant} के रिकॉर्ड से।",
-  "kn": "ಈ ವಾರ, ಸೋಮವಾರದಿಂದ ಭಾನುವಾರದವರೆಗೆ, ನಿಮ್ಮ ಅಂಗಡಿಯಲ್ಲಿ ಏನಾಯಿತು ಎಂದು ನೀವು ಮತ್ತು {assistant} ಇಟ್ಟ ದಾಖಲೆಗಳಿಂದ.",
+  "en": "What happened in your business this week, Monday to Sunday, from the records you and {assistant} keep.",
+  "te": "ఈ వారం, సోమవారం నుంచి ఆదివారం వరకు, మీ బిజినెస్‌లో ఏం జరిగిందో మీరు, {assistant} రాసిన రికార్డుల నుంచి.",
+  "hi": "इस हफ़्ते, सोमवार से रविवार तक, आपके कारोबार में क्या हुआ, आपके और {assistant} के रिकॉर्ड से।",
+  "kn": "ಈ ವಾರ, ಸೋಮವಾರದಿಂದ ಭಾನುವಾರದವರೆಗೆ, ನಿಮ್ಮ ವ್ಯಾಪಾರದಲ್ಲಿ ಏನಾಯಿತು ಎಂದು ನೀವು ಮತ್ತು {assistant} ಇಟ್ಟ ದಾಖಲೆಗಳಿಂದ.",
   "status": {
-   "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed"
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
   }
  },
  "report.visits.title": {
-  "en": "Store visits",
-  "te": "షాప్ విజిట్లు",
-  "hi": "दुकान की विज़िट",
-  "kn": "ಅಂಗಡಿ ಭೇಟಿಗಳು",
+  "en": "Visits",
+  "te": "విజిట్లు",
+  "hi": "विज़िट",
+  "kn": "ಭೇಟಿಗಳು",
   "status": {
-   "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed"
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
   }
  },
  "report.visits.booked": {
@@ -31634,14 +31634,14 @@
   }
  },
  "report.visits.arrived": {
-  "en": "Came to the shop",
-  "te": "షాపుకు వచ్చారు",
-  "hi": "दुकान पर आए",
-  "kn": "ಅಂಗಡಿಗೆ ಬಂದರು",
+  "en": "Came in",
+  "te": "వచ్చారు",
+  "hi": "आए",
+  "kn": "ಬಂದರು",
   "status": {
-   "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed"
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
   }
  },
  "report.visits.bought": {
@@ -37176,10 +37176,10 @@
   }
  },
  "wa.tpl.purpose.visit": {
-  "en": "Store visit",
-  "te": "షాప్ విజిట్",
-  "hi": "स्टोर विज़िट",
-  "kn": "ಸ್ಟೋರ್ ವಿಸಿಟ್",
+  "en": "Visit",
+  "te": "విజిట్",
+  "hi": "विज़िट",
+  "kn": "ವಿಸಿಟ್",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
@@ -57375,10 +57375,10 @@
   }
  },
  "asst.style.warm.d": {
-  "en": "Friendly, like a trusted shop assistant",
-  "te": "నమ్మకమైన షాప్ అసిస్టెంట్ లాగా స్నేహంగా",
-  "hi": "भरोसेमंद दुकान के साथी जैसा दोस्ताना",
-  "kn": "ನಂಬಿಕಸ್ಥ ಅಂಗಡಿ ಸಹಾಯಕನಂತೆ ಸ್ನೇಹದಿಂದ",
+  "en": "Friendly, like a trusted person from your team",
+  "te": "మీ టీమ్‌లో నమ్మకమైన మనిషిలా స్నేహంగా",
+  "hi": "आपकी टीम के भरोसेमंद साथी जैसा दोस्ताना",
+  "kn": "ನಿಮ್ಮ ತಂಡದ ನಂಬಿಕಸ್ಥ ವ್ಯಕ್ತಿಯಂತೆ ಸ್ನೇಹದಿಂದ",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
@@ -57452,10 +57452,10 @@
   }
  },
  "asst.may.visits": {
-  "en": "Book shop visits",
-  "te": "షాప్ విజిట్‌లు బుక్ చేయడం",
-  "hi": "दुकान की विज़िट बुक करना",
-  "kn": "ಅಂಗಡಿ ವಿಸಿಟ್ ಬುಕ್ ಮಾಡುವುದು",
+  "en": "Book visits and appointments",
+  "te": "విజిట్‌లు, అపాయింట్‌మెంట్‌లు బుక్ చేయడం",
+  "hi": "विज़िट और अपॉइंटमेंट बुक करना",
+  "kn": "ವಿಸಿಟ್ ಮತ್ತು ಅಪಾಯಿಂಟ್‌ಮೆಂಟ್ ಬುಕ್ ಮಾಡುವುದು",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
@@ -57562,10 +57562,10 @@
   }
  },
  "asst.handover.owner": {
-  "en": "Customer asks for the owner",
-  "te": "కస్టమర్ ఓనర్‌ని అడిగినప్పుడు",
-  "hi": "ग्राहक ओनर से बात करना चाहे",
-  "kn": "ಗ್ರಾಹಕರು ಓನರ್ ಅವರನ್ನು ಕೇಳಿದಾಗ",
+  "en": "Someone asks for the owner",
+  "te": "ఎవరైనా ఓనర్‌ని అడిగినప్పుడు",
+  "hi": "कोई ओनर से बात करना चाहे",
+  "kn": "ಯಾರಾದರೂ ಓನರ್ ಅವರನ್ನು ಕೇಳಿದಾಗ",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
@@ -57573,10 +57573,10 @@
   }
  },
  "asst.handover.upset": {
-  "en": "Customer sounds upset",
-  "te": "కస్టమర్ కోపంగా ఉన్నప్పుడు",
-  "hi": "ग्राहक नाराज़ लगे",
-  "kn": "ಗ್ರಾಹಕರು ಕೋಪದಲ್ಲಿದ್ದಾಗ",
+  "en": "The caller sounds upset",
+  "te": "కాల్ చేసిన వాళ్లు కోపంగా ఉన్నప్పుడు",
+  "hi": "कॉल करने वाला नाराज़ लगे",
+  "kn": "ಕಾಲ್ ಮಾಡಿದವರು ಕೋಪದಲ್ಲಿದ್ದಾಗ",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
@@ -57925,10 +57925,10 @@
   }
  },
  "asst.hours.range": {
-  "en": "These are the hours your assistant may call customers, between 10:00 and 21:00, in steps of 15 minutes. Your shop opening hours are set separately.",
-  "te": "మీ అసిస్టెంట్ కస్టమర్లకు కాల్ చేయగల సమయాలు ఇవి: 10:00 నుంచి 21:00 మధ్య, 15 నిమిషాల అడుగులలో. షాప్ తెరిచే టైమింగ్స్ వేరే చోట సెట్ చేస్తారు.",
-  "hi": "ये वे घंटे हैं जिनमें आपका असिस्टेंट ग्राहकों को कॉल कर सकता है: 10:00 से 21:00 के बीच, 15 मिनट के अंतर पर। दुकान के खुलने का समय अलग से सेट होता है।",
-  "kn": "ನಿಮ್ಮ ಅಸಿಸ್ಟೆಂಟ್ ಗ್ರಾಹಕರಿಗೆ ಕಾಲ್ ಮಾಡಬಹುದಾದ ಸಮಯ ಇದು: 10:00 ರಿಂದ 21:00 ರ ನಡುವೆ, 15 ನಿಮಿಷಗಳ ಹಂತದಲ್ಲಿ. ಅಂಗಡಿ ತೆರೆಯುವ ಸಮಯವನ್ನು ಬೇರೆಯಾಗಿ ಹೊಂದಿಸಲಾಗುತ್ತದೆ.",
+  "en": "These are the hours your assistant may call customers, between 10:00 and 21:00, in steps of 15 minutes. Your opening hours are set separately.",
+  "te": "మీ అసిస్టెంట్ కస్టమర్లకు కాల్ చేయగల సమయాలు ఇవి: 10:00 నుంచి 21:00 మధ్య, 15 నిమిషాల అడుగులలో. మీరు తెరిచే టైమింగ్స్ వేరే చోట సెట్ చేస్తారు.",
+  "hi": "ये वे घंटे हैं जिनमें आपका असिस्टेंट ग्राहकों को कॉल कर सकता है: 10:00 से 21:00 के बीच, 15 मिनट के अंतर पर। आपके खुलने का समय अलग से सेट होता है।",
+  "kn": "ನಿಮ್ಮ ಅಸಿಸ್ಟೆಂಟ್ ಗ್ರಾಹಕರಿಗೆ ಕಾಲ್ ಮಾಡಬಹುದಾದ ಸಮಯ ಇದು: 10:00 ರಿಂದ 21:00 ರ ನಡುವೆ, 15 ನಿಮಿಷಗಳ ಹಂತದಲ್ಲಿ. ನೀವು ತೆರೆಯುವ ಸಮಯವನ್ನು ಬೇರೆಯಾಗಿ ಹೊಂದಿಸಲಾಗುತ್ತದೆ.",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
@@ -58707,14 +58707,14 @@
   }
  },
  "ov.s2": {
-  "en": "2. Record a sample, 15 to 60 seconds. Read something natural, like a page of a book or a few lines about your shop.",
-  "te": "2. 15 నుంచి 60 సెకన్ల శాంపిల్ రికార్డ్ చేయండి. పుస్తకంలోని ఒక పేజీ లేదా మీ షాప్ గురించి కొన్ని లైన్లు సహజంగా చదవండి.",
-  "hi": "2. 15 से 60 सेकंड का सैंपल रिकॉर्ड करें। किताब का एक पन्ना या अपनी दुकान के बारे में कुछ पंक्तियाँ सहज ढंग से पढ़ें।",
-  "kn": "2. 15 ರಿಂದ 60 ಸೆಕೆಂಡ್‌ಗಳ ಸ್ಯಾಂಪಲ್ ರೆಕಾರ್ಡ್ ಮಾಡಿ. ಪುಸ್ತಕದ ಒಂದು ಪುಟ ಅಥವಾ ನಿಮ್ಮ ಅಂಗಡಿಯ ಬಗ್ಗೆ ಕೆಲವು ಸಾಲುಗಳನ್ನು ಸಹಜವಾಗಿ ಓದಿ.",
+  "en": "2. Record a sample, 15 to 60 seconds. Read something natural, like a page of a book or a few lines about your business.",
+  "te": "2. 15 నుంచి 60 సెకన్ల శాంపిల్ రికార్డ్ చేయండి. పుస్తకంలోని ఒక పేజీ లేదా మీ బిజినెస్ గురించి కొన్ని లైన్లు సహజంగా చదవండి.",
+  "hi": "2. 15 से 60 सेकंड का सैंपल रिकॉर्ड करें। किताब का एक पन्ना या अपने कारोबार के बारे में कुछ पंक्तियाँ सहज ढंग से पढ़ें।",
+  "kn": "2. 15 ರಿಂದ 60 ಸೆಕೆಂಡ್‌ಗಳ ಸ್ಯಾಂಪಲ್ ರೆಕಾರ್ಡ್ ಮಾಡಿ. ಪುಸ್ತಕದ ಒಂದು ಪುಟ ಅಥವಾ ನಿಮ್ಮ ವ್ಯಾಪಾರದ ಬಗ್ಗೆ ಕೆಲವು ಸಾಲುಗಳನ್ನು ಸಹಜವಾಗಿ ಓದಿ.",
   "status": {
-   "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed"
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
   }
  },
  "ov.rec.consent": {
@@ -59411,14 +59411,14 @@
   }
  },
  "calls.pron": {
-  "en": "How to say names (shop and product names)",
-  "te": "పేర్లు ఎలా పలకాలి (షాప్, ప్రొడక్ట్ పేర్లు)",
-  "hi": "नाम कैसे बोलने हैं (दुकान और प्रोडक्ट के नाम)",
-  "kn": "ಹೆಸರುಗಳನ್ನು ಹೇಗೆ ಹೇಳಬೇಕು (ಅಂಗಡಿ, ಪ್ರೊಡಕ್ಟ್ ಹೆಸರುಗಳು)",
+  "en": "How to say names (business and product names)",
+  "te": "పేర్లు ఎలా పలకాలి (బిజినెస్, ప్రొడక్ట్ పేర్లు)",
+  "hi": "नाम कैसे बोलने हैं (कारोबार और प्रोडक्ट के नाम)",
+  "kn": "ಹೆಸರುಗಳನ್ನು ಹೇಗೆ ಹೇಳಬೇಕು (ವ್ಯಾಪಾರ, ಪ್ರೊಡಕ್ಟ್ ಹೆಸರುಗಳು)",
   "status": {
-   "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed"
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
   }
  },
  "calls.pron.written": {
@@ -60071,14 +60071,14 @@
   }
  },
  "nav.item.m-visits": {
-  "en": "Store visits",
-  "te": "స్టోర్ విజిట్‌లు",
-  "hi": "स्टोर विज़िट",
-  "kn": "ಸ್ಟೋರ್ ಭೇಟಿಗಳು",
+  "en": "Visits",
+  "te": "విజిట్‌లు",
+  "hi": "विज़िट",
+  "kn": "ಭೇಟಿಗಳು",
   "status": {
-   "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed"
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
   }
  },
  "nav.item.m-quotes": {
@@ -73495,14 +73495,14 @@
   }
  },
  "gd.reach.d": {
-  "en": "The assistant opens the call in your chosen voice, with your shop's name. This is a simulation: no phone rings.",
-  "te": "అసిస్టెంట్ మీరు ఎంచుకున్న గొంతుతో, మీ షాపు పేరుతో కాల్ మొదలుపెడుతుంది. ఇది నమూనా మాత్రమే: ఏ ఫోనూ మోగదు.",
-  "hi": "असिस्टेंट आपकी चुनी आवाज़ में, आपकी दुकान के नाम से कॉल शुरू करता है। यह नमूना है: कोई फ़ोन नहीं बजता।",
-  "kn": "ಅಸಿಸ್ಟೆಂಟ್ ನೀವು ಆರಿಸಿದ ಧ್ವನಿಯಲ್ಲಿ, ನಿಮ್ಮ ಅಂಗಡಿಯ ಹೆಸರಿನೊಂದಿಗೆ ಕರೆ ಶುರು ಮಾಡುತ್ತದೆ. ಇದು ಮಾದರಿ ಮಾತ್ರ: ಯಾವ ಫೋನೂ ಮೊಳಗುವುದಿಲ್ಲ.",
+  "en": "The assistant opens the call in your chosen voice, with your business's name. This is a simulation: no phone rings.",
+  "te": "అసిస్టెంట్ మీరు ఎంచుకున్న గొంతుతో, మీ బిజినెస్ పేరుతో కాల్ మొదలుపెడుతుంది. ఇది నమూనా మాత్రమే: ఏ ఫోనూ మోగదు.",
+  "hi": "असिस्टेंट आपकी चुनी आवाज़ में, आपके कारोबार के नाम से कॉल शुरू करता है। यह नमूना है: कोई फ़ोन नहीं बजता।",
+  "kn": "ಅಸಿಸ್ಟೆಂಟ್ ನೀವು ಆರಿಸಿದ ಧ್ವನಿಯಲ್ಲಿ, ನಿಮ್ಮ ವ್ಯಾಪಾರದ ಹೆಸರಿನೊಂದಿಗೆ ಕರೆ ಶುರು ಮಾಡುತ್ತದೆ. ಇದು ಮಾದರಿ ಮಾತ್ರ: ಯಾವ ಫೋನೂ ಮೊಳಗುವುದಿಲ್ಲ.",
   "status": {
-   "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed"
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
   }
  },
  "gd.ask.t": {
@@ -78753,14 +78753,14 @@
   }
  },
  "today.act.visit.row": {
-  "en": "Store visit",
-  "te": "షాప్ విజిట్",
-  "hi": "स्टोर विज़िट",
-  "kn": "ಅಂಗಡಿ ಭೇಟಿ",
+  "en": "Visit",
+  "te": "విజిట్",
+  "hi": "विज़िट",
+  "kn": "ಭೇಟಿ",
   "status": {
-   "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed"
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
   }
  },
  "today.visits.title.pack": {
@@ -83131,25 +83131,25 @@
   }
  },
  "today.v4.out.visits.one": {
-  "en": "{n} store visit today",
-  "te": "ఈరోజు {n} స్టోర్ విజిట్",
-  "hi": "आज {n} स्टोर विज़िट",
-  "kn": "ಇಂದು {n} ಅಂಗಡಿ ಭೇಟಿ",
+  "en": "{n} visit today",
+  "te": "ఈరోజు {n} విజిట్",
+  "hi": "आज {n} विज़िट",
+  "kn": "ಇಂದು {n} ಭೇಟಿ",
   "status": {
-   "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed"
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
   }
  },
  "today.v4.out.visits.other": {
-  "en": "{n} store visits today",
-  "te": "ఈరోజు {n} స్టోర్ విజిట్లు",
-  "hi": "आज {n} स्टोर विज़िट",
-  "kn": "ಇಂದು {n} ಅಂಗಡಿ ಭೇಟಿಗಳು",
+  "en": "{n} visits today",
+  "te": "ఈరోజు {n} విజిట్లు",
+  "hi": "आज {n} विज़िट",
+  "kn": "ಇಂದು {n} ಭೇಟಿಗಳು",
   "status": {
-   "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed"
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
   }
  },
  "today.v4.say.called.one": {
@@ -83659,14 +83659,14 @@
   }
  },
  "cust.v4.kind.visit": {
-  "en": "Store visit",
-  "te": "షాప్ విజిట్",
-  "hi": "स्टोर विज़िट",
-  "kn": "ಅಂಗಡಿ ಭೇಟಿ",
+  "en": "Visit",
+  "te": "విజిట్",
+  "hi": "विज़िट",
+  "kn": "ಭೇಟಿ",
   "status": {
-   "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed"
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
   }
  },
  "cust.v4.kind.order": {
@@ -84803,14 +84803,14 @@
   }
  },
  "ph.c.note.help": {
-  "en": "For example: \"Kanchi pattu means Kanchipuram silk\". Your last five notes are used on the next calls. No phone numbers or e-mail addresses.",
-  "te": "ఉదాహరణ: \"కంచి పట్టు అంటే కాంచీపురం సిల్క్\". మీ చివరి ఐదు నోట్స్ తర్వాతి కాల్స్‌లో వాడతాం. ఫోన్ నంబర్లు, ఈమెయిల్ రాయకండి.",
-  "hi": "जैसे: \"कांची पट्टू मतलब कांचीपुरम सिल्क\"। आपके आख़िरी पाँच नोट अगली कॉल में इस्तेमाल होते हैं। फ़ोन नंबर या ई-मेल नहीं।",
-  "kn": "ಉದಾಹರಣೆ: \"ಕಂಚಿ ಪಟ್ಟು ಎಂದರೆ ಕಾಂಚೀಪುರಂ ಸಿಲ್ಕ್\". ನಿಮ್ಮ ಕೊನೆಯ ಐದು ಟಿಪ್ಪಣಿಗಳನ್ನು ಮುಂದಿನ ಕರೆಗಳಲ್ಲಿ ಬಳಸುತ್ತದೆ. ಫೋನ್ ನಂಬರ್ ಅಥವಾ ಇ-ಮೇಲ್ ಬೇಡ.",
+  "en": "For example: \"Say Rao & Sons as Rao and Sons\". Your last five notes are used on the next calls. No phone numbers or e-mail addresses.",
+  "te": "ఉదాహరణ: \"Rao & Sons ని రావ్ అండ్ సన్స్ అని పలకండి\". మీ చివరి ఐదు నోట్స్ తర్వాతి కాల్స్‌లో వాడతాం. ఫోన్ నంబర్లు, ఈమెయిల్ రాయకండి.",
+  "hi": "जैसे: \"Rao & Sons को राव एंड संस बोलें\"। आपके आख़िरी पाँच नोट अगली कॉल में इस्तेमाल होते हैं। फ़ोन नंबर या ई-मेल नहीं।",
+  "kn": "ಉದಾಹರಣೆ: \"Rao & Sons ಅನ್ನು ರಾವ್ ಅಂಡ್ ಸನ್ಸ್ ಎಂದು ಹೇಳಿ\". ನಿಮ್ಮ ಕೊನೆಯ ಐದು ಟಿಪ್ಪಣಿಗಳನ್ನು ಮುಂದಿನ ಕರೆಗಳಲ್ಲಿ ಬಳಸುತ್ತದೆ. ಫೋನ್ ನಂಬರ್ ಅಥವಾ ಇ-ಮೇಲ್ ಬೇಡ.",
   "status": {
-   "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed"
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
   }
  },
  "ph.c.save": {
@@ -87234,36 +87234,36 @@
   }
  },
  "aiteam.v4.todo.visits.one": {
-  "en": "1 store visit today",
-  "te": "ఈ రోజు 1 స్టోర్ విజిట్",
-  "hi": "आज 1 स्टोर विज़िट",
-  "kn": "ಇಂದು 1 ಸ್ಟೋರ್ ಭೇಟಿ",
+  "en": "1 visit today",
+  "te": "ఈ రోజు 1 విజిట్",
+  "hi": "आज 1 विज़िट",
+  "kn": "ಇಂದು 1 ಭೇಟಿ",
   "status": {
-   "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed"
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
   }
  },
  "aiteam.v4.todo.visits.many": {
-  "en": "{n} store visits today",
-  "te": "ఈ రోజు {n} స్టోర్ విజిట్‌లు",
-  "hi": "आज {n} स्टोर विज़िट",
-  "kn": "ಇಂದು {n} ಸ್ಟೋರ್ ಭೇಟಿಗಳು",
+  "en": "{n} visits today",
+  "te": "ఈ రోజు {n} విజిట్‌లు",
+  "hi": "आज {n} विज़िट",
+  "kn": "ಇಂದು {n} ಭೇಟಿಗಳು",
   "status": {
-   "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed"
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
   }
  },
  "aiteam.v4.todo.visits.b": {
-  "en": "Customers are coming to your store.",
-  "te": "కస్టమర్లు మీ స్టోర్‌కు వస్తున్నారు.",
-  "hi": "ग्राहक आपके स्टोर आ रहे हैं।",
-  "kn": "ಗ್ರಾಹಕರು ನಿಮ್ಮ ಸ್ಟೋರ್‌ಗೆ ಬರುತ್ತಿದ್ದಾರೆ.",
+  "en": "Customers are coming to you.",
+  "te": "కస్టమర్లు మీ దగ్గరకు వస్తున్నారు.",
+  "hi": "ग्राहक आपके पास आ रहे हैं।",
+  "kn": "ಗ್ರಾಹಕರು ನಿಮ್ಮ ಬಳಿ ಬರುತ್ತಿದ್ದಾರೆ.",
   "status": {
-   "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed"
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
   }
  },
  "aiteam.v4.todo.visits.btn": {
@@ -88338,14 +88338,14 @@
   }
  },
  "lim.kind.call_visits": {
-  "en": "Booking a store visit on a call",
-  "te": "కాల్‌లో స్టోర్ విజిట్ బుక్ చేయడం",
-  "hi": "कॉल पर स्टोर विज़िट बुक करना",
-  "kn": "ಕರೆಯಲ್ಲಿ ಸ್ಟೋರ್ ಭೇಟಿ ಬುಕ್ ಮಾಡುವುದು",
+  "en": "Booking a visit on a call",
+  "te": "కాల్‌లో విజిట్ బుక్ చేయడం",
+  "hi": "कॉल पर विज़िट बुक करना",
+  "kn": "ಕರೆಯಲ್ಲಿ ಭೇಟಿ ಬುಕ್ ಮಾಡುವುದು",
   "status": {
-   "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed"
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
   }
  },
  "lim.kind.call_media": {
@@ -88712,14 +88712,14 @@
   }
  },
  "li.one.note.hint": {
-  "en": "One line, for example: asked about wedding sarees.",
-  "te": "ఒక లైన్, ఉదాహరణ: పెళ్లి చీరల గురించి అడిగారు.",
-  "hi": "एक पंक्ति, जैसे: शादी की साड़ियों के बारे में पूछा।",
-  "kn": "ಒಂದು ಸಾಲು, ಉದಾಹರಣೆ: ಮದುವೆ ಸೀರೆಗಳ ಬಗ್ಗೆ ಕೇಳಿದರು.",
+  "en": "One line, for example: asked about a price.",
+  "te": "ఒక లైన్, ఉదాహరణ: ధర గురించి అడిగారు.",
+  "hi": "एक पंक्ति, जैसे: दाम के बारे में पूछा।",
+  "kn": "ಒಂದು ಸಾಲು, ಉದಾಹರಣೆ: ಬೆಲೆ ಬಗ್ಗೆ ಕೇಳಿದರು.",
   "status": {
-   "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed"
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
   }
  },
  "li.one.check": {
@@ -89142,14 +89142,14 @@
   }
  },
  "tc.goal.example": {
-  "en": "For example: ask if they would like to visit the shop on Saturday to see the new silk sarees.",
-  "te": "ఉదాహరణ: కొత్త పట్టు చీరలు చూడటానికి శనివారం షాప్‌కి రావాలనుందా అని అడగండి.",
-  "hi": "उदाहरण: पूछें कि क्या वे शनिवार को नई रेशमी साड़ियाँ देखने दुकान आना चाहेंगे।",
-  "kn": "ಉದಾಹರಣೆ: ಹೊಸ ರೇಷ್ಮೆ ಸೀರೆಗಳನ್ನು ನೋಡಲು ಶನಿವಾರ ಅಂಗಡಿಗೆ ಬರುತ್ತೀರಾ ಎಂದು ಕೇಳಿ.",
+  "en": "For example: ask if they would like to visit on Saturday to see what is new.",
+  "te": "ఉదాహరణ: కొత్తవి చూడటానికి శనివారం రావాలనుందా అని అడగండి.",
+  "hi": "उदाहरण: पूछें कि क्या वे शनिवार को नया देखने आना चाहेंगे।",
+  "kn": "ಉದಾಹರಣೆ: ಹೊಸದನ್ನು ನೋಡಲು ಶನಿವಾರ ಬರುತ್ತೀರಾ ಎಂದು ಕೇಳಿ.",
   "status": {
-   "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed"
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
   }
  },
  "tc.goal.count": {
@@ -90117,10 +90117,10 @@
   }
  },
  "today.upsell.title": {
-  "en": "Find new retailers near you",
-  "te": "మీ చుట్టుపక్కల కొత్త రిటైలర్లను వెతకండి",
-  "hi": "अपने आसपास नए रिटेलर ढूँढें",
-  "kn": "ನಿಮ್ಮ ಸುತ್ತಮುತ್ತ ಹೊಸ ರಿಟೇಲರ್‌ಗಳನ್ನು ಹುಡುಕಿ",
+  "en": "Find new customers near you",
+  "te": "మీ చుట్టుపక్కల కొత్త కస్టమర్లను వెతకండి",
+  "hi": "अपने आसपास नए ग्राहक ढूँढें",
+  "kn": "ನಿಮ್ಮ ಸುತ್ತಮುತ್ತ ಹೊಸ ಗ್ರಾಹಕರನ್ನು ಹುಡುಕಿ",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
@@ -91954,14 +91954,14 @@
   }
  },
  "sp.words.everyday_mixed.help": {
-  "en": "How people really talk: saree, stock, offer, price, WhatsApp. The usual.",
-  "te": "ప్రజలు నిజంగా మాట్లాడేలా: చీర, స్టాక్, ఆఫర్, ధర, వాట్సాప్. మామూలు.",
-  "hi": "लोग असल में जैसे बोलते हैं: साड़ी, स्टॉक, ऑफ़र, कीमत, व्हाट्सऐप। आम तौर पर यही।",
-  "kn": "ಜನ ನಿಜವಾಗಿ ಮಾತನಾಡುವಂತೆ: ಸೀರೆ, ಸ್ಟಾಕ್, ಆಫರ್, ಬೆಲೆ, ವಾಟ್ಸಾಪ್. ಸಾಮಾನ್ಯ.",
+  "en": "How people really talk: product, order, offer, price, WhatsApp. The usual.",
+  "te": "ప్రజలు నిజంగా మాట్లాడేలా: ప్రొడక్ట్, ఆర్డర్, ఆఫర్, ధర, వాట్సాప్. మామూలు.",
+  "hi": "लोग असल में जैसे बोलते हैं: प्रोडक्ट, ऑर्डर, ऑफ़र, कीमत, व्हाट्सऐप। आम तौर पर यही।",
+  "kn": "ಜನ ನಿಜವಾಗಿ ಮಾತನಾಡುವಂತೆ: ಪ್ರೊಡಕ್ಟ್, ಆರ್ಡರ್, ಆಫರ್, ಬೆಲೆ, ವಾಟ್ಸಾಪ್. ಸಾಮಾನ್ಯ.",
   "status": {
-   "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed"
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
   }
  },
  "sp.words.everyday_pure": {
@@ -93524,10 +93524,10 @@
   }
  },
  "tv6.ph.1": {
-  "en": "Call everyone who asked about wedding sarees this week",
-  "te": "ఈ వారం పెళ్లి చీరల గురించి అడిగిన అందరికీ కాల్ చేయండి",
-  "hi": "इस हफ़्ते शादी की साड़ियों के बारे में पूछने वाले सभी को फ़ोन करें",
-  "kn": "ಈ ವಾರ ಮದುವೆ ಸೀರೆಗಳ ಬಗ್ಗೆ ಕೇಳಿದ ಎಲ್ಲರಿಗೂ ಫೋನ್ ಮಾಡಿ",
+  "en": "Call everyone who asked about prices this week",
+  "te": "ఈ వారం రేట్ల గురించి అడిగిన అందరికీ కాల్ చేయండి",
+  "hi": "इस हफ़्ते दाम पूछने वाले सभी को फ़ोन करें",
+  "kn": "ಈ ವಾರ ಬೆಲೆ ಕೇಳಿದ ಎಲ್ಲರಿಗೂ ಫೋನ್ ಮಾಡಿ",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
@@ -93535,10 +93535,10 @@
   }
  },
  "tv6.ph.2": {
-  "en": "WhatsApp my new enquiries the Diwali offer",
-  "te": "నా కొత్త ఎంక్వైరీలకు దీపావళి ఆఫర్ WhatsApp చేయండి",
-  "hi": "मेरी नई एंक्वायरी वालों को दिवाली ऑफ़र WhatsApp करें",
-  "kn": "ನನ್ನ ಹೊಸ ವಿಚಾರಣೆಗಳಿಗೆ ದೀಪಾವಳಿ ಆಫರ್ WhatsApp ಮಾಡಿ",
+  "en": "WhatsApp my new enquiries our latest offer",
+  "te": "నా కొత్త ఎంక్వైరీలకు మన లేటెస్ట్ ఆఫర్ WhatsApp చేయండి",
+  "hi": "मेरी नई एंक्वायरी वालों को हमारा लेटेस्ट ऑफ़र WhatsApp करें",
+  "kn": "ನನ್ನ ಹೊಸ ವಿಚಾರಣೆಗಳಿಗೆ ನಮ್ಮ ಲೇಟೆಸ್ಟ್ ಆಫರ್ WhatsApp ಮಾಡಿ",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
@@ -93546,10 +93546,10 @@
   }
  },
  "tv6.ph.3": {
-  "en": "Make a quote for Ravi: 3 Kanchipuram silks",
-  "te": "రవికి కొటేషన్ తయారు చేయండి: 3 కంచి పట్టు చీరలు",
-  "hi": "रवि के लिए कोटेशन बनाइए: 3 कांचीपुरम सिल्क साड़ियाँ",
-  "kn": "ರವಿಗೆ ಕೋಟೇಶನ್ ಮಾಡಿ: 3 ಕಾಂಚೀಪುರಂ ರೇಷ್ಮೆ ಸೀರೆಗಳು",
+  "en": "Make a quote for Ravi",
+  "te": "రవికి కొటేషన్ తయారు చేయండి",
+  "hi": "रवि के लिए कोटेशन बनाइए",
+  "kn": "ರವಿಗೆ ಕೋಟೇಶನ್ ಮಾಡಿ",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
@@ -93557,10 +93557,10 @@
   }
  },
  "tv6.ph.4": {
-  "en": "Find 20 saree shops near Anantapur",
-  "te": "అనంతపురం దగ్గర 20 చీరల షాపులు వెతకండి",
-  "hi": "अनंतपुर के पास 20 साड़ी दुकानें ढूँढिए",
-  "kn": "ಅನಂತಪುರ ಹತ್ತಿರ 20 ಸೀರೆ ಅಂಗಡಿಗಳನ್ನು ಹುಡುಕಿ",
+  "en": "Find businesses near Anantapur that could buy from me",
+  "te": "అనంతపురం దగ్గర నా దగ్గర కొనగలిగే బిజినెస్‌లను వెతకండి",
+  "hi": "अनंतपुर के पास ऐसे बिज़नेस ढूँढिए जो मुझसे खरीद सकें",
+  "kn": "ಅನಂತಪುರ ಹತ್ತಿರ ನನ್ನಿಂದ ಖರೀದಿಸಬಹುದಾದ ಬಿಸಿನೆಸ್‌ಗಳನ್ನು ಹುಡುಕಿ",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
@@ -94437,10 +94437,10 @@
   }
  },
  "tv6.d1.talk.text": {
-  "en": "Tap the orb and tell it about your shop. It fills the steps for you.",
-  "te": "ఆర్బ్ నొక్కి మీ షాప్ గురించి చెప్పండి. అది మీ కోసం స్టెప్స్ నింపుతుంది.",
-  "hi": "ऑर्ब दबाकर अपनी दुकान के बारे में बताइए। वह आपके लिए स्टेप भर देगा।",
-  "kn": "ಆರ್ಬ್ ಒತ್ತಿ ನಿಮ್ಮ ಅಂಗಡಿಯ ಬಗ್ಗೆ ಹೇಳಿ. ಅದು ನಿಮಗಾಗಿ ಹಂತಗಳನ್ನು ತುಂಬುತ್ತದೆ.",
+  "en": "Tap the orb and tell it about your business. It fills the steps for you.",
+  "te": "ఆర్బ్ నొక్కి మీ బిజినెస్ గురించి చెప్పండి. అది మీ కోసం స్టెప్స్ నింపుతుంది.",
+  "hi": "ऑर्ब दबाकर अपने बिज़नेस के बारे में बताइए। वह आपके लिए स्टेप भर देगा।",
+  "kn": "ಆರ್ಬ್ ಒತ್ತಿ ನಿಮ್ಮ ಬಿಸಿನೆಸ್ ಬಗ್ಗೆ ಹೇಳಿ. ಅದು ನಿಮಗಾಗಿ ಹಂತಗಳನ್ನು ತುಂಬುತ್ತದೆ.",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
@@ -94481,10 +94481,10 @@
   }
  },
  "tv6.d1.empty.text": {
-  "en": "Once your assistant is live, calls, chats and visits show up here.",
-  "te": "మీ అసిస్టెంట్ లైవ్ అయ్యాక కాల్స్, చాట్స్, విజిట్లు ఇక్కడ కనిపిస్తాయి.",
-  "hi": "आपका असिस्टेंट लाइव होने पर कॉल, चैट और विज़िट यहाँ दिखेंगे।",
-  "kn": "ನಿಮ್ಮ ಅಸಿಸ್ಟೆಂಟ್ ಲೈವ್ ಆದ ಮೇಲೆ ಕಾಲ್, ಚಾಟ್ ಮತ್ತು ಭೇಟಿಗಳು ಇಲ್ಲಿ ಕಾಣಿಸುತ್ತವೆ.",
+  "en": "Once your assistant is live, calls, chats and bookings show up here.",
+  "te": "మీ అసిస్టెంట్ లైవ్ అయ్యాక కాల్స్, చాట్స్, బుకింగ్‌లు ఇక్కడ కనిపిస్తాయి.",
+  "hi": "आपका असिस्टेंट लाइव होने पर कॉल, चैट और बुकिंग यहाँ दिखेंगे।",
+  "kn": "ನಿಮ್ಮ ಅಸಿಸ್ಟೆಂಟ್ ಲೈವ್ ಆದ ಮೇಲೆ ಕಾಲ್, ಚಾಟ್ ಮತ್ತು ಬುಕಿಂಗ್‌ಗಳು ಇಲ್ಲಿ ಕಾಣಿಸುತ್ತವೆ.",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
@@ -96460,10 +96460,10 @@
   }
  },
  "mya.k.empty.d": {
-  "en": "Start with your products and prices. Your assistant uses them to answer customers.",
-  "te": "మీ ప్రొడక్ట్‌లు, ధరలతో మొదలుపెట్టండి. కస్టమర్లకు జవాబివ్వడానికి మీ అసిస్టెంట్ వాటిని వాడుతుంది.",
-  "hi": "अपने प्रोडक्ट और दामों से शुरू करें। आपका असिस्टेंट ग्राहकों को जवाब देने में इन्हें इस्तेमाल करता है।",
-  "kn": "ನಿಮ್ಮ ಪ್ರಾಡಕ್ಟ್‌ಗಳು ಮತ್ತು ಬೆಲೆಗಳಿಂದ ಆರಂಭಿಸಿ. ಗ್ರಾಹಕರಿಗೆ ಉತ್ತರಿಸಲು ನಿಮ್ಮ ಅಸಿಸ್ಟೆಂಟ್ ಅವನ್ನು ಬಳಸುತ್ತದೆ.",
+  "en": "Start with what you offer and what it costs. Your assistant uses it to answer customers.",
+  "te": "మీరు ఏం ఇస్తారో, వాటి ధరలతో మొదలుపెట్టండి. కస్టమర్లకు జవాబివ్వడానికి మీ అసిస్టెంట్ వాటిని వాడుతుంది.",
+  "hi": "आप क्या देते हैं और उसके दामों से शुरू करें। आपका असिस्टेंट ग्राहकों को जवाब देने में इन्हें इस्तेमाल करता है।",
+  "kn": "ನೀವು ಏನು ನೀಡುತ್ತೀರಿ ಮತ್ತು ಅದರ ಬೆಲೆಗಳಿಂದ ಆರಂಭಿಸಿ. ಗ್ರಾಹಕರಿಗೆ ಉತ್ತರಿಸಲು ನಿಮ್ಮ ಅಸಿಸ್ಟೆಂಟ್ ಅವನ್ನು ಬಳಸುತ್ತದೆ.",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
@@ -99330,10 +99330,10 @@
   }
  },
  "tv6.d1.desc.shop": {
-  "en": "Name, address, timings, what you sell",
-  "te": "పేరు, అడ్రస్, షాప్ టైమింగ్స్, మీరు ఏం అమ్ముతారు",
-  "hi": "नाम, पता, समय, आप क्या बेचते हैं",
-  "kn": "ಹೆಸರು, ವಿಳಾಸ, ಸಮಯ, ನೀವು ಏನು ಮಾರುತ್ತೀರಿ",
+  "en": "Name, address, timings, what you offer",
+  "te": "పేరు, అడ్రస్, టైమింగ్స్, మీరు ఏం అందిస్తారు",
+  "hi": "नाम, पता, समय, आप क्या देते हैं",
+  "kn": "ಹೆಸರು, ವಿಳಾಸ, ಸಮಯ, ನೀವು ಏನು ನೀಡುತ್ತೀರಿ",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
@@ -99407,10 +99407,10 @@
   }
  },
  "tv6.d1.step.opening_hours": {
-  "en": "Set your shop opening hours",
-  "te": "షాప్ తెరిచే టైమింగ్స్ సెట్ చేయండి",
-  "hi": "दुकान के खुलने का समय सेट करें",
-  "kn": "ಅಂಗಡಿ ತೆರೆಯುವ ಸಮಯ ಹೊಂದಿಸಿ",
+  "en": "Set your opening hours",
+  "te": "తెరిచే టైమింగ్స్ సెట్ చేయండి",
+  "hi": "खुलने का समय सेट करें",
+  "kn": "ತೆರೆಯುವ ಸಮಯ ಹೊಂದಿಸಿ",
   "status": {
    "te": "draft",
    "hi": "draft",
@@ -99418,10 +99418,10 @@
   }
  },
  "tv6.d1.desc.opening_hours": {
-  "en": "The days and times customers can visit",
-  "te": "కస్టమర్లు వచ్చే రోజులు, టైమింగ్స్",
-  "hi": "जिन दिनों और समय पर ग्राहक आ सकते हैं",
-  "kn": "ಗ್ರಾಹಕರು ಬರಬಹುದಾದ ದಿನಗಳು ಮತ್ತು ಸಮಯ",
+  "en": "The days and times people can reach you or visit",
+  "te": "జనం మీకు కాల్ చేయగల, మిమ్మల్ని కలవగల రోజులు, టైమింగ్స్",
+  "hi": "जिन दिनों और समय पर लोग आपसे मिल या बात कर सकते हैं",
+  "kn": "ಜನರು ನಿಮ್ಮನ್ನು ಭೇಟಿಯಾಗಬಹುದಾದ ಅಥವಾ ಮಾತನಾಡಬಹುದಾದ ದಿನಗಳು ಮತ್ತು ಸಮಯ",
   "status": {
    "te": "draft",
    "hi": "draft",
@@ -99440,10 +99440,10 @@
   }
  },
  "tv6.d1.desc.handover_rules": {
-  "en": "Who gets the call when a customer asks for a person",
-  "te": "కస్టమర్ ఒక మనిషితో మాట్లాడాలంటే కాల్ ఎవరికి వెళ్తుంది",
-  "hi": "जब ग्राहक किसी इंसान से बात करना चाहे तो कॉल किसे जाए",
-  "kn": "ಗ್ರಾಹಕರು ಒಬ್ಬ ವ್ಯಕ್ತಿಯೊಂದಿಗೆ ಮಾತನಾಡಲು ಕೇಳಿದಾಗ ಕರೆ ಯಾರಿಗೆ ಹೋಗುತ್ತದೆ",
+  "en": "Who gets the call when someone asks for a person",
+  "te": "ఎవరైనా మనిషితో మాట్లాడాలంటే కాల్ ఎవరికి వెళ్తుంది",
+  "hi": "जब कोई इंसान से बात करना चाहे तो कॉल किसे जाए",
+  "kn": "ಯಾರಾದರೂ ವ್ಯಕ್ತಿಯೊಂದಿಗೆ ಮಾತನಾಡಲು ಕೇಳಿದಾಗ ಕರೆ ಯಾರಿಗೆ ಹೋಗುತ್ತದೆ",
   "status": {
    "te": "draft",
    "hi": "draft",
@@ -100298,14 +100298,14 @@
   }
  },
  "rv6.chart.sub": {
-  "en": "Dark line: enquiries each day. Coloured line: how many booked a shop visit.",
-  "te": "నల్ల లైన్: రోజువారీ ఎంక్వైరీలు. రంగు లైన్: షాప్ విజిట్ బుక్ చేసినవారు.",
-  "hi": "गहरी रेखा: हर दिन की एंक्वायरी। रंगीन रेखा: कितनों ने दुकान की विज़िट बुक की।",
-  "kn": "ಗಾಢ ರೇಖೆ: ದಿನದ ವಿಚಾರಣೆಗಳು. ಬಣ್ಣದ ರೇಖೆ: ಎಷ್ಟು ಜನ ಅಂಗಡಿ ವಿಸಿಟ್ ಬುಕ್ ಮಾಡಿದರು.",
+  "en": "Dark line: enquiries each day. Coloured line: how many booked a visit.",
+  "te": "నల్ల లైన్: రోజువారీ ఎంక్వైరీలు. రంగు లైన్: విజిట్ బుక్ చేసినవారు.",
+  "hi": "गहरी रेखा: हर दिन की एंक्वायरी। रंगीन रेखा: कितनों ने विज़िट बुक की।",
+  "kn": "ಗಾಢ ರೇಖೆ: ದಿನದ ವಿಚಾರಣೆಗಳು. ಬಣ್ಣದ ರೇಖೆ: ಎಷ್ಟು ಜನ ವಿಸಿಟ್ ಬುಕ್ ಮಾಡಿದರು.",
   "status": {
-   "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed"
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
   }
  },
  "rv6.chart.enq": {
@@ -100617,14 +100617,14 @@
   }
  },
  "sv6.biz.timings": {
-  "en": "Shop timings",
-  "te": "షాప్ టైమింగ్స్",
-  "hi": "दुकान का समय",
-  "kn": "ಅಂಗಡಿ ಸಮಯ",
+  "en": "Opening hours",
+  "te": "టైమింగ్స్",
+  "hi": "खुलने का समय",
+  "kn": "ತೆರೆಯುವ ಸಮಯ",
   "status": {
-   "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed"
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
   }
  },
  "sv6.biz.gst": {
@@ -103646,10 +103646,10 @@
   "humanOnly": true
  },
  "bv.work.imp.consent.walk_in": {
-  "en": "They visited my shop",
-  "te": "వీళ్లు నా షాప్‌కి వచ్చారు",
-  "hi": "वे मेरी दुकान पर आए थे",
-  "kn": "ಅವರು ನನ್ನ ಅಂಗಡಿಗೆ ಬಂದಿದ್ದರು",
+  "en": "They visited us",
+  "te": "వీళ్లు మా దగ్గరికి వచ్చారు",
+  "hi": "वे हमारे यहाँ आए थे",
+  "kn": "ಅವರು ನಮ್ಮ ಬಳಿ ಬಂದಿದ್ದರು",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
@@ -106676,10 +106676,10 @@
   }
  },
  "wa.tpl.st.new_stock": {
-  "en": "New stock",
-  "te": "కొత్త సరుకు",
-  "hi": "नया माल",
-  "kn": "ಹೊಸ ಸರಕು",
+  "en": "Something new",
+  "te": "కొత్త విశేషం",
+  "hi": "कुछ नया",
+  "kn": "ಹೊಸ ವಿಷಯ",
   "status": {
    "te": "draft",
    "hi": "draft",
@@ -106885,10 +106885,10 @@
   }
  },
  "today.ask.hint.price": {
-  "en": "The shop told {customer} it would confirm the exact price. Answer them, then press Done.",
-  "te": "కరెక్ట్ ధర చెప్తామని షాప్ తరఫున {customer}కి చెప్పాం. వారికి జవాబు ఇచ్చి, తర్వాత \"జవాబు ఇచ్చాను\" నొక్కండి.",
-  "hi": "दुकान ने {customer} को बताया था कि सही दाम कन्फ़र्म किया जाएगा। उन्हें जवाब दें, फिर हो गया दबाएँ।",
-  "kn": "ನಿಖರವಾದ ಬೆಲೆಯನ್ನು ಕನ್‌ಫರ್ಮ್ ಮಾಡುತ್ತೇವೆ ಅಂತ ಶಾಪ್ {customer} ಅವರಿಗೆ ಹೇಳಿತ್ತು. ಅವರಿಗೆ ಉತ್ತರ ಕೊಡಿ, ನಂತರ ಡನ್ ಒತ್ತಿ.",
+  "en": "We told {customer} we would confirm the exact price. Answer them, then press Done.",
+  "te": "కరెక్ట్ ధర చెప్తామని {customer}కి చెప్పాం. వారికి జవాబు ఇచ్చి, తర్వాత \"జవాబు ఇచ్చాను\" నొక్కండి.",
+  "hi": "हमने {customer} को बताया था कि सही दाम कन्फ़र्म करेंगे। उन्हें जवाब दें, फिर हो गया दबाएँ।",
+  "kn": "ನಿಖರವಾದ ಬೆಲೆಯನ್ನು ಕನ್‌ಫರ್ಮ್ ಮಾಡುತ್ತೇವೆ ಅಂತ {customer} ಅವರಿಗೆ ಹೇಳಿದ್ದೆವು. ಅವರಿಗೆ ಉತ್ತರ ಕೊಡಿ, ನಂತರ ಡನ್ ಒತ್ತಿ.",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
@@ -106897,10 +106897,10 @@
   "humanOnly": true
  },
  "today.ask.hint.promise": {
-  "en": "The shop told {customer} it would get back to them. Do it, then press Done.",
-  "te": "తిరిగి చెప్తామని షాప్ తరఫున {customer}కి చెప్పాం. అది చేసి, తర్వాత \"జవాబు ఇచ్చాను\" నొక్కండి.",
-  "hi": "दुकान ने {customer} को बताया था कि वह उन्हें वापस जवाब देगी। इसे पूरा करें, फिर हो गया दबाएँ।",
-  "kn": "ನಂತರ ಉತ್ತರ ಕೊಡುತ್ತೇವೆ ಅಂತ ಶಾಪ್ {customer} ಅವರಿಗೆ ಹೇಳಿತ್ತು. ಅದನ್ನು ಮಾಡಿ, ನಂತರ ಡನ್ ಒತ್ತಿ.",
+  "en": "We told {customer} we would get back to them. Do it, then press Done.",
+  "te": "తిరిగి చెప్తామని {customer}కి చెప్పాం. అది చేసి, తర్వాత \"జవాబు ఇచ్చాను\" నొక్కండి.",
+  "hi": "हमने {customer} को बताया था कि हम उन्हें वापस जवाब देंगे। इसे पूरा करें, फिर हो गया दबाएँ।",
+  "kn": "ನಂತರ ಉತ್ತರ ಕೊಡುತ್ತೇವೆ ಅಂತ {customer} ಅವರಿಗೆ ಹೇಳಿದ್ದೆವು. ಅದನ್ನು ಮಾಡಿ, ನಂತರ ಡನ್ ಒತ್ತಿ.",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
@@ -108247,10 +108247,10 @@
   "humanOnly": true
  },
  "mc.note.label": {
-  "en": "How did they say yes? For example: said yes in shop",
-  "te": "ఎలా ఓకే అన్నారు? ఉదాహరణ: షాప్‌లో ఓకే అన్నారు",
-  "hi": "उन्होंने हाँ कैसे कहा? जैसे: दुकान पर हाँ कहा",
-  "kn": "ಹೌದು ಎಂದು ಹೇಗೆ ಹೇಳಿದರು? ಉದಾಹರಣೆಗೆ: ಶಾಪ್‌ನಲ್ಲಿ ಹೌದು ಎಂದರು",
+  "en": "How did they say yes? For example: said yes in person",
+  "te": "ఎలా ఓకే అన్నారు? ఉదాహరణ: ఎదురుగా ఓకే అన్నారు",
+  "hi": "उन्होंने हाँ कैसे कहा? जैसे: रूबरू हाँ कहा",
+  "kn": "ಹೌದು ಎಂದು ಹೇಗೆ ಹೇಳಿದರು? ಉದಾಹರಣೆಗೆ: ನೇರವಾಗಿ ಹೌದು ಎಂದರು",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
@@ -108562,14 +108562,14 @@
   }
  },
  "of.name.help": {
-  "en": "Only you see this name. For example: Diwali silk sarees.",
-  "te": "మీకు మాత్రమే కనిపిస్తుంది. ఉదాహరణ: దీపావళి సిల్క్ చీరలు.",
-  "hi": "सिर्फ़ आपको दिखता है। जैसे: दीवाली सिल्क साड़ियाँ।",
-  "kn": "ನಿಮಗೆ ಮಾತ್ರ ಕಾಣುತ್ತದೆ. ಉದಾಹರಣೆ: ದೀಪಾವಳಿ ಸಿಲ್ಕ್ ಸೀರೆಗಳು.",
+  "en": "Only you see this name. For example: Diwali offer.",
+  "te": "మీకు మాత్రమే కనిపిస్తుంది. ఉదాహరణ: దీపావళి ఆఫర్.",
+  "hi": "सिर्फ़ आपको दिखता है। जैसे: दीवाली ऑफ़र।",
+  "kn": "ನಿಮಗೆ ಮಾತ್ರ ಕಾಣುತ್ತದೆ. ಉದಾಹರಣೆ: ದೀಪಾವಳಿ ಆಫರ್.",
   "status": {
-   "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed"
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
   }
  },
  "of.template": {
@@ -108628,14 +108628,14 @@
   }
  },
  "of.label.help": {
-  "en": "A few words that fill the message, like Silk sarees or Diwali. 2 to 30 characters. No prices, links, or words like off or discount.",
-  "te": "మెసేజ్‌లో వచ్చే కొన్ని మాటలు, ఉదాహరణకు సిల్క్ చీరలు లేదా దీపావళి. 2 నుండి 30 అక్షరాలు. ధరలు, లింకులు, ఆఫ్ లేదా డిస్కౌంట్ లాంటి మాటలు వద్దు.",
-  "hi": "मैसेज में आने वाले कुछ शब्द, जैसे सिल्क साड़ियाँ या दीवाली। 2 से 30 अक्षर। कीमत, लिंक, या ऑफ़ और डिस्काउंट जैसे शब्द नहीं।",
-  "kn": "ಮೆಸೇಜ್‌ನಲ್ಲಿ ಬರುವ ಕೆಲವು ಪದಗಳು, ಉದಾಹರಣೆಗೆ ಸಿಲ್ಕ್ ಸೀರೆಗಳು ಅಥವಾ ದೀಪಾವಳಿ. 2 ರಿಂದ 30 ಅಕ್ಷರ. ಬೆಲೆ, ಲಿಂಕ್, ಆಫ್ ಅಥವಾ ಡಿಸ್ಕೌಂಟ್ ಪದಗಳು ಬೇಡ.",
+  "en": "A few words that fill the message, like New items or Diwali. 2 to 30 characters. No prices, links, or words like off or discount.",
+  "te": "మెసేజ్‌లో వచ్చే కొన్ని మాటలు, ఉదాహరణకు కొత్త ఐటమ్స్ లేదా దీపావళి. 2 నుండి 30 అక్షరాలు. ధరలు, లింకులు, ఆఫ్ లేదా డిస్కౌంట్ లాంటి మాటలు వద్దు.",
+  "hi": "मैसेज में आने वाले कुछ शब्द, जैसे नए आइटम या दीवाली। 2 से 30 अक्षर। कीमत, लिंक, या ऑफ़ और डिस्काउंट जैसे शब्द नहीं।",
+  "kn": "ಮೆಸೇಜ್‌ನಲ್ಲಿ ಬರುವ ಕೆಲವು ಪದಗಳು, ಉದಾಹರಣೆಗೆ ಹೊಸ ಐಟಂಗಳು ಅಥವಾ ದೀಪಾವಳಿ. 2 ರಿಂದ 30 ಅಕ್ಷರ. ಬೆಲೆ, ಲಿಂಕ್, ಆಫ್ ಅಥವಾ ಡಿಸ್ಕೌಂಟ್ ಪದಗಳು ಬೇಡ.",
   "status": {
-   "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed"
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
   }
  },
  "of.time": {
@@ -109163,14 +109163,14 @@
   "humanOnly": true
  },
  "ld.goal.store_visit": {
-  "en": "Book a store visit",
-  "te": "స్టోర్ విజిట్ బుక్ చేయండి",
-  "hi": "स्टोर विज़िट बुक करें",
-  "kn": "ಸ್ಟೋರ್ ವಿಜಿಟ್ ಬುಕ್ ಮಾಡಿ",
+  "en": "Book a visit",
+  "te": "విజిట్ బుక్ చేయండి",
+  "hi": "विज़िट बुक करें",
+  "kn": "ವಿಜಿಟ್ ಬುಕ್ ಮಾಡಿ",
   "status": {
-   "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed"
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
   }
  },
  "sc.website.consent": {
@@ -109355,6 +109355,94 @@
   "te": "అయింది, చూసుకున్నాం",
   "hi": "हो गया, संभाल लिया",
   "kn": "ಆಯಿತು, ನೋಡಿಕೊಂಡೆವು",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "today.kind.twostep": {
+  "en": "Account safety",
+  "te": "అకౌంట్ సేఫ్టీ",
+  "hi": "अकाउंट की सुरक्षा",
+  "kn": "ಅಕೌಂಟ್ ಸುರಕ್ಷತೆ",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "today.kind.twostep.row": {
+  "en": "Account safety",
+  "te": "అకౌంట్ సేఫ్టీ",
+  "hi": "अकाउंट की सुरक्षा",
+  "kn": "ಅಕೌಂಟ್ ಸುರಕ್ಷತೆ",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "today.step.twostep": {
+  "en": "Turn on",
+  "te": "ఆన్ చేయండి",
+  "hi": "चालू करें",
+  "kn": "ಆನ್ ಮಾಡಿ",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "today.step.twostep.row": {
+  "en": "Turn on",
+  "te": "ఆన్ చేయండి",
+  "hi": "चालू करें",
+  "kn": "ಆನ್ ಮಾಡಿ",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "today.act.twostep.later": {
+  "en": "Not now",
+  "te": "ఇప్పుడు వద్దు",
+  "hi": "अभी नहीं",
+  "kn": "ಈಗ ಬೇಡ",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "today.cust.account": {
+  "en": "Your account",
+  "te": "మీ అకౌంట్",
+  "hi": "आपका अकाउंट",
+  "kn": "ನಿಮ್ಮ ಅಕೌಂಟ್",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "today.ns.two_step": {
+  "en": "Protect your account: turn on two-step sign-in. Right now only your password protects it.",
+  "te": "మీ అకౌంట్‌ని కాపాడుకోండి: టూ-స్టెప్ సైన్-ఇన్ ఆన్ చేయండి. ఇప్పుడు మీ పాస్‌వర్డ్ ఒక్కటే దాన్ని కాపాడుతోంది.",
+  "hi": "अपने अकाउंट को सुरक्षित रखिए: टू-स्टेप साइन-इन चालू करें। अभी सिर्फ़ आपका पासवर्ड इसे बचाता है।",
+  "kn": "ನಿಮ್ಮ ಅಕೌಂಟ್ ಅನ್ನು ಕಾಪಾಡಿ: ಟು-ಸ್ಟೆಪ್ ಸೈನ್-ಇನ್ ಆನ್ ಮಾಡಿ. ಈಗ ನಿಮ್ಮ ಪಾಸ್‌ವರ್ಡ್ ಮಾತ್ರ ಅದನ್ನು ಕಾಪಾಡುತ್ತಿದೆ.",
+  "status": {
+   "te": "reviewed",
+   "hi": "reviewed",
+   "kn": "reviewed"
+  }
+ },
+ "today.toast.twostep": {
+  "en": "Okay, we will remind you again in a month.",
+  "te": "సరే, ఒక నెల తర్వాత మళ్లీ గుర్తు చేస్తాం.",
+  "hi": "ठीक है, एक महीने बाद फिर याद दिलाएँगे।",
+  "kn": "ಸರಿ, ಒಂದು ತಿಂಗಳ ನಂತರ ಮತ್ತೆ ನೆನಪಿಸುತ್ತೇವೆ.",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
@@ -111264,10 +111352,10 @@
   }
  },
  "jobs.new.example.silk": {
-  "en": "Ask last month’s silk buyers how they liked it",
-  "te": "గత నెల సిల్క్ కొన్నవాళ్లకి ఎలా నచ్చిందో అడగండి",
-  "hi": "पिछले महीने सिल्क खरीदने वालों से पूछिए कि कैसा लगा",
-  "kn": "ಕಳೆದ ತಿಂಗಳು ಸಿಲ್ಕ್ ಕೊಂಡವರಿಗೆ ಹೇಗೆ ಇಷ್ಟವಾಯಿತು ಎಂದು ಕೇಳಿ",
+  "en": "Ask last month’s customers how they liked it",
+  "te": "గత నెల కొన్నవాళ్లకి ఎలా నచ్చిందో అడగండి",
+  "hi": "पिछले महीने खरीदने वालों से पूछिए कि कैसा लगा",
+  "kn": "ಕಳೆದ ತಿಂಗಳು ಕೊಂಡವರಿಗೆ ಹೇಗೆ ಇಷ್ಟವಾಯಿತು ಎಂದು ಕೇಳಿ",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
@@ -111913,10 +112001,10 @@
   }
  },
  "jobs.new.sug.sub": {
-  "en": "Picked from your shop’s details and last week’s numbers. One tap starts one. You can change anything after.",
-  "te": "మీ షాప్ వివరాలు, గత వారం నంబర్ల నుండి ఎంచుకున్నవి. ఒక ట్యాప్‌తో ఒకటి స్టార్ట్ అవుతుంది. తర్వాత ఏదైనా మార్చవచ్చు.",
-  "hi": "आपकी दुकान की जानकारी और पिछले हफ़्ते के नंबरों से चुने गए। एक टैप में एक शुरू होता है। बाद में कुछ भी बदल सकते हैं।",
-  "kn": "ನಿಮ್ಮ ಅಂಗಡಿಯ ವಿವರ ಮತ್ತು ಕಳೆದ ವಾರದ ನಂಬರ್‌ಗಳಿಂದ ಆರಿಸಿದ್ದು. ಒಂದು ಟ್ಯಾಪ್‌ನಲ್ಲಿ ಒಂದು ಶುರುವಾಗುತ್ತದೆ. ನಂತರ ಏನು ಬೇಕಾದರೂ ಬದಲಿಸಬಹುದು.",
+  "en": "Picked from your business’s details and last week’s numbers. One tap starts one. You can change anything after.",
+  "te": "మీ బిజినెస్ వివరాలు, గత వారం నంబర్ల నుండి ఎంచుకున్నవి. ఒక ట్యాప్‌తో ఒకటి స్టార్ట్ అవుతుంది. తర్వాత ఏదైనా మార్చవచ్చు.",
+  "hi": "आपके बिज़नेस की जानकारी और पिछले हफ़्ते के नंबरों से चुने गए। एक टैप में एक शुरू होता है। बाद में कुछ भी बदल सकते हैं।",
+  "kn": "ನಿಮ್ಮ ಬಿಸಿನೆಸ್‌ನ ವಿವರ ಮತ್ತು ಕಳೆದ ವಾರದ ನಂಬರ್‌ಗಳಿಂದ ಆರಿಸಿದ್ದು. ಒಂದು ಟ್ಯಾಪ್‌ನಲ್ಲಿ ಒಂದು ಶುರುವಾಗುತ್ತದೆ. ನಂತರ ಏನು ಬೇಕಾದರೂ ಬದಲಿಸಬಹುದು.",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
@@ -112474,10 +112562,10 @@
   }
  },
  "jobs.trust.find": {
-  "en": "Find shops now",
-  "te": "ఇప్పుడే షాపులను వెతకండి",
-  "hi": "अभी दुकानें खोजें",
-  "kn": "ಈಗಲೇ ಅಂಗಡಿಗಳನ್ನು ಹುಡುಕಿ",
+  "en": "Find businesses now",
+  "te": "ఇప్పుడే బిజినెస్‌లను వెతకండి",
+  "hi": "अभी बिज़नेस खोजें",
+  "kn": "ಈಗಲೇ ಬಿಸಿನೆಸ್‌ಗಳನ್ನು ಹುಡುಕಿ",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
@@ -112628,10 +112716,10 @@
   }
  },
  "jobs.what.researcher": {
-  "en": "Finds new shops that could buy from you, with why they fit and what to say. You contact them yourself: your assistant never calls or messages them.",
-  "te": "మీ దగ్గర కొనగలిగే కొత్త షాపులను వెతుకుతుంది, ఎందుకు సరిపోతాయో, ఏం మాట్లాడాలో చెబుతుంది. మీరే వాళ్ళని సంప్రదిస్తారు: అసిస్టెంట్ వాళ్ళకి కాల్ గానీ మెసేజ్ గానీ చేయదు.",
-  "hi": "ऐसी नई दुकानें ढूँढता है जो आपसे खरीद सकती हैं, क्यों ठीक बैठती हैं और क्या कहना है, यह भी बताता है। आप खुद उनसे बात करते हैं: असिस्टेंट उन्हें कभी कॉल या मैसेज नहीं करता।",
-  "kn": "ನಿಮ್ಮಿಂದ ಖರೀದಿಸಬಹುದಾದ ಹೊಸ ಅಂಗಡಿಗಳನ್ನು ಹುಡುಕುತ್ತದೆ, ಏಕೆ ಹೊಂದುತ್ತವೆ ಮತ್ತು ಏನು ಹೇಳಬೇಕೆಂದು ತಿಳಿಸುತ್ತದೆ. ನೀವೇ ಅವರನ್ನು ಸಂಪರ್ಕಿಸುತ್ತೀರಿ: ಅಸಿಸ್ಟೆಂಟ್ ಅವರಿಗೆ ಕಾಲ್ ಅಥವಾ ಮೆಸೇಜ್ ಮಾಡುವುದಿಲ್ಲ.",
+  "en": "Finds new businesses that could buy from you, with why they fit and what to say. You contact them yourself: your assistant never calls or messages them.",
+  "te": "మీ దగ్గర కొనగలిగే కొత్త బిజినెస్‌లను వెతుకుతుంది, ఎందుకు సరిపోతాయో, ఏం మాట్లాడాలో చెబుతుంది. మీరే వాళ్ళని సంప్రదిస్తారు: అసిస్టెంట్ వాళ్ళకి కాల్ గానీ మెసేజ్ గానీ చేయదు.",
+  "hi": "ऐसे नए बिज़नेस ढूँढता है जो आपसे खरीद सकते हैं, क्यों ठीक बैठते हैं और क्या कहना है, यह भी बताता है। आप खुद उनसे बात करते हैं: असिस्टेंट उन्हें कभी कॉल या मैसेज नहीं करता।",
+  "kn": "ನಿಮ್ಮಿಂದ ಖರೀದಿಸಬಹುದಾದ ಹೊಸ ಬಿಸಿನೆಸ್‌ಗಳನ್ನು ಹುಡುಕುತ್ತದೆ, ಏಕೆ ಹೊಂದುತ್ತವೆ ಮತ್ತು ಏನು ಹೇಳಬೇಕೆಂದು ತಿಳಿಸುತ್ತದೆ. ನೀವೇ ಅವರನ್ನು ಸಂಪರ್ಕಿಸುತ್ತೀರಿ: ಅಸಿಸ್ಟೆಂಟ್ ಅವರಿಗೆ ಕಾಲ್ ಅಥವಾ ಮೆಸೇಜ್ ಮಾಡುವುದಿಲ್ಲ.",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
@@ -119961,10 +120049,10 @@
   }
  },
  "vt.ph.business": {
-  "en": "your shop name",
-  "te": "మీ షాప్ పేరు",
-  "hi": "आपकी दुकान का नाम",
-  "kn": "ನಿಮ್ಮ ಅಂಗಡಿಯ ಹೆಸರು",
+  "en": "your business name",
+  "te": "మీ బిజినెస్ పేరు",
+  "hi": "आपके बिज़नेस का नाम",
+  "kn": "ನಿಮ್ಮ ಬಿಸಿನೆಸ್‌ನ ಹೆಸರು",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
@@ -120456,10 +120544,10 @@
   }
  },
  "jobs.tpl.needs.visit_hours": {
-  "en": "Store visit hours",
-  "te": "స్టోర్ విజిట్ టైమింగ్స్",
-  "hi": "स्टोर विज़िट के समय",
-  "kn": "ಸ್ಟೋರ್ ವಿಸಿಟ್ ಸಮಯ",
+  "en": "Visit or appointment hours",
+  "te": "విజిట్, అపాయింట్‌మెంట్ టైమింగ్స్",
+  "hi": "विज़िट या अपॉइंटमेंट का समय",
+  "kn": "ವಿಸಿಟ್ ಅಥವಾ ಅಪಾಯಿಂಟ್‌ಮೆಂಟ್ ಸಮಯ",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
@@ -120511,10 +120599,10 @@
   }
  },
  "jobs.tpl.chan.finds": {
-  "en": "Finds shops for you",
-  "te": "మీ కోసం షాపులను వెతుకుతుంది",
-  "hi": "आपके लिए दुकानें ढूँढता है",
-  "kn": "ನಿಮಗಾಗಿ ಅಂಗಡಿಗಳನ್ನು ಹುಡುಕುತ್ತದೆ",
+  "en": "Finds businesses for you",
+  "te": "మీ కోసం బిజినెస్‌లను వెతుకుతుంది",
+  "hi": "आपके लिए बिज़नेस ढूँढता है",
+  "kn": "ನಿಮಗಾಗಿ ಬಿಸಿನೆಸ್‌ಗಳನ್ನು ಹುಡುಕುತ್ತದೆ",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
@@ -120566,10 +120654,10 @@
   }
  },
  "jobs.tpl.example.note": {
-  "en": "Made-up shops to show what you would get. You contact them yourself; the assistant never calls or messages them.",
-  "te": "మీకు ఏం వస్తుందో చూపించడానికి ఊహించిన షాపులు. మీరే వాళ్లను కాంటాక్ట్ చేస్తారు; అసిస్టెంట్ వాళ్లకి కాల్ గానీ మెసేజ్ గానీ చేయదు.",
-  "hi": "आपको क्या मिलेगा यह दिखाने के लिए काल्पनिक दुकानें। उनसे आप खुद संपर्क करते हैं; असिस्टेंट उन्हें कभी कॉल या मैसेज नहीं करता।",
-  "kn": "ನಿಮಗೆ ಏನು ಸಿಗುತ್ತದೆ ಎಂದು ತೋರಿಸಲು ಕಲ್ಪಿತ ಅಂಗಡಿಗಳು. ನೀವೇ ಅವರನ್ನು ಸಂಪರ್ಕಿಸುತ್ತೀರಿ; ಅಸಿಸ್ಟೆಂಟ್ ಅವರಿಗೆ ಕಾಲ್ ಅಥವಾ ಮೆಸೇಜ್ ಮಾಡುವುದಿಲ್ಲ.",
+  "en": "Made-up businesses to show what you would get. You contact them yourself; the assistant never calls or messages them.",
+  "te": "మీకు ఏం వస్తుందో చూపించడానికి ఊహించిన బిజినెస్‌లు. మీరే వాళ్లను కాంటాక్ట్ చేస్తారు; అసిస్టెంట్ వాళ్లకి కాల్ గానీ మెసేజ్ గానీ చేయదు.",
+  "hi": "आपको क्या मिलेगा यह दिखाने के लिए काल्पनिक बिज़नेस। उनसे आप खुद संपर्क करते हैं; असिस्टेंट उन्हें कभी कॉल या मैसेज नहीं करता।",
+  "kn": "ನಿಮಗೆ ಏನು ಸಿಗುತ್ತದೆ ಎಂದು ತೋರಿಸಲು ಕಲ್ಪಿತ ಬಿಸಿನೆಸ್‌ಗಳು. ನೀವೇ ಅವರನ್ನು ಸಂಪರ್ಕಿಸುತ್ತೀರಿ; ಅಸಿಸ್ಟೆಂಟ್ ಅವರಿಗೆ ಕಾಲ್ ಅಥವಾ ಮೆಸೇಜ್ ಮಾಡುವುದಿಲ್ಲ.",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
@@ -123623,10 +123711,10 @@
   }
  },
  "jobs.sell.photos.sub": {
-  "en": "Photograph the shelf or your bill book. I read the names and prices.",
-  "te": "షెల్ఫ్ లేదా మీ బిల్ బుక్ ఫోటో తీయండి. పేర్లు, ప్రైస్‌లు నేను చదువుతాను.",
-  "hi": "शेल्फ़ या अपनी बिल बुक की फ़ोटो लें। नाम और कीमतें मैं पढ़ लूँगा।",
-  "kn": "ಶೆಲ್ಫ್ ಅಥವಾ ನಿಮ್ಮ ಬಿಲ್ ಬುಕ್‌ನ ಫೋಟೋ ತೆಗೆಯಿರಿ. ಹೆಸರು, ಬೆಲೆಗಳನ್ನು ನಾನು ಓದುತ್ತೇನೆ.",
+  "en": "Photograph your price list or bill book. I read the names and prices.",
+  "te": "మీ ప్రైస్ లిస్ట్ లేదా బిల్ బుక్ ఫోటో తీయండి. పేర్లు, ప్రైస్‌లు నేను చదువుతాను.",
+  "hi": "अपनी प्राइस लिस्ट या बिल बुक की फ़ोटो लें। नाम और कीमतें मैं पढ़ लूँगा।",
+  "kn": "ನಿಮ್ಮ ಪ್ರೈಸ್ ಲಿಸ್ಟ್ ಅಥವಾ ಬಿಲ್ ಬುಕ್‌ನ ಫೋಟೋ ತೆಗೆಯಿರಿ. ಹೆಸರು, ಬೆಲೆಗಳನ್ನು ನಾನು ಓದುತ್ತೇನೆ.",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
@@ -123887,10 +123975,10 @@
   }
  },
  "jobs.sell.style.products.for": {
-  "en": "For a saree shop, jewellery, kirana or a dealer",
-  "te": "చీరల షాపు, జ్యువెలరీ, కిరాణా లేదా డీలర్ కోసం",
-  "hi": "साड़ी की दुकान, ज्वेलरी, किराना या डीलर के लिए",
-  "kn": "ಸೀರೆ ಅಂಗಡಿ, ಜ್ಯುವೆಲ್ಲರಿ, ಕಿರಾಣಾ ಅಥವಾ ಡೀಲರ್‌ಗಾಗಿ",
+  "en": "For things you sell by the piece",
+  "te": "ముక్కల లెక్కన అమ్మే వాటి కోసం",
+  "hi": "जो चीज़ें आप नग के हिसाब से बेचते हैं उनके लिए",
+  "kn": "ತುಣುಕಿನ ಲೆಕ್ಕದಲ್ಲಿ ಮಾರುವ ವಸ್ತುಗಳಿಗೆ",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
@@ -124767,10 +124855,10 @@
   }
  },
  "jobs.sell.place.at_shop": {
-  "en": "At the shop",
-  "te": "షాపులో",
-  "hi": "दुकान पर",
-  "kn": "ಅಂಗಡಿಯಲ್ಲಿ",
+  "en": "At our place",
+  "te": "మా దగ్గర",
+  "hi": "हमारे यहाँ",
+  "kn": "ನಮ್ಮ ಬಳಿ",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
@@ -124789,10 +124877,10 @@
   }
  },
  "jobs.sell.place.both": {
-  "en": "At the shop or at home",
-  "te": "షాపులో లేదా ఇంట్లో",
-  "hi": "दुकान पर या घर पर",
-  "kn": "ಅಂಗಡಿಯಲ್ಲಿ ಅಥವಾ ಮನೆಯಲ್ಲಿ",
+  "en": "At our place or at your home",
+  "te": "మా దగ్గర లేదా మీ ఇంట్లో",
+  "hi": "हमारे यहाँ या आपके घर पर",
+  "kn": "ನಮ್ಮ ಬಳಿ ಅಥವಾ ನಿಮ್ಮ ಮನೆಯಲ್ಲಿ",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
@@ -125406,10 +125494,10 @@
   }
  },
  "jobs.sell.pick.photos": {
-  "en": "Choose a photo of your shelf, bill book or price board. I read the names and prices. You check them before anything is saved.",
-  "te": "మీ షెల్ఫ్, బిల్ బుక్ లేదా రేట్ బోర్డ్ ఫోటో సెలెక్ట్ చేయండి. పేర్లు, రేట్లు నేను చదువుతాను. సేవ్ చేసే ముందు మీరు చూస్తారు.",
-  "hi": "अपनी शेल्फ, बिल बुक या रेट बोर्ड की फोटो चुनें। नाम और रेट मैं पढ़ता हूँ। कुछ भी सेव होने से पहले आप देख लेंगे।",
-  "kn": "ನಿಮ್ಮ ಶೆಲ್ಫ್, ಬಿಲ್ ಬುಕ್ ಅಥವಾ ರೇಟ್ ಬೋರ್ಡ್‌ನ ಫೋಟೋ ಆರಿಸಿ. ಹೆಸರು, ರೇಟ್ ನಾನು ಓದುತ್ತೇನೆ. ಏನನ್ನಾದರೂ ಸೇವ್ ಮಾಡುವ ಮುನ್ನ ನೀವು ನೋಡುತ್ತೀರಿ.",
+  "en": "Choose a photo of your price list, bill book or price board. I read the names and prices. You check them before anything is saved.",
+  "te": "మీ ప్రైస్ లిస్ట్, బిల్ బుక్ లేదా రేట్ బోర్డ్ ఫోటో సెలెక్ట్ చేయండి. పేర్లు, రేట్లు నేను చదువుతాను. సేవ్ చేసే ముందు మీరు చూస్తారు.",
+  "hi": "अपनी प्राइस लिस्ट, बिल बुक या रेट बोर्ड की फोटो चुनें। नाम और रेट मैं पढ़ता हूँ। कुछ भी सेव होने से पहले आप देख लेंगे।",
+  "kn": "ನಿಮ್ಮ ಪ್ರೈಸ್ ಲಿಸ್ಟ್, ಬಿಲ್ ಬುಕ್ ಅಥವಾ ರೇಟ್ ಬೋರ್ಡ್‌ನ ಫೋಟೋ ಆರಿಸಿ. ಹೆಸರು, ರೇಟ್ ನಾನು ಓದುತ್ತೇನೆ. ಏನನ್ನಾದರೂ ಸೇವ್ ಮಾಡುವ ಮುನ್ನ ನೀವು ನೋಡುತ್ತೀರಿ.",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
@@ -126979,10 +127067,10 @@
   }
  },
  "vc.cv.default.friendly": {
-  "en": "Hi, are you open tomorrow?\nYes, we're open tomorrow from 10 to 7. Would you like to drop by?\nWhat time is best?\nAnytime after 11 is quiet. I can note your name so we're ready for you.",
-  "te": "హాయ్, రేపు తెరిచి ఉంటారా?\nఉంటాం అండీ, రేపు పది నుంచి ఏడు వరకు. మీరు వస్తారా?\nఏ టైమ్ బాగుంటుంది?\nపదకొండు తర్వాత ఎప్పుడైనా ప్రశాంతంగా ఉంటుంది. మీ పేరు రాసుకుంటాను, మీ కోసం సిద్ధంగా ఉంటాం.",
-  "hi": "नमस्ते, क्या आप कल खुले हैं?\nजी, कल दस से सात बजे तक खुले हैं। आप आएँगे?\nकौन सा टाइम ठीक रहेगा?\nग्यारह बजे के बाद कभी भी शांति रहती है। मैं आपका नाम लिख लेती हूँ, आपके लिए तैयार रहेंगे।",
-  "kn": "ಹಾಯ್, ನಾಳೆ ತೆರೆದಿರ್ತೀರಾ?\nತೆರೆದಿರ್ತೀವಿ ಸರ್, ನಾಳೆ ಹತ್ತರಿಂದ ಏಳರವರೆಗೆ. ಬರ್ತೀರಾ?\nಯಾವ ಟೈಮ್ ಚೆನ್ನಾಗಿರುತ್ತೆ?\nಹನ್ನೊಂದರ ನಂತರ ಯಾವಾಗ ಬೇಕಾದರೂ ಶಾಂತವಾಗಿರುತ್ತೆ. ನಿಮ್ಮ ಹೆಸರು ಬರೆದುಕೊಳ್ತೀನಿ, ನಿಮಗಾಗಿ ತಯಾರಾಗಿರ್ತೀವಿ.",
+  "en": "Hi, can I ask about your services?\nOf course! What would you like to know?\nWhat are your prices?\nI'll send the details on WhatsApp right now. Anything else I can help with?",
+  "te": "హాయ్, మీ సర్వీసుల గురించి అడగొచ్చా?\nఅడగండి అండీ! ఏం తెలుసుకోవాలి?\nరేట్లు ఎంత?\nవివరాలు ఇప్పుడే WhatsApp లో పంపుతాను. ఇంకేమైనా కావాలా?",
+  "hi": "नमस्ते, क्या मैं आपकी सर्विस के बारे में पूछ सकता हूँ?\nजी बिल्कुल! आप क्या जानना चाहेंगे?\nरेट क्या हैं?\nमैं अभी WhatsApp पर पूरी जानकारी भेज देती हूँ। और कुछ चाहिए?",
+  "kn": "ಹಾಯ್, ನಿಮ್ಮ ಸರ್ವೀಸ್ ಬಗ್ಗೆ ಕೇಳಬಹುದಾ?\nಖಂಡಿತ ಸರ್! ಏನು ತಿಳಿಯಬೇಕು?\nರೇಟ್ ಎಷ್ಟು?\nವಿವರಗಳನ್ನು ಈಗಲೇ WhatsApp ನಲ್ಲಿ ಕಳಿಸ್ತೀನಿ. ಇನ್ನೇನಾದರೂ ಬೇಕಾ?",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
@@ -126990,10 +127078,10 @@
   }
  },
  "vc.cv.default.respectful": {
-  "en": "Good morning. Are you open tomorrow?\nGood morning. Yes, we are open tomorrow from 10 am to 7 pm. Would you like to visit?\nWhat time would be best?\nAfter 11 am it is quieter. May I note your name so that we are ready for you?",
-  "te": "నమస్కారం. రేపు మీరు తెరిచి ఉంటారా?\nనమస్కారం అండీ. అవును, రేపు ఉదయం పది నుంచి సాయంత్రం ఏడు వరకు తెరిచి ఉంటాం. మీరు రావాలనుకుంటున్నారా?\nఏ టైమ్ బాగుంటుంది?\nపదకొండు తర్వాత కొంచెం ప్రశాంతంగా ఉంటుంది అండీ. మీ పేరు నోట్ చేసుకోవచ్చా, మీ కోసం సిద్ధంగా ఉంటాం.",
-  "hi": "नमस्कार। क्या आप कल खुले हैं?\nनमस्कार जी। हाँ, कल सुबह दस से शाम सात बजे तक खुले हैं। क्या आप आना चाहेंगे?\nकौन सा टाइम ठीक रहेगा?\nग्यारह बजे के बाद थोड़ी शांति रहती है। क्या मैं आपका नाम लिख लूँ, ताकि हम तैयार रहें?",
-  "kn": "ನಮಸ್ಕಾರ. ನಾಳೆ ನೀವು ತೆರೆದಿರ್ತೀರಾ?\nನಮಸ್ಕಾರ. ಹೌದು, ನಾಳೆ ಬೆಳಿಗ್ಗೆ ಹತ್ತರಿಂದ ಸಂಜೆ ಏಳರವರೆಗೆ ತೆರೆದಿರ್ತೀವಿ. ಬರ್ತೀರಾ?\nಯಾವ ಟೈಮ್ ಚೆನ್ನಾಗಿರುತ್ತೆ?\nಹನ್ನೊಂದರ ನಂತರ ಸ್ವಲ್ಪ ಶಾಂತವಾಗಿರುತ್ತೆ. ನಿಮ್ಮ ಹೆಸರು ಬರೆದುಕೊಳ್ಳಲಾ, ನಿಮಗಾಗಿ ತಯಾರಾಗಿರ್ತೀವಿ.",
+  "en": "Good morning. May I ask about your services?\nGood morning. Of course, what would you like to know?\nWhat are your charges?\nI will send the details on WhatsApp now. May I help with anything else?",
+  "te": "నమస్కారం. మీ సర్వీసుల గురించి అడగొచ్చా?\nనమస్కారం అండీ. తప్పకుండా, ఏం తెలుసుకోవాలి?\nచార్జీలు ఎంత?\nవివరాలు ఇప్పుడే WhatsApp లో పంపుతాను అండీ. ఇంకేమైనా సహాయం కావాలా?",
+  "hi": "नमस्कार। क्या मैं आपकी सर्विस के बारे में पूछ सकता हूँ?\nनमस्कार जी। जी हाँ, आप क्या जानना चाहेंगे?\nआपके चार्ज क्या हैं?\nमैं अभी WhatsApp पर जानकारी भेजती हूँ जी। और कोई मदद चाहिए?",
+  "kn": "ನಮಸ್ಕಾರ. ನಿಮ್ಮ ಸರ್ವೀಸ್ ಬಗ್ಗೆ ಕೇಳಬಹುದಾ?\nನಮಸ್ಕಾರ. ಖಂಡಿತ, ಏನು ತಿಳಿಯಬೇಕು?\nಚಾರ್ಜ್ ಎಷ್ಟು?\nವಿವರಗಳನ್ನು ಈಗಲೇ WhatsApp ನಲ್ಲಿ ಕಳಿಸ್ತೀನಿ. ಇನ್ನೇನಾದರೂ ಸಹಾಯ ಬೇಕಾ?",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
@@ -127001,10 +127089,10 @@
   }
  },
  "vc.cv.default.quick": {
-  "en": "Open tomorrow?\nYes, 10 to 7. Coming?\nWhat time?\nAfter 11. Your name?",
-  "te": "రేపు తెరిచి ఉంటారా?\nఅవును, పది నుంచి ఏడు. వస్తారా?\nఏ టైమ్?\nపదకొండు తర్వాత. మీ పేరు?",
-  "hi": "कल खुले हैं?\nहाँ, दस से सात। आएँगे?\nकितने बजे?\nग्यारह के बाद। आपका नाम?",
-  "kn": "ನಾಳೆ ತೆರೆದಿರ್ತೀರಾ?\nಹೌದು, ಹತ್ತರಿಂದ ಏಳು. ಬರ್ತೀರಾ?\nಯಾವ ಟೈಮ್?\nಹನ್ನೊಂದರ ನಂತರ. ನಿಮ್ಮ ಹೆಸರು?",
+  "en": "Services and prices?\nSure. Sending on WhatsApp now.\nTimings?\n10 to 7, Monday to Saturday.",
+  "te": "సర్వీసులు, రేట్లు?\nసరే. ఇప్పుడే WhatsApp లో పంపుతాను.\nటైమింగ్స్?\nపది నుంచి ఏడు, సోమవారం నుంచి శనివారం.",
+  "hi": "सर्विस और रेट?\nजी। अभी WhatsApp पर भेज रही हूँ।\nटाइमिंग?\nदस से सात, सोमवार से शनिवार।",
+  "kn": "ಸರ್ವೀಸ್, ರೇಟ್?\nಸರಿ. ಈಗಲೇ WhatsApp ನಲ್ಲಿ ಕಳಿಸ್ತೀನಿ.\nಟೈಮಿಂಗ್?\nಹತ್ತರಿಂದ ಏಳು, ಸೋಮವಾರದಿಂದ ಶನಿವಾರ.",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
@@ -130345,10 +130433,10 @@
   }
  },
  "wls.new.name.h": {
-  "en": "For example: Dupattas, Fabric by the metre, Bridal sets.",
-  "te": "ఉదాహరణకు: దుపట్టాలు, మీటర్ల లెక్కన ఫ్యాబ్రిక్, బ్రైడల్ సెట్స్.",
-  "hi": "जैसे: दुपट्टे, मीटर के हिसाब से कपड़ा, ब्राइडल सेट।",
-  "kn": "ಉದಾಹರಣೆಗೆ: ದುಪ್ಪಟ್ಟಾ, ಮೀಟರ್ ಲೆಕ್ಕದ ಫ್ಯಾಬ್ರಿಕ್, ಬ್ರೈಡಲ್ ಸೆಟ್‌ಗಳು.",
+  "en": "For example: Consultations, Weekend batches, Premium plans.",
+  "te": "ఉదాహరణకు: కన్సల్టేషన్లు, వీకెండ్ బ్యాచ్‌లు, ప్రీమియం ప్లాన్‌లు.",
+  "hi": "जैसे: कंसल्टेशन, वीकेंड बैच, प्रीमियम प्लान।",
+  "kn": "ಉದಾಹರಣೆಗೆ: ಕನ್ಸಲ್ಟೇಶನ್, ವೀಕೆಂಡ್ ಬ್ಯಾಚ್, ಪ್ರೀಮಿಯಂ ಪ್ಲಾನ್‌ಗಳು.",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
@@ -133491,14 +133579,14 @@
   }
  },
  "jobs.tell.ph.1": {
-  "en": "Call everyone who asks about a saree and book a visit",
-  "te": "చీర గురించి అడిగిన ప్రతి ఒక్కరికి కాల్ చేసి, షాప్‌కి రమ్మని చెప్పండి",
-  "hi": "साड़ी के बारे में पूछने वाले हर व्यक्ति को कॉल करें और दुकान आने का समय तय करें",
-  "kn": "ಸೀರೆ ಬಗ್ಗೆ ಕೇಳಿದ ಎಲ್ಲರಿಗೂ ಕಾಲ್ ಮಾಡಿ, ಅಂಗಡಿಗೆ ಬರುವ ಸಮಯ ಹೇಳಿ",
+  "en": "Call everyone who asks about a price and book a visit",
+  "te": "ధర గురించి అడిగిన ప్రతి ఒక్కరికి కాల్ చేసి, విజిట్ బుక్ చేయండి",
+  "hi": "दाम के बारे में पूछने वाले हर व्यक्ति को कॉल करें और विज़िट तय करें",
+  "kn": "ಬೆಲೆ ಬಗ್ಗೆ ಕೇಳಿದ ಎಲ್ಲರಿಗೂ ಕಾಲ್ ಮಾಡಿ, ಭೇಟಿಯ ಸಮಯ ಹೇಳಿ",
   "status": {
-   "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed"
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
   }
  },
  "jobs.tell.ph.2": {
@@ -133843,10 +133931,10 @@
   }
  },
  "jobs.tell.who.researcher": {
-  "en": "New shops that could buy from you",
-  "te": "మీ దగ్గర కొనగలిగే కొత్త షాపులు",
-  "hi": "नई दुकानें जो आपसे खरीद सकती हैं",
-  "kn": "ನಿಮ್ಮಿಂದ ಖರೀದಿಸಬಹುದಾದ ಹೊಸ ಅಂಗಡಿಗಳು",
+  "en": "New businesses that could buy from you",
+  "te": "మీ దగ్గర కొనగలిగే కొత్త బిజినెస్‌లు",
+  "hi": "नए बिज़नेस जो आपसे खरीद सकते हैं",
+  "kn": "ನಿಮ್ಮಿಂದ ಖರೀದಿಸಬಹುದಾದ ಹೊಸ ಬಿಸಿನೆಸ್‌ಗಳು",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
@@ -133909,10 +133997,10 @@
   }
  },
  "jobs.tell.does.researcher": {
-  "en": "Finds shops near you that could buy and shows you the best ones",
-  "te": "మీ దగ్గర్లో కొనగలిగే షాపులను వెతికి, మంచివి మీకు చూపిస్తుంది",
-  "hi": "आपके पास की दुकानें ढूँढता है जो खरीद सकती हैं और सबसे अच्छी दिखाता है",
-  "kn": "ನಿಮ್ಮ ಹತ್ತಿರದ ಖರೀದಿಸಬಹುದಾದ ಅಂಗಡಿಗಳನ್ನು ಹುಡುಕಿ, ಉತ್ತಮವಾದವನ್ನು ತೋರಿಸುತ್ತದೆ",
+  "en": "Finds businesses near you that could buy and shows you the best ones",
+  "te": "మీ దగ్గర్లో కొనగలిగే బిజినెస్‌లను వెతికి, మంచివి మీకు చూపిస్తుంది",
+  "hi": "आपके पास के बिज़नेस ढूँढता है जो खरीद सकते हैं और सबसे अच्छे दिखाता है",
+  "kn": "ನಿಮ್ಮ ಹತ್ತಿರದ ಖರೀದಿಸಬಹುದಾದ ಬಿಸಿನೆಸ್‌ಗಳನ್ನು ಹುಡುಕಿ, ಉತ್ತಮವಾದವನ್ನು ತೋರಿಸುತ್ತದೆ",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
@@ -139872,10 +139960,10 @@
   }
  },
  "start.type.q.ph": {
-  "en": "For example saree, bakery, clinic",
-  "te": "ఉదాహరణకు చీర, బేకరీ, క్లినిక్",
-  "hi": "जैसे साड़ी, बेकरी, क्लिनिक",
-  "kn": "ಉದಾಹರಣೆಗೆ ಸೀರೆ, ಬೇಕರಿ, ಕ್ಲಿನಿಕ್",
+  "en": "For example clinic, school, bakery",
+  "te": "ఉదాహరణకు క్లినిక్, స్కూల్, బేకరీ",
+  "hi": "जैसे क्लिनिक, स्कूल, बेकरी",
+  "kn": "ಉದಾಹರಣೆಗೆ ಕ್ಲಿನಿಕ್, ಶಾಲೆ, ಬೇಕರಿ",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
@@ -141632,10 +141720,10 @@
   }
  },
  "jobs.sentence.researcher": {
-  "en": "Find new shops that could buy from me",
-  "te": "నా దగ్గర కొనగలిగే కొత్త షాపులు వెతకండి",
-  "hi": "मुझसे खरीद सकने वाली नई दुकानें खोजें",
-  "kn": "ನನ್ನಿಂದ ಖರೀದಿಸಬಹುದಾದ ಹೊಸ ಅಂಗಡಿಗಳನ್ನು ಹುಡುಕಿ",
+  "en": "Find new businesses that could buy from me",
+  "te": "నా దగ్గర కొనగలిగే కొత్త బిజినెస్‌లను వెతకండి",
+  "hi": "मुझसे खरीद सकने वाले नए बिज़नेस खोजें",
+  "kn": "ನನ್ನಿಂದ ಖರೀದಿಸಬಹುದಾದ ಹೊಸ ಬಿಸಿನೆಸ್‌ಗಳನ್ನು ಹುಡುಕಿ",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
@@ -142402,14 +142490,14 @@
   }
  },
  "emp.role.appointments.d": {
-  "en": "Books and reminds store visits and appointments.",
-  "te": "స్టోర్ విజిట్లు, అపాయింట్‌మెంట్లు బుక్ చేసి గుర్తు చేస్తుంది.",
-  "hi": "स्टोर विज़िट और अपॉइंटमेंट बुक करता है और याद दिलाता है।",
-  "kn": "ಸ್ಟೋರ್ ವಿಸಿಟ್, ಅಪಾಯಿಂಟ್‌ಮೆಂಟ್‌ಗಳನ್ನು ಬುಕ್ ಮಾಡಿ ನೆನಪಿಸುತ್ತದೆ.",
+  "en": "Books and reminds visits and appointments.",
+  "te": "విజిట్లు, అపాయింట్‌మెంట్లు బుక్ చేసి గుర్తు చేస్తుంది.",
+  "hi": "विज़िट और अपॉइंटमेंट बुक करता है और याद दिलाता है।",
+  "kn": "ವಿಸಿಟ್, ಅಪಾಯಿಂಟ್‌ಮೆಂಟ್‌ಗಳನ್ನು ಬುಕ್ ಮಾಡಿ ನೆನಪಿಸುತ್ತದೆ.",
   "status": {
-   "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed"
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
   }
  },
  "emp.role.custom": {
@@ -143337,14 +143425,14 @@
   }
  },
  "emp.resp.visit_booking": {
-  "en": "Book store visits",
-  "te": "స్టోర్ విజిట్లు బుక్ చేయడం",
-  "hi": "स्टोर विज़िट बुक करना",
-  "kn": "ಸ್ಟೋರ್ ವಿಸಿಟ್ ಬುಕ್ ಮಾಡುವುದು",
+  "en": "Book visits",
+  "te": "విజిట్లు బుక్ చేయడం",
+  "hi": "विज़िट बुक करना",
+  "kn": "ವಿಸಿಟ್ ಬುಕ್ ಮಾಡುವುದು",
   "status": {
-   "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed"
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
   }
  },
  "emp.resp.quote_chase": {
@@ -157584,10 +157672,10 @@
   }
  },
  "cs.q.hint": {
-  "en": "For example: silk saree",
-  "te": "ఉదాహరణకు: silk saree",
-  "hi": "जैसे: silk saree",
-  "kn": "ಉದಾಹರಣೆಗೆ: silk saree",
+  "en": "For example: price",
+  "te": "ఉదాహరణకు: ధర",
+  "hi": "जैसे: कीमत",
+  "kn": "ಉದಾಹರಣೆಗೆ: ಬೆಲೆ",
   "status": {
    "te": "draft",
    "hi": "draft",
@@ -161302,10 +161390,10 @@
   }
  },
  "cx.tech.note": {
-  "en": "These connect other systems by an address. Most shops do not need them.",
-  "te": "ఇవి ఇతర సిస్టమ్‌లను ఒక అడ్రస్ తో కలుపుతాయి. చాలా షాపులకు ఇవి అవసరం లేదు.",
-  "hi": "ये दूसरे सिस्टम को एक पते से जोड़ते हैं। ज़्यादातर दुकानों को इनकी ज़रूरत नहीं होती।",
-  "kn": "ಇವು ಬೇರೆ ಸಿಸ್ಟಮ್‌ಗಳನ್ನು ಒಂದು ವಿಳಾಸದಿಂದ ಜೋಡಿಸುತ್ತವೆ. ಹೆಚ್ಚಿನ ಅಂಗಡಿಗಳಿಗೆ ಇವು ಬೇಕಿಲ್ಲ.",
+  "en": "These connect other systems by an address. Most businesses do not need them.",
+  "te": "ఇవి ఇతర సిస్టమ్‌లను ఒక అడ్రస్ తో కలుపుతాయి. చాలా బిజినెస్‌లకు ఇవి అవసరం లేదు.",
+  "hi": "ये दूसरे सिस्टम को एक पते से जोड़ते हैं। ज़्यादातर कारोबारों को इनकी ज़रूरत नहीं होती।",
+  "kn": "ಇವು ಬೇರೆ ಸಿಸ್ಟಮ್‌ಗಳನ್ನು ಒಂದು ವಿಳಾಸದಿಂದ ಜೋಡಿಸುತ್ತವೆ. ಹೆಚ್ಚಿನ ವ್ಯಾಪಾರಗಳಿಗೆ ಇವು ಬೇಕಿಲ್ಲ.",
   "status": {
    "te": "draft",
    "hi": "draft",
@@ -163502,10 +163590,10 @@
   }
  },
  "wls.paste.help": {
-  "en": "One name on each line. You can add a note after a dash, like “Pure silk sarees - 100”. You add prices and photos after.",
-  "te": "ప్రతి లైన్‌లో ఒక పేరు. డ్యాష్ తర్వాత నోట్ రాయవచ్చు, ఉదా: “ప్యూర్ సిల్క్ చీరలు - 100”. ధరలు, ఫోటోలు తర్వాత చేర్చవచ్చు.",
-  "hi": "हर लाइन में एक नाम। डैश के बाद नोट लिख सकते हैं, जैसे “प्योर सिल्क साड़ियाँ - 100”। दाम और फ़ोटो बाद में जोड़ें।",
-  "kn": "ಪ್ರತಿ ಸಾಲಿನಲ್ಲಿ ಒಂದು ಹೆಸರು. ಡ್ಯಾಶ್ ನಂತರ ಟಿಪ್ಪಣಿ ಬರೆಯಬಹುದು, ಉದಾ: “ಪ್ಯೂರ್ ಸಿಲ್ಕ್ ಸೀರೆಗಳು - 100”. ಬೆಲೆ, ಫೋಟೋ ನಂತರ ಸೇರಿಸಿ.",
+  "en": "One name on each line. You can add a note after a dash, like “Standard consultation - 300”. You add prices and photos after.",
+  "te": "ప్రతి లైన్‌లో ఒక పేరు. డ్యాష్ తర్వాత నోట్ రాయవచ్చు, ఉదా: “స్టాండర్డ్ కన్సల్టేషన్ - 300”. ధరలు, ఫోటోలు తర్వాత చేర్చవచ్చు.",
+  "hi": "हर लाइन में एक नाम। डैश के बाद नोट लिख सकते हैं, जैसे “स्टैंडर्ड कंसल्टेशन - 300”। दाम और फ़ोटो बाद में जोड़ें।",
+  "kn": "ಪ್ರತಿ ಸಾಲಿನಲ್ಲಿ ಒಂದು ಹೆಸರು. ಡ್ಯಾಶ್ ನಂತರ ಟಿಪ್ಪಣಿ ಬರೆಯಬಹುದು, ಉದಾ: “ಸ್ಟ್ಯಾಂಡರ್ಡ್ ಕನ್ಸಲ್ಟೇಶನ್ - 300”. ಬೆಲೆ, ಫೋಟೋ ನಂತರ ಸೇರಿಸಿ.",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
@@ -163964,14 +164052,14 @@
   }
  },
  "sg.row.shop": {
-  "en": "Shop timings, address, GST and logo",
-  "te": "షాప్ టైమింగ్స్, అడ్రస్, GST, లోగో",
-  "hi": "दुकान के समय, पता, GST और लोगो",
-  "kn": "ಅಂಗಡಿ ಸಮಯ, ವಿಳಾಸ, GST ಮತ್ತು ಲೋಗೊ",
+  "en": "Timings, address, GST and logo",
+  "te": "టైమింగ్స్, అడ్రస్, GST, లోగో",
+  "hi": "समय, पता, GST और लोगो",
+  "kn": "ಸಮಯ, ವಿಳಾಸ, GST ಮತ್ತು ಲೋಗೊ",
   "status": {
-   "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed"
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
   }
  },
  "sg.row.shop.d": {

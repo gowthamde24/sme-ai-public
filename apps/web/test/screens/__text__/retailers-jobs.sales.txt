@@ -1,5 +1,5 @@
 # Lead Finder
-It finds shops that could buy from you. You contact them yourself. Businesses only, never families. You contact these businesses yourself. Your assistant only calls people who enquired. 1 search left 1 free search a month · 1 left · last search 12 Nov [Find shops now](#finder-box)
+It finds shops that could buy from you. You contact them yourself. Businesses only, never families. You contact these businesses yourself. Your assistant only calls people who enquired. 1 search left 1 free search a month · 1 left · last search 12 Nov [Find businesses now](#finder-box)
 {role=note} Simulated: made-up businesses
 {label="Find new retailers in …"}
 form:

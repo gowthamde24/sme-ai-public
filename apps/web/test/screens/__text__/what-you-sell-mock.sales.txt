@@ -3,7 +3,7 @@ Your assistant answers customers from this list. Add to it in whichever way is e
 {role=status} Test mode: these are made-up examples. Nothing is saved.
 {label="Products4"}
 ## Products 4
-For a saree shop, jewellery, kirana or a dealer
+For things you sell by the piece
 - [image: ] Kanjivaram silk saree 3 colours · Red, Green, Gold ₹8,500 4 in stock
 - [image: ] Mysore silk saree 2 colours · Maroon, Green ₹5,200 12 in stock
 - [image: ] Pochampally ikat cotton 4 colours · Red, Blue, Green, Yellow ₹1,450 2 left

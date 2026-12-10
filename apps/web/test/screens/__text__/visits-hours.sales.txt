@@ -1,9 +1,9 @@
-# Store visits
-Who is coming to the shop, and when.
-{label="Store visits"} [Day](/app/tenants/22222222-2222-2222-2222-222222222222/visits?date=2026-10-06) [Store hours](/app/tenants/22222222-2222-2222-2222-222222222222/visits?view=hours current=page)
+# Visits
+Who is coming, and when.
+{label="Visits"} [Day](/app/tenants/22222222-2222-2222-2222-222222222222/visits?date=2026-10-06) [Opening hours](/app/tenants/22222222-2222-2222-2222-222222222222/visits?view=hours current=page)
 form:
-{label="Shop opening hours"}
-## Shop opening hours
+{label="Opening hours"}
+## Opening hours
 Only the owner or an admin can change the hours.
 -
 <checkbox label="Monday" disabled checked>
@@ -63,7 +63,7 @@ Length of one visit
   options: 15 minutes=15 | 20 minutes=20 | 30 minutes=30* | 45 minutes=45 | 60 minutes=60 | 90 minutes=90 | 120 minutes=120
 Visits at the same time
 <number label="Visits at the same time" disabled min=1 max=50 inputmode=numeric value=2 aria-invalid=false>
-How many visits the shop can have at once.
-{label="Days the shop is closed"}
-## Days the shop is closed
+How many visits you can have at once.
+{label="Days you are closed"}
+## Days you are closed
 - Tue, 20 Oct 2026

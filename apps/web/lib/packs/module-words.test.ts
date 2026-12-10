@@ -46,10 +46,10 @@ describe("a translation function by module (job CU)", () => {
     expect(withModuleT(t, null, dict)).toBe(t);
     expect(withModuleT(t, { modules: ["today"] }, dict)).toBe(t);
   });
-  it("the real store: a school and a builder do not hear about sarees from your assistant", () => {
+  it("the real store: nobody hears about sarees from your assistant by default (the old saree sentence is gone)", () => {
     const en = appDict("en") as Record<string, string>;
     const real = (modules: string[]) => withModuleT(((k: string) => en[k]) as never, { modules }, en) as unknown as (k: string) => string;
-    expect(real(["today"])("ask.can.y3")).toMatch(/sarees/);
+    expect(real(["today"])("ask.can.y3")).not.toMatch(/saree/);
     expect(real(["materials"])("ask.can.y3")).not.toMatch(/saree/);
     expect(real(["programmes"])("ask.can.y2")).toMatch(/enquiry/);
     expect(real(["programmes"])("ask.can.n3")).toMatch(/child's record/);
