@@ -4,7 +4,7 @@ select no_plan();
 select tests.seed_two_tenants();
 
 create function pg_temp.val(p_user text, p_sql text) returns text language plpgsql as $$
-begin perform tests.as_aal('aal1'); return tests.scalar_as(tests.uid(p_user), p_sql);
+begin perform tests.as_aal('aal1'); return tests.scalar_as(case when p_user = 'anon' then null else tests.uid(p_user) end, p_sql);
 exception when others then return 'ERR:' || sqlstate;
 end $$;
 
