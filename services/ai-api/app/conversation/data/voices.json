@@ -7263,5 +7263,52 @@
   {"id": "te-pavan_call1", "approved": false, "preset": {"of": "te-pavan", "version": 1, "delivery": {"cartesia": {"speed": 0.94}}}},
   {"id": "en-janvi_call1", "approved": false, "preset": {"of": "en-janvi", "version": 1, "delivery": {"cartesia": {"speed": 1.0}}}},
   {"id": "hi-meera_call1", "approved": false, "preset": {"of": "hi-meera", "version": 1, "delivery": {"cartesia": {"speed": 1.0}}}}
- ]
+ ],
+  "house": {
+    "$comment": "The voices and the delivery of the website samples the owner approved by ear (10 Dec 2026; docs/contracts/voice-styles-ui.md). Listed only while VOICE_STYLES is on. `voices`: a catalogue voice offered in another language (the id says which), or a variant of one with its own delivery; the fallback is that of the language's default of the same gender. `tuned`: the numbers the Flat style uses for that voice (trim_db: a level change after the one level every voice has).",
+    "voices": [
+      {"id": "te-esha", "of": "hi-esha"},
+      {"id": "te-anuj", "of": "hi-anuj"},
+      {"id": "te-atharv", "of": "hi-atharv"},
+      {"id": "te-dev", "of": "hi-dev"},
+      {"id": "te-rehan", "of": "hi-rehan"},
+      {"id": "kn-chaitra_high", "of": "kn-chaitra", "name": "Chaitra (higher)", "delivery": {"sarvam": {"pitch": 0.12}}},
+      {"id": "kn-prakash_steady", "of": "kn-prakash", "name": "Prakash (slower)", "delivery": {"cartesia": {"speed": 0.95}}}
+    ],
+    "tuned": {
+      "en-neha_customer": {"sarvam": {"temperature": 0.3, "loudness": 0.85}},
+      "en-roopa_conversational": {"sarvam": {"temperature": 0.3, "loudness": 0.85}},
+      "en-simran_conversation": {"sarvam": {"temperature": 0.3, "loudness": 0.85}},
+      "en-simran_customer": {"sarvam": {"temperature": 0.3, "loudness": 0.85}},
+      "en-sunny_social": {"sarvam": {"temperature": 0.3, "loudness": 0.85}},
+      "en-zarina_conversation": {"sarvam": {"temperature": 0.3, "loudness": 0.85}},
+      "hi-anuj": {"cartesia": {"speed": 0.97}},
+      "hi-aparna_customer": {"sarvam": {"temperature": 0.3, "loudness": 0.85}},
+      "hi-atharv": {"cartesia": {"speed": 0.97}},
+      "hi-dev": {"cartesia": {"speed": 0.97}},
+      "hi-esha": {"cartesia": {"speed": 0.97}},
+      "hi-meera": {"cartesia": {"speed": 0.97}},
+      "hi-rehan": {"cartesia": {"speed": 0.97}},
+      "hi-riva": {"cartesia": {"speed": 0.97}},
+      "hi-roopa_conversational": {"sarvam": {"temperature": 0.3, "loudness": 0.85}},
+      "hi-sana": {"cartesia": {"speed": 0.97}},
+      "kn-chaitra": {"sarvam": {"temperature": 0.3, "loudness": 0.85}},
+      "kn-chaitra_high": {"sarvam": {"temperature": 0.3, "loudness": 0.85, "pitch": 0.12}},
+      "kn-chetan": {"sarvam": {"temperature": 0.25, "loudness": 0.65}, "trim_db": -2.3},
+      "kn-prakash": {"cartesia": {"speed": 1.0}},
+      "kn-prakash_steady": {"cartesia": {"speed": 0.95}},
+      "te-anuj": {"cartesia": {"speed": 0.97}},
+      "te-atharv": {"cartesia": {"speed": 0.97}},
+      "te-deepthi": {"cartesia": {"speed": 1.0}},
+      "te-dev": {"cartesia": {"speed": 0.97}},
+      "te-divya": {"cartesia": {"speed": 1.0}},
+      "te-esha": {"cartesia": {"speed": 0.97}},
+      "te-pavan": {"cartesia": {"speed": 1.0}},
+      "te-ramya": {"cartesia": {"speed": 0.97}},
+      "te-rehan": {"cartesia": {"speed": 0.97}},
+      "te-shanti": {"cartesia": {"speed": 0.97}},
+      "te-sindhu": {"cartesia": {"speed": 0.97}},
+      "te-vikram": {"cartesia": {"speed": 0.97}}
+    }
+  }
 }

@@ -34,3 +34,21 @@ The background loop is mixed in the browser, so `background.phone_band` gives th
 
 ## 5. Calls
 Inbound and outbound calls read the saved choices through the same function (`voice_options.saved_for`, called once in `app/telephony/inbound_routes.py` `_prepare` for both directions): the style's settings go to the voice engine, the loudness gain to the call's level stage. The small listening sounds and the Live talk in the browser do not use the per-voice options (as before).
+
+## 6. The voices of the website samples (owner, 10 Dec 2026: "all previews should be available, and our tuned voices also should be available")
+Source: the manifest of the 40 samples the owner approved. Data: `voices.json` `house`. Everything here exists only while `VOICE_STYLES` is on.
+* **Seven more voices in the list.** In Telugu, five voices of the Hindi list speaking Telugu: `te-esha` (woman), `te-anuj`, `te-atharv`, `te-dev`, `te-rehan` (men). The same engine voice, the Telugu usual voice of that gender as the fallback. In Kannada, two variants: `kn-chaitra_high` ("Chaitra (higher)", pitch +0.12) and `kn-prakash_steady` ("Prakash (slower)", speed 0.95). No Hindi or Telugu voice speaks Kannada (the owner heard them as fake).
+* **Each voice item** gets `sample_voice`: `true` for the voices the samples used (including these seven), `false` for the others, `null` with the switch off. The screen may show them first. Their ids are saved with `PUT .../voices` like any other; with the switch off a new choice of one of the seven is a 422, and a workspace that already chose one keeps it (it still speaks, and still shows in its list).
+* **The numbers each was tuned with** are used by the **Flat** style (the default on the screen): Cartesia speed 1.0 (Divya, Deepthi, Pavan, Prakash), 0.97 (the others), 0.95 (Prakash slower); Sarvam temperature 0.3 and loudness 0.85; Chetan temperature 0.25, loudness 0.65 and 2.3 dB lower after the one level every voice is given. So Hear it with Flat, and the calls after Use this voice, sound as the sample did (the words of the sample calls are not part of a voice). Another style uses its own numbers.
+* **Hear it** works for every voice of the list in its own language, through the phone band (3a). Tamil and Malayalam voices now say Tamil and Malayalam lines (before, English); the lines are drafts for a native read.
+* The seven have no pre-recorded sample file (`sample_ready: false`): use Hear it. The files can be rendered with `scripts/voice_catalogue_samples.py`, which spends provider credits.
+
+### Voices per language with the switch on
+| language | voices (women / men) | of which sample voices |
+|---|---|---|
+| Telugu | 18 (10 / 8) | 12: Divya, Deepthi, Ramya, Shanti, Sindhu, Esha; Pavan, Vikram, Anuj, Atharv, Dev, Rehan |
+| Kannada | 9 (6 / 3) | 5: Chaitra, Chaitra (higher); Prakash, Prakash (slower), Chetan |
+| Hindi | 128 (75 / 53) | 10: Meera, Aparna, Esha, Riva, Roopa, Sana; Anuj, Atharv, Dev, Rehan |
+| English | 72 (44 / 28) | 6: Neha, Roopa, Simran (two), Zarina; Sunny |
+| Tamil | 11 (5 / 6) | none |
+| Malayalam | 2 (1 / 1) | none |

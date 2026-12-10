@@ -120,6 +120,7 @@ class VoiceOut(_Strict):
     controls: dict[str, Any] | None = None
     no_controls: list[str] | None = None
     saved_options: dict[str, Any] | None = None
+    sample_voice: bool | None = None   # (VOICE_STYLES) one of the voices of the approved website samples: Flat uses the numbers it was tuned with
 
 
 class LanguageOut(_Strict):
@@ -167,17 +168,19 @@ def matches(c: CatalogueVoice, gender: str | None, provider: str | None, q: str 
     return True
 
 
-def out(config: VoiceConfig, choices: dict[str, str], gender: str = "female", *, only_gender: str | None = None, provider: str | None = None, q: str | None = None, sounds_like: str | None = None, best_for: str | None = None, tuned: bool | None = None) -> VoicesOut:
+def out(config: VoiceConfig, choices: dict[str, str], gender: str = "female", *, only_gender: str | None = None, provider: str | None = None, q: str | None = None, sounds_like: str | None = None, best_for: str | None = None, tuned: bool | None = None, house: bool = False) -> VoicesOut:
     """The catalogue with this workspace's choices. A stored choice that is not (any longer) a catalogue voice of its language AND of the workspace's gender is reported as no choice."""
     rows: list[LanguageOut] = []
     for lang in CALL_LANGUAGES:
         if not config.has_voices(lang):
             continue   # a call language with no voice in the catalogue yet (job M1: Marathi): nothing to choose
         default = config.default_for(lang, gender)
-        picked = config.catalogue.get(choices.get(lang, ""))
-        chosen = picked.id if picked is not None and picked.language == lang and picked.gender == gender and (picked.listed or picked.is_preset) else None   # (a preset that is not shown still speaks for a workspace that chose it)
+        picked = config.get(choices.get(lang, ""))
+        chosen = picked.id if picked is not None and picked.language == lang and picked.gender == gender and (picked.listed or picked.is_preset or picked.house) else None   # (a preset that is not shown still speaks for a workspace that chose it)
         active = config.resolve(lang, chosen, gender).id
-        listed = config.voices_of(lang, listed_only=True)
+        listed = config.voices_of(lang, listed_only=True, house=house)   # `house`: also the voices of the website samples (VOICE_STYLES)
+        if not house and picked is not None and picked.house and chosen is not None:
+            listed = [*listed, picked]   # the switch is off again: a workspace that chose a house voice still sees it
         rows.append(LanguageOut(language=lang, default_id=default.id, chosen_id=chosen, active_id=active, voices=[_voice(c, chosen) for c in listed if matches(c, only_gender, provider, q, sounds_like, best_for, tuned)], total=len(listed)))  # type: ignore[arg-type]
     return VoicesOut(gender=gender, languages=rows)  # type: ignore[arg-type]
 
@@ -211,7 +214,7 @@ def get_voices(
 ) -> VoicesOut:
     """`?gender=female|male&provider=cartesia|sarvam&q=text&sounds_like=warm_friendly&best_for=clinic` filter the voices of every language (a long list: 200+ voices); no filter returns them all. `gender` here is the voice filter, not the workspace's voice type. Every voice carries `sounds_like` (one of five) and `best_for` (the businesses it suits); `recommended` is exactly two women and two men in Telugu, Hindi, Kannada and English."""
     choices, gender = voice_state(runtime, ctx)
-    listed = out(default_config(), choices, gender, only_gender=voice_gender, provider=provider, q=q, sounds_like=sounds_like, best_for=best_for, tuned=tuned)
+    listed = out(default_config(), choices, gender, only_gender=voice_gender, provider=provider, q=q, sounds_like=sounds_like, best_for=best_for, tuned=tuned, house=_styles_on(runtime))
     if _options_service(runtime) is not None:
         listed = _with_controls(runtime, ctx, listed)
     return listed
@@ -256,12 +259,14 @@ def _with_controls(runtime: Runtime, ctx: TenantContext, listed: VoicesOut) -> V
     training = _training(runtime, ctx)
     for lang in listed.languages:
         for item in lang.voices:
-            voice = config.catalogue.get(item.id)
+            voice = config.get(item.id)
             if voice is None:
                 continue
             item.controls = voice_options.controls_for(voice)
             item.no_controls = voice_options.no_controls(voice)
             item.saved_options = saved_options_of(training, voice.id, lang.language)
+            if _styles_on(runtime):
+                item.sample_voice = voice.id in config.tuned   # one of the voices of the website samples (voices.json `house`)
     listed.option_presets = voice_options.option_presets()   # the quick presets the owner approved by ear (data in voices.json): they only fill the buttons
     if _styles_on(runtime):   # docs/contracts/voice-styles-ui.md: the ready-made styles and the loudness choice (the screen shows these in place of the raw controls)
         extra = voice_styles.listing()
@@ -312,9 +317,14 @@ def _background_for(body: OptionsPreviewIn, runtime: Runtime, ctx: TenantContext
     return ambience.browser_bed(body.background, background_samples.sample_url(body.background), saved, phone_band=True)
 
 
-def _listed_voice(voice_id: str, language: str) -> CatalogueVoice:
-    picked = default_config().catalogue.get(voice_id) if ID_FORMAT.match(voice_id) else None
-    if picked is None or picked.language != language or not picked.listed:
+def _offered(voice: CatalogueVoice | None, language: str, house: bool) -> bool:
+    """Is this voice on the list for `language`? A house voice (the website samples) only while VOICE_STYLES is on."""
+    return voice is not None and voice.language == language and (voice.listed or (voice.house and house))
+
+
+def _listed_voice(voice_id: str, language: str, *, house: bool = False) -> CatalogueVoice:
+    picked = default_config().get(voice_id) if ID_FORMAT.match(voice_id) else None
+    if picked is None or not _offered(picked, language, house):
         raise ApiError(422, "unknown_voice", "That voice is not one of the voices on the list for this language.", extra={"fields": ["voice_id"]})
     return picked
 
@@ -334,7 +344,7 @@ async def voice_options_preview(body: OptionsPreviewIn, ctx: OwnerAdmin, runtime
         raise ApiError(404, "no_preview", "There is no preview on this system.")
     from app.opening.routes import rendered_opening
 
-    voice = _listed_voice(body.voice_id, body.language)
+    voice = _listed_voice(body.voice_id, body.language, house=_styles_on(runtime))
     raw = body.model_dump(exclude={"language", "voice_id", "background", "background_volume_db"})
     for key in ("voice_style", "loudness"):
         if raw.get(key) is None:
@@ -413,8 +423,8 @@ def put_voices(body: VoiceIn, ctx: OwnerAdmin, runtime: RuntimeDep) -> VoicesOut
     else:
         current = gender_of(runtime, ctx)
         if body.voice_id is not None:
-            picked = config.catalogue.get(body.voice_id) if ID_FORMAT.match(body.voice_id) else None
-            if picked is None or picked.language != body.language or not picked.listed:
+            picked = config.get(body.voice_id) if ID_FORMAT.match(body.voice_id) else None
+            if picked is None or not _offered(picked, str(body.language), _styles_on(runtime)):
                 raise ApiError(422, "validation_error", "Choose one of the voices on the list for this language.", extra={"fields": ["voice_id"]})
             if picked.gender != current:
                 # the owner picks the voice they like (planner, 21 Nov 2026): the assistant's gender becomes the voice's, in the same call (pronouns and wording follow it); the other languages go back to the new gender's defaults, as a gender switch always does
@@ -424,7 +434,7 @@ def put_voices(body: VoiceIn, ctx: OwnerAdmin, runtime: RuntimeDep) -> VoicesOut
         row = _repo(runtime).set_voice_choice(ctx.principal.token, ctx.tenant.id, str(body.language), body.voice_id)
     raw = row.get("choices", {})
     after = "male" if row.get("gender") == "male" else "female"
-    listed = out(config, {str(k): str(v) for k, v in raw.items()} if isinstance(raw, dict) else {}, after)
+    listed = out(config, {str(k): str(v) for k, v in raw.items()} if isinstance(raw, dict) else {}, after, house=_styles_on(runtime))
     return _with_controls(runtime, ctx, listed) if _options_service(runtime) is not None else listed
 
 
@@ -484,8 +494,8 @@ async def _speak_opening(runtime: Runtime, ctx: TenantContext, body: PreviewIn) 
         raise ApiError(422, "language_mismatch", "This line is written in a different language from the one chosen.", extra={"fields": ["language"]})
     picked = None
     if body.voice_id is not None:
-        picked = default_config().catalogue.get(body.voice_id) if ID_FORMAT.match(body.voice_id) else None
-        if picked is None or picked.language != body.language or not picked.listed:
+        picked = default_config().get(body.voice_id) if ID_FORMAT.match(body.voice_id) else None
+        if picked is None or not _offered(picked, body.language, _styles_on(runtime)):
             raise ApiError(422, "unknown_voice", "That voice is not one of the voices on the list for this language.", extra={"fields": ["voice_id"]})
     try:
         sound = sound_of(runtime, ctx, body.language, voice_id=body.voice_id, tone=body.tone)   # THE resolution a call uses (app/conversation/sound.py): the voice, and the speed

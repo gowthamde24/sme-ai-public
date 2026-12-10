@@ -124,7 +124,7 @@ class FallbackTts:
             # a NAMED TUNED VOICE brings its own delivery numbers (docs/contracts/tuned-voices.md); a speaking style other than friendly overrides the keys it sets; what the person set beside the voice wins over both
             own = speaking.delivery.get(family, {})
             chosen_style = chosen_options.voice_style if chosen_options is not None else None   # a ready-made voice style (docs/contracts/voice-styles-ui.md): over the voice's own numbers and the speaking style's
-            settings = {**own, **style_voice.settings_for(self.style, family), **voice_styles.settings_for(chosen_style, family, language, speaking.id)}
+            settings = {**own, **style_voice.settings_for(self.style, family), **voice_styles.settings_for(chosen_style, family, language, speaking.id), **voice_styles.tuned_for(self.config.tuned.get(speaking.id), chosen_style, family)}
             drop = (*drop, *voice_styles.drops(chosen_style))   # a style may take a setting out (Flat: no emotion tag)
             settings = {k: v for k, v in settings.items() if k not in drop}
             set_style({**settings, **extra})   # the style's real voice settings (pitch, loudness, temperature, volume, emotion); empty for friendly   # an engine that can speak faster or slower is told the workspace's speed before every piece
@@ -160,7 +160,7 @@ class FallbackTts:
         speaking = self.config.resolve(language, self._chosen.get(language), self.gender)
         if saved is None or saved[0] != speaking.id:
             return 0.0
-        return voice_styles.loudness_db(getattr(saved[1], "loudness", None))
+        return voice_styles.loudness_db(getattr(saved[1], "loudness", None)) + voice_styles.tuned_trim_db(self.config.tuned.get(speaking.id), getattr(saved[1], "voice_style", None))
 
     async def _stream_raw(self, text: str, language: str) -> AsyncIterator[bytes]:
         tag = language if language in ("en", "te", "hi", "kn", "ta", "ml", "mr") else "other"   # what the log says about the language is one of ours, never the caller's string

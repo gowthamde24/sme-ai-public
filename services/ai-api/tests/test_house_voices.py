@@ -1,0 +1,162 @@
+"""The voices of the website samples (voices.json `house`; docs/contracts/voice-styles-ui.md section 6): a voice offered in another language, two variants, the numbers each was tuned with, and a Hear it preview for every voice
+of the list. Fake engines only: nothing is rendered, nothing is paid."""
+
+# ruff: noqa: E501
+
+from __future__ import annotations
+
+import asyncio
+import json
+import uuid
+from typing import Any
+
+import pytest
+
+from app.conversation import voice_options as vo
+from app.conversation.fallback import FallbackTts
+from app.conversation.voices import DEFAULT_FILE, default_config, parse_config
+from tests.fakes import auth
+from tests.test_voice_options import BASE, Engine, post, world
+from tests.test_voice_style_presets import styled_world
+
+CFG = default_config()
+CROSS = {"te-esha": "hi-esha", "te-anuj": "hi-anuj", "te-atharv": "hi-atharv", "te-dev": "hi-dev", "te-rehan": "hi-rehan"}
+VARIANTS = {"kn-chaitra_high": "kn-chaitra", "kn-prakash_steady": "kn-prakash"}
+
+
+def test_the_house_voices_are_the_approved_ones_and_none_is_part_of_the_ordinary_list() -> None:
+    assert set(CFG.house) == set(CROSS) | set(VARIANTS) and not set(CFG.house) & set(CFG.catalogue)
+    for vid, of in {**CROSS, **VARIANTS}.items():
+        voice, base = CFG.house[vid], CFG.catalogue[of]
+        assert voice.language == vid[:2] and voice.gender == base.gender and voice.house and not voice.listed and not voice.default
+        assert voice.voices.primary == base.voices.primary, "the same voice of the same engine"
+        usual = CFG.default_for(voice.language, voice.gender)
+        spoken = (usual.voices.primary, usual.voices.fallback)
+        assert voice.voices.fallback == base.voices.fallback if vid in VARIANTS else voice.voices.fallback.voice in {v.voice for v in spoken}, "a fallback that speaks the language, of the same gender"
+        assert voice.voices.fallback.engine != voice.voices.primary.engine and voice.voices.fallback.gender == voice.gender
+    assert CFG.house["kn-chaitra_high"].delivery == {"sarvam": {"pitch": 0.12}} and CFG.house["kn-prakash_steady"].delivery == {"cartesia": {"speed": 0.95}}
+
+
+def test_each_voice_of_the_samples_has_the_numbers_it_was_tuned_with() -> None:
+    t = CFG.tuned
+    assert t["te-divya"]["cartesia"] == {"speed": 1.0} and t["te-ramya"]["cartesia"] == {"speed": 0.97} and t["kn-prakash"]["cartesia"] == {"speed": 1.0}
+    assert t["kn-prakash_steady"]["cartesia"] == {"speed": 0.95}
+    assert t["kn-chaitra"]["sarvam"] == {"temperature": 0.3, "loudness": 0.85} and t["kn-chaitra_high"]["sarvam"] == {"temperature": 0.3, "loudness": 0.85, "pitch": 0.12}
+    assert t["kn-chetan"]["sarvam"] == {"temperature": 0.25, "loudness": 0.65} and t["kn-chetan"]["trim_db"] == -2.3, "the quieter man stays quieter after the one level every voice gets"
+    assert all(vid in CFG.catalogue or vid in CFG.house for vid in t) and set(CFG.house) <= set(t)
+
+
+@pytest.mark.parametrize("bad", [
+    {"voices": [{"id": "te-ramya", "of": "hi-anuj"}]},                     # an id that is taken
+    {"voices": [{"id": "te-nobody", "of": "hi-nobody"}]},                  # a base that does not exist
+    {"voices": [{"id": "xx-anuj", "of": "hi-anuj"}]},                      # not a call language
+    {"voices": [{"id": "te-anuj2", "of": "hi-anuj", "listed": True}]},     # a key it may not set
+    {"tuned": {"te-nobody": {"cartesia": {"speed": 1.0}}}},
+    {"tuned": {"te-ramya": {"cartesia": {"speed": 9}}}},                   # out of the engine's range
+    {"tuned": {"te-ramya": {"cartesia": {"speed": 1.0}, "trim_db": 40}}},
+])
+def test_a_wrong_house_section_is_refused_when_the_file_is_loaded(bad: dict[str, Any]) -> None:
+    data = json.loads(DEFAULT_FILE.read_text(encoding="utf-8"))
+    data["house"] = bad
+    with pytest.raises(ValueError, match="voices"):
+        parse_config(data)
+
+
+def listed(client: Any, language: str) -> dict[str, dict[str, Any]]:
+    got = client.get(f"{BASE}/voices", headers=auth("a_owner")).json()
+    return {v["id"]: v for lang in got["languages"] if lang["language"] == language for v in lang["voices"]}
+
+
+def test_the_list_has_them_only_while_the_switch_is_on() -> None:
+    on, *_ = styled_world()
+    te, kn = listed(on, "te"), listed(on, "kn")
+    assert set(CROSS) <= set(te) and set(VARIANTS) <= set(kn)
+    assert te["te-esha"]["sample_voice"] is True and te["te-esha"]["gender"] == "female" and te["te-esha"]["name"] == "Esha" and te["te-esha"]["controls"] is not None
+    assert te["te-divya"]["sample_voice"] is True and te["te-kavitha"]["sample_voice"] is False and kn["kn-chaitra_high"]["name"] == "Chaitra (higher)"
+    off, *_ = world()
+    te_off, kn_off = listed(off, "te"), listed(off, "kn")
+    assert not set(CROSS) & set(te_off) and not set(VARIANTS) & set(kn_off) and te_off["te-divya"]["sample_voice"] is None
+    assert len(te) == len(te_off) + len(CROSS) and len(kn) == len(kn_off) + len(VARIANTS)
+
+
+def test_a_house_voice_can_be_chosen_only_while_the_switch_is_on_and_stays_the_voice_of_a_workspace_that_chose_it() -> None:
+    off, *_ = world()
+    r = off.put(f"{BASE}/voices", json={"language": "te", "voice_id": "te-esha"}, headers=auth("a_owner"))
+    assert r.status_code == 422
+    on, repo, *_ = styled_world()
+    r = on.put(f"{BASE}/voices", json={"language": "te", "voice_id": "te-esha"}, headers=auth("a_owner"))
+    assert r.status_code == 200, r.text
+    row = next(x for x in r.json()["languages"] if x["language"] == "te")
+    assert row["chosen_id"] == "te-esha" and row["active_id"] == "te-esha"
+    on.app.state.runtime.call_voice.options.styles = False   # the switch goes off again
+    te = listed(on, "te")
+    assert te["te-esha"]["chosen"] is True and "te-anuj" not in te
+    assert CFG.resolve("te", "te-esha", "female").id == "te-esha", "a call still speaks with it"
+    assert CFG.resolve("te", "te-esha", "male").id != "te-esha", "and never against the workspace's voice gender"
+
+
+def test_hear_it_works_for_a_house_voice_with_the_switch_on_and_not_without() -> None:
+    off, *_ = world()
+    assert post(off, voice_id="te-anuj").status_code == 422
+    on, _repo, log, _ = styled_world()
+    r = post(on, voice_id="te-anuj", voice_style="flat")
+    assert r.status_code == 200, r.text
+    assert r.json()["voice_id"] == "te-anuj" and any(x["voice"] == CFG.catalogue["hi-anuj"].voices.primary.voice for x in log), "the Hindi voice speaks the Telugu lines"
+
+
+def test_flat_uses_the_voices_own_numbers_and_another_style_does_not() -> None:
+    def said(voice: str, style: str | None) -> dict[str, Any]:
+        log: list[dict[str, Any]] = []
+        picked = CFG.get(voice)
+        assert picked is not None
+        tts = FallbackTts(CFG, lambda choice, language: Engine(log, choice.voice), chosen={picked.language: voice}, gender=picked.gender, strict=True)
+        tts.options = {picked.language: (voice, vo.Options(voice_style=style))}
+
+        async def go() -> None:
+            async for _ in tts.stream("hello there", picked.language):
+                pass
+
+        asyncio.run(go())
+        return dict(log[-1]["style"])
+
+    assert said("te-divya", "flat")["speed"] == 1.0 and said("te-ramya", "flat")["speed"] == 0.97 and said("te-esha", "flat")["speed"] == 0.97
+    chetan = said("kn-chetan", "flat")
+    assert chetan["temperature"] == 0.25 and chetan["loudness"] == 0.65
+    assert said("kn-chaitra_high", "flat")["pitch"] == 0.12 and said("kn-chaitra_high", None)["pitch"] == 0.12, "the variant is itself with no style too"
+    assert said("kn-prakash_steady", "flat")["speed"] == 0.95
+    assert said("te-divya", "energetic")["speed"] == 1.15, "another style is the style's own numbers"
+
+
+def test_the_quieter_voice_is_levelled_a_little_lower_in_flat_only() -> None:
+    def db(style: str) -> float:
+        tts = FallbackTts(CFG, lambda choice, language: Engine([], choice.voice), chosen={"kn": "kn-chetan"}, gender="male", strict=True)
+        tts.options = {"kn": ("kn-chetan", vo.Options(voice_style=style, loudness="loud"))}
+        return tts._loudness_db("kn")
+
+    assert db("flat") == pytest.approx(4.0 - 2.3) and db("calm") == pytest.approx(4.0)
+
+
+SCRIPTS = {"te": (0x0C00, 0x0C7F), "hi": (0x0900, 0x097F), "kn": (0x0C80, 0x0CFF), "ta": (0x0B80, 0x0BFF), "ml": (0x0D00, 0x0D7F), "en": (0x0041, 0x007A)}
+
+
+def test_every_voice_of_the_list_has_a_hear_it_preview_in_its_own_language() -> None:
+    client, *_ = styled_world()
+    service = client.app.state.runtime.call_voice.options
+    voices = [v for v in CFG.catalogue.values() if v.listed] + list(CFG.house.values())
+    assert {v.language for v in voices} == set(SCRIPTS)
+
+    async def go() -> None:
+        for voice in voices:
+            done = await service.render(uuid.uuid4(), voice, vo.Options(voice_style="flat"), "friendly", "Hello.", gender=voice.gender)
+            assert done.wav[:4] == b"RIFF" and done.voice_id == voice.id, voice.id
+            low, high = SCRIPTS[voice.language]
+            reply = [x["text"] for x in done.script if x.get("part") == "reply_visit"][0]
+            assert any(low <= ord(c) <= high for c in reply), (voice.id, voice.language)
+
+    asyncio.run(go())
+
+
+def test_without_the_switch_the_sample_lines_of_tamil_and_malayalam_are_as_before() -> None:
+    assert vo.script_for("ta", "friendly", "auto", "x")[2].text == vo.script_for("en", "friendly", "auto", "x")[2].text
+    assert vo.script_for("ta", "friendly", "auto", "x", more=True)[2].text != vo.script_for("en", "friendly", "auto", "x", more=True)[2].text
+    assert vo.script_for("te", "friendly", "auto", "x", more=True) == vo.script_for("te", "friendly", "auto", "x")
