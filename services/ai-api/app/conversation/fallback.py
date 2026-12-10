@@ -125,6 +125,7 @@ class FallbackTts:
             own = speaking.delivery.get(family, {})
             chosen_style = chosen_options.voice_style if chosen_options is not None else None   # a ready-made voice style (docs/contracts/voice-styles-ui.md): over the voice's own numbers and the speaking style's
             settings = {**own, **style_voice.settings_for(self.style, family), **voice_styles.settings_for(chosen_style, family, language, speaking.id)}
+            drop = (*drop, *voice_styles.drops(chosen_style))   # a style may take a setting out (Flat: no emotion tag)
             settings = {k: v for k, v in settings.items() if k not in drop}
             set_style({**settings, **extra})   # the style's real voice settings (pitch, loudness, temperature, volume, emotion); empty for friendly   # an engine that can speak faster or slower is told the workspace's speed before every piece
         return engine

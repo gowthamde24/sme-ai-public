@@ -17,7 +17,7 @@ from app.conversation import voice_options as vo
 from app.conversation.fallback import FallbackTts
 from app.conversation.voices import default_config
 from app.telephony import ambience
-from app.voice import loudness
+from app.voice import loudness, phone_band
 from tests.fakes import TENANT_A, auth
 from tests.test_voice_options import BASE, PREVIEW, Engine, post, world
 
@@ -34,7 +34,7 @@ def styled_world() -> tuple[Any, Any, list[dict[str, Any]], Any]:
 
 # ---------------------------------------------------------------------------------------------------------------------------------- the styles
 def test_there_are_five_styles_and_every_one_has_words_in_four_languages_and_a_setting_for_each_engine() -> None:
-    assert voice_styles.STYLE_IDS == ("natural", "warm", "calm", "brisk", "clear")
+    assert voice_styles.STYLE_IDS == ("flat", "calm", "warm", "energetic", "clear")
     for table in (voice_styles.LABELS, voice_styles.BLURBS):
         assert set(table) == set(voice_styles.STYLE_IDS) and all(set(v) == {"en", "te", "hi", "kn"} and all(v.values()) for v in table.values())
     assert set(voice_styles.LOUDNESS_LABELS) == set(voice_styles.LOUDNESS_IDS) and all(set(v) == {"en", "te", "hi", "kn"} for v in voice_styles.LOUDNESS_LABELS.values())
@@ -45,13 +45,13 @@ def test_there_are_five_styles_and_every_one_has_words_in_four_languages_and_a_s
 def test_the_numbers_are_the_ones_already_in_use_clamped_and_never_carry_a_loudness() -> None:
     assert voice_styles.settings_for("calm", "sarvam", "te") == {"pace": 0.88, "pitch": -0.08, "temperature": 0.55}   # calm_caring without its loudness 0.9
     assert voice_styles.settings_for("calm", "cartesia", "en") == {"speed": 0.88, "emotion": "sympathetic"}
-    assert voice_styles.settings_for("brisk", "sarvam", "hi") == style_voice.settings_for("quick", "sarvam") and voice_styles.settings_for("brisk", "cartesia", "te") == {"speed": 1.15}
+    assert voice_styles.settings_for("energetic", "sarvam", "hi") == style_voice.settings_for("quick", "sarvam") and voice_styles.settings_for("energetic", "cartesia", "te") == {"speed": 1.15}
     assert voice_styles.settings_for("clear", "sarvam", "te") == {"pitch": -0.05, "temperature": 0.35}
     assert voice_styles.settings_for("warm", "sarvam", "te") == {"pitch": 0.15, "temperature": 0.7}   # the approved "Warm" preset's numbers
     for style in voice_styles.STYLE_IDS:
         for family in ("sarvam", "cartesia"):
             got = voice_styles.settings_for(style, family, "hi", "hi-anuj")
-            assert not {"loudness", "volume"} & set(got), "loudness is its own choice"
+            assert style == "flat" or not {"loudness", "volume"} & set(got), "loudness is its own choice (Flat carries the Divya-like 0.85)"
             for key, value in got.items():
                 if key != "emotion":
                     low, high = style_voice.RANGES[key]
@@ -59,11 +59,12 @@ def test_the_numbers_are_the_ones_already_in_use_clamped_and_never_carry_a_loudn
     assert voice_styles.settings_for(None, "sarvam", "te") == {} and voice_styles.settings_for("loud", "sarvam", "te") == {} and voice_styles.settings_for("calm", "unknown", "te") == {}
 
 
-def test_natural_is_the_engines_own_sound_with_the_few_numbers_the_owners_landing_samples_used() -> None:
-    assert voice_styles.settings_for("natural", "cartesia", "te", "te-bhavani") == {}   # speed 1.0 is the engine's own
-    assert voice_styles.settings_for("natural", "cartesia", "te", "te-pavan") == {"speed": 0.94}
-    assert voice_styles.settings_for("natural", "sarvam", "hi") == {"temperature": 0.72} and voice_styles.settings_for("natural", "sarvam", "kn") == {"temperature": 0.7}
-    assert voice_styles.settings_for("natural", "sarvam", "en") == {} and voice_styles.settings_for("natural", "sarvam", "te") == {}
+def test_flat_is_the_default_divya_like_delivery_with_no_emotion_tag() -> None:
+    assert voice_styles.DEFAULT_STYLE == "flat" and voice_styles.STYLE_IDS[0] == "flat"
+    for language in ("te", "hi", "kn", "en"):
+        assert voice_styles.settings_for("flat", "sarvam", language) == {"temperature": 0.3, "loudness": 0.85}, "the same everywhere: little expression, loudness 0.85"
+    assert voice_styles.settings_for("flat", "cartesia", "te", "te-bhavani") == {"speed": 0.97} and 0.95 <= voice_styles.settings_for("flat", "cartesia", "en")["speed"] <= 1.0
+    assert "emotion" not in voice_styles.settings_for("flat", "cartesia", "en") and voice_styles.drops("flat") == ("emotion",) and voice_styles.drops("calm") == () and voice_styles.drops(None) == ()
 
 
 def test_the_voice_list_part_is_the_same_words_in_four_languages() -> None:
@@ -95,9 +96,9 @@ def test_the_choices_are_refused_while_the_switch_is_off_and_when_they_are_not_i
 
 
 def test_a_saved_document_reads_back_for_a_call_inbound_and_outbound_use_the_same_function() -> None:
-    training = {"voice_options": {"te": {"voice_id": "te-bhavani", "voice_style": "brisk", "loudness": "loud"}}}
+    training = {"voice_options": {"te": {"voice_id": "te-bhavani", "voice_style": "energetic", "loudness": "loud"}}}
     got = vo.saved_for(training, {"te": "te-bhavani"})["te"][1]
-    assert got.voice_style == "brisk" and got.loudness == "loud"
+    assert got.voice_style == "energetic" and got.loudness == "loud"
     old = vo.saved_for({"voice_options": {"te": {"voice_id": "te-bhavani", "speed": 1.1}}}, {"te": "te-bhavani"})["te"][1]
     assert old.voice_style is None and old.loudness is None and old.speed == 1.1, "a document saved before today behaves exactly as before"
     assert vo.saved_for(training, {"te": "te-ramya"}) == {}, "another voice's choices are never applied"
@@ -136,10 +137,22 @@ def test_a_style_sends_the_engines_settings_and_what_the_person_set_by_number_st
     assert log[0]["style"] == log[1]["style"], "no choice: the voice sounds as it did before today"
 
 
+def test_flat_takes_the_emotion_tag_out_even_when_the_speaking_style_or_the_voice_brings_one() -> None:
+    log: list[dict[str, Any]] = []
+    tts = tts_with(vo.Options(voice_style="flat"), "te-bhavani", log)
+    tts.style = "calm_caring"   # this speaking style sends emotion "sympathetic" on Cartesia
+    run(tts)
+    assert "emotion" not in log[-1]["style"] and log[-1]["style"]["speed"] == 0.97
+    other = tts_with(vo.Options(voice_style="calm"), "te-bhavani", log)
+    other.style = "calm_caring"
+    run(other)
+    assert log[-1]["style"]["emotion"] == "sympathetic", "only Flat takes it out"
+
+
 def test_a_choice_is_used_only_while_its_voice_is_the_one_that_speaks() -> None:
     log: list[dict[str, Any]] = []
-    tts = tts_with(vo.Options(voice_style="brisk", loudness="loud"), "te-kavitha", log)
-    tts.options = {"te": ("te-ramya", vo.Options(voice_style="brisk", loudness="loud"))}   # saved for another voice
+    tts = tts_with(vo.Options(voice_style="energetic", loudness="loud"), "te-kavitha", log)
+    tts.options = {"te": ("te-ramya", vo.Options(voice_style="energetic", loudness="loud"))}   # saved for another voice
     run(tts)
     assert log[-1]["style"].get("pace") != 1.15
     assert tts._loudness_db("te") == 0.0  # noqa: SLF001
@@ -195,7 +208,7 @@ def test_the_limiter_still_holds_every_peak_at_the_loudest_choice() -> None:
 def test_the_voice_list_carries_the_styles_only_while_the_switch_is_on() -> None:
     on, *_ = styled_world()
     got = on.get(f"{BASE}/voices", headers=auth("a_owner")).json()
-    assert [s["id"] for s in got["voice_styles"]] == ["natural", "warm", "calm", "brisk", "clear"] and [x["id"] for x in got["loudness"]] == ["soft", "normal", "loud"]
+    assert [s["id"] for s in got["voice_styles"]] == ["flat", "calm", "warm", "energetic", "clear"] and [x["id"] for x in got["loudness"]] == ["soft", "normal", "loud"]
     assert got["languages"][0]["voices"][0]["controls"] is not None, "the old controls stay for old clients"
     off, *_ = world()
     got_off = off.get(f"{BASE}/voices", headers=auth("a_owner")).json()
@@ -219,7 +232,7 @@ def test_the_preview_with_a_style_and_loudness_is_one_render_and_says_what_was_a
     assert any(x["style"].get("pace") == 0.88 for x in log), "the engine was told calm's numbers"
     again = post(client, voice_id="te-kavitha", voice_style="calm", loudness="soft").json()
     assert again["cached"] is True and again["preview_id"] == body["preview_id"]
-    other = post(client, voice_id="te-kavitha", voice_style="brisk", loudness="soft").json()
+    other = post(client, voice_id="te-kavitha", voice_style="energetic", loudness="soft").json()
     assert other["preview_id"] != body["preview_id"] and post(client, voice_id="te-kavitha", voice_style="calm", loudness="loud").json()["preview_id"] != body["preview_id"]
     for bad in ({"voice_style": "angry"}, {"loudness": "loudest"}):
         assert post(client, **bad).status_code == 422
@@ -248,7 +261,7 @@ def test_use_this_voice_saves_the_style_and_the_loudness_that_were_heard_and_rea
     put = {"language": "te", "voice_id": "te-kavitha", "options": options}
     assert client.put(f"{BASE}/voices", json=put, headers=auth("a_owner")).status_code == 409, "not heard yet"
     heard = post(client, voice_id="te-kavitha", **options).json()["preview_id"]
-    assert client.put(f"{BASE}/voices", json={**put, "options": {"voice_style": "brisk", "loudness": "loud"}, "heard": heard}, headers=auth("a_owner")).status_code == 409, "another style than the one heard"
+    assert client.put(f"{BASE}/voices", json={**put, "options": {"voice_style": "energetic", "loudness": "loud"}, "heard": heard}, headers=auth("a_owner")).status_code == 409, "another style than the one heard"
     ok = client.put(f"{BASE}/voices", json={**put, "heard": heard}, headers=auth("a_owner"))
     assert ok.status_code == 200, ok.text
     assert {k: v for k, v in training.rows[TENANT_A.id]["doc"]["voice_options"]["te"].items() if v is not None} == {"voice_id": "te-kavitha", "voice_style": "calm", "loudness": "loud"}   # (the unset numbers are stored as null, as before)
@@ -262,3 +275,91 @@ def test_use_this_voice_saves_the_style_and_the_loudness_that_were_heard_and_rea
 def test_only_owner_and_admin_may_preview_with_a_style() -> None:
     client, *_ = styled_world()
     assert client.post(PREVIEW, json={"language": "te", "voice_id": "te-bhavani", "voice_style": "calm"}, headers=auth("a_viewer")).status_code == 403
+
+
+# ---------------------------------------------------------------------------------------------------------------------------------- the phone-line sound of "Hear it" (owner choice A, 10 Dec 2026)
+RATE = 24000
+
+
+def tone(hz: float, seconds: float = 1.0, amp: float = 8000.0) -> bytes:
+    return array.array("h", (int(amp * math.sin(2 * math.pi * hz * n / RATE)) for n in range(int(RATE * seconds)))).tobytes()
+
+
+def level_db(pcm: bytes, hz: float) -> float:
+    """The level of one frequency in the clip (a single-bin DFT over the settled second half), in dB relative to full scale."""
+    xs = array.array("h")
+    xs.frombytes(pcm)
+    xs = xs[len(xs) // 2 :]
+    re = sum(x * math.cos(2 * math.pi * hz * n / RATE) for n, x in enumerate(xs))
+    im = sum(x * math.sin(2 * math.pi * hz * n / RATE) for n, x in enumerate(xs))
+    return 20 * math.log10(max(2 * math.hypot(re, im) / len(xs), 1e-9) / 32768)
+
+
+def butter_db(hz: float, edge: float, kind: str) -> float:
+    """The ideal 2-pole Butterworth: |H|^2 = 1 / (1 + (fc/f)^4) for a high-pass and 1 / (1 + (f/fc)^4) for a low-pass."""
+    r = (edge / hz) ** 4 if kind == "high" else (hz / edge) ** 4
+    return -10 * math.log10(1 + r)
+
+
+def test_the_phone_band_is_the_two_pole_280_to_3400_hz_filter_plus_the_small_lift() -> None:
+    ref = level_db(phone_band.apply_pcm(tone(1000), RATE), 1000)
+    assert ref == pytest.approx(level_db(tone(1000), 1000) + phone_band.MAKEUP_DB + butter_db(1000, 280, "high") + butter_db(1000, 3400, "low"), abs=0.4)
+    for hz in (100, 200, 280, 5000, 8000, 11000):
+        got = level_db(phone_band.apply_pcm(tone(hz), RATE), hz) - level_db(tone(hz), hz) - phone_band.MAKEUP_DB
+        expect = butter_db(hz, 280, "high") + butter_db(hz, 3400, "low")
+        assert got == pytest.approx(expect, abs=1.0) if hz < 4000 else got <= expect + 1.0, hz   # a digital (bilinear) filter, as ffmpeg's, cuts a little MORE than the ideal one near the top of the range
+    assert phone_band.HIGHPASS_HZ == 280 and phone_band.LOWPASS_HZ == 3400 and phone_band.MAKEUP_DB == 2.7 and phone_band.LIMIT == 0.95
+
+
+def test_the_phone_band_leaves_next_to_nothing_below_250_hz_and_above_3_6_khz() -> None:
+    """Speech-like energy at 80, 150 and 220 Hz and at 4, 6, 8 and 11 kHz comes out far below the same energy in the middle of the voice (1 kHz)."""
+    mid = level_db(phone_band.apply_pcm(tone(1000), RATE), 1000)
+    for hz, down in ((60, 20), (100, 14), (150, 7), (4000, 3), (6000, 10), (8000, 14), (11000, 18)):
+        assert mid - level_db(phone_band.apply_pcm(tone(hz), RATE), hz) >= down, hz
+    steady = array.array("h", [3000] * RATE).tobytes()   # no change at all (a bass of 0 Hz) is taken out completely
+    assert max(abs(x) for x in array.array("h", phone_band.apply_pcm(steady, RATE)[RATE:])) < 40
+
+
+def test_the_phone_band_never_passes_a_sample_above_the_limit_and_keeps_the_length() -> None:
+    loud = tone(1000, 0.5, 32000)
+    out = array.array("h")
+    out.frombytes(phone_band.apply_pcm(loud, RATE))
+    assert len(out) == len(loud) // 2 and max(abs(x) for x in out) <= int(0.95 * 32767)
+    assert phone_band.apply_pcm(b"", RATE) == b""
+
+
+def test_the_wav_form_is_the_same_filter_and_anything_that_is_not_a_mono_16_bit_wav_comes_back_as_it_came() -> None:
+    import io
+    import wave
+
+    def wav(channels: int, width: int, body: bytes) -> bytes:
+        buf = io.BytesIO()
+        with wave.open(buf, "wb") as w:
+            w.setnchannels(channels)
+            w.setsampwidth(width)
+            w.setframerate(RATE)
+            w.writeframes(body)
+        return buf.getvalue()
+
+    pcm = tone(150, 0.3)
+    out = phone_band.apply_wav(wav(1, 2, pcm))
+    with wave.open(io.BytesIO(out), "rb") as r:
+        assert r.getframerate() == RATE and r.readframes(r.getnframes()) == phone_band.apply_pcm(pcm, RATE)
+    assert phone_band.apply_wav(wav(2, 2, pcm)) == wav(2, 2, pcm) and phone_band.apply_wav(b"not a wav") == b"not a wav"
+
+
+def test_the_preview_audio_has_the_phone_band_and_the_background_loop_comes_with_the_same_numbers() -> None:
+    import base64
+
+    client, *_ = styled_world()
+    body = post(client, voice_id="te-kavitha", voice_style="flat", background="shop").json()
+    stored = client.app.state.runtime.call_voice.options._cache[body["preview_id"]].wav   # the render as the engine made it
+    sent = base64.b64decode(body["audio"]["base64"])
+    assert sent != stored and sent == phone_band.apply_wav(stored), "the audio the person hears is the stored render through the ONE phone-band function"
+    assert body["background"]["phone_band"] == phone_band.web_audio() and body["background"]["phone_band"]["highpass_hz"] == 280 and body["background"]["phone_band"]["lowpass_hz"] == 3400
+    again = post(client, voice_id="te-kavitha", voice_style="flat", background="shop").json()
+    assert again["cached"] is True and again["audio"]["base64"] == body["audio"]["base64"], "the stored render is never filtered twice"
+    assert "phone_band" not in (ambience.browser_bed("shop", "/x.mp3") or {}), "the Live talk loop is unchanged"
+    off, *_ = world()
+    plain = post(off, voice_id="te-kavitha").json()
+    assert base64.b64decode(plain["audio"]["base64"]) == off.app.state.runtime.call_voice.options._cache[plain["preview_id"]].wav, "with the switch off the preview is the engine's audio as before"

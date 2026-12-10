@@ -13,6 +13,7 @@ The catalogue is data (app/conversation/data/voices.json); a voice stored for a 
 
 from __future__ import annotations
 
+import asyncio
 import base64
 import uuid
 from typing import Annotated, Any, Literal
@@ -46,6 +47,7 @@ from app.errors import ApiError
 from app.telephony import ambience, background_samples
 from app.telephony import tone as tone_mod
 from app.tenancy.models import Role
+from app.voice import phone_band
 from app.voice.interface import VoiceError
 from app.workspace.repository import WorkspaceRepository
 
@@ -276,7 +278,7 @@ class OptionsPreviewIn(_Strict):
     variation: StrictFloat | StrictInt | None = None
     address: Annotated[str, StringConstraints(max_length=12)] | None = None
     style: Annotated[str, StringConstraints(max_length=16)] | None = None
-    voice_style: Annotated[str, StringConstraints(max_length=16)] | None = None   # (VOICE_STYLES) natural | warm | calm | brisk | clear
+    voice_style: Annotated[str, StringConstraints(max_length=16)] | None = None   # (VOICE_STYLES) flat | calm | warm | energetic | clear
     loudness: Annotated[str, StringConstraints(max_length=8)] | None = None   # (VOICE_STYLES) soft | normal | loud
     background: Annotated[str, StringConstraints(max_length=20)] | None = None   # (VOICE_STYLES) a background place to rehearse with: only the answer's `background` changes, never the audio
     background_volume_db: StrictInt | None = None
@@ -307,7 +309,7 @@ def _background_for(body: OptionsPreviewIn, runtime: Runtime, ctx: TenantContext
     if body.background_volume_db is not None and ambience.volume(body.background_volume_db) is None:
         raise ApiError(422, "option_out_of_range", "The background volume must be between -36 and -14.", extra={"fields": ["background_volume_db"], "min": ambience.VOLUME_MIN_DB, "max": ambience.VOLUME_MAX_DB})
     saved = body.background_volume_db if body.background_volume_db is not None else _training(runtime, ctx).get("background_volume_db")
-    return ambience.browser_bed(body.background, background_samples.sample_url(body.background), saved)
+    return ambience.browser_bed(body.background, background_samples.sample_url(body.background), saved, phone_band=True)
 
 
 def _listed_voice(voice_id: str, language: str) -> CatalogueVoice:
@@ -350,8 +352,11 @@ async def voice_options_preview(body: OptionsPreviewIn, ctx: OwnerAdmin, runtime
         if err.code == "rate_limited":
             raise ApiError(429, "rate_limited", "Too many previews just now. Please wait a minute and try again.", retry_after=60) from None
         raise ApiError(503, "preview_unavailable", "Voice preview is not available right now.") from None
+    wav = done.wav
+    if _styles_on(runtime):
+        wav = await asyncio.to_thread(phone_band.apply_wav, wav)   # (VOICE_STYLES) "Hear it" sounds as the customer hears it on a call: the phone band (app/voice/phone_band.py), applied after the cache, so one stored render
     return OptionsPreviewOut(preview_id=done.preview_id, cached=done.cached, voice_id=done.voice_id, engine=done.engine, script=done.script, applied=done.applied, not_applied=done.not_applied,
-                             audio={"mime": "audio/wav", "base64": base64.b64encode(done.wav).decode("ascii"), "seconds": done.seconds}, chars=done.chars,
+                             audio={"mime": "audio/wav", "base64": base64.b64encode(wav).decode("ascii"), "seconds": done.seconds}, chars=done.chars,
                              background=_background_for(body, runtime, ctx))
 
 
