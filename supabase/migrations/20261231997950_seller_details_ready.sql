@@ -10,9 +10,9 @@ declare
 begin
   perform pricing.owner_only(p_tenant_id);
   select * into v_s from pricing.settings;
-  if nullif(btrim(v_s.seller_name), '') is null then v_missing := v_missing || 'legal_name'; end if;
-  if nullif(btrim(v_s.seller_address), '') is null then v_missing := v_missing || 'address'; end if;
-  if nullif(btrim(v_s.seller_sac), '') is null then v_missing := v_missing || 'sac'; end if;
+  if nullif(btrim(v_s.seller_name), '') is null then v_missing := array_append(v_missing, 'legal_name'::text); end if;
+  if nullif(btrim(v_s.seller_address), '') is null then v_missing := array_append(v_missing, 'address'::text); end if;
+  if nullif(btrim(v_s.seller_sac), '') is null then v_missing := array_append(v_missing, 'sac'::text); end if;
   return jsonb_build_object('ready', cardinality(v_missing) = 0, 'missing', to_jsonb(v_missing));
 end $$;
 revoke all on function public.pricing_seller_ready(uuid) from public, anon;

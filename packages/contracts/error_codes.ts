@@ -492,6 +492,7 @@ export const API_ERROR_CODES = [
   "secret_request_expired",
   "secret_request_used",
   "secrets_unavailable",
+  "seller_details_missing",
   "sending_switched_off",
   "sensitive_field_refused",
   "session_ended",
