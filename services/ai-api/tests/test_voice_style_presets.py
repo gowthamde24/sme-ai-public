@@ -272,6 +272,16 @@ def test_use_this_voice_saves_the_style_and_the_loudness_that_were_heard_and_rea
     assert cleared.status_code == 200 and "te" not in training.rows[TENANT_A.id]["doc"]["voice_options"]
 
 
+@pytest.mark.parametrize("style", voice_styles.STYLE_IDS)
+def test_every_style_the_screen_can_choose_can_be_saved_with_a_voice(style: str) -> None:
+    client, _repo, _, training = styled_world()
+    options = {"voice_style": style, "loudness": "normal"}
+    heard = post(client, voice_id="te-kavitha", **options).json()["preview_id"]
+    ok = client.put(f"{BASE}/voices", json={"language": "te", "voice_id": "te-kavitha", "options": options, "heard": heard}, headers=auth("a_owner"))
+    assert ok.status_code == 200, ok.text   # the stored document accepts the same five words the picker lists
+    assert training.rows[TENANT_A.id]["doc"]["voice_options"]["te"]["voice_style"] == style
+
+
 def test_only_owner_and_admin_may_preview_with_a_style() -> None:
     client, *_ = styled_world()
     assert client.post(PREVIEW, json={"language": "te", "voice_id": "te-bhavani", "voice_style": "calm"}, headers=auth("a_viewer")).status_code == 403

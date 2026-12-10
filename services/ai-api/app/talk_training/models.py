@@ -116,7 +116,7 @@ class VoiceOptionsDoc(_Strict):
     volume: Annotated[float, Field(ge=0.5, le=1.5)] | None = None
     pitch: Annotated[float, Field(ge=-0.3, le=0.3)] | None = None
     variation: Annotated[float, Field(ge=0.3, le=0.9)] | None = None
-    voice_style: Literal["natural", "warm", "calm", "brisk", "clear"] | None = None   # a ready-made voice style (docs/contracts/voice-styles-ui.md; app/conversation/voice_styles.py); None = the voice's own sound
+    voice_style: Literal["flat", "calm", "warm", "energetic", "clear"] | None = None   # a ready-made voice style (docs/contracts/voice-styles-ui.md; app/conversation/voice_styles.py); None = the voice's own sound
     loudness: Literal["soft", "normal", "loud"] | None = None   # a gain after the one level every voice has; None = normal
 
     @model_serializer(mode="wrap")
