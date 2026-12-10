@@ -23,7 +23,7 @@ from typing import Any
 
 from app import speakable
 from app.agents.register import address
-from app.conversation import style_voice, voice_options
+from app.conversation import style_voice, voice_options, voice_styles
 from app.conversation.parts import StreamingTts
 from app.conversation.pronounce import Pronunciations, default_pronunciations
 from app.conversation.voices import VoiceChoice, VoiceConfig
@@ -123,7 +123,8 @@ class FallbackTts:
         if set_style is not None:
             # a NAMED TUNED VOICE brings its own delivery numbers (docs/contracts/tuned-voices.md); a speaking style other than friendly overrides the keys it sets; what the person set beside the voice wins over both
             own = speaking.delivery.get(family, {})
-            settings = {**own, **style_voice.settings_for(self.style, family)}
+            chosen_style = chosen_options.voice_style if chosen_options is not None else None   # a ready-made voice style (docs/contracts/voice-styles-ui.md): over the voice's own numbers and the speaking style's
+            settings = {**own, **style_voice.settings_for(self.style, family), **voice_styles.settings_for(chosen_style, family, language, speaking.id)}
             settings = {k: v for k, v in settings.items() if k not in drop}
             set_style({**settings, **extra})   # the style's real voice settings (pitch, loudness, temperature, volume, emotion); empty for friendly   # an engine that can speak faster or slower is told the workspace's speed before every piece
         return engine
@@ -145,12 +146,20 @@ class FallbackTts:
         if loud is None:
             loud = self._louds[voice] = StreamNormaliser(self.sample_rate)
         loud.new_piece()
+        loud.trim_db = self._loudness_db(language)   # the person's loudness choice for THIS voice (0 when none): a gain after the one level every voice has
         inner = self._stream_raw(text, language)
         try:
             async for chunk in inner:
                 yield loud.process(chunk)
         finally:
             await _close(inner)
+
+    def _loudness_db(self, language: str) -> float:
+        saved = self.options.get(language)
+        speaking = self.config.resolve(language, self._chosen.get(language), self.gender)
+        if saved is None or saved[0] != speaking.id:
+            return 0.0
+        return voice_styles.loudness_db(getattr(saved[1], "loudness", None))
 
     async def _stream_raw(self, text: str, language: str) -> AsyncIterator[bytes]:
         tag = language if language in ("en", "te", "hi", "kn", "ta", "ml", "mr") else "other"   # what the log says about the language is one of ours, never the caller's string
