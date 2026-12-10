@@ -1,0 +1,170 @@
+{
+ "en": {
+  "label": "For developers",
+  "headline": "Send us a lead, get the call",
+  "sub": "Your website or app sends a lead. We treat it like any other lead, the assistant calls, and the result comes back to your system as a signed event. Developer access is set up with you in early access, in test mode first.",
+  "metaTitle": "Send a lead from your website or app: developer guide",
+  "metaDescription": "How a developer sends a lead to Stack19 with one request and gets calls and outcomes back as signed events. Test mode, copy-paste examples, no secrets.",
+  "cta": "Ask us to set up developer access",
+  "requestLabel": "Example: send a lead (test mode)",
+  "verifyLabel": "Example: check an event's signature (Node)",
+  "sections": [
+   {
+    "id": "how",
+    "title": "How it works",
+    "text": "1. Your server sends one request with a lead: a name, a phone number and the person's consent. 2. We treat it like any lead: the assistant's call-first rule, the calling hours and the Do-Not-Disturb list all apply. 3. The call and its outcome come back to you as a signed event."
+   },
+   {
+    "id": "address",
+    "title": "The address and the key",
+    "text": "The lead goes to POST /api/v1/leads on the address shown in your workspace under Settings, Developers. You make a key there; the secret (sk_test_...) is shown once, so keep it on your server and never in a web page or an app. Every request needs the header Authorization: Bearer <key> and a header Idempotency-Key, so a retry never makes a second lead."
+   },
+   {
+    "id": "send",
+    "title": "Send a lead",
+    "text": "The person's consent is required: without it the lead is not taken, because the assistant never calls someone who did not agree. A phone number or an e-mail is needed too."
+   },
+   {
+    "id": "answer",
+    "title": "What comes back",
+    "text": "A 201 with the lead: its id, status and next_step. The same phone number again returns the lead you already have (duplicate: true). In test mode the call is simulated: nobody is dialled and nothing is sent. The last digit of the phone number picks the outcome: 1 interested, 2 not interested, 3 call back, 4 no answer, 5 visit booked."
+   },
+   {
+    "id": "events",
+    "title": "Signed events",
+    "text": "Add an endpoint in Settings, Developers (https only). We send these events: lead.created, lead.updated, call.completed, visit.booked and quote.approved. Each has a header Stack19-Signature: t=<time>,v1=<signature>, an HMAC-SHA256 of \"<t>.<raw body>\" with your endpoint's secret. Check it, refuse anything older than 5 minutes, and answer 2xx within 10 seconds. A failed delivery is tried again 6 times, so the same event id can arrive twice: ignore one you have seen."
+   },
+   {
+    "id": "limits",
+    "title": "Limits and test mode",
+    "text": "60 requests a minute for each key; a 429 tells you in Retry-After how long to wait. Errors always have one shape: {error:{code,message,retry_after,request_id}}. Only test keys (sk_test_) exist today. Live keys are not available yet; when they are, we set them up with you."
+   }
+  ]
+ },
+ "te": {
+  "label": "డెవలపర్ల కోసం",
+  "headline": "లీడ్ పంపండి, కాల్ పొందండి",
+  "sub": "మీ వెబ్‌సైట్ లేదా యాప్ ఒక లీడ్ పంపుతుంది. మిగతా లీడ్స్‌లాగే మేము దాన్ని చూస్తాం, అసిస్టెంట్ కాల్ చేస్తుంది, ఫలితం సంతకం చేసిన ఈవెంట్‌గా మీ సిస్టమ్‌కి తిరిగి వస్తుంది. డెవలపర్ యాక్సెస్ ఎర్లీ యాక్సెస్‌లో మీతో కలిసి సెటప్ చేస్తాం, ముందు టెస్ట్ మోడ్‌లో.",
+  "metaTitle": "మీ వెబ్‌సైట్ లేదా యాప్ నుంచి లీడ్ పంపండి: డెవలపర్ గైడ్",
+  "metaDescription": "డెవలపర్ ఒక్క రిక్వెస్ట్‌తో Stack19 కి లీడ్ ఎలా పంపాలి, కాల్స్, ఫలితాలు సంతకం చేసిన ఈవెంట్లుగా ఎలా తిరిగి వస్తాయి. టెస్ట్ మోడ్, కాపీ చేసి వాడే ఉదాహరణలు, సీక్రెట్స్ లేవు.",
+  "cta": "డెవలపర్ యాక్సెస్ సెటప్ చేయమని మమ్మల్ని అడగండి",
+  "requestLabel": "ఉదాహరణ: లీడ్ పంపడం (టెస్ట్ మోడ్)",
+  "verifyLabel": "ఉదాహరణ: ఈవెంట్ సిగ్నేచర్ చెక్ చేయడం (Node)",
+  "sections": [
+   {
+    "id": "how",
+    "title": "ఇది ఎలా పనిచేస్తుంది",
+    "text": "1. మీ సర్వర్ ఒక రిక్వెస్ట్ పంపుతుంది: పేరు, ఫోన్ నంబర్, ఆ వ్యక్తి అనుమతి. 2. మామూలు లీడ్‌లాగే చూస్తాం: అసిస్టెంట్ ముందు కాల్ చేసే రూల్, కాలింగ్ టైమ్స్, డోంట్ డిస్టర్బ్ లిస్ట్ అన్నీ వర్తిస్తాయి. 3. కాల్, దాని ఫలితం సంతకం చేసిన ఈవెంట్‌గా మీకు తిరిగి వస్తాయి."
+   },
+   {
+    "id": "address",
+    "title": "అడ్రస్, కీ",
+    "text": "లీడ్ POST /api/v1/leads కి వెళ్తుంది. అడ్రస్ మీ వర్క్‌స్పేస్‌లో సెట్టింగ్స్, డెవలపర్స్‌లో కనిపిస్తుంది. కీ కూడా అక్కడే చేసుకోవాలి; సీక్రెట్ (sk_test_...) ఒక్కసారే కనిపిస్తుంది, కాబట్టి దాన్ని మీ సర్వర్‌లో ఉంచండి, వెబ్ పేజీలో కానీ యాప్‌లో కానీ పెట్టకండి. ప్రతి రిక్వెస్ట్‌కి Authorization: Bearer <కీ> హెడర్, Idempotency-Key హెడర్ కావాలి, అప్పుడు రీట్రై చేస్తే రెండో లీడ్ తయారవదు."
+   },
+   {
+    "id": "send",
+    "title": "లీడ్ పంపండి",
+    "text": "ఆ వ్యక్తి అనుమతి కావాలి: అది లేకపోతే లీడ్‌ని తీసుకోం, ఎందుకంటే ఒప్పుకోని వాళ్లకి అసిస్టెంట్ కాల్ చేయదు. ఫోన్ నంబర్ లేదా ఈమెయిల్ కూడా కావాలి."
+   },
+   {
+    "id": "answer",
+    "title": "తిరిగి ఏమి వస్తుంది",
+    "text": "201 తో లీడ్ వస్తుంది: దాని id, status, next_step. అదే ఫోన్ నంబర్ మళ్లీ పంపితే ఉన్న లీడ్‌నే ఇస్తాం (duplicate: true). టెస్ట్ మోడ్‌లో కాల్ నిజంగా చేయరు: ఎవరికీ ఫోన్ వెళ్లదు, ఏదీ పంపరు. ఫోన్ నంబర్ చివరి అంకె ఫలితాన్ని నిర్ణయిస్తుంది: 1 ఇంట్రెస్ట్ ఉంది, 2 ఇంట్రెస్ట్ లేదు, 3 మళ్లీ కాల్, 4 ఫోన్ ఎత్తలేదు, 5 విజిట్ బుక్ అయింది."
+   },
+   {
+    "id": "events",
+    "title": "సంతకం చేసిన ఈవెంట్లు",
+    "text": "సెట్టింగ్స్, డెవలపర్స్‌లో ఒక ఎండ్‌పాయింట్ చేర్చండి (https మాత్రమే). మేము ఈ ఈవెంట్లు పంపుతాం: lead.created, lead.updated, call.completed, visit.booked, quote.approved. ప్రతిదానికి Stack19-Signature: t=<టైమ్>,v1=<సిగ్నేచర్> హెడర్ ఉంటుంది; అది మీ ఎండ్‌పాయింట్ సీక్రెట్‌తో \"<t>.<రా బాడీ>\" మీద HMAC-SHA256. దాన్ని చెక్ చేయండి, 5 నిమిషాల కంటే పాతది తీసుకోకండి, 10 సెకన్లలో 2xx తో జవాబివ్వండి. డెలివరీ ఫెయిల్ అయితే 6 సార్లు మళ్లీ ప్రయత్నిస్తాం, కాబట్టి ఒకే ఈవెంట్ id రెండుసార్లు రావచ్చు: చూసినదాన్ని వదిలేయండి."
+   },
+   {
+    "id": "limits",
+    "title": "లిమిట్స్, టెస్ట్ మోడ్",
+    "text": "ప్రతి కీకి నిమిషానికి 60 రిక్వెస్ట్‌లు; 429 వస్తే ఎంతసేపు ఆగాలో Retry-After చెబుతుంది. ఎర్రర్ ఎప్పుడూ ఒకే రూపంలో వస్తుంది: {error:{code,message,retry_after,request_id}}. ఇప్పుడు టెస్ట్ కీలు (sk_test_) మాత్రమే ఉన్నాయి. లైవ్ కీలు ఇంకా అందుబాటులో లేవు; వచ్చినప్పుడు మీతో కలిసి సెటప్ చేస్తాం."
+   }
+  ]
+ },
+ "hi": {
+  "label": "डेवलपर्स के लिए",
+  "headline": "लीड भेजिए, कॉल पाइए",
+  "sub": "आपकी वेबसाइट या ऐप एक लीड भेजती है। हम उसे बाकी लीड की तरह ही देखते हैं, असिस्टेंट कॉल करता है, और नतीजा साइन किए हुए इवेंट बनकर आपके सिस्टम में लौटता है। डेवलपर एक्सेस अर्ली एक्सेस में आपके साथ मिलकर सेट करते हैं, पहले टेस्ट मोड में।",
+  "metaTitle": "अपनी वेबसाइट या ऐप से लीड भेजिए: डेवलपर गाइड",
+  "metaDescription": "डेवलपर एक रिक्वेस्ट से Stack19 को लीड कैसे भेजे, और कॉल व नतीजे साइन किए हुए इवेंट बनकर कैसे लौटते हैं। टेस्ट मोड, कॉपी करके चलने वाले उदाहरण, कोई सीक्रेट नहीं।",
+  "cta": "डेवलपर एक्सेस सेट करने के लिए हमसे कहिए",
+  "requestLabel": "उदाहरण: लीड भेजना (टेस्ट मोड)",
+  "verifyLabel": "उदाहरण: इवेंट का सिग्नेचर जाँचना (Node)",
+  "sections": [
+   {
+    "id": "how",
+    "title": "यह कैसे काम करता है",
+    "text": "1. आपका सर्वर एक रिक्वेस्ट भेजता है: नाम, फ़ोन नंबर और उस व्यक्ति की अनुमति। 2. हम इसे आम लीड की तरह देखते हैं: असिस्टेंट का पहले कॉल करने का नियम, कॉलिंग के घंटे और डू-नॉट-डिस्टर्ब लिस्ट सब लागू होते हैं। 3. कॉल और उसका नतीजा साइन किए हुए इवेंट बनकर आपको लौटते हैं।"
+   },
+   {
+    "id": "address",
+    "title": "पता और की",
+    "text": "लीड POST /api/v1/leads पर जाती है। पता आपके वर्कस्पेस में सेटिंग्स, डेवलपर्स में दिखता है। की भी वहीं बनती है; सीक्रेट (sk_test_...) सिर्फ़ एक बार दिखता है, इसलिए उसे अपने सर्वर पर रखिए, किसी वेब पेज या ऐप में नहीं। हर रिक्वेस्ट में Authorization: Bearer <की> हेडर और Idempotency-Key हेडर चाहिए, ताकि दोबारा भेजने पर दूसरी लीड न बने।"
+   },
+   {
+    "id": "send",
+    "title": "लीड भेजिए",
+    "text": "उस व्यक्ति की अनुमति ज़रूरी है: उसके बिना लीड नहीं ली जाती, क्योंकि जिसने हाँ नहीं कहा उसे असिस्टेंट कॉल नहीं करता। फ़ोन नंबर या ईमेल भी चाहिए।"
+   },
+   {
+    "id": "answer",
+    "title": "बदले में क्या मिलता है",
+    "text": "201 के साथ लीड मिलती है: उसकी id, status और next_step। वही फ़ोन नंबर दोबारा भेजें तो पहले वाली लीड ही मिलती है (duplicate: true)। टेस्ट मोड में कॉल असली नहीं होती: किसी को फ़ोन नहीं जाता, कुछ भेजा नहीं जाता। फ़ोन नंबर का आख़िरी अंक नतीजा तय करता है: 1 इंटरेस्टेड, 2 इंटरेस्टेड नहीं, 3 वापस कॉल, 4 फ़ोन नहीं उठाया, 5 विज़िट बुक।"
+   },
+   {
+    "id": "events",
+    "title": "साइन किए हुए इवेंट",
+    "text": "सेटिंग्स, डेवलपर्स में एक एंडपॉइंट जोड़िए (सिर्फ़ https)। हम ये इवेंट भेजते हैं: lead.created, lead.updated, call.completed, visit.booked, quote.approved। हर इवेंट के साथ Stack19-Signature: t=<समय>,v1=<सिग्नेचर> हेडर आता है; यह आपके एंडपॉइंट सीक्रेट से \"<t>.<रॉ बॉडी>\" पर HMAC-SHA256 है। इसे जाँचिए, 5 मिनट से पुराना हो तो मत लीजिए, और 10 सेकंड में 2xx से जवाब दीजिए। डिलीवरी फ़ेल हो तो हम 6 बार फिर कोशिश करते हैं, इसलिए एक ही इवेंट id दो बार आ सकती है: देखी हुई को छोड़ दीजिए।"
+   },
+   {
+    "id": "limits",
+    "title": "सीमाएँ और टेस्ट मोड",
+    "text": "हर की पर एक मिनट में 60 रिक्वेस्ट; 429 आए तो Retry-After बताता है कितना रुकना है। एरर हमेशा एक ही रूप में आता है: {error:{code,message,retry_after,request_id}}। अभी सिर्फ़ टेस्ट की (sk_test_) हैं। लाइव की अभी उपलब्ध नहीं हैं; जब होंगी, आपके साथ मिलकर सेट करेंगे।"
+   }
+  ]
+ },
+ "kn": {
+  "label": "ಡೆವಲಪರ್‌ಗಳಿಗೆ",
+  "headline": "ಲೀಡ್ ಕಳುಹಿಸಿ, ಕಾಲ್ ಪಡೆಯಿರಿ",
+  "sub": "ನಿಮ್ಮ ವೆಬ್‌ಸೈಟ್ ಅಥವಾ ಆ್ಯಪ್ ಒಂದು ಲೀಡ್ ಕಳುಹಿಸುತ್ತದೆ. ಉಳಿದ ಲೀಡ್‌ಗಳಂತೆಯೇ ನಾವು ಅದನ್ನು ನೋಡುತ್ತೇವೆ, ಅಸಿಸ್ಟೆಂಟ್ ಕಾಲ್ ಮಾಡುತ್ತದೆ, ಫಲಿತಾಂಶ ಸಹಿ ಮಾಡಿದ ಈವೆಂಟ್ ಆಗಿ ನಿಮ್ಮ ಸಿಸ್ಟಮ್‌ಗೆ ಮರಳುತ್ತದೆ. ಡೆವಲಪರ್ ಆಕ್ಸೆಸ್ ಅರ್ಲಿ ಆಕ್ಸೆಸ್‌ನಲ್ಲಿ ನಿಮ್ಮ ಜೊತೆ ಸೇರಿ ಸೆಟಪ್ ಮಾಡುತ್ತೇವೆ, ಮೊದಲು ಟೆಸ್ಟ್ ಮೋಡ್‌ನಲ್ಲಿ.",
+  "metaTitle": "ನಿಮ್ಮ ವೆಬ್‌ಸೈಟ್ ಅಥವಾ ಆ್ಯಪ್‌ನಿಂದ ಲೀಡ್ ಕಳುಹಿಸಿ: ಡೆವಲಪರ್ ಗೈಡ್",
+  "metaDescription": "ಡೆವಲಪರ್ ಒಂದು ರಿಕ್ವೆಸ್ಟ್‌ನಿಂದ Stack19 ಗೆ ಲೀಡ್ ಹೇಗೆ ಕಳುಹಿಸಬೇಕು, ಕಾಲ್‌ಗಳು ಮತ್ತು ಫಲಿತಾಂಶಗಳು ಸಹಿ ಮಾಡಿದ ಈವೆಂಟ್‌ಗಳಾಗಿ ಹೇಗೆ ಮರಳುತ್ತವೆ. ಟೆಸ್ಟ್ ಮೋಡ್, ಕಾಪಿ ಮಾಡಿ ಬಳಸುವ ಉದಾಹರಣೆಗಳು, ಸೀಕ್ರೆಟ್ ಇಲ್ಲ.",
+  "cta": "ಡೆವಲಪರ್ ಆಕ್ಸೆಸ್ ಸೆಟಪ್ ಮಾಡಲು ನಮ್ಮನ್ನು ಕೇಳಿ",
+  "requestLabel": "ಉದಾಹರಣೆ: ಲೀಡ್ ಕಳುಹಿಸುವುದು (ಟೆಸ್ಟ್ ಮೋಡ್)",
+  "verifyLabel": "ಉದಾಹರಣೆ: ಈವೆಂಟ್‌ನ ಸಿಗ್ನೇಚರ್ ಪರಿಶೀಲಿಸುವುದು (Node)",
+  "sections": [
+   {
+    "id": "how",
+    "title": "ಇದು ಹೇಗೆ ಕೆಲಸ ಮಾಡುತ್ತದೆ",
+    "text": "1. ನಿಮ್ಮ ಸರ್ವರ್ ಒಂದು ರಿಕ್ವೆಸ್ಟ್ ಕಳುಹಿಸುತ್ತದೆ: ಹೆಸರು, ಫೋನ್ ನಂಬರ್, ಆ ವ್ಯಕ್ತಿಯ ಅನುಮತಿ. 2. ನಾವು ಇದನ್ನು ಸಾಮಾನ್ಯ ಲೀಡ್‌ನಂತೆ ನೋಡುತ್ತೇವೆ: ಅಸಿಸ್ಟೆಂಟ್ ಮೊದಲು ಕಾಲ್ ಮಾಡುವ ನಿಯಮ, ಕಾಲಿಂಗ್ ಸಮಯ, ಡೋಂಟ್ ಡಿಸ್ಟರ್ಬ್ ಲಿಸ್ಟ್ ಎಲ್ಲವೂ ಅನ್ವಯಿಸುತ್ತವೆ. 3. ಕಾಲ್ ಮತ್ತು ಅದರ ಫಲಿತಾಂಶ ಸಹಿ ಮಾಡಿದ ಈವೆಂಟ್ ಆಗಿ ನಿಮಗೆ ಮರಳುತ್ತವೆ."
+   },
+   {
+    "id": "address",
+    "title": "ವಿಳಾಸ ಮತ್ತು ಕೀ",
+    "text": "ಲೀಡ್ POST /api/v1/leads ಗೆ ಹೋಗುತ್ತದೆ. ವಿಳಾಸ ನಿಮ್ಮ ವರ್ಕ್‌ಸ್ಪೇಸ್‌ನ ಸೆಟ್ಟಿಂಗ್ಸ್, ಡೆವಲಪರ್ಸ್‌ನಲ್ಲಿ ಕಾಣುತ್ತದೆ. ಕೀ ಕೂಡ ಅಲ್ಲೇ ಮಾಡಬೇಕು; ಸೀಕ್ರೆಟ್ (sk_test_...) ಒಮ್ಮೆ ಮಾತ್ರ ಕಾಣುತ್ತದೆ, ಆದ್ದರಿಂದ ಅದನ್ನು ನಿಮ್ಮ ಸರ್ವರ್‌ನಲ್ಲಿ ಇಡಿ, ವೆಬ್ ಪೇಜ್ ಅಥವಾ ಆ್ಯಪ್‌ನಲ್ಲಿ ಇಡಬೇಡಿ. ಪ್ರತಿ ರಿಕ್ವೆಸ್ಟ್‌ಗೆ Authorization: Bearer <ಕೀ> ಹೆಡರ್ ಮತ್ತು Idempotency-Key ಹೆಡರ್ ಬೇಕು, ಆಗ ಮತ್ತೆ ಕಳುಹಿಸಿದರೆ ಎರಡನೇ ಲೀಡ್ ಆಗುವುದಿಲ್ಲ."
+   },
+   {
+    "id": "send",
+    "title": "ಲೀಡ್ ಕಳುಹಿಸಿ",
+    "text": "ಆ ವ್ಯಕ್ತಿಯ ಅನುಮತಿ ಬೇಕೇಬೇಕು: ಅದಿಲ್ಲದಿದ್ದರೆ ಲೀಡ್ ತೆಗೆದುಕೊಳ್ಳುವುದಿಲ್ಲ, ಏಕೆಂದರೆ ಒಪ್ಪದವರಿಗೆ ಅಸಿಸ್ಟೆಂಟ್ ಕಾಲ್ ಮಾಡುವುದಿಲ್ಲ. ಫೋನ್ ನಂಬರ್ ಅಥವಾ ಇಮೇಲ್ ಕೂಡ ಬೇಕು."
+   },
+   {
+    "id": "answer",
+    "title": "ಹಿಂದೆ ಏನು ಬರುತ್ತದೆ",
+    "text": "201 ಜೊತೆ ಲೀಡ್ ಬರುತ್ತದೆ: ಅದರ id, status, next_step. ಅದೇ ಫೋನ್ ನಂಬರ್ ಮತ್ತೆ ಕಳುಹಿಸಿದರೆ ಇರುವ ಲೀಡ್‌ನ್ನೇ ಕೊಡುತ್ತೇವೆ (duplicate: true). ಟೆಸ್ಟ್ ಮೋಡ್‌ನಲ್ಲಿ ಕಾಲ್ ನಿಜವಾಗಿ ಮಾಡುವುದಿಲ್ಲ: ಯಾರಿಗೂ ಫೋನ್ ಹೋಗುವುದಿಲ್ಲ, ಏನೂ ಕಳುಹಿಸುವುದಿಲ್ಲ. ಫೋನ್ ನಂಬರ್‌ನ ಕೊನೆಯ ಅಂಕೆ ಫಲಿತಾಂಶ ಆರಿಸುತ್ತದೆ: 1 ಆಸಕ್ತಿ ಇದೆ, 2 ಆಸಕ್ತಿ ಇಲ್ಲ, 3 ಮತ್ತೆ ಕಾಲ್, 4 ಫೋನ್ ಎತ್ತಲಿಲ್ಲ, 5 ವಿಸಿಟ್ ಬುಕ್ ಆಯಿತು."
+   },
+   {
+    "id": "events",
+    "title": "ಸಹಿ ಮಾಡಿದ ಈವೆಂಟ್‌ಗಳು",
+    "text": "ಸೆಟ್ಟಿಂಗ್ಸ್, ಡೆವಲಪರ್ಸ್‌ನಲ್ಲಿ ಒಂದು ಎಂಡ್‌ಪಾಯಿಂಟ್ ಸೇರಿಸಿ (https ಮಾತ್ರ). ನಾವು ಈ ಈವೆಂಟ್‌ಗಳನ್ನು ಕಳುಹಿಸುತ್ತೇವೆ: lead.created, lead.updated, call.completed, visit.booked, quote.approved. ಪ್ರತಿಯೊಂದರ ಜೊತೆ Stack19-Signature: t=<ಸಮಯ>,v1=<ಸಿಗ್ನೇಚರ್> ಹೆಡರ್ ಇರುತ್ತದೆ; ಅದು ನಿಮ್ಮ ಎಂಡ್‌ಪಾಯಿಂಟ್ ಸೀಕ್ರೆಟ್‌ನಿಂದ \"<t>.<ರಾ ಬಾಡಿ>\" ಮೇಲೆ HMAC-SHA256. ಅದನ್ನು ಪರಿಶೀಲಿಸಿ, 5 ನಿಮಿಷಕ್ಕಿಂತ ಹಳೆಯದಾದರೆ ತೆಗೆದುಕೊಳ್ಳಬೇಡಿ, 10 ಸೆಕೆಂಡ್‌ನಲ್ಲಿ 2xx ಜೊತೆ ಉತ್ತರಿಸಿ. ಡೆಲಿವರಿ ಫೇಲ್ ಆದರೆ 6 ಬಾರಿ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸುತ್ತೇವೆ, ಆದ್ದರಿಂದ ಒಂದೇ ಈವೆಂಟ್ id ಎರಡು ಬಾರಿ ಬರಬಹುದು: ನೋಡಿದ್ದನ್ನು ಬಿಟ್ಟುಬಿಡಿ."
+   },
+   {
+    "id": "limits",
+    "title": "ಮಿತಿಗಳು ಮತ್ತು ಟೆಸ್ಟ್ ಮೋಡ್",
+    "text": "ಪ್ರತಿ ಕೀಗೆ ನಿಮಿಷಕ್ಕೆ 60 ರಿಕ್ವೆಸ್ಟ್; 429 ಬಂದರೆ ಎಷ್ಟು ಕಾಯಬೇಕು ಎಂದು Retry-After ಹೇಳುತ್ತದೆ. ಎರರ್ ಯಾವಾಗಲೂ ಒಂದೇ ರೂಪದಲ್ಲಿ ಬರುತ್ತದೆ: {error:{code,message,retry_after,request_id}}. ಈಗ ಟೆಸ್ಟ್ ಕೀಗಳು (sk_test_) ಮಾತ್ರ ಇವೆ. ಲೈವ್ ಕೀಗಳು ಇನ್ನೂ ಲಭ್ಯವಿಲ್ಲ; ಬಂದಾಗ ನಿಮ್ಮ ಜೊತೆ ಸೇರಿ ಸೆಟಪ್ ಮಾಡುತ್ತೇವೆ."
+   }
+  ]
+ }
+}

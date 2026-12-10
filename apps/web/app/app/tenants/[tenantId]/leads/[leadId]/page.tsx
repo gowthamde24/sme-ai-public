@@ -23,6 +23,8 @@ import { fixLeadFieldAction } from "../../lead-desk-actions";
 import { sourceNames } from "@/lib/outreach/words";
 import { leadsScreens } from "@/lib/screens/flag";
 import { getLang } from "@/i18n/get-lang";
+import { hasModule } from "@/lib/packs/has";
+import { readPackCached } from "@/lib/packs/read";
 import { wordsFor } from "@/i18n/app-words";
 
 import { EnquiriesPanel } from "../../enquiries/enquiries-panel";
@@ -68,6 +70,8 @@ export default async function LeadPage({
   const user = await requireUser();
   const { tenantId, leadId } = await params;
   const query = await searchParams;
+  // the workspace's business type: the "Send a saree" button belongs to a catalogue (textiles, building materials), not to every type; a pack that could not be read leaves the button as it was
+  const pack = await readPackCached(user.accessToken, tenantId).catch(() => null);
 
   if (!isCanonicalUuid(tenantId) || !isCanonicalUuid(leadId)) notFound();
 
@@ -191,7 +195,7 @@ export default async function LeadPage({
             words={contactWords(await getLang())}
             actions={{ whatsapp: contactWhatsAppAction.bind(null, tenantId, leadId), call: requestCallAction.bind(null, tenantId, leadId) }}
             bookHref={`/app/tenants/${tenantId}/visits?lead=${leadId}#book`}
-            sareeHref={`/app/tenants/${tenantId}/catalogue?lead=${leadId}`}
+            sareeHref={pack === null || hasModule(pack, "catalogue") ? `/app/tenants/${tenantId}/catalogue?lead=${leadId}` : undefined}
             todayHref={`/app/tenants/${tenantId}#needs-you`}
             addCustomerHref={`/app/tenants/${tenantId}/customers/new`}
             noContact={contactId === null}

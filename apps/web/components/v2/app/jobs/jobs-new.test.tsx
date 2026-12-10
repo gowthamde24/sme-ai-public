@@ -42,7 +42,7 @@ describe("the command box and the plan card", () => {
   it("a box, two examples, and no plan until something is said", () => {
     draw(acts());
     expect(screen.getByPlaceholderText("Tell your assistant what to do…")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Ask last month’s silk buyers how they liked it" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Ask last month’s customers how they liked it" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Call yesterday’s missed calls" })).toBeInTheDocument();
     expect(screen.queryByRole("article")).toBeNull();
   });
