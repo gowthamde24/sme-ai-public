@@ -28,7 +28,7 @@ export const devGuideIn = (lang: IndustryLang): DevGuide => WORDS[lang];
 /** The request of the example: placeholders for the address and the key, a made-up person, a made-up number (its last digit 1 = "interested" in test mode). */
 export const SEND_EXAMPLE = `curl -s -X POST "$BASE_URL/api/v1/leads" \\
   -H "Authorization: Bearer $API_KEY" \\
-  -H "Idempotency-Key: enquiry-1042" \\
+  -H "Idempotency-Key: $UNIQUE_ID" \\
   -H "Content-Type: application/json" \\
   -d '{"name":"Ravi Kumar","phone":"+919800000001","source":"website","consent":{"given":true,"text":"I agree to be called about my enquiry."}}'`;
 
