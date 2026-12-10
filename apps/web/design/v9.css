@@ -1451,7 +1451,7 @@
     /* The compact "Hear it" cards (owner, 10 Dec 2026): language pills, then small cards. Two rows of five on a laptop; on a phone or tablet two rows that swipe sideways. */
     .v9 .lsp { max-width: 1160px; margin: 0 auto; }
     .v9 .lsp-pills { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin: 0 0 18px; }
-    .v9 .lsp-pill { min-height: 44px; padding: 0 20px; border: 1px solid var(--line); border-radius: 999px; background: #fff; font-size: 16px; font-weight: 700; color: var(--ink); cursor: pointer; }
+    .v9 .lsp-pill { min-height: 44px; padding: 0 20px; border: 1px solid var(--line); border-radius: 8px; background: #fff; font-size: 16px; font-weight: 700; color: var(--ink); cursor: pointer; }
     .v9 .lsp-pill[aria-pressed="true"] { background: var(--orange-soft); border-color: var(--orange); }
     .v9 .lsp-grid { list-style: none; margin: 0; padding: 4px 2px 10px; display: grid; grid-template-rows: repeat(2, auto); grid-auto-flow: column; grid-auto-columns: minmax(176px, 46%); gap: 12px; overflow-x: auto; scroll-snap-type: x proximity; scrollbar-width: thin; }
     .v9 .lsp-card { scroll-snap-align: start; display: flex; flex-direction: column; gap: 6px; min-width: 0; padding: 14px; border: 1px solid var(--line); border-radius: 8px; background: #fff; text-align: left; }
