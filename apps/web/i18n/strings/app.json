@@ -106676,10 +106676,10 @@
   }
  },
  "wa.tpl.st.new_stock": {
-  "en": "New stock",
-  "te": "కొత్త సరుకు",
-  "hi": "नया माल",
-  "kn": "ಹೊಸ ಸರಕು",
+  "en": "Something new",
+  "te": "కొత్త విశేషం",
+  "hi": "कुछ नया",
+  "kn": "ಹೊಸ ವಿಷಯ",
   "status": {
    "te": "draft",
    "hi": "draft",
