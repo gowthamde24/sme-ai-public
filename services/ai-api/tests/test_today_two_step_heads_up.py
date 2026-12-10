@@ -51,3 +51,26 @@ def test_the_setting_is_off_by_default() -> None:
     from app.config import Settings
 
     assert Settings().today_two_step_heads_up is False
+
+
+# ------------------------------------------------------------------------------------------------ "Not now, don't remind me"
+def _client() -> tuple[Any, Any]:
+    from tests.fakes import make_client
+    from tests.today_fakes import FakeTodayRepository
+
+    repo = FakeTodayRepository()
+    client, _ = make_client(today=repo)
+    return client, repo
+
+
+def test_the_owner_dismisses_it_for_30_days_and_only_the_owner_may() -> None:
+    from tests.fakes import TENANT_A, auth
+
+    client, repo = _client()
+    url = f"/v1/tenants/{TENANT_A.id}/today/heads-up/two_step_off/dismiss"
+    done = client.post(url, headers=auth("a_owner"))
+    assert done.status_code == 200 and done.json()["kind"] == "two_step_off" and "until" in done.json()
+    assert repo.dismissals == [("two_step_off", 30)]
+    for who in ("a_admin", "a_sales"):
+        assert client.post(url, headers=auth(who)).status_code == 403
+    assert client.post(f"/v1/tenants/{TENANT_A.id}/today/heads-up/anything_else/dismiss", headers=auth("a_owner")).status_code == 422

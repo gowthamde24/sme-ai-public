@@ -126,6 +126,7 @@ select is(
         'app.owner_allowance',
         -- job AD / D2: open sign-up. Both derive the person from auth.uid(); there is no user parameter
         'public.get_account_setup',
+        'public.heads_up_dismiss',   -- 10 Dec 2026 (migration 997951): the signed-in person's own "Not now" for a heads-up; derives the person from auth.uid(), no user parameter
         'public.complete_setup',
         -- job AD / D3: two read-only SECURITY INVOKER reads for the Today screen and the office (the caller's own row-level security decides every row)
         'public.today_summary',

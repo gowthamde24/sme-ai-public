@@ -218,6 +218,13 @@ class AgentSwitchOut(_Out):
     done_today: int | None
 
 
+class HeadsUpDismissedOut(_Out):
+    """The person's own "Not now": the item `two_step_off` stays away until this time (30 days from now)."""
+
+    kind: Literal["two_step_off"]
+    until: datetime
+
+
 class AgentSwitchIn(BaseModel):
     model_config = ConfigDict(extra="forbid", strict=True)   # only true or false: "no" or 0 is refused
     enabled: bool

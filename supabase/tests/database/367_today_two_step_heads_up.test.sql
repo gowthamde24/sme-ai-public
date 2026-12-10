@@ -25,5 +25,28 @@ select is(pg_temp.val('a_owner', format($q$select count(*)::text from jsonb_arra
 
 select is((select count(*) from pg_proc p where p.proname = 'today_two_step_off' and has_function_privilege('anon', p.oid, 'execute')), 0::bigint, 'D1: a signed-out caller cannot run it');
 
+-- "Not now, don't remind me": the person's own choice, 30 days at most 365, never shortened over an operator's exemption
+delete from auth.mfa_factors where user_id = tests.uid('a_owner');
+select is(pg_temp.val('a_owner', format($q$select count(*)::text from app.today_two_step_off(%L)$q$, tests.tid('a'))), '1', 'E1: without a factor the heads-up is back');
+select is(pg_temp.val('a_owner', $q$select (public.heads_up_dismiss('two_step_off', 30) ->> 'kind')$q$), 'two_step_off', 'E2: the Owner says Not now');
+select is(pg_temp.val('a_owner', format($q$select count(*)::text from app.today_two_step_off(%L)$q$, tests.tid('a'))), '0', 'E3: it is gone');
+select is((select count(*) from public.person_heads_up where user_id = tests.uid('a_owner') and kind = 'two_step_off' and until between now() + interval '29 days' and now() + interval '31 days'), 1::bigint, 'E4: for about 30 days');
+select is(pg_temp.val('a_owner', $q$select public.heads_up_dismiss('other_kind', 30)::text$q$), 'ERR:22023', 'E5: only a known kind');
+select is(pg_temp.val('a_owner', $q$select public.heads_up_dismiss('two_step_off', 0)::text$q$), 'ERR:22023', 'E6: days from 1');
+select is(pg_temp.val('a_owner', $q$select public.heads_up_dismiss('two_step_off', 366)::text$q$), 'ERR:22023', 'E7: at most 365');
+update public.person_heads_up set until = now() - interval '1 day' where user_id = tests.uid('a_owner');
+select is(pg_temp.val('a_owner', format($q$select count(*)::text from app.today_two_step_off(%L)$q$, tests.tid('a'))), '1', 'E8: after the date the nudge comes back by itself');
+select is(pg_temp.val('anon', $q$select public.heads_up_dismiss('two_step_off', 30)::text$q$), 'ERR:42501', 'E9: a signed-out caller cannot');
+select is((select count(*) from public.person_heads_up), 1::bigint, 'E10: and nothing was written for them');
+
+-- the operator's exemption: an account that has chosen not to use two-step sign-in
+select is(app.operator_exempt_heads_up('nobody.here@example.invalid', 'two_step_off'), 0, 'F1: an unknown e-mail changes nothing');
+select is(app.operator_exempt_heads_up((select email from auth.users where id = tests.uid('a_owner')), 'two_step_off'), 1, 'F2: a known account is exempted');
+select is(pg_temp.val('a_owner', format($q$select count(*)::text from app.today_two_step_off(%L)$q$, tests.tid('a'))), '0', 'F3: no heads-up for it');
+select is(pg_temp.val('a_owner', $q$select (public.heads_up_dismiss('two_step_off', 30) ->> 'until')$q$), 'infinity', 'F4: a button never shortens the exemption');
+select is(pg_temp.val('a_admin', format($q$select count(*)::text from app.today_two_step_off(%L)$q$, tests.tid('a'))), '0', 'F5: other people are not affected (an Admin sees none either way)');
+select is((select count(*) from pg_proc p where p.proname = 'operator_exempt_heads_up' and (has_function_privilege('authenticated', p.oid, 'execute') or has_function_privilege('anon', p.oid, 'execute') or has_function_privilege('service_role', p.oid, 'execute'))), 0::bigint, 'F6: no client role can run the operator function');
+select is((select count(*) from information_schema.role_table_grants where table_name = 'person_heads_up' and grantee in ('anon', 'authenticated', 'service_role', 'PUBLIC')), 0::bigint, 'G1: the table has no client grants');
+
 select * from finish();
 rollback;
