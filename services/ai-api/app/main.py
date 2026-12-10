@@ -240,7 +240,7 @@ from app.notifications.wiring import build_notifications
 from app.notify_out.routes import router as notify_out_router
 from app.notify_out.wiring import build_notify_out
 from app.numbers.routes import router as numbers_router
-from app.numbers.wiring import build_numbers
+from app.numbers.wiring import build_number_listing, build_numbers
 from app.observability.sentry import init_sentry
 from app.opening.routes import router as opening_router
 from app.ops.usage import build_usage_recorder
@@ -852,6 +852,12 @@ def build_runtime(settings: Settings) -> Runtime | None:
         ),
         numbers=build_numbers(
             settings,
+            config.rest_url,
+            config.anon_key,
+            business_kyc,
+            server_token=billing_webhook.token if billing_webhook is not None else None,
+        ),
+        number_listing=build_number_listing(
             config.rest_url,
             config.anon_key,
             business_kyc,

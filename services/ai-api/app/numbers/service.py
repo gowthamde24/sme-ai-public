@@ -97,6 +97,24 @@ def display(number: str) -> str:
     return f"+91 {digits[:5]} {digits[5:]}" if len(digits) == 10 else number
 
 
+def list_numbers(repo: NumberRepository, kyc: Any, token: str, tenant_id: uuid.UUID) -> list[dict[str, Any]]:
+    """The workspace's own numbers (the `numbers_list` RPC, a member's token). No VoiceLink login is needed to read them: it is a database read."""
+    pending = kyc is not None and not kyc.verified(token, tenant_id) and kyc.has_client(token, tenant_id)
+    rows = repo.listing(token, tenant_id)
+    return [{"id": r.get("id"), "number": r["number"], "display": display(str(r["number"])), "type": r.get("kind") or "mobile", "state": "kyc_pending" if pending else r.get("state"), "label": r.get("label")} for r in rows]
+
+
+class NumberListing:
+    """Reads a workspace's numbers and nothing else. It exists apart from `NumberService` (which buys numbers and needs the VoiceLink login, the picker's settings and PHONE_PICKER on): the page that shows a
+    business its own number must not depend on any of that (a workspace whose number was set up by hand has the number but no picker)."""
+
+    def __init__(self, repo: NumberRepository, kyc: Any = None) -> None:
+        self._repo, self._kyc = repo, kyc
+
+    def numbers(self, token: str, tenant_id: uuid.UUID) -> list[dict[str, Any]]:
+        return list_numbers(self._repo, self._kyc, token, tenant_id)
+
+
 @dataclass(frozen=True)
 class Offer:
     number: str
@@ -126,9 +144,7 @@ class NumberService:
         self._kyc = kyc   # KYC_PER_CLIENT (app/business_kyc): the workspace's own VoiceLink client; buy first, verify after
 
     def numbers(self, token: str, tenant_id: uuid.UUID) -> list[dict[str, Any]]:
-        pending = self._kyc is not None and not self._kyc.verified(token, tenant_id) and self._kyc.has_client(token, tenant_id)
-        rows = self._repo.listing(token, tenant_id)
-        return [{"id": r.get("id"), "number": r["number"], "display": display(str(r["number"])), "type": r.get("kind") or "mobile", "state": "kyc_pending" if pending else r.get("state"), "label": r.get("label")} for r in rows]
+        return list_numbers(self._repo, self._kyc, token, tenant_id)
 
     def available(self, token: str, tenant_id: uuid.UUID, kind: str, prefix: str, page: int = 1) -> tuple[list[Offer], bool]:
         reason = self._repo.check(token, tenant_id)
