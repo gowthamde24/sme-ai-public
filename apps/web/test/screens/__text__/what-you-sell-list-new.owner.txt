@@ -15,6 +15,6 @@ form:
 [button type=button: Something elseJust a name. You add the columns.]
 2. Name it List name
 <text label="List name" maxlength=60>
-For example: Dupattas, Fabric by the metre, Bridal sets.
+For example: Consultations, Weekend batches, Premium plans.
 [button type=submit: Create the list]
 [button type=button: Cancel]
