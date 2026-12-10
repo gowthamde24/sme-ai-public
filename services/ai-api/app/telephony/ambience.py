@@ -25,7 +25,7 @@ from app.voice import loudness
 
 log = logging.getLogger("app.telephony.ambience")
 
-BACKGROUNDS: tuple[str, ...] = ("off", "quiet_office", "busy_office", "call_centre", "shop", "market", "showroom", "clinic_reception", "home", "street", "supermarket", "restaurant")   # the 10 of docs/contracts/voice-styles.md section 2, in that order, then the two of docs/contracts/voice-styles-ui.md (10 Dec 2026)
+BACKGROUNDS: tuple[str, ...] = ("off", "quiet_office", "busy_office", "call_centre", "shop", "market", "showroom", "clinic_reception", "home", "street")   # the 10 of docs/contracts/voice-styles.md section 2, in that order
 DEFAULT_BACKGROUND = "off"   # owner, 24 Nov 2026: a business that has not chosen hears no bed; a saved choice is never touched
 # A business's own background volume (owner, 1 Dec 2026), in whole dB: the gain a rehearsal in the browser puts on the same loop in the pauses. -24 is the level every call had before (nobody's calls change until they move it).
 # The range is 12 dB down to 6 dB up: at the loudest the bed is still, on average over its loop, 20 dB under the voice in the pauses and 24 dB under it while the voice speaks (a loop's own swell moves that by about 2 dB), so it can never bury speech.
@@ -56,9 +56,6 @@ LABELS: dict[str, dict[str, str]] = {
     "clinic_reception": {"en": "Clinic reception", "te": "క్లినిక్ reception", "hi": "क्लिनिक reception", "kn": "ಕ್ಲಿನಿಕ್ reception", "ta": "கிளினிக் reception", "ml": "ക്ലിനിക് reception", "mr": "क्लिनिक reception"},
     "home": {"en": "Home", "te": "ఇల్లు", "hi": "घर", "kn": "ಮನೆ", "ta": "வீடு", "ml": "വീട്", "mr": "घर"},
     "street": {"en": "Street", "te": "వీధి", "hi": "सड़क", "kn": "ರಸ್ತೆ", "ta": "தெரு", "ml": "തെരുവ്", "mr": "रस्ता"},
-    # 10 Dec 2026, the two the owner asked for (drafts for a native read; the loops are synthetic PLACEHOLDERS, to be replaced by recordings)
-    "supermarket": {"en": "Supermarket", "te": "సూపర్ మార్కెట్", "hi": "सुपरमार्केट", "kn": "ಸೂಪರ್ ಮಾರ್ಕೆಟ್", "ta": "சூப்பர் மார்க்கெட்", "ml": "സൂപ്പർമാർക്കറ്റ്", "mr": "सुपरमार्केट"},
-    "restaurant": {"en": "Restaurant", "te": "రెస్టారెంట్", "hi": "रेस्तराँ", "kn": "ರೆಸ್ಟೋರೆಂಟ್", "ta": "உணவகம்", "ml": "റെസ്റ്റോറന്റ്", "mr": "रेस्टॉरंट"},
 }
 
 
@@ -237,9 +234,6 @@ RECIPES: dict[str, tuple[float, float, float, float, float, float, float, float,
     "clinic_reception": (0.04, 0.18, 2.4, 0.5, 5.0, 0.15, 0.4, 0.20, 0.9990),
     "home": (0.035, 0.12, 2.0, 0.3, 6.0, 0.10, 0.25, 0.15, 0.9993),
     "street": (0.018, 0.25, 3.2, 1.0, 6.5, 0.55, 1.4, 0.50, 0.9996),
-    # 10 Dec 2026 PLACEHOLDERS (synthetic, like every bed here; real recordings replace them with no code change): a supermarket is a wide soft hum with now and then a trolley rattle or a beep; a restaurant is a murmur with clinks
-    "supermarket": (0.028, 0.30, 1.8, 1.2, 3.4, 0.22, 4.0, 0.35, 0.9988),
-    "restaurant": (0.026, 0.38, 1.2, 1.7, 2.6, 0.32, 11.0, 0.30, 0.9978),
 }
 
 

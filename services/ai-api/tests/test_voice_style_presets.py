@@ -236,7 +236,7 @@ def test_the_preview_answers_the_background_loop_with_the_gains_a_call_has_and_n
     quiet = post(client, background="shop", background_volume_db=-29).json()["background"]
     assert loud["gain_db"] - quiet["gain_db"] == pytest.approx(12.0, abs=0.11)
     assert post(client, background="off").json()["background"] is None
-    for place in ("supermarket", "restaurant"):
+    for place in ("clinic_reception", "street"):
         assert post(client, background=place).json()["background"]["url"] == f"/v1/background-samples/{place}.mp3"
     assert post(client, background="moon").status_code == 422
     assert post(client, background="shop", background_volume_db=-5).status_code == 422
@@ -262,13 +262,3 @@ def test_use_this_voice_saves_the_style_and_the_loudness_that_were_heard_and_rea
 def test_only_owner_and_admin_may_preview_with_a_style() -> None:
     client, *_ = styled_world()
     assert client.post(PREVIEW, json={"language": "te", "voice_id": "te-bhavani", "voice_style": "calm"}, headers=auth("a_viewer")).status_code == 403
-
-
-# ---------------------------------------------------------------------------------------------------------------------------------- the two new places
-def test_supermarket_and_restaurant_are_beds_with_words_a_loop_and_a_preview_and_are_marked_as_placeholders() -> None:
-    assert ambience.BACKGROUNDS[-2:] == ("supermarket", "restaurant")
-    for place in ("supermarket", "restaurant"):
-        assert ambience.load_bed(place) is not None and all(ambience.LABELS[place].values()) and set(ambience.LABELS[place]) == set(ambience.LANGUAGES)
-        assert ambience.placeholder(place) != ambience.placeholder("shop")
-        assert (ambience.DATA / f"{place}.pcm").read_bytes() == ambience.placeholder(place), "the shipped file is the generator's own output"
-    assert "PLACEHOLDERS" in open(ambience.__file__, encoding="utf-8").read()

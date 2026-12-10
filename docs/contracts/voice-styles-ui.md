@@ -24,9 +24,9 @@ A style changes the DELIVERY of the voice only. The words the assistant says sta
 * "Use this voice" (`PUT .../voices` with `options`) saves `voice_style` and `loudness` only if they were the ones heard (409 `options_not_heard` otherwise), in the workspace's Talk training document under `voice_options[<language>]`.
 
 ## 4. The background place (no new route: how-assistant-speaks as before)
-`GET/PUT /v1/tenants/{t}/ai-assistant/how-assistant-speaks` keeps `background` and `background_volume_db`. The places are now twelve: `off`, `quiet_office`, `busy_office`, `call_centre`, `shop`, `market`, `showroom`, `clinic_reception`, `home`, `street`, **`supermarket`, `restaurant`** (new; each has words in seven languages and a 6 s preview at `GET /v1/background-samples/<id>.mp3`). The two new loops are synthetic PLACEHOLDERS, like all of them, until recordings replace them.
+`GET/PUT /v1/tenants/{t}/ai-assistant/how-assistant-speaks` keeps `background` and `background_volume_db`; the places are the ones in `GET .../how-assistant-speaks` `background.options` (each with words in seven languages and a 6 s preview at `GET /v1/background-samples/<id>.mp3`). New places (supermarket, dining, ...) arrive with the separate recorded-beds change, not here.
 * Suggested volume steps for the screen: **Quiet -29** (the quiet, still audible level of the owner's samples), **Medium -23**, **Clear -17** (today's default level); any whole dB in -36..-14 is still valid, so what a business already saved stays. Nothing in the call changes: the bed is mixed only into what we send, ducked under our voice.
-* The web's own closed list of places (`apps/web/lib/talk-training/speaks.ts` `BACKGROUNDS`) must gain the two new words before the API switch goes on.
+* The web draws the list it is given; its own closed list of places (`apps/web/lib/talk-training/speaks.ts` `BACKGROUNDS`) must gain any new word before the API serves it.
 
 ## 5. Calls
 Inbound and outbound calls read the saved choices through the same function (`voice_options.saved_for`, called once in `app/telephony/inbound_routes.py` `_prepare` for both directions): the style's settings go to the voice engine, the loudness gain to the call's level stage. The small listening sounds and the Live talk in the browser do not use the per-voice options (as before).

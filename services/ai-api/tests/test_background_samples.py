@@ -1,4 +1,4 @@
-"""The twelve background sounds and their previews (docs/contracts/voice-styles.md section 2; docs/licences/background-sounds.md): every sound but Off has a bed and a 6 s mp3 preview, the public route serves only those, and
+"""The ten background sounds and their previews (docs/contracts/voice-styles.md section 2; docs/licences/background-sounds.md): every sound but Off has a bed and a 6 s mp3 preview, the public route serves only those, and
 the two beds that were already in use did not change."""
 
 # ruff: noqa: E501
@@ -18,8 +18,8 @@ SOUNDS = [b for b in ambience.BACKGROUNDS if b != "off"]
 SCRIPTS = Path(__file__).resolve().parents[3] / "scripts"
 
 
-def test_there_are_twelve_sounds_in_the_contract_order_and_every_one_has_labels_in_seven_languages() -> None:
-    assert ambience.BACKGROUNDS == ("off", "quiet_office", "busy_office", "call_centre", "shop", "market", "showroom", "clinic_reception", "home", "street", "supermarket", "restaurant")
+def test_there_are_ten_sounds_in_the_contract_order_and_every_one_has_labels_in_seven_languages() -> None:
+    assert ambience.BACKGROUNDS == ("off", "quiet_office", "busy_office", "call_centre", "shop", "market", "showroom", "clinic_reception", "home", "street")
     assert set(ambience.LABELS) == set(ambience.BACKGROUNDS) and all(set(v) == set(ambience.LANGUAGES) and all(v.values()) for v in ambience.LABELS.values())
 
 
