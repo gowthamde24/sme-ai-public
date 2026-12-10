@@ -20,7 +20,7 @@ vi.mock("@/lib/api/customers", async (importOriginal) => ({
   createLead: (...a: unknown[]) => api.createLead(...a),
 }));
 
-import { packFields, packWithFields } from "@/lib/packs/pack-test-kit";
+import { packFields, selectableIds } from "@/lib/packs/pack-test-kit";
 
 import { addCustomerAction } from "./actions";
 
@@ -31,7 +31,8 @@ const LD = "55555555-5555-4555-8555-555555555555";
 const CANARY = "CANARY-c1a77e";
 const PHONE = "+00 90000 20001";
 // the real contact fields of a business type that has some (packages/packs)
-const CONTACT_FIELDS = packFields(packWithFields("contact", 2)).filter((f) => f.entity === "contact");
+// (one that has a choice and a multi-choice field: which pack that is changes when another business type gets all its words, so the test asks for it by what it has)
+const CONTACT_FIELDS = (selectableIds().map((id) => packFields(id).filter((f) => f.entity === "contact")).find((fs) => fs.some((f) => f.kind === "choice") && fs.some((f) => f.kind === "multi_choice")) ?? [])!;
 const CHOICE = CONTACT_FIELDS.find((f) => f.kind === "choice")!;
 const MULTI = CONTACT_FIELDS.find((f) => f.kind === "multi_choice")!;
 const PICK = CHOICE.choices![1].code;
