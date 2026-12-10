@@ -63,6 +63,8 @@ export type BandProps = {
   language: string;
   /** The business's own language code (its profile), for the language dropdown. */
   businessLang?: string | null;
+  /** What the business type can do (quotes, Lead Finder): the composer's examples and chips follow it. Absent = everything. */
+  can?: { quotes?: boolean; finder?: boolean };
 };
 
 /** The demo's one button (owner, 13 Nov 2026): a labelled simulated live call, started or ended with C1's demo routes; the page is refreshed so the live screens follow. A failure is said in words, never silence. */
@@ -202,7 +204,7 @@ export function TodayBand(p: BandProps) {
       ) : null}
       <div className="mt-[22px] flex items-center gap-[22px] max-md:hidden">
         <BigOrb words={p.words} />
-        <CommandBar6 lang={p.lang} base={p.base} availability={p.availability} words={p.words} askWords={p.askWords} chips={p.chips} businessLang={p.businessLang ?? null} />
+        <CommandBar6 lang={p.lang} base={p.base} availability={p.availability} words={p.words} askWords={p.askWords} chips={p.chips} businessLang={p.businessLang ?? null} can={p.can} />
       </div>
     </section>
   );

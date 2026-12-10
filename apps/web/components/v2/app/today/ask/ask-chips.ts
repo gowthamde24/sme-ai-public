@@ -47,7 +47,8 @@ export const TODAY_CHIPS: readonly ChipKey[] = ["ask.chip.needs", "ask.chip.call
  * Today's four chips (sidebar v2, owner 5 Nov): the three that always work, then one the workspace can really do: find new customers where the Lead Finder is available ("Find new contractors near me" for a business that sells
  * materials), else add leads from a file where the assistant does the work in the chat, else the quotes that wait. Never a chip the assistant would answer with "can't do yet".
  */
-export function todayChips({ finder, files }: { finder: boolean; files: boolean }): readonly ChipKey[] {
+export function todayChips({ finder, files, quotes = true }: { finder: boolean; files: boolean; /** the business type has the quotes module (a clinic, a school or a real estate agent has none: no quotes chip for them, 10 Dec 2026) */ quotes?: boolean }): readonly ChipKey[] {
+  if (!finder && !files && !quotes) return TODAY_CHIPS;
   return [...TODAY_CHIPS, finder ? "ask.chip.find" : files ? "ask.chip.import" : "ask.chip.quotes"];
 }
 
