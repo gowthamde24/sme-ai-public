@@ -222,12 +222,12 @@ describe("the legal pages' frame and the legal links", () => {
     expect(out).toContain('data-screen="legal"');
     expect(out).toContain("Back to the home page");
   });
-  it("is in the visitor's language and theme", async () => {
+  it("is in the visitor's language, and light like the rest of the website", async () => {
     jarValues.sme_lang = "te";
     jarValues.sme_theme = "dark";
     const out = await html();
     expect(out).toContain(legalDict("te")["legal.privacy.name"]);
-    expect(out).toContain('data-theme="dark"');
+    expect(out).toContain('data-theme="light"'); // the public website is light whatever the theme cookie says (11 Dec 2026)
     expect(out).toMatch(/lang="te"/);
   });
   it("LegalLinks: Privacy and Terms are links to the pages, Cookie settings is a button, each 44 px", () => {

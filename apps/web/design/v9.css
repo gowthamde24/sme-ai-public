@@ -2115,3 +2115,5 @@
 .v9 .dev-code pre:focus-visible { outline: 2px solid var(--ink); outline-offset: -2px; }
 .v9 .dev-cta { margin: 36px auto 0; max-width: 760px; text-align: center; }
 @media (max-width: 767px) { .v9 .dev-cta { text-align: left; } }
+/* the header and footer on the utility pages (SiteShell): the wrapper only lends them the .v9 words and colours; it draws no box, so the header can stay stuck to the top */
+.v9.v9-chrome { display: contents; }

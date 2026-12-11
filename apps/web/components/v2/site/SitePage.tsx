@@ -22,7 +22,7 @@ export type SiteActions = { contactChat: (input: unknown) => Promise<LeadResult>
  * One page of the public site in one language, as a pure component (job CM): the route files read the cookie for the theme and our WhatsApp number's availability and pass them in, so a test renders every page in every
  * language without Next's request APIs. A target that is not a page of the site (an unknown business type slug) renders nothing: the route has already answered 404.
  */
-export function SitePage({ lang, theme, target, actions }: { lang: SiteLang; theme?: Theme; target: SiteTarget; actions: SiteActions }) {
+export function SitePage({ lang, target, actions }: { lang: SiteLang; /** the visitor's theme choice: the public pages do not follow it (SiteShell) */ theme?: Theme; target: SiteTarget; actions: SiteActions }) {
   const t = siteT(lang);
   const p = pubT(lang);
   let body = null;
@@ -41,7 +41,7 @@ export function SitePage({ lang, theme, target, actions }: { lang: SiteLang; the
   else if (target.page === "talk-to-us") body = <TalkPage t={t} p={p} lang={lang} action={actions.talk} />;
   else body = <HelpCenter t={t} p={p} lang={lang} />;
   return (
-    <SiteShell lang={lang} theme={theme} t={t} target={target}>
+    <SiteShell lang={lang} t={t} target={target}>
       {body}
     </SiteShell>
   );

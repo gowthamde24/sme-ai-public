@@ -4,7 +4,6 @@ import { cookies, headers } from "next/headers";
 import type { ReactNode } from "react";
 
 import { SiteLangSelect } from "@/components/v2/controls/SiteLangSelect";
-import { ThemeButton } from "@/components/v2/controls/ThemeButton";
 import { container } from "@/components/v2/landing/ui";
 import { V2Root } from "@/components/v2/V2Root";
 import { Wordmark } from "@/components/v2/Wordmark";
@@ -12,24 +11,23 @@ import { BRAND_NAME } from "@/design/brand";
 import { requestHost } from "@/lib/seo/index-rule";
 import { homeHref } from "@/lib/site/home-url";
 import { legalT } from "@/i18n/legal";
-import { LANG_COOKIE, THEME_COOKIE, readTheme } from "@/i18n/preferences";
+import { LANG_COOKIE } from "@/i18n/preferences";
 import { readSiteLangCookie, shownLangs } from "@/i18n/site-lang";
 
 import { LegalLinks } from "./LegalLinks";
 
 /**
  * The frame of the Privacy and Terms pages (job BH): skip link, header (wordmark, language, theme), the page, and a footer with the legal links. Rendered ONLY by the route layout (app/(legal)/layout.tsx),
- * like AuthFrame: it reads the two preference cookies and loads fonts, so a page test cannot render it. It is public: no session, no data.
+ * like AuthFrame: it reads the language cookie and loads fonts (it is light, like the rest of the website), so a page test cannot render it. It is public: no session, no data.
  */
 export async function LegalFrame({ children }: { children: ReactNode }) {
   const jar = await cookies();
   const lang = readSiteLangCookie(jar.get(LANG_COOKIE)?.value);
-  const theme = readTheme(jar.get(THEME_COOKIE)?.value);
   const t = legalT(lang);
   const back = homeHref(requestHost(await headers()));
   const text = lang === "ta" ? "en" : lang; // the words of the frame are English for a Tamil visitor (no Tamil legal words)
   return (
-    <V2Root theme={theme} lang={lang} className="min-h-dvh">
+    <V2Root theme="light" lang={lang} className="min-h-dvh">
       <div data-screen="legal" className="flex min-h-dvh flex-col">
         <a href="#main" lang={text} className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-lg focus:bg-charcoal focus:px-4 focus:py-3 focus:text-on-charcoal">
           {t("legal.skip")}
@@ -41,7 +39,6 @@ export async function LegalFrame({ children }: { children: ReactNode }) {
             </Link>
             <div className="ml-auto flex items-center gap-1 sm:gap-2">
               <SiteLangSelect lang={lang} label={t("legal.lang.label")} langs={shownLangs(lang)} />
-              <ThemeButton initial={theme} toDark={t("legal.theme.toDark")} toLight={t("legal.theme.toLight")} />
             </div>
           </div>
         </header>
