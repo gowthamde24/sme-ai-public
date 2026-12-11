@@ -18,8 +18,11 @@ select is(pg_temp.sc('a_owner', format($q$select public.pricing_seller_ready(%L)
 update pricing.settings set seller_address = '1 Example Street, Example City 000000', seller_sac = '998439';
 select is(pg_temp.sc('a_owner', format($q$select public.pricing_seller_ready(%L)::text$q$, tests.tid('a')))::jsonb, '{"ready": false, "missing": ["gstin"]}'::jsonb, 'A2b: no GSTIN and invoices would be drafts: not ready');
 update pricing.settings set no_gstin_document = 'bill_of_supply';
-select is(pg_temp.sc('a_owner', format($q$select (public.pricing_seller_ready(%L)::jsonb ->> 'ready')$q$, tests.tid('a'))), 'true', 'A2c: no GSTIN but bills of supply were chosen: ready');
-update pricing.settings set no_gstin_document = 'draft', seller_gstin = '29AAGCB7383J1Z4';
+select is(pg_temp.sc('a_owner', format($q$select public.pricing_seller_ready(%L)::text$q$, tests.tid('a')))::jsonb, '{"ready": false, "missing": ["gst_rate"]}'::jsonb, 'A2c: bills of supply but GST is still added to orders: not ready');
+update pricing.settings set gst_bps = 0;
+select is(pg_temp.sc('a_owner', format($q$select (public.pricing_seller_ready(%L)::jsonb ->> 'ready')$q$, tests.tid('a'))), 'true', 'A2d: no GSTIN, bills of supply and no GST added: ready');
+update pricing.settings set no_gstin_document = 'draft', seller_gstin = '29AAGCB7383J1Z4', gst_bps = 1800;
+select is(pg_temp.sc('a_owner', format($q$select (public.pricing_seller_ready(%L)::jsonb ->> 'ready')$q$, tests.tid('a'))), 'true', 'A2e: with a GSTIN the GST rate is as it is');
 select is(pg_temp.sc('a_owner', format($q$select public.pricing_seller_ready(%L)::text$q$, tests.tid('a')))::jsonb, '{"ready": true, "missing": []}'::jsonb, 'A3: all set: ready');
 
 update pricing.settings set seller_name = '   ';

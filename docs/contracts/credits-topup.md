@@ -64,7 +64,7 @@ One invoice per paid top-up, written in the same transaction as the credit. `GET
 
 ## Payments go-live checklist (before the first real payment)
 1. The invoice seller's details are filled in `pricing.settings` (legal name, GSTIN, address, SAC, PAN, e-mail; the planner reads them back). An invoice is frozen when it is issued, so an empty one never heals.
-2. **`BILLING_NEEDS_SELLER_DETAILS=true`** on the API (migration 997950). While the legal name, address, SAC or GSTIN is empty (the GSTIN is not asked for when the owner has chosen bills of supply, `pricing.settings.no_gstin_document = 'bill_of_supply'`) a payment order answers 409 `seller_details_missing` ("Payments are not open yet. Nothing was charged."), before the provider is asked for an order. Off by default; this line is why it is on at go-live.
+2. **`BILLING_NEEDS_SELLER_DETAILS=true`** on the API (migration 997950). While the legal name, address, SAC or GSTIN is empty (the GSTIN is not asked for when the owner has chosen bills of supply, `pricing.settings.no_gstin_document = 'bill_of_supply'`; **then `pricing.settings.gst_bps` must be 0**, because a seller with no GSTIN must not collect GST and a bill of supply shows none) a payment order answers 409 `seller_details_missing` ("Payments are not open yet. Nothing was charged."), before the provider is asked for an order. Off by default; this line is why it is on at go-live.
 3. **`PRICING_V2=true`** on the API: without it every pricing and invoice route answers 404.
 4. The live guard of the provider in use, set only together with its live key, live webhook secret and the billing webhook account: `RAZORPAY_LIVE_OK=true` (Razorpay) or `CASHFREE_LIVE_OK=true` (Cashfree; a `cfsk_ma_prod_...` key stops the API at start without it).
 

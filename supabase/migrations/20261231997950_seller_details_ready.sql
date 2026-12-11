@@ -15,6 +15,8 @@ begin
   if nullif(btrim(v_s.seller_address), '') is null then v_missing := array_append(v_missing, 'address'::text); end if;
   if nullif(btrim(v_s.seller_sac), '') is null then v_missing := array_append(v_missing, 'sac'::text); end if;
   if nullif(btrim(v_s.seller_gstin), '') is null and v_s.no_gstin_document is distinct from 'bill_of_supply' then v_missing := array_append(v_missing, 'gstin'::text); end if;
+  -- a seller with no GSTIN must not collect GST: a bill of supply shows no tax, so the order must not add any (the rate must be 0)
+  if nullif(btrim(v_s.seller_gstin), '') is null and v_s.no_gstin_document = 'bill_of_supply' and coalesce(v_s.gst_bps, 0) <> 0 then v_missing := array_append(v_missing, 'gst_rate'::text); end if;
   return jsonb_build_object('ready', cardinality(v_missing) = 0, 'missing', to_jsonb(v_missing));
 end $$;
 revoke all on function public.pricing_seller_ready(uuid) from public, anon;
