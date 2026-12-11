@@ -639,3 +639,14 @@ describe("importing into the list the owner chooses (26 Nov 2026)", () => {
   });
 });
 
+
+describe("the Say it example follows the business type (10 Dec 2026)", () => {
+  it("a digital products seller is told 'Course notes PDF', not a saree; no examples = the style's own", () => {
+    const { unmount } = render(<SellSection examples={{ say: "“Course notes PDF, 499 rupees, instant download.”", name: "Course notes PDF" }} style="products" entries={entriesOf("products")} words={words} base={BASE} actions={actions()} live ownerPrice paths={{ photos: null, sheet: null }} oldLinks={[]} />);
+    expect(document.body.textContent).toContain("Course notes PDF, 499 rupees");
+    expect(document.body.textContent).not.toContain("Kanjivaram silk saree, 8,500 rupees");
+    unmount();
+    render(<SellSection style="products" entries={entriesOf("products")} words={words} base={BASE} actions={actions()} live ownerPrice paths={{ photos: null, sheet: null }} oldLinks={[]} />);
+    expect(document.body.textContent).toContain("Kanjivaram silk saree, 8,500 rupees");
+  });
+});

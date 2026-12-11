@@ -7,6 +7,7 @@ import { PageTop } from "@/components/v2/app/parts";
 import { ListCards } from "@/components/v2/app/lists/ListCards";
 import { StarterLists } from "@/components/v2/app/lists/StarterLists";
 import { SellSection } from "@/components/v2/app/sell/LazySection";
+import { sellExamples } from "@/lib/sell/text";
 import { pageMain } from "@/components/v2/app/ui";
 import { BRAND_NAME } from "@/design/brand";
 import { wordsFor } from "@/i18n/app-words";
@@ -92,6 +93,7 @@ export default async function WhatYouSellRoute({ params, searchParams }: PagePro
             </div>
           )}
           <SellSection
+            examples={sellExamples(style, sampleType || pick ? null : pack?.packId)}
             style={style}
             entries={read.data.entries}
             words={words}
