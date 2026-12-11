@@ -312,6 +312,16 @@ def test_the_normal_button_is_one_cache_entry_with_the_voices_own_sound() -> Non
     assert first["applied"] == {"address": "auto", "style": "auto"}, "nothing is sent for Normal: the engine's and the workspace's own values"
 
 
+def test_the_render_cache_is_bounded_by_size_and_drops_the_oldest_sample(monkeypatch: pytest.MonkeyPatch) -> None:
+    client, *_ = world()
+    size = len(base64.b64decode(post(client, speed=0.85).json()["audio"]["base64"]))
+    monkeypatch.setattr(vo, "CACHE_BYTES", 2 * size)
+    post(client)
+    post(client, speed=1.2)   # the third sample does not fit
+    assert post(client, speed=1.2).json()["cached"] is True and post(client).json()["cached"] is True
+    assert post(client, speed=0.85).json()["cached"] is False
+
+
 def test_the_quick_presets_are_data_use_only_button_values_and_are_listed_when_approved() -> None:
     presets = vo.option_presets()
     assert [p["id"] for p in presets] == ["calm", "warm", "quick"] and all(p["approved"] is True for p in presets)
