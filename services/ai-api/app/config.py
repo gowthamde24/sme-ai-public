@@ -210,6 +210,13 @@ class Settings(BaseSettings):
     hello_email: str | None = None
     captcha_provider: str = "none"
     captcha_secret: SecretStr | None = None
+    # The "Lead" event for Meta ads (docs/contracts/ad-measurement.md): off unless the switch, the
+    # dataset (pixel) id and the access token are all set. The test code sends the events to Events
+    # Manager's test view.
+    meta_capi_lead: bool = False
+    meta_capi_dataset_id: str | None = None
+    meta_capi_access_token: SecretStr | None = None
+    meta_capi_test_event_code: str | None = None
     # Job AW (ADR 0068): the scheduler worker (`make dev-worker-local`). It signs in as ITS OWN
     # account, which the operator registered in the database (no workspace, no key of any kind).
     # The address and the password come from the environment only, are never logged, and are

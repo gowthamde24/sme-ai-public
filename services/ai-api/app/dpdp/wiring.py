@@ -4,10 +4,12 @@ from __future__ import annotations
 
 from app.billing.mail import EmailSender
 from app.config import Settings
+from app.dpdp.ad_lead import build_sender
 from app.dpdp.captcha import build_captcha
 from app.dpdp.mail import DpdpJobs, IntakeMail, LapseErasure
 from app.dpdp.repository import PostgrestDpdpRepository
 from app.dpdp.runtime import DpdpRuntime
+from app.lead_sources.meta_graph import GRAPH_VERSION
 
 
 def build_dpdp(settings: Settings, rest_url: str, anon_key: str) -> DpdpRuntime:
@@ -20,6 +22,13 @@ def build_dpdp(settings: Settings, rest_url: str, anon_key: str) -> DpdpRuntime:
         # the forms check their own token: a post straight to the API is checked like one from our web (1 Dec 2026; before, with turnstile, the form routes checked nothing)
         captcha=verifier,
         checker=verifier,
+        ad_lead=build_sender(
+            on=settings.meta_capi_lead,
+            dataset_id=settings.meta_capi_dataset_id,
+            access_token=settings.meta_capi_access_token.get_secret_value() if settings.meta_capi_access_token else None,
+            graph_version=GRAPH_VERSION,
+            test_event_code=settings.meta_capi_test_event_code,
+        ),
     )
 
 

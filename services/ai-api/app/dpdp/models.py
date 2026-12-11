@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import re
-from typing import Annotated, Literal
+from typing import Annotated, Any, Literal
 
 from pydantic import StringConstraints, model_validator
 
@@ -41,6 +41,8 @@ class WaitlistIn(_Strict):
     marketing_opt_in: bool = False
     notice_version: Version
     captcha_token: Captcha | None = None
+    # ad measurement (docs/contracts/ad-measurement.md): read leniently by app/dpdp/ad_lead.parse_ad, so that nothing in it can refuse a sign-up
+    ad_measurement: Any = None
 
     @model_validator(mode="after")
     def _a_way_to_reach_them(self) -> WaitlistIn:
