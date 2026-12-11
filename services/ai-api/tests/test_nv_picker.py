@@ -163,7 +163,7 @@ def test_any_member_reads_the_catalogue_with_sample_urls_and_the_default_active(
     assert (first["id"], first["default"], first["chosen"]) == ("te-bhavani", True, False) and first["sample_url"] == "/v1/voice-samples/te-bhavani.mp3"
     kavitha = next(v for v in te["voices"] if v["id"] == "te-kavitha")
     assert kavitha["recommended"] is False and kavitha["default"] is False, "Kavitha stays in the list, without the recommendation"
-    assert set(first) == {"id", "name", "label", "gender", "tags", "recommended", "default", "chosen", "sample_url", "sample_text", "provider", "sample_ready", "to_confirm", "sounds_like", "best_for", "tuned", "base_voice_id", "tuned_version", "tuned_note", "controls", "no_controls", "saved_options"} and first["tags"] and first["recommended"] is True
+    assert set(first) == {"id", "name", "label", "gender", "tags", "recommended", "default", "chosen", "sample_url", "sample_text", "provider", "sample_ready", "to_confirm", "sounds_like", "best_for", "tuned", "base_voice_id", "tuned_version", "tuned_note", "controls", "no_controls", "saved_options", "sample_voice"} and first["tags"] and first["recommended"] is True
     assert len({v["sample_text"].replace(v["name"], "{name}") for v in te["voices"]}) == 1, "the SAME sentence for every voice of a language (only the voice's own name differs)"
     assert client.get(f"{BASE}/voices", headers=auth("b_owner")).status_code == 404, "another business reads nothing of ours"
 

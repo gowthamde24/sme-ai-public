@@ -9,6 +9,7 @@ engine's documented range by `style_voice.clamp`. Loudness is NOT the engine's v
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from typing import Any
 
 from app.conversation import style_voice
@@ -84,3 +85,17 @@ DROPS: dict[str, tuple[str, ...]] = {"flat": ("emotion",)}   # settings the styl
 
 def drops(style: str | None) -> tuple[str, ...]:
     return DROPS.get(style or "", ())
+
+
+def in_force(saved: str | None, *, sample_voice: bool) -> str | None:
+    """The style a voice speaks with: the saved one. With none saved (a voice picked on the list without "Use this voice with these settings"), a voice of the website samples speaks Flat, so it sounds like its sample."""
+    return saved if saved is not None else (DEFAULT_STYLE if sample_voice else None)
+
+
+def tuned_for(tuned: Mapping[str, Any] | None, style: str | None, family: str) -> dict[str, Any]:
+    """The numbers this VOICE was tuned to for the website samples (voices.json `house.tuned`), used by the Flat style on top of Flat's own; nothing for another style."""
+    return dict(tuned.get(family, {})) if style == DEFAULT_STYLE and tuned else {}
+
+
+def tuned_trim_db(tuned: Mapping[str, Any] | None, style: str | None) -> float:
+    return float(tuned.get("trim_db", 0.0)) if style == DEFAULT_STYLE and tuned else 0.0

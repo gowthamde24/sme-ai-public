@@ -225,6 +225,19 @@ _BODY = {   # (the caller's first line, the reply with the reaction, the caller'
     "hi": ("क्या मैं कल shop आ सकता हूँ?", "{r}, कल Monday शाम को shop आ सकते हैं, two years की warranty भी है।", "कौन सा time ठीक रहेगा?", "Monday शाम five बजे आइए। आपको कौन सा time ठीक रहेगा?"),
     "kn": ("ನಾಳೆ shop ಗೆ ಬರಬಹುದಾ?", "{r}, ನಾಳೆ Monday ಸಂಜೆ shop ಗೆ ಬರಬಹುದು, two years warranty ಕೂಡ ಇದೆ.", "ಯಾವ time ಅನುಕೂಲ?", "Monday ಸಂಜೆ five ಗೆ ಬನ್ನಿ. ನಿಮಗೆ ಯಾವ time ಅನುಕೂಲ?"),
 }
+# Tamil and Malayalam (10 Dec 2026, VOICE_STYLES): so a voice of those languages is heard in its own language, not reading English. DRAFTS for a native read.
+_MORE_REACT = {
+    "ta": {"friendly": "ஆமாங்க", "respectful": "சரிங்க", "quick": "சரி", "professional": "கண்டிப்பா", "calm_caring": "பரவாயில்லைங்க", "cheerful": "நல்லது", "confident": "சரி"},
+    "ml": {"friendly": "അതെ", "respectful": "തീർച്ചയായും", "quick": "ശരി", "professional": "ശരി", "calm_caring": "സാരമില്ല", "cheerful": "നല്ലത്", "confident": "ശരി"},
+}
+_MORE_CLOSING = {
+    "ta": {"friendly": "சரிங்க, thank you, bye!", "respectful": "Thank you, வணக்கம்!", "quick": "சரி, bye!", "professional": "Thank you, have a good day!", "calm_caring": "பரவாயில்லைங்க, thank you, bye!", "cheerful": "சரிங்க, thank you, bye bye!", "confident": "சரி, thank you, bye!"},
+    "ml": {"friendly": "ശരി, thank you, bye!", "respectful": "Thank you, നമസ്കാരം!", "quick": "ശരി, bye!", "professional": "Thank you, have a good day!", "calm_caring": "സാരമില്ല, thank you, bye!", "cheerful": "ശരി, thank you, bye bye!", "confident": "ശരി, thank you, bye!"},
+}
+_MORE_BODY = {
+    "ta": ("நாளைக்கு shop-க்கு வரலாமா?", "{r}, நாளைக்கு Monday சாயங்காலம் shop-க்கு வரலாம். Two years warranty-யும் இருக்கு.", "எந்த time-ல வரலாம்?", "Monday சாயங்காலம் five-க்கு வாங்க. உங்களுக்கு எந்த time வசதியா இருக்கும்?"),
+    "ml": ("നാളെ shop-ൽ വരാമോ?", "{r}, നാളെ Monday വൈകുന്നേരം shop-ൽ വരാം. Two years warranty-യും ഉണ്ട്.", "ഏത് time ആണ് നല്ലത്?", "Monday വൈകുന്നേരം five-ന് വരൂ. നിങ്ങൾക്ക് ഏത് time ആണ് സൗകര്യം?"),
+}
 _WORD = {"auto": " అండీ", "andi": " అండీ", "sir": " సార్", "madam": " మేడం"}
 PAUSES_MS = {"reply": 450, "closing": 700}   # the natural pauses between the lines, in the one audio file
 
@@ -237,21 +250,23 @@ class ScriptLine:
     part: str = ""
 
 
-def script_for(language: str, style: str, address: str, opening: str) -> list[ScriptLine]:
+def script_for(language: str, style: str, address: str, opening: str, *, more: bool = False) -> list[ScriptLine]:
     """The sample of a call, in order: the opening as the business set it, two replies to two fixed caller lines, and a closing."""
-    lang = language if language in _BODY else "en"
+    own = language in _BODY or (more and language in _MORE_BODY)
+    lang = language if own else "en"
+    body, react, closing = (_MORE_BODY, _MORE_REACT, _MORE_CLOSING) if lang in _MORE_BODY else (_BODY, _REACT, _CLOSING)
     style = style if style in STYLES else "friendly"
     word = _WORD.get(address, _WORD["auto"]) if lang == "te" else ""
-    caller1, reply1, caller2, reply2 = _BODY[lang]
+    caller1, reply1, caller2, reply2 = body[lang]
     if lang == "te" and address in ("sir", "madam"):
         opening = address_mod.with_title(opening, address_mod.FIXED_TITLES[address][0])   # a fixed title is used from the first line
     return [
         ScriptLine("assistant", opening, True, "opening"),
         ScriptLine("caller", caller1, False),
-        ScriptLine("assistant", reply1.format(r=_REACT[lang][style], w=word), True, "reply_reaction"),
+        ScriptLine("assistant", reply1.format(r=react[lang][style], w=word), True, "reply_reaction"),
         ScriptLine("caller", caller2, False),
         ScriptLine("assistant", reply2.format(w=word), True, "reply_visit"),
-        ScriptLine("assistant", _CLOSING[lang][style].format(w=word), True, "closing"),
+        ScriptLine("assistant", closing[lang][style].format(w=word), True, "closing"),
     ]
 
 
@@ -384,7 +399,7 @@ class VoiceOptionsPreview:
         )
         from app.talk_training.guard import GuardedTts
 
-        script = script_for(voice.language, style, options.address, opening)
+        script = script_for(voice.language, style, options.address, opening, more=self.styles)
         pid = preview_id(voice.id, options, style, script)
         hit = self._cache.get(pid)
         if hit is not None:
