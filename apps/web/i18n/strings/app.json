@@ -128936,6 +128936,28 @@
    "kn": "reviewed"
   }
  },
+ "jobs.opt.when.after_1_min": {
+  "en": "After 1 minute",
+  "te": "1 నిమిషం తర్వాత",
+  "hi": "1 मिनट बाद",
+  "kn": "1 ನಿಮಿಷದ ನಂತರ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "jobs.opt.when.after_5_min": {
+  "en": "After 5 minutes",
+  "te": "5 నిమిషాల తర్వాత",
+  "hi": "5 मिनट बाद",
+  "kn": "5 ನಿಮಿಷದ ನಂತರ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
  "jobs.opt.when.after_10_min": {
   "en": "After 10 minutes",
   "te": "10 నిమిషాల తర్వాత",
