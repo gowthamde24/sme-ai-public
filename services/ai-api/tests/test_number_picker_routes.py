@@ -15,6 +15,7 @@ from app.numbers.service import (
     NumberTaken,
     Paused,
 )
+from app.tenancy.repository import Forbidden
 from tests.fakes import TENANT_A, auth, make_client
 from tests.test_number_buyer import Fake
 
@@ -132,6 +133,24 @@ def test_a_workspace_reads_its_own_numbers_with_the_picker_off() -> None:
     # buying stays closed while the picker is off: the same closed 503 word as before
     for call in (client.get(f"{URL}/available", headers=auth("a_owner")), client.post(f"{URL}/claim", json={"number": NUMBER}, headers=auth("a_owner"))):
         assert call.status_code == 503 and call.json()["error"]["code"] == "numbers_unavailable"
+
+
+def test_a_member_who_may_not_read_the_verification_still_sees_the_numbers() -> None:
+    """KYC_PER_CLIENT: `business_client_get` is for the Owner and the Admin, so the lookup refuses Sales and Viewer. The list must not be refused with it."""
+
+    class RefusingKyc:
+        def verified(self, token: str, tenant_id: uuid.UUID) -> bool:
+            raise Forbidden("42501")
+
+        def has_client(self, token: str, tenant_id: uuid.UUID) -> bool:
+            raise Forbidden("42501")
+
+    repo = Repo()
+    repo.rows.append({"id": str(uuid.UUID(int=9)), "number": NUMBER, "kind": "mobile", "state": "calls_on", "label": None})
+    client, _ = make_client(number_listing=NumberListing(repo, RefusingKyc()))
+    r = client.get(URL, headers=auth("a_viewer"))
+    assert r.status_code == 200, r.text
+    assert r.json()["numbers"][0]["state"] == "calls_on"
 
 
 def test_the_listing_reader_is_built_without_any_picker_setting() -> None:
