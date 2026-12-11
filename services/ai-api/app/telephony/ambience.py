@@ -4,8 +4,9 @@
     each outgoing chunk gets the next stretch of it added, the output has exactly the length of the input (no buffer, no look-ahead, so zero added latency).
   * The level is fixed against the voice: the bed is scaled so its RMS is BED_DB (-28 dB, and 9 dB lower again while the voice speaks) under the voice's target level (app/voice/loudness.py makes every voice that loud), whatever level its file has. The sum goes
     through the same soft limiter as the voice, so it can never clip.
-  * The loops are data files, `data/ambience/<name>.pcm` (8 kHz, 16-bit mono little-endian). A file that is missing, empty or odd gives NO background: a call never fails because of the bed. The files that ship are a
-    deterministic synthetic placeholder (scripts/make_ambience_placeholders.py, seeded); real recordings can replace them later without any code change.
+  * The loops are data files, `data/ambience/<name>.pcm` (8 kHz, 16-bit mono little-endian). A file that is missing, empty or odd gives NO background: a call never fails because of the bed. Ten of the files are
+    RECORDINGS (CC0; `RECORDED`, scripts/make_real_beds.py, the sources and authors in data/ambience/LICENSES.csv; 10 Dec 2026); the others are a deterministic synthetic placeholder (scripts/make_ambience_placeholders.py, seeded).
+    Whatever the file's own level, every bed is scaled when it is loaded to the same level under the voice, so the volume steps behave the same for every bed.
   * The setting is a closed word: quiet_office (the default) | shop | off. It sits in the Talk training document (`background`), is shown by GET/PUT how-assistant-speaks, and changes nothing the caller is told: the
     opening and the AI disclosure are not touched by anything in this module."""
 
@@ -22,10 +23,13 @@ from pathlib import Path
 
 from app.telephony.pcm import Resampler
 from app.voice import loudness
+from app.voice import phone_band as phone_band_mod
 
 log = logging.getLogger("app.telephony.ambience")
 
-BACKGROUNDS: tuple[str, ...] = ("off", "quiet_office", "busy_office", "call_centre", "shop", "market", "showroom", "clinic_reception", "home", "street")   # the 10 of docs/contracts/voice-styles.md section 2, in that order
+BACKGROUNDS: tuple[str, ...] = ("off", "quiet_office", "busy_office", "call_centre", "shop", "market", "showroom", "clinic_reception", "home", "street", "supermarket", "dining", "school", "salon")   # the 10 of docs/contracts/voice-styles.md section 2, in that order, then the four recorded places of 10 Dec 2026 (dining is the restaurant bed: the plain word is a business type's id, which code never names)
+# The beds that are RECORDINGS (CC0, listed with their authors in data/ambience/LICENSES.csv; scripts/make_real_beds.py); the others are the synthetic placeholders of `placeholder()`.
+RECORDED: tuple[str, ...] = ("shop", "supermarket", "clinic_reception", "dining", "quiet_office", "busy_office", "street", "home", "school", "salon")
 DEFAULT_BACKGROUND = "off"   # owner, 24 Nov 2026: a business that has not chosen hears no bed; a saved choice is never touched
 # A business's own background volume (owner, 1 Dec 2026), in whole dB: the gain a rehearsal in the browser puts on the same loop in the pauses. -24 is the level every call had before (nobody's calls change until they move it).
 # The range is 12 dB down to 6 dB up: at the loudest the bed is still, on average over its loop, 20 dB under the voice in the pauses and 24 dB under it while the voice speaks (a loop's own swell moves that by about 2 dB), so it can never bury speech.
@@ -56,6 +60,11 @@ LABELS: dict[str, dict[str, str]] = {
     "clinic_reception": {"en": "Clinic reception", "te": "క్లినిక్ reception", "hi": "क्लिनिक reception", "kn": "ಕ್ಲಿನಿಕ್ reception", "ta": "கிளினிக் reception", "ml": "ക്ലിനിക് reception", "mr": "क्लिनिक reception"},
     "home": {"en": "Home", "te": "ఇల్లు", "hi": "घर", "kn": "ಮನೆ", "ta": "வீடு", "ml": "വീട്", "mr": "घर"},
     "street": {"en": "Street", "te": "వీధి", "hi": "सड़क", "kn": "ರಸ್ತೆ", "ta": "தெரு", "ml": "തെരുവ്", "mr": "रस्ता"},
+    # 10 Dec 2026, recorded places (drafts for a native read, like the rest)
+    "supermarket": {"en": "Supermarket", "te": "సూపర్ మార్కెట్", "hi": "सुपरमार्केट", "kn": "ಸೂಪರ್ ಮಾರ್ಕೆಟ್", "ta": "சூப்பர் மார்க்கெட்", "ml": "സൂപ്പർമാർക്കറ്റ്", "mr": "सुपरमार्केट"},
+    "dining": {"en": "Restaurant", "te": "రెస్టారెంట్", "hi": "रेस्तराँ", "kn": "ರೆಸ್ಟೋರೆಂಟ್", "ta": "உணவகம்", "ml": "റെസ്റ്റോറന്റ്", "mr": "रेस्टॉरंट"},
+    "school": {"en": "School", "te": "స్కూల్", "hi": "स्कूल", "kn": "ಶಾಲೆ", "ta": "பள்ளி", "ml": "സ്കൂൾ", "mr": "शाळा"},
+    "salon": {"en": "Salon", "te": "సెలూన్", "hi": "सैलून", "kn": "ಸೆಲೂನ್", "ta": "சலூன்", "ml": "സലൂൺ", "mr": "सलून"},
 }
 
 
@@ -70,14 +79,18 @@ def volume_change_db(saved: object) -> int:
     return (VOLUME_DEFAULT_DB if chosen is None else chosen) - VOLUME_REFERENCE_DB
 
 
-def browser_bed(sound: str, preview_url: str | None, saved_volume: object = None) -> dict[str, object] | None:
+def browser_bed(sound: str, preview_url: str | None, saved_volume: object = None, *, phone_band: bool = False) -> dict[str, object] | None:
     """What a rehearsal in the browser loops as the call's background: the sound's own stored loop, and the gains that put it where a call has it (in the pauses, and while the assistant speaks).
-    The stored loops are at PREVIEW_DBFS; the voice is at the target level of app/voice/loudness.py."""
+    The stored loops are at PREVIEW_DBFS; the voice is at the target level of app/voice/loudness.py.
+    `phone_band` (the "Hear it" rehearsal, VOICE_STYLES): adds `phone_band`, the numbers of the phone-line filter (app/voice/phone_band.py) the browser plays the loop through, as the sample's voice has been through it."""
     if sound == "off" or sound not in BACKGROUNDS or not preview_url:
         return None
     voice_dbfs = 20 * math.log10(loudness.TARGET_RMS / 32768)
     gain = round(voice_dbfs + BED_DB - PREVIEW_DBFS + volume_change_db(saved_volume), 1)
-    return {"id": sound, "url": preview_url, "gain_db": gain, "speaking_gain_db": round(gain + DUCK_DB, 1)}
+    bed: dict[str, object] = {"id": sound, "url": preview_url, "gain_db": gain, "speaking_gain_db": round(gain + DUCK_DB, 1)}
+    if phone_band:
+        bed["phone_band"] = phone_band_mod.web_audio()
+    return bed
 
 
 def bed_rms() -> float:
@@ -169,7 +182,7 @@ class Bed:
         return mix_ducked(chunk, self.frame(len(chunk)), before * self.level, target * self.level)
 
 
-@lru_cache(maxsize=8)
+@lru_cache(maxsize=32)   # every bed at both line rates (8 and 16 kHz) fits: a loop is made once, not again for the next call
 def _loop(name: str, rate: int, directory: str) -> bytes | None:
     path = Path(directory) / f"{name}.pcm"
     try:

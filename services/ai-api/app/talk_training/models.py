@@ -6,15 +6,17 @@ the lead playbook); the never-say list is enforced by code on every spoken line 
 from __future__ import annotations
 
 from datetime import datetime
-from typing import Annotated, Literal
+from typing import Annotated, Any, Literal
 
 from pydantic import (
     BaseModel,
     ConfigDict,
     Field,
+    SerializerFunctionWrapHandler,
     StrictInt,
     StringConstraints,
     field_validator,
+    model_serializer,
     model_validator,
 )
 
@@ -114,6 +116,17 @@ class VoiceOptionsDoc(_Strict):
     volume: Annotated[float, Field(ge=0.5, le=1.5)] | None = None
     pitch: Annotated[float, Field(ge=-0.3, le=0.3)] | None = None
     variation: Annotated[float, Field(ge=0.3, le=0.9)] | None = None
+    voice_style: Literal["flat", "calm", "warm", "energetic", "clear"] | None = None   # a ready-made voice style (docs/contracts/voice-styles-ui.md; app/conversation/voice_styles.py); None = the voice's own sound
+    loudness: Literal["soft", "normal", "loud"] | None = None   # a gain after the one level every voice has; None = normal
+
+    @model_serializer(mode="wrap")
+    def _leave_out_the_unset_choices(self, handler: SerializerFunctionWrapHandler) -> dict[str, Any]:
+        """A document saved without the two new choices stays exactly as it was (no new null keys in every stored document)."""
+        out: dict[str, Any] = handler(self)
+        for key in ("voice_style", "loudness"):
+            if out.get(key) is None:
+                out.pop(key, None)
+        return out
 
 
 class TalkTraining(_Strict):
@@ -124,7 +137,7 @@ class TalkTraining(_Strict):
     introduce_as: IntroduceAs = IntroduceAs()
     address: Address = "plain"          # DEPRECATED (11 Nov 2026): folded into `tone`; still read and kept, never lost
     tone: Literal["respectful", "friendly", "quick", "professional", "calm_caring", "cheerful", "confident"] | None = None   # the Owner's saved tone for calls to customers (the panel "How your assistant speaks"); None = not chosen yet (the business type decides)
-    background: Literal["off", "quiet_office", "busy_office", "call_centre", "shop", "market", "showroom", "clinic_reception", "home", "street"] | None = None   # the quiet bed under the assistant's voice on calls (app/telephony/ambience.py BACKGROUNDS: all ten; 1 Dec 2026: seven of them could not be saved); None = not chosen: off
+    background: Literal["off", "quiet_office", "busy_office", "call_centre", "shop", "market", "showroom", "clinic_reception", "home", "street", "supermarket", "dining", "school", "salon"] | None = None   # the quiet bed under the assistant's voice on calls (app/telephony/ambience.py BACKGROUNDS: all ten; 1 Dec 2026: seven of them could not be saved); None = not chosen: off
     background_volume_db: Annotated[StrictInt, Field(ge=-36, le=-14)] | None = None   # how loud that bed is (ambience.VOLUME_*); None = not chosen: the default level
     voice_options: dict[Literal["en", "te", "hi", "kn"], VoiceOptionsDoc] = {}   # what the workspace set beside its chosen voice (docs/contracts/voice-options-preview.md): kept only while that voice is the chosen one
     caller_address: Literal["when_clear", "andi_only", "sir", "madam"] | None = None   # Telugu calls: సార్ / మేడం once clear (None = this, the default), only అండీ, or the business's fixed title for every caller (sir, madam)

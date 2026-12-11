@@ -29,7 +29,7 @@ REASON_WORDS = {
     "binary_upload": "a file's bytes: they come in through the chat's file drop (A2)",
     "developer_keys": "an API key: its secret is shown once, on the screen (Settings -> Developers), never in the chat",
     "developer_webhooks": "a webhook: its address decides where a business's data is sent and its secret is shown once; the Owner or Admin, on the screen (Settings -> Developers), never in the chat",
-    "owner_says_so": "\"I sent it\": the owner's own word that they sent a message by hand; the assistant cannot know it",
+    "owner_says_so": "the person's own word or choice (\"I sent it\", \"Not now, don't remind me\"); the assistant cannot know or make it for them",
     "safety_switch": "the switch for live take-over of a call: only the Owner, on a screen, never the assistant",
     "outside_sign_in": "connecting or disconnecting an outside account (Google's or Facebook's consent screen): only the Owner (or, for Facebook, an Admin), on a screen",
 }

@@ -159,6 +159,11 @@ class Settings(BaseSettings):
     # calls are charged to the wallet at their end and the wallet decides whether a call may
     # start (migration 991700). OFF at deploy; on only after a staging proof (test-mode wallet).
     billing_charge_calls: bool = False
+    # BILLING_NEEDS_SELLER_DETAILS: a payment order is refused (409 seller_details_missing)
+    # while the invoice seller's legal name, address, SAC or GSTIN (unless bills of supply)
+    # is empty (invoices are frozen at issue). OFF by default; on with the payments go-live
+    # (credits-topup.md, 997950).
+    billing_needs_seller_details: bool = False
     # more than one API instance (24 Nov 2026): the live-call count and whisper / hang-up
     # go through the database; leave off while the API has one instance (max-instances 1)
     call_coordination: bool = False
@@ -458,6 +463,8 @@ class Settings(BaseSettings):
     browser_voice_verify_barge_in: bool = True
     # options beside each voice and the sample-of-a-call preview (voice-options-preview.md)
     voice_options: bool = False
+    # ready-made voice styles, loudness, background place (voice-styles-ui.md); needs voice_options
+    voice_styles: bool = False
     usage_overview: Literal["off", "on"] = "off"   # GET usage/overview
     # minutes between reads of a linked Google Sheet (owner, 2 Dec 2026: 15 was too late);
     # a link whose last read failed waits four times as long
@@ -591,6 +598,11 @@ class Settings(BaseSettings):
     # JOBS_GET_PAID: off (default) hides the "get paid" job templates (Get paid ships in v1.1).
     jobs: Literal["off", "on"] = "off"
     jobs_get_paid: Literal["off", "on"] = "off"
+    # Qualification (docs/contracts/qualification.md): a job's own questions (at most 8) and a
+    # rule that decides qualified, rejected or unclear BY CODE. False (default): the job page
+    # shows no questions and refuses them, a call asks nothing extra and stores no result.
+    # Needs JOBS. Production stays off until the planner turns it on.
+    qualification: bool = False
     # Commerce and notifications (docs/contracts/commerce-notify.md). Each switch is off by
     # default; production stays off until the owner's gate.
     #   COMMERCE      Shopify and WooCommerce orders, abandoned carts, catalogue (app/commerce)
@@ -641,6 +653,7 @@ class Settings(BaseSettings):
     wa_providers: bool = False   # WA_PROVIDERS (2 Dec 2026): provider connections; off = 404
     wa_provider_interakt: bool = False
     wa_provider_aisensy: bool = False
+    wa_provider_360dialog: bool = False   # WA_PROVIDER_360DIALOG (9 Dec 2026): needs WA_PROVIDERS
     setup_flow: bool = False   # SETUP_FLOW (2 Dec 2026): Tell, Review, Approve; needs EMPLOYEES
     signup_bounces: bool = False   # SIGNUP_BOUNCES (2 Dec 2026): bounce events; off = 404
     resend_webhook_secret: SecretStr | None = None   # Svix secret of the Resend webhook
@@ -750,7 +763,12 @@ class Settings(BaseSettings):
     browser_voice_day_tts_chars: int = 12000
     # spend limits for free workspaces (app/spend_limits.py): 0 = none; opening sign-up needs both
     browser_voice_free_day_seconds: int = Field(default=0, ge=0)
-    voice_preview_day_renders: int = Field(default=0, ge=0)
+    # talking time a free workspace may use in one calendar month (India), over all its days; 0: no
+    # monthly limit. Same plans and exempt list as the shorter day.
+    browser_voice_free_month_seconds: int = Field(default=0, ge=0)
+    # a runaway guard on new "Hear it" samples a day per workspace (replays are free); 0: none.
+    # Generous on purpose: the owner asked for no tight limit on previews.
+    voice_preview_day_renders: int = Field(default=200, ge=0)
     spend_limit_exempt_tenants: str = ""
     # PUT /whatsapp/account (ids typed by hand): off; connecting asks Meta whose number it is
     whatsapp_manual_account: bool = False

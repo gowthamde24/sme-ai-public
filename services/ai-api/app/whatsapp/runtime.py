@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from collections.abc import Mapping
 from dataclasses import dataclass, field
+from typing import Any
 
 from app.whatsapp.graph import GraphClient
 from app.whatsapp.ingest import WhatsAppIngest
@@ -29,4 +30,5 @@ class WhatsAppRuntime:
     embedded_version: str = "v5"   # the Embedded Signup version of the configuration (v4: featureType opt-in; v5: coexistence on by default)
     graph_version: str = "v25.0"
     confirm_step: bool = False   # CONFIRM_WITHOUT_AUTHENTICATOR: see app/config.py
+    connections: Any = None   # WA_PROVIDERS: the ConnectionService of provider connections (app/whatsapp/connections.py); None = off, the address answers 404
     auto_templates: bool = True   # after "Connect WhatsApp" worked, our templates go to that account for review (the owner's standing OK, 19 Nov 2026); WHATSAPP_AUTO_TEMPLATES=false is the kill switch

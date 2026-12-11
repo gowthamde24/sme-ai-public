@@ -20,9 +20,13 @@ from typing import Any
 # complete), plus the framework's documentation routes. Anything else in a path is user-supplied.
 ROUTE_WORDS = frozenset(
     {
+        "wa",   # POST /v1/webhooks/wa/{connection_id}: a connection inbound address (9 Dec)
+        "wa-connections",   # /tenants/{t}/wa-connections[/360dialog[/disconnect]] (9 Dec)
+        "360dialog",   # PUT /wa-connections/360dialog (9 Dec)
         "fetch-recent",   # POST /lead-sources/meta/fetch-recent (1 Dec)
         "away-reply",   # GET and PUT /ai-assistant/away-reply (9 Dec)
         "morning",   # GET /today/morning (9 Dec)
+        "heads-up",   # POST /today/heads-up/{kind}/dismiss (10 Dec)
         "recurring-reminders",   # /recurring-reminders[/{id}[/pause|/resume]] (9 Dec)
         "forms",   # GET /lead-sources/meta/forms (connectors v2, 5 Dec)
         "sheets",   # /lead-sources/sheets/share-address and /check (connectors v2, 5 Dec)
@@ -71,6 +75,7 @@ ROUTE_WORDS = frozenset(
         "form-templates", "jotform",   # lead-form templates (25 Nov)
         "commerce", "shopify", "woocommerce", "connections",   # Shopify, WooCommerce (B)
         "contact", "contact-requests",   # the Talk-to-us form and its staff read (25 Nov)
+        "early-access-requests",   # staff list of early-access requests (9 Dec)
         "by-email", "wallet-debit", "webhook-failures",   # staff support routes (25 Nov)
         "credits", "topup-options", "refund", "failed",   # credits top-up routes
         "phone-line", "available", "release",   # /phone-line (18 Nov)

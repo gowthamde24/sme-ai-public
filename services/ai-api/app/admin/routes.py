@@ -5,6 +5,7 @@
   POST /v1/admin/access                                 ask to look at ONE business with a REASON (15 minutes); the shop owner sees it in their activity log
   GET  /v1/admin/businesses/{tenant_id}?access_id=      the support view (read-only, end-customer names and numbers masked)
   GET  /v1/admin/audit?tenant_id=&staff_id=&limit=&cursor=   the audit trail (owner only)
+  GET  /v1/admin/early-access-requests?limit=&cursor=   who asked for early access (owner, support; read only, no phone or e-mail; every read logged)
   GET/PUT /v1/tenants/{t}/support-access, POST .../approve   the SHOP OWNER's "Require my OK before support views my account" (default off)
 Refusals: 403 not_staff / second_factor_required / forbidden, 401 session_ended (sign in again), 403 access_required, 409 owner_ok_required, 422 reason_required.
 NOTE: no `from __future__ import annotations` here (request objects are attached at registration time)."""
@@ -36,6 +37,7 @@ from app.admin.service import (
     CreditNoteIn,
     CreditNoteOut,
     CreditNoteTooLargeError,
+    EarlyAccessOut,
     FailedPaymentsOut,
     GoodwillIn,
     GoodwillLimitError,
@@ -357,6 +359,13 @@ def webhook_failures(principal: PrincipalDep, runtime: RuntimeDep, limit: int = 
 def contact_requests(principal: PrincipalDep, runtime: RuntimeDep, limit: int = 50) -> dict[str, Any]:
     """The "Talk to us" messages (owner and support staff; the read is written to the staff log)."""
     return _guard(lambda: _service(runtime).contact_requests(principal.token, min(max(limit, 1), 200)))
+
+
+@router.get("/early-access-requests", response_model=EarlyAccessOut)
+def early_access_requests(principal: PrincipalDep, runtime: RuntimeDep, limit: Annotated[int, Query(ge=1, le=50)] = 50, cursor: Annotated[str | None, Query(max_length=400)] = None) -> EarlyAccessOut:
+    """The people who asked for early access on the public site (owner and support staff, second factor; every read is written to the staff log). Read only, newest first, 50 a page (`limit` 1 to 50, `cursor` from the last answer). Each entry: name, business type, town, language, date and whether
+    the hello e-mail went; counters by business type and by language over all entries. NEVER a phone number or e-mail address (they are in the hello inbox); no search on personal fields."""
+    return _guard(lambda: _service(runtime).early_access_requests(principal.token, limit, cursor))
 
 
 @router.get("/alerts", response_model=AlertsOut)

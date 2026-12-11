@@ -351,6 +351,8 @@ number_on_dnd
 number_provider_unavailable
 numbers_unavailable
 open_payment_link
+option_not_supported
+option_out_of_range
 options_not_heard
 order_changed
 order_closed
@@ -426,11 +428,17 @@ privacy_unavailable
 proof_incomplete
 prospect_no_ai_call
 prospect_state
+provider_credentials_rejected
+provider_not_available
+provider_not_connected
+provider_rate_limited
+provider_unavailable
 provider_unreachable
 pull_fast_not_allowed
 pull_off
 pull_read_now_wait
 purchase_id_used
+qualification_invalid
 quantity_exceeds_order
 quote_computation_failed
 quote_computation_unavailable
@@ -490,6 +498,7 @@ secret_not_saved
 secret_request_expired
 secret_request_used
 secrets_unavailable
+seller_details_missing
 sending_switched_off
 sensitive_field_refused
 session_ended
@@ -576,6 +585,7 @@ voice_provider_unreachable
 voice_timeout
 voice_too_long
 voice_unavailable
+wa_connection_exists
 waiting_for_whatsapp
 wallet_empty
 webhook_off

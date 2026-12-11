@@ -60,6 +60,7 @@ PUBLIC_RULES: tuple[PublicRule, ...] = (
     PublicRule("lead_templates", "/v1/lead-templates", False, 60),  # job DR / A1: the nine business types and their templates (static data)
     PublicRule("lead_intake", "/v1/lead-intake/", False, 60),  # job DR / A2: a website form, a webhook, a portal's mail, Meta (the secret address is the credential; the database holds its own caps)
     PublicRule("meta_leads_webhook", "/v1/webhooks/meta-leads", False, 1200),  # Connect with Facebook: ONE address for every business's Page (the app secret's signature is the credential); before the general webhooks rule
+    PublicRule("wa_connection_webhook", "/v1/webhooks/wa/", False, 1200),  # a WhatsApp provider connection's own address (360dialog posts every shop's events from its own addresses; the per-connection secret is the credential and the route has its own limits); before the general webhooks rule
     PublicRule("webhooks", "/v1/webhooks/", False, 300),
     PublicRule("developer_api", "/api/v1/", False, 120),  # ADR 0121: the developer API, per address, before the key's own 60 a minute (counted in the database)
     PublicRule("exotel_stream_url", "/v1/telephony/exotel/stream-url", True, 30),  # job phone-calls part 5: Exotel asks once per call (the WebSocket itself has its token and the gate)
@@ -89,7 +90,7 @@ class AccountRule:
 
 
 ACCOUNT_RULES: tuple[AccountRule, ...] = (
-    AccountRule("voice_preview", re.compile(r"/ai-assistant/(voice-(preview|sample)|voices/preview)"), 12),
+    AccountRule("voice_preview", re.compile(r"/ai-assistant/(voice-(preview|sample)|voices/(options-)?preview)"), 12),
     AccountRule("ask", re.compile(r"/assistant/(messages|turns)$"), 20),
     AccountRule("context_test", re.compile(r"/ai-assistant/context/(test|understand)$"), 10),
     AccountRule("task_plan", re.compile(r"/tasks/plan$"), 10),

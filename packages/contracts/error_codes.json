@@ -4404,6 +4404,36 @@
       "extras": []
     },
     {
+      "code": "option_not_supported",
+      "statuses": [
+        422
+      ],
+      "areas": [
+        "conversation"
+      ],
+      "default_message": "This option does not exist.",
+      "wait": false,
+      "extras": [
+        "fields"
+      ]
+    },
+    {
+      "code": "option_out_of_range",
+      "statuses": [
+        422
+      ],
+      "areas": [
+        "conversation"
+      ],
+      "default_message": "The background volume must be between -36 and -14.",
+      "wait": false,
+      "extras": [
+        "fields",
+        "max",
+        "min"
+      ]
+    },
+    {
       "code": "options_not_heard",
       "statuses": [
         409
@@ -5327,6 +5357,66 @@
       "extras": []
     },
     {
+      "code": "provider_credentials_rejected",
+      "statuses": [
+        422
+      ],
+      "areas": [
+        "whatsapp"
+      ],
+      "default_message": "That key or setting does not look right.",
+      "wait": false,
+      "extras": []
+    },
+    {
+      "code": "provider_not_available",
+      "statuses": [
+        409
+      ],
+      "areas": [
+        "whatsapp"
+      ],
+      "default_message": "This connection is not available yet.",
+      "wait": false,
+      "extras": []
+    },
+    {
+      "code": "provider_not_connected",
+      "statuses": [
+        409
+      ],
+      "areas": [
+        "whatsapp"
+      ],
+      "default_message": "Connect it first.",
+      "wait": false,
+      "extras": []
+    },
+    {
+      "code": "provider_rate_limited",
+      "statuses": [
+        429
+      ],
+      "areas": [
+        "whatsapp"
+      ],
+      "default_message": "The provider asked us to wait. Try again in a minute.",
+      "wait": true,
+      "extras": []
+    },
+    {
+      "code": "provider_unavailable",
+      "statuses": [
+        503
+      ],
+      "areas": [
+        "whatsapp"
+      ],
+      "default_message": "We could not reach the provider. Try again in a minute.",
+      "wait": false,
+      "extras": []
+    },
+    {
       "code": "provider_unreachable",
       "statuses": [
         502
@@ -5385,6 +5475,20 @@
       "default_message": "That purchase number was already used for a different pack.",
       "wait": false,
       "extras": []
+    },
+    {
+      "code": "qualification_invalid",
+      "statuses": [
+        422
+      ],
+      "areas": [
+        "jobs"
+      ],
+      "default_message": "These questions or this rule are not allowed. Check each question and each condition.",
+      "wait": false,
+      "extras": [
+        "fields"
+      ]
     },
     {
       "code": "quantity_exceeds_order",
@@ -6124,6 +6228,19 @@
         "assistant_work"
       ],
       "default_message": "Keys can't be saved here yet.",
+      "wait": false,
+      "extras": []
+    },
+    {
+      "code": "seller_details_missing",
+      "statuses": [
+        409
+      ],
+      "areas": [
+        "credits",
+        "pricing"
+      ],
+      "default_message": "Payments are not open yet. Nothing was charged.",
       "wait": false,
       "extras": []
     },
@@ -7253,6 +7370,18 @@
         "voice_notes"
       ],
       "default_message": "Voice is not available right now.",
+      "wait": false,
+      "extras": []
+    },
+    {
+      "code": "wa_connection_exists",
+      "statuses": [
+        409
+      ],
+      "areas": [
+        "whatsapp"
+      ],
+      "default_message": "This workspace already has a WhatsApp account connected another way. Disconnect it first.",
       "wait": false,
       "extras": []
     },

@@ -39,6 +39,9 @@ from app.hardening.clientip import request_address
 from app.integrations.ratelimit import SlidingWindow
 from app.tenancy.models import Role
 from app.whatsapp import first_templates, not_sent, webhook
+from app.whatsapp.channel import WebhookRefused
+from app.whatsapp.connections import UnknownConnection
+from app.whatsapp.meta_channel import MetaCloudAdapter
 from app.whatsapp.models import (
     AccountIn,
     ChatAssistantIn,
@@ -111,21 +114,70 @@ async def receive(request: Request, runtime: RuntimeDep) -> JSONResponse:
     body = await request.body()
     if len(body) > webhook.MAX_BODY_BYTES:
         raise ApiError(413, "payload_too_large", "Too large.")
-    signed = request.headers.get("x-hub-signature-256")
-    # ours first; a business's OWN app (its secret listed for its account in WHATSAPP_APP_SECRETS) only when every account the body names is listed
-    if not (webhook.signature_ok(body, signed, wa.app_secret) or webhook.signature_ok_for_accounts(body, signed, wa.app_secrets)):
-        if not BAD_PER_ADDRESS.allow("post:" + address):
-            raise ApiError(429, "rate_limited", "Too many requests.")
-        logger.warning("whatsapp webhook: bad signature")
-        raise ApiError(401, "unauthorized", "Invalid or missing credentials.")
+    channel = MetaCloudAdapter(app_secret=wa.app_secret, app_secrets=wa.app_secrets)   # the provider interface (app/whatsapp/channel.py); Meta's checks are the same ones as before
     try:
-        import json
-
-        payload = json.loads(body)
-    except ValueError:
+        events = channel.verify_webhook(request.headers, body)
+    except WebhookRefused as refused:
+        if refused.reason == "bad_signature":
+            if not BAD_PER_ADDRESS.allow("post:" + address):
+                raise ApiError(429, "rate_limited", "Too many requests.") from None
+            logger.warning("whatsapp webhook: bad signature")
+            raise ApiError(401, "unauthorized", "Invalid or missing credentials.") from None
         raise ApiError(400, "bad_request", "Not valid JSON.") from None
-    events = webhook.parse(payload)
     result = await run_in_threadpool(wa.ingest.handle, events)
+    return JSONResponse(
+        {"received": len(events), "stored": result.stored, "optouts": result.optouts, "statuses": result.statuses, "duplicates": result.duplicates, "ignored": result.ignored}
+    )
+
+
+PER_CONNECTION = SlidingWindow(1200, 60)   # one provider connection: a generous allowance for a busy shop, and one connection never uses up another's
+
+
+@public_router.post("/wa/{connection_id}")
+async def receive_connection(connection_id: str, request: Request, runtime: RuntimeDep) -> JSONResponse:
+    """A provider connection's own inbound address (docs/contracts/wa-providers.md; WA_PROVIDERS, 404 while off). The workspace is the CONNECTION's (a random id plus a per-connection secret); the body's own account is
+    only cross-checked, and a body that names another account is refused. Every refusal is a closed word: nothing about why a secret failed, and nothing is stored from a body that was not authenticated."""
+    wa = runtime.whatsapp
+    service = getattr(wa, "connections", None) if wa is not None else None
+    if service is None:
+        raise not_found()   # the switch is off (or this system has no secrets store): the address does not exist
+    if wa is None or wa.ingest is None:
+        raise ApiError(503, "whatsapp_unavailable", "WhatsApp is not available on this system.")
+    parsed = parse_uuid(connection_id)
+    address = request_address(request)
+    if not PER_ADDRESS.allow(address):
+        raise ApiError(429, "rate_limited", "Too many requests.")
+    declared = request.headers.get("content-length")
+    if declared is not None and declared.isdigit() and int(declared) > webhook.MAX_BODY_BYTES:
+        raise ApiError(413, "payload_too_large", "Too large.")
+    body = await request.body()
+    if len(body) > webhook.MAX_BODY_BYTES:
+        raise ApiError(413, "payload_too_large", "Too large.")
+
+    def refuse(status: int, code: str, message: str, why: str) -> ApiError:
+        if not BAD_PER_ADDRESS.allow("conn:" + address):
+            return ApiError(429, "rate_limited", "Too many requests.")
+        logger.warning("whatsapp connection webhook refused: %s", why)
+        return ApiError(status, code, message)
+
+    if parsed is None:
+        raise refuse(404, "not_found", "Not found.", "unknown")
+    try:
+        connection, events = await run_in_threadpool(service.receive, parsed, request.headers, body)
+    except UnknownConnection:
+        raise refuse(404, "not_found", "Not found.", "unknown") from None
+    except WebhookRefused as refused:
+        if refused.reason in ("bad_signature", "bad_secret"):
+            raise refuse(401, "unauthorized", "Invalid or missing credentials.", refused.reason) from None
+        if refused.reason == "wrong_account":
+            raise refuse(403, "forbidden", "Not allowed.", refused.reason) from None
+        if refused.reason == "too_large":
+            raise ApiError(413, "payload_too_large", "Too large.") from None
+        raise refuse(400, "bad_request", "Not valid JSON.", refused.reason) from None
+    if not PER_CONNECTION.allow(str(parsed)):   # counted only AFTER the secret passed: someone who knows an id cannot use up that connection's allowance
+        raise ApiError(429, "rate_limited", "Too many requests.")
+    result = await run_in_threadpool(wa.ingest.handle, events)
+    logger.info("whatsapp connection webhook handled: provider=%s", connection.provider)
     return JSONResponse(
         {"received": len(events), "stored": result.stored, "optouts": result.optouts, "statuses": result.statuses, "duplicates": result.duplicates, "ignored": result.ignored}
     )

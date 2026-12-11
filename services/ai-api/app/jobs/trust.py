@@ -64,6 +64,10 @@ class TrustStore:
     def meta_set_finds_out(self, token: str, tenant_id: uuid.UUID, meta_id: uuid.UUID, finds_out: dict[str, bool]) -> dict[str, Any]:
         return self._rpc.object(token, "job_meta_set_finds_out", {"p_tenant_id": str(tenant_id), "p_id": str(meta_id), "p_finds_out": finds_out})
 
+    def meta_set_qualification(self, token: str, tenant_id: uuid.UUID, meta_id: uuid.UUID, qualification: dict[str, Any]) -> dict[str, Any]:
+        """The owner's questions and rule for the job (docs/contracts/qualification.md): Owner or Admin; the whole document replaces the old one, `{}` clears it."""
+        return self._rpc.object(token, "job_meta_set_qualification", {"p_tenant_id": str(tenant_id), "p_id": str(meta_id), "p_qualification": qualification})
+
     # ---- the FAQs of a job
     def faq_list(self, token: str, tenant_id: uuid.UUID, job_id: uuid.UUID) -> list[dict[str, Any]]:
         return self._rpc.array(token, "job_faq_list", {"p_tenant_id": str(tenant_id), "p_job_id": str(job_id)})

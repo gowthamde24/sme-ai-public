@@ -37,6 +37,7 @@ SCREEN_ONLY_RULES: tuple[tuple[str, re.Pattern[str], ScreenOnly], ...] = (
     ("W", re.compile(r"^/calls/take-over-setting$"), "safety_switch"),                     # the switch that lets a person listen in on or take over a live call: only the Owner, on a screen, never by the assistant (job 1)
     ("W", re.compile(r"^/support-access(/|$)"), "safety_switch"),                            # "Require my OK before support views my account" and the OK itself: the owner, on a screen, never by the assistant (admin console, 13 Nov)
     ("W", re.compile(r"^/do-not-call(/|$)"), "safety_switch"),                                # adding a number to the do-not-call list or taking one off: the owner, on a screen (the rule that a customer's own stop can never be removed is the database's; the assistant does not touch the list)
+    ("W", re.compile(r"^/today/heads-up/[^/]+/dismiss$"), "owner_says_so"),                  # "Not now, don't remind me": a person's own choice about a reminder to them; the assistant never makes it for them
     ("W", re.compile(r"^/outbox/messages/[^/]+/mark-sent$"), "owner_says_so"),               # "I sent it": the owner's own word that THEY pressed send in their own WhatsApp; the assistant cannot know it, so it never says it
     ("W", re.compile(r"^/developer/webhooks(/|$)"), "developer_webhooks"),   # a webhook's address decides where a business's data is sent, and its secret is shown once: the Owner or Admin, on a screen
     ("W", re.compile(r"^/developer/keys(/|$)"), "developer_keys"),

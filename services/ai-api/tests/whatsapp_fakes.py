@@ -26,6 +26,9 @@ class FakeWhatsAppRepo:
         self.fail: RepositoryError | None = None
         self.conversations: list[dict[str, Any]] = []
         self.read: list[str] = []
+        self.connections: dict[uuid.UUID, dict[str, Any]] = {}   # what `wa_connection_for` answers, by connection id
+        self.bound: dict[str, Any] | None = None   # what `wa_connection_bind_for` kept (None: nothing bound)
+        self.bind_state_error = False
 
     def _note(self, name: str, token: str, args: Any = None) -> None:
         self.calls.append((name, args))
@@ -54,6 +57,10 @@ class FakeWhatsAppRepo:
             raise RuntimeError("data layer down")
         return {"outcome": "recorded"}
 
+    def connection_for(self, token: str, connection_id: uuid.UUID) -> dict[str, Any] | None:
+        self._note("connection_for", token, str(connection_id))
+        return dict(self.connections[connection_id]) if connection_id in self.connections else None
+
     # people
     def account_get(self, token: str, tenant_id: uuid.UUID) -> dict[str, Any]:
         self._note("account_get", token)
@@ -64,6 +71,18 @@ class FakeWhatsAppRepo:
         self.account = {"configured": True, "waba_id": args["p_waba_id"], "phone_number_id": args["p_phone_number_id"], "display_phone": args["p_display_phone"], "coexistence": args["p_coexistence"],
                         "token_ref": args["p_token_ref"], "status": "pending"}  # fmt: skip
         return dict(self.account)
+
+    def connection_get(self, token: str, tenant_id: uuid.UUID) -> dict[str, Any]:
+        self._note("connection_get", token)
+        return dict(self.bound) if self.bound else {"configured": False}
+
+    def connection_bind(self, token: str, tenant_id: uuid.UUID, args: dict[str, Any]) -> dict[str, Any]:
+        self._note("connection_bind", token, args)
+        if self.bind_state_error:
+            raise WhatsAppStateError("SM621")
+        self.bound = {"configured": True, "connection_id": str(uuid.uuid4()), "provider": args["p_provider"], "status": "pending", "waba_id": args["p_waba_id"], "phone_number_id": args["p_phone_number_id"],
+                      "display_phone": args["p_display_phone"], "coexistence": args["p_coexistence"]}  # fmt: skip
+        return dict(self.bound)
 
     def account_set_status(self, token: str, tenant_id: uuid.UUID, status: str) -> dict[str, Any]:
         self._note("account_set_status", token, status)

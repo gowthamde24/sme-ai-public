@@ -102,7 +102,7 @@ from app.conversation.picker import public_router as voice_samples_router
 from app.conversation.picker import router as voice_picker_router
 from app.conversation.picker import style_public_router as voice_style_samples_router
 from app.conversation.preview import CallVoicePreview
-from app.conversation.voices import default_config as voice_catalogue
+from app.conversation.voices import catalogue_for as voice_catalogue
 from app.credits.routes import admin_router as credits_admin_router
 from app.credits.routes import router as credits_router
 from app.credits.service import CreditsService, PostgrestCreditsRepository
@@ -240,7 +240,7 @@ from app.notifications.wiring import build_notifications
 from app.notify_out.routes import router as notify_out_router
 from app.notify_out.wiring import build_notify_out
 from app.numbers.routes import router as numbers_router
-from app.numbers.wiring import build_numbers
+from app.numbers.wiring import build_number_listing, build_numbers
 from app.observability.sentry import init_sentry
 from app.opening.routes import router as opening_router
 from app.ops.usage import build_usage_recorder
@@ -375,6 +375,7 @@ from app.webhooks_out.wiring import build_webhooks_out
 from app.websearch.repository import PostgrestResearchUsageRepository
 from app.websearch.routes import router as research_router
 from app.websearch.wiring import build_research_web
+from app.whatsapp.connection_routes import router as wa_connections_router
 from app.whatsapp.graph import GraphClient
 from app.whatsapp.metered import metered
 from app.whatsapp.repository import WhatsAppStateError
@@ -401,10 +402,10 @@ class HealthResponse(BaseModel):
     environment: str
 
 
-def _outbox_adapter(settings: Settings) -> ChannelAdapter:
+def _outbox_adapter(settings: Settings, secrets: Any = None) -> ChannelAdapter:
     """The outbox's channel adapter: only the local fake exists; any other name stops us."""
     try:
-        return build_adapter(settings.outbox_adapter, settings)
+        return build_adapter(settings.outbox_adapter, settings, getattr(secrets, "store", None))
     except ValueError as exc:
         raise ConfigurationError(str(exc)) from None
 
@@ -655,7 +656,8 @@ def build_runtime(settings: Settings) -> Runtime | None:
                 config.anon_key,
                 server_token=billing_webhook.token if billing_webhook is not None else None,
             ),
-            billing_provider
+            billing_provider,
+            require_seller_details=settings.billing_needs_seller_details,
         )
         if settings.pricing_v2
         else None
@@ -688,7 +690,7 @@ def build_runtime(settings: Settings) -> Runtime | None:
         today=PostgrestTodayRepository(config.rest_url, config.anon_key),
         instant_leads=build_instant_leads(settings, config.rest_url, config.anon_key),
         outbox=PostgrestOutboxRepository(config.rest_url, config.anon_key),
-        outbox_adapter=metered(_outbox_adapter(settings), usage),
+        outbox_adapter=metered(_outbox_adapter(settings, workspace_secrets), usage),
         usage=usage,
         outbox_whatsapp=settings.outbox_whatsapp,
         visits=PostgrestVisitsRepository(config.rest_url, config.anon_key),
@@ -701,7 +703,7 @@ def build_runtime(settings: Settings) -> Runtime | None:
         policies=policies,
         privacy=PostgrestPrivacyRepository(config.rest_url, config.anon_key),
         policy_gate=PolicyGate(policies, enforce=settings.policy_enforce),
-        whatsapp=build_whatsapp(settings, config, key_ring, server_token),
+        whatsapp=build_whatsapp(settings, config, key_ring, server_token, workspace_secrets),
         team=PostgrestTeamRepository(config.rest_url, config.anon_key),
         dpdp=build_dpdp(settings, config.rest_url, config.anon_key),
         speaking=SpeakingService(PostgrestSpeakingRepository(config.rest_url, config.anon_key)),
@@ -852,6 +854,12 @@ def build_runtime(settings: Settings) -> Runtime | None:
         ),
         numbers=build_numbers(
             settings,
+            config.rest_url,
+            config.anon_key,
+            business_kyc,
+            server_token=billing_webhook.token if billing_webhook is not None else None,
+        ),
+        number_listing=build_number_listing(
             config.rest_url,
             config.anon_key,
             business_kyc,
@@ -1497,18 +1505,20 @@ def _call_voice(settings: Settings) -> CallVoicePreview | None:
         return None
     sarvam = settings.sarvam_api_key.get_secret_value() if settings.sarvam_api_key else ""
     factory = real_engine_factory(cartesia_key=cartesia, sarvam_key=sarvam)
-    service = CallVoicePreview(voice_catalogue(), factory)
+    styles = settings.voice_styles and settings.voice_options   # (never half on)
+    service = CallVoicePreview(voice_catalogue(styles), factory)
     if settings.voice_options:   # options beside each voice and the sample-of-a-call preview
         from app.conversation.voice_options import VoiceOptionsPreview
 
         credits = settings.voice_credits_total
         service.options = VoiceOptionsPreview(
-            voice_catalogue(),
+            voice_catalogue(styles),
             factory,
             credits_total=credits,
             day_renders=settings.voice_preview_day_renders,
             exempt_tenants=spend_limits.exempt(settings.spend_limit_exempt_tenants),
         )
+        service.options.styles = settings.voice_styles   # voice-styles-ui.md
     return service
 
 
@@ -1560,7 +1570,7 @@ def _browser_voice(settings: Settings, config: AuthConfig) -> BrowserVoice | Non
     if limits.audio_turn in ("shadow", "on"):
         audio_turn.load(limits.audio_turn_model)   # loaded at start, so no caller waits for it
     return BrowserVoice(
-        config=voice_catalogue(),
+        config=voice_catalogue(settings.voice_styles and settings.voice_options),  # calls too
         factory=real_engine_factory(cartesia_key=cartesia, sarvam_key=sarvam),
         sarvam_key=sarvam,
         anthropic_key=anthropic or None,
@@ -1569,6 +1579,7 @@ def _browser_voice(settings: Settings, config: AuthConfig) -> BrowserVoice | Non
         stt_modes=parse_stt_modes(settings.browser_voice_stt_modes),
         stt_model=settings.stt_realtime_model,
         free_day_seconds=settings.browser_voice_free_day_seconds,
+        free_month_seconds=settings.browser_voice_free_month_seconds,
         limited_plans=spend_limits.plans(settings.spend_limit_plans),
         exempt_tenants=spend_limits.exempt(settings.spend_limit_exempt_tenants),
         limits=limits,
@@ -2065,6 +2076,7 @@ def create_app(settings: Settings | None = None, *, runtime: Runtime | None = No
     app.include_router(background_samples_router)
     app.include_router(whatsapp_public_router)
     app.include_router(whatsapp_router)
+    app.include_router(wa_connections_router)
     app.include_router(team_router)
     app.include_router(team_public_router)
     app.include_router(workspace_router)

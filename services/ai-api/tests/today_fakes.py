@@ -22,6 +22,7 @@ class FakeTodayRepository:
         self.nav: dict[uuid.UUID, Any] = {}
         self.switches: dict[uuid.UUID, list[dict[str, Any]]] = {}
         self.calls: list[tuple[str, str, uuid.UUID]] = []
+        self.dismissals: list[tuple[str, int]] = []   # heads_up_dismiss(kind, days)
         self.raise_on_next: RepositoryError | None = None
 
     def _go(self, name: str, token: str, tenant_id: uuid.UUID, store: dict[uuid.UUID, Any]) -> Any:
@@ -49,6 +50,10 @@ class FakeTodayRepository:
             if item["agent"] == agent:
                 item["enabled"] = enabled
         return None
+
+    def heads_up_dismiss(self, token: str, kind: str, days: int) -> Any:
+        self.dismissals.append((kind, days))
+        return {"kind": kind, "until": "2027-01-09T08:00:00+00:00"}
 
     def nav_counts(self, token: str, tenant_id: uuid.UUID) -> Any:
         return self._go("nav_counts", token, tenant_id, self.nav)

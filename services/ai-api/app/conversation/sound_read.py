@@ -12,7 +12,7 @@ from typing import Any
 
 from app.auth.deps import Runtime, TenantContext
 from app.conversation.sound import Sound, Stored, resolve_sound
-from app.conversation.voices import default_config
+from app.conversation.voices import catalogue_for
 
 log = logging.getLogger("app.conversation.sound")
 
@@ -52,4 +52,5 @@ def stored_of(runtime: Runtime, ctx: TenantContext) -> Stored:
 
 def sound_of(runtime: Runtime, ctx: TenantContext, language: str, *, voice_id: str | None = None, tone: str | None = None, speed: float | None = None) -> Sound:
     """The sound a preview speaks: the SAME `resolve_sound` as a call, on what this workspace saved (plus, optionally, one unsaved part that the screen wants to hear)."""
-    return resolve_sound(default_config(), stored_of(runtime, ctx), language, voice_id=voice_id, tone=tone, speed=speed)
+    options = getattr(getattr(runtime, "call_voice", None), "options", None)
+    return resolve_sound(catalogue_for(bool(getattr(options, "styles", False))), stored_of(runtime, ctx), language, voice_id=voice_id, tone=tone, speed=speed)

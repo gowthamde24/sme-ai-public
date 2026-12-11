@@ -1,7 +1,7 @@
 {
   "$schema": "../pack.schema.json",
   "id": "digital_products",
-  "version": 1,
+  "version": 2,
   "status": "preview",
   "default_for_existing_workspaces": false,
   "reviewed_by": null,
@@ -72,6 +72,24 @@
       "word.contacts": "Contacts",
       "pack.core_tab": "Campaigns",
       "pack.not_validated": "Not validated by a real owner yet"
+    },
+    "te": {
+      "nav.item.visits": "కాల్స్",
+      "nav.tab.visits": "కాల్స్",
+      "word.visit": "కాల్",
+      "word.visits": "కాల్స్"
+    },
+    "hi": {
+      "nav.item.visits": "कॉल",
+      "nav.tab.visits": "कॉल",
+      "word.visit": "कॉल",
+      "word.visits": "कॉल"
+    },
+    "kn": {
+      "nav.item.visits": "ಕಾಲ್‌ಗಳು",
+      "nav.tab.visits": "ಕಾಲ್‌ಗಳು",
+      "word.visit": "ಕಾಲ್",
+      "word.visits": "ಕಾಲ್‌ಗಳು"
     }
   },
   "language_review": {

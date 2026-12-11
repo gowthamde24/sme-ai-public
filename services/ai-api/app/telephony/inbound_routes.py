@@ -46,6 +46,7 @@ from app.employees import apply as employees_apply
 from app.errors import ApiError
 from app.logging_safety import one_line
 from app.opening import greeting
+from app.qualification import calls as qualification_calls
 from app.talk_training import follow_up as follow_up_mod
 from app.talk_training import introduce as introduce_mod
 from app.telephony import (
@@ -108,6 +109,7 @@ class InboundService:
     charge: Any = None   # app/billing/call_charge.CallCharger: the wallet's charge at the end of a call (BILLING_CHARGE_CALLS); None: no charge
     percent_guard: bool = False   # PERCENT_GUARD (9 Dec 2026): a percent figure the owner never wrote (notes, FAQ answers) is never spoken (app/percent_guard.py); off: as before
     employees_on: bool = False   # EMPLOYEES (26 Nov 2026): a call reads the AI employee that answers it (app/employees/apply.py); off: the single business assistant, as before
+    qualification_on: bool = False   # QUALIFICATION (docs/contracts/qualification.md): the job's own questions are asked on its calls and their answers and the rule's result are stored; off: nothing of it
     key_ring: Any = None   # app/suppression/keys.KeyRing: the keyed hash a do-not-call number without a saved contact is listed by
     usage: Any = None   # app/ops/usage.UsageRecorder: what each provider was used for at the end of a call (the usage ledger); None: nothing is recorded
 
@@ -295,6 +297,7 @@ def phone_parts(bv: BrowserVoice, business: str, language: str, llm_choice: str,
         models={"fast": model, "strong": model},
         voice_for=lambda lang: resolve_sound(bv.config, stored, lang).voice.id,
         voice_name=lambda lang: resolve_sound(bv.config, stored, lang).voice.name,
+        delivery_tag=base_tts.delivery_tag,
         fillers=bv.fillers,
     )
     return parts, model
@@ -409,8 +412,12 @@ async def _prepare_for(service: InboundService, bv: Any, tenant: uuid.UUID, *, b
     rendering: asyncio.Future[bytes | None] | None = None   # never rendered ahead (no credits spent outside a real call): the greeting this call speaks is kept for the next one
     voice_for = getattr(parts, "voice_for", None)
 
+    delivery_tag = getattr(parts, "delivery_tag", None)
+
     def voice_of(spoken_in: str) -> str:
-        return str(voice_for(spoken_in)) if callable(voice_for) else ""
+        """The voice AND how it is spoken: a kept opening is only the right one for both (a changed style, loudness or speed renders it again)."""
+        voice = str(voice_for(spoken_in)) if callable(voice_for) else ""
+        return voice + (str(delivery_tag(spoken_in)) if callable(delivery_tag) else "")
 
     def kept_greeting(spoken_in: str, said: str) -> bytes | None:   # the saved opening of the voice this call speaks, never of another
         return GREETINGS.get(spoken_in, said, voice=voice_of(spoken_in))
@@ -589,6 +596,25 @@ async def handle(service: InboundService | None, bv: Any, live: Any, token: str,
     await run_admitted(service, bv, live, wire, line, start, decision, preparing, provider="exotel")
 
 
+async def _qualification_for(service: InboundService, tenant: uuid.UUID, outbound: OutboundCall | None) -> Any:
+    """The questions of the job this call belongs to: an incoming call is the answer-calls job, a call a standing rule placed is speed to lead. A goal call, a Lead Desk task call and every other job's call have their own
+    questions or none. Any failure is no questions: a call is never held up by this."""
+    if not service.qualification_on:
+        return None
+    if outbound is None:
+        job = "answer_calls"
+    elif outbound.job == "speed_to_lead" and not outbound.goal and not outbound.questions:
+        job = "speed_to_lead"
+    else:
+        return None
+    try:
+        raw = await asyncio.to_thread(service.store.qualification, tenant, job)
+    except Exception as exc:  # noqa: BLE001 - a call without the questions is the call as before
+        log.warning("phone qualification_unreadable %s", exc.__class__.__name__)
+        return None
+    return qualification_calls.from_store(raw)
+
+
 async def run_admitted(service: InboundService, bv: Any, live: Any, wire: Any, line: Any, start: Any, decision: Any, preparing: "asyncio.Future[Prepared | None]", *, provider: str, outbound: OutboundCall | None = None) -> None:
     """Everything after a call is ADMITTED, for any provider: the voice allowance, the preparation (workspace, training, voice, greeting), the call's row, the call session, and the one line of numbers at the end.
     `provider` is the word the call's row carries (exotel | plivo | vobiz)."""
@@ -611,7 +637,7 @@ async def run_admitted(service: InboundService, bv: Any, live: Any, wire: Any, l
         prepared = again if again is not None and again.tenant_id == tenant else await _prepare_for(service, bv, tenant, outbound=outbound)
     parts, model, slots = prepared.parts, prepared.model, prepared.slots
     with suppress(Exception):   # never a failed call because of the bed (no file, no bed)
-        line.ambience = ambience.load_bed(prepared.background, int(getattr(line, "rate", ambience.BED_RATE)), volume_db=prepared.background_volume)
+        line.ambience = await asyncio.to_thread(ambience.load_bed, prepared.background, int(getattr(line, "rate", ambience.BED_RATE)), volume_db=prepared.background_volume)   # (a thread: the first load of a bed reads and resamples 20 s of audio, and other calls' audio runs on this loop)
         getattr(line, "start_bed", lambda: None)()   # the same bed goes on in the pauses
     if prepared.listening_tts is not None and getattr(service, "backchannels", True):   # the assistant's small listening sounds (21 Nov 2026 audit): rendered once per call in the call's own voice, a few characters
         line.backchannel.enabled = True
@@ -643,9 +669,14 @@ async def run_admitted(service: InboundService, bv: Any, live: Any, wire: Any, l
     if keeper is not None and not keeper.known:   # an incoming call with no number to call back: the assistant promises no call-back
         shown = parts.system_for
         parts.system_for = lambda lang, _shown=shown: _shown(lang) + "\n\n" + call_back_number.NO_NUMBER_RULE
+    qualify = await _qualification_for(service, tenant, outbound)   # the job's own questions (None when off or none are set): asked in this call and answered in its record
+    if qualify is not None:
+        shown_q = parts.system_for
+        asked = qualification_calls.prompt_rule(qualify)
+        parts.system_for = lambda lang, _shown=shown_q, _asked=asked: _shown(lang) + "\n\n" + _asked
     plan = CallPlan(call_id=call_id, tenant_id=tenant, direction="outbound" if outbound else "inbound", language=language, business=service.business, max_call_s=max_call_s,
                     cost_paise_per_minute=(service.cost_paise_per_minute_inbound if outbound is None and service.cost_paise_per_minute_inbound is not None else service.cost_paise_per_minute), cost_pulse_s=service.cost_pulse_s, visit_slots=tuple(str(sl.get("starts_at")) for sl in slots if sl.get("starts_at")),
-                    carrier=provider, caller_ending=ending, caller_hidden=hidden, goal=(outbound.goal if outbound is not None and outbound.goal else None), goal_tone=outbound.tone if outbound is not None and outbound.goal else None, task_questions=outbound.questions if outbound else (), assistant_name=assistant_of(info), line_id=str(info.get("line_id")) if info and info.get("line_id") else None)
+                    carrier=provider, caller_ending=ending, caller_hidden=hidden, goal=(outbound.goal if outbound is not None and outbound.goal else None), goal_tone=outbound.tone if outbound is not None and outbound.goal else None, task_questions=outbound.questions if outbound else (), qualify=qualify, assistant_name=assistant_of(info), line_id=str(info.get("line_id")) if info and info.get("line_id") else None)
     if live is not None:
         live.add(tenant, call_id, line)
         registry, temp_id = live, call_id

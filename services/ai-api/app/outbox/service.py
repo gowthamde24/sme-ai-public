@@ -101,12 +101,16 @@ def _send_context(raw: Any) -> SendContext | None:
         return None
     try:
         template = raw.get("template")
+        token_ref = str(raw["token_ref"])
+        # who carries the message: the database may name it (`provider`); a token reference `conn:<connection id>` is a provider connection (360dialog is the only provider with one today), anything else is Meta's own
+        provider = str(raw.get("provider") or ("360dialog" if token_ref.startswith("conn:") else "meta"))
         return SendContext(
             phone_number_id=str(raw["phone_number_id"]),
-            token_ref=str(raw["token_ref"]),
+            token_ref=token_ref,
             window_open=raw.get("window_open") is True,
             template=TemplateRef(str(template["name"]), str(template["language"]), str(template["body"]), str(template["category"]) if template.get("category") else None, tuple(str(v) for v in template.get("variables") or ()), template.get("opt_out") is True) if isinstance(template, dict) else None,
             coexistence=raw.get("coexistence") is True,
+            provider=provider,
         )
     except (KeyError, TypeError):
         return None

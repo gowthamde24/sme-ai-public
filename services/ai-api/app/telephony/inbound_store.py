@@ -175,6 +175,11 @@ class InboundStore:
         out = self._call("commerce_order_facts", {"p_tenant_id": str(tenant_id), "p_phone": phone})
         return [r for r in out if isinstance(r, dict)] if isinstance(out, list) else []
 
+    def qualification(self, tenant_id: uuid.UUID, job: str) -> dict[str, Any] | None:
+        """The job's own questions and rule for this call (migration 20261231997920; the scheduler account reads them); None when the job asks nothing."""
+        out = self._call("phone_qualification_for_call", {"p_tenant_id": str(tenant_id), "p_job": job})
+        return out if isinstance(out, dict) and out else None
+
     def talk_training(self, tenant_id: uuid.UUID) -> dict[str, Any] | None:
         """The Owner's "How I talk to customers" for this call (the scheduler account reads it); None when nothing is saved."""
         out = self._call("talk_training_for_call", {"p_tenant_id": str(tenant_id)})
@@ -204,6 +209,10 @@ class CallRow:
 
     def record_follow_up(self, call_id: uuid.UUID, why: str) -> bool:
         return self._store.record_follow_up(self._tenant, call_id, why)
+
+    def set_qualification(self, call_id: uuid.UUID, answers: dict[str, Any], qualification: str | None, labelled: list[dict[str, Any]] | None = None) -> None:
+        """The checked answers to the job's questions, the rule's result and the snapshot of the question words as they were on this call, written while the call is still on (migration 20261231997921)."""
+        self._store._call("phone_call_qualify", {"p_tenant_id": str(self._tenant), "p_call_id": str(call_id), "p_answers": answers or None, "p_qualification": qualification, "p_labelled": labelled or None})
 
     def finish(self, call_id: uuid.UUID, outcome: CallOutcome, duration_s: float) -> None:
         self._store._call("phone_call_finish", {

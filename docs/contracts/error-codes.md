@@ -12,7 +12,7 @@ Every refusal has one body: `{"error": {"code", "message", "retry_after", "reque
 - Extras are optional and differ by code. The common ones: `reason` (a closed word), `until` (a time), `fields` (the NAMES of the refused fields). Some codes carry others (the Extras column lists the keys per code). They do not repeat what the person submitted. **A client must treat every extra field as optional and ignore one it does not know.**
 - A code the web does not know yet: show `message` (the server's English sentence) or the generic "Something went wrong", plus `request_id`.
 
-## Codes (598)
+## Codes (608)
 
 | Code | Status | Area | Wait | Extras | Sentence the server sends today |
 |---|---|---|---|---|---|
@@ -369,6 +369,8 @@ Every refusal has one body: `{"error": {"code", "message", "retry_after", "reque
 | `number_provider_unavailable` | 502 | phone_numbers |  |  | The phone provider did not answer. Try again in a minute. |
 | `numbers_unavailable` | 503 | numbers, phone_numbers |  | fields, reason | This is not available right now. |
 | `open_payment_link` | 409 | connectors |  |  | This order already has an open payment link. |
+| `option_not_supported` | 422 | conversation |  | fields | This option does not exist. |
+| `option_out_of_range` | 422 | conversation |  | fields, max, min | The background volume must be between -36 and -14. |
 | `options_not_heard` | 409 | conversation |  |  | Press Hear it, then use this voice. |
 | `order_changed` | 409 | main |  |  | The order changed while you were working on it. Reload it and try again. |
 | `order_closed` | 409 | main |  |  | This order is closed. |
@@ -444,11 +446,17 @@ Every refusal has one body: `{"error": {"code", "message", "retry_after", "reque
 | `proof_incomplete` | 422 | main |  |  | A proof of delivery needs a photo and the name of the person who received the goods. |
 | `prospect_no_ai_call` | 409 | lead_finder |  |  | Prospects are not called by the assistant. You can call them yourself from your phone or plan a visit. |
 | `prospect_state` | 409 | lead_finder, main |  |  | That is not possible in the state it is in now. |
+| `provider_credentials_rejected` | 422 | whatsapp |  |  | That key or setting does not look right. |
+| `provider_not_available` | 409 | whatsapp |  |  | This connection is not available yet. |
+| `provider_not_connected` | 409 | whatsapp |  |  | Connect it first. |
+| `provider_rate_limited` | 429 | whatsapp | yes |  | The provider asked us to wait. Try again in a minute. |
+| `provider_unavailable` | 503 | whatsapp |  |  | We could not reach the provider. Try again in a minute. |
 | `provider_unreachable` | 502 | lead_sources |  |  | The test lead did not arrive. Try again in a minute. |
 | `pull_fast_not_allowed` | 409 | crm_push |  |  | Reading every minute is not switched on for your workspace. Choose 5, 15 or 60 minutes, or ask us. |
 | `pull_off` | 409 | crm_push |  |  | Bringing in new leads is switched off for this tool. Switch it on first. |
 | `pull_read_now_wait` | 429 | crm_push | yes |  | A read was just asked for. Try again in a minute. |
 | `purchase_id_used` | 409 | main |  |  | That purchase number was already used for a different pack. |
+| `qualification_invalid` | 422 | jobs |  | fields | These questions or this rule are not allowed. Check each question and each condition. |
 | `quantity_exceeds_order` | 409 | main |  |  | That is more than the order holds, counting the other trips. |
 | `quote_computation_failed` | 502 | quotes |  |  | The quote engine answered something unexpected. |
 | `quote_computation_unavailable` | 503 | quotes |  |  | Quotes are not available right now. |
@@ -508,6 +516,7 @@ Every refusal has one body: `{"error": {"code", "message", "retry_after", "reque
 | `secret_request_expired` | 410 | assistant_work |  |  | This card is older than 15 minutes. Ask me again for a new one. |
 | `secret_request_used` | 409 | assistant_work |  |  | This card was already used. Ask me again for a new one. |
 | `secrets_unavailable` | 503 | assistant_work |  |  | Keys can't be saved here yet. |
+| `seller_details_missing` | 409 | credits, pricing |  |  | Payments are not open yet. Nothing was charged. |
 | `sending_switched_off` | 409 | lead_sources |  |  | Sending is switched off right now. |
 | `sensitive_field_refused` | 422 | developer_api, support_requests |  | fields | Please leave out ID numbers, card numbers and health details. Say what you need in plain words. |
 | `session_ended` | 401 | admin |  |  | Your session ended after 30 minutes without activity. Sign in again. |
@@ -594,6 +603,7 @@ Every refusal has one body: `{"error": {"code", "message", "retry_after", "reque
 | `voice_timeout` | 504 | voice |  |  | The speech service took too long. Try again. |
 | `voice_too_long` | 422 | voice_notes |  |  | The sample is too long. |
 | `voice_unavailable` | 503 | assistant_context, employees, jobs, voice, voice_notes |  |  | Voice is not available right now. |
+| `wa_connection_exists` | 409 | whatsapp |  |  | This workspace already has a WhatsApp account connected another way. Disconnect it first. |
 | `waiting_for_whatsapp` | 403 | main |  |  | Connect your WhatsApp to start. Until then you can set everything up, but messages, AI calls and campaigns stay off. |
 | `wallet_empty` | 402 | developer_api |  |  | The wallet cannot cover this call. Add money in the app and try again. |
 | `webhook_off` | 409 | webhooks_out |  |  | This webhook is switched off. Switch it on, then send the delivery again. |

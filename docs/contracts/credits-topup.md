@@ -62,6 +62,12 @@ One invoice per paid top-up, written in the same transaction as the credit. `GET
 * Staging uses Razorpay **test keys** and the test webhook (`BILLING_PROVIDER=razorpay`, `BILLING_RAZORPAY_KEY_ID`, `BILLING_RAZORPAY_KEY_SECRET`, `BILLING_RAZORPAY_WEBHOOK_SECRET`; the billing webhook account `BILLING_WEBHOOK_EMAIL` / `BILLING_WEBHOOK_PASSWORD` must exist). With `BILLING_PROVIDER=fake` the checkout is faked: `key_id` is `null`, the payment id is `pay_fake_...` and the signature is `sig_fake_ok`.
 * Razorpay's test cards and UPI `success@razorpay` / `failure@razorpay` work in test mode. No real money moves.
 
+## Payments go-live checklist (before the first real payment)
+1. The invoice seller's details are filled in `pricing.settings` (legal name, GSTIN, address, SAC, PAN, e-mail; the planner reads them back). An invoice is frozen when it is issued, so an empty one never heals.
+2. **`BILLING_NEEDS_SELLER_DETAILS=true`** on the API (migration 997950). While the legal name, address, SAC or GSTIN is empty (the GSTIN is not asked for when the owner has chosen bills of supply, `pricing.settings.no_gstin_document = 'bill_of_supply'`) a payment order answers 409 `seller_details_missing` ("Payments are not open yet. Nothing was charged."), before the provider is asked for an order. Off by default; this line is why it is on at go-live.
+3. **`PRICING_V2=true`** on the API: without it every pricing and invoice route answers 404.
+4. The live guard of the provider in use, set only together with its live key, live webhook secret and the billing webhook account: `RAZORPAY_LIVE_OK=true` (Razorpay) or `CASHFREE_LIVE_OK=true` (Cashfree; a `cfsk_ma_prod_...` key stops the API at start without it).
+
 ## What changed under the hood (for the record)
 
 Migrations `20261231992200_razorpay_topup.sql` and `20261231992210_topup_refund_low_balance.sql`; pgTAP `275_razorpay_topup`; tests `test_credits_topup.py` (fake Razorpay, a stateful fake database, concurrency) and `tests/integration/test_razorpay_topup_concurrency.py` (real Postgres, concurrent connections). The existing `POST /orders` and `/orders/{id}/confirm` keep working (same settle function); `/credits/topups` is the checkout-ready path for the web.

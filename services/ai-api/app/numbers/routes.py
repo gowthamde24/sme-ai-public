@@ -85,7 +85,9 @@ def _blocked(exc: PickerBlocked) -> ApiError:
 
 @router.get("", response_model=NumbersOut)
 def my_numbers(ctx: AnyMember, runtime: RuntimeDep) -> NumbersOut:
-    return NumbersOut(numbers=[NumberOut(**n) for n in _service(runtime).numbers(ctx.principal.token, ctx.tenant.id)])
+    # reading the workspace's own numbers needs no VoiceLink login and no picker: it has its own reader (buying, /available and /claim, still needs the service)
+    reader = getattr(runtime, "number_listing", None) or _service(runtime)
+    return NumbersOut(numbers=[NumberOut(**n) for n in reader.numbers(ctx.principal.token, ctx.tenant.id)])
 
 
 @router.get("/available", response_model=AvailableOut)

@@ -10,7 +10,7 @@ from typing import Annotated, Literal
 from pydantic import BaseModel, ConfigDict, Field, StrictBool, StrictInt
 
 Tone = Literal["friendly", "respectful", "quick", "professional", "calm_caring", "cheerful", "confident"]
-Background = Literal["off", "quiet_office", "busy_office", "call_centre", "shop", "market", "showroom", "clinic_reception", "home", "street"]
+Background = Literal["off", "quiet_office", "busy_office", "call_centre", "shop", "market", "showroom", "clinic_reception", "home", "street", "supermarket", "dining", "school", "salon"]
 Language = Literal["en", "te", "hi", "kn", "ta", "ml", "mr"]
 Style = Literal["everyday_mixed", "everyday_pure"]
 Region = Literal["neutral", "coastal", "telangana", "rayalaseema", "chennai", "kongu", "bengaluru", "north_karnataka"]
