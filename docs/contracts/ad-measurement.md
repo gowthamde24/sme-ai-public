@@ -15,7 +15,7 @@ Server half only. **Off by default.** Code: `services/ai-api/app/dpdp/ad_lead.py
 "ad_measurement": {
   "consent": true,
   "event_id": "7c0e2f6a-....",
-  "page_url": "https://stack19.com/early-access",
+  "page_url": "https://stack19.com/early-access",   // must be on META_CAPI_SITE_HOSTS (stack19.com, www.stack19.com)
   "user_agent": "<the VISITOR's browser, not the web server's>",
   "fbc": "fb.1.<ms>.<fbclid>",
   "fbp": "fb.1.<ms>.<number>"
@@ -37,25 +37,26 @@ Server half only. **Off by default.** Code: `services/ai-api/app/dpdp/ad_lead.py
 5. Give the pixel no form data: no manual or automatic advanced matching, and `fbq('set', 'autoConfig', false, PIXEL_ID)` so that it does not read the page's buttons and fields.
 6. The public pages' content security policy must allow `connect.facebook.net` (script) and `www.facebook.com` (beacon). The app pages must not.
 
-## Release order
+## Release
+1. **Database first:** migration `20261231997980` (the tick's two columns and `waitlist_join`'s new argument). With the switch off an API without it is served as before; **with the switch on, the API must never run on a database without it** (a consenting visitor's sign-up would fail).
+2. **Notice:** the web's `LEGAL_VERSION` `2026-12-11` and the API's `PRIVACY_VERSION` and `TERMS_VERSION` move in the same release (`docs/releases/privacy-version-2026-12-11.md`). Under an older notice version the API asks, stores and sends nothing, whatever the switch says.
+3. **Switch** (later, when the token exists): `META_CAPI_LEAD=true`, `META_CAPI_DATASET_ID=1857738698678366`, `META_CAPI_ACCESS_TOKEN` from Secret Manager, and for the first test `META_CAPI_TEST_EVENT_CODE`.
 
-Neither side has to go first. The web sends the field only when the running API says so; an older web never sends it. The privacy notice must be updated **before** the switch is turned on.
+Between web and API releases nothing breaks for the form: the web sends `ad_measurement` only when the running API says so.
 
-## Draft words (not live, need the owner's approval)
+## Stored proof
+`privacy.waitlist_entries.ad_measurement_at` and `ad_notice_version`: when the person ticked and the notice they saw. Written only for a new entry whose visitor ticked while the measurement was on. Removed with the entry (12 months, or the operator removes it).
 
-**Privacy notice paragraph.**
+## Words (approved by the owner, 11 Dec 2026)
 
-> **Measuring our adverts.** If you join our early-access list and tick the box for advert measurement, we tell Meta (Facebook and Instagram) that a sign-up happened, so that we can see which adverts work. We send your e-mail address and phone number only in a scrambled (hashed) form, which Meta can match to its own accounts, together with the address of the page, your browser's description and Meta's own identifiers for the advert you came from. We do not send your name, town or kind of business. With the box ticked, your browser also runs Meta's measurement script, which stores a cookie. Meta handles this under its own data policy. You do not need to tick the box to join. You can withdraw by writing to our privacy address; we cannot take back what was already sent.
-
-**Tick box.**
+**Tick box** (the web's, with the browser half):
 
 > Tell Meta that I signed up, to measure Stack19's adverts. My e-mail and phone are sent only in scrambled form. (Optional)
 
-Telugu, Hindi and the other languages are written with the browser half.
+**Privacy notice paragraph:** in `apps/web/lib/legal/privacy-text.ts` (and te, hi, kn).
 
 ## Not covered
 
-- The tick is **not stored** in our database. If a stored proof of consent is wanted, it is one new column and a small change to `waitlist_join`.
 - `utm_*` values are not stored or sent.
-- The processors list (`app/dpdp/data/subprocessors.json`) describes Meta for WhatsApp, lead ads and sign-in only; it needs this purpose added in the same release as the notice.
+- The cookie list (`apps/web/lib/legal/cookies.ts`) and panel still say there are no advertising cookies: the browser half must add Meta's cookie there when it adds the pixel.
 - Not run against Meta. The first test uses the test event code.

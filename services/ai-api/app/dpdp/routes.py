@@ -23,7 +23,7 @@ from fastapi import APIRouter, BackgroundTasks, Depends, Request
 from fastapi.responses import JSONResponse
 
 from app.auth.deps import PrincipalDep, Runtime, get_principal, get_runtime
-from app.dpdp.ad_lead import parse_ad
+from app.dpdp.ad_lead import NOTICE_VERSION_WITH_ADS, parse_ad
 from app.dpdp.models import (
     ContactIn,
     MarketingConsentIn,
@@ -95,7 +95,7 @@ def notice(runtime: RuntimeDep) -> JSONResponse:
         ],
     }
     # only when the event can be sent (docs/contracts/ad-measurement.md): the web shows its tick and sends `ad_measurement` only then, so either side can be released first
-    if dpdp.ad_lead is not None:
+    if dpdp.ad_lead is not None and privacy >= NOTICE_VERSION_WITH_ADS:
         body["ad_measurement"] = "meta"
     return JSONResponse(body, headers={"Cache-Control": "public, max-age=300"})
 
@@ -159,6 +159,7 @@ def waitlist(body: WaitlistIn, request: Request, runtime: RuntimeDep, after: Bac
     if body.notice_version != privacy:
         raise ApiError(409, "policy_version_outdated", "The privacy notice has changed. Please read it again and send the form again.")
     dpdp.guard(address=request_address(request), contact=body.email or body.phone or "", token=body.captcha_token)
+    ad = parse_ad(body.ad_measurement, dpdp.ad_lead.site_hosts) if dpdp.ad_lead is not None and privacy >= NOTICE_VERSION_WITH_ADS else None
     answer = dpdp.repository.waitlist_join(
         {
             "p_name": body.name,
@@ -169,12 +170,13 @@ def waitlist(body: WaitlistIn, request: Request, runtime: RuntimeDep, after: Bac
             "p_language": body.language,
             "p_marketing_opt_in": body.marketing_opt_in,
             "p_notice_version": body.notice_version,
+            # the tick is kept with the entry as proof (migration 997980); sent only when it counts, so a database without it is served as before
+            **({"p_ad_measurement": True} if ad is not None else {}),
         }
     )
     logger.info("waitlist status=%s marketing=%s", one_line(answer.get("status")), one_line(body.marketing_opt_in))
     # after the entry is saved and the answer is sent; a repeat is not a new lead
-    ad = parse_ad(body.ad_measurement) if dpdp.ad_lead is not None and answer.get("status") == "joined" else None
-    if dpdp.ad_lead is not None and ad is not None:
+    if dpdp.ad_lead is not None and ad is not None and answer.get("status") == "joined":
         after.add_task(dpdp.ad_lead.send, ad, body.email, body.phone)
     return JSONResponse(answer, status_code=201 if answer.get("status") == "joined" else 200, headers={"Cache-Control": "no-store"})
 

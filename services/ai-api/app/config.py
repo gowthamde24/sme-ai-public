@@ -217,6 +217,7 @@ class Settings(BaseSettings):
     meta_capi_dataset_id: str | None = None
     meta_capi_access_token: SecretStr | None = None
     meta_capi_test_event_code: str | None = None
+    meta_capi_site_hosts: str = "stack19.com,www.stack19.com"   # the public site's names
     # Job AW (ADR 0068): the scheduler worker (`make dev-worker-local`). It signs in as ITS OWN
     # account, which the operator registered in the database (no workspace, no key of any kind).
     # The address and the password come from the environment only, are never logged, and are

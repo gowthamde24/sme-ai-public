@@ -28,6 +28,7 @@ def build_dpdp(settings: Settings, rest_url: str, anon_key: str) -> DpdpRuntime:
             access_token=settings.meta_capi_access_token.get_secret_value() if settings.meta_capi_access_token else None,
             graph_version=GRAPH_VERSION,
             test_event_code=settings.meta_capi_test_event_code,
+            site_hosts=settings.meta_capi_site_hosts,
         ),
     )
 
