@@ -1,0 +1,770 @@
+{
+ "note": "The home page's business picker: each tile's exchange is lines of the approved sample call of that kind (stack19-samples/landing-house-style/manifest.json), copied by script, per language. `type` is what the early-access form is pre-filled with: only a value the endpoint already accepts.",
+ "tiles": [
+  {
+   "key": "shop",
+   "kind": "saree",
+   "type": "other",
+   "icon": "store",
+   "things": [
+    "price",
+    "visit",
+    "today"
+   ],
+   "lines": {
+    "te": [
+     {
+      "who": "c",
+      "text": "హలో అండీ. మంచి పట్టు చీరలు ఏమైనా వచ్చాయా?"
+     },
+     {
+      "who": "a",
+      "text": "వచ్చాయండీ. కొత్త కంచి వచ్చాయి."
+     },
+     {
+      "who": "c",
+      "text": "రేటు ఎంత నుంచి?"
+     },
+     {
+      "who": "a",
+      "text": "ఆరున్నర వేల నుంచి ఉన్నాయి."
+     }
+    ],
+    "hi": [
+     {
+      "who": "c",
+      "text": "हैलो जी। अच्छी पट्टू की साड़ियाँ कुछ आई हैं क्या?"
+     },
+     {
+      "who": "a",
+      "text": "आई हैं जी। नई कांजीवरम आई हैं।"
+     },
+     {
+      "who": "c",
+      "text": "रेट क्या है? कहाँ से शुरू?"
+     },
+     {
+      "who": "a",
+      "text": "साढ़े छह हज़ार से शुरू होती हैं।"
+     }
+    ],
+    "en": [
+     {
+      "who": "c",
+      "text": "Hello. I bought a saree last week. I want to exchange it."
+     },
+     {
+      "who": "a",
+      "text": "Okay. Bill is there?"
+     },
+     {
+      "who": "c",
+      "text": "Yes, bill is there. The colour is different from what I saw in the shop."
+     },
+     {
+      "who": "a",
+      "text": "Different how? Darker?"
+     }
+    ],
+    "kn": [
+     {
+      "who": "c",
+      "text": "ಹಾಗಾದ್ರೆ ನಾಳೆ ತನಕ ಇರುತ್ತಾ? ಇವತ್ತು ಬರೋಕೆ ಆಗಲ್ಲ."
+     },
+     {
+      "who": "a",
+      "text": "ಇವತ್ತು ಬೇಡ ಬಿಡಿ, ನಾಳೆ ಸಂಜೆ ತನಕ ಎತ್ತಿಟ್ಟಿರ್ತೀನಿ, ಬಂದ್ರೆ ತೋರಿಸ್ತೀನಿ."
+     },
+     {
+      "who": "c",
+      "text": "ಆಯ್ತು. ರೇಟ್ ಅವತ್ತು ಒಂಬತ್ತು ಸಾವಿರ ಅಂದಿದ್ರಿ ಅಲ್ವಾ?"
+     },
+     {
+      "who": "a",
+      "text": "ಹೌದು, ಒಂಬತ್ತೂವರೆ, ಬ್ಲೌಸ್ ಪೀಸ್ ಕೂಡ ಅದರಲ್ಲೇ ಬರುತ್ತೆ."
+     }
+    ]
+   }
+  },
+  {
+   "key": "clinic",
+   "kind": "clinic",
+   "type": "other",
+   "icon": "stethoscope",
+   "things": [
+    "appt",
+    "price",
+    "today"
+   ],
+   "lines": {
+    "te": [
+     {
+      "who": "c",
+      "text": "హలో అండీ. Appointment కావాలి… నాన్నకి. షుగర్ check."
+     },
+     {
+      "who": "a",
+      "text": "సరే అండీ. ఏ రోజు?"
+     },
+     {
+      "who": "c",
+      "text": "రేపు?"
+     },
+     {
+      "who": "a",
+      "text": "ఉందండీ. పదకొండుకి, లేకపోతే ఐదుకి."
+     }
+    ],
+    "hi": [
+     {
+      "who": "c",
+      "text": "हैलो जी। Appointment चाहिए… पापा के लिए। शुगर check।"
+     },
+     {
+      "who": "a",
+      "text": "ठीक है जी। कौन सा दिन?"
+     },
+     {
+      "who": "c",
+      "text": "कल?"
+     },
+     {
+      "who": "a",
+      "text": "कल है जी। ग्यारह बजे या पाँच बजे।"
+     }
+    ],
+    "en": [
+     {
+      "who": "c",
+      "text": "What time does it start?"
+     },
+     {
+      "who": "a",
+      "text": "Seven to eleven in the morning."
+     },
+     {
+      "who": "c",
+      "text": "Report, when do I get it?"
+     },
+     {
+      "who": "a",
+      "text": "Same day, by five in the evening."
+     }
+    ],
+    "kn": [
+     {
+      "who": "c",
+      "text": "ಎಷ್ಟೊತ್ತಿಗೆ ಬಂದ್ರೆ ಕಮ್ಮಿ ಕಾಯಬೇಕಾಗುತ್ತೆ?"
+     },
+     {
+      "who": "a",
+      "text": "ಐದಕ್ಕೇ ಬಂದ್ರೆ ಒಳ್ಳೇದು, ಆರರ ಮೇಲೆ ಸ್ವಲ್ಪ ಜನ ಜಾಸ್ತಿ ಇರ್ತಾರೆ."
+     },
+     {
+      "who": "c",
+      "text": "ಸರಿ. ಫೀ ಎಷ್ಟು?"
+     },
+     {
+      "who": "a",
+      "text": "ಫೀ ಮುನ್ನೂರು ರೂಪಾಯಿ, ಹಳೇ ರಿಪೋರ್ಟ್ಸ್ ಇದ್ರೆ ಜೊತೆಗೆ ತಗೊಂಡು ಬನ್ನಿ."
+     }
+    ]
+   }
+  },
+  {
+   "key": "coaching",
+   "kind": "coaching",
+   "type": "education",
+   "icon": "cap",
+   "things": [
+    "batch",
+    "demo",
+    "back"
+   ],
+   "lines": {
+    "te": [
+     {
+      "who": "c",
+      "text": "అమ్మాయికి అండీ. Algebra లో కొంచెం weak."
+     },
+     {
+      "who": "a",
+      "text": "పొద్దున్న ఏడుకి, సాయంత్రం ఆరుకి batch ఉంది."
+     },
+     {
+      "who": "c",
+      "text": "Fee ఎంత అవుతుంది అండీ?"
+     },
+     {
+      "who": "a",
+      "text": "నెలకి మూడు వేలు."
+     }
+    ],
+    "hi": [
+     {
+      "who": "c",
+      "text": "बेटी के लिए जी। Algebra में थोड़ी कमज़ोर है।"
+     },
+     {
+      "who": "a",
+      "text": "सुबह सात बजे और शाम छह बजे की batch है।"
+     },
+     {
+      "who": "c",
+      "text": "Fee कितनी होगी जी?"
+     },
+     {
+      "who": "a",
+      "text": "महीने के तीन हज़ार।"
+     }
+    ],
+    "en": [
+     {
+      "who": "c",
+      "text": "Hello. Spoken English class is there? For me only, adult."
+     },
+     {
+      "who": "a",
+      "text": "Yes, evening batch is there."
+     },
+     {
+      "who": "c",
+      "text": "What time?"
+     },
+     {
+      "who": "a",
+      "text": "Seven to eight. Monday to Friday."
+     }
+    ],
+    "kn": [
+     {
+      "who": "c",
+      "text": "ತಿಂಗಳಿಗೆ ಎಷ್ಟಾಗುತ್ತೆ? ಒಂದೇ ಸಲ ಕಟ್ಟೋಕೆ ಕಷ್ಟ."
+     },
+     {
+      "who": "a",
+      "text": "ತಿಂಗಳಿಗೆ ಎರಡು ಸಾವಿರ. ತಿಂಗಳು ತಿಂಗಳು ಕಟ್ಟಬಹುದು."
+     },
+     {
+      "who": "c",
+      "text": "ಹೂಂ. ಒಂದು ಕ್ಲಾಸ್ ಕೂತು ನೋಡ್ಬೋದಾ?"
+     },
+     {
+      "who": "a",
+      "text": "ಮೊದಲ ಕ್ಲಾಸ್ ಫ್ರೀ. ನಾಳೆ ಸಂಜೆ ಐದಕ್ಕೆ ಬನ್ನಿ."
+     }
+    ]
+   }
+  },
+  {
+   "key": "realestate",
+   "kind": "realestate",
+   "type": "other",
+   "icon": "house",
+   "things": [
+    "site",
+    "back",
+    "who"
+   ],
+   "lines": {
+    "te": [
+     {
+      "who": "a",
+      "text": "ఎక్కడ చూస్తున్నారు?"
+     },
+     {
+      "who": "c",
+      "text": "శంషాబాద్ side. ఇంకా ఏమీ అనుకోలేదు."
+     },
+     {
+      "who": "a",
+      "text": "శంషాబాద్ లో రెండు layouts ఉన్నాయి. గజం ఐదు వేల నుంచి."
+     },
+     {
+      "who": "c",
+      "text": "ఐదు వేలా? ఎన్ని గజాలు ఉంటాయి?"
+     }
+    ],
+    "hi": [
+     {
+      "who": "a",
+      "text": "कहाँ देख रहे हैं?"
+     },
+     {
+      "who": "c",
+      "text": "शमशाबाद की तरफ़। अभी कुछ तय नहीं किया।"
+     },
+     {
+      "who": "a",
+      "text": "शमशाबाद में दो layouts हैं। पाँच हज़ार प्रति गज से शुरू।"
+     },
+     {
+      "who": "c",
+      "text": "पाँच हज़ार? कितने गज का?"
+     }
+    ],
+    "en": [
+     {
+      "who": "a",
+      "text": "Which area you want?"
+     },
+     {
+      "who": "c",
+      "text": "Gachibowli. Near IT park only."
+     },
+     {
+      "who": "a",
+      "text": "Gachibowli we have one. Twenty-eight thousand rent."
+     },
+     {
+      "who": "c",
+      "text": "Twenty-eight? My budget is twenty-five, only."
+     }
+    ],
+    "kn": [
+     {
+      "who": "c",
+      "text": "ಹಾಂ, ಮಾಡಿದ್ದೆ. ದೇವನಹಳ್ಳಿ ಕಡೆ ಹುಡುಕ್ತಿದ್ದೀವಿ. ಐವತ್ತು ಲಕ್ಷದ ಒಳಗೆ ಇರಬೇಕು."
+     },
+     {
+      "who": "a",
+      "text": "ದೇವನಹಳ್ಳಿಯಲ್ಲಿ ಇಪ್ಪತ್ತು ಬೈ ಮೂವತ್ತು ಸೈಟ್ ಇದೆ. ನಲವತ್ತೆರಡು ಲಕ್ಷ, ಎ ಖಾತಾ ಇದೆ."
+     },
+     {
+      "who": "c",
+      "text": "ಅದು ಸರಿ ಅನ್ಸುತ್ತೆ. ಒಂದ್ಸಲ ಹೋಗಿ ನೋಡ್ಬೇಕು."
+     },
+     {
+      "who": "a",
+      "text": "ಭಾನುವಾರ ಬೆಳಗ್ಗೆ ಹತ್ತಕ್ಕೆ ಬರ್ಬೋದಾ?"
+     }
+    ]
+   }
+  },
+  {
+   "key": "restaurant",
+   "kind": "restaurant",
+   "type": "other",
+   "icon": "food",
+   "things": [
+    "table",
+    "hours",
+    "today"
+   ],
+   "lines": {
+    "te": [
+     {
+      "who": "c",
+      "text": "ఎనిమిదికి."
+     },
+     {
+      "who": "a",
+      "text": "శనివారం ఎనిమిదికి full అండీ. ఏడున్నరకి, లేకపోతే తొమ్మిదికి ఉంది."
+     },
+     {
+      "who": "c",
+      "text": "తొమ్మిది పిల్లలకి లేట్. ఏడున్నర ఓకే."
+     },
+     {
+      "who": "a",
+      "text": "సరే, శనివారం ఏడున్నరకి ఏడుగురికి note చేసుకున్నా. పేరు చెప్తారా?"
+     }
+    ],
+    "hi": [
+     {
+      "who": "c",
+      "text": "आठ बजे।"
+     },
+     {
+      "who": "a",
+      "text": "शनिवार को आठ बजे full है जी। साढ़े सात या नौ बजे हो सकता है।"
+     },
+     {
+      "who": "c",
+      "text": "नौ तो late है, बच्चे हैं। साढ़े सात ठीक है।"
+     },
+     {
+      "who": "a",
+      "text": "ठीक है, शनिवार साढ़े सात बजे, सात लोग। नाम?"
+     }
+    ],
+    "en": [
+     {
+      "who": "c",
+      "text": "Hello. I want to order biryani for an office lunch. Twelve."
+     },
+     {
+      "who": "a",
+      "text": "Okay. Veg or chicken?"
+     },
+     {
+      "who": "c",
+      "text": "Eight chicken, four veg."
+     },
+     {
+      "who": "a",
+      "text": "Okay. Eight chicken, four veg. For what time?"
+     }
+    ],
+    "kn": [
+     {
+      "who": "c",
+      "text": "ಭಾನುವಾರ ಮಧ್ಯಾಹ್ನಕ್ಕೆ ಒಂದು ಟೇಬಲ್ ಬೇಕಿತ್ತು. ಆರು ಜನ, ಒಂದು ಗಂಟೆಗೆ."
+     },
+     {
+      "who": "a",
+      "text": "ಒಂದಕ್ಕೆ ಫುಲ್ ಇದೆ. ಹನ್ನೆರಡೂವರೆಗೆ ಇಲ್ಲಾಂದ್ರೆ ಎರಡಕ್ಕೆ ಆಗುತ್ತೆ."
+     },
+     {
+      "who": "c",
+      "text": "ಹನ್ನೆರಡೂವರೆ ಓಕೆ. ಜೊತೆಗೆ ಒಂದು ಮಗು ಇದೆ, ಹೈ ಚೇರ್ ಇದ್ಯಾ?"
+     },
+     {
+      "who": "a",
+      "text": "ಇದೆ. ಪಾರ್ಕಿಂಗ್ ಕೂಡ ಹಿಂದುಗಡೆ ಇದೆ."
+     }
+    ]
+   }
+  },
+  {
+   "key": "salon",
+   "kind": "salon",
+   "type": "other",
+   "icon": "scissors",
+   "things": [
+    "price",
+    "time",
+    "today"
+   ],
+   "lines": {
+    "te": [
+     {
+      "who": "c",
+      "text": "హలో, bridal makeup కావాలి. మార్చి పద్నాలుగున పెళ్ళి."
+     },
+     {
+      "who": "a",
+      "text": "సరే అండీ. Hair తో కలిపి పదిహేను వేలు."
+     },
+     {
+      "who": "c",
+      "text": "పదిహేనా? మా కజిన్ పది వేలకే చేయించుకుంది."
+     },
+     {
+      "who": "a",
+      "text": "Trial కూడా ఉంటుందండీ, saree draping కూడా. Makeup మాత్రమే అయితే పన్నెండు."
+     }
+    ],
+    "hi": [
+     {
+      "who": "c",
+      "text": "हैलो, bridal makeup चाहिए। चौदह मार्च को शादी है।"
+     },
+     {
+      "who": "a",
+      "text": "ठीक है जी। Hair के साथ पंद्रह हज़ार।"
+     },
+     {
+      "who": "c",
+      "text": "पंद्रह? मेरी cousin ने दस में करवाया था।"
+     },
+     {
+      "who": "a",
+      "text": "हमारे package में trial और साड़ी draping भी है। सिर्फ़ makeup बारह हज़ार।"
+     }
+    ],
+    "en": [
+     {
+      "who": "c",
+      "text": "Hi. Hair colour… and cut. Today possible?"
+     },
+     {
+      "who": "a",
+      "text": "Today? What time you want?"
+     },
+     {
+      "who": "c",
+      "text": "After five, six like that."
+     },
+     {
+      "who": "a",
+      "text": "Five thirty is there. Six thirty also."
+     }
+    ],
+    "kn": [
+     {
+      "who": "c",
+      "text": "ನಮಸ್ಕಾರ. ಫೇಶಿಯಲ್ ಮತ್ತೆ ತ್ರೆಡಿಂಗ್ ಮಾಡ್ಸ್ಬೇಕು. ಇವತ್ತು ಟೈಮ್ ಇದ್ಯಾ?"
+     },
+     {
+      "who": "a",
+      "text": "ಇವತ್ತು ಸಂಜೆ ನಾಲ್ಕಕ್ಕೆ ಇದೆ, ಫೇಶಿಯಲ್ ಒಂಬೈನೂರು, ತ್ರೆಡಿಂಗ್ ನೂರು, ಒಂದು ಗಂಟೆ ಹಿಡಿಯುತ್ತೆ."
+     },
+     {
+      "who": "c",
+      "text": "ಸರಿ, ಸಾಮಾನ್ಯದ್ದು ಫೇಶಿಯಲ್ ಸಾಕು. ನಾಲ್ಕಕ್ಕೆ ಬರ್ತೀನಿ."
+     },
+     {
+      "who": "a",
+      "text": "ಹೆಸರು ಹೇಳ್ತೀರಾ?"
+     }
+    ]
+   }
+  },
+  {
+   "key": "car",
+   "kind": "car",
+   "type": "other",
+   "icon": "car",
+   "things": [
+    "back",
+    "drive",
+    "who"
+   ],
+   "lines": {
+    "te": [
+     {
+      "who": "a",
+      "text": "అవునండీ. రెండు వేల ఇరవై model ఒకటి ఉంది."
+     },
+     {
+      "who": "c",
+      "text": "ఎన్ని కిలోమీటర్లు తిరిగింది?"
+     },
+     {
+      "who": "a",
+      "text": "నలభై వేలు. First owner."
+     },
+     {
+      "who": "c",
+      "text": "ధర?"
+     }
+    ],
+    "hi": [
+     {
+      "who": "a",
+      "text": "जी हाँ। दो हज़ार बीस का model है।"
+     },
+     {
+      "who": "c",
+      "text": "कितना चली है?"
+     },
+     {
+      "who": "a",
+      "text": "चालीस हज़ार किलोमीटर। First owner।"
+     },
+     {
+      "who": "c",
+      "text": "क़ीमत?"
+     }
+    ],
+    "en": [
+     {
+      "who": "a",
+      "text": "Which model were you looking at?"
+     },
+     {
+      "who": "c",
+      "text": "The small one. For city use."
+     },
+     {
+      "who": "a",
+      "text": "Okay. How much do you drive per day?"
+     },
+     {
+      "who": "c",
+      "text": "Forty, fifty kilometres."
+     }
+    ],
+    "kn": [
+     {
+      "who": "c",
+      "text": "ನಾಲ್ಕೂವರೆ ನಿರೀಕ್ಷೆ ಇತ್ತು. ಆದ್ರೂ ತಂದು ತೋರಿಸ್ತೀನಿ."
+     },
+     {
+      "who": "a",
+      "text": "ಶನಿವಾರ ಬೆಳಗ್ಗೆ ಹತ್ತಕ್ಕೆ ಬರ್ಬೋದಾ?"
+     },
+     {
+      "who": "c",
+      "text": "ಹತ್ತಕ್ಕೆ ಆಗುತ್ತೆ."
+     },
+     {
+      "who": "a",
+      "text": "ಆಯ್ತು, ಶನಿವಾರ ಹತ್ತಕ್ಕೆ."
+     }
+    ]
+   }
+  },
+  {
+   "key": "insurance",
+   "kind": "insurance",
+   "type": "other",
+   "icon": "shield",
+   "things": [
+    "back",
+    "time",
+    "who"
+   ],
+   "lines": {
+    "te": [
+     {
+      "who": "a",
+      "text": "మీ policy ఎప్పుడు అయిపోతుంది?"
+     },
+     {
+      "who": "c",
+      "text": "ఈ నెల ఇరవై ఐదున."
+     },
+     {
+      "who": "a",
+      "text": "బండి ఏది?"
+     },
+     {
+      "who": "c",
+      "text": "Jupiter. నాలుగేళ్ళు అయింది."
+     }
+    ],
+    "hi": [
+     {
+      "who": "a",
+      "text": "आपकी policy कब ख़त्म हो रही है?"
+     },
+     {
+      "who": "c",
+      "text": "इस महीने की पच्चीस को।"
+     },
+     {
+      "who": "a",
+      "text": "गाड़ी कौन सी है?"
+     },
+     {
+      "who": "c",
+      "text": "Jupiter। चार साल हो गए।"
+     }
+    ],
+    "en": [
+     {
+      "who": "a",
+      "text": "What are their ages?"
+     },
+     {
+      "who": "c",
+      "text": "Sixty-two and fifty-eight."
+     },
+     {
+      "who": "a",
+      "text": "Any existing illness? Sugar, BP?"
+     },
+     {
+      "who": "c",
+      "text": "My father has BP. Mother is fine."
+     }
+    ],
+    "kn": [
+     {
+      "who": "c",
+      "text": "ಹೌದು, ಕ್ಲೈಮ್ ಮಾಡಿಲ್ಲ."
+     },
+     {
+      "who": "a",
+      "text": "ಹಾಗಾದ್ರೆ ಆನ್ಲೈನ್ ನಲ್ಲೇ ಆಗ್ತದೆ, ಕಾರ್ ಫೋಟೋ ಮಾತ್ರ ಬೇಕಾಗುತ್ತೆ. ನಾಳೆ ಹನ್ನೊಂದಕ್ಕೋ ನಾಲ್ಕಕ್ಕೋ ಬರೋಕೆ ಆಗ್ತದಾ?"
+     },
+     {
+      "who": "c",
+      "text": "ನಾಲ್ಕಕ್ಕೆ ಬರ್ತೀನಿ."
+     },
+     {
+      "who": "a",
+      "text": "ಸರಿ, ನಾಳೆ ನಾಲ್ಕಕ್ಕೆ ಬನ್ನಿ, ಬಂದಾಗ ಹೇಳಿ."
+     }
+    ]
+   }
+  },
+  {
+   "key": "other",
+   "kind": "course",
+   "type": "other",
+   "icon": "grid",
+   "things": [
+    "sells",
+    "back",
+    "today"
+   ],
+   "lines": {
+    "te": [
+     {
+      "who": "a",
+      "text": "మీకు ఇప్పటికే programming తెలుసా?"
+     },
+     {
+      "who": "c",
+      "text": "లేదండీ. కొంచెం Excel వచ్చు, అంతే."
+     },
+     {
+      "who": "a",
+      "text": "ఫర్వాలేదు, beginners batch ఉంది. మూడు నెలలు, వారానికి ఐదు రోజులు, సాయంత్రం ఏడు నుంచి ఎనిమిది."
+     },
+     {
+      "who": "c",
+      "text": "Online నా, offline నా?"
+     }
+    ],
+    "hi": [
+     {
+      "who": "a",
+      "text": "आपको programming आती है पहले से?"
+     },
+     {
+      "who": "c",
+      "text": "नहीं जी। थोड़ा Excel आता है, बस।"
+     },
+     {
+      "who": "a",
+      "text": "कोई बात नहीं, beginners batch है। तीन महीने, हफ़्ते में पाँच दिन, शाम सात से आठ।"
+     },
+     {
+      "who": "c",
+      "text": "Online है या offline?"
+     }
+    ],
+    "en": [
+     {
+      "who": "a",
+      "text": "Are you working now?"
+     },
+     {
+      "who": "c",
+      "text": "Yes, in a bank. I want to switch."
+     },
+     {
+      "who": "a",
+      "text": "Okay. This course is a weekend batch. Saturday and Sunday, ten to one."
+     },
+     {
+      "who": "c",
+      "text": "Online?"
+     }
+    ],
+    "kn": [
+     {
+      "who": "c",
+      "text": "ಹಾಂ ಹೇಳಿ. ಬ್ಯಾಂಕ್ ನಲ್ಲಿ ಕೆಲಸ ಮಾಡ್ತಿದೀನಿ, ವೀಕೆಂಡ್ ನಲ್ಲಿ ಮಾತ್ರ ಆಗೋದು."
+     },
+     {
+      "who": "a",
+      "text": "ವೀಕೆಂಡ್ ಬ್ಯಾಚ್ ಇದೆ. ಶನಿವಾರ ಭಾನುವಾರ ಬೆಳಗ್ಗೆ ಹತ್ತರಿಂದ ಒಂದು. ಇಪ್ಪತ್ತೆರಡು ಸಾವಿರ."
+     },
+     {
+      "who": "c",
+      "text": "ಇನ್ನೊಂದ್ಕಡೆ ಹದಿನೆಂಟು ಸಾವಿರ ಅಂದ್ರು."
+     },
+     {
+      "who": "a",
+      "text": "ಅಲ್ಲಿ ಥಿಯರಿ ಮಾತ್ರ ಇರುತ್ತೆ. ಇಲ್ಲಿ ನಿಜವಾದ ಆಡ್ಸ್ ಹಾಕ್ತೀರಿ, ಲೈವ್ ಪ್ರಾಜೆಕ್ಟ್ ಇದೆ. ಸರ್ಟಿಫಿಕೇಟ್ ಇದೆ, ಜಾಬ್ ಗ್ಯಾರಂಟಿ ಇಲ್ಲ."
+     }
+    ]
+   }
+  }
+ ]
+}

@@ -2,7 +2,7 @@
 
 import { CheckCircle2 } from "lucide-react";
 import type * as React from "react";
-import { useState, useTransition } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
 
 import { Turnstile } from "@/components/v2/controls/Turnstile";
 import { btnPrimary } from "@/components/v2/site/ui";
@@ -21,9 +21,14 @@ const label = "mb-1.5 block text-sm font-semibold";
  * posts it to the API; this file holds no dictionary and names no business type (the words, the business types and the languages come from the server as props). A hidden field that only a script fills is the trap for bots.
  * After a good answer the form is replaced by the thank-you.
  */
-export function WaitlistForm({ lang, types, langs, words, action, privacyHref, idPrefix = "wl", turnstile = null, variant = "form" }: { /** The Turnstile site key when the check is on (the server decides): the form then needs its token. */ turnstile?: string | null; /** `bar`: the home page's finale (landing v2): one glass command bar with the name, the mobile, the business and the city; the page's language; no marketing box (the page promises no marketing messages). */ variant?: "form" | "bar"; lang: string; types: readonly { slug: string; name: string }[]; langs: readonly { code: WaitlistLang; name: string }[]; words: WaitlistWords; action: (input: unknown) => Promise<WaitlistResult>; privacyHref: string; idPrefix?: string }) {
+export function WaitlistForm({ lang, types, langs, words, action, privacyHref, idPrefix = "wl", turnstile = null, variant = "form", preset = null }: { /** The kind of business the visitor tapped on the page: it fills the choice unless the visitor has already chosen one in the form. */ preset?: string | null; /** The Turnstile site key when the check is on (the server decides): the form then needs its token. */ turnstile?: string | null; /** `bar`: the home page's finale (landing v2): one glass command bar with the name, the mobile, the business and the city; the page's language; no marketing box (the page promises no marketing messages). */ variant?: "form" | "bar"; lang: string; types: readonly { slug: string; name: string }[]; langs: readonly { code: WaitlistLang; name: string }[]; words: WaitlistWords; action: (input: unknown) => Promise<WaitlistResult>; privacyHref: string; idPrefix?: string }) {
   const [name, setName] = useState("");
-  const [type, setType] = useState(types[0]?.slug ?? "other");
+  const known = (slug: string | null) => slug !== null && types.some((x) => x.slug === slug);
+  const [type, setType] = useState(known(preset) ? (preset as string) : (types[0]?.slug ?? "other"));
+  const chosen = useRef(false);
+  useEffect(() => {
+    if (!chosen.current && preset !== null && types.some((x) => x.slug === preset)) setType(preset);
+  }, [preset, types]);
   const [city, setCity] = useState("");
   const [contact, setContact] = useState("");
   const [language, setLanguage] = useState<string>(langs.some((l) => l.code === lang) ? lang : "en");
@@ -142,7 +147,7 @@ export function WaitlistForm({ lang, types, langs, words, action, privacyHref, i
       </div>
       <div>
         <label htmlFor={`${idPrefix}-type`} className={label}>{words.type}</label>
-        <select id={`${idPrefix}-type`} value={type} onChange={(e) => setType(e.target.value)} className={field}>
+        <select id={`${idPrefix}-type`} value={type} onChange={(e) => { chosen.current = true; setType(e.target.value); }} className={field}>
           {types.map((t) => (
             <option key={t.slug} value={t.slug}>{t.name}</option>
           ))}

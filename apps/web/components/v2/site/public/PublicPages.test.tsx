@@ -36,7 +36,7 @@ describe("pricing (the approved mock)", () => {
     expect(t).toContain("Early access is free, with monthly limits we tell you when we set you up.");
     expect(t).toContain("Paid plans are not open yet.");
     expect(t).not.toMatch(/₹100|₹30\b|free to start|no card|never run out|just pay for the calls/i);
-    for (const s of ["Pay per use", "For shops, clinics and offices", "₹5", "/ minute", "+ ₹499 / month for your business number", "Includes", "High volume", "For many calls or several branches", "Custom", "Talk to us", "WhatsApp messages are charged at Meta’s rates."]) expect(t, s).toContain(s);
+    for (const s of ["Pay per use", "For any business that gets calls", "₹5", "/ minute", "+ ₹499 / month for your business number", "Includes", "High volume", "For many calls or several branches", "Custom", "Talk to us", "WhatsApp messages are charged at Meta’s rates."]) expect(t, s).toContain(s);
     expect(t).not.toMatch(/₹1,999|₹5,999|Business ₹|number included|No other monthly fee/);
     expect(text(h.slice(h.indexOf('data-part="plans"'), h.indexOf('data-part="minutes-billed"')))).not.toMatch(/Lead Finder|1 credit/); // (the header names Lead Finder; the cards do not price it)
     expect([...h.matchAll(/data-plan="(\w+)"/g)].map((m) => m[1])).toEqual(["payg", "volume"]);

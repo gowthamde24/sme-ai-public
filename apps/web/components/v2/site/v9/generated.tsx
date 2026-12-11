@@ -21,7 +21,7 @@ import picks from "@/lib/site/landing-picks.json";
 import { landingSamples } from "@/lib/site/landing-samples";
 import { sitePath } from "@/lib/site/paths";
 
-import { Faq, HowDemo, JobsDemo, Phone, Pipe, TryIt, Voices } from "./islands";
+import { Faq, HowDemo, JobsDemo, Phone, TryIt, Voices } from "./islands";
 import { FootLang } from "./FootLang";
 import { LangPicker } from "./LangPicker";
 import { PriceCards } from "./price-cards";
@@ -81,162 +81,6 @@ export function V9Hdr({ t, lang, hrefs, home = "", pages }: { t: SiteT; lang: Si
   );
 }
 
-export function V9Hero({ t, lang, hear = null }: { t: SiteT; lang: SiteLang; /** where "Hear a call" goes (the sample calls section) when there is something to play; null = no such button */ hear?: string | null }) {
-  return (
-    <section className="hero" id="hero">
-      <div className="wrap">
-        <div className="hero-top">
-          <div className="eyebrow-pill">
-            <span>
-              {t("v9.hero.1")}
-            </span>
-          </div>
-          <h1>
-            {t("v9.hero.3")}
-          </h1>
-          <p className="hero-sub">
-            {t("v9.hero.4")}
-          </p>
-          <div className="hero-acts">
-            {hear ? (
-              <a href={hear} className="btn-primary" data-part="hear-a-call">
-                {t("v9.v2.hear")}
-              </a>
-            ) : null}
-            <a href="#early-access" className={hear ? "v2-btn-quiet" : "btn-primary"}>
-              {t("v9.hero.5")}
-            </a>
-          </div>
-          <div className="hero-trust">
-            <p className="hero-trust-main">
-              {t("v9.hero.6")}
-            </p>
-            <p className="hero-trust-quiet">
-              {t("v9.hero.7")}
-            </p>
-          </div>
-        </div>
-        <div className="hero-stage">
-          <div className="navy-object">
-            <div className="cd">
-              <div className="cd-top">
-                <span className="cd-crumb">
-                  {t("v9.hero.8")}
-                  {" "}
-                  <i>
-                    {"/"}
-                  </i>
-                  {" "}
-                  {t("v9.hero.9")}
-                </span>
-                <div className="cd-badges">
-                  <span>
-                    {t("v9.hero.10")}
-                  </span>
-                  <span>
-                    {t("v9.hero.11")}
-                  </span>
-                  <span>
-                    {t("v9.hero.12")}
-                  </span>
-                </div>
-              </div>
-              <div className="cd-tabs">
-                <span className="on">
-                  {t("v9.hero.13")}
-                </span>
-                <span>
-                  {t("v9.hero.14")}
-                </span>
-              </div>
-              <div className="cd-body">
-                <div className="cd-main">
-                  <h2>
-                    {t("v9.hero.15")}
-                  </h2>
-                  <p>
-                    {t("v9.hero.16")}
-                  </p>
-                  <div className="cd-next">
-                    <small>
-                      {t("v9.hero.17")}
-                    </small>
-                    <span>
-                      {t("v9.hero.18")}
-                    </span>
-                  </div>
-                </div>
-                <dl className="cd-kv">
-                  <div>
-                    <dt>
-                      {t("v9.hero.19")}
-                    </dt>
-                    <dd>
-                      {"+91 98••• ••210"}
-                    </dd>
-                  </div>
-                  <div>
-                    <dt>
-                      {t("v9.hero.20")}
-                    </dt>
-                    <dd>
-                      {t("v9.hero.21")}
-                    </dd>
-                  </div>
-                  <div>
-                    <dt>
-                      {t("v9.hero.22")}
-                    </dt>
-                    <dd>
-                      {t("v9.hero.23")}
-                    </dd>
-                  </div>
-                  <div>
-                    <dt>
-                      {t("v9.hero.24")}
-                    </dt>
-                    <dd>
-                      {t("v9.hero.25")}
-                    </dd>
-                  </div>
-                  <div>
-                    <dt>
-                      {t("v9.hero.26")}
-                    </dt>
-                    <dd>
-                      {t("v9.hero.27")}
-                    </dd>
-                  </div>
-                </dl>
-              </div>
-              <p className="cd-note">
-                {t("v9.hero.28")}
-              </p>
-            </div>
-          </div>
-          <div className="hero-phone">
-            <Phone t={t} lang={lang} id="ph-hero" still={false} />
-          </div>
-        </div>
-        <div className="hero-cells">
-          <div className="hero-cell">
-            <i></i>
-            {t("v9.hero.29")}
-          </div>
-          <div className="hero-cell">
-            <i></i>
-            {t("v9.hero.30")}
-          </div>
-          <div className="hero-cell">
-            <i></i>
-            {t("v9.hero.31")}
-          </div>
-        </div>
-      </div>
-    </section>
-  );
-}
-
 /** The signed-in app as it really looks (owner, 11 Dec 2026): light, the real side menu (its words are the app's own), the command box in Today's dark strip and the plan card. Made-up business; nothing here is a link. */
 const APP_MENU: readonly { group?: SiteKey; rows: readonly { key: SiteKey; Icon: typeof Inbox; on?: boolean }[] }[] = [
   { rows: [{ key: "v9.app.today", Icon: CalendarDays, on: true }, { key: "v9.app.team", Icon: BriefcaseBusiness }, { key: "v9.app.assistant", Icon: Mic }] },
@@ -247,12 +91,9 @@ const APP_MENU: readonly { group?: SiteKey; rows: readonly { key: SiteKey; Icon:
 
 export function V9Try({ t }: { t: SiteT }) {
   return (
-    <section className="sec sec-soft" id="try-it" data-reveal="">
+    <section className="sec sec-soft" id="try-it">
       <div className="wrap">
         <header className="sec-head">
-          <p className="sec-eye">
-            {t("v9.try.1")}
-          </p>
           <h2 className="sec-h2">
             {t("v9.try.2")}
           </h2>
@@ -325,58 +166,11 @@ export function V9Try({ t }: { t: SiteT }) {
   );
 }
 
-export function V9Greet({ t }: { t: SiteT }) {
-  return (
-    <section className="greet-sec" data-reveal="">
-      <div className="gband" aria-hidden="true">
-        <div className="gtrack">
-          <div className="gmove">
-            <div className="gset">
-              <span className="gw" data-w="నమస్కారం"></span>
-              <span className="gw" data-w="नमस्ते"></span>
-              <span className="gw" data-w="ನಮಸ್ಕಾರ"></span>
-              <span className="gw" data-w="Hello"></span>
-            </div>
-            <div className="gset">
-              <span className="gw" data-w="నమస్కారం"></span>
-              <span className="gw" data-w="नमस्ते"></span>
-              <span className="gw" data-w="ನಮಸ್ಕಾರ"></span>
-              <span className="gw" data-w="Hello"></span>
-            </div>
-          </div>
-        </div>
-        <div className="gspot">
-          <div className="gmove">
-            <div className="gset">
-              <span className="gw" data-w="నమస్కారం"></span>
-              <span className="gw" data-w="नमस्ते"></span>
-              <span className="gw" data-w="ನಮಸ್ಕಾರ"></span>
-              <span className="gw" data-w="Hello"></span>
-            </div>
-            <div className="gset">
-              <span className="gw" data-w="నమస్కారం"></span>
-              <span className="gw" data-w="नमस्ते"></span>
-              <span className="gw" data-w="ನಮಸ್ಕಾರ"></span>
-              <span className="gw" data-w="Hello"></span>
-            </div>
-          </div>
-        </div>
-      </div>
-      <p className="greet-sub">
-        {t("v9.greet.1")}
-      </p>
-    </section>
-  );
-}
-
 export function V9How({ t, lang }: { t: SiteT; lang: SiteLang }) {
   return (
-    <section className="sec sec-soft" id="how" data-reveal="">
+    <section className="sec sec-soft" id="how">
       <div className="wrap">
         <header className="sec-head">
-          <p className="sec-eye">
-            {t("v9.how.1")}
-          </p>
           <h2 className="sec-h2">
             {t("v9.how.2")}
           </h2>
@@ -389,11 +183,11 @@ export function V9How({ t, lang }: { t: SiteT; lang: SiteLang }) {
 
 export function V9Finder({ t }: { t: SiteT }) {
   return (
-    <section className="sec sec-white" id="finder" data-reveal="">
+    <section className="sec sec-white" id="finder">
       <div className="wrap">
         <header className="sec-head">
           <p className="sec-eye">
-            {t("v9.finder.1")} <span className="badge9">{t("v9.finder.badge")}</span>
+            <span className="badge9">{t("v9.finder.badge")}</span>
           </p>
           <h2 className="sec-h2">
             {t("v9.finder.2")}
@@ -481,7 +275,7 @@ export function V9Finder({ t }: { t: SiteT }) {
 
 export function V9Voices({ t, lang }: { t: SiteT; lang: SiteLang }) {
   return (
-    <section className="sec sec-soft" id="voices" data-reveal="">
+    <section className="sec sec-soft" id="voices">
       <div className="wrap">
         <header className="sec-head">
           <p className="sec-eye">
@@ -502,12 +296,9 @@ export function V9Voices({ t, lang }: { t: SiteT; lang: SiteLang }) {
 
 export function V9Jobs({ t }: { t: SiteT }) {
   return (
-    <section className="sec sec-white" id="jobs" data-reveal="">
+    <section className="sec sec-white" id="jobs">
       <div className="wrap">
         <header className="sec-head">
-          <p className="sec-eye">
-            {t("v9.jobs.1")}
-          </p>
           <h2 className="sec-h2">
             {t("v9.jobs.2")}
           </h2>
@@ -520,12 +311,9 @@ export function V9Jobs({ t }: { t: SiteT }) {
 
 export function V9Wit({ t, lang }: { t: SiteT; lang: SiteLang }) {
   return (
-    <section className="sec sec-soft" data-reveal="">
+    <section className="sec sec-soft">
       <div className="wrap">
         <header className="sec-head">
-          <p className="sec-eye">
-            {t("v9.wit.1")}
-          </p>
           <h2 className="sec-h2">
             {t("v9.wit.2")}
           </h2>
@@ -651,12 +439,9 @@ export function V9Wit({ t, lang }: { t: SiteT; lang: SiteLang }) {
 
 export function V9Guard({ t }: { t: SiteT }) {
   return (
-    <section className="sec sec-white" data-reveal="">
+    <section className="sec sec-white">
       <div className="wrap">
         <header className="sec-head">
-          <p className="sec-eye">
-            {t("v9.guard.1")}
-          </p>
           <h2 className="sec-h2">
             {t("v9.guard.2")}
           </h2>
@@ -771,39 +556,12 @@ export function V9Guard({ t }: { t: SiteT }) {
   );
 }
 
-export function V9Calc({ t }: { t: SiteT }) {
-  return (
-    <section className="sec sec-soft" id="calc" data-reveal="">
-      <div className="wrap">
-        <header className="sec-head">
-          <p className="sec-eye">
-            {t("v9.calc.1")}
-          </p>
-          <h2 className="sec-h2">
-            {t("v9.calc.2")}
-          </h2>
-          <p className="sec-sub">
-            {t("v9.calc.3")}
-          </p>
-        </header>
-        <Pipe t={t} />
-        <p className="pipe-cap">
-          {t("v9.calc.4")}
-        </p>
-      </div>
-    </section>
-  );
-}
-
 /** Pricing (owner, 11 Dec 2026, second round): the two cards of ./price-cards. */
 export function V9Pricing({ t, lang }: { t: SiteT; lang: SiteLang }) {
   return (
-    <section className="sec sec-white" id="pricing" data-reveal="">
+    <section className="sec sec-white" id="pricing">
       <div className="wrap">
         <header className="sec-head">
-          <p className="sec-eye">
-            {t("v9.pricing.1")}
-          </p>
           <h2 className="sec-h2">
             {t("v9.pricing.2")}
           </h2>
@@ -816,12 +574,9 @@ export function V9Pricing({ t, lang }: { t: SiteT; lang: SiteLang }) {
 
 export function V9Faq({ t }: { t: SiteT }) {
   return (
-    <section className="sec sec-white" id="faq" data-reveal="">
+    <section className="sec sec-white" id="faq">
       <div className="wrap">
         <header className="sec-head">
-          <p className="sec-eye">
-            {t("v9.faq.1")}
-          </p>
           <h2 className="sec-h2">
             {t("v9.faq.2")}
           </h2>
@@ -835,7 +590,7 @@ export function V9Faq({ t }: { t: SiteT }) {
 export function V9Cta({ t, lang, waitlist }: { t: SiteT; lang: SiteLang; waitlist?: WaitlistAction }) {
   const form = hasWaitlist(waitlist);
   return (
-    <section className="sec sec-white" id="early-access" data-reveal="">
+    <section className="sec sec-white" id="early-access">
       <div className="wrap">
         <div className="cta-card" id="contact">
           <h2>

@@ -3628,11 +3628,11 @@
   }
  },
  "demo.cta": {
-  "en": "Join early access",
-  "te": "ముందస్తు యాక్సెస్‌లో చేరండి",
-  "hi": "अर्ली एक्सेस में शामिल हों",
-  "kn": "ಅರ್ಲಿ ಆಕ್ಸೆಸ್‌ಗೆ ಸೇರಿ",
-  "ta": "Early access-இல் சேருங்கள்",
+  "en": "Get free early access",
+  "te": "ఫ్రీ ఎర్లీ యాక్సెస్ తీసుకోండి",
+  "hi": "मुफ़्त अर्ली एक्सेस पाएँ",
+  "kn": "ಉಚಿತ ಅರ್ಲಿ ಅಕ್ಸೆಸ್ ಪಡೆಯಿರಿ",
+  "ta": "இலவச ஆரம்ப அணுகல் பெறுங்கள்",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
@@ -3641,11 +3641,11 @@
   }
  },
  "demo.title": {
-  "en": "Join early access",
-  "te": "ముందస్తు యాక్సెస్‌లో చేరండి",
-  "hi": "अर्ली एक्सेस में शामिल हों",
-  "kn": "ಅರ್ಲಿ ಆಕ್ಸೆಸ್‌ಗೆ ಸೇರಿ",
-  "ta": "Early access-இல் சேருங்கள்",
+  "en": "Get free early access",
+  "te": "ఫ్రీ ఎర్లీ యాక్సెస్ తీసుకోండి",
+  "hi": "मुफ़्त अर्ली एक्सेस पाएँ",
+  "kn": "ಉಚಿತ ಅರ್ಲಿ ಅಕ್ಸೆಸ್ ಪಡೆಯಿರಿ",
+  "ta": "இலவச ஆரம்ப அணுகல் பெறுங்கள்",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
@@ -3732,11 +3732,11 @@
   }
  },
  "demo.submit": {
-  "en": "Join early access",
-  "te": "ముందస్తు యాక్సెస్‌లో చేరండి",
-  "hi": "अर्ली एक्सेस में शामिल हों",
-  "kn": "ಅರ್ಲಿ ಆಕ್ಸೆಸ್‌ಗೆ ಸೇರಿ",
-  "ta": "Early access-இல் சேருங்கள்",
+  "en": "Get free early access",
+  "te": "ఫ్రీ ఎర్లీ యాక్సెస్ తీసుకోండి",
+  "hi": "मुफ़्त अर्ली एक्सेस पाएँ",
+  "kn": "ಉಚಿತ ಅರ್ಲಿ ಅಕ್ಸೆಸ್ ಪಡೆಯಿರಿ",
+  "ta": "இலவச ஆரம்ப அணுகல் பெறுங்கள்",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
@@ -6605,11 +6605,11 @@
   }
  },
  "h2.nav.early": {
-  "en": "Join early access",
-  "te": "ముందస్తు యాక్సెస్‌లో చేరండి",
-  "hi": "अर्ली एक्सेस में शामिल हों",
-  "kn": "ಅರ್ಲಿ ಆಕ್ಸೆಸ್‌ಗೆ ಸೇರಿ",
-  "ta": "Early access-இல் சேருங்கள்",
+  "en": "Get free early access",
+  "te": "ఫ్రీ ఎర్లీ యాక్సెస్ తీసుకోండి",
+  "hi": "मुफ़्त अर्ली एक्सेस पाएँ",
+  "kn": "ಉಚಿತ ಅರ್ಲಿ ಅಕ್ಸೆಸ್ ಪಡೆಯಿರಿ",
+  "ta": "இலவச ஆரம்ப அணுகல் பெறுங்கள்",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
@@ -6618,11 +6618,11 @@
   }
  },
  "h2.nav.early.short": {
-  "en": "Early access",
-  "te": "ముందస్తు యాక్సెస్",
-  "hi": "अर्ली एक्सेस",
-  "kn": "ಅರ್ಲಿ ಆಕ್ಸೆಸ್",
-  "ta": "Early access",
+  "en": "Get free early access",
+  "te": "ఫ్రీ ఎర్లీ యాక్సెస్ తీసుకోండి",
+  "hi": "मुफ़्त अर्ली एक्सेस पाएँ",
+  "kn": "ಉಚಿತ ಅರ್ಲಿ ಅಕ್ಸೆಸ್ ಪಡೆಯಿರಿ",
+  "ta": "இலவச ஆரம்ப அணுகல் பெறுங்கள்",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
@@ -11664,17 +11664,17 @@
   "ta": "Contact"
  },
  "v9.hdr.9": {
-  "en": "Join early access",
-  "te": "ఎర్లీ యాక్సెస్‌లో చేరండి",
-  "hi": "अर्ली एक्सेस से जुड़ें",
-  "kn": "ಅರ್ಲಿ ಅಕ್ಸೆಸ್‌ಗೆ ಸೇರಿ",
+  "en": "Get free early access",
+  "te": "ఫ్రీ ఎర్లీ యాక్సెస్ తీసుకోండి",
+  "hi": "मुफ़्त अर्ली एक्सेस पाएँ",
+  "kn": "ಉಚಿತ ಅರ್ಲಿ ಅಕ್ಸೆಸ್ ಪಡೆಯಿರಿ",
+  "ta": "இலவச ஆரம்ப அணுகல் பெறுங்கள்",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
    "kn": "reviewed",
    "ta": "draft"
-  },
-  "ta": "Join early access"
+  }
  },
  "v9.hero.1": {
   "en": "నమస్కారం · Speaks 4 languages",
@@ -11716,11 +11716,11 @@
   }
  },
  "v9.hero.4": {
-  "en": "It picks up calls in Telugu, Hindi, Kannada and English, says what you offer and when you are open, and tells you who to call back.",
-  "te": "తెలుగు, హిందీ, కన్నడ, ఇంగ్లీష్‌లో కాల్స్ ఎత్తుతుంది, మీ దగ్గర ఏముందో, ఎప్పుడు తెరిచి ఉంటారో చెప్తుంది, ఎవరికి తిరిగి కాల్ చేయాలో మీకు చెప్తుంది.",
-  "hi": "तेलुगु, हिंदी, कन्नड़ और इंग्लिश में कॉल उठाता है, आप क्या देते हैं और कब खुले रहते हैं ये बताता है, और आपको बताता है कि किसे वापस कॉल करना है।",
-  "kn": "ತೆಲುಗು, ಹಿಂದಿ, ಕನ್ನಡ, ಇಂಗ್ಲಿಷ್‌ನಲ್ಲಿ ಕಾಲ್ ಎತ್ತುತ್ತದೆ, ನಿಮ್ಮ ಹತ್ತಿರ ಏನಿದೆ, ಯಾವಾಗ ತೆರೆದಿರುತ್ತೀರಿ ಅಂತ ಹೇಳುತ್ತದೆ, ಯಾರಿಗೆ ವಾಪಸ್ ಕಾಲ್ ಮಾಡಬೇಕು ಅಂತ ನಿಮಗೆ ತಿಳಿಸುತ್ತದೆ.",
-  "ta": "தெலுங்கு, இந்தி, கன்னடம், ஆங்கிலத்தில் call எடுக்கிறது, நீங்கள் என்ன தருகிறீர்கள், எப்போது திறந்திருப்பீர்கள் என்று சொல்கிறது, யாருக்குத் திரும்ப call செய்ய வேண்டும் என்று உங்களுக்குச் சொல்கிறது.",
+  "en": "For any business that gets calls, in Telugu, Hindi, Kannada and English.",
+  "te": "కాల్స్ వచ్చే ఏ బిజినెస్‌కైనా, తెలుగు, హిందీ, కన్నడ, ఇంగ్లీష్‌లో.",
+  "hi": "जिस भी बिज़नेस में कॉल आते हैं, तेलुगु, हिंदी, कन्नड़ और इंग्लिश में।",
+  "kn": "ಕಾಲ್ ಬರುವ ಯಾವ ಬಿಸಿನೆಸ್‌ಗಾದರೂ, ತೆಲುಗು, ಹಿಂದಿ, ಕನ್ನಡ, ಇಂಗ್ಲಿಷ್‌ನಲ್ಲಿ.",
+  "ta": "calls வரும் எந்த business-க்கும், தெலுங்கு, இந்தி, கன்னடம், ஆங்கிலத்தில்.",
   "status": {
    "te": "draft",
    "hi": "draft",
@@ -11739,20 +11739,20 @@
    "kn": "reviewed",
    "ta": "draft"
   },
-  "ta": "Get free early access"
+  "ta": "இலவச ஆரம்ப அணுகல் பெறுங்கள்"
  },
  "v9.hero.6": {
-  "en": "Free early access · set up with you",
-  "te": "ఫ్రీ ఎర్లీ యాక్సెస్ · మీతో కలిసి సెటప్ చేస్తాం",
-  "hi": "मुफ़्त अर्ली एक्सेस · आपके साथ मिलकर सेटअप",
-  "kn": "ಉಚಿತ ಅರ್ಲಿ ಅಕ್ಸೆಸ್ · ನಿಮ್ಮ ಜೊತೆ ಸೆಟಪ್ ಮಾಡುತ್ತೇವೆ",
+  "en": "Free during early access · set up with you",
+  "te": "ఎర్లీ యాక్సెస్‌లో ఫ్రీ · మీతో కలిసి సెటప్ చేస్తాం",
+  "hi": "अर्ली एक्सेस में फ़्री · आपके साथ मिलकर सेट करते हैं",
+  "kn": "ಅರ್ಲಿ ಆಕ್ಸೆಸ್‌ನಲ್ಲಿ ಉಚಿತ · ನಿಮ್ಮ ಜೊತೆ ಸೇರಿ ಸೆಟಪ್ ಮಾಡುತ್ತೇವೆ",
+  "ta": "ஆரம்ப அணுகலில் இலவசம் · உங்களுடன் சேர்ந்து அமைக்கிறோம்",
   "status": {
-   "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed",
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft",
    "ta": "draft"
-  },
-  "ta": "Free early access · set up with you"
+  }
  },
  "v9.hero.7": {
   "en": "Telugu · Hindi · Kannada · English · Phone calls and automatic WhatsApp: set up with you in early access",
@@ -11786,19 +11786,6 @@
   "hi": "आपका बिज़नेस क्या करता है?",
   "kn": "ನಿಮ್ಮ ಬಿಸಿನೆಸ್ ಏನು ಮಾಡುತ್ತದೆ?",
   "ta": "உங்கள் business என்ன செய்கிறது?",
-  "status": {
-   "te": "draft",
-   "hi": "draft",
-   "kn": "draft",
-   "ta": "draft"
-  }
- },
- "v9.v2.pick.sub": {
-  "en": "Pick yours to see what your assistant does for it.",
-  "te": "మీది ఎంచుకోండి, మీ అసిస్టెంట్ దానికి ఏం చేస్తుందో చూడండి.",
-  "hi": "अपना चुनिए और देखिए आपका असिस्टेंट उसके लिए क्या करता है।",
-  "kn": "ನಿಮ್ಮದನ್ನು ಆಯ್ಕೆ ಮಾಡಿ, ನಿಮ್ಮ ಅಸಿಸ್ಟೆಂಟ್ ಅದಕ್ಕೆ ಏನು ಮಾಡುತ್ತದೆ ಅಂತ ನೋಡಿ.",
-  "ta": "உங்களுடையதைத் தேர்ந்தெடுங்கள், உங்கள் அசிஸ்டென்ட் அதற்கு என்ன செய்கிறது என்று பாருங்கள்.",
   "status": {
    "te": "draft",
    "hi": "draft",
@@ -12379,17 +12366,17 @@
   "ta": "Tell it what to do. See the job."
  },
  "v9.try.3": {
-  "en": "This is the screen you work in. Pick an idea or type your own, and you see the plan before anything starts. Calls, WhatsApp and finding customers are set up with you in early access.",
-  "te": "మీరు పని చేసే స్క్రీన్ ఇదే. ఒక ఐడియా ఎంచుకోండి, లేదా మీదే టైప్ చేయండి; ఏదైనా మొదలయ్యే ముందు ప్లాన్ చూస్తారు. కాల్స్, WhatsApp, కస్టమర్లను వెతకడం ఎర్లీ యాక్సెస్‌లో మీతో కలిసి సెటప్ చేస్తాం.",
-  "hi": "यही वह स्क्रीन है जिसमें आप काम करते हैं। कोई आइडिया चुनें या अपना लिखें; कुछ भी शुरू होने से पहले आप प्लान देखते हैं। कॉल, WhatsApp और कस्टमर ढूँढना अर्ली एक्सेस में आपके साथ सेटअप किए जाते हैं।",
-  "kn": "ನೀವು ಕೆಲಸ ಮಾಡುವ ಸ್ಕ್ರೀನ್ ಇದೇ. ಒಂದು ಐಡಿಯಾ ಆರಿಸಿ ಅಥವಾ ನಿಮ್ಮದೇ ಟೈಪ್ ಮಾಡಿ; ಏನಾದರೂ ಶುರುವಾಗುವ ಮೊದಲು ಪ್ಲಾನ್ ನೋಡುತ್ತೀರಿ. ಕಾಲ್, WhatsApp ಮತ್ತು ಗ್ರಾಹಕರನ್ನು ಹುಡುಕುವುದು ಅರ್ಲಿ ಆಕ್ಸೆಸ್‌ನಲ್ಲಿ ನಿಮ್ಮ ಜೊತೆ ಸೆಟಪ್ ಮಾಡುತ್ತೇವೆ.",
+  "en": "This is the screen you work in. Pick an idea or type your own, and you see the plan before anything starts. Calls and WhatsApp are set up with you in early access.",
+  "te": "మీరు పని చేసే స్క్రీన్ ఇదే. ఒక ఐడియా ఎంచుకోండి లేదా మీరే టైప్ చేయండి, ఏదైనా మొదలయ్యే ముందు ప్లాన్ చూస్తారు. కాల్స్, WhatsApp ఎర్లీ యాక్సెస్‌లో మీతో కలిసి సెటప్ చేస్తాం.",
+  "hi": "यही वो स्क्रीन है जिस पर आप काम करते हैं। कोई आइडिया चुनिए या खुद लिखिए, कुछ भी शुरू होने से पहले प्लान दिखता है। कॉल और WhatsApp अर्ली एक्सेस में आपके साथ मिलकर सेट करते हैं।",
+  "kn": "ನೀವು ಕೆಲಸ ಮಾಡುವ ಸ್ಕ್ರೀನ್ ಇದೇ. ಒಂದು ಐಡಿಯಾ ಆರಿಸಿ ಅಥವಾ ನೀವೇ ಟೈಪ್ ಮಾಡಿ, ಏನಾದರೂ ಶುರುವಾಗುವ ಮುನ್ನ ಪ್ಲಾನ್ ಕಾಣುತ್ತದೆ. ಕಾಲ್, WhatsApp ಅನ್ನು ಅರ್ಲಿ ಆಕ್ಸೆಸ್‌ನಲ್ಲಿ ನಿಮ್ಮ ಜೊತೆ ಸೇರಿ ಸೆಟಪ್ ಮಾಡುತ್ತೇವೆ.",
+  "ta": "நீங்கள் வேலை செய்யும் திரை இதுதான். ஒரு யோசனையைத் தேர்ந்தெடுங்கள் அல்லது நீங்களே எழுதுங்கள், எதுவும் தொடங்கும் முன் திட்டத்தைப் பார்க்கலாம். Calls, WhatsApp ஆரம்ப அணுகலில் உங்களுடன் சேர்ந்து அமைக்கிறோம்.",
   "status": {
-   "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed",
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft",
    "ta": "draft"
-  },
-  "ta": "This is the real kind of screen you work in. Pick an idea or type your own. Calls, WhatsApp and finding customers are still being set up."
+  }
  },
  "v9.try.5": {
   "en": "{brand}",
@@ -12756,17 +12743,17 @@
   "ta": "It finds businesses that could buy from you. You review the list and call them."
  },
  "v9.finder.4": {
-  "en": "Your shop",
-  "te": "మీ షాప్",
-  "hi": "आपकी दुकान",
-  "kn": "ನಿಮ್ಮ ಅಂಗಡಿ",
+  "en": "Your business",
+  "te": "మీ బిజినెస్",
+  "hi": "आपका बिज़नेस",
+  "kn": "ನಿಮ್ಮ ಬಿಸಿನೆಸ್",
+  "ta": "உங்கள் business",
   "status": {
-   "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed",
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft",
    "ta": "draft"
-  },
-  "ta": "Your shop"
+  }
  },
  "v9.finder.5": {
   "en": "Textile showroom",
@@ -13722,13 +13709,13 @@
   "te": "ఫ్రీ ఎర్లీ యాక్సెస్ తీసుకోండి",
   "hi": "मुफ़्त अर्ली एक्सेस पाएँ",
   "kn": "ಉಚಿತ ಅರ್ಲಿ ಅಕ್ಸೆಸ್ ಪಡೆಯಿರಿ",
+  "ta": "இலவச ஆரம்ப அணுகல் பெறுங்கள்",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
    "kn": "reviewed",
    "ta": "draft"
-  },
-  "ta": "Get free early access"
+  }
  },
  "v9.pricing.13": {
   "en": "Pro",
@@ -14071,15 +14058,15 @@
  "v9.cta.3": {
   "en": "Get free early access",
   "te": "ఫ్రీ ఎర్లీ యాక్సెస్ తీసుకోండి",
-  "hi": "फ्री अर्ली एक्सेस पाइए",
-  "kn": "ಫ್ರೀ ಅರ್ಲಿ ಆಕ್ಸೆಸ್ ಪಡೆಯಿರಿ",
+  "hi": "मुफ़्त अर्ली एक्सेस पाएँ",
+  "kn": "ಉಚಿತ ಅರ್ಲಿ ಅಕ್ಸೆಸ್ ಪಡೆಯಿರಿ",
+  "ta": "இலவச ஆரம்ப அணுகல் பெறுங்கள்",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
    "kn": "reviewed",
    "ta": "draft"
-  },
-  "ta": "Get free early access"
+  }
  },
  "v9.cta.4": {
   "en": "Or write to",
@@ -14719,17 +14706,17 @@
   "ta": "Cost"
  },
  "v9.try.w.cta": {
-  "en": "Join early access to try this",
-  "te": "ఇది ట్రై చేయడానికి ఎర్లీ యాక్సెస్‌లో చేరండి",
-  "hi": "इसे आज़माने के लिए अर्ली एक्सेस से जुड़ें",
-  "kn": "ಇದನ್ನು ಟ್ರೈ ಮಾಡಲು ಅರ್ಲಿ ಆಕ್ಸೆಸ್‌ಗೆ ಸೇರಿ",
+  "en": "Get free early access",
+  "te": "ఫ్రీ ఎర్లీ యాక్సెస్ తీసుకోండి",
+  "hi": "मुफ़्त अर्ली एक्सेस पाएँ",
+  "kn": "ಉಚಿತ ಅರ್ಲಿ ಅಕ್ಸೆಸ್ ಪಡೆಯಿರಿ",
+  "ta": "இலவச ஆரம்ப அணுகல் பெறுங்கள்",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
    "kn": "reviewed",
    "ta": "draft"
-  },
-  "ta": "Join early access to try this"
+  }
  },
  "v9.try.enquiry.chip": {
   "en": "Ask last month’s silk buyers how they liked it",
@@ -15954,15 +15941,15 @@
   }
  },
  "v9.cmp.without.t": {
-  "en": "Nobody calls back, so they ask the next shop.",
-  "te": "ఎవరూ తిరిగి కాల్ చేయరు, అందుకే వాళ్ళు పక్క షాప్‌ని అడుగుతారు.",
-  "hi": "कोई कॉल-बैक नहीं करता, इसलिए वे अगली दुकान से पूछ लेते हैं।",
-  "kn": "ಯಾರೂ ಕಾಲ್-ಬ್ಯಾಕ್ ಮಾಡುವುದಿಲ್ಲ, ಹಾಗಾಗಿ ಅವರು ಪಕ್ಕದ ಅಂಗಡಿಯಲ್ಲಿ ಕೇಳುತ್ತಾರೆ.",
-  "ta": "Nobody calls back, so they ask the next shop.",
+  "en": "Nobody calls back, so they go elsewhere.",
+  "te": "ఎవరూ తిరిగి కాల్ చేయరు, వాళ్ళు వేరే చోటికి వెళ్తారు.",
+  "hi": "कोई वापस कॉल नहीं करता, वो कहीं और चले जाते हैं।",
+  "kn": "ಯಾರೂ ವಾಪಸ್ ಕಾಲ್ ಮಾಡುವುದಿಲ್ಲ, ಅವರು ಬೇರೆ ಕಡೆ ಹೋಗುತ್ತಾರೆ.",
+  "ta": "யாரும் திரும்ப call செய்யவில்லை, அவர்கள் வேறு இடம் போகிறார்கள்.",
   "status": {
-   "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed",
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft",
    "ta": "draft"
   }
  },
@@ -17631,11 +17618,11 @@
   }
  },
  "v9.hdr.9.short": {
-  "en": "Join",
-  "te": "చేరండి",
-  "hi": "जुड़ें",
-  "kn": "ಸೇರಿ",
-  "ta": "சேருங்கள்",
+  "en": "Get free early access",
+  "te": "ఫ్రీ ఎర్లీ యాక్సెస్ తీసుకోండి",
+  "hi": "मुफ़्त अर्ली एक्सेस पाएँ",
+  "kn": "ಉಚಿತ ಅರ್ಲಿ ಅಕ್ಸೆಸ್ ಪಡೆಯಿರಿ",
+  "ta": "இலவச ஆரம்ப அணுகல் பெறுங்கள்",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
@@ -17753,32 +17740,6 @@
   "hi": "आवाज़: {name}",
   "kn": "ವಾಯ್ಸ್: {name}",
   "ta": "Voice: {name}",
-  "status": {
-   "te": "draft",
-   "hi": "draft",
-   "kn": "draft",
-   "ta": "draft"
-  }
- },
- "v9.v2.pick.page": {
-  "en": "More about this",
-  "te": "దీని గురించి మరింత",
-  "hi": "इसके बारे में और",
-  "kn": "ಇದರ ಬಗ್ಗೆ ಇನ್ನಷ್ಟು",
-  "ta": "இதைப் பற்றி மேலும்",
-  "status": {
-   "te": "draft",
-   "hi": "draft",
-   "kn": "draft",
-   "ta": "draft"
-  }
- },
- "v9.v2.pick.call": {
-  "en": "See an example call",
-  "te": "ఒక కాల్ ఉదాహరణ చూడండి",
-  "hi": "कॉल का एक उदाहरण देखें",
-  "kn": "ಕಾಲ್‌ನ ಒಂದು ಉದಾಹರಣೆ ನೋಡಿ",
-  "ta": "ஒரு அழைப்பின் எடுத்துக்காட்டைப் பாருங்கள்",
   "status": {
    "te": "draft",
    "hi": "draft",
@@ -18059,84 +18020,6 @@
    "ta": "draft"
   }
  },
- "v9.chose.eye": {
-  "en": "The sample calls",
-  "te": "శాంపిల్ కాల్స్",
-  "hi": "सैंपल कॉल",
-  "kn": "ಸ್ಯಾಂಪಲ್ ಕಾಲ್‌ಗಳು",
-  "ta": "மாதிரி calls",
-  "status": {
-   "te": "draft",
-   "hi": "draft",
-   "kn": "draft",
-   "ta": "draft"
-  }
- },
- "v9.chose.h": {
-  "en": "How we chose the voices and tuned the languages",
-  "te": "వాయిస్‌లు ఎలా ఎంచుకున్నాం, భాషలు ఎలా సరిచేశాం",
-  "hi": "हमने आवाज़ें कैसे चुनीं और भाषाएँ कैसे सुधारीं",
-  "kn": "ನಾವು ವಾಯ್ಸ್‌ಗಳನ್ನು ಹೇಗೆ ಆರಿಸಿದೆವು, ಭಾಷೆಗಳನ್ನು ಹೇಗೆ ಸರಿಪಡಿಸಿದೆವು",
-  "ta": "குரல்களை எப்படித் தேர்ந்தெடுத்தோம், மொழிகளை எப்படிச் சரிசெய்தோம்",
-  "status": {
-   "te": "draft",
-   "hi": "draft",
-   "kn": "draft",
-   "ta": "draft"
-  }
- },
- "v9.chose.1.t": {
-  "en": "test recordings",
-  "te": "టెస్ట్ రికార్డింగ్‌లు",
-  "hi": "टेस्ट रिकॉर्डिंग",
-  "kn": "ಟೆಸ್ಟ್ ರೆಕಾರ್ಡಿಂಗ್‌ಗಳು",
-  "ta": "சோதனைப் பதிவுகள்",
-  "status": {
-   "te": "draft",
-   "hi": "draft",
-   "kn": "draft",
-   "ta": "draft"
-  }
- },
- "v9.chose.2.t": {
-  "en": "voices tried per Indian language",
-  "te": "ప్రతి భారతీయ భాషకి ప్రయత్నించిన వాయిస్‌లు",
-  "hi": "हर भारतीय भाषा में आज़माई आवाज़ें",
-  "kn": "ಪ್ರತಿ ಭಾರತೀಯ ಭಾಷೆಗೆ ಪ್ರಯತ್ನಿಸಿದ ವಾಯ್ಸ್‌ಗಳು",
-  "ta": "ஒவ்வொரு இந்திய மொழிக்கும் முயன்ற குரல்கள்",
-  "status": {
-   "te": "draft",
-   "hi": "draft",
-   "kn": "draft",
-   "ta": "draft"
-  }
- },
- "v9.chose.3.t": {
-  "en": "languages, reviewed with native speakers",
-  "te": "భాషలు, ఆ భాష మాట్లాడేవారితో చెక్ చేశాం",
-  "hi": "भाषाएँ, उन्हें बोलने वालों के साथ जाँचीं",
-  "kn": "ಭಾಷೆಗಳು, ಆ ಭಾಷೆಯವರ ಜೊತೆ ಚೆಕ್ ಮಾಡಿದೆವು",
-  "ta": "மொழிகள், தாய்மொழி பேசுவோருடன் சரிபார்த்தோம்",
-  "status": {
-   "te": "draft",
-   "hi": "draft",
-   "kn": "draft",
-   "ta": "draft"
-  }
- },
- "v9.chose.4.t": {
-  "en": "checked as a caller hears",
-  "te": "కాలర్‌కి వినిపించినట్టు విని చూశాం",
-  "hi": "कॉलर की तरह सुनकर देखा",
-  "kn": "ಕಾಲರ್‌ಗೆ ಕೇಳುವ ಹಾಗೆ ಕೇಳಿ ನೋಡಿದೆವು",
-  "ta": "call கேட்பவர் போல் கேட்டுப் பார்த்தோம்",
-  "status": {
-   "te": "draft",
-   "hi": "draft",
-   "kn": "draft",
-   "ta": "draft"
-  }
- },
  "v9.v2.works.dev": {
   "en": "Developers can connect with Zapier, Make or n8n.",
   "te": "డెవలపర్లు Zapier, Make లేదా n8n తో కనెక్ట్ చేయవచ్చు.",
@@ -18163,90 +18046,12 @@
    "ta": "draft"
   }
  },
- "v9.chose.4.big": {
-  "en": "Phone",
-  "te": "ఫోన్",
-  "hi": "फ़ोन",
-  "kn": "ಫೋನ್",
-  "ta": "Phone",
-  "status": {
-   "te": "draft",
-   "hi": "draft",
-   "kn": "draft",
-   "ta": "draft"
-  }
- },
- "v9.chose.of": {
-  "en": "{used} of {tried} used",
-  "te": "{tried}లో {used} వాడాం",
-  "hi": "{tried} में से {used} इस्तेमाल",
-  "kn": "{tried}ರಲ್ಲಿ {used} ಬಳಸಿದೆವು",
-  "ta": "{tried}-ல் {used} பயன்படுத்தினோம்",
-  "status": {
-   "te": "draft",
-   "hi": "draft",
-   "kn": "draft",
-   "ta": "draft"
-  }
- },
- "v9.chose.legend": {
-  "en": "One dot for each voice tried. The lit ones are in the sample calls.",
-  "te": "ప్రయత్నించిన ప్రతి వాయిస్‌కి ఒక చుక్క. వెలిగినవి శాంపిల్ కాల్స్‌లో ఉన్నాయి.",
-  "hi": "आज़माई हर आवाज़ का एक बिंदु। जले हुए बिंदु सैंपल कॉल में हैं।",
-  "kn": "ಪ್ರಯತ್ನಿಸಿದ ಪ್ರತಿ ವಾಯ್ಸ್‌ಗೆ ಒಂದು ಚುಕ್ಕೆ. ಬೆಳಗಿರುವವು ಸ್ಯಾಂಪಲ್ ಕಾಲ್‌ಗಳಲ್ಲಿವೆ.",
-  "ta": "முயன்ற ஒவ்வொரு குரலுக்கும் ஒரு புள்ளி. ஒளிர்பவை மாதிரி calls-ல் உள்ளன.",
-  "status": {
-   "te": "draft",
-   "hi": "draft",
-   "kn": "draft",
-   "ta": "draft"
-  }
- },
- "v9.hub.in": {
-  "en": "Comes in",
-  "te": "లోపలికి వస్తుంది",
-  "hi": "अंदर आता है",
-  "kn": "ಒಳಗೆ ಬರುತ್ತದೆ",
-  "ta": "உள்ளே வருகிறது",
-  "status": {
-   "te": "draft",
-   "hi": "draft",
-   "kn": "draft",
-   "ta": "draft"
-  }
- },
- "v9.hub.out": {
-  "en": "Goes out",
-  "te": "బయటికి వెళ్తుంది",
-  "hi": "बाहर जाता है",
-  "kn": "ಹೊರಗೆ ಹೋಗುತ್ತದೆ",
-  "ta": "வெளியே செல்கிறது",
-  "status": {
-   "te": "draft",
-   "hi": "draft",
-   "kn": "draft",
-   "ta": "draft"
-  }
- },
- "v9.hub.both": {
-  "en": "Both ways",
-  "te": "రెండు వైపులా",
-  "hi": "दोनों तरफ़",
-  "kn": "ಎರಡೂ ಕಡೆ",
-  "ta": "இரு வழியிலும்",
-  "status": {
-   "te": "draft",
-   "hi": "draft",
-   "kn": "draft",
-   "ta": "draft"
-  }
- },
  "v9.price.payg.for": {
-  "en": "For shops, clinics and offices",
-  "te": "షాపులు, క్లినిక్‌లు, ఆఫీసుల కోసం",
-  "hi": "दुकानों, क्लिनिक और ऑफ़िस के लिए",
-  "kn": "ಅಂಗಡಿಗಳು, ಕ್ಲಿನಿಕ್‌ಗಳು, ಆಫೀಸ್‌ಗಳಿಗೆ",
-  "ta": "கடைகள், clinic-கள், அலுவலகங்களுக்கு",
+  "en": "For any business that gets calls",
+  "te": "కాల్స్ వచ్చే ఏ బిజినెస్‌కైనా",
+  "hi": "जिस भी बिज़नेस में कॉल आते हैं",
+  "kn": "ಕಾಲ್ ಬರುವ ಯಾವ ಬಿಸಿನೆಸ್‌ಗಾದರೂ",
+  "ta": "calls வரும் எந்த business-க்கும்",
   "status": {
    "te": "draft",
    "hi": "draft",
@@ -18476,11 +18281,11 @@
   }
  },
  "v9.finder.badge": {
-  "en": "Early access",
-  "te": "ఎర్లీ యాక్సెస్",
-  "hi": "अर्ली एक्सेस",
-  "kn": "ಅರ್ಲಿ ಆಕ್ಸೆಸ್",
-  "ta": "ஆரம்ப அணுகல்",
+  "en": "Coming soon",
+  "te": "త్వరలో",
+  "hi": "जल्द आ रहा है",
+  "kn": "ಶೀಘ್ರದಲ್ಲೇ",
+  "ta": "விரைவில்",
   "status": {
    "te": "draft",
    "hi": "draft",
@@ -18507,6 +18312,669 @@
   "hi": "1 क्रेडिट = ₹1। आप क्रेडिट डालते हैं और कॉल के पैसे उन्हीं से कटते हैं।",
   "kn": "1 ಕ್ರೆಡಿಟ್ = ₹1. ನೀವು ಕ್ರೆಡಿಟ್ ಸೇರಿಸುತ್ತೀರಿ, ಕಾಲ್‌ಗಳ ಹಣ ಅವುಗಳಿಂದಲೇ ಹೋಗುತ್ತದೆ.",
   "ta": "1 கிரெடிட் = ₹1. நீங்கள் கிரெடிட் சேர்க்கிறீர்கள், calls-க்கான பணம் அவற்றிலிருந்தே செல்கிறது.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft",
+   "ta": "draft"
+  }
+ },
+ "v9.call.title": {
+  "en": "Sample call",
+  "te": "శాంపిల్ కాల్",
+  "hi": "सैंपल कॉल",
+  "kn": "ಸ್ಯಾಂಪಲ್ ಕಾಲ್",
+  "ta": "மாதிரி call",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft",
+   "ta": "draft"
+  }
+ },
+ "v9.call.shop": {
+  "en": "Saree shop · made-up business",
+  "te": "చీరల షాప్ · కల్పిత బిజినెస్",
+  "hi": "साड़ी की दुकान · काल्पनिक बिज़नेस",
+  "kn": "ಸೀರೆ ಅಂಗಡಿ · ಕಾಲ್ಪನಿಕ ಬಿಸಿನೆಸ್",
+  "ta": "சேலைக் கடை · கற்பனை business",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft",
+   "ta": "draft"
+  }
+ },
+ "v9.call.play": {
+  "en": "Play the sample call",
+  "te": "శాంపిల్ కాల్ ప్లే చేయండి",
+  "hi": "सैंपल कॉल चलाएँ",
+  "kn": "ಸ್ಯಾಂಪಲ್ ಕಾಲ್ ಪ್ಲೇ ಮಾಡಿ",
+  "ta": "மாதிரி call-ஐ இயக்கு",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft",
+   "ta": "draft"
+  }
+ },
+ "v9.call.pause": {
+  "en": "Pause the sample call",
+  "te": "శాంపిల్ కాల్ ఆపండి",
+  "hi": "सैंपल कॉल रोकें",
+  "kn": "ಸ್ಯಾಂಪಲ್ ಕಾಲ್ ನಿಲ್ಲಿಸಿ",
+  "ta": "மாதிரி call-ஐ நிறுத்து",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft",
+   "ta": "draft"
+  }
+ },
+ "v9.call.summary": {
+  "en": "✓ Summary on your Today screen",
+  "te": "✓ సమ్మరీ మీ ఈరోజు స్క్రీన్‌లో",
+  "hi": "✓ सार आपकी आज स्क्रीन पर",
+  "kn": "✓ ಸಮ್ಮರಿ ನಿಮ್ಮ ಇಂದು ಸ್ಕ್ರೀನ್‌ನಲ್ಲಿ",
+  "ta": "✓ சுருக்கம் உங்கள் இன்று திரையில்",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft",
+   "ta": "draft"
+  }
+ },
+ "v9.call.assistant": {
+  "en": "Assistant",
+  "te": "అసిస్టెంట్",
+  "hi": "असिस्टेंट",
+  "kn": "ಅಸಿಸ್ಟೆಂಟ್",
+  "ta": "அசிஸ்டென்ட்",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft",
+   "ta": "draft"
+  }
+ },
+ "v9.call.caller": {
+  "en": "Caller",
+  "te": "కాల్ చేసినవారు",
+  "hi": "कॉल करने वाला",
+  "kn": "ಕಾಲ್ ಮಾಡಿದವರು",
+  "ta": "caller",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft",
+   "ta": "draft"
+  }
+ },
+ "v9.biz.shop": {
+  "en": "Shop",
+  "te": "షాప్",
+  "hi": "दुकान",
+  "kn": "ಅಂಗಡಿ",
+  "ta": "கடை",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft",
+   "ta": "draft"
+  }
+ },
+ "v9.biz.clinic": {
+  "en": "Clinic",
+  "te": "క్లినిక్",
+  "hi": "क्लिनिक",
+  "kn": "ಕ್ಲಿನಿಕ್",
+  "ta": "clinic",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft",
+   "ta": "draft"
+  }
+ },
+ "v9.biz.coaching": {
+  "en": "Coaching centre",
+  "te": "కోచింగ్ సెంటర్",
+  "hi": "कोचिंग सेंटर",
+  "kn": "ಕೋಚಿಂಗ್ ಸೆಂಟರ್",
+  "ta": "coaching மையம்",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft",
+   "ta": "draft"
+  }
+ },
+ "v9.biz.realestate": {
+  "en": "Real estate",
+  "te": "రియల్ ఎస్టేట్",
+  "hi": "रियल एस्टेट",
+  "kn": "ರಿಯಲ್ ಎಸ್ಟೇಟ್",
+  "ta": "real estate",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft",
+   "ta": "draft"
+  }
+ },
+ "v9.biz.restaurant": {
+  "en": "Restaurant",
+  "te": "రెస్టారెంట్",
+  "hi": "रेस्टोरेंट",
+  "kn": "ರೆಸ್ಟೋರೆಂಟ್",
+  "ta": "உணவகம்",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft",
+   "ta": "draft"
+  }
+ },
+ "v9.biz.salon": {
+  "en": "Salon",
+  "te": "సెలూన్",
+  "hi": "सैलून",
+  "kn": "ಸಲೂನ್",
+  "ta": "salon",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft",
+   "ta": "draft"
+  }
+ },
+ "v9.biz.car": {
+  "en": "Car showroom",
+  "te": "కార్ షోరూమ్",
+  "hi": "कार शोरूम",
+  "kn": "ಕಾರ್ ಶೋರೂಮ್",
+  "ta": "car showroom",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft",
+   "ta": "draft"
+  }
+ },
+ "v9.biz.insurance": {
+  "en": "Insurance",
+  "te": "ఇన్సూరెన్స్",
+  "hi": "इंश्योरेंस",
+  "kn": "ಇನ್ಶೂರೆನ್ಸ್",
+  "ta": "insurance",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft",
+   "ta": "draft"
+  }
+ },
+ "v9.biz.other": {
+  "en": "Any other business",
+  "te": "వేరే ఏ బిజినెస్ అయినా",
+  "hi": "कोई और बिज़नेस",
+  "kn": "ಬೇರೆ ಯಾವ ಬಿಸಿನೆಸ್",
+  "ta": "வேறு எந்த business-உம்",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft",
+   "ta": "draft"
+  }
+ },
+ "v9.biz.hear": {
+  "en": "Hear a call like this",
+  "te": "ఇలాంటి కాల్ వినండి",
+  "hi": "ऐसी कॉल सुनिए",
+  "kn": "ಇಂಥ ಕಾಲ್ ಕೇಳಿ",
+  "ta": "இது போன்ற call கேளுங்கள்",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft",
+   "ta": "draft"
+  }
+ },
+ "v9.biz.stop": {
+  "en": "Pause",
+  "te": "ఆపండి",
+  "hi": "रोकें",
+  "kn": "ನಿಲ್ಲಿಸಿ",
+  "ta": "நிறுத்து",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft",
+   "ta": "draft"
+  }
+ },
+ "v9.biz.sample": {
+  "en": "From a sample call",
+  "te": "శాంపిల్ కాల్ నుంచి",
+  "hi": "एक सैंपल कॉल से",
+  "kn": "ಸ್ಯಾಂಪಲ್ ಕಾಲ್‌ನಿಂದ",
+  "ta": "மாதிரி call-இலிருந்து",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft",
+   "ta": "draft"
+  }
+ },
+ "v9.thing.price": {
+  "en": "Tells prices from your list",
+  "te": "మీ లిస్ట్‌లోని ధరలు చెప్తుంది",
+  "hi": "आपकी लिस्ट से दाम बताता है",
+  "kn": "ನಿಮ್ಮ ಪಟ್ಟಿಯ ಬೆಲೆ ಹೇಳುತ್ತದೆ",
+  "ta": "உங்கள் பட்டியலிலிருந்து விலை சொல்லும்",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft",
+   "ta": "draft"
+  }
+ },
+ "v9.thing.hours": {
+  "en": "Shares your opening hours",
+  "te": "మీరు తెరిచే టైమ్ చెప్తుంది",
+  "hi": "खुलने का समय बताता है",
+  "kn": "ತೆರೆಯುವ ಸಮಯ ಹೇಳುತ್ತದೆ",
+  "ta": "திறக்கும் நேரம் சொல்லும்",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft",
+   "ta": "draft"
+  }
+ },
+ "v9.thing.visit": {
+  "en": "Notes who will visit",
+  "te": "ఎవరు వస్తారో నోట్ చేస్తుంది",
+  "hi": "कौन आएगा, नोट करता है",
+  "kn": "ಯಾರು ಬರುತ್ತಾರೆ ಅಂತ ನೋಟ್ ಮಾಡುತ್ತದೆ",
+  "ta": "யார் வருவார்கள் என்று குறிக்கும்",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft",
+   "ta": "draft"
+  }
+ },
+ "v9.thing.appt": {
+  "en": "Takes appointment requests",
+  "te": "అపాయింట్‌మెంట్ రిక్వెస్ట్‌లు తీసుకుంటుంది",
+  "hi": "अपॉइंटमेंट की माँग लिखता है",
+  "kn": "ಅಪಾಯಿಂಟ್‌ಮೆಂಟ್ ಕೋರಿಕೆ ತೆಗೆದುಕೊಳ್ಳುತ್ತದೆ",
+  "ta": "appointment கோரிக்கை எடுக்கும்",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft",
+   "ta": "draft"
+  }
+ },
+ "v9.thing.batch": {
+  "en": "Shares batch timings and fees",
+  "te": "బ్యాచ్ టైమ్, ఫీజు చెప్తుంది",
+  "hi": "बैच का समय और फ़ीस बताता है",
+  "kn": "ಬ್ಯಾಚ್ ಸಮಯ, ಫೀ ಹೇಳುತ್ತದೆ",
+  "ta": "batch நேரமும் fee-யும் சொல்லும்",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft",
+   "ta": "draft"
+  }
+ },
+ "v9.thing.demo": {
+  "en": "Notes demo class requests",
+  "te": "డెమో క్లాస్ రిక్వెస్ట్‌లు నోట్ చేస్తుంది",
+  "hi": "डेमो क्लास की माँग नोट करता है",
+  "kn": "ಡೆಮೊ ಕ್ಲಾಸ್ ಕೋರಿಕೆ ನೋಟ್ ಮಾಡುತ್ತದೆ",
+  "ta": "demo class கோரிக்கை குறிக்கும்",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft",
+   "ta": "draft"
+  }
+ },
+ "v9.thing.site": {
+  "en": "Notes site visit requests",
+  "te": "సైట్ విజిట్ రిక్వెస్ట్‌లు నోట్ చేస్తుంది",
+  "hi": "साइट विज़िट की माँग नोट करता है",
+  "kn": "ಸೈಟ್ ವಿಸಿಟ್ ಕೋರಿಕೆ ನೋಟ್ ಮಾಡುತ್ತದೆ",
+  "ta": "site visit கோரிக்கை குறிக்கும்",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft",
+   "ta": "draft"
+  }
+ },
+ "v9.thing.table": {
+  "en": "Notes table requests",
+  "te": "టేబుల్ రిక్వెస్ట్‌లు నోట్ చేస్తుంది",
+  "hi": "टेबल की माँग नोट करता है",
+  "kn": "ಟೇಬಲ್ ಕೋರಿಕೆ ನೋಟ್ ಮಾಡುತ್ತದೆ",
+  "ta": "table கோரிக்கை குறிக்கும்",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft",
+   "ta": "draft"
+  }
+ },
+ "v9.thing.time": {
+  "en": "Notes the time they want",
+  "te": "వాళ్ళకి కావాల్సిన టైమ్ నోట్ చేస్తుంది",
+  "hi": "उन्हें कौन सा समय चाहिए, नोट करता है",
+  "kn": "ಅವರಿಗೆ ಬೇಕಾದ ಸಮಯ ನೋಟ್ ಮಾಡುತ್ತದೆ",
+  "ta": "அவர்கள் விரும்பும் நேரத்தைக் குறிக்கும்",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft",
+   "ta": "draft"
+  }
+ },
+ "v9.thing.drive": {
+  "en": "Notes test drive requests",
+  "te": "టెస్ట్ డ్రైవ్ రిక్వెస్ట్‌లు నోట్ చేస్తుంది",
+  "hi": "टेस्ट ड्राइव की माँग नोट करता है",
+  "kn": "ಟೆಸ್ಟ್ ಡ್ರೈವ್ ಕೋರಿಕೆ ನೋಟ್ ಮಾಡುತ್ತದೆ",
+  "ta": "test drive கோரிக்கை குறிக்கும்",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft",
+   "ta": "draft"
+  }
+ },
+ "v9.thing.back": {
+  "en": "Calls new enquiries back",
+  "te": "కొత్త ఎంక్వైరీలకి తిరిగి కాల్ చేస్తుంది",
+  "hi": "नई इन्क्वायरी को वापस कॉल करता है",
+  "kn": "ಹೊಸ ಎನ್‌ಕ್ವೈರಿಗೆ ವಾಪಸ್ ಕಾಲ್ ಮಾಡುತ್ತದೆ",
+  "ta": "புதிய enquiry-க்குத் திரும்ப call செய்யும்",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft",
+   "ta": "draft"
+  }
+ },
+ "v9.thing.today": {
+  "en": "Lists them on Today",
+  "te": "ఈరోజు స్క్రీన్‌లో లిస్ట్ చేస్తుంది",
+  "hi": "आज स्क्रीन पर लिस्ट करता है",
+  "kn": "ಇಂದು ಸ್ಕ್ರೀನ್‌ನಲ್ಲಿ ಪಟ್ಟಿ ಮಾಡುತ್ತದೆ",
+  "ta": "இன்று திரையில் பட்டியலிடும்",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft",
+   "ta": "draft"
+  }
+ },
+ "v9.thing.who": {
+  "en": "Tells you who to call",
+  "te": "ఎవరికి కాల్ చేయాలో చెప్తుంది",
+  "hi": "किसे कॉल करना है, बताता है",
+  "kn": "ಯಾರಿಗೆ ಕಾಲ್ ಮಾಡಬೇಕು ಅಂತ ಹೇಳುತ್ತದೆ",
+  "ta": "யாருக்கு call செய்வது என்று சொல்லும்",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft",
+   "ta": "draft"
+  }
+ },
+ "v9.thing.sells": {
+  "en": "Answers what you sell",
+  "te": "మీరు ఏం అమ్ముతారో చెప్తుంది",
+  "hi": "आप क्या बेचते हैं, बताता है",
+  "kn": "ನೀವು ಏನು ಮಾರುತ್ತೀರಿ ಅಂತ ಹೇಳುತ್ತದೆ",
+  "ta": "நீங்கள் என்ன விற்கிறீர்கள் என்று சொல்லும்",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft",
+   "ta": "draft"
+  }
+ },
+ "v9.nat.h": {
+  "en": "Made to sound natural",
+  "te": "సహజంగా వినిపించేలా చేశాం",
+  "hi": "सहज सुनाई देने के लिए बनाया",
+  "kn": "ಸಹಜವಾಗಿ ಕೇಳಿಸುವಂತೆ ಮಾಡಿದ್ದೇವೆ",
+  "ta": "இயல்பாகக் கேட்கும்படி உருவாக்கியது",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft",
+   "ta": "draft"
+  }
+ },
+ "v9.nat.rec": {
+  "en": "recordings auditioned",
+  "te": "రికార్డింగ్‌లు విని చూశాం",
+  "hi": "रिकॉर्डिंग सुनकर परखीं",
+  "kn": "ರೆಕಾರ್ಡಿಂಗ್‌ಗಳನ್ನು ಕೇಳಿ ನೋಡಿದೆವು",
+  "ta": "பதிவுகளைக் கேட்டுப் பார்த்தோம்",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft",
+   "ta": "draft"
+  }
+ },
+ "v9.nat.voices": {
+  "en": "voices auditioned in each Indian language",
+  "te": "ప్రతి భారతీయ భాషలో వాయిస్‌లు",
+  "hi": "हर भारतीय भाषा में आवाज़ें आज़माईं",
+  "kn": "ಪ್ರತಿ ಭಾರತೀಯ ಭಾಷೆಯಲ್ಲಿ ವಾಯ್ಸ್‌ಗಳು",
+  "ta": "ஒவ்வொரு இந்திய மொழியிலும் முயன்ற குரல்கள்",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft",
+   "ta": "draft"
+  }
+ },
+ "v9.nat.langs": {
+  "en": "languages, reviewed with native speakers",
+  "te": "భాషలు, ఆ భాష మాట్లాడేవారితో చెక్ చేశాం",
+  "hi": "भाषाएँ, उन्हें बोलने वालों के साथ जाँचीं",
+  "kn": "ಭಾಷೆಗಳು, ಆ ಭಾಷೆಯವರ ಜೊತೆ ಚೆಕ್ ಮಾಡಿದೆವು",
+  "ta": "மொழிகள், தாய்மொழி பேசுவோருடன் சரிபார்த்தோம்",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft",
+   "ta": "draft"
+  }
+ },
+ "v9.nat.fillers": {
+  "en": "With the small words people really use",
+  "te": "జనం నిజంగా వాడే చిన్న మాటలతో",
+  "hi": "लोगों के असली छोटे-छोटे शब्दों के साथ",
+  "kn": "ಜನ ನಿಜವಾಗಿ ಬಳಸುವ ಚಿಕ್ಕ ಮಾತುಗಳೊಂದಿಗೆ",
+  "ta": "மக்கள் உண்மையில் பயன்படுத்தும் சிறு சொற்களுடன்",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft",
+   "ta": "draft"
+  }
+ },
+ "v9.nat.b1": {
+  "en": "Asks again when it misses you",
+  "te": "వినపడకపోతే మళ్ళీ అడుగుతుంది",
+  "hi": "सुनाई न दे तो फिर पूछता है",
+  "kn": "ಕೇಳಿಸದಿದ್ದರೆ ಮತ್ತೆ ಕೇಳುತ್ತದೆ",
+  "ta": "கேட்கவில்லை என்றால் மீண்டும் கேட்கும்",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft",
+   "ta": "draft"
+  }
+ },
+ "v9.nat.b1.say": {
+  "en": "“Sorry, I didn’t catch that.”",
+  "te": "“సారీ అండీ, సరిగ్గా వినపడలేదు.”",
+  "hi": "“सॉरी, ठीक से सुनाई नहीं दिया।”",
+  "kn": "“ಸಾರಿ, ಸರಿಯಾಗಿ ಕೇಳಿಸಲಿಲ್ಲ.”",
+  "ta": "“சாரி, சரியா கேக்கலை.”",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft",
+   "ta": "draft"
+  }
+ },
+ "v9.nat.b2": {
+  "en": "Stops when you talk over it",
+  "te": "మీరు మధ్యలో మాట్లాడితే ఆగుతుంది",
+  "hi": "बीच में बोलें तो रुक जाता है",
+  "kn": "ಮಧ್ಯೆ ಮಾತಾಡಿದರೆ ನಿಲ್ಲುತ್ತದೆ",
+  "ta": "இடையில் பேசினால் நிற்கும்",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft",
+   "ta": "draft"
+  }
+ },
+ "v9.nat.b2.say": {
+  "en": "“Wait, one thing.”",
+  "te": "“ఆగండి, ఒక్క విషయం.”",
+  "hi": "“रुकिए, एक बात।”",
+  "kn": "“ಒಂದು ನಿಮಿಷ, ಒಂದು ವಿಷಯ.”",
+  "ta": "“ஒரு நிமிஷம்.”",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft",
+   "ta": "draft"
+  }
+ },
+ "v9.nat.b3": {
+  "en": "Checks on you in a silence",
+  "te": "నిశ్శబ్దంగా ఉంటే పలకరిస్తుంది",
+  "hi": "चुप्पी हो तो पूछता है",
+  "kn": "ಮೌನವಿದ್ದರೆ ವಿಚಾರಿಸುತ್ತದೆ",
+  "ta": "அமைதியாக இருந்தால் விசாரிக்கும்",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft",
+   "ta": "draft"
+  }
+ },
+ "v9.nat.b3.say": {
+  "en": "“Hello, are you there?”",
+  "te": "“హలో, ఉన్నారా?”",
+  "hi": "“हैलो, आप हैं?”",
+  "kn": "“ಹಲೋ, ಇದ್ದೀರಾ?”",
+  "ta": "“ஹலோ, இருக்கீங்களா?”",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft",
+   "ta": "draft"
+  }
+ },
+ "v9.nat.b4": {
+  "en": "Says goodbye before hanging up",
+  "te": "కాల్ పెట్టేసే ముందు bye చెప్తుంది",
+  "hi": "फ़ोन रखने से पहले bye कहता है",
+  "kn": "ಫೋನ್ ಇಡುವ ಮುನ್ನ bye ಹೇಳುತ್ತದೆ",
+  "ta": "வைப்பதற்கு முன் bye சொல்லும்",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft",
+   "ta": "draft"
+  }
+ },
+ "v9.nat.b4.say": {
+  "en": "“Okay, call us anytime, bye!”",
+  "te": "“సరే, మళ్ళీ కాల్ చేయండి, bye!”",
+  "hi": "“ठीक है, फिर कॉल कीजिए, bye!”",
+  "kn": "“ಸರಿ, ಮತ್ತೆ ಕಾಲ್ ಮಾಡಿ, bye!”",
+  "ta": "“சரி, மறுபடி call பண்ணுங்க, bye!”",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft",
+   "ta": "draft"
+  }
+ },
+ "v9.hub.meta": {
+  "en": "Facebook, Instagram lead forms",
+  "te": "Facebook, Instagram లీడ్ ఫారాలు",
+  "hi": "Facebook, Instagram लीड फ़ॉर्म",
+  "kn": "Facebook, Instagram ಲೀಡ್ ಫಾರ್ಮ್‌ಗಳು",
+  "ta": "Facebook, Instagram lead படிவங்கள்",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft",
+   "ta": "draft"
+  }
+ },
+ "v9.strip.1": {
+  "en": "Calls and WhatsApp in one list",
+  "te": "కాల్స్, WhatsApp ఒకే లిస్ట్‌లో",
+  "hi": "कॉल और WhatsApp एक ही लिस्ट में",
+  "kn": "ಕಾಲ್, WhatsApp ಒಂದೇ ಪಟ್ಟಿಯಲ್ಲಿ",
+  "ta": "calls, WhatsApp ஒரே பட்டியலில்",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft",
+   "ta": "draft"
+  }
+ },
+ "v9.strip.2": {
+  "en": "You approve, and can take over",
+  "te": "మీరు OK చెప్తారు, కావాలంటే మీరే మాట్లాడతారు",
+  "hi": "आपकी OK से, चाहें तो आप खुद बात करें",
+  "kn": "ನಿಮ್ಮ OK ಬೇಕು, ಬೇಕಾದರೆ ನೀವೇ ಮಾತಾಡಬಹುದು",
+  "ta": "நீங்கள் OK சொல்வீர்கள், வேண்டுமானால் நீங்களே பேசலாம்",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft",
+   "ta": "draft"
+  }
+ },
+ "v9.strip.3": {
+  "en": "Calling hours and do-not-call",
+  "te": "కాల్ టైమ్, డూ-నాట్-కాల్ లిస్ట్",
+  "hi": "कॉल का समय और डू-नॉट-कॉल",
+  "kn": "ಕಾಲ್ ಸಮಯ ಮತ್ತು ಡೂ-ನಾಟ್-ಕಾಲ್",
+  "ta": "calling நேரமும் do-not-call-உம்",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft",
+   "ta": "draft"
+  }
+ },
+ "v9.sheet.close": {
+  "en": "Close",
+  "te": "మూసేయండి",
+  "hi": "बंद करें",
+  "kn": "ಮುಚ್ಚಿ",
+  "ta": "மூடு",
   "status": {
    "te": "draft",
    "hi": "draft",

@@ -6,6 +6,8 @@ import { clockOf, LANDING_LANG_NAMES, LANDING_LANGS, type LandingLang, type Land
 import { fetchSample } from "@/lib/site/sample-fetch";
 import { createSamplePlayer, silentModeMayMute, type SamplePlayer } from "@/lib/site/sample-player";
 
+import { PLAYING_EVENT } from "./events";
+
 export type LandingWords = { play: string; pause: string; voice: string; tagIn: string; tagOut: string; langAria: string; fail: string; silent: string };
 
 type Active = { id: string; mode: "loading" | "playing" | "paused" };
@@ -26,6 +28,7 @@ export function LandingSamplesClient({ samples, first, words }: { samples: reado
   const loaded = React.useRef<{ id: string; buffer: AudioBuffer } | null>(null);
   const turn = React.useRef(0);
   const asking = React.useRef<AbortController | null>(null);
+  const me = React.useRef<symbol>(Symbol("samples"));
   const device = (): SamplePlayer =>
     (player.current ??= createSamplePlayer((place) => {
       setAt(place);
@@ -37,6 +40,19 @@ export function LandingSamplesClient({ samples, first, words }: { samples: reado
     asking.current = null;
   };
   React.useEffect(() => () => { drop(); player.current?.close(); player.current = null; }, []);
+  // another sample on the page started: this one keeps its place and stops
+  React.useEffect(() => {
+    const self = me.current;
+    const other = (e: Event) => {
+      if ((e as CustomEvent<symbol>).detail === self) return;
+      drop();
+      const at = player.current?.stop() ?? 0;
+      setAt(at);
+      setActive((a) => (a && a.mode !== "paused" ? { id: a.id, mode: "paused" } : a));
+    };
+    window.addEventListener(PLAYING_EVENT, other);
+    return () => window.removeEventListener(PLAYING_EVENT, other);
+  }, []);
   const playing = active?.mode === "playing";
   React.useEffect(() => {
     if (!playing) return;
@@ -75,6 +91,7 @@ export function LandingSamplesClient({ samples, first, words }: { samples: reado
       setFailed(s.id);
     };
     if (!device().unlock()) return fail(); // inside the tap: iPhone Safari starts sound only from one
+    window.dispatchEvent(new CustomEvent(PLAYING_EVENT, { detail: me.current }));
     setAt(from);
     setActive({ id: s.id, mode: "loading" });
     setMayMute(silentModeMayMute());
