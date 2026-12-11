@@ -17682,6 +17682,32 @@
    "ta": "draft"
   }
  },
+ "v9.lsp.fail": {
+  "en": "Could not play it. Please try again.",
+  "te": "ప్లే కాలేదు. మళ్ళీ ప్రయత్నించండి.",
+  "hi": "प्ले नहीं हुआ। फिर से कोशिश करें।",
+  "kn": "ಪ್ಲೇ ಆಗಲಿಲ್ಲ. ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.",
+  "ta": "Could not play it. Please try again.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft",
+   "ta": "draft"
+  }
+ },
+ "v9.lsp.silent": {
+  "en": "No sound? Turn off silent mode.",
+  "te": "సౌండ్ రావట్లేదా? సైలెంట్ మోడ్ ఆఫ్ చేయండి.",
+  "hi": "आवाज़ नहीं आ रही? साइलेंट मोड बंद करें।",
+  "kn": "ಸೌಂಡ್ ಬರ್ತಿಲ್ವಾ? ಸೈಲೆಂಟ್ ಮೋಡ್ ಆಫ್ ಮಾಡಿ.",
+  "ta": "No sound? Turn off silent mode.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft",
+   "ta": "draft"
+  }
+ },
  "v9.lsp.play": {
   "en": "Play: {what}",
   "te": "ప్లే: {what}",

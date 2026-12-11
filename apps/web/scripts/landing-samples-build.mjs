@@ -3,7 +3,7 @@
 //   node scripts/landing-samples-build.mjs <the samples folder with manifest.json> [output folder, default ~/Desktop/stack19-samples/site-landing] [--all]
 // Reads the private review folder's manifest.json (one entry per file: language, slot, direction, voices, `approved`), keeps only the entries marked `approved: true` (`--all` keeps the others too, for a preview),
 // encodes each sound file small (mono, 24 kHz, 40 kbps mp3, about 0.3 MB for a minute) and writes the site's manifest.json (version 1) next to them. The output folder is then what `scripts/site-samples-bake.mjs`
-// copies into a release tree, or what is copied into apps/web/public/samples/ for a local build. THE FILES THIS MAKES ARE NEVER COMMITTED. Building the website with them publishes them; the page shows them only with SAMPLE_CALLS=1.
+// copies into a release tree, or what is copied into apps/web/sample-audio/ for a local build (not public/: no file has an address). THE FILES THIS MAKES ARE NEVER COMMITTED. The page shows them only with SAMPLE_CALLS=1.
 // Flipping a file to approved later = change the mark in the review manifest and run this again.
 import { execFileSync } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
@@ -66,5 +66,5 @@ if (isMain) {
   }
   writeFileSync(join(out, "manifest.json"), `${JSON.stringify(manifest, null, 1)}\n`);
   console.log(`${manifest.samples.length} samples written to ${out}; ${skipped.length} left out.`);
-  console.log("These files are NOT committed. Building the website with them publishes them: the owner's release yes first.");
+  console.log("These files are NOT committed. A website built with them lets anybody play them: the owner's release yes first.");
 }
