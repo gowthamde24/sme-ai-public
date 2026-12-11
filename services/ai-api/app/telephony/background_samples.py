@@ -1,7 +1,7 @@
 """The background-sound previews (docs/contracts/voice-styles.md section 2): `GET /v1/background-samples/<id>.mp3`, a 6 s voice-free loop per sound, pre-recorded once (scripts/make_background_previews.py) and committed.
 
-Public by design like the voice and style previews (a browser audio tag fetches it without a sign-in; it holds no data about anyone), rate limited (rule background_samples), cached for a year: a sound's file only changes
-with a new file name's content, and the screen always asks for the id it was given. Only an id of `ambience.BACKGROUNDS` other than `off` becomes a path: nothing the caller types reaches the file system."""
+Public by design like the voice and style previews (a browser audio tag fetches it without a sign-in; it holds no data about anyone), rate limited (rule background_samples), cached for a day: the file of a sound can be
+replaced by a better recording under the same name, and the web accepts only this plain address, so it is never marked immutable. Only an id of `ambience.BACKGROUNDS` other than `off` becomes a path: nothing the caller types reaches the file system."""
 
 # ruff: noqa: E501
 
@@ -27,7 +27,7 @@ def sample_url(sound: str) -> str | None:
 
 @router.get("/{file_name}")
 def background_sample(file_name: str) -> Response:
-    sound = file_name[:-4] if file_name.endswith(".mp3") else ""
-    if sound not in ambience.BACKGROUNDS or sound == "off" or not (PREVIEWS / f"{sound}.mp3").is_file():
+    sound = next((s for s in ambience.BACKGROUNDS if s != "off" and file_name == f"{s}.mp3"), None)   # the LIST's own word becomes the path, never the typed one
+    if sound is None or not (PREVIEWS / f"{sound}.mp3").is_file():
         raise ApiError(404, "no_sample", "There is no sample for this sound.")
-    return FileResponse(PREVIEWS / f"{sound}.mp3", media_type="audio/mpeg", headers={"Cache-Control": "public, max-age=31536000, immutable"})
+    return FileResponse(PREVIEWS / f"{sound}.mp3", media_type="audio/mpeg", headers={"Cache-Control": "public, max-age=86400"})

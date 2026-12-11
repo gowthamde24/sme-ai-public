@@ -637,7 +637,7 @@ async def run_admitted(service: InboundService, bv: Any, live: Any, wire: Any, l
         prepared = again if again is not None and again.tenant_id == tenant else await _prepare_for(service, bv, tenant, outbound=outbound)
     parts, model, slots = prepared.parts, prepared.model, prepared.slots
     with suppress(Exception):   # never a failed call because of the bed (no file, no bed)
-        line.ambience = ambience.load_bed(prepared.background, int(getattr(line, "rate", ambience.BED_RATE)), volume_db=prepared.background_volume)
+        line.ambience = await asyncio.to_thread(ambience.load_bed, prepared.background, int(getattr(line, "rate", ambience.BED_RATE)), volume_db=prepared.background_volume)   # (a thread: the first load of a bed reads and resamples 20 s of audio, and other calls' audio runs on this loop)
         getattr(line, "start_bed", lambda: None)()   # the same bed goes on in the pauses
     if prepared.listening_tts is not None and getattr(service, "backchannels", True):   # the assistant's small listening sounds (21 Nov 2026 audit): rendered once per call in the call's own voice, a few characters
         line.backchannel.enabled = True

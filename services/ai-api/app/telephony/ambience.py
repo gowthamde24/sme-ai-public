@@ -182,7 +182,7 @@ class Bed:
         return mix_ducked(chunk, self.frame(len(chunk)), before * self.level, target * self.level)
 
 
-@lru_cache(maxsize=8)
+@lru_cache(maxsize=32)   # every bed at both line rates (8 and 16 kHz) fits: a loop is made once, not again for the next call
 def _loop(name: str, rate: int, directory: str) -> bytes | None:
     path = Path(directory) / f"{name}.pcm"
     try:

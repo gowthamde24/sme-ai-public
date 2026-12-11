@@ -79,7 +79,7 @@ def test_the_beds_differ_from_each_other() -> None:
 def test_the_route_serves_a_sound_publicly_with_a_long_cache_and_nothing_else() -> None:
     client, _ = make_client()
     ok = client.get("/v1/background-samples/market.mp3")
-    assert ok.status_code == 200 and ok.headers["content-type"] == "audio/mpeg" and ok.headers["cache-control"] == "public, max-age=31536000, immutable" and ok.content == (background_samples.PREVIEWS / "market.mp3").read_bytes()
+    assert ok.status_code == 200 and ok.headers["content-type"] == "audio/mpeg" and ok.headers["cache-control"] == "public, max-age=86400" and ok.content == (background_samples.PREVIEWS / "market.mp3").read_bytes()
     for bad in ("off.mp3", "market", "market.wav", "../market.mp3", "..%2Fmarket.mp3", "stadium.mp3", "quiet_office.pcm", ".mp3"):
         assert client.get(f"/v1/background-samples/{bad}").status_code in (404, 400, 422), bad
     assert client.get("/v1/background-samples/off.mp3").json()["error"]["code"] == "no_sample"
