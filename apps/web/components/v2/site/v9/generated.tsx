@@ -10,6 +10,7 @@ import { CookieSettingsLink } from "@/components/v2/legal/CookieSettingsLink";
 import type { SiteLang } from "@/i18n/lang";
 import { legalT } from "@/i18n/legal";
 import type { SiteT } from "@/i18n/site";
+import { SITE_LANGUAGE_NAMES } from "@/i18n/site-lang";
 import { BRAND_NAME } from "@/design/brand";
 import { ADDRESSES, DOMAIN } from "@/lib/site/business";
 import { loginHref } from "@/lib/site/login-url";
@@ -25,14 +26,17 @@ import { LangPicker } from "./LangPicker";
 import { MarkCrm, MarkForms, MarkMeta, MarkSheets, MarkToday, MarkUpload, MarkWhatsApp } from "./brands";
 import { OrbRingLazy } from "./lazy";
 
+/** A utility page's own links: pricing and contact are pages there; `more` are the pages the home page's footer has no line for; `cta` is that page's one button (sign up where the app is open). */
+export type SitePages = { pricing: string; contact: string; more?: readonly { href: string; label: string }[]; cta?: { href: string; label: string; short: string } };
+
 /** The footer's language list; its kinds of business are data (lib/site/landing-picks.json). */
 const FOOT_LANGS = [["te", "v9.ftr.13"], ["hi", "v9.ftr.14"], ["kn", "v9.ftr.15"], ["en", "v9.ftr.16"]] as const;
 
-export function V9Hdr({ t, lang, hrefs, home = "" }: { t: SiteT; lang: SiteLang; /** this page in each language: where the picker goes */ hrefs: Readonly<Partial<Record<SiteLang, string>>>; /** "/" on a page that is not the home page: the in-page links then go to the home page's sections */ home?: string }) {
+export function V9Hdr({ t, lang, hrefs, home = "", pages }: { t: SiteT; lang: SiteLang; /** this page in each language: where the picker goes */ hrefs: Readonly<Partial<Record<SiteLang, string>>>; /** "/" on a page that is not the home page: the in-page links then go to the home page's sections */ home?: string; /** on a utility page, "Pricing" and "Contact" open their own pages */ pages?: SitePages }) {
   return (
     <header className="hdr">
       <div className="hdr-in">
-        <a href={`${home}#hero`} className="brand">
+        <a href={pages ? home : `${home}#hero`} className="brand">
           <svg className="mark" width="28" height="28" viewBox="0 0 96 96" aria-hidden="true" fill="none" strokeWidth="18" strokeLinecap="round">
             <path d="M23 23h28" stroke="#c2410c" />
             <path d="M23 48h50" stroke="#16181d" />
@@ -54,10 +58,10 @@ export function V9Hdr({ t, lang, hrefs, home = "" }: { t: SiteT; lang: SiteLang;
               {t("v9.hdr.5")}
             </a>
           ) : null}
-          <a href={`${home}#pricing`}>
+          <a href={pages?.pricing ?? `${home}#pricing`}>
             {t("v9.hdr.6")}
           </a>
-          <a href={`${home}#contact`}>
+          <a href={pages?.contact ?? `${home}#contact`}>
             {t("v9.hdr.7")}
           </a>
         </nav>
@@ -66,10 +70,10 @@ export function V9Hdr({ t, lang, hrefs, home = "" }: { t: SiteT; lang: SiteLang;
           <a href={loginHref()} className="hdr-login">
             {t("h2.nav.login")}
           </a>
-          <a href={`${home}#early-access`} className="hdr-cta">
+          <a href={pages?.cta?.href ?? `${home}#early-access`} className="hdr-cta">
             {/* a phone has room for one word beside the picker and "Log in" */}
-            <span className="cta-long">{t("v9.hdr.9")}</span>
-            <span className="cta-short">{t("v9.hdr.9.short")}</span>
+            <span className="cta-long">{pages?.cta?.label ?? t("v9.hdr.9")}</span>
+            <span className="cta-short">{pages?.cta?.short ?? t("v9.hdr.9.short")}</span>
           </a>
         </div>
       </div>
@@ -1193,7 +1197,7 @@ export function V9Cta({ t, lang, waitlist }: { t: SiteT; lang: SiteLang; waitlis
   );
 }
 
-export function V9Ftr({ t, lang, home = "" }: { t: SiteT; lang: SiteLang; /** "/" on a page that is not the home page */ home?: string }) {
+export function V9Ftr({ t, lang, home = "", pages, hrefs }: { t: SiteT; lang: SiteLang; /** "/" on a page that is not the home page */ home?: string; pages?: SitePages; /** this page in each language, for the language names at the foot (else the home page in it) */ hrefs?: Readonly<Partial<Record<SiteLang, string>>> }) {
   const legal = legalT(lang === "ta" ? "en" : lang);
   const trade: IndustryLang = lang === "ta" ? "en" : lang; // the trade pages have no Tamil
   return (
@@ -1223,7 +1227,7 @@ export function V9Ftr({ t, lang, home = "" }: { t: SiteT; lang: SiteLang; /** "/
                 </a>
               </li>
               <li>
-                <a href={`${home}#pricing`}>
+                <a href={pages?.pricing ?? `${home}#pricing`}>
                   {t("v9.ftr.5")}
                 </a>
               </li>
@@ -1293,7 +1297,7 @@ export function V9Ftr({ t, lang, home = "" }: { t: SiteT; lang: SiteLang; /** "/
             </h3>
             <ul>
               <li>
-                <a href={`${home}#contact`}>
+                <a href={pages?.contact ?? `${home}#contact`}>
                   {t("v9.ftr.22")}
                 </a>
               </li>
@@ -1332,6 +1336,13 @@ export function V9Ftr({ t, lang, home = "" }: { t: SiteT; lang: SiteLang; /** "/
                   {t("h2.nav.login")}
                 </a>
               </li>
+              {pages?.more?.map((m) => (
+                <li key={m.href}>
+                  <Link href={m.href} prefetch={false}>
+                    {m.label}
+                  </Link>
+                </li>
+              ))}
               <li>
                 <CookieSettingsLink label={legal("legal.cookies.link")} />
               </li>
@@ -1340,10 +1351,11 @@ export function V9Ftr({ t, lang, home = "" }: { t: SiteT; lang: SiteLang; /** "/
         </div>
         <div className="ftr-meta">
           <div className="ftr-langs">
-            <FootLang to="en" href={sitePath("en", { kind: "home" })} label={t("v9.ftr.16")} current={lang === "en"} />
-            <FootLang to="te" href={sitePath("te", { kind: "home" })} label={t("v9.ftr.26")} current={lang === "te"} />
-            <FootLang to="hi" href={sitePath("hi", { kind: "home" })} label={t("v9.ftr.27")} current={lang === "hi"} />
-            <FootLang to="kn" href={sitePath("kn", { kind: "home" })} label={t("v9.ftr.28")} current={lang === "kn"} />
+            <FootLang to="en" href={hrefs?.en ?? sitePath("en", { kind: "home" })} label={t("v9.ftr.16")} current={lang === "en"} />
+            <FootLang to="te" href={hrefs?.te ?? sitePath("te", { kind: "home" })} label={t("v9.ftr.26")} current={lang === "te"} />
+            <FootLang to="hi" href={hrefs?.hi ?? sitePath("hi", { kind: "home" })} label={t("v9.ftr.27")} current={lang === "hi"} />
+            <FootLang to="kn" href={hrefs?.kn ?? sitePath("kn", { kind: "home" })} label={t("v9.ftr.28")} current={lang === "kn"} />
+            {hrefs?.ta ? <FootLang to="ta" href={hrefs.ta} label={SITE_LANGUAGE_NAMES.ta.native} current={lang === "ta"} /> : null}
           </div>
           <span className="voices-by">
             {t("v9.ftr.29")}

@@ -55,7 +55,7 @@ describe("website mode: the public pages (job DQ)", () => {
     expect(html.match(/<h1[\s>]/g)).toHaveLength(1);
   });
 
-  it.each(cases.filter(([, , t]) => t.kind === "pack" || (t.kind === "page" && t.page === "contact")))("%s: the demo form is on the page (#demo) and the 'Join early access' buttons point to it", (_n, lang, target) => {
+  it.each(cases.filter(([, , t]) => t.kind === "pack"))("%s: the demo form is on the page (#demo) and the 'Join early access' buttons point to it", (_n, lang, target) => {
     const html = render(lang, target);
     expect(html).toContain('id="demo"');
     expect(html).toContain('data-part="waitlist"');
@@ -71,10 +71,18 @@ describe("website mode: the public pages (job DQ)", () => {
     expect(text(html)).toContain(siteDict(lang)["h2.nav.login"]);
   });
 
-  it("the plans page has no form of its own: its buttons go to the contact page's", () => {
+  it("the plans page has no form of its own: its buttons go to the home page's", () => {
     const html = render("te", { kind: "page", page: "pricing" });
     expect(html).not.toContain('id="demo"');
-    expect(hrefs(html)).toContain("/te/contact#demo");
+    expect(hrefs(html)).toContain("/te#early-access");
+  });
+
+  it.each(SITE_LANGS)("contact %s: ONE form, the WhatsApp one the title speaks of; early access is a link to the home page's form (site check, 11 Dec 2026)", (lang) => {
+    const html = render(lang, { kind: "page", page: "contact" });
+    expect(html).not.toContain('data-part="waitlist"');
+    expect(html.match(/<form[\s>]/g)).toHaveLength(1);
+    expect(hrefs(html)).toContain(`${sitePath(lang, { kind: "home" })}#early-access`);
+    expect(text(html)).toContain(siteDict(lang)["demo.title"]);
   });
 
   it("the footer lists only the pages that are served; the pages that are not are not linked from anywhere", () => {
