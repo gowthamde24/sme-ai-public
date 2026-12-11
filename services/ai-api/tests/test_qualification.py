@@ -350,3 +350,17 @@ def test_the_call_page_carries_the_snapshot_beside_the_answers() -> None:
     assert body["answers_labelled"] == [{**snapshot[0], "unit": None}, snapshot[1]]
     plain = client.get(f"/v1/tenants/{TENANT_A.id}/calls/{ca.LIVE_ID}", headers=auth("a_owner")).json()
     assert plain["answers_labelled"] is None and plain["answers"] is None
+
+
+# ---------------------------------------------------------------------------------------------------------------------------------- the shapes while there is no result
+def test_the_new_api_reads_the_old_shape_because_the_database_leaves_the_keys_out_until_there_is_a_value() -> None:
+    """Migration 997922 adds its keys only when they hold something (supabase/tests/database/359, D1e to D1g), so both the API before this release and this one read the same rows."""
+    from app.insights.routes import CallTotalsOut
+    from app.outcomes.models import OutcomeOut
+
+    totals = CallTotalsOut.model_validate({"total": 0, "answered": 0, "qualified": 0, "callbacks": 0, "answer_rate": None, "qualified_rate": None})
+    assert totals.qualification is None
+    row: dict[str, object] = {"id": "11111111-1111-4111-8111-111111111111", "contact_id": "22222222-2222-4222-8222-222222222222", "lead_id": None, "kind": "call", "source_id": "33333333-3333-4333-8333-333333333333",
+           "outcome": "positive", "category": "interested", "reason": None, "recorded_by": "ai", "corrected": False, "corrected_at": None, "ai_outcome": None, "ai_category": None,
+           "occurred_at": "2026-12-10T10:00:00Z", "recorded_at": "2026-12-10T10:00:01Z", "callback_at": None, "captured": {}}
+    assert OutcomeOut.model_validate(row).qualification is None

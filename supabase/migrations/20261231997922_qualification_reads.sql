@@ -5,6 +5,8 @@
 --   * the performance summary: a call is QUALIFIED by the rule when it has a stored result (the rule's `qualified`), else by today's definition (an answered call whose category is interested, visit_booked or order_likely).
 --     A workspace with no rule sees no change. `calls.qualification` counts the answered calls by result (additive).
 -- (The test in the performance summary is written inline: the function is security invoker, and an app. helper is not callable by the signed-in role.)
+-- OLD SHAPE UNTIL THERE IS A VALUE (11 Dec): the keys `qualification` (outcome, performance calls, job.outcome webhook) and `answers` / `qualification` (call.completed webhook) are ADDED ONLY WHEN THEY HOLD SOMETHING. The API that is
+-- running while this is applied refuses a key it does not know (GET /performance and the outcomes would be 500), and so does the one a "back" returns to.
 -- Every function below is the one that exists today, copied whole with only those lines added.
 
 alter table public.outcome_details add column qualification text check (qualification in ('qualified', 'rejected', 'unclear'));
@@ -22,8 +24,9 @@ as $$
     'ai_outcome', o.ai_outcome, 'ai_category', o.ai_category,
     'occurred_at', o.occurred_at, 'recorded_at', o.recorded_at,
     'callback_at', (select d.callback_at from public.outcome_details d where d.tenant_id = o.tenant_id and d.outcome_id = o.id),
-    'captured', coalesce((select d.captured from public.outcome_details d where d.tenant_id = o.tenant_id and d.outcome_id = o.id), '{}'::jsonb),
-    'qualification', (select d.qualification from public.outcome_details d where d.tenant_id = o.tenant_id and d.outcome_id = o.id))
+    'captured', coalesce((select d.captured from public.outcome_details d where d.tenant_id = o.tenant_id and d.outcome_id = o.id), '{}'::jsonb))
+    -- only when there is a result: the API that is running while this is applied (and after a rollback of the API) refuses a key it does not know
+    || coalesce((select jsonb_build_object('qualification', d.qualification) from public.outcome_details d where d.tenant_id = o.tenant_id and d.outcome_id = o.id and d.qualification is not null), '{}'::jsonb)
 $$;
 
 create or replace function public.outreach_item_result(p_tenant_id uuid, p_item_id uuid, p_result text, p_outcome jsonb default null, p_minutes numeric default 0, p_stop boolean default false) returns jsonb
@@ -251,8 +254,10 @@ begin
     end if;
     return jsonb_build_object('call', jsonb_build_object('id', c.id, 'direction', c.direction, 'state', c.state, 'outcome', c.outcome, 'category', c.category, 'summary', c.summary,
                                 'language', c.language, 'purpose', c.purpose, 'duration_seconds', c.duration_s, 'cost_paise', c.cost_paise, 'captured', c.captured, 'callback_at', c.callback_at,
-                                'answered_at', c.answered_at, 'ended_at', c.ended_at, 'simulated', c.simulated, 'sandbox', c.sandbox, 'answers', c.answers, 'qualification', c.qualification,
-                                'transcript', case when p_transcript then c.transcript end),
+                                'answered_at', c.answered_at, 'ended_at', c.ended_at, 'simulated', c.simulated, 'sandbox', c.sandbox,
+                                'transcript', case when p_transcript then c.transcript end)
+                              || case when c.answers is not null then jsonb_build_object('answers', c.answers) else '{}'::jsonb end
+                              || case when c.qualification is not null then jsonb_build_object('qualification', c.qualification) else '{}'::jsonb end,
                               'lead', app.webhook_person(p_tenant, c.lead_id, c.contact_id, p_phone));
   elsif p_kind = 'missed_call' then
     select * into m from integrations.missed_calls x where x.tenant_id = p_tenant and x.id = p_subject;
@@ -275,8 +280,8 @@ begin
       return jsonb_build_object('gone', true);
     end if;
     return jsonb_build_object('outcome', jsonb_build_object('id', o.id, 'kind', o.kind, 'source_id', o.source_id, 'outcome', o.outcome, 'category', o.category, 'reason', o.reason,
-                                'occurred_at', o.occurred_at, 'corrected', o.corrected_at is not null,
-                                'qualification', (select d.qualification from public.outcome_details d where d.tenant_id = o.tenant_id and d.outcome_id = o.id)),
+                                'occurred_at', o.occurred_at, 'corrected', o.corrected_at is not null)
+                              || coalesce((select jsonb_build_object('qualification', d.qualification) from public.outcome_details d where d.tenant_id = o.tenant_id and d.outcome_id = o.id and d.qualification is not null), '{}'::jsonb),
                               'lead', app.webhook_person(p_tenant, o.lead_id, o.contact_id, p_phone));
   end if;
   return jsonb_build_object('gone', true);
@@ -337,10 +342,12 @@ begin
       'qualified', (select count(*) from period where answered_at is not null and (case when qualification is not null then qualification = 'qualified' else coalesce(category in ('interested', 'visit_booked', 'order_likely'), false) end)),
       'callbacks', (select count(*) from period where answered_at is not null and category = 'call_back_later'),
       'answer_rate', (select round(count(*) filter (where answered_at is not null)::numeric / nullif(count(*), 0), 4) from period where direction = 'outbound'),
-      'qualified_rate', (select round(count(*) filter (where (case when qualification is not null then qualification = 'qualified' else coalesce(category in ('interested', 'visit_booked', 'order_likely'), false) end))::numeric / nullif(count(*), 0), 4) from period where answered_at is not null),
-      'qualification', jsonb_build_object('qualified', (select count(*) from period where answered_at is not null and qualification = 'qualified'),
-                                          'rejected', (select count(*) from period where answered_at is not null and qualification = 'rejected'),
-                                          'unclear', (select count(*) from period where answered_at is not null and qualification = 'unclear'))),
+      'qualified_rate', (select round(count(*) filter (where (case when qualification is not null then qualification = 'qualified' else coalesce(category in ('interested', 'visit_booked', 'order_likely'), false) end))::numeric / nullif(count(*), 0), 4) from period where answered_at is not null))
+      -- only when an answered call has a result: the API that is running while this is applied refuses a key it does not know
+      || case when exists (select 1 from period where answered_at is not null and qualification is not null) then jsonb_build_object('qualification', jsonb_build_object(
+           'qualified', (select count(*) from period where answered_at is not null and qualification = 'qualified'),
+           'rejected', (select count(*) from period where answered_at is not null and qualification = 'rejected'),
+           'unclear', (select count(*) from period where answered_at is not null and qualification = 'unclear'))) else '{}'::jsonb end,
     'never_reached', (select count(*) from never),
     'speed_to_first_call_median_s', (select round((percentile_cont(0.5) within group (order by greatest(0, extract(epoch from p.first_dial - p.created_at))))::numeric) from per_lead p where p.first_dial is not null),
     'avg_attempts_to_reach', (select round(avg(n), 2) from attempts),

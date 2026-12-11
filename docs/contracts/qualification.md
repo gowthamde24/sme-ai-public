@@ -55,6 +55,8 @@ Words on the wire are lowercase: `qualified`, `rejected`, `unclear`. The result 
 | webhook `job.outcome` | `outcome.qualification` |
 | `GET /performance` | `calls.qualification: {qualified, rejected, unclear}` (answered calls with a stored result) |
 
+**Only when there is a value.** The database leaves `qualification` and `answers` out of the outcome, the performance numbers and the webhooks until there is something to say (the API then answers `qualification: null`). So applying the migrations changes nothing the running API reads, and a rollback of the API still works. **Once a result is stored, an API older than this release cannot read the outcome or the performance numbers it is in:** turn `QUALIFICATION` on only after the release has settled.
+
 **Insights stay consistent.** A call counts as *qualified* in `GET /performance` (`calls.qualified`, `calls.qualified_rate`, `funnel.qualified`, `by_day.qualified`) as before: answered, category `interested`, `visit_booked` or `order_likely`. **Only a call that has a stored result uses the rule instead** (qualified = the rule said `qualified`). A workspace with no rule has no stored result, so its numbers do not move. `unclear` and `rejected` calls are not counted as qualified. The funnel's rule "each step is a count of leads, at most the one before" holds (a lead is qualified only when answered).
 
 ## 6. Limits worth knowing
