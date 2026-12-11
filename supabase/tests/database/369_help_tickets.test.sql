@@ -20,6 +20,11 @@ create function pg_temp.js(p_json text, p_path text) returns text language sql a
 select is((select count(*) from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.proname in ('help_ticket_create', 'help_ticket_message', 'help_tickets_list', 'help_ticket_get') and p.prosecdef
   and p.proconfig @> array['search_path=""'] and has_function_privilege('authenticated', p.oid, 'execute') and not has_function_privilege('anon', p.oid, 'execute')), 4::bigint, 'A1 four security-definer functions, search path locked, not for anon');
 
+-- B. writing is closed until the operator opens it, even for an Owner calling the database directly
+select is(pg_temp.js(pg_temp.make('a_owner', 'other', 'hello'), 'status'), 'off', 'B0 closed until opened');
+select is(pg_temp.q('a_owner', 'select app.operator_set_help_tickets(true)::text'), 'ERR:42501', 'B0b a shop cannot open it');
+select app.operator_set_help_tickets(true);
+
 -- B. who may write
 create temp table made as select pg_temp.make('a_owner', 'calls', E'Calls do not ring.\nSince this morning.') as j;
 select is(pg_temp.js((select j from made), 'status'), 'created', 'B1 an Owner may, and a line break is fine');
@@ -99,5 +104,27 @@ create temp table open_one as select k.id::text as id from admin.support_tickets
 create temp table written as select count(*)::int as n from generate_series(1, 25) g where pg_temp.js(pg_temp.add('a_owner', (select id from open_one), 'm ' || g), 'status') = 'added';
 select is((select count(*)::int from admin.ticket_messages m join admin.support_tickets k on k.id = m.ticket_id where k.tenant_id = tests.tid('a') and k.tool is null and m.kind = 'request' and m.created_at > now() - interval '1 hour'), 20, 'F7 never more than twenty of their messages in an hour');
 select is(pg_temp.js(pg_temp.add('a_owner', (select id from open_one), 'too many'), 'status'), 'rate', 'F8 then they wait');
+
+-- G. what a shop typed can be removed, and only that
+select is((select count(*)::int from admin.ticket_messages where kind = 'request' and body <> '[removed]' and author_id is not null) > 0, true, 'G0 there are words to remove');
+select is(pg_temp.q('a_owner', format($q$select app.operator_redact_ticket(%L, 'asked')::text$q$, (select id from one))), 'ERR:42501', 'G1 a shop cannot');
+select cmp_ok(app.operator_redact_ticket((select id::uuid from one), 'a privacy request'), '>=', 2, 'G2 the operator removes one ticket''s words');
+select is((select count(*)::int from admin.ticket_messages m, one where m.ticket_id::text = one.id and m.kind = 'request' and (m.body <> '[removed]' or m.author_id is not null)), 0, 'G3 gone');
+select is((select count(*)::int from admin.ticket_messages m, one where m.ticket_id::text = one.id and m.kind <> 'request' and m.body = '[removed]'), 0, 'G4 our replies and notes stay');
+select throws_ok($q$update admin.ticket_messages set body = '[removed]' where kind = 'request'$q$, '42501', null, 'G5 outside the function nothing may be edited');
+select throws_ok($q$delete from admin.ticket_messages$q$, '42501', null, 'G6 or deleted');
+
+insert into privacy.deletion_requests (id, kind, user_id, requested_at, execute_after) values (gen_random_uuid(), 'account', tests.uid('a_owner'), now() - interval '8 days', now() - interval '1 day');
+update privacy.deletion_requests set status = 'executed', executed_at = now() where kind = 'account' and user_id = tests.uid('a_owner');
+select is((select count(*)::int from admin.ticket_messages where author_id = tests.uid('a_owner')) + (select count(*)::int from admin.support_tickets where requested_by = tests.uid('a_owner')), 0, 'G7 deleting an account removes its words and its id');
+select ok((select count(*) from admin.ticket_messages m join admin.support_tickets k on k.id = m.ticket_id where k.tenant_id = tests.tid('b') and m.kind = 'request' and m.body <> '[removed]') > 0, 'G8 another workspace''s words are untouched');
+
+insert into public.erasure_requests (id, tenant_id, scope, requested_by, execute_after) values (gen_random_uuid(), tests.tid('b'), 'tenant', tests.uid('b_owner'), now());
+update public.erasure_requests set status = 'executed', executed_by = tests.uid('b_owner'), executed_at = now() where tenant_id = tests.tid('b') and scope = 'tenant';
+select is((select count(*)::int from admin.ticket_messages m join admin.support_tickets k on k.id = m.ticket_id where k.tenant_id = tests.tid('b') and m.kind = 'request' and m.body <> '[removed]'), 0, 'G9 erasing a workspace removes its words');
+select is(pg_temp.js(pg_temp.make('b_owner', 'other', 'old words', 'b'), 'status'), 'created', 'G10 (a new one, to age)');
+update admin.support_tickets set status = 'closed', closed_at = now() - interval '13 months' where tenant_id = tests.tid('b');
+select is(admin.redact_old_requests(), 1, 'G11 twelve months after closing they go');
+select ok(position('admin.redact_old_requests' in pg_get_functiondef('public.privacy_worker_purge_logs()'::regprocedure)) > 0, 'G12 the daily purge does it');
 select * from finish();
 rollback;

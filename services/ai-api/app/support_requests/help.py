@@ -1,11 +1,13 @@
 """/v1/tenants/{t}/support/help: the "Get help" ticket (docs/contracts/help-tickets.md). Owner or Admin. Off unless HELP_TICKETS=on (then every route answers 404).
 
 The words go to the queue staff already work from; our answers are read here. Nothing is e-mailed or messaged. The database is the authority on who may, whose ticket it is and the limits; it never returns an
-internal note or a staff member. Words that show an ID or card number or a health word are refused and never echoed. Nothing typed is logged.
+internal note or a staff member. A card, PAN or Aadhaar number is refused and never echoed (this route has its own check: a shop must be able to say OTP, password
+or give a phone number). Nothing typed is logged.
 NOTE: no `from __future__ import annotations` here (FastAPI reads the endpoint signatures at registration)."""
 
 # ruff: noqa: E501
 
+import re
 import uuid
 from typing import Annotated, Any, Literal, Protocol
 
@@ -15,7 +17,6 @@ from pydantic import BaseModel, ConfigDict, StringConstraints
 
 from app.auth.deps import Runtime, TenantContext, get_runtime, require_tenant_role
 from app.crm.models import parse_uuid
-from app.developer_api.live import sensitive_fields
 from app.errors import ApiError, not_found
 from app.rpc_base import RpcClient
 from app.tenancy.models import Role
@@ -77,9 +78,37 @@ def _ticket_id(raw: str) -> uuid.UUID:
     return parsed
 
 
+_PAN = re.compile(r"\b[A-Z]{5}[0-9]{4}[A-Z]\b")
+_CARD = re.compile(r"(?<![0-9+])(?:[0-9][ -]?){12,18}[0-9](?![0-9])")   # a number written with + is a phone number
+_AADHAAR = re.compile(r"(?<![0-9+])[2-9][0-9]{3}[ -]?[0-9]{4}[ -]?[0-9]{4}(?![0-9])")
+# the Verhoeff tables (the checksum of an Aadhaar number)
+_D = ((0, 1, 2, 3, 4, 5, 6, 7, 8, 9), (1, 2, 3, 4, 0, 6, 7, 8, 9, 5), (2, 3, 4, 0, 1, 7, 8, 9, 5, 6), (3, 4, 0, 1, 2, 8, 9, 5, 6, 7), (4, 0, 1, 2, 3, 9, 5, 6, 7, 8),
+      (5, 9, 8, 7, 6, 0, 4, 3, 2, 1), (6, 5, 9, 8, 7, 1, 0, 4, 3, 2), (7, 6, 5, 9, 8, 2, 1, 0, 4, 3), (8, 7, 6, 5, 9, 3, 2, 1, 0, 4), (9, 8, 7, 6, 5, 4, 3, 2, 1, 0))
+_P = ((0, 1, 2, 3, 4, 5, 6, 7, 8, 9), (1, 5, 7, 6, 2, 8, 3, 0, 9, 4), (5, 8, 0, 3, 7, 9, 6, 1, 4, 2), (8, 9, 1, 6, 0, 4, 3, 5, 2, 7), (9, 4, 5, 3, 1, 2, 6, 8, 7, 0), (4, 2, 8, 6, 5, 7, 3, 9, 0, 1), (2, 7, 9, 3, 8, 0, 6, 4, 1, 5), (7, 0, 4, 6, 9, 1, 3, 2, 5, 8))
+
+
+def _verhoeff(digits: str) -> bool:
+    check = 0
+    for i, ch in enumerate(reversed(digits)):
+        check = _D[check][_P[i % 8][int(ch)]]
+    return check == 0
+
+
+def _luhn(digits: str) -> bool:
+    total = 0
+    for i, ch in enumerate(reversed(digits)):
+        n = int(ch) * (2 if i % 2 else 1)
+        total += n - 9 if n > 9 else n
+    return total % 10 == 0
+
+
+def has_card_or_id(text: str) -> bool:
+    return bool(_PAN.search(text)) or any(_luhn(re.sub(r"[ -]", "", m.group(0))) for m in _CARD.finditer(text)) or any(_verhoeff(re.sub(r"[ -]", "", m.group(0))) for m in _AADHAAR.finditer(text))
+
+
 def _plain(message: str) -> str:
-    if sensitive_fields({"notes": message}):
-        raise ApiError(422, "sensitive_field_refused", "Please leave out ID numbers, card numbers and health details. Say what you need in plain words.", extra={"fields": ["message"]})
+    if has_card_or_id(message):
+        raise ApiError(422, "sensitive_field_refused", "Please leave out card, PAN and Aadhaar numbers.", extra={"fields": ["message"]})
     return message
 
 
