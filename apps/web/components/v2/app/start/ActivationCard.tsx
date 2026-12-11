@@ -26,7 +26,7 @@ export function ActivationCard({ activation, base, t, hide = null, hidden = [], 
         </h2>
         <p className="text-sm text-muted">· {t("start.count", { done: activation.done, total: activation.total })}</p>
         {next?.href ? (
-          <Link prefetch={false} href={hrefOf(base, next.href)} className="ml-auto inline-flex min-h-9 items-center rounded-md border border-brand-edge bg-brand px-4 text-sm font-bold whitespace-nowrap text-on-brand hover:brightness-95">
+          <Link prefetch={false} href={hrefOf(base, next.href)} className="ml-auto inline-flex min-h-9 max-md:min-h-11 items-center rounded-md border border-brand-edge bg-brand px-4 text-sm font-bold whitespace-nowrap text-on-brand hover:brightness-95">
             {t("start.next")}
           </Link>
         ) : null}
