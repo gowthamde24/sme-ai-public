@@ -6,15 +6,17 @@ the lead playbook); the never-say list is enforced by code on every spoken line 
 from __future__ import annotations
 
 from datetime import datetime
-from typing import Annotated, Literal
+from typing import Annotated, Any, Literal
 
 from pydantic import (
     BaseModel,
     ConfigDict,
     Field,
+    SerializerFunctionWrapHandler,
     StrictInt,
     StringConstraints,
     field_validator,
+    model_serializer,
     model_validator,
 )
 
@@ -114,6 +116,17 @@ class VoiceOptionsDoc(_Strict):
     volume: Annotated[float, Field(ge=0.5, le=1.5)] | None = None
     pitch: Annotated[float, Field(ge=-0.3, le=0.3)] | None = None
     variation: Annotated[float, Field(ge=0.3, le=0.9)] | None = None
+    voice_style: Literal["flat", "calm", "warm", "energetic", "clear"] | None = None   # a ready-made voice style (docs/contracts/voice-styles-ui.md; app/conversation/voice_styles.py); None = the voice's own sound
+    loudness: Literal["soft", "normal", "loud"] | None = None   # a gain after the one level every voice has; None = normal
+
+    @model_serializer(mode="wrap")
+    def _leave_out_the_unset_choices(self, handler: SerializerFunctionWrapHandler) -> dict[str, Any]:
+        """A document saved without the two new choices stays exactly as it was (no new null keys in every stored document)."""
+        out: dict[str, Any] = handler(self)
+        for key in ("voice_style", "loudness"):
+            if out.get(key) is None:
+                out.pop(key, None)
+        return out
 
 
 class TalkTraining(_Strict):

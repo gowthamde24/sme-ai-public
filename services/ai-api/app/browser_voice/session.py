@@ -128,6 +128,8 @@ class Parts:
     greeting_audio: Callable[[str, str], bytes | None] | None = None
     # keeps the greeting a call has just spoken, for the next call: (language, text, pcm, rate=, engine=) -> kept?
     greeting_keep: Callable[..., bool] | None = None
+    # how the voice of a language is spoken beyond which voice it is (speed, style, loudness): part of the kept opening's key (app/conversation/fallback.py delivery_tag)
+    delivery_tag: Callable[[str], str] | None = None
 
 
 class CountingTts:

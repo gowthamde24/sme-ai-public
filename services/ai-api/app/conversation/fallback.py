@@ -15,15 +15,18 @@ Logs carry only engine ids, language, voice labels and milliseconds: never text,
 from __future__ import annotations
 
 import asyncio
+import hashlib
+import json
 import logging
 import time
 from collections.abc import AsyncIterator, Awaitable, Callable, Mapping
 from contextlib import suppress
+from dataclasses import replace
 from typing import Any
 
 from app import speakable
 from app.agents.register import address
-from app.conversation import style_voice, voice_options
+from app.conversation import style_voice, voice_options, voice_styles
 from app.conversation.parts import StreamingTts
 from app.conversation.pronounce import Pronunciations, default_pronunciations
 from app.conversation.voices import VoiceChoice, VoiceConfig
@@ -106,26 +109,50 @@ class FallbackTts:
         self.served_engine = self.fallback_reason = ""
         self.first_audio_ms = None
 
+    def _chosen_options(self, language: str, voice_id: str) -> Any:
+        """What the person set beside THIS voice (never another voice's numbers). With VOICE_STYLES off, a saved style and loudness are left out: turning the switch off undoes them."""
+        saved = self.options.get(language)
+        mine = saved[1] if saved is not None and saved[0] == voice_id else None
+        if mine is None or self.config.styles_on or (mine.voice_style is None and mine.loudness is None):
+            return mine
+        return replace(mine, voice_style=None, loudness=None)
+
+    def _delivery(self, choice: VoiceChoice, language: str) -> tuple[float, dict[str, Any]]:
+        """(the speed, the style settings) the engine of `choice` is told."""
+        family = "sarvam" if choice.engine != "cartesia" else "cartesia"
+        speaking = self.config.resolve(language, self._chosen.get(language), self.gender)
+        chosen_options = self._chosen_options(language, speaking.id)
+        speed, extra, drop = voice_options.engine_overrides(chosen_options, family, language=language, model=choice.model, style_is_plain=self.style in (None, "friendly")) if chosen_options is not None else (None, {}, ())
+        # a NAMED TUNED VOICE brings its own delivery numbers (docs/contracts/tuned-voices.md); a speaking style other than friendly overrides the keys it sets; what the person set beside the voice wins over both
+        own = speaking.delivery.get(family, {})
+        chosen_style = chosen_options.voice_style if chosen_options is not None else None   # a ready-made voice style (docs/contracts/voice-styles-ui.md): over the voice's own numbers and the speaking style's
+        settings = {**own, **style_voice.settings_for(self.style, family), **voice_styles.settings_for(chosen_style, family, language, speaking.id)}
+        drop = (*drop, *voice_styles.drops(chosen_style))   # a style may take a setting out (Flat: no emotion tag)
+        settings = {k: v for k, v in settings.items() if k not in drop}
+        return (self.pace if speed is None else speed), {**settings, **extra}   # an explicit speed replaces the workspace speed
+
+    def delivery_tag(self, language: str) -> str:
+        """A short mark of HOW `language` is spoken beyond the voice itself (speed, style, loudness): part of the key of the kept opening, so that a change renders it again. Empty for the plain voice at the normal speed."""
+        choice = self.config.for_language(language, self._chosen.get(language), self.gender).primary
+        speaking = self.config.resolve(language, self._chosen.get(language), self.gender)
+        pace, settings = self._delivery(choice, language)
+        gain = self._loudness_db(language)
+        if pace == 1.0 and not gain and settings == dict(speaking.delivery.get("sarvam" if choice.engine != "cartesia" else "cartesia", {})):
+            return ""
+        return "#" + hashlib.sha256(json.dumps([pace, settings, gain], sort_keys=True).encode()).hexdigest()[:12]
+
     def _engine(self, choice: VoiceChoice, language: str) -> StreamingTts:
         key = (language, choice.engine, choice.model, choice.voice)
         if key not in self._engines:
             self._engines[key] = self._factory(choice, language)
         engine = self._engines[key]
-        family = "sarvam" if choice.engine != "cartesia" else "cartesia"
-        speaking = self.config.resolve(language, self._chosen.get(language), self.gender)
-        saved = self.options.get(language)
-        chosen_options = saved[1] if saved is not None and saved[0] == speaking.id else None   # what the person set beside THIS voice (never another voice's numbers)
-        speed, extra, drop = voice_options.engine_overrides(chosen_options, family, language=language, model=choice.model, style_is_plain=self.style in (None, "friendly")) if chosen_options is not None else (None, {}, ())
+        pace, settings = self._delivery(choice, language)
         set_pace = getattr(engine, "set_pace", None)
         if set_pace is not None:
-            set_pace(self.pace if speed is None else speed)   # an explicit speed replaces the workspace speed
+            set_pace(pace)   # an engine that can speak faster or slower is told the speed before every piece
         set_style = getattr(engine, "set_style", None)
         if set_style is not None:
-            # a NAMED TUNED VOICE brings its own delivery numbers (docs/contracts/tuned-voices.md); a speaking style other than friendly overrides the keys it sets; what the person set beside the voice wins over both
-            own = speaking.delivery.get(family, {})
-            settings = {**own, **style_voice.settings_for(self.style, family)}
-            settings = {k: v for k, v in settings.items() if k not in drop}
-            set_style({**settings, **extra})   # the style's real voice settings (pitch, loudness, temperature, volume, emotion); empty for friendly   # an engine that can speak faster or slower is told the workspace's speed before every piece
+            set_style(settings)   # the style's real voice settings (pitch, loudness, temperature, volume, emotion); empty for friendly
         return engine
 
     async def prewarm(self) -> None:
@@ -145,12 +172,18 @@ class FallbackTts:
         if loud is None:
             loud = self._louds[voice] = StreamNormaliser(self.sample_rate)
         loud.new_piece()
+        loud.trim_db = self._loudness_db(language)   # the person's loudness choice for THIS voice (0 when none): a gain after the one level every voice has
         inner = self._stream_raw(text, language)
         try:
             async for chunk in inner:
                 yield loud.process(chunk)
         finally:
             await _close(inner)
+
+    def _loudness_db(self, language: str) -> float:
+        speaking = self.config.resolve(language, self._chosen.get(language), self.gender)
+        mine = self._chosen_options(language, speaking.id)
+        return 0.0 if mine is None else voice_styles.loudness_db(getattr(mine, "loudness", None))
 
     async def _stream_raw(self, text: str, language: str) -> AsyncIterator[bytes]:
         tag = language if language in ("en", "te", "hi", "kn", "ta", "ml", "mr") else "other"   # what the log says about the language is one of ours, never the caller's string

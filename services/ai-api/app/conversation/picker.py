@@ -13,6 +13,7 @@ The catalogue is data (app/conversation/data/voices.json); a voice stored for a 
 
 from __future__ import annotations
 
+import asyncio
 import base64
 import uuid
 from typing import Annotated, Any, Literal
@@ -30,7 +31,7 @@ from pydantic import (
 )
 
 from app.auth.deps import Runtime, TenantContext, get_runtime, require_tenant_role
-from app.conversation import voice_options
+from app.conversation import voice_options, voice_styles
 from app.conversation.preview import PREVIEW_DAILY_CHARS as PREVIEW_DAILY_CHARS  # noqa: F401
 from app.conversation.sound_read import sound_of
 from app.conversation.voices import (
@@ -43,6 +44,7 @@ from app.conversation.voices import (
     sample_text_of,
 )
 from app.errors import ApiError
+from app.telephony import ambience, background_samples
 from app.telephony import tone as tone_mod
 from app.tenancy.models import Role
 from app.voice.interface import VoiceError
@@ -132,6 +134,8 @@ class VoicesOut(_Strict):
     gender: Gender
     languages: list[LanguageOut]
     option_presets: list[dict[str, Any]] | None = None   # quick presets that only FILL the controls: empty until the owner has approved each by ear (only when VOICE_OPTIONS is on)
+    voice_styles: list[dict[str, Any]] | None = None   # (VOICE_STYLES, docs/contracts/voice-styles-ui.md) the ready-made styles: [{id, label{en,te,hi,kn}, blurb, default}]
+    loudness: list[dict[str, Any]] | None = None   # the loudness choices: soft | normal | loud, each with its words and its gain in dB
 
 
 def _repo(runtime: Runtime) -> WorkspaceRepository:
@@ -220,6 +224,10 @@ def _options_service(runtime: Runtime) -> Any:
     return getattr(service, "options", None) if service is not None else None
 
 
+def _styles_on(runtime: Runtime) -> bool:
+    return bool(getattr(_options_service(runtime), "styles", False))
+
+
 def _training(runtime: Runtime, ctx: TenantContext) -> dict[str, Any]:
     from app.talk_training.routes import training_for
 
@@ -234,7 +242,7 @@ def saved_options_of(training: dict[str, Any], voice: str, language: str) -> dic
     one = (training.get("voice_options") or {}).get(language)
     if not isinstance(one, dict) or one.get("voice_id") != voice:
         return None
-    saved = {k: one[k] for k in ("speed", "volume", "pitch", "variation") if one.get(k) is not None}
+    saved = {k: one[k] for k in ("speed", "volume", "pitch", "variation", "voice_style", "loudness") if one.get(k) is not None}
     if language == "te" and training.get("caller_address") in voice_options.ADDRESS_OF_CALLER:
         saved["address"] = voice_options.ADDRESS_OF_CALLER[training["caller_address"]]
     if training.get("tone"):
@@ -253,7 +261,12 @@ def _with_controls(runtime: Runtime, ctx: TenantContext, listed: VoicesOut) -> V
             item.controls = voice_options.controls_for(voice)
             item.no_controls = voice_options.no_controls(voice)
             item.saved_options = saved_options_of(training, voice.id, lang.language)
+            if item.saved_options is not None and not _styles_on(runtime):   # a screen without the styles must not send them back
+                item.saved_options = {k: v for k, v in item.saved_options.items() if k not in ("voice_style", "loudness")} or None
     listed.option_presets = voice_options.option_presets()   # the quick presets the owner approved by ear (data in voices.json): they only fill the buttons
+    if _styles_on(runtime):   # docs/contracts/voice-styles-ui.md: the ready-made styles and the loudness choice (the screen shows these in place of the raw controls)
+        extra = voice_styles.listing()
+        listed.voice_styles, listed.loudness = extra["voice_styles"], extra["loudness"]
     return listed
 
 
@@ -266,6 +279,10 @@ class OptionsPreviewIn(_Strict):
     variation: StrictFloat | StrictInt | None = None
     address: Annotated[str, StringConstraints(max_length=12)] | None = None
     style: Annotated[str, StringConstraints(max_length=16)] | None = None
+    voice_style: Annotated[str, StringConstraints(max_length=16)] | None = None   # (VOICE_STYLES) flat | calm | warm | energetic | clear
+    loudness: Annotated[str, StringConstraints(max_length=8)] | None = None   # (VOICE_STYLES) soft | normal | loud
+    background: Annotated[str, StringConstraints(max_length=20)] | None = None   # (VOICE_STYLES) a background place to rehearse with: only the answer's `background` changes, never the audio
+    background_volume_db: StrictInt | None = None
 
 
 class OptionsPreviewOut(_Strict):
@@ -278,6 +295,22 @@ class OptionsPreviewOut(_Strict):
     not_applied: list[str]
     audio: dict[str, Any]
     chars: int
+    background: dict[str, Any] | None = None   # (VOICE_STYLES) the loop to play under the sample: {id, url, gain_db, speaking_gain_db}; null for Off or no place
+
+
+def _background_for(body: OptionsPreviewIn, runtime: Runtime, ctx: TenantContext) -> dict[str, Any] | None:
+    """The loop a rehearsal plays under the sample, with the gains that put it where a call has it (the same `browser_bed` the call rehearsal uses). A word that is not a place is a 422; Off or nothing sent: null.
+    A volume that is not sent is the workspace's saved one, else the default level."""
+    if body.background is None:
+        return None
+    if not _styles_on(runtime):
+        raise ApiError(422, "option_not_supported", "This option does not exist.", extra={"fields": ["background"]})
+    if body.background not in ambience.BACKGROUNDS:
+        raise ApiError(422, "option_not_supported", "This is not one of the background places.", extra={"fields": ["background"]})
+    if body.background_volume_db is not None and ambience.volume(body.background_volume_db) is None:
+        raise ApiError(422, "option_out_of_range", "The background volume must be between -36 and -14.", extra={"fields": ["background_volume_db"], "min": ambience.VOLUME_MIN_DB, "max": ambience.VOLUME_MAX_DB})
+    saved = body.background_volume_db if body.background_volume_db is not None else _training(runtime, ctx).get("background_volume_db")
+    return ambience.browser_bed(body.background, background_samples.sample_url(body.background), saved, phone_band=True)
 
 
 def _listed_voice(voice_id: str, language: str) -> CatalogueVoice:
@@ -287,9 +320,9 @@ def _listed_voice(voice_id: str, language: str) -> CatalogueVoice:
     return picked
 
 
-def _parsed(raw: dict[str, Any], voice: CatalogueVoice, *, saving: bool = False) -> voice_options.Options:
+def _parsed(raw: dict[str, Any], voice: CatalogueVoice, *, saving: bool = False, styles: bool = False) -> voice_options.Options:
     try:
-        return voice_options.parse(raw, voice, saving=saving)
+        return voice_options.parse(raw, voice, saving=saving, styles=styles)
     except voice_options.OptionError as err:
         raise ApiError(422, err.code, err.message, extra={"fields": err.fields, **err.extra}) from None
 
@@ -303,21 +336,33 @@ async def voice_options_preview(body: OptionsPreviewIn, ctx: OwnerAdmin, runtime
     from app.opening.routes import rendered_opening
 
     voice = _listed_voice(body.voice_id, body.language)
-    options = _parsed(body.model_dump(exclude={"language", "voice_id"}), voice)
+    raw = body.model_dump(exclude={"language", "voice_id", "background", "background_volume_db"})
+    for key in ("voice_style", "loudness"):
+        if raw.get(key) is None:
+            raw.pop(key, None)   # not sent: nothing to check (sent while VOICE_STYLES is off: refused by parse)
+    options = _parsed(raw, voice, styles=_styles_on(runtime))
     sound = sound_of(runtime, ctx, body.language, voice_id=voice.id)   # THE resolution a call uses: the workspace speed and its speaking style
     style = options.style if options.style != "auto" else sound.tone
     opening, _ = rendered_opening(runtime, ctx, body.language, None, None, None, line=None, mention_ai=None, name=None)   # the business's own opening, the introduction wording and the AI mention as it set them
     never_say = tuple(str(x) for x in (_training(runtime, ctx).get("never_say") or []))
+    background = _background_for(body, runtime, ctx)   # checked BEFORE the render: a bad place or level costs nothing
+    said_address = None
+    if body.address is None and body.language == "te":   # the screen sends no address: say what a call says for this business (sir / madam), without changing the options that are saved
+        said_address = voice_options.ADDRESS_OF_CALLER.get(str(_training(runtime, ctx).get("caller_address")))
     try:
-        done = await service.render(ctx.tenant.id, voice, options, style, opening, workspace_speed=sound.pace, gender=voice.gender, never_say=never_say)
+        done = await service.render(ctx.tenant.id, voice, options, style, opening, workspace_speed=sound.pace, gender=voice.gender, never_say=never_say, said_address=said_address)
     except VoiceError as err:
         if err.code == "daily_limit":
             raise ApiError(429, "rate_limited", "Too many previews today. Please try again tomorrow.", retry_after=3600) from None
         if err.code == "rate_limited":
             raise ApiError(429, "rate_limited", "Too many previews just now. Please wait a minute and try again.", retry_after=60) from None
         raise ApiError(503, "preview_unavailable", "Voice preview is not available right now.") from None
+    wav = done.wav
+    if _styles_on(runtime):
+        wav = await asyncio.to_thread(service.phone_wav, done.preview_id, wav)   # (VOICE_STYLES) "Hear it" sounds as the customer hears it on a call: the phone band (app/voice/phone_band.py), applied after the cache, so one stored render
     return OptionsPreviewOut(preview_id=done.preview_id, cached=done.cached, voice_id=done.voice_id, engine=done.engine, script=done.script, applied=done.applied, not_applied=done.not_applied,
-                             audio={"mime": "audio/wav", "base64": base64.b64encode(done.wav).decode("ascii"), "seconds": done.seconds}, chars=done.chars)
+                             audio={"mime": "audio/wav", "base64": base64.b64encode(wav).decode("ascii"), "seconds": done.seconds}, chars=done.chars,
+                             background=background)
 
 
 @router.get("/voices/options-ledger")
@@ -347,10 +392,10 @@ def _save_options(runtime: Runtime, ctx: TenantContext, body: VoiceIn, voice: Ca
         saved.pop(language, None)
     else:
         assert voice is not None  # noqa: S101 - the caller checks
-        options = _parsed(body.options, voice, saving=True)
+        options = _parsed(body.options, voice, saving=True, styles=_styles_on(runtime))
         if not body.heard or not service.heard(ctx.tenant.id, body.heard, voice.id, options):
             raise ApiError(409, "options_not_heard", "Press Hear it, then use this voice.")
-        saved[language] = {"voice_id": voice.id, **options.numbers()}
+        saved[language] = {"voice_id": voice.id, **options.numbers(), **options.styled()}
         if language == "te" and options.address in voice_options.CALLER_ADDRESS_OF:
             doc["caller_address"] = voice_options.CALLER_ADDRESS_OF[options.address]   # andi, or the business's fixed title for every caller
         elif options.address == "auto" and language == "te" and "address" in body.options:
@@ -450,7 +495,9 @@ async def _speak_opening(runtime: Runtime, ctx: TenantContext, body: PreviewIn) 
     try:
         sound = sound_of(runtime, ctx, body.language, voice_id=body.voice_id, tone=body.tone)   # THE resolution a call uses (app/conversation/sound.py): the voice, and the speed
         # a picked voice speaks as itself, even when it is of the other gender from the one saved (the owner is listening to choose)
-        wav, engine, voice_id = await service.speak(ctx.tenant.id, body.language, picked.id if picked else sound.voice.id, spoken, picked.gender if picked else sound.gender, sound.pace)
+        speaking = picked.id if picked else sound.voice.id
+        saved = voice_options.saved_for(_training(runtime, ctx), {body.language: speaking})
+        wav, engine, voice_id = await service.speak(ctx.tenant.id, body.language, speaking, spoken, picked.gender if picked else sound.gender, sound.pace, saved)
     except VoiceError as err:
         if err.code == "rate_limited":
             raise ApiError(429, "rate_limited", "Too many previews today. Please try again tomorrow.", retry_after=3600) from None

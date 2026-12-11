@@ -10,7 +10,7 @@ from __future__ import annotations
 import json
 import re
 from collections.abc import Mapping
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from functools import cache, lru_cache
 from pathlib import Path
 from typing import Any
@@ -143,6 +143,8 @@ class VoiceConfig:
     first_audio_timeout_ms: int = 800  # no audio by then: the fallback speaks
     cooldown_s: float = 30.0  # after a primary failure, go straight to the fallback for this long (so a bad minute does not cost 800 ms on every sentence)
     best_for_words: tuple[str, ...] = ()  # the words `best_for` may use (data)
+
+    styles_on: bool = False   # True only in the list `catalogue_for(True)` gives: VOICE_STYLES is on
 
     @property
     def languages(self) -> dict[str, LanguageVoices]:
@@ -292,3 +294,13 @@ def load_config(path: str | Path | None = None) -> VoiceConfig:
 @lru_cache(maxsize=1)
 def default_config() -> VoiceConfig:
     return load_config()
+
+
+@lru_cache(maxsize=1)
+def _styled_config() -> VoiceConfig:
+    return replace(default_config(), styles_on=True)
+
+
+def catalogue_for(styles_on: bool) -> VoiceConfig:
+    """The list a call, a preview and the picker use. With VOICE_STYLES off, a saved style or loudness choice is not applied (app/conversation/fallback.py)."""
+    return _styled_config() if styles_on else default_config()

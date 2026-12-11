@@ -21,8 +21,10 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any
 
 from app.agents.register import address as address_mod
+from app.conversation import voice_styles
 from app.conversation.voices import CatalogueVoice, VoiceConfig
 from app.integrations.ratelimit import SlidingWindow
+from app.voice import phone_band
 from app.voice.interface import VoiceError
 
 if TYPE_CHECKING:
@@ -54,6 +56,7 @@ CALLER_ADDRESS_OF = {"andi": "andi_only", "sir": "sir", "madam": "madam"}   # ad
 ADDRESS_OF_CALLER = {value: key for key, value in CALLER_ADDRESS_OF.items()}
 RUNAWAY_PER_MINUTE = 30   # renders a minute per workspace (cache hits do not count): a bug loop or a script, never a person
 CACHE_SIZE = 256
+PHONE_CACHE_BYTES = 16 * 1024 * 1024   # a sample of 15 to 25 s at 24 kHz is 0.7 to 1.2 MB, so the filtered copies are bounded by size, not by number
 HEARD_HOURS = 24
 SENTENCE_VERSION = 1
 CARTESIA_CREDITS_PER_CHAR = 1.0   # Cartesia's credit is one character of text
@@ -78,16 +81,27 @@ class Options:
     variation: float | None = None
     address: str = "auto"
     style: str = "auto"
+    voice_style: str | None = None   # a ready-made voice style (app/conversation/voice_styles.py; VOICE_STYLES): the server turns it into the engine's settings
+    loudness: str | None = None      # soft | normal | loud: a gain after the one level every voice has
 
     def numbers(self) -> dict[str, float]:
         return {k: v for k in ("speed", "volume", "pitch", "variation") if (v := getattr(self, k)) is not None}
 
     def canonical(self) -> dict[str, Any]:
-        return {**self.numbers(), "address": self.address, "style": self.style}
+        out: dict[str, Any] = {**self.numbers(), "address": self.address, "style": self.style}
+        if self.voice_style is not None:
+            out["voice_style"] = self.voice_style   # only when set: an options record without them keeps the id it always had
+        if self.loudness is not None:
+            out["loudness"] = self.loudness
+        return out
 
     @property
     def empty(self) -> bool:
-        return not self.numbers()
+        return not self.numbers() and self.voice_style is None and self.loudness is None
+
+    def styled(self) -> dict[str, str]:
+        """The two choices of docs/contracts/voice-styles-ui.md that are set, for a saved document."""
+        return {k: v for k in ("voice_style", "loudness") if (v := getattr(self, k)) is not None}
 
 
 def _round(value: float, step: float) -> float:
@@ -121,9 +135,9 @@ def no_controls(voice: CatalogueVoice) -> list[str]:
     return [name for name in CONTROLS if name not in supported_for(voice.provider)]
 
 
-def parse(raw: Mapping[str, Any], voice: CatalogueVoice, *, saving: bool = False) -> Options:
+def parse(raw: Mapping[str, Any], voice: CatalogueVoice, *, saving: bool = False, styles: bool = False) -> Options:
     """Validate what the screen sent for `voice`: a control the voice does not have is refused (never ignored), a number is rounded to its step and then range-checked."""
-    unknown = sorted(set(raw) - set(CONTROLS) - {"address", "style"})
+    unknown = sorted(set(raw) - set(CONTROLS) - {"address", "style"} - ({"voice_style", "loudness"} if styles else set()))
     if unknown:
         raise OptionError("option_not_supported", "This option does not exist.", unknown)
     values: dict[str, float | None] = {}
@@ -150,7 +164,13 @@ def parse(raw: Mapping[str, Any], voice: CatalogueVoice, *, saving: bool = False
     style = "auto" if style is None else style
     if style not in ("auto", *STYLES):
         raise OptionError("option_not_supported", "This is not one of the speaking styles.", ["style"])
-    return Options(values["speed"], values["volume"], values["pitch"], values["variation"], address, style)
+    chosen: dict[str, str | None] = {}
+    for key, allowed in (("voice_style", voice_styles.STYLE_IDS), ("loudness", voice_styles.LOUDNESS_IDS)):
+        word = raw.get(key)
+        if word is not None and word not in allowed:
+            raise OptionError("option_not_supported", f"This is not one of the {key.replace('_', ' ')} choices.", [key])
+        chosen[key] = word
+    return Options(values["speed"], values["volume"], values["pitch"], values["variation"], address, style, chosen["voice_style"], chosen["loudness"])
 
 
 # ---------------------------------------------------------------------------------------------------------------------------------- what an engine is sent
@@ -182,6 +202,7 @@ def applied_report(options: Options, voice: CatalogueVoice) -> tuple[dict[str, A
     applied: dict[str, Any] = {k: v for k, v in options.numbers().items() if k in ok}
     not_applied = [k for k in options.numbers() if k not in ok]
     applied["address"], applied["style"] = options.address, options.style
+    applied.update(options.styled())
     return applied, not_applied
 
 
@@ -272,7 +293,7 @@ def saved_for(training: Mapping[str, Any] | None, choices: Mapping[str, str]) ->
         if not isinstance(one, Mapping) or choices.get(str(language)) != one.get("voice_id"):
             continue
         address = ADDRESS_OF_CALLER.get(str((training or {}).get("caller_address")), "auto")
-        out[str(language)] = (str(one["voice_id"]), Options(one.get("speed"), one.get("volume"), one.get("pitch"), one.get("variation"), address if str(language) == "te" else "auto", "auto"))
+        out[str(language)] = (str(one["voice_id"]), Options(one.get("speed"), one.get("volume"), one.get("pitch"), one.get("variation"), address if str(language) == "te" else "auto", "auto", one.get("voice_style"), one.get("loudness")))
     return out
 
 
@@ -297,10 +318,13 @@ class VoiceOptionsPreview:
 
     def __init__(self, config: VoiceConfig, factory: EngineFactory, *, clock: Callable[[], float] = time.monotonic, today: Callable[[], str] | None = None, credits_total: int = 0, day_renders: int = 0, exempt_tenants: frozenset[uuid.UUID] = frozenset()) -> None:
         self._config, self._factory, self._clock = config, factory, clock
+        self.styles = False   # VOICE_STYLES (set by the wiring): the voice list carries the styles and the loudness, and a request may send them
         self._day_renders, self._exempt = day_renders, exempt_tenants   # a daily limit per workspace (app/spend_limits.py); 0: none
         self._renders: dict[tuple[uuid.UUID, str], int] = {}   # (tenant, day) -> new renders; one API instance, back to 0 after a restart: a cap on a paid voice, not an audit
         self._today = today or (lambda: time.strftime("%Y-%m-%d"))
         self._cache: OrderedDict[str, Rendered] = OrderedDict()
+        self._phone: OrderedDict[str, bytes] = OrderedDict()   # the same renders through the phone band, so replaying one costs no work
+        self._phone_bytes = 0
         self._minute = SlidingWindow(RUNAWAY_PER_MINUTE, 60.0, clock=clock)
         self._heard: dict[tuple[str, str], tuple[float, str, str]] = {}   # (tenant, preview id) -> (when, voice id, the options as heard)
         self._ledger: dict[str, dict[str, dict[str, float]]] = {}
@@ -308,6 +332,21 @@ class VoiceOptionsPreview:
         self._credits_total = credits_total
         self._alerted: set[int] = set()
         self._used_cartesia = 0.0
+
+    def phone_wav(self, pid: str, wav: bytes) -> bytes:
+        """The render `pid` as a phone caller hears it (app/voice/phone_band.py), filtered once and kept: the filter is plain Python and a replay must not run it again."""
+        with self._lock:
+            kept = self._phone.get(pid)
+            if kept is not None:
+                self._phone.move_to_end(pid)
+                return kept
+        kept = phone_band.apply_wav(wav)
+        with self._lock:
+            self._phone_bytes += len(kept) - len(self._phone.pop(pid, b""))   # (two requests may filter the same render side by side)
+            self._phone[pid] = kept
+            while self._phone_bytes > PHONE_CACHE_BYTES and self._phone:
+                self._phone_bytes -= len(self._phone.popitem(last=False)[1])
+        return kept
 
     # ---- what was heard
     def heard(self, tenant_id: uuid.UUID, pid: str, voice_id: str, options: Options) -> bool:
@@ -356,7 +395,7 @@ class VoiceOptionsPreview:
                     log.warning("voice_credits_low level=%d left_percent=%.1f (previews only: calls use the same credits)", level, left)
 
     # ---- one preview: a short sample of a call, in ONE audio file
-    async def render(self, tenant_id: uuid.UUID, voice: CatalogueVoice, options: Options, style: str, opening: str, *, workspace_speed: float = 1.0, gender: str = "female", never_say: tuple[str, ...] = ()) -> Rendered:
+    async def render(self, tenant_id: uuid.UUID, voice: CatalogueVoice, options: Options, style: str, opening: str, *, workspace_speed: float = 1.0, gender: str = "female", never_say: tuple[str, ...] = (), said_address: str | None = None) -> Rendered:
         """`style` is the style in force (the workspace's when the person said auto). The lines go through the same guards a call uses (labels, bare interjections, never-say, the address words) and the same engine path.
         Raises VoiceError('rate_limited') over the runaway guard and VoiceError('tts_unavailable') when no engine could speak."""
         from app.conversation.fallback import (
@@ -364,7 +403,8 @@ class VoiceOptionsPreview:
         )
         from app.talk_training.guard import GuardedTts
 
-        script = script_for(voice.language, style, options.address, opening)
+        address = options.address if options.address != "auto" else (said_address or "auto")   # what is SAID; the options kept with the voice are as sent
+        script = script_for(voice.language, style, address, opening)
         pid = preview_id(voice.id, options, style, script)
         hit = self._cache.get(pid)
         if hit is not None:
@@ -379,7 +419,7 @@ class VoiceOptionsPreview:
         base.pace = workspace_speed
         base.style = style if style != "auto" else None
         base.options = {voice.language: (voice.id, options)}
-        titles = address_mod.FIXED_TITLES.get(options.address, ())
+        titles = address_mod.FIXED_TITLES.get(address, ())
         base.address_allow = titles
         tts = GuardedTts(base, list(never_say), call_titles=titles)   # no goal tone: the same guard an incoming call has
         rate = base.sample_rate
