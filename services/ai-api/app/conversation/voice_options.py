@@ -24,6 +24,7 @@ from app.agents.register import address as address_mod
 from app.conversation import voice_styles
 from app.conversation.voices import CatalogueVoice, VoiceConfig
 from app.integrations.ratelimit import SlidingWindow
+from app.voice import phone_band
 from app.voice.interface import VoiceError
 
 if TYPE_CHECKING:
@@ -55,6 +56,7 @@ CALLER_ADDRESS_OF = {"andi": "andi_only", "sir": "sir", "madam": "madam"}   # ad
 ADDRESS_OF_CALLER = {value: key for key, value in CALLER_ADDRESS_OF.items()}
 RUNAWAY_PER_MINUTE = 30   # renders a minute per workspace (cache hits do not count): a bug loop or a script, never a person
 CACHE_SIZE = 256
+PHONE_CACHE_SIZE = 64   # a render is a few hundred KB
 HEARD_HOURS = 24
 SENTENCE_VERSION = 1
 CARTESIA_CREDITS_PER_CHAR = 1.0   # Cartesia's credit is one character of text
@@ -321,6 +323,7 @@ class VoiceOptionsPreview:
         self._renders: dict[tuple[uuid.UUID, str], int] = {}   # (tenant, day) -> new renders; one API instance, back to 0 after a restart: a cap on a paid voice, not an audit
         self._today = today or (lambda: time.strftime("%Y-%m-%d"))
         self._cache: OrderedDict[str, Rendered] = OrderedDict()
+        self._phone: OrderedDict[str, bytes] = OrderedDict()   # the same renders through the phone band, so replaying one costs no work
         self._minute = SlidingWindow(RUNAWAY_PER_MINUTE, 60.0, clock=clock)
         self._heard: dict[tuple[str, str], tuple[float, str, str]] = {}   # (tenant, preview id) -> (when, voice id, the options as heard)
         self._ledger: dict[str, dict[str, dict[str, float]]] = {}
@@ -328,6 +331,18 @@ class VoiceOptionsPreview:
         self._credits_total = credits_total
         self._alerted: set[int] = set()
         self._used_cartesia = 0.0
+
+    def phone_wav(self, pid: str, wav: bytes) -> bytes:
+        """The render `pid` as a phone caller hears it (app/voice/phone_band.py), filtered once and kept: the filter is plain Python and a replay must not run it again."""
+        with self._lock:
+            kept = self._phone.get(pid)
+        if kept is None:
+            kept = phone_band.apply_wav(wav)
+            with self._lock:
+                self._phone[pid] = kept
+                while len(self._phone) > PHONE_CACHE_SIZE:
+                    self._phone.popitem(last=False)
+        return kept
 
     # ---- what was heard
     def heard(self, tenant_id: uuid.UUID, pid: str, voice_id: str, options: Options) -> bool:
@@ -376,7 +391,7 @@ class VoiceOptionsPreview:
                     log.warning("voice_credits_low level=%d left_percent=%.1f (previews only: calls use the same credits)", level, left)
 
     # ---- one preview: a short sample of a call, in ONE audio file
-    async def render(self, tenant_id: uuid.UUID, voice: CatalogueVoice, options: Options, style: str, opening: str, *, workspace_speed: float = 1.0, gender: str = "female", never_say: tuple[str, ...] = ()) -> Rendered:
+    async def render(self, tenant_id: uuid.UUID, voice: CatalogueVoice, options: Options, style: str, opening: str, *, workspace_speed: float = 1.0, gender: str = "female", never_say: tuple[str, ...] = (), said_address: str | None = None) -> Rendered:
         """`style` is the style in force (the workspace's when the person said auto). The lines go through the same guards a call uses (labels, bare interjections, never-say, the address words) and the same engine path.
         Raises VoiceError('rate_limited') over the runaway guard and VoiceError('tts_unavailable') when no engine could speak."""
         from app.conversation.fallback import (
@@ -384,7 +399,8 @@ class VoiceOptionsPreview:
         )
         from app.talk_training.guard import GuardedTts
 
-        script = script_for(voice.language, style, options.address, opening)
+        address = options.address if options.address != "auto" else (said_address or "auto")   # what is SAID; the options kept with the voice are as sent
+        script = script_for(voice.language, style, address, opening)
         pid = preview_id(voice.id, options, style, script)
         hit = self._cache.get(pid)
         if hit is not None:
@@ -399,7 +415,7 @@ class VoiceOptionsPreview:
         base.pace = workspace_speed
         base.style = style if style != "auto" else None
         base.options = {voice.language: (voice.id, options)}
-        titles = address_mod.FIXED_TITLES.get(options.address, ())
+        titles = address_mod.FIXED_TITLES.get(address, ())
         base.address_allow = titles
         tts = GuardedTts(base, list(never_say), call_titles=titles)   # no goal tone: the same guard an incoming call has
         rate = base.sample_rate

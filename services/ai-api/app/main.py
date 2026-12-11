@@ -102,7 +102,7 @@ from app.conversation.picker import public_router as voice_samples_router
 from app.conversation.picker import router as voice_picker_router
 from app.conversation.picker import style_public_router as voice_style_samples_router
 from app.conversation.preview import CallVoicePreview
-from app.conversation.voices import default_config as voice_catalogue
+from app.conversation.voices import catalogue_for as voice_catalogue
 from app.credits.routes import admin_router as credits_admin_router
 from app.credits.routes import router as credits_router
 from app.credits.service import CreditsService, PostgrestCreditsRepository
@@ -1497,13 +1497,14 @@ def _call_voice(settings: Settings) -> CallVoicePreview | None:
         return None
     sarvam = settings.sarvam_api_key.get_secret_value() if settings.sarvam_api_key else ""
     factory = real_engine_factory(cartesia_key=cartesia, sarvam_key=sarvam)
-    service = CallVoicePreview(voice_catalogue(), factory)
+    styles = settings.voice_styles and settings.voice_options   # (never half on)
+    service = CallVoicePreview(voice_catalogue(styles), factory)
     if settings.voice_options:   # options beside each voice and the sample-of-a-call preview
         from app.conversation.voice_options import VoiceOptionsPreview
 
         credits = settings.voice_credits_total
         service.options = VoiceOptionsPreview(
-            voice_catalogue(),
+            voice_catalogue(styles),
             factory,
             credits_total=credits,
             day_renders=settings.voice_preview_day_renders,
@@ -1561,7 +1562,7 @@ def _browser_voice(settings: Settings, config: AuthConfig) -> BrowserVoice | Non
     if limits.audio_turn in ("shadow", "on"):
         audio_turn.load(limits.audio_turn_model)   # loaded at start, so no caller waits for it
     return BrowserVoice(
-        config=voice_catalogue(),
+        config=voice_catalogue(settings.voice_styles and settings.voice_options),  # calls too
         factory=real_engine_factory(cartesia_key=cartesia, sarvam_key=sarvam),
         sarvam_key=sarvam,
         anthropic_key=anthropic or None,

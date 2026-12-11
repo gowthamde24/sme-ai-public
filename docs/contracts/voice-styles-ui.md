@@ -34,3 +34,7 @@ The background loop is mixed in the browser, so `background.phone_band` gives th
 
 ## 5. Calls
 Inbound and outbound calls read the saved choices through the same function (`voice_options.saved_for`, called once in `app/telephony/inbound_routes.py` `_prepare` for both directions): the style's settings go to the voice engine, the loudness gain to the call's level stage. The small listening sounds and the Live talk in the browser do not use the per-voice options (as before).
+
+* **Switch off undoes it (11 Dec).** With `VOICE_STYLES` off (or `VOICE_OPTIONS` off) a saved `voice_style` and `loudness` are not applied on calls or previews and are not sent back in `saved_options`; the numbers a person set (speed, pitch, volume, variation) still apply. An API build OLDER than this one cannot read a settings document that already holds a saved style or a new background place, so turn the switch on only after the release has settled.
+* **The kept opening follows the sound.** A call's stored first line is keyed by voice, words AND how it is spoken (speed, style, loudness), so a change renders it again.
+* **Hear it** (the options preview) with no `address` says the business's own saved form of address, as a call does; the opening-line preview uses what is saved beside the voice.
