@@ -186,7 +186,7 @@ const litAt = (tried: number, used: number): Map<number, number> => new Map(Arra
  */
 export function V9Chose({ t }: { t: SiteT }) {
   // the three counted figures: test recordings (a floor), voices tried per Indian language, languages
-  const figures = [`${counts.recordings.toLocaleString("en-IN")}+`, String(counts.headline), String(counts.languages.length)];
+  const figures = [`${counts.recordings.toLocaleString("en-IN")}+`, `${counts.headline}+`, String(counts.languages.length)];
   return (
     <section className="sec sec-soft v2-chose" aria-labelledby="v2-chose-h" data-reveal="">
       <div className="wrap">

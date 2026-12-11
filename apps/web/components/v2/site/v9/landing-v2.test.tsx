@@ -82,6 +82,7 @@ describe("landing v2 (planner and owner's yes, 9 Dec 2026)", () => {
   });
   it("how the voices were chosen is shown in counted figures and one dot for each voice tried (owner, 11 Dec 2026)", () => {
     const en = html(<V9Chose t={siteT("en")} />);
+    expect(en).toContain(">48+<"); // the grids below show 48 or more for every Indian language
     for (const s of ["2,500+", "test recordings", "voices tried per Indian language", "languages, reviewed with native speakers", "checked as a caller hears"]) expect(en, s).toContain(s);
     expect(en).not.toMatch(/every one|A real call can sound different|studio|laboratory|certified/i);
     const grids = en.split('class="dots9-grid"').slice(1).map((g) => g.split("</div>")[0]);
