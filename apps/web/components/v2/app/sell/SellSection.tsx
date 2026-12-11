@@ -23,7 +23,7 @@ type Way = { id: "say" | "photos" | "sheet"; icon: ReactNode; href: string | nul
  * The sheet that adds and changes an entry, and the "I understood" card, are ONE lazy chunk (`LazyWork`): this part ships only the buttons and the rows, so the route stays small. `paths` are the existing pages the buttons reuse in a real workspace (the catalogue's
  * photo page, the price list's import): a button with a path is a plain link.
  */
-export function SellSection({ style, entries: first, words, base, actions, live, ownerPrice, paths, oldLinks, targets }: { /** the owner's own lists an import can go into */ targets?: ImportTarget[]; style: SellStyle; entries: SellEntry[]; words: Words; base: string; actions: SellActions | null; live: boolean; ownerPrice: boolean; paths: { photos: string | null; sheet: string | null }; oldLinks: readonly { href: string; word: "old" | "old_prices" }[] }) {
+export function SellSection({ examples, style, entries: first, words, base, actions, live, ownerPrice, paths, oldLinks, targets }: { /** the Say it example and the name placeholder of this business type (lib/sell/examples.json); absent = the style's own */ examples?: { say: string; name: string }; /** the owner's own lists an import can go into */ targets?: ImportTarget[]; style: SellStyle; entries: SellEntry[]; words: Words; base: string; actions: SellActions | null; live: boolean; ownerPrice: boolean; paths: { photos: string | null; sheet: string | null }; oldLinks: readonly { href: string; word: "old" | "old_prices" }[] }) {
   const t = makeT(words);
   const [entries, setEntries] = useState(first);
   const [work, setWork] = useState<Work | null>(null);
@@ -71,7 +71,7 @@ export function SellSection({ style, entries: first, words, base, actions, live,
                   </span>
                   <span className="min-w-0">
                     <span className="block text-[15px] font-bold leading-snug text-ink md:text-[16px]">{t(`jobs.sell.${w.id}.title`)}</span>
-                    <span className="hidden text-[13.5px] leading-snug text-muted md:block">{w.id === "say" ? t("jobs.sell.say.sub", { example: SAY_EXAMPLE[style] }) : t(`jobs.sell.${w.id}.sub`)}</span>
+                    <span className="hidden text-[13.5px] leading-snug text-muted md:block">{w.id === "say" ? t("jobs.sell.say.sub", { example: (examples ?? { say: SAY_EXAMPLE[style] }).say }) : t(`jobs.sell.${w.id}.sub`)}</span>
                   </span>
                 </>
               );
@@ -137,7 +137,7 @@ export function SellSection({ style, entries: first, words, base, actions, live,
         ))}
       </section>
 
-      {work && actions ? <LazyWork style={style} work={work} words={words} base={base} actions={actions} live={live} ownerPrice={ownerPrice} paths={paths} targets={targets} onClose={close} onSaved={saved} onRemoved={removed} /> : null}
+      {work && actions ? <LazyWork examples={examples} style={style} work={work} words={words} base={base} actions={actions} live={live} ownerPrice={ownerPrice} paths={paths} targets={targets} onClose={close} onSaved={saved} onRemoved={removed} /> : null}
     </div>
   );
 }
