@@ -48,7 +48,6 @@ from app.errors import ApiError
 from app.telephony import ambience, background_samples
 from app.telephony import tone as tone_mod
 from app.tenancy.models import Role
-from app.voice import phone_band
 from app.voice.interface import VoiceError
 from app.workspace.repository import WorkspaceRepository
 
@@ -273,6 +272,8 @@ def _with_controls(runtime: Runtime, ctx: TenantContext, listed: VoicesOut) -> V
             item.saved_options = saved_options_of(training, voice.id, lang.language)
             if _styles_on(runtime):
                 item.sample_voice = voice.id in config.tuned   # one of the voices of the website samples (voices.json `house`)
+            if item.saved_options is not None and not _styles_on(runtime):   # a screen without the styles must not send them back
+                item.saved_options = {k: v for k, v in item.saved_options.items() if k not in ("voice_style", "loudness")} or None
     listed.option_presets = voice_options.option_presets()   # the quick presets the owner approved by ear (data in voices.json): they only fill the buttons
     if _styles_on(runtime):   # docs/contracts/voice-styles-ui.md: the ready-made styles and the loudness choice (the screen shows these in place of the raw controls)
         extra = voice_styles.listing()
@@ -323,6 +324,12 @@ def _background_for(body: OptionsPreviewIn, runtime: Runtime, ctx: TenantContext
     return ambience.browser_bed(body.background, background_samples.sample_url(body.background), saved, phone_band=True)
 
 
+def voice_by_id(runtime: Runtime, voice_id: str) -> CatalogueVoice | None:
+    """A voice a person may choose or hear now: one of the catalogue, or, while VOICE_STYLES is on, one of the house voices. Every route that takes a voice id asks here."""
+    config = default_config()
+    return config.catalogue.get(voice_id) or (config.house.get(voice_id) if _styles_on(runtime) else None)
+
+
 def _offered(voice: CatalogueVoice | None, language: str, house: bool) -> bool:
     """Is this voice on the list for `language`? A house voice (the website samples) only while VOICE_STYLES is on."""
     return voice is not None and voice.language == language and (voice.listed or (voice.house and house))
@@ -360,8 +367,12 @@ async def voice_options_preview(body: OptionsPreviewIn, ctx: OwnerAdmin, runtime
     style = options.style if options.style != "auto" else sound.tone
     opening, _ = rendered_opening(runtime, ctx, body.language, None, None, None, line=None, mention_ai=None, name=None)   # the business's own opening, the introduction wording and the AI mention as it set them
     never_say = tuple(str(x) for x in (_training(runtime, ctx).get("never_say") or []))
+    background = _background_for(body, runtime, ctx)   # checked BEFORE the render: a bad place or level costs nothing
+    said_address = None
+    if body.address is None and body.language == "te":   # the screen sends no address: say what a call says for this business (sir / madam), without changing the options that are saved
+        said_address = voice_options.ADDRESS_OF_CALLER.get(str(_training(runtime, ctx).get("caller_address")))
     try:
-        done = await service.render(ctx.tenant.id, voice, options, style, opening, workspace_speed=sound.pace, gender=voice.gender, never_say=never_say)
+        done = await service.render(ctx.tenant.id, voice, options, style, opening, workspace_speed=sound.pace, gender=voice.gender, never_say=never_say, said_address=said_address)
     except VoiceError as err:
         if err.code == "daily_limit":
             raise ApiError(429, "rate_limited", "Too many previews today. Please try again tomorrow.", retry_after=3600) from None
@@ -370,10 +381,10 @@ async def voice_options_preview(body: OptionsPreviewIn, ctx: OwnerAdmin, runtime
         raise ApiError(503, "preview_unavailable", "Voice preview is not available right now.") from None
     wav = done.wav
     if _styles_on(runtime):
-        wav = await asyncio.to_thread(phone_band.apply_wav, wav)   # (VOICE_STYLES) "Hear it" sounds as the customer hears it on a call: the phone band (app/voice/phone_band.py), applied after the cache, so one stored render
+        wav = await asyncio.to_thread(service.phone_wav, done.preview_id, wav)   # (VOICE_STYLES) "Hear it" sounds as the customer hears it on a call: the phone band (app/voice/phone_band.py), applied after the cache, so one stored render
     return OptionsPreviewOut(preview_id=done.preview_id, cached=done.cached, voice_id=done.voice_id, engine=done.engine, script=done.script, applied=done.applied, not_applied=done.not_applied,
                              audio={"mime": "audio/wav", "base64": base64.b64encode(wav).decode("ascii"), "seconds": done.seconds}, chars=done.chars,
-                             background=_background_for(body, runtime, ctx))
+                             background=background)
 
 
 @router.get("/voices/options-ledger")
@@ -506,7 +517,9 @@ async def _speak_opening(runtime: Runtime, ctx: TenantContext, body: PreviewIn) 
     try:
         sound = sound_of(runtime, ctx, body.language, voice_id=body.voice_id, tone=body.tone)   # THE resolution a call uses (app/conversation/sound.py): the voice, and the speed
         # a picked voice speaks as itself, even when it is of the other gender from the one saved (the owner is listening to choose)
-        wav, engine, voice_id = await service.speak(ctx.tenant.id, body.language, picked.id if picked else sound.voice.id, spoken, picked.gender if picked else sound.gender, sound.pace)
+        speaking = picked.id if picked else sound.voice.id
+        saved = voice_options.saved_for(_training(runtime, ctx), {body.language: speaking})
+        wav, engine, voice_id = await service.speak(ctx.tenant.id, body.language, speaking, spoken, picked.gender if picked else sound.gender, sound.pace, saved)
     except VoiceError as err:
         if err.code == "rate_limited":
             raise ApiError(429, "rate_limited", "Too many previews today. Please try again tomorrow.", retry_after=3600) from None

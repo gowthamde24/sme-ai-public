@@ -297,6 +297,7 @@ def phone_parts(bv: BrowserVoice, business: str, language: str, llm_choice: str,
         models={"fast": model, "strong": model},
         voice_for=lambda lang: resolve_sound(bv.config, stored, lang).voice.id,
         voice_name=lambda lang: resolve_sound(bv.config, stored, lang).voice.name,
+        delivery_tag=base_tts.delivery_tag,
         fillers=bv.fillers,
     )
     return parts, model
@@ -411,8 +412,12 @@ async def _prepare_for(service: InboundService, bv: Any, tenant: uuid.UUID, *, b
     rendering: asyncio.Future[bytes | None] | None = None   # never rendered ahead (no credits spent outside a real call): the greeting this call speaks is kept for the next one
     voice_for = getattr(parts, "voice_for", None)
 
+    delivery_tag = getattr(parts, "delivery_tag", None)
+
     def voice_of(spoken_in: str) -> str:
-        return str(voice_for(spoken_in)) if callable(voice_for) else ""
+        """The voice AND how it is spoken: a kept opening is only the right one for both (a changed style, loudness or speed renders it again)."""
+        voice = str(voice_for(spoken_in)) if callable(voice_for) else ""
+        return voice + (str(delivery_tag(spoken_in)) if callable(delivery_tag) else "")
 
     def kept_greeting(spoken_in: str, said: str) -> bytes | None:   # the saved opening of the voice this call speaks, never of another
         return GREETINGS.get(spoken_in, said, voice=voice_of(spoken_in))

@@ -90,7 +90,7 @@ class AccountRule:
 
 
 ACCOUNT_RULES: tuple[AccountRule, ...] = (
-    AccountRule("voice_preview", re.compile(r"/ai-assistant/(voice-(preview|sample)|voices/preview)"), 12),
+    AccountRule("voice_preview", re.compile(r"/ai-assistant/(voice-(preview|sample)|voices/(options-)?preview)"), 12),
     AccountRule("ask", re.compile(r"/assistant/(messages|turns)$"), 20),
     AccountRule("context_test", re.compile(r"/ai-assistant/context/(test|understand)$"), 10),
     AccountRule("task_plan", re.compile(r"/tasks/plan$"), 10),

@@ -109,7 +109,7 @@ def test_flat_uses_the_voices_own_numbers_and_another_style_does_not() -> None:
         log: list[dict[str, Any]] = []
         picked = CFG.get(voice)
         assert picked is not None
-        tts = FallbackTts(CFG, lambda choice, language: Engine(log, choice.voice), chosen={picked.language: voice}, gender=picked.gender, strict=True)
+        tts = FallbackTts(catalogue_for(True), lambda choice, language: Engine(log, choice.voice), chosen={picked.language: voice}, gender=picked.gender, strict=True)
         tts.options = {picked.language: (voice, vo.Options(voice_style=style))}
 
         async def go() -> None:
@@ -129,7 +129,7 @@ def test_flat_uses_the_voices_own_numbers_and_another_style_does_not() -> None:
 
 def test_the_quieter_voice_is_levelled_a_little_lower_in_flat_only() -> None:
     def db(style: str) -> float:
-        tts = FallbackTts(CFG, lambda choice, language: Engine([], choice.voice), chosen={"kn": "kn-chetan"}, gender="male", strict=True)
+        tts = FallbackTts(catalogue_for(True), lambda choice, language: Engine([], choice.voice), chosen={"kn": "kn-chetan"}, gender="male", strict=True)
         tts.options = {"kn": ("kn-chetan", vo.Options(voice_style=style, loudness="loud"))}
         return tts._loudness_db("kn")
 
@@ -222,3 +222,23 @@ def test_a_wrong_default_is_refused_when_the_file_is_loaded(bad: list[str]) -> N
     data["house"]["defaults"] = bad
     with pytest.raises(ValueError, match="voices"):
         parse_config(data)
+
+
+def test_the_house_voices_are_accepted_wherever_a_voice_is_chosen_only_while_the_switch_is_on() -> None:
+    from types import SimpleNamespace
+
+    from app.conversation.picker import voice_by_id
+
+    def runtime(on: bool) -> Any:
+        return SimpleNamespace(call_voice=SimpleNamespace(options=SimpleNamespace(styles=on)))
+
+    for voice in ("te-esha", "kn-prakash_steady"):
+        assert voice_by_id(runtime(True), voice) is not None and voice_by_id(runtime(False), voice) is None, voice
+    assert voice_by_id(runtime(False), "te-ramya") is not None and voice_by_id(runtime(True), "te-nobody") is None
+
+
+def test_the_voice_sample_route_plays_a_house_voice_only_while_the_switch_is_on() -> None:
+    for on, status in ((True, 200), (False, 422)):
+        client, *_ = styled_world() if on else world()
+        got = client.get(f"{BASE}/voice-sample?language=te&voice_id=te-esha", headers=auth("a_owner"))
+        assert got.status_code == status, (on, got.status_code, got.text)

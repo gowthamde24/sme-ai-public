@@ -361,5 +361,5 @@ def _house_default_config() -> VoiceConfig:
 
 
 def catalogue_for(styles_on: bool) -> VoiceConfig:
-    """The list a call, a preview and the picker use: with VOICE_STYLES on, `house.defaults` are the defaults."""
+    """The list a call, a preview and the picker use: with VOICE_STYLES on, `house.defaults` are the defaults; with it off, a saved style or loudness choice is not applied (app/conversation/fallback.py)."""
     return _house_default_config() if styles_on else default_config()
