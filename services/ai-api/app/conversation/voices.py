@@ -10,7 +10,7 @@ from __future__ import annotations
 import json
 import re
 from collections.abc import Mapping
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from functools import cache, lru_cache
 from pathlib import Path
 from typing import Any
@@ -116,6 +116,8 @@ class CatalogueVoice:
     # 2 Dec 2026 (owner): a preset is "tuned" only when its numbers differ audibly from the plain voice AND the owner approved it by ear: `approved` is DATA in voices.json, never decided by code. An unapproved
     # preset stays in the catalogue (a workspace that chose it keeps working, and its numbers still apply) but is not listed. The display name of a preset is data too (`name` in its entry: the owner names each tuned voice).
     approved: bool = False
+    # offered only while VOICE_STYLES is on (voices.json `house`: a voice of the website samples in another language, or a variant); a workspace that chose it keeps it
+    house: bool = False
 
     @property
     def is_preset(self) -> bool:
@@ -143,6 +145,24 @@ class VoiceConfig:
     first_audio_timeout_ms: int = 800  # no audio by then: the fallback speaks
     cooldown_s: float = 30.0  # after a primary failure, go straight to the fallback for this long (so a bad minute does not cost 800 ms on every sentence)
     best_for_words: tuple[str, ...] = ()  # the words `best_for` may use (data)
+    house: dict[str, CatalogueVoice] = field(default_factory=dict)   # voices.json `house.voices` (kept apart from the catalogue: not offered unless VOICE_STYLES is on)
+    tuned: Mapping[str, Mapping[str, Any]] = field(default_factory=dict)   # voices.json `house.tuned`: {voice id: {engine: {setting: value}, "trim_db": number}} for the Flat style
+
+    house_defaults: tuple[str, ...] = ()   # voices.json `house.defaults`: the voice a (language, gender) starts with while VOICE_STYLES is on (`with_house_defaults`)
+    styles_on: bool = False   # True only in the list `catalogue_for(True)` gives: VOICE_STYLES is on
+
+    def is_sample_voice(self, voice_id: str) -> bool:
+        """With VOICE_STYLES on: is this one of the voices of the website samples (it has tuned numbers)? Always False with the switch off."""
+        return self.styles_on and voice_id in self.tuned
+
+    def with_house_defaults(self) -> VoiceConfig:
+        """The same list with `house.defaults` as the defaults of their language and gender. A saved choice is not touched: only what speaks when nothing is chosen changes."""
+        chosen = {(v.language, v.gender): v.id for v in (self.catalogue[i] for i in self.house_defaults)}
+        return replace(self, styles_on=True, catalogue={i: replace(v, default=chosen[(v.language, v.gender)] == i) if (v.language, v.gender) in chosen else v for i, v in self.catalogue.items()})
+
+    def get(self, voice_id: str) -> CatalogueVoice | None:
+        """A voice by its id: the catalogue's, else one of the house voices."""
+        return self.catalogue.get(voice_id) or self.house.get(voice_id)
 
     @property
     def languages(self) -> dict[str, LanguageVoices]:
@@ -153,9 +173,10 @@ class VoiceConfig:
         """Does the catalogue have any voice of this language (job M1: Marathi has none yet)?"""
         return any(c.language == language for c in self.catalogue.values())
 
-    def voices_of(self, language: str, gender: str | None = None, *, listed_only: bool = False) -> list[CatalogueVoice]:
+    def voices_of(self, language: str, gender: str | None = None, *, listed_only: bool = False, house: bool = False) -> list[CatalogueVoice]:
         """The catalogue of a language (of one gender when given): women's voices first, in each gender the default first, then the recommended ones. `listed_only`: the short list the owner sees."""
-        return sorted((c for c in self.catalogue.values() if c.language == language and (gender is None or c.gender == gender) and (c.listed or not listed_only)), key=lambda c: (c.gender == "male", not c.default, not c.recommended, c.name))
+        pool = [*self.catalogue.values(), *(self.house.values() if house else ())]   # `house`: also the voices of the website samples (VOICE_STYLES)
+        return sorted((c for c in pool if c.language == language and (gender is None or c.gender == gender) and (c.listed or c.house or not listed_only)), key=lambda c: (c.gender == "male", not c.default, not c.recommended, c.name))
 
     def default_for(self, language: str, gender: str = "female") -> CatalogueVoice:
         for c in self.catalogue.values():
@@ -165,8 +186,8 @@ class VoiceConfig:
 
     def resolve(self, language: str, chosen_id: str | None = None, gender: str = "female") -> CatalogueVoice:
         """The voice that speaks `language`: the workspace's choice when it is a catalogue voice OF THAT LANGUAGE and of the workspace's GENDER, else that gender's default (an id that was removed from the catalogue, is no longer on the short list, or is stale, is ignored)."""
-        picked = self.catalogue.get(chosen_id) if chosen_id else None
-        return picked if picked is not None and picked.language == language and picked.gender == gender and (picked.listed or picked.is_preset) else self.default_for(language, gender)   # (a preset that is not shown, because the owner has not approved it by ear, still speaks for a workspace that chose it)
+        picked = self.get(chosen_id) if chosen_id else None
+        return picked if picked is not None and picked.language == language and picked.gender == gender and (picked.listed or picked.is_preset or picked.house) else self.default_for(language, gender)   # (a preset that is not shown, because the owner has not approved it by ear, still speaks for a workspace that chose it)
 
     def for_language(self, language: str, chosen_id: str | None = None, gender: str = "female") -> LanguageVoices:
         return self.resolve(language, chosen_id, gender).voices
@@ -282,7 +303,47 @@ def parse_config(data: object) -> VoiceConfig:
                 raise ValueError(f"voices: language {lang} needs exactly one {gender} default (has {len(defaults)})")
             if not defaults[0].listed:
                 raise ValueError(f"voices: the {gender} default of {lang} must be on the short list")
-    return VoiceConfig(catalogue, timeout, float(data.get("cooldown_s", 30.0)), best_for_words)
+    house, tuned = _house(data.get("house"), catalogue)
+    starts = tuple(str(i) for i in (data.get("house") or {}).get("defaults", []))
+    picked = [catalogue.get(i) for i in starts]
+    if any(v is None or not v.listed or v.is_preset for v in picked) or len({(v.language, v.gender) for v in picked if v is not None}) != len(starts):
+        raise ValueError("voices.house.defaults: listed plain voices, at most one for a language and gender")
+    return VoiceConfig(catalogue, timeout, float(data.get("cooldown_s", 30.0)), best_for_words, house, tuned, starts)
+
+
+def _house(raw: object, catalogue: dict[str, CatalogueVoice]) -> tuple[dict[str, CatalogueVoice], dict[str, dict[str, Any]]]:
+    """The `house` section: voices offered in another language or as a variant, and each voice's tuned numbers. Checked as strictly as the catalogue: nothing is clamped or guessed."""
+    if raw is None:
+        return {}, {}
+    if not isinstance(raw, dict):
+        raise ValueError("voices: 'house' is an object")
+    house: dict[str, CatalogueVoice] = {}
+    for one in raw.get("voices", []):
+        where = f"voices.house[{one.get('id') if isinstance(one, dict) else one}]"
+        if not isinstance(one, dict) or set(one) - {"id", "of", "name", "delivery"}:
+            raise ValueError(f"{where}: a house voice has id, of, and optionally name and delivery")
+        vid, base = str(one.get("id", "")), catalogue.get(str(one.get("of", "")))
+        lang = vid[:2]
+        if not ID_FORMAT.match(vid) or vid in catalogue or vid in house or lang not in CALL_LANGUAGES or base is None or not base.listed or base.is_preset:
+            raise ValueError(f"{where}: the id is a new '<language>-<name>' and `of` is a listed plain voice")
+        usual = next((c for c in catalogue.values() if c.language == lang and c.gender == base.gender and c.default), None)
+        other = None if usual is None else next((v for v in (usual.voices.fallback, usual.voices.primary) if v.engine != base.voices.primary.engine), None)   # the language's usual voice of this gender, on the other engine
+        if other is None:
+            raise ValueError(f"{where}: the language needs a default of this gender")
+        voices = base.voices if lang == base.language else LanguageVoices(base.voices.primary, replace(other, gender=base.gender))
+        delivery = _delivery(one["delivery"], where) if "delivery" in one else {}
+        house[vid] = replace(base, id=vid, language=lang, name=str(one.get("name") or base.name), default=False, recommended=False, listed=False, house=True, voices=voices, delivery=delivery)
+    tuned: dict[str, dict[str, Any]] = {}
+    for vid, numbers in dict(raw.get("tuned", {})).items():
+        where = f"voices.house.tuned[{vid}]"
+        if vid not in catalogue and vid not in house or not isinstance(numbers, dict):
+            raise ValueError(f"{where}: not a voice of the list")
+        trim = numbers.get("trim_db", 0.0)
+        if isinstance(trim, bool) or not isinstance(trim, (int, float)) or not -6.0 <= trim <= 6.0:
+            raise ValueError(f"{where}: trim_db is a number from -6 to 6")
+        engines = {k: v for k, v in numbers.items() if k != "trim_db"}
+        tuned[vid] = {**_delivery(engines, where), "trim_db": float(trim)}
+    return house, tuned
 
 
 def load_config(path: str | Path | None = None) -> VoiceConfig:
@@ -292,3 +353,13 @@ def load_config(path: str | Path | None = None) -> VoiceConfig:
 @lru_cache(maxsize=1)
 def default_config() -> VoiceConfig:
     return load_config()
+
+
+@lru_cache(maxsize=1)
+def _house_default_config() -> VoiceConfig:
+    return default_config().with_house_defaults()
+
+
+def catalogue_for(styles_on: bool) -> VoiceConfig:
+    """The list a call, a preview and the picker use: with VOICE_STYLES on, `house.defaults` are the defaults; with it off, a saved style or loudness choice is not applied (app/conversation/fallback.py)."""
+    return _house_default_config() if styles_on else default_config()

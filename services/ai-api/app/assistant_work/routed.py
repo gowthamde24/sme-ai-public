@@ -264,20 +264,27 @@ class RouteTurn:
         spec = sa.SETTINGS["assistant_voice"]
         lang = str(changes.get("language") or language)
         wanted = " ".join(str(changes.get("voice") or "").split()).casefold()
-        catalogue = default_config().catalogue
-        found = [c for c in catalogue.values() if c.language == lang and wanted and (c.name.casefold() == wanted or c.id.casefold() == wanted)]
+        config = default_config()
+
+        def named(voices: Any) -> list[Any]:
+            return [c for c in voices if c is not None and c.language == lang and wanted and (c.name.casefold() == wanted or c.id.casefold() == wanted)]
+
+        current = sa.current_of(spec, self._read(tenant_id, token, spec.get, message_id))
+        entries = (current or {}).get("languages")
+        entry = next((e for e in entries if isinstance(e, dict) and e.get("language") == lang), None) if isinstance(entries, list) else None
+        offered = (entry or {}).get("voices")
+        # the catalogue's voices, else a house voice that the list the screen shows holds right now (it holds them only while VOICE_STYLES is on)
+        found = named(config.catalogue.values()) or named(config.house.get(str(v.get("id"))) for v in (offered if isinstance(offered, list) else []) if isinstance(v, dict))
         if not found:
             return w("no_voice", language, name=str(changes.get("voice") or ""), language_name=cw.word(cw.VOICE_LANGUAGES, lang, language)), None
-        current = sa.current_of(spec, self._read(tenant_id, token, spec.get, message_id))
         if current is None:
             return w("unavailable", language), None
-        entries = current.get("languages")
-        entry = next((e for e in entries if isinstance(e, dict) and e.get("language") == lang), None) if isinstance(entries, list) else None
         old_code = str((entry or {}).get("chosen_id") or "")
         new = found[0]
         if old_code == new.id:
             return w("same", language, summary=cw.say("voice_same", language, language_name=cw.word(cw.VOICE_LANGUAGES, lang, language), name=new.name)), None
-        old_name = catalogue[old_code].name if old_code in catalogue else cw.say("standard_voice", language)
+        old = config.get(old_code)
+        old_name = old.name if old is not None else cw.say("standard_voice", language)
         text = cw.say("voice", language, language_name=cw.word(cw.VOICE_LANGUAGES, lang, language), old=old_name, new=new.name)
         plan = self._plan(token, tenant_id, message_id, conversation_id, text, {"tool": spec.put, "summary": text, "undoable": True, "call": {"path": {}, "body": {"language": lang, "voice_id": new.id}}},
                           sensitive=spec.sensitive, owner_only=True, second_factor=spec.second_factor)

@@ -18,7 +18,7 @@ from fastapi import APIRouter, Depends, Query, Response
 from app.auth.deps import Runtime, TenantContext, get_runtime, require_tenant_role
 from app.conversation.sound import Sound
 from app.conversation.sound_read import sound_of
-from app.conversation.voices import ID_FORMAT, default_config
+from app.conversation.voices import ID_FORMAT
 from app.errors import ApiError
 from app.telephony.tone import STYLE_TONE
 from app.tenancy.models import Role
@@ -42,8 +42,10 @@ def _sound(runtime: Runtime, ctx: TenantContext, language: str, style: str | Non
     """The one resolution a call uses; `style` is a tone the screen wants to hear before it saves, `voice_id` a listed voice of the language. A language with no voice yet (Marathi) has no sample."""
     picked = None
     if voice_id is not None:
-        picked = default_config().catalogue.get(voice_id) if ID_FORMAT.match(voice_id) else None
-        if picked is None or picked.language != language or not picked.listed:
+        from app.conversation.picker import voice_by_id
+
+        picked = voice_by_id(runtime, voice_id) if ID_FORMAT.match(voice_id) else None
+        if picked is None or picked.language != language or not (picked.listed or picked.house):
             raise ApiError(422, "unknown_voice", "That voice is not one of the voices on the list for this language.", extra={"fields": ["voice_id"]})
     try:
         sound = sound_of(runtime, ctx, language, tone=STYLE_TONE.get(style) if style else None)
