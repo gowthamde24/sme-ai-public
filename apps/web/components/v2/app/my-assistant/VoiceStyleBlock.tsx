@@ -27,6 +27,8 @@ export type VoiceStyleBlockProps = StyleMoves & {
   /** the background place saved on this screen and its level; null = none is sent */
   background: { id: string; db: number | null } | null;
   ask: Ask | null;
+  /** the style or the loudness was changed: what was heard before is not what is shown now */
+  changed: () => void;
   make?: typeof browserContext;
 };
 
@@ -37,7 +39,7 @@ const startAt = (list: NamedChoice[], saved: string | undefined): string => list
  * as the caller hears it on the phone, and "Use this voice" that saves exactly what was heard. The screen never sends a pace, a pitch or a temperature: only the two words. The sample's audio is already filtered by the API
  * (never filtered again here); only the background loop is mixed here, through the same phone band. Nothing plays or loads before a press.
  */
-export default function VoiceStyleBlock({ words, uiLang, voice, choices, saved, background, ask, hear, use, make = browserContext }: VoiceStyleBlockProps) {
+export default function VoiceStyleBlock({ words, uiLang, voice, choices, saved, background, ask, changed, hear, use, make = browserContext }: VoiceStyleBlockProps) {
   const t = makeT(words);
   const named = (c: NamedChoice, from: "label" | "blurb") => c[from][uiLang] ?? c[from].en ?? "";
   const [style, setStyle] = React.useState(() => startAt(choices.styles, saved.style));
@@ -133,7 +135,7 @@ export default function VoiceStyleBlock({ words, uiLang, voice, choices, saved, 
         </p>
         <div role="radiogroup" aria-labelledby={`vs-${part}`} className="flex flex-wrap gap-1.5">
           {list.map((c) => (
-            <button key={c.id} type="button" role="radio" data-choice={c.id} aria-checked={value === c.id} disabled={busy} onClick={() => (audio.current?.pause(), setError(null), set(c.id))} className={`min-h-[44px] rounded-md border px-3.5 text-[14px] font-semibold disabled:opacity-60 ${value === c.id ? "border-brand-edge bg-brand-bg text-brand-text" : "border-line bg-surface text-ink hover:bg-surface-2"}`}>
+            <button key={c.id} type="button" role="radio" data-choice={c.id} aria-checked={value === c.id} disabled={busy} onClick={() => value !== c.id && (audio.current?.pause(), setError(null), changed(), set(c.id))} className={`min-h-[44px] rounded-md border px-3.5 text-[14px] font-semibold disabled:opacity-60 ${value === c.id ? "border-brand-edge bg-brand-bg text-brand-text" : "border-line bg-surface text-ink hover:bg-surface-2"}`}>
               {value === c.id ? <span aria-hidden="true">✓ </span> : null}
               {named(c, "label")}
             </button>
