@@ -81,7 +81,7 @@ describe("How a voice speaks: style, loudness, Hear it, Use", () => {
   const mount = (over: Partial<React.ComponentProps<typeof VoiceStyleBlock>> = {}) => {
     const hear = vi.fn(async (_o: Record<string, unknown>) => ({ ok: true as const, preview: preview() }));
     const use = vi.fn(async (_o: Record<string, unknown>, _h: string) => ({ ok: true as const }));
-    render(<VoiceStyleBlock words={W} uiLang="en" voice={{ id: "te-ramya", name: "Ramya" }} choices={CHOICES} saved={{}} background={{ id: "shop", db: -29 }} ask={null} hear={hear} use={use} make={() => null} {...over} />);
+    render(<VoiceStyleBlock words={W} uiLang="en" voice={{ id: "te-ramya", name: "Ramya" }} choices={CHOICES} saved={{}} background={{ id: "shop", db: -29 }} ask={null} changed={() => undefined} hear={hear} use={use} make={() => null} {...over} />);
     return { hear, use };
   };
   it("starts on the default style and loudness, says it is the phone sound, and sends only the words and the place (never a pace or a pitch)", async () => {
@@ -149,6 +149,29 @@ describe("the voice list with ready-made styles", () => {
     await press(q('input[value="te-ramya_call1"]'));
     expect(use).toHaveBeenCalledWith("te", "te-ramya_call1", { voice_style: "flat", loudness: "normal" }, "9f1c0e2a7b44d3a1");
     expect(choose).not.toHaveBeenCalled();
+  });
+  it("each voice starts from its own two choices: what was picked for one is not carried to the next", async () => {
+    const hear = card(CHOICES);
+    await waitFor(() => expect(q('[data-part="vc-style"]')).toBeInTheDocument());
+    await press(q('[data-play="te-ramya_call1"]'));
+    await waitFor(() => expect(hear).toHaveBeenCalledTimes(1));
+    await press(q('[data-choice="calm"]'));
+    await press(q('[data-play="te-ramya"]'));
+    await waitFor(() => expect(hear).toHaveBeenLastCalledWith("te", "te-ramya", { voice_style: "flat", loudness: "normal" }));
+    expect(q('[data-part="vc-style"]')).toHaveAttribute("data-voice", "te-ramya");
+    expect(q('[data-choice="flat"]')).toHaveAttribute("aria-checked", "true");
+  });
+  it("after a chip is changed, the radio is a plain choice: the style heard before is not saved", async () => {
+    choose.mockClear();
+    use.mockClear();
+    card(CHOICES);
+    await waitFor(() => expect(q('[data-part="vc-style"]')).toBeInTheDocument());
+    await press(q('[data-play="te-ramya_call1"]'));
+    await waitFor(() => expect(document.querySelector('[data-part="vc-style-sample"]')).not.toBeNull());
+    await press(q('[data-choice="calm"]'));
+    await press(q('input[value="te-ramya_call1"]'));
+    expect(choose).toHaveBeenCalledWith("te", "te-ramya_call1");
+    expect(use).not.toHaveBeenCalled();
   });
   it("nothing plays by itself after changing the language and coming back", async () => {
     const hear = vi.fn(async (..._a: unknown[]) => ({ ok: true as const, preview: preview() }));

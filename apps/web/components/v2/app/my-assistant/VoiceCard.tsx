@@ -216,7 +216,12 @@ export function VoiceCard({ words, uiLang, picker, languages, first, langNames, 
       setPicked((p) => ({ ...p, [language]: v.id }));
       // with ready-made styles: a voice just heard is saved WITH what was heard (its tuned delivery); one not heard is a plain choice, as before
       const heard = styled && heardLast.current?.voiceId === v.id ? heardLast.current : null;
-      if (styled) setFocus(v.id);
+      if (styled) {
+        // the panel turns to this voice: an older press must not replay, and another voice's sample is no longer "what was heard"
+        setFocus(v.id);
+        setAsk(null);
+        if (heardLast.current?.voiceId !== v.id) heardLast.current = null;
+      }
       const out = await (heard ? adjust!.use(language, v.id, heard.options, heard.previewId) : choose(language, v.id)).catch(() => ({ ok: false as const, error: "down" }));
       if (out.ok) {
         setNote("saved");
@@ -392,7 +397,7 @@ export function VoiceCard({ words, uiLang, picker, languages, first, langNames, 
                   // each language shows the voice chosen for IT: choosing one for Telugu does not touch English
                   const chosen = picker.voices.find((v) => v.id === (picked[l] ?? picker.active[l] ?? picker.choices[l] ?? ""));
                   return (
-                    <button key={l} type="button" aria-pressed={l === lang} onClick={() => (stop(), setNote(null), setSavedVoice(null), setAsk(null), setLang(l))} className={chip(l === lang)}>
+                    <button key={l} type="button" aria-pressed={l === lang} onClick={() => (stop(), setNote(null), setSavedVoice(null), setAsk(null), (heardLast.current = null), setLang(l))} className={chip(l === lang)}>
                       {langNames[l as CallLang]}
                       {chosen ? <span className="ml-1.5 font-normal opacity-80">· {chosen.name}</span> : null}
                     </button>
@@ -493,7 +498,7 @@ export function VoiceCard({ words, uiLang, picker, languages, first, langNames, 
             {styled && shownVoice ? (
               <React.Suspense fallback={null}>
                 <VoiceStyleBlock
-                  key={lang}
+                  key={`${lang}|${shownVoice.id}`} // each voice has its own two choices and its own sample
                   words={words ?? {}}
                   uiLang={uiLang}
                   voice={shownVoice}
@@ -501,6 +506,9 @@ export function VoiceCard({ words, uiLang, picker, languages, first, langNames, 
                   saved={{ style: shownVoice.savedStyle, loudness: shownVoice.savedLoudness }}
                   background={state?.background ? { id: state.background.value, db: state.background.volume?.value ?? null } : null}
                   ask={ask}
+                  changed={() => {
+                    heardLast.current = null; // the chips no longer show what was heard
+                  }}
                   hear={async (options) => {
                     const out = await adjust!.hear(lang, shownVoice.id, options);
                     if (out.ok) heardLast.current = { voiceId: shownVoice.id, options: { voice_style: options.voice_style, ...(options.loudness ? { loudness: options.loudness } : {}) }, previewId: out.preview.previewId };
