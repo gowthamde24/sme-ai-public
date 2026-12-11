@@ -12366,11 +12366,11 @@
   "ta": "Tell it what to do. See the job."
  },
  "v9.try.3": {
-  "en": "This is the screen you work in. Pick an idea or type your own, and you see the plan before anything starts. Calls and WhatsApp are set up with you in early access.",
-  "te": "మీరు పని చేసే స్క్రీన్ ఇదే. ఒక ఐడియా ఎంచుకోండి లేదా మీరే టైప్ చేయండి, ఏదైనా మొదలయ్యే ముందు ప్లాన్ చూస్తారు. కాల్స్, WhatsApp ఎర్లీ యాక్సెస్‌లో మీతో కలిసి సెటప్ చేస్తాం.",
-  "hi": "यही वो स्क्रीन है जिस पर आप काम करते हैं। कोई आइडिया चुनिए या खुद लिखिए, कुछ भी शुरू होने से पहले प्लान दिखता है। कॉल और WhatsApp अर्ली एक्सेस में आपके साथ मिलकर सेट करते हैं।",
-  "kn": "ನೀವು ಕೆಲಸ ಮಾಡುವ ಸ್ಕ್ರೀನ್ ಇದೇ. ಒಂದು ಐಡಿಯಾ ಆರಿಸಿ ಅಥವಾ ನೀವೇ ಟೈಪ್ ಮಾಡಿ, ಏನಾದರೂ ಶುರುವಾಗುವ ಮುನ್ನ ಪ್ಲಾನ್ ಕಾಣುತ್ತದೆ. ಕಾಲ್, WhatsApp ಅನ್ನು ಅರ್ಲಿ ಆಕ್ಸೆಸ್‌ನಲ್ಲಿ ನಿಮ್ಮ ಜೊತೆ ಸೇರಿ ಸೆಟಪ್ ಮಾಡುತ್ತೇವೆ.",
-  "ta": "நீங்கள் வேலை செய்யும் திரை இதுதான். ஒரு யோசனையைத் தேர்ந்தெடுங்கள் அல்லது நீங்களே எழுதுங்கள், எதுவும் தொடங்கும் முன் திட்டத்தைப் பார்க்கலாம். Calls, WhatsApp ஆரம்ப அணுகலில் உங்களுடன் சேர்ந்து அமைக்கிறோம்.",
+  "en": "This is the screen you work in. Pick an idea, and you see the plan before anything starts. Calls and WhatsApp are set up with you in early access.",
+  "te": "మీరు పని చేసే స్క్రీన్ ఇదే. ఒక ఐడియా ఎంచుకోండి, ఏదైనా మొదలయ్యే ముందు ప్లాన్ చూస్తారు. కాల్స్, WhatsApp ఎర్లీ యాక్సెస్‌లో మీతో కలిసి సెటప్ చేస్తాం.",
+  "hi": "यही वो स्क्रीन है जिस पर आप काम करते हैं। कोई आइडिया चुनिए, कुछ भी शुरू होने से पहले प्लान दिखता है। कॉल और WhatsApp अर्ली एक्सेस में आपके साथ मिलकर सेट करते हैं।",
+  "kn": "ನೀವು ಕೆಲಸ ಮಾಡುವ ಸ್ಕ್ರೀನ್ ಇದೇ. ಒಂದು ಐಡಿಯಾ ಆರಿಸಿ, ಏನಾದರೂ ಶುರುವಾಗುವ ಮುನ್ನ ಪ್ಲಾನ್ ಕಾಣುತ್ತದೆ. ಕಾಲ್, WhatsApp ಅನ್ನು ಅರ್ಲಿ ಆಕ್ಸೆಸ್‌ನಲ್ಲಿ ನಿಮ್ಮ ಜೊತೆ ಸೇರಿ ಸೆಟಪ್ ಮಾಡುತ್ತೇವೆ.",
+  "ta": "நீங்கள் வேலை செய்யும் திரை இதுதான். ஒரு யோசனையைத் தேர்ந்தெடுங்கள், எதுவும் தொடங்கும் முன் திட்டத்தைப் பார்க்கலாம். Calls, WhatsApp ஆரம்ப அணுகலில் உங்களுடன் சேர்ந்து அமைக்கிறோம்.",
   "status": {
    "te": "draft",
    "hi": "draft",
@@ -14472,17 +14472,17 @@
   "ta": "ಕನ್ನಡ"
  },
  "v9.ftr.29": {
-  "en": "Voices by",
-  "te": "వాయిస్‌లు ఇచ్చేది",
-  "hi": "वॉइस:",
-  "kn": "ವಾಯ್ಸ್‌ಗಳು ಇವರಿಂದ",
+  "en": "Powered by",
+  "te": "Powered by",
+  "hi": "Powered by",
+  "kn": "Powered by",
+  "ta": "Powered by",
   "status": {
-   "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed",
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft",
    "ta": "draft"
-  },
-  "ta": "Voices by"
+  }
  },
  "v9.ftr.30": {
   "en": "Cartesia",
@@ -14615,17 +14615,17 @@
   "ta": "Added to Today"
  },
  "v9.try.w.ask": {
-  "en": "Say it, or type it",
-  "te": "చెప్పండి, లేదా టైప్ చేయండి",
-  "hi": "बोलिए, या टाइप कीजिए",
-  "kn": "ಹೇಳಿ, ಅಥವಾ ಟೈಪ್ ಮಾಡಿ",
+  "en": "Pick an idea",
+  "te": "ఒక ఐడియా ఎంచుకోండి",
+  "hi": "कोई आइडिया चुनिए",
+  "kn": "ಒಂದು ಐಡಿಯಾ ಆರಿಸಿ",
+  "ta": "ஒரு யோசனையைத் தேர்ந்தெடுங்கள்",
   "status": {
-   "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed",
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft",
    "ta": "draft"
-  },
-  "ta": "Say it, or type it"
+  }
  },
  "v9.try.w.draft": {
   "en": "The plan · nothing has started",
@@ -18333,11 +18333,11 @@
   }
  },
  "v9.call.shop": {
-  "en": "Saree shop · made-up business",
-  "te": "చీరల షాప్ · కల్పిత బిజినెస్",
-  "hi": "साड़ी की दुकान · काल्पनिक बिज़नेस",
-  "kn": "ಸೀರೆ ಅಂಗಡಿ · ಕಾಲ್ಪನಿಕ ಬಿಸಿನೆಸ್",
-  "ta": "சேலைக் கடை · கற்பனை business",
+  "en": "Restaurant · made-up business",
+  "te": "రెస్టారెంట్ · కల్పిత బిజినెస్",
+  "hi": "रेस्टोरेंट · काल्पनिक बिज़नेस",
+  "kn": "ರೆಸ್ಟೋರೆಂಟ್ · ಕಾಲ್ಪನಿಕ ಬಿಸಿನೆಸ್",
+  "ta": "உணவகம் · கற்பனை business",
   "status": {
    "te": "draft",
    "hi": "draft",
@@ -18546,19 +18546,6 @@
   "hi": "रोकें",
   "kn": "ನಿಲ್ಲಿಸಿ",
   "ta": "நிறுத்து",
-  "status": {
-   "te": "draft",
-   "hi": "draft",
-   "kn": "draft",
-   "ta": "draft"
-  }
- },
- "v9.biz.sample": {
-  "en": "From a sample call",
-  "te": "శాంపిల్ కాల్ నుంచి",
-  "hi": "एक सैंपल कॉल से",
-  "kn": "ಸ್ಯಾಂಪಲ್ ಕಾಲ್‌ನಿಂದ",
-  "ta": "மாதிரி call-இலிருந்து",
   "status": {
    "te": "draft",
    "hi": "draft",
@@ -18918,11 +18905,11 @@
   }
  },
  "v9.hub.meta": {
-  "en": "Facebook, Instagram lead forms",
-  "te": "Facebook, Instagram లీడ్ ఫారాలు",
-  "hi": "Facebook, Instagram लीड फ़ॉर्म",
-  "kn": "Facebook, Instagram ಲೀಡ್ ಫಾರ್ಮ್‌ಗಳು",
-  "ta": "Facebook, Instagram lead படிவங்கள்",
+  "en": "Facebook leads",
+  "te": "Facebook లీడ్స్",
+  "hi": "Facebook लीड्स",
+  "kn": "Facebook ಲೀಡ್ಸ್",
+  "ta": "Facebook leads",
   "status": {
    "te": "draft",
    "hi": "draft",

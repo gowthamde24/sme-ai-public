@@ -67,15 +67,16 @@ export function V9Hero({ t, lang, samples }: { t: SiteT; lang: SiteLang; samples
 // ------------------------------------------------------------------------------------------------ what does your business do
 
 export function V9Biz({ t, lang, samples }: { t: SiteT; lang: SiteLang; samples: readonly LandingSample[] }) {
-  const line = spoken(lang);
   const tiles = biz.tiles.map((x) => ({
     key: x.key,
     label: t(k(`v9.biz.${x.key}`)),
     icon: x.icon,
     type: x.type,
-    id: samples.find((s) => s.language === line && s.kind === x.kind)?.id ?? null,
     things: x.things.map((thing) => ({ key: thing, text: t(k(`v9.thing.${thing}`)) })),
-    lines: x.lines[line] as { who: "a" | "c"; text: string }[],
+    sounds: LANDING_LANGS.flatMap((code) => {
+      const sample = samples.find((s) => s.language === code && s.kind === x.kind);
+      return sample ? [{ code, id: sample.id, seconds: sample.seconds, what: sample.what }] : [];
+    }),
   }));
   return (
     <section className="sec sec-white" id="pick" aria-labelledby="v9-pick-h">
@@ -83,7 +84,7 @@ export function V9Biz({ t, lang, samples }: { t: SiteT; lang: SiteLang; samples:
         <header className="sec-head">
           <h2 id="v9-pick-h" className="sec-h2">{t("v9.v2.pick.h")}</h2>
         </header>
-        <BizPickerLazy tiles={tiles} lineLang={line} words={{ group: t("v9.v2.pick.h"), hear: t("v9.biz.hear"), stop: t("v9.biz.stop"), fail: t("v9.lsp.fail"), sample: t("v9.biz.sample"), assistant: t("v9.call.assistant"), caller: t("v9.call.caller") }} />
+        <BizPickerLazy tiles={tiles} langs={LANDING_LANGS.map((code) => ({ code, name: LANDING_LANG_NAMES[code] }))} first={spoken(lang)} words={{ group: t("v9.v2.pick.h"), play: t("v9.biz.hear"), pause: t("v9.biz.stop"), fail: t("v9.lsp.fail"), silent: t("v9.lsp.silent"), langAria: t("v9.smp.lang.aria") }} />
       </div>
     </section>
   );
@@ -232,8 +233,12 @@ export function V9Works({ t, lang }: { t: SiteT; lang: SiteLang }) {
 
 // ------------------------------------------------------------------------------------------------ late call-backs
 
-/** One enquiry, two timelines: without a fast call-back the line runs on to nothing; with it, two minutes later there is a visit. */
+/** One enquiry, told twice: without a fast call-back it ends with the customer gone; with one, two minutes later there is a visit. Each is a short list of moments joined by a line. */
 export function V9Late({ t }: { t: SiteT }) {
+  const stories = [
+    { key: "without", label: t("v9.cmp.without"), end: t("v9.cmp.without.t") },
+    { key: "with", label: t("v9.cmp.with"), end: t("v9.cmp.with.t") },
+  ] as const;
   return (
     <section className="sec sec-soft" id="calc" aria-labelledby="v9-late-h">
       <div className="wrap">
@@ -241,25 +246,17 @@ export function V9Late({ t }: { t: SiteT }) {
           <h2 id="v9-late-h" className="sec-h2">{t("v9.calc.2")}</h2>
         </header>
         <div className="late9" data-part="late-callback">
-          <p className="late9-start">
-            <b>{t("v9.cmp.time")}</b> {t("v9.cmp.enq")}
-          </p>
-          <div className="late9-row is-without">
-            <p className="late9-label">{t("v9.cmp.without")}</p>
-            <span className="late9-track" aria-hidden="true">
-              <i />
-              <i />
-            </span>
-            <p className="late9-end">{t("v9.cmp.without.t")}</p>
-          </div>
-          <div className="late9-row is-with">
-            <p className="late9-label">{t("v9.cmp.with")}</p>
-            <span className="late9-track" aria-hidden="true">
-              <i />
-              <i />
-            </span>
-            <p className="late9-end">{t("v9.cmp.with.t")}</p>
-          </div>
+          {stories.map((s) => (
+            <div key={s.key} className={`late9-card is-${s.key}`}>
+              <h3>{s.label}</h3>
+              <ol>
+                <li>
+                  <b>{t("v9.cmp.time")}</b> {t("v9.cmp.enq")}
+                </li>
+                <li>{s.end}</li>
+              </ol>
+            </div>
+          ))}
         </div>
         <p className="vnote">{t("v9.calc.4")}</p>
       </div>

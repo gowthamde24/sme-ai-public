@@ -23,7 +23,7 @@ export const EARLY_LINK = 'a[href="#early-access"], a[data-early]';
 export function EarlySheet({ form, title, close }: { form: SheetForm; title: string; close: string }) {
   const [made, setMade] = useState(false);
   const [open, setOpen] = useState(false);
-  const [type, setType] = useState<string | null>(null);
+  const [type, setType] = useState<{ value: string; label: string } | null>(null);
   const ref = useRef<HTMLDialogElement>(null);
   const opener = useRef<HTMLElement | null>(null);
   const pushed = useRef(false);
@@ -43,7 +43,7 @@ export function EarlySheet({ form, title, close }: { form: SheetForm; title: str
       e.preventDefault();
       show(link);
     };
-    const business = (e: Event) => setType((e as CustomEvent<string>).detail);
+    const business = (e: Event) => setType((e as CustomEvent<{ value: string; label: string }>).detail);
     document.addEventListener("click", click);
     window.addEventListener(BIZ_EVENT, business);
     return () => {

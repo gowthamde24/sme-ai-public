@@ -135,7 +135,7 @@ describe("the home page (landing v9, approved by the owner on 23 Nov 2026: mocks
     const html = home();
     const t = text(html);
     expect(t).toContain("WhatsApp (set up with you)");
-    expect(t).toContain("Facebook, Instagram lead forms (set up with you)");
+    expect(t).toContain("Facebook leads (set up with you)");
     expect(t).not.toContain("WhatsApp (soon)");
     expect(t).toContain("Google Sheets, Zoho or HubSpot"); // the while-it-talks card
     expect(text(html.slice(html.indexOf('id="finder"'), html.indexOf('id="jobs"') > html.indexOf('id="finder"') ? html.indexOf('id="jobs"') : html.indexOf('class="g8"')))).toContain("Coming soon");

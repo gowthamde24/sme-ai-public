@@ -85,7 +85,6 @@ export type TryWords = { greeting: string; ask: string; doit: string; draft: str
 export function TryItClient({ w }: { w: TryWords }) {
   const [on, setOn] = useState(w.plans[0].key);
   const plan = w.plans.find((p) => p.key === on) ?? w.plans[0];
-  const [text, setText] = useState(plan.prompt);
   return (
     <>
       {/* the real app: the command box sits in Today's dark strip, the plan card under it on white */}
@@ -93,8 +92,8 @@ export function TryItClient({ w }: { w: TryWords }) {
         <p className="aw-greet">{w.greeting}</p>
         <div className="aw-cmd">
           <div className="aw-cmdin">
-            <label className="aw-lbl" htmlFor="try-input">{w.ask}</label>
-            <textarea className="try-input" id="try-input" rows={2} value={text} onChange={(e) => setText(e.target.value)} />
+            <p className="aw-lbl">{w.ask}</p>
+            <p className="try-input" data-part="try-prompt" aria-live="polite">{plan.prompt}</p>
             <div className="aw-row2">
               <div className="try-chips">
                 {w.plans.map((p) => (
@@ -103,10 +102,7 @@ export function TryItClient({ w }: { w: TryWords }) {
                     type="button"
                     aria-pressed={on === p.key}
                     className={`try-chip${on === p.key ? " is-on" : ""}`}
-                    onClick={() => {
-                      setOn(p.key);
-                      setText(p.prompt);
-                    }}
+                    onClick={() => setOn(p.key)}
                   >
                     {p.chip}
                   </button>

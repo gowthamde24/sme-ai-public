@@ -77,36 +77,42 @@ describe("the first screen (redesign of 11 Dec 2026)", () => {
 });
 
 describe("what does your business do", () => {
-  const tiles: BizTile[] = biz.tiles.map((x, i) => ({ key: x.key, label: EN(`v9.biz.${x.key}` as "v9.biz.shop"), icon: x.icon, type: x.type, id: i === 0 ? "saree-en" : null, things: x.things.map((k) => ({ key: k, text: EN(`v9.thing.${k}` as "v9.thing.price") })), lines: x.lines.en as BizTile["lines"] }));
-  const words = { group: "What does your business do?", hear: "Hear a call like this", stop: "Pause", fail: "no", sample: "From a sample call", assistant: "Assistant", caller: "Caller" };
+  const sounds = (kind: string) => (["te", "hi", "en", "kn"] as const).map((code) => ({ code, id: `${kind}-${code}`, seconds: 50, what: `what ${code}` }));
+  const tiles: BizTile[] = biz.tiles.map((x, i) => ({ key: x.key, label: EN(`v9.biz.${x.key}` as "v9.biz.shop"), icon: x.icon, type: x.type, things: x.things.map((k) => ({ key: k, text: EN(`v9.thing.${k}` as "v9.thing.price") })), sounds: i === 2 ? [] : sounds(x.kind) }));
+  const words = { group: "What does your business do?", play: "Hear a call like this", pause: "Pause", fail: "no", silent: "silent off", langAria: "Language" };
+  const langs = (["te", "hi", "en", "kn"] as const).map((code) => ({ code, name: code }));
+  const draw = () => render(<BizPicker tiles={tiles} langs={langs} first="en" words={words} />);
 
-  it("every kind is a tile, one is chosen to start with, and its panel shows an exchange, three things and the call to hear", () => {
-    const { container } = render(<BizPicker tiles={tiles} lineLang="en" words={words} />);
+  it("every kind is a tile, one is chosen to start with; its panel names three things and plays that kind's call in any of four languages, with no written conversation", () => {
+    const { container } = draw();
     const radios = screen.getAllByRole("radio");
     expect(radios).toHaveLength(9);
     expect(radios.filter((r) => r.getAttribute("aria-checked") === "true")).toHaveLength(1);
     expect(container.querySelectorAll(".biz9-things li")).toHaveLength(3);
-    expect(container.querySelectorAll(".biz9-phone li")).toHaveLength(4);
+    expect(container.querySelector("[data-part='biz-panel'] ol")).toBeNull();
     expect(screen.getByRole("button", { name: "Hear a call like this" })).toBeInTheDocument();
+    const chips = within(screen.getByRole("group", { name: "Language" })).getAllByRole("button");
+    expect(chips).toHaveLength(4);
+    fireEvent.click(chips[0]);
+    expect(container.querySelector(".biz9-what")?.textContent).toBe("what te");
   });
   it("a tap or an arrow key changes the panel in place and tells the form which kind it was", () => {
-    const heard: string[] = [];
-    const on = (e: Event) => heard.push((e as CustomEvent<string>).detail);
+    const heard: { value: string; label: string }[] = [];
+    const on = (e: Event) => heard.push((e as CustomEvent<{ value: string; label: string }>).detail);
     window.addEventListener(BIZ_EVENT, on);
-    const { container } = render(<BizPicker tiles={tiles} lineLang="en" words={words} />);
+    const { container } = draw();
     fireEvent.click(screen.getByRole("radio", { name: "Coaching centre" }));
     expect(container.querySelector("[data-part='biz-panel']")?.getAttribute("data-for")).toBe("coaching");
     expect(screen.queryByRole("button", { name: "Hear a call like this" })).not.toBeInTheDocument(); // no sound for this one: nothing to press
     fireEvent.keyDown(screen.getByRole("radio", { name: "Coaching centre" }), { key: "ArrowRight" });
     expect(container.querySelector("[data-part='biz-panel']")?.getAttribute("data-for")).toBe("realestate");
-    expect(heard).toEqual(["education", "other"]);
+    expect(heard).toEqual([{ value: "education", label: "Coaching centre" }, { value: "tile-realestate", label: "Real estate" }]);
     window.removeEventListener(BIZ_EVENT, on);
   });
-  it("each tile has its words in every language, four lines of an approved call in four, and a business type the form's endpoint already accepts", () => {
+  it("each tile has its words in every language and a business type the form's endpoint already accepts", () => {
     for (const x of biz.tiles) {
       expect(BUSINESS_TYPES, x.key).toContain(x.type);
       expect(x.things, x.key).toHaveLength(3);
-      for (const lang of ["te", "hi", "en", "kn"] as const) expect(x.lines[lang], `${x.key}:${lang}`).toHaveLength(4);
       for (const lang of LANGS) for (const key of [`v9.biz.${x.key}`, ...x.things.map((k) => `v9.thing.${k}`)]) expect(siteT(lang)(key as "v9.biz.shop"), `${lang}:${key}`).toBeTruthy();
     }
   });
@@ -197,7 +203,7 @@ describe("the early-access sheet", () => {
   it("the kind of business tapped on the page is filled in; what was typed is still there on the next opening; Back closes it", async () => {
     const { container } = page();
     act(() => {
-      window.dispatchEvent(new CustomEvent(BIZ_EVENT, { detail: "education" }));
+      window.dispatchEvent(new CustomEvent(BIZ_EVENT, { detail: { value: "education", label: "Coaching centre" } }));
     });
     press();
     await waitFor(() => expect(container.querySelector("dialog[open] form")).not.toBeNull());
@@ -210,6 +216,17 @@ describe("the early-access sheet", () => {
     press();
     await waitFor(() => expect(container.querySelector("dialog")?.hasAttribute("open")).toBe(true));
     expect((container.querySelector("#wl-name") as HTMLInputElement).value).toBe("Example Classes");
+  });
+  it("a kind the list does not have is shown by its tile's own name (stored as other by the server)", async () => {
+    const { container } = page();
+    act(() => {
+      window.dispatchEvent(new CustomEvent(BIZ_EVENT, { detail: { value: "tile-clinic", label: "Clinic" } }));
+    });
+    press();
+    await waitFor(() => expect(container.querySelector("dialog[open] form")).not.toBeNull());
+    const select = container.querySelector("#wl-type") as HTMLSelectElement;
+    expect(select.value).toBe("tile-clinic");
+    expect(select.selectedOptions[0].textContent).toBe("Clinic");
   });
   it("a modified click is left alone (open in a new tab still works)", () => {
     const { container } = page();

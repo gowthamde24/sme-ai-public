@@ -1,341 +1,286 @@
 {
- "note": "The saree call (slot 1) of each language: its lines and when each starts, in seconds, from the render's own record (stack19-samples/batch/hs-01-saree-<lang>/info.json). Drawn only while the site's sound file has the same length; re-make this when the calls change.",
+ "note": "The restaurant table booking of each language: its lines and when each starts, in seconds, from the render's own record (stack19-samples/batch/<id>/info.json; English is hs-05t-restaurant-en, recorded 11 Dec 2026). Drawn only while the site's sound file has the same length; re-make this when the calls change.",
  "calls": {
   "te": {
-   "seconds": 53.7,
+   "seconds": 53.1,
    "lines": [
     {
      "at": 0.5,
      "who": "a",
-     "text": "నమస్కారం అండీ, శ్రీ వర్ణిక సిల్క్స్, చెప్పండి."
+     "text": "నమస్కారం అండీ స్పైస్ గార్డెన్ చెప్పండి."
     },
     {
-     "at": 4.53,
+     "at": 3.66,
      "who": "c",
-     "text": "హలో అండీ. మంచి పట్టు చీరలు ఏమైనా వచ్చాయా?"
+     "text": "హలో అండీ, శనివారం రాత్రికి table కావాలి."
     },
     {
-     "at": 8.22,
+     "at": 7.11,
      "who": "a",
-     "text": "వచ్చాయండీ. కొత్త కంచి వచ్చాయి."
+     "text": "సరే అండీ. ఎంత మంది?"
     },
     {
-     "at": 10.88,
+     "at": 9.1,
      "who": "c",
-     "text": "రేటు ఎంత నుంచి?"
+     "text": "ఆరుగురు. కాదు, ఏడుగురు, ఒక అంకుల్ కూడా వస్తారేమో."
     },
     {
-     "at": 12.96,
+     "at": 13.18,
      "who": "a",
-     "text": "ఆరున్నర వేల నుంచి ఉన్నాయి."
+     "text": "సరే, ఏడుగురు. ఏ time కి?"
     },
     {
-     "at": 15.84,
+     "at": 16.29,
      "who": "c",
-     "text": "ఆరున్నరకి మంచివి వస్తాయా? ఫంక్షన్ కి కావాలి."
+     "text": "ఎనిమిదికి."
     },
     {
-     "at": 19.83,
+     "at": 18.1,
      "who": "a",
-     "text": "ఫంక్షన్ కి అయితే తొమ్మిది, పది వేలది బాగుంటుందండీ."
+     "text": "శనివారం ఎనిమిదికి full అండీ. ఏడున్నరకి, లేకపోతే తొమ్మిదికి ఉంది."
     },
     {
-     "at": 24.22,
+     "at": 23.22,
      "who": "c",
-     "text": "అంత పెట్టలేం అండీ. ఎనిమిది లోపు చూపించండి."
+     "text": "తొమ్మిది పిల్లలకి లేట్. ఏడున్నర ఓకే."
     },
     {
-     "at": 27.93,
+     "at": 26.65,
      "who": "a",
-     "text": "ఎనిమిది లోపు కూడా ఉన్నాయి. బార్డర్ పెద్దది, రంగులు చాలా ఉన్నాయి."
+     "text": "సరే, శనివారం ఏడున్నరకి ఏడుగురికి note చేసుకున్నా. పేరు చెప్తారా?"
     },
     {
-     "at": 33.12,
+     "at": 31.74,
      "who": "c",
-     "text": "ఏ రంగులు?"
+     "text": "నా పేరు హరిణి. Birthday కూడా అండీ, cake తెచ్చుకోవచ్చా?"
     },
     {
-     "at": 34.87,
+     "at": 35.97,
      "who": "a",
-     "text": "మెరూన్, ఆకుపచ్చ, నేవీ బ్లూ."
+     "text": "తెచ్చుకోండి అండీ, పర్లేదు. వచ్చినప్పుడు staff కి చెప్పండి."
     },
     {
-     "at": 37.76,
+     "at": 39.65,
      "who": "c",
-     "text": "ఆకుపచ్చ ఉంటే చూస్తా. రేపు వస్తాం."
+     "text": "బాగుంది. Veg section ఉందా? ఇద్దరం pure veg."
     },
     {
-     "at": 40.55,
+     "at": 43.5,
      "who": "a",
-     "text": "రండి అండీ. రేపు పొద్దున్నా, సాయంత్రమా?"
+     "text": "ఉంది అండీ, veg menu వేరే, వంట కూడా వేరే."
     },
     {
-     "at": 44.43,
+     "at": 47.64,
      "who": "c",
-     "text": "సాయంత్రం, ఆరు తర్వాత."
+     "text": "సూపర్, థాంక్స్."
     },
     {
-     "at": 47.32,
+     "at": 50.06,
      "who": "a",
-     "text": "సరే, రేపు ఆరు తర్వాత. పేరు?"
-    },
-    {
-     "at": 50.74,
-     "who": "c",
-     "text": "ప్రియ."
-    },
-    {
-     "at": 52.05,
-     "who": "a",
-     "text": "సరేనండీ."
+     "text": "థాంక్స్ హరిణి గారు, శనివారం కలుద్దాం."
     }
    ]
   },
   "hi": {
-   "seconds": 52.3,
+   "seconds": 49.8,
    "lines": [
     {
      "at": 0.5,
      "who": "a",
-     "text": "नमस्ते जी, श्री वर्णिका सिल्क्स, बोलिए।"
+     "text": "नमस्ते जी, स्पाइस गार्डन, बोलिए।"
     },
     {
-     "at": 3.96,
+     "at": 3.59,
      "who": "c",
-     "text": "हैलो जी। अच्छी पट्टू की साड़ियाँ कुछ आई हैं क्या?"
+     "text": "हैलो… शनिवार रात को table मिलेगा?"
     },
     {
-     "at": 7.8,
+     "at": 6.99,
      "who": "a",
-     "text": "आई हैं जी। नई कांजीवरम आई हैं।"
+     "text": "ठीक है जी। कितने लोग?"
     },
     {
-     "at": 10.72,
+     "at": 8.76,
      "who": "c",
-     "text": "रेट क्या है? कहाँ से शुरू?"
+     "text": "छह। नहीं, सात… एक अंकल भी आ सकते हैं।"
     },
     {
-     "at": 13.1,
+     "at": 13.29,
      "who": "a",
-     "text": "साढ़े छह हज़ार से शुरू होती हैं।"
+     "text": "ठीक है, सात। किस time?"
     },
     {
-     "at": 16.2,
+     "at": 16.08,
      "who": "c",
-     "text": "साढ़े छह में अच्छी मिलेंगी? फ़ंक्शन के लिए चाहिए।"
+     "text": "आठ बजे।"
     },
     {
-     "at": 20.45,
+     "at": 17.75,
      "who": "a",
-     "text": "फ़ंक्शन के लिए तो नौ-दस हज़ार वाली अच्छी रहेंगी जी।"
+     "text": "शनिवार को आठ बजे full है जी। साढ़े सात या नौ बजे हो सकता है।"
     },
     {
-     "at": 24.58,
+     "at": 22.36,
      "who": "c",
-     "text": "इतना तो नहीं हो पाएगा जी। आठ के अंदर दिखा दीजिए।"
+     "text": "नौ तो late है, बच्चे हैं। साढ़े सात ठीक है।"
     },
     {
-     "at": 28.74,
+     "at": 26.35,
      "who": "a",
-     "text": "आठ के अंदर भी हैं। बॉर्डर बड़ा है, रंग भी काफ़ी हैं।"
+     "text": "ठीक है, शनिवार साढ़े सात बजे, सात लोग। नाम?"
     },
     {
-     "at": 33.91,
+     "at": 31.26,
      "who": "c",
-     "text": "कौन से रंग?"
+     "text": "हरिणी। अच्छा, cake ला सकते हैं?"
     },
     {
-     "at": 35.72,
+     "at": 34.84,
      "who": "a",
-     "text": "मैरून, हरा, नेवी ब्लू।"
+     "text": "हाँ जी, ले आइए। आकर staff को बता दीजिए।"
     },
     {
-     "at": 38.47,
+     "at": 38.09,
      "who": "c",
-     "text": "हरा हो तो देखूँगी। कल आती हूँ।"
+     "text": "ठीक है। और veg… अलग मिलेगा? दो लोग pure veg हैं।"
     },
     {
-     "at": 41.16,
+     "at": 42.98,
      "who": "a",
-     "text": "आइए जी। कल सुबह या शाम?"
+     "text": "जी, veg menu अलग है, खाना भी अलग बनता है।"
     },
     {
-     "at": 44.15,
+     "at": 47.49,
      "who": "c",
-     "text": "शाम को, छह के बाद।"
-    },
-    {
-     "at": 46.53,
-     "who": "a",
-     "text": "ठीक है, कल छह के बाद। नाम बताइए?"
-    },
-    {
-     "at": 49.63,
-     "who": "c",
-     "text": "प्रिया।"
-    },
-    {
-     "at": 50.89,
-     "who": "a",
-     "text": "ठीक है जी।"
+     "text": "ठीक है, थैंक्स।"
     }
    ]
   },
   "en": {
-   "seconds": 50.9,
+   "seconds": 50.8,
    "lines": [
     {
      "at": 0.5,
      "who": "a",
-     "text": "Namaste, Sri Varnika Silks, tell me."
+     "text": "Namaste, Spice Garden, tell me."
     },
     {
-     "at": 3.53,
+     "at": 3.41,
      "who": "c",
-     "text": "Hello. I bought a saree last week. I want to exchange it."
+     "text": "Hello. I want a table for Saturday night."
     },
     {
-     "at": 8.58,
+     "at": 6.73,
      "who": "a",
-     "text": "Okay. Bill is there?"
+     "text": "Okay. How many people?"
     },
     {
-     "at": 10.31,
+     "at": 8.71,
      "who": "c",
-     "text": "Yes, bill is there. The colour is different from what I saw in the shop."
+     "text": "Six. No, seven. One uncle also may come."
     },
     {
-     "at": 14.8,
+     "at": 12.63,
      "who": "a",
-     "text": "Different how? Darker?"
+     "text": "Okay, seven. What time?"
     },
     {
-     "at": 17.48,
+     "at": 15.48,
      "who": "c",
-     "text": "Yes, darker. Looks almost brown."
+     "text": "Eight o'clock."
     },
     {
-     "at": 20.78,
+     "at": 17.4,
      "who": "a",
-     "text": "Okay. Exchange is possible within ten days. Bring the saree and the bill."
+     "text": "Saturday eight is full. Seven thirty or nine we have."
     },
     {
-     "at": 26.06,
+     "at": 22.11,
      "who": "c",
-     "text": "Packing also I have. Tag also."
+     "text": "Nine is late for the kids. Seven thirty okay."
     },
     {
-     "at": 29.26,
+     "at": 25.59,
      "who": "a",
-     "text": "That's fine. You can take any saree of the same price or more."
+     "text": "Okay, Saturday seven thirty, seven people. Name please?"
     },
     {
-     "at": 34.65,
+     "at": 31.17,
      "who": "c",
-     "text": "If I take one for a little more, I pay only the difference?"
+     "text": "Harini. It's a birthday also. Can we bring a cake?"
     },
     {
-     "at": 39.06,
+     "at": 34.88,
      "who": "a",
-     "text": "Yes, only the difference."
+     "text": "Bring it, no problem. Just tell the staff when you come."
     },
     {
-     "at": 41.54,
+     "at": 38.03,
      "who": "c",
-     "text": "Okay. I'll come tomorrow evening."
+     "text": "Nice. Is there veg? Two of us are pure veg."
     },
     {
-     "at": 44.24,
+     "at": 42.1,
      "who": "a",
-     "text": "Okay. Name please?"
+     "text": "Yes, veg menu is separate, cooking also separate."
     },
     {
-     "at": 46.66,
+     "at": 46.52,
      "who": "c",
-     "text": "Priya."
+     "text": "Super, thanks."
     },
     {
-     "at": 48.11,
+     "at": 48.56,
      "who": "a",
-     "text": "Okay, tomorrow evening noted."
+     "text": "Thanks Harini, see you Saturday."
     }
    ]
   },
   "kn": {
-   "seconds": 52.7,
+   "seconds": 30.1,
    "lines": [
     {
      "at": 0.5,
      "who": "a",
-     "text": "ನಮಸ್ಕಾರ, ಶ್ರೀ ವರ್ಣಿಕಾ ಸಿಲ್ಕ್ಸ್, ಹೇಳಿ."
+     "text": "ನಮಸ್ಕಾರ, ಸ್ಪೈಸ್ ಗಾರ್ಡನ್. ಹೇಳಿ."
     },
     {
-     "at": 3.88,
+     "at": 3.35,
      "who": "c",
-     "text": "ನಮಸ್ಕಾರ. ಅದು… ಕಳೆದ ವಾರ ಬಂದಿದ್ದಾಗ ಒಂದು ಹಸಿರು ರೇಷ್ಮೆ ಸೀರೆ ನೋಡಿದ್ದೆ, ಅದು ಇನ್ನೂ ಇದೆಯಾ ಅಂತ ಕೇಳ್ಬೇಕಿತ್ತು."
+     "text": "ಭಾನುವಾರ ಮಧ್ಯಾಹ್ನಕ್ಕೆ ಒಂದು ಟೇಬಲ್ ಬೇಕಿತ್ತು. ಆರು ಜನ, ಒಂದು ಗಂಟೆಗೆ."
     },
     {
-     "at": 11.32,
+     "at": 8.47,
      "who": "a",
-     "text": "ಹಾ, ನೆನಪಿದೆ, ಗೋಲ್ಡ್ ಬಾರ್ಡರ್ ಇದ್ದದ್ದಲ್ವಾ, ಅದು ಇನ್ನೂ ಇದೆ, ಆದ್ರೆ ಒಂದೇ ಪೀಸ್ ಉಳ್ದಿದೆ."
+     "text": "ಒಂದಕ್ಕೆ ಫುಲ್ ಇದೆ. ಹನ್ನೆರಡೂವರೆಗೆ ಇಲ್ಲಾಂದ್ರೆ ಎರಡಕ್ಕೆ ಆಗುತ್ತೆ."
     },
     {
-     "at": 17.49,
+     "at": 12.71,
      "who": "c",
-     "text": "ಹಾಗಾದ್ರೆ ನಾಳೆ ತನಕ ಇರುತ್ತಾ? ಇವತ್ತು ಬರೋಕೆ ಆಗಲ್ಲ."
+     "text": "ಹನ್ನೆರಡೂವರೆ ಓಕೆ. ಜೊತೆಗೆ ಒಂದು ಮಗು ಇದೆ, ಹೈ ಚೇರ್ ಇದ್ಯಾ?"
     },
     {
-     "at": 20.94,
+     "at": 16.93,
      "who": "a",
-     "text": "ಇವತ್ತು ಬೇಡ ಬಿಡಿ, ನಾಳೆ ಸಂಜೆ ತನಕ ಎತ್ತಿಟ್ಟಿರ್ತೀನಿ, ಬಂದ್ರೆ ತೋರಿಸ್ತೀನಿ."
+     "text": "ಇದೆ. ಪಾರ್ಕಿಂಗ್ ಕೂಡ ಹಿಂದುಗಡೆ ಇದೆ."
     },
     {
-     "at": 25.83,
+     "at": 20.36,
      "who": "c",
-     "text": "ಆಯ್ತು. ರೇಟ್ ಅವತ್ತು ಒಂಬತ್ತು ಸಾವಿರ ಅಂದಿದ್ರಿ ಅಲ್ವಾ?"
+     "text": "ಒಳ್ಳೇದು. ಹರೀಶ್ ಅಂತ ಬರ್ಕೊಳ್ಳಿ."
     },
     {
-     "at": 29.68,
+     "at": 23.15,
      "who": "a",
-     "text": "ಹೌದು, ಒಂಬತ್ತೂವರೆ, ಬ್ಲೌಸ್ ಪೀಸ್ ಕೂಡ ಅದರಲ್ಲೇ ಬರುತ್ತೆ."
+     "text": "ಆಯ್ತು ಹರೀಶ್ ಅವರೇ, ಭಾನುವಾರ ಹನ್ನೆರಡೂವರೆಗೆ ಆರು ಜನ, ಕನ್ಫರ್ಮ್ ಆಯ್ತು."
     },
     {
-     "at": 34.0,
-     "who": "c",
-     "text": "ಸ್ವಲ್ಪ ಕಮ್ಮಿ ಮಾಡ್ತೀರಾ?"
-    },
-    {
-     "at": 36.14,
-     "who": "a",
-     "text": "ಅಂಗಡಿಗೆ ಬನ್ನಿ, ನೋಡಿ ಮಾತಾಡೋಣ, ಅಲ್ಲೇ ಏನಾಗುತ್ತೋ ಹೇಳ್ತೀವಿ."
-    },
-    {
-     "at": 40.91,
-     "who": "c",
-     "text": "ಸರಿ, ನಾಳೆ ಐದೂವರೆಗೆ ಬರ್ತೀನಿ."
-    },
-    {
-     "at": 43.77,
-     "who": "a",
-     "text": "ಆಯ್ತು, ಐದೂವರೆಗೆ. ಹೆಸರು ಒಂದು ಹೇಳ್ತೀರಾ?"
-    },
-    {
-     "at": 46.94,
-     "who": "c",
-     "text": "ಪ್ರಿಯಾ."
-    },
-    {
-     "at": 48.12,
-     "who": "a",
-     "text": "ಪ್ರಿಯಾ ಅವರೇ, ನಾಳೆ ಸಿಗೋಣ, ಬನ್ನಿ."
-    },
-    {
-     "at": 51.34,
+     "at": 28.66,
      "who": "c",
      "text": "ಥ್ಯಾಂಕ್ಸ್."
     }
    ]
   }
  },
- "kind": "saree"
+ "kind": "restaurant"
 }
