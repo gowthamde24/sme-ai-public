@@ -120,3 +120,66 @@ def test_opening_sign_up_in_production_needs_both_limits() -> None:
     opened = api.get("SIGNUP_OPEN", "").lower() in ("true", "1", "on") or "1" in (web.get("SIGNUP_OPEN"), web.get("NEXT_PUBLIC_SIGNUP_OPEN"))
     if opened:
         assert int(api.get("BROWSER_VOICE_FREE_DAY_SECONDS", "0")) > 0 and int(api.get("VOICE_PREVIEW_DAY_RENDERS", "0")) > 0, "set both limits in api.env before sign-up opens (app/spend_limits.py)"
+
+
+# ---------------------------------------------------------------------------------------------------------------------------------- the monthly limit (11 Dec)
+class MonthStore:
+    """The talking-time database: today's row and the month's total."""
+
+    def __init__(self, month: int, today: int = 0) -> None:
+        self.month_seconds, self.today_seconds = month, today
+
+    def get(self, token: str, tenant_id: uuid.UUID) -> dict[str, Any]:
+        return {"seconds": self.today_seconds, "tts_chars": 0}
+
+    def add(self, token: str, tenant_id: uuid.UUID, seconds: int, chars: int, sessions: int) -> dict[str, Any]:
+        self.today_seconds += seconds
+        self.month_seconds += seconds
+        return self.get(token, tenant_id)
+
+    def month(self, token: str, tenant_id: uuid.UUID) -> dict[str, Any]:
+        return {"seconds": self.month_seconds}
+
+
+def monthly(store: MonthStore, cap: int, *, plan: str = "early_access", exempt: str = "", free_day: int = 0) -> tuple[Any, Any]:
+    client, bv, _ = talk(free=free_day, plan=plan, exempt=exempt)
+    bv.ledger = Ledger(Limits(day_seconds=7200), store)
+    bv.free_month_seconds = cap
+    return client, bv
+
+
+def test_a_free_workspace_stops_when_its_month_is_used_up(fresh: FakeStt) -> None:
+    store = MonthStore(month=97)
+    client, bv = monthly(store, cap=100)
+    assert post(client, audio=wav(2.0)).status_code == 200, "3 seconds of the month are left"
+    over = post(client, audio=wav(2.0))
+    assert over.status_code == 429 and store.month_seconds == 99, "1 second left does not take a 2 second recording"
+    used_up = monthly(MonthStore(month=100), cap=100)
+    assert post(used_up[0], audio=wav(2.0)).status_code == 429 and used_up[1].ledger.month_over(TENANT_A.id)
+
+
+def test_the_day_still_applies_inside_the_month(fresh: FakeStt) -> None:
+    client, bv = monthly(MonthStore(month=0), cap=1000, free_day=3)
+    assert post(client, audio=wav(2.0)).status_code == 200 and post(client, audio=wav(2.0)).status_code == 429
+    assert bv.ledger.day_limit(TENANT_A.id) == 3 and not bv.ledger.month_over(TENANT_A.id)
+
+
+@pytest.mark.parametrize("cap,plan,exempt", [(0, "early_access", ""), (100, "growth", ""), (100, "early_access", str(TENANT_A.id))])
+def test_no_monthly_limit_without_the_setting_for_a_paid_plan_or_an_exempt_workspace(fresh: FakeStt, cap: int, plan: str, exempt: str) -> None:
+    client, bv = monthly(MonthStore(month=5000), cap=cap, plan=plan, exempt=exempt)
+    assert post(client, audio=wav(2.0)).status_code == 200 and bv.ledger.day_limit(TENANT_A.id) == 7200
+
+
+def test_a_month_that_cannot_be_read_leaves_the_days_limit(fresh: FakeStt) -> None:
+    class Broken(MonthStore):
+        def month(self, token: str, tenant_id: uuid.UUID) -> dict[str, Any]:
+            raise RuntimeError("down")
+
+    client, bv = monthly(Broken(month=5000), cap=100, free_day=50)
+    assert post(client, audio=wav(2.0)).status_code == 200 and bv.ledger.day_limit(TENANT_A.id) == 50
+
+
+def test_previews_have_a_generous_runaway_guard_by_default() -> None:
+    from app.config import Settings
+
+    assert Settings().voice_preview_day_renders == 200 and Settings().browser_voice_free_month_seconds == 0

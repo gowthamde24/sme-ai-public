@@ -41,6 +41,7 @@ class BrowserVoice:
     # owner, 6 Nov 2026: "Don't spend Cartesia credits on anything except real test calls until I say so". Live talk speaks with the fallback (Sarvam Bulbul) unless VOICE_TALK_PRIMARY is on.
     talk_primary: bool = False
     free_day_seconds: int = 0   # a shorter talking day for a free workspace (app/spend_limits.py); 0: none
+    free_month_seconds: int = 0   # talking time a free workspace may use in a month (app/spend_limits.py); 0: none
     exempt_tenants: frozenset[uuid.UUID] = frozenset()
     limited_plans: frozenset[str] = frozenset()   # SPEND_LIMIT_PLANS; empty: every plan
 

@@ -74,6 +74,7 @@ class Ledger:
         self._opened: dict[uuid.UUID, deque[float]] = defaultdict(deque)
         self._live: set[uuid.UUID] = set()
         self._own_day: dict[uuid.UUID, int] = {}   # workspaces with a shorter talking day than limits.day_seconds (app/spend_limits.py)
+        self._month_over: set[uuid.UUID] = set()   # workspaces whose month of talking time is used up (the words of the refusal)
 
     # ---- the database ---------------------------------------------------------------------------------------------------------------------------
 
@@ -119,6 +120,28 @@ class Ledger:
                 pend[2] -= take[2]
                 self._merge(key, answer)
 
+    def today_limit_within_month(self, tenant_id: uuid.UUID, token: str, cap: int) -> int | None:
+        """The most this workspace may have used TODAY so that its month (India's calendar month) stays within `cap` seconds; today's own use, written or not, is counted. None when the month cannot be read
+        (blocking: call it from a thread): the day's limit still applies."""
+        read = getattr(self._store, "month", None)
+        if read is None:
+            return None
+        self.sync(tenant_id, token)
+        try:
+            used = float(read(token, tenant_id).get("seconds") or 0)
+        except Exception as err:  # noqa: BLE001 - only the class is kept
+            log.warning("browser_voice_usage_month_read_failed code=%s", err.__class__.__name__)
+            return None
+        with self._lock:
+            key = (tenant_id, self._today())
+            left = max(0.0, cap - used - self._pending[key][0])
+            (self._month_over.add if left < 1 else self._month_over.discard)(tenant_id)
+            return int(self._seconds[key] + left)
+
+    def month_over(self, tenant_id: uuid.UUID) -> bool:
+        with self._lock:
+            return tenant_id in self._month_over
+
     # ---- admission and counting -----------------------------------------------------------------------------------------------------------------
 
     def admit(self, tenant_id: uuid.UUID, token: str | None = None) -> str | None:
@@ -147,6 +170,7 @@ class Ledger:
         with self._lock:
             if seconds is None:
                 self._own_day.pop(tenant_id, None)
+                self._month_over.discard(tenant_id)
             else:
                 self._own_day[tenant_id] = min(seconds, self.limits.day_seconds)
 

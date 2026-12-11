@@ -28,9 +28,10 @@ def exempt(text: str) -> frozenset[uuid.UUID]:
 
 
 def apply_talk_day(runtime: Any, ctx: Any) -> None:
-    """Gives the talking-time ledger this workspace's own day before it is asked anything (blocking: it reads the plan). A plan that cannot be read counts as free: the shorter day, asked again next time."""
+    """Gives the talking-time ledger this workspace's own day before it is asked anything (blocking: it reads the plan, and the month when there is a monthly limit). A plan that cannot be read counts as free: the
+    shorter day, asked again next time. With a monthly limit the day is also never more than what is left of the month."""
     bv = runtime.browser_voice
-    if bv is None or not bv.free_day_seconds or ctx.tenant.id in bv.exempt_tenants:
+    if bv is None or not (bv.free_day_seconds or bv.free_month_seconds) or ctx.tenant.id in bv.exempt_tenants:
         return
     free = True
     if bv.limited_plans:
@@ -38,4 +39,12 @@ def apply_talk_day(runtime: Any, ctx: Any) -> None:
             free = runtime.repository.get_plan(ctx.principal.token, ctx.tenant.id).plan in bv.limited_plans
         except Exception as err:  # noqa: BLE001
             log.warning("talk_day_plan_unread tenant=%s error=%s", ctx.tenant.id, err.__class__.__name__)
-    bv.ledger.set_day_seconds(ctx.tenant.id, bv.free_day_seconds if free else None)
+    if not free:
+        bv.ledger.set_day_seconds(ctx.tenant.id, None)
+        return
+    own = bv.free_day_seconds or bv.limits.day_seconds
+    if bv.free_month_seconds:
+        within = bv.ledger.today_limit_within_month(ctx.tenant.id, ctx.principal.token, bv.free_month_seconds)
+        if within is not None:
+            own = min(own, within)
+    bv.ledger.set_day_seconds(ctx.tenant.id, own)

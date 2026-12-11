@@ -763,7 +763,12 @@ class Settings(BaseSettings):
     browser_voice_day_tts_chars: int = 12000
     # spend limits for free workspaces (app/spend_limits.py): 0 = none; opening sign-up needs both
     browser_voice_free_day_seconds: int = Field(default=0, ge=0)
-    voice_preview_day_renders: int = Field(default=0, ge=0)
+    # talking time a free workspace may use in one calendar month (India), over all its days; 0: no
+    # monthly limit. Same plans and exempt list as the shorter day.
+    browser_voice_free_month_seconds: int = Field(default=0, ge=0)
+    # a runaway guard on new "Hear it" samples a day per workspace (replays are free); 0: none.
+    # Generous on purpose: the owner asked for no tight limit on previews.
+    voice_preview_day_renders: int = Field(default=200, ge=0)
     spend_limit_exempt_tenants: str = ""
     # PUT /whatsapp/account (ids typed by hand): off; connecting asks Meta whose number it is
     whatsapp_manual_account: bool = False
