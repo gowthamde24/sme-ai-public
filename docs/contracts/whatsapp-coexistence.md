@@ -3,12 +3,12 @@
 Off unless the API has `WHATSAPP_COEXISTENCE=true`. Migration `20261231997970_whatsapp_phone_messages.sql`.
 
 ## Off (default)
-Connect offers a Cloud API number only: `onboarding_types: ["cloud_api"]`, Meta's signup window is asked not to offer the phone app, and `POST /whatsapp/connect` with `coexistence` or `is_on_biz_app` answers `409 whatsapp_coexistence_off`. Meta's echoes and account events are ignored.
+Connect offers a Cloud API number only: `onboarding_types: ["cloud_api"]`, and `POST /whatsapp/connect` with `coexistence` or `is_on_biz_app` answers `409 whatsapp_coexistence_off`. What Meta's window is sent is unchanged (v5 offers the phone app by itself, so a shop can pick it and is then refused; it disconnects in the app). Meta's echoes and account events are ignored.
 
 ## On
 | What Meta sends | What happens |
 |---|---|
-| `smb_message_echoes` (sent from the phone) | Kept for a customer with a conversation and shown in it (`source: "phone"`, `status: "sent"`). For any other number only a keyed hash and the time are kept, for two days. |
+| `smb_message_echoes` (sent from the phone) | Kept for a customer with a WhatsApp conversation here (they wrote, or we wrote) and shown in it (`source: "phone"`, `status: "sent"`). For any other number only a keyed hash and the time are kept, for two days. |
 | the same, `edit` / `revoke` | The kept message changes / shows `[message deleted]`. |
 | `account_update` `ACCOUNT_OFFBOARDED` | The account is switched off. |
 | `ACCOUNT_RECONNECTED` | Switched on again, only if offboarding is why it was off. |
@@ -20,6 +20,9 @@ Connect offers a Cloud API number only: `onboarding_types: ["cloud_api"]`, Meta'
 
 ## Not built: copying history and contacts
 Meta can send up to six months of chats and the phone's contact list, if asked within **24 hours** of connecting, once. Nothing here asks, so nothing is copied. A shop that wants it later has to disconnect and connect again. Building it needs a decision first: the phone's contacts and chats include people who are not customers.
+
+## A business's own Meta app
+When a notification is signed with a secret from `WHATSAPP_APP_SECRETS`, an account event must name the signed account and an echo must be for one of its numbers.
 
 ## Meta's side
 - Tech Provider (or Solution Partner) is required for coexistence.

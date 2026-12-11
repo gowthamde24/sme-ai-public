@@ -116,6 +116,7 @@ class WhatsAppIngest:
                 "p_sent_at": event.sent_at.isoformat() if event.sent_at else None,
                 "p_phone_hmac": phone_key,
                 "p_original": event.original,
+                **({"p_waba_id": event.only_account} if event.only_account is not None else {}),
             },
         )
         self._counted(str(answer.get("outcome")), ("stored", "noted", "updated"), result)

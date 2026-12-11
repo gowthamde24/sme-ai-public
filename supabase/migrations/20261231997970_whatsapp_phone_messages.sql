@@ -80,7 +80,8 @@ as $$
 $$;
 revoke all on function app.wa_person_on_phone(uuid, uuid, timestamptz) from public, anon, authenticated, service_role;
 
-create function public.wa_ingest_phone_message(p_phone_number_id text, p_wamid text, p_to text, p_kind text, p_text text, p_sent_at timestamptz, p_phone_hmac text, p_original text default null)
+-- p_waba_id: set when the notification was signed with a business's OWN app secret; the number must then belong to that account.
+create function public.wa_ingest_phone_message(p_phone_number_id text, p_wamid text, p_to text, p_kind text, p_text text, p_sent_at timestamptz, p_phone_hmac text, p_original text default null, p_waba_id text default null)
 returns jsonb
 language plpgsql
 security definer
@@ -101,7 +102,7 @@ begin
      or char_length(coalesce(p_original, '')) > 200 then
     perform app.wa_error('invalid');
   end if;
-  select * into a from integrations.whatsapp_accounts x where x.phone_number_id = coalesce(p_phone_number_id, '') and x.status = 'active';
+  select * into a from integrations.whatsapp_accounts x where x.phone_number_id = coalesce(p_phone_number_id, '') and x.status = 'active' and (p_waba_id is null or x.waba_id = p_waba_id);
   if not found then
     return jsonb_build_object('outcome', 'unknown_account');
   end if;
@@ -138,6 +139,11 @@ begin
     select l.id into v_lead from public.leads l where l.tenant_id = a.tenant_id and l.contact_id = v_contact and l.archived_at is null order by l.created_at desc, l.id desc limit 1;
   end if;
   v_at := least(coalesce(p_sent_at, app.outbox_now()), app.outbox_now());
+  -- words are kept only where there is a conversation here: a lead nobody ever wrote to or from (an imported list) gets the hash and the time, like a stranger
+  if v_lead is not null and not exists (select 1 from public.enquiries q where q.tenant_id = a.tenant_id and q.lead_id = v_lead and q.channel = 'whatsapp')
+     and not exists (select 1 from public.outbox_messages o where o.tenant_id = a.tenant_id and o.lead_id = v_lead) then
+    v_lead := null;
+  end if;
 
   delete from integrations.wa_phone_messages p where p.tenant_id = a.tenant_id and p.lead_id is null and p.created_at < app.outbox_now() - interval '2 days';
   insert into integrations.wa_phone_messages (tenant_id, lead_id, contact_id, phone_hmac, wamid, kind, body, sent_at)
@@ -146,8 +152,8 @@ begin
   return jsonb_build_object('outcome', case when v_lead is not null then 'stored' else 'noted' end);
 end;
 $$;
-revoke all on function public.wa_ingest_phone_message(text, text, text, text, text, timestamptz, text, text) from public, anon;
-grant execute on function public.wa_ingest_phone_message(text, text, text, text, text, timestamptz, text, text) to authenticated;
+revoke all on function public.wa_ingest_phone_message(text, text, text, text, text, timestamptz, text, text, text) from public, anon;
+grant execute on function public.wa_ingest_phone_message(text, text, text, text, text, timestamptz, text, text, text) to authenticated;
 
 create function public.wa_ingest_account_event(p_waba_id text, p_event text) returns jsonb
 language plpgsql
@@ -209,6 +215,13 @@ begin
      $o$or e.received_at <= v_now - interval '24 hours' then$o$,
      $n$or app.wa_person_on_phone(e.tenant_id, e.lead_id, e.received_at - interval '4 hours')
      or e.received_at <= v_now - interval '24 hours' then$n$),
+    ('public.scheduler_send_on_request_submit(uuid,text,text,text,text,uuid[])',
+     $o$or e.received_at <= v_now - interval '24 hours' then$o$,
+     $n$or app.wa_person_on_phone(e.tenant_id, e.lead_id, e.received_at - interval '4 hours')
+     or e.received_at <= v_now - interval '24 hours' then$n$),
+    ('public.nav_counts(uuid)',
+     $o$where x.last_in > coalesce(s.last_read_at, '-infinity'::timestamptz))::integer end,$o$,
+     $n$where x.last_in > coalesce(greatest(s.last_read_at, (select max(p.sent_at) from integrations.wa_phone_messages p where p.tenant_id = p_tenant_id and p.lead_id = x.lead_id)), '-infinity'::timestamptz))::integer end,$n$),
     -- 2. the model is told what the shop said from the phone
     ('public.scheduler_auto_reply_pending(integer)',
      $o$and m.status = 'sent') u$o$,

@@ -28,7 +28,9 @@ select ok(not has_table_privilege('authenticated', 'integrations.wa_phone_messag
 select ok(position('wa_person_on_phone' in pg_get_functiondef('public.scheduler_auto_reply_pending(integer)'::regprocedure)) > 0
   and position('wa_person_on_phone' in pg_get_functiondef('public.scheduler_auto_reply_submit(uuid,text,text,text,boolean)'::regprocedure)) > 0
   and position('wa_person_on_phone' in pg_get_functiondef('public.scheduler_away_reply_pending(integer)'::regprocedure)) > 0
-  and position('wa_person_on_phone' in pg_get_functiondef('public.scheduler_away_reply_submit(uuid,text,text)'::regprocedure)) > 0, 'A3 all four automatic-reply functions look at the phone');
+  and position('wa_person_on_phone' in pg_get_functiondef('public.scheduler_away_reply_submit(uuid,text,text)'::regprocedure)) > 0
+  and position('wa_person_on_phone' in pg_get_functiondef('public.scheduler_send_on_request_submit(uuid,text,text,text,text,uuid[])'::regprocedure)) > 0, 'A3 every automatic reply looks at the phone');
+select ok(position('wa_phone_messages' in pg_get_functiondef('public.nav_counts(uuid)'::regprocedure)) > 0, 'A4 the sidebar count knows what was answered on the phone');
 
 -- B. a customer with a conversation
 select is(pg_temp.js(pg_temp.q('channel', $q$select public.wa_ingest_inbound('200000000000001', 'wamid.in1', '0099887766', 'Test', 'text', 'Are you open?', now() - interval '1 minute', '$q$ || pg_temp.hmac('0099887766') || $q$', 1, false)::text$q$), 'outcome'), 'stored', 'B1 the customer writes');
@@ -57,8 +59,20 @@ select is(pg_temp.js(pg_temp.phone('channel', 'wamid.s1', '0011223344', 'text', 
 select ok((select lead_id is null and contact_id is null and body is null from integrations.wa_phone_messages where wamid = 'wamid.s1'), 'D2 no words, no person');
 select is((select count(*)::int from public.contacts c where c.tenant_id = tests.tid('a') and c.phone = '+0011223344'), 0, 'D3 and no contact is made');
 
--- E. erasure
-update public.contacts set erased_at = now() where tenant_id = tests.tid('a') and id = (select l.contact_id from public.leads l, lead where l.id = lead.lead_id);
+-- D4. a lead nobody ever wrote to or from: no words
+insert into public.companies (id, tenant_id, name) values (tests.rid('imp_co'), tests.tid('a'), 'Imported');
+insert into public.contacts (id, tenant_id, company_id, full_name, phone) values (tests.rid('imp_c'), tests.tid('a'), tests.rid('imp_co'), 'Imported Person', '+0055667788');
+insert into public.leads (id, tenant_id, company_id, contact_id, source) values (tests.rid('imp_l'), tests.tid('a'), tests.rid('imp_co'), tests.rid('imp_c'), 'whatsapp');
+select is(pg_temp.js(pg_temp.phone('channel', 'wamid.i1', '0055667788', 'text', 'hello there'), 'outcome'), 'noted', 'D4 only noted');
+select ok((select lead_id is null and body is null and contact_id = tests.rid('imp_c') from integrations.wa_phone_messages where wamid = 'wamid.i1'), 'D5 no words kept');
+select is(pg_temp.js(pg_temp.q('channel', format($q$select public.wa_ingest_phone_message('200000000000001', 'wamid.o1', '0099887766', 'text', 'x', now(), %L, null, '999999999999999')::text$q$, pg_temp.hmac('0099887766'))), 'outcome'), 'unknown_account', 'D6 an account that signed for itself cannot name another''s number');
+
+-- E. erasure (marked the way a real erasure marks it: the guard allows it only inside one)
+create temp table erased as select l.contact_id as id from public.leads l, lead where l.id = lead.lead_id;
+insert into public.erasure_requests (id, tenant_id, scope, status, requested_by, execute_after) values (tests.rid('wa_erase'), tests.tid('a'), 'tenant', 'executing', tests.uid('a_owner'), now());
+select set_config('app.erasure_request', tests.rid('wa_erase')::text, true);
+update public.contacts set erased_at = now() where tenant_id = tests.tid('a') and id = (select id from erased);
+select set_config('app.erasure_request', '', true);
 select is((select count(*)::int from integrations.wa_phone_messages p, lead where p.lead_id = lead.lead_id), 0, 'E1 the words go with the contact');
 
 -- F. Meta switches the number off and on

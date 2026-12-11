@@ -113,7 +113,8 @@ async def receive(request: Request, runtime: RuntimeDep) -> JSONResponse:
         raise ApiError(413, "payload_too_large", "Too large.")
     signed = request.headers.get("x-hub-signature-256")
     # ours first; a business's OWN app (its secret listed for its account in WHATSAPP_APP_SECRETS) only when every account the body names is listed
-    if not (webhook.signature_ok(body, signed, wa.app_secret) or webhook.signature_ok_for_accounts(body, signed, wa.app_secrets)):
+    ours = webhook.signature_ok(body, signed, wa.app_secret)
+    if not (ours or webhook.signature_ok_for_accounts(body, signed, wa.app_secrets)):
         if not BAD_PER_ADDRESS.allow("post:" + address):
             raise ApiError(429, "rate_limited", "Too many requests.")
         logger.warning("whatsapp webhook: bad signature")
@@ -125,6 +126,8 @@ async def receive(request: Request, runtime: RuntimeDep) -> JSONResponse:
     except ValueError:
         raise ApiError(400, "bad_request", "Not valid JSON.") from None
     events = webhook.parse(payload)
+    if not ours:   # a business's own app speaks for its own accounts only
+        events = webhook.bound_to_signer(events)
     result = await run_in_threadpool(wa.ingest.handle, events)
     return JSONResponse(
         {"received": len(events), "stored": result.stored, "optouts": result.optouts, "statuses": result.statuses, "duplicates": result.duplicates, "ignored": result.ignored}
@@ -179,7 +182,7 @@ def _launch_extras(version: str, coexistence: bool = True) -> dict[str, Any]:
     an opt-in (`featureType`) and the session info is version 3."""
     if version == "v4":
         return {"setup": {}, "featureType": "whatsapp_business_app_onboarding", "sessionInfoVersion": "3"} if coexistence else {"setup": {}, "sessionInfoVersion": "3"}
-    return {"setup": {}, "version": "v5"} if coexistence else {"setup": {}, "version": "v5", "features": [{"name": "whatsapp_business_app_onboarding", "enabled": False}]}
+    return {"setup": {}, "version": "v5"}   # v5 itself offers the phone app; while the switch is off POST /whatsapp/connect refuses such a connection
 
 
 @router.get("/whatsapp/connect/config")
@@ -200,7 +203,7 @@ def connect_whatsapp(body: ConnectIn, ctx: OwnerStrong, runtime: RuntimeDep, bac
     if wa.graph is None or token is None or wa.app_secret is None or not (wa.app_id and wa.config_id):
         raise ApiError(409, "whatsapp_not_configured", "Connecting WhatsApp is not available right now.")
     if not wa.coexistence and (body.coexistence or body.is_on_biz_app is True):   # we would not see what the shop sends from its phone, and the assistant could answer on top of it
-        raise ApiError(409, "whatsapp_coexistence_off", "Keeping the WhatsApp Business app on this number is not supported yet. Use a number that is not in the app.")
+        raise ApiError(409, "whatsapp_coexistence_off", "Keeping the WhatsApp Business app on this number is not supported yet. Disconnect it in the app (Settings, Account, Business Platform), then connect a number that is not in the app.")
     # the signup must be OURS and must have shared THIS account (18 Nov 2026): without the code, or with an account the signup did not share, anyone could claim a number our platform token happens to reach
     exchanged = wa.graph.exchange_code(wa.app_id, wa.app_secret, body.code)
     business_token = exchanged.body.get("access_token") if exchanged.ok else None

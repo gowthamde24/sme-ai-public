@@ -94,7 +94,7 @@ def test_connect_offers_the_phone_app_only_when_the_switch_is_on() -> None:
     w = World()
     got = _config(w)
     assert got["onboarding_types"] == ["cloud_api"]
-    assert got["launch_extras"] == {"setup": {}, "version": "v5", "features": [{"name": "whatsapp_business_app_onboarding", "enabled": False}]}
+    assert got["launch_extras"] == {"setup": {}, "version": "v5"}, "unchanged from before: the refusal at connect is the guard"
     object.__setattr__(w.runtime, "embedded_version", "v4")
     assert _config(w)["launch_extras"] == {"setup": {}, "sessionInfoVersion": "3"}
     object.__setattr__(w.runtime, "coexistence", True)
@@ -110,3 +110,23 @@ def test_with_the_switch_off_a_connection_that_keeps_the_phone_app_is_refused_be
         got = w.call("POST", w_url(w) + "/whatsapp/connect", "a_owner", {**body, **extra})
         assert got.status_code == 409 and got.json()["error"]["code"] == "whatsapp_coexistence_off"
     assert w.repo.account is None
+
+
+def test_a_businesss_own_app_speaks_only_for_its_own_account() -> None:
+    mine, theirs = "100000000000009", "555555555555555"
+    removal = _change("account_update", {"event": "PARTNER_REMOVED", "waba_info": {"waba_id": theirs}}, entry_id=mine)
+    own = _change("account_update", {"event": "ACCOUNT_OFFBOARDED"}, entry_id=mine)
+    assert webhook.bound_to_signer(webhook.parse(removal)) == [] and len(webhook.bound_to_signer(webhook.parse(own))) == 1
+    repo = FakeWhatsAppRepo()
+    WhatsAppIngest(repo, Session(), RING, coexistence=True).handle(webhook.bound_to_signer(webhook.parse(echo(TEXT))))
+    assert repo.calls[-1][1]["p_waba_id"] == mine, "the database accepts the echo only for a number of that account"
+    result, repo = handle(echo(TEXT))
+    assert "p_waba_id" not in repo.calls[-1][1], "our own app's signature covers every account"
+
+
+def test_the_webhook_ties_a_businesss_own_signature_to_its_account() -> None:
+    w = World(app_secrets={"100000000000009": "their-own-secret"})
+    object.__setattr__(w.runtime.ingest, "_coexistence", True)
+    bad = _change("account_update", {"event": "PARTNER_REMOVED", "waba_info": {"waba_id": "555555555555555"}}, entry_id="100000000000009")
+    assert w.post_webhook(bad, secret="their-own-secret").status_code == 200 and not [c for c in w.repo.calls if c[0] == "ingest_account_event"]
+    assert w.post_webhook(bad).status_code == 200 and [c for c in w.repo.calls if c[0] == "ingest_account_event"], "signed by our app: accepted"
