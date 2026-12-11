@@ -12,7 +12,7 @@ Every refusal has one body: `{"error": {"code", "message", "retry_after", "reque
 - Extras are optional and differ by code. The common ones: `reason` (a closed word), `until` (a time), `fields` (the NAMES of the refused fields). Some codes carry others (the Extras column lists the keys per code). They do not repeat what the person submitted. **A client must treat every extra field as optional and ignore one it does not know.**
 - A code the web does not know yet: show `message` (the server's English sentence) or the generic "Something went wrong", plus `request_id`.
 
-## Codes (602)
+## Codes (608)
 
 | Code | Status | Area | Wait | Extras | Sentence the server sends today |
 |---|---|---|---|---|---|
@@ -446,6 +446,11 @@ Every refusal has one body: `{"error": {"code", "message", "retry_after", "reque
 | `proof_incomplete` | 422 | main |  |  | A proof of delivery needs a photo and the name of the person who received the goods. |
 | `prospect_no_ai_call` | 409 | lead_finder |  |  | Prospects are not called by the assistant. You can call them yourself from your phone or plan a visit. |
 | `prospect_state` | 409 | lead_finder, main |  |  | That is not possible in the state it is in now. |
+| `provider_credentials_rejected` | 422 | whatsapp |  |  | That key or setting does not look right. |
+| `provider_not_available` | 409 | whatsapp |  |  | This connection is not available yet. |
+| `provider_not_connected` | 409 | whatsapp |  |  | Connect it first. |
+| `provider_rate_limited` | 429 | whatsapp | yes |  | The provider asked us to wait. Try again in a minute. |
+| `provider_unavailable` | 503 | whatsapp |  |  | We could not reach the provider. Try again in a minute. |
 | `provider_unreachable` | 502 | lead_sources |  |  | The test lead did not arrive. Try again in a minute. |
 | `pull_fast_not_allowed` | 409 | crm_push |  |  | Reading every minute is not switched on for your workspace. Choose 5, 15 or 60 minutes, or ask us. |
 | `pull_off` | 409 | crm_push |  |  | Bringing in new leads is switched off for this tool. Switch it on first. |
@@ -598,6 +603,7 @@ Every refusal has one body: `{"error": {"code", "message", "retry_after", "reque
 | `voice_timeout` | 504 | voice |  |  | The speech service took too long. Try again. |
 | `voice_too_long` | 422 | voice_notes |  |  | The sample is too long. |
 | `voice_unavailable` | 503 | assistant_context, employees, jobs, voice, voice_notes |  |  | Voice is not available right now. |
+| `wa_connection_exists` | 409 | whatsapp |  |  | This workspace already has a WhatsApp account connected another way. Disconnect it first. |
 | `waiting_for_whatsapp` | 403 | main |  |  | Connect your WhatsApp to start. Until then you can set everything up, but messages, AI calls and campaigns stay off. |
 | `wallet_empty` | 402 | developer_api |  |  | The wallet cannot cover this call. Add money in the app and try again. |
 | `webhook_off` | 409 | webhooks_out |  |  | This webhook is switched off. Switch it on, then send the delivery again. |

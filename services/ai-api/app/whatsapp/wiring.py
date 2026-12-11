@@ -8,22 +8,26 @@ from typing import Any
 import httpx
 
 from app.config import Settings
+from app.connector_vault import ConnectorVault
 from app.outcomes.recorder import OutcomeRecorder
 from app.outcomes.repository import PostgrestOutcomesRepository
 from app.scheduler.session import PrincipalSession
 from app.suppression.keys import KeyRing
 from app.whatsapp import webhook
+from app.whatsapp.connections import ConnectionService
 from app.whatsapp.factory import token_resolver
 from app.whatsapp.graph import GraphClient
 from app.whatsapp.ingest import WhatsAppIngest
+from app.whatsapp.registry import build_registry
 from app.whatsapp.repository import PostgrestWhatsAppRepository
 from app.whatsapp.runtime import WhatsAppRuntime
 
 
-def build_whatsapp(settings: Settings, config: Any, key_ring: KeyRing | None = None, server_token: Any = None) -> WhatsAppRuntime:
+def build_whatsapp(settings: Settings, config: Any, key_ring: KeyRing | None = None, server_token: Any = None, workspace_secrets: Any = None) -> WhatsAppRuntime:
     repository = PostgrestWhatsAppRepository(config.rest_url, config.anon_key, server_token=server_token)
     tokens = token_resolver(settings)
     ingest = None
+    session = None
     if settings.channel_agent_email and settings.channel_agent_password and key_ring is not None:
         session = PrincipalSession(
             f"{config.supabase_url}/auth/v1",
@@ -33,9 +37,15 @@ def build_whatsapp(settings: Settings, config: Any, key_ring: KeyRing | None = N
             client=httpx.Client(timeout=httpx.Timeout(10.0, connect=5.0)),
         )
         ingest = WhatsAppIngest(repository, session, key_ring, OutcomeRecorder(PostgrestOutcomesRepository(config.rest_url, config.anon_key)))
+    connections = None
+    if settings.wa_providers:   # WA_PROVIDERS (off): provider connections and their own inbound address; each provider has its own switch
+        vault = ConnectorVault(workspace_secrets) if workspace_secrets is not None else None
+        enabled = frozenset(p for p, on in (("360dialog", settings.wa_provider_360dialog),) if on)
+        connections = ConnectionService(repository, session, build_registry(enabled, vault=vault), vault=vault, public_base_url=settings.public_base_url)
     return WhatsAppRuntime(
         repository=repository,
         ingest=ingest,
+        connections=connections,
         app_secret=settings.whatsapp_app_secret.get_secret_value() if settings.whatsapp_app_secret else None,
         verify_token=settings.whatsapp_verify_token.get_secret_value() if settings.whatsapp_verify_token else None,
         app_secrets=webhook.parse_app_secrets(settings.whatsapp_app_secrets.get_secret_value() if settings.whatsapp_app_secrets else None),

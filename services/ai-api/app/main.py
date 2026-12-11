@@ -375,6 +375,7 @@ from app.webhooks_out.wiring import build_webhooks_out
 from app.websearch.repository import PostgrestResearchUsageRepository
 from app.websearch.routes import router as research_router
 from app.websearch.wiring import build_research_web
+from app.whatsapp.connection_routes import router as wa_connections_router
 from app.whatsapp.graph import GraphClient
 from app.whatsapp.metered import metered
 from app.whatsapp.repository import WhatsAppStateError
@@ -401,10 +402,10 @@ class HealthResponse(BaseModel):
     environment: str
 
 
-def _outbox_adapter(settings: Settings) -> ChannelAdapter:
+def _outbox_adapter(settings: Settings, secrets: Any = None) -> ChannelAdapter:
     """The outbox's channel adapter: only the local fake exists; any other name stops us."""
     try:
-        return build_adapter(settings.outbox_adapter, settings)
+        return build_adapter(settings.outbox_adapter, settings, getattr(secrets, "store", None))
     except ValueError as exc:
         raise ConfigurationError(str(exc)) from None
 
@@ -689,7 +690,7 @@ def build_runtime(settings: Settings) -> Runtime | None:
         today=PostgrestTodayRepository(config.rest_url, config.anon_key),
         instant_leads=build_instant_leads(settings, config.rest_url, config.anon_key),
         outbox=PostgrestOutboxRepository(config.rest_url, config.anon_key),
-        outbox_adapter=metered(_outbox_adapter(settings), usage),
+        outbox_adapter=metered(_outbox_adapter(settings, workspace_secrets), usage),
         usage=usage,
         outbox_whatsapp=settings.outbox_whatsapp,
         visits=PostgrestVisitsRepository(config.rest_url, config.anon_key),
@@ -702,7 +703,7 @@ def build_runtime(settings: Settings) -> Runtime | None:
         policies=policies,
         privacy=PostgrestPrivacyRepository(config.rest_url, config.anon_key),
         policy_gate=PolicyGate(policies, enforce=settings.policy_enforce),
-        whatsapp=build_whatsapp(settings, config, key_ring, server_token),
+        whatsapp=build_whatsapp(settings, config, key_ring, server_token, workspace_secrets),
         team=PostgrestTeamRepository(config.rest_url, config.anon_key),
         dpdp=build_dpdp(settings, config.rest_url, config.anon_key),
         speaking=SpeakingService(PostgrestSpeakingRepository(config.rest_url, config.anon_key)),
@@ -2073,6 +2074,7 @@ def create_app(settings: Settings | None = None, *, runtime: Runtime | None = No
     app.include_router(background_samples_router)
     app.include_router(whatsapp_public_router)
     app.include_router(whatsapp_router)
+    app.include_router(wa_connections_router)
     app.include_router(team_router)
     app.include_router(team_public_router)
     app.include_router(workspace_router)

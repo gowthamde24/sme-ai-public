@@ -20,6 +20,9 @@ from typing import Any
 # complete), plus the framework's documentation routes. Anything else in a path is user-supplied.
 ROUTE_WORDS = frozenset(
     {
+        "wa",   # POST /v1/webhooks/wa/{connection_id}: a connection inbound address (9 Dec)
+        "wa-connections",   # /tenants/{t}/wa-connections[/360dialog[/disconnect]] (9 Dec)
+        "360dialog",   # PUT /wa-connections/360dialog (9 Dec)
         "fetch-recent",   # POST /lead-sources/meta/fetch-recent (1 Dec)
         "away-reply",   # GET and PUT /ai-assistant/away-reply (9 Dec)
         "morning",   # GET /today/morning (9 Dec)
