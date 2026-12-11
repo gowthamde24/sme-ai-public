@@ -467,7 +467,8 @@ async def voice_chat(ws: WebSocket, tenant_id: str) -> None:
         if refused != "busy":
             break
     if refused is not None:
-        return await _refuse(ws, 4429, refused, "Too many voice sessions, or today's talking time is used up. Try again later.")
+        used_up = "This month's talking time is used up." if refused == "daily_limit" and bv.ledger.month_over(ctx.tenant.id) else "Too many voice sessions, or today's talking time is used up. Try again later."
+        return await _refuse(ws, 4429, refused, used_up)
     usage = Usage()
     try:
         box: dict[str, Callable[[str, dict[str, Any]], None]] = {"emit": lambda kind, data: None}

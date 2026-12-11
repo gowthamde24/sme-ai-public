@@ -115,7 +115,7 @@ def world(*, on: bool = True, insights: Any = None, ledger: bool = True, store: 
     client, _ = make_client()
     rt = client.app.state.runtime  # type: ignore[attr-defined]
     client.app.state.runtime = dataclasses.replace(  # type: ignore[attr-defined]
-        rt, usage_overview=on, today=Today(), insights=insights if insights is not None else Insights(), voice_notes=Notes(), browser_voice=SimpleNamespace(ledger=Ledger(store), free_day_seconds=0) if ledger else None)
+        rt, usage_overview=on, today=Today(), insights=insights if insights is not None else Insights(), voice_notes=Notes(), browser_voice=SimpleNamespace(ledger=Ledger(store), free_day_seconds=0, free_month_seconds=0) if ledger else None)
     return client
 
 
