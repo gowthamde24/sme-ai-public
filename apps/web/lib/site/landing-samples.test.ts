@@ -16,7 +16,8 @@ describe("the landing page's sample cards read the manifest", () => {
   it("draws an approved entry with its own-language words, and never one that is not approved or has no mark", () => {
     const got = parseLandingManifest({ version: 1, samples: [entry(), entry({ id: "x", file: "clinic-te.mp3", kind: "clinic", slot: 2, approved: false }), entry({ file: "dental-te.mp3", kind: "dental", slot: 3, approved: undefined })] }, all);
     expect(got.map((s) => s.id)).toEqual(["saree-te"]);
-    expect(got[0]).toMatchObject({ language: "te", type: landingData.saree.type.en, what: landingData.saree.what.te, outbound: false, assistant: "Bhavani" });
+    expect(got[0]).toMatchObject({ language: "te", type: landingData.saree.type.en, what: landingData.saree.what.te, outbound: false });
+    expect(Object.keys(got[0])).not.toContain("assistant"); // the voice's name never reaches the public page (owner, 11 Dec 2026)
     expect(JSON.stringify(got)).not.toMatch(/\.mp3|\/samples\//); // the page is told no file name and no address
   });
   it("leaves out an entry whose file is missing, whose name is not a plain mp3 name, whose language or kind is unknown, or that repeats", () => {

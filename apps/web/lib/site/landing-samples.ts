@@ -22,12 +22,12 @@ export function parseLandingManifest(json: unknown, exists: (file: string) => bo
     const kind = isLandingKind(v.kind) ? v.kind : null;
     const slot = typeof v.slot === "number" && Number.isInteger(v.slot) && v.slot >= 1 && v.slot <= 20 ? v.slot : null;
     const seconds = typeof v.seconds === "number" && Number.isFinite(v.seconds) && v.seconds > 0 && v.seconds <= 600 ? v.seconds : null;
-    const assistant = typeof v.assistant === "string" && v.assistant.trim() !== "" && v.assistant.length <= 30 ? v.assistant.trim() : null;
+    // the voices' names stay out of the public page (owner, 11 Dec 2026: they tell which voices we use)
     if (!file || !language || !kind || !slot || !seconds || !exists(file)) continue;
     const id = file.replace(/\.mp3$/, "");
     if (out.some((x) => x.id === id)) continue;
     const { type, what } = landingWords(kind, language);
-    out.push({ id, language, kind, slot, seconds, outbound: v.direction === "outgoing", assistant, type, what });
+    out.push({ id, language, kind, slot, seconds, outbound: v.direction === "outgoing", type, what });
   }
   return out.sort((a, b) => a.slot - b.slot);
 }

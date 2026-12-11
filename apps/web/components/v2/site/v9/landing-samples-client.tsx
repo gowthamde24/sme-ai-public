@@ -8,13 +8,13 @@ import { createSamplePlayer, silentModeMayMute, type SamplePlayer } from "@/lib/
 
 import { PLAYING_EVENT } from "./events";
 
-export type LandingWords = { play: string; pause: string; voice: string; tagIn: string; tagOut: string; langAria: string; fail: string; silent: string };
+export type LandingWords = { play: string; pause: string; tagIn: string; tagOut: string; langAria: string; fail: string; silent: string };
 
 type Active = { id: string; mode: "loading" | "playing" | "paused" };
 
 /**
  * The compact sample section's island (owner, 10 Dec 2026): a row of language pills (each in its own script), under it ten small cards for that language. One call plays at a time; the strip under a card's text fills
- * while it plays, and a pause keeps its place. Only a card's label, its one-line story, its length, its direction and the assistant's voice name are shown: no transcript.
+ * while it plays, and a pause keeps its place. Only a card's label, its one-line story, its length and its direction are shown (no voice names: owner, 11 Dec 2026): no transcript.
  * The sound is fetched for the press and played from memory (lib/site/sample-player.ts): the page holds no audio element and no address of a file (owner, 11 Dec 2026).
  */
 export function LandingSamplesClient({ samples, first, words }: { samples: readonly LandingSample[]; first: LandingLang; words: LandingWords }) {
@@ -142,7 +142,6 @@ export function LandingSamplesClient({ samples, first, words }: { samples: reado
                 <span className="lsp-dur">{clockOf(s.seconds)}</span>
                 <span className="lsp-dir" data-out={s.outbound ? "1" : undefined}>{s.outbound ? words.tagOut : words.tagIn}</span>
               </p>
-              {s.assistant ? <p className="lsp-voice">{words.voice.replace("{name}", s.assistant)}</p> : null}
               <div className="lsp-row">
                 <button type="button" className="lsp-play" aria-pressed={on} aria-label={(on ? words.pause : words.play).replace("{what}", s.what)} aria-busy={mine === "loading" || undefined} onClick={() => void toggle(s)}>
                   {on ? (
