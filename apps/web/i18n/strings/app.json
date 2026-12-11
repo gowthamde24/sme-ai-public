@@ -130366,6 +130366,17 @@
    "kn": "reviewed"
   }
  },
+ "wls.items.one": {
+  "en": "1 item",
+  "te": "1 ఐటెమ్",
+  "hi": "1 आइटम",
+  "kn": "1 ಐಟಮ್",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
  "wls.items": {
   "en": "{n} items",
   "te": "{n} ఐటమ్స్",
@@ -141838,6 +141849,17 @@
    "te": "reviewed",
    "hi": "reviewed",
    "kn": "reviewed"
+  }
+ },
+ "wls.settings.delete.sure.one": {
+  "en": "Delete \"{name}\" and its 1 item? This cannot be undone.",
+  "te": "\"{name}\", దానిలోని 1 ఐటెమ్ డిలీట్ చేయాలా? దీన్ని వెనక్కి తీసుకోలేరు.",
+  "hi": "\"{name}\" और इसका 1 आइटम हटाएँ? इसे वापस नहीं लाया जा सकता।",
+  "kn": "\"{name}\" ಮತ್ತು ಅದರ 1 ಐಟಮ್ ಅಳಿಸುವುದೇ? ಇದನ್ನು ಹಿಂದಕ್ಕೆ ತರಲಾಗುವುದಿಲ್ಲ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
   }
  },
  "wls.settings.delete.sure": {

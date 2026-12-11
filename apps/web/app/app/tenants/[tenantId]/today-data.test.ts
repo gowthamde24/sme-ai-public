@@ -290,6 +290,19 @@ describe("readDisplayName: the greeting's name", () => {
     readMyProfileCached.mockResolvedValue({ displayName: "Lakshmi Prasad", addressAs: "Lakshmi garu" });
     expect(await readDisplayName("tok", T, "u1")).toBe("Lakshmi garu"); // what they asked to be called is used as typed
   });
+  it("is never the start of an e-mail address (a name the sign-up made: stranger.one, ravi_k92)", async () => {
+    fetchMembers.mockResolvedValue([{ user_id: "u1", display_name: "stranger.one" }]);
+    for (const made of ["stranger.one", "ravi_k92", "asha2001", "k-r.mills"]) {
+      readMyProfileCached.mockResolvedValue({ displayName: made });
+      expect(await readDisplayName("tok", T, "u1"), made).toBeNull();
+    }
+    for (const typed of ["ravi", "Ravi.K", "లక్ష్మి"]) {
+      readMyProfileCached.mockResolvedValue({ displayName: typed });
+      expect(await readDisplayName("tok", T, "u1"), typed).toBe(typed);
+    }
+    readMyProfileCached.mockResolvedValue({ displayName: "stranger.one", addressAs: "stranger.one" });
+    expect(await readDisplayName("tok", T, "u1")).toBe("stranger.one"); // typed on purpose as how to be called
+  });
   it("falls back to the members list when My profile has no name or cannot be read", async () => {
     fetchMembers.mockResolvedValue([{ user_id: "u1", display_name: "Asha" }]);
     readMyProfileCached.mockResolvedValue({ displayName: null });
