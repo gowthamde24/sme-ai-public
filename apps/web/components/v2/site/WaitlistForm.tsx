@@ -2,7 +2,7 @@
 
 import { CheckCircle2 } from "lucide-react";
 import type * as React from "react";
-import { useEffect, useRef, useState, useTransition } from "react";
+import { useState, useTransition } from "react";
 
 import { Turnstile } from "@/components/v2/controls/Turnstile";
 import { btnPrimary } from "@/components/v2/site/ui";
@@ -23,15 +23,12 @@ const label = "mb-1.5 block text-sm font-semibold";
  */
 export function WaitlistForm({ lang, types, langs, words, action, privacyHref, idPrefix = "wl", turnstile = null, variant = "form", preset = null }: { /** The kind of business the visitor tapped on the page: it fills the choice unless the visitor has already chosen one in the form. A kind the list does not have is added under its own name (the server stores it as "other"). */ preset?: { value: string; label: string } | null; /** The Turnstile site key when the check is on (the server decides): the form then needs its token. */ turnstile?: string | null; /** `bar`: the home page's finale (landing v2): one glass command bar with the name, the mobile, the business and the city; the page's language; no marketing box (the page promises no marketing messages). */ variant?: "form" | "bar"; lang: string; types: readonly { slug: string; name: string }[]; langs: readonly { code: WaitlistLang; name: string }[]; words: WaitlistWords; action: (input: unknown) => Promise<WaitlistResult>; privacyHref: string; idPrefix?: string }) {
   const [name, setName] = useState("");
-  const [type, setType] = useState(preset?.value ?? types[0]?.slug ?? "other");
-  const [added, setAdded] = useState<readonly { slug: string; name: string }[]>([]);
-  const chosen = useRef(false);
-  useEffect(() => {
-    if (preset === null) return;
-    if (!types.some((x) => x.slug === preset.value)) setAdded((list) => (list.some((x) => x.slug === preset.value) ? list : [...list, { slug: preset.value, name: preset.label }]));
-    if (!chosen.current) setType(preset.value);
-  }, [preset, types]);
+  // the visitor's own choice wins; until there is one, the kind tapped on the page; else the first of the list
+  const [picked, setPicked] = useState<{ slug: string; name: string } | null>(null);
+  const added = [preset ? { slug: preset.value, name: preset.label } : null, picked].filter((x, i, all): x is { slug: string; name: string } => x !== null && !types.some((y) => y.slug === x.slug) && all.findIndex((y) => y?.slug === x.slug) === i);
   const kinds = [...types.filter((x) => x.slug !== "other"), ...added, ...types.filter((x) => x.slug === "other")];
+  const type = picked?.slug ?? preset?.value ?? types[0]?.slug ?? "other";
+  const choose = (slug: string) => setPicked(kinds.find((x) => x.slug === slug) ?? null);
   const [city, setCity] = useState("");
   const [contact, setContact] = useState("");
   const [language, setLanguage] = useState<string>(langs.some((l) => l.code === lang) ? lang : "en");
@@ -106,7 +103,7 @@ export function WaitlistForm({ lang, types, langs, words, action, privacyHref, i
           </label>
           <label className={cell}>
             <span className={small}>{words.type}</span>
-            <select id={`${idPrefix}-type`} value={type} onChange={(e) => setType(e.target.value)} className={`${input} p-0`}>
+            <select id={`${idPrefix}-type`} value={type} onChange={(e) => choose(e.target.value)} className={`${input} p-0`}>
               {kinds.map((t) => (
                 <option key={t.slug} value={t.slug}>{t.name}</option>
               ))}
@@ -150,7 +147,7 @@ export function WaitlistForm({ lang, types, langs, words, action, privacyHref, i
       </div>
       <div>
         <label htmlFor={`${idPrefix}-type`} className={label}>{words.type}</label>
-        <select id={`${idPrefix}-type`} value={type} onChange={(e) => { chosen.current = true; setType(e.target.value); }} className={field}>
+        <select id={`${idPrefix}-type`} value={type} onChange={(e) => choose(e.target.value)} className={field}>
           {kinds.map((t) => (
             <option key={t.slug} value={t.slug}>{t.name}</option>
           ))}

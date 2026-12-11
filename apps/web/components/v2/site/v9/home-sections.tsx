@@ -258,7 +258,6 @@ export function V9Late({ t }: { t: SiteT }) {
             </div>
           ))}
         </div>
-        <p className="vnote">{t("v9.calc.4")}</p>
       </div>
     </section>
   );
