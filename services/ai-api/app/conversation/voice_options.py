@@ -56,7 +56,7 @@ CALLER_ADDRESS_OF = {"andi": "andi_only", "sir": "sir", "madam": "madam"}   # ad
 ADDRESS_OF_CALLER = {value: key for key, value in CALLER_ADDRESS_OF.items()}
 RUNAWAY_PER_MINUTE = 30   # renders a minute per workspace (cache hits do not count): a bug loop or a script, never a person
 CACHE_SIZE = 256
-PHONE_CACHE_SIZE = 64   # a render is a few hundred KB
+PHONE_CACHE_BYTES = 16 * 1024 * 1024   # a sample of 15 to 25 s at 24 kHz is 0.7 to 1.2 MB, so the filtered copies are bounded by size, not by number
 HEARD_HOURS = 24
 SENTENCE_VERSION = 1
 CARTESIA_CREDITS_PER_CHAR = 1.0   # Cartesia's credit is one character of text
@@ -339,6 +339,7 @@ class VoiceOptionsPreview:
         self._today = today or (lambda: time.strftime("%Y-%m-%d"))
         self._cache: OrderedDict[str, Rendered] = OrderedDict()
         self._phone: OrderedDict[str, bytes] = OrderedDict()   # the same renders through the phone band, so replaying one costs no work
+        self._phone_bytes = 0
         self._minute = SlidingWindow(RUNAWAY_PER_MINUTE, 60.0, clock=clock)
         self._heard: dict[tuple[str, str], tuple[float, str, str]] = {}   # (tenant, preview id) -> (when, voice id, the options as heard)
         self._ledger: dict[str, dict[str, dict[str, float]]] = {}
@@ -351,12 +352,15 @@ class VoiceOptionsPreview:
         """The render `pid` as a phone caller hears it (app/voice/phone_band.py), filtered once and kept: the filter is plain Python and a replay must not run it again."""
         with self._lock:
             kept = self._phone.get(pid)
-        if kept is None:
-            kept = phone_band.apply_wav(wav)
-            with self._lock:
-                self._phone[pid] = kept
-                while len(self._phone) > PHONE_CACHE_SIZE:
-                    self._phone.popitem(last=False)
+            if kept is not None:
+                self._phone.move_to_end(pid)
+                return kept
+        kept = phone_band.apply_wav(wav)
+        with self._lock:
+            self._phone_bytes += len(kept) - len(self._phone.pop(pid, b""))   # (two requests may filter the same render side by side)
+            self._phone[pid] = kept
+            while self._phone_bytes > PHONE_CACHE_BYTES and self._phone:
+                self._phone_bytes -= len(self._phone.popitem(last=False)[1])
         return kept
 
     # ---- what was heard

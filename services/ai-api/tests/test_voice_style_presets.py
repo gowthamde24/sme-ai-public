@@ -6,7 +6,9 @@ from __future__ import annotations
 
 import array
 import asyncio
+import io
 import math
+import wave
 from collections.abc import AsyncIterator
 from typing import Any
 
@@ -470,3 +472,23 @@ def test_the_sample_says_the_businesss_form_of_address_and_what_was_heard_can_st
     assert any("సార్" in line["text"] for line in got.json()["script"] if line["spoken"]), got.json()["script"]
     ok = client.put(f"{BASE}/voices", json={"language": "te", "voice_id": "te-kavitha", "options": options, "heard": got.json()["preview_id"]}, headers=auth("a_owner"))
     assert ok.status_code == 200, ok.text
+
+
+def test_the_filtered_copies_are_bounded_by_their_size(monkeypatch: pytest.MonkeyPatch) -> None:
+    client, _repo, _, _ = styled_world()
+    service = client.app.state.runtime.call_voice.options
+
+    def wav(tag: int) -> bytes:
+        buf = io.BytesIO()
+        with wave.open(buf, "wb") as w:
+            w.setnchannels(1)
+            w.setsampwidth(2)
+            w.setframerate(8000)
+            w.writeframes(bytes([tag, 0]) * 400)
+        return buf.getvalue()
+
+    size = len(phone_band.apply_wav(wav(1)))
+    monkeypatch.setattr(vo, "PHONE_CACHE_BYTES", 2 * size)
+    for pid, tag in (("a", 1), ("b", 2), ("a", 1), ("c", 3)):   # "a" is used again, so "b" is the one that goes
+        assert service.phone_wav(pid, wav(tag)) == phone_band.apply_wav(wav(tag))
+    assert list(service._phone) == ["a", "c"] and service._phone_bytes == 2 * size  # noqa: SLF001
