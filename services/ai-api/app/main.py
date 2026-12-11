@@ -655,7 +655,8 @@ def build_runtime(settings: Settings) -> Runtime | None:
                 config.anon_key,
                 server_token=billing_webhook.token if billing_webhook is not None else None,
             ),
-            billing_provider
+            billing_provider,
+            require_seller_details=settings.billing_needs_seller_details,
         )
         if settings.pricing_v2
         else None

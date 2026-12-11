@@ -509,6 +509,7 @@ Every refusal has one body: `{"error": {"code", "message", "retry_after", "reque
 | `secret_request_expired` | 410 | assistant_work |  |  | This card is older than 15 minutes. Ask me again for a new one. |
 | `secret_request_used` | 409 | assistant_work |  |  | This card was already used. Ask me again for a new one. |
 | `secrets_unavailable` | 503 | assistant_work |  |  | Keys can't be saved here yet. |
+| `seller_details_missing` | 409 | credits, pricing |  |  | Payments are not open yet. Nothing was charged. |
 | `sending_switched_off` | 409 | lead_sources |  |  | Sending is switched off right now. |
 | `sensitive_field_refused` | 422 | developer_api, support_requests |  | fields | Please leave out ID numbers, card numbers and health details. Say what you need in plain words. |
 | `session_ended` | 401 | admin |  |  | Your session ended after 30 minutes without activity. Sign in again. |

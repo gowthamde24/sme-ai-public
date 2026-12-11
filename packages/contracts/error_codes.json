@@ -6142,6 +6142,19 @@
       "extras": []
     },
     {
+      "code": "seller_details_missing",
+      "statuses": [
+        409
+      ],
+      "areas": [
+        "credits",
+        "pricing"
+      ],
+      "default_message": "Payments are not open yet. Nothing was charged.",
+      "wait": false,
+      "extras": []
+    },
+    {
       "code": "sending_switched_off",
       "statuses": [
         409
