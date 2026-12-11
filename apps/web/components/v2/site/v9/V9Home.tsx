@@ -20,15 +20,15 @@ import { WAITLIST_LANGS, WAITLIST_LANG_NAMES } from "@/lib/waitlist/types";
  * is design/v9.css, every rule under `.v9`.
  */
 export function V9Home({ t, lang, waitlist }: { t: SiteT; lang: SiteLang; /** the early-access action: when the waitlist is on, the button opens the form in a sheet (the contact page and the e-mail line stay as the ways without it) */ waitlist?: WaitlistAction }) {
-  // sounds are there only when the build has approved samples (lib/site/landing-samples.ts: SAMPLE_CALLS=1); without them no play button is drawn
+  // the sample calls are drawn only when the build has approved ones (lib/site/landing-samples.ts: SAMPLE_CALLS=1); the section on how they were made goes with them
   const samples = landingSamples();
   const hrefs = Object.fromEntries(shownLangs(lang).map((l) => [l, sitePath(l, { kind: "home" })]));
   return (
     <div className="v9">
       <V9Hdr t={t} lang={lang} hrefs={hrefs} />
       <main id="main">
-        <V9Hero t={t} lang={lang} samples={samples} />
-        <V9Biz t={t} lang={lang} samples={samples} />
+        <V9Hero t={t} lang={lang} />
+        <V9Biz t={t} lang={lang} hear={samples.length > 0} />
         <V9LandingSamples t={t} lang={lang} />
         <V9How t={t} lang={lang} />
         <V9Wit t={t} lang={lang} />

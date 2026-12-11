@@ -12,7 +12,7 @@ vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn(), push: 
 // next/dynamic loads a chunk on the client; a test renders the real components at once
 vi.mock("./LazyIslands", async () => ({ PaverCalculator: (await import("./PaverCalculator")).PaverCalculator, ContactForm: (await import("./ContactForm")).ContactForm, WaitlistForm: (await import("./WaitlistForm")).WaitlistForm, RadarFinder: (await import("./home2/RadarFinder")).RadarFinder, LeakCalc: (await import("./home2/LeakCalc")).LeakCalc }));
 // the home page's below-the-fold islands are chunks on the client; a test renders them at once
-vi.mock("./v9/lazy", async () => { const m = await import("./v9/below"); return { JobsClient: m.JobsClient, FaqClient: m.FaqClient, HowDemoClient: m.HowDemoClient, TryItClient: m.TryItClient, Reveal: m.Reveal, StickyBarLazy: (await import("./v9/sticky")).StickyBar, OrbRingLazy: () => null, CallCardLazy: (await import("./v9/call-card")).CallCard, BizPickerLazy: (await import("./v9/biz-picker")).BizPicker }; });
+vi.mock("./v9/lazy", async () => { const m = await import("./v9/below"); return { JobsClient: m.JobsClient, FaqClient: m.FaqClient, HowDemoClient: m.HowDemoClient, TryItClient: m.TryItClient, Reveal: m.Reveal, StickyBarLazy: (await import("./v9/sticky")).StickyBar, OrbRingLazy: () => null, HeroOrbLazy: () => null, BizPickerLazy: (await import("./v9/biz-picker")).BizPicker }; });
 
 import { renderToStaticMarkup } from "react-dom/server";
 
@@ -180,7 +180,7 @@ describe("the home page (landing v9, approved by the owner on 23 Nov 2026: mocks
   });
   it("says what is not on yet (reworded 11 Dec for the redesign): set up with you, coming soon, no go-live month, and nothing to play where there is no sound", () => {
     const t = text(home());
-    for (const s of ["set up with you", "Coming soon", "WhatsApp (set up with you)", "WhatsApp follow-up", "Calls and WhatsApp are set up with you during early access.", "made-up business", "with monthly limits we tell you when we set you up"]) expect(t, s).toContain(s);
+    for (const s of ["set up with you", "Coming soon", "WhatsApp (set up with you)", "WhatsApp follow-up", "Calls and WhatsApp are set up with you during early access.", "with monthly limits we tell you when we set you up"]) expect(t, s).toContain(s);
     expect(t).not.toMatch(/Answer every call|Answers every call|Every enquiry answered|Follow up every enquiry|automatically\./i);
     expect(t).not.toMatch(/what we are building|not a promise/i); // (owner, 11 Dec 2026: a line like that makes nobody believe us)
     expect(t).not.toMatch(/Hear a call|December|first business goes live|starting with 9|real kind of screen you work in/i);

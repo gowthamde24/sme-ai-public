@@ -6,13 +6,11 @@ import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { siteT } from "@/i18n/site";
 import biz from "@/lib/site/biz-panels.json";
 import fillers from "@/lib/site/fillers.json";
-import captions from "@/lib/site/hero-captions.json";
 import counts from "@/lib/site/sample-voice-counts.json";
 import { BUSINESS_TYPES } from "@/lib/waitlist/types";
 import { waitlistWords } from "@/components/v2/site/WaitlistSection";
 
 import { BizPicker, type BizTile } from "./biz-picker";
-import { CallCard, type CallLang, type CallWords } from "./call-card";
 import { EarlySheet } from "./early-sheet";
 import { BIZ_EVENT } from "./events";
 import { V9Band, V9Hero, V9Late, V9Natural, V9Strip, V9Works } from "./home-sections";
@@ -33,95 +31,65 @@ beforeAll(() => {
 });
 afterEach(cleanup);
 
-describe("the first screen (redesign of 11 Dec 2026)", () => {
-  it("says the headline and the one line, in every language, with one button and no field to type into", () => {
+describe("the first screen (owner, 11 Dec 2026: the headline, big, is enough)", () => {
+  it("is the headline, one sentence, the one button and the orb: no sample call, nothing to type into, no middle-dot line", () => {
     for (const lang of LANGS) {
       const t = siteT(lang);
-      const out = html(<V9Hero t={t} lang={lang} samples={[]} />);
+      const out = html(<V9Hero t={t} lang={lang} />);
       expect(out, lang).toContain(t("v9.hero.5"));
       expect(out, lang).toContain('href="#early-access"');
-      expect(out, lang).not.toMatch(/<input|<select|<textarea/);
+      expect(out, lang).not.toMatch(/<input|<select|<textarea|<audio|call-card|·/);
+      expect(out.match(/<h1/g), lang).toHaveLength(1);
     }
     expect(EN("v9.hero.3")).toBe("Every call answered. Every lead followed up.");
     expect(EN("v9.hero.4")).toBe("For any business that gets calls, in Telugu, Hindi, Kannada and English.");
-    expect(EN("v9.hero.6")).toContain("set up with you");
-    expect(EN("v9.v2.proof.1")).toBe("Built with a real silk saree shop.");
-  });
-
-  const words: CallWords = { title: "Sample call", shop: "Saree shop · made-up business", play: "Play the sample call", pause: "Pause the sample call", summary: "✓ Summary on your Today screen", assistant: "Assistant", caller: "Caller", langAria: "Language", fail: "Could not play it.", silent: "Turn off silent mode." };
-  const langs = (withSound: boolean): CallLang[] => (["te", "hi", "en", "kn"] as const).map((code) => ({ code, name: code, id: withSound ? `saree-${code}` : null, seconds: captions.calls[code].seconds, lines: captions.calls[code].lines as CallLang["lines"] }));
-
-  it("the call card: a play button and four languages; the first two lines of the real call before a press; no summary chip yet", () => {
-    const { container } = render(<CallCard langs={langs(true)} first="en" words={words} />);
-    expect(screen.getByRole("button", { name: "Play the sample call" })).toBeInTheDocument();
-    expect(within(screen.getByRole("group", { name: "Language" })).getAllByRole("button")).toHaveLength(4);
-    const lines = [...container.querySelectorAll(".call9-lines li")].map((l) => l.textContent);
-    expect(lines).toHaveLength(2);
-    expect(lines[0]).toContain(captions.calls.en.lines[0].text);
-    expect(screen.queryByText(words.summary)).not.toBeInTheDocument();
-    expect(container.querySelector("audio, a[href$='.mp3']")).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: "te" }));
-    expect(container.querySelector(".call9-lines")?.getAttribute("lang")).toBe("te");
-  });
-  it("without a sound file the card still shows the words and offers nothing to press", () => {
-    render(<CallCard langs={langs(false)} first="hi" words={words} />);
-    expect(screen.queryByRole("button", { name: "Play the sample call" })).not.toBeInTheDocument();
-  });
-  it("the caption times run forwards and end inside the call", () => {
-    for (const [code, call] of Object.entries(captions.calls)) {
-      const at = call.lines.map((l) => l.at);
-      expect([...at].sort((a, b) => a - b), code).toEqual(at);
-      expect(at[at.length - 1], code).toBeLessThan(call.seconds);
-    }
+    const en = html(<V9Hero t={EN} lang="en" />);
+    expect(en).toContain("Free during early access");
+    for (const word of ["నమస్కారం", "नमस्ते", "ನಮಸ್ಕಾರ", "Hello"]) expect(en).toContain(word);
   });
 });
 
 describe("what does your business do", () => {
-  const sounds = (kind: string) => (["te", "hi", "en", "kn"] as const).map((code) => ({ code, id: `${kind}-${code}`, seconds: 50, what: `what ${code}` }));
-  const tiles: BizTile[] = biz.tiles.map((x, i) => ({ key: x.key, label: EN(`v9.biz.${x.key}` as "v9.biz.shop"), icon: x.icon, type: x.type, things: x.things.map((k) => ({ key: k, text: EN(`v9.thing.${k}` as "v9.thing.price") })), sounds: i === 2 ? [] : sounds(x.kind) }));
-  const words = { group: "What does your business do?", play: "Hear a call like this", pause: "Pause", fail: "no", silent: "silent off", langAria: "Language" };
-  const langs = (["te", "hi", "en", "kn"] as const).map((code) => ({ code, name: code }));
-  const draw = () => render(<BizPicker tiles={tiles} langs={langs} first="en" words={words} />);
+  const tiles: BizTile[] = biz.tiles.map((x) => ({ key: x.key, label: EN(`v9.biz.${x.key}` as "v9.biz.shop"), icon: x.icon, type: x.type, things: x.things.map((k) => ({ key: k, text: EN(`v9.thing.${k}` as "v9.thing.price") })), outcome: { title: EN(`v9.out.${x.key}.t` as "v9.out.shop.t"), detail: EN(`v9.out.${x.key}.d` as "v9.out.shop.d") } }));
+  const words = { group: "What does your business do?", today: "On your Today screen after the call", fresh: "New", hear: "Hear sample calls" };
+  const draw = () => render(<BizPicker tiles={tiles} words={words} />);
 
-  it("every kind is a tile, one is chosen to start with; its panel names three things and plays that kind's call in any of four languages, with no written conversation", () => {
+  it("every kind is a tile, one is chosen to start with; its panel names three things and the row on Today; no sound here, a link to the one place with the calls", () => {
     const { container } = draw();
     const radios = screen.getAllByRole("radio");
     expect(radios).toHaveLength(9);
     expect(radios.filter((r) => r.getAttribute("aria-checked") === "true")).toHaveLength(1);
     expect(container.querySelectorAll(".biz9-things li")).toHaveLength(3);
-    expect(container.querySelector("[data-part='biz-panel'] ol")).toBeNull();
-    expect(screen.getByRole("button", { name: "Hear a call like this" })).toBeInTheDocument();
-    const chips = within(screen.getByRole("group", { name: "Language" })).getAllByRole("button");
-    expect(chips).toHaveLength(4);
-    fireEvent.click(chips[0]);
-    expect(container.querySelector(".biz9-what")?.textContent).toBe("what te");
+    expect(container.querySelector(".biz9-row b")?.textContent).toBe("Visit tomorrow, after 6 pm");
+    expect(container.querySelector("audio, [data-part='biz-player'], button[aria-label*='Play']")).toBeNull();
+    expect(screen.getByRole("link", { name: "Hear sample calls" }).getAttribute("href")).toBe("#sample-calls");
   });
   it("a tap or an arrow key changes the panel in place and tells the form which kind it was", () => {
     const heard: { value: string; label: string }[] = [];
     const on = (e: Event) => heard.push((e as CustomEvent<{ value: string; label: string }>).detail);
     window.addEventListener(BIZ_EVENT, on);
     const { container } = draw();
+    fireEvent.click(screen.getByRole("radio", { name: "Restaurant" }));
+    expect(container.querySelector(".biz9-row b")?.textContent).toBe("Table for 7, Saturday 7:30 pm");
     fireEvent.click(screen.getByRole("radio", { name: "Coaching centre" }));
-    expect(container.querySelector("[data-part='biz-panel']")?.getAttribute("data-for")).toBe("coaching");
-    expect(screen.queryByRole("button", { name: "Hear a call like this" })).not.toBeInTheDocument(); // no sound for this one: nothing to press
     fireEvent.keyDown(screen.getByRole("radio", { name: "Coaching centre" }), { key: "ArrowRight" });
     expect(container.querySelector("[data-part='biz-panel']")?.getAttribute("data-for")).toBe("realestate");
-    expect(heard).toEqual([{ value: "education", label: "Coaching centre" }, { value: "tile-realestate", label: "Real estate" }]);
+    expect(heard.map((h) => h.value)).toEqual(["tile-restaurant", "education", "tile-realestate"]);
     window.removeEventListener(BIZ_EVENT, on);
   });
-  it("each tile has its words in every language and a business type the form's endpoint already accepts", () => {
+  it("each tile has its words and its row in every language, and a business type the form's endpoint already accepts", () => {
     for (const x of biz.tiles) {
       expect(BUSINESS_TYPES, x.key).toContain(x.type);
       expect(x.things, x.key).toHaveLength(3);
-      for (const lang of LANGS) for (const key of [`v9.biz.${x.key}`, ...x.things.map((k) => `v9.thing.${k}`)]) expect(siteT(lang)(key as "v9.biz.shop"), `${lang}:${key}`).toBeTruthy();
+      for (const lang of LANGS) for (const key of [`v9.biz.${x.key}`, `v9.out.${x.key}.t`, `v9.out.${x.key}.d`, ...x.things.map((k) => `v9.thing.${k}`)]) expect(siteT(lang)(key as "v9.biz.shop"), `${lang}:${key}`).toBeTruthy();
     }
   });
 });
 
 describe("made to sound natural", () => {
-  it("three counted figures, the small words from the approved calls, four behaviours; no dot grids and no 'x of y used'", () => {
+  it("three counted figures set large, one call with the four moments the phone line handles, and the small words of the approved calls set as type", () => {
     const out = html(<V9Natural t={EN} />);
-    for (const s of ["2,500+", "recordings auditioned", "48+", "voices auditioned in each Indian language", "languages, reviewed with native speakers", "Asks again when it misses you", "Stops when you talk over it", "Checks on you in a silence", "Says goodbye before hanging up"]) expect(out, s).toContain(s);
+    for (const s of ["2,500+", "recordings auditioned", "48+", "voices auditioned in each Indian language", "languages, reviewed with native speakers", "Asks again when it misses you", "Stops when you talk over it", "Checks on you in a silence", "Says goodbye before hanging up", "Sorry, I didn’t catch that.", "Hello, are you there?", "Okay, call us anytime, bye!"]) expect(out, s).toContain(s);
     expect(out).not.toMatch(/\d+ of \d+|dots9|every one|laboratory|certified/i);
     for (const f of fillers.fillers) {
       expect(out, f.words).toContain(f.words);
@@ -156,6 +124,7 @@ describe("the foot of the page", () => {
     expect(late).toContain("is-without");
     expect(late).toContain("is-with");
     expect(late).toContain("Nobody calls back, so they go elsewhere.");
+    expect(late).not.toMatch(/what we are building|not a promise/i);
     expect(late).not.toMatch(/next shop/);
     expect(html(<V9Strip t={EN} />).match(/<li/g)).toHaveLength(3);
   });

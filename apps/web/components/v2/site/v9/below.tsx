@@ -82,43 +82,40 @@ export function HowDemoClient({ w, first }: { w: HowWords; first: DemoLang }) {
 
 export type TryPlan = { key: string; chip: string; prompt: string; who: string; say: string; when: string; cost: string };
 export type TryWords = { greeting: string; ask: string; doit: string; draft: string; waiting: string; who: string; says: string; when: string; cost: string; cta: string; plans: TryPlan[] };
+/** The command box and the plan it makes (the app's own two pieces): pick an idea, its words go into the box, and the plan beside it changes with it. */
 export function TryItClient({ w }: { w: TryWords }) {
   const [on, setOn] = useState(w.plans[0].key);
   const plan = w.plans.find((p) => p.key === on) ?? w.plans[0];
   return (
     <>
-      {/* the real app: the command box sits in Today's dark strip, the plan card under it on white */}
-      <div className="aw-band">
-        <p className="aw-greet">{w.greeting}</p>
-        <div className="aw-cmd">
-          <div className="aw-cmdin">
-            <p className="aw-lbl">{w.ask}</p>
-            <p className="try-input" data-part="try-prompt" aria-live="polite">{plan.prompt}</p>
-            <div className="aw-row2">
-              <div className="try-chips">
-                {w.plans.map((p) => (
-                  <button
-                    key={p.key}
-                    type="button"
-                    aria-pressed={on === p.key}
-                    className={`try-chip${on === p.key ? " is-on" : ""}`}
-                    onClick={() => setOn(p.key)}
-                  >
-                    {p.chip}
-                  </button>
-                ))}
-              </div>
-              <span className="aw-do" aria-hidden="true">{w.doit}</span>
+      <div className="try9-cmd">
+        <p className="try9-greet">{w.greeting}</p>
+        <div className="try9-box">
+          <p className="try9-ask">{w.ask}</p>
+          <p className="try9-text" data-part="try-prompt" key={plan.key}>{plan.prompt}</p>
+          <div className="try9-row">
+            <div className="try9-chips">
+              {w.plans.map((p) => (
+                <button key={p.key} type="button" aria-pressed={on === p.key} className="try9-chip" onClick={() => setOn(p.key)}>
+                  {p.chip}
+                </button>
+              ))}
             </div>
+            <span className="try9-do" aria-hidden="true">{w.doit}</span>
           </div>
         </div>
       </div>
-      <div className="plan-preview aw-draft">
-        <div className="plan-preview-head"><span>{w.draft}</span><span className="aw-pill">{w.waiting}</span></div>
-        <div className="plan-row"><span>{w.who}</span><strong>{plan.who}</strong></div>
-        <div className="plan-row"><span>{w.says}</span><strong>{plan.say}</strong></div>
-        <div className="plan-row"><span>{w.when}</span><strong>{plan.when}</strong></div>
-        <div className="plan-row"><span>{w.cost}</span><strong>{plan.cost}</strong></div>
+      <div className="try9-plan" aria-live="polite">
+        <div className="try9-plan-head">
+          <span>{w.draft}</span>
+          <span className="try9-wait">{w.waiting}</span>
+        </div>
+        <dl key={plan.key}>
+          <div><dt>{w.who}</dt><dd>{plan.who}</dd></div>
+          <div><dt>{w.says}</dt><dd>{plan.say}</dd></div>
+          <div><dt>{w.when}</dt><dd>{plan.when}</dd></div>
+          <div><dt>{w.cost}</dt><dd>{plan.cost}</dd></div>
+        </dl>
         <a href="#early-access" className="btn-primary">{w.cta}</a>
       </div>
     </>

@@ -4,13 +4,12 @@ import { hasWaitlist, waitlistWords, type WaitlistAction } from "@/components/v2
 import { turnstileSiteKey } from "@/lib/security/turnstile";
 import { SITE_PACKS, textIn } from "@/lib/site/packs";
 import { WAITLIST_LANGS, WAITLIST_LANG_NAMES } from "@/lib/waitlist/types";
-import { BriefcaseBusiness, CalendarDays, ChartColumn, Gauge, Inbox, Link2, Megaphone, MessageSquare, Mic, Package, Phone as PhoneIcon, Search, Settings, Smartphone } from "lucide-react";
 import Link from "next/link";
 
 import { CookieSettingsLink } from "@/components/v2/legal/CookieSettingsLink";
 import type { SiteLang } from "@/i18n/lang";
 import { legalT } from "@/i18n/legal";
-import type { SiteKey, SiteT } from "@/i18n/site";
+import type { SiteT } from "@/i18n/site";
 import { SITE_LANGUAGE_NAMES } from "@/i18n/site-lang";
 import { BRAND_NAME } from "@/design/brand";
 import { ADDRESSES, DOMAIN } from "@/lib/site/business";
@@ -81,14 +80,10 @@ export function V9Hdr({ t, lang, hrefs, home = "", pages }: { t: SiteT; lang: Si
   );
 }
 
-/** The signed-in app as it really looks (owner, 11 Dec 2026): light, the real side menu (its words are the app's own), the command box in Today's dark strip and the plan card. Made-up business; nothing here is a link. */
-const APP_MENU: readonly { group?: SiteKey; rows: readonly { key: SiteKey; Icon: typeof Inbox; on?: boolean }[] }[] = [
-  { rows: [{ key: "v9.app.today", Icon: CalendarDays, on: true }, { key: "v9.app.team", Icon: BriefcaseBusiness }, { key: "v9.app.assistant", Icon: Mic }] },
-  { group: "v9.app.results", rows: [{ key: "v9.app.leads", Icon: Inbox }, { key: "v9.app.chats", Icon: MessageSquare }, { key: "v9.app.performance", Icon: ChartColumn }] },
-  { group: "v9.app.calling", rows: [{ key: "v9.app.calls", Icon: PhoneIcon }, { key: "v9.app.campaigns", Icon: Megaphone }] },
-  { group: "v9.app.setup", rows: [{ key: "v9.app.sell", Icon: Package }, { key: "v9.app.connectors", Icon: Link2 }, { key: "v9.app.phone", Icon: Smartphone }, { key: "v9.app.usage", Icon: Gauge }] },
-];
-
+/**
+ * Inside the app (owner, 11 Dec 2026: the drawn window was not good): no browser frame and no menu, only the two things that matter, as the app draws them: the command box in Today's dark band, where an idea is
+ * picked, and the plan it makes, which waits for the owner's approval. Made-up business.
+ */
 export function V9Try({ t }: { t: SiteT }) {
   return (
     <section className="sec sec-soft" id="try-it">
@@ -101,65 +96,8 @@ export function V9Try({ t }: { t: SiteT }) {
             {t("v9.try.3")}
           </p>
         </header>
-        <div className="appwin" data-part="app-window">
-          <div className="aw-bar" aria-hidden="true">
-            <i></i>
-            <i></i>
-            <i></i>
-            <span className="aw-url">
-              {`app.${DOMAIN}`}
-            </span>
-          </div>
-          <div className="aw-body">
-            <aside className="aw-side" aria-hidden="true">
-              <div className="aw-brand">
-                <svg className="mark" width="26" height="26" viewBox="0 0 96 96" fill="none" strokeWidth="18" strokeLinecap="round">
-                  <path d="M23 23h28" stroke="#c2410c" />
-                  <path d="M23 48h50" stroke="#16181d" />
-                  <path d="M45 73h28" stroke="#c2410c" strokeOpacity=".55" />
-                </svg>
-                {BRAND_NAME}
-              </div>
-              <div className="aw-ws">
-                <b>
-                  {t("v9.try.13")}
-                </b>
-                <span>
-                  {t("v9.try.14")}
-                </span>
-              </div>
-              {APP_MENU.map((g) => (
-                <div className="aw-group" key={g.group ?? "top"}>
-                  {g.group ? <p>{t(g.group)}</p> : null}
-                  {g.rows.map(({ key, Icon, on }) => (
-                    <span className={on ? "aw-i on" : "aw-i"} key={key}>
-                      <Icon className="ico" aria-hidden="true" />
-                      {t(key)}
-                    </span>
-                  ))}
-                </div>
-              ))}
-              <span className="aw-i aw-foot">
-                <Settings className="ico" aria-hidden="true" />
-                {t("v9.app.settings")}
-              </span>
-            </aside>
-            <div className="aw-main">
-              <div className="aw-top" aria-hidden="true">
-                <span className="aw-search">
-                  <Search className="ico" aria-hidden="true" />
-                  {t("v9.app.search")}
-                </span>
-                <span className="aw-chip">
-                  {t("v9.try.16")}
-                </span>
-                <b className="aw-av">
-                  {t("v9.try.13")}
-                </b>
-              </div>
-              <TryIt t={t} />
-            </div>
-          </div>
+        <div className="try9" data-part="app-window">
+          <TryIt t={t} />
         </div>
       </div>
     </section>

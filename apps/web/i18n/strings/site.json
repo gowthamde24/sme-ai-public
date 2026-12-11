@@ -12366,11 +12366,11 @@
   "ta": "Tell it what to do. See the job."
  },
  "v9.try.3": {
-  "en": "This is the screen you work in. Pick an idea, and you see the plan before anything starts. Calls and WhatsApp are set up with you in early access.",
-  "te": "మీరు పని చేసే స్క్రీన్ ఇదే. ఒక ఐడియా ఎంచుకోండి, ఏదైనా మొదలయ్యే ముందు ప్లాన్ చూస్తారు. కాల్స్, WhatsApp ఎర్లీ యాక్సెస్‌లో మీతో కలిసి సెటప్ చేస్తాం.",
-  "hi": "यही वो स्क्रीन है जिस पर आप काम करते हैं। कोई आइडिया चुनिए, कुछ भी शुरू होने से पहले प्लान दिखता है। कॉल और WhatsApp अर्ली एक्सेस में आपके साथ मिलकर सेट करते हैं।",
-  "kn": "ನೀವು ಕೆಲಸ ಮಾಡುವ ಸ್ಕ್ರೀನ್ ಇದೇ. ಒಂದು ಐಡಿಯಾ ಆರಿಸಿ, ಏನಾದರೂ ಶುರುವಾಗುವ ಮುನ್ನ ಪ್ಲಾನ್ ಕಾಣುತ್ತದೆ. ಕಾಲ್, WhatsApp ಅನ್ನು ಅರ್ಲಿ ಆಕ್ಸೆಸ್‌ನಲ್ಲಿ ನಿಮ್ಮ ಜೊತೆ ಸೇರಿ ಸೆಟಪ್ ಮಾಡುತ್ತೇವೆ.",
-  "ta": "நீங்கள் வேலை செய்யும் திரை இதுதான். ஒரு யோசனையைத் தேர்ந்தெடுங்கள், எதுவும் தொடங்கும் முன் திட்டத்தைப் பார்க்கலாம். Calls, WhatsApp ஆரம்ப அணுகலில் உங்களுடன் சேர்ந்து அமைக்கிறோம்.",
+  "en": "Pick an idea. The plan shows first, and nothing starts until you approve it.",
+  "te": "ఒక ఐడియా ఎంచుకోండి. ముందు ప్లాన్ కనిపిస్తుంది, మీరు OK చెప్పే వరకు ఏదీ మొదలవదు.",
+  "hi": "कोई आइडिया चुनिए। पहले प्लान दिखता है, आपकी OK के बिना कुछ शुरू नहीं होता।",
+  "kn": "ಒಂದು ಐಡಿಯಾ ಆರಿಸಿ. ಮೊದಲು ಪ್ಲಾನ್ ಕಾಣುತ್ತದೆ, ನಿಮ್ಮ OK ಇಲ್ಲದೆ ಏನೂ ಶುರುವಾಗುವುದಿಲ್ಲ.",
+  "ta": "ஒரு யோசனையைத் தேர்ந்தெடுங்கள். முதலில் திட்டம் தெரியும், நீங்கள் OK சொல்லும் வரை எதுவும் தொடங்காது.",
   "status": {
    "te": "draft",
    "hi": "draft",
@@ -18319,97 +18319,6 @@
    "ta": "draft"
   }
  },
- "v9.call.title": {
-  "en": "Sample call",
-  "te": "శాంపిల్ కాల్",
-  "hi": "सैंपल कॉल",
-  "kn": "ಸ್ಯಾಂಪಲ್ ಕಾಲ್",
-  "ta": "மாதிரி call",
-  "status": {
-   "te": "draft",
-   "hi": "draft",
-   "kn": "draft",
-   "ta": "draft"
-  }
- },
- "v9.call.shop": {
-  "en": "Restaurant · made-up business",
-  "te": "రెస్టారెంట్ · కల్పిత బిజినెస్",
-  "hi": "रेस्टोरेंट · काल्पनिक बिज़नेस",
-  "kn": "ರೆಸ್ಟೋರೆಂಟ್ · ಕಾಲ್ಪನಿಕ ಬಿಸಿನೆಸ್",
-  "ta": "உணவகம் · கற்பனை business",
-  "status": {
-   "te": "draft",
-   "hi": "draft",
-   "kn": "draft",
-   "ta": "draft"
-  }
- },
- "v9.call.play": {
-  "en": "Play the sample call",
-  "te": "శాంపిల్ కాల్ ప్లే చేయండి",
-  "hi": "सैंपल कॉल चलाएँ",
-  "kn": "ಸ್ಯಾಂಪಲ್ ಕಾಲ್ ಪ್ಲೇ ಮಾಡಿ",
-  "ta": "மாதிரி call-ஐ இயக்கு",
-  "status": {
-   "te": "draft",
-   "hi": "draft",
-   "kn": "draft",
-   "ta": "draft"
-  }
- },
- "v9.call.pause": {
-  "en": "Pause the sample call",
-  "te": "శాంపిల్ కాల్ ఆపండి",
-  "hi": "सैंपल कॉल रोकें",
-  "kn": "ಸ್ಯಾಂಪಲ್ ಕಾಲ್ ನಿಲ್ಲಿಸಿ",
-  "ta": "மாதிரி call-ஐ நிறுத்து",
-  "status": {
-   "te": "draft",
-   "hi": "draft",
-   "kn": "draft",
-   "ta": "draft"
-  }
- },
- "v9.call.summary": {
-  "en": "✓ Summary on your Today screen",
-  "te": "✓ సమ్మరీ మీ ఈరోజు స్క్రీన్‌లో",
-  "hi": "✓ सार आपकी आज स्क्रीन पर",
-  "kn": "✓ ಸಮ್ಮರಿ ನಿಮ್ಮ ಇಂದು ಸ್ಕ್ರೀನ್‌ನಲ್ಲಿ",
-  "ta": "✓ சுருக்கம் உங்கள் இன்று திரையில்",
-  "status": {
-   "te": "draft",
-   "hi": "draft",
-   "kn": "draft",
-   "ta": "draft"
-  }
- },
- "v9.call.assistant": {
-  "en": "Assistant",
-  "te": "అసిస్టెంట్",
-  "hi": "असिस्टेंट",
-  "kn": "ಅಸಿಸ್ಟೆಂಟ್",
-  "ta": "அசிஸ்டென்ட்",
-  "status": {
-   "te": "draft",
-   "hi": "draft",
-   "kn": "draft",
-   "ta": "draft"
-  }
- },
- "v9.call.caller": {
-  "en": "Caller",
-  "te": "కాల్ చేసినవారు",
-  "hi": "कॉल करने वाला",
-  "kn": "ಕಾಲ್ ಮಾಡಿದವರು",
-  "ta": "caller",
-  "status": {
-   "te": "draft",
-   "hi": "draft",
-   "kn": "draft",
-   "ta": "draft"
-  }
- },
  "v9.biz.shop": {
   "en": "Shop",
   "te": "షాప్",
@@ -18528,24 +18437,11 @@
   }
  },
  "v9.biz.hear": {
-  "en": "Hear a call like this",
-  "te": "ఇలాంటి కాల్ వినండి",
-  "hi": "ऐसी कॉल सुनिए",
-  "kn": "ಇಂಥ ಕಾಲ್ ಕೇಳಿ",
-  "ta": "இது போன்ற call கேளுங்கள்",
-  "status": {
-   "te": "draft",
-   "hi": "draft",
-   "kn": "draft",
-   "ta": "draft"
-  }
- },
- "v9.biz.stop": {
-  "en": "Pause",
-  "te": "ఆపండి",
-  "hi": "रोकें",
-  "kn": "ನಿಲ್ಲಿಸಿ",
-  "ta": "நிறுத்து",
+  "en": "Hear sample calls",
+  "te": "శాంపిల్ కాల్స్ వినండి",
+  "hi": "सैंपल कॉल सुनिए",
+  "kn": "ಸ್ಯಾಂಪಲ್ ಕಾಲ್ ಕೇಳಿ",
+  "ta": "மாதிரி calls கேளுங்கள்",
   "status": {
    "te": "draft",
    "hi": "draft",
@@ -18962,6 +18858,357 @@
   "hi": "बंद करें",
   "kn": "ಮುಚ್ಚಿ",
   "ta": "மூடு",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft",
+   "ta": "draft"
+  }
+ },
+ "v9.out.shop.t": {
+  "en": "Visit tomorrow, after 6 pm",
+  "te": "రేపు సాయంత్రం 6 తర్వాత వస్తారు",
+  "hi": "कल शाम 6 के बाद आएँगी",
+  "kn": "ನಾಳೆ ಸಂಜೆ 6ರ ನಂತರ ಬರುತ್ತಾರೆ",
+  "ta": "நாளை மாலை 6 மணிக்கு பிறகு வருவார்",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft",
+   "ta": "draft"
+  }
+ },
+ "v9.out.shop.d": {
+  "en": "Asked for green silk sarees",
+  "te": "ఆకుపచ్చ పట్టు చీరలు అడిగారు",
+  "hi": "हरी सिल्क साड़ियाँ पूछीं",
+  "kn": "ಹಸಿರು ರೇಷ್ಮೆ ಸೀರೆ ಕೇಳಿದರು",
+  "ta": "பச்சை பட்டுப் புடவை கேட்டார்",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft",
+   "ta": "draft"
+  }
+ },
+ "v9.out.clinic.t": {
+  "en": "Appointment, tomorrow 11 am",
+  "te": "అపాయింట్‌మెంట్, రేపు 11 గంటలకి",
+  "hi": "अपॉइंटमेंट, कल 11 बजे",
+  "kn": "ಅಪಾಯಿಂಟ್‌ಮೆಂಟ್, ನಾಳೆ 11 ಗಂಟೆಗೆ",
+  "ta": "appointment, நாளை 11 மணிக்கு",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft",
+   "ta": "draft"
+  }
+ },
+ "v9.out.clinic.d": {
+  "en": "Sugar check-up for her father",
+  "te": "నాన్నగారికి షుగర్ చెకప్",
+  "hi": "पापा की शुगर जाँच",
+  "kn": "ತಂದೆಗೆ ಶುಗರ್ ಚೆಕಪ್",
+  "ta": "அப்பாவுக்கு sugar பரிசோதனை",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft",
+   "ta": "draft"
+  }
+ },
+ "v9.out.coaching.t": {
+  "en": "Demo class, Monday 5 pm",
+  "te": "డెమో క్లాస్, సోమవారం 5 గంటలకి",
+  "hi": "डेमो क्लास, सोमवार 5 बजे",
+  "kn": "ಡೆಮೊ ಕ್ಲಾಸ್, ಸೋಮವಾರ 5 ಗಂಟೆಗೆ",
+  "ta": "demo class, திங்கள் 5 மணிக்கு",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft",
+   "ta": "draft"
+  }
+ },
+ "v9.out.coaching.d": {
+  "en": "Class 10 maths, for a daughter",
+  "te": "పదో తరగతి మ్యాథ్స్, అమ్మాయికి",
+  "hi": "दसवीं की मैथ्स, बेटी के लिए",
+  "kn": "10ನೇ ತರಗತಿ ಗಣಿತ, ಮಗಳಿಗೆ",
+  "ta": "10ஆம் வகுப்பு கணிதம், மகளுக்கு",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft",
+   "ta": "draft"
+  }
+ },
+ "v9.out.realestate.t": {
+  "en": "Site visit, Sunday 11 am",
+  "te": "సైట్ విజిట్, ఆదివారం 11 గంటలకి",
+  "hi": "साइट विज़िट, रविवार 11 बजे",
+  "kn": "ಸೈಟ್ ವಿಸಿಟ್, ಭಾನುವಾರ 11 ಗಂಟೆಗೆ",
+  "ta": "site visit, ஞாயிறு 11 மணிக்கு",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft",
+   "ta": "draft"
+  }
+ },
+ "v9.out.realestate.d": {
+  "en": "Looking for a plot, budget given",
+  "te": "ప్లాట్ కోసం చూస్తున్నారు, బడ్జెట్ చెప్పారు",
+  "hi": "प्लॉट देख रहे हैं, बजट बताया",
+  "kn": "ಸೈಟ್ ಹುಡುಕುತ್ತಿದ್ದಾರೆ, ಬಜೆಟ್ ಹೇಳಿದರು",
+  "ta": "plot தேடுகிறார், budget சொன்னார்",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft",
+   "ta": "draft"
+  }
+ },
+ "v9.out.restaurant.t": {
+  "en": "Table for 7, Saturday 7:30 pm",
+  "te": "7 మందికి టేబుల్, శనివారం 7:30కి",
+  "hi": "7 लोगों की टेबल, शनिवार 7:30 बजे",
+  "kn": "7 ಜನಕ್ಕೆ ಟೇಬಲ್, ಶನಿವಾರ 7:30ಕ್ಕೆ",
+  "ta": "7 பேருக்கு table, சனிக்கிழமை 7:30",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft",
+   "ta": "draft"
+  }
+ },
+ "v9.out.restaurant.d": {
+  "en": "Birthday, two of them pure veg",
+  "te": "బర్త్‌డే, ఇద్దరు ప్యూర్ వెజ్",
+  "hi": "बर्थडे, दो लोग प्योर वेज",
+  "kn": "ಬರ್ತ್‌ಡೇ, ಇಬ್ಬರು ಪ್ಯೂರ್ ವೆಜ್",
+  "ta": "பிறந்தநாள், இருவர் pure veg",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft",
+   "ta": "draft"
+  }
+ },
+ "v9.out.salon.t": {
+  "en": "Bridal makeup enquiry",
+  "te": "బ్రైడల్ మేకప్ ఎంక్వైరీ",
+  "hi": "ब्राइडल मेकअप की पूछताछ",
+  "kn": "ಬ್ರೈಡಲ್ ಮೇಕಪ್ ಎನ್‌ಕ್ವೈರಿ",
+  "ta": "bridal makeup enquiry",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft",
+   "ta": "draft"
+  }
+ },
+ "v9.out.salon.d": {
+  "en": "Will confirm after talking at home",
+  "te": "ఇంట్లో మాట్లాడి చెప్తారు",
+  "hi": "घर में बात करके बताएँगी",
+  "kn": "ಮನೆಯಲ್ಲಿ ಮಾತಾಡಿ ಹೇಳುತ್ತಾರೆ",
+  "ta": "வீட்டில் பேசிவிட்டுச் சொல்வார்",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft",
+   "ta": "draft"
+  }
+ },
+ "v9.out.car.t": {
+  "en": "Showroom visit, Saturday afternoon",
+  "te": "షోరూమ్ విజిట్, శనివారం మధ్యాహ్నం",
+  "hi": "शोरूम विज़िट, शनिवार दोपहर",
+  "kn": "ಶೋರೂಮ್ ವಿಸಿಟ್, ಶನಿವಾರ ಮಧ್ಯಾಹ್ನ",
+  "ta": "showroom visit, சனி மதியம்",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft",
+   "ta": "draft"
+  }
+ },
+ "v9.out.car.d": {
+  "en": "Used Swift, asked for a better price",
+  "te": "యూజ్డ్ స్విఫ్ట్, ధర తగ్గించమన్నారు",
+  "hi": "यूज़्ड स्विफ़्ट, दाम कम करने को कहा",
+  "kn": "ಹಳೇ ಸ್ವಿಫ್ಟ್, ಬೆಲೆ ಕಡಿಮೆ ಕೇಳಿದರು",
+  "ta": "used Swift, விலை குறைக்கக் கேட்டார்",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft",
+   "ta": "draft"
+  }
+ },
+ "v9.out.insurance.t": {
+  "en": "Office visit, tomorrow 4 pm",
+  "te": "ఆఫీస్ విజిట్, రేపు 4 గంటలకి",
+  "hi": "ऑफ़िस विज़िट, कल 4 बजे",
+  "kn": "ಆಫೀಸ್ ವಿಸಿಟ್, ನಾಳೆ 4 ಗಂಟೆಗೆ",
+  "ta": "office visit, நாளை 4 மணிக்கு",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft",
+   "ta": "draft"
+  }
+ },
+ "v9.out.insurance.d": {
+  "en": "Two-wheeler policy ends on the 25th",
+  "te": "టూ వీలర్ పాలసీ 25న అయిపోతుంది",
+  "hi": "टू व्हीलर पॉलिसी 25 को ख़त्म",
+  "kn": "ಟೂ ವೀಲರ್ ಪಾಲಿಸಿ 25ಕ್ಕೆ ಮುಗಿಯುತ್ತದೆ",
+  "ta": "two-wheeler policy 25ஆம் தேதி முடிகிறது",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft",
+   "ta": "draft"
+  }
+ },
+ "v9.out.other.t": {
+  "en": "Free demo, Saturday 7 pm",
+  "te": "ఫ్రీ డెమో, శనివారం 7 గంటలకి",
+  "hi": "फ़्री डेमो, शनिवार 7 बजे",
+  "kn": "ಫ್ರೀ ಡೆಮೊ, ಶನಿವಾರ 7 ಗಂಟೆಗೆ",
+  "ta": "free demo, சனி 7 மணிக்கு",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft",
+   "ta": "draft"
+  }
+ },
+ "v9.out.other.d": {
+  "en": "Python course, a beginner",
+  "te": "పైథాన్ కోర్స్, కొత్తగా నేర్చుకునేవారు",
+  "hi": "पायथन कोर्स, बिल्कुल नए",
+  "kn": "ಪೈಥಾನ್ ಕೋರ್ಸ್, ಹೊಸಬರು",
+  "ta": "Python course, புதியவர்",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft",
+   "ta": "draft"
+  }
+ },
+ "v9.out.h": {
+  "en": "On your Today screen after the call",
+  "te": "కాల్ అయ్యాక మీ ఈరోజు స్క్రీన్‌లో",
+  "hi": "कॉल के बाद आपकी आज स्क्रीन पर",
+  "kn": "ಕಾಲ್ ಆದ ಮೇಲೆ ನಿಮ್ಮ ಇಂದು ಸ್ಕ್ರೀನ್‌ನಲ್ಲಿ",
+  "ta": "call முடிந்ததும் உங்கள் இன்று திரையில்",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft",
+   "ta": "draft"
+  }
+ },
+ "v9.out.new": {
+  "en": "New",
+  "te": "కొత్త",
+  "hi": "नया",
+  "kn": "ಹೊಸದು",
+  "ta": "புதியது",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft",
+   "ta": "draft"
+  }
+ },
+ "v9.nat.c1": {
+  "en": "Caller speaks, but the line breaks up",
+  "te": "కాలర్ మాట్లాడారు, లైన్ సరిగ్గా లేదు",
+  "hi": "कॉलर बोले, पर लाइन कट-कट गई",
+  "kn": "ಕಾಲರ್ ಮಾತಾಡಿದರು, ಲೈನ್ ಸರಿ ಇರಲಿಲ್ಲ",
+  "ta": "caller பேசினார், line சரியில்லை",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft",
+   "ta": "draft"
+  }
+ },
+ "v9.nat.c2": {
+  "en": "Caller starts talking",
+  "te": "కాలర్ మధ్యలో మాట్లాడారు",
+  "hi": "कॉलर बीच में बोलने लगे",
+  "kn": "ಕಾಲರ್ ಮಧ್ಯೆ ಮಾತಾಡಿದರು",
+  "ta": "caller இடையில் பேசினார்",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft",
+   "ta": "draft"
+  }
+ },
+ "v9.nat.c3": {
+  "en": "Four seconds of silence",
+  "te": "నాలుగు సెకన్లు నిశ్శబ్దం",
+  "hi": "चार सेकंड चुप्पी",
+  "kn": "ನಾಲ್ಕು ಸೆಕೆಂಡ್ ಮೌನ",
+  "ta": "நான்கு விநாடி அமைதி",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft",
+   "ta": "draft"
+  }
+ },
+ "v9.nat.c4": {
+  "en": "Caller has nothing more",
+  "te": "కాలర్‌కి ఇంకేమీ లేదు",
+  "hi": "कॉलर को और कुछ नहीं चाहिए",
+  "kn": "ಕಾಲರ್‌ಗೆ ಇನ್ನೇನೂ ಬೇಡ",
+  "ta": "caller-க்கு வேறு எதுவும் இல்லை",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft",
+   "ta": "draft"
+  }
+ },
+ "v9.nat.cut": {
+  "en": "Saturday we have seven thirty or—",
+  "te": "శనివారం ఏడున్నరకి, లేకపోతే—",
+  "hi": "शनिवार को साढ़े सात या—",
+  "kn": "ಶನಿವಾರ ಏಳೂವರೆಗೆ, ಇಲ್ಲಾಂದ್ರೆ—",
+  "ta": "சனிக்கிழமை ஏழரைக்கு அல்லது—",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft",
+   "ta": "draft"
+  }
+ },
+ "v9.nat.stops": {
+  "en": "Stops, listens",
+  "te": "ఆగి వింటుంది",
+  "hi": "रुककर सुनता है",
+  "kn": "ನಿಂತು ಕೇಳುತ್ತದೆ",
+  "ta": "நின்று கேட்கும்",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft",
+   "ta": "draft"
+  }
+ },
+ "v9.try.approve": {
+  "en": "Approve",
+  "te": "OK చెప్పండి",
+  "hi": "मंज़ूर करें",
+  "kn": "ಒಪ್ಪಿಗೆ ನೀಡಿ",
+  "ta": "ஒப்புதல் தாருங்கள்",
   "status": {
    "te": "draft",
    "hi": "draft",

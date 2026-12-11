@@ -1,4 +1,4 @@
-import { ClipboardCheck, Clock, Ear, Hand, MessagesSquare, PhoneOff, ShieldCheck } from "lucide-react";
+import { ClipboardCheck, MessagesSquare, ShieldCheck } from "lucide-react";
 import Link from "next/link";
 
 import type { SiteLang } from "@/i18n/lang";
@@ -8,75 +8,73 @@ import { DEV_GUIDE_SLUG, industryPath } from "@/lib/site/industries";
 import biz from "@/lib/site/biz-panels.json";
 import counts from "@/lib/site/sample-voice-counts.json";
 import fillers from "@/lib/site/fillers.json";
-import captions from "@/lib/site/hero-captions.json";
-import { LANDING_LANG_NAMES, LANDING_LANGS, type LandingLang, type LandingSample } from "@/lib/site/landing-samples-types";
 import { sitePath } from "@/lib/site/paths";
 
 import { MarkCrm, MarkForms, MarkMeta, MarkSheets, MarkToday, MarkUpload, MarkWhatsApp } from "./brands";
-import type { CallLang } from "./call-card";
-import { BizPickerLazy, CallCardLazy, OrbRingLazy } from "./lazy";
+import { BizPickerLazy, HeroOrbLazy, OrbRingLazy } from "./lazy";
 
 /**
  * The home page's sections that the redesign of 11 Dec 2026 drew anew (planner's brief: phone first, pictures and live examples carry the meaning, one button label everywhere). Server markup; the two islands
  * (the call card and the business picker) are chunks of their own. Nothing here says more than the product does today: what is not released says "set up with you" or "coming soon".
  */
 const k = (s: string) => s as SiteKey;
-/** The languages the examples and calls exist in: a Tamil visitor gets the English ones. */
-const spoken = (lang: SiteLang): LandingLang => LANDING_LANGS.find((l) => l === lang) ?? "en";
 
 // ------------------------------------------------------------------------------------------------ the first screen
 
-export function V9Hero({ t, lang, samples }: { t: SiteT; lang: SiteLang; samples: readonly LandingSample[] }) {
-  const langs: CallLang[] = LANDING_LANGS.map((code) => {
-    const sample = samples.find((s) => s.language === code && s.kind === captions.kind);
-    const call = captions.calls[code];
-    // the words follow the sound only while the sound is the one they were timed on
-    const timed = !sample || Math.abs(sample.seconds - call.seconds) < 0.5;
-    return { code, name: LANDING_LANG_NAMES[code], id: sample?.id ?? null, seconds: sample?.seconds ?? call.seconds, lines: timed ? (call.lines as CallLang["lines"]) : [] };
-  });
+/** The four greetings under the orb, each in its own script: the languages it speaks, shown rather than listed. */
+const GREETINGS = [["te", "నమస్కారం"], ["hi", "नमस्ते"], ["kn", "ನಮಸ್ಕಾರ"], ["en", "Hello"]] as const;
+
+/**
+ * The first screen (owner, 11 Dec 2026: "Every call answered, every lead followed up, in big: that is enough"): the headline set large, one sentence, the one button, and the product's own voice orb as the one
+ * moving thing. No sample call here: the calls are in one place, further down. The words rise in once on load; under reduced motion everything is simply there.
+ */
+export function V9Hero({ t }: { t: SiteT; lang: SiteLang }) {
+  const lines = t("v9.hero.3").split(/(?<=[.।])\s+/);
   return (
     <section className="hero9" id="hero">
       <div className="wrap hero9-in">
         <div className="hero9-words">
           <h1>
-            {t("v9.hero.3")
-              .split(/(?<=[.।])\s+/)
-              .map((sentence) => (
-                <span key={sentence}>{sentence} </span>
-              ))}
+            {lines.map((sentence, i) => (
+              <span key={sentence} className="hero9-line" data-i={i}>
+                {sentence}{" "}
+              </span>
+            ))}
           </h1>
           <p className="hero9-sub">{t("v9.hero.4")}</p>
-          <a href="#early-access" className="btn-primary hero9-cta" data-part="hero-cta">
-            {t("v9.hero.5")}
-          </a>
-          <p className="hero9-note">{t("v9.hero.6")}</p>
+          <div className="hero9-act">
+            <a href="#early-access" className="btn-primary hero9-cta" data-part="hero-cta">
+              {t("v9.hero.5")}
+            </a>
+            <p className="hero9-note">{t("v9.price.free")}</p>
+          </div>
         </div>
-        <div className="hero9-call">
-          <CallCardLazy
-            langs={langs}
-            first={spoken(lang)}
-            words={{ title: t("v9.call.title"), shop: t("v9.call.shop"), play: t("v9.call.play"), pause: t("v9.call.pause"), summary: t("v9.call.summary"), assistant: t("v9.call.assistant"), caller: t("v9.call.caller"), langAria: t("v9.smp.lang.aria"), fail: t("v9.lsp.fail"), silent: t("v9.lsp.silent") }}
-          />
-          <p className="hero9-proof">{t("v9.v2.proof.1")}</p>
+        <div className="hero9-orb" aria-hidden="true">
+          <span className="orb9">
+            <HeroOrbLazy />
+          </span>
+          <ul className="hero9-hello">
+            {GREETINGS.map(([code, word]) => (
+              <li key={code} lang={code}>{word}</li>
+            ))}
+          </ul>
         </div>
       </div>
+      <p className="wrap hero9-proof">{t("v9.v2.proof.1")}</p>
     </section>
   );
 }
 
 // ------------------------------------------------------------------------------------------------ what does your business do
 
-export function V9Biz({ t, lang, samples }: { t: SiteT; lang: SiteLang; samples: readonly LandingSample[] }) {
+export function V9Biz({ t, hear }: { t: SiteT; lang: SiteLang; /** the link to the sample calls, only when the page has them */ hear: boolean }) {
   const tiles = biz.tiles.map((x) => ({
     key: x.key,
     label: t(k(`v9.biz.${x.key}`)),
     icon: x.icon,
     type: x.type,
     things: x.things.map((thing) => ({ key: thing, text: t(k(`v9.thing.${thing}`)) })),
-    sounds: LANDING_LANGS.flatMap((code) => {
-      const sample = samples.find((s) => s.language === code && s.kind === x.kind);
-      return sample ? [{ code, id: sample.id, seconds: sample.seconds, what: sample.what }] : [];
-    }),
+    outcome: { title: t(k(`v9.out.${x.key}.t`)), detail: t(k(`v9.out.${x.key}.d`)) },
   }));
   return (
     <section className="sec sec-white" id="pick" aria-labelledby="v9-pick-h">
@@ -84,7 +82,7 @@ export function V9Biz({ t, lang, samples }: { t: SiteT; lang: SiteLang; samples:
         <header className="sec-head">
           <h2 id="v9-pick-h" className="sec-h2">{t("v9.v2.pick.h")}</h2>
         </header>
-        <BizPickerLazy tiles={tiles} langs={LANDING_LANGS.map((code) => ({ code, name: LANDING_LANG_NAMES[code] }))} first={spoken(lang)} words={{ group: t("v9.v2.pick.h"), play: t("v9.biz.hear"), pause: t("v9.biz.stop"), fail: t("v9.lsp.fail"), silent: t("v9.lsp.silent"), langAria: t("v9.smp.lang.aria") }} />
+        <BizPickerLazy tiles={tiles} words={{ group: t("v9.v2.pick.h"), today: t("v9.out.h"), fresh: t("v9.out.new"), hear: hear ? t("v9.biz.hear") : null }} />
       </div>
     </section>
   );
@@ -92,45 +90,58 @@ export function V9Biz({ t, lang, samples }: { t: SiteT; lang: SiteLang; samples:
 
 // ------------------------------------------------------------------------------------------------ made to sound natural
 
-const BEHAVIOURS = [Ear, Hand, Clock, PhoneOff] as const;
+/**
+ * Made to sound natural (owner, 11 Dec 2026: "the information is good, the way of showing it is not"): the three counted figures set large; the small words people use, set as type in their own scripts (each word
+ * stands in a line of an approved sample call: lib/site/fillers.json); and one call with the four moments the phone line handles (app/telephony: the apology, the barge-in, the silence check, the closing line),
+ * each what happened, then what the assistant said.
+ */
 export function V9Natural({ t }: { t: SiteT }) {
   const figures = [
     { n: `${counts.recordings.toLocaleString("en-IN")}+`, words: t("v9.nat.rec") },
     { n: `${counts.headline}+`, words: t("v9.nat.voices") },
     { n: String(counts.languages), words: t("v9.nat.langs") },
   ];
+  const moments = [
+    { n: 1, event: t("v9.nat.c1"), say: t("v9.nat.b1.say"), who: "a" },
+    { n: 2, event: t("v9.nat.c2"), say: t("v9.nat.b2.say"), who: "c", cut: t("v9.nat.cut"), after: t("v9.nat.stops") },
+    { n: 3, event: t("v9.nat.c3"), say: t("v9.nat.b3.say"), who: "a" },
+    { n: 4, event: t("v9.nat.c4"), say: t("v9.nat.b4.say"), who: "a" },
+  ] as const;
   return (
     <section className="sec sec-soft nat9" aria-labelledby="v9-nat-h">
       <div className="wrap">
         <header className="sec-head">
           <h2 id="v9-nat-h" className="sec-h2">{t("v9.nat.h")}</h2>
         </header>
-        <ul className="nat9-figures">
-          {figures.map((f) => (
-            <li key={f.words}>
-              <b>{f.n}</b>
-              <span>{f.words}</span>
-            </li>
-          ))}
-        </ul>
-        <h3 className="nat9-sub">{t("v9.nat.fillers")}</h3>
-        <ul className="nat9-chips" data-part="fillers">
-          {fillers.fillers.map((f) => (
-            <li key={f.words} lang={f.lang}>{f.words}</li>
-          ))}
-        </ul>
-        <ul className="nat9-does">
-          {([1, 2, 3, 4] as const).map((n) => {
-            const Icon = BEHAVIOURS[n - 1];
-            return (
-              <li key={n}>
-                <Icon width="24" height="24" aria-hidden="true" />
-                <span>{t(`v9.nat.b${n}`)}</span>
-                <q data-who={n === 2 ? "c" : "a"}>{t(`v9.nat.b${n}.say`)}</q>
+        <div className="nat9-grid">
+          <ul className="nat9-figures">
+            {figures.map((f) => (
+              <li key={f.words}>
+                <b>{f.n}</b>
+                <span>{f.words}</span>
               </li>
-            );
-          })}
-        </ul>
+            ))}
+          </ul>
+          <ol className="nat9-call" data-part="call-moments">
+            {moments.map((m) => (
+              <li key={m.n}>
+                <p className="nat9-tag">{t(`v9.nat.b${m.n}`)}</p>
+                <p className="nat9-event">{m.event}</p>
+                {"cut" in m ? <p className="nat9-bubble is-cut" data-who="a">{m.cut}</p> : null}
+                <p className="nat9-bubble" data-who={m.who}>{m.say}</p>
+                {"after" in m ? <p className="nat9-event">{m.after}</p> : null}
+              </li>
+            ))}
+          </ol>
+        </div>
+        <div className="nat9-words" data-part="fillers">
+          <h3>{t("v9.nat.fillers")}</h3>
+          <ul>
+            {fillers.fillers.map((f) => (
+              <li key={f.words} lang={f.lang}>{f.words}</li>
+            ))}
+          </ul>
+        </div>
       </div>
     </section>
   );
@@ -233,7 +244,7 @@ export function V9Works({ t, lang }: { t: SiteT; lang: SiteLang }) {
 
 // ------------------------------------------------------------------------------------------------ late call-backs
 
-/** One enquiry, told twice: without a fast call-back it ends with the customer gone; with one, two minutes later there is a visit. Each is a short list of moments joined by a line. */
+/** One enquiry, told twice, side by side: the same first moment; then the customer gone, or a visit two minutes later. The "with" side carries the accent; the line between the moments says how it went. */
 export function V9Late({ t }: { t: SiteT }) {
   const stories = [
     { key: "without", label: t("v9.cmp.without"), end: t("v9.cmp.without.t") },
@@ -245,16 +256,18 @@ export function V9Late({ t }: { t: SiteT }) {
         <header className="sec-head">
           <h2 id="v9-late-h" className="sec-h2">{t("v9.calc.2")}</h2>
         </header>
+        <p className="late9-start">
+          <b>{t("v9.cmp.time")}</b> {t("v9.cmp.enq")}
+        </p>
         <div className="late9" data-part="late-callback">
           {stories.map((s) => (
             <div key={s.key} className={`late9-card is-${s.key}`}>
               <h3>{s.label}</h3>
-              <ol>
-                <li>
-                  <b>{t("v9.cmp.time")}</b> {t("v9.cmp.enq")}
-                </li>
-                <li>{s.end}</li>
-              </ol>
+              <span className="late9-path" aria-hidden="true">
+                <i />
+                <i />
+              </span>
+              <p>{s.end}</p>
             </div>
           ))}
         </div>
@@ -296,7 +309,7 @@ export function V9Band({ t, lang }: { t: SiteT; lang: SiteLang }) {
           <a href={sitePath(lang, { kind: "page", page: "contact" })} data-early="" className="btn-primary">
             {t("v9.cta.3")}
           </a>
-          <p className="band9-note">{t("v9.hero.6")}</p>
+          <p className="band9-note">{t("v9.price.free")}</p>
           <p className="band9-mail">
             {t("v9.cta.4")} <a href={`mailto:${ADDRESSES.hello}`}>{ADDRESSES.hello}</a>
           </p>
