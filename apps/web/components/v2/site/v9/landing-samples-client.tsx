@@ -4,9 +4,9 @@ import * as React from "react";
 
 import { clockOf, LANDING_LANG_NAMES, LANDING_LANGS, type LandingLang, type LandingSample } from "@/lib/site/landing-samples-types";
 import { fetchSample } from "@/lib/site/sample-fetch";
-import { createSamplePlayer, type SamplePlayer } from "@/lib/site/sample-player";
+import { createSamplePlayer, silentModeMayMute, type SamplePlayer } from "@/lib/site/sample-player";
 
-export type LandingWords = { play: string; pause: string; voice: string; tagIn: string; tagOut: string; langAria: string; fail: string };
+export type LandingWords = { play: string; pause: string; voice: string; tagIn: string; tagOut: string; langAria: string; fail: string; silent: string };
 
 type Active = { id: string; mode: "loading" | "playing" | "paused" };
 
@@ -21,11 +21,16 @@ export function LandingSamplesClient({ samples, first, words }: { samples: reado
   const [active, setActive] = React.useState<Active | null>(null);
   const [at, setAt] = React.useState(0);
   const [failed, setFailed] = React.useState<string | null>(null);
+  const [mayMute, setMayMute] = React.useState(false);
   const player = React.useRef<SamplePlayer | null>(null);
   const loaded = React.useRef<{ id: string; buffer: AudioBuffer } | null>(null);
   const turn = React.useRef(0);
   const asking = React.useRef<AbortController | null>(null);
-  const device = (): SamplePlayer => (player.current ??= createSamplePlayer());
+  const device = (): SamplePlayer =>
+    (player.current ??= createSamplePlayer((place) => {
+      setAt(place);
+      setActive((a) => (a ? { id: a.id, mode: "paused" } : a));
+    }));
   const drop = () => {
     turn.current += 1;
     asking.current?.abort();
@@ -72,6 +77,7 @@ export function LandingSamplesClient({ samples, first, words }: { samples: reado
     if (!device().unlock()) return fail(); // inside the tap: iPhone Safari starts sound only from one
     setAt(from);
     setActive({ id: s.id, mode: "loading" });
+    setMayMute(silentModeMayMute());
     try {
       let sound: ArrayBuffer | AudioBuffer | null = kept;
       if (!sound) {
@@ -79,11 +85,16 @@ export function LandingSamplesClient({ samples, first, words }: { samples: reado
         sound = await fetchSample(s.id, asking.current.signal);
       }
       if (mine !== turn.current) return;
-      const buffer = await device().play(sound, from, () => {
-        setActive(null);
-        setAt(0);
-      });
-      if (mine !== turn.current) return void device().stop();
+      const buffer = await device().play(
+        sound,
+        from,
+        () => {
+          setActive(null);
+          setAt(0);
+        },
+        () => mine === turn.current,
+      );
+      if (mine !== turn.current) return;
       if (!buffer) return fail();
       loaded.current = { id: s.id, buffer };
       setActive({ id: s.id, mode: "playing" });
@@ -101,6 +112,7 @@ export function LandingSamplesClient({ samples, first, words }: { samples: reado
           </button>
         ))}
       </div>
+      {mayMute && active ? <p className="lsp-silent">{words.silent}</p> : null}
       <ul className="lsp-grid" lang={lang}>
         {shown.map((s) => {
           const mine = active?.id === s.id ? active.mode : null;

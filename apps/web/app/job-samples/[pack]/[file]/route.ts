@@ -2,6 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 
 import { apiPublicStream } from "@/lib/api/public-stream";
 import { apiSamplePath } from "@/lib/jobs/sample-audio";
+import { websiteOnly } from "@/lib/site/mode";
 
 export const dynamic = "force-dynamic";
 
@@ -17,7 +18,8 @@ const RANGE = /^bytes=\d{0,12}-\d{0,12}$/;
 export async function GET(request: NextRequest, { params }: { params: Promise<{ pack: string; file: string }> }) {
   const { pack, file } = await params;
   const path = apiSamplePath(pack, file);
-  if (path === null) return NOT_THERE();
+  // no page of the public website plays these (they belong to the app's Jobs screens), so the website serves none (owner, 11 Dec 2026: sample voices are not downloadable from the site)
+  if (path === null || websiteOnly()) return NOT_THERE();
   const range = request.headers.get("range");
   let upstream: Response;
   try {
