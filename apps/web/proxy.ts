@@ -31,12 +31,27 @@ function sameSecret(a: string, b: string): boolean {
   return diff === 0;
 }
 
+/** A sound file, or a list of sound files, asked for under public/samples or public/audio. */
+function isStaticSound(pathname: string): boolean {
+  let path = pathname;
+  try {
+    path = decodeURIComponent(pathname);
+  } catch {
+    // a broken escape: judged as it came
+  }
+  return /^\/+(samples|audio)\/(.*\.(mp3|wav|ogg|m4a|aac|opus)|(.*\/)?manifest\.json)$/i.test(path);
+}
+
 export async function proxy(request: NextRequest) {
   const began = epochMs();
   // origin lock (job DT, docs/runbooks/origin-lock.md): when ORIGIN_LOCK_SECRET is set, only requests that came through our Cloudflare Worker (which adds it) are answered; unset = no lock
   const lock = process.env.ORIGIN_LOCK_SECRET;
   if (lock && !sameSecret(request.headers.get("x-stack19-origin") ?? "", lock)) {
     return new NextResponse("Not allowed", { status: 403, headers: { "Cache-Control": "no-store" } });
+  }
+  // no sound file of the website has an address (owner, 11 Dec 2026: the samples go only through /listen/{id}), also if one is ever left under public/
+  if (isStaticSound(request.nextUrl.pathname)) {
+    return new NextResponse(null, { status: 404, headers: { "Cache-Control": "no-store", "X-Robots-Tag": "noindex" } });
   }
   // A prefetch (Next's own, or the browser's `purpose: prefetch`) still goes through everything here except the session work. It must not skip the proxy: any caller can add that header, and what comes after the lock is
   // what closes website mode, sets the page's policy and writes the headers the pages trust (review B5, 1 Dec 2026).
