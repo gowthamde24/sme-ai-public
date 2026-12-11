@@ -60,10 +60,10 @@ describe("every page of the public site, in every language", () => {
 describe("the business type pages come from the pack data", () => {
   it("the home and business pages' headlines speak Telugu, Hindi and Kannada (home: 7 Dec; business pages: 9 Dec, the owner asked for the whole site in the four languages)", () => {
     const home = render("te", { kind: "home" });
-    expect(htmlText(home)).toContain("మీ షాప్‌కి వచ్చే ప్రతి కాల్‌కి, ప్రతి మెసేజ్‌కి జవాబు ఉంటుంది.");
+    expect(htmlText(home)).toContain("మీ బిజినెస్‌కి వచ్చే ప్రతి కాల్‌కి, ప్రతి మెసేజ్‌కి జవాబు ఉంటుంది.");
     expect(htmlText(home)).not.toContain("Your shop never misses a call or a message again.");
-    expect(htmlText(render("hi", { kind: "home" }))).toContain("आपकी दुकान का कोई कॉल या मैसेज अब छूटेगा नहीं।"); // landing v2 (planner and owner, 9 Dec 2026; the 7 Dec line was "a phone assistant for your business")
-    expect(htmlText(render("kn", { kind: "home" }))).toContain("ಯಾವ ಮೆಸೇಜ್ ಕೂಡ ಇನ್ನು ತಪ್ಪುವುದಿಲ್ಲ");
+    expect(htmlText(render("hi", { kind: "home" }))).toContain("आपके बिज़नेस का कोई कॉल या मैसेज अब छूटेगा नहीं।"); // landing v2 (planner and owner, 9 Dec 2026; the 7 Dec line was "a phone assistant for your business")
+    expect(htmlText(render("kn", { kind: "home" }))).toContain("ಬಿಸಿನೆಸ್‌ನ ಯಾವ ಕಾಲ್, ಯಾವ ಮೆಸೇಜ್ ಕೂಡ ಇನ್ನು ತಪ್ಪುವುದಿಲ್ಲ");
     for (const lang of ["hi", "kn"] as const) expect(htmlText(render(lang, { kind: "home" })), lang).not.toContain("Your shop never misses a call or a message again.");
     for (const [lang, line] of [["te", "చీరల ఎంక్వైరీలలో"], ["hi", "साड़ी की इन्क्वायरी"], ["kn", "ಸೀರೆ ಎನ್‌ಕ್ವೈರಿಗಳಲ್ಲಿ"]] as const) {
       const textiles = htmlText(render(lang, { kind: "pack", slug: "textiles" })).replaceAll("\u2060", "");
@@ -111,13 +111,13 @@ describe("the business type pages come from the pack data", () => {
 describe("the home page (landing v9, approved by the owner on 23 Nov 2026: mocks/landing-v9/index.html)", () => {
   const home = (lang: SiteLang = "en") => render(lang, { kind: "home" });
   const text = (html: string) => htmlText(html).replace(/\s+/g, " ");
-  it("the sections in order, each with its anchor: hero, inside the app, greetings, how it works, Lead Finder, voices, two jobs, while it talks, built in, late call-backs, pricing, questions, early access, footer", () => {
+  it("the sections in order, each with its anchor: hero, inside the app, greetings, how it works, Lead Finder, two jobs, while it talks, built in, late call-backs, pricing, questions, early access, footer", () => {
     const html = home();
-    const at = ['id="hero"', 'id="try-it"', 'class="greet-sec"', 'id="how"', 'id="finder"', 'id="voices"', 'id="jobs"', 'class="g8"', 'id="calc"', 'id="pricing"', 'id="faq"', 'id="early-access"', 'class="ftr"'].map((s) => html.indexOf(s));
+    const at = ['id="hero"', 'id="try-it"', 'class="greet-sec"', 'id="how"', 'id="finder"', 'id="jobs"', 'class="g8"', 'id="calc"', 'id="pricing"', 'id="faq"', 'id="early-access"', 'class="ftr"'].map((s) => html.indexOf(s));
     expect(at.every((n) => n > 0)).toBe(true);
     expect([...at].sort((x, y) => x - y)).toEqual(at);
     expect(html.match(/<h1[\s>]/g)).toHaveLength(1);
-    expect(text(html)).toContain("Your shop never misses a call or a message again.");
+    expect(text(html)).toContain("Your business never misses a call or a message again.");
   });
   it("one skip link, one <main id=main>, the page's own header and footer (the site shell adds none on the home page)", () => {
     const html = home();
@@ -165,14 +165,11 @@ describe("the home page (landing v9, approved by the owner on 23 Nov 2026: mocks
       expect(siteT(lang)("v9.how.12"), lang).toMatch(/Zoho/);
     }
   });
-  it("the voices stand still: each of the 8 voices once (no second copy for a loop, no moving row), 'No sample yet' where there is none, and no voice provider other than the one credited is named", () => {
-    const html = home();
-    expect(html.match(/class="vpill"/g)?.length).toBe(8);
-    expect(html).not.toMatch(/vmq|vtrack|aria-hidden="true" style="display:contents"/);
-    expect(html.match(/data-sample="none"/g)?.length).toBe(8); // the manifest is off in this test: no voice has a sample
-    expect(html).not.toContain("Sample soon");
-    expect(html).toContain('aria-label="Cartesia"');
-    expect(text(html)).not.toMatch(/sarvam|bulbul/i);
+  it("no voice samples on the home page (owner, 10 Dec 2026: taken off until they are reviewed and corrected): no voices list, no sample calls, no gallery, no audio, no Hear a call link", () => {
+    for (const lang of SITE_LANGS) {
+      const html = home(lang);
+      expect(html, lang).not.toMatch(/id="voices"|id="sample-calls"|class="vpill"|data-sample=|<audio|#sample-calls|data-part="hear-a-call"/);
+    }
   });
   it("says nothing it cannot back: no date for paid plans, no invented number of customers, none of the words the owner banned, no Tamil assistant", () => {
     const t = text(home());

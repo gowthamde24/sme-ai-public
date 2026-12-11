@@ -44,6 +44,8 @@ export async function targetPaths(accessToken: string, tenantId: string, targets
         return `${base}/connectors`;
       case "lead_sources": // the IndiaMART key was refused: Lead sources is where the new key is pasted
         return `${base}/lead-sources`;
+      case "security": // the two-step sign-in heads-up (the id is the workspace's own): Settings > Security is where "Turn on two-step sign-in" is
+        return `${base}/settings?section=security`;
       case "outbox_message":
       case "call_request":
       case "phone_call":

@@ -38,7 +38,7 @@ describe("AI team with app v4", () => {
     expect(screen.getByText("Caller is reporting")).toBeInTheDocument();
     const todo = document.querySelector("[data-part=todo]") as HTMLElement;
     expect(within(todo).getByText("Approve 2 quotes")).toBeInTheDocument();
-    expect(within(todo).getByText("1 store visit today")).toBeInTheDocument();
+    expect(within(todo).getByText("1 visit today")).toBeInTheDocument();
     const earlier = document.querySelector("[data-part=earlier]") as HTMLElement;
     expect(within(earlier).getAllByRole("link")).toHaveLength(6);
     expect(h.counts).toHaveBeenCalledWith("tok", T);

@@ -25,6 +25,8 @@ export type ClaimResult = { ok: true; number: OwnNumber } | Refusal;
 const E164 = /^\+91\d{10}$/;
 export const isNumber = (v: unknown): v is string => typeof v === "string" && E164.test(v);
 export const isType = (v: unknown): v is NumberType => typeof v === "string" && (NUMBER_TYPES as readonly string[]).includes(v);
+/** A line the workspace already has, as the API lists it: any telephone number (the database allows 8 to 15 digits), not only +91 and ten digits: a test line or a short local number must still be shown, never dropped. */
+export const isLine = (v: unknown): v is string => typeof v === "string" && /^\+\d{8,15}$/.test(v);
 /** The digits a number starts with: 1 to 6 digits, or nothing. */
 export const isPrefix = (v: unknown): v is string => typeof v === "string" && /^\d{0,6}$/.test(v);
 
