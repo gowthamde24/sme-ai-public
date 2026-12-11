@@ -2022,6 +2022,8 @@
 .v9 .ind-points { list-style: none; margin: 0; padding: 0; display: grid; gap: 28px; grid-template-columns: minmax(0, 1fr); max-width: 1000px; margin-inline: auto; }
 .v9 .ind-h { margin: 0 0 8px; font-size: 22px; line-height: 1.25; font-weight: 800; color: var(--ink); }
 .v9 .ind-p { margin: 0; font-size: 17px; line-height: 1.55; color: var(--body); }
+.v9 .dev-how { list-style: decimal; padding-left: 22px; }
+.v9 .dev-how li + li { margin-top: 6px; }
 .v9 .ind-call { max-width: 720px; margin: 0 auto; border: 1px solid var(--line); border-radius: 8px; background: #fff; padding: 22px 22px 18px; }
 .v9 .ind-call-h { margin: 0; font-size: 20px; font-weight: 800; color: var(--ink); }
 .v9 .ind-call-note { margin: 4px 0 14px; font-size: 14px; color: var(--muted); }

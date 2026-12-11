@@ -35,7 +35,7 @@ export function SiteHeader({ t, lang, theme, target }: { t: SiteT; lang: SiteLan
   const pricingPage = sitePath(lang, { kind: "page", page: "pricing" });
   // website mode (job DQ): the app is closed, so there is no sign-in and the one button is "Join early access" (to the form on the pages that have it)
   const web = websiteOnly();
-  const start = startEntry(t, lang, t("nav.start"), { hasForm: waitlistMode() !== "off" && (target.kind !== "page" || target.page === "contact") });
+  const start = startEntry(t, lang, t("nav.start"), { hasForm: waitlistMode() !== "off" && (target.kind === "home" || target.kind === "pack" || (target.kind === "page" && target.page === "contact")) }); // (a help article has no form of its own)
   // landing v2: four parts of the home page (owner, 6 Nov 2026: fewer links in the bar; the Lead Finder and the business number are in the footer); from another page they lead back to it
   const nav = [
     { href: `${base}#how`, label: t("nav.how"), here: false },

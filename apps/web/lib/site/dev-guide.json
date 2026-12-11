@@ -12,7 +12,7 @@
    {
     "id": "how",
     "title": "How it works",
-    "text": "1. Your server sends one request with a lead: a name, a phone number and the person's consent. 2. We treat it like any lead: the assistant's call-first rule, the calling hours and the Do-Not-Disturb list all apply. 3. The call and its outcome come back to you as a signed event."
+    "text": "", "steps": ["Your server sends one request with a lead: a name, a phone number and the person's consent.", "We treat it like any lead: the assistant's call-first rule, the calling hours and the Do-Not-Disturb list all apply.", "The call and its outcome come back to you as a signed event."]
    },
    {
     "id": "address",
@@ -32,7 +32,7 @@
    {
     "id": "events",
     "title": "Signed events",
-    "text": "Add an endpoint in Settings, Developers (https only). We send these events: lead.created, lead.updated, call.completed, visit.booked and quote.approved. Each has a header Stack19-Signature: t=<time>,v1=<signature>, an HMAC-SHA256 of \"<t>.<raw body>\" with your endpoint's secret. Check it, refuse anything older than 5 minutes, and answer 2xx within 10 seconds. A failed delivery is tried again 6 times, so the same event id can arrive twice: ignore one you have seen."
+    "text": "Add an endpoint in Settings, Developers (https only). We send these events: lead.created, lead.updated, call.completed, call.missed and job.outcome. Each has a header Stack19-Signature: t=<time>,v1=<signature>, an HMAC-SHA256 of \"<t>.<raw body>\" with your endpoint's secret. Check it, refuse anything older than 5 minutes, and answer 2xx within 10 seconds. A failed delivery is tried up to 6 times in all, so the same event id can arrive twice: ignore one you have seen."
    },
    {
     "id": "limits",
@@ -54,7 +54,7 @@
    {
     "id": "how",
     "title": "ఇది ఎలా పనిచేస్తుంది",
-    "text": "1. మీ సర్వర్ ఒక రిక్వెస్ట్ పంపుతుంది: పేరు, ఫోన్ నంబర్, ఆ వ్యక్తి అనుమతి. 2. మామూలు లీడ్‌లాగే చూస్తాం: అసిస్టెంట్ ముందు కాల్ చేసే రూల్, కాలింగ్ టైమ్స్, డోంట్ డిస్టర్బ్ లిస్ట్ అన్నీ వర్తిస్తాయి. 3. కాల్, దాని ఫలితం సంతకం చేసిన ఈవెంట్‌గా మీకు తిరిగి వస్తాయి."
+    "text": "", "steps": ["మీ సర్వర్ ఒక రిక్వెస్ట్ పంపుతుంది: పేరు, ఫోన్ నంబర్, ఆ వ్యక్తి అనుమతి.", "మామూలు లీడ్‌లాగే చూస్తాం: అసిస్టెంట్ ముందు కాల్ చేసే రూల్, కాలింగ్ టైమ్స్, డోంట్ డిస్టర్బ్ లిస్ట్ అన్నీ వర్తిస్తాయి.", "కాల్, దాని ఫలితం సంతకం చేసిన ఈవెంట్‌గా మీకు తిరిగి వస్తాయి."]
    },
    {
     "id": "address",
@@ -74,7 +74,7 @@
    {
     "id": "events",
     "title": "సంతకం చేసిన ఈవెంట్లు",
-    "text": "సెట్టింగ్స్, డెవలపర్స్‌లో ఒక ఎండ్‌పాయింట్ చేర్చండి (https మాత్రమే). మేము ఈ ఈవెంట్లు పంపుతాం: lead.created, lead.updated, call.completed, visit.booked, quote.approved. ప్రతిదానికి Stack19-Signature: t=<టైమ్>,v1=<సిగ్నేచర్> హెడర్ ఉంటుంది; అది మీ ఎండ్‌పాయింట్ సీక్రెట్‌తో \"<t>.<రా బాడీ>\" మీద HMAC-SHA256. దాన్ని చెక్ చేయండి, 5 నిమిషాల కంటే పాతది తీసుకోకండి, 10 సెకన్లలో 2xx తో జవాబివ్వండి. డెలివరీ ఫెయిల్ అయితే 6 సార్లు మళ్లీ ప్రయత్నిస్తాం, కాబట్టి ఒకే ఈవెంట్ id రెండుసార్లు రావచ్చు: చూసినదాన్ని వదిలేయండి."
+    "text": "సెట్టింగ్స్, డెవలపర్స్‌లో ఒక ఎండ్‌పాయింట్ చేర్చండి (https మాత్రమే). మేము ఈ ఈవెంట్లు పంపుతాం: lead.created, lead.updated, call.completed, call.missed, job.outcome. ప్రతిదానికి Stack19-Signature: t=<టైమ్>,v1=<సిగ్నేచర్> హెడర్ ఉంటుంది; అది మీ ఎండ్‌పాయింట్ సీక్రెట్‌తో \"<t>.<రా బాడీ>\" మీద HMAC-SHA256. దాన్ని చెక్ చేయండి, 5 నిమిషాల కంటే పాతది తీసుకోకండి, 10 సెకన్లలో 2xx తో జవాబివ్వండి. డెలివరీ ఫెయిల్ అయితే మొత్తం 6 సార్ల వరకు ప్రయత్నిస్తాం, కాబట్టి ఒకే ఈవెంట్ id రెండుసార్లు రావచ్చు: చూసినదాన్ని వదిలేయండి."
    },
    {
     "id": "limits",
@@ -96,7 +96,7 @@
    {
     "id": "how",
     "title": "यह कैसे काम करता है",
-    "text": "1. आपका सर्वर एक रिक्वेस्ट भेजता है: नाम, फ़ोन नंबर और उस व्यक्ति की अनुमति। 2. हम इसे आम लीड की तरह देखते हैं: असिस्टेंट का पहले कॉल करने का नियम, कॉलिंग के घंटे और डू-नॉट-डिस्टर्ब लिस्ट सब लागू होते हैं। 3. कॉल और उसका नतीजा साइन किए हुए इवेंट बनकर आपको लौटते हैं।"
+    "text": "", "steps": ["आपका सर्वर एक रिक्वेस्ट भेजता है: नाम, फ़ोन नंबर और उस व्यक्ति की अनुमति।", "हम इसे आम लीड की तरह देखते हैं: असिस्टेंट का पहले कॉल करने का नियम, कॉलिंग के घंटे और डू-नॉट-डिस्टर्ब लिस्ट सब लागू होते हैं।", "कॉल और उसका नतीजा साइन किए हुए इवेंट बनकर आपको लौटते हैं।"]
    },
    {
     "id": "address",
@@ -116,7 +116,7 @@
    {
     "id": "events",
     "title": "साइन किए हुए इवेंट",
-    "text": "सेटिंग्स, डेवलपर्स में एक एंडपॉइंट जोड़िए (सिर्फ़ https)। हम ये इवेंट भेजते हैं: lead.created, lead.updated, call.completed, visit.booked, quote.approved। हर इवेंट के साथ Stack19-Signature: t=<समय>,v1=<सिग्नेचर> हेडर आता है; यह आपके एंडपॉइंट सीक्रेट से \"<t>.<रॉ बॉडी>\" पर HMAC-SHA256 है। इसे जाँचिए, 5 मिनट से पुराना हो तो मत लीजिए, और 10 सेकंड में 2xx से जवाब दीजिए। डिलीवरी फ़ेल हो तो हम 6 बार फिर कोशिश करते हैं, इसलिए एक ही इवेंट id दो बार आ सकती है: देखी हुई को छोड़ दीजिए।"
+    "text": "सेटिंग्स, डेवलपर्स में एक एंडपॉइंट जोड़िए (सिर्फ़ https)। हम ये इवेंट भेजते हैं: lead.created, lead.updated, call.completed, call.missed, job.outcome। हर इवेंट के साथ Stack19-Signature: t=<समय>,v1=<सिग्नेचर> हेडर आता है; यह आपके एंडपॉइंट सीक्रेट से \"<t>.<रॉ बॉडी>\" पर HMAC-SHA256 है। इसे जाँचिए, 5 मिनट से पुराना हो तो मत लीजिए, और 10 सेकंड में 2xx से जवाब दीजिए। डिलीवरी फ़ेल हो तो हम कुल 6 बार तक कोशिश करते हैं, इसलिए एक ही इवेंट id दो बार आ सकती है: देखी हुई को छोड़ दीजिए।"
    },
    {
     "id": "limits",
@@ -138,7 +138,7 @@
    {
     "id": "how",
     "title": "ಇದು ಹೇಗೆ ಕೆಲಸ ಮಾಡುತ್ತದೆ",
-    "text": "1. ನಿಮ್ಮ ಸರ್ವರ್ ಒಂದು ರಿಕ್ವೆಸ್ಟ್ ಕಳುಹಿಸುತ್ತದೆ: ಹೆಸರು, ಫೋನ್ ನಂಬರ್, ಆ ವ್ಯಕ್ತಿಯ ಅನುಮತಿ. 2. ನಾವು ಇದನ್ನು ಸಾಮಾನ್ಯ ಲೀಡ್‌ನಂತೆ ನೋಡುತ್ತೇವೆ: ಅಸಿಸ್ಟೆಂಟ್ ಮೊದಲು ಕಾಲ್ ಮಾಡುವ ನಿಯಮ, ಕಾಲಿಂಗ್ ಸಮಯ, ಡೋಂಟ್ ಡಿಸ್ಟರ್ಬ್ ಲಿಸ್ಟ್ ಎಲ್ಲವೂ ಅನ್ವಯಿಸುತ್ತವೆ. 3. ಕಾಲ್ ಮತ್ತು ಅದರ ಫಲಿತಾಂಶ ಸಹಿ ಮಾಡಿದ ಈವೆಂಟ್ ಆಗಿ ನಿಮಗೆ ಮರಳುತ್ತವೆ."
+    "text": "", "steps": ["ನಿಮ್ಮ ಸರ್ವರ್ ಒಂದು ರಿಕ್ವೆಸ್ಟ್ ಕಳುಹಿಸುತ್ತದೆ: ಹೆಸರು, ಫೋನ್ ನಂಬರ್, ಆ ವ್ಯಕ್ತಿಯ ಅನುಮತಿ.", "ನಾವು ಇದನ್ನು ಸಾಮಾನ್ಯ ಲೀಡ್‌ನಂತೆ ನೋಡುತ್ತೇವೆ: ಅಸಿಸ್ಟೆಂಟ್ ಮೊದಲು ಕಾಲ್ ಮಾಡುವ ನಿಯಮ, ಕಾಲಿಂಗ್ ಸಮಯ, ಡೋಂಟ್ ಡಿಸ್ಟರ್ಬ್ ಲಿಸ್ಟ್ ಎಲ್ಲವೂ ಅನ್ವಯಿಸುತ್ತವೆ.", "ಕಾಲ್ ಮತ್ತು ಅದರ ಫಲಿತಾಂಶ ಸಹಿ ಮಾಡಿದ ಈವೆಂಟ್ ಆಗಿ ನಿಮಗೆ ಮರಳುತ್ತವೆ."]
    },
    {
     "id": "address",
@@ -158,7 +158,7 @@
    {
     "id": "events",
     "title": "ಸಹಿ ಮಾಡಿದ ಈವೆಂಟ್‌ಗಳು",
-    "text": "ಸೆಟ್ಟಿಂಗ್ಸ್, ಡೆವಲಪರ್ಸ್‌ನಲ್ಲಿ ಒಂದು ಎಂಡ್‌ಪಾಯಿಂಟ್ ಸೇರಿಸಿ (https ಮಾತ್ರ). ನಾವು ಈ ಈವೆಂಟ್‌ಗಳನ್ನು ಕಳುಹಿಸುತ್ತೇವೆ: lead.created, lead.updated, call.completed, visit.booked, quote.approved. ಪ್ರತಿಯೊಂದರ ಜೊತೆ Stack19-Signature: t=<ಸಮಯ>,v1=<ಸಿಗ್ನೇಚರ್> ಹೆಡರ್ ಇರುತ್ತದೆ; ಅದು ನಿಮ್ಮ ಎಂಡ್‌ಪಾಯಿಂಟ್ ಸೀಕ್ರೆಟ್‌ನಿಂದ \"<t>.<ರಾ ಬಾಡಿ>\" ಮೇಲೆ HMAC-SHA256. ಅದನ್ನು ಪರಿಶೀಲಿಸಿ, 5 ನಿಮಿಷಕ್ಕಿಂತ ಹಳೆಯದಾದರೆ ತೆಗೆದುಕೊಳ್ಳಬೇಡಿ, 10 ಸೆಕೆಂಡ್‌ನಲ್ಲಿ 2xx ಜೊತೆ ಉತ್ತರಿಸಿ. ಡೆಲಿವರಿ ಫೇಲ್ ಆದರೆ 6 ಬಾರಿ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸುತ್ತೇವೆ, ಆದ್ದರಿಂದ ಒಂದೇ ಈವೆಂಟ್ id ಎರಡು ಬಾರಿ ಬರಬಹುದು: ನೋಡಿದ್ದನ್ನು ಬಿಟ್ಟುಬಿಡಿ."
+    "text": "ಸೆಟ್ಟಿಂಗ್ಸ್, ಡೆವಲಪರ್ಸ್‌ನಲ್ಲಿ ಒಂದು ಎಂಡ್‌ಪಾಯಿಂಟ್ ಸೇರಿಸಿ (https ಮಾತ್ರ). ನಾವು ಈ ಈವೆಂಟ್‌ಗಳನ್ನು ಕಳುಹಿಸುತ್ತೇವೆ: lead.created, lead.updated, call.completed, call.missed, job.outcome. ಪ್ರತಿಯೊಂದರ ಜೊತೆ Stack19-Signature: t=<ಸಮಯ>,v1=<ಸಿಗ್ನೇಚರ್> ಹೆಡರ್ ಇರುತ್ತದೆ; ಅದು ನಿಮ್ಮ ಎಂಡ್‌ಪಾಯಿಂಟ್ ಸೀಕ್ರೆಟ್‌ನಿಂದ \"<t>.<ರಾ ಬಾಡಿ>\" ಮೇಲೆ HMAC-SHA256. ಅದನ್ನು ಪರಿಶೀಲಿಸಿ, 5 ನಿಮಿಷಕ್ಕಿಂತ ಹಳೆಯದಾದರೆ ತೆಗೆದುಕೊಳ್ಳಬೇಡಿ, 10 ಸೆಕೆಂಡ್‌ನಲ್ಲಿ 2xx ಜೊತೆ ಉತ್ತರಿಸಿ. ಡೆಲಿವರಿ ಫೇಲ್ ಆದರೆ ಒಟ್ಟು 6 ಬಾರಿವರೆಗೆ ಪ್ರಯತ್ನಿಸುತ್ತೇವೆ, ಆದ್ದರಿಂದ ಒಂದೇ ಈವೆಂಟ್ id ಎರಡು ಬಾರಿ ಬರಬಹುದು: ನೋಡಿದ್ದನ್ನು ಬಿಟ್ಟುಬಿಡಿ."
    },
    {
     "id": "limits",

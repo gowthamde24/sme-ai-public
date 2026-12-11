@@ -1,5 +1,6 @@
 import { formatRupeesShort } from "@/lib/money";
 
+import examples from "./examples.json";
 import type { QtyUnit, SellStyle, SizeUnit } from "./types";
 
 /** Money as the owner says it: ₹8,500 (never paise unless there are some). */
@@ -57,6 +58,15 @@ export const SAY_EXAMPLE: Record<SellStyle, string> = {
   pricelist: "“Cotton shirting 40s, minimum 50 metres, 118 rupees.”",
 };
 export const NAME_EXAMPLE: Record<SellStyle, string> = { products: "Kanjivaram silk saree", services: "Haircut", courses: "NEET crash course", properties: "2 BHK flat", pricelist: "Cotton shirting 40s" };
+/**
+ * The Say it example and the name placeholder for THIS business type (10 Dec 2026): from `examples.json` by pack code; a type not listed gets its style's neutral example; a workspace whose pack is unknown (`packId` null or absent) keeps
+ * the old example of its style. Textiles keep the saree example, so the owner's mother's shop is unchanged.
+ */
+export function sellExamples(style: SellStyle, packId?: string | null): { say: string; name: string } {
+  if (packId === undefined || packId === null) return { say: SAY_EXAMPLE[style], name: NAME_EXAMPLE[style] };
+  const data = examples as unknown as { neutral: Record<SellStyle, { say: string; name: string }>; packs: Record<string, { say: string; name: string }> };
+  return (Object.hasOwn(data.packs, packId) ? data.packs[packId] : null) ?? data.neutral[style];
+}
 export const BATCH_EXAMPLE = "Mon to Fri, 6 pm";
 export const PLACE_EXAMPLE = "Kukatpally";
 export const NOTE_EXAMPLE = "3rd floor, corner plot";
