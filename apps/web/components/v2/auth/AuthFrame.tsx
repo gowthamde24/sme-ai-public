@@ -1,6 +1,6 @@
 import { ArrowLeft } from "lucide-react";
 import Link from "next/link";
-import { cookies } from "next/headers";
+import { cookies, headers } from "next/headers";
 import type { ReactNode } from "react";
 
 import { LangSelect } from "@/components/v2/controls/LangSelect";
@@ -10,6 +10,8 @@ import { LegalLinks } from "@/components/v2/legal/LegalLinks";
 import { V2Root } from "@/components/v2/V2Root";
 import { Wordmark } from "@/components/v2/Wordmark";
 import { BRAND_NAME } from "@/design/brand";
+import { requestHost } from "@/lib/seo/index-rule";
+import { homeHref } from "@/lib/site/home-url";
 import { authT } from "@/i18n/auth";
 import { LANG_COOKIE, THEME_COOKIE, readLang, readTheme } from "@/i18n/preferences";
 
@@ -28,6 +30,7 @@ export async function AuthFrame({ children }: { children: ReactNode }) {
   const lang = readLang(jar.get(LANG_COOKIE)?.value);
   const theme = readTheme(jar.get(THEME_COOKIE)?.value);
   const t = authT(lang);
+  const back = homeHref(requestHost(await headers()));
   return (
     <V2Root theme={theme} lang={lang} className="min-h-dvh">
       <div data-screen="auth" className="flex min-h-dvh flex-col">
@@ -39,7 +42,7 @@ export async function AuthFrame({ children }: { children: ReactNode }) {
         </a>
         <header className="border-b border-line bg-bg/90">
           <div className={`${container} flex min-h-16 items-center gap-3 py-2`}>
-            <Link href="/" className="inline-flex min-h-11 items-center rounded-md" aria-label={`${BRAND_NAME}: ${t("home")}`}>
+            <Link href={back} className="inline-flex min-h-11 items-center rounded-md" aria-label={`${BRAND_NAME}: ${t("home")}`}>
               <Wordmark />
             </Link>
             <div className="ml-auto flex items-center gap-1 sm:gap-2">
@@ -56,7 +59,7 @@ export async function AuthFrame({ children }: { children: ReactNode }) {
           <div>
             <div lang="en">{children}</div>
             <p className="mt-6 text-center">
-              <Link href="/" className="inline-flex min-h-11 items-center gap-2 text-base font-semibold text-brand-text hover:underline">
+              <Link href={back} className="inline-flex min-h-11 items-center gap-2 text-base font-semibold text-brand-text hover:underline">
                 <ArrowLeft className="size-4" aria-hidden="true" />
                 {t("home")}
               </Link>
