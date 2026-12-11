@@ -41,5 +41,18 @@ select is((select remaining_paise from pricing.wallet_lots where tenant_id = tes
 select is(pricing.spend(tests.tid('b'), 5100), 0::bigint, 'C4: then the free start');
 select is((select remaining_paise from pricing.wallet_lots where tenant_id = tests.tid('b') and ref = 'pay_365_old'), 9000::bigint, 'C5: the later top-up comes last');
 
+-- D. free credits go first even when a paid top-up is OLDER than them (with one far end date for every lot, age alone would spend the paid credit first)
+delete from pricing.wallet_lots where tenant_id = tests.tid('b');
+insert into pricing.wallet_lots (tenant_id, source, ref, amount_paise, remaining_paise, created_at, expires_at) values
+  (tests.tid('b'), 'topup', 'pay_old_first', 9000, 9000, now() - interval '40 days', now() + interval '36460 days'),
+  (tests.tid('b'), 'free_start', 'free_start', 1000, 1000, now() - interval '3 days', now() + interval '36497 days'),
+  (tests.tid('b'), 'adjustment', 'goodwill:new', 500, 500, now() - interval '2 days', now() + interval '36498 days'),
+  (tests.tid('b'), 'refund', 'xline:new', 200, 200, now() - interval '1 day', now() + interval '36499 days');
+select is(pricing.spend(tests.tid('b'), 1600), 0::bigint, 'D1: a spend is fully taken');
+select is((select string_agg(ref || '=' || remaining_paise, ',' order by created_at) from pricing.wallet_lots where tenant_id = tests.tid('b')), 'pay_old_first=9000,free_start=0,goodwill:new=0,xline:new=100',
+          'D2: the free start, then goodwill, then the refund are spent; the older paid top-up is not touched');
+select is(pricing.spend(tests.tid('b'), 300), 0::bigint, 'D3: then the top-up');
+select is((select remaining_paise from pricing.wallet_lots where tenant_id = tests.tid('b') and ref = 'pay_old_first'), 8800::bigint, 'D4: only what the free credits could not cover comes from it');
+
 select * from finish();
 rollback;
