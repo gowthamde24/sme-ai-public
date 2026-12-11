@@ -34,7 +34,7 @@ describe("/for/<industry>", () => {
     expect(container.querySelectorAll("[data-part='industry-sections'] > li")).toHaveLength(3);
     expect(container.querySelector("[data-part='sample-call']")?.textContent).toContain("Made up for this page");
     expect(container.querySelectorAll("[data-part='sample-call'] li")).toHaveLength(4);
-    expect(container.querySelector("[data-part='pricing-line']")?.textContent).toContain("No monthly fee");
+    expect(container.querySelector("[data-part='pricing-line']")?.textContent).toContain("Pay per use has no monthly fee");
     expect(container.querySelectorAll("[data-part='hero-cta']")).toHaveLength(1);
     expect(container.querySelector("a[href='/#how']")).not.toBeNull(); // the header's in-page links go to the home page
   });

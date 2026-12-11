@@ -34,7 +34,7 @@ describe("the industry pages' data", () => {
       expect(text, p.slug).not.toMatch(BANNED);
       expect(text.replace(/Stack19/g, ""), p.slug).not.toMatch(/\d/);
     }
-    expect(INDUSTRY_PRICING_LINE).toContain("No monthly fee");
+    expect(INDUSTRY_PRICING_LINE).toContain("Pay per use has no monthly fee");
     expect(INDUSTRY_PRICING_LINE).toContain("5 credits a minute");
   });
   it("finds a page by its address part and nothing else", () => {
