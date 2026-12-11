@@ -110,7 +110,16 @@ describe("works with what you already use", () => {
     const names = (side: string) => [...flow.querySelectorAll(`[data-side="${side}"] li`)].map((l) => l.getAttribute("data-tool"));
     expect(names("in")).toEqual(["form", "meta", "uploads", "sheets-in"]);
     expect(names("out")).toEqual(["today", "whatsapp", "sheets-out", "zoho", "hubspot"]);
-    expect(flow.textContent?.match(/\(set up with you\)/g)).toHaveLength(2);
+    expect(flow.textContent).not.toContain("(set up with you)");
+    // the strip: two rows, every name once to a screen reader (the second copy is hidden), "and more" at the end, one quiet note, the webhook line; never "all connectors" or "any tool"
+    const strip = container.querySelector("[data-part='connector-strip']") as HTMLElement;
+    expect(strip.querySelectorAll(".conn9-row")).toHaveLength(2);
+    const heard = [...strip.querySelectorAll("ul:not([aria-hidden]) li")].map((l) => l.textContent);
+    for (const name of ["Zoho CRM", "HubSpot", "Google Sheets", "Zapier", "Make", "n8n", "Pabbly Connect", "LeadSquared", "Sell.Do", "Website forms", "Excel/CSV lists", "Webhooks", "Facebook lead forms", "WhatsApp", "IndiaMART", "JustDial", "Sulekha", "TradeIndia", "99acres", "MagicBricks", "Housing.com"]) expect(heard.filter((x) => x === name), name).toHaveLength(1);
+    expect(heard.filter((x) => x === "and more")).toHaveLength(2);
+    expect(strip.textContent).toContain("If your tool can send a webhook, it can send us leads.");
+    expect(strip.textContent).toContain("Some connections are set up with you during early access.");
+    expect(strip.textContent).not.toMatch(/all connectors|any tool/i);
     expect(flow.textContent).not.toContain("(soon)");
     for (const svg of flow.querySelectorAll("svg.flow9-lines")) expect(svg.querySelectorAll("path")).toHaveLength(9);
     expect(container.textContent).toContain("Zapier, Make or n8n");
