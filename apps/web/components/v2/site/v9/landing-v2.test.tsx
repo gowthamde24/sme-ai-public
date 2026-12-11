@@ -4,6 +4,7 @@ import { describe, expect, it } from "vitest";
 
 import { siteT } from "@/i18n/site";
 import picks from "@/lib/site/landing-picks.json";
+import counts from "@/lib/site/sample-voice-counts.json";
 
 import { V9Hero } from "./generated";
 import { StickyBar } from "./sticky";
@@ -62,28 +63,36 @@ describe("landing v2 (planner and owner's yes, 9 Dec 2026)", () => {
     expect(why).toContain("GST shown on every bill");
     expect(why).not.toContain("GST on every bill");
   });
-  it("the tools row names each tool with its mark; WhatsApp says it is set up with you, Facebook leads that they are not open yet; the developers strip opens the developer guide", () => {
+  it("one hub: each tool is named once, with the way it really goes; the developers line and the developers strip", () => {
     const works = html(<V9Works t={siteT("en")} />);
-    const side = (key: string) => works.split(`data-side="${key}"`)[1].split("</ul>")[0];
-    expect([...side("in").matchAll(/data-tool="([\w-]+)"/g)].map((m) => m[1])).toEqual(["form", "sheets", "uploads", "facebook"]);
-    expect([...side("out").matchAll(/data-tool="([\w-]+)"/g)].map((m) => m[1])).toEqual(["today", "whatsapp", "sheets-out", "crm"]);
-    expect(works).toContain("Zapier, Make or n8n");
+    const ways = Object.fromEntries([...works.matchAll(/<li data-tool="([\w-]+)" data-way="(in|out|both)"/g)].map((m) => [m[1], m[2]]));
+    expect(ways).toEqual({ form: "in", uploads: "in", facebook: "in", whatsapp: "both", today: "out", sheets: "both", zoho: "both", hubspot: "both" });
+    for (const name of ["Website forms", "Uploaded lists", "Facebook leads", "WhatsApp", "Today screen", "Google Sheets", "Zoho", "HubSpot"]) expect(works.split(`>${name}<`).length - 1, name).toBe(1);
+    // a moving dot for each way a line goes, and none on the one that is not open yet; every dot is already under way (a negative begin), so none sits at the drawing's corner
+    const dots = [...works.matchAll(/data-dot="([\w-]+)" data-dot-way="(in|out)"/g)].map((m) => `${m[1]}:${m[2]}`).sort();
+    expect(dots).toEqual(["form:in", "hubspot:in", "hubspot:out", "sheets:in", "sheets:out", "today:out", "uploads:in", "whatsapp:in", "whatsapp:out", "zoho:in", "zoho:out"]);
+    expect([...works.matchAll(/begin="([^"]*)"/g)].every((m) => m[1].startsWith("-"))).toBe(true);
     expect(works.match(/\(set up with you\)/g)).toHaveLength(1);
     expect(works.match(/\(soon\)/g)).toHaveLength(1); // (lead ads are not open yet: the help page says so)
+    expect(works).toContain("Zapier, Make or n8n");
+    expect(works).toContain("Not on this list? Tell us.");
     expect(html(<V9Dev t={siteT("en")} lang="en" />)).toContain('href="/for/developers"');
     expect(html(<V9Dev t={siteT("kn")} lang="kn" />)).toContain('href="/kn/for/developers"');
     expect(html(<V9Dev t={siteT("ta")} lang="ta" />)).toContain('href="/for/developers"'); // no Tamil guide: the English page
   });
-  it("how the voices were chosen: only what the audition folders show, in every language; no native-speaker or lab claim", () => {
+  it("how the voices were chosen is shown in counted figures and one dot for each voice tried (owner, 11 Dec 2026)", () => {
     const en = html(<V9Chose t={siteT("en")} />);
-    for (const s of ["48 voices each in Telugu, Hindi and Kannada, and 11 in English", "Written the way people talk", "Calm, not like an advert", "phone line", "A real call can sound different."]) expect(en, s).toContain(s);
-    for (const lang of LANGS) {
-      const text = html(<V9Chose t={siteT(lang)} />);
-      expect(text, lang).toContain("48");
-      expect(text, lang).not.toMatch(/native speaker|studio|laboratory|tested by|certified/i);
-    }
+    for (const s of ["2,500+", "test recordings", "voices tried per Indian language", "languages, reviewed with native speakers", "checked as a caller hears"]) expect(en, s).toContain(s);
+    expect(en).not.toMatch(/every one|A real call can sound different|studio|laboratory|certified/i);
+    const grids = en.split('class="dots9-grid"').slice(1).map((g) => g.split("</div>")[0]);
+    expect(grids.map((g) => [(g.match(/<i[ >]/g) ?? []).length, (g.match(/class="on d\d+"/g) ?? []).length])).toEqual(counts.languages.map((l) => [l.tried, l.used]));
+    expect(counts.languages.map((l) => l.code)).toEqual(["te", "hi", "kn", "en"]);
+    // "48 per Indian language" is a floor: no Indian language has fewer
+    expect(Math.min(...counts.languages.filter((l) => l.code !== "en").map((l) => l.tried))).toBeGreaterThanOrEqual(counts.headline);
+    expect(en).toContain('data-reveal=""');
+    for (const lang of LANGS) expect(html(<V9Chose t={siteT(lang)} />), lang).toContain("2,500+");
   });
-  it("no sample-call line says the sample voices can be chosen in the app: 7 of the 40 use a voice the app does not list for that language (planner, 11 Dec 2026)", () => {
+  it("no sample-call line says the sample voices can be chosen in the app: the app does not list some of them for that language (planner, 11 Dec 2026)", () => {
     const t = siteT("en");
     expect(t("v9.smp.h")).toBe("Hear sample calls in your language");
     for (const key of ["v9.smp.h", "v9.smp.fun", "v9.smp.voices", "v9.smp.voices.tuned"] as const) expect(t(key), key).not.toMatch(/you can choose/i);

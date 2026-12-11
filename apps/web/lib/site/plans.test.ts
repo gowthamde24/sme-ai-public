@@ -32,7 +32,7 @@ describe("the three paid plans of the public site (owner's final numbers, 19 Nov
       const text = siteDict(lang)["meta.pricing.description"];
       expect(text, lang).toContain(rupees(PLAN_FACTS.extraNumber));
       expect(text, lang).toContain(rupees(PLAN_FACTS.extraMinute));
-      expect(text, lang).toContain("18% GST");
+      expect(text, lang).toContain("GST"); // "excluding GST" (owner, 11 Dec 2026)
       expect(text, lang).not.toMatch(/1,999|5,999|Business|\bPro\b/);
     }
   });

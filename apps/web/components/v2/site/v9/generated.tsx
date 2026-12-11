@@ -15,16 +15,16 @@ import { SITE_LANGUAGE_NAMES } from "@/i18n/site-lang";
 import { BRAND_NAME } from "@/design/brand";
 import { ADDRESSES, DOMAIN } from "@/lib/site/business";
 import { loginHref } from "@/lib/site/login-url";
-import { extraLines, industryPages } from "@/lib/screens/flag";
+import { industryPages } from "@/lib/screens/flag";
 import { industryPath, type IndustryLang } from "@/lib/site/industries";
 import picks from "@/lib/site/landing-picks.json";
 import { landingSamples } from "@/lib/site/landing-samples";
 import { sitePath } from "@/lib/site/paths";
-import { PUBLIC_PLANS, planVars } from "@/lib/site/plans";
 
 import { Faq, HowDemo, JobsDemo, Phone, Pipe, TryIt, Voices } from "./islands";
 import { FootLang } from "./FootLang";
 import { LangPicker } from "./LangPicker";
+import { PriceCards } from "./price-cards";
 
 /** A utility page's own links: pricing and contact are pages there; `more` are the pages the home page's footer has no line for; `cta` is that page's one button (sign up where the app is open). */
 export type SitePages = { pricing: string; contact: string; more?: readonly { href: string; label: string }[]; cta?: { href: string; label: string; short: string } };
@@ -393,7 +393,7 @@ export function V9Finder({ t }: { t: SiteT }) {
       <div className="wrap">
         <header className="sec-head">
           <p className="sec-eye">
-            {t("v9.finder.1")}
+            {t("v9.finder.1")} <span className="badge9">{t("v9.finder.badge")}</span>
           </p>
           <h2 className="sec-h2">
             {t("v9.finder.2")}
@@ -473,16 +473,6 @@ export function V9Finder({ t }: { t: SiteT }) {
               {t("v9.finder.14")}
             </p>
           </div>
-        </div>
-        <div className="xprice" data-part="extra-searches">
-          <h3>{t("v9.finder.price.title")}</h3>
-          <ul>
-            <li>
-              <span>{t("v9.finder.17")}</span>
-              <b>{t("v9.finder.16")}</b>
-            </li>
-          </ul>
-          <p>{t("v9.finder.price.note")}</p>
         </div>
       </div>
     </section>
@@ -805,12 +795,8 @@ export function V9Calc({ t }: { t: SiteT }) {
   );
 }
 
-/** One plan, Pay per use (owner, 11 Dec 2026): the two prices big and first, then the rest. The numbers are lib/site/plans.ts. */
-export function V9Pricing({ t }: { t: SiteT }) {
-  const v = planVars();
-  const payg = PUBLIC_PLANS[0];
-  const lines = [t("v9.price.nofee"), t("v9.price.finder", { free: payg.find.included, p: payg.find.then }), t("v9.price.wa"), t("v9.price.gst"), t("v9.price.free")];
-  const extras = [t("v9.price.more", v), ...(extraLines() !== "off" ? [t("v9.price.xline", v)] : [])];
+/** Pricing (owner, 11 Dec 2026, second round): the two cards of ./price-cards. */
+export function V9Pricing({ t, lang }: { t: SiteT; lang: SiteLang }) {
   return (
     <section className="sec sec-white" id="pricing" data-reveal="">
       <div className="wrap">
@@ -821,54 +807,8 @@ export function V9Pricing({ t }: { t: SiteT }) {
           <h2 className="sec-h2">
             {t("v9.pricing.2")}
           </h2>
-          <p className="sec-sub">
-            {t("v9.pricing.3")}
-          </p>
         </header>
-        <article className="price1" data-plan="payg">
-          <h3>{payg.name}</h3>
-          <div className="price1-big">
-            <p data-part="number-price">
-              <b>₹{v.number}</b>
-              <span>{t("v9.price.number.t")}</span>
-            </p>
-            <p data-part="call-price">
-              <b>₹{v.minute}</b>
-              <span>{t("v9.price.call.t")}</span>
-            </p>
-          </div>
-          <ul>
-            {lines.map((line) => (
-              <li key={line}>{line}</li>
-            ))}
-          </ul>
-          <p className="price1-more">{extras.join(" ")}</p>
-          <a href="#early-access" className="btn-primary">
-            {t("v9.pricing.12")}
-          </a>
-        </article>
-        <div className="every8">
-          <p>
-            {t("v9.pricing.26")}
-          </p>
-          <div>
-            <span>
-              {t("v9.pricing.27")}
-            </span>
-            <span>
-              {t("v9.pricing.28")}
-            </span>
-            <span>
-              {t("v9.pricing.29")}
-            </span>
-            <span>
-              {t("v9.pricing.30")}
-            </span>
-          </div>
-        </div>
-        <p className="gst8">
-          {t("v9.price.setup")}
-        </p>
+        <PriceCards t={t} start={{ href: "#early-access", label: t("v9.pricing.12") }} talk={sitePath(lang, { kind: "page", page: "contact" })} />
       </div>
     </section>
   );
@@ -1108,9 +1048,6 @@ export function V9Ftr({ t, lang, home = "", pages, hrefs }: { t: SiteT; lang: Si
             </svg>
           </span>
         </div>
-        <p className="ftr-tm">
-          {t("v9.ftr.tm")}
-        </p>
       </div>
       <div className="wm-box" aria-hidden="true">
         <div className="wm">

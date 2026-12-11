@@ -109,6 +109,6 @@ export function Pipe({ t }: { t: SiteT }) {
 }
 
 export function Faq({ t }: { t: SiteT }) {
-  return <FaqClient items={[0, 1, 2, 3, 4].map((i) => ({ q: t(k(`v9.faq.q${i}`)), a: t(k(`v9.faq.a${i}`), planVars()) }))} />;
+  return <FaqClient items={[0, 1, 2, 3, 4, 5].map((i) => ({ q: t(k(`v9.faq.q${i}`)), a: t(k(`v9.faq.a${i}`), planVars()) }))} />;
 }
 

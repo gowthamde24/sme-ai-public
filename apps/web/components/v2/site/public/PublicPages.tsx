@@ -1,6 +1,6 @@
 import Link from "next/link";
 
-import { MinutesBilled, PlanCompare } from "@/components/v2/site/PlanDetails";
+import { MinutesBilled } from "@/components/v2/site/PlanDetails";
 import { EmailAddress } from "@/components/v2/site/EmailAddress";
 import { JsonLd, faqLd } from "@/components/v2/site/JsonLd";
 import { emailWords } from "@/components/v2/site/email-words";
@@ -9,6 +9,7 @@ import { Dot, PubBody, PubHead, Steps, subHead } from "@/components/v2/site/publ
 import { TalkForm } from "@/components/v2/site/public/LazyTalkForm";
 import type { TalkWords } from "@/components/v2/site/public/TalkForm";
 import { btnPrimary, btnSecondary } from "@/components/v2/site/ui";
+import { PriceCards } from "@/components/v2/site/v9/price-cards";
 import type { PubKey, PubT } from "@/i18n/public";
 import { fillPlain } from "@/i18n/fill";
 import type { SiteLang } from "@/i18n/lang";
@@ -22,66 +23,38 @@ import { ADDRESSES } from "@/lib/site/business";
 import { siteWhatsappHref } from "@/lib/site/whatsapp";
 import { talkMode } from "@/lib/public/talk-mode";
 import { sitePath } from "@/lib/site/paths";
-import { SHOWN_PLANS, planVars } from "@/lib/site/plans";
 import { plansLd } from "@/lib/site/plans-ld";
 import { PUBLIC_URL } from "@/lib/seo/site";
 
 type Props = { t: SiteT; p: PubT; lang: SiteLang };
 
-/** Pricing (approved mock; one plan since 11 Dec 2026): free early access (no free-credit offer while sign-up is closed), Pay per use with its two prices big and first, what it includes, how minutes are billed, the GST note, three questions. */
+/** Pricing (approved mock; the two cards since 11 Dec 2026, the same as the home page's): free early access (no free-credit offer while sign-up is closed), how minutes are billed, five questions. */
 export function PricingPublic({ t, p, lang }: Props) {
   const v = pubVars();
-  const sv = planVars();
-  const plan = SHOWN_PLANS[0];
   const start = startEntry(t, lang, p("pub.c.start"));
-  const lines = [t("v9.price.nofee"), t("v9.price.finder", { free: plan.find.included, p: plan.find.then }), t("v9.price.wa"), t("v9.price.gst"), t("v9.price.free")];
-  const big = [
-    { id: "number-price", price: `₹${sv.number}`, text: t("v9.price.number.t") },
-    { id: "call-price", price: `₹${sv.minute}`, text: t("v9.price.call.t") },
-  ];
+  const asked = [1, 2, 3, 4, 5] as const;
   return (
     <>
       <PubHead title={p("pub.price.title")} sub={p("pub.price.sub")} />
       <PubBody wide>
-        <div className="my-6 max-w-[760px] rounded-xl border border-ink bg-bg p-5 ring-1 ring-ink sm:p-6" data-part="plans">
-          <section data-plan={plan.id} data-chosen="" aria-labelledby="plan-payg">
-            <h2 id="plan-payg" className="text-lg font-bold">{plan.name}</h2>
-            <div className="mt-3 grid gap-4 border-b border-line pb-4 sm:grid-cols-2">
-              {big.map((b) => (
-                <p key={b.id} data-part={b.id}>
-                  <b className="block font-display text-5xl font-extrabold tracking-tight">{b.price}</b>
-                  <span className="mt-1 block text-base">{b.text}</span>
-                </p>
-              ))}
-            </div>
-            <ul className="mt-3">
-              {lines.map((line) => (
-                <li key={line} className="py-1 text-base">{line}</li>
-              ))}
-            </ul>
-          </section>
-          <p className="mt-4 text-base text-muted" data-part="early-access">{p("pub.price.early")}</p>
-          <p className="mt-3">
-            <Link href={start.href} className={`${btnPrimary} max-sm:w-full`}>{start.label}</Link>
-          </p>
+        <div className="v9 v9-chrome">
+          <PriceCards t={t} as="h2" start={start} talk={sitePath(lang, { kind: "page", page: "contact" })} />
         </div>
-        {/* what the plan includes and how minutes are billed (owner, 26 Nov 2026: "detailed, with extra minutes and all"); every number is lib/site/plans.ts */}
-        <PlanCompare t={t} />
+        <p className="mx-auto mt-3 max-w-3xl text-center text-sm text-muted" data-part="early-access">{p("pub.price.early")}</p>
         <MinutesBilled t={t} lang={lang} />
         <div className="max-w-[760px]">
-          <p className="mt-6 text-sm text-muted">{p("pub.price.gst", v)}</p>
           <h2 className={subHead}>{p("pub.price.faq.h")}</h2>
           <ul className="border-t border-ink">
-            {([1, 2, 3] as const).map((n) => (
+            {asked.map((n) => (
               <li key={n} className="border-b border-line py-4">
                 <p className="text-lg font-semibold">{p(`pub.price.faq.${n}.q` as PubKey)}</p>
-                <p className="mt-1 text-base text-muted">{p(`pub.price.faq.${n}.a` as PubKey)}</p>
+                <p className="mt-1 text-base text-muted">{p(`pub.price.faq.${n}.a` as PubKey, v)}</p>
               </li>
             ))}
           </ul>
         </div>
       </PubBody>
-      <JsonLd data={faqLd(([1, 2, 3] as const).map((n) => ({ q: fillPlain(p(`pub.price.faq.${n}.q` as PubKey)), a: fillPlain(p(`pub.price.faq.${n}.a` as PubKey)) })))} />
+      <JsonLd data={faqLd(asked.map((n) => ({ q: fillPlain(p(`pub.price.faq.${n}.q` as PubKey)), a: fillPlain(p(`pub.price.faq.${n}.a` as PubKey, v)) })))} />
       <JsonLd data={plansLd(PUBLIC_URL + sitePath(lang, { kind: "page", page: "pricing" }))} />
     </>
   );

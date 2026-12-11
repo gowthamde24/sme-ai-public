@@ -37,7 +37,7 @@ export function V9Home({ t, lang, waitlist }: { t: SiteT; lang: SiteLang; /** th
         <V9Guard t={t} />
         <V9Calc t={t} />
         <V9Works t={t} />
-        <V9Pricing t={t} />
+        <V9Pricing t={t} lang={lang} />
         <V9Dev t={t} lang={lang} />
         <V9Faq t={t} />
         <V9Cta t={t} lang={lang} waitlist={waitlist} />

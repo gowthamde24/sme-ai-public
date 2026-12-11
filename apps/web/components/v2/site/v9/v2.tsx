@@ -1,13 +1,16 @@
+import { ArrowDown, ArrowUp, ArrowUpDown, AudioLines, Languages, Mic, Phone as PhoneIcon } from "lucide-react";
 import Link from "next/link";
 
 import type { SiteLang } from "@/i18n/lang";
 import type { SiteT } from "@/i18n/site";
-import { BRAND_NAME } from "@/design/brand";
 import { DEV_GUIDE_SLUG, industryPath } from "@/lib/site/industries";
 import { industryIn } from "@/lib/site/industry-words";
 import picks from "@/lib/site/landing-picks.json";
+import { LANDING_LANG_NAMES, type LandingLang } from "@/lib/site/landing-samples-types";
+import counts from "@/lib/site/sample-voice-counts.json";
 
 import { MarkCrm, MarkForms, MarkMeta, MarkSheets, MarkToday, MarkUpload, MarkWhatsApp } from "./brands";
+import { OrbRingLazy } from "./lazy";
 
 /**
  * Landing v2 (owner's yes of 9 Dec 2026): the parts added to the home page under the hero: a picker of the kind of business, three short blocks of what is different, a proof strip, what comes in and goes out, how the
@@ -83,59 +86,88 @@ export function V9Why({ t }: { t: SiteT }) {
   );
 }
 
-/** What comes in, us in the middle, what goes out (owner, 11 Dec 2026). A part that is not open yet says "(soon)"; WhatsApp is set up with you. */
+type Way = "in" | "out" | "both";
+type Tool = { key: string; name: string; way: Way; note?: string; soon?: boolean; mark: React.ReactNode };
+/** The hub's drawing, in its own units (design/v9.css places the names on the same ones): four names at each side, the orb in the middle. */
+const HUB = { w: 1000, h: 460, cx: 500, cy: 230, r: 92, left: 300, right: 700, rows: [58, 173, 287, 402] } as const;
+const WAY_ICON = { in: ArrowUp, out: ArrowDown, both: ArrowUpDown } as const;
+
+/** Where a tool's line starts (beside its name) and ends (at the orb's edge). */
+function line(i: number): { from: string; to: string } {
+  const x = i < 4 ? HUB.left : HUB.right;
+  const y = HUB.rows[i % 4];
+  const far = Math.hypot(HUB.cx - x, HUB.cy - y);
+  const at = (a: number, c: number) => (c - ((c - a) / far) * HUB.r).toFixed(1);
+  return { from: `${x} ${y}`, to: `${at(x, HUB.cx)} ${at(y, HUB.cy)}` };
+}
+
+/**
+ * "Works with what you already use" (owner, 11 Dec 2026, second round): one hub with the voice orb in the middle and each tool named once. The arrows say which way things go, checked in the code: Google Sheets
+ * (a linked sheet brings leads in, results are written into one), Zoho and HubSpot (new leads are read, results are written) and WhatsApp (set up with you) go both ways; the website form and uploaded lists only
+ * come in; Facebook leads are not open yet (dashed, nothing moves); the Today screen only receives. The small dots are SVG motion along the lines, hidden for reduced motion. On a phone: the orb, then the names, each with its arrow.
+ */
 export function V9Works({ t }: { t: SiteT }) {
-  type Tool = { key: string; name: string; note?: string; soon?: boolean; mark: React.ReactNode };
-  const sides: { key: "in" | "out"; head: string; tools: Tool[] }[] = [
-    {
-      key: "in",
-      head: t("v9.how.3"),
-      tools: [
-        { key: "form", name: t("v9.how.4"), mark: <MarkForms /> },
-        { key: "sheets", name: t("v9.how.7"), mark: <MarkSheets /> },
-        { key: "uploads", name: t("v9.how.6"), mark: <MarkUpload /> },
-        { key: "facebook", name: t("v9.v2.works.fb"), note: t("v9.v2.works.soon"), soon: true, mark: <MarkMeta /> }, // (lead ads are not open yet: the help page says so)
-      ],
-    },
-    {
-      key: "out",
-      head: t("v9.how.10"),
-      tools: [
-        { key: "today", name: t("v9.how.11"), mark: <MarkToday /> },
-        { key: "whatsapp", name: "WhatsApp", note: t("v9.v2.works.setup"), mark: <MarkWhatsApp /> },
-        { key: "sheets-out", name: t("v9.how.13"), mark: <MarkSheets /> },
-        { key: "crm", name: t("v9.how.12"), mark: <MarkCrm /> },
-      ],
-    },
+  const tools: Tool[] = [
+    { key: "form", name: t("v9.how.4"), way: "in", mark: <MarkForms /> },
+    { key: "uploads", name: t("v9.how.6"), way: "in", mark: <MarkUpload /> },
+    { key: "facebook", name: t("v9.v2.works.fb"), way: "in", note: t("v9.v2.works.soon"), soon: true, mark: <MarkMeta /> },
+    { key: "whatsapp", name: "WhatsApp", way: "both", note: t("v9.v2.works.setup"), mark: <MarkWhatsApp /> },
+    { key: "today", name: t("v9.how.11"), way: "out", mark: <MarkToday /> },
+    { key: "sheets", name: "Google Sheets", way: "both", mark: <MarkSheets /> },
+    { key: "zoho", name: "Zoho", way: "both", mark: <MarkCrm /> },
+    { key: "hubspot", name: "HubSpot", way: "both", mark: <MarkCrm /> },
   ];
-  const side = (s: (typeof sides)[number]) => (
-    <div className="v2-side" data-side={s.key}>
-      <h3>{s.head}</h3>
-      <ul className="v2-tools">
-        {s.tools.map((x) => (
-          <li key={x.key} data-tool={x.key} className={x.soon ? "is-soon" : undefined}>
-            {x.mark}
-            <span>
-              {x.name}
-              {x.note ? <small> {x.note}</small> : null}
-            </span>
-          </li>
-        ))}
-      </ul>
-    </div>
-  );
+  const said = { in: t("v9.hub.in"), out: t("v9.hub.out"), both: t("v9.hub.both") };
   return (
     <section className="sec sec-white v2-works" id="works" aria-labelledby="v2-works-h">
       <div className="wrap">
         <header className="sec-head">
           <h2 id="v2-works-h" className="sec-h2">{t("v9.v2.works.h")}</h2>
         </header>
-        <div className="v2-flow">
-          {side(sides[0])}
-          <span className="v2-arrow" aria-hidden="true">→</span>
-          <div className="v2-hub">{BRAND_NAME}</div>
-          <span className="v2-arrow" aria-hidden="true">→</span>
-          {side(sides[1])}
+        <div className="hub9" data-part="hub">
+          <svg className="hub9-lines" viewBox={`0 0 ${HUB.w} ${HUB.h}`} aria-hidden="true">
+            <defs>
+              <marker id="hub9-head" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+                <path d="M0 0 10 5 0 10z" fill="#c2410c" />
+              </marker>
+            </defs>
+            {tools.map((x, i) => {
+              const { from, to } = line(i);
+              return (
+                <path key={x.key} data-line={x.key} data-way={x.way} className={x.soon ? "is-soon" : undefined} d={`M${from}L${to}`} markerEnd={x.way === "out" ? undefined : "url(#hub9-head)"} markerStart={x.way === "in" ? undefined : "url(#hub9-head)"} />
+              );
+            })}
+            {/* a dot for each way a line really goes; none on a line that is not open yet. Each starts part-way along (a negative begin), so none ever waits at the drawing's corner */}
+            {tools.flatMap((x, i) => {
+              if (x.soon) return [];
+              const { from, to } = line(i);
+              const runs = [...(x.way === "out" ? [] : [{ way: "in", path: `M${from}L${to}` }]), ...(x.way === "in" ? [] : [{ way: "out", path: `M${to}L${from}` }])];
+              return runs.map((run, n) => (
+                <circle key={`${x.key}-${run.way}`} className="hub9-dot" data-dot={x.key} data-dot-way={run.way} r="4.5">
+                  <animateMotion dur="2.8s" repeatCount="indefinite" begin={`-${(i * 0.45 + n * 1.4).toFixed(2)}s`} path={run.path} />
+                </circle>
+              ));
+            })}
+          </svg>
+          <div className="hub9-orb" aria-hidden="true">
+            <OrbRingLazy state="ambient" size="xl" />
+          </div>
+          <ul className="hub9-list">
+            {tools.map((x) => {
+              const Icon = WAY_ICON[x.way];
+              return (
+                <li key={x.key} data-tool={x.key} data-way={x.way} className={x.soon ? "is-soon" : undefined}>
+                  {x.mark}
+                  <span className="hub9-name">
+                    {x.name}
+                    {x.note ? <small> {x.note}</small> : null}
+                  </span>
+                  <span className="sr-only">{said[x.way]}</span>
+                  <Icon className="hub9-way" aria-hidden="true" />
+                </li>
+              );
+            })}
+          </ul>
         </div>
         <p className="sec-sub v2-works-foot" data-tool="zaps">{t("v9.v2.works.dev")}</p>
         <p className="sec-sub v2-works-foot">{t("v9.v2.works.foot")}</p>
@@ -144,24 +176,56 @@ export function V9Works({ t }: { t: SiteT }) {
   );
 }
 
-/** How the sample calls' voices were chosen (owner, 11 Dec 2026). Only what the audition folders show; drawn only under the sample calls themselves. */
+const STEP_ICONS = [AudioLines, Mic, Languages, PhoneIcon] as const;
+/** The k-th of `used` lit dots among `tried`, spread over the grid. */
+const litAt = (tried: number, used: number): Map<number, number> => new Map(Array.from({ length: used }, (_, k) => [Math.floor(((k + 0.5) * tried) / used), k]));
+
+/**
+ * How the sample calls' voices were chosen, shown and not written (owner, 11 Dec 2026, second round): four steps in one row, then a grid of dots for each language, one per voice tried, lit for the voices in the
+ * approved calls (lib/site/sample-voice-counts.json, which says where each number was counted). The light-up is CSS, run by the page's own scroll reveal. Drawn only under the sample calls themselves.
+ */
 export function V9Chose({ t }: { t: SiteT }) {
+  // the three counted figures: test recordings (a floor), voices tried per Indian language, languages
+  const figures = [`${counts.recordings.toLocaleString("en-IN")}+`, String(counts.headline), String(counts.languages.length)];
   return (
-    <section className="sec sec-soft v2-chose" aria-labelledby="v2-chose-h">
+    <section className="sec sec-soft v2-chose" aria-labelledby="v2-chose-h" data-reveal="">
       <div className="wrap">
         <header className="sec-head">
           <p className="sec-eye">{t("v9.chose.eye")}</p>
           <h2 id="v2-chose-h" className="sec-h2">{t("v9.chose.h")}</h2>
         </header>
-        <ul className="v2-why-grid v2-chose-grid">
-          {([1, 2, 3, 4] as const).map((n) => (
-            <li key={n} className="v2-why-card">
-              <h3>{t(`v9.chose.${n}.t`)}</h3>
-              <p>{t(`v9.chose.${n}.d`)}</p>
-            </li>
-          ))}
+        <ol className="steps9">
+          {([1, 2, 3, 4] as const).map((n) => {
+            const Icon = STEP_ICONS[n - 1];
+            return (
+              <li key={n}>
+                <span className="steps9-icon">
+                  <Icon width="22" height="22" aria-hidden="true" />
+                </span>
+                <b>{n === 4 ? t("v9.chose.4.big") : figures[n - 1]}</b>
+                <span>{t(`v9.chose.${n}.t`)}</span>
+              </li>
+            );
+          })}
+        </ol>
+        <ul className="dots9">
+          {counts.languages.map((l) => {
+            const lit = litAt(l.tried, l.used);
+            const words = t("v9.chose.of", { used: l.used, tried: l.tried });
+            return (
+              <li key={l.code} data-lang={l.code}>
+                <h3 lang={l.code}>{LANDING_LANG_NAMES[l.code as LandingLang]}</h3>
+                <div className="dots9-grid" aria-hidden="true">
+                  {Array.from({ length: l.tried }, (_, i) => (
+                    <i key={i} className={lit.has(i) ? `on d${lit.get(i)}` : undefined} />
+                  ))}
+                </div>
+                <p>{words}</p>
+              </li>
+            );
+          })}
         </ul>
-        <p className="vnote">{t("v9.chose.foot")}</p>
+        <p className="vnote">{t("v9.chose.legend")}</p>
       </div>
     </section>
   );

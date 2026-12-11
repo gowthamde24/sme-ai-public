@@ -1,0 +1,27 @@
+{
+ "note": "Counted 11 Dec 2026 on the owner's machine (the folders are not in the repository). tried = voices with a clip in that language in the 10 Dec audition round (voice-profile-10dec) and the trial clips (voice-trials-10dec), one per catalogue voice id. used = the voices, assistant AND caller, of the 40 approved calls (landing-house-style/manifest.json); a pitched copy of a voice counts once. Re-count when the calls change. recordings = a lower bound for the different test recordings on the same machine: 2,700 different mp3 and wav files by content hash (ambience folders left out, single-line pcm fragments not counted).",
+ "headline": 48,
+ "languages": [
+  {
+   "code": "te",
+   "tried": 49,
+   "used": 12
+  },
+  {
+   "code": "hi",
+   "tried": 48,
+   "used": 10
+  },
+  {
+   "code": "kn",
+   "tried": 49,
+   "used": 3
+  },
+  {
+   "code": "en",
+   "tried": 21,
+   "used": 6
+  }
+ ],
+ "recordings": 2500
+}

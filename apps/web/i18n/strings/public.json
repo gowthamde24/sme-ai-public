@@ -55,10 +55,10 @@
   }
  },
  "pub.price.meta.d": {
-  "en": "Early access is free. Pay per use: a phone number is {number} credits a month and calls are {minute} credits a minute. 1 credit = ₹1. Prices are without GST.",
-  "te": "ఎర్లీ యాక్సెస్ ఫ్రీ. వాడినంతకే: ఫోన్ నంబర్ నెలకు {number} క్రెడిట్స్, కాల్స్ నిమిషానికి {minute} క్రెడిట్స్. 1 క్రెడిట్ = ₹1. ధరలు GST లేకుండా.",
-  "hi": "अर्ली एक्सेस फ़्री है। इस्तेमाल के हिसाब से: फ़ोन नंबर {number} क्रेडिट हर महीने और कॉल {minute} क्रेडिट प्रति मिनट। 1 क्रेडिट = ₹1। कीमतें GST के बिना।",
-  "kn": "ಅರ್ಲಿ ಆಕ್ಸೆಸ್ ಉಚಿತ. ಬಳಸಿದಷ್ಟಕ್ಕೆ: ಫೋನ್ ನಂಬರ್ ತಿಂಗಳಿಗೆ {number} ಕ್ರೆಡಿಟ್, ಕಾಲ್ ನಿಮಿಷಕ್ಕೆ {minute} ಕ್ರೆಡಿಟ್. 1 ಕ್ರೆಡಿಟ್ = ₹1. ಬೆಲೆಗಳು GST ಇಲ್ಲದೆ.",
+  "en": "Free during early access. Pay per use: {minute} credits a minute plus {number} credits a month for your business number, excluding GST.",
+  "te": "ఎర్లీ యాక్సెస్‌లో ఫ్రీ. పే పర్ యూజ్: నిమిషానికి {minute} క్రెడిట్స్, మీ బిజినెస్ నంబర్‌కి నెలకు {number} క్రెడిట్స్, GST అదనం.",
+  "hi": "अर्ली एक्सेस में फ़्री। पे पर यूज़: {minute} क्रेडिट प्रति मिनट और आपके बिज़नेस नंबर के {number} क्रेडिट हर महीने, GST अलग।",
+  "kn": "ಅರ್ಲಿ ಆಕ್ಸೆಸ್‌ನಲ್ಲಿ ಉಚಿತ. ಪೇ ಪರ್ ಯೂಸ್: ನಿಮಿಷಕ್ಕೆ {minute} ಕ್ರೆಡಿಟ್, ನಿಮ್ಮ ಬಿಸಿನೆಸ್ ನಂಬರ್‌ಗೆ ತಿಂಗಳಿಗೆ {number} ಕ್ರೆಡಿಟ್, GST ಪ್ರತ್ಯೇಕ.",
   "status": {
    "te": "draft",
    "hi": "draft",
@@ -66,10 +66,10 @@
   }
  },
  "pub.price.title": {
-  "en": "Simple pricing: pay for what you use",
-  "te": "సింపుల్ ధరలు: వాడినంతకే చెల్లించండి",
-  "hi": "सीधी कीमत: जितना इस्तेमाल, उतने पैसे",
-  "kn": "ಸರಳ ಬೆಲೆ: ಬಳಸಿದಷ್ಟಕ್ಕೆ ಹಣ ಕೊಡಿ",
+  "en": "Simple pricing",
+  "te": "సింపుల్ ధరలు",
+  "hi": "सीधी कीमत",
+  "kn": "ಸರಳ ಬೆಲೆ",
   "status": {
    "te": "draft",
    "hi": "draft",
@@ -77,10 +77,10 @@
   }
  },
  "pub.price.sub": {
-  "en": "One plan: Pay per use. Paid plans are not open yet.",
-  "te": "ఒకటే ప్లాన్: పే పర్ యూజ్. పెయిడ్ ప్లాన్‌లు ఇంకా మొదలవలేదు.",
-  "hi": "एक ही प्लान: पे पर यूज़। पेड प्लान अभी शुरू नहीं हुए।",
-  "kn": "ಒಂದೇ ಪ್ಲಾನ್: ಪೇ ಪರ್ ಯೂಸ್. ಪೇಯ್ಡ್ ಪ್ಲಾನ್‌ಗಳು ಇನ್ನೂ ಶುರುವಾಗಿಲ್ಲ.",
+  "en": "Paid plans are not open yet.",
+  "te": "పెయిడ్ ప్లాన్‌లు ఇంకా మొదలవలేదు.",
+  "hi": "पेड प्लान अभी शुरू नहीं हुए।",
+  "kn": "ಪೇಯ್ಡ್ ಪ್ಲಾನ್‌ಗಳು ಇನ್ನೂ ಶುರುವಾಗಿಲ್ಲ.",
   "status": {
    "te": "draft",
    "hi": "draft",
@@ -2131,6 +2131,50 @@
    "te": "reviewed",
    "hi": "reviewed",
    "kn": "reviewed"
+  }
+ },
+ "pub.price.faq.4.q": {
+  "en": "What is a credit?",
+  "te": "క్రెడిట్ అంటే ఏంటి?",
+  "hi": "क्रेडिट क्या है?",
+  "kn": "ಕ್ರೆಡಿಟ್ ಅಂದರೆ ಏನು?",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "pub.price.faq.4.a": {
+  "en": "1 credit = ₹1. Credits you add can be used for 90 days.",
+  "te": "1 క్రెడిట్ = ₹1. మీరు వేసిన క్రెడిట్స్ 90 రోజులు వాడుకోవచ్చు.",
+  "hi": "1 क्रेडिट = ₹1। आपके डाले हुए क्रेडिट 90 दिन तक इस्तेमाल हो सकते हैं।",
+  "kn": "1 ಕ್ರೆಡಿಟ್ = ₹1. ನೀವು ಸೇರಿಸಿದ ಕ್ರೆಡಿಟ್ 90 ದಿನ ಬಳಸಬಹುದು.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "pub.price.faq.5.q": {
+  "en": "Can I have more than one number?",
+  "te": "ఒకటి కంటే ఎక్కువ నంబర్లు తీసుకోవచ్చా?",
+  "hi": "क्या एक से ज़्यादा नंबर ले सकते हैं?",
+  "kn": "ಒಂದಕ್ಕಿಂತ ಹೆಚ್ಚು ನಂಬರ್ ಪಡೆಯಬಹುದೇ?",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "pub.price.faq.5.a": {
+  "en": "Yes. Each extra number is {number} credits a month.",
+  "te": "అవును. ప్రతి అదనపు నంబర్‌కి నెలకు {number} క్రెడిట్స్.",
+  "hi": "हाँ। हर अतिरिक्त नंबर {number} क्रेडिट हर महीने।",
+  "kn": "ಹೌದು. ಪ್ರತಿ ಹೆಚ್ಚುವರಿ ನಂಬರ್‌ಗೆ ತಿಂಗಳಿಗೆ {number} ಕ್ರೆಡಿಟ್.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
   }
  }
 }

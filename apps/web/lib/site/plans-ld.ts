@@ -20,7 +20,7 @@ export function plansLd(url: string): Record<string, unknown> {
       price: PLAN_FACTS.extraNumber,
       priceCurrency: "INR",
       availability: "https://schema.org/PreOrder",
-      priceSpecification: { "@type": "UnitPriceSpecification", price: PLAN_FACTS.extraNumber, priceCurrency: "INR", billingDuration: "P1M", valueAddedTaxIncluded: false, description: `Phone number a month, first call line included; calls ₹${PLAN_FACTS.extraMinute} a minute; plus ${PLAN_FACTS.gstPercent}% GST` },
+      priceSpecification: { "@type": "UnitPriceSpecification", price: PLAN_FACTS.extraNumber, priceCurrency: "INR", billingDuration: "P1M", valueAddedTaxIncluded: false, description: `₹${PLAN_FACTS.extraMinute} a minute plus ₹${PLAN_FACTS.extraNumber} a month for your business number. Excluding GST. Free during early access.` },
     })),
   };
 }

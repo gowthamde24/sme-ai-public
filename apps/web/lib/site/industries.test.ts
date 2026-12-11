@@ -34,7 +34,8 @@ describe("the industry pages' data", () => {
       expect(text, p.slug).not.toMatch(BANNED);
       expect(text.replace(/Stack19/g, ""), p.slug).not.toMatch(/\d/);
     }
-    expect(INDUSTRY_PRICING_LINE).toContain("₹499 a month, first call line included");
+    expect(INDUSTRY_PRICING_LINE).toContain("₹499 a month for your business number");
+    expect(INDUSTRY_PRICING_LINE).toContain("excluding GST");
     expect(INDUSTRY_PRICING_LINE).not.toContain("has no monthly fee");
     expect(INDUSTRY_PRICING_LINE).toContain("5 credits a minute");
   });
