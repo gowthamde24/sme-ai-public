@@ -12,7 +12,7 @@ Every refusal has one body: `{"error": {"code", "message", "retry_after", "reque
 - Extras are optional and differ by code. The common ones: `reason` (a closed word), `until` (a time), `fields` (the NAMES of the refused fields). Some codes carry others (the Extras column lists the keys per code). They do not repeat what the person submitted. **A client must treat every extra field as optional and ignore one it does not know.**
 - A code the web does not know yet: show `message` (the server's English sentence) or the generic "Something went wrong", plus `request_id`.
 
-## Codes (598)
+## Codes (600)
 
 | Code | Status | Area | Wait | Extras | Sentence the server sends today |
 |---|---|---|---|---|---|
@@ -184,6 +184,7 @@ Every refusal has one body: `{"error": {"code", "message", "retry_after", "reque
 | `google_contacts_try_later` | 503 | google_contacts | yes |  | Google did not answer. Try again in a moment. |
 | `held_by_support` | 409 | assistant_status, jobs |  |  | Stack19 support paused your assistant. Ask support to resume it. |
 | `hello_not_approved` | 409 | outbox |  |  | The hello message is not approved by WhatsApp yet, so your message cannot wait. Call instead. |
+| `help_closed` | 409 | support_requests |  |  | This request is closed. Start a new one. |
 | `http_error` | 400 | errors |  |  | Request failed. |
 | `idempotency_conflict` | 409 | developer_api |  |  | This Idempotency-Key was used with a different body. Use a new key for a new lead. |
 | `idempotency_key_required` | 400 | developer_api |  |  | Send an Idempotency-Key header (1 to 100 characters), the same one when you retry. |
@@ -562,6 +563,7 @@ Every refusal has one body: `{"error": {"code", "message", "retry_after", "reque
 | `too_many_invitations` | 409 | main |  |  | Twenty invitations are waiting. Revoke one first. |
 | `too_many_invoices` | 422 | admin |  |  | (the sentence varies: show `message`) |
 | `too_many_keys` | 409 | developer_api |  |  | This workspace already has 10 active keys. Revoke one first. |
+| `too_many_open` | 409 | support_requests |  |  | You have ten open requests. Write on one of them instead. |
 | `too_many_photos` | 409 | main |  |  | An item can have at most 8 photos. |
 | `too_many_previews` | 429 | voice_notes | yes |  | Too many samples this hour. Try again later. |
 | `too_many_webhooks` | 409 | webhooks_out |  |  | This workspace already has 5 webhook endpoints. Delete one first. |

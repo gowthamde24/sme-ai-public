@@ -83,6 +83,7 @@ ROUTE_WORDS = frozenset(
         "go-live",   # POST /assistant/go-live (13 Nov)
         "admin", "audit", "businesses", "support-access",   # admin console (13 Nov)
         "overview", "search", "tickets", "support",
+        "help",   # /support/help (11 Dec 2026)
         "config", "disconnect",   # GET /whatsapp/connect/config, POST /whatsapp/disconnect (W3)
         "meta-leads", "pages", "select",
         "meta-connect", "sweep",   # Connect with Facebook (callback, Pages)
