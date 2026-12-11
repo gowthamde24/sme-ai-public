@@ -6,13 +6,15 @@ import { clockOf, LANDING_LANG_NAMES, LANDING_LANGS, type LandingLang, type Land
 import { fetchSample } from "@/lib/site/sample-fetch";
 import { createSamplePlayer, silentModeMayMute, type SamplePlayer } from "@/lib/site/sample-player";
 
-export type LandingWords = { play: string; pause: string; voice: string; tagIn: string; tagOut: string; langAria: string; fail: string; silent: string };
+import { PLAYING_EVENT } from "./events";
+
+export type LandingWords = { play: string; pause: string; tagIn: string; tagOut: string; langAria: string; fail: string; silent: string };
 
 type Active = { id: string; mode: "loading" | "playing" | "paused" };
 
 /**
  * The compact sample section's island (owner, 10 Dec 2026): a row of language pills (each in its own script), under it ten small cards for that language. One call plays at a time; the strip under a card's text fills
- * while it plays, and a pause keeps its place. Only a card's label, its one-line story, its length, its direction and the assistant's voice name are shown: no transcript.
+ * while it plays, and a pause keeps its place. Only a card's label, its one-line story, its length and its direction are shown (no voice names: owner, 11 Dec 2026): no transcript.
  * The sound is fetched for the press and played from memory (lib/site/sample-player.ts): the page holds no audio element and no address of a file (owner, 11 Dec 2026).
  */
 export function LandingSamplesClient({ samples, first, words }: { samples: readonly LandingSample[]; first: LandingLang; words: LandingWords }) {
@@ -26,6 +28,7 @@ export function LandingSamplesClient({ samples, first, words }: { samples: reado
   const loaded = React.useRef<{ id: string; buffer: AudioBuffer } | null>(null);
   const turn = React.useRef(0);
   const asking = React.useRef<AbortController | null>(null);
+  const me = React.useRef<symbol>(Symbol("samples"));
   const device = (): SamplePlayer =>
     (player.current ??= createSamplePlayer((place) => {
       setAt(place);
@@ -37,6 +40,19 @@ export function LandingSamplesClient({ samples, first, words }: { samples: reado
     asking.current = null;
   };
   React.useEffect(() => () => { drop(); player.current?.close(); player.current = null; }, []);
+  // another sample on the page started: this one keeps its place and stops
+  React.useEffect(() => {
+    const self = me.current;
+    const other = (e: Event) => {
+      if ((e as CustomEvent<symbol>).detail === self) return;
+      drop();
+      const at = player.current?.stop() ?? 0;
+      setAt(at);
+      setActive((a) => (a && a.mode !== "paused" ? { id: a.id, mode: "paused" } : a));
+    };
+    window.addEventListener(PLAYING_EVENT, other);
+    return () => window.removeEventListener(PLAYING_EVENT, other);
+  }, []);
   const playing = active?.mode === "playing";
   React.useEffect(() => {
     if (!playing) return;
@@ -75,6 +91,7 @@ export function LandingSamplesClient({ samples, first, words }: { samples: reado
       setFailed(s.id);
     };
     if (!device().unlock()) return fail(); // inside the tap: iPhone Safari starts sound only from one
+    window.dispatchEvent(new CustomEvent(PLAYING_EVENT, { detail: me.current }));
     setAt(from);
     setActive({ id: s.id, mode: "loading" });
     setMayMute(silentModeMayMute());
@@ -119,13 +136,12 @@ export function LandingSamplesClient({ samples, first, words }: { samples: reado
           const on = mine === "loading" || mine === "playing";
           return (
             <li key={s.id} className="lsp-card" data-playing={on ? "1" : undefined} data-loading={mine === "loading" ? "1" : undefined} data-kind={s.kind}>
-              <p className="lsp-type">{s.type}</p>
+              <p className="lsp-type" lang="en">{s.type}</p>
               <p className="lsp-what">{s.what}</p>
               <p className="lsp-meta">
                 <span className="lsp-dur">{clockOf(s.seconds)}</span>
                 <span className="lsp-dir" data-out={s.outbound ? "1" : undefined}>{s.outbound ? words.tagOut : words.tagIn}</span>
               </p>
-              {s.assistant ? <p className="lsp-voice">{words.voice.replace("{name}", s.assistant)}</p> : null}
               <div className="lsp-row">
                 <button type="button" className="lsp-play" aria-pressed={on} aria-label={(on ? words.pause : words.play).replace("{what}", s.what)} aria-busy={mine === "loading" || undefined} onClick={() => void toggle(s)}>
                   {on ? (

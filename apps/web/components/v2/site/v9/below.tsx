@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 
 import { DEMO_LANGS, DEMO_LANG_NAMES, WA, type DemoLang } from "@/lib/site/v9-data";
 
@@ -81,42 +81,44 @@ export function HowDemoClient({ w, first }: { w: HowWords; first: DemoLang }) {
 // ---------------------------------------------------------------------------------------------- try it
 
 export type TryPlan = { key: string; chip: string; prompt: string; who: string; say: string; when: string; cost: string };
-export type TryWords = { ask: string; draft: string; preview: string; who: string; says: string; when: string; cost: string; cta: string; plans: TryPlan[] };
+export type TryWords = { greeting: string; ask: string; doit: string; draft: string; waiting: string; who: string; says: string; when: string; cost: string; cta: string; plans: TryPlan[] };
+/** The command box and the plan it makes (the app's own two pieces): pick an idea, its words go into the box, and the plan beside it changes with it. */
 export function TryItClient({ w }: { w: TryWords }) {
   const [on, setOn] = useState(w.plans[0].key);
   const plan = w.plans.find((p) => p.key === on) ?? w.plans[0];
-  const [text, setText] = useState(plan.prompt);
   return (
-    <div className="aw-cols">
-      <div>
-        <label className="aw-lbl" htmlFor="try-input">{w.ask}</label>
-        <textarea className="try-input" id="try-input" value={text} onChange={(e) => setText(e.target.value)} />
-        <div className="try-chips">
-          {w.plans.map((p) => (
-            <button
-              key={p.key}
-              type="button"
-              aria-pressed={on === p.key}
-              className={`try-chip${on === p.key ? " is-on" : ""}`}
-              onClick={() => {
-                setOn(p.key);
-                setText(p.prompt);
-              }}
-            >
-              {p.chip}
-            </button>
-          ))}
+    <>
+      <div className="try9-cmd">
+        <p className="try9-greet">{w.greeting}</p>
+        <div className="try9-box">
+          <p className="try9-ask">{w.ask}</p>
+          <p className="try9-text" data-part="try-prompt" key={plan.key}>{plan.prompt}</p>
+          <div className="try9-row">
+            <div className="try9-chips">
+              {w.plans.map((p) => (
+                <button key={p.key} type="button" aria-pressed={on === p.key} className="try9-chip" onClick={() => setOn(p.key)}>
+                  {p.chip}
+                </button>
+              ))}
+            </div>
+            <span className="try9-do" aria-hidden="true">{w.doit}</span>
+          </div>
         </div>
       </div>
-      <div className="plan-preview aw-draft">
-        <div className="plan-preview-head"><span>{w.draft}</span><span>{w.preview}</span></div>
-        <div className="plan-row"><span>{w.who}</span><strong>{plan.who}</strong></div>
-        <div className="plan-row"><span>{w.says}</span><strong>{plan.say}</strong></div>
-        <div className="plan-row"><span>{w.when}</span><strong>{plan.when}</strong></div>
-        <div className="plan-row"><span>{w.cost}</span><strong>{plan.cost}</strong></div>
+      <div className="try9-plan" aria-live="polite">
+        <div className="try9-plan-head">
+          <span>{w.draft}</span>
+          <span className="try9-wait">{w.waiting}</span>
+        </div>
+        <dl key={plan.key}>
+          <div><dt>{w.who}</dt><dd>{plan.who}</dd></div>
+          <div><dt>{w.says}</dt><dd>{plan.say}</dd></div>
+          <div><dt>{w.when}</dt><dd>{plan.when}</dd></div>
+          <div><dt>{w.cost}</dt><dd>{plan.cost}</dd></div>
+        </dl>
         <a href="#early-access" className="btn-primary">{w.cta}</a>
       </div>
-    </div>
+    </>
   );
 }
 
