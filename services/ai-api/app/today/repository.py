@@ -41,6 +41,8 @@ class TodayRepository(Protocol):
 
     def ai_usage_week(self, token: str, tenant_id: uuid.UUID) -> Any: ...
 
+    def heads_up_dismiss(self, token: str, kind: str, days: int) -> Any: ...
+
 
 class PostgrestTodayRepository:
     def __init__(self, rest_url: str, anon_key: str, *, client: httpx.Client | None = None) -> None:
@@ -81,6 +83,9 @@ class PostgrestTodayRepository:
 
     def today_summary(self, token: str, tenant_id: uuid.UUID) -> Any:
         return self._rpc("today_summary", token, tenant_id)
+
+    def heads_up_dismiss(self, token: str, kind: str, days: int) -> Any:
+        return self._call_args("heads_up_dismiss", token, {"p_kind": kind, "p_days": days})
 
     def morning(self, token: str, tenant_id: uuid.UUID) -> Any:
         """The numbers, the timeline and the set-up facts of the owner's morning page (migration 20261231997899)."""

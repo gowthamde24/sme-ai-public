@@ -12,7 +12,7 @@ import logging
 import threading
 import time
 import uuid
-from typing import Annotated, Any
+from typing import Annotated, Any, Literal
 
 from fastapi import APIRouter, Depends
 
@@ -36,6 +36,7 @@ from app.today.models import (
     AiUsagePercentOut,
     AiUsageWeekOut,
     BriefingOut,
+    HeadsUpDismissedOut,
     NavCountsOut,
     SentOnRequestLine,
     TodayOut,
@@ -282,3 +283,15 @@ def put_agent_switch(agent: str, body: AgentSwitchIn, ctx: OwnerOnly, runtime: R
     _repo(runtime).agent_switch_set(ctx.principal.token, ctx.tenant.id, _AGENT_OF[agent], body.enabled)
     items = _switch_items(_repo(runtime).agent_switches(ctx.principal.token, ctx.tenant.id))
     return next(i for i in items if i["agent"] == agent)
+
+
+HEADS_UP_DAYS = 30   # "Not now, don't remind me": the nudge comes back by itself after a month
+
+
+@router.post("/today/heads-up/{kind}/dismiss", response_model=HeadsUpDismissedOut)
+def dismiss_heads_up(kind: Literal["two_step_off"], ctx: OwnerOnly, runtime: RuntimeDep) -> dict[str, Any]:
+    """The signed-in Owner's own "Not now" for the two-step sign-in heads-up (migration 997951): hidden for 30 days, then it may come back. Safe to repeat. It changes nothing but this person's own choice."""
+    done = _repo(runtime).heads_up_dismiss(ctx.principal.token, kind, HEADS_UP_DAYS)
+    if not isinstance(done, dict):
+        raise ApiError(502, "bad_gateway", "Unexpected answer from the data layer.")
+    return done

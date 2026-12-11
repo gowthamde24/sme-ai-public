@@ -48,7 +48,7 @@ class Target(_Out):
     """Where "Open" goes for an item: a quote, a lead (its follow-ups), an enquiry, an order, a message held for approval or a call request."""
 
     # material_quote: the building-materials quote; campaign: a message campaign; fees: the school's fee list (the id is the workspace's)
-    type: Literal["quote", "lead", "enquiry", "order", "outbox_message", "call_request", "outreach_batch", "billing", "material_quote", "campaign", "fees", "phone_call", "message", "calls", "price_list", "lead_sources", "connectors"]
+    type: Literal["quote", "lead", "enquiry", "order", "outbox_message", "call_request", "outreach_batch", "billing", "material_quote", "campaign", "fees", "phone_call", "message", "calls", "price_list", "lead_sources", "connectors", "security"]
     id: uuid.UUID
 
 
@@ -89,6 +89,8 @@ class NeedsYouItem(_Out):
         "line_renewal",
         # 1 Dec 2026 (migration 20261231994000): an incoming call after which a person owes the caller a call or an answer; cleared by marking the call handled
         "follow_up_owed",
+        # 10 Dec 2026 (migration 20261231997951): an Owner who has not turned on an authenticator; opens Settings > Security (target security); the database sends it only while the platform switch today_two_step_heads_up is on
+        "two_step_off",
     ]
     id: uuid.UUID
     customer: str
@@ -214,6 +216,13 @@ class AgentSwitchOut(_Out):
     can_switch: bool
     reason_locked: Literal["platform", "workspace_off", "not_built"] | None
     done_today: int | None
+
+
+class HeadsUpDismissedOut(_Out):
+    """The person's own "Not now": the item `two_step_off` stays away until this time (30 days from now)."""
+
+    kind: Literal["two_step_off"]
+    until: datetime
 
 
 class AgentSwitchIn(BaseModel):
