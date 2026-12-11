@@ -8,6 +8,7 @@ export const NAV = [
   { key: "support", label: "Support", href: "/staff/support" },
   { key: "money", label: "Money", href: "/staff/invoices" },
   { key: "contacts", label: "Contact requests", href: "/staff/contacts" },
+  { key: "early-access", label: "Early access requests", href: "/staff/early-access" },
   { key: "usage", label: "Usage & cost" },
   { key: "health", label: "Health" },
   { key: "compliance", label: "Compliance" },
