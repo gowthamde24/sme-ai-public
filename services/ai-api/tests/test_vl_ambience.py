@@ -89,8 +89,13 @@ def test_a_missing_short_or_unknown_bed_is_no_bed_and_never_an_error(tmp_path: P
     assert ambience.load_bed("quiet_office", 16000, tmp_path) is not None
 
 
-def test_the_shipped_beds_load_at_both_line_rates_and_match_the_script() -> None:
-    for name in ("quiet_office", "shop"):
+def test_the_shipped_beds_load_at_both_line_rates_and_the_synthetic_ones_match_the_script() -> None:
+    for name in ("quiet_office", "shop"):   # (recordings since 10 Dec 2026)
+        for rate in (8000, 16000):
+            bed = ambience.load_bed(name, rate)
+            assert bed is not None
+            assert abs(ld.rms_of(bed.frame(rate * 2 * 4)) - ambience.bed_rms()) < 8, (name, rate)
+    for name in ("market", "showroom"):
         for rate in (8000, 16000):
             bed = ambience.load_bed(name, rate)
             assert bed is not None
@@ -102,11 +107,11 @@ def test_the_shipped_beds_load_at_both_line_rates_and_match_the_script() -> None
         a.frombytes(shipped)
         b.frombytes(again)
         assert max(abs(x - y) for x, y in zip(a, b, strict=True)) <= 2   # deterministic (a last-digit difference of the platform's math library is allowed)
-    assert ambience.placeholder("shop") == ambience.placeholder("shop") and ambience.placeholder("shop") != ambience.placeholder("quiet_office")
+    assert ambience.placeholder("shop") == ambience.placeholder("shop") and ambience.placeholder("shop") != ambience.placeholder("quiet_office")   # (the generator still makes them; the shipped files of these two are recordings)
 
 
 def test_the_setting_words_and_labels() -> None:
-    assert ambience.BACKGROUNDS == ("off", "quiet_office", "busy_office", "call_centre", "shop", "market", "showroom", "clinic_reception", "home", "street") and ambience.DEFAULT_BACKGROUND == "off"
+    assert ambience.BACKGROUNDS == ("off", "quiet_office", "busy_office", "call_centre", "shop", "market", "showroom", "clinic_reception", "home", "street", "supermarket", "dining", "school", "salon") and ambience.DEFAULT_BACKGROUND == "off"
     assert ambience.valid(None) == "off" and ambience.valid("loud") == "off" and ambience.valid("off") == "off" and ambience.valid("shop") == "shop"
     for word in ambience.BACKGROUNDS:
         assert set(ambience.LABELS[word]) == set(ambience.LANGUAGES) and all(ambience.LABELS[word].values())
