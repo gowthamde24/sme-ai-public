@@ -26,6 +26,9 @@ export function OpeningSoon({ lang, waitlist }: { lang: SiteLang; theme?: Theme;
         <a href={sitePath(lang, { kind: "page", page: "contact" })} className={`${btnPrimary} max-sm:w-full`}>
           {t("nf.contact")}
         </a>
+        <a href={sitePath(lang, { kind: "home" })} className="inline-flex min-h-11 items-center text-base font-semibold text-brand-text hover:underline">
+          {t("nf.home")}
+        </a>
       </section>
       <WaitlistSection t={t} lang={lang} action={waitlist} />
       </main>
