@@ -9,14 +9,18 @@ begin perform tests.as_aal('aal1'); return tests.scalar_as(case when p_user = 'a
 exception when others then return 'ERR:' || sqlstate;
 end $$;
 
-update pricing.settings set seller_name = null, seller_address = null, seller_sac = null;
-select is(pg_temp.sc('a_owner', format($q$select public.pricing_seller_ready(%L)::text$q$, tests.tid('a')))::jsonb, '{"ready": false, "missing": ["legal_name", "address", "sac"]}'::jsonb, 'A1: all three empty: not ready, and the three are named');
+update pricing.settings set seller_name = null, seller_address = null, seller_sac = null, seller_gstin = null, no_gstin_document = 'draft';
+select is(pg_temp.sc('a_owner', format($q$select public.pricing_seller_ready(%L)::text$q$, tests.tid('a')))::jsonb, '{"ready": false, "missing": ["legal_name", "address", "sac", "gstin"]}'::jsonb, 'A1: all empty: not ready, and each is named');
 
 update pricing.settings set seller_name = 'Example Company Private Limited';
-select is(pg_temp.sc('a_owner', format($q$select public.pricing_seller_ready(%L)::text$q$, tests.tid('a')))::jsonb, '{"ready": false, "missing": ["address", "sac"]}'::jsonb, 'A2: the name set: the other two are still named');
+select is(pg_temp.sc('a_owner', format($q$select public.pricing_seller_ready(%L)::text$q$, tests.tid('a')))::jsonb, '{"ready": false, "missing": ["address", "sac", "gstin"]}'::jsonb, 'A2: the name set: the others are still named');
 
 update pricing.settings set seller_address = '1 Example Street, Example City 000000', seller_sac = '998439';
-select is(pg_temp.sc('a_owner', format($q$select public.pricing_seller_ready(%L)::text$q$, tests.tid('a')))::jsonb, '{"ready": true, "missing": []}'::jsonb, 'A3: all three set: ready');
+select is(pg_temp.sc('a_owner', format($q$select public.pricing_seller_ready(%L)::text$q$, tests.tid('a')))::jsonb, '{"ready": false, "missing": ["gstin"]}'::jsonb, 'A2b: no GSTIN and invoices would be drafts: not ready');
+update pricing.settings set no_gstin_document = 'bill_of_supply';
+select is(pg_temp.sc('a_owner', format($q$select (public.pricing_seller_ready(%L)::jsonb ->> 'ready')$q$, tests.tid('a'))), 'true', 'A2c: no GSTIN but bills of supply were chosen: ready');
+update pricing.settings set no_gstin_document = 'draft', seller_gstin = '29AAGCB7383J1Z4';
+select is(pg_temp.sc('a_owner', format($q$select public.pricing_seller_ready(%L)::text$q$, tests.tid('a')))::jsonb, '{"ready": true, "missing": []}'::jsonb, 'A3: all set: ready');
 
 update pricing.settings set seller_name = '   ';
 select is(pg_temp.sc('a_owner', format($q$select (public.pricing_seller_ready(%L)::jsonb ->> 'ready')$q$, tests.tid('a'))), 'false', 'A4: a name of spaces counts as empty');
