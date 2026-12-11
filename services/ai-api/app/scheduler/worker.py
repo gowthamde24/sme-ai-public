@@ -702,7 +702,7 @@ def build_worker(settings: Settings) -> Worker:
         raise ConfigurationError("invalid scheduler configuration: " + "; ".join(problems))
     config = build_auth_config(settings)
     try:
-        adapter = build_adapter(settings.outbox_adapter, settings)
+        adapter = build_adapter(settings.outbox_adapter, settings, getattr(build_workspace_secrets(settings, config.rest_url, config.anon_key), "store", None))   # the workspace secret store: a provider connection's key (WA_PROVIDERS)
     except ValueError as exc:
         raise ConfigurationError(str(exc)) from None
     assert settings.scheduler_email is not None and settings.scheduler_password is not None  # noqa: S101

@@ -67,6 +67,7 @@ def test_the_doors_that_take_more_without_a_sign_in_keep_their_own_size() -> Non
     assert open_limit("/v1/webhooks/whatsapp") == 3 * 1024 * 1024 and open_limit("/v1/webhooks/meta-leads") == 1_048_576
     assert open_limit("/v1/lead-intake/abc") == 262_144 and open_limit("/v1/webhooks/commerce/shopify/abc") == 512 * 1024
     assert open_limit("/api/v1/campaigns") == 4 * 1024 * 1024
+    assert open_limit("/v1/webhooks/wa/11111111-1111-4111-8111-111111111111") == 3 * 1024 * 1024 and open_limit("/v1/webhooks/wa/x") == 64 * 1024
     assert open_limit("/api/v1/leads") == open_limit("/v1/webhooks/whatsapp/x") == open_limit("/anything") == OPEN_BODY_BYTES == 64 * 1024
     assert MAX_BODY_BYTES == 20 * 1024 * 1024
 

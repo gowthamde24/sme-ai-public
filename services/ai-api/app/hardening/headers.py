@@ -24,6 +24,7 @@ MAX_BODY_BYTES = 20 * 1024 * 1024    # a signed-in person (pictures, documents, 
 OPEN_BODY_BYTES = 64 * 1024          # anyone else
 _LARGER: tuple[tuple[re.Pattern[str], int], ...] = (
     (re.compile(r"/v1/webhooks/whatsapp"), 3 * 1024 * 1024),      # Meta, signed (app/whatsapp/webhook.py)
+    (re.compile(r"/v1/webhooks/wa/[0-9a-fA-F-]{36}"), 3 * 1024 * 1024),   # a provider connection's own address (app/whatsapp/routes.py: receive_connection)
     (re.compile(r"/v1/webhooks/meta-leads"), 1_048_576),          # Meta, signed (app/lead_sources/meta_routes.py)
     (re.compile(r"/v1/lead-intake/.+"), 262_144),                 # a business's own lead address (app/lead_sources/routes.py)
     (re.compile(r"/v1/webhooks/commerce/.+"), 512 * 1024),        # a shop's orders (app/commerce/service.py)

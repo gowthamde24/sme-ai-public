@@ -641,6 +641,7 @@ class Settings(BaseSettings):
     wa_providers: bool = False   # WA_PROVIDERS (2 Dec 2026): provider connections; off = 404
     wa_provider_interakt: bool = False
     wa_provider_aisensy: bool = False
+    wa_provider_360dialog: bool = False   # WA_PROVIDER_360DIALOG (9 Dec 2026): needs WA_PROVIDERS
     setup_flow: bool = False   # SETUP_FLOW (2 Dec 2026): Tell, Review, Approve; needs EMPLOYEES
     signup_bounces: bool = False   # SIGNUP_BOUNCES (2 Dec 2026): bounce events; off = 404
     resend_webhook_secret: SecretStr | None = None   # Svix secret of the Resend webhook

@@ -50,7 +50,7 @@ class MeteredAdapter:
 
     def send(self, message: OutgoingMessage) -> SendResult:
         result = self._inner.send(message)
-        if result.ok and result.adapter_message_id and message.wa is not None and message.tenant_id is not None:
+        if result.ok and result.adapter_message_id and message.wa is not None and message.tenant_id is not None and message.wa.provider == "meta":   # a message that went through a provider connection is the shop's own cost with its provider: no Meta line
             try:
                 unit = message_unit(message.wa)
                 if unit is None:
