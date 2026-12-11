@@ -15,6 +15,7 @@ import { ADDRESSES, DOMAIN } from "@/lib/site/business";
 import { loginHref } from "@/lib/site/login-url";
 import { industryPages } from "@/lib/screens/flag";
 import { industryPath, type IndustryLang } from "@/lib/site/industries";
+import picks from "@/lib/site/landing-picks.json";
 import { landingSamples } from "@/lib/site/landing-samples";
 import { sitePath } from "@/lib/site/paths";
 
@@ -24,8 +25,7 @@ import { LangPicker } from "./LangPicker";
 import { MarkCrm, MarkForms, MarkMeta, MarkSheets, MarkToday, MarkUpload, MarkWhatsApp } from "./brands";
 import { OrbRingLazy } from "./lazy";
 
-/** The footer's five kinds of business, each with its own page, and its language list. */
-const FOOT_TRADES = [["v9.ftr.7", "real-estate"], ["v9.ftr.8", "coaching"], ["v9.ftr.9", "clinics"], ["v9.ftr.10", "car-dealers"], ["v9.ftr.11", "small-business"]] as const;
+/** The footer's language list; its kinds of business are data (lib/site/landing-picks.json). */
 const FOOT_LANGS = [["te", "v9.ftr.13"], ["hi", "v9.ftr.14"], ["kn", "v9.ftr.15"], ["en", "v9.ftr.16"]] as const;
 
 export function V9Hdr({ t, lang, hrefs, home = "" }: { t: SiteT; lang: SiteLang; /** this page in each language: where the picker goes */ hrefs: Readonly<Partial<Record<SiteLang, string>>>; /** "/" on a page that is not the home page: the in-page links then go to the home page's sections */ home?: string }) {
@@ -1235,9 +1235,9 @@ export function V9Ftr({ t, lang, home = "" }: { t: SiteT; lang: SiteLang; /** "/
                 {t("v9.ftr.6")}
               </h3>
               <ul>
-                {FOOT_TRADES.map(([key, slug]) => (
+                {picks.footer.map(({ label, slug }) => (
                   <li key={slug}>
-                    <Link href={industryPath(trade, slug)}>{t(key)}</Link>
+                    <Link href={industryPath(trade, slug)}>{t(label as Parameters<SiteT>[0])}</Link>
                   </li>
                 ))}
               </ul>
