@@ -50,7 +50,8 @@ select is((select count(*) from public.person_heads_up), 1::bigint, 'E10: and no
 select is(app.operator_exempt_heads_up('nobody.here@example.invalid', 'two_step_off'), 0, 'F1: an unknown e-mail changes nothing');
 select is(app.operator_exempt_heads_up((select email from auth.users where id = tests.uid('a_owner')), 'two_step_off'), 1, 'F2: a known account is exempted');
 select is(pg_temp.val('a_owner', format($q$select count(*)::text from app.today_two_step_off(%L)$q$, tests.tid('a'))), '0', 'F3: no heads-up for it');
-select is(pg_temp.val('a_owner', $q$select (public.heads_up_dismiss('two_step_off', 30) ->> 'until')$q$), 'infinity', 'F4: a button never shortens the exemption');
+select is(pg_temp.val('a_owner', $q$select ((public.heads_up_dismiss('two_step_off', 30) ->> 'until')::timestamptz between now() + interval '99 years' and now() + interval '101 years')::text$q$), 'true', 'F4: the answer is a real date about a hundred years on, never the word infinity (the API reads it as a date)');
+select is((select until::text from public.person_heads_up where user_id = tests.uid('a_owner') and kind = 'two_step_off'), 'infinity', 'F4b: a button never shortens the exemption');
 select is(pg_temp.val('a_admin', format($q$select count(*)::text from app.today_two_step_off(%L)$q$, tests.tid('a'))), '0', 'F5: other people are not affected (an Admin sees none either way)');
 select is((select count(*) from pg_proc p where p.proname = 'operator_exempt_heads_up' and (has_function_privilege('authenticated', p.oid, 'execute') or has_function_privilege('anon', p.oid, 'execute') or has_function_privilege('service_role', p.oid, 'execute'))), 0::bigint, 'F6: no client role can run the operator function');
 select is((select count(*) from information_schema.role_table_grants where table_name = 'person_heads_up' and grantee in ('anon', 'authenticated', 'service_role', 'PUBLIC')), 0::bigint, 'G1: the table has no client grants');
