@@ -125,7 +125,7 @@ def patch_job(job_id: str, body: JobPatch, ctx: OwnerOrAdmin, runtime: RuntimeDe
         raise not_found()
     sent = body.model_fields_set
     # 1. check everything before the first write
-    values = catalogue.clean(kind, body.settings) if body.settings else {}
+    values = catalogue.clean(kind, body.settings, later=bool(jobs.qualification)) if body.settings else {}
     if body.finds_out:
         _finds_out_ok(kind, body.finds_out)
     rename = "name" in sent

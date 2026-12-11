@@ -51,7 +51,7 @@ Words are closed; the web holds a sentence for each. A value that is not in `opt
 
 | Job | Area | Key | Options | Reads / writes (through the old function) |
 |---|---|---|---|---|
-| speed_to_lead | main | `when` | `right_away`, `after_1_min`, `after_5_min`, `after_10_min` | every standing rule's `within_minutes` (0 / 1 / 5 / 10; the rule itself takes 0 to 120, any other number reads as null and keeps working). `next_morning` is not offered: a rule cannot say it. |
+| speed_to_lead | main | `when` | `right_away`, `after_1_min`, `after_5_min`, `after_10_min` | every standing rule's `within_minutes` (0 / 1 / 5 / 10; 1 and 5 are offered only with `QUALIFICATION` on; the rule itself takes 0 to 120, any other number reads as null and keeps working). `next_morning` is not offered: a rule cannot say it. |
 | | main | `language` | `auto`, `en`, `te`, `hi`, `kn`, `ta`, `ml`, `mr` | every rule's language (`auto` = the customer's own) |
 | | main | `tries` | `tries_1`, `tries_2`, `tries_3` | the policy's retry steps (the owner's own first, the platform ladder only fills a gap) |
 | | main | `thank_you_whatsapp` | toggle | every rule's channel (`both` = call and WhatsApp template, `call`) |
