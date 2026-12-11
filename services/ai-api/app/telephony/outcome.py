@@ -116,13 +116,20 @@ def _choices_of(q: dict[str, Any]) -> str:
     return ""
 
 
+def _more_types(questions: Sequence[dict[str, Any]]) -> str:
+    """How to write a number or a choice answer, said only when a question of that type is asked: a call with none of them is asked in exactly the words it was before those types existed."""
+    types = {q.get("type") for q in questions}
+    return (("a number is a plain number in the unit named (no unit word), " if "number" in types else "")
+            + ("a choice is exactly one of its listed words (null when the customer's answer is none of them), " if "choice" in types else ""))
+
+
 def questions_rule(questions: Sequence[dict[str, Any]]) -> str:
     """The extra instruction for a Lead Desk task call: one entry per question of the approved plan (the keys are the plan's own, never the model's)."""
     asks = "; ".join(f"{q['key']} ({q.get('type', 'text')}{_choices_of(q)}): {' '.join(str(q.get('text', '')).split())[:160]}" for q in questions)
     return (
         f"Also add \"answers\": an object with exactly these keys: {asks}. Each value is null when the customer did not answer that question, else "
         "{\"value\": the answer, \"quote\": the customer's own words that gave it, copied EXACTLY from the conversation, \"how\": \"said\" if the customer stated it, \"implied\" if you worked it out}. "
-        "An amount is a number of rupees, a number is a plain number in the unit named (no unit word), a choice is exactly one of its listed words (null when the customer's answer is none of them), a date is YYYY-MM-DD (resolve words like 'Thursday' from today's date), a yes/no is true or false, a text is a short phrase. "
+        "An amount is a number of rupees, " + _more_types(questions) + "a date is YYYY-MM-DD (resolve words like 'Thursday' from today's date), a yes/no is true or false, a text is a short phrase. "
         "Never guess: if the customer did not say it, the value is null."
     )
 

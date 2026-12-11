@@ -55,6 +55,8 @@ Words on the wire are lowercase: `qualified`, `rejected`, `unclear`. The result 
 | webhook `job.outcome` | `outcome.qualification` |
 | `GET /performance` | `calls.qualification: {qualified, rejected, unclear}` (answered calls with a stored result) |
 
+**Only when there is a value.** The database leaves `qualification` and `answers` out of the outcome, the performance numbers and the webhooks until there is something to say (the API then answers `qualification: null`). So applying the migrations changes nothing the running API reads, and a rollback of the API still works. **Once a result is stored, an API older than this release cannot read the outcome or the performance numbers it is in:** turn `QUALIFICATION` on only after the release has settled.
+
 **Insights stay consistent.** A call counts as *qualified* in `GET /performance` (`calls.qualified`, `calls.qualified_rate`, `funnel.qualified`, `by_day.qualified`) as before: answered, category `interested`, `visit_booked` or `order_likely`. **Only a call that has a stored result uses the rule instead** (qualified = the rule said `qualified`). A workspace with no rule has no stored result, so its numbers do not move. `unclear` and `rejected` calls are not counted as qualified. The funnel's rule "each step is a count of leads, at most the one before" holds (a lead is qualified only when answered).
 
 ## 6. Limits worth knowing
@@ -63,4 +65,4 @@ Words on the wire are lowercase: `qualified`, `rejected`, `unclear`. The result 
 * No model, no price, no consent is involved in the result. The owner's own words in a question are not instructions for anything but the question.
 
 ## 7. Speed to lead: the choices
-`PATCH /jobs/{speed_to_lead}` `settings.when` now offers `right_away` (0), `after_1_min`, `after_5_min` and `after_10_min`. The standing rule has always accepted 0 to 120 minutes, so a rule saved with another number (for example 2) keeps working: the page reads it as `null` ("draws nothing selected") and any other setting can still be saved without touching it.
+With `QUALIFICATION` **on**, `PATCH /jobs/{speed_to_lead}` `settings.when` offers `right_away` (0), `after_1_min`, `after_5_min` and `after_10_min`. The standing rule has always accepted 0 to 120 minutes, so a rule saved with another number (for example 2) keeps working: the page reads it as `null` ("draws nothing selected") and any other setting can still be saved without touching it. With the flag **off** only `right_away` and `after_10_min` are offered, read and accepted (as before), because the web has no words for the other two yet; the web needs `jobs.opt.when.after_1_min` and `after_5_min` before the flag is turned on.

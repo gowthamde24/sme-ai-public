@@ -267,7 +267,18 @@ def test_a_bad_document_is_422_with_the_fields_and_nothing_is_written(on: None) 
 
 
 # ---------------------------------------------------------------------------------------------------------------------------------- speed to lead: 0, 1, 5 and 10 minutes
-def test_speed_to_lead_offers_0_1_5_and_10_minutes_and_older_values_keep_working() -> None:
+def test_speed_to_lead_offers_only_what_the_web_can_name_while_the_switch_is_off() -> None:
+    """Release 9n ships the API alone: the web in production has words for right away and 10 minutes only, so 1 and 5 minutes are not offered, read or accepted until QUALIFICATION is on."""
+    w = jd.World()
+    assert jd.setting(w.get("speed_to_lead").json(), "when")["options"] == ["right_away", "after_10_min"]
+    for word in ("after_1_min", "after_5_min"):
+        assert w.patch("speed_to_lead", {"settings": {"when": word}}).status_code == 422, word
+    quick = jd.World(outreach=jd.Outreach(jd.rule(1, within=5), jd.rule(2, within=5)))
+    assert jd.setting(quick.get("speed_to_lead").json(), "when")["value"] is None, "a rule at 5 minutes draws nothing selected, as before this change, and is untouched"
+    assert {r.within_minutes for r in quick.outreach.rows} == {5}
+
+
+def test_speed_to_lead_offers_0_1_5_and_10_minutes_and_older_values_keep_working(on: None) -> None:
     w = jd.World()
     when = jd.setting(w.get("speed_to_lead").json(), "when")
     assert when["options"] == ["right_away", "after_1_min", "after_5_min", "after_10_min"]
@@ -350,3 +361,24 @@ def test_the_call_page_carries_the_snapshot_beside_the_answers() -> None:
     assert body["answers_labelled"] == [{**snapshot[0], "unit": None}, snapshot[1]]
     plain = client.get(f"/v1/tenants/{TENANT_A.id}/calls/{ca.LIVE_ID}", headers=auth("a_owner")).json()
     assert plain["answers_labelled"] is None and plain["answers"] is None
+
+
+# ---------------------------------------------------------------------------------------------------------------------------------- the shapes while there is no result
+def test_the_new_api_reads_the_old_shape_because_the_database_leaves_the_keys_out_until_there_is_a_value() -> None:
+    """Migration 997922 adds its keys only when they hold something (supabase/tests/database/359, D1e to D1g), so both the API before this release and this one read the same rows."""
+    from app.insights.routes import CallTotalsOut
+    from app.outcomes.models import OutcomeOut
+
+    totals = CallTotalsOut.model_validate({"total": 0, "answered": 0, "qualified": 0, "callbacks": 0, "answer_rate": None, "qualified_rate": None})
+    assert totals.qualification is None
+    row: dict[str, object] = {"id": "11111111-1111-4111-8111-111111111111", "contact_id": "22222222-2222-4222-8222-222222222222", "lead_id": None, "kind": "call", "source_id": "33333333-3333-4333-8333-333333333333",
+           "outcome": "positive", "category": "interested", "reason": None, "recorded_by": "ai", "corrected": False, "corrected_at": None, "ai_outcome": None, "ai_category": None,
+           "occurred_at": "2026-12-10T10:00:00Z", "recorded_at": "2026-12-10T10:00:01Z", "callback_at": None, "captured": {}}
+    assert OutcomeOut.model_validate(row).qualification is None
+
+
+def test_a_call_with_no_number_or_choice_question_is_asked_in_the_words_it_was_before() -> None:
+    old = [{"key": "area", "type": "text", "text": "Which area?"}, {"key": "price", "type": "amount", "text": "What price?"}]
+    assert "An amount is a number of rupees, a date is YYYY-MM-DD" in oc.questions_rule(old) and "plain number" not in oc.questions_rule(old) and "listed words" not in oc.questions_rule(old)
+    new = oc.questions_rule([{"key": "bhk", "type": "choice", "text": "Which size?", "options": ["2 BHK", "3 BHK"]}, {"key": "budget", "type": "number", "text": "Budget?", "unit": "lakh"}])
+    assert "a number is a plain number in the unit named" in new and "a choice is exactly one of its listed words" in new and "exactly one of: 2 BHK | 3 BHK" in new

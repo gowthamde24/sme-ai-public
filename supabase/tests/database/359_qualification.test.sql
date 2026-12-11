@@ -87,6 +87,14 @@ select is(pg_temp.sc('a_sales', format($q$select public.phone_call_qualify(%L, %
 select is(pg_temp.sc('a_owner', format($q$select public.phone_call_qualify(%L, %L, '{"bhk": "3 BHK"}'::jsonb, 'qualified')::text$q$, tests.tid('a'), (select id from t_call))), 'ERR:42501', 'D1b nor can the Owner');
 select is(pg_temp.sc('a_admin', format($q$select public.phone_call_qualify(%L, %L, null, 'qualified')::text$q$, tests.tid('a'), (select id from t_call))), 'ERR:42501', 'D1c nor an Admin');
 select is((select qualification from public.phone_calls where id = (select id::uuid from t_call)), null, 'D1d and nothing was written');
+
+-- THE OLD SHAPE: the API that is live while 997922 is applied refuses a key it does not know, so with no result yet every answer has exactly the keys it had before
+select is((select array_agg(k order by k collate "C") from jsonb_object_keys(app.outcome_json(null::public.outcomes)) k),
+          array['ai_category', 'ai_outcome', 'callback_at', 'captured', 'category', 'contact_id', 'corrected', 'corrected_at', 'id', 'kind', 'lead_id', 'occurred_at', 'outcome', 'reason', 'recorded_at', 'recorded_by', 'source_id'],
+          'D1e an outcome without a result has the keys it had before');
+select is((select array_agg(k order by k collate "C") from jsonb_object_keys(pg_temp.sc('a_owner', format($q$select public.performance_summary(%L, 30, true)::text$q$, tests.tid('a')))::jsonb -> 'calls') k),
+          array['answer_rate', 'answered', 'callbacks', 'qualified', 'qualified_rate', 'total'], 'D1f the performance numbers of a business with no result have the keys they had before');
+select ok(not ((app.webhook_data('call.completed', 'phone_call', (select id::uuid from t_call), tests.tid('a'), false) -> 'call') ?| array['answers', 'qualification']), 'D1g the webhook of a call with no answers has neither key');
 select is(pg_temp.sc('x6', format($q$select public.phone_call_qualify(%L, %L, '{"bhk": "3 BHK"}'::jsonb, 'qualified', %L::jsonb)::text$q$, tests.tid('a'), (select id from t_call),
           '[{"key": "bhk", "text": "Which size of home?", "type": "choice", "value": "3 BHK"}]'))::text like 'ERR:%', false, 'D2 the phone server writes the answers, the result and the snapshot of the questions while the call is on');
 select is((select qualification from public.phone_calls where id = (select id::uuid from t_call)), 'qualified', 'D3 the result is on the call');

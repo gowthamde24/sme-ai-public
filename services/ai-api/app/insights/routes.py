@@ -60,7 +60,7 @@ class CallTotalsOut(_Out):
     callbacks: int   # answered, and the person asked for a call back later
     answer_rate: float | None   # outgoing calls that were answered / outgoing calls; null with no outgoing calls
     qualified_rate: float | None   # qualified / answered; null with no answered calls
-    qualification: QualificationCountsOut | None = None   # answered calls by the job's rule (docs/contracts/qualification.md); all zero while no job has a rule
+    qualification: QualificationCountsOut | None = None   # answered calls by the job's rule (docs/contracts/qualification.md); null until an answered call has a result
 
 
 class FunnelOut(_Out):
