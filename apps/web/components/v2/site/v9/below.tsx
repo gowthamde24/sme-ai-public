@@ -129,16 +129,21 @@ export function Reveal() {
     if (!root || reducedMotion() || !("IntersectionObserver" in window)) return;
     const els = Array.from(root.querySelectorAll<HTMLElement>("[data-reveal]")).filter((e) => e.getBoundingClientRect().top > window.innerHeight);
     els.forEach((e) => e.classList.add("rv-wait"));
+    const show = (e: Element) => {
+      e.classList.add("is-shown");
+      e.classList.remove("rv-wait");
+      io.unobserve(e);
+    };
+    // a section is shown BEFORE it is reached (a third of a screen ahead), so a fast swipe never meets a blank one; one that is jumped over (a link into the page) is shown with the one that was jumped to
     const io = new IntersectionObserver(
       (ents) => {
-        for (const e of ents)
-          if (e.isIntersecting) {
-            e.target.classList.add("is-shown");
-            e.target.classList.remove("rv-wait");
-            io.unobserve(e.target);
-          }
+        for (const e of ents) {
+          if (!e.isIntersecting && e.boundingClientRect.top >= 0) continue;
+          const at = els.indexOf(e.target as HTMLElement);
+          els.slice(0, at + 1).forEach(show);
+        }
       },
-      { threshold: 0.06 },
+      { threshold: 0, rootMargin: "0px 0px 35% 0px" },
     );
     els.forEach((e) => io.observe(e));
     return () => io.disconnect();

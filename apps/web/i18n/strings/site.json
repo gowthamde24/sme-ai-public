@@ -14758,7 +14758,7 @@
   "ta": "Customers who bought recently and agreed to calls."
  },
  "v9.try.enquiry.say": {
-  "en": "Did they like it and Would they like to see new arrivals",
+  "en": "Did they like it? Would they like to see new arrivals?",
   "te": "వాళ్లకి నచ్చిందా మరియు కొత్త స్టాక్ చూడాలనుకుంటారా",
   "hi": "क्या उन्हें पसंद आया और क्या नया स्टॉक देखना चाहेंगे",
   "kn": "ಅವರಿಗೆ ಇಷ್ಟವಾಯಿತೇ ಮತ್ತು ಹೊಸ ಸ್ಟಾಕ್ ನೋಡಲು ಬಯಸುವರೇ",
@@ -14768,7 +14768,7 @@
    "kn": "reviewed",
    "ta": "draft"
   },
-  "ta": "Did they like it and Would they like to see new arrivals"
+  "ta": "Did they like it? Would they like to see new arrivals?"
  },
  "v9.try.enquiry.when": {
   "en": "Today · 10 am to 7 pm",
@@ -14836,7 +14836,7 @@
   "ta": "People whose calls were missed yesterday."
  },
  "v9.try.visits.say": {
-  "en": "What they wanted and Would they like to visit the store",
+  "en": "What did they want? Would they like to visit the store?",
   "te": "ఏం కావాలన్నారు మరియు షాప్‌కి రావాలనుకుంటారా",
   "hi": "उन्हें क्या चाहिए था और क्या दुकान आना चाहेंगे",
   "kn": "ಅವರಿಗೆ ಏನು ಬೇಕಿತ್ತು ಮತ್ತು ಅಂಗಡಿಗೆ ಬರಲು ಬಯಸುವರೇ",
@@ -14846,7 +14846,7 @@
    "kn": "reviewed",
    "ta": "draft"
   },
-  "ta": "What they wanted and Would they like to visit the store"
+  "ta": "What did they want? Would they like to visit the store?"
  },
  "v9.try.visits.when": {
   "en": "Today · 10 am to 7 pm",
@@ -14914,7 +14914,7 @@
   "ta": "Customers who said yes to offers."
  },
  "v9.try.demo.say": {
-  "en": "Would they like to see new arrivals",
+  "en": "Would they like to see new arrivals?",
   "te": "కొత్త స్టాక్ చూడాలనుకుంటారా",
   "hi": "क्या नया स्टॉक देखना चाहेंगे",
   "kn": "ಹೊಸ ಸ್ಟಾಕ್ ನೋಡಲು ಬಯಸುವರೇ",
@@ -14924,7 +14924,7 @@
    "kn": "reviewed",
    "ta": "draft"
   },
-  "ta": "Would they like to see new arrivals"
+  "ta": "Would they like to see new arrivals?"
  },
  "v9.try.demo.when": {
   "en": "After your OK",
@@ -14992,7 +14992,7 @@
   "ta": "Customers who said they would visit."
  },
  "v9.try.testdrive.say": {
-  "en": "Are they coming",
+  "en": "Are they coming?",
   "te": "వస్తున్నారా",
   "hi": "क्या आ रहे हैं",
   "kn": "ಬರುತ್ತಿದ್ದಾರೆಯೇ",
@@ -15002,7 +15002,7 @@
    "kn": "reviewed",
    "ta": "draft"
   },
-  "ta": "Are they coming"
+  "ta": "Are they coming?"
  },
  "v9.try.testdrive.when": {
   "en": "The day before the visit",
