@@ -179,7 +179,7 @@ describe("buying a pack", () => {
     const b = within(document.querySelector('[data-pack="minutes_300"]') as HTMLElement);
     expect(b.getByText("+300 minutes")).toBeInTheDocument();
     expect(b.getByText("test price ₹1,274.40 with GST")).toBeInTheDocument();
-    expect(screen.getByText(/Unused added credits stay until you use them/)).toBeInTheDocument();
+    expect(screen.getByText(/Unused added credits carry over for 90 days/)).toBeInTheDocument();
     expect(screen.getByText("Your plan's allowance is used first, then the oldest added credits.")).toBeInTheDocument();
   });
   it("a real (non-placeholder) price is written without 'test'", () => {
