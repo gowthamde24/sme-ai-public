@@ -4,27 +4,27 @@ import { hasWaitlist, waitlistWords, type WaitlistAction } from "@/components/v2
 import { turnstileSiteKey } from "@/lib/security/turnstile";
 import { SITE_PACKS, textIn } from "@/lib/site/packs";
 import { WAITLIST_LANGS, WAITLIST_LANG_NAMES } from "@/lib/waitlist/types";
+import { BriefcaseBusiness, CalendarDays, ChartColumn, Gauge, Inbox, Link2, Megaphone, MessageSquare, Mic, Package, Phone as PhoneIcon, Search, Settings, Smartphone } from "lucide-react";
 import Link from "next/link";
 
 import { CookieSettingsLink } from "@/components/v2/legal/CookieSettingsLink";
 import type { SiteLang } from "@/i18n/lang";
 import { legalT } from "@/i18n/legal";
-import type { SiteT } from "@/i18n/site";
+import type { SiteKey, SiteT } from "@/i18n/site";
 import { SITE_LANGUAGE_NAMES } from "@/i18n/site-lang";
 import { BRAND_NAME } from "@/design/brand";
 import { ADDRESSES, DOMAIN } from "@/lib/site/business";
 import { loginHref } from "@/lib/site/login-url";
-import { industryPages } from "@/lib/screens/flag";
+import { extraLines, industryPages } from "@/lib/screens/flag";
 import { industryPath, type IndustryLang } from "@/lib/site/industries";
 import picks from "@/lib/site/landing-picks.json";
 import { landingSamples } from "@/lib/site/landing-samples";
 import { sitePath } from "@/lib/site/paths";
+import { PUBLIC_PLANS, planVars } from "@/lib/site/plans";
 
 import { Faq, HowDemo, JobsDemo, Phone, Pipe, TryIt, Voices } from "./islands";
 import { FootLang } from "./FootLang";
 import { LangPicker } from "./LangPicker";
-import { MarkCrm, MarkForms, MarkMeta, MarkSheets, MarkToday, MarkUpload, MarkWhatsApp } from "./brands";
-import { OrbRingLazy } from "./lazy";
 
 /** A utility page's own links: pricing and contact are pages there; `more` are the pages the home page's footer has no line for; `cta` is that page's one button (sign up where the app is open). */
 export type SitePages = { pricing: string; contact: string; more?: readonly { href: string; label: string }[]; cta?: { href: string; label: string; short: string } };
@@ -237,6 +237,14 @@ export function V9Hero({ t, lang, hear = null }: { t: SiteT; lang: SiteLang; /**
   );
 }
 
+/** The signed-in app as it really looks (owner, 11 Dec 2026): light, the real side menu (its words are the app's own), the command box in Today's dark strip and the plan card. Made-up business; nothing here is a link. */
+const APP_MENU: readonly { group?: SiteKey; rows: readonly { key: SiteKey; Icon: typeof Inbox; on?: boolean }[] }[] = [
+  { rows: [{ key: "v9.app.today", Icon: CalendarDays, on: true }, { key: "v9.app.team", Icon: BriefcaseBusiness }, { key: "v9.app.assistant", Icon: Mic }] },
+  { group: "v9.app.results", rows: [{ key: "v9.app.leads", Icon: Inbox }, { key: "v9.app.chats", Icon: MessageSquare }, { key: "v9.app.performance", Icon: ChartColumn }] },
+  { group: "v9.app.calling", rows: [{ key: "v9.app.calls", Icon: PhoneIcon }, { key: "v9.app.campaigns", Icon: Megaphone }] },
+  { group: "v9.app.setup", rows: [{ key: "v9.app.sell", Icon: Package }, { key: "v9.app.connectors", Icon: Link2 }, { key: "v9.app.phone", Icon: Smartphone }, { key: "v9.app.usage", Icon: Gauge }] },
+];
+
 export function V9Try({ t }: { t: SiteT }) {
   return (
     <section className="sec sec-soft" id="try-it" data-reveal="">
@@ -252,8 +260,8 @@ export function V9Try({ t }: { t: SiteT }) {
             {t("v9.try.3")}
           </p>
         </header>
-        <div className="appwin">
-          <div className="aw-bar">
+        <div className="appwin" data-part="app-window">
+          <div className="aw-bar" aria-hidden="true">
             <i></i>
             <i></i>
             <i></i>
@@ -262,62 +270,16 @@ export function V9Try({ t }: { t: SiteT }) {
             </span>
           </div>
           <div className="aw-body">
-            <aside className="aw-side">
+            <aside className="aw-side" aria-hidden="true">
               <div className="aw-brand">
-                <svg className="mark" width="28" height="28" viewBox="0 0 96 96" aria-hidden="true" fill="none" strokeWidth="18" strokeLinecap="round">
-                  <path d="M23 23h28" stroke="#ff9d6e" />
-                  <path d="M23 48h50" stroke="#e9edf5" />
-                  <path d="M45 73h28" stroke="#ff9d6e" strokeOpacity=".55" />
+                <svg className="mark" width="26" height="26" viewBox="0 0 96 96" fill="none" strokeWidth="18" strokeLinecap="round">
+                  <path d="M23 23h28" stroke="#c2410c" />
+                  <path d="M23 48h50" stroke="#16181d" />
+                  <path d="M45 73h28" stroke="#c2410c" strokeOpacity=".55" />
                 </svg>
-                {t("v9.try.5")}
+                {BRAND_NAME}
               </div>
-              <span className="aw-i">
-                <svg className="ico" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                  <path d="M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01" />
-                </svg>
-                {t("v9.try.6")}
-              </span>
-              <span className="aw-i on">
-                <svg className="ico" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                  <rect x="3" y="7" width="18" height="13" rx="2" />
-                  <path d="M9 7V5h6v2" />
-                </svg>
-                {t("v9.try.10")}
-              </span>
-              <span className="aw-i">
-                <svg className="ico" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                  <circle cx="12" cy="8" r="4" />
-                  <path d="M4 21a8 8 0 0 1 16 0" />
-                </svg>
-                {t("v9.try.8")}
-              </span>
-              <span className="aw-i">
-                <svg className="ico" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                  <path d="M4 5h16v11H9l-5 4z" />
-                </svg>
-                {t("v9.try.9")}
-              </span>
-              <span className="aw-i">
-                <svg className="ico" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                  <path d="M5 20V11M11 20V4M17 20v-7M3 20h18" />
-                </svg>
-                {t("v9.try.11")}
-              </span>
-              <span className="aw-i">
-                <svg className="ico" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                  <path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z" />
-                </svg>
-                {t("v9.try.7")}
-              </span>
-              <span className="aw-i">
-                <svg className="ico" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                  <path d="M4 7h9M17 7h3M4 17h3M11 17h9" />
-                  <circle cx="15" cy="7" r="2" />
-                  <circle cx="9" cy="17" r="2" />
-                </svg>
-                {t("v9.try.12")}
-              </span>
-              <div className="aw-me">
+              <div className="aw-ws">
                 <b>
                   {t("v9.try.13")}
                 </b>
@@ -325,20 +287,34 @@ export function V9Try({ t }: { t: SiteT }) {
                   {t("v9.try.14")}
                 </span>
               </div>
+              {APP_MENU.map((g) => (
+                <div className="aw-group" key={g.group ?? "top"}>
+                  {g.group ? <p>{t(g.group)}</p> : null}
+                  {g.rows.map(({ key, Icon, on }) => (
+                    <span className={on ? "aw-i on" : "aw-i"} key={key}>
+                      <Icon className="ico" aria-hidden="true" />
+                      {t(key)}
+                    </span>
+                  ))}
+                </div>
+              ))}
+              <span className="aw-i aw-foot">
+                <Settings className="ico" aria-hidden="true" />
+                {t("v9.app.settings")}
+              </span>
             </aside>
             <div className="aw-main">
-              <div className="aw-top">
-                <div>
-                  <small>
-                    {t("v9.try.10")}
-                  </small>
-                  <h3>
-                    {t("v9.try.15")}
-                  </h3>
-                </div>
+              <div className="aw-top" aria-hidden="true">
+                <span className="aw-search">
+                  <Search className="ico" aria-hidden="true" />
+                  {t("v9.app.search")}
+                </span>
                 <span className="aw-chip">
                   {t("v9.try.16")}
                 </span>
+                <b className="aw-av">
+                  {t("v9.try.13")}
+                </b>
               </div>
               <TryIt t={t} />
             </div>
@@ -406,63 +382,6 @@ export function V9How({ t, lang }: { t: SiteT; lang: SiteLang }) {
           </h2>
         </header>
         <HowDemo t={t} lang={lang} />
-        <div className="flowline">
-          <div className="flow-grp">
-            <span className="flow-lbl">
-              {t("v9.how.3")}
-            </span>
-            <span className="chip-item lg">
-              <MarkForms />
-              {t("v9.how.4")}
-            </span>
-            <span className="chip-item lg chip-soon">
-              <MarkWhatsApp />
-              {t("v9.how.5")}
-            </span>
-            <span className="chip-item lg">
-              <MarkUpload />
-              {t("v9.how.6")}
-            </span>
-            <span className="chip-item lg">
-              <MarkSheets />
-              {t("v9.how.7")}
-            </span>
-            <span className="chip-item lg chip-soon">
-              <MarkMeta />
-              {t("v9.how.8")}
-            </span>
-          </div>
-          <span className="flow-arrow">
-            {"→"}
-          </span>
-          <span className="flow-orb" aria-hidden="true">
-            <OrbRingLazy state="ambient" size="xl" />
-          </span>
-          <span className="flow-arrow">
-            {"→"}
-          </span>
-          <div className="flow-grp">
-            <span className="flow-lbl">
-              {t("v9.how.10")}
-            </span>
-            <span className="chip-item lg chip-soon">
-              <MarkWhatsApp />
-              {t("v9.how.5")}
-            </span>
-            <span className="chip-item lg">
-              <MarkToday />
-              {t("v9.how.11")}
-            </span>
-            <span className="chip-item lg">
-              <MarkSheets />
-              {t("v9.how.13")}
-            </span>
-            <span className="chip-item lg">
-              <MarkCrm />
-              {t("v9.how.12")}
-            </span>
-          </div>
-        </div>
       </div>
     </section>
   );
@@ -562,14 +481,6 @@ export function V9Finder({ t }: { t: SiteT }) {
               <span>{t("v9.finder.17")}</span>
               <b>{t("v9.finder.16")}</b>
             </li>
-            <li>
-              <span>{t("v9.finder.19")}</span>
-              <b>{t("v9.finder.18")}</b>
-            </li>
-            <li>
-              <span>{t("v9.finder.21")}</span>
-              <b>{t("v9.finder.20")}</b>
-            </li>
           </ul>
           <p>{t("v9.finder.price.note")}</p>
         </div>
@@ -641,23 +552,11 @@ export function V9Wit({ t, lang }: { t: SiteT; lang: SiteLang }) {
               </linearGradient>
             </defs>
             <path className="beam" d="M292 84 C 365 84 345 205 412 235" />
-            <circle r="5.5" fill="#f97316" />
-            <animateMotion dur="3.2s" begin="0s" repeatCount="indefinite" path="M292 84 C 365 84 345 205 412 235"></animateMotion>
             <path className="beam" d="M292 305 L 412 305" />
-            <circle r="5.5" fill="#f97316" />
-            <animateMotion dur="3.2s" begin="1.1s" repeatCount="indefinite" path="M292 305 L 412 305"></animateMotion>
             <path className="beam" d="M292 527 C 365 527 345 405 412 375" />
-            <circle r="5.5" fill="#f97316" />
-            <animateMotion dur="3.2s" begin="2.2s" repeatCount="indefinite" path="M292 527 C 365 527 345 405 412 375"></animateMotion>
             <path className="beam" d="M768 84 C 695 84 715 205 648 235" />
-            <circle r="5.5" fill="#f97316" />
-            <animateMotion dur="3.2s" begin="0.6s" repeatCount="indefinite" path="M768 84 C 695 84 715 205 648 235"></animateMotion>
             <path className="beam" d="M768 305 L 648 305" />
-            <circle r="5.5" fill="#f97316" />
-            <animateMotion dur="3.2s" begin="1.7s" repeatCount="indefinite" path="M768 305 L 648 305"></animateMotion>
             <path className="beam" d="M768 527 C 695 527 715 405 648 375" />
-            <circle r="5.5" fill="#f97316" />
-            <animateMotion dur="3.2s" begin="2.8s" repeatCount="indefinite" path="M768 527 C 695 527 715 405 648 375"></animateMotion>
           </svg>
           <Phone t={t} lang={lang} id="ph-wit" still={true} />
           <div className="wc c1">
@@ -906,7 +805,12 @@ export function V9Calc({ t }: { t: SiteT }) {
   );
 }
 
+/** One plan, Pay per use (owner, 11 Dec 2026): the two prices big and first, then the rest. The numbers are lib/site/plans.ts. */
 export function V9Pricing({ t }: { t: SiteT }) {
+  const v = planVars();
+  const payg = PUBLIC_PLANS[0];
+  const lines = [t("v9.price.nofee"), t("v9.price.finder", { free: payg.find.included, p: payg.find.then }), t("v9.price.wa"), t("v9.price.gst"), t("v9.price.free")];
+  const extras = [t("v9.price.more", v), ...(extraLines() !== "off" ? [t("v9.price.xline", v)] : [])];
   return (
     <section className="sec sec-white" id="pricing" data-reveal="">
       <div className="wrap">
@@ -921,189 +825,28 @@ export function V9Pricing({ t }: { t: SiteT }) {
             {t("v9.pricing.3")}
           </p>
         </header>
-        <div className="plans8">
-          <article className="pc8 ">
-            <div className="top">
-              <h3>
-                {t("v9.pricing.4")}
-              </h3>
-            </div>
-            <p className="pr">
-              {t("v9.pricing.5")}
+        <article className="price1" data-plan="payg">
+          <h3>{payg.name}</h3>
+          <div className="price1-big">
+            <p data-part="number-price">
+              <b>₹{v.number}</b>
+              <span>{t("v9.price.number.t")}</span>
             </p>
-            <p className="for">
-              {t("v9.pricing.7")}
+            <p data-part="call-price">
+              <b>₹{v.minute}</b>
+              <span>{t("v9.price.call.t")}</span>
             </p>
-            <ul>
-              <li>
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round">
-                  <path d="m20 6-11 11-5-5" />
-                </svg>
-                <span>
-                  {t("v9.pricing.8")}
-                </span>
-              </li>
-              <li>
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round">
-                  <path d="m20 6-11 11-5-5" />
-                </svg>
-                <span>
-                  {t("v9.pricing.9")}
-                </span>
-              </li>
-              <li>
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round">
-                  <path d="m20 6-11 11-5-5" />
-                </svg>
-                <span>
-                  {t("v9.pricing.10")}
-                </span>
-              </li>
-              <li>
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round">
-                  <path d="m20 6-11 11-5-5" />
-                </svg>
-                <span>
-                  {t("v9.pricing.11")}
-                </span>
-              </li>
-            </ul>
-            <div className="go">
-              <a href="#early-access">
-                {t("v9.pricing.12")}
-              </a>
-            </div>
-          </article>
-          <article className="pc8 pro">
-            <div className="top">
-              <h3>
-                {t("v9.pricing.13")}
-              </h3>
-              <span className="rec">
-                {t("v9.pricing.14")}
-              </span>
-            </div>
-            <p className="pr">
-              {t("v9.pricing.15")}
-              <span>
-                {t("v9.pricing.6")}
-              </span>
-            </p>
-            <p className="for">
-              {t("v9.pricing.16")}
-            </p>
-            <ul>
-              <li>
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round">
-                  <path d="m20 6-11 11-5-5" />
-                </svg>
-                <span>
-                  {t("v9.pricing.17")}
-                </span>
-              </li>
-              <li>
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round">
-                  <path d="m20 6-11 11-5-5" />
-                </svg>
-                <span>
-                  {t("v9.pricing.18")}
-                </span>
-              </li>
-              <li>
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round">
-                  <path d="m20 6-11 11-5-5" />
-                </svg>
-                <span>
-                  {t("v9.pricing.19")}
-                </span>
-              </li>
-              <li>
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round">
-                  <path d="m20 6-11 11-5-5" />
-                </svg>
-                <span>
-                  {t("v9.pricing.10")}
-                </span>
-              </li>
-              <li>
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round">
-                  <path d="m20 6-11 11-5-5" />
-                </svg>
-                <span>
-                  {t("v9.pricing.11")}
-                </span>
-              </li>
-            </ul>
-            <div className="go">
-              <a href="#early-access">
-                {t("v9.pricing.12")}
-              </a>
-            </div>
-          </article>
-          <article className="pc8 ">
-            <div className="top">
-              <h3>
-                {t("v9.pricing.20")}
-              </h3>
-            </div>
-            <p className="pr">
-              {t("v9.pricing.21")}
-              <span>
-                {t("v9.pricing.6")}
-              </span>
-            </p>
-            <p className="for">
-              {t("v9.pricing.22")}
-            </p>
-            <ul>
-              <li>
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round">
-                  <path d="m20 6-11 11-5-5" />
-                </svg>
-                <span>
-                  {t("v9.pricing.23")}
-                </span>
-              </li>
-              <li>
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round">
-                  <path d="m20 6-11 11-5-5" />
-                </svg>
-                <span>
-                  {t("v9.pricing.18")}
-                </span>
-              </li>
-              <li>
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round">
-                  <path d="m20 6-11 11-5-5" />
-                </svg>
-                <span>
-                  {t("v9.pricing.24")}
-                </span>
-              </li>
-              <li>
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round">
-                  <path d="m20 6-11 11-5-5" />
-                </svg>
-                <span>
-                  {t("v9.pricing.10")}
-                </span>
-              </li>
-              <li>
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round">
-                  <path d="m20 6-11 11-5-5" />
-                </svg>
-                <span>
-                  {t("v9.pricing.25")}
-                </span>
-              </li>
-            </ul>
-            <div className="go">
-              <a href="#early-access">
-                {t("v9.pricing.12")}
-              </a>
-            </div>
-          </article>
-        </div>
+          </div>
+          <ul>
+            {lines.map((line) => (
+              <li key={line}>{line}</li>
+            ))}
+          </ul>
+          <p className="price1-more">{extras.join(" ")}</p>
+          <a href="#early-access" className="btn-primary">
+            {t("v9.pricing.12")}
+          </a>
+        </article>
         <div className="every8">
           <p>
             {t("v9.pricing.26")}
@@ -1121,20 +864,10 @@ export function V9Pricing({ t }: { t: SiteT }) {
             <span>
               {t("v9.pricing.30")}
             </span>
-            <span>
-              {t("v9.pricing.31")}
-            </span>
-            <span>
-              {t("v9.pricing.32")}
-            </span>
           </div>
         </div>
         <p className="gst8">
-          <b>
-            {t("v9.pricing.33")}
-          </b>
-          {" "}
-          {t("v9.pricing.34")}
+          {t("v9.price.setup")}
         </p>
       </div>
     </section>

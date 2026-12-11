@@ -59,11 +59,11 @@ describe("every page of the public site, in every language", () => {
 
 describe("the business type pages come from the pack data", () => {
   it("the home and business pages' headlines speak Telugu, Hindi and Kannada (home: 7 Dec; business pages: 9 Dec, the owner asked for the whole site in the four languages)", () => {
-    const home = render("te", { kind: "home" });
-    expect(htmlText(home)).toContain("మీ బిజినెస్‌కి వచ్చే ప్రతి కాల్‌కి, ప్రతి మెసేజ్‌కి జవాబు ఉంటుంది.");
+    const home = render("te", { kind: "home" }).replaceAll("\u2060", ""); // (a hyphenated word is kept on one line with invisible joiners)
+    expect(htmlText(home)).toContain("ప్రతి కాల్‌కి జవాబు. ప్రతి లీడ్‌కి ఫాలో-అప్.");
     expect(htmlText(home)).not.toContain("Your shop never misses a call or a message again.");
-    expect(htmlText(render("hi", { kind: "home" }))).toContain("आपके बिज़नेस का कोई कॉल या मैसेज अब छूटेगा नहीं।"); // landing v2 (planner and owner, 9 Dec 2026; the 7 Dec line was "a phone assistant for your business")
-    expect(htmlText(render("kn", { kind: "home" }))).toContain("ಬಿಸಿನೆಸ್‌ನ ಯಾವ ಕಾಲ್, ಯಾವ ಮೆಸೇಜ್ ಕೂಡ ಇನ್ನು ತಪ್ಪುವುದಿಲ್ಲ");
+    expect(htmlText(render("hi", { kind: "home" })).replaceAll("\u2060", "")).toContain("हर कॉल का जवाब। हर लीड का फ़ॉलो-अप।"); // the owner's headline of 11 Dec 2026
+    expect(htmlText(render("kn", { kind: "home" })).replaceAll("\u2060", "")).toContain("ಪ್ರತಿ ಕಾಲ್‌ಗೂ ಉತ್ತರ. ಪ್ರತಿ ಲೀಡ್‌ಗೂ ಫಾಲೋ-ಅಪ್.");
     for (const lang of ["hi", "kn"] as const) expect(htmlText(render(lang, { kind: "home" })), lang).not.toContain("Your shop never misses a call or a message again.");
     for (const [lang, line] of [["te", "చీరల ఎంక్వైరీలలో"], ["hi", "साड़ी की इन्क्वायरी"], ["kn", "ಸೀರೆ ಎನ್‌ಕ್ವೈರಿಗಳಲ್ಲಿ"]] as const) {
       const textiles = htmlText(render(lang, { kind: "pack", slug: "textiles" })).replaceAll("\u2060", "");
@@ -117,7 +117,7 @@ describe("the home page (landing v9, approved by the owner on 23 Nov 2026: mocks
     expect(at.every((n) => n > 0)).toBe(true);
     expect([...at].sort((x, y) => x - y)).toEqual(at);
     expect(html.match(/<h1[\s>]/g)).toHaveLength(1);
-    expect(text(html)).toContain("Your business never misses a call or a message again.");
+    expect(text(html)).toContain("Every call answered. Every lead followed up.");
   });
   it("one skip link, one <main id=main>, the page's own header and footer (the site shell adds none on the home page)", () => {
     const html = home();
@@ -131,31 +131,20 @@ describe("the home page (landing v9, approved by the owner on 23 Nov 2026: mocks
     expect(html).toContain('href="mailto:hello@stack19.com');
     expect(html).not.toMatch(/wa\.me|tel:|95023/); // (the sample numbers in the pictures are masked samples)
   });
-  it("what is not live yet is labelled soon (WhatsApp, Meta ads); results into a Google Sheet and into Zoho or HubSpot work today with setup, so those chips are plain (planner and C1, 9 Dec 2026)", () => {
+  it("what is not live yet is labelled (Facebook leads soon, WhatsApp set up with you); results into a Google Sheet and into Zoho or HubSpot work today with setup, so those are plain (planner and C1, 9 Dec 2026)", () => {
     const html = home();
     const t = text(html);
-    expect(t).toContain("Meta ads (soon)");
-    expect(t).toContain("WhatsApp (soon)");
+    expect(t).toContain("Facebook leads (soon)");
+    expect(t).toContain("WhatsApp (set up with you)");
+    expect(t).not.toContain("WhatsApp (soon)");
     expect(t).toContain("Zoho or HubSpot");
     expect(t).not.toContain("Your CRM (soon)");
     expect(t).toContain("Google Sheets, Zoho or HubSpot"); // the while-it-talks card
     expect(t).not.toContain("Google Sheets (soon)");
-    const left = html.slice(html.indexOf('class="flowline"'), html.indexOf("flow-orb"));
-    expect(left).toMatch(/<span class="chip-item lg"><svg[^]*?<\/svg>Google Sheets<\/span>/); // the source: not dashed, not "soon"
-    const right = html.slice(html.indexOf("flow-orb"), html.indexOf('id="finder"'));
-    expect(right).toMatch(/<span class="chip-item lg"><svg[^]*?<\/svg>Google Sheets<\/span>/); // the result side is plain now
-    expect(right).toMatch(/<span class="chip-item lg"><svg[^]*?<\/svg>Zoho or HubSpot<\/span>/);
-  });
-  it("a chip that says (soon) is drawn dashed: both WhatsApp chips, and the word is translated (te, hi, kn reviewed; Tamil a draft)", () => {
-    const html = home();
-    const row = html.slice(html.indexOf('class="flowline"'), html.indexOf('id="finder"'));
-    const chips = [...row.matchAll(/<span class="(chip-item lg[^"]*)">(?:<svg[^]*?<\/svg>)?([^<]*)<\/span>/g)].map((m) => [m[1].includes("chip-soon"), m[2].trim()] as const);
-    for (const [dashed, label] of chips) expect(dashed, label).toBe(/\(soon\)/.test(label)); // the style always matches the word
-    expect(chips.filter(([, l]) => l === "WhatsApp (soon)")).toHaveLength(2);
-    const want = { en: "WhatsApp (soon)", te: "WhatsApp (త్వరలో)", hi: "WhatsApp (जल्द)", kn: "WhatsApp (ಬೇಗ ಬರಲಿದೆ)", ta: "WhatsApp (விரைவில்)" } as const;
-    for (const lang of ["en", "te", "hi", "kn", "ta"] as const) expect(siteT(lang)("v9.how.5"), lang).toBe(want[lang]);
-    expect(siteT("ta")("v9.how.8")).toBe("Meta ads (விரைவில்)");
-    expect(siteT("ta")("v9.how.13")).toBe("Google Sheets"); // results into a Sheet work today (C1, 9 Dec 2026)
+    const works = html.slice(html.indexOf('id="works"'), html.indexOf('id="pricing"'));
+    expect([...works.matchAll(/<li data-tool="([\w-]+)" class="is-soon"/g)].map((m) => m[1])).toEqual(["facebook"]); // dashed exactly where it says soon
+    for (const colour of ["#25D366", "#2E9E5B", "#E0443E", "#0467DF"]) expect(works, colour).toContain(`fill="${colour}"`); // each name with its mark (the CRM and Sheets marks are our own drawings, 9 Dec)
+    expect(t).toContain("WhatsApp, Google Sheets and Meta are trademarks of their owners");
   });
   it("in every language Google Sheets is the plain name on both sides, the CRM chip names Zoho or HubSpot, and Meta ads still says soon", () => {
     for (const lang of ["en", "te", "hi", "kn", "ta"] as const) {
@@ -179,24 +168,14 @@ describe("the home page (landing v9, approved by the owner on 23 Nov 2026: mocks
     expect(t).not.toMatch(/Tamil|தமிழ்/);
     expect(t).not.toMatch(/\b\d[\d,]* (customers|businesses|shops) (trust|use|rely)/i);
   });
-  it("the flow row shows each connection with its mark: WhatsApp, Google Sheets and Meta in their official colours, the ones not built yet dashed and labelled soon (Google Sheets as a source is live); the footer names the trademarks", () => {
-    const html = home();
-    const row = html.slice(html.indexOf('class="flowline"'), html.indexOf('id="finder"'));
-    expect(row).toContain('fill="#25D366"');
-    expect(row).toContain('fill="#2E9E5B"'); // Google Sheets is our own drawn green spreadsheet, no vendor logo (owner, 9 Dec 2026)
-    expect(row).toContain('fill="#E0443E"'); // and the CRM our own drawn contact card
-    expect(row).toContain('fill="#0467DF"');
-    expect(row.match(/chip-item lg chip-soon/g)).toHaveLength(3); // WhatsApp (twice: the chip is dashed because it says soon) and Meta ads; Google Sheets and Zoho or HubSpot work today
-    expect(text(html)).toContain("WhatsApp, Google Sheets and Meta are trademarks of their owners");
-  });
-  it("the plans are the plan data's: three cards with their monthly prices, extra minutes, searches and the 18% GST line", () => {
+  it("one plan, Pay per use (owner, 11 Dec 2026): the number's and the call's prices big and first, no Pro, no Business, no 'number included', no 'no monthly fee'", () => {
     const t = text(home());
-    for (const s of ["Pay per use", "No monthly fee", "Pro", "₹1,999", "Business", "₹5,999", "Calls 5 credits a minute", "Extra minutes 5 credits", "500 minutes included", "1,500 minutes included", "1 business number included · more later, 499 credits a month each", "All prices exclude 18% GST"]) expect(t, s).toContain(s);
-    expect(t).not.toMatch(/yearly|annual|2 months free|price lock/i);
+    for (const s of ["Pay per use", "₹499", "a month for your phone number, first call line included", "billed per 30 seconds. Unanswered calls are free.", "No other monthly fee.", "2 free searches a month, then ₹49 each", "18% GST extra. 1 credit = ₹1."]) expect(t, s).toContain(s);
+    expect(t).not.toMatch(/₹1,999|₹5,999|39 credits|29 credits|business number included|has no monthly fee|yearly|annual|2 months free|price lock/i);
   });
   it("says what is not on yet (1 Dec 2026, reworded 9 Dec): calls and automatic WhatsApp are set up with you in early access, still-unbuilt things are labelled, nothing offers a call to hear, and no go-live month is named", () => {
     const t = text(home());
-    for (const s of ["Phone calls and automatic WhatsApp: set up with you in early access", "Answers calls", "Follows up on WhatsApp", "Finds new customers", "Lead Finder", "WhatsApp (soon)", "WhatsApp follow-up", "Calls, WhatsApp follow-up and Lead Finder are set up with you in early access.", "Example of what we are building. Made-up business.", "with monthly limits we tell you when we set you up"]) expect(t, s).toContain(s);
+    for (const s of ["Phone calls and automatic WhatsApp: set up with you in early access", "Answers calls", "Follows up on WhatsApp", "Finds new customers", "Lead Finder", "WhatsApp (set up with you)", "WhatsApp follow-up", "Calls, WhatsApp follow-up and Lead Finder are set up with you in early access.", "Example of what we are building. Made-up business.", "with monthly limits we tell you when we set you up"]) expect(t, s).toContain(s);
     expect(t).not.toMatch(/Answer every call|Answers every call|Every enquiry answered|Follow up every enquiry|automatically\./i); // no headline promises what is still in testing
     expect(t).not.toMatch(/Hear a call|December|first business goes live|starting with 9|real kind of screen you work in/i);
   });
@@ -255,11 +234,11 @@ describe("The assistant's flow on the business pages and the other pages (night 
       expect([...block.matchAll(/href="([^"]+)"/g)].map((m) => m[1])).toEqual(["/pricing"]);
     }
   });
-  it("the pricing page has the three plans (Pay per use, Pro, Business) with their prices (launch pricing page, 29 Nov 2026: the approved mock; its tests are in public/PublicPages.test.tsx), and no old plan name", () => {
+  it("the pricing page has one plan, Pay per use, and no old plan name (its tests are in public/PublicPages.test.tsx)", () => {
     const html = render("en", { kind: "page", page: "pricing" });
-    expect([...html.matchAll(/data-plan="(\w+)"/g)].map((m) => m[1])).toEqual(["payg", "pro", "business"]);
-    expect(text(html)).toMatch(/No monthly fee[\s\S]*\u20b91,999[\s\S]*\u20b95,999/);
-    expect(text(html)).not.toMatch(/Lead Desk|Workforce plans|Starter|Growth|unlimited/);
+    expect([...html.matchAll(/data-plan="(\w+)"/g)].map((m) => m[1])).toEqual(["payg"]);
+    expect(text(html)).toMatch(/\u20b9499[\s\S]*\u20b95/);
+    expect(text(html)).not.toMatch(/Lead Desk|Workforce plans|Starter|Growth|unlimited|\u20b91,999|\u20b95,999/);
   });
   it("how it works starts with the six steps, then the six AI workers of the full team", () => {
     const html = render("en", { kind: "page", page: "how-it-works" });

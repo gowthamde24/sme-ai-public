@@ -4,7 +4,7 @@ import { V9Calc, V9Cta, V9Faq, V9Finder, V9Ftr, V9Greet, V9Guard, V9Hdr, V9Hero,
 import { Reveal, StickyBarLazy } from "./lazy";
 import { V9LandingSamples } from "./LandingSamples";
 import { landingSamples } from "@/lib/site/landing-samples";
-import { V9Dev, V9Picker, V9Why, V9Works } from "./v2";
+import { V9Chose, V9Dev, V9Picker, V9Why, V9Works } from "./v2";
 import type { WaitlistAction } from "@/components/v2/site/WaitlistSection";
 import type { SiteLang } from "@/i18n/lang";
 import type { SiteT } from "@/i18n/site";
@@ -31,6 +31,7 @@ export function V9Home({ t, lang, waitlist }: { t: SiteT; lang: SiteLang; /** th
         <V9How t={t} lang={lang} />
         <V9Finder t={t} />
         <V9LandingSamples t={t} lang={lang} />
+        {hear ? <V9Chose t={t} /> : null}
         <V9Jobs t={t} />
         <V9Wit t={t} lang={lang} />
         <V9Guard t={t} />

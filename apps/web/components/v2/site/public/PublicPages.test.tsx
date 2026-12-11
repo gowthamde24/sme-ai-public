@@ -31,18 +31,19 @@ const text = (h: string) => htmlText(h).replace(/\s+/g, " ");
 
 describe("pricing (the approved mock)", () => {
   const h = html("en", page("pricing"));
-  it("says early access is free with limits and offers no free credit while sign-up is closed; three plans from the plans' own numbers, Pro chosen with the ink border", () => {
+  it("says early access is free with limits and offers no free credit while sign-up is closed; ONE plan, Pay per use, with its two prices big and first (owner, 11 Dec 2026)", () => {
     const t = text(h);
     expect(t).toContain("Early access is free, with monthly limits we tell you when we set you up.");
     expect(t).toContain("Paid plans are not open yet.");
     expect(t).not.toMatch(/₹100|₹30\b|free to start|no card|never run out|just pay for the calls/i);
-    for (const s of ["Pay per use", "No monthly fee", "Pro", "₹1,999", "Business", "₹5,999", "500 call minutes", "1,500 call minutes", "Priority setup"]) expect(t, s).toContain(s);
-    expect(h.match(/data-chosen/g)).toHaveLength(1);
-    expect(h).toMatch(/data-plan="pro"[^>]*class="[^"]*border-ink/);
+    for (const s of ["Pay per use", "₹499", "a month for your phone number, first call line included", "₹5", "billed per 30 seconds. Unanswered calls are free.", "No other monthly fee.", "2 free searches a month, then ₹49 each", "Meta’s own price, no markup", "18% GST extra. 1 credit = ₹1.", "Free during early access."]) expect(t, s).toContain(s);
+    expect(t).not.toMatch(/₹1,999|₹5,999|Business ₹|number included ·|[Nn]o monthly fee\b(?!\.)|has no monthly fee/);
+    expect([...h.matchAll(/data-plan="(\w+)"/g)].map((m) => m[1])).toEqual(["payg"]);
+    expect(t.indexOf("₹499")).toBeLessThan(t.indexOf("What you get"));
   });
-  it("lists what you pay for, has no draft tags (call charging is wired) and says GST is extra", () => {
+  it("lists what the plan includes, has no draft tags (call charging is wired) and says GST is extra", () => {
     const t = text(h);
-    for (const s of ["From 5 credits a minute", "499 credits a month", "Nothing to pay", "Free", "At Meta's price"]) expect(t, s).toContain(s);
+    for (const s of ["499 credits a month each", "149 credits a month each"]) expect(t, s).toContain(s);
     expect(h).not.toContain('data-part="draft-tag"');
     expect(t).not.toContain("Draft: to be confirmed");
     expect(t).toContain("18% GST is added on your invoice");
@@ -50,11 +51,12 @@ describe("pricing (the approved mock)", () => {
   it("has one start button, to sign-up", () => {
     expect(h).toContain('href="/signup"');
   });
-  it("shows the detailed comparison and 'How minutes are billed' with the plans' own numbers (owner, 26 Nov 2026: detailed, with extra minutes)", () => {
+  it("shows what you get and 'How minutes are billed' with the plans' own numbers (owner, 26 Nov 2026: detailed, with extra minutes)", () => {
     const t = text(h);
     expect(h).toContain('data-part="plan-compare"');
     expect(h).toContain('data-part="minutes-billed"');
-    for (const x of ["What each plan includes", "Extra minutes", "5 credits each", "Extra phone number", "499 credits a month each, with 1 call line", "Extra call line", "149 credits a month each", "How minutes are billed", "every 30 seconds", "Testing is free"]) expect(t, x).toContain(x);
+    for (const x of ["What you get", "Extra phone number", "499 credits a month each, with 1 call line", "Extra call line", "149 credits a month each", "How minutes are billed", "every 30 seconds", "Testing is free"]) expect(t, x).toContain(x);
+    expect(t).not.toContain("minutes your plan includes");
   });
   it("shows both detailed parts in every site language", () => {
     for (const lang of SITE_LANGS) {

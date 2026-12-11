@@ -10,7 +10,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 
 import { SITE_LANGS_SHOWN } from "@/i18n/site-lang";
 import { SITE_PACKS, say } from "@/lib/site/packs";
-import { PUBLIC_PLANS } from "@/lib/site/plans";
+import { PLAN_FACTS } from "@/lib/site/plans";
 
 import { OpeningSoon } from "./OpeningSoon";
 import { SitePage, type SiteActions } from "./SitePage";
@@ -41,7 +41,7 @@ describe("public site leftovers (website audit, 7 Dec 2026)", () => {
   it("the pricing page that is drawn carries the plans for search engines", () => {
     const doc = page(renderToStaticMarkup(<SitePage lang="en" target={{ kind: "page", page: "pricing" }} actions={actions} />));
     const data = [...doc.querySelectorAll('script[type="application/ld+json"]')].map((s) => JSON.parse(s.textContent ?? "{}") as { "@type": string; offers?: { price: number }[] });
-    expect(data.find((d) => d["@type"] === "SoftwareApplication")?.offers?.map((o) => o.price)).toEqual(PUBLIC_PLANS.map((p) => p.monthly));
+    expect(data.find((d) => d["@type"] === "SoftwareApplication")?.offers?.map((o) => o.price)).toEqual([PLAN_FACTS.extraNumber]); // one plan, Pay per use: its monthly price is the phone number (11 Dec 2026)
     expect(data.some((d) => d["@type"] === "FAQPage")).toBe(true);
   });
 

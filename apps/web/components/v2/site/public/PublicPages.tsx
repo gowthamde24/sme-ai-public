@@ -22,68 +22,54 @@ import { ADDRESSES } from "@/lib/site/business";
 import { siteWhatsappHref } from "@/lib/site/whatsapp";
 import { talkMode } from "@/lib/public/talk-mode";
 import { sitePath } from "@/lib/site/paths";
-import { PUBLIC_PLANS, hasNoFee, rupees, type PublicPlan } from "@/lib/site/plans";
+import { SHOWN_PLANS, planVars } from "@/lib/site/plans";
 import { plansLd } from "@/lib/site/plans-ld";
 import { PUBLIC_URL } from "@/lib/seo/site";
 
 type Props = { t: SiteT; p: PubT; lang: SiteLang };
 
-const nf = new Intl.NumberFormat("en-IN");
-
-function planLines(plan: PublicPlan, p: PubT): string[] {
-  const v = pubVars();
-  if (plan.minutes === null) return [p("pub.price.l.permin", v), p("pub.price.l.number"), p("pub.price.l.channels")];
-  // every plan has calls and WhatsApp: each card says so, not only the first (site check, 11 Dec 2026)
-  return [p("pub.price.l.mins", { n: nf.format(plan.minutes) }), p("pub.price.l.extra", v), p(plan.setup === "priority" ? "pub.price.l.prio" : "pub.price.l.number"), p("pub.price.l.channels")];
-}
-
-/** Pricing (approved mock): free early access (no free-credit offer while sign-up is closed), the three plans (one chosen: Pro, with the ink border), "Pay for what you use" rows, the GST note, three questions. */
+/** Pricing (approved mock; one plan since 11 Dec 2026): free early access (no free-credit offer while sign-up is closed), Pay per use with its two prices big and first, what it includes, how minutes are billed, the GST note, three questions. */
 export function PricingPublic({ t, p, lang }: Props) {
   const v = pubVars();
+  const sv = planVars();
+  const plan = SHOWN_PLANS[0];
   const start = startEntry(t, lang, p("pub.c.start"));
-  const rows: { id: string }[] = [{ id: "call" }, { id: "number" }, { id: "unanswered" }, { id: "testing" }, { id: "wa" }];
+  const lines = [t("v9.price.nofee"), t("v9.price.finder", { free: plan.find.included, p: plan.find.then }), t("v9.price.wa"), t("v9.price.gst"), t("v9.price.free")];
+  const big = [
+    { id: "number-price", price: `₹${sv.number}`, text: t("v9.price.number.t") },
+    { id: "call-price", price: `₹${sv.minute}`, text: t("v9.price.call.t") },
+  ];
   return (
     <>
       <PubHead title={p("pub.price.title")} sub={p("pub.price.sub")} />
       <PubBody wide>
-        <div className="my-6 max-w-[760px] border-b border-line border-t-ink py-5 [border-top-width:1px] [border-top-color:var(--v2-ink)]" data-part="early-access">
-          <p className="text-xl font-bold">{p("pub.price.early")}</p>
-          <p className="mt-4">
+        <div className="my-6 max-w-[760px] rounded-xl border border-ink bg-bg p-5 ring-1 ring-ink sm:p-6" data-part="plans">
+          <section data-plan={plan.id} data-chosen="" aria-labelledby="plan-payg">
+            <h2 id="plan-payg" className="text-lg font-bold">{plan.name}</h2>
+            <div className="mt-3 grid gap-4 border-b border-line pb-4 sm:grid-cols-2">
+              {big.map((b) => (
+                <p key={b.id} data-part={b.id}>
+                  <b className="block font-display text-5xl font-extrabold tracking-tight">{b.price}</b>
+                  <span className="mt-1 block text-base">{b.text}</span>
+                </p>
+              ))}
+            </div>
+            <ul className="mt-3">
+              {lines.map((line) => (
+                <li key={line} className="py-1 text-base">{line}</li>
+              ))}
+            </ul>
+          </section>
+          <p className="mt-4 text-base text-muted" data-part="early-access">{p("pub.price.early")}</p>
+          <p className="mt-3">
             <Link href={start.href} className={`${btnPrimary} max-sm:w-full`}>{start.label}</Link>
           </p>
         </div>
-        <h2 className="sr-only">{p("pub.price.plans.h")}</h2>
-        <ul className="grid gap-3 md:grid-cols-3" data-part="plans">
-          {PUBLIC_PLANS.map((plan) => (
-            <li key={plan.id} data-plan={plan.id} {...(plan.recommended ? { "data-chosen": "" } : {})} className={`flex flex-col gap-1.5 rounded-xl border bg-bg p-5 ${plan.recommended ? "border-ink ring-1 ring-ink" : "border-line"}`}>
-              <h3 className="text-lg font-bold">{plan.name}</h3>
-              <p className="font-display text-3xl font-extrabold tracking-tight">
-                {hasNoFee(plan) ? p("pub.price.nofee") : rupees(plan.monthly)} {hasNoFee(plan) ? null : <small className="text-base font-semibold text-muted">{p("pub.price.mo")}</small>}
-              </p>
-              <ul className="mt-2">
-                {planLines(plan, p).map((line) => (
-                  <li key={line} className="border-t border-line py-2 text-base">{line}</li>
-                ))}
-              </ul>
-            </li>
-          ))}
-        </ul>
-        {/* the detailed comparison and how minutes are billed (owner, 26 Nov 2026: "detailed, with extra minutes and all"); every number is lib/site/plans.ts */}
+        {/* what the plan includes and how minutes are billed (owner, 26 Nov 2026: "detailed, with extra minutes and all"); every number is lib/site/plans.ts */}
         <PlanCompare t={t} />
         <MinutesBilled t={t} lang={lang} />
         <div className="max-w-[760px]">
-          <h2 className={subHead}>{p("pub.price.use.h")}</h2>
-          <dl className="border-t border-ink" data-part="use-rows">
-            {rows.map((r) => (
-              <div key={r.id} className="flex flex-wrap justify-between gap-x-4 gap-y-1 border-b border-line py-3.5">
-                <dt className="font-semibold">{p(`pub.price.use.${r.id}.t` as PubKey)}</dt>
-                <dd className="text-right text-muted">
-                  {p(`pub.price.use.${r.id}.v` as PubKey, v)}
-                </dd>
-              </div>
-            ))}
-          </dl>
-          <p className="mt-3 text-sm text-muted">{p("pub.price.gst", v)}</p>
+          <p className="mt-6 text-sm text-muted">{p("pub.price.gst", v)}</p>
           <h2 className={subHead}>{p("pub.price.faq.h")}</h2>
           <ul className="border-t border-ink">
             {([1, 2, 3] as const).map((n) => (

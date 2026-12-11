@@ -34,7 +34,7 @@ describe("/for/<industry>", () => {
     expect(container.querySelectorAll("[data-part='industry-sections'] > li")).toHaveLength(3);
     expect(container.querySelector("[data-part='sample-call']")?.textContent).toContain("Made up for this page");
     expect(container.querySelectorAll("[data-part='sample-call'] li")).toHaveLength(4);
-    expect(container.querySelector("[data-part='pricing-line']")?.textContent).toContain("Pay per use has no monthly fee");
+    expect(container.querySelector("[data-part='pricing-line']")?.textContent).toContain("₹499 a month, first call line included");
     expect(container.querySelectorAll("[data-part='hero-cta']")).toHaveLength(1);
     expect(container.querySelector("a[href='/#how']")).not.toBeNull(); // the header's in-page links go to the home page
   });
@@ -53,7 +53,7 @@ describe("/for/<industry>", () => {
       const { container } = render(<IndustryPage industry={industry} ui={ui} lang={lang} t={siteT(lang)} />);
       expect(container.querySelector("h1")?.textContent).toBe(industry.headline);
       expect(container.querySelector("[data-part='pricing-line']")?.textContent).toContain("18% GST");
-      expect(container.querySelector("[data-part='pricing-line']")?.textContent).not.toContain("₹499");
+      expect(container.querySelector("[data-part='pricing-line']")?.textContent).toContain("₹499");
       expect(container.querySelector(`a[href='/${lang}#how']`)).not.toBeNull();
       const options = [...container.querySelectorAll("select option")].map((o) => o.getAttribute("value"));
       expect(options).toEqual(["en", "te", "hi", "kn"]);

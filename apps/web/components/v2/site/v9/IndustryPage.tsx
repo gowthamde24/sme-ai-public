@@ -59,7 +59,7 @@ export function IndustryPage({ industry, t, lang = "en", ui = INDUSTRY_UI_EN }: 
           </div>
         </section>
 
-        <section className="sec" aria-labelledby="ind-call-h">
+        <section className="sec" id="example-call" aria-labelledby="ind-call-h">
           <div className="wrap">
             <div className="ind-call" data-part="sample-call">
               <h2 id="ind-call-h" className="ind-call-h">
