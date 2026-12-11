@@ -12,6 +12,7 @@ from typing import Any, Protocol
 from app.billing.errors import NotSupportedError
 from app.billing.provider import BillingProvider, CreateSubscription, OrderRequest, ProviderEvent
 from app.crm.repository import NotFoundError
+from app.errors import ApiError
 from app.pricing.inr import inr, minutes_text
 from app.pricing.models import (
     BalanceOut,
@@ -36,6 +37,9 @@ LOW_MINUTES = 4   # a balance under about 4 minutes of calling (and no included 
 
 
 logger = logging.getLogger("app.pricing")
+
+PAYG = "payg"   # pay per use: the plan with no monthly fee
+
 
 class FairUseError(RepositoryError):
     """SM992: a plan with Lead Finder is unlimited up to a fair-use number of searches a month."""
@@ -195,12 +199,21 @@ def balance_out(doc: dict[str, Any], rate: int | None = None) -> BalanceOut:
 
 
 class PricingService:
-    def __init__(self, repository: PricingRepository, provider: BillingProvider | None = None) -> None:
+    def __init__(self, repository: PricingRepository, provider: BillingProvider | None = None, *, payg_only: bool = False) -> None:
         self._repo = repository
         self._provider = provider
+        self._payg_only = payg_only   # PAY_PER_USE_ONLY: the other plans are not shown and nobody new can take one
 
     def catalogue(self, token: str) -> CatalogueOut:
-        return catalogue_out(self._repo.catalogue(token))
+        doc = self._repo.catalogue(token)
+        if self._payg_only:
+            doc = {**doc, "plans": [p for p in doc["plans"] if p["id"] == PAYG]}
+        return catalogue_out(doc)
+
+    def _refuse_new(self, token: str, tenant_id: uuid.UUID, plan_id: str) -> None:
+        """With PAY_PER_USE_ONLY the only plan anyone can move to is pay per use. A business may still pay again for the plan it is ON (a plan is bought month by month), so nothing that exists stops working."""
+        if self._payg_only and plan_id != PAYG and self._repo.balance(token, tenant_id).get("plan_id") != plan_id:
+            raise ApiError(422, "plan_not_offered", "That plan is not offered any more.")
 
     def balance(self, token: str, tenant_id: uuid.UUID) -> BalanceOut:
         return balance_out(self._repo.balance(token, tenant_id))
@@ -248,6 +261,7 @@ class PricingService:
         """Step 1 of subscribing: the subscription the provider's checkout will authorise (nothing is charged yet). The fake provider has no such step."""
         from datetime import UTC, datetime
 
+        self._refuse_new(token, tenant_id, plan_id)
         base, provider = self._base(token, plan_id, interval), self._need_provider()
         if provider.name == "closed":   # the production guard (no live account): the door is closed, not an error of ours
             raise NotSupportedError("closed")
@@ -275,6 +289,9 @@ class PricingService:
 
         base, provider = self._base(token, plan_id, interval), self._need_provider()
         verify_plan = getattr(provider, "verify_plan_payment", None)
+        # a provider with a checkout step ties the payment below to this plan, and step 1 refuses a new one: what is proven here was started before the switch, and money already taken is honoured
+        if verify_plan is None and not hasattr(provider, "begin_checkout"):
+            self._refuse_new(token, tenant_id, plan_id)
         if verify_plan is not None:   # Cashfree: `cf:<order_id>`; the ORDER is looked up at Cashfree and must be PAID, for THIS workspace, THIS plan and the exact total: a top-up's or another plan's paid order never starts a plan
             if not checkout_ref.startswith("cf:"):
                 raise PaymentNotVerifiedError(checkout_ref)
@@ -314,6 +331,7 @@ class PricingService:
         return counts
 
     def change_quote(self, token: str, tenant_id: uuid.UUID, plan_id: str, interval: str) -> ChangeQuoteOut:
+        self._refuse_new(token, tenant_id, plan_id)
         q = self._repo.change_quote(token, tenant_id, plan_id, interval)
         due, gst, total, credit = int(q["amount_due_paise"]), int(q["gst_paise"]), int(q["total_due_paise"]), int(q["credit_paise"])
         return ChangeQuoteOut(from_plan=q["from_plan"], to_plan=q["to_plan"], days_left=int(q["days_left"]), days_in_period=int(q["days_in_period"]), amount_text=inr(due), gst_text=inr(gst), total_text=inr(total),
@@ -323,6 +341,7 @@ class PricingService:
         """A change with nothing to pay: the plan changes now and the unused share is credited to the balance. Refused (OrderRefusedError) when something is due: that goes through an order."""
         import hashlib
 
+        self._refuse_new(token, tenant_id, plan_id)
         quote = self._repo.change_quote(token, tenant_id, plan_id, interval)
         if int(quote["amount_due_paise"]) > 0:
             raise OrderRefusedError("22023")
@@ -356,6 +375,7 @@ class PricingService:
         else:
             if body.plan_id is None or body.interval is None:
                 raise OrderRefusedError("22023")
+            self._refuse_new(token, tenant_id, body.plan_id)
             base = int(self._repo.change_quote(token, tenant_id, body.plan_id, body.interval)["amount_due_paise"])
         gst = _gst(base, self._repo.catalogue(token))
         made = provider.create_order(OrderRequest(tenant_id=str(tenant_id), purpose=body.purpose, amount_paise=base + gst, receipt=_uuid.uuid4().hex[:30]))

@@ -406,6 +406,7 @@ export const API_ERROR_CODES = [
   "plan_has_no_price",
   "plan_limit_reached",
   "plan_not_allowed",
+  "plan_not_offered",
   "plan_state",
   "plan_unknown",
   "planner_unavailable",
