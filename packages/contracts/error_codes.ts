@@ -353,6 +353,8 @@ export const API_ERROR_CODES = [
   "number_provider_unavailable",
   "numbers_unavailable",
   "open_payment_link",
+  "option_not_supported",
+  "option_out_of_range",
   "options_not_heard",
   "order_changed",
   "order_closed",

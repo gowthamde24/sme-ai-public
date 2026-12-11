@@ -4404,6 +4404,36 @@
       "extras": []
     },
     {
+      "code": "option_not_supported",
+      "statuses": [
+        422
+      ],
+      "areas": [
+        "conversation"
+      ],
+      "default_message": "This option does not exist.",
+      "wait": false,
+      "extras": [
+        "fields"
+      ]
+    },
+    {
+      "code": "option_out_of_range",
+      "statuses": [
+        422
+      ],
+      "areas": [
+        "conversation"
+      ],
+      "default_message": "The background volume must be between -36 and -14.",
+      "wait": false,
+      "extras": [
+        "fields",
+        "max",
+        "min"
+      ]
+    },
+    {
       "code": "options_not_heard",
       "statuses": [
         409

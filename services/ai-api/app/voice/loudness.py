@@ -98,6 +98,16 @@ class StreamNormaliser:
         self._gain: float | None = None
         self._odd = b""
         self._heard = 0   # voiced samples of this voice so far (for TRUST_S)
+        self._trim = 1.0  # the person's loudness choice (docs/contracts/voice-styles-ui.md): a factor on the target, applied AFTER the level is learned; the limiter still holds every peak
+
+    @property
+    def trim_db(self) -> float:
+        return 20 * math.log10(self._trim)
+
+    @trim_db.setter
+    def trim_db(self, db: float) -> None:
+        """The loudness choice in dB (0 = the one level every voice has). The gain follows it at the normal speed, so a change is never a click."""
+        self._trim = 10 ** (max(-12.0, min(12.0, float(db))) / 20)
 
     @property
     def gain(self) -> float | None:
@@ -127,7 +137,7 @@ class StreamNormaliser:
             trust = min(1.0, self._heard / (TRUST_S * self._rate))
             prior = (TARGET_RMS / PRIOR_GAIN) ** 2
             # only the BOOST is held back: audio that is already loud is turned down at once
-            target = gain_for(math.sqrt(max(mean, trust * mean + (1.0 - trust) * prior)))
+            target = gain_for(math.sqrt(max(mean, trust * mean + (1.0 - trust) * prior))) * self._trim
         else:
             target = self._gain or 1.0
         if self._gain is None:

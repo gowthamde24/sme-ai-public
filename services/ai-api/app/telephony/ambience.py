@@ -23,6 +23,7 @@ from pathlib import Path
 
 from app.telephony.pcm import Resampler
 from app.voice import loudness
+from app.voice import phone_band as phone_band_mod
 
 log = logging.getLogger("app.telephony.ambience")
 
@@ -78,14 +79,18 @@ def volume_change_db(saved: object) -> int:
     return (VOLUME_DEFAULT_DB if chosen is None else chosen) - VOLUME_REFERENCE_DB
 
 
-def browser_bed(sound: str, preview_url: str | None, saved_volume: object = None) -> dict[str, object] | None:
+def browser_bed(sound: str, preview_url: str | None, saved_volume: object = None, *, phone_band: bool = False) -> dict[str, object] | None:
     """What a rehearsal in the browser loops as the call's background: the sound's own stored loop, and the gains that put it where a call has it (in the pauses, and while the assistant speaks).
-    The stored loops are at PREVIEW_DBFS; the voice is at the target level of app/voice/loudness.py."""
+    The stored loops are at PREVIEW_DBFS; the voice is at the target level of app/voice/loudness.py.
+    `phone_band` (the "Hear it" rehearsal, VOICE_STYLES): adds `phone_band`, the numbers of the phone-line filter (app/voice/phone_band.py) the browser plays the loop through, as the sample's voice has been through it."""
     if sound == "off" or sound not in BACKGROUNDS or not preview_url:
         return None
     voice_dbfs = 20 * math.log10(loudness.TARGET_RMS / 32768)
     gain = round(voice_dbfs + BED_DB - PREVIEW_DBFS + volume_change_db(saved_volume), 1)
-    return {"id": sound, "url": preview_url, "gain_db": gain, "speaking_gain_db": round(gain + DUCK_DB, 1)}
+    bed: dict[str, object] = {"id": sound, "url": preview_url, "gain_db": gain, "speaking_gain_db": round(gain + DUCK_DB, 1)}
+    if phone_band:
+        bed["phone_band"] = phone_band_mod.web_audio()
+    return bed
 
 
 def bed_rms() -> float:

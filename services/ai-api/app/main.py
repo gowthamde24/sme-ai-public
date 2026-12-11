@@ -1516,6 +1516,7 @@ def _call_voice(settings: Settings) -> CallVoicePreview | None:
             day_renders=settings.voice_preview_day_renders,
             exempt_tenants=spend_limits.exempt(settings.spend_limit_exempt_tenants),
         )
+        service.options.styles = settings.voice_styles   # voice-styles-ui.md
     return service
 
 
