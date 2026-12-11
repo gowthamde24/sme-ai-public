@@ -50,10 +50,11 @@ describe("landing v2 (planner and owner's yes, 9 Dec 2026)", () => {
     expect(why).toContain("GST shown on every bill");
     expect(why).not.toContain("GST on every bill");
   });
-  it("the tools row names each tool with its mark; WhatsApp and Facebook leads say they are set up with you; the developers strip opens the developer guide", () => {
+  it("the tools row names each tool with its mark; WhatsApp says it is set up with you, Facebook leads that they are not open yet; the developers strip opens the developer guide", () => {
     const works = html(<V9Works t={siteT("en")} />);
     for (const k of ["sheets", "zoho", "hubspot", "whatsapp", "facebook", "zaps", "form"]) expect(works).toContain(`data-tool="${k}"`);
-    expect(works.match(/\(set up with you\)/g)).toHaveLength(2);
+    expect(works.match(/\(set up with you\)/g)).toHaveLength(1);
+    expect(works.match(/\(soon\)/g)).toHaveLength(1); // (lead ads are not open yet: the help page says so)
     expect(html(<V9Dev t={siteT("en")} lang="en" />)).toContain('href="/for/developers"');
     expect(html(<V9Dev t={siteT("kn")} lang="kn" />)).toContain('href="/kn/for/developers"');
     expect(html(<V9Dev t={siteT("ta")} lang="ta" />)).toContain('href="/for/developers"'); // no Tamil guide: the English page

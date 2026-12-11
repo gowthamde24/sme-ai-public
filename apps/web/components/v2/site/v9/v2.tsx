@@ -68,7 +68,7 @@ export function V9Works({ t }: { t: SiteT }) {
     { key: "zoho", name: "Zoho", mark: <MarkCrm /> },
     { key: "hubspot", name: "HubSpot", mark: <MarkCrm /> },
     { key: "whatsapp", name: "WhatsApp", note: t("v9.v2.works.setup"), mark: <MarkWhatsApp /> },
-    { key: "facebook", name: t("v9.v2.works.fb"), note: t("v9.v2.works.setup"), mark: <MarkMeta /> },
+    { key: "facebook", name: t("v9.v2.works.fb"), note: t("v9.v2.works.soon"), mark: <MarkMeta /> }, // (lead ads are not open yet: the help page and the picture above say so too)
     { key: "zaps", name: "Zapier · Make · n8n", mark: <MarkForms /> },
     { key: "form", name: t("v9.v2.works.form"), mark: <MarkForms /> },
   ];

@@ -11936,6 +11936,19 @@
    "ta": "draft"
   }
  },
+ "v9.v2.works.soon": {
+  "en": "(soon)",
+  "te": "(త్వరలో)",
+  "hi": "(जल्द)",
+  "kn": "(ಬೇಗ ಬರಲಿದೆ)",
+  "ta": "(விரைவில்)",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft",
+   "ta": "draft"
+  }
+ },
  "v9.v2.works.setup": {
   "en": "(set up with you)",
   "te": "(మీతో కలిసి సెటప్)",
@@ -13510,14 +13523,14 @@
   "ta": "Maximum call length"
  },
  "v9.guard.28": {
-  "en": "Calling hours",
-  "te": "కాలింగ్ టైమ్",
-  "hi": "कॉलिंग आवर्स",
-  "kn": "ಕಾಲಿಂಗ್ ಅವರ್ಸ್",
+  "en": "Shorter calling hours",
+  "te": "తక్కువ కాలింగ్ టైమ్",
+  "hi": "कॉलिंग का छोटा समय",
+  "kn": "ಕಡಿಮೆ ಕಾಲಿಂಗ್ ಸಮಯ",
   "status": {
-   "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed",
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft",
    "ta": "draft"
   },
   "ta": "Calling hours"
@@ -16175,14 +16188,14 @@
   "ta": "ஒவ்வொன்றுக்கும் {minute} credits"
  },
  "pp.d.row.find": {
-  "en": "Find customers searches",
-  "te": "కస్టమర్లను వెతికే సెర్చ్‌లు",
-  "hi": "कस्टमर ढूँढने वाले सर्च",
-  "kn": "ಗ್ರಾಹಕರನ್ನು ಹುಡುಕುವ ಸರ್ಚ್‌ಗಳು",
+  "en": "Lead Finder searches",
+  "te": "లీడ్ ఫైండర్ సెర్చ్‌లు",
+  "hi": "लीड फाइंडर सर्च",
+  "kn": "ಲೀಡ್ ಫೈಂಡರ್ ಸರ್ಚ್‌ಗಳು",
   "status": {
-   "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed",
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft",
    "ta": "draft"
   },
   "ta": "Find customers தேடல்கள் (விரைவில்)"

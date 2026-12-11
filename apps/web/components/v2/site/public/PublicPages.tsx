@@ -33,7 +33,8 @@ const nf = new Intl.NumberFormat("en-IN");
 function planLines(plan: PublicPlan, p: PubT): string[] {
   const v = pubVars();
   if (plan.minutes === null) return [p("pub.price.l.permin", v), p("pub.price.l.number"), p("pub.price.l.channels")];
-  return [p("pub.price.l.mins", { n: nf.format(plan.minutes) }), p("pub.price.l.extra", v), p(plan.setup === "priority" ? "pub.price.l.prio" : "pub.price.l.number")];
+  // every plan has calls and WhatsApp: each card says so, not only the first (site check, 11 Dec 2026)
+  return [p("pub.price.l.mins", { n: nf.format(plan.minutes) }), p("pub.price.l.extra", v), p(plan.setup === "priority" ? "pub.price.l.prio" : "pub.price.l.number"), p("pub.price.l.channels")];
 }
 
 /** Pricing (approved mock): free early access (no free-credit offer while sign-up is closed), the three plans (one chosen: Pro, with the ink border), "Pay for what you use" rows, the GST note, three questions. */
