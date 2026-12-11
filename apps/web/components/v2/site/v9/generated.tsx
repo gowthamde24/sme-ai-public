@@ -725,11 +725,11 @@ export function V9Guard({ t }: { t: SiteT }) {
               <svg viewBox="0 0 150 150" aria-hidden="true">
                 <circle cx="75" cy="75" r="62" fill="none" stroke="#e8eaf0" strokeWidth="14" />
                 <path d="M31.2 31.2 A62 62 0 0 1 118.8 118.8" fill="none" stroke="#0b1020" strokeWidth="14" strokeLinecap="round" />
-                <text x="75" y="48" textAnchor="middle" fontSize="22" fill="#0b1020" fontFamily="inherit">
+                <text x="75" y="75" textAnchor="middle" dominantBaseline="central" fontSize="22" fill="#0b1020" fontFamily="inherit">
                   {"☾"}
                 </text>
                 <g className="hand">
-                  <line x1="75" y1="75" x2="75" y2="21" stroke="#f97316" strokeWidth="3" strokeLinecap="round" />
+                  <line x1="75" y1="49" x2="75" y2="21" stroke="#f97316" strokeWidth="3" strokeLinecap="round" />
                   <circle cx="75" cy="15" r="6" fill="#f97316" />
                 </g>
               </svg>

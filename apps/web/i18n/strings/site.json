@@ -16630,17 +16630,17 @@
   "ta": "Hear it"
  },
  "v9.smp.h": {
-  "en": "Hear the voices you can choose in {brand}",
-  "te": "{brand}లో మీరు ఎంచుకోగల వాయిస్‌లను వినండి",
-  "hi": "{brand} में चुनी जा सकने वाली आवाज़ें सुनिए",
-  "kn": "{brand}ನಲ್ಲಿ ನೀವು ಆರಿಸಬಹುದಾದ ವಾಯ್ಸ್‌ಗಳನ್ನು ಕೇಳಿ",
+  "en": "Hear sample calls in your language",
+  "te": "మీ భాషలో శాంపిల్ కాల్స్ వినండి",
+  "hi": "अपनी भाषा में सैंपल कॉल सुनिए",
+  "kn": "ನಿಮ್ಮ ಭಾಷೆಯಲ್ಲಿ ಸ್ಯಾಂಪಲ್ ಕಾಲ್‌ಗಳನ್ನು ಕೇಳಿ",
   "status": {
-   "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed",
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft",
    "ta": "draft"
   },
-  "ta": "Hear the voices you can choose in {brand}"
+  "ta": "உங்கள் மொழியில் மாதிரி calls கேளுங்கள்"
  },
  "v9.smp.sub": {
   "en": "Scripted conversations, spoken by two synthetic voices.",
@@ -17033,17 +17033,17 @@
   }
  },
  "v9.smp.fun": {
-  "en": "Fun fact: nobody picked up a phone for these. We wrote the conversations, and both sides are voices you can choose in {brand}.",
-  "te": "సరదా విషయం: ఈ కాల్స్ కోసం ఎవరూ ఫోన్ ఎత్తలేదు. సంభాషణలు మేమే రాశాం, రెండు వైపులా {brand}లో మీరు ఎంచుకోగల వాయిస్‌లే.",
-  "hi": "मज़ेदार बात: इन कॉल्स के लिए किसी ने फ़ोन नहीं उठाया। बातचीत हमने लिखी है, और दोनों तरफ़ की आवाज़ें {brand} में चुनी जा सकने वाली आवाज़ें हैं।",
-  "kn": "ಮೋಜಿನ ವಿಷಯ: ಈ ಕಾಲ್‌ಗಳಿಗಾಗಿ ಯಾರೂ ಫೋನ್ ಎತ್ತಲಿಲ್ಲ. ಸಂಭಾಷಣೆಗಳನ್ನು ನಾವೇ ಬರೆದಿದ್ದೇವೆ, ಎರಡೂ ಕಡೆಯ ವಾಯ್ಸ್‌ಗಳು {brand}ನಲ್ಲಿ ನೀವು ಆರಿಸಬಹುದಾದವೇ.",
+  "en": "Fun fact: nobody picked up a phone for these. We wrote the conversations, and both sides are AI voices.",
+  "te": "ఒక సరదా విషయం: వీటి కోసం ఎవరూ ఫోన్ ఎత్తలేదు. సంభాషణలు మేమే రాశాం, రెండు వైపులా AI వాయిస్‌లే.",
+  "hi": "एक मज़ेदार बात: इनके लिए किसी ने फ़ोन नहीं उठाया। बातचीत हमने लिखी है और दोनों तरफ़ AI आवाज़ें हैं।",
+  "kn": "ಒಂದು ಮಜಾ ಸಂಗತಿ: ಇವುಗಳಿಗಾಗಿ ಯಾರೂ ಫೋನ್ ಎತ್ತಿಲ್ಲ. ಮಾತುಕತೆ ನಾವೇ ಬರೆದೆವು, ಎರಡೂ ಕಡೆ AI ವಾಯ್ಸ್‌ಗಳೇ.",
   "status": {
-   "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed",
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft",
    "ta": "draft"
   },
-  "ta": "Fun fact: nobody picked up a phone for these. We wrote the conversations, and both sides are voices you can choose in {brand}."
+  "ta": "ஒரு சுவாரசியம்: இவற்றுக்காக யாரும் phone எடுக்கவில்லை. உரையாடல்களை நாங்கள் எழுதினோம், இரண்டு பக்கமும் AI குரல்கள்."
  },
  "v9.smp.foot": {
   "en": "Business names and details in the samples are invented.",
@@ -17059,15 +17059,15 @@
   "ta": "Business names and details in the samples are invented."
  },
  "v9.smp.voices": {
-  "en": "{first} and {second}: voices you can choose in {brand}.",
-  "te": "{first}, {second}: {brand}లో మీరు ఎంచుకోగల వాయిస్‌లు.",
-  "hi": "{first} और {second}: {brand} में चुनी जा सकने वाली आवाज़ें।",
-  "kn": "{first} ಮತ್ತು {second}: {brand}ನಲ್ಲಿ ನೀವು ಆರಿಸಬಹುದಾದ ವಾಯ್ಸ್‌ಗಳು.",
-  "ta": "{first} and {second}: voices you can choose in {brand}.",
+  "en": "{first} and {second}: AI voices.",
+  "te": "{first}, {second}: AI వాయిస్‌లు.",
+  "hi": "{first} और {second}: AI आवाज़ें।",
+  "kn": "{first} ಮತ್ತು {second}: AI ವಾಯ್ಸ್‌ಗಳು.",
+  "ta": "{first}, {second}: AI குரல்கள்.",
   "status": {
-   "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed",
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft",
    "ta": "draft"
   }
  },
@@ -17306,17 +17306,17 @@
   "ta": "Next sample"
  },
  "v9.smp.voices.tuned": {
-  "en": "{first} and {second}: voices you can choose in {brand}, tuned by {brand} for delivery, pace, greeting style and background sound.",
-  "te": "{first}, {second}: {brand}లో మీరు ఎంచుకోగల వాయిస్‌లు. డెలివరీ, వేగం, గ్రీటింగ్ స్టైల్, బ్యాక్‌గ్రౌండ్ సౌండ్ {brand} ట్యూన్ చేసింది.",
-  "hi": "{first} और {second}: {brand} में चुनी जा सकने वाली आवाज़ें। डिलीवरी, रफ़्तार, ग्रीटिंग का तरीका और बैकग्राउंड साउंड {brand} ने ट्यून किए हैं।",
-  "kn": "{first} ಮತ್ತು {second}: {brand}ನಲ್ಲಿ ನೀವು ಆರಿಸಬಹುದಾದ ವಾಯ್ಸ್‌ಗಳು. ಡೆಲಿವರಿ, ವೇಗ, ಗ್ರೀಟಿಂಗ್ ಶೈಲಿ ಮತ್ತು ಬ್ಯಾಕ್‌ಗ್ರೌಂಡ್ ಸೌಂಡ್ ಅನ್ನು {brand} ಟ್ಯೂನ್ ಮಾಡಿದೆ.",
+  "en": "{first} and {second}: AI voices, tuned by {brand} for delivery, pace, greeting style and background sound.",
+  "te": "{first}, {second}: AI వాయిస్‌లు; మాట తీరు, వేగం, పలకరింపు, వెనక శబ్దం {brand} సరిచేసింది.",
+  "hi": "{first} और {second}: AI आवाज़ें, बोलने का ढंग, रफ़्तार, अभिवादन और पीछे की आवाज़ {brand} ने ठीक की है।",
+  "kn": "{first} ಮತ್ತು {second}: AI ವಾಯ್ಸ್‌ಗಳು; ಮಾತಿನ ಶೈಲಿ, ವೇಗ, ಸ್ವಾಗತ, ಹಿನ್ನೆಲೆ ಶಬ್ದವನ್ನು {brand} ಸರಿಪಡಿಸಿದೆ.",
   "status": {
-   "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed",
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft",
    "ta": "draft"
   },
-  "ta": "{first} and {second}: voices you can choose in {brand}, tuned by {brand} for delivery, pace, greeting style and background sound."
+  "ta": "{first}, {second}: AI குரல்கள்; பேசும் விதம், வேகம், வணக்கம், பின்னணி ஒலியை {brand} சரிசெய்தது."
  },
  "v9.smp.none": {
   "en": "No samples in {language} yet.",

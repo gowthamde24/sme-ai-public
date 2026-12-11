@@ -83,6 +83,11 @@ describe("landing v2 (planner and owner's yes, 9 Dec 2026)", () => {
       expect(text, lang).not.toMatch(/native speaker|studio|laboratory|tested by|certified/i);
     }
   });
+  it("no sample-call line says the sample voices can be chosen in the app: 7 of the 40 use a voice the app does not list for that language (planner, 11 Dec 2026)", () => {
+    const t = siteT("en");
+    expect(t("v9.smp.h")).toBe("Hear sample calls in your language");
+    for (const key of ["v9.smp.h", "v9.smp.fun", "v9.smp.voices", "v9.smp.voices.tuned"] as const) expect(t(key), key).not.toMatch(/you can choose/i);
+  });
   it("the bar on a phone: hidden to start with (not in the tab order), the two buttons", () => {
     const bar = html(<StickyBar hear="#sample-calls" join="#early-access" hearLabel="Hear a call" joinLabel="Join" />);
     expect(bar).toContain('aria-hidden="true"');
