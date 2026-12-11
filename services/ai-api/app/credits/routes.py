@@ -51,6 +51,7 @@ from app.credits.service import (
     TopupOrderUnknownError,
 )
 from app.errors import ApiError, not_found
+from app.pricing.service import SellerDetailsMissingError
 from app.tenancy.models import Role
 
 logger = logging.getLogger("app.credits.routes")
@@ -85,6 +86,8 @@ def create_topup(body: TopupOrderIn, ctx: Owner, runtime: RuntimeDep) -> TopupOr
         return _service(runtime).create_topup(ctx.principal.token, ctx.tenant.id, body.amount_rupees)
     except TopupAmountInvalidError:
         raise ApiError(422, "topup_amount_invalid", "Choose a whole number of rupees from ₹100 to ₹1,00,000.") from None
+    except SellerDetailsMissingError:
+        raise ApiError(409, "seller_details_missing", "Payments are not open yet. Nothing was charged.") from None
     except NotSupportedError:
         raise _unavailable() from None
 
