@@ -27,7 +27,7 @@ def sample_url(sound: str) -> str | None:
 
 @router.get("/{file_name}")
 def background_sample(file_name: str) -> Response:
-    sound = file_name[:-4] if file_name.endswith(".mp3") else ""
-    if sound not in ambience.BACKGROUNDS or sound == "off" or not (PREVIEWS / f"{sound}.mp3").is_file():
+    sound = next((s for s in ambience.BACKGROUNDS if s != "off" and file_name == f"{s}.mp3"), None)   # the LIST's own word becomes the path, never the typed one
+    if sound is None or not (PREVIEWS / f"{sound}.mp3").is_file():
         raise ApiError(404, "no_sample", "There is no sample for this sound.")
     return FileResponse(PREVIEWS / f"{sound}.mp3", media_type="audio/mpeg", headers={"Cache-Control": "public, max-age=86400"})
