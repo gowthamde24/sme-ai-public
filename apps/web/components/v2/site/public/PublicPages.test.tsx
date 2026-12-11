@@ -166,7 +166,7 @@ describe("acceptable use and refunds (both approved by the owner, 30 Nov 2026)",
     const said = htmlText(body).replace(/&#x27;/g, "'");
     for (const line of [
       "Payments are non-refundable. Once you buy a plan or add credits, we don't refund it.",
-      "Credits you add can be used for 90 days from the day you add them.",
+      "Credits you add never expire.",
       "We will refund a payment if:",
       "you were charged twice,",
       "you paid but didn't receive the plan or credits,",

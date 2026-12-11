@@ -132,6 +132,14 @@ describe("bought and invoices", () => {
     expect(screen.getByText("Nothing bought yet.")).toBeInTheDocument();
     expect(screen.getByText("No invoices yet.")).toBeInTheDocument();
   });
+  it("credits that never expire (no expiry date): the line says what is left, no 'expires', no 'Invalid Date'", () => {
+    const s = (buyPack(state(), ID, "minutes_300", NOW) as { next: MockState }).next;
+    const v = mockTopups(s, "calls_300", NOW);
+    render(<TopupHistory words={words} history={v.history.map((p) => ({ ...p, expiresAt: null }))} invoices={v.invoices} />);
+    const p = within(document.querySelector('[data-purchase="minutes_300"]') as HTMLElement);
+    expect(p.getByText("300 left")).toBeInTheDocument();
+    expect(document.body.textContent).not.toMatch(/expires|Invalid/i);
+  });
   it("a purchase and its fake invoice with the GST fields (IGST when no GSTIN is set)", () => {
     const s = (buyPack(state(), ID, "minutes_300", NOW) as { next: MockState }).next;
     const v = mockTopups(s, "calls_300", NOW);
@@ -171,7 +179,7 @@ describe("buying a pack", () => {
     const b = within(document.querySelector('[data-pack="minutes_300"]') as HTMLElement);
     expect(b.getByText("+300 minutes")).toBeInTheDocument();
     expect(b.getByText("test price ₹1,274.40 with GST")).toBeInTheDocument();
-    expect(screen.getByText(/Unused added credits carry over for 90 days/)).toBeInTheDocument();
+    expect(screen.getByText(/Unused added credits stay until you use them/)).toBeInTheDocument();
     expect(screen.getByText("Your plan's allowance is used first, then the oldest added credits.")).toBeInTheDocument();
   });
   it("a real (non-placeholder) price is written without 'test'", () => {
