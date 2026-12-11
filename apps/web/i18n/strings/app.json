@@ -99330,14 +99330,14 @@
   }
  },
  "tv6.d1.desc.shop": {
-  "en": "Name, address, timings, what you offer",
-  "te": "పేరు, అడ్రస్, టైమింగ్స్, మీరు ఏం అందిస్తారు",
-  "hi": "नाम, पता, समय, आप क्या देते हैं",
-  "kn": "ಹೆಸರು, ವಿಳಾಸ, ಸಮಯ, ನೀವು ಏನು ನೀಡುತ್ತೀರಿ",
+  "en": "Its name. Address and timings can follow.",
+  "te": "మీ బిజినెస్ పేరు. అడ్రస్, టైమింగ్స్ తర్వాత చేర్చొచ్చు.",
+  "hi": "बिज़नेस का नाम। पता और समय बाद में जोड़ सकते हैं।",
+  "kn": "ಬಿಸಿನೆಸ್ ಹೆಸರು. ವಿಳಾಸ, ಸಮಯ ನಂತರ ಸೇರಿಸಬಹುದು.",
   "status": {
-   "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed"
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
   }
  },
  "tv6.d1.desc.catalogue": {
