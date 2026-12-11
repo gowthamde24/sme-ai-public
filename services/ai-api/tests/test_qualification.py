@@ -364,3 +364,10 @@ def test_the_new_api_reads_the_old_shape_because_the_database_leaves_the_keys_ou
            "outcome": "positive", "category": "interested", "reason": None, "recorded_by": "ai", "corrected": False, "corrected_at": None, "ai_outcome": None, "ai_category": None,
            "occurred_at": "2026-12-10T10:00:00Z", "recorded_at": "2026-12-10T10:00:01Z", "callback_at": None, "captured": {}}
     assert OutcomeOut.model_validate(row).qualification is None
+
+
+def test_a_call_with_no_number_or_choice_question_is_asked_in_the_words_it_was_before() -> None:
+    old = [{"key": "area", "type": "text", "text": "Which area?"}, {"key": "price", "type": "amount", "text": "What price?"}]
+    assert "An amount is a number of rupees, a date is YYYY-MM-DD" in oc.questions_rule(old) and "plain number" not in oc.questions_rule(old) and "listed words" not in oc.questions_rule(old)
+    new = oc.questions_rule([{"key": "bhk", "type": "choice", "text": "Which size?", "options": ["2 BHK", "3 BHK"]}, {"key": "budget", "type": "number", "text": "Budget?", "unit": "lakh"}])
+    assert "a number is a plain number in the unit named" in new and "a choice is exactly one of its listed words" in new and "exactly one of: 2 BHK | 3 BHK" in new
