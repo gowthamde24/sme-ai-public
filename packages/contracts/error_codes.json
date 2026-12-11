@@ -7341,7 +7341,7 @@
       "areas": [
         "whatsapp"
       ],
-      "default_message": "Keeping the WhatsApp Business app on this number is not supported yet. Use a number that is not in the app.",
+      "default_message": "Keeping the WhatsApp Business app on this number is not supported yet. Disconnect it in the app (Settings, Account, Business Platform), then connect a number that is not in the app.",
       "wait": false,
       "extras": []
     },

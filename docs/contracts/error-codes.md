@@ -600,7 +600,7 @@ Every refusal has one body: `{"error": {"code", "message", "retry_after", "reque
 | `webhook_url_invalid` | 422 | webhooks_out |  | reason | (the sentence varies: show `message`) |
 | `webhooks_out_unavailable` | 503 | webhooks_out | yes |  | Webhooks are not available right now. Try again in a minute. |
 | `webhooks_unavailable` | 503 | billing, commerce, connectors, signup_bounces | yes |  | Not available right now. |
-| `whatsapp_coexistence_off` | 409 | whatsapp |  |  | Keeping the WhatsApp Business app on this number is not supported yet. Use a number that is not in the app. |
+| `whatsapp_coexistence_off` | 409 | whatsapp |  |  | Keeping the WhatsApp Business app on this number is not supported yet. Disconnect it in the app (Settings, Account, Business Platform), then connect a number that is not in the app. |
 | `whatsapp_connect_refused` | 502 | whatsapp |  |  | WhatsApp did not accept the connection. Try again in a minute. |
 | `whatsapp_no_access` | 409 | whatsapp |  |  | That access name does not belong to this workspace. |
 | `whatsapp_not_configured` | 409 | whatsapp |  |  | Connecting WhatsApp is not available right now. |
