@@ -174,12 +174,12 @@ def save_account(body: AccountIn, ctx: OwnerStrong, runtime: RuntimeDep) -> dict
     return saved
 
 
-def _launch_extras(version: str) -> dict[str, Any]:
+def _launch_extras(version: str, coexistence: bool = True) -> dict[str, Any]:
     """The `extras` the browser gives FB.login, for the Embedded Signup version of the owner's configuration. v5: coexistence is ON by default, `sessionInfoVersion` is ignored, `version: "v5"` names it. v4: coexistence is
     an opt-in (`featureType`) and the session info is version 3."""
     if version == "v4":
-        return {"setup": {}, "featureType": "whatsapp_business_app_onboarding", "sessionInfoVersion": "3"}
-    return {"setup": {}, "version": "v5"}
+        return {"setup": {}, "featureType": "whatsapp_business_app_onboarding", "sessionInfoVersion": "3"} if coexistence else {"setup": {}, "sessionInfoVersion": "3"}
+    return {"setup": {}, "version": "v5"} if coexistence else {"setup": {}, "version": "v5", "features": [{"name": "whatsapp_business_app_onboarding", "enabled": False}]}
 
 
 @router.get("/whatsapp/connect/config")
@@ -187,8 +187,8 @@ def connect_config(ctx: OwnerAdmin, runtime: RuntimeDep) -> dict[str, Any]:
     """What the browser needs to open Meta's Embedded Signup: our public app id and the signup configuration id. `available` is false until both are set."""
     wa = _wa(runtime)
     missing = [name for name, ok in (("app_id", bool(wa.app_id)), ("config_id", bool(wa.config_id)), ("app_secret", wa.app_secret is not None), ("platform_token", wa.tokens.get("default") is not None), ("graph", wa.graph is not None)) if not ok]
-    return {"available": not missing, "app_id": wa.app_id, "config_id": wa.config_id, "graph_version": wa.graph_version, "missing": missing, "onboarding_types": ["cloud_api", "coexistence"],
-            "embedded_version": wa.embedded_version, "launch_extras": _launch_extras(wa.embedded_version)}
+    return {"available": not missing, "app_id": wa.app_id, "config_id": wa.config_id, "graph_version": wa.graph_version, "missing": missing, "onboarding_types": ["cloud_api", "coexistence"] if wa.coexistence else ["cloud_api"],
+            "embedded_version": wa.embedded_version, "launch_extras": _launch_extras(wa.embedded_version, wa.coexistence)}
 
 
 @router.post("/whatsapp/connect")
@@ -199,6 +199,8 @@ def connect_whatsapp(body: ConnectIn, ctx: OwnerStrong, runtime: RuntimeDep, bac
     token = wa.tokens.get("default")
     if wa.graph is None or token is None or wa.app_secret is None or not (wa.app_id and wa.config_id):
         raise ApiError(409, "whatsapp_not_configured", "Connecting WhatsApp is not available right now.")
+    if not wa.coexistence and (body.coexistence or body.is_on_biz_app is True):   # we would not see what the shop sends from its phone, and the assistant could answer on top of it
+        raise ApiError(409, "whatsapp_coexistence_off", "Keeping the WhatsApp Business app on this number is not supported yet. Use a number that is not in the app.")
     # the signup must be OURS and must have shared THIS account (18 Nov 2026): without the code, or with an account the signup did not share, anyone could claim a number our platform token happens to reach
     exchanged = wa.graph.exchange_code(wa.app_id, wa.app_secret, body.code)
     business_token = exchanged.body.get("access_token") if exchanged.ok else None

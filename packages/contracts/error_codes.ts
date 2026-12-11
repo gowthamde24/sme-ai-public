@@ -584,6 +584,7 @@ export const API_ERROR_CODES = [
   "webhook_url_invalid",
   "webhooks_out_unavailable",
   "webhooks_unavailable",
+  "whatsapp_coexistence_off",
   "whatsapp_connect_refused",
   "whatsapp_no_access",
   "whatsapp_not_configured",

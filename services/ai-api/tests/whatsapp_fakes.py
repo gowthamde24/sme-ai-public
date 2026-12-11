@@ -48,6 +48,14 @@ class FakeWhatsAppRepo:
         self._note("ingest_status", token, args)
         return dict(self.status_outcome)
 
+    def ingest_phone_message(self, token: str, args: dict[str, Any]) -> dict[str, Any]:
+        self._note("ingest_phone_message", token, args)
+        return {"outcome": "stored"}
+
+    def ingest_account_event(self, token: str, args: dict[str, Any]) -> dict[str, Any]:
+        self._note("ingest_account_event", token, args)
+        return {"outcome": "applied"}
+
     def ad_referral(self, token: str, args: dict[str, Any]) -> dict[str, Any]:
         self._note("ad_referral", token, args)
         if self.referral_fails:

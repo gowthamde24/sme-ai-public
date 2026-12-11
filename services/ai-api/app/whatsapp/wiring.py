@@ -32,7 +32,7 @@ def build_whatsapp(settings: Settings, config: Any, key_ring: KeyRing | None = N
             settings.channel_agent_password.get_secret_value(),
             client=httpx.Client(timeout=httpx.Timeout(10.0, connect=5.0)),
         )
-        ingest = WhatsAppIngest(repository, session, key_ring, OutcomeRecorder(PostgrestOutcomesRepository(config.rest_url, config.anon_key)))
+        ingest = WhatsAppIngest(repository, session, key_ring, OutcomeRecorder(PostgrestOutcomesRepository(config.rest_url, config.anon_key)), coexistence=settings.whatsapp_coexistence)
     return WhatsAppRuntime(
         repository=repository,
         ingest=ingest,
@@ -46,5 +46,6 @@ def build_whatsapp(settings: Settings, config: Any, key_ring: KeyRing | None = N
         embedded_version="v4" if settings.whatsapp_embedded_version == "v4" else "v5",
         auto_templates=settings.whatsapp_auto_templates,
         confirm_step=settings.confirm_without_authenticator,
+        coexistence=settings.whatsapp_coexistence,
         graph_version=settings.whatsapp_graph_version,
     )

@@ -618,6 +618,8 @@ insert into tests.tenant_table_registry (table_name, insert_sql, update_set, del
   -- client privileges, reached only through the meta_leads_* and scheduler_meta_leads_* definer functions; no token; docs/data-inventory.md; pgTAP 307 pins this) and are classified here by this note
   -- Instagram DMs (migrations 20261231994800, 994900): 'integrations.instagram_connections', 'integrations.instagram_states', 'integrations.instagram_people', 'integrations.instagram_replies' and 'integrations.instagram_events' are outside the public
   -- schema (RLS forced, no client privileges, reached only through the instagram_* and scheduler_instagram_* definer functions; no token; docs/data-inventory.md; pgTAP 311 pins this) and are classified here by this note
+  -- WhatsApp coexistence (migration 20261231997970): 'integrations.wa_phone_messages' is outside the public schema (RLS forced, no client privileges, reached only through wa_ingest_phone_message and the conversation functions; the words
+  -- are personal data, docs/data-inventory.md; removed when the contact is erased; pgTAP 370 pins this) and is classified here by this note
   ('calendar_busy',
    $$insert into public.calendar_busy (id, tenant_id, source, starts_at, ends_at) values (%2$L, %1$L, 'google', now() + interval '1 day', now() + interval '1 day 1 hour') on conflict (tenant_id, source, starts_at, ends_at) do update set id = excluded.id$$,
    'source = source', $$delete from public.calendar_busy where id = %2$L$$, false),

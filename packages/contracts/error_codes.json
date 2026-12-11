@@ -7334,6 +7334,18 @@
       "extras": []
     },
     {
+      "code": "whatsapp_coexistence_off",
+      "statuses": [
+        409
+      ],
+      "areas": [
+        "whatsapp"
+      ],
+      "default_message": "Keeping the WhatsApp Business app on this number is not supported yet. Use a number that is not in the app.",
+      "wait": false,
+      "extras": []
+    },
+    {
       "code": "whatsapp_connect_refused",
       "statuses": [
         502
