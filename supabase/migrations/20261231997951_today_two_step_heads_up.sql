@@ -49,7 +49,8 @@ begin
   insert into public.person_heads_up (user_id, kind, until) values (auth.uid(), p_kind, v_until)
   on conflict (user_id, kind) do update set until = excluded.until
     where public.person_heads_up.until <> 'infinity'::timestamptz;   -- an operator's exemption is never shortened by a button
-  return jsonb_build_object('kind', p_kind, 'until', (select h.until from public.person_heads_up h where h.user_id = auth.uid() and h.kind = p_kind));
+  -- an exemption is stored as 'infinity', which is not a date an API can read: the answer says a hundred years from now instead
+  return jsonb_build_object('kind', p_kind, 'until', (select least(h.until, now() + interval '100 years') from public.person_heads_up h where h.user_id = auth.uid() and h.kind = p_kind));
 end $$;
 revoke all on function public.heads_up_dismiss(text, integer) from public, anon;
 grant execute on function public.heads_up_dismiss(text, integer) to authenticated;
