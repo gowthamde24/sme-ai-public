@@ -48,7 +48,15 @@ export function DevGuidePage({ t, lang = "en" }: { t: SiteT; lang?: IndustryLang
                 return (
                   <li key={s.id} data-section={s.id}>
                     <h2 className="ind-h">{s.title}</h2>
-                    <p className="ind-p">{s.text}</p>
+                    {s.steps ? (
+                      <ol className="ind-p dev-how">
+                        {s.steps.map((step) => (
+                          <li key={step}>{step}</li>
+                        ))}
+                      </ol>
+                    ) : (
+                      <p className="ind-p">{s.text}</p>
+                    )}
                     {sample ? (
                       <figure className="dev-code" data-part={`code-${s.id}`}>
                         <figcaption>{sample.label}</figcaption>
