@@ -49,7 +49,7 @@ describe("/privacy and /terms (job BH)", () => {
     expect(screen.getByRole("heading", { level: 1, name: title })).toHaveAttribute("lang", "en");
     expect(screen.queryByRole("note")).toBeNull();
     // a page that changed on its own carries its own revision (data-deletion, 7 Dec); the others carry the version accepted at sign-up
-    expect(LEGAL_UPDATED).toBe("2026-12-02");
+    expect(LEGAL_UPDATED).toBe("2026-12-11");
     expect(document.body.textContent).toContain(`Version ${_n === "data-deletion" ? "2026-12-07" : LEGAL_VERSION}`);
     expect(document.body.textContent).toContain(`Last updated: ${_n === "data-deletion" ? "7" : "2"} December 2026`);
     expect(document.body.textContent).not.toMatch(/pending legal review|\[EFFECTIVE DATE\]|\[CONFIRM|\[LEGAL REVIEW/);
@@ -102,7 +102,7 @@ describe("/privacy and /terms (job BH)", () => {
   });
   it("it names what we really keep and who handles it: the groups of data, the AI, calls not recorded, cookies, the processors list from our service", () => {
     const all = textOf(PRIVACY);
-    for (const word of ["phone numbers", "e-mail", "Messages and chats", "We do not store the sound of calls", "AI assistant", "Phone number documents", "Website visitors", "no analytics", "read from our service"]) expect(all, word).toContain(word);
+    for (const word of ["phone numbers", "e-mail", "Messages and chats", "We do not store the sound of calls", "AI assistant", "Phone number documents", "Website visitors", "Inside the app we use no advertising, tracking or analytics", "Measuring our adverts", "read from our service"]) expect(all, word).toContain(word);
   });
   it("it says the assistant is an AI and that messages to customers may be written by AI and are labelled, in both texts", () => {
     for (const doc of [PRIVACY, TERMS]) {
