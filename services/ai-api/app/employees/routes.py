@@ -224,9 +224,9 @@ def set_status(employee_id: uuid.UUID, body: StatusIn, ctx: OwnerAdminStrong, ru
 
 @router.put("/{employee_id}/voices/{language}")
 def set_voice(employee_id: uuid.UUID, language: Lang, body: VoiceIn, ctx: OwnerAdminStrong, runtime: RuntimeDep) -> JSONResponse:
-    from app.conversation.voices import default_config
+    from app.conversation.picker import voice_by_id
 
-    choice = default_config().catalogue.get(body.voice_code)
+    choice = voice_by_id(runtime, body.voice_code)
     if choice is None or choice.language != language:   # a voice that is not in the catalogue for that language is never saved
         raise _refused(EmployeeRefused("22023"))
     return _json(_run(_repo(runtime).voice, ctx.principal.token, ctx.tenant.id, employee_id, language, body.voice_code))

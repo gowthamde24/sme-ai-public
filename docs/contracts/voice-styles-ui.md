@@ -4,7 +4,7 @@ Switch: API `VOICE_STYLES` (default off; needs `VOICE_OPTIONS`). **Off: nothing 
 The web draws the new panel when the list carries `voice_styles`. It never sends a pace, a pitch or a temperature: the SERVER maps a style to each engine's settings (Sarvam, Cartesia) and language.
 
 ## 1. The voice list (`GET /v1/tenants/{t}/ai-assistant/voices`) gets, when the switch is on
-* top level `voice_styles`: `[{ "id": "flat|calm|warm|energetic|clear", "label": {"en","te","hi","kn"}, "blurb": {"en","te","hi","kn"}, "default": bool }]` (in this order; `flat` is the default and the one the screen preselects. A workspace that has SAVED nothing still hears the voice as before: nothing changes for anyone until they press Use this voice). The names are the owner's ("flat, calm, energetic, like that"; 10 Dec 2026). The Telugu, Hindi and Kannada words are drafts for a native read.
+* top level `voice_styles`: `[{ "id": "flat|calm|warm|energetic|clear", "label": {"en","te","hi","kn"}, "blurb": {"en","te","hi","kn"}, "default": bool }]` (in this order; `flat` is the default and the one the screen preselects. With the switch on, **existing workspaces do sound different without pressing anything**: the voices of the website samples speak Flat with their tuned numbers, over the pace and emotion of "How your assistant speaks", and the Telugu man's default is Pavan (section 6). Other voices sound as before until Use this voice is pressed). The names are the owner's ("flat, calm, energetic, like that"; 10 Dec 2026). The Telugu, Hindi and Kannada words are drafts for a native read.
 * top level `loudness`: `[{ "id": "soft|normal|loud", "label": {...four languages}, "db": -4|0|4, "default": bool }]`. Loudness is a gain AFTER the one level every voice is given (app/voice/loudness.py); the engine's own volume is NOT what it sets (that level is made equal on purpose), and the limiter still holds every peak.
 * every voice item's `saved_options` may now also carry `voice_style` and `loudness`. `controls` and `no_controls` stay for old clients; the new screen does not draw them.
 
@@ -34,6 +34,10 @@ The background loop is mixed in the browser, so `background.phone_band` gives th
 
 ## 5. Calls
 Inbound and outbound calls read the saved choices through the same function (`voice_options.saved_for`, called once in `app/telephony/inbound_routes.py` `_prepare` for both directions): the style's settings go to the voice engine, the loudness gain to the call's level stage. The small listening sounds and the Live talk in the browser do not use the per-voice options (as before).
+
+* **Switch off undoes it (11 Dec).** With `VOICE_STYLES` off (or `VOICE_OPTIONS` off) a saved `voice_style` and `loudness` are not applied on calls or previews and are not sent back in `saved_options`; the numbers a person set (speed, pitch, volume, variation) still apply. An API build OLDER than this one cannot read a settings document that already holds a saved style or a new background place, so turn the switch on only after the release has settled.
+* **The kept opening follows the sound.** A call's stored first line is keyed by voice, words AND how it is spoken (speed, style, loudness), so a change renders it again.
+* **Hear it** (the options preview) with no `address` says the business's own saved form of address, as a call does; the opening-line preview uses what is saved beside the voice.
 
 ## 6. The voices of the website samples (owner, 10 Dec 2026: "all previews should be available, and our tuned voices also should be available")
 Source: the manifest of the 40 samples the owner approved. Data: `voices.json` `house`. Everything here exists only while `VOICE_STYLES` is on.

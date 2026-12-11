@@ -15,13 +15,13 @@ import pytest
 from app.conversation import style_voice, voice_styles
 from app.conversation import voice_options as vo
 from app.conversation.fallback import FallbackTts
-from app.conversation.voices import default_config
+from app.conversation.voices import catalogue_for, default_config
 from app.telephony import ambience
 from app.voice import loudness, phone_band
 from tests.fakes import TENANT_A, auth
 from tests.test_voice_options import BASE, PREVIEW, Engine, post, world
 
-CFG = default_config()
+CFG = catalogue_for(True)   # VOICE_STYLES on: only then is a saved style or loudness applied
 BHAVANI = CFG.catalogue["te-bhavani"]   # Cartesia
 
 
@@ -29,6 +29,7 @@ def styled_world() -> tuple[Any, Any, list[dict[str, Any]], Any]:
     client, repo, log, training = world()
     service = client.app.state.runtime.call_voice
     service.options.styles = True
+    service._config = service.options._config = CFG  # noqa: SLF001 - what the wiring gives them with VOICE_STYLES on
     return client, repo, log, training
 
 
@@ -373,3 +374,99 @@ def test_the_preview_audio_has_the_phone_band_and_the_background_loop_comes_with
     off, *_ = world()
     plain = post(off, voice_id="te-kavitha").json()
     assert base64.b64decode(plain["audio"]["base64"]) == off.app.state.runtime.call_voice.options._cache[plain["preview_id"]].wav, "with the switch off the preview is the engine's audio as before"
+
+
+# ---------------------------------------------------------------------------------------------------------------------------------- review of 11 Dec
+def test_the_kept_opening_follows_how_it_is_spoken() -> None:
+    plain = tts_with(None).delivery_tag("te")
+    assert plain == "", "a plain voice at the normal speed keeps the key it had, so openings already stored are still used"
+    tags = [tts_with(o).delivery_tag("te") for o in (vo.Options(voice_style="calm"), vo.Options(voice_style="warm"), vo.Options(loudness="loud"), vo.Options(speed=1.1))]
+    assert all(t.startswith("#") for t in tags) and len(set(tags)) == len(tags)
+    faster = tts_with(None)
+    faster.pace = 1.1   # the workspace speed counts too
+    assert faster.delivery_tag("te") != ""
+
+
+def test_turning_the_switch_off_undoes_a_saved_style_and_loudness_but_not_the_numbers() -> None:
+    saved = vo.Options(speed=1.1, voice_style="calm", loudness="loud")
+    for config, styled in ((CFG, True), (default_config(), False)):
+        log: list[dict[str, Any]] = []
+        heard: list[dict[str, Any]] = log
+        tts = FallbackTts(config, lambda choice, language: Engine(heard, choice.voice), chosen={"te": "te-kavitha"}, strict=True)  # noqa: B023 - used at once
+        tts.options = {"te": ("te-kavitha", saved)}
+        run(tts)
+        assert log[-1]["pace"] == 1.1, "what the person set by number stays"
+        assert (log[-1]["style"].get("pace") == 0.88 or "temperature" in log[-1]["style"]) is styled
+        assert (tts._loudness_db("te") != 0.0) is styled  # noqa: SLF001
+
+
+def test_with_the_switch_off_the_list_does_not_hand_the_screen_a_style_to_send_back() -> None:
+    client, _repo, _, training = world()
+    training.rows[TENANT_A.id] = {"doc": {"voice_options": {"te": {"voice_id": "te-kavitha", "speed": 1.1, "voice_style": "calm", "loudness": "loud"}}}}
+    listed = client.get(f"{BASE}/voices", headers=auth("a_owner")).json()
+    row = next(v for x in listed["languages"] if x["language"] == "te" for v in x["voices"] if v["id"] == "te-kavitha")
+    assert row["saved_options"] == {"speed": 1.1}
+
+
+def test_a_replayed_preview_is_filtered_once_and_the_route_is_in_the_account_allowance(monkeypatch: pytest.MonkeyPatch) -> None:
+    from app.hardening.ratelimit import account_rule
+
+    rule = account_rule("/v1/tenants/x/ai-assistant/voices/options-preview", "POST")
+    assert rule is not None and rule.name == "voice_preview"
+    client, _repo, _, _ = styled_world()
+    real = phone_band.apply_wav
+    seen: list[int] = []
+
+    def counted(wav: bytes) -> bytes:
+        seen.append(1)
+        return real(wav)
+
+    monkeypatch.setattr(phone_band, "apply_wav", counted)
+    first, again = post(client, voice_id="te-kavitha", voice_style="calm"), post(client, voice_id="te-kavitha", voice_style="calm")
+    assert first.status_code == again.status_code == 200 and first.json()["audio"] == again.json()["audio"] and len(seen) == 1
+
+
+def test_a_bad_background_is_refused_before_anything_is_rendered() -> None:
+    client, _repo, log, _ = styled_world()
+    assert post(client, voice_id="te-kavitha", background="nowhere").status_code == 422
+    assert not log, "no voice engine was asked"
+
+
+def test_the_opening_line_preview_sounds_as_saved() -> None:
+    client, _repo, log, _ = styled_world()
+    service = client.app.state.runtime.call_voice
+
+    async def go() -> tuple[Any, ...]:
+        import uuid as _uuid
+
+        tenant = _uuid.uuid4()
+        await service.speak(tenant, "te", "te-kavitha", "నమస్కారం అండీ")
+        plain = dict(log[-1]["style"])
+        await service.speak(tenant, "te", "te-kavitha", "నమస్కారం అండీ", saved={"te": ("te-kavitha", vo.Options(voice_style="calm"))})
+        return plain, dict(log[-1]["style"]), len(log)
+
+    plain, calm, spoken = asyncio.run(go())
+    assert plain != calm and calm.get("pace") == 0.88 and spoken == 2, "the saved style is heard, and is not served from the plain render's cache"
+
+
+def test_styles_without_the_options_switch_are_off_everywhere() -> None:
+    from pydantic import SecretStr
+
+    from app import main as app_main
+    from app.config import Settings
+
+    half = app_main._call_voice(Settings(cartesia_api_key=SecretStr("test-key"), voice_styles=True, voice_options=False))  # noqa: SLF001
+    full = app_main._call_voice(Settings(cartesia_api_key=SecretStr("test-key"), voice_styles=True, voice_options=True))  # noqa: SLF001
+    assert half is not None and full is not None
+    assert half._config.styles_on is False and full._config.styles_on is True  # noqa: SLF001
+
+
+def test_the_sample_says_the_businesss_form_of_address_and_what_was_heard_can_still_be_saved() -> None:
+    client, _repo, _, training = styled_world()
+    training.rows[TENANT_A.id] = {"doc": {"caller_address": "sir"}}
+    options = {"voice_style": "flat"}
+    got = post(client, voice_id="te-kavitha", **options)
+    assert got.status_code == 200, got.text
+    assert any("సార్" in line["text"] for line in got.json()["script"] if line["spoken"]), got.json()["script"]
+    ok = client.put(f"{BASE}/voices", json={"language": "te", "voice_id": "te-kavitha", "options": options, "heard": got.json()["preview_id"]}, headers=auth("a_owner"))
+    assert ok.status_code == 200, ok.text
