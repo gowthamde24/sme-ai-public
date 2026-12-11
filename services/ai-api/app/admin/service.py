@@ -12,7 +12,7 @@ import zipfile
 from datetime import date, datetime
 from typing import Any, Literal, Protocol
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from app.credits import invoice_pdf
 from app.pricing.inr import inr
@@ -307,7 +307,8 @@ class BusinessesOut(_Out):
     next_cursor: str | None
 
 
-TicketChannel = Literal["phone", "whatsapp", "chat", "email"]
+TicketChannel = Literal["phone", "whatsapp", "chat", "email", "app"]   # `app`: the shop asked from inside the app (support_request_create)
+StaffChannel = Literal["phone", "whatsapp", "chat", "email"]            # what staff may log by hand: `app` is only the shop's own
 TicketPriority = Literal["urgent", "high", "normal"]
 TicketStatus = Literal["open", "waiting", "closed"]
 HealthState = Literal["healthy", "degraded", "down", "unknown"]
@@ -621,11 +622,17 @@ class GoodwillOut(_Out):
 
 class TicketMessageOut(_Out):
     id: uuid.UUID
-    kind: Literal["reply", "note"]
+    kind: Literal["reply", "note", "request"]   # `request`: the shop's own words, with no staff behind them
     at: datetime
-    staff: AssigneeOut
+    staff: AssigneeOut | None
     body: str
     delivered: bool   # False until the shop-facing Help / e-mail delivery exists (E15): said honestly; a note is never delivered
+
+    @field_validator("staff", mode="before")
+    @classmethod
+    def _nobody(cls, value: Any) -> Any:
+        """The database sends {id: null, name: null, role: null} for a message no staff member wrote."""
+        return None if isinstance(value, dict) and value.get("id") is None else value
 
 
 class TicketThreadOut(TicketOut):
@@ -653,7 +660,7 @@ class TicketsOut(_Out):
 class TicketIn(_Out):
     tenant_id: uuid.UUID
     subject: str = Field(min_length=3, max_length=140)
-    channel: TicketChannel
+    channel: StaffChannel
     priority: TicketPriority = "normal"
     assignee_id: uuid.UUID | None = None
 
