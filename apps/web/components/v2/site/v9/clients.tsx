@@ -89,6 +89,7 @@ export function Phone({ id, still, lang, demo: d, words }: { id: string; still: 
     if (still) return;
     let timers: ReturnType<typeof setTimeout>[] = [];
     let n = 0;
+    let rounds = 0; // the conversation plays twice, then the finished chat stays (12 Dec 2026: a loop for ever kept a phone busy)
     const at = (ms: number, fn: () => void) => timers.push(setTimeout(fn, ms));
     const stop = () => {
       timers.forEach(clearTimeout);
@@ -102,6 +103,7 @@ export function Phone({ id, still, lang, demo: d, words }: { id: string; still: 
     const play = () => {
       stop();
       n = 0;
+      rounds += 1;
       setItems([]);
       if (reducedMotion()) return final();
       setPhase("call");
@@ -128,19 +130,21 @@ export function Phone({ id, still, lang, demo: d, words }: { id: string; still: 
         }
       });
       t += 4200;
-      at(t, play);
+      at(t, rounds < 2 ? play : final);
     };
     // start when the phone is on screen (and again from the start when the language changes)
     let io: IntersectionObserver | null = null;
     if (seen.current || !("IntersectionObserver" in window)) play();
     else {
+      // it plays only while on screen: leaving stops the timers, coming back starts the conversation again (or shows the finished chat after two rounds)
       io = new IntersectionObserver(
         (ents) => {
-          if (ents.some((e) => e.isIntersecting)) {
+          const on = ents.some((e) => e.isIntersecting);
+          if (on && !timers.length) {
             seen.current = true;
-            io?.disconnect();
-            play();
-          }
+            if (rounds < 2) play();
+            else final();
+          } else if (!on) stop();
         },
         { threshold: 0.2 },
       );

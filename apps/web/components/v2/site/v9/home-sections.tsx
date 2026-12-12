@@ -161,10 +161,14 @@ const wideOut = (i: number) => `M${WIDE.cx + WIDE.orb} ${WIDE.cy}C${WIDE.cx + 17
 const tallIn = (i: number) => `M${TALL.inX[i]} ${TALL.inY + 25}C${TALL.inX[i]} ${TALL.inY + 80} ${TALL.cx} ${TALL.inY + 60} ${TALL.cx} ${TALL.cy - TALL.orb}`;
 const tallOut = (i: number) => `M${TALL.cx} ${TALL.cy + TALL.orb}C${TALL.cx} ${TALL.outY - 52} ${TALL.outX[i]} ${TALL.outY - 62} ${TALL.outX[i]} ${TALL.outY - 26}`;
 
-/** One soft light that travels a source's curve into the middle and then a result's curve out of it: the way things really go. Hidden for reduced motion (design/v9.css). */
+/**
+ * One soft light that travels a source's curve into the middle and then a result's curve out of it: the way things really go. Three trips, then it fades (12 Dec 2026: a light that never stopped repainted the
+ * whole page sixty times a second on a phone); the SVG clock is paused while the section is off screen (anim-gate.tsx), so the trips happen when someone is looking. Hidden for reduced motion (design/v9.css).
+ */
 const Light = ({ path, r }: { path: string; r: number }) => (
   <circle className="flow9-light" r={r} fill="url(#flow9-glow)">
-    <animateMotion dur="5s" begin="-1s" repeatCount="indefinite" path={path} />
+    <animateMotion dur="5s" begin="0s" repeatCount="3" fill="freeze" path={path} />
+    <animate attributeName="opacity" from="1" to="0" begin="14.4s" dur="0.6s" fill="freeze" />
   </circle>
 );
 
