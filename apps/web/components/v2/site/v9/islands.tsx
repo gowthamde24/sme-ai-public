@@ -2,6 +2,7 @@ import type { SiteLang } from "@/i18n/lang";
 import type { SiteKey, SiteT } from "@/i18n/site";
 import { sampleCalls } from "@/lib/site/sample-calls";
 import type { SampleEntry } from "@/lib/site/sample-calls-types";
+import { planVars } from "@/lib/site/plans";
 import { DEMO_LANGS, VOICES, WA, type DemoLang } from "@/lib/site/v9-data";
 
 import { Phone as PhoneClient } from "./clients";
@@ -31,14 +32,15 @@ export function HowDemo({ t, lang }: { t: SiteT; lang: SiteLang }) {
   return <HowDemoClient first={demoLang(lang)} w={{ tabs: w("tabs"), phone: words(t), asked: w("asked"), language: w("language"), followUp: w("followup"), status: w("status"), added: w("added"), cards }} />;
 }
 
-const PLAN_KEYS = ["enquiry", "visits", "demo", "testdrive", "finder"] as const;
+// (no "find customers" idea: the Lead Finder is switched off in production, 11 Dec 2026)
+const PLAN_KEYS = ["enquiry", "visits", "demo", "testdrive"] as const;
 export function TryIt({ t }: { t: SiteT }) {
   const w = (n: string) => t(k(`v9.try.w.${n}`));
   const plans: TryPlan[] = PLAN_KEYS.map((key) => {
     const f = (n: string) => t(k(`v9.try.${key}.${n}`));
-    return { key, chip: f("chip"), prompt: f("prompt"), who: f("who"), say: f("say"), when: f("when"), cost: f("cost") };
+    return { key, chip: f("chip"), prompt: f("prompt"), who: f("who"), say: f("say"), when: f("when"), cost: t(k(`v9.try.${key}.cost`), planVars()) };
   });
-  return <TryItClient w={{ ask: w("ask"), draft: w("draft"), preview: w("preview"), who: w("who"), says: w("says"), when: w("when"), cost: w("cost"), cta: w("cta"), plans }} />;
+  return <TryItClient w={{ greeting: t(k("v9.app.greeting")), ask: w("ask"), doit: t(k("v9.app.doit")), draft: w("draft"), waiting: t(k("v9.app.waiting")), who: w("who"), says: w("says"), when: w("when"), cost: t(k("v9.app.estimate")), cta: w("cta"), plans }} />;
 }
 
 const slug = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_+|_+$/g, "");
@@ -86,26 +88,7 @@ export function JobsDemo({ t }: { t: SiteT }) {
   return <JobsClient w={{ tabs: t(k("v9.jobs.w.tabs")), jobs }} />;
 }
 
-/** What a late call-back costs, as two plain rows (no metaphor: every word says what happens). */
-export function Pipe({ t }: { t: SiteT }) {
-  return (
-    <div className="cmp" data-part="late-callback">
-      <p className="cmp-enq">
-        <b>{t(k("v9.cmp.time"))}</b> {t(k("v9.cmp.enq"))}
-      </p>
-      <div className="cmp-row">
-        <small>{t(k("v9.cmp.without"))}</small>
-        <p>{t(k("v9.cmp.without.t"))}</p>
-      </div>
-      <div className="cmp-row is-with">
-        <small>{t(k("v9.cmp.with"))}</small>
-        <p>{t(k("v9.cmp.with.t"))}</p>
-      </div>
-    </div>
-  );
-}
-
 export function Faq({ t }: { t: SiteT }) {
-  return <FaqClient items={[0, 1, 2, 3, 4].map((i) => ({ q: t(k(`v9.faq.q${i}`)), a: t(k(`v9.faq.a${i}`)) }))} />;
+  return <FaqClient items={[0, 1, 2, 3, 4, 5].map((i) => ({ q: t(k(`v9.faq.q${i}`)), a: t(k(`v9.faq.a${i}`), planVars()) }))} />;
 }
 

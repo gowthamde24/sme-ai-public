@@ -1,4 +1,4 @@
-import { NUMBER_STATES, NUMBER_TYPES, UNAVAILABLE_REASONS, displayNumber, isNumber, type NumberType, type OwnNumber, type PickNumber, type UnavailableReason } from "@/lib/phone-picker/types";
+import { NUMBER_STATES, NUMBER_TYPES, UNAVAILABLE_REASONS, displayNumber, isLine, isNumber, type NumberType, type OwnNumber, type PickNumber, type UnavailableReason } from "@/lib/phone-picker/types";
 
 import { ApiContractError, apiRequest } from "./client";
 import { isCanonicalUuid } from "./crm";
@@ -28,7 +28,10 @@ export function parseAvailable(json: unknown): { numbers: PickNumber[]; page: nu
 }
 export function parseOwn(row: unknown): OwnNumber {
   const x = rec(row, "number");
-  return { ...parseOne(row), state: oneOf(x.state, NUMBER_STATES, "state"), label: optStr(x.label, "label", 80) };
+  // a line the workspace has is shown whatever its number looks like (10 Dec: a line that was not +91 and ten digits was dropped, and the page said "No phone number yet")
+  const number = str(x.number, "number", 20);
+  if (!isLine(number)) bad("number");
+  return { number, display: displayNumber(number), type: oneOf(x.type, NUMBER_TYPES, "type"), state: oneOf(x.state, NUMBER_STATES, "state"), label: optStr(x.label, "label", 80) };
 }
 export function parseOwnList(json: unknown): OwnNumber[] {
   return readRows(rec(json, "numbers").numbers, "numbers", parseOwn, 20);

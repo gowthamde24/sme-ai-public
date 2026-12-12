@@ -4,7 +4,7 @@
 About 15 minutes. Your assistant starts answering calls when you switch it on in the last step.
 form:
 [button type=submit: Skip for now]
-- Tell us about your business · done Name, address, timings, what you sell 2 min
+- Tell us about your business · done Its name. Address and timings can follow. 2 min
 - 2 [Add what you sell](/app/tenants/22222222-2222-2222-2222-222222222222/catalogue) Upload a price list, photos, or your website [Start →](/app/tenants/22222222-2222-2222-2222-222222222222/catalogue)
 - 3 [Choose how your assistant speaks](/app/tenants/22222222-2222-2222-2222-222222222222/ai-team/training?section=voice) Voice, tone, region, how it introduces itself · Optional · defaults are set 2 min
 - 4 [Set the rules](/app/tenants/22222222-2222-2222-2222-222222222222/ai-team/training?section=rules) What it does alone, what needs your OK, calling hours · Optional · defaults are set 2 min
@@ -16,7 +16,7 @@ form:
 form:
 [button type=submit: Use a test number (staging)]
 [button type=button: Talk live]
-Not sure? Just talk. Tap the orb and tell it about your shop. It fills the steps for you. Need help? [WhatsApp our team. We'll set it up with you.](/app/support/whatsapp?page=today) 📪 No calls yet. Once your assistant is live, calls, chats and visits show up here. [Make a test call](/app/tenants/22222222-2222-2222-2222-222222222222/calls)
+Not sure? Just talk. Tap the orb and tell it about your business. It fills the steps for you. Need help? [WhatsApp our team. We'll set it up with you.](/app/support/whatsapp?page=today) 📪 No calls yet. Once your assistant is live, calls, chats and bookings show up here. [Make a test call](/app/tenants/22222222-2222-2222-2222-222222222222/calls)
 {label="Needs you"}
 ## Needs you
 6 6 waiting for you

@@ -5,7 +5,7 @@ vi.mock("@/design/fonts", () => ({ v2FontClassName: () => "font-vars", teluguFon
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn(), push: vi.fn() }), usePathname: () => "/" }));
 vi.mock("./LazyIslands", async () => ({ PaverCalculator: (await import("./PaverCalculator")).PaverCalculator, ContactForm: (await import("./ContactForm")).ContactForm, WaitlistForm: (await import("./WaitlistForm")).WaitlistForm, RadarFinder: (await import("./home2/RadarFinder")).RadarFinder, LeakCalc: (await import("./home2/LeakCalc")).LeakCalc }));
 // the home page's below-the-fold islands are chunks on the client; a test renders them at once
-vi.mock("./v9/lazy", async () => { const m = await import("./v9/below"); return { JobsClient: m.JobsClient, FaqClient: m.FaqClient, HowDemoClient: m.HowDemoClient, TryItClient: m.TryItClient, Reveal: m.Reveal, StickyBarLazy: (await import("./v9/sticky")).StickyBar, OrbRingLazy: () => null }; });
+vi.mock("./v9/lazy", async () => { const m = await import("./v9/below"); return { JobsClient: m.JobsClient, FaqClient: m.FaqClient, HowDemoClient: m.HowDemoClient, TryItClient: m.TryItClient, Reveal: m.Reveal, StickyBarLazy: (await import("./v9/sticky")).StickyBar, OrbRingLazy: () => null, HeroOrbLazy: () => null, AnimGateLazy: () => null, BizPickerLazy: (await import("./v9/biz-picker")).BizPicker }; });
 
 import { renderToStaticMarkup } from "react-dom/server";
 
@@ -55,7 +55,7 @@ describe("website mode: the public pages (job DQ)", () => {
     expect(html.match(/<h1[\s>]/g)).toHaveLength(1);
   });
 
-  it.each(cases.filter(([, , t]) => t.kind === "pack" || (t.kind === "page" && t.page === "contact")))("%s: the demo form is on the page (#demo) and the 'Join early access' buttons point to it", (_n, lang, target) => {
+  it.each(cases.filter(([, , t]) => t.kind === "pack"))("%s: the demo form is on the page (#demo) and the 'Join early access' buttons point to it", (_n, lang, target) => {
     const html = render(lang, target);
     expect(html).toContain('id="demo"');
     expect(html).toContain('data-part="waitlist"');
@@ -71,10 +71,18 @@ describe("website mode: the public pages (job DQ)", () => {
     expect(text(html)).toContain(siteDict(lang)["h2.nav.login"]);
   });
 
-  it("the plans page has no form of its own: its buttons go to the contact page's", () => {
+  it("the plans page has no form of its own: its buttons go to the home page's", () => {
     const html = render("te", { kind: "page", page: "pricing" });
     expect(html).not.toContain('id="demo"');
-    expect(hrefs(html)).toContain("/te/contact#demo");
+    expect(hrefs(html)).toContain("/te#early-access");
+  });
+
+  it.each(SITE_LANGS)("contact %s: ONE form, the WhatsApp one the title speaks of; early access is a link to the home page's form (site check, 11 Dec 2026)", (lang) => {
+    const html = render(lang, { kind: "page", page: "contact" });
+    expect(html).not.toContain('data-part="waitlist"');
+    expect(html.match(/<form[\s>]/g)).toHaveLength(1);
+    expect(hrefs(html)).toContain(`${sitePath(lang, { kind: "home" })}#early-access`);
+    expect(text(html)).toContain(siteDict(lang)["demo.title"]);
   });
 
   it("the footer lists only the pages that are served; the pages that are not are not linked from anywhere", () => {

@@ -41,7 +41,7 @@ vi.mock("@/lib/api/price-asks", async (orig) => ({ ...(await orig<typeof import(
 vi.mock("@/lib/lead-desk/source", async (orig) => ({ ...(await orig<typeof import("@/lib/lead-desk/source")>()), readTemplates: () => readTemplates() }));
 vi.mock("./lead-desk-today", async (orig) => ({ ...(await orig<typeof import("./lead-desk-today")>()), readLeadDesk: (...a: unknown[]) => readLeadDesk(...a) }));
 vi.mock("./lead-finder-today", async (orig) => ({ ...(await orig<typeof import("./lead-finder-today")>()), readFinderNeeds: (...a: unknown[]) => readFinderNeeds(...a) }));
-vi.mock("./today-actions", () => ({ approveMessageAction: vi.fn(), rejectMessageAction: vi.fn(), editMessageAction: vi.fn(), approveCallAction: vi.fn(), offerVisitAction: vi.fn(), skipProspectAction: vi.fn(), priceAskAnsweredAction: vi.fn(), enquiryDoneAction: vi.fn(), callHandledAction: vi.fn() }));
+vi.mock("./today-actions", () => ({ approveMessageAction: vi.fn(), rejectMessageAction: vi.fn(), editMessageAction: vi.fn(), approveCallAction: vi.fn(), offerVisitAction: vi.fn(), skipProspectAction: vi.fn(), priceAskAnsweredAction: vi.fn(), enquiryDoneAction: vi.fn(), twoStepLaterAction: vi.fn(), callHandledAction: vi.fn() }));
 vi.mock("./actions", () => ({ createCompanyAction: vi.fn(async () => undefined) }));
 vi.mock("@/components/v2/app/live/live-calls-store", () => ({ useLiveCalls: () => ({ calls: [], at: 0, status: "ok" }), pokeLiveCalls: () => undefined }));
 // the band, "Your day", "Your assistant is working on" and the day-one checklist are lazy chunks (next/dynamic): a test draws them at once

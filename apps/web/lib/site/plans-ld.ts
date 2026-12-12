@@ -1,10 +1,10 @@
 import { BRAND_NAME } from "@/design/brand";
 
-import { PUBLIC_PLANS, PLAN_FACTS, hasNoFee } from "./plans";
+import { PLAN_FACTS, SHOWN_PLANS } from "./plans";
 
 /**
- * schema.org data for the pricing page (site audit 5 Dec 2026, A13): the application and its three plans as offers. Honest by construction: paid plans are not open yet (early access is free),
- * so each offer says `PreOrder`, never `InStock`; amounts come from lib/site/plans.ts (the one place the numbers live), and no date is named.
+ * schema.org data for the pricing page (site audit 5 Dec 2026, A13): the application and the one plan the site shows, Pay per use, as an offer: its monthly price is the phone number, calls are by the minute. Honest by
+ * construction: paid plans are not open yet (early access is free), so the offer says `PreOrder`, never `InStock`; amounts come from lib/site/plans.ts (the one place the numbers live), and no date is named.
  */
 export function plansLd(url: string): Record<string, unknown> {
   return {
@@ -14,15 +14,13 @@ export function plansLd(url: string): Record<string, unknown> {
     applicationCategory: "BusinessApplication",
     operatingSystem: "Web",
     url,
-    offers: PUBLIC_PLANS.map((p) => ({
+    offers: SHOWN_PLANS.map((p) => ({
       "@type": "Offer",
       name: p.name,
-      price: p.monthly,
+      price: PLAN_FACTS.extraNumber,
       priceCurrency: "INR",
       availability: "https://schema.org/PreOrder",
-      priceSpecification: hasNoFee(p)
-        ? { "@type": "UnitPriceSpecification", price: 0, priceCurrency: "INR", valueAddedTaxIncluded: false, description: `No monthly fee. Calls are paid by the minute, plus ${PLAN_FACTS.gstPercent}% GST` }
-        : { "@type": "UnitPriceSpecification", price: p.monthly, priceCurrency: "INR", billingDuration: "P1M", valueAddedTaxIncluded: false, description: `Plus ${PLAN_FACTS.gstPercent}% GST` },
+      priceSpecification: { "@type": "UnitPriceSpecification", price: PLAN_FACTS.extraNumber, priceCurrency: "INR", billingDuration: "P1M", valueAddedTaxIncluded: false, description: `₹${PLAN_FACTS.extraMinute} a minute plus ₹${PLAN_FACTS.extraNumber} a month for your business number. Excluding GST. Free during early access.` },
     })),
   };
 }

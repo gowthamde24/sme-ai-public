@@ -27,7 +27,7 @@ const LIST: SellList = {
   kind: "products",
   isMain: false,
   rowCount: 3,
-  columns: [col("name", "Name", "text"), col("lining", "Lining", "choice", { choices: ["Cotton", "Satin"] }), col("retail", "Retail price", "rupees", { role: "price", billingPeriod: "one_time", quoteDefault: true }), col("fee", "Monthly fee", "rupees", { role: "price", billingPeriod: "per_month" })],
+  columns: [col("lining", "Lining", "choice", { choices: ["Cotton", "Satin"] }), col("retail", "Retail price", "rupees", { role: "price", billingPeriod: "one_time", quoteDefault: true }), col("fee", "Monthly fee", "rupees", { role: "price", billingPeriod: "per_month" })],
 };
 const ROWS: RowPage = { items: [
   { id: "r1", name: "Cotton blue", cells: { lining: "Cotton", retail: 145000, fee: 29900 }, active: true },
@@ -72,6 +72,19 @@ describe("lists: Add a list", () => {
     fireEvent.change(screen.getByLabelText("List name"), { target: { value: "X" } });
     fireEvent.click(screen.getByRole("button", { name: "Create the list" }));
     expect(await screen.findByRole("alert")).toHaveTextContent("You have all the lists your plan allows");
+  });
+});
+
+describe("lists: a list exactly as the API sends it (11 Dec 2026: the price column was hidden and could not be typed)", () => {
+  // the starter list of a shop: price first; the item's name is the row's own, never a column
+  const starter: SellList = { ...LIST, columns: [col("price", "Price", "rupees", { role: "price", billingPeriod: "one_time", quoteDefault: true }), col("availability", "Availability", "choice", { choices: ["In stock"], role: "availability" })] };
+  const rows: RowPage = { items: [{ id: "r1", name: "Kanchi pattu", cells: { price: 850000, availability: "In stock" }, active: true }], nextCursor: null };
+  it("draws the price, and an owner can type it when adding or changing an item", () => {
+    render(<ListView list={starter} initial={rows} owner canEdit words={words} base="/b" actions={acts()} />);
+    expect(within(document.querySelector('[data-row="r1"]') as HTMLElement).getByText("₹8,500")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "+ Add an item" }));
+    expect(screen.getByLabelText(/^Price/)).toBeEnabled();
+    expect(screen.getByLabelText("Name")).toBeInTheDocument();
   });
 });
 
@@ -140,17 +153,17 @@ describe("lists: one list", () => {
 
 describe("lists: Edit columns", () => {
   const saveOk = () => vi.fn(async () => ({ ok: true as const, data: LIST }));
-  it("the Name column is fixed; the others move up and down and can be removed; Save sends the whole ordered set once", async () => {
+  it("every column moves up and down and can be removed, the first one too (the name is not a column); Save sends the whole ordered set once", async () => {
     const save = saveOk();
     render(<ColumnsEditor list={LIST} words={words} back="/back" save={save} />);
-    expect(screen.getAllByLabelText("Column name")[0]).toBeDisabled();
+    for (const input of screen.getAllByLabelText("Column name")) expect(input).toBeEnabled();
     fireEvent.click(within(document.querySelector('[data-column="retail"]') as HTMLElement).getByRole("button", { name: "Move up" }));
     fireEvent.click(within(document.querySelector('[data-column="fee"]') as HTMLElement).getByRole("button", { name: "Remove" }));
     fireEvent.click(screen.getByRole("button", { name: "Save columns" }));
     await waitFor(() => expect(save).toHaveBeenCalledTimes(1));
     const [sent, confirm] = save.mock.calls[0] as unknown as [{ key: string; role: string | null; quoteDefault: boolean }[], boolean];
-    expect(sent.map((c) => c.key)).toEqual(["name", "retail", "lining"]);
-    expect(sent[1]).toMatchObject({ role: "price", billingPeriod: "one_time", quoteDefault: true });
+    expect(sent.map((c) => c.key)).toEqual(["retail", "lining"]);
+    expect(sent[0]).toMatchObject({ role: "price", billingPeriod: "one_time", quoteDefault: true });
     expect(confirm).toBe(false);
     await waitFor(() => expect(push).toHaveBeenCalledWith("/back"));
   });

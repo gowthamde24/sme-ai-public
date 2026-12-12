@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { appDict } from "@/i18n/app";
 import type { Template } from "@/lib/api/whatsapp";
-import { STARTERS, startersAreValid, starterName } from "@/lib/templates/starters";
+import { STARTER_LANGUAGES, STARTERS, startersAreValid, starterName } from "@/lib/templates/starters";
 
 import { TemplatesList } from "./TemplatesList";
 
@@ -15,23 +15,26 @@ const actions = (create = vi.fn(async (i: { id: string; name: string; language: 
   ({ create, submitDrafts: vi.fn(), submitOne: vi.fn(), sync: vi.fn() }) as never;
 
 describe("ready-made messages", () => {
-  it("every message passes the form's own checks in Telugu and English, names no business type, and has one name for the customer", () => {
+  it("every message passes the form's own checks in all four languages, names no business type, and has one name for the customer", () => {
     expect(startersAreValid()).toBe(true);
     expect(STARTERS.map((s) => s.id)).toEqual(["festival_offer", "new_stock", "visit_reminder", "payment_reminder"]);
-    for (const s of STARTERS) expect(`${s.en} ${s.te}`).not.toMatch(/saree|silk|cloth/i);
+    for (const s of STARTERS) {
+      expect(`${s.en} ${s.te} ${s.hi} ${s.kn}`).not.toMatch(/saree|silk|cloth|shop|stock|दुकान|షాప్|సరుకు|ಅಂಗಡಿ|ಸರಕು/i);
+      for (const l of STARTER_LANGUAGES) expect(s[l]).toContain("{{1}}");
+    }
   });
   it("with no template yet: the four are offered, and 'Send all for approval' is not drawn", () => {
     render(<TemplatesList plain words={words} items={[]} actions={actions()} />);
     expect(document.querySelectorAll("[data-starter]")).toHaveLength(4);
     expect(screen.queryByRole("button", { name: "Send all for approval" })).toBeNull();
   });
-  it("Add saves a Telugu and an English draft (the same name, one id each) and the message is not offered again", async () => {
+  it("Add saves a Telugu and an English draft only (the same name, one id each); Hindi and Kannada stay as text and the message is not offered again", async () => {
     const create = vi.fn(async (i: { id: string; name: string; language: string; category: string; body: string }) => made(i));
     render(<TemplatesList plain words={words} items={[]} actions={actions(create)} />);
     fireEvent.click(screen.getByRole("button", { name: "Add: Festival offer" }));
     await waitFor(() => expect(create).toHaveBeenCalledTimes(2));
     const [a, b] = create.mock.calls.map((c) => c[0]);
-    expect([a.language, b.language]).toEqual(["te", "en"]);
+    expect(create.mock.calls.map((c) => c[0].language)).toEqual(["te", "en"]);
     expect(a.name).toBe(starterName("festival_offer"));
     expect(a.category).toBe("marketing");
     expect(a.id).not.toBe(b.id);

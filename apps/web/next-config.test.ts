@@ -42,8 +42,8 @@ describe("next.config", () => {
       const rule = rules.find((r) => r.source === source);
       expect(rule?.headers, source).toEqual([{ key: "Cache-Control", value: "public, max-age=86400, stale-while-revalidate=604800" }]);
     }
-    // only these folders, the public sample files and the worker have a Cache-Control rule: a page must never be given one here (pages carry customer data and a nonce)
-    expect(rules.filter((r) => r.headers.some((h) => h.key === "Cache-Control")).map((r) => r.source).sort()).toEqual(["/icons/:path*", "/og/:path*", "/samples/:path*.mp3", "/samples/manifest.json", "/sw.js"]);
+    // only these folders and the worker have a Cache-Control rule: a page must never be given one here (pages carry customer data and a nonce)
+    expect(rules.filter((r) => r.headers.some((h) => h.key === "Cache-Control")).map((r) => r.source).sort()).toEqual(["/icons/:path*", "/og/:path*", "/sw.js"]);
   });
 
   it("renders every page per request: a nonce CSP cannot work on statically prerendered HTML", () => {
