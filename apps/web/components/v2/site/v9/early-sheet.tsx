@@ -23,7 +23,8 @@ export const EARLY_LINK = 'a[href="#early-access"], a[data-early]';
 export function EarlySheet({ form, title, close }: { form: SheetForm; title: string; close: string }) {
   const [made, setMade] = useState(false);
   const [open, setOpen] = useState(false);
-  const [type, setType] = useState<{ value: string; label: string } | null>(null);
+  // a business chosen before this sheet started (an advert's ?biz=, announced by the picker) is where it starts
+  const [type, setType] = useState<{ value: string; label: string } | null>(() => (typeof window === "undefined" ? null : chosenBiz()));
   const ref = useRef<HTMLDialogElement>(null);
   const opener = useRef<HTMLElement | null>(null);
   const pushed = useRef(false);
@@ -44,9 +45,6 @@ export function EarlySheet({ form, title, close }: { form: SheetForm; title: str
       show(link);
     };
     const business = (e: Event) => setType((e as CustomEvent<{ value: string; label: string }>).detail);
-    // a business chosen before this sheet started listening (an advert's ?biz=, read by the picker first) still fills the form
-    const before = chosenBiz();
-    if (before) setType(before);
     document.addEventListener("click", click);
     window.addEventListener(BIZ_EVENT, business);
     return () => {

@@ -23,7 +23,7 @@ import {
   UserCheck,
   type LucideIcon,
 } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 
 import { announceBiz } from "./events";
 
@@ -77,6 +77,8 @@ export type BizWords = {
  * "What does your business do?" (owner, 11 Dec 2026): every kind as an icon tile, all visible, and one panel that changes in place: three things the assistant does for that kind, and the row the owner then finds on
  * the Today screen, drawn like the app's own. No sound here: the sample calls are in one place, the section after this one, and the panel links there.
  */
+const noSubscribe = () => () => undefined; // the address does not change while the page is open
+
 export function BizPicker({
   tiles,
   words,
@@ -84,15 +86,14 @@ export function BizPicker({
   tiles: readonly BizTile[];
   words: BizWords;
 }) {
-  const [on, setOn] = useState(tiles[0].key);
-  // an advert's link can name the business (`?biz=clinic`, owner 12 Dec 2026): that tile is chosen and the sign-up form is told, as a tap would; nothing is stored
+  // an advert's link can name the business (`?biz=clinic`, owner 12 Dec 2026): that tile is chosen and the sign-up form is told, as a tap would; nothing is stored. Read after hydration (the server has no address).
+  const fromLink = useSyncExternalStore(noSubscribe, () => new URLSearchParams(window.location.search).get("biz"), () => null);
+  const linked = fromLink ? tiles.find((t) => t.key === fromLink) : undefined;
+  const [tapped, setOn] = useState<string | null>(null);
+  const on = tapped ?? linked?.key ?? tiles[0].key;
   useEffect(() => {
-    const want = new URLSearchParams(window.location.search).get("biz");
-    const x = want ? tiles.find((t) => t.key === want) : undefined;
-    if (!x) return;
-    setOn(x.key);
-    announceBiz({ value: x.type === "other" ? `tile-${x.key}` : x.type, label: x.label });
-  }, [tiles]);
+    if (linked) announceBiz({ value: linked.type === "other" ? `tile-${linked.key}` : linked.type, label: linked.label });
+  }, [linked]);
   const tile = tiles.find((x) => x.key === on) ?? tiles[0];
   const Badge = TILE[tile.icon] ?? BriefcaseBusiness;
   return (
