@@ -64,6 +64,21 @@ describe("what does your business do", () => {
     expect(container.querySelector("audio, [data-part='biz-player'], button[aria-label*='Play']")).toBeNull();
     expect(screen.getByRole("link", { name: "Hear sample calls" }).getAttribute("href")).toBe("#sample-calls");
   });
+  it("an advert's ?biz= chooses that tile and tells the form, as a tap would; an unknown one is ignored (nothing is stored)", () => {
+    const heard: { value: string }[] = [];
+    const on = (e: Event) => heard.push((e as CustomEvent<{ value: string }>).detail);
+    window.addEventListener(BIZ_EVENT, on);
+    window.history.replaceState(null, "", "/te?utm_source=fb&biz=restaurant");
+    const { container } = draw();
+    expect(container.querySelector("[data-part='biz-panel']")?.getAttribute("data-for")).toBe("restaurant");
+    expect(heard.map((h) => h.value)).toEqual(["tile-restaurant"]);
+    cleanup();
+    window.history.replaceState(null, "", "/?biz=nothing");
+    const again = draw();
+    expect(again.container.querySelector("[data-part='biz-panel']")?.getAttribute("data-for")).toBe("shop");
+    window.history.replaceState(null, "", "/");
+    window.removeEventListener(BIZ_EVENT, on);
+  });
   it("a tap or an arrow key changes the panel in place and tells the form which kind it was", () => {
     const heard: { value: string; label: string }[] = [];
     const on = (e: Event) => heard.push((e as CustomEvent<{ value: string; label: string }>).detail);

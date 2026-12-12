@@ -6,7 +6,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import type { WaitlistWords } from "@/components/v2/site/WaitlistForm";
 import type { WaitlistLang, WaitlistResult } from "@/lib/waitlist/types";
 
-import { BIZ_EVENT } from "./events";
+import { BIZ_EVENT, chosenBiz } from "./events";
 
 // the form's code and its inputs arrive only when the sheet is first opened: nothing to type into is in the page at load
 const WaitlistForm = dynamic(() => import("@/components/v2/site/WaitlistForm").then((m) => m.WaitlistForm), { ssr: false });
@@ -23,7 +23,8 @@ export const EARLY_LINK = 'a[href="#early-access"], a[data-early]';
 export function EarlySheet({ form, title, close }: { form: SheetForm; title: string; close: string }) {
   const [made, setMade] = useState(false);
   const [open, setOpen] = useState(false);
-  const [type, setType] = useState<{ value: string; label: string } | null>(null);
+  // a business chosen before this sheet started (an advert's ?biz=, announced by the picker) is where it starts
+  const [type, setType] = useState<{ value: string; label: string } | null>(() => (typeof window === "undefined" ? null : chosenBiz()));
   const ref = useRef<HTMLDialogElement>(null);
   const opener = useRef<HTMLElement | null>(null);
   const pushed = useRef(false);
