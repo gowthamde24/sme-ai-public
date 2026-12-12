@@ -12,6 +12,7 @@ import { isClosedPath, websiteOnly } from "@/lib/site/mode";
 import { epochMs, headerValue, inTimingScope, serverTimingOn } from "@/lib/observe/timing-format";
 import { refreshSession } from "@/lib/supabase/proxy-session";
 import { isSitePage } from "@/lib/site/paths";
+import { metaPixelId } from "@/lib/ads/meta-pixel-setting";
 
 /**
  * Next.js 16 "proxy" (formerly middleware). Three jobs:
@@ -65,7 +66,9 @@ export async function proxy(request: NextRequest) {
   const nonce = newNonce();
   const onWhatsappPage = /^\/app\/tenants\/[^/]+\/integrations\/whatsapp\/?$/.test(request.nextUrl.pathname); // Meta's Embedded Signup frames and connections are allowed on this one page only
   const cashfreeMode = cashfreeCheckout();
-  const csp = buildCsp(nonce, process.env.NODE_ENV === "development", storageOrigin(process.env.NEXT_PUBLIC_SUPABASE_URL), turnstileSiteKey() !== null, browserVoice() || appV4() ? voiceSocketOrigin(process.env.NEXT_PUBLIC_API_BASE_URL) : null, razorpayCheckout(), onWhatsappPage, cashfreeMode === "off" ? false : cashfreeMode); // the API's socket: "Talk to your assistant" (BROWSER_VOICE) and, in app v4, taking over a live call
+  // Meta's pixel (the early-access form's optional ad tick): allowed on the public pages only, never in the app, staff, sign-in or setup pages
+  const pixelPage = metaPixelId() !== null && !/^\/(app|staff|login|auth|signup|setup|connect|integrations)(\/|$)/.test(request.nextUrl.pathname);
+  const csp = buildCsp(nonce, process.env.NODE_ENV === "development", storageOrigin(process.env.NEXT_PUBLIC_SUPABASE_URL), turnstileSiteKey() !== null, browserVoice() || appV4() ? voiceSocketOrigin(process.env.NEXT_PUBLIC_API_BASE_URL) : null, razorpayCheckout(), onWhatsappPage, cashfreeMode === "off" ? false : cashfreeMode, pixelPage); // the API's socket: "Talk to your assistant" (BROWSER_VOICE) and, in app v4, taking over a live call
   // Next.js reads the nonce from the REQUEST's policy header while it renders.
   request.headers.set("x-nonce", nonce);
   request.headers.set("Content-Security-Policy", csp);

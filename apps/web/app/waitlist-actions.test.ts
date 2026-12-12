@@ -4,7 +4,11 @@ const postWaitlist = vi.fn();
 vi.mock("@/lib/api/waitlist", () => ({ postWaitlist: (v: unknown, who: unknown) => postWaitlist(v, who) }));
 const allow = vi.fn(() => true);
 vi.mock("@/lib/site/lead-limit", () => ({ sharedLeadLimiter: () => ({ allow }) }));
-vi.mock("next/headers", () => ({ headers: async () => ({ get: (n: string) => (n === "x-forwarded-for" ? "203.0.113.9" : null) }) }));
+const jar: Record<string, string> = {};
+vi.mock("next/headers", () => ({
+  headers: async () => ({ get: (n: string) => (n === "x-forwarded-for" ? "203.0.113.9" : n === "user-agent" ? "Mozilla/5.0 (Linux; Android 14) Chrome/131" : null) }),
+  cookies: async () => ({ get: (n: string) => (n in jar ? { value: jar[n] } : undefined) }),
+}));
 
 import { joinWaitlist } from "./waitlist-actions";
 
@@ -20,7 +24,7 @@ describe("joinWaitlist (job DQ)", () => {
   it("posts a checked record to the API when the waitlist is on (WAITLIST=1, or unset in website mode)", async () => {
     vi.stubEnv("WAITLIST", "1");
     expect(await joinWaitlist(form)).toEqual({ ok: true });
-    expect(postWaitlist).toHaveBeenCalledWith({ name: "Lakshmi", businessType: "textiles", city: "Guntur", phone: null, email: "owner@shop.example", language: "en", marketingOptIn: false }, { token: undefined, ip: "203.0.113.9" });
+    expect(postWaitlist).toHaveBeenCalledWith({ name: "Lakshmi", businessType: "textiles", city: "Guntur", phone: null, email: "owner@shop.example", language: "en", marketingOptIn: false }, { token: undefined, ip: "203.0.113.9", ad: null });
     vi.unstubAllEnvs();
     vi.stubEnv("SITE_MODE", "website");
     vi.stubEnv("WAITLIST_API_BASE", "https://api.stack19.com");
@@ -88,12 +92,29 @@ describe("joinWaitlist (job DQ)", () => {
     for (const turnstileToken of [undefined, "short", 5]) expect(await joinWaitlist({ ...form, turnstileToken })).toEqual({ ok: false, error: "check" });
     expect(postWaitlist).not.toHaveBeenCalled();
     expect(await joinWaitlist({ ...form, turnstileToken: "a-token-from-the-box" })).toEqual({ ok: true });
-    expect(postWaitlist).toHaveBeenCalledWith(expect.objectContaining({ name: "Lakshmi" }), { token: "a-token-from-the-box", ip: "203.0.113.9" });
+    expect(postWaitlist).toHaveBeenCalledWith(expect.objectContaining({ name: "Lakshmi" }), { token: "a-token-from-the-box", ip: "203.0.113.9", ad: null });
   });
 
   it("hands the API's answer back (a rate limit or a down API is not a thank-you)", async () => {
     vi.stubEnv("WAITLIST", "1");
     postWaitlist.mockResolvedValue({ ok: false, error: "down" });
     expect(await joinWaitlist(form)).toEqual({ ok: false, error: "down" });
+  });
+  it("the optional ad tick: its id, the page without its query, the visitor's own user agent and Meta's cookies go with the post; no tick, nothing (docs/contracts/ad-measurement.md)", async () => {
+    vi.stubEnv("WAITLIST", "1");
+    jar._fbp = "fb.1.1733900000000.1234567890";
+    postWaitlist.mockResolvedValue({ ok: true });
+    const base = { name: "Lakshmi", businessType: "textiles", city: "Guntur", contact: "owner@shop.example", language: "en", consent: true, turnstileToken: "a-token-from-the-box" };
+    await joinWaitlist({ ...base, adMeasurement: { consent: true, eventId: "7c0e2f6a-1111-2222", pageUrl: "https://stack19.com/?fbclid=AbC_1&utm_source=x", fbclid: "AbC_1", arrivalMs: 1733900001234 } });
+    expect(postWaitlist).toHaveBeenLastCalledWith(expect.anything(), expect.objectContaining({ ad: { event_id: "7c0e2f6a-1111-2222", page_url: "https://stack19.com/", user_agent: "Mozilla/5.0 (Linux; Android 14) Chrome/131", fbc: "fb.1.1733900001234.AbC_1", fbp: "fb.1.1733900000000.1234567890" } }));
+    jar._fbc = "fb.1.1733800000000.FromCookie";
+    await joinWaitlist({ ...base, adMeasurement: { consent: true, eventId: "7c0e2f6a-1111-2222", pageUrl: "https://stack19.com/", fbclid: "AbC_1", arrivalMs: 1733900001234 } });
+    expect(postWaitlist).toHaveBeenLastCalledWith(expect.anything(), expect.objectContaining({ ad: expect.objectContaining({ fbc: "fb.1.1733800000000.FromCookie" }) })); // the cookie wins
+    await joinWaitlist({ ...base, adMeasurement: { consent: false, eventId: "7c0e2f6a-1111-2222", pageUrl: "https://stack19.com/" } });
+    expect(postWaitlist).toHaveBeenLastCalledWith(expect.anything(), expect.objectContaining({ ad: null }));
+    await joinWaitlist({ ...base, adMeasurement: { consent: true, eventId: "short", pageUrl: "https://stack19.com/" } });
+    expect(postWaitlist).toHaveBeenLastCalledWith(expect.anything(), expect.objectContaining({ ad: null }));
+    delete jar._fbp;
+    delete jar._fbc;
   });
 });

@@ -8,7 +8,7 @@ export const LANDING_LANG_NAMES: Record<LandingLang, string> = { te: "తెల�
 export type LandingKind = keyof typeof data;
 export const isLandingKind = (v: unknown): v is LandingKind => typeof v === "string" && Object.hasOwn(data, v);
 /** The business type's label (English on every language: owner, 11 Dec 2026) and the one-line "what happens" in the sample's own language (lib/site/landing-samples-data.json). */
-export const landingWords = (kind: LandingKind, lang: LandingLang): { type: string; what: string } => ({ type: data[kind].type.en, what: data[kind].what[lang] });
+export const landingWords = (kind: LandingKind, lang: LandingLang): { type: string; what: string } => ({ type: data[kind].type[lang] ?? data[kind].type.en, what: data[kind].what[lang] }); // the card's label in the sample's own language, like its line (12 Dec 2026: no English label on a Telugu card)
 export type LandingSample = { id: string; language: LandingLang; kind: LandingKind; slot: number; seconds: number; outbound: boolean; type: string; what: string };
 export const clockOf = (seconds: number): string => {
   const s = Math.max(0, Math.floor(seconds));

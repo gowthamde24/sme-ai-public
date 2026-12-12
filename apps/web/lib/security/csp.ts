@@ -48,22 +48,29 @@ export const CASHFREE_CONNECT = {
   production: "https://api.cashfree.com https://payments.cashfree.com https://sdk.cashfree.com",
 } as const;
 
+/**
+ * Meta's pixel for the early-access form's optional ad tick (docs/contracts/ad-measurement.md, rule 6): on the PUBLIC pages only, and only when `META_PIXEL_ID` is set (proxy.ts decides). The script host is named for
+ * browsers without 'strict-dynamic' (our own nonced code adds the script, which 'strict-dynamic' trusts); the beacon goes to www.facebook.com as an image or a request. The app's pages never get these.
+ */
+export const META_PIXEL_SCRIPT = "https://connect.facebook.net";
+export const META_PIXEL_BEACON = "https://www.facebook.com";
+
 /** Meta's Embedded Signup (only on the WhatsApp page): the frames of its SDK and the addresses the SDK talks to. */
 export const FACEBOOK_FRAME = "https://www.facebook.com https://web.facebook.com";
 export const FACEBOOK_CONNECT = "https://graph.facebook.com https://www.facebook.com https://web.facebook.com";
 
-export function buildCsp(nonce: string, dev: boolean, imageOrigin: string | null = null, turnstile = false, voiceSocket: string | null = null, razorpay = false, facebook = false, cashfreeOn: false | "sandbox" | "production" = false): string {
+export function buildCsp(nonce: string, dev: boolean, imageOrigin: string | null = null, turnstile = false, voiceSocket: string | null = null, razorpay = false, facebook = false, cashfreeOn: false | "sandbox" | "production" = false, metaPixel = false): string {
   const directives = [
     "default-src 'self'",
-    `script-src 'self' 'nonce-${nonce}' 'strict-dynamic'${dev ? " 'unsafe-eval'" : ""}`,
+    `script-src 'self' 'nonce-${nonce}' 'strict-dynamic'${dev ? " 'unsafe-eval'" : ""}${metaPixel ? ` ${META_PIXEL_SCRIPT}` : ""}`,
     // development only: Next's hot-reload injects <style> elements without a nonce ('unsafe-inline' is ignored when a nonce is present)
     dev ? "style-src 'self' 'unsafe-inline'" : `style-src 'self' 'nonce-${nonce}'`,
     "style-src-attr 'unsafe-inline'",
-    `img-src 'self' blob: data:${imageOrigin ? ` ${imageOrigin}` : ""} ${GOOGLE_PHOTOS}`,
+    `img-src 'self' blob: data:${imageOrigin ? ` ${imageOrigin}` : ""} ${GOOGLE_PHOTOS}${metaPixel ? ` ${META_PIXEL_BEACON}` : ""}`,
     "media-src 'self' blob:",
     "worker-src 'self'",
     "font-src 'self'",
-    `connect-src 'self'${dev ? " ws: wss:" : ""}${voiceSocket ? ` ${voiceSocket}` : ""}${razorpay ? ` ${RAZORPAY_CONNECT}` : ""}${cashfreeOn ? ` ${CASHFREE_CONNECT[cashfreeOn]}` : ""}${facebook ? ` ${FACEBOOK_CONNECT}` : ""}`, // the API's socket address too where "Talk to your assistant" is on (BROWSER_VOICE): nothing else
+    `connect-src 'self'${dev ? " ws: wss:" : ""}${voiceSocket ? ` ${voiceSocket}` : ""}${razorpay ? ` ${RAZORPAY_CONNECT}` : ""}${cashfreeOn ? ` ${CASHFREE_CONNECT[cashfreeOn]}` : ""}${facebook ? ` ${FACEBOOK_CONNECT}` : ""}${metaPixel && !facebook ? ` ${META_PIXEL_BEACON}` : ""}`, // the API's socket address too where "Talk to your assistant" is on (BROWSER_VOICE): nothing else
     "object-src 'none'",
     "base-uri 'self'",
     `form-action 'self'${cashfreeOn ? ` ${CASHFREE_FORM[cashfreeOn]}` : ""}`,
