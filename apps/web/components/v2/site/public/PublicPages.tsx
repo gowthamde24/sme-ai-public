@@ -1,3 +1,4 @@
+import { Mail, MessageCircle } from "lucide-react";
 import Link from "next/link";
 
 import { MinutesBilled } from "@/components/v2/site/PlanDetails";
@@ -232,12 +233,27 @@ export function TalkPage({ t, p, lang, action }: { t: SiteT; p: PubT; lang: Site
           {open ? (
             <TalkForm lang={lang} words={words} action={action} privacyHref="/privacy" turnstile={turnstileSiteKey()} />
           ) : (
-            <div data-part="talk-closed" className="flex flex-col items-start gap-4">
-              <p className="m-0 text-base">{p("pub.talk.closed.d")}</p>
-              <a href={siteWhatsappHref()} target="_blank" rel="noopener noreferrer" className={btnPrimary}>
-                {p("pub.talk.closed.wa")}
-              </a>
-              <EmailAddress address={ADDRESSES.hello} words={emailWords(t)} />
+            // the two ways to reach us as icon rows, like the contact page's (12 Dec 2026)
+            <div data-part="talk-closed">
+              <p className="m-0 max-w-2xl text-base text-muted">{p("pub.talk.closed.d")}</p>
+              <div className="v9 mail9">
+                <div className="mail9-row">
+                  <MessageCircle width="22" height="22" aria-hidden="true" />
+                  <p className="mail9-t">WhatsApp</p>
+                  <div className="mail9-d">
+                    <a href={siteWhatsappHref()} target="_blank" rel="noopener noreferrer" className={btnPrimary}>
+                      {p("pub.talk.closed.wa")}
+                    </a>
+                  </div>
+                </div>
+                <div className="mail9-row">
+                  <Mail width="22" height="22" aria-hidden="true" />
+                  <p className="mail9-t">{t("contact.addr.hello")}</p>
+                  <div className="mail9-d">
+                    <EmailAddress address={ADDRESSES.hello} words={emailWords(t)} />
+                  </div>
+                </div>
+              </div>
             </div>
           )}
         </div>

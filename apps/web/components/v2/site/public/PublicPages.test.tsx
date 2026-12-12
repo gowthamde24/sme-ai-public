@@ -219,7 +219,7 @@ describe("Talk to us", () => {
         expect(text(out), lang).not.toMatch(/pub\.talk\./);
       }
       const en = text(html("en", page("talk-to-us")));
-      expect(en).toContain("This form is not open yet.");
+      expect(en).toContain("Message us on WhatsApp or send us an e-mail"); expect(en).not.toContain("not open yet");
       expect(en).not.toMatch(/thank you|within a day|we will be in touch/i);
     }
     vi.unstubAllEnvs();
