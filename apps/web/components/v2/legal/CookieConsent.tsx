@@ -6,7 +6,7 @@ import * as React from "react";
 
 import type { Consent } from "@/lib/consent/consent";
 import { closeCookieSettings, openCookieSettings, saveConsent, settingsOpener, useConsentState } from "@/lib/consent/store";
-import { COOKIES } from "@/lib/legal/cookies";
+import { AD_COOKIE, COOKIES } from "@/lib/legal/cookies";
 
 import type { CookieWords } from "./cookie-words";
 
@@ -102,6 +102,10 @@ function Panel({ words, consent }: { words: CookieWords; consent: Consent }) {
               </tbody>
             </table>
           </div>
+          {/* Meta's pixel cookies: only after the early-access form's optional ad tick (docs/contracts/ad-measurement.md) */}
+          <p className="mt-3 text-base text-muted" data-part="cookie-ads">
+            <b className="text-ink">{words["cookie.ads.title"]}</b> {AD_COOKIE.name}: {words["cookie.ck.meta"]}
+          </p>
         </section>
 
         <section aria-label={words["cookie.analytics.title"]} className="mt-5 border-t border-line pt-4">

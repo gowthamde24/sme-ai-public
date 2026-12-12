@@ -33,7 +33,10 @@ const dayOf = (iso: string | null | undefined, lang: string): string => {
   return at && !Number.isNaN(at.getTime()) ? new Intl.DateTimeFormat(`${lang}-IN`, { timeZone: "Asia/Kolkata", day: "numeric", month: "short", year: "numeric" }).format(at) : "";
 };
 
-export function PlanCard({ pricing, balance, owner, words, actions, detailsHref, lang = "en" }: { /** the page's language, for the date (a string: this is a client component) */ lang?: string; pricing: Pricing; balance: BillingBalance | null; owner: boolean; words: Words; actions: PlanActions; /** Billing details, offered when the API asks for the state first */ detailsHref?: string }) {
+/** The error words for a failed plan order (a plan that is no longer sold, and checkout not open yet, have their own). */
+const failKey = (e: string): string => `cr.err.${e === "forbidden" || e === "billing_state" || e === "not_open" || e === "plan_not_offered" ? e : "unavailable"}`;
+
+export function PlanCard({ pricing, balance, owner, words, actions, detailsHref, lang = "en", extraCard = null, foot = null, note = null }: { /** a line above the cards, drawn by the server (a plan that is no longer sold stays) */ note?: React.ReactNode; /** a last card drawn by the server (High volume, when only pay per use is sold) */ extraCard?: React.ReactNode; /** a line under the cards, drawn by the server (the GST note) */ foot?: React.ReactNode; /** the page's language, for the date (a string: this is a client component) */ lang?: string; pricing: Pricing; balance: BillingBalance | null; owner: boolean; words: Words; actions: PlanActions; /** Billing details, offered when the API asks for the state first */ detailsHref?: string }) {
   const t = makeT(words);
   const router = useRouter();
   const [busy, setBusy] = React.useState<string | null>(null);
@@ -48,7 +51,14 @@ export function PlanCard({ pricing, balance, owner, words, actions, detailsHref,
   const [changing, setChanging] = React.useState<{ planName: string; orderId: string; paymentId: string; signature: string; paid: boolean; hold: boolean } | null>(null);
   // what a balance-only workspace pays per minute, in the API's own words (null when it does not say)
   const payRate = pricing.plans.find((p) => p.rateText)?.rateText ?? null;
-  const currentName = noPlan ? null : (pricing.plans.find((p) => p.id === current)?.name ?? balance?.planName ?? null);
+  // only plans without a monthly fee are offered (PAY_PER_USE_ONLY on, #1399): no picker; the website's two choices are shown instead, Pay per use and High volume (talk to us)
+  // which plans have no monthly fee: the server says (lib/billing-v6/site-facts.ts), so this card carries no plan table
+  const free = new Set(pricing.site?.free ?? []);
+  const freeOnly = free.size > 0 && pricing.plans.every((p) => free.has(p.id));
+  // a plan the business is on that the price list no longer offers (Pro and Business keep running for those on them): its short name and price from the website's facts (lib/billing-v6/site-facts.ts, made on the server)
+  const kept = current && !pricing.plans.some((p) => p.id === current) ? (pricing.site?.retired.find((p) => p.id === current) ?? null) : null;
+  const shown = kept ? [...pricing.plans, kept] : pricing.plans;
+  const currentName = noPlan ? null : (shown.find((p) => p.id === current)?.name ?? balance?.planName ?? null);
   const begin = async (w: Omit<NonNullable<typeof waiting>, "hold">) => {
     const { closed } = w;
     const out = await actions.start(w.planId, w.orderId, w.provider).catch(() => ({ ok: false as const, error: "unavailable" as const }));
@@ -84,7 +94,7 @@ export function PlanCard({ pricing, balance, owner, words, actions, detailsHref,
     const made = await actions.first(planId, planName);
     if (!made.ok) {
       setBusy(null);
-      return setLine({ text: t(made.error === "forbidden" ? "cr.err.forbidden" : made.error === "billing_state" ? "cr.err.billing_state" : made.error === "not_open" ? "cr.err.not_open" : "cr.err.unavailable"), tone: "bad", details: made.error === "billing_state" });
+      return setLine({ text: t(failKey(made.error)), tone: "bad", details: made.error === "billing_state" });
     }
     const provider = made.order.provider === "cashfree" ? "cashfree" : "fake";
     const paid = provider === "cashfree" ? await openPayment(made.order) : ({ ok: true } as const);
@@ -100,7 +110,7 @@ export function PlanCard({ pricing, balance, owner, words, actions, detailsHref,
     const made = await actions.order(planId, planName);
     if (!made.ok) {
       setBusy(null);
-      return setLine({ text: t(made.error === "forbidden" ? "cr.err.forbidden" : made.error === "billing_state" ? "cr.err.billing_state" : made.error === "not_open" ? "cr.err.not_open" : "cr.err.unavailable"), tone: "bad", details: made.error === "billing_state" });
+      return setLine({ text: t(failKey(made.error)), tone: "bad", details: made.error === "billing_state" });
     }
     const paid = await openPayment(made.order);
     if (!paid.ok) {
@@ -125,7 +135,7 @@ export function PlanCard({ pricing, balance, owner, words, actions, detailsHref,
   return (
     <Card data-part="plan" aria-labelledby="cr-plan" headingId="cr-plan" title={t("cr.plan.title")}>
       <p id="cr-plan-current" className="m-0 text-[15px] text-ink" data-part="plan-current">
-        {currentName ? t("cr.plan.current", { plan: currentName }) : noPlan ? t(payRate ? "cr.plan.payg" : "cr.plan.payg.norate", { rate: payRate ?? "" }) : t("cr.plan.none")}
+        {currentName ? t("cr.plan.current", { plan: currentName }) : noPlan ? t(freeOnly ? (payRate ? "cr.plan.payg.only" : "cr.plan.payg.only.norate") : payRate ? "cr.plan.payg" : "cr.plan.payg.norate", { rate: payRate ?? "" }) : t("cr.plan.none")}
         {sub ? ` · ${sub.cancelAtPeriodEnd ? t("cr.plan.ends", { date: dayOf(sub.periodEnd, lang) }) : t("cr.plan.renews", { date: dayOf(sub.periodEnd, lang) })}` : ""}
       </p>
       {noPlan ? (
@@ -134,9 +144,11 @@ export function PlanCard({ pricing, balance, owner, words, actions, detailsHref,
           <span data-part="plan-here" className="rounded border border-ink px-1.5 py-0.5 text-xs font-bold">{t("cr.plan.here")}</span>
         </p>
       ) : null}
+      {note}
       <ul className="m-0 mt-3 grid list-none gap-3 p-0 md:grid-cols-3">
-        {pricing.plans.map((p) => {
-          const mine = p.id === current;
+        {shown.map((p) => {
+          // a business on no plan is on Pay per use: that card is theirs (no "Choose plan" that would charge nothing)
+          const mine = p.id === current || (noPlan && free.has(p.id));
           return (
             <li key={p.id} data-plan={p.id} className={`flex flex-col gap-1 rounded-xl border p-4 ${mine ? "border-ink" : "border-line"}`}>
               <h3 className="m-0 flex flex-wrap items-center gap-2 text-lg font-bold text-ink">
@@ -144,11 +156,13 @@ export function PlanCard({ pricing, balance, owner, words, actions, detailsHref,
                 {mine ? <span data-part="plan-current-tag" className="rounded border border-ink px-1.5 py-0.5 text-xs font-bold">{t("cr.plan.tag")}</span> : null}
               </h3>
               <p className="m-0 font-display text-2xl font-extrabold text-ink">{p.monthlyText}</p>
-              {pricing.gstText ? <p className="m-0 text-sm text-muted">{pricing.gstText}</p> : null}
               <p className="m-0 mt-1 text-[15px] text-ink">{p.includedMinutes ? t("cr.plan.minutes", { n: p.includedMinutes }) : p.rateText ?? ""}</p>
+              {free.has(p.id) && pricing.site ? <p className="m-0 text-sm text-muted" data-part="plan-number-fee">{t("cr.plan.number", { price: pricing.site.numberFee })}</p> : null}
               {p.includedMinutes && p.rateText ? <p className="m-0 text-sm text-muted">{p.rateText}</p> : null}
               {owner ? (
                 mine ? (
+                  // Pay per use with no plan running has nothing to manage: the tag says it is theirs
+                  !sub ? null :
                   // the running plan's own controls are the renewal line at the top and "Cancel at the end of the period" below: Manage goes to them (no money moves here)
                   <a href={sub && !sub.cancelAtPeriodEnd ? "#cr-plan-cancel" : "#cr-plan-current"} className={`mt-3 ${btnQuiet}`} data-part="manage-plan">
                     {t("cr.plan.manage")}
@@ -162,7 +176,9 @@ export function PlanCard({ pricing, balance, owner, words, actions, detailsHref,
             </li>
           );
         })}
+        {extraCard}
       </ul>
+      {foot}
       {owner ? <NoRefundLine words={words} className="mt-3" /> : null}
       {owner && sub && !sub.cancelAtPeriodEnd ? (
         <p id="cr-plan-cancel" className="m-0 mt-3">

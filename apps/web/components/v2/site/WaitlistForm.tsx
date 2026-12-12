@@ -2,15 +2,20 @@
 
 import { CheckCircle2 } from "lucide-react";
 import type * as React from "react";
-import { useState, useTransition } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
+
+import { adMeasurementOffer } from "@/app/ad-measurement-actions";
 
 import { Turnstile } from "@/components/v2/controls/Turnstile";
 import { btnPrimary } from "@/components/v2/site/ui";
+import { loadPixel, newEventId, revokePixel, trackLead } from "@/lib/ads/meta-pixel";
 import type { WaitlistLang, WaitlistResult } from "@/lib/waitlist/types";
 
 export type WaitlistWords = {
   name: string; type: string; city: string; contact: string; language: string; marketing: string; consent: string; notice: string; privacy: string; submit: string; thanksTitle: string; thanksBody: string;
   errName: string; errCity: string; errContact: string; errConsent: string; errRate: string; errDown: string; errGeneric: string; errCheck: string;
+  /** The optional "Tell Meta that I signed up" tick (docs/contracts/ad-measurement.md): shown only when the server offers it. */
+  ads?: string;
 };
 
 const field = "min-h-12 w-full rounded-lg border border-edge bg-surface px-3 text-base text-ink focus:border-brand-edge";
@@ -34,6 +39,18 @@ export function WaitlistForm({ lang, types, langs, words, action, privacyHref, i
   const [language, setLanguage] = useState<string>(langs.some((l) => l.code === lang) ? lang : "en");
   const [marketing, setMarketing] = useState(false);
   const [consent, setConsent] = useState(false); // never ticked for the visitor; the form is refused without it
+  // the optional ad tick (docs/contracts/ad-measurement.md, browser half): offered only when the server has the dataset id AND the API says it can send the event; never ticked for the visitor; separate from the marketing box
+  const [adOffer, setAdOffer] = useState<{ pixelId: string } | null>(null);
+  const [ads, setAds] = useState(false);
+  const leadSent = useRef(false); // one browser Lead per form at most (a double tap sends no second one)
+  useEffect(() => {
+    if (variant !== "form" || !words.ads) return;
+    let live = true;
+    adMeasurementOffer().then((o) => live && setAdOffer(o), () => undefined);
+    return () => {
+      live = false;
+    };
+  }, [variant, words.ads]);
   const [trap, setTrap] = useState("");
   const [problem, setProblem] = useState<string | null>(null);
   const [done, setDone] = useState(false);
@@ -64,9 +81,17 @@ export function WaitlistForm({ lang, types, langs, words, action, privacyHref, i
       setProblem(words.errConsent);
       return;
     }
+    // with the ad tick: ONE id for the server's event and the pixel's, so Meta counts them as one; the page address and the fbclid the visitor arrived with (the server adds the rest from the request)
+    const eventId = ads && adOffer ? newEventId() : null;
+    const adMeasurement = eventId ? { consent: true, eventId, pageUrl: window.location.href, fbclid: new URLSearchParams(window.location.search).get("fbclid"), arrivalMs: Math.round(performance.timeOrigin) } : undefined;
     start(async () => {
       try {
-        const out = await action({ name, businessType: type, city, contact, language, consent, marketingOptIn: variant === "bar" ? false : marketing, website: trap, turnstileToken: token });
+        const out = await action({ name, businessType: type, city, contact, language, consent, marketingOptIn: variant === "bar" ? false : marketing, website: trap, turnstileToken: token, ...(adMeasurement ? { adMeasurement } : {}) });
+        // only a NEW sign-up: the server sends nothing for a repeat, and a browser-only Lead could not be matched with anything
+        if (out.ok && out.fresh && eventId && !leadSent.current) {
+          leadSent.current = true;
+          trackLead(eventId);
+        }
         if (out.ok) setDone(true);
         else {
           setProblem(errors[out.error] ?? words.errGeneric);
@@ -183,6 +208,23 @@ export function WaitlistForm({ lang, types, langs, words, action, privacyHref, i
         <input type="checkbox" checked={marketing} onChange={(e) => setMarketing(e.target.checked)} className="mt-0.5 size-6 shrink-0 accent-brand-text" data-part="marketing-optin" />
         <span>{words.marketing}</span>
       </label>
+      {adOffer && words.ads ? (
+        <label className="flex items-start gap-3 text-sm">
+          <input
+            type="checkbox"
+            checked={ads}
+            onChange={(e) => {
+              setAds(e.target.checked);
+              // Meta's pixel loads only after the tick (rule 2); unticking takes the consent back, so it sends nothing more on this page
+              if (e.target.checked) loadPixel(adOffer.pixelId);
+              else revokePixel();
+            }}
+            className="mt-0.5 size-6 shrink-0 accent-brand-text"
+            data-part="ad-optin"
+          />
+          <span>{words.ads}</span>
+        </label>
+      ) : null}
       <p className="text-sm text-muted">
         {words.notice}{" "}
         <a href={privacyHref} target="_blank" rel="noopener" className="font-semibold text-brand-text underline underline-offset-2">{words.privacy}</a>
