@@ -759,6 +759,8 @@
     .v9 .lsp-card[data-playing="1"] { border-color: var(--orange); background: var(--orange-soft); }
     .v9 .lsp-type { margin: 0; font-size: 14px; font-weight: 800; line-height: 1.35; overflow-wrap: anywhere; color: var(--orange); }
     .v9 .lsp-what { margin: 0; font-size: 15px; line-height: 1.4; color: var(--ink); display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+    /* Telugu, Hindi and Kannada reach above and below the line (vowel signs, conjuncts): a taller line and a little room under the third, so a clamped card never cuts them (review, 12 Dec 2026) */
+    .v9 .lsp-what:is(:lang(te), :lang(hi), :lang(kn), :lang(ta)) { line-height: 1.55; padding-bottom: 3px; }
     .v9 .lsp-meta { margin: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 14px; color: var(--muted); }
     .v9 .lsp-dir { padding: 1px 8px; border-radius: 6px; background: var(--bg-alt); font-weight: 700; color: var(--body); }
     .v9 .lsp-dir[data-out="1"] { background: var(--orange-soft); color: var(--orange); }
