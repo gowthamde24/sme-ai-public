@@ -10,7 +10,8 @@ const offer = vi.fn(async (): Promise<{ pixelId: string } | null> => null);
 vi.mock("@/app/ad-measurement-actions", () => ({ adMeasurementOffer: () => offer() }));
 const loadPixel = vi.fn();
 const trackLead = vi.fn();
-vi.mock("@/lib/ads/meta-pixel", () => ({ loadPixel: (id: string) => loadPixel(id), trackLead: (id: string) => trackLead(id), newEventId: () => "evt-12345678" }));
+const revokePixel = vi.fn();
+vi.mock("@/lib/ads/meta-pixel", () => ({ loadPixel: (id: string) => loadPixel(id), revokePixel: () => revokePixel(), trackLead: (id: string) => trackLead(id), newEventId: () => "evt-12345678" }));
 
 import { WaitlistForm } from "./WaitlistForm";
 import { waitlistWords } from "./WaitlistSection";
@@ -46,10 +47,12 @@ describe("Book a demo / join the waitlist (job DQ)", () => {
       expect(loadPixel).not.toHaveBeenCalled();
       fireEvent.click(tick);
       expect(loadPixel).toHaveBeenCalledWith("1857738698678366");
+      fireEvent.click(tick); // unticked: the consent is taken back
+      expect(revokePixel).toHaveBeenCalledTimes(1);
     });
     it("ticked: the post carries one event id with the page, and the pixel's Lead goes with the same id only after the sign-up succeeds; unticked: neither", async () => {
       offer.mockResolvedValue({ pixelId: "1857738698678366" });
-      const { t, action } = draw("en");
+      const { t, action } = draw("en", vi.fn(async () => ({ ok: true, fresh: true }) as const));
       await waitFor(() => expect(document.querySelector('[data-part="ad-optin"]')).not.toBeNull());
       fill(t);
       fireEvent.click(document.querySelector('[data-part="ad-optin"]') as HTMLElement);
@@ -59,12 +62,25 @@ describe("Book a demo / join the waitlist (job DQ)", () => {
       await waitFor(() => expect(trackLead).toHaveBeenCalledWith("evt-12345678"));
       cleanup();
       trackLead.mockClear();
-      const second = draw("en");
+      const second = draw("en", vi.fn(async () => ({ ok: true, fresh: true }) as const));
       await waitFor(() => expect(document.querySelector('[data-part="ad-optin"]')).not.toBeNull());
       fill(second.t);
       fireEvent.click(screen.getByRole("button", { name: second.t("demo.submit") }));
       await waitFor(() => expect(second.action).toHaveBeenCalled());
       expect((second.action.mock.calls[0] as unknown[])[0]).not.toHaveProperty("adMeasurement");
+      expect(trackLead).not.toHaveBeenCalled();
+      offer.mockReset();
+      offer.mockResolvedValue(null);
+    });
+    it("a repeat sign-up (already joined) sends no browser Lead: the server sends nothing for it either", async () => {
+      offer.mockResolvedValue({ pixelId: "1857738698678366" });
+      const { t, action } = draw("en", vi.fn(async () => ({ ok: true, fresh: false }) as const));
+      await waitFor(() => expect(document.querySelector('[data-part="ad-optin"]')).not.toBeNull());
+      fill(t);
+      fireEvent.click(document.querySelector('[data-part="ad-optin"]') as HTMLElement);
+      fireEvent.click(screen.getByRole("button", { name: t("demo.submit") }));
+      await waitFor(() => expect(action).toHaveBeenCalled());
+      await waitFor(() => expect(document.querySelector('[data-part="waitlist-thanks"]')).not.toBeNull());
       expect(trackLead).not.toHaveBeenCalled();
       offer.mockReset();
       offer.mockResolvedValue(null);

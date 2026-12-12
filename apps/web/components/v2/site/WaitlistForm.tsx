@@ -2,13 +2,13 @@
 
 import { CheckCircle2 } from "lucide-react";
 import type * as React from "react";
-import { useEffect, useState, useTransition } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
 
 import { adMeasurementOffer } from "@/app/ad-measurement-actions";
 
 import { Turnstile } from "@/components/v2/controls/Turnstile";
 import { btnPrimary } from "@/components/v2/site/ui";
-import { loadPixel, newEventId, trackLead } from "@/lib/ads/meta-pixel";
+import { loadPixel, newEventId, revokePixel, trackLead } from "@/lib/ads/meta-pixel";
 import type { WaitlistLang, WaitlistResult } from "@/lib/waitlist/types";
 
 export type WaitlistWords = {
@@ -42,6 +42,7 @@ export function WaitlistForm({ lang, types, langs, words, action, privacyHref, i
   // the optional ad tick (docs/contracts/ad-measurement.md, browser half): offered only when the server has the dataset id AND the API says it can send the event; never ticked for the visitor; separate from the marketing box
   const [adOffer, setAdOffer] = useState<{ pixelId: string } | null>(null);
   const [ads, setAds] = useState(false);
+  const leadSent = useRef(false); // one browser Lead per form at most (a double tap sends no second one)
   useEffect(() => {
     if (variant !== "form" || !words.ads) return;
     let live = true;
@@ -86,7 +87,11 @@ export function WaitlistForm({ lang, types, langs, words, action, privacyHref, i
     start(async () => {
       try {
         const out = await action({ name, businessType: type, city, contact, language, consent, marketingOptIn: variant === "bar" ? false : marketing, website: trap, turnstileToken: token, ...(adMeasurement ? { adMeasurement } : {}) });
-        if (out.ok && eventId) trackLead(eventId);
+        // only a NEW sign-up: the server sends nothing for a repeat, and a browser-only Lead could not be matched with anything
+        if (out.ok && out.fresh && eventId && !leadSent.current) {
+          leadSent.current = true;
+          trackLead(eventId);
+        }
         if (out.ok) setDone(true);
         else {
           setProblem(errors[out.error] ?? words.errGeneric);
@@ -210,7 +215,9 @@ export function WaitlistForm({ lang, types, langs, words, action, privacyHref, i
             checked={ads}
             onChange={(e) => {
               setAds(e.target.checked);
-              if (e.target.checked) loadPixel(adOffer.pixelId); // Meta's pixel loads only after the tick (rule 2)
+              // Meta's pixel loads only after the tick (rule 2); unticking takes the consent back, so it sends nothing more on this page
+              if (e.target.checked) loadPixel(adOffer.pixelId);
+              else revokePixel();
             }}
             className="mt-0.5 size-6 shrink-0 accent-brand-text"
             data-part="ad-optin"

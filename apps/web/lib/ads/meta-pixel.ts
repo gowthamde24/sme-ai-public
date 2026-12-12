@@ -17,7 +17,11 @@ let started: string | null = null;
 
 /** Loads the pixel once for `pixelId` (Meta's own queue stub, then its script) and initialises it without reading the page. Safe to call again. */
 export function loadPixel(pixelId: string): void {
-  if (typeof window === "undefined" || started === pixelId) return;
+  if (typeof window === "undefined") return;
+  if (started === pixelId) {
+    window.fbq?.("consent", "grant"); // ticked again after an untick
+    return;
+  }
   started = pixelId;
   if (!window.fbq) {
     const q: Fbq = Object.assign(
@@ -35,8 +39,14 @@ export function loadPixel(pixelId: string): void {
     s.src = SRC;
     document.head.appendChild(s); // our own nonced code adds it: the page's policy ('strict-dynamic') trusts it
   }
+  window.fbq("consent", "grant");
   window.fbq("set", "autoConfig", false, pixelId);
   window.fbq("init", pixelId); // no third argument: no advanced matching
+}
+
+/** The visitor unticked: Meta's pixel stops sending anything on this page (Meta's own consent call); a new tick grants it again. */
+export function revokePixel(): void {
+  window.fbq?.("consent", "revoke");
 }
 
 /** The sign-up went through: one `Lead`, with the id the server sent too. */

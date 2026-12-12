@@ -44,7 +44,7 @@ export async function postWaitlist(v: WaitlistInput, visitor: Visitor): Promise<
     const body = waitlistBody(v, notice.privacyVersion, proof.captchaToken, notice.adMeasurement ? (visitor.ad ?? null) : null);
     const out = await apiPublicRequest("/v1/public/waitlist", { method: "POST", body });
     const status = typeof out === "object" && out !== null ? (out as Record<string, unknown>).status : null;
-    return status === "joined" || status === "already_joined" ? { ok: true } : { ok: false, error: "down" };
+    return status === "joined" ? { ok: true, fresh: true } : status === "already_joined" ? { ok: true, fresh: false } : { ok: false, error: "down" };
   } catch (error) {
     if (error instanceof ApiRequestError && (error.status === 429 || error.code === "rate_limited")) return { ok: false, error: "rate" };
     if (error instanceof ApiRequestError && error.code === "captcha_failed") return { ok: false, error: "check" };
