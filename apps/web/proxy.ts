@@ -11,6 +11,7 @@ import { isMissingPage, NOWHERE } from "@/lib/site/missing";
 import { isClosedPath, websiteOnly } from "@/lib/site/mode";
 import { epochMs, headerValue, inTimingScope, serverTimingOn } from "@/lib/observe/timing-format";
 import { refreshSession } from "@/lib/supabase/proxy-session";
+import { hostOf, opsHost, opsVerdict } from "@/lib/staff/ops-host";
 
 /**
  * Next.js 16 "proxy" (formerly middleware). Three jobs:
@@ -85,6 +86,10 @@ export async function proxy(request: NextRequest) {
       return gone;
     }
   }
+  // ops.stack19.com serves only the staff console, and /staff answers only there (OPS_HOST, lib/staff/ops-host.ts; unset = nothing changes)
+  const ops = opsVerdict(hostOf(request.headers), pathname, opsHost());
+  if (ops === "to-console") return NextResponse.redirect(new URL("/staff", request.url), 307);
+  if (ops === "missing") return new NextResponse(null, { status: 404, headers: { "Cache-Control": "no-store", "X-Robots-Tag": "noindex", "Content-Security-Policy": csp } });
   // the staff console (STAFF_CONSOLE, owner 13 Nov 2026): /staff and below need a signed-in session like /app; with the flag off the area is a plain 404 (no sign-in redirect that would show it exists)
   const staffArea = (pathname === "/staff" || pathname.startsWith("/staff/")) && staffConsole() !== "off";
   const connectDone = pathname === "/connect/done"; // the small page a sign-in at another tool comes back to (below): the person must be signed in, like in /app

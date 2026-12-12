@@ -62,6 +62,7 @@ export const SUP = {
   savedNotSent: "Saved on the ticket, not sent yet",
   noteTag: "Internal note",
   replyTag: "Reply",
+  requestTag: "From the business",
   replyLabel: "Write a reply or a note",
   sendReply: "Save reply",
   sendNote: "Save internal note",

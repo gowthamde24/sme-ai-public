@@ -9,6 +9,8 @@ import { getLang } from "@/i18n/get-lang";
 import { ApiAuthError, ApiRequestError, fetchTenant } from "@/lib/api/client";
 import { escalate } from "@/lib/api/failure";
 import { isCanonicalUuid } from "@/lib/api/crm";
+import { listHelp } from "@/lib/api/help-tickets";
+import { helpScreens } from "@/lib/screens/flag";
 import { requireUser } from "@/lib/auth/session";
 import { BRAND_NAME } from "@/design/brand";
 
@@ -30,9 +32,11 @@ export default async function HelpPage({ params }: PageProps<"/app/tenants/[tena
     return <ApiDownV2 words={await partsWords()} />;
   }
   const lang = await getLang();
+  // "Ask us a question" (docs/contracts/help-tickets.md): offered only when HELP_SCREENS=1 AND the API's list answers (a 404 while its switch is off; a 403 for Sales and Viewers, who cannot write)
+  const ask = helpScreens() === "on" && (await listHelp(user.accessToken, tenantId).then(() => true, (e) => { if (e instanceof ApiAuthError) redirect("/login"); return false; }));
   return (
     <main className={pageMain} lang={lang}>
-      <HelpIndex t={appT(lang)} base={`/app/tenants/${tenantId}`} lang={lang} />
+      <HelpIndex t={appT(lang)} base={`/app/tenants/${tenantId}`} lang={lang} ask={ask} />
     </main>
   );
 }
