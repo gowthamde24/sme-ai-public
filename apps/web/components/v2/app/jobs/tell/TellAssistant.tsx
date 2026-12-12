@@ -151,7 +151,7 @@ export function TellAssistant({ words, base, actions }: { words: Words; base: st
   const open = draft && kind ? stillUnclear(draft, values) : [];
   const keys = kind ? KIND_KEYS[kind] : [];
   const choice = (key: string) => {
-    const opts = kind ? optionsOf(kind, key) : null;
+    const opts = kind ? optionsOf(kind, key, draft?.fields.find((f) => f.key === key)?.value) : null;
     if (!kind || opts === null || !keys.includes(key)) return null;
     const list = opts === "toggle" ? [{ value: "on", label: t("jobs.tell.yes") }, { value: "off", label: t("jobs.tell.no") }] : opts.map((o) => ({ value: o, label: optionText(t, key, o) }));
     return <Choice key={key} id={`tell-${key}`} label={labelOf(t, kind, key)} value={values[key] ?? ""} options={list} unclear={open.includes(key)} t={t} disabled={busy} onChange={(v) => setValues((s) => ({ ...s, [key]: v }))} />;

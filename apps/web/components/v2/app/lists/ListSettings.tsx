@@ -55,7 +55,7 @@ export function ListSettings({ list, words, base, rename, remove }: { list: Sell
         </div>
       </form>
       <div className="mt-5 flex flex-col gap-2">
-        {sure ? <p role="alert" className="m-0 text-[15px] font-semibold text-ink">{t("wls.settings.delete.sure", { name: list.name, n: list.rowCount })}</p> : null}
+        {sure ? <p role="alert" className="m-0 text-[15px] font-semibold text-ink">{list.rowCount === 1 ? t("wls.settings.delete.sure.one", { name: list.name }) : t("wls.settings.delete.sure", { name: list.name, n: list.rowCount })}</p> : null}
         <div className="flex flex-wrap gap-2">
           <button type="button" disabled={busy} onClick={() => void del()} className={sure ? btnMain : btnQuiet}>
             {sure ? t("wls.settings.delete.yes") : t("wls.settings.delete")}

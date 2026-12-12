@@ -2,6 +2,8 @@
  * Voice options beside each voice (C1, docs/contracts/voice-options-preview.md, 2 Dec 2026). Pure functions only: the page, the actions and the browser part all read the contract the same way.
  * A control is drawn ONLY when it is a key of the voice's `controls`; a control the voice does not have is never sent (the API refuses it with 422, never ignores it).
  */
+import { parseBackground } from "@/lib/browser-voice/background";
+
 import type { Picker, PickerVoice } from "./types";
 
 export const NUMBER_CONTROLS = ["speed", "volume", "pitch", "variation"] as const;
@@ -55,11 +57,14 @@ export function parseNoControls(v: unknown): NumberControl[] {
 }
 
 /** What C1's voice list adds to a voice item (voice-options-preview.md, section 2): the controls THIS voice has (a control is drawn only if it is a key), the four numbers it does not have, and what the workspace saved for it. Absent = the switch is off or an older API: no "Adjust" button. Kept here, not in types.ts, so the shared bundle is not touched. */
-export type VoiceOptionsFields = { controls?: Controls | null; noControls?: NumberControl[]; savedOptions?: Options | null };
+export type VoiceOptionsFields = { controls?: Controls | null; noControls?: NumberControl[]; savedOptions?: Options | null; /** the ready-made style and loudness the workspace saved for this voice (voice-styles-ui.md) */ savedStyle?: string; savedLoudness?: string; /** `sample_voice`: one of the voices of the approved website samples; shown first */ sampleVoice?: boolean };
+/** The ready-made styles and loudness steps the voice list carries when C1's switch is on; the words are the API's own, in four languages. */
+export type NamedChoice = { id: string; label: Partial<Record<string, string>>; blurb: Partial<Record<string, string>>; isDefault: boolean };
+export type VoiceStyles = { styles: NamedChoice[]; loudness: NamedChoice[] };
 export type OptionVoice = PickerVoice & VoiceOptionsFields;
 /** A quick preset (Calm, Warm, Quick): it only FILLS the controls. The list is empty until the owner has approved each by ear; the names are data. */
 export type OptionPreset = { id: string; name: string; /** the same numbers for every voice (older shape) */ options?: Options; /** C1's shape: the numbers for each provider (`options.cartesia`, `options.sarvam`); a key that is absent = Normal */ byProvider?: Partial<Record<"cartesia" | "sarvam", Options>> };
-export type OptionsPicker = Picker & { optionPresets?: OptionPreset[] };
+export type OptionsPicker = Picker & { optionPresets?: OptionPreset[]; voiceStyles?: VoiceStyles };
 
 /** What the workspace saved for one voice (`saved_options`), or null. Anything outside its range is dropped (the screen never starts from a value it could not send). */
 export function parseSavedOptions(v: unknown, controls: Controls | null): Options | null {
@@ -110,7 +115,19 @@ export function sameOptions(controls: Controls, a: Options, b: Options): boolean
 }
 
 export type ScriptLine = { who: "assistant" | "caller"; text: string; spoken: boolean };
-export type OptionsPreview = { previewId: string; cached: boolean; voiceId: string; script: ScriptLine[]; applied: Record<string, unknown>; notApplied: string[]; mime: string; base64: string; seconds: number };
+/** The phone line's band, as the API gives it, for the background loop the browser mixes under a sample (the sample's own audio is already filtered). */
+export type PhoneBand = { highpassHz: number; lowpassHz: number; q: number; makeupGain: number };
+export type PreviewBed = { name: string; gain: number; speakingGain: number; band: PhoneBand | null };
+export type OptionsPreview = { bed?: PreviewBed | null; previewId: string; cached: boolean; voiceId: string; script: ScriptLine[]; applied: Record<string, unknown>; notApplied: string[]; mime: string; base64: string; seconds: number };
+
+/** `background` of a preview answer: the loop's name and gains (read like a practice call's), and the phone band it is played through. */
+function parseBed(v: unknown): PreviewBed | null {
+  const loop = parseBackground(v);
+  if (!loop || !isRecord(v)) return null;
+  const b = v.phone_band;
+  const band = isRecord(b) && num(b.highpass_hz) && b.highpass_hz > 20 && b.highpass_hz < 2000 && num(b.lowpass_hz) && b.lowpass_hz > 1000 && b.lowpass_hz < 20000 && num(b.q) && b.q > 0.1 && b.q < 5 && num(b.makeup_gain) && b.makeup_gain > 0 && b.makeup_gain <= 4 ? { highpassHz: b.highpass_hz, lowpassHz: b.lowpass_hz, q: b.q, makeupGain: b.makeup_gain } : null;
+  return { ...loop, band };
+}
 
 /** The answer of the preview: null when it is not the contract (never half-drawn). The audio must be a short, audio/ file. */
 export function parsePreview(v: unknown): OptionsPreview | null {
@@ -120,7 +137,9 @@ export function parsePreview(v: unknown): OptionsPreview | null {
   const script = Array.isArray(v.script)
     ? v.script.flatMap((x) => (isRecord(x) && (x.who === "assistant" || x.who === "caller") && typeof x.text === "string" && x.text.trim() !== "" ? [{ who: x.who as "assistant" | "caller", text: x.text.slice(0, 600), spoken: x.spoken === true }] : [])).slice(0, 12)
     : [];
+  const bed = parseBed(v.background);
   return {
+    ...(bed ? { bed } : {}),
     previewId: v.preview_id,
     cached: v.cached === true,
     voiceId: typeof v.voice_id === "string" ? v.voice_id : "",
@@ -151,6 +170,18 @@ export function cleanOptions(raw: unknown): Record<string, unknown> | null {
   if (raw.style !== undefined) {
     if (raw.style === null || (STYLES as readonly unknown[]).includes(raw.style)) out.style = raw.style;
     else return null;
+  }
+  // the ready-made choices (voice-styles-ui.md): closed words and one small whole number; the API refuses a word it does not know
+  for (const [k, pattern] of [["voice_style", /^[a-z_]{2,20}$/], ["loudness", /^[a-z_]{2,8}$/], ["background", /^[a-z_]{2,20}$/]] as const) {
+    const x = raw[k];
+    if (x === undefined) continue;
+    if (typeof x !== "string" || !pattern.test(x)) return null;
+    out[k] = x;
+  }
+  const db = raw.background_volume_db;
+  if (db !== undefined) {
+    if (!Number.isInteger(db) || (db as number) < -80 || (db as number) > 0) return null;
+    out.background_volume_db = db;
   }
   return out;
 }

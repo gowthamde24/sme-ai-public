@@ -49,7 +49,7 @@ describe("day one: the setup checklist", () => {
     expect(steps.map((s) => /Optional/.test(s.textContent ?? ""))).toEqual([false, false, true, true, true, false, false]);
     expect(within(steps[1] as HTMLElement).getByText("4 min")).toBeInTheDocument(); // the current step shows Start, the others their minutes
     expect(steps[0]).toHaveTextContent("Tell us about your business");
-    expect(steps[0]).toHaveTextContent("Name, address, timings, what you sell");
+    expect(steps[0]).toHaveTextContent("Its name. Address and timings can follow.");
     expect(steps[2]).toHaveTextContent("Optional · defaults are set");
   });
 

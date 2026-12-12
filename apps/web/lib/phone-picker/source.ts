@@ -102,14 +102,16 @@ export async function readOwn(token: string, tenantId: string): Promise<OwnNumbe
 }
 
 /**
- * The workspace's number for the page that has no picker (PHONE_PICKER off, VoiceLink only): a read of `GET /numbers`; where the API does not have it yet or fails, null (the page then says "We set up your number for you"). Never throws except for a lost session.
+ * The workspace's number for the page that has no picker (PHONE_PICKER off, VoiceLink only): a read of `GET /numbers`. `unread` when the API could not answer (it answers 503 `numbers_unavailable` when the buying side is not set up, and that
+ * must not be drawn as "No phone number yet": the line may well be there). Never throws except for a lost session.
  */
-export async function readNumber(token: string, tenantId: string): Promise<OwnNumber | null> {
+export type NumberRead = { mode: "ok"; own: OwnNumber | null } | { mode: "unread" };
+export async function readNumber(token: string, tenantId: string): Promise<NumberRead> {
   try {
-    return (await listOwn(token, tenantId))[0] ?? null;
+    return { mode: "ok", own: (await listOwn(token, tenantId))[0] ?? null };
   } catch (error) {
     if (error instanceof ApiAuthError) throw error;
-    return null;
+    return { mode: "unread" };
   }
 }
 

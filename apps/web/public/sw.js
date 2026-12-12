@@ -1,19 +1,19 @@
 /* The offline shell worker (job BL). Served from /sw.js, scope "/".
  *
  * What it does, and (more important) what it never does:
- *  - It keeps ONE small thing for offline use: the "You're offline" page (four languages), its stylesheet and the circle picture. Nothing else is needed to show it.
+ *  - It keeps ONE small thing for offline use: the "You're offline" page (four languages), its stylesheet and the logo. Nothing else is needed to show it.
  *  - A page the person opens is always fetched from the network. If the network is gone, the offline page is shown instead. A page is NEVER stored: pages and API answers carry customer data.
  *  - It stores the application's own files under /_next/static/ (the code and fonts, named by their content, no customer data) so the app starts faster on a bad connection. Never in development,
  *    where those files change under the same name.
  *  - Everything else (any other request, any POST, any server action, any /api/ or /app/ address, any request that carries an Authorization header, any other site) is not touched: the browser goes to the network as if this worker were not here.
  *  - It remembers the person's language (one word, in the cache "sme-prefs") so the offline page speaks it. That is all it remembers.
  */
-const VERSION = "v1";
+const VERSION = "v2";
 const SHELL = "sme-shell-" + VERSION;
 const STATIC = "sme-static-" + VERSION;
 const PREFS = "sme-prefs";
 const LANGS = ["en", "te", "hi", "kn"];
-const SHELL_URLS = ["/offline/en.html", "/offline/te.html", "/offline/hi.html", "/offline/kn.html", "/offline/offline.css", "/icons/orb.svg"];
+const SHELL_URLS = ["/offline/en.html", "/offline/te.html", "/offline/hi.html", "/offline/kn.html", "/offline/offline.css", "/icons/mark.svg"];
 const MAX_STATIC = 150;
 // development builds register with ?dev=1: their files are not named by content, so they are never kept
 const DEV = new URL(self.location.href).searchParams.get("dev") === "1";

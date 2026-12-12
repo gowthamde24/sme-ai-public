@@ -116,7 +116,7 @@ function ExchangeView({ x, w, c, onEdit, base, onStatus, onSay, onNext, mis, onR
         <div data-chat="assistant" className={`${bubble} self-start border border-line bg-surface-2`}>
           <MarkdownLite text={x.answer} />
           {x.interrupted ? <p data-chat="interrupted" className="mt-1 text-xs font-semibold text-muted">{c("bv.live.interrupted")}</p> : null}
-          <button type="button" data-chat="copy" onClick={copy} aria-label={c("bv.chat.copy")} className="mt-1 inline-flex min-h-8 items-center gap-1 text-xs font-semibold text-muted hover:text-ink">
+          <button type="button" data-chat="copy" onClick={copy} aria-label={c("bv.chat.copy")} className="mt-1 inline-flex min-h-8 max-md:min-h-11 items-center gap-1 text-xs font-semibold text-muted hover:text-ink">
             <Copy className="size-3.5" aria-hidden="true" />
             {copied ? c("bv.chat.copied") : c("bv.chat.copy")}
           </button>

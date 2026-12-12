@@ -309,7 +309,14 @@ export function ImportScreen({ words, base, role, test, fileEndpoint, actions, s
               <label htmlFor="li-who" className={fieldLabel}>
                 {t("li.one.name")}
               </label>
-              <input id="li-who" autoComplete="off" maxLength={80} className={fieldInput} value={who} onChange={(e) => (setWho(e.target.value), setRead(null), stale())} />
+              <input id="li-who" autoComplete="off" maxLength={80} className={fieldInput} value={who} onChange={(e) => {
+                const next = e.target.value;
+                // the consent entry takes this name unless something else was typed there (it was asked twice)
+                setConsent((c) => (c.list_name === "" || c.list_name === who ? { ...c, list_name: next } : c));
+                setWho(next);
+                setRead(null);
+                stale();
+              }} />
             </div>
             <div>
               <label htmlFor="li-note" className={fieldLabel}>

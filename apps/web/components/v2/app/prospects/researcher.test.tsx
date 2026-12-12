@@ -121,27 +121,27 @@ describe("the lists use the Researcher card only under JOBS", () => {
   });
 });
 
-describe("the free-search line and Find shops now", () => {
+describe("the free-search line and Find businesses now", () => {
   const avail = (left: number, per = 1) => parseAvailability({ access: left === 0 ? "limit_reached" : "available", source: "fixture", reason: "ok", searches_per_month: per, searches_left_this_month: left });
   it("JOBS: '1 free search a month · 1 left · last search 12 Nov', the chip '1 search left' and the button", () => {
     render(<FinderQuota words={words} availability={avail(1)} plansHref="/p" jobs lastSearchAt="2026-11-12T08:00:00Z" findHref="#finder-box" />);
     expect(screen.getByText("1 free search a month · 1 left · last search 12 Nov")).toBeInTheDocument();
     expect(screen.getByText("1 search left")).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Find shops now" })).toHaveAttribute("href", "#finder-box");
+    expect(screen.getByRole("link", { name: "Find businesses now" })).toHaveAttribute("href", "#finder-box");
   });
   it("more searches a month, and no date when there was no search yet", () => {
     render(<FinderQuota words={words} availability={avail(2, 3)} plansHref="/p" jobs lastSearchAt={null} findHref="#finder-box" />);
     expect(screen.getByText("3 free searches a month · 2 left")).toBeInTheDocument();
     expect(screen.getByText("2 searches left")).toBeInTheDocument();
   });
-  it("used up: the older note with the way to plans, and no 'Find shops now'", () => {
+  it("used up: the older note with the way to plans, and no 'Find businesses now'", () => {
     render(<FinderQuota words={words} availability={avail(0)} plansHref="/p" jobs lastSearchAt="2026-11-12T08:00:00Z" findHref="#finder-box" />);
-    expect(screen.queryByRole("link", { name: "Find shops now" })).toBeNull();
+    expect(screen.queryByRole("link", { name: "Find businesses now" })).toBeNull();
     expect(screen.getByRole("link", { name: "See plans" })).toBeInTheDocument();
   });
   it("without JOBS the line is the one it always was", () => {
     render(<FinderQuota words={words} availability={avail(1)} plansHref="/p" />);
     expect(screen.getByText("1 free search a month on every plan · 1 left this month")).toBeInTheDocument();
-    expect(screen.queryByRole("link", { name: "Find shops now" })).toBeNull();
+    expect(screen.queryByRole("link", { name: "Find businesses now" })).toBeNull();
   });
 });

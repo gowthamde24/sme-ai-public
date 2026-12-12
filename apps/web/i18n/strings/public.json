@@ -33,10 +33,10 @@
   }
  },
  "pub.c.start": {
-  "en": "Start free",
-  "te": "ఉచితంగా మొదలు పెట్టండి",
-  "hi": "फ्री में शुरू करें",
-  "kn": "ಉಚಿತವಾಗಿ ಶುರು ಮಾಡಿ",
+  "en": "Get free early access",
+  "te": "ఫ్రీ ఎర్లీ యాక్సెస్ తీసుకోండి",
+  "hi": "मुफ़्त अर्ली एक्सेस पाएँ",
+  "kn": "ಉಚಿತ ಅರ್ಲಿ ಅಕ್ಸೆಸ್ ಪಡೆಯಿರಿ",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
@@ -55,36 +55,36 @@
   }
  },
  "pub.price.meta.d": {
-  "en": "Early access is free. Pay per use has no monthly fee: calls are {minute} credits a minute. Pro is {pro} a month. 1 credit = ₹1. Prices are without GST.",
-  "te": "ఎర్లీ యాక్సెస్ ఫ్రీ. పే పర్ యూజ్‌కి నెలవారీ ఫీజు లేదు: కాల్స్ నిమిషానికి {minute} క్రెడిట్స్. ప్రో నెలకు {pro}. 1 క్రెడిట్ = ₹1. ధరలు GST లేకుండా.",
-  "hi": "अर्ली एक्सेस फ्री है। पे पर यूज़ में कोई मंथली फ़ीस नहीं: कॉल {minute} क्रेडिट प्रति मिनट। प्रो {pro} महीना। 1 क्रेडिट = ₹1। कीमतें GST के बिना हैं।",
-  "kn": "ಅರ್ಲಿ ಆಕ್ಸೆಸ್ ಉಚಿತ. ಪೇ ಪರ್ ಯೂಸ್‌ಗೆ ತಿಂಗಳ ಶುಲ್ಕ ಇಲ್ಲ: ಕಾಲ್‌ಗಳು ನಿಮಿಷಕ್ಕೆ {minute} ಕ್ರೆಡಿಟ್. ಪ್ರೋ ತಿಂಗಳಿಗೆ {pro}. 1 ಕ್ರೆಡಿಟ್ = ₹1. ಬೆಲೆಗಳು GST ಇಲ್ಲದೆ.",
+  "en": "Free during early access. Pay per use: {minute} credits a minute plus {number} credits a month for your business number, excluding GST.",
+  "te": "ఎర్లీ యాక్సెస్‌లో ఫ్రీ. పే పర్ యూజ్: నిమిషానికి {minute} క్రెడిట్స్, మీ బిజినెస్ నంబర్‌కి నెలకు {number} క్రెడిట్స్, GST అదనం.",
+  "hi": "अर्ली एक्सेस में फ़्री। पे पर यूज़: {minute} क्रेडिट प्रति मिनट और आपके बिज़नेस नंबर के {number} क्रेडिट हर महीने, GST अलग।",
+  "kn": "ಅರ್ಲಿ ಆಕ್ಸೆಸ್‌ನಲ್ಲಿ ಉಚಿತ. ಪೇ ಪರ್ ಯೂಸ್: ನಿಮಿಷಕ್ಕೆ {minute} ಕ್ರೆಡಿಟ್, ನಿಮ್ಮ ಬಿಸಿನೆಸ್ ನಂಬರ್‌ಗೆ ತಿಂಗಳಿಗೆ {number} ಕ್ರೆಡಿಟ್, GST ಪ್ರತ್ಯೇಕ.",
   "status": {
-   "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed"
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
   }
  },
  "pub.price.title": {
-  "en": "Simple pricing: plans in rupees, usage in credits",
-  "te": "సింపుల్ ధరలు: ప్లాన్లు రూపాయల్లో, వాడకం క్రెడిట్స్‌లో",
-  "hi": "सीधी कीमतें: प्लान रुपयों में, इस्तेमाल क्रेडिट में",
-  "kn": "ಸರಳ ಬೆಲೆಗಳು: ಪ್ಲಾನ್‌ಗಳು ರೂಪಾಯಿಯಲ್ಲಿ, ಬಳಕೆ ಕ್ರೆಡಿಟ್‌ಗಳಲ್ಲಿ",
+  "en": "Simple pricing",
+  "te": "సింపుల్ ధరలు",
+  "hi": "सीधी कीमत",
+  "kn": "ಸರಳ ಬೆಲೆ",
   "status": {
-   "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed"
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
   }
  },
  "pub.price.sub": {
-  "en": "See the plans. Paid plans are not open yet.",
-  "te": "ప్లాన్లు చూడండి. పెయిడ్ ప్లాన్లు ఇంకా మొదలవలేదు.",
-  "hi": "प्लान देखें। पेड प्लान अभी चालू नहीं हैं।",
-  "kn": "ಪ್ಲಾನ್‌ಗಳನ್ನು ನೋಡಿ. ಪೇಡ್ ಪ್ಲಾನ್‌ಗಳು ಇನ್ನೂ ಶುರುವಾಗಿಲ್ಲ.",
+  "en": "Paid plans are not open yet.",
+  "te": "పెయిడ్ ప్లాన్‌లు ఇంకా మొదలవలేదు.",
+  "hi": "पेड प्लान अभी शुरू नहीं हुए।",
+  "kn": "ಪೇಯ್ಡ್ ಪ್ಲಾನ್‌ಗಳು ಇನ್ನೂ ಶುರುವಾಗಿಲ್ಲ.",
   "status": {
-   "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed"
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
   }
  },
  "pub.price.early": {
@@ -352,14 +352,14 @@
   }
  },
  "pub.price.faq.1.a": {
-  "en": "When paid plans open: Add credits any time, or choose a plan. Nothing is charged by itself.",
-  "te": "పెయిడ్ ప్లాన్లు మొదలయ్యాక: ఎప్పుడైనా క్రెడిట్స్ యాడ్ చేయండి, లేదా ఒక ప్లాన్ ఎంచుకోండి. మీరు చెప్పకుండా ఏదీ చార్జ్ చేయం.",
-  "hi": "पेड प्लान चालू होने पर: कभी भी क्रेडिट जोड़ें, या कोई प्लान चुनें। अपने आप कुछ चार्ज नहीं होता।",
-  "kn": "ಪೇಡ್ ಪ್ಲಾನ್‌ಗಳು ಶುರುವಾದಾಗ: ಯಾವಾಗ ಬೇಕಾದರೂ ಕ್ರೆಡಿಟ್ ಸೇರಿಸಿ, ಅಥವಾ ಪ್ಲಾನ್ ಆಯ್ಕೆ ಮಾಡಿ. ತಾನಾಗಿ ಏನೂ ಚಾರ್ಜ್ ಆಗುವುದಿಲ್ಲ.",
+  "en": "When paid plans open you add credits and pay for what you use.",
+  "te": "పెయిడ్ ప్లాన్‌లు మొదలయ్యాక క్రెడిట్స్ వేసుకుని, వాడినంతకే చెల్లిస్తారు.",
+  "hi": "पेड प्लान खुलने पर आप क्रेडिट डालते हैं और इस्तेमाल के पैसे देते हैं।",
+  "kn": "ಪೇಯ್ಡ್ ಪ್ಲಾನ್ ತೆರೆದಾಗ ಕ್ರೆಡಿಟ್ ಸೇರಿಸಿ, ಬಳಸಿದಷ್ಟಕ್ಕೆ ಹಣ ಕೊಡುತ್ತೀರಿ.",
   "status": {
-   "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed"
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
   }
  },
  "pub.price.faq.2.q": {
@@ -374,14 +374,14 @@
   }
  },
  "pub.price.faq.2.a": {
-  "en": "Yes. Plans renew monthly and you can stop before the next month.",
-  "te": "అవును. ప్లాన్లు నెలనెలా రెన్యూ అవుతాయి, తర్వాతి నెలకు ముందే ఆపవచ్చు.",
-  "hi": "हाँ। प्लान हर महीने रिन्यू होते हैं और आप अगले महीने से पहले बंद कर सकते हैं।",
-  "kn": "ಹೌದು. ಪ್ಲಾನ್‌ಗಳು ತಿಂಗಳಿಗೊಮ್ಮೆ ರಿನ್ಯೂ ಆಗುತ್ತವೆ, ಮುಂದಿನ ತಿಂಗಳ ಮೊದಲೇ ನಿಲ್ಲಿಸಬಹುದು.",
+  "en": "Yes. Cancel any time.",
+  "te": "అవును. ఎప్పుడైనా మానేయవచ్చు.",
+  "hi": "हाँ। कभी भी बंद कर सकते हैं।",
+  "kn": "ಹೌದು. ಯಾವಾಗ ಬೇಕಾದರೂ ನಿಲ್ಲಿಸಬಹುದು.",
   "status": {
-   "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed"
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
   }
  },
  "pub.price.faq.3.q": {
@@ -1045,14 +1045,14 @@
   }
  },
  "pub.help.contact.2": {
-  "en": "Or use Talk to us: tell us your name, your number and your kind of business, and we reach out at a time that suits you.",
-  "te": "లేదా టాక్ టు అస్ వాడండి: మీ పేరు, నంబర్, మీ బిజినెస్ రకం చెప్పండి, మీకు నచ్చిన టైమ్‌లో మేము సంప్రదిస్తాం.",
-  "hi": "या “हमसे बात करें” में अपना नाम, नंबर और किस तरह का बिज़नेस है, यह बताएँ। हम जिस समय आपको ठीक लगे, उस समय आपसे बात करेंगे।",
-  "kn": "ಅಥವಾ “ನಮ್ಮೊಂದಿಗೆ ಮಾತಾಡಿ” ಬಳಸಿ: ನಿಮ್ಮ ಹೆಸರು, ನಂಬರ್ ಮತ್ತು ಯಾವ ತರದ ಬಿಸಿನೆಸ್ ಎಂದು ಹೇಳಿ, ನಿಮಗೆ ಅನುಕೂಲವಾದ ಸಮಯಕ್ಕೆ ನಾವು ಸಂಪರ್ಕಿಸುತ್ತೇವೆ.",
+  "en": "Or reach us through the Talk to us page.",
+  "te": "లేదా టాక్ టు అస్ పేజీ ద్వారా మమ్మల్ని సంప్రదించండి.",
+  "hi": "या “हमसे बात करें” पेज से हमसे संपर्क करें।",
+  "kn": "ಅಥವಾ “ನಮ್ಮೊಂದಿಗೆ ಮಾತಾಡಿ” ಪೇಜ್ ಮೂಲಕ ನಮ್ಮನ್ನು ಸಂಪರ್ಕಿಸಿ.",
   "status": {
-   "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed"
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
   }
  },
  "pub.help.contact.3": {
@@ -2131,6 +2131,50 @@
    "te": "reviewed",
    "hi": "reviewed",
    "kn": "reviewed"
+  }
+ },
+ "pub.price.faq.4.q": {
+  "en": "What is a credit?",
+  "te": "క్రెడిట్ అంటే ఏంటి?",
+  "hi": "क्रेडिट क्या है?",
+  "kn": "ಕ್ರೆಡಿಟ್ ಅಂದರೆ ಏನು?",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "pub.price.faq.4.a": {
+  "en": "1 credit = ₹1. Credits you add can be used for 90 days.",
+  "te": "1 క్రెడిట్ = ₹1. మీరు వేసిన క్రెడిట్స్ 90 రోజులు వాడుకోవచ్చు.",
+  "hi": "1 क्रेडिट = ₹1। आपके डाले हुए क्रेडिट 90 दिन तक इस्तेमाल हो सकते हैं।",
+  "kn": "1 ಕ್ರೆಡಿಟ್ = ₹1. ನೀವು ಸೇರಿಸಿದ ಕ್ರೆಡಿಟ್ 90 ದಿನ ಬಳಸಬಹುದು.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "pub.price.faq.5.q": {
+  "en": "Can I have more than one number?",
+  "te": "ఒకటి కంటే ఎక్కువ నంబర్లు తీసుకోవచ్చా?",
+  "hi": "क्या एक से ज़्यादा नंबर ले सकते हैं?",
+  "kn": "ಒಂದಕ್ಕಿಂತ ಹೆಚ್ಚು ನಂಬರ್ ಪಡೆಯಬಹುದೇ?",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "pub.price.faq.5.a": {
+  "en": "Yes. Each extra number is {number} credits a month.",
+  "te": "అవును. ప్రతి అదనపు నంబర్‌కి నెలకు {number} క్రెడిట్స్.",
+  "hi": "हाँ। हर अतिरिक्त नंबर {number} क्रेडिट हर महीने।",
+  "kn": "ಹೌದು. ಪ್ರತಿ ಹೆಚ್ಚುವರಿ ನಂಬರ್‌ಗೆ ತಿಂಗಳಿಗೆ {number} ಕ್ರೆಡಿಟ್.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
   }
  }
 }

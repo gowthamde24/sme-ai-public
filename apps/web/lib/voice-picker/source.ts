@@ -6,7 +6,7 @@ import { postOptionsPreview, putVoiceWithOptions } from "@/lib/api/voice-options
 import type { CallLang } from "@/lib/assistant/types";
 import type { Preview } from "@/lib/opening-line/types";
 import { readJar, writeJar } from "@/lib/mock/jar";
-import { voicePickerScreens } from "@/lib/screens/flag";
+import { voicePickerScreens, voiceStyleScreens } from "@/lib/screens/flag";
 
 import { cleanOptions, type OptionsPicker, type OptionsPreview } from "./options";
 import { MOCK_VOICES, PICKER_LANGS, VOICE_ID, type Choices, type Gender, type Picker, type PickerLang } from "./types";
@@ -59,7 +59,9 @@ export async function readVoicePicker(ctx: Ctx): Promise<{ mode: "off" } | { mod
   if (mode === "off") return { mode: "off" };
   if (mode === "mock") return { mode: "ok", data: await mock() };
   try {
-    return { mode: "ok", data: await getVoicePicker(ctx.token, ctx.tenantId) };
+    const data = await getVoicePicker(ctx.token, ctx.tenantId);
+    if (voiceStyleScreens() !== "on") delete data.voiceStyles; // the web's own switch: off = the "Adjust" panel as before, whatever the API sends
+    return { mode: "ok", data };
   } catch (error) {
     if (error instanceof ApiAuthError) throw error;
     return { mode: "unavailable" };

@@ -1,52 +1,66 @@
 import "@/design/v9.css";
 
-import { V9Calc, V9Cta, V9Faq, V9Finder, V9Ftr, V9Greet, V9Guard, V9Hdr, V9Hero, V9How, V9Jobs, V9Pricing, V9Try, V9Voices, V9Wit } from "./generated";
-import { Reveal, StickyBarLazy } from "./lazy";
-import { V9SampleCalls } from "./SampleCalls";
-import { V9Dev, V9Picker, V9Why, V9Works } from "./v2";
-import { sampleCalls } from "@/lib/site/sample-calls";
-import { V9VoiceGallery } from "./VoiceGallery";
-import type { WaitlistAction } from "@/components/v2/site/WaitlistSection";
+import { V9Faq, V9Finder, V9Ftr, V9Guard, V9Hdr, V9How, V9Jobs, V9Pricing, V9Try, V9Wit } from "./generated";
+import { V9Band, V9Biz, V9Hero, V9Late, V9Natural, V9Strip, V9Works } from "./home-sections";
+import { EarlySheet } from "./early-sheet";
+import { AnimGateLazy, StickyBarLazy } from "./lazy";
+import { V9LandingSamples } from "./LandingSamples";
+import { hasWaitlist, waitlistWords, type WaitlistAction } from "@/components/v2/site/WaitlistSection";
 import type { SiteLang } from "@/i18n/lang";
 import type { SiteT } from "@/i18n/site";
 import { shownLangs } from "@/i18n/site-lang";
+import { turnstileSiteKey } from "@/lib/security/turnstile";
+import { landingSamples } from "@/lib/site/landing-samples";
+import { SITE_PACKS, textIn } from "@/lib/site/packs";
 import { sitePath } from "@/lib/site/paths";
+import { WAITLIST_LANGS, WAITLIST_LANG_NAMES } from "@/lib/waitlist/types";
 
 /**
- * The home page of the public site (landing v9, approved by the owner on 23 Nov 2026; the picture is mocks/landing-v9/index.html). Its own header and footer (the other pages keep the site shell's), twelve
- * sections, and the few islands in ./clients. Light only, like the mock; its CSS is design/v9.css, every rule under `.v9`.
+ * The home page of the public site (redesigned 11 Dec 2026 to the planner's brief, for visitors from an ad): phone first, one button label everywhere, and no input field until the button is pressed. Light only; its CSS
+ * is design/v9.css, every rule under `.v9`.
  */
-export function V9Home({ t, lang, waitlist }: { t: SiteT; lang: SiteLang; /** the early-access action: when the waitlist is on, the section at the foot is the real form (the e-mail line stays as the fallback) */ waitlist?: WaitlistAction }) {
-  // "Hear a call" is offered only where the sample calls section is drawn (there is something to play)
-  const hear = sampleCalls().length > 0 ? "#sample-calls" : null;
+export function V9Home({ t, lang, waitlist }: { t: SiteT; lang: SiteLang; /** the early-access action: when the waitlist is on, the button opens the form in a sheet (the contact page and the e-mail line stay as the ways without it) */ waitlist?: WaitlistAction }) {
+  // the sample calls are drawn only when the build has approved ones (lib/site/landing-samples.ts: SAMPLE_CALLS=1); the section on how they were made goes with them
+  const samples = landingSamples();
   const hrefs = Object.fromEntries(shownLangs(lang).map((l) => [l, sitePath(l, { kind: "home" })]));
   return (
     <div className="v9">
       <V9Hdr t={t} lang={lang} hrefs={hrefs} />
       <main id="main">
-        <V9Hero t={t} lang={lang} hear={hear} />
-        <V9Picker t={t} lang={lang} />
-        <V9Why t={t} />
-        <V9Try t={t} />
-        <V9Greet t={t} />
+        <V9Hero t={t} lang={lang} />
+        <V9Biz t={t} lang={lang} hear={samples.length > 0} />
+        <V9LandingSamples t={t} lang={lang} />
         <V9How t={t} lang={lang} />
-        <V9Finder t={t} />
-        <V9SampleCalls t={t} lang={lang} />
-        <V9Voices t={t} lang={lang} />
-        <V9VoiceGallery t={t} lang={lang} />
-        <V9Jobs t={t} />
         <V9Wit t={t} lang={lang} />
+        <V9Try t={t} />
+        <V9Jobs t={t} />
+        {samples.length > 0 ? <V9Natural t={t} /> : null}
+        <V9Works t={t} lang={lang} />
+        <V9Finder t={t} />
         <V9Guard t={t} />
-        <V9Calc t={t} />
-        <V9Works t={t} />
-        <V9Pricing t={t} />
-        <V9Dev t={t} lang={lang} />
+        <V9Late t={t} />
+        <V9Strip t={t} />
+        <V9Pricing t={t} lang={lang} />
         <V9Faq t={t} />
-        <V9Cta t={t} lang={lang} waitlist={waitlist} />
+        <V9Band t={t} lang={lang} />
       </main>
       <V9Ftr t={t} lang={lang} />
-      <Reveal />
-      <StickyBarLazy hear={hear} join="#early-access" hearLabel={t("v9.v2.hear")} joinLabel={t("v9.hero.5")} />
+      {hasWaitlist(waitlist) ? (
+        <EarlySheet
+          title={t("v9.hero.5")}
+          close={t("v9.sheet.close")}
+          form={{
+            lang,
+            types: SITE_PACKS.map((p) => ({ slug: p.slug, name: textIn(p.names, lang) })).concat([{ slug: "other", name: t("contact.type.other") }]),
+            langs: WAITLIST_LANGS.map((code) => ({ code, name: WAITLIST_LANG_NAMES[code] })),
+            words: waitlistWords(t),
+            turnstile: turnstileSiteKey(),
+            action: waitlist,
+          }}
+        />
+      ) : null}
+      <AnimGateLazy />
+      <StickyBarLazy hear={null} join="#early-access" hearLabel={t("v9.v2.hear")} joinLabel={t("v9.hero.5")} />
     </div>
   );
 }

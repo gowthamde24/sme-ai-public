@@ -22,7 +22,7 @@ describe("paste a list of names", () => {
   });
   it("counts the names, saves them with the list's own call and says how many were added", async () => {
     const commit = vi.fn(async () => ({ ok: true as const, created: 2, updated: 0 }));
-    render(<PasteNames words={WORDS} columns={[col(null, "Name", "text"), col("note", "Note", "text")]} commit={commit} />);
+    render(<PasteNames words={WORDS} columns={[col("note", "Note", "text")]} commit={commit} />);
     fireEvent.click(screen.getByRole("button", { name: "Paste a list of names" }));
     expect(screen.getByText("Nothing to add yet.")).toBeInTheDocument();
     fireEvent.change(screen.getByRole("textbox"), { target: { value: "One - 100\nTwo" } });
@@ -33,7 +33,7 @@ describe("paste a list of names", () => {
   });
   it("a refusal is said in its own plain sentence and nothing is cleared", async () => {
     const commit = vi.fn(async () => ({ ok: false as const, error: "Too many." }));
-    render(<PasteNames words={WORDS} columns={[col(null, "Name", "text")]} commit={commit} />);
+    render(<PasteNames words={WORDS} columns={[col("price", "Price", "rupees", "price")]} commit={commit} />);
     fireEvent.click(screen.getByRole("button", { name: "Paste a list of names" }));
     fireEvent.change(screen.getByRole("textbox"), { target: { value: "One" } });
     fireEvent.click(screen.getByRole("button", { name: "Add 1" }));

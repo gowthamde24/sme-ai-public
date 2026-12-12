@@ -9,17 +9,21 @@ import { siteT } from "@/i18n/site";
 import { industryPages } from "@/lib/screens/flag";
 import { requestIndexable } from "@/lib/seo/index-rule";
 import { OG_SIZE, ogImagePath } from "@/lib/seo/site";
-import { industryPath, INDUSTRY_LANGS, type IndustryLang } from "@/lib/site/industries";
+import { devGuideIn } from "@/lib/site/dev-guide";
+import { industryPath, INDUSTRY_LANGS, isDevGuideSlug, type IndustryLang } from "@/lib/site/industries";
 import { industryIn } from "@/lib/site/industry-words";
 
+import { DevGuidePage } from "./DevGuidePage";
 import { IndustryPage } from "./IndustryPage";
 
 /** The head and the page of a trade page in one language: shared by `/for/<industry>` and `/te|hi|kn/for/<industry>`. */
 export async function industryMetadata(slug: string, lang: IndustryLang): Promise<Metadata> {
   if (!industryPages()) return {};
-  const found = industryIn(slug, lang);
-  if (!found) return {};
-  const page = found.industry;
+  // the developer guide ("Send us a lead, get the call") is served beside the trade pages
+  const guide = isDevGuideSlug(slug) ? devGuideIn(lang) : null;
+  const found = guide ? null : industryIn(slug, lang);
+  if (!guide && !found) return {};
+  const page = guide ? { metaTitle: guide.metaTitle, metaDescription: guide.metaDescription, headline: guide.headline } : found!.industry;
   const canonical = industryPath(lang, slug);
   const index = await requestIndexable();
   const image = ogImagePath(lang);
@@ -35,8 +39,9 @@ export async function industryMetadata(slug: string, lang: IndustryLang): Promis
 
 export async function IndustryScreen({ slug, lang }: { slug: string; lang: IndustryLang }) {
   if (!industryPages()) notFound();
-  const found = industryIn(slug, lang);
-  if (!found) notFound();
+  const guide = isDevGuideSlug(slug);
+  const found = guide ? null : industryIn(slug, lang);
+  if (!guide && !found) notFound();
   const theme = readTheme((await cookies()).get(THEME_COOKIE)?.value);
   const t = siteT(lang);
   return (
@@ -45,7 +50,7 @@ export async function IndustryScreen({ slug, lang }: { slug: string; lang: Indus
         <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-lg focus:bg-charcoal focus:px-4 focus:py-3 focus:text-on-charcoal">
           {t("skip")}
         </a>
-        <IndustryPage industry={found.industry} ui={found.ui} lang={lang} t={t} />
+        {guide ? <DevGuidePage t={t} lang={lang} /> : <IndustryPage industry={found!.industry} ui={found!.ui} lang={lang} t={t} />}
       </div>
     </V2Root>
   );

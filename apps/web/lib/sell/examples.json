@@ -1,0 +1,135 @@
+{
+ "_note": "The Say it box's example sentence and the name placeholder of What you sell, by business type (pack code): data, English closed words and numbers (the same in every language). A pack not listed gets its style's neutral example (`neutral`); a workspace whose pack is unknown keeps the old example. Textiles keep the saree example.",
+ "neutral": {
+  "products": {
+   "say": "“Steel water bottle, 450 rupees, blue, 12 in stock.”",
+   "name": "Steel water bottle"
+  },
+  "services": {
+   "say": "“Consultation, 30 minutes, 300 rupees, book any day.”",
+   "name": "Consultation"
+  },
+  "courses": {
+   "say": "“Spoken English, 8 weeks, Mon to Fri 6 pm, 4,000 rupees, 30 seats.”",
+   "name": "Spoken English"
+  },
+  "properties": {
+   "say": "“2 BHK flat in Kukatpally, 1,150 sq ft, 68 lakh, available.”",
+   "name": "2 BHK flat"
+  },
+  "pricelist": {
+   "say": "“Steel rod 12 mm, minimum 50 pieces, 118 rupees.”",
+   "name": "Steel rod 12 mm"
+  }
+ },
+ "packs": {
+  "textiles": {
+   "say": "“Kanjivaram silk saree, 8,500 rupees, red and green, 4 in stock.”",
+   "name": "Kanjivaram silk saree"
+  },
+  "construction_materials": {
+   "say": "“Grey paver block 80 mm, 38 rupees a piece, 2,000 in stock.”",
+   "name": "Grey paver block 80 mm"
+  },
+  "auto_dealer": {
+   "say": "“Swift VXi 2019, 4,85,000 rupees, white, 1 in stock.”",
+   "name": "Swift VXi 2019"
+  },
+  "digital_products": {
+   "say": "“Course notes PDF, 499 rupees, instant download.”",
+   "name": "Course notes PDF"
+  },
+  "bakery_sweets": {
+   "say": "“Mysore pak, 600 rupees a kg, made to order.”",
+   "name": "Mysore pak"
+  },
+  "kirana": {
+   "say": "“Sona Masoori rice 25 kg, 1,350 rupees, 40 in stock.”",
+   "name": "Sona Masoori rice 25 kg"
+  },
+  "restaurant": {
+   "say": "“Veg biryani, 220 rupees, ready all day.”",
+   "name": "Veg biryani"
+  },
+  "cloud_kitchen": {
+   "say": "“Veg biryani, 220 rupees, ready all day.”",
+   "name": "Veg biryani"
+  },
+  "pharmacy": {
+   "say": "“Paracetamol 500 mg strip, 30 rupees, 100 in stock.”",
+   "name": "Paracetamol 500 mg strip"
+  },
+  "electronics": {
+   "say": "“Ceiling fan 1200 mm, 2,400 rupees, white, 8 in stock.”",
+   "name": "Ceiling fan 1200 mm"
+  },
+  "jewellery": {
+   "say": "“Gold chain 22 carat, 10 grams, 68,000 rupees, 2 in stock.”",
+   "name": "Gold chain 22 carat"
+  },
+  "furniture": {
+   "say": "“Teak cot, 6 by 5 feet, 32,000 rupees, made to order.”",
+   "name": "Teak cot"
+  },
+  "clinic": {
+   "say": "“Consultation, 20 minutes, 300 rupees, book any day.”",
+   "name": "Consultation"
+  },
+  "dental": {
+   "say": "“Teeth cleaning, 30 minutes, 800 rupees, book any day.”",
+   "name": "Teeth cleaning"
+  },
+  "physio_rehab": {
+   "say": "“Physio session, 45 minutes, 500 rupees, book any day.”",
+   "name": "Physio session"
+  },
+  "diagnostics_lab": {
+   "say": "“Blood sugar test, 150 rupees, results the same day.”",
+   "name": "Blood sugar test"
+  },
+  "gym": {
+   "say": "“Monthly membership, 1,500 rupees, any day 6 am to 10 pm.”",
+   "name": "Monthly membership"
+  },
+  "yoga_studio": {
+   "say": "“Morning yoga class, 60 minutes, 400 rupees, Mon to Sat.”",
+   "name": "Morning yoga class"
+  },
+  "vet_pet": {
+   "say": "“Vaccination, 15 minutes, 500 rupees, book any day.”",
+   "name": "Vaccination"
+  },
+  "salon_beauty": {
+   "say": "“Haircut, 30 minutes, 200 rupees, book any day.”",
+   "name": "Haircut"
+  },
+  "education": {
+   "say": "“NEET crash course, Mon to Fri 6 pm, 24,000 rupees, 30 seats.”",
+   "name": "NEET crash course"
+  },
+  "coaching": {
+   "say": "“NEET crash course, Mon to Fri 6 pm, 24,000 rupees, 30 seats.”",
+   "name": "NEET crash course"
+  },
+  "preschool": {
+   "say": "“Nursery admission, age 3, 1,800 rupees a month, 20 seats.”",
+   "name": "Nursery admission"
+  },
+  "sports_academy": {
+   "say": "“Cricket coaching, Mon to Fri 5 pm, 1,200 rupees a month, 25 seats.”",
+   "name": "Cricket coaching"
+  },
+  "skills_training": {
+   "say": "“Tally course, 2 months, Mon to Fri 6 pm, 6,000 rupees, 15 seats.”",
+   "name": "Tally course"
+  },
+  "arts_music": {
+   "say": "“Carnatic vocal class, Sat 10 am, 800 rupees a month, 10 seats.”",
+   "name": "Carnatic vocal class"
+  },
+  "real_estate": {
+   "say": "“2 BHK flat in Kukatpally, 1,150 sq ft, 68 lakh, available.”",
+   "name": "2 BHK flat"
+  }
+ }
+}
