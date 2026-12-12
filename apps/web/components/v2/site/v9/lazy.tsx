@@ -17,3 +17,5 @@ export const OrbRingLazy = dynamic(() => import("@/components/v2/app/today/v6/Or
 // the business picker: drawn on the server (its words are in the page at once), alive when its chunk arrives
 export const BizPickerLazy = dynamic(() => import("./biz-picker").then((m) => m.BizPicker));
 export const HeroOrbLazy = dynamic(() => import("./hero-orb").then((m) => m.HeroOrb), { ssr: false });
+// pauses the CSS animations of sections that are off screen: a tiny chunk of its own, on the client only
+export const AnimGateLazy = dynamic(() => import("./anim-gate").then((m) => m.AnimGate), { ssr: false });

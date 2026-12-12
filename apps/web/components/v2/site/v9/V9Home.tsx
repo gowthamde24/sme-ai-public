@@ -3,7 +3,7 @@ import "@/design/v9.css";
 import { V9Faq, V9Finder, V9Ftr, V9Guard, V9Hdr, V9How, V9Jobs, V9Pricing, V9Try, V9Wit } from "./generated";
 import { V9Band, V9Biz, V9Hero, V9Late, V9Natural, V9Strip, V9Works } from "./home-sections";
 import { EarlySheet } from "./early-sheet";
-import { StickyBarLazy } from "./lazy";
+import { AnimGateLazy, StickyBarLazy } from "./lazy";
 import { V9LandingSamples } from "./LandingSamples";
 import { hasWaitlist, waitlistWords, type WaitlistAction } from "@/components/v2/site/WaitlistSection";
 import type { SiteLang } from "@/i18n/lang";
@@ -59,6 +59,7 @@ export function V9Home({ t, lang, waitlist }: { t: SiteT; lang: SiteLang; /** th
           }}
         />
       ) : null}
+      <AnimGateLazy />
       <StickyBarLazy hear={null} join="#early-access" hearLabel={t("v9.v2.hear")} joinLabel={t("v9.hero.5")} />
     </div>
   );

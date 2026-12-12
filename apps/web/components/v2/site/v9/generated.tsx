@@ -396,12 +396,22 @@ export function V9Guard({ t }: { t: SiteT }) {
               <div className="m cu">
                 {t("v9.guard.5")}
               </div>
-              <div className="cc">
-                <i></i>
-                {t("v9.guard.6")}
-                <em>
-                  {t("v9.guard.7")}
-                </em>
+              <div className="cc-wrap">
+                <div className="cc">
+                  <i></i>
+                  {t("v9.guard.6")}
+                  <em>
+                    {t("v9.guard.7")}
+                  </em>
+                </div>
+                {/* the same card after the STOP reply, struck through: a second layer that appears over the first (no colour is animated) */}
+                <div className="cc cc-x" aria-hidden="true">
+                  <i></i>
+                  {t("v9.guard.6")}
+                  <em>
+                    {t("v9.guard.7")}
+                  </em>
+                </div>
               </div>
               <div className="m cs">
                 {t("v9.guard.8")}
@@ -441,10 +451,10 @@ export function V9Guard({ t }: { t: SiteT }) {
                 <text x="75" y="75" textAnchor="middle" dominantBaseline="central" fontSize="22" fill="#0b1020" fontFamily="inherit">
                   {"☾"}
                 </text>
-                <g className="hand">
-                  <line x1="75" y1="49" x2="75" y2="21" stroke="#f97316" strokeWidth="3" strokeLinecap="round" />
-                  <circle cx="75" cy="15" r="6" fill="#f97316" />
-                </g>
+              </svg>
+              <svg className="hand" viewBox="0 0 150 150" aria-hidden="true">
+                <line x1="75" y1="49" x2="75" y2="21" stroke="#f97316" strokeWidth="3" strokeLinecap="round" />
+                <circle cx="75" cy="15" r="6" fill="#f97316" />
               </svg>
             </div>
             <div className="dial-c">
