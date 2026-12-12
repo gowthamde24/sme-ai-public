@@ -10,6 +10,7 @@ import { TalkForm } from "@/components/v2/site/public/LazyTalkForm";
 import type { TalkWords } from "@/components/v2/site/public/TalkForm";
 import { btnPrimary, btnSecondary } from "@/components/v2/site/ui";
 import { PriceCards } from "@/components/v2/site/v9/price-cards";
+import { FaqClient } from "@/components/v2/site/v9/lazy";
 import type { PubKey, PubT } from "@/i18n/public";
 import { fillPlain } from "@/i18n/fill";
 import type { SiteLang } from "@/i18n/lang";
@@ -42,16 +43,10 @@ export function PricingPublic({ t, p, lang }: Props) {
         </div>
         <p className="mx-auto mt-3 max-w-3xl text-center text-sm text-muted" data-part="early-access">{p("pub.price.early")}</p>
         <MinutesBilled t={t} lang={lang} />
-        <div className="max-w-[760px]">
+        {/* the questions in the home page's own accordion (12 Dec 2026) */}
+        <div className="v9 faq9-page">
           <h2 className={subHead}>{p("pub.price.faq.h")}</h2>
-          <ul className="border-t border-ink">
-            {asked.map((n) => (
-              <li key={n} className="border-b border-line py-4">
-                <p className="text-lg font-semibold">{p(`pub.price.faq.${n}.q` as PubKey)}</p>
-                <p className="mt-1 text-base text-muted">{p(`pub.price.faq.${n}.a` as PubKey, v)}</p>
-              </li>
-            ))}
-          </ul>
+          <FaqClient items={asked.map((n) => ({ q: p(`pub.price.faq.${n}.q` as PubKey), a: p(`pub.price.faq.${n}.a` as PubKey, v) }))} />
         </div>
       </PubBody>
       <JsonLd data={faqLd(asked.map((n) => ({ q: fillPlain(p(`pub.price.faq.${n}.q` as PubKey)), a: fillPlain(p(`pub.price.faq.${n}.a` as PubKey, v)) })))} />
