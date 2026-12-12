@@ -19,7 +19,8 @@ export const MAX_WAITLIST_CITY = 80;
 
 export type WaitlistInput = { name: string; businessType: BusinessType; city: string; phone: string | null; email: string | null; language: WaitlistLang; marketingOptIn: boolean };
 export type WaitlistError = "name" | "city" | "contact" | "consent" | "rate" | "down" | "invalid" | "check";
-export type WaitlistResult = { ok: true } | { ok: false; error: WaitlistError };
+/** `fresh`: the API saved a NEW entry (`joined`); a repeat (`already_joined`) is the same thank-you but sends no ad event (docs/contracts/ad-measurement.md). */
+export type WaitlistResult = { ok: true; fresh?: boolean } | { ok: false; error: WaitlistError };
 
 const EMAIL = /^[^\s@<>"',;:()[\]\\]{1,64}@[^\s@<>"',;:()[\]\\]{1,190}\.[A-Za-z]{2,24}$/;
 const PHONE = /^\+?\d{7,15}$/;

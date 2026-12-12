@@ -16,17 +16,30 @@ beforeEach(() => {
 afterEach(() => vi.unstubAllEnvs());
 
 describe("the public waitlist call (contract-dpdp.md, section 1)", () => {
+  it("the ad tick's field (docs/contracts/ad-measurement.md): sent only when the notice says ad_measurement 'meta' AND the visitor ticked; fbc and fbp only when there", async () => {
+    const ad = { event_id: "7c0e2f6a-1111", page_url: "https://stack19.com/", user_agent: "UA", fbc: null, fbp: "fb.1.1733900000000.42" };
+    apiPublicRequest.mockResolvedValueOnce({ privacy_version: "2026-12-11", ad_measurement: "meta" }).mockResolvedValueOnce({ status: "joined" });
+    await postWaitlist(value, { ...NOBODY, ad });
+    expect(apiPublicRequest.mock.calls.at(-1)?.[1].body.ad_measurement).toEqual({ consent: true, event_id: "7c0e2f6a-1111", page_url: "https://stack19.com/", user_agent: "UA", fbp: "fb.1.1733900000000.42" });
+    apiPublicRequest.mockResolvedValueOnce({ privacy_version: "2026-12-11" }).mockResolvedValueOnce({ status: "joined" });
+    await postWaitlist(value, { ...NOBODY, ad });
+    expect(apiPublicRequest.mock.calls.at(-1)?.[1].body).not.toHaveProperty("ad_measurement"); // the running API cannot send it now
+    apiPublicRequest.mockResolvedValueOnce({ privacy_version: "2026-12-11", ad_measurement: "meta" }).mockResolvedValueOnce({ status: "joined" });
+    await postWaitlist(value, NOBODY);
+    expect(apiPublicRequest.mock.calls.at(-1)?.[1].body).not.toHaveProperty("ad_measurement"); // not ticked
+  });
+
   it("sends the contract's fields with the notice version the visitor saw, marketing as given, and no captcha token yet", () => {
     expect(waitlistBody(value, "2026-10-25")).toEqual({ name: "Lakshmi", business_type: "education", city: "Guntur", phone: "+919876543210", email: null, language: "ml", marketing_opt_in: false, notice_version: "2026-10-25", captcha_token: null });
   });
 
   it("reads the notice, then posts without a sign-in; 'joined' and 'already_joined' are the same thank-you", async () => {
     apiPublicRequest.mockResolvedValueOnce({ privacy_version: "2026-10-25" }).mockResolvedValueOnce({ status: "joined", marketing_opt_in: false });
-    expect(await postWaitlist(value, NOBODY)).toEqual({ ok: true });
+    expect(await postWaitlist(value, NOBODY)).toEqual({ ok: true, fresh: true });
     expect(apiPublicRequest).toHaveBeenNthCalledWith(1, "/v1/privacy/notice");
     expect(apiPublicRequest).toHaveBeenNthCalledWith(2, "/v1/public/waitlist", { method: "POST", body: expect.objectContaining({ notice_version: "2026-10-25", marketing_opt_in: false }) });
     apiPublicRequest.mockResolvedValueOnce({ privacy_version: "2026-10-25" }).mockResolvedValueOnce({ status: "already_joined" });
-    expect(await postWaitlist(value, NOBODY)).toEqual({ ok: true });
+    expect(await postWaitlist(value, NOBODY)).toEqual({ ok: true, fresh: false }); // the same thank-you, but not a new entry (no ad event)
   });
 
   it("a rate limit is 'rate'; a refusal of the form is 'invalid'; anything else (API down, a strange answer) is 'down', never a success", async () => {
@@ -56,7 +69,7 @@ describe("where the check box's token goes (`form_check`, contract-dpdp.md): one
 
   it('"in_form": the token goes UNSPENT with the form; the verify route is not asked', async () => {
     api({ privacy_version: "v1", form_check: "in_form" });
-    expect(await postWaitlist(value, VISITOR)).toEqual({ ok: true });
+    expect(await postWaitlist(value, VISITOR)).toMatchObject({ ok: true });
     expect(calls()).toEqual(["/v1/privacy/notice", "/v1/public/waitlist"]);
     expect(sent()).toMatchObject({ captcha_token: "a-token-from-the-box" });
     expect(JSON.stringify(sent())).not.toContain("203.0.113.9"); // no visitor address goes with a form
@@ -66,7 +79,7 @@ describe("where the check box's token goes (`form_check`, contract-dpdp.md): one
     for (const form_check of [undefined, "none", "elsewhere", true]) {
       apiPublicRequest.mockReset();
       api({ privacy_version: "v1", ...(form_check === undefined ? {} : { form_check }) });
-      expect(await postWaitlist(value, VISITOR), String(form_check)).toEqual({ ok: true });
+      expect(await postWaitlist(value, VISITOR), String(form_check)).toMatchObject({ ok: true });
       expect(calls()).toEqual(["/v1/privacy/notice", "/v1/public/turnstile/verify", "/v1/public/waitlist"]);
       expect(apiPublicRequest.mock.calls[1][1]).toEqual({ method: "POST", body: { token: "a-token-from-the-box", ip: "203.0.113.9" } });
       expect(sent()).toMatchObject({ captcha_token: null });
