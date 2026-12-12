@@ -48,9 +48,8 @@ describe("Your plan on the Billing page", () => {
     expect(within(payg).getByText("+ ₹499 a month for your business number, once paid plans start")).toBeInTheDocument();
     for (const [id, price] of [["payg", "No monthly fee"], ["sales_assistant", "₹1,999 a month"], ["sales_lead_finder", "₹5,999 a month"]]) expect(within(document.querySelector(`[data-plan="${id}"]`) as HTMLElement).getByText(price)).toBeInTheDocument();
     for (const id of ["sales_assistant", "sales_lead_finder"]) expect(within(document.querySelector(`[data-plan="${id}"]`) as HTMLElement).getByRole("button", { name: "Choose plan" })).toBeEnabled();
-    // the GST note is the website's, once under the cards; paid plans are offered, so no High volume card
-    expect(document.querySelector("[data-part=plan-gst]")).toHaveTextContent("Prices in INR, excluding GST.");
-    expect(document.body.textContent).not.toContain("+18% GST on invoices");
+    // the GST note once under the cards, in the API's own words (the website's line only when the API gives none); paid plans are offered, so no High volume card
+    expect(document.querySelector("[data-part=plan-gst]")).toHaveTextContent("+18% GST on invoices");
     expect(document.querySelector('[data-plan="high-volume"]')).toBeNull();
   });
   it("marks the current plan and its renewal, and offers the cancel at the end of the period", async () => {
@@ -199,6 +198,10 @@ describe("Your plan on the Billing page", () => {
       expect(payOrder).not.toHaveBeenCalled();
     });
   });
+  it("an empty price list draws no High volume card (the website's choices need Pay per use first)", () => {
+    const none = withSiteFacts({ ...RAW, plans: [] });
+    expect(planExtras(none, makeT(words)).extraCard).toBeNull();
+  });
   describe("pay per use only (PAY_PER_USE_ONLY, #1399: the price list has Pay per use alone)", () => {
     const ONLY = withMonthWords(withSiteFacts({ ...RAW, plans: RAW.plans.filter((p) => p.id === "payg") }), makeT(words));
     const drawOnly = (b: BillingBalance | null, a = acts()) => {
@@ -216,6 +219,13 @@ describe("Your plan on the Billing page", () => {
       expect(hv).toHaveTextContent("Custom");
       expect(hv).toHaveTextContent("For many calls or several branches");
       expect(within(hv).getByRole("link", { name: "Talk to us" })).toHaveAttribute("href", "https://stack19.com/talk-to-us");
+      // in the owner's language, the language page of the form; with no GST words from the API, the website's line
+      cleanup();
+      const te = makeT(words);
+      const bare = { ...ONLY, gstText: null };
+      render(<PlanCard pricing={bare} balance={balance()} owner words={words} actions={acts()} {...planExtras(bare, te, balance(), "te")} />);
+      expect(screen.getByRole("link", { name: "Talk to us" })).toHaveAttribute("href", "https://stack19.com/te/talk-to-us");
+      expect(document.querySelector("[data-part=plan-gst]")).toHaveTextContent("Prices in INR, excluding GST.");
       expect(document.body.textContent).not.toMatch(/Pro|Business|never expire/);
     });
     it("a business still on Pro sees it by its short name and price (the list no longer has it), can manage and cancel it, and can move to pay per use", () => {
