@@ -5,7 +5,7 @@ import { planName } from "@/lib/plan/names";
  * The ids are data (payg, sales_assistant, sales_lead_finder): the screen loops over `plans`, it never names one. The texts are C1's own words; the screen shows them as they are, except the plan NAME, which goes through lib/plan/names.ts (Pay as you go / Pro / Business). Pure.
  */
 export type PricePlan = { id: string; name: string; monthlyText: string; includedMinutes: number | null; rateText: string | null; numbersIncluded: number | null; leadFinder: boolean };
-export type Pricing = { gstText: string | null; freeStartText: string | null; plans: PricePlan[] };
+export type Pricing = { gstText: string | null; freeStartText: string | null; plans: PricePlan[]; /** The website's facts, added on the server (lib/billing-v6/site-facts.ts). */ site?: { numberFee: string; talkHref: string; retired: PricePlan[]; /** the ids of the plans without a monthly fee (Pay per use) */ free: string[] } };
 
 const text = (v: unknown, max = 120): string | null => (typeof v === "string" && v.trim().length > 0 && v.length <= max ? v : null);
 const whole = (v: unknown): number | null => (typeof v === "number" && Number.isSafeInteger(v) && v >= 0 && v <= 10_000_000 ? v : null);

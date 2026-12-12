@@ -2,16 +2,21 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-li
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { appDict } from "@/i18n/app";
-import { MOCK_PRICING } from "@/lib/billing-v6/pricing";
+import { MOCK_PRICING as RAW } from "@/lib/billing-v6/pricing";
+import { withSiteFacts } from "@/lib/billing-v6/site-facts";
 import type { BillingBalance } from "@/lib/billing-v6/balance";
 import type { Order } from "@/lib/api/credits";
 
+// what the server hands the card: the price list with the website's facts
+const MOCK_PRICING = withSiteFacts(RAW);
 const refresh = vi.fn();
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh }) }));
 const payOrder = vi.fn();
 vi.mock("@/lib/credits/checkout", () => ({ payOrder: (...a: unknown[]) => payOrder(...a) }));
 
 import { PlanCard, type PlanActions } from "./PlanCard";
+import { planExtras, withMonthWords } from "./plan-extras";
+import { makeT } from "../words";
 
 const words = Object.fromEntries(Object.entries(appDict("en") as Record<string, string>).filter(([k]) => k.startsWith("cr.")));
 const ORDER: Order = { mode: "test", provider: "cashfree", paymentSessionId: "session_abc", orderId: "order_9", keyId: null, amountPaise: 235882, addedText: "₹1,999", gstText: "₹360", totalText: "₹2,359", name: "Stack19", description: "Pro" };
@@ -20,7 +25,7 @@ const acts = (over: Partial<PlanActions> = {}): PlanActions => ({ order: vi.fn(a
 /** A business with a running plan: it CHANGES plan with an order. */
 const running = () => balance({ planId: "payg", planName: "Starter", subscription: { interval: "monthly", status: "active", periodEnd: "2026-12-27", cancelAtPeriodEnd: false } });
 const draw = (b: BillingBalance | null, a = acts(), owner = true) => {
-  render(<PlanCard pricing={MOCK_PRICING} balance={b} owner={owner} words={words} actions={a} />);
+  render(<PlanCard pricing={MOCK_PRICING} balance={b} owner={owner} words={words} actions={a} {...planExtras(MOCK_PRICING, makeT(words), b)} />);
   return a;
 };
 afterEach(() => {
@@ -195,9 +200,9 @@ describe("Your plan on the Billing page", () => {
     });
   });
   describe("pay per use only (PAY_PER_USE_ONLY, #1399: the price list has Pay per use alone)", () => {
-    const ONLY = { ...MOCK_PRICING, plans: MOCK_PRICING.plans.filter((p) => p.id === "payg") };
+    const ONLY = withMonthWords(withSiteFacts({ ...RAW, plans: RAW.plans.filter((p) => p.id === "payg") }), makeT(words));
     const drawOnly = (b: BillingBalance | null, a = acts()) => {
-      render(<PlanCard pricing={ONLY} balance={b} owner words={words} actions={a} />);
+      render(<PlanCard pricing={ONLY} balance={b} owner words={words} actions={a} {...planExtras(ONLY, makeT(words), b)} />);
       return a;
     };
     it("shows the website's two choices: Pay per use (theirs, no picker) and High volume (talk to us); the line asks for no plan", () => {
