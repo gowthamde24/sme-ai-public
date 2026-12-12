@@ -70,7 +70,7 @@ export default async function PhoneNumberPage({ params, searchParams }: PageProp
       : null;
   const shown = read.mode === "ok" ? (read.mock && lines.mode === "ok" && lines.mock ? tiles(lines.data.total, Math.min(1, lines.data.total)) : read.lines) : null;
   // BEFORE YOU START CALLING (owner, 27 Nov 2026): our six rules, one component and one set of words for every screen that starts calling
-  const rules = <CallingRules words={wordsFor(lang, ["calling.rules."])} />;
+  const rules = <CallingRules words={wordsFor(lang, ["calling.rules."])} open={false} />;
   const once =
     read.mode === "off" ? null : (
       <CallsAtOnce words={wordsFor(lang, ["cpn.once.", "ln."])} lines={shown} owner={tenant.role === "owner"} test={read.mode === "ok" && read.mock} extra={extra} />
@@ -177,11 +177,11 @@ export default async function PhoneNumberPage({ params, searchParams }: PageProp
     );
   }
   // VoiceLink only (owner, 29 Nov 2026): no registration, no city to pick, no number to give back. The number the workspace has, or one line that we set it up.
-  const own = await readNumber(user.accessToken, tenantId);
+  const numberRead = await readNumber(user.accessToken, tenantId);
   return (
     <main className={pageMain} lang={lang}>
       <PageTop title={await menuTitle("phone", lang, user.accessToken, tenantId)} sub={t("phn.sub")} />
-      <PhoneNumberSimple words={wordsFor(lang, ["phn.", "pick.type.short."])} own={own} />
+      <PhoneNumberSimple words={wordsFor(lang, ["phn.", "pick.type.short."])} own={numberRead.mode === "ok" ? numberRead.own : null} unread={numberRead.mode === "unread"} />
       {once}
       <div className="mt-4">{rules}</div>
     </main>

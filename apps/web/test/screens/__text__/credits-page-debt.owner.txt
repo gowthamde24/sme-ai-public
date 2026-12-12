@@ -3,7 +3,7 @@ Your balance, what you used, and how to add more.
 {label="Billing sections"} [Overview](/app/tenants/22222222-2222-2222-2222-222222222222/billing current=page) [Statement](/app/tenants/22222222-2222-2222-2222-222222222222/billing?tab=statement) [Billing details](/app/tenants/22222222-2222-2222-2222-222222222222/billing?tab=details)
 {role=status} Your balance is below zero by ₹35. The next credits you add pay this first.
 [button type=button: Add credits]
-Balance ₹0 about 2,070 days at this pace Credits you add don't expire. ₹1 of credit is ₹1. Calls use it as they happen. Spent in 24 hours ₹9 Calls in 30 days 15 Last credits added ₹1,000 24 Nov 2026
+Balance ₹0 about 2,070 days at this pace Credits you add can be used for 90 days. 1 credit is ₹1. Calls use it as they happen. Spent in 24 hours ₹9 Calls in 30 days 15 Last credits added ₹1,000 24 Nov 2026
 {label="Spending by employee"}
 ## Spending by employee
 {label="Time period"} [7 days](/app/tenants/22222222-2222-2222-2222-222222222222/billing?days=7) [30 days](/app/tenants/22222222-2222-2222-2222-222222222222/billing current=page) [90 days](/app/tenants/22222222-2222-2222-2222-222222222222/billing?days=90)
@@ -17,7 +17,7 @@ table:
 Minutes are billed minutes, counted in 30-second blocks. [Open your AI team](/app/tenants/22222222-2222-2222-2222-222222222222/employees)
 {label="What calls cost"}
 ## What calls cost
-- ₹5 a minute
+- 5 credits a minute
 - Nobody picks up: it costs nothing
 - Calls are billed in 30-second blocks
 - Calls you receive cost the same as calls we make

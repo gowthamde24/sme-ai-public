@@ -41,9 +41,13 @@ case "$LIVE_PUBLISHABLE_KEY" in ""|sb_secret_*) echo STOP not a publishable key 
 
 A clean copy matters: **every file under `apps/web/public/` is served to anybody**, so nothing that is only lying in a working folder may get into the image.
 
+**The sample calls (the home page's cards) are not in git.** Bake them into the clean copy before the build, with the script of the copy itself (`SAMPLES` = the folder with `manifest.json` and the sound files, outside git). It puts them in `apps/web/sample-audio/`, not under `public/`: no file has an address. Skip it and the page simply has no sample section.
+
 ```
 SRC=$(mktemp -d) && git -C "$REPO" archive "$RELEASE" | tar -x -C "$SRC" && cd "$SRC"
 IMAGE=$REGION-docker.pkg.dev/$PROJECT/sme/web:site-$(echo $RELEASE | cut -c1-12)      # "site-" in the name: a staging deploy never picks it
+SAMPLES=<the sample folder, for example ~/Desktop/stack19-samples/site-landing-house>
+node "$SRC/apps/web/scripts/site-samples-bake.mjs" "$SRC" "$SAMPLES" --expect=te:10,hi:10,en:10,kn:10      # must say "Baked 40 sound files"; STOP means stop
 gcloud builds submit --project $PROJECT --region $REGION --config deploy/cloudbuild-web.yaml \
   --substitutions "_IMAGE=$IMAGE,_API_URL=$LIVE_API_URL,_SUPABASE_URL=$LIVE_SUPABASE_URL,_PUBLISHABLE_KEY=$LIVE_PUBLISHABLE_KEY,_SITE_URL=https://app.stack19.com,_SIGNUP_OPEN=0" .
 # (if this project's builds need a build service account, add --service-account as the staging deploy does)
@@ -65,7 +69,7 @@ Give no settings: the service keeps its own (`SITE_MODE=website`, `WAITLIST=off`
 gcloud run deploy $SERVICE --project $PROJECT --region $REGION --image "$IMAGE" --no-traffic --tag candidate
 NEW=$(gcloud run revisions list --service $SERVICE --project $PROJECT --region $REGION --format='value(name)' --limit 1); echo $NEW
 gcloud run revisions describe $NEW --project $PROJECT --region $REGION --format='value(spec.containers[0].env.name)'
-# expect exactly the three names above
+# expect exactly the three names above, and SAMPLE_CALLS when the sample cards are to show (if it is missing: deploy again with --update-env-vars SAMPLE_CALLS=1)
 CAND=$(gcloud run services describe $SERVICE --project $PROJECT --region $REGION --format=json | python3 -c "import json,sys; print([t['url'] for t in json.load(sys.stdin)['status']['traffic'] if t.get('tag')=='candidate'][0])"); echo $CAND
 ```
 
@@ -91,6 +95,8 @@ curl -s $LIVE_API_URL/v1/privacy/subprocessors | python3 -c "import json,sys; pr
 
 If this release has them, also: `curl -s -H 'next-router-prefetch: 1' $CAND/login | grep -c -i "opening soon"` (1 or more: the prefetch fix), and `curl -s -o /dev/null -w "%{http_code}\n" $CAND/audio/site/manifest.json` (404: the voice clips are gone).
 
+With the sample calls baked: **open `$CAND` and press Play on one card; it must be heard.** Then `curl -s -o /dev/null -w "%{http_code}\n" $CAND/samples/saree-te.mp3` is 404, and `curl -s -o /dev/null -w "%{http_code}\n" -X POST $CAND/listen/saree-te` is 403.
+
 Then look at it in a browser, on a phone and a computer: open `$CAND`. Check the first screen, the plans, the contact page, the privacy page's company list and the status page.
 
 ## 4. Move the traffic (this is the moment it goes public)
@@ -115,6 +121,11 @@ curl -s https://stack19.com/status | grep -c "Working"                          
 ```
 
 If stack19.com still shows the OLD page after a minute, Cloudflare may be keeping a copy: Cloudflare dashboard > the stack19.com site > Caching > Configuration > Purge Everything, then look again (private window).
+
+**After a release that moved the samples behind `/listen` (once):** older releases served sound files by address, and copies may still be kept.
+1. Cloudflare dashboard > the stack19.com site > Caching > Configuration > Purge Everything.
+2. `curl -s -o /dev/null -w "%{http_code}\n" https://stack19.com/samples/<one old file name>.mp3` is **404**.
+3. Old revisions that still have a test address serve their files there: list the tags with `gcloud run services describe $SERVICE --project $PROJECT --region $REGION --format='value(status.traffic[].tag)'` and remove each with `gcloud run services update-traffic $SERVICE --project $PROJECT --region $REGION --remove-tags <tag>`. (The revisions stay for going back; going back also brings their old files back.)
 
 ## 6. Go back (if anything is wrong, at any time) : one command
 

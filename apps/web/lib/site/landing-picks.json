@@ -1,0 +1,6 @@
+{
+ "note": "The business types the home page's picker offers, in this order (data, not code): each is a page of lib/site/industry-pages.json. The last one is the page for any other kind of business.",
+ "slugs": ["textiles", "clinics", "coaching", "real-estate", "gyms", "small-business"],
+ "footerNote": "The footer's links under Industries: the string of each link and the page it opens.",
+ "footer": [{ "label": "v9.ftr.7", "slug": "real-estate" }, { "label": "v9.ftr.8", "slug": "coaching" }, { "label": "v9.ftr.9", "slug": "clinics" }, { "label": "v9.ftr.10", "slug": "car-dealers" }, { "label": "v9.ftr.11", "slug": "small-business" }]
+}

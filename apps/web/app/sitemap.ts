@@ -2,7 +2,7 @@ import type { MetadataRoute } from "next";
 
 import { industryPages } from "@/lib/screens/flag";
 import { requestIndexable } from "@/lib/seo/index-rule";
-import { industryPath, INDUSTRY_LANGS, INDUSTRY_PAGES } from "@/lib/site/industries";
+import { DEV_GUIDE_SLUG, industryPath, INDUSTRY_LANGS, INDUSTRY_PAGES } from "@/lib/site/industries";
 import { PUBLIC_LANGS, PUBLIC_URL } from "@/lib/seo/site";
 import { isServed } from "@/lib/site/mode";
 import { sitePath } from "@/lib/site/paths";
@@ -18,9 +18,9 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     return PUBLIC_LANGS.map((l) => ({ url: PUBLIC_URL + sitePath(l, target), changeFrequency: "monthly" as const, priority: target.kind === "home" ? (l === "en" ? 1 : 0.8) : l === "en" ? 0.7 : 0.5, alternates: { languages } }));
   });
   const legal = ["/privacy", "/terms", "/data-deletion", "/acceptable-use/policy"].map((path) => ({ url: `${PUBLIC_URL}${path}`, changeFrequency: "yearly" as const, priority: 0.3 }));
-  const industries = industryPages() ? INDUSTRY_PAGES.flatMap((p) => {
-    const languages = Object.fromEntries(INDUSTRY_LANGS.map((l) => [`${l}-IN`, PUBLIC_URL + industryPath(l, p.slug)]));
-    return INDUSTRY_LANGS.map((l) => ({ url: PUBLIC_URL + industryPath(l, p.slug), changeFrequency: "monthly" as const, priority: l === "en" ? 0.6 : 0.4, alternates: { languages } }));
+  const industries = industryPages() ? [...INDUSTRY_PAGES.map((p) => p.slug), DEV_GUIDE_SLUG].flatMap((slug) => {
+    const languages = Object.fromEntries(INDUSTRY_LANGS.map((l) => [`${l}-IN`, PUBLIC_URL + industryPath(l, slug)]));
+    return INDUSTRY_LANGS.map((l) => ({ url: PUBLIC_URL + industryPath(l, slug), changeFrequency: "monthly" as const, priority: l === "en" ? 0.6 : 0.4, alternates: { languages } }));
   }) : [];
   return [...pages, ...industries, ...legal];
 }

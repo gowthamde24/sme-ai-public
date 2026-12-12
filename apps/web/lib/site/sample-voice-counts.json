@@ -1,0 +1,11 @@
+{
+ "note": "Counted 11 Dec 2026 on the owner's machine (the folders are not in the repository). recordings = a floor for the different test recordings: 2,700 different mp3 and wav files by content hash (ambience folders left out, single-line pcm fragments not counted). headline = a floor for the voices auditioned in each Indian language: Telugu 49, Hindi 48, Kannada 49 (clips per spoken language in the 10 Dec audition round and the trial clips). languages = reviewed with native speakers, on the owner's word.",
+ "recordings": 2500,
+ "headline": 48,
+ "tried": {
+  "te": 49,
+  "hi": 48,
+  "kn": 49
+ },
+ "languages": 4
+}

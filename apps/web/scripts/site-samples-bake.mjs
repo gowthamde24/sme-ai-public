@@ -2,12 +2,14 @@
 // Bakes the website's sample calls into a RELEASE BUILD TREE (planner's decision, 2 Dec 2026: "baked into the sme-site image from a local folder outside git").
 //   node scripts/site-samples-bake.mjs <release tree> [folder, default ~/Desktop/stack19-samples/site-built]
 // <release tree> is the throwaway extract of `git archive <release commit>` that `gcloud builds submit` uploads (docs/runbooks/landing-prod-deploy-by-hand.md step 1). The folder holds the ready files
-// (`manifest.json` in the site's own format + the .mp3 it names: what `scripts/site-samples.mjs` writes from C1's `site-release` folder). This copies them into <release tree>/apps/web/public/samples/.
+// (`manifest.json` in the site's own format + the .mp3 it names: what `scripts/landing-samples-build.mjs` writes). This copies them into <release tree>/apps/web/sample-audio/ (NOT under public/: no file has an address; the page gets a sound only through
+// /listen/{id}, lib/site/sample-audio.ts) and writes `play.seed` there, the random key this image signs its one-minute tickets with.
 // GUARDS (each one refuses with a reason, nothing is copied): the tree must be a plain extract (no .git: a working copy is never a build tree, so nothing can be committed from it); the folder must exist,
 // sit OUTSIDE the tree and outside any git working copy; it holds only manifest.json and .mp3 files, every .mp3 is named by the manifest and every file the manifest names is there; the manifest has no
-// do_not_publish mark; sizes are sane. The tree's public/samples/.gitignore is removed from the TREE (the upload tool must not read it as a reason to skip the audio); the repository's own copy is untouched.
-// BAKING PUBLISHES: every file under public/ is served to anybody by its address whether or not SAMPLE_CALLS=1 shows the section. The owner's release yes comes first. Removal = delete the files here and redeploy.
-import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, realpathSync, rmSync, statSync } from "node:fs";
+// do_not_publish mark; sizes are sane. The tree's sample-audio/.gitignore is removed from the TREE (the upload tool must not read it as a reason to skip the audio); the repository's own copy is untouched.
+// BAKING PUTS THE CALLS ON THE WEBSITE once SAMPLE_CALLS=1: anybody may play them. The owner's release yes comes first. Removal = delete the files here and redeploy.
+import { randomBytes } from "node:crypto";
+import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, realpathSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { dirname, join, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -37,7 +39,7 @@ export function checkBake(tree, folder, expect = null) {
   if (!tree || !existsSync(tree) || !statSync(tree).isDirectory()) return { ok: false, reason: "the release tree is not a folder" };
   const real = realpathSync(tree);
   if (existsSync(join(real, ".git"))) return { ok: false, reason: "the release tree has a .git: it must be a plain extract of `git archive`, never a working copy" };
-  if (!existsSync(join(real, "apps", "web", "public"))) return { ok: false, reason: "the release tree has no apps/web/public" };
+  if (!existsSync(join(real, "apps", "web", "sample-audio"))) return { ok: false, reason: "the release tree has no apps/web/sample-audio (a release older than the protected sample route is baked with its own copy of this script)" };
   if (!folder || !existsSync(folder) || !statSync(folder).isDirectory()) return { ok: false, reason: `the samples folder does not exist: ${folder}` };
   const from = realpathSync(folder);
   if (from === real || from.startsWith(real + sep) || real.startsWith(from + sep)) return { ok: false, reason: "the samples folder and the release tree must be separate folders" };
@@ -76,7 +78,7 @@ export function checkBake(tree, folder, expect = null) {
     all += size;
   }
   if (all > MAX_ALL) return { ok: false, reason: "the files add up to more than 40 MB" };
-  return { ok: true, from, into: join(real, "apps", "web", "public", "samples"), files: names.sort(), bytes: all };
+  return { ok: true, from, into: join(real, "apps", "web", "sample-audio"), files: names.sort(), bytes: all };
 }
 
 /** Copies after every check passed. Returns the same shape as checkBake. */
@@ -87,6 +89,7 @@ export function bake(tree, folder, expect = null) {
   mkdirSync(c.into, { recursive: true });
   rmSync(join(c.into, ".gitignore"), { force: true }); // from the extract only
   for (const n of c.files) copyFileSync(join(c.from, n), join(c.into, n));
+  writeFileSync(join(c.into, "play.seed"), `${randomBytes(32).toString("hex")}\n`); // the same key for every copy of this one image
   return c;
 }
 
@@ -113,5 +116,5 @@ if (isMain) {
     process.exit(1);
   }
   console.log(`Baked ${out.files.length - 1} sound files and manifest.json (${(out.bytes / 1048576).toFixed(1)} MB) into ${out.into}`);
-  console.log("This PUBLISHES them (served to anybody by address) once the image is live. Removal = delete the folder's files and redeploy.");
+  console.log("The website plays them once the image is live with SAMPLE_CALLS=1 (no file has an address). Removal = delete the folder's files and redeploy.");
 }

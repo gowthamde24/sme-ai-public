@@ -28,8 +28,12 @@ export const PUBLIC_PLANS: readonly PublicPlan[] = [
   { id: "pro", name: "Pro", monthly: 1999, minutes: 500, find: { included: 10, then: 39 }, setup: "self", recommended: true },
   { id: "business", name: "Business", monthly: 5999, minutes: 1500, find: { included: 100, then: 29 }, setup: "priority", recommended: false },
 ];
+/**
+ * The plans the PUBLIC SITE shows: Pay per use only (owner, 11 Dec 2026). Pro and Business stay in the list above for the app's own billing words and their tests; no public page, nor its search data, names them.
+ */
+export const SHOWN_PLANS: readonly PublicPlan[] = PUBLIC_PLANS.filter((p) => p.id === "payg");
 /** The facts every paid plan shares (rupees, minutes, percent). */
-export const PLAN_FACTS = { gstPercent: 18, extraMinute: 5, extraNumber: 499, extraLine: 149, freeStart: 50, trialEmail: 30, trialPhone: 100, billingSeconds: 30, numberHoldDays: 30 } as const;
+export const PLAN_FACTS = { gstPercent: 18, extraMinute: 5, extraNumber: 499, extraLine: 149, freeStart: 100, trialEmail: 30, trialPhone: 100, billingSeconds: 30, numberHoldDays: 30 } as const;
 
 /** The monthly call minutes at which a dearer plan costs the same as the cheaper one on calls alone (extra minutes at the extra-minute price): Pay per use -> Pro and Pro -> Business. Above it the dearer plan is cheaper. */
 export function planCrossovers(): { paygPro: number; proBusiness: number } {

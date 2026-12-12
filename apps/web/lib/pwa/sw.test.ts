@@ -1,5 +1,5 @@
 // @vitest-environment node
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 import vm from "node:vm";
 
@@ -101,7 +101,7 @@ describe("the offline worker", () => {
   it("on install keeps only the offline pages, their stylesheet and the circle", async () => {
     const w = boot();
     await w.run("install");
-    expect([...w.caches.get("sme-shell-v1")!.store.keys()].sort()).toEqual(["/icons/orb.svg", "/offline/en.html", "/offline/hi.html", "/offline/kn.html", "/offline/offline.css", "/offline/te.html"]);
+    expect([...w.caches.get("sme-shell-v2")!.store.keys()].sort()).toEqual(["/icons/mark.svg", "/offline/en.html", "/offline/hi.html", "/offline/kn.html", "/offline/offline.css", "/offline/te.html"]);
   });
 
   it("a page is fetched from the network and is never stored; with no network the offline page speaks the remembered language", async () => {
@@ -109,7 +109,7 @@ describe("the offline worker", () => {
     await w.run("install");
     const page = await w.ask(w.request("/app/tenants/abc/orders", { mode: "navigate" }));
     expect(page).toMatchObject({ body: "network:/app/tenants/abc/orders" });
-    expect([...w.caches.keys()].filter((n) => n !== "sme-shell-v1")).toEqual([]);
+    expect([...w.caches.keys()].filter((n) => n !== "sme-shell-v2")).toEqual([]);
     await w.run("message", { data: { type: "lang", lang: "te" } });
     w.net.up = false;
     expect(await w.ask(w.request("/app", { mode: "navigate" }))).toBe("shell:/offline/te.html");
@@ -148,7 +148,7 @@ describe("the offline worker", () => {
     expect(first).toMatchObject({ body: "network:/_next/static/chunks/app-1a2b.js" });
     w.net.up = false;
     expect(await w.ask(w.request("/_next/static/chunks/app-1a2b.js"))).toMatchObject({ body: "network:/_next/static/chunks/app-1a2b.js" }); // from the cache
-    expect([...w.caches.get("sme-static-v1")!.store.keys()]).toEqual(["/_next/static/chunks/app-1a2b.js"]);
+    expect([...w.caches.get("sme-static-v2")!.store.keys()]).toEqual(["/_next/static/chunks/app-1a2b.js"]);
     expect(await w.ask(w.request("/_next/data/xyz/app.json"))).toBeUndefined();
     expect(await w.ask(w.request("/icons/icon-192.png"))).toBeUndefined();
   });
@@ -157,7 +157,7 @@ describe("the offline worker", () => {
     const w = boot("?dev=1");
     await w.run("install");
     expect(await w.ask(w.request("/_next/static/chunks/app.js"))).toBeUndefined();
-    expect(w.caches.has("sme-static-v1")).toBe(false);
+    expect(w.caches.has("sme-static-v2")).toBe(false);
   });
 
   it("an update removes the old worker's caches", async () => {
@@ -166,12 +166,19 @@ describe("the offline worker", () => {
     w.caches.set("sme-shell-v0", new FakeCache());
     w.caches.set("customer-pages", new FakeCache());
     await w.run("activate");
-    expect([...w.caches.keys()].sort()).toEqual(["sme-shell-v1"]);
+    expect([...w.caches.keys()].sort()).toEqual(["sme-shell-v2"]);
   });
 
   it("its source never writes a page, an API answer or a request body into a cache", () => {
     const puts = SOURCE.match(/\.put\(/g) ?? [];
     expect(puts).toHaveLength(2); // the language word and the content-named file
     expect(SOURCE).not.toMatch(/indexedDB|localStorage|sessionStorage|importScripts|postMessage\(.*body/);
+  });
+});
+
+describe("what the offline worker keeps", () => {
+  it("only lists files that are there: one missing file stops the whole worker from installing (orb.svg was removed and stayed listed)", () => {
+    const listed = JSON.parse(`[${/const SHELL_URLS = \[([^\]]*)\]/.exec(SOURCE)![1]}]`) as string[];
+    for (const url of listed) expect(existsSync(path.resolve(import.meta.dirname, `../../public${url}`)), url).toBe(true);
   });
 });

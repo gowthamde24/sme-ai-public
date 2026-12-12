@@ -40,7 +40,7 @@ describe("every entry has its words (the list, the I-understood card and the pic
     expect(x[3].chip?.text).toBe("Sold out");
   });
   it("services, courses, properties: the mock's lines; Booked is amber and Sold is green, the rest neutral", () => {
-    expect(entryText(t, entries("services")[3])).toMatchObject({ line: "3 hours · At the shop or at home", price: "from ₹6,000", chip: { text: "Book ahead" } });
+    expect(entryText(t, entries("services")[3])).toMatchObject({ line: "3 hours · At our place or at your home", price: "from ₹6,000", chip: { text: "Book ahead" } });
     expect(entryText(t, entries("courses")[0])).toMatchObject({ line: "Mon to Fri, 6 pm · starts 2 Dec", price: "₹24,000", chip: { text: "6 seats left" } });
     expect(entryText(t, entries("courses")[2]).chip?.text).toBe("Full");
     const tones = entries("properties").map((e) => entryText(t, e).chip?.tone);
@@ -144,5 +144,28 @@ describe("Say it: closed words and numbers only, nothing sent anywhere", () => {
     understand("products", "Silk saree, 100 rupees, red");
     expect(EMPTY.products.name).toBe("");
     expect((EMPTY as { pricelist: SellForm["pricelist"] }).pricelist.rates).toEqual([{ fromQty: "", rate: "" }]);
+  });
+});
+
+describe("the Say it example by business type (10 Dec 2026)", () => {
+  it("textiles keep the saree example; a business type with its own example gets it; a type not listed gets its style's neutral example; an unknown pack keeps the old one", async () => {
+    const { sellExamples, SAY_EXAMPLE } = await import("./text");
+    expect(sellExamples("products", "textiles").name).toBe("Kanjivaram silk saree");
+    expect(sellExamples("products", "digital_products")).toEqual({ say: "“Course notes PDF, 499 rupees, instant download.”", name: "Course notes PDF" });
+    expect(sellExamples("services", "clinic").name).toBe("Consultation");
+    expect(sellExamples("products", "some_new_type").name).toBe("Steel water bottle");
+    expect(sellExamples("pricelist", "wholesale_b2b").say).toMatch(/Steel rod/);
+    expect(sellExamples("products", null)).toEqual({ say: SAY_EXAMPLE.products, name: "Kanjivaram silk saree" });
+    expect(sellExamples("products")).toEqual(sellExamples("products", null));
+  });
+  it("no business type but a textile one sees a saree, a fabric or a shirting in its example", async () => {
+    const data = (await import("./examples.json")).default as unknown as { neutral: Record<string, { say: string; name: string }>; packs: Record<string, { say: string; name: string }> };
+    for (const [pack, e] of Object.entries(data.packs)) if (pack !== "textiles") expect(`${e.say} ${e.name}`, pack).not.toMatch(/saree|silk|fabric|shirting|Kanjivaram/i);
+    for (const [style, e] of Object.entries(data.neutral)) expect(`${e.say} ${e.name}`, style).not.toMatch(/saree|silk|fabric|shirting|Kanjivaram/i);
+  });
+  it("every pack of the style map that has an example is a pack the app knows", async () => {
+    const { PACK_STYLE } = await import("./style");
+    const data = (await import("./examples.json")).default as unknown as { packs: Record<string, unknown> };
+    for (const pack of Object.keys(data.packs)) expect(Object.hasOwn(PACK_STYLE, pack), pack).toBe(true);
   });
 });

@@ -90,7 +90,7 @@ export function FestivalSuggestion({ festival, words, base, actions }: { festiva
         <div role="status" data-part="fest-toast" className="fixed inset-x-0 bottom-24 z-50 flex justify-center px-4 md:bottom-8">
           <span className="jb-enter flex items-center gap-3 rounded-md bg-ink py-1.5 pl-4 pr-1.5 text-[14px] font-semibold text-bg shadow-[var(--v2-shadow)]">
             {t("jobs.tpl.fest.hidden")}
-            <button type="button" data-action="fest-undo" onClick={undo} className="inline-flex min-h-9 items-center rounded-md bg-bg px-3.5 text-[14px] font-bold text-ink">
+            <button type="button" data-action="fest-undo" onClick={undo} className="inline-flex min-h-9 max-md:min-h-11 items-center rounded-md bg-bg px-3.5 text-[14px] font-bold text-ink">
               {t("jobs.tpl.fest.undo")}
             </button>
           </span>

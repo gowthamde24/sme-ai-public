@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 
 import { ListSettings } from "@/components/v2/app/lists/ListSettings";
+import { PricesStep } from "@/components/v2/app/lists/PricesStep";
 import { ListView } from "@/components/v2/app/lists/ListView";
 import { PageTop } from "@/components/v2/app/parts";
 import { pageMain } from "@/components/v2/app/ui";
@@ -15,7 +16,7 @@ import { getList, getRows } from "@/lib/api/lists";
 import { requireUser } from "@/lib/auth/session";
 import { whatYouSellLists } from "@/lib/screens/flag";
 
-import { commitListImportAction, loadRowsAction, removeListAction, removeRowAction, renameListAction, saveRowAction } from "../../lists-actions";
+import { commitListImportAction, loadRowsAction, removeListAction, removeRowAction, renameListAction, saveColumnsAction, saveRowAction } from "../../lists-actions";
 
 export const metadata = { title: `What you sell · ${BRAND_NAME}` };
 export const dynamic = "force-dynamic";
@@ -24,7 +25,7 @@ export const dynamic = "force-dynamic";
 export default async function ListPage({ params, searchParams }: PageProps<"/app/tenants/[tenantId]/what-you-sell/lists/[listId]">) {
   if (!whatYouSellLists()) notFound();
   const { tenantId, listId } = await params;
-  const { new: isNew } = await searchParams;
+  const { new: isNew, step } = await searchParams;
   if (!isCanonicalUuid(tenantId) || !isCanonicalUuid(listId)) notFound();
   const user = await requireUser();
   let role: string;
@@ -58,6 +59,9 @@ export default async function ListPage({ params, searchParams }: PageProps<"/app
         </p>
       ) : null}
       <div className="mt-4">
+        {step === "prices" && (role === "owner" || role === "admin") ? (
+          <PricesStep list={list} initial={page} owner={role === "owner"} words={words} base={`${base}/lists/${listId}`} actions={{ load: loadRowsAction.bind(null, tenantId, listId), save: saveRowAction.bind(null, tenantId, listId) as never, saveColumns: saveColumnsAction.bind(null, tenantId, listId) as never }} />
+        ) : (
         <ListView
           list={list}
           initial={page}
@@ -72,6 +76,7 @@ export default async function ListPage({ params, searchParams }: PageProps<"/app
             return r.ok ? { ok: true as const, created: r.data.created, updated: r.data.updated } : { ok: false as const, error: r.error };
           } : undefined}
         />
+        )}
       </div>
       {role === "owner" || role === "admin" ? <ListSettings list={list} words={words} base={base} rename={renameListAction.bind(null, tenantId, listId)} remove={removeListAction.bind(null, tenantId, listId)} /> : null}
     </main>

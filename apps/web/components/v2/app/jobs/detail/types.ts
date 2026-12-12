@@ -27,6 +27,6 @@ export type WhoExtra = { sampleEndpoint: string | null; target: WhoTarget | null
 /** A card of the job page: the same white card as the Jobs list. */
 export const jobCard = "rounded-xl border border-line bg-surface p-4 shadow-[var(--v2-shadow)] md:p-5";
 export const jobH2 = "m-0 font-display text-[17px] font-bold leading-tight text-ink";
-export const jobBtn = "jb-press write-ctl inline-flex min-h-10 items-center justify-center gap-2 rounded-md border px-4 text-[15px] font-semibold disabled:opacity-60";
+export const jobBtn = "jb-press write-ctl inline-flex min-h-11 items-center justify-center gap-2 rounded-md border px-4 text-[15px] font-semibold disabled:opacity-60";
 export const jobBtnMain = `${jobBtn} border-brand-edge bg-brand text-on-brand`;
 export const jobBtnQuiet = `${jobBtn} border-edge bg-surface text-ink`;

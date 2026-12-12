@@ -29,7 +29,11 @@ export function tickRingDrawer(get: () => { motion: Motion }) {
     ctx.beginPath();
     ctx.arc(cx, cy, w * 0.47, 0, 6.2832);
     ctx.stroke();
-    spectrum(ctx, cx, cy, w * 0.3 + 2, mo === "speaking" ? 9 : mo === "listening" ? 6 : 3.5, t, 72, 1);
+    // the bars follow the ring's size (owner, 12 Dec 2026: dense on a phone, sparse on a 420 px desktop ring): one bar every ~3.5 px of the circle, 72 to 240, and longer bars on a ring bigger than the app's largest (132 px); the app's sizes are unchanged
+    const r0 = w * 0.3 + 2;
+    const bars = Math.max(72, Math.min(240, Math.round((6.2832 * r0) / 3.5)));
+    const grow = Math.max(1, w / 132);
+    spectrum(ctx, cx, cy, r0, (mo === "speaking" ? 9 : mo === "listening" ? 6 : 3.5) * grow, t, bars, 1, grow);
   };
 }
 

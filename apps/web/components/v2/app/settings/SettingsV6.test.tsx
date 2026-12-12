@@ -61,7 +61,7 @@ describe("Settings (design system v6)", () => {
     expect(within(biz).getByText("Lakshmi Sarees")).toBeInTheDocument();
     expect(within(biz).getByText("Hyderabad")).toBeInTheDocument();
     expect(within(biz).getByText("36AABCU9603R1ZX")).toBeInTheDocument();
-    expect(within(biz).getByRole("link", { name: "Edit Shop timings" })).toHaveAttribute("href", "/app/tenants/t1/visits?view=hours");
+    expect(within(biz).getByRole("link", { name: "Edit Opening hours" })).toHaveAttribute("href", "/app/tenants/t1/visits?view=hours");
     expect(within(biz).getByRole("link", { name: "Edit GST number" })).toHaveAttribute("href", "/app/tenants/t1/settings?section=business");
     const logo = within(biz).getByText("Logo").closest('[data-part="settings-row"]') as HTMLElement;
     expect(within(logo).getByText("Not set yet")).toBeInTheDocument();
@@ -94,7 +94,7 @@ describe("Settings (design system v6)", () => {
     expect(card("settings-business").querySelector('[data-part="business-address"]')).toHaveTextContent("Not set yet");
   });
 
-  it("Shop timings shows the real week, Monday to Sunday, a closed day greyed, what the hours decide and the extra closed dates", () => {
+  it("Opening hours shows the real week, Monday to Sunday, a closed day greyed, what the hours decide and the extra closed dates", () => {
     render(<SettingsV6 {...props()} />);
     const week = card("settings-business").querySelector('[data-part="week"]') as HTMLElement;
     expect([...week.querySelectorAll("[data-day]")].map((d) => d.getAttribute("data-day"))).toEqual(["mon", "tue", "wed", "thu", "fri", "sat", "sun"]);
@@ -113,7 +113,7 @@ describe("Settings (design system v6)", () => {
     rerender(<SettingsV6 {...props({ data: { ...DATA, hours: null } })} />);
     const row = card("settings-business").querySelector('[data-row="hours"]') as HTMLElement;
     expect(within(row).getByText("Not set yet")).toBeInTheDocument();
-    expect(within(row).getByRole("link", { name: "Edit Shop timings" })).toBeInTheDocument();
+    expect(within(row).getByRole("link", { name: "Edit Opening hours" })).toBeInTheDocument();
     rerender(<SettingsV6 {...props({ admin: false })} />);
     expect(card("settings-business").querySelector('[data-row="hours"]')).toBeNull();
   });

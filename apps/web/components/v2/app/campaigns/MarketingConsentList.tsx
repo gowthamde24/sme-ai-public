@@ -60,7 +60,7 @@ export function MarketingConsentList({ words, lang, base, q, state, list, after,
       </form>
       <nav aria-label={t("mc.filter")} className="flex flex-wrap gap-2" data-part="mc-filter">
         {([null, "granted", "unknown", "withdrawn"] as const).map((s) => (
-          <Link key={s ?? "all"} href={link({ state: s })} aria-current={state === s ? "page" : undefined} className={state === s ? `${btnMainLink} !min-h-10` : `${btnQuiet} !min-h-10`}>
+          <Link key={s ?? "all"} href={link({ state: s })} aria-current={state === s ? "page" : undefined} className={state === s ? `${btnMainLink} !min-h-11` : `${btnQuiet} !min-h-11`}>
             {t(s === null ? "mc.filter.all" : `mc.state.${s}`)}
           </Link>
         ))}

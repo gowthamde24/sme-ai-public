@@ -1,0 +1,13 @@
+{
+ "note": "How a shop's WhatsApp is set up today: the eight answers of the chooser on the WhatsApp providers page (data, not code). `connect` = a provider the page can connect now (its card is on the same page); `help` = we set it up with the shop.",
+ "choices": [
+  { "id": "none", "kind": "help" },
+  { "id": "app", "kind": "help" },
+  { "id": "meta", "kind": "help" },
+  { "id": "interakt", "kind": "connect" },
+  { "id": "aisensy", "kind": "connect" },
+  { "id": "wati", "kind": "help" },
+  { "id": "gupshup", "kind": "help" },
+  { "id": "other", "kind": "help" }
+ ]
+}

@@ -172,7 +172,7 @@ describe("call settings as sentences (JOBS)", () => {
     expect(document.querySelector("[data-part=effect]")).toHaveTextContent(/What it will do: Ravi does not answer at 10 am → it calls again at 12 pm, 2 pm, 4 pm\./);
     const more = document.querySelector("[data-part=more-choices]") as HTMLElement;
     expect(more).not.toHaveAttribute("open");
-    for (const g of ["Trying again", "On the line", "Names and words", "Hand-over by topic", "Memory and what it may call about"]) expect(within(more).getByText(g)).toBeInTheDocument();
+    for (const g of ["Trying again", "On the line", "Names and words", "Who takes over a call", "Memory and what it may call about"]) expect(within(more).getByText(g)).toBeInTheDocument();
     expect(more.querySelector("[data-setting-line=retry_busy]")).toBeInTheDocument();
     expect(more.querySelector("[data-setting-line=retry_call_later]")).toBeInTheDocument();
     expect(more.querySelector("[data-setting-line=concurrent]")).toBeInTheDocument();

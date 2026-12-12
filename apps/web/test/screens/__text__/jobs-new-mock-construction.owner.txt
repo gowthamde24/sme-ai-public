@@ -6,12 +6,12 @@ Say it, or type it
 [button type=submit: Show me the plan]
 {label="Examples to try"}
 -
-[button type=button: Ask last month’s silk buyers how they liked it]
+[button type=button: Ask last month’s customers how they liked it]
 -
 [button type=button: Call yesterday’s missed calls]
 {label="Team members to start with"}
 ## Team members to start with
-Picked from your shop’s details and last week’s numbers. One tap starts one. You can change anything after.
+Picked from your business’s details and last week’s numbers. One tap starts one. You can change anything after.
 -
 ### Quick responder
 A new enquiry that gets an answer in minutes is far more likely to turn into a visit. Says: “Thank you for your enquiry. What can we help you with?”

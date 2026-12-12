@@ -1,7 +1,7 @@
 # Performance
-Mon, 5 Oct to Sun, 11 Oct What happened in your shop this week, Monday to Sunday, from the records you and your assistant keep.
-{label="Store visits"}
-## Store visits
+Mon, 5 Oct to Sun, 11 Oct What happened in your business this week, Monday to Sunday, from the records you and your assistant keep.
+{label="Visits"}
+## Visits
 No visits booked this week yet.
 {label="WhatsApp messages"}
 ## WhatsApp messages

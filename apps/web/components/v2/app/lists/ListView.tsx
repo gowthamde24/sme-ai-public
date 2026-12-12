@@ -49,8 +49,8 @@ export function ListView({ list, initial, owner, canEdit, words, base, actions, 
   const [fresh, setFresh] = React.useState<string>("");
   const [problem, setProblem] = React.useState<string | null>(null);
   const [busy, setBusy] = React.useState(false);
-  const name0 = list.columns[0];
-  const cols = list.columns.filter((c) => c !== name0 && c.type !== "photo");
+  // every column is a cell column: an item's name is the row's own `name`, never a column (migration 20261231992710). Dropping "the first one" hid the price.
+  const cols = list.columns.filter((c) => c.type !== "photo");
   const choiceCols = cols.filter((c) => c.type === "choice" && c.key).sort((a, b) => Number(b.role === "category") - Number(a.role === "category"));
   const category = choiceCols.find((c) => c.role === "category");
   const price = priceColumns(list).find((c) => c.quoteDefault) ?? priceColumns(list)[0];
@@ -112,6 +112,11 @@ export function ListView({ list, initial, owner, canEdit, words, base, actions, 
         {canEdit ? (
           <Link href={`${base}/columns`} className={btnQuiet}>
             {t("wls.edit_columns")}
+          </Link>
+        ) : null}
+        {owner && priceColumns(list).length > 0 ? (
+          <Link href={`${base}?step=prices`} className={btnQuiet} data-part="prices-link">
+            {t("wls.px.link")}
           </Link>
         ) : null}
         {canEdit && paste ? <PasteNames words={words} columns={list.columns} commit={paste} /> : null}
@@ -215,7 +220,7 @@ export function ListView({ list, initial, owner, canEdit, words, base, actions, 
 }
 
 function RowEditor({ rowId, row, list, owner, t, actions, onDone, onCancel, onRemoved }: { rowId: string; row: Row | null; list: SellList; owner: boolean; t: Say; actions: ListActions; onDone: (r: Row) => void; onCancel: () => void; onRemoved: (id: string) => void }) {
-  const cols = list.columns.slice(1).filter((c) => c.type !== "photo");
+  const cols = list.columns.filter((c) => c.type !== "photo");
   const [name, setName] = React.useState(row?.name ?? "");
   const [active, setActive] = React.useState(row?.active ?? true);
   const [cells, setCells] = React.useState<Record<string, string | boolean>>(() => {

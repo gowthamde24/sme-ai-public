@@ -137,7 +137,7 @@ export function useChatWork(options: WorkOptions | null | undefined, base: strin
   // the menu item is named "Add a file"; the kinds it takes are its description (said after the name, never part of it)
   const menuItem = (close: () => void) =>
     on ? (
-      <button type="button" role="menuitem" data-chat="add-file" aria-labelledby={`${uid}-add`} aria-describedby={`${uid}-types`} onClick={() => { close(); picker.current?.click(); }} className="flex min-h-10 items-start gap-2 rounded-lg px-3 py-1.5 text-left text-sm font-semibold hover:bg-surface-2">
+      <button type="button" role="menuitem" data-chat="add-file" aria-labelledby={`${uid}-add`} aria-describedby={`${uid}-types`} onClick={() => { close(); picker.current?.click(); }} className="flex min-h-11 items-start gap-2 rounded-lg px-3 py-1.5 text-left text-sm font-semibold hover:bg-surface-2">
         <Paperclip className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
         <span className="flex min-w-0 flex-col">
           <span id={`${uid}-add`}>{t("bv.work.file.add")}</span>
@@ -151,7 +151,7 @@ export function useChatWork(options: WorkOptions | null | undefined, base: strin
   // the phone's camera ("Take photo"): the same upload as any image; a computer's browser simply opens its file chooser for pictures
   const cameraItem = (close: () => void) =>
     on ? (
-      <button type="button" role="menuitem" data-chat="take-photo" onClick={() => { close(); camera.current?.click(); }} className="flex min-h-10 items-center gap-2 rounded-lg px-2.5 text-left text-sm font-semibold hover:bg-surface-2">
+      <button type="button" role="menuitem" data-chat="take-photo" onClick={() => { close(); camera.current?.click(); }} className="flex min-h-11 items-center gap-2 rounded-lg px-2.5 text-left text-sm font-semibold hover:bg-surface-2">
         <Camera className="size-4 shrink-0" aria-hidden="true" />
         {t("bv.work.file.camera")}
       </button>

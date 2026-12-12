@@ -63,7 +63,7 @@ export default function PullSwitch({ card, conn, words, busy, actions, run, setC
               <button
                 type="button"
                 disabled={busy}
-                className={`${btnQuiet} !min-h-10`}
+                className={`${btnQuiet} !min-h-11`}
                 onClick={() => {
                   setSaid(null);
                   // a 404 (the API has no pull for this tool or workspace) draws nothing: the same connection comes back and nothing is said

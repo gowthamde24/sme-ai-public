@@ -30,7 +30,7 @@ WhatsApp message D Demo Silks (synthetic) Business account Hi Lakshmi! New arriv
 [button type=button: Change "New collection arrived" by talking]
 {label="Store visit booking"}
 ### Store visit booking
-Phone call and WhatsApp D Demo Silks (synthetic) Business account Hi Lakshmi! Would you like to visit Demo Silks (synthetic) to see Kanchipuram silk sarees? Tell us a day that suits you and we will book your visit. A Assistant Asha, the AI assistant of Demo Silks (synthetic). Hi Lakshmi, would you like to visit our store to see Kanchipuram silk sarees? A Which day suits you? Turns an enquiry into a visit: the customer picks a day, you see it on Today Needs: WhatsApp connected · A phone number · Store visit hours
+Phone call and WhatsApp D Demo Silks (synthetic) Business account Hi Lakshmi! Would you like to visit Demo Silks (synthetic) to see Kanchipuram silk sarees? Tell us a day that suits you and we will book your visit. A Assistant Asha, the AI assistant of Demo Silks (synthetic). Hi Lakshmi, would you like to visit our store to see Kanchipuram silk sarees? A Which day suits you? Turns an enquiry into a visit: the customer picks a day, you see it on Today Needs: WhatsApp connected · A phone number · Visit or appointment hours
 [button type=button: Use this]
 [button type=button: Change "Store visit booking" by talking]
 {label="More ideas"}

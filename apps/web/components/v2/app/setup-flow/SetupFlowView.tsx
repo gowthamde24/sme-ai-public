@@ -151,7 +151,7 @@ export function SetupFlowView({ words, initial, results: initialResults, canWrit
                   <span dir="ltr" className="text-sm text-muted">{p.phoneHint}</span>
                   {p.ready ? null : <span className="text-sm text-amber-text">{p.blocked ? t(`sf.blocked.${p.blocked}`) : t("sf.blocked.other")}</span>}
                   {editable && canWrite && live ? (
-                    <button type="button" className={`${btnQuiet} ml-auto !min-h-10`} aria-pressed={dropPeople.has(p.personId)} onClick={() => setDropPeople((s) => toggle(s, p.personId))}>
+                    <button type="button" className={`${btnQuiet} ml-auto !min-h-11`} aria-pressed={dropPeople.has(p.personId)} onClick={() => setDropPeople((s) => toggle(s, p.personId))}>
                       {t(dropPeople.has(p.personId) ? "sf.people.keep" : "sf.people.remove")}
                     </button>
                   ) : null}
@@ -164,7 +164,7 @@ export function SetupFlowView({ words, initial, results: initialResults, canWrit
                 {live && actions && (allPeople === null || nextPeople !== null) ? (
                   <button
                     type="button"
-                    className={`${btnQuiet} !min-h-10`}
+                    className={`${btnQuiet} !min-h-11`}
                     disabled={busy}
                     onClick={() =>
                       startBusy(async () => {
@@ -231,7 +231,7 @@ export function SetupFlowView({ words, initial, results: initialResults, canWrit
                     )}
                     <span className="text-sm [overflow-wrap:anywhere]">{p.itemName ?? t("sf.photo.n", { n: flow.photos.indexOf(p) + 1 })}</span>
                     {editable && canWrite && live ? (
-                      <button type="button" className={`${btnQuiet} !min-h-10`} aria-pressed={dropPhotos.has(p.photoId)} onClick={() => setDropPhotos((s) => toggle(s, p.photoId))}>
+                      <button type="button" className={`${btnQuiet} !min-h-11`} aria-pressed={dropPhotos.has(p.photoId)} onClick={() => setDropPhotos((s) => toggle(s, p.photoId))}>
                         {t(dropPhotos.has(p.photoId) ? "sf.people.keep" : "sf.photos.remove")}
                       </button>
                     ) : null}

@@ -1848,7 +1848,6 @@ add({ id: "what-you-sell-mock-properties", roles: ["owner"], render: sellPage, h
 // WHAT_YOU_SELL_LISTS (29 Nov 2026): the owner's own lists, a list as a table, the columns, Add a list
 const LIST_ID = "33333333-3333-4333-8333-333333333333";
 const WYS_LIST = { id: LIST_ID, name: "Dress materials", kind: "products", is_main: false, row_count: 3, columns: [
-  { key: "name", label: "Name", type: "text", choices: [], role: null, billing_period: null, quote_default: false },
   { key: "lining", label: "Lining", type: "choice", choices: ["Cotton", "Satin"], role: null, billing_period: null, quote_default: false },
   { key: "retail", label: "Retail price", type: "rupees", choices: [], role: "price", billing_period: "one_time", quote_default: true },
   { key: "stock", label: "Availability", type: "choice", choices: ["In stock", "Few left", "Out of stock"], role: "availability", billing_period: null, quote_default: false },

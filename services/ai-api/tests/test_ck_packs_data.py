@@ -111,6 +111,11 @@ RENAMED_ON_15_NOV = {
 }
 
 
+# 10 Dec: the web dictionary's word for the visits page is now the neutral "Visits" (and its Telugu, Hindi and Kannada words); the textile pack keeps its own "Store visits" in all four languages on purpose (the saree shop must look as it did; a
+# synced pack file is never edited; apps/web/lib/packs/packs.test.ts carves out the same key). Delete this when a pack version carries the new words.
+KEPT_BY_THE_TEXTILE_PACK = {"nav.item.visits"}
+
+
 def test_the_default_packs_words_are_the_web_apps_own_dictionary() -> None:
     """The equivalence proof for labels: every nav.* and agent.* key of the textile pack equals what the web app shows today, in all four languages (but the two tabs renamed on 15 Nov, in English only)."""
     web = json.loads((ROOT / "apps" / "web" / "i18n" / "strings" / "app.json").read_text(encoding="utf-8"))
@@ -121,6 +126,10 @@ def test_the_default_packs_words_are_the_web_apps_own_dictionary() -> None:
             if key.startswith(("nav.", "agent.")):
                 if RENAMED_ON_15_NOV.get(key, {}).get(lang) == word:
                     assert web[key][lang] != word, f"{key} [{lang}]: the web dictionary has not been renamed, drop the allowance"
+                    checked += 1
+                    continue
+                if key in KEPT_BY_THE_TEXTILE_PACK:
+                    assert web[key][lang] != word, f"{key} [{lang}]: the web dictionary says the same now, drop the allowance"
                     checked += 1
                     continue
                 assert web[key][lang] == word, f"{key} [{lang}] differs from the web dictionary"

@@ -64,7 +64,7 @@ export function ConnectList({ words, lang, base, sections, failed, now = Date.no
           {signIn && signIn.oauth && words && (signIn.oauth === "google_calendar" ? startCalendar : start) ? (
             <OauthButton tool={signIn.oauth} label={name} again={signIn.state === "needs_attention"} variant={signIn.variants[0]} words={words} start={start} startCalendar={startCalendar} />
           ) : (
-            <Link href={hrefOf(r)} aria-label={`${t(`cx.act.${action}`)}: ${name}`} className={`${action === "reconnect" ? btnMain : btnQuiet} !min-h-10 shrink-0 whitespace-nowrap px-3.5 text-sm font-bold`}>
+            <Link href={hrefOf(r)} aria-label={`${t(`cx.act.${action}`)}: ${name}`} className={`${action === "reconnect" ? btnMain : btnQuiet} !min-h-11 shrink-0 whitespace-nowrap px-3.5 text-sm font-bold`}>
               {t(`cx.act.${action}`)}
             </Link>
           )}

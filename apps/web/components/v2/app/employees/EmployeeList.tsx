@@ -4,6 +4,8 @@ import Link from "next/link";
 import * as React from "react";
 
 import { CALL_LANG_NAMES, type CallLang } from "@/lib/assistant/types";
+import { clockIn, type MemberDay } from "@/lib/ai-team/members";
+import type { AssistantState } from "@/lib/assistant-status/types";
 import type { Done, Employee, EmployeeStatus, Refusal } from "@/lib/employees/types";
 
 import { pillGreen, pillAmber, pillNeutral, btnQuiet, btnMain, surface, alertBox } from "../ui";
@@ -14,7 +16,7 @@ export type EmployeeListActions = { setStatus: (id: string, status: "on" | "paus
 const chip = (s: EmployeeStatus) => (s === "on" ? pillGreen : s === "paused" ? pillAmber : pillNeutral);
 
 /** One card for each AI employee: a round initial, the name, the role, the languages, the status, today's calls, and Turn on or Pause. */
-function Card({ e, base, words, actions }: { e: Employee; base: string; words: Words; actions: EmployeeListActions | null }) {
+function Card({ e, base, words, actions, day = null, lang = "en", assistant = null }: { e: Employee; base: string; words: Words; actions: EmployeeListActions | null; day?: MemberDay | null; lang?: string; assistant?: AssistantState | null }) {
   const t = makeT(words);
   const [status, setStatus] = React.useState<EmployeeStatus>(e.status);
   const [error, setError] = React.useState<Refusal | null>(null);
@@ -22,6 +24,8 @@ function Card({ e, base, words, actions }: { e: Employee; base: string; words: W
   const roleName = e.roleTitle ?? t(`emp.role.${e.roleCode}`);
   const langs = e.languages.map((l) => CALL_LANG_NAMES[l as CallLang] ?? l).join(" · ");
   const canSwitch = actions !== null && !e.isDefault;
+  // the main assistant answers customers only when the assistant is live: until then it says what the menu says, never "On" (one source: assistant/status)
+  const notAnswering = e.isDefault && status === "on" && assistant !== null && assistant !== "live" ? assistant : null;
   const next: "on" | "paused" = status === "on" ? "paused" : "on";
   const flip = () =>
     start(async () => {
@@ -48,8 +52,8 @@ function Card({ e, base, words, actions }: { e: Employee; base: string; words: W
         {canSwitch && (status === "on" || status === "paused") ? (
           <StatusSwitch on={status === "on"} label={e.name} onText={t("emp.status.on")} offText={t("emp.status.paused")} busy={busy} onChange={flip} />
         ) : (
-          <span className={chip(status)} data-part="emp-status">
-            {t(`emp.status.${status}`)}
+          <span className={notAnswering ? pillAmber : chip(status)} data-part="emp-status">
+            {notAnswering ? t(`nav.assistant.${notAnswering}`) : t(`emp.status.${status}`)}
           </span>
         )}
       </div>
@@ -58,6 +62,23 @@ function Card({ e, base, words, actions }: { e: Employee; base: string; words: W
         {langs ? " · " : ""}
         {e.callsToday === 0 ? t("emp.no_calls") : e.callsToday === 1 ? t("emp.calls_today.one") : t("emp.calls_today", { n: e.callsToday })}
       </p>
+      {day && day.calls > 0 ? (
+        <>
+          <p data-part="emp-today" className="m-0 text-[15px] font-semibold text-ink">{t("emp.m.today", { calls: day.calls, answered: day.answered, interested: day.interested, minutes: day.minutes })}</p>
+          {day.last.length > 0 ? (
+            <ul data-part="emp-last" aria-label={t("emp.m.last")} className="m-0 flex list-none flex-col divide-y divide-line p-0 text-[14px]">
+              {day.last.map((c, i) => (
+                <li key={`${c.at}-${i}`} className="flex items-baseline justify-between gap-3 py-1.5">
+                  <span className="min-w-0 text-ink">
+                    {t(c.inbound ? "emp.m.in" : "emp.m.out")} · {c.category && words[`outcome.cat.${c.category}`] ? t(`outcome.cat.${c.category}`) : t(`emp.m.state.${c.state}`)}
+                  </span>
+                  <span className="shrink-0 tabular-nums text-muted">{clockIn(c.at, lang)}</span>
+                </li>
+              ))}
+            </ul>
+          ) : null}
+        </>
+      ) : null}
       {e.isDefault ? <p className="m-0 text-sm text-muted">{t("emp.default.d")}</p> : null}
       <div className="flex flex-wrap items-center gap-2">
         <Link href={`${base}/employees/${e.id}`} prefetch={false} className={btnQuiet}>
@@ -79,7 +100,7 @@ function Card({ e, base, words, actions }: { e: Employee; base: string; words: W
 }
 
 /** The AI Team page (EMPLOYEES): the cards, the plan's limit and "New AI employee" (not offered at the cap: the plan's own sentence says why). */
-export function EmployeeList({ employees, limit, words, base, actions, canAdd, early = false }: { employees: readonly Employee[]; limit: number; words: Words; base: string; actions: EmployeeListActions | null; canAdd: boolean; /** free early access: nothing can be bought, so no trial and no paid plan are spoken of */ early?: boolean }) {
+export function EmployeeList({ employees, limit, words, base, actions, canAdd, early = false, days = null, lang = "en", assistant = null }: { /** the assistant's state, as the menu shows it; null = not known */ assistant?: AssistantState | null; /** what each member did today (C1's /ai-team/members), by the employee's id; null = not known */ days?: Record<string, MemberDay> | null; lang?: string; employees: readonly Employee[]; limit: number; words: Words; base: string; actions: EmployeeListActions | null; canAdd: boolean; /** free early access: nothing can be bought, so no trial and no paid plan are spoken of */ early?: boolean }) {
   const t = makeT(words);
   const full = employees.length >= limit;
   return (
@@ -102,7 +123,7 @@ export function EmployeeList({ employees, limit, words, base, actions, canAdd, e
       {!canAdd ? <p className="m-0 text-sm text-muted">{t("emp.only_owner")}</p> : null}
       <ul className="m-0 grid list-none gap-4 p-0 md:grid-cols-2">
         {employees.map((e) => (
-          <Card key={e.id} e={e} base={base} words={words} actions={actions} />
+          <Card key={e.id} e={e} base={base} words={words} actions={actions} day={days?.[e.id] ?? null} lang={lang} assistant={assistant} />
         ))}
       </ul>
       <p className="m-0">

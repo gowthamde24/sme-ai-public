@@ -38,9 +38,9 @@ describe("a template preview with the real business name (owner, 17 Nov)", () =>
 });
 
 describe("the visit goal in a business type's own word (owner, 18 Nov)", () => {
-  const words = { "ld.goal.site_visit": "Book a site visit", "ld.goal.store_visit": "Book a store visit" };
+  const words = { "ld.goal.site_visit": "Book a site visit", "ld.goal.store_visit": "Book a visit" };
   it("a saree shop says store visit; building and real estate keep site visit", () => {
-    expect(withPackGoalWords(words, "textiles")["ld.goal.site_visit"]).toBe("Book a store visit");
+    expect(withPackGoalWords(words, "textiles")["ld.goal.site_visit"]).toBe("Book a visit");
     expect(withPackGoalWords(words, "real_estate")["ld.goal.site_visit"]).toBe("Book a site visit");
     expect(withPackGoalWords(words, "construction_materials")["ld.goal.site_visit"]).toBe("Book a site visit");
     expect(withPackGoalWords(words, null)["ld.goal.site_visit"]).toBe("Book a site visit");

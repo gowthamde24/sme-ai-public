@@ -51,7 +51,7 @@ export function SuggestedJobs({ suggestions, words, base, actions, onLook, compa
     router.push(`${base}/jobs/${r.data.jobId}?started=1`);
   }
 
-  const ghost = "jb-press inline-flex min-h-10 items-center justify-center rounded-md border border-edge bg-surface px-4 text-[15px] font-semibold text-ink";
+  const ghost = "jb-press inline-flex min-h-11 items-center justify-center rounded-md border border-edge bg-surface px-4 text-[15px] font-semibold text-ink";
   return (
     <>
       <ul data-part="suggestions" className="m-0 flex list-none flex-col gap-2.5 p-0 md:gap-3">
@@ -77,7 +77,7 @@ export function SuggestedJobs({ suggestions, words, base, actions, onLook, compa
                   ) : null}
                 </div>
                 {compact ? (
-                  <button type="button" data-action="start" disabled={!actions || busy !== null || !s.ready || isWaiting} onClick={() => void start(s.kind)} className="jb-press inline-flex min-h-10 shrink-0 items-center justify-center rounded-md border border-brand-edge bg-brand px-5 text-[15px] font-bold text-on-brand disabled:opacity-60">
+                  <button type="button" data-action="start" disabled={!actions || busy !== null || !s.ready || isWaiting} onClick={() => void start(s.kind)} className="jb-press inline-flex min-h-11 shrink-0 items-center justify-center rounded-md border border-brand-edge bg-brand px-5 text-[15px] font-bold text-on-brand disabled:opacity-60">
                     {t("jobs.new.start")}
                   </button>
                 ) : null}

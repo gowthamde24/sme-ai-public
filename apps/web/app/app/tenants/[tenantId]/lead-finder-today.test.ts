@@ -119,7 +119,7 @@ describe("a plan without the Lead Finder (owner decision 4 Nov: the Lead Finder 
   });
   it("ONE short row for the Owner and Admin that opens Settings -> Plan; Sales and a Viewer get none (they cannot change the plan)", () => {
     const card = finderUpsellCard("owner", `${BASE}/settings?section=plan`, t, "2026-11-04T05:00:00Z");
-    expect(card).toMatchObject({ type: "item", key: "plan_upsell-lead_finder", item: { kind: "plan_upsell", customer: "Find new retailers near you", summary: "not on your plan yet", href: `${BASE}/settings?section=plan` } });
+    expect(card).toMatchObject({ type: "item", key: "plan_upsell-lead_finder", item: { kind: "plan_upsell", customer: "Find new customers near you", summary: "not on your plan yet", href: `${BASE}/settings?section=plan` } });
     expect(finderUpsellCard("admin", `${BASE}/settings?section=plan`, t, "2026-11-04T05:00:00Z")).not.toBeNull();
     expect(finderUpsellCard("sales", null, t, "2026-11-04T05:00:00Z")).toBeNull();
     expect(finderUpsellCard("viewer", null, t, "2026-11-04T05:00:00Z")).toBeNull();
