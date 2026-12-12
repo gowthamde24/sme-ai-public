@@ -185,6 +185,7 @@ class Runtime:
     # "My assistant": Not live / In training / Live and the Go live / Pause button
     assistant_status: Any = None
     numbers: Any = None   # the number picker's service; None: its routes answer 503
+    number_listing: Any = None   # reads a workspace's own numbers: no picker, no VoiceLink login
     sell_lists: Any = None   # WHAT_YOU_SELL_LISTS: the lists' repository; None: 404
     employees: Any = None   # EMPLOYEES: the repository; None: 404
     send_on_request: Any = None   # SEND_ON_REQUEST: the repository; None: 404
