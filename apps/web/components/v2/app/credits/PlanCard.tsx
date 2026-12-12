@@ -53,8 +53,8 @@ export function PlanCard({ pricing, balance, owner, words, actions, detailsHref,
   const payRate = pricing.plans.find((p) => p.rateText)?.rateText ?? null;
   // only plans without a monthly fee are offered (PAY_PER_USE_ONLY on, #1399): no picker; the website's two choices are shown instead, Pay per use and High volume (talk to us)
   // which plans have no monthly fee: the server says (lib/billing-v6/site-facts.ts), so this card carries no plan table
-  const free = new Set(pricing.site?.free ?? []);
-  const freeOnly = free.size > 0 && pricing.plans.every((p) => free.has(p.id));
+  const free = pricing.site?.free ?? [];
+  const freeOnly = pricing.site?.freeOnly;
   // a plan the business is on that the price list no longer offers (Pro and Business keep running for those on them): its short name and price from the website's facts (lib/billing-v6/site-facts.ts, made on the server)
   const kept = current && !pricing.plans.some((p) => p.id === current) ? (pricing.site?.retired.find((p) => p.id === current) ?? null) : null;
   const shown = kept ? [...pricing.plans, kept] : pricing.plans;
@@ -148,7 +148,7 @@ export function PlanCard({ pricing, balance, owner, words, actions, detailsHref,
       <ul className="m-0 mt-3 grid list-none gap-3 p-0 md:grid-cols-3">
         {shown.map((p) => {
           // a business on no plan is on Pay per use: that card is theirs (no "Choose plan" that would charge nothing)
-          const mine = p.id === current || (noPlan && free.has(p.id));
+          const mine = p.id === current || (noPlan && free.includes(p.id));
           return (
             <li key={p.id} data-plan={p.id} className={`flex flex-col gap-1 rounded-xl border p-4 ${mine ? "border-ink" : "border-line"}`}>
               <h3 className="m-0 flex flex-wrap items-center gap-2 text-lg font-bold text-ink">
@@ -157,7 +157,7 @@ export function PlanCard({ pricing, balance, owner, words, actions, detailsHref,
               </h3>
               <p className="m-0 font-display text-2xl font-extrabold text-ink">{p.monthlyText}</p>
               <p className="m-0 mt-1 text-[15px] text-ink">{p.includedMinutes ? t("cr.plan.minutes", { n: p.includedMinutes }) : p.rateText ?? ""}</p>
-              {free.has(p.id) && pricing.site ? <p className="m-0 text-sm text-muted" data-part="plan-number-fee">{t("cr.plan.number", { price: pricing.site.numberFee })}</p> : null}
+              {free.includes(p.id) && pricing.site ? <p className="m-0 text-sm text-muted" data-part="plan-number-fee">{t("cr.plan.number", { price: pricing.site.numberFee })}</p> : null}
               {p.includedMinutes && p.rateText ? <p className="m-0 text-sm text-muted">{p.rateText}</p> : null}
               {owner ? (
                 mine ? (

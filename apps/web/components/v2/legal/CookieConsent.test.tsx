@@ -3,6 +3,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const nav = vi.hoisted(() => ({ path: "/privacy" }));
 vi.mock("next/navigation", () => ({ usePathname: () => nav.path }));
+// the settings panel is its own chunk in the page (cookie-panel.tsx); here it is there at once
+vi.mock("next/dynamic", async () => { const m = await import("./cookie-panel"); return { default: () => m.Panel }; });
 
 import { legalT } from "@/i18n/legal";
 import { CONSENT_COOKIE, NOT_ASKED, readConsent, cookieFrom } from "@/lib/consent/consent";
@@ -45,7 +47,7 @@ describe("the cookie notice (job BH)", () => {
     expect(n).not.toHaveAttribute("aria-modal");
     expect(within(n).getByText("We only use cookies the site needs.")).toBeInTheDocument(); // ONE line; the full wording and the Privacy link are behind Settings
     expect(within(n).queryByRole("link")).toBeNull();
-    expect(n.className).toContain("min-h-[55px]"); // a slim bar (55 px and its 1 px edge: 56)
+    expect(n.className).toContain("min-h-11"); // a small bar (44 px; 12 Dec 2026: it covered the first screen on a phone)
     expect(n.className).not.toContain("fixed"); // in the flow of the page (the root layout makes its wrapper sticky), so it never covers the footer
     expect(document.querySelector('[role="dialog"]')).toBeNull(); // not a wall: no dialog, no backdrop
     expect(document.querySelector(".bg-black\\/50")).toBeNull();

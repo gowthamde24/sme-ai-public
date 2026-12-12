@@ -136,8 +136,8 @@ export function LandingSamplesClient({ samples, first, words }: { samples: reado
           const on = mine === "loading" || mine === "playing";
           return (
             <li key={s.id} className="lsp-card" data-playing={on ? "1" : undefined} data-loading={mine === "loading" ? "1" : undefined} data-kind={s.kind}>
-              <p className="lsp-type" lang="en">{s.type}</p>
-              <p className="lsp-what">{s.what}</p>
+              <p className="lsp-type" lang={s.language}>{s.type}</p>
+              <p className="lsp-what" lang={s.language}>{s.what}</p>
               <p className="lsp-meta">
                 <span className="lsp-dur">{clockOf(s.seconds)}</span>
                 <span className="lsp-dir" data-out={s.outbound ? "1" : undefined}>{s.outbound ? words.tagOut : words.tagIn}</span>
