@@ -116,7 +116,7 @@ select is(
   '', 'anon can execute none of our functions except the calendar feed read');
 select is(
   (select coalesce(string_agg(sig, ', ' order by sig), '') from our_functions where has_function_privilege('anon', oid, 'execute')),
-  'calendar_feed_read(text), contact_submit(text,text,text,text,text,text,text,text,boolean), public_grievance_submit(uuid,text,text,text,text,text), waitlist_join(text,text,text,text,text,text,boolean,text)', 'anon can execute the calendar feed read (job BI, ADR 0073) and the public doors (a grievance, the waitlist, the Talk-to-us form; they hold their own caps)');
+  'calendar_feed_read(text), contact_submit(text,text,text,text,text,text,text,text,boolean), public_grievance_submit(uuid,text,text,text,text,text), waitlist_join(text,text,text,text,text,text,boolean,text,boolean)', 'anon can execute the calendar feed read (job BI, ADR 0073) and the public doors (a grievance, the waitlist, the Talk-to-us form; they hold their own caps)');
 select is(
   (select coalesce(string_agg(sig, ', '), '') from our_functions
     where has_function_privilege('authenticated', oid, 'execute')
