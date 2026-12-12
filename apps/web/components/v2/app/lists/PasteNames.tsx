@@ -40,7 +40,7 @@ export function PasteNames({ words, columns, commit }: { words: Words; columns: 
   const [text, setText] = React.useState("");
   const [busy, setBusy] = React.useState(false);
   const [message, setMessage] = React.useState<{ ok: boolean; text: string } | null>(null);
-  const noteKey = columns.slice(1).find((c) => c.type === "text" && c.role === null && c.key)?.key ?? null;
+  const noteKey = columns.find((c) => c.type === "text" && c.role === null && c.key)?.key ?? null;
   const rows = React.useMemo(() => parsePasted(text, noteKey), [text, noteKey]);
   const add = async () => {
     if (rows.length === 0 || busy) return;

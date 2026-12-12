@@ -6,12 +6,13 @@ import { emailWords } from "@/components/v2/site/email-words";
 import { ContactForm } from "@/components/v2/site/LazyIslands";
 import { turnstileSiteKey } from "@/lib/security/turnstile";
 import { Section } from "@/components/v2/site/sections";
-import { WaitlistSection, type WaitlistAction } from "@/components/v2/site/WaitlistSection";
-import { container, lead } from "@/components/v2/site/ui";
+import { hasWaitlist, type WaitlistAction } from "@/components/v2/site/WaitlistSection";
+import { btnSecondary, container, lead } from "@/components/v2/site/ui";
 import type { SiteT } from "@/i18n/site";
 import type { SiteLang } from "@/i18n/lang";
 import { ADDRESSES, ADDRESS_KEYS, BUSINESS, CONTACT_FACTS, RESPONSE_DAYS, RESPONSE_HOURS } from "@/lib/site/business";
 import type { LeadResult } from "@/lib/site/lead";
+import { sitePath } from "@/lib/site/paths";
 import { SITE_PACKS, textIn } from "@/lib/site/packs";
 
 /**
@@ -32,7 +33,17 @@ export function ContactPage({ t, lang, chatAvailable, action, waitlist }: { t: S
           {t("contact.hours")}
         </p>
       </section>
-      <WaitlistSection t={t} lang={lang} action={waitlist} />
+      {/* one form on the page (site check, 11 Dec 2026): the WhatsApp one the title speaks of; early access has its own form on the home page */}
+      {hasWaitlist(waitlist) ? (
+        <p className={`${container} pb-2`} data-part="early-access-link">
+          <a href={`${sitePath(lang, { kind: "home" })}#early-access`} className={btnSecondary}>
+            {t("demo.title")}
+          </a>
+        </p>
+      ) : null}
+      <Section id="form" title={t("contact.form.title")}>
+        <ContactForm lang={lang} types={SITE_PACKS.map((p) => ({ slug: p.slug, name: textIn(p.names, lang) }))} words={words} action={action} privacyHref="/privacy" chatAvailable={chatAvailable} turnstile={turnstileSiteKey()} />
+      </Section>
       <Section id="email" title={t("contact.addr.title")}>
         <p className="max-w-2xl text-base text-muted">{t("contact.addr.sub")}</p>
         <dl className="mt-4 grid max-w-2xl gap-4" data-part="addresses">
@@ -64,9 +75,6 @@ export function ContactPage({ t, lang, chatAvailable, action, waitlist }: { t: S
             </div>
           ) : null}
         </dl>
-      </Section>
-      <Section id="form" title={t("contact.form.title")}>
-        <ContactForm lang={lang} types={SITE_PACKS.map((p) => ({ slug: p.slug, name: textIn(p.names, lang) }))} words={words} action={action} privacyHref="/privacy" chatAvailable={chatAvailable} turnstile={turnstileSiteKey()} />
       </Section>
     </>
   );

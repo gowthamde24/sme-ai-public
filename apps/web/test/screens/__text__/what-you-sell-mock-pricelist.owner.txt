@@ -3,8 +3,8 @@ Your assistant answers customers from this list. Add to it in whichever way is e
 {role=status} Test mode: these are made-up examples. Nothing is saved.
 {label="Fill it your way"}
 ## Fill it your way
-[button type=button: Say it“Cotton shirting 40s, minimum 50 metres, 118 rupees.” Talk like you would to a helper.]
-[button type=button: Take photosPhotograph the shelf or your bill book. I read the names and prices.]
+[button type=button: Say it“Steel rod 12 mm, minimum 50 pieces, 118 rupees.” Talk like you would to a helper.]
+[button type=button: Take photosPhotograph your price list or bill book. I read the names and prices.]
 [button type=button: Import a sheetExcel, CSV or Google Sheet. I match the columns for you.]
 {label="Price lists3"}
 ## Price lists 3
@@ -16,4 +16,4 @@ For wholesale and dealers
 [button type=button: Silk blend dupattaMinimum order 24 pieces24+ ₹320100+ ₹295]
 -
 [button type=button: Handloom towelMinimum order 12 pieces12+ ₹9660+ ₹88240+ ₹80]
-[Open the old page](/app/tenants/22222222-2222-2222-2222-222222222222/price-list)
+[Open the full list](/app/tenants/22222222-2222-2222-2222-222222222222/price-list)

@@ -93,7 +93,7 @@ export function DocsTab({ words, base, address, lang }: { words: Words; base: st
         <p className={p}>{words["dvd.calls.t"]}</p>
         <div role="group" aria-label={words["dvd.lang"]} className="inline-flex self-start rounded-md border border-line p-[3px]">
           {LANGS.map((l) => (
-            <Link key={l} href={`${base}?tab=docs&lang=${l}#calls`} aria-current={lang === l ? "true" : undefined} className={`inline-flex min-h-10 items-center rounded-md px-4 text-[15px] font-semibold ${lang === l ? "bg-ink text-surface" : "text-body"}`}>
+            <Link key={l} href={`${base}?tab=docs&lang=${l}#calls`} aria-current={lang === l ? "true" : undefined} className={`inline-flex min-h-11 items-center rounded-md px-4 text-[15px] font-semibold ${lang === l ? "bg-ink text-surface" : "text-body"}`}>
               {LABEL[l]}
             </Link>
           ))}

@@ -90,14 +90,14 @@ function ColourPanel({ chosen, onChange, t }: { chosen: readonly string[]; onCha
   );
 }
 
-function Fields({ style, form, set, t, bad, owner }: { style: SellStyle; form: SellForm[SellStyle]; set: (f: SellForm[SellStyle]) => void; t: Say; bad: Refusal | null; owner: boolean }) {
+function Fields({ style, form, set, t, bad, owner, eg }: { /** the example name for this business type */ eg: { say: string; name: string }; style: SellStyle; form: SellForm[SellStyle]; set: (f: SellForm[SellStyle]) => void; t: Say; bad: Refusal | null; owner: boolean }) {
   const inv = (field: string) => bad?.field === field;
   const [coloursOpen, setColoursOpen] = useState(style === "products" && (form as SellForm["products"]).colours.length === 0);
   const u = <K extends string>(k: K, v: unknown) => set({ ...form, [k]: v } as SellForm[SellStyle]);
   const name = (
     <label className="flex flex-col gap-1.5">
       <span className="text-[15px] font-bold text-ink">{t("jobs.sell.f.name")}</span>
-      <input type="text" name="name" maxLength={128} autoComplete="off" data-voice="allow" aria-invalid={inv("name") ? true : undefined} value={(form as { name: string }).name} onChange={(e) => u("name", e.target.value)} placeholder={NAME_EXAMPLE[style]} className={nameBox} />
+      <input type="text" name="name" maxLength={128} autoComplete="off" data-voice="allow" aria-invalid={inv("name") ? true : undefined} value={(form as { name: string }).name} onChange={(e) => u("name", e.target.value)} placeholder={eg.name} className={nameBox} />
     </label>
   );
   const options = <T extends string>(ids: readonly T[], key: string): { id: T; text: string }[] => ids.map((id) => ({ id, text: t(`${key}.${id}`) }));
@@ -297,7 +297,7 @@ function MoreFields({ style, form, set, t, base, entry, live }: { style: SellSty
  * THE WORK SHEET (one lazy chunk; a bottom sheet on the phone, a side panel from 768 px): Say it (a box and the app's own microphone), the add/change form in plain sentences with the choices inside (max 4 choices, the rest under More choices), the "I understood" card
  * (nothing is saved until Save) and the answer to Photos / Sheet in test mode. Every save goes through `actions.save`, which for a product of a real workspace is the OLD catalogue form's save.
  */
-export default function SellWork({ style, work, words, base, actions, live, ownerPrice, paths, targets = [], onClose, onSaved, onRemoved }: { style: SellStyle; work: Work; words: Words; base: string; actions: SellActions; live: boolean; ownerPrice: boolean; /** the owner's own lists an import can go into (the lists feature); none = the catalogue only */ targets?: ImportTarget[]; paths: { photos: string | null; sheet: string | null }; onClose: () => void; onSaved: (e: SellEntry) => void; onRemoved?: (id: string) => void }) {
+export default function SellWork({ style, work, words, base, actions, live, ownerPrice, paths, targets = [], examples, onClose, onSaved, onRemoved }: { /** the Say it example and the name placeholder of this business type (lib/sell/examples.json); absent = the style's own */ examples?: { say: string; name: string }; style: SellStyle; work: Work; words: Words; base: string; actions: SellActions; live: boolean; ownerPrice: boolean; /** the owner's own lists an import can go into (the lists feature); none = the catalogue only */ targets?: ImportTarget[]; paths: { photos: string | null; sheet: string | null }; onClose: () => void; onSaved: (e: SellEntry) => void; onRemoved?: (id: string) => void }) {
   const t = makeT(words);
   void paths;
   const dialogRef = useRef<HTMLDivElement>(null);
@@ -312,6 +312,7 @@ export default function SellWork({ style, work, words, base, actions, live, owne
   const saveIds = useRef(new Map<string, string>());
   // the id of a NEW entry is minted ONCE per opening of the sheet: a retry after a failure sends the same id (the API never makes a second row)
   const [freshId] = useState(() => newEntryId());
+  const eg = examples ?? { say: SAY_EXAMPLE[style], name: NAME_EXAMPLE[style] };
   const [view, setView] = useState<View>(() => (work.kind === "say" ? { v: "say" } : work.kind === "edit" ? { v: "form", id: work.entry.id, fresh: null, form: formOf(work.entry), prior: work.entry, hint: null } : work.kind === "add" ? { v: "form", id: null, fresh: freshId, form: structuredClone(EMPTY[style]), prior: null, hint: null } : work.kind === "read" && (reading || importing) ? { v: "pick", from: work.from } : { v: "message", text: "", href: null }));
   const [text, setText] = useState("");
   const [busy, setBusy] = useState(false);
@@ -641,7 +642,7 @@ export default function SellWork({ style, work, words, base, actions, live, owne
                 {t("jobs.sell.say.label")}
               </label>
               <div className="rounded-xl border border-brand-edge bg-surface p-2 focus-within:shadow-[0_0_0_3px_color-mix(in_srgb,var(--v2-brand)_25%,transparent)]">
-                <textarea ref={boxRef} id="sell-say" name="sell-say" rows={3} maxLength={600} value={text} onChange={(e) => setText(e.target.value)} placeholder={SAY_EXAMPLE[style]} data-voice="allow" autoFocus className="block w-full resize-none rounded-xl border-0 bg-transparent px-2 py-1.5 text-[16px] leading-snug text-ink outline-none placeholder:text-muted" />
+                <textarea ref={boxRef} id="sell-say" name="sell-say" rows={3} maxLength={600} value={text} onChange={(e) => setText(e.target.value)} placeholder={eg.say} data-voice="allow" autoFocus className="block w-full resize-none rounded-xl border-0 bg-transparent px-2 py-1.5 text-[16px] leading-snug text-ink outline-none placeholder:text-muted" />
                 <div className="flex items-center justify-end gap-2">
                   <VoiceMic target={boxRef} size="icon" />
                   <button type="submit" aria-label={t("jobs.sell.say.go")} disabled={busy} className="jb-press grid size-11 shrink-0 place-items-center rounded-md border border-brand-edge bg-brand text-on-brand disabled:opacity-60">
@@ -663,7 +664,7 @@ export default function SellWork({ style, work, words, base, actions, live, owne
               className="flex flex-col gap-4"
             >
               {view.hint ? <p className="m-0 rounded-xl bg-[var(--jb-info-soft)] px-3.5 py-3 text-[14px] leading-snug text-ink">{view.hint}</p> : null}
-              <Fields style={style} form={view.form} set={(f) => setView({ ...view, form: f })} t={t} bad={bad} owner={ownerPrice} />
+              <Fields eg={eg} style={style} form={view.form} set={(f) => setView({ ...view, form: f })} t={t} bad={bad} owner={ownerPrice} />
               <MoreFields style={style} form={view.form} set={(f) => setView({ ...view, form: f })} t={t} base={base} entry={view.prior} live={live} />
               <button type="submit" disabled={busy} className={btnMain}>
                 {busy ? t("jobs.sell.saving") : t(`jobs.sell.style.${style}.save`)}

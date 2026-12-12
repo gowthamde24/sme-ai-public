@@ -1,6 +1,6 @@
 import Link from "next/link";
 
-import { MinutesBilled, PlanCompare } from "@/components/v2/site/PlanDetails";
+import { MinutesBilled } from "@/components/v2/site/PlanDetails";
 import { EmailAddress } from "@/components/v2/site/EmailAddress";
 import { JsonLd, faqLd } from "@/components/v2/site/JsonLd";
 import { emailWords } from "@/components/v2/site/email-words";
@@ -9,6 +9,7 @@ import { Dot, PubBody, PubHead, Steps, subHead } from "@/components/v2/site/publ
 import { TalkForm } from "@/components/v2/site/public/LazyTalkForm";
 import type { TalkWords } from "@/components/v2/site/public/TalkForm";
 import { btnPrimary, btnSecondary } from "@/components/v2/site/ui";
+import { PriceCards } from "@/components/v2/site/v9/price-cards";
 import type { PubKey, PubT } from "@/i18n/public";
 import { fillPlain } from "@/i18n/fill";
 import type { SiteLang } from "@/i18n/lang";
@@ -22,79 +23,38 @@ import { ADDRESSES } from "@/lib/site/business";
 import { siteWhatsappHref } from "@/lib/site/whatsapp";
 import { talkMode } from "@/lib/public/talk-mode";
 import { sitePath } from "@/lib/site/paths";
-import { PUBLIC_PLANS, hasNoFee, rupees, type PublicPlan } from "@/lib/site/plans";
 import { plansLd } from "@/lib/site/plans-ld";
 import { PUBLIC_URL } from "@/lib/seo/site";
 
 type Props = { t: SiteT; p: PubT; lang: SiteLang };
 
-const nf = new Intl.NumberFormat("en-IN");
-
-function planLines(plan: PublicPlan, p: PubT): string[] {
-  const v = pubVars();
-  if (plan.minutes === null) return [p("pub.price.l.permin", v), p("pub.price.l.number"), p("pub.price.l.channels")];
-  return [p("pub.price.l.mins", { n: nf.format(plan.minutes) }), p("pub.price.l.extra", v), p(plan.setup === "priority" ? "pub.price.l.prio" : "pub.price.l.number")];
-}
-
-/** Pricing (approved mock): free early access (no free-credit offer while sign-up is closed), the three plans (one chosen: Pro, with the ink border), "Pay for what you use" rows, the GST note, three questions. */
+/** Pricing (approved mock; the two cards since 11 Dec 2026, the same as the home page's): free early access (no free-credit offer while sign-up is closed), how minutes are billed, five questions. */
 export function PricingPublic({ t, p, lang }: Props) {
   const v = pubVars();
   const start = startEntry(t, lang, p("pub.c.start"));
-  const rows: { id: string }[] = [{ id: "call" }, { id: "number" }, { id: "unanswered" }, { id: "testing" }, { id: "wa" }];
+  const asked = [1, 2, 3, 4, 5] as const;
   return (
     <>
       <PubHead title={p("pub.price.title")} sub={p("pub.price.sub")} />
       <PubBody wide>
-        <div className="my-6 max-w-[760px] border-b border-line border-t-ink py-5 [border-top-width:1px] [border-top-color:var(--v2-ink)]" data-part="early-access">
-          <p className="text-xl font-bold">{p("pub.price.early")}</p>
-          <p className="mt-4">
-            <Link href={start.href} className={`${btnPrimary} max-sm:w-full`}>{start.label}</Link>
-          </p>
+        <div className="v9 v9-chrome">
+          <PriceCards t={t} as="h2" start={start} talk={sitePath(lang, { kind: "page", page: "contact" })} />
         </div>
-        <h2 className="sr-only">{p("pub.price.plans.h")}</h2>
-        <ul className="grid gap-3 md:grid-cols-3" data-part="plans">
-          {PUBLIC_PLANS.map((plan) => (
-            <li key={plan.id} data-plan={plan.id} {...(plan.recommended ? { "data-chosen": "" } : {})} className={`flex flex-col gap-1.5 rounded-xl border bg-bg p-5 ${plan.recommended ? "border-ink ring-1 ring-ink" : "border-line"}`}>
-              <h3 className="text-lg font-bold">{plan.name}</h3>
-              <p className="font-display text-3xl font-extrabold tracking-tight">
-                {hasNoFee(plan) ? p("pub.price.nofee") : rupees(plan.monthly)} {hasNoFee(plan) ? null : <small className="text-base font-semibold text-muted">{p("pub.price.mo")}</small>}
-              </p>
-              <ul className="mt-2">
-                {planLines(plan, p).map((line) => (
-                  <li key={line} className="border-t border-line py-2 text-base">{line}</li>
-                ))}
-              </ul>
-            </li>
-          ))}
-        </ul>
-        {/* the detailed comparison and how minutes are billed (owner, 26 Nov 2026: "detailed, with extra minutes and all"); every number is lib/site/plans.ts */}
-        <PlanCompare t={t} />
+        <p className="mx-auto mt-3 max-w-3xl text-center text-sm text-muted" data-part="early-access">{p("pub.price.early")}</p>
         <MinutesBilled t={t} lang={lang} />
         <div className="max-w-[760px]">
-          <h2 className={subHead}>{p("pub.price.use.h")}</h2>
-          <dl className="border-t border-ink" data-part="use-rows">
-            {rows.map((r) => (
-              <div key={r.id} className="flex flex-wrap justify-between gap-x-4 gap-y-1 border-b border-line py-3.5">
-                <dt className="font-semibold">{p(`pub.price.use.${r.id}.t` as PubKey)}</dt>
-                <dd className="text-right text-muted">
-                  {p(`pub.price.use.${r.id}.v` as PubKey, v)}
-                </dd>
-              </div>
-            ))}
-          </dl>
-          <p className="mt-3 text-sm text-muted">{p("pub.price.gst", v)}</p>
           <h2 className={subHead}>{p("pub.price.faq.h")}</h2>
           <ul className="border-t border-ink">
-            {([1, 2, 3] as const).map((n) => (
+            {asked.map((n) => (
               <li key={n} className="border-b border-line py-4">
                 <p className="text-lg font-semibold">{p(`pub.price.faq.${n}.q` as PubKey)}</p>
-                <p className="mt-1 text-base text-muted">{p(`pub.price.faq.${n}.a` as PubKey)}</p>
+                <p className="mt-1 text-base text-muted">{p(`pub.price.faq.${n}.a` as PubKey, v)}</p>
               </li>
             ))}
           </ul>
         </div>
       </PubBody>
-      <JsonLd data={faqLd(([1, 2, 3] as const).map((n) => ({ q: fillPlain(p(`pub.price.faq.${n}.q` as PubKey)), a: fillPlain(p(`pub.price.faq.${n}.a` as PubKey)) })))} />
+      <JsonLd data={faqLd(asked.map((n) => ({ q: fillPlain(p(`pub.price.faq.${n}.q` as PubKey)), a: fillPlain(p(`pub.price.faq.${n}.a` as PubKey, v)) })))} />
       <JsonLd data={plansLd(PUBLIC_URL + sitePath(lang, { kind: "page", page: "pricing" }))} />
     </>
   );

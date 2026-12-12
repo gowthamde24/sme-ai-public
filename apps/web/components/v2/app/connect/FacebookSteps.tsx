@@ -130,7 +130,7 @@ export function FacebookSteps({ words, endpoint, connected, consentTick, returne
               <li key={p.id} className="flex flex-wrap items-center justify-between gap-2 text-base">
                 <span>{p.name}{p.selected ? ` · ${t("sc.meta.chosen")}` : ""}</span>
                 {!p.selected ? (
-                  <button type="button" className={`${btnQuiet} !min-h-10 text-sm`} disabled={busy} onClick={() => void choose(p.id)}>
+                  <button type="button" className={`${btnQuiet} !min-h-11 text-sm`} disabled={busy} onClick={() => void choose(p.id)}>
                     {t("cx.s.next")}
                   </button>
                 ) : null}

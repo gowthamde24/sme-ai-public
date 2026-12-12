@@ -3,7 +3,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 
 import type { UsageLine, Wallet } from "@/lib/api/wallet";
-import { formatRupeesShort } from "@/lib/money";
+import { creditsText, creditsWhole, formatRupeesShort } from "@/lib/money";
 import { PLAN_KEYS, PLAN_KEY_NAMES, type PlanKey } from "@/lib/plan/names";
 import { EXTRA_NUMBER_PAISE, MINUTE_PAISE, NUMBERS_INCLUDED, PLAN_TERMS } from "@/lib/plan/plans-v2";
 import { projectUsage, upgradeHint } from "@/lib/plan/upgrade-hint";
@@ -59,9 +59,9 @@ const dateText = (iso: string | null, lang: string): string => (iso ? new Date(i
 /** The one sentence under a chip: what the 80% or 100% mark means for this line, in plain words. */
 function warnSentence(t: Say, line: UsageLine): string | null {
   if (line.warn === "none") return null;
-  if (line.limitPaise !== null) return t(line.warn === "at100" ? "bill.warn.limit.at100" : "bill.warn.limit.at80", { limit: formatRupeesShort(line.limitPaise) });
-  if (line.feature === "calls") return line.warn === "at100" ? t("bill.warn.calls.at100", { rate: formatRupeesShort(line.unitPaise ?? MINUTE_PAISE) }) : t("bill.warn.calls.at80");
-  if (line.feature === "find_customers") return line.warn === "at100" ? t("bill.warn.find.at100", { price: formatRupeesShort(line.unitPaise ?? 0) }) : t("bill.warn.find.at80");
+  if (line.limitPaise !== null) return t(line.warn === "at100" ? "bill.warn.limit.at100" : "bill.warn.limit.at80", { limit: creditsText(line.limitPaise) });
+  if (line.feature === "calls") return line.warn === "at100" ? t("bill.warn.calls.at100", { rate: creditsText(line.unitPaise ?? MINUTE_PAISE) }) : t("bill.warn.calls.at80");
+  if (line.feature === "find_customers") return line.warn === "at100" ? t("bill.warn.find.at100", { price: creditsText(line.unitPaise ?? 0) }) : t("bill.warn.find.at80");
   return null;
 }
 
@@ -136,7 +136,7 @@ export function BillingV2({ words, lang, base, help, wallet, owner, topupAmounts
           {t("bill.wallet.title")}
         </h2>
         <p className="mt-2 font-display text-5xl font-semibold tabular-nums" data-part="balance">
-          {formatRupeesShort(wallet.balancePaise)}
+          {t("bill.balance.credits", { n: creditsWhole(wallet.balancePaise) })}
         </p>
         {wallet.minutesEstimate !== null ? <p className="text-base text-muted">{t("bill.wallet.minutes", { n: wallet.minutesEstimate })}</p> : null}
         {empty || wallet.low ? (
@@ -184,9 +184,9 @@ export function BillingV2({ words, lang, base, help, wallet, owner, topupAmounts
           {calls
             ? row("calls", t("bill.f.calls"), calls, (
                 <>
-                  <p className="m-0 text-base">{calls.included ? t("bill.calls.used", { used: num(calls.used), included: num(calls.included) }) : t("bill.calls.payg", { used: num(calls.used), rate: formatRupeesShort(calls.unitPaise ?? MINUTE_PAISE) })}</p>
+                  <p className="m-0 text-base">{calls.included ? t("bill.calls.used", { used: num(calls.used), included: num(calls.included) }) : t("bill.calls.payg", { used: num(calls.used), rate: creditsText(calls.unitPaise ?? MINUTE_PAISE) })}</p>
                   {calls.included ? <Bar label={t("bill.f.calls")} value={calls.used} max={calls.included} /> : null}
-                  {calls.included && calls.used > calls.included ? <p className="m-0 text-sm text-muted">{t("bill.calls.extra", { n: num(calls.used - calls.included), amount: formatRupeesShort(calls.spentPaise) })}</p> : null}
+                  {calls.included && calls.used > calls.included ? <p className="m-0 text-sm text-muted">{t("bill.calls.extra", { n: num(calls.used - calls.included), amount: creditsText(calls.spentPaise) })}</p> : null}
                   {warnRow(calls)}
                   {limitRow(calls)}
                 </>
@@ -196,8 +196,8 @@ export function BillingV2({ words, lang, base, help, wallet, owner, topupAmounts
             ? row("numbers", t("bill.f.numbers"), numbers, (
                 <>
                   <p className="m-0 text-base">{(numbers?.used ?? 1) === 1 ? t("bill.numbers.have.one") : t("bill.numbers.have", { n: numbers?.used ?? 1 })}</p>
-                  <p className="m-0 text-sm text-muted">{t("bill.numbers.rule", { price: formatRupeesShort(EXTRA_NUMBER_PAISE) })}</p>
-                  {numbers && numbers.spentPaise > 0 ? <p className="m-0 text-sm text-muted">{t("bill.numbers.extra", { amount: formatRupeesShort(numbers.spentPaise) })}</p> : null}
+                  <p className="m-0 text-sm text-muted">{t("bill.numbers.rule", { price: creditsText(EXTRA_NUMBER_PAISE) })}</p>
+                  {numbers && numbers.spentPaise > 0 ? <p className="m-0 text-sm text-muted">{t("bill.numbers.extra", { amount: creditsText(numbers.spentPaise) })}</p> : null}
                   {owner ? (
                     <p className="m-0 mt-1">
                       <Link href={`${base}/phone-number`} className={btnQuiet} data-part="add-number">
@@ -213,8 +213,8 @@ export function BillingV2({ words, lang, base, help, wallet, owner, topupAmounts
                 <>
                   <p className="m-0 text-base">{find.included ? t("bill.find.used", { used: num(find.used), free: num(find.included) }) : null}</p>
                   {find.included ? <Bar label={t("bill.f.find")} value={find.used} max={find.included} /> : null}
-                  <p className="m-0 text-sm text-muted">{t("bill.find.then", { price: formatRupeesShort(find.unitPaise ?? 0) })}</p>
-                  {find.included && find.used > find.included ? <p className="m-0 text-sm text-muted">{t("bill.find.paid", { n: num(find.used - find.included), amount: formatRupeesShort(find.spentPaise) })}</p> : null}
+                  <p className="m-0 text-sm text-muted">{t("bill.find.then", { price: creditsText(find.unitPaise ?? 0) })}</p>
+                  {find.included && find.used > find.included ? <p className="m-0 text-sm text-muted">{t("bill.find.paid", { n: num(find.used - find.included), amount: creditsText(find.spentPaise) })}</p> : null}
                   {warnRow(find)}
                   {limitRow(find)}
                 </>
@@ -223,7 +223,7 @@ export function BillingV2({ words, lang, base, help, wallet, owner, topupAmounts
           {wa
             ? row("whatsapp", t("bill.f.whatsapp"), wa, (
                 <>
-                  <p className="m-0 text-base">{t("bill.wa.spent", { amount: formatRupeesShort(wa.spentPaise) })}</p>
+                  <p className="m-0 text-base">{t("bill.wa.spent", { amount: creditsText(wa.spentPaise) })}</p>
                   <p className="m-0 text-sm text-muted">{t("bill.wa.rule")}</p>
                   {warnRow(wa)}
                   {limitRow(wa)}
@@ -254,9 +254,9 @@ export function BillingV2({ words, lang, base, help, wallet, owner, topupAmounts
                       {p.popular ? <Chip tone="info">{t("bill.plan.popular")}</Chip> : null}
                     </p>
                     <p className="m-0 text-base font-semibold">{p.monthlyPaise === 0 ? t("bill.plan.nofee") : t("bill.plan.price", { price: formatRupeesShort(p.monthlyPaise) })}</p>
-                    <p className="m-0 text-sm text-muted">{p.includedMinutes > 0 ? t("bill.plan.minutes", { n: p.includedMinutes.toLocaleString(lang), rate: formatRupeesShort(MINUTE_PAISE) }) : t("bill.plan.minutes.payg", { rate: formatRupeesShort(MINUTE_PAISE) })}</p>
-                    <p className="m-0 text-sm text-muted">{t("bill.plan.searches", { free: p.freeSearches, price: formatRupeesShort(p.searchPaise) })}</p>
-                    <p className="m-0 text-sm text-muted">{t("bill.plan.numbers", { price: formatRupeesShort(EXTRA_NUMBER_PAISE) })}</p>
+                    <p className="m-0 text-sm text-muted">{p.includedMinutes > 0 ? t("bill.plan.minutes", { n: p.includedMinutes.toLocaleString(lang), rate: creditsText(MINUTE_PAISE) }) : t("bill.plan.minutes.payg", { rate: creditsText(MINUTE_PAISE) })}</p>
+                    <p className="m-0 text-sm text-muted">{t("bill.plan.searches", { free: p.freeSearches, price: creditsText(p.searchPaise) })}</p>
+                    <p className="m-0 text-sm text-muted">{t("bill.plan.numbers", { price: creditsText(EXTRA_NUMBER_PAISE) })}</p>
                     <p className="m-0 text-sm text-muted">{p.priorityOnboarding ? t("bill.plan.priority") : t("bill.plan.self")}</p>
                     {on ? (
                       <p className="m-0 mt-1 text-sm font-semibold text-brand-text">{t("bill.plan.current")}</p>

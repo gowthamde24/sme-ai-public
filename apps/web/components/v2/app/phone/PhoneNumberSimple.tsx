@@ -10,8 +10,17 @@ import { btnMainLink } from "../ui";
  * The Phone numbers page where there is no picker (owner, 29 Nov 2026: the numbers come from VoiceLink only; no registration, no city to pick, no number to give back): the number the assistant answers, what type it is and
  * whether calls are on, as three open rows; or ONE line, "We set up your number for you." The words come from the string store (`phn.`); the number is shown as `+91 XXXXX XXXXX` and never with a price.
  */
-export function PhoneNumberSimple({ words, own, verifyHref }: { words: Words; own: OwnNumber | null; verifyHref?: string }) {
+export function PhoneNumberSimple({ words, own, verifyHref, unread = false }: { words: Words; own: OwnNumber | null; verifyHref?: string; unread?: boolean }) {
   const t = makeT(words);
+  // the number could not be read just now: say so, never "No phone number yet" (the line may be there)
+  if (!own && unread) {
+    return (
+      <div data-part="phone-unread" role="status" className={`${cardBox} m-0 mt-5 flex max-w-2xl flex-col gap-3`}>
+        <p className="m-0 text-[20px] font-semibold text-ink">{t("phn.unread.title")}</p>
+        <p className="m-0 text-[17px] text-ink">{t("phn.unread")}</p>
+      </div>
+    );
+  }
   if (!own) {
     return (
       <div data-part="phone-setup" className={`${cardBox} m-0 mt-5 flex max-w-2xl flex-col gap-3`}>

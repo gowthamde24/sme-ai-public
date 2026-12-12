@@ -8,10 +8,11 @@ import { sitePath } from "./paths";
 
 /**
  * Where the "start the trial" buttons of the public pages lead (job DQ). Normally to sign-up with the button's own words. In website mode the app is closed, so every one of them is "Book a demo" and goes to the form: on the
- * page that has the form (home, a business type, contact) to its anchor, from any other page to the contact page's. Pure.
+ * page that has the form (a business type) to its anchor, from any other page to the home page's form; with the waitlist off, to the contact page's own form. Pure.
  */
 export function startEntry(t: SiteT, lang: SiteLang, label: string, opts: { hasForm?: boolean; mode?: SiteMode } = {}): { href: string; label: string } {
   if ((opts.mode ?? siteMode()) !== "website") return { href: "/signup", label };
-  // the waitlist section (#demo) is on the contact page only while the waitlist is on; with it off the page's own form is #form (a link to #demo went nowhere)
-  return { href: opts.hasForm ? "#demo" : `${sitePath(lang, { kind: "page", page: "contact" })}#${waitlistMode() === "off" ? "form" : "demo"}`, label: t("demo.cta") };
+  if (opts.hasForm) return { href: "#demo", label: t("demo.cta") };
+  const href = waitlistMode() === "off" ? `${sitePath(lang, { kind: "page", page: "contact" })}#form` : `${sitePath(lang, { kind: "home" })}#early-access`;
+  return { href, label: t("demo.cta") };
 }

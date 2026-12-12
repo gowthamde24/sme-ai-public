@@ -271,7 +271,7 @@ function CallSettingsClassic({ words, initial, locked, canEdit, mock, saved, act
             {s.handover.length < Math.min(8, TOPICS.length) ? (
               <div>
                 <button type="button" className={btnQuiet} onClick={() => set({ handover: [...s.handover, { topic: TOPICS.find((x) => !s.handover.some((o) => o.topic === x)) ?? "other", person_name: "", phone: "+91" }] })}>
-                  {t("calls.add")}
+                  {t("calls.handover.add")}
                 </button>
               </div>
             ) : null}

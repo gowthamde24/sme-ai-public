@@ -77,7 +77,7 @@ export function LiveNow({ tenantId }: { tenantId: string }) {
   const first = rows[0];
   if (!first) {
     return (
-      <p data-live="pill" data-state="idle" role="status" aria-label={`${title}: ${idle}`} className="inline-flex min-h-10 items-center gap-1.5 rounded-md border border-edge bg-surface px-3 text-sm font-medium text-muted">
+      <p data-live="pill" data-state="idle" role="status" aria-label={`${title}: ${idle}`} className="inline-flex min-h-11 items-center gap-1.5 rounded-md border border-edge bg-surface px-3 text-sm font-medium text-muted">
         <Eye className="size-4 shrink-0" aria-hidden="true" />
         <span>{idle}</span>
       </p>
@@ -93,7 +93,7 @@ export function LiveNow({ tenantId }: { tenantId: string }) {
         aria-controls={id}
         aria-label={`${title}: ${text}${rows.length > 1 ? ` ${word(labels, "frame.live.more", "+{n} more", { n: rows.length - 1 })}` : ""}`}
         onClick={() => setOpen((v) => !v)}
-        className="inline-flex min-h-10 max-w-full items-center gap-2 rounded-md border border-brand-edge bg-brand-bg px-3 text-sm font-semibold text-ink hover:brightness-95 aria-expanded:bg-surface"
+        className="inline-flex min-h-11 max-w-full items-center gap-2 rounded-md border border-brand-edge bg-brand-bg px-3 text-sm font-semibold text-ink hover:brightness-95 aria-expanded:bg-surface"
       >
         <span aria-hidden="true" className="size-2 shrink-0 rounded-full bg-green-text motion-safe:animate-pulse" />
         <span className="min-w-0 truncate md:max-w-[19rem]">{text}</span>
@@ -108,7 +108,7 @@ export function LiveNow({ tenantId }: { tenantId: string }) {
           <ul className="flex flex-col">
             {rows.map((r) => (
               <li key={r.key}>
-                <Link href={r.href(base)} onClick={() => setOpen(false)} className="flex min-h-10 items-start gap-2 rounded-lg px-2 py-2 text-sm font-medium hover:bg-surface-2">
+                <Link href={r.href(base)} onClick={() => setOpen(false)} className="flex min-h-11 items-start gap-2 rounded-lg px-2 py-2 text-sm font-medium hover:bg-surface-2">
                   {React.createElement(ICON[r.key], { className: "mt-0.5 size-4 shrink-0 text-brand-text", "aria-hidden": true })}
                   <span className="min-w-0 flex-1 leading-snug">{lineOf(r, secsOf(r), labels)}</span>
                 </Link>

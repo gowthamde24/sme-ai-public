@@ -19,7 +19,7 @@ export type SpeakStyle = (typeof STYLES)[number];
 export const SPEAK_LANGS = ["te", "kn", "hi", "ta"] as const;
 export type SpeakLang = (typeof SPEAK_LANGS)[number];
 /** The very quiet sound under the assistant's voice on a call (voices-tones.md section 6); `quiet_office` is the default. */
-export const BACKGROUNDS = ["off", "quiet_office", "busy_office", "call_centre", "shop", "market", "showroom", "clinic_reception", "home", "street"] as const;
+export const BACKGROUNDS = ["off", "quiet_office", "busy_office", "call_centre", "shop", "market", "showroom", "clinic_reception", "home", "street", "supermarket", "dining", "school", "salon"] as const;
 export type Background = (typeof BACKGROUNDS)[number];
 export type BackgroundState = { value: Background; saved: boolean; /** the words of each choice as the API says them, per language (en, te, hi, kn, ...) */ options: { id: Background; label: Partial<Record<string, string>>; /** the API path of its 6-second preview (null for Off) */ sampleUrl: string | null }[]; /** how loud it is behind the voice (`background.volume`, 1 Dec 2026): absent = this API has no such setting, and no control is drawn */ volume?: BackgroundVolumeState };
 /** In dB: `value` is the gain on the background loop while the assistant is quiet (the unit of practice-call.md's `gain_db`). */
@@ -148,7 +148,7 @@ export function parseBackground(raw: unknown): BackgroundState | null {
   const value = one(BACKGROUNDS, raw.value);
   if (!value || !Array.isArray(raw.options)) return null;
   const options: BackgroundState["options"] = [];
-  for (const o of raw.options.slice(0, 12)) {
+  for (const o of raw.options.slice(0, 20)) {
     const id = isRec(o) ? one(BACKGROUNDS, o.id) : null;
     if (!id || !isRec(o) || !isRec(o.label) || options.some((x) => x.id === id)) continue;
     const label: Partial<Record<string, string>> = {};

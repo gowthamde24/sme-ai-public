@@ -23,7 +23,13 @@ export function typeGroups(cards: readonly SignupCard[], templateIds: ReadonlySe
       seen.set(k.id, g);
     }
     const byGroup: TypeGroup[] = [...seen.entries()].sort((a, b) => a[1].order - b[1].order).map(([id, g]) => ({ key: id, label: g.label, colour: g.colour, icon: id, options: g.cards.sort((a, b) => a.name.localeCompare(b.name)).map(option) }));
-    if (other) byGroup.push({ key: "other", label: words.other, options: [{ id: OTHER_TYPE, name: words.other, tagline: words.otherTagline }] });
+    if (other) {
+      // a type the API sends without a group is already in a group "other": "Other" joins it (two groups with one key broke the list)
+      const option = { id: OTHER_TYPE, name: words.other, tagline: words.otherTagline };
+      const there = byGroup.find((g) => g.key === "other");
+      if (there) there.options = [...there.options, option];
+      else byGroup.push({ key: "other", label: words.other, options: [option] });
+    }
     return byGroup.filter((g) => g.options.length > 0);
   }
   const lead = rest.filter((c) => templateIds.has(c.id));

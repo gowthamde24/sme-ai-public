@@ -1,6 +1,6 @@
 # Phone numbers
-The number your customers call. Your assistant answers it. No phone number yet During early access we get your number with you. Once it is on, your assistant starts answering it. [Ask us to set it up](mailto:hello@stack19.com?subject=Phone%20number%20set-up)
-details (open):
+The number your customers call. Your assistant answers it.
+{role=status} We could not read your number just now This is on our side, your number is not lost. Open the page again in a minute.
 summary:
 ## Before you start calling
 Read the six rules Hide the six rules

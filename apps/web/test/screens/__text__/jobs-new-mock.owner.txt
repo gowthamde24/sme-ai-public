@@ -6,12 +6,12 @@ Say it, or type it
 [button type=submit: Show me the plan]
 {label="Examples to try"}
 -
-[button type=button: Ask last month’s silk buyers how they liked it]
+[button type=button: Ask last month’s customers how they liked it]
 -
 [button type=button: Call yesterday’s missed calls]
 {label="Team members for a saree shop"}
 ## Team members for a saree shop
-Picked from your shop’s details and last week’s numbers. One tap starts one. You can change anything after.
+Picked from your business’s details and last week’s numbers. One tap starts one. You can change anything after.
 -
 ### Quick responder
 Last week 14 enquiries came in and 9 of them waited more than an hour for you. Says: “Thank you for asking about our silk sarees. Which occasion is it for?”

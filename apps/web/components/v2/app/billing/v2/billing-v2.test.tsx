@@ -36,11 +36,11 @@ describe("Billing v2: the wallet", () => {
     expect(screen.getByRole("heading", { level: 1, name: "Billing" })).toBeInTheDocument();
     expect(document.querySelector('[data-part="preview"]')).toHaveTextContent("Preview");
     expect(document.querySelector('[data-part="preview"]')).toHaveTextContent("nothing is charged");
-    expect(document.querySelector('[data-part="balance"]')).toHaveTextContent("₹1,550");
+    expect(document.querySelector('[data-part="balance"]')).toHaveTextContent("1,550 credits");
     expect([...document.querySelectorAll("[data-line]")].map((l) => l.getAttribute("data-line"))).toEqual(["calls", "numbers", "find_customers", "whatsapp"]);
     expect(line("calls")).toHaveTextContent("212.5 of 500 minutes used");
     expect(line("find_customers")).toHaveTextContent("3 of 10 free searches used");
-    expect(line("find_customers")).toHaveTextContent("After that, each search is ₹39.");
+    expect(line("find_customers")).toHaveTextContent("After that, each search is 39 credits.");
     expect(line("whatsapp")).toHaveTextContent("WhatsApp costs what Meta charges. We add nothing.");
   });
   it("a normal month shows no chip and no upgrade hint", () => {
@@ -83,16 +83,16 @@ describe("Billing v2: warnings at 80% and 100%", () => {
     const warn = line("calls").querySelector('[data-part="warn"]') as HTMLElement;
     expect(warn.querySelector(".bl-chip")).toHaveAttribute("data-tone", "fail");
     expect(warn).toHaveTextContent("All used");
-    expect(warn).toHaveTextContent("All included minutes are used. Extra minutes cost ₹5 each from your wallet.");
-    expect(line("calls")).toHaveTextContent("36 extra minutes: ₹180 from your wallet");
-    expect(line("find_customers").querySelector('[data-part="warn"]')).toHaveTextContent("All free searches are used. Each search now costs ₹39 from your wallet.");
+    expect(warn).toHaveTextContent("All included minutes are used. Extra minutes cost 5 credits each from your wallet.");
+    expect(line("calls")).toHaveTextContent("36 extra minutes: 180 credits from your wallet");
+    expect(line("find_customers").querySelector('[data-part="warn"]')).toHaveTextContent("All free searches are used. Each search now costs 39 credits from your wallet.");
   });
   it("over the spending limit: red 'Stopped for this month' with the limit in the sentence, the limit choice shown", () => {
     render(<BillingV2 {...props("over")} />);
     const warn = line("calls").querySelector('[data-part="warn"]') as HTMLElement;
     expect(warn.querySelector(".bl-chip")).toHaveAttribute("data-tone", "fail");
     expect(warn).toHaveTextContent("Stopped for this month");
-    expect(warn).toHaveTextContent("you reached your limit of ₹2,000");
+    expect(warn).toHaveTextContent("you reached your limit of 2,000 credits");
     expect(within(line("calls")).getByRole("combobox", { name: /Stop calls for this month after/ })).toHaveValue("200000");
   });
   it("an empty wallet is a red chip and says calls wait, not lost", () => {
@@ -109,7 +109,7 @@ describe("Billing v2: spending limits", () => {
     render(<BillingV2 {...props()} />);
     expect(document.querySelectorAll('[data-part="limit"]')).toHaveLength(3);
     const calls = within(line("calls")).getByRole("combobox", { name: "Stop calls for this month after …" });
-    expect([...calls.querySelectorAll("option")].map((o) => o.textContent)).toEqual(["No limit", "₹500", "₹1,000", "₹2,000", "₹5,000"]);
+    expect([...calls.querySelectorAll("option")].map((o) => o.textContent)).toEqual(["No limit", "500 credits", "1,000 credits", "2,000 credits", "5,000 credits"]);
     fireEvent.change(calls, { target: { value: "200000" } });
     await waitFor(() => expect(setLimit).toHaveBeenCalledWith("calls", 200_000));
     await waitFor(() => expect(refresh).toHaveBeenCalled());
@@ -152,11 +152,11 @@ describe("Billing v2: the upgrade hint", () => {
 });
 
 describe("Billing v2: numbers on demand", () => {
-  it("1 number included, each extra ₹499 a month, and 'Add a number' goes to the Phone number page (nothing is bought here)", () => {
+  it("1 number included, each extra 499 credits a month, and 'Add a number' goes to the Phone number page (nothing is bought here)", () => {
     render(<BillingV2 {...props("numbers")} />);
     expect(line("numbers")).toHaveTextContent("You have 3 numbers");
-    expect(line("numbers")).toHaveTextContent("1 number is included. Each extra number is ₹499 a month.");
-    expect(line("numbers")).toHaveTextContent("Extra numbers this month: ₹998");
+    expect(line("numbers")).toHaveTextContent("1 number is included. Each extra number is 499 credits a month.");
+    expect(line("numbers")).toHaveTextContent("Extra numbers this month: 998 credits");
     expect(within(line("numbers")).getByRole("link", { name: "Add a number" })).toHaveAttribute("href", "/app/tenants/t1/phone-number");
     expect(within(line("numbers")).queryByRole("button")).toBeNull();
   });
@@ -169,15 +169,15 @@ describe("Billing v2: the plans and the rules, under one 'More choices'", () => 
     expect(plans.map((p) => p.getAttribute("data-plan"))).toEqual(["payg", "pro", "business"]);
     const [payg, pro, business] = plans;
     expect(payg).toHaveTextContent("No monthly fee");
-    expect(payg).toHaveTextContent("Calls ₹5 a minute");
-    expect(payg).toHaveTextContent("2 free searches, then ₹49 each");
+    expect(payg).toHaveTextContent("Calls 5 credits a minute");
+    expect(payg).toHaveTextContent("2 free searches, then 49 credits each");
     expect(pro).toHaveTextContent("Most popular");
     expect(pro).toHaveTextContent("₹1,999 a month + GST");
-    expect(pro).toHaveTextContent("500 minutes included, extra minutes ₹5 each");
+    expect(pro).toHaveTextContent("500 minutes included, extra minutes 5 credits each");
     expect(pro).toHaveTextContent("Your plan");
     expect(business).toHaveTextContent("₹5,999 a month + GST");
     expect(business).toHaveTextContent("1,500 minutes included");
-    expect(business).toHaveTextContent("100 free searches, then ₹29 each");
+    expect(business).toHaveTextContent("100 free searches, then 29 credits each");
     expect(business).toHaveTextContent("Priority onboarding");
     expect(screen.getByText("Every plan gets every feature.")).toBeInTheDocument();
     expect(document.querySelector('[data-part="how"]')).toHaveTextContent("Calls are billed every 30 seconds. Calls nobody answers are free.");

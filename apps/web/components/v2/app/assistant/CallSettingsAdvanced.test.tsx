@@ -27,7 +27,7 @@ describe("Settings > AI assistant > Advanced (call settings)", () => {
     const part = document.querySelector("details[data-settings='call-settings']")!;
     expect(part).not.toHaveAttribute("open");
     expect(within(part as HTMLElement).getByText("Advanced: how calls behave")).toBeInTheDocument();
-    for (const g of ["Trying again", "On the line", "Names and words", "When it calls", "Safety", "Hand-over by topic", "Memory and what it may call about"]) expect(screen.getByText(g)).toBeInTheDocument();
+    for (const g of ["Trying again", "On the line", "Names and words", "When it calls", "Safety", "Who takes over a call", "Memory and what it may call about"]) expect(screen.getByText(g)).toBeInTheDocument();
     expect(screen.getAllByLabelText("Tries (0 = never again)").map((i) => (i as HTMLInputElement).value)).toEqual(["2", "3", "2"]);
     expect(screen.getByLabelText("Calls at the same time (1 to 20)")).toHaveValue(1);
     expect(screen.getByLabelText("Same hours as your assistant")).toBeChecked();
@@ -57,12 +57,12 @@ describe("Settings > AI assistant > Advanced (call settings)", () => {
   });
   it("a hand-over person: a topic goes to one person; the phone needs + and digits, else Save is off", async () => {
     draw();
-    fireEvent.click(screen.getAllByRole("button", { name: "Add" }).at(-1)!);
-    fireEvent.change(screen.getByLabelText("Person"), { target: { value: "Ravi" } });
-    expect(screen.getByLabelText("Phone, with +")).toHaveValue("+91");
+    fireEvent.click(screen.getAllByRole("button", { name: "Add a person" }).at(-1)!);
+    fireEvent.change(screen.getByLabelText("Name"), { target: { value: "Ravi" } });
+    expect(screen.getByLabelText("Phone number (starts with +91)")).toHaveValue("+91");
     expect(screen.getByRole("button", { name: "Save call settings" })).toBeDisabled(); // +91 alone is not a number
-    fireEvent.change(screen.getByLabelText("Phone, with +"), { target: { value: "+91 98765-43210" } });
-    expect(screen.getByLabelText("Phone, with +")).toHaveValue("+919876543210");
+    fireEvent.change(screen.getByLabelText("Phone number (starts with +91)"), { target: { value: "+91 98765-43210" } });
+    expect(screen.getByLabelText("Phone number (starts with +91)")).toHaveValue("+919876543210");
     expect(screen.getByRole("button", { name: "Save call settings" })).toBeEnabled();
     expect(screen.getByText(/Only the Owner and Admin see these names and numbers/)).toBeInTheDocument();
   });

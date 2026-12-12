@@ -83,7 +83,7 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-const WORDS: SampleWords = { groupIn: "Calls your assistant answers", groupOut: "Calling your leads: coming soon", groupOutNote: "Not available yet.", tagIn: "Inbound", tagOut: "Outbound · planned", langAria: "Language", langAll: "All languages", none: "No samples in {language} yet.", soonH: "Coming soon: not available for live calls yet", tagDraft: "Draft", soonNote: "Draft sample. {language} is not available for live calls yet.", prev: "Previous sample", next: "Next sample", dot: "Sample {n} of {total}", voices: "{first} and {second}: voices you can choose in Stack19.", voicesTuned: "{first} and {second}: voices you can choose in Stack19, tuned by Stack19 for delivery, pace, greeting style and background sound.", play: "Play", pause: "Pause", seek: "Position in the recording", time: "{at} of {total}", show: "Read the words", hide: "Hide the words", label: "Sample. Both voices are AI.", failed: "Could not play.", who: { assistant: "Assistant (AI)", customer: "Customer (AI voice, made up)" } };
+const WORDS: SampleWords = { groupIn: "Calls your assistant answers", groupOut: "Calling your leads: coming soon", groupOutNote: "Not available yet.", tagIn: "Inbound", tagOut: "Outbound · planned", langAria: "Language", langAll: "All languages", none: "No samples in {language} yet.", soonH: "Coming soon: not available for live calls yet", tagDraft: "Draft", soonNote: "Draft sample. {language} is not available for live calls yet.", prev: "Previous sample", next: "Next sample", dot: "Sample {n} of {total}", voices: "{first} and {second}: AI voices.", voicesTuned: "{first} and {second}: AI voices, tuned by Stack19 for delivery, pace, greeting style and background sound.", play: "Play", pause: "Pause", seek: "Position in the recording", time: "{at} of {total}", show: "Read the words", hide: "Hide the words", label: "Sample. Both voices are AI.", failed: "Could not play.", who: { assistant: "Assistant (AI)", customer: "Customer (AI voice, made up)" } };
 const two = () => parseSampleManifest(manifest(entry("a"), entry("b", { language: "en", title: { en: "An English call" } })), here);
 const played = () => parseSampleManifest(manifest(entry("a"), entry("b", { title: { en: "A second call" } })), here) as unknown as SampleCall[]; // two in one language: the selector shows one language at a time // (what the player gets: every title filled in, as these entries' are)
 
@@ -155,8 +155,8 @@ describe("the section", () => {
     const en = renderToStaticMarkup(<V9SampleCalls t={siteT("en")} lang="en" samples={two()} />);
     expect(en).toContain("A scripted conversation spoken by synthetic voices, not a recording of a real customer.");
     expect(en).not.toContain("The business is made up"); // the owner said it is fine not to say so (3 Dec 2026); the call is still said to be scripted, synthetic and not a real customer
-    expect(en).toContain("Fun fact: nobody picked up a phone for these. We wrote the conversations, and both sides are voices you can choose in Stack19.");
-    expect(en).toContain("Hear the voices you can choose in Stack19");
+    expect(en).toContain("Fun fact: nobody picked up a phone for these. We wrote the conversations, and both sides are AI voices.");
+    expect(en).toContain("Hear sample calls in your language");
     // the owner's copy direction (1 Dec 2026): not "AI-generated demo", and never a claim of real recordings or real people
     for (const lang of SITE_LANGS) expect(renderToStaticMarkup(<V9SampleCalls t={siteT(lang)} lang={lang} samples={two()} />), lang).not.toMatch(/AI-generated|AI generated|demo/i);
     // the ONE footer line (owner, 3 Dec 2026): once at the bottom of the section, not on every card, and it says "invented", never "AI"
@@ -198,14 +198,14 @@ describe("the manifest's direction, business type and voices (the planner's Hear
   });
   it("each card names the two voices; a pair that are BOTH tuned says the settings were tested for phone calls; nobody can download (no link, no download attribute)", () => {
     const out = section();
-    expect(out).toContain("Bhavani and Divya: voices you can choose in Stack19, tuned by Stack19 for delivery, pace, greeting style and background sound.");
+    expect(out).toContain("Bhavani and Divya: AI voices, tuned by Stack19 for delivery, pace, greeting style and background sound.");
     expect(out).not.toMatch(/download|<a /i);
   });
   it("'tuned by Stack19' is said ONLY when BOTH voices are marked tuned; a pair with one tuned voice, none, or a manifest that never says (version 1) gets the plain line and no claim", () => {
     const card = (assistant: unknown, customer: unknown) => renderToStaticMarkup(<V9SampleCalls t={siteT("en")} lang="en" samples={parseSampleManifest(manifest(typed("x", { voices: [{ role: "assistant", name: "Shalini", ...(assistant as object) }, { role: "customer", name: "Divya", ...(customer as object) }] })), here)} />);
-    expect(card({ tuned: true }, { tuned: true })).toContain("Shalini and Divya: voices you can choose in Stack19, tuned by Stack19 for delivery, pace, greeting style and background sound.");
+    expect(card({ tuned: true }, { tuned: true })).toContain("Shalini and Divya: AI voices, tuned by Stack19 for delivery, pace, greeting style and background sound.");
     for (const out of [card({}, { tuned: true }), card({ tuned: true }, {}), card({ tuned: false }, { tuned: "yes" }), card({}, {})]) {
-      expect(out).toContain("Shalini and Divya: voices you can choose in Stack19.");
+      expect(out).toContain("Shalini and Divya: AI voices.");
       expect(out).not.toMatch(/tuned by|tested/i);
     }
   });

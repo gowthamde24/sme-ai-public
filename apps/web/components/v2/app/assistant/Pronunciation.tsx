@@ -120,7 +120,7 @@ export function Pronunciation({ words, initial, canEdit, endpoint, previewEndpoi
               <ul className="mt-1 flex flex-wrap gap-2">
                 {suggestions.map((s) => (
                   <li key={s.word}>
-                    <button type="button" className="inline-flex min-h-10 items-center rounded-md border border-edge bg-surface px-3.5 text-sm font-semibold text-ink hover:bg-surface-2" onClick={() => {
+                    <button type="button" className="inline-flex min-h-11 items-center rounded-md border border-edge bg-surface px-3.5 text-sm font-semibold text-ink hover:bg-surface-2" onClick={() => {
                         setWord(s.word);
                         if (s.soundsLike) setSound(s.soundsLike);
                       }}>

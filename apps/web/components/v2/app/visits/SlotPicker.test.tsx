@@ -59,7 +59,7 @@ describe("the day and time picker", () => {
   });
   it("says why a day has no times: a closed date, the weekday, a day that has passed, or nothing", async () => {
     const closed = (reason: string | null) => async (d: string) => ({ ok: true, slots: { ...slotsJson(d), open: false, reason, slots: [] } });
-    for (const [reason, text] of [["closed_date", "The shop is closed on this date."], ["past", "This day has already passed."], ["closed_weekday", "The shop is closed on this day of the week."], [null, "There are no visit times on this day."]] as const) {
+    for (const [reason, text] of [["closed_date", "Closed on this date."], ["past", "This day has already passed."], ["closed_weekday", "Closed on this day of the week."], [null, "There are no visit times on this day."]] as const) {
       await mount(closed(reason));
       expect(screen.getByText(text)).toBeInTheDocument();
       cleanup();
