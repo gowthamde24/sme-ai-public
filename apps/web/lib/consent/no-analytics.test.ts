@@ -73,9 +73,10 @@ describe("the cookies the code writes are the cookies the policy lists (job BH)"
     ]);
   });
   it("the list has the four strictly necessary cookies the code uses, and Meta's two, which exist only after the optional ad tick", async () => {
-    const { COOKIES, COOKIE_FACTS, DEVICE_SETTINGS } = await import("@/lib/legal/cookies");
-    expect(COOKIES.filter((c) => c.kind === "necessary").map((c) => c.name)).toEqual(["sb-<project>-auth-token", "sme_lang", "sme_theme", "sme_consent"]);
-    expect(COOKIES.filter((c) => c.kind !== "necessary")).toEqual([{ name: "_fbp, _fbc", key: "meta", kind: "advertising" }]);
+    const { AD_COOKIE, COOKIES, COOKIE_FACTS, DEVICE_SETTINGS } = await import("@/lib/legal/cookies");
+    expect(COOKIES.map((c) => c.name)).toEqual(["sb-<project>-auth-token", "sme_lang", "sme_theme", "sme_consent"]);
+    expect(COOKIES.every((c) => c.kind === "necessary")).toBe(true);
+    expect(AD_COOKIE).toEqual({ name: "_fbp, _fbc", key: "meta", kind: "advertising" });
     expect(Object.keys(COOKIE_FACTS).sort()).toEqual(["auth", "consent", "lang", "meta", "theme"]);
     // the browser-storage keys listed are the ones in the code
     for (const s of DEVICE_SETTINGS) expect(files.some((f) => readFileSync(f, "utf8").includes(`"${s.key}"`)), s.key).toBe(true);

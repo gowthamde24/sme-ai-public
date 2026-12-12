@@ -6,7 +6,7 @@ import * as React from "react";
 
 import type { Consent } from "@/lib/consent/consent";
 import { closeCookieSettings, openCookieSettings, saveConsent, settingsOpener, useConsentState } from "@/lib/consent/store";
-import { COOKIES } from "@/lib/legal/cookies";
+import { AD_COOKIE, COOKIES } from "@/lib/legal/cookies";
 
 import type { CookieWords } from "./cookie-words";
 
@@ -91,7 +91,7 @@ function Panel({ words, consent }: { words: CookieWords; consent: Consent }) {
                 </tr>
               </thead>
               <tbody>
-                {COOKIES.filter((c) => c.kind === "necessary").map((c) => (
+                {COOKIES.map((c) => (
                   <tr key={c.name} className="border-t border-line align-top">
                     <th scope="row" className="px-3 py-2 font-mono text-sm font-semibold [overflow-wrap:anywhere]">
                       {c.name}
@@ -102,16 +102,10 @@ function Panel({ words, consent }: { words: CookieWords; consent: Consent }) {
               </tbody>
             </table>
           </div>
-        </section>
-
-        {/* Meta's pixel cookies: only after the early-access form's optional ad tick (docs/contracts/ad-measurement.md) */}
-        <section aria-labelledby="cookie-ads-h" className="mt-5 border-t border-line pt-4" data-part="cookie-ads">
-          <h3 id="cookie-ads-h" className="text-base font-semibold">{words["cookie.ads.title"]}</h3>
-          {COOKIES.filter((c) => c.kind === "advertising").map((c) => (
-            <p key={c.name} className="mt-1 text-base text-muted">
-              <span className="font-mono text-sm font-semibold text-ink">{c.name}</span>: {words[`cookie.ck.${c.key}`]}
-            </p>
-          ))}
+          {/* Meta's pixel cookies: only after the early-access form's optional ad tick (docs/contracts/ad-measurement.md) */}
+          <p className="mt-3 text-base text-muted" data-part="cookie-ads">
+            <b className="text-ink">{words["cookie.ads.title"]}</b> {AD_COOKIE.name}: {words["cookie.ck.meta"]}
+          </p>
         </section>
 
         <section aria-label={words["cookie.analytics.title"]} className="mt-5 border-t border-line pt-4">
