@@ -1,3 +1,4 @@
+import { Mail, MessageCircle } from "lucide-react";
 import Link from "next/link";
 
 import { MinutesBilled } from "@/components/v2/site/PlanDetails";
@@ -10,6 +11,7 @@ import { TalkForm } from "@/components/v2/site/public/LazyTalkForm";
 import type { TalkWords } from "@/components/v2/site/public/TalkForm";
 import { btnPrimary, btnSecondary } from "@/components/v2/site/ui";
 import { PriceCards } from "@/components/v2/site/v9/price-cards";
+import { FaqClient } from "@/components/v2/site/v9/lazy";
 import type { PubKey, PubT } from "@/i18n/public";
 import { fillPlain } from "@/i18n/fill";
 import type { SiteLang } from "@/i18n/lang";
@@ -42,16 +44,10 @@ export function PricingPublic({ t, p, lang }: Props) {
         </div>
         <p className="mx-auto mt-3 max-w-3xl text-center text-sm text-muted" data-part="early-access">{p("pub.price.early")}</p>
         <MinutesBilled t={t} lang={lang} />
-        <div className="max-w-[760px]">
+        {/* the questions in the home page's own accordion (12 Dec 2026) */}
+        <div className="v9 faq9-page">
           <h2 className={subHead}>{p("pub.price.faq.h")}</h2>
-          <ul className="border-t border-ink">
-            {asked.map((n) => (
-              <li key={n} className="border-b border-line py-4">
-                <p className="text-lg font-semibold">{p(`pub.price.faq.${n}.q` as PubKey)}</p>
-                <p className="mt-1 text-base text-muted">{p(`pub.price.faq.${n}.a` as PubKey, v)}</p>
-              </li>
-            ))}
-          </ul>
+          <FaqClient items={asked.map((n) => ({ q: p(`pub.price.faq.${n}.q` as PubKey), a: p(`pub.price.faq.${n}.a` as PubKey, v) }))} />
         </div>
       </PubBody>
       <JsonLd data={faqLd(asked.map((n) => ({ q: fillPlain(p(`pub.price.faq.${n}.q` as PubKey)), a: fillPlain(p(`pub.price.faq.${n}.a` as PubKey, v)) })))} />
@@ -237,12 +233,27 @@ export function TalkPage({ t, p, lang, action }: { t: SiteT; p: PubT; lang: Site
           {open ? (
             <TalkForm lang={lang} words={words} action={action} privacyHref="/privacy" turnstile={turnstileSiteKey()} />
           ) : (
-            <div data-part="talk-closed" className="flex flex-col items-start gap-4">
-              <p className="m-0 text-base">{p("pub.talk.closed.d")}</p>
-              <a href={siteWhatsappHref()} target="_blank" rel="noopener noreferrer" className={btnPrimary}>
-                {p("pub.talk.closed.wa")}
-              </a>
-              <EmailAddress address={ADDRESSES.hello} words={emailWords(t)} />
+            // the two ways to reach us as icon rows, like the contact page's (12 Dec 2026)
+            <div data-part="talk-closed">
+              <p className="m-0 max-w-2xl text-base text-muted">{p("pub.talk.closed.d")}</p>
+              <div className="v9 mail9">
+                <div className="mail9-row">
+                  <MessageCircle width="22" height="22" aria-hidden="true" />
+                  <p className="mail9-t">WhatsApp</p>
+                  <div className="mail9-d">
+                    <a href={siteWhatsappHref()} target="_blank" rel="noopener noreferrer" className={btnPrimary}>
+                      {p("pub.talk.closed.wa")}
+                    </a>
+                  </div>
+                </div>
+                <div className="mail9-row">
+                  <Mail width="22" height="22" aria-hidden="true" />
+                  <p className="mail9-t">{t("contact.addr.hello")}</p>
+                  <div className="mail9-d">
+                    <EmailAddress address={ADDRESSES.hello} words={emailWords(t)} />
+                  </div>
+                </div>
+              </div>
             </div>
           )}
         </div>

@@ -10,6 +10,8 @@ vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn(), push: 
 // the lazy wrapper is a Next chunk boundary; in a test the form itself is drawn
 vi.mock("@/components/v2/site/public/LazyTalkForm", async () => ({ TalkForm: (await import("./TalkForm")).TalkForm }));
 vi.mock("@/components/v2/controls/Turnstile", () => ({ Turnstile: () => null }));
+// the pricing questions use the home page's accordion (a lazy chunk in the page): the real one here
+vi.mock("@/components/v2/site/v9/lazy", async (orig) => ({ ...(await orig<typeof import("@/components/v2/site/v9/lazy")>()), FaqClient: (await import("@/components/v2/site/v9/below")).FaqClient }));
 
 import { pubDict } from "@/i18n/public";
 import type { SiteLang } from "@/i18n/lang";
@@ -44,7 +46,7 @@ describe("pricing (the approved mock)", () => {
   });
   it("answers what a credit is and whether there can be more numbers; has no draft tags and says GST is extra", () => {
     const t = text(h);
-    for (const s of ["What is a credit?", "1 credit = ₹1. Credits you add can be used for 90 days.", "Can I have more than one number?", "499 credits a month"]) expect(t, s).toContain(s);
+    for (const s of ["What is a credit?", "1 credit = ₹1. Credits you add never expire.", "Can I have more than one number?", "499 credits a month"]) expect(t, s).toContain(s);
     expect(h).not.toContain('data-part="draft-tag"');
     expect(t).not.toContain("Draft: to be confirmed");
     expect(t).toContain("excluding GST");
@@ -217,7 +219,7 @@ describe("Talk to us", () => {
         expect(text(out), lang).not.toMatch(/pub\.talk\./);
       }
       const en = text(html("en", page("talk-to-us")));
-      expect(en).toContain("This form is not open yet.");
+      expect(en).toContain("Message us on WhatsApp or send us an e-mail"); expect(en).not.toContain("not open yet");
       expect(en).not.toMatch(/thank you|within a day|we will be in touch/i);
     }
     vi.unstubAllEnvs();
