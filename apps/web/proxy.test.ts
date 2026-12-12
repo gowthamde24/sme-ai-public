@@ -402,3 +402,17 @@ describe("the staff console (/staff, STAFF_CONSOLE)", () => {
     });
   });
 });
+
+describe("an advert's link names the page's language (?lang=, owner 12 Dec 2026)", () => {
+  it("the home page and the fixed site pages go to that language's address, every other part of the address kept; anything else is left alone", async () => {
+    const go = async (path: string) => {
+      const res = await proxy(request(path));
+      return { status: res.status, to: res.headers.get("location") };
+    };
+    expect(await go("/?lang=te&utm_source=fb&biz=clinic")).toEqual({ status: 307, to: "http://localhost:3000/te?utm_source=fb&biz=clinic" });
+    expect(await go("/pricing?lang=hi")).toEqual({ status: 307, to: "http://localhost:3000/hi/pricing" });
+    expect(await go("/?lang=en&x=1")).toEqual({ status: 307, to: "http://localhost:3000/?x=1" });
+    expect((await go("/?lang=xx")).status).not.toBe(307);
+    expect((await go("/app?lang=te")).to ?? "").not.toContain("/te/app");
+  });
+});

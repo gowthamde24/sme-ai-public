@@ -11,6 +11,7 @@ import { isMissingPage, NOWHERE } from "@/lib/site/missing";
 import { isClosedPath, websiteOnly } from "@/lib/site/mode";
 import { epochMs, headerValue, inTimingScope, serverTimingOn } from "@/lib/observe/timing-format";
 import { refreshSession } from "@/lib/supabase/proxy-session";
+import { isSitePage } from "@/lib/site/paths";
 
 /**
  * Next.js 16 "proxy" (formerly middleware). Three jobs:
@@ -72,6 +73,15 @@ export async function proxy(request: NextRequest) {
   const { pathname, search } = request.nextUrl;
   // where the person is, for requireUser(): a signed-out redirect from deep in a page can then carry ?next= (job BW). Always set here, so a caller cannot choose it.
   request.headers.set("x-sme-path", pathname + search);
+  // an advert's link can name the page's language (`?lang=te`, owner 12 Dec 2026): the home page and the fixed site pages go to that language's address, every other part of the address kept (nothing is stored)
+  const adLang = request.nextUrl.searchParams.get("lang");
+  if (adLang && (adLang === "te" || adLang === "hi" || adLang === "kn" || adLang === "ta" || adLang === "en") && (pathname === "/" || isSitePage(pathname.slice(1)))) {
+    const to = new URL(adLang === "en" ? pathname : `/${adLang}${pathname === "/" ? "" : pathname}`, request.url);
+    request.nextUrl.searchParams.forEach((v, k) => {
+      if (k !== "lang") to.searchParams.append(k, v);
+    });
+    return NextResponse.redirect(to, 307);
+  }
   if (websiteOnly()) {
     const closed = isClosedPath(pathname) ? NextResponse.rewrite(new URL("/opening-soon", request.url), { request }) : pathname === "/landing" ? NextResponse.redirect(new URL("/", request.url), 308) : null;
     if (closed) {

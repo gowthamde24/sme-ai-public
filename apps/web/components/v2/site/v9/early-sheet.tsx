@@ -6,7 +6,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import type { WaitlistWords } from "@/components/v2/site/WaitlistForm";
 import type { WaitlistLang, WaitlistResult } from "@/lib/waitlist/types";
 
-import { BIZ_EVENT } from "./events";
+import { BIZ_EVENT, chosenBiz } from "./events";
 
 // the form's code and its inputs arrive only when the sheet is first opened: nothing to type into is in the page at load
 const WaitlistForm = dynamic(() => import("@/components/v2/site/WaitlistForm").then((m) => m.WaitlistForm), { ssr: false });
@@ -44,6 +44,9 @@ export function EarlySheet({ form, title, close }: { form: SheetForm; title: str
       show(link);
     };
     const business = (e: Event) => setType((e as CustomEvent<{ value: string; label: string }>).detail);
+    // a business chosen before this sheet started listening (an advert's ?biz=, read by the picker first) still fills the form
+    const before = chosenBiz();
+    if (before) setType(before);
     document.addEventListener("click", click);
     window.addEventListener(BIZ_EVENT, business);
     return () => {

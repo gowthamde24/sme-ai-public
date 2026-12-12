@@ -23,9 +23,9 @@ import {
   UserCheck,
   type LucideIcon,
 } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
-import { BIZ_EVENT } from "./events";
+import { announceBiz } from "./events";
 
 const TILE: Record<string, LucideIcon> = {
   store: Store,
@@ -85,6 +85,14 @@ export function BizPicker({
   words: BizWords;
 }) {
   const [on, setOn] = useState(tiles[0].key);
+  // an advert's link can name the business (`?biz=clinic`, owner 12 Dec 2026): that tile is chosen and the sign-up form is told, as a tap would; nothing is stored
+  useEffect(() => {
+    const want = new URLSearchParams(window.location.search).get("biz");
+    const x = want ? tiles.find((t) => t.key === want) : undefined;
+    if (!x) return;
+    setOn(x.key);
+    announceBiz({ value: x.type === "other" ? `tile-${x.key}` : x.type, label: x.label });
+  }, [tiles]);
   const tile = tiles.find((x) => x.key === on) ?? tiles[0];
   const Badge = TILE[tile.icon] ?? BriefcaseBusiness;
   return (
@@ -104,14 +112,7 @@ export function BizPicker({
               onClick={() => {
                 setOn(x.key);
                 // a kind the form's endpoint does not have is shown there by its tile's own name (and stored as "other")
-                window.dispatchEvent(
-                  new CustomEvent(BIZ_EVENT, {
-                    detail: {
-                      value: x.type === "other" ? `tile-${x.key}` : x.type,
-                      label: x.label,
-                    },
-                  }),
-                );
+                announceBiz({ value: x.type === "other" ? `tile-${x.key}` : x.type, label: x.label });
               }}
               onKeyDown={(e) => {
                 const step =
