@@ -8,6 +8,8 @@ import uuid
 from datetime import UTC, datetime
 from typing import Any
 
+import pytest
+
 from app.admin.service import (
     AccessRequiredError,
     AdminService,
@@ -527,3 +529,18 @@ def test_staff_resend_an_invoice_to_the_owner_of_that_business() -> None:
     assert client.post(f"/v1/admin/businesses/{T1}/invoices/not-a-number/resend", json=body, headers=auth("a_owner")).status_code == 422
     no_mail, _ = make_client(admin=AdminService(repo))
     assert no_mail.post(f"/v1/admin/businesses/{T1}/invoices/S19-2627-000001/resend", json=body, headers=auth("a_owner")).json()["error"]["code"] == "mail_unavailable"
+
+
+def test_a_ticket_a_shop_made_in_the_app_is_listed_and_read(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Channel `app`, and a first message of kind `request` that no staff member wrote (the database sends a staff object of nulls)."""
+    client, repo = world()
+    thread = {**repo._thread(uuid.UUID(int=21)), "channel": "app", "subject": "Set up hubspot",
+              "messages": [{"id": str(uuid.UUID(int=31)), "kind": "request", "at": NOW.isoformat(), "staff": {"id": None, "name": None, "role": None}, "body": "Please connect it", "delivered": False}]}
+    row = {k: v for k, v in thread.items() if k != "messages"}
+    monkeypatch.setattr(repo, "tickets", lambda token, status, limit: {"items": [row], "total": 1})
+    monkeypatch.setattr(repo, "ticket_get", lambda token, ticket_id: thread)
+    listed = client.get("/v1/admin/support/tickets", headers=auth("a_owner"))
+    assert listed.status_code == 200 and listed.json()["items"][0]["channel"] == "app"
+    got = client.get(f"/v1/admin/support/tickets/{uuid.UUID(int=21)}", headers=auth("a_owner"))
+    assert got.status_code == 200 and got.json()["messages"][0]["kind"] == "request" and got.json()["messages"][0]["staff"] is None
+    assert client.post("/v1/admin/support/tickets", json={"tenant_id": str(T1), "subject": "By hand", "channel": "app"}, headers=auth("a_owner")).status_code == 422

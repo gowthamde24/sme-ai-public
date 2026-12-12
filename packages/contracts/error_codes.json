@@ -2088,6 +2088,18 @@
       "extras": []
     },
     {
+      "code": "help_closed",
+      "statuses": [
+        409
+      ],
+      "areas": [
+        "support_requests"
+      ],
+      "default_message": "This request is closed. Start a new one.",
+      "wait": false,
+      "extras": []
+    },
+    {
       "code": "http_error",
       "statuses": [
         400
@@ -6148,7 +6160,7 @@
         "developer_api",
         "support_requests"
       ],
-      "default_message": "Please leave out ID numbers, card numbers and health details. Say what you need in plain words.",
+      "default_message": "Please leave out card, PAN and Aadhaar numbers.",
       "wait": false,
       "extras": [
         "fields"
@@ -6797,6 +6809,18 @@
         "developer_api"
       ],
       "default_message": "This workspace already has 10 active keys. Revoke one first.",
+      "wait": false,
+      "extras": []
+    },
+    {
+      "code": "too_many_open",
+      "statuses": [
+        409
+      ],
+      "areas": [
+        "support_requests"
+      ],
+      "default_message": "You have ten open requests. Write on one of them instead.",
       "wait": false,
       "extras": []
     },
